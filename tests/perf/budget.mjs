@@ -1,4 +1,4 @@
-// Perf budget gate. node tests/perf/budget.mjs [baseURL] [--only desktop|mobile]
+// Perf budget gate. node tests/perf/budget.mjs [baseURL] [--only desktop|mobile] [--view NAME] [--startup-only]
 // 1) startup chunk (dist/assets/index-*.js, gzip): warn above targetKB, fail above failKB.
 // 2) draw calls / triangles per key view with the follow camera snapped (window.__snap), median over ~4 s,
 //    against tests/perf/budget.json caps (+ tolerance for SwiftShader run-to-run drift). FPS / JS ms are reported only.
@@ -8,6 +8,14 @@ import { chromium, devices } from 'playwright'
 const B = JSON.parse(fs.readFileSync(new URL('./budget.json', import.meta.url)))
 const args = process.argv.slice(2), base = args.find(a => /^https?:/.test(a)) || 'http://localhost:4173/'
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null
+const view = args.includes('--view') ? args[args.indexOf('--view') + 1] : null
+const startupOnly = args.includes('--startup-only')
+if ((args.includes('--only') && !Object.hasOwn(B.views, only)) ||
+    (args.includes('--view') && (!only || !Object.hasOwn(B.views[only], view))) ||
+    (startupOnly && (args.includes('--only') || args.includes('--view')))) {
+  console.error('Invalid budget selection: use --only desktop|mobile, optionally --view NAME, or --startup-only alone')
+  process.exit(2)
+}
 // --shore coarse: measure with the drawn-on banks (?shore=coarse) instead of the carved ones
 const shore = args.includes('--shore') ? args[args.indexOf('--shore') + 1] : null
 const rows = [], fails = [], warns = []
@@ -20,13 +28,23 @@ if (fs.existsSync(dist)) {
   const kb = zlib.gzipSync(fs.readFileSync(path.join(dist, f)), { level: 9 }).length / 1024
   rows.push(`| startup chunk ${f} | ${kb.toFixed(2)} KB gz | target ≤ ${B.startup.targetKB}, fail > ${B.startup.failKB} | ${kb > B.startup.failKB ? 'FAIL' : kb > B.startup.targetKB ? 'warn' : 'ok'} |`)
   if (kb > B.startup.failKB) fails.push(`startup chunk ${kb.toFixed(2)} KB gz > ${B.startup.failKB}`); else if (kb > B.startup.targetKB) warns.push(`startup chunk ${kb.toFixed(2)} KB gz > target ${B.startup.targetKB}`)
-} else warns.push('no dist/assets: startup chunk not checked')
+} else if (startupOnly) fails.push('no dist/assets: build the game before checking the startup budget')
+else warns.push('no dist/assets: startup chunk not checked')
+const report = {}
+function finish() {
+  const md = ['| check | measured | budget | result |', '|---|---|---|---|', ...rows, '', ...warns.map(w => '- warn: ' + w), ...fails.map(f => '- **FAIL**: ' + f)].join('\n')
+  fs.writeFileSync('perf-report.json', JSON.stringify({ report, warns, fails }, null, 1)); fs.writeFileSync('perf-report.md', md + '\n')
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## Perf budget (' + (startupOnly ? 'startup only' : 'SwiftShader, camera snapped') + ')\n\n' + md + '\n')
+  console.log(md)
+  process.exit(fails.length ? 1 : 0)
+}
+if (startupOnly) finish()
 // 2. views
 const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
-const report = {}
 for (const dev of ['desktop', 'mobile']) {
   if (only && only !== dev) continue
   for (const [v, qs] of Object.entries(B.views[dev])) {
+    if (view && v !== view) continue
     const ctx = await browser.newContext(dev === 'mobile' ? devices['iPhone 13'] : { viewport: { width: 1280, height: 800 } })
     const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message))
     await p.addInitScript(() => { window.__snap = 1; window.__cb = []; const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf((t) => { const s = performance.now(); try { f(t) } finally { window.__cb.push(performance.now() - s) } }) })
@@ -68,8 +86,4 @@ for (const dev of ['desktop', 'mobile']) {
   }
 }
 await browser.close()
-const md = ['| check | measured | budget | result |', '|---|---|---|---|', ...rows, '', ...warns.map(w => '- warn: ' + w), ...fails.map(f => '- **FAIL**: ' + f)].join('\n')
-fs.writeFileSync('perf-report.json', JSON.stringify({ report, warns, fails }, null, 1)); fs.writeFileSync('perf-report.md', md + '\n')
-if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## Perf budget (SwiftShader, camera snapped)\n\n' + md + '\n')
-console.log(md)
-process.exit(fails.length ? 1 : 0)
+finish()

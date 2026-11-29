@@ -1,16 +1,21 @@
 name: CI
 on:
   pull_request:
+  push:
+    branches: [main]
+  # 03:17 Singapore time. Full regression on main, or on any selected ref via Run workflow.
+  schedule:
+    - cron: '17 19 * * *'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 160 # stage-b + stage-c smoke tests (slow software-GL runners)
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,31 +25,141 @@ jobs:
       - run: npm ci
       - name: Lint
         run: npm run lint
-      - name: Unit tests (save migrations, Stage B + C systems)
+      - name: Unit tests
         run: npm run test:unit
       - name: Build
         run: npm run build
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Serve the build
-        id: serve
-        run: |
-          nohup npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
-          for i in $(seq 1 60); do curl -sf http://localhost:4173/ > /dev/null && exit 0; sleep 1; done; cat preview.log; exit 1
-      - name: Perf budget (startup chunk + draw calls / triangles per view)
-        run: npm run perf:budget -- http://localhost:4173/
-      - name: Smoke tests
-        # still runs when the perf budget fails, but not when nothing was built or served
-        if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
-        run: npm run test:smoke
+      - name: Startup gzip budget (no browser)
+        run: npm run perf:budget -- --startup-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-build
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: startup-budget
+          path: perf-report.*
+          if-no-files-found: ignore
+          retention-days: 7
+
+  essential-smoke:
+    name: Essential smoke (${{ matrix.project }})
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, mobile]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/browser-check
+      - name: Essential gameplay smoke tests
+        run: npm run test:smoke -- --project=${{ matrix.project }} --grep @quick
         env:
           BASE_URL: http://localhost:4173/
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: reports
+          name: essential-smoke-${{ matrix.project }}
           path: |
-            perf-report.*
             playwright-report/
             test-results/
+            preview.log
           if-no-files-found: ignore
+          retention-days: 7
+
+  critical-render:
+    name: Critical performance (${{ matrix.device }}.${{ matrix.view }})
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: desktop
+            view: home
+          - device: desktop
+            view: village
+          - device: mobile
+            view: home
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/browser-check
+      - name: Draw call and triangle budget
+        run: npm run perf:budget -- http://localhost:4173/ --only ${{ matrix.device }} --view ${{ matrix.view }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: critical-render-${{ matrix.device }}-${{ matrix.view }}
+          path: |
+            perf-report.*
+            preview.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  full-smoke:
+    name: Full smoke (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.total }})
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: desktop, shard: 1, total: 4 }
+          - { project: desktop, shard: 2, total: 4 }
+          - { project: desktop, shard: 3, total: 4 }
+          - { project: desktop, shard: 4, total: 4 }
+          - { project: mobile, shard: 1, total: 2 }
+          - { project: mobile, shard: 2, total: 2 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/browser-check
+      # Distribute individual tests rather than whole files; retain one worker per runner for software GL.
+      - name: Full gameplay smoke shard
+        run: npm run test:smoke -- --project=${{ matrix.project }} --fully-parallel --shard=${{ matrix.shard }}/${{ matrix.total }}
+        env:
+          BASE_URL: http://localhost:4173/
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-smoke-${{ matrix.project }}-${{ matrix.shard }}
+          path: |
+            playwright-report/
+            test-results/
+            preview.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  full-render:
+    name: Full performance (${{ matrix.device }})
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [desktop, mobile]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/browser-check
+      - name: All scene draw call and triangle budgets
+        run: npm run perf:budget -- http://localhost:4173/ --only ${{ matrix.device }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-render-${{ matrix.device }}
+          path: |
+            perf-report.*
+            preview.log
+          if-no-files-found: ignore
+          retention-days: 7

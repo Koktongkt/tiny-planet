@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { watchErrors } from './helpers.js'
 
-test('the start button waits for house and critical startup work before revealing the room', async ({ page }) => {
+test('the start button waits for house and critical startup work before revealing the room', { tag: '@quick' }, async ({ page }) => {
   const errors = watchErrors(page)
   await page.goto('?nosave&t=day')
   await page.waitForSelector('#go.on', { timeout: 200_000 })
