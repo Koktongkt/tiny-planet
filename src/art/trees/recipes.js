@@ -91,7 +91,7 @@ tree('treePine', 'Salt-bent pine', [0.8, 1.1, 0.7], { leaf: '#5e9654', leaf2: '#
     puff(k, o, [C * 0.5 * sz, C * 0.28 * sz, C * 0.5 * sz], [x, y + C * 0.12 * sz, z], 'leaf3', 20 + i) })
 })
 // camphor: a broad, spreading crown on a thick rooted trunk, darker greens (the forest)
-tree('treeCamphor', 'Camphor', [1.4, 1.4, 1.4], { leaf: '#5f9e48', leaf2: '#4f8a42', leaf3: '#6fae52' }, { h: 0.6, crown: 0.6 }, (k, o) => {
+tree('treeCamphor', 'Camphor', [1.4, 1.75, 1.4], { leaf: '#5f9e48', leaf2: '#4f8a42', leaf3: '#6fae52' }, { h: 0.95, crown: 0.6 }, (k, o) => { // the canopy starts ~1.0 world up: the follow camera passes under it
   const H = o.h, C = o.crown, cy = H + C * 0.3
   trunk(k, o, H, 0.1, 0, 3, 5)
   crown(k, o, cy, C, [[1, 0, 0.2, 0.75, 'leaf'], [9, 0.85, -0.05, 0.42, 'leaf', 'leaf2'], [6, 0.5, 0.45, 0.42, 'leaf3', 'leaf']], [0.8, 0.36, 'leaf3'])

@@ -293,7 +293,7 @@ const WILD = TREES_OLD ? null : (() => {
   const peak = REGIONS.find(g => g.id === 'peak'), zc = (id) => { const z = region(id); return new THREE.Vector3(z.x, z.y, z.z).normalize() }
   return buildTrees({ seed: 20261130, R, around, targetCount: TREES.length + FIRS.length,
     regions: REGIONS.map(g => ({ id: g.id, c: zc(g.id), r: g.r })),
-    ok: (n) => !busy(n) && !onBridge(n), avoid: spots.map(sp => sp.n), avoidR: 0.6 / R, camphors: CAMPHORS.map(c => c.n),
+    ok: (n) => !busy(n) && !onBridge(n) && !HOUSES.some(h => h.angleTo(n) < 0.9 / R) /* crowns clear of roofs */, avoid: spots.map(sp => sp.n), avoidR: 0.6 / R, camphors: CAMPHORS.map(c => c.n),
     keepOut: [{ c: HOUSES[0], r: 2.6 / R }, { c: zc('peak'), r: peak.r * 0.3 }, { c: VILLAGE.clone().normalize(), r: 0.3 / R },
       ...OPEN_PLOTS.map(o => ({ c: dir(o.lat, o.lon), r: o.r }))] })
 })()

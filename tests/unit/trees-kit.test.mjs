@@ -35,3 +35,9 @@ test('trees: season kinds and material keys', () => {
   const o = treeOutline('treePuffy'); assert.match(o.customProgramCacheKey(), /^treeOutline-leaf-/); assert.ok(o.vertexShader.includes('// @season-scale'))
   assert.equal(treeGeo('treeFir', 1), treeGeo('treeFir', 1))
 })
+
+test('review fix: the camphor canopy starts above the follow camera (crown bottom >= 1.0 world at s = 1)', () => {
+  const { body } = treeGeo('treeCamphor', 0), m = body.attributes.leafMask, p = body.attributes.position
+  let low = Infinity; for (let i = 0; i < m.count; i++) if (m.getX(i) === 1) low = Math.min(low, p.getY(i))
+  assert.ok(low >= 1.0, 'crown bottom ' + low)
+})

@@ -7,17 +7,18 @@ import { mulberry32, regionOf } from './scatter.js'
 
 // share: fraction of targetCount; kinds: weights; where: how trees sit in the region
 //   any (anywhere inside), edge (outer ring), shore (a coast band 1.2–1.45 r: zoneBusy keeps water zones clear out to
-//   ~1.15–1.2 r), lone (sparse singles), row (a windbreak arc),
+//   ~1.15–1.2 r), rim (just outside zoneBusy's ring: terraces, cliff), ring (round the village houses), lone (sparse
+//   singles), row (a windbreak arc, jittered per try),
 //   near (close to the centre, for the village square's sakura)
 export const TREE_PLAN = {
   peak: { share: 0.03, kinds: { treeFir: 1 }, where: 'any' },
-  cliff: { share: 0.015, kinds: { treeFir: 1 }, where: 'any' },
+  cliff: { share: 0.015, kinds: { treeFir: 1 }, where: 'rim' },
   forest: [{ share: 0.08, kinds: { treeMaple: 0.5, treeChestnut: 0.5 }, where: 'any' }, { share: 0.05, kinds: { treeFir: 1 }, where: 'edge' }],
-  village: [{ share: 0.025, kinds: { treePersimmon: 0.7, treePuffy: 0.3 }, where: 'edge' }, { count: 1, kinds: { treeSakura: 1 }, where: 'near' }],
+  village: [{ share: 0.025, kinds: { treePersimmon: 0.7, treePuffy: 0.3 }, where: 'ring' }, { count: 1, kinds: { treeSakura: 1 }, where: 'near' }],
   meadow: [{ share: 0.012, kinds: { treePuffy: 1 }, where: 'lone' }, { count: 6, kinds: { treePuffy: 0.6, treeChestnut: 0.4 }, where: 'row' }],
   lake: { share: 0.02, kinds: { treePuffy: 0.6, treeSakura: 0.4 }, where: 'shore' },
   museum: { count: 2, kinds: { treePuffy: 1 }, where: 'shore' },
-  terraces: { share: 0.015, kinds: { treePuffy: 0.6, treeMaple: 0.4 }, where: 'edge' },
+  terraces: { share: 0.015, kinds: { treePuffy: 0.6, treeMaple: 0.4 }, where: 'rim' },
   harbour: { count: 8, kinds: { treePine: 1 }, where: 'shore' },
   default: { kinds: { treePuffy: 0.45, treeMaple: 0.15, treeChestnut: 0.1, treeSakura: 0.1, treeFir: 0.2 }, grove: [3, 7] }, // the rest
 }
@@ -46,11 +47,13 @@ export function buildTrees(env) {
         let d, b = rng() * Math.PI * 2
         if (rule.where === 'edge') d = g.r * (0.72 + rng() * 0.26)
         else if (rule.where === 'shore') d = g.r * (1.2 + rng() * 0.25)
-        else if (rule.where === 'near') d = (0.35 + rng() * 0.25) / R
-        else if (rule.where === 'row') { d = g.r * 0.82; b = b0 + (i / Math.max(1, want - 1) - 0.5) * 0.7 }
+        else if (rule.where === 'rim') d = g.r * (1.08 + rng() * 0.25)
+        else if (rule.where === 'ring') d = g.r * (1.1 + rng() * 0.5)
+        else if (rule.where === 'near') d = (0.7 + rng() * 0.2) / R // clear of the square's villagers
+        else if (rule.where === 'row') { d = g.r * (0.78 + rng() * 0.1); b = b0 + ((i + rng() * 0.6 - 0.3) / Math.max(1, want - 1) - 0.5) * 0.7 }
         else d = g.r * Math.sqrt(rng()) * 0.97
         const n = env.around(g.c, d, b)
-        if (rule.where !== 'shore' && regionOfN(n) !== g.id) continue // inside its own region (not a nested one)
+        if (!['shore', 'rim', 'ring'].includes(rule.where) && regionOfN(n) !== g.id) continue // inside its own region (not a nested one)
         if (!free(n, rule.where === 'lone' ? 2.2 / R : GAP)) continue
         add(n, pick(rule.kinds), rule.where === 'lone' || rule.where === 'row' ? rule.where : g.id); i++
       }

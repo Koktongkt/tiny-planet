@@ -49,3 +49,17 @@ test('trees: in-between lawns grow in groves (neighbours close by), not an even 
 test('trees: byId groups every wild tree', () => {
   const { wild, byId } = buildTrees(env()); assert.equal(Object.values(byId).reduce((a, l) => a + l.length, 0), wild.length)
 })
+
+// the real world blocks the inside of terraces / cliff (zoneBusy) and the village houses' ring (busy)
+const busyLike = (n) => WATER(n) || n.angleTo(reg('terraces').c) < reg('terraces').r + 0.02 || n.angleTo(reg('cliff').c) < reg('cliff').r + 0.035
+  || n.angleTo(reg('village').c) < reg('village').r * 1.02 && n.angleTo(reg('village').c) > 0.4 / R || n.angleTo(reg('meadow').c) < reg('meadow').r * 0.75
+test('review fix: every plan rule plants trees even where the world blocks the inside of a region', () => {
+  const w = buildTrees(env({ ok: (n) => !busyLike(n) })).wild, roles = new Set(w.map(t => t.role))
+  for (const r of ['terraces', 'cliff', 'row', 'lone', 'village', 'peak', 'forest', 'harbour', 'lake']) assert.ok(roles.has(r), 'no trees for ' + r)
+  assert.ok(w.some(t => t.id === 'treePersimmon'), 'no persimmons')
+  assert.equal(w.filter(t => t.role === 'row').length, 6)
+})
+test('review fix: the village sakura stands clear of the square (0.7+ world from its centre)', () => {
+  const s = buildTrees(env()).wild.filter(t => t.id === 'treeSakura' && t.role === 'village')
+  for (const t of s) assert.ok(t.n.angleTo(reg('village').c) >= 0.7 / R)
+})
