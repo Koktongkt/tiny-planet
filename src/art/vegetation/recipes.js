@@ -8,7 +8,7 @@ import { defineProp } from '../../props/kit.js'
 
 const PI = Math.PI, TAGS = ['outdoor', 'plant', 'vegetation']
 // the far tier's sphere: coarser than the builder's own low sphere (12 x 8)
-const SPH2 = new THREE.SphereGeometry(1, 8, 5)
+const SPH2 = new THREE.SphereGeometry(1, 8, 5), STEM2 = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true)
 // a ball part that drops to the coarse far sphere at tier 2 (tier 1 uses the builder's lo sphere by itself)
 function blob(k, tier, r, pos, name, o = {}) {
   return tier === 2 ? k.add(SPH2, pos, name, { ...o, scale: Array.isArray(r) ? r : [r, r, r] }) : k.ball(r, pos, name, o)
@@ -22,11 +22,12 @@ function leaf(k, tier, base, l, a, e, name, w = 0.22, o = {}) {
 // the yard flower: five petals and an eye, facing up (tilted by `tilt` toward +z), centred at pos
 function flower(k, tier, pos, r, petal, eye, o = {}) {
   const m = new THREE.Matrix4().compose(new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(o.tilt || 0, o.yaw || 0, 0)), new THREE.Vector3(1, 1, 1))
+  const ft = tier >= 1 ? 2 : 0 // petals and eye are already low-poly up close; from tier 1 they take the coarse sphere
   k.within(m, () => {
     // the yard's petals are wider than long (they read at bush distance); o.radial makes long separate petals for close-up
     const [pw, pl, po] = o.radial ? [0.3, 0.46, 0.62] : [0.5, 0.32, 0.55]
-    for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; blob(k, tier, [r * pw, r * 0.2, r * pl], [Math.sin(a) * r * po, 0, Math.cos(a) * r * po], petal, { rot: [0, a, 0], out: false, lo: true, tint: !!o.tint }) }
-    blob(k, tier, [r * 0.34, r * 0.24, r * 0.34], [0, r * 0.1, 0], eye, { out: false, lo: true })
+    for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; blob(k, ft, [r * pw, r * 0.2, r * pl], [Math.sin(a) * r * po, 0, Math.cos(a) * r * po], petal, { rot: [0, a, 0], out: false, lo: true, tint: !!o.tint }) }
+    blob(k, ft, [r * 0.34, r * 0.24, r * 0.34], [0, r * 0.1, 0], eye, { out: false, lo: true })
   })
 }
 const cap = (n, tier, far) => tier === 2 ? Math.min(n, far) : n
@@ -75,7 +76,8 @@ defineProp('vegFlowerBush', { name: 'Flowering bush (wild)', size: [0.26, 0.17, 
 defineProp('vegFlower', { name: 'Wildflower', size: [0.07, 0.08, 0.07], tags: TAGS,
   pal: { petal: '#ffffff', eye: '#f2b33c', stem: '#71963e', a: '#8dc04a', b: '#9bbb52' }, opts: { leaves: 2, tier: 0, shadow: false } }, (k, o) => {
   const h = 0.062
-  k.stick([0.0042, h], [0, h / 2, 0], 'stem', { out: false })
+  if (o.tier === 2) k.add(STEM2, [0, h / 2, 0], 'stem', { scale: [0.0042, h, 0.0042], out: false }) // a 5-sided far stem
+  else k.stick([0.0042, h], [0, h / 2, 0], 'stem', { out: false })
   for (let i = 0; i < Math.min(o.leaves, 4); i++) leaf(k, o.tier, [0, 0.004 + i * 0.008, 0], 0.026, 1.5 + i * PI * 0.9, 0.95, i % 2 ? 'b' : 'a', 0.3)
   flower(k, o.tier, [0, h, 0], 0.03, 'petal', 'eye', { tilt: 0.35, tint: true, radial: true })
 })

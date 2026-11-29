@@ -60,3 +60,20 @@ test('kit: materials keep distinct shader variants', () => {
   assert.equal(new Set(keys).size, keys.length)
   assert.equal(PLANT_PALETTE.flower.length, 6)
 })
+
+// review fixes: vertex budgets per tier (body vertices, world kit) and neutral tinted petals
+const BUDGET = [5000, 2000, 1000]
+test('kit: vertex budgets per tier, and tier 1 at most 60% of tier 0', () => {
+  for (const [id, f] of Object.entries(KIT)) {
+    const n = [0, 1, 2].map(t => f(t).body.attributes.position.count)
+    n.forEach((c, t) => assert.ok(c <= BUDGET[t], `${id} tier ${t}: ${c} > ${BUDGET[t]}`))
+    assert.ok(n[1] <= n[0] * 0.6, `${id}: tier 1 ${n[1]} vs tier 0 ${n[0]}`)
+  }
+})
+test('kit: tinted petals are neutral, so the instance colour shows true', () => {
+  const { body } = flowerGeo(), t = body.attributes.petalTint, c = body.attributes.color
+  for (let i = 0; i < t.count; i++) if (t.getX(i) === 1) {
+    assert.ok(Math.abs(c.getX(i) - c.getZ(i)) < 0.01, `petal not neutral: ${c.getX(i)} ${c.getY(i)} ${c.getZ(i)}`)
+    assert.ok(Math.max(c.getX(i), c.getY(i), c.getZ(i)) > 0.6)
+  }
+})

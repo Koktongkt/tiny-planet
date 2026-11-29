@@ -2,6 +2,7 @@ import './_dom-stub.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Builder, CATALOG, makeProp } from '../../src/props/kit.js'
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import '../../src/props/items/house.js'
 
 const build = (id, o = {}) => { const d = CATALOG[id], k = new Builder({ ...d.pal }, o); d.build(k, { ...d.opts }); return k.geos() }
@@ -23,7 +24,9 @@ test('tint marks only tinted parts', () => {
 })
 test('bake is unchanged', () => {
   let body; makeProp('bush').traverse(o => { if (o.isMesh && !o.userData.outline && o.material.vertexColors && o.geometry.attributes.color) body = body || o })
-  assert.equal(body.geometry.attributes.position.count, build('bush').body.attributes.position.count)
+  // geos() is the same parts as bake(), welded
+  assert.equal(mergeVertices(body.geometry.clone()).attributes.position.count, build('bush').body.attributes.position.count)
+  assert.equal(body.geometry.index, null)
   assert.equal(body.geometry.attributes.petalTint, undefined)
 })
 test('no outlined parts gives null outline', () => {

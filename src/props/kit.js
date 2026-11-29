@@ -149,10 +149,12 @@ class Builder {
     _e.set(...(o.rot || [0, 0, 0]), o.order || 'XYZ'); _q.setFromEuler(_e); const s = o.scale ?? 1; _s.set(...(Array.isArray(s) ? s : [s, s, s]))
     geo.applyMatrix4(_m.compose(_v.set(...pos), _q, _s)); if (this.xf) geo.applyMatrix4(this.xf)
     // painted colour: a touch darker toward the part's own base (soft occlusion) and a creamy sheen where it faces up
-    const c = this.c(name), sh = o.shade ?? 0.14, hi = o.glow ? 0 : (o.hi ?? 0.16), n = geo.attributes.normal, cols = new Float32Array(p.count * 3)
+    const c = o.tint ? new THREE.Color(1, 1, 1) : this.c(name), sh = o.shade ?? 0.14, hi = o.glow ? 0 : (o.hi ?? 0.16), n = geo.attributes.normal, cols = new Float32Array(p.count * 3)
     for (let i = 0; i < p.count; i++) { const k = 1 - sh * (1 - ts[i]) ** 1.5, up = Math.max(0, Math.min(1, (n.getY(i) - 0.45) / 0.5)), h = hi * up * up
       // the sheen brightens toward a warm cream but never to white (white tops would trip the bloom pass and haze the room)
-      const m = 1 + h * 1.1; cols[i * 3] = Math.min(0.94, c.r * k * m); cols[i * 3 + 1] = Math.min(0.9, c.g * k * m); cols[i * 3 + 2] = Math.min(0.84, c.b * k * m) }
+      const m = 1 + h * 1.1
+      // tinted parts (instance-coloured petals) stay neutral grey-white so the instance colour shows true
+      if (o.tint) { const v = Math.min(1, k * m); cols[i * 3] = cols[i * 3 + 1] = cols[i * 3 + 2] = v } else { cols[i * 3] = Math.min(0.94, c.r * k * m); cols[i * 3 + 1] = Math.min(0.9, c.g * k * m); cols[i * 3 + 2] = Math.min(0.84, c.b * k * m) } }
     geo.setAttribute('color', new THREE.BufferAttribute(cols, 3))
     const item = { geo, out: o.out !== false && !o.glow, tint: !!o.tint }
     if (o.glow) this.glow.push(item); else if (o.pattern) (this.pattern[o.pattern] = this.pattern[o.pattern] || []).push(item); else this.parts.push(item)
@@ -195,7 +197,8 @@ class Builder {
   geos() {
     const body = mergeGeometries(this.parts.map(p => { const g = p.geo.clone(); g.setAttribute('petalTint', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(p.tint ? 1 : 0), 1)); return g }))
     const outl = this.parts.filter(p => p.out).map(p => { const g = new THREE.BufferGeometry(); g.setAttribute('position', p.geo.attributes.position.clone()); g.setAttribute('normal', p.geo.attributes.normal.clone()); return g })
-    return { body, outline: outl.length ? mergeGeometries(outl) : null }
+    // welded: Builder parts are non-indexed, and merging shared vertices makes each plant ~6x lighter on the GPU
+    return { body: mergeVertices(body), outline: outl.length ? mergeVertices(mergeGeometries(outl)) : null }
   }
   bake(size, o = {}) {
     const g = new THREE.Group()
