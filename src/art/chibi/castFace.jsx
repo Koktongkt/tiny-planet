@@ -30,7 +30,8 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF) {
   const g = c.getContext('2d'), s = W / (2 * FX)
   const el = (x, y, rx, ry, a0 = 0, a1 = Math.PI * 2, ccw = false) => g.ellipse(x, y, rx, ry, 0, a0, a1, ccw)
   const fuku = kind === 'fuku', ishi = kind === 'ishi' // ishi: 3D brows, nose and mustache (hair mesh); paint lines only
-  const BROW = fuku ? '#6a6660' : '#1a1614'
+  const gonta = kind === 'gonta' // his sheet: thicker, longer dark-brown brows; nose and a wider smile set lower
+  const BROW = fuku ? '#6a6660' : gonta ? '#3e2617' : '#1a1614'
   ;['happy', 'focus', 'sleepy', 'excited'].forEach((name, k) => {
     const ox = (k % 2) * W, oy = Math.floor(k / 2) * H, X = (x) => ox + (x / FX * 0.5 + 0.5) * W, Y = (y) => oy + (1 - (y - FY0) / (FY1 - FY0)) * H
     g.save(); g.beginPath(); g.rect(ox, oy, W, H); g.clip(); g.lineCap = g.lineJoin = 'round'
@@ -51,19 +52,10 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF) {
         mouth(); g.strokeStyle = '#6a2420'; g.lineWidth = 0.0010 * s; g.stroke() }
       g.restore(); return
     }
-    if (kind === 'gonta') {
-      g.fillStyle = 'rgba(104,72,49,.58)'
-      for (let i = -22; i <= 22; i++) {
-        const x = i * 0.0021, jaw = -0.048 + 0.019 * (i / 22) ** 2
-        for (let row = 0; row < 2; row++) {
-          g.beginPath()
-          el(X(x + row * 0.0007), Y(jaw + row * 0.0022 + Math.cos(i * 5) * 0.0006), s * 0.0007, s * 0.0011)
-          g.fill()
-        }
-      }
-    }
-    g.strokeStyle = BROW; g.lineWidth = (fuku ? 0.0032 : 0.0056) * s
-    for (const sd of [-1, 1]) { g.beginPath(); const bx = 0.0029 * FT; g.moveTo(X(sd * (0.0192 - bx)), Y(by - 0.0012 + (name === 'focus' ? -0.0004 : 0))); g.quadraticCurveTo(X(sd * (0.0261 - bx)), Y(by + arc), X(sd * (0.0328 - bx)), Y(by - 0.0010)); g.stroke() }
+    g.strokeStyle = BROW; g.lineWidth = (fuku ? 0.0032 : gonta ? 0.0064 : 0.0056) * s
+    if (gonta) for (const sd of [-1, 1]) { const y0 = by - 0.0016 + (name === 'focus' ? -0.0004 : 0) // a thick arch, the inner end blunt and the outer end tapering
+      g.beginPath(); g.moveTo(X(sd * 0.0148), Y(y0 - 0.0004)); g.quadraticCurveTo(X(sd * 0.0240), Y(y0 + arc + 0.0012), X(sd * 0.0336), Y(y0 - 0.0010)); g.stroke() }
+    else for (const sd of [-1, 1]) { g.beginPath(); const bx = 0.0029 * FT; g.moveTo(X(sd * (0.0192 - bx)), Y(by - 0.0012 + (name === 'focus' ? -0.0004 : 0))); g.quadraticCurveTo(X(sd * (0.0261 - bx)), Y(by + arc), X(sd * (0.0328 - bx)), Y(by - 0.0010)); g.stroke() }
     if (fuku) { // soft grey-brown smile lines at the eye corners
       g.strokeStyle = 'rgba(120,100,90,0.62)'; g.lineWidth = 0.0011 * s
       for (const sd of [-1, 1]) {
@@ -72,8 +64,12 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF) {
         g.beginPath(); g.moveTo(X(ex), Y(ey - 0.0014)); g.lineTo(X(ex + sd * 0.0046), Y(ey + 0.0004)); g.stroke()
       }
     }
-    g.fillStyle = 'rgba(232,148,128,.9)'; g.beginPath(); el(X(0), Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10), 0.0017 * s, 0.0011 * s); g.fill()
-    const my = -0.0351 + FDY + 0.0008 * FT - 0.0014 * F10
+    const ny = -0.0238 + FDY + 0.0005 * FT - 0.0026 * F10 + (gonta ? -0.0026 : 0)
+    g.fillStyle = 'rgba(232,148,128,.9)'; g.beginPath(); el(X(0), Y(ny), 0.0017 * s, 0.0011 * s); if (!gonta) g.fill()
+    if (gonta) { const n = g.createRadialGradient(X(-0.0012), Y(ny + 0.0012), 0, X(0), Y(ny), 0.0056 * s) // his soft round button nose
+      n.addColorStop(0, 'rgba(246,170,140,.85)'); n.addColorStop(.7, 'rgba(238,150,120,.75)'); n.addColorStop(1, 'rgba(238,150,120,0)')
+      g.fillStyle = n; g.beginPath(); el(X(0), Y(ny), 0.0056 * s, 0.0044 * s); g.fill() }
+    const my = -0.0351 + FDY + 0.0008 * FT - 0.0014 * F10 + (gonta ? -0.0065 : 0)
     if (name === 'excited') { const mouth = () => { g.beginPath(); g.moveTo(X(-0.0088), Y(my + 0.0032)); g.quadraticCurveTo(X(0), Y(my + 0.0042), X(0.0088), Y(my + 0.0032)); g.bezierCurveTo(X(0.0084), Y(my - 0.0082), X(-0.0084), Y(my - 0.0082), X(-0.0088), Y(my + 0.0032)); g.closePath() }
       mouth(); g.fillStyle = '#a3403a'; g.fill(); g.save(); g.clip(); g.fillStyle = '#ef8076'; g.beginPath(); el(X(0), Y(my - 0.0066), 0.0062 * s, 0.0036 * s); g.fill(); g.restore()
       mouth(); g.strokeStyle = '#7a2a24'; g.lineWidth = 0.0011 * s; g.stroke() }
@@ -81,6 +77,7 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF) {
       if (name === 'sleepy') { g.moveTo(X(-0.0042), Y(my - 0.0012)); g.quadraticCurveTo(X(0), Y(my + 0.0026), X(0.0042), Y(my - 0.0012)) }
       else if (name === 'focus') { g.moveTo(X(-0.0054), Y(my + 0.0004)); g.quadraticCurveTo(X(0), Y(my - 0.0018), X(0.0054), Y(my + 0.0004)) }
       else if (fuku) { g.moveTo(X(-0.0080), Y(my + 0.0014)); g.quadraticCurveTo(X(0), Y(my - 0.0034), X(0.0080), Y(my + 0.0014)) }
+      else if (gonta) { g.strokeStyle = '#c0663f'; g.moveTo(X(-0.0124), Y(my + 0.0016)); g.quadraticCurveTo(X(0), Y(my - 0.0040), X(0.0124), Y(my + 0.0016)) }
       else { g.moveTo(X(-0.0074), Y(my + 0.0012)); g.quadraticCurveTo(X(0), Y(my - 0.0030), X(0.0074), Y(my + 0.0012)) }
       g.stroke()
       if (fuku && name === 'happy') {
@@ -164,6 +161,45 @@ export const makeFaceGeo = (headSDF, FY1 = FY1_DEF, FY0 = FY0_DEF) => { const NX
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g }
 export const faceGeo = makeFaceGeo(headSDF)
 
+// Stubble: a thin shell over the jaw (found by casting rays out from the head's vertical axis, so it wraps round to the
+// sideburns where the front-projected face decal cannot reach) painted in the shader: a soft beard-shadow band below a
+// jagged top edge, with darker speckles thickening towards the jaw. top: [y under the lower lip, y beside the goatee
+// patch, y at the sideburn] in the head frame.
+const STUB_AX = 0.005
+function stubbleGeo(headSDF) {
+  const NA = 96, NY = 40, A = 1.72, Y0 = -0.072, Y1 = -0.024, pos = [], ok = [], idx = []
+  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NA; i++) {
+    const a = -A + 2 * A * i / NA, y = Y0 + (Y1 - Y0) * j / NY, dx = Math.sin(a), dz = Math.cos(a)
+    let r = 0.1, hit = false; for (; r > 0.004; r -= 0.0006) if (headSDF(dx * r, y, STUB_AX + dz * r) < 0) { hit = true; break }
+    if (hit) { let lo = r, hi = r + 0.0006; for (let n = 0; n < 14; n++) { const m = (lo + hi) / 2; if (headSDF(dx * m, y, STUB_AX + dz * m) < 0) lo = m; else hi = m } r = hi + 0.0010 }
+    pos.push(dx * r, y, STUB_AX + dz * r); ok.push(hit)
+  }
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + 1, c = a + NA + 1, d = c + 1
+    if (ok[a] && ok[b] && ok[c] && ok[d]) idx.push(a, b, d, a, d, c) }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g
+}
+const stubbleMat = ({ top: [y0, y1, y2], color = '#b38b5c', dark = '#7a5434' }) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+  uniforms: { uLight: CEL_U.uLight, uAmb: CEL_U.uAmb },
+  vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform vec3 uLight, uAmb; varying vec3 vP;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
+    void main(){
+      float s = atan(vP.x, vP.z - ${f5(STUB_AX)}), a = abs(s), u = s*.052;
+      float yTop = mix(mix(${f5(y0)}, ${f5(y1)}, smoothstep(.15, .34, a)), ${f5(y2)}, smoothstep(.62, 1.42, a));
+      float k = floor(u/.0026), t = 1. - abs(fract(u/.0026) - .5)*2.; // jagged edge: little spikes pointing up
+      float spike = pow(t, 2.2)*(.0022 + .0026*hash(vec2(k, 3.))) - .0006*hash(vec2(k, 9.));
+      float edge = yTop + spike - vP.y, band = smoothstep(0., .0004, edge)*(1. - smoothstep(1.50, 1.60, a));
+      if (band < .01) discard;
+      vec2 g = vec2(u, vP.y)/vec2(.0017, .0021), id = floor(g), f = fract(g) - .5, o = vec2(hash(id + 7.), hash(id + 13.)) - .5;
+      float dotA = 1. - smoothstep(.16, .30, length((f - o*.4)*vec2(1., .62))); // short upright flecks
+      float dens = mix(.10, .55, smoothstep(.008, .020, edge)); // sparse flecks, thicker low on the jaw
+      float sp = dotA*step(hash(id), dens), rim = 1. - smoothstep(.0004, .0022, edge); // the spikes read darker, like the sheet's strokes
+      vec3 c = mix(${lin(color)}, ${lin(dark)}, max(sp*.85, rim*.6));
+      float al = band*max(.70, max(sp*.9, rim*.85));
+      gl_FragColor = vec4(c*(uLight*.92 + uAmb), al);
+      #include <colorspace_fragment>
+    }` })
+
 function glassesGeo() {
   const parts = []
   const rim = new THREE.TorusGeometry(0.0128, 0.0011, 8, 18)
@@ -183,10 +219,12 @@ const faceMat = (kind, fy1, fy0) => new THREE.ShaderMaterial({ transparent: true
   fragmentShader: faceFS(fy1, fy0) })
 
 /** Face component factory. kind: 'fuku' | 'hoshino' | 'ishi'. shape: { headS, cheek } when the head differs from the template. glasses: hex or falsy. defaultSquint: 0..1 added to the life squint (crinkled lids). */
-export function makeFace({ kind, glasses: glassC, defaultSquint = 0, blush = 1, shape, fy1, fy0, eyeS = 1 } = {}) { // eyeS: eye size (1 = the template)
+export function makeFace({ kind, glasses: glassC, defaultSquint = 0, blush = 1, shape, fy1, fy0, eyeS = 1, stubble } = {}) { // eyeS: eye size (1 = the template); stubble: { top, color, dark } (a beard-shadow shell)
   const geo = shape || fy1 || fy0 ? makeFaceGeo(makeHeadSDF(shape), fy1, fy0) : faceGeo
+  const stubG = stubble && stubbleGeo(makeHeadSDF(shape))
   function Face({ st, lod }) {
     const mat = useMemo(() => faceMat(kind, fy1, fy0), [])
+    const stubM = useMemo(() => stubble && stubbleMat(stubble), [])
     const s = useRef({ A: 0, B: 0, mix: 1, mo: 1, lash: 0, big: 1, idle: 0, blinkT: 2 })
     useFrame(({ clock }, dt) => { dt = Math.min(dt, 0.05); const o = s.current, U = mat.uniforms, L = st.life
       const forced = (typeof window !== 'undefined' && window.__chibiFace) || q.get('face')
@@ -211,6 +249,7 @@ export function makeFace({ kind, glasses: glassC, defaultSquint = 0, blush = 1, 
       U.uCellA.value = o.A; U.uCellB.value = o.B; U.uMix.value = o.mix; U.uOpen.value = open; U.uLash.value = o.lash; U.uBig.value = o.big * eyeS; U.uArc.value = arc
       U.uGaze.value.set(gx, gy); U.uSquint.value = squint; U.uBlush.value = blushU })
     return <group ref={lod(2)}><mesh geometry={geo} material={mat} renderOrder={2} />
+      {stubG && <mesh geometry={stubG} material={stubM} renderOrder={2} />}
       {glassC && <mesh geometry={glasses()} material={cel(glassC)} />}</group>
   }
   return Face

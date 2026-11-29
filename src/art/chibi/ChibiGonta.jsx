@@ -1,37 +1,118 @@
 // Character Studio draft. Gonta uses the shared face, skeleton and cel/ink batching.
 import React from 'react'
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, M, Merge, cel } from '../../GhibliPerson.jsx'
-import { CHEEK, MIDFACE, makeFace } from './castFace.jsx'
+import { MIDFACE, makeFace } from './castFace.jsx'
+import { tagAW, makeHairMat, makeHairInk } from './castHair.js'
 
-const skin = '#f3bf98', hair = '#503623', ochre = '#bd8b53', yellow = '#f4bc43'
+// Head pass 1, traced off the concept sheet (docs/characters/ref/gonta-concept.jpg) with the eye spacing as the ruler
+// (head frame: 1 unit ~ 1880 sheet px). The skull is the template's; the lower face is his own: a broad jaw that stays
+// wide to below the mouth (jowls), then a full flat-bottomed chin that reaches nearly as far forward as the nose.
+// His features are bigger for his head than hers: the head frame is scaled up by 1 / K and the skull narrowed
+// (sheet: face edge 0.0475 beside the eyes, against her 0.058).
+const K = 0.9
+const HEAD_S = [0.84, 0.92, 0.92]
+const UPPER = [-0.026, 0.012, 0.042, 0.0295, 0.035, 0.016] // the template's round cheeks (as a centred lump), narrowed
+const JOWL = [0.021, -0.043, 0.018, 0.0245, 0.015, 0.032, 0.012] // a mirrored pair: the jaw stays wide (0.045) to below the mouth
+const MUZZLE = [-0.043, 0.038, 0.026, 0.016, 0.022, 0.012] // mouth and chin full and forward (sheet profile: chin front 0.059, bottom -0.059)
+const MID = [[MIDFACE[0][0] - 0.0026, ...MIDFACE[0].slice(1)], MIDFACE[1]] // the nose step follows his lower nose
+const HEAD = { headS: HEAD_S, lumps: [UPPER], chin: MUZZLE, cheek: JOWL, midface: MID }
+// stubble band (sheet): from the sideburns along the jaw to a short goatee patch under the lower lip; a jagged top edge
+const GONTA_STUBBLE = { top: [-0.0440, -0.0495, -0.0320], color: '#a37a4f', dark: '#6a4529' }
+const skin = '#f3bf98', hair = '#694329', hairHi = '#80563a', tan = '#c69a66', rib = '#a77a4b', pom = '#6c4427'
+const yellow = '#f4bc43'
 const ball = new THREE.SphereGeometry(1, 20, 14)
 const lathe = points => new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), 48)
-const crown = lathe([[0, 0], [.065, 0], [.066, .012], [.063, .027], [.054, .042], [.040, .054], [.022, .061], [0, .064]])
-const fold = lathe([[.063, -.001], [.068, 0], [.069, .003], [.068, .018], [.065, .021], [.062, .020]])
 const coat = lathe([[0, -.086], [.082, -.086], [.086, -.082], [.084, -.052], [.081, -.018], [.077, .017], [.069, .043], [.044, .062], [.024, .068], [0, .068]])
 const pocket = new THREE.BoxGeometry(.032, .031, .004)
+// beanie, in its own frame (ring centre at the cuff's lower edge, +y up the tilted crown): a thick rolled cuff,
+// a round dome, knit ribs running from the cuff up to the crown, and a fluffy pom-pom
+const BEANIE = [[.0560, .0000], [.0610, -.0010], [.0640, .0020], [.0648, .0095], [.0648, .0185], [.0636, .0245], [.0612, .0264],
+  [.0596, .0262], [.0604, .0285], [.0612, .0345], [.0602, .0425], [.0572, .0505], [.0510, .0585], [.0415, .0648],
+  [.0296, .0700], [.0156, .0730], [0, .0738]]
+const beanieR = h => { for (let i = 1; i < BEANIE.length; i++) { const [r0, h0] = BEANIE[i - 1], [r1, h1] = BEANIE[i]; if (h >= Math.min(h0, h1) && h <= Math.max(h0, h1) && h1 !== h0) return r0 + (r1 - r0) * (h - h0) / (h1 - h0) } return 0 }
+const shell = lathe(BEANIE)
+function ribs() {
+  const parts = []
+  const tube = (pts, r) => parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, r, 4, false))
+  for (let i = 0; i < 24; i++) { // dome ribs, converging on the crown
+    const a = i * Math.PI / 12, pts = []
+    for (let h = .0290; h <= .0690; h += .0034) { const r = beanieR(h) + .0003; pts.push(new THREE.Vector3(r * Math.sin(a), h, r * Math.cos(a))) }
+    tube(pts, .00072)
+  }
+  for (let i = 0; i < 36; i++) { // cuff ribs
+    const a = (i + .5) * Math.PI / 18, pts = []
+    for (let h = .0035; h <= .0240; h += .0023) { const r = beanieR(h) + .0002; pts.push(new THREE.Vector3(r * Math.sin(a), h, r * Math.cos(a))) }
+    tube(pts, .00062)
+  }
+  return mergeGeometries(parts)
+}
+const ribGeo = ribs()
+const groove = new THREE.TorusGeometry(.0598, .0010, 6, 64).rotateX(Math.PI / 2).translate(0, .0266, 0)
+// pom-pom: a ring of puffs round a core, so its ink outline reads as the sheet's scalloped edge
+const POM = [[0, 0, 0, .0165], ...Array.from({ length: 9 }, (_, i) => { const a = i * Math.PI * 2 / 9; return [.0128 * Math.cos(a), .0030 + .0040 * Math.sin(a * 2), .0128 * Math.sin(a), .0084] }),
+  ...Array.from({ length: 5 }, (_, i) => { const a = i * Math.PI * 2 / 5 + .3; return [.0072 * Math.cos(a), .0125, .0072 * Math.sin(a), .0080] })]
+// the beanie sits back on the head: the cuff's front edge just above the fringe (y .016), the back down by the nape
+const HAT_POS = [0, -.0055, .005], HAT_TILT = -.376
 function Oval({ color, ...props }) {
   return <M geo={ball} mat={cel(color)} {...props} />
 }
-function GontaHair({ set }) {
-  return <group ref={set('hair')}><Merge>
-    <Oval color={hair} position={[0, .002, -.021]} scale={[.060, .049, .045]} />
-    {[-1, 1].map(d => <React.Fragment key={d}>
-      <Oval color={hair} position={[d * .053, .002, .013]} scale={[.009, .025, .025]} />
-      <Oval color={skin} position={[d * .059, -.018, .008]} scale={[.008, .013, .009]} />
-    </React.Fragment>)}
-    <Oval color={hair} position={[.010, .019, .047]} rotation={[0, 0, -.25]} scale={[.025, .009, .009]} />
-    <group position={[0, .011, -.002]} rotation={[-.18, 0, 0]}>
-      <M geo={crown} mat={cel(ochre)} />
-      <M geo={fold} mat={cel('#ce995e')} />
-      {Array.from({ length: 26 }, (_, i) => {
-        const a = i * Math.PI / 13
-        return <Oval key={i} color={ochre} outline={false} position={[.0683 * Math.sin(a), .010, .0683 * Math.cos(a)]} scale={[.0008, .0086, .0008]} />
-      })}
-      <Oval color="#865932" position={[0, .067, -.003]} scale={[.016, .013, .016]} />
+function Beanie() {
+  return <group position={HAT_POS} rotation={[HAT_TILT, 0, 0]}>
+    <group scale={[1, 1, .92]}>
+      <M geo={shell} mat={cel(tan)} />
+      <M geo={ribGeo} mat={cel(rib)} outline={false} />
+      <M geo={groove} mat={cel('#a2744a')} outline={false} />
     </group>
-  </Merge></group>
+    <group position={[0, .0875, .011]}>
+      {POM.map(([x, y, z, r], i) => <Oval key={i} color={i ? pom : '#6a4226'} position={[x, y, z]} scale={r} />)}
+    </group>
+  </group>
+}
+// hair and ears: one mesh on the shared hair shader (warm shadows; aSkin 1 = skin, 0.7 = the darker inside of the ear)
+// + one ink hull. The beanie stays on the cel batch.
+const GONTA_HAIR_OFF = new Float32Array(12)
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler()
+const fine = new THREE.SphereGeometry(1, 40, 28) // the big back-of-head piece: fine enough that the cuff's lower edge cuts it cleanly
+function piece(parts, pos, rot, scl, skin = 0, parent = null, geo = ball) {
+  const g = geo.clone(); _m.compose(new THREE.Vector3(...pos), _q.setFromEuler(_e.set(...rot)), new THREE.Vector3(...[scl].flat().length === 1 ? [scl, scl, scl] : scl))
+  if (parent) _m.premultiply(parent); g.applyMatrix4(_m)
+  g.setAttribute('aSkin', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(skin), 1)); parts.push(g)
+}
+const _up = new THREE.Vector3(0, 1, 0)
+function lock(parts, pos, dir, len, w) { // a pointed oval along dir, its root at pos
+  const v = new THREE.Vector3(...dir).normalize(), q = new THREE.Quaternion().setFromUnitVectors(_up, v), g = ball.clone()
+  _m.compose(new THREE.Vector3(...pos).addScaledVector(v, len * .6), q, new THREE.Vector3(w, len, w * 1.3)); g.applyMatrix4(_m)
+  g.setAttribute('aSkin', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(0), 1)); parts.push(g)
+}
+function hairGeo() {
+  const P = []
+  piece(P, [0, .002, -.010], [0, 0, 0], [.0560, .049, .0435], 0, null, fine) // the back of the head, inside the cuff
+  piece(P, [0, -.027, -.017], [-.30, 0, 0], [.0545, .0285, .0335], 0, null, fine) // the hair showing under the back of the cuff, rounded down to the nape (sheet back view)
+  piece(P, [0, .0135, .042], [0, 0, 0], [.030, .0058, .0150]) // fringe peeking out under the front of the cuff
+  piece(P, [.005, .0092, .0530], [0, 0, -.55], [.0085, .0036, .0036]) // a short tuft curling down
+  piece(P, [-.013, .0105, .0520], [0, 0, .35], [.0072, .0030, .0032])
+  for (const d of [-1, 1]) {
+    piece(P, [d * .0490, -.0165, .0085], [0, d * .30, d * -.06], [.0052, .0165, .0082]) // sideburns down in front of the ears to meet the stubble
+    piece(P, [d * .0500, -.0050, -.0030], [0, d * -.10, 0], [.0125, .0095, .0215]) // the hair over the temple, from the cuff down to the top of the ear
+    lock(P, [d * .0585, -.0090, .0040], [d * .80, -.55, .25], .0075, .0036) // a short pointed lock poking out sideways under the cuff
+    // big round ears, low and set back (sheet: centre between nose and mouth height, behind the sideburn), the bowl facing forward
+    const ear = new THREE.Matrix4().compose(new THREE.Vector3(d * .0530, -.0285, -.0120), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, d * -.30, d * -.08)), new THREE.Vector3(1, 1, 1))
+    piece(P, [0, 0, 0], [0, 0, 0], [.0064, .0152, .0108], 1, ear)
+    piece(P, [d * .0042, -.0010, .0008], [0, 0, 0], [.0022, .0102, .0064], .6, ear)
+    piece(P, [d * .0050, .0010, .0046], [0, 0, 0], [.0018, .0084, .0024], 1, ear)
+  }
+  const g = mergeGeometries(P); tagAW(g, () => [0, 0]); g.computeBoundingSphere(); return g
+}
+const HAIR_GEO = hairGeo()
+const hairMat = makeHairMat(skin, hair, hairHi, GONTA_HAIR_OFF)
+const hairInk = makeHairInk(GONTA_HAIR_OFF)
+function GontaHair({ set }) {
+  return <group ref={set('hair')}>
+    <mesh geometry={HAIR_GEO} material={hairMat} /><mesh geometry={HAIR_GEO} material={hairInk} />
+    <Merge><Beanie /></Merge>
+  </group>
 }
 // Each rib runs from the neck seam to the rolled lip and back into the lining.
 function hoodShell() {
@@ -101,13 +182,13 @@ function Raincoat() {
 }
 const cfg = {
   name: 'fisherman', age: 'adult',
-  body: { H: .89, head: 1.45, torso: 1.13, leg: .96, girth: 1.25, chestW: 1.12, bellyZ: .86,
+  body: { H: .89, head: 1.45 / K, headS: HEAD_S, torso: 1.13, leg: .96, girth: 1.25, chestW: 1.12, bellyZ: .86,
     arm: .96, armR: [1.12, 1.4, 1.5], armA: .42, shX: 1.26, hand: 1.2,
     legR: 1.28, legX: 1.06, foot: 1.26, bootW: 1.34, bootH: 1.45, bootL: 1.04,
-    anY: .044, soleY: .0012, bootShaft: [.025, .032, .026, .012], cheek: CHEEK, midface: MIDFACE },
+    headUp: .006, anY: .044, soleY: .0012, bootShaft: [.025, .032, .026, .012], cheek: JOWL, lumps: [UPPER], chin: MUZZLE, midface: MID },
   outfit: { type: 'jacket', skin, top: yellow, acc: yellow, bottom: '#785435', shoe: '#52603a', shoeY: .074, long: true },
   hair: { style: 'chibi', c: hair }, face: {}, walk: { smooth: true },
-  ext: { Face: makeFace({ kind: 'gonta', fy0: -.055 }), Hair: GontaHair, Coat: Raincoat, Boot, Wrist },
+  ext: { Face: makeFace({ kind: 'gonta', fy0: -.055, shape: HEAD, stubble: GONTA_STUBBLE, blush: .72 }), Hair: GontaHair, Coat: Raincoat, Boot, Wrist },
 }
 export function ChibiGonta({ st, scale = .8, res = 52 }) {
   return <Character cfg={cfg} st={st} scale={scale} res={res} />

@@ -335,3 +335,20 @@ The draft lineup also recognises his existing villager ID, `fisherman`.
 ![Gonta draft turnaround](ref/gonta-draft-turnaround.jpg)
 
 ![Gonta draft face angles](ref/gonta-draft-face.jpg)
+
+### Gonta head pass 1 (KT: follow the sheet's face shape and contours, stubble and beanie exactly)
+
+Concept: [`ref/gonta-concept.jpg`](ref/gonta-concept.jpg). Sheet (top) vs pass 1 (bottom), front / 3/4 / side / 3/4 back / back: [`ref/gonta-head-pass1-compare.jpg`](ref/gonta-head-pass1-compare.jpg). Turnaround: [`ref/gonta-head-pass1-turnaround.jpg`](ref/gonta-head-pass1-turnaround.jpg).
+
+![Gonta head pass 1 vs sheet](ref/gonta-head-pass1-compare.jpg)
+
+Measured off the sheet with the eye spacing as the ruler (sheet eye centres 95.5 px apart, eye line y 328; 1 head-frame unit ≈ 2015 sheet px), then checked with eye-aligned overlays of the sheet on the render (front and side).
+
+- **Proportions**: his features are bigger for his head than hers. The head frame is scaled up (`body.head 1.45 / 0.9`) and the skull narrowed, `headS [0.84, 0.92, 0.92]` (sheet: face edge 0.0475 beside the eyes; hers 0.058). Her round cheeks stay as a narrowed centred lump `UPPER [-0.026, 0.012, 0.042, 0.0295, 0.035, 0.016]`.
+- **Lower face**: a broad jaw that stays wide (~0.045) to below the mouth, then a full flat-bottomed chin that reaches nearly as far forward as the face at the eyes. `JOWL` (the mirrored `cheek` pair) `[0.021, -0.043, 0.018, 0.0245, 0.015, 0.032, 0.012]`, `MUZZLE` (`chin`) `[-0.043, 0.038, 0.026, 0.016, 0.022, 0.012]`; the `MIDFACE` nose step moved down 0.0026 with his nose; `headUp 0.006` so the jaw clears the collar. A narrow nose lump was tried for the sheet's profile button and dropped: it pulled the eye decal into a notch in profile.
+- **Features** (`castFace.jsx`, kind `gonta`): nose 0.0026 lower, a soft round peach button (radial gradient, 0.0056 × 0.0044); mouth 0.0065 lower and wider (half-width 0.0124, `#c0663f`); brows dark brown `#3e2617`, thicker (0.0064) and longer (x 0.0148..0.0336), an arch with a blunt inner end; blush 0.72.
+- **Stubble**: a new optional face shell, `makeFace({ stubble: { top, color, dark } })`. The front-projected decal cannot reach round the jaw, so the shell is cast out from the head's vertical axis (it wraps from sideburn to sideburn) and painted in the shader: a beard-shadow band `#a37a4f` under a jagged top edge of little upward spikes with darker tips, sparse flecks `#6a4529` thickening down the jaw. Top edge `[-0.044 under the lower lip (a short goatee patch), -0.0495 beside it, -0.032 at the sideburn]`; it fades out just behind the sideburn.
+- **Beanie**: a lathe tilted back 0.376 rad on the head (sheet profile: cuff front edge y 0.014, back edge y -0.026), ring centre `[0, -0.0055, 0.005]`, front-to-back 0.92 of its width. A thick rolled cuff (0.026 tall, half-width 0.0648), a groove at the fold, a round dome to 0.0738, knit ribs as fine tubes (24 converging up the dome, 36 on the cuff), and a scalloped pom-pom (a core and a ring of puffs, so the ink outline is bumpy) `#6c4427`. Knit `#c69a66`, ribs `#a77a4b`.
+- **Hair and ears**: moved onto the shared hair shader (`makeHairMat`, warm shadows; the cel shader turned the back of his head purple) as one mesh + one ink hull. The back of the head inside the cuff, a rounded nape piece showing under the back of the cuff, a fringe and two short curls under the front, sideburns down to the stubble, temple hair and one pointed lock under the cuff each side. Ears are bigger, lower and set back (centre `[±0.053, -0.0285, -0.012]`), the back edge flaring out, with a darker bowl (`aSkin 0.6`) and an inner curl.
+- **Cost**: studio 27 draw calls (was 24: hair and beanie are now separate batches, plus the stubble shell), ~112k tris (beanie ribs and the stubble shell).
+- Not changed: eyes (template), skin, body and outfit.
