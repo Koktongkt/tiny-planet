@@ -47,7 +47,7 @@ let ropeLift = () => 0, ropePass = () => false, gameBlocksKeys = () => false
 const GM = { W: null, U: null }
 import { newDay, G, toast } from './game/store.js'
 import { railDir, TRESTLE } from './world/railway.js'
-import { Zones, zoneBusy, zoneWet, ZONE_COLLIDERS, zoneColour, rockify, rockAt, HARBOUR_HOUSES, HARBOUR_SPINS, MILL_FIELD, Zc, LAKE_DOCK_B, Cull } from './zones.jsx'
+import { Zones, zoneBusy, zoneWet, ZONE_COLLIDERS, CAMPHORS, zoneColour, rockify, rockAt, HARBOUR_HOUSES, HARBOUR_SPINS, MILL_FIELD, Zc, LAKE_DOCK_B, Cull } from './zones.jsx'
 import { hullMirror, inkFadeEntry } from './hull.js'
 import { VEG_OLD } from './world/vegFlag.js'
 import { inkRim, INK_K, INK, T, ss, C, CC, toon, glowMats, glow, MAT, VIEW, setViewMode, subscribeView, OCC, occ, RC, planetRef, Instanced, HCL, PU, NOISE_GLSL, paint, Basis, Surface, q } from './common.jsx'
@@ -60,7 +60,12 @@ import { VILLAGE, MILLS, HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA
 import { OLD_WORLD } from './world/flag.js'
 import { useLook } from './world/useLook.js'
 import { SHORE_FINE } from './world/shoreSetting.js'
-import { region } from './world/regions.js'
+import { region, REGIONS, OPEN_PLOTS } from './world/regions.js'
+import { TREES_OLD } from './world/treeFlag.js'
+import { buildTrees } from './world/treeLayer.js'
+import { placeSpots } from './game/spotLayout.js'
+import { TREE_IDS } from './art/trees/kit.js'
+import { TreeSet } from './world/TreeSet.jsx'
 import { YARD, CHIMNEY_TOP, yardColliders } from './home/yard.js'
 const HomeExteriorLazy = lazy(() => import('./home/Exterior.jsx')) // her chibi cottage + yard + crop garden (one baked mesh)
 import { Sky, Lights, Clouds, Birds, Fireflies } from './world/sky.jsx'
@@ -278,7 +283,21 @@ const TREES = [], FIRS = []
 for (let i = 0; i < 700 * DENS; i++) { const n = randDir(); const cl = Math.sin(n.x * 4 + 1) * Math.sin(n.z * 3 - n.y * 2); if (cl < 0.1 || busy(n)) continue; const fir = rnd() < 0.4; (fir ? FIRS : TREES).push({ ...place(n, -0.02, rnd() * 6), s: 0.45 + rnd() * 0.35, c: tc[i % 4].clone().multiplyScalar(0.9 + rnd() * 0.2) }) }
 for (const A of [TREES, FIRS]) for (let i = A.length - 1; i >= 0; i--) if (A[i].n.angleTo(HOUSES[0]) * R < 2.6) A.splice(i, 1) // her fenced yard stays clear
 const HOME_RS = R + height(HOUSES[0]) // the ground's radius at Home (it sits on a hill): yard sizes in world units -> angles
-const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : 0.085 * K })), ...yardColliders().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...[...TREES, ...FIRS].map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS]
+// today's colliders (old trees): the gathering spots are laid out against these, so they never move (World.jsx layout)
+const OLD_COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : 0.085 * K })), ...yardColliders().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...[...TREES, ...FIRS].map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS]
+const spotBlocked = (n) => OLD_COLLIDERS.some(c => n.angleTo(c.n) < c.r + 0.012) || streamDist(n) < 0.07 * K || distToCurve(n, pathDir, 140) < 0.035 * K || HOUSES.some(h => h.angleTo(n) < 0.14 * K)
+// the house-style trees, placed by region with their own seed (world/treeLayer.js), kept off every gathering spot (laid
+// out here exactly as World.jsx will: same blocked test, her spawn as the showcase direction)
+const WILD = TREES_OLD ? null : (() => {
+  const spots = placeSpots(Zc, VILLAGE, (n) => spotBlocked(n) || seaDepth(n) > 0, SPAWN)
+  const peak = REGIONS.find(g => g.id === 'peak'), zc = (id) => { const z = region(id); return new THREE.Vector3(z.x, z.y, z.z).normalize() }
+  return buildTrees({ seed: 20261130, R, around, targetCount: TREES.length + FIRS.length,
+    regions: REGIONS.map(g => ({ id: g.id, c: zc(g.id), r: g.r })),
+    ok: (n) => !busy(n) && !onBridge(n) && !HOUSES.some(h => h.angleTo(n) < 0.9 / R) /* crowns clear of roofs */, avoid: spots.map(sp => sp.n), avoidR: 0.6 / R, camphors: CAMPHORS.map(c => c.n),
+    keepOut: [{ c: HOUSES[0], r: 2.6 / R }, { c: zc('peak'), r: peak.r * 0.3 }, { c: VILLAGE.clone().normalize(), r: 0.3 / R },
+      ...OPEN_PLOTS.map(o => ({ c: dir(o.lat, o.lon), r: o.r }))] })
+})()
+const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : 0.085 * K })), ...yardColliders().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS]
 const _setupHome = () => setupHome({ colliders: COLLIDERS, P, homeN: HOUSES[0], doorN: onHouse(0, 0, YARD.doorZ), outN: onHouse(0, 0, YARD.outZ) })
 function Vegetation() {
   const { grass, flowers } = useMemo(() => {
@@ -314,14 +333,18 @@ function Vegetation() {
     {/* the old lawn tufts + flower clumps: their layout still runs (keeps the shared rnd stream), drawn only with ?veg=old */}
     {VEG_OLD && <Instanced items={grass} geo={TOUCH ? geos.tuftLo : geos.tuft} lo={TOUCH ? geos.tuftLo2 : geos.tuftLo} lo2={geos.tuftLo2} mat={mats.grass} />}
     {VEG_OLD && <Instanced items={flowers} geo={geos.fl} lo={geos.flLo} mat={mats.fl} />}
-    <Instanced items={trunkItems} geo={geos.trunk} mat={mats.trunk} />
-    <Instanced items={TREES} geo={TOUCH ? geos.crownLo : geos.crown} lo={TOUCH ? geos.crownLo2 : geos.crownLo} lo2={geos.crownLo2} mat={mats.crown} isOcc />
-    <Instanced items={FIRS} geo={geos.fir} lo={geos.firLo} mat={mats.fir} isOcc />
+    {TREES_OLD && <Instanced items={trunkItems} geo={geos.trunk} mat={mats.trunk} />}
+    {TREES_OLD && <Instanced items={TREES} geo={TOUCH ? geos.crownLo : geos.crown} lo={TOUCH ? geos.crownLo2 : geos.crownLo} lo2={geos.crownLo2} mat={mats.crown} isOcc />}
+    {TREES_OLD && <Instanced items={FIRS} geo={geos.fir} lo={geos.firLo} mat={mats.fir} isOcc />}
+    {!TREES_OLD && <WildTrees />}
     <EdgeVeg />
     {!VEG_OLD && <VegLayer />}
   </>
 }
 
+// the house-style trees (art/trees) at their regional spots: one clustered set per kind, close tier with an ink hull
+const TREE_ITEMS = WILD ? Object.fromEntries(Object.entries(WILD.byId).map(([id, l]) => [id, l.map(t => ({ ...place(t.n, -0.02, t.spin), s: t.s }))])) : {}
+function WildTrees() { return <>{TREE_IDS.filter(id => TREE_ITEMS[id]).map(id => <TreeSet key={id} id={id} items={TREE_ITEMS[id]} />)}</> }
 
 // timber-and-plaster houses: one outlined shell (walls, gables, tile rows, chimney, porch roof), one detail mesh
 // (timber frame, gutters, shutters, flower boxes, door, porch posts, step) and one glass mesh — 3 meshes + 1 hull
@@ -338,7 +361,7 @@ const HOME_YARD_R = 2.4 // her fenced yard (YARD.fence: an oval ~2.0 x 1.6 round
 const vegClear = (() => { const beds = gardenBedNs(HOUSES[0], height); return (n) => !zoneWet(n) && !onBridge(n) && !underWater(n) && streamDist(n) >= 0.05 * K && distToCurve(n, pathDir, 90) >= 0.045 * K
   && n.angleTo(HOUSES[0]) * HOME_RS > HOME_YARD_R && !beds.some(b => b.angleTo(n) < 0.2 / R) })()
 const vegSolid = (n) => HOUSES.some(h => h.distanceTo(n) < 0.085 * K) || MILLS.some(m => m.distanceTo(n) < 0.07 * K) || zoneBusy(n) || EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) // inside a house, mill or zone prop
-function VegLayer() { const ok = useIdleSlot(-1); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ TREES, FIRS, HOUSES, onHouse, vergeOK, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH }} /><BootMark name="veg" /></Suspense> : null }
+function VegLayer() { const ok = useIdleSlot(-1); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ TREES: TREES_OLD ? TREES : WILD.wild, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH }} /><BootMark name="veg" /></Suspense> : null }
 // warm window light spilling onto the grass around each cottage at night: one additive decal per house, no real light
 const SPILL = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 18, 64, 64, 64)
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128)
@@ -679,7 +702,7 @@ function loadGame() {
   return Promise.all([import('./game/World.jsx'), import('./game/UI.jsx')]).then(([W, U]) => {
     ropeLift = W.ropeLift; ropePass = W.ropePass; gameBlocksKeys = U.gameBlocksKeys
     W.GAME.P = P; W.GAME.H = HOME; HOME.GAME = W.GAME
-    W.layout(Zc, VILLAGE, HOUSES[0], (n) => COLLIDERS.some(c => n.angleTo(c.n) < c.r + 0.012) || streamDist(n) < 0.07 * K || distToCurve(n, pathDir, 140) < 0.035 * K || HOUSES.some(h => h.angleTo(n) < 0.14 * K))
+    W.layout(Zc, VILLAGE, HOUSES[0], spotBlocked) // today's colliders: the gathering spots never move with the trees
     if (q.has('at')) W.teleport(P, q.get('at'))
     const at = q.get('at'); if (at === 'village' || at === 'talk') { // debug spots for the villager round
       const n = at === 'village' ? around(SQ, 0.62 / R, 2.75) : CHAT_A.clone().addScaledVector(tangentAt(CHAT_A, 1.9), 0.38 / R).normalize(), look = at === 'village' ? SQ : CHAT_A

@@ -16,3 +16,17 @@ export function inkFadeEntry(o) {
   if (u.uT && !o.isInstancedMesh) return { o, base: u.uT.value, p: o, shared: true }
   return null
 }
+// group instances by the nearest direction (cluster centres on the sphere)
+export function bucketByDir(items, dirs) {
+  const b = dirs.map(() => []), n = { x: 0, y: 0, z: 0 }
+  for (const it of items) { const p = it.pos, l = Math.hypot(p.x, p.y, p.z) || 1; n.x = p.x / l; n.y = p.y / l; n.z = p.z / l
+    let k = 0, best = -2; for (let j = 0; j < dirs.length; j++) { const d = dirs[j].x * n.x + dirs[j].y * n.y + dirs[j].z * n.z; if (d > best) { best = d; k = j } } b[k].push(it) }
+  return b
+}
+// a cluster's angular radius for horizon culling: its spread, widened by how far its tallest instance's top can be
+// seen over the horizon (ext = furthest geometry point from the instance origin, R = planet radius)
+export function clusterRad(list, c, ext, R) {
+  let rad = 0, top = 0
+  for (const it of list) { const l = it.pos.length(); rad = Math.max(rad, c.angleTo(it.pos.clone().divideScalar(l || 1))); top = Math.max(top, l + ext * (it.s ?? 1)) }
+  return rad + Math.acos(Math.min(1, R / Math.max(R, top)))
+}
