@@ -352,3 +352,16 @@ Measured off the sheet with the eye spacing as the ruler (sheet eye centres 95.5
 - **Hair and ears**: moved onto the shared hair shader (`makeHairMat`, warm shadows; the cel shader turned the back of his head purple) as one mesh + one ink hull. The back of the head inside the cuff, a rounded nape piece showing under the back of the cuff, a fringe and two short curls under the front, sideburns down to the stubble, temple hair and one pointed lock under the cuff each side. Ears are bigger, lower and set back (centre `[±0.053, -0.0285, -0.012]`), the back edge flaring out, with a darker bowl (`aSkin 0.6`) and an inner curl.
 - **Cost**: studio 27 draw calls (was 24: hair and beanie are now separate batches, plus the stubble shell), ~112k tris (beanie ribs and the stubble shell).
 - Not changed: eyes (template), skin, body and outfit.
+
+### Gonta head pass 2 (KT: less side hair; flat, thinner stubble; knob nose; less fullness; ears; even skin)
+
+Sheet (top) vs pass 2 (bottom): [`ref/gonta-head-pass2-compare.jpg`](ref/gonta-head-pass2-compare.jpg). Ladders KT picked from: [`ref/gonta-pass2-fullness-ladder.jpg`](ref/gonta-pass2-fullness-ladder.jpg) (A..D leaner) and [`ref/gonta-pass2-raise-ladder.jpg`](ref/gonta-pass2-raise-ladder.jpg) (raise 0..3).
+
+![Gonta head pass 2 vs sheet](ref/gonta-head-pass2-compare.jpg)
+
+- **Side hair** between the cuff and the ears cut right back: the temple piece is a thin strip, the pointed lock is gone, sideburns slimmer, the nape piece narrower.
+- **Stubble**: one even colour (`#9c7349` at 0.86, `stubble.flat`; no flecks, no darker spike tips), thinner (top edge `[-0.0475, -0.052, -0.037]`), and the shell now fans out from inside the lower face so it covers the jaw's underside right down to the outline (before, a darker strip of shaded jaw showed below it).
+- **Knob nose**: a 3D skin ball standing on the face at the nose (`[0.0062, 0.0048, 0.0040]`, a fine 0.3 ink line, a light flush); the painted dot is off for him.
+- **Fullness**: KT picked A (pass 1) lifted three 0.003 steps: `JOWL [0.021, -0.034, 0.018, 0.0245, 0.0186, 0.032, 0.012]`, `MUZZLE [-0.034, 0.038, 0.026, 0.0196, 0.022, 0.012]`, so the fullness sits on the lower cheeks, not down on the jaw line. Rejected: leaner steps B..D on their own (the problem was where the fullness sat, not how much).
+- **Ears**: rounder (`[0.0064, 0.0150, 0.0124]`), a rosy bowl opening toward the face (the sheet's C) and a rim round the back, both with a fine ink line. The hair shader gained an opt-in rosy skin range: `aSkin` 0.92..0.97 runs from a light flush (the nose) to the inside of an ear.
+- **Even skin**: the lower face rendered redder and darker than the forehead (forehead 254/201/160 against 248/172/144 low on the cheek) from the body shading turning away from the light plus the warm band at the terminator. New opt-in `outfit.faceFlat` (0..1): within the head, skin is lit evenly like the forehead (as the face decal already is) with no AO and no warm band. Now 254/201/160 against 254/203/163. Default 0 leaves everyone else unchanged.

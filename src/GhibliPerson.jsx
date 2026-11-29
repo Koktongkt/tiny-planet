@@ -132,7 +132,7 @@ const PAINT = `
 // a warm band where light turns to shadow on skin; sky fill from above and grass bounce from below (local up, so it
 // works anywhere on the planet); fine cloth / fur grain; and a strand texture + sheen ring on hair (aKind = 1).
 const FS = `uniform vec3 uSun, uLight, uAmb, uRim, uShadeTint, uColor;
-  uniform vec3 uSkin, uTop, uBottom, uShoe, uAcc, uAcc2; uniform vec4 uY, uO, uZ, uJC, uJR;
+  uniform vec3 uSkin, uTop, uBottom, uShoe, uAcc, uAcc2; uniform vec4 uY, uO, uZ, uJC, uJR, uFF;
   varying vec3 vN; varying vec3 vV; varying vec3 vO; varying float vAO; varying vec4 vReg; varying vec3 vCol; varying vec3 vUp; varying float vKind;
   ${PAINT}
   float h3(vec3 p){ return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); }
@@ -158,13 +158,22 @@ const FS = `uniform vec3 uSun, uLight, uAmb, uRim, uShadeTint, uColor;
     vec3 tint = mix(uShadeTint*vec3(.92,1.,1.1), uShadeTint*vec3(1.06,.98,.92), sk);
     vec3 shade = base*tint + vec3(.015,0.,.035);
     float lit = smoothstep(-0.06, 0.14, ndl);
-    float occ = smoothstep(.82, .38, vAO); lit *= 1. - occ*.85;
+    float occ = smoothstep(.82, .38, vAO);
+    float ff = 0.;
+    #ifdef BODY
+      ff = uFF.w*sk*(1. - smoothstep(.75, 1., length(vO - uFF.xyz)/max(uJC.w, 1e-4))); // outfit.faceFlat (opt-in): the face keeps one skin tone (a wide wrap, no AO, no warm band)
+      lit = mix(lit, max(lit, smoothstep(-.75, .1, ndl)), ff); occ *= 1. - ff;
+    #endif
+    lit *= 1. - occ*.85;
     vec3 c = mix(shade, base, lit)*uLight + base*uAmb;
     c = mix(c, shade*uLight*.82, occ*.35);
     float up = dot(N, normalize(vUp));
     c += base*uLight*mix(vec3(.13,.12,.05), vec3(.05,.07,.11), up*.5 + .5); // grass bounce below, sky fill above
     float term = smoothstep(-.12, -.02, ndl)*(1. - smoothstep(-.02, .08, ndl));
-    c += sk*term*vec3(.4,.1,.05)*uLight*.32; // light scattering through skin at the shadow edge
+    c += sk*term*(1. - ff)*vec3(.4,.1,.05)*uLight*.32; // light scattering through skin at the shadow edge
+    #ifdef BODY
+      c = mix(c, base*uLight*(1. + mix(vec3(.13,.12,.05), vec3(.05,.07,.11), .8)) + base*uAmb, ff); // faceFlat: lit evenly like the forehead (as the face decal is)
+    #endif
     if (hair > .5) { float ring = 1. - smoothstep(.0, .0055, abs(vO.y - .036 - (strand - .5)*.008));
       c += ring*max(dot(N,V),0.)*lit*uLight*base*.75; }
     float fr = 1. - max(dot(N,V),0.); float rim = smoothstep(.62,.92,fr)*(.25+.55*lit);
@@ -208,7 +217,7 @@ function bodyMat(cfg, S) {
   const m = new THREE.ShaderMaterial({ defines: { BODY: 1 }, uniforms: { ...CEL_U, uColor: { value: new THREE.Color(1, 1, 1) }, ...u,
     uY: { value: new THREE.Vector4(hemY, S.neckY, o.shoeY ?? 0.03, o.bare ? (o.legHem ?? S.knY + 0.01) : -1) },
     uO: { value: new THREE.Vector4(TY[o.type] ?? 7, o.long ? 1 : 0, o.bare ? 1 : 0, o.type === 'overalls' ? o.bibW ?? 0.031 : o.apronW ?? 0.04) }, uZ: { value: new THREE.Vector4(S.chestY + 0.01, o.buttons === false ? 1 : 0, S.hipY, o.seams ? 1 : 0) },
-    uJC: { value: new THREE.Vector4(...(o.skinEll ? o.skinEll.slice(0, 3) : [0, 0, 0]), 0) }, uJR: { value: new THREE.Vector4(...(o.skinEll ? o.skinEll.slice(3, 6) : [1, 1, 1]), o.skinEll ? 1 : 0) } }, vertexShader: VS, fragmentShader: FS }) // skinEll [cx, cy, cz, rx, ry, rz] (opt-in)
+    uJC: { value: new THREE.Vector4(...(o.skinEll ? o.skinEll.slice(0, 3) : [0, 0, 0]), o.faceFlat ? S.headR.y * 2.6 : 0) }, uFF: { value: new THREE.Vector4(S.headC.x, S.headC.y, S.headC.z, o.faceFlat ?? 0) }, uJR: { value: new THREE.Vector4(...(o.skinEll ? o.skinEll.slice(3, 6) : [1, 1, 1]), o.skinEll ? 1 : 0) } }, vertexShader: VS, fragmentShader: FS }) // skinEll [cx, cy, cz, rx, ry, rz] (opt-in)
   if (dressy) m.uniforms.uBottom.value.copy(m.uniforms.uTop.value) // skirt in dress colour
   if (dressy && o.legs) m.uniforms.uBottom.value.set(o.legs)
   bodyMatCache.set(key, m); return m
