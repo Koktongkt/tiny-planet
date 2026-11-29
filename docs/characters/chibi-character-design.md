@@ -393,3 +393,8 @@ The pass 1 hood was two separate pieces, a tube ring round the neck plus a patch
 Sheet / pass 2 / pass 3: [`ref/gonta-hood-pass3-compare.jpg`](ref/gonta-hood-pass3-compare.jpg).
 
 The collar's top edge is lower (sides 0.106 -> 0.094, front 0.070 -> 0.062 in the chest frame) and slightly closer to the neck (rt 0.089 -> 0.084), so it sits below the jaw. It stands out less (padding bulge roughly halved, the rolled lip thinner), and the back fall is shorter (0.088 -> 0.058), so the hood on the back is smaller.
+
+### Gonta: flatter cuffs; motion pass 1
+
+- Sleeve cuffs: a flat turned-back band (lathe radius 0.0295, was a rounded 0.034 ring), KT: too rounded out.
+- Motion pass 1: see `chibi-animation-guide.md`, "Gonta (motion pass 1)".
