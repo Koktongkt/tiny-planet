@@ -10,6 +10,13 @@ each region gets the trees that belong there, instead of today's region-blind sc
 - Trees are re-placed by region, following the plan below.
 - The village draw-call fix (small plant sets over-split into clusters, `desktop.village` 527 calls > 500) is **not** part
   of this work; it stays for later. This work must not add draw calls beyond the budget in Constraints.
+- **Over budget:** tune first (coarser puffs; then fold sakura and chestnut into puffy-tree variants to cut kinds); if a view
+  is still over, stop and bring measured numbers to the owner, who may revise `tests/perf/budget.json`.
+- **Gathering spots stay where they are:** `placeSpots` (`game/spotLayout.js`, via `game/World.jsx layout()`) keeps receiving
+  the colliders it gets today (old tree colliders), and new trees keep off the resulting spots. Saved respawn state, keyed by
+  spot id, stays valid.
+- **Trees appear on the first frame** if the startup chunk stays within `budget.json startup` (target 140 KB, fail 150 KB gz;
+  main ~115 KB). If it does not fit, stop and bring the numbers to the owner.
 
 ## Today (replaced)
 | Today | Where | Count | Becomes |
@@ -64,7 +71,7 @@ Total wild trees about today's count (`TREES` + `FIRS`), so frame rate stays in 
 
 ## Non-goals
 - Harvesting fruit, chopping, climbing, or any new interaction with trees.
-- Changing forage items or where they spawn (they are placed by region, not by tree).
+- Changing forage items or where they spawn: gathering spots stay exactly where they are (see Decisions).
 - Moving houses, paths, the river, zone props, the camphors or the giant tree.
 
 ## Anti-goals
