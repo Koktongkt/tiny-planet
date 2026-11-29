@@ -590,3 +590,76 @@ Before/after: [`ref/ishi-pass10-mustache.jpg`](ref/ishi-pass10-mustache.jpg).
 
 KT locked Ishi's look at pass 10 for the game. His motion now builds on it (see `chibi-animation-guide.md`, "Grandpa Ishi").
 Note for the motion pass: the arms are now the rig's real arms (`body.arm 0.92`, `armR [0.8, 0.75, 0.7]`, `hand 1.15`) so the sleeves, cane and pipe move with every pose; the rest pose was tuned to match the locked still. The clothes are still measured against the body without arms.
+
+## Gonta (fisherman draft)
+
+Open `?view=charstudio&dev=chibi-drafts&char=gonta&still` for the turnaround.
+Use `&angle=side` for his profile or `&pose=walk` to check the raincoat in motion.
+The draft lineup also recognises his existing villager ID, `fisherman`.
+
+![Gonta draft turnaround](ref/gonta-draft-turnaround.jpg)
+
+![Gonta draft face angles](ref/gonta-draft-face.jpg)
+
+### Gonta head pass 1 (KT: follow the sheet's face shape and contours, stubble and beanie exactly)
+
+Concept: [`ref/gonta-concept.jpg`](ref/gonta-concept.jpg). Sheet (top) vs pass 1 (bottom), front / 3/4 / side / 3/4 back / back: [`ref/gonta-head-pass1-compare.jpg`](ref/gonta-head-pass1-compare.jpg). Turnaround: [`ref/gonta-head-pass1-turnaround.jpg`](ref/gonta-head-pass1-turnaround.jpg).
+
+![Gonta head pass 1 vs sheet](ref/gonta-head-pass1-compare.jpg)
+
+Measured off the sheet with the eye spacing as the ruler (sheet eye centres 95.5 px apart, eye line y 328; 1 head-frame unit ≈ 2015 sheet px), then checked with eye-aligned overlays of the sheet on the render (front and side).
+
+- **Proportions**: his features are bigger for his head than hers. The head frame is scaled up (`body.head 1.45 / 0.9`) and the skull narrowed, `headS [0.84, 0.92, 0.92]` (sheet: face edge 0.0475 beside the eyes; hers 0.058). Her round cheeks stay as a narrowed centred lump `UPPER [-0.026, 0.012, 0.042, 0.0295, 0.035, 0.016]`.
+- **Lower face**: a broad jaw that stays wide (~0.045) to below the mouth, then a full flat-bottomed chin that reaches nearly as far forward as the face at the eyes. `JOWL` (the mirrored `cheek` pair) `[0.021, -0.043, 0.018, 0.0245, 0.015, 0.032, 0.012]`, `MUZZLE` (`chin`) `[-0.043, 0.038, 0.026, 0.016, 0.022, 0.012]`; the `MIDFACE` nose step moved down 0.0026 with his nose; `headUp 0.006` so the jaw clears the collar. A narrow nose lump was tried for the sheet's profile button and dropped: it pulled the eye decal into a notch in profile.
+- **Features** (`castFace.jsx`, kind `gonta`): nose 0.0026 lower, a soft round peach button (radial gradient, 0.0056 × 0.0044); mouth 0.0065 lower and wider (half-width 0.0124, `#c0663f`); brows dark brown `#3e2617`, thicker (0.0064) and longer (x 0.0148..0.0336), an arch with a blunt inner end; blush 0.72.
+- **Stubble**: a new optional face shell, `makeFace({ stubble: { top, color, dark } })`. The front-projected decal cannot reach round the jaw, so the shell is cast out from the head's vertical axis (it wraps from sideburn to sideburn) and painted in the shader: a beard-shadow band `#a37a4f` under a jagged top edge of little upward spikes with darker tips, sparse flecks `#6a4529` thickening down the jaw. Top edge `[-0.044 under the lower lip (a short goatee patch), -0.0495 beside it, -0.032 at the sideburn]`; it fades out just behind the sideburn.
+- **Beanie**: a lathe tilted back 0.376 rad on the head (sheet profile: cuff front edge y 0.014, back edge y -0.026), ring centre `[0, -0.0055, 0.005]`, front-to-back 0.92 of its width. A thick rolled cuff (0.026 tall, half-width 0.0648), a groove at the fold, a round dome to 0.0738, knit ribs as fine tubes (24 converging up the dome, 36 on the cuff), and a scalloped pom-pom (a core and a ring of puffs, so the ink outline is bumpy) `#6c4427`. Knit `#c69a66`, ribs `#a77a4b`.
+- **Hair and ears**: moved onto the shared hair shader (`makeHairMat`, warm shadows; the cel shader turned the back of his head purple) as one mesh + one ink hull. The back of the head inside the cuff, a rounded nape piece showing under the back of the cuff, a fringe and two short curls under the front, sideburns down to the stubble, temple hair and one pointed lock under the cuff each side. Ears are bigger, lower and set back (centre `[±0.053, -0.0285, -0.012]`), the back edge flaring out, with a darker bowl (`aSkin 0.6`) and an inner curl.
+- **Cost**: studio 27 draw calls (was 24: hair and beanie are now separate batches, plus the stubble shell), ~112k tris (beanie ribs and the stubble shell).
+- Not changed: eyes (template), skin, body and outfit.
+
+### Gonta head pass 2 (KT: less side hair; flat, thinner stubble; knob nose; less fullness; ears; even skin)
+
+Sheet (top) vs pass 2 (bottom): [`ref/gonta-head-pass2-compare.jpg`](ref/gonta-head-pass2-compare.jpg). Ladders KT picked from: [`ref/gonta-pass2-fullness-ladder.jpg`](ref/gonta-pass2-fullness-ladder.jpg) (A..D leaner) and [`ref/gonta-pass2-raise-ladder.jpg`](ref/gonta-pass2-raise-ladder.jpg) (raise 0..3).
+
+![Gonta head pass 2 vs sheet](ref/gonta-head-pass2-compare.jpg)
+
+- **Side hair** between the cuff and the ears cut right back: the temple piece is a thin strip, the pointed lock is gone, sideburns slimmer, the nape piece narrower.
+- **Stubble**: one even colour (`#9c7349` at 0.86, `stubble.flat`; no flecks, no darker spike tips), thinner (top edge `[-0.0475, -0.052, -0.037]`), and the shell now fans out from inside the lower face so it covers the jaw's underside right down to the outline (before, a darker strip of shaded jaw showed below it).
+- **Knob nose**: a 3D skin ball standing on the face at the nose (`[0.0062, 0.0048, 0.0040]`, a fine 0.3 ink line, a light flush); the painted dot is off for him.
+- **Fullness**: KT picked A (pass 1) lifted three 0.003 steps: `JOWL [0.021, -0.034, 0.018, 0.0245, 0.0186, 0.032, 0.012]`, `MUZZLE [-0.034, 0.038, 0.026, 0.0196, 0.022, 0.012]`, so the fullness sits on the lower cheeks, not down on the jaw line. Rejected: leaner steps B..D on their own (the problem was where the fullness sat, not how much).
+- **Ears**: rounder (`[0.0064, 0.0150, 0.0124]`), a rosy bowl opening toward the face (the sheet's C) and a rim round the back, both with a fine ink line. The hair shader gained an opt-in rosy skin range: `aSkin` 0.92..0.97 runs from a light flush (the nose) to the inside of an ear.
+- **Even skin**: the lower face rendered redder and darker than the forehead (forehead 254/201/160 against 248/172/144 low on the cheek) from the body shading turning away from the light plus the warm band at the terminator. New opt-in `outfit.faceFlat` (0..1): within the head, skin is lit evenly like the forehead (as the face decal already is) with no AO and no warm band. Now 254/201/160 against 254/203/163. Default 0 leaves everyone else unchanged.
+
+### Gonta body pass 1 (KT: body shape and clothes, follow the concept sheet exactly)
+
+Sheet (top) vs body pass 1 (bottom), each scaled to the same height: [`ref/gonta-body-pass1-compare.jpg`](ref/gonta-body-pass1-compare.jpg).
+
+![Gonta body pass 1 vs sheet](ref/gonta-body-pass1-compare.jpg)
+
+Measured off the sheet's front and side views as fractions of his height (pom top to sole; 1 sheet px ≈ 0.000935 body units): chin 0.548, coat hem 0.221, hands 0.266, boot tops 0.137; coat hem 0.098 to 0.108 out from the centre line *and as deep* (the side view is as wide as the front), trouser legs centred 0.050 out, about 0.04 thick, boots 0.039 across the shaft with a long, round-toed foot.
+
+- **Raincoat**: a bell from a narrow neck and sloping shoulders to a wide hem (lathe in the chest frame, hem at -0.097, radius 0.108, depth 0.97 of the width, so it is round from the side as on the sheet).
+- **Hood**: a padded rim standing round the neck (two stacked tubes), high at the sides and back, up beside the jaw, coming down to a V on the chest, plus the hood lying on the upper back (two lobes, rounded to a point, with a centre seam).
+- **Front**: the storm flap a little left of centre with three snaps; two big patch pockets low on the front, each a patch lying on the bell under a buttoned flap, with thin drawn seams (`coatPatch` / `coatBorder` follow the coat surface, so the outlines do not break up on the curve); a hem band; the grey striped shirt in the V under the chin.
+- **Arms**: longer and hanging lower (`arm 1.40`, `armA 0.40`), fuller sleeves (`armR [1.45, 1.65, 1.8]`) ending in wide turned-back cuffs (lathe, radius 0.034); `outfit.sleeve 'none'` (the shoulder puff's ink was showing through the coat).
+- **Legs and boots**: wide trousers (`legR 1.75`, `legX 1.40`), boots scaled up (`[1.42, 1.08, 1.32]` on the boot parts, `bootW 1.9`, `bootL 1.4`), trousers ending at the boot tops (`shoeY 0.079`).
+- Studio 23 draw calls, ~123k tris. Walk checked (`?pose=walk&freeze=1.2`): no clipping.
+- Still open: the sheet's yoke seam across the chest, the sleeve seams, the boot sole band and toe shape.
+
+### Gonta hood pass 2 (KT: the hood looks weird from front to back)
+
+Sheet (top) vs build (bottom): [`ref/gonta-hood-pass2-compare.jpg`](ref/gonta-hood-pass2-compare.jpg).
+
+The pass 1 hood was two separate pieces, a tube ring round the neck plus a patch stuck on the back, so it did not read as one hood. It is now one continuous padded shell (`hoodSection` swept round the neck): each cross-section rises from inside the collar to a soft rolled top edge, then falls down the outside onto the coat. The fall is short at the front and sides (the padded collar framing the face, coming down to a V on the chest) and long and full at the back, where the hood drapes over the upper back to a rounded point. An ink line runs along its lower edge (the sheet's outline of the hood) and a seam runs down the middle of the back.
+
+### Gonta hood pass 3 (KT: collar too high and close to the face, wrapping the jaw; stands out too far; back hood too big)
+
+Sheet / pass 2 / pass 3: [`ref/gonta-hood-pass3-compare.jpg`](ref/gonta-hood-pass3-compare.jpg).
+
+The collar's top edge is lower (sides 0.106 -> 0.094, front 0.070 -> 0.062 in the chest frame) and slightly closer to the neck (rt 0.089 -> 0.084), so it sits below the jaw. It stands out less (padding bulge roughly halved, the rolled lip thinner), and the back fall is shorter (0.088 -> 0.058), so the hood on the back is smaller.
+
+### Gonta: flatter cuffs; motion pass 1
+
+- Sleeve cuffs: a flat turned-back band (lathe radius 0.0295, was a rounded 0.034 ring), KT: too rounded out.
+- Motion pass 1: see `chibi-animation-guide.md`, "Gonta (motion pass 1)".

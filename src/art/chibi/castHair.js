@@ -49,6 +49,7 @@ export function makeHairMat(skin, hair, band, uOff, shade = [0.68, 0.55, 0.5], s
         c = mix(c, uBand*uLight*(.75 + .25*lit), band*(1. - sk)*(.3 + .32*lit)*smoothstep(-.2, .5, dot(N, V)));
         c *= 1. - (1. - sk)*.3*smoothstep(.1, .38, vSkin);
         c *= 1. - sk*.24*(1. - step(.9, vSkin)); // aSkin 0.5..0.9: a darker skin tone (the inside of an ear); 1 = plain skin
+        c *= mix(vec3(1.), mix(vec3(1.03, .88, .82), vec3(.98, .74, .66), clamp((vSkin - .92)/.05, 0., 1.)), sk*step(.92, vSkin)*(1. - step(.98, vSkin))); // aSkin 0.92..0.97: rosier skin, from a light flush (a knob nose) to the inside of an ear
         c = mix(c, vec3(.17,.1,.08), (1. - sk)*smoothstep(.455, .488, vSkin));
         float fr = 1. - max(dot(N, V), 0.); c += uRim*smoothstep(.62, .92, fr)*(.2 + .5*lit)*.22;
         gl_FragColor = vec4(c, 1.);

@@ -134,3 +134,31 @@ export const ISHI_MOTION = motionProfile(HER_MOTION, {
   yawnUp: 1.0,
   restActs: ['sit', 'chat'],
 })
+
+// Gonta the fisherman: patient and steady. A heavier, unhurried walk (cfg.walk); few, slow idle fidgets (scratching his
+// stubble, a back stretch); a nod instead of a wave; never sits on the grass (he fishes from his folding chair instead).
+// His own poses (the rod, fishing, nod, gift hum) live in ChibiGonta.jsx on top of the shared life layer.
+export const GONTA_MOTION = motionProfile(HER_MOTION, {
+  name: 'gonta',
+  lively: 0.75,
+  fidgets: { stubble: 3.2, backstretch: 3.4 },
+  sets: {
+    day: ['stubble', 'look', 'backstretch', 'look', 'stubble'],
+    rain: ['stubble', 'look', 'look'],
+    night: ['backstretch', 'look', 'stubble'],
+    seated: ['look', 'stubble'],
+    hungry: ['look', 'stubble'],
+    indoor: ['stubble', 'look', 'backstretch'],
+    stove: ['look', 'stubble'],
+  },
+  fidgetAfter: 3,
+  fidgetEvery: [6, 12],
+  sitAfter: 999,
+  lieChance: 0,
+  can: { skip: false, skid: false, wave: false, dodge: false, sit: false, lie: false, rainHunch: false, glanceAtCamera: true },
+  nodEvery: [25, 45], // cooldown between greeting nods at villagers
+  carryChance: 0.5, // rolled each time he sets off walking: the rod over his shoulder, or empty-handed
+  sitChance: 0.5, // rolled each time he starts fishing: from his folding chair, or standing
+  fishWait: [7, 14], // fishing: quiet waiting between reels
+  catchChance: 0.4, // ...and how often a reel lands a fish
+})

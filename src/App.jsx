@@ -33,6 +33,10 @@ const chibiGrandma = (w) => CHIBI && w.cfg.name === 'grandma'
 const ChibiHoshino = lazy(() => import('./art/chibi/ChibiHoshino.jsx').then(m => ({ default: m.ChibiHoshino })))
 const chibiScholar = (w) => CHIBI && w.cfg.name === 'scholar'
 const HOSHINO_SCALE = 1.1
+// Gonta the fisherman in the chibi look (lazy chunk); drawn at 1.06 so he stands slightly taller than her (KT)
+const ChibiGonta = lazy(() => import('./art/chibi/ChibiGonta.jsx').then(m => ({ default: m.ChibiGonta })))
+const chibiFisher = (w) => CHIBI && w.cfg.name === 'fisherman'
+const GONTA_SCALE = 1.06
 import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, holdStartupVillagers } from './boot.js'
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent } from './camInput.js'
@@ -444,7 +448,7 @@ function Walker({ w, i }) {
     }
     L.placed = true
   })
-  return <group ref={ref}>{!ready ? null : chibiGrandma(w) ? <Suspense fallback={null}><ChibiFuku st={st} scale={1} res={TOUCH ? 40 : 52} /></Suspense> : chibiScholar(w) ? <Suspense fallback={null}><ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /></Suspense> : CHIBI && npc.key === 'grandpa' ? <Suspense fallback={null}><ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={0.995} /* her height (head top 0.434, KT): chibi villagers are not drawn at the old 0.8 */ /></Suspense> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <Person cfg={w.cfg} st={st} seed={i} />}</group>
+  return <group ref={ref}>{!ready ? null : chibiGrandma(w) ? <Suspense fallback={null}><ChibiFuku st={st} scale={1} res={TOUCH ? 40 : 52} /></Suspense> : chibiFisher(w) ? <Suspense fallback={null}><ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /></Suspense> : chibiScholar(w) ? <Suspense fallback={null}><ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /></Suspense> : CHIBI && npc.key === 'grandpa' ? <Suspense fallback={null}><ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={0.995} /* her height (head top 0.434, KT): chibi villagers are not drawn at the old 0.8 */ /></Suspense> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <Person cfg={w.cfg} st={st} seed={i} />}</group>
 }
 // the square's bench (one merged mesh, two seats): grandma all day, grandpa joins her in the evening
 function Bench() {
@@ -669,6 +673,10 @@ function loadGame() {
     const at = q.get('at'); if (at === 'village' || at === 'talk') { // debug spots for the villager round
       const n = at === 'village' ? around(SQ, 0.62 / R, 2.75) : CHAT_A.clone().addScaledVector(tangentAt(CHAT_A, 1.9), 0.38 / R).normalize(), look = at === 'village' ? SQ : CHAT_A
       P.n.copy(n); const f = look.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) }
+    if (at === 'pier') { // debug spot: near the fisherman's spot on the pier (pierA 0 = out over the water, looking back at him; pierD = distance)
+      const fm = NEW_WALKERS.find(w => w.cfg.name === 'fisherman'), pl = fm && [fm.plan.day].flat()[0]
+      if (pl) { const sea = pl.at.clone().sub(pl.n), side = sea.addScaledVector(pl.n, -sea.dot(pl.n)).normalize().applyAxisAngle(pl.n, +(q.get('pierA') || 0)), n = pl.n.clone().addScaledVector(side, +(q.get('pierD') || 0.6) / R).normalize()
+        P.n.copy(n); const f = pl.n.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) } }
     GM.W = W; GM.U = U; bootStage('game', 1)
   })
 }

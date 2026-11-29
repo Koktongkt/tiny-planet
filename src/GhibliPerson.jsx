@@ -188,7 +188,7 @@ const PAINT = `
 // a warm band where light turns to shadow on skin; sky fill from above and grass bounce from below (local up, so it
 // works anywhere on the planet); fine cloth / fur grain; and a strand texture + sheen ring on hair (aKind = 1).
 const FS = `uniform vec3 uSun, uLight, uAmb, uRim, uShadeTint, uColor;
-  uniform vec3 uSkin, uTop, uBottom, uShoe, uAcc, uAcc2; uniform vec4 uY, uO, uZ, uJC, uJR, uArm, uArm2;
+  uniform vec3 uSkin, uTop, uBottom, uShoe, uAcc, uAcc2; uniform vec4 uY, uO, uZ, uJC, uJR, uArm, uArm2, uFF;
   varying vec3 vN; varying vec3 vV; varying vec3 vO; varying float vAO; varying vec4 vReg; varying vec3 vCol; varying vec3 vUp; varying float vKind;
   ${PAINT}
   float h3(vec3 p){ return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); }
@@ -214,13 +214,22 @@ const FS = `uniform vec3 uSun, uLight, uAmb, uRim, uShadeTint, uColor;
     vec3 tint = mix(uShadeTint*vec3(.92,1.,1.1), uShadeTint*vec3(1.06,.98,.92), sk);
     vec3 shade = base*tint + vec3(.015,0.,.035);
     float lit = smoothstep(-0.06, 0.14, ndl);
-    float occ = smoothstep(.82, .38, vAO); lit *= 1. - occ*.85;
+    float occ = smoothstep(.82, .38, vAO);
+    float ff = 0.;
+    #ifdef BODY
+      ff = uFF.w*sk*(1. - smoothstep(.75, 1., length(vO - uFF.xyz)/max(uJC.w, 1e-4))); // outfit.faceFlat (opt-in): the face keeps one skin tone (a wide wrap, no AO, no warm band)
+      lit = mix(lit, max(lit, smoothstep(-.75, .1, ndl)), ff); occ *= 1. - ff;
+    #endif
+    lit *= 1. - occ*.85;
     vec3 c = mix(shade, base, lit)*uLight + base*uAmb;
     c = mix(c, shade*uLight*.82, occ*.35);
     float up = dot(N, normalize(vUp));
     c += base*uLight*mix(vec3(.13,.12,.05), vec3(.05,.07,.11), up*.5 + .5); // grass bounce below, sky fill above
     float term = smoothstep(-.12, -.02, ndl)*(1. - smoothstep(-.02, .08, ndl));
-    c += sk*term*vec3(.4,.1,.05)*uLight*.32; // light scattering through skin at the shadow edge
+    c += sk*term*(1. - ff)*vec3(.4,.1,.05)*uLight*.32; // light scattering through skin at the shadow edge
+    #ifdef BODY
+      c = mix(c, base*uLight*(1. + mix(vec3(.13,.12,.05), vec3(.05,.07,.11), .8)) + base*uAmb, ff); // faceFlat: lit evenly like the forehead (as the face decal is)
+    #endif
     if (hair > .5) { float ring = 1. - smoothstep(.0, .0055, abs(vO.y - .036 - (strand - .5)*.008));
       c += ring*max(dot(N,V),0.)*lit*uLight*base*.75; }
     float fr = 1. - max(dot(N,V),0.); float rim = smoothstep(.62,.92,fr)*(.25+.55*lit);
@@ -269,7 +278,7 @@ function bodyMat(cfg, S) {
     uArm: { value: new THREE.Vector4(S.shR.x, S.shR.y, S.shR.z, S.armA) }, // openJacket sleeve seams: shoulder joint, arm angle
     uArm2: { value: new THREE.Vector4(S.shR.distanceTo(S.wrR), S.ar[0], S.ar[2], 0) }, // arm length to the wrist, radius at shoulder and wrist
     uO: { value: new THREE.Vector4(TY[o.type] ?? 7, o.long ? 1 : 0, o.bare ? 1 : 0, o.type === 'overalls' ? o.bibW ?? 0.031 : o.type === 'openJacket' ? S.wrR.y : o.apronW ?? 0.04) }, uZ: { value: new THREE.Vector4(S.chestY + 0.01, o.buttons === false ? 1 : 0, S.hipY, o.seams ? 1 : 0) },
-    uJC: { value: new THREE.Vector4(...(o.skinEll ? o.skinEll.slice(0, 3) : [0, 0, 0]), 0) }, uJR: { value: new THREE.Vector4(...(o.skinEll ? o.skinEll.slice(3, 6) : [1, 1, 1]), o.skinEll ? 1 : 0) } }, vertexShader: VS, fragmentShader: FS }) // skinEll [cx, cy, cz, rx, ry, rz] (opt-in)
+    uJC: { value: new THREE.Vector4(...(o.skinEll ? o.skinEll.slice(0, 3) : [0, 0, 0]), o.faceFlat ? S.headR.y * 2.6 : 0) }, uFF: { value: new THREE.Vector4(S.headC.x, S.headC.y, S.headC.z, o.faceFlat ?? 0) }, uJR: { value: new THREE.Vector4(...(o.skinEll ? o.skinEll.slice(3, 6) : [1, 1, 1]), o.skinEll ? 1 : 0) } }, vertexShader: VS, fragmentShader: FS }) // skinEll [cx, cy, cz, rx, ry, rz] (opt-in)
   if (dressy) m.uniforms.uBottom.value.copy(m.uniforms.uTop.value) // skirt in dress colour
   if (dressy && o.legs) m.uniforms.uBottom.value.set(o.legs)
   bodyMatCache.set(key, m); return m
@@ -697,10 +706,13 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
         {sleeveGeo ? <M geo={sleeveGeo} mat={cel(sleeveC)} position={[0, -0.006, 0]} scale={(cfg.body.girth ?? 1) * 0.15 + 0.85} />
           : <M geo={G.kimono} mat={cel(o.top)} position={[sd * 0.004, -0.01, 0]} rotation={[0, 0, -sd * S.armA * 0.85]} />}</group>, B['up' + k])}
       {o.cuffs && createPortal(<group ref={lod(1)}><M geo={cfg.ext?.cuffGeo ?? G.cuff} mat={cel(o.cuffs)} position={[S['an' + k].x - S['kn' + k].x, S.anY + 0.012 - S.knY, S['an' + k].z - S['kn' + k].z + 0.001]} scale={[(S.lr[1] / 0.022), 1, S.lr[1] / 0.022]} /></group>, B['sh' + k + 'n'])}
+      {X.Boot && createPortal(<Merge><X.Boot /></Merge>, B['ft' + k])}
+      {X.Wrist && createPortal(<group position={S['wr' + k].clone().sub(S['el' + k]).toArray()} rotation={[0, 0, sd * S.armA]}><X.Wrist /></group>, B['fo' + k])}
       {k === 'R' && X.HandR && createPortal(<group name="right-hand" position={S.hdR.clone().sub(S.elR).toArray()}><X.HandR st={st} /></group>, B.foR)}
       {hold[k] && createPortal(<group ref={lod(2)} position={S['hd' + k].clone().sub(S['el' + k]).toArray()}><Merge><Prop prop={hold[k]} sd={sd} /></Merge></group>, B['fo' + k])}
     </React.Fragment> })}
     {createPortal(<Merge>
+      {X.Coat && <X.Coat />}
       {cfg.scarf && <><M geo={G.scarfRing} mat={cel(cfg.scarf)} position={[0, S.neckY + 0.01 - chestY, 0.004 + 0.02 * S.hc]} rotation={[0.12, 0, 0]} scale={X.ring ?? 1} />
         <group position={[X.knot?.[0] ?? 0.012, S.neckY + 0.008 - chestY + (X.knot?.[1] ?? 0), 0.036 + 0.02 * S.hc + (X.knot?.[2] ?? 0)]} scale={X.knot?.[3] ?? 1}><M geo={G.scarfKnot} mat={cel(cfg.scarf)} />
           <group ref={set('scarf')}>{(X.tails ?? [-0.4, 0.35]).map(a => <M key={a} geo={X.tailGeo ?? G.scarfTail} mat={cel(cfg.scarf)} rotation={[X.tailX ?? 0.2, 0, a]} position={[0, -0.004, 0.004]} />)}</group></group></>}
