@@ -22,3 +22,10 @@ test('review fix: instanced plant outlines are not faded by the character-ink pa
   const parent = new THREE.Mesh(), mid = new THREE.Group(), hull = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { thickness: { value: 0.01 } } }))
   parent.add(mid); mid.add(hull); const e = inkFadeEntry(hull); assert.equal(e.p, parent); assert.equal(e.base, 0.01)
 })
+
+import { bucketByDir } from '../../src/hull.js'
+test('trees: coarse clustering buckets items by the nearest of the given directions', () => {
+  const dirs = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1, 0, 0)]
+  const items = [[2, 0.1, 0], [3, -0.2, 0.1], [-1, 0, 0]].map(p => ({ pos: new THREE.Vector3(...p) }))
+  const b = bucketByDir(items, dirs); assert.equal(b[0].length, 2); assert.equal(b[1].length, 1)
+})

@@ -16,3 +16,10 @@ export function inkFadeEntry(o) {
   if (u.uT && !o.isInstancedMesh) return { o, base: u.uT.value, p: o, shared: true }
   return null
 }
+// group instances by the nearest direction (cluster centres on the sphere)
+export function bucketByDir(items, dirs) {
+  const b = dirs.map(() => []), n = { x: 0, y: 0, z: 0 }
+  for (const it of items) { const p = it.pos, l = Math.hypot(p.x, p.y, p.z) || 1; n.x = p.x / l; n.y = p.y / l; n.z = p.z / l
+    let k = 0, best = -2; for (let j = 0; j < dirs.length; j++) { const d = dirs[j].x * n.x + dirs[j].y * n.y + dirs[j].z * n.z; if (d > best) { best = d; k = j } } b[k].push(it) }
+  return b
+}

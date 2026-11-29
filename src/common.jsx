@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { wantsClusters } from './hull.js'
+import { wantsClusters, bucketByDir } from './hull.js'
 import React, { useMemo, useRef, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Outlines } from '@react-three/drei'
@@ -53,8 +53,8 @@ export function Instanced(props) {
   const { items } = props
   const groups = useMemo(() => {
     if (!wantsClusters(items.length, props.minCluster)) return null
-    const b = DIRS.map(() => []), _n = new THREE.Vector3()
-    for (const it of items) { _n.copy(it.pos).normalize(); let k = 0, best = -2; for (let j = 0; j < DIRS.length; j++) { const d = DIRS[j].dot(_n); if (d > best) { best = d; k = j } } b[k].push(it) }
+    // coarseClusters: 12 big clusters instead of 42 (sparse sets such as trees: still LOD + horizon cull, far fewer draws)
+    const b = bucketByDir(items, props.coarseClusters ? DIRS12 : DIRS), _n = new THREE.Vector3()
     if (!props.geo.boundingSphere) props.geo.computeBoundingSphere()
     const ext = props.geo.boundingSphere.center.length() + props.geo.boundingSphere.radius // furthest point from the instance origin
     return b.map((list, j) => { if (!list.length) return null; const c = new THREE.Vector3(); list.forEach(it => c.add(_n.copy(it.pos).normalize())); c.normalize(); let rad = 0, top = 0
