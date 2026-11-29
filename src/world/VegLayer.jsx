@@ -8,7 +8,7 @@ import { Instanced } from '../common.jsx'
 import { plantGeo, plantMaterial, plantOutline } from '../art/vegetation/kit.js'
 import { buildVeg } from './vegLayer.js'
 
-export const LAWN = 0.5 // the lawn's amount: 1 = as many plants as the old lawn tufts
+export const LAWN = 0.33 // the lawn's amount: 1 = as many plants as the old lawn tufts (a third: perf, Nov 2026)
 const SEED = 20261129
 const _s = new THREE.Vector3()
 // a spot beside the path (62%) or the river, just off the edge (edgeveg's verge band)

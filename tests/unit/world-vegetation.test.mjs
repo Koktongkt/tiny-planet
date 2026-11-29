@@ -100,3 +100,10 @@ test('kit: material keys carry the season kind', () => {
 test('wind is one shared object', async () => {
   assert.equal((await import('../../src/world/wind.js')).wind, (await import('../../src/world.js')).wind)
 })
+
+// option 1 (owner, perf): world plants are built from light parts. Triangles per plant (body + outline) up close.
+const TRIS0 = { vegGrass: 600, vegTallGrass: 900, vegFern: 1500, vegBush: 1800, vegFlowerBush: 2600, vegFlower: 900 } // bushes: few and big, rounder lumps
+const tris = (g) => g ? (g.index ? g.index.count : g.attributes.position.count) / 3 : 0
+test('kit: light enough for the world (triangle budget per plant, close tier)', () => {
+  for (const [id, max] of Object.entries(TRIS0)) { const g = plantGeo(id, 0), n = tris(g.body) + tris(g.outline); assert.ok(n <= max, `${id}: ${n} > ${max}`) }
+})
