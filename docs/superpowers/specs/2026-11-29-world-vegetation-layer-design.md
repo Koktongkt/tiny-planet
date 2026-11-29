@@ -10,6 +10,10 @@ world, replacing the older plants, with per-plant variation and regional looks.
 - One new **vegetation layer** owns all wild plant placement (approach 2), from one table of region looks.
 - Variation: slightly random size, flower count and leaf count; regional looks.
 - The perf budget (`tests/perf/budget.json`) is the owner's; it may be revised if needed, but only with measured numbers.
+- Seasons: wildflowers fold away in winter as today's flowers do (whole plant: petals, stem and leaves), and their ink
+  outline folds away with them (no outline shells left on the snow); in autumn both shrink together.
+- Phones keep the ink outline on plants close to her. If the mobile walk view goes over its draw cap, phones get fewer
+  plant variants first.
 
 ## What exists today (replaced)
 | Today | Where | Count (desktop) | Replaced by |
@@ -49,8 +53,8 @@ in edgeveg; builder's call), the terrace paddies' reeds, lake lilies and reeds, 
 ## Constraints
 - Rendering goes through the existing `Instanced` in `src/common.jsx` (42 direction clusters, `lo`/`lo2` detail swaps by
   `HorizonCull`, 12 coarse orbit clusters). It must learn two things: an outline mesh that is drawn only with the close
-  (`geo`) tier, and the kit's tiers mapped as `geo` = tier 0, `lo` = tier 1, `lo2` = tier 2 (outline null at tiers 1 and 2
-  in world use: see Draw budget).
+  (`geo`) tier, and the kit's tiers mapped as `geo` = tier 0, `lo` = tier 1, `lo2` = tier 2. On phones the close set is
+  tier 1, and it keeps an outline (built from tier 1's shape); `lo`/`lo2` never carry an outline.
 - Draw budget: each plant set costs one draw per visible cluster, plus one per visible close cluster for the outline. So
   plant types x variants is the main draw-call lever. Start with 2 variants for grass and wildflower, 1 for the rest, and
   measure.
@@ -62,7 +66,9 @@ in edgeveg; builder's call), the terrace paddies' reeds, lake lilies and reeds, 
   draws from it) and verify it: trees, firs, houses, zone props and dig sites unchanged.
 - Seasons: `src/art/season/patch.js` classifies materials by `customProgramCacheKey`. The kit materials (`plant-…`,
   `plantOutline-…`) must be classified: grass and fern bodies as `grass` (wet), bushes as `leaf`, wildflower body as
-  `flower` (petals) — the outline is not patched.
+  `flower` (the season scale folds the whole plant away in winter). The outline must follow its body's season scale:
+  `plantOutline` is a ShaderMaterial, which the season patch does not touch, so it needs its own hook that applies the
+  same `S_SCALE` for the plant's kind (shared uniforms, no recompiles on a season change).
 - Kit fixes deferred from the kit review come first, because the layer depends on them: import cycle (kit imports
   `world.js` and `home/yard.js` at module top), geometry caching per `id|tier|opts`, and uniform instance scale (or a
   corrected outline normal).
