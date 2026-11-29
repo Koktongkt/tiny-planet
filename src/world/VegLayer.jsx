@@ -1,0 +1,39 @@
+// The house-style vegetation layer (lazy chunk, mounted in an idle slot after the first frame): every wild plant on the
+// planet, placed by vegLayer.js and drawn as clustered instances (close tier + ink outline hull, then cheaper tiers).
+import * as THREE from 'three'
+import React, { useMemo } from 'react'
+import { R, K, place, around, pathDir, streamDir, streamHalf } from '../world.js'
+import { REGIONS, region } from './regions.js'
+import { Instanced } from '../common.jsx'
+import { plantGeo, plantMaterial, plantOutline } from '../art/vegetation/kit.js'
+import { buildVeg } from './vegLayer.js'
+
+export const LAWN = 0.5 // the lawn's amount: 1 = as many plants as the old lawn tufts
+const SEED = 20261129
+const _s = new THREE.Vector3()
+// a spot beside the path (62%) or the river, just off the edge (edgeveg's verge band)
+function vergePick(rng, ok) {
+  const t = rng() * Math.PI * 2, fn = rng() < 0.62 ? pathDir : streamDir, c = fn(t).normalize(), f = fn(t + 0.01).normalize().sub(c)
+  _s.crossVectors(c, f).normalize()
+  const off = (rng() < 0.5 ? -1 : 1) * ((fn === streamDir ? streamHalf(t) + 0.05 : 0.2) + rng() * 0.22) / R
+  const n = c.clone().addScaledVector(_s, off).normalize()
+  return ok(n) ? n : null
+}
+const MATS = new Map()
+const mat = (key, f) => { if (!MATS.has(key)) MATS.set(key, f()); return MATS.get(key) }
+
+export default function VegLayer({ W }) {
+  const sets = useMemo(() => buildVeg({
+    seed: SEED, touch: W.TOUCH, dens: W.DENS, LAWN, K, R, place, around, busy: W.busy, clear: W.clear,
+    regions: REGIONS.map(g => { const z = region(g.id); return { id: g.id, c: new THREE.Vector3(z.x, z.y, z.z).normalize(), r: g.r } }),
+    verge: { pick: (rng) => vergePick(rng, W.vergeOK), ok: W.vergeOK },
+    trees: [...W.TREES, ...W.FIRS].map(t => t.n),
+    houses: W.HOUSES.map((n, i) => ({ n, wall: (x, z) => W.onHouse(i, x, z) })),
+  }), [])
+  const close = W.TOUCH ? 1 : 0 // phones: one detail step coarser everywhere (as the old lawn)
+  return <>{sets.map(s => {
+    const g = (t) => plantGeo(s.id, t, s.opts), m = mat(`b${s.sway}|${s.petals}|${s.kind}`, () => plantMaterial(s.sway, s.petals, s.kind))
+    const hull = { geo: g(close).outline, mat: mat(`o${s.sway}|${s.kind}`, () => plantOutline(s.sway, s.kind)) }
+    return <Instanced key={s.id + s.variant} items={s.items} geo={g(close).body} lo={g(Math.min(2, close + 1)).body} lo2={g(2).body} mat={m} hull={hull} />
+  })}</>
+}

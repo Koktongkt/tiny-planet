@@ -9,6 +9,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Outlines } from '@react-three/drei'
 import { R, K, height, rnd, place, around, zv, ZONES, TRAIN_LAT, SEA_LAT, SEA_W, LAKE_W, HARB_W, CLIFF_H, zoneAng, streamDist, wind, windify, dir, streamDir, pathDir, distToCurve, underWater, MUSEUM_DOOR } from './world.js'
 import { INK, T, C, CC, toon, MAT, VIEW, planetRef, Instanced, paint, Surface, glow, occ } from './common.jsx'
+import { VEG_OLD } from './world/vegFlag.js'
 import { TRAIN } from './world/village.js'
 import { OLD_WORLD } from './world/flag.js'
 import { WATER_DROP } from './world/shoreSetting.js'
@@ -394,7 +395,7 @@ function Camphors() {
   const ferns = useMemo(() => { const a = []; for (let i = 0; i < 260; i++) { const n = around(Zc.forest, Math.sqrt(rnd()) * ZONES.forest.r, rnd() * 6.283); if (zoneWet(n)) continue; a.push({ ...place(n, -0.01, rnd() * 6), s: 1.6 + rnd() * 1.4, c: C('#3f7f45').lerp(CC('#6aa85a'), rnd()) }) } return a }, [])
   const geos = useMemo(() => { const tr = new THREE.CylinderGeometry(0.075, 0.13, 1.45, 8); tr.translate(0, 0.72, 0); const cr = new THREE.IcosahedronGeometry(0.42, 1); cr.scale(1.15, 0.8, 1.15); const fe = new THREE.SphereGeometry(0.07, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2); fe.scale(1.4, 0.7, 1.4); return { tr, cr, fe } }, [])
   const mats = useMemo(() => ({ cr: windify(toon('#ffffff'), 0.04, -0.3), fe: windify(toon('#ffffff'), 3) }), [])
-  return <><Instanced items={trunks} geo={geos.tr} mat={ZM.trunk} /><Instanced items={crowns} geo={geos.cr} mat={mats.cr} isOcc /><Instanced items={ferns} geo={geos.fe} mat={mats.fe} /></>
+  return <><Instanced items={trunks} geo={geos.tr} mat={ZM.trunk} /><Instanced items={crowns} geo={geos.cr} mat={mats.cr} isOcc />{VEG_OLD && <Instanced items={ferns} geo={geos.fe} mat={mats.fe} />}</>
 }
 
 // same shapes, one draw: flat-coloured parts that share a material and have no ink hull
@@ -431,7 +432,7 @@ function MeadowFlowers() {
   }, [])
   const geos = useMemo(() => { const st = new THREE.CylinderGeometry(0.004, 0.005, 0.075, 3); st.translate(0, 0.0375, 0); const hd = new THREE.IcosahedronGeometry(0.024, 0); hd.scale(1, 0.6, 1); return { st, hd } }, [])
   const mats = useMemo(() => ({ st: windify(toon('#6aa65a'), 9), hd: toon('#ffffff') }), [])
-  return <><Instanced items={stems} geo={geos.st} mat={mats.st} /><Instanced items={heads} geo={geos.hd} mat={mats.hd} /></>
+  return VEG_OLD ? <><Instanced items={stems} geo={geos.st} mat={mats.st} /><Instanced items={heads} geo={geos.hd} mat={mats.hd} /></> : null // vegetation layer's meadow preset draws them now
 }
 
 export function Zones() {
