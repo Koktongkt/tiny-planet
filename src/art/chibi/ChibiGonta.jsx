@@ -26,7 +26,8 @@ const skin = '#f3bf98', hair = '#694329', hairHi = '#80563a', tan = '#c69a66', r
 const yellow = '#f4bc43'
 const ball = new THREE.SphereGeometry(1, 20, 14)
 const lathe = points => new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), 48)
-const coat = lathe([[0, -.086], [.082, -.086], [.086, -.082], [.084, -.052], [.081, -.018], [.077, .017], [.069, .043], [.044, .062], [.024, .068], [0, .068]])
+// raincoat body (chest-bone frame, y 0 = 0.217 up the body): a bell from a narrow neck and sloping shoulders out to a wide hem
+const coat = lathe([[0, -.097], [.103, -.097], [.108, -.093], [.104, -.065], [.094, -.025], [.082, .016], [.070, .046], [.054, .066], [.034, .080], [.026, .086], [0, .086]])
 const pocket = new THREE.BoxGeometry(.032, .031, .004)
 // beanie, in its own frame (ring centre at the cuff's lower edge, +y up the tilted crown): a thick rolled cuff,
 // a round dome, knit ribs running from the cuff up to the crown, and a fluffy pom-pom
@@ -123,79 +124,96 @@ function GontaHair({ set }) {
     <Merge><Beanie /></Merge>
   </group>
 }
-// Each rib runs from the neck seam to the rolled lip and back into the lining.
-function hoodShell() {
-  const vertices = [], indices = []
-  const rings = [[.034,.035,.062,0], [.063,.050,.063,.062], [.070,.058,.082,.066],
-    [.069,.057,.086,.065], [.064,.052,.083,.064], [.042,.039,.064,.025], [.034,.035,.062,0]]
-  for (const [rx, rz, height, drop] of rings) {
-    for (let i = 0; i < 64; i++) {
-      const a = i * Math.PI / 32, front = Math.cos(a), back = (1 - front) / 2
-      vertices.push(rx * Math.sin(a), height - drop * back ** 1.8 - .028 * Math.max(0, front) ** 6, rz * front - .017 * back)
-    }
+// hood (chest frame): a thick padded rim standing round the neck, high at the sides and back (up beside the jaw,
+// sheet front view) and coming down to a V on the chest, plus the hood itself lying on the upper back
+function hoodRim(dh = 0, dr = 0) {
+  const pts = []
+  for (let k = 0; k <= 40; k++) {
+    const a = .34 + (Math.PI * 2 - .68) * k / 40, f = Math.max(0, Math.cos(a))
+    const r = .095 - .030 * f ** 2 + dr, h = .106 - .036 * f ** 1.5 - .004 * Math.max(0, -Math.cos(a)) + dh
+    pts.push(new THREE.Vector3(r * Math.sin(a), h, -.004 + .97 * r * Math.cos(a)))
   }
-  for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < 64; i++) {
-    const v = j * 64 + i, next = j * 64 + (i + 1) % 64
-    indices.push(v, next, v + 64, next, next + 64, v + 64)
-  }
-  const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3))
-  geo.setIndex(indices)
-  geo.computeVertexNormals()
-  return geo
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, .0115, 10, false)
 }
-const hood = hoodShell()
-// Follow the coat surface so the storm flap and snaps stay visible down the front.
-const flapRows = [[-.082,.071],[-.052,.070],[-.018,.0675],[.017,.064],[.043,.058],[.055,.047]]
+const hood = mergeGeometries([hoodRim(), hoodRim(-.013, .006)])
+const hoodBag = new THREE.SphereGeometry(1, 28, 20)
+// coat surface helpers (chest frame): radius of the bell at height y, and a point on it at x
+const COAT_PTS = [[.103, -.097], [.108, -.093], [.104, -.065], [.094, -.025], [.082, .016], [.070, .046], [.054, .066], [.034, .080]]
+const coatR = y => { for (let i = 1; i < COAT_PTS.length; i++) { const [r0, y0] = COAT_PTS[i - 1], [r1, y1] = COAT_PTS[i]; if (y >= y0 && y <= y1) return r0 + (r1 - r0) * (y - y0) / (y1 - y0) } return .03 }
+const COAT_Z = .004, COAT_ZS = .97
+const onCoat = (x, y, out = .0008) => { const r = coatR(y) + out; return [x, y, COAT_Z + COAT_ZS * Math.sqrt(Math.max(r * r - x * x, 0))] }
+const coatYaw = (x, y) => Math.asin(Math.max(-.95, Math.min(.95, x / coatR(y))))
+// the storm flap down the front, slightly left of centre (sheet): a strip that follows the bell
+const FLAP_X = -.004
 const flap = new THREE.BufferGeometry()
-flap.setAttribute('position', new THREE.Float32BufferAttribute(
-  flapRows.flatMap(([y,z]) => [-.005,y,z,.005,y,z]), 3))
-flap.setIndex(flapRows.slice(1).flatMap((_, i) => {
-  const n = 2*i
-  return [n,n+1,n+2,n+1,n+3,n+2]
-}))
+const flapYs = [-.096, -.088, -.070, -.050, -.030, -.010, .010, .030, .046, .058]
+flap.setAttribute('position', new THREE.Float32BufferAttribute(flapYs.flatMap(y => [...onCoat(FLAP_X - .006, y, .0012), ...onCoat(FLAP_X + .006, y, .0012)]), 3))
+flap.setIndex(flapYs.slice(1).flatMap((_, i) => { const n = 2 * i; return [n, n + 1, n + 2, n + 1, n + 3, n + 2] }))
 flap.computeVertexNormals()
-const hem = lathe([[.082,-.084],[.0865,-.081],[.086,-.078]])
-const cuff = lathe([[.016,-.001],[.021,0],[.022,.009],[.020,.011]])
+const hem = lathe([[.104,-.096],[.1085,-.093],[.108,-.089]])
+const cuff = lathe([[.022,-.002],[.031,-.001],[.034,.004],[.034,.016],[.031,.020],[.026,.019]]) // a wide turned-back cuff (sheet)
 const shaft = lathe([[.022,-.025],[.026,-.019],[.025,-.005],[.029,.024],[.030,.034],[.026,.034]])
 const bootRim = lathe([[.030,.027],[.031,.028],[.031,.034],[.029,.036],[.025,.035]])
 const outsole = lathe([[0,-.043],[.033,-.043],[.035,-.040],[.035,-.035],[.033,-.033],[0,-.033]])
-function Boot() {
-  return <>
+function Boot() { // big wellies (sheet: shaft 0.039 across, a long round-toed foot)
+  return <group scale={[1.42, 1.08, 1.32]}>
     <M geo={shaft} mat={cel('#57683e')} scale={[1,1,.97]} />
     <M geo={bootRim} mat={cel('#435332')} outline={false} />
     <Oval color="#586940" position={[0,-.026,.012]} scale={[.034,.018,.044]} />
     <M geo={outsole} mat={cel('#353f2d')} position={[0,0,.011]} scale={[1,1,1.32]} />
-  </>
+  </group>
 }
 function Wrist() {
   return <M geo={cuff} mat={cel('#e6a934')} />
 }
+// a patch lying on the coat (x0..x1, y0..y1 in the chest frame), standing `out` off it, and its border as a thin ink line
+function coatPatch(x0, x1, y0, y1, out, N = 8) {
+  const pos = [], idx = []
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) pos.push(...onCoat(x0 + (x1 - x0) * i / N, y0 + (y1 - y0) * j / N, out))
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i; idx.push(a, a + 1, a + N + 2, a, a + N + 2, a + N + 1) }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g
+}
+function coatBorder(x0, x1, y0, y1, out, r = .00085, open = false) {
+  const c = [[x0, y1], [x0, y0], [x1, y0], [x1, y1]], pts = []
+  if (!open) c.push([x0, y1])
+  for (let k = 0; k < c.length - 1; k++) for (let t = 0; t < 1; t += .125) { const [ax, ay] = c[k], [bx, by] = c[k + 1]; pts.push(new THREE.Vector3(...onCoat(ax + (bx - ax) * t, ay + (by - ay) * t, out))) }
+  pts.push(new THREE.Vector3(...onCoat(...c[c.length - 1], out)))
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', .05), 64, r, 4, false)
+}
+const INK = '#3b2621'
+const pockets = [-1, 1].map(d => { const x0 = d < 0 ? -.087 : .033, x1 = x0 + .054
+  return { body: coatPatch(x0, x1, -.072, -.028, .0012), seam: coatBorder(x0, x1, -.072, -.028, .0013, .0010, true),
+    flap: coatPatch(x0 - .002, x1 + .002, -.030, -.012, .0030), flapLine: coatBorder(x0 - .002, x1 + .002, -.030, -.012, .0031, .0011), bx: (x0 + x1) / 2 } })
+const coatLine = '#d9992c', coatDark = '#e2a636', coatLite = '#ffcd55'
 function Raincoat() {
   return <>
-    <M geo={coat} mat={cel(yellow)} scale={[1, 1, .82]} />
-    <M geo={hood} mat={cel('#ffca51')} />
-    <M geo={hem} mat={cel('#dfa134')} scale={[1,1,.82]} outline={false} />
-    {[-1, 1].map(d => <group key={d}>
-      <Oval outline={false} color="#ffcb53" position={[d * .026, .056, .021]} rotation={[.16, 0, d * .47]} scale={[.041, .013, .023]} />
-      <group position={[d * .042, -.055, .063]} rotation={[0, d * .45, 0]}>
-        <M outline={false} geo={pocket} mat={cel('#edb43e')} />
-        <Oval outline={false} color="#ffcb53" position={[0, .014, .002]} scale={[.019, .007, .004]} />
-        <Oval color="#bc8934" position={[0, .013, .005]} scale={[.0024, .0024, .0012]} outline={false} />
-      </group>
-    </group>)}
-    {[[.043,.058],[.017,.064],[-.018,.0675],[-.052,.070],[-.082,.071]].map(([y,z]) =>
-      <Oval key={y} color="#b67f2d" position={[0,y,z+.003]} scale={[.0031,.0031,.0019]} outline={false} />)}
-    <M geo={flap} mat={cel('#e7aa39')} outline={false} />
+    <M geo={coat} mat={cel(yellow)} position={[0, 0, COAT_Z]} scale={[1, 1, COAT_ZS]} />
+    <M geo={hood} mat={cel(coatLite)} />
+    <M geo={hoodBag} mat={cel(coatLite)} position={[0, .044, -.064]} rotation={[-.30, 0, 0]} scale={[.068, .066, .036]} />
+    <M geo={hoodBag} mat={cel(coatLite)} position={[0, .002, -.071]} rotation={[-.35, 0, 0]} scale={[.034, .034, .024]} />
+    <Oval color={coatLine} outline={false} position={[0, .040, -.0995]} rotation={[-.30, 0, 0]} scale={[.0012, .050, .0012]} />
+    <M geo={hem} mat={cel(coatLine)} position={[0, 0, COAT_Z]} scale={[1, 1, COAT_ZS]} outline={false} />
+    {/* big patch pockets low on the front, each under a buttoned flap (sheet) */}
+    {pockets.map((p, k) => <React.Fragment key={k}>
+      <M geo={p.body} mat={cel('#f0b53d')} outline={false} /><M geo={p.seam} mat={cel(INK)} outline={false} />
+      <M geo={p.flap} mat={cel(coatLite)} outline={false} /><M geo={p.flapLine} mat={cel(INK)} outline={false} />
+      <Oval color="#c98f2c" position={onCoat(p.bx, -.022, .0045)} scale={[.0040, .0040, .0016]} outline={false} />
+    </React.Fragment>)}
+    {/* snaps down the storm flap */}
+    {[.040, -.012, -.088].map(y => <Oval key={y} color="#c98f2c" position={onCoat(FLAP_X, y, .0035)} scale={[.0042, .0042, .0018]} outline={false} />)}
+    <M geo={flap} mat={cel(coatLine)} outline={false} />
+    {/* the grey striped shirt showing in the V under the chin */}
+    <group position={[0, .075, .047]} rotation={[-.5, 0, 0]}>{[0, 1, 2, 3].map(k =>
+      <Oval key={k} color={k % 2 ? '#8e8a84' : '#bdb8ae'} outline={false} position={[0, -.0042 * k, .0004 * k]} scale={[.024 - .005 * k, .0024, .010]} />)}</group>
   </>
 }
 const cfg = {
   name: 'fisherman', age: 'adult',
   body: { H: .89, head: 1.45 / K, headS: HEAD_S, torso: 1.13, leg: .96, girth: 1.25, chestW: 1.12, bellyZ: .86,
-    arm: .96, armR: [1.12, 1.4, 1.5], armA: .42, shX: 1.26, hand: 1.2,
-    legR: 1.28, legX: 1.06, foot: 1.26, bootW: 1.34, bootH: 1.45, bootL: 1.04,
+    arm: 1.40, armR: [1.45, 1.65, 1.8], armA: .40, shX: 1.26, hand: 1.2,
+    legR: 1.75, legX: 1.40, foot: 1.26, bootW: 1.9, bootH: 1.45, bootL: 1.4,
     headUp: .006, anY: .044, soleY: .0012, bootShaft: [.025, .032, .026, .012], cheek: JOWL, lumps: [UPPER], chin: MUZZLE, midface: MID },
-  outfit: { type: 'jacket', skin, faceFlat: 1, top: yellow, acc: yellow, bottom: '#785435', shoe: '#52603a', shoeY: .074, long: true },
+  outfit: { type: 'jacket', sleeve: 'none', skin, faceFlat: 1, top: yellow, acc: yellow, bottom: '#785435', shoe: '#52603a', shoeY: .079, long: true },
   hair: { style: 'chibi', c: hair }, face: {}, walk: { smooth: true },
   ext: { Face: makeFace({ kind: 'gonta', fy0: -.055, shape: HEAD, stubble: GONTA_STUBBLE, blush: .72 }), Hair: GontaHair, Coat: Raincoat, Boot, Wrist },
 }

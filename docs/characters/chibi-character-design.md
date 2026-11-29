@@ -365,3 +365,19 @@ Sheet (top) vs pass 2 (bottom): [`ref/gonta-head-pass2-compare.jpg`](ref/gonta-h
 - **Fullness**: KT picked A (pass 1) lifted three 0.003 steps: `JOWL [0.021, -0.034, 0.018, 0.0245, 0.0186, 0.032, 0.012]`, `MUZZLE [-0.034, 0.038, 0.026, 0.0196, 0.022, 0.012]`, so the fullness sits on the lower cheeks, not down on the jaw line. Rejected: leaner steps B..D on their own (the problem was where the fullness sat, not how much).
 - **Ears**: rounder (`[0.0064, 0.0150, 0.0124]`), a rosy bowl opening toward the face (the sheet's C) and a rim round the back, both with a fine ink line. The hair shader gained an opt-in rosy skin range: `aSkin` 0.92..0.97 runs from a light flush (the nose) to the inside of an ear.
 - **Even skin**: the lower face rendered redder and darker than the forehead (forehead 254/201/160 against 248/172/144 low on the cheek) from the body shading turning away from the light plus the warm band at the terminator. New opt-in `outfit.faceFlat` (0..1): within the head, skin is lit evenly like the forehead (as the face decal already is) with no AO and no warm band. Now 254/201/160 against 254/203/163. Default 0 leaves everyone else unchanged.
+
+### Gonta body pass 1 (KT: body shape and clothes, follow the concept sheet exactly)
+
+Sheet (top) vs body pass 1 (bottom), each scaled to the same height: [`ref/gonta-body-pass1-compare.jpg`](ref/gonta-body-pass1-compare.jpg).
+
+![Gonta body pass 1 vs sheet](ref/gonta-body-pass1-compare.jpg)
+
+Measured off the sheet's front and side views as fractions of his height (pom top to sole; 1 sheet px ≈ 0.000935 body units): chin 0.548, coat hem 0.221, hands 0.266, boot tops 0.137; coat hem 0.098 to 0.108 out from the centre line *and as deep* (the side view is as wide as the front), trouser legs centred 0.050 out, about 0.04 thick, boots 0.039 across the shaft with a long, round-toed foot.
+
+- **Raincoat**: a bell from a narrow neck and sloping shoulders to a wide hem (lathe in the chest frame, hem at -0.097, radius 0.108, depth 0.97 of the width, so it is round from the side as on the sheet).
+- **Hood**: a padded rim standing round the neck (two stacked tubes), high at the sides and back, up beside the jaw, coming down to a V on the chest, plus the hood lying on the upper back (two lobes, rounded to a point, with a centre seam).
+- **Front**: the storm flap a little left of centre with three snaps; two big patch pockets low on the front, each a patch lying on the bell under a buttoned flap, with thin drawn seams (`coatPatch` / `coatBorder` follow the coat surface, so the outlines do not break up on the curve); a hem band; the grey striped shirt in the V under the chin.
+- **Arms**: longer and hanging lower (`arm 1.40`, `armA 0.40`), fuller sleeves (`armR [1.45, 1.65, 1.8]`) ending in wide turned-back cuffs (lathe, radius 0.034); `outfit.sleeve 'none'` (the shoulder puff's ink was showing through the coat).
+- **Legs and boots**: wide trousers (`legR 1.75`, `legX 1.40`), boots scaled up (`[1.42, 1.08, 1.32]` on the boot parts, `bootW 1.9`, `bootL 1.4`), trousers ending at the boot tops (`shoeY 0.079`).
+- Studio 23 draw calls, ~123k tris. Walk checked (`?pose=walk&freeze=1.2`): no clipping.
+- Still open: the sheet's yoke seam across the chest, the sleeve seams, the boot sole band and toe shape.
