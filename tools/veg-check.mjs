@@ -1,8 +1,10 @@
 // Vegetation layer checks (dev tool, not a build input).
 //   node tools/veg-check.mjs layout <baseURL> [query]   prints a hash of every non-plant instanced layout (trees, rocks,
-//                                                     zone props, ...) once the late layers have mounted; compare a run
-//                                                     of main, this branch with ?veg=old and this branch (new plants):
-//                                                     all three must match.
+//                                                     zone props, ...) once the late layers have mounted. With LIST=1 it
+//                                                     also prints per-mesh hashes. Animated instances (birds, boats ...)
+//                                                     differ run to run, so: run main twice, keep the meshes identical in
+//                                                     both, and check every one appears unchanged with ?veg=old and with
+//                                                     the new plants (Nov 2026: 166 stable meshes, 0 missing in both).
 //   node tools/veg-check.mjs shots <baseURL> <outDir>  old vs new screenshots of the walk views + orbit.
 // Chromium via PW_CHROMIUM (as tests/perf/budget.mjs), SwiftShader; late layers mount after ~1.5 min there.
 import { chromium } from 'playwright'
