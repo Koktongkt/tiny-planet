@@ -213,8 +213,11 @@ const pockets = [-1, 1].map(d => { const x0 = d < 0 ? -.087 : .033, x1 = x0 + .0
   return { body: coatPatch(x0, x1, -.072, -.028, .0012), seam: coatBorder(x0, x1, -.072, -.028, .0013, .0010, true),
     flap: coatPatch(x0 - .002, x1 + .002, -.030, -.012, .0030), flapLine: coatBorder(x0 - .002, x1 + .002, -.030, -.012, .0031, .0011), bx: (x0 + x1) / 2 } })
 const coatLine = '#d9992c', coatDark = '#e2a636', coatLite = '#ffcd55'
+// the whole raincoat is its own merged group (a live subtree inside the chest's batch), so it can gather up when he
+// sits: it shortens from the shoulders (pivot COAT_PIV) and the chair and his lap show below it (coatPost)
+const COAT_PIV = .09, COAT_SIT = .74
 function Raincoat() {
-  return <>
+  return <group name="gonta-coat" userData={{ live: true }}><Merge>
     <M geo={coat} mat={cel(yellow)} position={[0, 0, COAT_Z]} scale={[1, 1, COAT_ZS]} />
     <M geo={hood} mat={cel(coatLite)} />
     <M geo={hoodSeam} mat={cel(coatLine)} outline={false} />
@@ -232,7 +235,7 @@ function Raincoat() {
     {/* the grey striped shirt showing in the V under the chin */}
     <group position={[0, .075, .047]} rotation={[-.5, 0, 0]}>{[0, 1, 2, 3].map(k =>
       <Oval key={k} color={k % 2 ? '#8e8a84' : '#bdb8ae'} outline={false} position={[0, -.0042 * k, .0004 * k]} scale={[.024 - .005 * k, .0024, .010]} />)}</group>
-  </>
+  </Merge></group>
 }
 
 // ================= motion =================
@@ -441,6 +444,11 @@ function GontaGear({ st, k }) {
     <group ref={fish} visible={false}><group scale={1.9}><Merge><FishMesh /></Merge></group></group>
   </group>
 }
+function coatPost(st) {
+  const G = st.g, L = st.life; if (!G || !L || !L.B) return
+  const c = G.coat || (G.coat = L.B.chest.getObjectByName('gonta-coat')); if (!c) return
+  const sy = 1 - (1 - COAT_SIT) * G.sitW; c.scale.set(1 + .04 * G.sitW, sy, 1 + .06 * G.sitW); c.position.y = COAT_PIV * (1 - sy)
+}
 // rod orientation each frame in his root frame (not the arm's), so the rod's motion stays clean whatever the arm does
 function rodPost(st) {
   const G = st.g, R = st.gRod, L = st.life; if (!G || !R || !L || !L.B) return
@@ -466,7 +474,7 @@ const cfg = {
       if (typeof window !== 'undefined' && q.get('char') === 'gonta') { window.__herLife = L; window.__gontaG = st.g || (st.g = newG()) } // studio captures drive the life layer through this
       fishStep(L, st, dt)
       if (!LIFE_OFF) { lifeStep(L, B, st, dt, t, R_, state.camera); gontaActs(L, B, st, dt) } },
-    post: (R_, st, dt, t) => { if (!LIFE_OFF) lifePost(st.life, R_, st, dt, t); rodPost(st) },
+    post: (R_, st, dt, t) => { if (!LIFE_OFF) lifePost(st.life, R_, st, dt, t); rodPost(st); coatPost(st) },
     HandR: Rod, Face: makeFace({ kind: 'gonta', fy0: -.055, shape: HEAD, stubble: GONTA_STUBBLE, blush: .72 }), Hair: GontaHair, Coat: Raincoat, Boot, Wrist },
 }
 // his jaw dips below the painter's neck line, which tinted the lower face towards the coat: keep the whole head skin

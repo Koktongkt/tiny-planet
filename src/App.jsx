@@ -26,7 +26,8 @@ const CHIBI = NEWCHAR && !SPRITE && q.get('chibi') !== '0'
 const chibiMod = CHIBI ? import('./art/chibi/ChibiHer.jsx') : null
 const ChibiHer = lazy(() => chibiMod.then(m => ({ default: m.ChibiHer })))
 // chibi villagers that replace a shipped villager in the game (lazy chunks; ?chibi=0 keeps the old look)
-const CHIBI_IN_GAME = { fisherman: lazy(() => import('./art/chibi/ChibiGonta.jsx').then(m => ({ default: m.ChibiGonta }))) }
+// scale: villagers are drawn at 0.8 of her; Gonta stands slightly taller than her (KT)
+const CHIBI_IN_GAME = { fisherman: { C: lazy(() => import('./art/chibi/ChibiGonta.jsx').then(m => ({ default: m.ChibiGonta }))), scale: 1.06 } }
 import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint } from './boot.js'
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent } from './camInput.js'
@@ -431,8 +432,8 @@ function Walker({ w, i }) {
     }
     L.placed = true
   })
-  const Chibi = CHIBI && CHIBI_IN_GAME[w.cfg.name]
-  return <group ref={ref}>{!ready ? null : Chibi ? <Suspense fallback={null}><Chibi st={st} res={TOUCH ? 36 : 44} scale={0.8} /></Suspense> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <Person cfg={w.cfg} st={st} seed={i} />}</group>
+  const Chibi = CHIBI && CHIBI_IN_GAME[w.cfg.name]?.C, chibiS = CHIBI_IN_GAME[w.cfg.name]?.scale ?? 0.8
+  return <group ref={ref}>{!ready ? null : Chibi ? <Suspense fallback={null}><Chibi st={st} res={TOUCH ? 36 : 44} scale={chibiS} /></Suspense> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <Person cfg={w.cfg} st={st} seed={i} />}</group>
 }
 // the square's bench (one merged mesh, two seats): grandma all day, grandpa joins her in the evening
 function Bench() {
