@@ -23,7 +23,9 @@ function leaf(k, tier, base, l, a, e, name, w = 0.22, o = {}) {
 function flower(k, tier, pos, r, petal, eye, o = {}) {
   const m = new THREE.Matrix4().compose(new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(o.tilt || 0, o.yaw || 0, 0)), new THREE.Vector3(1, 1, 1))
   k.within(m, () => {
-    for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; blob(k, tier, [r * 0.5, r * 0.2, r * 0.32], [Math.sin(a) * r * 0.55, 0, Math.cos(a) * r * 0.55], petal, { rot: [0, a, 0], out: false, lo: true, tint: !!o.tint }) }
+    // the yard's petals are wider than long (they read at bush distance); o.radial makes long separate petals for close-up
+    const [pw, pl, po] = o.radial ? [0.3, 0.46, 0.62] : [0.5, 0.32, 0.55]
+    for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; blob(k, tier, [r * pw, r * 0.2, r * pl], [Math.sin(a) * r * po, 0, Math.cos(a) * r * po], petal, { rot: [0, a, 0], out: false, lo: true, tint: !!o.tint }) }
     blob(k, tier, [r * 0.34, r * 0.24, r * 0.34], [0, r * 0.1, 0], eye, { out: false, lo: true })
   })
 }
@@ -74,6 +76,6 @@ defineProp('vegFlower', { name: 'Wildflower', size: [0.07, 0.08, 0.07], tags: TA
   pal: { petal: '#ffffff', eye: '#f2b33c', stem: '#71963e', a: '#8dc04a', b: '#9bbb52' }, opts: { leaves: 2, tier: 0, shadow: false } }, (k, o) => {
   const h = 0.062
   k.stick([0.0042, h], [0, h / 2, 0], 'stem', { out: false })
-  for (let i = 0; i < Math.min(o.leaves, 4); i++) leaf(k, o.tier, [0, 0.004 + i * 0.006, 0], 0.03, 1.5 + i * PI * 0.9, 0.5, i % 2 ? 'b' : 'a', 0.3)
-  flower(k, o.tier, [0, h, 0], 0.03, 'petal', 'eye', { tilt: 0.35, tint: true })
+  for (let i = 0; i < Math.min(o.leaves, 4); i++) leaf(k, o.tier, [0, 0.004 + i * 0.008, 0], 0.026, 1.5 + i * PI * 0.9, 0.95, i % 2 ? 'b' : 'a', 0.3)
+  flower(k, o.tier, [0, h, 0], 0.03, 'petal', 'eye', { tilt: 0.35, tint: true, radial: true })
 })
