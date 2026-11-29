@@ -124,25 +124,45 @@ function GontaHair({ set }) {
     <Merge><Beanie /></Merge>
   </group>
 }
-// hood (chest frame): a thick padded rim standing round the neck, high at the sides and back (up beside the jaw,
-// sheet front view) and coming down to a V on the chest, plus the hood itself lying on the upper back
-function hoodRim(dh = 0, dr = 0) {
-  const pts = []
-  for (let k = 0; k <= 40; k++) {
-    const a = .34 + (Math.PI * 2 - .68) * k / 40, f = Math.max(0, Math.cos(a))
-    const r = .095 - .030 * f ** 2 + dr, h = .106 - .036 * f ** 1.5 - .004 * Math.max(0, -Math.cos(a)) + dh
-    pts.push(new THREE.Vector3(r * Math.sin(a), h, -.004 + .97 * r * Math.cos(a)))
-  }
-  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, .0115, 10, false)
-}
-const hood = mergeGeometries([hoodRim(), hoodRim(-.013, .006)])
-const hoodBag = new THREE.SphereGeometry(1, 28, 20)
 // coat surface helpers (chest frame): radius of the bell at height y, and a point on it at x
 const COAT_PTS = [[.103, -.097], [.108, -.093], [.104, -.065], [.094, -.025], [.082, .016], [.070, .046], [.054, .066], [.034, .080]]
 const coatR = y => { for (let i = 1; i < COAT_PTS.length; i++) { const [r0, y0] = COAT_PTS[i - 1], [r1, y1] = COAT_PTS[i]; if (y >= y0 && y <= y1) return r0 + (r1 - r0) * (y - y0) / (y1 - y0) } return .03 }
 const COAT_Z = .004, COAT_ZS = .97
 const onCoat = (x, y, out = .0008) => { const r = coatR(y) + out; return [x, y, COAT_Z + COAT_ZS * Math.sqrt(Math.max(r * r - x * x, 0))] }
 const coatYaw = (x, y) => Math.asin(Math.max(-.95, Math.min(.95, x / coatR(y))))
+// hood (chest frame): one continuous padded shell. Round the neck, each cross-section rises from inside the collar
+// to a soft rolled top edge, then falls down the outside onto the coat: a short fall at the front and sides (the
+// padded collar framing the face, sheet front view, down to a V on the chest) and a long, fuller one at the back,
+// where the hood drapes over the upper back to a rounded point (sheet back and side views).
+const INK = '#3b2621'
+const HOOD_A0 = .36
+function hoodSection(a) {
+  const f = Math.max(0, Math.cos(a)), w = (1 - Math.cos(a)) / 2, end = Math.min(1, (Math.min(a, Math.PI * 2 - a) - HOOD_A0) / .5)
+  const ht = .106 - .036 * f ** 1.5, rt = .089 - .024 * f ** 2 - .006 * w ** 2
+  const hb = ht - (.018 + .012 * end + .088 * w ** 3), rb = coatR(hb) + .0025
+  const bulge = .010 + .010 * end + .022 * w ** 2, rm = Math.max(rt, rb) + bulge * .55 + .002
+  return [[rt - .016, ht - .026], [rt - .011, ht - .006], [rt - .003, ht + .0025], [rt + .007, ht - .002],
+    [rm, ht - .30 * (ht - hb)], [Math.max(rb + bulge * .35, rb + .004), hb + .32 * (ht - hb)], [rb, hb]]
+}
+function hoodShell() {
+  const NA = 76, NT = 30, pos = [], idx = []
+  for (let i = 0; i <= NA; i++) {
+    const a = HOOD_A0 + (Math.PI * 2 - 2 * HOOD_A0) * i / NA
+    const curve = new THREE.CatmullRomCurve3(hoodSection(a).map(([r, h]) => new THREE.Vector3(r, h, 0)), false, 'centripetal')
+    for (let j = 0; j <= NT; j++) { const p = curve.getPoint(j / NT); pos.push(p.x * Math.sin(a), p.y, COAT_Z + COAT_ZS * p.x * Math.cos(a)) }
+  }
+  for (let i = 0; i < NA; i++) for (let j = 0; j < NT; j++) { const a = i * (NT + 1) + j, b = a + NT + 1; idx.push(a, a + 1, b, b, a + 1, b + 1) }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g
+}
+const hood = hoodShell()
+// the ink line along the hood's lower edge, where it lies on the coat (the sheet's outline of the hood)
+const hoodEdge = (() => { const pts = []
+  for (let i = 0; i <= 60; i++) { const a = HOOD_A0 + (Math.PI * 2 - 2 * HOOD_A0) * i / 60, sec = hoodSection(a), [r, h] = sec[sec.length - 2], [rb, hb] = sec[sec.length - 1]
+    const rr = rb + .0012, hh = hb + .0015; pts.push(new THREE.Vector3(rr * Math.sin(a), hh, COAT_Z + COAT_ZS * rr * Math.cos(a))) }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, .0011, 5, false) })()
+// the seam down the middle of the hood's back
+const hoodSeam = (() => { const c = new THREE.CatmullRomCurve3(hoodSection(Math.PI).slice(3).map(([r, h]) => new THREE.Vector3(0, h, COAT_Z - COAT_ZS * (r + .0012))))
+  return new THREE.TubeGeometry(c, 24, .0009, 4, false) })()
 // the storm flap down the front, slightly left of centre (sheet): a strip that follows the bell
 const FLAP_X = -.004
 const flap = new THREE.BufferGeometry()
@@ -180,7 +200,6 @@ function coatBorder(x0, x1, y0, y1, out, r = .00085, open = false) {
   pts.push(new THREE.Vector3(...onCoat(...c[c.length - 1], out)))
   return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', .05), 64, r, 4, false)
 }
-const INK = '#3b2621'
 const pockets = [-1, 1].map(d => { const x0 = d < 0 ? -.087 : .033, x1 = x0 + .054
   return { body: coatPatch(x0, x1, -.072, -.028, .0012), seam: coatBorder(x0, x1, -.072, -.028, .0013, .0010, true),
     flap: coatPatch(x0 - .002, x1 + .002, -.030, -.012, .0030), flapLine: coatBorder(x0 - .002, x1 + .002, -.030, -.012, .0031, .0011), bx: (x0 + x1) / 2 } })
@@ -189,9 +208,8 @@ function Raincoat() {
   return <>
     <M geo={coat} mat={cel(yellow)} position={[0, 0, COAT_Z]} scale={[1, 1, COAT_ZS]} />
     <M geo={hood} mat={cel(coatLite)} />
-    <M geo={hoodBag} mat={cel(coatLite)} position={[0, .044, -.064]} rotation={[-.30, 0, 0]} scale={[.068, .066, .036]} />
-    <M geo={hoodBag} mat={cel(coatLite)} position={[0, .002, -.071]} rotation={[-.35, 0, 0]} scale={[.034, .034, .024]} />
-    <Oval color={coatLine} outline={false} position={[0, .040, -.0995]} rotation={[-.30, 0, 0]} scale={[.0012, .050, .0012]} />
+    <M geo={hoodSeam} mat={cel(coatLine)} outline={false} />
+    <M geo={hoodEdge} mat={cel(INK)} outline={false} />
     <M geo={hem} mat={cel(coatLine)} position={[0, 0, COAT_Z]} scale={[1, 1, COAT_ZS]} outline={false} />
     {/* big patch pockets low on the front, each under a buttoned flap (sheet) */}
     {pockets.map((p, k) => <React.Fragment key={k}>

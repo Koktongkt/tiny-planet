@@ -381,3 +381,9 @@ Measured off the sheet's front and side views as fractions of his height (pom to
 - **Legs and boots**: wide trousers (`legR 1.75`, `legX 1.40`), boots scaled up (`[1.42, 1.08, 1.32]` on the boot parts, `bootW 1.9`, `bootL 1.4`), trousers ending at the boot tops (`shoeY 0.079`).
 - Studio 23 draw calls, ~123k tris. Walk checked (`?pose=walk&freeze=1.2`): no clipping.
 - Still open: the sheet's yoke seam across the chest, the sleeve seams, the boot sole band and toe shape.
+
+### Gonta hood pass 2 (KT: the hood looks weird from front to back)
+
+Sheet (top) vs build (bottom): [`ref/gonta-hood-pass2-compare.jpg`](ref/gonta-hood-pass2-compare.jpg).
+
+The pass 1 hood was two separate pieces, a tube ring round the neck plus a patch stuck on the back, so it did not read as one hood. It is now one continuous padded shell (`hoodSection` swept round the neck): each cross-section rises from inside the collar to a soft rolled top edge, then falls down the outside onto the coat. The fall is short at the front and sides (the padded collar framing the face, coming down to a V on the chest) and long and full at the back, where the hood drapes over the upper back to a rounded point. An ink line runs along its lower edge (the sheet's outline of the hood) and a seam runs down the middle of the back.
