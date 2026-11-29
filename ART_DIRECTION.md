@@ -32,7 +32,8 @@ Full design: [`docs/superpowers/specs/2026-11-24-world-rework-design.md`](docs/s
 - **Regions:** Peak, Cliff, Terraces, Village, Lake + Ruins, Museum (a restored keeper building on the lake shore), Harbour, Forest + Giant tree, Meadow + Mills, plus two open plots kept free for later regions.
 - **Path and river:** the sandy path is a closed loop; bridges sit wherever it crosses the river. The train circles the southern coast (eased inland around the harbour bay) and crosses the river on a **trestle**.
 - **Sea:** shallows along the shore are wadeable; deeper water stops her with a gentle toast. Gatherables, villagers and dig sites stay on dry ground.
-- **Soft lawn:** about 300 patches of short, rounded dome tufts (lobed edges, gentle wind sway), many with clumps of flowers, and smooth painted ground showing between them. No spiky blades.
+- **Wild plants (house style):** every wild plant is from the house-style plant kit (`src/art/vegetation/`), so the planet's plants match her cottage yard: soft round parts, a creamy top sheen, the warm toon ramp and the brown ink outline (on nearby plants only). Six kinds: short grass, tall grass, fern, bush, flowering bush and five-petal wildflowers in six colours. No spiky blades.
+- **Vegetation layer** (`src/world/vegLayer.js`, `VegLayer.jsx`): one pass places them all with its own seed: clumped lawn patches with painted ground between them (`LAWN`, half the old tuft count), tall grass and shrubs along path and river verges, ferns at tree feet, bushes and flowering bushes against house walls. Each region has a look (`PRESETS`): forest fern-heavy, meadow flower-heavy, village tidy with flowering bushes, shores and harbour sparse with tall grass, peak and cliff short grass only. Every plant varies in size, turn and brightness, and comes in a couple of leaf / flower-count variants. Wildflowers fold away in winter (outline too); grass tints and wets with the seasons and rain. `?veg=old` shows the previous plants.
 
 ## Ground and water ("clay diorama", look A)
 Design: [`docs/superpowers/specs/2026-11-25-ground-water-look-design.md`](docs/superpowers/specs/2026-11-25-ground-water-look-design.md). Chosen next to her real cottage props so the ground matches her house: round and soft, ink outlines, warm colours.
@@ -82,7 +83,7 @@ The day cycles on its own: one full day every 3 minutes. Phase φ=0 is noon and 
   - **Chimney smoke**: soft puffs that rise, grow and drift on the wind.
   - **Butterflies** in the daytime.
   - **Dandelion seeds** drifting upward.
-  - About 900 swaying **wildflowers** on stems.
+  - Swaying **wildflowers** on stems (vegetation layer).
   - A **napping cat** curled by the bridge, breathing slowly with its tail twitching.
 - **Views:** `?view=detail` is a fixed close-up of the village and bridge, used for details.png.
 
@@ -96,7 +97,7 @@ The day cycles on its own: one full day every 3 minutes. Phase φ=0 is noon and 
   - **Harbour:** a bay with a pier, three moored boats, a red-and-white lighthouse, crates and barrels, harbour houses and two dock workers.
   - **Mossy ruins:** broken and tilted columns with moss caps and ivy, an arch, a fallen column, slabs and a visitor gazing up.
   - **Camphor forest:** 34 broad, multi-blob camphors with ferns, plus a **giant tree** on a hill with flared roots, a shimenawa rope with paper streamers, and a torii.
-  - **Meadow hills:** rolling hills with about 1,500 flowers, and a **windmill field** of six mills.
+  - **Meadow hills:** rolling hills thick with wildflowers (the meadow preset), and a **windmill field** of six mills.
 - **Performance:** everything repeated is instanced. Zone props, harbour houses and townsfolk are **distance-culled** in walk and close-up views and always shown in planet view. The meadow flowers and ferns are kept simple.
 - **People** (`people.jsx`), built from smooth capsules and lathe shapes:
   - Lathe torso and skirt, hips, thighs and shins with knees, feet, upper arms and forearms with elbows, and hands.

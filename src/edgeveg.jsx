@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import React, { useMemo } from 'react'
 import { R, rnd, place, randDir, around, pathDir, streamDir, streamHalf, windify } from './world.js'
 import { C, toon, paint, Instanced } from './common.jsx'
+import { VEG_OLD } from './world/vegFlag.js'
 import { foliage, fernGeo, tallGrassGeo, shrubGeo, shrubLo, rockGeo } from './scenery.js'
 const _ev = new THREE.Vector3()
 export default function EdgeVeg({ W }) {
@@ -20,9 +21,10 @@ export default function EdgeVeg({ W }) {
   const G_ = useMemo(() => ({ fern: fernGeo(6), fernLo: fernGeo(4), tall: tallGrassGeo(7), tallLo: tallGrassGeo(3), shrub: shrubGeo(), shrubLo: shrubLo(), rock: rockGeo(1, 2), rockLo: rockGeo(0, 2) }), [])
   const M_ = useMemo(() => ({ leaf: windify(toon('#ffffff', { vertexColors: true, side: THREE.DoubleSide }), 4, 0), shrub: foliage(toon('#ffffff', { vertexColors: true }), 1.5, 0.02), rock: paint(toon('#ffffff', { vertexColors: true }), 0.14, true, 14) }), [])
   return <>
-    <Instanced items={S.ferns} geo={TOUCH ? G_.fernLo : G_.fern} lo={G_.fernLo} mat={M_.leaf} />
-    <Instanced items={S.tall} geo={G_.tall} lo={G_.tallLo} mat={M_.leaf} />
-    <Instanced items={S.shrubs} geo={G_.shrub} lo={G_.shrubLo} mat={M_.shrub} />
+    {/* ferns, tall grass and shrubs now come from the vegetation layer; their layout still runs (shared rnd stream) */}
+    {VEG_OLD && <Instanced items={S.ferns} geo={TOUCH ? G_.fernLo : G_.fern} lo={G_.fernLo} mat={M_.leaf} />}
+    {VEG_OLD && <Instanced items={S.tall} geo={G_.tall} lo={G_.tallLo} mat={M_.leaf} />}
+    {VEG_OLD && <Instanced items={S.shrubs} geo={G_.shrub} lo={G_.shrubLo} mat={M_.shrub} />}
     <Instanced items={S.rocks} geo={G_.rock} lo={G_.rockLo} mat={M_.rock} />
   </>
 }

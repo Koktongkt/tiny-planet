@@ -48,6 +48,8 @@ const GM = { W: null, U: null }
 import { newDay, G, toast } from './game/store.js'
 import { railDir, TRESTLE } from './world/railway.js'
 import { Zones, zoneBusy, zoneWet, ZONE_COLLIDERS, zoneColour, rockify, rockAt, HARBOUR_HOUSES, HARBOUR_SPINS, MILL_FIELD, Zc, LAKE_DOCK_B, Cull } from './zones.jsx'
+import { hullMirror, inkFadeEntry } from './hull.js'
+import { VEG_OLD } from './world/vegFlag.js'
 import { inkRim, INK_K, INK, T, ss, C, CC, toon, glowMats, glow, MAT, VIEW, setViewMode, subscribeView, OCC, occ, RC, planetRef, Instanced, HCL, PU, NOISE_GLSL, paint, Basis, Surface, q } from './common.jsx'
 import { dayFromPhase } from './save/schema.js'
 import { PRESET, fixed, rot, ROT_A0, DAY_SEC } from './time/clock.js'
@@ -257,7 +259,7 @@ function Wildflowers() {
   }, [])
   const geos = useMemo(() => { const st = new THREE.CylinderGeometry(0.004, 0.005, 0.075, 3); st.translate(0, 0.0375, 0); const hd = new THREE.IcosahedronGeometry(0.022, 0); hd.scale(1, 0.6, 1); return { st, hd } }, [])
   const mats = useMemo(() => ({ st: windify(toon('#6aa65a'), 9), hd: toon('#ffffff') }), [])
-  return <><Instanced items={stems} geo={geos.st} mat={mats.st} /><Instanced items={heads} geo={geos.hd} mat={mats.hd} /></>
+  return VEG_OLD ? <><Instanced items={stems} geo={geos.st} mat={mats.st} /><Instanced items={heads} geo={geos.hd} mat={mats.hd} /></> : null // old wildflowers (layout kept, see Vegetation)
 }
 
 function Details() {
@@ -309,12 +311,14 @@ function Vegetation() {
   const trunkItems = [...TREES, ...FIRS].map(t => ({ ...t, c: null }))
   return <>
     {/* mobile tier: one LOD step coarser everywhere (budget 350k tris in walk views) */}
-    <Instanced items={grass} geo={TOUCH ? geos.tuftLo : geos.tuft} lo={TOUCH ? geos.tuftLo2 : geos.tuftLo} lo2={geos.tuftLo2} mat={mats.grass} />
-    <Instanced items={flowers} geo={geos.fl} lo={geos.flLo} mat={mats.fl} />
+    {/* the old lawn tufts + flower clumps: their layout still runs (keeps the shared rnd stream), drawn only with ?veg=old */}
+    {VEG_OLD && <Instanced items={grass} geo={TOUCH ? geos.tuftLo : geos.tuft} lo={TOUCH ? geos.tuftLo2 : geos.tuftLo} lo2={geos.tuftLo2} mat={mats.grass} />}
+    {VEG_OLD && <Instanced items={flowers} geo={geos.fl} lo={geos.flLo} mat={mats.fl} />}
     <Instanced items={trunkItems} geo={geos.trunk} mat={mats.trunk} />
     <Instanced items={TREES} geo={TOUCH ? geos.crownLo : geos.crown} lo={TOUCH ? geos.crownLo2 : geos.crownLo} lo2={geos.crownLo2} mat={mats.crown} isOcc />
     <Instanced items={FIRS} geo={geos.fir} lo={geos.firLo} mat={mats.fir} isOcc />
     <EdgeVeg />
+    {!VEG_OLD && <VegLayer />}
   </>
 }
 
@@ -328,6 +332,13 @@ const _ev = new THREE.Vector3()
 const vergeOK = (n) => !zoneWet(n) && !onBridge(n) && !HOUSES.some(h => h.distanceTo(n) < 0.075 * K) && !MILLS.some(m => m.distanceTo(n) < 0.07 * K) && distToCurve(n, pathDir, 140) > 0.028 * K && streamDist(n) > 0.045 * K && !zoneBusy(n) && !EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K)
 const EdgeVegLazy = lazy(() => import('./edgeveg.jsx'))
 function EdgeVeg() { const ok = useIdleSlot(-1); return ok ? <Suspense fallback={null}><EdgeVegLazy W={{ TREES, FIRS, HOUSES, onHouse, vergeOK, busy, DENS, TOUCH }} /><BootMark name="edgeveg" /></Suspense> : null }
+// the house-style vegetation layer (world/VegLayer.jsx): every wild plant, placed with its own seed
+const VegLayerLazy = lazy(() => import('./world/VegLayer.jsx'))
+const HOME_YARD_R = 2.4 // her fenced yard (YARD.fence: an oval ~2.0 x 1.6 round a centre 0.3 off the house) stays clear
+const vegClear = (() => { const beds = gardenBedNs(HOUSES[0], height); return (n) => !zoneWet(n) && !onBridge(n) && !underWater(n) && streamDist(n) >= 0.05 * K && distToCurve(n, pathDir, 90) >= 0.045 * K
+  && n.angleTo(HOUSES[0]) * HOME_RS > HOME_YARD_R && !beds.some(b => b.angleTo(n) < 0.2 / R) })()
+const vegSolid = (n) => HOUSES.some(h => h.distanceTo(n) < 0.085 * K) || MILLS.some(m => m.distanceTo(n) < 0.07 * K) || zoneBusy(n) || EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) // inside a house, mill or zone prop
+function VegLayer() { const ok = useIdleSlot(-1); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ TREES, FIRS, HOUSES, onHouse, vergeOK, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH }} /><BootMark name="veg" /></Suspense> : null }
 // warm window light spilling onto the grass around each cottage at night: one additive decal per house, no real light
 const SPILL = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 18, 64, 64, 64)
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128)
@@ -753,16 +764,17 @@ function HorizonCull() {
       _p.copy(h.c).applyMatrix3(_m.setFromMatrix4(par.matrixWorld)).normalize()
       const hide = Math.acos(Math.max(-1, Math.min(1, _p.dot(_tc)))) - h.rad > limA
       if (h.orbit) { if (hide || VIEW.mode !== 'orbit') h.mesh.layers.disable(0); else h.mesh.layers.enable(0); continue }
-      if (VIEW.mode === 'orbit') { h.mesh.layers.disable(0); h.lo && h.lo.layers.disable(0); h.lo2 && h.lo2.layers.disable(0); continue }
+      if (VIEW.mode === 'orbit') { h.mesh.layers.disable(0); h.lo && h.lo.layers.disable(0); h.lo2 && h.lo2.layers.disable(0); hullMirror(h); continue }
       // LOD: cluster whose nearest edge is farther than LOD_D from the camera draws its low-poly twin
       const dd = h.lo ? _w.copy(_p).multiplyScalar(R).add(_o).distanceTo(camera.position) - h.rad * R : 0
       const far = !!h.lo && (VIEW.mode === 'orbit' || dd > LOD_D), far2 = far && !!h.lo2 && (VIEW.mode === 'orbit' || dd > LOD_D2)
       if (hide || far) h.mesh.layers.disable(0); else h.mesh.layers.enable(0)
       if (h.lo) { if (hide || !far || far2) h.lo.layers.disable(0); else h.lo.layers.enable(0) }
       if (h.lo2) { if (hide || !far2) h.lo2.layers.disable(0); else h.lo2.layers.enable(0) }
+      hullMirror(h)
     }
     // ink hulls: thin out by projected line width (material.visible, so object.visible/layers owned by other code are untouched) and drop once under ~0.5px (fade, not pop)
-    if (!hulls.current || n.current % 240 === 1) { hulls.current = []; pl.parent.parent.traverse(o => { const u = o.material && o.material.uniforms; if (o.isMesh && u && u.thickness && o.material.side === THREE.BackSide && o.parent && o.parent.parent && o.parent.parent.isMesh && !o.parent.parent.isInstancedMesh) hulls.current.push({ o, base: u.thickness.value, p: o.parent.parent }); else if (o.isMesh && u && u.uT && o.material.side === THREE.BackSide) hulls.current.push({ o, base: u.uT.value, p: o, shared: true }) }) }
+    if (!hulls.current || n.current % 240 === 1) { hulls.current = []; pl.parent.parent.traverse(o => { const e = inkFadeEntry(o); if (e) hulls.current.push(e) }) }
     const pxK = gl.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)); INK_K.value = pxK
     for (const h of hulls.current) { if (h.shared) { if (h.base * pxK / Math.max(0.01, _w.setFromMatrixPosition(h.p.matrixWorld).distanceTo(camera.position)) < 0.6) h.o.layers.disable(0); continue } // character ink (shared material): off below ~0.6px (runs after the horizon pass, so only ever removes)
       const u = h.o.material.uniforms.thickness

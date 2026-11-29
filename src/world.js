@@ -187,7 +187,8 @@ export function distToCurve(n, f, k = 160) {
 const ramp = new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 255, 255, 255, 255])
 export const toonRamp = new THREE.DataTexture(ramp, 3, 1, THREE.RGBAFormat)
 toonRamp.minFilter = toonRamp.magFilter = THREE.NearestFilter; toonRamp.needsUpdate = true
-export const wind = { time: { value: 0 } }
+export { wind } from './world/wind.js'
+import { wind } from './world/wind.js'
 // add wind sway to a toon material via onBeforeCompile (instanced, sway weighted by local y)
 export function windify(mat, amp = 0.15, base = 0) {
   mat.onBeforeCompile = (sh) => {
