@@ -124,7 +124,7 @@ const tickFire = () => { FIRE_T.value = performance.now() / 1000 }
 // ---------- the builder ----------
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3()
 class Builder {
-  constructor(pal) { this.pal = pal; this.parts = []; this.glow = []; this.pattern = {}; this.halos = []; this.fires = []; this.shadows = []; this.xf = null }
+  constructor(pal, o = {}) { this.lo = !!o.lo; this.pal = pal; this.parts = []; this.glow = []; this.pattern = {}; this.halos = []; this.fires = []; this.shadows = []; this.xf = null }
   c(name) { return col(this.pal[name] ?? name) }
   // composition: run fn with every part it adds moved by matrix m (stacks), so many items bake into ONE prop
   within(m, fn) { const prev = this.xf; this.xf = prev ? prev.clone().multiply(m) : m.clone(); try { fn() } finally { this.xf = prev } return this }
@@ -154,7 +154,7 @@ class Builder {
       // the sheen brightens toward a warm cream but never to white (white tops would trip the bloom pass and haze the room)
       const m = 1 + h * 1.1; cols[i * 3] = Math.min(0.94, c.r * k * m); cols[i * 3 + 1] = Math.min(0.9, c.g * k * m); cols[i * 3 + 2] = Math.min(0.84, c.b * k * m) }
     geo.setAttribute('color', new THREE.BufferAttribute(cols, 3))
-    const item = { geo, out: o.out !== false && !o.glow }
+    const item = { geo, out: o.out !== false && !o.glow, tint: !!o.tint }
     if (o.glow) this.glow.push(item); else if (o.pattern) (this.pattern[o.pattern] = this.pattern[o.pattern] || []).push(item); else this.parts.push(item)
     return this
   }
@@ -179,7 +179,7 @@ class Builder {
   box(size, pos, name, o = {}) { return this.add(rbox(size, o.r ?? Math.min(...size) * 0.22, o.seg ?? 3), pos, name, o) } // rounded box, edge radius r
   puff(size, pos, name, o = {}) { return this.add(puffGeo(size, o.bulge ?? 0.35), pos, name, o) } // cushion / mattress / pouf top
   pill([r, h], pos, name, o = {}) { return this.add(pillGeo(o.bevel ?? 0.22, o.seg ?? 24), pos, name, { ...o, scale: o.scale ?? [r, h, r] }) } // rounded cylinder (radius, height; o.scale overrides, e.g. for an oval)
-  ball(r, pos, name, o = {}) { return this.add(sph(o.lo), pos, name, { ...o, scale: Array.isArray(r) ? r : [r, r, r] }) }
+  ball(r, pos, name, o = {}) { return this.add(sph(o.lo || this.lo), pos, name, { ...o, scale: Array.isArray(r) ? r : [r, r, r] }) }
   dome(r, pos, name, o = {}) { return this.add(half(), pos, name, { ...o, scale: Array.isArray(r) ? r : [r, r, r] }) }
   ring(r, t, pos, name, o = {}) { return this.add(tor(t / r), pos, name, { ...o, scale: o.scale ?? [r, r, r] }) } // torus in the xy plane (rot it; o.scale overrides)
   cone([r, h], pos, name, o = {}) { return this.add(cone(o.n ?? 16), pos, name, { ...o, scale: [r, h, r] }) }
@@ -191,6 +191,12 @@ class Builder {
       this.ball([l * 0.26, l * 0.5, l * 0.11], [pos[0] + Math.sin(a) * rr, pos[1] + (o.up ?? 0) + Math.cos(tilt) * l * 0.5 + (i % 2) * l * 0.08, pos[2] + Math.cos(a) * rr], i % 3 === 0 ? (o.alt || 'leafLight') : name, { rot: [tilt, a, 0], order: 'YXZ', out: o.out ?? true }) } return this }
   // a daisy (white petals + yellow eye) facing up
   daisy(pos, r = 0.02, petal = 'white', eye = 'quilt') { for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; this.ball([r * 0.46, r * 0.16, r * 0.26], [pos[0] + Math.sin(a) * r * 0.55, pos[1], pos[2] + Math.cos(a) * r * 0.55], petal, { rot: [0, a, 0], out: false }) } return this.ball([r * 0.36, r * 0.22, r * 0.36], [pos[0], pos[1] + r * 0.08, pos[2]], eye, { out: false }) }
+  // for instancing: the merged toon body (+ petalTint: 1 on parts added with tint) and the outline hull (or null)
+  geos() {
+    const body = mergeGeometries(this.parts.map(p => { const g = p.geo.clone(); g.setAttribute('petalTint', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(p.tint ? 1 : 0), 1)); return g }))
+    const outl = this.parts.filter(p => p.out).map(p => { const g = new THREE.BufferGeometry(); g.setAttribute('position', p.geo.attributes.position.clone()); g.setAttribute('normal', p.geo.attributes.normal.clone()); return g })
+    return { body, outline: outl.length ? mergeGeometries(outl) : null }
+  }
   bake(size, o = {}) {
     const g = new THREE.Group()
     if (o.shadow !== false && size) { const sm = new THREE.Mesh(shadowGeo(), SHADOW); sm.scale.set(size[0] * 1.25 + 0.04, 1, size[2] * 1.25 + 0.04); sm.position.y = 0.003; sm.renderOrder = -1; g.add(sm) }
