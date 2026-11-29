@@ -1,0 +1,81 @@
+// The world's wild plants, placed in one pass (pure: no React, no rendering). Every plant is a house-style kit plant
+// (src/art/vegetation): short grass, tall grass, fern, bush, flowering bush, wildflower. Regions pick their mix from
+// PRESETS; each plant gets a uniform size, a turn, a slight brightness shift (wildflowers: a petal colour) and one of a
+// few pre-built variants (leaf / flower counts). Uses its OWN seeded random generator, so nothing else on the planet
+// moves. The world supplies its filters and shapes through `env` (see buildVeg); VegLayer.jsx draws the result.
+import * as THREE from 'three'
+import { PLANT_KIND, PLANT_PALETTE } from '../art/vegetation/kit.js'
+
+export function mulberry32(seed) {
+  let a = seed >>> 0
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+}
+
+const mix = (grass, tall, fern, bush, flBush, flower) => ({ vegGrass: grass, vegTallGrass: tall, vegFern: fern, vegBush: bush, vegFlowerBush: flBush, vegFlower: flower })
+const FL = PLANT_PALETTE.flower // cream, yellow, pink, lilac, peach, sky
+const even = FL.map(c => [c, 1]), meadowFl = FL.map((c, i) => [c, [1, 2, 2, 2, 1, 1][i]])
+const P = (dens, m, flowers = even) => ({ dens, mix: m, flowers })
+// dens scales how many plants a lawn patch gets; mix is each plant type's share (sums to 1)
+export const PRESETS = {
+  default: P(1, mix(0.55, 0.10, 0.05, 0.05, 0.03, 0.22)),
+  village: P(0.8, mix(0.50, 0.05, 0, 0.10, 0.10, 0.25)),
+  forest: P(1.2, mix(0.25, 0.10, 0.50, 0.10, 0, 0.05)),
+  meadow: P(1.3, mix(0.35, 0.10, 0, 0.03, 0.02, 0.50), meadowFl),
+  lake: P(0.6, mix(0.55, 0.35, 0, 0.05, 0, 0.05)),
+  terraces: P(0.7, mix(0.60, 0.20, 0.05, 0.05, 0, 0.10)),
+  peak: P(0.4, mix(0.90, 0, 0, 0.05, 0, 0.05)),
+  verge: P(1, mix(0.20, 0.55, 0.05, 0.15, 0.05, 0)),
+}
+Object.assign(PRESETS, { giant: PRESETS.forest, mills: PRESETS.meadow, ruins: PRESETS.lake, museum: PRESETS.lake, harbour: PRESETS.lake, cliff: PRESETS.peak })
+
+// pre-built shapes per plant (kit opts); phones use the first only
+export const VARIANTS = { vegGrass: [{ leaves: 3 }, { leaves: 4 }], vegFlower: [{ leaves: 1 }, { leaves: 2 }], others: [{}] }
+const variantsOf = (id) => VARIANTS[id] || VARIANTS.others
+export const SWAY = { vegGrass: 1.4, vegTallGrass: 1.4, vegFern: 1, vegBush: 0.35, vegFlowerBush: 0.35, vegFlower: 1.6 }
+const LIFT = { vegBush: -0.01, vegFlowerBush: -0.01 }
+
+/** the id of the smallest region containing n (regions: [{ id, c: unit Vector3, r: angular radius }]), else 'default' */
+export function regionOf(n, regions) {
+  let best = 'default', br = Infinity
+  for (const g of regions) if (g.r < br && n.angleTo(g.c) < g.r) { best = g.id; br = g.r }
+  return best
+}
+const pick = (rng, weights) => { let t = rng() * weights.reduce((a, [, w]) => a + w, 0); for (const [k, w] of weights) { t -= w; if (t <= 0) return k } return weights[weights.length - 1][0] }
+
+/**
+ * env: { seed, touch, dens (world DENS), LAWN (lawn amount, 1 = today's tuft count), K, R, regions, place(n, lift, spin),
+ *        around(c, d, b), busy(n) (patch centres), clear(n) (each plant: path, bridge, water, yard, beds),
+ *        verge: { pick(rng) -> n | null (a spot on a path / river verge), ok(n) }, trees: Vector3[],
+ *        houses: [{ n, wall(x, z) -> Vector3 }], VERGE (verge amount, 1 = edgeveg's count; default 1) }
+ * returns [{ id, variant, opts, kind, petals, sway, items: [{ pos, q, n, s, c }] }]
+ */
+export function buildVeg(env) {
+  const rng = mulberry32(env.seed), sets = new Map(), _c = new THREE.Color()
+  const dirR = () => { const u = rng() * 2 - 1, t = rng() * Math.PI * 2, r = Math.sqrt(1 - u * u); return new THREE.Vector3(r * Math.cos(t), u, r * Math.sin(t)) }
+  const add = (id, n, preset) => {
+    const vs = variantsOf(id), variant = env.touch ? 0 : Math.floor(rng() * vs.length), key = id + '|' + variant
+    let set = sets.get(key); if (!set) sets.set(key, set = { id, variant, opts: vs[variant], kind: PLANT_KIND[id], petals: id === 'vegFlower', sway: SWAY[id], items: [] })
+    const s = 0.8 + rng() * 0.45, yaw = rng() * Math.PI * 2, b = 0.92 + rng() * 0.16
+    const c = id === 'vegFlower' ? new THREE.Color(pick(rng, preset.flowers)) : _c.setScalar(b).clone()
+    set.items.push({ ...env.place(n, LIFT[id] || 0, yaw), s, c })
+  }
+  const plantOf = (preset) => pick(rng, Object.entries(preset.mix))
+  // lawn: clumps with bare ground between them
+  const patches = Math.round(750 * env.dens * (env.touch ? 0.52 : 0.62) * env.LAWN)
+  for (let i = 0; i < patches; i++) {
+    const c = dirR(); if (env.busy(c)) continue
+    const preset = PRESETS[regionOf(c, env.regions)], k = Math.round((6 + rng() * 13) * preset.dens), sp = (0.03 + rng() * 0.05) * env.K
+    for (let j = 0; j < k; j++) { const n = env.around(c, Math.sqrt(rng()) * sp, rng() * Math.PI * 2); if (env.clear(n)) add(plantOf(preset), n, preset) }
+  }
+  // path and river verges
+  const verges = Math.round(1300 * env.dens * (env.touch ? 0.42 : 1) * (env.VERGE ?? 1))
+  for (let i = 0; i < verges; i++) { const n = env.verge.pick(rng); if (n) add(plantOf(PRESETS.verge), n, PRESETS.verge) }
+  // ferns at tree feet
+  for (const t of env.trees) { if (rng() < 0.35) continue; const k = 1 + Math.floor(rng() * 3)
+    for (let j = 0; j < k; j++) { const n = env.around(t, (0.12 + rng() * 0.2) / env.R, rng() * Math.PI * 2); if (env.verge.ok(n)) add('vegFern', n, PRESETS.forest) } }
+  // bushes hugging house walls (edgeveg's spots)
+  env.houses.forEach((h, i) => { const w = 0.55 + (i % 3) * 0.1
+    for (const [x, z] of [[-w / 2 - 0.07, -0.18], [w / 2 + 0.07, 0.12], [-w / 2 - 0.06, 0.15], [w / 2 + 0.08, -0.2], [-0.24, -0.33], [0.2, -0.32], [w / 2 - 0.05, 0.36]]) {
+      if (rng() < 0.25) continue; const n = h.wall(x, z); add(rng() < 0.5 ? 'vegBush' : 'vegFlowerBush', n, PRESETS.village) } })
+  return [...sets.values()]
+}
