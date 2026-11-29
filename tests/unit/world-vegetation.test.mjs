@@ -77,3 +77,26 @@ test('kit: tinted petals are neutral, so the instance colour shows true', () => 
     assert.ok(Math.max(c.getX(i), c.getY(i), c.getZ(i)) > 0.6)
   }
 })
+
+// world-use fixes
+import { readFileSync } from 'node:fs'
+import { plantGeo, PLANT_KIND } from '../../src/art/vegetation/kit.js'
+test('kit: geometry is cached and shared', () => {
+  assert.equal(bushGeo(1).body, bushGeo(1).body)
+  assert.equal(plantGeo('vegBush', 1).body, bushGeo(1).body)
+  assert.notEqual(floweringBushGeo(0, { flowers: 2 }).body, floweringBushGeo(0).body)
+})
+test('kit: no world import (avoids an import cycle once the world imports the kit)', () => {
+  const src = readFileSync(new URL('../../src/art/vegetation/kit.js', import.meta.url), 'utf8')
+  assert.ok(!/from '\.\.\/\.\.\/world\.js'/.test(src)); assert.ok(!/from '[^']*home\/yard\.js'/.test(src))
+})
+test('kit: material keys carry the season kind', () => {
+  assert.equal(plantMaterial(1, false, 'leaf').customProgramCacheKey(), 'plant-leaf-1-false')
+  const o = plantOutline(1, 'flower')
+  assert.equal(o.customProgramCacheKey(), 'plantOutline-flower-1')
+  assert.ok(o.vertexShader.includes('// @season-scale'))
+  assert.deepEqual(PLANT_KIND, { vegGrass: 'grass', vegTallGrass: 'grass', vegFern: 'grass', vegBush: 'leaf', vegFlowerBush: 'leaf', vegFlower: 'flower' })
+})
+test('wind is one shared object', async () => {
+  assert.equal((await import('../../src/world/wind.js')).wind, (await import('../../src/world.js')).wind)
+})

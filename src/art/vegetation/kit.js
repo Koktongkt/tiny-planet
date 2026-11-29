@@ -9,8 +9,7 @@
 // outline sways with its plant.
 import * as THREE from 'three'
 import { Builder, CATALOG, RAMP, PAL } from '../../props/kit.js'
-import { wind } from '../../world.js'
-import { HOME_S } from '../../home/yard.js'
+import { wind } from '../../world/wind.js'
 import './recipes.js'
 
 export const PLANT_PALETTE = {
@@ -19,7 +18,17 @@ export const PLANT_PALETTE = {
   fern: ['#6fa84a', '#86b84e'],
   flower: ['#fffaf0', '#ffe07a', '#f7b5c8', '#c9b3e8', '#f5b89e', '#a8d8e8'],
 }
+const HOME_S = 1.25 // room units -> world units (her house scale, home/yard.js HOME_S; kept local to avoid an import cycle)
 const SCALE = new THREE.Matrix4().makeScale(HOME_S, HOME_S, HOME_S)
+// the season patch kind of each plant's body (src/art/season/patch.js classifies kit materials by it)
+export const PLANT_KIND = { vegGrass: 'grass', vegTallGrass: 'grass', vegFern: 'grass', vegBush: 'leaf', vegFlowerBush: 'leaf', vegFlower: 'flower' }
+// Shared and memoised per id + tier + opts: callers must not dispose the result.
+const CACHE = new Map()
+export function plantGeo(id, tier = 0, opts = {}) {
+  const key = `${id}|${tier}|${JSON.stringify(opts)}`
+  if (!CACHE.has(key)) CACHE.set(key, plant(id, tier, opts))
+  return CACHE.get(key)
+}
 function plant(id, tier, opts) {
   const d = CATALOG[id], k = new Builder({ ...d.pal }, { lo: tier > 0 })
   d.build(k, { ...d.opts, ...opts, tier })
@@ -29,13 +38,13 @@ function plant(id, tier, opts) {
   outline.applyMatrix4(SCALE); outline.computeBoundingSphere()
   return { body, outline }
 }
-export const grassGeo = (tier = 0, opts = {}) => plant('vegGrass', tier, opts)
-export const tallGrassGeo = (tier = 0, opts = {}) => plant('vegTallGrass', tier, opts)
-export const fernGeo = (tier = 0, opts = {}) => plant('vegFern', tier, opts)
-export const bushGeo = (tier = 0, opts = {}) => plant('vegBush', tier, opts)
-export const floweringBushGeo = (tier = 0, opts = {}) => plant('vegFlowerBush', tier, opts)
+export const grassGeo = (tier = 0, opts = {}) => plantGeo('vegGrass', tier, opts)
+export const tallGrassGeo = (tier = 0, opts = {}) => plantGeo('vegTallGrass', tier, opts)
+export const fernGeo = (tier = 0, opts = {}) => plantGeo('vegFern', tier, opts)
+export const bushGeo = (tier = 0, opts = {}) => plantGeo('vegBush', tier, opts)
+export const floweringBushGeo = (tier = 0, opts = {}) => plantGeo('vegFlowerBush', tier, opts)
 // petals are white and take the instance colour (pass petals = true to plantMaterial); stem, leaves and eye keep theirs
-export const flowerGeo = (tier = 0, opts = {}) => plant('vegFlower', tier, opts)
+export const flowerGeo = (tier = 0, opts = {}) => plantGeo('vegFlower', tier, opts)
 
 // The world's wind (same maths as windify in world.js): sway grows with height above the root, per-instance phase.
 export const windGLSL = (sway) => `
@@ -50,7 +59,7 @@ export const windGLSL = (sway) => `
 
 // The props' toon look (same ramp and warm emissive as src/props/kit.js MAT) + wind. With petals, the instance colour
 // tints only the petal vertices.
-export function plantMaterial(sway = 1, petals = false) {
+export function plantMaterial(sway = 1, petals = false, kind = 'grass') {
   const mat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: RAMP, emissive: new THREE.Color('#3a2418'), emissiveIntensity: 0.18 })
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = wind.time
@@ -61,18 +70,20 @@ export function plantMaterial(sway = 1, petals = false) {
         vColor.xyz = mix(color.xyz, vColor.xyz, petalTint);
       #endif`)
   }
-  mat.customProgramCacheKey = () => `plant-${sway}-${petals}`
+  mat.customProgramCacheKey = () => `plant-${kind}-${sway}-${petals}`
   return mat
 }
 
 // The props' ink outline (view-space inverted hull, thickness 0.0075, PAL.ink), instanced, with the same wind.
-export function plantOutline(sway = 1, t = 0.0075, c = PAL.ink) {
+// Instance scale must stay uniform: the hull pushes out along mat3(instanceMatrix) * normal.
+export function plantOutline(sway = 1, kind = 'grass', t = 0.0075, c = PAL.ink) {
   const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4,
     uniforms: { uT: { value: t }, uCol: { value: new THREE.Color(c) }, uTime: wind.time },
     vertexShader: `uniform float uT; uniform float uTime;
       void main() {
         vec3 transformed = position;
         ${windGLSL(sway)}
+        // @season-scale
         #ifdef USE_INSTANCING
           vec4 mv = modelViewMatrix * instanceMatrix * vec4(transformed, 1.);
           vec3 n = normalize(normalMatrix * mat3(instanceMatrix) * normal);
@@ -84,6 +95,6 @@ export function plantOutline(sway = 1, t = 0.0075, c = PAL.ink) {
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: 'uniform vec3 uCol; void main(){ gl_FragColor = vec4(uCol,1.);\n#include <colorspace_fragment>\n}' })
-  mat.customProgramCacheKey = () => `plantOutline-${sway}-${t}-${c}`
+  mat.customProgramCacheKey = () => `plantOutline-${kind}-${sway}`
   return mat
 }

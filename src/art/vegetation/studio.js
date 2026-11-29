@@ -8,7 +8,7 @@ import * as THREE from 'three'
 import { grassGeo, tallGrassGeo, fernGeo, bushGeo, floweringBushGeo, flowerGeo, plantMaterial, plantOutline, PLANT_PALETTE } from './kit.js'
 import { makeProp } from '../../props/kit.js'
 import '../../props/items/exterior.js'
-import { wind } from '../../world.js'
+import { wind } from '../../world/wind.js'
 import { HOME_S } from '../../home/yard.js'
 
 const q = new URLSearchParams(location.search), MODE = q.get('mode') || 'lineup', WIND = +(q.get('wind') ?? 1), TIER = +(q.get('tier') ?? 0)
