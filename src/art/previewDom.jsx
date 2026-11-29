@@ -48,7 +48,7 @@ function Icons() { const fresh = Object.keys(ITEM_LABELS).concat(['heart', 'boar
   const cell = (id, nw) => <div key={id} className={'pv-ic' + (nw ? ' new' : '')}><Icon id={id} size={64} /><span>{itemName(id)}</span><code>{id}</code></div>
   return <div className="pv-wrap"><IconDefs /><div className="pv-sec">New for Stage B</div><div className="pv-icons">{fresh.map(id => cell(id, true))}</div>
     <div className="pv-sec">Existing set (for style match)</div><div className="pv-icons">{ICON_IDS.filter(i => !fresh.includes(i)).map(id => cell(id, false))}</div></div> }
-function Settings() { const [v, setV] = useState({ volume: 0.8, music: 0.55, sfx: 0.9, ambience: 0.7, muted: false, textScale: 1, minimap: true, reduceMotion: false }); return <SettingsPanel value={v} onChange={setV} onClose={() => {}} /> }
+function Settings() { const [v, setV] = useState({ volume: 0.8, music: 0.55, sfx: 0.9, ambience: 0.7, muted: false, textScale: 1, minimap: true, reduceMotion: false }); return <SettingsPanel value={v} onChange={patch => setV(prev => ({ ...prev, ...patch }))} onClose={() => {}} /> }
 export default function DomPreview({ mode }) {
   useEffect(() => { const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(() => document.body.setAttribute('data-ready', '1'), 300)) }, [])
   if (mode === 'hearts') return <Hearts />

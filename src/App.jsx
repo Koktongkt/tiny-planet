@@ -117,11 +117,14 @@ function ShapedGround() {
   // look A's builder loads in its own chunk right after startup; then the plain ground draws, and with carved banks on
   // the finer band is built in an idle slot (~0.75 s of work in node) and swapped in, ideally under the title card
   const L = useLook(), idle = useIdleSlot(-2)
-  const coarse = useMemo(() => L && L.buildGround({ fine: false, paint: groundPaint(L.grassColour), isRock: rockAt, rockPaint: rockify }), [L])
-  const fine = useMemo(() => L && SHORE_FINE && idle ? L.buildGround({ fine: true, paint: groundPaint(L.grassColour), isRock: rockAt, rockPaint: rockify }) : null, [L, idle])
-  useEffect(() => { if (fine) coarse.dispose(); if (L && (fine || !SHORE_FINE)) { window.__groundReady = true; bootStage('ground', 1) } }, [L, fine])
+  const build = (fine) => { const g = L.buildGround({ fine, paint: groundPaint(L.grassColour), isRock: rockAt, rockPaint: rockify }); const chunks = L.chunkGround(g); g.dispose(); return chunks }
+  const coarse = useMemo(() => L && build(false), [L])
+  const fine = useMemo(() => L && SHORE_FINE && idle ? build(true) : null, [L, idle])
+  const chunks = fine || coarse
+  useEffect(() => () => chunks?.forEach(g => g.dispose()), [chunks])
+  useEffect(() => { if (L && (fine || !SHORE_FINE)) { window.__groundReady = true; bootStage('ground', 1) } }, [L, fine])
   const mat = useMemo(() => inkRim(paint(new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: WARM_RAMP }), 0.06, true, 1.6)), [])
-  return coarse ? <mesh geometry={fine || coarse} material={mat} /> : null
+  return <>{chunks?.map((g, i) => <mesh key={i} geometry={g} material={mat} />)}</>
 }
 function LegacyGround() {
   const geo = useMemo(() => {
