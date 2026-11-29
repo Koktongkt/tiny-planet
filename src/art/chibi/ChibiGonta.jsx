@@ -213,11 +213,8 @@ const pockets = [-1, 1].map(d => { const x0 = d < 0 ? -.087 : .033, x1 = x0 + .0
   return { body: coatPatch(x0, x1, -.072, -.028, .0012), seam: coatBorder(x0, x1, -.072, -.028, .0013, .0010, true),
     flap: coatPatch(x0 - .002, x1 + .002, -.030, -.012, .0030), flapLine: coatBorder(x0 - .002, x1 + .002, -.030, -.012, .0031, .0011), bx: (x0 + x1) / 2 } })
 const coatLine = '#d9992c', coatDark = '#e2a636', coatLite = '#ffcd55'
-// the whole raincoat is its own merged group (a live subtree inside the chest's batch), so it can gather up when he
-// sits: it shortens from the shoulders (pivot COAT_PIV) and the chair and his lap show below it (coatPost)
-const COAT_PIV = .09, COAT_SIT = .74
 function Raincoat() {
-  return <group name="gonta-coat" userData={{ live: true }}><Merge>
+  return <>
     <M geo={coat} mat={cel(yellow)} position={[0, 0, COAT_Z]} scale={[1, 1, COAT_ZS]} />
     <M geo={hood} mat={cel(coatLite)} />
     <M geo={hoodSeam} mat={cel(coatLine)} outline={false} />
@@ -235,7 +232,7 @@ function Raincoat() {
     {/* the grey striped shirt showing in the V under the chin */}
     <group position={[0, .075, .047]} rotation={[-.5, 0, 0]}>{[0, 1, 2, 3].map(k =>
       <Oval key={k} color={k % 2 ? '#8e8a84' : '#bdb8ae'} outline={false} position={[0, -.0042 * k, .0004 * k]} scale={[.024 - .005 * k, .0024, .010]} />)}</group>
-  </Merge></group>
+  </>
 }
 
 // ================= motion =================
@@ -356,17 +353,24 @@ function rodDir(G, out) {
 }
 // gear (body units, in his root frame on the ground): a folding camp chair, a tackle box, a bucket with fish
 const SEAT_Y = .072, SIT_DROP = .034 // the seat sits just under his hips when seated (hips at 0.141 - SIT_DROP)
-function Chair() { // a folding camp chair, big enough to read beside and behind him
-  const leg = new THREE.CylinderGeometry(.0034, .0034, SEAT_Y / Math.cos(.55), 6), post = new THREE.CylinderGeometry(.0032, .0032, .075, 6)
-  const back = new THREE.BoxGeometry(.094, .056, .005), seat = new THREE.BoxGeometry(.098, .008, .074)
+// a big folding camp chair: wider than his coat, with armrests and a tall backrest behind him, so it reads round him
+// when he sits (KT: the chair shows, the coat stays as it is)
+const CH = { w: .27, d: .16, back: -.118, armY: .135, backTop: .235 }
+function Chair() {
+  const leg = new THREE.CylinderGeometry(.0042, .0042, SEAT_Y / Math.cos(.5), 6), post = new THREE.CylinderGeometry(.0040, .0040, CH.backTop - SEAT_Y, 6)
+  const arm = new THREE.BoxGeometry(.016, .007, CH.d * .95), armPost = new THREE.CylinderGeometry(.0036, .0036, CH.armY - SEAT_Y, 6)
+  const seat = new THREE.BoxGeometry(CH.w, .010, CH.d), back = new THREE.BoxGeometry(CH.w * .94, .085, .006)
+  const hw = CH.w / 2 - .006, z0 = CH.back + .014
   return <>
     {[-1, 1].map(s => <React.Fragment key={s}>
-      <M geo={leg} mat={cel('#6f757a')} position={[s * .045, SEAT_Y / 2, 0]} rotation={[.55, 0, 0]} />
-      <M geo={leg} mat={cel('#6f757a')} position={[s * .045, SEAT_Y / 2, 0]} rotation={[-.55, 0, 0]} />
-      <M geo={post} mat={cel('#6f757a')} position={[s * .048, SEAT_Y + .034, -.042]} rotation={[-.16, 0, 0]} />
+      <M geo={leg} mat={cel('#6f757a')} position={[s * hw, SEAT_Y / 2, z0 + CH.d / 2]} rotation={[.5, 0, 0]} />
+      <M geo={leg} mat={cel('#6f757a')} position={[s * hw, SEAT_Y / 2, z0 + CH.d / 2]} rotation={[-.5, 0, 0]} />
+      <M geo={post} mat={cel('#6f757a')} position={[s * hw, (SEAT_Y + CH.backTop) / 2, CH.back]} rotation={[-.08, 0, 0]} />
+      <M geo={armPost} mat={cel('#6f757a')} position={[s * (hw + .004), (SEAT_Y + CH.armY) / 2, z0 + CH.d * .9]} />
+      <M geo={arm} mat={cel('#3f6c7a')} position={[s * (hw + .004), CH.armY, z0 + CH.d / 2]} />
     </React.Fragment>)}
-    <M geo={seat} mat={cel('#3f6c7a')} position={[0, SEAT_Y, 0]} />
-    <M geo={back} mat={cel('#3f6c7a')} position={[0, SEAT_Y + .046, -.046]} rotation={[-.16, 0, 0]} />
+    <M geo={seat} mat={cel('#3f6c7a')} position={[0, SEAT_Y, z0 + CH.d / 2]} />
+    <M geo={back} mat={cel('#3f6c7a')} position={[0, CH.backTop - .05, CH.back]} rotation={[-.08, 0, 0]} />
   </>
 }
 function BaitBox() {
@@ -413,7 +417,7 @@ function GontaGear({ st, k }) {
     const on = !!(G && G.fishing), sit = G ? G.sit : false
     gear.current.visible = on
     if (!on || !R) { line.current.visible = bob.current.visible = fish.current.visible = false; return }
-    chair.current.position.set(sit ? 0 : -.14, 0, sit ? -.012 : -.04); chair.current.rotation.y = sit ? 0 : .5
+    chair.current.position.set(sit ? 0 : -.24, 0, sit ? 0 : -.08); chair.current.rotation.y = sit ? 0 : .6
     R.updateWorldMatrix(true, false); root.worldToLocal(R.localToWorld(_tip.set(0, ROD_L + .018, 0)))
     const kk = G.pd > 0 ? Math.min(1, G.pu / G.pd) : 0
     waterAhead(root, tgt0); const bobAt = tgt0.clone()
@@ -423,7 +427,7 @@ function GontaGear({ st, k }) {
     if (G.ph === 'cast' && kk <= .55) { showBob = false; end = _tip.clone().add(new THREE.Vector3(0, -.03, 0)); sag = 0 }
     if (G.ph === 'cast' && kk > .55) { const f = sst(.55, .8, kk); bobAt.lerpVectors(_tip, tgt0, f); bobAt.y += Math.sin(f * Math.PI) * .05 }
     const catching = G.ph === 'catch'
-    if (catching) { const drop = sst(.8, .95, kk), hang = _tip.clone().add(new THREE.Vector3(0, -.075, 0)), bucket = new THREE.Vector3(-.10, .045, .09)
+    if (catching) { const drop = sst(.8, .95, kk), hang = _tip.clone().add(new THREE.Vector3(0, -.075, 0)), bucket = new THREE.Vector3(-.18, .045, .10)
       end = hang.clone().lerp(bucket, drop); sag = 0; showBob = false
       fish.current.visible = kk < .95; fish.current.position.copy(end).add(new THREE.Vector3(0, -.020, 0)); fish.current.rotation.set(0, G.pu * 1.5, Math.sin(G.pu * 14) * .4 * (1 - drop)) }
     else fish.current.visible = false
@@ -436,18 +440,13 @@ function GontaGear({ st, k }) {
   return <group ref={me} scale={k}>
     <group ref={gear} visible={false}>
       <group ref={chair}><Merge><Chair /></Merge></group>
-      <group position={[.12, 0, .04]} rotation={[0, -.4, 0]}><Merge><BaitBox /></Merge></group>
-      <group position={[-.10, 0, .09]}><Merge><Bucket /></Merge></group>
+      <group position={[.19, 0, .07]} rotation={[0, -.4, 0]}><Merge><BaitBox /></Merge></group>
+      <group position={[-.18, 0, .10]}><Merge><Bucket /></Merge></group>
     </group>
     <line ref={line} geometry={lineGeo} visible={false}><lineBasicMaterial color="#5f5a52" transparent opacity={.7} /></line>
     <group ref={bob} visible={false}><mesh geometry={bobberGeo} material={cel('#e2523f')} /><mesh geometry={bobberGeo} material={cel('#f6f1e6')} position={[0, .004, 0]} scale={[.8, .6, .8]} /></group>
     <group ref={fish} visible={false}><group scale={1.9}><Merge><FishMesh /></Merge></group></group>
   </group>
-}
-function coatPost(st) {
-  const G = st.g, L = st.life; if (!G || !L || !L.B) return
-  const c = G.coat || (G.coat = L.B.chest.getObjectByName('gonta-coat')); if (!c) return
-  const sy = 1 - (1 - COAT_SIT) * G.sitW; c.scale.set(1 + .04 * G.sitW, sy, 1 + .06 * G.sitW); c.position.y = COAT_PIV * (1 - sy)
 }
 // rod orientation each frame in his root frame (not the arm's), so the rod's motion stays clean whatever the arm does
 function rodPost(st) {
@@ -474,7 +473,7 @@ const cfg = {
       if (typeof window !== 'undefined' && q.get('char') === 'gonta') { window.__herLife = L; window.__gontaG = st.g || (st.g = newG()) } // studio captures drive the life layer through this
       fishStep(L, st, dt)
       if (!LIFE_OFF) { lifeStep(L, B, st, dt, t, R_, state.camera); gontaActs(L, B, st, dt) } },
-    post: (R_, st, dt, t) => { if (!LIFE_OFF) lifePost(st.life, R_, st, dt, t); rodPost(st); coatPost(st) },
+    post: (R_, st, dt, t) => { if (!LIFE_OFF) lifePost(st.life, R_, st, dt, t); rodPost(st) },
     HandR: Rod, Face: makeFace({ kind: 'gonta', fy0: -.055, shape: HEAD, stubble: GONTA_STUBBLE, blush: .72 }), Hair: GontaHair, Coat: Raincoat, Boot, Wrist },
 }
 // his jaw dips below the painter's neck line, which tinted the lower face towards the coat: keep the whole head skin
