@@ -20,8 +20,9 @@ export const PLANT_PALETTE = {
 }
 const HOME_S = 1.25 // room units -> world units (her house scale, home/yard.js HOME_S; kept local to avoid an import cycle)
 const SCALE = new THREE.Matrix4().makeScale(HOME_S, HOME_S, HOME_S)
-// the season patch kind of each plant's body (src/art/season/patch.js classifies kit materials by it)
-export const PLANT_KIND = { vegGrass: 'grass', vegTallGrass: 'grass', vegFern: 'grass', vegBush: 'leaf', vegFlowerBush: 'leaf', vegFlower: 'flower' }
+// the season patch kind of each plant's body (src/art/season/patch.js classifies kit materials by it). Bushes are 'grass',
+// not 'leaf': the leaf kind turns a third of tree crowns into spring sakura, which made the kit's bright bushes white.
+export const PLANT_KIND = { vegGrass: 'grass', vegTallGrass: 'grass', vegFern: 'grass', vegBush: 'grass', vegFlowerBush: 'grass', vegFlower: 'flower' }
 // Shared and memoised per id + tier + opts: callers must not dispose the result.
 const CACHE = new Map()
 export function plantGeo(id, tier = 0, opts = {}) {

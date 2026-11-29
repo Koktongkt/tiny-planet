@@ -29,3 +29,8 @@ test('wildflower outline folds with its flower (season scale, shared uniform)', 
   assert.equal(m.customProgramCacheKey(), k)
   unpatch(m); assert.equal(m.customProgramCacheKey(), key0)
 })
+import { PLANT_KIND } from '../../src/art/vegetation/kit.js'
+test('bushes follow the grass seasons, never the tree crowns\' spring sakura (bright greens turned white)', () => {
+  assert.equal(PLANT_KIND.vegBush, 'grass'); assert.equal(PLANT_KIND.vegFlowerBush, 'grass')
+  assert.ok(!Object.values(PLANT_KIND).includes('leaf'))
+})
