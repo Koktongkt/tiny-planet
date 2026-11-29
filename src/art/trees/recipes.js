@@ -19,7 +19,7 @@ function puff(k, o, r, pos, name, i, extra = {}) {
 }
 // light bark parts: an open tapered tube (the crown hides its top), squashed-sphere root flares, thin tube arms
 const TUBE = [8, 6, 5].map(n => new THREE.CylinderGeometry(0.62, 1, 1, n, 1, true).translate(0, 0.5, 0))
-const ARM = [6, 5, 4].map(n => new THREE.CylinderGeometry(0.55, 1, 1, n, 1, true).translate(0, 0.5, 0))
+const ARM = [6, 5, 4].map(n => new THREE.CylinderGeometry(0.55, 1, 1, n, 1, false).translate(0, 0.5, 0)) // closed: no hole at a tip
 // the yard tree's trunk: tapered, with root flares and branch arms up into the crown (fewer bits far away)
 // top: how high the tube runs (up into the crown's core, hidden by the puffs, so no tier ever shows a floating crown)
 function trunk(k, o, H, R = 0.07, lean = 0, arms = 2, roots = 3, top = H) {
@@ -27,8 +27,10 @@ function trunk(k, o, H, R = 0.07, lean = 0, arms = 2, roots = 3, top = H) {
   if (o.tier === 2) return
   for (let i = 0; i < roots; i++) { const a = i * (PI * 2 / roots) + o.seed
     k.add(SPHS[2 + Math.min(1, o.tier)], [Math.sin(a) * R * 0.95, R * 0.45, Math.cos(a) * R * 0.95], 'bark2', { scale: [R * 0.55, R * 0.45, R * 1.05], rot: [0, a, 0], shade: 0.2 }) }
+  // arms grow from 0.7 H up into the lower crown (between the trunk top and the crown's core), steep enough to stay inside it
+  const reach = H + 0.6 * (Math.max(H, top) - H) + 0.03, L = (reach - H * 0.7) / 0.85
   for (let i = 0; i < arms; i++) { const s = i % 2 ? 1 : -1, a = i * 2.4 + o.seed
-    k.add(ARM[o.tier], [Math.sin(lean) * -H * 0.7 + Math.sin(a) * R * 0.3, H * 0.7, Math.cos(a) * R * 0.3], 'bark', { scale: [R * 0.42, H * 0.45, R * 0.42], rot: [Math.cos(a) * 0.5 * s, 0, -s * 0.75], hi: 0.04 }) }
+    k.add(ARM[o.tier], [Math.sin(lean) * -H * 0.7 + Math.sin(a) * R * 0.3, H * 0.7, Math.cos(a) * R * 0.3], 'bark', { scale: [R * 0.42, L, R * 0.42], rot: [Math.cos(a) * 0.3 * s, 0, -s * 0.45], hi: 0.04 }) }
 }
 // a crown of rings: [[count, ringR, y, size, colours...], ...] round (0, cy, 0); far tier thins rings of 7+
 function crown(k, o, cy, C, rings, top) {

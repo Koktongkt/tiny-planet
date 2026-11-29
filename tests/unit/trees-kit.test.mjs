@@ -52,3 +52,16 @@ test('trunks reach up into their crowns at every tier (no floating crowns far aw
       assert.ok(barkHigh > crownLow + 0.08, `${id} t${tier}: trunk top ${barkHigh.toFixed(2)} vs crown bottom ${crownLow.toFixed(2)}`)
     } }
 })
+
+test('branch arms reach up into the leaves (no stubs ending in mid-air)', () => {
+  const AXIS = { treeGiant: 0.62, treeCamphor: 0.17 }
+  for (const id of TREE_IDS) { if (id === 'treeFir' || id === 'treePine') continue
+    for (const tier of [0, 1]) {
+      const { body } = treeGeo(id, tier), m = body.attributes.leafMask, p = body.attributes.position, c = body.attributes.color
+      let crownLow = Infinity, armTop = -Infinity
+      for (let i = 0; i < m.count; i++) { const y = p.getY(i), r = Math.hypot(p.getX(i), p.getZ(i))
+        if (m.getX(i) === 1) crownLow = Math.min(crownLow, y)
+        else if (r > (AXIS[id] ?? 0.11) && c.getZ(i) < 0.4 && !(c.getX(i) > 0.8 && c.getY(i) < 0.6)) armTop = Math.max(armTop, y) } // bark off the trunk axis (not fruit)
+      assert.ok(armTop > crownLow + 0.05, `${id} t${tier}: arm tips ${armTop.toFixed(2)} vs crown bottom ${crownLow.toFixed(2)}`)
+    } }
+})
