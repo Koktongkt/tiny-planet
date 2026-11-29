@@ -138,10 +138,11 @@ const INK = '#3b2621'
 const HOOD_A0 = .36
 function hoodSection(a) {
   const f = Math.max(0, Math.cos(a)), w = (1 - Math.cos(a)) / 2, end = Math.min(1, (Math.min(a, Math.PI * 2 - a) - HOOD_A0) / .5)
-  const ht = .106 - .036 * f ** 1.5, rt = .089 - .024 * f ** 2 - .006 * w ** 2
-  const hb = ht - (.018 + .012 * end + .088 * w ** 3), rb = coatR(hb) + .0025
-  const bulge = .010 + .010 * end + .022 * w ** 2, rm = Math.max(rt, rb) + bulge * .55 + .002
-  return [[rt - .016, ht - .026], [rt - .011, ht - .006], [rt - .003, ht + .0025], [rt + .007, ht - .002],
+  // pass 3 (KT): the collar sits lower, below the jaw (sides 0.094, front 0.062), stands out less, and the back is smaller
+  const ht = .094 - .032 * f ** 1.5, rt = .084 - .020 * f ** 2 - .006 * w ** 2
+  const hb = ht - (.016 + .008 * end + .058 * w ** 3), rb = coatR(hb) + .0020
+  const bulge = .004 + .004 * end + .010 * w ** 2, rm = Math.max(rt, rb) + bulge * .55 + .0015
+  return [[rt - .014, ht - .022], [rt - .010, ht - .005], [rt - .003, ht + .002], [rt + .005, ht - .002],
     [rm, ht - .30 * (ht - hb)], [Math.max(rb + bulge * .35, rb + .004), hb + .32 * (ht - hb)], [rb, hb]]
 }
 function hoodShell() {

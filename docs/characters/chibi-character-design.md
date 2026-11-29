@@ -387,3 +387,9 @@ Measured off the sheet's front and side views as fractions of his height (pom to
 Sheet (top) vs build (bottom): [`ref/gonta-hood-pass2-compare.jpg`](ref/gonta-hood-pass2-compare.jpg).
 
 The pass 1 hood was two separate pieces, a tube ring round the neck plus a patch stuck on the back, so it did not read as one hood. It is now one continuous padded shell (`hoodSection` swept round the neck): each cross-section rises from inside the collar to a soft rolled top edge, then falls down the outside onto the coat. The fall is short at the front and sides (the padded collar framing the face, coming down to a V on the chest) and long and full at the back, where the hood drapes over the upper back to a rounded point. An ink line runs along its lower edge (the sheet's outline of the hood) and a seam runs down the middle of the back.
+
+### Gonta hood pass 3 (KT: collar too high and close to the face, wrapping the jaw; stands out too far; back hood too big)
+
+Sheet / pass 2 / pass 3: [`ref/gonta-hood-pass3-compare.jpg`](ref/gonta-hood-pass3-compare.jpg).
+
+The collar's top edge is lower (sides 0.106 -> 0.094, front 0.070 -> 0.062 in the chest frame) and slightly closer to the neck (rt 0.089 -> 0.084), so it sits below the jaw. It stands out less (padding bulge roughly halved, the rolled lip thinner), and the back fall is shorter (0.088 -> 0.058), so the hood on the back is smaller.
