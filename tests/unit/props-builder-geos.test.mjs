@@ -33,3 +33,8 @@ test('no outlined parts gives null outline', () => {
   const k = new Builder({ a: '#ffffff' }); k.ball(0.1, [0, 0, 0], 'a', { out: false })
   assert.equal(k.geos().outline, null)
 })
+test('geos writes a leaf mask (1 on leaf parts: season tint and wind; 0 on bark, fruit)', () => {
+  const k = new Builder({ a: '#88aa44', b: '#aa7744' }); k.ball(0.1, [0, 0.5, 0], 'a', { leaf: true }); k.ball(0.1, [0, 0, 0], 'b')
+  const m = k.geos().body.attributes.leafMask.array
+  assert.ok(m.some(x => x === 1)); assert.ok(m.some(x => x === 0))
+})
