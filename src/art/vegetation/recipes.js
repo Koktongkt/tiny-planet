@@ -10,7 +10,7 @@ const PI = Math.PI, TAGS = ['outdoor', 'plant', 'vegetation']
 // World plants are drawn by the thousand, so every round part is a LIGHT sphere: leaves about 80 / 36 / 20 triangles at
 // tiers 0 / 1 / 2 (the house props use 20 x 14 spheres, ~500 triangles each). Smooth normals keep them round at game
 // distance. Big parts (bush lumps) take one level finer, so their outline stays round up close.
-const SPHS = [new THREE.SphereGeometry(1, 11, 8), new THREE.SphereGeometry(1, 8, 6), new THREE.SphereGeometry(1, 6, 4), new THREE.SphereGeometry(1, 5, 3)]
+export const SPHS = [new THREE.SphereGeometry(1, 11, 8), new THREE.SphereGeometry(1, 8, 6), new THREE.SphereGeometry(1, 6, 4), new THREE.SphereGeometry(1, 5, 3)]
 const STEMS = [new THREE.CylinderGeometry(1, 1, 1, 6, 1, true), new THREE.CylinderGeometry(1, 1, 1, 4, 1, true)]
 // a ball part at a light sphere: lvl 0 finest .. 3 coarsest; by default one level below the tier (leaves)
 function blob(k, tier, r, pos, name, o = {}, lvl = tier + 1) {

@@ -4,11 +4,13 @@
 //   meadow   a few hundred mixed plants in the wind (&wind=<sway multiplier>), drawn as the game would (instanced)
 //   tiers    each plant at tiers 0, 1, 2 (left to right)
 //   yard     the cottage yard's own props (bush, flowering bush, sprout) beside the kit's versions
+//   trees    the yard's puffTree, then every house-style tree kind (&tier=0|1|2)
 import * as THREE from 'three'
 import { grassGeo, tallGrassGeo, fernGeo, bushGeo, floweringBushGeo, flowerGeo, plantMaterial, plantOutline, PLANT_PALETTE } from './kit.js'
 import { makeProp } from '../../props/kit.js'
 import '../../props/items/exterior.js'
 import { wind } from '../../world/wind.js'
+import { TREE_IDS, treeGeo, treeMaterial, treeOutline } from '../trees/kit.js'
 import { HOME_S } from '../../home/yard.js'
 
 const q = new URLSearchParams(location.search), MODE = q.get('mode') || 'lineup', WIND = +(q.get('wind') ?? 1), TIER = +(q.get('tier') ?? 0)
@@ -45,6 +47,13 @@ if (MODE === 'lineup') {
   KINDS.forEach(([n, f, sw, pet, pal], k) => [0, 1, 2].forEach(t => plants(f, t, sw, pet, [[(t - 1) * 0.36, (k - 2.5) * 0.34, 1, 0.5, pal[2] || pal[0]]])))
   ;[0, 1, 2].forEach(t => label('tier ' + t, (t - 1) * 0.36, 0, 1.05))
   look([0, 1.9, 2.3], [0, 0, 0.1])
+} else if (MODE === 'trees') {
+  const ids = TREE_IDS.filter(id => id !== 'treeGiant'), o = new THREE.Object3D()
+  const p = makeProp('puffTree'); p.scale.setScalar(HOME_S); p.position.set(-(ids.length) * 1.05 / 2 - 0.1, 0, 0); scene.add(p); label('yard puffTree', p.position.x, -0.05, 0.4)
+  ids.forEach((id, i) => { const x = (i - (ids.length - 1) / 2) * 1.05 + 0.5, { body, outline } = treeGeo(id, TIER)
+    for (const [g, m] of [[body, treeMaterial(id)], [outline, outline && treeOutline(id)]]) { if (!g) continue; const im = new THREE.InstancedMesh(g, m, 1); o.position.set(x, 0, 0); o.rotation.y = 0.4; o.updateMatrix(); im.setMatrixAt(0, o.matrix); scene.add(im) }
+    label(id.replace('tree', ''), x, -0.05, 0.4) })
+  look([-0.5, 1.4, 11.5], [-0.5, 0.55, 0])
 } else if (MODE === 'yard') {
   const S = HOME_S
   ;[['bush', bushGeo, 0.35], ['flowerBush', floweringBushGeo, 0.35], ['sprout', grassGeo, 1.4]].forEach(([id, f, sw], k) => {

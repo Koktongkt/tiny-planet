@@ -197,7 +197,7 @@ class Builder {
   // which take the season tint and the crown wind) and the outline hull (or null)
   geos() {
     const body = mergeGeometries(this.parts.map(p => { const g = p.geo.clone(), n = g.attributes.position.count; g.setAttribute('petalTint', new THREE.BufferAttribute(new Float32Array(n).fill(p.tint ? 1 : 0), 1)); g.setAttribute('leafMask', new THREE.BufferAttribute(new Float32Array(n).fill(p.leaf ? 1 : 0), 1)); return g }))
-    const outl = this.parts.filter(p => p.out).map(p => { const g = new THREE.BufferGeometry(); g.setAttribute('position', p.geo.attributes.position.clone()); g.setAttribute('normal', p.geo.attributes.normal.clone()); return g })
+    const outl = this.parts.filter(p => p.out).map(p => { const g = new THREE.BufferGeometry(); g.setAttribute('position', p.geo.attributes.position.clone()); g.setAttribute('normal', p.geo.attributes.normal.clone()); g.setAttribute('leafMask', new THREE.BufferAttribute(new Float32Array(p.geo.attributes.position.count).fill(p.leaf ? 1 : 0), 1)); return g }) // the hull sways with its leaves
     // welded: Builder parts are non-indexed, and merging shared vertices makes each plant ~6x lighter on the GPU
     return { body: mergeVertices(body), outline: outl.length ? mergeVertices(mergeGeometries(outl)) : null }
   }

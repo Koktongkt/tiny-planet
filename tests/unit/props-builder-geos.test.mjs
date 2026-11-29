@@ -10,7 +10,7 @@ test('geos merges body and outline', () => {
   const { body, outline } = build('bush')
   assert.ok(body.attributes.position.count > 0)
   assert.ok(outline && outline.attributes.position.count > 0)
-  assert.deepEqual(Object.keys(outline.attributes).sort(), ['normal', 'position'])
+  assert.deepEqual(Object.keys(outline.attributes).sort(), ['leafMask', 'normal', 'position'])
   assert.ok(body.attributes.petalTint.array.every(x => x === 0))
   assert.equal(body.attributes.color.count, body.attributes.position.count)
 })
