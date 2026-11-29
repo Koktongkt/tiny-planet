@@ -53,7 +53,7 @@ if (MODE === 'lineup') {
   ids.forEach((id, i) => { const x = (i - (ids.length - 1) / 2) * 1.05 + 0.5, { body, outline } = treeGeo(id, TIER)
     for (const [g, m] of [[body, treeMaterial(id)], [outline, outline && treeOutline(id)]]) { if (!g) continue; const im = new THREE.InstancedMesh(g, m, 1); o.position.set(x, 0, 0); o.rotation.y = 0.4; o.updateMatrix(); im.setMatrixAt(0, o.matrix); scene.add(im) }
     label(id.replace('tree', ''), x, -0.05, 0.4) })
-  look([-0.5, 1.4, 11.5], [-0.5, 0.55, 0])
+  look([-0.5, 1.1, 8.5], [-0.5, 0.75, 0])
 } else if (MODE === 'yard') {
   const S = HOME_S
   ;[['bush', bushGeo, 0.35], ['flowerBush', floweringBushGeo, 0.35], ['sprout', grassGeo, 1.4]].forEach(([id, f, sw], k) => {

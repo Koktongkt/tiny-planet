@@ -41,3 +41,14 @@ test('review fix: the camphor canopy starts above the follow camera (crown botto
   let low = Infinity; for (let i = 0; i < m.count; i++) if (m.getX(i) === 1) low = Math.min(low, p.getY(i))
   assert.ok(low >= 1.0, 'crown bottom ' + low)
 })
+
+test('trunks reach up into their crowns at every tier (no floating crowns far away)', () => {
+  for (const id of TREE_IDS) { if (id === 'treePine') continue
+    for (const tier of [0, 1, 2]) {
+      const { body } = treeGeo(id, tier), m = body.attributes.leafMask, p = body.attributes.position
+      let crownLow = Infinity, barkHigh = -Infinity
+      for (let i = 0; i < m.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+        if (m.getX(i) === 1) crownLow = Math.min(crownLow, y); else if (Math.hypot(x, z) < (id === 'treeGiant' ? 0.6 : 0.2)) barkHigh = Math.max(barkHigh, y) } // the giant's trunk is ~0.45 wide
+      assert.ok(barkHigh > crownLow + 0.08, `${id} t${tier}: trunk top ${barkHigh.toFixed(2)} vs crown bottom ${crownLow.toFixed(2)}`)
+    } }
+})
