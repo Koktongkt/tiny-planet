@@ -355,7 +355,7 @@ function rodDir(G, out) {
 const SEAT_Y = .072, SIT_DROP = .034 // the seat sits just under his hips when seated (hips at 0.141 - SIT_DROP)
 // a big folding camp chair: wider than his coat, with armrests and a tall backrest behind him, so it reads round him
 // when he sits (KT: the chair shows, the coat stays as it is)
-const CH = { w: .27, d: .16, back: -.118, armY: .135, backTop: .235 }
+const CH = { w: .225, d: .16, back: -.118, armY: .135, backTop: .235 }
 function Chair() {
   const leg = new THREE.CylinderGeometry(.0042, .0042, SEAT_Y / Math.cos(.5), 6), post = new THREE.CylinderGeometry(.0040, .0040, CH.backTop - SEAT_Y, 6)
   const arm = new THREE.BoxGeometry(.016, .007, CH.d * .95), armPost = new THREE.CylinderGeometry(.0036, .0036, CH.armY - SEAT_Y, 6)
