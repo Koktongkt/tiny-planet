@@ -5,11 +5,9 @@
 // moves. The world supplies its filters and shapes through `env` (see buildVeg); VegLayer.jsx draws the result.
 import * as THREE from 'three'
 import { PLANT_KIND, PLANT_PALETTE } from '../art/vegetation/kit.js'
+import { mulberry32, regionOf } from './scatter.js'
+export { mulberry32, regionOf }
 
-export function mulberry32(seed) {
-  let a = seed >>> 0
-  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
-}
 
 const mix = (grass, tall, fern, bush, flBush, flower) => ({ vegGrass: grass, vegTallGrass: tall, vegFern: fern, vegBush: bush, vegFlowerBush: flBush, vegFlower: flower })
 const FL = PLANT_PALETTE.flower // cream, yellow, pink, lilac, peach, sky
@@ -34,12 +32,6 @@ const variantsOf = (id) => VARIANTS[id] || VARIANTS.others
 export const SWAY = { vegGrass: 1.4, vegTallGrass: 1.4, vegFern: 1, vegBush: 0.35, vegFlowerBush: 0.35, vegFlower: 1.6 }
 const LIFT = { vegBush: -0.01, vegFlowerBush: -0.01 }
 
-/** the id of the smallest region containing n (regions: [{ id, c: unit Vector3, r: angular radius }]), else 'default' */
-export function regionOf(n, regions) {
-  let best = 'default', br = Infinity
-  for (const g of regions) if (g.r < br && n.angleTo(g.c) < g.r) { best = g.id; br = g.r }
-  return best
-}
 const pick = (rng, weights) => { let t = rng() * weights.reduce((a, [, w]) => a + w, 0); for (const [k, w] of weights) { t -= w; if (t <= 0) return k } return weights[weights.length - 1][0] }
 
 /**
