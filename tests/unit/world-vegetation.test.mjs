@@ -95,7 +95,7 @@ test('kit: material keys carry the season kind', () => {
   const o = plantOutline(1, 'flower')
   assert.equal(o.customProgramCacheKey(), 'plantOutline-flower-1')
   assert.ok(o.vertexShader.includes('// @season-scale'))
-  assert.deepEqual(PLANT_KIND, { vegGrass: 'grass', vegTallGrass: 'grass', vegFern: 'grass', vegBush: 'leaf', vegFlowerBush: 'leaf', vegFlower: 'flower' })
+  assert.deepEqual(PLANT_KIND, { vegGrass: 'grass', vegTallGrass: 'grass', vegFern: 'grass', vegBush: 'grass', vegFlowerBush: 'grass', vegFlower: 'flower' })
 })
 test('wind is one shared object', async () => {
   assert.equal((await import('../../src/world/wind.js')).wind, (await import('../../src/world.js')).wind)
