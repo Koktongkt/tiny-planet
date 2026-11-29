@@ -1,6 +1,5 @@
-// DRAFT chibi villagers (Grandma Fuku, Professor Hoshino, Grandpa Ishi). The game never selects these.
-// (Gonta is in the game now, through CHIBI_IN_GAME in App.jsx; he stays listed here for the studio views.)
-// They render only in dev views when ?dev=chibi-drafts is set (off by default):
+// Chibi villager previews in the dev views (Grandma Fuku, Professor Hoshino, Grandpa Ishi, Gonta), only with ?dev=chibi-drafts.
+// All four ship in the game (App.jsx renders them for the grandma / grandpa / scholar / fisherman walkers); the flag only adds them to the dev views:
 //   ?view=charstudio&dev=chibi-drafts&char=fuku
 //   ?view=charstudio&dev=chibi-drafts&char=hoshino
 //   ?view=charstudio&dev=chibi-drafts&char=ishi

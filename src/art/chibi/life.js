@@ -79,7 +79,7 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
       L.bagKick = Math.sin(u * 10) * 0.22 * e * (1 - k) }
     else if (L.fid === 'hum') { // humming a little tune: head and body sway in time, hands clasped behind, eyes happily narrowed
       const sw = Math.sin(k * Math.PI * 4) * e; B.head.rotation.z += 0.14 * sw; B.chest.rotation.z -= 0.04 * sw; B.hips.rotation.z += 0.025 * sw; B.root.position.y += 0.002 * Math.abs(sw)
-      B.upL.rotation.x += 0.55 * e; B.upR.rotation.x += 0.55 * e; B.upL.rotation.z += 0.18 * e; B.upR.rotation.z -= 0.18 * e; B.foL.rotation.x -= 0.25 * e; B.foR.rotation.x -= 0.25 * e; L.fsq = 0.55 * e }
+      B.upL.rotation.x += 0.55 * e; B.upR.rotation.x += 0.55 * e; B.upL.rotation.z += 0.18 * e; B.upR.rotation.z -= 0.18 * e; B.foL.rotation.x -= 0.25 * e; B.foR.rotation.x -= 0.25 * e; L.fsq = (P.humEyes ?? 0.55) * e }
     else if (L.fid === 'pebble') { // eyes down, a couple of little kicks at a pebble with the right foot
       const kk = bump(Math.min(1, k * 1.25), 2) * e; B.head.rotation.x += 0.2 * e; fidLookY = -0.9 * e
       B.thR.rotation.x -= 0.9 * kk; B.shRn.rotation.x += 0.5 * kk; B.ftR.rotation.x -= 0.3 * kk; B.chest.rotation.x += 0.03 * e; B.upL.rotation.z -= 0.12 * kk; B.upR.rotation.z += 0.12 * kk }
@@ -110,6 +110,12 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
       const a = sst(0, 0.3, k) * (1 - sst(0.7, 1, k)), sg = sst(0.68, 0.9, k) * (1 - sst(0.9, 1, k))
       B.upR.rotation.x -= 0.85 * a; B.foR.rotation.x -= 1.2 * a; B.chest.rotation.y += 0.18 * a; B.head.rotation.x += 0.22 * a; B.head.rotation.y += 0.25 * a; fidLookY = -0.9 * a
       L.bagKick = Math.sin(u * 9) * 0.15 * a; B.chest.scale.y *= 1 + 0.03 * sg; B.head.rotation.x += 0.1 * sg }
+    else if (L.fid === 'nod') { // a knowing nod: two slow nods with a closed-eye smile and a slight tilt
+      const n = bump(Math.min(1, k * 1.1), 2) * e; B.head.rotation.x += 0.17 * n; B.chest.rotation.x += 0.03 * n; B.head.rotation.z += 0.05 * e; L.fsq = 0.85 * e }
+    else if (L.fid === 'fond') { // a fond look: turns slowly to one side, tilts her head, a warm smile, a little nod, then back
+      if (u0 === 0) L.fondSd = L.rnd() < 0.5 ? -1 : 1
+      const sd = L.fondSd || 1, y = 0.5 * sd * e; B.head.rotation.y += y; B.chest.rotation.y += 0.18 * y; B.head.rotation.z += 0.08 * sd * e
+      B.head.rotation.x += 0.05 * bump(k, 1) * e; fidLookX = 0.6 * sd * e; L.fsq = 0.45 * e }
     else if (L.fid === 'tea') { // both hands around a cup, a slow sip in the middle
       const sip = bump(Math.min(1, Math.max(0, (k - 0.35) / 0.45)), 1) * e
       B.upL.rotation.x -= 0.7 * e; B.upR.rotation.x -= 0.7 * e; B.foL.rotation.x -= 0.85 * e; B.foR.rotation.x -= 0.85 * e
@@ -218,7 +224,7 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   L.scanT -= dt
   if (L.scanT <= 0) { L.scanT = 0.33; let best = 0, bd = 1e9
     B.root.getWorldPosition(_r); const hh = Math.max(0.02, _p.distanceTo(_r)), far = hh * 7
-    for (let i = 0; i < NPCS.length; i++) { const o = NPCS[i].obj; if (!o) continue; o.getWorldPosition(_t); const d = _t.distanceTo(_p); if (d < far && d < bd) { bd = d; best = 1; L.tgt.copy(_t).add(_v.copy(_p).sub(_r).multiplyScalar(0.8)) } }
+    for (let i = 0; i < NPCS.length; i++) { const o = NPCS[i].obj; if (!o || NPCS[i].st === st) continue; /* a chibi villager is in NPCS too: never look at (or wave at) itself */ o.getWorldPosition(_t); const d = _t.distanceTo(_p); if (d < far && d < bd) { bd = d; best = 1; L.tgt.copy(_t).add(_v.copy(_p).sub(_r).multiplyScalar(0.8)) } }
     const dog = typeof window !== 'undefined' && window.__dog; if (dog && dog.n && _r.lengthSq() > 0) { _t.copy(dog.n).multiplyScalar(_r.length()); const d = _t.distanceTo(_p); if (d < far * 0.8 && d < bd) { bd = d; best = 2; L.tgt.copy(_t) } }
     L.near = best ? clamp(1 - bd / (hh * 4.5), 0, 1) : 0
     // indoors: Mochi up to something, the window by day, the fire in the evening (her house supplies the point)

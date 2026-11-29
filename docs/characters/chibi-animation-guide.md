@@ -242,6 +242,22 @@ Do not start a villager until KT asks. When they do:
 6. Run the unit tests, the startup-chunk check, the glitch checklist, and a follow-camera capture (meadow or another open spot). Confirm reduced-motion still damps them.
 7. Commit, do not push, and wait for KT.
 
+## Grandma Fuku (pass 40): gentle, wise, caring, friendly
+
+Review: [`ref/fuku-animations-pass40.mp4`](ref/fuku-animations-pass40.mp4), stills [`ref/fuku-animations-pass40.jpg`](ref/fuku-animations-pass40.jpg).
+
+- **Arms that move.** Her sleeves are no longer one mesh on the chest: per side a static part (sloped shoulder, joint ball, yoke), an upper sleeve on a pivot at the shoulder joint and a forearm (cuff, hand) on a pivot at the elbow (`armsParts` / `attachLook` in `ChibiFuku.jsx`, stored on `chest.userData.fukuArms`). The skinned rig arms stay collapsed. `fukuArms` aims each piece at target directions in the chest frame (`aimArm`: shortest-arc rotation, blended from the clasped rest pose by a weight). Note: `Quaternion.slerpQuaternions(a, b)` copies `a` into the target first, so never pass the target as `b`.
+- **Wave hello** (6): right upper arm out and forward, forearm up, a slow small wave (6.5 rad/s, +-0.32). Fires on the shared wave trigger (`L.waveU`, villager nearby, `waveEvery`), 2.6 s.
+- **Delighted surprise** (11): both hands up to her chin, excited face, blush, a tiny bounce, 2.0 s. Fires when a chat starts (`st.act` becomes `chat`).
+- **Knowing nod** (3): new fidget `nod` (life.js): two slow nods, closed-eye smile, slight tilt.
+- **Fond look** (4): new fidget `fond`: turns slowly to one side, tilts, warm smile, a little nod, back.
+- **Contented hum** (2): the shared `hum` with her eyes nearly closed (new profile field `humEyes`, Fuku 0.85).
+- **Slow breathing and a soft sway** (1): `fukuSway`, on top of the shared breathing while idle (0.85 rad/s sway, slower deeper breath).
+- **Gentle shuffle** (14): `cfg.walk` rate 6.0, stride 0.30, knee 0.32, bounce 0.004, lean 0.15, sway 0.09; the clasped hands bob a little with the steps.
+- Profile: the teacup fidgets are gone; sets are built from `fond`, `hum`, `nod`, `look`, `rock` (and `yawn` at night).
+- Debug: `window.__fukuDo = 'wave' | 'delight'` starts a reaction; `window.__fukuLife` is her life state (the clip tool waits on `__herLife`; a copy that waits on `__fukuLife` films her alone).
+- Cost: the moving sleeves are 8 extra draw calls (studio ~24).
+
 ## Grandpa Ishi (motion pass 1)
 
 Vibe (KT): slow-moving, chill and loud. Clips: [`ref/ishi-anim-pass1.jpg`](ref/ishi-anim-pass1.jpg). Code: `ISHI_MOTION` in `motion.js`; his own poses in `src/art/chibi/ChibiIshi.jsx` (`restArms`, `ishiActs`, `smokeStep`), on top of the shared life layer (which times them as fidgets).
@@ -255,6 +271,57 @@ Vibe (KT): slow-moving, chill and loud. Clips: [`ref/ishi-anim-pass1.jpg`](ref/i
 - Face decal can reach lower per character (`makeFace({ fy0 })`) for the mouth under his mustache.
 - Pitfall: `hips.position.z` is not reset by the base rig; adding to it slid him across the floor every frame. Use root y and rotations only.
 - Not done yet: a loud laugh triggered by talking to him or by events (it is an idle fidget for now), smoking while seated on the bench, the in-game follow camera check (he is still a dev-only draft).
+
+### Ishi motion pass 2 (KT: no mouth in the laugh, it hides under the mustache; more animations, used when talking to him)
+
+Clips: [`ref/ishi-anim-pass2.jpg`](ref/ishi-anim-pass2.jpg).
+
+- **Laugh**: no mouth any more (the excited cell is blank for `kind: 'ishi'`); the mustache bounces with each "ho" (lift 0.0010 + 0.0014 per beat) instead of lifting off a mouth.
+- **New gestures** (poses in `ishiActs`, durations in `ISHI_MOTION.fidgets`; some also join his idle sets):
+  - `nod` (2.2 s): a slow "mm-hm", three soft nods, eyes half closed, brows up a touch.
+  - `ponder` (3.4 s): strokes his mustache with the pipe hand (the solved pipe pose at 82%, the forearm rocking), eyes up and to the side, head tilted, brows raised, a blink midway.
+  - `point` (2.6 s): telling a story: the arm reaches out in front, the stem aimed at you (pipe tip -1.1), jabbing on each beat, leaning in, brows down.
+  - `thump` (2.2 s): "Hmph!": lifts the cane and thumps it down twice with a jolt, chin up, eyes shut, head turned away, brows down.
+- **Talking**: `src/art/chibi/ishiTalk.js` (pure, tested in `tests/unit/ishi-talk.test.mjs`) maps a line to a gesture: his pipe -> smoke; "Hmph", the young, too fast -> thump; jokes, "funny", "orders" -> laugh; stories, tales, "sit", "listen" -> point; a question or a musing -> ponder; anything else -> nod. Never the same gesture twice in a row unless only one fits. `talkGestures` starts it each time the dialogue page changes while `TALK.open` is the grandpa. Studio: `window.__ishiSay(line)`.
+
+### Ishi motion pass 3 (KT: the gift chuckle; dozing off now and then, also when he sits, sometimes by day)
+
+Clips: [`ref/ishi-anim-pass3.jpg`](ref/ishi-anim-pass3.jpg).
+
+- **Chuckle** (2.6 s): a gift he loves ("I love this!", "For me?", "How thoughtful" -> `ishiGesture` 'chuckle'): pats his belly with the pipe fist, shoulders shaking, eyes ^ ^, cheeks pink, the mustache jiggling.
+- **Doze**: rolled once per idle spell after `dozeAfter` (10 s) of idle time (fidgets do not reset it): standing at night 40%, seated at night 75%, seated by day 35% (`ISHI_MOTION.doze`), never standing by day. Standing he leans on his cane; his head sinks over ~5.5 s, catches itself, sinks again (6.5 s cycle); slow deep breaths; eyes shut, the pipe hand drops. Fidgets stop while he dozes. Talking to him wakes him with a start (a jolt, wide eyes, brows up, a blush) and that idle spell does not roll again. Studio: `window.__ishiDoze = 1` forces the roll.
+- Seated is the game's bench `sit` act; the studio's `act=sit` preview does not bend his legs, so check the seated doze on the bench once he is in the game.
+
+### Ishi in the game (KT: put him in the real game)
+
+Shots: [`ref/ishi-in-game.jpg`](ref/ishi-in-game.jpg).
+
+- `App.jsx` renders `ChibiIshi` (lazy chunk) in the grandpa walker's slot when `CHIBI` is on (`?chibi=0` keeps the old grandpa). He keeps grandpa's routine: morning stretch, chatting at the square by day, the bench with Fuku in the evening and at night (`sit` act), and dialogue (`TALK.open.key === 'grandpa'`) drives his talk gestures. Startup entry 98.3 -> 98.4 KB gz.
+- Fix in the shared life layer: a chibi villager is in `NPCS` too, so the look-at scan skips its own entry (it looked at, and waved at, itself).
+- The wide trouser legs now ride the thigh and shin bones (`trouserLegGeos`), so they fold over his knees when he sits; the seat piece stays on the hips.
+- Fuku and Hoshino stay dev-only drafts.
+- Size (KT: he looked small next to her): villager slots draw at scale 0.8 (sized for the old long-legged villagers), so Ishi stood 0.349 tall to her 0.434 (80%). KT: the same height as her: he is drawn at 0.995 (head top 0.434, the same as hers). `st.seatDrop = 0.035` keeps his seat on the bench where the old grandpa sat.
+
+## Professor Hoshino: curious, clever, excitable, passionate (approved list from KT)
+
+His own poses are in `src/art/chibi/hoshinoActs.js`. They run after `lifeStep` and add to the same bones. The profile is `HOSHINO_MOTION` in `motion.js`, and he fidgets often (`fidgetEvery [4, 9]`).
+
+| Fidget | s | What it shows |
+|---|---|---|
+| `eureka` | 3.2 | Sudden idea. He freezes, a finger goes up beside his head (forward, clear of the hair), he rises onto his toes, then gives a quick double nod. It plays at most once per idle spell; a second roll becomes `chin`. |
+| `peer` | 3.8 | Bends from the hips to look at something by his feet, pushes his glasses up halfway through, squints. |
+| `chin` | 4.2 | "Hmm." Hand on his chin, the other forearm across his middle, head tilted, eyes up and aside, fingers tapping. |
+| `lecture` | 4.4 | Explains to the air. One hand open and presenting on the beats, the other counting points, the mouth talking (excited and happy faces alternating). |
+| `behind` | 5.0 | Hands clasped behind his back, rocking gently heel to toe, gazing about. His calm default. |
+| `notebook` | 6.0 | Takes a small red pocket notebook and a pencil out of his jacket, scribbles (life.js writing pose, brought in to his middle), puts them back. The props sit on the forearm bones and are drawn only while out (`L.book`). |
+| `greet` | 2.8 | When she comes near (App's scholar walker, within 0.6 units, 65% of the time, at most every 30 s), he stops, turns to her, rises onto his toes with both hands up, then beckons, delighted. Studio: `window.__hoshinoGreet()`. |
+
+Rules found while building these:
+
+- **No head pitch up.** Tipping his big head back hid the face decal. The eyes do the looking up instead (`L.gy`).
+- **Keep raised arms forward.** Raise his arms forward rather than out to the side. Two new opt-in body knobs keep raised arms looking right: `armAO` lifts the rest-pose body shadow off the arms, so a raised sleeve does not turn pink, and `headStrict` binds everything above the neck to the head bone, so a turning head does not bury one eye under the skin.
+
+**Walk:** brisk, short steps with a forward lean, as if he is always off to something interesting: `rate 9.4, stride 0.38, lean 0.17, arm 0.3`.
 
 ## Gonta (motion pass 1)
 

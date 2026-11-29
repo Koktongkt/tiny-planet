@@ -61,15 +61,17 @@ export const between = (rnd, [a, b]) => a + rnd() * (b - a)
 export const FUKU_MOTION = motionProfile(HER_MOTION, {
   name: 'fuku',
   lively: 0.6,
-  fidgets: { tea: 4.2, glasses: 2.2 },
+  // (pass 40) gentle, wise, caring: a fond look, a contented hum with closed eyes, a knowing nod
+  fidgets: { hum: 4.6, nod: 3.2, fond: 4.4 },
+  humEyes: 0.85,
   sets: {
-    day: ['look', 'hum', 'rock', 'tea', 'look'],
-    rain: ['look', 'hum', 'rock'],
-    night: ['yawn', 'look', 'rock'],
-    seated: ['look', 'hum', 'tea', 'look', 'glasses'],
-    hungry: ['look', 'hum', 'tea'],
-    indoor: ['look', 'hum', 'rock', 'tea'],
-    stove: ['hum', 'look', 'hum', 'tea'],
+    day: ['fond', 'hum', 'nod', 'look', 'fond', 'rock'],
+    rain: ['look', 'hum', 'nod'],
+    night: ['yawn', 'hum', 'nod'],
+    seated: ['fond', 'hum', 'nod', 'look'],
+    hungry: ['look', 'hum', 'nod'],
+    indoor: ['fond', 'hum', 'nod', 'look'],
+    stove: ['hum', 'fond', 'hum', 'nod'],
   },
   fidgetAfter: 3.5,
   fidgetEvery: [8, 16],
@@ -81,22 +83,23 @@ export const FUKU_MOTION = motionProfile(HER_MOTION, {
   restActs: ['sit', 'chat'],
 })
 
-// Professor Hoshino: checks his notebook, pushes up his glasses. A little livelier than Fuku, still an elder.
+// Professor Hoshino: pushes up his glasses, studies his hands, looks about. No book (golden sheet: empty hands). A little livelier than Fuku, still an elder.
 export const HOSHINO_MOTION = motionProfile(HER_MOTION, {
   name: 'hoshino',
   lively: 0.75,
-  fidgets: { notebook: 3.8, glasses: 2.0 },
+  // his own poses live in hoshinoActs.js (eureka, peer, chin, lecture, behind, greet; notebook adds the book)
+  fidgets: { glasses: 2.0, eureka: 3.2, peer: 3.8, chin: 4.2, lecture: 4.4, behind: 5.0, notebook: 6.0, greet: 2.8 },
   sets: {
-    day: ['look', 'notebook', 'glasses', 'look', 'hands'],
-    rain: ['look', 'glasses', 'shiver'],
-    night: ['yawn', 'look', 'notebook'],
-    seated: ['look', 'notebook', 'glasses'],
-    hungry: ['look', 'notebook'],
-    indoor: ['look', 'notebook', 'glasses', 'hands'],
-    stove: ['look', 'notebook', 'hum'],
+    day: ['behind', 'peer', 'chin', 'lecture', 'glasses', 'notebook', 'look', 'behind', 'peer', 'eureka'],
+    rain: ['look', 'catch', 'chin', 'glasses'],
+    night: ['yawn', 'look', 'behind', 'chin'],
+    seated: ['look', 'chin', 'notebook', 'glasses'],
+    hungry: ['look', 'chin'],
+    indoor: ['behind', 'chin', 'notebook', 'lecture', 'glasses', 'eureka'],
+    stove: ['look', 'behind', 'hum'],
   },
   fidgetAfter: 3.0,
-  fidgetEvery: [6, 14],
+  fidgetEvery: [4, 9], // busy-minded: something catches his interest often
   sitAfter: 22,
   lieChance: 0,
   can: { skip: false, skid: false, wave: true, dodge: false, sit: true, lie: false, rainHunch: true, glanceAtCamera: true },
@@ -110,12 +113,14 @@ export const HOSHINO_MOTION = motionProfile(HER_MOTION, {
 export const ISHI_MOTION = motionProfile(HER_MOTION, {
   name: 'ishi',
   lively: 0.6,
-  fidgets: { smoke: 6.5, laugh: 3.0 },
+  fidgets: { smoke: 6.5, laugh: 3.0, nod: 2.2, ponder: 3.4, point: 2.6, thump: 2.2, chuckle: 2.6 },
+  // dozing off (rolled once per idle spell after dozeAfter s still): standing at night, or sitting (more likely at night)
+  dozeAfter: 10, doze: { standNight: 0.4, sitNight: 0.75, sitDay: 0.35 },
   sets: {
-    day: ['smoke', 'look', 'laugh', 'smoke', 'look', 'laugh'],
+    day: ['smoke', 'look', 'laugh', 'ponder', 'smoke', 'look', 'laugh', 'nod'],
     rain: ['look', 'smoke', 'shiver'],
-    night: ['smoke', 'look', 'smoke', 'laugh'],
-    seated: ['smoke', 'look', 'laugh'],
+    night: ['smoke', 'look', 'smoke', 'ponder', 'laugh'],
+    seated: ['smoke', 'look', 'laugh', 'nod', 'ponder'],
     hungry: ['look', 'smoke'],
     indoor: ['smoke', 'look', 'laugh'],
     stove: ['smoke', 'look'],

@@ -28,13 +28,24 @@ for(const [id,cfg] of Object.entries(CHARACTERS)){
 test('Fuku custom jaw stays local and feeds both mesh and face decal',()=>{
   const result=apply('fuku',read(CHARACTERS.fuku),{'jaw.width':.051})
   assert.match(result,/const FUKU_CHEEK = \[/)
-  assert.match(result,/shape: \{ cheek: FUKU_CHEEK \}/)
+  assert.match(result,/FUKU_HEAD = \{ headS: \[HEAD_W, 1, 1\], cheek: FUKU_CHEEK \}/)
+  assert.match(result,/shape: FUKU_HEAD/)
   assert.match(result,/cheek: FUKU_CHEEK, midface: MIDFACE/)
 })
 
 test('Hoshino has private face and skull values wired to both mesh and face decal',()=>{
   const src=read(CHARACTERS.hoshino), result=apply('hoshino',src,{'jaw.width':.051,'head.width':1.01,'nose.z':.0403})
   assert.match(result,/const HOSHINO_CHEEK = \[/)
-  assert.match(result,/shape: \{ headS: HOSHINO_HEAD_S, cheek: HOSHINO_CHEEK, midface: HOSHINO_MIDFACE, fade: HOSHINO_MID_FADE \}/)
-  assert.match(result,/headS: HOSHINO_HEAD_S, cheek: HOSHINO_CHEEK, midface: HOSHINO_MIDFACE, midfaceFade: HOSHINO_MID_FADE/)
+  assert.match(result,/shape: \{ headS: HOSHINO_HEAD_S, cheek: HOSHINO_JAW, midface: HOSHINO_MIDFACE, fade: HOSHINO_MID_FADE \}/)
+  assert.match(result,/headS: HOSHINO_HEAD_S, cheek: HOSHINO_JAW, midface: HOSHINO_MIDFACE, midfaceFade: HOSHINO_MID_FADE/)
+})
+test('face builder accepts Windows (CRLF) checkouts and keeps their line endings',()=>{
+  for(const [id,cfg] of Object.entries(CHARACTERS)){
+    const crlf=read(cfg).replace(/\r?\n/g,'\r\n'), fields=inspect(id,crlf)
+    assert.ok(fields.length>=15,id)
+    const f=fields.find(x=>x.type!=='color'), v=Number((f.value+(f.value+f.step<=f.max?f.step:-f.step)).toFixed(8))
+    const out=apply(id,crlf,{[f.id]:v})
+    assert.ok(!/[^\r]\n/.test(out),id+' keeps CRLF')
+    assert.equal(inspect(id,out).find(x=>x.id===f.id).value,v)
+  }
 })

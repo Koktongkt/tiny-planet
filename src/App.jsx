@@ -25,10 +25,19 @@ const NEWCHAR = !q.has('oldchar')
 const CHIBI = NEWCHAR && !SPRITE && q.get('chibi') !== '0'
 const chibiMod = CHIBI ? import('./art/chibi/ChibiHer.jsx') : null
 const ChibiHer = lazy(() => chibiMod.then(m => ({ default: m.ChibiHer })))
-// chibi villagers that replace a shipped villager in the game (lazy chunks; ?chibi=0 keeps the old look)
-// scale: villagers are drawn at 0.8 of her; Gonta stands slightly taller than her (KT)
-const CHIBI_IN_GAME = { fisherman: { C: lazy(() => import('./art/chibi/ChibiGonta.jsx').then(m => ({ default: m.ChibiGonta }))), scale: 1.06 } }
-import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint } from './boot.js'
+const ChibiIshi = lazy(() => import('./art/chibi/ChibiIshi.jsx').then(m => ({ default: m.ChibiIshi }))) // Grandpa Ishi (Cozy Chibi, lazy; ?chibi=0 keeps the old grandpa)
+// Grandma Fuku in the chibi look (lazy chunk, fetched when her walker mounts); rendered at her scale so she stands as tall as her
+const ChibiFuku = lazy(() => import('./art/chibi/ChibiFuku.jsx').then(m => ({ default: m.ChibiFuku })))
+const chibiGrandma = (w) => CHIBI && w.cfg.name === 'grandma'
+// Professor Hoshino in the chibi look (lazy chunk); drawn at 1.1 so he stands a head-tuft taller than her (KT)
+const ChibiHoshino = lazy(() => import('./art/chibi/ChibiHoshino.jsx').then(m => ({ default: m.ChibiHoshino })))
+const chibiScholar = (w) => CHIBI && w.cfg.name === 'scholar'
+const HOSHINO_SCALE = 1.1
+// Gonta the fisherman in the chibi look (lazy chunk); drawn at 1.06 so he stands slightly taller than her (KT)
+const ChibiGonta = lazy(() => import('./art/chibi/ChibiGonta.jsx').then(m => ({ default: m.ChibiGonta })))
+const chibiFisher = (w) => CHIBI && w.cfg.name === 'fisherman'
+const GONTA_SCALE = 1.06
+import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, holdStartupVillagers } from './boot.js'
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent } from './camInput.js'
 import { HOME, HomeLayer, HomeOverlay, setupHome } from './home/index.jsx'
@@ -112,11 +121,14 @@ function ShapedGround() {
   // look A's builder loads in its own chunk right after startup; then the plain ground draws, and with carved banks on
   // the finer band is built in an idle slot (~0.75 s of work in node) and swapped in, ideally under the title card
   const L = useLook(), idle = useIdleSlot(-2)
-  const coarse = useMemo(() => L && L.buildGround({ fine: false, paint: groundPaint(L.grassColour), isRock: rockAt, rockPaint: rockify }), [L])
-  const fine = useMemo(() => L && SHORE_FINE && idle ? L.buildGround({ fine: true, paint: groundPaint(L.grassColour), isRock: rockAt, rockPaint: rockify }) : null, [L, idle])
-  useEffect(() => { if (fine) coarse.dispose(); if (L && (fine || !SHORE_FINE)) window.__groundReady = true }, [L, fine])
+  const build = (fine) => { const g = L.buildGround({ fine, paint: groundPaint(L.grassColour), isRock: rockAt, rockPaint: rockify }); const chunks = L.chunkGround(g); g.dispose(); return chunks }
+  const coarse = useMemo(() => L && build(false), [L])
+  const fine = useMemo(() => L && SHORE_FINE && idle ? build(true) : null, [L, idle])
+  const chunks = fine || coarse
+  useEffect(() => () => chunks?.forEach(g => g.dispose()), [chunks])
+  useEffect(() => { if (L && (fine || !SHORE_FINE)) { window.__groundReady = true; bootStage('ground', 1) } }, [L, fine])
   const mat = useMemo(() => inkRim(paint(new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: WARM_RAMP }), 0.06, true, 1.6)), [])
-  return coarse ? <mesh geometry={fine || coarse} material={mat} /> : null
+  return <>{chunks?.map((g, i) => <mesh key={i} geometry={g} material={mat} />)}</>
 }
 function LegacyGround() {
   const geo = useMemo(() => {
@@ -315,7 +327,7 @@ function Vegetation() {
 const _ev = new THREE.Vector3()
 const vergeOK = (n) => !zoneWet(n) && !onBridge(n) && !HOUSES.some(h => h.distanceTo(n) < 0.075 * K) && !MILLS.some(m => m.distanceTo(n) < 0.07 * K) && distToCurve(n, pathDir, 140) > 0.028 * K && streamDist(n) > 0.045 * K && !zoneBusy(n) && !EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K)
 const EdgeVegLazy = lazy(() => import('./edgeveg.jsx'))
-function EdgeVeg() { const ok = useIdleSlot(-1); return ok ? <Suspense fallback={null}><EdgeVegLazy W={{ TREES, FIRS, HOUSES, onHouse, vergeOK, busy, DENS, TOUCH }} /></Suspense> : null }
+function EdgeVeg() { const ok = useIdleSlot(-1); return ok ? <Suspense fallback={null}><EdgeVegLazy W={{ TREES, FIRS, HOUSES, onHouse, vergeOK, busy, DENS, TOUCH }} /><BootMark name="edgeveg" /></Suspense> : null }
 // warm window light spilling onto the grass around each cottage at night: one additive decal per house, no real light
 const SPILL = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 18, 64, 64, 64)
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128)
@@ -373,7 +385,7 @@ function Walker({ w, i }) {
   const ready = useIdleSlot(i), ref = useRef(), st = useMemo(() => ({ phase: rnd() * 6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
   const camera = useThree(s => s.camera)
   const L = useMemo(() => ({ clk: 0, pc: 0, cur: null, curF: new THREE.Vector3(), face: new THREE.Vector3() }), [])
-  const npc = useMemo(() => { const c = { key: w.key || w.cfg.name, w, obj: null, st, ready: false, h: 0.4 * (w.cfg.body?.H ?? 1) }; NPCS.push(c); return c }, [])
+  const npc = useMemo(() => { const c = { key: w.key || w.cfg.name, w, obj: null, st, ready: false, h: chibiScholar(w) ? 0.425 * HOSHINO_SCALE /* his head top at scale 1 (studio cast: 0.98x hers) */ : 0.4 * (w.cfg.body?.H ?? 1) * (chibiGrandma(w) ? 1.2 : 1) }; NPCS.push(c); return c }, [])
   useEffect(() => () => { const k = NPCS.indexOf(npc); if (k >= 0) NPCS.splice(k, 1) }, [])
   useFrame((_, rawDt) => {
     // touch: past SLEEP_DIST, skip this whole step and replay the gap on wake (see npc/sleep.js)
@@ -418,11 +430,15 @@ function Walker({ w, i }) {
       if (npc.greetAt && t - npc.greetAt < 1.4 && !act) { act = 'wave'; mv = 0 }
       if (L.gT > 0) { act = 'wave'; mv = 0 } }
     npc.n = (npc.n || new THREE.Vector3()).copy(n); if (w.mode !== 'anchor') npc.stage = act || (mv > 0.2 ? 'walk' : 'idle')
+    // Hoshino: when she comes near he sometimes stops, turns to her and greets her, delighted (hoshinoActs 'greet')
+    if (chibiScholar(w) && !talking && P.n && ready) { const close = P.n.angleTo(n) * R < 0.6 && !(window.__home && window.__home.inside) && !(window.__museum && window.__museum.inside)
+      L.gH = (L.gH ?? 4) - dt; if (close && !L.herIn && L.gH <= 0) { L.gH = 30; if (Math.random() < 0.65) { st.greetN = (st.greetN || 0) + 1; L.greetT = 2.9 } } L.herIn = close
+      if (L.greetT > 0) { L.greetT -= dt; mv = 0; act = 'look'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } } }
     if (talking && P.n) { mv = 0; if (act !== 'sit') act = 'chat'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } }
     fwd.addScaledVector(n, -fwd.dot(n)).normalize()
     if (act && STATIC_ACTS.has(act) && !(w.mode === 'anchor' && act === 'sweep')) mv = 0
     if (act) st.act = act; st.actW += ((act ? 1 : 0) - st.actW) * Math.min(1, dt * 3.5); if (!act && st.actW < 0.02) st.act = null
-    st.move += (mv - st.move) * Math.min(1, dt * 6); st.phase += dt * (NEWCHAR ? (w.cfg.walk?.rate ?? RATE[w.cfg.age] ?? 8) : w.cfg.kid ? 11 : w.cfg.elder ? 6.5 : 8.5) * st.move * (w.mode === 'path' ? Math.max(0.7, Math.min(1.15, st.rate ?? 1)) : 1)
+    st.move += (mv - st.move) * Math.min(1, dt * 6); st.phase += dt * (NEWCHAR ? (chibiScholar(w) ? 9.4 /* ChibiHoshino walk.rate: brisk short steps */ : w.cfg.walk?.rate ?? RATE[w.cfg.age] ?? 8) : w.cfg.kid ? 11 : w.cfg.elder ? 6.5 : 8.5) * st.move * (w.mode === 'path' ? Math.max(0.7, Math.min(1.15, st.rate ?? 1)) : 1)
     const g = ref.current; g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, fwd), n, fwd))
     g.position.copy(n).multiplyScalar(w.dock ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + bridgeLift(n))
     if (planetRef.current) { // cull by distance (close views) and by horizon (anything on the planet's far side)
@@ -432,8 +448,7 @@ function Walker({ w, i }) {
     }
     L.placed = true
   })
-  const Chibi = CHIBI && CHIBI_IN_GAME[w.cfg.name]?.C, chibiS = CHIBI_IN_GAME[w.cfg.name]?.scale ?? 0.8
-  return <group ref={ref}>{!ready ? null : Chibi ? <Suspense fallback={null}><Chibi st={st} res={TOUCH ? 36 : 44} scale={chibiS} /></Suspense> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <Person cfg={w.cfg} st={st} seed={i} />}</group>
+  return <group ref={ref}>{!ready ? null : chibiGrandma(w) ? <Suspense fallback={null}><ChibiFuku st={st} scale={1} res={TOUCH ? 40 : 52} /></Suspense> : chibiFisher(w) ? <Suspense fallback={null}><ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /></Suspense> : chibiScholar(w) ? <Suspense fallback={null}><ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /></Suspense> : CHIBI && npc.key === 'grandpa' ? <Suspense fallback={null}><ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={0.995} /* her height (head top 0.434, KT): chibi villagers are not drawn at the old 0.8 */ /></Suspense> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <Person cfg={w.cfg} st={st} seed={i} />}</group>
 }
 // the square's bench (one merged mesh, two seats): grandma all day, grandpa joins her in the evening
 function Bench() {
@@ -553,7 +568,7 @@ function faceInside(dt, obj) { const hp = HOME.hp; if (!hp) return
   HOME.faceYaw = FI.yaw; obj.quaternion.setFromAxisAngle(_Y, FI.yaw) }
 function Traveller() {
   const ref = useRef(), [bake, setBake] = useState(BOOT.bakePlayer); useEffect(() => onBoot('bakePlayer', () => setBake(true)), [])
-  const [gw, setGw] = useState(!!GM.W); useEffect(() => onBoot('game', () => setGw(true)), []); useEffect(() => { if (bake) bootStage('baked', 1) }, [bake]) // gw: re-render once the game chunk is in, so the lantern and bike mount even if it lands after her bake
+  const [gw, setGw] = useState(!!GM.W); useEffect(() => onBoot('game', () => setGw(true)), []) // gw: re-render once the game chunk is in, so the lantern and bike mount even if it lands after her bake
   useFrame((_, dt) => {
     dt = Math.min(dt, 0.05); HOME.playerObj = ref.current
     if (HOME.inside) { HOME.stepInside(dt, KEYS, P, ref.current); faceInside(dt, ref.current) } // inside her house
@@ -568,7 +583,7 @@ function Traveller() {
     if (_pp.lengthSq() > 0) PST.dist += Math.min(_pp.distanceTo(ref.current.position), 0.2); _pp.copy(ref.current.position)
     if (_pf.lengthSq() > 0) { const a = Math.atan2(_wy.copy(_pf).cross(HOME.inside ? P.fwd : P.face).dot(P.n), _pf.dot(HOME.inside ? P.fwd : P.face)); PST.turn += (a / Math.max(dt, 1e-3) - PST.turn) * Math.min(1, dt * 10) } _pf.copy(HOME.inside ? P.fwd : P.face)
   })
-  return <group ref={ref}>{!bake ? null : SPRITE ? <Suspense fallback={null}><SpritePerson st={PST} /></Suspense> : CHIBI ? <Suspense fallback={null}><ChibiHer st={PST} /></Suspense> : NEWCHAR ? <GhibliPerson st={PST} /> : <Person cfg={PEOPLE[0]} st={PST} />}{gw && <GM.W.PlayerLantern />}{gw && <GM.W.PlayerBike st={PST} />}</group>
+  return <group ref={ref}>{bake && <Suspense fallback={null}>{SPRITE ? <SpritePerson st={PST} /> : CHIBI ? <ChibiHer st={PST} /> : NEWCHAR ? <GhibliPerson st={PST} /> : <PersonLazy cfg={PEOPLE[0]} st={PST} />}<BootMark name="baked" /></Suspense>}{gw && <GM.W.PlayerLantern />}{gw && <GM.W.PlayerBike st={PST} />}</group>
 }
 // ?view=zone&z=<key> camera targets (dev / screenshots: shoot.mjs, the README). ?world=old keeps the frozen layout's set.
 const OLD_VIEWS = (() => { const HB_LOOK = around(Zc.harbour, 0.29, 2.3); return {
@@ -676,7 +691,7 @@ window.__player = P
 function DeferredZones() { return useIdleSlot(-1) ? <Zones /> : null }
 // look A shore kit (grass lip, foam beads, ink waterline): new world only, after the first frame
 const ShoreKitLazy = lazy(() => import('./world/ShoreKit.jsx'))
-function DeferredShore() { return useIdleSlot(-1) ? <Suspense fallback={null}><ShoreKitLazy /></Suspense> : null }
+function DeferredShore() { return useIdleSlot(-1) ? <Suspense fallback={null}><ShoreKitLazy /><BootMark name="shore" /></Suspense> : null }
 // The world mounts in a few slices (one per task) so the loader keeps animating while React builds ~3k objects.
 // Same tree, same order: later slices just appear a few frames later, all before shaders compile and the first frame.
 const SLICES = 4
@@ -779,7 +794,8 @@ function Boot({ onLive, player = true }) {
   useEffect(() => { let dead = false; (async () => {
     if (player) { await new Promise(r => onBoot('mounted', r)); if (dead) return }
     bootStage('world', 1); await nextPaint()
-    if (player) { bootStage('bakePlayer', 1); await new Promise(r => onBoot('baked', r)) }
+    if (player) { bootStage('bakePlayer', 1); await new Promise(r => onBoot('baked', r)); if (HOME.inside) await Promise.all(['activities', 'cat'].map(name => new Promise(r => onBoot(name, r)))) }
+    if (dead) return
     bootStage('bake', 1); await nextPaint()
     // one representative object per distinct program (material + skinning/instancing/vertex colours)
     const seen = new Set(), reps = []
@@ -822,7 +838,24 @@ function Boot({ onLive, player = true }) {
     if (q.get('bootpause') === 'shaders') return // screenshot aid: hold the real loader state before the first frame
     live.current = true; onLive()
   })(); return () => { dead = true } }, [])
-  useFrame(() => { if (live.current && !BOOT.done.frame) requestAnimationFrame(() => bootStage('frame', 1)) }, 100)
+  const first = useRef(false)
+  useFrame(() => {
+    if (!live.current || first.current) return
+    first.current = true
+    requestAnimationFrame(async () => {
+      const startingInside = player && HOME.inside
+      if (startingInside) holdStartupVillagers()
+      bootStage('frame', 1)
+      // Finish critical terrain and game setup behind the opaque title; distant villagers
+      // bake individually in idle slots after the reveal, so they don't block house startup.
+      if (startingInside) {
+        const stages = ['criticalIdle', 'edgeveg', ...(!OLD_WORLD ? ['ground', 'shore'] : []), ...(GAMEON ? ['game', 'talk'] : [])]
+        await Promise.all(stages.map(name => new Promise(r => onBoot(name, r))))
+      }
+      await nextPaint(); await nextPaint()
+      bootStage('ready', 1)
+    })
+  }, 100)
   return null
 }
 const COMPOSER = { current: null }
