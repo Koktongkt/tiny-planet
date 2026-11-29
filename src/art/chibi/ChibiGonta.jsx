@@ -3,8 +3,9 @@ import React from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, M, Merge, cel } from '../../GhibliPerson.jsx'
-import { MIDFACE, makeFace } from './castFace.jsx'
+import { MIDFACE, makeFace, makeHeadSDF } from './castFace.jsx'
 import { tagAW, makeHairMat, makeHairInk } from './castHair.js'
+import { q } from '../../common.jsx'
 
 // Head pass 1, traced off the concept sheet (docs/characters/ref/gonta-concept.jpg) with the eye spacing as the ruler
 // (head frame: 1 unit ~ 1880 sheet px). The skull is the template's; the lower face is his own: a broad jaw that stays
@@ -13,13 +14,15 @@ import { tagAW, makeHairMat, makeHairInk } from './castHair.js'
 // (sheet: face edge 0.0475 beside the eyes, against her 0.058).
 const K = 0.9
 const HEAD_S = [0.84, 0.92, 0.92]
-const UPPER = [-0.026, 0.012, 0.042, 0.0295, 0.035, 0.016] // the template's round cheeks (as a centred lump), narrowed
-const JOWL = [0.021, -0.043, 0.018, 0.0245, 0.015, 0.032, 0.012] // a mirrored pair: the jaw stays wide (0.045) to below the mouth
-const MUZZLE = [-0.043, 0.038, 0.026, 0.016, 0.022, 0.012] // mouth and chin full and forward (sheet profile: chin front 0.059, bottom -0.059)
+const FULL_T = (+q.get('gfull') || 0) / 3 // REVIEW LADDER (temporary): 0 = pass 1 fullness, 1 = the leanest step
+const lerpA = (a, b) => a.map((v, i) => v + (b[i] - v) * FULL_T)
+const UPPER = lerpA([-0.026, 0.012, 0.042, 0.0295, 0.035, 0.016], [-0.026, 0.009, 0.040, 0.0280, 0.033, 0.016]) // the template's round cheeks (as a centred lump), narrowed
+const JOWL = lerpA([0.021, -0.043, 0.018, 0.0245, 0.015, 0.032, 0.012], [0.017, -0.040, 0.010, 0.0215, 0.014, 0.027, 0.012]) // a mirrored pair: the jaw stays wide to below the mouth
+const MUZZLE = lerpA([-0.043, 0.038, 0.026, 0.016, 0.022, 0.012], [-0.041, 0.031, 0.023, 0.014, 0.020, 0.012]) // mouth and chin forward
 const MID = [[MIDFACE[0][0] - 0.0026, ...MIDFACE[0].slice(1)], MIDFACE[1]] // the nose step follows his lower nose
 const HEAD = { headS: HEAD_S, lumps: [UPPER], chin: MUZZLE, cheek: JOWL, midface: MID }
 // stubble band (sheet): from the sideburns along the jaw to a short goatee patch under the lower lip; a jagged top edge
-const GONTA_STUBBLE = { top: [-0.0440, -0.0495, -0.0320], color: '#a37a4f', dark: '#6a4529' }
+const GONTA_STUBBLE = { top: [-0.0475, -0.0520, -0.0370], color: '#9c7349', flat: true }
 const skin = '#f3bf98', hair = '#694329', hairHi = '#80563a', tan = '#c69a66', rib = '#a77a4b', pom = '#6c4427'
 const yellow = '#f4bc43'
 const ball = new THREE.SphereGeometry(1, 20, 14)
@@ -89,25 +92,31 @@ function lock(parts, pos, dir, len, w) { // a pointed oval along dir, its root a
 function hairGeo() {
   const P = []
   piece(P, [0, .002, -.010], [0, 0, 0], [.0560, .049, .0435], 0, null, fine) // the back of the head, inside the cuff
-  piece(P, [0, -.027, -.017], [-.30, 0, 0], [.0545, .0285, .0335], 0, null, fine) // the hair showing under the back of the cuff, rounded down to the nape (sheet back view)
+  piece(P, [0, -.027, -.019], [-.30, 0, 0], [.0490, .0285, .0320], 0, null, fine) // the hair showing under the back of the cuff, rounded down to the nape (sheet back view)
   piece(P, [0, .0135, .042], [0, 0, 0], [.030, .0058, .0150]) // fringe peeking out under the front of the cuff
   piece(P, [.005, .0092, .0530], [0, 0, -.55], [.0085, .0036, .0036]) // a short tuft curling down
   piece(P, [-.013, .0105, .0520], [0, 0, .35], [.0072, .0030, .0032])
   for (const d of [-1, 1]) {
-    piece(P, [d * .0490, -.0165, .0085], [0, d * .30, d * -.06], [.0052, .0165, .0082]) // sideburns down in front of the ears to meet the stubble
-    piece(P, [d * .0500, -.0050, -.0030], [0, d * -.10, 0], [.0125, .0095, .0215]) // the hair over the temple, from the cuff down to the top of the ear
-    lock(P, [d * .0585, -.0090, .0040], [d * .80, -.55, .25], .0075, .0036) // a short pointed lock poking out sideways under the cuff
+    piece(P, [d * .0470, -.0150, .0090], [0, d * .30, d * -.06], [.0040, .0140, .0064]) // slim sideburns down in front of the ears to meet the stubble
+    piece(P, [d * .0470, -.0035, -.0010], [0, d * -.10, 0], [.0060, .0055, .0150]) // a thin strip of hair over the temple under the cuff
     // big round ears, low and set back (sheet: centre between nose and mouth height, behind the sideburn), the bowl facing forward
     const ear = new THREE.Matrix4().compose(new THREE.Vector3(d * .0530, -.0285, -.0120), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, d * -.30, d * -.08)), new THREE.Vector3(1, 1, 1))
     piece(P, [0, 0, 0], [0, 0, 0], [.0064, .0152, .0108], 1, ear)
     piece(P, [d * .0042, -.0010, .0008], [0, 0, 0], [.0022, .0102, .0064], .6, ear)
     piece(P, [d * .0050, .0010, .0046], [0, 0, 0], [.0018, .0084, .0024], 1, ear)
   }
+  const nHair = P.length
+  // knob nose (sheet: a round button between the lower eyelids): a skin ball standing on the face surface
+  const sdfH = makeHeadSDF(HEAD), NY = -0.0263
+  let z = .09; for (; z > 0; z -= .0004) if (sdfH(0, NY, z) < 0) break
+  piece(P, [0, NY, z + .0004], [0, 0, 0], [.0062, .0048, .0040], .95) // rosier skin
+  P.forEach((g, k) => g.setAttribute('aInk', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(k < nHair ? 1 : .3), 1))) // the nose takes a fine line
   const g = mergeGeometries(P); tagAW(g, () => [0, 0]); g.computeBoundingSphere(); return g
 }
 const HAIR_GEO = hairGeo()
 const hairMat = makeHairMat(skin, hair, hairHi, GONTA_HAIR_OFF)
-const hairInk = makeHairInk(GONTA_HAIR_OFF)
+const hairInk = (() => { const m = makeHairInk(GONTA_HAIR_OFF) // per-piece ink weight (aInk), as on Ishi
+  m.vertexShader = 'attribute float aInk;\n' + m.vertexShader.replace('n*uT*sil*under', 'n*uT*aInk*sil*mix(1., under, aInk)'); return m })()
 function GontaHair({ set }) {
   return <group ref={set('hair')}>
     <mesh geometry={HAIR_GEO} material={hairMat} /><mesh geometry={HAIR_GEO} material={hairInk} />

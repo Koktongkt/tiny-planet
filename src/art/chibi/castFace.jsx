@@ -65,10 +65,7 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF) {
       }
     }
     const ny = -0.0238 + FDY + 0.0005 * FT - 0.0026 * F10 + (gonta ? -0.0026 : 0)
-    g.fillStyle = 'rgba(232,148,128,.9)'; g.beginPath(); el(X(0), Y(ny), 0.0017 * s, 0.0011 * s); if (!gonta) g.fill()
-    if (gonta) { const n = g.createRadialGradient(X(-0.0012), Y(ny + 0.0012), 0, X(0), Y(ny), 0.0056 * s) // his soft round button nose
-      n.addColorStop(0, 'rgba(246,170,140,.85)'); n.addColorStop(.7, 'rgba(238,150,120,.75)'); n.addColorStop(1, 'rgba(238,150,120,0)')
-      g.fillStyle = n; g.beginPath(); el(X(0), Y(ny), 0.0056 * s, 0.0044 * s); g.fill() }
+    g.fillStyle = 'rgba(232,148,128,.9)'; g.beginPath(); el(X(0), Y(ny), 0.0017 * s, 0.0011 * s); if (!gonta) g.fill() // gonta: a 3D knob nose (his hair mesh)
     const my = -0.0351 + FDY + 0.0008 * FT - 0.0014 * F10 + (gonta ? -0.0065 : 0)
     if (name === 'excited') { const mouth = () => { g.beginPath(); g.moveTo(X(-0.0088), Y(my + 0.0032)); g.quadraticCurveTo(X(0), Y(my + 0.0042), X(0.0088), Y(my + 0.0032)); g.bezierCurveTo(X(0.0084), Y(my - 0.0082), X(-0.0084), Y(my - 0.0082), X(-0.0088), Y(my + 0.0032)); g.closePath() }
       mouth(); g.fillStyle = '#a3403a'; g.fill(); g.save(); g.clip(); g.fillStyle = '#ef8076'; g.beginPath(); el(X(0), Y(my - 0.0066), 0.0062 * s, 0.0036 * s); g.fill(); g.restore()
@@ -166,19 +163,20 @@ export const faceGeo = makeFaceGeo(headSDF)
 // jagged top edge, with darker speckles thickening towards the jaw. top: [y under the lower lip, y beside the goatee
 // patch, y at the sideburn] in the head frame.
 const STUB_AX = 0.005
-function stubbleGeo(headSDF) {
-  const NA = 96, NY = 40, A = 1.72, Y0 = -0.072, Y1 = -0.024, pos = [], ok = [], idx = []
-  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NA; i++) {
-    const a = -A + 2 * A * i / NA, y = Y0 + (Y1 - Y0) * j / NY, dx = Math.sin(a), dz = Math.cos(a)
-    let r = 0.1, hit = false; for (; r > 0.004; r -= 0.0006) if (headSDF(dx * r, y, STUB_AX + dz * r) < 0) { hit = true; break }
-    if (hit) { let lo = r, hi = r + 0.0006; for (let n = 0; n < 14; n++) { const m = (lo + hi) / 2; if (headSDF(dx * m, y, STUB_AX + dz * m) < 0) lo = m; else hi = m } r = hi + 0.0010 }
-    pos.push(dx * r, y, STUB_AX + dz * r); ok.push(hit)
+function stubbleGeo(headSDF) { // rays fan out (azimuth a, elevation e) from a point inside the lower face, so the shell also covers the jaw's underside down to the outline
+  const NA = 96, NE = 44, A = 1.72, E0 = -1.45, E1 = 0.35, C = [0, -0.030, STUB_AX], pos = [], ok = [], idx = []
+  for (let j = 0; j <= NE; j++) for (let i = 0; i <= NA; i++) {
+    const a = -A + 2 * A * i / NA, e = E0 + (E1 - E0) * j / NE, dx = Math.sin(a) * Math.cos(e), dy = Math.sin(e), dz = Math.cos(a) * Math.cos(e)
+    const at = (r) => headSDF(C[0] + dx * r, C[1] + dy * r, C[2] + dz * r)
+    let r = 0.1, hit = false; for (; r > 0.004; r -= 0.0006) if (at(r) < 0) { hit = true; break }
+    if (hit) { let lo = r, hi = r + 0.0006; for (let n = 0; n < 14; n++) { const m = (lo + hi) / 2; if (at(m) < 0) lo = m; else hi = m } r = hi + 0.0010 }
+    pos.push(C[0] + dx * r, C[1] + dy * r, C[2] + dz * r); ok.push(hit)
   }
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + 1, c = a + NA + 1, d = c + 1
+  for (let j = 0; j < NE; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + 1, c = a + NA + 1, d = c + 1
     if (ok[a] && ok[b] && ok[c] && ok[d]) idx.push(a, b, d, a, d, c) }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g
 }
-const stubbleMat = ({ top: [y0, y1, y2], color = '#b38b5c', dark = '#7a5434' }) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+const stubbleMat = ({ top: [y0, y1, y2], color = '#b38b5c', dark = '#7a5434', flat = false }) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
   uniforms: { uLight: CEL_U.uLight, uAmb: CEL_U.uAmb },
   vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
   fragmentShader: `uniform vec3 uLight, uAmb; varying vec3 vP;
@@ -195,7 +193,7 @@ const stubbleMat = ({ top: [y0, y1, y2], color = '#b38b5c', dark = '#7a5434' }) 
       float dens = mix(.10, .55, smoothstep(.008, .020, edge)); // sparse flecks, thicker low on the jaw
       float sp = dotA*step(hash(id), dens), rim = 1. - smoothstep(.0004, .0022, edge); // the spikes read darker, like the sheet's strokes
       vec3 c = mix(${lin(color)}, ${lin(dark)}, max(sp*.85, rim*.6));
-      float al = band*max(.70, max(sp*.9, rim*.85));
+      ${flat ? 'c = ' + lin(color) + '; float al = band*.86; // flat: one even colour, no flecks or darker tips' : 'float al = band*max(.70, max(sp*.9, rim*.85));'}
       gl_FragColor = vec4(c*(uLight*.92 + uAmb), al);
       #include <colorspace_fragment>
     }` })
@@ -219,7 +217,7 @@ const faceMat = (kind, fy1, fy0) => new THREE.ShaderMaterial({ transparent: true
   fragmentShader: faceFS(fy1, fy0) })
 
 /** Face component factory. kind: 'fuku' | 'hoshino' | 'ishi'. shape: { headS, cheek } when the head differs from the template. glasses: hex or falsy. defaultSquint: 0..1 added to the life squint (crinkled lids). */
-export function makeFace({ kind, glasses: glassC, defaultSquint = 0, blush = 1, shape, fy1, fy0, eyeS = 1, stubble } = {}) { // eyeS: eye size (1 = the template); stubble: { top, color, dark } (a beard-shadow shell)
+export function makeFace({ kind, glasses: glassC, defaultSquint = 0, blush = 1, shape, fy1, fy0, eyeS = 1, stubble } = {}) { // eyeS: eye size (1 = the template); stubble: { top, color, dark, flat } (a beard-shadow shell; flat: one even colour)
   const geo = shape || fy1 || fy0 ? makeFaceGeo(makeHeadSDF(shape), fy1, fy0) : faceGeo
   const stubG = stubble && stubbleGeo(makeHeadSDF(shape))
   function Face({ st, lod }) {
