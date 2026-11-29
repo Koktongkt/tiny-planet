@@ -126,7 +126,10 @@ npm run lint         # ESLint (light: undefined names, hook rules, JSX)
 npm run test:unit    # node --test tests/unit: save migrations (v1 through v6), Stage B, C, E and F systems
 npx playwright install chromium   # once
 npm run build && npm run test:smoke   # Playwright smoke suite on the built game (starts vite preview on :4173)
-npm run perf:budget -- http://localhost:4173/   # startup chunk + draw calls / triangles per view vs tests/perf/budget.json
+npm run perf:budget -- --startup-only        # startup gzip gate, no browser
+npm run test:smoke -- --grep @quick          # essential smoke subset
+npm run perf:budget -- http://localhost:4173/   # startup chunk + all render budgets
+npm run perf:budget -- http://localhost:4173/ --only mobile --view home  # one view
 ```
 
 The smoke suite (`tests/smoke/`) covers load and the title card, walking, gathering, crafting at the bench, sleep → reload → save
@@ -134,9 +137,7 @@ check, migrating an old v1 save, indoor controls and the door, facing the direct
 iPhone 13 profile, plus the Stage B loop and Stage C (fishing reel + species, photo mode capture, a train ride, ruins dig + museum + journal, the tutorial note, and the touch versions). Everything runs in headless Chromium on SwiftShader (software GL), so it is slow but needs no GPU.
 `BASE_URL=http://host:port/` points it at an already-served build.
 
-The perf gate fails a PR when the startup chunk is over 150 KB gz (warns over 140) or a key view goes over its draw-call or triangle
-cap from `tests/perf/budget.json` (with a few % tolerance for run-to-run drift). Tracked exceptions, if any, are the `overrides` object in
-`tests/perf/budget.json` (empty right now: the mobile forest walk sits under the 350-call cap). FPS and JS ms per frame are reported but never fail the build, since they are noise on software GL.
+The startup gate fails when the entry chunk exceeds 150 KB gz (warns over 140). Rendering gates use the unchanged draw-call and triangle caps, tolerances and tracked view overrides in `tests/perf/budget.json`. Routine CI checks the Home (desktop/mobile) and Village (desktop) views; the nightly/manual regression checks all nine views. FPS and JS ms per frame are informational on software GL.
 
 ## Code layout
 
@@ -159,5 +160,7 @@ New systems should be lazy-loaded (`React.lazy` / dynamic `import()`) so the sta
 
 ## CI and deploy
 
-- Pull requests run `.github/workflows/ci.yml`: lint, unit tests, build, the perf budget gate and the smoke suite. The perf table lands in the job summary; reports are uploaded as artifacts.
+- **Pull requests and pushes to `main`:** fast `check` job runs lint, all unit tests, Vite build and the startup gzip budget. After it passes, five independent browser jobs run in parallel: desktop/mobile `@quick` smoke and performance for desktop Home, desktop Village and mobile Home. Those checks are real production-build/WebGL checks; failures are not ignored. Older in-progress runs for the same PR or push are cancelled.
+- **Nightly and manual full regression:** the same CI workflow runs at 03:17 Singapore time (19:17 UTC, scheduling may be delayed) or via **Actions → CI → Run workflow** on the selected branch. After the fast check, all smoke tests run once across four desktop and two mobile shards, while two independent performance jobs check all desktop/mobile views. Individual smoke tests still use one worker per runner and retain their original timeouts and CI retries. Run this full workflow before merging major changes if the scheduled check would be too late.
+- Every browser job downloads the exact same production build artifact and caches Chromium keyed to the dependency lockfile. Each performance result lands in its job summary; uniquely named report artifacts retain traces and preview logs for seven days. A failure in one browser job does not cancel other jobs. A failing fast check blocks downstream browser jobs. The full check covers all tests; the quick check deliberately does not gate every feature or every view on every PR. See [CI architecture](docs/ci-architecture.md).
 - Pushes to `main` run `.github/workflows/pages.yml` (`npm ci`, `npm run build`) and deploy `dist/` to GitHub Pages. Vite uses `base: './'`, so assets resolve under `/tiny-planet/`.

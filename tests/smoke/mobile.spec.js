@@ -4,7 +4,7 @@ import { watchErrors, boot, playerN, angDeg, startFacingSampler, facingStats } f
 const box = (b) => b && [b.x, b.y, b.x + b.width, b.y + b.height]
 const overlap = (a, b) => a && b && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]
 
-test('touch pads, stick walk + facing, no overlaps', async ({ page, context }) => {
+test('touch pads, stick walk + facing, no overlaps', { tag: '@quick' }, async ({ page, context }) => {
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=village')
   const stick = page.locator('.tp-stick'); await expect(stick).toBeVisible()
   const r = await stick.boundingBox(), c = { x: r.x + r.width / 2, y: r.y + r.height / 2 }

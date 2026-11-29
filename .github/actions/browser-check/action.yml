@@ -1,0 +1,32 @@
+name: Prepare browser checks
+description: Install dependencies, restore Chromium and serve the shared production build
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 20
+        cache: npm
+    - run: npm ci
+      shell: bash
+    - uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('package-lock.json') }}
+    # On a cache hit Playwright reuses the browser; system packages are still required on a fresh runner.
+    - run: npx playwright install --with-deps chromium
+      shell: bash
+    - uses: actions/download-artifact@v4
+      with:
+        name: ci-build
+        path: dist
+    - name: Serve production build
+      shell: bash
+      run: |
+        nohup npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
+        for i in $(seq 1 60); do
+          if curl -sf http://localhost:4173/ > /dev/null; then exit 0; fi
+          sleep 1
+        done
+        cat preview.log
+        exit 1
