@@ -17,8 +17,11 @@ const HEAD_S = [0.84, 0.92, 0.92]
 const FULL_T = (+q.get('gfull') || 0) / 3 // REVIEW LADDER (temporary): 0 = pass 1 fullness, 1 = the leanest step
 const lerpA = (a, b) => a.map((v, i) => v + (b[i] - v) * FULL_T)
 const UPPER = lerpA([-0.026, 0.012, 0.042, 0.0295, 0.035, 0.016], [-0.026, 0.009, 0.040, 0.0280, 0.033, 0.016]) // the template's round cheeks (as a centred lump), narrowed
-const JOWL = lerpA([0.021, -0.043, 0.018, 0.0245, 0.015, 0.032, 0.012], [0.017, -0.040, 0.010, 0.0215, 0.014, 0.027, 0.012]) // a mirrored pair: the jaw stays wide to below the mouth
-const MUZZLE = lerpA([-0.043, 0.038, 0.026, 0.016, 0.022, 0.012], [-0.041, 0.031, 0.023, 0.014, 0.020, 0.012]) // mouth and chin forward
+const JOWL0 = lerpA([0.021, -0.043, 0.018, 0.0245, 0.015, 0.032, 0.012], [0.017, -0.040, 0.010, 0.0215, 0.014, 0.027, 0.012]) // a mirrored pair: the jaw stays wide to below the mouth
+const MUZZLE0 = lerpA([-0.043, 0.038, 0.026, 0.016, 0.022, 0.012], [-0.041, 0.031, 0.023, 0.014, 0.020, 0.012]) // mouth and chin forward
+const RAISE = (+q.get('graise') || 0) * 0.003 // REVIEW LADDER (temporary): lift the jaw and chin fullness up the face; the bottom rises 0.6 of it
+const JOWL = [JOWL0[0], JOWL0[1] + RAISE, JOWL0[2], JOWL0[3], JOWL0[4] + RAISE * 0.4, JOWL0[5], JOWL0[6]]
+const MUZZLE = [MUZZLE0[0] + RAISE, MUZZLE0[1], MUZZLE0[2], MUZZLE0[3] + RAISE * 0.4, MUZZLE0[4], MUZZLE0[5]]
 const MID = [[MIDFACE[0][0] - 0.0026, ...MIDFACE[0].slice(1)], MIDFACE[1]] // the nose step follows his lower nose
 const HEAD = { headS: HEAD_S, lumps: [UPPER], chin: MUZZLE, cheek: JOWL, midface: MID }
 // stubble band (sheet): from the sideburns along the jaw to a short goatee patch under the lower lip; a jagged top edge
