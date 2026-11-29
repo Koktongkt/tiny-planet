@@ -36,3 +36,27 @@ test('recipes: leaf and flower counts are options', () => {
   assert.ok(n('vegGrass', { leaves: 3 }) < n('vegGrass', { leaves: 5 }))
   assert.ok(n('vegBush', { lumps: 3 }) < n('vegBush', { lumps: 5 }))
 })
+
+import { grassGeo, tallGrassGeo, fernGeo, bushGeo, floweringBushGeo, flowerGeo, plantMaterial, plantOutline, PLANT_PALETTE } from '../../src/art/vegetation/kit.js'
+const KIT = { vegGrass: grassGeo, vegTallGrass: tallGrassGeo, vegFern: fernGeo, vegBush: bushGeo, vegFlowerBush: floweringBushGeo, vegFlower: flowerGeo }
+test('kit: body + outline per tier, world-scaled, outline dropped far away', () => {
+  for (const [id, f] of Object.entries(KIT)) for (const tier of [0, 1, 2]) {
+    const { body, outline } = f(tier), n = body.attributes.position.count
+    for (const a of ['normal', 'color', 'petalTint']) assert.equal(body.attributes[a].count, n, id + a)
+    if (tier === 2) assert.equal(outline, null, id)
+    else { assert.ok(outline, id); assert.equal(outline.attributes.normal.count, outline.attributes.position.count) }
+    const room = build(id, tier).body; room.computeBoundingBox(); body.computeBoundingBox()
+    assert.ok(Math.abs(body.boundingBox.max.y - room.boundingBox.max.y * 1.25) < 1e-6, id)
+  }
+})
+test('kit: opts reach the recipe', () => {
+  assert.ok(floweringBushGeo(0, { flowers: 2 }).body.attributes.position.count < floweringBushGeo(0).body.attributes.position.count)
+})
+test('kit: wildflower is rooted at the ground', () => {
+  const { body } = flowerGeo(); body.computeBoundingBox(); assert.ok(Math.abs(body.boundingBox.min.y) < 0.006, body.boundingBox.min.y)
+})
+test('kit: materials keep distinct shader variants', () => {
+  const keys = [plantMaterial(1), plantMaterial(2), plantMaterial(1, true), plantOutline(1), plantOutline(2)].map(m => m.customProgramCacheKey())
+  assert.equal(new Set(keys).size, keys.length)
+  assert.equal(PLANT_PALETTE.flower.length, 6)
+})
