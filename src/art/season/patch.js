@@ -12,13 +12,16 @@ const protoKey = THREE.Material.prototype.customProgramCacheKey
 
 function inject(sh, o) {
   for (const k of ['uSeason', 'uSnow', 'uWet', 'uSky', 'uSunV', 'uSDay', 'uPC']) sh.uniforms[k] = SU[k]
-  let v = S_VERT_HEAD + sh.vertexShader
+  let v = (o.masked ? 'varying float vLeafMask;\n' : '') + S_VERT_HEAD + sh.vertexShader
   if (S_SCALE[o.kind]) v = v.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + S_SCALE[o.kind])
-  sh.vertexShader = v.replace('#include <project_vertex>', '#include <project_vertex>\n' + S_VERT_POS)
+  // masked (trees): only where leafMask is 1 (crown puffs) take the season; the tree material declares leafMask
+  sh.vertexShader = v.replace('#include <project_vertex>', '#include <project_vertex>\n' + S_VERT_POS + (o.masked ? 'vLeafMask = leafMask;\n' : ''))
   // the head goes right before main(): it uses vNormal, which the toon shader declares further down
   let f = (o.cap ? '#define S_CAP\n' : '') + sh.fragmentShader
   f = f.replace('void main() {', S_FRAG_HEAD + `void main() {\n  float sSnowF = 0., sWetF = ${o.wet ? 'uWet' : '0.'};`)
-  f = f.replace('#include <color_fragment>', '#include <color_fragment>\n' + (S_FRAG_COLOR[o.kind] || '') + (o.wet ? S_WET_COLOR : ''))
+  const col = (S_FRAG_COLOR[o.kind] || '') + (o.wet ? S_WET_COLOR : '')
+  f = f.replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.masked ? `vec3 sBase = diffuseColor.rgb;\n${col}diffuseColor.rgb = mix(sBase, diffuseColor.rgb, vLeafMask);\n` : col))
+  if (o.masked) f = 'varying float vLeafMask;\n' + f
   if (o.wet) f = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n' + S_WET_SHEEN)
   sh.fragmentShader = f
 }
@@ -33,7 +36,7 @@ export function patchSurface(mat, o = {}) {
   OPTS.set(mat, opts)
   const { obc, key } = ORIG.get(mat)
   mat.onBeforeCompile = function (sh, r) { if (obc) obc.call(this, sh, r); inject(sh, opts) }
-  const tag = `|s:${opts.kind || '-'}${opts.cap ? 'c' : ''}${opts.wet ? 'w' : ''}`
+  const tag = `|s:${opts.kind || '-'}${opts.cap ? 'c' : ''}${opts.wet ? 'w' : ''}${opts.masked ? 'm' : ''}`
   mat.customProgramCacheKey = key && key !== protoKey ? function () { return key.call(this) + tag } : () => 'toon' + tag
   mat.needsUpdate = true
   return mat
@@ -71,7 +74,8 @@ export function classify(o) {
   const m = o.material; if (!m || Array.isArray(m) || ORIG.has(m)) return null
   if (m.isShaderMaterial) return /^plantOutline-flower-/.test(keyOf(m)) ? { kind: 'flower', outline: true } : null
   if (!m.isMeshToonMaterial) return null
-  const k = keyOf(m), g = o.geometry, p = g && g.parameters
+  const k = keyOf(m)
+  { const t = /^tree-(leaf|ever|sakura)-/.exec(k); if (t) return { kind: t[1], masked: true } } // house-style trees (art/trees): crowns only, g = o.geometry, p = g && g.parameters
   if (!o.isInstancedMesh && g && g.type === 'IcosahedronGeometry' && p && Math.abs(p.radius - R) < 0.01 && k.startsWith('paint')) return { kind: 'ground', wet: true }
   for (const [re, kind] of KEY_KIND) if (re.test(k)) return WET_KINDS.has(kind) ? { kind, wet: true } : { kind }
   if (o.isInstancedMesh && !k && !m.vertexColors && g && g.type === 'IcosahedronGeometry' && p && p.radius <= 0.04 && !(p.detail === 0 && Math.abs(p.radius - 0.035) < 1e-4)) return { kind: 'flower' }
