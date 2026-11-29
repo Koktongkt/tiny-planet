@@ -172,7 +172,7 @@ flap.setAttribute('position', new THREE.Float32BufferAttribute(flapYs.flatMap(y 
 flap.setIndex(flapYs.slice(1).flatMap((_, i) => { const n = 2 * i; return [n, n + 1, n + 2, n + 1, n + 3, n + 2] }))
 flap.computeVertexNormals()
 const hem = lathe([[.104,-.096],[.1085,-.093],[.108,-.089]])
-const cuff = lathe([[.022,-.002],[.031,-.001],[.034,.004],[.034,.016],[.031,.020],[.026,.019]]) // a wide turned-back cuff (sheet)
+const cuff = lathe([[.024,-.001],[.0285,0],[.0295,.002],[.0295,.015],[.0285,.017],[.024,.017]]) // a flat turned-back band (KT: flatter, not rounded out)
 const shaft = lathe([[.022,-.025],[.026,-.019],[.025,-.005],[.029,.024],[.030,.034],[.026,.034]])
 const bootRim = lathe([[.030,.027],[.031,.028],[.031,.034],[.029,.036],[.025,.035]])
 const outsole = lathe([[0,-.043],[.033,-.043],[.035,-.040],[.035,-.035],[.033,-.033],[0,-.033]])
