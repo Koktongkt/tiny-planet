@@ -1,4 +1,5 @@
-// Character Studio draft. Gonta uses the shared face, skeleton and cel/ink batching.
+// Gonta the fisherman (in the game in place of the old fisherman; studio: ?view=charstudio&dev=chibi-drafts&char=gonta).
+// Uses the shared face, skeleton and cel/ink batching.
 import React, { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -9,7 +10,9 @@ import { tagAW, makeHairMat, makeHairInk } from './castHair.js'
 import { makeLife, lifeStep, lifePost } from './life.js'
 import { envelope, approach } from './lifeCore.js'
 import { GONTA_MOTION, between } from './motion.js'
-import { q } from '../../common.jsx'
+import { q, planetRef } from '../../common.jsx'
+import { R as PLANET_R, HARB_W } from '../../world.js'
+import { WATER_DROP } from '../../world/shoreSetting.js'
 
 // Head pass 1, traced off the concept sheet (docs/characters/ref/gonta-concept.jpg) with the eye spacing as the ruler
 // (head frame: 1 unit ~ 1880 sheet px). The skull is the template's; the lower face is his own: a broad jaw that stays
@@ -251,7 +254,7 @@ const mixTo = (o, k, v, w) => { o.rotation[k] += (v - o.rotation[k]) * w }
 // the fishing pose (base rig, called from Character's act hook): rod held out over the water in both hands
 function fishPose(B, st, w) {
   const G = st.g || (st.g = newG()), sw = G.sitW, ph = G.ph, k = G.pd > 0 ? Math.min(1, G.pu / G.pd) : 0
-  if (sw > 0) { B.root.position.y -= .051 * sw * w; for (const s of ['L', 'R']) { mixTo(B['th' + s], 'x', -1.5, sw * w); mixTo(B['th' + s], 'z', 0, sw * w); mixTo(B['sh' + s + 'n'], 'x', 1.45, sw * w); mixTo(B['ft' + s], 'x', .05, sw * w) } }
+  if (sw > 0) { B.root.position.y -= SIT_DROP * sw * w; for (const s of ['L', 'R']) { mixTo(B['th' + s], 'x', -.95, sw * w); mixTo(B['th' + s], 'z', s === 'L' ? -.12 : .12, sw * w); mixTo(B['sh' + s + 'n'], 'x', .85, sw * w); mixTo(B['ft' + s], 'x', .1, sw * w) } } // knees lower and a little apart: the boots come out under the coat hem
   let uR = -.55, fR = -.95, uL = -.85, fL = -.85, lean = .04, head = .10
   if (ph === 'reel') { const crank = Math.sin(G.pu * 12), heave = sst(0, .25, k) * (1 - sst(.85, 1, k))
     uR = -.95 - .25 * heave; fR = -.75 + .28 * crank * heave; uL = -1.15 - .3 * heave; fL = -.7; lean = -.12 * heave; head = .02; st.actMood = 'strain' }
@@ -287,6 +290,7 @@ function gontaActs(L, B, st, dt) {
     for (const [s, sd] of [['L', -1], ['R', 1]]) { B['up' + s].rotation.x += .55 * e; B['up' + s].rotation.z += sd * .22 * e; B['fo' + s].rotation.x -= .55 * e }
     B.chest.rotation.x -= .22 * arch * e; B.root.rotation.x -= .05 * arch * e; B.head.rotation.x -= .14 * arch * e; B.chest.rotation.y += .1 * Math.sin(k * Math.PI * 2) * arch
     L.open = Math.min(L.open, 1 - .9 * arch); B.chest.scale.y *= 1 + .03 * arch }
+  if (st.act !== 'wave') G.waved = false
   // reactions: a nod to a villager nearby (cooldown), a pleased hum for a gift; both also loop in the studio (?greact)
   G.nodCD -= dt
   if (!G.react && L.near > .3 && L.tk === 1 && G.nodCD <= 0 && (st.move || 0) < .85) { G.react = 'nod'; G.ru = 0; G.nodCD = between(L.rnd, L.P.nodEvery) }
@@ -348,17 +352,18 @@ function rodDir(G, out) {
   return dirOf('wait', out).add(_tip.set(0, Math.sin(G.pu * .9) * .03, 0)).normalize()
 }
 // gear (body units, in his root frame on the ground): a folding camp chair, a tackle box, a bucket with fish
-const SEAT_Y = .055
-function Chair() {
-  const leg = new THREE.CylinderGeometry(.0028, .0028, .085, 6), back = new THREE.BoxGeometry(.07, .05, .004), seat = new THREE.BoxGeometry(.074, .006, .058)
+const SEAT_Y = .072, SIT_DROP = .034 // the seat sits just under his hips when seated (hips at 0.141 - SIT_DROP)
+function Chair() { // a folding camp chair, big enough to read beside and behind him
+  const leg = new THREE.CylinderGeometry(.0034, .0034, SEAT_Y / Math.cos(.55), 6), post = new THREE.CylinderGeometry(.0032, .0032, .075, 6)
+  const back = new THREE.BoxGeometry(.094, .056, .005), seat = new THREE.BoxGeometry(.098, .008, .074)
   return <>
     {[-1, 1].map(s => <React.Fragment key={s}>
-      <M geo={leg} mat={cel('#6f757a')} position={[s * .033, SEAT_Y / 2, 0]} rotation={[.62, 0, 0]} />
-      <M geo={leg} mat={cel('#6f757a')} position={[s * .033, SEAT_Y / 2, 0]} rotation={[-.62, 0, 0]} />
-      <M geo={leg} mat={cel('#6f757a')} position={[s * .036, SEAT_Y + .026, -.034]} rotation={[-.18, 0, 0]} scale={[1, .7, 1]} />
+      <M geo={leg} mat={cel('#6f757a')} position={[s * .045, SEAT_Y / 2, 0]} rotation={[.55, 0, 0]} />
+      <M geo={leg} mat={cel('#6f757a')} position={[s * .045, SEAT_Y / 2, 0]} rotation={[-.55, 0, 0]} />
+      <M geo={post} mat={cel('#6f757a')} position={[s * .048, SEAT_Y + .034, -.042]} rotation={[-.16, 0, 0]} />
     </React.Fragment>)}
     <M geo={seat} mat={cel('#3f6c7a')} position={[0, SEAT_Y, 0]} />
-    <M geo={back} mat={cel('#3f6c7a')} position={[0, SEAT_Y + .036, -.036]} rotation={[-.18, 0, 0]} />
+    <M geo={back} mat={cel('#3f6c7a')} position={[0, SEAT_Y + .046, -.046]} rotation={[-.16, 0, 0]} />
   </>
 }
 function BaitBox() {
@@ -387,7 +392,17 @@ function Bucket() {
 }
 const bobberGeo = new THREE.SphereGeometry(.0085, 12, 8)
 // world objects for his fishing (in the character's ground frame): gear, the line, the bobber, the fish on the line
+// where the bobber floats: in the game, on the harbour water ahead of him (his pier stands above it); in the studio, on the ground
+const _w = new THREE.Vector3(), _c = new THREE.Vector3(), _m4 = new THREE.Matrix4()
+function waterAhead(root, out) {
+  out.set(.02, .004, .36)
+  const P = planetRef.current; if (!P || q.has('view')) return out
+  root.localToWorld(_w.copy(out)); _m4.copy(P.matrixWorld).invert(); _w.applyMatrix4(_m4)
+  _w.normalize().multiplyScalar(PLANET_R + HARB_W - WATER_DROP + .004).applyMatrix4(P.matrixWorld)
+  return root.worldToLocal(out.copy(_w))
+}
 function GontaGear({ st, k }) {
+  const tgt0 = React.useMemo(() => new THREE.Vector3(), [])
   const gear = useRef(), chair = useRef(), line = useRef(), bob = useRef(), fish = useRef(), me = useRef()
   const lineGeo = React.useMemo(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(3 * 12), 3)); return g }, [])
   useFrame((_, dt) => {
@@ -395,15 +410,15 @@ function GontaGear({ st, k }) {
     const on = !!(G && G.fishing), sit = G ? G.sit : false
     gear.current.visible = on
     if (!on || !R) { line.current.visible = bob.current.visible = fish.current.visible = false; return }
-    chair.current.position.set(sit ? 0 : -.115, 0, sit ? -.006 : -.03); chair.current.rotation.y = sit ? 0 : .5
+    chair.current.position.set(sit ? 0 : -.14, 0, sit ? -.012 : -.04); chair.current.rotation.y = sit ? 0 : .5
     R.updateWorldMatrix(true, false); root.worldToLocal(R.localToWorld(_tip.set(0, ROD_L + .018, 0)))
     const kk = G.pd > 0 ? Math.min(1, G.pu / G.pd) : 0
-    const bobAt = new THREE.Vector3(.02, .004, .36)
+    waterAhead(root, tgt0); const bobAt = tgt0.clone()
     let end = bobAt, sag = .25, showBob = G.ph === 'wait' || G.ph === 'reel' || (G.ph === 'cast' && kk > .55)
-    if (G.ph === 'reel') { bobAt.z = .36 - .22 * sst(.2, 1, kk); bobAt.y = .004 + .004 * Math.abs(Math.sin(G.pu * 9)) }
-    if (G.ph === 'wait') bobAt.y = .004 + .003 * Math.sin(G.pu * 2.1)
+    if (G.ph === 'reel') { bobAt.z -= .22 * sst(.2, 1, kk); bobAt.y += .004 * Math.abs(Math.sin(G.pu * 9)) }
+    if (G.ph === 'wait') bobAt.y += .003 * Math.sin(G.pu * 2.1)
     if (G.ph === 'cast' && kk <= .55) { showBob = false; end = _tip.clone().add(new THREE.Vector3(0, -.03, 0)); sag = 0 }
-    if (G.ph === 'cast' && kk > .55) { const f = sst(.55, .8, kk); bobAt.lerpVectors(_tip, new THREE.Vector3(.02, .004, .36), f); bobAt.y += Math.sin(f * Math.PI) * .05 }
+    if (G.ph === 'cast' && kk > .55) { const f = sst(.55, .8, kk); bobAt.lerpVectors(_tip, tgt0, f); bobAt.y += Math.sin(f * Math.PI) * .05 }
     const catching = G.ph === 'catch'
     if (catching) { const drop = sst(.8, .95, kk), hang = _tip.clone().add(new THREE.Vector3(0, -.075, 0)), bucket = new THREE.Vector3(-.10, .045, .09)
       end = hang.clone().lerp(bucket, drop); sag = 0; showBob = false
@@ -446,7 +461,7 @@ const cfg = {
   // heavy and unhurried: a shorter, slower stride, a low bob, a rolling side-to-side sway from the big boots
   walk: { rate: 6.4, stride: .40, knee: .5, bounce: .007, smooth: true, land: .35, arm: .30, lean: .05, twist: .07, sway: .085, idle: 'look' },
   ext: {
-    act: (a, B, mix, st, t, w) => a === 'fish' ? fishPose(B, st, w) : false,
+    act: (a, B, mix, st, t, w) => a === 'fish' ? fishPose(B, st, w) : a === 'wave' ? (st.g && !st.g.waved && !st.g.react && (st.g.react = 'nod', st.g.ru = 0, st.g.waved = true), true) : false, // the game's greeting wave: a nod instead
     life: (B, st, dt, t, R_, mem, state) => { const L = mem.life || (mem.life = makeLife(Math.random, GONTA_MOTION)); st.life = L; L.B = B; L.R = R_
       if (typeof window !== 'undefined' && q.get('char') === 'gonta') { window.__herLife = L; window.__gontaG = st.g || (st.g = newG()) } // studio captures drive the life layer through this
       fishStep(L, st, dt)

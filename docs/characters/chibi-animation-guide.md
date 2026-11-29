@@ -267,3 +267,10 @@ Vibe (KT): patient, resilient, adaptable, close to nature; a fisherman. Clips: [
 - **Reactions**: a nod instead of a wave when a villager is near (`nodEvery 25-45 s`); a pleased hum when given a gift (hands clasped, a little sway, eyes shut, blush): set `st.gift = true` or call `window.__gontaGift()`.
 - Studio hooks: `?act=fish&dur=999` with `&gsit=0|1` and `&gphase=wait|reel|catch|cast`; `&gcarry=0|1`; `&greact=nod|gift`; `&gfid=stubble|backstretch`; `window.__gontaG` (his state) for clips.
 - Not done yet: Gonta is still a dev-only draft (`?dev=chibi-drafts`), so the game's villager routine (and its follow camera) has not been checked with him; the gift hook is not yet wired to the game's gifting.
+
+### Gonta pass 2: the chair, and in the game
+
+- **Chair** ([`ref/gonta-chair-pass2.jpg`](ref/gonta-chair-pass2.jpg)): bigger and taller (seat 0.072 high, 0.098 wide, backrest to about 0.12) and set a little back, so it reads beside and behind him; standing, it stands 0.14 to his side. Seated, the root drops only 0.034 and the knees sit lower and a little apart (thighs -0.95, shins 0.85), so the boots come out at the coat hem instead of through the front of the rigid coat.
+- **In the game**: `CHIBI_IN_GAME` in `App.jsx` swaps the shipped fisherman for Gonta (a lazy chunk; `?chibi=0` keeps the old look). His routine (`npc/routines.js`) is unchanged: fishing at the long pier's root in the morning, day and evening, eating and resting at the pier seat. The game's greeting `wave` becomes his nod (`ext.act`), a gift that is not disliked sets `st.gift` (`systems/Panels.jsx`), and the bobber floats on the harbour water (`R + HARB_W - WATER_DROP`), not on the pier.
+- Debug spot: `?at=pier` (`&pierA=` angle round his spot, 0 = out along the pier; `&pierD=` distance) puts her beside him.
+- Known: his spot sits tight between the fishers' house and the pier root (it was the old fisherman's spot too), so the follow camera mostly sees him from above or behind the house ([`ref/gonta-in-game-pier.jpg`](ref/gonta-in-game-pier.jpg)). Moving his fishing spot out onto the pier deck would fix that; it needs the deck height for walkers on the pier.

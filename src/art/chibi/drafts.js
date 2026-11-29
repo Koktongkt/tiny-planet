@@ -1,4 +1,5 @@
 // DRAFT chibi villagers (Grandma Fuku, Professor Hoshino, Grandpa Ishi). The game never selects these.
+// (Gonta is in the game now, through CHIBI_IN_GAME in App.jsx; he stays listed here for the studio views.)
 // They render only in dev views when ?dev=chibi-drafts is set (off by default):
 //   ?view=charstudio&dev=chibi-drafts&char=fuku
 //   ?view=charstudio&dev=chibi-drafts&char=hoshino
