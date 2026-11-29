@@ -27,7 +27,10 @@ if (mode === 'layout') {
   const p = await open(b, base + '?' + (arg || 'enter&nosave&t=day&out&at=home'))
   const list = await p.evaluate((src) => { const re = new RegExp(src), out = []
     window.__scene.traverse(o => { if (!o.isInstancedMesh) return; let k = ''; try { k = String(o.material.customProgramCacheKey()) } catch { /* default key */ }
-      if (k.startsWith('plant') || re.test(k)) return
+      if (k.startsWith('plant') || k.startsWith('tree') || re.test(k)) return
+      // old trees (?trees=old): crowns, firs, camphor / giant crowns, and the two trunk cylinders
+      if (/^(foliage0\.08_0\.4|foliage0\.06_0\.3|wind0\.0[24]_-0\.3)/.test(k)) return
+      const gp = o.geometry.parameters; if (o.geometry.type === 'CylinderGeometry' && gp && ((gp.radiusTop === 0.05 && gp.radiusBottom === 0.1) || (gp.radiusTop === 0.075 && gp.radiusBottom === 0.13))) return
       const isOldFlowerHead = o.geometry.type === 'IcosahedronGeometry' && o.geometry.parameters.radius <= 0.04 // old ball-head flowers (lawn, wildflowers, meadow)
       if (isOldFlowerHead) return
       out.push(o.count + ':' + Array.from(o.instanceMatrix.array.slice(0, o.count * 16), x => x.toFixed(4)).join(',')) })
