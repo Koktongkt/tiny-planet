@@ -74,8 +74,8 @@ export function classify(o) {
   const m = o.material; if (!m || Array.isArray(m) || ORIG.has(m)) return null
   if (m.isShaderMaterial) return /^plantOutline-flower-/.test(keyOf(m)) ? { kind: 'flower', outline: true } : null
   if (!m.isMeshToonMaterial) return null
-  const k = keyOf(m)
-  { const t = /^tree-(leaf|ever|sakura)-/.exec(k); if (t) return { kind: t[1], masked: true } } // house-style trees (art/trees): crowns only, g = o.geometry, p = g && g.parameters
+  const k = keyOf(m), g = o.geometry, p = g && g.parameters
+  { const t = /^tree-(leaf|ever|sakura)-/.exec(k); if (t) return { kind: t[1], masked: true } } // house-style trees (art/trees): crowns only
   if (!o.isInstancedMesh && g && g.type === 'IcosahedronGeometry' && p && Math.abs(p.radius - R) < 0.01 && k.startsWith('paint')) return { kind: 'ground', wet: true }
   for (const [re, kind] of KEY_KIND) if (re.test(k)) return WET_KINDS.has(kind) ? { kind, wet: true } : { kind }
   if (o.isInstancedMesh && !k && !m.vertexColors && g && g.type === 'IcosahedronGeometry' && p && p.radius <= 0.04 && !(p.detail === 0 && Math.abs(p.radius - 0.035) < 1e-4)) return { kind: 'flower' }
