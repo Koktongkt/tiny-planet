@@ -28,10 +28,10 @@ if (mode === 'layout') {
       if (k.startsWith('plant') || re.test(k)) return
       const isOldFlowerHead = o.geometry.type === 'IcosahedronGeometry' && o.geometry.parameters.radius <= 0.04 // old ball-head flowers (lawn, wildflowers, meadow)
       if (isOldFlowerHead) return
-      out.push(Array.from(o.instanceMatrix.array.slice(0, o.count * 16), x => x.toFixed(4)).join(',')) })
+      out.push(o.count + ':' + Array.from(o.instanceMatrix.array.slice(0, o.count * 16), x => x.toFixed(4)).join(',')) })
     return out }, OLD_PLANT.source)
   const hashes = list.map(s => createHash('sha1').update(s).digest('hex').slice(0, 10)).sort()
-  console.log(JSON.stringify({ meshes: hashes.length, hash: createHash('sha1').update(hashes.join()).digest('hex').slice(0, 16) }))
+  console.log(JSON.stringify({ meshes: hashes.length, hash: createHash('sha1').update(hashes.join()).digest('hex').slice(0, 16), ...(process.env.LIST ? { list: list.map((s, i) => s.split(':')[0] + ':' + createHash('sha1').update(s).digest('hex').slice(0, 10)).sort() } : {}) }))
 } else if (mode === 'shots') {
   mkdirSync(arg, { recursive: true })
   for (const v of ['home', 'village', 'forest']) for (const veg of ['', '&veg=old']) {
