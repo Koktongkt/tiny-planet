@@ -39,11 +39,11 @@ if (mode === 'layout') {
   console.log(JSON.stringify({ meshes: hashes.length, hash: createHash('sha1').update(hashes.join()).digest('hex').slice(0, 16), ...(process.env.LIST ? { list: list.map((s, i) => s.split(':')[0] + ':' + createHash('sha1').update(s).digest('hex').slice(0, 10)).sort() } : {}) }))
 } else if (mode === 'shots') {
   mkdirSync(arg, { recursive: true })
-  for (const v of ['home', 'village', 'forest']) for (const veg of ['', '&veg=old']) {
+  for (const v of ['home', 'village', 'forest']) for (const veg of ['', process.env.OLD || '&veg=old']) {
     const p = await open(b, `${base}?enter&nosave&t=day&out&at=${v}${veg}`)
     await p.keyboard.press('Escape').catch(() => {})
     await p.screenshot({ path: `${arg}/${v}${veg ? '-old' : ''}.png` }); console.log(v, veg || 'new', 'calls', await p.evaluate(() => window.__calls)); await p.close()
   }
-  for (const veg of ['', '&veg=old']) { const p = await open(b, `${base}?enter&nosave&t=day&view=orbit&nogame${veg}`); await p.screenshot({ path: `${arg}/orbit${veg ? '-old' : ''}.png` }); await p.close() }
+  for (const veg of ['', process.env.OLD || '&veg=old']) { const p = await open(b, `${base}?enter&nosave&t=day&view=orbit&nogame${veg}`); await p.screenshot({ path: `${arg}/orbit${veg ? '-old' : ''}.png` }); await p.close() }
 } else console.log('usage: node tools/veg-check.mjs layout|shots <baseURL> [query|outDir]')
 await b.close()
