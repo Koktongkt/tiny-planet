@@ -61,3 +61,16 @@ test('presets: mixes sum to 1, rng in [0,1)', () => {
   for (const [k, p] of Object.entries(PRESETS)) assert.ok(Math.abs(Object.values(p.mix).reduce((a, b) => a + b, 0) - 1) < 1e-9, k)
   const r = mulberry32(5); for (let i = 0; i < 1000; i++) { const x = r(); assert.ok(x >= 0 && x < 1) }
 })
+
+test('review fix: no plant stands inside solid things (houses, mills, zone props)', () => {
+  const HOUSE = new THREE.Vector3(0, 0, -1)
+  const items = all(buildVeg(env({ solid: (n) => n.angleTo(HOUSE) < 0.35 })))
+  assert.ok(items.length > 500)
+  for (const it of items) assert.ok(it.pos.angleTo(HOUSE) >= 0.35)
+})
+test('review fix: her own cottage gets no wall bushes (her yard has its own)', () => {
+  const H = new THREE.Vector3(-1, 0, 0), wall = (x, z) => around(H, Math.hypot(x, z), Math.atan2(z, x))
+  const own = all(buildVeg(env({ LAWN: 0, houses: [{ n: H, wall, own: true }] })))
+  assert.equal(own.length, 0)
+  assert.ok(all(buildVeg(env({ LAWN: 0, houses: [{ n: H, wall }] }))).length > 0)
+})

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { wantsClusters } from './hull.js'
 import React, { useMemo, useRef, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Outlines } from '@react-three/drei'
@@ -29,7 +30,6 @@ export const planetRef = { current: null }
 // Same instances, same per-instance transforms/colours: only which batches are submitted changes.
 export const HCL = [] // { mesh, c: local centre direction, rad: angular radius }
 const DIRS = (() => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, a = []; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i).normalize(); if (!a.some(u => u.distanceToSquared(v) < 1e-6)) a.push(v) } g.dispose(); return a })()
-const CLUSTER_MIN = 160
 // mobile orbit: the densest sets (grass) draw every other instance from orbit (budget 500k tris)
 const isThin = () => typeof document !== 'undefined' && document.documentElement.classList.contains('tp-touch')
 const DIRS12 = (() => { const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position, a = []; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i).normalize(); if (!a.some(u => u.distanceToSquared(v) < 1e-6)) a.push(v) } g.dispose(); return a })()
@@ -52,7 +52,7 @@ function InstancedBatch({ items, geo, mat, outline, isOcc, hc, lo, lo2, hull }) 
 export function Instanced(props) {
   const { items } = props
   const groups = useMemo(() => {
-    if (items.length < CLUSTER_MIN) return null
+    if (!wantsClusters(items.length, props.minCluster)) return null
     const b = DIRS.map(() => []), _n = new THREE.Vector3()
     for (const it of items) { _n.copy(it.pos).normalize(); let k = 0, best = -2; for (let j = 0; j < DIRS.length; j++) { const d = DIRS[j].dot(_n); if (d > best) { best = d; k = j } } b[k].push(it) }
     if (!props.geo.boundingSphere) props.geo.computeBoundingSphere()

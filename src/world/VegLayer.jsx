@@ -28,12 +28,12 @@ export default function VegLayer({ W }) {
     regions: REGIONS.map(g => { const z = region(g.id); return { id: g.id, c: new THREE.Vector3(z.x, z.y, z.z).normalize(), r: g.r } }),
     verge: { pick: (rng) => vergePick(rng, W.vergeOK), ok: W.vergeOK },
     trees: [...W.TREES, ...W.FIRS].map(t => t.n),
-    houses: W.HOUSES.map((n, i) => ({ n, wall: (x, z) => W.onHouse(i, x, z) })),
+    houses: W.HOUSES.map((n, i) => ({ n, wall: (x, z) => W.onHouse(i, x, z), own: i === 0 })), solid: W.solid,
   }), [])
   const close = W.TOUCH ? 1 : 0 // phones: one detail step coarser everywhere (as the old lawn)
   return <>{sets.map(s => {
     const g = (t) => plantGeo(s.id, t, s.opts), m = mat(`b${s.sway}|${s.petals}|${s.kind}`, () => plantMaterial(s.sway, s.petals, s.kind))
     const hull = { geo: g(close).outline, mat: mat(`o${s.sway}|${s.kind}`, () => plantOutline(s.sway, s.kind)) }
-    return <Instanced key={s.id + s.variant} items={s.items} geo={g(close).body} lo={g(Math.min(2, close + 1)).body} lo2={g(2).body} mat={m} hull={hull} />
+    return <Instanced key={s.id + s.variant} items={s.items} geo={g(close).body} lo={g(Math.min(2, close + 1)).body} lo2={g(2).body} mat={m} hull={hull} minCluster={1} />
   })}</>
 }

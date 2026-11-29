@@ -46,7 +46,7 @@ const pick = (rng, weights) => { let t = rng() * weights.reduce((a, [, w]) => a 
  * env: { seed, touch, dens (world DENS), LAWN (lawn amount, 1 = today's tuft count), K, R, regions, place(n, lift, spin),
  *        around(c, d, b), busy(n) (patch centres), clear(n) (each plant: path, bridge, water, yard, beds),
  *        verge: { pick(rng) -> n | null (a spot on a path / river verge), ok(n) }, trees: Vector3[],
- *        houses: [{ n, wall(x, z) -> Vector3 }], VERGE (verge amount, 1 = edgeveg's count; default 1) }
+ *        houses: [{ n, wall(x, z) -> Vector3, own (her cottage: skipped) }], solid(n) (inside a house / mill / zone prop), VERGE (verge amount, 1 = edgeveg's count; default 1) }
  * returns [{ id, variant, opts, kind, petals, sway, items: [{ pos, q, n, s, c }] }]
  */
 export function buildVeg(env) {
@@ -60,21 +60,22 @@ export function buildVeg(env) {
     set.items.push({ ...env.place(n, LIFT[id] || 0, yaw), s, c })
   }
   const plantOf = (preset) => pick(rng, Object.entries(preset.mix))
+  const ok = (n) => env.clear(n) && !(env.solid && env.solid(n)) // every lawn plant, not just its patch centre
   // lawn: clumps with bare ground between them
   const patches = Math.round(750 * env.dens * (env.touch ? 0.52 : 0.62) * env.LAWN)
   for (let i = 0; i < patches; i++) {
     const c = dirR(); if (env.busy(c)) continue
     const preset = PRESETS[regionOf(c, env.regions)], k = Math.round((6 + rng() * 13) * preset.dens), sp = (0.03 + rng() * 0.05) * env.K
-    for (let j = 0; j < k; j++) { const n = env.around(c, Math.sqrt(rng()) * sp, rng() * Math.PI * 2); if (env.clear(n)) add(plantOf(preset), n, preset) }
+    for (let j = 0; j < k; j++) { const n = env.around(c, Math.sqrt(rng()) * sp, rng() * Math.PI * 2); if (ok(n)) add(plantOf(preset), n, preset) }
   }
   // path and river verges
   const verges = Math.round(1300 * env.dens * (env.touch ? 0.42 : 1) * (env.VERGE ?? 1))
-  for (let i = 0; i < verges; i++) { const n = env.verge.pick(rng); if (n) add(plantOf(PRESETS.verge), n, PRESETS.verge) }
+  for (let i = 0; i < verges; i++) { const n = env.verge.pick(rng); if (n && !(env.solid && env.solid(n))) add(plantOf(PRESETS.verge), n, PRESETS.verge) }
   // ferns at tree feet
   for (const t of env.trees) { if (rng() < 0.35) continue; const k = 1 + Math.floor(rng() * 3)
-    for (let j = 0; j < k; j++) { const n = env.around(t, (0.12 + rng() * 0.2) / env.R, rng() * Math.PI * 2); if (env.verge.ok(n)) add('vegFern', n, PRESETS.forest) } }
+    for (let j = 0; j < k; j++) { const n = env.around(t, (0.12 + rng() * 0.2) / env.R, rng() * Math.PI * 2); if (env.verge.ok(n) && !(env.solid && env.solid(n))) add('vegFern', n, PRESETS.forest) } }
   // bushes hugging house walls (edgeveg's spots)
-  env.houses.forEach((h, i) => { const w = 0.55 + (i % 3) * 0.1
+  env.houses.forEach((h, i) => { if (h.own) return; const w = 0.55 + (i % 3) * 0.1 // her cottage: its yard props hug its walls
     for (const [x, z] of [[-w / 2 - 0.07, -0.18], [w / 2 + 0.07, 0.12], [-w / 2 - 0.06, 0.15], [w / 2 + 0.08, -0.2], [-0.24, -0.33], [0.2, -0.32], [w / 2 - 0.05, 0.36]]) {
       if (rng() < 0.25) continue; const n = h.wall(x, z); add(rng() < 0.5 ? 'vegBush' : 'vegFlowerBush', n, PRESETS.village) } })
   return [...sets.values()]

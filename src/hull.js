@@ -1,3 +1,18 @@
+import { BackSide } from 'three'
 // Outline hulls for clustered instance batches (common.jsx Instanced, prop `hull`): the hull draws only with its close
 // mesh, so HorizonCull mirrors the close mesh's visibility onto it after each LOD / horizon decision.
 export function hullMirror(h) { if (h.hull) h.hull.layers.mask = h.mesh.layers.mask }
+
+// Instanced sets split into direction clusters (LOD, horizon cull, orbit twins) from this many items; `min` lets a set
+// opt in below it (the vegetation layer always clusters: an unclustered set would draw its close tier everywhere).
+export const CLUSTER_MIN = 160
+export const wantsClusters = (count, min = CLUSTER_MIN) => count > 0 && count >= min
+// HorizonCull's ink-fade list: the prop outline hulls (thickness uniform, under their mesh) and shared character ink
+// (uT). Instanced outlines (plant hulls) are skipped: their position is the planet centre, not the plant's.
+export function inkFadeEntry(o) {
+  const u = o.material && o.material.uniforms
+  if (!o.isMesh || !u || o.material.side !== BackSide) return null
+  if (u.thickness && o.parent && o.parent.parent && o.parent.parent.isMesh && !o.parent.parent.isInstancedMesh) return { o, base: u.thickness.value, p: o.parent.parent }
+  if (u.uT && !o.isInstancedMesh) return { o, base: u.uT.value, p: o, shared: true }
+  return null
+}

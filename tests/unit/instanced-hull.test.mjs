@@ -9,3 +9,16 @@ test('hullMirror copies the close mesh visibility to its outline hull', () => {
   const on = entry(true); on.hull.layers.disable(0); hullMirror(on); assert.equal(on.hull.layers.isEnabled(0), true)
 })
 test('hullMirror ignores entries without a hull', () => { const e = { mesh: new THREE.Object3D() }; assert.doesNotThrow(() => hullMirror(e)) })
+
+import { wantsClusters, inkFadeEntry } from '../../src/hull.js'
+test('review fix: sets can opt into clustering below the default threshold', () => {
+  assert.equal(wantsClusters(159), false); assert.equal(wantsClusters(160), true)
+  assert.equal(wantsClusters(159, 1), true); assert.equal(wantsClusters(0, 1), false)
+})
+test('review fix: instanced plant outlines are not faded by the character-ink pass', () => {
+  const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uT: { value: 0.0075 } } })
+  assert.equal(inkFadeEntry(new THREE.InstancedMesh(new THREE.BufferGeometry(), mat, 1)), null)
+  const shared = inkFadeEntry(new THREE.Mesh(new THREE.BufferGeometry(), mat)); assert.equal(shared.shared, true); assert.equal(shared.base, 0.0075)
+  const parent = new THREE.Mesh(), mid = new THREE.Group(), hull = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { thickness: { value: 0.01 } } }))
+  parent.add(mid); mid.add(hull); const e = inkFadeEntry(hull); assert.equal(e.p, parent); assert.equal(e.base, 0.01)
+})
