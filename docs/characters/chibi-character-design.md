@@ -676,3 +676,19 @@ Head 1.45, H .79, torso 1.04, leg .91; no held prop in the review model.
 Hair, hat and the floral skirt are merged geometry, with printed petals conforming
 to the curved skirt. Pinafore painter is opt-in; previous outfit paths remain unchanged.
 No aesthetic approval claimed yet: confirm the silhouette and proportions before shipping.
+
+### Hana clothes & hat pass 1 (KT: refine/polish her clothes and hat first, from the six-angle sheet)
+
+Concept: [`ref/hana-concept.png`](ref/hana-concept.png). Sheet / previous draft / pass 1: [`ref/hana-clothes-pass1-compare.jpg`](ref/hana-clothes-pass1-compare.jpg).
+
+![Hana clothes and hat pass 1 vs sheet](ref/hana-clothes-pass1-compare.jpg)
+
+- **Hat**: replaced the flat boater with a sun hat. The crown is a round dome (spline lathe, top 0.086). The brim is thin (about 0.003) and wide (r 0.100), and it curves down toward its edge. The coral band is broader and sits at the base of the crown. Two pressed straw rings follow the brim's slope, with one more ring round the crown top (`#dca85c`, no ink). The hat now tilts back 0.27 rad (was 0.10) and sits 0.007 higher, so her fringe shows under the brim, as on the sheet's front and side views.
+- **Pinafore** (`outfit.type 'pinafore'`, shader `ty 9`, used only by Hana): the bib top dropped 0.010 so the cream blouse shows between the collar and the bib. The straps now run straight down the back to a narrow waistband, with the blouse visible between them (the old back bib is gone). The bib top and the waistband edge each get a stitched line. The strap buttons moved down with the bib top.
+- **Collar**: a Peter Pan collar, two flat rounded flaps lying on the chest and opening outward, plus a thin band round the back of the neck. Before, it was two thick blobs.
+- **Sleeves**: a puff sleeve with a slightly flared, ruffled edge (`ext.sleeveGeo`, four soft lobes).
+- **Skirt**: a fuller A-line (hem radius 0.102, was 0.093) with soft gathers (10 folds). It is coral down to the hem. Under it, a separate cream petticoat with 18 round scallops peeks below. The flower print is bigger and sparser (3 rows × 7, petals 0.0105–0.015).
+- **Back bow**: two ribbon loops (flattened rings) on a round knot, with two tails that widen and end in a V notch, falling outward. It sits higher, on the waistband, and closer to the cloth, so it no longer sticks out in profile.
+- **Mary Janes**: the cream patch on the toe is gone. Each shoe gets a dark strap over the instep with a small gold button on the outer side; the leather is warmer (`#764630`).
+- Studio 25 draw calls, ~95k tris. Walk checked (`?pose=walk&freeze=1.2`): no clipping.
+- Still open: the sheet's straw-weave texture, its taller cream socks with a turned cuff, and the face/hair (not touched in this pass).

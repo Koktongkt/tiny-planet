@@ -103,13 +103,17 @@ const PAINT = `
     } else if (ty == 7) { // shirt: small V neckline
       float v = front * aa((y - uY.y + .022) - ax * 1.3);
       torso = mix(torso, uSkin, v * (1. - neck));
-    } else if (ty == 9) { // opt-in pinafore: square bib, parallel shoulder straps and a lower back
-      float bibTop = uZ.x - .002;
+    } else if (ty == 9) { // pinafore (Hana): square bib below the collar, straps running straight down front and back,
+      // the blouse showing between the straps at the back down to a narrow waistband (the bow sits on it)
+      float bibTop = uZ.x - .012;
       float bib = front * aa(uO.w - ax) * aa(bibTop - y);
-      float backBib = back * aa(uZ.x - .016 - y);
-      float straps = aa(.0085 - abs(ax - uO.w + .008)) * aa(y - uY.x);
-      float side = aa(uZ.x - .025 - y);
-      torso = mix(uTop, uBottom, max(max(waist, side), max(max(bib, backBib), straps)));
+      float straps = aa(.0080 - abs(ax - uO.w + .008)) * aa(y - uY.x);
+      float side = aa(bibTop - .008 - y) * (1. - back);
+      float band = aa(uY.x + .010 - y);
+      torso = mix(uTop, uBottom, max(max(waist, max(side, band)), max(bib, straps)));
+      float seam = front * aa(.0009 - abs(y - bibTop + .0035)) * aa(uO.w - .004 - ax);   // stitched bib top
+      seam = max(seam, aa(.0009 - abs(y - uY.x - .010)) * (1. - front * aa(uO.w - ax)));   // waistband edge beside the bib
+      torso = mix(torso, uBottom*.74, seam * .8);
     } else if (ty == 8) { // open jacket (Hoshino), laid out from his golden sheet in t = 0 (neck) .. 1 (hem):
       // a near-straight opening shows the shirt collar and a 4-button vest; big notch lapels break at t .58; two brown
       // buttons on his right front; rounded flap pockets at t .62-.92; back collar band, centre seam and waist fold.
@@ -724,7 +728,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
         <group position={[X.knot?.[0] ?? 0.012, S.neckY + 0.008 - chestY + (X.knot?.[1] ?? 0), 0.036 + 0.02 * S.hc + (X.knot?.[2] ?? 0)]} scale={X.knot?.[3] ?? 1}><M geo={G.scarfKnot} mat={cel(cfg.scarf)} />
           <group ref={set('scarf')}>{(X.tails ?? [-0.4, 0.35]).map(a => <M key={a} geo={X.tailGeo ?? G.scarfTail} mat={cel(cfg.scarf)} rotation={[X.tailX ?? 0.2, 0, a]} position={[0, -0.004, 0.004]} />)}</group></group></>}
       {o.type === 'sailor' && <group position={[0, S.neckY - 0.03 - chestY, S.chest[1].z * 0.95]}><M geo={G.scarfKnot} mat={cel(o.acc ?? '#d9455b')} scale={0.6} /><group ref={set('scarf')}>{[-0.3, 0.3].map(a => <M key={a} geo={G.scarfTail} mat={cel(o.acc ?? '#d9455b')} rotation={[0.15, 0, a]} scale={0.7} />)}</group></group>}
-      {(o.type === 'overalls' || o.type === 'pinafore') && [-1, 1].map(x => <M key={x} geo={G.tiny} mat={cel('#f2d27a')} position={[x * ((o.bibW ?? 0.031) - (o.type === 'pinafore' ? 0.008 : 0)), S.chestY + (o.type === 'pinafore' ? 0.002 : 0.012) - chestY, S.chest[1].z * 0.93 + S.chest[0].z]} outline={false} />)}
+      {(o.type === 'overalls' || o.type === 'pinafore') && [-1, 1].map(x => <M key={x} geo={G.tiny} mat={cel('#f2d27a')} position={[x * ((o.bibW ?? 0.031) - (o.type === 'pinafore' ? 0.008 : 0)), S.chestY + (o.type === 'pinafore' ? -0.006 : 0.012) - chestY, S.chest[1].z * 0.93 + S.chest[0].z]} outline={false} />)}
       {cfg.satchel && !X.strap && <mesh position={[0, S.chestY - 0.01 - chestY, -0.002]} rotation={[0.05, 0, -0.72]} material={cel('#8a5a3c')}><torusGeometry args={[S.chest[1].x * 1.26, 0.0035, 6, 40]} /></mesh>}
       {cfg.satchel && X.strap && <group position={[X.strap[5] ?? 0, S.chestY - 0.01 - chestY + X.strap[2], X.strap[4] ?? 0]} rotation={[0, 0, X.strap[0]]}>{/* ext.strap [tilt, radius, y, depth, z, x]: a cross-body loop over the shoulder down to the bag */}
         <mesh rotation={[0, Math.PI / 2, 0]} scale={[X.strap[3], 1, X.strap[6] ?? 1]} material={cel(X.strapC ?? '#8a5a3c')}><torusGeometry args={[X.strap[1], 0.0045, 6, 40]} /></mesh></group>}
