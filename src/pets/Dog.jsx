@@ -1,7 +1,7 @@
-// Pip, her dog. Follows her whenever she's outside: loose-distance follow with walk / trot / run gaits, steering
+// Pip, her dog. Lives in the cottage yard or follows her on adventures: loose-distance follow with walk / trot / run gaits, steering
 // on the sphere around trees, rocks and houses (the world's own collider list), sniffing stops, chasing butterflies
 // and little birds, barking at sheep, rolling in the grass, splashing in the lake, digging (sometimes something
-// turns up to gather), fetch (E), tail wag by mood, sitting when she stops, and waiting by the door while she's in.
+// turns up to gather), fetch (E), tail wag by mood, and independent kennel, garden and gate activities.
 import * as THREE from 'three'
 import { startAct } from '../act.js'
 import React, { useEffect, useMemo, useRef, Suspense, lazy } from 'react'
@@ -10,6 +10,7 @@ import { Quadruped, newPet, POSE0 } from './Quadruped.jsx'
 import { rideSeat, sitInCrate, placeAtSeat, hopOffSpot, hopArc, hopPose, hopFrom, HOP_S, RIDE_SCALE, SEAT_LIFT } from './petRide.js'
 import { HOME } from '../home/state.js'
 import { DOG_BOWL } from '../home/yard.js'
+import { DOG_YARD, YARD_STATES, IN_DOGHOUSE, yardActivity, yardIntent } from './dogYard.js'
 import { inYard, routeDogYard, resolveFence } from '../home/fenceWorld.js'
 import { DOG_RADIUS } from '../home/fence.js'
 import { onHouse } from '../world/village.js'
@@ -95,17 +96,41 @@ if (typeof window !== 'undefined') window.__dogBowl = BOWLD
 export function Dog() {
   const st = useMemo(() => newPet(), []), root = useRef(), rig = useRef(), stickW = useRef(), stickM = useRef(), crit = useRef(), bub = useRef(), puff = useRef(), drops = useRef(), hearts = useRef(), dugRefs = useRef([]), bowlR = useRef()
   const D = DOG
-  const go = (s, dur, x = {}) => { D.state = s; D.t = 0; D.dur = dur; Object.assign(D, x) }
+  const yard = useMemo(() => ({
+    ...Object.fromEntries(['side', 'scarecrow', 'porch', 'bed', 'gate', 'gateOut'].map(k => [k, onHouse(0, ...DOG_YARD[k])])),
+    garden: DOG_YARD.garden.map(p => onHouse(0, ...p)),
+  }), [])
+  const go = (s, dur, x = {}) => { D.state = s; D.t = 0; D.dur = dur; if (s === 'yardGate') { D.gateWait = 0; D.lastYard = s } Object.assign(D, x) }
+  const chooseYard = (away, spawn = false) => {
+    const preview = spawn && q.get('dogyard')
+    const next = ({ side: 'yardSide', garden: 'yardPlay', sleep: 'yardToBed' })[preview] || yardActivity(D.lastYard, away)
+    D.lastYard = next; D.afterYard = null; D.route = null; D.critter.on = false; D.stick.mode = 'none'; D.throws = 0
+    D.yardSpot = Math.random() < 0.5 ? yard.scarecrow : yard.garden[Math.floor(Math.random() * yard.garden.length)]
+    if (spawn) {
+      D.speed = 0
+      D.n.copy(next === 'yardToBed' ? yard.bed : next === 'yardPlay' ? D.yardSpot : yard.side)
+      tan(D.n, (next === 'yardToBed' ? yard.porch : HOME.outN).clone().sub(D.n), D.f)
+    }
+    go(spawn && next === 'yardToBed' ? 'yardSleep' : next, 10 + Math.random() * 12)
+  }
+  const wakeFor = (state, dur) => { D.afterYard = { state, dur }; go('yardExit', 999) }
   useMemo(() => {
-    HOME.onExit = () => { go('greet', 1.6); D.mood = Math.min(1, D.mood + 0.3) }
+    HOME.onExit = () => {
+      if (D.forced) return
+      // The iris is closed here. Vary his location without a visible teleport;
+      // do not teleport him across a gate if he was left outside the yard.
+      if (inYard(D.n)) chooseYard(false, true)
+      else go('follow', 0)
+      D.mood = Math.min(1, D.mood + 0.3)
+    }
     HOME.near.push((consider, pp) => {
       if (HOME.inside || HOME.busy) return
       const P = HOME.P; if (!P) return
       const d = angTo(D.n, P.n) * R
       const bn = bowlN(); if (bn && D.state !== 'eat') consider({ kind: 'ext', id: 'dogbowl', at: (out) => atPlanet(surf(bn, out), 0.15)(out), icon: 'fish', verb: BOWLD.full ? 'Pip\'s bowl is' : 'Feed', name: BOWLD.full ? 'full' : D.name, act: feedDog }, pp.distanceTo(surf(bn, _a)), 0.36)
-      if (FETCHING.has(D.state) || D.stick.mode === 'fly') return
+      if (FETCHING.has(D.state) || IN_DOGHOUSE.has(D.state) || D.stick.mode === 'fly') return
       // round6: the default near Pip is a small 'Pet' chip; the stick is only offered sometimes, as a second small chip
-      const fetchOK = fetchOffered(P)
+      const fetchOK = (FETCH_DBG || !inYard(D.n)) && fetchOffered(P)
       if (d >= 0.42) petLeft(DREST, performance.now())
       if (d < 0.42) { const throwO = { verb: D.throws ? 'Throw again' : 'Throw stick', icon: 'wood', key: 'F', act: throwStick }
         const quiet = petOffer(DREST, { asking: D.state === 'greet' || D.state === 'sitWait', stillMs: STILL.ms, now: performance.now() }) === 'quiet', qs = quiet ? '~q' : ''
@@ -115,7 +140,7 @@ export function Dog() {
     })
   }, [])
   function petDog() { const P = HOME.P; petLeft(DREST, performance.now()); startAct('pet', { dur: 1.3, item: 'dog' }); D.route = null; D.petCD = 6; D.mood = Math.min(1, D.mood + 0.25); go('petted', 2.6); burst(hearts.current, 5); toast(`${D.name} leans into your hand, tail going ♥`, 'hand'); window.__lastAct = { kind: 'dog', t: performance.now() } }
-  function feedDog() { if (BOWLD.full) { toast(`${D.name}'s bowl is already full.`, 'fish', 1800); return } startAct('feed', { dur: 1.3 }); setTimeout(() => { BOWLD.full = 1; puff.current?.emit(0, 0, 0) }, 650); D.route = null; D.stick.mode = 'none'; D.throws = 0; go('eat', 25); toast(`You fill ${D.name}'s bowl — he comes running, tail a blur!`, 'fish', 2600) }
+  function feedDog() { if (BOWLD.full) { toast(`${D.name}'s bowl is already full.`, 'fish', 1800); return } startAct('feed', { dur: 1.3 }); setTimeout(() => { BOWLD.full = 1; puff.current?.emit(0, 0, 0) }, 650); D.route = null; D.stick.mode = 'none'; D.throws = 0; if (IN_DOGHOUSE.has(D.state)) wakeFor('eat', 25); else go('eat', 25); toast(`You fill ${D.name}'s bowl — he comes running, tail a blur!`, 'fish', 2600) }
   function throwStick() { startAct('cast', { dur: 0.7, sound: 'cast' })
     const P = HOME.P, s = D.stick
     s.a.copy(P.n); let dist = 1.6 + Math.random() * 0.6
@@ -124,8 +149,8 @@ export function Dog() {
   }
   // spawn by the door / near her
   if (!D.init && HOME.outN && HOME.P) { D.init = true; HOME.dogN = D.n
-    if (HOME.inside) { D.n.copy(HOME.outN); go('wait', 999) } else { D.n.copy(HOME.P.n).addScaledVector(HOME.P.fwd, -0.5 / R).normalize() }
-    tan(D.n, HOME.homeN.clone().sub(D.n), D.f)
+    if (HOME.inside || inYard(HOME.P.n)) chooseYard(false, true)
+    else { D.n.copy(HOME.P.n).addScaledVector(HOME.P.fwd, -0.5 / R).normalize(); tan(D.n, HOME.P.n.clone().sub(D.n), D.f) }
     if (FORCE === 'splash') { const P = HOME.P, L = ZONES.lake, lc = new THREE.Vector3(L.x, L.y, L.z); let b = 2.2; while (waterAt(around(lc, L.r * 1.18, b)) && b < 8.4) b += 0.3; P.n.copy(around(lc, L.r * 1.18, b)) /* first dry bank from today's bearing (new world: 2.2 is the river inlet) */; tan(P.n, lc.clone().sub(P.n), P.fwd) }
     if (FORCE) { const P = HOME.P; D.n.copy(P.n).addScaledVector(P.fwd, 0.55 / R).addScaledVector(_s.crossVectors(P.n, P.fwd), 0.2 / R).normalize(); tan(D.n, P.n.clone().sub(D.n), D.f)
       if (DOGCAM) { P.n.copy(D.n).addScaledVector(D.f, -0.9 / R).normalize(); tan(P.n, D.n.clone().sub(P.n), P.fwd) }
@@ -148,7 +173,7 @@ export function Dog() {
     // bicycle crate: the GLB pet_seat, and only while she is actually mounted (same RIDE flag PlayerBike draws).
     // Placeholder bikes and a GLB that has not loaded yet have no empty, so he keeps following on the ground.
     const bk = window.__bike
-    const seat = D.forced ? null : rideSeat(!!(bk && bk.RIDE.mounted), window.__bikeArt && window.__bikeArt.bike)
+    const seat = D.forced || (inYard(D.n) && !inYard(P.n)) || IN_DOGHOUSE.has(D.state) ? null : rideSeat(!!(bk && bk.RIDE.mounted), window.__bikeArt && window.__bikeArt.bike)
     if (seat) {
       if (!D.onBike) { D.onBike = 1; D.hop = 0; D.route = null; D.stick.mode = 'none'; D.critter.on = false; if (stickW.current) stickW.current.visible = false; if (stickM.current) stickM.current.visible = false; if (crit.current) crit.current.visible = false }
       D.state = 'onBike'; D.speed = 0; st.speed = sitInCrate(g, D.t); st.run = 0; st.ride = 1
@@ -176,10 +201,82 @@ export function Dog() {
     if (s.mode === 'ground') { stickW.current.position.copy(surf(s.n, _a)).addScaledVector(s.n, 0.012); stickW.current.quaternion.setFromUnitVectors(_y.set(0, 1, 0), s.n) }
     stickW.current.visible = s.mode === 'fly' || s.mode === 'ground'; stickM.current.visible = s.mode === 'mouth'
     // ---------- brain ----------
+    const intent = yardIntent(inYard(D.n), inYard(P.n), HOME.inside, HOME.gatePassable)
+    const oldIntent = D.yardIntent
+    D.yardIntent = intent
+    // Start following as she heads towards an open gate rather than waiting until she is already outside.
+    const leaving = intent === 'home' && !HOME.inside && HOME.gateOpen && herMoving &&
+      angTo(P.n, yard.gate) * R < 0.4 && P.fwd.dot(_a.copy(yard.gateOut).sub(yard.gate).normalize()) > 0.35
+    if (!D.forced) {
+      if (intent === 'stay' && oldIntent !== 'stay') {
+        D.route = null; D.critter.on = false; D.stick.mode = 'none'; D.throws = 0
+        if (IN_DOGHOUSE.has(D.state)) { if (D.state === 'yardExit') D.afterYard = { state: 'yardGate', dur: 8 } }
+        else go('yardGate', 8)
+      } else if ((intent === 'follow' || leaving) && YARD_STATES.has(D.state)) {
+        if (IN_DOGHOUSE.has(D.state)) { if (D.state !== 'yardExit') wakeFor('follow', 0); else if (D.afterYard?.state !== 'eat') D.afterYard = { state: 'follow', dur: 0 } }
+        else { D.route = null; go('follow', 0) }
+      } else if (intent === 'home' && oldIntent === 'stay' && D.state === 'yardGate') {
+        go('greet', 1.6)
+      } else if (intent === 'home' && !YARD_STATES.has(D.state) && (HOME.inside || oldIntent === 'return' || oldIntent === 'stay')) {
+        chooseYard(false)
+      } else if (intent === 'return' && HOME.inside && !YARD_STATES.has(D.state) && !['toDoor', 'wait'].includes(D.state)) go('toDoor', 999)
+      if (intent === 'stay' && !YARD_STATES.has(D.state) && !['eat', 'petted'].includes(D.state)) chooseYard(true)
+    }
     const S = D.state
-    const nearPick = (lim) => dHer < lim && !herMoving
-    if (HOME.inside && S !== 'wait' && S !== 'toDoor') go('toDoor', 999)
-    st.frozen = HOME.inside && S === 'wait' && D.t > 1.5 // sat by the door while she's inside, out of sight: pause the rig
+    st.frozen = HOME.inside && D.t > 1.5 && (S === 'yardSleep' || S === 'yardSide' || S === 'wait')
+    let kennel = false, kennelLift = 0
+    const activityDone = () => chooseYard(intent === 'stay')
+    if (S === 'yardSide') {
+      // Stay on the doghouse side of the entrance; then come with her if she walks away.
+      target = yard.side; spd = 0.9; arrive = 0.055
+      if (angTo(D.n, yard.side) * R < 0.09) { target = null; face = HOME.outN; still = true; g.tailWag = 1; g.headTilt = Math.sin(D.t * 1.2) * 0.12 }
+      if (!HOME.inside && dHer > 0.95 && intent === 'home') go('follow', 0)
+      else if (D.t > D.dur) activityDone()
+    } else if (S === 'yardPlay') {
+      if (!D.yardSpot) D.yardSpot = yard.scarecrow
+      if (angTo(D.n, D.yardSpot) * R > 0.09 && D.t < D.dur) { target = D.yardSpot; spd = 0.9; arrive = 0.07 }
+      else { face = yard.scarecrow; still = true; const play = D.t % 4; g.sniff = play < 2 ? 1 : 0; g.crouch = play < 2 ? 0.3 : 0; g.hop = play >= 2 ? Math.max(0, Math.sin(D.t * 8)) * 0.028 : 0; g.pawL = play >= 2 ? Math.max(0, Math.sin(D.t * 8)) * 0.5 : 0; g.tailWag = 1.1; g.tailSpeed = 14 }
+      if (D.t > D.dur) activityDone()
+    } else if (S === 'yardGate') {
+      target = yard.gate; spd = 1.45; arrive = 0.045
+      if (angTo(D.n, yard.gate) * R < 0.075) { target = null; face = yard.gateOut; still = true; g.sit = 1; g.headTilt = Math.sin(D.t * 1.2) * 0.15; g.tailWag = 0.2; D.gateWait = (D.gateWait || 0) + dt }
+      else D.gateWait = 0
+      if ((D.gateWait || 0) > D.dur || D.t > D.dur + 12) { D.gateWait = 0; activityDone() }
+    } else if (S === 'yardToBed') {
+      target = yard.porch; spd = 0.85; arrive = 0.03
+      if (angTo(D.n, yard.porch) * R < 0.045) { D.n.copy(yard.porch); D.speed = 0; go('yardEnter', 999) }
+      else if (D.t > 14) activityDone()
+    } else if (IN_DOGHOUSE.has(S)) {
+      // Only these controlled centerline motions may enter the kennel collider.
+      // Walk through the actual opening, settle on the cushion, and exit via the same opening.
+      kennel = true; const dest = S === 'yardExit' ? yard.porch : yard.bed
+      const dist = angTo(D.n, dest) * R
+      if (S === 'yardTurn') {
+        D.speed = 0; g.crouch = 0.35
+        const want = tan(D.n, _a.copy(yard.porch).sub(D.n), _a)
+        const turn = Math.atan2(_x.crossVectors(D.f, want).dot(D.n), D.f.dot(want))
+        D.f.applyAxisAngle(D.n, Math.sign(turn) * Math.min(Math.abs(turn), dt * 5))
+        if (Math.abs(turn) < 0.08) go('yardSleep', 15 + Math.random() * 15)
+      } else if (S === 'yardSleep') {
+        D.speed = 0; D.n.copy(yard.bed); tan(D.n, _a.copy(yard.porch).sub(D.n), D.f)
+        g.lie = 1; g.eyes = 0; g.tongue = 0; g.mouth = 0; g.headPitch = 0.24; g.tailWag = 0.02; g.tailUp = 0.15
+        if (D.t > D.dur) wakeFor('yardResume', 0)
+      } else {
+        const step = Math.min(1, 0.4 * dt / Math.max(dist, 1e-6))
+        if (dist > 0.002) {
+          const want = tan(D.n, _a.copy(dest).sub(D.n), _a)
+          const turn = Math.atan2(_x.crossVectors(D.f, want).dot(D.n), D.f.dot(want))
+          D.f.applyAxisAngle(D.n, Math.sign(turn) * Math.min(Math.abs(turn), dt * 6))
+          D.speed = 0; g.crouch = 0.45
+          if (Math.abs(turn) < 0.25) { D.n.lerp(dest, step).normalize(); D.speed = 0.4 }
+        }
+        else { D.n.copy(dest); D.speed = 0
+          if (S === 'yardEnter') go('yardTurn', 999)
+          else { const next = D.afterYard; D.afterYard = null; if (next && next.state !== 'yardResume') go(next.state, next.dur); else activityDone() }
+        }
+      }
+      kennelLift = 0.055 * THREE.MathUtils.clamp(1 - angTo(D.n, yard.bed) * R / 0.29, 0, 1)
+    }
     if (S === 'toDoor') { target = HOME.outN; spd = 1.4; if (angTo(D.n, HOME.outN) * R < 0.1) go('wait', 999) }
     else if (S === 'wait') { if (!HOME.inside && !D.forced) go('greet', 1.4); face = _t.copy(HOME.homeN); const long = D.t > 8; g.sit = long ? 0 : 1; g.lie = long ? 1 : 0; g.headPitch = long ? 0.25 : -0.15; g.tailWag = 0.12; g.tailUp = 0.2; g.tongue = 0; g.mouth = 0; g.earBack = long ? 0.35 : 0; if (Math.sin(D.t * 0.7) > 0.95) { g.headTilt = 0.4; g.earBack = -0.2 } }
     else if (S === 'greet') { face = P.n; g.hop = Math.abs(Math.sin(D.t * 9)) * 0.06; g.tailWag = 1.4; g.tailSpeed = 20; g.tongue = 1; g.mouth = 0.5; g.headPitch = -0.3; if (D.t > D.dur) go('follow', 0) }
@@ -227,7 +324,7 @@ export function Dog() {
       if (!TALK.open && !D.forced) go('follow', 0) }
     else if (S === 'petted') { face = P.n; g.sit = 1; g.eyes = 0.15; g.headPitch = -0.4; g.headTilt = Math.sin(D.t * 2) * 0.35; g.tailWag = 1.5; g.tailSpeed = 20; g.tongue = 1; g.mouth = 0.6; g.earBack = 0.5; if (D.t > D.dur) go('sit', 999) }
     else if (S === 'sit' || S === 'lie') { face = P.n; g.sit = S === 'sit' ? 1 : 0; g.lie = S === 'lie' ? 1 : 0; g.headTilt = Math.sin(D.t * 0.8) > 0.9 ? 0.35 : 0; g.tailWag = 0.35 + 0.6 * D.mood; if (D.ex > 1.2) { g.pant = 1; g.tongue = 1; g.mouth = 0.7 } if (herMoving && dHer > 0.45 && !D.forced) go('follow', 0); if (D.t > 7 && S === 'sit' && !D.forced && D.ex < 1) go('lie', 999) ; D.idleT += dt }
-    if (D.state === 'follow') { // ---------- the default: keep a loose distance, choose little side-quests ----------
+    if (D.state === 'follow' && !kennel) { // ---------- the default: keep a loose distance, choose little side-quests ----------
       const side = _s.crossVectors(P.n, P.fwd); if (Math.random() < dt * 0.05) D.side *= -1
       const slot = _t.copy(P.n).addScaledVector(P.fwd, -0.36 / R).addScaledVector(side, D.side * 0.24 / R).normalize()
       if (inYard(slot) !== inYard(P.n) || !sameSide(slot, P.n) || dogBlocked(slot, -0.08)) slot.copy(P.n) // her back is to the water: just come to her
@@ -242,7 +339,7 @@ export function Dog() {
       if (D.state === 'follow' && D.decT < 0) chooseQuest(herMoving)
     }
     if ((D.state === 'sit' || D.state === 'lie') && !D.forced && D.t > 2.5 && D.decT < 0) chooseQuest(false)
-    if (TALK.open && D.state !== 'talkSit' && !FETCHING.has(D.state) && D.state !== 'wait' && D.state !== 'toDoor' && dHer < 3.5 && !D.forced) go('talkSit', 999)
+    if (intent === 'follow' && TALK.open && D.state !== 'talkSit' && !FETCHING.has(D.state) && D.state !== 'wait' && D.state !== 'toDoor' && dHer < 3.5 && !D.forced) go('talkSit', 999)
     // weighted random side-quests with per-kind cooldowns, so it never settles into a loop
     function chooseQuest(moving) { D.decT = 1.1 + Math.random() * 0.8; if (Math.random() > (moving ? 0.16 : 0.24)) return
       const now = D.clock, cd = D.cd, W = moving ? { trail: 1.1, chase: 0.7, dawdle: 0.55, explore: 0.3, dig: 0.2, roll: 0 } : { dig: 0.9, trail: 0.7, roll: 0.55, chase: 0.6, explore: 0.5, dawdle: 0 }
@@ -268,7 +365,7 @@ export function Dog() {
     // ---------- steering on the sphere (seek + collider avoidance) ----------
     // ---------- her fenced yard: the gate is the only way through, so a goal across the fence goes via the gate ----------
     // Prioritize following her across the yard boundary, even if she stops just beyond it.
-    if (!D.forced && !HOME.inside && inYard(D.n) !== inYard(P.n) && !FETCHING.has(D.state) && D.state !== 'eat') {
+    if (!D.forced && !kennel && !HOME.inside && intent !== 'stay' && !YARD_STATES.has(D.state) && inYard(D.n) !== inYard(P.n) && !FETCHING.has(D.state) && D.state !== 'eat') {
       if (D.state !== 'follow') go('follow', 0)
       target = P.n; face = null; spd = 1.4; g.sit = 0; g.lie = 0
     }
@@ -284,6 +381,7 @@ export function Dog() {
         const r2 = D.route; if (r2) { if (angTo(D.n, r2.A) * R < 0.1) { r2.phase = 1; r2.t0 = D.clock; r2.d0 = angTo(r2.A, r2.B) * R } else { target = r2.A; spd = Math.max(spd, 1.1); arrive = 0.04 } } }
       else if (rt && rt.phase === 0) D.route = null }
     const crossing = D.route && D.route.phase === 1, jumpX = crossing && D.route.g.kind === 'jump'
+    if (!kennel) {
     let moveSpd = 0; const CL = nearColliders(D.n, dt)
     if (target) { const d = angTo(D.n, target) * R
       if (d > arrive) { const want = tan(D.n, _a.copy(target).sub(D.n), _a)
@@ -304,13 +402,14 @@ export function Dog() {
     for (const cl of CL) { const a = angTo(D.n, cl.n); if (a < cl.r) { const dd = tan(cl.n, D.n, _y); D.n.copy(cl.n).multiplyScalar(Math.cos(cl.r)).addScaledVector(dd, Math.sin(cl.r)).normalize() } }
     if (dHer < 0.18 && !HOME.inside && !crossing) D.n.addScaledVector(tan(D.n, _a.copy(D.n).sub(P.n), _a), 0.4 / R * dt).normalize()
     if (resolveFence(_prev, D.n, HOME.gatePassable, DOG_RADIUS)) D.speed *= 0.65
-    if (dHer > 7 && !HOME.inside && D.state !== 'wait' && inYard(D.n) === inYard(P.n)) { D.n.copy(P.n).addScaledVector(P.fwd, -1.2 / R).normalize(); if (inYard(D.n) !== inYard(P.n) || dogBlocked(D.n, -0.1) || !sameSide(D.n, P.n)) D.n.copy(P.n).addScaledVector(P.fwd, -0.3 / R).normalize(); if (inYard(D.n) !== inYard(P.n)) D.n.copy(P.n); D.route = null; tan(D.n, _a.copy(P.n).sub(D.n), D.f) } // lost? catch up off-screen
+    if (dHer > 7 && !HOME.inside && D.state !== 'wait' && !YARD_STATES.has(D.state) && inYard(D.n) === inYard(P.n)) { D.n.copy(P.n).addScaledVector(P.fwd, -1.2 / R).normalize(); if (inYard(D.n) !== inYard(P.n) || dogBlocked(D.n, -0.1) || !sameSide(D.n, P.n)) D.n.copy(P.n).addScaledVector(P.fwd, -0.3 / R).normalize(); if (inYard(D.n) !== inYard(P.n)) D.n.copy(P.n); D.route = null; tan(D.n, _a.copy(P.n).sub(D.n), D.f) } // lost? catch up off-screen
     tan(D.n, D.f, D.f)
     if (D.speed > 0.05 && Math.random() < dt * 0.3 && !wet) puff.current?.emit(1, 0.1, 0.12, [0, 0.005, -0.055])
+    }
     // ---------- gait + placement ----------
     st.speed = D.speed / DOG_CFG.s; st.run = D.speed > 1.9 ? 1 : 0; st.phase += dt * D.speed / (DOG_CFG.stride * DOG_CFG.s) * (st.run ? 1.1 : 1.5)
     const bnow = bowlN(); if (bnow && bowlR.current) { bowlR.current.position.copy(surf(bnow, _ga)); bowlR.current.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(bnow, BOWLD.away), bnow, BOWLD.away)); bowlR.current.children[0].visible = !!BOWLD.full; bowlR.current.visible = !HOME.inside }
-    root.current.position.copy(surf(D.n, _a)).addScaledVector(D.n, bridgeLift(D.n)); root.current.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(D.n, D.f), D.n, D.f))
+    root.current.position.copy(surf(D.n, _a)).addScaledVector(D.n, bridgeLift(D.n) + kennelLift); root.current.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(D.n, D.f), D.n, D.f))
   })
   return <>
     <group ref={root}>
