@@ -12,9 +12,9 @@ import { q } from '../../common.jsx'
 
 const SKIN = '#f5c49c', HAIR = '#483023', DRESS = '#bc8a6b', CREAM = '#fff1d9', SHOE = '#63452e'
 const HEAD_S = [0.975, 1.015, 1.02]
-const JAW = [0.018, -0.030, 0.009, 0.029, 0.024, 0.033, 0.025]
-const CHIN = [-0.046, 0.013, 0.025, 0.014, 0.030, 0.018] // broad flat pad between the jaw corners
-const CHIN_LINE = [-0.0535, 0.013, 0.0016] // painted soft chin line (y, half-width, sag)
+const JAW = [0.018, -0.0270, 0.009, 0.029, 0.024, 0.033, 0.025]
+const CHIN = [-0.0430, 0.013, 0.025, 0.014, 0.030, 0.018] // broad flat pad between the jaw corners
+const CHIN_LINE = null // optional painted chin line [y, half-width, sag]; KT preferred none
 const Face = makeFace({ kind: 'kiko', shape: { headS: HEAD_S, cheek: JAW, chin: CHIN }, eyeS: 1.08, blush: 0.91, fy0: -0.058, hl2: 0.95, chin: CHIN_LINE })
 const OFF = new Float32Array(12)
 const STILL = q.has('still') && !q.has('life')
