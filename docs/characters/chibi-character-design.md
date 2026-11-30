@@ -721,3 +721,18 @@ Sheet / pass 1 / pass 2: [`ref/hana-pass2-compare.jpg`](ref/hana-pass2-compare.j
 - **Eyes**: `eyeS 1.18` (was 1.12) and `featOff.eyeDx 0.0020` (eyes and brows further apart).
 - **Smile**: `featOff.mouthW 1.32`.
 - **Arms**: `body.arm 1.08` (was 0.86), so the hands reach the top of the skirt as on the sheet.
+
+### Hana pass 3 (KT: bangs flat and following the sheet's fringe line, thinner outline; hands longer, covering more of the skirt; smile deeper)
+
+Sheet / pass 2 / pass 3: [`ref/hana-pass3-compare.jpg`](ref/hana-pass3-compare.jpg); face: [`ref/hana-pass3-face.jpg`](ref/hana-pass3-face.jpg).
+
+- **Shared helmet builder, new options** (her defaults unchanged; her renders re-checked against the pre-refactor shots, still only run-to-run noise):
+  - `front` (extra thickness over the forehead, default 0.026)
+  - `lip` (radius of the rolled tip edge, which also sets the width of its ink line, default 0.0033)
+  - `tipPow` (null = round scallop tips; a number gives pointed tips, the edge rising as |u|^tipPow across a lock)
+- **Hana's bangs**: flat on the forehead (`front 0.010`, lock bulge 0.006, `tuck 0.95`) with pointed tips (`tipPow 1.35`) and a thin edge line (`lip 0.0015`). The six fringe locks follow the sheet's line:
+  - a small part just left of centre (the tip there sits highest, 0.0105)
+  - the edge stepping down toward the temples (0.008, then the outer locks longest at 0.003)
+  - the outer locks sweep into the side locks.
+- **Arms**: `body.arm 1.26` (was 1.08): the hands hang about a third of the way down the skirt. Walk checked, no clipping.
+- **Smile**: new `featOff.mouthH` (depth scale of the open mouth, default 1); Hana 1.45, tongue scaled with it.

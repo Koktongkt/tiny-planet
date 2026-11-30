@@ -64,12 +64,14 @@ export function makeHairMat(skin, hair, band, uOff, shade = [0.68, 0.55, 0.5], s
 // Returns a geometry with aSkin (lock grooves + the ink line along the fringe tips).
 //   locks [[a0, a1, tipY, rise, bulge, slope]], baseY(t) edge where no lock reaches, RH / HC shell ellipsoid, tuck,
 //   fl / flBack: the curled lobe at the sides / back.
-export function helmetGeo({ headSDF, locks: LOCKS, baseY, RH, HC, tuck: TUCK, fl: FL, flBack: FL_BACK, NT = 18, NL = 5 }) {
+//   Optional (defaults = hers): front 0.026 (extra thickness over the forehead), lip 0.0033 (radius of the rolled tip edge,
+//   which also sets the width of its ink line), tipPow (null = round scallop tips; a number gives pointed tips, y ~ |u|^tipPow).
+export function helmetGeo({ headSDF, locks: LOCKS, baseY, RH, HC, tuck: TUCK, fl: FL, flBack: FL_BACK, NT = 18, NL = 5, front: FRONT = 0.026, lip = 0.0033, tipPow = null }) {
   const ss = sm
   function edge(a) {
     let y = baseY(Math.abs(a)), bulge = 0, groove = 1
     for (const [a0, a1, tip, rise, bu, sl = 0] of LOCKS) { if (a < a0 || a > a1) continue
-      const u = (a - a0) / (a1 - a0) * 2 - 1, c = Math.sqrt(Math.max(0, 1 - u * u)), ly = tip + rise * (1 - c) + sl * u
+      const u = (a - a0) / (a1 - a0) * 2 - 1, c = Math.sqrt(Math.max(0, 1 - u * u)), ly = tip + rise * (tipPow == null ? 1 - c : Math.abs(u) ** tipPow) + sl * u
       bulge = Math.max(bulge, bu * Math.sqrt(c)) // pass 4: the fullest lock at this azimuth, so the shell has no ridge where locks hand over
       if (ly < y) { y = ly; groove = ss(0.62, 0.98, Math.abs(u)) } }
     return [y, bulge, groove]
@@ -81,12 +83,12 @@ export function helmetGeo({ headSDF, locks: LOCKS, baseY, RH, HC, tuck: TUCK, fl
     return th <= a ? 0 : w * Math.sqrt(Math.max(0, 1 - u * u))
   }
 
-  const pos = [], idx = [], gro = [], rho = 0.0033, cols = [], NA = AZ.length
+  const pos = [], idx = [], gro = [], rho = lip, cols = [], NA = AZ.length
   for (let i = 0; i < NA; i++) { const a = AZ[i], t = Math.abs(a), sa = Math.sin(a), ca = Math.cos(a)
     const [yE, bulge, groove] = edge(a), thE = Math.acos(Math.min(0.97, Math.max(-0.97, (yE - HC[1]) / RH[1]))), col = [], cg = []
     const P = (th) => { let st = Math.sin(th); const ct = Math.cos(th), w = ss(0.55, 1.3, th), front = ss(1.2, 0.2, t) * ss(0.55, 1.3, th) /* pass 4: by polar angle, so neighbouring locks meet without a ridge up to the crown */
       if (th > Math.PI / 2) st = 1 - 0.42 * (1 - st) // below the equator the hair hangs straight down instead of hugging the jaw
-      const r = 1 + 0.026 * front + bulge * w, rh = r + flare(t, th, thE), Q = [HC[0] + RH[0] * st * sa * rh, HC[1] + RH[1] * ct * r, HC[2] + RH[2] * st * ca * rh]
+      const r = 1 + FRONT * front + bulge * w, rh = r + flare(t, th, thE), Q = [HC[0] + RH[0] * st * sa * rh, HC[1] + RH[1] * ct * r, HC[2] + RH[2] * st * ca * rh]
       // pass 4: the fringe tips come down onto the forehead (no see-through gap under the bangs, so no stray ink lines)
       const tk = TUCK * ss(thE - 0.2, thE, th) * ss(1.06, 0.72, t) /* only the tip curls in (a wider band makes flaps where locks hand over) */; if (tk <= 0) return Q
       const d = [Q[0] - HC[0], Q[1] - HC[1], Q[2] - HC[2]], L = Math.hypot(...d); d.forEach((v, i) => { d[i] = v / L })

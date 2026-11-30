@@ -12,7 +12,7 @@ import { q } from '../../common.jsx'
 const SKIN = '#f3bf98', PINK = '#ec8290', CREAM = '#fff0d9', CORAL = '#df6667', STRAW = '#efc477', RIBBON = '#c75355', COLLAR = '#fffaf1'
 const BALL = new THREE.SphereGeometry(1, 20, 14)
 const OFF = new Float32Array(12)
-const Face = makeFace({ kind: 'hana', eyeS: 1.18, blush: 0.93, featOff: { eyeDx: .0020, mouthW: 1.32 } })
+const Face = makeFace({ kind: 'hana', eyeS: 1.18, blush: 0.93, featOff: { eyeDx: .0020, mouthW: 1.32, mouthH: 1.45 } })
 const hairMat = makeHairMat(SKIN, PINK, '#f9a1a0', OFF, [.75, .49, .47])
 const hairInk = makeHairInk(OFF)
 const lathe = (rows, n = 48) => new THREE.LatheGeometry(rows.map(([r, y]) => new THREE.Vector2(r, y)), n)
@@ -22,21 +22,23 @@ const lathe = (rows, n = 48) => new THREE.LatheGeometry(rows.map(([r, y]) => new
 // (only a slight curl, no bob flare); the ears show between the side locks and the pigtails. Low pigtails behind the
 // ears stick out sideways, fluffy, ending in pointed tips, with a small tie at the root.
 // [a0, a1, tipY, rise, bulge, slope] (azimuth a: 0 = front, -x = her right / viewer's left)
-const LOCKS = [ // pass 2 (KT: too many layers): five broad fringe locks with shallow notches, so it reads as one layer
-  [-1.40, -1.04, -.034, .016, .012, .003],  // side lock framing the face, down to the cheek
-  [-1.10, -.42, .0060, .0080, .024, .0035],  // outer lock curving down over the temple
-  [-.62, -.12, .0085, .0065, .024, -.002],
-  [-.24, .24, .0075, .0050, .027, .0005],   // the big centre lock
-  [.12, .62, .0085, .0065, .024, .002],
-  [.42, 1.10, .0060, .0080, .024, -.0035],
-  [1.04, 1.40, -.034, .016, .012, -.003]]
+const LOCKS = [ // pass 3 (KT: flat, follow the sheet's fringe line, thin edge): pointed tips lying on the forehead,
+  // a small part just left of centre, the edge stepping down toward the temples into the side locks
+  [-1.40, -1.04, -.034, .016, .006, .003],  // side lock framing the face, down to the cheek
+  [-1.08, -.62, .0030, .0085, .006, .0050], // outer lock, longest, sweeping down at the temple
+  [-.66, -.28, .0080, .0080, .006, -.0015],
+  [-.31, .03, .0105, .0085, .006, .0020],   // the part sits at its left edge
+  [.00, .37, .0090, .0080, .006, -.0010],
+  [.34, .70, .0075, .0080, .006, .0015],
+  [.66, 1.08, .0030, .0085, .006, -.0050],
+  [1.04, 1.40, -.034, .016, .006, -.003]]
 const baseY = t => { let y = .036 + (-.004 - .036) * sm(.86, 1.12, t); y += (-.050 - y) * sm(1.32, 1.66, t); return y }
 const TIP = (() => { // a pointed lock: an egg pinched to a point at its lower end
   const g = new THREE.SphereGeometry(1, 16, 12), p = g.attributes.position
   for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y < 0 ? 1 + y * .88 : 1; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k) }
   g.computeVertexNormals(); return g })()
 function hairGeo() {
-  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0685, .0705, .0665], HC: [0, .003, -.005], tuck: .85, fl: .10, flBack: .07 })
+  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0685, .0705, .0665], HC: [0, .003, -.005], tuck: .95, fl: .10, flBack: .07, front: .010, lip: .0015, tipPow: 1.35 })
   const bits = [tagAW(hel, (x, y, z) => [3, sm(.03, -.04, y) * sm(-.01, .035, z)])] // the fringe and side locks ride spring 3
   for (const d of [-1, 1]) {
     const sp = d < 0 ? 0 : 1, R = [d * .068, -.036, -.012] // pigtail root, behind and below the ear
@@ -96,7 +98,7 @@ const HANA_MOTION = motionProfile(HER_MOTION, {
 const LIFE_OFF = q.has('still') && !q.has('life')
 export const HANA = {
   name: 'basket girl', age: 'kid', motion: HANA_MOTION,
-  body: { H: .79, head: 1.45, torso: 1.04, leg: .91, arm: 1.08, girth: 1.08, chestW: 1.06, bellyZ: .84, shX: 1.19, armA: .42,
+  body: { H: .79, head: 1.45, torso: 1.04, leg: .91, arm: 1.26, girth: 1.08, chestW: 1.06, bellyZ: .84, shX: 1.19, armA: .42,
     armR: [1.08,1.23,1.32], legR: 1.12, legX: 1.01, foot: 1.15, hand: 1.15, bootW: 1.28, bootH: 1.04, bootL: 1.01,
     anY: .036, footY: .015, soleY: .0012, cheek: CHEEK, midface: MIDFACE, midfaceFade: MID_FADE },
   hair: { style: 'chibi', c: PINK },
