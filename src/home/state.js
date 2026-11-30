@@ -14,7 +14,7 @@ export const wallH = (z) => { const k = Math.min(1, Math.max(0, (z - 0.5) / 0.65
 // filled by interior.jsx from the prop layout
 export const BLOCKS = []
 export const HOME = {
-  inside: false, fade: 0, busy: false, playerObj: null, roomObj: null,
+  inside: false, gateOpen: true, gatePassable: true, fade: 0, busy: false, playerObj: null, roomObj: null,
   hp: { x: 0.15, z: 0.62, yaw: 0.4, target: null }, // her room-local position / facing (yaw 0 faces +z)
   near: [], // [(consider, playerLocal) => void] proximity hooks registered by room / cat / dog
   colliders: [], homeN: null, doorN: null, outN: null, houseQ: null, GAME: null,

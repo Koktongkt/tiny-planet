@@ -7,18 +7,24 @@
 import * as THREE from 'three'
 import React, { useMemo } from 'react'
 import { R, height, place } from '../world.js'
-import { compose } from '../props/index.js'
+import { useFrame } from '@react-three/fiber'
+import { HOME } from './state.js'
+import { compose, makeProp } from '../props/index.js'
 import { mat } from '../props/items/exterior.js'
 import { YARD, HOME_S, COTTAGE, fenceRuns, yardGate } from './yard.js'
 
 const S = HOME_S
 // the yard composition, built in the house's own frame (the group it is mounted under: place(homeN, lift, 0))
-export function buildYard(homeN, onHouse, lift) {
+function yardFrame(homeN, onHouse, lift) {
   const H = place(homeN, lift, 0), inv = new THREE.Matrix4().compose(H.pos, H.q, new THREE.Vector3(1, 1, 1)).invert(), qi = H.q.clone().invert()
   // a frame on the ground at house-frame (x, z): position on the real surface, y = local up, facing yaw (house frame)
   const at = (x, z, yaw = 0, s = S, sink = 0.006) => { const n = onHouse(0, x, z), p = n.clone().multiplyScalar(R + height(n) - sink).applyMatrix4(inv), up = n.clone().applyQuaternion(qi).normalize()
     const f = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)); f.addScaledVector(up, -f.dot(up)).normalize(); const xx = new THREE.Vector3().crossVectors(up, f)
     return new THREE.Matrix4().makeBasis(xx, up, f).setPosition(p).multiply(new THREE.Matrix4().makeScale(s, s, s)) }
+  return at
+}
+export function buildYard(homeN, onHouse, lift) {
+  const at = yardFrame(homeN, onHouse, lift)
   const polar = (deg, r) => [Math.sin(deg * Math.PI / 180) * r, -Math.cos(deg * Math.PI / 180) * r]
   return compose((k) => {
     // the house (at the frame origin, on the house's own lift like every village house)
@@ -40,6 +46,7 @@ export function buildYard(homeN, onHouse, lift) {
     YARD.sprouts.forEach(([x, z], i) => k.use('sprout', at(x, z, i * 1.7)))
     // the crop corner (the beds themselves are the Stage B garden's, art/garden): path, watering can, bushes
     for (const [x, z, a] of YARD.gardenStones) k.use('stepStone', at(x, z, a, S * 0.8, 0.0))
+    k.use('scarecrow', at(...YARD.scarecrow))
     k.use('wateringCan', at(YARD.gardenCan[0], YARD.gardenCan[1], YARD.gardenCan[2]))
     YARD.gardenBushes.forEach(([x, z, sc], i) => k.use('flowerBush', at(x, z, i * 2.1, S * sc), { flowers: 3 }))
     // the yard fence: an oval of fence runs round everything (a post where each run starts, so joints aren't doubled)
@@ -50,13 +57,26 @@ export function buildYard(homeN, onHouse, lift) {
     })
     // the gate on the path, its posts in line with the fence; flowering bushes either side, outside
     const G = yardGate(), gy = Math.atan2(G.a[1] - G.b[1], G.b[0] - G.a[0]), gw = Math.hypot(G.b[0] - G.a[0], G.b[1] - G.a[1])
-    k.use('gate', at(G.c[0], G.c[1], gy), { w: gw / S - 0.07 })
+    k.use('gate', at((G.a[0]+G.b[0])/2, (G.a[1]+G.b[1])/2, gy), { w: gw / S - 0.06, part: 'posts' })
     for (const s of [-1, 1]) k.use('flowerBush', at(G.c[0] + s * (gw / 2 + 0.2), G.c[1] + 0.14, s, S * 0.85), { flowers: 3 })
   })
 }
 
 export function HomeExterior({ homeN, onHouse, lift }) {
   const obj = useMemo(() => buildYard(homeN, onHouse, lift), [])
-  return <primitive object={obj} />
+  const { pivot, leaf } = useMemo(() => {
+    const G = yardGate(), w = Math.hypot(G.b[0]-G.a[0],G.b[1]-G.a[1])/S - 0.06
+    const yaw = Math.atan2(G.a[1]-G.b[1],G.b[0]-G.a[0])
+    const pivot = new THREE.Group()
+    const frame = yardFrame(homeN, onHouse, lift)((G.a[0]+G.b[0])/2,(G.a[1]+G.b[1])/2,yaw)
+    frame.multiply(new THREE.Matrix4().makeTranslation(-w/2,0,0))
+    frame.decompose(pivot.position,pivot.quaternion,pivot.scale)
+    const leaf = makeProp('gate', { w, part:'leaf', open:0 })
+    leaf.rotation.y = HOME.gateOpen ? -Math.PI/2 : 0
+    pivot.add(leaf)
+    return { pivot, leaf }
+  }, [homeN, onHouse, lift])
+  useFrame((_, dt) => { leaf.rotation.y = THREE.MathUtils.damp(leaf.rotation.y, HOME.gateOpen ? -Math.PI/2 : 0, 15, dt); HOME.gatePassable = HOME.gateOpen && leaf.rotation.y < -1.38 })
+  return <><primitive object={obj} /><primitive object={pivot} /></>
 }
 export default HomeExterior

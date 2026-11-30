@@ -149,18 +149,38 @@ defineProp('fence', { name: 'Fence run', size: [0.6, 0.2, 0.06], tags: ['outdoor
 })
 // A little plank gate between two posts, hinged on the left and standing a bit open. opts: w, h, open (radians)
 defineProp('gate', { name: 'Garden gate', size: [0.36, 0.24, 0.06], tags: ['outdoor', 'fence'],
-  pal: { post: '#e9a062', cap: '#dd8f52', plank: '#f2b274', line: '#cf8a50', knob: '#f6c645' }, opts: { w: 0.3, h: 0.2, open: 0.55, shadow: false } }, (k, o) => {
+  pal: { post: '#e9a062', cap: '#dd8f52', plank: '#f2b274', line: '#cf8a50', knob: '#f6c645' }, opts: { w: 0.3, h: 0.2, open: 0.55, part: 'all', shadow: false } }, (k, o) => {
   const w = o.w, h = o.h
-  for (const s of [-1, 1]) { k.box([0.056, h + 0.04, 0.056], [s * (w / 2 + 0.03), (h + 0.04) / 2, 0], 'post', { r: 0.015, seg: 2 }); k.box([0.068, 0.026, 0.068], [s * (w / 2 + 0.03), h + 0.05, 0], 'cap', { r: 0.012, seg: 2 }) }
-  k.within(mat(-w / 2, 0.02, 0, -o.open), () => { // the leaf, turned about its hinge
+  if (o.part !== 'leaf') for (const s of [-1, 1]) { k.box([0.056, h + 0.04, 0.056], [s * (w / 2 + 0.03), (h + 0.04) / 2, 0], 'post', { r: 0.015, seg: 2 }); k.box([0.068, 0.026, 0.068], [s * (w / 2 + 0.03), h + 0.05, 0], 'cap', { r: 0.012, seg: 2 }) }
+  if (o.part !== 'posts') k.within(mat(o.part === 'leaf' ? 0 : -w / 2, 0.02, 0, -o.open), () => { // the leaf, turned about its hinge
     k.arch(w - 0.01, h - 0.07, 0.022, [w / 2, 0, 0], 'plank', { bevel: 0.006 })
     for (let i = 1; i < 4; i++) k.box([0.006, h - 0.04, 0.006], [w * i / 4, (h - 0.04) / 2 + 0.005, 0.013], 'line', { r: 0.002, out: false, hi: 0, seg: 1 })
     for (const y of [h * 0.25, h * 0.6]) k.ball([0.012, 0.012, 0.008], [w - 0.03, y, 0.016], 'knob', { out: false, lo: true })
   })
-  k.shadow(w + 0.1, 0.09)
+  if (o.part !== 'leaf') k.shadow(w + 0.1, 0.09)
 })
 
 // ---------- garden ----------
+// A little friendly straw guardian: warm wood, patched sage tunic and a broad floppy straw hat.
+defineProp('scarecrow', { name: 'Garden scarecrow', size: [0.34, 0.47, 0.18], tags: ['outdoor', 'garden'],
+  pal: { wood: '#96613e', straw: '#edc67c', hat: '#dba653', ribbon: '#ba7351', cloth: '#86aa83', patch: '#f2d4a1', face: '#f3d7a4', ink: '#614332' }, opts: { shadow: false } }, k => {
+  k.stick([0.017, 0.40], [0, 0.20, 0], 'wood', { lo: true })
+  k.box([0.30, 0.028, 0.034], [0, 0.24, 0], 'wood', { r: 0.009, seg: 1 })
+  k.box([0.14, 0.15, 0.073], [0, 0.205, 0.012], 'cloth', { r: 0.035, seg: 2 })
+  for (const side of [-1, 1]) {
+    k.box([0.11, 0.062, 0.064], [side*0.105, 0.238, 0.01], 'cloth', { r: 0.02, seg: 2, rot: [0,0,side*-0.10] })
+    for (let j=0;j<3;j++) k.box([0.048,0.011,0.014], [side*0.158,0.223+j*0.014,0.012], 'straw', { r: 0.004, seg: 1, out: false, rot:[0,0,side*(j-1)*0.16] })
+  }
+  k.box([0.041,0.043,0.008], [0.025,0.18,0.052], 'patch', { r: 0.006, seg: 1, rot:[0,0,-0.15], out:false })
+  k.ball([0.064,0.063,0.059], [0,0.326,0.016], 'face', { lo:true })
+  for (const side of [-1,1]) k.ball([0.007,0.009,0.005], [side*0.022,0.332,0.069], 'ink', { lo:true, out:false })
+  k.ball([0.012,0.005,0.005], [0,0.31,0.073], 'ink', { lo:true, out:false })
+  k.ball([0.117,0.016,0.08], [0,0.373,0.011], 'hat', { lo:true, rot:[0,0,-0.09] })
+  k.pill([0.057,0.054], [0,0.404,0.01], 'straw', { bevel:0.5, lo:true })
+  k.pill([0.059,0.011], [0,0.383,0.01], 'ribbon', { bevel:0.3, out:false, lo:true })
+  k.shadow(0.14,0.12)
+})
+
 // A chubby watering can (spout toward +x), for the crop beds. opts: tilt (radians, pouring)
 defineProp('wateringCan', { name: 'Watering can', size: [0.2, 0.14, 0.11], tags: ['outdoor', 'garden'], pal: { can: '#8fc3e8', band: '#6fa6d0', rose: '#f2b274', handle: '#6fa6d0' }, opts: { tilt: 0 } }, (k, o) => {
   k.within(mat(0, 0, 0, 0).multiply(new THREE.Matrix4().makeRotationZ(-o.tilt)), () => {
