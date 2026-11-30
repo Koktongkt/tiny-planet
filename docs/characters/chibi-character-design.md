@@ -663,3 +663,16 @@ The collar's top edge is lower (sides 0.106 -> 0.094, front 0.070 -> 0.062 in th
 
 - Sleeve cuffs: a flat turned-back band (lathe radius 0.0295, was a rounded 0.034 ring), KT: too rounded out.
 - Motion pass 1: see `chibi-animation-guide.md`, "Gonta (motion pass 1)".
+
+### Hana — first character-studio draft (awaiting KT review)
+
+Hana is the existing `basket girl` / flower picker. Studio URL:
+`?view=charstudio&dev=chibi-drafts&char=hana`. The shipped villager remains
+unchanged. Reference: KT's six-angle Hana turnaround (pink pigtails, straw
+sunhat with coral band, flower-pattern pinafore, cream blouse/socks, brown Mary
+Janes and a rear bow). The draft uses the locked jaw and MIDFACE, shared eye
+shader (eyeS 1.07, blush .93), shared bone rig, and a kid-scale motion profile.
+Head 1.45, H .79, torso 1.04, leg .91; no held prop in the review model.
+Hair, hat and the floral skirt are merged geometry, with printed petals conforming
+to the curved skirt. Pinafore painter is opt-in; previous outfit paths remain unchanged.
+No aesthetic approval claimed yet: confirm the silhouette and proportions before shipping.

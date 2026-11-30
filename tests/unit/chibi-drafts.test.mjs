@@ -62,3 +62,12 @@ test('Grandpa Ishi ships in the game as a lazy chunk (not through the drafts)', 
   assert.match(app, /<ChibiIshi st=\{st\}[^>]*scale=\{0\.995\}/) // her height, not the old villagers' 0.8
   assert.equal(/^import .*ChibiIshi/m.test(app), false) // never a static import (startup chunk)
 })
+
+test('Hana is a studio-only draft and maps to the existing flower picker', () => {
+  assert.equal(chibiDraftName('basket girl', ''), null)
+  assert.equal(chibiDraftName('hana', '?view=charstudio'), null)
+  assert.equal(chibiDraftName('basket girl', '?dev=chibi-drafts'), 'hana')
+  assert.equal(chibiDraftName('hana', '?view=charstudio&dev=chibi-drafts'), 'hana')
+  assert.equal(VILLAGERS.find(v => v.name === 'basket girl').outfit.type, 'apron')
+  assert.equal(src('App.jsx').includes('ChibiHana'), false)
+})
