@@ -373,3 +373,18 @@ Same body, face and hair as pass 1; only the outfit and arm length change. Studi
 - Second catchlight: new optional `makeFace({ hl2 })` (default 0, other faces unchanged), a small white dot low on
   the opposite side of the iris. Kiko uses `hl2: 0.95`.
 - Build and 397 unit tests pass; 20 draw calls.
+
+## Kiko — pass 5 (face shape from KT's sketch)
+
+KT rejected pass 4's narrow jaw ("no chin"). KT sketched the target outline: straight sides, tight rounded corners,
+a broad nearly flat bottom. One jaw ellipsoid always tapers, so the jaw is now two corner pads (`JAW` with x 0.018)
+plus a broad flat pad between them (`CHIN`) and a small forward chin tip (`lumps`), on the old head narrowed
+(width step 3 of KT's width ladder, `headS x 0.975`).
+
+- Ladders shown: width 0-3 on the old jaw; fullness 0-3; simple vs sketch shape at widths 2/3; slimming 0-3 of
+  "width 3 sketch B" (KT: too fat, no chin). KT picked slimming step 1, then asked for the chin forward and the
+  mouth lower. Moving the broad pad forward barely showed (it sits inside the cheeks), so a separate chin tip was added.
+- `HEAD_S [0.975, 1.015, 1.02]`, `JAW [0.018, -0.033, 0.009, 0.029, 0.024, 0.033, 0.025]`,
+  `CHIN [-0.049, 0.013, 0.025, 0.014, 0.030, 0.018]`, chin tip `[-0.053, 0.029, 0.017, 0.012, 0.022, 0.009]`.
+- Mouth 0.0055 lower than the shared position (Kiko only).
+- Build and 397 unit tests pass; 20 draw calls.
