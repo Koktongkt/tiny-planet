@@ -9,6 +9,7 @@ import React, { useMemo } from 'react'
 import { R, height, place } from '../world.js'
 import { useFrame } from '@react-three/fiber'
 import { HOME } from './state.js'
+import { RoofVisitor } from './RoofVisitor.jsx'
 import { compose, makeProp } from '../props/index.js'
 import { mat } from '../props/items/exterior.js'
 import { YARD, HOME_S, COTTAGE, fenceRuns, yardGate } from './yard.js'
@@ -77,6 +78,6 @@ export function HomeExterior({ homeN, onHouse, lift }) {
     return { pivot, leaf }
   }, [homeN, onHouse, lift])
   useFrame((_, dt) => { leaf.rotation.y = THREE.MathUtils.damp(leaf.rotation.y, HOME.gateOpen ? -Math.PI/2 : 0, 15, dt); HOME.gatePassable = HOME.gateOpen && leaf.rotation.y < -1.38 })
-  return <><primitive object={obj} /><primitive object={pivot} /></>
+  return <><primitive object={obj} /><primitive object={pivot} /><RoofVisitor homeN={homeN} /></>
 }
 export default HomeExterior

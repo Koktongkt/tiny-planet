@@ -33,7 +33,7 @@ export function startAudio(opts = {}) {
   const S = createSfx(ctx, E.sfx), H = hookGame(S)
   const D = window.__audio = { ctx, E, S, H, ticks: 0, tickMs: 0, tickMax: 0, buildMs: 0, mix: null, music: null, scene: null }
   // act.js blip(kind) asks play() first; anything else can call __tpAudio.sfx(name, { delay, vol, rate, pan })
-  window.__tpAudio = { ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx: (name, o) => S.play(name, o) }
+  window.__tpAudio = { ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx: (name, o) => S.play(name, o), roofChirp: E.roofChirp }
   S.warm()
 
   const applyMaster = (tc = 0.25) => {

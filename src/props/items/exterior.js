@@ -37,16 +37,97 @@ function clover(k, s = 1, lean = 1) {
 
 const hash = (n) => { const x = Math.sin(n * 12.9898 + 4.1414) * 43758.5453; return x - Math.floor(x) } // 0..1, stable per n
 
+// ---------- rooftop nest + its visiting songbird ----------
+defineProp('roofBird', { name: 'Little roof robin', size: [0.13, 0.17, 0.18], tags: ['outdoor', 'bird'],
+  pal: { plumage: '#779ca9', head: '#91b2b9', wing: '#5d899a', wingLight: '#759cab', tail: '#527987', belly: '#f8e7c8',
+    bib: '#ec9666', cheek: '#fff0d8', ink: '#473528', shine: '#fffaf0', beak: '#e7b76b', foot: '#bf8856' },
+  opts: { shadow: false, flight: false } }, (k,o) => {
+  k.ball([0.049,0.054,0.055],[0,0.058,-0.005],'plumage',{hi:0.16})
+  k.ball([0.039,0.038,0.028],[0,0.046,0.030],'belly',{out:false,hi:0.05})
+  k.ball([0.031,0.034,0.020],[0,0.077,0.041],'bib',{out:false,hi:0.07})
+  k.ball([0.041,0.039,0.041],[0,0.111,0.014],'head',{hi:0.11})
+  for(const side of [-1,1]){
+    k.ball([0.022,0.019,0.012],[side*0.024,0.103,0.043],'cheek',{out:false,lo:true,rot:[0,side*0.4,side*0.12]})
+    k.ball([0.009,0.010,0.006],[side*0.024,0.117,0.048],'ink',{out:false,lo:true,rot:[0,side*0.35,0]})
+    k.ball([0.0027,0.0031,0.0014],[side*0.024-0.002,0.120,0.0537],'shine',{out:false,lo:true})
+    if (!o.flight) {
+      k.ball([0.016,0.033,0.042],[side*0.041,0.061,-0.012],'wing',{rot:[-0.33,side*0.11,side*0.13],hi:0.10})
+      for(let i=0;i<2;i++)k.ball([0.008,0.010,0.026],[side*(0.051-i*0.002),0.058-i*0.011,-0.022-i*0.006],'wingLight',{lo:true,out:false,rot:[-0.30,0,side*0.1]})
+    }
+    k.box([0.006,0.018,0.006],[side*0.019,0.011,0.018],'foot',{r:0.002,seg:1,out:false})
+    for(const toe of [-1,0,1])k.box([0.004,0.004,0.012],[side*0.019+toe*0.003,0.0036,0.025],'foot',{r:0.0015,seg:1,out:false,rot:[0,toe*0.31,0]})
+  }
+  k.cone([0.011,0.019],[0,0.102,0.061],'beak',{n:12,rot:[PI/2,0,0],out:false})
+  for(let i=-1;i<=1;i++)k.ball([0.012,0.011,0.039],[i*0.014,0.071,-0.065],'tail',{lo:true,rot:[0.32,i*0.19,0],out:i===0})
+  k.ball([0.012,0.014,0.02],[-0.006,0.143,0.005],'head',{lo:true,rot:[-0.40,0,0.14],out:false})
+})
+// The flight wing is built around its shoulder pivot, +x extends outwards.
+defineProp('roofBirdWing', { name: 'Songbird flight wing', size: [0.09,0.03,0.075], tags: ['outdoor','bird'],
+  pal: { wing: '#5d899a', wingLight: '#759cab' }, opts: { shadow: false, side: 1 } }, (k,o) => {
+  const s=o.side
+  k.ball([0.043,0.009,0.027],[s*0.033,0,-0.007],'wing',{lo:true,rot:[0,s*0.30,0]})
+  for(let i=0;i<3;i++) k.ball([0.025,0.0045,0.009],[s*(0.047-i*0.011),0,-0.024-i*0.005],'wingLight',{lo:true,out:false,rot:[0,s*0.35,0]})
+})
+
+defineProp('roofNest', { name: 'Woven rooftop nest', size: [0.32,0.24,0.30], tags: ['outdoor', 'garden', 'bird'],
+  pal: { bark: '#a5764d', barkDark: '#94613d', twig: '#c69a65', twigLight: '#e0b77f',
+    lining: '#b48b59', straw: '#eed1a1', leaf: '#8dab5a', egg: '#c3dbd9', speck: '#85b0b2' },
+  opts: { bird: false, eggs: true, shadow: false } }, (k,o) => {
+  const profile = [[0,0.002],[0.045,0.004],[0.094,0.012],[0.122,0.031],[0.142,0.052],[0.149,0.071],[0.143,0.079],[0.131,0.079],[0.117,0.064],[0.09,0.039],[0.052,0.027],[0,0.027]]
+  const bowl=new THREE.LatheGeometry(profile.map(([x,y])=>new THREE.Vector2(x,y)),36)
+  const p=bowl.attributes.position
+  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),r=Math.hypot(x,z),a=Math.atan2(z,x);p.setX(i,x*(1+0.025*Math.sin(a*3)));p.setY(i,p.getY(i)+0.0035*(r/0.149)**2*Math.sin(a*3+0.4));p.setZ(i,z*0.93)}
+  bowl.computeVertexNormals();k.add(bowl,[0,0,0],'barkDark',{hi:0.10})
+  const twig=(pts,r,c,steps=15)=>k.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),steps,r,5,false),[0,0,0],c,{out:false,hi:0.12})
+  for(let ring=0;ring<5;ring++){
+    const base=[0.110,0.128,0.140,0.152,0.153][ring], y=0.019+ring*0.013
+    for(let j=0;j<5;j++){
+      const a0=j*2*PI/5+ring*0.75, span=1.25+hash(j+ring*7)*0.46, pts=[]
+      for(let n=0;n<=9;n++){const a=a0+n*span/9, rr=base+0.004*Math.sin(a*5+ring)+0.002*Math.cos(a*8+j)
+        pts.push([Math.cos(a)*rr,y+0.004*Math.sin(a*4+ring*1.2)+0.002*Math.cos(a*7),Math.sin(a)*rr*0.93])}
+      twig(pts,0.0050+(j%2)*0.001, ['bark','twig','twigLight'][((ring+j)%3)])
+    }
+  }
+  for(let i=0;i<9;i++){
+    const a=i*2*PI/9+0.24, pts=[]
+    for(let j=0;j<6;j++){const t=j/5, angle=a+0.52*t, r=0.148+0.011*Math.sin(t*PI);pts.push([Math.cos(angle)*r,0.083-0.037*t,Math.sin(angle)*r*0.93])}
+    twig(pts,0.0045,i%2?'twigLight':'bark',9)
+  }
+  for(let row=0;row<3;row++)for(let j=0;j<5;j++){
+    const a0=j*2*PI/5+row*0.79, pts=[], span=1.55
+    for(let n=0;n<=9;n++){
+      const a=a0+span*n/9,r=[0.105,0.128,0.144][row]+0.003*Math.sin(a*5+row)
+      pts.push([Math.cos(a)*r,[0.053,0.072,0.086][row]+0.004*Math.sin(a*4+row),Math.sin(a)*r*0.93])
+    }
+    twig(pts,0.0043+(row===2?0.001:0),['bark','twig','twigLight'][(row+j)%3],13)
+  }
+  k.ball([0.082,0.009,0.073],[0,0.031,0],'lining',{out:false,lo:true})
+  for(let i=0;i<12;i++){
+    const a=i*2.39996, r=0.065+hash(i)*0.025
+    twig([[Math.cos(a)*r,0.036,Math.sin(a)*r], [Math.cos(a+0.25)*(r+0.013),0.044,Math.sin(a+0.25)*(r+0.013)], [Math.cos(a+0.40)*(r+0.02),0.041,Math.sin(a+0.40)*(r+0.02)]],0.0023,'straw',6)
+  }
+  for(const [a,l] of [[0.32,0.019],[1.6,0.014],[2.11,0.023],[3.6,0.017],[4.45,0.022]]){
+    const r=0.153
+    twig([[Math.cos(a-0.28)*r,0.056,Math.sin(a-0.28)*r*0.93],[Math.cos(a)*r,0.071,Math.sin(a)*r*0.93],[Math.cos(a+0.12)*(r+l),0.064,Math.sin(a+0.12)*(r+l)*0.93]],0.0036,'twig',8)
+  }
+  for(const a of [1.1,4.0]) k.ball([0.017,0.0038,0.008],[Math.cos(a)*0.142,0.078,Math.sin(a)*0.135],'leaf',{lo:true,out:false,rot:[0,-a,0.1]})
+  if(o.eggs) for(const [x,z,tilt] of [[-0.042,-0.035,-0.28],[-0.007,-0.054,0.22]]){
+    k.ball([0.020,0.027,0.021],[x,0.055,z],'egg',{lo:true,out:false,rot:[0,0,tilt]})
+    for(let j=0;j<4;j++){const a=0.4+j*1.7;k.ball(0.0016,[x+Math.cos(a)*0.016,0.060+hash(j+3)*0.01,z+Math.sin(a)*0.019],'speck',{lo:true,out:false})}
+  }
+  if(o.bird)k.use('roofBird',mat(0.021,0.041,0.019,0.28),{shadow:false})
+})
+
 // ---------- the cottage ----------
-// A squat round plaster house under a three-tier tiled roof with a knob on top, after the reference: her real front
+// A squat round plaster house under a three-tier tiled roof with a woven bird nest on top, after the reference: her real front
 // door (doorLeaf/doorFrame, the same as inside), arched glowing windows with clover sprigs, a round bath porthole and
 // a chimney where the stove flue leaves the room (phi -50). Window angles follow the interior (sunny window -112ish,
 // kitchen window -13, porthole 47), so the outside and inside agree.
 //   opts: uneven (0..1, hand-made wobble of the roof tiles), seed, frame (door arch colour), r, h (wall radius + height), roofR (roof size, independent of the walls), belly (how much the walls bulge), windows: [{ phi, clover }], porthole (phi | null), chimney: { phi, r } | null,
-//         tiers (1-3), knob, door
+//         tiers (1-3), knob (nest), bird (studio preview), door
 defineProp('cottage', { name: 'Round cottage', size: [1.26, 1.16, 1.26], tags: ['outdoor', 'building'],
   pal: { wall: '#fbe6c6', roof: '#f08a4b', roof2: '#f59c5c', roof3: '#ec8243', roofDark: '#b85a2c', trim: '#e8873f', pane: '#ffd873', bar: '#d9773a', clover: '#9ccf45', clover2: '#b4de5e', cloverStem: '#86bb3c', chimney: '#7c4b39', chimneyCap: '#5d382b', knob: '#f6ddd4', porthole: '#cfe7ee' },
-  opts: { r: 0.48, roofR: 0.44, h: 0.62, belly: 0.14, windows: [{ phi: -125, clover: true }, { phi: 125, clover: true }, { phi: -13 }], porthole: 47, chimney: { phi: -50, r: 0.3 }, tiers: 3, knob: true, door: true, uneven: 0.6, seed: 3 } }, (k, o) => {
+  opts: { r: 0.48, roofR: 0.44, h: 0.62, belly: 0.14, windows: [{ phi: -125, clover: true }, { phi: 125, clover: true }, { phi: -13 }], porthole: 47, chimney: { phi: -50, r: 0.3 }, tiers: 3, knob: true, bird: false, door: true, uneven: 0.6, seed: 3 } }, (k, o) => {
   const RW = o.r, HW = o.h
   // walls: a soft drum, a touch wider at the foot
   // walls: a plump, soft drum (a marshmallow): bulging out round the middle, a touch wider at the foot, very round edges
@@ -83,7 +164,12 @@ defineProp('cottage', { name: 'Round cottage', size: [1.26, 1.16, 1.26], tags: [
   const tiers = [[0.63, 0.48, 0.44, 0.64, 26], [0.48, 0.6, 0.3, 0.76, 19], [0.34, 0.72, 0.15, 0.87, 13]].slice(0, o.tiers)
     .map(([re, ye, rt, yt, n]) => [re * rk, Y(ye), rt * rk, Y(yt), Math.max(9, Math.round(n * Math.pow(rk, 0.3)))])
   const coreH = tiers[tiers.length - 1][3] - tiers[0][1] + 0.1 * rk
-  k.cone([tiers[0][0] * 0.94, coreH], [0, tiers[0][1] + coreH / 2, 0], 'roofDark', { n: 20 })
+  // Truncate the hidden cone tip so it cannot poke through the nest lining.
+  const coreR = tiers[0][0] * 0.94
+  if (o.knob) {
+    const cut = 0.06 * rk, h = coreH - cut
+    k.add(new THREE.CylinderGeometry(coreR * cut / coreH, coreR, h, 20), [0, tiers[0][1] + h / 2, 0], 'roofDark')
+  } else k.cone([coreR, coreH], [0, tiers[0][1] + coreH / 2, 0], 'roofDark', { n: 20 })
   tiers.forEach(([re, ye, rt, yt, n], ti) => {
     const L = Math.hypot(re - rt, yt - ye), th = Math.atan2(re - rt, yt - ye), rm = (re + rt) / 2, ym = (ye + yt) / 2, t = 0.05 * Math.max(0.6, rk)
     const tau = (rt / re - 1) / (rt / re + 1), w = 2 * PI * rm / n * 0.98 // a hair narrower than the gap: the tiles read one by one
@@ -97,7 +183,7 @@ defineProp('cottage', { name: 'Round cottage', size: [1.26, 1.16, 1.26], tags: [
   })
   const top = tiers[tiers.length - 1][3]
   k.pill([tiers[tiers.length - 1][2] + 0.02 * rk, 0.07 * rk], [0, top + 0.01 * rk, 0], 'roof', { bevel: 0.45 })
-  if (o.knob) { k.ring(0.075 * rk, 0.034 * rk, [0, top + 0.06 * rk, 0], 'roof2', { rot: [PI / 2, 0, 0] }); k.ball(0.055 * rk, [0, top + 0.1 * rk, 0], 'knob') }
+  if (o.knob) k.use('roofNest', mat(0, top + 0.041 * rk, 0, 0, rk), { bird: o.bird, shadow: false })
   // chimney: a round brick stack up through the roof with a pointed hat
   if (o.chimney) { const c = o.chimney, x = Math.sin(c.phi * D2R) * c.r, z = -Math.cos(c.phi * D2R) * c.r
     k.pill([0.052, 0.44], [x, 0.76 + dy, z], 'chimney', { bevel: 0.1 })
