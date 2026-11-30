@@ -75,12 +75,15 @@ const band = new THREE.LatheGeometry(curve([[.0628,.0355],[.0646,.0372],[.0646,.
 const ring = (r, y, w = .0012) => lathe([[r - w, y - .0002],[r, y + .0005],[r + w, y - .0002]], 64)
 const hatStitch = mergeGeometries([ring(.0880, .0208), ring(.0765, .0292), ring(.0400, .0806, .0010)])
 const tie = lathe([[.009,-.004],[.011,-.003],[.011,.003],[.009,.004]], 24)
+// how the hat sits: tipped back to show the fringe, pivoting at the back of her head (the crown moved forward so it stays
+// centred over the head from 3/4; tilting about the middle slid the whole hat toward the back), no sideways tilt
+const HAT_ROT = [-.20, 0, 0], HAT_POS = [0, .012, .006]
 const NOHAT = q.has('nohat') // dev: review the hair without the hat
 function HanaHair({ set }) {
   return <group ref={set('hair')}>
     <mesh geometry={HAIR} material={hairMat}/><mesh geometry={HAIR} material={hairInk}/>
     <Merge>
-      {!NOHAT && <group rotation={[-.27, 0, -.025]} position={[0, .013, -.008]}>
+      {!NOHAT && <group rotation={HAT_ROT} position={HAT_POS}>
         <M geo={brim} mat={cel(STRAW)}/>
         <M geo={crown} mat={cel(STRAW)}/>
         <M geo={band} mat={cel(RIBBON)} outline={false}/>
@@ -219,8 +222,8 @@ function handFlower() { // held by the stem in the right fist, the head up and o
 function hatFlower(headBone) { // tucked into the hat band on her right side, facing out
   const g = batch(flowerGeo('#ffffff', '#f2c14e', 1.15, false)); g.name = 'hanaHatFlower'; g.visible = false
   const rest = headBone.userData.rest, hd = HANA.body.head, a = .72
-  const v = new THREE.Vector3(.0668 * Math.sin(a), .042, .0668 * Math.cos(a)).applyEuler(new THREE.Euler(-.27, 0, -.025)).add(new THREE.Vector3(0, .013, -.008))
-  const n = new THREE.Vector3(Math.sin(a), .1, Math.cos(a)).applyEuler(new THREE.Euler(-.27, 0, -.025))
+  const v = new THREE.Vector3(.0668 * Math.sin(a), .042, .0668 * Math.cos(a)).applyEuler(new THREE.Euler(...HAT_ROT)).add(new THREE.Vector3(...HAT_POS))
+  const n = new THREE.Vector3(Math.sin(a), .1, Math.cos(a)).applyEuler(new THREE.Euler(...HAT_ROT))
   v.multiplyScalar(1.17 * hd).add(new THREE.Vector3(0, S.headC.y - rest.y, S.headC.z - rest.z))
   g.position.copy(v); g.lookAt(v.clone().add(n)); g.scale.setScalar(1.17 * hd * .62); return g
 }

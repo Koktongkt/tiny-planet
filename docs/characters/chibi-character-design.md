@@ -773,3 +773,11 @@ Before / after: [`ref/hana-pass6-sidelocks.jpg`](ref/hana-pass6-sidelocks.jpg).
 
 - **Side locks**: down to the jaw (tip -0.052, was -0.034; rise 0.020) and moved forward to azimuth 0.86–1.30 (was 1.04–1.40). Lengthening them where they were did nothing visible from the front, because they sat round the side of the head behind the cheeks. Now they frame the face from the front, as on the sheet. The outer fringe locks were narrowed to 0.60–0.92 to make room.
 - **Skin**: `#f8cdaa` (was `#f3bf98`), on the body, face and ears.
+
+### Hana hat fit (KT: from 3/4 the hat doesn't fit her head nicely)
+
+[`ref/hana-hat-mouth-pass.jpg`](ref/hana-hat-mouth-pass.jpg) (top two rows).
+
+The hat was tipped back 0.27 rad about the middle of her head. That slid the whole crown toward the back of the head, by about 0.023 at the top. A 0.025 sideways tilt made it look crooked from 3/4.
+
+Now: `HAT_ROT [-0.20, 0, 0]`, `HAT_POS [0, 0.012, 0.006]`. That is less tilt, no sideways tilt, and the crown moved forward so it stays centred over her head from every angle. The fringe still shows under the brim. The hat flower uses the same constants, so it stays in the band.

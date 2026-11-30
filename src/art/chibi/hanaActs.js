@@ -65,7 +65,7 @@ export function hanaActs(L, B, st, dt) {
     B.thL.rotation.x += 0.12 * pose; B.shLn.rotation.x += 0.9 * pose
     flare = sp
     if (L.pig) { L.pig.x = sp; L.pig.y = sp }
-    L.mood = 'excited'; L.blush = Math.max(L.blush, open + pose); L.squint = 0.1
+    L.mood = pose > 0.3 ? 'excited' : 'happy'; L.blush = Math.max(L.blush, open + pose); L.squint = 0.1
   } else if (fid === 'sniff') {
     const down = sst(0, 0.22, k) * (1 - sst(0.78, 0.95, k)), cup = sst(0.14, 0.32, k) * (1 - sst(0.74, 0.9, k))
     const sn = sst(0.34, 0.44, k) * (1 - sst(0.62, 0.7, k)), sway = sst(0.62, 0.7, k) * (1 - sst(0.86, 0.96, k))
@@ -75,7 +75,7 @@ export function hanaActs(L, B, st, dt) {
     B.head.rotation.x += 0.22 * down + 0.08 * sn + 0.025 * Math.sin(L.fu * 15) * sn // little sniffs
     B.head.rotation.z += 0.13 * Math.sin(L.fu * 5) * sway; B.chest.rotation.z += 0.04 * Math.sin(L.fu * 5) * sway
     calm = sn; L.gy = -0.8 * down * (1 - sn); ground = sst(0, 0.12, k) * (1 - sst(0.9, 1, k))
-    L.mood = sway > 0.2 ? 'excited' : 'happy'; L.blush = Math.max(L.blush, sn + sway)
+    L.mood = 'happy'; L.blush = Math.max(L.blush, sn + sway)
   } else if (fid === 'pick') {
     const sq = sst(0, 0.18, k) * (1 - sst(0.3, 0.42, k)), reach = sst(0.05, 0.2, k) * (1 - sst(0.3, 0.42, k)), tug = bump(sst(0.24, 0.32, k))
     const adm = sst(0.36, 0.46, k) * (1 - sst(0.6, 0.68, k)), tuck = sst(0.6, 0.7, k) * (1 - sst(0.84, 0.94, k))
@@ -91,13 +91,13 @@ export function hanaActs(L, B, st, dt) {
     }
     handFlower = k > 0.27 && k < 0.77 ? 1 : 0
     if (k >= 0.77 && L.pickDone !== L.fu0) { L.pickDone = L.fu0; if (L.basket) L.basketExtra = 1; else L.hatFlower = 1 }
-    L.gy = -0.8 * sq + 0.2 * adm; L.mood = adm > 0.3 || tuck > 0.3 ? 'excited' : 'happy'; L.blush = Math.max(L.blush, adm)
+    L.gy = -0.8 * sq + 0.2 * adm; L.mood = adm > 0.3 ? 'excited' : 'happy'; L.blush = Math.max(L.blush, adm)
   } else if (fid === 'bounce') {
     const e = envelope(L.fu, d, 0.3), b = Math.max(0, Math.sin(L.fu * TAU * 2.2)) * e
     B.root.position.y += 0.0035 * b; B.ftL.rotation.x += 0.35 * b; B.ftR.rotation.x += 0.35 * b; B.chest.rotation.x -= 0.03 * b
     B.upL.rotation.x -= 1.0 * e; B.upR.rotation.x -= 1.0 * e; B.foL.rotation.x -= 1.7 * e; B.foR.rotation.x -= 1.7 * e
     B.upL.rotation.z += 0.3 * e; B.upR.rotation.z -= 0.3 * e; B.head.rotation.z += 0.07 * Math.sin(L.fu * 9) * e
-    L.mood = 'excited'; L.blush = Math.max(L.blush, e)
+    L.mood = e > 0.5 && Math.sin(L.fu * TAU * 1.1) > 0.75 ? 'excited' : 'happy'; L.blush = Math.max(L.blush, e)
   } else if (fid === 'greet') {
     const e = envelope(L.fu, d, 0.2), pop = bump(sst(0, 0.28, k)), w = Math.sin(L.fu * 10) * e
     B.root.position.y += 0.006 * pop; B.ftL.rotation.x += 0.45 * pop; B.ftR.rotation.x += 0.45 * pop

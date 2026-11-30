@@ -373,3 +373,14 @@ Found while building these:
 - **The rig never resets the root bone's yaw each frame,** so an additive `root.rotation.y` piles up (the first twirl spun 186 rad). Apply only the change each frame, and take the finished full turn back off at the end (invisible).
 - **The pigtail springs only react to head movement,** and a spin on the spot hardly moves the head. So the twirl and the greeting push the springs directly (`hanaHair`).
 - **The picked flower belongs past the fist along the forearm's -y,** with its stem back through the hand. At first its head sat inside the forearm.
+
+### Hana: closed smile (KT: her mouth should not look open all the time)
+
+Sheet: [`ref/hana-hat-mouth-pass.jpg`](ref/hana-hat-mouth-pass.jpg).
+
+- Her `happy` face is now the closed smile (the castFace override that gave her an open smile when happy is gone). The open mouth is the `excited` face, used only at the peaks:
+  - the twirl's landing pose (closed smile while spinning)
+  - admiring the picked flower
+  - the greeting
+  - a quick giggle on about one bounce in three
+- The sniff stays a contented closed smile throughout, and so does the happy walk.
