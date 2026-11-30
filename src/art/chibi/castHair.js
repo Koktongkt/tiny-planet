@@ -71,7 +71,9 @@ export function makeHairMat(skin, hair, band, uOff, shade = [0.68, 0.55, 0.5], s
 //   hug [th0, th1, gap, az0, az1] (null = off): the fringe lies on the forehead instead of standing off it. From polar angle
 //   th0 down to th1 (the same for every column, so neighbouring locks never fold into flaps) the shell eases onto the head
 //   surface plus gap, over azimuths |a| < az0 (fully inside az1). No ledge where the tips tuck in, so no second layer.
-export function helmetGeo({ headSDF, locks: LOCKS, baseY, RH, HC, tuck: TUCK, fl: FL, flBack: FL_BACK, NT = 18, NL = 5, front: FRONT = 0.026, lip = 0.0033, tipPow = null, tipBand = 0, level = 0.018, grooves = true, hug = null }) {
+//   hang (0.42 = her bob: below the equator the hair hangs straight down; 1 = it follows the shell round under the
+//   skull to the nape), pole (1.05 = the crown vertex stands a little proud; 1 = level with the shell).
+export function helmetGeo({ headSDF, locks: LOCKS, baseY, RH, HC, tuck: TUCK, fl: FL, flBack: FL_BACK, NT = 18, NL = 5, front: FRONT = 0.026, lip = 0.0033, tipPow = null, tipBand = 0, level = 0.018, grooves = true, hug = null, hang = 0.42, pole = 1.05 }) {
   const ss = sm
   function edge(a) {
     let y = baseY(Math.abs(a)), bulge = 0, groove = 1
@@ -94,7 +96,7 @@ export function helmetGeo({ headSDF, locks: LOCKS, baseY, RH, HC, tuck: TUCK, fl
     const thL = Math.acos(Math.min(0.97, Math.max(-0.97, (level - HC[1]) / RH[1])))
     const thS = tipBand ? thE + (Math.min(thE, thL) - thE) * ss(1.65, 1.42, t) : thE, NB = tipBand ? Math.min(tipBand, NT - 2) : 0
     const P = (th) => { let st = Math.sin(th); const ct = Math.cos(th), w = ss(0.55, 1.3, th), front = ss(1.2, 0.2, t) * ss(0.55, 1.3, th) /* pass 4: by polar angle, so neighbouring locks meet without a ridge up to the crown */
-      if (th > Math.PI / 2) st = 1 - 0.42 * (1 - st) // below the equator the hair hangs straight down instead of hugging the jaw
+      if (th > Math.PI / 2) st = 1 - hang * (1 - st) // below the equator the hair hangs straight down instead of hugging the jaw
       const r = 1 + FRONT * front + bulge * w, rh = r + flare(t, th, thE), Q = [HC[0] + RH[0] * st * sa * rh, HC[1] + RH[1] * ct * r, HC[2] + RH[2] * st * ca * rh]
       // pass 4: the fringe tips come down onto the forehead (no see-through gap under the bangs, so no stray ink lines)
       const tq = TUCK * ss(thE - 0.2, thE, th) * ss(1.06, 0.72, t) /* only the tip curls in (a wider band makes flaps where locks hand over) */
@@ -115,7 +117,7 @@ export function helmetGeo({ headSDF, locks: LOCKS, baseY, RH, HC, tuck: TUCK, fl
     for (let k = 1; k <= NL; k++) { const f = Math.PI * k / NL; col.push([0, 1, 2].map(q => E[q] - n[q] * rho + n[q] * rho * Math.cos(f) + dn[q] * rho * Math.sin(f))); cg.push(lipInk ? (k === 1 ? 1.07 : 1.09) : 0) }
     col.push([0, 1, 2].map(q => E[q] - n[q] * rho * 2.4 - dn[q] * 0.006)); cg.push(lipInk ? 1.09 : 0)
     cols.push(col); gro.push(cg) }
-  const R = cols[0].length; pos.push(HC[0], HC[1] + RH[1] * 1.05 * 1, HC[2]) // pole
+  const R = cols[0].length; pos.push(HC[0], HC[1] + RH[1] * pole, HC[2]) // pole
   const g0 = [0]; for (let i = 0; i < NA; i++) for (let j = 0; j < R; j++) { pos.push(...cols[i][j]); g0.push(gro[i][j]) }
   const at = (i, j) => 1 + (i % NA) * R + j
   for (let i = 0; i < NA; i++) { idx.push(0, at(i, 0), at(i + 1, 0)) // pole fan (winding: outward)

@@ -754,3 +754,15 @@ Fixes, as new opt-in options on the shared `castHair.helmetGeo` (defaults keep h
 - `grooves: false` for Hana.
 - Kept from pass 3: pointed tips (`tipPow 1.35`), the thin edge (`lip 0.0015`), and her lock line.
 - Checked and ruled out: the thin line under the jaw in front views is the shoulder outline behind the chin (present before this pass, not the hair).
+
+### Hana pass 5: head shape (KT: the front bangs area looks distorted; the back hair hangs like a curtain, wrap it to the head)
+
+Pass 4 / pass 5 / pass 5 with the hat: [`ref/hana-pass5-head.jpg`](ref/hana-pass5-head.jpg).
+
+![Hana head pass 4 vs pass 5](ref/hana-pass5-head.jpg)
+
+- **Front**: pass 4's hug started high (polar angle 0.55) and pulled the fringe almost onto the skin (gap 0.003). That flattened the front of the head, so in profile its outline dented in at the forehead. It now eases in later and keeps some thickness: `hug [0.75, 1.2, 0.006, 1.55, 1.15]`. The gap thins from 0.006 down to 0.0016 at the tips, so the hair keeps the head's roundness.
+- **Crown**: the shell's top vertex stood 5% proud, making a small point (hidden by her bun, and here by the hat). New option `pole` (default 1.05 = hers); Hana 1.0.
+- **Back**: below the equator the shell hung straight down (her bob, 0.42), with the bob's curl at the hem. New option `hang` (default 0.42 = hers; 1 = follow the shell round under the skull). Hana `hang 0.92`, curl nearly off (`fl 0.03`, `flBack 0.02`). The back now curves in to the nape and reads round from behind and in profile.
+- Her renders re-checked: still only run-to-run noise.
+- Still small: a soft shading crease where the fringe meets the side lock (a real step in the hair line).
