@@ -419,3 +419,11 @@ higher, so it read as a helmet with a hard rim and a ledge of hair under it. It 
 (`0.066 / 0.058 / 0.064`, centre `y 0.006, z -0.003`) plus a thin cloth layer `t = 0.0042`, fuller over the back
 crown (+0.0035, the gathers) and tucking in at the hem (-0.0018). Front edge 0.87 → 0.80 rad so it still shows the
 same fringe; rolled band 0.075 → 0.060; side corners moved in to sit on the new surface.
+
+## Kiko — pass 10 (kerchief in side view)
+
+KT: from the side the kerchief should show above the hair, as on the sheet. The back panel tucked under the skull,
+so the buns hid it. Now the back panel hangs down and out over the hair (`+0.008 · smoothstep(d, 1.5, 2.7) ·
+smoothstep(phi, 1.1, 2.1)`) and ends in a soft point behind the head (`+0.009`, cusp at the back, phi 1.85).
+A first try (+0.017 / +0.020) pushed the point out past the buns; KT asked for it closer to the head, in front of
+the buns. Nape knot moved out with the panel (`z -0.072`); side corners `[±0.0715, -0.007, -0.014]`.

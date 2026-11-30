@@ -101,7 +101,12 @@ function kerchief() {
     const fold = 1 + 0.022 * Math.sin(a * 7) * v ** 3 * clamp(d - 1.6, 0, 1)
     // fitted shell: the hair cap's own ellipsoid plus a thin cloth layer, a little fuller over the back crown
     // (the fabric gathers there) and tucking in at the hem so the edge hugs the hair instead of floating
-    const t = 0.0042 + 0.0035 * Math.max(0, -Math.cos(a)) * Math.sin(phi) - 0.0018 * v ** 3
+    const back = THREE.MathUtils.smoothstep(d, 1.5, 2.7)
+    const t = 0.0042 + 0.0045 * Math.max(0, -Math.cos(a)) * Math.sin(phi) - 0.0018 * v ** 3 * (1 - back)
+      // the back panel hangs down and out over the hair (not tucked under the skull), so it shows above the curls
+      + 0.008 * back * THREE.MathUtils.smoothstep(phi, 1.1, 2.1)
+      // and ends in the kerchief's soft point behind the head
+      + 0.009 * Math.exp(-Math.abs(d - Math.PI) / 0.22 - Math.abs(phi - 1.85) / 0.26)
     return [(0.066 + t) * s * Math.sin(a) * point * fold, 0.006 + (0.058 + t) * Math.cos(phi), -0.003 + (0.064 + t) * s * Math.cos(a) * point * fold]
   }, (u, v) => {
     const a = u * Math.PI * 2, d = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))
@@ -111,15 +116,15 @@ function kerchief() {
     const crease = d > 2.0 && v > 0.55 ? clamp(-Math.sin(a * 7) - 0.55, 0, 0.45) / 0.45 * clamp((v - 0.55) / 0.3, 0, 1) : 0
     return crease > 0 ? new THREE.Color(CREAM).lerp(new THREE.Color('#e4d0b2'), crease * 0.8).getHex() : CREAM
   }, true)
-  const knot = [0, -0.040, -0.068]
+  const knot = [0, -0.041, -0.072]
   const parts = [scarf, ellipsoid(knot, [0.011, 0.010, 0.010], CREAM)]
   for (const d of [-1, 1]) {
     // side corner: a soft flattened point that pokes out past the hair just above the ear
     const tip = new THREE.ConeGeometry(0.019, 0.032, 18, 1); tip.scale(1, 1, 0.55)
-    tip.rotateZ(-d * 2.25); tip.rotateY(d * 0.30); tip.translate(d * 0.0705, -0.006, -0.008)
+    tip.rotateZ(-d * 2.25); tip.rotateY(d * 0.30); tip.translate(d * 0.0715, -0.007, -0.014)
     parts.push(tint(tip, CREAM))
-    parts.push(ellipsoid([d * 0.020, -0.034, -0.067], [0.017, 0.010, 0.008], CREAM, d * 0.38)) // loops, splayed up and out
-    parts.push(ellipsoid([d * 0.010, -0.055, -0.066], [0.007, 0.016, 0.0045], CREAM, d * 0.42)) // short tails
+    parts.push(ellipsoid([d * 0.020, -0.035, -0.071], [0.017, 0.010, 0.008], CREAM, d * 0.38)) // loops, splayed up and out
+    parts.push(ellipsoid([d * 0.010, -0.056, -0.070], [0.007, 0.016, 0.0045], CREAM, d * 0.42)) // short tails
   }
   return merge(parts)
 }
