@@ -18,7 +18,7 @@ import { PLAYER_RADIUS, DOG_RADIUS } from './fence.js'
 import { W, Box, Shell, Floor, Backdrop, Windows, Sunbeam, WindowLight, DoorWay, Smoke, Alcove, BathWalls, LAMP, LAYOUT } from './interior.jsx'
 import { Prop } from '../props/Prop.jsx'
 import { PAD, CAM, onTap } from '../touch.jsx'
-import { moveIntent, screenYaw, turnStep, walkFactor, clampInYaw, ZMIN } from '../camInput.js'
+import { moveIntent, screenYaw, turnStep, walkFactor, clampInYaw, ZMIN, cameraEase, zoomActive } from '../camInput.js'
 import { G, emit, toast } from '../game/store.js'
 import { CAT } from '../pets/catState.js'
 import { BootMark } from '../boot.js'
@@ -46,7 +46,7 @@ HOME.enter = async () => {
   await fadeTo(0, 520)
 }
 HOME.exit = async () => {
-  if (HOME.busy || !HOME.inside || fading()) return; if (HOME.cancelIdle) HOME.cancelIdle(); HOME.needDog && HOME.needDog(); HOME.busy = true; startAct('door'); await new Promise(r => setTimeout(r, 300)); HOME.doorOpen = 1
+  if (HOME.busy || !HOME.inside || fading()) return; if (HOME.cancelIdle) HOME.cancelIdle(); HOME.busy = true; startAct('door'); await new Promise(r => setTimeout(r, 300)); HOME.doorOpen = 1
   await fadeTo(1, 380)
   const P = HOME.P; HOME.inside = false
   if (P && HOME.outN) { P.n.copy(HOME.outN); const f = HOME.outN.clone().sub(HOME.homeN); P.fwd.copy(f.addScaledVector(P.n, -f.dot(P.n)).normalize()); /* she faces straight out from the door; camFront puts the camera in front of her looking back at the house: a front view of her and her cottage */ P.target = null; P.h = 0; P.vy = 0; if (HOME.camFront) HOME.camFront() /* the camera lands in front of her, looking at her */ }
@@ -101,7 +101,7 @@ HOME.camera = (camera, g, dt) => {
   const ps = HOME.pose; if (ps && !PETCAM && !WIDE && !FREECAM && ps.cam !== false) { const pk = Math.min(1, ps.k) // activities frame the bed / tub / desk ...
     if (ps.cam && ps.cam.p) { _goal.lerp(_a.fromArray(ps.cam.p), pk); _look.lerp(_b.fromArray(ps.cam.l), pk) }
     else { _b.set(ps.x * 0.85, 0.16 + (ps.y || 0), ps.z - 0.04); _look.lerp(_b, pk); _goal.lerp(_a.set(_b.x * 0.8, _b.y + 1.25, _b.z + 1.1), pk) } }
-  const k = snapFrames > 0 ? 1 : 1 - Math.exp(-dt * 2.0); snapFrames-- // polish: softer interior cam
+  const k = snapFrames > 0 ? 1 : cameraEase(dt, 2.0, zoomActive(CAM.zoomAt, performance.now())); snapFrames = Math.max(0, snapFrames - 1) // polish: softer interior cam
   camL.lerp(_goal, k); lookL.lerp(_look, k); HOME.camYaw = Math.atan2(lookL.x - camL.x, lookL.z - camL.z); /* yaw the interior camera faces (≈π) */ if (k === 1) { camL.copy(_goal); lookL.copy(_look) }
   camera.position.copy(roomToWorld(camL.x, camL.y, camL.z, _a)); camera.up.copy(_b.copy(UP).transformDirection(HOME.roomObj.matrixWorld)); camera.lookAt(roomToWorld(lookL.x, lookL.y, lookL.z, _c))
   return true
