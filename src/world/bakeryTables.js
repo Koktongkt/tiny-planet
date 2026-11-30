@@ -5,10 +5,12 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { R } from '../world.js'
 
-export const TABLE_TOP = 0.095 // just under the baker's resting wrists, so her hands press down onto it
-export const TABLE_GAP = 0.13 // table centre from the baker's spot: her belly clears the near edge, her hands still reach the top
-export const TABLE_R = 0.08 / R // collider radius on the sphere (radians): the table, not the baker standing behind it
-const W = 0.21, D = 0.115, T = 0.012, LEG = 0.014
+// Kiko's size in the game (KT: a little taller than the player, shorter than Gonta); her tables are built for her
+export const BAKER_SIZE = 1.34
+export const TABLE_TOP = 0.095 * BAKER_SIZE // just under the baker's resting wrists, so her hands press down onto it
+export const TABLE_GAP = 0.13 * BAKER_SIZE // table centre from the baker's spot: her belly clears the near edge, her hands still reach the top
+export const TABLE_R = 0.08 * BAKER_SIZE / R // collider radius on the sphere (radians): the table, not the baker standing behind it
+const W = 0.21, D = 0.115, T = 0.012, LEG = 0.014, TOP0 = 0.095 // tables are modelled at size 1, then scaled by BAKER_SIZE
 const WOOD = '#a8744c', WOOD_D = '#6e4a33', WOOD_L = '#c08a5c'
 
 /** a point dist world units from anchor towards toward, on the sphere; fwd (tangent) points back at the anchor */
@@ -48,17 +50,17 @@ function sack(x, y, z) {
 
 // the shared table: plank top with a lighter edge strip, four legs and a low stretcher
 function table() {
-  const parts = [box(W, T, D, 0, TABLE_TOP - T / 2, 0, WOOD)]
-  for (const z of [-D / 2 + 0.004, D / 2 - 0.004]) parts.push(box(W + 0.002, T * 0.5, 0.008, 0, TABLE_TOP - T * 0.75, z, WOOD_L))
-  for (const x of [-W / 2 + 0.018, W / 2 - 0.018]) for (const z of [-D / 2 + 0.016, D / 2 - 0.016]) parts.push(box(LEG, TABLE_TOP - T, LEG, x, (TABLE_TOP - T) / 2, z, WOOD_D))
+  const parts = [box(W, T, D, 0, TOP0 - T / 2, 0, WOOD)]
+  for (const z of [-D / 2 + 0.004, D / 2 - 0.004]) parts.push(box(W + 0.002, T * 0.5, 0.008, 0, TOP0 - T * 0.75, z, WOOD_L))
+  for (const x of [-W / 2 + 0.018, W / 2 - 0.018]) for (const z of [-D / 2 + 0.016, D / 2 - 0.016]) parts.push(box(LEG, TOP0 - T, LEG, x, (TOP0 - T) / 2, z, WOOD_D))
   for (const x of [-W / 2 + 0.018, W / 2 - 0.018]) parts.push(box(0.008, 0.008, D - 0.03, x, 0.03, 0, WOOD_D))
   return parts
 }
-const done = parts => { const g = mergeGeometries(parts); g.computeVertexNormals(); g.computeBoundingBox(); return g }
+const done = parts => { const g = mergeGeometries(parts); g.scale(BAKER_SIZE, BAKER_SIZE, BAKER_SIZE); g.computeVertexNormals(); g.computeBoundingBox(); return g }
 
 /** kneading table: a floured patch on her side, a rolling pin, a small tied flour sack and a scatter of flour */
 export function kneadTableGeo() {
-  const y = TABLE_TOP, parts = table()
+  const y = TOP0, parts = table()
   parts.push(box(0.12, 0.0016, 0.07, -0.01, y + 0.0008, 0.012, '#f4ede0', 0.08)) // floured work patch
   for (const [x, z, r] of [[0.05, 0.03, 0.006], [-0.075, -0.015, 0.005], [0.03, -0.03, 0.004]]) parts.push(cyl(r, r, 0.001, x, y + 0.0006, z, '#efe6d6', 10))
   // rolling pin across the far edge, with handles
@@ -71,7 +73,7 @@ export function kneadTableGeo() {
 
 /** bread table: a woven basket heaped with buns and two loaves, and a small price board facing the square */
 export function breadTableGeo() {
-  const y = TABLE_TOP, parts = table()
+  const y = TOP0, parts = table()
   parts.push(box(0.15, 0.0014, 0.08, 0, y + 0.0007, 0.004, '#f2e6cf')) // cloth under the basket
   // basket: tapered woven wall (two tones in bands) and a rim
   for (let i = 0; i < 4; i++) parts.push(cyl(0.050 + i * 0.0025, 0.048 + i * 0.0025, 0.0072, 0, y + 0.004 + i * 0.0072, 0.004, i % 2 ? '#b98547' : '#c89a5a', 18))

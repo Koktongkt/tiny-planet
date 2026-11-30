@@ -24,3 +24,30 @@ export function knead(B, mix, t) {
   }
   return { push, mood: 'focus' }
 }
+
+// ---- sell: reach into the basket, lift a bun, hold it out to the square with both hands and a warm smile and a nod,
+// put it back; then wait with her hands clasped in front of her apron, swaying gently, until the next offer ----
+export const SELL_CYCLE = 8
+export function sell(B, mix, t) {
+  const k = (t % SELL_CYCLE) / SELL_CYCLE
+  const reach = sst(0.0, 0.08, k) * (1 - sst(0.12, 0.2, k)) + sst(0.6, 0.66, k) * (1 - sst(0.68, 0.74, k)) // into the basket
+  const bun = sst(0.11, 0.15, k) * (1 - sst(0.66, 0.69, k)) // a bun in her hand from the lift until it is back
+  const offer = sst(0.16, 0.26, k) * (1 - sst(0.54, 0.62, k)) // both hands out to the square
+  const wait = 1 - Math.max(reach, offer), sway = Math.sin(t * 1.3)
+  const nod = offer * Math.max(0, Math.sin((k - 0.3) * Math.PI * 7)) * sst(0.3, 0.36, k) * (1 - sst(0.48, 0.52, k))
+  mix(B.root, 'x', 0.10 * reach + 0.02 * offer)
+  mix(B.root, 'z', 0.025 * sway * wait)
+  mix(B.chest, 'x', 0.26 * reach + 0.06 * offer)
+  mix(B.chest, 'y', 0.06 * sway * wait)
+  mix(B.head, 'x', 0.32 * reach - 0.04 * offer + 0.12 * nod)
+  mix(B.head, 'z', -0.05 * sway * wait)
+  // right hand: down into the basket, then up and out; left hand joins it under the bun for the offer
+  mix(B.upR, 'x', -(0.55 * reach + 1.05 * offer + 0.35 * wait))
+  mix(B.upR, 'z', -0.18 * offer - 0.22 * wait)
+  const hold = bun * (1 - offer) // carrying the bun between basket and offer: forearms stay up under it
+  mix(B.foR, 'x', -Math.min(1.5, 0.25 * reach + 0.85 * offer + 1.15 * wait + 0.6 * hold))
+  mix(B.upL, 'x', -(0.15 * reach + 1.0 * offer + 0.35 * wait))
+  mix(B.upL, 'z', 0.2 * offer + 0.22 * wait)
+  mix(B.foL, 'x', -Math.min(1.5, 0.5 * reach + 0.95 * offer + 1.15 * wait + 0.6 * hold))
+  return { bun: bun < 0.001 ? 0 : bun, mood: 'happy' }
+}
