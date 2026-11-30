@@ -104,9 +104,9 @@ function kerchief() {
     const back = THREE.MathUtils.smoothstep(d, 1.5, 2.7)
     const t = 0.0042 + 0.0045 * Math.max(0, -Math.cos(a)) * Math.sin(phi) - 0.0018 * v ** 3 * (1 - back)
       // the back panel hangs down and out over the hair (not tucked under the skull), so it shows above the curls
-      + 0.012 * back * THREE.MathUtils.smoothstep(phi, 1.1, 2.1)
+      + 0.010 * back * THREE.MathUtils.smoothstep(phi, 1.1, 2.1)
       // and ends in the kerchief's soft point behind the head
-      + 0.020 * Math.exp(-Math.abs(d - Math.PI) / 0.22 - Math.abs(phi - 1.62) / 0.26)
+      + 0.020 * Math.exp(-Math.abs(d - Math.PI) / 0.22 - Math.abs(phi - 1.45) / 0.26)
     return [(0.066 + t) * s * Math.sin(a) * point * fold, 0.006 + (0.058 + t) * Math.cos(phi), -0.003 + (0.064 + t) * s * Math.cos(a) * point * fold]
   }, (u, v) => {
     const a = u * Math.PI * 2, d = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))
@@ -148,15 +148,22 @@ SLEEVE.setAttribute('color', new THREE.BufferAttribute(sleeveColor, 3))
 function KikoSleeve() {
   return <><mesh geometry={SLEEVE} material={clothMat} /><mesh geometry={SLEEVE} material={clothInk} /></>
 }
-export const KIKO = {
-  name: 'baker', age: 'adult', motion: KIKO_MOTION,
-  body: { H: 0.89, head: 1.39, ink: 0.0024, headS: HEAD_S, cheek: JAW, chin: CHIN, midface: MIDFACE, headUp: -0.003,
+const BODY = { H: 0.89, head: 1.39, ink: 0.0024, headS: HEAD_S, cheek: JAW, chin: CHIN, midface: MIDFACE, headUp: -0.003,
     torso: 1.12, leg: 0.83, girth: 1.34, chestW: 1.12, bellyZ: 0.94,
     arm: 1.32, armR: [1.06, 1.23, 1.45], armA: 0.44, shX: 1.35, hand: 1.02,
     legR: 1.16, legX: 0.90, foot: 1.30, bootW: 1.27, bootH: 1.35, bootL: 1.02,
-    anY: 0.039, footY: 0.016, soleY: 0.0012, bootShaft: [0.022, 0.016, 0.022, -0.006] },
+    anY: 0.039, footY: 0.016, soleY: 0.0012, bootShaft: [0.022, 0.016, 0.022, -0.006] }
+// the jaw pads and chin dip below the painter's neck line: keep them skin (the painter's skinEll, a little inflated),
+// otherwise the underside of the jaw is painted dress where it meets the shoulders
+const JAW_ELL = (() => {
+  const S0 = spec(BODY), c = S0.ck[1], r = S0.ck[2]
+  return [0, c.y - r.y * 0.15, c.z, c.x + r.x * 1.05, r.y * 1.3, r.z * 1.15]
+})()
+export const KIKO = {
+  name: 'baker', age: 'adult', motion: KIKO_MOTION,
+  body: BODY,
   hair: { style: 'chibi', c: HAIR },
-  outfit: { type: 'shirt', skin: SKIN, top: DRESS, bottom: SHOE, shoe: SHOE, shoeY: 0.052, hemY: 0.035, sleeve: 'short', seams: true },
+  outfit: { type: 'shirt', skinEll: JAW_ELL, skin: SKIN, top: DRESS, bottom: SHOE, shoe: SHOE, shoeY: 0.052, hemY: 0.035, sleeve: 'short', seams: true },
   walk: { rate: 9.5, stride: 0.38, knee: 0.57, bounce: 0.008, smooth: true, land: 0.30, arm: 0.48, lean: 0.05, twist: 0.08, sway: 0.06, idle: 'sway' },
   ext: {
     Face, Hair: KikoHair, Sleeve: KikoSleeve,

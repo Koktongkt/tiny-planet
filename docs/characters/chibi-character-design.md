@@ -430,3 +430,11 @@ the buns. Nape knot moved out with the panel (`z -0.072`); side corners `[±0.07
 - Correction (KT): keep the sharp back point, but move it forward of the buns. Point restored to `+0.020` and moved
   up the back of the head (phi 1.85 → 1.62, which brings it forward in profile); drape `+0.012`. Ladder: a (phi
   1.62) / b (1.45); a applied.
+
+## Kiko — pass 11 (kerchief b, jaw colour)
+
+- Kerchief point at step b (phi 1.45, drape +0.010), KT's pick.
+- Side view showed mixed colours under the jaw: the jaw pads now dip below the painter's neck line, so their
+  underside was painted dress where it meets the shoulders. Fixed with the painter's `skinEll` (as Ishi): an
+  ellipsoid around both jaw pads, a little inflated, stays skin. Body knobs moved to a `BODY` const so it can be
+  measured with `spec()`.
