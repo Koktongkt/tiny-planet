@@ -408,3 +408,4 @@ Measured against the sheet: one eye's width is about 16% of the face width there
 `eyeS 1.08`. Ladder 1.08 / 1.00 / 0.94 / 0.88; KT chose 1.00. Eyes raised slightly with a new optional
 `makeFace({ eyeY })` (default 0; Kiko 0.0015); mouth raised the same amount (Kiko offset 0.0055 → 0.0040).
 Nose unchanged.
+- Nose moved down slightly afterwards (Kiko only, -0.0015).
