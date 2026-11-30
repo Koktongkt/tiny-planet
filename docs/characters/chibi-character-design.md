@@ -409,3 +409,4 @@ Measured against the sheet: one eye's width is about 16% of the face width there
 `makeFace({ eyeY })` (default 0; Kiko 0.0015); mouth raised the same amount (Kiko offset 0.0055 → 0.0040).
 Nose unchanged.
 - Nose moved down slightly afterwards (Kiko only, -0.0015).
+- Nose is now a button nose like the sheet (Kiko only): soft peach oval 0.0033 × 0.0021 with a darker curve along its underside, replacing the shared dot.
