@@ -395,3 +395,9 @@ KT preferred the face without the added chin tip, with less space between mouth 
 instead of a bump. Chin tip removed. New optional `makeFace({ chin: [y, halfWidth, sag] })` paints a soft line
 along the chin (default none). Ladder shown: lower face raised 0 / 0.003 / 0.006; applied the middle step:
 `JAW y -0.033 → -0.030`, `CHIN y -0.049 → -0.046`, chin line `[-0.0535, 0.013, 0.0016]`, decal `fy0 -0.058`.
+
+## Kiko — pass 7 (chin b, side hair to the ears)
+
+KT kept "chin up b" with no chin line (`JAW y -0.027`, `CHIN y -0.043`, `CHIN_LINE null`). Side hair now comes
+down the temples to the ears: the hairline ramp from fringe to sides `smoothstep(d, 0.55, 1.55) → (0.45, 1.05)`
+(ladder: now / a `0.50, 1.25` / b `0.45, 1.05`; b applied).

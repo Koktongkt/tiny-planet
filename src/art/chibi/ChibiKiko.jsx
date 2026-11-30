@@ -64,7 +64,7 @@ function hairGeo() {
     const a = u * Math.PI * 2, t = Math.atan2(Math.sin(a), Math.cos(a)), d = Math.abs(t)
     // soft rounded bangs over the upper forehead (tips stop well above the brows), a small off-centre part,
     // and the hairline sweeping down the temples into the side locks
-    const base = lerp(1.40, 2.04, THREE.MathUtils.smoothstep(d, 0.55, 1.55))
+    const base = lerp(1.40, 2.04, THREE.MathUtils.smoothstep(d, 0.45, 1.05)) // side hair reaches down to the ears
     const bangs = d < 1.15 ? (0.10 * Math.abs(Math.cos(t * 4.6 + 0.5)) ** 0.8 - 0.10) * (1 - d / 1.15) ** 0.5 : 0
     const fringe = bangs - 0.16 * Math.exp(-(((t - 0.30) / 0.11) ** 2))
     const phi = Math.max(0.001, (base + fringe) * v)
