@@ -70,6 +70,8 @@ import { placeSpots } from './game/spotLayout.js'
 import { TREE_IDS } from './art/trees/kit.js'
 import { TreeSet } from './world/TreeSet.jsx'
 import { YARD, CHIMNEY_TOP, yardColliders } from './home/yard.js'
+import { resolveFence } from './home/fenceWorld.js'
+import { PLAYER_RADIUS } from './home/fence.js'
 const HomeExteriorLazy = lazy(() => import('./home/Exterior.jsx')) // her chibi cottage + yard + crop garden (one baked mesh)
 import { Sky, Lights, Clouds, Birds, Fireflies } from './world/sky.jsx'
 import { SHIRTS, tangentAt, buildWalkers, buildNewWalkers, SQ, sqSpot, BENCH, benchSeat, CHAT_A, CHAT_B, SWEEP, A, RATE, STATIC_ACTS, LINEUP } from './npc/routines.js'
@@ -300,7 +302,7 @@ const WILD = TREES_OLD ? null : (() => {
     keepOut: [{ c: HOUSES[0], r: 2.6 / R }, { c: zc('peak'), r: peak.r * 0.3 }, { c: VILLAGE.clone().normalize(), r: 0.3 / R },
       ...OPEN_PLOTS.map(o => ({ c: dir(o.lat, o.lon), r: o.r }))] })
 })()
-const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : 0.085 * K })), ...yardColliders().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS]
+const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS]
 const _setupHome = () => setupHome({ colliders: COLLIDERS, P, homeN: HOUSES[0], doorN: onHouse(0, 0, YARD.doorZ), outN: onHouse(0, 0, YARD.outZ) })
 function Vegetation() {
   const { grass, flowers } = useMemo(() => {
@@ -572,10 +574,11 @@ function stepPlayer(dt) {
     if (len > 1e-7) for (const a of [0.6, -0.6, 1.1, -1.1]) { _mv2.copy(step).applyAxisAngle(_prevN, a).multiplyScalar(Math.cos(a)); _mv3.copy(_prevN).add(_mv2).normalize(); if (!waterAt(_mv3)) { P.n.copy(_mv3); break } }
     if (waterAt(P.n)) { P.n.copy(LAST_DRY.n.lengthSq() ? LAST_DRY.n : _prevN); if (performance.now() - LAST_DRY.toast > 6000 && LAST_DRY.landed) { LAST_DRY.toast = performance.now(); toast(deepSea ? 'Too deep to wade out further.' : 'Too wide to jump here. Look for a bridge or the marked stepping stones.', 'leaf', 3000) } }
     if (P.target) P.target = null }
-  if (!air && !waterAt(P.n)) LAST_DRY.n.copy(P.n)
   LAST_DRY.landed = air
   const pass = ropePass(P.n)
   for (const c of COLLIDERS) { if (pass && c.n === Zc.cliff) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
+  if (resolveFence(_prevN, P.n, HOME.gatePassable, PLAYER_RADIUS) && P.target) P.target = null
+  if (!air && !waterAt(P.n)) LAST_DRY.n.copy(P.n)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()
   const fl = floorLift(P.n); P.vy -= 7 * dt; P.h += P.vy * dt; if (P.h < fl) { if (fl - P.h < 0.12 || P.vy < 0) { P.h = fl; P.vy = 0 } } // gravity toward planet centre
   P.phase += dt * (run ? 10 : 7.4) * P.move // cadence follows the slower stride

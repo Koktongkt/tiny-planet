@@ -9,7 +9,9 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Quadruped, newPet, POSE0 } from './Quadruped.jsx'
 import { rideSeat, sitInCrate, placeAtSeat, hopOffSpot, hopArc, hopPose, hopFrom, HOP_S, RIDE_SCALE, SEAT_LIFT } from './petRide.js'
 import { HOME } from '../home/state.js'
-import { YARD, DOG_BOWL, yardGate } from '../home/yard.js'
+import { DOG_BOWL } from '../home/yard.js'
+import { inYard, routeDogYard, resolveFence } from '../home/fenceWorld.js'
+import { DOG_RADIUS } from '../home/fence.js'
 import { onHouse } from '../world/village.js'
 import { GEO, cel, OUT } from '../home/kit.jsx'
 import { R, height, ZONES, LAKE_W, HARB_W, around, zoneAng, pathDir, distToCurve, streamNear, onBridgeDeck, bridgeLift, BRIDGES, JUMPS, BL, streamHalf, streamDir, streamAcross, streamSides, waterAt } from '../world.js'
@@ -86,13 +88,6 @@ const _ga = new THREE.Vector3(), _gb = new THREE.Vector3(), _prev = new THREE.Ve
 // home/Exterior.jsx). She fills it (E); he trots over (through the gate if he is outside the fence) and eats from its open front side.
 const BOWLD = { n: null, eat: null, full: 0 }
 // the yard fence (home/yard.js): is a point inside it, and the gate's two sides (just outside, just inside)
-let HF = null
-function houseFrame() { if (HF) return HF; const h = HOME.homeN.clone().normalize(), ex = onHouse(0, 0.1, 0).sub(h).normalize(), ez = onHouse(0, 0, 0.1).sub(h).normalize(); return (HF = { h, ex, ez, rs: R + height(h) }) }
-const _hv = new THREE.Vector3()
-function inYard(n) { const F = houseFrame(), f = YARD.fence; _hv.copy(n).normalize().sub(F.h); const x = _hv.dot(F.ex) * F.rs, z = _hv.dot(F.ez) * F.rs; return ((x - f.cx) / f.rx) ** 2 + ((z - f.cz) / f.rz) ** 2 < 1 }
-let GN = null
-function yardGateNs() { if (GN) return GN; const f = YARD.fence, c = yardGate().c, dx = c[0] - f.cx, dz = c[1] - f.cz, l = Math.hypot(dx, dz), k = 0.3 / l
-  return (GN = { in: onHouse(0, c[0] - dx * k, c[1] - dz * k), out: onHouse(0, c[0] + dx * k, c[1] + dz * k) }) }
 function bowlN() { if (BOWLD.n || !HOME.homeN) return BOWLD.n
   BOWLD.n = onHouse(0, DOG_BOWL.x, DOG_BOWL.z); BOWLD.eat = onHouse(0, DOG_BOWL.x - 0.04, DOG_BOWL.z + 0.17) // he eats from the open front side
   BOWLD.away = tan(BOWLD.n, BOWLD.eat.clone().sub(BOWLD.n), new THREE.Vector3()); return BOWLD.n }
@@ -128,7 +123,7 @@ export function Dog() {
     s.mode = 'fly'; s.t = 0; D.route = null; D.throws++; go('fetchRun', 12); D.mood = Math.min(1, D.mood + 0.15); toast(`Go on, ${D.name}!`, 'wood', 1600)
   }
   // spawn by the door / near her
-  if (!D.init && HOME.outN && HOME.P) { D.init = true
+  if (!D.init && HOME.outN && HOME.P) { D.init = true; HOME.dogN = D.n
     if (HOME.inside) { D.n.copy(HOME.outN); go('wait', 999) } else { D.n.copy(HOME.P.n).addScaledVector(HOME.P.fwd, -0.5 / R).normalize() }
     tan(D.n, HOME.homeN.clone().sub(D.n), D.f)
     if (FORCE === 'splash') { const P = HOME.P, L = ZONES.lake, lc = new THREE.Vector3(L.x, L.y, L.z); let b = 2.2; while (waterAt(around(lc, L.r * 1.18, b)) && b < 8.4) b += 0.3; P.n.copy(around(lc, L.r * 1.18, b)) /* first dry bank from today's bearing (new world: 2.2 is the river inlet) */; tan(P.n, lc.clone().sub(P.n), P.fwd) }
@@ -235,10 +230,10 @@ export function Dog() {
     if (D.state === 'follow') { // ---------- the default: keep a loose distance, choose little side-quests ----------
       const side = _s.crossVectors(P.n, P.fwd); if (Math.random() < dt * 0.05) D.side *= -1
       const slot = _t.copy(P.n).addScaledVector(P.fwd, -0.36 / R).addScaledVector(side, D.side * 0.24 / R).normalize()
-      if (!sameSide(slot, P.n) || dogBlocked(slot, -0.08)) slot.copy(P.n) // her back is to the water: just come to her
+      if (inYard(slot) !== inYard(P.n) || !sameSide(slot, P.n) || dogBlocked(slot, -0.08)) slot.copy(P.n) // her back is to the water: just come to her
       const dSlot = angTo(D.n, slot) * R
       if (dSlot > 0.12 || herMoving) { target = slot; spd = dHer > 2.2 ? 2.7 : dHer > 1.0 ? 1.7 : herMoving ? 1.2 : 0.6; arrive = 0.09 }
-      if (!herMoving && dHer < 0.8 && sameSide(D.n, P.n) && !dogBlocked(D.n, 0)) { D.idleT += dt; if (D.idleT > 0.9) go('sit', 999) } else D.idleT = 0
+      if (!herMoving && dHer < 0.8 && inYard(D.n) === inYard(P.n) && sameSide(D.n, P.n) && !dogBlocked(D.n, 0)) { D.idleT += dt; if (D.idleT > 0.9) go('sit', 999) } else D.idleT = 0
       // side-quests
       const sheep = HOME.GAME?.sheep; if (sheep && D.barkCD < 0) for (const sh of sheep) if (angTo(D.n, sh.n) * R < 1.2) { D.barkCD = 18; D.sheep = sh; go('bark', 2.6); break }
       const lake = ZONES.lake, lc = _x.set(lake.x, lake.y, lake.z), toLake = angTo(D.n, lc)
@@ -272,10 +267,15 @@ export function Dog() {
       const fl = Math.sin(c.t * (k ? 18 : c.up > 0 ? 26 : 0)) * 0.9; cr.children[0].visible = k; cr.children[1].visible = !k; const wg = cr.children[k ? 0 : 1]; wg.children[0].rotation.z = 0.25 + fl; wg.children[1].rotation.z = -0.25 - fl; if (!k && c.up === 0) wg.position.y = Math.abs(Math.sin(c.t * 6)) * 0.01 } else crit.current.visible = false
     // ---------- steering on the sphere (seek + collider avoidance) ----------
     // ---------- her fenced yard: the gate is the only way through, so a goal across the fence goes via the gate ----------
-    if (target && !HOME.inside && HOME.homeN) { const ti = inYard(target), mi = inYard(D.n)
-      if (ti !== mi) { const G = yardGateNs(), near = mi ? G.in : G.out, far = mi ? G.out : G.in
-        if (!D.yardX && angTo(D.n, near) * R < 0.12) D.yardX = 1
-        target = D.yardX ? far : near; arrive = 0.03 } else D.yardX = 0 }
+    // Prioritize following her across the yard boundary, even if she stops just beyond it.
+    if (!D.forced && !HOME.inside && inYard(D.n) !== inYard(P.n) && !FETCHING.has(D.state) && D.state !== 'eat') {
+      if (D.state !== 'follow') go('follow', 0)
+      target = P.n; face = null; spd = 1.4; g.sit = 0; g.lie = 0
+    }
+    if (target && HOME.homeN) {
+      const routed = routeDogYard(D.n, target, HOME.gatePassable)
+      if (routed !== target) { target = routed; arrive = 0.045; spd = Math.min(spd, 1.2) }
+    }
     // ---------- river crossings: if the goal is across the water, go by the nearest bridge or jump spot ----------
     if (target && !HOME.inside) { const ss = streamSides(D.n, target), ts = ss.b, ms = ss.a, cross = !ss.same, rt = D.route
       if (rt && rt.phase === 1) { const dB = angTo(D.n, rt.B) * R; if (dB < 0.1 || (streamNear(D.n, _sn2).side === rt.to && !dogBlocked(D.n, -0.05) && dB < 0.35)) D.route = null; else { target = rt.B; spd = Math.max(spd, 1.1); arrive = 0.04 } }
@@ -303,7 +303,8 @@ export function Dog() {
     if (jumpX) { const r = D.route, k = Math.min(1, Math.max(0, 1 - angTo(D.n, r.B) * R / Math.max(0.1, r.d0))); g.hop = Math.sin(k * Math.PI) * 0.12 * (r.d0 > 0.3 ? 1 : 0.6); g.stretch = k > 0.2 && k < 0.8 ? 0.8 : 0; D.speed = Math.max(D.speed, 1.6) }
     for (const cl of CL) { const a = angTo(D.n, cl.n); if (a < cl.r) { const dd = tan(cl.n, D.n, _y); D.n.copy(cl.n).multiplyScalar(Math.cos(cl.r)).addScaledVector(dd, Math.sin(cl.r)).normalize() } }
     if (dHer < 0.18 && !HOME.inside && !crossing) D.n.addScaledVector(tan(D.n, _a.copy(D.n).sub(P.n), _a), 0.4 / R * dt).normalize()
-    if (dHer > 7 && !HOME.inside && D.state !== 'wait') { D.n.copy(P.n).addScaledVector(P.fwd, -1.2 / R).normalize(); if (dogBlocked(D.n, -0.1) || !sameSide(D.n, P.n)) D.n.copy(P.n).addScaledVector(P.fwd, -0.3 / R).normalize(); D.route = null; tan(D.n, _a.copy(P.n).sub(D.n), D.f) } // lost? catch up off-screen
+    if (resolveFence(_prev, D.n, HOME.gatePassable, DOG_RADIUS)) D.speed *= 0.65
+    if (dHer > 7 && !HOME.inside && D.state !== 'wait' && inYard(D.n) === inYard(P.n)) { D.n.copy(P.n).addScaledVector(P.fwd, -1.2 / R).normalize(); if (inYard(D.n) !== inYard(P.n) || dogBlocked(D.n, -0.1) || !sameSide(D.n, P.n)) D.n.copy(P.n).addScaledVector(P.fwd, -0.3 / R).normalize(); if (inYard(D.n) !== inYard(P.n)) D.n.copy(P.n); D.route = null; tan(D.n, _a.copy(P.n).sub(D.n), D.f) } // lost? catch up off-screen
     tan(D.n, D.f, D.f)
     if (D.speed > 0.05 && Math.random() < dt * 0.3 && !wet) puff.current?.emit(1, 0.1, 0.12, [0, 0.005, -0.055])
     // ---------- gait + placement ----------
