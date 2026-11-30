@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { HER_MOTION, FUKU_MOTION, HOSHINO_MOTION, motionProfile, between } from '../../src/art/chibi/motion.js'
+import { HER_MOTION, FUKU_MOTION, HOSHINO_MOTION, HANA_MOTION, motionProfile, between } from '../../src/art/chibi/motion.js'
 
 test('motionProfile overrides only what is given and keeps the base intact', () => {
   const grandma = motionProfile(HER_MOTION, { name: 'fuku', lively: 0.6, sitAfter: 8, can: { skip: false }, sets: { day: ['look', 'hum'] }, gestures: { wood: 'pluck' } })
@@ -36,4 +36,12 @@ test('Fuku and Hoshino profiles: every fidget in a set has a duration, her base 
   for (const f of ['eureka', 'peer', 'chin', 'lecture', 'behind', 'notebook']) assert.ok(HOSHINO_MOTION.sets.day.includes(f), `hoshino day: ${f}`)
   assert.ok(HOSHINO_MOTION.fidgets.greet > 0)
   assert.ok(HOSHINO_MOTION.sets.day.includes('glasses'))
+})
+
+test('Hana: her own moves are timed and in her idle sets', () => {
+  for (const [k, set] of Object.entries(HANA_MOTION.sets)) for (const f of set) assert.ok(HANA_MOTION.fidgets[f] > 0, `hana ${k}: ${f}`)
+  for (const f of ['twirl', 'sniff', 'pick', 'bounce']) assert.ok(HANA_MOTION.sets.day.includes(f), `hana day: ${f}`)
+  assert.ok(HANA_MOTION.fidgets.greet > 0)
+  assert.equal(HANA_MOTION.sets.indoor.includes('sniff') || HANA_MOTION.sets.indoor.includes('pick'), false) // no flowers to pick indoors
+  assert.equal(HER_MOTION.fidgets.twirl, undefined) // her base is untouched
 })

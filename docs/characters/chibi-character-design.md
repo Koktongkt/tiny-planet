@@ -663,3 +663,127 @@ The collar's top edge is lower (sides 0.106 -> 0.094, front 0.070 -> 0.062 in th
 
 - Sleeve cuffs: a flat turned-back band (lathe radius 0.0295, was a rounded 0.034 ring), KT: too rounded out.
 - Motion pass 1: see `chibi-animation-guide.md`, "Gonta (motion pass 1)".
+
+### Hana — first character-studio draft (awaiting KT review)
+
+Hana is the existing `basket girl` / flower picker. Studio URL:
+`?view=charstudio&dev=chibi-drafts&char=hana`. The shipped villager remains
+unchanged. Reference: KT's six-angle Hana turnaround (pink pigtails, straw
+sunhat with coral band, flower-pattern pinafore, cream blouse/socks, brown Mary
+Janes and a rear bow). The draft uses the locked jaw and MIDFACE, shared eye
+shader (eyeS 1.07, blush .93), shared bone rig, and a kid-scale motion profile.
+Head 1.45, H .79, torso 1.04, leg .91; no held prop in the review model.
+Hair, hat and the floral skirt are merged geometry, with printed petals conforming
+to the curved skirt. Pinafore painter is opt-in; previous outfit paths remain unchanged.
+No aesthetic approval claimed yet: confirm the silhouette and proportions before shipping.
+
+### Hana clothes & hat pass 1 (KT: refine/polish her clothes and hat first, from the six-angle sheet)
+
+Concept: [`ref/hana-concept.png`](ref/hana-concept.png). Sheet / previous draft / pass 1: [`ref/hana-clothes-pass1-compare.jpg`](ref/hana-clothes-pass1-compare.jpg).
+
+![Hana clothes and hat pass 1 vs sheet](ref/hana-clothes-pass1-compare.jpg)
+
+- **Hat**: replaced the flat boater with a sun hat. The crown is a round dome (spline lathe, top 0.086). The brim is thin (about 0.003) and wide (r 0.100), and it curves down toward its edge. The coral band is broader and sits at the base of the crown. Two pressed straw rings follow the brim's slope, with one more ring round the crown top (`#dca85c`, no ink). The hat now tilts back 0.27 rad (was 0.10) and sits 0.007 higher, so her fringe shows under the brim, as on the sheet's front and side views.
+- **Pinafore** (`outfit.type 'pinafore'`, shader `ty 9`, used only by Hana): the bib top dropped 0.010 so the cream blouse shows between the collar and the bib. The straps now run straight down the back to a narrow waistband, with the blouse visible between them (the old back bib is gone). The bib top and the waistband edge each get a stitched line. The strap buttons moved down with the bib top.
+- **Collar**: a Peter Pan collar, two flat rounded flaps lying on the chest and opening outward, plus a thin band round the back of the neck. Before, it was two thick blobs.
+- **Sleeves**: a puff sleeve with a slightly flared, ruffled edge (`ext.sleeveGeo`, four soft lobes).
+- **Skirt**: a fuller A-line (hem radius 0.102, was 0.093) with soft gathers (10 folds). It is coral down to the hem. Under it, a separate cream petticoat with 18 round scallops peeks below. The flower print is bigger and sparser (3 rows × 7, petals 0.0105–0.015).
+- **Back bow**: two ribbon loops (flattened rings) on a round knot, with two tails that widen and end in a V notch, falling outward. It sits higher, on the waistband, and closer to the cloth, so it no longer sticks out in profile.
+- **Mary Janes**: the cream patch on the toe is gone. Each shoe gets a dark strap over the instep with a small gold button on the outer side; the leather is warmer (`#764630`).
+- Studio 25 draw calls, ~95k tris. Walk checked (`?pose=walk&freeze=1.2`): no clipping.
+- Still open: the sheet's straw-weave texture, its taller cream socks with a turned cuff, and the face/hair (not touched in this pass).
+
+### Hana collar fix; hair & face pass 1 (KT: no ink on the collar; hair and face as close as possible to the sheet)
+
+Sheet / clothes pass 1 / this pass: [`ref/hana-hair-pass1-compare.jpg`](ref/hana-hair-pass1-compare.jpg). Heads close up: [`ref/hana-hair-pass1-heads.jpg`](ref/hana-hair-pass1-heads.jpg).
+
+![Hana hair pass 1 vs sheet](ref/hana-hair-pass1-heads.jpg)
+
+- **Collar**: no ink hull (KT). The flaps are white `#fffaf1`, set against a warmer cream blouse (`outfit.top #fde8c8`), so the colour difference and the cel shading carry the shape. They are flat round-ended flaps with a straight top edge on the neckline, set lower (`neckY - 0.0165`) so the chin no longer hides them.
+- **Shared hair builder**: her sculpted helmet (a fringe built from locks, side locks, the bob's curl, tips tucked onto the forehead) moved out of `ChibiHer.jsx` into `castHair.helmetGeo(opts)`. She calls it with her locked values (`LOCKS`, `baseY`, `RH`, `HC`, `TUCK`, `FL`, `FL_BACK`). Checked: her front / 3/4 / side / back renders differ from before only by the run-to-run noise (same mean difference, same handful of pixels as two runs of the same build).
+- **Hana's hair** on that builder, with her own values:
+  - Locks: eight in all. Six fringe locks (pointed, rise 0.013–0.016) come down to just above the eyes (tips y 0.004–0.0085), with the part just left of centre; the brows mostly sit under them, as on the sheet. A slim side lock each side frames the face down to the cheek (tip -0.034).
+  - The back is smooth down to the nape (-0.050), with only a slight curl (`fl 0.10`, `flBack 0.07`; hers are 0.34 / 0.25).
+  - Shell `RH [0.0685, 0.0705, 0.0665]`. Hair a touch lighter (`#ec8290`).
+- **Pigtails**: low, behind and just below the ears, sticking out sideways so they read from the front. Each is a fluffy core puff (0.0215 × 0.020 × 0.019, swung out 0.45 rad), a small neck at the tie, and three soft pointed tips fanning down and out (an egg pinched to a point). The coral tie ring sits at the root. They ride the side springs (`aW` 0/1, weight growing from the root).
+- **Ears**: small and flat, shown between the side lock and the pigtail.
+- **Face**: eyes a little bigger (`eyeS 1.12`, was 1.07); everything else as before (rosy-brown brows, open smile when happy, blush 0.93).
+- **Hat** raised another 0.006 so more hair shows under the brim, as on the sheet.
+- `&nohat` (studio only) hides the hat for hair review: `?view=charstudio&dev=chibi-drafts&char=hana&nohat`.
+- Studio 24 draw calls, ~101k tris. Walk checked: no clipping.
+- Still open: the sheet's strand lines on the back of the head; the sheet's open smile is wider; the socks' turned cuff.
+
+### Hana pass 2 (KT: bangs have too many layers; eyes slightly bigger and further apart; smile wider; hands too short)
+
+Sheet / pass 1 / pass 2: [`ref/hana-pass2-compare.jpg`](ref/hana-pass2-compare.jpg), heads: [`ref/hana-pass2-heads.jpg`](ref/hana-pass2-heads.jpg).
+
+- **Bangs**: the layered look came from deep V-notches between six narrow locks (rise 0.013–0.016). Each notch carried its own ink and folded lip, so they stacked into a second row above the tips. Now there are five broad locks with shallow notches: centre rise 0.005, then 0.0065, temples 0.008, all at the same bulge 0.024. Neighbouring locks overlap by 0.06–0.12 rad so the shell stays full across each join; this removed the crease and the crossed ink at the temples. Tips: centre 0.0075, next 0.0085, temples 0.006.
+- **Eyes**: `eyeS 1.18` (was 1.12) and `featOff.eyeDx 0.0020` (eyes and brows further apart).
+- **Smile**: `featOff.mouthW 1.32`.
+- **Arms**: `body.arm 1.08` (was 0.86), so the hands reach the top of the skirt as on the sheet.
+
+### Hana pass 3 (KT: bangs flat and following the sheet's fringe line, thinner outline; hands longer, covering more of the skirt; smile deeper)
+
+Sheet / pass 2 / pass 3: [`ref/hana-pass3-compare.jpg`](ref/hana-pass3-compare.jpg); face: [`ref/hana-pass3-face.jpg`](ref/hana-pass3-face.jpg).
+
+- **Shared helmet builder, new options** (her defaults unchanged; her renders re-checked against the pre-refactor shots, still only run-to-run noise):
+  - `front` (extra thickness over the forehead, default 0.026)
+  - `lip` (radius of the rolled tip edge, which also sets the width of its ink line, default 0.0033)
+  - `tipPow` (null = round scallop tips; a number gives pointed tips, the edge rising as |u|^tipPow across a lock)
+- **Hana's bangs**: flat on the forehead (`front 0.010`, lock bulge 0.006, `tuck 0.95`) with pointed tips (`tipPow 1.35`) and a thin edge line (`lip 0.0015`). The six fringe locks follow the sheet's line:
+  - a small part just left of centre (the tip there sits highest, 0.0105)
+  - the edge stepping down toward the temples (0.008, then the outer locks longest at 0.003)
+  - the outer locks sweep into the side locks.
+- **Arms**: `body.arm 1.26` (was 1.08): the hands hang about a third of the way down the skirt. Walk checked, no clipping.
+- **Smile**: new `featOff.mouthH` (depth scale of the open mouth, default 1); Hana 1.45, tongue scaled with it.
+
+### Hana pass 4: bangs (KT: still bulging out and reading as two layers)
+
+Close-ups, pass 3 vs pass 4: [`ref/hana-pass4-bangs.jpg`](ref/hana-pass4-bangs.jpg).
+
+![Hana bangs pass 3 vs pass 4](ref/hana-pass4-bangs.jpg)
+
+Why it read as two layers (seen in a big no-hat close-up):
+1. The shell stood off the forehead at full hair thickness, and only the last 0.2 rad tucked in onto the skin. That made a ledge: a bulge above and a folded strip below, with the ink hull showing through the fold.
+2. The tips and the long side locks were cut into the shell, and each column spread its rows over its own length. So neighbouring columns' rows sat at different heights, all the way up to the crown. That sheared the mesh into diagonal shading creases about a third of the way up the fringe, and into a line from the crown down to each side lock.
+3. Painted grooves ran up from every notch.
+
+Fixes, as new opt-in options on the shared `castHair.helmetGeo` (defaults keep her exactly as before; her renders re-checked, still only run-to-run noise):
+- `hug [th0, th1, gap, az0, az1]`: the fringe lies on the forehead. From polar angle `th0` down to `th1` the shell eases onto the head surface plus `gap`. These angles are the same for every column, so neighbouring locks never fold into flaps. It covers azimuths inside `az0` (fully inside `az1`). Below that, the tips come onto the skin with no ledge. Hana: `[0.55, 1.0, 0.003, 1.55, 1.15]`. A wider azimuth range (1.9) also flattened the sides and gave a step down the side of the head, so it was dropped.
+- `tipBand n, level y`: across the front and sides the rows stay level down to height `level`, and only the last `n` rows reach on down to each column's own edge (tips, side locks). This blends back to the old spacing behind the ears, between |a| 1.42 and 1.65. Hana: `tipBand 8`, `level 0.018`.
+- `grooves: false` for Hana.
+- Kept from pass 3: pointed tips (`tipPow 1.35`), the thin edge (`lip 0.0015`), and her lock line.
+- Checked and ruled out: the thin line under the jaw in front views is the shoulder outline behind the chin (present before this pass, not the hair).
+
+### Hana pass 5: head shape (KT: the front bangs area looks distorted; the back hair hangs like a curtain, wrap it to the head)
+
+Pass 4 / pass 5 / pass 5 with the hat: [`ref/hana-pass5-head.jpg`](ref/hana-pass5-head.jpg).
+
+![Hana head pass 4 vs pass 5](ref/hana-pass5-head.jpg)
+
+- **Front**: pass 4's hug started high (polar angle 0.55) and pulled the fringe almost onto the skin (gap 0.003). That flattened the front of the head, so in profile its outline dented in at the forehead. It now eases in later and keeps some thickness: `hug [0.75, 1.2, 0.006, 1.55, 1.15]`. The gap thins from 0.006 down to 0.0016 at the tips, so the hair keeps the head's roundness.
+- **Crown**: the shell's top vertex stood 5% proud, making a small point (hidden by her bun, and here by the hat). New option `pole` (default 1.05 = hers); Hana 1.0.
+- **Back**: below the equator the shell hung straight down (her bob, 0.42), with the bob's curl at the hem. New option `hang` (default 0.42 = hers; 1 = follow the shell round under the skull). Hana `hang 0.92`, curl nearly off (`fl 0.03`, `flBack 0.02`). The back now curves in to the nape and reads round from behind and in profile.
+- Her renders re-checked: still only run-to-run noise.
+- Still small: a soft shading crease where the fringe meets the side lock (a real step in the hair line).
+
+### Hana pass 6 (KT: side bangs longer, down her face; skin slightly lighter)
+
+Before / after: [`ref/hana-pass6-sidelocks.jpg`](ref/hana-pass6-sidelocks.jpg).
+
+- **Side locks**: down to the jaw (tip -0.052, was -0.034; rise 0.020) and moved forward to azimuth 0.86–1.30 (was 1.04–1.40). Lengthening them where they were did nothing visible from the front, because they sat round the side of the head behind the cheeks. Now they frame the face from the front, as on the sheet. The outer fringe locks were narrowed to 0.60–0.92 to make room.
+- **Skin**: `#f8cdaa` (was `#f3bf98`), on the body, face and ears.
+
+### Hana hat fit (KT: from 3/4 the hat doesn't fit her head nicely)
+
+[`ref/hana-hat-mouth-pass.jpg`](ref/hana-hat-mouth-pass.jpg) (top two rows).
+
+The hat was tipped back 0.27 rad about the middle of her head. That slid the whole crown toward the back of the head, by about 0.023 at the top. A 0.025 sideways tilt made it look crooked from 3/4.
+
+Now: `HAT_ROT [-0.20, 0, 0]`, `HAT_POS [0, 0.012, 0.006]`. That is less tilt, no sideways tilt, and the crown moved forward so it stays centred over her head from every angle. The fringe still shows under the brim. The hat flower uses the same constants, so it stays in the band.
+
+### Hana hat: back to the previous tilt, lower (KT: prefer the previous position, just closer to her head)
+
+Ladder: [`ref/hana-hat-height-ladder.png`](ref/hana-hat-height-ladder.png) (height 0.013 = previous, 0.008, 0.004, 0.000).
+
+The centred placement from the pass above is reverted to the previous tilt, `HAT_ROT [-0.27, 0, -0.025]`, and the hat is lowered to `HAT_POS [0, 0.004, -0.008]` (was 0.013). It now sits close on her hair and the fringe still shows; at 0.000 the brim starts to cover the fringe. Any other step is a one-line change (`HAT_POS[1]`).

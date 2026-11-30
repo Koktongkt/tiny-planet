@@ -37,6 +37,9 @@ const HOSHINO_SCALE = 1.1
 const ChibiGonta = lazy(() => import('./art/chibi/ChibiGonta.jsx').then(m => ({ default: m.ChibiGonta })))
 const chibiFisher = (w) => CHIBI && w.cfg.name === 'fisherman'
 const GONTA_SCALE = 1.06
+// Hana, the flower-picking 'basket girl', in the chibi look (lazy chunk); drawn at 1 so she stands a little shorter than her
+const ChibiHana = lazy(() => import('./art/chibi/ChibiHana.jsx').then(m => ({ default: m.ChibiHana })))
+const chibiBasket = (w) => CHIBI && w.cfg.name === 'basket girl'
 import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, holdStartupVillagers } from './boot.js'
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent } from './camInput.js'
@@ -464,15 +467,15 @@ function Walker({ w, i }) {
       if (npc.greetAt && t - npc.greetAt < 1.4 && !act) { act = 'wave'; mv = 0 }
       if (L.gT > 0) { act = 'wave'; mv = 0 } }
     npc.n = (npc.n || new THREE.Vector3()).copy(n); if (w.mode !== 'anchor') npc.stage = act || (mv > 0.2 ? 'walk' : 'idle')
-    // Hoshino: when she comes near he sometimes stops, turns to her and greets her, delighted (hoshinoActs 'greet')
-    if (chibiScholar(w) && !talking && P.n && ready) { const close = P.n.angleTo(n) * R < 0.6 && !(window.__home && window.__home.inside) && !(window.__museum && window.__museum.inside)
+    // Hoshino and Hana: when she comes near they sometimes stop, turn to her and greet her, delighted (hoshinoActs / hanaActs 'greet')
+    if ((chibiScholar(w) || chibiBasket(w)) && !talking && P.n && ready) { const close = P.n.angleTo(n) * R < 0.6 && !(window.__home && window.__home.inside) && !(window.__museum && window.__museum.inside)
       L.gH = (L.gH ?? 4) - dt; if (close && !L.herIn && L.gH <= 0) { L.gH = 30; if (Math.random() < 0.65) { st.greetN = (st.greetN || 0) + 1; L.greetT = 2.9 } } L.herIn = close
       if (L.greetT > 0) { L.greetT -= dt; mv = 0; act = 'look'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } } }
     if (talking && P.n) { mv = 0; if (act !== 'sit') act = 'chat'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } }
     fwd.addScaledVector(n, -fwd.dot(n)).normalize()
     if (act && STATIC_ACTS.has(act) && !(w.mode === 'anchor' && act === 'sweep')) mv = 0
     if (act) st.act = act; st.actW += ((act ? 1 : 0) - st.actW) * Math.min(1, dt * 3.5); if (!act && st.actW < 0.02) st.act = null
-    st.move += (mv - st.move) * Math.min(1, dt * 6); st.phase += dt * (NEWCHAR ? (chibiScholar(w) ? 9.4 /* ChibiHoshino walk.rate: brisk short steps */ : w.cfg.walk?.rate ?? RATE[w.cfg.age] ?? 8) : w.cfg.kid ? 11 : w.cfg.elder ? 6.5 : 8.5) * st.move * (w.mode === 'path' ? Math.max(0.7, Math.min(1.15, st.rate ?? 1)) : 1)
+    st.move += (mv - st.move) * Math.min(1, dt * 6); st.phase += dt * (NEWCHAR ? (chibiScholar(w) ? 9.4 /* ChibiHoshino walk.rate: brisk short steps */ : chibiBasket(w) ? 11 /* ChibiHana walk.rate */ : w.cfg.walk?.rate ?? RATE[w.cfg.age] ?? 8) : w.cfg.kid ? 11 : w.cfg.elder ? 6.5 : 8.5) * st.move * (w.mode === 'path' ? Math.max(0.7, Math.min(1.15, st.rate ?? 1)) : 1)
     const g = ref.current; g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, fwd), n, fwd))
     g.position.copy(n).multiplyScalar(w.dock ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + bridgeLift(n))
     if (planetRef.current) { // cull by distance (close views) and by horizon (anything on the planet's far side)
@@ -482,7 +485,7 @@ function Walker({ w, i }) {
     }
     L.placed = true
   })
-  return <group ref={ref}>{!ready ? null : chibiGrandma(w) ? <Suspense fallback={null}><ChibiFuku st={st} scale={1} res={TOUCH ? 40 : 52} /></Suspense> : chibiFisher(w) ? <Suspense fallback={null}><ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /></Suspense> : chibiScholar(w) ? <Suspense fallback={null}><ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /></Suspense> : CHIBI && npc.key === 'grandpa' ? <Suspense fallback={null}><ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={0.995} /* her height (head top 0.434, KT): chibi villagers are not drawn at the old 0.8 */ /></Suspense> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <Person cfg={w.cfg} st={st} seed={i} />}</group>
+  return <group ref={ref}>{!ready ? null : chibiGrandma(w) ? <Suspense fallback={null}><ChibiFuku st={st} scale={1} res={TOUCH ? 40 : 52} /></Suspense> : chibiFisher(w) ? <Suspense fallback={null}><ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /></Suspense> : chibiBasket(w) ? <Suspense fallback={null}><ChibiHana st={st} scale={1} res={TOUCH ? 36 : 44} /></Suspense> : chibiScholar(w) ? <Suspense fallback={null}><ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /></Suspense> : CHIBI && npc.key === 'grandpa' ? <Suspense fallback={null}><ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={0.995} /* her height (head top 0.434, KT): chibi villagers are not drawn at the old 0.8 */ /></Suspense> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <Person cfg={w.cfg} st={st} seed={i} />}</group>
 }
 // the square's bench (one merged mesh, two seats): grandma all day, grandpa joins her in the evening
 function Bench() {
@@ -711,6 +714,11 @@ function loadGame() {
       const fm = NEW_WALKERS.find(w => w.cfg.name === 'fisherman'), pl = fm && [fm.plan.day].flat()[0]
       if (pl) { const sea = pl.at.clone().sub(pl.n), side = sea.addScaledVector(pl.n, -sea.dot(pl.n)).normalize().applyAxisAngle(pl.n, +(q.get('pierA') || 0)), n = pl.n.clone().addScaledVector(side, +(q.get('pierD') || 0.6) / R).normalize()
         P.n.copy(n); const f = pl.n.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) } }
+    if (at === 'hana') { // debug spot: beside Hana, the basket girl, wherever she is walking (hanaD = distance), facing her
+      const go = () => { const o = NPCS.find(c => c.w.cfg.name === 'basket girl' && c.n); if (!o) return setTimeout(go, 300)
+        const side = new THREE.Vector3(0, 1, 0).cross(o.n); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize()
+        const n = o.n.clone().addScaledVector(side, +(q.get('hanaD') || 0.5) / R).normalize(); P.n.copy(n); const f = o.n.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) }
+      go(); window.__toHana = go; window.__npcDbg = () => NPCS.map(c => [c.w.cfg.name, !!c.n, c.ready]) /* which villagers have loaded (they bake one at a time) */ } // she keeps walking her path: call again to catch up
     GM.W = W; GM.U = U; bootStage('game', 1)
   })
 }

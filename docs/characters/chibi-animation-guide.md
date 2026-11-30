@@ -346,3 +346,51 @@ Vibe (KT): patient, resilient, adaptable, close to nature; a fisherman. Clips: [
 
 - **Seated: a bigger chair, the coat unchanged** ([`ref/gonta-chair-pass4.jpg`](ref/gonta-chair-pass4.jpg)). Tried and rejected (KT): gathering the coat up from the shoulders when he sits. Instead the camp chair is about as wide as his coat (seat 0.19 x 0.16 at 0.072; 0.27 and 0.225 were too wide, KT), with armrests at 0.135 and a tall backrest behind him (to 0.235, at z -0.118), so it reads round him from the side, the front and behind. Standing, it stands 0.24 to his side; the tackle box and bucket moved out to clear it.
 - **Height** ([`ref/gonta-height-vs-her.jpg`](ref/gonta-height-vs-her.jpg)): at the same scale he and she are equally tall (eyes level, his beanie crown level with her bun), but the game draws villagers at 0.8 of her. `CHIBI_IN_GAME` now carries a scale per character: Gonta 1.06 of her, slightly taller (KT). Studio check: `?view=charstudio&dev=chibi-drafts&cast=gonta&gscale=1.06`.
+
+## Hana (motion pass 1): cheerful, bubbly, energetic, loves flowers (list approved by KT)
+
+Review sheet: [`ref/hana-motion-pass1.jpg`](ref/hana-motion-pass1.jpg).
+
+- **Code:** her own poses are in `src/art/chibi/hanaActs.js` and run after `lifeStep`, adding to the same bones (the same pattern as Hoshino).
+- **Profile:** `HANA_MOTION` in `motion.js` (`lively 1.12`, `fidgetEvery [4, 9]`).
+- **Studio:** `?view=charstudio&dev=chibi-drafts&char=hana`, with these hooks:
+  - `window.__hanaDo('twirl' | 'sniff' | 'pick' | 'bounce' | 'greet')` plays a move;
+  - `window.__hanaGreet()` triggers the greeting;
+  - `window.__hanaBasket(true | false)` and `&basket=1|0` turn the basket on or off.
+
+| Move | s | What it shows |
+|---|---|---|
+| `twirl` | 2.6 | Spins once on the spot (a full turn, so she ends where she started), arms out. The skirt flares (the dress group scales out 16%) and the pigtails fling out. She lands with her hands clasped under her chin, head tilted, one heel kicked up. At most once per idle spell; a second roll becomes `bounce`. |
+| `sniff` | 3.8 | Squats (knees, hardly any bow: a bow hides her face under the hat brim), cups a flower at her feet, sniffs with little head bobs and eyes softly closed, then a happy sway. In the studio a small flower grows in at her feet as a stand-in (in the game the meadow has real ones). |
+| `pick` | 4.4 | Squats, picks a flower with her right hand (a little tug), holds it up in front of her face to admire it, then tucks it into the hat band on her right side. The flower **stays in her hat** until night. With the basket, it goes into the basket instead (one more flower shows in it). |
+| `bounce` | 2.2 | Can't stand still: low bounces on her toes (0.0035) with her fists up by her chin. |
+| `greet` | 2.8 | When the player comes near (`st.greetN` bumps, as for Hoshino): pops up onto her toes and waves both arms over her head in a V, forward and clear of the hat brim, pigtails hopping. In the game it needs a walker to bump `st.greetN` once she ships. |
+| happy walk | | No extra spring (KT): a smile, a little side-to-side head bob in time with her steps (0.06 rad), a touch more arm swing (`walk.arm 0.78`). |
+| basket | | Sometimes (50%, rolled at spawn and again each morning) she carries a small wicker basket of flowers hanging from her left hand. The arm stays slightly bent and swings less. The basket is counter-rotated against the arm chain so it hangs level, with a soft swing from her walk. Her own two-armed moves (twirl, greet, bounce) take the arm back while they play. |
+
+Found while building these:
+
+- **The rig never resets the root bone's yaw each frame,** so an additive `root.rotation.y` piles up (the first twirl spun 186 rad). Apply only the change each frame, and take the finished full turn back off at the end (invisible).
+- **The pigtail springs only react to head movement,** and a spin on the spot hardly moves the head. So the twirl and the greeting push the springs directly (`hanaHair`).
+- **The picked flower belongs past the fist along the forearm's -y,** with its stem back through the hand. At first its head sat inside the forearm.
+
+### Hana: closed smile (KT: her mouth should not look open all the time)
+
+Sheet: [`ref/hana-hat-mouth-pass.jpg`](ref/hana-hat-mouth-pass.jpg).
+
+- Her `happy` face is now the closed smile (the castFace override that gave her an open smile when happy is gone). The open mouth is the `excited` face, used only at the peaks:
+  - the twirl's landing pose (closed smile while spinning)
+  - admiring the picked flower
+  - the greeting
+  - a quick giggle on about one bounce in three
+- The sniff stays a contented closed smile throughout, and so does the happy walk.
+
+### Hana: butterfly; in the game
+
+- **`butterfly` (5.0 s).** Her own butterfly (`hanaButterfly`: two round pale-blue wings hinged on a little body, flapping) flutters in from the front right and loops in front of her face, about 0.34 out from her. She follows it with her eyes and her head; the head turns up to 0.5 rad, with no head pitch up. She gets ready (knees bend, cupped hands come up), then lunges onto her toes, leaning in, and claps her hands shut at face height, with a blink. It slips out just above. She peeks into her empty hands (focus face), then looks up and laughs while it flutters off to the left and away. It is in her day set twice.
+- **The rig does not reset the root bone's z either,** so the lunge's step forward uses the same apply-the-change pattern as the twirl's yaw.
+- **In the game:**
+  - `App.jsx` renders her for the 'basket girl' walker as a lazy chunk (`ChibiHana`, scale 1, so she stands a little shorter than the player), at her walk rate of 11.
+  - When the player comes near, she greets them the way Hoshino does: within 0.6, 65% of the time, at most every 30 s.
+  - Debug spot: `?at=hana` puts the player beside her (`&hanaD=` sets the distance). She keeps walking, so `window.__toHana()` catches up with her. In slow headless runs the villagers load one at a time; `window.__npcDbg()` lists which ones are ready.
+  - The sniff's little ground flower appears in the game too, wherever she stops.

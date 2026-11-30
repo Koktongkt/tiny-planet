@@ -27,13 +27,14 @@ const f5 = (x) => x.toFixed(6)
 
 function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
   // off (Fuku): mouth / nose extra drop, eyeDx (eyes and brows further apart), brow { color, edge, width } (her own brows)
-  const mDy = off.mouth ?? 0, mW = off.mouthW ?? 1, nDy = off.nose ?? 0, eDx = off.eyeDx ?? 0, bw = off.brow
+  const mDy = off.mouth ?? 0, mW = off.mouthW ?? 1, mH = off.mouthH ?? 1, nDy = off.nose ?? 0, eDx = off.eyeDx ?? 0, bw = off.brow
   const H = Math.round(W * (FY1 - FY0) / (2 * FX)), c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2
   const g = c.getContext('2d'), s = W / (2 * FX)
   const el = (x, y, rx, ry, a0 = 0, a1 = Math.PI * 2, ccw = false) => g.ellipse(x, y, rx, ry, 0, a0, a1, ccw)
   const fuku = kind === 'fuku', ishi = kind === 'ishi' // ishi: 3D brows, nose and mustache (hair mesh); paint lines only
+  const hana = kind === 'hana' // her sheet: soft rosy-brown brows (her happy face is the closed smile; the open mouth is for excited moments, KT)
   const gonta = kind === 'gonta' // his sheet: thicker, longer dark-brown brows; nose (3D) and a wider smile set lower
-  const BROW = bw?.color ?? (fuku ? '#6a6660' : gonta ? '#3e2617' : '#1a1614')
+  const BROW = bw?.color ?? (fuku ? '#6a6660' : gonta ? '#3e2617' : hana ? '#a85b59' : '#1a1614')
   ;['happy', 'focus', 'sleepy', 'excited'].forEach((name, k) => {
     const ox = (k % 2) * W, oy = Math.floor(k / 2) * H, X = (x) => ox + (x / FX * 0.5 + 0.5) * W, Y = (y) => oy + (1 - (y - FY0) / (FY1 - FY0)) * H
     g.save(); g.beginPath(); g.rect(ox, oy, W, H); g.clip(); g.lineCap = g.lineJoin = 'round'
@@ -69,7 +70,7 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
         g.beginPath(); g.moveTo(X(sd * 0.0148), Y(y0 - 0.0004)); g.quadraticCurveTo(X(sd * 0.0240), Y(y0 + arc + 0.0012), X(sd * 0.0336), Y(y0 - 0.0010)); g.stroke() }
     } else {
       if (bw?.edge) { g.strokeStyle = bw.edge; g.lineWidth = (bw.width + 0.0012) * s; brow() } // thin darker rim round a soft brow
-      g.strokeStyle = BROW; g.lineWidth = (bw?.width ?? (fuku ? 0.0032 : 0.0056)) * s; brow()
+      g.strokeStyle = BROW; g.lineWidth = (bw?.width ?? (fuku ? 0.0032 : hana ? 0.0040 : 0.0056)) * s; brow()
     }
     if (fuku) { // soft grey-brown smile lines at the eye corners
       g.strokeStyle = 'rgba(120,100,90,0.62)'; g.lineWidth = 0.0011 * s
@@ -91,8 +92,8 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
       g.fillStyle = 'rgba(232,148,128,.9)'; g.beginPath(); el(X(0), Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10 - nDy), 0.0017 * s, 0.0011 * s); g.fill()
     }
     const my = -0.0351 + FDY + 0.0008 * FT - 0.0014 * F10 - mDy + (gonta ? -0.0065 : 0)
-    if (name === 'excited') { const mouth = () => { g.beginPath(); g.moveTo(X(-0.0088 * mW), Y(my + 0.0032)); g.quadraticCurveTo(X(0), Y(my + 0.0042), X(0.0088 * mW), Y(my + 0.0032)); g.bezierCurveTo(X(0.0084 * mW), Y(my - 0.0082), X(-0.0084 * mW), Y(my - 0.0082), X(-0.0088 * mW), Y(my + 0.0032)); g.closePath() }
-      mouth(); g.fillStyle = '#a3403a'; g.fill(); g.save(); g.clip(); g.fillStyle = '#ef8076'; g.beginPath(); el(X(0), Y(my - 0.0066), 0.0062 * s, 0.0036 * s); g.fill(); g.restore()
+    if (name === 'excited') { const mouth = () => { g.beginPath(); g.moveTo(X(-0.0088 * mW), Y(my + 0.0032)); g.quadraticCurveTo(X(0), Y(my + 0.0042), X(0.0088 * mW), Y(my + 0.0032)); g.bezierCurveTo(X(0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0088 * mW), Y(my + 0.0032)); g.closePath() } // mH: depth scale (open-mouth height)
+      mouth(); g.fillStyle = '#a3403a'; g.fill(); g.save(); g.clip(); g.fillStyle = '#ef8076'; g.beginPath(); el(X(0), Y(my + 0.0032 - 0.0098 * mH), 0.0062 * s, 0.0036 * s * mH); g.fill(); g.restore()
       mouth(); g.strokeStyle = '#7a2a24'; g.lineWidth = 0.0011 * s; g.stroke()
       if (kind === 'hoshino') { g.strokeStyle = 'rgba(150,88,65,0.42)'; g.lineWidth = 0.0007 * s
         for (const sd of [-1, 1]) { const cx = sd * (0.0088 * mW + 0.0021), y = my + 0.0026; g.beginPath(); g.moveTo(X(cx), Y(y)); g.quadraticCurveTo(X(cx + sd * 0.0024), Y(y - 0.0009), X(cx + sd * 0.0027), Y(y - 0.0035)); g.stroke() } } }
@@ -288,7 +289,7 @@ const faceMat = (kind, fy1, fy0, bl, dy, off) => new THREE.ShaderMaterial({ tran
 /** Face component factory. kind: 'fuku' | 'hoshino' | 'ishi'. shape: { headS, cheek } when the head differs from the template. glasses: hex or falsy.
  *  wire: options for wireGlassesGeo (Hoshino's thin wire spectacles, replaces the plain rims). defaultSquint: 0..1 added to the life squint (crinkled lids). */
 /** Fuku's options: blushAt { dx, dy, dr } (moves / grows the blush), featDy (moves brows, eyes, nose, mouth and blush down by this
- *  much, head frame), featOff { mouth, mouthW (width scale), nose, eyeDx, brow: { color, edge, width } } (see drawFaces), glassesGeo (her own frames;
+ *  much, head frame), featOff { mouth, mouthW (width scale), mouthH (open-mouth depth scale), nose, eyeDx, brow: { color, edge, width } } (see drawFaces), glassesGeo (her own frames;
  *  it must apply the same featDy). All default to the template. */
 export function makeFace({ kind, glasses: glassC, wire = null, defaultSquint = 0, blush = 1, shape, fy1, fy0, eyeS = 1, blushAt, featDy = 0, featOff, glassesGeo: ownGlasses, stubble } = {}) { // eyeS: eye size (1 = the template); stubble: { top, color, dark, flat } (a beard-shadow shell; flat: one even colour)
   const bl = blushAt ? { x: BLUSH.x + (blushAt.dx ?? 0), y: BLUSH.y + (blushAt.dy ?? 0), r: BLUSH.r * (blushAt.dr ?? 1) } : BLUSH

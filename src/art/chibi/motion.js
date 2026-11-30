@@ -162,3 +162,13 @@ export const GONTA_MOTION = motionProfile(HER_MOTION, {
   fishWait: [7, 14], // fishing: quiet waiting between reels
   catchChance: 0.4, // ...and how often a reel lands a fish
 })
+
+// Hana (draft): a cheerful, bubbly, energetic kid who loves flowers. Her own moves are posed in hanaActs.js (twirl, sniff, pick, bounce, butterfly, greet; the happy walk and the basket)
+export const HANA_MOTION = motionProfile(HER_MOTION, {
+  name: 'hana', lively: 1.12, fidgetAfter: 2.6, fidgetEvery: [4, 9], // bubbly: something new to do often
+  fidgets: { twirl: 2.6, sniff: 3.8, pick: 4.4, bounce: 2.2, greet: 2.8, butterfly: 5.0 },
+  sets: { day: ['sniff','pick','bounce','twirl','butterfly','look','sniff','pick','bounce','hum','butterfly'], indoor: ['bounce','hum','twirl','look','hands'],
+    rain: ['look','catch','shiver','bounce'], night: ['look','yawn','hum'], hungry: ['tummy','look'], stove: ['hum','bounce','look'] },
+  can: { skid: false, lie: false }, skipEvery: [10, 22], yawnUp: 1.35,
+})
+

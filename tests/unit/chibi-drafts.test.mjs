@@ -62,3 +62,14 @@ test('Grandpa Ishi ships in the game as a lazy chunk (not through the drafts)', 
   assert.match(app, /<ChibiIshi st=\{st\}[^>]*scale=\{0\.995\}/) // her height, not the old villagers' 0.8
   assert.equal(/^import .*ChibiIshi/m.test(app), false) // never a static import (startup chunk)
 })
+
+test('Hana ships in the game as a lazy chunk for the basket girl, and maps to her in the dev views', () => {
+  assert.equal(chibiDraftName('basket girl', ''), null)
+  assert.equal(chibiDraftName('hana', '?view=charstudio'), null)
+  assert.equal(chibiDraftName('basket girl', '?dev=chibi-drafts'), 'hana')
+  assert.equal(chibiDraftName('hana', '?view=charstudio&dev=chibi-drafts'), 'hana')
+  const app = src('App.jsx')
+  assert.match(app, /lazy\(\(\) => import\('\.\/art\/chibi\/ChibiHana\.jsx'\)/)
+  assert.match(app, /chibiBasket\(w\) \? <Suspense fallback=\{null\}><ChibiHana st=\{st\}/)
+  assert.equal(/^import .*ChibiHana/m.test(app), false) // never a static import (startup chunk)
+})
