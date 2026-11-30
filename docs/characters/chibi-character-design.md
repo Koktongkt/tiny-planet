@@ -361,3 +361,15 @@ Same body, face and hair as pass 1; only the outfit and arm length change. Studi
 - Kerchief: thicker rolled front band (0.075) with its crease line; soft gather creases on the back that fade
   towards the crown and point at the nape knot.
 - Studio: 20 draw calls. Build and 397 unit tests pass.
+
+## Kiko — pass 4 (face shape, bangs, brows, second catchlight)
+
+- Face shape: KT said the face should read as a "U" from the front (the old one was a wide, flat-bottomed bowl).
+  Ladder of four (current, B, C, D; narrower and deeper jaw each step); C chosen, D started to point.
+  `HEAD_S [1.035, 1.015, 1.02] → [1.00, 1.025, 1.02]`, `JAW [0, -0.027, 0.012, 0.053, 0.031, 0.037, 0.020] →
+  [0, -0.031, 0.012, 0.043, 0.035, 0.035, 0.020]`: sides fall straight from the temples, the chin rounds off.
+- Bangs lower (front hairline 1.30 → 1.40 rad) and brows higher (+0.0018), so the brows sit just under the fringe
+  tips and the forehead is small, as on the sheet.
+- Second catchlight: new optional `makeFace({ hl2 })` (default 0, other faces unchanged), a small white dot low on
+  the opposite side of the iris. Kiko uses `hl2: 0.95`.
+- Build and 397 unit tests pass; 20 draw calls.

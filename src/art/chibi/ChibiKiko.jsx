@@ -11,9 +11,9 @@ import { makeLife, lifeStep, lifePost } from './life.js'
 import { q } from '../../common.jsx'
 
 const SKIN = '#f5c49c', HAIR = '#483023', DRESS = '#bc8a6b', CREAM = '#fff1d9', SHOE = '#63452e'
-const HEAD_S = [1.035, 1.015, 1.02]
-const JAW = [0, -0.027, 0.012, 0.053, 0.031, 0.037, 0.020]
-const Face = makeFace({ kind: 'kiko', shape: { headS: HEAD_S, cheek: JAW }, eyeS: 1.08, blush: 0.91, fy0: -0.052 })
+const HEAD_S = [1.00, 1.025, 1.02]
+const JAW = [0, -0.031, 0.012, 0.043, 0.035, 0.035, 0.020]
+const Face = makeFace({ kind: 'kiko', shape: { headS: HEAD_S, cheek: JAW }, eyeS: 1.08, blush: 0.91, fy0: -0.052, hl2: 0.95 })
 const OFF = new Float32Array(12)
 const STILL = q.has('still') && !q.has('life')
 const lerp = THREE.MathUtils.lerp
@@ -62,7 +62,7 @@ function hairGeo() {
     const a = u * Math.PI * 2, t = Math.atan2(Math.sin(a), Math.cos(a)), d = Math.abs(t)
     // soft rounded bangs over the upper forehead (tips stop well above the brows), a small off-centre part,
     // and the hairline sweeping down the temples into the side locks
-    const base = lerp(1.30, 2.04, THREE.MathUtils.smoothstep(d, 0.55, 1.55))
+    const base = lerp(1.40, 2.04, THREE.MathUtils.smoothstep(d, 0.55, 1.55))
     const bangs = d < 1.15 ? (0.10 * Math.abs(Math.cos(t * 4.6 + 0.5)) ** 0.8 - 0.10) * (1 - d / 1.15) ** 0.5 : 0
     const fringe = bangs - 0.16 * Math.exp(-(((t - 0.30) / 0.11) ** 2))
     const phi = Math.max(0.001, (base + fringe) * v)
