@@ -365,10 +365,20 @@ defineProp('dogHouse', { name: "Pip's dog house", size: [0.62, 0.46, 0.46], tags
   opts: { bowl: true, bowlSide: 1, bowlZ: 0.12, bone: true, shadow: false } }, (k, o) => {
   const W = 0.3, D = 0.28, B = 0.03, H = 0.2, top = B + H, GH = 0.14, ang = Math.atan2(GH, W / 2) // body, gable rise, roof pitch
   k.box([W + 0.06, B, D + 0.06], [0, B / 2, 0], 'base', { r: 0.014, seg: 2 }) // the little base it stands on
-  k.box([W, H + 0.02, D], [0, B + H / 2, 0], 'wood', { r: 0.035, belly: 0.05, hi: 0.08 })
+  // A real hollow kennel rather than a solid box with a painted doorway.
+  const wall = 0.025, ow = 0.20, oh = 0.10
+  for (const side of [-1, 1]) k.box([wall, H, D], [side * (W - wall) / 2, B + H / 2, 0], 'wood', { r: 0.009, hi: 0.08 })
+  k.box([W, H, wall], [0, B + H / 2, -(D - wall) / 2], 'wood', { r: 0.009, hi: 0.08 })
+  // Outline of the front wall with an open-bottom arched notch.
+  const front = new THREE.Shape(), r = ow / 2
+  front.moveTo(-W / 2, 0); front.lineTo(-r, 0); front.lineTo(-r, oh)
+  front.absarc(0, oh, r, PI, 0, true); front.lineTo(r, 0); front.lineTo(W / 2, 0)
+  front.lineTo(W / 2, H + 0.012); front.lineTo(-W / 2, H + 0.012); front.closePath()
+  const face = new THREE.ExtrudeGeometry(front, { depth: wall, bevelEnabled: false, curveSegments: 12 })
+  k.add(face, [0, B, D / 2 - wall], 'wood', { hi: 0.08 })
   k.add(gableGeo(W - 0.02, GH, D - 0.02), [0, top - 0.002, 0], 'wood', { hi: 0.05 })
   for (const sd of [-1, 1]) for (let i = -2; i <= 2; i++) { // plank lines on the front and back, and on the sides
-    k.box([0.005, H - 0.03, 0.006], [i * W / 5.5, B + H / 2, sd * (D / 2 + 0.003)], 'plank', { r: 0.002, out: false, hi: 0, seg: 1 })
+    if (sd < 0 || Math.abs(i * W / 5.5) > ow / 2) k.box([0.005, H - 0.03, 0.006], [i * W / 5.5, B + H / 2, sd * (D / 2 + 0.003)], 'plank', { r: 0.002, out: false, hi: 0, seg: 1 })
     if (Math.abs(i) < 2) k.box([0.006, H - 0.03, 0.005], [sd * (W / 2 + 0.003), B + H / 2, i * D / 4], 'plank', { r: 0.002, out: false, hi: 0, seg: 1 }) }
   // the roof: two puffy sage slabs meeting at an orange ridge, a scalloped edge of little puffs along both eaves
   const L = Math.hypot(W / 2, GH) + 0.075, t = 0.04
@@ -397,10 +407,8 @@ defineProp('dogHouse', { name: "Pip's dog house", size: [0.62, 0.46, 0.46], tags
   k.stick([0.003, 0.03], [0.05, top + GH + t * 0.75 + 0.012, 0.04], 'scallop', { out: false })
   // doorway: a dark arch in a fat cream frame, a cushion spilling over the sill, a doormat
   const fz = D / 2 + 0.002
-  k.arch(0.13, 0.07, 0.012, [0, B, fz], 'hole', { bevel: 0, out: false, hi: 0, shade: 0 })
-  k.archFrame(0.13, 0.07, 0.024, 0.03, [0, B, fz + 0.008], 'trim')
-  k.puff([0.11, 0.028, 0.06], [0, B + 0.014, fz + 0.01], 'cushion', { bulge: 0.5, hi: 0.25 })
-  k.puff([0.055, 0.016, 0.03], [-0.02, B + 0.032, fz + 0.016], 'cushion2', { bulge: 0.5, rot: [0, -0.3, 0], out: false })
+  k.archFrame(ow, oh, 0.018, 0.025, [0, B, fz + 0.004], 'trim')
+  k.puff([0.22, 0.024, 0.25], [0, B + 0.012, 0.01], 'cushion', { bulge: 0.25, hi: 0.25 })
   k.box([0.14, 0.008, 0.07], [0, 0.004, fz + 0.085], 'matEdge', { r: 0.02, out: false, hi: 0, seg: 2 }); k.box([0.118, 0.01, 0.054], [0, 0.005, fz + 0.085], 'mat', { r: 0.016, out: false, hi: 0, seg: 2 })
   // the name plaque on the gable, paw prints on the sides
   bone(k, [0, top + 0.045, fz - 0.002], 0.065, 0.014, 'plaque'); paw(k, 0, top + 0.04, fz + 0.01, 0.006, 'pawInk')
