@@ -427,3 +427,6 @@ so the buns hid it. Now the back panel hangs down and out over the hair (`+0.008
 smoothstep(phi, 1.1, 2.1)`) and ends in a soft point behind the head (`+0.009`, cusp at the back, phi 1.85).
 A first try (+0.017 / +0.020) pushed the point out past the buns; KT asked for it closer to the head, in front of
 the buns. Nape knot moved out with the panel (`z -0.072`); side corners `[±0.0715, -0.007, -0.014]`.
+- Correction (KT): keep the sharp back point, but move it forward of the buns. Point restored to `+0.020` and moved
+  up the back of the head (phi 1.85 → 1.62, which brings it forward in profile); drape `+0.012`. Ladder: a (phi
+  1.62) / b (1.45); a applied.

@@ -104,9 +104,9 @@ function kerchief() {
     const back = THREE.MathUtils.smoothstep(d, 1.5, 2.7)
     const t = 0.0042 + 0.0045 * Math.max(0, -Math.cos(a)) * Math.sin(phi) - 0.0018 * v ** 3 * (1 - back)
       // the back panel hangs down and out over the hair (not tucked under the skull), so it shows above the curls
-      + 0.008 * back * THREE.MathUtils.smoothstep(phi, 1.1, 2.1)
+      + 0.012 * back * THREE.MathUtils.smoothstep(phi, 1.1, 2.1)
       // and ends in the kerchief's soft point behind the head
-      + 0.009 * Math.exp(-Math.abs(d - Math.PI) / 0.22 - Math.abs(phi - 1.85) / 0.26)
+      + 0.020 * Math.exp(-Math.abs(d - Math.PI) / 0.22 - Math.abs(phi - 1.62) / 0.26)
     return [(0.066 + t) * s * Math.sin(a) * point * fold, 0.006 + (0.058 + t) * Math.cos(phi), -0.003 + (0.064 + t) * s * Math.cos(a) * point * fold]
   }, (u, v) => {
     const a = u * Math.PI * 2, d = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))
