@@ -394,3 +394,21 @@ Sheet: [`ref/hana-hat-mouth-pass.jpg`](ref/hana-hat-mouth-pass.jpg).
   - When the player comes near, she greets them the way Hoshino does: within 0.6, 65% of the time, at most every 30 s.
   - Debug spot: `?at=hana` puts the player beside her (`&hanaD=` sets the distance). She keeps walking, so `window.__toHana()` catches up with her. In slow headless runs the villagers load one at a time; `window.__npcDbg()` lists which ones are ready.
   - The sniff's little ground flower appears in the game too, wherever she stops.
+
+### Hana's day in the game (KT: she doesn't have to keep walking; sometimes resting, idling, or in the village)
+
+She no longer walks the loop path all day. `routines.js` gives her a day plan (anchor mode). Her old path entry is still built first, so the shared `rnd()` sequence and every later random placement stay the same; it is then swapped for her plan.
+
+- **Spots:**
+  - Three flower patches on the grass just off the path, where it leaves the village, facing out over the grass: path t 0.42, 0.48 and 0.38, 0.24–0.3 off the path.
+  - Two spots in the square: `sqSpot(0.34, 1.75)` and `sqSpot(0.5, 5.3)`, clear of the bench, the stalls and the chat spot.
+  - Each spot is at least 0.39 clear of houses, yards and trees (checked with `?at=hana` and `window.__hanaSpots()`). An earlier patch at t 0.24 was only 0.09 from a yard and was moved.
+- **Stays:** 24–40 s at each spot (60 s at night), and she walks between them. A few stays drift slowly, so she wanders about.
+  - Morning: the flower patches.
+  - Day: patches and the square.
+  - Evening: mostly the square.
+  - Night: resting in the square.
+- **Moves during stays:** `HANA_MOTION.restActs ['look', 'sit']`, so standing at a spot still counts as idle. Her own moves play there (sniff, pick, twirl, bounce, butterfly, plus look and hum), every 4–9 s once she has stood 2.6 s.
+- **Sitting:** after 24 s at a spot the life layer sits her down on the grass to rest (`sitAfter 24`).
+- **Greeting:** this also fixes it in the game. It used to be cut off the next frame, because stopping for it set the 'look' activity, which counted as busy.
+- **Checked in the game:** stays → her moves fire (look, hum…) → she walks to her next spot, waving at a villager she passes. `window.__hanaDbg()` shows her activity, idle time and current move. Headless software rendering runs the game about 7× slower than real time, so watch for a few minutes.
