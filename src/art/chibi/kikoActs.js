@@ -51,3 +51,49 @@ export function sell(B, mix, t) {
   mix(B.foL, 'x', -Math.min(1.5, 0.5 * reach + 0.95 * offer + 1.15 * wait + 0.6 * hold))
   return { bun: bun < 0.001 ? 0 : bun, mood: 'happy' }
 }
+
+// ---- call customers: lean in, left hand cupped beside the mouth calling out, then the right hand beckons them over ----
+export const CALL_DUR = 3.2
+export function call(B, mix, t) {
+  const k = Math.min(1, Math.max(0, t / CALL_DUR))
+  const cupW = sst(0.02, 0.14, k) * (1 - sst(0.5, 0.62, k)), beck = sst(0.48, 0.6, k) * (1 - sst(0.9, 1, k))
+  const flick = beck * (0.5 + 0.5 * Math.sin(t * 9)) // the beckoning curl of the hand, twice a second-ish
+  mix(B.chest, 'x', 0.10 * cupW - 0.03 * beck); mix(B.head, 'x', -0.08 * cupW); mix(B.head, 'y', -0.12 * cupW)
+  mix(B.upL, 'x', -1.15 * cupW); mix(B.upL, 'z', 0.75 * cupW); mix(B.foL, 'x', -1.5 * cupW); mix(B.foL, 'y', 0.5 * cupW) // hand in, up by her mouth
+  mix(B.head, 'z', 0.08 * cupW)
+  mix(B.upR, 'x', -0.85 * beck); mix(B.upR, 'z', -0.15 * beck); mix(B.foR, 'x', -(0.35 + 0.9 * flick) * beck)
+  return { mood: 'excited' }
+}
+
+// ---- happy wave: both arms up and out beside the hair, hands waving out of phase, a little lift onto her toes ----
+export const WAVE2_DUR = 2.6
+export function wave2(B, mix, t) {
+  const k = Math.min(1, Math.max(0, t / WAVE2_DUR)), up = sst(0.0, 0.18, k) * (1 - sst(0.82, 1, k))
+  const wl = Math.sin(t * 8.5), wr = Math.sin(t * 8.5 + 1.4), hop = Math.max(0, Math.sin(t * 8.5 * 0.5)) * up
+  // the template's yawn reach (arms 1.75 up and out, forearms bent up 0.6 beside the hair), hands waving about that bend
+  mix(B.upL, 'z', -1.7 * up); mix(B.upR, 'z', 1.7 * up)
+  mix(B.upL, 'x', -0.45 * up); mix(B.upR, 'x', -0.45 * up)
+  mix(B.foL, 'z', (-0.6 + 0.4 * wl) * up); mix(B.foR, 'z', (0.6 - 0.4 * wr) * up)
+  mix(B.head, 'z', 0.06 * Math.sin(t * 4.25) * up); mix(B.head, 'x', -0.06 * up)
+  return { mood: 'excited', lift: 0.004 * hop }
+}
+
+// ---- chat: nods now and then, an open right hand that rises with the talk, a warm lean in ----
+export function chat(B, mix, t) {
+  const talk = Math.max(0, Math.sin(t * 1.25)), nod = Math.max(0, Math.sin(t * 2.6)) ** 3
+  mix(B.chest, 'x', 0.05); mix(B.head, 'x', 0.04 + 0.1 * nod); mix(B.head, 'z', 0.06 * Math.sin(t * 0.5))
+  mix(B.upR, 'x', -(0.3 + 0.45 * talk)); mix(B.upR, 'z', -0.12 * talk); mix(B.foR, 'x', -(0.9 + 0.35 * talk))
+  mix(B.upL, 'x', -0.25); mix(B.foL, 'x', -1.05); mix(B.upL, 'z', 0.2) // the other hand resting at her apron
+  return { mood: 'happy' }
+}
+
+// ---- greet: out in front of her tables: look around the square, call customers, wave happily; then again ----
+export const GREET_CYCLE = 4 + CALL_DUR + 2 + WAVE2_DUR + 1.5
+export function greet(B, mix, t) {
+  const u = t % GREET_CYCLE
+  if (u < 4) { const l = Math.sin((u / 4) * Math.PI * 2); mix(B.head, 'y', 0.55 * l); mix(B.chest, 'y', 0.15 * l); return { part: 'look', mood: 'happy', lift: 0 } }
+  if (u < 4 + CALL_DUR) return { part: 'call', lift: 0, ...call(B, mix, u - 4) }
+  if (u < 6 + CALL_DUR) return { part: 'look', mood: 'happy', lift: 0 }
+  if (u < 6 + CALL_DUR + WAVE2_DUR) return { part: 'wave', ...wave2(B, mix, u - 6 - CALL_DUR) }
+  return { part: 'look', mood: 'happy', lift: 0 }
+}

@@ -255,3 +255,21 @@ Vibe (KT): slow-moving, chill and loud. Clips: [`ref/ishi-anim-pass1.jpg`](ref/i
 - Face decal can reach lower per character (`makeFace({ fy0 })`) for the mouth under his mustache.
 - Pitfall: `hips.position.z` is not reset by the base rig; adding to it slid him across the floor every frame. Use root y and rotations only.
 - Not done yet: a loud laugh triggered by talking to him or by events (it is an idle fidget for now), smoking while seated on the bench, the in-game follow camera check (he is still a dev-only draft).
+
+## Kiko the baker (caring, creative, generous, friendly)
+
+Her own poses live in `src/art/chibi/kikoActs.js` (plain JS, tested in `tests/unit/kiko-acts.test.mjs`) and run through
+`cfg.ext.act` (routine acts, blended by the act weight) or her life hook (idle fidgets). Props are hers:
+`ChibiKiko.jsx` draws the dough and the bun. Her tables are `src/world/bakeryTables.js`; `BAKER_SIZE 1.34` scales her
+and the tables together (KT: a little taller than the player, shorter than Gonta).
+
+| Act / fidget | What she does | Numbers |
+|---|---|---|
+| `knead` (morning, kneading table) | push the dough away with both hands, fold it back, quarter turn; focus face; dough squashes on each press, flour puff every 4th | cycle 1.8 s (KT: good as is) |
+| `sell` (bread table) | reach into the basket, lift a bun (in her right hand), offer it to the square with a nod, put it back, wait swaying with hands clasped | cycle 8 s |
+| `greet` (in front of both tables, `BAKERY_FRONT`) | look around the square, call customers (hand by her mouth, then beckon), look, happy two-handed wave | cycle ≈ 13.3 s |
+| `chat` | nods, an open right hand rising with the talk, the other hand at her apron | |
+| fidget `call` / `wave2` | the same call and wave when she idles; wave uses the yawn reach (upper arms 1.7, forearms bent 0.6) and ^ ^ eyes | 3.2 s / 2.6 s |
+
+Studio: `?view=charstudio&dev=chibi-drafts&char=kiko&act=greet&dur=99&actt=9.8` (actt freezes the act clock),
+`&table=knead|bread` shows her table. Game: `?at=bakery` (orbit with `ba`, `bd`; `camd` for camera distance).

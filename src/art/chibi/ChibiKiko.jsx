@@ -10,7 +10,8 @@ import { part, tagAW, mergeHair, makeHairMat, makeHairInk } from './castHair.js'
 import { KIKO_MOTION } from './motion.js'
 import { makeLife, lifeStep, lifePost } from './life.js'
 import { q } from '../../common.jsx'
-import { knead, sell } from './kikoActs.js'
+import { knead, sell, chat, greet, call, wave2 } from './kikoActs.js'
+import { envelope } from './lifeCore.js'
 import { TABLE_TOP, TABLE_GAP, BAKER_SIZE } from '../../world/bakeryTables.js'
 
 const SKIN = '#f5c49c', HAIR = '#483023', DRESS = '#bc8a6b', CREAM = '#fff1d9', SHOE = '#63452e'
@@ -177,12 +178,27 @@ export const KIKO = {
       const L = mem.life || (mem.life = makeLife(Math.random, KIKO_MOTION))
       st.life = L; L.B = B; L.R = R; L.hairOff = OFF
       if (!STILL) lifeStep(L, B, st, dt, t, R, state.camera)
-      if (st.act === 'knead' && (st.actW || 0) > 0.3) L.mood = 'focus' // eyes on the dough
+      if (STILL) return
+      L.arc = 0 // happy ^ ^ eyes: only while she waves (castFace reads L.arc)
+      // her own idle fidgets (call customers over, the happy wave), timed by the life layer like the shared ones
+      if ((L.fid === 'call' || L.fid === 'wave2') && (st.move || 0) < 0.2) {
+        const d = L.P.fidgets[L.fid], e = envelope(L.fu, d, 0.45), r = (L.fid === 'call' ? call : wave2)(B, (o, k, v) => { o.rotation[k] += (v - o.rotation[k]) * e }, L.fu)
+        B.root.position.y += r.lift || 0; L.mood = r.mood; if (L.fid === 'wave2') L.arc = Math.max(L.arc, e)
+      }
+      // her work moods: eyes on the dough, a happy face selling and chatting, excited calling and waving
+      const aw = st.actW || 0
+      if (aw > 0.3 && st.kMood && st.act) L.mood = st.kMood
+      if (aw > 0.3 && st.act === 'greet' && st.kPart === 'wave') L.arc = Math.max(L.arc, aw)
     },
     // her own work poses (kikoActs.js) instead of the shared villager ones; true = handled
-    act(a, B, mix, st, t) {
-      if (a === 'knead') { st.kneadPush = knead(B, mix, t).push; return true }
-      if (a === 'sell') { st.bun = sell(B, mix, t).bun; return true }
+    act(a, B, mix, st, t0) {
+      const t = st.actT ?? t0 // the studio loops an act on its own clock; in the game routines run on the world clock
+      if (a === 'knead') { const r = knead(B, mix, t); st.kneadPush = r.push; st.kMood = r.mood; return true }
+      if (a === 'sell') { const r = sell(B, mix, t); st.bun = r.bun; st.kMood = r.mood; return true }
+      if (a === 'chat') { st.kMood = chat(B, mix, t).mood; return true }
+      if (a === 'greet') { const r = greet(B, mix, t); st.kMood = r.mood; st.kPart = r.part; B.root.position.y += (r.lift || 0) * (st.actW || 0); return true }
+      st.kMood = null
+      return false
       return false
     },
     post(R, st, dt, t) { if (!STILL) lifePost(st.life, R, st, dt, t) },

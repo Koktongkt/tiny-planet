@@ -3,7 +3,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import { knead, KNEAD_CYCLE, sell, SELL_CYCLE } from '../../src/art/chibi/kikoActs.js'
+import { knead, KNEAD_CYCLE, sell, SELL_CYCLE, call, CALL_DUR, wave2, WAVE2_DUR, chat, greet, GREET_CYCLE } from '../../src/art/chibi/kikoActs.js'
+import { KIKO_MOTION } from '../../src/art/chibi/motion.js'
 
 const NAMES = ['root', 'chest', 'head', 'upL', 'upR', 'foL', 'foR']
 const bones = () => Object.fromEntries(NAMES.map(n => [n, new THREE.Object3D()]))
@@ -49,4 +50,46 @@ test('sell: lifts a bun, offers it with both hands, puts it back', () => {
   }
   assert.ok(held >= 2, `offers for ${held} s`)
   assert.ok(empty >= 2, `rests for ${empty} s`)
+})
+
+test('call, wave2, chat and greet at weight 0 leave every bone alone', () => {
+  for (const f of [call, wave2, chat, greet]) { const B = bones(); f(B, mixer(0), 1.1); assert.deepEqual(rots(B), new Array(NAMES.length * 3).fill(0), f.name) }
+})
+
+test('wave2: both arms up and out beside the hair, waving out of phase, a small heel lift', () => {
+  let maxLift = 0, outOfPhase = false
+  for (let t = 0; t <= WAVE2_DUR; t += 0.05) {
+    const B = bones(), r = wave2(B, mixer(1), t)
+    assert.equal(r.mood, 'excited')
+    assert.ok(Math.abs(B.upL.rotation.z) <= 1.75 && Math.abs(B.upR.rotation.z) <= 1.75, 'hands stay beside the hair')
+    maxLift = Math.max(maxLift, r.lift)
+    const devL = B.foL.rotation.z + 0.6, devR = -(B.foR.rotation.z - 0.6) // each hand's wave about the yawn bend (mirrored)
+    if (r.lift > 0 && Math.abs(devL - devR) > 0.3) outOfPhase = true
+  }
+  assert.ok(maxLift > 0 && maxLift <= 0.004, `lift ${maxLift}`)
+  assert.ok(outOfPhase, 'the two hands wave out of phase')
+})
+
+test('call: a hand cupped by the mouth, then the other beckons', () => {
+  const cup = bones(); call(cup, mixer(1), CALL_DUR * 0.25)
+  assert.ok(cup.upL.rotation.x < -0.8 && cup.foL.rotation.x < -1.2, 'left hand up by the mouth')
+  const beck = bones(); const r = call(beck, mixer(1), CALL_DUR * 0.7)
+  assert.equal(r.mood, 'excited')
+  assert.ok(beck.upR.rotation.x < -0.6, 'right arm out to beckon')
+})
+
+test('chat nods and talks with an open hand; greet cycles look, call and wave', () => {
+  const B = bones(), r = chat(B, mixer(1), 1.3)
+  assert.equal(r.mood, 'happy'); assert.ok(B.upR.rotation.x < -0.2)
+  const seen = new Set()
+  for (let t = 0; t < GREET_CYCLE; t += 0.25) seen.add(greet(bones(), mixer(1), t).part)
+  for (const p of ['look', 'call', 'wave']) assert.ok(seen.has(p), p)
+})
+
+test('Kiko picks call and wave2 when idle', () => {
+  assert.equal(KIKO_MOTION.fidgets.call, CALL_DUR)
+  assert.equal(KIKO_MOTION.fidgets.wave2, WAVE2_DUR)
+  assert.ok(KIKO_MOTION.sets.day.includes('call') && KIKO_MOTION.sets.day.includes('wave2'))
+  assert.ok(!KIKO_MOTION.sets.indoor.includes('call'))
+  for (const list of Object.values(KIKO_MOTION.sets)) for (const f of list) assert.ok(KIKO_MOTION.fidgets[f] > 0, f)
 })
