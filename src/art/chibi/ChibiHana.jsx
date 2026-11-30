@@ -12,7 +12,7 @@ import { q } from '../../common.jsx'
 const SKIN = '#f3bf98', PINK = '#ec8290', CREAM = '#fff0d9', CORAL = '#df6667', STRAW = '#efc477', RIBBON = '#c75355', COLLAR = '#fffaf1'
 const BALL = new THREE.SphereGeometry(1, 20, 14)
 const OFF = new Float32Array(12)
-const Face = makeFace({ kind: 'hana', eyeS: 1.12, blush: 0.93 })
+const Face = makeFace({ kind: 'hana', eyeS: 1.18, blush: 0.93, featOff: { eyeDx: .0020, mouthW: 1.32 } })
 const hairMat = makeHairMat(SKIN, PINK, '#f9a1a0', OFF, [.75, .49, .47])
 const hairInk = makeHairInk(OFF)
 const lathe = (rows, n = 48) => new THREE.LatheGeometry(rows.map(([r, y]) => new THREE.Vector2(r, y)), n)
@@ -22,14 +22,13 @@ const lathe = (rows, n = 48) => new THREE.LatheGeometry(rows.map(([r, y]) => new
 // (only a slight curl, no bob flare); the ears show between the side locks and the pigtails. Low pigtails behind the
 // ears stick out sideways, fluffy, ending in pointed tips, with a small tie at the root.
 // [a0, a1, tipY, rise, bulge, slope] (azimuth a: 0 = front, -x = her right / viewer's left)
-const LOCKS = [
+const LOCKS = [ // pass 2 (KT: too many layers): five broad fringe locks with shallow notches, so it reads as one layer
   [-1.40, -1.04, -.034, .016, .012, .003],  // side lock framing the face, down to the cheek
-  [-1.10, -.56, .0040, .016, .020, .0080],  // outer lock curving down over the temple
-  [-.60, -.24, .0085, .015, .024, -.003],
-  [-.28, .04, .0080, .013, .027, .0025],     // the part sits just left of centre
-  [.01, .34, .0075, .014, .027, .002],
-  [.30, .62, .0085, .015, .024, -.003],
-  [.58, 1.10, .0040, .016, .020, -.0080],
+  [-1.10, -.42, .0060, .0080, .024, .0035],  // outer lock curving down over the temple
+  [-.62, -.12, .0085, .0065, .024, -.002],
+  [-.24, .24, .0075, .0050, .027, .0005],   // the big centre lock
+  [.12, .62, .0085, .0065, .024, .002],
+  [.42, 1.10, .0060, .0080, .024, -.0035],
   [1.04, 1.40, -.034, .016, .012, -.003]]
 const baseY = t => { let y = .036 + (-.004 - .036) * sm(.86, 1.12, t); y += (-.050 - y) * sm(1.32, 1.66, t); return y }
 const TIP = (() => { // a pointed lock: an egg pinched to a point at its lower end
@@ -97,7 +96,7 @@ const HANA_MOTION = motionProfile(HER_MOTION, {
 const LIFE_OFF = q.has('still') && !q.has('life')
 export const HANA = {
   name: 'basket girl', age: 'kid', motion: HANA_MOTION,
-  body: { H: .79, head: 1.45, torso: 1.04, leg: .91, arm: .86, girth: 1.08, chestW: 1.06, bellyZ: .84, shX: 1.19, armA: .42,
+  body: { H: .79, head: 1.45, torso: 1.04, leg: .91, arm: 1.08, girth: 1.08, chestW: 1.06, bellyZ: .84, shX: 1.19, armA: .42,
     armR: [1.08,1.23,1.32], legR: 1.12, legX: 1.01, foot: 1.15, hand: 1.15, bootW: 1.28, bootH: 1.04, bootL: 1.01,
     anY: .036, footY: .015, soleY: .0012, cheek: CHEEK, midface: MIDFACE, midfaceFade: MID_FADE },
   hair: { style: 'chibi', c: PINK },

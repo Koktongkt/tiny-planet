@@ -712,3 +712,12 @@ Sheet / clothes pass 1 / this pass: [`ref/hana-hair-pass1-compare.jpg`](ref/hana
 - `&nohat` (studio only) hides the hat for hair review: `?view=charstudio&dev=chibi-drafts&char=hana&nohat`.
 - Studio 24 draw calls, ~101k tris. Walk checked: no clipping.
 - Still open: the sheet's strand lines on the back of the head; the sheet's open smile is wider; the socks' turned cuff.
+
+### Hana pass 2 (KT: bangs have too many layers; eyes slightly bigger and further apart; smile wider; hands too short)
+
+Sheet / pass 1 / pass 2: [`ref/hana-pass2-compare.jpg`](ref/hana-pass2-compare.jpg), heads: [`ref/hana-pass2-heads.jpg`](ref/hana-pass2-heads.jpg).
+
+- **Bangs**: the layered look came from deep V-notches between six narrow locks (rise 0.013–0.016). Each notch carried its own ink and folded lip, so they stacked into a second row above the tips. Now there are five broad locks with shallow notches: centre rise 0.005, then 0.0065, temples 0.008, all at the same bulge 0.024. Neighbouring locks overlap by 0.06–0.12 rad so the shell stays full across each join; this removed the crease and the crossed ink at the temples. Tips: centre 0.0075, next 0.0085, temples 0.006.
+- **Eyes**: `eyeS 1.18` (was 1.12) and `featOff.eyeDx 0.0020` (eyes and brows further apart).
+- **Smile**: `featOff.mouthW 1.32`.
+- **Arms**: `body.arm 1.08` (was 0.86), so the hands reach the top of the skirt as on the sheet.
