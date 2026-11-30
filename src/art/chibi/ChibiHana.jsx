@@ -9,7 +9,7 @@ import { HER_MOTION, motionProfile } from './motion.js'
 import { makeLife, lifeStep, lifePost } from './life.js'
 import { q } from '../../common.jsx'
 
-const SKIN = '#f3bf98', PINK = '#ec8290', CREAM = '#fff0d9', CORAL = '#df6667', STRAW = '#efc477', RIBBON = '#c75355', COLLAR = '#fffaf1'
+const SKIN = '#f8cdaa', PINK = '#ec8290', CREAM = '#fff0d9', CORAL = '#df6667', STRAW = '#efc477', RIBBON = '#c75355', COLLAR = '#fffaf1'
 const BALL = new THREE.SphereGeometry(1, 20, 14)
 const OFF = new Float32Array(12)
 const Face = makeFace({ kind: 'hana', eyeS: 1.18, blush: 0.93, featOff: { eyeDx: .0020, mouthW: 1.32, mouthH: 1.45 } })
@@ -24,14 +24,14 @@ const lathe = (rows, n = 48) => new THREE.LatheGeometry(rows.map(([r, y]) => new
 // [a0, a1, tipY, rise, bulge, slope] (azimuth a: 0 = front, -x = her right / viewer's left)
 const LOCKS = [ // pass 3 (KT: flat, follow the sheet's fringe line, thin edge): pointed tips lying on the forehead,
   // a small part just left of centre, the edge stepping down toward the temples into the side locks
-  [-1.40, -1.04, -.034, .016, .006, .003],  // side lock framing the face, down to the cheek
-  [-1.08, -.62, .0030, .0085, .006, .0050], // outer lock, longest, sweeping down at the temple
+  [-1.30, -.86, -.052, .020, .006, .004],  // side lock framing the face, down past the cheek to the jaw
+  [-.92, -.60, .0030, .0085, .006, .0050], // outer lock, longest, sweeping down at the temple
   [-.66, -.28, .0080, .0080, .006, -.0015],
   [-.31, .03, .0105, .0085, .006, .0020],   // the part sits at its left edge
   [.00, .37, .0090, .0080, .006, -.0010],
   [.34, .70, .0075, .0080, .006, .0015],
-  [.66, 1.08, .0030, .0085, .006, -.0050],
-  [1.04, 1.40, -.034, .016, .006, -.003]]
+  [.60, .92, .0030, .0085, .006, -.0050],
+  [.86, 1.30, -.052, .020, .006, -.004]]
 const baseY = t => { let y = .036 + (-.004 - .036) * sm(.86, 1.12, t); y += (-.050 - y) * sm(1.32, 1.66, t); return y }
 const TIP = (() => { // a pointed lock: an egg pinched to a point at its lower end
   const g = new THREE.SphereGeometry(1, 16, 12), p = g.attributes.position

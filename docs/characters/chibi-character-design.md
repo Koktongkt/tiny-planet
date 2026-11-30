@@ -766,3 +766,10 @@ Pass 4 / pass 5 / pass 5 with the hat: [`ref/hana-pass5-head.jpg`](ref/hana-pass
 - **Back**: below the equator the shell hung straight down (her bob, 0.42), with the bob's curl at the hem. New option `hang` (default 0.42 = hers; 1 = follow the shell round under the skull). Hana `hang 0.92`, curl nearly off (`fl 0.03`, `flBack 0.02`). The back now curves in to the nape and reads round from behind and in profile.
 - Her renders re-checked: still only run-to-run noise.
 - Still small: a soft shading crease where the fringe meets the side lock (a real step in the hair line).
+
+### Hana pass 6 (KT: side bangs longer, down her face; skin slightly lighter)
+
+Before / after: [`ref/hana-pass6-sidelocks.jpg`](ref/hana-pass6-sidelocks.jpg).
+
+- **Side locks**: down to the jaw (tip -0.052, was -0.034; rise 0.020) and moved forward to azimuth 0.86–1.30 (was 1.04–1.40). Lengthening them where they were did nothing visible from the front, because they sat round the side of the head behind the cheeks. Now they frame the face from the front, as on the sheet. The outer fringe locks were narrowed to 0.60–0.92 to make room.
+- **Skin**: `#f8cdaa` (was `#f3bf98`), on the body, face and ears.
