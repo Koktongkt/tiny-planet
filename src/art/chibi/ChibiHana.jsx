@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Character, cel, M, Merge, mkOutline, spec } from '../../GhibliPerson.jsx'
 import { CHEEK, MIDFACE, MID_FADE, makeFace, headSDF } from './castFace.jsx'
 import { part, tagAW, mergeHair, makeHairMat, makeHairInk, sm, helmetGeo } from './castHair.js'
-import { HER_MOTION, motionProfile } from './motion.js'
+import { HANA_MOTION } from './motion.js'
 import { makeLife, lifeStep, lifePost } from './life.js'
 import { hanaActs } from './hanaActs.js'
 import { q } from '../../common.jsx'
@@ -91,14 +91,6 @@ function HanaHair({ set }) {
   </group>
 }
 
-// her own moves are posed in hanaActs.js (twirl, sniff, pick, bounce, greet; the happy walk and the basket)
-export const HANA_MOTION = motionProfile(HER_MOTION, {
-  name: 'hana', lively: 1.12, fidgetAfter: 2.6, fidgetEvery: [4, 9], // bubbly: something new to do often
-  fidgets: { twirl: 2.6, sniff: 3.8, pick: 4.4, bounce: 2.2, greet: 2.8 },
-  sets: { day: ['sniff','pick','bounce','twirl','look','sniff','pick','bounce','hum','tiptoe'], indoor: ['bounce','hum','twirl','look','hands'],
-    rain: ['look','catch','shiver','bounce'], night: ['look','yawn','hum'], hungry: ['tummy','look'], stove: ['hum','bounce','look'] },
-  can: { skid: false, lie: false }, skipEvery: [10, 22], yawnUp: 1.35,
-})
 const LIFE_OFF = q.has('still') && !q.has('life')
 export const HANA = {
   name: 'basket girl', age: 'kid', motion: HANA_MOTION,
@@ -221,7 +213,8 @@ function flowerGeo(petal, centre, s = 1, stem = true) {
 const TAU5 = Math.PI * 2 / 5
 function handFlower() { // held by the stem in the right fist, the head up and out in front
   const g = batch(flowerGeo('#ffffff', '#f2c14e', 1.1)); g.name = 'hanaHandFlower'; g.visible = false
-  const h = S.hdR.clone().sub(S.elR); g.position.set(h.x + .002, h.y + .006, h.z + .012); g.rotation.set(-.5, 0, 0); return g
+  // the forearm's -y runs on past the fist: the flower head sits just beyond it, the stem back down through the fist
+  const h = S.hdR.clone().sub(S.elR); g.position.set(h.x, h.y - .022, h.z + .004); g.rotation.set(Math.PI - .35, 0, 0); return g
 }
 function hatFlower(headBone) { // tucked into the hat band on her right side, facing out
   const g = batch(flowerGeo('#ffffff', '#f2c14e', 1.15, false)); g.name = 'hanaHatFlower'; g.visible = false
@@ -245,6 +238,11 @@ function basket() { // a small round wicker basket with a handle, flowers on top
   const h = S.hdL.clone().sub(S.elL); outer.position.set(h.x, h.y - .004, h.z + .004); outer.name = 'hanaBasket'; g.name = 'hanaBasketBody'; outer.visible = false
   return outer
 }
+function groundFlower() { // studio stand-in for the flower she sniffs (in the game the meadow has real ones): grows in at her feet
+  const e = flowerGeo('#ffffff', '#f2c14e', 1.25, false).map(([g, c, o]) => [g.clone().rotateX(-Math.PI / 2 + .5).translate(0, .014, 0), c, o])
+  e.push([BALL.clone().scale(.0012, .008, .0012).translate(0, .007, 0), '#6ea04a'], [oval(-.005, .003, 0, .006, .0015, .0035, .5), '#7fb35a'], [oval(.005, .003, .002, .006, .0015, .0035, -.5), '#7fb35a'])
+  const g = batch(e); g.name = 'hanaGroundFlower'; g.position.set(0, 0, .062); g.visible = false; return g
+}
 function attachLook(root) {
   const made=[]
   const add=(bone,group,shift=0)=>{if(!bone){group.traverse(o=>{if(o.isMesh)o.geometry.dispose()});return} group.position.y+=shift;bone.add(group);made.push(group)}
@@ -254,6 +252,7 @@ function attachLook(root) {
   const head=root.getObjectByName('head')
   if(head) add(head,hatFlower(head))
   add(root.getObjectByName('foR'),handFlower()); add(root.getObjectByName('foL'),basket())
+  const rb=root.getObjectByName('root'); if(rb?.parent) add(rb.parent,groundFlower())
   for(const d of [-1,1]){
     const k=d<0?'L':'R'
     add(root.getObjectByName('sh'+k+'n'),sock(d))

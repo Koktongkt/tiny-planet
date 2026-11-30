@@ -21,8 +21,8 @@ export function startGesture(L, g) { L.fid = g; L.fu = 0; L.fidPrev = g; L.fidN 
 
 // a squat toward something on the ground in front (additive; d 0..1)
 function squat(B, d) {
-  B.root.position.y -= 0.07 * d; B.root.rotation.x += 0.26 * d; B.chest.rotation.x += 0.3 * d
-  B.thL.rotation.x -= 1.15 * d; B.shLn.rotation.x += 1.45 * d; B.thR.rotation.x -= 0.5 * d; B.shRn.rotation.x += 1.0 * d
+  B.root.position.y -= 0.085 * d; B.root.rotation.x += 0.1 * d; B.chest.rotation.x += 0.14 * d // knees, not a bow (a bow hides her face under the hat)
+  B.thL.rotation.x -= 1.4 * d; B.shLn.rotation.x += 1.75 * d; B.thR.rotation.x -= 0.9 * d; B.shRn.rotation.x += 1.5 * d
   B.ftL.rotation.x -= 0.25 * d; B.ftR.rotation.x -= 0.25 * d
 }
 
@@ -30,7 +30,7 @@ function squat(B, d) {
 function props(L, B) {
   if (L.props) return L.props
   const f = (n) => B.root.getObjectByName(n) || null
-  return (L.props = { hat: f('hanaHatFlower'), hand: f('hanaHandFlower'), basket: f('hanaBasket'), extra: f('hanaBasketExtra'), dress: f('hanaDress') })
+  return (L.props = { hat: f('hanaHatFlower'), hand: f('hanaHandFlower'), basket: f('hanaBasket'), extra: f('hanaBasketExtra'), dress: f('hanaDress'), ground: B.root.parent?.getObjectByName('hanaGroundFlower') || null })
 }
 
 /** run after lifeStep: her fidgets, the greeting, the happy walk, the basket and the flower props */
@@ -48,7 +48,7 @@ export function hanaActs(L, B, st, dt) {
   if (L.idle < 0.5) L.twirlSpell = 0
   if (L.fid === 'twirl' && L.seenFid !== 'twirl') { if (L.twirlSpell) startGesture(L, 'bounce'); else L.twirlSpell = 1 }
   L.seenFid = L.fid
-  let handFlower = 0, flare = 0, calm = 0, spinTo = 0
+  let handFlower = 0, flare = 0, calm = 0, spinTo = 0, ground = 0
   L.pig = L.pig || { x: 0, y: 0 }
   const fid = idleOk && L.fid && FID[L.fid] ? L.fid : null
   const d = fid ? FID[fid] : 1, k = fid ? L.fu / d : 0
@@ -70,11 +70,11 @@ export function hanaActs(L, B, st, dt) {
     const down = sst(0, 0.22, k) * (1 - sst(0.78, 0.95, k)), cup = sst(0.14, 0.32, k) * (1 - sst(0.74, 0.9, k))
     const sn = sst(0.34, 0.44, k) * (1 - sst(0.62, 0.7, k)), sway = sst(0.62, 0.7, k) * (1 - sst(0.86, 0.96, k))
     squat(B, 0.9 * down)
-    B.upL.rotation.x -= 1.1 * cup; B.upR.rotation.x -= 1.1 * cup; B.upL.rotation.z += 0.22 * cup; B.upR.rotation.z -= 0.22 * cup
-    B.foL.rotation.x -= 0.65 * cup; B.foR.rotation.x -= 0.65 * cup
-    B.head.rotation.x += 0.3 * down + 0.08 * sn + 0.025 * Math.sin(L.fu * 15) * sn // little sniffs
+    B.upL.rotation.x -= 0.95 * cup; B.upR.rotation.x -= 0.95 * cup; B.upL.rotation.z += 0.3 * cup; B.upR.rotation.z -= 0.3 * cup
+    B.foL.rotation.x -= 0.35 * cup; B.foR.rotation.x -= 0.35 * cup
+    B.head.rotation.x += 0.22 * down + 0.08 * sn + 0.025 * Math.sin(L.fu * 15) * sn // little sniffs
     B.head.rotation.z += 0.13 * Math.sin(L.fu * 5) * sway; B.chest.rotation.z += 0.04 * Math.sin(L.fu * 5) * sway
-    calm = sn; L.gy = -0.8 * down * (1 - sn)
+    calm = sn; L.gy = -0.8 * down * (1 - sn); ground = sst(0, 0.12, k) * (1 - sst(0.9, 1, k))
     L.mood = sway > 0.2 ? 'excited' : 'happy'; L.blush = Math.max(L.blush, sn + sway)
   } else if (fid === 'pick') {
     const sq = sst(0, 0.18, k) * (1 - sst(0.3, 0.42, k)), reach = sst(0.05, 0.2, k) * (1 - sst(0.3, 0.42, k)), tug = bump(sst(0.24, 0.32, k))
@@ -83,7 +83,7 @@ export function hanaActs(L, B, st, dt) {
     B.upR.rotation.x -= 1.3 * reach - 0.2 * tug; B.upR.rotation.z += 0.1 * reach; B.foR.rotation.x -= 0.3 * reach
     B.root.position.y += 0.002 * tug; B.head.rotation.x += 0.35 * sq
     // holds it up in front of her face to admire it
-    B.upR.rotation.x -= 0.9 * adm; B.upR.rotation.z -= 0.25 * adm; B.foR.rotation.x -= 1.5 * adm; B.head.rotation.z += 0.12 * adm
+    B.upR.rotation.x -= 1.25 * adm; B.upR.rotation.z -= 0.5 * adm; B.foR.rotation.x -= 1.3 * adm; B.head.rotation.z += 0.12 * adm; B.head.rotation.y -= 0.1 * adm
     if (L.basket) { // into the basket on her left arm: the right hand comes across and down
       B.upR.rotation.x -= 0.55 * tuck; B.upR.rotation.z -= 0.45 * tuck; B.foR.rotation.x -= 0.6 * tuck; B.chest.rotation.y += 0.12 * tuck; B.head.rotation.x += 0.2 * tuck
     } else { // up to the hat band on her right side
@@ -133,6 +133,7 @@ export function hanaActs(L, B, st, dt) {
   if (Pr.extra) Pr.extra.visible = L.basket && !!L.basketExtra
   if (Pr.hand) Pr.hand.visible = handFlower > 0
   if (Pr.hat) Pr.hat.visible = !!L.hatFlower
+  if (Pr.ground) { Pr.ground.visible = ground > 0.01; Pr.ground.scale.setScalar(Math.max(0.01, ground)) }
   if (Pr.dress) { const s = 1 + 0.16 * flare; Pr.dress.scale.set(s, 1, s) }
   // eyes softly closed for the sniff
   if (calm > 0) { L.open = Math.min(L.open, 1 - 0.92 * calm); L.squint = Math.max(L.squint, 0.4 * calm) }
