@@ -7,6 +7,7 @@ import { CHEEK, MIDFACE, MID_FADE, makeFace, headSDF } from './castFace.jsx'
 import { part, tagAW, mergeHair, makeHairMat, makeHairInk, sm, helmetGeo } from './castHair.js'
 import { HER_MOTION, motionProfile } from './motion.js'
 import { makeLife, lifeStep, lifePost } from './life.js'
+import { hanaActs } from './hanaActs.js'
 import { q } from '../../common.jsx'
 
 const SKIN = '#f8cdaa', PINK = '#ec8290', CREAM = '#fff0d9', CORAL = '#df6667', STRAW = '#efc477', RIBBON = '#c75355', COLLAR = '#fffaf1'
@@ -90,9 +91,12 @@ function HanaHair({ set }) {
   </group>
 }
 
-const HANA_MOTION = motionProfile(HER_MOTION, {
-  name: 'hana', lively: 1.12, fidgetAfter: 2.8, fidgetEvery: [5, 10],
-  sets: { day: ['look','rock','hum','tiptoe','hands'], indoor: ['hum','look','hands','rock'], rain: ['look','catch','shiver'], night: ['look','yawn','hum'], hungry: ['tummy','look'], stove: ['hum','hands','look'] },
+// her own moves are posed in hanaActs.js (twirl, sniff, pick, bounce, greet; the happy walk and the basket)
+export const HANA_MOTION = motionProfile(HER_MOTION, {
+  name: 'hana', lively: 1.12, fidgetAfter: 2.6, fidgetEvery: [4, 9], // bubbly: something new to do often
+  fidgets: { twirl: 2.6, sniff: 3.8, pick: 4.4, bounce: 2.2, greet: 2.8 },
+  sets: { day: ['sniff','pick','bounce','twirl','look','sniff','pick','bounce','hum','tiptoe'], indoor: ['bounce','hum','twirl','look','hands'],
+    rain: ['look','catch','shiver','bounce'], night: ['look','yawn','hum'], hungry: ['tummy','look'], stove: ['hum','bounce','look'] },
   can: { skid: false, lie: false }, skipEvery: [10, 22], yawnUp: 1.35,
 })
 const LIFE_OFF = q.has('still') && !q.has('life')
@@ -103,10 +107,14 @@ export const HANA = {
     anY: .036, footY: .015, soleY: .0012, cheek: CHEEK, midface: MIDFACE, midfaceFade: MID_FADE },
   hair: { style: 'chibi', c: PINK },
   outfit: { type: 'pinafore', skin: SKIN, top: '#fde8c8', bottom: CORAL, shoe: '#764630', shoeY: .028, bare: true, legHem: .18, bibW: .038, hemY: .195, sleeve: 'short' },
-  walk: { rate: 11, stride: .51, knee: .75, bounce: .010, smooth: true, land: .30, arm: .65, sway: .075, twist: .11, idle: 'contra' },
+  walk: { rate: 11, stride: .51, knee: .75, bounce: .010, smooth: true, land: .30, arm: .78, sway: .075, twist: .11, idle: 'contra' },
   ext: { Face, Hair: HanaHair, sleeveGeo: puffSleeve(),
     life: (B, st, dt, t, R, mem, state) => { const L = mem.life || (mem.life = makeLife(Math.random,HANA_MOTION)); st.life = L; L.B = B; L.R = R; L.hairOff = OFF
-      if (!LIFE_OFF) lifeStep(L,B,st,dt,t,R,state.camera) },
+      if (typeof window !== 'undefined' && q.get('char') === 'hana') { window.__herLife = L // studio captures: __hanaGreet(), __hanaBasket(on), __hanaDo('twirl')
+        window.__hanaGreet = () => { st.greetN = (st.greetN || 0) + 1 }; window.__hanaBasket = (on) => { L.basket = !!on; L.basketAuto = false }
+        window.__hanaDo = (f) => { L.idle = Math.max(L.idle, 5); L.fid = f; L.fu = 0; L.fidPrev = f; L.fidN = 6 } }
+      if (L.basket == null && q.has('basket')) { L.basket = q.get('basket') !== '0'; L.basketAuto = false }
+      if (!LIFE_OFF) { lifeStep(L,B,st,dt,t,R,state.camera); hanaActs(L,B,st,dt) } },
     post: (R,st,dt,t) => { if (!LIFE_OFF) lifePost(st.life,R,st,dt,t) }
   }
 }
@@ -201,12 +209,51 @@ function maryJane(d) {
   const entries=[[oval(0,-.0035,.0105,.0215,.0034,.0062),'#4c2d1e',false],[oval(d*.0175,-.0035,.0128,.0028,.0028,.0022),'#e8c27a',false]]
   return batch(entries)
 }
+// props for her moves (hanaActs.js shows and hides them): a picked flower in her right hand, the day's flower in her hat
+// band, and the basket of flowers hanging from her left hand (with room for the ones she picks)
+function flowerGeo(petal, centre, s = 1, stem = true) {
+  const e = []
+  for (let i = 0; i < 5; i++) { const a = i * TAU5; e.push([oval(Math.cos(a) * .0052 * s, Math.sin(a) * .0052 * s, 0, .0042 * s, .0030 * s, .0015 * s, a), petal]) }
+  e.push([oval(0, 0, .0012 * s, .0024 * s, .0024 * s, .0016 * s), centre])
+  if (stem) e.push([BALL.clone().scale(.0011, .016, .0011).translate(0, -.016, -.001), '#6ea04a'])
+  return e
+}
+const TAU5 = Math.PI * 2 / 5
+function handFlower() { // held by the stem in the right fist, the head up and out in front
+  const g = batch(flowerGeo('#ffffff', '#f2c14e', 1.1)); g.name = 'hanaHandFlower'; g.visible = false
+  const h = S.hdR.clone().sub(S.elR); g.position.set(h.x + .002, h.y + .006, h.z + .012); g.rotation.set(-.5, 0, 0); return g
+}
+function hatFlower(headBone) { // tucked into the hat band on her right side, facing out
+  const g = batch(flowerGeo('#ffffff', '#f2c14e', 1.15, false)); g.name = 'hanaHatFlower'; g.visible = false
+  const rest = headBone.userData.rest, hd = HANA.body.head, a = .72
+  const v = new THREE.Vector3(.0668 * Math.sin(a), .042, .0668 * Math.cos(a)).applyEuler(new THREE.Euler(-.27, 0, -.025)).add(new THREE.Vector3(0, .013, -.008))
+  const n = new THREE.Vector3(Math.sin(a), .1, Math.cos(a)).applyEuler(new THREE.Euler(-.27, 0, -.025))
+  v.multiplyScalar(1.17 * hd).add(new THREE.Vector3(0, S.headC.y - rest.y, S.headC.z - rest.z))
+  g.position.copy(v); g.lookAt(v.clone().add(n)); g.scale.setScalar(1.17 * hd * .62); return g
+}
+function basket() { // a small round wicker basket with a handle, flowers on top; hangs from the left hand
+  const body = lathe([[0, -.026], [.020, -.026], [.025, -.020], [.027, -.008], [.028, .000], [.025, .001], [.023, -.006], [0, -.006]], 24)
+  const rim = new THREE.TorusGeometry(.0262, .0025, 6, 28).rotateX(Math.PI / 2)
+  const band = lathe([[.0255, -.017], [.0262, -.0155], [.0262, -.012], [.0255, -.0105]], 24)
+  const handle = new THREE.TorusGeometry(.024, .0022, 6, 20, Math.PI)
+  const e = [[body, '#d1a062'], [rim, '#b78446'], [band, '#b78446', false], [handle, '#b78446']]
+  const at = (x, z, c, s) => flowerGeo(c, '#f2c14e', s, false).map(([g, col, o]) => [g.clone().rotateX(-Math.PI / 2 + .25).translate(x, .002, z), col, o])
+  e.push(...at(-.010, .004, '#ffffff', .95), ...at(.009, -.006, '#f6a6b6', .9), ...at(.002, .011, '#ffd166', .85), [oval(.0, .001, -.002, .016, .004, .012), '#7fb35a'])
+  const g = batch(e); g.name = 'hanaBasket'
+  const extra = batch(at(.012, .010, '#ffffff', .95)); extra.name = 'hanaBasketExtra'; extra.visible = false; g.add(extra)
+  const outer = new THREE.Group(); outer.add(g); g.position.y = -.004 // the handle runs through the fist
+  const h = S.hdL.clone().sub(S.elL); outer.position.set(h.x, h.y - .004, h.z + .004); outer.name = 'hanaBasket'; g.name = 'hanaBasketBody'; outer.visible = false
+  return outer
+}
 function attachLook(root) {
   const made=[]
   const add=(bone,group,shift=0)=>{if(!bone){group.traverse(o=>{if(o.isMesh)o.geometry.dispose()});return} group.position.y+=shift;bone.add(group);made.push(group)}
   const hips=root.getObjectByName('hips'),chest=root.getObjectByName('chest')
-  add(hips,dress(), S.hipY-(hips?.userData.rest.y??S.hipY))
+  const dr=dress(); dr.name='hanaDress'; add(hips,dr, S.hipY-(hips?.userData.rest.y??S.hipY))
   add(chest,collar(), -(chest?.userData.rest.y??0))
+  const head=root.getObjectByName('head')
+  if(head) add(head,hatFlower(head))
+  add(root.getObjectByName('foR'),handFlower()); add(root.getObjectByName('foL'),basket())
   for(const d of [-1,1]){
     const k=d<0?'L':'R'
     add(root.getObjectByName('sh'+k+'n'),sock(d))
