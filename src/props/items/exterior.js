@@ -161,23 +161,96 @@ defineProp('gate', { name: 'Garden gate', size: [0.36, 0.24, 0.06], tags: ['outd
 })
 
 // ---------- garden ----------
-// A little friendly straw guardian: warm wood, patched sage tunic and a broad floppy straw hat.
-defineProp('scarecrow', { name: 'Garden scarecrow', size: [0.34, 0.47, 0.18], tags: ['outdoor', 'garden'],
-  pal: { wood: '#96613e', straw: '#edc67c', hat: '#dba653', ribbon: '#ba7351', cloth: '#86aa83', patch: '#f2d4a1', face: '#f3d7a4', ink: '#614332' }, opts: { shadow: false } }, k => {
-  k.stick([0.017, 0.40], [0, 0.20, 0], 'wood', { lo: true })
-  k.box([0.30, 0.028, 0.034], [0, 0.24, 0], 'wood', { r: 0.009, seg: 1 })
-  k.box([0.14, 0.15, 0.073], [0, 0.205, 0.012], 'cloth', { r: 0.035, seg: 2 })
-  for (const side of [-1, 1]) {
-    k.box([0.11, 0.062, 0.064], [side*0.105, 0.238, 0.01], 'cloth', { r: 0.02, seg: 2, rot: [0,0,side*-0.10] })
-    for (let j=0;j<3;j++) k.box([0.048,0.011,0.014], [side*0.158,0.223+j*0.014,0.012], 'straw', { r: 0.004, seg: 1, out: false, rot:[0,0,side*(j-1)*0.16] })
+// A hand-made harvest guardian, in the cottage's terracotta, cream and weathered blue.
+// All stitches, straw and hat folds are geometry in the same baked yard mesh.
+defineProp('scarecrow', { name: 'Garden scarecrow', size: [0.39, 0.47, 0.23], tags: ['outdoor', 'garden'],
+  pal: { wood: '#ac794c', woodDark: '#875b3d', straw: '#edc36d', strawLight: '#f8da96', hat: '#e2b66d',
+    brim: '#f0cd87', ribbon: '#c97549', shirt: '#d98250', cuff: '#eaa676', denim: '#7295ad',
+    denimLight: '#a0b7c5', denimDark: '#577b91', patch: '#f8dfb0', thread: '#ba865e',
+    face: '#f4d7a4', cheek: '#e6a18b', nose: '#d48e54', ink: '#704b36', button: '#b77949',
+    petal: '#fff2d7', eye: '#e9a94a', leaf: '#9cc65a' }, opts: { shadow: false } }, k => {
+  // Small low-segment rods for embroidery and loose straw; no extra outline draw calls.
+  const line = (a,b,r,col,tip=r) => {
+    const va=new THREE.Vector3(...a), vb=new THREE.Vector3(...b), delta=vb.clone().sub(va)
+    const geo=new THREE.CylinderGeometry(tip,r,delta.length(),5,1)
+    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize()))
+    k.add(geo,va.add(vb).multiplyScalar(0.5).toArray(),col,{out:false,hi:0.05})
   }
-  k.box([0.041,0.043,0.008], [0.025,0.18,0.052], 'patch', { r: 0.006, seg: 1, rot:[0,0,-0.15], out:false })
-  k.ball([0.064,0.063,0.059], [0,0.326,0.016], 'face', { lo:true })
-  for (const side of [-1,1]) k.ball([0.007,0.009,0.005], [side*0.022,0.332,0.069], 'ink', { lo:true, out:false })
-  k.ball([0.012,0.005,0.005], [0,0.31,0.073], 'ink', { lo:true, out:false })
-  k.ball([0.117,0.016,0.08], [0,0.373,0.011], 'hat', { lo:true, rot:[0,0,-0.09] })
-  k.pill([0.057,0.054], [0,0.404,0.01], 'straw', { bevel:0.5, lo:true })
-  k.pill([0.059,0.011], [0,0.383,0.01], 'ribbon', { bevel:0.3, out:false, lo:true })
+  const stitch = (x,y,z,a,b,r=0.0016,col='thread') => line([x-a,y-b,z],[x+a,y+b,z],r,col)
+  const patch = (x,y,z,w,h,turn,col,yaw=0) => k.within(mat(x,y,z,yaw).multiply(new THREE.Matrix4().makeRotationZ(turn)),()=>{
+    k.box([w,h,0.004],[0,0,0],col,{r:0.002,seg:1,out:false,hi:0})
+    for(const side of [-1,1]) for(let i=0;i<3;i++){
+      stitch(side*w*0.38,(i-1)*h*0.27,0.003,0.003,0)
+      stitch((i-1)*w*0.27,side*h*0.38,0.003,0,0.003)
+    }
+  })
+  // Warm stake with subtle grain and knots, uneven straw spilling from the hem.
+  k.box([0.034,0.39,0.033],[0,0.195,0],'wood',{r:0.008,seg:2})
+  for(const [x,y,l] of [[-0.009,0.064,0.07],[0.007,0.102,0.047],[0.003,0.038,0.033]])
+    line([x,y-l/2,0.0175],[x+0.002,y+l/2,0.0175],0.0015,'woodDark')
+  k.box([0.31,0.025,0.032],[0,0.235,0],'wood',{r:0.006,seg:1})
+  k.box([0.155,0.114,0.084],[0,0.228,0.012],'shirt',{r:0.033,seg:2,belly:0.05,taper:0.12})
+  // Two unevenly sloping sleeves, rolled cuffs and tied straw bundles (not fingers).
+  for(const side of [-1,1]) {
+    const turn=side===-1?0.19:-0.10
+    k.within(mat(side*0.115,0.236,0.01).multiply(new THREE.Matrix4().makeRotationZ(turn)),()=>{
+      k.box([0.13,0.068,0.073],[0,0,0],'shirt',{r:0.027,seg:2,belly:0.10})
+      k.box([0.024,0.062,0.078],[side*0.059,0,0],'cuff',{r:0.009,seg:1,out:false})
+      for(let i=0;i<5;i++){
+        const y=(i-2)*0.009, z=(i%2?0.007:-0.006), l=0.024+(i%3)*0.008
+        line([side*0.061,y,z],[side*(0.061+l),y+(i-2)*0.004,z+(i%3-1)*0.009],0.005,i%2?'strawLight':'straw',0.0017)
+      }
+      for(let i=0;i<3;i++) stitch(side*0.052,(i-1)*0.014,0.04,0.0035,0,0.0016,'thread')
+    })
+  }
+  // Faded blue apron-overalls, front and rear, with a sewn chest pocket and two brass buttons.
+  k.box([0.156,0.082,0.091],[0,0.175,0.012],'denim',{r:0.025,seg:2,belly:0.05})
+  k.box([0.155,0.014,0.096],[0,0.207,0.012],'denimDark',{r:0.007,seg:1,out:false})
+  k.box([0.102,0.079,0.015],[0,0.225,0.054],'denim',{r:0.013,seg:2,out:false})
+  for(const side of [-1,1]){
+    k.box([0.019,0.084,0.013],[side*0.049,0.244,0.049],'denim',{r:0.006,seg:1,rot:[0,0,side*0.15],out:false})
+    k.ball([0.0075,0.0075,0.003],[side*0.046,0.251,0.06],'button',{lo:true,out:false})
+    k.box([0.018,0.086,0.012],[side*0.042,0.236,-0.032],'denim',{r:0.005,seg:1,rot:[0,0,side*-0.41],out:false})
+    for(let i=0;i<3;i++) stitch(side*0.062,0.166+i*0.015,0.064,0,0.003,0.0014,'denimLight')
+  }
+  k.box([0.045,0.038,0.006],[0.004,0.216,0.065],'denimDark',{r:0.005,seg:1,out:false})
+  for(let i=0;i<3;i++) stitch(-0.01+i*0.014,0.23,0.069,0.003,0,0.0014,'denimLight')
+  patch(-0.04,0.165,0.065,0.032,0.033,0.19,'patch')
+  patch(0.037,0.175,-0.041,0.034,0.029,-0.15,'patch',PI)
+  for(let i=0;i<4;i++) line([-0.034+i*0.022,0.143,0.014],[-0.041+i*0.026,0.12-(i%2)*0.009,0.017],0.004,'straw',0.0015)
+  // Soft little neckerchief tucked beneath the head.
+  k.ball([0.049,0.017,0.046],[0,0.272,0.012],'patch',{lo:true,out:false})
+  k.ball([0.015,0.012,0.013],[0.018,0.263,0.05],'ribbon',{lo:true,out:false})
+  k.box([0.021,0.035,0.009],[0.028,0.245,0.058],'ribbon',{r:0.006,seg:1,rot:[0,0,0.27],out:false})
+  // Tilt the whole face/hat slightly for a friendly, handmade silhouette.
+  k.within(mat(0,0.33,0.013).multiply(new THREE.Matrix4().makeRotationZ(-0.085)),()=>{
+    k.ball([0.068,0.063,0.057],[0,0,0],'face',{hi:0.09})
+    for(const side of [-1,1]){
+      for(let i=0;i<4;i++) line([side*(0.049+i*0.003),0.032-i*0.009,-0.011],[side*(0.077+i*0.002),0.012-i*0.014,-0.008+(i%2)*0.012],0.0055,i%2?'strawLight':'straw',0.0015)
+      const x=side*0.023
+      k.ball([0.010,0.010,0.0045],[x,0.006,0.054],'ink',{lo:true,out:false})
+      // Real sewn button centres and lightly blushed cheeks.
+      stitch(x,0.006,0.058,0.003,0.003,0.0012,'patch');stitch(x,0.006,0.058,-0.003,0.003,0.0012,'patch')
+      k.ball([0.012,0.005,0.003],[side*0.039,-0.014,0.0465],'cheek',{lo:true,out:false,hi:0.03})
+    }
+    k.ball([0.009,0.007,0.008],[0,-0.006,0.056],'nose',{lo:true,out:false})
+    // Curved stitch smile laid directly over the rounded sack face.
+    const smile=Array.from({length:9},(_,i)=>{const x=(i-4)*0.004;const y=-0.029+0.007*(x/0.016)**2;return [x,y,0.057*Math.sqrt(Math.max(0,1-(x/0.068)**2-(y/0.063)**2))+0.0018]})
+    for(let i=1;i<smile.length;i++) line(smile[i-1],smile[i],0.00165,'ink')
+    for(let i=1;i<8;i+=2){const [x,y,z]=smile[i];stitch(x,y,z+0.0009,0.0008,0.003,0.0011,'ink')}
+    // Sculpt a floppy straw brim with a rolled lip and irregular bends (closed radial profile).
+    const brim=new THREE.LatheGeometry([[0,0],[0.065,-0.005],[0.097,-0.008],[0.121,-0.005],[0.124,0.001],[0.12,0.008],[0.099,0.007],[0.067,0.005],[0,0.005]].map(([x,y])=>new THREE.Vector2(x,y)),32)
+    const pos=brim.attributes.position
+    for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),r=Math.hypot(x,z),a=Math.atan2(z,x),t=Math.max(0,(r-0.062)/0.062);pos.setY(i,pos.getY(i)+t*t*(0.013*Math.sin(a*2+0.9)+0.007*Math.cos(a*3)));pos.setZ(i,z*0.76)}
+    brim.computeVertexNormals();k.add(brim,[0,0.052,0],'brim',{hi:0.12})
+    k.pill([0.061,0.066],[0.005,0.083,0],'hat',{bevel:0.42,taper:-0.065,seg:28,scale:[0.061,0.066,0.055]})
+    k.pill([0.062,0.014],[0.005,0.063,0],'ribbon',{bevel:0.25,seg:24,scale:[0.062,0.014,0.056],out:false})
+    // A little daisy tucked into the hatband, plus a folded ribbon tail.
+    const bloom=[-0.045,0.069,0.046]
+    for(let i=0;i<5;i++){const a=i/5*2*PI;k.ball([0.006,0.010,0.003],[bloom[0]+Math.sin(a)*0.009,bloom[1]+Math.cos(a)*0.009,bloom[2]],'petal',{lo:true,out:false,rot:[0,0,-a]})}
+    k.ball([0.006,0.006,0.004],[bloom[0],bloom[1],bloom[2]+0.004],'eye',{lo:true,out:false})
+    k.ball([0.006,0.012,0.003],[-0.058,0.054,0.039],'leaf',{lo:true,out:false,rot:[0,0,-0.5]})
+  })
   k.shadow(0.14,0.12)
 })
 
