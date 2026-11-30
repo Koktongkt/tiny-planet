@@ -11,6 +11,10 @@ import { T, toon, q, INK_K } from '../common.jsx'
 import { PEOPLE } from '../peopleData.js'
 import { GhibliPerson } from '../GhibliPerson.jsx'
 import { chibiDraftName, draftsEnabled } from '../art/chibi/drafts.js'
+import { kneadTableGeo, breadTableGeo, TABLE_GAP } from '../world/bakeryTables.js'
+// ?table=knead | bread: the baker's table in front of the character, at game scale (characters are 0.8 in the game, 1 here)
+const TABLE = { knead: kneadTableGeo, bread: breadTableGeo }[q.get('table')]
+function StudioTable() { const geo = useMemo(() => TABLE(), []), mat = useMemo(() => toon('#ffffff', { vertexColors: true }), []); return <group position={[0, 0, TABLE_GAP / 0.8]} rotation={[0, Math.PI, 0]} scale={1.25}><mesh geometry={geo} material={mat} /></group> }
 const PersonLazy = lazy(() => import('../people.jsx').then(m => ({ default: m.Person })))
 const Person = (p) => <Suspense fallback={null}><PersonLazy {...p} /></Suspense>
 const GhibliPersonV1 = lazy(() => import('../GhibliPersonV1.jsx').then(m => ({ default: m.GhibliPersonV1 })))
@@ -76,12 +80,13 @@ function Studio() {
     <mesh rotation={[-Math.PI / 2, 0, 0]} material={useMemo(() => toon('#efe6d2'), [])}><circleGeometry args={[1.6, 48]} /></mesh>
     {!CAST && (compare ? (SPRITE ? [[-0.25, 'new'], [0.25, 'sprite']] : [[-0.25, 'old'], [0.25, 'new']]) : [[0, q.has('old') ? 'old' : SPRITE ? 'sprite' : 'new']]).map(([x, k]) => <group key={k} position={[x, 0.001, 0]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]}><circleGeometry args={[0.09, 32]} /><meshBasicMaterial color="#000" transparent opacity={0.12} depthWrite={false} /></mesh>
+      {TABLE && k !== 'old' && <StudioTable />}
       {k === 'old' && CHIBI ? <GhibliPerson st={stOld} /> : k === 'old' ? (NEWCHAR ? <Suspense fallback={null}><GhibliPersonV1 st={stOld} /></Suspense> : <Person cfg={PEOPLE[0]} st={stOld} />) : k === 'sprite' ? <Suspense fallback={null}><SpritePerson st={stNew} /></Suspense> : CHIBI && draftId ? <Suspense fallback={null}><ChibiVillagerDraft name={draftId} st={stNew} scale={1} res={72} />{faceBuilderPreviewId && <FaceBuilderReady />}</Suspense> : CHIBI ? <Suspense fallback={null}><ChibiHer st={stNew} />{faceBuilderPreviewId && <FaceBuilderReady />}</Suspense> : <GhibliPerson st={stNew} />}
     </group>)}
     {CAST && <group>
-      {(q.get('cast') === 'gonta' ? [['her', -0.2], ['gonta', 0.2]] : [['her', -0.57], ['fuku', -0.19], ['hoshino', 0.19], ['ishi', 0.57]]).map(([name, x]) => <group key={name} position={[x, 0.001, 0]}>
+      {(q.get('cast') === 'trio' ? [['her', -0.3], ['kiko', 0], ['gonta', 0.3]] : q.get('cast') === 'gonta' ? [['her', -0.2], ['gonta', 0.2]] : [['her', -0.57], ['fuku', -0.19], ['hoshino', 0.19], ['ishi', 0.57]]).map(([name, x]) => <group key={name} position={[x, 0.001, 0]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]}><circleGeometry args={[0.09, 32]} /><meshBasicMaterial color="#000" transparent opacity={0.12} depthWrite={false} /></mesh>
-        {name === 'her' ? <Suspense fallback={null}><ChibiHer st={stNew} /></Suspense> : <Suspense fallback={null}><ChibiVillagerDraft name={name} st={stNew} scale={name === 'gonta' ? +(q.get('gscale') || 1) : 1} res={72} /></Suspense>}
+        {name === 'her' ? <Suspense fallback={null}><ChibiHer st={stNew} /></Suspense> : <Suspense fallback={null}><ChibiVillagerDraft name={name} st={stNew} scale={name === 'gonta' ? +(q.get('gscale') || (q.get('cast') === 'trio' ? 1.06 : 1)) : name === 'kiko' ? 0.8 /* x BAKER_SIZE inside, as in the game */ : 1} res={72} /></Suspense>}
       </group>)}
     </group>}
   </>

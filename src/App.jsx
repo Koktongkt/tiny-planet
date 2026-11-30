@@ -39,6 +39,9 @@ const GONTA_SCALE = 1.06
 // Hana, the flower-picking 'basket girl', in the chibi look (lazy chunk); drawn at 1 so she stands a little shorter than her
 const ChibiHana = lazy(() => import('./art/chibi/ChibiHana.jsx').then(m => ({ default: m.ChibiHana })))
 const chibiBasket = (w) => CHIBI && w.cfg.name === 'basket girl'
+// Kiko the baker: her own lazy chunk; her size (BAKER_SIZE) and tables come with her
+const ChibiKikoLazy = lazy(() => import('./art/chibi/ChibiKiko.jsx'))
+const chibiBaker = (w) => CHIBI && chibiLiveName(w.cfg.name) === 'kiko'
 import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark } from './boot.js'
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase, zoomActive } from './camInput.js'
@@ -73,7 +76,10 @@ import { resolveFence } from './home/fenceWorld.js'
 import { PLAYER_RADIUS } from './home/fence.js'
 const HomeExteriorLazy = lazy(() => import('./home/Exterior.jsx')) // her chibi cottage + yard + crop garden (one baked mesh)
 import { Sky, Lights, Clouds, Birds, Fireflies } from './world/sky.jsx'
-import { SHIRTS, tangentAt, buildWalkers, buildNewWalkers, SQ, sqSpot, BENCH, benchSeat, CHAT_A, CHAT_B, SWEEP, A, RATE, STATIC_ACTS, LINEUP } from './npc/routines.js'
+import { SHIRTS, tangentAt, buildWalkers, buildNewWalkers, SQ, sqSpot, BENCH, benchSeat, CHAT_A, CHAT_B, SWEEP, A, RATE, STATIC_ACTS, LINEUP, OVEN, STALL, BAKERY_TABLES } from './npc/routines.js'
+import { route } from './npc/route.js'
+import { tableSpot, TABLE_R, TABLE_HW, kneadTableGeo, breadTableGeo } from './world/bakeryTables.js'
+import { chibiLiveName } from './art/chibi/drafts.js'
 import { walkerPlan, walkerStats } from './npc/sleep.js'
 
 const spin = { a: -0.8 * ROT_A0 + 0.25, v: 0 }
@@ -301,7 +307,7 @@ const WILD = TREES_OLD ? null : (() => {
     keepOut: [{ c: HOUSES[0], r: 2.6 / R }, { c: zc('peak'), r: peak.r * 0.3 }, { c: VILLAGE.clone().normalize(), r: 0.3 / R },
       ...OPEN_PLOTS.map(o => ({ c: dir(o.lat, o.lon), r: o.r }))] })
 })()
-const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS]
+const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...(NEWCHAR ? BAKERY_TABLES.flatMap(t => [-1, 0, 1].map(k => ({ n: t.n.clone().addScaledVector(t.side, k * TABLE_HW * 0.55 / R).normalize(), r: TABLE_R }))) : [])] // three circles along each table: the ends too
 const _setupHome = () => setupHome({ colliders: COLLIDERS, P, homeN: HOUSES[0], doorN: onHouse(0, 0, YARD.doorZ), outN: onHouse(0, 0, YARD.outZ) })
 function Vegetation() {
   const { grass, flowers } = useMemo(() => {
@@ -423,7 +429,7 @@ function Walker({ w, i }) {
   const ready = useIdleSlot(i, `villager-${i}`), ref = useRef(), st = useMemo(() => ({ phase: rnd() * 6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
   const camera = useThree(s => s.camera)
   const L = useMemo(() => ({ clk: 0, pc: 0, cur: null, curF: new THREE.Vector3(), face: new THREE.Vector3() }), [])
-  const npc = useMemo(() => { const c = { key: w.key || w.cfg.name, w, obj: null, st, ready: false, h: chibiScholar(w) ? 0.425 * HOSHINO_SCALE /* his head top at scale 1 (studio cast: 0.98x hers) */ : 0.4 * (w.cfg.body?.H ?? 1) * (chibiGrandma(w) ? 1.2 : 1) }; NPCS.push(c); return c }, [])
+  const npc = useMemo(() => { const c = { key: w.key || w.cfg.name, w, obj: null, st, ready: false, h: chibiBaker(w) ? 0.446 /* her head top in the game */ : chibiScholar(w) ? 0.425 * HOSHINO_SCALE /* his head top at scale 1 (studio cast: 0.98x hers) */ : 0.4 * (w.cfg.body?.H ?? 1) * (chibiGrandma(w) ? 1.2 : 1) }; NPCS.push(c); return c }, [])
   useEffect(() => () => { const k = NPCS.indexOf(npc); if (k >= 0) NPCS.splice(k, 1) }, [])
   useFrame((_, rawDt) => {
     // touch: past SLEEP_DIST, skip this whole step and replay the gap on wake (see npc/sleep.js)
@@ -456,6 +462,10 @@ function Walker({ w, i }) {
       if (!L.cur) { L.cur = pl.n.clone().normalize(); L.curF.copy(pl.at).sub(L.cur) }
       npc.stage = pl.stage || pl.act
       let goal = pl.n; if (pl.drift) goal = _tw.copy(pl.n).addScaledVector(tangentAt(pl.n, 0), Math.sin(t * 0.25 + i) * pl.drift / R).normalize()
+      else if (NEWCHAR) { // round the baker's tables: waypoints worked out once per new spot (npc/route.js)
+        if (L.rTo !== pl.n) { L.rTo = pl.n; L.route = route(L.cur, pl.n, BAKERY_TABLES) }
+        while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift()
+        goal = L.route[0] }
       const d = L.cur.angleTo(goal) * R, sweeping = pl.drift && d < 0.25
       if (d > 0.012 && !talking) { const step = Math.min(d, (sweeping ? 0.1 : 0.28) * dt) / R; const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, step).normalize(); if (!sweeping) L.curF.lerp(dv, Math.min(1, dt * 6)); mv = sweeping ? 0.4 : d > 0.12 ? 1 : 0.5; if (sweeping) act = pl.act }
       else { mv = 0; act = pl.act }
@@ -486,7 +496,7 @@ function Walker({ w, i }) {
     }
     L.placed = true
   })
-  return <group ref={ref}>{ready && <Suspense fallback={null}>{chibiGrandma(w) ? <ChibiFuku st={st} scale={1} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiBasket(w) ? <ChibiHana st={st} scale={1} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={0.995} /* her height (head top 0.434, KT): chibi villagers are not drawn at the old 0.8 */ /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />}<BootMark name={`villager-${i}`} /></Suspense>}</group>
+  return <group ref={ref}>{ready && <Suspense fallback={null}>{chibiGrandma(w) ? <ChibiFuku st={st} scale={1} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={1} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={0.995} /* her height (head top 0.434, KT): chibi villagers are not drawn at the old 0.8 */ /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />}<BootMark name={`villager-${i}`} /></Suspense>}</group>
 }
 // the square's bench (one merged mesh, two seats): grandma all day, grandpa joins her in the evening
 function Bench() {
@@ -498,6 +508,13 @@ function Bench() {
   return <Basis n={BENCH.n} fwd={BENCH.fwd}><mesh geometry={geo} material={useMemo(() => paint(toon('#ffffff', { vertexColors: true }), 0.15, false, 9), [])}><Outlines thickness={0.006} color={INK} /></mesh></Basis>
 }
 const BENCH_Y = 0.104
+// the baker's two tables in the square (kneading by the oven, bread for sale at the stall), on the square side of her spots
+const BAKERY = BAKERY_TABLES.map((t, i) => ({ ...t, geo: [kneadTableGeo, breadTableGeo][i] }))
+function BakeryTables() {
+  const mat = useMemo(() => paint(toon('#ffffff', { vertexColors: true }), 0.15, false, 9), [])
+  const geos = useMemo(() => BAKERY.map(b => b.geo()), [])
+  return BAKERY.map((b, i) => <Basis key={i} n={b.n} fwd={b.fwd}><mesh geometry={geos[i]} material={mat}><Outlines thickness={0.006} color={INK} /></mesh></Basis>)
+}
 // ?view=lineup: every villager in a row (dev view), lazy chunk
 const LineupLazy = lazy(() => import('./debug/Lineup.jsx'))
 
@@ -712,6 +729,9 @@ function loadGame() {
     const at = q.get('at'); if (at === 'village' || at === 'talk') { // debug spots for the villager round
       const n = at === 'village' ? around(SQ, 0.62 / R, 2.75) : CHAT_A.clone().addScaledVector(tangentAt(CHAT_A, 1.9), 0.38 / R).normalize(), look = at === 'village' ? SQ : CHAT_A
       P.n.copy(n); const f = look.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) }
+    if (at === 'bakery') { // debug spot: in the square, facing the baker's two tables
+      const look = OVEN.clone().add(STALL).normalize(), n = tableSpot(look, SQ, +(q.get('bd') || 0.5)).n.applyAxisAngle(look, +(q.get('ba') || 0)).normalize()
+      P.n.copy(n); const f = look.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) }
     if (at === 'pier') { // debug spot: near the fisherman's spot on the pier (pierA 0 = out over the water, looking back at him; pierD = distance)
       const fm = NEW_WALKERS.find(w => w.cfg.name === 'fisherman'), pl = fm && [fm.plan.day].flat()[0]
       if (pl) { const sea = pl.at.clone().sub(pl.n), side = sea.addScaledVector(pl.n, -sea.dot(pl.n)).normalize().applyAxisAngle(pl.n, +(q.get('pierA') || 0)), n = pl.n.clone().addScaledVector(side, +(q.get('pierD') || 0.6) / R).normalize()
@@ -754,7 +774,7 @@ function Planet() {
     {k >= 2 && MILLS.map((n, i) => <Windmill key={i} n={n} i={i} />)}
     {k >= 2 && LAMPS.map((n, i) => <Lamp key={i} n={n} i={i} />)}
     {k >= 3 && !q.has('novill') && (NEWCHAR ? NEW_WALKERS : WALKERS).map((w, i) => <Walker key={i} w={w} i={i} />)}
-    {k >= 3 && NEWCHAR && <Bench />}
+    {k >= 3 && NEWCHAR && <Bench />}{k >= 3 && NEWCHAR && <BakeryTables />}
     {VIEW.mode === 'lineup' && <Suspense fallback={null}><LineupLazy /></Suspense>}
     <DeferredZones />{!OLD_WORLD && <DeferredShore />}
     {k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}

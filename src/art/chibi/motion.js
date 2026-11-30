@@ -174,3 +174,13 @@ export const HANA_MOTION = motionProfile(HER_MOTION, {
   sitAfter: 24, // on a long stay she sits down on the grass to rest
 })
 
+
+// Kiko: cheerful baker, short grounded steps and hands-first idle gestures.
+export const KIKO_MOTION = motionProfile(HER_MOTION, {
+  name: 'kiko', lively: 0.87,
+  fidgets: { call: 3.2, wave2: 2.6 }, // her own: call customers over, a happy two-handed wave (posed in kikoActs.js)
+  sets: { day: ['look', 'call', 'hum', 'wave2', 'look', 'hands'], rain: ['look', 'hands'], night: ['yawn', 'hum', 'look'],
+    seated: ['look', 'hum'], hungry: ['tummy', 'look'], indoor: ['hum', 'hands', 'look', 'wave2'], stove: ['hum', 'hands', 'look'] },
+  can: { skip: false, skid: false, sit: false, lie: false }, lieChance: 0,
+  waveEvery: [25, 45],
+})

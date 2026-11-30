@@ -412,3 +412,34 @@ She no longer walks the loop path all day. `routines.js` gives her a day plan (a
 - **Sitting:** after 24 s at a spot the life layer sits her down on the grass to rest (`sitAfter 24`).
 - **Greeting:** this also fixes it in the game. It used to be cut off the next frame, because stopping for it set the 'look' activity, which counted as busy.
 - **Checked in the game:** stays → her moves fire (look, hum…) → she walks to her next spot, waving at a villager she passes. `window.__hanaDbg()` shows her activity, idle time and current move. Headless software rendering runs the game about 7× slower than real time, so watch for a few minutes.
+
+## Kiko the baker (caring, creative, generous, friendly)
+
+Her own poses live in `src/art/chibi/kikoActs.js` (plain JS, tested in `tests/unit/kiko-acts.test.mjs`) and run through
+`cfg.ext.act` (routine acts, blended by the act weight) or her life hook (idle fidgets). Props are hers:
+`ChibiKiko.jsx` draws the dough and the bun. Her tables are `src/world/bakeryTables.js`; `BAKER_SIZE 1.34` scales her
+and the tables together (KT: a little taller than the player, shorter than Gonta).
+
+| Act / fidget | What she does | Numbers |
+|---|---|---|
+| `knead` (morning, kneading table) | push the dough away with both hands, fold it back, quarter turn; focus face; dough squashes on each press, flour puff every 4th | cycle 1.8 s (KT: good as is) |
+| `sell` (bread table) | reach into the basket, lift a bun (in her right hand), offer it to the square with a nod, put it back, wait swaying with hands clasped | cycle 8 s |
+| `greet` (in front of both tables, `BAKERY_FRONT`) | look around the square, call customers (hand by her mouth, then beckon), look, happy two-handed wave | cycle ≈ 13.3 s |
+| `chat` | nods, an open right hand rising with the talk, the other hand at her apron | |
+| fidget `call` / `wave2` | the same call and wave when she idles; wave uses the yawn reach (upper arms 1.7, forearms bent 0.6) and ^ ^ eyes | 3.2 s / 2.6 s |
+
+Studio: `?view=charstudio&dev=chibi-drafts&char=kiko&act=greet&dur=99&actt=9.8` (actt freezes the act clock),
+`&table=knead|bread` shows her table. Game: `?at=bakery` (orbit with `ba`, `bd`; `camd` for camera distance).
+
+### Kiko — review fixes (after merging main's chibi Gonta / Hana)
+
+- **Sizes (KT: Gonta > Kiko > her):** `BAKER_SIZE 1.42` (her tables scale with her). Studio line-up at game scales:
+  `?view=charstudio&dev=chibi-drafts&cast=trio` (her 1, Kiko 0.8 × BAKER_SIZE, Gonta 1.06).
+- **Smile balance (KT: not always mouth open):** her happy face is the closed smile; the mouth opens only at speaking
+  moments: offering a bun, talking beats in chat, calling and waving (open 15–60 % of each act, tested). Moods go
+  through the life layer's `st.actMood` (strain = focus, wow = open smile).
+- **Layout:** `BAKER_SPOTS` in `bakeryTables.js` (selling spot moved to the far side of the chat spot; greeting and
+  night spot in front of the bread table). Every walker in the square walks round her tables (`src/npc/route.js`,
+  a shortest path over the table corners); the player collides with three circles along each table.
+  `tests/unit/bakery-layout.test.mjs` checks every spot and every walk between them.
+- **Dough:** shown only once she stands still at the kneading table (it no longer floats along as she walks off).

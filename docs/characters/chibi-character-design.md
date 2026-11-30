@@ -787,3 +787,117 @@ Now: `HAT_ROT [-0.20, 0, 0]`, `HAT_POS [0, 0.012, 0.006]`. That is less tilt, no
 Ladder: [`ref/hana-hat-height-ladder.png`](ref/hana-hat-height-ladder.png) (height 0.013 = previous, 0.008, 0.004, 0.000).
 
 The centred placement from the pass above is reverted to the previous tilt, `HAT_ROT [-0.27, 0, -0.025]`, and the hat is lowered to `HAT_POS [0, 0.004, -0.008]` (was 0.013). It now sits close on her hair and the fringe still shows; at 0.000 the brim starts to cover the fringe. Any other step is a one-line change (`HAT_POS[1]`).
+
+## Kiko (baker) — draft pass 1
+
+Reference: KT's supplied Kiko character turnaround (not published here). Studio: `?view=charstudio&dev=chibi-drafts&char=kiko&still&face=happy`; `char=baker` is an alias. This is a review draft, not a replacement for the shipped baker yet.
+
+- Shared rig and face painter, with a broad rounded jaw (`[0, -0.027, 0.012, 0.053, 0.031, 0.037, 0.020]`), open happy mouth, 1.08 eye scale, peach skin, blush, warm dark swept fringe and low curled hair on both sides.
+- Body: `H 0.89, head 1.39, torso 1.12, leg 0.83, girth 1.34`; short thick legs, small dark flat-soled boots, relaxed arms, rounded tan sleeves with lighter folded cuffs. No handheld prop.
+- Cream kerchief is a curved shell, not a hat sphere; its gathered back, knot and fabric tails are real geometry. The tan A-line dress, front bib and apron panel, waist sash and rear tied bow are geometry on the shared chest/hips rig. The apron has a pocket seam and subtle folds. Cloth and hair are merged into a small number of draw calls.
+- Kiko has a grounded walk and the shared life layer, without her player's skipping, skidding or lying idle. A thinner body ink and custom sleeve are opt-in hooks; other character configs retain their original appearance.
+- Kiko remains gated behind the draft studio/lineup flags pending KT's visual approval.
+
+- Visual checks: front, 3/4, deep 3/4, side, back and a frozen walk pose. Studio: 20 draw calls, ~73.6k triangles at res 72. Production build and 397 unit tests pass. Review at the studio only; the live follow camera still shows the shipped baker.
+
+## Kiko — pass 2 (clothes polish, longer arms)
+
+Same body, face and hair as pass 1; only the outfit and arm length change. Studio link as above.
+
+- Arms: `body.arm 0.90 → 1.32`, so the mitts hang below the apron waistband as on the sheet.
+- Sleeves: longer (to the elbow) with a distinct rolled cuff band and a darker cuff edge.
+- Kerchief: rolled front hem with a crease line, flattened triangular side corners that poke out past the hair above
+  the ears, gathers towards the back, and a fuller nape knot (two splayed loops, two short tails).
+- Apron: wraps further round (1.90 → 2.30 rad at the hem), soft gathers under the waistband, a stitched pocket on the
+  apron skirt (moved off the bib), darker hem. The bib is now plain with a hemmed top. Waistband is broader.
+- Back: the shoulder strap stubs are gone (the sheet's back is plain); the rear bow is bigger, with puffy loops, a
+  shaded loop opening and long notched tails that lean with the skirt flare.
+- Studio: still 20 draw calls (~86k triangles at res 52). Build and 397 unit tests pass.
+
+## Kiko — pass 3 (face, hair, kerchief)
+
+- Hair: the fringe now covers the upper forehead like the sheet. Front hairline at 1.30 rad (was 1.04), easing to
+  2.04 at the sides; soft rounded bang clumps (`0.10·|cos(4.6t + 0.5)|^0.8`), a small off-centre part. Cap grid 120×20.
+- Face (`castFace`, `kind: 'kiko'` only): warm brown brows (`#3d2619`, width 0.0050 instead of black 0.0056); a
+  wider, deeper open smile (half-width 0.0098, depth 0.0100) with a larger tongue. Other villagers unchanged.
+- Kerchief: thicker rolled front band (0.075) with its crease line; soft gather creases on the back that fade
+  towards the crown and point at the nape knot.
+- Studio: 20 draw calls. Build and 397 unit tests pass.
+
+## Kiko — pass 4 (face shape, bangs, brows, second catchlight)
+
+- Face shape: KT said the face should read as a "U" from the front (the old one was a wide, flat-bottomed bowl).
+  Ladder of four (current, B, C, D; narrower and deeper jaw each step); C chosen, D started to point.
+  `HEAD_S [1.035, 1.015, 1.02] → [1.00, 1.025, 1.02]`, `JAW [0, -0.027, 0.012, 0.053, 0.031, 0.037, 0.020] →
+  [0, -0.031, 0.012, 0.043, 0.035, 0.035, 0.020]`: sides fall straight from the temples, the chin rounds off.
+- Bangs lower (front hairline 1.30 → 1.40 rad) and brows higher (+0.0018), so the brows sit just under the fringe
+  tips and the forehead is small, as on the sheet.
+- Second catchlight: new optional `makeFace({ hl2 })` (default 0, other faces unchanged), a small white dot low on
+  the opposite side of the iris. Kiko uses `hl2: 0.95`.
+- Build and 397 unit tests pass; 20 draw calls.
+
+## Kiko — pass 5 (face shape from KT's sketch)
+
+KT rejected pass 4's narrow jaw ("no chin"). KT sketched the target outline: straight sides, tight rounded corners,
+a broad nearly flat bottom. One jaw ellipsoid always tapers, so the jaw is now two corner pads (`JAW` with x 0.018)
+plus a broad flat pad between them (`CHIN`) and a small forward chin tip (`lumps`), on the old head narrowed
+(width step 3 of KT's width ladder, `headS x 0.975`).
+
+- Ladders shown: width 0-3 on the old jaw; fullness 0-3; simple vs sketch shape at widths 2/3; slimming 0-3 of
+  "width 3 sketch B" (KT: too fat, no chin). KT picked slimming step 1, then asked for the chin forward and the
+  mouth lower. Moving the broad pad forward barely showed (it sits inside the cheeks), so a separate chin tip was added.
+- `HEAD_S [0.975, 1.015, 1.02]`, `JAW [0.018, -0.033, 0.009, 0.029, 0.024, 0.033, 0.025]`,
+  `CHIN [-0.049, 0.013, 0.025, 0.014, 0.030, 0.018]`, chin tip `[-0.053, 0.029, 0.017, 0.012, 0.022, 0.009]`.
+- Mouth 0.0055 lower than the shared position (Kiko only).
+- Build and 397 unit tests pass; 20 draw calls.
+
+## Kiko — pass 6 (chin line, shorter lower face)
+
+KT preferred the face without the added chin tip, with less space between mouth and chin, and a drawn chin line
+instead of a bump. Chin tip removed. New optional `makeFace({ chin: [y, halfWidth, sag] })` paints a soft line
+along the chin (default none). Ladder shown: lower face raised 0 / 0.003 / 0.006; applied the middle step:
+`JAW y -0.033 → -0.030`, `CHIN y -0.049 → -0.046`, chin line `[-0.0535, 0.013, 0.0016]`, decal `fy0 -0.058`.
+
+## Kiko — pass 7 (chin b, side hair to the ears)
+
+KT kept "chin up b" with no chin line (`JAW y -0.027`, `CHIN y -0.043`, `CHIN_LINE null`). Side hair now comes
+down the temples to the ears: the hairline ramp from fringe to sides `smoothstep(d, 0.55, 1.55) → (0.50, 1.25)`
+(ladder: now / a `0.50, 1.25` / b `0.45, 1.05`; KT chose a).
+
+## Kiko — pass 8 (eye size and placement)
+
+Measured against the sheet: one eye's width is about 16% of the face width there, about 20% on Kiko at
+`eyeS 1.08`. Ladder 1.08 / 1.00 / 0.94 / 0.88; KT chose 1.00. Eyes raised slightly with a new optional
+`makeFace({ eyeY })` (default 0; Kiko 0.0015); mouth raised the same amount (Kiko offset 0.0055 → 0.0040).
+Nose unchanged.
+- Nose moved down slightly afterwards (Kiko only, -0.0015).
+- Nose is now a button nose like the sheet (Kiko only): soft peach oval 0.0033 × 0.0021 with a darker curve along its underside, replacing the shared dot.
+- Nose made gentler at KT's request: fill alpha 0.72 → 0.45, underside curve alpha 0.95 → 0.55 and thinner.
+
+## Kiko — pass 9 (kerchief fit)
+
+KT: in 3/4 the kerchief did not sit on the head. It was a sphere about 0.009 larger than the hair cap and centred
+higher, so it read as a helmet with a hard rim and a ledge of hair under it. It is now the hair cap's own ellipsoid
+(`0.066 / 0.058 / 0.064`, centre `y 0.006, z -0.003`) plus a thin cloth layer `t = 0.0042`, fuller over the back
+crown (+0.0035, the gathers) and tucking in at the hem (-0.0018). Front edge 0.87 → 0.80 rad so it still shows the
+same fringe; rolled band 0.075 → 0.060; side corners moved in to sit on the new surface.
+
+## Kiko — pass 10 (kerchief in side view)
+
+KT: from the side the kerchief should show above the hair, as on the sheet. The back panel tucked under the skull,
+so the buns hid it. Now the back panel hangs down and out over the hair (`+0.008 · smoothstep(d, 1.5, 2.7) ·
+smoothstep(phi, 1.1, 2.1)`) and ends in a soft point behind the head (`+0.009`, cusp at the back, phi 1.85).
+A first try (+0.017 / +0.020) pushed the point out past the buns; KT asked for it closer to the head, in front of
+the buns. Nape knot moved out with the panel (`z -0.072`); side corners `[±0.0715, -0.007, -0.014]`.
+- Correction (KT): keep the sharp back point, but move it forward of the buns. Point restored to `+0.020` and moved
+  up the back of the head (phi 1.85 → 1.62, which brings it forward in profile); drape `+0.012`. Ladder: a (phi
+  1.62) / b (1.45); a applied.
+
+## Kiko — pass 11 (kerchief b, jaw colour)
+
+- Kerchief point at step b (phi 1.45, drape +0.010), KT's pick.
+- Side view showed mixed colours under the jaw: the jaw pads now dip below the painter's neck line, so their
+  underside was painted dress where it meets the shoulders. Fixed with the painter's `skinEll` (as Ishi): an
+  ellipsoid around both jaw pads, a little inflated, stays skin. Body knobs moved to a `BODY` const so it can be
+  measured with `spec()`.
+- Nose points out in profile (KT picked step 2 of 4): Kiko's own MIDFACE copy, nose ellipsoid +0.005 forward and 0.0015 lower (to the painted nose).
