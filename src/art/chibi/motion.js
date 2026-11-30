@@ -170,5 +170,7 @@ export const HANA_MOTION = motionProfile(HER_MOTION, {
   sets: { day: ['sniff','pick','bounce','twirl','butterfly','look','sniff','pick','bounce','hum','butterfly'], indoor: ['bounce','hum','twirl','look','hands'],
     rain: ['look','catch','shiver','bounce'], night: ['look','yawn','hum'], hungry: ['tummy','look'], stove: ['hum','bounce','look'] },
   can: { skid: false, lie: false }, skipEvery: [10, 22], yawnUp: 1.35,
+  restActs: ['look', 'sit'], // standing or sitting at a spot in her day plan (routines.js) still counts as idle: her moves and the greeting play there
+  sitAfter: 24, // on a long stay she sits down on the grass to rest
 })
 
