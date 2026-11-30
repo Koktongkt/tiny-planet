@@ -25,7 +25,7 @@ const TOUCH = typeof window !== 'undefined' && matchMedia('(pointer: coarse)').m
 const lin = (hex) => { const c = new THREE.Color(hex); return `vec3(${c.r.toFixed(5)},${c.g.toFixed(5)},${c.b.toFixed(5)})` }
 const f5 = (x) => x.toFixed(6)
 
-function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF) {
+function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, chin = null) { // chin: [y, halfWidth, sag] a soft line along the chin (null = none)
   const H = Math.round(W * (FY1 - FY0) / (2 * FX)), c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2
   const g = c.getContext('2d'), s = W / (2 * FX)
   const el = (x, y, rx, ry, a0 = 0, a1 = Math.PI * 2, ccw = false) => g.ellipse(x, y, rx, ry, 0, a0, a1, ccw)
@@ -63,6 +63,8 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF) {
       }
     }
     g.fillStyle = 'rgba(232,148,128,.9)'; g.beginPath(); el(X(0), Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10), 0.0017 * s, 0.0011 * s); g.fill()
+    if (chin) { const [cy, cw, cs] = chin; g.strokeStyle = 'rgba(196,118,96,0.55)'; g.lineWidth = 0.0011 * s; g.beginPath()
+      g.moveTo(X(-cw), Y(cy + cs)); g.quadraticCurveTo(X(0), Y(cy - cs), X(cw), Y(cy + cs)); g.stroke() }
     const my = -0.0351 + FDY + 0.0008 * FT - 0.0014 * F10 - (kiko ? 0.0055 : 0) // Kiko: smile sits lower on her fuller lower face
     if (name === 'excited' || (kiko && name === 'happy')) { const mw = kiko ? 0.0098 : 0.0088, md = kiko ? 0.0100 : 0.0082, mt = kiko ? 0.0028 : 0.0032
       const mouth = () => { g.beginPath(); g.moveTo(X(-mw), Y(my + mt)); g.quadraticCurveTo(X(0), Y(my + mt + 0.0010), X(mw), Y(my + mt)); g.bezierCurveTo(X(mw * 0.95), Y(my - md), X(-mw * 0.95), Y(my - md), X(-mw), Y(my + mt)); g.closePath() }
@@ -167,17 +169,17 @@ let GLASSES = null
 const glasses = () => GLASSES || (GLASSES = glassesGeo())
 
 const atlases = {}
-const faceMat = (kind, fy1, fy0, hl2) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
-  uniforms: { map: { value: atlases[kind] || (atlases[kind] = drawFaces(TOUCH ? 640 : 1024, kind, fy1, fy0)) }, uCellA: { value: 0 }, uCellB: { value: 0 }, uMix: { value: 1 }, uOpen: { value: 1 }, uSquint: { value: 0 },
+const faceMat = (kind, fy1, fy0, hl2, chin) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+  uniforms: { map: { value: atlases[kind] || (atlases[kind] = drawFaces(TOUCH ? 640 : 1024, kind, fy1, fy0, chin)) }, uCellA: { value: 0 }, uCellB: { value: 0 }, uMix: { value: 1 }, uOpen: { value: 1 }, uSquint: { value: 0 },
     uBlush: { value: 1 }, uBig: { value: 1 }, uLash: { value: 0 }, uArc: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLight: CEL_U.uLight, uAmb: CEL_U.uAmb },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
   fragmentShader: faceFS(fy1, fy0, hl2) })
 
 /** Face component factory. kind: 'fuku' | 'hoshino' | 'ishi'. shape: { headS, cheek } when the head differs from the template. glasses: hex or falsy. defaultSquint: 0..1 added to the life squint (crinkled lids). */
-export function makeFace({ kind, glasses: glassC, defaultSquint = 0, blush = 1, shape, fy1, fy0, eyeS = 1, hl2 = 0 } = {}) { // eyeS: eye size (1 = the template); hl2: a small second catchlight low in the iris (0 = off, the template)
+export function makeFace({ kind, glasses: glassC, defaultSquint = 0, blush = 1, shape, fy1, fy0, eyeS = 1, hl2 = 0, chin = null } = {}) { // eyeS: eye size (1 = the template); hl2: a small second catchlight low in the iris (0 = off, the template)
   const geo = shape || fy1 || fy0 ? makeFaceGeo(makeHeadSDF(shape), fy1, fy0) : faceGeo
   function Face({ st, lod }) {
-    const mat = useMemo(() => faceMat(kind, fy1, fy0, hl2), [])
+    const mat = useMemo(() => faceMat(kind, fy1, fy0, hl2, chin), [])
     const s = useRef({ A: 0, B: 0, mix: 1, mo: 1, lash: 0, big: 1, idle: 0, blinkT: 2 })
     useFrame(({ clock }, dt) => { dt = Math.min(dt, 0.05); const o = s.current, U = mat.uniforms, L = st.life
       const forced = (typeof window !== 'undefined' && window.__chibiFace) || q.get('face')

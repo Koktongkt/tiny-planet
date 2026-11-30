@@ -12,10 +12,10 @@ import { q } from '../../common.jsx'
 
 const SKIN = '#f5c49c', HAIR = '#483023', DRESS = '#bc8a6b', CREAM = '#fff1d9', SHOE = '#63452e'
 const HEAD_S = [0.975, 1.015, 1.02]
-const JAW = [0.018, -0.033, 0.009, 0.029, 0.024, 0.033, 0.025]
-const CHIN = [-0.049, 0.013, 0.025, 0.014, 0.030, 0.018] // broad flat pad between the jaw corners
-const CHIN_TIP = [-0.053, 0.029, 0.017, 0.012, 0.022, 0.009] // small forward chin under the mouth
-const Face = makeFace({ kind: 'kiko', shape: { headS: HEAD_S, cheek: JAW, chin: CHIN, lumps: CHIN_TIP ? [CHIN_TIP] : [] }, eyeS: 1.08, blush: 0.91, fy0: -0.052, hl2: 0.95 })
+const JAW = [0.018, -0.030, 0.009, 0.029, 0.024, 0.033, 0.025]
+const CHIN = [-0.046, 0.013, 0.025, 0.014, 0.030, 0.018] // broad flat pad between the jaw corners
+const CHIN_LINE = [-0.0535, 0.013, 0.0016] // painted soft chin line (y, half-width, sag)
+const Face = makeFace({ kind: 'kiko', shape: { headS: HEAD_S, cheek: JAW, chin: CHIN }, eyeS: 1.08, blush: 0.91, fy0: -0.058, hl2: 0.95, chin: CHIN_LINE })
 const OFF = new Float32Array(12)
 const STILL = q.has('still') && !q.has('life')
 const lerp = THREE.MathUtils.lerp
@@ -142,7 +142,7 @@ function KikoSleeve() {
 }
 export const KIKO = {
   name: 'baker', age: 'adult', motion: KIKO_MOTION,
-  body: { H: 0.89, head: 1.39, ink: 0.0024, headS: HEAD_S, cheek: JAW, chin: CHIN, lumps: CHIN_TIP ? [CHIN_TIP] : [], midface: MIDFACE, headUp: -0.003,
+  body: { H: 0.89, head: 1.39, ink: 0.0024, headS: HEAD_S, cheek: JAW, chin: CHIN, midface: MIDFACE, headUp: -0.003,
     torso: 1.12, leg: 0.83, girth: 1.34, chestW: 1.12, bellyZ: 0.94,
     arm: 1.32, armR: [1.06, 1.23, 1.45], armA: 0.44, shX: 1.35, hand: 1.02,
     legR: 1.16, legX: 0.90, foot: 1.30, bootW: 1.27, bootH: 1.35, bootL: 1.02,

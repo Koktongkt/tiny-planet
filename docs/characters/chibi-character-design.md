@@ -388,3 +388,10 @@ plus a broad flat pad between them (`CHIN`) and a small forward chin tip (`lumps
   `CHIN [-0.049, 0.013, 0.025, 0.014, 0.030, 0.018]`, chin tip `[-0.053, 0.029, 0.017, 0.012, 0.022, 0.009]`.
 - Mouth 0.0055 lower than the shared position (Kiko only).
 - Build and 397 unit tests pass; 20 draw calls.
+
+## Kiko — pass 6 (chin line, shorter lower face)
+
+KT preferred the face without the added chin tip, with less space between mouth and chin, and a drawn chin line
+instead of a bump. Chin tip removed. New optional `makeFace({ chin: [y, halfWidth, sag] })` paints a soft line
+along the chin (default none). Ladder shown: lower face raised 0 / 0.003 / 0.006; applied the middle step:
+`JAW y -0.033 → -0.030`, `CHIN y -0.049 → -0.046`, chin line `[-0.0535, 0.013, 0.0016]`, decal `fy0 -0.058`.
