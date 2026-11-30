@@ -3,61 +3,53 @@ import * as THREE from 'three'
 import React, { useLayoutEffect, useRef } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, cel, M, Merge, mkOutline, spec } from '../../GhibliPerson.jsx'
-import { CHEEK, MIDFACE, MID_FADE, makeFace } from './castFace.jsx'
-import { part, tagAW, mergeHair, makeHairMat, makeHairInk, sm } from './castHair.js'
+import { CHEEK, MIDFACE, MID_FADE, makeFace, headSDF } from './castFace.jsx'
+import { part, tagAW, mergeHair, makeHairMat, makeHairInk, sm, helmetGeo } from './castHair.js'
 import { HER_MOTION, motionProfile } from './motion.js'
 import { makeLife, lifeStep, lifePost } from './life.js'
 import { q } from '../../common.jsx'
 
-const SKIN = '#f3bf98', PINK = '#e77984', CREAM = '#fff0d9', CORAL = '#df6667', STRAW = '#efc477', RIBBON = '#c75355'
+const SKIN = '#f3bf98', PINK = '#ec8290', CREAM = '#fff0d9', CORAL = '#df6667', STRAW = '#efc477', RIBBON = '#c75355', COLLAR = '#fffaf1'
 const BALL = new THREE.SphereGeometry(1, 20, 14)
 const OFF = new Float32Array(12)
-const Face = makeFace({ kind: 'hana', eyeS: 1.07, blush: 0.93 })
+const Face = makeFace({ kind: 'hana', eyeS: 1.12, blush: 0.93 })
 const hairMat = makeHairMat(SKIN, PINK, '#f9a1a0', OFF, [.75, .49, .47])
 const hairInk = makeHairInk(OFF)
 const lathe = (rows, n = 48) => new THREE.LatheGeometry(rows.map(([r, y]) => new THREE.Vector2(r, y)), n)
 
-// Rounded continuous cap with a scalloped fringe; separate low tied ponytails, no top bun.
+// Hair (sheet): her shared helmet builder with Hana's own locks. A full fringe of soft pointed locks down to the brows,
+// parted a little left of centre; slim side locks framing the face down to the cheeks; the back smooth to the nape
+// (only a slight curl, no bob flare); the ears show between the side locks and the pigtails. Low pigtails behind the
+// ears stick out sideways, fluffy, ending in pointed tips, with a small tie at the root.
+// [a0, a1, tipY, rise, bulge, slope] (azimuth a: 0 = front, -x = her right / viewer's left)
+const LOCKS = [
+  [-1.40, -1.04, -.034, .016, .012, .003],  // side lock framing the face, down to the cheek
+  [-1.10, -.56, .0040, .016, .020, .0080],  // outer lock curving down over the temple
+  [-.60, -.24, .0085, .015, .024, -.003],
+  [-.28, .04, .0080, .013, .027, .0025],     // the part sits just left of centre
+  [.01, .34, .0075, .014, .027, .002],
+  [.30, .62, .0085, .015, .024, -.003],
+  [.58, 1.10, .0040, .016, .020, -.0080],
+  [1.04, 1.40, -.034, .016, .012, -.003]]
+const baseY = t => { let y = .036 + (-.004 - .036) * sm(.86, 1.12, t); y += (-.050 - y) * sm(1.32, 1.66, t); return y }
+const TIP = (() => { // a pointed lock: an egg pinched to a point at its lower end
+  const g = new THREE.SphereGeometry(1, 16, 12), p = g.attributes.position
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y < 0 ? 1 + y * .88 : 1; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k) }
+  g.computeVertexNormals(); return g })()
 function hairGeo() {
-  const pos = [], idx = [], aSkin = [], segments = 100, rows = 18
-  const edge = a => {
-    const t = Math.abs(a)
-    const y = .014 + .008 * Math.abs(Math.sin((a + .12) * 6.3)) ** 4 - .008 * sm(.60, 1.0, t)
-    const lock = -.041 + .009 * ((t - 1.24) / .25) ** 2
-    const framed = THREE.MathUtils.lerp(y, lock, sm(.91, 1.10, t))
-    return THREE.MathUtils.lerp(framed, -.051, sm(1.45, 1.9, t))
-  }
-  for (let i = 0; i <= segments; i++) {
-    const a = -Math.PI + i * 2 * Math.PI / segments, e = edge(a)
-    const nc = Math.acos(THREE.MathUtils.clamp((e - .004) / .065, -.98, .98))
-    for (let j = 0; j <= rows; j++) {
-      const th = Math.max(.001, nc * j / rows)
-      const r = th > Math.PI/2 ? 1-(.30+.48*sm(1.35,2.3,Math.abs(a)))*(1-Math.sin(th)) : Math.sin(th), groove = sm(.55, 1, j / rows) * .10 * Math.abs(Math.sin((a + .10) * 11)) ** 8
-      pos.push(.064 * r * Math.sin(a), .004 + .065 * Math.cos(th), -.005 + .062 * r * Math.cos(a))
-      aSkin.push(groove)
-      if (i < segments && j < rows) {
-        const v = i * (rows + 1) + j
-        idx.push(v, v + 1, v + rows + 2, v, v + rows + 2, v + rows + 1)
-      }
-    }
-  }
-  const cap = new THREE.BufferGeometry()
-  cap.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  cap.setAttribute('aSkin', new THREE.Float32BufferAttribute(aSkin, 1))
-  cap.setIndex(idx); cap.computeVertexNormals()
-  const bits = [tagAW(cap, (x, y, z) => [3, sm(.025, -.03, y) * sm(0, .045, z) * .45])]
+  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0685, .0705, .0665], HC: [0, .003, -.005], tuck: .85, fl: .10, flBack: .07 })
+  const bits = [tagAW(hel, (x, y, z) => [3, sm(.03, -.04, y) * sm(-.01, .035, z)])] // the fringe and side locks ride spring 3
   for (const d of [-1, 1]) {
-    // little ears between the cheek frame and the tied ponytail.
-    bits.push(tagAW(part(BALL, [d * .063, -.016, .003], [.005, .011, .0078], [0, d * .65, 0], 1), () => [3, 0]))
-    bits.push(tagAW(part(BALL, [d * .061, -.022, -.021], [.012, .011, .012], [0, 0, d * .45]), () => [3, 0]))
-    const tail = part(BALL, [d * .073, -.038, -.021], [.020, .024, .021], [.17, 0, d * .40])
-    // Sweep the tip inwards while narrowing it, for a soft curled ponytail rather than a ball.
-    const p = tail.attributes.position
-    for (let i=0;i<p.count;i++) { const w=sm(-.040,-.062,p.getY(i)); p.setX(i, d*.073+(p.getX(i)-d*.073)*(1-.30*w)-d*.006*w); p.setZ(i,p.getZ(i)+.003*w) }
-    tail.computeVertexNormals()
-    bits.push(tagAW(tail, (x, y) => [d < 0 ? 0 : 1, sm(-.022, -.059, y)]))
-  }
-  return mergeHair(bits)
+    const sp = d < 0 ? 0 : 1, R = [d * .068, -.036, -.012] // pigtail root, behind and below the ear
+    // little ears between the side lock and the pigtail
+    bits.push(tagAW(part(BALL, [d * .066, -.017, .001], [.0046, .0118, .0076], [0, d * .70, d * .08], 1), () => [3, 0]))
+    const w = (x, y) => [sp, Math.min(1, Math.hypot(x - R[0], y - R[1]) / .03)]
+    // fluffy body: a core puff swung out and down, plus three pointed tips fanning from its outer end
+    bits.push(tagAW(part(BALL, [d * .085, -.048, -.014], [.0215, .0200, .0190], [0, 0, d * .45]), w))
+    bits.push(tagAW(part(BALL, [d * .073, -.038, -.013], [.0105, .0100, .0110]), w)) // neck of the tail at the tie
+    for (const [ax, ay, az, rot, sz] of [[.088, -.062, -.010, .22, 1], [.099, -.057, -.016, .62, .9], [.077, -.062, -.020, -.18, .85]])
+      bits.push(tagAW(part(TIP, [d * ax, ay, az], [.0115 * sz, .0150 * sz, .0110 * sz], [0, 0, d * rot]), w))
+  }  return mergeHair(bits)
 }
 const HAIR = hairGeo()
 function puffSleeve() {
@@ -81,17 +73,18 @@ const band = new THREE.LatheGeometry(curve([[.0628,.0355],[.0646,.0372],[.0646,.
 const ring = (r, y, w = .0012) => lathe([[r - w, y - .0002],[r, y + .0005],[r + w, y - .0002]], 64)
 const hatStitch = mergeGeometries([ring(.0880, .0208), ring(.0765, .0292), ring(.0400, .0806, .0010)])
 const tie = lathe([[.009,-.004],[.011,-.003],[.011,.003],[.009,.004]], 24)
+const NOHAT = q.has('nohat') // dev: review the hair without the hat
 function HanaHair({ set }) {
   return <group ref={set('hair')}>
     <mesh geometry={HAIR} material={hairMat}/><mesh geometry={HAIR} material={hairInk}/>
     <Merge>
-      <group rotation={[-.27, 0, -.025]} position={[0, .007, -.007]}>
+      {!NOHAT && <group rotation={[-.27, 0, -.025]} position={[0, .013, -.008]}>
         <M geo={brim} mat={cel(STRAW)}/>
         <M geo={crown} mat={cel(STRAW)}/>
         <M geo={band} mat={cel(RIBBON)} outline={false}/>
         <M geo={hatStitch} mat={cel('#dca85c')} outline={false}/>
-      </group>
-      {[-1,1].map(d => <M key={d} geo={tie} mat={cel(RIBBON)} outline={false} position={[d*.063,-.025,-.021]} rotation={[0,0,d*.65]}/>)}
+      </group>}
+      {[-1,1].map(d => <M key={d} geo={tie} mat={cel(RIBBON)} outline={false} position={[d*.069,-.036,-.012]} rotation={[0,0,d*(Math.PI/2+.65)]}/>)}
     </Merge>
   </group>
 }
@@ -108,7 +101,7 @@ export const HANA = {
     armR: [1.08,1.23,1.32], legR: 1.12, legX: 1.01, foot: 1.15, hand: 1.15, bootW: 1.28, bootH: 1.04, bootL: 1.01,
     anY: .036, footY: .015, soleY: .0012, cheek: CHEEK, midface: MIDFACE, midfaceFade: MID_FADE },
   hair: { style: 'chibi', c: PINK },
-  outfit: { type: 'pinafore', skin: SKIN, top: CREAM, bottom: CORAL, shoe: '#764630', shoeY: .028, bare: true, legHem: .18, bibW: .038, hemY: .195, sleeve: 'short' },
+  outfit: { type: 'pinafore', skin: SKIN, top: '#fde8c8', bottom: CORAL, shoe: '#764630', shoeY: .028, bare: true, legHem: .18, bibW: .038, hemY: .195, sleeve: 'short' },
   walk: { rate: 11, stride: .51, knee: .75, bounce: .010, smooth: true, land: .30, arm: .65, sway: .075, twist: .11, idle: 'contra' },
   ext: { Face, Hair: HanaHair, sleeveGeo: puffSleeve(),
     life: (B, st, dt, t, R, mem, state) => { const L = mem.life || (mem.life = makeLife(Math.random,HANA_MOTION)); st.life = L; L.B = B; L.R = R; L.hairOff = OFF
@@ -188,12 +181,15 @@ function dress() {
   entries.push([oval(0,y+.002,z-.002,.0090,.0100,.0065),RIBBON],[loop(-1),RIBBON],[loop(1),RIBBON],[tail(-1),RIBBON],[tail(1),RIBBON])
   const g=batch(entries);g.position.y=-S.hipY;return g
 }
+// Peter Pan collar (sheet): two flat round-ended flaps lying on the blouse, their straight edges meeting under the chin
+// and curving round the neckline; a shade whiter than the blouse, no ink (KT), so only the cel shading sets it apart.
 function collar() {
-  const y=S.neckY-.0150, z=.0415
-  const flap=d=>BALL.clone().scale(.0180,.0122,.0034).rotateZ(d*.55).rotateX(-.50).rotateY(d*.45).translate(d*.0165,y,z)
-  // a thin band round the back of the neck joins the flaps
-  const back=new THREE.TorusGeometry(.0245,.0030,8,40,Math.PI*1.3).rotateZ(-Math.PI*.15).rotateX(-Math.PI/2).rotateX(.30).translate(0,y+.007,.010)
-  return batch([[flap(-1),CREAM],[flap(1),CREAM],[back,CREAM]])
+  const y=S.neckY-.0165, z=.0400
+  const flap=d=>{const g=BALL.clone().scale(.0150,.0100,.0026);const p=g.attributes.position
+    for(let i=0;i<p.count;i++){const yy=p.getY(i);if(yy>.0045)p.setY(i,.0045+(yy-.0045)*.25)} // flat top edge on the neckline
+    g.computeVertexNormals();return g.rotateZ(d*.38).rotateX(-.42).rotateY(d*.38).translate(d*.0128,y,z)}
+  const back=new THREE.TorusGeometry(.0245,.0026,8,40,Math.PI*1.3).rotateZ(-Math.PI*.15).rotateX(-Math.PI/2).rotateX(.30).translate(0,y+.008,.010)
+  return batch([[flap(-1),COLLAR,false],[flap(1),COLLAR,false],[back,COLLAR,false]])
 }
 function sock(d) {
   const k=d<0?'L':'R', ankle=S['an'+k], knee=S['kn'+k], rr=S.lr[1]*.96

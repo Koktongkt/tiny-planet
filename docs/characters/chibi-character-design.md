@@ -692,3 +692,23 @@ Concept: [`ref/hana-concept.png`](ref/hana-concept.png). Sheet / previous draft 
 - **Mary Janes**: the cream patch on the toe is gone. Each shoe gets a dark strap over the instep with a small gold button on the outer side; the leather is warmer (`#764630`).
 - Studio 25 draw calls, ~95k tris. Walk checked (`?pose=walk&freeze=1.2`): no clipping.
 - Still open: the sheet's straw-weave texture, its taller cream socks with a turned cuff, and the face/hair (not touched in this pass).
+
+### Hana collar fix; hair & face pass 1 (KT: no ink on the collar; hair and face as close as possible to the sheet)
+
+Sheet / clothes pass 1 / this pass: [`ref/hana-hair-pass1-compare.jpg`](ref/hana-hair-pass1-compare.jpg). Heads close up: [`ref/hana-hair-pass1-heads.jpg`](ref/hana-hair-pass1-heads.jpg).
+
+![Hana hair pass 1 vs sheet](ref/hana-hair-pass1-heads.jpg)
+
+- **Collar**: no ink hull (KT). The flaps are white `#fffaf1`, set against a warmer cream blouse (`outfit.top #fde8c8`), so the colour difference and the cel shading carry the shape. They are flat round-ended flaps with a straight top edge on the neckline, set lower (`neckY - 0.0165`) so the chin no longer hides them.
+- **Shared hair builder**: her sculpted helmet (a fringe built from locks, side locks, the bob's curl, tips tucked onto the forehead) moved out of `ChibiHer.jsx` into `castHair.helmetGeo(opts)`. She calls it with her locked values (`LOCKS`, `baseY`, `RH`, `HC`, `TUCK`, `FL`, `FL_BACK`). Checked: her front / 3/4 / side / back renders differ from before only by the run-to-run noise (same mean difference, same handful of pixels as two runs of the same build).
+- **Hana's hair** on that builder, with her own values:
+  - Locks: eight in all. Six fringe locks (pointed, rise 0.013–0.016) come down to just above the eyes (tips y 0.004–0.0085), with the part just left of centre; the brows mostly sit under them, as on the sheet. A slim side lock each side frames the face down to the cheek (tip -0.034).
+  - The back is smooth down to the nape (-0.050), with only a slight curl (`fl 0.10`, `flBack 0.07`; hers are 0.34 / 0.25).
+  - Shell `RH [0.0685, 0.0705, 0.0665]`. Hair a touch lighter (`#ec8290`).
+- **Pigtails**: low, behind and just below the ears, sticking out sideways so they read from the front. Each is a fluffy core puff (0.0215 × 0.020 × 0.019, swung out 0.45 rad), a small neck at the tie, and three soft pointed tips fanning down and out (an egg pinched to a point). The coral tie ring sits at the root. They ride the side springs (`aW` 0/1, weight growing from the root).
+- **Ears**: small and flat, shown between the side lock and the pigtail.
+- **Face**: eyes a little bigger (`eyeS 1.12`, was 1.07); everything else as before (rosy-brown brows, open smile when happy, blush 0.93).
+- **Hat** raised another 0.006 so more hair shows under the brim, as on the sheet.
+- `&nohat` (studio only) hides the hat for hair review: `?view=charstudio&dev=chibi-drafts&char=hana&nohat`.
+- Studio 24 draw calls, ~101k tris. Walk checked: no clipping.
+- Still open: the sheet's strand lines on the back of the head; the sheet's open smile is wider; the socks' turned cuff.
