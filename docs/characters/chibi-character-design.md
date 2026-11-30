@@ -736,3 +736,21 @@ Sheet / pass 2 / pass 3: [`ref/hana-pass3-compare.jpg`](ref/hana-pass3-compare.j
   - the outer locks sweep into the side locks.
 - **Arms**: `body.arm 1.26` (was 1.08): the hands hang about a third of the way down the skirt. Walk checked, no clipping.
 - **Smile**: new `featOff.mouthH` (depth scale of the open mouth, default 1); Hana 1.45, tongue scaled with it.
+
+### Hana pass 4: bangs (KT: still bulging out and reading as two layers)
+
+Close-ups, pass 3 vs pass 4: [`ref/hana-pass4-bangs.jpg`](ref/hana-pass4-bangs.jpg).
+
+![Hana bangs pass 3 vs pass 4](ref/hana-pass4-bangs.jpg)
+
+Why it read as two layers (seen in a big no-hat close-up):
+1. The shell stood off the forehead at full hair thickness, and only the last 0.2 rad tucked in onto the skin. That made a ledge: a bulge above and a folded strip below, with the ink hull showing through the fold.
+2. The tips and the long side locks were cut into the shell, and each column spread its rows over its own length. So neighbouring columns' rows sat at different heights, all the way up to the crown. That sheared the mesh into diagonal shading creases about a third of the way up the fringe, and into a line from the crown down to each side lock.
+3. Painted grooves ran up from every notch.
+
+Fixes, as new opt-in options on the shared `castHair.helmetGeo` (defaults keep her exactly as before; her renders re-checked, still only run-to-run noise):
+- `hug [th0, th1, gap, az0, az1]`: the fringe lies on the forehead. From polar angle `th0` down to `th1` the shell eases onto the head surface plus `gap`. These angles are the same for every column, so neighbouring locks never fold into flaps. It covers azimuths inside `az0` (fully inside `az1`). Below that, the tips come onto the skin with no ledge. Hana: `[0.55, 1.0, 0.003, 1.55, 1.15]`. A wider azimuth range (1.9) also flattened the sides and gave a step down the side of the head, so it was dropped.
+- `tipBand n, level y`: across the front and sides the rows stay level down to height `level`, and only the last `n` rows reach on down to each column's own edge (tips, side locks). This blends back to the old spacing behind the ears, between |a| 1.42 and 1.65. Hana: `tipBand 8`, `level 0.018`.
+- `grooves: false` for Hana.
+- Kept from pass 3: pointed tips (`tipPow 1.35`), the thin edge (`lip 0.0015`), and her lock line.
+- Checked and ruled out: the thin line under the jaw in front views is the shoulder outline behind the chin (present before this pass, not the hair).

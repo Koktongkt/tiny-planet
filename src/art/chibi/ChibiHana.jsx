@@ -38,7 +38,7 @@ const TIP = (() => { // a pointed lock: an egg pinched to a point at its lower e
   for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y < 0 ? 1 + y * .88 : 1; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k) }
   g.computeVertexNormals(); return g })()
 function hairGeo() {
-  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0685, .0705, .0665], HC: [0, .003, -.005], tuck: .95, fl: .10, flBack: .07, front: .010, lip: .0015, tipPow: 1.35 })
+  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0685, .0705, .0665], HC: [0, .003, -.005], tuck: .95, fl: .10, flBack: .07, front: .010, lip: .0015, tipPow: 1.35, tipBand: 8, level: .018, grooves: false, hug: [.55, 1.0, .0030, 1.55, 1.15] })
   const bits = [tagAW(hel, (x, y, z) => [3, sm(.03, -.04, y) * sm(-.01, .035, z)])] // the fringe and side locks ride spring 3
   for (const d of [-1, 1]) {
     const sp = d < 0 ? 0 : 1, R = [d * .068, -.036, -.012] // pigtail root, behind and below the ear
