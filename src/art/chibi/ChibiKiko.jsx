@@ -1,7 +1,8 @@
 // DRAFT Kiko, the baker. The same skinned body, painted face and cel/ink pipeline as her.
 // ?view=charstudio&dev=chibi-drafts&char=kiko&still
 import * as THREE from 'three'
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, CEL_U, cel, mkOutline, spec, sdf } from '../../GhibliPerson.jsx'
 import { makeFace, MIDFACE } from './castFace.jsx'
@@ -9,6 +10,8 @@ import { part, tagAW, mergeHair, makeHairMat, makeHairInk } from './castHair.js'
 import { KIKO_MOTION } from './motion.js'
 import { makeLife, lifeStep, lifePost } from './life.js'
 import { q } from '../../common.jsx'
+import { knead } from './kikoActs.js'
+import { TABLE_TOP, TABLE_GAP } from '../../world/bakeryTables.js'
 
 const SKIN = '#f5c49c', HAIR = '#483023', DRESS = '#bc8a6b', CREAM = '#fff1d9', SHOE = '#63452e'
 const HEAD_S = [0.975, 1.015, 1.02]
@@ -174,6 +177,12 @@ export const KIKO = {
       const L = mem.life || (mem.life = makeLife(Math.random, KIKO_MOTION))
       st.life = L; L.B = B; L.R = R; L.hairOff = OFF
       if (!STILL) lifeStep(L, B, st, dt, t, R, state.camera)
+      if (st.act === 'knead' && (st.actW || 0) > 0.3) L.mood = 'focus' // eyes on the dough
+    },
+    // her own work poses (kikoActs.js) instead of the shared villager ones; true = handled
+    act(a, B, mix, st, t) {
+      if (a === 'knead') { st.kneadPush = knead(B, mix, t).push; return true }
+      return false
     },
     post(R, st, dt, t) { if (!STILL) lifePost(st.life, R, st, dt, t) },
   },
@@ -251,11 +260,38 @@ function attachClothes(root) {
   return () => pieces.forEach(m => m.removeFromParent())
 }
 
+// The dough she kneads, on the table in front of her (the table is at game scale: characters are 0.8 there). It squashes
+// flat and wide on each press and rounds up through the fold; on every fourth press a little puff of flour rises.
+const DOUGH_R = 0.016, DOUGH_GEO = new THREE.SphereGeometry(DOUGH_R, 18, 12)
+const DOUGH_MAT = cel('#f3e2c0'), DOUGH_INK = mkOutline(false); DOUGH_INK.uniforms.uT.value = 0.0015
+const PUFF_GEO = mergeGeometries([[0, 0, 0, 0.006], [0.008, 0.002, 0.003, 0.0045], [-0.007, 0.003, -0.002, 0.005], [0.003, 0.006, -0.006, 0.004], [-0.003, 0.007, 0.006, 0.0035]]
+  .map(([x, y, z, r]) => new THREE.SphereGeometry(r, 8, 6).translate(x, y, z)))
+const PUFF_MAT = new THREE.MeshBasicMaterial({ color: '#fbf7ee', transparent: true, depthWrite: false })
+function Dough({ st, s }) {
+  const g = useRef(), d = useRef(), puff = useRef(), m = useMemo(() => ({ n: 0, up: false, pu: 9 }), [])
+  useFrame((_, dt) => {
+    const on = st.act === 'knead' ? Math.min(1, (st.actW || 0) * 1.5) : 0, p = st.kneadPush || 0
+    g.current.visible = on > 0.02
+    if (!g.current.visible) { m.pu = 9; return }
+    d.current.scale.set((1 + 0.38 * p) * on, (1 - 0.42 * p) * on, (1 + 0.28 * p) * on)
+    d.current.position.y = DOUGH_R * (1 - 0.42 * p) * on
+    if (p > 0.92 && !m.up) { m.up = true; if (++m.n % 4 === 0) m.pu = 0 } else if (p < 0.5) m.up = false
+    m.pu += Math.min(dt, 0.05); const k = m.pu / 0.9
+    puff.current.visible = k < 1
+    if (k < 1) { puff.current.position.y = 0.012 + 0.03 * k; puff.current.scale.setScalar(0.6 + 1.4 * k); PUFF_MAT.opacity = 0.75 * (1 - k) * (1 - k) }
+  })
+  return <group ref={g} position={[0, TABLE_TOP * s, (TABLE_GAP - 0.055) * s]} scale={s}>
+    <group ref={d}><mesh geometry={DOUGH_GEO} material={DOUGH_MAT} /><mesh geometry={DOUGH_GEO} material={DOUGH_INK} /></group>
+    <mesh ref={puff} geometry={PUFF_GEO} material={PUFF_MAT} visible={false} />
+  </group>
+}
+
 export function ChibiKiko({ st, scale = 0.8, res }) {
   const root = useRef()
   useEffect(() => {
     if (root.current?.getObjectByName('hips') && root.current?.getObjectByName('chest')) return attachClothes(root.current)
   }, [])
-  return <group ref={root}><Character cfg={KIKO} st={st} scale={scale} res={res ?? (matchMedia('(pointer: coarse)').matches ? 40 : 52)} /></group>
+  return <group ref={root}><Character cfg={KIKO} st={st} scale={scale} res={res ?? (matchMedia('(pointer: coarse)').matches ? 40 : 52)} />
+    <Dough st={st} s={scale / 0.8} /></group>
 }
 export default ChibiKiko
