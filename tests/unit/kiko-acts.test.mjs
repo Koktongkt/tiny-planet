@@ -42,7 +42,6 @@ test('sell: lifts a bun, offers it with both hands, puts it back', () => {
   const step = 0.05; let held = 0, empty = 0
   for (let t = 0; t < SELL_CYCLE; t += step) {
     const B = bones(), r = sell(B, mixer(1), t)
-    assert.equal(r.mood, 'happy')
     assert.ok(r.bun >= 0 && r.bun <= 1)
     if (r.bun > 0.9) { held += step; assert.ok(B.foL.rotation.x < -0.5 && B.foR.rotation.x < -0.5, 'both forearms forward while offering') }
     if (r.bun === 0) empty += step
@@ -79,8 +78,8 @@ test('call: a hand cupped by the mouth, then the other beckons', () => {
 })
 
 test('chat nods and talks with an open hand; greet cycles look, call and wave', () => {
-  const B = bones(), r = chat(B, mixer(1), 1.3)
-  assert.equal(r.mood, 'happy'); assert.ok(B.upR.rotation.x < -0.2)
+  const B = bones(); chat(B, mixer(1), 1.3)
+  assert.ok(B.upR.rotation.x < -0.2)
   const seen = new Set()
   for (let t = 0; t < GREET_CYCLE; t += 0.25) seen.add(greet(bones(), mixer(1), t).part)
   for (const p of ['look', 'call', 'wave']) assert.ok(seen.has(p), p)
@@ -92,4 +91,13 @@ test('Kiko picks call and wave2 when idle', () => {
   assert.ok(KIKO_MOTION.sets.day.includes('call') && KIKO_MOTION.sets.day.includes('wave2'))
   assert.ok(!KIKO_MOTION.sets.indoor.includes('call'))
   for (const list of Object.values(KIKO_MOTION.sets)) for (const f of list) assert.ok(KIKO_MOTION.fidgets[f] > 0, f)
+})
+
+test('a balanced smile: the mouth opens only at the speaking moments, a closed smile the rest', () => {
+  for (const [name, f, span] of [['sell', sell, SELL_CYCLE], ['chat', chat, 12], ['greet', greet, GREET_CYCLE]]) {
+    let open = 0, n = 0
+    for (let t = 0; t < span; t += 0.05, n++) { const m = f(bones(), mixer(1), t).mood; assert.ok(m === 'happy' || m === 'excited', `${name} ${m}`); if (m === 'excited') open++ }
+    const k = open / n
+    assert.ok(k >= 0.15 && k <= 0.6, `${name}: mouth open ${(k * 100).toFixed(0)}% of the time`)
+  }
 })

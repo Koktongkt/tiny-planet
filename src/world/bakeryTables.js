@@ -6,12 +6,27 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { R } from '../world.js'
 
 // Kiko's size in the game (KT: a little taller than the player, shorter than Gonta); her tables are built for her
-export const BAKER_SIZE = 1.36
+export const BAKER_SIZE = 1.42
 export const TABLE_TOP = 0.095 * BAKER_SIZE // just under the baker's resting wrists, so her hands press down onto it
 export const TABLE_GAP = 0.13 * BAKER_SIZE // table centre from the baker's spot: her belly clears the near edge, her hands still reach the top
+export const TABLE_HW = 0.105 * BAKER_SIZE, TABLE_HD = 0.0575 * BAKER_SIZE // half width (across) and half depth (towards her) of the top, world units
 export const TABLE_R = 0.08 * BAKER_SIZE / R // collider radius on the sphere (radians): the table, not the baker standing behind it
 const W = 0.21, D = 0.115, T = 0.012, LEG = 0.014, TOP0 = 0.095 // tables are modelled at size 1, then scaled by BAKER_SIZE
 const WOOD = '#a8744c', WOOD_D = '#6e4a33', WOOD_L = '#c08a5c'
+
+// her spots in the square, as sqSpot (distance from the square's centre, bearing): kneading (behind the knead table),
+// selling (behind the bread table, the far side of the chat spot) and front (out in front of the bread table, where she
+// greets people; also where she rests at night). Checked against the tables and the neighbours' spots in
+// tests/unit/bakery-layout.test.mjs.
+export const BAKER_SPOTS = { oven: [0.5, 3.3], stall: [0.65, 2.25], front: [0.315, 2.25] }
+
+/** both tables as { kind, n (centre), fwd (towards her), side } on the square side of her two work spots */
+export function bakeryTables(oven, stall, sq) {
+  return [['knead', oven], ['bread', stall]].map(([kind, at]) => {
+    const { n, fwd } = tableSpot(at, sq, TABLE_GAP)
+    return { kind, n, fwd, side: new THREE.Vector3().crossVectors(n, fwd).normalize() }
+  })
+}
 
 /** a point dist world units from anchor towards toward, on the sphere; fwd (tangent) points back at the anchor */
 export function tableSpot(anchor, toward, dist) {

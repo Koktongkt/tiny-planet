@@ -76,8 +76,9 @@ import { resolveFence } from './home/fenceWorld.js'
 import { PLAYER_RADIUS } from './home/fence.js'
 const HomeExteriorLazy = lazy(() => import('./home/Exterior.jsx')) // her chibi cottage + yard + crop garden (one baked mesh)
 import { Sky, Lights, Clouds, Birds, Fireflies } from './world/sky.jsx'
-import { SHIRTS, tangentAt, buildWalkers, buildNewWalkers, SQ, sqSpot, BENCH, benchSeat, CHAT_A, CHAT_B, SWEEP, A, RATE, STATIC_ACTS, LINEUP, OVEN, STALL } from './npc/routines.js'
-import { tableSpot, TABLE_R, TABLE_GAP, kneadTableGeo, breadTableGeo } from './world/bakeryTables.js'
+import { SHIRTS, tangentAt, buildWalkers, buildNewWalkers, SQ, sqSpot, BENCH, benchSeat, CHAT_A, CHAT_B, SWEEP, A, RATE, STATIC_ACTS, LINEUP, OVEN, STALL, BAKERY_TABLES } from './npc/routines.js'
+import { route } from './npc/route.js'
+import { tableSpot, TABLE_R, TABLE_HW, kneadTableGeo, breadTableGeo } from './world/bakeryTables.js'
 import { chibiLiveName } from './art/chibi/drafts.js'
 import { walkerPlan, walkerStats } from './npc/sleep.js'
 
@@ -306,7 +307,7 @@ const WILD = TREES_OLD ? null : (() => {
     keepOut: [{ c: HOUSES[0], r: 2.6 / R }, { c: zc('peak'), r: peak.r * 0.3 }, { c: VILLAGE.clone().normalize(), r: 0.3 / R },
       ...OPEN_PLOTS.map(o => ({ c: dir(o.lat, o.lon), r: o.r }))] })
 })()
-const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...(NEWCHAR ? [OVEN, STALL].map(at => ({ n: tableSpot(at, SQ, TABLE_GAP).n, r: TABLE_R })) : [])]
+const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...(NEWCHAR ? BAKERY_TABLES.flatMap(t => [-1, 0, 1].map(k => ({ n: t.n.clone().addScaledVector(t.side, k * TABLE_HW * 0.55 / R).normalize(), r: TABLE_R }))) : [])] // three circles along each table: the ends too
 const _setupHome = () => setupHome({ colliders: COLLIDERS, P, homeN: HOUSES[0], doorN: onHouse(0, 0, YARD.doorZ), outN: onHouse(0, 0, YARD.outZ) })
 function Vegetation() {
   const { grass, flowers } = useMemo(() => {
@@ -461,6 +462,10 @@ function Walker({ w, i }) {
       if (!L.cur) { L.cur = pl.n.clone().normalize(); L.curF.copy(pl.at).sub(L.cur) }
       npc.stage = pl.stage || pl.act
       let goal = pl.n; if (pl.drift) goal = _tw.copy(pl.n).addScaledVector(tangentAt(pl.n, 0), Math.sin(t * 0.25 + i) * pl.drift / R).normalize()
+      else if (NEWCHAR) { // round the baker's tables: waypoints worked out once per new spot (npc/route.js)
+        if (L.rTo !== pl.n) { L.rTo = pl.n; L.route = route(L.cur, pl.n, BAKERY_TABLES) }
+        while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift()
+        goal = L.route[0] }
       const d = L.cur.angleTo(goal) * R, sweeping = pl.drift && d < 0.25
       if (d > 0.012 && !talking) { const step = Math.min(d, (sweeping ? 0.1 : 0.28) * dt) / R; const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, step).normalize(); if (!sweeping) L.curF.lerp(dv, Math.min(1, dt * 6)); mv = sweeping ? 0.4 : d > 0.12 ? 1 : 0.5; if (sweeping) act = pl.act }
       else { mv = 0; act = pl.act }
@@ -504,7 +509,7 @@ function Bench() {
 }
 const BENCH_Y = 0.104
 // the baker's two tables in the square (kneading by the oven, bread for sale at the stall), on the square side of her spots
-const BAKERY = [[OVEN, kneadTableGeo], [STALL, breadTableGeo]].map(([at, geo]) => ({ ...tableSpot(at, SQ, TABLE_GAP), geo }))
+const BAKERY = BAKERY_TABLES.map((t, i) => ({ ...t, geo: [kneadTableGeo, breadTableGeo][i] }))
 function BakeryTables() {
   const mat = useMemo(() => paint(toon('#ffffff', { vertexColors: true }), 0.15, false, 9), [])
   const geos = useMemo(() => BAKERY.map(b => b.geo()), [])

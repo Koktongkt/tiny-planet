@@ -430,3 +430,16 @@ and the tables together (KT: a little taller than the player, shorter than Gonta
 
 Studio: `?view=charstudio&dev=chibi-drafts&char=kiko&act=greet&dur=99&actt=9.8` (actt freezes the act clock),
 `&table=knead|bread` shows her table. Game: `?at=bakery` (orbit with `ba`, `bd`; `camd` for camera distance).
+
+### Kiko — review fixes (after merging main's chibi Gonta / Hana)
+
+- **Sizes (KT: Gonta > Kiko > her):** `BAKER_SIZE 1.42` (her tables scale with her). Studio line-up at game scales:
+  `?view=charstudio&dev=chibi-drafts&cast=trio` (her 1, Kiko 0.8 × BAKER_SIZE, Gonta 1.06).
+- **Smile balance (KT: not always mouth open):** her happy face is the closed smile; the mouth opens only at speaking
+  moments: offering a bun, talking beats in chat, calling and waving (open 15–60 % of each act, tested). Moods go
+  through the life layer's `st.actMood` (strain = focus, wow = open smile).
+- **Layout:** `BAKER_SPOTS` in `bakeryTables.js` (selling spot moved to the far side of the chat spot; greeting and
+  night spot in front of the bread table). Every walker in the square walks round her tables (`src/npc/route.js`,
+  a shortest path over the table corners); the player collides with three circles along each table.
+  `tests/unit/bakery-layout.test.mjs` checks every spot and every walk between them.
+- **Dough:** shown only once she stands still at the kneading table (it no longer floats along as she walks off).

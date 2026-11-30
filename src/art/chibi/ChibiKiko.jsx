@@ -189,18 +189,17 @@ export const KIKO = {
       }
       // her work moods: eyes on the dough, a happy face selling and chatting, excited calling and waving
       const aw = st.actW || 0
-      if (aw > 0.3 && st.kMood && st.act) L.mood = st.kMood
       if (aw > 0.3 && st.act === 'greet' && st.kPart === 'wave') L.arc = Math.max(L.arc, aw)
     },
     // her own work poses (kikoActs.js) instead of the shared villager ones; true = handled
     act(a, B, mix, st, t0) {
       const t = st.actT ?? t0 // the studio loops an act on its own clock; in the game routines run on the world clock
-      if (a === 'knead') { const r = knead(B, mix, t); st.kneadPush = r.push; st.kMood = r.mood; return true }
-      if (a === 'sell') { const r = sell(B, mix, t); st.bun = r.bun; st.kMood = r.mood; return true }
-      if (a === 'chat') { st.kMood = chat(B, mix, t).mood; return true }
-      if (a === 'greet') { const r = greet(B, mix, t); st.kMood = r.mood; st.kPart = r.part; B.root.position.y += (r.lift || 0) * (st.actW || 0); return true }
-      st.kMood = null
-      return false
+      // moods go through the life layer's act mood: strain = the focus face, wow = the open-mouth smile, none = the closed smile
+      const face = r => { st.actMood = r.mood === 'focus' ? 'strain' : r.mood === 'excited' ? 'wow' : null; return r }
+      if (a === 'knead') { st.kneadPush = face(knead(B, mix, t)).push; return true }
+      if (a === 'sell') { st.bun = face(sell(B, mix, t)).bun; return true }
+      if (a === 'chat') { face(chat(B, mix, t)); return true }
+      if (a === 'greet') { const r = face(greet(B, mix, t)); st.kPart = r.part; B.root.position.y += (r.lift || 0) * (st.actW || 0); return true }
       return false
     },
     post(R, st, dt, t) { if (!STILL) lifePost(st.life, R, st, dt, t) },
@@ -294,11 +293,12 @@ const DOUGH_R = 0.016, DOUGH_GEO = new THREE.SphereGeometry(DOUGH_R, 18, 12)
 const DOUGH_MAT = cel('#f3e2c0'), DOUGH_INK = mkOutline(false); DOUGH_INK.uniforms.uT.value = 0.0015
 const PUFF_GEO = mergeGeometries([[0, 0, 0, 0.006], [0.008, 0.002, 0.003, 0.0045], [-0.007, 0.003, -0.002, 0.005], [0.003, 0.006, -0.006, 0.004], [-0.003, 0.007, 0.006, 0.0035]]
   .map(([x, y, z, r]) => new THREE.SphereGeometry(r, 8, 6).translate(x, y, z)))
-const PUFF_MAT = new THREE.MeshBasicMaterial({ color: '#fbf7ee', transparent: true, depthWrite: false })
+const PUFF_MAT = new THREE.MeshLambertMaterial({ color: '#fbf7ee', transparent: true, depthWrite: false }) // lit: no glow at dusk
 function Dough({ st, s }) {
   const g = useRef(), d = useRef(), puff = useRef(), m = useMemo(() => ({ n: 0, up: false, pu: 9 }), [])
   useFrame((_, dt) => {
-    const on = st.act === 'knead' ? Math.min(1, (st.actW || 0) * 1.5) : 0, p = st.kneadPush || 0
+    // only once she stands at the table (not while she walks up or away, turning): the dough stays on the table
+    const on = st.act === 'knead' && (st.move || 0) < 0.05 ? Math.min(1, Math.max(0, (st.actW || 0) - 0.4) * 2.5) : 0, p = st.kneadPush || 0
     g.current.visible = on > 0.02
     if (!g.current.visible) { m.pu = 9; return }
     d.current.scale.set((1 + 0.38 * p) * on, (1 - 0.42 * p) * on, (1 + 0.28 * p) * on)

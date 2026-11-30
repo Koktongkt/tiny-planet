@@ -49,7 +49,8 @@ export function sell(B, mix, t) {
   mix(B.upL, 'x', -(0.15 * reach + 1.0 * offer + 0.35 * wait))
   mix(B.upL, 'z', 0.2 * offer + 0.22 * wait)
   mix(B.foL, 'x', -Math.min(1.5, 0.5 * reach + 0.95 * offer + 1.15 * wait + 0.6 * hold))
-  return { bun: bun < 0.001 ? 0 : bun, mood: 'happy' }
+  // a closed smile while she works the basket; the mouth opens as she offers ('Fresh bread!')
+  return { bun: bun < 0.001 ? 0 : bun, mood: offer > 0.5 ? 'excited' : 'happy' }
 }
 
 // ---- call customers: lean in, left hand cupped beside the mouth calling out, then the right hand beckons them over ----
@@ -84,7 +85,7 @@ export function chat(B, mix, t) {
   mix(B.chest, 'x', 0.05); mix(B.head, 'x', 0.04 + 0.1 * nod); mix(B.head, 'z', 0.06 * Math.sin(t * 0.5))
   mix(B.upR, 'x', -(0.3 + 0.45 * talk)); mix(B.upR, 'z', -0.12 * talk); mix(B.foR, 'x', -(0.9 + 0.35 * talk))
   mix(B.upL, 'x', -0.25); mix(B.foL, 'x', -1.05); mix(B.upL, 'z', 0.2) // the other hand resting at her apron
-  return { mood: 'happy' }
+  return { mood: talk > 0.75 ? 'excited' : 'happy' } // the mouth opens on the talking beats, a closed smile between
 }
 
 // ---- greet: out in front of her tables: look around the square, call customers, wave happily; then again ----
