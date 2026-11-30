@@ -399,5 +399,5 @@ along the chin (default none). Ladder shown: lower face raised 0 / 0.003 / 0.006
 ## Kiko — pass 7 (chin b, side hair to the ears)
 
 KT kept "chin up b" with no chin line (`JAW y -0.027`, `CHIN y -0.043`, `CHIN_LINE null`). Side hair now comes
-down the temples to the ears: the hairline ramp from fringe to sides `smoothstep(d, 0.55, 1.55) → (0.45, 1.05)`
-(ladder: now / a `0.50, 1.25` / b `0.45, 1.05`; b applied).
+down the temples to the ears: the hairline ramp from fringe to sides `smoothstep(d, 0.55, 1.55) → (0.50, 1.25)`
+(ladder: now / a `0.50, 1.25` / b `0.45, 1.05`; KT chose a).
