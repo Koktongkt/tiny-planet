@@ -10,6 +10,7 @@ import { G, emit, subscribe, setPanel } from '../game/store.js'
 import { VILLAGE_POS, gardenBedNs } from '../world/village.js'
 import { SB } from './live.js'
 import { atPlanet } from '../game/prompt/anchors.js'
+import { BootMark } from '../boot.js'
 const GardenPlots = lazy(() => import('../art/garden/GardenPlots.jsx')) // (not index.js: an "index-*" chunk name would look like the startup chunk)
 const NoticeBoard = lazy(() => import('../ui/errands/NoticeBoard.jsx'))
 const StageCWorld = lazy(() => import('./WorldC.jsx')) // Stage C stations, dig spots, museum door, photo capture (lazy)
@@ -52,6 +53,7 @@ export function StageBWorld({ L, GAME }) {
     <GardenPlots plots={G.s.garden.plots.slice()} quality={q} onInteract={tapPlot} />
     {window.__scReady && <Suspense fallback={null}><StageCWorld GAME={GAME} /></Suspense>}
     <NoticeBoard n={lay.board.n.toArray()} spin={lay.board.spin} notes={Math.min(4, notes)} quality={q} onInteract={() => { if (GAME.P) GAME.P.target = lay.board.n.clone() }} />
+    <BootMark name="worldB" />
   </Suspense>
 }
 export default StageBWorld
