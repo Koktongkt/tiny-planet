@@ -83,19 +83,33 @@ function hairGeo() {
 const HAIR_GEO = hairGeo(), HAIR_MAT = makeHairMat(SKIN, HAIR, '#76523a', OFF), HAIR_INK = makeHairInk(OFF)
 HAIR_INK.uniforms.uT.value = 0.0028
 
-// Kerchief covers the crown and nape, with pointed side corners, gathering folds and a tied knot.
+// Kerchief covers the crown and nape: a rolled front band, triangular side corners that flare past the hair,
+// gathers towards the back and a tied knot (two loops and two short tails) at the nape.
+const CORNER = d => Math.exp(-(((d - 1.52) / 0.30) ** 2))
 function kerchief() {
-  const scarf = panel(72, 20, (u, v) => {
+  const scarf = panel(96, 24, (u, v) => {
     const a = u * Math.PI * 2, d = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))
-    const edge = 0.87 + 1.38 * (1 - Math.cos(d)) / 2 + 0.20 * Math.sin(d) ** 2
+    const edge = 0.87 + 1.38 * (1 - Math.cos(d)) / 2 + 0.20 * Math.sin(d) ** 2 - 0.10 * CORNER(d)
     const phi = Math.max(0.001, v * edge), s = Math.sin(phi)
-    const point = 1 + 0.12 * Math.exp(-(((d - 1.48) / 0.37) ** 2)) * v ** 5
-    const fold = 1 + 0.022 * Math.sin(a * 6) * v ** 3 * clamp(d - 0.7, 0, 1)
-    return [0.075 * s * Math.sin(a) * point * fold, 0.010 + 0.066 * Math.cos(phi), -0.006 + 0.075 * s * Math.cos(a) * fold]
-  }, (u, v) => v > 0.96 ? '#e3d1b5' : CREAM, true)
-  const parts = [scarf, ellipsoid([0, -0.037, -0.066], [0.009, 0.010, 0.008], CREAM)]
+    const band = d < 1.1 ? 0.045 * clamp((v - 0.90) / 0.10, 0, 1) ** 0.6 * (1 - d / 1.1) : 0 // rolled front hem
+    const point = 1 + 0.06 * CORNER(d) * v ** 4 + band
+    const fold = 1 + 0.026 * Math.sin(a * 7) * v ** 3 * clamp(d - 1.6, 0, 1)
+    return [0.075 * s * Math.sin(a) * point * fold, 0.010 + 0.066 * Math.cos(phi) , -0.006 + 0.075 * s * Math.cos(a) * point * fold]
+  }, (u, v) => {
+    const a = u * Math.PI * 2, d = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))
+    if (v > 0.965) return '#dcc8a8'
+    if (d < 1.1 && v > 0.88 && v < 0.91) return '#eadabd' // crease above the rolled band
+    return CREAM
+  }, true)
+  const knot = [0, -0.040, -0.068]
+  const parts = [scarf, ellipsoid(knot, [0.011, 0.010, 0.010], CREAM)]
   for (const d of [-1, 1]) {
-    parts.push(ellipsoid([d * 0.016, -0.049, -0.064], [0.009, 0.020, 0.0055], CREAM, d * 0.72))
+    // side corner: a soft flattened point that pokes out past the hair just above the ear
+    const tip = new THREE.ConeGeometry(0.019, 0.032, 18, 1); tip.scale(1, 1, 0.55)
+    tip.rotateZ(-d * 2.25); tip.rotateY(d * 0.30); tip.translate(d * 0.076, -0.004, -0.010)
+    parts.push(tint(tip, CREAM))
+    parts.push(ellipsoid([d * 0.020, -0.034, -0.067], [0.017, 0.010, 0.008], CREAM, d * 0.38)) // loops, splayed up and out
+    parts.push(ellipsoid([d * 0.010, -0.055, -0.066], [0.007, 0.016, 0.0045], CREAM, d * 0.42)) // short tails
   }
   return merge(parts)
 }
@@ -108,10 +122,11 @@ function KikoHair({ set }) {
 }
 
 // Fitted sleeve over the upper arm with a broad turned-up cuff, leaving the forearm and mitt visible.
-const SLEEVE = new THREE.LatheGeometry([[0, -0.047], [0.021, -0.047], [0.024, -0.046], [0.025, -0.043], [0.025, -0.034], [0.023, -0.032], [0.022, -0.012], [0.023, 0], [0.017, 0.009], [0, 0.013]].map(p => new THREE.Vector2(...p)), 24)
+const SLEEVE = new THREE.LatheGeometry([[0, -0.060], [0.022, -0.060], [0.026, -0.059], [0.027, -0.055], [0.027, -0.047], [0.025, -0.045], [0.023, -0.043], [0.022, -0.020], [0.023, 0], [0.017, 0.009], [0, 0.013]].map(p => new THREE.Vector2(...p)), 28)
 const sleeveColor = new Float32Array(SLEEVE.attributes.position.count * 3)
 for (let i = 0; i < SLEEVE.attributes.position.count; i++) {
-  const c = new THREE.Color(SLEEVE.attributes.position.getY(i) < -0.034 ? '#d2a080' : DRESS)
+  const y = SLEEVE.attributes.position.getY(i)
+  const c = new THREE.Color(y < -0.0585 ? '#b98a6c' : y < -0.044 ? '#d2a080' : DRESS)
   sleeveColor.set([c.r, c.g, c.b], i * 3)
 }
 SLEEVE.setAttribute('color', new THREE.BufferAttribute(sleeveColor, 3))
@@ -122,7 +137,7 @@ export const KIKO = {
   name: 'baker', age: 'adult', motion: KIKO_MOTION,
   body: { H: 0.89, head: 1.39, ink: 0.0024, headS: HEAD_S, cheek: JAW, midface: MIDFACE, headUp: -0.003,
     torso: 1.12, leg: 0.83, girth: 1.34, chestW: 1.12, bellyZ: 0.94,
-    arm: 0.90, armR: [1.06, 1.23, 1.45], armA: 0.44, shX: 1.35, hand: 1.02,
+    arm: 1.32, armR: [1.06, 1.23, 1.45], armA: 0.44, shX: 1.35, hand: 1.02,
     legR: 1.16, legX: 0.90, foot: 1.30, bootW: 1.27, bootH: 1.35, bootL: 1.02,
     anY: 0.039, footY: 0.016, soleY: 0.0012, bootShaft: [0.022, 0.016, 0.022, -0.006] },
   hair: { style: 'chibi', c: HAIR },
@@ -150,23 +165,33 @@ function outfitGeo() {
     return [(rx + fold + extra) * Math.sin(a), lerp(waist, hem, v) - 0.003 * v * Math.cos(a * 2) - hipY, (rz + fold + extra) * Math.cos(a) + 0.007]
   }
   const skirt = panel(56, 20, (u, v) => skirtPoint(u * Math.PI * 2, v), (_, v) => v > 0.97 ? '#a8755a' : DRESS, true)
-  const apron = panel(32, 24, (u, v) => {
-    const a = (u - 0.5) * lerp(1.80, 2.03, v)
-    return skirtPoint(a, v * 0.88, 0.004 + 0.002 * Math.cos(u * Math.PI * 8) * (1 - v))
-  }, (u, v) => u < 0.035 || u > 0.965 || v > 0.96 ? '#e7d4b8' : CREAM)
+  const apron = panel(56, 40, (u, v) => {
+    const a = (u - 0.5) * lerp(1.90, 2.30, v)
+    // soft gathers under the waistband that relax into two gentle folds near the hem
+    const gather = 0.0022 * Math.cos(u * Math.PI * 10) * (1 - v) ** 2 + 0.0016 * Math.cos(u * Math.PI * 4) * v
+    return skirtPoint(a, v * 0.90, 0.0035 + gather)
+  }, (u, v) => {
+    const pocket = u > 0.27 && u < 0.73 && v > 0.22 && v < 0.52
+    const stitch = pocket && (u < 0.29 || u > 0.71 || v > 0.50 || (v < 0.245 && Math.floor(u * 40) % 2 === 0))
+    if (u < 0.022 || u > 0.978 || v > 0.965) return '#e2cdb0'
+    return stitch ? '#e6d3b8' : CREAM
+  })
   const sash = panel(56, 8, (u, v) => {
     const a = u * Math.PI * 2
-    return [0.091 * Math.sin(a), waist + 0.009 - v * 0.015 - hipY, 0.072 * Math.cos(a) + 0.007]
-  }, (_, v) => v < 0.12 || v > 0.88 ? '#e2cfb5' : CREAM, true)
-  const bowY = waist + 0.001 - hipY, bowZ = -0.072
-  const hips = [skirt, apron, sash, ellipsoid([0, bowY, bowZ], [0.008, 0.008, 0.005], CREAM)]
+    return [0.0925 * Math.sin(a), waist + 0.011 - v * 0.019 - hipY, 0.0735 * Math.cos(a) + 0.007]
+  }, (_, v) => v < 0.10 || v > 0.90 ? '#e0ccb0' : CREAM, true)
+  const bowY = waist - 0.001 - hipY, bowZ = -0.0705
+  const hips = [skirt, apron, sash, ellipsoid([0, bowY, bowZ - 0.002], [0.0095, 0.0105, 0.0065], CREAM)]
   for (const d of [-1, 1]) {
-    hips.push(ellipsoid([d * 0.017, bowY + 0.002, bowZ], [0.018, 0.011, 0.006], CREAM, d * 0.23))
+    // loop: a flattened ring-like puff tilted up and out
+    hips.push(ellipsoid([d * 0.024, bowY + 0.004, bowZ + 0.001], [0.024, 0.0135, 0.0075], CREAM, d * 0.24))
+    hips.push(ellipsoid([d * 0.029, bowY + 0.005, bowZ - 0.004], [0.012, 0.0065, 0.004], '#e9d6ba', d * 0.24)) // shaded loop opening
+    // tail: tapering ribbon with a notched end, leaning back with the skirt flare
     const sh = new THREE.Shape()
-    sh.moveTo(-0.006, 0); sh.lineTo(0.006, 0); sh.quadraticCurveTo(0.008, -0.024, 0.009, -0.045)
-    sh.quadraticCurveTo(0, -0.048, -0.009, -0.045); sh.quadraticCurveTo(-0.007, -0.022, -0.006, 0)
-    const tail = new THREE.ExtrudeGeometry(sh, { depth: 0.002, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.001, bevelSegments: 2, curveSegments: 6 })
-    tail.rotateX(0.12); tail.rotateZ(d * 0.29); tail.translate(d * 0.007, bowY - 0.004, bowZ - 0.008)
+    sh.moveTo(-0.0065, 0); sh.lineTo(0.0065, 0); sh.quadraticCurveTo(0.0095, -0.045, 0.0105, -0.080)
+    sh.lineTo(0, -0.073); sh.lineTo(-0.0105, -0.080); sh.quadraticCurveTo(-0.0095, -0.045, -0.0065, 0)
+    const tail = new THREE.ExtrudeGeometry(sh, { depth: 0.0018, bevelEnabled: true, bevelThickness: 0.0009, bevelSize: 0.0009, bevelSegments: 2, curveSegments: 8 })
+    tail.rotateX(0.13); tail.rotateZ(d * 0.17); tail.translate(d * 0.006, bowY - 0.004, bowZ + 0.001)
     hips.push(tint(tail, CREAM))
   }
   // Find the skin/clothing surface for the bib and its shoulder straps (same SDF as the body).
@@ -180,23 +205,13 @@ function outfitGeo() {
   const bib = panel(32, 20, (u, v) => {
     const x = (u - 0.5) * lerp(0.108, 0.132, v), y = lerp(bibTop, waist - 0.002, v)
     return [x, y - chestY, surf(x, y)]
-  }, (u, v) => {
-    const pocket = u > 0.15 && u < 0.85 && v > 0.38 && v < 0.94
-    const seam = pocket && (u < 0.19 || u > 0.81 || v < 0.43)
-    return seam || u < 0.025 || u > 0.975 || v < 0.045 ? '#e4d1b7' : CREAM
-  })
+  }, (u, v) => u < 0.03 || u > 0.97 || v < 0.05 || (v > 0.09 && v < 0.11) ? '#e4d1b7' : CREAM)
   const chest = [bib]
   for (const d of [-1, 1]) {
     chest.push(panel(8, 20, (u, v) => {
       const x = d * lerp(0.050, 0.038, v) - (u - 0.5) * 0.016, y = lerp(bibTop - 0.004, S.shY + 0.015, v)
       return [x, y - chestY, surf(x, y)]
     }, () => CREAM))
-    // short straps fold over the shoulders; the back dress is otherwise plain, as on the sheet
-    const back = panel(8, 24, (u, v) => {
-      const x = d * lerp(0.038, 0.044, v) - (u - 0.5) * 0.015, y = lerp(S.shY + 0.015, S.chestY + 0.014, v)
-      return [x, y - chestY, surf(x, y, -1)]
-    }, () => CREAM)
-    chest.push(back)
   }
   return { hips: merge(hips), chest: merge(chest) }
 }

@@ -337,3 +337,17 @@ Reference: KT's supplied Kiko character turnaround (not published here). Studio:
 - Kiko remains gated behind the draft studio/lineup flags pending KT's visual approval.
 
 - Visual checks: front, 3/4, deep 3/4, side, back and a frozen walk pose. Studio: 20 draw calls, ~73.6k triangles at res 72. Production build and 397 unit tests pass. Review at the studio only; the live follow camera still shows the shipped baker.
+
+## Kiko — pass 2 (clothes polish, longer arms)
+
+Same body, face and hair as pass 1; only the outfit and arm length change. Studio link as above.
+
+- Arms: `body.arm 0.90 → 1.32`, so the mitts hang below the apron waistband as on the sheet.
+- Sleeves: longer (to the elbow) with a distinct rolled cuff band and a darker cuff edge.
+- Kerchief: rolled front hem with a crease line, flattened triangular side corners that poke out past the hair above
+  the ears, gathers towards the back, and a fuller nape knot (two splayed loops, two short tails).
+- Apron: wraps further round (1.90 → 2.30 rad at the hem), soft gathers under the waistband, a stitched pocket on the
+  apron skirt (moved off the bib), darker hem. The bib is now plain with a hemmed top. Waistband is broader.
+- Back: the shoulder strap stubs are gone (the sheet's back is plain); the rear bow is bigger, with puffy loops, a
+  shaded loop opening and long notched tails that lean with the skirt flare.
+- Studio: still 20 draw calls (~86k triangles at res 52). Build and 397 unit tests pass.
