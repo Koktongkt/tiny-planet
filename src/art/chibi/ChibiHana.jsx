@@ -75,9 +75,9 @@ const band = new THREE.LatheGeometry(curve([[.0628,.0355],[.0646,.0372],[.0646,.
 const ring = (r, y, w = .0012) => lathe([[r - w, y - .0002],[r, y + .0005],[r + w, y - .0002]], 64)
 const hatStitch = mergeGeometries([ring(.0880, .0208), ring(.0765, .0292), ring(.0400, .0806, .0010)])
 const tie = lathe([[.009,-.004],[.011,-.003],[.011,.003],[.009,.004]], 24)
-// how the hat sits: tipped back to show the fringe, pivoting at the back of her head (the crown moved forward so it stays
-// centred over the head from 3/4; tilting about the middle slid the whole hat toward the back), no sideways tilt
-const HAT_ROT = [-.20, 0, 0], HAT_POS = [0, .012, .006]
+// how the hat sits: tipped back to show the fringe (KT kept this tilt), lowered to sit close on her head (KT picked
+// from a height ladder: .013 / .008 / .004 / .000; at .000 the brim starts to cover the fringe)
+const HAT_ROT = [-.27, 0, -.025], HAT_POS = [0, .004, -.008]
 const NOHAT = q.has('nohat') // dev: review the hair without the hat
 function HanaHair({ set }) {
   return <group ref={set('hair')}>

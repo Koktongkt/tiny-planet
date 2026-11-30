@@ -781,3 +781,9 @@ Before / after: [`ref/hana-pass6-sidelocks.jpg`](ref/hana-pass6-sidelocks.jpg).
 The hat was tipped back 0.27 rad about the middle of her head. That slid the whole crown toward the back of the head, by about 0.023 at the top. A 0.025 sideways tilt made it look crooked from 3/4.
 
 Now: `HAT_ROT [-0.20, 0, 0]`, `HAT_POS [0, 0.012, 0.006]`. That is less tilt, no sideways tilt, and the crown moved forward so it stays centred over her head from every angle. The fringe still shows under the brim. The hat flower uses the same constants, so it stays in the band.
+
+### Hana hat: back to the previous tilt, lower (KT: prefer the previous position, just closer to her head)
+
+Ladder: [`ref/hana-hat-height-ladder.png`](ref/hana-hat-height-ladder.png) (height 0.013 = previous, 0.008, 0.004, 0.000).
+
+The centred placement from the pass above is reverted to the previous tilt, `HAT_ROT [-0.27, 0, -0.025]`, and the hat is lowered to `HAT_POS [0, 0.004, -0.008]` (was 0.013). It now sits close on her hair and the fringe still shows; at 0.000 the brim starts to cover the fringe. Any other step is a one-line change (`HAT_POS[1]`).
