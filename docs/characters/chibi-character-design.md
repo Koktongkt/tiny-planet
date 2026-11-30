@@ -438,3 +438,4 @@ the buns. Nape knot moved out with the panel (`z -0.072`); side corners `[±0.07
   underside was painted dress where it meets the shoulders. Fixed with the painter's `skinEll` (as Ishi): an
   ellipsoid around both jaw pads, a little inflated, stays skin. Body knobs moved to a `BODY` const so it can be
   measured with `spec()`.
+- Nose points out in profile (KT picked step 2 of 4): Kiko's own MIDFACE copy, nose ellipsoid +0.005 forward and 0.0015 lower (to the painted nose).

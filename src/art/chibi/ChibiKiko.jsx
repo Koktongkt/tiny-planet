@@ -15,7 +15,7 @@ const HEAD_S = [0.975, 1.015, 1.02]
 const JAW = [0.018, -0.0270, 0.009, 0.029, 0.024, 0.033, 0.025]
 const CHIN = [-0.0430, 0.013, 0.025, 0.014, 0.030, 0.018] // broad flat pad between the jaw corners
 // her own copy of the template profile: [0] is the nose (y, z, rx, ry, rz, blend, edge), [1] the mouth/chin box
-const NOSE_Z = 0
+const NOSE_Z = 0.005
 const MIDFACE_K = [[MIDFACE[0][0] - 0.0015, MIDFACE[0][1] + NOSE_Z, ...MIDFACE[0].slice(2)], MIDFACE[1]]
 const CHIN_LINE = null // optional painted chin line [y, half-width, sag]; KT preferred none
 const Face = makeFace({ kind: 'kiko', shape: { headS: HEAD_S, cheek: JAW, chin: CHIN, midface: MIDFACE_K }, eyeS: 1.00, eyeY: 0.0015, blush: 0.91, fy0: -0.058, hl2: 0.95, chin: CHIN_LINE })
