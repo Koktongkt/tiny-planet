@@ -63,7 +63,7 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF) {
       }
     }
     g.fillStyle = 'rgba(232,148,128,.9)'; g.beginPath(); el(X(0), Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10), 0.0017 * s, 0.0011 * s); g.fill()
-    const my = -0.0351 + FDY + 0.0008 * FT - 0.0014 * F10
+    const my = -0.0351 + FDY + 0.0008 * FT - 0.0014 * F10 - (kiko ? 0.0030 : 0) // Kiko: smile sits lower on her fuller lower face
     if (name === 'excited' || (kiko && name === 'happy')) { const mw = kiko ? 0.0098 : 0.0088, md = kiko ? 0.0100 : 0.0082, mt = kiko ? 0.0028 : 0.0032
       const mouth = () => { g.beginPath(); g.moveTo(X(-mw), Y(my + mt)); g.quadraticCurveTo(X(0), Y(my + mt + 0.0010), X(mw), Y(my + mt)); g.bezierCurveTo(X(mw * 0.95), Y(my - md), X(-mw * 0.95), Y(my - md), X(-mw), Y(my + mt)); g.closePath() }
       mouth(); g.fillStyle = '#a3403a'; g.fill(); g.save(); g.clip(); g.fillStyle = '#ef8076'; g.beginPath(); el(X(0), Y(my - md * 0.80), mw * 0.72 * s, 0.0040 * s); g.fill(); g.restore()
