@@ -61,7 +61,7 @@ function merge(parts) {
 const clothMat = cel('#ffffff').clone()
 clothMat.uniforms = { ...clothMat.uniforms, ...CEL_U }
 clothMat.vertexColors = true
-const clothInk = mkOutline(false); clothInk.uniforms.uT.value = 0.0018
+const clothInk = mkOutline(false) // the shared outline width, as her and Gonta (KT)
 
 const ball = new THREE.SphereGeometry(1, 18, 12)
 const ellipsoid = (at, radii, color, rot = 0) => {
@@ -95,7 +95,6 @@ function hairGeo() {
   return mergeHair(parts)
 }
 const HAIR_GEO = hairGeo(), HAIR_MAT = makeHairMat(SKIN, HAIR, '#76523a', OFF), HAIR_INK = makeHairInk(OFF)
-HAIR_INK.uniforms.uT.value = 0.0028
 
 // Kerchief covers the crown and nape: a rolled front band, triangular side corners that flare past the hair,
 // gathers towards the back and a tied knot (two loops and two short tails) at the nape.
@@ -157,7 +156,7 @@ SLEEVE.setAttribute('color', new THREE.BufferAttribute(sleeveColor, 3))
 function KikoSleeve() {
   return <><mesh geometry={SLEEVE} material={clothMat} /><mesh geometry={SLEEVE} material={clothInk} /></>
 }
-const BODY = { H: 0.89, head: 1.39, ink: 0.0024, headS: HEAD_S, cheek: JAW, chin: CHIN, midface: MIDFACE_K, headUp: -0.003,
+const BODY = { H: 0.89, head: 1.39, headS: HEAD_S, cheek: JAW, chin: CHIN, midface: MIDFACE_K, headUp: -0.003,
     torso: 1.12, leg: 0.83, girth: 1.34, chestW: 1.12, bellyZ: 0.94,
     arm: 1.32, armR: [1.06, 1.23, 1.45], armA: 0.44, shX: 1.35, hand: 1.02,
     legR: 1.16, legX: 0.90, foot: 1.30, bootW: 1.27, bootH: 1.35, bootL: 1.02,
