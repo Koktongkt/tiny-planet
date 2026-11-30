@@ -58,10 +58,13 @@ const ellipsoid = (at, radii, color, rot = 0) => {
 }
 // A single swept cap with a soft off-centre part, long side locks, and low curled pigtails.
 function hairGeo() {
-  const cap = panel(72, 18, (u, v) => {
+  const cap = panel(120, 20, (u, v) => {
     const a = u * Math.PI * 2, t = Math.atan2(Math.sin(a), Math.cos(a)), d = Math.abs(t)
-    const base = lerp(1.04, 2.04, clamp((d - 0.15) / 1.48, 0, 1))
-    const fringe = d < 1.23 ? 0.11 * Math.sin(t * 8 + 0.4) + 0.12 * Math.sin(t * 3.3) - 0.13 * Math.exp(-(((t - 0.32) / 0.20) ** 2)) : 0
+    // soft rounded bangs over the upper forehead (tips stop well above the brows), a small off-centre part,
+    // and the hairline sweeping down the temples into the side locks
+    const base = lerp(1.30, 2.04, THREE.MathUtils.smoothstep(d, 0.55, 1.55))
+    const bangs = d < 1.15 ? (0.10 * Math.abs(Math.cos(t * 4.6 + 0.5)) ** 0.8 - 0.10) * (1 - d / 1.15) ** 0.5 : 0
+    const fringe = bangs - 0.16 * Math.exp(-(((t - 0.30) / 0.11) ** 2))
     const phi = Math.max(0.001, (base + fringe) * v)
     return [0.066 * Math.sin(phi) * Math.sin(a), 0.006 + 0.058 * Math.cos(phi), -0.003 + 0.064 * Math.sin(phi) * Math.cos(a)]
   }, () => HAIR, true)
@@ -91,15 +94,17 @@ function kerchief() {
     const a = u * Math.PI * 2, d = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))
     const edge = 0.87 + 1.38 * (1 - Math.cos(d)) / 2 + 0.20 * Math.sin(d) ** 2 - 0.10 * CORNER(d)
     const phi = Math.max(0.001, v * edge), s = Math.sin(phi)
-    const band = d < 1.1 ? 0.045 * clamp((v - 0.90) / 0.10, 0, 1) ** 0.6 * (1 - d / 1.1) : 0 // rolled front hem
+    const band = d < 1.1 ? 0.075 * clamp((v - 0.88) / 0.12, 0, 1) ** 0.6 * (1 - d / 1.1) : 0 // rolled front hem
     const point = 1 + 0.06 * CORNER(d) * v ** 4 + band
     const fold = 1 + 0.026 * Math.sin(a * 7) * v ** 3 * clamp(d - 1.6, 0, 1)
     return [0.075 * s * Math.sin(a) * point * fold, 0.010 + 0.066 * Math.cos(phi) , -0.006 + 0.075 * s * Math.cos(a) * point * fold]
   }, (u, v) => {
     const a = u * Math.PI * 2, d = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))
     if (v > 0.965) return '#dcc8a8'
-    if (d < 1.1 && v > 0.88 && v < 0.91) return '#eadabd' // crease above the rolled band
-    return CREAM
+    if (d < 1.1 && v > 0.865 && v < 0.895) return '#e6d4b6' // crease above the rolled band
+    // gathers pulling towards the nape knot: soft shaded creases on the back, fading out towards the crown
+    const crease = d > 2.0 && v > 0.55 ? clamp(-Math.sin(a * 7) - 0.55, 0, 0.45) / 0.45 * clamp((v - 0.55) / 0.3, 0, 1) : 0
+    return crease > 0 ? new THREE.Color(CREAM).lerp(new THREE.Color('#e4d0b2'), crease * 0.8).getHex() : CREAM
   }, true)
   const knot = [0, -0.040, -0.068]
   const parts = [scarf, ellipsoid(knot, [0.011, 0.010, 0.010], CREAM)]

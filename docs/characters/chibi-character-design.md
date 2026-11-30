@@ -351,3 +351,13 @@ Same body, face and hair as pass 1; only the outfit and arm length change. Studi
 - Back: the shoulder strap stubs are gone (the sheet's back is plain); the rear bow is bigger, with puffy loops, a
   shaded loop opening and long notched tails that lean with the skirt flare.
 - Studio: still 20 draw calls (~86k triangles at res 52). Build and 397 unit tests pass.
+
+## Kiko — pass 3 (face, hair, kerchief)
+
+- Hair: the fringe now covers the upper forehead like the sheet. Front hairline at 1.30 rad (was 1.04), easing to
+  2.04 at the sides; soft rounded bang clumps (`0.10·|cos(4.6t + 0.5)|^0.8`), a small off-centre part. Cap grid 120×20.
+- Face (`castFace`, `kind: 'kiko'` only): warm brown brows (`#3d2619`, width 0.0050 instead of black 0.0056); a
+  wider, deeper open smile (half-width 0.0098, depth 0.0100) with a larger tongue. Other villagers unchanged.
+- Kerchief: thicker rolled front band (0.075) with its crease line; soft gather creases on the back that fade
+  towards the crown and point at the nape knot.
+- Studio: 20 draw calls. Build and 397 unit tests pass.
