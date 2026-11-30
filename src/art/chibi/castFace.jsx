@@ -64,8 +64,8 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, chin = null) { // chin
     }
     if (kiko) { // button nose (sheet): a soft peach oval with a darker curve along its underside
       const nx = X(0), ny = Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10 - 0.0015)
-      g.fillStyle = 'rgba(240,158,128,.72)'; g.beginPath(); el(nx, ny, 0.0033 * s, 0.0021 * s); g.fill()
-      g.strokeStyle = 'rgba(200,104,80,.95)'; g.lineWidth = 0.0009 * s; g.beginPath(); el(nx + 0.0003 * s, ny - 0.0002 * s, 0.0029 * s, 0.0018 * s, 0.25 * Math.PI, 0.90 * Math.PI); g.stroke()
+      g.fillStyle = 'rgba(240,160,132,.45)'; g.beginPath(); el(nx, ny, 0.0033 * s, 0.0021 * s); g.fill()
+      g.strokeStyle = 'rgba(214,126,102,.55)'; g.lineWidth = 0.0007 * s; g.beginPath(); el(nx + 0.0003 * s, ny - 0.0002 * s, 0.0029 * s, 0.0018 * s, 0.25 * Math.PI, 0.90 * Math.PI); g.stroke()
     } else { g.fillStyle = 'rgba(232,148,128,.9)'; g.beginPath(); el(X(0), Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10), 0.0017 * s, 0.0011 * s); g.fill() }
     if (chin) { const [cy, cw, cs] = chin; g.strokeStyle = 'rgba(196,118,96,0.55)'; g.lineWidth = 0.0011 * s; g.beginPath()
       g.moveTo(X(-cw), Y(cy + cs)); g.quadraticCurveTo(X(0), Y(cy - cs), X(cw), Y(cy + cs)); g.stroke() }

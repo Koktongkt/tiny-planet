@@ -410,3 +410,4 @@ Measured against the sheet: one eye's width is about 16% of the face width there
 Nose unchanged.
 - Nose moved down slightly afterwards (Kiko only, -0.0015).
 - Nose is now a button nose like the sheet (Kiko only): soft peach oval 0.0033 × 0.0021 with a darker curve along its underside, replacing the shared dot.
+- Nose made gentler at KT's request: fill alpha 0.72 → 0.45, underside curve alpha 0.95 → 0.55 and thinner.
