@@ -26,7 +26,7 @@ await p.addInitScript(() => { let vt = 0, q = [], id = 0; const rr = window.requ
   window.__lock = () => { vt = pn(); free.on = false }; window.__step = (dt) => { vt += dt; const c = q; q = []; c.forEach(f => f(vt)) } })
 await p.goto(`http://localhost:5190/?${qs}`)
 await p.waitForFunction(() => window.__calls > 0 && window.__herLife, null, { timeout: 150000 })
-await p.waitForTimeout(game ? 7000 : 2500)
+await p.waitForTimeout(game ? +(process.env.SETTLE || 7000) : 2500) // SETTLE=ms: let more villagers load first (they load one per idle slot)
 if (game) await p.addStyleTag({ content: 'body *:not(canvas){visibility:hidden !important} canvas, canvas *{visibility:visible !important}' })
 await p.evaluate(() => { window.__lock(); if (window.__seqT) { window.__seqT.t = 0; window.__seqT.yaw = 0 } })
 const step = (ms) => p.evaluate((ms) => { const n = Math.ceil(ms / 20); for (let j = 0; j < n; j++) window.__step(ms / n) }, ms)

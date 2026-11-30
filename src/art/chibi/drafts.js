@@ -21,3 +21,9 @@ export function chibiDraftName(name, search = '') {
   if (!draftsEnabled(search)) return null
   return DRAFT_OF[name] ?? null
 }
+
+// Villagers whose chibi look KT has approved for the game: drawn for everyone, no flag. (name -> chibi id)
+const LIVE_OF = { baker: 'kiko' }
+export function chibiLiveName(name) {
+  return LIVE_OF[name] ?? null
+}

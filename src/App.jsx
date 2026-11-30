@@ -52,6 +52,7 @@ const HomeExteriorLazy = lazy(() => import('./home/Exterior.jsx')) // her chibi 
 import { Sky, Lights, Clouds, Birds, Fireflies } from './world/sky.jsx'
 import { SHIRTS, tangentAt, buildWalkers, buildNewWalkers, SQ, sqSpot, BENCH, benchSeat, CHAT_A, CHAT_B, SWEEP, A, RATE, STATIC_ACTS, LINEUP, OVEN, STALL } from './npc/routines.js'
 import { tableSpot, TABLE_R, TABLE_GAP, kneadTableGeo, breadTableGeo } from './world/bakeryTables.js'
+import { chibiLiveName } from './art/chibi/drafts.js'
 import { walkerPlan, walkerStats } from './npc/sleep.js'
 
 const spin = { a: -0.8 * ROT_A0 + 0.25, v: 0 }
@@ -366,6 +367,7 @@ function Windmill({ n, i }) {
 
 const WALKERS = buildWalkers()
 const NEW_WALKERS = buildNewWalkers()
+const ChibiKikoLazy = lazy(() => import('./art/chibi/ChibiKiko.jsx'))
 const _c0 = new THREE.Vector3(), _tw = new THREE.Vector3()
 function Walker({ w, i }) {
   const ready = useIdleSlot(i), ref = useRef(), st = useMemo(() => ({ phase: rnd() * 6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
@@ -430,7 +432,8 @@ function Walker({ w, i }) {
     }
     L.placed = true
   })
-  return <group ref={ref}>{!ready ? null : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <Person cfg={w.cfg} st={st} seed={i} />}</group>
+  const live = NEWCHAR ? chibiLiveName(w.cfg.name) : null // KT-approved chibi villagers (Kiko the baker) replace the shipped look
+  return <group ref={ref}>{!ready ? null : live === 'kiko' ? <Suspense fallback={null}><ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /></Suspense> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <Person cfg={w.cfg} st={st} seed={i} />}</group>
 }
 // the square's bench (one merged mesh, two seats): grandma all day, grandpa joins her in the evening
 function Bench() {
