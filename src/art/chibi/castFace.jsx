@@ -65,7 +65,7 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, chin = null) { // chin
     g.fillStyle = 'rgba(232,148,128,.9)'; g.beginPath(); el(X(0), Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10), 0.0017 * s, 0.0011 * s); g.fill()
     if (chin) { const [cy, cw, cs] = chin; g.strokeStyle = 'rgba(196,118,96,0.55)'; g.lineWidth = 0.0011 * s; g.beginPath()
       g.moveTo(X(-cw), Y(cy + cs)); g.quadraticCurveTo(X(0), Y(cy - cs), X(cw), Y(cy + cs)); g.stroke() }
-    const my = -0.0351 + FDY + 0.0008 * FT - 0.0014 * F10 - (kiko ? 0.0055 : 0) // Kiko: smile sits lower on her fuller lower face
+    const my = -0.0351 + FDY + 0.0008 * FT - 0.0014 * F10 - (kiko ? 0.0040 : 0) // Kiko: smile sits lower on her fuller lower face
     if (name === 'excited' || (kiko && name === 'happy')) { const mw = kiko ? 0.0098 : 0.0088, md = kiko ? 0.0100 : 0.0082, mt = kiko ? 0.0028 : 0.0032
       const mouth = () => { g.beginPath(); g.moveTo(X(-mw), Y(my + mt)); g.quadraticCurveTo(X(0), Y(my + mt + 0.0010), X(mw), Y(my + mt)); g.bezierCurveTo(X(mw * 0.95), Y(my - md), X(-mw * 0.95), Y(my - md), X(-mw), Y(my + mt)); g.closePath() }
       mouth(); g.fillStyle = '#a3403a'; g.fill(); g.save(); g.clip(); g.fillStyle = '#ef8076'; g.beginPath(); el(X(0), Y(my - md * 0.80), mw * 0.72 * s, 0.0040 * s); g.fill(); g.restore()
@@ -85,13 +85,13 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, chin = null) { // chin
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; return t
 }
 
-const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, hl2 = 0) => `uniform sampler2D map; uniform float uCellA, uCellB, uMix, uOpen, uSquint, uBlush, uBig, uLash, uArc; uniform vec2 uGaze; uniform vec3 uLight, uAmb; varying vec2 vUv;
+const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, hl2 = 0, eyeY = 0) => `uniform sampler2D map; uniform float uCellA, uCellB, uMix, uOpen, uSquint, uBlush, uBig, uLash, uArc; uniform vec2 uGaze; uniform vec3 uLight, uAmb; varying vec2 vUv;
   vec4 cellTex(float k, vec2 u){ vec2 cl = vec2(mod(k, 2.), floor(k*.5)); return texture2D(map, vec2((cl.x + u.x)*.5, (1. - cl.y + u.y)*.5)); }
   float cov(float d){ return clamp(.5 - d/max(fwidth(d), 1e-7), 0., 1.); }
   float eSD(vec2 d, vec2 R){ vec2 q = d/R; float k = max(length(q), 1e-5); return (k - 1.)/max(length(q/(R*k)), 1e-5); }
   void over(inout vec4 c, vec3 col, float a){ c.rgb = col*a + c.rgb*(1. - a); c.a = a + c.a*(1. - a); }
   void eye(inout vec4 c, vec2 p, float sd){
-    vec2 E = vec2(sd*${f5(EYE.x)}, ${f5(EYE.y)}), R = vec2(${f5(EYE.rx)}, ${f5(EYE.ry)})*uBig;
+    vec2 E = vec2(sd*${f5(EYE.x)}, ${f5(EYE.y + eyeY)}), R = vec2(${f5(EYE.rx)}, ${f5(EYE.ry)})*uBig;
     float o = uOpen, k = smoothstep(.1, .3, o), ry = R.y*max(o, .03);
     vec2 Es = vec2(E.x, E.y - R.y + ry), Rs = vec2(R.x, ry), d = p - Es;
     vec4 e = vec4(0.);
@@ -169,17 +169,17 @@ let GLASSES = null
 const glasses = () => GLASSES || (GLASSES = glassesGeo())
 
 const atlases = {}
-const faceMat = (kind, fy1, fy0, hl2, chin) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+const faceMat = (kind, fy1, fy0, hl2, chin, eyeY) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
   uniforms: { map: { value: atlases[kind] || (atlases[kind] = drawFaces(TOUCH ? 640 : 1024, kind, fy1, fy0, chin)) }, uCellA: { value: 0 }, uCellB: { value: 0 }, uMix: { value: 1 }, uOpen: { value: 1 }, uSquint: { value: 0 },
     uBlush: { value: 1 }, uBig: { value: 1 }, uLash: { value: 0 }, uArc: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLight: CEL_U.uLight, uAmb: CEL_U.uAmb },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-  fragmentShader: faceFS(fy1, fy0, hl2) })
+  fragmentShader: faceFS(fy1, fy0, hl2, eyeY) })
 
 /** Face component factory. kind: 'fuku' | 'hoshino' | 'ishi'. shape: { headS, cheek } when the head differs from the template. glasses: hex or falsy. defaultSquint: 0..1 added to the life squint (crinkled lids). */
-export function makeFace({ kind, glasses: glassC, defaultSquint = 0, blush = 1, shape, fy1, fy0, eyeS = 1, hl2 = 0, chin = null } = {}) { // eyeS: eye size (1 = the template); hl2: a small second catchlight low in the iris (0 = off, the template)
+export function makeFace({ kind, glasses: glassC, defaultSquint = 0, blush = 1, shape, fy1, fy0, eyeS = 1, hl2 = 0, chin = null, eyeY = 0 } = {}) { // eyeY: raise (+) or lower the eyes (0 = the template) // eyeS: eye size (1 = the template); hl2: a small second catchlight low in the iris (0 = off, the template)
   const geo = shape || fy1 || fy0 ? makeFaceGeo(makeHeadSDF(shape), fy1, fy0) : faceGeo
   function Face({ st, lod }) {
-    const mat = useMemo(() => faceMat(kind, fy1, fy0, hl2, chin), [])
+    const mat = useMemo(() => faceMat(kind, fy1, fy0, hl2, chin, eyeY), [])
     const s = useRef({ A: 0, B: 0, mix: 1, mo: 1, lash: 0, big: 1, idle: 0, blinkT: 2 })
     useFrame(({ clock }, dt) => { dt = Math.min(dt, 0.05); const o = s.current, U = mat.uniforms, L = st.life
       const forced = (typeof window !== 'undefined' && window.__chibiFace) || q.get('face')

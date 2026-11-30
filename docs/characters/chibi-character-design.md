@@ -401,3 +401,10 @@ along the chin (default none). Ladder shown: lower face raised 0 / 0.003 / 0.006
 KT kept "chin up b" with no chin line (`JAW y -0.027`, `CHIN y -0.043`, `CHIN_LINE null`). Side hair now comes
 down the temples to the ears: the hairline ramp from fringe to sides `smoothstep(d, 0.55, 1.55) → (0.50, 1.25)`
 (ladder: now / a `0.50, 1.25` / b `0.45, 1.05`; KT chose a).
+
+## Kiko — pass 8 (eye size and placement)
+
+Measured against the sheet: one eye's width is about 16% of the face width there, about 20% on Kiko at
+`eyeS 1.08`. Ladder 1.08 / 1.00 / 0.94 / 0.88; KT chose 1.00. Eyes raised slightly with a new optional
+`makeFace({ eyeY })` (default 0; Kiko 0.0015); mouth raised the same amount (Kiko offset 0.0055 → 0.0040).
+Nose unchanged.
