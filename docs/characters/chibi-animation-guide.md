@@ -242,6 +242,22 @@ Do not start a villager until KT asks. When they do:
 6. Run the unit tests, the startup-chunk check, the glitch checklist, and a follow-camera capture (meadow or another open spot). Confirm reduced-motion still damps them.
 7. Commit, do not push, and wait for KT.
 
+## Grandma Fuku (pass 40): gentle, wise, caring, friendly
+
+Review: [`ref/fuku-animations-pass40.mp4`](ref/fuku-animations-pass40.mp4), stills [`ref/fuku-animations-pass40.jpg`](ref/fuku-animations-pass40.jpg).
+
+- **Arms that move.** Her sleeves are no longer one mesh on the chest: per side a static part (sloped shoulder, joint ball, yoke), an upper sleeve on a pivot at the shoulder joint and a forearm (cuff, hand) on a pivot at the elbow (`armsParts` / `attachLook` in `ChibiFuku.jsx`, stored on `chest.userData.fukuArms`). The skinned rig arms stay collapsed. `fukuArms` aims each piece at target directions in the chest frame (`aimArm`: shortest-arc rotation, blended from the clasped rest pose by a weight). Note: `Quaternion.slerpQuaternions(a, b)` copies `a` into the target first, so never pass the target as `b`.
+- **Wave hello** (6): right upper arm out and forward, forearm up, a slow small wave (6.5 rad/s, +-0.32). Fires on the shared wave trigger (`L.waveU`, villager nearby, `waveEvery`), 2.6 s.
+- **Delighted surprise** (11): both hands up to her chin, excited face, blush, a tiny bounce, 2.0 s. Fires when a chat starts (`st.act` becomes `chat`).
+- **Knowing nod** (3): new fidget `nod` (life.js): two slow nods, closed-eye smile, slight tilt.
+- **Fond look** (4): new fidget `fond`: turns slowly to one side, tilts, warm smile, a little nod, back.
+- **Contented hum** (2): the shared `hum` with her eyes nearly closed (new profile field `humEyes`, Fuku 0.85).
+- **Slow breathing and a soft sway** (1): `fukuSway`, on top of the shared breathing while idle (0.85 rad/s sway, slower deeper breath).
+- **Gentle shuffle** (14): `cfg.walk` rate 6.0, stride 0.30, knee 0.32, bounce 0.004, lean 0.15, sway 0.09; the clasped hands bob a little with the steps.
+- Profile: the teacup fidgets are gone; sets are built from `fond`, `hum`, `nod`, `look`, `rock` (and `yawn` at night).
+- Debug: `window.__fukuDo = 'wave' | 'delight'` starts a reaction; `window.__fukuLife` is her life state (the clip tool waits on `__herLife`; a copy that waits on `__fukuLife` films her alone).
+- Cost: the moving sleeves are 8 extra draw calls (studio ~24).
+
 ## Grandpa Ishi (motion pass 1)
 
 Vibe (KT): slow-moving, chill and loud. Clips: [`ref/ishi-anim-pass1.jpg`](ref/ishi-anim-pass1.jpg). Code: `ISHI_MOTION` in `motion.js`; his own poses in `src/art/chibi/ChibiIshi.jsx` (`restArms`, `ishiActs`, `smokeStep`), on top of the shared life layer (which times them as fidgets).
@@ -255,6 +271,147 @@ Vibe (KT): slow-moving, chill and loud. Clips: [`ref/ishi-anim-pass1.jpg`](ref/i
 - Face decal can reach lower per character (`makeFace({ fy0 })`) for the mouth under his mustache.
 - Pitfall: `hips.position.z` is not reset by the base rig; adding to it slid him across the floor every frame. Use root y and rotations only.
 - Not done yet: a loud laugh triggered by talking to him or by events (it is an idle fidget for now), smoking while seated on the bench, the in-game follow camera check (he is still a dev-only draft).
+
+### Ishi motion pass 2 (KT: no mouth in the laugh, it hides under the mustache; more animations, used when talking to him)
+
+Clips: [`ref/ishi-anim-pass2.jpg`](ref/ishi-anim-pass2.jpg).
+
+- **Laugh**: no mouth any more (the excited cell is blank for `kind: 'ishi'`); the mustache bounces with each "ho" (lift 0.0010 + 0.0014 per beat) instead of lifting off a mouth.
+- **New gestures** (poses in `ishiActs`, durations in `ISHI_MOTION.fidgets`; some also join his idle sets):
+  - `nod` (2.2 s): a slow "mm-hm", three soft nods, eyes half closed, brows up a touch.
+  - `ponder` (3.4 s): strokes his mustache with the pipe hand (the solved pipe pose at 82%, the forearm rocking), eyes up and to the side, head tilted, brows raised, a blink midway.
+  - `point` (2.6 s): telling a story: the arm reaches out in front, the stem aimed at you (pipe tip -1.1), jabbing on each beat, leaning in, brows down.
+  - `thump` (2.2 s): "Hmph!": lifts the cane and thumps it down twice with a jolt, chin up, eyes shut, head turned away, brows down.
+- **Talking**: `src/art/chibi/ishiTalk.js` (pure, tested in `tests/unit/ishi-talk.test.mjs`) maps a line to a gesture: his pipe -> smoke; "Hmph", the young, too fast -> thump; jokes, "funny", "orders" -> laugh; stories, tales, "sit", "listen" -> point; a question or a musing -> ponder; anything else -> nod. Never the same gesture twice in a row unless only one fits. `talkGestures` starts it each time the dialogue page changes while `TALK.open` is the grandpa. Studio: `window.__ishiSay(line)`.
+
+### Ishi motion pass 3 (KT: the gift chuckle; dozing off now and then, also when he sits, sometimes by day)
+
+Clips: [`ref/ishi-anim-pass3.jpg`](ref/ishi-anim-pass3.jpg).
+
+- **Chuckle** (2.6 s): a gift he loves ("I love this!", "For me?", "How thoughtful" -> `ishiGesture` 'chuckle'): pats his belly with the pipe fist, shoulders shaking, eyes ^ ^, cheeks pink, the mustache jiggling.
+- **Doze**: rolled once per idle spell after `dozeAfter` (10 s) of idle time (fidgets do not reset it): standing at night 40%, seated at night 75%, seated by day 35% (`ISHI_MOTION.doze`), never standing by day. Standing he leans on his cane; his head sinks over ~5.5 s, catches itself, sinks again (6.5 s cycle); slow deep breaths; eyes shut, the pipe hand drops. Fidgets stop while he dozes. Talking to him wakes him with a start (a jolt, wide eyes, brows up, a blush) and that idle spell does not roll again. Studio: `window.__ishiDoze = 1` forces the roll.
+- Seated is the game's bench `sit` act; the studio's `act=sit` preview does not bend his legs, so check the seated doze on the bench once he is in the game.
+
+### Ishi in the game (KT: put him in the real game)
+
+Shots: [`ref/ishi-in-game.jpg`](ref/ishi-in-game.jpg).
+
+- `App.jsx` renders `ChibiIshi` (lazy chunk) in the grandpa walker's slot when `CHIBI` is on (`?chibi=0` keeps the old grandpa). He keeps grandpa's routine: morning stretch, chatting at the square by day, the bench with Fuku in the evening and at night (`sit` act), and dialogue (`TALK.open.key === 'grandpa'`) drives his talk gestures. Startup entry 98.3 -> 98.4 KB gz.
+- Fix in the shared life layer: a chibi villager is in `NPCS` too, so the look-at scan skips its own entry (it looked at, and waved at, itself).
+- The wide trouser legs now ride the thigh and shin bones (`trouserLegGeos`), so they fold over his knees when he sits; the seat piece stays on the hips.
+- Fuku and Hoshino stay dev-only drafts.
+- Size (KT: he looked small next to her): villager slots draw at scale 0.8 (sized for the old long-legged villagers), so Ishi stood 0.349 tall to her 0.434 (80%). KT: the same height as her: he is drawn at 0.995 (head top 0.434, the same as hers). `st.seatDrop = 0.035` keeps his seat on the bench where the old grandpa sat.
+
+## Professor Hoshino: curious, clever, excitable, passionate (approved list from KT)
+
+His own poses are in `src/art/chibi/hoshinoActs.js`. They run after `lifeStep` and add to the same bones. The profile is `HOSHINO_MOTION` in `motion.js`, and he fidgets often (`fidgetEvery [4, 9]`).
+
+| Fidget | s | What it shows |
+|---|---|---|
+| `eureka` | 3.2 | Sudden idea. He freezes, a finger goes up beside his head (forward, clear of the hair), he rises onto his toes, then gives a quick double nod. It plays at most once per idle spell; a second roll becomes `chin`. |
+| `peer` | 3.8 | Bends from the hips to look at something by his feet, pushes his glasses up halfway through, squints. |
+| `chin` | 4.2 | "Hmm." Hand on his chin, the other forearm across his middle, head tilted, eyes up and aside, fingers tapping. |
+| `lecture` | 4.4 | Explains to the air. One hand open and presenting on the beats, the other counting points, the mouth talking (excited and happy faces alternating). |
+| `behind` | 5.0 | Hands clasped behind his back, rocking gently heel to toe, gazing about. His calm default. |
+| `notebook` | 6.0 | Takes a small red pocket notebook and a pencil out of his jacket, scribbles (life.js writing pose, brought in to his middle), puts them back. The props sit on the forearm bones and are drawn only while out (`L.book`). |
+| `greet` | 2.8 | When she comes near (App's scholar walker, within 0.6 units, 65% of the time, at most every 30 s), he stops, turns to her, rises onto his toes with both hands up, then beckons, delighted. Studio: `window.__hoshinoGreet()`. |
+
+Rules found while building these:
+
+- **No head pitch up.** Tipping his big head back hid the face decal. The eyes do the looking up instead (`L.gy`).
+- **Keep raised arms forward.** Raise his arms forward rather than out to the side. Two new opt-in body knobs keep raised arms looking right: `armAO` lifts the rest-pose body shadow off the arms, so a raised sleeve does not turn pink, and `headStrict` binds everything above the neck to the head bone, so a turning head does not bury one eye under the skin.
+
+**Walk:** brisk, short steps with a forward lean, as if he is always off to something interesting: `rate 9.4, stride 0.38, lean 0.17, arm 0.3`.
+
+## Gonta (motion pass 1)
+
+Vibe (KT): patient, resilient, adaptable, close to nature; a fisherman. Clips: [`ref/gonta-anim-pass1.jpg`](ref/gonta-anim-pass1.jpg) (walk with the rod, reel, catch while seated, cast, stubble, back stretch, gift hum, nod). Code: `GONTA_MOTION` in `motion.js`; his poses, props and fishing phases in `src/art/chibi/ChibiGonta.jsx` (`fishPose`, `gontaActs`, `fishStep`, `Rod`, `GontaGear`, `rodPost`), on top of the shared life layer.
+
+- **Walk** (`cfg.walk`): heavy and unhurried: `rate 6.4`, `stride 0.40`, `bounce 0.007`, `sway 0.085`, `twist 0.07`, `arm 0.30`, `land 0.35`.
+- **Rod over the shoulder**: rolled each time he sets off walking (`carryChance 0.5`); otherwise he walks empty-handed. The right arm lifts to hold the rod's butt in front of the shoulder; the rod hangs from the fist through `ext.HandR` and is oriented each frame in his root frame (`rodPost`), not by the arm.
+- **Fishing** (the game's `fish` act, through `ext.act`): he either stands or sits on his folding chair (`sitChance 0.5`, rolled per session; the seat drops the root 0.051 so the boots stay on the ground). The chair, tackle box and bucket (with two fish) are set on the ground while he fishes (`GontaGear`, in his ground frame; standing, the chair stands beside him). Phases: wait (rod across the body over the left fist, a slow bob, calm face, `fishWait 7-14 s`) -> reel (2.4 s, both hands, a heave and a crank, strain face, the bobber pulled in) -> catch (3.0 s, `catchChance 0.4`: the rod up, the fish dangling and wriggling, the wow face, then it drops into the bucket) or straight to cast (1.5 s: the rod back over the shoulder and forward, the bobber flying out) -> wait. The line is one `Line` with a gentle sag; bobber, fish and gear are small merged meshes shown only while fishing.
+- **Idle**: `stubble` (3.2 s, the left hand up to the jaw, a quick scratch, chin up, eyes narrowed) and `backstretch` (3.4 s, hands to the lower back, a slow arch back with the eyes shut); with the rod on his shoulder he only scratches. No sitting on the grass, no skip, skid, lie or dodge.
+- **Reactions**: a nod instead of a wave when a villager is near (`nodEvery 25-45 s`); a pleased hum when given a gift (hands clasped, a little sway, eyes shut, blush): set `st.gift = true` or call `window.__gontaGift()`.
+- Studio hooks: `?act=fish&dur=999` with `&gsit=0|1` and `&gphase=wait|reel|catch|cast`; `&gcarry=0|1`; `&greact=nod|gift`; `&gfid=stubble|backstretch`; `window.__gontaG` (his state) for clips.
+- Not done yet: Gonta is still a dev-only draft (`?dev=chibi-drafts`), so the game's villager routine (and its follow camera) has not been checked with him; the gift hook is not yet wired to the game's gifting.
+
+### Gonta pass 2: the chair, and in the game
+
+- **Chair** ([`ref/gonta-chair-pass2.jpg`](ref/gonta-chair-pass2.jpg)): bigger and taller (seat 0.072 high, 0.098 wide, backrest to about 0.12) and set a little back, so it reads beside and behind him; standing, it stands 0.14 to his side. Seated, the root drops only 0.034 and the knees sit lower and a little apart (thighs -0.95, shins 0.85), so the boots come out at the coat hem instead of through the front of the rigid coat.
+- **In the game**: `CHIBI_IN_GAME` in `App.jsx` swaps the shipped fisherman for Gonta (a lazy chunk; `?chibi=0` keeps the old look). His routine (`npc/routines.js`) is unchanged: fishing at the long pier's root in the morning, day and evening, eating and resting at the pier seat. The game's greeting `wave` becomes his nod (`ext.act`), a gift that is not disliked sets `st.gift` (`systems/Panels.jsx`), and the bobber floats on the harbour water (`R + HARB_W - WATER_DROP`), not on the pier.
+- Debug spot: `?at=pier` (`&pierA=` angle round his spot, 0 = out along the pier; `&pierD=` distance) puts her beside him.
+- Known: his spot sits tight between the fishers' house and the pier root (it was the old fisherman's spot too), so the follow camera mostly sees him from above or behind the house ([`ref/gonta-in-game-pier.jpg`](ref/gonta-in-game-pier.jpg)). Moving his fishing spot out onto the pier deck would fix that; it needs the deck height for walkers on the pier.
+
+### Gonta pass 3: coat off the chair, height
+
+- **Seated: a bigger chair, the coat unchanged** ([`ref/gonta-chair-pass4.jpg`](ref/gonta-chair-pass4.jpg)). Tried and rejected (KT): gathering the coat up from the shoulders when he sits. Instead the camp chair is about as wide as his coat (seat 0.19 x 0.16 at 0.072; 0.27 and 0.225 were too wide, KT), with armrests at 0.135 and a tall backrest behind him (to 0.235, at z -0.118), so it reads round him from the side, the front and behind. Standing, it stands 0.24 to his side; the tackle box and bucket moved out to clear it.
+- **Height** ([`ref/gonta-height-vs-her.jpg`](ref/gonta-height-vs-her.jpg)): at the same scale he and she are equally tall (eyes level, his beanie crown level with her bun), but the game draws villagers at 0.8 of her. `CHIBI_IN_GAME` now carries a scale per character: Gonta 1.06 of her, slightly taller (KT). Studio check: `?view=charstudio&dev=chibi-drafts&cast=gonta&gscale=1.06`.
+
+## Hana (motion pass 1): cheerful, bubbly, energetic, loves flowers (list approved by KT)
+
+Review sheet: [`ref/hana-motion-pass1.jpg`](ref/hana-motion-pass1.jpg).
+
+- **Code:** her own poses are in `src/art/chibi/hanaActs.js` and run after `lifeStep`, adding to the same bones (the same pattern as Hoshino).
+- **Profile:** `HANA_MOTION` in `motion.js` (`lively 1.12`, `fidgetEvery [4, 9]`).
+- **Studio:** `?view=charstudio&dev=chibi-drafts&char=hana`, with these hooks:
+  - `window.__hanaDo('twirl' | 'sniff' | 'pick' | 'bounce' | 'greet')` plays a move;
+  - `window.__hanaGreet()` triggers the greeting;
+  - `window.__hanaBasket(true | false)` and `&basket=1|0` turn the basket on or off.
+
+| Move | s | What it shows |
+|---|---|---|
+| `twirl` | 2.6 | Spins once on the spot (a full turn, so she ends where she started), arms out. The skirt flares (the dress group scales out 16%) and the pigtails fling out. She lands with her hands clasped under her chin, head tilted, one heel kicked up. At most once per idle spell; a second roll becomes `bounce`. |
+| `sniff` | 3.8 | Squats (knees, hardly any bow: a bow hides her face under the hat brim), cups a flower at her feet, sniffs with little head bobs and eyes softly closed, then a happy sway. In the studio a small flower grows in at her feet as a stand-in (in the game the meadow has real ones). |
+| `pick` | 4.4 | Squats, picks a flower with her right hand (a little tug), holds it up in front of her face to admire it, then tucks it into the hat band on her right side. The flower **stays in her hat** until night. With the basket, it goes into the basket instead (one more flower shows in it). |
+| `bounce` | 2.2 | Can't stand still: low bounces on her toes (0.0035) with her fists up by her chin. |
+| `greet` | 2.8 | When the player comes near (`st.greetN` bumps, as for Hoshino): pops up onto her toes and waves both arms over her head in a V, forward and clear of the hat brim, pigtails hopping. In the game it needs a walker to bump `st.greetN` once she ships. |
+| happy walk | | No extra spring (KT): a smile, a little side-to-side head bob in time with her steps (0.06 rad), a touch more arm swing (`walk.arm 0.78`). |
+| basket | | Sometimes (50%, rolled at spawn and again each morning) she carries a small wicker basket of flowers hanging from her left hand. The arm stays slightly bent and swings less. The basket is counter-rotated against the arm chain so it hangs level, with a soft swing from her walk. Her own two-armed moves (twirl, greet, bounce) take the arm back while they play. |
+
+Found while building these:
+
+- **The rig never resets the root bone's yaw each frame,** so an additive `root.rotation.y` piles up (the first twirl spun 186 rad). Apply only the change each frame, and take the finished full turn back off at the end (invisible).
+- **The pigtail springs only react to head movement,** and a spin on the spot hardly moves the head. So the twirl and the greeting push the springs directly (`hanaHair`).
+- **The picked flower belongs past the fist along the forearm's -y,** with its stem back through the hand. At first its head sat inside the forearm.
+
+### Hana: closed smile (KT: her mouth should not look open all the time)
+
+Sheet: [`ref/hana-hat-mouth-pass.jpg`](ref/hana-hat-mouth-pass.jpg).
+
+- Her `happy` face is now the closed smile (the castFace override that gave her an open smile when happy is gone). The open mouth is the `excited` face, used only at the peaks:
+  - the twirl's landing pose (closed smile while spinning)
+  - admiring the picked flower
+  - the greeting
+  - a quick giggle on about one bounce in three
+- The sniff stays a contented closed smile throughout, and so does the happy walk.
+
+### Hana: butterfly; in the game
+
+- **`butterfly` (5.0 s).** Her own butterfly (`hanaButterfly`: two round pale-blue wings hinged on a little body, flapping) flutters in from the front right and loops in front of her face, about 0.34 out from her. She follows it with her eyes and her head; the head turns up to 0.5 rad, with no head pitch up. She gets ready (knees bend, cupped hands come up), then lunges onto her toes, leaning in, and claps her hands shut at face height, with a blink. It slips out just above. She peeks into her empty hands (focus face), then looks up and laughs while it flutters off to the left and away. It is in her day set twice.
+- **The rig does not reset the root bone's z either,** so the lunge's step forward uses the same apply-the-change pattern as the twirl's yaw.
+- **In the game:**
+  - `App.jsx` renders her for the 'basket girl' walker as a lazy chunk (`ChibiHana`, scale 1, so she stands a little shorter than the player), at her walk rate of 11.
+  - When the player comes near, she greets them the way Hoshino does: within 0.6, 65% of the time, at most every 30 s.
+  - Debug spot: `?at=hana` puts the player beside her (`&hanaD=` sets the distance). She keeps walking, so `window.__toHana()` catches up with her. In slow headless runs the villagers load one at a time; `window.__npcDbg()` lists which ones are ready.
+  - The sniff's little ground flower appears in the game too, wherever she stops.
+
+### Hana's day in the game (KT: she doesn't have to keep walking; sometimes resting, idling, or in the village)
+
+She no longer walks the loop path all day. `routines.js` gives her a day plan (anchor mode). Her old path entry is still built first, so the shared `rnd()` sequence and every later random placement stay the same; it is then swapped for her plan.
+
+- **Spots:**
+  - Three flower patches on the grass just off the path, where it leaves the village, facing out over the grass: path t 0.42, 0.48 and 0.38, 0.24–0.3 off the path.
+  - Two spots in the square: `sqSpot(0.34, 1.75)` and `sqSpot(0.5, 5.3)`, clear of the bench, the stalls and the chat spot.
+  - Each spot is at least 0.39 clear of houses, yards and trees (checked with `?at=hana` and `window.__hanaSpots()`). An earlier patch at t 0.24 was only 0.09 from a yard and was moved.
+- **Stays:** 24–40 s at each spot (60 s at night), and she walks between them. A few stays drift slowly, so she wanders about.
+  - Morning: the flower patches.
+  - Day: patches and the square.
+  - Evening: mostly the square.
+  - Night: resting in the square.
+- **Moves during stays:** `HANA_MOTION.restActs ['look', 'sit']`, so standing at a spot still counts as idle. Her own moves play there (sniff, pick, twirl, bounce, butterfly, plus look and hum), every 4–9 s once she has stood 2.6 s.
+- **Sitting:** after 24 s at a spot the life layer sits her down on the grass to rest (`sitAfter 24`).
+- **Greeting:** this also fixes it in the game. It used to be cut off the next frame, because stopping for it set the 'look' activity, which counted as busy.
+- **Checked in the game:** stays → her moves fire (look, hum…) → she walks to her next spot, waving at a villager she passes. `window.__hanaDbg()` shows her activity, idle time and current move. Headless software rendering runs the game about 7× slower than real time, so watch for a few minutes.
 
 ## Kiko the baker (caring, creative, generous, friendly)
 

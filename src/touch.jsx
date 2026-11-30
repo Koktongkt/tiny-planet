@@ -13,7 +13,7 @@ const Glyph = ({ id }) => <span className="g-pg" dangerouslySetInnerHTML={{ __ht
 const tq = q.get('touch')
 export const TOUCH = tq === '1' || (tq !== '0' && typeof matchMedia !== 'undefined' && (matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches)))
 export const PAD = { x: 0, y: 0, mag: 0, run: false, runLock: false, active: false } // runLock: the Run toggle button
-export const CAM = { yaw: 0, pitch: 0.12, zoom: ZOOM0, drag: false } // yaw: radians the camera orbits by (consumed by the outdoor / indoor camera); pitch / zoom scale the follow camera
+export const CAM = { yaw: 0, pitch: 0.12, zoom: ZOOM0, zoomAt: -Infinity, drag: false } // yaw: radians the camera orbits by (consumed by the outdoor / indoor camera); pitch / zoom scale the follow camera
 const buzz = (ms = 8) => { try { navigator.vibrate && navigator.vibrate(ms) } catch {} }
 const key = (type, k, code) => window.dispatchEvent(new KeyboardEvent(type, { key: k, code, bubbles: true, cancelable: true }))
 const tapKey = (k, code) => { key('keydown', k, code); setTimeout(() => key('keyup', k, code), 60) }
@@ -111,13 +111,13 @@ export function useTouchCamera(el) {
       if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, t: performance.now() }; last = { x: e.clientX, y: e.clientY }; CAM.drag = false }
       if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = CAM.zoom; CAM.drag = true } }
     const mv = (e) => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      if (pts.size >= 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 > 10) CAM.zoom = Math.min(ZMAX, Math.max(ZMIN, zoom0 * pinch0 / d)); return }
+      if (pts.size >= 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 > 10 && d > 0) { CAM.zoom = Math.min(ZMAX, Math.max(ZMIN, zoom0 * pinch0 / d)); CAM.zoomAt = performance.now() } return }
       if (!start) return
       if (!CAM.drag && Math.hypot(e.clientX - start.x, e.clientY - start.y) > (e.pointerType === 'mouse' ? 6 : 10)) CAM.drag = true
       if (CAM.drag && VIEW.mode === 'follow' && !photoOn()) { const dx = e.clientX - last.x, dy = e.clientY - last.y; CAM.yaw += dx * 0.008; CAM.pitch = Math.min(1, Math.max(-0.5, CAM.pitch + dy * 0.004)) }
       last = { x: e.clientX, y: e.clientY } }
     const up = (e) => { pts.delete(e.pointerId); if (!pts.size) { start = null; setTimeout(() => { CAM.drag = false }, 0) } }
-    const wheel = (e) => { if (photoOn()) return; e.preventDefault(); CAM.zoom = zoomStep(CAM.zoom, e.deltaY) }
+    const wheel = (e) => { if (photoOn()) return; e.preventDefault(); const z = zoomStep(CAM.zoom, e.deltaY, e.deltaMode); if (z !== CAM.zoom) { CAM.zoom = z; CAM.zoomAt = performance.now() } }
     const menu = (e) => e.preventDefault() // right-drag orbits: no context menu on the canvas
     el.addEventListener('pointerdown', dn); addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up)
     el.addEventListener('wheel', wheel, { passive: false }); el.addEventListener('contextmenu', menu)

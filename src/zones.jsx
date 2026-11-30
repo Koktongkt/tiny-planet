@@ -9,6 +9,9 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Outlines } from '@react-three/drei'
 import { R, K, height, rnd, place, around, zv, ZONES, TRAIN_LAT, SEA_LAT, SEA_W, LAKE_W, HARB_W, CLIFF_H, zoneAng, streamDist, wind, windify, dir, streamDir, pathDir, distToCurve, underWater, MUSEUM_DOOR } from './world.js'
 import { INK, T, C, CC, toon, MAT, VIEW, planetRef, Instanced, paint, Surface, glow, occ } from './common.jsx'
+import { VEG_OLD } from './world/vegFlag.js'
+import { TREES_OLD } from './world/treeFlag.js'
+import { TreeSet } from './world/TreeSet.jsx'
 import { TRAIN } from './world/village.js'
 import { OLD_WORLD } from './world/flag.js'
 import { WATER_DROP } from './world/shoreSetting.js'
@@ -29,7 +32,7 @@ export const HARBOUR_SPINS = OLD_WORLD ? HARBOUR_HOUSES.map((_, i) => (i + 3) * 
 export const MILL_FIELD = []
 for (let i = 0; i < 9 && MILL_FIELD.length < 6; i++) { const n = around(Zc.mills, ZONES.mills.r * (0.25 + 0.7 * ((i * 0.37) % 1)), i * 2.2); if (distToCurve(n, pathDir, 200) > 0.05 && !MILL_FIELD.some(m => m.angleTo(n) < 0.07)) MILL_FIELD.push(n) }
 const RUIN_COLS = OLD_WORLD ? [0, 1, 2, 3, 4, 5, 6].map(k => ({ n: around(Zc.ruins, 0.55 / R, k * 0.9 + 0.3), h: [0.75, 0.35, 0.6, 0.2, 0.8, 0.45, 0.3][k], tilt: [0, 0.1, 0, 0.25, 0, 0.05, 0.15][k] })) : ZL.RUIN_COLS // (new: from the lakebed)
-const CAMPHORS = []
+export const CAMPHORS = []
 for (let i = 0; i < 160 && CAMPHORS.length < 34; i++) { const n = around(Zc.forest, Math.sqrt(rnd()) * ZONES.forest.r, rnd() * 6.283); if (streamDist(n) < 0.06 * K || distToCurve(n, pathDir, 120) < 0.06 * K || angTo(n, 'giant') < 0.12 || CAMPHORS.some(c => c.n.angleTo(n) < 0.085)) continue; CAMPHORS.push({ n, s: 0.85 + rnd() * 0.5, spin: rnd() * 6 }) }
 
 export function zoneBusy(n) {
@@ -394,7 +397,9 @@ function Camphors() {
   const ferns = useMemo(() => { const a = []; for (let i = 0; i < 260; i++) { const n = around(Zc.forest, Math.sqrt(rnd()) * ZONES.forest.r, rnd() * 6.283); if (zoneWet(n)) continue; a.push({ ...place(n, -0.01, rnd() * 6), s: 1.6 + rnd() * 1.4, c: C('#3f7f45').lerp(CC('#6aa85a'), rnd()) }) } return a }, [])
   const geos = useMemo(() => { const tr = new THREE.CylinderGeometry(0.075, 0.13, 1.45, 8); tr.translate(0, 0.72, 0); const cr = new THREE.IcosahedronGeometry(0.42, 1); cr.scale(1.15, 0.8, 1.15); const fe = new THREE.SphereGeometry(0.07, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2); fe.scale(1.4, 0.7, 1.4); return { tr, cr, fe } }, [])
   const mats = useMemo(() => ({ cr: windify(toon('#ffffff'), 0.04, -0.3), fe: windify(toon('#ffffff'), 3) }), [])
-  return <><Instanced items={trunks} geo={geos.tr} mat={ZM.trunk} /><Instanced items={crowns} geo={geos.cr} mat={mats.cr} isOcc /><Instanced items={ferns} geo={geos.fe} mat={mats.fe} /></>
+  // house-style camphors at the same spots (the old crown layout above still runs: it keeps the shared rnd stream)
+  const camphors = useMemo(() => CAMPHORS.map(t => ({ ...place(t.n, -0.03, t.spin), s: t.s })), [])
+  return <>{TREES_OLD ? <><Instanced items={trunks} geo={geos.tr} mat={ZM.trunk} /><Instanced items={crowns} geo={geos.cr} mat={mats.cr} isOcc /></> : <TreeSet id="treeCamphor" items={camphors} minCluster={1} />}{VEG_OLD && <Instanced items={ferns} geo={geos.fe} mat={mats.fe} />}</>
 }
 
 // same shapes, one draw: flat-coloured parts that share a material and have no ink hull
@@ -409,17 +414,18 @@ function GiantTree() {
   const torii = useMemo(() => { const post = new THREE.CylinderGeometry(0.035, 0.04, 0.7, 8), beam = new THREE.BoxGeometry(0.68, 0.04, 0.05); const g = mergeGeometries([fuse(post, [[-0.3, 0.35, 1.25], [0.3, 0.35, 1.25]]), fuse(beam, [[0, 0.6, 1.25]])]); post.dispose(); beam.dispose(); return g }, [])
   const crowns = useMemo(() => { const a = [], cols = ['#4f9a4f', '#62ad58', '#7cc062', '#4a8a50'].map(C), p = place(c, 0, 0); for (let k = 0; k < 18; k++) { const ang = k * 2.4, rr = k < 12 ? 1.1 + rnd() * 0.6 : 0.4 + rnd() * 0.4, y = k < 12 ? 2.7 + rnd() * 0.5 : 3.4 + rnd() * 0.5; const local = new THREE.Vector3(Math.cos(ang) * rr, y, Math.sin(ang) * rr); a.push({ pos: p.pos.clone().add(local.applyQuaternion(p.q)), q: p.q, s: 2.0 + rnd() * 0.9, c: cols[k % 4] }) } return a }, [])
   const crGeo = useMemo(() => { const g = new THREE.IcosahedronGeometry(0.42, 2); g.scale(1.2, 0.8, 1.2); return g }, []), crMat = useMemo(() => windify(toon('#ffffff'), 0.02, -0.3), [])
+  const giant = useMemo(() => [{ ...place(c, -0.05, 0), s: 1 }], []) // the house-style giant tree, where the old one stood
   return <>
     <Surface n={c} lift={-0.05}>
-      <mesh geometry={trunk} material={ZM.trunk}><Outlines thickness={0.02} color={INK} /></mesh>
-      {[0, 1, 2, 3, 4, 5].map(k => <mesh key={k} position={[Math.cos(k * 1.05) * 0.55, 0.08, Math.sin(k * 1.05) * 0.55]} rotation={[Math.sin(k * 1.05) * 1.1, 0, -Math.cos(k * 1.05) * 1.1]} material={ZM.trunk}><capsuleGeometry args={[0.1, 0.5, 4, 8]} /></mesh>)}
-      {[0, 1, 2, 3, 4].map(k => <mesh key={'b' + k} position={[Math.cos(k * 1.26) * 0.55, 2.55, Math.sin(k * 1.26) * 0.55]} rotation={[Math.sin(k * 1.26) * 0.9, 0, -Math.cos(k * 1.26) * 0.9]} material={ZM.trunk}><cylinderGeometry args={[0.07, 0.13, 1.3, 7]} /></mesh>)}
+      {TREES_OLD && <mesh geometry={trunk} material={ZM.trunk}><Outlines thickness={0.02} color={INK} /></mesh>}
+      {TREES_OLD && [0, 1, 2, 3, 4, 5].map(k => <mesh key={k} position={[Math.cos(k * 1.05) * 0.55, 0.08, Math.sin(k * 1.05) * 0.55]} rotation={[Math.sin(k * 1.05) * 1.1, 0, -Math.cos(k * 1.05) * 1.1]} material={ZM.trunk}><capsuleGeometry args={[0.1, 0.5, 4, 8]} /></mesh>)}
+      {TREES_OLD && [0, 1, 2, 3, 4].map(k => <mesh key={'b' + k} position={[Math.cos(k * 1.26) * 0.55, 2.55, Math.sin(k * 1.26) * 0.55]} rotation={[Math.sin(k * 1.26) * 0.9, 0, -Math.cos(k * 1.26) * 0.9]} material={ZM.trunk}><cylinderGeometry args={[0.07, 0.13, 1.3, 7]} /></mesh>)}
       <mesh position={[0, 1.15, 0]} rotation={[Math.PI / 2, 0, 0]} material={ZM.rope}><torusGeometry args={[0.43, 0.055, 8, 32]} /><Outlines thickness={0.008} color={INK} /></mesh>
       <mesh geometry={paper} material={ZM.paper} />
       <mesh geometry={torii} material={ZM.red} />
       <mesh position={[0, 0.72, 1.25]} material={ZM.red}><boxGeometry args={[0.85, 0.06, 0.07]} /><Outlines thickness={0.006} color={INK} /></mesh>
     </Surface>
-    <Instanced items={crowns} geo={crGeo} mat={crMat} isOcc />
+    {TREES_OLD ? <Instanced items={crowns} geo={crGeo} mat={crMat} isOcc /> : <TreeSet id="treeGiant" items={giant} minCluster={1} />}
   </>
 }
 
@@ -431,7 +437,7 @@ function MeadowFlowers() {
   }, [])
   const geos = useMemo(() => { const st = new THREE.CylinderGeometry(0.004, 0.005, 0.075, 3); st.translate(0, 0.0375, 0); const hd = new THREE.IcosahedronGeometry(0.024, 0); hd.scale(1, 0.6, 1); return { st, hd } }, [])
   const mats = useMemo(() => ({ st: windify(toon('#6aa65a'), 9), hd: toon('#ffffff') }), [])
-  return <><Instanced items={stems} geo={geos.st} mat={mats.st} /><Instanced items={heads} geo={geos.hd} mat={mats.hd} /></>
+  return VEG_OLD ? <><Instanced items={stems} geo={geos.st} mat={mats.st} /><Instanced items={heads} geo={geos.hd} mat={mats.hd} /></> : null // vegetation layer's meadow preset draws them now
 }
 
 export function Zones() {

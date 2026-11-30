@@ -2,7 +2,7 @@
 // buildWalkers / buildNewWalkers draw from the shared seeded rnd(), so App calls them at the same point of its
 // module setup as before (moving the call would reshuffle every later random placement).
 import * as THREE from 'three'
-import { R, rnd, around } from '../world.js'
+import { R, rnd, around, pathDir } from '../world.js'
 import { PEOPLE } from '../peopleData.js'
 import { VILLAGERS } from '../villagers.js'
 import { Zc, LAKE_DOCK_B } from '../zones.jsx'
@@ -50,6 +50,26 @@ export const OVEN = sqSpot(0.5, 3.3), STALL = sqSpot(0.3, 2.9)
 export const BAKERY_FRONT = tableSpot(OVEN.clone().add(STALL).normalize(), SQ, 0.34).n
 // fwd: a unit tangent direction, or {at: point} to face a point
 export const A = (n, at, act, extra) => ({ n, at, act, ...extra })
+// Hana's day: she walks between a few spots and stays a while at each, so her own idle moves get time to play (sniff,
+// pick, twirl, bounce, the butterfly) and, on the longer stays, the life layer sits her down on the grass to rest.
+// Flower spots are on the grass just off the path where it passes the village; the others are in the square.
+// 'look' is one of her rest acts (HANA_MOTION.restActs), so standing at a spot still counts as idle for her moves.
+function hanaPlan() {
+  const onPath = (t, side) => { const p = pathDir(t).normalize(), q = pathDir(t + 0.01).normalize(), tan = q.sub(p).normalize(), sd = new THREE.Vector3().crossVectors(p, tan); return p.addScaledVector(sd, side / R).normalize() }
+  // a flower patch beside the path (t along the path, side off it): she stands there facing out over the grass
+  const patch = (t, side) => ({ n: onPath(t, side), face: onPath(t, side * 5) })
+  const F1 = patch(0.42, 0.24), F2 = patch(0.48, -0.26), F3 = patch(0.38, -0.3) // each > 0.6 clear of houses, yards, trees (checked with ?at=hana: __hanaSpots())
+  const S1 = sqSpot(0.34, 1.75), S2 = sqSpot(0.5, 5.3) // the village square, clear of the bench, stalls and the chat spot
+  const look = (n, face, dur, extra) => A(n, face, 'look', { dur, stage: 'idle', ...extra })
+  const flowers = (F, dur, extra) => look(F.n, F.face, dur, extra)
+  return {
+    morning: [flowers(F2, 34), flowers(F1, 30, { drift: 0.3 }), flowers(F3, 36)],
+    day: [flowers(F1, 30), look(S1, SQ, 28), flowers(F2, 32), flowers(F3, 40), look(S2, SQ, 24, { drift: 0.25 })],
+    evening: [look(S1, SQ, 36), flowers(F1, 26), look(S2, SQ, 34)],
+    night: look(S2, SQ, 60),
+  }
+}
+
 export function buildNewWalkers() {
   const W = [], by = z => VILLAGERS.filter(v => v.zone === z)
   const SPEEDS = { morning: 1.15, day: 1, evening: 0.72, night: 0.5 }
@@ -58,6 +78,9 @@ export function buildNewWalkers() {
   if (cook) W.push({ cfg: { ...cook, hold: { R: 'broom' } }, key: cook.name, mode: 'anchor', plan: { morning: [A(SWEEP2, SQ, 'sweep', { drift: 0.16, dur: 22, stage: 'sweep' }), A(STALL2, SQ, 'sell', { dur: 18, stage: 'sell' })], day: [A(STALL2, SQ, 'sell', { dur: 26, stage: 'sell' }), A(STALL2, SQ, 'eat', { dur: 10, stage: 'eat' })], evening: [A(SWEEP2, SQ, 'sweep', { drift: 0.16, dur: 18, stage: 'sweep' }), A(STALL2, SQ, 'sell', { dur: 14, stage: 'sell' })], night: A(STALL2, SQ, 'sit', { stage: 'rest' }) } })
   by('path').filter(c => c.name !== 'cook').forEach((cfg, i, a) => W.push({ cfg, key: cfg.name, mode: 'path', t0: (i / a.length) * Math.PI * 2 + rnd() * 0.3, sp: (0.045 + rnd() * 0.025) * (i % 2 ? -1 : 1) * (cfg.age === 'elder' ? 0.55 : cfg.age === 'kid' ? 1.25 : 1), off: (rnd() - 0.5) * 0.1,
     speeds: SPEEDS, pause: { every: 22 + i * 4.3, len: 4.5 + (i % 3), act: i % 3 === 1 ? 'stretch' : 'look' } }))
+  // Hana (the basket girl) potters about instead of walking the loop. Her path entry above is still built first, so the
+  // shared rnd() sequence (and every later random placement) is unchanged; then it is swapped for her day plan.
+  const hi = W.findIndex(x => x.cfg.name === 'basket girl'); if (hi >= 0) W[hi] = { cfg: W[hi].cfg, key: W[hi].key, mode: 'anchor', plan: hanaPlan() }
   const [gma, gpa, bak] = by('square')
   const front = BENCH.n.clone().addScaledVector(BENCH.fwd, 1).normalize() // a point in front of the bench
   const seat = (x, extra) => A(benchSeat(x), front, 'sit', extra)

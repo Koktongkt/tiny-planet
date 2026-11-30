@@ -21,8 +21,10 @@ const CHIN = [-0.0430, 0.013, 0.025, 0.014, 0.030, 0.018] // broad flat pad betw
 // her own copy of the template profile: [0] is the nose (y, z, rx, ry, rz, blend, edge), [1] the mouth/chin box
 const NOSE_Z = 0.005
 const MIDFACE_K = [[MIDFACE[0][0] - 0.0015, MIDFACE[0][1] + NOSE_Z, ...MIDFACE[0].slice(2)], MIDFACE[1]]
-const CHIN_LINE = null // optional painted chin line [y, half-width, sag]; KT preferred none
-const Face = makeFace({ kind: 'kiko', shape: { headS: HEAD_S, cheek: JAW, chin: CHIN, midface: MIDFACE_K }, eyeS: 1.00, eyeY: 0.0015, blush: 0.91, fy0: -0.058, hl2: 0.95, chin: CHIN_LINE })
+// her sheet: warm brown brows a little higher, eyes a touch higher with a second catchlight, a soft button nose, the
+// mouth lower and a little wider; happy is the closed smile, the open mouth is for excited moments (calling, waving)
+const Face = makeFace({ kind: 'kiko', shape: { headS: HEAD_S, cheek: JAW, chin: CHIN, midface: MIDFACE_K }, eyeS: 1.00, blush: 0.91, fy0: -0.058,
+  featOff: { brow: { color: '#3d2619', width: 0.0050 }, browDy: 0.0018, eyeDy: 0.0015, hl2: 0.95, button: true, nose: 0.0015, mouth: 0.0040, mouthW: 1.11, mouthH: 1.12 } })
 const OFF = new Float32Array(12)
 const STILL = q.has('still') && !q.has('life')
 const lerp = THREE.MathUtils.lerp

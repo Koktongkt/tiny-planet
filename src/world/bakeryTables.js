@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { R } from '../world.js'
 
 // Kiko's size in the game (KT: a little taller than the player, shorter than Gonta); her tables are built for her
-export const BAKER_SIZE = 1.34
+export const BAKER_SIZE = 1.36
 export const TABLE_TOP = 0.095 * BAKER_SIZE // just under the baker's resting wrists, so her hands press down onto it
 export const TABLE_GAP = 0.13 * BAKER_SIZE // table centre from the baker's spot: her belly clears the near edge, her hands still reach the top
 export const TABLE_R = 0.08 * BAKER_SIZE / R // collider radius on the sphere (radians): the table, not the baker standing behind it

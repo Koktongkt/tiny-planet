@@ -176,9 +176,14 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
     if (pv >= 0.3 && sp < 0.3 && sp < pv) S.trainEv.push({ k: 'brake', t: t + 0.05 })
     S.trainV = sp
   }
+  // A close rooftop visitor uses the existing ambient bird bus/master controls.
+  function roofChirp(volume=1) {
+    if (S.mix.birds < 0.03 || ctx.state !== 'running') return
+    SONGS.whistle(ctx.currentTime + 0.025, 0, 0.045 * Math.max(0,Math.min(1,volume)))
+  }
   function dispose() { for (const n of nodes) try { n.stop() } catch (e) {} try { master.disconnect(); limiter.disconnect() } catch (e) {} }
   let ready; const stats = { steps: steps.length, tasks: 0, maxTaskMs: 0 }
   if (!staged) { for (let i = 0; i < steps.length; i++) steps[i](); stats.steps = steps.length; ready = Promise.resolve() }
   else ready = new Promise(res => { let i = 0; const go = () => { const s = performance.now(); while (i < steps.length && performance.now() - s < 0.8) steps[i++](); stats.tasks++; stats.maxTaskMs = Math.max(stats.maxTaskMs, performance.now() - s); if (i < steps.length) setTimeout(go, 0); else { stats.steps = steps.length; res() } }; go() })
-  return { ctx, master, amb, music, sfx, setMix, schedule, dispose, S, ready, stats, TRAIN_FX }
+  return { ctx, master, amb, music, sfx, setMix, schedule, roofChirp, dispose, S, ready, stats, TRAIN_FX }
 }

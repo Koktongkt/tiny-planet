@@ -11,12 +11,17 @@ import { atRoom, atPlanet } from '../game/prompt/anchors.js'
 import { O, Merge, GEO, tm, OUT, canvasTex } from './kit.jsx'
 import { T, q, VIEW, setViewMode } from '../common.jsx'
 import { R, height } from '../world.js'
+import { onHouse } from '../world/village.js'
+import { yardGate } from './yard.js'
+import { gateHasBody } from './fenceWorld.js'
+import { PLAYER_RADIUS, DOG_RADIUS } from './fence.js'
 import { W, Box, Shell, Floor, Backdrop, Windows, Sunbeam, WindowLight, DoorWay, Smoke, Alcove, BathWalls, LAMP, LAYOUT } from './interior.jsx'
 import { Prop } from '../props/Prop.jsx'
 import { PAD, CAM, onTap } from '../touch.jsx'
-import { moveIntent, screenYaw, turnStep, walkFactor, clampInYaw, ZMIN } from '../camInput.js'
+import { moveIntent, screenYaw, turnStep, walkFactor, clampInYaw, ZMIN, cameraEase, zoomActive } from '../camInput.js'
 import { G, emit, toast } from '../game/store.js'
 import { CAT } from '../pets/catState.js'
+import { BootMark } from '../boot.js'
 const Cat = React.lazy(() => import('../pets/Cat.jsx').then(m => ({ default: m.Cat })))
 // round7: home activities (sleep, cook, bath, tea, read, water plants, feed the pets) + the refined interior clutter: own chunk
 const Activities = React.lazy(() => import('./Activities.jsx'))
@@ -27,7 +32,7 @@ const LAYER = 5
 export { W, Box }
 
 // ---------- transitions ----------
-let snapFrames = 0
+let snapFrames = HOME.inside ? 3 : 0
 // rAF paints the iris; the timer finishes it on wall-clock time so a stalled frame cannot hold the door lock.
 function fadeTo(v, ms) { return new Promise(res => { const v0 = HOME.fade, t0 = performance.now(); let done = false; const step = () => { if (done) return; const k = Math.min(1, (performance.now() - t0) / ms); if (k < 1) { HOME.fade = v0 + (v - v0) * (k * k * (3 - 2 * k)); requestAnimationFrame(step); return } done = true; HOME.fade = v; res() }; setTimeout(step, ms); step() }) }
 const fading = () => HOME.fade > 0.02
@@ -41,7 +46,7 @@ HOME.enter = async () => {
   await fadeTo(0, 520)
 }
 HOME.exit = async () => {
-  if (HOME.busy || !HOME.inside || fading()) return; if (HOME.cancelIdle) HOME.cancelIdle(); HOME.needDog && HOME.needDog(); HOME.busy = true; startAct('door'); await new Promise(r => setTimeout(r, 300)); HOME.doorOpen = 1
+  if (HOME.busy || !HOME.inside || fading()) return; if (HOME.cancelIdle) HOME.cancelIdle(); HOME.busy = true; startAct('door'); await new Promise(r => setTimeout(r, 300)); HOME.doorOpen = 1
   await fadeTo(1, 380)
   const P = HOME.P; HOME.inside = false
   if (P && HOME.outN) { P.n.copy(HOME.outN); const f = HOME.outN.clone().sub(HOME.homeN); P.fwd.copy(f.addScaledVector(P.n, -f.dot(P.n)).normalize()); /* she faces straight out from the door; camFront puts the camera in front of her looking back at the house: a front view of her and her cottage */ P.target = null; P.h = 0; P.vy = 0; if (HOME.camFront) HOME.camFront() /* the camera lands in front of her, looking at her */ }
@@ -96,7 +101,7 @@ HOME.camera = (camera, g, dt) => {
   const ps = HOME.pose; if (ps && !PETCAM && !WIDE && !FREECAM && ps.cam !== false) { const pk = Math.min(1, ps.k) // activities frame the bed / tub / desk ...
     if (ps.cam && ps.cam.p) { _goal.lerp(_a.fromArray(ps.cam.p), pk); _look.lerp(_b.fromArray(ps.cam.l), pk) }
     else { _b.set(ps.x * 0.85, 0.16 + (ps.y || 0), ps.z - 0.04); _look.lerp(_b, pk); _goal.lerp(_a.set(_b.x * 0.8, _b.y + 1.25, _b.z + 1.1), pk) } }
-  const k = snapFrames > 0 ? 1 : 1 - Math.exp(-dt * 2.0); snapFrames-- // polish: softer interior cam
+  const k = snapFrames > 0 ? 1 : cameraEase(dt, 2.0, zoomActive(CAM.zoomAt, performance.now())); snapFrames = Math.max(0, snapFrames - 1) // polish: softer interior cam
   camL.lerp(_goal, k); lookL.lerp(_look, k); HOME.camYaw = Math.atan2(lookL.x - camL.x, lookL.z - camL.z); /* yaw the interior camera faces (≈π) */ if (k === 1) { camL.copy(_goal); lookL.copy(_look) }
   camera.position.copy(roomToWorld(camL.x, camL.y, camL.z, _a)); camera.up.copy(_b.copy(UP).transformDirection(HOME.roomObj.matrixWorld)); camera.lookAt(roomToWorld(lookL.x, lookL.y, lookL.z, _c))
   return true
@@ -144,6 +149,18 @@ function InsideDecor() {
 HOME.ghost = (gh, pl, GHOST) => { gh.traverse(o => o.layers.enable(LAYER)); const hp = HOME.hp, x = hp.x + Math.sin(hp.yaw) * 0.26, z = hp.z + Math.cos(hp.yaw) * 0.26; gh.position.set(x * ROOM.S, 0, z * ROOM.S); gh.quaternion.setFromAxisAngle(UP, pl.rot); gh.scale.setScalar(1.15); pl.in = [x, z]; pl.n = HOME.homeN ? HOME.homeN.toArray() : [0, 1, 0]; pl.ok = freeAt(x, z, 0.08); GHOST.color.set(pl.ok ? '#bff0c8' : '#ffb8a8') }
 
 // proximity: door (both sides) + indoor decor pick-up
+const gateN = onHouse(0, ...yardGate().c)
+const gatePos = gateN.clone().multiplyScalar(R + height(gateN))
+function toggleGate() {
+  if (HOME.inside || HOME.busy || actLocked()) return
+  if (HOME.gateOpen && (gateHasBody(HOME.P?.n, PLAYER_RADIUS) || gateHasBody(HOME.dogN, DOG_RADIUS))) {
+    toast('Move clear of the gate before closing it.', 'leaf', 1800); return
+  }
+  startAct('door')
+  HOME.gateOpen = !HOME.gateOpen
+  if (!HOME.gateOpen) HOME.gatePassable = false
+  emit()
+}
 const _door = new THREE.Vector3(), _doorL = new THREE.Vector3()
 const atDoor = (out) => HOME.doorN ? atPlanet(_doorL.copy(HOME.doorN).multiplyScalar(R + height(HOME.doorN)), 0.75)(out) : out
 HOME.near.push((consider, pp) => {
@@ -153,6 +170,7 @@ HOME.near.push((consider, pp) => {
     consider({ kind: 'ext', inside: true, id: 'door-out', at: atRoom(DOOR.x, DOOR.z, 0.75), icon: 'leaf', verb: 'Step', name: 'outside', act: HOME.exit }, Math.hypot(hp.x - DOOR.x, hp.z - (DOOR.z - 0.14)), 0.3)
     if (!G.ui.place) for (const p of G.s.placed) if (p.in) consider({ kind: 'decor', inside: true, id: 'decor' + p.uid, uid: p.uid, item: p.item, at: atRoom(p.in[0], p.in[1], 0.3) }, Math.hypot(hp.x - p.in[0], hp.z - p.in[1]), 0.26)
   } else if (HOME.doorN) {
+    consider({ kind: 'ext', id: HOME.gateOpen ? 'gate-close' : 'gate-open', at: atPlanet(gatePos, 0.34), icon: 'leaf', verb: HOME.gateOpen ? 'Close' : 'Open', name: 'gate', act: toggleGate }, pp.distanceTo(gatePos), 0.58)
     _door.copy(HOME.doorN).multiplyScalar(R + height(HOME.doorN))
     consider({ kind: 'ext', id: 'door-in', at: atDoor, icon: 'leaf', verb: 'Go', name: 'inside', act: HOME.enter }, pp.distanceTo(_door), 0.5)
   }
@@ -174,8 +192,8 @@ export function Room() {
   return <group ref={ref} visible={HOME.inside} scale={ROOM.S}>
     <Backdrop /><Floor onDown={onDown} /><Windows /><Sunbeam /><DoorWay /><Smoke /><WindowLight /><Lamp /><NightGlow />
     <Merge><Shell /></Merge><Alcove /><BathWalls />
-    <React.Suspense fallback={null}><Activities /></React.Suspense>
+    <React.Suspense fallback={null}><Activities /><BootMark name="activities" /></React.Suspense>
     <InsideDecor />
-    <React.Suspense fallback={null}><Cat /></React.Suspense>
+    <React.Suspense fallback={null}><Cat /><BootMark name="cat" /></React.Suspense>
   </group>
 }

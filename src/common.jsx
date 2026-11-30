@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { wantsClusters, bucketByDir, clusterRad } from './hull.js'
 import React, { useMemo, useRef, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Outlines } from '@react-three/drei'
@@ -29,29 +30,31 @@ export const planetRef = { current: null }
 // Same instances, same per-instance transforms/colours: only which batches are submitted changes.
 export const HCL = [] // { mesh, c: local centre direction, rad: angular radius }
 const DIRS = (() => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, a = []; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i).normalize(); if (!a.some(u => u.distanceToSquared(v) < 1e-6)) a.push(v) } g.dispose(); return a })()
-const CLUSTER_MIN = 160
 // mobile orbit: the densest sets (grass) draw every other instance from orbit (budget 500k tris)
 const isThin = () => typeof document !== 'undefined' && document.documentElement.classList.contains('tp-touch')
 const DIRS12 = (() => { const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position, a = []; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i).normalize(); if (!a.some(u => u.distanceToSquared(v) < 1e-6)) a.push(v) } g.dispose(); return a })()
-function InstancedBatch({ items, geo, mat, outline, isOcc, hc, lo, lo2 }) {
-  const ref = useRef(), lref = useRef(), l2ref = useRef()
+function InstancedBatch({ items, geo, mat, outline, isOcc, hc, lo, lo2, hull }) {
+  const ref = useRef(), lref = useRef(), l2ref = useRef(), href = useRef()
   useEffect(() => { const m = ref.current, o = new THREE.Object3D(); items.forEach((it, i) => { o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.setScalar(it.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (it.c) m.setColorAt(i, it.c) }); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true
     // bounds are computed here, after the instance matrices exist (a lazy compute can catch identity matrices)
     m.computeBoundingSphere(); m.boundingSphere.radius += 0.35
     const l = lref.current; if (l) { l.instanceMatrix = m.instanceMatrix; l.instanceColor = m.instanceColor; l.boundingSphere = m.boundingSphere.clone(); l.layers.disable(0) }
     const l2 = l2ref.current; if (l2) { l2.instanceMatrix = m.instanceMatrix; l2.instanceColor = m.instanceColor; l2.boundingSphere = m.boundingSphere.clone(); l2.layers.disable(0) }
-    if (hc) { const e = { mesh: m, lo: l, lo2: l2, ...hc }; HCL.push(e); return () => { const k = HCL.indexOf(e); if (k >= 0) HCL.splice(k, 1) } } }, [])
+    // outline hull (close tier only): shares the close mesh's instances; HorizonCull mirrors its visibility (hull.js)
+    const hm = href.current; if (hm) { hm.instanceMatrix = m.instanceMatrix; hm.boundingSphere = m.boundingSphere.clone() }
+    if (hc) { const e = { mesh: m, lo: l, lo2: l2, hull: hm, ...hc }; HCL.push(e); return () => { const k = HCL.indexOf(e); if (k >= 0) HCL.splice(k, 1) } } }, [])
   const hi = <instancedMesh ref={el => { ref.current = el; if (isOcc) occ(el) }} args={[geo, mat, items.length]}>{outline && <Outlines thickness={outline} color={INK} />}</instancedMesh>
   // low-poly twin sharing the same instance buffers; only clustered sets (hc) get swapped
   // optional third tier (lo2) for the orbit view / very far clusters
-  return lo && hc ? <>{hi}<instancedMesh ref={lref} args={[lo, mat, items.length]} />{lo2 && <instancedMesh ref={l2ref} args={[lo2, mat, items.length]} />}</> : hi
+  const hl = hull ? <instancedMesh ref={href} args={[hull.geo, hull.mat, items.length]} /> : null
+  return lo && hc ? <>{hi}{hl}<instancedMesh ref={lref} args={[lo, mat, items.length]} />{lo2 && <instancedMesh ref={l2ref} args={[lo2, mat, items.length]} />}</> : hl ? <>{hi}{hl}</> : hi
 }
 export function Instanced(props) {
   const { items } = props
   const groups = useMemo(() => {
-    if (items.length < CLUSTER_MIN) return null
-    const b = DIRS.map(() => []), _n = new THREE.Vector3()
-    for (const it of items) { _n.copy(it.pos).normalize(); let k = 0, best = -2; for (let j = 0; j < DIRS.length; j++) { const d = DIRS[j].dot(_n); if (d > best) { best = d; k = j } } b[k].push(it) }
+    if (!wantsClusters(items.length, props.minCluster)) return null
+    // coarseClusters: 12 big clusters instead of 42 (sparse sets such as trees: still LOD + horizon cull, far fewer draws)
+    const b = bucketByDir(items, props.coarseClusters ? DIRS12 : DIRS), _n = new THREE.Vector3()
     if (!props.geo.boundingSphere) props.geo.computeBoundingSphere()
     const ext = props.geo.boundingSphere.center.length() + props.geo.boundingSphere.radius // furthest point from the instance origin
     return b.map((list, j) => { if (!list.length) return null; const c = new THREE.Vector3(); list.forEach(it => c.add(_n.copy(it.pos).normalize())); c.normalize(); let rad = 0, top = 0
@@ -62,9 +65,9 @@ export function Instanced(props) {
   }, [items])
   // orbit view: the whole set in ~12 coarse clusters with its cheapest geometry (the fine 42-way clusters cost a
   // draw call each, and from orbit everything is a few px anyway). Swapped in/out by HorizonCull.
-  const coarse = useMemo(() => { if (!groups) return null; const b = DIRS12.map(() => []), _n = new THREE.Vector3()
+  const coarse = useMemo(() => { if (!groups) return null; const b = DIRS12.map(() => []), _n = new THREE.Vector3(), ext = props.geo.boundingSphere.center.length() + props.geo.boundingSphere.radius
     for (const it of items) { _n.copy(it.pos).normalize(); let k = 0, best = -2; for (let j = 0; j < DIRS12.length; j++) { const d = DIRS12[j].dot(_n); if (d > best) { best = d; k = j } } b[k].push(it) }
-    const thin = isThin() && items.length > 1200; /* grass + flowers */ return b.map(list => { if (thin) list = list.filter((_, k) => k % 2 === 0); if (!list.length) return null; const c = new THREE.Vector3(); list.forEach(it => c.add(_n.copy(it.pos).normalize())); c.normalize(); let rad = 0; list.forEach(it => { rad = Math.max(rad, c.angleTo(_n.copy(it.pos).normalize())) }); return { list, hc: { c, rad: rad + 0.05, orbit: true } } }).filter(Boolean) }, [groups])
+    const thin = isThin() && items.length > 1200; /* grass + flowers */ return b.map(list => { if (thin) list = list.filter((_, k) => k % 2 === 0); if (!list.length) return null; const c = new THREE.Vector3(); list.forEach(it => c.add(_n.copy(it.pos).normalize())); c.normalize(); let rad = 0; list.forEach(it => { rad = Math.max(rad, c.angleTo(_n.copy(it.pos).normalize())) }); return { list, hc: { c, rad: Math.max(rad, clusterRad(list, c, ext, R)) + 0.05, orbit: true } } }).filter(Boolean) }, [groups]) // tall sets (the giant tree) stay visible over the horizon
   if (!groups) return <InstancedBatch {...props} />
   const og = props.lo2 || props.lo || props.geo
   return <>{groups.map((g, i) => <InstancedBatch key={i} {...props} items={g.list} hc={g.hc} />)}{coarse.map((g, i) => <InstancedBatch key={'o' + i} items={g.list} geo={og} mat={props.mat} hc={g.hc} />)}</>

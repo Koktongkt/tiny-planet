@@ -13,13 +13,13 @@ export const YARD = {
   stones: [[0.02, 0.98, 0.2], [-0.08, 1.18, -0.4], [0.05, 1.39, 0.9], [-0.04, 1.6, 0.3], [0.03, 2.07, 1.4]],
   // the crop corner: a stone path from the front path to the beds, a watering can, flowering bushes at the bed corners
   gardenStones: [[-0.42, 1.2, 0.6], [-0.72, 1.24, -0.3], [-1.0, 1.3, 1.1]],
-  gardenCan: [-0.86, 1.08, -0.6], gardenBushes: [[-1.86, 0.1, 0.9], [-1.86, 1.02, 0.8], [-0.95, -0.1, 0.75]],
+  gardenCan: [-0.86, 1.08, -0.6], scarecrow: [-1.37, -0.16, 0.12], gardenBushes: [[-1.86, 0.1, 0.9], [-1.86, 1.02, 0.8], [-0.95, -0.1, 0.75]],
   // Pip's dog house: right of the cottage, set back from the fence, turned a little toward the house and the path
   dogHouse: { x: 1.2, z: 0.52, yaw: -0.55, bowlX: -0.18, bowlZ: 0.38 }, // bowl: room units in the dog house's frame (front-left of its door)
   rocks: [[1.32, 1.18, 0.4], [-0.62, 0.32, 2.1], [0.35, -0.75, 1], [-1.85, 0.9, 0.5]],
   sprouts: [[0.52, 0.78], [-0.35, 1.45], [0.95, -0.05], [-1.0, -0.05], [0.4, 1.6], [1.52, 0.98], [-0.62, 1.5]],
   // the yard fence: an oval round the house, trees, bench and crop beds, the gate in front on the stepping stones (x = 0)
-  fence: { cx: -0.3, cz: 0.25, rx: 2.0, rz: 1.6, gateW: 0.42, seg: 0.45 },
+  fence: { cx: -0.3, cz: 0.25, rx: 2.0, rz: 1.6, gateW: 0.52, seg: 0.45 },
 }
 // 2 x 3 beds in the yard, left of the house, 0.36 apart (Stage B plots: systems/World3D.jsx, the lawn keeps tufts off them)
 export const GARDEN_BEDS = [[-1.16, 0.26], [-1.52, 0.26], [-1.16, 0.62], [-1.52, 0.62], [-1.16, 0.98], [-1.52, 0.98]]
@@ -37,9 +37,9 @@ export function fenceRuns(f = YARD.fence) {
   return out
 }
 // circle colliders (house frame x, z, radius in world units): the house, tree trunks, fence posts every ~0.12
-export function yardColliders() {
-  const c = [[0, 0, YARD.houseR], ...YARD.trees.map(t => [t.x, t.z, 0.13]), [YARD.dogHouse.x, YARD.dogHouse.z, 0.24]]
-  for (const [[x0, z0], [x1, z1]] of fenceRuns()) { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 0.12)); for (let i = 0; i <= n; i++) c.push([x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, 0.045]) }
+export function yardColliders(includeFence = true) {
+  const c = [[0, 0, YARD.houseR], ...YARD.trees.map(t => [t.x, t.z, 0.13]), [YARD.dogHouse.x, YARD.dogHouse.z, 0.24], [YARD.scarecrow[0], YARD.scarecrow[1], 0.09]]
+  if (includeFence) for (const [[x0, z0], [x1, z1]] of fenceRuns()) { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 0.12)); for (let i = 0; i <= n; i++) c.push([x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, 0.045]) }
   return c
 }
 // chimney top, house frame (for the smoke): cottage room units * HOME_S (exterior.js chimneyTop, default wall height)

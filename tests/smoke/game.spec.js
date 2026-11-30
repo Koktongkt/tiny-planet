@@ -15,7 +15,7 @@ test('loads, title card enters, no errors', async ({ page }) => {
   w.check()
 })
 
-test('walks outdoors with the keyboard', async ({ page }) => {
+test('walks outdoors with the keyboard', { tag: '@quick' }, async ({ page }) => {
   const w = watchErrors(page); await boot(page, OUT)
   const a = await playerN(page); await hold(page, ['w'], 3000); const b = await playerN(page)
   expect(angDeg(a, b)).toBeGreaterThan(0.3) // moved on the planet surface
@@ -24,7 +24,7 @@ test('walks outdoors with the keyboard', async ({ page }) => {
   w.check()
 })
 
-test('gathers an item into the bag', async ({ page }) => {
+test('gathers an item into the bag', { tag: '@quick' }, async ({ page }) => {
   const w = watchErrors(page); await boot(page, OUT)
   const id = await page.evaluate(() => { const sp = window.__game.L.spots.find(s => s.id.startsWith('mushroom-show')); const P = window.__player; P.n.copy(sp.stand); P.target = null; window.__snap = 1; return sp.id })
   await page.waitForFunction((id) => window.__game.G.near?.id === id, id, { timeout: 30_000 })

@@ -4,7 +4,7 @@ import { watchErrors, boot, playerN, angDeg, startFacingSampler, facingStats } f
 const box = (b) => b && [b.x, b.y, b.x + b.width, b.y + b.height]
 const overlap = (a, b) => a && b && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]
 
-test('touch pads, stick walk + facing, no overlaps', async ({ page, context }) => {
+test('touch pads, stick walk + facing, no overlaps', { tag: '@quick' }, async ({ page, context }) => {
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=village')
   const stick = page.locator('.tp-stick'); await expect(stick).toBeVisible()
   const r = await stick.boundingBox(), c = { x: r.x + r.width / 2, y: r.y + r.height / 2 }
@@ -41,4 +41,32 @@ test('stage B on touch: settings panel, garden prompt, no overlaps', async ({ pa
   await page.getByRole('switch', { name: 'Mute all' }).tap()
   await page.waitForFunction(() => window.__game.G.s.settings.muted, null, { timeout: 10_000 })
   w.check()
+})
+
+
+// Normal Start (not a debug outdoor view): no scheduled dog/villager/system
+// mount after reveal, and the first joystick gesture is immediately accepted.
+test('first indoor movement after Start', { tag: '@quick' }, async ({ page, context }) => {
+  const errors = watchErrors(page)
+  await page.goto('?nosave&t=day')
+  await page.waitForSelector('#go.on', { timeout: 200_000 })
+  const marks = await page.evaluate(() => window.__loadMarks)
+  for (const name of ['dog', 'villagers', 'veg', 'systems', 'panelsB', 'panelsC', 'worldB', 'season', 'train']) {
+    expect(marks[name], name).toBeDefined()
+    expect(marks[name]).toBeLessThanOrEqual(marks.ready)
+  }
+  await page.locator('#go').tap()
+  await expect(page.locator('#ld')).toHaveCount(0)
+  const stick = await page.locator('.tp-stick').boundingBox()
+  const cdp = await context.newCDPSession(page)
+  const x = stick.x + stick.width / 2, y = stick.y + stick.height / 2
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - stick.height * 0.32, id: 1 }] })
+  try {
+    await page.waitForFunction(() => window.__player.move > 0.08, null, { timeout: 20_000 })
+  } finally {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  }
+  expect(await page.evaluate(() => window.__home.inside)).toBe(true)
+  errors.check()
 })

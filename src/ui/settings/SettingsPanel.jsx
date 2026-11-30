@@ -1,5 +1,5 @@
 // <SettingsPanel value={{volume,music,muted,textScale}} onChange onClose /> (Stage B contract) — presentational only.
-// onChange(next) receives the whole next value object ({...value, [key]: v}). Volumes are 0..1, textScale ~0.9..1.3.
+// onChange(next) receives only the changed field, so rapid edits cannot overwrite other settings. Volumes are 0..1, textScale ~0.9..1.3.
 // Optional keys are drawn only when present in `value`: sfx, ambience (0..1 sliders), minimap, reduceMotion (toggles).
 // Stage C (art-c): optional onTutorial() draws a "Read Grandma's note again" row (reopens <TutorialNote>).
 import React, { useEffect } from 'react'
@@ -35,7 +35,7 @@ function Toggle({ k, v, set }) {
 }
 export function SettingsPanel({ value = {}, onChange, onClose, onTutorial }) {
   useEffect(() => { const k = (e) => { if (e.key === 'Escape') onClose && onClose() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [onClose])
-  const set = (k, v) => onChange && onChange({ ...value, [k]: v }), muted = !!value.muted, has = (k) => value[k] !== undefined
+  const set = (k, v) => onChange && onChange({ [k]: v }), muted = !!value.muted, has = (k) => value[k] !== undefined
   return <div className="tpx tpx-veil" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose && onClose() }}>
     <IconDefs />
     <div className="tpx-paper tpx-panel tps-panel" role="dialog" aria-label="Settings">

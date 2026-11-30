@@ -34,6 +34,13 @@ vec3 sLeaf(vec3 c, float h){ float l = sLum(c);
   vec3 au = mix(c, ap * (.45 + l * 1.2), .88);
   vec3 wi = mix(c, vec3(.64, .57, .52) * (.5 + l * .8), .82);
   return sp*uSeason.x + su*uSeason.y + au*uSeason.z + wi*uSeason.w; }
+// sakura trees: every one blossoms in spring (pink, lighter where the crown is bright); then like deciduous crowns
+vec3 sSakura(vec3 c, float h){ float l = sLum(c);
+  vec3 sp = mix(vec3(1., .72, .83), vec3(1., .88, .93), smoothstep(.35, .8, l)) * (.74 + l * .42);
+  vec3 su = sSat(c * vec3(.8, .92, .8), 1.3);
+  vec3 au = mix(c, mix(vec3(.96, .52, .2), vec3(.86, .3, .24), h) * (.45 + l * 1.2), .85);
+  vec3 wi = mix(c, vec3(.64, .57, .52) * (.5 + l * .8), .82);
+  return sp*uSeason.x + su*uSeason.y + au*uSeason.z + wi*uSeason.w; }
 // evergreens (firs, camphors, the giant tree): stay green, a little darker and bluer in winter
 vec3 sEver(vec3 c){ vec3 su = sSat(c * vec3(.92, .98, .92), 1.1), au = c * vec3(.97, .95, .88), wi = sSat(c * vec3(.82, .9, .98), .82);
   return c*uSeason.x + su*uSeason.y + au*uSeason.z + wi*uSeason.w; }
@@ -64,6 +71,13 @@ export const S_FRAG_COLOR = {
 #endif
     diffuseColor.rgb = c; }\n`,
   leaf: `{ vec3 c = sLeaf(diffuseColor.rgb, vSH);
+#ifdef S_CAP
+    sSnowF = sCap(.2, .6); c = mix(c, S_SNOW, sSnowF);
+#else
+    c = mix(c, c * .7 + vec3(.28, .3, .34), uSnow * .4);
+#endif
+    diffuseColor.rgb = c; }\n`,
+  sakura: `{ vec3 c = sSakura(diffuseColor.rgb, vSH);
 #ifdef S_CAP
     sSnowF = sCap(.2, .6); c = mix(c, S_SNOW, sSnowF);
 #else

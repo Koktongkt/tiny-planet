@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { watchErrors, boot } from './helpers.js'
 
-test('villager dialogue stays compact and tappable in portrait and landscape', async ({ page }) => {
+test('villager dialogue stays compact and tappable in portrait and landscape', { tag: '@quick' }, async ({ page }) => {
   test.setTimeout(420_000) // match the other software-GL mobile smoke tests
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const w = watchErrors(page)

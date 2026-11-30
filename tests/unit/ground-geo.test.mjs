@@ -1,5 +1,6 @@
 // node --test tests/unit — the ground mesh: welded and smooth on grass, faceted on rock, warm palette, same drawn shape
 import test from 'node:test'; import assert from 'node:assert/strict'
+import { budget } from './timing.mjs'
 import * as THREE from 'three'
 import { R } from '../../src/world.js'
 import { visualGround } from '../../src/world/shore.js'
@@ -93,5 +94,36 @@ test('a soil band shows above the drawn water, none in coves', () => {
 
 test('build time (coarse at startup, fine in an idle slot)', () => {
   const med = (fine) => { const t = []; for (let k = 0; k < 3; k++) { const t0 = performance.now(); buildGround({ fine, paint, isRock: noRock }); t.push(performance.now() - t0) } return t.sort((a, b) => a - b)[1] }
-  const c = med(false), f = med(true); assert.ok(c < 600, `coarse median ${c.toFixed(0)} ms`); assert.ok(f < 1000, `fine median ${f.toFixed(0)} ms`)
+  const c = med(false), f = med(true); assert.ok(c < budget(600), `coarse median ${c.toFixed(0)} ms`); assert.ok(f < budget(1000), `fine median ${f.toFixed(0)} ms`)
+})
+
+test('ground sectors preserve every original triangle and all vertex attributes', async () => {
+  const { chunkGround } = await import('../../src/world/groundGeo.js')
+  const chunks = chunkGround(G)
+  assert.equal(chunks.length, 24)
+  assert.equal(chunks.reduce((n, g) => n + g.index.count, 0), G.index.count)
+  const signature = (g, t) => Array.from({ length: 3 }, (_, k) => {
+    const i = g.index.getX(t + k)
+    return Object.values(g.attributes).map(a => [a.getX(i), a.getY(i), a.getZ(i)].join(',')).join('/')
+  }).join(';')
+  const remaining = new Set()
+  for (let t = 0; t < G.index.count; t += 3) remaining.add(signature(G, t))
+  for (const g of chunks) {
+    assert.ok(g.boundingSphere.radius < R, 'sector must have tighter bounds than whole planet')
+    for (let t = 0; t < g.index.count; t += 3) assert.ok(remaining.delete(signature(g, t)))
+    g.dispose()
+  }
+  assert.equal(remaining.size, 0)
+})
+
+test('fine ground sectors omit off-camera triangles in a close walking view', async () => {
+  const { chunkGround } = await import('../../src/world/groundGeo.js')
+  const chunks = chunkGround(F)
+  const camera = new THREE.PerspectiveCamera(36, 390 / 844, 0.01, 400)
+  camera.position.set(0, R + 3, 6); camera.up.set(0, 1, 0); camera.lookAt(0, R, 0); camera.updateMatrixWorld()
+  const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+  const visible = chunks.filter(g => frustum.intersectsSphere(g.boundingSphere)).reduce((n, g) => n + g.index.count / 3, 0)
+  assert.ok(visible > 0 && visible < FI.length / 3 * 0.6, `submitted ${visible} of ${FI.length / 3} triangles`)
+  console.log(`Close-view ground: ${visible} of ${FI.length / 3} triangles submitted`)
+  chunks.forEach(g => g.dispose())
 })

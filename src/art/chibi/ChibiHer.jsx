@@ -9,6 +9,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, TRAVELLER, CEL_U, cel, mkOutline } from '../../GhibliPerson.jsx'
 import { buildSatchel } from './satchel.js'
+import { helmetGeo as sharedHelmet } from './castHair.js'
 import { herAct } from './acts.js'
 import { HER_MOTION } from './motion.js'
 import { fishPhase, fishPose, fishPost, makeFishing } from './fishing.js'
@@ -204,60 +205,16 @@ const LOCKS = [
   [1.04, 1.42, -0.041, 0.016, 0.012, -0.003]]
 function baseY(t) { let y = 0.036 + (-0.004 - 0.036) * ss(0.86, 1.12, t); y += (-0.052 - y) * ss(1.3, 1.62, t); return y } // pass 4: the bob comes down right behind the side locks (no gap above the puffs)
 // -> [edge y, lock bulge (shell units), groove 0..1 (1 = between locks)]
-function edge(a) {
-  let y = baseY(Math.abs(a)), bulge = 0, groove = 1
-  for (const [a0, a1, tip, rise, bu, sl = 0] of LOCKS) { if (a < a0 || a > a1) continue
-    const u = (a - a0) / (a1 - a0) * 2 - 1, c = Math.sqrt(Math.max(0, 1 - u * u)), ly = tip + rise * (1 - c) + sl * u
-    bulge = Math.max(bulge, bu * Math.sqrt(c)) // pass 4: the fullest lock at this azimuth, so the shell has no ridge where locks hand over
-    if (ly < y) { y = ly; groove = ss(0.62, 0.98, Math.abs(u)) } }
-  return [y, bulge, groove]
-}
-// azimuth samples: dense across the face (crisp lock tips and the steep side-lock edges), sparse behind
-const AZ = (() => { const out = []; let a = -Math.PI; while (a < Math.PI - 1e-6) { out.push(a); a += Math.abs(a) < 1.45 ? 0.038 : 0.095 } return out })() // pass 11: denser behind (the flared bob's silhouette)
 // pass 11 (KT, kept in pass 12): the bob's lower half flares out into one continuous curled lobe at the sides and back
 // (it replaces the separate side-puff spheres, whose own ink ring read as a second ball in profile). Horizontal only, so
 // the hem does not drop onto the shoulders. FL = flare at the sides; it eases off toward the back and is zero across the
 // face and side locks.
 const FL = 0.34, FL_BACK = 0.25
-function flare(t, th, thE) { // a round bulge (circular profile) over the lower band, so the lobe curls instead of making a wing
-  const w = ss(1.4, 1.75, t) * (FL + (FL_BACK - FL) * ss(1.9, 2.9, t)), a = 1.62, c = a + 0.52 * (thE - a), h = 0.6 * (thE - a), u = (th - c) / h
-  return th <= a ? 0 : w * Math.sqrt(Math.max(0, 1 - u * u))
-}
 // ears (pass 12): small and flat, lying against the side of the head between the side lock and the bob; turned a
 // little forward so they read from the front without poking out like a ball
 const EAR = { x: 0.068, y: -0.0165, z: 0.0025 }
-function helmetGeo(NT = 18, NL = 5) {
-  const pos = [], idx = [], gro = [], rho = 0.0033, cols = [], NA = AZ.length
-  for (let i = 0; i < NA; i++) { const a = AZ[i], t = Math.abs(a), sa = Math.sin(a), ca = Math.cos(a)
-    const [yE, bulge, groove] = edge(a), thE = Math.acos(Math.min(0.97, Math.max(-0.97, (yE - HC[1]) / RH[1]))), col = [], cg = []
-    const P = (th) => { let st = Math.sin(th); const ct = Math.cos(th), w = ss(0.55, 1.3, th), front = ss(1.2, 0.2, t) * ss(0.55, 1.3, th) /* pass 4: by polar angle, so neighbouring locks meet without a ridge up to the crown */
-      if (th > Math.PI / 2) st = 1 - 0.42 * (1 - st) // below the equator the hair hangs straight down instead of hugging the jaw
-      const r = 1 + 0.026 * front + bulge * w, rh = r + flare(t, th, thE), Q = [HC[0] + RH[0] * st * sa * rh, HC[1] + RH[1] * ct * r, HC[2] + RH[2] * st * ca * rh]
-      // pass 4: the fringe tips come down onto the forehead (no see-through gap under the bangs, so no stray ink lines)
-      const tk = TUCK * ss(thE - 0.2, thE, th) * ss(1.06, 0.72, t) /* only the tip curls in (a wider band makes flaps where locks hand over) */; if (tk <= 0) return Q
-      const d = [Q[0] - HC[0], Q[1] - HC[1], Q[2] - HC[2]], L = Math.hypot(...d); d.forEach((v, i) => { d[i] = v / L })
-      if (headSDF(HC[0] + d[0] * L, HC[1] + d[1] * L, HC[2] + d[2] * L) < 0) return Q
-      let lo = 0, hi = L; for (let n = 0; n < 24; n++) { const m = (lo + hi) / 2; if (headSDF(HC[0] + d[0] * m, HC[1] + d[1] * m, HC[2] + d[2] * m) < 0) lo = m; else hi = m }
-      const s2 = Math.max(hi + 0.0016, L - (L - hi) * 1) * (1 - tk) + (hi + 0.0016) * tk
-      return [HC[0] + d[0] * s2, HC[1] + d[1] * s2, HC[2] + d[2] * s2] }
-    for (let j = 1; j <= NT; j++) { const f = j / NT; col.push(P(thE * (0.4 * f + 0.6 * Math.sin(f * Math.PI / 2)))); /* pass 11: rows bunch toward the hem (the curl) */ cg.push(groove * ss(0.3, 0.95, f) * (t < 1.45 ? 1 : 0)) }
-    // rounded lip: half a turn from the outer edge to the inside (the tips curl in)
-    const E = P(thE), E2 = P(thE - 0.02), n = [E[0] - HC[0], E[1] - HC[1], E[2] - HC[2]], nl = Math.hypot(...n), dn = [E[0] - E2[0], E[1] - E2[1], E[2] - E2[2]], dl = Math.hypot(...dn)
-    for (let k = 0; k < 3; k++) { n[k] /= nl; dn[k] /= dl }
-    // the lip's lower half carries an ink value (aSkin 0.47..0.49 -> painted ink line along the fringe tips, as in the concept)
-    const lipInk = t < 1.45 ? 1 : 0
-    for (let k = 1; k <= NL; k++) { const f = Math.PI * k / NL; col.push([0, 1, 2].map(q => E[q] - n[q] * rho + n[q] * rho * Math.cos(f) + dn[q] * rho * Math.sin(f))); cg.push(lipInk ? (k === 1 ? 1.07 : 1.09) : 0) }
-    col.push([0, 1, 2].map(q => E[q] - n[q] * rho * 2.4 - dn[q] * 0.006)); cg.push(lipInk ? 1.09 : 0)
-    cols.push(col); gro.push(cg) }
-  const R = cols[0].length; pos.push(HC[0], HC[1] + RH[1] * 1.05 * 1, HC[2]) // pole
-  const g0 = [0]; for (let i = 0; i < NA; i++) for (let j = 0; j < R; j++) { pos.push(...cols[i][j]); g0.push(gro[i][j]) }
-  const at = (i, j) => 1 + (i % NA) * R + j
-  for (let i = 0; i < NA; i++) { idx.push(0, at(i, 0), at(i + 1, 0)) // pole fan (winding: outward)
-    for (let j = 0; j < R - 1; j++) idx.push(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i + 1, j)) }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals()
-  // aSkin carries the lock grooves for the hair (0..0.45, < 0.5 = hair); the ears use 1 = skin
-  g.setAttribute('aSkin', new THREE.Float32BufferAttribute(g0.map(v => v * 0.45), 1)); return g
-}
+// the helmet itself is built by the shared castHair.helmetGeo (Hana uses it with her own locks)
+const helmetGeo = () => sharedHelmet({ headSDF, locks: LOCKS, baseY, RH, HC, tuck: TUCK, fl: FL, flBack: FL_BACK })
 const part = (geo, [x, y, z], [sx, sy, sz], [rx, ry, rz] = [0, 0, 0], skin = 0) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', geo.attributes.position.clone()); g.setIndex(geo.index.clone())
   g.scale(sx, sy, sz); g.rotateX(rx); g.rotateY(ry); g.rotateZ(rz); g.translate(x, y, z); g.computeVertexNormals()
   g.setAttribute('aSkin', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(skin), 1)); return g }
