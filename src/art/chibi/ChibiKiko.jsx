@@ -94,12 +94,15 @@ const CORNER = d => Math.exp(-(((d - 1.52) / 0.30) ** 2))
 function kerchief() {
   const scarf = panel(96, 24, (u, v) => {
     const a = u * Math.PI * 2, d = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))
-    const edge = 0.87 + 1.38 * (1 - Math.cos(d)) / 2 + 0.20 * Math.sin(d) ** 2 - 0.10 * CORNER(d)
+    const edge = 0.80 + 1.45 * (1 - Math.cos(d)) / 2 + 0.20 * Math.sin(d) ** 2 - 0.10 * CORNER(d)
     const phi = Math.max(0.001, v * edge), s = Math.sin(phi)
-    const band = d < 1.1 ? 0.075 * clamp((v - 0.88) / 0.12, 0, 1) ** 0.6 * (1 - d / 1.1) : 0 // rolled front hem
-    const point = 1 + 0.06 * CORNER(d) * v ** 4 + band
-    const fold = 1 + 0.026 * Math.sin(a * 7) * v ** 3 * clamp(d - 1.6, 0, 1)
-    return [0.075 * s * Math.sin(a) * point * fold, 0.010 + 0.066 * Math.cos(phi) , -0.006 + 0.075 * s * Math.cos(a) * point * fold]
+    const band = d < 1.1 ? 0.060 * clamp((v - 0.88) / 0.12, 0, 1) ** 0.6 * (1 - d / 1.1) : 0 // rolled front hem
+    const point = 1 + 0.05 * CORNER(d) * v ** 4 + band
+    const fold = 1 + 0.022 * Math.sin(a * 7) * v ** 3 * clamp(d - 1.6, 0, 1)
+    // fitted shell: the hair cap's own ellipsoid plus a thin cloth layer, a little fuller over the back crown
+    // (the fabric gathers there) and tucking in at the hem so the edge hugs the hair instead of floating
+    const t = 0.0042 + 0.0035 * Math.max(0, -Math.cos(a)) * Math.sin(phi) - 0.0018 * v ** 3
+    return [(0.066 + t) * s * Math.sin(a) * point * fold, 0.006 + (0.058 + t) * Math.cos(phi), -0.003 + (0.064 + t) * s * Math.cos(a) * point * fold]
   }, (u, v) => {
     const a = u * Math.PI * 2, d = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))
     if (v > 0.965) return '#dcc8a8'
@@ -113,7 +116,7 @@ function kerchief() {
   for (const d of [-1, 1]) {
     // side corner: a soft flattened point that pokes out past the hair just above the ear
     const tip = new THREE.ConeGeometry(0.019, 0.032, 18, 1); tip.scale(1, 1, 0.55)
-    tip.rotateZ(-d * 2.25); tip.rotateY(d * 0.30); tip.translate(d * 0.076, -0.004, -0.010)
+    tip.rotateZ(-d * 2.25); tip.rotateY(d * 0.30); tip.translate(d * 0.0705, -0.006, -0.008)
     parts.push(tint(tip, CREAM))
     parts.push(ellipsoid([d * 0.020, -0.034, -0.067], [0.017, 0.010, 0.008], CREAM, d * 0.38)) // loops, splayed up and out
     parts.push(ellipsoid([d * 0.010, -0.055, -0.066], [0.007, 0.016, 0.0045], CREAM, d * 0.42)) // short tails

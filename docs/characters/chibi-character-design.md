@@ -411,3 +411,11 @@ Nose unchanged.
 - Nose moved down slightly afterwards (Kiko only, -0.0015).
 - Nose is now a button nose like the sheet (Kiko only): soft peach oval 0.0033 × 0.0021 with a darker curve along its underside, replacing the shared dot.
 - Nose made gentler at KT's request: fill alpha 0.72 → 0.45, underside curve alpha 0.95 → 0.55 and thinner.
+
+## Kiko — pass 9 (kerchief fit)
+
+KT: in 3/4 the kerchief did not sit on the head. It was a sphere about 0.009 larger than the hair cap and centred
+higher, so it read as a helmet with a hard rim and a ledge of hair under it. It is now the hair cap's own ellipsoid
+(`0.066 / 0.058 / 0.064`, centre `y 0.006, z -0.003`) plus a thin cloth layer `t = 0.0042`, fuller over the back
+crown (+0.0035, the gathers) and tucking in at the hem (-0.0018). Front edge 0.87 → 0.80 rad so it still shows the
+same fringe; rolled band 0.075 → 0.060; side corners moved in to sit on the new surface.
