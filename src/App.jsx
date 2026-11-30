@@ -2,14 +2,13 @@ import * as THREE from 'three'
 import { ACT, tickAct, actLocked } from './act.js'
 import React, { useMemo, useRef, useEffect, useState, lazy, Suspense } from 'react'
 import './ui/hud.css'
-import { Canvas, useFrame, useThree, advance, _roots } from '@react-three/fiber'
+import { Canvas, useFrame, useThree, advance, _roots, events } from '@react-three/fiber'
 import { Outlines, PerformanceMonitor } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette, Noise, HueSaturation, BrightnessContrast } from '@react-three/postprocessing'
 import { BlendFunction } from 'postprocessing'
 import { R, K, WS, DENS, height, rnd, dir, place, randDir, pathDir, streamDir, distToCurve, toonRamp, wind, windify, ZONES, zv, around, LAKE_W, BRIDGES, BL, bridgeLift, onBridge, onBridgeDeck, JUMPS, streamNear, streamHalf, waterAt, seaDepth, RIVER_HALF, JUMP_HALF, streamDist, underWater } from './world.js'
 import { PEOPLE } from './peopleData.js'
 const PersonLazy = lazy(() => import('./people.jsx').then(m => ({ default: m.Person })))
-const Person = (p) => <Suspense fallback={null}><PersonLazy {...p} /></Suspense>
 import { GhibliPerson, Character } from './GhibliPerson.jsx'
 import { VILLAGERS } from './villagers.js'
 import { houseGeos, crownGeos, firGeos, foliage } from './scenery.js'
@@ -40,9 +39,9 @@ const GONTA_SCALE = 1.06
 // Hana, the flower-picking 'basket girl', in the chibi look (lazy chunk); drawn at 1 so she stands a little shorter than her
 const ChibiHana = lazy(() => import('./art/chibi/ChibiHana.jsx').then(m => ({ default: m.ChibiHana })))
 const chibiBasket = (w) => CHIBI && w.cfg.name === 'basket girl'
-import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, holdStartupVillagers } from './boot.js'
+import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark } from './boot.js'
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
-import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent } from './camInput.js'
+import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase, zoomActive } from './camInput.js'
 import { HOME, HomeLayer, HomeOverlay, setupHome } from './home/index.jsx'
 import { CAT } from './pets/catState.js'
 // Gather & Craft is fetched after the first frame; until then these are inert stubs.
@@ -359,14 +358,14 @@ function WildTrees() { return <>{TREE_IDS.filter(id => TREE_ITEMS[id]).map(id =>
 const _ev = new THREE.Vector3()
 const vergeOK = (n) => !zoneWet(n) && !onBridge(n) && !HOUSES.some(h => h.distanceTo(n) < 0.075 * K) && !MILLS.some(m => m.distanceTo(n) < 0.07 * K) && distToCurve(n, pathDir, 140) > 0.028 * K && streamDist(n) > 0.045 * K && !zoneBusy(n) && !EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K)
 const EdgeVegLazy = lazy(() => import('./edgeveg.jsx'))
-function EdgeVeg() { const ok = useIdleSlot(-1); return ok ? <Suspense fallback={null}><EdgeVegLazy W={{ TREES, FIRS, HOUSES, onHouse, vergeOK, busy, DENS, TOUCH }} /><BootMark name="edgeveg" /></Suspense> : null }
+function EdgeVeg() { const ok = useIdleSlot(-1, 'edgeveg'); return ok ? <Suspense fallback={null}><EdgeVegLazy W={{ TREES, FIRS, HOUSES, onHouse, vergeOK, busy, DENS, TOUCH }} /><BootMark name="edgeveg" /></Suspense> : null }
 // the house-style vegetation layer (world/VegLayer.jsx): every wild plant, placed with its own seed
 const VegLayerLazy = lazy(() => import('./world/VegLayer.jsx'))
 const HOME_YARD_R = 2.4 // her fenced yard (YARD.fence: an oval ~2.0 x 1.6 round a centre 0.3 off the house) stays clear
 const vegClear = (() => { const beds = gardenBedNs(HOUSES[0], height); return (n) => !zoneWet(n) && !onBridge(n) && !underWater(n) && streamDist(n) >= 0.05 * K && distToCurve(n, pathDir, 90) >= 0.045 * K
   && n.angleTo(HOUSES[0]) * HOME_RS > HOME_YARD_R && !beds.some(b => b.angleTo(n) < 0.2 / R) })()
 const vegSolid = (n) => HOUSES.some(h => h.distanceTo(n) < 0.085 * K) || MILLS.some(m => m.distanceTo(n) < 0.07 * K) || zoneBusy(n) || EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) // inside a house, mill or zone prop
-function VegLayer() { const ok = useIdleSlot(-1); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ TREES: TREES_OLD ? TREES : WILD.wild, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH }} /><BootMark name="veg" /></Suspense> : null }
+function VegLayer() { const ok = useIdleSlot(-1, 'veg'); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ TREES: TREES_OLD ? TREES : WILD.wild, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH }} /><BootMark name="veg" /></Suspense> : null }
 // warm window light spilling onto the grass around each cottage at night: one additive decal per house, no real light
 const SPILL = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 18, 64, 64, 64)
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128)
@@ -421,7 +420,7 @@ const WALKERS = buildWalkers()
 const NEW_WALKERS = buildNewWalkers()
 const _c0 = new THREE.Vector3(), _tw = new THREE.Vector3()
 function Walker({ w, i }) {
-  const ready = useIdleSlot(i), ref = useRef(), st = useMemo(() => ({ phase: rnd() * 6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
+  const ready = useIdleSlot(i, `villager-${i}`), ref = useRef(), st = useMemo(() => ({ phase: rnd() * 6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
   const camera = useThree(s => s.camera)
   const L = useMemo(() => ({ clk: 0, pc: 0, cur: null, curF: new THREE.Vector3(), face: new THREE.Vector3() }), [])
   const npc = useMemo(() => { const c = { key: w.key || w.cfg.name, w, obj: null, st, ready: false, h: chibiScholar(w) ? 0.425 * HOSHINO_SCALE /* his head top at scale 1 (studio cast: 0.98x hers) */ : 0.4 * (w.cfg.body?.H ?? 1) * (chibiGrandma(w) ? 1.2 : 1) }; NPCS.push(c); return c }, [])
@@ -487,7 +486,7 @@ function Walker({ w, i }) {
     }
     L.placed = true
   })
-  return <group ref={ref}>{!ready ? null : chibiGrandma(w) ? <Suspense fallback={null}><ChibiFuku st={st} scale={1} res={TOUCH ? 40 : 52} /></Suspense> : chibiFisher(w) ? <Suspense fallback={null}><ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /></Suspense> : chibiBasket(w) ? <Suspense fallback={null}><ChibiHana st={st} scale={1} res={TOUCH ? 36 : 44} /></Suspense> : chibiScholar(w) ? <Suspense fallback={null}><ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /></Suspense> : CHIBI && npc.key === 'grandpa' ? <Suspense fallback={null}><ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={0.995} /* her height (head top 0.434, KT): chibi villagers are not drawn at the old 0.8 */ /></Suspense> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <Person cfg={w.cfg} st={st} seed={i} />}</group>
+  return <group ref={ref}>{ready && <Suspense fallback={null}>{chibiGrandma(w) ? <ChibiFuku st={st} scale={1} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiBasket(w) ? <ChibiHana st={st} scale={1} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={0.995} /* her height (head top 0.434, KT): chibi villagers are not drawn at the old 0.8 */ /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />}<BootMark name={`villager-${i}`} /></Suspense>}</group>
 }
 // the square's bench (one merged mesh, two seats): grandma all day, grandpa joins her in the evening
 function Bench() {
@@ -531,7 +530,7 @@ const tangent = (v) => { v.addScaledVector(P.n, -v.dot(P.n)); if (v.lengthSq() <
 function stepCamHeading(dt) {
   if (CAMH.fwd.lengthSq() < 0.5) CAMH.fwd.copy(P.fwd)
   tangent(CAMH.fwd)
-  const input = !!CAM.yaw || CAM.drag
+  const input = !!CAM.yaw || CAM.drag || zoomActive(CAM.zoomAt, performance.now())
   if (CAM.yaw) { CAMH.fwd.applyAxisAngle(P.n, -CAM.yaw); CAM.yaw = 0 }
   // lazy follow: she's walking and the camera has been left alone ~2 s: it eases round behind her (not when she walks toward it)
   const off = window.__game?.G?.s?.settings?.camFollow === false || VIEW.mode !== 'follow'
@@ -669,7 +668,7 @@ function Rig() {
     P.wPos.copy(P.n).multiplyScalar(R + height(P.n) + P.h).applyMatrix4(g.matrixWorld)
     P.wUp.copy(P.n).transformDirection(g.matrixWorld); P.wFwd.copy(P.fwd).transformDirection(g.matrixWorld); CAMH.w.copy(CAMH.fwd.lengthSq() > 0.5 ? CAMH.fwd : P.fwd).transformDirection(g.matrixWorld)
     if (HOME.camera(camera, g, dt)) return // interior camera while she's inside
-    const k = 1 - Math.exp(-dt * ((window.__snap || VIEW.mode === 'detail') ? 60 : 2.2)) // polish: softer follow lag
+    const blend = (window.__snap || VIEW.mode === 'detail') ? 1 - Math.exp(-dt * 60) : cameraEase(dt, 2.2, zoomActive(CAM.zoomAt, performance.now())) // responsive zoom, gentle follow
     if (VIEW.mode === 'follow') {
       const cz = CAMD * CAM.zoom; goal.copy(P.wPos).addScaledVector(P.wUp, 1.05 * cz * (1 + CAM.pitch)).addScaledVector(CAMH.w, -2.1 * cz * (1 - 0.35 * CAM.pitch)) // orbit camera: behind the camera heading, not her facing
       const fzT = window.__game?.G?.ui?.fish ? 1 : FZ_ACTS[window.__act?.kind] || 0 // fishing / watering: swing round to her side (her, the tool and the water in view)
@@ -683,8 +682,8 @@ function Rig() {
       if (hit) { const d = hit.distance - 0.12, minD = 0.9 * cz // still blocked (the free orbit swings round houses often)
         if (d >= minD) goal.copy(_v).addScaledVector(_u, d).addScaledVector(P.wUp, 0.15 * (1 - hit.distance / dist)) // room before the wall: stop in front of it
         else goal.copy(_v).addScaledVector(P.wUp, minD).addScaledVector(_u, Math.max(0.08, d)) } // she's right by the wall: tip up over her head and look down (never through the wall, never a head-filling close-up)
-      camera.position.lerp(goal, k); camera.up.lerp(P.wUp, k).normalize()
-      look.lerp(_v.copy(P.wPos).addScaledVector(P.wUp, 0.32 - 0.12 * FZ.k).addScaledVector(CAMH.w, 0.2 + 0.15 * FZ.k), k); camera.lookAt(look) // polish: gentler look-ahead
+      camera.position.lerp(goal, blend); camera.up.lerp(P.wUp, blend).normalize()
+      look.lerp(_v.copy(P.wPos).addScaledVector(P.wUp, 0.32 - 0.12 * FZ.k).addScaledVector(CAMH.w, 0.2 + 0.15 * FZ.k), blend); camera.lookAt(look) // polish: gentler look-ahead
     } else if (VIEW.mode === 'hero') {
       _s.crossVectors(P.wUp, P.wFwd)
       goal.copy(P.wPos).addScaledVector(P.wFwd, 0.95).addScaledVector(_s, 0.45).addScaledVector(P.wUp, 0.42)
@@ -695,9 +694,9 @@ function Rig() {
       camera.position.copy(camL.applyMatrix4(g.matrixWorld)); camera.up.copy(zv_.cam.clone().normalize().transformDirection(g.matrixWorld)); look.copy(lookL.applyMatrix4(g.matrixWorld)); camera.lookAt(look)
     } else if (VIEW.mode === 'detail') {
       const c = B0.c.clone(); const lookL = bl(B0, DETAIL.look[0], DETAIL.look[1]).multiplyScalar(R + 0.15), camL = bl(B0, DETAIL.cam[0], DETAIL.cam[1]).multiplyScalar(R + 1.25)
-      goal.copy(camL).applyMatrix4(g.matrixWorld); camera.position.lerp(goal, k); camera.up.lerp(_u.copy(c).transformDirection(g.matrixWorld), k).normalize(); look.lerp(lookL.applyMatrix4(g.matrixWorld), k); camera.lookAt(look)
+      goal.copy(camL).applyMatrix4(g.matrixWorld); camera.position.lerp(goal, blend); camera.up.lerp(_u.copy(c).transformDirection(g.matrixWorld), blend).normalize(); look.lerp(lookL.applyMatrix4(g.matrixWorld), blend); camera.lookAt(look)
     } else {
-      camera.position.lerp(goal.set(0, 5.8 * WS, 30 * WS).multiplyScalar(CAM.zoom), k); camera.up.lerp(_u.set(0, 1, 0), k).normalize(); look.lerp(_v.set(0, 1, 0), k); camera.lookAt(look)
+      camera.position.lerp(goal.set(0, 5.8 * WS, 30 * WS).multiplyScalar(CAM.zoom), blend); camera.up.lerp(_u.set(0, 1, 0), blend).normalize(); look.lerp(_v.set(0, 1, 0), blend); camera.lookAt(look)
     }
   })
   return null
@@ -737,7 +736,7 @@ window.__player = P
 function DeferredZones() { return useIdleSlot(-1) ? <Zones /> : null }
 // look A shore kit (grass lip, foam beads, ink waterline): new world only, after the first frame
 const ShoreKitLazy = lazy(() => import('./world/ShoreKit.jsx'))
-function DeferredShore() { return useIdleSlot(-1) ? <Suspense fallback={null}><ShoreKitLazy /><BootMark name="shore" /></Suspense> : null }
+function DeferredShore() { return useIdleSlot(-1, 'shore') ? <Suspense fallback={null}><ShoreKitLazy /><BootMark name="shore" /></Suspense> : null }
 // The world mounts in a few slices (one per task) so the loader keeps animating while React builds ~3k objects.
 // Same tree, same order: later slices just appear a few frames later, all before shaders compile and the first frame.
 const SLICES = 4
@@ -891,12 +890,11 @@ function Boot({ onLive, player = true }) {
     first.current = true
     requestAnimationFrame(async () => {
       const startingInside = player && HOME.inside
-      if (startingInside) holdStartupVillagers()
       bootStage('frame', 1)
-      // Finish critical terrain and game setup behind the opaque title; distant villagers
-      // bake individually in idle slots after the reveal, so they don't block house startup.
+      // Finish queued geometry and lazy game setup behind the opaque title. Each
+      // villager slot now waits for its actual lazy subtree to commit.
       if (startingInside) {
-        const stages = ['criticalIdle', 'edgeveg', ...(!OLD_WORLD ? ['ground', 'shore'] : []), ...(GAMEON ? ['game', 'talk'] : [])]
+        const stages = ['criticalIdle', 'edgeveg', 'dog', 'villagers', ...(!OLD_WORLD ? ['ground', 'shore'] : []), ...(!VEG_OLD ? ['veg'] : []), ...(GAMEON ? ['game', 'talk', 'systems', 'panelsB', 'panelsC', 'worldB', 'season', 'train'] : [])]
         await Promise.all(stages.map(name => new Promise(r => onBoot(name, r))))
       }
       await nextPaint(); await nextPaint()
@@ -952,7 +950,7 @@ function worldPaused() {
 }
 function signals() {
   const pad = window.__pad, cam = window.__cam, keys = window.__keys || {}, P = window.__player
-  const held = !!(pad && pad.active) || !!(cam && cam.drag) || !!(keys.w || keys.a || keys.s || keys.d || keys.arrowup || keys.arrowdown || keys.arrowleft || keys.arrowright || keys[' '])
+  const held = !!(pad && pad.active) || !!(cam && (cam.drag || zoomActive(cam.zoomAt, performance.now()))) || !!(keys.w || keys.a || keys.s || keys.d || keys.arrowup || keys.arrowdown || keys.arrowleft || keys.arrowright || keys[' '])
   const moving = !!(P && (P.move > 0.08 || P.target || Math.abs(P.vy) > 0.05))
   return { held, moving }
 }
@@ -979,6 +977,19 @@ function TouchPace() {
   }, [])
   return null
 }
+// Wheel only adjusts CAM.zoom through the native canvas listener. R3F's default
+// wheel handler unnecessarily raycasts the interactive planet on every scroll event.
+const worldEvents = (store) => {
+  const manager = events(store)
+  delete manager.handlers.onWheel
+  const compute = manager.compute
+  manager.compute = (event, state, previous) => {
+    // The room uses layer 5. Don't intersect invisible outdoor geometry on a tap.
+    state.raycaster.layers.mask = state.camera.layers.mask
+    compute(event, state, previous)
+  }
+  return manager
+}
 export default function App() {
   const [live, setLive] = useState(false), hidden = useHidden()
   const [dpr, setDpr] = useState(Math.min(DPR_MAX, typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1))
@@ -990,7 +1001,7 @@ export default function App() {
     <div style={{ position: 'fixed', left: 28, top: 22, fontFamily: 'Fredoka, sans-serif', color: '#5a4636', fontSize: 22 }}>Character studio{q.has('compare') ? (SPRITE ? ' · 3D (left) vs 2.5D sprite (right)' : (NEWCHAR ? ' · previous 3D prototype (left) vs new (right)' : ' · old (left) vs new (right)')) : ''}</div>
   </>
   return <>
-    <Canvas frameloop={TOUCH ? 'never' : (live && !hidden ? 'always' : 'never')} dpr={dpr} camera={{ position: [0, 5.8 * WS, 30 * WS], fov: 36, far: 400 }} gl={{ antialias: FX.antialias }} onCreated={({ camera, gl }) => { camera.lookAt(0, 1, 0); gl.debug.checkShaderErrors = !!import.meta.env.DEV }} style={{ position: 'fixed', inset: 0, cursor: 'pointer' }}>
+    <Canvas events={worldEvents} frameloop={TOUCH ? 'never' : (live && !hidden ? 'always' : 'never')} dpr={dpr} camera={{ position: [0, 5.8 * WS, 30 * WS], fov: 36, far: 400 }} gl={{ antialias: FX.antialias }} onCreated={({ camera, gl }) => { camera.lookAt(0, 1, 0); gl.debug.checkShaderErrors = !!import.meta.env.DEV }} style={{ position: 'fixed', inset: 0, cursor: 'pointer' }}>
       {ADAPT && live && <PerformanceMonitor factor={1} flipflops={3} onChange={({ factor }) => setDpr(Math.min(devicePixelRatio || 1, Math.round((1 + (DPR_MAX - 1) * factor) * 20) / 20))} />}
       <Boot onLive={() => setLive(true)} /><Clock /><TalkSlot /><Stats /><HorizonCull /><Drag /><Rig /><Keys /><TouchCam /><Sky /><Lights /><Planet /><Clouds /><Birds />
       <WorldFx />

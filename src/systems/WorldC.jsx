@@ -2,7 +2,7 @@
 // keeper-site dig spots and the museum door, plus photo-mode capture (one frame read right after the composer renders it).
 // Studio's art (stations, carriage, museum, rain, seasons) mounts here as its own lazy chunks once it lands.
 import * as THREE from 'three'
-import React, { useEffect, useReducer, lazy, Suspense } from 'react'
+import React, { useEffect, useReducer, lazy, Suspense, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { R, height, around, DIG_SITE_POS, MUSEUM_DOOR } from '../world.js'
 import { DIG_SITES } from '../world/regions.js'
@@ -12,6 +12,7 @@ import { TRAIN_STOPS } from '../world/village.js'
 import { SC, PH, RIDE } from './liveC.js'
 import { HOME } from '../home/state.js'
 import { atPlanet } from '../game/prompt/anchors.js'
+import { BootMark, bootStage, onBoot, BOOT } from '../boot.js'
 const posOf = (n, lift = 0) => n.clone().normalize().multiplyScalar(R + height(n) + lift)
 export function layoutStageC(GAME) {
   const ruins = GAME.Zc && GAME.Zc.ruins
@@ -50,6 +51,9 @@ const MUM = { m: null, visited: false }
 function RidePin() { useFrame(() => { if (RIDE.pin && HOME.playerObj) RIDE.pin(HOME.playerObj) }); return null }
 export function StageCWorld({ GAME }) {
   const scene = useThree(s => s.scene), [, force] = useReducer(x => x + 1, 0)
+  // Season materials should be classified after the deferred terrain/vegetation mounts.
+  const [terrainReady, setTerrainReady] = useState(BOOT.done.criticalIdle)
+  useEffect(() => onBoot('criticalIdle', () => setTerrainReady(true)), [])
   const visit = () => import('./museumC.js').then(m => { MUM.m = m; if (!MUM.visited) { MUM.visited = true; force() } setTimeout(() => m.enter(scene), 60) })
   useEffect(() => {
     LC = window.__scLayout = layoutStageC(GAME)
@@ -62,6 +66,6 @@ export function StageCWorld({ GAME }) {
       if (LC.museum) { const d = pp.distanceTo(LC.museum.pos); if (d < 0.5) consider({ kind: 'ext', id: 'museum', at: atPlanet(LC.museum.pos, 0.9), icon: 'book', verb: 'Visit', name: 'the ruins museum', act: visit }, d, 0.5) }
     })
   }, [])
-  return <><PhotoCapture /><RidePin /><Suspense fallback={null}><SeasonLayer /></Suspense><Suspense fallback={null}><TrainC riding={RIDE.riding} /></Suspense>{MUM.visited && <Suspense fallback={null}><MuseumHall /></Suspense>}</>
+  return <><PhotoCapture /><RidePin />{terrainReady && <Suspense fallback={null}><SeasonLayer onReady={() => bootStage('season', 1)} /></Suspense>}<Suspense fallback={null}><TrainC riding={RIDE.riding} /><BootMark name="train" /></Suspense>{MUM.visited && <Suspense fallback={null}><MuseumHall /></Suspense>}</>
 }
 export default StageCWorld

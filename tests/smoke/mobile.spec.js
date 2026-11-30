@@ -42,3 +42,31 @@ test('stage B on touch: settings panel, garden prompt, no overlaps', async ({ pa
   await page.waitForFunction(() => window.__game.G.s.settings.muted, null, { timeout: 10_000 })
   w.check()
 })
+
+
+// Normal Start (not a debug outdoor view): no scheduled dog/villager/system
+// mount after reveal, and the first joystick gesture is immediately accepted.
+test('first indoor movement after Start', { tag: '@quick' }, async ({ page, context }) => {
+  const errors = watchErrors(page)
+  await page.goto('?nosave&t=day')
+  await page.waitForSelector('#go.on', { timeout: 200_000 })
+  const marks = await page.evaluate(() => window.__loadMarks)
+  for (const name of ['dog', 'villagers', 'veg', 'systems', 'panelsB', 'panelsC', 'worldB', 'season', 'train']) {
+    expect(marks[name], name).toBeDefined()
+    expect(marks[name]).toBeLessThanOrEqual(marks.ready)
+  }
+  await page.locator('#go').tap()
+  await expect(page.locator('#ld')).toHaveCount(0)
+  const stick = await page.locator('.tp-stick').boundingBox()
+  const cdp = await context.newCDPSession(page)
+  const x = stick.x + stick.width / 2, y = stick.y + stick.height / 2
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - stick.height * 0.32, id: 1 }] })
+  try {
+    await page.waitForFunction(() => window.__player.move > 0.08, null, { timeout: 20_000 })
+  } finally {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  }
+  expect(await page.evaluate(() => window.__home.inside)).toBe(true)
+  errors.check()
+})

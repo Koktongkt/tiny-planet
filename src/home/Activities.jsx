@@ -276,7 +276,7 @@ function stepIdleDirector(dt) {
   _last.x = hp.x; _last.z = hp.z; _last.yaw = hp.yaw
   if (HOME.idleAct && ACT.kind !== HOME.idleAct) HOME.cancelIdle() // it ran its course
   if (A.walk || HOME.idleAct) return // her own idle walk / pose: still the same idle stretch
-  const still = HOME.inside && !moved && !HOME.busy && !A.doing && !G.ui.panel && !CAT.ball.held
+  const still = !document.getElementById('ld') && HOME.inside && !moved && !HOME.busy && !A.doing && !G.ui.panel && !CAT.ball.held
   const blocked = /^cat/.test(G.near?.id || '') || CAT.state === 'rub' || CAT.state === 'petted' || (window.__herNoIdleWalk ?? false)
   if (stepIdle(IDLE, { still, blocked }, dt) !== 'walk') return
   const sp = pickSpot(hp, IDLE_SPOTS, { day: T.day, night: T.night, curt: (HOME.curtK ?? 1) > 0.5 }); if (sp) startIdle(sp)

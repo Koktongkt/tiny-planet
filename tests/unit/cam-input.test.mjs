@@ -1,7 +1,7 @@
 // Camera-relative movement and camera input helpers (pure).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { moveIntent, screenYaw, turnStep, walkFactor, zoomStep, clampInYaw, ZMIN, ZMAX, ZOOM0 } from '../../src/camInput.js'
+import { moveIntent, screenYaw, turnStep, walkFactor, zoomStep, clampInYaw, ZMIN, ZMAX, ZOOM0, cameraEase, zoomActive } from '../../src/camInput.js'
 const near = (a, b, e = 1e-6) => Math.abs(a - b) < e
 const pad0 = { active: false, x: 0, y: 0, mag: 0 }
 
@@ -34,6 +34,23 @@ test('zoom: wider default, clamped wheel steps', () => {
   assert.ok(ZOOM0 > 1.2 && ZOOM0 < ZMAX)
   assert.ok(zoomStep(1, 100) > 1 && zoomStep(1, -100) < 1)
   assert.equal(zoomStep(ZMAX, 100), ZMAX); assert.equal(zoomStep(ZMIN, -100), ZMIN)
+})
+test('zoom normalizes wheel modes and trackpad deltas without jumping on zero', () => {
+  assert.equal(zoomStep(1, 0), 1)
+  assert.ok(near(zoomStep(1, 2.5, 1), zoomStep(1, 100, 0)))
+  assert.ok(near(zoomStep(1, 1, 2), zoomStep(1, 100, 0)))
+  let z = 1; for (let i = 0; i < 20; i++) z = zoomStep(z, 5)
+  assert.ok(near(z, zoomStep(1, 100)), 'trackpad events accumulate proportionally')
+})
+test('active zoom settles in under 250 ms without changing normal follow damping', () => {
+  const follow = cameraEase(1 / 60, 2, false)
+  const fast = cameraEase(1 / 60, 2, true)
+  assert.ok(fast > follow * 5)
+  assert.ok(Math.pow(1 - fast, 15) < 0.04)
+  assert.ok(near(follow, 1 - Math.exp(-2 / 60)))
+  assert.equal(zoomActive(-Infinity, 0), false)
+  assert.equal(zoomActive(100, 449), true)
+  assert.equal(zoomActive(100, 450), false)
 })
 test('indoor orbit is limited to the front of the cut-away room', () => { assert.equal(clampInYaw(2), 0.7); assert.equal(clampInYaw(-2), -0.7); assert.equal(clampInYaw(0.3), 0.3) })
 

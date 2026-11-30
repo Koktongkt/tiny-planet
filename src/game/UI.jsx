@@ -17,7 +17,7 @@ import { weatherFor } from '../talk/state.js'
 import { BagSatchel, useSatchelFits, preloadBag } from '../ui/bag/BagSatchel.jsx'
 import { QuestTracker, Hotbar, fireHot, HOT_N } from '../ui/glass/HudExtras.jsx'
 import { armAudio } from '../audio/arm.js'
-import { afterReveal } from '../boot.js'
+import { bootStage, BootMark } from '../boot.js'
 import { rideShows } from '../ui/ridePlace.js'
 import { newReel, fishStep, reelDt, REEL } from '../systems/fish.js'
 // Stage B: garden / gifts / errands / buffs / settings. The rules + state wiring (systems/live.js) and the panels load as
@@ -25,19 +25,17 @@ import { newReel, fishStep, reelDt, REEL } from '../systems/fish.js'
 const SBM = { m: null }
 const SEM = { m: null }
 const StageBPanels = lazy(() => import('../systems/Panels.jsx'))
-const idle = (f, t = 1200) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: t }) : setTimeout(f, 200))
-idle(() => import('../systems/live.js').then(m => { SBM.m = m; window.__sbReady = true; emit()
-  import('../systems/liveE.js').then(e => { SEM.m = e; window.__seReady = true; emit() })
-  // Stage C (fishing species, train, photo mode, journal + museum, seasons/weather hooks, tutorial): one more lazy step
-  // waits for the first scene frame + 4 s so it never competes with the boot on slow phones
-  afterReveal(() => {
-    setTimeout(() => idle(() => import('../systems/liveC.js').then(c => { SCM.m = c; window.__scReady = true; emit()
-      // the journal book loads quietly once Stage C is up, so J opens it instantly
-      idle(() => import('../ui/journal/book/preload.js').then(j => j.preloadJournal()), 4000) }), 3000), 4000)
-    // Satchel art decodes after the reveal, never competing with the opening animation.
-    setTimeout(() => idle(preloadBag, 4000), 2500)
-  })
-}))
+// Prepare the live systems while the title still covers the game; no forced
+// import/React mount several seconds into the player's first walk.
+const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 250 }) : setTimeout(f, 16))
+idle(async () => {
+  SBM.m = await import('../systems/live.js'); window.__sbReady = true; emit()
+  SEM.m = await import('../systems/liveE.js'); window.__seReady = true; emit()
+  SCM.m = await import('../systems/liveC.js'); window.__scReady = true; emit()
+  preloadBag()
+  import('../ui/journal/book/preload.js').then(j => j.preloadJournal())
+  bootStage('systems', 1)
+})
 const SCM = { m: null }
 const StageCPanels = lazy(() => import('../systems/PanelsC.jsx'))
 const CookOverlay = lazy(() => import('./cook/ui.jsx'))
@@ -262,8 +260,8 @@ export function GameUI() {
     <WorldPrompt act={() => GAME.actions.act?.()} hidden={!!(G.ui.panel || G.ui.fish || G.ui.place || G.ui.lock)} /><Toasts /><Fly /><PlaceBar /><Fishing />
     {G.ui.cook && <Suspense fallback={null}><CookOverlay /></Suspense>}
     {panel === 'bag' && <BagPanel />}{panel === 'recipes' && <Recipes />}
-    {SBM.m && <Suspense fallback={null}><StageBPanels /></Suspense>}
-    {SCM.m && <Suspense fallback={null}><StageCPanels /></Suspense>}
+    {SBM.m && <Suspense fallback={null}><StageBPanels /><BootMark name="panelsB" /></Suspense>}
+    {SCM.m && <Suspense fallback={null}><StageCPanels /><BootMark name="panelsC" /></Suspense>}
   </div>
 }
 // Stage B ambient audio + piano loop (src/audio): arms now, starts on the first gesture via startAudio({ getListener, getZones })

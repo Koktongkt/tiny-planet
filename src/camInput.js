@@ -18,8 +18,15 @@ export const screenYaw = (camYaw, x, y) => camYaw - Math.atan2(x, y)
 export function turnStep(cur, want, dt, rate = 10) { const d = wrap(want - cur), yaw = cur + d * Math.min(1, dt * rate); return { yaw, gap: Math.abs(wrap(want - yaw)) } }
 /** walk speed while turning: full when nearly facing, slow while she turns round (no moonwalk) */
 export const walkFactor = (gap) => gap < 0.6 ? 1 : gap > 1.6 ? 0.25 : 1 - 0.75 * (gap - 0.6)
-/** a wheel step (deltaY > 0 zooms out) */
-export const zoomStep = (z, deltaY) => Math.min(ZMAX, Math.max(ZMIN, z * (deltaY > 0 ? 1.1 : 1 / 1.1)))
+/** Normalize wheel notches and high-frequency trackpads; deltaY > 0 zooms out. */
+export function zoomStep(z, deltaY, deltaMode = 0) {
+  const px = deltaY * (deltaMode === 1 ? 40 : deltaMode === 2 ? 100 : 1)
+  return Math.min(ZMAX, Math.max(ZMIN, z * Math.pow(1.1, Math.max(-3, Math.min(3, px / 100)))))
+}
+// Fast, time-based response for explicit zoom; retain the gentle follow camera otherwise.
+export const ZOOM_ACTIVE_MS = 350
+export const zoomActive = (stamp, now) => now - stamp < ZOOM_ACTIVE_MS
+export const cameraEase = (dt, followRate, zooming) => 1 - Math.exp(-dt * (zooming ? 14 : followRate))
 export const clampInYaw = (y) => Math.max(-IN_YAW, Math.min(IN_YAW, y))
 
 // ---------- lazy follow: when she walks and the player leaves the camera alone, it slowly swings round behind her ----------

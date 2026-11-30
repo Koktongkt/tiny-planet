@@ -26,29 +26,26 @@ export function afterReveal(f, w = window) {
 export function BootMark({ name }) { useEffect(() => { bootStage(name, 1) }, [name]); return null }
 export const nextPaint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)))
 // Villagers bake one at a time in idle slots after the first frame (lowest prio first).
-const Q = []; let running = false, holdVillagers = false
-// Negative priorities are startup terrain/zone work. Distant villagers can wait until the house is revealed.
-export function holdStartupVillagers() {
-  holdVillagers = true
-  afterReveal(() => setTimeout(() => { holdVillagers = false; pump() }, 1500))
-}
+const Q = []; let running = false
 const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 250 }) : setTimeout(f, 16))
 function pump() {
   if (running || !BOOT.done.frame) return; running = true
   const step = () => {
     if (!Q.length || Q[0].prio >= 0) bootStage('criticalIdle', 1)
-    if (!Q.length || (holdVillagers && Q[0].prio >= 0)) {
+    if (!Q.length) {
       running = false
-      if (!Q.length) bootStage('villagers', 1)
+      bootStage('villagers', 1)
       return
     }
-    Q.shift().go(); requestAnimationFrame(() => idle(step))
+    const job = Q.shift(); job.go()
+    const next = () => requestAnimationFrame(() => idle(step))
+    if (job.mark) onBoot(job.mark, next); else next()
   }
   idle(step)
 }
 onBoot('frame', pump)
-export function useIdleSlot(prio = 0) {
+export function useIdleSlot(prio = 0, mark = null) {
   const [ok, set] = useState(false)
-  useEffect(() => { const j = { prio, go: () => set(true) }; Q.push(j); Q.sort((a, b) => a.prio - b.prio); pump(); return () => { const k = Q.indexOf(j); if (k >= 0) Q.splice(k, 1) } }, [])
+  useEffect(() => { const j = { prio, mark, go: () => set(true) }; Q.push(j); Q.sort((a, b) => a.prio - b.prio); pump(); return () => { const k = Q.indexOf(j); if (k >= 0) Q.splice(k, 1) } }, [])
   return ok
 }
