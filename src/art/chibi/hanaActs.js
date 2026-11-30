@@ -6,6 +6,8 @@
 //   pick     squats and picks a flower, holds it up to admire it, then tucks it into her hat band, where it stays for the
 //            rest of the day (with the basket on her arm, it goes into the basket instead)
 //   bounce   can't stand still: little bounces on her toes, fists up by her chin
+//   butterfly a butterfly flutters in and loops in front of her face; she follows it with her eyes and head, lunges and
+//            claps her cupped hands shut, it slips out just above, she peeks into her empty hands, looks up and laughs
 //   greet    the player comes near (st.greetN bumps): pops up onto her toes and waves both arms over her head
 //   walk     a happy walk: smiling, her head bobbing side to side with her steps (no extra spring in the step)
 //   basket   sometimes she carries a small basket of flowers hanging from her left hand; it stays level as she moves
@@ -30,7 +32,7 @@ function squat(B, d) {
 function props(L, B) {
   if (L.props) return L.props
   const f = (n) => B.root.getObjectByName(n) || null
-  return (L.props = { hat: f('hanaHatFlower'), hand: f('hanaHandFlower'), basket: f('hanaBasket'), extra: f('hanaBasketExtra'), dress: f('hanaDress'), ground: B.root.parent?.getObjectByName('hanaGroundFlower') || null })
+  return (L.props = { hat: f('hanaHatFlower'), hand: f('hanaHandFlower'), basket: f('hanaBasket'), extra: f('hanaBasketExtra'), dress: f('hanaDress'), bfly: B.root.parent?.getObjectByName('hanaButterfly') || null, ground: B.root.parent?.getObjectByName('hanaGroundFlower') || null })
 }
 
 /** run after lifeStep: her fidgets, the greeting, the happy walk, the basket and the flower props */
@@ -48,7 +50,7 @@ export function hanaActs(L, B, st, dt) {
   if (L.idle < 0.5) L.twirlSpell = 0
   if (L.fid === 'twirl' && L.seenFid !== 'twirl') { if (L.twirlSpell) startGesture(L, 'bounce'); else L.twirlSpell = 1 }
   L.seenFid = L.fid
-  let handFlower = 0, flare = 0, calm = 0, spinTo = 0, ground = 0
+  let handFlower = 0, flare = 0, calm = 0, spinTo = 0, ground = 0, lungeTo = 0, bf = null
   L.pig = L.pig || { x: 0, y: 0 }
   const fid = idleOk && L.fid && FID[L.fid] ? L.fid : null
   const d = fid ? FID[fid] : 1, k = fid ? L.fu / d : 0
@@ -98,6 +100,33 @@ export function hanaActs(L, B, st, dt) {
     B.upL.rotation.x -= 1.0 * e; B.upR.rotation.x -= 1.0 * e; B.foL.rotation.x -= 1.7 * e; B.foR.rotation.x -= 1.7 * e
     B.upL.rotation.z += 0.3 * e; B.upR.rotation.z -= 0.3 * e; B.head.rotation.z += 0.07 * Math.sin(L.fu * 9) * e
     L.mood = e > 0.5 && Math.sin(L.fu * TAU * 1.1) > 0.75 ? 'excited' : 'happy'; L.blush = Math.max(L.blush, e)
+  } else if (fid === 'butterfly') {
+    // the butterfly's path (her model space, she faces +z): in from the front right, a loop at face height, a dodge up as
+    // her hands close, a flutter above her, then away to the left
+    const H = (L.bfH || 0.4) - 0.035, ent = sst(0, 0.22, k), loop = sst(0.18, 0.5, k), esc = sst(0.55, 0.62, k), away = sst(0.8, 1, k), a = L.fu * 3.2
+    const bx = (1 - ent) * 0.55 + 0.05 * Math.sin(a) * loop - 0.04 * esc - 0.6 * away
+    const by = H + (1 - ent) * 0.35 + 0.025 * Math.sin(a * 1.7) + 0.07 * esc + 0.3 * away + 0.015 * Math.sin(L.fu * 9)
+    const bz = 0.34 + (1 - ent) * 0.5 + 0.04 * Math.cos(a) * loop - 0.02 * esc + 0.2 * away
+    bf = [bx, by, bz, Math.min(1, sst(0, 0.06, k) * 1.2) * (1 - sst(0.94, 1, k))]
+    // she follows it: head turns toward it (no head pitch up: the eyes do the looking up), chest a little
+    const yaw = Math.atan2(bx, Math.max(0.05, bz)), pit = Math.atan2(by - H, Math.hypot(bx, bz)), tr = sst(0.08, 0.2, k) * (1 - sst(0.92, 1, k))
+    B.head.rotation.y += Math.max(-0.5, Math.min(0.5, yaw * 0.6)) * tr; B.chest.rotation.y += yaw * 0.18 * tr
+    L.gx = Math.max(-1, Math.min(1, yaw / 0.55)) * tr; L.gy = Math.max(-1, Math.min(1, pit / 0.4)) * tr
+    // creeps in, then the lunge: up on her toes, leaning in, both cupped hands reaching up and clapping shut
+    const ready = sst(0.32, 0.48, k) * (1 - sst(0.5, 0.56, k)), lunge = sst(0.5, 0.58, k) * (1 - sst(0.7, 0.82, k))
+    const peek = sst(0.6, 0.66, k) * (1 - sst(0.72, 0.78, k)), laugh = sst(0.72, 0.8, k) * (1 - sst(0.92, 1, k))
+    B.root.position.y -= 0.01 * ready; B.thL.rotation.x -= 0.25 * ready; B.shLn.rotation.x += 0.4 * ready; B.thR.rotation.x -= 0.25 * ready; B.shRn.rotation.x += 0.4 * ready
+    B.upL.rotation.x -= 0.8 * ready + 1.75 * lunge; B.upR.rotation.x -= 0.8 * ready + 1.75 * lunge; B.foL.rotation.x -= 0.9 * ready + 0.25 * lunge; B.foR.rotation.x -= 0.9 * ready + 0.25 * lunge
+    B.upL.rotation.z += 0.2 * ready + 0.25 * lunge; B.upR.rotation.z -= 0.2 * ready + 0.25 * lunge // hands come together
+    B.root.rotation.x += 0.12 * lunge; B.chest.rotation.x += 0.05 * lunge; B.ftL.rotation.x += 0.5 * lunge; B.ftR.rotation.x += 0.5 * lunge; B.root.position.y += 0.007 * lunge
+    lungeTo = 0.03 * lunge
+    // peeks into her hands (empty!), then looks up after it and laughs, hands open
+    B.head.rotation.x += 0.2 * peek; B.upL.rotation.x += 1.1 * peek; B.upR.rotation.x += 1.1 * peek; B.foL.rotation.x -= 0.9 * peek; B.foR.rotation.x -= 0.9 * peek
+    B.upL.rotation.x -= 0.6 * laugh; B.upR.rotation.x -= 0.6 * laugh; B.foL.rotation.x -= 1.2 * laugh; B.foR.rotation.x -= 1.2 * laugh; B.upL.rotation.z -= 0.25 * laugh; B.upR.rotation.z += 0.25 * laugh
+    B.chest.rotation.x -= 0.04 * laugh * (0.5 + 0.5 * Math.sin(L.fu * 14)); B.head.rotation.z += 0.1 * Math.sin(L.fu * 6) * laugh
+    if (peek > 0.3) L.gy = -0.7
+    if (L.fu - dt < d * 0.58 && L.fu >= d * 0.58) triggerBlink(L.blink) // the clap
+    L.mood = laugh > 0.3 || (lunge > 0.5 && k < 0.6) ? 'excited' : peek > 0.3 ? 'focus' : 'happy'; L.blush = Math.max(L.blush, laugh + 0.5 * tr)
   } else if (fid === 'greet') {
     const e = envelope(L.fu, d, 0.2), pop = bump(sst(0, 0.28, k)), w = Math.sin(L.fu * 10) * e
     B.root.position.y += 0.006 * pop; B.ftL.rotation.x += 0.45 * pop; B.ftR.rotation.x += 0.45 * pop
@@ -110,6 +139,7 @@ export function hanaActs(L, B, st, dt) {
   }
   // the rig never resets the root's yaw, so apply only the change (taking the finished full turn back off is invisible)
   B.root.rotation.y += spinTo - (L.spinA || 0); L.spinA = spinTo
+  B.root.position.z += lungeTo - (L.lungeA || 0); L.lungeA = lungeTo // (the rig does not reset the root's z either)
   if (fid !== L.lastFid) { L.fu0 = (L.fu0 || 0) + 1; L.lastFid = fid } // one pick = one flower
   // the happy walk: a smile and a little side-to-side head bob in time with her steps (no extra bounce)
   if (mv > 0.2 && !L.fid) {
@@ -133,6 +163,9 @@ export function hanaActs(L, B, st, dt) {
   if (Pr.extra) Pr.extra.visible = L.basket && !!L.basketExtra
   if (Pr.hand) Pr.hand.visible = handFlower > 0
   if (Pr.hat) Pr.hat.visible = !!L.hatFlower
+  if (Pr.bfly) { Pr.bfly.visible = !!bf && bf[3] > 0.01
+    if (bf) { Pr.bfly.position.set(bf[0], bf[1], bf[2]); Pr.bfly.scale.setScalar(Math.max(0.01, bf[3]) * 1.7); Pr.bfly.rotation.set(0.3, Math.atan2(bf[0], bf[2]) + Math.PI + 0.6 * Math.sin(L.fu * 2), 0.15 * Math.sin(L.fu * 3))
+      const fl = Math.sin(L.fu * 30) * 0.9; Pr.bfly.children[0].rotation.z = 0.25 + fl; Pr.bfly.children[1].rotation.z = -0.25 - fl } }
   if (Pr.ground) { Pr.ground.visible = ground > 0.01; Pr.ground.scale.setScalar(Math.max(0.01, ground)) }
   if (Pr.dress) { const s = 1 + 0.16 * flare; Pr.dress.scale.set(s, 1, s) }
   // eyes softly closed for the sniff

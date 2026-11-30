@@ -1,4 +1,5 @@
-// DRAFT Hana — flower picker. Opt-in character studio only; no playable model change.
+// Hana, the flower-picking 'basket girl' (Cozy Chibi). In the game for the 'basket girl' walker (App.jsx, lazy chunk);
+// studio: ?view=charstudio&dev=chibi-drafts&char=hana
 import * as THREE from 'three'
 import React, { useLayoutEffect, useRef } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -109,6 +110,7 @@ export const HANA = {
         window.__hanaGreet = () => { st.greetN = (st.greetN || 0) + 1 }; window.__hanaBasket = (on) => { L.basket = !!on; L.basketAuto = false }
         window.__hanaDo = (f) => { L.idle = Math.max(L.idle, 5); L.fid = f; L.fu = 0; L.fidPrev = f; L.fidN = 6 } }
       if (L.basket == null && q.has('basket')) { L.basket = q.get('basket') !== '0'; L.basketAuto = false }
+      L.bfH = L.bfH || S.headC.y // face height for the butterfly's loop
       if (!LIFE_OFF) { lifeStep(L,B,st,dt,t,R,state.camera); hanaActs(L,B,st,dt) } },
     post: (R,st,dt,t) => { if (!LIFE_OFF) lifePost(st.life,R,st,dt,t) }
   }
@@ -246,6 +248,17 @@ function groundFlower() { // studio stand-in for the flower she sniffs (in the g
   e.push([BALL.clone().scale(.0012, .008, .0012).translate(0, .007, 0), '#6ea04a'], [oval(-.005, .003, 0, .006, .0015, .0035, .5), '#7fb35a'], [oval(.005, .003, .002, .006, .0015, .0035, -.5), '#7fb35a'])
   const g = batch(e); g.name = 'hanaGroundFlower'; g.position.set(0, 0, .062); g.visible = false; return g
 }
+function butterfly() { // the one she tries to catch: two round wings hinged on a little body (children[0] / [1] flap)
+  const wingM = cel('#9fd3f0').clone(); wingM.side = THREE.DoubleSide
+  const spot = cel('#f7f2e4').clone(); spot.side = THREE.DoubleSide
+  const g = new THREE.Group(); g.name = 'hanaButterfly'; g.visible = false
+  for (const sd of [1, -1]) { const hinge = new THREE.Group()
+    const w = new THREE.Mesh(new THREE.CircleGeometry(.016, 10), wingM); w.position.set(sd * .015, 0, 0); w.rotation.x = -Math.PI / 2; w.scale.set(1, 1.25, 1)
+    const d = new THREE.Mesh(new THREE.CircleGeometry(.0055, 8), spot); d.position.set(sd * .017, .0005, -.003); d.rotation.x = -Math.PI / 2
+    hinge.add(w, d); g.add(hinge) }
+  g.add(new THREE.Mesh(BALL, cel('#4a3a32')).translateY(0)); g.children[2].scale.set(.0028, .0028, .013)
+  return g
+}
 function attachLook(root) {
   const made=[]
   const add=(bone,group,shift=0)=>{if(!bone){group.traverse(o=>{if(o.isMesh)o.geometry.dispose()});return} group.position.y+=shift;bone.add(group);made.push(group)}
@@ -255,7 +268,7 @@ function attachLook(root) {
   const head=root.getObjectByName('head')
   if(head) add(head,hatFlower(head))
   add(root.getObjectByName('foR'),handFlower()); add(root.getObjectByName('foL'),basket())
-  const rb=root.getObjectByName('root'); if(rb?.parent) add(rb.parent,groundFlower())
+  const rb=root.getObjectByName('root'); if(rb?.parent) { add(rb.parent,groundFlower()); add(rb.parent,butterfly()) }
   for(const d of [-1,1]){
     const k=d<0?'L':'R'
     add(root.getObjectByName('sh'+k+'n'),sock(d))

@@ -1,6 +1,5 @@
 // Chibi villager previews in the dev views (Grandma Fuku, Professor Hoshino, Grandpa Ishi, Gonta, Hana), only with ?dev=chibi-drafts.
-// Hana (the 'basket girl' flower picker) is studio-only: the game never selects her.
-// All four ship in the game (App.jsx renders them for the grandma / grandpa / scholar / fisherman walkers); the flag only adds them to the dev views:
+// All five ship in the game (App.jsx renders them for the grandma / grandpa / scholar / fisherman / basket girl walkers); the flag only adds them to the dev views:
 //   ?view=charstudio&dev=chibi-drafts&char=fuku
 //   ?view=charstudio&dev=chibi-drafts&char=hoshino
 //   ?view=charstudio&dev=chibi-drafts&char=ishi

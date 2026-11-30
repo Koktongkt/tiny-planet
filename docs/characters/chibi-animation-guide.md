@@ -384,3 +384,13 @@ Sheet: [`ref/hana-hat-mouth-pass.jpg`](ref/hana-hat-mouth-pass.jpg).
   - the greeting
   - a quick giggle on about one bounce in three
 - The sniff stays a contented closed smile throughout, and so does the happy walk.
+
+### Hana: butterfly; in the game
+
+- **`butterfly` (5.0 s).** Her own butterfly (`hanaButterfly`: two round pale-blue wings hinged on a little body, flapping) flutters in from the front right and loops in front of her face, about 0.34 out from her. She follows it with her eyes and her head; the head turns up to 0.5 rad, with no head pitch up. She gets ready (knees bend, cupped hands come up), then lunges onto her toes, leaning in, and claps her hands shut at face height, with a blink. It slips out just above. She peeks into her empty hands (focus face), then looks up and laughs while it flutters off to the left and away. It is in her day set twice.
+- **The rig does not reset the root bone's z either,** so the lunge's step forward uses the same apply-the-change pattern as the twirl's yaw.
+- **In the game:**
+  - `App.jsx` renders her for the 'basket girl' walker as a lazy chunk (`ChibiHana`, scale 1, so she stands a little shorter than the player), at her walk rate of 11.
+  - When the player comes near, she greets them the way Hoshino does: within 0.6, 65% of the time, at most every 30 s.
+  - Debug spot: `?at=hana` puts the player beside her (`&hanaD=` sets the distance). She keeps walking, so `window.__toHana()` catches up with her. In slow headless runs the villagers load one at a time; `window.__npcDbg()` lists which ones are ready.
+  - The sniff's little ground flower appears in the game too, wherever she stops.
