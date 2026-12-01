@@ -798,3 +798,15 @@ The shared face atlas animates his eyes and smile beneath a sculpted moustache.
 
 [Reference and six studio views](ref/daikichi-turnaround.jpg) ·
 [Face angles, expressions and walk poses](ref/daikichi-face-and-motion.jpg)
+
+### Daikichi — polish pass against the golden turnaround
+
+Golden reference: [`ref/daikichi-golden-turnaround.png`](ref/daikichi-golden-turnaround.png). Review sheet (reference / previous draft / this pass): [`ref/daikichi-polish-pass.jpg`](ref/daikichi-polish-pass.jpg).
+
+- **Hair:** the crown cap now bulges above the band (`puff` up to +8.5%, height .059 → .064). The six small spikes are replaced by eleven chunky tufts. Four in front show over the band, and seven make a tousled mop on the crown and back.
+- **Sideburns:** the floating dark ball read as a big black eye in profile. It is now a flat patch on the head surface (new `surface(angle, y)` helper) that hangs from the band to the ear.
+- **Back knot:** now a full bow, with two puffy loops angled back so they show from the side and 3/4, a centre knot, and longer, thicker tails. The thin tails drew a scratchy white outline streak.
+- **Nose:** a round bulb nose with a fine line that sticks out in profile (was a flat oval).
+- **Moustache:** fatter lobes with a curled-down end on each side.
+- **Coat:** a rolled cuff with a crease above it on each short sleeve. The sash knot is bigger and its tails reach nearer the hem.
+- Draw calls unchanged (20).

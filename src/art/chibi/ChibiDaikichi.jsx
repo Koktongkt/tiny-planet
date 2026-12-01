@@ -13,6 +13,13 @@ function faceZ(x, y) {
   while (z > 0 && headDistance(x, y, z) > 0) z -= .0003
   return z
 }
+// The point on the head surface at height y, angle a from the front (towards +x).
+function surface(a, y, lift = 0) {
+  let r = .09
+  while (r > 0 && headDistance(r * Math.sin(a), y, r * Math.cos(a)) > 0) r -= .0003
+  r += lift
+  return [r * Math.sin(a), y, r * Math.cos(a)]
+}
 const ball = new THREE.SphereGeometry(1, 24, 16)
 function Oval({ color, ...props }) {
   return <M geo={ball} mat={cel(color)} {...props} />
@@ -38,7 +45,8 @@ function headSurface(rows, point) {
 const cap = headSurface(24, (a, t) => {
   const front = Math.cos(a), bottom = -.65 + .94 * front - .26 * Math.exp(-((Math.abs(front - .26) / .18) ** 2))
   const elevation = bottom + (Math.PI / 2 - bottom) * t, r = Math.cos(elevation)
-  return [.063 * r * Math.sin(a), .004 + .059 * Math.sin(elevation), -.004 + .059 * r * front]
+  const puff = 1 + .085 * Math.max(0, Math.sin(elevation) - .25) / .75
+  return [.063 * puff * r * Math.sin(a), .004 + .064 * Math.sin(elevation), -.004 + .059 * puff * r * front]
 })
 function bandPoint(a, t) {
   const f = Math.cos(a), radius = .0643 - .0034 * t + .0014 * Math.sin(t * Math.PI)
@@ -65,9 +73,13 @@ for (let i = 0; i < attr.count; i++) {
 }
 lock.computeVertexNormals()
 const locks = [
-  [-.030,.046,.013,.018,.025,.024,.02], [-.009,.047,.008,.023,.028,.028,-.68],
-  [.026,.041,.001,.027,.028,.026,-.96], [-.044,.032,-.006,.017,.022,.022,.74],
-  [-.020,.035,-.031,.022,.023,.020,.55], [.024,.034,-.033,.022,.023,.020,-.68],
+  // front row, seen over the band: tips flick up and to his left
+  [-.036,.046,.022,.022,.019,.022,.45], [-.008,.053,.023,.025,.021,.023,-.15],
+  [.022,.050,.020,.024,.020,.022,-.70], [.045,.039,.010,.017,.017,.020,-1.05],
+  // crown and back: a tousled mop
+  [-.050,.034,-.004,.017,.019,.020,.95], [-.024,.058,-.006,.024,.023,.025,.30],
+  [.006,.062,-.010,.025,.023,.025,-.35], [.030,.054,-.016,.023,.022,.023,-.85],
+  [-.030,.042,-.036,.020,.022,.020,.70], [.024,.042,-.038,.020,.022,.020,-.70],
 ]
 // Bevelled folded cloth, broad at the hem and gathered where it enters the knot.
 const clothShape = new THREE.Shape()
@@ -86,14 +98,16 @@ function Headwear({ set }) {
     <M geo={bandEdge} mat={cel(cream)} outline={false} />
     {[-1,1].map(s => <React.Fragment key={s}>
       <M geo={star} mat={cel(charcoal)} outline={false} position={bandPoint(s*.41,.51)} rotation={[-.13,s*.41,0]} />
-      <Oval color={hair} position={[s*.054,-.012,.020]} rotation={[-.18,0,s*.09]} scale={[.0068,.015,.009]} outline={false} />
+      <Oval color={hair} position={surface(s*1.27,-.013,-.0035)} rotation={[0,s*1.27,s*.05]} scale={[.0145,.0185,.0045]} outline={false} />
+      <Oval color={cream} position={[s*.021,-.004,-.076]} rotation={[.12,s*.55,s*.20]} scale={[.023,.0145,.009]} />
       <Oval color={skin} position={[s*.058,-.029,-.001]} rotation={[0,s*.3,0]} scale={[.012,.015,.010]} />
       <Oval color="#e6a177" outline={false} position={[s*.064,-.029,.005]} scale={[.0055,.009,.004]} />
-      <Oval color={hair} position={[s*.012,-.034,faceZ(.009,-.034)+.001]} rotation={[0,s*.13,-s*.25]} scale={[.0145,.008,.0078]} outline={false} />
-      <M geo={tie} mat={cel(cream)} position={[s*.003,-.015,-.067]} rotation={[.29,0,s*.56]} scale={[1.2,1,.9]} />
+      <Oval color={hair} position={[s*.0118,-.0345,faceZ(.010,-.0345)+.0015]} rotation={[0,s*.18,-s*.30]} scale={[.0150,.0095,.0085]} outline={false} />
+      <Oval color={hair} position={[s*.0235,-.0405,faceZ(.022,-.040)+.0005]} rotation={[0,s*.4,-s*.6]} scale={[.0065,.0075,.0055]} outline={false} />
+      <M geo={tie} mat={cel(cream)} position={[s*.004,-.013,-.068]} rotation={[.22,0,s*.34]} scale={[1.25,1.3,1.7]} />
     </React.Fragment>)}
-    <Oval color={cream} position={[0,-.014,-.064]} scale={[.011,.010,.009]} />
-    <Oval color="#f2aa76" outline={false} position={[0,-.026,faceZ(0,-.026)+.003]} scale={[.010,.007,.0075]} />
+    <Oval color={cream} position={[0,-.008,-.070]} scale={[.0085,.0095,.0075]} />
+    <Oval color="#f0a46f" position={[0,-.0255,faceZ(0,-.0255)+.0045]} scale={[.0105,.0088,.0092]} />
   </Merge></group>
 }
 
@@ -115,13 +129,13 @@ function Coat() {
     <M geo={placket} mat={cel(fold)} outline={false} />
     {[-1,1].map(s => <React.Fragment key={s}>
       {[.037,.005,-.029].map(y => <Oval key={y} color={charcoal} position={coatPoint(s*.025,y)} scale={[.006,.006,.0035]} outline={false} />)}
-      <M geo={tie} mat={cel(sash)} position={[s*.003,-.061,.085]} rotation={[-.04,0,s*.31]} scale={[1.05,1.33,1]} />
+      <M geo={tie} mat={cel(sash)} position={[s*.003,-.061,.085]} rotation={[-.04,0,s*.27]} scale={[1.15,1.55,1]} />
     </React.Fragment>)}
     <M geo={belt} mat={cel(sash)} position={[0,0,.004]} scale={[1,1,.81]} />
-    <Oval color={sash} position={[0,-.058,.087]} scale={[.009,.009,.006]} />
+    <Oval color={sash} position={[0,-.0575,.088]} scale={[.0105,.0095,.0065]} />
   </>
 }
-const sleeve = lathe([[.024,-.081],[.029,-.080],[.029,-.065],[.026,-.062],[.027,-.044],[.029,-.019],[.026,.001],[.018,.007],[.001,.010]])
+const sleeve = lathe([[.024,-.083],[.0305,-.0825],[.0325,-.077],[.0322,-.067],[.0300,-.0645],[.0255,-.0625],[.0262,-.060],[.027,-.044],[.029,-.019],[.026,.001],[.018,.007],[.001,.010]])
 const outsole = lathe([[.001,-.014],[.032,-.014],[.035,-.012],[.035,-.006],[.032,-.004],[.001,-.004]])
 const strap = tube([[-.030,-.003,.015],[-.023,.005,.020],[-.009,.013,.023],[.004,.014,.025],[.020,.010,.020],[.031,-.003,.013]],.0048)
 function Sandal() {
