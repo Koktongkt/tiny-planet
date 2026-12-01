@@ -810,3 +810,12 @@ Golden reference: [`ref/daikichi-golden-turnaround.png`](ref/daikichi-golden-tur
 - **Moustache:** fatter lobes with a curled-down end on each side.
 - **Coat:** a rolled cuff with a crease above it on each short sleeve. The sash knot is bigger and its tails reach nearer the hem.
 - Draw calls unchanged (20).
+
+### Daikichi — KT notes on the polish pass
+
+Sheet: [`ref/daikichi-polish-pass-2.jpg`](ref/daikichi-polish-pass-2.jpg) (golden reference / last pass / this pass). Liner ladder: [`ref/daikichi-liner-ladder.png`](ref/daikichi-liner-ladder.png).
+
+1. **Hair less spiky:** the tuft tips are blunter (tip taper `1.28 - .66t` across, `1 - .36t` deep; was `.83` / `.5`, and the tip bend `1.05t²`, was `1.22t²`), and every tuft is 10% shorter.
+2. **Nose and moustache:** back to the previous draft (flat nose oval, one lobe per side). KT rejected the bigger bulb nose and fatter curled lobes as too big.
+3. **Fuller cheeks, jaw and chin:** the jaw shape changes to `cheek [0, -.028, .012, .060, .037, .041, .018]` (was y -.026, radii .055/.033/.038, blend .015). The ears move out to x .0615 so they stay clear of the fuller cheeks. The sideburns move back to angle 1.38, y -.009, so they sit beside the ear and not on the cheek.
+4. **Eye liner further down the outside:** new optional `featOff.linerDown` in `castFace.jsx` (shader arg `LD`, default 0, so other characters are unchanged) extends the outer liner stroke and its taper. Daikichi uses .2; the ladder shows 0, .1, .2 and .35.

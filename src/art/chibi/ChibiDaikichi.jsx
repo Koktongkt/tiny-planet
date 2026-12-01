@@ -6,7 +6,7 @@ import { CHEEK, MIDFACE, makeFace, makeHeadSDF } from './castFace.jsx'
 
 const skin = '#f3bf98', hair = '#39281f', cream = '#fff1dd', sash = '#b43a29'
 const charcoal = '#473b35', sole = '#372b25', fold = '#e2d1b9'
-const head = { headS: [1.02, .99, .98], cheek: [...CHEEK.slice(0, 3), .055, .033, .038, .015], midface: MIDFACE }
+const head = { headS: [1.02, .99, .98], cheek: [CHEEK[0], -.028, CHEEK[2], .060, .037, .041, .018], midface: MIDFACE }
 const headDistance = makeHeadSDF(head)
 function faceZ(x, y) {
   let z = .085
@@ -69,17 +69,17 @@ const lock = ball.clone()
 const attr = lock.attributes.position
 for (let i = 0; i < attr.count; i++) {
   const y = attr.getY(i), t = (y + 1) / 2
-  attr.setXYZ(i, attr.getX(i) * (1.28 - .83 * t) + 1.22 * t * t, y, attr.getZ(i) * (1 - .5 * t))
+  attr.setXYZ(i, attr.getX(i) * (1.28 - .66 * t) + 1.05 * t * t, y, attr.getZ(i) * (1 - .36 * t))
 }
 lock.computeVertexNormals()
 const locks = [
   // front row, seen over the band: tips flick up and to his left
-  [-.036,.046,.022,.022,.019,.022,.45], [-.008,.053,.023,.025,.021,.023,-.15],
-  [.022,.050,.020,.024,.020,.022,-.70], [.045,.039,.010,.017,.017,.020,-1.05],
+  [-.036,.046,.022,.022,.0171,.022,.45], [-.008,.053,.023,.025,.0189,.023,-.15],
+  [.022,.05,.02,.024,.018,.022,-.7], [.045,.039,.01,.017,.0153,.02,-1.05],
   // crown and back: a tousled mop
-  [-.050,.034,-.004,.017,.019,.020,.95], [-.024,.058,-.006,.024,.023,.025,.30],
-  [.006,.062,-.010,.025,.023,.025,-.35], [.030,.054,-.016,.023,.022,.023,-.85],
-  [-.030,.042,-.036,.020,.022,.020,.70], [.024,.042,-.038,.020,.022,.020,-.70],
+  [-.05,.034,-.004,.017,.0171,.02,.95], [-.024,.058,-.006,.024,.0207,.025,.3],
+  [.006,.062,-.01,.025,.0207,.025,-.35], [.03,.054,-.016,.023,.0198,.023,-.85],
+  [-.03,.042,-.036,.02,.0198,.02,.7], [.024,.042,-.038,.02,.0198,.02,-.7],
 ]
 // Bevelled folded cloth, broad at the hem and gathered where it enters the knot.
 const clothShape = new THREE.Shape()
@@ -98,16 +98,15 @@ function Headwear({ set }) {
     <M geo={bandEdge} mat={cel(cream)} outline={false} />
     {[-1,1].map(s => <React.Fragment key={s}>
       <M geo={star} mat={cel(charcoal)} outline={false} position={bandPoint(s*.41,.51)} rotation={[-.13,s*.41,0]} />
-      <Oval color={hair} position={surface(s*1.27,-.013,-.0035)} rotation={[0,s*1.27,s*.05]} scale={[.0145,.0185,.0045]} outline={false} />
+      <Oval color={hair} position={surface(s*1.38,-.009,-.0035)} rotation={[0,s*1.38,s*.05]} scale={[.0130,.0165,.0045]} outline={false} />
       <Oval color={cream} position={[s*.021,-.004,-.076]} rotation={[.12,s*.55,s*.20]} scale={[.023,.0145,.009]} />
-      <Oval color={skin} position={[s*.058,-.029,-.001]} rotation={[0,s*.3,0]} scale={[.012,.015,.010]} />
-      <Oval color="#e6a177" outline={false} position={[s*.064,-.029,.005]} scale={[.0055,.009,.004]} />
-      <Oval color={hair} position={[s*.0118,-.0345,faceZ(.010,-.0345)+.0015]} rotation={[0,s*.18,-s*.30]} scale={[.0150,.0095,.0085]} outline={false} />
-      <Oval color={hair} position={[s*.0235,-.0405,faceZ(.022,-.040)+.0005]} rotation={[0,s*.4,-s*.6]} scale={[.0065,.0075,.0055]} outline={false} />
+      <Oval color={skin} position={[s*.0615,-.029,-.001]} rotation={[0,s*.3,0]} scale={[.012,.015,.010]} />
+      <Oval color="#e6a177" outline={false} position={[s*.0675,-.029,.005]} scale={[.0055,.009,.004]} />
+      <Oval color={hair} position={[s*.012,-.034,faceZ(.009,-.034)+.001]} rotation={[0,s*.13,-s*.25]} scale={[.0145,.008,.0078]} outline={false} />
       <M geo={tie} mat={cel(cream)} position={[s*.004,-.013,-.068]} rotation={[.22,0,s*.34]} scale={[1.25,1.3,1.7]} />
     </React.Fragment>)}
     <Oval color={cream} position={[0,-.008,-.070]} scale={[.0085,.0095,.0075]} />
-    <Oval color="#f0a46f" position={[0,-.0255,faceZ(0,-.0255)+.0045]} scale={[.0105,.0088,.0092]} />
+    <Oval color="#f2aa76" outline={false} position={[0,-.026,faceZ(0,-.026)+.003]} scale={[.010,.007,.0075]} />
   </Merge></group>
 }
 
@@ -153,7 +152,7 @@ const cfg = {
   outfit:{ type:'jacket', skin, top:cream, bottom:charcoal, acc:cream, shoe:skin, bare:true, legHem:.033, shoeY:.020,
     sleeve:'short', faceFlat:1, skinEll:[0,skeleton.headC.y,skeleton.headC.z,.108,.103,.110] },
   ext:{ Hair:Headwear, Coat, Boot:Sandal, sleeveGeo:sleeve,
-    Face:makeFace({ kind:'daikichi', shape:head, fy0:-.058, eyeS:.76, blush:.70, featOff:{mouth:.008, mouthW:1.48, mouthH:1.18, brow:{width:.0075,color:hair}} }) },
+    Face:makeFace({ kind:'daikichi', shape:head, fy0:-.058, eyeS:.76, blush:.70, featOff:{mouth:.008, mouthW:1.48, mouthH:1.18, brow:{width:.0075,color:hair}, linerDown:.2} }) },
   walk:{ rate:7.1, stride:.43, knee:.49, bounce:.006, smooth:true, arm:.23, sway:.055, idle:'look' },
 }
 export function ChibiDaikichi({st,scale=1,res=52}) {
