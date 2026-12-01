@@ -9,10 +9,13 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { wind } from '../world.js'
 import { T, toon, q, INK_K } from '../common.jsx'
 import { PEOPLE } from '../peopleData.js'
-import { GhibliPerson, Character } from '../GhibliPerson.jsx'
-import { VILLAGERS } from '../villagers.js'
+import { GhibliPerson } from '../GhibliPerson.jsx'
 import { CAST_SCALE } from '../art/chibi/castScale.js'
 import { chibiDraftName, draftsEnabled } from '../art/chibi/drafts.js'
+import { kneadTableGeo, breadTableGeo, TABLE_GAP } from '../world/bakeryTables.js'
+// ?table=knead | bread: the baker's table in front of the character, at game scale (characters are 0.8 in the game, 1 here)
+const TABLE = { knead: kneadTableGeo, bread: breadTableGeo }[q.get('table')]
+function StudioTable() { const geo = useMemo(() => TABLE(), []), mat = useMemo(() => toon('#ffffff', { vertexColors: true }), []); return <group position={[0, 0, TABLE_GAP / 0.8]} rotation={[0, Math.PI, 0]} scale={1.25}><mesh geometry={geo} material={mat} /></group> }
 const PersonLazy = lazy(() => import('../people.jsx').then(m => ({ default: m.Person })))
 const Person = (p) => <Suspense fallback={null}><PersonLazy {...p} /></Suspense>
 const GhibliPersonV1 = lazy(() => import('../GhibliPersonV1.jsx').then(m => ({ default: m.GhibliPersonV1 })))
@@ -26,7 +29,6 @@ const DRAFTS = draftsEnabled(location.search)
 const draftId = chibiDraftName(q.get('char'), location.search)
 const CAST = DRAFTS && q.has('cast') // her + draft Fuku, Hoshino and Ishi; &cast=all: her and the whole cast at their game sizes (castScale.js)
 const ALL = q.get('cast') === 'all'
-const KIKO = VILLAGERS.find(v => v.name === 'baker')
 const SEQ = q.get('seq'), seqT = { t: 0, yaw: 0 }
 if (typeof window !== 'undefined') window.__seqT = seqT
 const ANGLES = { front: 0, three: 0.75, side: Math.PI / 2, back: Math.PI }
@@ -80,12 +82,13 @@ function Studio() {
     <mesh rotation={[-Math.PI / 2, 0, 0]} material={useMemo(() => toon('#efe6d2'), [])}><circleGeometry args={[1.6, 48]} /></mesh>
     {!CAST && (compare ? (SPRITE ? [[-0.25, 'new'], [0.25, 'sprite']] : [[-0.25, 'old'], [0.25, 'new']]) : [[0, q.has('old') ? 'old' : SPRITE ? 'sprite' : 'new']]).map(([x, k]) => <group key={k} position={[x, 0.001, 0]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]}><circleGeometry args={[0.09, 32]} /><meshBasicMaterial color="#000" transparent opacity={0.12} depthWrite={false} /></mesh>
+      {TABLE && k !== 'old' && <StudioTable />}
       {k === 'old' && CHIBI ? <GhibliPerson st={stOld} /> : k === 'old' ? (NEWCHAR ? <Suspense fallback={null}><GhibliPersonV1 st={stOld} /></Suspense> : <Person cfg={PEOPLE[0]} st={stOld} />) : k === 'sprite' ? <Suspense fallback={null}><SpritePerson st={stNew} /></Suspense> : CHIBI && draftId ? <Suspense fallback={null}><ChibiVillagerDraft name={draftId} st={stNew} scale={1} res={72} />{faceBuilderPreviewId && <FaceBuilderReady />}</Suspense> : CHIBI ? <Suspense fallback={null}><ChibiHer st={stNew} />{faceBuilderPreviewId && <FaceBuilderReady />}</Suspense> : <GhibliPerson st={stNew} />}
     </group>)}
     {CAST && <group>
-      {(ALL ? ['hana', 'fuku', 'her', 'ishi', 'hoshino', 'kiko', 'daikichi', 'gonta'].map((n, i) => [n, (i - 3.5) * 0.36]) : q.get('cast') === 'gonta' ? [['her', -0.2], ['gonta', 0.2]] : [['her', -0.57], ['fuku', -0.19], ['hoshino', 0.19], ['ishi', 0.57]]).map(([name, x]) => <group key={name} position={[x, 0.001, 0]}>
+      {(ALL ? ['hana', 'fuku', 'her', 'ishi', 'hoshino', 'kiko', 'daikichi', 'gonta'].map((n, i) => [n, (i - 3.5) * 0.36]) : q.get('cast') === 'trio' ? [['her', -0.3], ['kiko', 0], ['gonta', 0.3]] : q.get('cast') === 'gonta' ? [['her', -0.2], ['gonta', 0.2]] : [['her', -0.57], ['fuku', -0.19], ['hoshino', 0.19], ['ishi', 0.57]]).map(([name, x]) => <group key={name} position={[x, 0.001, 0]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]}><circleGeometry args={[0.09, 32]} /><meshBasicMaterial color="#000" transparent opacity={0.12} depthWrite={false} /></mesh>
-        {name === 'her' ? <Suspense fallback={null}><ChibiHer st={stNew} /></Suspense> : name === 'kiko' ? <Character cfg={KIKO} st={stNew} scale={CAST_SCALE.kiko} res={52} /> : <Suspense fallback={null}><ChibiVillagerDraft name={name} st={stNew} scale={ALL ? CAST_SCALE[name] : name === 'gonta' ? +(q.get('gscale') || 1) : 1} res={72} /></Suspense>}
+        {name === 'her' ? <Suspense fallback={null}><ChibiHer st={stNew} /></Suspense> : <Suspense fallback={null}><ChibiVillagerDraft name={name} st={stNew} scale={name === 'kiko' ? 0.8 /* x BAKER_SIZE inside, as in the game */ : ALL ? CAST_SCALE[name] : name === 'gonta' ? +(q.get('gscale') || (q.get('cast') === 'trio' ? 1.06 : 1)) : 1} res={72} /></Suspense>}
       </group>)}
     </group>}
   </>

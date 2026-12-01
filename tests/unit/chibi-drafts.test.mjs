@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { VILLAGERS } from '../../src/villagers.js'
-import { chibiDraftName, draftsEnabled } from '../../src/art/chibi/drafts.js'
+import { chibiDraftName, draftsEnabled, chibiLiveName } from '../../src/art/chibi/drafts.js'
 
 const src = (p) => fs.readFileSync(new URL('../../src/' + p, import.meta.url), 'utf8')
 
@@ -34,7 +34,12 @@ test('default game villagers do not use the draft Fuku or Hoshino looks', () => 
   assert.equal(chibiDraftName('cook', ''), null)
   assert.equal(chibiDraftName('cook', '?dev=chibi-drafts'), 'daikichi')
   assert.equal(chibiDraftName('daikichi', '?view=charstudio&dev=chibi-drafts'), 'daikichi')
-  assert.equal(chibiDraftName('baker', '?dev=chibi-drafts'), null)
+  assert.equal(chibiDraftName('baker', '?dev=chibi-drafts'), 'kiko')
+  assert.equal(chibiDraftName('kiko', '?dev=chibi-drafts'), 'kiko')
+  assert.equal(chibiDraftName('baker', ''), null)
+  // Kiko is live (KT approved her look): the game's baker is her without any flag; the others stay drafts
+  assert.equal(chibiLiveName('baker'), 'kiko')
+  for (const n of ['grandma', 'scholar', 'grandpa', 'cook', 'kid']) assert.equal(chibiLiveName(n), null, n)
   assert.equal(chibiDraftName('fuku', '?dev=chibi-drafts'), 'fuku')
   assert.equal(chibiDraftName('hoshino', '?dev=chibi-drafts'), 'hoshino')
   assert.equal(chibiDraftName('grandpa', ''), null)
@@ -52,6 +57,9 @@ test('the play path renders chibi Fuku and Hoshino (own lazy chunks), not the dr
   assert.match(app, /import\('\.\/art\/chibi\/ChibiFuku\.jsx'\)/)
   assert.match(app, /chibiGrandma\(w\) \? <ChibiFuku st=\{st\} scale=\{CAST_SCALE\.fuku\}/)
   assert.match(app, /NEWCHAR \? <Character cfg=\{w\.cfg\}/)
+  // Kiko ships: her own lazy chunk, at her size between her and Gonta (KT)
+  assert.match(app, /lazy\(\(\) => import\('\.\/art\/chibi\/ChibiKiko\.jsx'\)\)/)
+  assert.match(app, /chibiBaker\(w\) \? <ChibiKikoLazy st=\{st\}/)
   const lineup = src('debug/Lineup.jsx')
   assert.match(lineup, /chibi-drafts/)
   assert.match(src('debug/Studio.jsx'), /chibi-drafts/)
@@ -79,12 +87,11 @@ test('Hana ships in the game as a lazy chunk for the basket girl, and maps to he
 
 test('every villager size comes from castScale.js (KT heights against hers)', async () => {
   const { CAST_SCALE } = await import('../../src/art/chibi/castScale.js')
-  for (const k of ['hana', 'fuku', 'ishi', 'hoshino', 'kiko', 'daikichi', 'gonta']) assert.ok(CAST_SCALE[k] > 0.8 && CAST_SCALE[k] < 1.3, k)
-  assert.ok(CAST_SCALE.daikichi > CAST_SCALE.kiko, 'Daikichi (0.55) stands taller than Kiko (0.53)')
+  for (const k of ['hana', 'fuku', 'ishi', 'hoshino', 'daikichi', 'gonta']) assert.ok(CAST_SCALE[k] > 0.8 && CAST_SCALE[k] < 1.3, k)
   const app = src('App.jsx')
   assert.match(app, /<ChibiHana st=\{st\} scale=\{CAST_SCALE\.hana\}/)
   assert.match(app, /<ChibiDaikichi st=\{st\} scale=\{DAIKICHI_SCALE\}/)
   assert.match(src('npc/routines.js'), /export const DAIKICHI_SCALE = CAST_SCALE\.daikichi/)
-  assert.match(app, /scale=\{w\.cfg\.name === 'baker' \? KIKO_SCALE : 0\.8\}/) // Kiko (old look) at her own size, the others at 0.8
+  assert.match(app, /chibiBaker\(w\) \? <ChibiKikoLazy st=\{st\} scale=\{0\.8\}/) // Kiko's size is BAKER_SIZE (bakeryTables.js): her tables are built for it
   assert.match(src('debug/Studio.jsx'), /cast=all/)
 })

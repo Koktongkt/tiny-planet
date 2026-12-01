@@ -28,6 +28,8 @@ const f5 = (x) => x.toFixed(6)
 function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
   // off (Fuku): mouth / nose extra drop, eyeDx (eyes and brows further apart), brow { color, edge, width } (her own brows)
   const mDy = off.mouth ?? 0, mW = off.mouthW ?? 1, mH = off.mouthH ?? 1, nDy = off.nose ?? 0, eDx = off.eyeDx ?? 0, bw = off.brow
+  // (Kiko): browDy raises the brows, button paints a soft peach button nose with a darker underside instead of the dot
+  const bDy = off.browDy ?? 0, button = !!off.button
   const H = Math.round(W * (FY1 - FY0) / (2 * FX)), c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2
   const g = c.getContext('2d'), s = W / (2 * FX)
   const el = (x, y, rx, ry, a0 = 0, a1 = Math.PI * 2, ccw = false) => g.ellipse(x, y, rx, ry, 0, a0, a1, ccw)
@@ -38,7 +40,7 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
   ;['happy', 'focus', 'sleepy', 'excited'].forEach((name, k) => {
     const ox = (k % 2) * W, oy = Math.floor(k / 2) * H, X = (x) => ox + (x / FX * 0.5 + 0.5) * W, Y = (y) => oy + (1 - (y - FY0) / (FY1 - FY0)) * H
     g.save(); g.beginPath(); g.rect(ox, oy, W, H); g.clip(); g.lineCap = g.lineJoin = 'round'
-    const by = (name === 'excited' ? 0.0076 : name === 'sleepy' ? 0.0058 : name === 'focus' ? 0.0063 : 0.0066) + 0.0004 * FT + (fuku ? 0.0002 : 0)
+    const by = (name === 'excited' ? 0.0076 : name === 'sleepy' ? 0.0058 : name === 'focus' ? 0.0063 : 0.0066) + 0.0004 * FT + (fuku ? 0.0002 : 0) + bDy
     const arc = fuku ? (name === 'focus' ? 0.0024 : 0.0032) : (name === 'focus' ? 0.0020 : 0.0030)
     if (ishi) { // soft forehead lines above the brows and crinkles at the outer eye corners
       // two faint lines high on the forehead (sheet: ~0.2 H from the top), bending gently upward at the ends
@@ -88,8 +90,11 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
       shade.addColorStop(0.5, 'rgba(241,178,145,.32)')
       shade.addColorStop(1, 'rgba(205,132,108,.55)')
       g.fillStyle = shade; g.beginPath(); el(0, 0, 1, 1); g.fill(); g.restore()
-    } else if (!gonta && kind !== 'daikichi') { // gonta: a 3D knob nose (his hair mesh)
-      g.fillStyle = 'rgba(232,148,128,.9)'; g.beginPath(); el(X(0), Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10 - nDy), 0.0017 * s, 0.0011 * s); g.fill()
+    } else if (!gonta && kind !== 'daikichi') { // gonta: a 3D knob nose (his hair mesh); daikichi: a 3D nose
+      if (button) { const nx = X(0), ny = Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10 - nDy)
+        g.fillStyle = 'rgba(240,160,132,.45)'; g.beginPath(); el(nx, ny, 0.0033 * s, 0.0021 * s); g.fill()
+        g.strokeStyle = 'rgba(214,126,102,.55)'; g.lineWidth = 0.0007 * s; g.beginPath(); el(nx + 0.0003 * s, ny - 0.0002 * s, 0.0029 * s, 0.0018 * s, 0.25 * Math.PI, 0.90 * Math.PI); g.stroke()
+      } else { g.fillStyle = 'rgba(232,148,128,.9)'; g.beginPath(); el(X(0), Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10 - nDy), 0.0017 * s, 0.0011 * s); g.fill() }
     }
     const my = -0.0351 + FDY + 0.0008 * FT - 0.0014 * F10 - mDy + (gonta ? -0.0065 : 0)
     if (name === 'excited' || (kind === 'daikichi' && name === 'happy')) { const mouth = () => { g.beginPath(); g.moveTo(X(-0.0088 * mW), Y(my + 0.0032)); g.quadraticCurveTo(X(0), Y(my + 0.0042), X(0.0088 * mW), Y(my + 0.0032)); g.bezierCurveTo(X(0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0088 * mW), Y(my + 0.0032)); g.closePath() } // mH: depth scale (open-mouth height)
@@ -118,15 +123,17 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; return t
 }
 
-// BL: blush placement, DY: every feature this much lower (head frame), EDX: eyes further apart (Fuku),
-// LD (featOff.linerDown): carry the outer liner further down the outside of the eye (0 = the template), GL (featOff.glint): size of the white highlight dot (1 = the template)
-const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, LD = 0, GL = 1) => `uniform sampler2D map; uniform float uCellA, uCellB, uMix, uOpen, uSquint, uBlush, uBig, uLash, uArc; uniform vec2 uGaze; uniform vec3 uLight, uAmb; varying vec2 vUv;
+// BL: blush placement, DY: every feature this much lower (head frame), EDX: eyes further apart (Fuku), EDY: eyes higher (Kiko),
+// HL2: a small second catchlight low in the iris (0 = off), LD (featOff.linerDown): carry the outer liner further down the
+// outside of the eye (0 = the template), GL (featOff.glint): size of the white highlight dot (1 = the template)
+const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, EDY = 0, HL2 = 0, LD = 0, GL = 1) =>
+ `uniform sampler2D map; uniform float uCellA, uCellB, uMix, uOpen, uSquint, uBlush, uBig, uLash, uArc; uniform vec2 uGaze; uniform vec3 uLight, uAmb; varying vec2 vUv;
   vec4 cellTex(float k, vec2 u){ vec2 cl = vec2(mod(k, 2.), floor(k*.5)); return texture2D(map, vec2((cl.x + u.x)*.5, (1. - cl.y + u.y)*.5)); }
   float cov(float d){ return clamp(.5 - d/max(fwidth(d), 1e-7), 0., 1.); }
   float eSD(vec2 d, vec2 R){ vec2 q = d/R; float k = max(length(q), 1e-5); return (k - 1.)/max(length(q/(R*k)), 1e-5); }
   void over(inout vec4 c, vec3 col, float a){ c.rgb = col*a + c.rgb*(1. - a); c.a = a + c.a*(1. - a); }
   void eye(inout vec4 c, vec2 p, float sd){
-    vec2 E = vec2(sd*${f5(EYE.x + EDX)}, ${f5(EYE.y)}), R = vec2(${f5(EYE.rx)}, ${f5(EYE.ry)})*uBig;
+    vec2 E = vec2(sd*${f5(EYE.x + EDX)}, ${f5(EYE.y + EDY)}), R = vec2(${f5(EYE.rx)}, ${f5(EYE.ry)})*uBig;
     float o = uOpen, k = smoothstep(.1, .3, o), ry = R.y*max(o, .03);
     vec2 Es = vec2(E.x, E.y - R.y + ry), Rs = vec2(R.x, ry), d = p - Es;
     vec4 e = vec4(0.);
@@ -141,7 +148,7 @@ const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, LD = 
       float ga = rr < .45 ? mix(.85, .5, rr/.45) : mix(.5, 0., clamp((rr - .45)/.55, 0., 1.));
       over(e, ${lin(IRIS.glow)}, ga*aI*cov(eSD(p - G, vec2(.66*IR.x, .4*IR.y))));
       over(e, vec3(1.), aS*cov(length(p - I0 - vec2(.3*IR.x, .36*IR.y)) - R.x*${f5(.34 * GL)}));
-      over(e, ${lin('#3a221a')}, .28*cov(abs(dS) - .00025)*cov(yb - p.y));
+${HL2 ? `      over(e, vec3(1.), ${f5(HL2)}*aI*cov(length(p - I0 - vec2(-.34*IR.x, -.46*IR.y)) - R.x*.14));\n` : ''}      over(e, ${lin('#3a221a')}, .28*cov(abs(dS) - .00025)*cov(yb - p.y));
       vec2 q = vec2(-sd*d.x/Rs.x, -d.y/Rs.y); float th = atan(q.y, q.x); if (th > -.35) th -= 6.2831853;
       float u = (th + .35)/(-3.14159265 - .1), W = R.y*.2;
       float w = W*smoothstep(0., .16, u)*(1. - smoothstep(${f5(.6 + LD * .6)}, ${f5(1 + LD)}, u))*(.78 + .32*smoothstep(.25, .62, u));
@@ -285,12 +292,12 @@ const faceMat = (kind, fy1, fy0, bl, dy, off) => new THREE.ShaderMaterial({ tran
   uniforms: { map: { value: atlases[kind] || (atlases[kind] = drawFaces(TOUCH ? 640 : 1024, kind, fy1, fy0, off)) }, uCellA: { value: 0 }, uCellB: { value: 0 }, uMix: { value: 1 }, uOpen: { value: 1 }, uSquint: { value: 0 },
     uBlush: { value: 1 }, uBig: { value: 1 }, uLash: { value: 0 }, uArc: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLight: CEL_U.uLight, uAmb: CEL_U.uAmb },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-  fragmentShader: faceFS(fy1, fy0, bl, dy, off?.eyeDx ?? 0, off?.linerDown ?? 0, off?.glint ?? 1) })
+  fragmentShader: faceFS(fy1, fy0, bl, dy, off?.eyeDx ?? 0, off?.eyeDy ?? 0, off?.hl2 ?? 0, off?.linerDown ?? 0, off?.glint ?? 1) })
 
 /** Face component factory. kind: 'fuku' | 'hoshino' | 'ishi'. shape: { headS, cheek } when the head differs from the template. glasses: hex or falsy.
  *  wire: options for wireGlassesGeo (Hoshino's thin wire spectacles, replaces the plain rims). defaultSquint: 0..1 added to the life squint (crinkled lids). */
 /** Fuku's options: blushAt { dx, dy, dr } (moves / grows the blush), featDy (moves brows, eyes, nose, mouth and blush down by this
- *  much, head frame), featOff { mouth, mouthW (width scale), mouthH (open-mouth depth scale), nose, eyeDx, brow: { color, edge, width } } (see drawFaces), glassesGeo (her own frames;
+ *  much, head frame), featOff { mouth, mouthW (width scale), mouthH (open-mouth depth scale), nose, eyeDx, brow: { color, edge, width }, browDy, eyeDy, hl2, button } (see drawFaces), glassesGeo (her own frames;
  *  it must apply the same featDy). All default to the template. */
 export function makeFace({ kind, glasses: glassC, wire = null, defaultSquint = 0, blush = 1, shape, fy1, fy0, eyeS = 1, blushAt, featDy = 0, featOff, glassesGeo: ownGlasses, stubble } = {}) { // eyeS: eye size (1 = the template); stubble: { top, color, dark, flat } (a beard-shadow shell; flat: one even colour)
   const bl = blushAt ? { x: BLUSH.x + (blushAt.dx ?? 0), y: BLUSH.y + (blushAt.dy ?? 0), r: BLUSH.r * (blushAt.dr ?? 1) } : BLUSH
