@@ -44,6 +44,8 @@ const ChibiDaikichi = lazy(() => import('./art/chibi/ChibiDaikichi.jsx').then(m 
 const CookStove = lazy(() => import('./art/chibi/ChibiDaikichi.jsx').then(m => ({ default: m.CookStove })))
 const chibiCook = (w) => CHIBI && w.cfg.name === 'cook'
 const COOK_STOP = q.get('cookStop')
+// Kiko the baker (still the old look): drawn at 1.035 (was 0.8) so her head top is 0.53 (KT), measured with __heights()
+const KIKO_SCALE = 1.035
 import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark } from './boot.js'
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase, zoomActive } from './camInput.js'
@@ -428,7 +430,7 @@ function Walker({ w, i }) {
   const ready = useIdleSlot(i, `villager-${i}`), ref = useRef(), st = useMemo(() => ({ phase: rnd() * 6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
   const camera = useThree(s => s.camera)
   const L = useMemo(() => ({ clk: 0, pc: 0, cur: null, curF: new THREE.Vector3(), face: new THREE.Vector3() }), [])
-  const npc = useMemo(() => { const c = { key: w.key || w.cfg.name, w, obj: null, st, ready: false, h: chibiScholar(w) ? 0.425 * HOSHINO_SCALE /* his head top at scale 1 (studio cast: 0.98x hers) */ : 0.4 * (w.cfg.body?.H ?? 1) * (chibiGrandma(w) ? 1.2 : 1) }; NPCS.push(c); return c }, [])
+  const npc = useMemo(() => { const c = { key: w.key || w.cfg.name, w, obj: null, st, ready: false, h: chibiScholar(w) ? 0.425 * HOSHINO_SCALE /* his head top at scale 1 (studio cast: 0.98x hers) */ : chibiCook(w) ? 0.55 : NEWCHAR && w.cfg.name === 'baker' ? 0.53 : 0.4 * (w.cfg.body?.H ?? 1) * (chibiGrandma(w) ? 1.2 : 1) }; NPCS.push(c); return c }, [])
   useEffect(() => () => { const k = NPCS.indexOf(npc); if (k >= 0) NPCS.splice(k, 1) }, [])
   useFrame((_, rawDt) => {
     // touch: past SLEEP_DIST, skip this whole step and replay the gap on wake (see npc/sleep.js)
@@ -492,7 +494,7 @@ function Walker({ w, i }) {
     }
     L.placed = true
   })
-  return <group ref={ref}>{ready && <Suspense fallback={null}>{chibiGrandma(w) ? <ChibiFuku st={st} scale={1} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiBasket(w) ? <ChibiHana st={st} scale={1} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={0.995} /* her height (head top 0.434, KT): chibi villagers are not drawn at the old 0.8 */ /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />}<BootMark name={`villager-${i}`} /></Suspense>}</group>
+  return <group ref={ref}>{ready && <Suspense fallback={null}>{chibiGrandma(w) ? <ChibiFuku st={st} scale={1} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiBasket(w) ? <ChibiHana st={st} scale={1} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={0.995} /* her height (head top 0.434, KT): chibi villagers are not drawn at the old 0.8 */ /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={w.cfg.name === 'baker' ? KIKO_SCALE : 0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />}<BootMark name={`villager-${i}`} /></Suspense>}</group>
 }
 // the square's bench (one merged mesh, two seats): grandma all day, grandpa joins her in the evening
 function Bench() {

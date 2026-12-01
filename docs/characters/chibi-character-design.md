@@ -870,4 +870,4 @@ Sheet: [`ref/daikichi-jaw-width-compare.jpg`](ref/daikichi-jaw-width-compare.jpg
 
 ### Daikichi — in the game
 
-He ships for the `cook` walker (App.jsx) at scale 0.94, between Gonta and Kiko in height (KT). His clay stove stands at his stall in the square all day. The routine, the spots and the measurements are in [`chibi-animation-guide.md`](chibi-animation-guide.md) ("Daikichi in the game").
+He ships for the `cook` walker (App.jsx) at scale 1.095: head top 0.55, taller than her and just under Gonta (KT). Kiko the baker is now drawn so her head top is 0.53. His clay stove stands at his stall in the square all day. The routine, the spots and the measurements are in [`chibi-animation-guide.md`](chibi-animation-guide.md) ("Daikichi in the game").
