@@ -177,7 +177,7 @@ export const makeHeadSDF = ({ headS = [1, 1, 1], cranium = null, chin = null, lu
   return (x, y, z) => { const [cx, cy, cz, rx, ry, rz, k, jh] = cheek
     // optional 8th cheek value jh (Fuku): the jaw ellipsoid is stretched up by jh (straight sides, elliptical bottom)
     const jaw = (jx) => jh == null ? ell(x, y, z, jx, cy, cz, rx, ry, rz) : ell(x, y - Math.min(Math.max(y - cy, 0), jh), z, jx, cy, cz, rx, ry, rz)
-    let h = ell(x, y, z, 0, 0, 0, ...hr); for (const L of [cranium, chin, ...lumps]) if (L) { const [cy, cz, rx, ry, rz, k] = L; h = smin(h, ell(x, y, z, 0, cy, cz, rx, ry, rz), k) }
+    let h = ell(x, y, z, 0, 0, 0, ...hr); for (const L of [cranium, chin, ...lumps]) if (L) { const [cy, cz, rx, ry, rz, k, lx = 0] = L; h = smin(h, lx ? Math.min(ell(x, y, z, -lx, cy, cz, rx, ry, rz), ell(x, y, z, lx, cy, cz, rx, ry, rz)) : ell(x, y, z, 0, cy, cz, rx, ry, rz), k) } // optional 7th value lx: a mirrored pair at ±lx
     h = smin(h, Math.min(jaw(-cx), jaw(cx)), k)
     const fade = mfade * x * x
     for (const [my, mz, a, b, c, mk, r] of midface) h = smin(h, (r != null ? ocol(x, y, z, 0, my, mz, a, b, c, r) : ell(x, y, z, 0, my, mz, a, b, c)) + fade, mk)

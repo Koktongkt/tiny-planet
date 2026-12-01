@@ -337,7 +337,7 @@ export function spec(b = {}) {
   const hS = b.headS ?? [1, 1, 1]; S.headR = V3(0.068 * hd * hS[0], 0.0584 * hd * hS[1], 0.0648 * hd * hS[2]) // headS: optional skull radii scale (default = old)
   S.headC = V3(0, S.shY + 0.042 + S.headR.y - 0.014 * hc + (b.headUp ?? 0), 0.008 + 0.055 * hc) // headUp: optional lift of the head off the shoulders (default 0)
   if (b.cheek) { const [x, y, z, rx, ry, rz, k, jh] = b.cheek, s = 1.17 * hd; S.ck = [-1, 1].map(d => S.headC.clone().add(V3(d * x * s, y * s, z * s))).concat([V3(rx * s, ry * s, rz * s), k * s, jh == null ? null : jh * s]) } // round mochi cheeks (head-frame units); optional 8th value jh: the jaw stretched up by jh (straight sides, elliptical bottom)
-  S.cr = [b.cranium, b.chin, ...(b.lumps ?? [])].filter(Boolean).map(([y, z, rx, ry, rz, k]) => { const s = 1.17 * hd; return [S.headC.clone().add(V3(0, y * s, z * s)), V3(rx * s, ry * s, rz * s), k * s] }) // optional head lumps blended into the skull (head-frame units, shaded with it): cranium (a broader, taller crown), chin (a fuller lower face), lumps (any more)
+  S.cr = [b.cranium, b.chin, ...(b.lumps ?? [])].filter(Boolean).map(([y, z, rx, ry, rz, k, lx = 0]) => { const s = 1.17 * hd; return [S.headC.clone().add(V3(0, y * s, z * s)), V3(rx * s, ry * s, rz * s), k * s, lx * s] }) // optional 7th value lx: a mirrored pair at ±lx // optional head lumps blended into the skull (head-frame units, shaded with it): cranium (a broader, taller crown), chin (a fuller lower face), lumps (any more)
   if (b.midface) { const s = 1.17 * hd; S.mf = b.midface.map(([y, z, rx, ry, rz, k, r]) => [S.headC.clone().add(V3(0, y * s, z * s)), V3(rx * s, ry * s, rz * s), k * s, r == null ? null : r * s]); S.mfFade = (b.midfaceFade ?? 0) / s } // optional mid-face shapes (head-frame units): ellipsoids, or oval columns when an edge radius r is given; the nose in profile
   S.armA = b.armA ?? 0.6 + 0.3 * Math.max(0, gw - 1)
   const ar = 0.85 + 0.15 * gw
@@ -359,13 +359,13 @@ export function spec(b = {}) {
   S.top = S.headC.y + S.headR.y
   specCache.set(key, S); return S
 }
-const _jp = new THREE.Vector3()
+const _jp = new THREE.Vector3(), _lp = new THREE.Vector3()
 function core(S, p) {
   let d = smin(ell(p, ...S.belly), ell(p, ...S.chest), 0.03)
   d = smin(d, cap(p, S.neck[0], S.neck[1], S.neck[2], S.neck[3]), 0.02)
   if (S.skirt) { const [y0, r0, y1, r1] = S.skirt, q = Math.hypot(p.x, p.z / 0.86), h = Math.min(1, Math.max(0, (p.y - y0) / (y1 - y0))), r = r0 + (r1 - r0) * h
     const sk = Math.max(q - r, y1 - p.y, p.y - y0 - 0.02) ; d = smin(d, sk, 0.025) }
-  let h = ell(p, S.headC, S.headR); for (const [c, r, k] of S.cr) h = smin(h, ell(p, c, r), k); if (S.ck) { const jaw = (c) => S.ck[4] == null ? ell(p, c, S.ck[2]) : ell(_jp.set(p.x, p.y - Math.min(Math.max(p.y - c.y, 0), S.ck[4]), p.z), c, S.ck[2]); h = smin(h, Math.min(jaw(S.ck[0]), jaw(S.ck[1])), S.ck[3]) }
+  let h = ell(p, S.headC, S.headR); for (const [c, r, k, lx] of S.cr) h = smin(h, lx ? Math.min(ell(_lp.set(p.x + lx, p.y, p.z), c, r), ell(_lp.set(p.x - lx, p.y, p.z), c, r)) : ell(p, c, r), k); if (S.ck) { const jaw = (c) => S.ck[4] == null ? ell(p, c, S.ck[2]) : ell(_jp.set(p.x, p.y - Math.min(Math.max(p.y - c.y, 0), S.ck[4]), p.z), c, S.ck[2]); h = smin(h, Math.min(jaw(S.ck[0]), jaw(S.ck[1])), S.ck[3]) }
   if (S.mf) { const fade = S.mfFade * (p.x - S.headC.x) ** 2; for (const [c, r, k, rr] of S.mf) h = smin(h, (rr == null ? ell(p, c, r) : ocol(p, c, r, rr)) + fade, k) } // midfaceFade: recede away from the centre line (profile unchanged)
   return smin(d, h, 0.012)
 }

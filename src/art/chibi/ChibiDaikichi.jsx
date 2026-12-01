@@ -7,10 +7,12 @@ import { CHEEK, MIDFACE, makeFace, makeHeadSDF } from './castFace.jsx'
 const skin = '#f3bf98', hair = '#39281f', cream = '#fff1dd', sash = '#b43a29'
 const charcoal = '#473b35', sole = '#372b25', fold = '#e2d1b9'
 const CHIN = [-.052, .008, .044, .014, .038, .012] // KT: step B (A: [-.050, .008, .042, .012, .036, .012], C: [-.054, .008, .046, .016, .040, .012])
+// rounded meat on both jaws, below the ears (a mirrored pair, 7th value = x)
+const JAW = [-.042, .000, .023, .016, .028, .012, .030] // ladder step 2 (1: rx .020; 3: rx .026; 4: rx .030, ry .018, rz .030)
 const HEAD_UP = .0114 // lifts the head by the chin's extra drop (B .007 head frame x 1.17 x head 1.39), so the chin rests on the collar (C: .0179)
 const head = { headS: [1.02, .99, .98], cheek: [...CHEEK.slice(0, 3), .055, .033, .038, .015],
   // fuller jaw to chin, added downwards and no wider than the jaw (KT)
-  lumps: [CHIN], midface: MIDFACE }
+  lumps: [CHIN, JAW], midface: MIDFACE }
 const headDistance = makeHeadSDF(head)
 function faceZ(x, y) {
   let z = .085

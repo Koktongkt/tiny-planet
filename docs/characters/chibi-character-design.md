@@ -837,3 +837,11 @@ Ladder: [`ref/daikichi-chin-ladder.png`](ref/daikichi-chin-ladder.png) (previous
 ### Daikichi — chin step B, resting on the collar
 
 Sheet: [`ref/daikichi-chin-lift.png`](ref/daikichi-chin-lift.png). KT chose B or C over A, but in both the chin sank into the coat collar and was cut flat. The fix lifts the head (body `headUp`) by exactly the chin's extra drop, so the chin bottom stays where the previous face's was and the fuller chin rounds off above the collar. No neck shows. Committed: B, `CHIN [-.052, .008, .044, .014, .038, .012]` with `HEAD_UP .0114` (.007 head frame x 1.17 x head 1.39). C is `[-.054, .008, .046, .016, .040, .012]` with `HEAD_UP .0179`.
+
+### Daikichi — rounded meat on both jaws
+
+Ladder: [`ref/daikichi-jaw-ladder.png`](ref/daikichi-jaw-ladder.png) (chin B without jaw meat, then steps 1-4; front, 3/4, side).
+
+On top of chin B, a mirrored pair of small ellipsoids rounds out each jaw corner below the ear: `JAW [-.042, .000, rx, .016, .028, .012, .030]`. Head lumps take a new optional 7th value `lx` that makes a mirrored pair at ±lx, in both `makeHeadSDF` (`castFace.jsx`) and the body SDF (`GhibliPerson.jsx`). Without it a lump stays centred, so other characters are unchanged. Steps: 1 rx .020, 2 rx .023, 3 rx .026, 4 rx .030 / ry .018 / rz .030. Step 4 starts to look square. Committed for now: step 2, waiting for KT's pick.
+
+Pitfall: do not fake "no lump" with a near-zero radius. It breaks the SDF scale and draws seams on the face; leave the lump out instead.
