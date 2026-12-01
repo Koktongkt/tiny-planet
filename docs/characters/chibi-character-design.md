@@ -876,7 +876,7 @@ He ships for the `cook` walker (App.jsx) at scale 1.095: head top 0.55, taller t
 
 Lineup: [`ref/cast-lineup-heights.jpg`](ref/cast-lineup-heights.jpg) (`?view=charstudio&dev=chibi-drafts&cast=all`: her and the whole cast at their game sizes).
 
-Every villager's game size now lives in one place, `src/art/chibi/castScale.js` (`CAST_SCALE`). App.jsx, routines.js and the studio lineup all read it.
+Every chibi villager's game size now lives in one place, `src/art/chibi/castScale.js` (`CAST_SCALE`), except Kiko's: her tables are built for her size, so hers stays `BAKER_SIZE` in `world/bakeryTables.js`. App.jsx, routines.js and the studio lineup read them.
 
 | | head top | scale | |
 |---|---|---|---|
@@ -884,7 +884,7 @@ Every villager's game size now lives in one place, `src/art/chibi/castScale.js` 
 | Fuku | 0.50 | 0.99 | KT |
 | her | 0.51 | 1 | reference |
 | Ishi | 0.51 | 1.014 | KT: her height |
-| Kiko (baker, old look) | 0.53 | 1.006 | KT (was 0.8 like the other old villagers) |
+| Kiko | 0.53 | `BAKER_SIZE` 1.46 (×0.8) | KT: her chibi look from main; her size lives in `world/bakeryTables.js` with her tables (was 1.42) |
 | Hoshino | 0.545 | 1.1 | unchanged |
 | Daikichi | 0.55 | 1.095 | KT |
 | Gonta | 0.60 | 1.06 | unchanged |

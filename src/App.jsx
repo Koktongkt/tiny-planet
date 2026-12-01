@@ -746,7 +746,7 @@ function loadGame() {
     if (at === 'cook') { // debug spot: in the square in front of Daikichi's stall, facing it (cookD = distance, cookA = angle round)
       const n = COOK.n.clone().addScaledVector(COOK.fwd.clone().applyAxisAngle(COOK.n, +(q.get('cookA') || 0)), +(q.get('cookD') || 0.55) / R).normalize(), f = COOK.n.clone().sub(n)
       P.n.copy(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize())
-      const decor = [...Object.values(SPOTS).filter(v => v && v.isVector3), ...Array.from({ length: 11 }, (_, k) => SPOTS.laundryA.clone().lerp(SPOTS.laundryB, k / 10).normalize())] // the decor spots and the laundry line
+      const decor = [...Object.values(SPOTS).filter(v => v && v.isVector3), ...Array.from({ length: 11 }, (_, k) => SPOTS.laundryA.clone().lerp(SPOTS.laundryB, k / 10).normalize()), ...BAKERY_TABLES.map(t => t.n), OVEN, STALL] // the decor spots, the laundry line, Kiko's tables and work spots
       const clear = (x) => ({ blocked: spotBlocked(x), collider: Math.min(...OLD_COLLIDERS.map(c => (x.angleTo(c.n) - c.r) * R)), house: Math.min(...HOUSES.map(h => h.angleTo(x))) * R, path: distToCurve(x, pathDir, 140) * R, decor: Math.min(...decor.map(v => v.angleTo(x))) * R })
       window.__cookSpots = () => Object.fromEntries(['n', 'stove', 'tout', 'strollA', 'strollB'].map(k => [k, Object.fromEntries(Object.entries(clear(COOK[k])).map(([a, v]) => [a, typeof v === 'number' ? +v.toFixed(2) : v]))]))
       window.__cookFind = (d0 = 0.35, d1 = 0.85) => { const out = [] // clear cook spots round the square: him, his stove ahead of him (toward the square) and room out front

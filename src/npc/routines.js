@@ -79,11 +79,11 @@ function hanaPlan() {
 // ChibiDaikichi.jsx times the scale he is drawn at, so his wok lands on its ring.
 export const DAIKICHI_SCALE = CAST_SCALE.daikichi // head top 0.55 in the game (KT)
 // Spots checked clear of houses, colliders and the path with ?at=cook: __cookSpots() / __cookFind() (and away from the
-// bench, the chat spot, the oven, the bakery, the laundry line and Hana's square spots)
-export const COOK = (() => { const n = sqSpot(0.4, 4.0), f = SQ.clone().sub(n), nn = n.clone(); f.addScaledVector(nn, -f.dot(nn)).normalize()
+// bench, the chat spot, Kiko's tables and work spots, the laundry line and Hana's square spots)
+export const COOK = (() => { const n = sqSpot(0.3, 5.85), f = SQ.clone().sub(n), nn = n.clone(); f.addScaledVector(nn, -f.dot(nn)).normalize()
   const stove = n.clone().addScaledVector(f, 0.205 * DAIKICHI_SCALE / R).normalize()
   const side = new THREE.Vector3().crossVectors(nn, f).normalize()
-  const tout = n.clone().addScaledVector(f, 0.24 / R).addScaledVector(side, 0.36 / R).normalize() // out front, beside the stove
+  const tout = n.clone().addScaledVector(f, 0.24 / R).addScaledVector(side, -0.36 / R).normalize() // out front, beside the stove (the path side is too close)
   return { n, fwd: f, stove, tout, strollA: sqSpot(0.45, 1.05), strollB: sqSpot(0.65, 0.75) } })()
 function cookPlan() {
   const cook = (dur) => A(COOK.n, COOK.stove, 'cook', { dur, stage: 'cook', snap: true })
