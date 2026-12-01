@@ -412,3 +412,29 @@ She no longer walks the loop path all day. `routines.js` gives her a day plan (a
 - **Sitting:** after 24 s at a spot the life layer sits her down on the grass to rest (`sitAfter 24`).
 - **Greeting:** this also fixes it in the game. It used to be cut off the next frame, because stopping for it set the 'look' activity, which counted as busy.
 - **Checked in the game:** stays → her moves fire (look, hum…) → she walks to her next spot, waving at a villager she passes. `window.__hanaDbg()` shows her activity, idle time and current move. Headless software rendering runs the game about 7× slower than real time, so watch for a few minutes.
+
+## Daikichi (motion pass 1): fiery, passionate, loud noodle cook (list approved by KT)
+
+Review sheet: [`ref/daikichi-motion-pass1.jpg`](ref/daikichi-motion-pass1.jpg) · clip: [`ref/daikichi-motion-pass1.mp4`](ref/daikichi-motion-pass1.mp4) (cook, welcome at the station, laugh at the station, then welcome and laugh away from it).
+
+- **Code:** his own poses are in `src/art/chibi/daikichiActs.js`. They run after `lifeStep` and add to the same bones (the same pattern as Hana and Hoshino). The props (wok station, wok, spatula) are in `ChibiDaikichi.jsx` (`Gear`), mounted through portals into his bone tree.
+- **Profile:** `DAIKICHI_MOTION` in `motion.js` (`lively 1.1`, `fidgetEvery [2, 5]`). It has a new `station` list: what he picks at his wok (mostly `cook`).
+- **Studio:** `?view=charstudio&dev=chibi-drafts&char=daikichi` (the station is on; `&station=0` turns it off), with these hooks:
+  - `window.__daikichiDo('cook' | 'welcome' | 'laugh')` plays a move;
+  - `window.__daikichiGreet()` triggers the welcome;
+  - `window.__daikichiStation(true | false)` turns the station on or off.
+- **Shop:** later (KT). The station only shows in the studio for now; the game's cook walker is unchanged.
+
+| Move | s | What it shows |
+|---|---|---|
+| station | | A clay charcoal stove (a tall shichirin with iron bands, a wok ring and a glowing draft window) stands in front of him. His left hand keeps hold of the wok handle the whole time, and his right holds a wok spatula over the bowl. Between moves: a slow idle stir, eyes on the wok, a focused face. |
+| `cook` | 7.0 | An energetic stir-fry. The left hand shakes the wok back and forth (3.2 Hz). Every beat (1.35 s) brings a toss: the wok pulls back and tips up, the noodles and vegetables fly up and land back in, and the flame roars. The spatula works in quick circles. Knees bounce, the head bobs in time, and he shouts on each toss (the excited face) with fierce focus in between. |
+| `welcome` | 2.8 | The player comes near (`st.greetN` bumps). He leans in and throws his right fist up high and out to his side, clear of his face (at the station, the spatula goes up with it). Then he pumps it twice with a big open-mouthed shout. Away from the station, the other fist comes up at his side. |
+| `laugh` | 3.2 | A belly laugh: a hand on his belly (both hands away from the station; at the station his left stays on the wok), shoulders bouncing, the body rocking, eyes squeezed into ^ (laugh face, `L.arc`), mouth wide open. |
+
+Found while building these:
+
+- **The wok is not on a bone.** `daikichiPost` places it after `lifePost` each frame. Its handle end goes in his left hand (an empty `dkHandL` on the forearm), it turns toward the stove, and it pitches so the bowl rides on the ring. The shakes and tosses come from his arm and stay attached however the arm moves. Tilting the bowl 0.5 rad on the toss stood it nearly on end; 0.22 reads as a flick.
+- **Props mount a frame or two after the body.** The prop lookup caches only once every prop is found; caching the first, empty lookup lost them for good.
+- **Raised arms go out to his side, not up the middle.** Straight up (`upR.z` inward), the fist and spatula crossed his face.
+- **Draw calls:** 20 without the station, 31 with it (stove, flame, glow, wok, food, spatula). The station is a set piece, so it does not count against the 22 per character.
