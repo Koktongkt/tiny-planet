@@ -819,3 +819,10 @@ Sheet: [`ref/daikichi-polish-pass-2.jpg`](ref/daikichi-polish-pass-2.jpg) (golde
 2. **Nose and moustache:** back to the previous draft (flat nose oval, one lobe per side). KT rejected the bigger bulb nose and fatter curled lobes as too big.
 3. **Fuller cheeks, jaw and chin:** the jaw shape changes to `cheek [0, -.028, .012, .060, .037, .041, .018]` (was y -.026, radii .055/.033/.038, blend .015). The ears move out to x .0615 so they stay clear of the fuller cheeks. The sideburns move back to angle 1.38, y -.009, so they sit beside the ear and not on the cheek.
 4. **Eye liner further down the outside:** new optional `featOff.linerDown` in `castFace.jsx` (shader arg `LD`, default 0, so other characters are unchanged) extends the outer liner stroke and its taper. Daikichi uses .2; the ladder shows 0, .1, .2 and .35.
+
+### Daikichi — face shape back, jowls below the ears, smaller eye highlight
+
+Sheet: [`ref/daikichi-polish-pass-3.jpg`](ref/daikichi-polish-pass-3.jpg).
+
+- **Face shape:** KT wanted the previous face shape back, with the extra rounded meat only from below the ears down. The cheek returns to `[...CHEEK.slice(0, 3), .055, .033, .038, .015]` and the ears to x .058. One wide, low jowl ellipsoid is added through `makeHeadSDF` lumps: `[-.036, .004, .053, .020, .044, .012]` (centre y, z; radii x, y, z; blend). The upper face and cheeks are unchanged. The lower face widens under the ears and rounds into the chin. KT rejected the fuller-cheek version from the pass before.
+- **Eye highlight:** new optional `featOff.glint` in `castFace.jsx` (shader arg `GL`, default 1, so other characters are unchanged) scales the white highlight dot. Daikichi uses .7.
