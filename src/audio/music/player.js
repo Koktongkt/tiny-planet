@@ -72,10 +72,12 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
     if (!track) return
     const controller = new AbortController()
     const request = recording = { controller, buffer: null, failed: false, gain: 10 ** (track.gainDb / 20) }
-    fetch(track.url, { signal: controller.signal }).then(res => {
+    const fetchDecode = () => fetch(track.url, { signal: controller.signal }).then(res => {
       if (!res.ok) throw new Error(`Music request failed (${res.status})`)
       return res.arrayBuffer()
-    }).then(data => ctx.decodeAudioData(data)).then(buffer => {
+    }).then(data => ctx.decodeAudioData(data))
+    const pre = track.take && track.take() // decoded ahead of time (ambient.js preloadMusic); falls back to a fresh fetch
+    ;(pre ? pre.catch(fetchDecode) : fetchDecode()).then(buffer => {
       if (recording === request) request.buffer = buffer
     }).catch(() => { if (recording === request) request.failed = true })
   }
@@ -172,7 +174,7 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
       if (recording && !track && !recording.failed) return
       if (!cur && !track) { need(instsFor(id), true); if (staged && !ready(id)) return }
       if (cur) { fadeOut(cur, now); cur = deck(id, now + 0.35, XF, track) }
-      else cur = deck(id, now + 0.25, 3.5, track)
+      else cur = deck(id, now + 0.1, track ? 1.6 : 3.5, track) // a recording fades in quickly so the song is there as the house appears
     }
     const out = id === 'outdoor', wet = out ? scene.rain || 0 : 0
     tone.frequency.setTargetAtTime(16000 - 12500 * wet, now, 0.8)

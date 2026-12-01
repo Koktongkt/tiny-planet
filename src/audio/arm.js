@@ -15,8 +15,12 @@ export function armAudio(o, w = window) {
       const AC = w.AudioContext || w.webkitAudioContext; if (!AC) return
       try { const s = w.navigator && w.navigator.audioSession; if (s && s.type !== AUDIO_SESSION_TYPE) s.type = AUDIO_SESSION_TYPE } catch (e) {}
       try { ctx = new AC() } catch (e) { return }
+      // a gesture on the title (Start): fetch + decode the opening song during the iris, then start everything (song
+      // included, no extra wait) once it has opened, even if this chunk only lands after the reveal
+      const title = !!w.document?.getElementById('ld')
       ;(o.load || (() => import('./ambient.js')))().then(m => {
-        const start = () => m.startAudio({ ...o, ctx })
+        const start = () => m.startAudio(title ? { musicDelay: 0, ...o, ctx } : { ...o, ctx })
+        if (title) m.preloadMusic?.(ctx)
         if (w.document?.getElementById('ld')) w.addEventListener('tp:revealed', start, { once: true })
         else start()
       })

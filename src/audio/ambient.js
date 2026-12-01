@@ -23,6 +23,23 @@ export function sceneFor(L, Z) {
   return { loc: L.loc || (L.inside ? 'house' : 'outdoor'), period: n > 0.6 ? 'night' : n > 0.15 ? 'evening' : 'day', season: L.season || (T && T.season) || 'spring', rain: Z.rain || 0, orbit: L.mode === 'orbit' ? 1 : 0 }
 }
 
+// Recordings per place. The first one is fetched + decoded during the title's iris (preloadMusic), so the song can
+// start as soon as the house is revealed instead of seconds later.
+const TRACKS = {
+  // Match each recording's integrated loudness to the score it replaces.
+  house: { url: new URL('./music/tracks/sunlit-hearthside-tales.mp3', import.meta.url).href, gainDb: -4.9 },
+  outdoor: { url: new URL('./music/tracks/sunlit-valley-stroll.mp3', import.meta.url).href, gainDb: -7.9 },
+}
+let PRE = null
+/** start loading the score chunk and the opening place's recording now (called at the Start press, before the reveal) */
+export function preloadMusic(ctx, loc) {
+  if (PRE || !(SET.music > 0)) return
+  const H = window.__home, where = loc || (H && H.inside === false ? 'outdoor' : 'house'), t = TRACKS[where]
+  const decoded = fetch(t.url).then(r => { if (!r.ok) throw new Error(`Music request failed (${r.status})`); return r.arrayBuffer() }).then(d => ctx.decodeAudioData(d))
+  decoded.catch(() => {})
+  PRE = { player: import('./music/player.js'), decoded: { [where]: decoded } }
+}
+
 let API = null
 export function startAudio(opts = {}) {
   if (API) return API
@@ -51,33 +68,34 @@ export function startAudio(opts = {}) {
   const loadMusic = () => {
     if (M || loading || opts.music === false || !(SET.music > 0)) return
     loading = true
-    import('./music/player.js').then(m => {
+    // a preloaded decode is handed over once (take), so the player still frees a recording when she leaves its place
+    const take = (k) => () => { const p = PRE && PRE.decoded[k]; if (p) PRE.decoded[k] = null; return p }
+    ;(PRE ? PRE.player : import('./music/player.js')).then(m => {
       if (!API) return
-      M = D.music = m.createMusic(ctx, E.music, { recordings: {
-        // Match each recording's integrated loudness to the score it replaces.
-        house: { url: new URL('./music/tracks/sunlit-hearthside-tales.mp3', import.meta.url).href, gainDb: -4.9 },
-        outdoor: { url: new URL('./music/tracks/sunlit-valley-stroll.mp3', import.meta.url).href, gainDb: -7.9 },
-      } })
+      M = D.music = m.createMusic(ctx, E.music, { recordings: Object.fromEntries(Object.entries(TRACKS).map(([k, t]) => [k, { ...t, take: take(k) }])) })
     })
   }
-  const musicT = setTimeout(loadMusic, opts.musicDelay ?? MUSIC_DELAY)
+  // preloaded during the reveal: the song starts right away; otherwise wait a moment so the score never competes with boot
+  const musicT = setTimeout(loadMusic, opts.musicDelay ?? (PRE ? 0 : MUSIC_DELAY))
 
   // ---- 10 Hz mix update (no per-frame work) ----
   const tick = () => {
     const s = performance.now()
     if (ctx.state === 'running') {
-      const L = getL(), Z = getZ(L), mix = mixFor(L, Z), now = ctx.currentTime
-      E.setMix(mix); E.schedule(now + 0.6); D.mix = mix
-      try { H.tick(L, Z, now) } catch (e) { D.hookErr = e }
+      const L = getL(), Z = getZ(L), now = ctx.currentTime
+      if (built) { const mix = mixFor(L, Z); E.setMix(mix); E.schedule(now + 0.6); D.mix = mix
+        try { H.tick(L, Z, now) } catch (e) { D.hookErr = e } }
       if (M && SET.music > 0) { const sc = D.scene = sceneFor(L, Z); M.setScene(sc, now); M.schedule(now + 0.6) }
     }
     D.ticks++; D.tickMs = performance.now() - s; if (D.ticks > 1 && D.tickMs > D.tickMax) D.tickMax = D.tickMs
   }
-  let iv = 0; E.ready.then(() => { if (API) { tick(); iv = setInterval(tick, TICK_MS) } }) // start ticking once the staged build is done
+  // the score ticks at once (the song must not wait on the ambience); the ambient layers join once their staged build is done
+  let built = false; E.ready.then(() => { built = true })
+  const iv = setInterval(tick, TICK_MS)
   const vis = () => applyMaster(0.15)
   document.addEventListener('visibilitychange', vis); addEventListener('pageshow', vis) // pageshow: back/forward-cache restore (iOS)
   window.__tpAudioWant = () => !SET.muted && SET.volume > 0 && !document.hidden // arm.js: may a tap wake the context?
-  applyMaster(1.2)
+  applyMaster(0.5)
   D.buildMs = performance.now() - t0; E.ready.then(() => { D.readyMs = performance.now() - t0 })
 
   API = {
@@ -100,7 +118,7 @@ export function mixFor(L, Z) {
   const rain = Z.rain || 0, dry = 1 - 0.85 * rain // Stage C: birds shelter and crickets hush while it rains
   return {
     // (peak / sea: the reworked planet's summit and shore, reusing the wind, birds and lake-lap layers; 0 when absent)
-    wind: (orbit ? 0.75 : inside ? 0.22 : 0.32 + 0.55 * Math.max(Z.hill, Z.peak || 0) + 0.12 * Math.max(Z.lake, Z.sea || 0)) * (1 + 0.25 * rain),
+    wind: (orbit ? 0.75 : inside ? 0 : 0.32 + 0.55 * Math.max(Z.hill, Z.peak || 0) + 0.12 * Math.max(Z.lake, Z.sea || 0)) * (1 + 0.25 * rain),
     windTone: orbit ? 0.9 : Math.max(Z.hill, Z.peak || 0),
     birds: dry * day * (inside ? 0.35 : out) * (0.25 + 0.75 * Math.max(Z.forest, 0.55 * Z.village, 0.6 * Z.meadow, 0.7 * (Z.peak || 0))),
     coo: Z.meadow > 0.4 || Z.village > 0.4,
