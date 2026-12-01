@@ -628,6 +628,7 @@ function Traveller() {
     if (_pp.lengthSq() > 0) PST.dist += Math.min(_pp.distanceTo(ref.current.position), 0.2); _pp.copy(ref.current.position)
     if (_pf.lengthSq() > 0) { const a = Math.atan2(_wy.copy(_pf).cross(HOME.inside ? P.fwd : P.face).dot(P.n), _pf.dot(HOME.inside ? P.fwd : P.face)); PST.turn += (a / Math.max(dt, 1e-3) - PST.turn) * Math.min(1, dt * 10) } _pf.copy(HOME.inside ? P.fwd : P.face)
   })
+  if (typeof window !== 'undefined') window.__heroG = ref // __heights() measures her too
   return <group ref={ref}>{bake && <Suspense fallback={null}>{SPRITE ? <SpritePerson st={PST} /> : CHIBI ? <ChibiHer st={PST} /> : NEWCHAR ? <GhibliPerson st={PST} /> : <PersonLazy cfg={PEOPLE[0]} st={PST} />}<BootMark name="baked" /></Suspense>}{gw && <GM.W.PlayerLantern />}{gw && <GM.W.PlayerBike st={PST} />}</group>
 }
 // ?view=zone&z=<key> camera targets (dev / screenshots: shoot.mjs, the README). ?world=old keeps the frozen layout's set.
@@ -716,9 +717,11 @@ function loadGame() {
     W.layout(Zc, VILLAGE, HOUSES[0], spotBlocked) // today's colliders: the gathering spots never move with the trees
     if (q.has('at')) W.teleport(P, q.get('at'))
     const at = q.get('at')
-    if (at) window.__heights = () => Object.fromEntries(NPCS.filter(c => c.obj && c.ready).map(c => { const inv = c.obj.matrixWorld.clone().invert(); let top = 0 // head-top height of each loaded villager (their own frame), to size Daikichi between Gonta and Kiko
-        c.obj.traverse(o => { if (!o.isMesh || !o.geometry || !o.visible || o.name.startsWith('dk')) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)); if (b.max.y < 1.5) top = Math.max(top, b.max.y) })
-        return [c.w.cfg.name, +top.toFixed(3)] }))
+    if (at) window.__heights = () => { const top = (g) => { const inv = g.matrixWorld.clone().invert(); let t = 0 // head-top height of each loaded villager and of her (their own frame), to size Daikichi
+        g.traverse(o => { if (!o.isMesh || !o.geometry) return; for (let x = o; x && x !== g; x = x.parent) if (!x.visible || x.name.startsWith('dk')) return // skip hidden props (his wok, spatula)
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)); if (b.max.y < 1.5) t = Math.max(t, b.max.y) })
+        return +t.toFixed(3) }
+      return { her: window.__heroG?.current ? top(window.__heroG.current) : null, ...Object.fromEntries(NPCS.filter(c => c.obj && c.ready).map(c => [c.w.cfg.name, top(c.obj)])) } }
     if (at === 'village' || at === 'talk') { // debug spots for the villager round
       const n = at === 'village' ? around(SQ, 0.62 / R, 2.75) : CHAT_A.clone().addScaledVector(tangentAt(CHAT_A, 1.9), 0.38 / R).normalize(), look = at === 'village' ? SQ : CHAT_A
       P.n.copy(n); const f = look.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) }
