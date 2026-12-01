@@ -787,3 +787,14 @@ Now: `HAT_ROT [-0.20, 0, 0]`, `HAT_POS [0, 0.012, 0.006]`. That is less tilt, no
 Ladder: [`ref/hana-hat-height-ladder.png`](ref/hana-hat-height-ladder.png) (height 0.013 = previous, 0.008, 0.004, 0.000).
 
 The centred placement from the pass above is reverted to the previous tilt, `HAT_ROT [-0.27, 0, -0.025]`, and the hat is lowered to `HAT_POS [0, 0.004, -0.008]` (was 0.013). It now sits close on her hair and the fringe still shows; at 0.000 the brim starts to cover the fringe. Any other step is a one-line change (`HAT_POS[1]`).
+
+### Daikichi — character studio draft
+
+Open `?view=charstudio&dev=chibi-drafts&char=daikichi` for the noodle cook.
+The two stars follow the slope of the headband around the forehead. The knot
+and cloth tails are on the back. The chef's coat has six buttons, an offset
+placket and a red sash tied in front. His open sandals move with the foot bones.
+The shared face atlas animates his eyes and smile beneath a sculpted moustache.
+
+[Reference and six studio views](ref/daikichi-turnaround.jpg) ·
+[Face angles, expressions and walk poses](ref/daikichi-face-and-motion.jpg)
