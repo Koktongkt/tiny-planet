@@ -854,3 +854,10 @@ Sheet: [`ref/daikichi-body-pass.jpg`](ref/daikichi-body-pass.jpg).
 - **Sideburns:** taller and moved back so they run from the band down to the top of the ear: `surface(±1.40, -.0145)`, scale `[.012, .0215, .0045]` (was 1.38, -.009, height .0165).
 - **Cone torso:** the coat hem widens to r .105 (was .099), with .104 at the hips and .099 at the waist. The chest and shoulders are unchanged.
 - **Belly in profile:** `shapeCoat` bakes the coat depth (`DEPTH .81`) into the geometry and pushes the front out by `BELLY [.011, -.052, .038]` (bulge, centre y, spread), strongest on the centre line (`(z/r)^1.5`). The sash, placket, buttons and knot sit on the same surface through `coatPoint`. The sash tails tilt back (rotation x .16) so they lie on the curve; tilted forward they floated with a pale halo.
+
+### Daikichi — wider cone ladder, smoother belly
+
+Ladder: [`ref/daikichi-cone-ladder.png`](ref/daikichi-cone-ladder.png) (front, 3/4, side).
+
+- **Smoother belly:** the profile looked bumpy because the coat lathe had only five rows down the side, so the belly bent at each one. The profile between the hem and the chest is now resampled every 4 mm. The belly is also spread wider: `BELLY [.011, -.054, .048]` (was spread .038), with the front falloff `(z/r)^1.2` (was 1.5).
+- **Cone ladder:** `CONE` adds hem width that ramps in from the chest (0 at y .027, full at the hem). Steps: 0, .005, .010, .015, .020. The arms spread with it (`armA .29 + CONE*8`); without that, the hands disappear into the coat from step 2 up. Committed for now: step 2 (.010), waiting for KT's pick.

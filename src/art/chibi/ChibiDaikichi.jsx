@@ -117,15 +117,24 @@ function Headwear({ set }) {
 }
 
 // A cone: the coat widens from the chest to the hem (KT), with a soft belly in front.
-const coatProfile = [[.001,-.108],[.101,-.108],[.105,-.105],[.104,-.075],[.099,-.040],[.092,-.006],[.081,.027],[.078,.052],[.066,.064],[.050,.071],[.028,.077],[.001,.079]]
+const CONE = .010 // extra hem width over the cone: KT ladder step 2 for now (1 .005, 3 .015, 4 .020); the arms spread with it (armA)
+const coatKeys = [[.001,-.108],[.101,-.108],[.105,-.105],[.104,-.075],[.099,-.040],[.092,-.006],[.081,.027],[.078,.052],[.066,.064],[.050,.071],[.028,.077],[.001,.079]]
+  .map(([r, y]) => [r > .002 ? r + CONE * Math.max(0, Math.min(1, (.027 - y) / .132)) ** 1.3 : r, y])
+// Resampled every few mm down the side so the belly curve stays smooth in profile.
+const coatProfile = coatKeys.flatMap(([r0, y0], i) => {
+  const next = coatKeys[i + 1]
+  if (!next || i < 2 || i > 5) return [[r0, y0]]
+  const [r1, y1] = next, n = Math.ceil((y1 - y0) / .004)
+  return Array.from({ length: n }, (_, k) => { const t = k / n, e = t * t * (3 - 2 * t) * .35 + t * .65; return [r0 + (r1 - r0) * e, y0 + (y1 - y0) * t] })
+})
 const DEPTH = .81 // front-to-back depth of the coat against its width
-const BELLY = [.011, -.052, .038] // [bulge, centre y, spread]: a soft curve in profile (KT)
+const BELLY = [.011, -.054, .048] // [bulge, centre y, spread]: a soft curve in profile (KT)
 const belly = y => BELLY[0] * Math.exp(-(((y - BELLY[1]) / BELLY[2]) ** 2))
 // squash to the coat's depth and push the front out over the belly (strongest at the centre line)
 function shapeCoat(geo) {
   const a = geo.attributes.position
   for (let i = 0; i < a.count; i++) {
-    const x = a.getX(i), y = a.getY(i), z = a.getZ(i), r = Math.hypot(x, z), f = z > 0 && r > 1e-4 ? (z / r) ** 1.5 : 0
+    const x = a.getX(i), y = a.getY(i), z = a.getZ(i), r = Math.hypot(x, z), f = z > 0 && r > 1e-4 ? (z / r) ** 1.2 : 0
     a.setZ(i, .004 + DEPTH * z + belly(y) * f)
   }
   geo.computeVertexNormals()
@@ -139,7 +148,7 @@ function coatRadius(y) {
 }
 function coatPoint(x, y, lift = .001) {
   const r = coatRadius(y), z = Math.sqrt(r*r - x*x)
-  return [x, y, .004 + lift + DEPTH*z + belly(y) * (z / r) ** 1.5]
+  return [x, y, .004 + lift + DEPTH*z + belly(y) * (z / r) ** 1.2]
 }
 const placket = tube([[-.039,-.104],[-.038,-.042],[-.036,.011],[-.032,.047],[-.008,.054],[.017,.058]].map(([x,y])=>coatPoint(x,y)),.00095)
 const belt = shapeCoat(lathe([-.065,-.064,-.051,-.048,-.048].map((y, i) => [coatRadius(y) + [.0,.004,.004,.003,-.002][i], y])))
@@ -169,7 +178,7 @@ function Sandal() {
   </group>
 }
 const body = { ...head, headUp:HEAD_UP, H:.92, head:1.39, torso:1.10, girth:1.27, leg:.94, legR:1.52, legRs:[1,1.08,1.3], legX:1.12,
-  arm:1.36, shX:1.34, armA:.29, armR:[1.35,1.38,1.32], hand:1.15, foot:1.21, bootW:1.36, bootL:1.13, soleY:.006 }
+  arm:1.36, shX:1.34, armA:.29 + CONE * 8, armR:[1.35,1.38,1.32], hand:1.15, foot:1.21, bootW:1.36, bootL:1.13, soleY:.006 }
 const skeleton = spec(body)
 const cfg = {
   name:'cook', age:'adult', body, hair:{ style:'chibi', c:hair }, face:{},
