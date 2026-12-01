@@ -90,14 +90,14 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
       shade.addColorStop(0.5, 'rgba(241,178,145,.32)')
       shade.addColorStop(1, 'rgba(205,132,108,.55)')
       g.fillStyle = shade; g.beginPath(); el(0, 0, 1, 1); g.fill(); g.restore()
-    } else if (!gonta) { // gonta: a 3D knob nose (his hair mesh)
+    } else if (!gonta && kind !== 'daikichi') { // gonta: a 3D knob nose (his hair mesh); daikichi: a 3D nose
       if (button) { const nx = X(0), ny = Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10 - nDy)
         g.fillStyle = 'rgba(240,160,132,.45)'; g.beginPath(); el(nx, ny, 0.0033 * s, 0.0021 * s); g.fill()
         g.strokeStyle = 'rgba(214,126,102,.55)'; g.lineWidth = 0.0007 * s; g.beginPath(); el(nx + 0.0003 * s, ny - 0.0002 * s, 0.0029 * s, 0.0018 * s, 0.25 * Math.PI, 0.90 * Math.PI); g.stroke()
       } else { g.fillStyle = 'rgba(232,148,128,.9)'; g.beginPath(); el(X(0), Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10 - nDy), 0.0017 * s, 0.0011 * s); g.fill() }
     }
     const my = -0.0351 + FDY + 0.0008 * FT - 0.0014 * F10 - mDy + (gonta ? -0.0065 : 0)
-    if (name === 'excited') { const mouth = () => { g.beginPath(); g.moveTo(X(-0.0088 * mW), Y(my + 0.0032)); g.quadraticCurveTo(X(0), Y(my + 0.0042), X(0.0088 * mW), Y(my + 0.0032)); g.bezierCurveTo(X(0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0088 * mW), Y(my + 0.0032)); g.closePath() } // mH: depth scale (open-mouth height)
+    if (name === 'excited' || (kind === 'daikichi' && name === 'happy')) { const mouth = () => { g.beginPath(); g.moveTo(X(-0.0088 * mW), Y(my + 0.0032)); g.quadraticCurveTo(X(0), Y(my + 0.0042), X(0.0088 * mW), Y(my + 0.0032)); g.bezierCurveTo(X(0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0088 * mW), Y(my + 0.0032)); g.closePath() } // mH: depth scale (open-mouth height)
       mouth(); g.fillStyle = '#a3403a'; g.fill(); g.save(); g.clip(); g.fillStyle = '#ef8076'; g.beginPath(); el(X(0), Y(my + 0.0032 - 0.0098 * mH), 0.0062 * s, 0.0036 * s * mH); g.fill(); g.restore()
       mouth(); g.strokeStyle = '#7a2a24'; g.lineWidth = 0.0011 * s; g.stroke()
       if (kind === 'hoshino') { g.strokeStyle = 'rgba(150,88,65,0.42)'; g.lineWidth = 0.0007 * s
@@ -123,8 +123,10 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; return t
 }
 
-// BL: blush placement, DY: every feature this much lower (head frame), EDX: eyes further apart (Fuku)
-const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, EDY = 0, HL2 = 0) => // EDY: eyes higher (Kiko), HL2: a small second catchlight low in the iris (0 = off)
+// BL: blush placement, DY: every feature this much lower (head frame), EDX: eyes further apart (Fuku), EDY: eyes higher (Kiko),
+// HL2: a small second catchlight low in the iris (0 = off), LD (featOff.linerDown): carry the outer liner further down the
+// outside of the eye (0 = the template), GL (featOff.glint): size of the white highlight dot (1 = the template)
+const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, EDY = 0, HL2 = 0, LD = 0, GL = 1) =>
  `uniform sampler2D map; uniform float uCellA, uCellB, uMix, uOpen, uSquint, uBlush, uBig, uLash, uArc; uniform vec2 uGaze; uniform vec3 uLight, uAmb; varying vec2 vUv;
   vec4 cellTex(float k, vec2 u){ vec2 cl = vec2(mod(k, 2.), floor(k*.5)); return texture2D(map, vec2((cl.x + u.x)*.5, (1. - cl.y + u.y)*.5)); }
   float cov(float d){ return clamp(.5 - d/max(fwidth(d), 1e-7), 0., 1.); }
@@ -145,12 +147,12 @@ const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, EDY =
       vec2 G = I0 - vec2(0., .7*IR.y); float rr = length(p - G)/(.66*IR.x);
       float ga = rr < .45 ? mix(.85, .5, rr/.45) : mix(.5, 0., clamp((rr - .45)/.55, 0., 1.));
       over(e, ${lin(IRIS.glow)}, ga*aI*cov(eSD(p - G, vec2(.66*IR.x, .4*IR.y))));
-      over(e, vec3(1.), aS*cov(length(p - I0 - vec2(.3*IR.x, .36*IR.y)) - R.x*.34));
+      over(e, vec3(1.), aS*cov(length(p - I0 - vec2(.3*IR.x, .36*IR.y)) - R.x*${f5(.34 * GL)}));
 ${HL2 ? `      over(e, vec3(1.), ${f5(HL2)}*aI*cov(length(p - I0 - vec2(-.34*IR.x, -.46*IR.y)) - R.x*.14));\n` : ''}      over(e, ${lin('#3a221a')}, .28*cov(abs(dS) - .00025)*cov(yb - p.y));
       vec2 q = vec2(-sd*d.x/Rs.x, -d.y/Rs.y); float th = atan(q.y, q.x); if (th > -.35) th -= 6.2831853;
       float u = (th + .35)/(-3.14159265 - .1), W = R.y*.2;
-      float w = W*smoothstep(0., .16, u)*(1. - smoothstep(.6, 1., u))*(.78 + .32*smoothstep(.25, .62, u));
-      if (u > 0. && u < 1.) over(e, ${lin('#1e1410')}, cov(dS - .35*w)*cov(-.65*w - dS));
+      float w = W*smoothstep(0., .16, u)*(1. - smoothstep(${f5(.6 + LD * .6)}, ${f5(1 + LD)}, u))*(.78 + .32*smoothstep(.25, .62, u));
+      if (u > 0. && u < ${f5(1 + LD)}) over(e, ${lin('#1e1410')}, cov(dS - .35*w)*cov(-.65*w - dS));
       e *= k;
     }
     if (k < 1.) {
@@ -182,7 +184,7 @@ export const makeHeadSDF = ({ headS = [1, 1, 1], cranium = null, chin = null, lu
   return (x, y, z) => { const [cx, cy, cz, rx, ry, rz, k, jh] = cheek
     // optional 8th cheek value jh (Fuku): the jaw ellipsoid is stretched up by jh (straight sides, elliptical bottom)
     const jaw = (jx) => jh == null ? ell(x, y, z, jx, cy, cz, rx, ry, rz) : ell(x, y - Math.min(Math.max(y - cy, 0), jh), z, jx, cy, cz, rx, ry, rz)
-    let h = ell(x, y, z, 0, 0, 0, ...hr); for (const L of [cranium, chin, ...lumps]) if (L) { const [cy, cz, rx, ry, rz, k] = L; h = smin(h, ell(x, y, z, 0, cy, cz, rx, ry, rz), k) }
+    let h = ell(x, y, z, 0, 0, 0, ...hr); for (const L of [cranium, chin, ...lumps]) if (L) { const [cy, cz, rx, ry, rz, k, lx = 0] = L; h = smin(h, lx ? Math.min(ell(x, y, z, -lx, cy, cz, rx, ry, rz), ell(x, y, z, lx, cy, cz, rx, ry, rz)) : ell(x, y, z, 0, cy, cz, rx, ry, rz), k) } // optional 7th value lx: a mirrored pair at ±lx
     h = smin(h, Math.min(jaw(-cx), jaw(cx)), k)
     const fade = mfade * x * x
     for (const [my, mz, a, b, c, mk, r] of midface) h = smin(h, (r != null ? ocol(x, y, z, 0, my, mz, a, b, c, r) : ell(x, y, z, 0, my, mz, a, b, c)) + fade, mk)
@@ -290,7 +292,7 @@ const faceMat = (kind, fy1, fy0, bl, dy, off) => new THREE.ShaderMaterial({ tran
   uniforms: { map: { value: atlases[kind] || (atlases[kind] = drawFaces(TOUCH ? 640 : 1024, kind, fy1, fy0, off)) }, uCellA: { value: 0 }, uCellB: { value: 0 }, uMix: { value: 1 }, uOpen: { value: 1 }, uSquint: { value: 0 },
     uBlush: { value: 1 }, uBig: { value: 1 }, uLash: { value: 0 }, uArc: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLight: CEL_U.uLight, uAmb: CEL_U.uAmb },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-  fragmentShader: faceFS(fy1, fy0, bl, dy, off?.eyeDx ?? 0, off?.eyeDy ?? 0, off?.hl2 ?? 0) })
+  fragmentShader: faceFS(fy1, fy0, bl, dy, off?.eyeDx ?? 0, off?.eyeDy ?? 0, off?.hl2 ?? 0, off?.linerDown ?? 0, off?.glint ?? 1) })
 
 /** Face component factory. kind: 'fuku' | 'hoshino' | 'ishi'. shape: { headS, cheek } when the head differs from the template. glasses: hex or falsy.
  *  wire: options for wireGlassesGeo (Hoshino's thin wire spectacles, replaces the plain rims). defaultSquint: 0..1 added to the life squint (crinkled lids). */

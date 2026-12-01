@@ -788,6 +788,109 @@ Ladder: [`ref/hana-hat-height-ladder.png`](ref/hana-hat-height-ladder.png) (heig
 
 The centred placement from the pass above is reverted to the previous tilt, `HAT_ROT [-0.27, 0, -0.025]`, and the hat is lowered to `HAT_POS [0, 0.004, -0.008]` (was 0.013). It now sits close on her hair and the fringe still shows; at 0.000 the brim starts to cover the fringe. Any other step is a one-line change (`HAT_POS[1]`).
 
+### Daikichi — character studio draft
+
+Open `?view=charstudio&dev=chibi-drafts&char=daikichi` for the noodle cook.
+The two stars follow the slope of the headband around the forehead. The knot
+and cloth tails are on the back. The chef's coat has six buttons, an offset
+placket and a red sash tied in front. His open sandals move with the foot bones.
+The shared face atlas animates his eyes and smile beneath a sculpted moustache.
+
+[Reference and six studio views](ref/daikichi-turnaround.jpg) ·
+[Face angles, expressions and walk poses](ref/daikichi-face-and-motion.jpg)
+
+### Daikichi — polish pass against the golden turnaround
+
+Golden reference: [`ref/daikichi-golden-turnaround.png`](ref/daikichi-golden-turnaround.png). Review sheet (reference / previous draft / this pass): [`ref/daikichi-polish-pass.jpg`](ref/daikichi-polish-pass.jpg).
+
+- **Hair:** the crown cap now bulges above the band (`puff` up to +8.5%, height .059 → .064). The six small spikes are replaced by eleven chunky tufts. Four in front show over the band, and seven make a tousled mop on the crown and back.
+- **Sideburns:** the floating dark ball read as a big black eye in profile. It is now a flat patch on the head surface (new `surface(angle, y)` helper) that hangs from the band to the ear.
+- **Back knot:** now a full bow, with two puffy loops angled back so they show from the side and 3/4, a centre knot, and longer, thicker tails. The thin tails drew a scratchy white outline streak.
+- **Nose:** a round bulb nose with a fine line that sticks out in profile (was a flat oval).
+- **Moustache:** fatter lobes with a curled-down end on each side.
+- **Coat:** a rolled cuff with a crease above it on each short sleeve. The sash knot is bigger and its tails reach nearer the hem.
+- Draw calls unchanged (20).
+
+### Daikichi — KT notes on the polish pass
+
+Sheet: [`ref/daikichi-polish-pass-2.jpg`](ref/daikichi-polish-pass-2.jpg) (golden reference / last pass / this pass). Liner ladder: [`ref/daikichi-liner-ladder.png`](ref/daikichi-liner-ladder.png).
+
+1. **Hair less spiky:** the tuft tips are blunter (tip taper `1.28 - .66t` across, `1 - .36t` deep; was `.83` / `.5`, and the tip bend `1.05t²`, was `1.22t²`), and every tuft is 10% shorter.
+2. **Nose and moustache:** back to the previous draft (flat nose oval, one lobe per side). KT rejected the bigger bulb nose and fatter curled lobes as too big.
+3. **Fuller cheeks, jaw and chin:** the jaw shape changes to `cheek [0, -.028, .012, .060, .037, .041, .018]` (was y -.026, radii .055/.033/.038, blend .015). The ears move out to x .0615 so they stay clear of the fuller cheeks. The sideburns move back to angle 1.38, y -.009, so they sit beside the ear and not on the cheek.
+4. **Eye liner further down the outside:** new optional `featOff.linerDown` in `castFace.jsx` (shader arg `LD`, default 0, so other characters are unchanged) extends the outer liner stroke and its taper. Daikichi uses .2; the ladder shows 0, .1, .2 and .35.
+
+### Daikichi — face shape back, jowls below the ears, smaller eye highlight
+
+Sheet: [`ref/daikichi-polish-pass-3.jpg`](ref/daikichi-polish-pass-3.jpg).
+
+- **Face shape:** KT wanted the previous face shape back, with the extra rounded meat only from below the ears down. The cheek returns to `[...CHEEK.slice(0, 3), .055, .033, .038, .015]` and the ears to x .058. One wide, low jowl ellipsoid is added through `makeHeadSDF` lumps: `[-.036, .004, .053, .020, .044, .012]` (centre y, z; radii x, y, z; blend). The upper face and cheeks are unchanged. The lower face widens under the ears and rounds into the chin. KT rejected the fuller-cheek version from the pass before.
+- **Eye highlight:** new optional `featOff.glint` in `castFace.jsx` (shader arg `GL`, default 1, so other characters are unchanged) scales the white highlight dot. Daikichi uses .7.
+
+### Daikichi — fullness downwards (jaw to chin), smaller highlight again
+
+Ladder: [`ref/daikichi-chin-ladder.png`](ref/daikichi-chin-ladder.png) (previous face, A, B, C; front, 3/4, side).
+
+- **Face:** KT rejected the jowls from the pass before, because they widened the face sideways. The fullness must go downwards, from the jaw to the chin. Back to the previous face, plus one chin ellipsoid no wider than the jaw at that height (`CHIN`, a `makeHeadSDF` lump): A `[-.050, .008, .042, .012, .036, .012]` drops the chin bottom about .003 and rounds it. Steps B and C (+.007, +.011) sink into the collar and go flat at the bottom. Committed: A.
+- **Eye highlight:** `glint` .7 → .45.
+
+### Daikichi — chin step B, resting on the collar
+
+Sheet: [`ref/daikichi-chin-lift.png`](ref/daikichi-chin-lift.png). KT chose B or C over A, but in both the chin sank into the coat collar and was cut flat. The fix lifts the head (body `headUp`) by exactly the chin's extra drop, so the chin bottom stays where the previous face's was and the fuller chin rounds off above the collar. No neck shows. Committed: B, `CHIN [-.052, .008, .044, .014, .038, .012]` with `HEAD_UP .0114` (.007 head frame x 1.17 x head 1.39). C is `[-.054, .008, .046, .016, .040, .012]` with `HEAD_UP .0179`.
+
+### Daikichi — rounded meat on both jaws
+
+Ladder: [`ref/daikichi-jaw-ladder.png`](ref/daikichi-jaw-ladder.png) (chin B without jaw meat, then steps 1-4; front, 3/4, side).
+
+On top of chin B, a mirrored pair of small ellipsoids rounds out each jaw corner below the ear: `JAW [-.042, .000, rx, .016, .028, .012, .030]`. Head lumps take a new optional 7th value `lx` that makes a mirrored pair at ±lx, in both `makeHeadSDF` (`castFace.jsx`) and the body SDF (`GhibliPerson.jsx`). Without it a lump stays centred, so other characters are unchanged. Steps: 1 rx .020, 2 rx .023, 3 rx .026, 4 rx .030 / ry .018 / rz .030. Step 4 starts to look square. Committed for now: step 2, waiting for KT's pick.
+
+Pitfall: do not fake "no lump" with a near-zero radius. It breaks the SDF scale and draws seams on the face; leave the lump out instead.
+
+### Daikichi — jaw step 1, sideburns to the ear, cone coat with a belly
+
+Sheet: [`ref/daikichi-body-pass.jpg`](ref/daikichi-body-pass.jpg).
+
+- **Jaw:** KT picked ladder step 1, `JAW [-.042, .000, .020, .016, .028, .012, .030]`.
+- **Sideburns:** taller and moved back so they run from the band down to the top of the ear: `surface(±1.40, -.0145)`, scale `[.012, .0215, .0045]` (was 1.38, -.009, height .0165).
+- **Cone torso:** the coat hem widens to r .105 (was .099), with .104 at the hips and .099 at the waist. The chest and shoulders are unchanged.
+- **Belly in profile:** `shapeCoat` bakes the coat depth (`DEPTH .81`) into the geometry and pushes the front out by `BELLY [.011, -.052, .038]` (bulge, centre y, spread), strongest on the centre line (`(z/r)^1.5`). The sash, placket, buttons and knot sit on the same surface through `coatPoint`. The sash tails tilt back (rotation x .16) so they lie on the curve; tilted forward they floated with a pale halo.
+
+### Daikichi — wider cone ladder, smoother belly
+
+Ladder: [`ref/daikichi-cone-ladder.png`](ref/daikichi-cone-ladder.png) (front, 3/4, side).
+
+- **Smoother belly:** the profile looked bumpy because the coat lathe had only five rows down the side, so the belly bent at each one. The profile between the hem and the chest is now resampled every 4 mm. The belly is also spread wider: `BELLY [.011, -.054, .048]` (was spread .038), with the front falloff `(z/r)^1.2` (was 1.5).
+- **Cone ladder:** `CONE` adds hem width that ramps in from the chest (0 at y .027, full at the hem). Steps: 0, .005, .010, .015, .020. The arms spread with it (`armA .29 + CONE*8`); without that, the hands disappear into the coat from step 2 up. Committed for now: step 2 (.010), waiting for KT's pick.
+
+### Daikichi — jaw and hem width comparison
+
+Sheet: [`ref/daikichi-jaw-width-compare.jpg`](ref/daikichi-jaw-width-compare.jpg): chin B alone and chin B + jaw 1, each with hem width 0 and 1 (turnaround, plus front, 3/4 and deep 3/4 faces). `JAW_ON` turns the jaw meat on or off without touching its values. Committed for now: jaw 1 with hem width 1 (`CONE .005`), waiting for KT's pick.
+
+**Locked (KT):** chin B + jaw step 1 + hem width step 1 (`CHIN` B, `JAW_ON true`, `CONE .005`).
+
+### Daikichi — in the game
+
+He ships for the `cook` walker (App.jsx) at scale 1.095: head top 0.55, taller than her and just under Gonta (KT). Kiko the baker is now drawn so her head top is 0.53. His clay stove stands at his stall in the square all day. The routine, the spots and the measurements are in [`chibi-animation-guide.md`](chibi-animation-guide.md) ("Daikichi in the game").
+
+### Cast heights against hers (KT)
+
+Lineup: [`ref/cast-lineup-heights.jpg`](ref/cast-lineup-heights.jpg) (`?view=charstudio&dev=chibi-drafts&cast=all`: her and the whole cast at their game sizes).
+
+Every chibi villager's game size now lives in one place, `src/art/chibi/castScale.js` (`CAST_SCALE`), except Kiko's: her tables are built for her size, so hers stays `BAKER_SIZE` in `world/bakeryTables.js`. App.jsx, routines.js and the studio lineup read them.
+
+| | head top | scale | |
+|---|---|---|---|
+| Hana | 0.48 | 1.093 | KT |
+| Fuku | 0.50 | 0.99 | KT |
+| her | 0.51 | 1 | reference |
+| Ishi | 0.51 | 1.014 | KT: her height |
+| Kiko | 0.53 | `BAKER_SIZE` 1.46 (×0.8) | KT: her chibi look from main; her size lives in `world/bakeryTables.js` with her tables (was 1.42) |
+| Hoshino | 0.545 | 1.1 | unchanged |
+| Daikichi | 0.55 | 1.095 | KT |
+| Gonta | 0.60 | 1.06 | unchanged |
+
+Heights are head tops (hair, hats and buns included) relative to hers, taking hers as 0.51. They were measured standing side by side in the lineup, by the tallest and lowest ink pixel of each silhouette. The old note that her head top is 0.434 is out of date, and the cast had been sized against it. The game's `__heights()` (any `?at=` spot) reads villagers in whatever pose they are in: Fuku spends the day seated on her bench, which read her far too short and briefly set her to 1.139.
+
 ## Kiko (baker) — draft pass 1
 
 Reference: KT's supplied Kiko character turnaround (not published here). Studio: `?view=charstudio&dev=chibi-drafts&char=kiko&still&face=happy`; `char=baker` is an alias. This is a review draft, not a replacement for the shipped baker yet.

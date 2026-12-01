@@ -163,6 +163,19 @@ export const GONTA_MOTION = motionProfile(HER_MOTION, {
   catchChance: 0.4, // ...and how often a reel lands a fish
 })
 
+// Daikichi (draft): a fiery, passionate, loud noodle cook. His own moves are posed in daikichiActs.js (cook at his wok
+// station, the loud welcome, the belly laugh). At the station (L.station) he cooks most of the time.
+export const DAIKICHI_MOTION = motionProfile(HER_MOTION, {
+  name: 'daikichi', lively: 1.1, fidgetAfter: 1.5, fidgetEvery: [2, 5],
+  fidgets: { cook: 7.0, welcome: 2.8, laugh: 3.2, wave: 2.6 },
+  sets: { day: ['look', 'laugh', 'look', 'hum', 'stretch'], indoor: ['look', 'laugh', 'hum'], rain: ['look', 'laugh'],
+    night: ['yawn', 'look', 'laugh'], hungry: ['tummy', 'look'], stove: ['look', 'laugh'] },
+  station: ['cook', 'cook', 'cook', 'laugh', 'cook', 'look'], // what he picks at his wok station
+  tout: ['look', 'wave', 'welcome', 'look', 'laugh', 'wave', 'look'], // out front of his stall, looking round for customers
+  restActs: ['cook', 'tout', 'wave', 'look'], // the game's stops still count as idle, so his moves play there
+  can: { skip: false, skid: false, lie: false, sit: false }, waveEvery: [25, 45],
+})
+
 // Hana (draft): a cheerful, bubbly, energetic kid who loves flowers. Her own moves are posed in hanaActs.js (twirl, sniff, pick, bounce, butterfly, greet; the happy walk and the basket)
 export const HANA_MOTION = motionProfile(HER_MOTION, {
   name: 'hana', lively: 1.12, fidgetAfter: 2.6, fidgetEvery: [4, 9], // bubbly: something new to do often

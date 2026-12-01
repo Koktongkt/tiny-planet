@@ -54,3 +54,16 @@ test('Hana: her own moves are timed and in her idle sets', () => {
   assert.equal(HANA_MOTION.sets.indoor.includes('sniff') || HANA_MOTION.sets.indoor.includes('pick'), false) // no flowers to pick indoors
   assert.equal(HER_MOTION.fidgets.twirl, undefined) // her base is untouched
 })
+
+test('Daikichi: every move in his station list and idle sets has a duration', async () => {
+  const { DAIKICHI_MOTION, HER_MOTION } = await import('../../src/art/chibi/motion.js')
+  const F = DAIKICHI_MOTION.fidgets
+  for (const n of ['cook', 'welcome', 'laugh']) assert.ok(F[n] > 0, n)
+  for (const n of DAIKICHI_MOTION.station) assert.ok(F[n] > 0, `station: ${n}`)
+  for (const n of DAIKICHI_MOTION.tout) assert.ok(F[n] > 0, `tout: ${n}`)
+  for (const a of ['cook', 'tout']) assert.ok(DAIKICHI_MOTION.restActs.includes(a), `${a} counts as idle, so his moves play at the game's stops`)
+  assert.ok(!DAIKICHI_MOTION.tout.includes('cook'), 'no cooking away from the stove')
+  for (const [k, list] of Object.entries(DAIKICHI_MOTION.sets)) for (const n of list) assert.ok(F[n] > 0, `${k}: ${n}`)
+  assert.ok(!DAIKICHI_MOTION.sets.day.includes('cook'), 'he only cooks at the station')
+  assert.equal(HER_MOTION.fidgets.cook, undefined, 'her profile is unchanged')
+})
