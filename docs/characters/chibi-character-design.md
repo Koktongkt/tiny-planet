@@ -833,3 +833,7 @@ Ladder: [`ref/daikichi-chin-ladder.png`](ref/daikichi-chin-ladder.png) (previous
 
 - **Face:** KT rejected the jowls from the pass before, because they widened the face sideways. The fullness must go downwards, from the jaw to the chin. Back to the previous face, plus one chin ellipsoid no wider than the jaw at that height (`CHIN`, a `makeHeadSDF` lump): A `[-.050, .008, .042, .012, .036, .012]` drops the chin bottom about .003 and rounds it. Steps B and C (+.007, +.011) sink into the collar and go flat at the bottom. Committed: A.
 - **Eye highlight:** `glint` .7 → .45.
+
+### Daikichi — chin step B, resting on the collar
+
+Sheet: [`ref/daikichi-chin-lift.png`](ref/daikichi-chin-lift.png). KT chose B or C over A, but in both the chin sank into the coat collar and was cut flat. The fix lifts the head (body `headUp`) by exactly the chin's extra drop, so the chin bottom stays where the previous face's was and the fuller chin rounds off above the collar. No neck shows. Committed: B, `CHIN [-.052, .008, .044, .014, .038, .012]` with `HEAD_UP .0114` (.007 head frame x 1.17 x head 1.39). C is `[-.054, .008, .046, .016, .040, .012]` with `HEAD_UP .0179`.

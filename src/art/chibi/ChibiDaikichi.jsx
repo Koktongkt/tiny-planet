@@ -6,7 +6,8 @@ import { CHEEK, MIDFACE, makeFace, makeHeadSDF } from './castFace.jsx'
 
 const skin = '#f3bf98', hair = '#39281f', cream = '#fff1dd', sash = '#b43a29'
 const charcoal = '#473b35', sole = '#372b25', fold = '#e2d1b9'
-const CHIN = [-.050, .008, .042, .012, .036, .012] // KT ladder step A (B: [-.052, .008, .044, .014, .038, .012], C: [-.054, .008, .046, .016, .040, .012])
+const CHIN = [-.052, .008, .044, .014, .038, .012] // KT: step B (A: [-.050, .008, .042, .012, .036, .012], C: [-.054, .008, .046, .016, .040, .012])
+const HEAD_UP = .0114 // lifts the head by the chin's extra drop (B .007 head frame x 1.17 x head 1.39), so the chin rests on the collar (C: .0179)
 const head = { headS: [1.02, .99, .98], cheek: [...CHEEK.slice(0, 3), .055, .033, .038, .015],
   // fuller jaw to chin, added downwards and no wider than the jaw (KT)
   lumps: [CHIN], midface: MIDFACE }
@@ -147,7 +148,7 @@ function Sandal() {
     {[-2,-1,0,1,2].map(i => <Oval key={i} color={skin} outline={false} position={[i*.010,-.001,.032-.0012*i*i]} scale={[.0061,.007,.008]} />)}
   </group>
 }
-const body = { ...head, H:.92, head:1.39, torso:1.10, girth:1.27, leg:.94, legR:1.52, legRs:[1,1.08,1.3], legX:1.12,
+const body = { ...head, headUp:HEAD_UP, H:.92, head:1.39, torso:1.10, girth:1.27, leg:.94, legR:1.52, legRs:[1,1.08,1.3], legX:1.12,
   arm:1.36, shX:1.34, armA:.29, armR:[1.35,1.38,1.32], hand:1.15, foot:1.21, bootW:1.36, bootL:1.13, soleY:.006 }
 const skeleton = spec(body)
 const cfg = {
