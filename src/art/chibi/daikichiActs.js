@@ -8,6 +8,9 @@
 //   welcome  the player comes near (st.greetN bumps): he leans in, throws a fist up high (the spatula, at the
 //            station) with a big open-mouthed shout, then pumps it twice
 //   laugh    a belly laugh: a hand (both, away from the station) on his belly, shoulders bouncing, eyes squeezed shut
+//   wave     a big wave over his head at a passer-by (the game's passing greet, and now and then out front)
+// In the game (App.jsx, the cook's day plan) st.act says where he is: 'cook' at his stove, 'tout' out front looking
+// round for customers, and st.tool = 'spatula' when he strolls the square with it in hand.
 // Everything is additive, frame-rate independent and fades in and out with the fidget envelope. The wok is not on a
 // bone: daikichiPost places it each frame so its handle end follows his left hand while the bowl stays over the stove.
 import * as THREE from 'three'
@@ -24,7 +27,7 @@ export function startGesture(L, g) { L.fid = g; L.fu = 0; L.fidPrev = g; L.fidN 
 function props(L, B) {
   if (L.props) return L.props
   const f = (n) => B.root.getObjectByName(n) || B.root.parent?.getObjectByName(n) || null
-  const P = { station: f('dkStation'), wok: f('dkWok'), food: f('dkFood'), flame: f('dkFlame'), glow: f('dkGlow'), spatula: f('dkSpatula'), handL: f('dkHandL') }
+  const P = { station: f('dkStation'), wok: f('dkWok'), food: f('dkFood'), spatula: f('dkSpatula'), handL: f('dkHandL') }
   if (P.station && P.wok && P.spatula && P.handL) L.props = P // the gear mounts a frame or two after the body: keep looking until it is all there
   return P
 }
@@ -34,11 +37,18 @@ const BEAT = 1.35
 
 /** run after lifeStep: the station hold, his moves, and the flame and food (the wok itself is placed in daikichiPost) */
 export function daikichiActs(L, B, st, dt) {
-  const FID = L.P.fidgets, mv = st.move || 0, idleOk = mv < 0.2, Pr = props(L, B), at = !!L.station && idleOk
+  const FID = L.P.fidgets, mv = st.move || 0, idleOk = mv < 0.2, Pr = props(L, B)
+  // at his stove: in the studio when it is switched on; in the game once he has arrived for the 'cook' stop
+  L.station = L.studio ? !!L.studioStation : st.act === 'cook' && (st.actW || 0) > 0.6
+  const at = L.station && idleOk, tout = !L.studio && st.act === 'tout' && idleOk
+  // a passer-by greets him (the game's passing wave): a big wave back, once per greeting
+  if (st.act === 'wave' && !L.waveSeen && idleOk && !at) { L.waveSeen = 1; startGesture(L, 'wave') }
+  if (st.act !== 'wave') L.waveSeen = 0
   // the player came near: the studio / walker bumps st.greetN
   if (st.greetN && st.greetN !== L.greetSeen) { L.greetSeen = st.greetN; if (idleOk) { startGesture(L, 'welcome'); triggerBlink(L.blink) } }
   // at the station he picks from his station list instead (life.js rolls from the day set)
-  if (at && L.fid && L.fid !== L.seenFid && !L.P.station.includes(L.fid) && L.fid !== 'welcome') startGesture(L, L.P.station[Math.floor(Math.random() * L.P.station.length)])
+  const list = at ? L.P.station : tout ? L.P.tout : null // out front he picks from his tout list
+  if (list && L.fid && L.fid !== L.seenFid && !list.includes(L.fid) && L.fid !== 'welcome' && L.fid !== 'wave') startGesture(L, list[Math.floor(Math.random() * list.length)])
   if (!at && L.fid === 'cook') startGesture(L, 'look') // no cooking without the station
   L.seenFid = L.fid
   const fid = idleOk && L.fid && FID[L.fid] ? L.fid : null
@@ -87,27 +97,37 @@ export function daikichiActs(L, B, st, dt) {
     B.chest.rotation.x -= 0.05 * sh; B.root.position.y += 0.003 * sh; B.upL.rotation.z -= 0.04 * sh; B.upR.rotation.z += 0.04 * sh
     B.head.rotation.z += 0.09 * roll; B.chest.rotation.z += 0.03 * roll
     L.mood = 'laugh'; L.arc = e; L.blush = Math.max(L.blush, e)
-  } else L.arc = 0
+  } else if (fid === 'wave') {
+    const e = envelope(L.fu, d, 0.25), w = Math.sin(L.fu * 9) * e
+    // the free arm up high and out to his side, the hand sweeping side to side; a big grin
+    const sd = st.tool === 'spatula' ? 'L' : 'R', s_ = sd === 'R' ? 1 : -1
+    toward(B['up' + sd], 'x', -2.4, e); toward(B['up' + sd], 'z', s_ * (0.5 + 0.28 * w), e); toward(B['fo' + sd], 'x', -0.45, e)
+    B.head.rotation.z -= s_ * 0.07 * e; B.chest.rotation.z -= s_ * 0.03 * e; B.root.position.y += 0.002 * Math.abs(w)
+    L.mood = 'excited'; L.blush = Math.max(L.blush, e); L.squint = 0.12
+  }
+  if (fid !== 'laugh') L.arc = 0
+  // strolling the square with his spatula: the right forearm up, the spatula held upright like a baton
+  const cw = L.carryW = (L.carryW ?? 0) + ((st.tool === 'spatula' && !at ? 1 : 0) - (L.carryW ?? 0)) * Math.min(1, dt * 5)
+  if (cw > 0.01 && !(fid === 'welcome' || fid === 'laugh')) { toward(B.foR, 'x', -1.05, 0.8 * cw); toward(B.upR, 'z', -0.12, 0.5 * cw) }
 
   // the right hand works the spatula: quick little circles into the wok
   if (stir > 0) { const a = L.fu * TAU * (fid === 'cook' ? 2.6 : 1.1); B.upR.rotation.x += 0.08 * Math.sin(a) * stir; B.upR.rotation.z += 0.07 * Math.cos(a) * stir; B.foR.rotation.x += 0.12 * Math.cos(a) * stir }
 
   // hand the wok state to daikichiPost (it places the wok once the bones are final)
   L.wok = { toss, shake, hop, show: hw }
-  if (Pr.station) Pr.station.visible = !!L.station
-  if (Pr.spatula) Pr.spatula.visible = hw > 0.2
-  // the flame: a lively flicker, roaring on the tosses
+  if (Pr.station) Pr.station.visible = !!(L.studio && L.station)
+  if (Pr.spatula) Pr.spatula.visible = hw > 0.2 || cw > 0.2
+  const own = fid === 'welcome' || fid === 'laugh' ? envelope(L.fu, d, 0.25) : 0 // those moves pose the right arm themselves
+  if (Pr.spatula) Pr.spatula.rotation.x = 0.55 - 2.1 * cw * (1 - hw) * (1 - own) // carried: tipped up like a baton; at the wok: angled down into it
   L.fireT = (L.fireT || 0) + dt
-  if (Pr.flame) Pr.flame.children.forEach((c, i) => { const f = 0.75 + 0.25 * Math.sin(L.fireT * (13 + i * 3.1) + i * 1.7)
-    c.scale.set(c.userData.s[0] * (0.85 + 0.3 * fire), c.userData.s[1] * f * (0.55 + 0.9 * fire), c.userData.s[2] * (0.85 + 0.3 * fire)) })
-  if (Pr.glow) Pr.glow.scale.setScalar(0.85 + 0.25 * fire + 0.05 * Math.sin(L.fireT * 11))
+  L.fire = fire // the stove's flame reads this (StoveParts)
 }
 
 const _h = new THREE.Vector3(), _c = new THREE.Vector3()
 /** after lifePost: put the wok's handle end in his left hand and its bowl over the stove, tipped by the toss */
 export function daikichiPost(L) {
   const Pr = L.props, W = L.wok; if (!Pr || !Pr.wok || !W) return
-  Pr.wok.visible = W.show > 0.2 && !!L.station
+  Pr.wok.visible = W.show > 0.5 && !!L.station
   if (!Pr.wok.visible || !Pr.handL || !Pr.station) return
   const space = Pr.wok.parent; space.updateWorldMatrix(true, false); Pr.handL.updateWorldMatrix(true, false)
   space.worldToLocal(Pr.handL.getWorldPosition(_h))

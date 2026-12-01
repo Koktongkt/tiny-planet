@@ -1,4 +1,4 @@
-// DRAFT — studio and lineup previews of the chibi cast. Daikichi is a studio draft.
+// DRAFT — studio and lineup previews of the chibi cast. Daikichi ships for the cook walker (App.jsx).
 import React from 'react'
 import { ChibiFuku } from './ChibiFuku.jsx'
 import { ChibiHoshino } from './ChibiHoshino.jsx'

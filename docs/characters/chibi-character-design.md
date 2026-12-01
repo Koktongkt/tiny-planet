@@ -867,3 +867,7 @@ Ladder: [`ref/daikichi-cone-ladder.png`](ref/daikichi-cone-ladder.png) (front, 3
 Sheet: [`ref/daikichi-jaw-width-compare.jpg`](ref/daikichi-jaw-width-compare.jpg): chin B alone and chin B + jaw 1, each with hem width 0 and 1 (turnaround, plus front, 3/4 and deep 3/4 faces). `JAW_ON` turns the jaw meat on or off without touching its values. Committed for now: jaw 1 with hem width 1 (`CONE .005`), waiting for KT's pick.
 
 **Locked (KT):** chin B + jaw step 1 + hem width step 1 (`CHIN` B, `JAW_ON true`, `CONE .005`).
+
+### Daikichi — in the game
+
+He ships for the `cook` walker (App.jsx) at scale 0.94, between Gonta and Kiko in height (KT). His clay stove stands at his stall in the square all day. The routine, the spots and the measurements are in [`chibi-animation-guide.md`](chibi-animation-guide.md) ("Daikichi in the game").

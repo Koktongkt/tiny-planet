@@ -167,10 +167,12 @@ export const GONTA_MOTION = motionProfile(HER_MOTION, {
 // station, the loud welcome, the belly laugh). At the station (L.station) he cooks most of the time.
 export const DAIKICHI_MOTION = motionProfile(HER_MOTION, {
   name: 'daikichi', lively: 1.1, fidgetAfter: 1.5, fidgetEvery: [2, 5],
-  fidgets: { cook: 7.0, welcome: 2.8, laugh: 3.2 },
+  fidgets: { cook: 7.0, welcome: 2.8, laugh: 3.2, wave: 2.6 },
   sets: { day: ['look', 'laugh', 'look', 'hum', 'stretch'], indoor: ['look', 'laugh', 'hum'], rain: ['look', 'laugh'],
     night: ['yawn', 'look', 'laugh'], hungry: ['tummy', 'look'], stove: ['look', 'laugh'] },
   station: ['cook', 'cook', 'cook', 'laugh', 'cook', 'look'], // what he picks at his wok station
+  tout: ['look', 'wave', 'welcome', 'look', 'laugh', 'wave', 'look'], // out front of his stall, looking round for customers
+  restActs: ['cook', 'tout', 'wave', 'look'], // the game's stops still count as idle, so his moves play there
   can: { skip: false, skid: false, lie: false, sit: false }, waveEvery: [25, 45],
 })
 

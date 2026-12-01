@@ -423,7 +423,7 @@ Review sheet: [`ref/daikichi-motion-pass1.jpg`](ref/daikichi-motion-pass1.jpg) Â
   - `window.__daikichiDo('cook' | 'welcome' | 'laugh')` plays a move;
   - `window.__daikichiGreet()` triggers the welcome;
   - `window.__daikichiStation(true | false)` turns the station on or off.
-- **Shop:** later (KT). The station only shows in the studio for now; the game's cook walker is unchanged.
+- **Shop:** later (KT). In the game his stove now stands at his stall all day (see "Daikichi in the game" below).
 
 | Move | s | What it shows |
 |---|---|---|
@@ -438,3 +438,20 @@ Found while building these:
 - **Props mount a frame or two after the body.** The prop lookup caches only once every prop is found; caching the first, empty lookup lost them for good.
 - **Raised arms go out to his side, not up the middle.** Straight up (`upR.z` inward), the fist and spatula crossed his face.
 - **Draw calls:** 20 without the station, 31 with it (stove, flame, glow, wok, food, spatula). The station is a set piece, so it does not count against the 22 per character.
+
+### Daikichi in the game (KT: the station always there, a varied day, between Gonta and Kiko in size)
+
+Sheet: [`ref/daikichi-in-game.jpg`](ref/daikichi-in-game.jpg) Â· clip: [`ref/daikichi-tout.mp4`](ref/daikichi-tout.mp4).
+
+- **In the game:** App.jsx renders `ChibiDaikichi` for the `cook` walker when the chibi look is on (`?chibi=0` keeps the old cook with the broom). He is lazy-loaded like the rest of the cast.
+- **His stove stands at his stall all the time:** `CookStove` (same chunk), placed by App.jsx at `COOK.stove`. The stove's flame flickers by itself and roars with his tosses. While he is away his wok rests on the ring, handle back toward where he stands. When he arrives for a `cook` stop he takes it up, and the wok in his hand is the one that shows.
+- **He walks to the stove to cook.** The cook stop has `snap: true`: on arrival the anchor walker puts him exactly on his spot (a new, opt-in plan flag in App.jsx), so the wok in his hand lands on the stove's ring.
+- **His day** (`cookPlan` in `src/npc/routines.js`, cycling by time like the other anchor walkers):
+  - `cook` at the stove (most of the day);
+  - `tout` out front beside the stove, looking round for customers: his own idle list `DAIKICHI_MOTION.tout` (look, wave, welcome, laugh);
+  - `stroll`: walks across the square with his spatula in hand and looks round there (`tool: 'spatula'`; App.jsx passes the plan's `tool` on as `st.tool`, also new and opt-in);
+  - night: out front, then late-night noodles.
+  - The player coming near triggers his welcome (like Hoshino and Hana). A passing villager's greeting gets a big wave back (`wave`, with his free arm when the spatula is in his right hand).
+- **Spots:** his stall is at `sqSpot(0.4, 4.0)`, facing the middle of the square. All his spots were checked clear of houses, colliders, the path, the decor spots and the laundry line with `?at=cook` (`__cookSpots()`, `__cookFind(d0, d1)`), and kept away from the bench, the chat spot, the oven, the bakery stall and Hana's spots. His first spot (0.7, 2.45) put the laundry line's pole through him, which none of the existing checks caught. `?cookStop=cook|tout|stroll` holds one stop for review; `?at=cook&cookD=&cookA=` stands the player in front of his stall.
+- **Size:** `DAIKICHI_SCALE 0.94`, head top about 0.49 in the game: between Gonta (0.57) and Kiko the baker (0.41), measured with `__heights()` (any `?at=` debug spot).
+- **Spatula carry:** the right forearm comes up and the spatula is tipped up like a baton (it angles down into the wok at the stove). The welcome and the laugh pose the arm themselves.

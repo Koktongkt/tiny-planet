@@ -1,5 +1,6 @@
 // Daikichi, the noodle cook. Local +Z is the front of the character.
 import React, { useLayoutEffect, useRef, useState } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { createPortal } from '@react-three/fiber'
 import { Character, M, Merge, cel, spec } from '../../GhibliPerson.jsx'
@@ -193,16 +194,20 @@ const cfg = {
   motion: DAIKICHI_MOTION,
   ext:{ Hair:Headwear, Coat, Boot:Sandal, sleeveGeo:sleeve,
     life: (B, st, dt, t, R_, mem, state) => { const L = mem.life || (mem.life = makeLife(Math.random, DAIKICHI_MOTION)); st.life = L; L.B = B; L.R = R_
-      if (typeof window !== 'undefined' && q.get('char') === 'daikichi') { window.__herLife = L // studio: __daikichiDo('cook'), __daikichiGreet(), __daikichiStation(on)
-        window.__daikichiGreet = () => { st.greetN = (st.greetN || 0) + 1 }; window.__daikichiStation = (on) => { L.station = !!on }
+      if (typeof window !== 'undefined' && q.get('char') === 'daikichi') { window.__herLife = L // studio: __daikichiDo('cook'), __daikichiGreet(), __daikichiStation(on), __daikichiTool(on)
+        window.__daikichiGreet = () => { st.greetN = (st.greetN || 0) + 1 }; window.__daikichiStation = (on) => { L.studioStation = !!on }; window.__daikichiTool = (on) => { st.tool = on ? 'spatula' : null }
         window.__daikichiDo = (f) => { L.idle = Math.max(L.idle, 5); L.fid = f; L.fu = 0; L.fidPrev = f; L.fidN = 6; L.seenFid = f }
-        if (L.station == null) L.station = q.get('station') !== '0' }
+        if (L.studioStation == null) L.studioStation = q.get('station') !== '0' }
+      L.studio = STUDIO
       if (!LIFE_OFF) { lifeStep(L, B, st, dt, t, R_, state.camera); daikichiActs(L, B, st, dt) } },
+    // the game's acts: cook (at the stove), tout (out front), wave (a passer-by): his own poses in daikichiActs
+    act: (a) => a === 'cook' || a === 'tout' || a === 'wave',
     post: (R_, st, dt, t) => { if (!LIFE_OFF) { lifePost(st.life, R_, st, dt, t); daikichiPost(st.life) } },
     Face:makeFace({ kind:'daikichi', shape:head, fy0:-.058, eyeS:.76, blush:.70, featOff:{mouth:.008, mouthW:1.48, mouthH:1.18, brow:{width:.0075,color:hair}, linerDown:.2, glint:.45} }) },
   walk:{ rate:7.1, stride:.43, knee:.49, bounce:.006, smooth:true, arm:.23, sway:.055, idle:'look' },
 }
 const LIFE_OFF = q.has('still') && !q.has('life')
+const STUDIO = q.get('view') === 'charstudio' && q.get('char') === 'daikichi' // the studio draws the stove in front of him
 
 // ---------- his wok station, wok and spatula (daikichiActs.js animates them) ----------
 const steel = '#3b3735', steelIn = '#5d5753', wood = '#9a6a3f', clay = '#d49a6a', clayDark = '#a8693f', ember = '#ff8a3d'
@@ -216,8 +221,16 @@ const wokOut = lathe([[.001,-.024],[.022,-.023],[.040,-.016],[.052,-.006],[.058,
 const wokIn = lathe([[.001,-.0188],[.021,-.0178],[.037,-.012],[.049,-.0028],[.0545,.0045]])
 const rod = (a, b, r) => tube([a, [(a[0]+b[0])/2, (a[1]+b[1])/2, (a[2]+b[2])/2], b], r)
 const noodle = (pts) => tube(pts, .0022)
-function Station({ top }) {
-  return <group name="dkStation" position={[0, 0, STOVE_Z]} userData={{ top }} visible={false}>
+// The stove itself, shared by the studio (in front of him) and the game (fixed at his stall). src() gives
+// { fire 0..1, holding }: the flame flickers and roars with his tosses; his wok rests on the ring while he is away.
+function StoveParts({ src }) {
+  const flame = useRef(), glow = useRef(), rest = useRef(), clock = useRef(0)
+  useFrame((_, dt) => { const S_ = src() || {}, fire = S_.fire ?? .35; clock.current += Math.min(dt, .05); const t = clock.current
+    if (flame.current) flame.current.children.forEach((c, i) => { const f = .75 + .25 * Math.sin(t * (13 + i * 3.1) + i * 1.7), k = c.userData.s
+      c.scale.set(k[0] * (.85 + .3 * fire), k[1] * f * (.55 + .9 * fire), k[2] * (.85 + .3 * fire)) })
+    if (glow.current) glow.current.scale.setScalar(.85 + .25 * fire + .05 * Math.sin(t * 11))
+    if (rest.current) rest.current.visible = !S_.holding })
+  return <>
     <Merge>
       <M geo={stoveBody} mat={cel(clay)} />
       <M geo={stoveBand(STOVE_Y - .019, .009)} mat={cel(steel)} outline={false} />
@@ -227,17 +240,28 @@ function Station({ top }) {
       <Oval color={clayDark} position={[0, STOVE_Y * .42, .049]} scale={[.024, .019, .008]} outline={false} />
       <Oval color={'#3a2a22'} position={[0, STOVE_Y * .42, .051]} scale={[.019, .014, .006]} outline={false} />
     </Merge>
-    <group name="dkGlow" position={[0, STOVE_Y * .40, .0545]}><Oval color={ember} scale={[.014, .008, .003]} outline={false} /></group>
-    <group name="dkFlame" position={[0, STOVE_Y - .012, 0]}>
+    <group ref={glow} position={[0, STOVE_Y * .40, .0545]}><Oval color={ember} scale={[.014, .008, .003]} outline={false} /></group>
+    <group ref={flame} position={[0, STOVE_Y - .012, 0]}>
       {[[0, 0, 0, .030, .028, .030, '#ff7a2e'], [0, .002, 0, .018, .034, .018, '#ffb347'], [0, .003, 0, .009, .026, .009, '#ffe08a']].map(([x, y, z, sx, sy, sz, c], i) =>
         <Oval key={i} color={c} position={[x, y, z]} scale={[sx, sy, sz]} userData={{ s: [sx, sy, sz] }} outline={false} />)}
     </group>
-  </group>
+    {/* his wok resting on the ring, its handle back toward where he stands */}
+    <group ref={rest} position={[0, STOVE_Y + .006, 0]} rotation={[0, Math.PI, 0]}><group position={[0, -.004, -(HANDLE + WOK_R)]}><WokBody /></group></group>
+  </>
 }
-function Wok() {
+// the stove at his stall in the game (App.jsx places it); get() returns the cook's life state (or null)
+export function CookStove({ get }) {
+  return <StoveParts src={() => { const L = get(); return L ? { fire: L.fire ?? .35, holding: !!L.station } : null }} />
+}
+function Station({ top, life }) {
+  // the stove in front of him: drawn here in the studio only; in the game it stands at his stall (CookStove) and this
+  // empty group just marks where the wok ring is
+  return <group name="dkStation" position={[0, 0, STOVE_Z]} userData={{ top }} visible={false}>{STUDIO && <StoveParts src={life} />}</group>
+}
+function WokBody({ foodName }) {
   // origin = his left fist on the handle; the wok runs along +z: wooden grip, steel shank, then the bowl
   const bz = HANDLE + WOK_R
-  return <group name="dkWok" visible={false}><group>
+  return <>
     <Merge>
       <M geo={rod([0, .0, -.006], [0, .002, .042], .0055)} mat={cel(wood)} />
       <M geo={rod([0, .002, .040], [0, .004, HANDLE + .004], .0032)} mat={cel(steel)} />
@@ -245,7 +269,7 @@ function Wok() {
       <M geo={wokIn} mat={cel(steelIn)} position={[0, .004, bz]} outline={false} />
       <M geo={new THREE.TorusGeometry(.010, .0026, 6, 12, Math.PI)} mat={cel(steel)} position={[0, .007, bz + WOK_R + .004]} rotation={[0, Math.PI / 2, 0]} />
     </Merge>
-    <group name="dkFood" position={[0, -.008, bz]} userData={{ y: -.008 }}><Merge>
+    <group name={foodName} position={[0, -.008, bz]} userData={{ y: -.008 }}><Merge>
       <M geo={noodle([[-.030,0,-.006],[-.012,.004,.008],[.008,0,-.004],[.028,.003,.010]])} mat={cel('#f2cf6e')} outline={false} />
       <M geo={noodle([[-.026,.002,.014],[-.006,.006,-.010],[.014,.002,.012],[.030,.004,-.006]])} mat={cel('#efc25c')} outline={false} />
       <M geo={noodle([[-.020,.004,-.020],[0,.008,.004],[.020,.004,-.018]])} mat={cel('#f6d989')} outline={false} />
@@ -253,7 +277,10 @@ function Wok() {
       {[[-.012,.008,.002,'#7fb35a'],[.016,.007,-.008,'#7fb35a'],[.004,.009,.016,'#e8743b'],[-.020,.006,-.010,'#e8743b'],[.022,.006,.014,'#f1e3c8']].map(([x,y,z,c],i) =>
         <Oval key={i} color={c} position={[x,y,z]} scale={[.0055,.003,.0045]} outline={false} />)}
     </Merge></group>
-  </group></group>
+  </>
+}
+function Wok() {
+  return <group name="dkWok" visible={false}><group><WokBody foodName="dkFood" /></group></group>
 }
 function Spatula() {
   // a wok spatula (chuan) in his right fist: the shaft runs on down the forearm's -y, the scoop angled into the wok
@@ -263,7 +290,7 @@ function Spatula() {
     <Oval color={steel} position={[0, -.068, .006]} rotation={[.5, 0, 0]} scale={[.013, .011, .0022]} />
   </Merge></group>
 }
-function Gear({ root }) {
+function Gear({ root, st }) {
   const [b, setB] = useState(null)
   useLayoutEffect(() => { let id = 0 // the bones appear once the body has built: look again each frame until they do
     const find = () => { const g = root.current, rb = g?.getObjectByName('root'), foL = g?.getObjectByName('foL'), foR = g?.getObjectByName('foR')
@@ -273,12 +300,12 @@ function Gear({ root }) {
   const top = { x: 0, y: STOVE_Y + .004, z: STOVE_Z }
   const hL = skeleton.hdL.clone().sub(skeleton.elL).toArray(), hR = skeleton.hdR.clone().sub(skeleton.elR).toArray()
   return <>
-    {createPortal(<><Station top={top} /><Wok /></>, b.space)}
+    {createPortal(<><Station top={top} life={() => { const L = st.life; return L ? { fire: L.fire ?? .35, holding: !!L.station } : null }} /><Wok /></>, b.space)}
     {createPortal(<group name="dkHandL" position={hL} />, b.foL)}
     {createPortal(<group position={hR}><Spatula /></group>, b.foR)}
   </>
 }
 export function ChibiDaikichi({st,scale=1,res=52}) {
   const ref = useRef()
-  return <group ref={ref}><Character cfg={cfg} st={st} scale={scale} res={res} /><Gear root={ref} /></group>
+  return <group ref={ref}><Character cfg={cfg} st={st} scale={scale} res={res} /><Gear root={ref} st={st} /></group>
 }

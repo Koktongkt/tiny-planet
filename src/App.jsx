@@ -39,6 +39,11 @@ const GONTA_SCALE = 1.06
 // Hana, the flower-picking 'basket girl', in the chibi look (lazy chunk); drawn at 1 so she stands a little shorter than her
 const ChibiHana = lazy(() => import('./art/chibi/ChibiHana.jsx').then(m => ({ default: m.ChibiHana })))
 const chibiBasket = (w) => CHIBI && w.cfg.name === 'basket girl'
+// Daikichi the noodle cook in the chibi look (lazy chunk), and his clay stove fixed at his stall (same chunk)
+const ChibiDaikichi = lazy(() => import('./art/chibi/ChibiDaikichi.jsx').then(m => ({ default: m.ChibiDaikichi })))
+const CookStove = lazy(() => import('./art/chibi/ChibiDaikichi.jsx').then(m => ({ default: m.CookStove })))
+const chibiCook = (w) => CHIBI && w.cfg.name === 'cook'
+const COOK_STOP = q.get('cookStop')
 import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark } from './boot.js'
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase, zoomActive } from './camInput.js'
@@ -73,7 +78,7 @@ import { resolveFence } from './home/fenceWorld.js'
 import { PLAYER_RADIUS } from './home/fence.js'
 const HomeExteriorLazy = lazy(() => import('./home/Exterior.jsx')) // her chibi cottage + yard + crop garden (one baked mesh)
 import { Sky, Lights, Clouds, Birds, Fireflies } from './world/sky.jsx'
-import { SHIRTS, tangentAt, buildWalkers, buildNewWalkers, SQ, sqSpot, BENCH, benchSeat, CHAT_A, CHAT_B, SWEEP, A, RATE, STATIC_ACTS, LINEUP } from './npc/routines.js'
+import { SHIRTS, tangentAt, buildWalkers, buildNewWalkers, SQ, sqSpot, BENCH, benchSeat, CHAT_A, CHAT_B, SWEEP, A, RATE, STATIC_ACTS, LINEUP, COOK, DAIKICHI_SCALE } from './npc/routines.js'
 import { walkerPlan, walkerStats } from './npc/sleep.js'
 
 const spin = { a: -0.8 * ROT_A0 + 0.25, v: 0 }
@@ -417,7 +422,7 @@ function Windmill({ n, i }) {
 }
 
 const WALKERS = buildWalkers()
-const NEW_WALKERS = buildNewWalkers()
+const NEW_WALKERS = buildNewWalkers({ chibiCook: CHIBI })
 const _c0 = new THREE.Vector3(), _tw = new THREE.Vector3()
 function Walker({ w, i }) {
   const ready = useIdleSlot(i, `villager-${i}`), ref = useRef(), st = useMemo(() => ({ phase: rnd() * 6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
@@ -453,14 +458,15 @@ function Walker({ w, i }) {
     } else if (w.mode === 'anchor') { // walk to this period's spot, then do the activity there
       const pe = w.plan[per]; let pl = pe
       if (Array.isArray(pe)) { const tot = pe.reduce((s, x) => s + (x.dur || 20), 0); let u = (t + i * 5.3) % tot; for (const x of pe) { u -= (x.dur || 20); if (u < 0) { pl = x; break } } }
+      if (COOK_STOP && chibiCook(w)) pl = [pe].flat().find(x => x.stage === COOK_STOP) || pl // debug: ?cookStop=cook|tout|stroll holds that stop
       if (!L.cur) { L.cur = pl.n.clone().normalize(); L.curF.copy(pl.at).sub(L.cur) }
       npc.stage = pl.stage || pl.act
       let goal = pl.n; if (pl.drift) goal = _tw.copy(pl.n).addScaledVector(tangentAt(pl.n, 0), Math.sin(t * 0.25 + i) * pl.drift / R).normalize()
       const d = L.cur.angleTo(goal) * R, sweeping = pl.drift && d < 0.25
       if (d > 0.012 && !talking) { const step = Math.min(d, (sweeping ? 0.1 : 0.28) * dt) / R; const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, step).normalize(); if (!sweeping) L.curF.lerp(dv, Math.min(1, dt * 6)); mv = sweeping ? 0.4 : d > 0.12 ? 1 : 0.5; if (sweeping) act = pl.act }
-      else { mv = 0; act = pl.act }
+      else { mv = 0; act = pl.act; if (pl.snap) L.cur.copy(goal) } // snap: stand exactly on the spot (Daikichi at his stove)
       if (mv === 0 || sweeping) { L.face.copy(pl.at).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)) }
-      n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.sitTalk = pl.sitTalk; st.look = pl.sitTalk || 0; if (pl.seed !== undefined) st.talkSeed = pl.seed
+      n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.tool = pl.tool; st.sitTalk = pl.sitTalk; st.look = pl.sitTalk || 0; if (pl.seed !== undefined) st.talkSeed = pl.seed
     } else { n = _wn.copy(w.n).normalize(); fwd = _wf.copy(w.fwd); mv = 0 }
     // greet each other in passing: two villagers walking within ~0.4 units wave once (cooldown), cheap O(22) scan at ~2 Hz
     if (!talking && ready) { L.gT = (L.gT || 0) - dt; L.gCD = (L.gCD || 0) - dt
@@ -468,15 +474,15 @@ function Walker({ w, i }) {
       if (npc.greetAt && t - npc.greetAt < 1.4 && !act) { act = 'wave'; mv = 0 }
       if (L.gT > 0) { act = 'wave'; mv = 0 } }
     npc.n = (npc.n || new THREE.Vector3()).copy(n); if (w.mode !== 'anchor') npc.stage = act || (mv > 0.2 ? 'walk' : 'idle')
-    // Hoshino and Hana: when she comes near they sometimes stop, turn to her and greet her, delighted (hoshinoActs / hanaActs 'greet')
-    if ((chibiScholar(w) || chibiBasket(w)) && !talking && P.n && ready) { const close = P.n.angleTo(n) * R < 0.6 && !(window.__home && window.__home.inside) && !(window.__museum && window.__museum.inside)
+    // Hoshino, Hana and Daikichi: when she comes near they sometimes stop, turn to her and greet her (hoshinoActs / hanaActs 'greet', daikichiActs 'welcome')
+    if ((chibiScholar(w) || chibiBasket(w) || chibiCook(w)) && !talking && P.n && ready) { const close = P.n.angleTo(n) * R < 0.6 && !(window.__home && window.__home.inside) && !(window.__museum && window.__museum.inside)
       L.gH = (L.gH ?? 4) - dt; if (close && !L.herIn && L.gH <= 0) { L.gH = 30; if (Math.random() < 0.65) { st.greetN = (st.greetN || 0) + 1; L.greetT = 2.9 } } L.herIn = close
       if (L.greetT > 0) { L.greetT -= dt; mv = 0; act = 'look'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } } }
     if (talking && P.n) { mv = 0; if (act !== 'sit') act = 'chat'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } }
     fwd.addScaledVector(n, -fwd.dot(n)).normalize()
     if (act && STATIC_ACTS.has(act) && !(w.mode === 'anchor' && act === 'sweep')) mv = 0
     if (act) st.act = act; st.actW += ((act ? 1 : 0) - st.actW) * Math.min(1, dt * 3.5); if (!act && st.actW < 0.02) st.act = null
-    st.move += (mv - st.move) * Math.min(1, dt * 6); st.phase += dt * (NEWCHAR ? (chibiScholar(w) ? 9.4 /* ChibiHoshino walk.rate: brisk short steps */ : chibiBasket(w) ? 11 /* ChibiHana walk.rate */ : w.cfg.walk?.rate ?? RATE[w.cfg.age] ?? 8) : w.cfg.kid ? 11 : w.cfg.elder ? 6.5 : 8.5) * st.move * (w.mode === 'path' ? Math.max(0.7, Math.min(1.15, st.rate ?? 1)) : 1)
+    st.move += (mv - st.move) * Math.min(1, dt * 6); st.phase += dt * (NEWCHAR ? (chibiScholar(w) ? 9.4 /* ChibiHoshino walk.rate: brisk short steps */ : chibiBasket(w) ? 11 /* ChibiHana walk.rate */ : chibiCook(w) ? 7.1 /* ChibiDaikichi walk.rate */ : w.cfg.walk?.rate ?? RATE[w.cfg.age] ?? 8) : w.cfg.kid ? 11 : w.cfg.elder ? 6.5 : 8.5) * st.move * (w.mode === 'path' ? Math.max(0.7, Math.min(1.15, st.rate ?? 1)) : 1)
     const g = ref.current; g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, fwd), n, fwd))
     g.position.copy(n).multiplyScalar(w.dock ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + bridgeLift(n))
     if (planetRef.current) { // cull by distance (close views) and by horizon (anything on the planet's far side)
@@ -486,7 +492,7 @@ function Walker({ w, i }) {
     }
     L.placed = true
   })
-  return <group ref={ref}>{ready && <Suspense fallback={null}>{chibiGrandma(w) ? <ChibiFuku st={st} scale={1} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiBasket(w) ? <ChibiHana st={st} scale={1} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={0.995} /* her height (head top 0.434, KT): chibi villagers are not drawn at the old 0.8 */ /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />}<BootMark name={`villager-${i}`} /></Suspense>}</group>
+  return <group ref={ref}>{ready && <Suspense fallback={null}>{chibiGrandma(w) ? <ChibiFuku st={st} scale={1} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiBasket(w) ? <ChibiHana st={st} scale={1} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={0.995} /* her height (head top 0.434, KT): chibi villagers are not drawn at the old 0.8 */ /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />}<BootMark name={`villager-${i}`} /></Suspense>}</group>
 }
 // the square's bench (one merged mesh, two seats): grandma all day, grandpa joins her in the evening
 function Bench() {
@@ -709,9 +715,25 @@ function loadGame() {
     W.GAME.P = P; W.GAME.H = HOME; HOME.GAME = W.GAME
     W.layout(Zc, VILLAGE, HOUSES[0], spotBlocked) // today's colliders: the gathering spots never move with the trees
     if (q.has('at')) W.teleport(P, q.get('at'))
-    const at = q.get('at'); if (at === 'village' || at === 'talk') { // debug spots for the villager round
+    const at = q.get('at')
+    if (at) window.__heights = () => Object.fromEntries(NPCS.filter(c => c.obj && c.ready).map(c => { const inv = c.obj.matrixWorld.clone().invert(); let top = 0 // head-top height of each loaded villager (their own frame), to size Daikichi between Gonta and Kiko
+        c.obj.traverse(o => { if (!o.isMesh || !o.geometry || !o.visible || o.name.startsWith('dk')) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)); if (b.max.y < 1.5) top = Math.max(top, b.max.y) })
+        return [c.w.cfg.name, +top.toFixed(3)] }))
+    if (at === 'village' || at === 'talk') { // debug spots for the villager round
       const n = at === 'village' ? around(SQ, 0.62 / R, 2.75) : CHAT_A.clone().addScaledVector(tangentAt(CHAT_A, 1.9), 0.38 / R).normalize(), look = at === 'village' ? SQ : CHAT_A
       P.n.copy(n); const f = look.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) }
+    if (at === 'cook') { // debug spot: in the square in front of Daikichi's stall, facing it (cookD = distance, cookA = angle round)
+      const n = COOK.n.clone().addScaledVector(COOK.fwd.clone().applyAxisAngle(COOK.n, +(q.get('cookA') || 0)), +(q.get('cookD') || 0.55) / R).normalize(), f = COOK.n.clone().sub(n)
+      P.n.copy(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize())
+      const decor = [...Object.values(SPOTS).filter(v => v && v.isVector3), ...Array.from({ length: 11 }, (_, k) => SPOTS.laundryA.clone().lerp(SPOTS.laundryB, k / 10).normalize())] // the decor spots and the laundry line
+      const clear = (x) => ({ blocked: spotBlocked(x), collider: Math.min(...OLD_COLLIDERS.map(c => (x.angleTo(c.n) - c.r) * R)), house: Math.min(...HOUSES.map(h => h.angleTo(x))) * R, path: distToCurve(x, pathDir, 140) * R, decor: Math.min(...decor.map(v => v.angleTo(x))) * R })
+      window.__cookSpots = () => Object.fromEntries(['n', 'stove', 'tout', 'strollA', 'strollB'].map(k => [k, Object.fromEntries(Object.entries(clear(COOK[k])).map(([a, v]) => [a, typeof v === 'number' ? +v.toFixed(2) : v]))]))
+      window.__cookFind = (d0 = 0.35, d1 = 0.85) => { const out = [] // clear cook spots round the square: him, his stove ahead of him (toward the square) and room out front
+        for (let d = d0; d <= d1 + 1e-6; d += 0.05) for (let b = 0; b < 6.28; b += 0.15) { const n = sqSpot(d, b), f = SQ.clone().sub(n); f.addScaledVector(n, -f.dot(n)).normalize()
+          const sv = n.clone().addScaledVector(f, 0.205 / R).normalize(), c1 = clear(n), c2 = clear(sv)
+          if (!c1.blocked && !c2.blocked && c1.collider > 0.3 && c2.collider > 0.3 && c1.house > 0.6 && c1.path > 0.25 && c2.path > 0.25 && c1.decor > 0.35 && c2.decor > 0.35) out.push([+d.toFixed(2), +b.toFixed(2), +Math.min(c1.collider, c2.collider).toFixed(2), +c1.path.toFixed(2), +Math.min(c1.decor, c2.decor).toFixed(2)]) }
+        return out }
+      window.__cookDbg = () => { const c = NPCS.find(c => c.w.cfg.name === 'cook'), L = c?.st.life; return c && { stage: c.stage, act: c.st.act, tool: c.st.tool, move: +c.st.move.toFixed(2), fid: L?.fid, station: L?.station, h: c.obj && +new THREE.Box3().setFromObject(c.obj).getSize(new THREE.Vector3()).length().toFixed(3) } } }
     if (at === 'pier') { // debug spot: near the fisherman's spot on the pier (pierA 0 = out over the water, looking back at him; pierD = distance)
       const fm = NEW_WALKERS.find(w => w.cfg.name === 'fisherman'), pl = fm && [fm.plan.day].flat()[0]
       if (pl) { const sea = pl.at.clone().sub(pl.n), side = sea.addScaledVector(pl.n, -sea.dot(pl.n)).normalize().applyAxisAngle(pl.n, +(q.get('pierA') || 0)), n = pl.n.clone().addScaledVector(side, +(q.get('pierD') || 0.6) / R).normalize()
@@ -755,6 +777,7 @@ function Planet() {
     {k >= 2 && LAMPS.map((n, i) => <Lamp key={i} n={n} i={i} />)}
     {k >= 3 && !q.has('novill') && (NEWCHAR ? NEW_WALKERS : WALKERS).map((w, i) => <Walker key={i} w={w} i={i} />)}
     {k >= 3 && NEWCHAR && <Bench />}
+    {k >= 3 && CHIBI && <Suspense fallback={null}><Basis n={COOK.stove} fwd={COOK.fwd} lift={0.005}><group scale={DAIKICHI_SCALE}><CookStove get={() => NPCS.find(c => c.w.cfg.name === 'cook')?.st.life} /></group></Basis></Suspense>}
     {VIEW.mode === 'lineup' && <Suspense fallback={null}><LineupLazy /></Suspense>}
     <DeferredZones />{!OLD_WORLD && <DeferredShore />}
     {k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}

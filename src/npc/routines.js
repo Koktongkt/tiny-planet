@@ -65,12 +65,36 @@ function hanaPlan() {
   }
 }
 
-export function buildNewWalkers() {
+// Daikichi the noodle cook (chibi): his clay stove stands at his stall all the time and he walks to it to cook. The
+// rest of his day varies: out front looking round for customers (and waving at passers-by), or strolling the square
+// with his spatula in hand. The stove sits STOVE_AHEAD in front of where he cooks; it matches STOVE_Z (0.205) in
+// ChibiDaikichi.jsx times the scale he is drawn at, so his wok lands on its ring.
+export const DAIKICHI_SCALE = 0.94 // head top ~0.49 in the game: between Gonta (0.57) and Kiko (0.41), measured with __heights() (KT)
+// Spots checked clear of houses, colliders and the path with ?at=cook: __cookSpots() / __cookFind() (and away from the
+// bench, the chat spot, the oven, the bakery, the laundry line and Hana's square spots)
+export const COOK = (() => { const n = sqSpot(0.4, 4.0), f = SQ.clone().sub(n), nn = n.clone(); f.addScaledVector(nn, -f.dot(nn)).normalize()
+  const stove = n.clone().addScaledVector(f, 0.205 * DAIKICHI_SCALE / R).normalize()
+  const side = new THREE.Vector3().crossVectors(nn, f).normalize()
+  const tout = n.clone().addScaledVector(f, 0.24 / R).addScaledVector(side, 0.36 / R).normalize() // out front, beside the stove
+  return { n, fwd: f, stove, tout, strollA: sqSpot(0.45, 1.05), strollB: sqSpot(0.65, 0.75) } })()
+function cookPlan() {
+  const cook = (dur) => A(COOK.n, COOK.stove, 'cook', { dur, stage: 'cook', snap: true })
+  const tout = (dur, extra) => A(COOK.tout, SQ, 'tout', { dur, stage: 'tout', ...extra })
+  const stroll = (n, dur) => A(n, SQ, 'tout', { dur, stage: 'stroll', tool: 'spatula' }) // walks over with the spatula, looks round there
+  return {
+    morning: [cook(30), tout(14), stroll(COOK.strollA, 12), cook(26), tout(12, { tool: 'spatula' })],
+    day: [cook(34), tout(16), stroll(COOK.strollB, 12), cook(28), tout(14, { tool: 'spatula' }), stroll(COOK.strollA, 10)],
+    evening: [cook(30), tout(18), stroll(COOK.strollB, 10), cook(22)],
+    night: [tout(26), cook(20)], // late-night noodles
+  }
+}
+export function buildNewWalkers({ chibiCook = false } = {}) {
   const W = [], by = z => VILLAGERS.filter(v => v.zone === z)
   const SPEEDS = { morning: 1.15, day: 1, evening: 0.72, night: 0.5 }
   const STALL2 = sqSpot(0.62, 1.1), SWEEP2 = sqSpot(0.7, 1.4)
   const cook = VILLAGERS.find(v => v.name === 'cook')
-  if (cook) W.push({ cfg: { ...cook, hold: { R: 'broom' } }, key: cook.name, mode: 'anchor', plan: { morning: [A(SWEEP2, SQ, 'sweep', { drift: 0.16, dur: 22, stage: 'sweep' }), A(STALL2, SQ, 'sell', { dur: 18, stage: 'sell' })], day: [A(STALL2, SQ, 'sell', { dur: 26, stage: 'sell' }), A(STALL2, SQ, 'eat', { dur: 10, stage: 'eat' })], evening: [A(SWEEP2, SQ, 'sweep', { drift: 0.16, dur: 18, stage: 'sweep' }), A(STALL2, SQ, 'sell', { dur: 14, stage: 'sell' })], night: A(STALL2, SQ, 'sit', { stage: 'rest' }) } })
+  if (cook && chibiCook) W.push({ cfg: cook, key: cook.name, mode: 'anchor', plan: cookPlan() })
+  else if (cook) W.push({ cfg: { ...cook, hold: { R: 'broom' } }, key: cook.name, mode: 'anchor', plan: { morning: [A(SWEEP2, SQ, 'sweep', { drift: 0.16, dur: 22, stage: 'sweep' }), A(STALL2, SQ, 'sell', { dur: 18, stage: 'sell' })], day: [A(STALL2, SQ, 'sell', { dur: 26, stage: 'sell' }), A(STALL2, SQ, 'eat', { dur: 10, stage: 'eat' })], evening: [A(SWEEP2, SQ, 'sweep', { drift: 0.16, dur: 18, stage: 'sweep' }), A(STALL2, SQ, 'sell', { dur: 14, stage: 'sell' })], night: A(STALL2, SQ, 'sit', { stage: 'rest' }) } })
   by('path').filter(c => c.name !== 'cook').forEach((cfg, i, a) => W.push({ cfg, key: cfg.name, mode: 'path', t0: (i / a.length) * Math.PI * 2 + rnd() * 0.3, sp: (0.045 + rnd() * 0.025) * (i % 2 ? -1 : 1) * (cfg.age === 'elder' ? 0.55 : cfg.age === 'kid' ? 1.25 : 1), off: (rnd() - 0.5) * 0.1,
     speeds: SPEEDS, pause: { every: 22 + i * 4.3, len: 4.5 + (i % 3), act: i % 3 === 1 ? 'stretch' : 'look' } }))
   // Hana (the basket girl) potters about instead of walking the loop. Her path entry above is still built first, so the
@@ -104,6 +128,6 @@ export function buildNewWalkers() {
   return W
 }
 export const RATE = { toddler: 12, kid: 10.5, teen: 9, adult: 8, elder: 6 }
-export const STATIC_ACTS = new Set(['sit', 'stretch', 'hoe', 'sweep', 'fish', 'chat', 'look', 'knead', 'sell', 'eat', 'nap', 'play', 'wave'])
+export const STATIC_ACTS = new Set(['sit', 'stretch', 'hoe', 'sweep', 'fish', 'chat', 'look', 'knead', 'sell', 'eat', 'nap', 'play', 'wave', 'cook', 'tout'])
 // where ?view=lineup lines everyone up (meadow)
 export const LINEUP = around(Zc.meadow, 0.1, 2.4)

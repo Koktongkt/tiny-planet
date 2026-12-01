@@ -1,5 +1,5 @@
 // The character studio and lineup enable these models with ?dev=chibi-drafts.
-// Daikichi is a preview for the cook walker. The other five also ship in App.jsx.
+// All six ship in the game (App.jsx renders them for their walkers); the flag only adds them to the dev views.
 //   ?view=charstudio&dev=chibi-drafts&char=fuku
 //   ?view=charstudio&dev=chibi-drafts&char=hoshino
 //   ?view=charstudio&dev=chibi-drafts&char=ishi
