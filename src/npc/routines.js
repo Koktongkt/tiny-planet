@@ -9,6 +9,7 @@ import { Zc, LAKE_DOCK_B } from '../zones.jsx'
 import { VILLAGE } from '../world/village.js'
 import { OLD_WORLD } from '../world/flag.js'
 import { HARBOUR_FOLK, RUIN_WATCH, TERRACE_FOLK } from '../world/zoneLayout.js'
+import { CAST_SCALE } from '../art/chibi/castScale.js'
 // the reworked harbour's folk spots (world/zoneLayout.js): the bay moved, so its pier and quays did too
 const HF = OLD_WORLD ? null : HARBOUR_FOLK
 const RW = OLD_WORLD ? { stand: around(Zc.ruins, 0.25 / R, 4.0), day: around(Zc.ruins, 0.32 / R, 3.2) } : RUIN_WATCH // the ruins visitor's spots
@@ -69,7 +70,7 @@ function hanaPlan() {
 // rest of his day varies: out front looking round for customers (and waving at passers-by), or strolling the square
 // with his spatula in hand. The stove sits STOVE_AHEAD in front of where he cooks; it matches STOVE_Z (0.205) in
 // ChibiDaikichi.jsx times the scale he is drawn at, so his wok lands on its ring.
-export const DAIKICHI_SCALE = 1.095 // head top 0.55 in the game (KT): taller than her (0.51), just under Gonta (0.57); measured with __heights()
+export const DAIKICHI_SCALE = CAST_SCALE.daikichi // head top 0.55 in the game (KT)
 // Spots checked clear of houses, colliders and the path with ?at=cook: __cookSpots() / __cookFind() (and away from the
 // bench, the chat spot, the oven, the bakery, the laundry line and Hana's square spots)
 export const COOK = (() => { const n = sqSpot(0.4, 4.0), f = SQ.clone().sub(n), nn = n.clone(); f.addScaledVector(nn, -f.dot(nn)).normalize()

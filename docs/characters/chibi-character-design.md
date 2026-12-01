@@ -871,3 +871,22 @@ Sheet: [`ref/daikichi-jaw-width-compare.jpg`](ref/daikichi-jaw-width-compare.jpg
 ### Daikichi — in the game
 
 He ships for the `cook` walker (App.jsx) at scale 1.095: head top 0.55, taller than her and just under Gonta (KT). Kiko the baker is now drawn so her head top is 0.53. His clay stove stands at his stall in the square all day. The routine, the spots and the measurements are in [`chibi-animation-guide.md`](chibi-animation-guide.md) ("Daikichi in the game").
+
+### Cast heights against hers (KT)
+
+Lineup: [`ref/cast-lineup-heights.jpg`](ref/cast-lineup-heights.jpg) (`?view=charstudio&dev=chibi-drafts&cast=all`: her and the whole cast at their game sizes).
+
+Every villager's game size now lives in one place, `src/art/chibi/castScale.js` (`CAST_SCALE`). App.jsx, routines.js and the studio lineup all read it.
+
+| | head top | scale | |
+|---|---|---|---|
+| Hana | 0.48 | 1.093 | KT |
+| Fuku | 0.50 | 0.99 | KT |
+| her | 0.51 | 1 | reference |
+| Ishi | 0.51 | 1.014 | KT: her height |
+| Kiko (baker, old look) | 0.53 | 1.006 | KT (was 0.8 like the other old villagers) |
+| Hoshino | 0.545 | 1.1 | unchanged |
+| Daikichi | 0.55 | 1.095 | KT |
+| Gonta | 0.60 | 1.06 | unchanged |
+
+Heights are head tops (hair, hats and buns included) relative to hers, taking hers as 0.51. They were measured standing side by side in the lineup, by the tallest and lowest ink pixel of each silhouette. The old note that her head top is 0.434 is out of date, and the cast had been sized against it. The game's `__heights()` (any `?at=` spot) reads villagers in whatever pose they are in: Fuku spends the day seated on her bench, which read her far too short and briefly set her to 1.139.

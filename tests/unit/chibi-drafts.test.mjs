@@ -48,9 +48,9 @@ test('the play path renders chibi Fuku and Hoshino (own lazy chunks), not the dr
   assert.equal(app.includes('ChibiVillager '), false)
   assert.match(app, /lazy\(\(\) => import\('\.\/art\/chibi\/ChibiHoshino\.jsx'\)/) // KT: Hoshino ships in the game
   assert.match(app, /chibiScholar\(w\) \? <ChibiHoshino st=\{st\} scale=\{HOSHINO_SCALE\}/)
-  assert.match(app, /const HOSHINO_SCALE = 1\.1/) // taller than her (KT)
+  assert.match(app, /const HOSHINO_SCALE = CAST_SCALE\.hoshino/) // taller than her (KT): castScale.js
   assert.match(app, /import\('\.\/art\/chibi\/ChibiFuku\.jsx'\)/)
-  assert.match(app, /chibiGrandma\(w\) \? <ChibiFuku st=\{st\} scale=\{1\}/)
+  assert.match(app, /chibiGrandma\(w\) \? <ChibiFuku st=\{st\} scale=\{CAST_SCALE\.fuku\}/)
   assert.match(app, /NEWCHAR \? <Character cfg=\{w\.cfg\}/)
   const lineup = src('debug/Lineup.jsx')
   assert.match(lineup, /chibi-drafts/)
@@ -62,7 +62,7 @@ test('Grandpa Ishi ships in the game as a lazy chunk (not through the drafts)', 
   const app = src('App.jsx')
   assert.match(app, /lazy\(\(\) => import\('\.\/art\/chibi\/ChibiIshi\.jsx'\)/)
   assert.match(app, /CHIBI && npc\.key === 'grandpa' \?/)
-  assert.match(app, /<ChibiIshi st=\{st\}[^>]*scale=\{0\.995\}/) // her height, not the old villagers' 0.8
+  assert.match(app, /<ChibiIshi st=\{st\}[^>]*scale=\{CAST_SCALE\.ishi\}/) // her height, not the old villagers' 0.8
   assert.equal(/^import .*ChibiIshi/m.test(app), false) // never a static import (startup chunk)
 })
 
@@ -75,4 +75,16 @@ test('Hana ships in the game as a lazy chunk for the basket girl, and maps to he
   assert.match(app, /lazy\(\(\) => import\('\.\/art\/chibi\/ChibiHana\.jsx'\)/)
   assert.match(app, /chibiBasket\(w\) \? <ChibiHana st=\{st\}/)
   assert.equal(/^import .*ChibiHana/m.test(app), false) // never a static import (startup chunk)
+})
+
+test('every villager size comes from castScale.js (KT heights against hers)', async () => {
+  const { CAST_SCALE } = await import('../../src/art/chibi/castScale.js')
+  for (const k of ['hana', 'fuku', 'ishi', 'hoshino', 'kiko', 'daikichi', 'gonta']) assert.ok(CAST_SCALE[k] > 0.8 && CAST_SCALE[k] < 1.3, k)
+  assert.ok(CAST_SCALE.daikichi > CAST_SCALE.kiko, 'Daikichi (0.55) stands taller than Kiko (0.53)')
+  const app = src('App.jsx')
+  assert.match(app, /<ChibiHana st=\{st\} scale=\{CAST_SCALE\.hana\}/)
+  assert.match(app, /<ChibiDaikichi st=\{st\} scale=\{DAIKICHI_SCALE\}/)
+  assert.match(src('npc/routines.js'), /export const DAIKICHI_SCALE = CAST_SCALE\.daikichi/)
+  assert.match(app, /scale=\{w\.cfg\.name === 'baker' \? KIKO_SCALE : 0\.8\}/) // Kiko (old look) at her own size, the others at 0.8
+  assert.match(src('debug/Studio.jsx'), /cast=all/)
 })
