@@ -9,10 +9,11 @@ const charcoal = '#473b35', sole = '#372b25', fold = '#e2d1b9'
 const CHIN = [-.052, .008, .044, .014, .038, .012] // KT: step B (A: [-.050, .008, .042, .012, .036, .012], C: [-.054, .008, .046, .016, .040, .012])
 // rounded meat on both jaws, below the ears (a mirrored pair, 7th value = x)
 const JAW = [-.042, .000, .020, .016, .028, .012, .030] // KT: ladder step 1 (2: rx .023; 3: rx .026; 4: rx .030, ry .018, rz .030)
+const JAW_ON = true // KT comparing chin B alone (false) against chin B + jaw step 1 (true)
 const HEAD_UP = .0114 // lifts the head by the chin's extra drop (B .007 head frame x 1.17 x head 1.39), so the chin rests on the collar (C: .0179)
 const head = { headS: [1.02, .99, .98], cheek: [...CHEEK.slice(0, 3), .055, .033, .038, .015],
   // fuller jaw to chin, added downwards and no wider than the jaw (KT)
-  lumps: [CHIN, JAW], midface: MIDFACE }
+  lumps: JAW_ON ? [CHIN, JAW] : [CHIN], midface: MIDFACE }
 const headDistance = makeHeadSDF(head)
 function faceZ(x, y) {
   let z = .085
@@ -117,7 +118,7 @@ function Headwear({ set }) {
 }
 
 // A cone: the coat widens from the chest to the hem (KT), with a soft belly in front.
-const CONE = .010 // extra hem width over the cone: KT ladder step 2 for now (1 .005, 3 .015, 4 .020); the arms spread with it (armA)
+const CONE = .005 // extra hem width over the cone: KT comparing step 0 and step 1 (2 .010, 3 .015, 4 .020); the arms spread with it (armA)
 const coatKeys = [[.001,-.108],[.101,-.108],[.105,-.105],[.104,-.075],[.099,-.040],[.092,-.006],[.081,.027],[.078,.052],[.066,.064],[.050,.071],[.028,.077],[.001,.079]]
   .map(([r, y]) => [r > .002 ? r + CONE * Math.max(0, Math.min(1, (.027 - y) / .132)) ** 1.3 : r, y])
 // Resampled every few mm down the side so the belly curve stays smooth in profile.

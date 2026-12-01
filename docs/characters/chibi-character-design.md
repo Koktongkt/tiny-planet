@@ -861,3 +861,7 @@ Ladder: [`ref/daikichi-cone-ladder.png`](ref/daikichi-cone-ladder.png) (front, 3
 
 - **Smoother belly:** the profile looked bumpy because the coat lathe had only five rows down the side, so the belly bent at each one. The profile between the hem and the chest is now resampled every 4 mm. The belly is also spread wider: `BELLY [.011, -.054, .048]` (was spread .038), with the front falloff `(z/r)^1.2` (was 1.5).
 - **Cone ladder:** `CONE` adds hem width that ramps in from the chest (0 at y .027, full at the hem). Steps: 0, .005, .010, .015, .020. The arms spread with it (`armA .29 + CONE*8`); without that, the hands disappear into the coat from step 2 up. Committed for now: step 2 (.010), waiting for KT's pick.
+
+### Daikichi — jaw and hem width comparison
+
+Sheet: [`ref/daikichi-jaw-width-compare.jpg`](ref/daikichi-jaw-width-compare.jpg): chin B alone and chin B + jaw 1, each with hem width 0 and 1 (turnaround, plus front, 3/4 and deep 3/4 faces). `JAW_ON` turns the jaw meat on or off without touching its values. Committed for now: jaw 1 with hem width 1 (`CONE .005`), waiting for KT's pick.
