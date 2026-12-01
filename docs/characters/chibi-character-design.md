@@ -845,3 +845,12 @@ Ladder: [`ref/daikichi-jaw-ladder.png`](ref/daikichi-jaw-ladder.png) (chin B wit
 On top of chin B, a mirrored pair of small ellipsoids rounds out each jaw corner below the ear: `JAW [-.042, .000, rx, .016, .028, .012, .030]`. Head lumps take a new optional 7th value `lx` that makes a mirrored pair at ±lx, in both `makeHeadSDF` (`castFace.jsx`) and the body SDF (`GhibliPerson.jsx`). Without it a lump stays centred, so other characters are unchanged. Steps: 1 rx .020, 2 rx .023, 3 rx .026, 4 rx .030 / ry .018 / rz .030. Step 4 starts to look square. Committed for now: step 2, waiting for KT's pick.
 
 Pitfall: do not fake "no lump" with a near-zero radius. It breaks the SDF scale and draws seams on the face; leave the lump out instead.
+
+### Daikichi — jaw step 1, sideburns to the ear, cone coat with a belly
+
+Sheet: [`ref/daikichi-body-pass.jpg`](ref/daikichi-body-pass.jpg).
+
+- **Jaw:** KT picked ladder step 1, `JAW [-.042, .000, .020, .016, .028, .012, .030]`.
+- **Sideburns:** taller and moved back so they run from the band down to the top of the ear: `surface(±1.40, -.0145)`, scale `[.012, .0215, .0045]` (was 1.38, -.009, height .0165).
+- **Cone torso:** the coat hem widens to r .105 (was .099), with .104 at the hips and .099 at the waist. The chest and shoulders are unchanged.
+- **Belly in profile:** `shapeCoat` bakes the coat depth (`DEPTH .81`) into the geometry and pushes the front out by `BELLY [.011, -.052, .038]` (bulge, centre y, spread), strongest on the centre line (`(z/r)^1.5`). The sash, placket, buttons and knot sit on the same surface through `coatPoint`. The sash tails tilt back (rotation x .16) so they lie on the curve; tilted forward they floated with a pale halo.

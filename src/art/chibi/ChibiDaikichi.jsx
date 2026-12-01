@@ -8,7 +8,7 @@ const skin = '#f3bf98', hair = '#39281f', cream = '#fff1dd', sash = '#b43a29'
 const charcoal = '#473b35', sole = '#372b25', fold = '#e2d1b9'
 const CHIN = [-.052, .008, .044, .014, .038, .012] // KT: step B (A: [-.050, .008, .042, .012, .036, .012], C: [-.054, .008, .046, .016, .040, .012])
 // rounded meat on both jaws, below the ears (a mirrored pair, 7th value = x)
-const JAW = [-.042, .000, .023, .016, .028, .012, .030] // ladder step 2 (1: rx .020; 3: rx .026; 4: rx .030, ry .018, rz .030)
+const JAW = [-.042, .000, .020, .016, .028, .012, .030] // KT: ladder step 1 (2: rx .023; 3: rx .026; 4: rx .030, ry .018, rz .030)
 const HEAD_UP = .0114 // lifts the head by the chin's extra drop (B .007 head frame x 1.17 x head 1.39), so the chin rests on the collar (C: .0179)
 const head = { headS: [1.02, .99, .98], cheek: [...CHEEK.slice(0, 3), .055, .033, .038, .015],
   // fuller jaw to chin, added downwards and no wider than the jaw (KT)
@@ -104,7 +104,7 @@ function Headwear({ set }) {
     <M geo={bandEdge} mat={cel(cream)} outline={false} />
     {[-1,1].map(s => <React.Fragment key={s}>
       <M geo={star} mat={cel(charcoal)} outline={false} position={bandPoint(s*.41,.51)} rotation={[-.13,s*.41,0]} />
-      <Oval color={hair} position={surface(s*1.38,-.009,-.0035)} rotation={[0,s*1.38,s*.05]} scale={[.0130,.0165,.0045]} outline={false} />
+      <Oval color={hair} position={surface(s*1.40,-.0145,-.0035)} rotation={[0,s*1.40,s*.04]} scale={[.0120,.0215,.0045]} outline={false} />
       <Oval color={cream} position={[s*.021,-.004,-.076]} rotation={[.12,s*.55,s*.20]} scale={[.023,.0145,.009]} />
       <Oval color={skin} position={[s*.058,-.029,-.001]} rotation={[0,s*.3,0]} scale={[.012,.015,.010]} />
       <Oval color="#e6a177" outline={false} position={[s*.064,-.029,.005]} scale={[.0055,.009,.004]} />
@@ -116,28 +116,46 @@ function Headwear({ set }) {
   </Merge></group>
 }
 
-const coatProfile = [[.001,-.108],[.095,-.108],[.099,-.105],[.098,-.075],[.095,-.040],[.091,-.006],[.081,.027],[.078,.052],[.066,.064],[.050,.071],[.028,.077],[.001,.079]]
-const coat = lathe(coatProfile)
+// A cone: the coat widens from the chest to the hem (KT), with a soft belly in front.
+const coatProfile = [[.001,-.108],[.101,-.108],[.105,-.105],[.104,-.075],[.099,-.040],[.092,-.006],[.081,.027],[.078,.052],[.066,.064],[.050,.071],[.028,.077],[.001,.079]]
+const DEPTH = .81 // front-to-back depth of the coat against its width
+const BELLY = [.011, -.052, .038] // [bulge, centre y, spread]: a soft curve in profile (KT)
+const belly = y => BELLY[0] * Math.exp(-(((y - BELLY[1]) / BELLY[2]) ** 2))
+// squash to the coat's depth and push the front out over the belly (strongest at the centre line)
+function shapeCoat(geo) {
+  const a = geo.attributes.position
+  for (let i = 0; i < a.count; i++) {
+    const x = a.getX(i), y = a.getY(i), z = a.getZ(i), r = Math.hypot(x, z), f = z > 0 && r > 1e-4 ? (z / r) ** 1.5 : 0
+    a.setZ(i, .004 + DEPTH * z + belly(y) * f)
+  }
+  geo.computeVertexNormals()
+  return geo
+}
+const coat = shapeCoat(lathe(coatProfile))
 function coatRadius(y) {
   const i = coatProfile.findIndex((p, i) => i >= 2 && p[1] >= y)
   const [r0,y0] = coatProfile[i-1], [r1,y1] = coatProfile[i]
   return r0 + (r1-r0)*(y-y0)/(y1-y0)
 }
-function coatPoint(x, y) { return [x, y, .005 + .81*Math.sqrt(coatRadius(y)**2 - x*x)] }
+function coatPoint(x, y, lift = .001) {
+  const r = coatRadius(y), z = Math.sqrt(r*r - x*x)
+  return [x, y, .004 + lift + DEPTH*z + belly(y) * (z / r) ** 1.5]
+}
 const placket = tube([[-.039,-.104],[-.038,-.042],[-.036,.011],[-.032,.047],[-.008,.054],[.017,.058]].map(([x,y])=>coatPoint(x,y)),.00095)
-const belt = lathe([[.095,-.065],[.101,-.064],[.101,-.051],[.099,-.048],[.094,-.048]])
+const belt = shapeCoat(lathe([-.065,-.064,-.051,-.048,-.048].map((y, i) => [coatRadius(y) + [.0,.004,.004,.003,-.002][i], y])))
 const collar = lathe([[.045,.064],[.047,.070],[.032,.084],[.023,.084]])
 function Coat() {
+  const knot = coatPoint(0, -.0575, .006)
   return <>
-    <M geo={coat} mat={cel(cream)} scale={[1,1,.81]} position={[0,0,.004]} />
+    <M geo={coat} mat={cel(cream)} />
     <M geo={collar} mat={cel(cream)} scale={[1,1,.93]} />
     <M geo={placket} mat={cel(fold)} outline={false} />
     {[-1,1].map(s => <React.Fragment key={s}>
       {[.037,.005,-.029].map(y => <Oval key={y} color={charcoal} position={coatPoint(s*.025,y)} scale={[.006,.006,.0035]} outline={false} />)}
-      <M geo={tie} mat={cel(sash)} position={[s*.003,-.061,.085]} rotation={[-.04,0,s*.27]} scale={[1.15,1.55,1]} />
+      <M geo={tie} mat={cel(sash)} position={coatPoint(s*.003,-.061,.003)} rotation={[.16,0,s*.27]} scale={[1.15,1.55,1]} />
     </React.Fragment>)}
-    <M geo={belt} mat={cel(sash)} position={[0,0,.004]} scale={[1,1,.81]} />
-    <Oval color={sash} position={[0,-.0575,.088]} scale={[.0105,.0095,.0065]} />
+    <M geo={belt} mat={cel(sash)} />
+    <Oval color={sash} position={knot} scale={[.0105,.0095,.0065]} />
   </>
 }
 const sleeve = lathe([[.024,-.083],[.0305,-.0825],[.0325,-.077],[.0322,-.067],[.0300,-.0645],[.0255,-.0625],[.0262,-.060],[.027,-.044],[.029,-.019],[.026,.001],[.018,.007],[.001,.010]])
