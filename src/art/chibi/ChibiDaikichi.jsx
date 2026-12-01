@@ -6,9 +6,10 @@ import { CHEEK, MIDFACE, makeFace, makeHeadSDF } from './castFace.jsx'
 
 const skin = '#f3bf98', hair = '#39281f', cream = '#fff1dd', sash = '#b43a29'
 const charcoal = '#473b35', sole = '#372b25', fold = '#e2d1b9'
+const CHIN = [-.050, .008, .042, .012, .036, .012] // KT ladder step A (B: [-.052, .008, .044, .014, .038, .012], C: [-.054, .008, .046, .016, .040, .012])
 const head = { headS: [1.02, .99, .98], cheek: [...CHEEK.slice(0, 3), .055, .033, .038, .015],
-  // jowls: rounded meat from below the ears down to the chin (KT)
-  lumps: [[-.036, .004, .053, .020, .044, .012]], midface: MIDFACE }
+  // fuller jaw to chin, added downwards and no wider than the jaw (KT)
+  lumps: [CHIN], midface: MIDFACE }
 const headDistance = makeHeadSDF(head)
 function faceZ(x, y) {
   let z = .085
@@ -154,7 +155,7 @@ const cfg = {
   outfit:{ type:'jacket', skin, top:cream, bottom:charcoal, acc:cream, shoe:skin, bare:true, legHem:.033, shoeY:.020,
     sleeve:'short', faceFlat:1, skinEll:[0,skeleton.headC.y,skeleton.headC.z,.108,.103,.110] },
   ext:{ Hair:Headwear, Coat, Boot:Sandal, sleeveGeo:sleeve,
-    Face:makeFace({ kind:'daikichi', shape:head, fy0:-.058, eyeS:.76, blush:.70, featOff:{mouth:.008, mouthW:1.48, mouthH:1.18, brow:{width:.0075,color:hair}, linerDown:.2, glint:.7} }) },
+    Face:makeFace({ kind:'daikichi', shape:head, fy0:-.058, eyeS:.76, blush:.70, featOff:{mouth:.008, mouthW:1.48, mouthH:1.18, brow:{width:.0075,color:hair}, linerDown:.2, glint:.45} }) },
   walk:{ rate:7.1, stride:.43, knee:.49, bounce:.006, smooth:true, arm:.23, sway:.055, idle:'look' },
 }
 export function ChibiDaikichi({st,scale=1,res=52}) {

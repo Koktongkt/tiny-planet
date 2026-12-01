@@ -826,3 +826,10 @@ Sheet: [`ref/daikichi-polish-pass-3.jpg`](ref/daikichi-polish-pass-3.jpg).
 
 - **Face shape:** KT wanted the previous face shape back, with the extra rounded meat only from below the ears down. The cheek returns to `[...CHEEK.slice(0, 3), .055, .033, .038, .015]` and the ears to x .058. One wide, low jowl ellipsoid is added through `makeHeadSDF` lumps: `[-.036, .004, .053, .020, .044, .012]` (centre y, z; radii x, y, z; blend). The upper face and cheeks are unchanged. The lower face widens under the ears and rounds into the chin. KT rejected the fuller-cheek version from the pass before.
 - **Eye highlight:** new optional `featOff.glint` in `castFace.jsx` (shader arg `GL`, default 1, so other characters are unchanged) scales the white highlight dot. Daikichi uses .7.
+
+### Daikichi — fullness downwards (jaw to chin), smaller highlight again
+
+Ladder: [`ref/daikichi-chin-ladder.png`](ref/daikichi-chin-ladder.png) (previous face, A, B, C; front, 3/4, side).
+
+- **Face:** KT rejected the jowls from the pass before, because they widened the face sideways. The fullness must go downwards, from the jaw to the chin. Back to the previous face, plus one chin ellipsoid no wider than the jaw at that height (`CHIN`, a `makeHeadSDF` lump): A `[-.050, .008, .042, .012, .036, .012]` drops the chin bottom about .003 and rounds it. Steps B and C (+.007, +.011) sink into the collar and go flat at the bottom. Committed: A.
+- **Eye highlight:** `glint` .7 → .45.
