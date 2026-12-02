@@ -209,7 +209,7 @@ html.tp-touch .tp-stick.run .knob{background:radial-gradient(circle at 45% 35%,#
 
 /* ---- phone pad: smaller quieter floating stick + Gather and Jump only (run is analog on the stick) ---- */
 html.tp-touch .tp-pad{
-  --stick:100px; /* was 136px, ~73.5% */
+  --stick:112px; /* was 136px, then 100px; +12% so the ring is easier to find and hold */
   --act:56px;    /* Gather disc (was 78px) */
   --jump:48px;   /* Jump disc (was 66px) */
   --hit:64px;    /* invisible touch target of each button (>= 64px, see .tp-acts .tp-btn::before) */
@@ -220,7 +220,7 @@ html.tp-touch .tp-pad{
   --touch-a:.8;
 }
 @media (max-height:500px){
-  html.tp-touch .tp-pad{--stick:86px;--act:50px;--jump:44px;--acts:118px;--act-x:26px;--act-ic:30px;--jump-ic:26px} /* (50 + 44) / 2 + 64 = 111 <= 118 */
+  html.tp-touch .tp-pad{--stick:96px;--act:50px;--jump:44px;--acts:118px;--act-x:26px;--act-ic:30px;--jump-ic:26px} /* (50 + 44) / 2 + 64 = 111 <= 118 */
 }
 /* Floating glass stick (hint ring at rest, base appears under the finger; see Stick in touch.jsx).
    The element is a pointer-events:none shell: touches are read from the canvas. Only transform / opacity animate. */
@@ -245,9 +245,9 @@ html.tp-touch .tp-pad .tp-stick.run{--glow:255,146,52}
 .tps-arc circle:nth-child(2){stroke-width:8;opacity:.32}
 .tps-arc circle:nth-child(3){stroke-width:3.2;opacity:1}
 .tps-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;display:grid;place-items:center;will-change:transform} /* 44 px touch-size wrapper, small dot inside */
-.tps-knob i{display:block;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.5),0 1px 5px rgba(0,0,0,.34);transition:background .18s ease,box-shadow .18s ease}
+.tps-knob i{display:block;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.5),0 1px 5px rgba(0,0,0,.34);transition:background .18s ease,box-shadow .18s ease}
 .tp-stick.run .tps-knob i{background:#ffa14a;box-shadow:0 0 0 1px rgba(255,214,160,.7),0 0 14px 3px rgba(255,140,50,.6),0 1px 5px rgba(0,0,0,.3)}
-@media (max-height:500px){.tps-knob i{width:18px;height:18px}}
+@media (max-height:500px){.tps-knob i{width:20px;height:20px}}
 /* Two-button diagonal: Gather above-left, Jump below-right. */
 html.tp-touch .tp-pad .tp-acts{
   width:var(--acts);height:var(--acts);

@@ -1,6 +1,8 @@
 // Camera-relative movement + camera input (pure, no three.js; shared by the outdoor and indoor controllers).
 // Screen directions: x right, y up (away from the camera). Yaw 0 faces +z, as everywhere in the game.
-export const ZMIN = 0.55, ZMAX = 2.4, ZOOM0 = 1.45 // zoom scale; the default starts wider than the old 1.0
+export const ZMIN = 0.55, ZMAX = 3.0, ZOOM0 = 1.96 // zoom scale: the default starts 35% wider than the previous 1.45 (and the old 1.0 before that); ZMAX leaves wheel / pinch headroom beyond it
+export const ZOOM_REF = 1.45 // the start the indoor room, the planet view and the photo camera were tuned for; they read the zoom through zoomRef so only the walking views got wider
+export const zoomRef = (z) => z * ZOOM_REF / ZOOM0
 export const IN_YAW = 0.7 // indoor orbit limit (rad) round the front of the cut-away room
 const DEAD = 0.12
 const WALK_FULL = 0.9 // stick deflection at which walk speed is full (run still uses PAD.run)
@@ -13,6 +15,12 @@ export const runNext = (run, mag, heldMs) => run ? mag >= RUN_OFF : mag >= RUN_O
 export const STICK_TOP_BAND = 80 // px below the top safe area that never starts a stick (clock, minimap, menu row)
 export function stickMayStart(x, y, w, h, safe = { t: 0, r: 0, b: 0, l: 0 }) {
   return x <= w * 0.5 && x >= safe.l + 4 && y >= h * 0.5 && y >= safe.t + STICK_TOP_BAND && y <= h - safe.b - 4
+}
+/** the floating stick from its fixed origin (where the touch began): dx, dy px of finger travel (screen, y down), R px = full deflection.
+ *  The origin never follows the thumb; past R the knob (ux, uy: unit disc, y up like PAD) clamps at the rim and only the angle keeps tracking. */
+export function stickVec(dx, dy, R) {
+  const d = Math.hypot(dx, dy), cap = d > R ? R / d : 1
+  return { ux: dx * cap / R, uy: -dy * cap / R, mag: Math.min(1, d / R) }
 }
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
@@ -37,6 +45,9 @@ export function zoomStep(z, deltaY, deltaMode = 0) {
 // Fast, time-based response for explicit zoom; retain the gentle follow camera otherwise.
 export const ZOOM_ACTIVE_MS = 350
 export const zoomActive = (stamp, now) => now - stamp < ZOOM_ACTIVE_MS
+/** the player is steering the camera right now (a drag on the view, a pinch / wheel, or a pending drag turn). NOT the walking stick: holding it
+ *  also sets cam.drag (to stop tap-to-walk), which used to count as camera input and hold the lazy follow off for as long as she walked. */
+export const cameraInput = (cam, now) => !!cam.yaw || !!cam.look || zoomActive(cam.zoomAt, now)
 export const cameraEase = (dt, followRate, zooming) => 1 - Math.exp(-dt * (zooming ? 14 : followRate))
 export const clampInYaw = (y) => Math.max(-IN_YAW, Math.min(IN_YAW, y))
 

@@ -10,6 +10,7 @@ import * as W from './weather.js'
 import * as F from './fish.js'
 import * as Tr from './train.js'
 import * as C from './collection.js'
+import { zoomRef } from '../camInput.js'
 import * as Tu from './tutorial.js'
 import * as Ph from './photo.js'
 import { WEATHER, periodAt, TALK } from '../talk/state.js'
@@ -159,7 +160,7 @@ export function setPhoto(v) {
 export function photo(on = !PH.on) {
   if (on === PH.on) return; if (on && HOME.alt) return; if (on && (G.ui.panel || G.ui.fish || G.ui.lock || performance.now() - (PH.closed || -1e9) < 350)) return // the P that closed it doesn't reopen it
   PH.on = on; document.documentElement.classList.toggle('tp-photo', on)
-  if (on) { PH.yaw = 0.5; PH.pitch = 0.35; PH.dist = 2.4 * (CAM.zoom || 1); G.ui.lock = 'photo'; PH.prevCam = HOME.camera; HOME.camera = (c, g, dt) => photoCam(c) || PH.prevCam(c, g, dt); addEventListener('keydown', keyPH, true); addEventListener('wheel', wheelPH, { passive: true })
+  if (on) { PH.yaw = 0.5; PH.pitch = 0.35; PH.dist = 2.4 * (CAM.zoom ? zoomRef(CAM.zoom) : 1); G.ui.lock = 'photo'; PH.prevCam = HOME.camera; HOME.camera = (c, g, dt) => photoCam(c) || PH.prevCam(c, g, dt); addEventListener('keydown', keyPH, true); addEventListener('wheel', wheelPH, { passive: true })
     Promise.resolve(loadPhotoMods()).then(() => { if (PH.on) setPhoto(PH.v || PH.mods.f && { filter: 'none', pose: 'stand', petPose: { pip: null, mochi: null }, pair: null, frame: false, grid: false, hideUI: false }) }) }
   else { G.ui.lock = null; PH.closed = performance.now(); if (PH.prevCam) { HOME.camera = PH.prevCam; PH.prevCam = null }; removeEventListener('keydown', keyPH, true); removeEventListener('wheel', wheelPH)
     PH.unfilter && PH.unfilter(); PH.unfilter = null; const M = PH.mods; if (M && M.h) M.h.releaseHerPose(); if (window.__dog) window.__dog.photo = null; if (window.__cat) window.__cat.photo = null }

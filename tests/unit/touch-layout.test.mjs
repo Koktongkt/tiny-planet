@@ -40,3 +40,11 @@ test('Gather glows only via the .can / .down classes (no per-frame React)', () =
   const jsx = readFileSync(new URL('../../src/touch.jsx', import.meta.url), 'utf8')
   assert.match(jsx, /classList\.toggle\('can'/); assert.doesNotMatch(jsx, /setCan|useState\([^)]*can/i)
 })
+
+test('stick ring: 112 px portrait / 96 px landscape, the dot at the rim still sits inside the ring', () => {
+  const dot = (b) => px(b, 'stick', portrait)
+  assert.equal(dot(portrait), 112); assert.equal(dot(landscape), 96)
+  for (const [b, i] of [[portrait, 22], [landscape, 20]]) { const w = dot(b); assert.ok(w * 0.38 + i / 2 <= w / 2, `rim travel ${w * 0.38} + dot radius ${i / 2} fits ${w / 2}`) }
+  assert.match(css, /\.tps-knob i\{[^}]*width:22px;height:22px/); assert.match(css, /max-height:500px\)\{\.tps-knob i\{width:20px;height:20px/)
+  for (const b of [portrait, landscape]) assert.ok(dot(b) + 18 < 390 * 0.5, 'the resting ring (18 px in from the edge) stays in the left half, the stick zone, even on a 390 px phone')
+})
