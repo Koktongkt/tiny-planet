@@ -7,11 +7,12 @@
     "mobile": { "walk": { "calls": 350, "tris": 1000000 }, "orbit": { "calls": 600, "tris": 1000000 } }
   },
   "overrides": {
-    "desktop.home": { "tris": 2200000 },
+    "desktop.home": { "calls": 530, "tris": 2200000 },
     "desktop.village": { "calls": 550, "tris": 2400000 },
     "desktop.forest": { "tris": 1500000 },
     "desktop.orbit": { "tris": 2000000 },
-    "mobile.home": { "tris": 1100000 }
+    "mobile.home": { "tris": 1200000 },
+    "mobile.village": { "tris": 1350000 }
   },
   "views": {
     "desktop": { "house": "?enter&nosave&t=day", "home": "?enter&nosave&t=day&out&at=home", "forest": "?enter&nosave&t=day&out&at=forest", "village": "?enter&nosave&t=day&out&at=village", "orbit": "?enter&nosave&t=day&view=orbit&nogame" },

@@ -1,5 +1,6 @@
 // shared helpers for the smoke suite (logic adapted from the ad-hoc scripts in tiny-planet-perf: errs, facing, mobtest)
 import { expect } from '@playwright/test'
+import { withFastBoot } from '../../src/boot.js'
 export const IGNORE = /KHR_parallel_shader_compile|GPU stall due to ReadPixels|WebGL: INVALID_|Automatic fallback to software WebGL/
 // collect page errors + console errors; call check() at the end of a test
 export function watchErrors(page) {
@@ -10,7 +11,9 @@ export function watchErrors(page) {
 }
 // load a game URL and wait for the first scene frame, the loader gone and the game layer up
 export async function boot(page, qs = '?enter&nosave&t=day') {
-  await page.goto(qs)
+  // Indoor starts wait for every villager bake before the title lifts. ?fastboot reveals first and
+  // bakes those villagers after. Outdoor and placed views are unchanged, and the perf harness does not use this helper.
+  await page.goto(withFastBoot(qs))
   await page.waitForFunction(() => window.__loadMarks?.frame && window.__loadMarks?.game && !document.getElementById('ld') && window.__home?.playerObj && window.__game?.L, null, { timeout: 200_000, polling: 500 })
   await page.waitForTimeout(2500)
 }

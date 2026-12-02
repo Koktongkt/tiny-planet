@@ -48,7 +48,7 @@ const CookStove = lazy(() => import('./art/chibi/ChibiDaikichi.jsx').then(m => (
 const chibiCook = (w) => CHIBI && w.cfg.name === 'cook'
 const COOK_STOP = q.get('cookStop')
 import { CAST_SCALE } from './art/chibi/castScale.js' // how big each villager is drawn (KT)
-import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark } from './boot.js'
+import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, indoorReadyStages, fastBootOn } from './boot.js'
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase, zoomActive } from './camInput.js'
 import { HOME, HomeLayer, HomeOverlay, setupHome } from './home/index.jsx'
@@ -941,7 +941,7 @@ function Boot({ onLive, player = true }) {
       // Finish queued geometry and lazy game setup behind the opaque title. Each
       // villager slot now waits for its actual lazy subtree to commit.
       if (startingInside) {
-        const stages = ['criticalIdle', 'edgeveg', 'dog', 'villagers', ...(!OLD_WORLD ? ['ground', 'shore'] : []), ...(!VEG_OLD ? ['veg'] : []), ...(GAMEON ? ['game', 'talk', 'systems', 'panelsB', 'panelsC', 'worldB', 'season', 'train'] : [])]
+        const stages = indoorReadyStages({ fastboot: fastBootOn(location.search), oldWorld: OLD_WORLD, vegOld: VEG_OLD, gameOn: GAMEON })
         await Promise.all(stages.map(name => new Promise(r => onBoot(name, r))))
       }
       await nextPaint(); await nextPaint()
