@@ -59,7 +59,7 @@ The touch controls appear on touch or coarse-pointer devices. Use `?touch=1` to 
 
 | Action | Touch |
 |---|---|
-| Walk | Touch the lower-left of the screen and drag: a floating stick appears under your thumb (a faint ring marks the spot when idle). It steers toward the direction you push, and speed follows how far you push |
+| Walk | Touch the lower-left of the screen and drag: a floating stick appears under your thumb (a faint ring marks the spot when idle). It steers toward the direction you push, and speed follows how far you push. The ring stays where you first touched; push past its edge and the knob just stays at the rim |
 | Run | Push to the edge and hold a moment (the stick turns orange); ease back below the edge to walk |
 | Jump | **Jump** button (bottom-right) |
 | Gather / interact / reel a fish / place decor | **✋ Action** button (bottom-right, faint until something is in reach, then it glows), which does the same thing as E. You can also tap the prompt or the prop |

@@ -6,13 +6,23 @@
 import { SAMPLED, LIVE, SR } from './inst.js'
 import { THEMES, arrange } from './score.js'
 import { mtof, rng } from '../dsp.js'
-const XF = 2.2 // crossfade seconds between places
+const XF = 1.6 // crossfade between places: seconds the incoming piece takes to come in (eased)
+const FADE_OUT = 1.4 // ...and the outgoing one to go out (eased), overlapping the incoming fade-in
+const FADE_STEPS = 14 // linear ramp segments per eased fade (a plain ramp chain works on every browser; no curve events)
+const WARM_MS = 4000 // idle time in a place before the other place's recording is decoded in the background
+/** an eased fade as ramp segments from `from` to `to`: out = cos (equal power, so the two overlapping pieces keep the loudness), in = sin */
+export function fadeShape(from, to, steps = FADE_STEPS) {
+  const out = to < from, pts = []
+  for (let i = 1; i <= steps; i++) { const x = i / steps, k = out ? 1 - Math.cos(x * Math.PI / 2) : Math.sin(x * Math.PI / 2); pts.push([x, i === steps ? to : from + (to - from) * k]) }
+  return pts
+}
+const easeParam = (p, t, dur, from, to) => { for (const [x, v] of fadeShape(from, to)) p.linearRampToValueAtTime(v, t + dur * x) }
 const PAN = { piano: 0, celesta: 0.28, pizz: -0.3, harpsi: -0.22, guitar: 0.32, flute: 0.12, ocarina: 0.12, clarinet: -0.12, accordion: -0.25, strings: 0, wood: 0.35, tri: -0.4, shaker: 0.42, bells: 0.3 }
 // touch devices: a shorter room (the convolver is the biggest audio-thread cost) and a lower note cap
 const TOUCH = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
 const MAXV = TOUCH ? 48 : 72 // notes scheduled at once, all decks together (a note is ~2-5 nodes)
 
-export function createMusic(ctx, out, { staged = true, log = null, recordings = {} } = {}) {
+export function createMusic(ctx, out, { staged = true, log = null, recordings = {}, warmMs = WARM_MS } = {}) {
   const G = (v = 1) => { const g = ctx.createGain(); g.gain.value = v; return g }
   const F = (type, f, Q = 0.7) => { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = Q; return x }
   const tone = F('lowpass', 16000, 0.5), duck = G(1); tone.connect(duck); duck.connect(out)
@@ -38,9 +48,10 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
   const wave = (k) => WAVE[k] || (WAVE[k] = (() => { const h = LIVE[k].h, re = new Float32Array(h.length), im = Float32Array.from(h); return ctx.createPeriodicWave(re, im) })())
 
   // ---- decks ----
-  function deck(id, t, fadeIn, track) {
+  function deck(id, t, fadeIn, track, eased = false) {
     const g = G(0); g.connect(tone)
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(track?.gain ?? 1, t + fadeIn)
+    g.gain.setValueAtTime(0, t)
+    if (eased) easeParam(g.gain, t, fadeIn, 0, track?.gain ?? 1); else g.gain.linearRampToValueAtTime(track?.gain ?? 1, t + fadeIn)
     if (track) {
       const source = ctx.createBufferSource()
       source.buffer = track.buffer; source.loop = true
@@ -55,8 +66,11 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
     decks.push(d); return d
   }
   function fadeOut(d, t) {
-    const p = d.g.gain; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t) }
-    p.linearRampToValueAtTime(0, t + XF); d.end = t + XF + 0.05
+    // anchor at what the gain is right now: cancelAndHoldAtTime leaves the ramp starting from the deck's old fade-in endpoint
+    // (long past), so the gain used to fall almost to zero at once. Read the value first, drop everything scheduled, pin it, then ease down.
+    const p = d.g.gain, v0 = p.value
+    p.cancelScheduledValues(t); p.setValueAtTime(v0, t)
+    easeParam(p, t, FADE_OUT, v0, 0); d.end = t + FADE_OUT + 0.05
     d.source?.stop(d.end)
   }
   function disconnect(d) {
@@ -65,21 +79,42 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
     d.send?.disconnect()
   }
 
-  // Keep only the requested load and the buffers used by the active or fading decks.
-  function loadRecording(track) {
+  // Keep only the requested load and the buffers used by the active or fading decks, plus (WARM) the other place's recording,
+  // decoded in the background once she has settled, so crossing a door finds it ready and the song switches with no gap.
+  const WARM = {} // id -> { controller, promise, buffer, failed }
+  let warmTimer = 0
+  const fetchDecode = (track, controller) => fetch(track.url, { signal: controller.signal }).then(res => {
+    if (!res.ok) throw new Error(`Music request failed (${res.status})`)
+    return res.arrayBuffer()
+  }).then(data => ctx.decodeAudioData(data))
+  function loadRecording(track, id) {
     recording?.controller.abort()
     recording = null
     if (!track) return
     const controller = new AbortController()
     const request = recording = { controller, buffer: null, failed: false, gain: 10 ** (track.gainDb / 20) }
-    const fetchDecode = () => fetch(track.url, { signal: controller.signal }).then(res => {
-      if (!res.ok) throw new Error(`Music request failed (${res.status})`)
-      return res.arrayBuffer()
-    }).then(data => ctx.decodeAudioData(data))
+    const w = WARM[id]
+    if (w && !w.failed) { // adopt the background decode (ready now, or still in flight)
+      delete WARM[id]
+      if (w.buffer) request.buffer = w.buffer
+      else w.promise.then(buffer => { if (recording === request) request.buffer = buffer }).catch(() => { if (recording === request) request.failed = true })
+      return
+    }
     const pre = track.take && track.take() // decoded ahead of time (ambient.js preloadMusic); falls back to a fresh fetch
-    ;(pre ? pre.catch(fetchDecode) : fetchDecode()).then(buffer => {
+    ;(pre ? pre.catch(() => fetchDecode(track, controller)) : fetchDecode(track, controller)).then(buffer => {
       if (recording === request) request.buffer = buffer
     }).catch(() => { if (recording === request) request.failed = true })
+  }
+  const warmable = () => Object.keys(recordings).filter(id => recordings[id] && id !== cur?.id && !WARM[id])
+  function warmOther() {
+    warmTimer = 0
+    if (disposed || !cur?.source) return
+    if (decks.length > 1 || (recording && !recording.buffer && !recording.failed)) { warmTimer = setTimeout(warmOther, warmMs); return } // still crossfading / loading: not idle yet
+    for (const id of warmable()) {
+      const controller = new AbortController(), w = WARM[id] = { controller, buffer: null, failed: false, promise: null }
+      w.promise = fetchDecode(recordings[id], controller)
+      w.promise.then(buffer => { w.buffer = buffer }, () => { w.failed = true })
+    }
   }
   function bus(d, k) {
     if (d.buses[k]) return d.buses[k]
@@ -167,15 +202,16 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
     Object.assign(scene, s); const id = THEMES[scene.loc] ? scene.loc : 'outdoor'
     if (requestedLoc !== id) {
       requestedLoc = id
-      loadRecording(cur?.id === id ? null : recordings[id])
+      loadRecording(cur?.id === id ? null : recordings[id], id)
     }
     if (cur?.id !== id) {
       const track = recording?.buffer ? recording : null
       if (recording && !track && !recording.failed) return
       if (!cur && !track) { need(instsFor(id), true); if (staged && !ready(id)) return }
-      if (cur) { fadeOut(cur, now); cur = deck(id, now + 0.35, XF, track) }
+      if (cur) { fadeOut(cur, now); cur = deck(id, now + 0.1, XF, track, true) } // eased crossfade: the old one out over FADE_OUT while the new one comes in
       else cur = deck(id, now + 0.1, track ? 1.6 : 3.5, track) // a recording fades in quickly so the song is there as the house appears
     }
+    if (!warmTimer && cur?.source && warmable().length) warmTimer = setTimeout(warmOther, warmMs) // idle in a place: get the other recording ready
     const out = id === 'outdoor', wet = out ? scene.rain || 0 : 0
     tone.frequency.setTargetAtTime(16000 - 12500 * wet, now, 0.8)
     duck.gain.setTargetAtTime((1 - 0.32 * wet) * (scene.orbit ? 0.75 : 1), now, 0.8)
@@ -197,6 +233,8 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
   const all = Object.keys(SAMPLED); setTimeout(() => need(all), staged ? 2500 : 0)
   function dispose() {
     disposed = true
+    clearTimeout(warmTimer)
+    for (const id in WARM) WARM[id].controller.abort()
     recording?.controller.abort()
     recording = null
     for (const d of decks) { d.source?.stop(); disconnect(d) }

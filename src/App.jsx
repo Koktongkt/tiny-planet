@@ -50,7 +50,7 @@ const COOK_STOP = q.get('cookStop')
 import { CAST_SCALE } from './art/chibi/castScale.js' // how big each villager is drawn (KT)
 import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, indoorReadyStages, fastBootOn } from './boot.js'
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
-import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase, zoomActive } from './camInput.js'
+import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase, zoomRef, zoomActive, cameraInput } from './camInput.js'
 import { HOME, HomeLayer, HomeOverlay, setupHome } from './home/index.jsx'
 import { CAT } from './pets/catState.js'
 // Gather & Craft is fetched after the first frame; until then these are inert stubs.
@@ -554,9 +554,10 @@ const tangent = (v) => { v.addScaledVector(P.n, -v.dot(P.n)); if (v.lengthSq() <
 function stepCamHeading(dt) {
   if (CAMH.fwd.lengthSq() < 0.5) CAMH.fwd.copy(P.fwd)
   tangent(CAMH.fwd)
-  const input = !!CAM.yaw || CAM.drag || zoomActive(CAM.zoomAt, performance.now())
+  const input = cameraInput(CAM, performance.now())
   if (CAM.yaw) { CAMH.fwd.applyAxisAngle(P.n, -CAM.yaw); CAM.yaw = 0 }
-  // lazy follow: she's walking and the camera has been left alone ~2 s: it eases round behind her (not when she walks toward it)
+  // lazy follow: she's walking and the camera has been left alone ~2 s: it eases round behind her (not when she walks toward it).
+  // `input` is a finger / mouse steering the camera (CAM.look), never the walking stick: holding the stick used to count as camera input and held the follow off on phones
   const off = window.__game?.G?.s?.settings?.camFollow === false || VIEW.mode !== 'follow'
   const turn = lazyFollow(FOL, { moving: P.move > 0.3, input, gap: signedAngle(CAMH.fwd, P.fwd, P.n), off }, dt)
   if (turn) CAMH.fwd.applyAxisAngle(P.n, turn)
@@ -721,7 +722,7 @@ function Rig() {
       const c = B0.c.clone(); const lookL = bl(B0, DETAIL.look[0], DETAIL.look[1]).multiplyScalar(R + 0.15), camL = bl(B0, DETAIL.cam[0], DETAIL.cam[1]).multiplyScalar(R + 1.25)
       goal.copy(camL).applyMatrix4(g.matrixWorld); camera.position.lerp(goal, blend); camera.up.lerp(_u.copy(c).transformDirection(g.matrixWorld), blend).normalize(); look.lerp(lookL.applyMatrix4(g.matrixWorld), blend); camera.lookAt(look)
     } else {
-      camera.position.lerp(goal.set(0, 5.8 * WS, 30 * WS).multiplyScalar(CAM.zoom), blend); camera.up.lerp(_u.set(0, 1, 0), blend).normalize(); look.lerp(_v.set(0, 1, 0), blend); camera.lookAt(look)
+      camera.position.lerp(goal.set(0, 5.8 * WS, 30 * WS).multiplyScalar(zoomRef(CAM.zoom)), blend); camera.up.lerp(_u.set(0, 1, 0), blend).normalize(); look.lerp(_v.set(0, 1, 0), blend); camera.lookAt(look)
     }
   })
   return null

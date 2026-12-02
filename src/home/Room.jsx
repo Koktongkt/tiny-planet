@@ -18,7 +18,7 @@ import { PLAYER_RADIUS, DOG_RADIUS } from './fence.js'
 import { W, Box, Shell, Floor, Backdrop, Windows, Sunbeam, WindowLight, DoorWay, Smoke, Alcove, BathWalls, LAMP, LAYOUT } from './interior.jsx'
 import { Prop } from '../props/Prop.jsx'
 import { PAD, CAM, onTap } from '../touch.jsx'
-import { moveIntent, screenYaw, turnStep, walkFactor, clampInYaw, ZMIN, cameraEase, zoomActive } from '../camInput.js'
+import { moveIntent, screenYaw, turnStep, walkFactor, clampInYaw, ZMIN, zoomRef, cameraEase, zoomActive } from '../camInput.js'
 import { G, emit, toast } from '../game/store.js'
 import { CAT } from '../pets/catState.js'
 import { BootMark } from '../boot.js'
@@ -88,7 +88,7 @@ HOME.camera = (camera, g, dt) => {
   if (!HOME.inside) { if (fov0 != null) { camera.fov = fov0; fov0 = null; camera.updateProjectionMatrix(); camera.layers.set(0) } return HOME.camOverride ? HOME.camOverride(camera, g) : false }
   if (VIEW.mode !== 'follow') setViewMode('follow')
   if (fov0 == null) { fov0 = camera.fov; camera.fov = 46; camera.updateProjectionMatrix(); camera.layers.set(LAYER) }
-  const hp = HOME.hp, z = Math.max(ZMIN, CAM.zoom), wide = Math.min(1, Math.max(0, (z - 1.6) / 0.8)) // wide: centre on the whole room
+  const hp = HOME.hp, z = Math.max(ZMIN, zoomRef(CAM.zoom)), wide = Math.min(1, Math.max(0, (z - 1.6) / 0.8)) // wide: centre on the whole room
   const dc = Math.hypot(CAT.x - hp.x, CAT.z - hp.z), w = dc < 0.9 ? 0.4 * (1 - dc / 0.9) : 0, fx = hp.x + (CAT.x - hp.x) * w, fz = hp.z + (CAT.z - hp.z) * w
   const nearDoor = Math.min(1, Math.max(0, (hp.z - 0.55) / 0.65)) // by the front rim the door wall would hide her: look down more steeply
   const el = 0.66 + 0.3 * CAM.pitch + 0.55 * nearDoor * (1 - wide), D = (2.25 + 1.1 * (z - ZMIN)) * (camera.aspect < 1 ? 1.3 : 1) // elevation (rad) + distance, room units (zoom 0.55 close .. 2.4 the whole room; further back on a tall phone screen)

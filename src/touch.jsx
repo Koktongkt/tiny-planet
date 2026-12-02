@@ -10,20 +10,20 @@ import { emitStick, subscribeNear } from './signals.js'
 import { G, subscribe } from './game/store.js'
 import { TALK } from './talk/state.js'
 import './touch.css'
-import { ZOOM0, zoomStep, ZMIN, ZMAX, RUN_ON, runNext, stickMayStart, STICK_TOP_BAND as TOP_BAND } from './camInput.js'
+import { ZOOM0, zoomStep, ZMIN, ZMAX, RUN_ON, runNext, stickMayStart, stickVec, STICK_TOP_BAND as TOP_BAND } from './camInput.js'
 import { GL } from './ui/glass/glyphs.js'
 const Glyph = ({ id }) => <span className="g-pg" dangerouslySetInnerHTML={{ __html: GL[id] }} />
 const tq = q.get('touch')
 export const TOUCH = tq === '1' || (tq !== '0' && typeof matchMedia !== 'undefined' && (matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches)))
 export const PAD = { x: 0, y: 0, mag: 0, run: false, active: false }
-export const CAM = { yaw: 0, pitch: 0.12, zoom: ZOOM0, zoomAt: -Infinity, drag: false } // yaw: radians the camera orbits by (consumed by the outdoor / indoor camera); pitch / zoom scale the follow camera
+export const CAM = { yaw: 0, pitch: 0.12, zoom: ZOOM0, zoomAt: -Infinity, drag: false, look: false } // look: a finger / mouse is steering the camera (not the stick; the lazy follow waits for it). yaw: radians the camera orbits by (consumed by the outdoor / indoor camera); pitch / zoom scale the follow camera
 const buzz = (ms = 8) => { try { const v = typeof navigator !== 'undefined' ? navigator.vibrate : null; if (typeof v === 'function') v.call(navigator, ms) } catch {} } // iOS Safari has no vibrate; never throw
 const key = (type, k, code) => window.dispatchEvent(new KeyboardEvent(type, { key: k, code, bubbles: true, cancelable: true }))
 const tapKey = (k, code) => { key('keydown', k, code); setTimeout(() => key('keyup', k, code), 60) }
 if (TOUCH && typeof document !== 'undefined') document.documentElement.classList.add('tp-touch')
 
-// Floating glass stick. A touch that starts on the canvas in the left half puts the base under the finger; past the rim the
-// base slides along (follow-drag); on release it dissolves and a faint hint ring returns to the bottom-left rest spot.
+// Floating glass stick. A touch that starts on the canvas in the left half puts the base under the finger and it stays there: past the
+// rim the knob just clamps (camInput.stickVec), the base never follows the thumb. On release it dissolves and a faint hint ring returns to the bottom-left rest spot.
 // Everything per-frame is imperative (one rAF while touching, CSS transforms / opacity only), so React never re-renders.
 // The stick may only START in the lower-left quadrant (camInput.stickMayStart); the top-left and the whole right side orbit the camera.
 // Thresholds (camInput): dead zone 0.12, full walk at 0.9, run at >= RUN_ON held RUN_HOLD_MS, off below RUN_OFF.
@@ -48,18 +48,12 @@ function Stick() {
     const tick = (now) => {
       S.raf = 0; if (S.id == null) return
       const dt = Math.min(0.1, Math.max(0.001, (now - (S.last || now)) / 1000)); S.last = now
-      const R = S.w * 0.38 // finger travel to full deflection; the dot (r 10) then still sits inside the 50 px ring
-      let dx = S.tx - S.bx, dy = S.ty - S.by, d = Math.hypot(dx, dy)
-      if (d > R) { // follow-drag: the base slides toward the finger so the stick never runs out of travel
-        const k = (d - R) / d, hw = S.w / 2
-        place(clamp(S.bx + dx * k, safe.l + hw, innerWidth - safe.r - hw), clamp(S.by + dy * k, safe.t + TOP_BAND, innerHeight - safe.b - hw))
-        dx = S.tx - S.bx; dy = S.ty - S.by; d = Math.hypot(dx, dy)
-      }
-      const cap = d > R ? R / d : 1, ux = dx * cap / R, uy = -dy * cap / R // raw unit-disc vector, y up like PAD
+      const R = S.w * 0.38 // finger travel to full deflection; the dot (r 11) then still sits inside the 56 px ring
+      const dx = S.tx - S.bx, dy = S.ty - S.by, { ux, uy, mag } = stickVec(dx, dy, R) // the base stays where the touch began; the knob clamps at the rim
       if (!S.moved && Math.hypot(S.tx - S.x0, S.ty - S.y0) > SLOP) { S.moved = true; CAM.drag = true; S.drag = true; buzz(5) }
       const a = 1 - Math.exp(-dt / SMOOTH_S); S.sx += (ux - S.sx) * a; S.sy += (uy - S.sy) * a
       if (Math.hypot(S.sx - ux, S.sy - uy) < 0.004) { S.sx = ux; S.sy = uy }
-      S.ms += (Math.min(1, d / R) - S.ms) * a // magnitude is smoothed on its own, so flipping direction at the rim does not read as a drop in deflection
+      S.ms += (mag - S.ms) * a // magnitude is smoothed on its own, so flipping direction at the rim does not read as a drop in deflection
       const m = S.ms; PAD.x = S.sx; PAD.y = S.sy; PAD.mag = m
       if (!PAD.run) { if (m >= RUN_ON) { if (!S.runAt) S.runAt = now } else S.runAt = 0 } // time spent at the rim (camInput.RUN_ON)
       const run = runNext(PAD.run, m, S.runAt ? now - S.runAt : 0); if (run !== PAD.run) { setRun(run); if (!run) S.runAt = 0 }
@@ -188,14 +182,15 @@ export function useTouchCamera(el) {
     const dn = (e) => { if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, t: performance.now() }; last = { x: e.clientX, y: e.clientY }; CAM.drag = false }
-      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = CAM.zoom; CAM.drag = true } }
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = CAM.zoom; CAM.drag = true; CAM.look = true } }
     const mv = (e) => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (pts.size >= 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 > 10 && d > 0) { CAM.zoom = Math.min(ZMAX, Math.max(ZMIN, zoom0 * pinch0 / d)); CAM.zoomAt = performance.now() } return }
       if (!start) return
       if (!CAM.drag && Math.hypot(e.clientX - start.x, e.clientY - start.y) > (e.pointerType === 'mouse' ? 6 : 10)) CAM.drag = true
+      if (CAM.drag && e.pointerId !== FLOAT.id) CAM.look = true
       if (CAM.drag && VIEW.mode === 'follow' && !photoOn() && e.pointerId !== FLOAT.id) { const dx = e.clientX - last.x, dy = e.clientY - last.y; CAM.yaw += dx * 0.008; CAM.pitch = Math.min(1, Math.max(-0.5, CAM.pitch + dy * 0.004)) }
       last = { x: e.clientX, y: e.clientY } }
-    const up = (e) => { pts.delete(e.pointerId); if (!pts.size) { start = null; setTimeout(() => { CAM.drag = false }, 0) } }
+    const up = (e) => { pts.delete(e.pointerId); if (![...pts.keys()].some(id => id !== FLOAT.id)) CAM.look = false; if (!pts.size) { start = null; setTimeout(() => { CAM.drag = false }, 0) } }
     const wheel = (e) => { if (photoOn()) return; e.preventDefault(); const z = zoomStep(CAM.zoom, e.deltaY, e.deltaMode); if (z !== CAM.zoom) { CAM.zoom = z; CAM.zoomAt = performance.now() } }
     const menu = (e) => e.preventDefault() // right-drag orbits: no context menu on the canvas
     el.addEventListener('pointerdown', dn); addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up)
