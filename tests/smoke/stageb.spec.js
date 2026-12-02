@@ -37,6 +37,8 @@ test('garden: plant a seed packet, water it each day, harvest the crop', async (
 test('gifts and hearts, then the errands board: take a request and hand it over', async ({ page }) => {
   test.setTimeout(420_000)
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=village&give=shard:3,jam:2,berries:6,reed:4,acorn:4,mushroom:4,flower:4,clay:3,herbs:4,pinecone:4,tea:3,wood:4,wool:2'); await sbReady(page)
+  // Villagers bake one by one after the first frame (22 of them, seconds each on software GL); wait for one to be placed.
+  await page.waitForFunction(() => (window.__npcs || []).some(n => n.obj && n.ready), null, { timeout: 180_000 })
   // walk up to a villager (like the dialogue perf view) and press G
   await page.evaluate(() => { const P = window.__home.P, n = (window.__npcs || []).find(n => n.obj && n.ready); const d = n.obj.position.clone().normalize(); const side = P.fwd.clone().cross(d).normalize()
     P.n.copy(d).addScaledVector(side, 0.035).normalize(); P.target = null; P.fwd.copy(d).sub(P.n).addScaledVector(P.n, -d.clone().sub(P.n).dot(P.n)).normalize(); window.__snap = 1 })

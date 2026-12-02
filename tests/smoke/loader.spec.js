@@ -21,8 +21,18 @@ test('the start button waits for house and critical startup work before revealin
   await expect(page.locator('#ld')).toHaveCount(0)
   expect(await page.evaluate(() => window.__home.inside)).toBe(true)
   const before = await page.evaluate(() => ({ zoom: window.__cam.zoom, pos: window.__cam3.position.toArray() }))
-  const canvas = page.locator('canvas').first()
-  await canvas.hover()
+  // The in-world prompt bubble (e.g. "the yarn ball") sits at screen centre right after the reveal and intercepts the pointer,
+  // so Playwright's centre hover never settles. Park the mouse on a spot where the canvas itself is the hit target.
+  const spot = await page.evaluate(() => {
+    const cv = document.querySelector('canvas')
+    for (const fy of [0.5, 0.35, 0.65, 0.2, 0.8]) for (const fx of [0.5, 0.3, 0.7, 0.15, 0.85]) {
+      const x = Math.round(innerWidth * fx), y = Math.round(innerHeight * fy)
+      if (document.elementFromPoint(x, y) === cv) return { x, y }
+    }
+    return null
+  })
+  expect(spot, 'a point where the canvas is not covered by UI').not.toBeNull()
+  await page.mouse.move(spot.x, spot.y)
   await page.mouse.wheel(0, 100)
   await expect.poll(() => page.evaluate(() => window.__cam.zoom)).toBeGreaterThan(before.zoom)
   await expect.poll(() => page.evaluate(p => window.__cam3.position.distanceTo({ x: p[0], y: p[1], z: p[2] }), before.pos)).toBeGreaterThan(0.01)

@@ -25,6 +25,32 @@ export function afterReveal(f, w = window) {
 // React commits the actual lazy subtree before signaling readiness (not just its Suspense fallback).
 export function BootMark({ name }) { useEffect(() => { bootStage(name, 1) }, [name]); return null }
 export const nextPaint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)))
+// Opt-in (?fastboot, or ?fastboot=1). Absent, 0, false and off leave the player path alone.
+export function fastBootOn(search = '') {
+  const q = new URLSearchParams(search[0] === '?' ? search.slice(1) : search)
+  if (!q.has('fastboot')) return false
+  const v = q.get('fastboot')
+  return v !== '0' && v !== 'false' && v !== 'off'
+}
+// Indoor title gate. The default list is the one the loader has waited on since the villager bakes moved
+// behind it: every name, including 'villagers'. ?fastboot drops only that name.
+export function indoorReadyStages({ fastboot = false, oldWorld = false, vegOld = false, gameOn = true } = {}) {
+  const stages = ['criticalIdle', 'edgeveg', 'dog', 'villagers', ...(!oldWorld ? ['ground', 'shore'] : []), ...(!vegOld ? ['veg'] : []), ...(gameOn ? ['game', 'talk', 'systems', 'panelsB', 'panelsC', 'worldB', 'season', 'train'] : [])]
+  return fastboot ? stages.filter(n => n !== 'villagers') : stages
+}
+// ?fastboot, loader still up, and the next idle job is a villager (prio >= 0): leave it queued until reveal.
+export function deferVillagerBakes({ fastboot, loaderUp, nextPrio }) {
+  return !!(fastboot && loaderUp && nextPrio >= 0)
+}
+// Smoke boots that start indoors (the path that waits on villager bakes). Outdoor, placed and special views stay as given.
+const SPECIAL_VIEW = ['orbit', 'detail', 'lineup', 'zone', 'hero', 'charstudio']
+export function withFastBoot(qs) {
+  const prefixed = qs.startsWith('?') ? qs : (qs ? '?' + qs : '')
+  const q = new URLSearchParams(prefixed.startsWith('?') ? prefixed.slice(1) : prefixed)
+  const indoor = !SPECIAL_VIEW.includes(q.get('view') || '') && !q.has('nogame') && !q.has('at') && !q.has('out') && !q.has('petsdemo')
+  if (!indoor || q.has('fastboot')) return prefixed
+  return (prefixed.length > 1 ? prefixed + '&' : '?') + 'fastboot'
+}
 // Villagers bake one at a time in idle slots after the first frame (lowest prio first).
 const Q = []; let running = false
 const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 250 }) : setTimeout(f, 16))
@@ -35,6 +61,13 @@ function pump() {
     if (!Q.length) {
       running = false
       bootStage('villagers', 1)
+      return
+    }
+    const search = typeof location !== 'undefined' ? location.search : ''
+    const loaderUp = typeof document !== 'undefined' && !!document.getElementById('ld')
+    if (deferVillagerBakes({ fastboot: fastBootOn(search), loaderUp, nextPrio: Q[0].prio })) {
+      running = false
+      afterReveal(() => pump())
       return
     }
     const job = Q.shift(); job.go()

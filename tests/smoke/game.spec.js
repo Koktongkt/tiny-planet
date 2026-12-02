@@ -17,9 +17,16 @@ test('loads, title card enters, no errors', async ({ page }) => {
 
 test('walks outdoors with the keyboard', { tag: '@quick' }, async ({ page }) => {
   const w = watchErrors(page); await boot(page, OUT)
-  const a = await playerN(page); await hold(page, ['w'], 3000); const b = await playerN(page)
-  expect(angDeg(a, b)).toBeGreaterThan(0.3) // moved on the planet surface
-  await hold(page, ['Shift', 'w'], 2000); const c = await playerN(page); expect(angDeg(b, c)).toBeGreaterThan(0.3)
+  // Walk speed is frame-driven and a SwiftShader frame is ~1-2 s, so a fixed 3 s hold can fall just short (0.24 deg seen on CI).
+  // Hold the key until she has actually moved, not for a fixed time.
+  const walk = async (keys, from) => {
+    for (const k of keys) await page.keyboard.down(k)
+    try { await expect.poll(async () => angDeg(from, await playerN(page)), { timeout: 60_000, intervals: [250] }).toBeGreaterThan(0.3) }
+    finally { for (const k of [...keys].reverse()) await page.keyboard.up(k) }
+    return playerN(page)
+  }
+  const a = await playerN(page); const b = await walk(['w'], a) // moved on the planet surface
+  await walk(['Shift', 'w'], b)
   expect(await page.evaluate(() => window.__player.h)).toBeGreaterThan(-0.05) // not sunk into water/terrain
   w.check()
 })
