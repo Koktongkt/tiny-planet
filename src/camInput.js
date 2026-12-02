@@ -3,13 +3,24 @@
 export const ZMIN = 0.55, ZMAX = 2.4, ZOOM0 = 1.45 // zoom scale; the default starts wider than the old 1.0
 export const IN_YAW = 0.7 // indoor orbit limit (rad) round the front of the cut-away room
 const DEAD = 0.12
+const WALK_FULL = 0.9 // stick deflection at which walk speed is full (run still uses PAD.run)
+// Run is analog, driven by the stick alone: at the rim (>= RUN_ON) held RUN_HOLD_MS turns it on; it stays on until the stick drops below RUN_OFF.
+export const RUN_ON = 0.95, RUN_OFF = 0.8, RUN_HOLD_MS = 300
+/** run state after one stick sample: `run` was on, `mag` the smoothed deflection 0..1, `heldMs` how long it has been >= RUN_ON */
+export const runNext = (run, mag, heldMs) => run ? mag >= RUN_OFF : mag >= RUN_ON && heldMs >= RUN_HOLD_MS
+// The floating stick may only START in the lower-left quadrant (left half AND lower half), clear of the safe areas and the HUD band
+// at the top. Everything else (top-left, the whole right side) is camera drag. `safe` = { t, r, b, l } insets in px.
+export const STICK_TOP_BAND = 80 // px below the top safe area that never starts a stick (clock, minimap, menu row)
+export function stickMayStart(x, y, w, h, safe = { t: 0, r: 0, b: 0, l: 0 }) {
+  return x <= w * 0.5 && x >= safe.l + 4 && y >= h * 0.5 && y >= safe.t + STICK_TOP_BAND && y <= h - safe.b - 4
+}
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
 /** what the player asks for: keyboard (WASD / arrows) wins over the stick; { x, y, mag } with mag 0..1 */
 export function moveIntent(k, pad) {
   const x = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0), y = (k.w || k.arrowup ? 1 : 0) - (k.s || k.arrowdown ? 1 : 0)
   if (x || y) { const l = Math.hypot(x, y); return { x: x / l, y: y / l, mag: 1 } }
-  if (pad && pad.active && pad.mag > DEAD) { const l = Math.hypot(pad.x, pad.y) || 1; return { x: pad.x / l, y: pad.y / l, mag: Math.min(1, (pad.mag - DEAD) / 0.6) } }
+  if (pad && pad.active && pad.mag > DEAD) { const l = Math.hypot(pad.x, pad.y) || 1; return { x: pad.x / l, y: pad.y / l, mag: Math.min(1, (pad.mag - DEAD) / (WALK_FULL - DEAD)) } }
   return { x: 0, y: 0, mag: 0 }
 }
 /** the yaw of a screen direction, given the yaw the camera looks along */

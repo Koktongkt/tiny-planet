@@ -59,12 +59,12 @@ The touch controls appear on touch or coarse-pointer devices. Use `?touch=1` to 
 
 | Action | Touch |
 |---|---|
-| Walk | Drag the stick (bottom-left). It steers toward the direction you push, and speed follows how far you push |
-| Run | Push the stick to the edge (the knob turns orange) |
+| Walk | Touch the lower-left of the screen and drag: a floating stick appears under your thumb (a faint ring marks the spot when idle). It steers toward the direction you push, and speed follows how far you push |
+| Run | Push to the edge and hold a moment (the stick turns orange); ease back below the edge to walk |
 | Jump | **Jump** button (bottom-right) |
-| Gather / interact / reel a fish / place decor | **✋ Action** button, which does the same thing as E. You can also tap the prompt or the prop |
+| Gather / interact / reel a fish / place decor | **✋ Action** button (bottom-right, faint until something is in reach, then it glows), which does the same thing as E. You can also tap the prompt or the prop |
 | Walk to a spot | Tap the ground (a clean tap; drags don't count) |
-| Look around | Drag one finger on empty screen to turn, and drag up or down to tilt |
+| Look around | Drag one finger on the top-left or anywhere on the right side to turn, and drag up or down to tilt |
 | Zoom | Pinch |
 | Planet view | Menu, then Planet view (or Walk, to come back) |
 | Bag | Bag button, top corner |

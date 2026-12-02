@@ -575,7 +575,7 @@ function stepPlayer(dt) {
     _dir.copy(MV.fwd).multiplyScalar(mi.y).addScaledVector(MV.right, mi.x).normalize()
     const gap = Math.atan2(_cx.crossVectors(P.fwd, _dir).dot(P.n), P.fwd.dot(_dir)) // signed angle her facing -> the wanted way
     turn = gap; f = mi.mag * walkFactor(Math.abs(gap)) } else MV.intent = null
-  const run = KEYS.shift || (PAD.active && (PAD.run || PAD.runLock))
+  const run = KEYS.shift || (PAD.active && PAD.run)
   let go = f
   if (gameBlocksKeys() && G.ui.panel) go = 0
   if (actLocked()) { go = 0; turn = 0; P.target = null } // polish: she stands still during an action

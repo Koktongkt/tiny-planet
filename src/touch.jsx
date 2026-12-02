@@ -2,67 +2,147 @@
 // Shown on touch / coarse-pointer devices, or forced with ?touch=1 (?touch=0 forces them off).
 // The stick feeds PAD (read by stepPlayer next to the keyboard); the buttons send the same key events the
 // keyboard would (Space / E), so jumping, gathering, fishing, placing and the bench all share one code path.
-// Planet view (V) lives in the phone Menu, in the lazy game HUD, so the pad stays three controls.
+// Planet view (V) lives in the phone Menu, in the lazy game HUD, so the pad stays two action buttons + the stick.
+// Run is analog: push the stick to the rim and hold briefly.
 import React, { useEffect, useRef, useState } from 'react'
 import { q, VIEW, subscribeView, subscribeStick } from './common.jsx'
-import { emitStick } from './signals.js'
+import { emitStick, subscribeNear } from './signals.js'
+import { G, subscribe } from './game/store.js'
+import { TALK } from './talk/state.js'
 import './touch.css'
-import { ZOOM0, zoomStep, ZMIN, ZMAX } from './camInput.js'
+import { ZOOM0, zoomStep, ZMIN, ZMAX, RUN_ON, runNext, stickMayStart, STICK_TOP_BAND as TOP_BAND } from './camInput.js'
 import { GL } from './ui/glass/glyphs.js'
 const Glyph = ({ id }) => <span className="g-pg" dangerouslySetInnerHTML={{ __html: GL[id] }} />
 const tq = q.get('touch')
 export const TOUCH = tq === '1' || (tq !== '0' && typeof matchMedia !== 'undefined' && (matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches)))
-export const PAD = { x: 0, y: 0, mag: 0, run: false, runLock: false, active: false } // runLock: the Run toggle button
+export const PAD = { x: 0, y: 0, mag: 0, run: false, active: false }
 export const CAM = { yaw: 0, pitch: 0.12, zoom: ZOOM0, zoomAt: -Infinity, drag: false } // yaw: radians the camera orbits by (consumed by the outdoor / indoor camera); pitch / zoom scale the follow camera
-const buzz = (ms = 8) => { try { navigator.vibrate && navigator.vibrate(ms) } catch {} }
+const buzz = (ms = 8) => { try { const v = typeof navigator !== 'undefined' ? navigator.vibrate : null; if (typeof v === 'function') v.call(navigator, ms) } catch {} } // iOS Safari has no vibrate; never throw
 const key = (type, k, code) => window.dispatchEvent(new KeyboardEvent(type, { key: k, code, bubbles: true, cancelable: true }))
 const tapKey = (k, code) => { key('keydown', k, code); setTimeout(() => key('keyup', k, code), 60) }
 if (TOUCH && typeof document !== 'undefined') document.documentElement.classList.add('tp-touch')
 
+// Floating glass stick. A touch that starts on the canvas in the left half puts the base under the finger; past the rim the
+// base slides along (follow-drag); on release it dissolves and a faint hint ring returns to the bottom-left rest spot.
+// Everything per-frame is imperative (one rAF while touching, CSS transforms / opacity only), so React never re-renders.
+// The stick may only START in the lower-left quadrant (camInput.stickMayStart); the top-left and the whole right side orbit the camera.
+// Thresholds (camInput): dead zone 0.12, full walk at 0.9, run at >= RUN_ON held RUN_HOLD_MS, off below RUN_OFF.
+const SMOOTH_S = 0.04 // direction smoothing time constant (s): ~120 ms to settle, enough to hide finger jitter
+const SLOP = 8 // px the finger must travel before this counts as a stick drag (and not a tap-to-walk)
+export const FLOAT = { id: null } // pointerId the stick owns: the orbit camera ignores that finger's drag
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 function Stick() {
-  const base = useRef(), knob = useRef(), id = useRef(null), c = useRef({ x: 0, y: 0, r: 1 })
-  const set = (dx, dy) => {
-    const r = c.current.r, d = Math.hypot(dx, dy), m = Math.min(1, d / r), k = d > r ? r / d : 1
-    PAD.x = (dx * k) / r; PAD.y = (-dy * k) / r; PAD.mag = m
-    const run = m > 0.85; if (run && !PAD.run) buzz(6); PAD.run = run
-    if (!knob.current || !base.current) return
-    knob.current.style.transform = `translate(${dx * k}px, ${dy * k}px)`
-    base.current.classList.toggle('run', run)
-  }
-  const down = (e) => { if (id.current != null) return; e.preventDefault(); id.current = e.pointerId; base.current.setPointerCapture(e.pointerId)
-    const b = base.current.getBoundingClientRect(); c.current = { x: b.left + b.width / 2, y: b.top + b.height / 2, r: b.width * 0.42 }; PAD.active = true; base.current.classList.add('on'); set(e.clientX - c.current.x, e.clientY - c.current.y); buzz(5) }
-  const move = (e) => { if (e.pointerId !== id.current) return; e.preventDefault(); set(e.clientX - c.current.x, e.clientY - c.current.y) }
-  const up = (e) => { if (e.pointerId !== id.current) return; id.current = null; PAD.x = PAD.y = PAD.mag = 0; PAD.run = false; PAD.active = false; if (knob.current) knob.current.style.transform = ''; base.current?.classList.remove('on', 'run') }
-  useEffect(() => () => { if (id.current != null) { id.current = null; PAD.x = PAD.y = PAD.mag = 0; PAD.run = false; PAD.active = false } }, []) // unmounted mid-drag (view toggle / door): release the stick
-  return <div className="tp-stick" ref={base} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} aria-label="Move: drag the stick, push to the edge to run" role="application">
-    <svg className="ring" viewBox="0 0 100 100" aria-hidden="true"><path className="wob" d="M50 6.5c13 .2 25.6 6.4 33.2 17.6 6.9 10.2 8.6 23.7 4.4 35.4-4.4 12.6-15.4 22.6-28.5 25.7C45.6 88.4 30.4 85 20.1 75.6 10.6 67 5.6 53.4 7.5 40.7 9.5 27.1 19 15 31.7 9.7c5.8-2.4 12-3.3 18.3-3.2z" /><path className="wob2" d="M51.5 9.6c11.4.9 22.4 7.4 28.4 17.3" /><path className="nib" d="M50 17.5l-3.6 5.2M50 17.5l3.6 5.2M50 82.5l-3.6-5.2M50 82.5l3.6-5.2M17.5 50l5.2-3.6M17.5 50l5.2 3.6M82.5 50l-5.2-3.6M82.5 50l-5.2 3.6" /></svg>
-    <div className="knob" ref={knob} />
+  const base = useRef(), knob = useRef(), arc = useRef()
+  useEffect(() => {
+    const el = base.current, kn = knob.current, ar = arc.current
+    const S = { id: null, bx: 0, by: 0, tx: 0, ty: 0, x0: 0, y0: 0, sx: 0, sy: 0, ms: 0, last: 0, raf: 0, moved: false, runAt: 0, off: { x: 0, y: 0 }, rest: { x: 0, y: 0 }, w: 100, rel: 0, drag: false, q: { a: 1e9, s: 0, o: -1, kx: 1e9, ky: 1e9 } }
+    const safe = { t: 0, r: 0, b: 0, l: 0 }
+    const measure = () => { // rest centre, base size and safe-area insets; only called when the stick is not in use
+      const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'
+      document.body.appendChild(pr); const cs = getComputedStyle(pr); safe.t = parseFloat(cs.paddingTop) || 0; safe.r = parseFloat(cs.paddingRight) || 0; safe.b = parseFloat(cs.paddingBottom) || 0; safe.l = parseFloat(cs.paddingLeft) || 0; pr.remove()
+      const b = el.getBoundingClientRect(); S.w = b.width; S.rest = { x: b.left + b.width / 2 - S.off.x, y: b.top + b.height / 2 - S.off.y }
+    }
+    const place = (x, y) => { S.bx = x; S.by = y; S.off = { x: x - S.rest.x, y: y - S.rest.y }; el.style.transform = `translate3d(${S.off.x}px,${S.off.y}px,0)` }
+    const setRun = (run) => { if (run === PAD.run) return; if (run) buzz(6); PAD.run = run; el.classList.toggle('run', run) }
+    const zero = () => { PAD.x = PAD.y = PAD.mag = 0; PAD.run = false; PAD.active = false }
+    const tick = (now) => {
+      S.raf = 0; if (S.id == null) return
+      const dt = Math.min(0.1, Math.max(0.001, (now - (S.last || now)) / 1000)); S.last = now
+      const R = S.w * 0.38 // finger travel to full deflection; the dot (r 10) then still sits inside the 50 px ring
+      let dx = S.tx - S.bx, dy = S.ty - S.by, d = Math.hypot(dx, dy)
+      if (d > R) { // follow-drag: the base slides toward the finger so the stick never runs out of travel
+        const k = (d - R) / d, hw = S.w / 2
+        place(clamp(S.bx + dx * k, safe.l + hw, innerWidth - safe.r - hw), clamp(S.by + dy * k, safe.t + TOP_BAND, innerHeight - safe.b - hw))
+        dx = S.tx - S.bx; dy = S.ty - S.by; d = Math.hypot(dx, dy)
+      }
+      const cap = d > R ? R / d : 1, ux = dx * cap / R, uy = -dy * cap / R // raw unit-disc vector, y up like PAD
+      if (!S.moved && Math.hypot(S.tx - S.x0, S.ty - S.y0) > SLOP) { S.moved = true; CAM.drag = true; S.drag = true; buzz(5) }
+      const a = 1 - Math.exp(-dt / SMOOTH_S); S.sx += (ux - S.sx) * a; S.sy += (uy - S.sy) * a
+      if (Math.hypot(S.sx - ux, S.sy - uy) < 0.004) { S.sx = ux; S.sy = uy }
+      S.ms += (Math.min(1, d / R) - S.ms) * a // magnitude is smoothed on its own, so flipping direction at the rim does not read as a drop in deflection
+      const m = S.ms; PAD.x = S.sx; PAD.y = S.sy; PAD.mag = m
+      if (!PAD.run) { if (m >= RUN_ON) { if (!S.runAt) S.runAt = now } else S.runAt = 0 } // time spent at the rim (camInput.RUN_ON)
+      const run = runNext(PAD.run, m, S.runAt ? now - S.runAt : 0); if (run !== PAD.run) { setRun(run); if (!run) S.runAt = 0 }
+      // visuals: dot follows the raw finger; the glow arc points where she is heading (smoothed) and grows with deflection
+      const q = S.q, kx = Math.round(ux * R * 10) / 10, ky = Math.round(-uy * R * 10) / 10
+      if (kx !== q.kx || ky !== q.ky) { q.kx = kx; q.ky = ky; kn.style.transform = `translate3d(${kx}px,${ky}px,0)` }
+      const e = clamp((m - 0.12) / 0.83, 0, 1), span = 34 + 96 * e, ang = Math.atan2(-S.sy, S.sx) * 57.2958, op = e < 0.02 ? 0 : Math.min(1, 0.25 + 0.75 * e)
+      if (Math.abs(ang - q.a) > 0.6 || Math.abs(span - q.s) > 1.2 || Math.abs(op - q.o) > 0.02) {
+        q.a = ang; q.s = span; q.o = op
+        const C = 309.45, L = C * span / 360 // circumference of the r = 49.25 ring
+        ar.style.strokeDasharray = `${L.toFixed(1)} ${(C - L).toFixed(1)}`; ar.style.transform = `rotate(${(ang - span / 2).toFixed(1)}deg)`; ar.style.opacity = op.toFixed(2)
+      }
+      S.raf = requestAnimationFrame(tick)
+    }
+    const release = (instant) => {
+      if (S.id == null) return
+      S.id = null; FLOAT.id = null; cancelAnimationFrame(S.raf); S.raf = 0
+      if (S.drag) setTimeout(() => { CAM.drag = false }, 0)
+      S.drag = false; zero(); S.runAt = 0
+      el.classList.remove('on', 'run'); el.classList.add('rel') // .rel: dissolve in place, then the hint ring reappears at the rest spot
+      clearTimeout(S.rel); S.rel = setTimeout(() => {
+        el.style.transform = ''; S.off = { x: 0, y: 0 }; kn.style.transform = ''; ar.style.opacity = '0'; S.q = { a: 1e9, s: 0, o: -1, kx: 1e9, ky: 1e9 }
+        el.classList.remove('rel')
+      }, instant ? 0 : 240)
+    }
+    const down = (e) => {
+      if (S.id != null) { if (e.pointerId !== S.id && !S.moved) release(true); return } // a second finger before the first moved is a pinch, not a stick
+      if (e.pointerType === 'mouse' && e.button !== 0) return
+      const t = e.target
+      if (!t || t.tagName !== 'CANVAS' || (t.closest && t.closest('.mm-wrap')) || !el.getClientRects().length) return // only the 3D view (not HUD, panels, photo / cooking where the pad is hidden)
+      if (!stickMayStart(e.clientX, e.clientY, innerWidth, innerHeight, safe)) return // lower-left quadrant only
+      clearTimeout(S.rel); el.classList.remove('rel'); kn.style.transform = ''; ar.style.opacity = '0'; S.q = { a: 1e9, s: 0, o: -1, kx: 1e9, ky: 1e9 }
+      measure()
+      S.id = FLOAT.id = e.pointerId; S.tx = S.x0 = e.clientX; S.ty = S.y0 = e.clientY; S.sx = S.sy = S.ms = 0; S.moved = false; S.runAt = 0; S.last = 0
+      const hw = S.w / 2
+      place(clamp(e.clientX, safe.l + hw + 8, innerWidth * 0.5), clamp(e.clientY, safe.t + TOP_BAND, innerHeight - safe.b - hw - 8))
+      PAD.active = true; el.classList.add('on')
+      S.raf = requestAnimationFrame(tick)
+    }
+    const move = (e) => { if (e.pointerId === S.id) { S.tx = e.clientX; S.ty = e.clientY } }
+    const up = (e) => { if (e.pointerId === S.id) release(false) }
+    const off = () => release(true)
+    measure()
+    const onResize = () => { if (S.id == null) measure() }
+    addEventListener('pointerdown', down, true); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up)
+    addEventListener('resize', onResize); addEventListener('blur', off); document.addEventListener('visibilitychange', off)
+    return () => { // unmounted mid-drag (view toggle / door / dialogue): release the stick
+      removeEventListener('pointerdown', down, true); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up)
+      removeEventListener('resize', onResize); removeEventListener('blur', off); document.removeEventListener('visibilitychange', off)
+      clearTimeout(S.rel); cancelAnimationFrame(S.raf); if (S.id != null) { S.id = FLOAT.id = null; zero() }
+    }
+  }, [])
+  return <div className="tp-stick" ref={base} aria-label="Move: touch and drag on the left side, push to the rim to run" role="application">
+    <div className="tps-disc" />
+    <svg className="tps-arc" ref={arc} viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49.25" /><circle cx="50" cy="50" r="49.25" /><circle cx="50" cy="50" r="49.25" /></svg>
+    <div className="tps-knob" ref={knob}><i /></div>
   </div>
 }
-function Btn({ cls, label, icon, onPress, aria }) {
+function Btn({ cls, label, icon, onPress, aria, btnRef }) {
   const press = (e) => { e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.add('down'); buzz(10); onPress() }
   const rel = (e) => e.currentTarget.classList.remove('down')
-  return <button className={'tp-btn paper ' + cls} aria-label={aria || label} onPointerDown={press} onPointerUp={rel} onPointerCancel={rel} onPointerLeave={rel} onContextMenu={e => e.preventDefault()}>
+  return <button ref={btnRef} className={'tp-btn paper ' + cls} aria-label={aria || label} onPointerDown={press} onPointerUp={rel} onPointerCancel={rel} onPointerLeave={rel} onContextMenu={e => e.preventDefault()}>
     <span className="ic" aria-hidden="true">{icon}</span></button>
 }
-// Run: a toggle (the stick still runs when pushed to its edge); while on, any stick walk is a run
-function RunBtn() {
-  const [on, setOn] = useState(PAD.runLock)
-  const press = (e) => { e.preventDefault(); e.stopPropagation(); buzz(10); PAD.runLock = !PAD.runLock; setOn(PAD.runLock) }
-  return <button className={'tp-btn paper tp-run' + (on ? ' on' : '')} aria-label={on ? 'Stop running' : 'Run'} aria-pressed={on} onPointerDown={press} onContextMenu={e => e.preventDefault()}>
-    <span className="ic" aria-hidden="true">{<Glyph id="run" />}</span></button>
+// Gather stays faint like Jump and the stick and only lights up (.can: brighter + a soft glow) while something can be gathered or
+// talked to (G.near, or a villager in reach: the same cases the E key answers). A class toggle on the button, driven by the game
+// store's own change signal (+ the villager one): no React state, nothing per frame.
+const canAct = () => !!G.near || (!!TALK.near && !TALK.open)
+function ActBtn(props) {
+  const ref = useRef()
+  useEffect(() => {
+    const el = ref.current
+    const paint = () => { const on = canAct(); if (el.classList.contains('can') !== on) el.classList.toggle('can', on) }
+    paint(); const a = subscribe(paint), b = subscribeNear(paint)
+    return () => { a(); b() }
+  }, [])
+  return <Btn {...props} btnRef={ref} />
 }
 function RotateHint() {
   const [show, setShow] = useState(false)
   useEffect(() => { const mq = matchMedia('(orientation: portrait) and (max-width: 520px)'); let t; const f = () => { clearTimeout(t); if (mq.matches && !sessionStorage.getItem('tp.rot')) { setShow(true); t = setTimeout(() => setShow(false), 7000) } else setShow(false) }; f(); mq.addEventListener?.('change', f); return () => { clearTimeout(t); mq.removeEventListener?.('change', f) } }, [])
   if (!show) return null
   return <button className="tp-rotate paper" onPointerDown={e => { e.preventDefault(); sessionStorage.setItem('tp.rot', '1'); setShow(false) }}><span aria-hidden="true">⟲</span> Turn your phone sideways for a wider view <small>tap to hide</small></button>
-}
-// hand-drawn line icons (single ink stroke, slightly uneven like a brush pen); no text on the pad
-const ICON = {
-  run: <svg viewBox="0 0 40 40"><circle cx="24.5" cy="8" r="3.2" /><path d="M12 15.5l7-3.2 5.6 4.4 3.8 5 5 .9M19 12.3l-3 10.4 6.2 4.3-2.4 8.4M16 22.7l-4.6 6.3H6.5" /></svg>,
-  hand: <svg viewBox="0 0 40 40"><path d="M14.2 21.8V11.6c0-1.5 1-2.6 2.4-2.6s2.3 1.1 2.3 2.5l.1 8.3M18.9 19.6V8.9c0-1.5 1-2.5 2.4-2.5 1.3 0 2.3 1 2.3 2.4v10.6M23.6 19.5v-8.2c0-1.4 1-2.4 2.3-2.4 1.4 0 2.3 1.1 2.3 2.5l-.1 12.4c-.1 6.4-4.3 10.2-9.6 10.2-4.2 0-6.6-2-8.7-5.3l-3.7-5.9c-.8-1.2-.4-2.6.8-3.2 1.1-.6 2.3-.3 3.1.7l2.2 2.8" /><path className="soft" d="M17.2 30.1c1.4 1 3.1 1.3 4.7 1" /></svg>,
-  foot: <svg viewBox="0 0 40 40"><path d="M16.4 6.8c-.3 4.6-.1 9.7.7 14.4.5 3-.2 5.2-1.8 7.2-1.3 1.7-1.6 3.6-.5 5 1.2 1.6 3.6 1.9 7.1 1.6l6.7-.6c2.1-.2 3.2-1.5 2.8-3.1-.4-1.5-2-2.3-4.4-2.8-2.9-.6-4.6-2-5.1-4.7-.6-3.6-.7-9.2-.6-14.2" /><path className="soft" d="M22.8 31.3l1-2.4M26.4 31.6l.6-2.2" /><path className="soft" d="M9.4 15.2c1.6-1.6 3-2.3 4.5-2.6M8.6 20.6c1.6-.9 3.1-1.2 4.8-1.1" /></svg>,
 }
 // auto-hide: the pad fades to nothing after a few idle seconds and comes back on any touch.
 // Faded controls stay hit-testable, so the first touch both reveals them and works (stick / buttons respond at once).
@@ -91,8 +171,7 @@ export function TouchPad() {
     {walk && !talk && <Stick />}
     <div className="tp-acts">
       {walk && <Btn cls="tp-jump" label="Jump" icon={<Glyph id="jump" />} onPress={() => tapKey(' ', 'Space')} />}
-      {walk && <Btn cls="tp-act" label="Action" aria="Gather, talk or use" icon={<Glyph id="hand" />} onPress={() => tapKey('e', 'KeyE')} />}
-      {walk && <RunBtn />}
+      {walk && <ActBtn cls="tp-act" label="Action" aria="Gather, talk or use" icon={<Glyph id="hand" />} onPress={() => tapKey('e', 'KeyE')} />}
     </div>
     <RotateHint />
   </div>
@@ -114,7 +193,7 @@ export function useTouchCamera(el) {
       if (pts.size >= 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 > 10 && d > 0) { CAM.zoom = Math.min(ZMAX, Math.max(ZMIN, zoom0 * pinch0 / d)); CAM.zoomAt = performance.now() } return }
       if (!start) return
       if (!CAM.drag && Math.hypot(e.clientX - start.x, e.clientY - start.y) > (e.pointerType === 'mouse' ? 6 : 10)) CAM.drag = true
-      if (CAM.drag && VIEW.mode === 'follow' && !photoOn()) { const dx = e.clientX - last.x, dy = e.clientY - last.y; CAM.yaw += dx * 0.008; CAM.pitch = Math.min(1, Math.max(-0.5, CAM.pitch + dy * 0.004)) }
+      if (CAM.drag && VIEW.mode === 'follow' && !photoOn() && e.pointerId !== FLOAT.id) { const dx = e.clientX - last.x, dy = e.clientY - last.y; CAM.yaw += dx * 0.008; CAM.pitch = Math.min(1, Math.max(-0.5, CAM.pitch + dy * 0.004)) }
       last = { x: e.clientX, y: e.clientY } }
     const up = (e) => { pts.delete(e.pointerId); if (!pts.size) { start = null; setTimeout(() => { CAM.drag = false }, 0) } }
     const wheel = (e) => { if (photoOn()) return; e.preventDefault(); const z = zoomStep(CAM.zoom, e.deltaY, e.deltaMode); if (z !== CAM.zoom) { CAM.zoom = z; CAM.zoomAt = performance.now() } }
