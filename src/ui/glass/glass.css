@@ -173,7 +173,8 @@ html.tp-touch .tp-pad .tp-jump{right:0;bottom:0;width:66px;height:66px}
 html.tp-touch .tp-pad .tp-acts .tp-btn svg{stroke:revert!important;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}
 html.tp-touch .tp-pad .tp-acts .tp-btn .ic{display:grid;place-items:center}
 .g-pg{display:block;width:32px;height:32px}.g-pg svg{width:100%!important;height:100%!important}
-html.tp-touch .tp-pad .tp-act .g-pg{width:46px;height:46px}
+html.tp-touch .tp-pad .tp-act .g-pg{width:var(--act-ic);height:var(--act-ic)} /* glyphs ~60% of their disc (were 46 / 32 px), centred by the grid .ic */
+html.tp-touch .tp-pad .tp-jump .g-pg{width:var(--jump-ic);height:var(--jump-ic)}
 html.tp-touch .tp-stick .knob{border:0!important;border-radius:50%!important;background:radial-gradient(circle at 45% 35%,#fffaf0,#e9dcc4 60%,#c9b89a)!important;box-shadow:0 4px 10px rgba(0,0,0,.4),inset 0 -3px 4px rgba(0,0,0,.15)!important}
 html.tp-touch .tp-stick.run .knob{background:radial-gradient(circle at 45% 35%,#fff6d8,#f1c86a 60%,#d9a24a)!important}
 /* portrait / tall phones: the pad is taller now (Gather above Run + Jump), so prompts and chips sit above it */
@@ -212,12 +213,14 @@ html.tp-touch .tp-pad{
   --act:56px;    /* Gather disc (was 78px) */
   --jump:48px;   /* Jump disc (was 66px) */
   --hit:64px;    /* invisible touch target of each button (>= 64px, see .tp-acts .tp-btn::before) */
-  --acts:124px;  /* cluster box: Gather top-left, Jump bottom-right; (act + jump) / 2 + hit = 116 <= 124, so the two hit areas never touch */
+  --acts:124px;  /* cluster box: Gather top, Jump bottom-right; (act + jump) / 2 + hit = 116 <= 124, so the two hit areas never touch */
+  --act-ic:34px; --jump-ic:28px; /* glyph sizes inside the discs (~60% / 58%): comfortable padding in the ring */
+  --act-x:28px;  /* Gather sits this far right of the box's left edge, nearer Jump (centres 44 px apart across, 72 down; round hit areas ~20 px apart) */
   --btn-a:.45;
   --touch-a:.8;
 }
 @media (max-height:500px){
-  html.tp-touch .tp-pad{--stick:86px;--act:50px;--jump:44px;--acts:118px} /* (50 + 44) / 2 + 64 = 111 <= 118 */
+  html.tp-touch .tp-pad{--stick:86px;--act:50px;--jump:44px;--acts:118px;--act-x:26px;--act-ic:30px;--jump-ic:26px} /* (50 + 44) / 2 + 64 = 111 <= 118 */
 }
 /* Floating glass stick (hint ring at rest, base appears under the finger; see Stick in touch.jsx).
    The element is a pointer-events:none shell: touches are read from the canvas. Only transform / opacity animate. */
@@ -251,7 +254,7 @@ html.tp-touch .tp-pad .tp-acts{
   right:calc(var(--sr) + 14px);
   bottom:calc(var(--sb) + 14px);
 }
-html.tp-touch .tp-pad .tp-act{left:0;right:auto;top:0;bottom:auto;width:var(--act);height:var(--act)}
+html.tp-touch .tp-pad .tp-act{left:var(--act-x);right:auto;top:0;bottom:auto;width:var(--act);height:var(--act)}
 html.tp-touch .tp-pad .tp-jump{left:auto;right:0;top:auto;bottom:0;width:var(--jump);height:var(--jump)}
 /* First-draft discs (original dark glass + cream glyphs). Quiet at rest; brighter while the stick is held. */
 html.tp-touch .tp-pad .tp-acts .tp-btn{opacity:var(--btn-a);transition:opacity .2s ease} /* keep position:absolute so the diagonal layout holds; ::before still expands the hit area */
