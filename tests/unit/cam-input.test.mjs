@@ -1,7 +1,7 @@
 // Camera-relative movement and camera input helpers (pure).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { moveIntent, screenYaw, turnStep, walkFactor, zoomStep, clampInYaw, ZMIN, ZMAX, ZOOM0, cameraEase, zoomActive } from '../../src/camInput.js'
+import { moveIntent, screenYaw, turnStep, walkFactor, zoomStep, clampInYaw, ZMIN, ZMAX, ZOOM0, cameraEase, zoomActive, RUN_ON, RUN_OFF, RUN_HOLD_MS, runNext, stickMayStart, STICK_TOP_BAND } from '../../src/camInput.js'
 const near = (a, b, e = 1e-6) => Math.abs(a - b) < e
 const pad0 = { active: false, x: 0, y: 0, mag: 0 }
 
@@ -14,7 +14,8 @@ test('keyboard intent: WASD and arrows as screen directions, diagonals normalise
 test('stick intent: dead zone, then 0..1, keyboard wins', () => {
   assert.equal(moveIntent({}, { active: true, x: 0.05, y: 0.05, mag: 0.07 }).mag, 0)
   const p = moveIntent({}, { active: true, x: 0, y: 1, mag: 1 }); assert.ok(p.y > 0.99 && near(p.mag, 1))
-  const h = moveIntent({}, { active: true, x: 0.42, y: 0, mag: 0.42 }); assert.ok(h.mag > 0.4 && h.mag < 0.6 && h.x > 0.99)
+  const h = moveIntent({}, { active: true, x: 0.42, y: 0, mag: 0.42 }); assert.ok(h.mag > 0.3 && h.mag < 0.5 && h.x > 0.99)
+  assert.ok(near(moveIntent({}, { active: true, x: 0.9, y: 0, mag: 0.9 }).mag, 1), 'full walk speed at 0.9 deflection (calmer stick)')
   assert.deepEqual(moveIntent({ a: true }, { active: true, x: 1, y: 0, mag: 1 }), { x: -1, y: 0, mag: 1 })
 })
 test('screenYaw: up is where the camera looks, right is screen right', () => {
@@ -75,4 +76,32 @@ test('sameIntent: the same keys held keep her path locked', () => {
   assert.ok(!sameIntent({ x: 1, y: 0, mag: 1 }, { x: 0.7, y: 0.7, mag: 1 }))
   assert.ok(sameIntent({ x: 0.99, y: 0.1, mag: 0.8 }, { x: 0.98, y: 0.12, mag: 0.9 }), 'a stick that barely moved')
   assert.ok(!sameIntent(null, { x: 1, y: 0, mag: 1 }))
+})
+
+test('run is analog: needs the rim held for 300 ms, and has hysteresis on the way down', () => {
+  assert.ok(RUN_ON >= 0.95 && RUN_OFF <= 0.8 && RUN_HOLD_MS === 300)
+  assert.equal(runNext(false, 1, 0), false, 'a brush of the rim does not run')
+  assert.equal(runNext(false, 1, RUN_HOLD_MS - 1), false)
+  assert.equal(runNext(false, 1, RUN_HOLD_MS), true, 'held at the rim for 300 ms')
+  assert.equal(runNext(false, RUN_ON - 0.01, 5000), false, 'below 0.95 never starts a run, however long')
+  assert.equal(runNext(true, RUN_ON - 0.1, 0), true, 'once running, 0.85 keeps running')
+  assert.equal(runNext(true, RUN_OFF, 0), true, 'exactly at the off threshold still runs')
+  assert.equal(runNext(true, RUN_OFF - 0.01, 0), false, 'below 0.80 drops back to walk')
+  // walk speed is already full well before the run zone, so the rim is a deliberate push
+  assert.ok(near(moveIntent({}, { active: true, x: 0.9, y: 0, mag: 0.9 }).mag, 1) && 0.9 < RUN_ON)
+})
+test('the floating stick only starts in the lower-left quadrant (left half AND lower half, clear of safe areas and the top band)', () => {
+  for (const [w, h] of [[390, 844], [844, 390]]) {
+    const safe = { t: 47, r: 0, b: 34, l: 0 }
+    assert.equal(stickMayStart(w * 0.25, h * 0.8, w, h, safe), true, `${w}x${h} lower-left`)
+    assert.equal(stickMayStart(w * 0.5, h * 0.75, w, h, safe), true, 'the middle line itself is still the left half')
+    assert.equal(stickMayStart(w * 0.25, h * 0.4, w, h, safe), false, 'upper-left is camera drag')
+    assert.equal(stickMayStart(w * 0.25, h * 0.499, w, h, safe), false, 'just above the horizontal midline')
+    assert.equal(stickMayStart(w * 0.75, h * 0.8, w, h, safe), false, 'lower-right is camera drag (and the buttons)')
+    assert.equal(stickMayStart(w * 0.75, h * 0.2, w, h, safe), false, 'upper-right')
+    assert.equal(stickMayStart(w * 0.25, h - safe.b + 1, w, h, safe), false, 'under the home indicator')
+    assert.equal(stickMayStart(2, h * 0.8, w, h, { ...safe, l: 47 }), false, 'under the landscape notch')
+  }
+  assert.ok(STICK_TOP_BAND > 0)
+  assert.equal(stickMayStart(100, 79, 400, 150), false, 'a very short viewport: the 80 px top band still wins over the lower half')
 })

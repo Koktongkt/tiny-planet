@@ -138,7 +138,7 @@ html:has(.tpt-note) .g-quest{display:none} /* Grandma's note already lists the s
 html:not(.tp-touch) .tp-ui .tp-prompt,html:not(.tp-touch) .tp-ui .tp-placebar{bottom:112px}
 html:not(.tp-touch) .tp-ui .tp-chips{bottom:116px}
 
-/* ---------- phone pad: round glass Gather / Run / Jump ---------- */
+/* ---------- phone pad: round glass Gather / Jump ---------- */
 html.tp-touch .tp-pad .tp-acts .tp-btn{background:radial-gradient(circle at 50% 35%,rgba(70,62,70,.5),rgba(26,22,28,.62))!important;-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
   border:0;box-shadow:0 0 0 2.5px rgba(255,248,232,.82),0 0 0 4px rgba(40,30,30,.35),0 6px 14px rgba(10,6,4,.35),inset 0 2px 2px rgba(255,255,255,.18)!important}
 html.tp-touch .tp-pad .tp-acts .tp-btn::after{display:none}
@@ -173,7 +173,8 @@ html.tp-touch .tp-pad .tp-jump{right:0;bottom:0;width:66px;height:66px}
 html.tp-touch .tp-pad .tp-acts .tp-btn svg{stroke:revert!important;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}
 html.tp-touch .tp-pad .tp-acts .tp-btn .ic{display:grid;place-items:center}
 .g-pg{display:block;width:32px;height:32px}.g-pg svg{width:100%!important;height:100%!important}
-html.tp-touch .tp-pad .tp-act .g-pg{width:46px;height:46px}
+html.tp-touch .tp-pad .tp-act .g-pg{width:var(--act-ic);height:var(--act-ic)} /* glyphs ~60% of their disc (were 46 / 32 px), centred by the grid .ic */
+html.tp-touch .tp-pad .tp-jump .g-pg{width:var(--jump-ic);height:var(--jump-ic)}
 html.tp-touch .tp-stick .knob{border:0!important;border-radius:50%!important;background:radial-gradient(circle at 45% 35%,#fffaf0,#e9dcc4 60%,#c9b89a)!important;box-shadow:0 4px 10px rgba(0,0,0,.4),inset 0 -3px 4px rgba(0,0,0,.15)!important}
 html.tp-touch .tp-stick.run .knob{background:radial-gradient(circle at 45% 35%,#fff6d8,#f1c86a 60%,#d9a24a)!important}
 /* portrait / tall phones: the pad is taller now (Gather above Run + Jump), so prompts and chips sit above it */
@@ -205,3 +206,76 @@ html.tp-touch .tp-stick.run .knob{background:radial-gradient(circle at 45% 35%,#
 @media (prefers-reduced-motion:reduce){.g-planet-art,.g-planet-lb{transition:none}}
 /* desktop: Grandma's folded note slip pins just left of the minimap instead of behind it */
 @media (min-width:641px){html:not(.tp-touch):has(.tpt-slip):not(:has(.tpt-note)) .tpt{right:214px;top:96px}}
+
+/* ---- phone pad: smaller quieter floating stick + Gather and Jump only (run is analog on the stick) ---- */
+html.tp-touch .tp-pad{
+  --stick:100px; /* was 136px, ~73.5% */
+  --act:56px;    /* Gather disc (was 78px) */
+  --jump:48px;   /* Jump disc (was 66px) */
+  --hit:64px;    /* invisible touch target of each button (>= 64px, see .tp-acts .tp-btn::before) */
+  --acts:124px;  /* cluster box: Gather top, Jump bottom-right; (act + jump) / 2 + hit = 116 <= 124, so the two hit areas never touch */
+  --act-ic:34px; --jump-ic:28px; /* glyph sizes inside the discs (~60% / 58%): comfortable padding in the ring */
+  --act-x:28px;  /* Gather sits this far right of the box's left edge, nearer Jump (centres 44 px apart across, 72 down; round hit areas ~20 px apart) */
+  --btn-a:.45;
+  --touch-a:.8;
+}
+@media (max-height:500px){
+  html.tp-touch .tp-pad{--stick:86px;--act:50px;--jump:44px;--acts:118px;--act-x:26px;--act-ic:30px;--jump-ic:26px} /* (50 + 44) / 2 + 64 = 111 <= 118 */
+}
+/* Floating glass stick (hint ring at rest, base appears under the finger; see Stick in touch.jsx).
+   The element is a pointer-events:none shell: touches are read from the canvas. Only transform / opacity animate. */
+html.tp-touch .tp-pad .tp-stick{
+  --so:.4; --glow:255,196,110;
+  pointer-events:none;background:none;box-shadow:none;border-radius:50%;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  opacity:var(--so);transition:opacity .8s ease .1s;will-change:transform,opacity}
+html.tp-touch .tp-pad .tp-stick::before,html.tp-touch .tp-pad .tp-stick::after{display:none}
+html.tp-touch .tp-pad.tp-idle .tp-stick:not(.on){opacity:.18}
+html.tp-touch .tp-pad .tp-stick.on{opacity:1;transition:opacity .12s ease .07s} /* the short delay keeps a plain tap-to-walk from flashing the ring */
+html.tp-touch .tp-pad .tp-stick.rel{opacity:0;transition:opacity .22s ease}
+.tps-disc{position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.12),rgba(255,255,255,.035) 72%);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5),inset 0 0 18px rgba(255,255,255,.10),0 5px 18px rgba(12,10,16,.24);
+  transition:box-shadow .2s ease}
+.tp-stick.on .tps-disc,.tp-stick.rel .tps-disc{-webkit-backdrop-filter:blur(6px) saturate(1.2);backdrop-filter:blur(6px) saturate(1.2)} /* frosted only while in use */
+html.tp-touch .tp-pad .tp-stick.run{--glow:255,146,52}
+.tp-stick.run .tps-disc{box-shadow:inset 0 0 0 1.5px rgba(255,196,128,.9),inset 0 0 20px rgba(255,150,60,.24),0 5px 18px rgba(12,10,16,.24)}
+.tps-arc{position:absolute;inset:0;width:100%;height:100%;overflow:visible;opacity:0;transform-origin:50% 50%;fill:none;stroke:rgb(var(--glow));stroke-linecap:round;pointer-events:none;will-change:transform,opacity;transition:stroke .18s ease}
+.tps-arc circle:nth-child(1){stroke-width:15;opacity:.16}
+.tps-arc circle:nth-child(2){stroke-width:8;opacity:.32}
+.tps-arc circle:nth-child(3){stroke-width:3.2;opacity:1}
+.tps-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;display:grid;place-items:center;will-change:transform} /* 44 px touch-size wrapper, small dot inside */
+.tps-knob i{display:block;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.5),0 1px 5px rgba(0,0,0,.34);transition:background .18s ease,box-shadow .18s ease}
+.tp-stick.run .tps-knob i{background:#ffa14a;box-shadow:0 0 0 1px rgba(255,214,160,.7),0 0 14px 3px rgba(255,140,50,.6),0 1px 5px rgba(0,0,0,.3)}
+@media (max-height:500px){.tps-knob i{width:18px;height:18px}}
+/* Two-button diagonal: Gather above-left, Jump below-right. */
+html.tp-touch .tp-pad .tp-acts{
+  width:var(--acts);height:var(--acts);
+  right:calc(var(--sr) + 14px);
+  bottom:calc(var(--sb) + 14px);
+}
+html.tp-touch .tp-pad .tp-act{left:var(--act-x);right:auto;top:0;bottom:auto;width:var(--act);height:var(--act)}
+html.tp-touch .tp-pad .tp-jump{left:auto;right:0;top:auto;bottom:0;width:var(--jump);height:var(--jump)}
+/* First-draft discs (original dark glass + cream glyphs). Quiet at rest; brighter while the stick is held. */
+html.tp-touch .tp-pad .tp-acts .tp-btn{opacity:var(--btn-a);transition:opacity .2s ease} /* keep position:absolute so the diagonal layout holds; ::before still expands the hit area */
+html.tp-touch .tp-pad .tp-acts .tp-btn::before{content:'';position:absolute;inset:calc((var(--btn-d) - var(--hit)) / 2);border-radius:50%;background:transparent;pointer-events:auto} /* invisible round hit area, --hit wide, centred on the disc */
+html.tp-touch .tp-pad .tp-act{--btn-d:var(--act)}
+html.tp-touch .tp-pad .tp-jump{--btn-d:var(--jump)}
+html.tp-touch:has(.tp-stick.on) .tp-pad{--btn-a:var(--touch-a)}
+/* Gather lights up (brighter + a soft pulsing halo) only while something can be gathered / talked to (.can, set by ActBtn in
+   touch.jsx from G.near) or while pressed; otherwise it stays as faint as Jump. The halo animates opacity only. */
+html.tp-touch .tp-pad .tp-acts .tp-act::after{display:block;content:'';position:absolute;inset:-5px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .25s ease;
+  box-shadow:0 0 0 2px rgba(255,218,150,.95),0 0 16px 4px rgba(255,196,110,.65)}
+html.tp-touch .tp-pad .tp-acts .tp-act.can,html.tp-touch .tp-pad .tp-acts .tp-act.down{opacity:1}
+html.tp-touch .tp-pad .tp-acts .tp-act.can::after,html.tp-touch .tp-pad .tp-acts .tp-act.down::after{opacity:1}
+html.tp-touch .tp-pad .tp-acts .tp-act.can:not(.down)::after{animation:tp-gather-pulse 2s ease-in-out infinite}
+@keyframes tp-gather-pulse{0%,100%{opacity:.45}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){html.tp-touch .tp-pad .tp-acts .tp-act.can::after{animation:none}}
+/* auto-hide: the cluster no longer fades as one box; Jump fades, a lit Gather stays visible */
+html.tp-touch .tp-pad.tp-idle .tp-acts{opacity:1}
+html.tp-touch .tp-pad.tp-idle .tp-acts .tp-btn:not(.can){opacity:0;transition:opacity 1.2s ease .1s}
+/* Shorter cluster: prompts / chips / ride sit closer to the pad, with a small gap. */
+@media (orientation:portrait),(min-height:521px){
+  html.tp-touch .tp-ui .tp-prompt,html.tp-touch .tp-ui .tp-placebar,html.tp-touch .tp-ui .tp-chips{bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}
+  html.tp-touch .tp-ui .tp-ride{bottom:calc(env(safe-area-inset-bottom,0px) + 200px)}
+}

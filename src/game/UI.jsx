@@ -213,7 +213,7 @@ function PhoneMenu({ mode, onClose }) {
       <button className="tp-tile paper tp-gearbtn" onClick={() => go(() => setPanel('settings'))} aria-label="Settings"><Icon id="gear" size={32} /><span>Settings</span></button>
       <button className="tp-tile paper" onClick={() => go(() => tapKey('v', 'KeyV'))} aria-label={walk ? 'Planet view' : 'Back to walking'}><GlobeGlyph /><span>{walk ? 'Planet view' : 'Walk'}</span></button>
       </div>
-      <p className="tp-menu-tip">Stick to walk · drag to look · ✋ to gather. Turn sideways for a wider view.</p>
+      <p className="tp-menu-tip">Touch the lower-left and drag to walk · drag elsewhere to look · ✋ to gather. Turn sideways for a wider view.</p>
     </div>
   </>
 }

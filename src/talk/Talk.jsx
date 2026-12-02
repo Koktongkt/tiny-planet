@@ -8,6 +8,7 @@ import { VIEW } from '../common.jsx'
 import { G, subscribe } from '../game/store.js'
 import { HOME } from '../home/state.js'
 import { TOUCH, setHideStick } from '../touch.jsx'
+import { emitNear } from '../signals.js'
 import { NPCS, TALK, weatherFor, noteActivity, recentActivity, periodAt, talkWins } from './state.js'
 import { Bubble } from '../game/prompt/WorldPrompt.jsx'
 import { placeBubble } from '../game/prompt/logic.js'
@@ -35,7 +36,7 @@ if (typeof window !== 'undefined') window.__sbSay = (key, r) => { const npc = NP
   TALK.open = npc; TALK.lines = { name: p.name || 'Villager', role: p.role || '', pages: [say] }; TALK.page = 0; npc.w.talking = true; setHideStick(true); bump() }
 function advance() { if (!TALK.open) return; if (TALK.page < TALK.lines.pages.length - 1) { TALK.page++; bump() } else close() }
 if (typeof window !== 'undefined') window.__openTalk = () => { const n = TALK.near || (window.__npcs || []).find(c => c.ready && c.obj); if (n) open(n) }
-const subs = new Set(); function bump() { for (const f of subs) f() }
+const subs = new Set(); function bump() { for (const f of subs) f(); emitNear() } // + the phone Gather button's glow
 function useTalk() { const [, f] = useState(0); useEffect(() => { const g = () => f(x => x + 1); subs.add(g); return () => subs.delete(g) }, []) }
 
 // in-canvas: proximity, bubble placement, recent-activity tracking
