@@ -3,20 +3,21 @@ import { watchErrors } from './helpers.js'
 
 test('the start button waits for house and critical startup work before revealing the room', { tag: '@quick' }, async ({ page }) => {
   const errors = watchErrors(page)
-  await page.goto('?nosave&t=day')
+  // ?fastboot reveals before the 22 serial villager bakes. The default gate is covered by tests/unit/fastboot.test.mjs.
+  await page.goto('?nosave&t=day&fastboot')
   await page.waitForSelector('#go.on', { timeout: 200_000 })
   const state = await page.evaluate(() => ({ marks: window.__loadMarks, inside: window.__home.inside, camera: window.__cam3.layers.mask, ground: window.__groundReady, shore: window.__shoreReady }))
   expect(state.inside).toBe(true)
   expect(state.camera).toBe(1 << 5)
   expect(state.ground).toBe(true)
   expect(state.shore).toBe(true)
-  for (const stage of ['baked', 'cat', 'activities', 'frame', 'criticalIdle', 'edgeveg', 'ground', 'shore', 'veg', 'game', 'talk', 'dog', 'villagers', 'systems', 'panelsB', 'panelsC', 'worldB', 'season', 'train']) {
+  for (const stage of ['baked', 'cat', 'activities', 'frame', 'criticalIdle', 'edgeveg', 'ground', 'shore', 'veg', 'game', 'talk', 'dog', 'systems', 'panelsB', 'panelsC', 'worldB', 'season', 'train']) {
     expect(state.marks[stage], stage).toBeDefined()
     expect(state.marks[stage]).toBeLessThanOrEqual(state.marks.ready)
   }
-  const villagers = Object.entries(state.marks).filter(([name]) => name.startsWith('villager-'))
-  expect(villagers.length).toBeGreaterThan(0)
-  expect(villagers.every(([, ms]) => ms <= state.marks.ready)).toBe(true)
+  const bakedVillagers = Object.entries(state.marks).filter(([name]) => name.startsWith('villager-') && state.marks[name] <= state.marks.ready)
+  expect(bakedVillagers, 'fastboot bakes no villager before ready').toEqual([])
+  expect(state.marks.villagers, 'the villagers stage is not a reveal gate').toBeUndefined()
   await page.locator('#go').click()
   await expect(page.locator('#ld')).toHaveCount(0)
   expect(await page.evaluate(() => window.__home.inside)).toBe(true)
