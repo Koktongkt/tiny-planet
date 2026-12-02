@@ -73,7 +73,8 @@ function pillGeo(b = 0.25, seg = 24) {
 // a rounded box of size s with edge radius r (true radius, not scaled): built per size so the corners stay round
 function rbox(s, r, seg = 3) { const k = `rbx${s.map(x => x.toFixed(3))}|${r.toFixed(3)}|${seg}`; return cache(k, () => { const rr = Math.min(r, ...s.map(x => x / 2 - 1e-3)); return new RoundedBoxGeometry(s[0], s[1], s[2], seg, rr) }) }
 const shadowGeo = () => cache('shadow', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2))
-const sph = (lo) => lo ? cache('sphLo', () => new THREE.SphereGeometry(1, 12, 8)) : cache('sph', () => new THREE.SphereGeometry(1, 20, 14))
+// lo: false = 20x14, true = 12x8, [w, h] = that many segments (a per-item middle step)
+const sph = (lo) => Array.isArray(lo) ? cache('sph' + lo.join('x'), () => new THREE.SphereGeometry(1, lo[0], lo[1])) : lo ? cache('sphLo', () => new THREE.SphereGeometry(1, 12, 8)) : cache('sph', () => new THREE.SphereGeometry(1, 20, 14))
 const half = () => cache('half', () => new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2))
 const tor = (t = 0.3) => cache('tor' + t, () => new THREE.TorusGeometry(1, t, 10, 28))
 const cone = (n = 16) => cache('cone' + n, () => new THREE.ConeGeometry(1, 1, n))
@@ -129,10 +130,11 @@ class Builder {
   // composition: run fn with every part it adds moved by matrix m (stacks), so many items bake into ONE prop
   within(m, fn) { const prev = this.xf; this.xf = prev ? prev.clone().multiply(m) : m.clone(); try { fn() } finally { this.xf = prev } return this }
   // another catalog item, built in place under matrix m with its own palette (+ its contact shadow, merged)
-  use(id, m, o = {}) { const def = CATALOG[id]; if (!def) throw new Error('unknown prop ' + id); const pal = this.pal, oo = { ...def.opts, ...o }
+  use(id, m, o = {}) { const def = CATALOG[id]; if (!def) throw new Error('unknown prop ' + id); const pal = this.pal, lo0 = this.lo, oo = { ...def.opts, ...o }
     this.pal = { ...def.pal, ...(o.pal || {}) }
+    if (o.lo !== undefined) this.lo = Array.isArray(o.lo) ? o.lo : !!o.lo // `lo`: this item's round parts use a lighter sphere (true = 12x8, [w, h] = custom; default 20x14)
     this.within(m, () => { def.build(this, oo); if (oo.shadow !== false && !def.tags.includes('wall') && !def.tags.includes('structure')) this.shadow(def.size[0] * 1.25 + 0.04, def.size[2] * 1.25 + 0.04) })
-    this.pal = pal; return this }
+    this.pal = pal; this.lo = lo0; return this }
   // a soft contact shadow (w x d) on the ground at the current transform
   shadow(w, d, pos = [0, 0.003, 0]) { const g = shadowGeo().clone(); g.applyMatrix4(_m.compose(_v.set(...pos), _q.identity(), _s.set(w, 1, d))); if (this.xf) g.applyMatrix4(this.xf); this.shadows.push(g); return this }
   // add geometry g with transform; o: { rot, scale, out (outline? default true), glow, shade (0..1 bottom darkening),

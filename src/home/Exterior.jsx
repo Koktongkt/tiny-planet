@@ -15,6 +15,8 @@ import { mat } from '../props/items/exterior.js'
 import { YARD, HOME_S, COTTAGE, fenceRuns, yardGate } from './yard.js'
 
 const S = HOME_S
+// round parts of the yard's bushes and dog house: a middle sphere step (default 20x14; the daisy pots use 12x8)
+const BUSH_LO = (() => { const v = new URLSearchParams(location.search).get('bushlo'); return v === '0' ? undefined : (v ? v.split('x').map(Number) : [16, 11]) })()
 // the yard composition, built in the house's own frame (the group it is mounted under: place(homeN, lift, 0))
 function yardFrame(homeN, onHouse, lift) {
   const H = place(homeN, lift, 0), inv = new THREE.Matrix4().compose(H.pos, H.q, new THREE.Vector3(1, 1, 1)).invert(), qi = H.q.clone().invert()
@@ -35,12 +37,12 @@ export function buildYard(homeN, onHouse, lift) {
     const fz = 0.55 * S
     for (const s of [-1, 1]) k.use('lanternPost', at(s * 0.42, fz - 0.02, -s * 0.25))
     k.use('steps', at(0, fz + 0.02, 0), { w: 0.4, mat: true })
-    for (const s of [-1, 1]) k.use('flowerPot', at(s * 0.56, fz + 0.0, s))
+    for (const s of [-1, 1]) k.use('flowerPot', at(s * 0.56, fz + 0.0, s), { lo: true })
     // flowering bushes round the foot of the wall, plain bushes toward the back
     ;[[-150, 1, 5], [150, 1, 4], [-100, 0.9, 3], [100, 0.95, 4], [-65, 0.85, 0], [70, 0.85, 2], [-20, 0.8, 0], [20, 0.8, 0]].forEach(([deg, sc, fl], i) => {
       const [x, z] = polar(deg, 0.66 * S), m = at(x, z, -deg * Math.PI / 180 + Math.PI, S * sc)
-      fl ? k.use('flowerBush', m, { flowers: fl }) : k.use('bush', m) })
-    { const d = YARD.dogHouse; k.use('dogHouse', at(d.x, d.z, d.yaw), { bowlSide: -1, bowlX: d.bowlX, bowlZ: d.bowlZ, food: 0 }) } // Pip's house; his bowl baked empty (the kibble is Dog.jsx's, shown when she fills it)
+      fl ? k.use('flowerBush', m, { flowers: fl, lo: BUSH_LO }) : k.use('bush', m, { lo: BUSH_LO }) })
+    { const d = YARD.dogHouse; k.use('dogHouse', at(d.x, d.z, d.yaw), { bowlSide: -1, bowlX: d.bowlX, bowlZ: d.bowlZ, food: 0, lo: BUSH_LO }) } // Pip's house; his bowl baked empty (the kibble is Dog.jsx's, shown when she fills it)
     for (const t of YARD.trees) k.use('puffTree', at(t.x, t.z, t.seed), { seed: t.seed, crown: t.crown })
     for (const [x, z, a] of YARD.stones) k.use('stepStone', at(x, z, a, S, 0.0))
     for (const [x, z, a] of YARD.rocks) k.use('rocks', at(x, z, a))
@@ -49,7 +51,7 @@ export function buildYard(homeN, onHouse, lift) {
     for (const [x, z, a] of YARD.gardenStones) k.use('stepStone', at(x, z, a, S * 0.8, 0.0))
     k.use('scarecrow', at(...YARD.scarecrow))
     k.use('wateringCan', at(YARD.gardenCan[0], YARD.gardenCan[1], YARD.gardenCan[2]))
-    YARD.gardenBushes.forEach(([x, z, sc], i) => k.use('flowerBush', at(x, z, i * 2.1, S * sc), { flowers: 3 }))
+    YARD.gardenBushes.forEach(([x, z, sc], i) => k.use('flowerBush', at(x, z, i * 2.1, S * sc), { flowers: 3, lo: BUSH_LO }))
     // the yard fence: an oval of fence runs round everything (a post where each run starts, so joints aren't doubled)
     const runs = fenceRuns()
     runs.forEach(([[x0, z0], [x1, z1]], i) => {
@@ -59,7 +61,7 @@ export function buildYard(homeN, onHouse, lift) {
     // the gate on the path, its posts in line with the fence; flowering bushes either side, outside
     const G = yardGate(), gy = Math.atan2(G.a[1] - G.b[1], G.b[0] - G.a[0]), gw = Math.hypot(G.b[0] - G.a[0], G.b[1] - G.a[1])
     k.use('gate', at((G.a[0]+G.b[0])/2, (G.a[1]+G.b[1])/2, gy), { w: gw / S - 0.06, part: 'posts' })
-    for (const s of [-1, 1]) k.use('flowerBush', at(G.c[0] + s * (gw / 2 + 0.2), G.c[1] + 0.14, s, S * 0.85), { flowers: 3 })
+    for (const s of [-1, 1]) k.use('flowerBush', at(G.c[0] + s * (gw / 2 + 0.2), G.c[1] + 0.14, s, S * 0.85), { flowers: 3, lo: BUSH_LO })
   })
 }
 

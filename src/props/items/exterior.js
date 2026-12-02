@@ -229,15 +229,15 @@ defineProp('fence', { name: 'Fence run', size: [0.6, 0.2, 0.06], tags: ['outdoor
   const L = o.len, h = o.h, xs = []
   const n = Math.max(1, Math.round(L / o.every)); for (let i = 0; i <= n; i++) xs.push(-L / 2 + L * i / n)
   if (o.posts === 'none' || o.posts === 'end') xs.shift(); if (o.posts === 'none' || o.posts === 'start') xs.pop()
-  for (const x of xs) { k.box([0.05, h, 0.05], [x, h / 2, 0], 'post', { r: 0.014, seg: 2, hi: 0.05 }); k.box([0.062, 0.026, 0.062], [x, h + 0.004, 0], 'cap', { r: 0.012, seg: 2 }) }
-  for (const y of [h * 0.38, h * 0.78]) k.box([L, 0.028, 0.02], [0, y, 0.004], 'rail', { r: 0.009, seg: 2 })
+  for (const x of xs) { k.box([0.05, h, 0.05], [x, h / 2, 0], 'post', { r: 0.014, seg: 1, hi: 0.05 }); k.box([0.062, 0.026, 0.062], [x, h + 0.004, 0], 'cap', { r: 0.012, seg: 1 }) }
+  for (const y of [h * 0.38, h * 0.78]) k.box([L, 0.028, 0.02], [0, y, 0.004], 'rail', { r: 0.009, seg: 1 })
   k.shadow(L + 0.04, 0.09)
 })
 // A little plank gate between two posts, hinged on the left and standing a bit open. opts: w, h, open (radians)
 defineProp('gate', { name: 'Garden gate', size: [0.36, 0.24, 0.06], tags: ['outdoor', 'fence'],
   pal: { post: '#e9a062', cap: '#dd8f52', plank: '#f2b274', line: '#cf8a50', knob: '#f6c645' }, opts: { w: 0.3, h: 0.2, open: 0.55, part: 'all', shadow: false } }, (k, o) => {
   const w = o.w, h = o.h
-  if (o.part !== 'leaf') for (const s of [-1, 1]) { k.box([0.056, h + 0.04, 0.056], [s * (w / 2 + 0.03), (h + 0.04) / 2, 0], 'post', { r: 0.015, seg: 2 }); k.box([0.068, 0.026, 0.068], [s * (w / 2 + 0.03), h + 0.05, 0], 'cap', { r: 0.012, seg: 2 }) }
+  if (o.part !== 'leaf') for (const s of [-1, 1]) { k.box([0.056, h + 0.04, 0.056], [s * (w / 2 + 0.03), (h + 0.04) / 2, 0], 'post', { r: 0.015, seg: 2 }); k.box([0.068, 0.026, 0.068], [s * (w / 2 + 0.03), h + 0.05, 0], 'cap', { r: 0.012, seg: 1 }) }
   if (o.part !== 'posts') k.within(mat(o.part === 'leaf' ? 0 : -w / 2, 0.02, 0, -o.open), () => { // the leaf, turned about its hinge
     k.arch(w - 0.01, h - 0.07, 0.022, [w / 2, 0, 0], 'plank', { bevel: 0.006 })
     for (let i = 1; i < 4; i++) k.box([0.006, h - 0.04, 0.006], [w * i / 4, (h - 0.04) / 2 + 0.005, 0.013], 'line', { r: 0.002, out: false, hi: 0, seg: 1 })

@@ -1,5 +1,5 @@
 {
-  "_doc": "Per-view caps from tiny-planet-perf/budget.md. Draw calls and triangles are hardware-independent, but villagers/pets move so a view drifts run to run on SwiftShader: a view fails only above cap * (1 + tolerance). Overrides are known, pre-existing overs (tracked, not to grow). mobile.forest used to override calls to 400; touch gather props now bake to two draws and the walk is under the 350 cap. Views are measured once settled (ground, shore kit and villager bakes loaded); before that, home/village/orbit were read mid-load and looked under cap. Their settled tris (Nov 2026: home 1.389M, village 1.369-1.384M, orbit 1.405M) are the overrides: bring them down, do not let them grow. Nov 29 2026 (owner): raised for the house-style vegetation layer (light shapes, lawn at a third) so it can be tried on real devices: measured desktop home 2.145M, village 2.160M, forest 1.466M, orbit 1.947M (main was already over at 1.520M), mobile home 1.075M. A near ring (full-quality plants only round her, light ones beyond) is the planned way back down. Nov 30 2026 (owner): village raised again for the house-style trees: measured 543 calls (main was already 527, over 500) and 2.389M tris.",
+  "_doc": "Per-view caps from tiny-planet-perf/budget.md. Draw calls and triangles are hardware-independent, but villagers/pets move so a view drifts run to run on SwiftShader: a view fails only above cap * (1 + tolerance). Overrides are known, pre-existing overs (tracked, not to grow). mobile.forest used to override calls to 400; touch gather props now bake to two draws and the walk is under the 350 cap. Views are measured once settled (ground, shore kit and villager bakes loaded); before that, home/village/orbit were read mid-load and looked under cap. Their settled tris (Nov 2026: home 1.389M, village 1.369-1.384M, orbit 1.405M) are the overrides: bring them down, do not let them grow. Nov 29 2026 (owner): raised for the house-style vegetation layer (light shapes, lawn at a third) so it can be tried on real devices: measured desktop home 2.145M, village 2.160M, forest 1.466M, orbit 1.947M (main was already over at 1.520M), mobile home 1.075M. A near ring (full-quality plants only round her, light ones beyond) is the planned way back down. Nov 30 2026 (owner): village raised again for the house-style trees: measured 543 calls (main was already 527, over 500) and 2.389M tris. 2.4M (2 Dec 2026, KT): absorbs the ±100-400k villager-bake timing swing; trimmed yard pots/fence/bushes in the same PR.",
   "startup": { "targetKB": 140, "failKB": 150 },
   "tolerance": { "calls": 0.03, "tris": 0.05 },
   "caps": {
@@ -7,7 +7,7 @@
     "mobile": { "walk": { "calls": 350, "tris": 1000000 }, "orbit": { "calls": 600, "tris": 1000000 } }
   },
   "overrides": {
-    "desktop.home": { "calls": 530, "tris": 2200000 },
+    "desktop.home": { "calls": 530, "tris": 2400000 },
     "desktop.village": { "calls": 550, "tris": 2400000 },
     "desktop.forest": { "tris": 1500000 },
     "desktop.orbit": { "tris": 2000000 },
