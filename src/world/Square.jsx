@@ -81,7 +81,7 @@ const MARKET = Object.values(SLOTS).filter(s => s.prop)
 // instanced mesh per baked part, so four lamps cost what one does
 function propGroup(id, lit, slots) {
   const g = makeProp(id, { lit }), m = new THREE.Matrix4(), out = new THREE.Group()
-  const at = slots.map(s => { const p = place(s.n, 0.012, s.d ? spinToWell(s) : 0); return new THREE.Matrix4().compose(p.pos, p.q, new THREE.Vector3(HOME_S, HOME_S, HOME_S)) })
+  const at = slots.map(s => { const p = place(s.n, 0.012, s.d ? spinToWell(s) : 0); return new THREE.Matrix4().compose(p.pos, p.q, new THREE.Vector3().setScalar(HOME_S * (s.scale ?? 1))) })
   if (slots.length === 1) { at[0].decompose(g.position, g.quaternion, g.scale); return g }
   g.updateMatrixWorld(true)
   for (const c of g.children) { if (!c.isMesh) continue

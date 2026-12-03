@@ -20,14 +20,15 @@ export const inSquare = (n, pad = 0) => n.angleTo(SQUARE_C) * R < SQUARE_R + pad
 // (cobbles.js) share it.
 export const squareEdge = (v) => SQUARE_R - 0.15 + 0.22 * Math.sin(v.x * 37 + v.z * 23) * Math.sin(v.y * 31 - v.x * 19)
 
-// kind: 'stall' | 'house' | 'building' | 'prop'. prop: a market catalog prop (props/items/market.js) drawn here at HOME_S;
+// kind: 'stall' | 'house' | 'building' | 'prop'. prop: a market catalog prop (props/items/market.js) drawn here at HOME_S
+// (times scale, when set);
 // style: a village house style (props/houses/styles.js). built: something stands here today. r: a rough radius (world
 // units) for keep-clear lists; foot: the prop's real footprint [x0, x1, z0, z1] in world units, local +z towards the well
 // (its body as baked, from makeProp at HOME_S; for Kiko's and Daikichi's stalls it runs on over their work spots).
 // Picked with the footprint checker in tests/unit/market-square.test.mjs: level ground (the plaza flat, world.js),
 // dry, off the path, and clear of each other.
 export const SLOTS = {
-  well: { d: 0, b: 0, r: 0.74, kind: 'prop', prop: 'market-well', foot: [-0.74, 0.74, -0.74, 0.74] },
+  well: { d: 0, b: 0, r: 0.45, kind: 'prop', prop: 'market-well', scale: 0.6, foot: [-0.45, 0.45, -0.45, 0.45] }, // drawn at 0.6: a well a little lower than the stalls' awnings
   // the stalls round the rim, counters to the well
   oharu: { d: 2.4, b: 0.39, r: 0.85, kind: 'stall', prop: 'market-oharu-fish-stall', foot: [-0.64, 0.84, -0.45, 0.55] },
   daikichi: { d: 2.5, b: 1.15, r: 0.75, kind: 'stall', prop: 'market-soup-cart', foot: [-0.5, 0.71, -0.41, 1.0] }, // his clay stove and spot out front

@@ -11,7 +11,7 @@ import { SLOTS, SQUARE_R, squareEdge, spot, underSlot } from './square.js'
 
 const WHITES = ['#f4ede3', '#ece2d4', '#e4dccf', '#f1e6d3', '#dcd3c6'].map(c => new THREE.Color(c))
 const MOSS = new THREE.Color('#aebb7a'), STAIN = new THREE.Color('#d9c39c'), POLISH = new THREE.Color('#f8f3ea')
-const RING = 0.22 // ring depth (world units)
+const RING = 0.3 // ring depth (world units)
 const onPlane = (x, y) => spot(Math.hypot(x, y), Math.atan2(y, x)) // the square's tangent plane: x east, y north, from the well
 // the gate on the plane (between the two lantern posts), for the walked line gate -> well
 const GX = Math.cos(SLOTS.gate.b) * SLOTS.gate.d, GY = Math.sin(SLOTS.gate.b) * SLOTS.gate.d
@@ -28,8 +28,8 @@ export function pavingLayout() {
   const tiles = [], tufts = [], reach = SQUARE_R + 0.55, ax = new THREE.Vector3(), tq = new THREE.Quaternion()
   const X0 = new THREE.Vector3(1, 0, 0), Z0 = new THREE.Vector3(0, 0, 1), x0 = new THREE.Vector3(), z0 = new THREE.Vector3()
   const tuft = (x, y, s) => { if (underSlot(x, y, 0.04)) return; const n = onPlane(x, y); tufts.push({ ...place(n, -0.01, rnd() * 6.28), s }) }
-  for (let r = 0.86; r < reach; r += RING + (rnd() - 0.5) * 0.02) { // the first ring starts outside the well's flower ring
-    const n = Math.max(8, Math.round(2 * Math.PI * r / 0.26)), w = 2 * Math.PI * r / n, off = rnd() * w
+  for (let r = 0.67; r < reach; r += RING + (rnd() - 0.5) * 0.025) { // the first ring starts outside the well's flower ring
+    const n = Math.max(8, Math.round(2 * Math.PI * r / 0.35)), w = 2 * Math.PI * r / n, off = rnd() * w
     for (let k = 0; k < n; k++) {
       const v = Array.from({ length: 9 }, rnd) // drawn up front: the sequence never depends on what is kept
       const a = off / r + k * 2 * Math.PI / n + (v[0] - 0.5) * 0.01 / r, rr = r + (v[1] - 0.5) * 0.024
@@ -52,7 +52,7 @@ export function pavingLayout() {
         const pl = place(onPlane(x + Math.cos(ta) * s * ww, y + Math.sin(ta) * s * ww), sink, yaw + twist + (pieces.length > 1 ? s * 0.15 : 0))
         ax.set(rnd() - 0.5, 0, rnd() - 0.5).normalize().applyQuaternion(pl.q); tq.setFromAxisAngle(ax, (0.01 + edge * 0.05) * (1 - wk) * rnd()) // a little rocked
         pl.q.premultiply(tq)
-        tiles.push({ pos: pl.pos, q: pl.q, sx: ww * f - 0.02, sy: 0.03, sz: ll, c })
+        tiles.push({ pos: pl.pos, q: pl.q, sx: ww * f - 0.024, sy: 0.034, sz: ll, c })
       }
       const jx = x + Math.cos(a + 1.6) * ww * 0.5, jy = y + Math.sin(a + 1.6) * ww * 0.5 // the joint beside it
       if (edge > 0.3 && v[6] < edge * 0.45) tuft(jx, jy, 0.45 + v[5] * 0.3) // grass in the joints near the rim

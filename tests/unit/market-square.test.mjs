@@ -77,10 +77,10 @@ test('the square\'s houses are the catalog houses, doors to the well, and every 
 
 test('paving: worn rings, whole inside, breaking up into the grass, never far out', () => {
   const P = pavingLayout(), C = P.tiles, out = SQUARE_R + 0.55, d = C.map(c => c.pos.clone().normalize().angleTo(SQUARE_C) * R)
-  assert.ok(C.length > 120 && C.length < 400, `${C.length} tiles`)
+  assert.ok(C.length > 80 && C.length < 400, `${C.length} tiles`)
   assert.ok(P.tufts.length > 15 && P.tufts.length < 200, `${P.tufts.length} tufts`)
   assert.ok(d.every(x => x < out + 0.05), 'a tile far out in the grass')
-  assert.ok(d.every(x => x > 0.72), 'a tile under the well')
+  assert.ok(d.every(x => x > 0.45), "a tile under the well")
   assert.ok(C.every(c => !onSlot(c.pos.clone().normalize(), -0.02)), 'a tile under a stall')
   const inner = d.filter(x => x < 1.5).length / (Math.PI * (1.5 ** 2 - 0.4 ** 2)), outer = d.filter(x => x > SQUARE_R + 0.1).length / (Math.PI * (out ** 2 - (SQUARE_R + 0.1) ** 2))
   assert.ok(outer < inner * 0.4, 'the edge breaks up')

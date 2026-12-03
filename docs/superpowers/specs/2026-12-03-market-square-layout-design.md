@@ -156,6 +156,7 @@ level, dry ground off the path, and no overlaps (a separating-axis test on the s
   the game's own; the bus stop moved onto the path outside the gate.
 - **Lights:** the stalls, kiosk, tea house, gate and lamps swap to their lit builds from dusk until morning. The
   lamps and barrels are instanced.
-- **Paving:** the rings now start outside the well's flower ring, and leave the ground bare under every prop.
+- **Paving:** bigger tiles (0.3-unit rings, about 0.35 along each ring), starting just outside the well's flower ring, and
+  bare under every prop. The well is drawn at 0.6 of house scale, so it stands lower than the stalls.
 
 Not used yet: `market-teal-bakery-stall` (an alternative for Kiko's stall).
