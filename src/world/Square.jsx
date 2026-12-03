@@ -1,13 +1,16 @@
 // The market square, drawn (lazy chunk; layout data in ./square.js): the village-house catalog cottages round it, the
 // paving, and (?dev=square) the footprints of the slots still waiting for their assets.
 //
-// Paving (layout in ./cobbles.js): worn white tiles in rings round the well, one instanced mesh (~250 tiles), plus one of
-// grass tufts in the joints, on the tamped earth the ground paint lays down (App.jsx squareEarth). Toward the ragged rim
+// Paving (layout in ./cobbles.js): worn white tiles in rings round the well, one instanced mesh (~250 tiles), plus the
+// meadow's grass clumps in the joints, on the tamped earth the ground paint lays down (App.jsx squareEarth). Toward the ragged rim
 // (squareEdge) the tiles sink and go mossy and the grass creeps in, so the square settles into the meadow.
 import * as THREE from 'three'
 import { useEffect, useMemo, useRef } from 'react'
 import { place } from '../world.js'
-import { q, paint, occ } from '../common.jsx'
+import { q, paint, occ, Instanced } from '../common.jsx'
+import { TOUCH } from '../touch.jsx'
+import { plantGeo, plantMaterial, plantOutline } from '../art/vegetation/kit.js'
+import { SWAY } from './vegLayer.js'
 import { HOUSES, CATALOG_HOUSES, houseSpin } from './village.js'
 import { SQUARE_C, SLOTS } from './square.js'
 import { pavingLayout } from './cobbles.js'
@@ -37,17 +40,15 @@ function Tiles({ items }) {
   return <instancedMesh ref={ref} args={[geo, mat, items.length]} raycast={() => null} />
 }
 
-// grass tufts in the joints and the lost tiles' holes: lobed domes like the lawn's
-function Tufts({ items }) {
-  const ref = useRef()
-  const geo = useMemo(() => { const g = new THREE.SphereGeometry(0.08, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2); const p = g.attributes.position
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), w = 1 + 0.22 * Math.sin(a * 5); p.setX(i, x * w); p.setZ(i, z * w); p.setY(i, p.getY(i) * 0.8 * (1 + 0.3 * Math.sin(a * 5))) }
-    g.computeVertexNormals(); return g }, [])
-  const mat = useMemo(() => new THREE.MeshToonMaterial({ color: '#7bb24a', gradientMap: RAMP, emissive: new THREE.Color('#2c3a10'), emissiveIntensity: 0.12 }), [])
-  useEffect(() => { const m = ref.current, o = new THREE.Object3D()
-    items.forEach((it, i) => { o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.setScalar(it.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix) })
-    m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere() }, [items])
-  return <instancedMesh ref={ref} args={[geo, mat, items.length]} raycast={() => null} />
+// grass in the joints and the lost tiles' holes: the meadow's own grass clumps (art/vegetation vegGrass, both leaf
+// variants), with their ink hull and sway, drawn like VegLayer's
+const GRASS = [{ leaves: 3 }, { leaves: 4 }]
+function JointGrass({ items }) {
+  const sets = useMemo(() => GRASS.map((opts, v) => ({ opts, items: items.filter((_, i) => i % 2 === v).map(t => ({ pos: t.pos, q: t.q, s: 0.5 + t.s * 0.45, c: new THREE.Color().setScalar(0.9 + (t.s % 0.1)) })) })), [items])
+  const m = useMemo(() => plantMaterial(SWAY.vegGrass, false, 'grass'), []), o = useMemo(() => plantOutline(SWAY.vegGrass, 'grass'), [])
+  const close = TOUCH ? 1 : 0
+  return sets.map((st, k) => { const g = (t) => plantGeo('vegGrass', t, st.opts)
+    return <Instanced key={k} items={st.items} geo={g(close).body} lo={g(Math.min(2, close + 1)).body} lo2={g(2).body} mat={m} hull={{ geo: g(close).outline, mat: o }} minCluster={1} /> })
 }
 
 // the square's built cottages (village-house catalog props), doors to the well
@@ -112,6 +113,6 @@ const CHIMNEYS = Object.entries(CATALOG_HOUSES).map(([i, style]) => { const ct =
 const PAVING = pavingLayout()
 
 export default function Square({ DM }) {
-  return <><Cottages /><Tiles items={PAVING.tiles} /><Tufts items={PAVING.tufts} />{DM && CHIMNEYS.length > 0 && <Smoke DM={DM} CHIMNEYS={CHIMNEYS} />}{DEV && <SlotMarkers />}</>
+  return <><Cottages /><Tiles items={PAVING.tiles} /><JointGrass items={PAVING.tufts} />{DM && CHIMNEYS.length > 0 && <Smoke DM={DM} CHIMNEYS={CHIMNEYS} />}{DEV && <SlotMarkers />}</>
 }
 if (typeof window !== 'undefined') window.__square = { SLOTS, SQUARE_C, tiles: PAVING.tiles.length }
