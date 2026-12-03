@@ -1,10 +1,10 @@
 // node --test tests/unit — the market square (src/world/square.js): every slot on dry, flat ground off the path and the
-// bridges, slots apart from each other, things with a front facing the well, the cobbles fading out at the edge
+// bridges, slots apart from each other, things with a front facing the well, the paving breaking up into the grass at the edge
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { R, waterAt, seaDepth, onBridge, distToCurve, pathDir, height, around } from '../../src/world.js'
 import { HOUSES, VILLAGE, LAMPS, SPOTS, CATALOG_HOUSES, houseSpin, HB } from '../../src/world/village.js'
-import { SQUARE_C, SQUARE_R, SQUARE_FADE, SLOTS, SQUARE_LAMPS, PENDING, inSquare, squareEdge, towardWell } from '../../src/world/square.js'
-import { cobbleLayout } from '../../src/world/cobbles.js'
+import { SQUARE_C, SQUARE_R, SLOTS, SQUARE_LAMPS, PENDING, inSquare, squareEdge, towardWell } from '../../src/world/square.js'
+import { pavingLayout } from '../../src/world/cobbles.js'
 import { BAKER_SPOTS, bakeryTables } from '../../src/world/bakeryTables.js'
 import * as THREE from 'three'
 
@@ -57,14 +57,16 @@ test('lamps, bus stop and Kiko\'s tables', () => {
   for (const t of tables) assert.ok(t.n.angleTo(SLOTS.kiko.n) * R < SLOTS.kiko.r + 0.1, 'her tables stand in her stall slot')
 })
 
-test('paving: dense inside, thinning into the grass, never far out', () => {
-  const C = cobbleLayout(), d = C.map(c => c.pos.clone().normalize().angleTo(SQUARE_C) * R)
-  assert.ok(C.length > 150 && C.length < 400, `${C.length} slabs`)
-  assert.ok(d.every(x => x < SQUARE_R + SQUARE_FADE + 0.45), 'a cobble far out in the grass')
-  const inner = d.filter(x => x < 1).length / (Math.PI * 1 * 1), outer = d.filter(x => x > SQUARE_R + 0.1).length / (Math.PI * ((SQUARE_R + SQUARE_FADE + 0.45) ** 2 - (SQUARE_R + 0.1) ** 2))
-  assert.ok(outer < inner * 0.35, 'the edge thins out')
-  assert.deepEqual(cobbleLayout().map(c => c.pos.x), C.map(c => c.pos.x), 'same layout every load')
-  for (const c of C) assert.ok(dry(c.pos.clone().normalize()), 'cobble in water')
+test('paving: worn rings, whole inside, breaking up into the grass, never far out', () => {
+  const P = pavingLayout(), C = P.tiles, out = SQUARE_R + 0.55, d = C.map(c => c.pos.clone().normalize().angleTo(SQUARE_C) * R)
+  assert.ok(C.length > 180 && C.length < 400, `${C.length} tiles`)
+  assert.ok(P.tufts.length > 20 && P.tufts.length < 200, `${P.tufts.length} tufts`)
+  assert.ok(d.every(x => x < out + 0.05), 'a tile far out in the grass')
+  assert.ok(d.every(x => x > 0.35), 'a tile under the well')
+  const inner = d.filter(x => x < 1.5).length / (Math.PI * (1.5 ** 2 - 0.4 ** 2)), outer = d.filter(x => x > SQUARE_R + 0.1).length / (Math.PI * (out ** 2 - (SQUARE_R + 0.1) ** 2))
+  assert.ok(outer < inner * 0.4, 'the edge breaks up')
+  assert.deepEqual(pavingLayout().tiles.map(c => c.pos.x), C.map(c => c.pos.x), 'same layout every load')
+  for (const c of [...C, ...P.tufts]) assert.ok(dry(c.pos.clone().normalize()), 'paving in water')
   assert.ok(inSquare(SQUARE_C) && !inSquare(HOUSES[0]))
   assert.ok(Math.abs(squareEdge(SQUARE_C) - SQUARE_R) < 0.4)
 })

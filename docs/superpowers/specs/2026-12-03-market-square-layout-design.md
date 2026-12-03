@@ -112,8 +112,10 @@ add about 30 calls, with the small props instanced.
 
 Step 1 is built (`src/world/square.js` for the data, `src/world/Square.jsx` as a lazy chunk):
 
-- The square is centred on the well slot, with tamped earth and about 220 pale stepping-stone slabs like the ones up to her door (one instanced draw call). Both
-  thin out past a ragged edge into the grass over 0.55 units, with no kerb.
+- The square is centred on the well slot. Its floor is worn white tiles in rings round the well (about 250 tiles and
+  about 60 grass tufts, two instanced draw calls). The tiles are uneven, twisted, sometimes cracked or missing, and
+  weathered cream to grey. Toward the ragged rim they sink, go mossy and break up, and grass creeps into the joints,
+  so the square settles into the meadow with no kerb. The line from the lantern gate to the well is worn smooth.
 - The three catalog cottages stand in their slots, doors to the well, with chimney smoke. They are `HOUSES[3]`,
   `HOUSES[4]` and `HOUSES[11]`.
 - The board, the square's four lamps, the bus stop, both benches, Kiko's tables, Daikichi's stove and the NPC spots
@@ -126,5 +128,6 @@ Step 1 is built (`src/world/square.js` for the data, `src/world/Square.jsx` as a
 - The square's position stays as drawn.
 - The spare booth is the General store.
 - For now the tea house is a front with an outdoor seat. Walk-in may come later.
-- The edge fades into the grass. The look still needs sign-off from the first build.
+- The floor is solid tiles in rings round the well, worn and grown into the grass at the rim. This was picked from
+  four drafts (grid, running bond, rings and hexagons) and a worn version of the rings.
 - Two A-frame slots were planned at first. There are now three, and all three A-frame assets are used.

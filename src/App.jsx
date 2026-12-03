@@ -68,7 +68,7 @@ import { fxPasses, nightFromPhase } from './fx.js'
 import { paceFrame, stampActive } from './framePace.js'
 import { butterflyAngle, butterflyFrame } from './butterflies.js'
 import { VILLAGE, MILLS, HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, STAIR, CATALOG_HOUSES, houseSpin } from './world/village.js'
-import { SQUARE_C, SQUARE_R, SQUARE_FADE, SLOTS, PENDING, inSquare, squareEdge } from './world/square.js'
+import { SQUARE_C, SQUARE_R, SLOTS, PENDING, inSquare, squareEdge } from './world/square.js'
 import { OLD_WORLD } from './world/flag.js'
 import { useLook } from './world/useLook.js'
 import { SHORE_FINE } from './world/shoreSetting.js'
@@ -126,10 +126,9 @@ function wornAt(v) {
 const _wv = new THREE.Vector3(), _wv2 = new THREE.Vector3()
 // the square's ground: full tamped earth to SQUARE_R, then a ragged fade into the grass (low-frequency wobble so the edge
 // reads as worn, not drawn as a circle)
-const SQ_WORN = q.get('tiles') === 'worn' // draft: the grass creeps in between the outer tiles and in patches inside
-function squareEarth(v) { const sd = v.angleTo(SQUARE_C) * R; if (sd > SQUARE_R + SQUARE_FADE + 0.3) return 0; const e = squareEdge(v)
-  if (SQ_WORN) return Math.max(0, Math.min(1, (e - 0.05 - sd) / 0.7)) * (1 - 0.75 * Math.max(0, Math.sin(v.x * 61 + v.y * 23) * Math.sin(v.z * 57 - v.x * 31) - 0.25) / 0.75)
-  return sd < e ? 1 : Math.max(0, 1 - (sd - e) / SQUARE_FADE) }
+// the tamped earth under the square's tiles: full well inside the rim, giving way to grass in the outer joints and in a few patches
+function squareEarth(v) { const sd = v.angleTo(SQUARE_C) * R; if (sd > SQUARE_R + 0.6) return 0
+  return Math.max(0, Math.min(1, (squareEdge(v) - 0.05 - sd) / 0.7)) * (1 - Math.max(0, Math.sin(v.x * 61 + v.y * 23) * Math.sin(v.z * 57 - v.x * 31) - 0.25)) }
 // look A (2026-11-25 spec): one welded mesh, smooth on grass and faceted on rock, warm greens from her yard, shaded with
 // the props' warm ramp (same bytes as RAMP in props/kit.js, copied so kit.js stays out of the startup chunk)
 const WARM_RAMP = (() => { const t = new THREE.DataTexture(new Uint8Array([196, 150, 140, 255, 236, 212, 196, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t })()
@@ -142,7 +141,7 @@ function groundPaint(grassColour) {
     const dp = distToCurve(v, pathDir, 300); if (dp < 0.05 * K) tmp.lerp(sand, 0.8 * (1 - dp / (0.05 * K)))
     if (dp < 0.1 * K && dp >= 0.05 * K) tmp.lerp(worn, 0.35 * (1 - (dp - 0.05 * K) / (0.05 * K)) * (0.6 + 0.4 * Math.sin(v.x * 90 + v.z * 70)))
     { const wd = wornAt(v); if (wd > 0) tmp.lerp(wd > 0.55 ? sand : worn, Math.min(0.75, wd)) }
-    { const se = squareEarth(v); if (se > 0) tmp.lerp(sqEarth, 0.88 * se * (0.85 + 0.15 * Math.sin(v.x * 210 + v.z * 170))) } // the market square's tamped earth, under the cobbles (world/Square.jsx)
+    { const se = squareEarth(v); if (se > 0) tmp.lerp(sqEarth, 0.88 * se * (0.85 + 0.15 * Math.sin(v.x * 210 + v.z * 170))) } // the market square's tamped earth, under the tiles (world/Square.jsx)
     zoneColour(v, tmp)
   }
 }
@@ -793,7 +792,7 @@ function DeferredZones() { return useIdleSlot(-1) ? <Zones /> : null }
 // look A shore kit (grass lip, foam beads, ink waterline): new world only, after the first frame
 const ShoreKitLazy = lazy(() => import('./world/ShoreKit.jsx'))
 // the market square (world/Square.jsx, lazy: the village-house kit stays out of the startup chunk): its catalog cottages,
-// the cobbles and, under ?dev=square, the footprints of the slots still waiting for their assets
+// the paving and, under ?dev=square, the footprints of the slots still waiting for their assets
 const SquareLazy = lazy(() => import('./world/Square.jsx'))
 function DeferredShore() { return useIdleSlot(-1, 'shore') ? <Suspense fallback={null}><ShoreKitLazy /><BootMark name="shore" /></Suspense> : null }
 // The world mounts in a few slices (one per task) so the loader keeps animating while React builds ~3k objects.

@@ -10,15 +10,14 @@ import * as THREE from 'three'
 import { R, around, dir } from '../world.js'
 
 export const SQUARE_C = dir(-0.0545, 0.275) // the well
-export const SQUARE_R = 2.2 // the cobbles' radius (world units)
-export const SQUARE_FADE = 0.55 // the cobbles thin out into the grass over this band past SQUARE_R
+export const SQUARE_R = 2.2 // the paving's radius (world units); its broken rim runs about half a unit further into the grass
 export const spot = (d, b) => around(SQUARE_C, d / R, b)
 /** unit tangent at n pointing at the well */
 export const towardWell = (n) => { const nn = n.clone().normalize(), f = SQUARE_C.clone().sub(nn); return f.addScaledVector(nn, -f.dot(nn)).normalize() }
 export const inSquare = (n, pad = 0) => n.angleTo(SQUARE_C) * R < SQUARE_R + pad
 // the square's ragged edge: where the tamped earth starts to thin into the grass at unit direction v (world units from the
-// centre). A slow wobble so the rim reads as worn, not drawn with a compass; the ground paint (App.jsx) and the cobbles
-// (Square.jsx) share it.
+// centre). A slow wobble so the rim reads as worn, not drawn with a compass; the ground paint (App.jsx) and the paving
+// (cobbles.js) share it.
 export const squareEdge = (v) => SQUARE_R - 0.15 + 0.22 * Math.sin(v.x * 37 + v.z * 23) * Math.sin(v.y * 31 - v.x * 19)
 
 // kind: 'stall' | 'house' | 'building' | 'prop' (names: Square.jsx LABELS). style: a village house style (props/houses/styles.js). built: an asset
