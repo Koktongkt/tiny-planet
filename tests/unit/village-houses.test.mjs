@@ -31,7 +31,9 @@ test('every house style builds as one light baked prop (3 draw calls, under the 
     assert.ok(tris <= 15000, `${id} triangles ${tris}`) // the first teal build was ~23k
     const radius = houseRadius(id) // footprint in world units at HOME_S, for a later placement pass
     assert.ok(radius > 0.4 && radius < 1, id)
-    assert.equal(houseChimneyTop(id).length, 3, id)
+    const chimneyTop = houseChimneyTop(id)
+    if (HOUSE_STYLES[id].chimney) assert.equal(chimneyTop.length, 3, id)
+    else assert.equal(chimneyTop, null, id)
     const a = buildHouse(id), b = buildHouse(id, { position: [1, 0, 2], rotation: 0.5, scale: 1.25 }) // placeable, geometry shared
     assert.equal(a.children[0].geometry, b.children[0].geometry); assert.equal(b.position.z, 2); assert.equal(b.rotation.y, 0.5); assert.equal(b.scale.x, 1.25)
   }

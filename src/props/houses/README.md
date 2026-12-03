@@ -10,8 +10,11 @@ so **3 draw calls**. The budget is about 10–12k triangles per house today, and
 | `teal-flowerbox` | KT's approved first house. Gable roof over a long side, flower box, moss, urn. |
 | `terracotta-lantern` | Tall and narrow. The gable sits over the door, there are three steps, a wall lantern, a chest and round side windows. |
 | `dustyrose-laundry` | Long and low with a hipped roof, a front dormer, a chimney at the far end, a laundry line and a barrel planter. |
+| `aframe-terracotta-woodpile` | Peach walls, terracotta shingles, a weathervane, sage shutters and a stack of firewood. |
+| `aframe-sage-laundry` | Low sage eaves, a square chimney, roof-mounted laundry, a coral door and a wall planter. |
+| `aframe-grey-birdhouse` | Warm grey shingles, golden walls, a blue door and a hanging birdhouse. |
 
-All three are **pure draft assets**. Nothing places them in the game. `src/App.jsx` does not import
+These are **pure draft assets**. Nothing places them in the game. `src/App.jsx` does not import
 them, `src/props/index.js` does not either, and there is no world placement, collider, chimney smoke or
 zone view. The shipped build never downloads the art. Review one in the dev studio (not a production
 build input).
@@ -20,6 +23,7 @@ build input).
 
 1. Copy an entry in `HOUSE_STYLES` in `styles.js` and give it a new `id`.
 2. Change the data:
+   - `archetype: 'aframe'` adds broad rake trim, rounded-corner shingles and squared ridge caps.
    - `body` sets the size and proportions. `ridge: 'x'` puts the door on the long side. `ridge: 'z'` puts the
      gable over the door.
    - `roof` sets the type (`'gable'` or `'hip'`), the number of tile `rows`, the `tile` width and the `moss` patches.

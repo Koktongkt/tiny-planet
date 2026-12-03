@@ -5,7 +5,7 @@
 // the door. Outdoors a house is scaled by HOME_S (1.25). Angles in radians.
 //
 // Style shape (every field but id / body is optional; see DEFAULTS in buildHouse.js for the rest):
-//   archetype  'cottage' (box walls + gable or hip roof). Future: 'aframe', 'roundThatch', 'tower' (ARCHETYPES)
+//   archetype  'cottage' (gable or hip roof) | 'aframe' (steep gable with chunky rake trim and square ridge caps)
 //   body       { w, d, h (wall height above the plinth), plinth, rise (roof height above the walls),
 //                ridge: 'x' (gables left/right, door on the long side) | 'z' (gable over the door) }
 //   colors     palette names -> '#hex' (wall, timber, timberDark, stone, stone2, roof, roof2, roof3, roofEdge, moss,
@@ -22,9 +22,18 @@
 //   chimney    { x, z, above (top above the ridge), smoke: true } or null
 //   chibi      overrides of CHIBI in buildHouse.js: overhang, thick, kick (eave sweep), scallop (round shingles), caps, ao, warm, wallR
 //   extras     [{ type, ... }] see EXTRAS in buildHouse.js: urn, bushes, flowers, flowerBox, nameplate, lantern,
-//              chest, laundry, barrel, dormer, weathervane
+//              chest, laundry, barrel, dormer, weathervane, woodpile, stoop, wallPlanter, birdhouse, roofLaundry
 //   shadow     [w, d] contact shadow size
 // Faces: 'front' (+z, the door side), 'back', 'left' (-x), 'right' (+x); u runs left-to-right as you face that wall.
+
+const aFrame = {
+  archetype: 'aframe',
+  body: { w: 0.68, d: 0.72, h: 0.4, plinth: 0.065, rise: 0.62, ridge: 'z' },
+  roof: { type: 'gable', rows: 7, tile: 0.138 },
+  chibi: { overhang: 0.1, thick: 0.033, kick: 0.008, ao: 0.27, warm: 0.04, wallR: 0.014 },
+  shadow: [1.04, 1.08],
+}
+const leftDormer = { type: 'dormer', slope: -1, x: 0.025, w: 0.205, h: 0.127, rise: 0.103, down: 0.24, arch: true }
 
 export const HOUSE_STYLES = {
   // KT-approved first house: village-houses-hiproof-variations.jpg #1 / studio/teal-house-studio-*.jpg
@@ -104,6 +113,66 @@ export const HOUSE_STYLES = {
     ],
     shadow: [1.2, 0.95],
   },
+  'aframe-terracotta-woodpile': {
+    ...aFrame, id: 'aframe-terracotta-woodpile', name: 'Terracotta woodpile A-frame',
+    colors: { wall: '#efaf79', roof: '#b9643d', roof2: '#bf6840', roof3: '#b05b37', roofEdge: '#874228',
+      timber: '#804c2c', timberDark: '#62391f', shutter: '#82945c', pane: '#82a9b7', wood: '#a06a39', wood2: '#794825',
+      stone: '#ad9a81', metal: '#614728', f1: '#ed8e86', f2: '#f6bc64' },
+    windows: [
+      { face: 'front', y: 0.245, w: 0.207, h: 0.167, shutters: true },
+      { face: 'front', y: 0.56, w: 0.106, h: 0.122 },
+      { face: 'back', y: 0.25, w: 0.17, h: 0.133 },
+    ],
+    extras: [
+      leftDormer,
+      { type: 'weathervane', x: 0.36 },
+      { type: 'woodpile', at: [-0.394, 0.14], yaw: -1.07 },
+      { type: 'stoop', w: 0.405 },
+      { type: 'bushes', at: [[-0.353, -0.25, 0.12]] },
+      { type: 'flowers', at: [[-0.36, 0.45, 'f1'], [0.26, 0.45, 'f2'], [0.32, 0.49, 'f2'], [0.35, 0.43, 'f1']] },
+    ],
+  },
+  'aframe-sage-laundry': {
+    ...aFrame, id: 'aframe-sage-laundry', name: 'Sage laundry A-frame',
+    body: { ...aFrame.body, w: 0.82, h: 0.105, rise: 0.915, plinth: 0.047 },
+    roof: { ...aFrame.roof, rows: 8 },
+    chibi: { ...aFrame.chibi, overhang: 0.063 },
+    timber: { frame: false, beltHeight: 0.47 },
+    colors: { wall: '#f7deb1', roof: '#647e55', roof2: '#6c845d', roof3: '#5e7650', roofEdge: '#425a3c',
+      timber: '#86512e', timberDark: '#633c23', door: '#dc8480', doorLine: '#bd6464', pane: '#83aebc',
+      chimney: '#a98a71', chimney2: '#c6a78a', cloth1: '#f4e6c8', cloth3: '#81b0c6', f1: '#eca19c', f2: '#e9b064' },
+    door: { w: 0.232, h: 0.19, planks: 3, steps: 2, stepColor: 'wood' },
+    windows: [{ face: 'front', y: 0.567, shape: 'round', r: 0.067 }, { face: 'back', y: 0.52, shape: 'round', r: 0.057 }],
+    chimney: { x: 0.12, z: -0.2, above: 0.106, w: 0.096, square: true },
+    extras: [
+      { ...leftDormer, down: 0.258 },
+      { type: 'roofLaundry', side: -1, across: 0.428, y: 0.365, from: -0.43, to: 0.43, cloths: ['cloth1', 'cloth3', 'cloth1'] },
+      { type: 'lantern', u: 0.225, y: 0.315 },
+      { type: 'wallPlanter', u: 0.241, y: 0.103, w: 0.191 },
+      { type: 'flowers', at: [[-0.46, 0.23, 'f1'], [-0.41, 0.414, 'f2'], [-0.35, 0.47, 'f1'], [0.36, 0.43, 'f2']] },
+    ],
+    shadow: [1.18, 1.05],
+  },
+  'aframe-grey-birdhouse': {
+    ...aFrame, id: 'aframe-grey-birdhouse', name: 'Grey birdhouse A-frame',
+    colors: { wall: '#ecc477', roof: '#8b8278', roof2: '#92887f', roof3: '#81776e', roofEdge: '#63584f',
+      timber: '#87522e', timberDark: '#633c24', door: '#507f9b', doorLine: '#365e77', pane: '#83a9b9',
+      wood: '#ab7542', wood2: '#85542e', stone: '#b2a089', stone2: '#a79078', f1: '#e895a4', f2: '#e6ae57' },
+    door: { w: 0.232, h: 0.207, planks: 3, steps: 2, knocker: true },
+    windows: [
+      { face: 'front', y: 0.58, shape: 'round', r: 0.067 },
+      { face: 'left', u: 0.09, y: 0.19, shape: 'arch', w: 0.117, h: 0.108 },
+      { face: 'back', y: 0.25, w: 0.15, h: 0.13 },
+    ],
+    extras: [
+      leftDormer,
+      { type: 'birdhouse', u: 0.258, y: 0.26 },
+      { type: 'nameplate', u: -0.23, y: 0.235 },
+      { type: 'barrel', at: [-0.245, 0.454] },
+      { type: 'bushes', at: [[-0.368, -0.27, -0.4], [0.35, 0.23, 0.9]] },
+      { type: 'flowers', at: [[-0.42, 0.23, 'f2'], [-0.42, -0.12, 'f1'], [0.35, 0.45, 'f1'], [0.39, 0.4, 'f2']] },
+    ],
+  },
 }
 
 export const houseStyle = (s) => (typeof s === 'string' ? HOUSE_STYLES[s] : s)
@@ -130,7 +199,7 @@ export function houseChimneyTop(style) {
 // urn) but never by more than 0.12 room units. Not used by the game yet.
 export function houseRadius(style, s = 1.25) {
   const st = houseStyle(style), d = houseDims(st), base = Math.max(d.W, d.D) / 2 + 0.08; let r = base
-  for (const e of st.extras || []) { const pts = e.type === 'laundry' ? [e.from, e.to] : e.type === 'barrel' || e.type === 'chest' || e.type === 'urn' ? [e.at] : []
+  for (const e of st.extras || []) { const pts = e.type === 'laundry' ? [e.from, e.to] : e.type === 'barrel' || e.type === 'chest' || e.type === 'urn' || e.type === 'woodpile' ? [e.at] : []
     for (const [x, z] of pts) r = Math.max(r, Math.min(Math.hypot(x, z) - 0.04, base + 0.12)) }
   return r * s + 0.05
 }
