@@ -23,15 +23,22 @@ const ext = (s, d) => { const g = new THREE.ExtrudeGeometry(s, { depth: d, bevel
 const archG = (w, hr, d) => cache(`arch${w}|${hr}|${d}`, () => ext(archShape(w, hr), d))
 const archFrameG = (w, hr, f, d) => cache(`archf${w}|${hr}|${f}|${d}`, () => { const o = archShape(w, hr, f), h = new THREE.Path(), r = w / 2
   h.moveTo(-r, 0); h.absarc(0, hr, r, PI, 0, true); h.lineTo(r, 0); h.lineTo(-r, 0); o.holes.push(h); return ext(o, d) })
-// a flat slab in the x/z plane, w0 wide at z = 0 tapering (or widening) to w1 at z = L, t thick (y 0..t)
-const slabG = (w0, w1, L, t) => cache(`slab${w0.toFixed(3)}|${w1.toFixed(3)}|${L.toFixed(3)}|${t}`, () => { const s = new THREE.Shape(), a = Math.max(0.002, w0) / 2, b = w1 / 2
-  s.moveTo(-a, 0); s.lineTo(a, 0); s.lineTo(b, L); s.lineTo(-b, L); s.lineTo(-a, 0); const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false }); g.rotateX(PI / 2); g.translate(0, t, 0); g.computeVertexNormals(); return g })
 const gableG = (w, h, d) => cache(`gable${w}|${h}|${d}`, () => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, h); s.lineTo(-w / 2, 0); return ext(s, d) })
+// chibi roof pieces. A curved slab: a box split in 3 along the slope, widths lerped w0 -> w1 (a hip slope tapers), the eave end
+// kicked up by `kick` (a gentle sweep). A scallop tile: a shingle with a rounded lower end (24 triangles, unit size, centred).
+const kickAt = (z, Lr, kick) => kick * Math.pow(Math.min(1, Math.max(0, (z / Lr - 0.4) / 0.6)), 2)
+const slabG = (w0, w1, len, t, kick, Lr, z0) => cache(`slab${w0.toFixed(3)}|${w1.toFixed(3)}|${len.toFixed(3)}|${t}|${kick}|${Lr.toFixed(3)}|${z0}`, () => {
+  const g = new THREE.BoxGeometry(1, t, len, 1, 1, 3), p = g.attributes.position
+  for (let i = 0; i < p.count; i++) { const f = (p.getZ(i) + len / 2) / len, z = z0 + f * len; p.setX(i, p.getX(i) * Math.max(0.002, w0 + (w1 - w0) * f)); p.setY(i, p.getY(i) + t / 2 + kickAt(z, Lr, kick)); p.setZ(i, z) }
+  g.computeVertexNormals(); return g })
+const tileG = (round) => cache('tile' + round, () => { const s = new THREE.Shape()
+  if (round) { s.moveTo(-0.5, 0); s.lineTo(0.5, 0); s.lineTo(0.5, 0.6); s.lineTo(0.32, 0.9); s.lineTo(0, 1); s.lineTo(-0.32, 0.9); s.lineTo(-0.5, 0.6); s.lineTo(-0.5, 0) } else { s.moveTo(-0.5, 0); s.lineTo(0.5, 0); s.lineTo(0.5, 1); s.lineTo(-0.5, 1); s.lineTo(-0.5, 0) }
+  const g = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, 0.5, -0.5); g.computeVertexNormals(); return g })
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
 const mat = (x, y, z, yaw = 0) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), yaw), V(1, 1, 1))
 const rotXm = (a) => new THREE.Matrix4().makeRotationX(a)
 // shorthands: a plain box (12 triangles), a cylinder, a coarse ball (no outline unless asked)
-const bx = (k, s, p, c, o = {}) => k.add(BOX, p, c, { out: false, hi: 0.08, ...o, scale: s })
+const bx = (k, s, p, c, o = {}, geo = BOX) => k.add(geo, p, c, { out: false, hi: 0.08, ...o, scale: s })
 const cy = (k, [r, h], p, c, o = {}) => k.add(cyl(o.n || 10), p, c, { out: false, ...o, scale: [r, h, r] })
 const dot = (k, r, p, c, o = {}) => k.ball(r, p, c, { out: false, lo: LO3, ...o })
 // a beam from a to b (plain box of thickness t), for hips and laundry lines
@@ -44,61 +51,71 @@ const flower = (k, p, r, petal) => { dot(k, [r * 0.62, r * 0.3, r * 0.62], p, pe
 const moss = (k, x, z, s, y) => [[0, 0, 1, 'moss'], [0.55, 0.25, 0.7, 'moss2'], [-0.48, 0.32, 0.66, 'moss2']].forEach(([dx, dz, r, c]) =>
   k.ball([s * r, s * r * 0.32, s * r * 0.9], [x + dx * s, y + s * r * 0.12, z + dz * s], c, { lo: LO, hi: 0.3 }))
 
+// a little flower tuft on a surface: two leaf blobs and a blossom
+const tuft = (k, x, z, s, y, col = 'f1') => { dot(k, [s * 0.9, s * 0.5, s * 0.8], [x - s * 0.4, y + s * 0.25, z], 'leaf', { lo: LO }); dot(k, [s * 0.8, s * 0.5, s * 0.7], [x + s * 0.4, y + s * 0.25, z + s * 0.2], 'leaf2', { lo: LO }); flower(k, [x, y + s * 0.7, z - s * 0.1], s * 0.75, col) }
 // palette defaults every style starts from (a style's colors override them)
 export const DEFAULT_COLORS = { wall: '#f4dba8', timber: '#7f4b2b', timberDark: '#5f3821', stone: '#cbb89f', stone2: '#b9a58b', roof: '#4f938b', roof2: '#5aa198', roof3: '#46857e', roofEdge: '#3f7770',
   moss: '#97bd48', moss2: '#86ae3d', door: '#7c4729', doorLine: '#5c3520', knob: '#3f2a20', pane: '#a9d3e2', curtain: '#f4c84c', box: '#94603a', f1: '#f59ab0', f2: '#f7b9c8', eye: '#ffd873',
-  leaf: '#6fa547', leaf2: '#86b852', chimney: '#c4ad94', chimney2: '#a99279', urn: '#c9b49b', urnRim: '#b19c83', lamp: '#ffd36a', metal: '#4b4038', brass: '#d9a441',
+  leaf: '#6fa547', leaf2: '#86b852', chimney: '#c4ad94', chimney2: '#a99279', urn: '#c9b49b', urnRim: '#b19c83', lamp: '#ffd36a', shutter: '#7c4729', metal: '#4b4038', brass: '#d9a441',
   wood: '#a0683e', wood2: '#8a5634', soil: '#6b4a32', cloth1: '#f7f1e3', cloth2: '#f2c9c6', cloth3: '#cfe0ea' }
-const DEFAULTS = { archetype: 'cottage', roof: { type: 'gable', rows: 5, tile: 0.12, moss: [] }, timber: { frame: true, posts: [], gable: true }, windows: [], extras: [] }
+// chibi look, per style (style.chibi overrides): everything here is a few extra triangles or free vertex colour
+//   overhang  how far the roof reaches past the walls (slope length, room units)   thick  roof slab thickness
+//   kick      the eave sweeps up by this much (0 = flat roofs)   scallop  rounded shingle ends   caps  ball finials on ridge ends / corners
+//   ao        warm baked shadow under the eaves and at the base (0..1)   warm  warm highlight on roof tops   wallR  wall corner rounding
+export const CHIBI = { overhang: 0.17, thick: 0.05, kick: 0.045, scallop: true, caps: true, ao: 0.4, warm: 0.07, wallR: 0.035 }
+const DEFAULTS = { archetype: 'cottage', roof: { type: 'gable', rows: 5, tile: 0.12, moss: [], tufts: [] }, timber: { frame: true, posts: [], gable: true }, windows: [], extras: [] }
 
 // ---------- the house frame (context handed to every part / extra) ----------
 function context(k, st) {
-  const d = houseDims(st), { W, D } = d
+  const d = houseDims(st), { W, D } = d, ch = { ...CHIBI, ...st.chibi }
   // a face's frame: origin on the wall at (u, y), local +z out of the wall, +x along u
   const face = (f, u, y, out = 0) => f === 'front' ? mat(u, y, D / 2 + out, 0) : f === 'back' ? mat(-u, y, -D / 2 - out, PI)
     : f === 'right' ? mat(W / 2 + out, y, -u, PI / 2) : f === 'left' ? mat(-W / 2 - out, y, u, -PI / 2) : (() => { throw new Error('unknown face ' + f) })()
   // the canonical roof frame: ridge along x (rotated a quarter turn for ridge 'z')
   const canon = d.ridge === 'z' ? mat(0, 0, 0, PI / 2) : new THREE.Matrix4()
-  const ang = Math.atan2(d.GH, d.S / 2), L = Math.hypot(d.S / 2, d.GH) + 0.13, RL = d.A + 0.16, reach = L * Math.cos(ang)
-  return { k, st, ...d, face, canon, ang, L, RL, reach, RLr: Math.max(0.04, RL - 2 * reach), t: 0.045, roofY: (x, z) => roofY(st, x, z) }
+  const ang = Math.atan2(d.GH, d.S / 2), L = Math.hypot(d.S / 2, d.GH) + ch.overhang, RL = d.A + 2 * ch.overhang * 0.8, reach = L * Math.cos(ang), t = ch.thick
+  return { k, st, ch, ...d, face, canon, ang, L, RL, reach, RLr: Math.max(0.04, RL - 2 * reach), t, kickAt: (z) => kickAt(z, L - 0.03, ch.kick), roofY: (x, z) => roofY(st, x, z) }
 }
 
 // ---------- roof ----------
 // one slope: M at the ridge point, local +z down the slope on the roof plane, +y out of the roof; w(f) its width at f
-// (0 at the ridge .. 1 at the eave). A rounded slab (constant width) or stepped strips (hip), tile rows, moss.
+// (0 at the ridge .. 1 at the eave). A curved slab (constant width, or a hip's taper), rows of scallop tiles that follow the sweep, moss + tufts.
 function slope(c, M, w, o = {}) {
-  const { k, t, L, st } = c, R = { ...DEFAULTS.roof, ...st.roof }, rows = R.rows, rl = (L - 0.02) / rows, e = 0.03
+  const { k, t, L, st, ch } = c, R = { ...DEFAULTS.roof, ...st.roof }, rows = R.rows, rl = (L - 0.02) / rows, e = 0.03, kk = (z) => c.kickAt(z), dk = (z) => (kk(z + 0.01) - kk(z - 0.01)) / 0.02
   k.within(M, () => {
-    if (o.constant) k.box([w(1), t, L], [0, t / 2, L / 2 - e], 'roofEdge', { r: 0.018, seg: 1, hi: 0.15 })
-    else k.add(slabG(w(0), w(1), L, t), [0, 0, -e], 'roofEdge', { hi: 0.15 }) // a trapezoid / triangle (hip) slab
+    k.add(slabG(w(0), w(1), L, t, ch.kick, L - e, -e), [0, 0, 0], 'roofEdge', { hi: 0.15 }) // z -e .. L - e, widths lerped
     if (R.tiles !== false) for (let r = 0; r < rows; r++) {
-      const ww = w((r + (o.constant ? 0.6 : 0.25)) / rows) - (o.constant ? 0.03 : 0.05); if (ww < 0.04) continue
-      const n = Math.max(1, Math.round(ww / R.tile)), tw = ww / n
+      const f0 = (r + (o.constant ? 0.6 : 0.3)) / rows, ww = w(f0) - (o.constant ? 0.03 : 0.05); if (ww < 0.04) continue
+      const n = Math.max(1, Math.round(ww / R.tile)), tw = ww / n, z = -e + 0.01 + rl * (r + 0.55)
       for (let i = 0; i < n + (r % 2); i++) {
         const x = -ww / 2 + tw * (i + (r % 2 ? 0 : 0.5)); if (Math.abs(x) > ww / 2 - 0.005) continue
-        bx(k, [tw * 0.86, 0.03, rl * 1.12], [x, t + 0.006 + r * 0.004, -e + 0.01 + rl * (r + 0.55)], (i * 2 + r) % 3 === 0 ? 'roof3' : (i + r) % 3 === 1 ? 'roof2' : 'roof', { rot: [0.12, 0, 0], hi: 0.3, shade: 0.18 })
+        bx(k, [tw * 0.92, 0.034, rl * 1.2], [x, t + 0.008 + r * 0.004 + kk(z), z], (i * 2 + r) % 3 === 0 ? 'roof3' : (i + r) % 3 === 1 ? 'roof2' : 'roof', { rot: [0.1 - Math.atan(dk(z)), 0, 0], hi: 0.3, shade: 0.18 }, tileG(ch.scallop))
       }
     }
-    for (const [x, down, s] of o.moss || []) moss(k, x, down, s, t + 0.032)
-    if (o.barge) for (const sx of [-1, 1]) bx(k, [0.03, 0.035, L - 0.02], [sx * (w(1) / 2 - 0.01), -0.012, L / 2 - 0.04], 'timber')
+    for (const [x, down, s] of o.moss || []) moss(k, x, down, s, t + 0.034 + kk(down))
+    for (const [x, down, s, col] of o.tufts || []) tuft(k, x, down, s, t + 0.034 + kk(down), col)
+    if (o.barge) for (const sx of [-1, 1]) k.add(slabG(0.035, 0.035, L - 0.02, 0.035, ch.kick, L - e, 0.0), [sx * (w(1) / 2 - 0.012), -0.012, 0], 'timber', { out: false, hi: 0.1 })
   })
 }
 function roof(c) {
-  const { k, st, top, GH, A, S, ang, RL, RLr, reach, type } = c, R = { ...DEFAULTS.roof, ...st.roof }, Y = top + GH
-  const mossOn = (sd) => R.moss.filter(m => m[0] === sd).map(([, x, down, s]) => [sd > 0 ? x : -x, down, s])
+  const { k, st, top, GH, A, S, ang, RL, RLr, reach, type, ch } = c, R = { ...DEFAULTS.roof, ...st.roof }, Y = top + GH, cap = (x, y, z, r = 0.034) => ch.caps && dot(k, [r, r * 0.9, r], [x, y, z], 'roof3', { out: true, hi: 0.3, lo: [6, 4] })
+  const mossOn = (sd, list) => (list || []).filter(m => m[0] === sd).map(([, x, down, s, col]) => [sd > 0 ? x : -x, down, s, col])
   k.within(c.canon, () => {
     if (type === 'hip') {
       k.add(pyr(), [0, top - 0.002, 0], 'wall', { scale: [A, GH * 0.94, S], out: false, hi: 0, shade: 0 }) // the attic under the hips
-      for (const sd of [-1, 1]) slope(c, mat(0, Y, 0, sd > 0 ? 0 : PI).multiply(rotXm(ang)), f => RLr + (RL - RLr) * f, { moss: mossOn(sd) })
+      for (const sd of [-1, 1]) slope(c, mat(0, Y, 0, sd > 0 ? 0 : PI).multiply(rotXm(ang)), f => RLr + (RL - RLr) * f, { moss: mossOn(sd, R.moss), tufts: mossOn(sd, R.tufts) })
       for (const sx of [-1, 1]) slope(c, mat(sx * RLr / 2, Y, 0, sx * PI / 2).multiply(rotXm(ang)), f => 2 * reach * f)
-      bx(k, [RLr + 0.05, 0.04, 0.05], [0, Y + 0.045, 0], 'roof3', { out: true, hi: 0.3 }) // ridge
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) beam(k, [sx * RLr / 2, Y + 0.04, 0], [sx * (RL / 2 - 0.03), Y + 0.06 - (c.L - 0.03) * Math.sin(ang), sz * (reach - 0.03)], 0.05, 'roof3', { hi: 0.3, out: true })
+      bx(k, [RLr + 0.06, 0.05, 0.06], [0, Y + 0.05, 0], 'roof3', { out: true, hi: 0.3 }) // ridge
+      for (const sx of [-1, 1]) { cap(sx * RLr / 2, Y + 0.05, 0, 0.04)
+        for (const sz of [-1, 1]) { const end = [sx * (RL / 2 - 0.03), Y + 0.06 - (c.L - 0.03) * Math.sin(ang) + ch.kick, sz * (reach - 0.03)]
+          beam(k, [sx * RLr / 2, Y + 0.045, 0], end, 0.042, 'roof3', { hi: 0.3, out: true }); cap(end[0], end[1] + 0.012, end[2]) } }
     } else {
       k.add(gableG(S, GH, A - 0.01), [0, top - 0.002, 0], 'wall', { rot: [0, PI / 2, 0], hi: 0.04, shade: 0 }) // the gable ends
-      for (const sd of [-1, 1]) slope(c, mat(0, Y, 0, sd > 0 ? 0 : PI).multiply(rotXm(ang)), () => RL, { constant: true, barge: true, moss: mossOn(sd) })
-      k.stick([0.03, RL + 0.03], [0, Y + 0.035, 0], 'roof3', { rot: [0, 0, PI / 2], hi: 0.3 }) // ridge roll
+      for (const sd of [-1, 1]) slope(c, mat(0, Y, 0, sd > 0 ? 0 : PI).multiply(rotXm(ang)), () => RL, { constant: true, barge: true, moss: mossOn(sd, R.moss), tufts: mossOn(sd, R.tufts) })
+      k.stick([0.04, RL + 0.04], [0, Y + 0.04, 0], 'roof3', { rot: [0, 0, PI / 2], hi: 0.3 }) // ridge roll
+      for (const sx of [-1, 1]) cap(sx * (RL / 2 + 0.005), Y + 0.04, 0, 0.042)
       if ({ ...DEFAULTS.timber, ...st.timber }.gable) for (const sx of [-1, 1]) { const x = sx * (A / 2 + 0.004)
-        bx(k, [0.034, GH * 0.82, 0.04], [x, top + GH * 0.41, 0], 'timber') // king post
+        bx(k, [0.036, GH * 0.82, 0.04], [x, top + GH * 0.41, 0], 'timber') // king post
         for (const sz of [-1, 1]) bx(k, [0.03, 0.028, S * 0.42], [x, top + GH * 0.22, sz * S * 0.25], 'timber', { rot: [sz * ang * 0.55, 0, 0] }) } // struts
     }
   })
@@ -106,50 +123,51 @@ function roof(c) {
 
 // ---------- walls, timber, door, windows, chimney ----------
 function walls(c) {
-  const { k, st, W, D, B, H, top } = c, T = { ...DEFAULTS.timber, ...st.timber }, tb = 0.045
-  k.box([W + 0.06, B, D + 0.06], [0, B / 2, 0], 'stone', { r: Math.min(0.016, B / 2 - 0.002), seg: 1, shade: 0.2 })
-  k.box([W, H, D], [0, B + H / 2, 0], 'wall', { r: 0.02, seg: 2, belly: 0.015, hi: 0.05, shade: 0.12 })
+  const { k, st, W, D, B, H, top, ch } = c, T = { ...DEFAULTS.timber, ...st.timber }, tb = 0.05
+  k.box([W + 0.07, B, D + 0.07], [0, B / 2, 0], 'stone', { r: Math.min(0.02, B / 2 - 0.002), seg: 1, shade: 0.2 })
+  k.box([W, H, D], [0, B + H / 2, 0], 'wall', { r: ch.wallR, seg: 2, belly: 0.025, hi: 0.05, shade: 0.12 })
   if (T.frame !== false) {
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(k, [tb, H + 0.01, tb], [sx * (W / 2 - tb / 2 + 0.008), B + H / 2, sz * (D / 2 - tb / 2 + 0.008)], 'timber', { out: true })
-    for (const sz of [-1, 1]) { bx(k, [W + 0.03, tb, tb], [0, top - tb / 2, sz * (D / 2 - tb / 2 + 0.012)], 'timber', { out: true }); bx(k, [W + 0.02, 0.03, 0.03], [0, B + 0.015, sz * (D / 2 - 0.01)], 'timberDark') }
-    for (const sx of [-1, 1]) { bx(k, [tb, tb, D + 0.03], [sx * (W / 2 - tb / 2 + 0.012), top - tb / 2, 0], 'timber', { out: true }); bx(k, [0.03, 0.03, D + 0.02], [sx * (W / 2 - 0.01), B + 0.015, 0], 'timberDark') }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(k, [tb, H + 0.01, tb], [sx * (W / 2 - tb / 2 + 0.01), B + H / 2, sz * (D / 2 - tb / 2 + 0.01)], 'timber', { out: true })
+    for (const sz of [-1, 1]) { bx(k, [W + 0.035, tb, tb], [0, top - tb / 2, sz * (D / 2 - tb / 2 + 0.014)], 'timber', { out: true }); bx(k, [W + 0.02, 0.03, 0.03], [0, B + 0.015, sz * (D / 2 - 0.01)], 'timberDark') }
+    for (const sx of [-1, 1]) { bx(k, [tb, tb, D + 0.035], [sx * (W / 2 - tb / 2 + 0.014), top - tb / 2, 0], 'timber', { out: true }); bx(k, [0.03, 0.03, D + 0.02], [sx * (W / 2 - 0.01), B + 0.015, 0], 'timberDark') }
     if (T.belt != null) { for (const sz of [-1, 1]) bx(k, [W + 0.02, 0.03, 0.03], [0, B + T.belt, sz * (D / 2 + 0.004)], 'timber'); for (const sx of [-1, 1]) bx(k, [0.03, 0.03, D + 0.02], [sx * (W / 2 + 0.004), B + T.belt, 0], 'timber') }
   }
-  for (const p of T.posts || []) k.within(c.face(p.face, p.u, B + H / 2, 0.006), () => bx(k, [0.04, H - 0.02, 0.03], [0, 0, 0], 'timber'))
+  for (const p of T.posts || []) k.within(c.face(p.face, p.u, B + H / 2, 0.006), () => bx(k, [0.045, H - 0.02, 0.03], [0, 0, 0], 'timber'))
 }
 function door(c) {
   const { k, st, B } = c, o = st.door; if (!o) return
-  const w = o.w ?? 0.2, h = o.h ?? 0.2, shape = o.shape || 'arch', hr = shape === 'square' ? h + w / 2 : h, top = shape === 'square' ? h + w / 2 : h + w / 2
+  const w = o.w ?? 0.2, h = o.h ?? 0.2, shape = o.shape || 'arch', hr = shape === 'square' ? h + w / 2 : h, top = h + w / 2
   k.within(c.face(o.face || 'front', o.u ?? 0, B, 0), () => {
-    if (shape === 'square') { bx(k, [w, top, 0.03], [0, top / 2, 0.012], 'door', { out: true }); for (const s of [-1, 1]) bx(k, [0.028, top + 0.03, 0.04], [s * (w / 2 + 0.014), (top + 0.03) / 2, 0.016], 'timber', { out: true }); bx(k, [w + 0.085, 0.028, 0.04], [0, top + 0.014, 0.016], 'timber', { out: true }) }
-    else { k.add(archG(w, hr, 0.03), [0, 0, 0.012], 'door', { hi: 0.1 }); k.add(archFrameG(w, hr, 0.028, 0.04), [0, 0, 0.016], 'timber', { hi: 0.1 }) }
-    const n = o.planks ?? 3; for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * w / (n + 1); bx(k, [0.007, top * 0.9, 0.006], [x, top * 0.45, 0.029], 'doorLine', { hi: 0 }) }
-    dot(k, [0.014, 0.014, 0.01], [w * 0.3, h * 0.62, 0.032], 'knob')
-    if (o.window) { const y = Math.min(top - 0.045, h + 0.04); k.add(ring(0.026, 0.008), [0, y, 0.03], 'curtain', { out: false }); cy(k, [0.021, 0.006], [0, y, 0.027], 'pane', { rot: [PI / 2, 0, 0] }) }
-    const ns = o.steps ?? 2; for (let i = 0; i < ns; i++) { const y = B * (1 - i / ns) - 0.015; k.box([w + 0.1 + i * 0.06, 0.03, 0.1], [0, y - B, 0.07 + i * 0.08], i % 2 ? 'stone2' : 'stone', { r: 0.012, seg: 1 }) }
+    if (shape === 'square') { bx(k, [w, top, 0.03], [0, top / 2, 0.012], 'door', { out: true }); for (const s of [-1, 1]) bx(k, [0.034, top + 0.034, 0.045], [s * (w / 2 + 0.017), (top + 0.034) / 2, 0.016], 'timber', { out: true }); bx(k, [w + 0.1, 0.034, 0.045], [0, top + 0.017, 0.016], 'timber', { out: true }) }
+    else { k.add(archG(w, hr, 0.03), [0, 0, 0.012], 'door', { hi: 0.1 }); k.add(archFrameG(w, hr, 0.034, 0.045), [0, 0, 0.016], 'timber', { hi: 0.1 }) }
+    const n = o.planks ?? 3; for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * w / (n + 1); bx(k, [0.008, top * 0.9, 0.006], [x, top * 0.45, 0.029], 'doorLine', { hi: 0 }) }
+    dot(k, [0.02, 0.02, 0.014], [w * 0.3, h * 0.6, 0.034], 'knob', { lo: [6, 4] }) // a big round knob
+    if (o.window) { const y = Math.min(top - 0.05, h + 0.045); k.add(ring(0.03, 0.01), [0, y, 0.03], 'curtain', { out: false }); cy(k, [0.024, 0.006], [0, y, 0.027], 'pane', { rot: [PI / 2, 0, 0] }) }
+    const ns = o.steps ?? 2; for (let i = 0; i < ns; i++) { const y = B * (1 - i / ns) - 0.015; k.box([w + 0.12 + i * 0.07, 0.03, 0.11], [0, y - B, 0.075 + i * 0.09], i % 2 ? 'stone2' : 'stone', { r: 0.014, seg: 1 }) }
   })
 }
 function windowAt(c, wd) {
   const { k, B } = c
   k.within(c.face(wd.face, wd.u ?? 0, B + (wd.y ?? 0.27), 0.008), () => {
     if (wd.shape === 'round') { const r = wd.r ?? 0.04
-      k.add(ring(r, r * 0.3), [0, 0, 0.004], 'timber'); cy(k, [r * 0.86, 0.008], [0, 0, -0.002], 'pane', { rot: [PI / 2, 0, 0] })
-      bx(k, [0.006, r * 1.7, 0.006], [0, 0, 0.004], 'timberDark', { hi: 0 }); bx(k, [r * 1.7, 0.006, 0.006], [0, 0, 0.004], 'timberDark', { hi: 0 })
+      k.add(ring(r, r * 0.34), [0, 0, 0.004], 'timber'); cy(k, [r * 0.86, 0.008], [0, 0, -0.002], 'pane', { rot: [PI / 2, 0, 0] })
+      bx(k, [0.007, r * 1.7, 0.007], [0, 0, 0.004], 'timberDark', { hi: 0 }); bx(k, [r * 1.7, 0.007, 0.007], [0, 0, 0.004], 'timberDark', { hi: 0 })
       return }
-    const w = wd.w ?? 0.18, h = wd.h ?? 0.15
+    const w = wd.w ?? 0.18, h = wd.h ?? 0.15, f = 0.036
     bx(k, [w, h, 0.01], [0, 0, 0.002], 'pane', { hi: 0 })
     if (wd.curtains) for (const s of [-1, 1]) k.box([w * 0.3, h * 0.92, 0.012], [s * w * 0.33, 0, 0.01], 'curtain', { r: 0.005, seg: 1, out: false, hi: 0.2, belly: 0.25 })
-    bx(k, [0.01, h, 0.01], [0, 0, 0.012], 'timberDark', { hi: 0 }); bx(k, [w, 0.01, 0.01], [0, h * 0.1, 0.012], 'timberDark', { hi: 0 })
-    for (const s of [-1, 1]) { bx(k, [0.03, h + 0.05, 0.03], [s * (w / 2 + 0.012), 0, 0.012], 'timber', { out: true }); bx(k, [w + 0.07, 0.03, 0.03], [0, s * (h / 2 + 0.012), 0.012], 'timber', { out: true }) }
-    if (wd.box) EXTRAS.flowerBox(c, { w: w + 0.08, y: -h / 2 - 0.05 })
+    bx(k, [0.012, h, 0.01], [0, 0, 0.012], 'timberDark', { hi: 0 }); bx(k, [w, 0.012, 0.01], [0, h * 0.1, 0.012], 'timberDark', { hi: 0 })
+    for (const s of [-1, 1]) { bx(k, [f, h + f * 1.6, 0.034], [s * (w / 2 + f / 2 - 0.002), 0, 0.012], 'timber', { out: true }); bx(k, [w + f * 1.6, f, 0.034], [0, s * (h / 2 + f / 2 - 0.002), 0.012], 'timber', { out: true }) }
+    if (wd.shutters) for (const s of [-1, 1]) { const sw = w * 0.3; k.box([sw, h + 0.03, 0.02], [s * (w / 2 + f + sw / 2 - 0.004), 0, 0.012], wd.shutterColor || 'shutter', { r: 0.006, seg: 1, hi: 0.12 }); bx(k, [sw * 0.5, 0.01, 0.01], [s * (w / 2 + f + sw / 2 - 0.004), h * 0.1, 0.026], 'doorLine', { hi: 0 }) }
+    if (wd.box) EXTRAS.flowerBox(c, { w: w + 0.09, y: -h / 2 - 0.05 })
   })
 }
 function chimney(c) {
   const { k, st, top, GH } = c, o = st.chimney; if (!o) return
   const x = o.x, z = o.z, ry = c.roofY(x, z), ct = top + GH + (o.above ?? 0.2), w = o.w ?? 0.13
-  k.box([w, ct - ry + 0.04, w], [x, (ry - 0.04 + ct) / 2, z], 'chimney', { r: 0.014, seg: 1, hi: 0.1, shade: 0.2 })
-  k.box([w + 0.03, 0.04, w + 0.03], [x, ct, z], 'chimney2', { r: 0.012, seg: 1 })
-  bx(k, [w - 0.03, 0.02, w - 0.03], [x, ct + 0.022, z], 'knob')
+  k.box([w, ct - ry + 0.04, w], [x, (ry - 0.04 + ct) / 2, z], 'chimney', { r: 0.016, seg: 1, hi: 0.1, shade: 0.2 })
+  cy(k, [w * 0.78, 0.045], [x, ct + 0.005, z], 'chimney2', { n: 12, out: true }) // a round cap
+  cy(k, [w * 0.5, 0.02], [x, ct + 0.03, z], 'knob', { n: 10 })
 }
 
 // ---------- extras: pluggable dressing, each (ctx, entry) in house room units ----------
@@ -163,6 +181,11 @@ export const EXTRAS = {
     k.pill([0.055, 0.1], [x, 0.05, z], 'urn', { bevel: 0.3, seg: 8, belly: 0.18, shade: 0.2 }); k.pill([0.034, 0.05], [x, 0.12, z], 'urnRim', { bevel: 0.25, seg: 8, out: false }); k.pill([0.045, 0.02], [x, 0.15, z], 'urn', { bevel: 0.4, seg: 8 }) },
   bushes(c, { at }) { for (const [x, z, yaw = 0] of at) c.k.use('bush', mat(x, 0, z, yaw), { lo: [7, 4] }) },
   flowers(c, { at }) { for (const [x, z, col = 'f1'] of at) { dot(c.k, [0.03, 0.03, 0.03], [x, 0.02, z], 'leaf', { lo: LO }); flower(c.k, [x, 0.05, z], 0.026, col) } },
+  // a little hanging nameplate (a board on two short chains, with a heart-ish dot) beside the door
+  nameplate(c, { face = 'front', u = 0, y = 0.3, color = 'wood' }) { const { k, B } = c
+    k.within(c.face(face, u, B + y, 0), () => {
+      k.box([0.1, 0.05, 0.016], [0, 0, 0.012], color, { r: 0.006, seg: 1, hi: 0.15, out: true }); dot(k, [0.011, 0.011, 0.006], [0, 0, 0.022], 'f1', { lo: [5, 3] })
+      for (const sx of [-1, 1]) bx(k, [0.006, 0.03, 0.006], [sx * 0.04, 0.04, 0.008], 'metal') }) },
   // a lantern hanging from a bracket on a wall (warm pane; `glow: true` adds a 4th draw call for a lit look)
   lantern(c, { face = 'front', u = 0, y = 0.3, glow = false }) { const { k, B } = c
     k.within(c.face(face, u, B + y, 0), () => {
@@ -191,14 +214,13 @@ export const EXTRAS = {
       k.within(mat(from[0] + dx * f, h - 0.035 - hh / 2, from[1] + dz * f, yaw), () => k.box([0.01, hh, w], [0, 0, 0], col, { r: 0.004, seg: 1, belly: 0.1, rot: [0.04 * (i % 2 ? 1 : -1), 0, 0] })) }) },
   // a small gabled dormer with a round window, on a main roof slope (slope 1 / -1 as in roof.moss; x along the ridge)
   dormer(c, { slope: sd = 1, x = 0, w = 0.2, h = 0.11, rise = 0.08, down }) { const { k, S, GH, top } = c, kk = GH / (S / 2)
-    const zf = down != null ? down : S / 2 * 0.8, y0 = top + GH - zf * kk + 0.05, dd = zf + 0.02 // the front stands proud of the tiles
+    const zf = down != null ? down : S / 2 * 0.8, y0 = top + GH - zf * kk + 0.085, dd = zf + 0.02 // the front stands proud of the tiles
     k.within(c.canon.clone().multiply(mat(sd > 0 ? x : -x, 0, 0, sd > 0 ? 0 : PI)), () => {
       k.box([w, h + 0.12, dd], [0, y0 + (h + 0.12) / 2 - 0.12, zf - dd / 2], 'wall', { r: 0.012, seg: 1, hi: 0.05 })
       k.add(gableG(w, rise, 0.02), [0, y0 + h, zf - 0.01], 'wall', { hi: 0.04 })
       const a2 = Math.atan2(rise, w / 2), l2 = Math.hypot(w / 2, rise) + 0.05
       for (const s of [-1, 1]) k.within(mat(0, y0 + h + rise, zf - dd / 2, s * PI / 2).multiply(rotXm(a2)), () => {
-        k.box([dd + 0.06, 0.03, l2], [0, 0.015, l2 / 2 - 0.02], 'roofEdge', { r: 0.01, seg: 1, hi: 0.15 })
-        for (let r = 0; r < 2; r++) for (let i = 0; i < 3; i++) bx(k, [(dd + 0.04) / 3 * 0.86, 0.022, l2 / 2 * 1.05], [-(dd + 0.04) / 2 + (dd + 0.04) / 3 * (i + 0.5), 0.038 + r * 0.004, l2 / 4 + r * l2 / 2 - 0.02], (i + r) % 2 ? 'roof2' : 'roof', { rot: [0.1, 0, 0], hi: 0.3 }) })
+        k.box([dd + 0.07, 0.045, l2], [0, 0.022, l2 / 2 - 0.02], 'roof2', { r: 0.014, seg: 1, hi: 0.3 }) })
       for (const s of [-1, 1]) bx(k, [0.025, h + 0.06, 0.025], [s * (w / 2 - 0.004), y0 + h / 2 - 0.03, zf + 0.004], 'timber')
       bx(k, [w + 0.02, 0.025, 0.03], [0, y0 - 0.005, zf + 0.006], 'timber')
       const r = Math.min(w, h) * 0.32; k.within(mat(0, y0 + h * 0.5, zf + 0.012), () => { k.add(ring(r, r * 0.3), [0, 0, 0], 'timber'); cy(k, [r * 0.86, 0.008], [0, 0, -0.004], 'pane', { rot: [PI / 2, 0, 0] }) })
@@ -209,11 +231,26 @@ export const EXTRAS = {
       dot(k, [0.03, 0.025, 0.012], [x, Y + 0.18, 0], 'metal', { lo: LO }); dot(k, [0.014, 0.016, 0.01], [x + 0.025, Y + 0.205, 0], 'metal'); bx(k, [0.02, 0.035, 0.008], [x - 0.03, Y + 0.2, 0], 'metal', { rot: [0, 0, 0.4] }) }) },
 }
 
+// ---------- vertex-colour finish (free in draw calls): warm AO under the eaves and at the base, warm light on roof tops ----------
+// Runs over the parts added so far: a vertex on a non-up-facing surface close under the roof plane, or near the ground, is darkened
+// toward a warm brown; up-facing vertices above the walls pick up a warm highlight that grows toward the ridge.
+function finish(c, from) {
+  const { k, st, top, GH, B, ch } = c, ao = ch.ao, warm = ch.warm
+  for (const part of k.parts.slice(from)) { const g = part.geo, p = g.attributes.position, n = g.attributes.normal, col = g.attributes.color
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ny = n.getY(i); let f = 1, tr = 1, tb = 1
+      if (ny < 0.5 && ao) { const d = c.roofY(x, z) - y, e = d > -0.005 && d < 0.17 ? Math.pow(1 - Math.max(0, d) / 0.17, 2) : 0, base = y < B + 0.14 ? Math.pow(1 - Math.max(0, y - B) / 0.14, 2) * 0.7 : 0, a = Math.min(0.7, ao * Math.max(e, base)); f = 1 - a; tr = 1 - a * 0.1; tb = 1 - a * 0.35 }
+      else if (ny >= 0.4 && warm && y > top + 0.005) { const u = 0.5 + 0.5 * Math.min(1, (y - top) / GH); f = 1 + warm * u; tr = 1 + warm * u * 0.1; tb = 1 - warm * u * 0.7 }
+      col.setXYZ(i, Math.min(0.97, col.getX(i) * f * tr), Math.min(0.94, col.getY(i) * f), Math.min(0.88, col.getZ(i) * f * tb))
+    } }
+}
+
 // ---------- archetypes: how a style's body is put together (add 'aframe', 'roundThatch', 'tower' here) ----------
 export const ARCHETYPES = {
-  cottage(k, st) { const c = context(k, st)
+  cottage(k, st) { const c = context(k, st), from = k.parts.length
     walls(c); roof(c); door(c); for (const w of st.windows || []) windowAt(c, w); chimney(c)
     for (const e of st.extras || []) { const f = EXTRAS[e.type]; if (!f) throw new Error('unknown house extra ' + e.type); f(c, e) }
+    finish(c, from)
     const [sw, sd] = st.shadow || [c.W + 0.35, c.D + 0.35]; k.shadow(sw, sd)
   },
 }

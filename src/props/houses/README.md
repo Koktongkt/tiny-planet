@@ -2,7 +2,7 @@
 
 Village houses are **data**, not geometry code. A house is one entry in `styles.js`. `buildHouse(id)` in
 `buildHouse.js` turns that entry into one baked prop: one toon mesh, one outline hull and one contact shadow,
-so **3 draw calls**. The budget is about 9–11k triangles per house today, and the cap is 15k, enforced by
+so **3 draw calls**. The budget is about 10–12k triangles per house today, and the cap is 15k, enforced by
 `tests/unit/village-houses.test.mjs`.
 
 | Style id | Look |
@@ -32,6 +32,29 @@ All three are **draft assets**. They are placed in the game only with `?dev=vill
    frames it.
 
 You can also skip the registry for a one-off: `buildHouse({ ...HOUSE_STYLES['teal-flowerbox'], id: 'my-house', colors: { roof: '#4b4f8a' } }, { position, rotation, scale })`.
+
+## Chibi look (cute, almost free)
+
+Every style gets the chibi finish from `CHIBI` in `buildHouse.js`. A style can override it with
+`chibi: { ... }`. Everything here is a handful of triangles or free vertex colour, so the draw calls stay at 3.
+
+| Option | What it does | Default |
+| --- | --- | --- |
+| `overhang` | How far the roof reaches past the walls. A big overhang is the main cute lever. | 0.17 |
+| `thick` | Roof slab thickness. | 0.05 |
+| `kick` | The eave sweeps up gently. The slab is split in 3 and the tiles follow the curve. `0` gives a flat roof. | 0.045 |
+| `scallop` | Shingles with rounded lower ends (24 triangles, instead of 12 for a box). | true |
+| `caps` | Ball finials on the ridge ends and the hip corners. | true |
+| `ao` | A warm, baked shadow under the eaves and at the base, as vertex colour. | 0.4 |
+| `warm` | A warm highlight on roof tops, stronger toward the ridge, as vertex colour. | 0.07 |
+| `wallR` | Wall corner rounding. | 0.035 |
+
+Other chunky details are plain config:
+- `windows[].shutters: true` adds shutters in the style's `shutter` colour.
+- Door `w` and `h` set a big round-top door. The knob is already oversized.
+- `roof.tufts` adds little flower tufts on the roof.
+- The `nameplate` extra adds a hanging sign.
+- Window `box` adds a flower box.
 
 ## Add a new kind of part
 

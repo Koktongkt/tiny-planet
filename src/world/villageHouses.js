@@ -24,8 +24,8 @@ export function villageHousesEnabled(search = '') {
 // turned in toward her gate. Spots found with a clearance sweep (water, bridges, path, square, lamps, slope).
 export const VILLAGE_HOUSE_SPOTS = [
   { kind: 'teal-flowerbox', near: 0, x: -3.1, z: 1.0, yaw: 0.7 },
-  { kind: 'terracotta-lantern', near: 0, x: -4.45, z: -0.15, yaw: 1.55, cam: [1.3, 2.7, 1.2] },
-  { kind: 'dustyrose-laundry', near: 0, x: -3.5, z: -2.0, yaw: 0.8, cam: [1.0, 2.2, 1.25] },
+  { kind: 'terracotta-lantern', near: 0, x: -4.45, z: -0.15, yaw: 1.55, cam: [1.1, 2.6, 1.15] },
+  { kind: 'dustyrose-laundry', near: 0, x: -3.5, z: -2.0, yaw: 0.8, cam: [1.0, 2.6, 1.4] },
 ]
 // collider radius per kind (world units, at HOME_S): the walls + plinth, so she walks round it, not through it
 export const VILLAGE_HOUSE_R = Object.fromEntries(Object.keys(HOUSE_STYLES).map(id => [id, houseRadius(id, HOME_S)]))

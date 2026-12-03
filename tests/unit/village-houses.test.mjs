@@ -59,6 +59,11 @@ test('every house style builds as one light baked prop (3 draw calls, under the 
     const a = buildHouse(id), b = buildHouse(id, { position: [1, 0, 2], rotation: 0.5, scale: 1.25 }) // placeable, geometry shared
     assert.equal(a.children[0].geometry, b.children[0].geometry); assert.equal(b.position.z, 2); assert.equal(b.rotation.y, 0.5); assert.equal(b.scale.x, 1.25)
   }
+  // chibi proportions: the dusty rose stays a small tall-ish box under a hip roof (KT: it was too wide), and the chibi finish is config
+  const dr = HOUSE_STYLES['dustyrose-laundry']; assert.ok(dr.body.w <= 0.75 && dr.body.h / dr.body.w >= 0.6 && dr.roof.type === 'hip')
+  const { CHIBI } = await import('../../src/props/houses/buildHouse.js')
+  const flat = houseStats({ ...HOUSE_STYLES['teal-flowerbox'], id: 'test-flat', chibi: { scallop: false, caps: false, kick: 0 } }); delete HOUSE_STYLES['test-flat']
+  assert.ok(CHIBI.scallop && CHIBI.kick > 0 && CHIBI.ao > 0 && flat.tris < houseStats('teal-flowerbox').tris && flat.calls === 3)
   // a new house is one config entry: a style object builds without new geometry code
   const custom = { ...HOUSE_STYLES['teal-flowerbox'], id: 'test-navy', colors: { roof: '#4b4f8a', roof2: '#5a5f9c', roof3: '#3f4378' }, roof: { type: 'hip' }, extras: [{ type: 'weathervane', x: 0 }] }
   assert.ok(houseStats(custom).tris <= 15000)
