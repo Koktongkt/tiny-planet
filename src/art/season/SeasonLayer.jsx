@@ -1,4 +1,4 @@
-// <SeasonLayer cap? wet? drift? rain? puddles? spots? get? /> — the whole Stage C season + weather look in one lazy mount.
+// Stage C season and weather effects, with an optional list of surface kinds to patch.
 // Mount it INSIDE the planet group (e.g. next to World3D in GameSlot). On mount (after an idle slot) it patches the
 // scene's ground / grass / foliage / flowers / roofs / rocks via seasonizeScene (programs compile async first, so no
 // hitch) and restores them on unmount; then it adds <Drift>, <Rain> and <Puddles>. Everything reads the __T hooks.
@@ -10,12 +10,12 @@ import { Drift } from './Drift.jsx'
 import { Rain } from '../weather/Rain.jsx'
 import { Puddles } from '../weather/Puddles.jsx'
 const idle = (f) => (typeof requestIdleCallback !== 'undefined' ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 200))
-export function SeasonLayer({ cap, wet = true, drift = true, rain = true, puddles = true, spots, get, onReady }) {
+export function SeasonLayer({ cap, wet = true, only, drift = true, rain = true, puddles = true, spots, get, onReady }) {
   const scene = useThree(s => s.scene), gl = useThree(s => s.gl), camera = useThree(s => s.camera)
   const [ready, setReady] = useState(false)
   useEffect(() => { let r = null, dead = false
     let iv = 0
-    idle(() => { if (dead) return; seasonizeScene(scene, { gl, camera, cap, wet }).then(x => { if (dead) { x.restore(); return } r = x; setReady(true); onReady && onReady(x.patched)
+    idle(() => { if (dead) return; seasonizeScene(scene, { gl, camera, cap, wet, only }).then(x => { if (dead) { x.restore(); return } r = x; setReady(true); onReady && onReady(x.patched)
       iv = setInterval(() => r.rescan(), 2000) }) }) // zones behind <Cull> remount with fresh materials
     return () => { dead = true; clearInterval(iv); if (r) r.restore() } }, [])
   useFrame((s, dt) => { tickWeather(s.camera, dt) })

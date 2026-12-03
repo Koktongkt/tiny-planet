@@ -68,7 +68,7 @@ import { fxPasses, nightFromPhase } from './fx.js'
 import { paceFrame, stampActive } from './framePace.js'
 import { butterflyAngle, butterflyFrame } from './butterflies.js'
 import { VILLAGE, MILLS, HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, STAIR, CATALOG_HOUSES, houseSpin } from './world/village.js'
-import { SQUARE_C, SQUARE_R, SLOTS, inSquare, squareEdge, slotColliders, onSlot } from './world/square.js'
+import { SQUARE_C, SQUARE_R, SLOTS, inSquare, squareEdge, slotColliders, onSlot, spot as squareSpot } from './world/square.js'
 import { OLD_WORLD } from './world/flag.js'
 import { useLook } from './world/useLook.js'
 import { SHORE_FINE } from './world/shoreSetting.js'
@@ -118,7 +118,9 @@ const _wx = new THREE.Vector3(), _wy = new THREE.Vector3(), _wz = new THREE.Vect
 let WORN = null
 function wornAt(v) {
   if (!WORN) { WORN = []; const pts = []; for (let i = 0; i < 600; i++) pts.push(pathDir(i / 600 * Math.PI * 2).normalize())
-    HOUSES.forEach((h, i) => { if (CATALOG_HOUSES[i]) return; const a = onHouse(i, 0, 0.42); let best = pts[0]; for (const p of pts) if (p.distanceTo(a) < best.distanceTo(a)) best = p; if (best.angleTo(a) * R < 2.2) WORN.push([a, best]) }) }
+    HOUSES.forEach((h, i) => { if (CATALOG_HOUSES[i]) return; const a = onHouse(i, 0, 0.42); let best = pts[0]; for (const p of pts) if (p.distanceTo(a) < best.distanceTo(a)) best = p; if (best.angleTo(a) * R < 2.2) WORN.push([a, best]) })
+    if (!OLD_WORLD) WORN.push([SLOTS.gate.n, SLOTS.bus.n])
+  }
   let w = 0; const nz = 0.75 + 0.25 * Math.sin(v.x * 140 + v.y * 60) * Math.sin(v.z * 120)
   for (const [a, b] of WORN) { const ab = _wv.copy(b).sub(a), t = Math.max(0, Math.min(1, _wv2.copy(v).sub(a).dot(ab) / ab.lengthSq())), d = _wv2.copy(a).addScaledVector(ab, t).distanceTo(v) * R; const hw = 0.075 * (1 - 0.3 * Math.sin(t * 9)); if (d < hw * 1.8) w = Math.max(w, (1 - d / (hw * 1.8)) * 1.2 * nz) }
   return w
@@ -316,7 +318,7 @@ const WILD = TREES_OLD ? null : (() => {
   return buildTrees({ seed: 20261130, R, around, targetCount: TREES.length + FIRS.length,
     regions: REGIONS.map(g => ({ id: g.id, c: zc(g.id), r: g.r })),
     ok: (n) => !busy(n) && !onBridge(n) && !HOUSES.some(h => h.angleTo(n) < 0.9 / R) /* crowns clear of roofs */, avoid: spots.map(sp => sp.n), avoidR: 0.6 / R, camphors: CAMPHORS.map(c => c.n),
-    keepOut: [{ c: HOUSES[0], r: 2.6 / R }, { c: zc('peak'), r: peak.r * 0.3 }, { c: SQUARE_C, r: (SQUARE_R + 0.6) / R }, ...Object.values(SLOTS).filter(s => s.kind !== 'prop').map(s => ({ c: s.n, r: (s.r + 0.45) / R })), ...[2.6, 3.1, 3.6].map(d => ({ c: around(SQUARE_C, d / R, SLOTS.gate.b), r: 0.75 / R })), // the market square, its stalls and houses, and the walk in from the path to its gate
+    keepOut: [{ c: HOUSES[0], r: 2.6 / R }, { c: zc('peak'), r: peak.r * 0.3 }, { c: SQUARE_C, r: (SQUARE_R + 0.6) / R }, ...Object.values(SLOTS).filter(s => s.kind !== 'prop').map(s => ({ c: s.n, r: (s.r + 0.45) / R })), { c: SLOTS.bus.n, r: 0.75 / R }, // the market square, its stalls and houses, and the walk in from the path to its gate
       ...OPEN_PLOTS.map(o => ({ c: dir(o.lat, o.lon), r: o.r }))] })
 })()
 const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...(OLD_WORLD ? [] : slotColliders()), ...(NEWCHAR ? BAKERY_TABLES.flatMap(t => [-1, 0, 1].map(k => ({ n: t.n.clone().addScaledVector(t.side, k * TABLE_HW * 0.55 / R).normalize(), r: TABLE_R }))) : [])] // three circles along each table: the ends too
@@ -670,7 +672,7 @@ const OLD_VIEWS = (() => { const HB_LOOK = around(Zc.harbour, 0.29, 2.3); return
 // the reworked layout: each view frames its region from the registry (bearings: around()'s, 0 east / pi/2 north)
 const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg('harbour'), 0.27, 1.75), ST = STAIR.steps, TR_C = TRESTLE && railDir(TRESTLE.lonC), POOL = zv(region('cliff')).lerp(rg('terraces'), 0.45), HR_CAM = dir(-0.62, 1.45)
   return {
-    'square': { cam: around(VILLAGE, 6.6 / R, 0.91), ch: 4.4, look: around(VILLAGE, 0.8 / R, 4.05), lh: 0.2 }, // the market from high over the path by its lantern gate: the well, the stalls round the rim, the houses round it
+    'square': { cam: squareSpot(6.6, SLOTS.gate.b), ch: 4.4, look: squareSpot(0.8, 4.05), lh: 0.2 }, // the market from high over the path by its lantern gate
     'square-top': { cam: around(VILLAGE, 0.6 / R, 1.6), ch: +(q.get('ch') || 7.5), look: VILLAGE, lh: 0.0 }, // straight down on the market square (layout check)
     'harbour-people': { cam: around(HB_LOOK, 1.7 / R, 0.2), ch: 0.75, look: HB_LOOK, lh: 0.2 }, // the bay's north shore (pier walkers)
     'lake-waterfall': { cam: around(rg('lake'), 0.36, 4.4), ch: 3.2, look: rg('lake').lerp(rg('cliff'), 0.62), lh: 0.4 }, // up the river from below the lake to the falls

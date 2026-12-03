@@ -35,6 +35,7 @@ export const region = (id) => { const r = byId[id]; if (!r) throw new Error('unk
 export const OPEN_PLOTS = [{ lat: 0.00, lon: 3.60, r: 0.15 }, { lat: 0.55, lon: 5.60, r: 0.15 }]
 // Her house (HOUSES[0]), west edge of the village, near the river. Not a region.
 export const HOME_DIR = { lat: 0.42, lon: 0.05 }
+export const MARKET_DIR = { lat: -0.16, lon: -0.355 }
 
 export const SEA_LAT = -0.78 // shoreline latitude
 export const SEA_W = -0.2 // sea surface (same level as HARB_W)

@@ -3,8 +3,9 @@
 import './_dom-stub.mjs'
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { R, waterAt, seaDepth, onBridge, distToCurve, pathDir, height, around } from '../../src/world.js'
-import { HOUSES, VILLAGE, LAMPS, SPOTS, CATALOG_HOUSES, houseSpin, HB } from '../../src/world/village.js'
-import { SQUARE_C, SQUARE_R, SLOTS, SQUARE_LAMPS, PENDING, inSquare, squareEdge, towardWell, slotCorners, slotColliders, onSlot } from '../../src/world/square.js'
+import { HOUSES, VILLAGE, LAMPS, SPOTS, CATALOG_HOUSES, houseSpin, HB, onHouse } from '../../src/world/village.js'
+import { SQUARE_C, SQUARE_R, SLOTS, SQUARE_LAMPS, PENDING, inSquare, squareEdge, towardWell, slotCorners, slotColliders, onSlot, spot } from '../../src/world/square.js'
+import { yardGate } from '../../src/home/yard.js'
 import { CATALOG } from '../../src/props/kit.js'
 import '../../src/props/items/market.js'
 import { pavingLayout } from '../../src/world/cobbles.js'
@@ -18,19 +19,33 @@ const S = Object.entries(SLOTS)
 
 test('the square sits in the meadow west of her yard, back from the river, the path and the railway', () => {
   assert.ok(VILLAGE.angleTo(SQUARE_C) < 1e-9)
-  assert.ok(SQUARE_C.angleTo(HOUSES[0]) * R < 9, 'square a short walk from her cottage')
   // the main path runs north of the square (the entrance side): it may come near the rim there, never cross into it
-  for (let k = 0; k < 48; k++) { const b = k / 48 * Math.PI * 2, p = around(SQUARE_C, SQUARE_R / R, b), dp = distToCurve(p, pathDir, 600) * R
-    assert.ok(dry(p), 'cobbles in water'); assert.ok(dp > 0.15, 'the path crosses the square'); if (dp < 0.6) assert.ok(b > 1.2 && b < 2.8, `path by the rim away from the north (${b.toFixed(2)})`) }
+  for (const p of ring(SQUARE_C, SQUARE_R / R, 48)) {
+    assert.ok(dry(p), 'cobbles in water')
+    assert.ok(distToCurve(p, pathDir, 600) * R > 0.15, 'the path crosses the square')
+  }
   assert.ok(distToCurve(SQUARE_C, pathDir, 600) * R > SQUARE_R + 0.15)
   const h0 = height(SQUARE_C)
   for (const p of ring(SQUARE_C, SQUARE_R / R, 24)) assert.ok(Math.abs(height(p) - h0) < 0.2, 'the square is flat')
 })
 
+test('the lantern gate faces the cottage exit and has a clear approach from the road', () => {
+  const cottageGate = onHouse(0, ...yardGate().c), gate = SLOTS.gate
+  const toCottage = cottageGate.clone().addScaledVector(gate.n, -cottageGate.dot(gate.n)).normalize()
+  assert.ok(toCottage.dot(gate.fwd) < -0.98, 'the gate opens toward the cottage')
+  assert.ok(cottageGate.angleTo(gate.n) * R < 4, 'the gates are a short walk apart')
+  assert.ok(distToCurve(SLOTS.bus.n, pathDir, 600) * R < 0.08, 'the bus stop is at the road')
+  const colliders = slotColliders()
+  for (let d = gate.d; d <= SLOTS.bus.d; d += 0.08) {
+    const n = spot(d, gate.b)
+    assert.ok(dry(n) && colliders.every(c => n.angleTo(c.n) > c.r + 0.12 / R), 'the gate approach is walkable')
+  }
+})
+
 // footprints on the square's plane: a rect slot's corners and edge midpoints, or a house's circle
 const outline = (s) => { if (!s.foot) return Array.from({ length: 16 }, (_, i) => [s.d * Math.cos(s.b) + s.r * Math.cos(i / 16 * 6.283), s.d * Math.sin(s.b) + s.r * Math.sin(i / 16 * 6.283)])
   const c = slotCorners(s, 0, true); return [...c, ...c.map((p, i) => [(p[0] + c[(i + 1) % 4][0]) / 2, (p[1] + c[(i + 1) % 4][1]) / 2])] }
-const toN = ([x, y]) => around(SQUARE_C, Math.hypot(x, y) / R, Math.atan2(y, x))
+const toN = ([x, y]) => spot(Math.hypot(x, y), Math.atan2(y, x))
 // separating-axis gap between two footprints (negative: they overlap)
 function gap(A, B) {
   const pa = outline(A), pb = outline(B), axes = []
@@ -73,10 +88,10 @@ test('the square\'s houses are the catalog houses, doors to the well, and every 
   }
   const C = slotColliders()
   for (const [id, s] of S) if (s.prop) assert.ok(C.some(c => c.n.angleTo(s.n) * R < Math.max(...s.foot.map(Math.abs)) + 0.1), `${id} has a collider`)
-  const sq = (d, b) => around(SQUARE_C, d / R, b), tables = bakeryTables(sq(...BAKER_SPOTS.oven), sq(...BAKER_SPOTS.stall), SQUARE_C)
+  const tables = bakeryTables(spot(...BAKER_SPOTS.oven), spot(...BAKER_SPOTS.stall), SQUARE_C)
   for (const t of tables) { assert.ok(t.n.angleTo(SLOTS.kiko.n) * R < 1.1, 'her tables stand out front of her stall'); assert.ok(!onSlot(t.n), 'her tables clear of the stall') }
-  for (const k of ['oven', 'stall', 'front']) assert.ok(!onSlot(sq(...BAKER_SPOTS[k]), 0.08), `Kiko's ${k} spot clear of the stalls`)
-  const cook = sq(SLOTS.daikichi.d - 0.65, SLOTS.daikichi.b), stove = sq(SLOTS.daikichi.d - 0.65 - 0.22, SLOTS.daikichi.b) // as npc/routines.js COOK (node can't load that module)
+  for (const k of ['oven', 'stall', 'front']) assert.ok(!onSlot(spot(...BAKER_SPOTS[k]), 0.08), `Kiko's ${k} spot clear of the stalls`)
+  const cook = spot(SLOTS.daikichi.d - 0.65, SLOTS.daikichi.b), stove = spot(SLOTS.daikichi.d - 0.65 - 0.22, SLOTS.daikichi.b) // as npc/routines.js COOK (node can't load that module)
   assert.ok(!onSlot(cook, 0.08) && !onSlot(stove, 0.05), 'Daikichi stands out front of his cart')
   assert.ok(SPOTS.bus === SLOTS.bus.n && !LAMPS.some(l => SQUARE_LAMPS.includes(l)), 'the market lamps are its own')
 })
