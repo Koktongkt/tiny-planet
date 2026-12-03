@@ -11,8 +11,10 @@ so **3 draw calls**. The budget is about 10–12k triangles per house today, and
 | `terracotta-lantern` | Tall and narrow. The gable sits over the door, there are three steps, a wall lantern, a chest and round side windows. |
 | `dustyrose-laundry` | Long and low with a hipped roof, a front dormer, a chimney at the far end, a laundry line and a barrel planter. |
 
-All three are **draft assets**. They are placed in the game only with `?dev=village-houses`
-(`src/world/villageHouses.js`, which loads the lazy chunk `src/world/VillageHouses.jsx`).
+All three are **pure draft assets**. Nothing places them in the game. `src/App.jsx` does not import
+them, `src/props/index.js` does not either, and there is no world placement, collider, chimney smoke or
+zone view. The shipped build never downloads the art. Review one in the dev studio (not a production
+build input).
 
 ## Add a house style (no new geometry code)
 
@@ -26,10 +28,8 @@ All three are **draft assets**. They are placed in the game only with `?dev=vill
    - `extras` takes any of `urn`, `bushes`, `flowers`, `lantern`, `chest`, `laundry`, `barrel`, `dormer` and
      `weathervane`. Window flower boxes are `box: true` on a window.
 3. Review it alone at `/propstudio.html?id=house-<id>&her=0&spin=0&yaw=-0.6`. Add `&view=door` for a door close-up.
-4. To place it, add `{ kind: '<id>', near: 0, x, z, yaw }` to `VILLAGE_HOUSE_SPOTS` in `src/world/villageHouses.js`.
-   Its collider and chimney smoke come from the style. Check the spot with `npm run test:unit`: it must be dry,
-   off the path, outside her fence and apart from the other houses. In the game, `?dev=village-houses&view=zone&z=vh-<id>`
-   frames it.
+   `houseRadius(id)` and `houseChimneyTop(id)` in `styles.js` are footprint data for a later placement pass.
+   They are not read by the game.
 
 You can also skip the registry for a one-off: `buildHouse({ ...HOUSE_STYLES['teal-flowerbox'], id: 'my-house', colors: { roof: '#4b4f8a' } }, { position, rotation, scale })`.
 

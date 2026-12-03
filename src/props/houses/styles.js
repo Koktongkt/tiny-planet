@@ -1,6 +1,5 @@
 // Village house STYLES: plain data, one entry per house. buildHouse(id) (./buildHouse.js) turns an entry into a
-// baked prop; nothing in here is geometry, so the game's data side (world/villageHouses.js: colliders, chimney smoke)
-// can read it without pulling the art. How to add a house: ./README.md.
+// baked catalog prop. Nothing in here is geometry, and the game does not import this file. How to add a house: ./README.md.
 //
 // Units are room units like every prop: y up, base on y = 0, the front door facing +z, x to the right as you face
 // the door. Outdoors a house is scaled by HOME_S (1.25). Angles in radians.
@@ -122,13 +121,13 @@ export function roofY(style, x, z) {
   if (d.type === 'hip') y = Math.min(y, d.top + d.GH - Math.max(0, Math.abs(a) - Math.max(0, d.A / 2 - d.S / 2)) * k)
   return y
 }
-// where the chimney smoke starts (room units, the house's own frame), or null
+// chimney top (room units, the house's own frame), or null. Footprint data only; the game does not smoke these houses.
 export function houseChimneyTop(style) {
   const st = houseStyle(style), c = st.chimney; if (!c || c.smoke === false) return null
   const d = houseDims(st); return [c.x, d.top + d.GH + (c.above ?? 0.2) + 0.035, c.z]
 }
-// collider radius in world units at scale s: the walls + plinth, stretched toward the solid extras (laundry posts, barrel, chest,
-// urn) but never by more than 0.12 room units, so she walks round the house and its posts without a huge dead zone
+// footprint radius in world units at scale s: the walls + plinth, stretched toward the solid extras (laundry posts, barrel, chest,
+// urn) but never by more than 0.12 room units. Not used by the game yet.
 export function houseRadius(style, s = 1.25) {
   const st = houseStyle(style), d = houseDims(st), base = Math.max(d.W, d.D) / 2 + 0.08; let r = base
   for (const e of st.extras || []) { const pts = e.type === 'laundry' ? [e.from, e.to] : e.type === 'barrel' || e.type === 'chest' || e.type === 'urn' ? [e.at] : []
