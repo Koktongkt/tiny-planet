@@ -1,13 +1,13 @@
 // The market square, drawn (lazy chunk; layout data in ./square.js): the village-house catalog cottages round it, the
 // cobbles, and (?dev=square) the footprints of the slots still waiting for their assets.
 //
-// Cobbles: one instanced mesh of flattened pebbles (48 triangles each, ~400 of them: one draw call) on the tamped earth
+// Paving: one instanced mesh of flat pale slabs like her stepping stones (~96 triangles each, a few hundred: one draw call) on the tamped earth
 // the ground paint lays down (App.jsx squareEarth). They are dense inside the ragged edge (squareEdge) and thin out into
 // the grass past it, so the square fades into the meadow instead of ending at a kerb.
 import * as THREE from 'three'
 import { useEffect, useMemo, useRef } from 'react'
 import { place } from '../world.js'
-import { q, toon, paint, occ } from '../common.jsx'
+import { q, paint, occ } from '../common.jsx'
 import { HOUSES, CATALOG_HOUSES, houseSpin } from './village.js'
 import { SQUARE_C, SLOTS } from './square.js'
 import { cobbleLayout } from './cobbles.js'
@@ -15,12 +15,17 @@ import { houseChimneyTop } from '../props/houses/styles.js'
 import { Smoke } from '../riverProps.jsx'
 import { HOME_S } from '../home/yard.js'
 import { buildHouse } from '../props/houses/buildHouse.js'
+import { RAMP } from '../props/kit.js'
 
 function Cobbles() {
   const ref = useRef()
   const items = useMemo(cobbleLayout, [])
-  const geo = useMemo(() => new THREE.SphereGeometry(1, 8, 4), []) // a rounded pebble (48 triangles); squashed flat per instance
-  const mat = useMemo(() => paint(toon('#ffffff'), 0.1, false, 9), [])
+  // a flat slab with a rounded rim (unit radius, height 0 to 1; 96 triangles), scaled per instance
+  const geo = useMemo(() => { const g = new THREE.LatheGeometry([[1, 0], [1, 0.45], [0.94, 0.82], [0.8, 1], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), 16)
+    const p = g.attributes.position, nm = g.attributes.normal // the top is dead flat: point its normals straight up so it shades as one even face
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.999) nm.setXYZ(i, 0, 1, 0)
+    return g }, [])
+  const mat = useMemo(() => paint(new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap: RAMP, emissive: new THREE.Color('#3a2418'), emissiveIntensity: 0.18 }), 0.05, false, 9), []) // the prop kit's warm toon (shadows go peach, not grey), as her stepping stones
   useEffect(() => {
     const m = ref.current, o = new THREE.Object3D()
     items.forEach((it, i) => { o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.set(it.sx, it.sy, it.sz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, it.c) })

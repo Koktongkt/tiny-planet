@@ -112,7 +112,7 @@ add about 30 calls, with the small props instanced.
 
 Step 1 is built (`src/world/square.js` for the data, `src/world/Square.jsx` as a lazy chunk):
 
-- The square is centred on the well slot, with tamped earth and about 400 instanced cobbles (one draw call). Both
+- The square is centred on the well slot, with tamped earth and about 220 pale stepping-stone slabs like the ones up to her door (one instanced draw call). Both
   thin out past a ragged edge into the grass over 0.55 units, with no kerb.
 - The three catalog cottages stand in their slots, doors to the well, with chimney smoke. They are `HOUSES[3]`,
   `HOUSES[4]` and `HOUSES[11]`.

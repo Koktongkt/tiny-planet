@@ -57,9 +57,9 @@ test('lamps, bus stop and Kiko\'s tables', () => {
   for (const t of tables) assert.ok(t.n.angleTo(SLOTS.kiko.n) * R < SLOTS.kiko.r + 0.1, 'her tables stand in her stall slot')
 })
 
-test('cobbles: dense inside, thinning into the grass, never far out', () => {
+test('paving: dense inside, thinning into the grass, never far out', () => {
   const C = cobbleLayout(), d = C.map(c => c.pos.clone().normalize().angleTo(SQUARE_C) * R)
-  assert.ok(C.length > 250 && C.length < 700, `${C.length} cobbles`)
+  assert.ok(C.length > 150 && C.length < 400, `${C.length} slabs`)
   assert.ok(d.every(x => x < SQUARE_R + SQUARE_FADE + 0.45), 'a cobble far out in the grass')
   const inner = d.filter(x => x < 1).length / (Math.PI * 1 * 1), outer = d.filter(x => x > SQUARE_R + 0.1).length / (Math.PI * ((SQUARE_R + SQUARE_FADE + 0.45) ** 2 - (SQUARE_R + 0.1) ** 2))
   assert.ok(outer < inner * 0.35, 'the edge thins out')

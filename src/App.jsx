@@ -131,7 +131,7 @@ function squareEarth(v) { const sd = v.angleTo(SQUARE_C) * R; if (sd > SQUARE_R 
 // the props' warm ramp (same bytes as RAMP in props/kit.js, copied so kit.js stays out of the startup chunk)
 const WARM_RAMP = (() => { const t = new THREE.DataTexture(new Uint8Array([196, 150, 140, 255, 236, 212, 196, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t })()
 function groundPaint(grassColour) {
-  const sand = C('#d9bf86'), sqEarth = C('#dcc493'), bank = C('#6aa95a'), worn = C('#c7cf86'), soil = C('#c08552'), bed = C('#4e7f7a')
+  const sand = C('#d9bf86'), sqEarth = C('#e3d3a6'), bank = C('#6aa95a'), worn = C('#c7cf86'), soil = C('#c08552'), bed = C('#4e7f7a')
   return (v, tmp, h) => {
     grassColour(v, tmp, h)
     const sn = streamNear(v), gap = sn.d - sn.half
