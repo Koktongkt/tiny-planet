@@ -6,6 +6,7 @@ import { buildGraph } from './engine.js'
 import { zonesAt, defaultListener } from './zones.js'
 import { createSfx } from './sfx.js'
 import { hookGame } from './hooks.js'
+import { DEFAULT_SEASON } from '../systems/seasonMode.js'
 
 const KEY = 'tp-audio', MUSIC_DELAY = 3000, TICK_MS = 100
 const MUSIC_LEVEL = 1.4, AMB_LEVEL = 0.9, SFX_LEVEL = 1.8 // the score sits under the ambience; SFX a touch forward
@@ -20,7 +21,7 @@ const c01 = (v) => Math.max(0, Math.min(1, +v || 0))
 /** listener -> the score's scene: where she is (loc), time of day, season, rain */
 export function sceneFor(L, Z) {
   const n = Z.night ?? L.night ?? 0, T = typeof window !== 'undefined' && window.__T
-  return { loc: L.loc || (L.inside ? 'house' : 'outdoor'), period: n > 0.6 ? 'night' : n > 0.15 ? 'evening' : 'day', season: L.season || (T && T.season) || 'spring', rain: Z.rain || 0, orbit: L.mode === 'orbit' ? 1 : 0 }
+  return { loc: L.loc || (L.inside ? 'house' : 'outdoor'), period: n > 0.6 ? 'night' : n > 0.15 ? 'evening' : 'day', season: L.season || (T && T.season) || DEFAULT_SEASON, rain: Z.rain || 0, orbit: L.mode === 'orbit' ? 1 : 0 }
 }
 
 // Recordings per place. The first one is fetched + decoded during the title's iris (preloadMusic), so the song can

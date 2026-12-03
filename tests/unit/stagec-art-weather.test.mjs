@@ -12,13 +12,14 @@ import { FORAGE_IDS as CONTRACT_IDS, FORAGE as CONTRACT } from '../../src/system
 import { FORAGE_RELIC_TEXT } from '../../src/game/itemsC.js'
 import { ITEMS } from '../../src/game/items.js'
 import { applyTo, seasonWeights, SEASONS } from '../../src/systems/weather.js'
+import { DEFAULT_SEASON } from '../../src/systems/seasonMode.js'
 import { R, waterAt, onBridge } from '../../src/world.js'
 
 test('readWeather: defaults with no hooks', () => {
   const w = readWeather({}, {})
-  assert.equal(w.season, 'spring'); assert.deepEqual(w.sw, [1, 0, 0, 0]); assert.equal(w.kind, 'clear'); assert.equal(w.rain, 0); assert.equal(w.wet, 0)
+  assert.equal(w.season, DEFAULT_SEASON); assert.deepEqual(w.sw, [0, 1, 0, 0]); assert.equal(w.kind, 'clear') // SUMMER_ONLY: the default is summer; assert.equal(w.rain, 0); assert.equal(w.wet, 0)
   assert.equal(readWeather({}, { kind: 'rain' }).rain, 1); assert.equal(readWeather({}, { kind: 'rain', rain: 0.4 }).wet, 0.4)
-  assert.equal(readWeather({}, { season: 'monsoon', rain: 7, wet: NaN }).season, 'spring')
+  assert.equal(readWeather({}, { season: 'monsoon', rain: 7, wet: NaN }).season, DEFAULT_SEASON)
   assert.equal(readWeather({}, { rain: 7 }).rain, 1)
 })
 test('readWeather follows weather.js applyTo over a year (4 weights, sums to 1)', () => {
@@ -29,7 +30,7 @@ test('readWeather follows weather.js applyTo over a year (4 weights, sums to 1)'
     assert.ok(Math.abs(w.sw.reduce((a, b) => a + b, 0) - 1) < 1e-9)
     for (let k = 0; k < 4; k++) assert.ok(Math.abs(w.sw[k] - T.seasonW[k]) < 1e-9)
   }
-  assert.deepEqual(hookWeights('summer', seasonWeights(13, 0.5)), [0, 0.5, 0.5, 0]) // last summer day cross-fades into autumn
+  assert.deepEqual(hookWeights('summer', seasonWeights(13, 0.5, undefined, false)), [0, 0.5, 0.5, 0]) // last summer day cross-fades into autumn
   assert.deepEqual(hookWeights('autumn', 0.25), [0, 0.75, 0.25, 0]) // legacy scalar
   assert.deepEqual(hookWeights('winter', [0, 0, 0, 0]), [0, 0, 0, 1])
 })

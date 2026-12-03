@@ -2,18 +2,20 @@
 // deterministic, survives reloads with the clock, and needs no save fields.
 // Day d starts at phase -pi/2 + d*2pi (06:00). Seasons: 7 in-game days each, day 0 = spring; the last day of a season
 // cross-fades into the next. Rain: exactly one seeded day in each 7-day block, never on day 0 or 1.
+// SUMMER_ONLY (seasonMode.js) pins every day to summer with no cross-fades; pass `only = false` to get the 4-season cycle.
+import { SUMMER_ONLY } from './seasonMode.js'
 export const TAU = Math.PI * 2
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter']
 export const SEASON_DAYS = 7
-export const seasonIndex = (day) => Math.floor(Math.max(0, day) / SEASON_DAYS) % 4
-export const seasonOf = (day) => SEASONS[seasonIndex(day)]
+export const seasonIndex = (day, only = SUMMER_ONLY) => only ? 1 : Math.floor(Math.max(0, day) / SEASON_DAYS) % 4
+export const seasonOf = (day, only = SUMMER_ONLY) => SEASONS[seasonIndex(day, only)]
 // phase -> { day, u } with u in [0,1) = fraction of the day since 06:00
 export function dayPos(a) { const x = (a + Math.PI / 2) / TAU, day = Math.max(0, Math.floor(x)); return { day, u: Math.min(0.999999, Math.max(0, x - day)) } }
 const hash = (n) => { let h = (n | 0) * 374761393 + 668265263; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296 }
 // [sp, su, au, wi]; out is reused if given (no per-frame allocation)
-export function seasonWeights(day, u, out = [0, 0, 0, 0]) {
+export function seasonWeights(day, u, out = [0, 0, 0, 0], only = SUMMER_ONLY) {
   out[0] = out[1] = out[2] = out[3] = 0
-  const i = seasonIndex(day), last = day % SEASON_DAYS === SEASON_DAYS - 1
+  const i = seasonIndex(day, only), last = !only && day % SEASON_DAYS === SEASON_DAYS - 1
   const f = last ? u * u * (3 - 2 * u) : 0
   out[i] = 1 - f; out[(i + 1) % 4] += f
   return out

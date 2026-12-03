@@ -1,5 +1,6 @@
 // The score: four original pieces in a Ghibli-ish folk/waltz idiom (written for Tiny Planet), as chords + a singable
 // melody, and how each is arranged by place, time of day, season and rain. Pure data + parsers (unit-tested).
+import { SUMMER_ONLY, DEFAULT_SEASON } from '../../systems/seasonMode.js'
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
 const QUAL = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], m6: [0, 3, 7, 9], 6: [0, 4, 7, 9], sus: [0, 5, 7], '7sus': [0, 5, 7, 10],
   'ø7': [0, 3, 6, 10], add9: [0, 4, 7, 14], madd9: [0, 3, 7, 14], 'maj7#11': [0, 4, 7, 11, 18], dim7: [0, 3, 6, 9] }
@@ -59,8 +60,9 @@ export const THEMES = { outdoor: OUTDOOR, house: HOUSE, museum: MUSEUM, train: T
 // notes), waltz (bass + two chord stabs), arp (8th-note arpeggio), alb (Alberti), strum (offbeat chords), bass (root /
 // fifth / walk), pad (held chord), perc (shaker / triangle / woodblock / bells), spk (celesta sparkles).
 const SEASON = { spring: { tr: 0, lead: 'flute', tm: 1 }, summer: { tr: 2, lead: 'ocarina', tm: 1.02 }, autumn: { tr: -3, lead: 'clarinet', tm: 0.94 }, winter: { tr: -2, lead: 'celesta', tm: 0.9 } }
+// SUMMER_ONLY: one season's arrangement whatever the scene says, so the score never changes with the (paused) seasons
 export function arrange(id, s, cycle, sec) {
-  const S = SEASON[s.season] || SEASON.spring, rain = (s.rain || 0) > 0.5, per = s.period || 'day', alt = cycle % 2
+  const season = SUMMER_ONLY ? 'summer' : s.season, S = SEASON[season] || SEASON[DEFAULT_SEASON], rain = (s.rain || 0) > 0.5, per = s.period || 'day', alt = cycle % 2
   if (id === 'house') return { tr: 0, tm: per === 'night' ? 0.92 : 1, swing: 0.06, parts: [
     { k: 'mel', i: alt ? 'piano' : 'celesta', v: alt ? 0.62 : 0.75 }, alt ? { k: 'ctr', i: 'celesta', o: 12, v: 0.35 } : null,
     { k: 'arp', i: 'guitar', v: per === 'night' ? 0.32 : 0.42, pat: [0, 2, 3, 2, 1, 2, 3, 2] }, { k: 'bass', i: 'piano', v: 0.42, st: 'half' },
@@ -89,6 +91,6 @@ export function arrange(id, s, cycle, sec) {
     { k: 'waltz', bass: evening ? 'piano' : 'pizz', stab: evening ? 'guitar' : c3 === 0 ? 'accordion' : c3 === 1 ? 'pizz' : 'piano', v: evening ? 0.4 : 0.5 },
     { k: 'pad', i: c3 === 0 && !evening ? 'accordion' : 'strings', v: c3 === 0 ? 0.3 : 0.42 },
     sec === 1 || sec === 3 ? { k: 'arp', i: 'guitar', v: 0.2, pat: [0, 1, 2, 3, 2, 1] } : null,
-    evening ? { k: 'perc', i: 'tri', v: 0.35, every: 4 } : { k: 'perc', i: s.season === 'winter' ? 'bells' : 'shaker', v: s.season === 'summer' ? 0.6 : 0.45, on: [0, 1, 2] },
+    evening ? { k: 'perc', i: 'tri', v: 0.35, every: 4 } : { k: 'perc', i: season === 'winter' ? 'bells' : 'shaker', v: season === 'summer' ? 0.6 : 0.45, on: [0, 1, 2] },
     !evening && c3 !== 1 && (sec === 2 || sec === 3) ? { k: 'spk', i: 'celesta', v: 0.18, p: 0.3 } : null] }
 }

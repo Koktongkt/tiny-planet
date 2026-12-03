@@ -23,16 +23,18 @@ const star = (x, y, s = 3) => `<path d="M${x} ${y - s * 1.6}L${x + s * .45} ${y 
 const cloud = (dx = 0, dy = 0, s = 1, dark = false) => `<g transform="translate(${dx} ${dy}) scale(${s})"><path d="M14 46 Q5 46 5 38 Q5 30 14 30 Q15 19 27 19 Q35 19 39 26 Q42 23 47 23 Q57 24 57 34 Q62 36 62 41 Q62 46 55 46Z" fill="url(#${dark ? 'gx-cloudD' : 'gx-cloudG'})" stroke="${dark ? '#6a7890' : '#a8b6c8'}" stroke-width="1.4"/><path d="M14 33 Q16 24 26 23" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".85"/></g>`
 const drop = (x, y, l = 7) => `<path d="M${x} ${y} Q${x - 3} ${y + l * .6} ${x} ${y + l} Q${x + 3} ${y + l * .6} ${x} ${y}Z" fill="url(#gx-dropG)" stroke="#2f7cc0" stroke-width=".8" transform="rotate(14 ${x} ${y})"/>`
 const wind = (y, x0, x1, curl = true) => `<path d="M${x0} ${y} H${x1} ${curl ? `q5 0 5 -4.5 q0 -4 -4 -4 q-3 0 -3.5 3` : ''}" stroke="#fffaf0" stroke-width="3" fill="none" stroke-linecap="round"/>`
-const W = (inner) => `<svg viewBox="0 0 64 64">${inner}</svg>`
+// W(inner, [cx, cy, s]): the art is drawn anywhere on the 64 grid; [cx, cy] is the centre of its solid (opaque) bounding
+// box and s the fit scale, so every badge lands on the middle of the ring at a similar optical size (unit-tested).
+const W = (inner, [cx, cy, s] = [32, 32, 1]) => `<svg viewBox="0 0 64 64"><g transform="translate(${+(32 - cx * s).toFixed(2)} ${+(32 - cy * s).toFixed(2)}) scale(${s})">${inner}</g></svg>`
 export const WX = {
   clear: W(sun()),
-  breezy: W(sun(26, 27, 11) + wind(42, 14, 46) + wind(51, 22, 40, false) + wind(33, 40, 56, false)),
-  cloudy: W(sun(40, 22, 10, false) + cloud(-2, 6, 1)),
-  drizzle: W(cloud(0, -4, 1) + drop(22, 46, 7) + drop(36, 48, 7) + drop(29, 54, 6)),
-  rain: W(cloud(0, -6, 1, true) + drop(18, 42, 9) + drop(30, 44, 10) + drop(42, 42, 9) + drop(24, 53, 8) + drop(37, 54, 8)),
-  night: W(moon(30, 32, 15) + star(50, 14, 3) + star(54, 36, 2.2) + star(12, 14, 2)),
-  nightcloudy: W(moon(36, 22, 12) + star(14, 12, 2.4) + cloud(-2, 10, .95)),
-  nightrain: W(moon(42, 16, 10) + cloud(0, -2, 1, true) + drop(20, 48, 8) + drop(34, 50, 8)),
+  breezy: W(sun(23, 22, 10) + wind(44, 12, 46) + wind(52, 22, 44, false), [27.1, 28.1, 1]),
+  cloudy: W(sun(40, 22, 10, false) + cloud(-2, 6, 1), [32, 33.9, 0.93]),
+  drizzle: W(cloud(0, -4, 1) + drop(22, 46, 7) + drop(36, 48, 7) + drop(29, 54, 6), [33.2, 34.9, 0.93]),
+  rain: W(cloud(0, -6, 1, true) + drop(18, 42, 9) + drop(30, 44, 10) + drop(42, 42, 9) + drop(24, 53, 8) + drop(37, 54, 8), [33.2, 34.5, 0.93]),
+  night: W(moon(30, 32, 15) + star(50, 14, 3) + star(54, 36, 2.2) + star(12, 14, 2), [31.4, 30.1, 1]),
+  nightcloudy: W(moon(36, 22, 12) + star(14, 12, 2.4) + cloud(-2, 10, .95), [30, 34.1, 0.97]),
+  nightrain: W(moon(42, 16, 10) + cloud(0, -2, 1, true) + drop(20, 48, 8) + drop(34, 50, 8), [33.5, 31.4, 0.93]),
 }
 // cream monochrome chrome glyphs (fill cream, dark detail lines)
 const C = '#fbf3e2', D = '#5a4840'
