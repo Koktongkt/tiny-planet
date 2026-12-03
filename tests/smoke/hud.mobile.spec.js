@@ -25,6 +25,9 @@ test('phone menu, hidden map, note hint, auto-hide, ride key, no pad overlaps', 
   await expect(page.locator('.tp-title')).toBeHidden()
   await expect(page.locator('.tp-view')).toHaveCount(0)
   await expect(page.locator('.tpt-slip')).toHaveCount(0)
+  // weather badge: the art fills its 34 px box (a stale `.tp-clock svg{22px}` rule used to pin it to the top-left corner) and the box is dead centre in the ring
+  const badge = await page.evaluate(() => { const r = (e) => e.getBoundingClientRect(), ring = r(document.querySelector('.g-ring')), svg = r(document.querySelector('.g-ring .g-wx svg')), sub = r(document.querySelector('.g-sub .g-svg svg')), subBox = r(document.querySelector('.g-sub .g-svg')); return { dx: svg.x + svg.width / 2 - (ring.x + ring.width / 2), dy: svg.y + svg.height / 2 - (ring.y + ring.height / 2), w: svg.width, subW: sub.width, subBoxW: subBox.width } })
+  expect(Math.abs(badge.dx)).toBeLessThanOrEqual(0.5); expect(Math.abs(badge.dy)).toBeLessThanOrEqual(0.5); expect(badge.w).toBeGreaterThanOrEqual(33); expect(badge.subW).toBeCloseTo(badge.subBoxW, 0)
 
   await page.locator('.tp-menubtn').tap()
   for (const name of ['Recipes', 'Journal', 'Photo mode', 'Map', "Grandma's note", 'Settings', 'Planet view']) {

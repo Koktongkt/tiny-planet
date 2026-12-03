@@ -30,14 +30,14 @@ test('fresh v4 save shows the tutorial; broken Stage C parts fall back', () => {
 })
 test('v1 save goes all the way to the current version', () => { const s = migrate({ day: 2, inv: { wood: 3 } }); assert.equal(s.v, SAVE_VERSION); assert.equal(s.inv.wood, 3); assert.ok(s.fish && s.garden) })
 // ---- seasons + weather ----
-test('seasons change every 7 days, day 0 = spring, wrap after winter', () => {
+test('four-season cycle (SUMMER_ONLY off): every 7 days, day 0 = spring, wrap after winter', () => {
   assert.equal(SEASON_DAYS, 7)
-  assert.deepEqual([0, 6, 7, 13, 14, 21, 28].map(seasonOf), ['spring', 'spring', 'summer', 'summer', 'autumn', 'winter', 'spring'])
+  assert.deepEqual([0, 6, 7, 13, 14, 21, 28].map(d => seasonOf(d, false)), ['spring', 'spring', 'summer', 'summer', 'autumn', 'winter', 'spring'])
 })
-test('season weights sum to 1 and cross-fade only over the last day', () => {
-  for (const [d, u] of [[0, 0.5], [3, 0.9], [6, 0], [6, 0.5], [6, 0.99], [27, 0.5]]) { const w = seasonWeights(d, u); assert.ok(Math.abs(w.reduce((a, b) => a + b) - 1) < 1e-9) }
-  assert.deepEqual(seasonWeights(3, 0.9), [1, 0, 0, 0]); const w = seasonWeights(6, 0.5); assert.ok(w[0] > 0.4 && w[1] > 0.4)
-  assert.deepEqual(seasonWeights(27, 0.999).map(x => Math.round(x)), [1, 0, 0, 0]) // winter -> spring
+test('four-season cycle (SUMMER_ONLY off): weights sum to 1 and cross-fade only over the last day', () => {
+  for (const [d, u] of [[0, 0.5], [3, 0.9], [6, 0], [6, 0.5], [6, 0.99], [27, 0.5]]) { const w = seasonWeights(d, u, undefined, false); assert.ok(Math.abs(w.reduce((a, b) => a + b) - 1) < 1e-9) }
+  assert.deepEqual(seasonWeights(3, 0.9, undefined, false), [1, 0, 0, 0]); const w = seasonWeights(6, 0.5, undefined, false); assert.ok(w[0] > 0.4 && w[1] > 0.4)
+  assert.deepEqual(seasonWeights(27, 0.999, undefined, false).map(x => Math.round(x)), [1, 0, 0, 0]) // winter -> spring
 })
 test('rain: exactly one day per 7-day block, never day 0 or 1, deterministic', () => {
   assert.equal(isRainDay(0), false); assert.equal(isRainDay(1), false)
@@ -54,7 +54,7 @@ test('rain ramps in and out; wet lags and dries; clear days are dry', () => {
   const c = Array.from({ length: 30 }, (_, i) => i).find(x => !isRainDay(x) && x > 2); assert.deepEqual({ ...weatherAt(c, 0.3) }, { kind: 'clear', rain: 0, wet: 0 })
 })
 test('applyTo fills the __T hooks from the clock phase without allocating new arrays', () => {
-  const T = {}; applyTo(T, START_PHASE); assert.equal(T.season, 'spring'); assert.equal(T.kind, 'clear'); assert.equal(T.rain, 0)
+  const T = {}; applyTo(T, START_PHASE); assert.equal(T.season, 'summer'); assert.equal(T.kind, 'clear'); assert.equal(T.rain, 0) // SUMMER_ONLY: day 0 is already summer
   const w = T.seasonW; applyTo(T, START_PHASE + 8 * TAU); assert.equal(T.season, 'summer'); assert.equal(T.seasonW, w)
   const p = dayPos(-Math.PI / 2 + 3 * TAU + TAU / 4); assert.equal(p.day, 3); assert.ok(Math.abs(p.u - 0.25) < 1e-9)
 })

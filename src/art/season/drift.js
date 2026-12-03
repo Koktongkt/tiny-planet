@@ -1,16 +1,18 @@
 // <Drift> core (art-c): seasonal particles around her in ONE draw call, animated entirely on the GPU.
-// spring: sakura petals · summer: pollen motes by day, fireflies at night · autumn: tumbling leaves · winter: snow.
+// spring: sakura petals · summer: fireflies at night only (no daytime pollen motes) · autumn: tumbling leaves · winter: snow.
 // During a change-over each particle picks its season by hash against the uSeason weights, so the mix cross-fades.
 // In winter, __T.rain turns into heavier snowfall (Rain.jsx fades out by the same weight).
 import * as THREE from 'three'
 import { SU } from './hooks.js'
+// share of the pool that is lit as fireflies at full night (was .7; the daytime pollen motes, .35, are gone): a calm sprinkle
+export const FIREFLY_DENS = 0.3
 const VS = `attribute vec4 aSeed; uniform float uTime, uRain, uNight, uSDay, uPx, uDens; uniform vec4 uSeason; uniform vec3 uBox, uOff;
 varying vec4 vCol; varying vec3 vRot; varying float vType;
 void main(){
   float h = aSeed.w, h2 = fract(h * 91.73), h3 = fract(h * 357.1);
   vec4 s = uSeason; float type = h < s.x ? 0. : h < s.x + s.y ? 1. : h < s.x + s.y + s.z ? 2. : 3.;
-  // how many of each kind are on (fraction of the pool): petals .55, motes .35 (fireflies .7 at night), leaves .5, snow 1 (+rain)
-  float dens = type < .5 ? .8 : type < 1.5 ? mix(.35, .7, uNight) : type < 2.5 ? .5 : min(1., .55 + .45 * uRain);
+  // how many of each kind are on (fraction of the pool): petals .8, fireflies 0 by day -> FIREFLY_DENS at night, leaves .5, snow 1 (+rain)
+  float dens = type < .5 ? .8 : type < 1.5 ? ${FIREFLY_DENS.toFixed(2)} * uNight : type < 2.5 ? .5 : min(1., .55 + .45 * uRain);
   float on = step(h3, dens * uDens * (type > 2.5 ? 1. : 1. - .7 * uRain));
   float fall = type < .5 ? .28 : type < 1.5 ? -.025 : type < 2.5 ? .42 : mix(.34, .55, uRain);
   float sway = type < .5 ? .5 : type < 1.5 ? .25 : type < 2.5 ? .6 : .3;

@@ -6,6 +6,7 @@
 import { SAMPLED, LIVE, SR } from './inst.js'
 import { THEMES, arrange } from './score.js'
 import { mtof, rng } from '../dsp.js'
+import { DEFAULT_SEASON } from '../../systems/seasonMode.js'
 const XF = 1.6 // crossfade between places: seconds the incoming piece takes to come in (eased)
 const FADE_OUT = 1.4 // ...and the outgoing one to go out (eased), overlapping the incoming fade-in
 const FADE_STEPS = 14 // linear ramp segments per eased fade (a plain ramp chain works on every browser; no curve events)
@@ -29,7 +30,7 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
   const verb = ctx.createConvolver(); verb.buffer = impulse(ctx, TOUCH ? 1.5 : 2.4); verb.connect(tone)
   const R = rng(20261024), rand = () => 0.5 + 0.5 * R()
   const BUF = {}, Q = [], WAVE = {}, decks = [], stats = { voices: 0, peakVoices: 0, renderMs: 0, rendered: 0, skipped: 0, bars: 0 }
-  const scene = { loc: 'outdoor', period: 'day', season: 'spring', rain: 0, orbit: 0 }
+  const scene = { loc: 'outdoor', period: 'day', season: DEFAULT_SEASON, rain: 0, orbit: 0 }
   let requestedLoc = null, recording = null
   let cur = null, voices = 0, pumping = 0, disposed = false, PART = '', CPC = null // PART / CPC: what's playing + its chord (for the note log in tests)
   const nb = ctx.createBuffer(1, SR / 2, SR); { const d = nb.getChannelData(0), r = rng(3); for (let i = 0; i < d.length; i++) d[i] = r() }

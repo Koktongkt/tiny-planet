@@ -11,6 +11,7 @@
 import * as THREE from 'three'
 import { wind } from '../../world.js'
 import { SEASONS, applyTo } from '../../systems/weather.js'
+import { DEFAULT_SEASON } from '../../systems/seasonMode.js'
 export const SEASON_IDS = SEASONS
 const clamp = (x) => (x < 0 ? 0 : x > 1 ? 1 : x)
 const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d)
@@ -18,7 +19,7 @@ const TT = () => (typeof window !== 'undefined' && window.__T) || {}
 
 /** read the hooks with defaults; never throws. `out` is reused when given; out.sw = [sp, su, au, wi] (sums to 1) */
 export function readWeather(out = {}, t = TT()) {
-  out.season = SEASON_IDS.includes(t.season) ? t.season : 'spring'
+  out.season = SEASON_IDS.includes(t.season) ? t.season : DEFAULT_SEASON
   out.sw = hookWeights(out.season, t.seasonW, out.sw || [0, 0, 0, 0])
   out.kind = t.kind === 'rain' ? 'rain' : 'clear'
   out.rain = clamp(num(t.rain, out.kind === 'rain' ? 1 : 0))
@@ -49,7 +50,7 @@ export const stubWeatherAt = (phase) => { if (typeof window !== 'undefined') app
 // ---- shared uniforms ----
 export const SU = {
   uTime: wind.time,
-  uSeason: { value: new THREE.Vector4(1, 0, 0, 0) }, // spring, summer, autumn, winter
+  uSeason: { value: new THREE.Vector4().setComponent(Math.max(0, SEASON_IDS.indexOf(DEFAULT_SEASON)), 1) }, // spring, summer, autumn, winter (starts on the default season, so summer-only never fades in from spring)
   uSnow: { value: 0 }, // winter cover 0..1 (eases in over a few seconds)
   uWet: { value: 0 }, uRain: { value: 0 },
   uSunV: { value: new THREE.Vector3(0, 1, 0) }, // sun direction, view space
