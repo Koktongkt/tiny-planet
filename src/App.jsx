@@ -81,6 +81,10 @@ import { YARD, CHIMNEY_TOP, yardColliders } from './home/yard.js'
 import { resolveFence } from './home/fenceWorld.js'
 import { PLAYER_RADIUS } from './home/fence.js'
 const HomeExteriorLazy = lazy(() => import('./home/Exterior.jsx')) // her chibi cottage + yard + crop garden (one baked mesh)
+import { villageHouseSpots, villageHouseViews, villageHouseChimneys, VILLAGE_HOUSE_R } from './world/villageHouses.js'
+const VH_SPOTS = villageHouseSpots(location.search) // new village houses: [] unless ?dev=village-houses
+const VH_NS = VH_SPOTS.map(sp => onHouse(sp.near, sp.x, sp.z)) // their centres (planet-local unit vectors)
+const VillageHousesLazy = lazy(() => import('./world/VillageHouses.jsx')) // their art, its own chunk (dev only)
 import { Sky, Lights, Clouds, Birds, Fireflies } from './world/sky.jsx'
 import { SHIRTS, tangentAt, buildWalkers, buildNewWalkers, SQ, sqSpot, BENCH, benchSeat, CHAT_A, CHAT_B, SWEEP, A, RATE, STATIC_ACTS, LINEUP, OVEN, STALL, BAKERY_TABLES, COOK, DAIKICHI_SCALE } from './npc/routines.js'
 import { route } from './npc/route.js'
@@ -232,7 +236,7 @@ function Moss() { // moss cushions on the tile rows (follow the roof slope) and 
   const geo = useMemo(() => { const g = new THREE.IcosahedronGeometry(0.06, 1); g.scale(1, 0.3, 0.8); return g }, [])
   return <Instanced items={items} geo={geo} mat={useMemo(() => toon('#ffffff'), [])} />
 }
-const CHIMNEYS = HOUSES.map((hn, i) => { const p = place(hn, HOUSE_LIFT, i * 1.3), c = i === 0 ? new THREE.Vector3(...CHIMNEY_TOP) : houseVariant(i).chimney; return { top: p.pos.clone().add(c.clone().applyQuaternion(p.q)), up: p.n } })
+const CHIMNEYS = HOUSES.map((hn, i) => { const p = place(hn, HOUSE_LIFT, i * 1.3), c = i === 0 ? new THREE.Vector3(...CHIMNEY_TOP) : houseVariant(i).chimney; return { top: p.pos.clone().add(c.clone().applyQuaternion(p.q)), up: p.n } }).concat(villageHouseChimneys(VH_SPOTS)) // + the dev village houses' ([] without the flag)
 const FZ = { k: 0, side: 1 }, FZ_ACTS = { water: 0.7 } // tool-camera blend (see the follow camera)
 const SmokeLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Smoke }))) // r7-ship: lazy (startup budget)
 
@@ -313,7 +317,8 @@ const WILD = TREES_OLD ? null : (() => {
     keepOut: [{ c: HOUSES[0], r: 2.6 / R }, { c: zc('peak'), r: peak.r * 0.3 }, { c: VILLAGE.clone().normalize(), r: 0.3 / R },
       ...OPEN_PLOTS.map(o => ({ c: dir(o.lat, o.lon), r: o.r }))] })
 })()
-const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...(NEWCHAR ? BAKERY_TABLES.flatMap(t => [-1, 0, 1].map(k => ({ n: t.n.clone().addScaledVector(t.side, k * TABLE_HW * 0.55 / R).normalize(), r: TABLE_R }))) : [])] // three circles along each table: the ends too
+if (WILD && VH_NS.length) { const clear = (t) => !VH_NS.some(c => c.angleTo(t.n) < 1.1 / R); WILD.wild = WILD.wild.filter(clear); for (const id in WILD.byId) WILD.byId[id] = WILD.byId[id].filter(clear) } // dev village houses: no tree through a roof
+const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...(NEWCHAR ? BAKERY_TABLES.flatMap(t => [-1, 0, 1].map(k => ({ n: t.n.clone().addScaledVector(t.side, k * TABLE_HW * 0.55 / R).normalize(), r: TABLE_R }))) : []), ...VH_SPOTS.map((sp, i) => ({ n: VH_NS[i], r: VILLAGE_HOUSE_R[sp.kind] / HOME_RS }))] // three circles along each table: the ends too; the dev village houses
 const _setupHome = () => setupHome({ colliders: COLLIDERS, P, homeN: HOUSES[0], doorN: onHouse(0, 0, YARD.doorZ), outN: onHouse(0, 0, YARD.outZ) })
 function Vegetation() {
   const { grass, flowers } = useMemo(() => {
@@ -376,7 +381,7 @@ const VegLayerLazy = lazy(() => import('./world/VegLayer.jsx'))
 const HOME_YARD_R = 2.4 // her fenced yard (YARD.fence: an oval ~2.0 x 1.6 round a centre 0.3 off the house) stays clear
 const vegClear = (() => { const beds = gardenBedNs(HOUSES[0], height); return (n) => !zoneWet(n) && !onBridge(n) && !underWater(n) && streamDist(n) >= 0.05 * K && distToCurve(n, pathDir, 90) >= 0.045 * K
   && n.angleTo(HOUSES[0]) * HOME_RS > HOME_YARD_R && !beds.some(b => b.angleTo(n) < 0.2 / R) })()
-const vegSolid = (n) => HOUSES.some(h => h.distanceTo(n) < 0.085 * K) || MILLS.some(m => m.distanceTo(n) < 0.07 * K) || zoneBusy(n) || EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) // inside a house, mill or zone prop
+const vegSolid = (n) => HOUSES.some(h => h.distanceTo(n) < 0.085 * K) || MILLS.some(m => m.distanceTo(n) < 0.07 * K) || zoneBusy(n) || EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) || VH_NS.some(c => c.angleTo(n) < 0.7 / R) // inside a house, mill or zone prop (or a dev village house)
 function VegLayer() { const ok = useIdleSlot(-1, 'veg'); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ TREES: TREES_OLD ? TREES : WILD.wild, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH }} /><BootMark name="veg" /></Suspense> : null }
 // warm window light spilling onto the grass around each cottage at night: one additive decal per house, no real light
 const SPILL = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 18, 64, 64, 64)
@@ -679,6 +684,7 @@ const ZVIEWS = {
   home: { cam: onHouse(0, 0.6, 3.1), ch: 1.5, look: onHouse(0, -0.25, 0.2), lh: 0.55 }, // her cottage + yard
   'home-garden': { cam: onHouse(0, 0.3, 3.0), ch: 2.0, look: onHouse(0, -1.25, 0.6), lh: 0.1 },
   'home-yard': { cam: onHouse(0, -0.3, 4.2), ch: 3.4, look: onHouse(0, -0.3, 0.3), lh: 0 }, // the whole fenced yard from above
+  ...villageHouseViews(location.search), // dev village houses: vh-pair / vh-front / vh-side ({} without the flag)
 }
 // ?view=detail: the first bridge and its set pieces (along / side from the bridge centre, as world/village.js bl())
 const DETAIL = OLD_WORLD ? { look: [-0.3, 0.45], cam: [-2.3, 1.7] } : { look: [-0.6, -0.5], cam: [1.4, -2.4] }
@@ -799,6 +805,7 @@ function Planet() {
     <Ground /><Suspense fallback={null}><PathLazy /><StreamLazy /></Suspense>{k >= 2 && <Vegetation />}
     {k >= 2 && HOUSES.map((n, i) => i === 0 ? <HomeHouse key={i} n={n} /> : <House key={i} n={n} i={i} />)}
     {k >= 2 && MILLS.map((n, i) => <Windmill key={i} n={n} i={i} />)}
+    {k >= 2 && VH_SPOTS.length > 0 && <Suspense fallback={null}><VillageHousesLazy spots={VH_SPOTS} /></Suspense>}
     {k >= 2 && LAMPS.map((n, i) => <Lamp key={i} n={n} i={i} />)}
     {k >= 3 && !q.has('novill') && (NEWCHAR ? NEW_WALKERS : WALKERS).map((w, i) => <Walker key={i} w={w} i={i} />)}
     {k >= 3 && NEWCHAR && <Bench />}{k >= 3 && NEWCHAR && <BakeryTables />}
