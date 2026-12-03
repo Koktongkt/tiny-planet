@@ -10,18 +10,26 @@ import { place } from '../world.js'
 import { q, paint, occ } from '../common.jsx'
 import { HOUSES, CATALOG_HOUSES, houseSpin } from './village.js'
 import { SQUARE_C, SLOTS } from './square.js'
-import { cobbleLayout } from './cobbles.js'
+import { cobbleLayout, tileLayout } from './cobbles.js'
 import { houseChimneyTop } from '../props/houses/styles.js'
 import { Smoke } from '../riverProps.jsx'
 import { HOME_S } from '../home/yard.js'
 import { buildHouse } from '../props/houses/buildHouse.js'
 import { RAMP } from '../props/kit.js'
 
+// draft: ?tiles=grid|bond|rings|hex swaps the slabs for a solid tiled floor
+const TILES = q.get('tiles')
+function tileGeo(hex) { // a unit tile (1 x 1 footprint, height 0 to 1), corners softened; the hexagon is across-flats 1
+  const s = new THREE.Shape()
+  if (hex) { for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3, r = 0.5 / Math.cos(Math.PI / 6); k ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r) } }
+  else { const h = 0.5, c = 0.1; s.moveTo(-h + c, -h); s.lineTo(h - c, -h); s.quadraticCurveTo(h, -h, h, -h + c); s.lineTo(h, h - c); s.quadraticCurveTo(h, h, h - c, h); s.lineTo(-h + c, h); s.quadraticCurveTo(-h, h, -h, h - c); s.lineTo(-h, -h + c); s.quadraticCurveTo(-h, -h, -h + c, -h) }
+  const g = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false, curveSegments: 3 }); g.rotateX(-Math.PI / 2); return g
+}
 function Cobbles() {
   const ref = useRef()
-  const items = useMemo(cobbleLayout, [])
+  const items = useMemo(() => TILES ? tileLayout(TILES) : cobbleLayout(), [])
   // a flat slab with a rounded rim (unit radius, height 0 to 1; 96 triangles), scaled per instance
-  const geo = useMemo(() => { const g = new THREE.LatheGeometry([[1, 0], [1, 0.45], [0.94, 0.82], [0.8, 1], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), 16)
+  const geo = useMemo(() => { if (TILES) return tileGeo(TILES === 'hex'); const g = new THREE.LatheGeometry([[1, 0], [1, 0.45], [0.94, 0.82], [0.8, 1], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), 16)
     const p = g.attributes.position, nm = g.attributes.normal // the top is dead flat: point its normals straight up so it shades as one even face
     for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.999) nm.setXYZ(i, 0, 1, 0)
     return g }, [])
