@@ -1,13 +1,15 @@
-// The market square, drawn (lazy chunk; layout data in ./square.js): the village-house catalog cottages round it, the
-// paving, and (?dev=square) the footprints of the slots still waiting for their assets.
+// The market square, drawn (lazy chunk; layout data in ./square.js): the market stalls, tea house, well, lantern gate and
+// dressing (props/items/market.js), the village-house catalog cottages and A-frames round it, the paving, and
+// (?dev=square) every slot's footprint and name.
 //
-// Paving (layout in ./cobbles.js): worn white tiles in rings round the well, one instanced mesh (~250 tiles), plus a sparse
+// Paving (layout in ./cobbles.js): worn white tiles in rings round the well, one instanced mesh (~150 tiles between the stalls), plus a sparse
 // mix of soft domes and the meadow's grass clumps in the joints, on the tamped earth the ground paint lays down (App.jsx squareEarth). Toward the ragged rim
 // (squareEdge) the tiles sink and go mossy and the grass creeps in, so the square settles into the meadow.
 import * as THREE from 'three'
 import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { place } from '../world.js'
-import { q, paint, occ, Instanced } from '../common.jsx'
+import { q, paint, occ, Instanced, T } from '../common.jsx'
 import { TOUCH } from '../touch.jsx'
 import { plantGeo, plantMaterial, plantOutline } from '../art/vegetation/kit.js'
 import { SWAY } from './vegLayer.js'
@@ -18,7 +20,8 @@ import { houseChimneyTop } from '../props/houses/styles.js'
 import { Smoke } from '../riverProps.jsx'
 import { HOME_S } from '../home/yard.js'
 import { buildHouse } from '../props/houses/buildHouse.js'
-import { RAMP } from '../props/kit.js'
+import { RAMP, makeProp } from '../props/kit.js'
+import '../props/items/market.js'
 
 // the paving: one instanced mesh of white tiles (a unit tile, 1 x 1 footprint and height 0 to 1, corners softened)
 function tileGeo() {
@@ -71,6 +74,45 @@ function JointGrass({ items }) {
     return <Instanced key={k} items={cl} geo={g(close).body} lo={g(Math.min(2, close + 1)).body} lo2={g(2).body} mat={m} hull={{ geo: g(close).outline, mat: o }} minCluster={1} /> })}</>
 }
 
+// the market's stalls, tea house, well, lantern gate, lamps and dressing (props/items/market.js), each facing the well,
+// at her house scale. The ones with lanterns swap to their lit build (an extra glowing mesh) from dusk until morning.
+const MARKET = Object.values(SLOTS).filter(s => s.prop)
+// one prop build per id; a prop used more than once (the street lamps, the flower barrels) is drawn as instances: one
+// instanced mesh per baked part, so four lamps cost what one does
+function propGroup(id, lit, slots) {
+  const g = makeProp(id, { lit }), m = new THREE.Matrix4(), out = new THREE.Group()
+  const at = slots.map(s => { const p = place(s.n, 0.012, s.d ? spinToWell(s) : 0); return new THREE.Matrix4().compose(p.pos, p.q, new THREE.Vector3(HOME_S, HOME_S, HOME_S)) })
+  if (slots.length === 1) { at[0].decompose(g.position, g.quaternion, g.scale); return g }
+  g.updateMatrixWorld(true)
+  for (const c of g.children) { if (!c.isMesh) continue
+    const im = new THREE.InstancedMesh(c.geometry, instancedOutline(c.material), at.length); im.renderOrder = c.renderOrder; im.frustumCulled = false
+    at.forEach((a, i) => im.setMatrixAt(i, m.multiplyMatrices(a, c.matrix))); out.add(im) }
+  return out
+}
+// the kit's ink outline shader knows nothing of instances: a copy that applies each instance's matrix first
+const OUTLINES = new Map()
+function instancedOutline(mat) {
+  const from = 'vec4 mv = modelViewMatrix*vec4(position,1.); vec3 n = normalize(normalMatrix*normal);'
+  if (!mat.isShaderMaterial || !mat.vertexShader.includes(from)) return mat
+  if (!OUTLINES.has(mat)) { const m = mat.clone()
+    m.vertexShader = mat.vertexShader.replace(from, 'vec4 p0 = vec4(position,1.); vec3 n0 = normal;\n#ifdef USE_INSTANCING\n p0 = instanceMatrix*p0; n0 = mat3(instanceMatrix)*n0;\n#endif\n vec4 mv = modelViewMatrix*p0; vec3 n = normalize(normalMatrix*n0);')
+    OUTLINES.set(mat, m) }
+  return OUTLINES.get(mat)
+}
+function MarketProps() {
+  const objs = useMemo(() => { const by = new Map(); for (const s of MARKET) by.set(s.prop, [...(by.get(s.prop) || []), s])
+    return [...by].map(([id, slots]) => { const day = propGroup(id, false, slots), lit = CATALOG_LIT.has(id) ? propGroup(id, true, slots) : null
+      if (lit) lit.visible = false
+      return { day, lit } }) }, [])
+  const lamps = useRef(false)
+  useFrame(() => { const on = T.night + T.dusk * 0.8 > 0.35; if (on === lamps.current) return; lamps.current = on
+    for (const o of objs) if (o.lit) { o.lit.visible = on; o.day.visible = !on } })
+  useEffect(() => { for (const { day } of objs) { let main = null; day.traverse(o => { if (!main && o.isMesh && o.material.type !== 'MeshBasicMaterial') main = o }); if (main) occ(main) } }, [objs])
+  return objs.map((o, k) => <group key={k}><primitive object={o.day} />{o.lit && <primitive object={o.lit} />}</group>)
+}
+const CATALOG_LIT = new Set(['market-general-store', 'market-fuku-seed-stall', 'market-shizuka-tea-house', 'market-oharu-fish-stall', 'market-red-bakery-stall', 'market-teal-bakery-stall', 'market-soup-cart', 'market-indigo-kiosk', 'market-lantern-string', 'market-streetlamp'])
+function spinToWell(s) { const q0 = place(s.n, 0, 0).q, z = new THREE.Vector3(0, 0, 1).applyQuaternion(q0), x = new THREE.Vector3(1, 0, 0).applyQuaternion(q0); return Math.atan2(s.fwd.dot(x), s.fwd.dot(z)) }
+
 // the square's built cottages (village-house catalog props), doors to the well
 function Cottages() {
   const objs = useMemo(() => Object.entries(CATALOG_HOUSES).map(([i, style]) => {
@@ -92,33 +134,16 @@ function labelTex(text) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t
 }
 const LABELS = {
-  well: 'Well',
-  kiko: "Kiko's Bakery",
-  daikichi: "Daikichi's Noodle Cart",
-  oharu: "Oharu's Fish Stall",
-  fuku: "Fuku's Seed Stall",
-  store: 'General store',
-  tea: "Shizuka's Tea House",
-  teaSeat: 'Tea parasol + table',
-  aframe1: 'A-frame house 1',
-  aframe2: 'A-frame house 2',
-  aframe3: 'A-frame house 3',
-  teal: 'Teal flower-box cottage',
-  terracotta: 'Terracotta lantern cottage',
-  dustyrose: 'Dusty-rose laundry cottage',
-  gateW: 'Lantern gate post',
-  gateE: 'Lantern gate post',
-  board: 'Errands board',
-  crate: 'Shipping crate',
-  bench: 'Bench',
-  bench2: 'Bench',
-  bus: 'Bus stop',
+  well: 'Well', kiko: "Kiko's Bakery", daikichi: "Daikichi's Noodle Cart", oharu: "Oharu's Fish Stall", fuku: "Fuku's Seed Stall",
+  store: 'General store', kiosk: 'Kiosk', tea: "Shizuka's Tea House", aframe1: 'A-frame (woodpile)', aframe2: 'A-frame (laundry)',
+  aframe3: 'A-frame (birdhouse)', teal: 'Teal cottage', terracotta: 'Terracotta cottage', dustyrose: 'Dusty-rose cottage',
+  gate: 'Lantern gate', notice: 'Notice board', coin: 'Coin box', board: 'Errands board', bench: 'Bench', bench2: 'Bench', bus: 'Bus stop',
 }
-const SHOWN = ['well', 'kiko', 'daikichi', 'oharu', 'fuku', 'store', 'tea', 'teaSeat', 'aframe1', 'aframe2', 'aframe3', 'gateW', 'gateE', 'crate']
+const SHOWN = Object.keys(SLOTS).filter(id => !id.startsWith('lamp') && !id.startsWith('barrel'))
 function SlotMarkers() {
   const marks = useMemo(() => SHOWN.map(id => { const s = SLOTS[id], p = place(s.n, 0.012, 0)
-    const label = id === 'gateE' ? null : id === 'gateW' ? 'Lantern gate' : s.built ? LABELS[id] + ' (stall pending)' : LABELS[id]
-    return { id, p, r: Math.max(0.12, s.r), col: KIND_COL[s.kind], tex: label && labelTex(label), tall: s.kind === 'house' || s.kind === 'building' ? 1.0 : 0.6 } }), [])
+    const label = LABELS[id] || id
+    return { id, p, r: Math.max(0.12, s.r), col: KIND_COL[s.kind], tex: label && labelTex(label), tall: s.kind === 'prop' ? 0.9 : 1.8 } }), [])
   return marks.map(m => <group key={m.id} position={m.p.pos} quaternion={m.p.q}>
     <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}><circleGeometry args={[m.r, 40]} /><meshBasicMaterial color={m.col} transparent opacity={0.45} depthWrite={false} /></mesh>
     <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}><ringGeometry args={[m.r - 0.03, m.r, 40]} /><meshBasicMaterial color={m.col} /></mesh>
@@ -133,6 +158,6 @@ const CHIMNEYS = Object.entries(CATALOG_HOUSES).map(([i, style]) => { const ct =
 const PAVING = pavingLayout()
 
 export default function Square({ DM }) {
-  return <><Cottages /><Tiles items={PAVING.tiles} /><JointGrass items={PAVING.tufts} />{DM && CHIMNEYS.length > 0 && <Smoke DM={DM} CHIMNEYS={CHIMNEYS} />}{DEV && <SlotMarkers />}</>
+  return <><Cottages /><Tiles items={PAVING.tiles} /><MarketProps /><JointGrass items={PAVING.tufts} />{DM && CHIMNEYS.length > 0 && <Smoke DM={DM} CHIMNEYS={CHIMNEYS} />}{DEV && <SlotMarkers />}</>
 }
 if (typeof window !== 'undefined') window.__square = { SLOTS, SQUARE_C, tiles: PAVING.tiles.length }

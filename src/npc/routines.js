@@ -82,7 +82,7 @@ function hanaPlan() {
 export const DAIKICHI_SCALE = CAST_SCALE.daikichi // head top 0.55 in the game (KT)
 // Spots checked clear of houses, colliders and the path with ?at=cook: __cookSpots() / __cookFind() (and away from the
 // bench, the chat spot, Kiko's tables and work spots, the laundry line and Hana's square spots)
-export const COOK = (() => { const n = sqSpot(SLOTS.daikichi.d + 0.2, SLOTS.daikichi.b), // behind his stove in the noodle-cart slot, facing the well
+export const COOK = (() => { const n = sqSpot(SLOTS.daikichi.d - 0.65, SLOTS.daikichi.b), // out front of his soup cart, behind his stove, facing the well
    f = SQ.clone().sub(n), nn = n.clone(); f.addScaledVector(nn, -f.dot(nn)).normalize()
   const stove = n.clone().addScaledVector(f, 0.205 * DAIKICHI_SCALE / R).normalize()
   const side = new THREE.Vector3().crossVectors(nn, f).normalize()

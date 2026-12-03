@@ -68,7 +68,7 @@ import { fxPasses, nightFromPhase } from './fx.js'
 import { paceFrame, stampActive } from './framePace.js'
 import { butterflyAngle, butterflyFrame } from './butterflies.js'
 import { VILLAGE, MILLS, HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, STAIR, CATALOG_HOUSES, houseSpin } from './world/village.js'
-import { SQUARE_C, SQUARE_R, SLOTS, PENDING, inSquare, squareEdge } from './world/square.js'
+import { SQUARE_C, SQUARE_R, SLOTS, inSquare, squareEdge, slotColliders, onSlot } from './world/square.js'
 import { OLD_WORLD } from './world/flag.js'
 import { useLook } from './world/useLook.js'
 import { SHORE_FINE } from './world/shoreSetting.js'
@@ -298,7 +298,7 @@ function Details() {
   </>
 }
 
-const busy = (n) => EXTRA_BUSY.some(e => e.distanceTo(n) < 0.1 * K) || SPOTS.view1.distanceTo(n) < 0.2 * K || SPOTS.view2.distanceTo(n) < 0.16 * K || HOUSES.some(h => h.distanceTo(n) < 0.12 * K) || MILLS.some(m => m.distanceTo(n) < 0.12 * K) || zoneBusy(n) || distToCurve(n, pathDir, 140) < 0.05 * K || streamDist(n) < 0.06 * K
+const busy = (n) => onSlot(n, 0.2) || EXTRA_BUSY.some(e => e.distanceTo(n) < 0.1 * K) || SPOTS.view1.distanceTo(n) < 0.2 * K || SPOTS.view2.distanceTo(n) < 0.16 * K || HOUSES.some(h => h.distanceTo(n) < 0.12 * K) || MILLS.some(m => m.distanceTo(n) < 0.12 * K) || zoneBusy(n) || distToCurve(n, pathDir, 140) < 0.05 * K || streamDist(n) < 0.06 * K
 
 const tc = ['#5fae63', '#7cc26a', '#4f9a5e', '#9ccf6a'].map(C)
 const TREES = [], FIRS = []
@@ -306,7 +306,7 @@ for (let i = 0; i < 700 * DENS; i++) { const n = randDir(); const cl = Math.sin(
 for (const A of [TREES, FIRS]) for (let i = A.length - 1; i >= 0; i--) if (A[i].n.angleTo(HOUSES[0]) * R < 2.6) A.splice(i, 1) // her fenced yard stays clear
 const HOME_RS = R + height(HOUSES[0]) // the ground's radius at Home (it sits on a hill): yard sizes in world units -> angles
 // today's colliders (old trees): the gathering spots are laid out against these, so they never move (World.jsx layout)
-const OLD_COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...[...TREES, ...FIRS].map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS]
+const OLD_COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...[...TREES, ...FIRS].map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...(OLD_WORLD ? [] : slotColliders())]
 const spotBlocked = (n) => OLD_COLLIDERS.some(c => n.angleTo(c.n) < c.r + 0.012) || streamDist(n) < 0.07 * K || distToCurve(n, pathDir, 140) < 0.035 * K || HOUSES.some(h => h.angleTo(n) < 0.14 * K)
 // the house-style trees, placed by region with their own seed (world/treeLayer.js), kept off every gathering spot (laid
 // out here exactly as World.jsx will: same blocked test, her spawn as the showcase direction)
@@ -316,10 +316,10 @@ const WILD = TREES_OLD ? null : (() => {
   return buildTrees({ seed: 20261130, R, around, targetCount: TREES.length + FIRS.length,
     regions: REGIONS.map(g => ({ id: g.id, c: zc(g.id), r: g.r })),
     ok: (n) => !busy(n) && !onBridge(n) && !HOUSES.some(h => h.angleTo(n) < 0.9 / R) /* crowns clear of roofs */, avoid: spots.map(sp => sp.n), avoidR: 0.6 / R, camphors: CAMPHORS.map(c => c.n),
-    keepOut: [{ c: HOUSES[0], r: 2.6 / R }, { c: zc('peak'), r: peak.r * 0.3 }, { c: SQUARE_C, r: (SQUARE_R + 0.6) / R }, ...PENDING.filter(s => s.kind === 'house' || s.kind === 'building').map(s => ({ c: s.n, r: (s.r + 0.45) / R })), // the market square and its house slots
+    keepOut: [{ c: HOUSES[0], r: 2.6 / R }, { c: zc('peak'), r: peak.r * 0.3 }, { c: SQUARE_C, r: (SQUARE_R + 0.6) / R }, ...Object.values(SLOTS).filter(s => s.kind !== 'prop').map(s => ({ c: s.n, r: (s.r + 0.45) / R })), // the market square, its stalls and houses
       ...OPEN_PLOTS.map(o => ({ c: dir(o.lat, o.lon), r: o.r }))] })
 })()
-const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...(NEWCHAR ? BAKERY_TABLES.flatMap(t => [-1, 0, 1].map(k => ({ n: t.n.clone().addScaledVector(t.side, k * TABLE_HW * 0.55 / R).normalize(), r: TABLE_R }))) : [])] // three circles along each table: the ends too
+const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...(OLD_WORLD ? [] : slotColliders()), ...(NEWCHAR ? BAKERY_TABLES.flatMap(t => [-1, 0, 1].map(k => ({ n: t.n.clone().addScaledVector(t.side, k * TABLE_HW * 0.55 / R).normalize(), r: TABLE_R }))) : [])] // three circles along each table: the ends too
 const _setupHome = () => setupHome({ colliders: COLLIDERS, P, homeN: HOUSES[0], doorN: onHouse(0, 0, YARD.doorZ), outN: onHouse(0, 0, YARD.outZ) })
 function Vegetation() {
   const { grass, flowers } = useMemo(() => {
@@ -374,14 +374,14 @@ function WildTrees() { return <>{TREE_IDS.filter(id => TREE_ITEMS[id]).map(id =>
 // layered vegetation at the edges (instanced, clustered + LOD): ferns at tree feet, shrubs hugging house walls and
 // path verges, tall grass along the path and stream banks, mossy rocks scattered and on the banks
 const _ev = new THREE.Vector3()
-const vergeOK = (n) => !zoneWet(n) && !onBridge(n) && !HOUSES.some(h => h.distanceTo(n) < 0.075 * K) && !MILLS.some(m => m.distanceTo(n) < 0.07 * K) && distToCurve(n, pathDir, 140) > 0.028 * K && streamDist(n) > 0.045 * K && !zoneBusy(n) && !EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) && !inSquare(n, -0.05)
+const vergeOK = (n) => !zoneWet(n) && !onBridge(n) && !HOUSES.some(h => h.distanceTo(n) < 0.075 * K) && !MILLS.some(m => m.distanceTo(n) < 0.07 * K) && distToCurve(n, pathDir, 140) > 0.028 * K && streamDist(n) > 0.045 * K && !zoneBusy(n) && !EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) && !inSquare(n, -0.05) && !onSlot(n, 0.15)
 const EdgeVegLazy = lazy(() => import('./edgeveg.jsx'))
 function EdgeVeg() { const ok = useIdleSlot(-1, 'edgeveg'); return ok ? <Suspense fallback={null}><EdgeVegLazy W={{ TREES, FIRS, HOUSES, onHouse, vergeOK, busy, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="edgeveg" /></Suspense> : null }
 // the house-style vegetation layer (world/VegLayer.jsx): every wild plant, placed with its own seed
 const VegLayerLazy = lazy(() => import('./world/VegLayer.jsx'))
 const HOME_YARD_R = 2.4 // her fenced yard (YARD.fence: an oval ~2.0 x 1.6 round a centre 0.3 off the house) stays clear
 const vegClear = (() => { const beds = gardenBedNs(HOUSES[0], height); return (n) => !zoneWet(n) && !onBridge(n) && !underWater(n) && streamDist(n) >= 0.05 * K && distToCurve(n, pathDir, 90) >= 0.045 * K
-  && n.angleTo(HOUSES[0]) * HOME_RS > HOME_YARD_R && !beds.some(b => b.angleTo(n) < 0.2 / R) && !inSquare(n, -0.05) /* grass creeps back in over the square's fade band */ })()
+  && n.angleTo(HOUSES[0]) * HOME_RS > HOME_YARD_R && !beds.some(b => b.angleTo(n) < 0.2 / R) && !inSquare(n, -0.05) /* grass creeps back in over the square's fade band */ && !onSlot(n, 0.12) /* nothing through the stalls' floors */ })()
 const vegSolid = (n) => HOUSES.some(h => h.distanceTo(n) < 0.085 * K) || MILLS.some(m => m.distanceTo(n) < 0.07 * K) || zoneBusy(n) || EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) // inside a house, mill or zone prop
 function VegLayer() { const ok = useIdleSlot(-1, 'veg'); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ TREES: TREES_OLD ? TREES : WILD.wild, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="veg" /></Suspense> : null }
 // warm window light spilling onto the grass around each cottage at night: one additive decal per house, no real light
@@ -670,8 +670,8 @@ const OLD_VIEWS = (() => { const HB_LOOK = around(Zc.harbour, 0.29, 2.3); return
 // the reworked layout: each view frames its region from the registry (bearings: around()'s, 0 east / pi/2 north)
 const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg('harbour'), 0.27, 1.75), ST = STAIR.steps, TR_C = TRESTLE && railDir(TRESTLE.lonC), POOL = zv(region('cliff')).lerp(rg('terraces'), 0.45), HR_CAM = dir(-0.62, 1.45)
   return {
-    'square': { cam: around(VILLAGE, 4.4 / R, 1.85), ch: 2.6, look: around(VILLAGE, 0.4 / R, 4.71), lh: 0.0 }, // the market square from over her front gate: the well, stalls and cottages, the river beyond
-    'square-top': { cam: around(VILLAGE, 0.6 / R, 1.6), ch: 7.5, look: VILLAGE, lh: 0.0 }, // straight down on the market square (layout check)
+    'square': { cam: around(VILLAGE, 6.2 / R, 1.95), ch: 4.2, look: around(VILLAGE, 0.6 / R, 4.9), lh: 0.2 }, // the market from high over the path by its lantern gate: the well, the stalls round the rim, the houses beyond
+    'square-top': { cam: around(VILLAGE, 0.6 / R, 1.6), ch: +(q.get('ch') || 7.5), look: VILLAGE, lh: 0.0 }, // straight down on the market square (layout check)
     'harbour-people': { cam: around(HB_LOOK, 1.7 / R, 0.2), ch: 0.75, look: HB_LOOK, lh: 0.2 }, // the bay's north shore (pier walkers)
     'lake-waterfall': { cam: around(rg('lake'), 0.36, 4.4), ch: 3.2, look: rg('lake').lerp(rg('cliff'), 0.62), lh: 0.4 }, // up the river from below the lake to the falls
     'terraces-train': { cam: around(rg('terraces'), 0.36, -1.0), ch: 2.8, look: rg('terraces').lerp(POOL, 0.5), lh: 0.5 }, // (key kept for shoot.mjs / the README) the terraces stepping down under the waterfall, where the water mill will go

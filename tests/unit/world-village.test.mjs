@@ -15,7 +15,7 @@ const cliff = zv(region('cliff')), cr = region('cliff').r
 const toward = (c, t, a) => { c = c.clone().normalize(); const d = t.clone().addScaledVector(c, -c.dot(t)).normalize(); return c.multiplyScalar(Math.cos(a)).addScaledVector(d, Math.sin(a)).normalize() }
 
 test('houses on dry land and apart', () => {
-  assert.equal(HOUSES.length, 12)
+  assert.equal(HOUSES.length, 15)
   HOUSES.forEach((h, i) => {
     for (const p of [h, ...ring(h, 0.35 / R)]) assert.ok(dry(p), `house ${i} in water`)
     assert.ok(distToCurve(h, pathDir, 600) * R > 0.45, `house ${i} on the path`)
@@ -24,7 +24,7 @@ test('houses on dry land and apart', () => {
   })
   for (let i = 0; i < HOUSES.length; i++) for (let j = i + 1; j < HOUSES.length; j++) assert.ok(HOUSES[i].angleTo(HOUSES[j]) >= 0.14 * K, `houses ${i} and ${j} too close`)
   for (const i of [1, 2]) assert.ok(HOUSES[i].angleTo(zv(region('village'))) < region('village').r * 2.2, `house ${i} not by the old square`)
-  for (const i of [3, 4, 11]) { assert.ok(CATALOG_HOUSES[i], `house ${i} is a catalog cottage`); assert.ok(HOUSES[i].angleTo(SQUARE_C) * R < 4, `house ${i} not round the market square`) }
+  for (const i of [3, 4, 11, 12, 13, 14]) { assert.ok(CATALOG_HOUSES[i], `house ${i} is a catalog cottage`); assert.ok(HOUSES[i].angleTo(SQUARE_C) * R < 5, `house ${i} not round the market square`) }
   assert.ok(VILLAGE.angleTo(SQUARE_C) < 1e-9, 'VILLAGE is the market square')
   for (const i of [5, 6]) assert.ok(HOUSES[i].angleTo(zv(region('terraces'))) < region('terraces').r + 0.08, `farmhouse ${i} not by the terraces`)
   for (const i of [7, 8]) assert.ok(HOUSES[i].angleTo(zv(region('harbour'))) < region('harbour').r * 1.12 + 0.06, `fisher's house ${i} not by the bay`)

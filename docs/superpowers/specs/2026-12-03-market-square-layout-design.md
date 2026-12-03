@@ -40,6 +40,9 @@ Layout, all facing the well:
 
 ## Placements
 
+> Superseded by the filled-in layout below (and `src/world/square.js`, the source of truth). The real market
+> props are much bigger than the first footprints, so the stalls moved out to the rim and the houses to a second ring.
+
 Distances and bearings are from the new centre, in `around()` / `sqSpot()` form: bearing 0 is east and pi/2
 is north. Local x, y are world units east/north of today's `VILLAGE`. Every row was checked with `waterAt`,
 `onBridge`, `distToCurve(pathDir)` and `height`. None is wet, on a bridge or on the path, and none overlaps
@@ -131,3 +134,28 @@ Step 1 is built (`src/world/square.js` for the data, `src/world/Square.jsx` as a
 - The floor is solid tiles in rings round the well, worn and grown into the grass at the rim. This was picked from
   four drafts (grid, running bond, rings and hexagons) and a worn version of the rings.
 - Two A-frame slots were planned at first. There are now three, and all three A-frame assets are used.
+
+## Filled in (assets/market-square-village)
+
+The market props from `src/props/items/market.js` and the three A-frame house styles now fill every slot, at her house
+scale (`HOME_S`). Every footprint is the prop's real baked body, checked in `tests/unit/market-square.test.mjs` for
+level, dry ground off the path, and no overlaps (a separating-axis test on the square's tangent plane).
+
+- **Level plaza:** the ground east of the well fell about 0.1 per unit toward the river, too much for a stall. A flat
+  spot in `world.js` (`FLAT`) now levels the plaza out to 2.9 units and eases back into the land by about 3.3, short
+  of the river bank.
+- **Stalls round the rim (centres 2.4–2.55 out, counters to the well):** Oharu's fish stall (east), Daikichi's soup
+  cart (north-east, his stove and cook spot out front), the lantern gate (north, over the entrance off the main path),
+  Kiko's red bakery stall (west-north-west, her two tables out front), Fuku's seed stall (west-south-west), the General
+  store (south) and the indigo kiosk (south-east).
+- **Shizuka's tea house** stands south-west in the outer ring, 3.65 out, its parasol and tea table toward the well.
+- **Houses (second ring, 4.1–4.65 out):** the three A-frames side by side on the west (woodpile, sage laundry,
+  birdhouse; houses 12–14), then the teal, terracotta and dusty-rose cottages round the south.
+- **Dressing:** the well with its flower ring in the middle, four market street lamps, three flower barrels, the coin
+  box by Fuku's stall, and a notice board inside the gate. The errands board, the two benches and the bus stop stay
+  the game's own; the bus stop moved onto the path outside the gate.
+- **Lights:** the stalls, kiosk, tea house, gate and lamps swap to their lit builds from dusk until morning. The
+  lamps and barrels are instanced.
+- **Paving:** the rings now start outside the well's flower ring, and leave the ground bare under every prop.
+
+Not used yet: `market-teal-bakery-stall` (an alternative for Kiko's stall).

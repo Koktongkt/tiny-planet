@@ -6,7 +6,7 @@ import { OLD_WORLD } from './flag.js'
 import * as LEGACY from './legacy.js'
 import { region, HOME_DIR, TRAIN_STOP_LONS } from './regions.js'
 import { YARD } from '../home/yard.js'
-import { SQUARE_C, SQUARE_LAMPS, SLOTS, towardWell } from './square.js'
+import { SQUARE_C, SLOTS, towardWell } from './square.js'
 // The reworked anchors. `near(id, d, deg)`: d rad from a region's centre, on a compass bearing (0 east, 90 north,
 // 180 west, 270 south: around()'s convention). Picked against the slope terrain, river, path and bridges (see
 // tests/unit/world-village.test.mjs): dry, off the path, off the cliff mesa, outside her yard fence and apart.
@@ -22,13 +22,15 @@ const NEW = {
     near('harbour', 0.24, 0), at(-0.76, 1.965), // [7..8] the fishers, on the bay's east shore (south of the coast railway, which eases round the bay head)
     near('forest', 0.25, 22.5), near('forest', 0.24, 56), // [9..10] the forest's north-east edge, by the path
     SLOTS.dustyrose.n, // [11] the market square's third catalog cottage
+    SLOTS.aframe1.n, SLOTS.aframe2.n, SLOTS.aframe3.n, // [12..14] the market square's three A-frame houses, side by side on the west
   ],
   MILLS: [near('mills', 0.05, 35), near('mills', 0.06, 205)],
   SPOT_DIRS: { shrine: zv(region('peak')), bus: SLOTS.bus.n }, // the shrine on the Peak top; the bus stop on the path outside the square's lantern gate
   TRAIN_STOPS: [{ id: 'village', lon: TRAIN_STOP_LONS.village }, { id: 'forest', lon: TRAIN_STOP_LONS.forest }],
   // lamp posts a step off the path: at the bridge's east end (clear of the footings dig site on the village bank), by the
-  // riverside green (the old square), where the path passes south of her home, by the museum; then the market square's four
-  LAMPS: [...[[0.3117, 0.5256], [0.3098, 0.4185], [0.2032, 0.2089], [0.3669, 0.6421], [0.1829, 0.1666], [0.1379, 0.0353], [0.1249, 1.1444], [-0.0205, 1.1189]].map(([la, lo]) => at(la, lo)), ...SQUARE_LAMPS],
+  // riverside green (the old square), where the path passes south of her home, by the museum (the market square has its
+  // own street lamps: world/Square.jsx)
+  LAMPS: [[0.3117, 0.5256], [0.3098, 0.4185], [0.2032, 0.2089], [0.3669, 0.6421], [0.1829, 0.1666], [0.1379, 0.0353], [0.1249, 1.1444], [-0.0205, 1.1189]].map(([la, lo]) => at(la, lo)),
 }
 const W = OLD_WORLD ? LEGACY : NEW
 export const VILLAGE = W.VILLAGE
@@ -42,7 +44,7 @@ export const B0 = BRIDGES[0]
 export const bl = (b, along, side) => b.c.clone().addScaledVector(b.tan, along / R).addScaledVector(b.side, side / R).normalize()
 // the market square's houses are village-house catalog props (props/houses), drawn by world/Square.jsx instead of the
 // procedural House; every other house keeps its old look and its old spin (i * 1.3)
-export const CATALOG_HOUSES = OLD_WORLD ? {} : { 3: SLOTS.teal.style, 4: SLOTS.terracotta.style, 11: SLOTS.dustyrose.style }
+export const CATALOG_HOUSES = OLD_WORLD ? {} : { 3: SLOTS.teal.style, 4: SLOTS.terracotta.style, 11: SLOTS.dustyrose.style, 12: SLOTS.aframe1.style, 13: SLOTS.aframe2.style, 14: SLOTS.aframe3.style }
 const _spinTo = (n, fwd) => { const q0 = place(n, 0, 0).q, z = new THREE.Vector3(0, 0, 1).applyQuaternion(q0), x = new THREE.Vector3(1, 0, 0).applyQuaternion(q0); return Math.atan2(fwd.dot(x), fwd.dot(z)) }
 const SPINS = HOUSES.map((n, i) => CATALOG_HOUSES[i] ? _spinTo(n, towardWell(n)) : i * 1.3)
 /** the spin place() takes for house i (its front door, local +z, faces the well for the square's houses) */

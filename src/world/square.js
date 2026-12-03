@@ -20,35 +20,84 @@ export const inSquare = (n, pad = 0) => n.angleTo(SQUARE_C) * R < SQUARE_R + pad
 // (cobbles.js) share it.
 export const squareEdge = (v) => SQUARE_R - 0.15 + 0.22 * Math.sin(v.x * 37 + v.z * 23) * Math.sin(v.y * 31 - v.x * 19)
 
-// kind: 'stall' | 'house' | 'building' | 'prop' (names: Square.jsx LABELS). style: a village house style (props/houses/styles.js). built: an asset
-// exists and the game draws it here today. r: footprint radius in world units.
+// kind: 'stall' | 'house' | 'building' | 'prop'. prop: a market catalog prop (props/items/market.js) drawn here at HOME_S;
+// style: a village house style (props/houses/styles.js). built: something stands here today. r: a rough radius (world
+// units) for keep-clear lists; foot: the prop's real footprint [x0, x1, z0, z1] in world units, local +z towards the well
+// (its body as baked, from makeProp at HOME_S; for Kiko's and Daikichi's stalls it runs on over their work spots).
+// Picked with the footprint checker in tests/unit/market-square.test.mjs: level ground (the plaza flat, world.js),
+// dry, off the path, and clear of each other.
 export const SLOTS = {
-  well: { d: 0, b: 0, r: 0.4, kind: 'prop' },
-  kiko: { d: 1.6, b: 2.14, r: 0.5, kind: 'stall', built: 'tables' }, // her knead + bread tables stand in it for now
-  daikichi: { d: 1.75, b: 1.06, r: 0.5, kind: 'stall', built: 'stove' }, // his clay stove stands in it for now
-  oharu: { d: 1.7, b: 0, r: 0.45, kind: 'stall' },
-  fuku: { d: 1.7, b: 3.18, r: 0.45, kind: 'stall' },
-  store: { d: 1.72, b: 5.48, r: 0.4, kind: 'stall' },
-  tea: { d: 2.55, b: 4.71, r: 0.6, kind: 'building' }, // a front with an outdoor seat for now
-  teaSeat: { d: 1.45, b: 4.72, r: 0.3, kind: 'prop' },
-  // the outer ring: the three A-frame houses side by side on the west, the built cottages south-west and south-east
-  aframe1: { d: 3.4, b: 2.99, r: 0.75, kind: 'house' },
-  aframe2: { d: 3.7, b: 3.42, r: 0.75, kind: 'house' },
-  aframe3: { d: 3.75, b: 3.88, r: 0.75, kind: 'house' },
-  teal: { d: 3.8, b: 4.42, r: 0.85, kind: 'house', style: 'teal-flowerbox', built: 'house' },
-  terracotta: { d: 3.4, b: 5.2, r: 0.85, kind: 'house', style: 'terracotta-lantern', built: 'house' },
-  dustyrose: { d: 3.2, b: 5.84, r: 0.85, kind: 'house', style: 'dustyrose-laundry', built: 'house' },
-  gateW: { d: 2.2, b: 1.72, r: 0.1, kind: 'prop' }, // the entrance off the main path
-  gateE: { d: 2.2, b: 1.44, r: 0.1, kind: 'prop' },
-  board: { d: 2.25, b: 2.58, r: 0.2, kind: 'prop', built: 'board' },
-  crate: { d: 1.08, b: 0.54, r: 0.15, kind: 'prop' },
-  bench: { d: 1.0, b: 3.78, r: 0.25, kind: 'prop', built: 'bench' },
-  bench2: { d: 1.0, b: 5.66, r: 0.25, kind: 'prop', built: 'bench' },
-  bus: { d: 2.75, b: 1.27, r: 0.15, kind: 'prop', built: 'bus' },
+  well: { d: 0, b: 0, r: 0.74, kind: 'prop', prop: 'market-well', foot: [-0.74, 0.74, -0.74, 0.74] },
+  // the stalls round the rim, counters to the well
+  oharu: { d: 2.4, b: 0.39, r: 0.85, kind: 'stall', prop: 'market-oharu-fish-stall', foot: [-0.64, 0.84, -0.45, 0.55] },
+  daikichi: { d: 2.5, b: 1.15, r: 0.75, kind: 'stall', prop: 'market-soup-cart', foot: [-0.5, 0.71, -0.41, 1.0] }, // his clay stove and spot out front
+  kiko: { d: 2.55, b: 2.99, r: 0.8, kind: 'stall', prop: 'market-red-bakery-stall', foot: [-0.77, 0.56, -0.43, 1.0] }, // her two tables out front
+  fuku: { d: 2.55, b: 3.75, r: 0.85, kind: 'stall', prop: 'market-fuku-seed-stall', foot: [-0.85, 0.64, -0.45, 0.56] },
+  store: { d: 2.5, b: 5.1, r: 0.9, kind: 'stall', prop: 'market-general-store', foot: [-0.84, 0.87, -0.5, 0.6] },
+  kiosk: { d: 2.2, b: 5.8, r: 0.5, kind: 'stall', prop: 'market-indigo-kiosk', foot: [-0.44, 0.44, -0.4, 0.49] },
+  tea: { d: 3.65, b: 4.43, r: 1.0, kind: 'building', prop: 'market-shizuka-tea-house', foot: [-0.93, 0.83, -0.52, 0.94] }, // a front with its parasol and tea table
+  // the outer ring: the three A-frame houses side by side on the west, the cottages round the south
+  aframe1: { d: 4.3, b: 3.0, r: 0.6, kind: 'house', style: 'aframe-terracotta-woodpile' },
+  aframe2: { d: 4.3, b: 3.33, r: 0.66, kind: 'house', style: 'aframe-sage-laundry' },
+  aframe3: { d: 4.3, b: 3.66, r: 0.64, kind: 'house', style: 'aframe-grey-birdhouse' },
+  teal: { d: 4.6, b: 4.08, r: 0.67, kind: 'house', style: 'teal-flowerbox' },
+  terracotta: { d: 4.65, b: 4.79, r: 0.64, kind: 'house', style: 'terracotta-lantern' },
+  dustyrose: { d: 4.1, b: 5.1, r: 0.7, kind: 'house', style: 'dustyrose-laundry' },
+  // the lantern gate over the entrance off the main path, and the dressing between the stalls
+  gate: { d: 2.0, b: 1.85, r: 0.6, kind: 'prop', prop: 'market-lantern-string', foot: [-0.58, 0.56, -0.1, 0.1] },
+  notice: { d: 1.75, b: 2.2, r: 0.15, kind: 'prop', prop: 'market-notice-board', foot: [-0.13, 0.13, -0.12, 0.1] },
+  coin: { d: 2.1, b: 4.4, r: 0.3, kind: 'prop', prop: 'market-coin-box', foot: [-0.24, 0.28, -0.2, 0.22] },
+  lamp1: { d: 2.45, b: 0.75, r: 0.1, kind: 'prop', prop: 'market-streetlamp', foot: [-0.1, 0.1, -0.1, 0.1] },
+  lamp2: { d: 2.55, b: 3.39, r: 0.1, kind: 'prop', prop: 'market-streetlamp', foot: [-0.1, 0.1, -0.1, 0.1] },
+  lamp3: { d: 2.5, b: 4.3, r: 0.1, kind: 'prop', prop: 'market-streetlamp', foot: [-0.1, 0.1, -0.1, 0.1] },
+  lamp4: { d: 2.1, b: 6.13, r: 0.1, kind: 'prop', prop: 'market-streetlamp', foot: [-0.1, 0.1, -0.1, 0.1] },
+  barrel1: { d: 1.65, b: 1.63, r: 0.17, kind: 'prop', prop: 'market-flower-barrel', foot: [-0.17, 0.16, -0.17, 0.17] },
+  barrel2: { d: 1.85, b: 2.5, r: 0.17, kind: 'prop', prop: 'market-flower-barrel', foot: [-0.17, 0.16, -0.17, 0.17] },
+  barrel3: { d: 2.5, b: 6.1, r: 0.17, kind: 'prop', prop: 'market-flower-barrel', foot: [-0.17, 0.16, -0.17, 0.17] },
+  // the game's own pieces
+  board: { d: 2.25, b: 2.58, r: 0.2, kind: 'prop', built: 'board', foot: [-0.2, 0.2, -0.1, 0.1] }, // the errands board
+  bench: { d: 1.25, b: 3.78, r: 0.25, kind: 'prop', built: 'bench', foot: [-0.25, 0.25, -0.12, 0.12] },
+  bench2: { d: 1.25, b: 5.66, r: 0.25, kind: 'prop', built: 'bench', foot: [-0.25, 0.25, -0.12, 0.12] },
+  bus: { d: 2.95, b: 1.47, r: 0.15, kind: 'prop', built: 'bus', foot: [-0.15, 0.15, -0.15, 0.15] }, // on the main path outside the gate
 }
-for (const s of Object.values(SLOTS)) { s.n = spot(s.d, s.b); s.fwd = s.d ? towardWell(s.n) : new THREE.Vector3() }
-// the square's four lamp posts, on the rim between the stalls
-export const SQUARE_LAMPS = [[2.11, 0.53], [2.48, 2.79], [2.13, 3.97], [2.15, 5.72]].map(([d, b]) => spot(d, b))
+for (const s of Object.values(SLOTS)) { s.n = spot(s.d, s.b); s.fwd = s.d ? towardWell(s.n) : new THREE.Vector3(); if (s.prop || s.style) s.built ??= s.prop || 'house' }
+// the market's four street lamps (lamp1..4)
+export const SQUARE_LAMPS = ['lamp1', 'lamp2', 'lamp3', 'lamp4'].map(id => SLOTS[id].n)
 // slots that nothing draws yet (for the dev overlay and keep-clear lists)
 export const PENDING = Object.entries(SLOTS).filter(([, s]) => !s.built).map(([id, s]) => ({ id, ...s }))
+
+// footprints on the square's tangent plane (x east, y north, world units from the well): a slot's corners, from its
+// foot rectangle facing the well (houses: none, they keep their radius)
+export function slotCorners(s, grow = 0, body = false) {
+  const [x0, x1, z0, zf] = s.foot, z1 = body ? Math.min(zf, 0.56) : zf, cx = s.d * Math.cos(s.b), cy = s.d * Math.sin(s.b)
+  const f = s.d ? [-Math.cos(s.b), -Math.sin(s.b)] : [0, -1], x = [-f[1], f[0]]
+  return [[x0 - grow, z0 - grow], [x1 + grow, z0 - grow], [x1 + grow, z1 + grow], [x0 - grow, z1 + grow]].map(([a, c]) => [cx + x[0] * a + f[0] * c, cy + x[1] * a + f[1] * c])
+}
+/** true when plane point (px, py) is under a stall, building or prop (grown by `grow`): the paving leaves those bare */
+export function underSlot(px, py, grow = 0) {
+  for (const s of Object.values(SLOTS)) { if (!s.foot || s.built === 'bus' || s.built === 'board') continue
+    const cs = slotCorners(s, grow, true); let pos = 0, neg = 0
+    for (let i = 0; i < 4; i++) { const [ax, ay] = cs[i], [bx, by] = cs[(i + 1) % 4], c = (bx - ax) * (py - ay) - (by - ay) * (px - ax); if (c > 0) pos++; else neg++ }
+    if (!pos || !neg) return true }
+  return false
+}
+/** the market props' colliders as { n, r } (r in radians): one or two rows of circles across each prop's body */
+export function slotColliders() {
+  const out = []
+  for (const s of Object.values(SLOTS)) { if (!s.prop) continue
+    if (s.prop === 'market-lantern-string') { for (const x of [-0.5, 0.48]) out.push({ n: local(s, x, 0), r: 0.07 / R }); continue } // just its two posts: the entrance stays open
+    const [x0, x1, z0, zf] = s.foot, z1 = Math.min(zf, 0.56) // the body, not the work spots out front of Kiko's and Daikichi's
+    const r = Math.min(z1 - z0, x1 - x0) / 2, k = Math.max(1, Math.round((x1 - x0) / (r * 1.6))), rows = z1 - z0 - 2 * r > 0.15 ? [z0 + r, z1 - r] : [z0 + r]
+    for (const z of rows) for (let i = 0; i < k; i++) out.push({ n: local(s, k === 1 ? (x0 + x1) / 2 : x0 + r + (x1 - x0 - 2 * r) * i / (k - 1), z), r: r * 0.95 / R })
+  }
+  return out
+}
+// planet point -> the square's plane (x east, y north, world units from the well; the inverse of spot())
+const E1 = new THREE.Vector3(0, 1, 0).cross(SQUARE_C).normalize(), E2 = new THREE.Vector3().crossVectors(SQUARE_C, E1)
+export function toPlane(n) { const d = n.angleTo(SQUARE_C) * R, b = Math.atan2(n.dot(E2), n.dot(E1)); return [d * Math.cos(b), d * Math.sin(b)] }
+/** true when planet point n is under one of the square's stalls, buildings or props (grown by `grow` world units) */
+export const onSlot = (n, grow = 0) => { const [x, y] = toPlane(n); return x * x + y * y < 36 && underSlot(x, y, grow) }
+// a point on the planet at local (x across, z towards the well) world units from a slot's centre
+function local(s, x, z) { const f = s.d ? [-Math.cos(s.b), -Math.sin(s.b)] : [0, -1], ax = [-f[1], f[0]], px = s.d * Math.cos(s.b) + ax[0] * x + f[0] * z, py = s.d * Math.sin(s.b) + ax[1] * x + f[1] * z
+  return spot(Math.hypot(px, py), Math.atan2(py, px)) }
 
