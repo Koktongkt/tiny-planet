@@ -1,8 +1,8 @@
 // The market square, drawn (lazy chunk; layout data in ./square.js): the village-house catalog cottages round it, the
 // paving, and (?dev=square) the footprints of the slots still waiting for their assets.
 //
-// Paving (layout in ./cobbles.js): worn white tiles in rings round the well, one instanced mesh (~250 tiles), plus the
-// meadow's grass clumps in the joints, on the tamped earth the ground paint lays down (App.jsx squareEarth). Toward the ragged rim
+// Paving (layout in ./cobbles.js): worn white tiles in rings round the well, one instanced mesh (~250 tiles), plus a sparse
+// mix of soft domes and the meadow's grass clumps in the joints, on the tamped earth the ground paint lays down (App.jsx squareEarth). Toward the ragged rim
 // (squareEdge) the tiles sink and go mossy and the grass creeps in, so the square settles into the meadow.
 import * as THREE from 'three'
 import { useEffect, useMemo, useRef } from 'react'
@@ -40,15 +40,35 @@ function Tiles({ items }) {
   return <instancedMesh ref={ref} args={[geo, mat, items.length]} raycast={() => null} />
 }
 
-// grass in the joints and the lost tiles' holes: the meadow's own grass clumps (art/vegetation vegGrass, both leaf
-// variants), with their ink hull and sway, drawn like VegLayer's
+// grass in the joints and the lost tiles' holes, a mix of two kinds, kept sparse: soft low domes (lobed like the old
+// lawn tufts) cushion the holes and some joints, the meadow's own leafy clumps (art/vegetation vegGrass, ink hull and
+// sway, drawn like VegLayer's) grow from the rest. About a third of the spots stay bare.
 const GRASS = [{ leaves: 3 }, { leaves: 4 }]
+const hash = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x) }
+function splitTufts(items) {
+  const domes = [], clumps = [[], []]
+  items.forEach((t, i) => { const r = hash(i); if (r < 0.32) return
+    if (t.s >= 0.75 || r < 0.45) domes.push({ pos: t.pos, q: t.q, s: 0.55 + t.s * 0.35 }) // a hole, or a joint cushioned
+    else clumps[i % 2].push({ pos: t.pos, q: t.q, s: 0.45 + t.s * 0.4, c: new THREE.Color().setScalar(0.9 + r * 0.1) }) })
+  return { domes, clumps }
+}
+function Domes({ items }) {
+  const ref = useRef()
+  const geo = useMemo(() => { const g = new THREE.SphereGeometry(0.075, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2); const p = g.attributes.position
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), w = 1 + 0.22 * Math.sin(a * 5); p.setX(i, x * w); p.setZ(i, z * w); p.setY(i, p.getY(i) * 0.75 * (1 + 0.3 * Math.sin(a * 5))) }
+    g.computeVertexNormals(); return g }, [])
+  const mat = useMemo(() => new THREE.MeshToonMaterial({ color: '#7bb24a', gradientMap: RAMP, emissive: new THREE.Color('#2c3a10'), emissiveIntensity: 0.12 }), [])
+  useEffect(() => { const m = ref.current, o = new THREE.Object3D()
+    items.forEach((it, i) => { o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.setScalar(it.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix) })
+    m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere() }, [items])
+  return <instancedMesh ref={ref} args={[geo, mat, items.length]} raycast={() => null} />
+}
 function JointGrass({ items }) {
-  const sets = useMemo(() => GRASS.map((opts, v) => ({ opts, items: items.filter((_, i) => i % 2 === v).map(t => ({ pos: t.pos, q: t.q, s: 0.5 + t.s * 0.45, c: new THREE.Color().setScalar(0.9 + (t.s % 0.1)) })) })), [items])
+  const { domes, clumps } = useMemo(() => splitTufts(items), [items])
   const m = useMemo(() => plantMaterial(SWAY.vegGrass, false, 'grass'), []), o = useMemo(() => plantOutline(SWAY.vegGrass, 'grass'), [])
   const close = TOUCH ? 1 : 0
-  return sets.map((st, k) => { const g = (t) => plantGeo('vegGrass', t, st.opts)
-    return <Instanced key={k} items={st.items} geo={g(close).body} lo={g(Math.min(2, close + 1)).body} lo2={g(2).body} mat={m} hull={{ geo: g(close).outline, mat: o }} minCluster={1} /> })
+  return <><Domes items={domes} />{clumps.map((cl, k) => { const g = (t) => plantGeo('vegGrass', t, GRASS[k])
+    return <Instanced key={k} items={cl} geo={g(close).body} lo={g(Math.min(2, close + 1)).body} lo2={g(2).body} mat={m} hull={{ geo: g(close).outline, mat: o }} minCluster={1} /> })}</>
 }
 
 // the square's built cottages (village-house catalog props), doors to the well

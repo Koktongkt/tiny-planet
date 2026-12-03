@@ -113,7 +113,7 @@ add about 30 calls, with the small props instanced.
 Step 1 is built (`src/world/square.js` for the data, `src/world/Square.jsx` as a lazy chunk):
 
 - The square is centred on the well slot. Its floor is worn white tiles in rings round the well (about 250 tiles and
-  about 60 of the meadow's own grass clumps (vegGrass)). The tiles are uneven, twisted, sometimes cracked or missing, and
+  a sparse mix of about 60 soft grass domes and the meadow's own grass clumps (vegGrass), with a third of the spots left bare). The tiles are uneven, twisted, sometimes cracked or missing, and
   weathered cream to grey. Toward the ragged rim they sink, go mossy and break up, and grass creeps into the joints,
   so the square settles into the meadow with no kerb. The line from the lantern gate to the well is worn smooth.
 - The three catalog cottages stand in their slots, doors to the well, with chimney smoke. They are `HOUSES[3]`,
