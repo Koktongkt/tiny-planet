@@ -128,7 +128,7 @@ Step 1 is built (`src/world/square.js` for the data, `src/world/Square.jsx` as a
 
 ## Decisions
 
-- The square's position stays as drawn.
+- The square first stood south of her gate. It has since moved west into the open meadow (see "Moved west" below) so the houses can stand all round it.
 - The spare booth is the General store.
 - For now the tea house is a front with an outdoor seat. Walk-in may come later.
 - The floor is solid tiles in rings round the well, worn and grown into the grass at the rim. This was picked from
@@ -160,3 +160,21 @@ level, dry ground off the path, and no overlaps (a separating-axis test on the s
   bare under every prop. The well is drawn at 0.6 of house scale, so it stands lower than the stalls.
 
 Not used yet: `market-teal-bakery-stall` (an alternative for Kiko's stall).
+
+## Moved west, with the houses all round
+
+The first site was hemmed in by the river on the east, so the houses could only stand on the west and south. The square
+now sits in the open meadow west of her cottage, at lat -0.0986, lon -0.5951 (`SQUARE_C`, and the level plaza's `FLAT`
+spot in `world.js`). That is about 9 units west of the first site and 8.5 from her door.
+
+- **Around it:** the main path runs past the north-east, about 3.5 units out; the coast railway runs along the south,
+  about 5 units out. There is no water within reach. The checker and `tests/unit/market-square.test.mjs` now keep every
+  slot at least 0.9 off the railway as well as dry and off the path.
+- **Entrance (north-east):** the bus stop is on the path, and the lantern gate is 2.1 out on the same bearing. Trees are
+  kept off the walk between them.
+- **Stalls round the rim:** Kiko's bakery (north, the first stall in from the gate; her spots and tables moved with it),
+  Daikichi's soup cart (east), Oharu's fish stall (south-east), the General store (south), the indigo kiosk (south-west)
+  and Fuku's seed stall (west).
+- **Houses round the outside (4.0–4.45 out):** the dusty-rose cottage (east-north-east), the three A-frames and the teal
+  cottage (north-west round to south-west), Shizuka's tea house (south-east) and the terracotta cottage (east-south-east).
+  The only wide gap in the ring is the entrance side, where the path runs. A test checks that.

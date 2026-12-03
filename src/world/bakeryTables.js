@@ -18,9 +18,9 @@ const WOOD = '#a8744c', WOOD_D = '#6e4a33', WOOD_L = '#c08a5c'
 // selling (behind the bread table, the far side of the chat spot) and front (out in front of the bread table, where she
 // greets people; also where she rests at night). Checked against the tables and the neighbours' spots in
 // tests/unit/bakery-layout.test.mjs.
-// The market square (world/square.js): her red bakery stall stands at (2.55, 2.99), west-north-west of the well; she works
+// The market square (world/square.js): her red bakery stall stands at (2.55, 1.75), north of the well; she works
 // out front of its counter and her two tables stand between her and the well.
-export const BAKER_SPOTS = { oven: [1.88, 3.13], stall: [1.88, 2.85], front: [1.4, 2.99] }
+export const BAKER_SPOTS = { oven: [1.88, 1.89], stall: [1.88, 1.61], front: [1.4, 1.75] }
 
 /** both tables as { kind, n (centre), fwd (towards her), side } on the square side of her two work spots */
 export function bakeryTables(oven, stall, sq) {

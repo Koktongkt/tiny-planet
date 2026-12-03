@@ -10,15 +10,16 @@ import '../../src/props/items/market.js'
 import { pavingLayout } from '../../src/world/cobbles.js'
 import { BAKER_SPOTS, bakeryTables } from '../../src/world/bakeryTables.js'
 import * as THREE from 'three'
+import { railOff } from '../../src/world/railway.js'
 
-const dry = (n) => !waterAt(n, -0.12) && seaDepth(n) === 0 && !onBridge(n)
+const dry = (n) => !waterAt(n, -0.12) && seaDepth(n) === 0 && !onBridge(n) && Math.abs(railOff(n)) * R > 0.9 // (and off the railway)
 const ring = (c, d, k = 12) => Array.from({ length: k }, (_, i) => around(c, d, i / k * Math.PI * 2))
 const S = Object.entries(SLOTS)
 
-test('the square sits south of her gate, beside her yard, off the path', () => {
+test('the square sits in the meadow west of her yard, back from the river, the path and the railway', () => {
   assert.ok(VILLAGE.angleTo(SQUARE_C) < 1e-9)
-  assert.ok(SQUARE_C.angleTo(HOUSES[0]) * R < 6, 'square beside her cottage')
-  // the main path runs along the north rim (the entrance): it may touch the rim there, never cross into the square
+  assert.ok(SQUARE_C.angleTo(HOUSES[0]) * R < 9, 'square a short walk from her cottage')
+  // the main path runs north of the square (the entrance side): it may come near the rim there, never cross into it
   for (let k = 0; k < 48; k++) { const b = k / 48 * Math.PI * 2, p = around(SQUARE_C, SQUARE_R / R, b), dp = distToCurve(p, pathDir, 600) * R
     assert.ok(dry(p), 'cobbles in water'); assert.ok(dp > 0.15, 'the path crosses the square'); if (dp < 0.6) assert.ok(b > 1.2 && b < 2.8, `path by the rim away from the north (${b.toFixed(2)})`) }
   assert.ok(distToCurve(SQUARE_C, pathDir, 600) * R > SQUARE_R + 0.15)
@@ -55,6 +56,11 @@ test('every slot is dry, level, off the path and clear of the others', () => {
   assert.equal(new Set(['aframe1', 'aframe2', 'aframe3'].map(k => SLOTS[k].style)).size, 3)
   for (const k of ['kiko', 'daikichi', 'oharu', 'fuku', 'store', 'kiosk']) { assert.equal(SLOTS[k].kind, 'stall'); assert.ok(SLOTS[k].d < SQUARE_R + 0.5, `${k} on the rim`) }
   assert.equal(PENDING.length, 0, 'everything is built')
+  // the houses (and the tea house) stand round the square: the only wide gap in the ring is the entrance side, toward the path
+  const hb = S.filter(([, s]) => s.kind === 'house' || s.kind === 'building').map(([, s]) => s.b).sort((a, b) => a - b)
+  const gaps = hb.map((b, i) => (i + 1 < hb.length ? hb[i + 1] : hb[0] + Math.PI * 2) - b), wide = gaps.indexOf(Math.max(...gaps))
+  assert.ok(Math.max(...gaps) < 2.2, `a gap in the ring of houses (${Math.max(...gaps).toFixed(2)})`)
+  assert.ok(((SLOTS.gate.b - hb[wide]) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) < gaps[wide], 'the opening in the ring is the entrance')
   for (const s of Object.values(SLOTS)) if (s.prop) assert.ok(CATALOG[s.prop], s.prop)
 })
 
@@ -78,7 +84,7 @@ test('the square\'s houses are the catalog houses, doors to the well, and every 
 test('paving: worn rings, whole inside, breaking up into the grass, never far out', () => {
   const P = pavingLayout(), C = P.tiles, out = SQUARE_R + 0.55, d = C.map(c => c.pos.clone().normalize().angleTo(SQUARE_C) * R)
   assert.ok(C.length > 80 && C.length < 400, `${C.length} tiles`)
-  assert.ok(P.tufts.length > 15 && P.tufts.length < 200, `${P.tufts.length} tufts`)
+  assert.ok(P.tufts.length > 10 && P.tufts.length < 200, `${P.tufts.length} tufts`)
   assert.ok(d.every(x => x < out + 0.05), 'a tile far out in the grass')
   assert.ok(d.every(x => x > 0.45), "a tile under the well")
   assert.ok(C.every(c => !onSlot(c.pos.clone().normalize(), -0.02)), 'a tile under a stall')

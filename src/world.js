@@ -45,9 +45,9 @@ function land(x, y, z) {
 const flatSpot = (lat, lon, r, ease) => { const c = Math.cos(lat); const x = c * Math.sin(lon), y = Math.sin(lat), z = c * Math.cos(lon); return { x, y, z, r, ease, c: Math.cos(r + ease), h: land(x, y, z) } }
 const FLAT = [flatSpot(ZN.village.lat, ZN.village.lon, ZN.village.r, 0.06), flatSpot(HOME_DIR.lat, HOME_DIR.lon, 2.6 / R, 0.08), ...OPEN_PLOTS.map(p => flatSpot(p.lat, p.lon, p.r, 0.06))]
 // the village market square (world/square.js SQUARE_C): a level plaza 2.6 units round the well, easing back into the
-// natural ground by about 3.1 (short of the river bank on its east side), so the stalls round its rim stand level. Its
+// natural ground by about 3.3, so the stalls round its rim stand level. Its
 // height is the ground's at the well as the spots above leave it.
-{ const sq = flatSpot(-0.0545, 0.275, 2.9 / R, 0.035); let h = land(sq.x, sq.y, sq.z)
+{ const sq = flatSpot(-0.0986, -0.5951, 2.9 / R, 0.035); let h = land(sq.x, sq.y, sq.z)
   for (const f of FLAT) { const d = sq.x * f.x + sq.y * f.y + sq.z * f.z; if (d > f.c) h += (f.h - h) * sst(f.r + f.ease, f.r, Math.acos(Math.min(1, d))) }
   sq.h = h; FLAT.push(sq) }
 const CLIFF_TOP = land(ZN.cliff.x, ZN.cliff.y, ZN.cliff.z) + LEGACY.CLIFF_H // a level mesa top, CLIFF_H above the ground at its centre
