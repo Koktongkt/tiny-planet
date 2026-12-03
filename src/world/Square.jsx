@@ -10,7 +10,7 @@ import { place } from '../world.js'
 import { q, paint, occ } from '../common.jsx'
 import { HOUSES, CATALOG_HOUSES, houseSpin } from './village.js'
 import { SQUARE_C, SLOTS } from './square.js'
-import { cobbleLayout, tileLayout } from './cobbles.js'
+import { cobbleLayout, tileLayout, wornLayout } from './cobbles.js'
 import { houseChimneyTop } from '../props/houses/styles.js'
 import { Smoke } from '../riverProps.jsx'
 import { HOME_S } from '../home/yard.js'
@@ -18,7 +18,7 @@ import { buildHouse } from '../props/houses/buildHouse.js'
 import { RAMP } from '../props/kit.js'
 
 // draft: ?tiles=grid|bond|rings|hex swaps the slabs for a solid tiled floor
-const TILES = q.get('tiles')
+const TILES = q.get('tiles'), WORN = TILES === 'worn' && wornLayout()
 function tileGeo(hex) { // a unit tile (1 x 1 footprint, height 0 to 1), corners softened; the hexagon is across-flats 1
   const s = new THREE.Shape()
   if (hex) { for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3, r = 0.5 / Math.cos(Math.PI / 6); k ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r) } }
@@ -27,7 +27,7 @@ function tileGeo(hex) { // a unit tile (1 x 1 footprint, height 0 to 1), corners
 }
 function Cobbles() {
   const ref = useRef()
-  const items = useMemo(() => TILES ? tileLayout(TILES) : cobbleLayout(), [])
+  const items = useMemo(() => WORN ? WORN.tiles : TILES ? tileLayout(TILES) : cobbleLayout(), [])
   // a flat slab with a rounded rim (unit radius, height 0 to 1; 96 triangles), scaled per instance
   const geo = useMemo(() => { if (TILES) return tileGeo(TILES === 'hex'); const g = new THREE.LatheGeometry([[1, 0], [1, 0.45], [0.94, 0.82], [0.8, 1], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), 16)
     const p = g.attributes.position, nm = g.attributes.normal // the top is dead flat: point its normals straight up so it shades as one even face
@@ -40,6 +40,19 @@ function Cobbles() {
     m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true
     m.computeBoundingSphere()
   }, [items])
+  return <instancedMesh ref={ref} args={[geo, mat, items.length]} raycast={() => null} />
+}
+
+// grass tufts in the worn draft's joints and lost tiles: lobed domes like the lawn's
+function Tufts({ items }) {
+  const ref = useRef()
+  const geo = useMemo(() => { const g = new THREE.SphereGeometry(0.095, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2); const p = g.attributes.position
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), w = 1 + 0.22 * Math.sin(a * 5); p.setX(i, x * w); p.setZ(i, z * w); p.setY(i, p.getY(i) * 0.8 * (1 + 0.3 * Math.sin(a * 5))) }
+    g.computeVertexNormals(); return g }, [])
+  const mat = useMemo(() => new THREE.MeshToonMaterial({ color: '#8cc456', gradientMap: RAMP, emissive: new THREE.Color('#2c3a10'), emissiveIntensity: 0.15 }), [])
+  useEffect(() => { const m = ref.current, o = new THREE.Object3D()
+    items.forEach((it, i) => { o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.setScalar(it.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix) })
+    m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere() }, [items, geo])
   return <instancedMesh ref={ref} args={[geo, mat, items.length]} raycast={() => null} />
 }
 
@@ -103,6 +116,6 @@ const CHIMNEYS = Object.entries(CATALOG_HOUSES).map(([i, style]) => { const ct =
   const p = place(HOUSES[+i], 0, houseSpin(+i)); return { top: p.pos.clone().add(new THREE.Vector3(...ct).multiplyScalar(HOME_S).applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
 
 export default function Square({ DM }) {
-  return <><Cottages /><Cobbles />{DM && CHIMNEYS.length > 0 && <Smoke DM={DM} CHIMNEYS={CHIMNEYS} />}{DEV && <SlotMarkers />}</>
+  return <><Cottages /><Cobbles />{WORN && <Tufts items={WORN.tufts} />}{DM && CHIMNEYS.length > 0 && <Smoke DM={DM} CHIMNEYS={CHIMNEYS} />}{DEV && <SlotMarkers />}</>
 }
 if (typeof window !== 'undefined') window.__square = { SLOTS, SQUARE_C, cobbles: () => cobbleLayout().length }

@@ -69,3 +69,44 @@ export function tileLayout(style = 'grid') {
   }
   return out
 }
+
+// ---- the worn rings draft (?tiles=worn): the rings, laid by hand and walked on for years. Tiles vary in size and
+// joint, sit a little twisted, sunk or tilted, some cracked in two or gone (a tuft of grass in the hole); colours run
+// cream to weathered grey with the odd stain, and pick up moss toward the rim, where they sink into the turf.
+const WORN = ['#f4ede3', '#ece2d4', '#e4dccf', '#f1e6d3', '#dcd3c6'].map(c => new THREE.Color(c))
+const MOSS = new THREE.Color('#aebb7a'), STAIN = new THREE.Color('#d9c39c')
+/** { tiles, tufts }: tiles as tileLayout's; tufts as { pos, q, s } (grass in the joints and holes) */
+export function wornLayout() {
+  let seed = 90210; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const tiles = [], tufts = [], reach = SQUARE_R + 0.55, up = new THREE.Vector3(), ax = new THREE.Vector3(), tq = new THREE.Quaternion()
+  const tuft = (x, y, s) => { const n = onPlane(x, y); tufts.push({ ...place(n, -0.01, rnd() * 6.28), s }) }
+  for (let r = 0.52, ring = 0; r < reach; r += 0.22 + (rnd() - 0.5) * 0.02, ring++) {
+    const n = Math.max(8, Math.round(2 * Math.PI * r / 0.26)), w = 2 * Math.PI * r / n, off = rnd() * w
+    for (let k = 0; k < n; k++) {
+      const v = Array.from({ length: 9 }, rnd) // drawn up front: the sequence never depends on what is kept
+      const a = off / r + k * 2 * Math.PI / n + (v[0] - 0.5) * 0.012 / r * 0.8, rr = r + (v[1] - 0.5) * 0.024
+      const x = Math.cos(a) * rr, y = Math.sin(a) * rr, nn = onPlane(x, y), e = squareEdge(nn), edge = Math.max(0, Math.min(1, (rr - (e - 0.7)) / 0.8)) // 0 inside, 1 past the rim
+      if (rr > e && v[2] > Math.pow(Math.max(0, 1 - (rr - e) / 0.35), 1.4)) { if (v[3] < 0.5 && rr < e + 0.35) tuft(x, y, 0.7 + v[4] * 0.5); continue }
+      if (distToCurve(nn, pathDir, 300) * R < 0.28) continue
+      if (v[2] < 0.025 + edge * 0.08) { tuft(x, y, 0.8 + v[4] * 0.6); continue } // a lost tile: grass in the hole
+      const ww = w * (0.9 + v[5] * 0.08), ll = 0.22 * (0.88 + v[6] * 0.08), twist = (v[7] - 0.5) * 0.12
+      let c = WORN[Math.floor(v[8] * WORN.length)].clone()
+      if (v[4] < 0.12) c.lerp(STAIN, 0.35); c.lerp(MOSS, edge * edge * 0.55 * (0.4 + v[3] * 0.6)); c.multiplyScalar(0.96 + v[3] * 0.06)
+      const sink = -0.012 - edge * 0.014 - v[3] * 0.004 // the outer tiles sit down into the turf
+      const pieces = v[4] > 0.92 ? [[-0.26, 0.47], [0.25, 0.48]] : [[0, 1]] // cracked in two
+      for (const [s, f] of pieces) {
+        const t = onPlane(x + Math.cos(a) * 0.01, y + Math.sin(a) * 0.01).sub(nn), b = place(nn, 0, 0).q
+        const x0 = new THREE.Vector3(1, 0, 0).applyQuaternion(b), z0 = new THREE.Vector3(0, 0, 1).applyQuaternion(b)
+        const ta = a + Math.PI / 2 // along the ring
+        const px = x + Math.cos(ta) * s * ww, py = y + Math.sin(ta) * s * ww, pn = onPlane(px, py)
+        const pl = place(pn, sink, Math.atan2(t.dot(x0), t.dot(z0)) + twist + (pieces.length > 1 ? s * 0.15 : 0))
+        up.copy(pn).normalize(); ax.set(rnd() - 0.5, 0, rnd() - 0.5).normalize().applyQuaternion(pl.q); tq.setFromAxisAngle(ax, (0.01 + edge * 0.05) * rnd()) // a little rocked
+        pl.q.premultiply(tq)
+        tiles.push({ pos: pl.pos, q: pl.q, sx: ww * f - 0.02, sy: 0.03, sz: ll, c })
+      }
+      if (edge > 0.3 && v[6] < edge * 0.45) tuft(x + Math.cos(a + 1.6) * ww * 0.5, y + Math.sin(a + 1.6) * ww * 0.5, 0.5 + v[5] * 0.4) // grass at the joints near the rim
+      else if (v[6] < 0.04) tuft(x + Math.cos(a + 1.6) * ww * 0.5, y + Math.sin(a + 1.6) * ww * 0.5, 0.4) // the odd weed inside
+    }
+  }
+  return { tiles, tufts }
+}

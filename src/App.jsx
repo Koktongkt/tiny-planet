@@ -126,7 +126,10 @@ function wornAt(v) {
 const _wv = new THREE.Vector3(), _wv2 = new THREE.Vector3()
 // the square's ground: full tamped earth to SQUARE_R, then a ragged fade into the grass (low-frequency wobble so the edge
 // reads as worn, not drawn as a circle)
-function squareEarth(v) { const sd = v.angleTo(SQUARE_C) * R; if (sd > SQUARE_R + SQUARE_FADE + 0.3) return 0; const e = squareEdge(v); return sd < e ? 1 : Math.max(0, 1 - (sd - e) / SQUARE_FADE) }
+const SQ_WORN = q.get('tiles') === 'worn' // draft: the grass creeps in between the outer tiles and in patches inside
+function squareEarth(v) { const sd = v.angleTo(SQUARE_C) * R; if (sd > SQUARE_R + SQUARE_FADE + 0.3) return 0; const e = squareEdge(v)
+  if (SQ_WORN) return Math.max(0, Math.min(1, (e - 0.05 - sd) / 0.7)) * (1 - 0.75 * Math.max(0, Math.sin(v.x * 61 + v.y * 23) * Math.sin(v.z * 57 - v.x * 31) - 0.25) / 0.75)
+  return sd < e ? 1 : Math.max(0, 1 - (sd - e) / SQUARE_FADE) }
 // look A (2026-11-25 spec): one welded mesh, smooth on grass and faceted on rock, warm greens from her yard, shaded with
 // the props' warm ramp (same bytes as RAMP in props/kit.js, copied so kit.js stays out of the startup chunk)
 const WARM_RAMP = (() => { const t = new THREE.DataTexture(new Uint8Array([196, 150, 140, 255, 236, 212, 196, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t })()
