@@ -4,12 +4,13 @@
 // path never downloads it.
 //
 // A spot is placed in a house's frame (village.js onHouse: world units, +x right as you face that house's door,
-// +z out of its door): { kind, near (HOUSES index), x, z, yaw (radians, 0 = facing the same way as that house) }.
-// Add more spots to this list to drop more houses; `kind` picks the builder (VILLAGE_HOUSE_KINDS in VillageHouses.jsx).
+// +z out of its door): { kind (a style id: props/houses/styles.js), near (HOUSES index), x, z, yaw (radians,
+// 0 = facing the same way as that house), cam: optional [x, z, height] of its vh-<kind> review camera, in its own frame }. Add a spot to drop a house; add a style to make a new kind of house.
 import * as THREE from 'three'
 import { R, height } from '../world.js'
 import { HB, onHouse } from './village.js'
 import { HOME_S } from '../home/yard.js'
+import { HOUSE_STYLES, houseRadius, houseChimneyTop } from '../props/houses/styles.js' // plain data, no geometry
 
 export const VILLAGE_HOUSES_DEV = 'village-houses'
 
@@ -18,16 +19,18 @@ export function villageHousesEnabled(search = '') {
   return !!v && v.split(',').includes(VILLAGE_HOUSES_DEV)
 }
 
-// the first one: the teal flower-box cottage, just outside her yard fence past the crop beds (her left as she walks
-// out of her gate), on the flat clear of the path, the stream and the square's houses; its door turned toward her gate
-
+// DRAFT row (KT: keep them draft assets for now): a small cluster just outside her yard fence on her left as she walks
+// out of the gate, past the crop beds, on the flat clear of the path, the stream and the square's houses, each door
+// turned in toward her gate. Spots found with a clearance sweep (water, bridges, path, square, lamps, slope).
 export const VILLAGE_HOUSE_SPOTS = [
-  { kind: 'tealHouse', near: 0, x: -3.1, z: 1.0, yaw: 0.7 },
+  { kind: 'teal-flowerbox', near: 0, x: -3.1, z: 1.0, yaw: 0.7 },
+  { kind: 'terracotta-lantern', near: 0, x: -4.45, z: -0.15, yaw: 1.55, cam: [1.3, 2.7, 1.2] },
+  { kind: 'dustyrose-laundry', near: 0, x: -3.5, z: -2.0, yaw: 0.8, cam: [1.0, 2.2, 1.25] },
 ]
 // collider radius per kind (world units, at HOME_S): the walls + plinth, so she walks round it, not through it
-export const VILLAGE_HOUSE_R = { tealHouse: 0.62 }
-// chimney top per kind (room units, the prop's own frame: props/items/tealHouse.js), for the village smoke
-export const VILLAGE_HOUSE_CHIMNEY = { tealHouse: [-0.22, 1.045, -0.12] }
+export const VILLAGE_HOUSE_R = Object.fromEntries(Object.keys(HOUSE_STYLES).map(id => [id, houseRadius(id, HOME_S)]))
+// chimney top per kind (room units, the house's own frame), for the village smoke
+export const VILLAGE_HOUSE_CHIMNEY = Object.fromEntries(Object.keys(HOUSE_STYLES).map(id => [id, houseChimneyTop(id)]).filter(e => e[1]))
 const LIFT = -0.025 // sink the plinth a touch so its downhill edge never floats on the slope
 
 // a spot (house frame x, z, yaw) -> planet-local position + orientation, upright on the ground there
@@ -51,14 +54,19 @@ export function villageHouseSpots(search = '') {
 }
 
 // review cameras for ?view=zone&z=... (App.jsx merges these into its zone views; {} unless the flag is on):
-//   vh-pair  her cottage and the first new house together, from above the path
-//   vh-front the first new house, front three-quarter      vh-side  its gable window + flower box side
+//   vh-pair  her cottage and the first new house together, from above the path   vh-row  the whole draft cluster
+//   vh-front the first house, front three-quarter   vh-side  its gable window + flower box side
+//   vh-<style id>  a front three-quarter close-up of that house (vh-terracotta-lantern, vh-dustyrose-laundry, ...)
 export function villageHouseViews(search) {
-  const s = villageHouseSpots(search)[0]; if (!s) return {}
-  const c = Math.cos(s.yaw), sn = Math.sin(s.yaw), at = (lx, lz) => onHouse(s.near, s.x + lx * c + lz * sn, s.z - lx * sn + lz * c)
-  return {
+  const spots = villageHouseSpots(search), s = spots[0]; if (!s) return {}
+  const around = (sp) => { const c = Math.cos(sp.yaw), sn = Math.sin(sp.yaw); return (lx, lz) => onHouse(sp.near, sp.x + lx * c + lz * sn, sp.z - lx * sn + lz * c) }
+  const at = around(s), mx = spots.reduce((a, p) => a + p.x, 0) / spots.length, mz = spots.reduce((a, p) => a + p.z, 0) / spots.length
+  const v = {
     'vh-pair': { cam: onHouse(s.near, s.x * 0.45, 4.6), ch: 3.0, look: onHouse(s.near, s.x * 0.5, 0.3), lh: 0.2 },
+    'vh-row': { cam: onHouse(s.near, mx + 4.2, mz + 2.6), ch: 3.4, look: onHouse(s.near, mx - 0.3, mz), lh: 0.2 },
     'vh-front': { cam: at(-0.75, 2.6), ch: 1.0, look: at(0.05, 0), lh: 0.55 },
     'vh-side': { cam: at(2.5, 0.9), ch: 0.95, look: at(0.1, 0), lh: 0.55 },
   }
+  for (const sp of spots) { const a = around(sp), [cx, cz, ch] = sp.cam || [-1.1, 2.6, 1.05]; v['vh-' + sp.kind] = { cam: a(cx, cz), ch, look: a(0.05, 0), lh: 0.5 } }
+  return v
 }

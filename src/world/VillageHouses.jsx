@@ -1,17 +1,16 @@
 // The new village houses (dev: ?dev=village-houses), a lazy chunk of their own. Each spot (world/villageHouses.js)
-// is one baked catalog prop (props/items/tealHouse.js: 1 toon mesh + 1 outline hull + 1 contact shadow), stood
-// upright on the real ground at HOME_S like her cottage (frames: villageHouses.js spotFrame), geometry shared between copies of the same kind.
+// is one baked house from the house framework (props/houses/buildHouse.js: 1 toon mesh + 1 outline hull + 1 contact
+// shadow), stood upright on the real ground at HOME_S like her cottage, geometry shared between copies of one style.
 import React, { useMemo } from 'react'
 import { spotFrame } from './villageHouses.js'
-import { buildTealHouse } from '../props/items/tealHouse.js'
+import { buildHouse } from '../props/houses/buildHouse.js'
 
-export const VILLAGE_HOUSE_KINDS = { tealHouse: buildTealHouse }
 function VillageHouse({ s }) {
-  const { obj, f } = useMemo(() => { const f = spotFrame(s), obj = VILLAGE_HOUSE_KINDS[s.kind](); obj.scale.setScalar(f.s); return { obj, f } }, [])
+  const { obj, f } = useMemo(() => { const f = spotFrame(s); return { obj: buildHouse(s.kind, { scale: f.s }), f } }, [])
   return <group position={f.pos} quaternion={f.q}><primitive object={obj} /></group>
 }
 
 export default function VillageHouses({ spots }) {
-  if (typeof window !== 'undefined') { window.__tealHouse = spots.length; window.__villageHouses = spots.map(s => spotFrame(s).n) } // for review shots / probes
+  if (typeof window !== 'undefined') { window.__tealHouse = spots.length; window.__villageHouses = spots.map(s => s.kind) } // for review shots / probes
   return <>{spots.map((s, i) => <VillageHouse key={i} s={s} />)}</>
 }

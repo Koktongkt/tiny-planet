@@ -7,7 +7,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 import { CATALOG } from './index.js'
 import './items/exterior.js'
-import './items/tealHouse.js'
+import './houses/buildHouse.js' // village house styles: ?id=house-<style id>
 import '../art/vegetation/recipes.js'
 import '../art/trees/recipes.js'
 import { Prop } from './Prop.jsx'
@@ -24,7 +24,7 @@ function Cam() {
   const cam = useThree(s => s.camera)
   useEffect(() => {
     if (ONE === 'cottage' && ROOF) { cam.position.set(0, 2.08, 1.38); cam.lookAt(0, 1.32, 0) }
-    else if (ONE === 'tealHouse' && !HER) { const v = q.get('view'); if (v === 'door') { cam.position.set(-0.25, 0.75, 1.6); cam.lookAt(-0.05, 0.32, 0.3) } else { cam.position.set(0, 2.1, 4.6); cam.lookAt(0, 0.68, 0) } }
+    else if (ONE && ONE.startsWith('house-') && !HER) { const v = q.get('view'); if (v === 'door') { cam.position.set(-0.25, 0.75, 1.6); cam.lookAt(-0.05, 0.32, 0.3) } else { cam.position.set(0, 2.3, 5.6); cam.lookAt(0, 0.5, 0) } }
     else if (ONE === 'cottage' && !HER) { cam.position.set(0, 1.9, 5.65); cam.lookAt(0, 0.75, 0) }
     else if (ONE === 'roofBird') { cam.position.set(0, 0.24, 0.72); cam.lookAt(0, 0.10, 0) }
     else if (ONE === 'roofNest') { cam.position.set(0, 0.60, 1.05); cam.lookAt(0, BIRD ? 0.12 : 0.045, 0) }
