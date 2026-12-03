@@ -1,7 +1,6 @@
-// Village houses are pure catalog assets (props/houses). The shipped game does not import, place, collide
-// with or smoke them: App.jsx is unchanged, and there is no world placement module. Review one in the dev
-// studio at /propstudio.html?id=house-<id>&her=0 (studio.jsx is not a production build input).
-// Every style builds within the per-house triangle and draw-call budget.
+// Village houses are catalog assets (props/houses). The game places only the market square's three cottages, through the
+// lazy world/Square.jsx chunk, so the house kit never reaches the startup chunk. Review one in the dev studio at
+// /propstudio.html?id=house-<id>&her=0.
 import './_dom-stub.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -10,16 +9,16 @@ import { HOUSE_STYLES, houseRadius, houseChimneyTop } from '../../src/props/hous
 
 const src = (p) => fs.readFileSync(new URL('../../src/' + p, import.meta.url), 'utf8')
 
-test('the shipped game never imports the house assets', () => {
+test('the house kit loads only in the lazy market-square chunk', () => {
   const app = src('App.jsx')
-  for (const needle of ['villageHouses', 'VillageHouses', 'buildHouse', 'tealHouse', 'VH_SPOTS', 'village-houses']) {
-    assert.equal(app.includes(needle), false, 'App.jsx mentions ' + needle)
-  }
+  for (const needle of ['buildHouse', 'tealHouse', 'props/houses/buildHouse']) assert.equal(app.includes(needle), false, 'App.jsx mentions ' + needle)
+  assert.match(app, /lazy\(\(\) => import\('\.\/world\/Square\.jsx'\)\)/) // the square's art is a lazy chunk
+  assert.equal(/^import .*Square\.jsx/m.test(app), false)
+  assert.equal(app.includes('props/houses/'), false) // not even the style data
+  assert.match(src('world/Square.jsx'), /props\/houses\/buildHouse\.js/)
   assert.equal(src('props/index.js').includes('houses/'), false) // not on the prop kit's startup imports
   assert.equal(/import .*(three|kit)/.test(src('props/houses/styles.js')), false) // styles are data, no geometry
-  assert.match(src('props/studio.jsx'), /houses\/buildHouse\.js/) // review path only
-  const world = fs.readdirSync(new URL('../../src/world/', import.meta.url)).map(n => n.toLowerCase())
-  assert.equal(world.some(n => n.includes('villagehouse')), false)
+  assert.match(src('props/studio.jsx'), /houses\/buildHouse\.js/) // still reviewable in the studio
 })
 
 test('every house style builds as one light baked prop (3 draw calls, under the triangle budget)', async () => {

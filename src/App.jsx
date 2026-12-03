@@ -67,7 +67,8 @@ import { PRESET, fixed, rot, ROT_A0, DAY_SEC } from './time/clock.js'
 import { fxPasses, nightFromPhase } from './fx.js'
 import { paceFrame, stampActive } from './framePace.js'
 import { butterflyAngle, butterflyFrame } from './butterflies.js'
-import { VILLAGE, MILLS, HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, STAIR } from './world/village.js'
+import { VILLAGE, MILLS, HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, STAIR, CATALOG_HOUSES, houseSpin } from './world/village.js'
+import { SQUARE_C, SQUARE_R, SQUARE_FADE, SLOTS, PENDING, inSquare, squareEdge } from './world/square.js'
 import { OLD_WORLD } from './world/flag.js'
 import { useLook } from './world/useLook.js'
 import { SHORE_FINE } from './world/shoreSetting.js'
@@ -117,18 +118,20 @@ const _wx = new THREE.Vector3(), _wy = new THREE.Vector3(), _wz = new THREE.Vect
 let WORN = null
 function wornAt(v) {
   if (!WORN) { WORN = []; const pts = []; for (let i = 0; i < 600; i++) pts.push(pathDir(i / 600 * Math.PI * 2).normalize())
-    HOUSES.forEach((h, i) => { const a = onHouse(i, 0, 0.42); let best = pts[0]; for (const p of pts) if (p.distanceTo(a) < best.distanceTo(a)) best = p; if (best.angleTo(a) * R < 2.2) WORN.push([a, best]) }) }
+    HOUSES.forEach((h, i) => { if (CATALOG_HOUSES[i]) return; const a = onHouse(i, 0, 0.42); let best = pts[0]; for (const p of pts) if (p.distanceTo(a) < best.distanceTo(a)) best = p; if (best.angleTo(a) * R < 2.2) WORN.push([a, best]) }) }
   let w = 0; const nz = 0.75 + 0.25 * Math.sin(v.x * 140 + v.y * 60) * Math.sin(v.z * 120)
   for (const [a, b] of WORN) { const ab = _wv.copy(b).sub(a), t = Math.max(0, Math.min(1, _wv2.copy(v).sub(a).dot(ab) / ab.lengthSq())), d = _wv2.copy(a).addScaledVector(ab, t).distanceTo(v) * R; const hw = 0.075 * (1 - 0.3 * Math.sin(t * 9)); if (d < hw * 1.8) w = Math.max(w, (1 - d / (hw * 1.8)) * 1.2 * nz) }
-  const sd = v.distanceTo(VILLAGE) * R; if (sd < 0.75) w = Math.max(w, Math.min(1, (0.75 - sd) / 0.3) * 0.62 * nz)
   return w
 }
 const _wv = new THREE.Vector3(), _wv2 = new THREE.Vector3()
+// the square's ground: full tamped earth to SQUARE_R, then a ragged fade into the grass (low-frequency wobble so the edge
+// reads as worn, not drawn as a circle)
+function squareEarth(v) { const sd = v.angleTo(SQUARE_C) * R; if (sd > SQUARE_R + SQUARE_FADE + 0.3) return 0; const e = squareEdge(v); return sd < e ? 1 : Math.max(0, 1 - (sd - e) / SQUARE_FADE) }
 // look A (2026-11-25 spec): one welded mesh, smooth on grass and faceted on rock, warm greens from her yard, shaded with
 // the props' warm ramp (same bytes as RAMP in props/kit.js, copied so kit.js stays out of the startup chunk)
 const WARM_RAMP = (() => { const t = new THREE.DataTexture(new Uint8Array([196, 150, 140, 255, 236, 212, 196, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t })()
 function groundPaint(grassColour) {
-  const sand = C('#d9bf86'), bank = C('#6aa95a'), worn = C('#c7cf86'), soil = C('#c08552'), bed = C('#4e7f7a')
+  const sand = C('#d9bf86'), sqEarth = C('#dcc493'), bank = C('#6aa95a'), worn = C('#c7cf86'), soil = C('#c08552'), bed = C('#4e7f7a')
   return (v, tmp, h) => {
     grassColour(v, tmp, h)
     const sn = streamNear(v), gap = sn.d - sn.half
@@ -136,6 +139,7 @@ function groundPaint(grassColour) {
     const dp = distToCurve(v, pathDir, 300); if (dp < 0.05 * K) tmp.lerp(sand, 0.8 * (1 - dp / (0.05 * K)))
     if (dp < 0.1 * K && dp >= 0.05 * K) tmp.lerp(worn, 0.35 * (1 - (dp - 0.05 * K) / (0.05 * K)) * (0.6 + 0.4 * Math.sin(v.x * 90 + v.z * 70)))
     { const wd = wornAt(v); if (wd > 0) tmp.lerp(wd > 0.55 ? sand : worn, Math.min(0.75, wd)) }
+    { const se = squareEarth(v); if (se > 0) tmp.lerp(sqEarth, 0.88 * se * (0.85 + 0.15 * Math.sin(v.x * 210 + v.z * 170))) } // the market square's tamped earth, under the cobbles (world/Square.jsx)
     zoneColour(v, tmp)
   }
 }
@@ -196,8 +200,8 @@ const MailboxLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: 
 function VegPatch({ i }) {
   const n = onHouse(i, 0.05, -0.75)
   const { pickets, cabb, carrots } = useMemo(() => {
-    const p0 = place(n, 0, i * 1.3), pickets = [], cabb = [], carrots = []
-    const at = (x, z, lift, s) => { const d = p0.pos.clone().add(new THREE.Vector3(x, 0, z).applyQuaternion(p0.q)).normalize(); return { ...place(d, lift, i * 1.3), s } }
+    const p0 = place(n, 0, houseSpin(i)), pickets = [], cabb = [], carrots = []
+    const at = (x, z, lift, s) => { const d = p0.pos.clone().add(new THREE.Vector3(x, 0, z).applyQuaternion(p0.q)).normalize(); return { ...place(d, lift, houseSpin(i)), s } }
     for (let k = 0; k <= 12; k++) { const x = -0.36 + k * 0.06; pickets.push(at(x, -0.24, 0, 1), at(x, 0.24, 0, 1)) }
     for (let k = 1; k < 8; k++) { const z = -0.24 + k * 0.06; pickets.push(at(-0.36, z, 0, 1), at(0.36, z, 0, 1)) }
     for (let r = 0; r < 3; r++) for (let k = 0; k < 5; k++) (r === 1 ? carrots : cabb).push(at(-0.24 + k * 0.12, -0.12 + r * 0.12, r === 1 ? 0.03 : 0.035, 0.8 + rnd() * 0.4))
@@ -205,7 +209,7 @@ function VegPatch({ i }) {
   }, [])
   const geos = useMemo(() => { const pk = new THREE.BoxGeometry(0.018, 0.12, 0.012); pk.translate(0, 0.06, 0); const cb = new THREE.IcosahedronGeometry(0.035, 1); cb.scale(1, 0.8, 1); const ct = new THREE.ConeGeometry(0.018, 0.05, 6); ct.translate(0, 0.02, 0); return { pk, cb, ct } }, [])
   return <>
-    <Surface n={n} lift={0.0} spin={i * 1.3}><mesh position={[0, 0.012, 0]} material={DM.soil}><boxGeometry args={[0.66, 0.03, 0.42]} /></mesh></Surface>
+    <Surface n={n} lift={0.0} spin={houseSpin(i)}><mesh position={[0, 0.012, 0]} material={DM.soil}><boxGeometry args={[0.66, 0.03, 0.42]} /></mesh></Surface>
     <Instanced items={pickets} geo={geos.pk} mat={DM.fence} />
     <Instanced items={cabb} geo={geos.cb} mat={DM.cabbage} />
     <Instanced items={carrots} geo={geos.ct} mat={DM.cabbage} />
@@ -227,12 +231,12 @@ const houseVariant = (i) => { const k = `${i % 3}|${i % 2}|${i % 4}`; let g = HG
 const HM = { shell: paint(toon('#ffffff', { vertexColors: true }), 0.1, true, 6), detail: paint(toon('#ffffff', { vertexColors: true }), 0.12, false, 9) }
 const HOUSE_LIFT = -0.02
 function Moss() { // moss cushions on the tile rows (follow the roof slope) and at the wall foot
-  const items = useMemo(() => { const a = []; HOUSES.forEach((hn, i) => { if (i === 0) return; const w = 0.55 + (i % 3) * 0.1, tall = i % 2 ? 0.55 : 0.45, half = 0.335, ridge = tall + 0.31, eave = tall - 0.015, ang = Math.atan2(ridge - eave, half), p = place(hn, HOUSE_LIFT, i * 1.3)
+  const items = useMemo(() => { const a = []; HOUSES.forEach((hn, i) => { if (i === 0 || CATALOG_HOUSES[i]) return; const w = 0.55 + (i % 3) * 0.1, tall = i % 2 ? 0.55 : 0.45, half = 0.335, ridge = tall + 0.31, eave = tall - 0.015, ang = Math.atan2(ridge - eave, half), p = place(hn, HOUSE_LIFT, i * 1.3)
     ;[[-0.3, 0.72, 1], [0.22, 0.86, 1], [0.05, 0.62, -1], [-0.18, 0.9, -1]].forEach(([x, u, sd], k) => { if ((i + k) % 3 === 2) return; const pos = p.pos.clone().add(new THREE.Vector3(x * w, ridge - (ridge - eave) * u + 0.03 + k * 0.002, sd * half * u).applyQuaternion(p.q)); a.push({ pos, q: p.q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(sd * ang, 0, 0))).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rnd() * 6, 0))), s: 0.6 + rnd() * 0.5, c: C('#7fae5f').lerp(CC('#a8c86a'), rnd()) }) }) }); return a }, [])
   const geo = useMemo(() => { const g = new THREE.IcosahedronGeometry(0.06, 1); g.scale(1, 0.3, 0.8); return g }, [])
   return <Instanced items={items} geo={geo} mat={useMemo(() => toon('#ffffff'), [])} />
 }
-const CHIMNEYS = HOUSES.map((hn, i) => { const p = place(hn, HOUSE_LIFT, i * 1.3), c = i === 0 ? new THREE.Vector3(...CHIMNEY_TOP) : houseVariant(i).chimney; return { top: p.pos.clone().add(c.clone().applyQuaternion(p.q)), up: p.n } })
+const CHIMNEYS = HOUSES.map((hn, i) => { if (CATALOG_HOUSES[i]) return null /* the square's cottages smoke in world/Square.jsx */; const p = place(hn, HOUSE_LIFT, houseSpin(i)), c = i === 0 ? new THREE.Vector3(...CHIMNEY_TOP) : houseVariant(i).chimney; return { top: p.pos.clone().add(c.clone().applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
 const FZ = { k: 0, side: 1 }, FZ_ACTS = { water: 0.7 } // tool-camera blend (see the follow camera)
 const SmokeLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Smoke }))) // r7-ship: lazy (startup budget)
 
@@ -287,7 +291,7 @@ function Details() {
   return <>
     {<Suspense fallback={null}>{BRIDGES.map((b, i) => <BridgeLazy key={i} b={b} Basis={Basis} DM={DM} />)}</Suspense>}
     <Suspense fallback={null}><LaundryLazy Basis={Basis} DM={DM} SPOTS={SPOTS} /><CatLazy Basis={Basis} DM={DM} SPOTS={SPOTS} /><ShrineLazy Basis={Basis} DM={DM} SPOTS={SPOTS} /></Suspense><Suspense fallback={null}><BusStopLazy DM={DM} SPOTS={SPOTS} /></Suspense><Moss /><Suspense fallback={null}><SmokeLazy DM={DM} CHIMNEYS={CHIMNEYS} /></Suspense><Butterflies /><Seeds /><Wildflowers /><Stones />
-    <Suspense fallback={null}>{[0, 1, 3, 4].map(i => <MailboxLazy key={i} i={i} DM={DM} onHouse={onHouse} at={i === 0 ? YARD.mailbox : null} />)}</Suspense>
+    <Suspense fallback={null}>{[0, 1, 3, 4].map(i => <MailboxLazy key={i} i={i} DM={DM} onHouse={onHouse} spin={houseSpin(i)} at={i === 0 ? YARD.mailbox : CATALOG_HOUSES[i] ? [-0.66, 0.5] : null} />)}</Suspense>
     <VegPatch i={4} /><VegPatch i={5} />
   </>
 }
@@ -300,7 +304,7 @@ for (let i = 0; i < 700 * DENS; i++) { const n = randDir(); const cl = Math.sin(
 for (const A of [TREES, FIRS]) for (let i = A.length - 1; i >= 0; i--) if (A[i].n.angleTo(HOUSES[0]) * R < 2.6) A.splice(i, 1) // her fenced yard stays clear
 const HOME_RS = R + height(HOUSES[0]) // the ground's radius at Home (it sits on a hill): yard sizes in world units -> angles
 // today's colliders (old trees): the gathering spots are laid out against these, so they never move (World.jsx layout)
-const OLD_COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : 0.085 * K })), ...yardColliders().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...[...TREES, ...FIRS].map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS]
+const OLD_COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...[...TREES, ...FIRS].map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS]
 const spotBlocked = (n) => OLD_COLLIDERS.some(c => n.angleTo(c.n) < c.r + 0.012) || streamDist(n) < 0.07 * K || distToCurve(n, pathDir, 140) < 0.035 * K || HOUSES.some(h => h.angleTo(n) < 0.14 * K)
 // the house-style trees, placed by region with their own seed (world/treeLayer.js), kept off every gathering spot (laid
 // out here exactly as World.jsx will: same blocked test, her spawn as the showcase direction)
@@ -310,10 +314,10 @@ const WILD = TREES_OLD ? null : (() => {
   return buildTrees({ seed: 20261130, R, around, targetCount: TREES.length + FIRS.length,
     regions: REGIONS.map(g => ({ id: g.id, c: zc(g.id), r: g.r })),
     ok: (n) => !busy(n) && !onBridge(n) && !HOUSES.some(h => h.angleTo(n) < 0.9 / R) /* crowns clear of roofs */, avoid: spots.map(sp => sp.n), avoidR: 0.6 / R, camphors: CAMPHORS.map(c => c.n),
-    keepOut: [{ c: HOUSES[0], r: 2.6 / R }, { c: zc('peak'), r: peak.r * 0.3 }, { c: VILLAGE.clone().normalize(), r: 0.3 / R },
+    keepOut: [{ c: HOUSES[0], r: 2.6 / R }, { c: zc('peak'), r: peak.r * 0.3 }, { c: SQUARE_C, r: (SQUARE_R + 0.6) / R }, ...PENDING.filter(s => s.kind === 'house' || s.kind === 'building').map(s => ({ c: s.n, r: (s.r + 0.45) / R })), // the market square and its house slots
       ...OPEN_PLOTS.map(o => ({ c: dir(o.lat, o.lon), r: o.r }))] })
 })()
-const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...(NEWCHAR ? BAKERY_TABLES.flatMap(t => [-1, 0, 1].map(k => ({ n: t.n.clone().addScaledVector(t.side, k * TABLE_HW * 0.55 / R).normalize(), r: TABLE_R }))) : [])] // three circles along each table: the ends too
+const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...(NEWCHAR ? BAKERY_TABLES.flatMap(t => [-1, 0, 1].map(k => ({ n: t.n.clone().addScaledVector(t.side, k * TABLE_HW * 0.55 / R).normalize(), r: TABLE_R }))) : [])] // three circles along each table: the ends too
 const _setupHome = () => setupHome({ colliders: COLLIDERS, P, homeN: HOUSES[0], doorN: onHouse(0, 0, YARD.doorZ), outN: onHouse(0, 0, YARD.outZ) })
 function Vegetation() {
   const { grass, flowers } = useMemo(() => {
@@ -368,16 +372,16 @@ function WildTrees() { return <>{TREE_IDS.filter(id => TREE_ITEMS[id]).map(id =>
 // layered vegetation at the edges (instanced, clustered + LOD): ferns at tree feet, shrubs hugging house walls and
 // path verges, tall grass along the path and stream banks, mossy rocks scattered and on the banks
 const _ev = new THREE.Vector3()
-const vergeOK = (n) => !zoneWet(n) && !onBridge(n) && !HOUSES.some(h => h.distanceTo(n) < 0.075 * K) && !MILLS.some(m => m.distanceTo(n) < 0.07 * K) && distToCurve(n, pathDir, 140) > 0.028 * K && streamDist(n) > 0.045 * K && !zoneBusy(n) && !EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K)
+const vergeOK = (n) => !zoneWet(n) && !onBridge(n) && !HOUSES.some(h => h.distanceTo(n) < 0.075 * K) && !MILLS.some(m => m.distanceTo(n) < 0.07 * K) && distToCurve(n, pathDir, 140) > 0.028 * K && streamDist(n) > 0.045 * K && !zoneBusy(n) && !EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) && !inSquare(n, -0.05)
 const EdgeVegLazy = lazy(() => import('./edgeveg.jsx'))
-function EdgeVeg() { const ok = useIdleSlot(-1, 'edgeveg'); return ok ? <Suspense fallback={null}><EdgeVegLazy W={{ TREES, FIRS, HOUSES, onHouse, vergeOK, busy, DENS, TOUCH }} /><BootMark name="edgeveg" /></Suspense> : null }
+function EdgeVeg() { const ok = useIdleSlot(-1, 'edgeveg'); return ok ? <Suspense fallback={null}><EdgeVegLazy W={{ TREES, FIRS, HOUSES, onHouse, vergeOK, busy, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="edgeveg" /></Suspense> : null }
 // the house-style vegetation layer (world/VegLayer.jsx): every wild plant, placed with its own seed
 const VegLayerLazy = lazy(() => import('./world/VegLayer.jsx'))
 const HOME_YARD_R = 2.4 // her fenced yard (YARD.fence: an oval ~2.0 x 1.6 round a centre 0.3 off the house) stays clear
 const vegClear = (() => { const beds = gardenBedNs(HOUSES[0], height); return (n) => !zoneWet(n) && !onBridge(n) && !underWater(n) && streamDist(n) >= 0.05 * K && distToCurve(n, pathDir, 90) >= 0.045 * K
-  && n.angleTo(HOUSES[0]) * HOME_RS > HOME_YARD_R && !beds.some(b => b.angleTo(n) < 0.2 / R) })()
+  && n.angleTo(HOUSES[0]) * HOME_RS > HOME_YARD_R && !beds.some(b => b.angleTo(n) < 0.2 / R) && !inSquare(n, -0.05) /* grass creeps back in over the square's fade band */ })()
 const vegSolid = (n) => HOUSES.some(h => h.distanceTo(n) < 0.085 * K) || MILLS.some(m => m.distanceTo(n) < 0.07 * K) || zoneBusy(n) || EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) // inside a house, mill or zone prop
-function VegLayer() { const ok = useIdleSlot(-1, 'veg'); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ TREES: TREES_OLD ? TREES : WILD.wild, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH }} /><BootMark name="veg" /></Suspense> : null }
+function VegLayer() { const ok = useIdleSlot(-1, 'veg'); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ TREES: TREES_OLD ? TREES : WILD.wild, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="veg" /></Suspense> : null }
 // warm window light spilling onto the grass around each cottage at night: one additive decal per house, no real light
 const SPILL = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 18, 64, 64, 64)
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128)
@@ -512,7 +516,8 @@ function Bench() {
     for (const z of [-0.07, -0.03, 0.01]) add(0.42, 0.016, 0.036, 0, BENCH_Y, z, '#a8744c')
     for (const y of [0.17, 0.215]) add(0.42, 0.034, 0.014, 0, y, -0.095 - (y - 0.17) * 0.12, '#9a6a44')
     return mergeGeometries(parts) }, [])
-  return <Basis n={BENCH.n} fwd={BENCH.fwd}><mesh geometry={geo} material={useMemo(() => paint(toon('#ffffff', { vertexColors: true }), 0.15, false, 9), [])}><Outlines thickness={0.006} color={INK} /></mesh></Basis>
+  const mat = useMemo(() => paint(toon('#ffffff', { vertexColors: true }), 0.15, false, 9), [])
+  return [[BENCH.n, BENCH.fwd], [SLOTS.bench2.n, SLOTS.bench2.fwd]].map(([n, fwd], i) => <Basis key={i} n={n} fwd={fwd}><mesh geometry={geo} material={mat}><Outlines thickness={0.006} color={INK} /></mesh></Basis>) // the square's two benches face the well
 }
 const BENCH_Y = 0.104
 // the baker's two tables in the square (kneading by the oven, bread for sale at the stall), on the square side of her spots
@@ -663,7 +668,8 @@ const OLD_VIEWS = (() => { const HB_LOOK = around(Zc.harbour, 0.29, 2.3); return
 // the reworked layout: each view frames its region from the registry (bearings: around()'s, 0 east / pi/2 north)
 const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg('harbour'), 0.27, 1.75), ST = STAIR.steps, TR_C = TRESTLE && railDir(TRESTLE.lonC), POOL = zv(region('cliff')).lerp(rg('terraces'), 0.45), HR_CAM = dir(-0.62, 1.45)
   return {
-    'square': { cam: around(VILLAGE, 2.4 / R, 0.1), ch: 1.3, look: VILLAGE, lh: 0.2 }, // from over the river by the bridge, her home beyond
+    'square': { cam: around(VILLAGE, 4.4 / R, 1.85), ch: 2.6, look: around(VILLAGE, 0.4 / R, 4.71), lh: 0.0 }, // the market square from over her front gate: the well, stalls and cottages, the river beyond
+    'square-top': { cam: around(VILLAGE, 0.6 / R, 1.6), ch: 7.5, look: VILLAGE, lh: 0.0 }, // straight down on the market square (layout check)
     'harbour-people': { cam: around(HB_LOOK, 1.7 / R, 0.2), ch: 0.75, look: HB_LOOK, lh: 0.2 }, // the bay's north shore (pier walkers)
     'lake-waterfall': { cam: around(rg('lake'), 0.36, 4.4), ch: 3.2, look: rg('lake').lerp(rg('cliff'), 0.62), lh: 0.4 }, // up the river from below the lake to the falls
     'terraces-train': { cam: around(rg('terraces'), 0.36, -1.0), ch: 2.8, look: rg('terraces').lerp(POOL, 0.5), lh: 0.5 }, // (key kept for shoot.mjs / the README) the terraces stepping down under the waterfall, where the water mill will go
@@ -783,6 +789,9 @@ window.__player = P
 function DeferredZones() { return useIdleSlot(-1) ? <Zones /> : null }
 // look A shore kit (grass lip, foam beads, ink waterline): new world only, after the first frame
 const ShoreKitLazy = lazy(() => import('./world/ShoreKit.jsx'))
+// the market square (world/Square.jsx, lazy: the village-house kit stays out of the startup chunk): its catalog cottages,
+// the cobbles and, under ?dev=square, the footprints of the slots still waiting for their assets
+const SquareLazy = lazy(() => import('./world/Square.jsx'))
 function DeferredShore() { return useIdleSlot(-1, 'shore') ? <Suspense fallback={null}><ShoreKitLazy /><BootMark name="shore" /></Suspense> : null }
 // The world mounts in a few slices (one per task) so the loader keeps animating while React builds ~3k objects.
 // Same tree, same order: later slices just appear a few frames later, all before shaders compile and the first frame.
@@ -797,7 +806,8 @@ function Planet() {
   const onDown = (e) => { if (VIEW.mode !== 'follow' || TALK.open) return; e.stopPropagation(); const l = planetRef.current.worldToLocal(e.point.clone()).normalize(); onTap(e.nativeEvent || e, () => { P.target = l }) }
   return <group rotation={[0.35, 0, 0]}><group ref={el => planetRef.current = el} onPointerDown={onDown}>
     <Ground /><Suspense fallback={null}><PathLazy /><StreamLazy /></Suspense>{k >= 2 && <Vegetation />}
-    {k >= 2 && HOUSES.map((n, i) => i === 0 ? <HomeHouse key={i} n={n} /> : <House key={i} n={n} i={i} />)}
+    {k >= 2 && HOUSES.map((n, i) => i === 0 ? <HomeHouse key={i} n={n} /> : CATALOG_HOUSES[i] ? null : <House key={i} n={n} i={i} />)}
+    {k >= 2 && !OLD_WORLD && <Suspense fallback={null}><SquareLazy DM={DM} /></Suspense>}
     {k >= 2 && MILLS.map((n, i) => <Windmill key={i} n={n} i={i} />)}
     {k >= 2 && LAMPS.map((n, i) => <Lamp key={i} n={n} i={i} />)}
     {k >= 3 && !q.has('novill') && (NEWCHAR ? NEW_WALKERS : WALKERS).map((w, i) => <Walker key={i} w={w} i={i} />)}

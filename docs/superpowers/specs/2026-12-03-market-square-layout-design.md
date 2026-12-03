@@ -29,11 +29,12 @@ Layout, all facing the well:
 
 - Centre: the well, with a flower ring.
 - Inner ring (d about 1.6–1.75): Kiko's Bakery (NW, the first stall seen from her gate), Daikichi's Noodle Cart
-  (NE, toward the bridge), Oharu's Fish Stall (E, river side), Fuku's Seed Stall (W, nearest her garden), and a
-  spare booth (SE).
-- South rim: Shizuka's Tea House (d 2.55) with a parasol and low table in front.
+  (NE, toward the bridge), Oharu's Fish Stall (E, river side), Fuku's Seed Stall (W, nearest her garden), and the
+  General store (SE).
+- South rim: Shizuka's Tea House (d 2.55) as a front with an outdoor seat (a parasol and low table) for now.
+  Making it a building she can walk into can come later.
 - Outer ring (d about 3.2–3.45): the built catalog cottages `teal-flowerbox`, `terracotta-lantern` and
-  `dustyrose-laundry`, plus two future slots kept clear for the `roundThatch` and `tower` archetypes.
+  `dustyrose-laundry`, plus three A-frame houses side by side on the west (assets to come; all three different designs are used).
 - Edge: 4 lamp posts, the errands board by the path, the bus stop on the path outside the entrance, 2 benches
   south of the well, a shipping crate, 3 flower barrels, bunting between stalls, and trees behind the houses.
 
@@ -51,14 +52,15 @@ another row.
 | S2 Daikichi's Noodle Cart | 1.75 | 1.06 | 0.5 | 0.08, -2.68 |
 | S3 Oharu's Fish Stall | 1.70 | 6.28 | 0.45 | 0.95, -4.2 |
 | S4 Fuku's Seed Stall | 1.70 | 3.18 | 0.45 | -2.55, -4.2 |
-| S5 Spare booth | 1.72 | 5.48 | 0.4 | 0.44, -5.44 |
+| S5 General store | 1.72 | 5.48 | 0.4 | 0.44, -5.44 |
 | T Shizuka's Tea House | 2.55 | 4.71 | 0.6 | -0.8, -6.75 |
 | T2 Tea parasol + table | 1.45 | 4.72 | 0.3 | -0.8, -5.65 |
-| F1 Future round-thatch | 3.21 | 3.11 | 0.8 | -4.09, -3.91 |
-| Ha Teal flower-box house | 3.30 | 3.73 | 0.9 | -3.7, -5.88 |
-| F2 Future tower | 3.44 | 4.32 | 0.75 | -2.2, -7.35 |
-| Hb Terracotta lantern house | 3.25 | 5.29 | 0.9 | 1.09, -6.9 |
-| Hc Dusty-rose laundry house | 3.21 | 5.90 | 0.9 | 2.3, -5.33 |
+| A1 A-frame house 1 | 3.40 | 2.99 | 0.75 | -4.16, -3.69 |
+| A2 A-frame house 2 | 3.70 | 3.42 | 0.75 | -4.36, -5.22 |
+| A3 A-frame house 3 | 3.75 | 3.88 | 0.75 | -3.57, -6.72 |
+| Ha Teal flower-box house | 3.80 | 4.42 | 0.85 | -1.9, -7.84 |
+| Hb Terracotta lantern house | 3.40 | 5.20 | 0.85 | 0.79, -7.2 |
+| Hc Dusty-rose laundry house | 3.20 | 5.84 | 0.85 | 2.09, -5.57 |
 | G1 Lantern post | 2.20 | 1.44 | 0.1 | -0.49, -2.02 |
 | G2 Lantern post | 2.20 | 1.72 | 0.1 | -1.11, -2.02 |
 | B Errands board | 2.25 | 2.58 | 0.2 | -2.71, -2.91 |
@@ -66,9 +68,9 @@ another row.
 | L1 Lamp | 2.11 | 0.53 | 0.08 | 1.06, -3.13 |
 | L2 Lamp | 2.48 | 2.79 | 0.08 | -3.16, -3.24 |
 | L3 Lamp | 2.13 | 3.97 | 0.08 | -2.32, -5.72 |
-| L4 Lamp | 2.10 | 5.77 | 0.08 | 1.1, -5.21 |
-| N1 Bench | 0.99 | 3.78 | 0.2 | -1.62, -4.77 |
-| N2 Bench | 0.98 | 5.66 | 0.2 | 0.02, -4.77 |
+| L4 Lamp | 2.15 | 5.72 | 0.08 | 1.02, -5.35 |
+| N1 Bench | 1.00 | 3.78 | 0.25 | -1.6, -4.8 |
+| N2 Bench | 1.00 | 5.66 | 0.25 | 0.01, -4.78 |
 | P1 Barrel | 1.99 | 2.79 | 0.12 | -2.7, -3.43 |
 | P2 Barrel | 1.96 | 0.44 | 0.12 | 1.01, -3.35 |
 | P3 Barrel | 1.96 | 3.53 | 0.12 | -2.68, -4.88 |
@@ -78,6 +80,10 @@ another row.
 | Tr4 Tree | 4.35 | 5.57 | 0.5 | 2.71, -6.94 |
 | Tr5 Tree | 2.84 | 0.34 | 0.45 | 1.93, -3.21 |
 | Bus stop | 2.75 | 1.27 | 0.15 | 0.05, -1.58 |
+
+The A-frame and cottage rows moved from the first draft (the plan image still shows that draft): the east side of the ring is river, so the three A-frames
+sit together on the west and the cottages spread round the south. The source of truth is `src/world/square.js`.
+
 ## Knock-on changes
 
 - `VILLAGE` moves, so everything built with `sqSpot` moves with it: Kiko's spots (`BAKER_SPOTS`), `COOK`, `BENCH`,
@@ -94,18 +100,31 @@ another row.
 
 1. Ground: move the centre, lay the cobble disc and a placeholder well, move the board, lamps and bus stop, and
    put Kiko's tables and Daikichi's stove in their slots as they are.
-2. Stalls: Kiko's bakery and Daikichi's cart first, then Fuku's, Oharu's and the spare booth. Make them baked
+2. Stalls: Kiko's bakery and Daikichi's cart first, then Fuku's, Oharu's and the General store. Make them baked
    catalog props like the houses (3 draw calls each).
-3. Buildings: the three cottages, then the tea house.
+3. Buildings: the three A-frame houses (assets to come), then the tea-house front.
 4. Dressing: bunting, the lantern gate, barrels, chalkboards and trees, plus the lit versions for dusk.
 
 Budget: `desktop.village` is capped at 600 draw calls and drew about 360 here. The new buildings, stalls and well
 add about 30 calls, with the small props instanced.
 
-## Open questions
+## Status
 
-- Should the square sit tighter to her gate? A centre at about (-1.0, -3.5) is 0.7 units closer, but the path would
-  cut the north-west corner and need a small bend.
-- What goes in the spare booth?
-- Is the tea house a building she can walk into, or a facade with an outdoor seat?
-- Should the square have a stone kerb, or fade into the grass?
+Step 1 is built (`src/world/square.js` for the data, `src/world/Square.jsx` as a lazy chunk):
+
+- The square is centred on the well slot, with tamped earth and about 400 instanced cobbles (one draw call). Both
+  thin out past a ragged edge into the grass over 0.55 units, with no kerb.
+- The three catalog cottages stand in their slots, doors to the well, with chimney smoke. They are `HOUSES[3]`,
+  `HOUSES[4]` and `HOUSES[11]`.
+- The board, the square's four lamps, the bus stop, both benches, Kiko's tables, Daikichi's stove and the NPC spots
+  have moved to the new centre.
+- Every slot still waiting for an asset is kept clear of trees, scatter and forage. Open `?dev=square` to see their
+  footprints and labels.
+
+## Decisions
+
+- The square's position stays as drawn.
+- The spare booth is the General store.
+- For now the tea house is a front with an outdoor seat. Walk-in may come later.
+- The edge fades into the grass. The look still needs sign-off from the first build.
+- Two A-frame slots were planned at first. There are now three, and all three A-frame assets are used.

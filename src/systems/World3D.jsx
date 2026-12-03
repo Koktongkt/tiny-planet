@@ -3,11 +3,12 @@
 // Art is Studio's (src/art/garden, src/ui/errands/NoticeBoard.jsx), loaded as their own lazy chunks.
 import * as THREE from 'three'
 import React, { Suspense, lazy, useEffect, useMemo, useReducer } from 'react'
-import { R, height, place, around } from '../world.js'
+import { R, height, place } from '../world.js'
 import { startAct } from '../act.js'
 import { TOUCH } from '../touch.jsx'
 import { G, emit, subscribe, setPanel } from '../game/store.js'
 import { VILLAGE_POS, gardenBedNs } from '../world/village.js'
+import { SLOTS } from '../world/square.js'
 import { SB } from './live.js'
 import { atPlanet } from '../game/prompt/anchors.js'
 import { BootMark } from '../boot.js'
@@ -19,13 +20,11 @@ const _z = new THREE.Vector3(), _x = new THREE.Vector3(), _f = new THREE.Vector3
 // yaw so a frame built like art/garden plotMatrix (forward = world +Z on the tangent plane) faces `fwd`
 function yawFor(u, fwd) { _z.set(0, 0, 1); if (Math.abs(u.z) > 0.95) _z.set(1, 0, 0); _z.addScaledVector(u, -_z.dot(u)).normalize(); _x.crossVectors(u, _z); _f.copy(fwd).addScaledVector(u, -fwd.dot(u)).normalize(); return Math.atan2(_f.dot(_x), _f.dot(_z)) }
 function spinToward(n, target) { const q0 = place(n, 0, 0).q, z = new THREE.Vector3(0, 0, 1).applyQuaternion(q0), x = new THREE.Vector3(1, 0, 0).applyQuaternion(q0), d = target.clone().sub(n); d.addScaledVector(n, -d.dot(n)); return Math.atan2(d.dot(x), d.dot(z)) }
-export function layoutStageB(L, blocked) {
+export function layoutStageB(L) {
   const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(place(L.homeN, 0, 0).q)
   const plots = gardenBedNs(L.homeN, height).map((n, i) => { return { id: 'plot-' + i, n, pos: posOf(n).toArray().map(v => +v.toFixed(4)), yaw: +yawFor(n, fwd).toFixed(4) } })
-  // notice board: at the edge of the village square, facing its centre; the first free bearing wins
-  let bn = null
-  for (const b of [4.2, 3.6, 4.8, 3.0, 5.4, 2.4]) { const n = around(VILLAGE_POS, 0.078, b); if (!blocked(n)) { bn = n; break } }
-  if (!bn) bn = around(VILLAGE_POS, 0.078, 4.2)
+  // notice board: its slot on the market square's rim by the main path (world/square.js), facing the well
+  const bn = SLOTS.board.n
   return { plots, board: { n: bn, pos: posOf(bn), spin: spinToward(bn, VILLAGE_POS) } }
 }
 let SL = null, hooked = false
@@ -33,7 +32,7 @@ export function StageBWorld({ L, GAME }) {
   const [, force] = useReducer(x => x + 1, 0)
   useEffect(() => subscribe(force), [])
   const lay = useMemo(() => {
-    SL = window.__sbLayout = layoutStageB(L, GAME.blocked)
+    SL = window.__sbLayout = layoutStageB(L)
     SB.setPlots(SL.plots.map(({ id, pos, yaw }) => ({ id, pos, yaw }))); emit()
     return SL
   }, [L])
