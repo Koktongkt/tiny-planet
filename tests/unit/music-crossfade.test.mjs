@@ -123,3 +123,49 @@ test('player: switching before the background decode has finished just waits for
     assert.equal(M.deck, 'house'); assert.equal(fetched.filter(u => u === 'house.mp3').length, 1)
   } finally { globalThis.fetch = realFetch; M.dispose() }
 })
+
+// moods: outside, the song depends on the weather and the time (ambient.js MOODS)
+function moodSetup() {
+  const ctx = mockCtx(), fetched = [], realFetch = globalThis.fetch
+  globalThis.fetch = async (url) => { fetched.push(String(url)); return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) } }
+  ctx.decodeAudioData = async () => { ctx.decoded++; return ctx.createBuffer(2, 48000 * 180, 48000) } // a 3-minute song
+  const rec = (id) => ({ url: id + '.mp3', gainDb: -6, take: () => null })
+  const ids = ['house', 'outdoor', 'sunny', 'misty', 'puddle', 'glade', 'firefly']
+  const M = createMusic(ctx, ctx.createGain(), { staged: false, warmMs: 1e6, recordings: Object.fromEntries(ids.map(i => [i, rec(i)])),
+    moods: { outdoor: ['outdoor', 'sunny'], 'outdoor:rain': ['misty', 'puddle'], 'outdoor:night': ['glade', 'firefly'] } })
+  const go = async (t, sc) => { ctx.currentTime = t; M.setScene({ loc: 'outdoor', period: 'day', season: 'spring', rain: 0, orbit: 0, ...sc }, t); await tick(); M.setScene({}, t); M.schedule(t + 0.6) }
+  return { ctx, M, fetched, go, done: () => { globalThis.fetch = realFetch; M.dispose() } }
+}
+
+test('moods: the day song outside, a rain song when it rains, a night song at night, the day songs again after', async () => {
+  const { M, go, done } = moodSetup()
+  try {
+    await go(0); assert.equal(M.deck, 'outdoor', 'the first song outside is still sunlit-valley-stroll')
+    await go(10, { rain: 0.8 }); assert.ok(['misty', 'puddle'].includes(M.deck), `rain: ${M.deck}`)
+    await go(20, { rain: 0.3 }); assert.ok(['misty', 'puddle'].includes(M.deck), 'the rain song holds while the rain eases (hysteresis)')
+    await go(30, { rain: 0.8, period: 'night' }); assert.ok(['misty', 'puddle'].includes(M.deck), 'rain wins over night')
+    await go(40, { rain: 0, period: 'night' }); assert.ok(['glade', 'firefly'].includes(M.deck), `night: ${M.deck}`)
+    await go(50, { period: 'day' }); assert.equal(M.deck, 'sunny', 'the next day song in turn')
+    await go(60, { loc: 'house' }); assert.equal(M.deck, 'house', 'indoors unchanged')
+    await go(70); assert.equal(M.deck, 'outdoor', 'and back outside, the day songs take turns')
+  } finally { done() }
+})
+
+test('moods: a song that plays through hands over to the next in its mood as it ends, not before', async () => {
+  const { M, go, done } = moodSetup()
+  try {
+    await go(0); assert.equal(M.deck, 'outdoor')
+    await go(150); assert.equal(M.deck, 'outdoor', 'the next song loads in the last stretch but waits')
+    await go(178); assert.equal(M.deck, 'outdoor')
+    await go(178.7); assert.equal(M.deck, 'sunny', 'switches as the first ends')
+  } finally { done() }
+})
+
+test('moods: a rain song that fails to load keeps the current song playing', async () => {
+  const { M, go, done } = moodSetup()
+  const f = globalThis.fetch; globalThis.fetch = async (url) => { if (/misty|puddle/.test(url)) return { ok: false, status: 404 }; return f(url) }
+  try {
+    await go(0); await go(10, { rain: 0.9 }); await go(11, { rain: 0.9 })
+    assert.equal(M.deck, 'outdoor', 'no fall back to the procedural piece, no silence')
+  } finally { done() }
+})

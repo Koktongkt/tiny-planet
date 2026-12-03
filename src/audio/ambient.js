@@ -30,7 +30,15 @@ const TRACKS = {
   // Match each recording's integrated loudness to the score it replaces.
   house: { url: new URL('./music/tracks/sunlit-hearthside-tales.mp3', import.meta.url).href, gainDb: -4.9 },
   outdoor: { url: new URL('./music/tracks/sunlit-valley-stroll.mp3', import.meta.url).href, gainDb: -7.9 },
+  // the other outdoor songs, each matched to the same loudness as sunlit-valley-stroll (-22.8 LUFS after its gain)
+  sunny: { url: new URL('./music/tracks/sunny-hollow-trail.mp3', import.meta.url).href, gainDb: -7.1 },
+  misty: { url: new URL('./music/tracks/misty-hollow-stroll.mp3', import.meta.url).href, gainDb: -9.0 },
+  puddle: { url: new URL('./music/tracks/puddlepath-serenade.mp3', import.meta.url).href, gainDb: -5.2 },
+  glade: { url: new URL('./music/tracks/luminous-glade.mp3', import.meta.url).href, gainDb: -5.6 },
+  firefly: { url: new URL('./music/tracks/firefly-hollow.mp3', import.meta.url).href, gainDb: -5.2 },
 }
+// which songs play outside: day (and evening) on dry days, any time it rains, and at night (music/player.js moods)
+const MOODS = { outdoor: ['outdoor', 'sunny'], 'outdoor:rain': ['misty', 'puddle'], 'outdoor:night': ['glade', 'firefly'] }
 let PRE = null
 /** start loading the score chunk and the opening place's recording now (called at the Start press, before the reveal) */
 export function preloadMusic(ctx, loc) {
@@ -73,7 +81,7 @@ export function startAudio(opts = {}) {
     const take = (k) => () => { const p = PRE && PRE.decoded[k]; if (p) PRE.decoded[k] = null; return p }
     ;(PRE ? PRE.player : import('./music/player.js')).then(m => {
       if (!API) return
-      M = D.music = m.createMusic(ctx, E.music, { recordings: Object.fromEntries(Object.entries(TRACKS).map(([k, t]) => [k, { ...t, take: take(k) }])) })
+      M = D.music = m.createMusic(ctx, E.music, { moods: MOODS, recordings: Object.fromEntries(Object.entries(TRACKS).map(([k, t]) => [k, { ...t, take: take(k) }])) })
     })
   }
   // preloaded during the reveal: the song starts right away; otherwise wait a moment so the score never competes with boot

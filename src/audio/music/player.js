@@ -23,7 +23,11 @@ const PAN = { piano: 0, celesta: 0.28, pizz: -0.3, harpsi: -0.22, guitar: 0.32, 
 const TOUCH = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
 const MAXV = TOUCH ? 48 : 72 // notes scheduled at once, all decks together (a note is ~2-5 nodes)
 
-export function createMusic(ctx, out, { staged = true, log = null, recordings = {}, warmMs = WARM_MS } = {}) {
+// moods: { [mood]: [recording ids] } - the songs a place can play: 'outdoor' (day), 'outdoor:rain', 'outdoor:night'
+// (rain wins over night). A place with no list plays its own recording (recordings[loc]). Entering a mood plays the next
+// song in its list, and a song that has played through once hands over to the next one (eased, as at a door).
+const ROTATE_LEAD = 40 // seconds before a song ends that the next one in its mood starts loading
+export function createMusic(ctx, out, { staged = true, log = null, recordings = {}, moods = {}, warmMs = WARM_MS } = {}) {
   const G = (v = 1) => { const g = ctx.createGain(); g.gain.value = v; return g }
   const F = (type, f, Q = 0.7) => { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = Q; return x }
   const tone = F('lowpass', 16000, 0.5), duck = G(1); tone.connect(duck); duck.connect(out)
@@ -31,7 +35,20 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
   const R = rng(20261024), rand = () => 0.5 + 0.5 * R()
   const BUF = {}, Q = [], WAVE = {}, decks = [], stats = { voices: 0, peakVoices: 0, renderMs: 0, rendered: 0, skipped: 0, bars: 0 }
   const scene = { loc: 'outdoor', period: 'day', season: DEFAULT_SEASON, rain: 0, orbit: 0 }
-  let requestedLoc = null, recording = null
+  let requestedLoc = null, requestedId = null, recording = null
+  // ---- moods: which song for this place / weather / time ----
+  let rainOn = false, curMood = null, want = null, holdUntil = 0
+  const ROT = {} // mood -> index of the song it played last
+  const listOf = (mood) => moods[mood]?.length ? moods[mood] : [mood.split(':')[0]]
+  const peek = (mood) => { const l = listOf(mood); return l[((ROT[mood] ?? (mood.includes(':') ? Math.floor(Math.random() * l.length) - 1 : -1)) + 1) % l.length] }
+  const pick = (mood) => { const l = listOf(mood), id = peek(mood); ROT[mood] = l.indexOf(id); return id }
+  function moodOf(loc) {
+    if (loc !== 'outdoor') return loc
+    rainOn = rainOn ? (scene.rain || 0) > 0.2 : (scene.rain || 0) > 0.5 // hysteresis: a passing drizzle doesn't flip the song back and forth
+    if (rainOn && moods['outdoor:rain']?.length) return 'outdoor:rain'
+    if (scene.period === 'night' && moods['outdoor:night']?.length) return 'outdoor:night'
+    return 'outdoor'
+  }
   let cur = null, voices = 0, pumping = 0, disposed = false, PART = '', CPC = null // PART / CPC: what's playing + its chord (for the note log in tests)
   const nb = ctx.createBuffer(1, SR / 2, SR); { const d = nb.getChannelData(0), r = rng(3); for (let i = 0; i < d.length; i++) d[i] = r() }
 
@@ -57,11 +74,11 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
       const source = ctx.createBufferSource()
       source.buffer = track.buffer; source.loop = true
       source.connect(g); source.start(t)
-      const d = { id, g, source, end: Infinity }
+      const d = { id, want: id, g, source, end: Infinity, t0: t, dur: track.buffer.duration || Infinity }
       decks.push(d); return d
     }
     const th = THEMES[id], send = G(th.send); g.connect(send); send.connect(verb)
-    const d = { id, th, g, send, buses: {}, bar: 0, cycle: 0, t, end: Infinity, arr: null }
+    const d = { id, want: id, th, g, send, buses: {}, bar: 0, cycle: 0, t, end: Infinity, arr: null }
     // pre-render this piece's instruments for every arrangement it may use
     need(instsFor(id), true)
     decks.push(d); return d
@@ -106,7 +123,10 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
       if (recording === request) request.buffer = buffer
     }).catch(() => { if (recording === request) request.failed = true })
   }
-  const warmable = () => Object.keys(recordings).filter(id => recordings[id] && id !== cur?.id && !WARM[id])
+  // what may be wanted next: the other place's song, and at dusk the first night song (rain and the next song in a mood load when needed)
+  const warmable = () => [...new Set([peek(requestedLoc === 'house' ? (moods['outdoor'] || recordings.outdoor ? 'outdoor' : 'house') : 'house'),
+    ...(requestedLoc === 'outdoor' && scene.period === 'evening' && moods['outdoor:night']?.length ? [peek('outdoor:night')] : [])])]
+    .filter(id => recordings[id] && id !== cur?.id && !WARM[id])
   function warmOther() {
     warmTimer = 0
     if (disposed || !cur?.source) return
@@ -200,17 +220,22 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
 
   /** where she is + how the world sounds: { loc: outdoor|house|museum|train, period: day|evening|night, season, rain 0..1, orbit 0|1 } */
   function setScene(s, now = ctx.currentTime) {
-    Object.assign(scene, s); const id = THEMES[scene.loc] ? scene.loc : 'outdoor'
-    if (requestedLoc !== id) {
-      requestedLoc = id
-      loadRecording(cur?.id === id ? null : recordings[id], id)
+    Object.assign(scene, s); const loc = THEMES[scene.loc] ? scene.loc : 'outdoor', mood = moodOf(loc)
+    if (mood !== curMood) { curMood = mood; want = pick(mood); holdUntil = 0 }
+    const id = want
+    if (requestedLoc !== loc || requestedId !== id) {
+      requestedLoc = loc; requestedId = id
+      loadRecording(cur?.want === id ? null : recordings[id], id)
     }
-    if (cur?.id !== id) {
+    if (cur?.want !== id && now >= holdUntil) {
       const track = recording?.buffer ? recording : null
       if (recording && !track && !recording.failed) return
-      if (!cur && !track) { need(instsFor(id), true); if (staged && !ready(id)) return }
-      if (cur) { fadeOut(cur, now); cur = deck(id, now + 0.1, XF, track, true) } // eased crossfade: the old one out over FADE_OUT while the new one comes in
-      else cur = deck(id, now + 0.1, track ? 1.6 : 3.5, track) // a recording fades in quickly so the song is there as the house appears
+      const theme = track ? id : loc // no recording (or it failed): the place's own procedural piece
+      if (!track && cur && (cur.id === theme || (cur.source && cur.loc === loc))) { cur.want = id; return } // a missing mood song: keep what's playing here
+      if (!cur && !track) { need(instsFor(theme), true); if (staged && !ready(theme)) return }
+      if (cur) { fadeOut(cur, now); cur = deck(theme, now + 0.1, XF, track, true) } // eased crossfade: the old one out over FADE_OUT while the new one comes in
+      else cur = deck(theme, now + 0.1, track ? 1.6 : 3.5, track) // a recording fades in quickly so the song is there as the house appears
+      cur.want = id; cur.loc = loc
     }
     if (!warmTimer && cur?.source && warmable().length) warmTimer = setTimeout(warmOther, warmMs) // idle in a place: get the other recording ready
     const out = id === 'outdoor', wet = out ? scene.rain || 0 : 0
@@ -219,6 +244,8 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
   }
   function schedule(until) {
     const now = ctx.currentTime
+    // a song that has nearly played through hands over to the next one in its mood (loaded now, switched as it ends)
+    if (cur?.source && cur.want === want && listOf(curMood).length > 1 && now > cur.t0 + cur.dur - ROTATE_LEAD) { want = pick(curMood); holdUntil = cur.t0 + cur.dur - FADE_OUT }
     for (const d of decks) {
       if (d.source) continue
       if (d.t < now - 0.5) d.t = now + 0.1 // music was off / paused: rejoin, don't catch up
