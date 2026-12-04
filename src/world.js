@@ -44,10 +44,10 @@ function land(x, y, z) {
 // level spots: blended toward the ground height at their centre (flat inside r, eased out over the next `ease` rad)
 const flatSpot = (lat, lon, r, ease) => { const c = Math.cos(lat); const x = c * Math.sin(lon), y = Math.sin(lat), z = c * Math.cos(lon); return { x, y, z, r, ease, c: Math.cos(r + ease), h: land(x, y, z) } }
 const FLAT = [flatSpot(HOME_DIR.lat, HOME_DIR.lon, 2.6 / R, 0.08), ...OPEN_PLOTS.map(p => flatSpot(p.lat, p.lon, p.r, 0.06))]
-// the village market square (world/square.js SQUARE_C): a level plaza 2.9 units round the well, easing back into the
-// natural ground by about 3.3, so the stalls round its rim stand level. Its
+// the village market square (world/square.js SQUARE_C): a level plaza 3.95 units round the well, easing back into the
+// natural ground by about 4.7, so the stalls round its rim stand level. Its
 // height is the ground's at the well as the spots above leave it.
-{ const sq = flatSpot(MARKET_DIR.lat, MARKET_DIR.lon, 2.9 / R, 0.035); let h = land(sq.x, sq.y, sq.z)
+{ const sq = flatSpot(MARKET_DIR.lat, MARKET_DIR.lon, 3.95 / R, 0.075); let h = land(sq.x, sq.y, sq.z)
   for (const f of FLAT) { const d = sq.x * f.x + sq.y * f.y + sq.z * f.z; if (d > f.c) h += (f.h - h) * sst(f.r + f.ease, f.r, Math.acos(Math.min(1, d))) }
   sq.h = h; FLAT.push(sq) }
 const CLIFF_TOP = land(ZN.cliff.x, ZN.cliff.y, ZN.cliff.z) + LEGACY.CLIFF_H // a level mesa top, CLIFF_H above the ground at its centre
@@ -138,7 +138,8 @@ export const PATH_PTS = [
   { lat: 0.40, lon: 4.45 }, // across the meadow, by the mills
   { lat: 0.35, lon: 5.00 },
   { lat: 0.30, lon: 5.60 },
-  { lat: 0.13, lon: 6.00 },
+  { lat: 0.253, lon: 5.91 }, // bend around the market entrance fencing
+  { lat: 0.18, lon: 6.10 },
 ]
 const loopPath = (() => {
   const CP = PATH_PTS.map(p => new THREE.Vector3(Math.cos(p.lat) * Math.sin(p.lon), Math.sin(p.lat), Math.cos(p.lat) * Math.cos(p.lon))), N = CP.length, at = (i) => CP[((i % N) + N) % N]
