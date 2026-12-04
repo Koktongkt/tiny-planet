@@ -46,7 +46,7 @@ export const bl = (b, along, side) => b.c.clone().addScaledVector(b.tan, along /
 // procedural House; every other house keeps its old look and its old spin (i * 1.3)
 export const CATALOG_HOUSES = OLD_WORLD ? {} : { 3: SLOTS.teal.style, 4: SLOTS.terracotta.style, 11: SLOTS.dustyrose.style, 12: SLOTS.aframe1.style, 13: SLOTS.aframe2.style, 14: SLOTS.aframe3.style }
 const _spinTo = (n, fwd) => { const q0 = place(n, 0, 0).q, z = new THREE.Vector3(0, 0, 1).applyQuaternion(q0), x = new THREE.Vector3(1, 0, 0).applyQuaternion(q0); return Math.atan2(fwd.dot(x), fwd.dot(z)) }
-const SPINS = HOUSES.map((n, i) => CATALOG_HOUSES[i] ? _spinTo(n, towardWell(n)) : i * 1.3)
+const SPINS = HOUSES.map((n, i) => CATALOG_HOUSES[i] ? _spinTo(n, Object.values(SLOTS).find(s=>s.style===CATALOG_HOUSES[i])?.fwd || towardWell(n)) : i * 1.3)
 /** the spin place() takes for house i (its front door, local +z, faces the well for the square's houses) */
 export const houseSpin = (i) => SPINS[i] ?? i * 1.3
 export const HB = (i) => place(HOUSES[i], 0, houseSpin(i))

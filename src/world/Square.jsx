@@ -1,21 +1,13 @@
-// The market square, drawn (lazy chunk; layout data in ./square.js): the market stalls, tea house, well, lantern gate and
-// dressing (props/items/market.js), the village-house catalog cottages and A-frames round it, the paving, and
-// (?dev=square) every slot's footprint and name.
-//
-// Paving (layout in ./cobbles.js): worn white tiles in rings round the well, one instanced mesh (~150 tiles between the stalls), plus a sparse
-// mix of soft domes and the meadow's grass clumps in the joints, on the tamped earth the ground paint lays down (App.jsx squareEarth). Toward the ragged rim
-// (squareEdge) the tiles sink and go mossy and the grass creeps in, so the square settles into the meadow.
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { place } from '../world.js'
-import { q, paint, occ, Instanced, T } from '../common.jsx'
-import { TOUCH } from '../touch.jsx'
-import { plantGeo, plantMaterial, plantOutline } from '../art/vegetation/kit.js'
-import { SWAY } from './vegLayer.js'
+import { q, paint, occ, T } from '../common.jsx'
 import { HOUSES, CATALOG_HOUSES, houseSpin } from './village.js'
-import { SQUARE_C, SLOTS } from './square.js'
-import { pavingLayout } from './cobbles.js'
+import studio from './studioLayout.json' with { type: 'json' }
+import { SQUARE_C, SLOTS, studioSpot, studioFacing } from './square.js'
+import { marketPaths } from './marketPaths.js'
 import { houseChimneyTop } from '../props/houses/styles.js'
 import { Smoke } from '../riverProps.jsx'
 import { HOME_S } from '../home/yard.js'
@@ -25,10 +17,17 @@ import '../props/items/market.js'
 
 // the paving: one instanced mesh of white tiles (a unit tile, 1 x 1 footprint and height 0 to 1, corners softened)
 function tileGeo() {
-  const s = new THREE.Shape(), h = 0.5, c = 0.1
-  s.moveTo(-h + c, -h); s.lineTo(h - c, -h); s.quadraticCurveTo(h, -h, h, -h + c); s.lineTo(h, h - c); s.quadraticCurveTo(h, h, h - c, h)
-  s.lineTo(-h + c, h); s.quadraticCurveTo(-h, h, -h, h - c); s.lineTo(-h, -h + c); s.quadraticCurveTo(-h, -h, -h + c, -h)
-  const g = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false, curveSegments: 3 }); g.rotateX(-Math.PI / 2); return g
+  const s = new THREE.Shape()
+  s.moveTo(-.49,-.12)
+  s.quadraticCurveTo(-.46,-.38,-.21,-.45)
+  s.quadraticCurveTo(.06,-.55,.29,-.39)
+  s.quadraticCurveTo(.52,-.24,.49,.08)
+  s.quadraticCurveTo(.45,.35,.16,.43)
+  s.quadraticCurveTo(-.16,.51,-.38,.32)
+  s.quadraticCurveTo(-.52,.15,-.49,-.12)
+  const g=new THREE.ExtrudeGeometry(s,{depth:.8,bevelEnabled:true,bevelSize:.023,bevelThickness:.1,bevelSegments:2,curveSegments:3})
+  g.rotateX(-Math.PI/2)
+  return g
 }
 function Tiles({ items }) {
   const ref = useRef()
@@ -41,37 +40,6 @@ function Tiles({ items }) {
     m.computeBoundingSphere()
   }, [items])
   return <instancedMesh ref={ref} args={[geo, mat, items.length]} raycast={() => null} />
-}
-
-// grass in the joints and the lost tiles' holes, a mix of two kinds, kept sparse: soft low domes (lobed like the old
-// lawn tufts) cushion the holes and some joints, the meadow's own leafy clumps (art/vegetation vegGrass, ink hull and
-// sway, drawn like VegLayer's) grow from the rest. About a third of the spots stay bare.
-const GRASS = [{ leaves: 3 }, { leaves: 4 }]
-const hash = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x) }
-function splitTufts(items) {
-  const domes = [], clumps = [[], []]
-  items.forEach((t, i) => { const r = hash(i); if (r < 0.32) return
-    if (t.s >= 0.75 || r < 0.45) domes.push({ pos: t.pos, q: t.q, s: 0.55 + t.s * 0.35 }) // a hole, or a joint cushioned
-    else clumps[i % 2].push({ pos: t.pos, q: t.q, s: 0.45 + t.s * 0.4, c: new THREE.Color().setScalar(0.9 + r * 0.1) }) })
-  return { domes, clumps }
-}
-function Domes({ items }) {
-  const ref = useRef()
-  const geo = useMemo(() => { const g = new THREE.SphereGeometry(0.075, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2); const p = g.attributes.position
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), w = 1 + 0.22 * Math.sin(a * 5); p.setX(i, x * w); p.setZ(i, z * w); p.setY(i, p.getY(i) * 0.75 * (1 + 0.3 * Math.sin(a * 5))) }
-    g.computeVertexNormals(); return g }, [])
-  const mat = useMemo(() => new THREE.MeshToonMaterial({ color: '#7bb24a', gradientMap: RAMP, emissive: new THREE.Color('#2c3a10'), emissiveIntensity: 0.12 }), [])
-  useEffect(() => { const m = ref.current, o = new THREE.Object3D()
-    items.forEach((it, i) => { o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.setScalar(it.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix) })
-    m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere() }, [items])
-  return <instancedMesh ref={ref} args={[geo, mat, items.length]} raycast={() => null} />
-}
-function JointGrass({ items }) {
-  const { domes, clumps } = useMemo(() => splitTufts(items), [items])
-  const m = useMemo(() => plantMaterial(SWAY.vegGrass, false, 'grass'), []), o = useMemo(() => plantOutline(SWAY.vegGrass, 'grass'), [])
-  const close = TOUCH ? 1 : 0
-  return <><Domes items={domes} />{clumps.map((cl, k) => { const g = (t) => plantGeo('vegGrass', t, GRASS[k])
-    return <Instanced key={k} items={cl} geo={g(close).body} lo={g(Math.min(2, close + 1)).body} lo2={g(2).body} mat={m} hull={{ geo: g(close).outline, mat: o }} minCluster={1} /> })}</>
 }
 
 // the market's stalls, tea house, well, lantern gate, lamps and dressing (props/items/market.js), each facing the well,
@@ -155,9 +123,51 @@ function SlotMarkers() {
 const CHIMNEYS = Object.entries(CATALOG_HOUSES).map(([i, style]) => { const ct = houseChimneyTop(style); if (!ct) return null
   const p = place(HOUSES[+i], 0, houseSpin(+i)); return { top: p.pos.clone().add(new THREE.Vector3(...ct).multiplyScalar(HOME_S).applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
 
-const PAVING = pavingLayout()
+function StudioGarden(){
+ const garden=useMemo(()=>{
+ const group=new THREE.Group()
+ const batches = new Map()
+ for(const {id,x,z,scale,yaw,opts} of studio.props){
+ if(id.startsWith('market-'))continue
+ const n=studioSpot(x,z),p=place(n,.009,spinToWell({n,fwd:studioFacing(x,z,yaw)}))
+ const mesh=makeProp(id,opts);mesh.position.copy(p.pos);mesh.quaternion.copy(p.q);mesh.scale.setScalar(HOME_S*scale)
+ mesh.updateMatrixWorld(true)
+ for (const child of mesh.children) {
+   const geo = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone()
+   geo.applyMatrix4(child.matrixWorld)
+   const key = [child.material.uuid, child.renderOrder, Object.keys(geo.attributes).sort().join(',')].join(':')
+   if (!batches.has(key)) batches.set(key, { material: child.material, order: child.renderOrder, geos: [] })
+   batches.get(key).geos.push(geo)
+ }
+ }
+ for (const {material, order, geos} of batches.values()) {
+   const mesh = new THREE.Mesh(mergeGeometries(geos), material)
+   mesh.renderOrder = order
+   group.add(mesh)
+   geos.forEach(g => g.dispose())
+ }
+ const vertex=(x,z,h)=>place(studioSpot(x,z),h).pos
+ for(const [x,z,X,Z] of [[-1.84,-1.37,.07,-2.13],[1.64,-1.99,2.94,-1.04]]){
+ const at=t=>vertex(x+(X-x)*t,z+(Z-z)*t,1.23-.13*4*t*(1-t))
+ const brown=new THREE.MeshStandardMaterial({color:'#936846'})
+ for(const [a,b] of [[x,z],[X,Z]]){
+ const p=place(studioSpot(a,b),.615)
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.022,.029,1.23,8),brown)
+ pole.position.copy(p.pos);pole.quaternion.copy(p.q);group.add(pole)
+ }
+ group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({length:17},(_,i)=>at(i/16))),16,.009,5,false),brown))
+ for(let i=0;i<7;i++){
+ const t=.10+i*.133,tip=at(t);tip.addScaledVector(tip.clone().normalize(),-.16)
+ const geo=new THREE.BufferGeometry().setFromPoints([at(t-.045),at(t+.045),tip]);geo.computeVertexNormals()
+ group.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:['#ce7859','#edca76','#61a39f','#ead8ae','#ca90a3'][i%5],side:THREE.DoubleSide})))
+ }
+ }
+ return group},[])
+ return <primitive object={garden}/>
+}
+const PAVING = marketPaths()
 
 export default function Square({ DM }) {
-  return <><Cottages /><Tiles items={PAVING.tiles} /><MarketProps /><JointGrass items={PAVING.tufts} />{DM && CHIMNEYS.length > 0 && <Smoke DM={DM} CHIMNEYS={CHIMNEYS} />}{DEV && <SlotMarkers />}</>
+  return <><StudioGarden/><Cottages /><Tiles items={PAVING.tiles} /><MarketProps /><primitive object={PAVING.dirt} />{DM && CHIMNEYS.length > 0 && <Smoke DM={DM} CHIMNEYS={CHIMNEYS} />}{DEV && <SlotMarkers />}</>
 }
 if (typeof window !== 'undefined') window.__square = { SLOTS, SQUARE_C, tiles: PAVING.tiles.length }

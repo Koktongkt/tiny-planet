@@ -68,7 +68,7 @@ import { fxPasses, nightFromPhase } from './fx.js'
 import { paceFrame, stampActive } from './framePace.js'
 import { butterflyAngle, butterflyFrame } from './butterflies.js'
 import { VILLAGE, MILLS, HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, STAIR, CATALOG_HOUSES, houseSpin } from './world/village.js'
-import { SQUARE_C, SQUARE_R, SLOTS, inSquare, squareEdge, slotColliders, onSlot, spot as squareSpot } from './world/square.js'
+import { SQUARE_C, SQUARE_R, SLOTS, inSquare, squareEdge, marketObstacles, slotColliders, onSlot, spot as squareSpot } from './world/square.js'
 import { OLD_WORLD } from './world/flag.js'
 import { useLook } from './world/useLook.js'
 import { SHORE_FINE } from './world/shoreSetting.js'
@@ -85,7 +85,7 @@ const HomeExteriorLazy = lazy(() => import('./home/Exterior.jsx')) // her chibi 
 import { Sky, Lights, Clouds, Birds, Fireflies } from './world/sky.jsx'
 import { SHIRTS, tangentAt, buildWalkers, buildNewWalkers, SQ, sqSpot, BENCH, benchSeat, CHAT_A, CHAT_B, SWEEP, A, RATE, STATIC_ACTS, LINEUP, OVEN, STALL, BAKERY_TABLES, COOK, DAIKICHI_SCALE } from './npc/routines.js'
 import { route } from './npc/route.js'
-import { tableSpot, TABLE_R, TABLE_HW, kneadTableGeo, breadTableGeo } from './world/bakeryTables.js'
+import { tableSpot, TABLE_R, TABLE_HW, TABLE_HD, kneadTableGeo, breadTableGeo } from './world/bakeryTables.js'
 import { chibiLiveName } from './art/chibi/drafts.js'
 import { walkerPlan, walkerStats } from './npc/sleep.js'
 
@@ -135,7 +135,7 @@ function squareEarth(v) { const sd = v.angleTo(SQUARE_C) * R; if (sd > SQUARE_R 
 // the props' warm ramp (same bytes as RAMP in props/kit.js, copied so kit.js stays out of the startup chunk)
 const WARM_RAMP = (() => { const t = new THREE.DataTexture(new Uint8Array([196, 150, 140, 255, 236, 212, 196, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t })()
 function groundPaint(grassColour) {
-  const sand = C('#d9bf86'), sqEarth = C('#e3d3a6'), bank = C('#6aa95a'), worn = C('#c7cf86'), soil = C('#c08552'), bed = C('#4e7f7a')
+  const sand = C('#d9bf86'), sqEarth = C('#ddc494'), bank = C('#6aa95a'), worn = C('#c7cf86'), soil = C('#c08552'), bed = C('#4e7f7a')
   return (v, tmp, h) => {
     grassColour(v, tmp, h)
     const sn = streamNear(v), gap = sn.d - sn.half
@@ -308,7 +308,19 @@ for (let i = 0; i < 700 * DENS; i++) { const n = randDir(); const cl = Math.sin(
 for (const A of [TREES, FIRS]) for (let i = A.length - 1; i >= 0; i--) if (A[i].n.angleTo(HOUSES[0]) * R < 2.6) A.splice(i, 1) // her fenced yard stays clear
 const HOME_RS = R + height(HOUSES[0]) // the ground's radius at Home (it sits on a hill): yard sizes in world units -> angles
 // today's colliders (old trees): the gathering spots are laid out against these, so they never move (World.jsx layout)
-const OLD_COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...[...TREES, ...FIRS].map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...(OLD_WORLD ? [] : slotColliders())]
+const MARKET_OBSTACLES = OLD_WORLD ? {scenery: [], fixtures: []} : marketObstacles()
+const MARKET_NAV = [...MARKET_OBSTACLES.fixtures, ...MARKET_OBSTACLES.scenery,
+  { n: COOK.stove, fwd: COOK.fwd, side: new THREE.Vector3().crossVectors(COOK.stove, COOK.fwd), hw: .10, hd: .10 }]
+const MARKET_SCENERY_COLLIDERS = MARKET_OBSTACLES.scenery.flatMap(o => {
+  const count = Math.max(1, Math.ceil(o.hw / .09))
+  return Array.from({length: count}, (_, i) => ({n: o.n.clone().addScaledVector(o.side, ((2*i+1)/count-1)*o.hw/R).normalize(), r: Math.max(.10, o.hd)/R}))
+})
+function routeVillager(from, to) {
+  const span = from.angleTo(to)
+  const obstacles = MARKET_NAV.filter(o => o.n.angleTo(from) + o.n.angleTo(to) < span + 1.6/R)
+  return route(from, to, [...BAKERY_TABLES, ...obstacles])
+}
+const OLD_COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...[...TREES, ...FIRS].map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...MARKET_SCENERY_COLLIDERS, ...(OLD_WORLD ? [] : slotColliders())]
 const spotBlocked = (n) => OLD_COLLIDERS.some(c => n.angleTo(c.n) < c.r + 0.012) || streamDist(n) < 0.07 * K || distToCurve(n, pathDir, 140) < 0.035 * K || HOUSES.some(h => h.angleTo(n) < 0.14 * K)
 // the house-style trees, placed by region with their own seed (world/treeLayer.js), kept off every gathering spot (laid
 // out here exactly as World.jsx will: same blocked test, her spawn as the showcase direction)
@@ -321,7 +333,7 @@ const WILD = TREES_OLD ? null : (() => {
     keepOut: [{ c: HOUSES[0], r: 2.6 / R }, { c: zc('peak'), r: peak.r * 0.3 }, { c: SQUARE_C, r: (SQUARE_R + 0.6) / R }, ...Object.values(SLOTS).filter(s => s.kind !== 'prop').map(s => ({ c: s.n, r: (s.r + 0.45) / R })), { c: SLOTS.bus.n, r: 0.75 / R }, // the market square, its stalls and houses, and the walk in from the path to its gate
       ...OPEN_PLOTS.map(o => ({ c: dir(o.lat, o.lon), r: o.r }))] })
 })()
-const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...(OLD_WORLD ? [] : slotColliders()), ...(NEWCHAR ? BAKERY_TABLES.flatMap(t => [-1, 0, 1].map(k => ({ n: t.n.clone().addScaledVector(t.side, k * TABLE_HW * 0.55 / R).normalize(), r: TABLE_R }))) : [])] // three circles along each table: the ends too
+const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...MARKET_SCENERY_COLLIDERS, ...(OLD_WORLD ? [] : slotColliders()), ...(NEWCHAR ? BAKERY_TABLES.flatMap(t => [-1, 0, 1].map(k => ({ n: t.n.clone().addScaledVector(t.side, k * TABLE_HW * 0.55 / R).normalize(), r: TABLE_R }))) : [])] // three circles along each table: the ends too
 const _setupHome = () => setupHome({ colliders: COLLIDERS, P, homeN: HOUSES[0], doorN: onHouse(0, 0, YARD.doorZ), outN: onHouse(0, 0, YARD.outZ) })
 function Vegetation() {
   const { grass, flowers } = useMemo(() => {
@@ -438,6 +450,26 @@ function Windmill({ n, i }) {
 
 const WALKERS = buildWalkers()
 const NEW_WALKERS = buildNewWalkers({ chibiCook: CHIBI })
+if (q.has('marketCheck')) window.__marketCheck = () => {
+  const checks = []
+  const obstacles = [...MARKET_NAV, ...BAKERY_TABLES.map(t => ({...t, hw:TABLE_HW, hd:TABLE_HD}))]
+  const obstructed = n => obstacles.some(o => {
+    const delta = n.clone().sub(o.n).multiplyScalar(R)
+    return Math.abs(delta.dot(o.side)) < o.hw+.024 && Math.abs(delta.dot(o.fwd)) < o.hd+.024
+  })
+  for (const w of NEW_WALKERS.filter(w => w.cfg.zone === 'square' || ['cook','basket girl'].includes(w.cfg.name))) {
+    const plans = Object.values(w.plan).map(plan => [plan].flat())
+    const pairs = plans.flatMap((plan,i) => plan.map((p,j) => [p, plan[(j+1)%plan.length]])
+      .concat(plan.map(p => [p,plans[(i+1)%plans.length][0]])))
+    for (const [a,b] of pairs) {
+      const points = [a.n,...routeVillager(a.n,b.n)]
+      const blocked = points.slice(1).some((end,i) => Array.from({length:101},(_,j) => j/100).some(t =>
+        obstructed(points[i].clone().lerp(end,t).normalize())))
+      checks.push({villager:w.cfg.name,from:a.act,to:b.act,blocked})
+    }
+  }
+  return checks
+}
 const _c0 = new THREE.Vector3(), _tw = new THREE.Vector3()
 function Walker({ w, i }) {
   const ready = useIdleSlot(i, `villager-${i}`), ref = useRef(), st = useMemo(() => ({ phase: rnd() * 6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
@@ -478,12 +510,12 @@ function Walker({ w, i }) {
       npc.stage = pl.stage || pl.act
       let goal = pl.n; if (pl.drift) goal = _tw.copy(pl.n).addScaledVector(tangentAt(pl.n, 0), Math.sin(t * 0.25 + i) * pl.drift / R).normalize()
       else if (NEWCHAR) { // round the baker's tables: waypoints worked out once per new spot (npc/route.js)
-        if (L.rTo !== pl.n) { L.rTo = pl.n; L.route = route(L.cur, pl.n, BAKERY_TABLES) }
+        if (L.rTo !== pl.n) { L.rTo = pl.n; L.route = routeVillager(L.cur, pl.n) }
         while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift()
         goal = L.route[0] }
       const d = L.cur.angleTo(goal) * R, sweeping = pl.drift && d < 0.25
       if (d > 0.012 && !talking) { const step = Math.min(d, (sweeping ? 0.1 : 0.28) * dt) / R; const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, step).normalize(); if (!sweeping) L.curF.lerp(dv, Math.min(1, dt * 6)); mv = sweeping ? 0.4 : d > 0.12 ? 1 : 0.5; if (sweeping) act = pl.act }
-      else { mv = 0; act = pl.act; if (pl.snap) L.cur.copy(goal) } // snap: stand exactly on the spot (Daikichi at his stove)
+      else { mv = 0; if (pl.drift || L.cur.angleTo(pl.n) * R <= 0.02) { act = pl.act; if (pl.snap && !talking) L.cur.copy(pl.n) } } // snap: stand exactly on the spot (Daikichi at his stove)
       if (mv === 0 || sweeping) { L.face.copy(pl.at).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)) }
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.tool = pl.tool; st.sitTalk = pl.sitTalk; st.look = pl.sitTalk || 0; if (pl.seed !== undefined) st.talkSeed = pl.seed
     } else { n = _wn.copy(w.n).normalize(); fwd = _wf.copy(w.fwd); mv = 0 }
@@ -540,6 +572,10 @@ const P = { n: SPAWN.clone(), fwd: new THREE.Vector3(), h: 0, vy: 0, target: nul
 const KEYS = {}
 window.__keys = KEYS
 if (VIEW.mode === 'detail') { P.n.copy(bl(B0, 0.08, 0)); P.fwd.copy(B0.tan) }
+if (VIEW.mode === 'zone' && q.get('z') === 'square-arrival') {
+  P.n.copy(squareSpot(1.30, SLOTS.gate.b + 0.15))
+  P.fwd.copy(SQ).addScaledVector(P.n, -SQ.dot(P.n)).normalize()
+}
 window.__player = P
 _setupHome()
 TALK.onOpen = () => { for (const k in KEYS) KEYS[k] = false; P.target = null } // she stops while talking
@@ -673,6 +709,8 @@ const OLD_VIEWS = (() => { const HB_LOOK = around(Zc.harbour, 0.29, 2.3); return
 const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg('harbour'), 0.27, 1.75), ST = STAIR.steps, TR_C = TRESTLE && railDir(TRESTLE.lonC), POOL = zv(region('cliff')).lerp(rg('terraces'), 0.45), HR_CAM = dir(-0.62, 1.45)
   return {
     'square': { cam: squareSpot(6.6, SLOTS.gate.b), ch: 4.4, look: squareSpot(0.8, 4.05), lh: 0.2 }, // the market from high over the path by its lantern gate
+    'square-review': { cam: squareSpot(6.1, SLOTS.gate.b + 0.12), ch: 8.2, look: squareSpot(0.55, SLOTS.gate.b + Math.PI), lh: 0.0 },
+    'square-arrival': { cam: squareSpot(2.03, SLOTS.gate.b), ch: 1.43, look: squareSpot(1.47, SLOTS.gate.b + Math.PI), lh: 0.48 },
     'square-top': { cam: around(VILLAGE, 0.6 / R, 1.6), ch: +(q.get('ch') || 7.5), look: VILLAGE, lh: 0.0 }, // straight down on the market square (layout check)
     'harbour-people': { cam: around(HB_LOOK, 1.7 / R, 0.2), ch: 0.75, look: HB_LOOK, lh: 0.2 }, // the bay's north shore (pier walkers)
     'lake-waterfall': { cam: around(rg('lake'), 0.36, 4.4), ch: 3.2, look: rg('lake').lerp(rg('cliff'), 0.62), lh: 0.4 }, // up the river from below the lake to the falls
@@ -751,6 +789,11 @@ function loadGame() {
           if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)); if (b.max.y < 1.5) t = Math.max(t, b.max.y) })
         return +t.toFixed(3) }
       return { her: window.__heroG?.current ? top(window.__heroG.current) : null, ...Object.fromEntries(NPCS.filter(c => c.obj && c.ready).map(c => [c.w.cfg.name, top(c.obj)])) } }
+    if (at === 'market-gate') {
+      P.n.copy(squareSpot(1.15, SLOTS.gate.b))
+      P.fwd.copy(SQ).addScaledVector(P.n, -SQ.dot(P.n)).normalize()
+      CAMH.fwd.copy(P.fwd)
+    }
     if (at === 'village' || at === 'talk') { // debug spots for the villager round
       const n = at === 'village' ? around(SQ, 0.62 / R, 2.75) : CHAT_A.clone().addScaledVector(tangentAt(CHAT_A, 1.9), 0.38 / R).normalize(), look = at === 'village' ? SQ : CHAT_A
       P.n.copy(n); const f = look.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) }

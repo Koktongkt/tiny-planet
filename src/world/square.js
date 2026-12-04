@@ -1,3 +1,4 @@
+import studio from './studioLayout.json' with { type: 'json' }
 // The village market square: a tiled plaza in the open meadow west of her cottage, well back from the river, between the
 // main path (north-east, past the bus stop and the lantern gate) and the coast railway (south), so its houses stand round it. Pure data (unit vectors on the planet); the layout plan is docs/superpowers/specs/2026-12-03-market-square-layout-design.md.
 //
@@ -7,7 +8,7 @@
 // nothing draws or collides there yet, but scatter, trees and forage keep off them, and ?dev=square shows their footprints.
 // Checked against the river, path, bridges and slope in tests/unit/market-square.test.mjs.
 import * as THREE from 'three'
-import { R, around, dir } from '../world.js'
+import { R, around, dir, pathDir } from '../world.js'
 import { MARKET_DIR } from './regions.js'
 
 export const SQUARE_C = dir(MARKET_DIR.lat, MARKET_DIR.lon) // the well
@@ -32,12 +33,12 @@ export const squareEdge = (v) => SQUARE_R - 0.15 + 0.22 * Math.sin(v.x * 37 + v.
 export const SLOTS = {
   well: { d: 0, b: 0, r: 0.45, kind: 'prop', prop: 'market-well', scale: 0.6, foot: [-0.45, 0.45, -0.45, 0.45] }, // drawn at 0.6: a well a little lower than the stalls' awnings
   // the stalls round the rim, counters to the well
-  oharu: { d: 2.45, b: 5.5, r: 0.85, kind: 'stall', prop: 'market-oharu-fish-stall', foot: [-0.64, 0.84, -0.45, 0.55] },
-  daikichi: { d: 2.5, b: 0.1, r: 0.75, kind: 'stall', prop: 'market-soup-cart', foot: [-0.5, 0.71, -0.41, 1.0] }, // his clay stove and spot out front
-  kiko: { d: 2.55, b: 1.75, r: 0.8, kind: 'stall', prop: 'market-red-bakery-stall', foot: [-0.77, 0.56, -0.43, 1.0] }, // her two tables out front
-  fuku: { d: 2.55, b: 3.05, r: 0.85, kind: 'stall', prop: 'market-fuku-seed-stall', foot: [-0.85, 0.64, -0.45, 0.56] },
-  store: { d: 2.4, b: 4.61, r: 0.9, kind: 'stall', prop: 'market-general-store', foot: [-0.84, 0.87, -0.5, 0.6] },
-  kiosk: { d: 2.3, b: 3.89, r: 0.5, kind: 'stall', prop: 'market-indigo-kiosk', foot: [-0.44, 0.44, -0.4, 0.49] },
+  oharu: { d: 2.39, b: 5.5, r: 0.85, kind: 'stall', scale: .81, prop: 'market-oharu-fish-stall', foot: [-0.64, 0.84, -0.45, 0.55] },
+  daikichi: { d: 2.30, b: 0.1, r: 0.75, kind: 'stall', scale: .86, prop: 'market-soup-cart', foot: [-0.5, 0.71, -0.41, 1.0] }, // his clay stove and spot out front
+  kiko: { d: 2.59, b: 1.75, r: 0.8, kind: 'stall', scale: .81, prop: 'market-red-bakery-stall', foot: [-0.77, 0.56, -0.43, 1.0] }, // her two tables out front
+  fuku: { d: 2.43, b: 3.05, r: 0.85, kind: 'stall', scale: .81, prop: 'market-fuku-seed-stall', foot: [-0.85, 0.64, -0.45, 0.56] },
+  store: { d: 2.48, b: 4.61, r: 0.9, kind: 'stall', scale: .76, prop: 'market-general-store', foot: [-0.84, 0.87, -0.5, 0.6] },
+  kiosk: { d: 2.30, b: 3.89, r: 0.5, kind: 'stall', scale: .95, prop: 'market-indigo-kiosk', foot: [-0.44, 0.44, -0.4, 0.49] },
   tea: { d: 4.0, b: 5.4, r: 1.0, kind: 'building', prop: 'market-shizuka-tea-house', foot: [-0.93, 0.83, -0.52, 0.94] }, // a front with its parasol and tea table
   // the outer ring: the three A-frame houses side by side on the west, the cottages round the south
   aframe1: { d: 4.3, b: 2.4, r: 0.6, kind: 'house', style: 'aframe-terracotta-woodpile' },
@@ -63,12 +64,54 @@ export const SLOTS = {
   bench2: { d: 1.25, b: 4.9, r: 0.25, kind: 'prop', built: 'bench', foot: [-0.25, 0.25, -0.12, 0.12] },
   bus: { d: 3.33, b: 0.91, r: 0.15, kind: 'prop', built: 'bus', foot: [-0.15, 0.15, -0.15, 0.15] }, // on the main path outside the gate
 }
+export const studioPlane = (x,z) => [z*Math.cos(.91)-x*Math.sin(.91),z*Math.sin(.91)+x*Math.cos(.91)]
+export const studioSpot = (x,z) => spot(Math.hypot(x,z),.91+Math.atan2(x,z))
+export function studioFacing(x,z,yaw){
+ const n=studioSpot(x,z), target=studioSpot(x+.01*Math.sin(yaw),z+.01*Math.cos(yaw))
+ return target.addScaledVector(n,-target.dot(n)).normalize()
+}
+const lights=['lamp1','lamp2','lamp3','lamp4'], barrels=['barrel1','barrel2','barrel3','barrel4']
+SLOTS.barrel4={...SLOTS.barrel3}
+function relocate(s,x,z,yaw){
+ s.d=Math.hypot(x,z);s.b=(.91+Math.atan2(x,z)+Math.PI*2)%(Math.PI*2)
+ s.turn=.91+yaw-s.b-Math.PI
+ s.studioFacing=studioFacing(x,z,yaw)
+}
+for(const p of studio.props){
+ if(!p.id.startsWith('market-')) continue
+ const s=p.id==='market-streetlamp'?SLOTS[lights.shift()]:p.id==='market-flower-barrel'?SLOTS[barrels.shift()]:Object.values(SLOTS).find(s=>s.prop===p.id)
+ if(s){relocate(s,p.x,p.z,p.yaw);if(s.kind!=='stall')s.scale=p.scale}
+}
+for(const [id,x,z,yaw] of studio.homes) relocate(Object.values(SLOTS).find(s=>s.style===id),x,z,yaw)
+relocate(SLOTS.bench,-2.4,.67,.9)
+relocate(SLOTS.bench2,2.56,.05,-.8)
+relocate(SLOTS.board,-1.08,2.85,.18)
 for (const s of Object.values(SLOTS)) {
+  if (s.kind === 'stall') {
+    s.r *= s.scale
+    s.foot = s.foot.map((edge, index) => index === 3 && edge > 0.56
+      ? 0.56 * s.scale + edge - 0.56
+      : edge * s.scale)
+  }
   s.n = spot(s.d, s.b)
   s.fwd = s.d ? towardWell(s.n) : new THREE.Vector3()
   if (s.turn) s.fwd.applyAxisAngle(s.n, s.turn)
+  if(s.studioFacing)s.fwd=s.studioFacing
   if (s.prop || s.style) s.built ??= s.prop || 'house'
 }
+// Meet the rerouted road on the same side of the gate as the bus.
+export const entranceRoad = (() => {
+  const gate = SLOTS.gate.n
+  let nearest, distance = Infinity
+  for (let i = 0; i < 2400; i++) {
+    const point = pathDir(i * Math.PI * 2 / 2400), d = point.distanceToSquared(gate)
+    if (d < distance) { nearest = point; distance = d }
+  }
+  return nearest
+})()
+SLOTS.bus.n.copy(entranceRoad)
+
+
 // the market's four street lamps (lamp1..4)
 export const SQUARE_LAMPS = ['lamp1', 'lamp2', 'lamp3', 'lamp4'].map(id => SLOTS[id].n)
 // slots that nothing draws yet (for the dev overlay and keep-clear lists)
@@ -76,8 +119,9 @@ export const PENDING = Object.entries(SLOTS).filter(([, s]) => !s.built).map(([i
 
 // footprints on the square's tangent plane (x east, y north, world units from the well): a slot's corners, from its
 // foot rectangle facing the well (houses: none, they keep their radius)
+const bodyDepth = s => s.kind === 'stall' ? 0.56 * s.scale : 0.56
 export function slotCorners(s, grow = 0, body = false) {
-  const [x0, x1, z0, zf] = s.foot, z1 = body ? Math.min(zf, 0.56) : zf, cx = s.d * Math.cos(s.b), cy = s.d * Math.sin(s.b)
+  const [x0, x1, z0, zf] = s.foot, z1 = body ? Math.min(zf, bodyDepth(s)) : zf, cx = s.d * Math.cos(s.b), cy = s.d * Math.sin(s.b)
   const f = slotForward(s), x = [-f[1], f[0]]
   return [[x0 - grow, z0 - grow], [x1 + grow, z0 - grow], [x1 + grow, z1 + grow], [x0 - grow, z1 + grow]].map(([a, c]) => [cx + x[0] * a + f[0] * c, cy + x[1] * a + f[1] * c])
 }
@@ -93,16 +137,19 @@ export function underSlot(px, py, grow = 0) {
 export function slotColliders() {
   const out = []
   for (const s of Object.values(SLOTS)) { if (!s.prop) continue
-    if (s.prop === 'market-lantern-string') { for (const x of [-0.5, 0.48]) out.push({ n: local(s, x, 0), r: 0.07 / R }); continue } // just its two posts: the entrance stays open
-    const [x0, x1, z0, zf] = s.foot, z1 = Math.min(zf, 0.56) // the body, not the work spots out front of Kiko's and Daikichi's
+    if (s.prop === 'market-lantern-string') { for (const x of [-0.5 * s.scale, 0.48 * s.scale]) out.push({ n: slotPoint(s, x, 0), r: 0.07 / R }); continue } // just its two posts: the entrance stays open
+    const [x0, x1, z0, zf] = s.foot, z1 = Math.min(zf, bodyDepth(s)) // the body, not the work spots out front of Kiko's and Daikichi's
     const r = Math.min(z1 - z0, x1 - x0) / 2, k = Math.max(1, Math.round((x1 - x0) / (r * 1.6))), rows = z1 - z0 - 2 * r > 0.15 ? [z0 + r, z1 - r] : [z0 + r]
-    for (const z of rows) for (let i = 0; i < k; i++) out.push({ n: local(s, k === 1 ? (x0 + x1) / 2 : x0 + r + (x1 - x0 - 2 * r) * i / (k - 1), z), r: r * 0.95 / R })
+    for (const z of rows) for (let i = 0; i < k; i++) out.push({ n: slotPoint(s, k === 1 ? (x0 + x1) / 2 : x0 + r + (x1 - x0 - 2 * r) * i / (k - 1), z), r: r * 0.95 / R })
   }
   return out
 }
 // planet point -> the square's local plane (world units from the well; the inverse of spot())
 const E1 = new THREE.Vector3(0, 1, 0).cross(SQUARE_C).normalize(), E2 = new THREE.Vector3().crossVectors(SQUARE_C, E1)
 export function toPlane(n) { const d = n.angleTo(SQUARE_C) * R, b = Math.atan2(n.dot(E2), n.dot(E1)) - ROTATION; return [d * Math.cos(b), d * Math.sin(b)] }
+const [busX, busY] = toPlane(entranceRoad)
+SLOTS.bus.d = Math.hypot(busX, busY)
+SLOTS.bus.b = Math.atan2(busY, busX)
 /** true when planet point n is under one of the square's stalls, buildings or props (grown by `grow` world units) */
 export const onSlot = (n, grow = 0) => { const [x, y] = toPlane(n); return x * x + y * y < 36 && underSlot(x, y, grow) }
 // a point on the planet at local (x across, z towards the well) world units from a slot's centre
@@ -110,6 +157,24 @@ function slotForward(s) {
   const b = s.b + (s.turn ?? 0)
   return s.d ? [-Math.cos(b), -Math.sin(b)] : [0, -1]
 }
-function local(s, x, z) { const f = slotForward(s), ax = [-f[1], f[0]], px = s.d * Math.cos(s.b) + ax[0] * x + f[0] * z, py = s.d * Math.sin(s.b) + ax[1] * x + f[1] * z
+export function slotPoint(s, x, z) { const f = slotForward(s), ax = [-f[1], f[0]], px = s.d * Math.cos(s.b) + ax[0] * x + f[0] * z, py = s.d * Math.sin(s.b) + ax[1] * x + f[1] * z
   return spot(Math.hypot(px, py), Math.atan2(py, px)) }
 
+
+// Station and scenery footprints used by the market's anchor walkers.
+export function marketObstacles() {
+  const make = (n, fwd, hw, hd) => ({ n, fwd, side: new THREE.Vector3().crossVectors(n, fwd).normalize(), hw, hd })
+  const scenery = studio.props.filter(p => p.id === 'puffTree' || p.id === 'fence')
+    .map(p => make(studioSpot(p.x,p.z), studioFacing(p.x,p.z,p.yaw),
+      p.id === 'fence' ? p.opts.len * .625 + .035 : .12 * p.scale,
+      p.id === 'fence' ? .045 : .12 * p.scale))
+  const fixtures = Object.values(SLOTS).flatMap(s => {
+    if (s.kind === 'house') return [make(s.n,s.fwd,.52,.52)]
+    if (!s.prop) return []
+    if (s === SLOTS.gate) return [-.5,.48].map(x => make(slotPoint(s,x*s.scale,0),s.fwd,.07,.07))
+    const [x0,x1,z0,z] = s.foot, z1 = Math.min(z,bodyDepth(s))
+    const fwd = s.d ? s.fwd : studioFacing(0,0,0)
+    return [make(slotPoint(s,(x0+x1)/2,(z0+z1)/2),fwd,(x1-x0)/2,(z1-z0)/2)]
+  })
+  return { scenery, fixtures }
+}

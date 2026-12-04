@@ -7,7 +7,7 @@ import { PEOPLE } from '../peopleData.js'
 import { VILLAGERS } from '../villagers.js'
 import { Zc, LAKE_DOCK_B } from '../zones.jsx'
 import { VILLAGE } from '../world/village.js'
-import { SLOTS, spot } from '../world/square.js'
+import { SLOTS, spot, slotPoint } from '../world/square.js'
 import { BAKER_SPOTS, bakeryTables } from '../world/bakeryTables.js'
 import { OLD_WORLD } from '../world/flag.js'
 import { HARBOUR_FOLK, RUIN_WATCH, TERRACE_FOLK } from '../world/zoneLayout.js'
@@ -48,11 +48,13 @@ export const benchSeat = (x) => { const nn = BENCH.n.clone().normalize(), f = BE
 export const CHAT_A = sqSpot(0.85, 2.75), CHAT_B = CHAT_A.clone().addScaledVector(tangentAt(CHAT_A, 0.3), 0.34 / R).normalize()
 export const SWEEP = sqSpot(0.95, 4.35)
 // the baker's work spots: kneading (the oven side) and selling; her tables stand on the square side of each
-export const OVEN = sqSpot(...BAKER_SPOTS.oven), STALL = sqSpot(...BAKER_SPOTS.stall)
+const bake = (key, x, z) => OLD_WORLD ? sqSpot(...BAKER_SPOTS[key]) : slotPoint(SLOTS.kiko, x, z)
+const bakeryFacing = OLD_WORLD ? SQ : slotPoint(SLOTS.kiko, 0, 4)
+export const OVEN = bake('oven', -.26, .63), STALL = bake('stall', .09, .67)
 // now and then she steps out in front of both tables (the customers' side) to call people over and wave
-export const BAKERY_FRONT = sqSpot(...BAKER_SPOTS.front)
+export const BAKERY_FRONT = bake('front', .06, 1.14)
 // her two tables (where they stand, which way they face): drawn in App.jsx, and walked round by every anchor walker (npc/route.js)
-export const BAKERY_TABLES = bakeryTables(OVEN, STALL, SQ)
+export const BAKERY_TABLES = bakeryTables(OVEN, STALL, bakeryFacing)
 // fwd: a unit tangent direction, or {at: point} to face a point
 export const A = (n, at, act, extra) => ({ n, at, act, ...extra })
 // Hana's day: she walks between a few spots and stays a while at each, so her own idle moves get time to play (sniff,
@@ -82,12 +84,14 @@ function hanaPlan() {
 export const DAIKICHI_SCALE = CAST_SCALE.daikichi // head top 0.55 in the game (KT)
 // Spots checked clear of houses, colliders and the path with ?at=cook: __cookSpots() / __cookFind() (and away from the
 // bench, the chat spot, Kiko's tables and work spots, the laundry line and Hana's square spots)
-export const COOK = (() => { const n = sqSpot(SLOTS.daikichi.d - 0.65, SLOTS.daikichi.b), // out front of his soup cart, behind his stove, facing the well
-   f = SQ.clone().sub(n), nn = n.clone(); f.addScaledVector(nn, -f.dot(nn)).normalize()
-  const stove = n.clone().addScaledVector(f, 0.205 * DAIKICHI_SCALE / R).normalize()
-  const side = new THREE.Vector3().crossVectors(nn, f).normalize()
-  const tout = n.clone().addScaledVector(f, 0.24 / R).addScaledVector(side, -0.36 / R).normalize() // out front, beside the stove (the path side is too close)
-  return { n, fwd: f, stove, tout, strollA: sqSpot(1.0, 1.4), strollB: sqSpot(1.15, 0.5) } })()
+export const COOK = (() => {
+  const cart = SLOTS.daikichi
+  const n = slotPoint(cart, -.10, .64)
+  const fwd = slotPoint(cart, -.10, 1.2).projectOnPlane(n).normalize()
+  const stove = n.clone().addScaledVector(fwd, 0.205 * DAIKICHI_SCALE / R).normalize()
+  return { n, fwd, stove, tout: slotPoint(cart, -.47, 1.05),
+    strollA: sqSpot(1.0, 1.4), strollB: sqSpot(1.15, 0.5) }
+})()
 function cookPlan() {
   const cook = (dur) => A(COOK.n, COOK.stove, 'cook', { dur, stage: 'cook', snap: true })
   const tout = (dur, extra) => A(COOK.tout, SQ, 'tout', { dur, stage: 'tout', ...extra })
@@ -102,7 +106,7 @@ function cookPlan() {
 export function buildNewWalkers({ chibiCook = false } = {}) {
   const W = [], by = z => VILLAGERS.filter(v => v.zone === z)
   const SPEEDS = { morning: 1.15, day: 1, evening: 0.72, night: 0.5 }
-  const STALL2 = sqSpot(1.35, 1.2), SWEEP2 = sqSpot(1.0, 1.7)
+  const STALL2 = COOK.tout, SWEEP2 = slotPoint(SLOTS.daikichi, -.60, 1.24)
   const cook = VILLAGERS.find(v => v.name === 'cook')
   if (cook && chibiCook) W.push({ cfg: cook, key: cook.name, mode: 'anchor', plan: cookPlan() })
   else if (cook) W.push({ cfg: { ...cook, hold: { R: 'broom' } }, key: cook.name, mode: 'anchor', plan: { morning: [A(SWEEP2, SQ, 'sweep', { drift: 0.16, dur: 22, stage: 'sweep' }), A(STALL2, SQ, 'sell', { dur: 18, stage: 'sell' })], day: [A(STALL2, SQ, 'sell', { dur: 26, stage: 'sell' }), A(STALL2, SQ, 'eat', { dur: 10, stage: 'eat' })], evening: [A(SWEEP2, SQ, 'sweep', { drift: 0.16, dur: 18, stage: 'sweep' }), A(STALL2, SQ, 'sell', { dur: 14, stage: 'sell' })], night: A(STALL2, SQ, 'sit', { stage: 'rest' }) } })
@@ -115,8 +119,8 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
   const front = BENCH.n.clone().addScaledVector(BENCH.fwd, 1).normalize() // a point in front of the bench
   const seat = (x, extra) => A(benchSeat(x), front, 'sit', extra)
   W.push({ cfg: gma, key: gma.name, mode: 'anchor', plan: { morning: seat(-0.09, { stage: 'rest' }), day: [seat(-0.09, { dur: 20, stage: 'rest' }), A(benchSeat(-0.09), front, 'eat', { dur: 14, stage: 'eat' })], evening: seat(-0.09, { sitTalk: 0.45, stage: 'chat' }), night: seat(-0.09, { stage: 'rest' }) } })
-  W.push({ cfg: gpa, key: gpa.name, mode: 'anchor', plan: { morning: A(sqSpot(0.9, 2.0), SQ, 'stretch'), day: A(CHAT_B, CHAT_A, 'chat', { seed: 1.7 }), evening: seat(0.09, { sitTalk: -0.45 }), night: seat(0.09) } })
-  W.push({ cfg: bak, key: bak.name, mode: 'anchor', plan: { morning: [A(OVEN, SQ, 'knead', { dur: 26, stage: 'knead' }), A(STALL, SQ, 'sell', { dur: 18, stage: 'sell' })], day: [A(STALL, SQ, 'sell', { dur: 24, stage: 'sell' }), A(BAKERY_FRONT, SQ, 'greet', { dur: 14, stage: 'sell' }), A(CHAT_A, CHAT_B, 'chat', { seed: 0, dur: 12, stage: 'chat' })], evening: [A(STALL, SQ, 'sell', { dur: 12, stage: 'sell' }), A(BAKERY_FRONT, SQ, 'greet', { dur: 10, stage: 'sell' }), A(benchSeat(0.0).clone().addScaledVector(tangentAt(SQ, 1.2), 0.2 / R).normalize(), SQ, 'eat', { dur: 18, stage: 'eat' })], night: A(BAKERY_FRONT, SQ, 'look', { stage: 'rest' }) } })
+  W.push({ cfg: gpa, key: gpa.name, mode: 'anchor', plan: { morning: A(sqSpot(1.07, 2.52), SQ, 'stretch'), day: A(CHAT_B, CHAT_A, 'chat', { seed: 1.7 }), evening: seat(0.09, { sitTalk: -0.45 }), night: seat(0.09) } })
+  W.push({ cfg: bak, key: bak.name, mode: 'anchor', plan: { morning: [A(OVEN, bakeryFacing, 'knead', { dur: 26, stage: 'knead' }), A(STALL, bakeryFacing, 'sell', { dur: 18, stage: 'sell' })], day: [A(STALL, bakeryFacing, 'sell', { dur: 24, stage: 'sell' }), A(BAKERY_FRONT, bakeryFacing, 'greet', { dur: 14, stage: 'sell' }), A(CHAT_A, CHAT_B, 'chat', { seed: 0, dur: 12, stage: 'chat' })], evening: [A(STALL, bakeryFacing, 'sell', { dur: 12, stage: 'sell' }), A(BAKERY_FRONT, bakeryFacing, 'greet', { dur: 10, stage: 'sell' }), A(BENCH.n.clone().addScaledVector(BENCH.fwd.clone().projectOnPlane(BENCH.n).normalize(), .48 / R).normalize(), SQ, 'eat', { dur: 18, stage: 'eat' })], night: A(BAKERY_FRONT, SQ, 'look', { stage: 'rest' }) } })
   const [fm, fw, sg, db] = by('harbour'), pier = around(Zc.harbour, 0.22 * 1.35, 1.6)
   const pierEnd = HF ? HF.pierEnd : pier.clone().addScaledVector(tangentAt(pier, 0.4), 0.7 / R).normalize(), pierSeat = HF ? HF.pierSeat : pier.clone().addScaledVector(tangentAt(pier, 0.4), -0.5 / R).normalize(), sea = HF ? HF.sea : pier.clone().addScaledVector(tangentAt(pier, 0.4 + 1.57), 1 / R).normalize()
   W.push({ cfg: { ...fm, hold: { R: 'rod' } }, key: fm.name, mode: 'anchor', plan: { morning: A(pierEnd, sea, 'fish', { stage: 'fish' }), day: [A(pierEnd, sea, 'fish', { dur: 26, stage: 'fish' }), A(pierSeat, sea, 'eat', { dur: 14, stage: 'eat' })], evening: [A(pierSeat, sea, 'look', { dur: 18, stage: 'mend' }), A(pierEnd, sea, 'fish', { dur: 14, stage: 'fish' })], night: A(pierSeat, sea, 'sit', { stage: 'rest' }) } })
