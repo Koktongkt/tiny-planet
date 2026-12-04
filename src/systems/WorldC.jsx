@@ -42,7 +42,7 @@ function PhotoCapture() {
   return PH.on ? <Capture /> : null
 }
 // train ride: after Traveller's frame (this lazy subscriber runs later at the same priority), sit her in the carriage
-// Studio's seasons + weather look (season tint / wet patch on the scene's materials, Drift, Rain, Puddles), its own lazy chunk;
+// Studio's seasons + weather look (season tint on the scene's materials, Drift, Rain, Puddles), its own lazy chunk;
 // everything reads the __T hooks liveC writes. Drift uses driftAnchor (off in the desktop forest), touch winter is tint-only.
 const SeasonLayer = lazy(() => import('../art/season/SeasonLayer.jsx'))
 // Wild grass, shrubs and tree crowns keep their painted colours like the cottage's yard.
@@ -68,6 +68,6 @@ export function StageCWorld({ GAME }) {
       if (LC.museum) { const d = pp.distanceTo(LC.museum.pos); if (d < 0.5) consider({ kind: 'ext', id: 'museum', at: atPlanet(LC.museum.pos, 0.9), icon: 'book', verb: 'Visit', name: 'the ruins museum', act: visit }, d, 0.5) }
     })
   }, [])
-  return <><PhotoCapture /><RidePin />{terrainReady && <Suspense fallback={null}><SeasonLayer only={SEASON_SURFACES} onReady={() => bootStage('season', 1)} /></Suspense>}<Suspense fallback={null}><TrainC riding={RIDE.riding} /><BootMark name="train" /></Suspense>{MUM.visited && <Suspense fallback={null}><MuseumHall /></Suspense>}</>
+  return <><PhotoCapture /><RidePin />{terrainReady && <Suspense fallback={null}><SeasonLayer wet={false} only={SEASON_SURFACES} onReady={() => bootStage('season', 1)} /></Suspense>}<Suspense fallback={null}><TrainC riding={RIDE.riding} /><BootMark name="train" /></Suspense>{MUM.visited && <Suspense fallback={null}><MuseumHall /></Suspense>}</>
 }
 export default StageCWorld

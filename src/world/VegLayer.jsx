@@ -23,13 +23,14 @@ const MATS = new Map()
 const mat = (key, f) => { if (!MATS.has(key)) MATS.set(key, f()); return MATS.get(key) }
 
 export default function VegLayer({ W }) {
+  // Filter every placement source after generation so the seeded layout outside the yard stays fixed.
   const sets = useMemo(() => buildVeg({
     seed: SEED, touch: W.TOUCH, dens: W.DENS, LAWN, K, R, place, around, busy: W.busy, clear: W.clear,
     regions: REGIONS.map(g => { const z = region(g.id); return { id: g.id, c: new THREE.Vector3(z.x, z.y, z.z).normalize(), r: g.r } }),
     verge: { pick: (rng) => vergePick(rng, W.vergeOK), ok: W.vergeOK },
     trees: [...W.TREES, ...W.FIRS].map(t => t.n),
     houses: W.HOUSES.map((n, i) => ({ n, wall: (x, z) => W.onHouse(i, x, z), own: i === 0 || !!W.catalog?.[i] /* the square's catalog cottages bring their own bushes */ })), solid: W.solid,
-  }), [])
+  }).map(set => ({ ...set, items: set.items.filter(({ n }) => W.outsideHomeYard(n)) })), [])
   const close = W.TOUCH ? 1 : 0 // phones: one detail step coarser everywhere (as the old lawn)
   return <>{sets.map(s => {
     const g = (t) => plantGeo(s.id, t, s.opts), m = mat(`b${s.sway}|${s.petals}|${s.kind}`, () => plantMaterial(s.sway, s.petals, s.kind))
