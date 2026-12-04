@@ -72,6 +72,8 @@ export function Instanced(props) {
   const og = props.lo2 || props.lo || props.geo
   return <>{groups.map((g, i) => <InstancedBatch key={i} {...props} items={g.list} hc={g.hc} />)}{coarse.map((g, i) => <InstancedBatch key={'o' + i} items={g.list} geo={og} mat={props.mat} hc={g.hc} />)}</>
 }
+// Pause the moving cloud shadows on painted surfaces. The visible clouds use a separate mesh.
+const CLOUD_SHADOWS = false
 export const PU = { uDay: { value: 1 } }
 export const NOISE_GLSL = `float ph(vec3 p){ return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); }
 float pn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(ph(i),ph(i+vec3(1,0,0)),f.x),mix(ph(i+vec3(0,1,0)),ph(i+vec3(1,1,0)),f.x),f.y),mix(mix(ph(i+vec3(0,0,1)),ph(i+vec3(1,0,1)),f.x),mix(ph(i+vec3(0,1,1)),ph(i+vec3(1,1,1)),f.x),f.y),f.z); }
@@ -83,7 +85,7 @@ export function paint(mat, amt = 0.12, shadow = true, scale = 2.2) { mat.userDat
     sh.fragmentShader = 'uniform float uTime, uDay; varying vec3 vPW; varying vec3 vPO;\n' + NOISE_GLSL + '\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       float pn = pfbm(vPO*${scale.toFixed(2)}); float pn2 = pn3(vPO*${(scale * 9).toFixed(2)});
       diffuseColor.rgb *= 1. - ${amt.toFixed(3)} + 2.*${amt.toFixed(3)}*pn; diffuseColor.rgb *= .96 + .08*pn2;
-      ${shadow ? `float ca = -uTime*0.03; vec3 cp = vec3(cos(ca)*vPW.x - sin(ca)*vPW.z, vPW.y, sin(ca)*vPW.x + cos(ca)*vPW.z);
+      ${CLOUD_SHADOWS && shadow ? `float ca = -uTime*0.03; vec3 cp = vec3(cos(ca)*vPW.x - sin(ca)*vPW.z, vPW.y, sin(ca)*vPW.x + cos(ca)*vPW.z);
       float cs = smoothstep(.5,.66, pfbm(cp*.42 + vec3(3.1)));
       diffuseColor.rgb *= mix(1., .74, cs*uDay); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(.86,.9,1.05), cs*uDay*.6);` : ''}`)
   }
