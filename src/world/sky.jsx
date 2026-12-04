@@ -50,12 +50,14 @@ export function Sky() {
   return <mesh material={mat} renderOrder={-1}><sphereGeometry args={[80 * WS, 48, 32]} /></mesh>
 }
 
-export function Lights() {
+export function Lights({ playerUp }) {
   const sun = useRef(), hemi = useRef(), moon = useRef()
   const cDay = C('#fff3dc'), cDusk = C('#ffa070'), tmp = new THREE.Color()
   useFrame(() => {
     sun.current.position.copy(T.sun).multiplyScalar(20)
-    sun.current.color.copy(cDay).lerp(cDusk, T.dusk); sun.current.intensity = 2.6 * ss(-0.2, 0.2, T.sun.y)
+    // In walk view the sun follows the player's horizon on the curved planet.
+    const elevation = !HOME.inside && VIEW.mode === 'follow' && playerUp.lengthSq() > 0 ? T.sun.dot(playerUp) : T.sun.y
+    sun.current.color.copy(cDay).lerp(cDusk, T.dusk); sun.current.intensity = 2.6 * ss(-0.2, 0.2, elevation)
     moon.current.position.copy(T.sun).multiplyScalar(-20).add(MOON_OFF); const inN = HOME.inside ? T.night : 0 // indoors at night the room is lit by its lamp and stove, not the cool moon fill
     moon.current.intensity = 1.1 * T.night * (1 - 0.7 * inN)
     hemi.current.color.copy(tmp.set('#cfe6ff').lerp(CC('#ffb59a'), T.dusk).lerp(CC('#4a5fa0'), T.night))
