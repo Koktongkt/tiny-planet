@@ -7,7 +7,7 @@ import { PEOPLE } from '../peopleData.js'
 import { VILLAGERS } from '../villagers.js'
 import { Zc, LAKE_DOCK_B } from '../zones.jsx'
 import { VILLAGE } from '../world/village.js'
-import { SLOTS } from '../world/square.js'
+import { SLOTS, spot } from '../world/square.js'
 import { BAKER_SPOTS, bakeryTables } from '../world/bakeryTables.js'
 import { OLD_WORLD } from '../world/flag.js'
 import { HARBOUR_FOLK, RUIN_WATCH, TERRACE_FOLK } from '../world/zoneLayout.js'
@@ -41,7 +41,7 @@ export function buildWalkers() {
 // hoe, sweep, fish, chat, look, carry). Path walkers stroll at different speeds by period and stop now and then
 // to look around or stretch. While she talks to one, they stop and turn to her.
 export const SQ = around(VILLAGE, 0.0, 0)
-export const sqSpot = (d, b) => around(SQ, d / R, b)
+export const sqSpot = OLD_WORLD ? (d, b) => around(SQ, d / R, b) : spot
 // the market square (world/square.js): spots sit in the open ring between the well and the stalls (d 0.8-1.2)
 export const BENCH = { n: SLOTS.bench.n, fwd: null }; BENCH.fwd = SQ.clone().sub(BENCH.n)
 export const benchSeat = (x) => { const nn = BENCH.n.clone().normalize(), f = BENCH.fwd.clone().addScaledVector(nn, -BENCH.fwd.dot(nn)).normalize(), side = new THREE.Vector3().crossVectors(nn, f); return nn.addScaledVector(side, x / R).addScaledVector(f, 0.005 / R).normalize() }

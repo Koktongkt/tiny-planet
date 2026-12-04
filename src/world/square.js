@@ -1,17 +1,19 @@
 // The village market square: a tiled plaza in the open meadow west of her cottage, well back from the river, between the
 // main path (north-east, past the bus stop and the lantern gate) and the coast railway (south), so its houses stand round it. Pure data (unit vectors on the planet); the layout plan is docs/superpowers/specs/2026-12-03-market-square-layout-design.md.
 //
-// Every slot is (d, b): d world units from the centre, b a bearing in around()'s convention (0 east, pi/2 north), so
+// Every slot is (d, b): d world units from the centre, b a bearing relative to the square's rotation, so
 // spot(d, b) === sqSpot(d, b) in npc/routines.js. Things with a door or a counter face the well. Slots whose asset
 // does not exist yet (stalls, the well, the tea house, the A-frame houses, the lantern gate...) are kept as data only:
 // nothing draws or collides there yet, but scatter, trees and forage keep off them, and ?dev=square shows their footprints.
 // Checked against the river, path, bridges and slope in tests/unit/market-square.test.mjs.
 import * as THREE from 'three'
 import { R, around, dir } from '../world.js'
+import { MARKET_DIR } from './regions.js'
 
-export const SQUARE_C = dir(-0.0986, -0.5951) // the well
+export const SQUARE_C = dir(MARKET_DIR.lat, MARKET_DIR.lon) // the well
+const ROTATION = 0.067 // keeps the stalls and houses clear of the main path at the new site
 export const SQUARE_R = 2.2 // the paving's radius (world units); its broken rim runs about half a unit further into the grass
-export const spot = (d, b) => around(SQUARE_C, d / R, b)
+export const spot = (d, b) => around(SQUARE_C, d / R, b + ROTATION)
 /** unit tangent at n pointing at the well */
 export const towardWell = (n) => { const nn = n.clone().normalize(), f = SQUARE_C.clone().sub(nn); return f.addScaledVector(nn, -f.dot(nn)).normalize() }
 export const inSquare = (n, pad = 0) => n.angleTo(SQUARE_C) * R < SQUARE_R + pad
@@ -45,23 +47,28 @@ export const SLOTS = {
   terracotta: { d: 4.3, b: 6.0, r: 0.64, kind: 'house', style: 'terracotta-lantern' },
   dustyrose: { d: 4.3, b: 0.26, r: 0.7, kind: 'house', style: 'dustyrose-laundry' },
   // the lantern gate over the entrance off the main path, and the dressing between the stalls
-  gate: { d: 2.1, b: 0.91, r: 0.6, kind: 'prop', prop: 'market-lantern-string', foot: [-0.58, 0.56, -0.1, 0.1] },
+  gate: { d: 2.1, b: 0.91, turn: -0.26, r: 0.6, kind: 'prop', prop: 'market-lantern-string', foot: [-0.58, 0.56, -0.1, 0.1] }, // faces the cottage exit
   notice: { d: 1.8, b: 1.25, r: 0.15, kind: 'prop', prop: 'market-notice-board', foot: [-0.13, 0.13, -0.12, 0.1] },
   coin: { d: 1.75, b: 3.47, r: 0.3, kind: 'prop', prop: 'market-coin-box', foot: [-0.24, 0.28, -0.2, 0.22] },
   lamp1: { d: 2.3, b: 0.55, r: 0.1, kind: 'prop', prop: 'market-streetlamp', foot: [-0.1, 0.1, -0.1, 0.1] },
   lamp2: { d: 2.4, b: 2.4, r: 0.1, kind: 'prop', prop: 'market-streetlamp', foot: [-0.1, 0.1, -0.1, 0.1] },
   lamp3: { d: 2.5, b: 4.16, r: 0.1, kind: 'prop', prop: 'market-streetlamp', foot: [-0.1, 0.1, -0.1, 0.1] },
   lamp4: { d: 2.5, b: 5.05, r: 0.1, kind: 'prop', prop: 'market-streetlamp', foot: [-0.1, 0.1, -0.1, 0.1] },
-  barrel1: { d: 1.8, b: 0.58, r: 0.17, kind: 'prop', prop: 'market-flower-barrel', foot: [-0.17, 0.16, -0.17, 0.17] },
+  barrel1: { d: 1.55, b: 0.58, r: 0.17, kind: 'prop', prop: 'market-flower-barrel', foot: [-0.17, 0.16, -0.17, 0.17] },
   barrel2: { d: 2.4, b: 3.56, r: 0.17, kind: 'prop', prop: 'market-flower-barrel', foot: [-0.17, 0.16, -0.17, 0.17] },
   barrel3: { d: 2.3, b: 5.92, r: 0.17, kind: 'prop', prop: 'market-flower-barrel', foot: [-0.17, 0.16, -0.17, 0.17] },
   // the game's own pieces
   board: { d: 2.25, b: 1.33, r: 0.2, kind: 'prop', built: 'board', foot: [-0.2, 0.2, -0.1, 0.1] }, // the errands board
   bench: { d: 1.25, b: 2.6, r: 0.25, kind: 'prop', built: 'bench', foot: [-0.25, 0.25, -0.12, 0.12] },
   bench2: { d: 1.25, b: 4.9, r: 0.25, kind: 'prop', built: 'bench', foot: [-0.25, 0.25, -0.12, 0.12] },
-  bus: { d: 3.5, b: 0.92, r: 0.15, kind: 'prop', built: 'bus', foot: [-0.15, 0.15, -0.15, 0.15] }, // on the main path outside the gate
+  bus: { d: 3.33, b: 0.91, r: 0.15, kind: 'prop', built: 'bus', foot: [-0.15, 0.15, -0.15, 0.15] }, // on the main path outside the gate
 }
-for (const s of Object.values(SLOTS)) { s.n = spot(s.d, s.b); s.fwd = s.d ? towardWell(s.n) : new THREE.Vector3(); if (s.prop || s.style) s.built ??= s.prop || 'house' }
+for (const s of Object.values(SLOTS)) {
+  s.n = spot(s.d, s.b)
+  s.fwd = s.d ? towardWell(s.n) : new THREE.Vector3()
+  if (s.turn) s.fwd.applyAxisAngle(s.n, s.turn)
+  if (s.prop || s.style) s.built ??= s.prop || 'house'
+}
 // the market's four street lamps (lamp1..4)
 export const SQUARE_LAMPS = ['lamp1', 'lamp2', 'lamp3', 'lamp4'].map(id => SLOTS[id].n)
 // slots that nothing draws yet (for the dev overlay and keep-clear lists)
@@ -71,7 +78,7 @@ export const PENDING = Object.entries(SLOTS).filter(([, s]) => !s.built).map(([i
 // foot rectangle facing the well (houses: none, they keep their radius)
 export function slotCorners(s, grow = 0, body = false) {
   const [x0, x1, z0, zf] = s.foot, z1 = body ? Math.min(zf, 0.56) : zf, cx = s.d * Math.cos(s.b), cy = s.d * Math.sin(s.b)
-  const f = s.d ? [-Math.cos(s.b), -Math.sin(s.b)] : [0, -1], x = [-f[1], f[0]]
+  const f = slotForward(s), x = [-f[1], f[0]]
   return [[x0 - grow, z0 - grow], [x1 + grow, z0 - grow], [x1 + grow, z1 + grow], [x0 - grow, z1 + grow]].map(([a, c]) => [cx + x[0] * a + f[0] * c, cy + x[1] * a + f[1] * c])
 }
 /** true when plane point (px, py) is under a stall, building or prop (grown by `grow`): the paving leaves those bare */
@@ -93,12 +100,16 @@ export function slotColliders() {
   }
   return out
 }
-// planet point -> the square's plane (x east, y north, world units from the well; the inverse of spot())
+// planet point -> the square's local plane (world units from the well; the inverse of spot())
 const E1 = new THREE.Vector3(0, 1, 0).cross(SQUARE_C).normalize(), E2 = new THREE.Vector3().crossVectors(SQUARE_C, E1)
-export function toPlane(n) { const d = n.angleTo(SQUARE_C) * R, b = Math.atan2(n.dot(E2), n.dot(E1)); return [d * Math.cos(b), d * Math.sin(b)] }
+export function toPlane(n) { const d = n.angleTo(SQUARE_C) * R, b = Math.atan2(n.dot(E2), n.dot(E1)) - ROTATION; return [d * Math.cos(b), d * Math.sin(b)] }
 /** true when planet point n is under one of the square's stalls, buildings or props (grown by `grow` world units) */
 export const onSlot = (n, grow = 0) => { const [x, y] = toPlane(n); return x * x + y * y < 36 && underSlot(x, y, grow) }
 // a point on the planet at local (x across, z towards the well) world units from a slot's centre
-function local(s, x, z) { const f = s.d ? [-Math.cos(s.b), -Math.sin(s.b)] : [0, -1], ax = [-f[1], f[0]], px = s.d * Math.cos(s.b) + ax[0] * x + f[0] * z, py = s.d * Math.sin(s.b) + ax[1] * x + f[1] * z
+function slotForward(s) {
+  const b = s.b + (s.turn ?? 0)
+  return s.d ? [-Math.cos(b), -Math.sin(b)] : [0, -1]
+}
+function local(s, x, z) { const f = slotForward(s), ax = [-f[1], f[0]], px = s.d * Math.cos(s.b) + ax[0] * x + f[0] * z, py = s.d * Math.sin(s.b) + ax[1] * x + f[1] * z
   return spot(Math.hypot(px, py), Math.atan2(py, px)) }
 

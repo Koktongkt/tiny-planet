@@ -5,7 +5,7 @@ export const DENS = 1.5 // scatter density factor so the bigger surface isn't sp
 export const K = 5 / R // converts old angular sizes (tuned at R=5) to the bigger world
 import { OLD_WORLD } from './world/flag.js'
 import * as LEGACY from './world/legacy.js'
-import { region, OPEN_PLOTS, HOME_DIR, SEA_LAT, SEA_W, DIG_SITES, TRAIN_LAT as COAST_TRAIN_LAT } from './world/regions.js'
+import { region, OPEN_PLOTS, HOME_DIR, MARKET_DIR, SEA_LAT, SEA_W, DIG_SITES, TRAIN_LAT as COAST_TRAIN_LAT } from './world/regions.js'
 import * as RIVER from './world/river.js'
 export { SEA_LAT, SEA_W }
 // The layout (zones, terrain, curves) comes from one source. The reworked layout replaces NEW piece by piece in later
@@ -43,11 +43,11 @@ function land(x, y, z) {
 }
 // level spots: blended toward the ground height at their centre (flat inside r, eased out over the next `ease` rad)
 const flatSpot = (lat, lon, r, ease) => { const c = Math.cos(lat); const x = c * Math.sin(lon), y = Math.sin(lat), z = c * Math.cos(lon); return { x, y, z, r, ease, c: Math.cos(r + ease), h: land(x, y, z) } }
-const FLAT = [flatSpot(ZN.village.lat, ZN.village.lon, ZN.village.r, 0.06), flatSpot(HOME_DIR.lat, HOME_DIR.lon, 2.6 / R, 0.08), ...OPEN_PLOTS.map(p => flatSpot(p.lat, p.lon, p.r, 0.06))]
-// the village market square (world/square.js SQUARE_C): a level plaza 2.6 units round the well, easing back into the
+const FLAT = [flatSpot(HOME_DIR.lat, HOME_DIR.lon, 2.6 / R, 0.08), ...OPEN_PLOTS.map(p => flatSpot(p.lat, p.lon, p.r, 0.06))]
+// the village market square (world/square.js SQUARE_C): a level plaza 2.9 units round the well, easing back into the
 // natural ground by about 3.3, so the stalls round its rim stand level. Its
 // height is the ground's at the well as the spots above leave it.
-{ const sq = flatSpot(-0.0986, -0.5951, 2.9 / R, 0.035); let h = land(sq.x, sq.y, sq.z)
+{ const sq = flatSpot(MARKET_DIR.lat, MARKET_DIR.lon, 2.9 / R, 0.035); let h = land(sq.x, sq.y, sq.z)
   for (const f of FLAT) { const d = sq.x * f.x + sq.y * f.y + sq.z * f.z; if (d > f.c) h += (f.h - h) * sst(f.r + f.ease, f.r, Math.acos(Math.min(1, d))) }
   sq.h = h; FLAT.push(sq) }
 const CLIFF_TOP = land(ZN.cliff.x, ZN.cliff.y, ZN.cliff.z) + LEGACY.CLIFF_H // a level mesa top, CLIFF_H above the ground at its centre
@@ -118,7 +118,7 @@ const TAU = Math.PI * 2
 export const PATH_PTS = [
   { lat: 0.10, lon: 0.00 }, // south of her home (the yard stays clear)
   { lat: 0.21, lon: 0.28 },
-  { lat: 0.33, lon: 0.38 }, // through the village square, just south-east of its centre
+  { lat: 0.33, lon: 0.38 }, // past the riverside green
   { lat: 0.35, lon: 0.56 }, // east over the river (BRIDGES[0], square-on to the flow)
   { lat: 0.47, lon: 0.74 }, // the foot of the terraces
   { lat: 0.42, lon: 0.92 },

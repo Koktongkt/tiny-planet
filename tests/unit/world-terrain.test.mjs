@@ -56,8 +56,8 @@ test('peak slope walkable', () => {
 test('open plots flat', () => {
   for (const p of OPEN_PLOTS) assert.ok(range(disc(dir(p.lat, p.lon), p.r)) < 0.15, `plot ${p.lat},${p.lon}`)
 })
-test('village square and home yard are gentle', () => {
-  assert.ok(range(disc(unit(region('village')), region('village').r)) < 0.15, 'village square')
+test('the old square has natural ground and the home yard stays gentle', () => {
+  assert.ok(range(disc(unit(region('village')), region('village').r)) > 0.02, 'the old plaza is no longer flattened')
   assert.ok(range(disc(dir(HOME_DIR.lat, HOME_DIR.lon), 2.6 / R)) < 0.15, 'home yard')
 })
 test('water runs downhill along the chain', () => {
