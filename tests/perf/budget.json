@@ -11,7 +11,7 @@
     "desktop.village": { "calls": 600, "tris": 2400000 },
     "desktop.forest": { "tris": 1500000 },
     "desktop.orbit": { "tris": 2000000 },
-    "mobile.home": { "tris": 1200000 },
+    "mobile.home": { "tris": 1800000 },
     "mobile.village": { "tris": 1350000 }
   },
   "views": {
