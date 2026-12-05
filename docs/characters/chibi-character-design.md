@@ -1036,3 +1036,24 @@ Studio: `?view=charstudio&dev=chibi-drafts&char=tanabe&still`. In the game he re
 - 24 draw calls in the studio (Gonta 23-27), about 72k triangles.
 - Still differs from the sheet: the sheet's crown is a little puffier, its back hair has more wave, his hands there
   are slightly bigger, and the strap loop peeks out behind the arm from the side.
+
+## Mr. Tanabe — pass 2 (KT: hat and face shape; longer hands, arms widening to the hands; abrupt cut-in at the top of the arm)
+
+Sheet, pass 1, pass 2 (top to bottom): [`ref/tanabe-pass2-sheet-before-after.jpg`](ref/tanabe-pass2-sheet-before-after.jpg).
+
+- Shoulder cut-in: the arm met the body with a crisp blend just below the shoulder and a thinner top than the
+  sleeve below, so the silhouette notched in under the shoulder. Now `armK [0.030, 0.006]` (soft shoulder),
+  `armR [1.32, 1.38, 1.58]` (fuller at the top, still widening to the cuff) and `shDrop 0.004` (shoulders slope from
+  the collar as on the sheet).
+- Longer arms and hands: `arm 1.02 -> 1.20`, `handL 1.10`, `hand 1.22 -> 1.30`; the hands now hang by the top of the
+  thigh (sheet).
+- Neck: lifting the head (`headUp +0.002`) to free the chin showed a wide skin-coloured shelf over the shoulders;
+  rejected. Kept `headUp -0.004` and raised the painter's skin line (`neckY 0.011`), which also removed the small skin
+  patches on the shoulder tops.
+- Face: his own cheek `TCHEEK [0, -0.0245, 0.012, 0.0465, 0.0300, 0.035, 0.016]` (the template's a little narrower and
+  higher), giving a rounder chin; the face decal uses the same shape. Ears raised to `EAR.y -0.017` (sheet: at eye level).
+- Cap: the band is shorter (crown flares from 0.007), the crown is widest low down (r 0.0736 at 0.0225) and domes over
+  to the top at 0.060, so it reads as a soft puffy dome from the back rather than a drum; tilt `-0.26`; badge at 0.027;
+  seam at 0.009. The visor drops more steeply (tip -0.020), so it shows as a glossy black band from the front.
+  A taller dome (top 0.065) read as a beret.
+- Draw calls unchanged (24).

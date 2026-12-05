@@ -10,7 +10,7 @@ import React from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Character, M, Merge, cel, spec } from '../../GhibliPerson.jsx'
-import { CHEEK, MIDFACE, makeFace, makeHeadSDF } from './castFace.jsx'
+import { MIDFACE, makeFace, makeHeadSDF } from './castFace.jsx'
 import { tagAW, makeHairMat, makeHairInk } from './castHair.js'
 import { makeLife, lifeStep, lifePost } from './life.js'
 import { TANABE_MOTION } from './motion.js'
@@ -25,7 +25,8 @@ const VISOR = '#1f2029', GOLD = '#f0b43c', BOOT = '#7a4a2b'
 const BAG = '#9a6233', BAG_FLAP = '#a86b39', STRAP = '#8a5530'
 
 // ---------- head: the template skull and lower face (his sheet face is hers: round, full cheeks, soft chin) ----------
-const HEAD = { cheek: CHEEK, midface: MIDFACE }
+const TCHEEK = [0, -0.0245, 0.012, 0.0465, 0.0300, 0.035, 0.016] // the template cheek a little narrower and higher: a rounder chin (sheet front)
+const HEAD = { cheek: TCHEEK, midface: MIDFACE }
 const headSDF = makeHeadSDF(HEAD)
 const surfZ = (x, y) => { let z = 0.09; while (z > 0 && headSDF(x, y, z) > 0) z -= 0.0003; return z }
 // sheet (eye spacing as the ruler, 1 head-frame unit ~ 1720 sheet px): eyes the template's spacing, a touch bigger;
@@ -53,7 +54,7 @@ function curl(P, root, dir, bend, len, w, d = w * 1.25) {
   g.computeVertexNormals()
   g.setAttribute('aSkin', new THREE.Float32BufferAttribute(new Float32Array(p.count).fill(0), 1)); P.push(g)
 }
-export const EAR = { x: 0.0605, y: -0.0255, z: 0.000 }
+export const EAR = { x: 0.0605, y: -0.0170, z: 0.000 }
 function hairGeo() {
   const P = [], fineInk = new Set(), softInk = new Set()
   // the hair under the cap: the back of the head down to the nape (sheet back view: one full, rounded mass)
@@ -101,28 +102,28 @@ const hairInk = (() => { const m = makeHairInk(HAIR_OFF) // per-piece ink weight
 // ---------- the postman's cap, in its own frame (origin: band centre at its lower edge; +z front) ----------
 const lathe = (pts, n = 56) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), n)
 // a navy band round the head, then a soft puffy crown that flares out wider than the head and rounds over a low dome
-const CAP = [[0.0600, 0.0], [0.0645, 0.0006], [0.0652, 0.0030], [0.0652, 0.0135], [0.0648, 0.0160],
-  [0.0662, 0.0185], [0.0715, 0.0250], [0.0765, 0.0320], [0.0792, 0.0390], [0.0798, 0.0450], [0.0785, 0.0510],
-  [0.0745, 0.0560], [0.0680, 0.0598], [0.0580, 0.0628], [0.0450, 0.0648], [0.0300, 0.0660], [0.0150, 0.0666], [0, 0.0668]]
+const CAP = [[0.0600, 0.0], [0.0640, 0.0006], [0.0648, 0.0030], [0.0650, 0.0070], [0.0668, 0.0095],
+  [0.0702, 0.0128], [0.0726, 0.0172], [0.0736, 0.0225], [0.0731, 0.0278], [0.0710, 0.0335], [0.0672, 0.0392],
+  [0.0618, 0.0445], [0.0545, 0.0493], [0.0452, 0.0535], [0.0338, 0.0568], [0.0198, 0.0590], [0, 0.0600]]
 const CAP_BACK = 0.008 // the crown overhangs at the back (sheet side views)
-const CAP_ZS = 0.95, CAP_POS = [0, 0.0200, -0.004], CAP_TILT = -0.20
+const CAP_ZS = 0.95, CAP_POS = [0, 0.0200, -0.004], CAP_TILT = -0.26
 const capR = (h) => { for (let i = 1; i < CAP.length; i++) { const [r0, h0] = CAP[i - 1], [r1, h1] = CAP[i]; if (h >= Math.min(h0, h1) && h <= Math.max(h0, h1) && h1 !== h0) return r0 + (r1 - r0) * (h - h0) / (h1 - h0) } return 0 }
 const capGeo = (() => { const g = lathe(CAP), p = g.attributes.position
-  for (let i = 0; i < p.count; i++) { const h = p.getY(i), k = Math.min(1, Math.max(0, (h - 0.017) / 0.03)); p.setZ(i, p.getZ(i) - CAP_BACK * k * k * (3 - 2 * k)) }
+  for (let i = 0; i < p.count; i++) { const h = p.getY(i), k = Math.min(1, Math.max(0, (h - 0.011) / 0.03)); p.setZ(i, p.getZ(i) - CAP_BACK * k * k * (3 - 2 * k)) }
   g.computeVertexNormals(); return g })()
-const seam = new THREE.TorusGeometry(0.0652, 0.0009, 6, 64).rotateX(Math.PI / 2).translate(0, 0.0160, 0)
+const seam = new THREE.TorusGeometry(0.0652, 0.0009, 6, 64).rotateX(Math.PI / 2).translate(0, 0.0090, 0)
 // the visor: a thin closed profile swept round the front of the band, longest at the front and running out to nothing
 // at the sides, dipping down and out
 function visorGeo() {
   const A = 1.32, rin = 0.0646
-  const prof = [[0, 0.0012], [0.010, -0.0015], [0.020, -0.0060], [0.0270, -0.0105], [0.0315, -0.0135], [0.0310, -0.0152], [0.0220, -0.0094], [0.0110, -0.0042], [0, -0.0010], [0, 0.0012]]
+  const prof = [[0, 0.0012], [0.009, -0.0022], [0.018, -0.0082], [0.0245, -0.0140], [0.0285, -0.0182], [0.0278, -0.0202], [0.0200, -0.0130], [0.0100, -0.0055], [0, -0.0012], [0, 0.0012]]
   const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(rin + r, y)), 48, -A, 2 * A), p = g.attributes.position
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z), a = Math.atan2(x, z), w = Math.pow(Math.max(0, Math.cos(a * 0.5 * Math.PI / A)), 0.6)
     const r2 = rin + (r - rin) * w; p.setXYZ(i, Math.sin(a) * r2, p.getY(i) * (0.35 + 0.65 * w), Math.cos(a) * r2 * CAP_ZS) }
   g.deleteAttribute('uv'); g.computeVertexNormals(); return g
 }
 const VISOR_GEO = visorGeo()
-const capPoint = (a, h, out = 0.0006) => { const r = capR(h) + out, k = Math.min(1, Math.max(0, (h - 0.017) / 0.03)); return [r * Math.sin(a), h, r * Math.cos(a) * CAP_ZS - CAP_BACK * k * k * (3 - 2 * k)] }
+const capPoint = (a, h, out = 0.0006) => { const r = capR(h) + out, k = Math.min(1, Math.max(0, (h - 0.011) / 0.03)); return [r * Math.sin(a), h, r * Math.cos(a) * CAP_ZS - CAP_BACK * k * k * (3 - 2 * k)] }
 function Oval({ color, ...props }) { return <M geo={ball} mat={cel(color)} {...props} /> }
 function Cap() {
   return <group position={CAP_POS} rotation={[CAP_TILT, 0, 0]}>
@@ -130,7 +131,7 @@ function Cap() {
     <M geo={seam} mat={cel(NAVY_DK)} outline={false} scale={[1, 1, CAP_ZS]} />
     <M geo={VISOR_GEO} mat={cel(VISOR)} />
     {/* the round gold badge on the front of the crown */}
-    <Oval color={GOLD} position={capPoint(0, 0.0360, 0.0012)} rotation={[-0.20, 0, 0]} scale={[0.0098, 0.0098, 0.0034]} />
+    <Oval color={GOLD} position={capPoint(0, 0.0270, 0.0012)} rotation={[-0.20, 0, 0]} scale={[0.0098, 0.0098, 0.0034]} />
     {/* two small gold buttons where the chin cord would fasten, at the visor's ends */}
     {[-1, 1].map(s => <Oval key={s} color={GOLD} position={capPoint(s * 1.30, 0.0060, 0.0008)} rotation={[0, s * 1.30, 0]} scale={[0.0034, 0.0034, 0.0022]} />)}
   </group>
@@ -168,9 +169,9 @@ function Collar() {
 
 export const TANABE = {
   name: 'postman', age: 'adult', motion: TANABE_MOTION,
-  body: { H: 0.90, head: 1.45, torso: 1.02, leg: 1.32, arm: 1.02, girth: 1.12, shoulder: 1.0, chestW: 0.96, bellyZ: 0.92, shX: 1.02, armA: 0.36,
-    armR: [1.22, 1.30, 1.42], armK: [0.016, 0.004], legR: 1.30, legX: 1.05, foot: 1.30, bootW: 1.5, bootH: 1.35, bootL: 1.12, hand: 1.22,
-    cheek: CHEEK, midface: MIDFACE, headUp: -0.004, headStrict: true /* the big head follows the head bone alone (else the chest lean drags his cheek over the face) */, skirt: 'jacket', jacket: [-0.004, 1.02],
+  body: { H: 0.90, head: 1.45, torso: 1.02, leg: 1.32, arm: 1.20, girth: 1.12, shoulder: 1.0, chestW: 0.96, bellyZ: 0.92, shX: 1.02, armA: 0.36,
+    armR: [1.32, 1.38, 1.58], armK: [0.030, 0.006], handL: 1.10, legR: 1.30, legX: 1.05, foot: 1.30, bootW: 1.5, bootH: 1.35, bootL: 1.12, hand: 1.30,
+    cheek: TCHEEK, midface: MIDFACE, headUp: -0.004, neckY: 0.011, shDrop: 0.004, headStrict: true /* the big head follows the head bone alone (else the chest lean drags his cheek over the face) */, skirt: 'jacket', jacket: [-0.004, 1.02],
     anY: 0.044, footY: 0.017, soleY: 0.0012, bootShaft: [0.0222, 0.0160, 0.0232, -0.009] },
   hair: { style: 'chibi', c: HAIR },
   // uniform painter: top = the navy jacket (and sleeves), bottom = navy trousers, acc = tie, acc2 = white shirt
