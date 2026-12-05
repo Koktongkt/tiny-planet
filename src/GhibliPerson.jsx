@@ -495,7 +495,8 @@ function bake(S, RES = 72) {
     const tot = ws.reduce((s, w) => s + w[1], 0); let rA = 0, rF = 0, rL = 0
     ws.forEach(([bi, w, nm], k) => { si[i * 4 + k] = bi; sw[i * 4 + k] = w / tot; if (nm.startsWith('up') || nm.startsWith('fo')) rA += w / tot; if (nm.startsWith('fo')) rF += w / tot; if (nm.startsWith('th') || nm.endsWith('n') || nm.startsWith('ft')) rL += w / tot })
     const dh = Math.min(p.distanceTo(S.hdL), p.distanceTo(S.hdR))
-    reg.set([rA, rF, rL, 1 - THREE.MathUtils.smoothstep(dh, 0.016 * (S.b.foot ?? 1), 0.024 * (S.b.foot ?? 1))], i * 4)
+    // handMask (opt-in): the skin region's size round each hand (defaults to foot); long hands need it larger or the fingertips paint as sleeve
+    reg.set([rA, rF, rL, 1 - THREE.MathUtils.smoothstep(dh, 0.016 * (S.b.handMask ?? S.b.foot ?? 1), 0.024 * (S.b.handMask ?? S.b.foot ?? 1))], i * 4)
     if (S.b.armAO != null && rA > 0.5) ao[i] = Math.max(ao[i], S.b.armAO) // armAO (opt-in): arms raised clear of the body do not carry the rest pose's body shadow on their inner side
   }
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aAO', new THREE.BufferAttribute(ao, 1)); g.setAttribute('aReg', new THREE.BufferAttribute(reg, 4))

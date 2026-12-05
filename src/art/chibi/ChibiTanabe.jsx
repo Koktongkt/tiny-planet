@@ -72,13 +72,20 @@ function hairGeo() {
       const az = Math.atan2(x, -(z + 0.022)), low = Math.min(1, Math.max(0, (-0.030 - y) / 0.020)), sp = Math.pow(Math.max(0, Math.cos(az * 4.5)), 2.5)
       p.setY(i, y - 0.009 * sp * low * Math.max(0, 1 - Math.abs(az) / 1.6)); p.setX(i, x + 0.003 * Math.sin(az * 4.5) * low) }
     g.computeVertexNormals() }
+  // wavy locks down the back of the head (sheet back view): one row lying flat on the mass, tips tucked in to make the scalloped nape edge
+  for (const a of [-1.05, -0.52, 0, 0.52, 1.05]) {
+    const root = [Math.sin(a) * 0.056, 0.004, -0.010 - Math.cos(a) * 0.054]
+    softInk.add(P.length)
+    curl(P, root, [Math.sin(a) * 0.25, -1, -0.20], [Math.sin(a) * -0.003, 0.003, 0.016], 0.054 - Math.abs(a) * 0.008, 0.0185, 0.0065)
+  }
   for (const d of [-1, 1]) {
     // side volume below the cap band, over the temples and above the ears
     piece(P, [d * 0.0560, 0.004, -0.004], [0, 0, d * 0.12], [0.0135, 0.0215, 0.0300])
     // big wavy locks flicking out over the ears (sheet front: the hair stands out past the face at the temples)
-    curl(P, [d * 0.0585, 0.012, 0.016], [d * 0.85, -1, 0.25], [d * 0.006, 0.007, 0.001], 0.021, 0.0110, 0.0085)
-    curl(P, [d * 0.0615, 0.010, -0.006], [d * 0.95, -1, -0.05], [d * 0.007, 0.008, 0], 0.024, 0.0125, 0.0090)
-    curl(P, [d * 0.0580, 0.006, -0.028], [d * 0.70, -1, -0.45], [d * 0.006, 0.007, -0.003], 0.025, 0.0125, 0.0090)
+    // wavy locks over the temples and behind the ears: they hang and curl back in at the tip (sheet: soft waves, not spikes)
+    softInk.add(P.length); curl(P, [d * 0.0575, 0.012, 0.014], [d * 0.65, -1, 0.20], [d * -0.002, 0.004, 0.002], 0.020, 0.0120, 0.0090)
+    softInk.add(P.length); curl(P, [d * 0.0605, 0.010, -0.008], [d * 0.70, -1, -0.10], [d * -0.002, 0.005, 0], 0.022, 0.0135, 0.0095)
+    softInk.add(P.length); curl(P, [d * 0.0560, 0.006, -0.030], [d * 0.45, -1, -0.40], [d * -0.004, 0.004, -0.002], 0.024, 0.0135, 0.0095)
     // round ears below the side hair, standing out from the head (sheet front: clear of the face outline), a C-curl inside
     const ear = new THREE.Matrix4().compose(new THREE.Vector3(d * EAR.x, EAR.y, EAR.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, d * -0.55, d * -0.10)), new THREE.Vector3(1, 1, 1))
     piece(P, [0, 0, 0], [0, 0, 0], [0.0064, 0.0150, 0.0114], 1, ear)
@@ -158,8 +165,9 @@ function Satchel() {
     <Oval color={GOLD} position={[0, 0.0010, 0.0122]} scale={[0.0030, 0.0030, 0.0018]} />
   </group>
 }
-// thick rolled turn-ups at the trouser hems
-const CUFF_GEO = (() => { const pr = [[0, -0.0130], [0.0262, -0.0132], [0.0290, -0.0125], [0.0300, -0.0105], [0.0302, -0.0070], [0.0302, 0.0080], [0.0297, 0.0104], [0.0284, 0.0118], [0.0255, 0.0122], [0.02, 0.0122], [0, 0.0120]]
+// rolled turn-ups at the trouser hems
+const CUFF_R = 0.76 // slim turn-ups, just wider than the straight trouser leg (KT)
+const CUFF_GEO = (() => { const pr = [[0, -0.0130], [0.0262, -0.0132], [0.0290, -0.0125], [0.0300, -0.0105], [0.0302, -0.0070], [0.0302, 0.0080], [0.0297, 0.0104], [0.0284, 0.0118], [0.0255, 0.0122], [0.02, 0.0122], [0, 0.0120]].map(([r, y]) => [r * CUFF_R, y])
   const g = new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 28); g.deleteAttribute('uv'); g.computeBoundingSphere(); return g })()
 
 // the white shirt collar standing round his neck, dipping to the tie at the front (chest-bone frame)
@@ -175,7 +183,7 @@ function Collar() {
 export const TANABE = {
   name: 'postman', age: 'adult', motion: TANABE_MOTION,
   body: { H: 0.90, head: 1.45, torso: 1.02, leg: 1.32, arm: 1.20, girth: 1.04, shoulder: 1.0, chestW: 0.96, bellyZ: 0.92, shX: 1.02, armA: 0.42,
-    armR: [1.40, 1.46, 1.66], armK: [0.030, 0.012], handL: 1.10, legR: 1.30, legX: 1.05, foot: 1.30, bootW: 1.5, bootH: 1.35, bootL: 1.12, hand: 1.30,
+    armR: [1.40, 1.46, 1.66], armK: [0.030, 0.012], handL: 1.10, legR: 1.30, legRs: [0.82, 1.04, 1.30] /* straight trousers: about the same width thigh, knee and ankle (KT) */, legX: 1.05, foot: 1.30, bootW: 1.5, bootH: 1.35, bootL: 1.12, hand: 1.30, handMask: 1.6,
     headS: HEAD.headS, cheek: TCHEEK, midface: MIDFACE, headUp: -0.001, neckY: 0.014, shDrop: 0.004, armOcc: false, headStrict: 0.028 /* the big head follows the head bone alone, so the face decal and the face stay together when he looks round; from 0.028 above the shoulders so the whole jaw turns with it */, skirt: 'jacket', jacket: [-0.004, 1.02],
     anY: 0.044, footY: 0.017, soleY: 0.0012, bootShaft: [0.0222, 0.0160, 0.0232, -0.009] },
   hair: { style: 'chibi', c: HAIR },

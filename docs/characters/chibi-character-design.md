@@ -1124,3 +1124,23 @@ Before, the baked AO (red = low), after: [`ref/tanabe-pass6-shoulder-outline.jpg
 - **Not the fix:** broader shoulders (`shX 1.14, armA 0.32, shDrop 0`) and a longer and thicker sleeve crease line
   were tried first. KT meant the outer silhouette line, not the shape or the arm-to-jacket line, so both were dropped.
 - To find a thin outline: render `smoothstep(.3, .75, vAO)` as the body colour. Wherever it is red, the hull is thin.
+
+## Mr. Tanabe — pass 7 (KT: refine the hair; the ends of the hands are weird; straighten the trousers; slim the turn-ups to about the trouser width)
+
+Before and after, turnaround and hair close-ups: [`ref/tanabe-pass7-hair-hands-trousers.jpg`](ref/tanabe-pass7-hair-hands-trousers.jpg).
+
+- **Hands:** the fingertips were painted navy. The skin region round each hand (`aReg.w`) has a radius that scales
+  with `foot`, and his long hands (`handL 1.10`, `hand 1.30`) reached past it. New opt-in body knob `handMask`
+  (defaults to `foot`, so nobody else changes); Tanabe uses `1.6`. Check the fingertips whenever `hand` or `handL` grow.
+- **Trousers:** `legRs: [0.82, 1.04, 1.30]` gives a leg of about the same radius at thigh, knee and ankle (about
+  0.027), instead of tapering from 0.034 to 0.021. The bulge at the thigh and the pinch above the turn-up are gone.
+- **Turn-ups:** the lathe profile's radii × `CUFF_R 0.76`. The turn-up is scaled by the knee radius, so it lands just
+  outside the straight leg.
+- **Hair:**
+  - The side locks flicked out to points and read as horns from the front and back. They now hang (outward
+    component 0.45-0.70 instead of 0.70-0.95) and curl back in at the tip.
+  - The back was one smooth mass. It now has a row of five broad, flat locks from under the cap down to the nape,
+    bent in to follow the skull. Their tips make the wavy lower edge.
+  - The side and back locks take the soft ink (0.55), so their roots do not draw rings in the side view.
+  - A first try with two rows of short back tufts read as scales, and short locks read as teardrops. Locks must
+    run the full height to the nape.
