@@ -197,3 +197,14 @@ export const KIKO_MOTION = motionProfile(HER_MOTION, {
   can: { skip: false, skid: false, sit: false, lie: false }, lieChance: 0,
   waveEvery: [25, 45],
 })
+
+// Mr. Tanabe, the postman: punctual and kindly. Brisk on the road; when he stops he checks his satchel, looks about for
+// whoever the next letter is for, stretches his back after the round. No skipping, no lying in the grass.
+export const TANABE_MOTION = motionProfile(HER_MOTION, {
+  name: 'tanabe', lively: 0.85,
+  sets: { day: ['look', 'satchel', 'hands', 'look', 'stretch', 'hum', 'satchel'], indoor: ['look', 'satchel', 'hands', 'hum'],
+    rain: ['look', 'shiver', 'satchel'], night: ['yawn', 'look', 'hum'], seated: ['look', 'hum'], hungry: ['tummy', 'look'], stove: ['hum', 'hands', 'look'] },
+  fidgetAfter: 3, fidgetEvery: [6, 12],
+  can: { skip: false, skid: false, lie: false }, lieChance: 0, sitAfter: 40,
+  waveEvery: [25, 45],
+})

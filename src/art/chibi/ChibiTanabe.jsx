@@ -1,0 +1,195 @@
+// Mr. Tanabe, the postman (the game's 'postman' walker). Studio: ?view=charstudio&dev=chibi-drafts&char=tanabe
+// Golden reference: docs/characters/ref/tanabe-golden-turnaround.png (KT). A lazy chibi on the shared pipeline:
+// the template face (round, big eyes, blush, small smile), dark brown wavy hair puffing out under a navy postman's cap
+// (puffy crown, gold badge, black visor, two gold side buttons), round ears, a closed navy uniform jacket (white shirt
+// collar, navy tie, four gold buttons down the centre, gold name badge on his left chest, white shirt cuffs), navy
+// trousers with thick turn-ups, brown boots and a small brown satchel at his left hip on a strap over his right shoulder.
+// About Gonta's height (CAST_SCALE.tanabe).
+import * as THREE from 'three'
+import React from 'react'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { Character, M, Merge, cel, spec } from '../../GhibliPerson.jsx'
+import { CHEEK, MIDFACE, makeFace, makeHeadSDF } from './castFace.jsx'
+import { tagAW, makeHairMat, makeHairInk } from './castHair.js'
+import { makeLife, lifeStep, lifePost } from './life.js'
+import { TANABE_MOTION } from './motion.js'
+import { q } from '../../common.jsx'
+
+const TOUCH = typeof window !== 'undefined' && matchMedia('(pointer: coarse)').matches
+const LIFE_OFF = q.has('still') && !q.has('life')
+// palette measured off the golden sheet
+const SKIN = '#f3c29f', HAIR = '#3e2a20', HAIR_HI = '#5a4031'
+const NAVY = '#2e3b63', NAVY_DK = '#26304f', TIE = '#28335a', SHIRT = '#f7f4ee'
+const VISOR = '#1f2029', GOLD = '#f0b43c', BOOT = '#7a4a2b'
+const BAG = '#9a6233', BAG_FLAP = '#a86b39', STRAP = '#8a5530'
+
+// ---------- head: the template skull and lower face (his sheet face is hers: round, full cheeks, soft chin) ----------
+const HEAD = { cheek: CHEEK, midface: MIDFACE }
+const headSDF = makeHeadSDF(HEAD)
+const surfZ = (x, y) => { let z = 0.09; while (z > 0 && headSDF(x, y, z) > 0) z -= 0.0003; return z }
+// sheet (eye spacing as the ruler, 1 head-frame unit ~ 1720 sheet px): eyes the template's spacing, a touch bigger;
+// brows short, thick and low, close over the eyes; a small smile a little lower; blush under the outer eyes
+const Face = makeFace({ kind: 'tanabe', shape: HEAD, eyeS: 1.06, blush: 0.9,
+  featOff: { mouth: 0.0035, mouthW: 0.9, browDy: -0.0055, brow: { width: 0.0050, color: '#3a2519' } } })
+
+// ---------- hair and ears: one mesh on the shared hair shader + one ink hull ----------
+const ball = new THREE.SphereGeometry(1, 20, 14)
+const fine = new THREE.SphereGeometry(1, 36, 26)
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _down = new THREE.Vector3(0, -1, 0)
+function piece(P, pos, rot, scl, skin = 0, parent = null, geo = ball) {
+  const g = geo.clone(); _m.compose(new THREE.Vector3(...pos), _q.setFromEuler(_e.set(...rot)), new THREE.Vector3(...scl))
+  if (parent) _m.premultiply(parent); g.applyMatrix4(_m)
+  g.setAttribute('aSkin', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(skin), 1)); P.push(g)
+}
+// a wavy lock: a pointed oval bent along a short curve (root -> tip), thick at the root
+function curl(P, root, dir, bend, len, w, d = w * 1.25) {
+  const v = new THREE.Vector3(...dir).normalize(), b = new THREE.Vector3(...bend), g = ball.clone(), p = g.attributes.position
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = (y + 1) / 2, k = 1.15 - 0.75 * t
+    p.setXYZ(i, p.getX(i) * w * k, -t * len, p.getZ(i) * d * k) }
+  _q.setFromUnitVectors(_down, v); g.applyQuaternion(_q) // built hanging down: locks point mostly down, so the turn stays small and the flat side stays flat
+  for (let i = 0; i < p.count; i++) { const t = Math.max(0, (p.getX(i) * v.x + p.getY(i) * v.y + p.getZ(i) * v.z) / len)
+    p.setXYZ(i, p.getX(i) + root[0] + b.x * t * t, p.getY(i) + root[1] + b.y * t * t, p.getZ(i) + root[2] + b.z * t * t) }
+  g.computeVertexNormals()
+  g.setAttribute('aSkin', new THREE.Float32BufferAttribute(new Float32Array(p.count).fill(0), 1)); P.push(g)
+}
+export const EAR = { x: 0.0605, y: -0.0255, z: 0.000 }
+function hairGeo() {
+  const P = [], fineInk = new Set(), softInk = new Set()
+  // the hair under the cap: the back of the head down to the nape (sheet back view: one full, rounded mass)
+  piece(P, [0, 0.004, -0.010], [0, 0, 0], [0.0600, 0.056, 0.054], 0, null, fine)
+  piece(P, [0, -0.022, -0.024], [-0.30, 0, 0], [0.0520, 0.030, 0.034], 0, null, fine)
+  // the lower edge at the back: the nape mass drawn down into a few soft points (sheet back view), one smooth piece
+  { const g = P[P.length - 1], p = g.attributes.position
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+      if (z > -0.004) continue
+      const az = Math.atan2(x, -(z + 0.022)), low = Math.min(1, Math.max(0, (-0.030 - y) / 0.020)), sp = Math.pow(Math.max(0, Math.cos(az * 4.5)), 2.5)
+      p.setY(i, y - 0.009 * sp * low * Math.max(0, 1 - Math.abs(az) / 1.6)); p.setX(i, x + 0.003 * Math.sin(az * 4.5) * low) }
+    g.computeVertexNormals() }
+  for (const d of [-1, 1]) {
+    // side volume below the cap band, over the temples and above the ears
+    piece(P, [d * 0.0560, 0.004, -0.004], [0, 0, d * 0.12], [0.0135, 0.0215, 0.0300])
+    // big wavy locks flicking out over the ears (sheet front: the hair stands out past the face at the temples)
+    curl(P, [d * 0.0585, 0.012, 0.016], [d * 0.85, -1, 0.25], [d * 0.006, 0.007, 0.001], 0.021, 0.0110, 0.0085)
+    curl(P, [d * 0.0615, 0.010, -0.006], [d * 0.95, -1, -0.05], [d * 0.007, 0.008, 0], 0.024, 0.0125, 0.0090)
+    curl(P, [d * 0.0580, 0.006, -0.028], [d * 0.70, -1, -0.45], [d * 0.006, 0.007, -0.003], 0.025, 0.0125, 0.0090)
+    // round ears below the side hair, standing out from the head (sheet front: clear of the face outline), a C-curl inside
+    const ear = new THREE.Matrix4().compose(new THREE.Vector3(d * EAR.x, EAR.y, EAR.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, d * -0.55, d * -0.10)), new THREE.Vector3(1, 1, 1))
+    piece(P, [0, 0, 0], [0, 0, 0], [0.0064, 0.0150, 0.0114], 1, ear)
+    fineInk.add(P.length); fineInk.add(P.length + 1)
+    piece(P, [d * 0.0042, -0.0008, 0.0014], [0, 0, 0], [0.0024, 0.0106, 0.0080], 0.97, ear)
+    piece(P, [d * 0.0048, -0.0004, -0.0040], [0, 0, 0], [0.0020, 0.0090, 0.0030], 1, ear)
+  }
+  // fringe under the visor: a soft band over the forehead and broad wavy locks lying down onto it (sheet: the brows stay clear)
+  piece(P, [0, 0.0270, surfZ(0, 0.0270) - 0.0015], [-0.30, 0, 0], [0.046, 0.0105, 0.0140])
+  // each lock aims at a point just off the forehead above the brow (the forehead slopes out lower down)
+  for (const [x, dx, tipY, w] of [[-0.034, -0.75, 0.011, 0.0110], [-0.015, -0.40, 0.0075, 0.0125], [0.005, 0.10, 0.0105, 0.0110], [0.024, 0.55, 0.0080, 0.0120], [0.040, 0.85, 0.012, 0.0100]]) {
+    const y = 0.032, root = [x, y, surfZ(x, y) + 0.0058], tx = x + dx * 0.009, tip = [tx, tipY, surfZ(tx, tipY) + 0.0050]
+    const dir = tip.map((v, i) => v - root[i]), len = Math.hypot(...dir)
+    curl(P, root, dir, [dx * 0.004, 0.003, 0.0015], len, w, 0.0050)
+  }
+  const ink = P.map((g, k) => fineInk.has(k) ? 0.35 : softInk.has(k) ? 0.55 : 1)
+  P.forEach((g, k) => g.setAttribute('aInk', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(ink[k]), 1)))
+  const g = mergeGeometries(P.map(g => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g })); tagAW(g, () => [0, 0]); g.computeBoundingSphere(); return g
+}
+const HAIR_OFF = new Float32Array(12)
+const HAIR_GEO = hairGeo()
+const hairMat = makeHairMat(SKIN, HAIR, HAIR_HI, HAIR_OFF)
+const hairInk = (() => { const m = makeHairInk(HAIR_OFF) // per-piece ink weight (aInk): the ears take a fine line
+  m.vertexShader = 'attribute float aInk;\n' + m.vertexShader.replace('n*uT*sil*under', 'n*uT*aInk*sil*mix(1., under, aInk)'); return m })()
+
+// ---------- the postman's cap, in its own frame (origin: band centre at its lower edge; +z front) ----------
+const lathe = (pts, n = 56) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), n)
+// a navy band round the head, then a soft puffy crown that flares out wider than the head and rounds over a low dome
+const CAP = [[0.0600, 0.0], [0.0645, 0.0006], [0.0652, 0.0030], [0.0652, 0.0135], [0.0648, 0.0160],
+  [0.0662, 0.0185], [0.0715, 0.0250], [0.0765, 0.0320], [0.0792, 0.0390], [0.0798, 0.0450], [0.0785, 0.0510],
+  [0.0745, 0.0560], [0.0680, 0.0598], [0.0580, 0.0628], [0.0450, 0.0648], [0.0300, 0.0660], [0.0150, 0.0666], [0, 0.0668]]
+const CAP_BACK = 0.008 // the crown overhangs at the back (sheet side views)
+const CAP_ZS = 0.95, CAP_POS = [0, 0.0200, -0.004], CAP_TILT = -0.20
+const capR = (h) => { for (let i = 1; i < CAP.length; i++) { const [r0, h0] = CAP[i - 1], [r1, h1] = CAP[i]; if (h >= Math.min(h0, h1) && h <= Math.max(h0, h1) && h1 !== h0) return r0 + (r1 - r0) * (h - h0) / (h1 - h0) } return 0 }
+const capGeo = (() => { const g = lathe(CAP), p = g.attributes.position
+  for (let i = 0; i < p.count; i++) { const h = p.getY(i), k = Math.min(1, Math.max(0, (h - 0.017) / 0.03)); p.setZ(i, p.getZ(i) - CAP_BACK * k * k * (3 - 2 * k)) }
+  g.computeVertexNormals(); return g })()
+const seam = new THREE.TorusGeometry(0.0652, 0.0009, 6, 64).rotateX(Math.PI / 2).translate(0, 0.0160, 0)
+// the visor: a thin closed profile swept round the front of the band, longest at the front and running out to nothing
+// at the sides, dipping down and out
+function visorGeo() {
+  const A = 1.32, rin = 0.0646
+  const prof = [[0, 0.0012], [0.010, -0.0015], [0.020, -0.0060], [0.0270, -0.0105], [0.0315, -0.0135], [0.0310, -0.0152], [0.0220, -0.0094], [0.0110, -0.0042], [0, -0.0010], [0, 0.0012]]
+  const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(rin + r, y)), 48, -A, 2 * A), p = g.attributes.position
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z), a = Math.atan2(x, z), w = Math.pow(Math.max(0, Math.cos(a * 0.5 * Math.PI / A)), 0.6)
+    const r2 = rin + (r - rin) * w; p.setXYZ(i, Math.sin(a) * r2, p.getY(i) * (0.35 + 0.65 * w), Math.cos(a) * r2 * CAP_ZS) }
+  g.deleteAttribute('uv'); g.computeVertexNormals(); return g
+}
+const VISOR_GEO = visorGeo()
+const capPoint = (a, h, out = 0.0006) => { const r = capR(h) + out, k = Math.min(1, Math.max(0, (h - 0.017) / 0.03)); return [r * Math.sin(a), h, r * Math.cos(a) * CAP_ZS - CAP_BACK * k * k * (3 - 2 * k)] }
+function Oval({ color, ...props }) { return <M geo={ball} mat={cel(color)} {...props} /> }
+function Cap() {
+  return <group position={CAP_POS} rotation={[CAP_TILT, 0, 0]}>
+    <M geo={capGeo} mat={cel(NAVY)} scale={[1, 1, CAP_ZS]} />
+    <M geo={seam} mat={cel(NAVY_DK)} outline={false} scale={[1, 1, CAP_ZS]} />
+    <M geo={VISOR_GEO} mat={cel(VISOR)} />
+    {/* the round gold badge on the front of the crown */}
+    <Oval color={GOLD} position={capPoint(0, 0.0360, 0.0012)} rotation={[-0.20, 0, 0]} scale={[0.0098, 0.0098, 0.0034]} />
+    {/* two small gold buttons where the chin cord would fasten, at the visor's ends */}
+    {[-1, 1].map(s => <Oval key={s} color={GOLD} position={capPoint(s * 1.30, 0.0060, 0.0008)} rotation={[0, s * 1.30, 0]} scale={[0.0034, 0.0034, 0.0022]} />)}
+  </group>
+}
+function TanabeHair({ set }) {
+  return <group ref={set('hair')}>
+    <mesh geometry={HAIR_GEO} material={hairMat} /><mesh geometry={HAIR_GEO} material={hairInk} />
+    <Merge><Cap /></Merge>
+  </group>
+}
+
+// ---------- satchel: a small soft brown bag with a flap and a gold clasp, at his left hip ----------
+const bagBody = new RoundedBoxGeometry(0.040, 0.046, 0.017, 3, 0.0065)
+const bagFlap = new RoundedBoxGeometry(0.0425, 0.025, 0.0045, 3, 0.0020)
+function Satchel() {
+  return <group position={[0.012, -0.046, 0.004]} rotation={[0, 0.55, 0]} scale={1.35}>
+    <M geo={bagBody} mat={cel(BAG)} />
+    <M geo={bagFlap} mat={cel(BAG_FLAP)} position={[0, 0.0115, 0.0092]} rotation={[-0.08, 0, 0]} />
+    <Oval color={GOLD} position={[0, 0.0010, 0.0122]} scale={[0.0030, 0.0030, 0.0018]} />
+  </group>
+}
+// thick rolled turn-ups at the trouser hems
+const CUFF_GEO = (() => { const pr = [[0, -0.0130], [0.0262, -0.0132], [0.0290, -0.0125], [0.0300, -0.0105], [0.0302, -0.0070], [0.0302, 0.0080], [0.0297, 0.0104], [0.0284, 0.0118], [0.0255, 0.0122], [0.02, 0.0122], [0, 0.0120]]
+  const g = new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 28); g.deleteAttribute('uv'); g.computeBoundingSphere(); return g })()
+
+// the white shirt collar standing round his neck, dipping to the tie at the front (chest-bone frame)
+let COLLAR = null
+function Collar() {
+  const S = spec(TANABE.body), y0 = S.neckY - 0.010 - (S.bellyY + S.chestY) / 2
+  if (!COLLAR) { const g = lathe([[0.0270, -0.004], [0.0318, -0.0030], [0.0326, 0.0085], [0.0306, 0.0108], [0.0280, 0.0102]], 40), p = g.attributes.position
+    for (let i = 0; i < p.count; i++) { const f = Math.max(0, p.getZ(i) / Math.hypot(p.getX(i), p.getZ(i), 1e-6)); p.setY(i, p.getY(i) - 0.006 * f ** 3 * (p.getY(i) > 0.004 ? 1 : 0.3)) }
+    g.computeVertexNormals(); COLLAR = g }
+  return <M geo={COLLAR} mat={cel(SHIRT)} position={[0, y0, S.neck[0].z + 0.002]} scale={[1, 1, 0.95]} />
+}
+
+export const TANABE = {
+  name: 'postman', age: 'adult', motion: TANABE_MOTION,
+  body: { H: 0.90, head: 1.45, torso: 1.02, leg: 1.32, arm: 1.02, girth: 1.12, shoulder: 1.0, chestW: 0.96, bellyZ: 0.92, shX: 1.02, armA: 0.36,
+    armR: [1.22, 1.30, 1.42], armK: [0.016, 0.004], legR: 1.30, legX: 1.05, foot: 1.30, bootW: 1.5, bootH: 1.35, bootL: 1.12, hand: 1.22,
+    cheek: CHEEK, midface: MIDFACE, headUp: -0.004, headStrict: true /* the big head follows the head bone alone (else the chest lean drags his cheek over the face) */, skirt: 'jacket', jacket: [-0.004, 1.02],
+    anY: 0.044, footY: 0.017, soleY: 0.0012, bootShaft: [0.0222, 0.0160, 0.0232, -0.009] },
+  hair: { style: 'chibi', c: HAIR },
+  // uniform painter: top = the navy jacket (and sleeves), bottom = navy trousers, acc = tie, acc2 = white shirt
+  outfit: { type: 'uniform', hemY: 'skirt', skin: SKIN, top: NAVY, bottom: NAVY, acc: TIE, acc2: SHIRT, shoe: BOOT, shoeY: 0.046, cuffs: NAVY, long: true, sleeve: 'none', seams: true, faceFlat: 1 },
+  satchel: true,
+  // brisk and punctual: short quick steps, upright
+  walk: { rate: 10, stride: 0.5, knee: 0.7, bounce: 0.009, smooth: true, land: 0.3, arm: 0.5, lean: 0.05, twist: 0.1, sway: 0.06, idle: 'contra' },
+  ext: {
+    life: (B, st, dt, t, R_, mem, state) => { const L = mem.life || (mem.life = makeLife(Math.random, TANABE_MOTION)); st.life = L; L.B = B; L.R = R_; L.hairOff = HAIR_OFF
+      if (typeof window !== 'undefined' && q.get('char') === 'tanabe') window.__herLife = L
+      if (!LIFE_OFF) lifeStep(L, B, st, dt, t, R_, state.camera) },
+    post: (R_, st, dt, t) => { if (!LIFE_OFF) lifePost(st.life, R_, st, dt, t) },
+    Face, Hair: TanabeHair, cuffGeo: CUFF_GEO, Coat: Collar,
+    // strap [tilt, radius, y, depth, z, x, z-scale]: over his right shoulder, down across the chest to the bag at his left hip
+    strap: [0.82, 0.1, -0.02, 0.6, 0, 0.012, 2.4], strapC: STRAP, bag: [-0.012, -0.022, 0.030, 1], Bag: Satchel,
+  },
+}
+
+export function ChibiTanabe({ st, scale = 0.8, res }) {
+  return <Character cfg={TANABE} st={st} res={res ?? (TOUCH ? 40 : 52)} scale={scale} />
+}
+export default ChibiTanabe

@@ -162,6 +162,43 @@ const PAINT = `
       torso = mix(torso, uAcc*.50, ink);
       #undef TY
     }
+    else if (ty == 10) { // closed uniform jacket (Mr. Tanabe, golden turnaround): a deep V at the neck shows the white shirt and
+      // a navy tie (uAcc), white collar points; four gold buttons down the centre; a gold name badge on his left chest; the
+      // white shirt collar shows round the back of the neck; hem line, back seam. t = 0 (neck) .. 1 (hem).
+      float J = 1. - waist, H = max(uY.y - uY.x, .01), t = (uY.y - y)/H;
+      #define TY(v) (uY.y - (v)*H)
+      vec2 P = vec2(ax, y);
+      float vb = .25, hv = .0215*clamp(1. - t/vb, 0., 1.);                   // the V: wide at the neck, closing at t = vb
+      float vee = front * J * aa(hv - ax);
+      vec3 inner = uAcc2;
+      float tw = mix(.0034, .0058, clamp((t - .05)/(vb - .05), 0., 1.));        // the tie widens down the V
+      float tie = aa(tw - ax) * aa(TY(.03) - y);
+      float knot = aa(.0048 - length(vec2(x, (y - TY(.02))*1.25)));
+      inner = mix(inner, uAcc, max(tie, knot));
+      float ink2 = max(aa(.0007 - abs(tw - ax)) * aa(TY(.045) - y), aa(.0007 - abs(length(vec2(x, (y - TY(.02))*1.25)) - .0048)) * aa(y - TY(.045)));
+      // collar points either side of the knot
+      ink2 = max(ink2, aa(.0008 - sgd(P, vec2(.0045, TY(.0)), vec2(.0125, TY(.10)))));
+      ink2 = max(ink2, aa(.0008 - sgd(P, vec2(.0125, TY(.10)), vec2(.0062, TY(.115)))) * (1. - max(tie, knot)));
+      inner = mix(inner, vec3(.22,.20,.24), ink2);
+      torso = mix(uTop, inner, vee);
+      torso = mix(torso, uBottom, waist);
+      float shirtB = back * aa(y - uY.y + .0055) * (1. - neck);                  // the shirt collar round the back of the neck
+      torso = mix(torso, uAcc2, shirtB);
+      float ink = front * J * aa(.0010 - abs(ax - hv)) * aa(y - TY(vb)) * aa(uY.y - .001 - y);   // the V's edges
+      ink = max(ink, front * J * aa(.0009 - abs(x + .0062)) * aa(TY(vb) - y) * aa(y - uY.x - .002)); // the front closure, beside the buttons
+      ink = max(ink, J * aa(.0012 - abs(y - uY.x - .0012)));                     // hem
+      ink = max(ink, back * aa(.0011 - abs(y - uY.y + .0055)) * (1. - neck));   // jacket collar line at the back
+      ink = max(ink, back * J * aa(.0009 - ax) * aa(uY.y - .0055 - y));        // centre back seam
+      torso = mix(torso, uTop*.45, ink);
+      // four gold buttons
+      for (int i = 0; i < 4; i++) { float r = length(vec2(x, y - TY(.36 + float(i)*.19)));
+        torso = mix(torso, vec3(.62,.42,.12), front*J*aa(.0042 - r)); torso = mix(torso, vec3(.96,.74,.27), front*J*aa(.0031 - r)); }
+      // gold name badge on his left chest (viewer's right)
+      vec2 bq = abs(vec2(x - .029, y - TY(.30))) - vec2(.0068, .0022);
+      float bd = length(max(bq, 0.)) + min(max(bq.x, bq.y), 0.) - .0009;
+      torso = mix(torso, vec3(.66,.46,.14), front*J*aa(-bd + .0007)); torso = mix(torso, vec3(.95,.74,.30), front*J*aa(-bd - .0002));
+      #undef TY
+    }
     // arms
     vec3 sleeve = ty == 5 || ty == 8 ? uAcc : uTop; float armSeam = 0.;
     vec3 armC = mix(sleeve, uSkin, fore * (1. - uO.y));
@@ -178,12 +215,14 @@ const PAINT = `
     }
     if (ty == 8) { // white shirt cuff peeking from the jacket sleeve; uO.w = wrist height
       float cy = uO.w - .0135; float cb = aa(.0050 - abs(y - cy)); armC = mix(armC, uAcc2, cb); armC = mix(armC, uAcc*.6, aa(.0010 - abs(y - cy - .0058))); } // cuff at the flared sleeve's open end
+    if (ty == 10) { // uniform: a white shirt cuff below the jacket sleeve's edge (ink line), then the hand
+      float cy = uO.w - .0150; float cb = aa(.0042 - abs(y - cy)) * fore; armC = mix(armC, uAcc2, cb); armC = mix(armC, uTop*.45, aa(.0009 - abs(y - cy - .0046)) * fore); }
     // legs
     vec3 legC = mix(uBottom, uSkin, uO.z * aa(uY.w - y));
-    if (ty == 8) { float tu = aa(uY.z + .013 - y); legC = mix(legC, uBottom*.88, tu); legC = mix(legC, uBottom*.62, aa(.0010 - abs(y - uY.z - .013))); } // turn-ups
+    if (ty == 8 || ty == 10) { float tu = aa(uY.z + .013 - y); legC = mix(legC, uBottom*.88, tu); legC = mix(legC, uBottom*.62, aa(.0010 - abs(y - uY.z - .013))); } // turn-ups
     vec3 c = mix(torso, legC, leg);
     c = mix(c, armC, arm);
-    if (ty == 8) hand *= aa(uO.w - .0185 - y); // flared sleeve covers the top of the hand: skin only below the cuff
+    if (ty == 8 || ty == 10) hand *= aa(uO.w - .0185 - y); // flared sleeve covers the top of the hand: skin only below the cuff
     vec3 hq = (vO - uJC.xyz)/max(uJR.xyz, vec3(1e-4)); float headSk = uJR.w > .5 ? aa(1. - length(hq)) : 0.; // outfit.skinEll: the jaw stays skin where it dips below the neck line
     c = mix(c, uSkin, max(hand, max(neck, headSk) * (1. - arm)));
     c = mix(c, uShoe, aa(uY.z - y) * (1. - arm));
@@ -275,9 +314,9 @@ const bodyMatCache = new Map()
 function bodyMat(cfg, S) {
   const o = cfg.outfit, key = JSON.stringify(o) + S.key; if (bodyMatCache.has(key)) return bodyMatCache.get(key)
   const u = mkU(); for (const [k, f] of [['uSkin', 'skin'], ['uTop', 'top'], ['uBottom', 'bottom'], ['uShoe', 'shoe'], ['uAcc', 'acc'], ['uAcc2', 'acc2']]) if (o[f]) u[k].value.set(o[f])
-  const TY = { overalls: 0, dress: 1, apron: 2, yukata: 3, sailor: 4, cardigan: 5, jacket: 6, shirt: 7, openJacket: 8, pinafore: 9 }
+  const TY = { overalls: 0, dress: 1, apron: 2, yukata: 3, sailor: 4, cardigan: 5, jacket: 6, shirt: 7, openJacket: 8, pinafore: 9, uniform: 10 }
   const dressy = o.skirt
-  const waist = dressy ? S.hemY - 0.01 : o.type === 'jacket' || o.type === 'openJacket' ? S.hipY + 0.012 : o.type === 'overalls' ? S.bellyY + 0.022 + (o.waistUp ?? 0) : S.bellyY + 0.008
+  const waist = dressy ? S.hemY - 0.01 : o.type === 'jacket' || o.type === 'openJacket' || o.type === 'uniform' ? S.hipY + 0.012 : o.type === 'overalls' ? S.bellyY + 0.022 + (o.waistUp ?? 0) : S.bellyY + 0.008
   // hemY is opt-in: unset keeps the historical default for every existing type (pixel-identical).
   const hemY = o.hemY == null ? (o.type === 'yukata' || o.type === 'apron' || o.type === 'cardigan' ? S.bellyY + 0.012 : waist)
     : o.hemY === 'hip' ? S.hipY + 0.008
@@ -288,7 +327,7 @@ function bodyMat(cfg, S) {
     uY: { value: new THREE.Vector4(hemY, S.neckY, o.shoeY ?? 0.03, o.bare ? (o.legHem ?? S.knY + 0.01) : -1) },
     uArm: { value: new THREE.Vector4(S.shR.x, S.shR.y, S.shR.z, S.armA) }, // openJacket sleeve seams: shoulder joint, arm angle
     uArm2: { value: new THREE.Vector4(S.shR.distanceTo(S.wrR), S.ar[0], S.ar[2], 0) }, // arm length to the wrist, radius at shoulder and wrist
-    uO: { value: new THREE.Vector4(TY[o.type] ?? 7, o.long ? 1 : 0, o.bare ? 1 : 0, (o.type === 'overalls' || o.type === 'pinafore') ? o.bibW ?? 0.031 : o.type === 'openJacket' ? S.wrR.y : o.apronW ?? 0.04) }, uZ: { value: new THREE.Vector4(S.chestY + 0.01, o.buttons === false ? 1 : 0, S.hipY, o.seams ? 1 : 0) },
+    uO: { value: new THREE.Vector4(TY[o.type] ?? 7, o.long ? 1 : 0, o.bare ? 1 : 0, (o.type === 'overalls' || o.type === 'pinafore') ? o.bibW ?? 0.031 : o.type === 'openJacket' || o.type === 'uniform' ? S.wrR.y : o.apronW ?? 0.04) }, uZ: { value: new THREE.Vector4(S.chestY + 0.01, o.buttons === false ? 1 : 0, S.hipY, o.seams ? 1 : 0) },
     uJC: { value: new THREE.Vector4(...(o.skinEll ? o.skinEll.slice(0, 3) : [0, 0, 0]), o.faceFlat ? S.headR.y * 2.6 : 0) }, uFF: { value: new THREE.Vector4(S.headC.x, S.headC.y, S.headC.z, o.faceFlat ?? 0) }, uJR: { value: new THREE.Vector4(...(o.skinEll ? o.skinEll.slice(3, 6) : [1, 1, 1]), o.skinEll ? 1 : 0) } }, vertexShader: VS, fragmentShader: FS }) // skinEll [cx, cy, cz, rx, ry, rz] (opt-in)
   if (dressy) m.uniforms.uBottom.value.copy(m.uniforms.uTop.value) // skirt in dress colour
   if (dressy && o.legs) m.uniforms.uBottom.value.set(o.legs)

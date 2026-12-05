@@ -888,6 +888,7 @@ Every chibi villager's game size now lives in one place, `src/art/chibi/castScal
 | Hoshino | 0.545 | 1.1 | unchanged |
 | Daikichi | 0.55 | 1.095 | KT |
 | Gonta | 0.60 | 1.06 | unchanged |
+| Tanabe | 0.60 | 1.095 | KT: Gonta's height (cap top to Gonta's pom-pom top) |
 
 Heights are head tops (hair, hats and buns included) relative to hers, taking hers as 0.51. They were measured standing side by side in the lineup, by the tallest and lowest ink pixel of each silhouette. The old note that her head top is 0.434 is out of date, and the cast had been sized against it. The game's `__heights()` (any `?at=` spot) reads villagers in whatever pose they are in: Fuku spends the day seated on her bench, which read her far too short and briefly set her to 1.139.
 
@@ -1004,3 +1005,34 @@ the buns. Nape knot moved out with the panel (`z -0.072`); side corners `[±0.07
   ellipsoid around both jaw pads, a little inflated, stays skin. Body knobs moved to a `BODY` const so it can be
   measured with `spec()`.
 - Nose points out in profile (KT picked step 2 of 4): Kiko's own MIDFACE copy, nose ellipsoid +0.005 forward and 0.0015 lower (to the painted nose).
+
+## Mr. Tanabe (postman) — draft pass 1 (awaiting KT review)
+
+Golden reference: [`ref/tanabe-golden-turnaround.png`](ref/tanabe-golden-turnaround.png). Sheet against the render:
+[`ref/tanabe-draft1-vs-sheet.jpg`](ref/tanabe-draft1-vs-sheet.jpg); standing with her and Gonta:
+[`ref/tanabe-gonta-lineup.jpg`](ref/tanabe-gonta-lineup.jpg) (`?view=charstudio&dev=chibi-drafts&cast=tanabe`).
+Studio: `?view=charstudio&dev=chibi-drafts&char=tanabe&still`. In the game he replaces the old `postman` when chibi is on
+(`?chibi=0` keeps the old one).
+
+- Code: `src/art/chibi/ChibiTanabe.jsx` (palette, hair, cap, collar, satchel, cfg), `TANABE_MOTION` in `motion.js`
+  (calm adult: no skip/skid/lie, satchel and hum fidgets), `CAST_SCALE.tanabe = 1.095`.
+- New opt-in painter `outfit.type: 'uniform'` (TY 10) in `GhibliPerson.jsx`: closed navy jacket with a V of white
+  shirt, navy tie and knot, collar points, closure line just off centre, four gold buttons, gold name badge on his left
+  chest, white shirt cuffs at the wrist (`acc2`), and the jacket turn-ups and hand cover shared with `overalls` (TY 8).
+  Other types are unchanged.
+- Cap: a lathe crown (band r .0652, puffing to .0798, rounded top), slightly squashed in depth (0.95) and
+  overhanging at the back, tilted back 0.20 rad; seam ring; visor is a partial lathe sweep (an ExtrudeGeometry bevel
+  gave NaN bounds); gold badge on the front and two gold side buttons.
+- Hair: dark brown, a back shell and one nape mass whose lower edge is waved into soft points (separate curls read as
+  beads), side volumes with three flicked curls each, round ears with rosy bowls, a five-lock fringe under the visor.
+  Sideburns were tried and dropped (they read as a beard).
+- Fixes worth keeping:
+  - The `contra` idle leaned the skinned lower face over his right eye, brow and blush decal in the front view:
+    `body.headStrict: true` (as Hoshino) fixed it; `headUp` alone did not.
+  - The fringe locks were hidden: aim each lock root-to-tip just off the analytic head surface, build it hanging down
+    (a ~180 degree `setFromUnitVectors` turned the flat side into the head), and lift it about +0.005 because the
+    baked body sits a little proud of the SDF.
+  - `headUp -0.008` scribbled ink under the jaw; -0.004 with a white lathe collar and `faceFlat: 1` is clean.
+- 24 draw calls in the studio (Gonta 23-27), about 72k triangles.
+- Still differs from the sheet: the sheet's crown is a little puffier, its back hair has more wave, his hands there
+  are slightly bigger, and the strap loop peeks out behind the arm from the side.
