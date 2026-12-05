@@ -16,19 +16,27 @@ import { RAMP, makeProp } from '../props/kit.js'
 import '../props/items/market.js'
 
 // the paving: one instanced mesh of white tiles (a unit tile, 1 x 1 footprint and height 0 to 1, corners softened)
-function tileGeo() {
+function tileGeo(raised) {
   const s = new THREE.Shape()
   s.moveTo(-.49,-.15)
   for (const [x,y] of [[-.34,-.43],[.15,-.46],[.46,-.26],[.49,.16],[.20,.41],[-.21,.46],[-.46,.25]]) s.lineTo(x,y)
   s.closePath()
-  const g=new THREE.ExtrudeGeometry(s,{depth:.8,bevelEnabled:true,bevelSize:.024,bevelThickness:.1,bevelSegments:1})
+  const g=new THREE.ExtrudeGeometry(s,{depth:.8,bevelEnabled:true,bevelSize:raised?.043:.024,bevelThickness:raised?.17:.1,bevelSegments:1})
   g.rotateX(-Math.PI/2)
+  if (raised) {
+    const normal=g.getAttribute('normal'), colors=[]
+    for(let i=0;i<normal.count;i++){
+      const up=THREE.MathUtils.smoothstep(normal.getY(i),.05,.95)
+      colors.push(.62+.38*up,.53+.47*up,.47+.53*up)
+    }
+    g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3))
+  }
   return g
 }
-function Tiles({ items }) {
+function Tiles({ items, raised = false }) {
   const ref = useRef()
-  const geo = useMemo(tileGeo, [])
-  const mat = useMemo(() => paint(new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap: RAMP, emissive: new THREE.Color('#3a2418'), emissiveIntensity: 0.18 }), 0.05, false, 9), []) // the prop kit's warm toon (shadows go peach, not grey), as her stepping stones
+  const geo = useMemo(() => tileGeo(raised), [raised])
+  const mat = useMemo(() => paint(new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: raised, gradientMap: RAMP, emissive: new THREE.Color('#3a2418'), emissiveIntensity: 0.18 }), 0.05, false, 9), [raised]) // the prop kit's warm toon (shadows go peach, not grey), as her stepping stones
   useEffect(() => {
     const m = ref.current, o = new THREE.Object3D()
     items.forEach((it, i) => { o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.set(it.sx, it.sy, it.sz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, it.c) })
@@ -129,7 +137,7 @@ function StudioGarden(){
  if(id.startsWith('market-'))continue
  const n=studioSpot(x,z),p=place(n,.009,spinToWell({n,fwd:studioFacing(x,z,yaw)}))
  // The compact bushes use the same lighter sphere geometry on both devices.
- const mesh = makeProp(id, id === 'flowerBush' ? { ...opts, lo: true } : opts)
+ const mesh = makeProp(id, id === 'flowerBush' ? { ...opts, lo: true } : id==='puffTree' && [3,12].includes(opts.seed) ? {...opts, rounded:true, pal:{leaf:'#b4cf63',leaf2:'#98b050',leaf3:'#d1dc83'}} : opts)
  mesh.position.copy(p.pos);mesh.quaternion.copy(p.q);mesh.scale.setScalar(HOME_S*scale)
  mesh.updateMatrixWorld(true)
  for (const child of mesh.children) {
@@ -181,12 +189,13 @@ function StudioGarden(){
  return <primitive object={garden}/>
 }
 const PAVING = marketPaths()
+const flushTiles=PAVING.tiles.filter(t=>!t.raised), raisedTiles=PAVING.tiles.filter(t=>t.raised)
 // Linear multipliers for the painted sand. White preserves the authored daytime palette.
 const moonlitSand = new THREE.Color(.085, .105, .18)
 const sunlitSand = new THREE.Color(1, 1, 1)
 
 export default function Square({ DM }) {
-  useFrame(() => PAVING.dirt.material.color.lerpColors(moonlitSand, sunlitSand, T.day))
-  return <><StudioGarden/><Cottages /><Tiles items={PAVING.tiles} /><MarketProps /><primitive object={PAVING.dirt} />{DM && CHIMNEYS.length > 0 && <Smoke DM={DM} CHIMNEYS={CHIMNEYS} />}{DEV && <SlotMarkers />}</>
+  useFrame(() => { PAVING.dirt.material.color.lerpColors(moonlitSand, sunlitSand, T.day); if(PAVING.shadows) PAVING.shadows.material.opacity=T.day })
+  return <><StudioGarden/><Cottages /><Tiles items={flushTiles} />{raisedTiles.length>0 && <Tiles items={raisedTiles} raised />}<MarketProps /><primitive object={PAVING.dirt} />{PAVING.shadows && <primitive object={PAVING.shadows} />}{DM && CHIMNEYS.length > 0 && <Smoke DM={DM} CHIMNEYS={CHIMNEYS} />}{DEV && <SlotMarkers />}</>
 }
 if (typeof window !== 'undefined') window.__square = { SLOTS, SQUARE_C, tiles: PAVING.tiles.length }

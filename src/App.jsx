@@ -749,6 +749,8 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'kiko-counter': { cam: slotPoint(SLOTS.kiko, -1.18, 1.35), ch: 1.18, look: slotPoint(SLOTS.kiko, -.15, .025), lh: .23 },
     'daikichi-cart': { cam: slotPoint(SLOTS.daikichi, -.98, 1.56), ch: .96, look: slotPoint(SLOTS.daikichi, -.17, .04), lh: .27 },
     'square-review': { cam: squareSpot(6.1, SLOTS.gate.b + 0.12), ch: 8.2, look: squareSpot(0.55, SLOTS.gate.b + Math.PI), lh: 0.0 },
+    'village-impression': { cam:squareSpot(4.45,SLOTS.gate.b+.025), ch:8.55, look:squareSpot(.53,SLOTS.gate.b+Math.PI), lh:.18 },
+    'pavement-study': { cam: squareSpot(3.7, SLOTS.gate.b + .27), ch: 2.85, look: squareSpot(1.67, SLOTS.gate.b), lh: .02 },
     'square-arrival': { cam: squareSpot(2.03, SLOTS.gate.b), ch: 1.43, look: squareSpot(1.47, SLOTS.gate.b + Math.PI), lh: 0.48 },
     'square-top': { cam: around(VILLAGE, 0.6 / R, 1.6), ch: +(q.get('ch') || 7.5), look: VILLAGE, lh: 0.0 }, // straight down on the market square (layout check)
     'harbour-people': { cam: around(HB_LOOK, 1.7 / R, 0.2), ch: 0.75, look: HB_LOOK, lh: 0.2 }, // the bay's north shore (pier walkers)
