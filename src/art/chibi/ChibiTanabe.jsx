@@ -10,7 +10,7 @@ import React from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Character, M, Merge, cel, spec } from '../../GhibliPerson.jsx'
-import { MIDFACE, makeFace, makeHeadSDF } from './castFace.jsx'
+import { CHEEK, MIDFACE, makeFace, makeHeadSDF } from './castFace.jsx'
 import { tagAW, makeHairMat, makeHairInk } from './castHair.js'
 import { makeLife, lifeStep, lifePost } from './life.js'
 import { TANABE_MOTION } from './motion.js'
@@ -25,14 +25,14 @@ const VISOR = '#1f2029', GOLD = '#f0b43c', BOOT = '#7a4a2b'
 const BAG = '#9a6233', BAG_FLAP = '#a86b39', STRAP = '#8a5530'
 
 // ---------- head: the template skull and lower face (his sheet face is hers: round, full cheeks, soft chin) ----------
-const TCHEEK = [0, -0.0180, 0.012, 0.0440, 0.0300, 0.034, 0.024] // the template cheek narrower and higher, blended softly into the skull: one round line from cheek to chin (sheet front)
-const HEAD_W = 0.93 // a narrower head and face than the template (KT)
+const HEAD_W = 0.93 // a narrower head and face than the template (KT): skull and cheeks narrowed together, so it stays her approved face shape
+const TCHEEK = [CHEEK[0], CHEEK[1], CHEEK[2], CHEEK[3] * HEAD_W, ...CHEEK.slice(4)]
 // narrow a built mesh by HEAD_W, carrying its smooth normals along (inverse-transpose: x / HEAD_W)
 function narrowX(g) { g.scale(HEAD_W, 1, 1); const n = g.attributes.normal
   for (let i = 0; i < n.count; i++) { const x = n.getX(i) / HEAD_W, y = n.getY(i), z = n.getZ(i), l = Math.hypot(x, y, z) || 1; n.setXYZ(i, x / l, y / l, z / l) } }
-const HEAD = { headS: [HEAD_W, 1, 0.98], cheek: TCHEEK, midface: MIDFACE }
+const HEAD = { headS: [HEAD_W, 1, 1], cheek: TCHEEK, midface: MIDFACE }
 // hair, ears and cap are laid out on the full-width shape, then the whole set is narrowed by HEAD_W with the skull
-const headSDF = makeHeadSDF({ cheek: TCHEEK, midface: MIDFACE })
+const headSDF = makeHeadSDF({ cheek: CHEEK, midface: MIDFACE })
 const surfZ = (x, y) => { let z = 0.09; while (z > 0 && headSDF(x, y, z) > 0) z -= 0.0003; return z }
 // sheet (eye spacing as the ruler, 1 head-frame unit ~ 1720 sheet px): eyes the template's spacing, a touch bigger;
 // brows short, thick and low, close over the eyes; a small smile a little lower; blush under the outer eyes
@@ -183,7 +183,7 @@ export const TANABE = {
   outfit: { type: 'uniform', hemY: 'skirt', skin: SKIN, top: NAVY, bottom: NAVY, acc: TIE, acc2: SHIRT, shoe: BOOT, shoeY: 0.046, cuffs: NAVY, long: true, sleeve: 'none', seams: true, faceFlat: 1 },
   satchel: true,
   // brisk and punctual: short quick steps, upright
-  walk: { rate: 10, stride: 0.5, knee: 0.7, bounce: 0.009, smooth: true, land: 0.3, arm: 0.5, lean: 0.05, twist: 0.1, sway: 0.06, idle: 'contra' },
+  walk: { rate: 10, stride: 0.5, knee: 0.7, bounce: 0.009, smooth: true, land: 0.3, arm: 0.5, lean: 0.05, twist: 0.1, sway: 0.06 },
   ext: {
     life: (B, st, dt, t, R_, mem, state) => { const L = mem.life || (mem.life = makeLife(Math.random, TANABE_MOTION)); st.life = L; L.B = B; L.R = R_; L.hairOff = HAIR_OFF
       if (typeof window !== 'undefined' && q.get('char') === 'tanabe') window.__herLife = L

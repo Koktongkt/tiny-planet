@@ -1085,3 +1085,16 @@ Sleeve line before and after (front): [`ref/tanabe-pass3-sleeve-line.jpg`](ref/t
     jacket's, far from the tube), and a band of part-arm weight (a soft brown smear, not a line).
 - `CAST_SCALE.tanabe 1.095 -> 1.122`: the lower pass-2 cap had brought him 2.5% under Gonta; re-measured in the lineup.
 - 24 draw calls.
+
+## Mr. Tanabe — pass 4 (KT: the face shape looks contorted)
+
+Before (top) and after (bottom), front, 3/4 and side: [`ref/tanabe-pass4-face-before-after.jpg`](ref/tanabe-pass4-face-before-after.jpg).
+
+- **Cause:** the `contra` idle. Even in the studio's still pose it leans and turns the chest, and the skinned lower face
+  follows the chest bones, so the jaw came out lopsided (a straight diagonal on one side, round on the other) and
+  shelf-like from 3/4. `headStrict` keeps the head bone in charge but not the jaw and chin, which sit in the
+  chest's falloff. Tanabe now uses the default idle (`walk.idle` unset); the face is symmetric and round from every angle.
+  Do not give a big-headed adult `contra` without checking the face from the front and 3/4 in the still pose.
+- **Face shape:** back to her approved template, narrowed as one: skull `headS [0.93, 1, 1]` and cheek pad
+  `CHEEK` with its width × 0.93 (`TCHEEK`). The pass-3 cheek (higher, narrower, softer blend) and `headS z 0.98` are
+  gone. Hair is laid out on the full-width template head (`CHEEK`) and narrowed by `HEAD_W` with it.
