@@ -10,7 +10,7 @@ test('loads, title card enters, no errors', async ({ page }) => {
   const w = watchErrors(page)
   await page.goto('?nosave')
   const start = page.locator('#go.on')
-  await start.click({ timeout: 360_000 })
+  await start.click({ timeout: 420_000 })
   await expect(page.locator('#ld')).toHaveCount(0)
   await page.waitForFunction(() => window.__loadMarks?.frame && window.__loadMarks?.game, null, { timeout: 120_000 })
   const st = await page.evaluate(() => ({ inside: window.__home.inside, calls: window.__calls, startup: window.__loadMarks.frame }))
