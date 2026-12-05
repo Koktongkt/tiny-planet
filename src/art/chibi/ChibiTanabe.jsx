@@ -87,6 +87,10 @@ function hairGeo() {
     softInk.add(P.length); curl(P, [d * 0.0565, 0.005, 0.014], [d * 0.65, -1, 0.20], [d * -0.002, 0.004, 0.002], 0.020, 0.0120, 0.0090)
     softInk.add(P.length); curl(P, [d * 0.0595, 0.004, -0.008], [d * 0.70, -1, -0.10], [d * -0.002, 0.005, 0], 0.022, 0.0135, 0.0095)
     softInk.add(P.length); curl(P, [d * 0.0560, 0.006, -0.030], [d * 0.45, -1, -0.40], [d * -0.004, 0.004, -0.002], 0.024, 0.0135, 0.0095)
+    // the flicks (sheet front): just under the cap, at brow height, the hair flares out past the sides of the head in two
+    // wavy locks whose tips turn up; full ink, so they read in the silhouette above the sideburns
+    curl(P, [d * 0.0540, 0.006, 0.008], [d * 1, -0.45, 0.15], [d * 0.002, 0.0110, 0], 0.031, 0.0145, 0.0080)
+    curl(P, [d * 0.0555, 0.000, -0.010], [d * 1, -0.70, -0.25], [d * 0.002, 0.0095, -0.002], 0.027, 0.0130, 0.0075)
     // round ears below the side hair, standing out from the head (sheet front: clear of the face outline), a C-curl inside
     const ear = new THREE.Matrix4().compose(new THREE.Vector3(d * EAR.x, EAR.y, EAR.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, d * -0.55, d * -0.10)), new THREE.Vector3(1, 1, 1))
     piece(P, [0, 0, 0], [0, 0, 0], [0.0064, 0.0150, 0.0114], 1, ear)

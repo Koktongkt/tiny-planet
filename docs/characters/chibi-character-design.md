@@ -1167,3 +1167,16 @@ Before and after, front and both 3/4 views: [`ref/tanabe-pass9-fringe-sides.jpg`
 - The front two side locks are rooted lower (y 0.005 and 0.004, from 0.012 and 0.010), so their thick roots stay under
   the cap band and do not show beside the visor ends.
 - The small curl beside each gold visor button is the button's own ink outline, not hair.
+
+## Mr. Tanabe — pass 10 (KT: from the front there should be hair flicking out at the left and right, above the sideburns; see the sheet)
+
+Sheet, before, after (front), then the sheet's back and ours: [`ref/tanabe-pass10-side-flicks.jpg`](ref/tanabe-pass10-side-flicks.jpg).
+
+- **Correction:** pass 9 misread "fringe coming out of the sides" as a fault. KT wants the sheet's flicks. On the
+  sheet, just under the cap at brow height, the hair flares out past the sides of the head in wavy locks whose tips
+  turn up. These are a separate feature from the fringe, which stays tucked as in pass 9.
+- **Change:** two flick locks on each side, rooted under the cap band (x 0.054-0.0555, y 0.006 / 0.000). They point
+  outward (`[±1, -0.45, 0.15]` and `[±1, -0.70, -0.25]`), bend up at the tip (0.011 / 0.0095), are 0.031 / 0.027
+  long and 0.0145 / 0.013 wide, and take full ink so they read in the silhouette.
+- **Lesson from pass 7:** the pointed side locks replaced then were too high and too long, so they read as
+  horns. These sit at brow height, are wavy, and are about the width of the cap.
