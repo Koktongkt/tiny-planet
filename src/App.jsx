@@ -1,3 +1,4 @@
+import {leaveMarketSeat, MARKET_SEATED_ROOT, MARKET_SEATED_FORWARD} from './world/marketSeat.js'
 import * as THREE from 'three'
 import { ACT, tickAct, actLocked } from './act.js'
 import React, { useMemo, useRef, useEffect, useState, lazy, Suspense } from 'react'
@@ -582,17 +583,11 @@ function Walker({ w, i }) {
   })
   return <group ref={ref}>{ready && <Suspense fallback={null}>{chibiGrandma(w) ? <ChibiFuku st={st} scale={CAST_SCALE.fuku} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiPostman(w) ? <ChibiTanabe st={st} scale={CAST_SCALE.tanabe} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={CAST_SCALE.hana} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={CAST_SCALE.ishi} /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />}<BootMark name={`villager-${i}`} /></Suspense>}</group>
 }
-// the square's bench (one merged mesh, two seats): grandma all day, grandpa joins her in the evening
+const MarketBench = lazy(() => import('./world/MarketBench.jsx'))
 function Bench() {
-  const geo = useMemo(() => { const parts = [], add = (w, h, d, x, y, z, c, rx = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); g.translate(x, y, z); const col = C(c), a = []; for (let k = 0; k < g.attributes.position.count; k++) a.push(col.r, col.g, col.b); g.setAttribute('color', new THREE.Float32BufferAttribute(a, 3)); parts.push(g) }
-    for (const x of [-0.17, 0.17]) { add(0.03, 0.1, 0.1, x, 0.05, -0.03, '#6e4a33'); add(0.026, 0.2, 0.026, x, 0.15, -0.085, '#6e4a33', -0.12) }
-    for (const z of [-0.07, -0.03, 0.01]) add(0.42, 0.016, 0.036, 0, BENCH_Y, z, '#a8744c')
-    for (const y of [0.17, 0.215]) add(0.42, 0.034, 0.014, 0, y, -0.095 - (y - 0.17) * 0.12, '#9a6a44')
-    return mergeGeometries(parts) }, [])
-  const mat = useMemo(() => paint(toon('#ffffff', { vertexColors: true }), 0.15, false, 9), [])
-  return [[BENCH.n, BENCH.fwd], [SLOTS.bench2.n, SLOTS.bench2.fwd]].map(([n, fwd], i) => <Basis key={i} n={n} fwd={fwd}><mesh geometry={geo} material={mat}><Outlines thickness={0.006} color={INK} /></mesh></Basis>) // the square's two benches face the well
+  return <Suspense fallback={null}>{[[BENCH.n, BENCH.fwd], [SLOTS.bench2.n, SLOTS.bench2.fwd]].map(([n, fwd], i) =>
+    <Basis key={i} n={n} fwd={fwd}><MarketBench /></Basis>)}</Suspense>
 }
-const BENCH_Y = 0.104
 // the baker's two tables in the square (kneading by the oven, bread for sale at the stall), on the square side of her spots
 const BAKERY = BAKERY_TABLES.map((t, i) => ({ ...t, geo: [kneadTableGeo, breadTableGeo][i] }))
 function BakeryTables() {
@@ -653,7 +648,13 @@ HOME.camFront = () => { CAMH.fwd.copy(P.fwd).negate() }
 function stepPlayer(dt) {
   stepCamHeading(dt)
   // camera-relative movement: WASD / arrows / the stick are screen directions; she turns toward the way she walks
-  const mi = moveIntent(KEYS, PAD); let f = 0, turn = 0
+  const mi = moveIntent(KEYS, PAD)
+  if (P.marketSeat) {
+    if (P.n.angleTo(P.marketSeat.n)*R > .08) P.marketSeat=null
+    else if (mi.mag || P.target) leaveMarketSeat(P)
+    else { P.move=0; P.vy=0; P.h=0; return }
+  }
+  let f = 0, turn = 0
   if (mi.mag > 0) { if (sameIntent(MV.intent, mi)) tangent(MV.fwd); else { MV.intent = { ...mi }; MV.fwd.copy(CAMH.fwd) } MV.right.crossVectors(MV.fwd, P.n).normalize()
     _dir.copy(MV.fwd).multiplyScalar(mi.y).addScaledVector(MV.right, mi.x).normalize()
     const gap = Math.atan2(_cx.crossVectors(P.fwd, _dir).dot(P.n), P.fwd.dot(_dir)) // signed angle her facing -> the wanted way
@@ -722,9 +723,14 @@ function Traveller() {
     else { stepPlayer(dt)
     faceStep(dt); const side = _wx.crossVectors(P.n, P.face)
     ref.current.quaternion.setFromRotationMatrix(_wm.makeBasis(side, P.n, P.face))
-    ref.current.position.copy(P.n).multiplyScalar(R + height(P.n) + 0.005 + P.h) }
+    const rootHeight = P.marketSeat ? MARKET_SEATED_ROOT : .005 + P.h
+    ref.current.position.copy(P.n).multiplyScalar(R + height(P.n) + rootHeight)
+    if (P.marketSeat) ref.current.position.addScaledVector(P.fwd, MARKET_SEATED_FORWARD)
+    }
     PST.air = HOME.inside || HOME.alt ? 0 : Math.max(0, P.h - floorLift(P.n)) // lets her contact shadow stay on the ground mid-jump
-    tickAct(PST); PST.phase = P.phase; PST.move = P.move; PST.t = wind.time.value
+    tickAct(PST)
+    if (P.marketSeat && !HOME.inside && !HOME.alt) { PST.act='sit'; PST.ownAct=true; PST.actW=1 }
+    PST.phase = P.phase; PST.move = P.move; PST.t = wind.time.value
     PST.carryYarn = HOME.inside && CAT.ball.held
     if (_pp.lengthSq() > 0) PST.dist += Math.min(_pp.distanceTo(ref.current.position), 0.2); _pp.copy(ref.current.position)
     if (_pf.lengthSq() > 0) { const a = Math.atan2(_wy.copy(_pf).cross(HOME.inside ? P.fwd : P.face).dot(P.n), _pf.dot(HOME.inside ? P.fwd : P.face)); PST.turn += (a / Math.max(dt, 1e-3) - PST.turn) * Math.min(1, dt * 10) } _pf.copy(HOME.inside ? P.fwd : P.face)
@@ -750,6 +756,8 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'daikichi-cart': { cam: slotPoint(SLOTS.daikichi, -.98, 1.56), ch: .96, look: slotPoint(SLOTS.daikichi, -.17, .04), lh: .27 },
     'square-review': { cam: squareSpot(6.1, SLOTS.gate.b + 0.12), ch: 8.2, look: squareSpot(0.55, SLOTS.gate.b + Math.PI), lh: 0.0 },
     'village-impression': { cam:squareSpot(4.45,SLOTS.gate.b+.025), ch:8.55, look:squareSpot(.53,SLOTS.gate.b+Math.PI), lh:.18 },
+    'market-gate-review': { cam:squareSpot(4.65,SLOTS.gate.b), ch:2.65, look:slotPoint(SLOTS.gate,0,.12), lh:.16 },
+    'market-tea-review': { cam:slotPoint(SLOTS.tea,-1.65,2.65), ch:1.65, look:SLOTS.tea.n, lh:.20 },
     'pavement-study': { cam: squareSpot(3.7, SLOTS.gate.b + .27), ch: 2.85, look: squareSpot(1.67, SLOTS.gate.b), lh: .02 },
     'square-arrival': { cam: squareSpot(2.03, SLOTS.gate.b), ch: 1.43, look: squareSpot(1.47, SLOTS.gate.b + Math.PI), lh: 0.48 },
     'square-top': { cam: around(VILLAGE, 0.6 / R, 1.6), ch: +(q.get('ch') || 7.5), look: VILLAGE, lh: 0.0 }, // straight down on the market square (layout check)

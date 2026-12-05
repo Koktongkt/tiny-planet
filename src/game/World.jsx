@@ -1,3 +1,5 @@
+import { benchSeat, bench2Seat, BENCH, BENCH2 } from '../npc/routines.js'
+import { takeMarketSeat, leaveMarketSeat } from '../world/marketSeat.js'
 // 3D side of Gather & Craft: gatherable props, sheep, fireflies, the Home bench, placed decor + ghost preview,
 // the rope bridge + cliff-top reward, the player's lantern, and the proximity/interaction loop.
 import { onTap, TOUCH } from '../touch.jsx'
@@ -238,6 +240,9 @@ function Sparkles() {
 }
 const _sp = new THREE.Vector3(), _sa = new THREE.Vector3(), _sb = new THREE.Vector3()
 // ---------- the world + interaction loop ----------
+const marketSeats = [
+  { n: benchSeat(0), fwd: BENCH.fwd }, { n: bench2Seat(.17), fwd: BENCH2.fwd }
+].map(seat => ({ ...seat, pos: posOf(seat.n) }))
 export function GameWorld() {
   const L = LAYOUT, camera = useThree(s => s.camera)
   const refs = useRef({}), anim = useRef({}), [, force] = React.useReducer(x => x + 1, 0)
@@ -304,6 +309,17 @@ export function GameWorld() {
     if (G.s.unlocked.bridge && !G.s.chest) { const cp = posOf(L.bridge.chest); consider({ kind: 'chest', id: 'chest', at: atPlanet(cp, 0.35) }, _pp.distanceTo(cp), 0.45) }
     for (const p of G.s.placed) if (!G.ui.place && !p.in) { const dp = posOf(new THREE.Vector3(...p.n)); consider({ kind: 'decor', id: 'decor' + p.uid, uid: p.uid, item: p.item, at: atPlanet(dp, 0.25) }, _pp.distanceTo(dp), 0.35) }
     if (H) for (const f of H.near) f(consider, _pp) // door, pets, dug-up finds, indoor decor
+    if (!inside) for (const [i,seat] of marketSeats.entries()) {
+      const seated = P.marketSeat?.n === seat.n
+      const dist = _pp.distanceTo(seat.pos)
+      if (!seated && (dist >= .34 || P.marketSeat || P.h > .04 || window.__bike?.shown?.() || window.__scRide?.riding)) continue
+      if (seated) cands.length = 0
+      consider({ kind:'ext', id:'square-seat-'+i+(seated?'-up':''), icon:'leaf',
+        verb:seated?'Stand up':'Sit on', name:seated?'':'the market bench', at:atPlanet(seat.pos,.27),
+        act:() => seated ? leaveMarketSeat(P) : takeMarketSeat(P,seat)
+      }, seated ? 0 : dist, .34)
+      if (seated) break
+    }
     for (const c of cands) c.cos = facingCos(c.o.at) // in-range only: prefer what she faces, the current target holds
     const pick = pickTarget(cands, G.near && G.near.id), best = pick ? pick.o : null
     if (best) best.weight = promptWeight(best)

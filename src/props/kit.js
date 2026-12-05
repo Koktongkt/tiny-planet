@@ -209,7 +209,7 @@ class Builder {
     if (this.parts.length) g.add(new THREE.Mesh(mergeGeometries(this.parts.map(p => p.geo)), MAT))
     for (const [k, list] of Object.entries(this.pattern)) g.add(new THREE.Mesh(mergeGeometries(list.map(p => p.geo)), PATTERNS[k]))
     const outl = [...this.parts, ...Object.values(this.pattern).flat()].filter(p => p.out).map(p => { const c = p.geo.clone(); if (c.attributes.uv) c.deleteAttribute('uv'); return c })
-    if (outl.length) { const om = new THREE.Mesh(mergeGeometries(outl), OUTLINE); om.userData.outline = true; g.add(om) }
+    if (outl.length) { const om = new THREE.Mesh(mergeGeometries(outl), o.outlineMaterial ?? OUTLINE); om.userData.outline = true; g.add(om) }
     if (this.glow.length) g.add(new THREE.Mesh(mergeGeometries(this.glow.map(p => p.geo)), GLOW))
     for (const f of this.fires) for (const ry of f.cross ? [0, Math.PI / 2] : [0]) { const m = new THREE.Mesh(fireGeo(), FIRE_MAT); m.position.set(...f.pos); m.scale.set(f.w, f.h, 1); m.rotation.y = ry; m.renderOrder = 4; m.onBeforeRender = tickFire; g.add(m) }
     for (const h of this.halos) { const sp = new THREE.Sprite(haloMat(h.color)); sp.position.set(...h.pos); sp.scale.setScalar(h.r * 2); sp.renderOrder = 5; if (h.flicker) { sp.userData.r = h.r; sp.onBeforeRender = flicker } g.add(sp) }

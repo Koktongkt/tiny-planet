@@ -8,6 +8,7 @@ import { Html } from '@react-three/drei'
 import { CATALOG } from './index.js'
 import './items/exterior.js'
 import './items/market.js'
+import './items/marketBench.js'
 import './houses/buildHouse.js' // village house styles: ?id=house-<style id>
 import '../art/vegetation/recipes.js'
 import '../art/trees/recipes.js'

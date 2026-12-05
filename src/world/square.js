@@ -61,8 +61,8 @@ export const SLOTS = {
   barrel3: { d: 2.3, b: 5.92, r: 0.17, kind: 'prop', prop: 'market-flower-barrel', foot: [-0.17, 0.16, -0.17, 0.17] },
   // the game's own pieces
   board: { d: 2.25, b: 1.33, r: 0.2, kind: 'prop', built: 'board', foot: [-0.2, 0.2, -0.1, 0.1] }, // the errands board
-  bench: { d: 1.25, b: 2.6, r: 0.25, kind: 'prop', built: 'bench', foot: [-0.25, 0.25, -0.12, 0.12] },
-  bench2: { d: 1.25, b: 4.9, r: 0.25, kind: 'prop', built: 'bench', foot: [-0.25, 0.25, -0.12, 0.12] },
+  bench: { d: 1.25, b: 2.6, r: 0.25, kind: 'prop', built: 'bench', foot: [-0.29, 0.29, -0.12, 0.12] },
+  bench2: { d: 1.25, b: 4.9, r: 0.25, kind: 'prop', built: 'bench', foot: [-0.29, 0.29, -0.12, 0.12] },
   bus: { d: 3.33, b: 0.91, r: 0.15, kind: 'prop', built: 'bus', foot: [-0.15, 0.15, -0.15, 0.15] }, // on the main path outside the gate
 }
 export const studioPlane = (x,z) => [z*Math.cos(.91)-x*Math.sin(.91),z*Math.sin(.91)+x*Math.cos(.91)]
@@ -81,12 +81,18 @@ function relocate(s,x,z,yaw){
 for(const p of studio.props){
  if(!p.id.startsWith('market-')) continue
  const s=p.id==='market-streetlamp'?SLOTS[lights.shift()]:p.id==='market-flower-barrel'?SLOTS[barrels.shift()]:Object.values(SLOTS).find(s=>s.prop===p.id)
- if(s){relocate(s,p.x,p.z,p.yaw);if(s.kind!=='stall')s.scale=p.scale}
+ if (!s) continue
+ relocate(s,p.x,p.z,p.yaw)
+ if (s.kind !== 'stall') s.scale=p.scale
+ if (p.id === 'market-coin-box' || p.id === 'market-flower-barrel') {
+   s.r *= .58
+   s.foot = s.foot.map(edge => edge*.58)
+ }
 }
 for(const [id,x,z,yaw] of studio.homes) relocate(Object.values(SLOTS).find(s=>s.style===id),x,z,yaw)
 relocate(SLOTS.bench,-2.4,.67,.9)
-relocate(SLOTS.bench2,2.56,.05,-.8)
-relocate(SLOTS.board,-1.08,2.85,.18)
+relocate(SLOTS.bench2,3.26,.69,-1.82)
+relocate(SLOTS.board,-1.61,2.51,1.45)
 for (const s of Object.values(SLOTS)) {
   if (s.kind === 'stall') {
     s.scale *= 0.76
