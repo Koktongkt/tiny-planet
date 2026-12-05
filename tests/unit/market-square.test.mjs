@@ -108,6 +108,7 @@ test('the square\'s houses are the catalog houses, doors following the studio la
 test('the stone paths are deterministic and keep clear of fixtures', () => {
   const { tiles, dirt } = marketPaths()
   assert.ok(tiles.length > 80 && tiles.length < 400)
+  assert.equal(tiles.filter(tile => tile.raised).length, Math.round(tiles.length * .3))
   assert.ok(dirt.geometry.getAttribute('color').itemSize === 4, 'earth blends into the grass')
   for (const tile of tiles) {
     const n = tile.pos.clone().normalize()

@@ -205,6 +205,15 @@ defineProp('puffTree', { name: 'Puffy tree', size: [0.7, 1.05, 0.7], tags: ['out
   for (let i = 0; i < 3; i++) { const a = i * 2.2 + o.seed; k.pill([0.032, 0.08], [Math.sin(a) * 0.07, 0.03, Math.cos(a) * 0.07], 'bark2', { bevel: 0.5, rot: [Math.cos(a) * 0.9, 0, -Math.sin(a) * 0.9] }) }
   for (const s of [-1, 1]) k.stick([0.026, 0.2], [s * 0.07, H - 0.02, 0.01], 'bark', { rot: [0, 0, -s * 0.75] })
   const cy = H + C * 0.7, puffs = [[0, cy + C * 0.25, 0, 0.78, 'leaf']]
+  if(o.rounded){
+    k.ball(C*.94,[0,cy+C*.34,0],'leaf',{hi:.13,shade:.18})
+    for(let i=0;i<5;i++){
+      const a=i/5*2*PI+o.seed
+      k.ball(C*(.60+.04*(i%2)),[Math.sin(a)*C*.61,cy+C*(.10+.22*(i%2)),Math.cos(a)*C*.61],i%2?'leaf3':'leaf2',{hi:.14,shade:.19})
+    }
+    k.ball(C*.66,[-.11*C,cy+C*.94,.09*C],'leaf3',{hi:.12,shade:.15})
+    return
+  }
   for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2 + o.seed; puffs.push([Math.sin(a) * C * 0.78, cy - C * 0.05, Math.cos(a) * C * 0.78, 0.46, i % 2 ? 'leaf2' : 'leaf']) }
   for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2 + 0.6 + o.seed; puffs.push([Math.sin(a) * C * 0.5, cy + C * 0.62, Math.cos(a) * C * 0.5, 0.42, i % 2 ? 'leaf3' : 'leaf']) }
   puffs.push([0, cy + C * 0.98, 0, 0.36, 'leaf3'])
