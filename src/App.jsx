@@ -89,7 +89,8 @@ import { resolveFence } from './home/fenceWorld.js'
 import { PLAYER_RADIUS } from './home/fence.js'
 const HomeExteriorLazy = lazy(() => import('./home/Exterior.jsx')) // her chibi cottage + yard + crop garden (one baked mesh)
 import { Sky, Lights, Clouds, Birds, Fireflies } from './world/sky.jsx'
-import { SHIRTS, tangentAt, buildWalkers, buildNewWalkers, SQ, sqSpot, BENCH, benchSeat, bench2Seat, BENCH2_FRONT, CHAT_A, CHAT_B, SWEEP, A, RATE, STATIC_ACTS, LINEUP, OVEN, STALL, BAKERY_TABLES, COOK, DAIKICHI_SCALE } from './npc/routines.js'
+import {marketPartner} from './npc/marketCompany.js'
+import { TANABE_STOPS, SHIRTS, tangentAt, buildWalkers, buildNewWalkers, SQ, sqSpot, BENCH, benchSeat, bench2Seat, BENCH2_FRONT, CHAT_A, CHAT_B, SWEEP, A, RATE, STATIC_ACTS, LINEUP, OVEN, STALL, BAKERY_TABLES, COOK, DAIKICHI_SCALE } from './npc/routines.js'
 import { route } from './npc/route.js'
 import { tableSpot, TABLE_R, TABLE_HW, TABLE_HD, kneadTableGeo, breadTableGeo } from './world/bakeryTables.js'
 import { chibiLiveName } from './art/chibi/drafts.js'
@@ -507,18 +508,19 @@ function Walker({ w, i }) {
     const full = plan.full
     const t = wind.time.value; st.t = t; npc.obj = ref.current; npc.ready = ready
     const per = periodAt(rot.a), talking = !!w.talking
+    npc.visitHost=null
     let n, fwd, mv = 1, act = null
     if (TANABE_BREAK && chibiPostman(w) && !L.dbg) { L.dbg = 1; window.__tanabeL = L; let bd = 9, ba = 0; for (let k = 0; k < 720; k++) { const a = k / 720 * Math.PI * 2, d = pathDir(a).angleTo(BREAK_SEAT); if (d < bd) { bd = d; ba = a } } L.clk = (ba - w.t0 - 0.25 * Math.sign(w.sp)) / w.sp } // debug: start his round just short of the square
     // Pause locomotion for greetings, including the postman's bow.
     const greetHold = (L.greetT > 0 || L.gT > 0 || (npc.greetAt && t - npc.greetAt < 1.4))
     if (w.mode === 'path' && L.brk) { // Mr. Tanabe's break: off his round to the square's second bench, sit a while, then back to where he left it
       const B_ = L.brk; let goal = B_.seat
-      if (B_.ph !== 'sit') { if (!L.route) L.route = routeVillager(L.cur, B_.ph === 'back' ? B_.from : B_.seat); while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift(); goal = L.route[0] }
+      if (B_.ph !== 'stop') { if (!L.route) L.route = routeVillager(L.cur, B_.ph === 'back' ? B_.from : B_.seat); while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift(); goal = L.route[0] }
       const d = L.cur.angleTo(goal) * R
-      if (B_.ph !== 'sit' && (talking || greetHold)) mv = 0 // stopped on the way (a chat, a bow): wait where he is
-      else if (B_.ph !== 'sit' && d > 0.012) { const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, 0.3 * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)); mv = d > 0.12 ? 1 : 0.5 }
-      else if (B_.ph === 'go') { B_.ph = 'sit'; L.cur.copy(B_.seat); L.route = null }
-      else if (B_.ph === 'sit') { mv = 0; act = 'sit'; if (!talking) B_.left -= dt; L.face.copy(BENCH2_FRONT).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)); if (B_.left <= 0) { B_.ph = 'back'; L.route = null } }
+      if (B_.ph !== 'stop' && (talking || greetHold)) mv = 0 // stopped on the way (a chat, a bow): wait where he is
+      else if (B_.ph !== 'stop' && d > 0.012) { const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, 0.3 * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)); mv = d > 0.12 ? 1 : 0.5 }
+      else if (B_.ph === 'go') { B_.ph = 'stop'; L.cur.copy(B_.seat); L.route = null }
+      else if (B_.ph === 'stop') { mv = 0; act = B_.visit ? 'look' : 'sit'; npc.visitHost=B_.visit?.host; if (!talking) B_.left -= dt; L.face.copy(B_.visit?.at ?? BENCH2_FRONT).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)); if (B_.left <= 0) { B_.ph = 'back'; L.route = null } }
       else L.brk = null // back on his round: the path step takes over next frame
       if (talking) mv = 0
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.rate = 1
@@ -531,7 +533,9 @@ function Walker({ w, i }) {
       // second bench when his round passes near it; the round's clock waits for him
       if (BREAK_SEAT && chibiPostman(w) && !talking && ready) { L.brkCD = (L.brkCD ?? (TANABE_BREAK ? 1 : 140 + i * 9)) - dt
         if (L.brkCD <= 0 && (TANABE_BREAK || ((per === 'morning' || per === 'day') && !/rain|drizzle|storm/.test(WEATHER.kind) && n.angleTo(BREAK_SEAT) * R < 3.6))) {
-          L.brkCD = 220 + Math.random() * 140; L.brk = { ph: 'go', seat: BREAK_SEAT, left: 22 + Math.random() * 8, from: n.clone() }; L.cur = n.clone(); L.curF.copy(fwd); L.route = null } }
+          const visit=TANABE_BREAK ? null : TANABE_STOPS[(L.stopNumber ?? 0)%TANABE_STOPS.length]
+          L.stopNumber=(L.stopNumber ?? 0)+1
+          L.brkCD = 220 + Math.random() * 140; L.brk = { ph: 'go', visit, seat: visit?.n ?? BREAK_SEAT, left: visit?.dur ?? (22 + Math.random() * 8), from: n.clone() }; L.cur = n.clone(); L.curF.copy(fwd); L.route = null } }
     } else if (w.mode === 'pace') {
       const wk = w.work, working = !!wk && wk.periods.includes(per) && ((t + i * 3.3) % (wk.on + wk.off)) < wk.on
       const spd = talking || working ? 0 : (w.speeds?.[per] ?? (per === 'night' ? 0.55 : per === 'evening' ? 0.8 : 1))
@@ -544,6 +548,7 @@ function Walker({ w, i }) {
       if (Array.isArray(pe)) { const tot = pe.reduce((s, x) => s + (x.dur || 20), 0); let u = (t + i * 5.3) % tot; for (const x of pe) { u -= (x.dur || 20); if (u < 0) { pl = x; break } } }
       if (COOK_STOP && chibiCook(w)) pl = [pe].flat().find(x => x.stage === COOK_STOP) || pl // debug: ?cookStop=cook|tout|stroll holds that stop
       if (!L.cur) { L.cur = pl.n.clone().normalize(); L.curF.copy(pl.at).sub(L.cur) }
+      if (L.cur.angleTo(pl.n)*R<.055) npc.visitHost=pl.host
       npc.stage = pl.stage || pl.act
       let goal = pl.n; if (pl.drift) goal = _tw.copy(pl.n).addScaledVector(tangentAt(pl.n, 0), Math.sin(t * 0.25 + i) * pl.drift / R).normalize()
       else if (NEWCHAR) { // round the baker's tables: waypoints worked out once per new spot (npc/route.js)
@@ -581,19 +586,19 @@ function Walker({ w, i }) {
       L.gH = (L.gH ?? 4) - dt; if (close && !L.herIn && L.gH <= 0) { L.gH = 30; if (Math.random() < 0.65) { st.greetN = (st.greetN || 0) + 1; L.greetT = chibiPostman(w) ? 3.4 : 2.9 } } L.herIn = close
       if (L.greetT > 0) { L.greetT -= dt; mv = 0; act = 'look'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } } }
     if (talking && P.n) { mv = 0; if (act !== 'sit') act = 'chat'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } }
-    // At the seed counter or meeting spot, let the two villagers take turns speaking.
-    if(!talking && !greetHold && !OLD_WORLD && per==='day' && travelled<.0001){
-      const peers={'basket girl':'grandma', grandma:'basket girl', scholar:'grandpa', grandpa:'scholar'}
-      const peer=peers[npc.key]
-      const partner=peer && NPCS.find(other=>other.key===peer)
-      const visiting=npc.stage==='visiting' || partner?.stage==='visiting'
-      const browsing=npc.stage==='browse' || partner?.stage==='browse'
-      if((visiting || browsing) && partner?.n && !partner.w.talking && partner.st.move<.15 &&
-          partner.n.distanceToSquared(n)<(.52/R)**2 && t%21<8){
+    // Only chat after arrival. Seated breaks, hands-on work and player dialogue take priority.
+    npc.availableForChat=ready && !OLD_WORLD && !talking && !greetHold && !(L.greetT>0) &&
+      travelled<.0001 && n.dot(SQ)>Math.cos(4/R) && ['look','chat','sell','tout','greet'].includes(act)
+    if(npc.availableForChat && t%22<9){
+      const partner=marketPartner(npc,NPCS,(.62/R)**2)
+      if(partner){
         fwd.copy(partner.n).projectOnPlane(n).normalize()
-        const answers=npc.key==='grandma' || npc.key==='grandpa'
-        act=(Math.floor(t/2)%2===Number(answers))?'chat':'look'
-      } else if(npc.stage==='visiting') act='look'
+        act=(Math.floor(t/2)%2===Number(npc.key<partner.key))?'chat':'look'
+        if(npc.key==='postman' && L.lastMarketBow!==Math.floor(t/22)){
+          L.lastMarketBow=Math.floor(t/22)
+          st.greetN=(st.greetN||0)+1
+        }
+      }
     }
     fwd.addScaledVector(n, -fwd.dot(n)).normalize()
     if (travelled>.0001 && act!=='sweep') {act=null; st.act=null; st.actW=0}
