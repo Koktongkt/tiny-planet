@@ -68,7 +68,7 @@ import { fxPasses, nightFromPhase } from './fx.js'
 import { paceFrame, stampActive } from './framePace.js'
 import { butterflyAngle, butterflyFrame } from './butterflies.js'
 import { VILLAGE, MILLS, HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, STAIR, CATALOG_HOUSES, houseSpin } from './world/village.js'
-import { SQUARE_C, SQUARE_R, SLOTS, inSquare, squareEdge, marketObstacles, slotColliders, onSlot, spot as squareSpot } from './world/square.js'
+import { SQUARE_C, SQUARE_R, MARKET_LANDSCAPE_R, SLOTS, inSquare, squareEdge, marketObstacles, slotColliders, onSlot, spot as squareSpot } from './world/square.js'
 import { OLD_WORLD } from './world/flag.js'
 import { useLook } from './world/useLook.js'
 import { SHORE_FINE } from './world/shoreSetting.js'
@@ -284,7 +284,7 @@ function Wildflowers() {
   const { heads, stems } = useMemo(() => {
     const heads = [], stems = [], fc = ['#fff4f0', '#ffd36e', '#f59ab0', '#c9b3ff', '#ff9a7a', '#a8d8ff'].map(C)
     for (let i = 0; i < 2000 * DENS * (TOUCH ? 0.35 : 0.7); i++) { const n = randDir(); if (busy(n) || onBridge(n) || zoneWet(n)) continue; const s = 0.7 + rnd() * 0.6, p = place(n, 0, rnd() * 6); stems.push({ ...p, s }); heads.push({ ...place(n, 0.075 * s), s, c: fc[Math.floor(rnd() * 6)] }) }
-    return { heads, stems }
+    return { heads: heads.filter(keepWildPlant), stems: stems.filter(keepWildPlant) }
   }, [])
   const geos = useMemo(() => { const st = new THREE.CylinderGeometry(0.004, 0.005, 0.075, 3); st.translate(0, 0.0375, 0); const hd = new THREE.IcosahedronGeometry(0.022, 0); hd.scale(1, 0.6, 1); return { st, hd } }, [])
   const mats = useMemo(() => ({ st: windify(toon('#6aa65a'), 9), hd: toon('#ffffff') }), [])
@@ -309,6 +309,10 @@ for (const A of [TREES, FIRS]) for (let i = A.length - 1; i >= 0; i--) if (A[i].
 const HOME_RS = R + height(HOUSES[0]) // the ground's radius at Home (it sits on a hill): yard sizes in world units -> angles
 const HOME_YARD_R = 2.4 // covers the fence oval and leaves room for plants' outer leaves
 const outsideHomeYard = (n) => n.angleTo(HOUSES[0]) * HOME_RS > HOME_YARD_R
+const marketLandscapeDot = Math.cos(MARKET_LANDSCAPE_R / R)
+// The market has its own studio plantings. Filter after scattering to preserve the seed outside it.
+const outsideMarket = (n) => OLD_WORLD || n.dot(SQUARE_C) < marketLandscapeDot
+const keepWildPlant = ({ n }) => outsideMarket(n)
 // today's colliders (old trees): the gathering spots are laid out against these, so they never move (World.jsx layout)
 const MARKET_OBSTACLES = OLD_WORLD ? {scenery: [], fixtures: []} : marketObstacles()
 const MARKET_NAV = [...MARKET_OBSTACLES.fixtures, ...MARKET_OBSTACLES.scenery,
@@ -348,7 +352,7 @@ function Vegetation() {
       if (rnd() < 0.45) { const fcol = fc[i % 4]; for (let j = 0; j < 4 + rnd() * 6; j++) { const n = c.clone().add(_t.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(sp)).normalize(); if (underWater(n)) continue; flowers.push({ ...place(n, 0.045), s: 0.6 + rnd() * 0.5, c: fcol }) } }
     }
     // stage-b: no lawn tufts / flowers under the garden beds (hidden there anyway; filtered after generation so the seeded layout elsewhere is unchanged)
-    const beds = gardenBedNs(HOUSES[0], height), clear = ({ n }) => outsideHomeYard(n) && !beds.some(b => b.angleTo(n) < 0.2 / R)
+    const beds = gardenBedNs(HOUSES[0], height), clear = ({ n }) => outsideHomeYard(n) && outsideMarket(n) && !beds.some(b => b.angleTo(n) < 0.2 / R)
     return { grass: grass.filter(clear), flowers: flowers.filter(clear) }
   }, [])
   const geos = useMemo(() => {
@@ -392,13 +396,13 @@ function WildTrees() { return <>{TREE_IDS.filter(id => TREE_ITEMS[id]).map(id =>
 const _ev = new THREE.Vector3()
 const vergeOK = (n) => !zoneWet(n) && !onBridge(n) && !HOUSES.some(h => h.distanceTo(n) < 0.075 * K) && !MILLS.some(m => m.distanceTo(n) < 0.07 * K) && distToCurve(n, pathDir, 140) > 0.028 * K && streamDist(n) > 0.045 * K && !zoneBusy(n) && !EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) && !inSquare(n, -0.05) && !onSlot(n, 0.15)
 const EdgeVegLazy = lazy(() => import('./edgeveg.jsx'))
-function EdgeVeg() { const ok = useIdleSlot(-1, 'edgeveg'); return ok ? <Suspense fallback={null}><EdgeVegLazy W={{ TREES, FIRS, HOUSES, onHouse, vergeOK, outsideHomeYard, busy, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="edgeveg" /></Suspense> : null }
+function EdgeVeg() { const ok = useIdleSlot(-1, 'edgeveg'); return ok ? <Suspense fallback={null}><EdgeVegLazy W={{ TREES, FIRS, HOUSES, onHouse, vergeOK, outsideHomeYard, outsideMarket, busy, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="edgeveg" /></Suspense> : null }
 // the house-style vegetation layer (world/VegLayer.jsx): every wild plant, placed with its own seed
 const VegLayerLazy = lazy(() => import('./world/VegLayer.jsx'))
 const vegClear = (() => { const beds = gardenBedNs(HOUSES[0], height); return (n) => !zoneWet(n) && !onBridge(n) && !underWater(n) && streamDist(n) >= 0.05 * K && distToCurve(n, pathDir, 90) >= 0.045 * K
   && outsideHomeYard(n) && !beds.some(b => b.angleTo(n) < 0.2 / R) && !inSquare(n, -0.05) /* grass creeps back in over the square's fade band */ && !onSlot(n, 0.12) /* nothing through the stalls' floors */ })()
 const vegSolid = (n) => HOUSES.some(h => h.distanceTo(n) < 0.085 * K) || MILLS.some(m => m.distanceTo(n) < 0.07 * K) || zoneBusy(n) || EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) // inside a house, mill or zone prop
-function VegLayer() { const ok = useIdleSlot(-1, 'veg'); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ TREES: TREES_OLD ? TREES : WILD.wild, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, outsideHomeYard, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="veg" /></Suspense> : null }
+function VegLayer() { const ok = useIdleSlot(-1, 'veg'); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ TREES: TREES_OLD ? TREES : WILD.wild, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, outsideHomeYard, outsideMarket, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="veg" /></Suspense> : null }
 // warm window light spilling onto the grass around each cottage at night: one additive decal per house, no real light
 const SPILL = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 18, 64, 64, 64)
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128)
@@ -1016,23 +1020,30 @@ const DPR_MAX = TOUCH ? 1.25 : 1.5, ADAPT = q.get('q') !== 'fixed'
 // Composer multisamples, so the drawing-buffer antialias is a second AA pass. Touch also drops
 // noise, and bloom except at night (lamps). ?fx=full is the old touch stack.
 const FX = fxPasses({ touch: TOUCH, fx: q.get('fx'), night: nightFromPhase(rot.a) })
+const marketView = ZVIEWS[q.get('z')]?.look
 function WorldFx() {
   const slim = TOUCH && q.get('fx') !== 'full'
   const [night, setNight] = useState(() => nightFromPhase(rot.a))
-  const cur = useRef(night), grade = useRef({ k: 0 }), hs = useRef(), bc = useRef(), nz = useRef(), vg = useRef()
+  const cur = useRef(night), grade = useRef({ k: 0 }), hs = useRef(), bc = useRef(), nz = useRef(), vg = useRef(), bloom = useRef()
   useFrame((_, dt) => {
     // indoors: a warm storybook grade (a little more colour and contrast, no film grain, a softer vignette), eased in and out at the door
     const g = grade.current; g.k += ((HOME.inside ? 1 : 0) - g.k) * Math.min(1, dt * 4)
     if (hs.current) hs.current.saturation = 0.1 * g.k
     if (bc.current) { bc.current.contrast = 0.07 * g.k; bc.current.brightness = -0.02 * g.k }
-    if (nz.current) nz.current.blendMode.opacity.value = 0.12 * (1 - g.k)
+    // Use the phone's clean grade in the market, with a soft transition on the way in.
+    const viewed = VIEW.mode === 'zone' ? marketView : VIEW.mode === 'follow' && !HOME.inside ? P.n : null
+    const market = !TOUCH && !OLD_WORLD && viewed
+      ? 1 - ss(MARKET_LANDSCAPE_R, MARKET_LANDSCAPE_R + 1, viewed.angleTo(SQUARE_C) * R)
+      : 0
+    const isNight = T.night > 0.5
+    if (nz.current) nz.current.blendMode.opacity.value = 0.12 * (1 - g.k) * (1 - market)
+    if (bloom.current) bloom.current.intensity = 0.9 * (isNight ? 1 : 1 - market)
     if (vg.current) vg.current.darkness = 0.55 - 0.2 * g.k
     if (!slim) return
-    const v = T.night > 0.5
-    if (v !== cur.current) { cur.current = v; setNight(v) }
+    if (isNight !== cur.current) { cur.current = isNight; setNight(isNight) }
   })
   return <EffectComposer ref={c => { COMPOSER.current = c }} multisampling={FX.multisampling}>
-    {(!slim || night) && <Bloom intensity={0.9} luminanceThreshold={0.93} luminanceSmoothing={0.2} mipmapBlur />}
+    {(!slim || night) && <Bloom ref={bloom} intensity={0.9} luminanceThreshold={0.93} luminanceSmoothing={0.2} mipmapBlur />}
     {FX.noise && <Noise ref={nz} opacity={0.12} blendFunction={BlendFunction.SOFT_LIGHT} />}
     <HueSaturation ref={hs} saturation={0} />
     <BrightnessContrast ref={bc} brightness={0} contrast={0} />

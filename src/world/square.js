@@ -13,6 +13,7 @@ import { MARKET_DIR } from './regions.js'
 
 export const SQUARE_C = dir(MARKET_DIR.lat, MARKET_DIR.lon) // the well
 const ROTATION = 0.067 // keeps the stalls and houses clear of the main path at the new site
+export const MARKET_LANDSCAPE_R = 4.8 // includes the cottages, outer trees and entrance verges
 export const SQUARE_R = 2.2 // the paving's radius (world units); its broken rim runs about half a unit further into the grass
 export const spot = (d, b) => around(SQUARE_C, d / R, b + ROTATION)
 /** unit tangent at n pointing at the well */
