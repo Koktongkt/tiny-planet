@@ -51,10 +51,10 @@ export const CHAT_A = sqSpot(0.85, 2.75), CHAT_B = CHAT_A.clone().addScaledVecto
 export const SWEEP = sqSpot(0.95, 4.35)
 // the baker's work spots: kneading (the oven side) and selling; her tables stand on the square side of each
 const bakery = SLOTS.kiko
-const prepTop = slotPoint(bakery, -.32, .45)
-const breadTop = slotPoint(bakery, -.09, .60)
-const prepSide = slotPoint(bakery, .3, .45)
-const breadSide = slotPoint(bakery, -.09, 0)
+const prepTop = slotPoint(bakery, -0.345, 0.475)
+const breadTop = slotPoint(bakery, -0.115, 0.625)
+const prepSide = slotPoint(bakery, .3, 0.475)
+const breadSide = slotPoint(bakery, -0.115, 0)
 const prep = tableSpot(prepTop, prepSide, TABLE_GAP)
 const sale = tableSpot(breadTop, breadSide, TABLE_GAP)
 export const OVEN = OLD_WORLD ? sqSpot(...BAKER_SPOTS.oven) : prep.n
