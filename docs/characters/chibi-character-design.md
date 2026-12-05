@@ -1098,3 +1098,17 @@ Before (top) and after (bottom), front, 3/4 and side: [`ref/tanabe-pass4-face-be
 - **Face shape:** back to her approved template, narrowed as one: skull `headS [0.93, 1, 1]` and cheek pad
   `CHEEK` with its width × 0.93 (`TCHEEK`). The pass-3 cheek (higher, narrower, softer blend) and `headS z 0.98` are
   gone. Hair is laid out on the full-width template head (`CHEEK`) and narrowed by `HEAD_W` with it.
+
+## Mr. Tanabe — pass 5 (KT: front view, the lower face looks misaligned)
+
+Pass 4 front, pass 5 front and 3/4, then a head turn in the live idle: [`ref/tanabe-pass5-jaw.jpg`](ref/tanabe-pass5-jaw.jpg).
+
+- **Correction to pass 4:** removing `idle: 'contra'` from his `walk` did nothing; `age: 'adult'` defaults to
+  `contra` (`AGE` in GhibliPerson.jsx). The bones in the still pose still read hips z 0.07, chest z -0.11, head z 0.08.
+  With `headStrict` the face rolled with the head while the jaw below the cut-off stayed with the leaning chest, so
+  the lower face sat skewed under the eyes. He now sets `idle: 'look'` (as Gonta, Hoshino, Ishi): the still pose
+  has no lean or roll, and he stands straight as on the sheet. Read the bones (`window.__herLife.B`) to confirm a pose.
+- **Jaw turning with the head:** `look` turns the head up to about 0.6 rad. `headStrict` only took vertices more
+  than 0.045 above the shoulders, and his cheek pads hang to about 0.033, so the bottom of the jaw stayed with the chest
+  and creased across the lower cheek mid-turn. `headStrict` may now be a number, the cut-off height above the
+  shoulders (`true` keeps 0.045). Tanabe uses `0.028`: the whole jaw turns with the head, no crease.

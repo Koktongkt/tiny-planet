@@ -176,14 +176,14 @@ export const TANABE = {
   name: 'postman', age: 'adult', motion: TANABE_MOTION,
   body: { H: 0.90, head: 1.45, torso: 1.02, leg: 1.32, arm: 1.20, girth: 1.04, shoulder: 1.0, chestW: 0.96, bellyZ: 0.92, shX: 1.02, armA: 0.42,
     armR: [1.40, 1.46, 1.66], armK: [0.030, 0.012], handL: 1.10, legR: 1.30, legX: 1.05, foot: 1.30, bootW: 1.5, bootH: 1.35, bootL: 1.12, hand: 1.30,
-    headS: HEAD.headS, cheek: TCHEEK, midface: MIDFACE, headUp: -0.001, neckY: 0.014, shDrop: 0.004, headStrict: true /* the big head follows the head bone alone (else the chest lean drags his cheek over the face) */, skirt: 'jacket', jacket: [-0.004, 1.02],
+    headS: HEAD.headS, cheek: TCHEEK, midface: MIDFACE, headUp: -0.001, neckY: 0.014, shDrop: 0.004, headStrict: 0.028 /* the big head follows the head bone alone, so the face decal and the face stay together when he looks round; from 0.028 above the shoulders so the whole jaw turns with it */, skirt: 'jacket', jacket: [-0.004, 1.02],
     anY: 0.044, footY: 0.017, soleY: 0.0012, bootShaft: [0.0222, 0.0160, 0.0232, -0.009] },
   hair: { style: 'chibi', c: HAIR },
   // uniform painter: top = the navy jacket (and sleeves), bottom = navy trousers, acc = tie, acc2 = white shirt
   outfit: { type: 'uniform', hemY: 'skirt', skin: SKIN, top: NAVY, bottom: NAVY, acc: TIE, acc2: SHIRT, shoe: BOOT, shoeY: 0.046, cuffs: NAVY, long: true, sleeve: 'none', seams: true, faceFlat: 1 },
   satchel: true,
   // brisk and punctual: short quick steps, upright
-  walk: { rate: 10, stride: 0.5, knee: 0.7, bounce: 0.009, smooth: true, land: 0.3, arm: 0.5, lean: 0.05, twist: 0.1, sway: 0.06 },
+  walk: { rate: 10, stride: 0.5, knee: 0.7, bounce: 0.009, smooth: true, land: 0.3, arm: 0.5, lean: 0.05, twist: 0.1, sway: 0.06, idle: 'look' }, // not the adult default 'contra': its chest lean and head roll skew the skinned jaw against the face (pass 5)
   ext: {
     life: (B, st, dt, t, R_, mem, state) => { const L = mem.life || (mem.life = makeLife(Math.random, TANABE_MOTION)); st.life = L; L.B = B; L.R = R_; L.hairOff = HAIR_OFF
       if (typeof window !== 'undefined' && q.get('char') === 'tanabe') window.__herLife = L
