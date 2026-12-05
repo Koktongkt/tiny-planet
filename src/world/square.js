@@ -89,6 +89,7 @@ relocate(SLOTS.bench2,2.56,.05,-.8)
 relocate(SLOTS.board,-1.08,2.85,.18)
 for (const s of Object.values(SLOTS)) {
   if (s.kind === 'stall') {
+    s.scale *= 0.76
     s.r *= s.scale
     s.foot = s.foot.map((edge, index) => index === 3 && edge > 0.56
       ? 0.56 * s.scale + edge - 0.56
