@@ -1,5 +1,6 @@
 // Village market assets. Front is +Z and the base is y = 0, in the prop kit's room units.
 import * as THREE from 'three'
+import { CART_BURNER } from '../../world/cartBurner.js'
 import { defineProp } from '../kit.js'
 import './exterior.js' // wateringCan
 
@@ -399,15 +400,24 @@ function bowl(k, x, y, z, r, shell, liquid, handle = false) {
   if (handle) k.add(RING, [x + r, y + r * 0.44, z], shell, { scale: [r * 0.36, r * 0.36, r * 0.42], out: true })
 }
 
-function soupStock(k, y, z, lit) {
-  bowl(k, -0.13, y, z, 0.12, METAL, '#cf8342')
-  for (const x of [-0.256, -0.007]) rod(k, [x, y + 0.059, z - 0.038], [x, y + 0.059, z + 0.041], 0.017, METAL)
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.4
-    k.ball([0.014, 0.004, 0.013], [-0.13 + Math.sin(a) * 0.064, y + 0.084, z + Math.cos(a) * 0.066], i % 2 ? '#ebaf60' : '#b89d58', SMALL)
+function soupStock(k, w, y, z, lit) {
+  const { x, z: center, clearance } = CART_BURNER
+  // A lowered iron-lined return: its open centre admits the live clay burner.
+  const outer = .145, rail = outer-clearance, h = .15
+  const cartSide = -w / 2
+  const joinWidth = cartSide - (x + outer)
+  const joinX = cartSide - joinWidth / 2
+  block(k,[joinWidth,h,outer*2],[joinX,h/2,center],WOOD)
+  block(k,[joinWidth,.016,outer*2],[joinX,h,center],METAL)
+  for (const sign of [-1,1]) {
+    block(k,[rail,h,outer*2],[x+sign*(clearance+rail/2),h/2,center],WOOD)
+    block(k,[rail+.004,.016,outer*2+.004],[x+sign*(clearance+rail/2),h,center],METAL)
+    block(k,[clearance*2,h,rail],[x,h/2,center+sign*(clearance+rail/2)],EDGE)
+    block(k,[clearance*2,.016,rail],[x,h,center+sign*(clearance+rail/2)],METAL)
   }
-  bowl(k, 0.115, y, z + 0.01, 0.062, CREAM, '#c78949')
-  if (lit) bowl(k, 0.252, y, z - 0.028, 0.035, WOOD, '#e9ae57')
+  bowl(k, -.17, y, z, .067, CREAM, '#c78949')
+  bowl(k, -.015, y, z + .015, .057, CREAM, '#cf8342')
+  if (lit) bowl(k, -.27, y, z - .05, .035, WOOD, '#e9ae57')
 }
 
 function wheel(k, x, y, z) {
@@ -453,8 +463,9 @@ function stall(k, config, lit) {
   block(k, [w - 0.03, 0.038, 0.048], [0, eave - 0.039, d / 2 - 0.015], WOOD)
   roof(k, { w, d: d + 0.047, eave, rise, stripe, tiles: tiles ?? (small ? INDIGO : null), ridgeCaps })
   if (signType) {
-    const onLeft = signType === 'seed' || signType === 'bread'
-    sign(k, (w / 2 + 0.115) * (onLeft ? -1 : 1), d / 2 + 0.1, signType, onLeft ? 0.18 : -0.12)
+    const onLeft = signType === 'seed' || (signType === 'bread' && config.id !== 'red-bakery-stall')
+    const offset = config.id === 'red-bakery-stall' ? .23 : .115
+    sign(k, (w / 2 + offset) * (onLeft ? -1 : 1), d / 2 + .1, signType, onLeft ? .18 : -.12)
   }
 
   const y = counterY + 0.027
@@ -479,7 +490,7 @@ function stall(k, config, lit) {
       window(k, -w / 2, 0.493, -0.06, -PI / 2, lit)
       break
     case 'soup':
-      soupStock(k, y, shelfZ, lit)
+      soupStock(k, w, y, shelfZ, lit)
       garland(k, w - 0.05, 0.646, d / 2 + 0.095, [RED, RED, SAGE, TEAL, RED], lit)
       paperLantern(k, w / 2 - 0.014, 0.582, d / 2 + 0.039, 0.79, lit)
       wheel(k, -w * 0.294, 0.134, d / 2 + 0.023)
