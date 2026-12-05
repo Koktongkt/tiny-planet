@@ -509,8 +509,8 @@ function Walker({ w, i }) {
     const per = periodAt(rot.a), talking = !!w.talking
     let n, fwd, mv = 1, act = null
     if (TANABE_BREAK && chibiPostman(w) && !L.dbg) { L.dbg = 1; window.__tanabeL = L; let bd = 9, ba = 0; for (let k = 0; k < 720; k++) { const a = k / 720 * Math.PI * 2, d = pathDir(a).angleTo(BREAK_SEAT); if (d < bd) { bd = d; ba = a } } L.clk = (ba - w.t0 - 0.25 * Math.sign(w.sp)) / w.sp } // debug: start his round just short of the square
-    // the postman stands still while he bows (the others keep their old glide through a wave)
-    const greetHold = chibiPostman(w) && (L.greetT > 0 || L.gT > 0 || (npc.greetAt && t - npc.greetAt < 1.4))
+    // Pause locomotion for greetings, including the postman's bow.
+    const greetHold = (L.greetT > 0 || L.gT > 0 || (npc.greetAt && t - npc.greetAt < 1.4))
     if (w.mode === 'path' && L.brk) { // Mr. Tanabe's break: off his round to the square's second bench, sit a while, then back to where he left it
       const B_ = L.brk; let goal = B_.seat
       if (B_.ph !== 'sit') { if (!L.route) L.route = routeVillager(L.cur, B_.ph === 'back' ? B_.from : B_.seat); while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift(); goal = L.route[0] }
@@ -539,7 +539,8 @@ function Walker({ w, i }) {
       n = _wn.copy(w.n).addScaledVector(w.tan, s_ * w.range / R).normalize(); fwd = _wf.copy(w.tan).multiplyScalar(c >= 0 ? 1 : -1); mv = spd > 0 ? ss(0.12, 0.35, Math.abs(c)) : 0
       if (working) act = wk.act; else if (w.carry && mv > 0.2) act = 'carry'
     } else if (w.mode === 'anchor') { // walk to this period's spot, then do the activity there
-      const pe = w.plan[per]; let pl = pe
+      const visiting = w.marketVisit && !OLD_WORLD && per === 'day' && (G.s.day % 3 === 0)
+      const pe = visiting ? w.marketVisit : w.plan[per]; let pl = pe
       if (Array.isArray(pe)) { const tot = pe.reduce((s, x) => s + (x.dur || 20), 0); let u = (t + i * 5.3) % tot; for (const x of pe) { u -= (x.dur || 20); if (u < 0) { pl = x; break } } }
       if (COOK_STOP && chibiCook(w)) pl = [pe].flat().find(x => x.stage === COOK_STOP) || pl // debug: ?cookStop=cook|tout|stroll holds that stop
       if (!L.cur) { L.cur = pl.n.clone().normalize(); L.curF.copy(pl.at).sub(L.cur) }
@@ -550,7 +551,7 @@ function Walker({ w, i }) {
         while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift()
         goal = L.route[0] }
       const d = L.cur.angleTo(goal) * R, sweeping = pl.drift && d < 0.25
-      if (d > 0.012 && !talking) { const step = Math.min(d, (sweeping ? 0.1 : 0.28) * dt) / R; const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, step).normalize(); if (!sweeping) L.curF.lerp(dv, Math.min(1, dt * 6)); mv = sweeping ? 0.4 : d > 0.12 ? 1 : 0.5; if (sweeping) act = pl.act }
+      if (d > 0.012 && !talking && !greetHold) { const step = Math.min(d, (sweeping ? 0.1 : 0.28) * dt) / R; const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, step).normalize(); if (!sweeping) L.curF.lerp(dv, Math.min(1, dt * 6)); mv = sweeping ? 0.4 : d > 0.12 ? 1 : 0.5; if (sweeping) act = pl.act }
       else { mv = 0; if (pl.drift || L.cur.angleTo(pl.n) * R <= 0.02) { act = pl.act; if (pl.snap && !talking) L.cur.copy(pl.n) } } // snap: stand exactly on the spot (Daikichi at his stove)
       if (mv === 0 || sweeping) { L.face.copy(pl.at).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)) }
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.tool = pl.tool; st.sitTalk = pl.sitTalk; st.look = pl.sitTalk || 0; if (pl.seed !== undefined) st.talkSeed = pl.seed
@@ -562,11 +563,17 @@ function Walker({ w, i }) {
       if (passing && chibiPostman(w)) { if (!L.bowed && act !== 'sit') { L.bowed = true; st.greetN = (st.greetN || 0) + 1 } if (act !== 'sit') act = 'look'; mv = 0 } // he bows (tanabeActs) rather than waves
       else if (passing) { act = 'wave'; mv = 0 }
       if (!passing) L.bowed = false }
+    if(npc.n && (talking || greetHold || act==='wave')){
+      n=_wn.copy(npc.n)
+      if(L.cur)L.cur.copy(n)
+      mv=0
+    }
     if(!OLD_WORLD && npc.n && crossesMarketFence(npc.n,n)){
       n=_wn.copy(npc.n)
       if(L.cur)L.cur.copy(n)
       mv=0
     }
+    const travelled = npc.n ? npc.n.distanceTo(n)*R : 0
     npc.n = (npc.n || new THREE.Vector3()).copy(n); if (w.mode !== 'anchor') npc.stage = act || (mv > 0.2 ? 'walk' : 'idle')
     // Hoshino, Hana and Daikichi: when she comes near they sometimes stop, turn to her and greet her (hoshinoActs / hanaActs 'greet', daikichiActs 'welcome')
     // Mr. Tanabe touches his cap and bows (tanabeActs 'bow'), but not while he sits on his break
@@ -574,9 +581,25 @@ function Walker({ w, i }) {
       L.gH = (L.gH ?? 4) - dt; if (close && !L.herIn && L.gH <= 0) { L.gH = 30; if (Math.random() < 0.65) { st.greetN = (st.greetN || 0) + 1; L.greetT = chibiPostman(w) ? 3.4 : 2.9 } } L.herIn = close
       if (L.greetT > 0) { L.greetT -= dt; mv = 0; act = 'look'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } } }
     if (talking && P.n) { mv = 0; if (act !== 'sit') act = 'chat'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } }
+    // At the seed counter or meeting spot, let the two villagers take turns speaking.
+    if(!talking && !greetHold && !OLD_WORLD && per==='day' && travelled<.0001){
+      const peers={'basket girl':'grandma', grandma:'basket girl', scholar:'grandpa', grandpa:'scholar'}
+      const peer=peers[npc.key]
+      const partner=peer && NPCS.find(other=>other.key===peer)
+      const visiting=npc.stage==='visiting' || partner?.stage==='visiting'
+      const browsing=npc.stage==='browse' || partner?.stage==='browse'
+      if((visiting || browsing) && partner?.n && !partner.w.talking && partner.st.move<.15 &&
+          partner.n.distanceToSquared(n)<(.52/R)**2 && t%21<8){
+        fwd.copy(partner.n).projectOnPlane(n).normalize()
+        const answers=npc.key==='grandma' || npc.key==='grandpa'
+        act=(Math.floor(t/2)%2===Number(answers))?'chat':'look'
+      } else if(npc.stage==='visiting') act='look'
+    }
     fwd.addScaledVector(n, -fwd.dot(n)).normalize()
+    if (travelled>.0001 && act!=='sweep') {act=null; st.act=null; st.actW=0}
     if (act && STATIC_ACTS.has(act) && !(w.mode === 'anchor' && act === 'sweep')) mv = 0
     if (act) st.act = act; st.actW += ((act ? 1 : 0) - st.actW) * Math.min(1, dt * 3.5); if (!act && st.actW < 0.02) st.act = null
+    mv=Math.min(1,travelled/(Math.max(.001,dt)*.28))
     st.move += (mv - st.move) * Math.min(1, dt * 6); st.phase += dt * (NEWCHAR ? (chibiScholar(w) ? 9.4 /* ChibiHoshino walk.rate: brisk short steps */ : chibiBasket(w) ? 11 /* ChibiHana walk.rate */ : chibiCook(w) ? 7.1 /* ChibiDaikichi walk.rate */ : chibiPostman(w) ? 10 /* ChibiTanabe walk.rate */ : w.cfg.walk?.rate ?? RATE[w.cfg.age] ?? 8) : w.cfg.kid ? 11 : w.cfg.elder ? 6.5 : 8.5) * st.move * (w.mode === 'path' ? Math.max(0.7, Math.min(1.15, st.rate ?? 1)) : 1)
     const g = ref.current; g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, fwd), n, fwd))
     g.position.copy(n).multiplyScalar(w.dock ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + bridgeLift(n))
@@ -696,7 +719,7 @@ function stepPlayer(dt) {
   if (!air && !waterAt(P.n)) LAST_DRY.n.copy(P.n)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()
   const fl = floorLift(P.n); P.vy -= 7 * dt; P.h += P.vy * dt; if (P.h < fl) { if (fl - P.h < 0.12 || P.vy < 0) { P.h = fl; P.vy = 0 } } // gravity toward planet centre
-  P.phase += dt * (run ? 10 : 7.4) * P.move // cadence follows the slower stride
+  P.phase += _prevN.distanceTo(P.n)*R*(run ? 10/1.51 : 7.4/.88) // cadence follows the slower stride
 }
 const PM = { tunic: toon('#5f8fc4'), skin: toon('#f8d9bf'), hat: toon('#e9c46a'), band: toon('#d9655b'), cape: toon('#d9655b', { side: THREE.DoubleSide }), boot: toon('#6b4a3a'), eye: toon('#2e2420'), cheek: toon('#f4a3a0'), bag: toon('#b98a5a') }
 const PST = { phase: 0, move: 0, t: 0, turn: 0, dist: 0 }

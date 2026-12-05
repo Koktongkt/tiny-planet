@@ -89,7 +89,7 @@ function hanaPlan() {
   const flowers = (F, dur, extra) => look(F.n, F.face, dur, extra)
   return {
     morning: [flowers(F2, 34), flowers(F1, 30, { drift: 0.3 }), flowers(F3, 36)],
-    day: [flowers(F1, 30), look(S1, SQ, 28), flowers(F2, 32), flowers(F3, 40), look(S2, SQ, 24, { drift: 0.25 })],
+    day: [flowers(F1, 30), A(slotPoint(SLOTS.fuku, .36, .91), SLOTS.fuku.n, 'look', {dur:22,stage:'browse'}), flowers(F2, 32), flowers(F3, 40), look(S2, SQ, 24, { drift: 0.25 })],
     evening: [look(S1, SQ, 36), flowers(F1, 26), look(S2, SQ, 34)],
     night: look(S2, SQ, 60),
   }
@@ -119,10 +119,10 @@ function cookPlan() {
   const tout = (dur, extra) => A(COOK.tout, SQ, 'tout', { dur, stage: 'tout', ...extra })
   const stroll = (n, dur) => A(n, SQ, 'tout', { dur, stage: 'stroll', tool: 'spatula' }) // walks over with the spatula, looks round there
   return {
-    morning: [cook(30), tout(14), stroll(COOK.strollA, 12), cook(26), tout(12, { tool: 'spatula' })],
-    day: [cook(34), tout(16), stroll(COOK.strollB, 12), cook(28), tout(14, { tool: 'spatula' }), stroll(COOK.strollA, 10)],
-    evening: [cook(30), tout(18), stroll(COOK.strollB, 10), cook(22)],
-    night: [tout(26), cook(20)], // late-night noodles
+    morning: [cook(58), tout(14), stroll(COOK.strollA, 12), cook(46), tout(12, { tool: 'spatula' })],
+    day: [cook(66), tout(16), stroll(COOK.strollB, 12), cook(52), tout(14, { tool: 'spatula' }), stroll(COOK.strollA, 10)],
+    evening: [cook(58), tout(18), stroll(COOK.strollB, 10), cook(42)],
+    night: [tout(16), cook(42)], // late-night noodles
   }
 }
 export function buildNewWalkers({ chibiCook = false } = {}) {
@@ -152,7 +152,14 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
     night: A(counter, SQ, 'look', { stage: 'rest' })
   } })
   W.push({ cfg: gpa, key: gpa.name, mode: 'anchor', plan: { morning: A(sqSpot(1.07, OLD_WORLD ? 2.52 : 2.7), SQ, 'stretch'), day: A(CHAT_B, CHAT_A, 'chat', { seed: 1.7 }), evening: seat(0.165, { sitTalk: -0.45 }), night: seat(0.165) } })
-  W.push({ cfg: bak, key: bak.name, mode: 'anchor', plan: { morning: [A(OVEN, OLD_WORLD ? SQ : prepTop, 'knead', { dur: 26, stage: 'knead' }), A(STALL, bakeryFacing, 'sell', { dur: 18, stage: 'sell' })], day: [A(STALL, bakeryFacing, 'sell', { dur: 24, stage: 'sell' }), A(BAKERY_FRONT, bakeryFacing, 'greet', { dur: 14, stage: 'sell' }), A(OLD_WORLD ? CHAT_A : slotPoint(SLOTS.kiko, .55, .95), OLD_WORLD ? CHAT_B : SQ, 'chat', { seed: 0, dur: 12, stage: 'chat' })], evening: [A(STALL, bakeryFacing, 'sell', { dur: 12, stage: 'sell' }), A(BAKERY_FRONT, bakeryFacing, 'greet', { dur: 10, stage: 'sell' }), A(OLD_WORLD ? BENCH.n.clone().addScaledVector(BENCH.fwd.clone().projectOnPlane(BENCH.n).normalize(), .48 / R).normalize() : slotPoint(SLOTS.kiko, -.83, .72), SQ, 'eat', { dur: 18, stage: 'eat' })], night: A(BAKERY_FRONT, SQ, 'look', { stage: 'rest' }) } })
+  const knead = dur => A(OVEN, OLD_WORLD ? SQ : prepTop, 'knead', {dur, stage:'knead'})
+  const sellBread = dur => A(STALL, bakeryFacing, 'sell', {dur, stage:'sell'})
+  W.push({ cfg: bak, key: bak.name, mode: 'anchor', plan: {
+    morning: [knead(54), sellBread(34)],
+    day: [sellBread(48), knead(36), A(BAKERY_FRONT, SQ, 'greet', {dur:10})],
+    evening: [knead(28), sellBread(40), A(BAKERY_FRONT, SQ, 'eat', {dur:12})],
+    night: A(BAKERY_FRONT, SQ, 'look', {stage:'rest'})
+  } })
   const [fm, fw, sg, db] = by('harbour'), pier = around(Zc.harbour, 0.22 * 1.35, 1.6)
   const pierEnd = HF ? HF.pierEnd : pier.clone().addScaledVector(tangentAt(pier, 0.4), 0.7 / R).normalize(), pierSeat = HF ? HF.pierSeat : pier.clone().addScaledVector(tangentAt(pier, 0.4), -0.5 / R).normalize(), sea = HF ? HF.sea : pier.clone().addScaledVector(tangentAt(pier, 0.4 + 1.57), 1 / R).normalize()
   W.push({ cfg: { ...fm, hold: { R: 'rod' } }, key: fm.name, mode: 'anchor', plan: { morning: A(pierEnd, sea, 'fish', { stage: 'fish' }), day: [A(pierEnd, sea, 'fish', { dur: 26, stage: 'fish' }), A(pierSeat, sea, 'eat', { dur: 14, stage: 'eat' })], evening: [A(pierSeat, sea, 'look', { dur: 18, stage: 'mend' }), A(pierEnd, sea, 'fish', { dur: 14, stage: 'fish' })], night: A(pierSeat, sea, 'sit', { stage: 'rest' }) } })
@@ -165,7 +172,8 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
   const rowA = around(Zc.terraces, 0.07, 0.5), rowB = around(Zc.terraces, 0.1, 1.4), hut = around(Zc.terraces, 0.13, 3.3)
   W.push({ cfg: { ...fa, hold: { R: 'hoe' } }, key: fa.name, mode: 'anchor', plan: { morning: [A(rowA, Zc.terraces, 'hoe', { dur: 22, stage: 'tend' }), A(rowB, Zc.terraces, 'hoe', { dur: 22, stage: 'tend' })], day: [A(rowB, Zc.terraces, 'hoe', { dur: 20, stage: 'tend' }), A(hut, Zc.terraces, 'eat', { dur: 16, stage: 'eat' })], evening: [A(rowA, Zc.terraces, 'look', { dur: 18, stage: 'survey' }), A(hut, Zc.terraces, 'sit', { dur: 14, stage: 'rest' })], night: A(hut, Zc.terraces, 'sit', { stage: 'rest' }) } })
   W.push({ cfg: fwf, key: fwf.name, mode: 'pace', ...(OLD_WORLD ? { n: around(Zc.terraces, 0.11, 2.5), tan: tangentAt(Zc.terraces, 2.0), range: 0.6 } : TERRACE_FOLK.planter), w: 0.12, work: { act: 'hoe', on: 7, off: 5, periods: ['morning', 'day'] } })
-  const sch = by('ruins')[0], rs = RW.stand; W.push({ cfg: sch, key: sch.name, mode: 'anchor', plan: { morning: A(rs, Zc.ruins, 'stretch'), day: A(RW.day, Zc.ruins, 'look'), evening: A(rs, Zc.ruins, 'look'), night: A(rs, Zc.ruins, 'look') } })
+  const sch = by('ruins')[0], rs = RW.stand
+  W.push({ cfg: sch, key: sch.name, mode: 'anchor', marketVisit: A(CHAT_A, CHAT_B, 'chat', {stage:'visiting'}), plan: { morning: A(rs, Zc.ruins, 'stretch'), day: A(RW.day, Zc.ruins, 'look'), evening: A(rs, Zc.ruins, 'look'), night: A(rs, Zc.ruins, 'look') } })
   const mg = by('mills')[0]; W.push({ cfg: mg, key: mg.name, mode: 'pace', n: around(Zc.mills, 0.06, 1.0), tan: tangentAt(Zc.mills, 1.0), range: 1.4, w: 0.35, speeds: { morning: 1.2, day: 1, evening: 0.8, night: 0.4 }, carry: true, work: { act: 'stretch', on: 4, off: 12, periods: ['evening'] } })
   const [bs, td] = by('giant')
   W.push({ cfg: bs, key: bs.name, mode: 'pace', n: around(Zc.giant, 1.6 / R, 0.5), tan: tangentAt(Zc.giant, 2.0), range: 0.7, w: 0.3, work: { act: 'look', on: 5, off: 8, periods: ['morning', 'day', 'evening', 'night'] } })
