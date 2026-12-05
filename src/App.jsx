@@ -887,7 +887,7 @@ function Stats() {
 }
 // Horizon culling: meshes well past the planet's horizon (as seen from the camera) leave camera layer 0.
 // Uses layers, not .visible, so it never fights components that toggle visibility themselves.
-const LOD_D = +(q.get('lodd') || (TOUCH ? 5 : 8)) /* polish-ship: sooner LOD for village budget; stage-b: 9 -> 8 (village 614k -> ~590k tris) */ // tufts are ~10px here: facets don't read
+const LOD_D = +(q.get('lodd') || (TOUCH ? 5 : 7)) // distant plant clusters can switch to simpler geometry once the detail is too small to resolve
 const LOD_D2 = +(q.get('lodd2') || (TOUCH ? 17 : 28)) // third tier: a few px, only the silhouette lump matters
 function HorizonCull() {
   const camera = useThree(s => s.camera), gl = useThree(s => s.gl), n = useRef(0), list = useRef(null), hulls = useRef(null), _w = useMemo(() => new THREE.Vector3(), []), _p = useMemo(() => new THREE.Vector3(), []), _o = useMemo(() => new THREE.Vector3(), []), _tc = useMemo(() => new THREE.Vector3(), []), _m = useMemo(() => new THREE.Matrix3(), [])
