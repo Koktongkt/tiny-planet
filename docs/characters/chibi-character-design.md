@@ -1180,3 +1180,11 @@ Sheet, before, after (front), then the sheet's back and ours: [`ref/tanabe-pass1
   long and 0.0145 / 0.013 wide, and take full ink so they read in the silhouette.
 - **Lesson from pass 7:** the pointed side locks replaced then were too high and too long, so they read as
   horns. These sit at brow height, are wavy, and are about the width of the cap.
+
+## Mr. Tanabe — pass 11 (KT: eyes and brows slightly higher)
+
+Before and after: [`ref/tanabe-pass11-eyes-up.jpg`](ref/tanabe-pass11-eyes-up.jpg).
+
+- `featOff.eyeDy 0.0025` (new) and `browDy -0.0055 → -0.0030`: both move up by the same 0.0025 in the head frame.
+  The mouth, nose and blush stay where they were.
+- The brows still clear the pass-8 fringe tips from the front and 3/4.

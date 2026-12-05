@@ -37,7 +37,7 @@ const surfZ = (x, y) => { let z = 0.09; while (z > 0 && headSDF(x, y, z) > 0) z 
 // sheet (eye spacing as the ruler, 1 head-frame unit ~ 1720 sheet px): eyes the template's spacing, a touch bigger;
 // brows short, thick and low, close over the eyes; a small smile a little lower; blush under the outer eyes
 const Face = makeFace({ kind: 'tanabe', shape: HEAD, eyeS: 1.06, blush: 0.9,
-  featOff: { mouth: 0.0035, mouthW: 0.9, browDy: -0.0055, brow: { width: 0.0050, color: '#3a2519' } } })
+  featOff: { mouth: 0.0035, mouthW: 0.9, eyeDy: 0.0025, browDy: -0.0030 /* eyes and brows a touch higher (KT, pass 11) */, brow: { width: 0.0050, color: '#3a2519' } } })
 
 // ---------- hair and ears: one mesh on the shared hair shader + one ink hull ----------
 const ball = new THREE.SphereGeometry(1, 20, 14)
