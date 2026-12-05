@@ -18,14 +18,10 @@ import '../props/items/market.js'
 // the paving: one instanced mesh of white tiles (a unit tile, 1 x 1 footprint and height 0 to 1, corners softened)
 function tileGeo() {
   const s = new THREE.Shape()
-  s.moveTo(-.49,-.12)
-  s.quadraticCurveTo(-.46,-.38,-.21,-.45)
-  s.quadraticCurveTo(.06,-.55,.29,-.39)
-  s.quadraticCurveTo(.52,-.24,.49,.08)
-  s.quadraticCurveTo(.45,.35,.16,.43)
-  s.quadraticCurveTo(-.16,.51,-.38,.32)
-  s.quadraticCurveTo(-.52,.15,-.49,-.12)
-  const g=new THREE.ExtrudeGeometry(s,{depth:.8,bevelEnabled:true,bevelSize:.023,bevelThickness:.1,bevelSegments:2,curveSegments:3})
+  s.moveTo(-.49,-.15)
+  for (const [x,y] of [[-.34,-.43],[.15,-.46],[.46,-.26],[.49,.16],[.20,.41],[-.21,.46],[-.46,.25]]) s.lineTo(x,y)
+  s.closePath()
+  const g=new THREE.ExtrudeGeometry(s,{depth:.8,bevelEnabled:true,bevelSize:.024,bevelThickness:.1,bevelSegments:1})
   g.rotateX(-Math.PI/2)
   return g
 }
@@ -124,7 +120,8 @@ const CHIMNEYS = Object.entries(CATALOG_HOUSES).map(([i, style]) => { const ct =
   const p = place(HOUSES[+i], 0, houseSpin(+i)); return { top: p.pos.clone().add(new THREE.Vector3(...ct).multiplyScalar(HOME_S).applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
 
 function StudioGarden(){
- const garden=useMemo(()=>{
+ const {garden, flags}=useMemo(()=>{
+ const flags=[]
  const group=new THREE.Group()
  // Keep batches small enough for the play camera to cull scenery outside the frame.
  const batches = new Map()
@@ -168,10 +165,19 @@ function StudioGarden(){
  for(let i=0;i<7;i++){
  const t=.10+i*.133,tip=at(t);tip.addScaledVector(tip.clone().normalize(),-.16)
  const geo=new THREE.BufferGeometry().setFromPoints([at(t-.045),at(t+.045),tip]);geo.computeVertexNormals()
+ flags.push({position:geo.attributes.position, tip, tangent:studioFacing(x,z,0), phase:t*4+x})
  group.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:['#ce7859','#edca76','#61a39f','#ead8ae','#ca90a3'][i%5],side:THREE.DoubleSide})))
  }
  }
- return group},[])
+ return {garden:group,flags}},[])
+ useFrame(({clock})=>{
+   const time=clock.elapsedTime
+   for(const {position,tip,tangent,phase} of flags){
+     const sway=(.012+.012*(T.rain || 0))*Math.sin(time*2.2+phase)
+     position.setXYZ(2,tip.x+tangent.x*sway,tip.y+tangent.y*sway,tip.z+tangent.z*sway)
+     position.needsUpdate=true
+   }
+ })
  return <primitive object={garden}/>
 }
 const PAVING = marketPaths()

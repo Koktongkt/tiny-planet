@@ -1,5 +1,6 @@
 // Village market assets. Front is +Z and the base is y = 0, in the prop kit's room units.
 import * as THREE from 'three'
+import { CART_BURNER } from '../../world/cartBurner.js'
 import { defineProp } from '../kit.js'
 import './exterior.js' // wateringCan
 
@@ -400,14 +401,18 @@ function bowl(k, x, y, z, r, shell, liquid, handle = false) {
 }
 
 function soupStock(k, y, z, lit) {
-  bowl(k, -0.13, y, z, 0.12, METAL, '#cf8342')
-  for (const x of [-0.256, -0.007]) rod(k, [x, y + 0.059, z - 0.038], [x, y + 0.059, z + 0.041], 0.017, METAL)
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.4
-    k.ball([0.014, 0.004, 0.013], [-0.13 + Math.sin(a) * 0.064, y + 0.084, z + Math.cos(a) * 0.066], i % 2 ? '#ebaf60' : '#b89d58', SMALL)
+  const { x, z: center, clearance } = CART_BURNER
+  // A lowered iron-lined return: its open centre admits the live clay burner.
+  const outer = .145, rail = outer-clearance, h = .15
+  for (const sign of [-1,1]) {
+    block(k,[rail,h,outer*2],[x+sign*(clearance+rail/2),h/2,center],WOOD)
+    block(k,[rail+.004,.016,outer*2+.004],[x+sign*(clearance+rail/2),h,center],METAL)
+    block(k,[clearance*2,h,rail],[x,h/2,center+sign*(clearance+rail/2)],EDGE)
+    block(k,[clearance*2,.016,rail],[x,h,center+sign*(clearance+rail/2)],METAL)
   }
-  bowl(k, 0.115, y, z + 0.01, 0.062, CREAM, '#c78949')
-  if (lit) bowl(k, 0.252, y, z - 0.028, 0.035, WOOD, '#e9ae57')
+  bowl(k, -.17, y, z, .067, CREAM, '#c78949')
+  bowl(k, -.015, y, z + .015, .057, CREAM, '#cf8342')
+  if (lit) bowl(k, -.27, y, z - .05, .035, WOOD, '#e9ae57')
 }
 
 function wheel(k, x, y, z) {
