@@ -404,6 +404,10 @@ function soupStock(k, y, z, lit) {
   const { x, z: center, clearance } = CART_BURNER
   // A lowered iron-lined return: its open centre admits the live clay burner.
   const outer = .145, rail = outer-clearance, h = .15
+  const apronBack = .22
+  const apronDepth = center - outer - apronBack
+  block(k,[outer*2,h,apronDepth],[x,h/2,apronBack+apronDepth/2],WOOD)
+  block(k,[outer*2,.016,apronDepth],[x,h,apronBack+apronDepth/2],METAL)
   for (const sign of [-1,1]) {
     block(k,[rail,h,outer*2],[x+sign*(clearance+rail/2),h/2,center],WOOD)
     block(k,[rail+.004,.016,outer*2+.004],[x+sign*(clearance+rail/2),h,center],METAL)
@@ -459,7 +463,8 @@ function stall(k, config, lit) {
   roof(k, { w, d: d + 0.047, eave, rise, stripe, tiles: tiles ?? (small ? INDIGO : null), ridgeCaps })
   if (signType) {
     const onLeft = signType === 'seed' || signType === 'bread'
-    sign(k, (w / 2 + 0.115) * (onLeft ? -1 : 1), d / 2 + 0.1, signType, onLeft ? 0.18 : -0.12)
+    const offset = config.id === 'red-bakery-stall' ? .23 : .115
+    sign(k, (w / 2 + offset) * (onLeft ? -1 : 1), d / 2 + .1, signType, onLeft ? .18 : -.12)
   }
 
   const y = counterY + 0.027

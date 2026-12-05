@@ -51,10 +51,10 @@ export const CHAT_A = sqSpot(0.85, 2.75), CHAT_B = CHAT_A.clone().addScaledVecto
 export const SWEEP = sqSpot(0.95, 4.35)
 // the baker's work spots: kneading (the oven side) and selling; her tables stand on the square side of each
 const bakery = SLOTS.kiko
-const prepTop = slotPoint(bakery, -0.345, 0.475)
-const breadTop = slotPoint(bakery, -0.115, 0.625)
-const prepSide = slotPoint(bakery, .3, 0.475)
-const breadSide = slotPoint(bakery, -0.115, 0)
+const prepTop = slotPoint(bakery, .46, -.20)
+const breadTop = slotPoint(bakery, .61, .03)
+const prepSide = slotPoint(bakery, .46, .4)
+const breadSide = slotPoint(bakery, 0, .03)
 const prep = tableSpot(prepTop, prepSide, TABLE_GAP)
 const sale = tableSpot(breadTop, breadSide, TABLE_GAP)
 export const OVEN = OLD_WORLD ? sqSpot(...BAKER_SPOTS.oven) : prep.n
@@ -101,8 +101,9 @@ export const COOK = (() => {
   const cart = SLOTS.daikichi
   const scale = HOME_S * cart.scale
   const socket = slotPoint(cart, CART_BURNER.x * scale, CART_BURNER.z * scale)
+  // Stand one arm’s reach behind the socket on the line from the stove to the well.
   const n = OLD_WORLD ? slotPoint(cart, -.10, .64)
-    : tableSpot(socket, slotPoint(cart, -.12, .64), .205 * DAIKICHI_SCALE).n
+    : tableSpot(socket, socket.clone().multiplyScalar(2).sub(SQ), .205 * DAIKICHI_SCALE).n
   const fwd = (OLD_WORLD ? slotPoint(cart, -.10, 1.2) : socket.clone()).projectOnPlane(n).normalize()
   const stove = n.clone().addScaledVector(fwd, 0.205 * DAIKICHI_SCALE / R).normalize()
   return { n, fwd, stove, tout: slotPoint(cart, -.47, 1.05),

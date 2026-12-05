@@ -716,8 +716,8 @@ const OLD_VIEWS = (() => { const HB_LOOK = around(Zc.harbour, 0.29, 2.3); return
 const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg('harbour'), 0.27, 1.75), ST = STAIR.steps, TR_C = TRESTLE && railDir(TRESTLE.lonC), POOL = zv(region('cliff')).lerp(rg('terraces'), 0.45), HR_CAM = dir(-0.62, 1.45)
   return {
     'square': { cam: squareSpot(6.6, SLOTS.gate.b), ch: 4.4, look: squareSpot(0.8, 4.05), lh: 0.2 }, // the market from high over the path by its lantern gate
-    'kiko-counter': { cam: slotPoint(SLOTS.kiko, -.72, 1.65), ch: .92, look: slotPoint(SLOTS.kiko, .06, .23), lh: .28 },
-    'daikichi-cart': { cam: slotPoint(SLOTS.daikichi, 1.48, .82), ch: 1.08, look: slotPoint(SLOTS.daikichi, .03, .22), lh: .27 },
+    'kiko-counter': { cam: slotPoint(SLOTS.kiko, 1.30, 1.24), ch: 1.04, look: slotPoint(SLOTS.kiko, .13, .05), lh: .28 },
+    'daikichi-cart': { cam: slotPoint(SLOTS.daikichi, -1.10, 1.54), ch: 1.02, look: slotPoint(SLOTS.daikichi, -.07, .24), lh: .27 },
     'square-review': { cam: squareSpot(6.1, SLOTS.gate.b + 0.12), ch: 8.2, look: squareSpot(0.55, SLOTS.gate.b + Math.PI), lh: 0.0 },
     'square-arrival': { cam: squareSpot(2.03, SLOTS.gate.b), ch: 1.43, look: squareSpot(1.47, SLOTS.gate.b + Math.PI), lh: 0.48 },
     'square-top': { cam: around(VILLAGE, 0.6 / R, 1.6), ch: +(q.get('ch') || 7.5), look: VILLAGE, lh: 0.0 }, // straight down on the market square (layout check)
