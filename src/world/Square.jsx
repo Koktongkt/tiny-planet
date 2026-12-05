@@ -181,8 +181,12 @@ function StudioGarden(){
  return <primitive object={garden}/>
 }
 const PAVING = marketPaths()
+// Linear multipliers for the painted sand. White preserves the authored daytime palette.
+const moonlitSand = new THREE.Color(.085, .105, .18)
+const sunlitSand = new THREE.Color(1, 1, 1)
 
 export default function Square({ DM }) {
+  useFrame(() => PAVING.dirt.material.color.lerpColors(moonlitSand, sunlitSand, T.day))
   return <><StudioGarden/><Cottages /><Tiles items={PAVING.tiles} /><MarketProps /><primitive object={PAVING.dirt} />{DM && CHIMNEYS.length > 0 && <Smoke DM={DM} CHIMNEYS={CHIMNEYS} />}{DEV && <SlotMarkers />}</>
 }
 if (typeof window !== 'undefined') window.__square = { SLOTS, SQUARE_C, tiles: PAVING.tiles.length }
