@@ -1112,3 +1112,15 @@ Pass 4 front, pass 5 front and 3/4, then a head turn in the live idle: [`ref/tan
   than 0.045 above the shoulders, and his cheek pads hang to about 0.033, so the bottom of the jaw stayed with the chest
   and creased across the lower cheek mid-turn. `headStrict` may now be a number, the cut-off height above the
   shoulders (`true` keeps 0.045). Tanabe uses `0.028`: the whole jaw turns with the head, no crease.
+
+## Mr. Tanabe — pass 6 (KT: front view, the outer outline is missing at the top of both arms)
+
+Before, the baked AO (red = low), after: [`ref/tanabe-pass6-shoulder-outline.jpg`](ref/tanabe-pass6-shoulder-outline.jpg).
+
+- **Cause:** the ink hull is thinned by the baked AO (`crease = smoothstep(.3, .75, aAO)` in `OUTLINE_VS`, so it
+  cannot poke through creases). `sdfOcc` adds an upper-arm AO blob (an ellipsoid at each upper arm). With his
+  narrow, sloped shoulders that blob shades the outer side of the shoulder and upper arm, so the outline there
+  almost vanished and the arm looked sunk in. The same as Hoshino: he now sets `armOcc: false`.
+- **Not the fix:** broader shoulders (`shX 1.14, armA 0.32, shDrop 0`) and a longer and thicker sleeve crease line
+  were tried first. KT meant the outer silhouette line, not the shape or the arm-to-jacket line, so both were dropped.
+- To find a thin outline: render `smoothstep(.3, .75, vAO)` as the body colour. Wherever it is red, the hull is thin.
