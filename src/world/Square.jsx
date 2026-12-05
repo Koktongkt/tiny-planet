@@ -126,22 +126,31 @@ const CHIMNEYS = Object.entries(CATALOG_HOUSES).map(([i, style]) => { const ct =
 function StudioGarden(){
  const garden=useMemo(()=>{
  const group=new THREE.Group()
+ // Keep batches small enough for the play camera to cull scenery outside the frame.
  const batches = new Map()
  for(const {id,x,z,scale,yaw,opts} of studio.props){
  if(id.startsWith('market-'))continue
  const n=studioSpot(x,z),p=place(n,.009,spinToWell({n,fwd:studioFacing(x,z,yaw)}))
- const mesh=makeProp(id,opts);mesh.position.copy(p.pos);mesh.quaternion.copy(p.q);mesh.scale.setScalar(HOME_S*scale)
+ // The compact bushes use the same lighter sphere geometry on both devices.
+ const mesh = makeProp(id, id === 'flowerBush' ? { ...opts, lo: true } : opts)
+ mesh.position.copy(p.pos);mesh.quaternion.copy(p.q);mesh.scale.setScalar(HOME_S*scale)
  mesh.updateMatrixWorld(true)
  for (const child of mesh.children) {
    const geo = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone()
    geo.applyMatrix4(child.matrixWorld)
-   const key = [child.material.uuid, child.renderOrder, Object.keys(geo.attributes).sort().join(',')].join(':')
+   const key = [Math.floor(x / 2), Math.floor(z / 2), child.material.uuid, child.renderOrder, Object.keys(geo.attributes).sort().join(',')].join(':')
    if (!batches.has(key)) batches.set(key, { material: child.material, order: child.renderOrder, geos: [] })
    batches.get(key).geos.push(geo)
  }
  }
+ // Give the batches a village-local origin for culling and outline fading.
  for (const {material, order, geos} of batches.values()) {
-   const mesh = new THREE.Mesh(mergeGeometries(geos), material)
+   const geometry = mergeGeometries(geos)
+   geometry.computeBoundingSphere()
+   const origin = geometry.boundingSphere.center.clone()
+   geometry.translate(-origin.x, -origin.y, -origin.z)
+   const mesh = new THREE.Mesh(geometry, material)
+   mesh.position.copy(origin)
    mesh.renderOrder = order
    group.add(mesh)
    geos.forEach(g => g.dispose())
