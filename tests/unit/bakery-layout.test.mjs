@@ -44,3 +44,13 @@ test('a clear walk is left straight', () => {
   const far = route(spots.bench, spots.grandpaAm, tables)
   assert.equal(far.length, 1)
 })
+
+test('a long approach detours around a narrow market fixture between sampling points', () => {
+  const n = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3(1, 0, 0), fwd = new THREE.Vector3(0, 0, 1)
+  const fixture = { n, side, fwd, hw: .025, hd: .09 }
+  const point = x => new THREE.Vector3(x / R, Math.sqrt(1 - (x / R) ** 2), 0)
+  const goal = point(5.6)
+  const path = route(point(-5.2), goal, [fixture])
+  assert.ok(path.length > 1)
+  assert.ok(path.at(-1).distanceTo(goal) < 1e-9)
+})

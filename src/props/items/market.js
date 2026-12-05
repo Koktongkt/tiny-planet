@@ -400,14 +400,15 @@ function bowl(k, x, y, z, r, shell, liquid, handle = false) {
   if (handle) k.add(RING, [x + r, y + r * 0.44, z], shell, { scale: [r * 0.36, r * 0.36, r * 0.42], out: true })
 }
 
-function soupStock(k, y, z, lit) {
+function soupStock(k, w, y, z, lit) {
   const { x, z: center, clearance } = CART_BURNER
   // A lowered iron-lined return: its open centre admits the live clay burner.
   const outer = .145, rail = outer-clearance, h = .15
-  const apronBack = .22
-  const apronDepth = center - outer - apronBack
-  block(k,[outer*2,h,apronDepth],[x,h/2,apronBack+apronDepth/2],WOOD)
-  block(k,[outer*2,.016,apronDepth],[x,h,apronBack+apronDepth/2],METAL)
+  const cartSide = -w / 2
+  const joinWidth = cartSide - (x + outer)
+  const joinX = cartSide - joinWidth / 2
+  block(k,[joinWidth,h,outer*2],[joinX,h/2,center],WOOD)
+  block(k,[joinWidth,.016,outer*2],[joinX,h,center],METAL)
   for (const sign of [-1,1]) {
     block(k,[rail,h,outer*2],[x+sign*(clearance+rail/2),h/2,center],WOOD)
     block(k,[rail+.004,.016,outer*2+.004],[x+sign*(clearance+rail/2),h,center],METAL)
@@ -462,7 +463,7 @@ function stall(k, config, lit) {
   block(k, [w - 0.03, 0.038, 0.048], [0, eave - 0.039, d / 2 - 0.015], WOOD)
   roof(k, { w, d: d + 0.047, eave, rise, stripe, tiles: tiles ?? (small ? INDIGO : null), ridgeCaps })
   if (signType) {
-    const onLeft = signType === 'seed' || signType === 'bread'
+    const onLeft = signType === 'seed' || (signType === 'bread' && config.id !== 'red-bakery-stall')
     const offset = config.id === 'red-bakery-stall' ? .23 : .115
     sign(k, (w / 2 + offset) * (onLeft ? -1 : 1), d / 2 + .1, signType, onLeft ? .18 : -.12)
   }
@@ -489,7 +490,7 @@ function stall(k, config, lit) {
       window(k, -w / 2, 0.493, -0.06, -PI / 2, lit)
       break
     case 'soup':
-      soupStock(k, y, shelfZ, lit)
+      soupStock(k, w, y, shelfZ, lit)
       garland(k, w - 0.05, 0.646, d / 2 + 0.095, [RED, RED, SAGE, TEAL, RED], lit)
       paperLantern(k, w / 2 - 0.014, 0.582, d / 2 + 0.039, 0.79, lit)
       wheel(k, -w * 0.294, 0.134, d / 2 + 0.023)

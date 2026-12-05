@@ -36,7 +36,7 @@ export const SLOTS = {
   // the stalls round the rim, counters to the well
   oharu: { d: 2.39, b: 5.5, r: 0.85, kind: 'stall', scale: .81, prop: 'market-oharu-fish-stall', foot: [-0.64, 0.84, -0.45, 0.55] },
   daikichi: { d: 2.30, b: 0.1, r: 0.75, kind: 'stall', scale: .86, prop: 'market-soup-cart', foot: [-0.5, 0.71, -0.41, 1.0] }, // his clay stove and spot out front
-  kiko: { d: 2.59, b: 1.75, r: 0.8, kind: 'stall', scale: .81, prop: 'market-red-bakery-stall', foot: [-0.91, 0.56, -0.43, 1.0] }, // includes the bread sign on the left
+  kiko: { d: 2.59, b: 1.75, r: 0.8, kind: 'stall', scale: .81, prop: 'market-red-bakery-stall', foot: [-0.56, 0.91, -0.43, 1.0] }, // includes the bread sign on the right
   fuku: { d: 2.43, b: 3.05, r: 0.85, kind: 'stall', scale: .81, prop: 'market-fuku-seed-stall', foot: [-0.85, 0.64, -0.45, 0.56] },
   store: { d: 2.48, b: 4.61, r: 0.9, kind: 'stall', scale: .76, prop: 'market-general-store', foot: [-0.84, 0.87, -0.5, 0.6] },
   kiosk: { d: 2.30, b: 3.89, r: 0.5, kind: 'stall', scale: .95, prop: 'market-indigo-kiosk', foot: [-0.44, 0.44, -0.4, 0.49] },

@@ -11,8 +11,20 @@ const toSphere = (t, [s, f]) => t.n.clone().addScaledVector(t.side, s / R).addSc
 // does the 2D segment a-b come within the table grown by `grow`?
 function blocked(a, b, grow, t) {
   const hw = (t.hw ?? TABLE_HW) + grow, hd = (t.hd ?? TABLE_HD) + grow
-  for (let i = 0; i <= 32; i++) { const u = i / 32, s = a[0] + (b[0] - a[0]) * u, f = a[1] + (b[1] - a[1]) * u; if (Math.abs(s) < hw && Math.abs(f) < hd) return true }
-  return false
+  // Clip the whole segment to the two slabs; long walks can skip narrow fixtures when sampled.
+  let enter = 0, leave = 1
+  for (const [axis, half] of [[0, hw], [1, hd]]) {
+    const delta = b[axis] - a[axis]
+    if (Math.abs(delta) < 1e-10) {
+      if (Math.abs(a[axis]) >= half) return false
+      continue
+    }
+    const t0 = (-half - a[axis]) / delta, t1 = (half - a[axis]) / delta
+    enter = Math.max(enter, Math.min(t0, t1))
+    leave = Math.min(leave, Math.max(t0, t1))
+    if (enter > leave) return false
+  }
+  return true
 }
 const inside = (t, p, grow) => { const [s, f] = toLocal(t, p); return Math.abs(s) < (t.hw ?? TABLE_HW) + grow && Math.abs(f) < (t.hd ?? TABLE_HD) + grow }
 const clearOf = (tables, p, q) => tables.every(t => !blocked(toLocal(t, p), toLocal(t, q), CLEAR, t))
