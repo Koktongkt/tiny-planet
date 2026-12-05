@@ -54,7 +54,7 @@ export function marketPaths(){
  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,4))
  geo.setIndex(indices);geo.computeVertexNormals()
- const dirt=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide}))
+ const dirt=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false}))
  dirt.renderOrder=-1
  const palette=['#dfcaab','#e6d5b6','#d8c4a8']
  for(let j=-15;j<=15;j++)for(let i=-15;i<=15;i++){
