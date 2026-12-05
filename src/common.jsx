@@ -67,8 +67,8 @@ export function Instanced(props) {
   // draw call each, and from orbit everything is a few px anyway). Swapped in/out by HorizonCull.
   const coarse = useMemo(() => { if (!groups) return null; const b = DIRS12.map(() => []), _n = new THREE.Vector3(), ext = props.geo.boundingSphere.center.length() + props.geo.boundingSphere.radius
     for (const it of items) { _n.copy(it.pos).normalize(); let k = 0, best = -2; for (let j = 0; j < DIRS12.length; j++) { const d = DIRS12[j].dot(_n); if (d > best) { best = d; k = j } } b[k].push(it) }
-    const thin = props.thinOrbit || (isThin() && items.length > 1200)
-    return b.map(list => { if (thin) list = list.filter((_, k) => k % 2 === 0); if (!list.length) return null; const c = new THREE.Vector3(); list.forEach(it => c.add(_n.copy(it.pos).normalize())); c.normalize(); let rad = 0; list.forEach(it => { rad = Math.max(rad, c.angleTo(_n.copy(it.pos).normalize())) }); return { list, hc: { c, rad: Math.max(rad, clusterRad(list, c, ext, R)) + 0.05, orbit: true } } }).filter(Boolean) }, [groups]) // tall sets (the giant tree) stay visible over the horizon
+    const stride = props.orbitStride ?? (isThin() && items.length > 1200 ? 2 : 1)
+    return b.map(list => { if (stride > 1) list = list.filter((_, k) => k % stride === 0); if (!list.length) return null; const c = new THREE.Vector3(); list.forEach(it => c.add(_n.copy(it.pos).normalize())); c.normalize(); let rad = 0; list.forEach(it => { rad = Math.max(rad, c.angleTo(_n.copy(it.pos).normalize())) }); return { list, hc: { c, rad: Math.max(rad, clusterRad(list, c, ext, R)) + 0.05, orbit: true } } }).filter(Boolean) }, [groups]) // tall sets (the giant tree) stay visible over the horizon
   if (!groups) return <InstancedBatch {...props} />
   const og = props.lo2 || props.lo || props.geo
   return <>{groups.map((g, i) => <InstancedBatch key={i} {...props} items={g.list} hc={g.hc} />)}{coarse.map((g, i) => <InstancedBatch key={'o' + i} items={g.list} geo={og} mat={props.mat} hc={g.hc} />)}</>

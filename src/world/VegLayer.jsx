@@ -36,6 +36,7 @@ export default function VegLayer({ W }) {
   return <>{sets.map(s => {
     const g = (t) => plantGeo(s.id, t, s.opts), m = mat(`b${s.sway}|${s.petals}|${s.kind}`, () => plantMaterial(s.sway, s.petals, s.kind))
     const hull = { geo: g(close).outline, mat: mat(`o${s.sway}|${s.kind}`, () => plantOutline(s.sway, s.kind)) }
-    return <Instanced key={s.id + s.variant} items={s.items} geo={g(close).body} lo={g(Math.min(2, close + 1)).body} lo2={g(2).body} mat={m} hull={hull} minCluster={1} thinOrbit={!W.TOUCH && GROUND_COVER.has(s.id)} />
+    const orbitStride = !W.TOUCH && GROUND_COVER.has(s.id) ? 3 : undefined
+    return <Instanced key={s.id + s.variant} items={s.items} geo={g(close).body} lo={g(Math.min(2, close + 1)).body} lo2={g(2).body} mat={m} hull={hull} minCluster={1} orbitStride={orbitStride} />
   })}</>
 }
