@@ -804,7 +804,7 @@ function loadGame() {
       CAMH.fwd.copy(P.fwd)
     }
     if (at === 'village' || at === 'talk') { // debug spots for the villager round
-      const n = at === 'village' ? around(SQ, 0.62 / R, 2.75) : CHAT_A.clone().addScaledVector(tangentAt(CHAT_A, 1.9), 0.38 / R).normalize(), look = at === 'village' ? SQ : CHAT_A
+      const n = at === 'village' ? around(SQ, 0.62 / R, 2.75) : CHAT_B.clone().lerp(CHAT_A, 0.85).normalize(), look = at === 'village' ? SQ : CHAT_B
       P.n.copy(n); const f = look.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) }
     if (at === 'cook') { // debug spot: in the square in front of Daikichi's stall, facing it (cookD = distance, cookA = angle round)
       const n = COOK.n.clone().addScaledVector(COOK.fwd.clone().applyAxisAngle(COOK.n, +(q.get('cookA') || 0)), +(q.get('cookD') || 0.55) / R).normalize(), f = COOK.n.clone().sub(n)

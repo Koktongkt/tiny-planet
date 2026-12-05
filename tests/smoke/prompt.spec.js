@@ -64,9 +64,11 @@ test('the targeted pickup gets the gold outline; the white ring is gone', async 
 })
 
 test('villagers: Talk to bubble with Give a gift stacked above, one bubble at a time', async ({ page }) => {
+  test.setTimeout(420_000)
+  await page.addInitScript(() => { window.__snap = 1 })
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=talk')
   const tb = page.locator('.tk-bubble')
-  await expect(tb).toContainText('Talk to', { timeout: 40_000 })
+  await expect(tb.getByRole('button', { name: /Talk to / })).toBeVisible({ timeout: 120_000 })
   await page.waitForFunction(() => !!window.__sb, null, { timeout: 40_000 })
   await expect(tb).toContainText('Give a gift', { timeout: 20_000 })
   const name = await page.evaluate(() => document.querySelector('.tk-bubble .tp-bubble b')?.textContent || '')

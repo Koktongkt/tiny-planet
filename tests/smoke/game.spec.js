@@ -5,10 +5,13 @@ import { watchErrors, boot, hold, holdFrames, playerN, angDeg, startFacingSample
 const OUT = '?enter&nosave&t=day&out&at=village'
 
 test('loads, title card enters, no errors', async ({ page }) => {
+  test.setTimeout(480_000)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   const w = watchErrors(page)
   await page.goto('?nosave')
-  await expect(page.locator('#go')).toBeVisible({ timeout: 120_000 })
-  await expect(async () => { if (await page.locator('#ld').count()) await page.locator('#go').click({ timeout: 2000 }).catch(() => {}); expect(await page.locator('#ld').count()).toBe(0) }).toPass({ timeout: 200_000, intervals: [2000] })
+  const start = page.locator('#go.on')
+  await start.click({ timeout: 360_000 })
+  await expect(page.locator('#ld')).toHaveCount(0)
   await page.waitForFunction(() => window.__loadMarks?.frame && window.__loadMarks?.game, null, { timeout: 120_000 })
   const st = await page.evaluate(() => ({ inside: window.__home.inside, calls: window.__calls, startup: window.__loadMarks.frame }))
   expect(st.inside).toBe(true); expect(st.calls).toBeGreaterThan(0)

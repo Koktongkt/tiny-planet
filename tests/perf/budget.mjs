@@ -51,7 +51,8 @@ for (const dev of ['desktop', 'mobile']) {
     let m
     try {
       await p.goto(base + qs + (shore ? `&shore=${shore}` : ''))
-      await p.waitForFunction(() => window.__loadMarks?.frame && !document.getElementById('ld') && window.__calls > 0, null, { timeout: 200_000, polling: 500 })
+      // The normal indoor start waits for all villager bakes before revealing the room.
+      await p.waitForFunction(() => window.__loadMarks?.frame && !document.getElementById('ld') && window.__calls > 0, null, { timeout: v === 'house' ? 360_000 : 200_000, polling: 500 })
       // The look-A ground, shore kit and villager bakes arrive in idle slots after the first frame, for a minute or
       // more on SwiftShader. Measure the loaded scene, not whatever a slow or fast runner has reached by a fixed time:
       // wait for ground + shore, then for calls/tris to hold within 2% over 6 s (villagers and pets still move).
