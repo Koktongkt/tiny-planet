@@ -1156,3 +1156,14 @@ Sheet, before and after, front and 3/4: [`ref/tanabe-pass8-fringe.jpg`](ref/tana
 - Alternate locks sit 0.0011 to 0.0022 proud of their neighbours, so each one's ink hull draws the dividing line over
   the next, as on the sheet.
 - Four fine flat wisps on top (fine ink 0.35) add the inner hair lines.
+
+## Mr. Tanabe — pass 9 (KT: fringe coming out of both sides of the head, above the sideburns)
+
+Before and after, front and both 3/4 views: [`ref/tanabe-pass9-fringe-sides.jpg`](ref/tanabe-pass9-fringe-sides.jpg).
+
+- The outer two fringe locks swept too far out (sweep 0.85-0.90 from x ±0.04), so their tips stuck out past the
+  temples above the side hair. They now sit a little further in (x -0.037 and 0.034) and sweep less (0.40-0.45), so
+  their tips end in front of the side hair. The outer fine wisp is pulled in the same way.
+- The front two side locks are rooted lower (y 0.005 and 0.004, from 0.012 and 0.010), so their thick roots stay under
+  the cap band and do not show beside the visor ends.
+- The small curl beside each gold visor button is the button's own ink outline, not hair.

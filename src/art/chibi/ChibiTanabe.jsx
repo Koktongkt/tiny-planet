@@ -82,9 +82,10 @@ function hairGeo() {
     // side volume below the cap band, over the temples and above the ears
     piece(P, [d * 0.0560, 0.004, -0.004], [0, 0, d * 0.12], [0.0135, 0.0215, 0.0300])
     // big wavy locks flicking out over the ears (sheet front: the hair stands out past the face at the temples)
-    // wavy locks over the temples and behind the ears: they hang and curl back in at the tip (sheet: soft waves, not spikes)
-    softInk.add(P.length); curl(P, [d * 0.0575, 0.012, 0.014], [d * 0.65, -1, 0.20], [d * -0.002, 0.004, 0.002], 0.020, 0.0120, 0.0090)
-    softInk.add(P.length); curl(P, [d * 0.0605, 0.010, -0.008], [d * 0.70, -1, -0.10], [d * -0.002, 0.005, 0], 0.022, 0.0135, 0.0095)
+    // wavy locks over the temples and behind the ears: they hang and curl back in at the tip (sheet: soft waves, not spikes);
+    // rooted low enough that the fat root stays under the cap band (higher, it poked out beside the visor ends)
+    softInk.add(P.length); curl(P, [d * 0.0565, 0.005, 0.014], [d * 0.65, -1, 0.20], [d * -0.002, 0.004, 0.002], 0.020, 0.0120, 0.0090)
+    softInk.add(P.length); curl(P, [d * 0.0595, 0.004, -0.008], [d * 0.70, -1, -0.10], [d * -0.002, 0.005, 0], 0.022, 0.0135, 0.0095)
     softInk.add(P.length); curl(P, [d * 0.0560, 0.006, -0.030], [d * 0.45, -1, -0.40], [d * -0.004, 0.004, -0.002], 0.024, 0.0135, 0.0095)
     // round ears below the side hair, standing out from the head (sheet front: clear of the face outline), a C-curl inside
     const ear = new THREE.Matrix4().compose(new THREE.Vector3(d * EAR.x, EAR.y, EAR.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, d * -0.55, d * -0.10)), new THREE.Vector3(1, 1, 1))
@@ -99,14 +100,14 @@ function hairGeo() {
   // left of centre; the left ones sweep left, the big centre lock and the right ones sweep right. Alternate locks sit a
   // touch proud of their neighbours, so each one's ink hull draws a line over the next (the divisions on the sheet).
   // [root x, sweep, tip y, width, proud]
-  for (const [x, dx, tipY, w, up] of [[-0.041, -0.85, 0.0085, 0.0135, 0], [-0.025, -0.60, 0.0020, 0.0175, 1], [-0.002, 0.75, -0.0005, 0.0200, 2],
-    [0.020, 0.70, 0.0025, 0.0170, 1], [0.038, 0.90, 0.0075, 0.0140, 0]]) {
+  for (const [x, dx, tipY, w, up] of [[-0.037, -0.40, 0.0085, 0.0130, 0], [-0.025, -0.60, 0.0020, 0.0175, 1], [-0.002, 0.75, -0.0005, 0.0200, 2],
+    [0.020, 0.70, 0.0025, 0.0170, 1], [0.034, 0.45, 0.0075, 0.0135, 0]] /* the outer two sweep less, so their tips stay in front of the side hair (KT: not out past the temples) */) {
     const y = 0.033, lift = 0.0011 * up, root = [x, y, surfZ(x, y) + 0.0056 + lift], tx = x + dx * 0.013, tip = [tx, tipY, surfZ(tx, tipY) + 0.0042 + lift]
     const dir = tip.map((v, i) => v - root[i]), len = Math.hypot(...dir)
     curl(P, root, dir, [dx * 0.0055, 0.0035, 0.0012], len, w, 0.0046)
   }
   // a few fine strands over the locks, as the sheet's inner hair lines: thin flat wisps with a light ink
-  for (const [x, dx, tipY] of [[-0.030, -0.55, 0.0080], [-0.008, 0.60, 0.0060], [0.012, 0.60, 0.0075], [0.028, 0.75, 0.0090]]) {
+  for (const [x, dx, tipY] of [[-0.030, -0.55, 0.0080], [-0.008, 0.60, 0.0060], [0.012, 0.60, 0.0075], [0.026, 0.55, 0.0090]]) {
     const y = 0.031, root = [x, y, surfZ(x, y) + 0.0090], tx = x + dx * 0.010, tip = [tx, tipY, surfZ(tx, tipY) + 0.0068]
     const dir = tip.map((v, i) => v - root[i]), len = Math.hypot(...dir)
     fineInk.add(P.length); curl(P, root, dir, [dx * 0.004, 0.003, 0.001], len, 0.0040, 0.0022)
