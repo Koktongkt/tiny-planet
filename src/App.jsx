@@ -154,11 +154,14 @@ function ShapedGround() {
   // look A's builder loads in its own chunk right after startup; then the plain ground draws, and with carved banks on
   // the finer band is built in an idle slot (~0.75 s of work in node) and swapped in, ideally under the title card
   const L = useLook(), idle = useIdleSlot(-2)
+  const [orbit, setOrbit] = useState(VIEW.mode === 'orbit')
+  useEffect(() => subscribeView(mode => setOrbit(mode === 'orbit')), [])
   const build = (fine) => { const g = L.buildGround({ fine, paint: groundPaint(L.grassColour), isRock: rockAt, rockPaint: rockify }); const chunks = L.chunkGround(g); g.dispose(); return chunks }
   const coarse = useMemo(() => L && build(false), [L])
   const fine = useMemo(() => L && SHORE_FINE && idle ? build(true) : null, [L, idle])
-  const chunks = fine || coarse
-  useEffect(() => () => chunks?.forEach(g => g.dispose()), [chunks])
+  const chunks = orbit && !TOUCH ? coarse : fine || coarse
+  useEffect(() => () => coarse?.forEach(g => g.dispose()), [coarse])
+  useEffect(() => () => fine?.forEach(g => g.dispose()), [fine])
   useEffect(() => { if (L && (fine || !SHORE_FINE)) { window.__groundReady = true; bootStage('ground', 1) } }, [L, fine])
   const mat = useMemo(() => inkRim(paint(new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: WARM_RAMP }), 0.06, true, 1.6)), [])
   return <>{chunks?.map((g, i) => <mesh key={i} geometry={g} material={mat} />)}</>
@@ -804,7 +807,7 @@ function loadGame() {
       CAMH.fwd.copy(P.fwd)
     }
     if (at === 'village' || at === 'talk') { // debug spots for the villager round
-      const n = at === 'village' ? around(SQ, 0.62 / R, 2.75) : CHAT_A.clone().addScaledVector(tangentAt(CHAT_A, 1.9), 0.38 / R).normalize(), look = at === 'village' ? SQ : CHAT_A
+      const n = at === 'village' ? around(SQ, 0.62 / R, 2.75) : CHAT_B.clone().lerp(CHAT_A, 0.85).normalize(), look = at === 'village' ? SQ : CHAT_B
       P.n.copy(n); const f = look.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) }
     if (at === 'cook') { // debug spot: in the square in front of Daikichi's stall, facing it (cookD = distance, cookA = angle round)
       const n = COOK.n.clone().addScaledVector(COOK.fwd.clone().applyAxisAngle(COOK.n, +(q.get('cookA') || 0)), +(q.get('cookD') || 0.55) / R).normalize(), f = COOK.n.clone().sub(n)
@@ -887,7 +890,7 @@ function Stats() {
 }
 // Horizon culling: meshes well past the planet's horizon (as seen from the camera) leave camera layer 0.
 // Uses layers, not .visible, so it never fights components that toggle visibility themselves.
-const LOD_D = +(q.get('lodd') || (TOUCH ? 5 : 8)) /* polish-ship: sooner LOD for village budget; stage-b: 9 -> 8 (village 614k -> ~590k tris) */ // tufts are ~10px here: facets don't read
+const LOD_D = +(q.get('lodd') || (TOUCH ? 5 : 7)) // distant plant clusters can switch to simpler geometry once the detail is too small to resolve
 const LOD_D2 = +(q.get('lodd2') || (TOUCH ? 17 : 28)) // third tier: a few px, only the silhouette lump matters
 function HorizonCull() {
   const camera = useThree(s => s.camera), gl = useThree(s => s.gl), n = useRef(0), list = useRef(null), hulls = useRef(null), _w = useMemo(() => new THREE.Vector3(), []), _p = useMemo(() => new THREE.Vector3(), []), _o = useMemo(() => new THREE.Vector3(), []), _tc = useMemo(() => new THREE.Vector3(), []), _m = useMemo(() => new THREE.Matrix3(), [])
@@ -897,11 +900,12 @@ function HorizonCull() {
     _o.setFromMatrixPosition(pl.matrixWorld); const camD = camera.position.distanceTo(_o)
     const lim = -Math.min(0.42, 4.5 / camD) // looser when close
     _tc.copy(camera.position).sub(_o).normalize()
-    const subK = TOUCH && VIEW.mode === 'orbit' ? gl.domElement.clientHeight / 2 / Math.tan(camera.fov * Math.PI / 360) : 0 /* radius in css px = r * pxK / dist */
+    const orbitPropRadiusPx = TOUCH ? 1 : 2
+    const subK = VIEW.mode === 'orbit' ? gl.domElement.clientHeight / (2 * orbitPropRadiusPx * Math.tan(camera.fov * Math.PI / 360)) : 0
     for (const o of list.current) {
       _p.setFromMatrixPosition(o.matrixWorld); const r = _p.distanceTo(_o); if (r < R * 0.6) continue // skip big/central stuff (planet, sky)
       let sub = false
-      if (subK) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); sub = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() * subK < camera.position.distanceTo(_p) } /* touch orbit: skip props under ~2 px across */
+      if (subK) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); sub = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() * subK < camera.position.distanceTo(_p) } // skip tiny details in the orbit view
       const hide = sub || _p.sub(_o).divideScalar(r).dot(_tc) < lim
       if (hide) o.layers.disable(0); else o.layers.enable(0)
     }
