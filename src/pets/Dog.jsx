@@ -46,7 +46,7 @@ const atPip = (out) => atPlanet(surf(DOG.n, out), 0.36)(out)
 const DIG = ['acorn', 'stone', 'coin', 'shell', 'pinecone', 'clay', 'shard']
 export const DOG = { n: new THREE.Vector3(0, 1, 0), f: new THREE.Vector3(1, 0, 0), speed: 0, state: 'follow', t: 0, dur: 0, mood: 0.6, side: 1, idleT: 0, barkCD: 4, splashCD: 0, name: 'Pip',
   petCD: 0, ex: 0, wetT: 0, decT: 2, playWin: 0, playRoll: 20, lastFetchH: -99, throws: 0, cd: {}, route: null, routeT: 0, stick: { mode: 'none', n: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0 }, critter: { on: false, kind: 'fly', n: new THREE.Vector3(), d: new THREE.Vector3(), t: 0, up: 0 }, dug: [], onBike: 0, hop: 0, obj: null }
-if (typeof window !== 'undefined') window.__dog = DOG
+if (typeof window !== 'undefined') { window.__dog = DOG; window.__dogRest = DREST } // __dogRest: smoke tests reset the Pet bubble's 10-min rest
 const DEMO = q.has('petsdemo') // ?petsdemo: both pets side by side outdoors (Mochi's rig sits beside Pip), close camera
 const FORCE = q.get('dog') || (DEMO ? 'sit' : null)
 // debug: ?petsdemo puts a sitting Mochi rig beside Pip for the side-by-side shot (Mochi really lives indoors)

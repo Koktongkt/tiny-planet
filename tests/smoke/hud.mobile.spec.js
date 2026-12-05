@@ -126,6 +126,9 @@ test('phone menu, hidden map, note hint, auto-hide, ride key, no pad overlaps', 
     const D = window.__dog
     return !!(D && D.n && D.init && !D.onBike && !(D.hop > 0) && D.state !== 'onBike')
   }, null, { timeout: 30_000 })
+  // If she stood beside Pip for 3 s earlier in this test (the menu checks above take a while on a slow renderer), his
+  // bubble was shown and, once she rode off, went into its 10-minute rest: he would stay a quiet (hidden) target. Clear it.
+  await page.evaluate(() => { const r = window.__dogRest; if (r) { r.until = -Infinity; r.shown = false } })
   await page.evaluate(() => { const P = window.__player; P.n.copy(window.__dog.n); P.target = null; window.__snap = 1 })
   const pet = page.locator('.tp-prompt, .tp-chip').first() // Pip's prompt is the head bubble now; F stacks above as .tp-chip
   await expect(pet).toBeVisible({ timeout: 20_000 })
