@@ -95,11 +95,21 @@ function hairGeo() {
   }
   // fringe under the visor: a soft band over the forehead and broad wavy locks lying down onto it (sheet: the brows stay clear)
   piece(P, [0, 0.0270, surfZ(0, 0.0270) - 0.0015], [-0.30, 0, 0], [0.046, 0.0105, 0.0140])
-  // each lock aims at a point just off the forehead above the brow (the forehead slopes out lower down)
-  for (const [x, dx, tipY, w] of [[-0.034, -0.75, 0.011, 0.0110], [-0.015, -0.40, 0.0075, 0.0125], [0.005, 0.10, 0.0105, 0.0110], [0.024, 0.55, 0.0080, 0.0120], [0.040, 0.85, 0.012, 0.0100]]) {
-    const y = 0.032, root = [x, y, surfZ(x, y) + 0.0058], tx = x + dx * 0.009, tip = [tx, tipY, surfZ(tx, tipY) + 0.0050]
+  // the fringe (sheet front and 3/4): broad wavy locks hanging from under the visor about halfway to the brows, parted
+  // left of centre; the left ones sweep left, the big centre lock and the right ones sweep right. Alternate locks sit a
+  // touch proud of their neighbours, so each one's ink hull draws a line over the next (the divisions on the sheet).
+  // [root x, sweep, tip y, width, proud]
+  for (const [x, dx, tipY, w, up] of [[-0.041, -0.85, 0.0085, 0.0135, 0], [-0.025, -0.60, 0.0020, 0.0175, 1], [-0.002, 0.75, -0.0005, 0.0200, 2],
+    [0.020, 0.70, 0.0025, 0.0170, 1], [0.038, 0.90, 0.0075, 0.0140, 0]]) {
+    const y = 0.033, lift = 0.0011 * up, root = [x, y, surfZ(x, y) + 0.0056 + lift], tx = x + dx * 0.013, tip = [tx, tipY, surfZ(tx, tipY) + 0.0042 + lift]
     const dir = tip.map((v, i) => v - root[i]), len = Math.hypot(...dir)
-    curl(P, root, dir, [dx * 0.004, 0.003, 0.0015], len, w, 0.0050)
+    curl(P, root, dir, [dx * 0.0055, 0.0035, 0.0012], len, w, 0.0046)
+  }
+  // a few fine strands over the locks, as the sheet's inner hair lines: thin flat wisps with a light ink
+  for (const [x, dx, tipY] of [[-0.030, -0.55, 0.0080], [-0.008, 0.60, 0.0060], [0.012, 0.60, 0.0075], [0.028, 0.75, 0.0090]]) {
+    const y = 0.031, root = [x, y, surfZ(x, y) + 0.0090], tx = x + dx * 0.010, tip = [tx, tipY, surfZ(tx, tipY) + 0.0068]
+    const dir = tip.map((v, i) => v - root[i]), len = Math.hypot(...dir)
+    fineInk.add(P.length); curl(P, root, dir, [dx * 0.004, 0.003, 0.001], len, 0.0040, 0.0022)
   }
   const ink = P.map((g, k) => fineInk.has(k) ? 0.35 : softInk.has(k) ? 0.55 : 1)
   P.forEach((g, k) => g.setAttribute('aInk', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(ink[k]), 1)))

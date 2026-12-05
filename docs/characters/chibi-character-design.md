@@ -1144,3 +1144,15 @@ Before and after, turnaround and hair close-ups: [`ref/tanabe-pass7-hair-hands-t
   - The side and back locks take the soft ink (0.55), so their roots do not draw rings in the side view.
   - A first try with two rows of short back tufts read as scales, and short locks read as teardrops. Locks must
     run the full height to the nape.
+
+## Mr. Tanabe — pass 8 (KT: add the details of the fringe)
+
+Sheet, before and after, front and 3/4: [`ref/tanabe-pass8-fringe.jpg`](ref/tanabe-pass8-fringe.jpg).
+
+- **Before:** five narrow locks that barely cleared the visor, reading as small dark points.
+- **Now:** five broad wavy locks (width 0.0135-0.0200) hang from under the visor about halfway to the brows (tips at
+  y -0.0005 to 0.0085 in the head frame). They are parted left of centre: the two left ones sweep left, and the big
+  centre lock and the right ones sweep right (sweep × 0.013, bend × 0.0055).
+- Alternate locks sit 0.0011 to 0.0022 proud of their neighbours, so each one's ink hull draws the dividing line over
+  the next, as on the sheet.
+- Four fine flat wisps on top (fine ink 0.35) add the inner hair lines.
