@@ -51,18 +51,17 @@ export const CHAT_A = sqSpot(0.85, 2.75), CHAT_B = CHAT_A.clone().addScaledVecto
 export const SWEEP = sqSpot(0.95, 4.35)
 // the baker's work spots: kneading (the oven side) and selling; her tables stand on the square side of each
 const bakery = SLOTS.kiko
-// Both arms and both work spots translate together toward the road at the gate.
-const bakeryPoint = (x, z) => slotPoint(bakery, x - .20, z + .42)
-const prepTop = bakeryPoint(-.345, .475)
-const breadTop = bakeryPoint(-.115, .625)
-const prepSide = bakeryPoint(.3, .475)
-const breadSide = bakeryPoint(-.115, 0)
+// The bread arm meets the bakery's left wall. The kneading arm returns along its outer end.
+const prepTop = slotPoint(bakery, -.697, -.045)
+const breadTop = slotPoint(bakery, -.467, .105)
+const prepSide = slotPoint(bakery, -.467, -.045)
+const breadSide = slotPoint(bakery, -.467, -.14)
 const prep = tableSpot(prepTop, prepSide, TABLE_GAP)
 const sale = tableSpot(breadTop, breadSide, TABLE_GAP)
 export const OVEN = OLD_WORLD ? sqSpot(...BAKER_SPOTS.oven) : prep.n
 export const STALL = OLD_WORLD ? sqSpot(...BAKER_SPOTS.stall) : sale.n
 const bakeryFacing = OLD_WORLD ? SQ : breadTop
-export const BAKERY_FRONT = OLD_WORLD ? sqSpot(...BAKER_SPOTS.front) : slotPoint(bakery, .06, 1.14)
+export const BAKERY_FRONT = OLD_WORLD ? sqSpot(...BAKER_SPOTS.front) : slotPoint(bakery, -.51, .40)
 function counter(kind, n, worker) {
   const fwd = worker.clone().projectOnPlane(n).normalize()
   return { kind, n, fwd, side: new THREE.Vector3().crossVectors(n, fwd).normalize() }
