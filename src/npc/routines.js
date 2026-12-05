@@ -44,6 +44,10 @@ export const SQ = around(VILLAGE, 0.0, 0)
 export const sqSpot = OLD_WORLD ? (d, b) => around(SQ, d / R, b) : spot
 // the market square (world/square.js): spots sit in the open ring between the well and the stalls (d 0.8-1.2)
 export const BENCH = { n: SLOTS.bench.n, fwd: null }; BENCH.fwd = SQ.clone().sub(BENCH.n)
+// the square's second bench (Mr. Tanabe's occasional break): a seat x along it, and a point in front of it to face
+export const BENCH2 = SLOTS.bench2
+export const bench2Seat = (x) => { const nn = BENCH2.n.clone().normalize(), f = BENCH2.fwd.clone().addScaledVector(nn, -BENCH2.fwd.dot(nn)).normalize(), side = new THREE.Vector3().crossVectors(nn, f); return nn.addScaledVector(side, x / R).addScaledVector(f, 0.005 / R).normalize() }
+export const BENCH2_FRONT = BENCH2.n.clone().addScaledVector(BENCH2.fwd.clone().addScaledVector(BENCH2.n, -BENCH2.fwd.dot(BENCH2.n)).normalize(), 1 / R).normalize() // 1 unit in front
 export const benchSeat = (x) => { const nn = BENCH.n.clone().normalize(), f = BENCH.fwd.clone().addScaledVector(nn, -BENCH.fwd.dot(nn)).normalize(), side = new THREE.Vector3().crossVectors(nn, f); return nn.addScaledVector(side, x / R).addScaledVector(f, 0.005 / R).normalize() }
 export const CHAT_A = sqSpot(0.85, 2.75), CHAT_B = CHAT_A.clone().addScaledVector(tangentAt(CHAT_A, 0.3), 0.34 / R).normalize()
 export const SWEEP = sqSpot(0.95, 4.35)

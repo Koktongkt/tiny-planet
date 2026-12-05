@@ -198,13 +198,17 @@ export const KIKO_MOTION = motionProfile(HER_MOTION, {
   waveEvery: [25, 45],
 })
 
-// Mr. Tanabe, the postman: punctual and kindly. Brisk on the road; when he stops he checks his satchel, looks about for
-// whoever the next letter is for, stretches his back after the round. No skipping, no lying in the grass.
+// Mr. Tanabe, the postman: hard-working, punctual, reliable, someone you can ask for help (KT). Brisk and upright on the
+// road; when he stops he checks his pocket watch, sorts the post from his satchel, looks about for whoever the next letter
+// is for. He touches his cap and bows to greet (all three posed in tanabeActs.js). Now and then he takes a short break on
+// the square's second bench (App.jsx Walker), where the seated set plays. No skipping, no lying in the grass.
 export const TANABE_MOTION = motionProfile(HER_MOTION, {
-  name: 'tanabe', lively: 0.85,
-  sets: { day: ['look', 'satchel', 'hands', 'look', 'stretch', 'hum', 'satchel'], indoor: ['look', 'satchel', 'hands', 'hum'],
-    rain: ['look', 'shiver', 'satchel'], night: ['yawn', 'look', 'hum'], seated: ['look', 'hum'], hungry: ['tummy', 'look'], stove: ['hum', 'hands', 'look'] },
-  fidgetAfter: 3, fidgetEvery: [6, 12],
-  can: { skip: false, skid: false, lie: false }, lieChance: 0, sitAfter: 40,
-  waveEvery: [25, 45],
+  name: 'tanabe', lively: 0.8, // steady, not fidgety
+  // his own poses live in tanabeActs.js: watch (pocket watch), post (sorts the letters in his satchel), bow (greeting)
+  fidgets: { watch: 3.8, post: 5.4, bow: 2.6 },
+  sets: { day: ['watch', 'look', 'post', 'satchel', 'watch', 'hands', 'post', 'look'], indoor: ['look', 'watch', 'post', 'hum'],
+    rain: ['look', 'watch', 'satchel'], night: ['watch', 'yawn', 'look'], seated: ['look', 'watch', 'post', 'hum', 'look'], hungry: ['tummy', 'look', 'watch'], stove: ['hum', 'look', 'watch'] },
+  fidgetAfter: 2.5, fidgetEvery: [5, 10],
+  can: { skip: false, skid: false, lie: false, wave: false /* greets with a cap-touch bow instead (tanabeActs 'bow') */ }, lieChance: 0, sitAfter: 60, // upright: rarely sits on his own (his break is on the square's bench)
+  restActs: ['look', 'sit', 'stretch'], // his path pauses and the bench break still count as idle, so his own moves play there
 })

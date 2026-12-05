@@ -1188,3 +1188,10 @@ Before and after: [`ref/tanabe-pass11-eyes-up.jpg`](ref/tanabe-pass11-eyes-up.jp
 - `featOff.eyeDy 0.0025` (new) and `browDy -0.0055 → -0.0030`: both move up by the same 0.0025 in the head frame.
   The mouth, nose and blush stay where they were.
 - The brows still clear the pass-8 fringe tips from the front and 3/4.
+
+## Mr. Tanabe — motion pass 1 (KT: walk #1; idles #4, #5, #10; an occasional break in the village square)
+
+Brisk upright walk, pocket-watch check, sorting the post, a cap-touch bow greeting, and a now-and-then rest on the
+square's second bench. Details and numbers: `chibi-animation-guide.md`, "Mr. Tanabe the postman (motion pass 1)".
+Code: `src/art/chibi/tanabeActs.js` (poses), `TANABE_MOTION` in `motion.js`, props in `ChibiTanabe.jsx`, the greeting
+and the break in `App.jsx`'s `Walker`, seat helpers in `src/npc/routines.js`.

@@ -486,3 +486,35 @@ Studio: `?view=charstudio&dev=chibi-drafts&char=kiko&act=greet&dur=99&actt=9.8` 
   a shortest path over the table corners); the player collides with three circles along each table.
   `tests/unit/bakery-layout.test.mjs` checks every spot and every walk between them.
 - **Dough:** shown only once she stands still at the kneading table (it no longer floats along as she walks off).
+
+## Mr. Tanabe the postman (motion pass 1): hard-working, punctual, reliable, someone you can ask for help (KT picked from a list)
+
+KT's picks: walk #1 (brisk, upright), idles #4 (pocket watch), #5 (sort the post), #10 (cap-touch bow greeting), and an
+occasional short break on a square bench.
+
+- **Profile** `TANABE_MOTION` (motion.js): his own fidgets `watch` 3.8 s, `post` 5.4 s, `bow` 2.6 s; the day set weights
+  watch and post; `restActs: ['look', 'sit', 'stretch']`, so they also play seated. No skip, skid, lie or wave.
+- **Walk** (ChibiTanabe.jsx): `rate 10, stride 0.52, knee 0.7, bounce 0.007, land 0.28, arm 0.6, lean 0.025, twist 0.08,
+  sway 0.04`. Chest up, a purposeful arm swing, little bob or sway (was lean 0.05, sway 0.06, bounce 0.009, arm 0.5).
+- **Poses** (tanabeActs.js, run after `lifeStep`, all additive with the fidget envelope):
+  - `watch`: the R hand goes to the breast pocket, holds the watch up in front of his chest (dial turned to his face),
+    head down a touch, eyes on it; a small satisfied nod and squint ("right on time"), then puts it back.
+  - `post`: the satchel hangs at his left hip, which is the **R bone's side**. The R hand dips into the bag, holds the
+    bundle in front of his middle; the L hand thumbs through three letters and both tap it square; back in the bag.
+    His arms angle out at rest, so a bigger z only lifts them: the hands meet through the upper-arm twist
+    (`upL.rotation.y += 0.8`), found by comparing five variants.
+  - `bow`: R hand up to the cap's visor, a small bow (root 0.1, chest 0.2, head 0.08) while the hand is up, hips sit back;
+    happy squint and a little blush.
+- **Props** (ChibiTanabe.jsx): a gold pocket watch and a bundle of three envelopes with a red stamp, vertex-coloured cel
+  meshes on the `foR` hand group, scaled in and out by `L.watch` / `L.post` through `st.hk`.
+- **Greeting in the game** (App.jsx Walker): he joins Hoshino, Hana and Daikichi in the greet-near-the-player roll
+  (65%, 30 s cooldown), held 3.4 s. Passing villagers get a bow instead of a wave. A greeting waits up to 1.5 s for
+  him to stop (`L.bowWant`), and his round's clock (or his break walk) is held while he bows, so he doesn't glide through
+  it. No bow while seated.
+- **Square break** (App.jsx Walker, path mode): every 220–360 s (first after ~140 s), mornings and days, not in rain,
+  and only when his round passes within 3.6 units of the square's second bench (`SLOTS.bench2`; `bench2Seat`,
+  `BENCH2_FRONT` in routines.js). He leaves the round (its clock waits), routes there with `routeVillager`, sits 22–30 s
+  facing out from the bench, then routes back to where he left the round and carries on. A chat or a bow on the way
+  pauses the walk.
+- **Debug**: `?tanabeBreak` starts his round just short of the square and sends him on his break at once;
+  `?at=bench2&benchD=..&benchA=..` stands her in front of that bench (distance, angle round it).

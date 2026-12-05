@@ -6,7 +6,7 @@
 // trousers with thick turn-ups, brown boots and a small brown satchel at his left hip on a strap over his right shoulder.
 // About Gonta's height (CAST_SCALE.tanabe).
 import * as THREE from 'three'
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Character, M, Merge, cel, spec } from '../../GhibliPerson.jsx'
@@ -14,6 +14,7 @@ import { CHEEK, MIDFACE, makeFace, makeHeadSDF } from './castFace.jsx'
 import { tagAW, makeHairMat, makeHairInk } from './castHair.js'
 import { makeLife, lifeStep, lifePost } from './life.js'
 import { TANABE_MOTION } from './motion.js'
+import { tanabeActs } from './tanabeActs.js'
 import { q } from '../../common.jsx'
 
 const TOUCH = typeof window !== 'undefined' && matchMedia('(pointer: coarse)').matches
@@ -206,11 +207,14 @@ export const TANABE = {
   outfit: { type: 'uniform', hemY: 'skirt', skin: SKIN, top: NAVY, bottom: NAVY, acc: TIE, acc2: SHIRT, shoe: BOOT, shoeY: 0.046, cuffs: NAVY, long: true, sleeve: 'none', seams: true, faceFlat: 1 },
   satchel: true,
   // brisk and punctual: short quick steps, upright
-  walk: { rate: 10, stride: 0.5, knee: 0.7, bounce: 0.009, smooth: true, land: 0.3, arm: 0.5, lean: 0.05, twist: 0.1, sway: 0.06, idle: 'look' }, // not the adult default 'contra': its chest lean and head roll skew the skinned jaw against the face (pass 5)
+  // brisk and upright (KT's walk #1): a postman on his round, steady pace, chest up, a purposeful arm swing, little bob or sway
+  walk: { rate: 10, stride: 0.52, knee: 0.7, bounce: 0.007, smooth: true, land: 0.28, arm: 0.6, lean: 0.025, twist: 0.08, sway: 0.04, idle: 'look' }, // not the adult default 'contra': its chest lean and head roll skew the skinned jaw against the face (pass 5)
   ext: {
     life: (B, st, dt, t, R_, mem, state) => { const L = mem.life || (mem.life = makeLife(Math.random, TANABE_MOTION)); st.life = L; L.B = B; L.R = R_; L.hairOff = HAIR_OFF
-      if (typeof window !== 'undefined' && q.get('char') === 'tanabe') window.__herLife = L
-      if (!LIFE_OFF) lifeStep(L, B, st, dt, t, R_, state.camera) },
+      if (typeof window !== 'undefined' && q.has('tanabeBreak')) window.__tanabeLife = L // game probes
+      if (typeof window !== 'undefined' && q.get('char') === 'tanabe') { window.__herLife = L; window.__tanabeGreet = () => { st.greetN = (st.greetN || 0) + 1 } } // studio captures
+      if (!LIFE_OFF) { lifeStep(L, B, st, dt, t, R_, state.camera); tanabeActs(L, B, st, dt) }
+      if (st.hk) st.hk(L.watch || 0, L.post || 0) },
     post: (R_, st, dt, t) => { if (!LIFE_OFF) lifePost(st.life, R_, st, dt, t) },
     Face, Hair: TanabeHair, cuffGeo: CUFF_GEO, Coat: Collar,
     // strap [tilt, radius, y, depth, z, x, z-scale]: over his right shoulder, down across the chest to the bag at his left hip
@@ -218,7 +222,37 @@ export const TANABE = {
   },
 }
 
+// his props in the right-side hand (as Hoshino's notebook, a small vertex-coloured mesh on the forearm bone), scaled from nothing while they
+// are out (tanabeActs: L.watch, L.post): a gold pocket watch, and a bundle of letters from the satchel
+const tinted = (g, hex) => { g.deleteAttribute('uv'); const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g.index ? g.toNonIndexed() : g }
+function watchGeo() { // the dial faces +y (the palm's up)
+  const cas = new THREE.CylinderGeometry(0.0095, 0.0095, 0.0040, 20), face = new THREE.CylinderGeometry(0.0078, 0.0078, 0.0008, 20).translate(0, 0.0022, 0)
+  const hand1 = new THREE.BoxGeometry(0.0009, 0.0006, 0.0058).translate(0, 0.0028, -0.0025), hand2 = new THREE.BoxGeometry(0.0038, 0.0006, 0.0009).translate(0.0017, 0.0028, 0)
+  const crown = new THREE.CylinderGeometry(0.0018, 0.0018, 0.0030, 8).rotateX(Math.PI / 2).translate(0, 0, -0.0108), ring = new THREE.TorusGeometry(0.0024, 0.0007, 6, 12).translate(0, 0, -0.0140)
+  return mergeGeometries([tinted(cas, GOLD), tinted(face, '#fbf6e8'), tinted(hand1, '#3a2a20'), tinted(hand2, '#3a2a20'), tinted(crown, GOLD), tinted(ring, GOLD)])
+}
+function lettersGeo() { // three envelopes fanned a little, lying in the palm (flat on y)
+  const env = (x, z, r, hex) => tinted(new THREE.BoxGeometry(0.034, 0.0016, 0.022).rotateY(r).translate(x, 0, z), hex)
+  const flap = (x, z, r, y) => tinted(new THREE.BoxGeometry(0.030, 0.0006, 0.0016).rotateY(r).translate(x, y, z - 0.004), '#c9b79a')
+  return mergeGeometries([env(-0.003, 0.002, 0.10, '#efe4cf'), env(0, 0, 0, '#f7f0e2'), flap(0, 0, 0, 0.0011), env(0.003, -0.002, -0.12, '#e9dcc4'), flap(0.003, -0.002, -0.12, -0.0011),
+    tinted(new THREE.BoxGeometry(0.006, 0.0006, 0.007).translate(0.010, 0.0011, 0.004), '#c0473f')]) // a red stamp
+}
+const propMat = (() => { const m = cel('#ffffff').clone(); m.vertexColors = true; m.defines = { KIND: 1 }; return m })()
+function attachProps(root, st) { // both props in the R hand: the satchel hangs on that side (his left hip)
+  const S = spec(TANABE.body), fo = root.getObjectByName('foR'); if (!fo) return () => {}
+  const hand = new THREE.Group(); hand.position.copy(S.hdR.clone().sub(S.elR)); fo.add(hand)
+  const mk = (geo, rot, pos, s) => { const m = new THREE.Mesh(geo, propMat); m.rotation.set(...rot); m.position.set(...pos); m.userData.s = s; m.visible = false; m.traverse(o => { o.layers.mask = root.layers.mask }); hand.add(m); return m }
+  const watch = mk(watchGeo(), [1.25, 0, 0.35], [-0.004, -0.010, 0.026], 1.35), post = mk(lettersGeo(), [1.1, 0.3, 0], [0, -0.012, 0.026], 1.2)
+  const show = (m, v) => { m.visible = v > 0.01; m.scale.setScalar(Math.max(0.001, v) * m.userData.s) }
+  st.hk = (w, p) => { show(watch, w); show(post, p) }
+  return () => { st.hk = null; hand.removeFromParent() }
+}
+
 export function ChibiTanabe({ st, scale = 0.8, res }) {
-  return <Character cfg={TANABE} st={st} res={res ?? (TOUCH ? 40 : 52)} scale={scale} />
+  const g = useRef()
+  useEffect(() => { let off = null, n = 0
+    const iv = setInterval(() => { const root = g.current; if (root && root.getObjectByName('foL') && root.getObjectByName('foR')) { off = attachProps(root, st); clearInterval(iv) } else if (++n > 50) clearInterval(iv) }, 80)
+    return () => { clearInterval(iv); off && off() } }, [])
+  return <group ref={g}><Character cfg={TANABE} st={st} res={res ?? (TOUCH ? 40 : 52)} scale={scale} /></group>
 }
 export default ChibiTanabe
