@@ -140,7 +140,17 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
   const [gma, gpa, bak] = by('square')
   const front = BENCH.n.clone().addScaledVector(BENCH.fwd, 1).normalize() // a point in front of the bench
   const seat = (x, extra) => A(benchSeat(x), front, 'sit', extra)
-  W.push({ cfg: gma, key: gma.name, mode: 'anchor', plan: { morning: seat(-0.165, { stage: 'rest' }), day: [seat(-0.165, { dur: 20, stage: 'rest' }), A(benchSeat(-0.165), front, 'eat', { dur: 14, stage: 'eat' })], evening: seat(-0.165, { sitTalk: 0.45, stage: 'chat' }), night: seat(-0.165, { stage: 'rest' }) } })
+  const seedStall = SLOTS.fuku
+  const counter = slotPoint(seedStall, .08, .72)
+  const seedlings = slotPoint(seedStall, -.57, .53)
+  const serve = dur => A(counter, SQ, 'sell', { dur, stage: 'sell' })
+  const checkSeedlings = dur => A(seedlings, seedStall.n, 'look', { dur, stage: 'look' })
+  W.push({ cfg: gma, key: gma.name, mode: 'anchor', plan: {
+    morning: [checkSeedlings(24), serve(46)],
+    day: [serve(56), checkSeedlings(22), A(slotPoint(seedStall,.18,1.18), SQ, 'look', { dur: 14 })],
+    evening: [serve(35), seat(-.165, { dur: 17, sitTalk: .45, stage: 'chat' }), checkSeedlings(18)],
+    night: A(counter, SQ, 'look', { stage: 'rest' })
+  } })
   W.push({ cfg: gpa, key: gpa.name, mode: 'anchor', plan: { morning: A(sqSpot(1.07, OLD_WORLD ? 2.52 : 2.7), SQ, 'stretch'), day: A(CHAT_B, CHAT_A, 'chat', { seed: 1.7 }), evening: seat(0.165, { sitTalk: -0.45 }), night: seat(0.165) } })
   W.push({ cfg: bak, key: bak.name, mode: 'anchor', plan: { morning: [A(OVEN, OLD_WORLD ? SQ : prepTop, 'knead', { dur: 26, stage: 'knead' }), A(STALL, bakeryFacing, 'sell', { dur: 18, stage: 'sell' })], day: [A(STALL, bakeryFacing, 'sell', { dur: 24, stage: 'sell' }), A(BAKERY_FRONT, bakeryFacing, 'greet', { dur: 14, stage: 'sell' }), A(OLD_WORLD ? CHAT_A : slotPoint(SLOTS.kiko, .55, .95), OLD_WORLD ? CHAT_B : SQ, 'chat', { seed: 0, dur: 12, stage: 'chat' })], evening: [A(STALL, bakeryFacing, 'sell', { dur: 12, stage: 'sell' }), A(BAKERY_FRONT, bakeryFacing, 'greet', { dur: 10, stage: 'sell' }), A(OLD_WORLD ? BENCH.n.clone().addScaledVector(BENCH.fwd.clone().projectOnPlane(BENCH.n).normalize(), .48 / R).normalize() : slotPoint(SLOTS.kiko, -.83, .72), SQ, 'eat', { dur: 18, stage: 'eat' })], night: A(BAKERY_FRONT, SQ, 'look', { stage: 'rest' }) } })
   const [fm, fw, sg, db] = by('harbour'), pier = around(Zc.harbour, 0.22 * 1.35, 1.6)
