@@ -4,7 +4,7 @@ import './_dom-stub.mjs'
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { R, waterAt, seaDepth, onBridge, distToCurve, pathDir, height, around } from '../../src/world.js'
 import { HOUSES, VILLAGE, LAMPS, SPOTS, CATALOG_HOUSES, houseSpin, HB, onHouse } from '../../src/world/village.js'
-import { SQUARE_C, SQUARE_R, SLOTS, SQUARE_LAMPS, PENDING, inSquare, squareEdge, studioSpot, slotPoint, slotCorners, slotColliders, onSlot, spot } from '../../src/world/square.js'
+import { crossesMarketFence, SQUARE_C, SQUARE_R, SLOTS, SQUARE_LAMPS, PENDING, inSquare, squareEdge, studioSpot, slotPoint, slotCorners, slotColliders, onSlot, spot } from '../../src/world/square.js'
 import { yardGate } from '../../src/home/yard.js'
 import { CATALOG } from '../../src/props/kit.js'
 import '../../src/props/items/market.js'
@@ -137,4 +137,14 @@ test('each fence run meets its own gatepost and leaves the passage open', () => 
     }
   }
   assert.ok(ends.every(([a,b]) => a[0]*b[0] > 0))
+})
+
+test('continuous fence contact blocks crossings from either side while the gate stays open',()=>{
+  for(const p of studio.props.filter(p=>p.id==='fence')){
+    const dx=Math.sin(p.yaw)*.32,dz=Math.cos(p.yaw)*.32
+    const a=studioSpot(p.x-dx,p.z-dz), b=studioSpot(p.x+dx,p.z+dz)
+    assert.ok(crossesMarketFence(a,b))
+    assert.ok(crossesMarketFence(b,a))
+  }
+  assert.equal(crossesMarketFence(studioSpot(0,2.35),studioSpot(0,3.04)),false)
 })

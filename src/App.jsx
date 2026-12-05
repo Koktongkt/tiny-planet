@@ -84,6 +84,7 @@ import { placeSpots } from './game/spotLayout.js'
 import { TREE_IDS } from './art/trees/kit.js'
 import { TreeSet } from './world/TreeSet.jsx'
 import { YARD, CHIMNEY_TOP, yardColliders } from './home/yard.js'
+import { crossesMarketFence } from './world/square.js'
 import { resolveFence } from './home/fenceWorld.js'
 import { PLAYER_RADIUS } from './home/fence.js'
 const HomeExteriorLazy = lazy(() => import('./home/Exterior.jsx')) // her chibi cottage + yard + crop garden (one baked mesh)
@@ -561,6 +562,11 @@ function Walker({ w, i }) {
       if (passing && chibiPostman(w)) { if (!L.bowed && act !== 'sit') { L.bowed = true; st.greetN = (st.greetN || 0) + 1 } if (act !== 'sit') act = 'look'; mv = 0 } // he bows (tanabeActs) rather than waves
       else if (passing) { act = 'wave'; mv = 0 }
       if (!passing) L.bowed = false }
+    if(!OLD_WORLD && npc.n && crossesMarketFence(npc.n,n)){
+      n=_wn.copy(npc.n)
+      if(L.cur)L.cur.copy(n)
+      mv=0
+    }
     npc.n = (npc.n || new THREE.Vector3()).copy(n); if (w.mode !== 'anchor') npc.stage = act || (mv > 0.2 ? 'walk' : 'idle')
     // Hoshino, Hana and Daikichi: when she comes near they sometimes stop, turn to her and greet her (hoshinoActs / hanaActs 'greet', daikichiActs 'welcome')
     // Mr. Tanabe touches his cap and bows (tanabeActs 'bow'), but not while he sits on his break
@@ -685,6 +691,7 @@ function stepPlayer(dt) {
   LAST_DRY.landed = air
   const pass = ropePass(P.n)
   for (const c of COLLIDERS) { if (pass && c.n === Zc.cliff) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
+  if (!OLD_WORLD && crossesMarketFence(_prevN,P.n)) { P.n.copy(_prevN); P.target=null }
   if (resolveFence(_prevN, P.n, HOME.gatePassable, PLAYER_RADIUS) && P.target) P.target = null
   if (!air && !waterAt(P.n)) LAST_DRY.n.copy(P.n)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()

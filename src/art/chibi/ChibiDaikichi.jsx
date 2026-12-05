@@ -227,15 +227,23 @@ const noodle = (pts) => tube(pts, .0022)
 // { fire 0..1, holding }: the flame flickers and roars with his tosses; his wok rests on the ring while he is away.
 function StoveParts({ src }) {
   const fireJets=useMemo(()=>compose(k=>{
-    for(let i=0;i<3;i++){
-      const angle=i*Math.PI*2/3
-      k.fire([.046*Math.cos(angle),0,.046*Math.sin(angle)],.043,.076,{cross:true})
+    for(let i=0;i<5;i++){
+      const angle=i*Math.PI*2/5
+      k.fire([.046*Math.cos(angle),-.008,.046*Math.sin(angle)],.045,.045+.012*Math.cos(i*2),{cross:true})
     }
   }),[])
+  const nextSizzle = useRef(0)
   const tongues = useRef(), flame = useRef(), glow = useRef(), rest = useRef(), clock = useRef(0)
   useFrame((_, dt) => { const S_ = src() || {}, fire = S_.fire ?? .35; clock.current += Math.min(dt, .05); const t = clock.current
     if (flame.current) flame.current.children.forEach((c, i) => { const f = .75 + .25 * Math.sin(t * (13 + i * 3.1) + i * 1.7), k = c.userData.s
       c.scale.set(k[0] * (.85 + .3 * fire), k[1] * f * (.55 + .9 * fire), k[2] * (.85 + .3 * fire)) })
+    if(S_.holding && t>=nextSizzle.current){
+      nextSizzle.current=t+1.7+Math.random()*2.8
+      const cook=window.__npcs?.find(n=>n.w.cfg.name==='cook')
+      const distance=cook?.n && window.__player ? cook.n.angleTo(window.__player.n)*10.4 : Infinity
+      if(distance<2.8 && !window.__home?.inside && !window.__home?.alt)
+        window.__tpAudio?.fx?.('wok_sizzle',{vol:.6*(1-distance/2.8),rate:.93+Math.random()*.14})
+    }
     tongues.current.visible = !!S_.holding
     tongues.current.scale.set(1+.16*fire, .67+.88*fire, 1+.16*fire)
     if (glow.current) glow.current.scale.setScalar(.85 + .25 * fire + .05 * Math.sin(t * 11))
@@ -258,7 +266,7 @@ function StoveParts({ src }) {
     <group ref={tongues} position={[0,STOVE_Y+.006,0]} visible={false}>
       <primitive object={fireJets}/>
     </group>
-    <group position={[0,STOVE_Y+.05,0]}><WarmSteam size={1.4} active={()=>!!src()?.holding}/></group>
+    <group position={[0,STOVE_Y+.05,0]}><WarmSteam size={1.65} active={()=>!!src()?.holding}/></group>
     {/* his wok resting on the ring, its handle back toward where he stands */}
     <group ref={rest} position={[0, STOVE_Y + .006, 0]} rotation={[0, Math.PI, 0]}><group position={[0, -.004, -(HANDLE + WOK_R)]}><WokBody /></group></group>
   </>

@@ -11,8 +11,7 @@ import { makeProp } from '../props/index.js'
 import '../props/items/exterior.js'
 import { newRoofVisit, stepRoofVisit, roofPose } from './roofVisit.js'
 
-export function RoofVisitor({ homeN }) {
-  const rig=useMemo(()=>{
+export function makeBirdRig(){
     const root=new THREE.Group(), perch=makeProp('roofBird'), flight=makeProp('roofBird',{flight:true})
     root.scale.setScalar(HOME_S); root.add(perch,flight)
     const wings=[-1,1].map(side=>{
@@ -24,7 +23,10 @@ export function RoofVisitor({ homeN }) {
     })
     root.visible=false
     return {root,perch,flight,wings,visit:newRoofVisit()}
-  },[])
+  }
+
+export function RoofVisitor({ homeN }) {
+  const rig=useMemo(makeBirdRig,[])
   useFrame((_,dt)=>{
     const rain=typeof T.rain==='number'?T.rain:T.kind==='rain'?1:0
     const daylight=T.night<0.45 && rain<0.55

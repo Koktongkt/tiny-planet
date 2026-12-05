@@ -12,7 +12,7 @@ export function pointSegmentDistance(p, [a, b]) {
   const t = Math.max(0, Math.min(1, ((p[0]-a[0])*dx+(p[1]-a[1])*dz)/sq(dx,dz)))
   return Math.hypot(p[0]-a[0]-t*dx, p[1]-a[1]-t*dz)
 }
-function blocks(a, b, run, radius) {
+export function blocks(a, b, run, radius) {
   const [c,d] = run, start = pointSegmentDistance(a, run), end = pointSegmentDistance(b, run)
   const x = cross(c,d,a), y = cross(c,d,b)
   // Even a long frame/fast move cannot tunnel through a rail.
