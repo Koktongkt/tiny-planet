@@ -1,3 +1,4 @@
+import {blocks} from '../home/fence.js'
 import studio from './studioLayout.json' with { type: 'json' }
 // The village market square: a tiled plaza in the open meadow west of her cottage, well back from the river, between the
 // main path (north-east, past the bus stop and the lantern gate) and the coast railway (south), so its houses stand round it. Pure data (unit vectors on the planet); the layout plan is docs/superpowers/specs/2026-12-03-market-square-layout-design.md.
@@ -50,7 +51,6 @@ export const SLOTS = {
   dustyrose: { d: 4.3, b: 0.26, r: 0.7, kind: 'house', style: 'dustyrose-laundry' },
   // the lantern gate over the entrance off the main path, and the dressing between the stalls
   gate: { d: 2.1, b: 0.91, turn: -0.26, r: 0.6, kind: 'prop', prop: 'market-lantern-string', foot: [-0.58, 0.56, -0.1, 0.1] }, // faces the cottage exit
-  notice: { d: 1.8, b: 1.25, r: 0.15, kind: 'prop', prop: 'market-notice-board', foot: [-0.13, 0.13, -0.12, 0.1] },
   lamp1: { d: 2.3, b: 0.55, r: 0.1, kind: 'prop', prop: 'market-streetlamp', foot: [-0.1, 0.1, -0.1, 0.1] },
   lamp3: { d: 2.5, b: 4.16, r: 0.1, kind: 'prop', prop: 'market-streetlamp', foot: [-0.1, 0.1, -0.1, 0.1] },
   lamp4: { d: 2.5, b: 5.05, r: 0.1, kind: 'prop', prop: 'market-streetlamp', foot: [-0.1, 0.1, -0.1, 0.1] },
@@ -83,7 +83,7 @@ for(const p of studio.props){
 for(const [id,x,z,yaw] of studio.homes) relocate(Object.values(SLOTS).find(s=>s.style===id),x,z,yaw)
 relocate(SLOTS.bench,-2.4,.67,.9)
 relocate(SLOTS.bench2,3.26,.69,-1.82)
-relocate(SLOTS.board,-1.61,2.51,1.45)
+relocate(SLOTS.board,-.94,2.47,.18)
 for (const s of Object.values(SLOTS)) {
   if (s.kind === 'stall') {
     s.scale *= 0.76
@@ -176,4 +176,14 @@ export function marketObstacles() {
     return [make(slotPoint(s,(x0+x1)/2,(z0+z1)/2),fwd,(x1-x0)/2,(z1-z0)/2)]
   })
   return { scenery, fixtures }
+}
+
+const marketRails=studio.props.filter(p=>p.id==='fence').map(p=>{
+  const half=p.opts.len*p.scale*.625
+  return [-1,1].map(sign=>studioPlane(p.x+sign*half*Math.cos(p.yaw),p.z-sign*half*Math.sin(p.yaw)))
+})
+export function crossesMarketFence(from,to){
+  if(from.dot(SQUARE_C)<.85 || from.distanceToSquared(to)<1e-16)return false
+  const a=toPlane(from), b=toPlane(to)
+  return marketRails.some(rail=>blocks(a,b,rail,.13))
 }

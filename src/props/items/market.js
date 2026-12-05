@@ -497,7 +497,7 @@ function stall(k, config, lit) {
       break
     case 'seed':
       seedStock(k, y, shelfZ)
-      planter(k, -w / 2 - 0.066, 0, 0.079, 0.066)
+      planter(k, w / 2 + 0.066, 0, 0.079, 0.066)
       window(k, -w / 2 - 0.003, 0.492, -0.048, -PI / 2, lit)
       break
     case 'fish':

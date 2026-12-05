@@ -1,3 +1,6 @@
+import {makeBirdRig} from '../home/RoofVisitor.jsx'
+import {roofPose,stepRoofVisit,ROOF_PERCH} from '../home/roofVisit.js'
+import {T} from '../common.jsx'
 import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -57,19 +60,54 @@ function TeaChime() {
 
 const feederSlot={n:studioSpot(-3.6708,1.3552), fwd:studioFacing(-3.6708,1.3552,1.85)}
 function Feeder() {
-  const bird = useMemo(()=>makeProp('roofBird',{lo:true}),[])
-  const perch = useMemo(()=>makeProp('market-feeder',{shadow:false}),[])
-  const visitor=useRef()
-  useFrame(({clock})=>{
-    const t=(clock.elapsedTime+5)%49, g=visitor.current
-    g.visible=t<17
-    if(!g.visible)return
-    const flight=t<2 ? (2-t)/2 : Math.max(0,(t-15)/2)
-    g.position.set(.08+flight*.68,.34+flight*.66,.27+flight*.22)
-    g.rotation.y=t<15?-1.6:1.54
-    g.rotation.x=flight>0?-.18:.3*Math.pow(Math.max(0,Math.sin(t*3.7)),6)
+  const rig=useMemo(makeBirdRig,[])
+  const perch=useMemo(()=>makeProp('market-feeder',{shadow:false}),[])
+  useFrame((_,dt)=>{
+    const visit=rig.visit, before=visit.phase
+    stepRoofVisit(visit,dt,T.night<.45 && (T.rain||0)<.55)
+    if(before!==visit.phase){
+      if(visit.phase==='perched') visit.duration=45+Math.random()*25
+      if(visit.phase==='away') visit.duration=95+Math.random()*65
+    }
+    const p=roofPose(visit)
+    rig.root.visible=p.visible
+    if(!p.visible)return
+    rig.root.position.set(.08+(p.x-ROOF_PERCH[0])*.48,.34+(p.y-ROOF_PERCH[1])*.65,.27+(p.z-ROOF_PERCH[2])*.48)
+    rig.root.scale.setScalar(.78)
+    rig.root.rotation.set(p.pitch,p.yaw,p.roll,'YXZ')
+    rig.perch.visible=!p.flying;rig.flight.visible=p.flying
+    if(p.flying)rig.wings.forEach((wing,i)=>{wing.rotation.z=(i?1:-1)*p.flap})
   })
-  return <Anchor slot={feederSlot}><primitive object={perch}/><group ref={visitor} scale={.78}><primitive object={bird}/></group></Anchor>
+  return <Anchor slot={feederSlot}><primitive object={perch}/><primitive object={rig.root}/></Anchor>
 }
 
-export function MarketDetails() {return <><WellRig/><TeaChime/><Feeder/></>}
+function Blossoms(){
+  const mesh=useRef(), part=useMemo(()=>new THREE.Object3D(),[])
+  const last=useRef(-1)
+  useFrame(({clock})=>{
+    const elapsed=Math.min(240,Math.floor((window.__game?.G?.s.day||0)*90+clock.elapsedTime))
+    if(last.current===elapsed)return
+    last.current=elapsed
+    for(let i=0;i<8;i++){
+      const t=Math.min(1,Math.max(0,(elapsed-18-i*15)/110))
+      const growth=.04+.96*t*t*(3-2*t)
+      for(let j=0;j<5;j++){
+        const offset=j===4?0:.014*growth
+        part.position.set(-.72+Math.floor(i/4)*.14+offset*Math.cos(j*Math.PI/2),
+          .075+Math.floor(i/4)*.016+(j===4?.005*growth:0),-.21+i%4*.115+offset*Math.sin(j*Math.PI/2))
+        part.scale.set(growth,.55*growth,growth)
+        part.updateMatrix()
+        mesh.current.setMatrixAt(i*5+j,part.matrix)
+        mesh.current.setColorAt(i*5+j,new THREE.Color(j===4?'#e7b45b':i%2?'#fff1c5':'#ffcad0'))
+      }
+    }
+    mesh.current.instanceMatrix.needsUpdate=true
+    mesh.current.instanceColor.needsUpdate=true
+    mesh.current.computeBoundingSphere()
+  })
+  return <Anchor slot={SLOTS.fuku}><instancedMesh ref={mesh} args={[null,null,40]}>
+    <icosahedronGeometry args={[.015,0]}/><meshStandardMaterial/>
+  </instancedMesh></Anchor>
+}
+
+export function MarketDetails() {return <><Blossoms/><WellRig/><TeaChime/><Feeder/></>}

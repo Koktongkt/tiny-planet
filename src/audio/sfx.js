@@ -27,6 +27,10 @@ const steps = (kind) => (x, sr, s) => {
 const N = { C5: 72, E5: 76, F5: 77, G5: 79, A5: 81, B5: 83, C6: 84, D6: 86, E6: 88, F6: 89, G6: 91, A6: 93, C7: 96, E7: 100 }
 // name: [seconds, level, recipe(x, sr, seed)]
 export const DEF = {
+  wok_sizzle: [1.25,.16,(x,sr)=>{
+    noise(x,sr,0,.94,.55,'bp',2400,3600,.8,{att:.08,am:[17,.35]})
+    for(const at of [.26,.48,.71]) noise(x,sr,at,.045,.27,'hp',3200,2100,.8)
+  }],
   tea_chime: [1.4, 0.09, (x, sr) => bell(x, sr, 1470, 0, 0.4, 0.42, [1, 2.63, 4.1], [1, 0.22, 0.09])],
   step_grass: [0.12, 0.13, steps('grass')], step_wood: [0.1, 0.16, steps('wood')], step_stone: [0.08, 0.12, steps('stone')], step_wet: [0.12, 0.14, steps('wet')],
   cast: [0.6, 0.3, (x, sr) => { noise(x, sr, 0, 0.38, 1, 'bp', 350, 2600, 1.4, { att: 0.16, dk: 3 }); noise(x, sr, 0.22, 0.25, 0.3, 'bp', 5200, 3000, 3, { dk: 4, seed: 4 }) }],
