@@ -331,6 +331,13 @@ function fish(k, x, y, z, size, color, yaw = 0, dried = false) {
 }
 
 function fishStock(k, y, z) {
+  // A side rack with a sagging knotted net and corks along the headline.
+  const net = (along, down) => [.51 + .025 * down, .33 - .055 * Math.sin(Math.PI * along) - .17 * down, -.28 + .43 * along]
+  for (const end of [0,1]) rod(k, [.51,0,net(end,0)[2]], net(end,0), .018, WOOD)
+  for (let i=0;i<=6;i++) rod(k, net(i/6,0), net(i/6,1), .004, '#85795e')
+  for (let row=0;row<=3;row++) for (let i=0;i<6;i++)
+    rod(k, net(i/6,row/3), net((i+1)/6,row/3), .004, '#9b8b68')
+  for (const t of [.1,.5,.9]) k.ball([.017,.019,.021], net(t,0), '#ce9354', SMALL)
   for (const [index, x] of [-0.223, 0.055].entries()) {
     tub(k, x, y, z, 0.241, 0.193, 0.07, true)
     for (let i = 0; i < 10; i++) {
@@ -365,7 +372,22 @@ function fishStock(k, y, z) {
   })
 }
 
+const seedLeaf = new THREE.BufferGeometry()
+seedLeaf.setAttribute('position', new THREE.Float32BufferAttribute([
+  0,0,0, .019,.6,-.013, .042,1,0, 0,0,0, .042,1,0, .019,.6,.013,
+  .042,1,0, .019,.6,-.013, 0,0,0, .019,.6,.013, .042,1,0, 0,0,0
+],3))
+seedLeaf.computeVertexNormals()
 function seedStock(k, y, z) {
+  block(k,[.32,.028,.55],[-.65,.015,-.02],'#986f4a',{r:0,out:false})
+  for (const side of [-1,1]) block(k,[.021,.041,.57],[-.65+side*.16,.025,-.02],EDGE,{r:0,out:false})
+  for (const end of [-1,1]) block(k,[.32,.041,.022],[-.65,.025,-.02+end*.275],EDGE,{r:0,out:false})
+  for (let row=0; row<2;row++) for(let plant=0;plant<4;plant++){
+    const x=-.72+row*.14, z=-.21+plant*.115, h=.034+row*.016
+    for(const side of [-1,1]) k.add(seedLeaf,[x,.035,z],row?OLIVE:LIME,{out:false,scale:[1,h,1],rot:[0,side<0?PI:0,0]})
+  }
+  block(k,[.012,.11,.014],[-.65,.07,.23],WOOD,{r:0,out:false})
+  block(k,[.082,.052,.014],[-.65,.116,.23],CREAM,{r:0,out:false})
   seeds(k, -0.304, y, z, '#e6bb73')
   seeds(k, -0.116, y, z, '#c99453')
   planter(k, 0.056, y, z, 0.039)
@@ -713,7 +735,7 @@ function wellGarden(k) {
   }
 }
 
-function wellBucket(k) {
+function buildBucket(k) {
   const y = 0.241, r = 0.104, h = 0.132
   const outside = [[0, 0], [0.74, 0], [0.79, 0.1], [1, 0.94], [1.02, 1], [0.85, 1]]
   const inside = [[0.85, 1], [0.67, 0.15], [0, 0.15]]
@@ -734,10 +756,10 @@ function wellBucket(k) {
     return [Math.cos(a) * 0.1, y + h * 0.9 + Math.sin(a) * 0.065, 0.037]
   })
   stroke(k, handle, 0.01, METAL)
-  rod(k, [0, y + h * 0.9 + 0.063, 0.037], [0, 0.594, 0.037], 0.011, '#b89361')
+
 }
 
-function marketWell(k, { garden }) {
+function marketWell(k, { garden, movingBucket }) {
   if (garden) wellGarden(k)
   // Recessed water and a continuous dark inner wall behind the masonry joints.
   const liner = new THREE.LatheGeometry([new THREE.Vector2(0.304, 0.1055), new THREE.Vector2(0.304, -0.1055)], 40)
@@ -769,7 +791,10 @@ function marketWell(k, { garden }) {
   stroke(k, [[postX + 0.035, spindleY, 0], [0.385, spindleY, 0.011], [0.408, spindleY - 0.019, 0.042],
     [0.413, spindleY - 0.109, 0.116], [0.428, spindleY - 0.141, 0.126], [0.483, spindleY - 0.144, 0.126]], 0.017, METAL)
   cylinder(k, [0.018, 0.066], [0.471, spindleY - 0.144, 0.126], WOOD, { rot: [0, 0, PI / 2], out: true })
-  wellBucket(k)
+  if (!movingBucket) {
+    buildBucket(k)
+    rod(k, [0,.423,.037], [0,.594,.037], .011, '#b89361')
+  }
   roof(k, { w: 0.67, d: 0.324, eave, rise: 0.154, tiles: WELL_BLUE, ridgeCaps: false, closedGables: false })
 }
 
@@ -795,6 +820,7 @@ for (const spec of STALLS) {
   defineProp('market-' + spec.id, { name: spec.name, size: [w, 1.07, 0.82], tags: TAGS, opts: { lit: false } },
     (k, { lit }) => stall(k, spec, lit))
 }
+defineProp('well-bucket', {name:'Wooden well bucket', size:[.22,.44,.22], tags:TAGS}, buildBucket)
 defineProp('market-well', { name: 'Market Square Well', size: [1.18, 1.01, 1.18], tags: TAGS, opts: { garden: true } }, marketWell)
 defineProp('market-general-store', { name: 'General Store', size: [1.48, 1.05, 1.03], tags: LIGHT_TAGS, opts: { lit: false } },
   (k, { lit }) => stall(k, {
@@ -821,3 +847,14 @@ defineProp('market-streetlamp', { name: 'Market Streetlamp', size: [0.17, 0.798,
   (k, { lit }) => streetlamp(k, lit))
 defineProp('market-flower-barrel', { name: 'Flower Barrel', size: [0.26, 0.34, 0.26], tags: TAGS },
   k => planter(k, 0, 0, 0, 0.118, true, true))
+
+defineProp('market-feeder', {name:'Hanging seed feeder',size:[.32,.72,.46],tags:TAGS}, k=>{
+  rod(k,[0,.64,0],[0,.68,.29],.035,WOOD)
+  rod(k,[0,.54,0],[0,.67,.22],.023,EDGE)
+  for(const x of [-.11,.11]) for(const z of [.18,.37])
+    rod(k,[0,.675,.275],[x,.32,z],.006,'#b29568')
+  block(k,[.265,.025,.22],[0,.304,.275],WOOD)
+  for(const x of [-.128,.128]) block(k,[.012,.036,.22],[x,.32,.275],EDGE)
+  for(const z of [.17,.38]) block(k,[.255,.036,.012],[0,.32,z],EDGE)
+  for(let i=0;i<14;i++)k.ball([.009,.005,.006],[Math.sin(i*2.4)*.083,.323,.275+Math.cos(i*1.7)*.067],i%2?GOLD:CREAM,SMALL)
+})

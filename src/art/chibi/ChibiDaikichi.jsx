@@ -1,5 +1,7 @@
+import { compose } from '../../props/kit.js'
+import { WarmSteam } from '../../world/WarmSteam.jsx'
 // Daikichi, the noodle cook. Local +Z is the front of the character.
-import React, { useLayoutEffect, useRef, useState } from 'react'
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { createPortal } from '@react-three/fiber'
@@ -224,10 +226,18 @@ const noodle = (pts) => tube(pts, .0022)
 // The stove itself, shared by the studio (in front of him) and the game (fixed at his stall). src() gives
 // { fire 0..1, holding }: the flame flickers and roars with his tosses; his wok rests on the ring while he is away.
 function StoveParts({ src }) {
-  const flame = useRef(), glow = useRef(), rest = useRef(), clock = useRef(0)
+  const fireJets=useMemo(()=>compose(k=>{
+    for(let i=0;i<3;i++){
+      const angle=i*Math.PI*2/3
+      k.fire([.046*Math.cos(angle),0,.046*Math.sin(angle)],.043,.076,{cross:true})
+    }
+  }),[])
+  const tongues = useRef(), flame = useRef(), glow = useRef(), rest = useRef(), clock = useRef(0)
   useFrame((_, dt) => { const S_ = src() || {}, fire = S_.fire ?? .35; clock.current += Math.min(dt, .05); const t = clock.current
     if (flame.current) flame.current.children.forEach((c, i) => { const f = .75 + .25 * Math.sin(t * (13 + i * 3.1) + i * 1.7), k = c.userData.s
       c.scale.set(k[0] * (.85 + .3 * fire), k[1] * f * (.55 + .9 * fire), k[2] * (.85 + .3 * fire)) })
+    tongues.current.visible = !!S_.holding
+    tongues.current.scale.set(1+.16*fire, .67+.88*fire, 1+.16*fire)
     if (glow.current) glow.current.scale.setScalar(.85 + .25 * fire + .05 * Math.sin(t * 11))
     if (rest.current) rest.current.visible = !S_.holding })
   return <>
@@ -245,6 +255,10 @@ function StoveParts({ src }) {
       {[[0, 0, 0, .030, .028, .030, '#ff7a2e'], [0, .002, 0, .018, .034, .018, '#ffb347'], [0, .003, 0, .009, .026, .009, '#ffe08a']].map(([x, y, z, sx, sy, sz, c], i) =>
         <Oval key={i} color={c} position={[x, y, z]} scale={[sx, sy, sz]} userData={{ s: [sx, sy, sz] }} outline={false} />)}
     </group>
+    <group ref={tongues} position={[0,STOVE_Y+.006,0]} visible={false}>
+      <primitive object={fireJets}/>
+    </group>
+    <group position={[0,STOVE_Y+.05,0]}><WarmSteam size={1.4} active={()=>!!src()?.holding}/></group>
     {/* his wok resting on the ring, its handle back toward where he stands */}
     <group ref={rest} position={[0, STOVE_Y + .006, 0]} rotation={[0, Math.PI, 0]}><group position={[0, -.004, -(HANDLE + WOK_R)]}><WokBody /></group></group>
   </>

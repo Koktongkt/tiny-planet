@@ -51,14 +51,9 @@ export const SLOTS = {
   // the lantern gate over the entrance off the main path, and the dressing between the stalls
   gate: { d: 2.1, b: 0.91, turn: -0.26, r: 0.6, kind: 'prop', prop: 'market-lantern-string', foot: [-0.58, 0.56, -0.1, 0.1] }, // faces the cottage exit
   notice: { d: 1.8, b: 1.25, r: 0.15, kind: 'prop', prop: 'market-notice-board', foot: [-0.13, 0.13, -0.12, 0.1] },
-  coin: { d: 1.75, b: 3.47, r: 0.3, kind: 'prop', prop: 'market-coin-box', foot: [-0.24, 0.28, -0.2, 0.22] },
   lamp1: { d: 2.3, b: 0.55, r: 0.1, kind: 'prop', prop: 'market-streetlamp', foot: [-0.1, 0.1, -0.1, 0.1] },
-  lamp2: { d: 2.4, b: 2.4, r: 0.1, kind: 'prop', prop: 'market-streetlamp', foot: [-0.1, 0.1, -0.1, 0.1] },
   lamp3: { d: 2.5, b: 4.16, r: 0.1, kind: 'prop', prop: 'market-streetlamp', foot: [-0.1, 0.1, -0.1, 0.1] },
   lamp4: { d: 2.5, b: 5.05, r: 0.1, kind: 'prop', prop: 'market-streetlamp', foot: [-0.1, 0.1, -0.1, 0.1] },
-  barrel1: { d: 1.55, b: 0.58, r: 0.17, kind: 'prop', prop: 'market-flower-barrel', foot: [-0.17, 0.16, -0.17, 0.17] },
-  barrel2: { d: 2.4, b: 3.56, r: 0.17, kind: 'prop', prop: 'market-flower-barrel', foot: [-0.17, 0.16, -0.17, 0.17] },
-  barrel3: { d: 2.3, b: 5.92, r: 0.17, kind: 'prop', prop: 'market-flower-barrel', foot: [-0.17, 0.16, -0.17, 0.17] },
   // the game's own pieces
   board: { d: 2.25, b: 1.33, r: 0.2, kind: 'prop', built: 'board', foot: [-0.2, 0.2, -0.1, 0.1] }, // the errands board
   bench: { d: 1.25, b: 2.6, r: 0.25, kind: 'prop', built: 'bench', foot: [-0.29, 0.29, -0.12, 0.12] },
@@ -71,8 +66,8 @@ export function studioFacing(x,z,yaw){
  const n=studioSpot(x,z), target=studioSpot(x+.01*Math.sin(yaw),z+.01*Math.cos(yaw))
  return target.addScaledVector(n,-target.dot(n)).normalize()
 }
-const lights=['lamp1','lamp2','lamp3','lamp4'], barrels=['barrel1','barrel2','barrel3','barrel4']
-SLOTS.barrel4={...SLOTS.barrel3}
+const lights=['lamp1','lamp3','lamp4']
+
 function relocate(s,x,z,yaw){
  s.d=Math.hypot(x,z);s.b=(.91+Math.atan2(x,z)+Math.PI*2)%(Math.PI*2)
  s.turn=.91+yaw-s.b-Math.PI
@@ -80,14 +75,10 @@ function relocate(s,x,z,yaw){
 }
 for(const p of studio.props){
  if(!p.id.startsWith('market-')) continue
- const s=p.id==='market-streetlamp'?SLOTS[lights.shift()]:p.id==='market-flower-barrel'?SLOTS[barrels.shift()]:Object.values(SLOTS).find(s=>s.prop===p.id)
+ const s=p.id==='market-streetlamp'?SLOTS[lights.shift()]:Object.values(SLOTS).find(s=>s.prop===p.id)
  if (!s) continue
  relocate(s,p.x,p.z,p.yaw)
  if (s.kind !== 'stall') s.scale=p.scale
- if (p.id === 'market-coin-box' || p.id === 'market-flower-barrel') {
-   s.r *= .58
-   s.foot = s.foot.map(edge => edge*.58)
- }
 }
 for(const [id,x,z,yaw] of studio.homes) relocate(Object.values(SLOTS).find(s=>s.style===id),x,z,yaw)
 relocate(SLOTS.bench,-2.4,.67,.9)
@@ -120,8 +111,8 @@ export const entranceRoad = (() => {
 SLOTS.bus.n.copy(entranceRoad)
 
 
-// the market's four street lamps (lamp1..4)
-export const SQUARE_LAMPS = ['lamp1', 'lamp2', 'lamp3', 'lamp4'].map(id => SLOTS[id].n)
+// the market's street lamps
+export const SQUARE_LAMPS = ['lamp1', 'lamp3', 'lamp4'].map(id => SLOTS[id].n)
 // slots that nothing draws yet (for the dev overlay and keep-clear lists)
 export const PENDING = Object.entries(SLOTS).filter(([, s]) => !s.built).map(([id, s]) => ({ id, ...s }))
 

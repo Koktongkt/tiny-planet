@@ -21,7 +21,7 @@ export const ITEMS = {
   tea: { name: 'Tea Leaves', cat: 'terraces', desc: 'Young leaves from the tea bushes.' },
   stone: { name: 'Stone', cat: 'cliff', desc: 'A good flat stone.' },
   crystal: { name: 'Crystal', cat: 'cliff', desc: 'It hums faintly near the waterfall.' },
-  water: { name: 'Spring Water', cat: 'cliff', desc: 'Clear and cold, from the falls.' },
+  water: { name: 'Spring Water', cat: 'cliff', desc: 'Clear, cold water from the falls or the village well.' },
   coin: { name: 'Old Coin', cat: 'ruins', desc: 'Worn smooth. Who dropped it?' },
   glowmoss: { name: 'Glowing Moss', cat: 'ruins', desc: 'Only glows after dark.' },
   shard: { name: 'Pottery Shard', cat: 'ruins', desc: 'A piece of a painted bowl.' },
