@@ -202,15 +202,15 @@ const PAINT = `
     // arms
     vec3 sleeve = ty == 5 || ty == 8 ? uAcc : uTop; float armSeam = 0.;
     vec3 armC = mix(sleeve, uSkin, fore * (1. - uO.y));
-    if (ty == 8) { // sleeve seams painted from the arm's own shape (rest pose), so they run unbroken from the shoulder to the cuff:
+    if (ty == 8 || ty == 10) { // sleeve seams painted from the arm's own shape (rest pose), so they run unbroken from the shoulder to the cuff:
       // one down the inner front of each sleeve (its contour seen from the front) and one down the inner back
       float sd = x < 0. ? -1. : 1.; vec3 dir = vec3(sd*sin(uArm.w), -cos(uArm.w), 0.), q = vO - vec3(sd*uArm.x, uArm.y, uArm.z);
       float al = dot(q, dir); vec3 rv = q - al*dir; float rr = max(length(rv), 1e-5), u = clamp(al/uArm2.x, 0., 1.), R = mix(uArm2.y, uArm2.z, u);
       // the join: where the surface sits just past the sleeve's own radius (only happens where the sleeve meets the body)
       float on = aa(al + .010) * aa(.030 - al) * (1. - neck);                // shoulder only: below it the sleeve hangs clear and the ink hull outlines it
       float sdv = abs(rr - R*1.16), sw = min(.0013, fwidth(rr)*1.7); // screen-sized so a gently sloping join stays a thin stroke
-      armSeam = on * (1. - smoothstep(sw*.45, sw, sdv));
-      float cw = fwidth(vReg.x)*1.5 + 1e-4;                                // below the shoulder: the crisp sleeve/body crease (armK [soft, crisp])
+      armSeam = ty == 8 ? on * (1. - smoothstep(sw*.45, sw, sdv)) : 0.; // uniform (Tanabe): no armhole seam, only the crease line below
+      float cw = fwidth(vReg.x)*(ty == 10 ? 3.4 : 1.5) + 1e-4;              // below the shoulder: the crisp sleeve/body crease (armK [soft, crisp]); the uniform's is a full ink line
       armSeam = max(armSeam, (1. - smoothstep(cw*.5, cw, abs(vReg.x - .5))) * aa(al - .020) * aa(uArm2.x + .004 - al));
     }
     if (ty == 8) { // white shirt cuff peeking from the jacket sleeve; uO.w = wrist height
@@ -226,7 +226,7 @@ const PAINT = `
     vec3 hq = (vO - uJC.xyz)/max(uJR.xyz, vec3(1e-4)); float headSk = uJR.w > .5 ? aa(1. - length(hq)) : 0.; // outfit.skinEll: the jaw stays skin where it dips below the neck line
     c = mix(c, uSkin, max(hand, max(neck, headSk) * (1. - arm)));
     c = mix(c, uShoe, aa(uY.z - y) * (1. - arm));
-    c = mix(c, uAcc*.36, armSeam);
+    c = mix(c, ty == 10 ? vec3(.075,.05,.045) : uAcc*.36, armSeam); // uniform: near-black brown ink, darker than the navy once lit (its acc is the navy tie)
     if (uZ.w > .5) { // detail pass (outfit.seams): a darker sole band with a thin welt line on the boots
       float boot = aa(uY.z - y) * (1. - arm);
       c = mix(c, uShoe*.42, boot * aa(.0098 - y));

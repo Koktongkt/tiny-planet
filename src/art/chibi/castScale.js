@@ -10,5 +10,5 @@ export const CAST_SCALE = {
   hoshino: 1.1, //    0.545
   daikichi: 1.095, // 0.55 (KT)
   gonta: 1.06, //     0.60
-  tanabe: 1.095, //  0.60: Gonta's height, cap top to his pom-pom top (KT)
+  tanabe: 1.122, //  0.60: Gonta's height, cap top to his pom-pom top (KT); re-measured after the pass-2 cap
 }

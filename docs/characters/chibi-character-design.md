@@ -888,7 +888,7 @@ Every chibi villager's game size now lives in one place, `src/art/chibi/castScal
 | Hoshino | 0.545 | 1.1 | unchanged |
 | Daikichi | 0.55 | 1.095 | KT |
 | Gonta | 0.60 | 1.06 | unchanged |
-| Tanabe | 0.60 | 1.095 | KT: Gonta's height (cap top to Gonta's pom-pom top) |
+| Tanabe | 0.60 | 1.122 | KT: Gonta's height (cap top to Gonta's pom-pom top; re-measured after the lower pass-2 cap) |
 
 Heights are head tops (hair, hats and buns included) relative to hers, taking hers as 0.51. They were measured standing side by side in the lineup, by the tallest and lowest ink pixel of each silhouette. The old note that her head top is 0.434 is out of date, and the cast had been sized against it. The game's `__heights()` (any `?at=` spot) reads villagers in whatever pose they are in: Fuku spends the day seated on her bench, which read her far too short and briefly set her to 1.139.
 
@@ -1057,3 +1057,31 @@ Sheet, pass 1, pass 2 (top to bottom): [`ref/tanabe-pass2-sheet-before-after.jpg
   seam at 0.009. The visor drops more steeply (tip -0.020), so it shows as a glossy black band from the front.
   A taller dome (top 0.065) read as a beret.
 - Draw calls unchanged (24).
+
+## Mr. Tanabe — pass 3 (KT: jaw, cheek-to-chin outline weird; head and face thinner; the middle of the arm has no outline)
+
+Sheet, pass 2, pass 3: [`ref/tanabe-pass3-sheet-before-after.jpg`](ref/tanabe-pass3-sheet-before-after.jpg).
+Sleeve line before and after (front): [`ref/tanabe-pass3-sleeve-line.jpg`](ref/tanabe-pass3-sleeve-line.jpg).
+
+- **Narrower head:** `headS [0.93, 1, 0.98]` (`HEAD_W`) on both the body and the face decal's shape. Hair, ears and
+  fringe are still laid out on the full-width shape, then the merged hair mesh is narrowed by `HEAD_W` with its smooth
+  normals carried along (`narrowX`: normal x / HEAD_W, renormalised). `computeVertexNormals` on the merged,
+  non-indexed hair gave flat facets that showed as a grid; do not use it there. The cap is narrowed 0.95 in x.
+- **Cheek to chin:** the cheek pad now sits inside the skull's lower curve, `TCHEEK [0, -0.0180, 0.012, 0.0440,
+  0.0300, 0.034, 0.024]`, so the outline is one round line from the ear to the chin. A narrower pad lower down
+  (`y -0.0225, rx 0.039`) left a corner where the pad's bottom met the skull's side. `headUp -0.004 -> -0.001` and
+  `neckY 0.011 -> 0.014`: the chin no longer sinks into the collar (that made scribbly ink under the jaw).
+- **Sleeve outline (as Hoshino):** the sleeve's inner edge is where it cuts into the jacket's side, not a silhouette,
+  so the ink hull draws nothing there; even with the arms well out (armA 0.62) the jacket's side stays in front of the
+  sleeve. The `uniform` painter now shares Hoshino's crease line (the arm/body weight boundary, below the shoulder),
+  without his armhole seam:
+  - Ink is a near-black brown (`vec3(.075,.05,.045)`); the first try used the outline's brown, which once lit is
+    lighter than the navy and read as a pale highlight.
+  - Line width `fwidth(vReg.x) * 3.4` for the uniform (1.5 for openJacket).
+  - Below the elbow the crisp blend (`armK[1] 0.003`) made the weights jump from 1 to 0 in one step, so the line was a
+    hairline or missing. `armK [0.030, 0.012]` gives a short fillet there and the line runs unbroken to the cuff.
+  - Body: `girth 1.12 -> 1.04` with fuller sleeves `armR [1.40, 1.46, 1.66]` (the sleeves keep their size), `armA 0.42`.
+  - Tried and dropped: inking by view angle (`dot(N, V)`) round the sleeve tube (the visible edge there is the
+    jacket's, far from the tube), and a band of part-arm weight (a soft brown smear, not a line).
+- `CAST_SCALE.tanabe 1.095 -> 1.122`: the lower pass-2 cap had brought him 2.5% under Gonta; re-measured in the lineup.
+- 24 draw calls.
