@@ -1,0 +1,20 @@
+// The underside of her folded thighs sits about .045 above the traveller origin.
+export const MARKET_SEAT_TOP = .113
+export const MARKET_SEATED_ROOT = MARKET_SEAT_TOP - .045
+export const MARKET_SEATED_FORWARD = .032
+
+// Keep the player's standing point so leaving a bench returns her to clear ground.
+export function takeMarketSeat(player, seat) {
+  if (player.marketSeat) return
+  player.marketSeat = { n: seat.n, entry: player.n.clone() }
+  player.n.copy(seat.n)
+  player.fwd.copy(seat.fwd).projectOnPlane(seat.n).normalize()
+  player.face.copy(player.fwd)
+  player.target = null
+  player.move = player.h = player.vy = 0
+}
+export function leaveMarketSeat(player) {
+  if (!player.marketSeat) return
+  player.n.copy(player.marketSeat.entry)
+  player.marketSeat = null
+}

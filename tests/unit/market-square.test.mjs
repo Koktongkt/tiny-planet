@@ -117,3 +117,24 @@ test('the stone paths are deterministic and keep clear of fixtures', () => {
   }
   assert.deepEqual(marketPaths().tiles.map(tile => tile.pos.x), tiles.map(tile => tile.pos.x))
 })
+
+test('each fence run meets its own gatepost and leaves the passage open', () => {
+  const gate = studio.props.find(p => p.id === 'market-lantern-string')
+  const fences = studio.props.filter(p => p.id === 'fence')
+  const ends = fences.map(p => [-1, 1].map(sign => {
+    const reach = sign * p.opts.len * p.scale * .625
+    return [p.x + Math.cos(p.yaw)*reach, p.z - Math.sin(p.yaw)*reach]
+  }))
+  for (const side of [-1, 1]) {
+    const run = ends.filter(pair => pair.every(([x]) => side*x > 0))
+    const post = [gate.x + side*.379*1.25*gate.scale, gate.z]
+    let tip = post
+    while (run.length) {
+      const index = run.findIndex(pair => pair.some(p => Math.hypot(p[0]-tip[0],p[1]-tip[1]) < .012))
+      assert.notEqual(index,-1,'fence continues from the gatepost to the outer verge')
+      const [pair] = run.splice(index,1)
+      tip = pair.find(p => Math.hypot(p[0]-tip[0],p[1]-tip[1]) >= .012)
+    }
+  }
+  assert.ok(ends.every(([a,b]) => a[0]*b[0] > 0))
+})

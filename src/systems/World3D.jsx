@@ -7,7 +7,7 @@ import { R, height, place } from '../world.js'
 import { startAct } from '../act.js'
 import { TOUCH } from '../touch.jsx'
 import { G, emit, subscribe, setPanel } from '../game/store.js'
-import { VILLAGE_POS, gardenBedNs } from '../world/village.js'
+import { gardenBedNs } from '../world/village.js'
 import { SLOTS } from '../world/square.js'
 import { SB } from './live.js'
 import { atPlanet } from '../game/prompt/anchors.js'
@@ -25,7 +25,7 @@ export function layoutStageB(L) {
   const plots = gardenBedNs(L.homeN, height).map((n, i) => { return { id: 'plot-' + i, n, pos: posOf(n).toArray().map(v => +v.toFixed(4)), yaw: +yawFor(n, fwd).toFixed(4) } })
   // notice board: its slot on the market square's rim by the main path (world/square.js), facing the well
   const bn = SLOTS.board.n
-  return { plots, board: { n: bn, pos: posOf(bn), spin: spinToward(bn, VILLAGE_POS) } }
+  return { plots, board: { n: bn, pos: posOf(bn), spin: spinToward(bn, bn.clone().add(SLOTS.board.fwd)) } }
 }
 let SL = null, hooked = false
 export function StageBWorld({ L, GAME }) {
