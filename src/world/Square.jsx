@@ -12,6 +12,7 @@ import { houseChimneyTop } from '../props/houses/styles.js'
 import { Smoke } from '../riverProps.jsx'
 import { HOME_S } from '../home/yard.js'
 import { buildHouse } from '../props/houses/buildHouse.js'
+import { MarketDetails } from './MarketDetails.jsx'
 import { RAMP, makeProp } from '../props/kit.js'
 import '../props/items/market.js'
 
@@ -52,7 +53,7 @@ const MARKET = Object.values(SLOTS).filter(s => s.prop)
 // one prop build per id; a prop used more than once (the street lamps, the flower barrels) is drawn as instances: one
 // instanced mesh per baked part, so four lamps cost what one does
 function propGroup(id, lit, slots) {
-  const g = makeProp(id, { lit }), m = new THREE.Matrix4(), out = new THREE.Group()
+  const g = makeProp(id, { lit, movingBucket: id === 'market-well' }), m = new THREE.Matrix4(), out = new THREE.Group()
   const at = slots.map(s => { const p = place(s.n, 0.012, s.d ? spinToWell(s) : 0); return new THREE.Matrix4().compose(p.pos, p.q, new THREE.Vector3().setScalar(HOME_S * (s.scale ?? 1))) })
   if (slots.length === 1) { at[0].decompose(g.position, g.quaternion, g.scale); return g }
   g.updateMatrixWorld(true)
@@ -196,6 +197,6 @@ const sunlitSand = new THREE.Color(1, 1, 1)
 
 export default function Square({ DM }) {
   useFrame(() => { PAVING.dirt.material.color.lerpColors(moonlitSand, sunlitSand, T.day); if(PAVING.shadows) PAVING.shadows.material.opacity=T.day })
-  return <><StudioGarden/><Cottages /><Tiles items={flushTiles} />{raisedTiles.length>0 && <Tiles items={raisedTiles} raised />}<MarketProps /><primitive object={PAVING.dirt} />{PAVING.shadows && <primitive object={PAVING.shadows} />}{DM && CHIMNEYS.length > 0 && <Smoke DM={DM} CHIMNEYS={CHIMNEYS} />}{DEV && <SlotMarkers />}</>
+  return <><StudioGarden/><Cottages /><Tiles items={flushTiles} />{raisedTiles.length>0 && <Tiles items={raisedTiles} raised />}<MarketProps /><MarketDetails /><primitive object={PAVING.dirt} />{PAVING.shadows && <primitive object={PAVING.shadows} />}{DM && CHIMNEYS.length > 0 && <Smoke DM={DM} CHIMNEYS={CHIMNEYS} />}{DEV && <SlotMarkers />}</>
 }
 if (typeof window !== 'undefined') window.__square = { SLOTS, SQUARE_C, tiles: PAVING.tiles.length }

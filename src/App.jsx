@@ -589,11 +589,12 @@ function Bench() {
     <Basis key={i} n={n} fwd={fwd}><MarketBench /></Basis>)}</Suspense>
 }
 // the baker's two tables in the square (kneading by the oven, bread for sale at the stall), on the square side of her spots
+const CoolingRack = lazy(() => import('./world/CoolingRack.jsx'))
 const BAKERY = BAKERY_TABLES.map((t, i) => ({ ...t, geo: [kneadTableGeo, breadTableGeo][i] }))
 function BakeryTables() {
   const mat = useMemo(() => paint(toon('#ffffff', { vertexColors: true }), 0.15, false, 9), [])
   const geos = useMemo(() => BAKERY.map(b => b.geo(!OLD_WORLD)), [])
-  return BAKERY.map((b, i) => <Basis key={i} n={b.n} fwd={b.fwd}><mesh geometry={geos[i]} material={mat}><Outlines thickness={0.006} color={INK} /></mesh></Basis>)
+  return BAKERY.map((b, i) => <Basis key={i} n={b.n} fwd={b.fwd}><mesh geometry={geos[i]} material={mat}><Outlines thickness={0.006} color={INK} /></mesh>{!OLD_WORLD && i===1 && <Suspense fallback={null}><CoolingRack material={mat}/></Suspense>}</Basis>)
 }
 // ?view=lineup: every villager in a row (dev view), lazy chunk
 const LineupLazy = lazy(() => import('./debug/Lineup.jsx'))

@@ -1,4 +1,7 @@
 import { benchSeat, bench2Seat, BENCH, BENCH2 } from '../npc/routines.js'
+import { OLD_WORLD } from '../world/flag.js'
+import { SLOTS } from '../world/square.js'
+import { advanceBucket, wellBucket, pullBucket, BUCKET_TRAVEL } from '../world/wellBucket.js'
 import { takeMarketSeat, leaveMarketSeat } from '../world/marketSeat.js'
 // 3D side of Gather & Craft: gatherable props, sheep, fireflies, the Home bench, placed decor + ghost preview,
 // the rope bridge + cliff-top reward, the player's lantern, and the proximity/interaction loop.
@@ -240,6 +243,7 @@ function Sparkles() {
 }
 const _sp = new THREE.Vector3(), _sa = new THREE.Vector3(), _sb = new THREE.Vector3()
 // ---------- the world + interaction loop ----------
+const wellPos = posOf(SLOTS.well.n)
 const marketSeats = [
   { n: benchSeat(0), fwd: BENCH.fwd }, { n: bench2Seat(.17), fwd: BENCH2.fwd }
 ].map(seat => ({ ...seat, pos: posOf(seat.n) }))
@@ -309,6 +313,27 @@ export function GameWorld() {
     if (G.s.unlocked.bridge && !G.s.chest) { const cp = posOf(L.bridge.chest); consider({ kind: 'chest', id: 'chest', at: atPlanet(cp, 0.35) }, _pp.distanceTo(cp), 0.45) }
     for (const p of G.s.placed) if (!G.ui.place && !p.in) { const dp = posOf(new THREE.Vector3(...p.n)); consider({ kind: 'decor', id: 'decor' + p.uid, uid: p.uid, item: p.item, at: atPlanet(dp, 0.25) }, _pp.distanceTo(dp), 0.35) }
     if (H) for (const f of H.near) f(consider, _pp) // door, pets, dug-up finds, indoor decor
+    if (!OLD_WORLD && !inside) {
+      const distance = _pp.distanceTo(wellPos)
+      if (advanceBucket(wellBucket, dt) && distance < .85 && G.s.tools.can) {
+        add('water', 1, true)
+        toast('Filled your watering can. +1 Water', 'can')
+        G.onActivity?.('gather')
+      }
+      const raising = wellBucket.phase === 'full'
+      if (distance < .85 && (raising || wellBucket.phase === 'ready')) {
+        consider({kind:'ext', id:raising?'well-raise':'well-lower', icon:'water',
+          verb:raising?'Raise':'Lower', name:'the bucket', at:atPlanet(wellPos,.38),
+          act:() => {
+            if (!G.s.tools.can) { toast('Bring a watering can to draw water.', 'can'); return }
+            if (!pullBucket(wellBucket)) return
+            P.target = null
+            P.fwd.copy(SLOTS.well.n).projectOnPlane(P.n).normalize()
+            startAct(raising?'water':'pick', {item:raising?'water':null, dur:BUCKET_TRAVEL, sound:raising?'water':false})
+          }
+        }, distance, .85)
+      }
+    }
     if (!inside) for (const [i,seat] of marketSeats.entries()) {
       const seated = P.marketSeat?.n === seat.n
       const dist = _pp.distanceTo(seat.pos)

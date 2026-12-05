@@ -98,6 +98,7 @@ export function kneadTableGeo(fitted = false) {
 /** bread table: a woven basket heaped with buns and two loaves, and a small price board facing the square */
 export function breadTableGeo(fitted = false) {
   const y = TOP0, parts = table(fitted)
+  if(fitted) return done(parts)
   parts.push(box(0.15, 0.0014, 0.08, 0, y + 0.0007, 0.004, '#f2e6cf')) // cloth under the basket
   // basket: tapered woven wall (two tones in bands) and a rim
   for (let i = 0; i < 4; i++) parts.push(cyl(0.050 + i * 0.0025, 0.048 + i * 0.0025, 0.0072, 0, y + 0.004 + i * 0.0072, 0.004, i % 2 ? '#b98547' : '#c89a5a', 18))
@@ -114,5 +115,16 @@ export function breadTableGeo(fitted = false) {
   parts.push(box(0.046, 0.004, 0.006, -0.075, y + 0.005, -0.04, WOOD_D, 0.2))
   parts.push(box(0.022, 0.003, 0.0045, -0.076, y + 0.026, -0.0425, '#f1ead8', 0.2)) // chalk line
   parts.push(box(0.014, 0.003, 0.0045, -0.078, y + 0.018, -0.0425, '#f1ead8', 0.2))
+  return done(parts)
+}
+
+export function coolingRackGeo(){
+  const parts=[]
+  for(const z of [-.034,.034]) parts.push(box(.164,.007,.009,0,.004,z,WOOD_D))
+  for(let i=-4;i<=4;i++) parts.push(box(.013,.005,.083,i*.018,.010,0,WOOD_L))
+  for(const x of [-.047,0,.047]) for(const z of [-.019,.019]){
+    parts.push(blob(.020,.013,.016,x,.024,z,'#d89345',10))
+    parts.push(box(.018,.002,.003,x,.036,z,'#f3ce89',.28))
+  }
   return done(parts)
 }
