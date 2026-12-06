@@ -5,6 +5,8 @@
 // (0 close, 1 medium, 2 far) and o.seed. Crown puffs are `leaf` parts (season tint + crown wind); bark and fruit are not.
 // Review: /propstudio.html?id=treePuffy (beside her, next to ?id=puffTree) or /vegstudio.html?mode=trees.
 import * as THREE from 'three'
+import { buildPuffCrown } from './puffCrown.js'
+import { puffTreeOptions } from './puffTreeVariants.js'
 import { defineProp } from '../../props/kit.js'
 import { SPHS } from '../vegetation/recipes.js'
 
@@ -44,30 +46,20 @@ function crown(k, o, cy, C, rings, top) {
 }
 const tree = (id, name, size, pal, opts, build) => defineProp(id, { name, size, tags: TAGS, pal: { ...BARK, ...pal }, opts: { tier: 0, seed: 1, shadow: false, ...opts } }, build)
 
-// puffy tree: the yard tree (village, lawns, paths)
-tree('treePuffy', 'Puffy tree (wild)', [0.7, 1.05, 0.7], { leaf: '#a2cc4a', leaf2: '#8fbd3f', leaf3: '#b6d963' }, { h: 0.44, crown: 0.32 }, (k, o) => {
-  const H = o.h, C = o.crown, cy = H + C * 0.7
-  trunk(k, o, H, 0.07, 0, 2, 3, cy)
-  crown(k, o, cy, C, [[1, 0, 0.25, 0.78, 'leaf'], [7, 0.78, -0.05, 0.46, 'leaf', 'leaf2'], [5, 0.5, 0.62, 0.42, 'leaf', 'leaf3']], [0.98, 0.36, 'leaf3'])
-})
-// sakura: a rounder, lighter crown (the season patch blossoms it pink every spring)
-tree('treeSakura', 'Sakura', [0.72, 1.0, 0.72], { leaf: '#b3d46a', leaf2: '#a1c85c', leaf3: '#c4de80' }, { h: 0.4, crown: 0.34 }, (k, o) => {
-  const H = o.h, C = o.crown, cy = H + C * 0.62
-  trunk(k, o, H, 0.065, 0.06, 2, 3, cy)
-  crown(k, o, cy, C, [[1, 0, 0.2, 0.82, 'leaf'], [6, 0.74, 0, 0.5, 'leaf', 'leaf2'], [4, 0.42, 0.6, 0.48, 'leaf3', 'leaf']], [0.9, 0.38, 'leaf3'])
-})
-// maple: a little taller, layered puffs (red / orange in autumn)
-tree('treeMaple', 'Maple', [0.62, 1.15, 0.62], { leaf: '#9bc64a', leaf2: '#86b440', leaf3: '#b0d35c' }, { h: 0.5, crown: 0.28 }, (k, o) => {
-  const H = o.h, C = o.crown, cy = H + C * 0.6
-  trunk(k, o, H, 0.06, 0, 2, 3, cy + C * 0.4)
-  crown(k, o, cy, C, [[6, 0.8, 0, 0.44, 'leaf', 'leaf2'], [5, 0.6, 0.6, 0.42, 'leaf3', 'leaf'], [3, 0.32, 1.15, 0.38, 'leaf', 'leaf3']], [1.55, 0.32, 'leaf3'])
-})
-// chestnut: broad, dense, deeper green (gold-brown in autumn)
-tree('treeChestnut', 'Chestnut', [0.82, 1.0, 0.82], { leaf: '#7fae3a', leaf2: '#6f9c34', leaf3: '#92bf48' }, { h: 0.4, crown: 0.38 }, (k, o) => {
-  const H = o.h, C = o.crown, cy = H + C * 0.6
-  trunk(k, o, H, 0.08, 0, 2, 3, cy)
-  crown(k, o, cy, C, [[1, 0, 0.2, 0.8, 'leaf'], [8, 0.8, -0.02, 0.44, 'leaf', 'leaf2'], [5, 0.48, 0.55, 0.42, 'leaf3', 'leaf']], [0.88, 0.34, 'leaf3'])
-})
+// Preserve the world placement IDs for saved layouts and seasonal behaviour.
+function worldPuff(id, dimensions, h, crown, variant) {
+  const { pal, crownWidth, crownHeight } = puffTreeOptions(variant)
+  tree(id, 'Puffy tree', dimensions, pal, { h, crown, crownWidth, crownHeight }, (k, o) => {
+    trunk(k, o, o.h, 0.07, 0, 2, 3, o.h + o.crown * 0.7)
+    buildPuffCrown(o, (scale, pos, colour) => {
+      k.add(SPHS[PUFF[o.tier]], pos, colour, { scale, hi: 0.25, shade: 0.22, leaf: true })
+    })
+  })
+}
+worldPuff('treePuffy', [0.7, 1.05, 0.7], 0.44, 0.32, {})
+worldPuff('treeSakura', [0.72, 1.0, 0.72], 0.40, 0.34, { foliage: 'sage', bark: 'weathered' })
+worldPuff('treeMaple', [0.62, 1.15, 0.62], 0.5, 0.28, { shape: 'upright', foliage: 'honey' })
+worldPuff('treeChestnut', [0.82, 1.0, 0.82], 0.4, 0.38, { shape: 'spreading', foliage: 'fern', bark: 'chestnut' })
 // persimmon: small, open crown with orange fruit (the fruit keeps its colour all year)
 tree('treePersimmon', 'Persimmon', [0.6, 0.9, 0.6], { leaf: '#98c24a', leaf2: '#86b040', leaf3: '#acd05a', fruit: '#f08a2a', stalk: '#6f8a3a' }, { h: 0.36, crown: 0.28 }, (k, o) => {
   const H = o.h, C = o.crown, cy = H + C * 0.66

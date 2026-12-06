@@ -4,18 +4,17 @@
 import * as THREE from 'three'
 import { PAL } from '../props/kit.js'
 
-export function marketTreeInk(pixels, windShader = '', windUniforms = {}) {
+export function marketTreeInk(windShader = '', windUniforms = {}) {
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
       uInk: { value: new THREE.Color(PAL.ink) },
       uHeight: { value: 720 },
-      uPixels: { value: pixels },
       ...windUniforms,
     },
     vertexShader: `
-      uniform float uHeight, uPixels;
+      uniform float uHeight;
       #ifdef USE_INSTANCING
         uniform float uTime;
         attribute float leafMask;
@@ -34,7 +33,7 @@ export function marketTreeInk(pixels, windShader = '', windUniforms = {}) {
         float depth = -mv.z;
         float fade = 1. - smoothstep(13., 24., depth);
         float worldPerPixel = 2. * depth / (projectionMatrix[1][1] * uHeight);
-        mv.xy += viewNormal.xy * worldPerPixel * uPixels * fade;
+        mv.xy += viewNormal.xy * worldPerPixel * fade;
         vec4 clip = projectionMatrix * mv;
         // Push only depth, preserving the projected position at oblique angles.
         vec4 behind = projectionMatrix * vec4(mv.xyz - vec3(0., 0., .12), 1.);
@@ -53,5 +52,4 @@ export function marketTreeInk(pixels, windShader = '', windUniforms = {}) {
   return material
 }
 
-export const matureTreeInk = marketTreeInk(1)
-export const smallTreeInk = marketTreeInk(.75)
+export const matureTreeInk = marketTreeInk()
