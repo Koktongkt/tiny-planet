@@ -842,6 +842,9 @@ const ZVIEWS = {
 const DETAIL = OLD_WORLD ? { look: [-0.3, 0.45], cam: [-2.3, 1.7] } : { look: [-0.6, -0.5], cam: [1.4, -2.4] }
 const CAMD = q.has('camd') ? +q.get('camd') : 1
 const gate = SLOTS.gate
+const entranceView = (distance, ch) => ({...ZVIEWS.square, cam:squareSpot(distance,gate.b), ch})
+const raisedEntrance = entranceView(5.9,6.5)
+const highEntrance = entranceView(4.65,8.6)
 const gateRight = new THREE.Vector3().crossVectors(gate.n, gate.fwd).normalize()
 function Rig() {
   const entry = useRef({ previous: null, armed: false, remaining: 0 })
@@ -870,7 +873,7 @@ function Rig() {
       if (!near || lane > .73 || depth < -.55 || depth > .7) state.remaining = 0
       if (state.remaining > 0) {
         state.remaining -= dt
-        const view = ZVIEWS.square, ease = 1 - Math.exp(-dt * 3.8)
+        const view = G.s.settings?.highMarketView ? highEntrance : raisedEntrance, ease = 1 - Math.exp(-dt * 3.8)
         goal.copy(view.cam).multiplyScalar(R + height(view.cam) + view.ch).applyMatrix4(g.matrixWorld)
         camera.position.lerp(goal, ease)
         camera.up.lerp(_u.copy(view.cam).transformDirection(g.matrixWorld), ease).normalize()

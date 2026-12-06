@@ -57,7 +57,7 @@ export function GateDelivery(){
   const body=useMemo(trolley,[]), rim=useMemo(wheel,[])
   const otherRim=useMemo(()=>rim.clone(),[rim])
   const cart=useMemo(()=>({
-    n:studioSpot(1.7,1.97),f:studioFacing(1.7,1.97,.18),spin:0,
+    n:studioSpot(1.47,2.16),f:studioFacing(1.47,2.16,.18),spin:0,
     next:new Vector3(),lastHeading:new Vector3()
   }),[])
   useEffect(()=>{
