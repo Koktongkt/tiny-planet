@@ -1,3 +1,4 @@
+/* global Image, document */
 import * as T from 'three'
 import {riverDir,riverHalf} from '../src/world/river.js'
 
