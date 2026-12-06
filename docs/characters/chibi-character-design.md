@@ -1226,3 +1226,27 @@ Studio only: the game still draws the old `toddler` until KT approves.
 - Still differs from the sheet: the sheet's cap is a little smaller with a taller dome and fainter scales; its hair is
   fuller and wavier at the sides and back; the back pockets there sit lower and are larger; the boots there are a
   little taller.
+
+## Momo — pass 2 (KT: cap too big and covering too much of the head; fix the fringe; face not rounded enough, trace it; thinner pants cuffs; hands slightly longer and closer to the body)
+
+Sheet / pass 1 / pass 2, head: [`ref/momo-pass2-head.jpg`](ref/momo-pass2-head.jpg). Turnaround against the sheet:
+[`ref/momo-pass2-vs-sheet.jpg`](ref/momo-pass2-vs-sheet.jpg).
+
+![Momo pass 2 head](ref/momo-pass2-head.jpg)
+
+- **Face, traced from the sheet's front view** against the eye spacing E (centre to centre): face width 2.05 E at the
+  eyes, 1.92 E at the mouth, 1.35 E at 0.64 E below the eye line; chin 0.75 E below the eyes, mouth 0.45 E, brows 0.51 E
+  above. Pass 1 had the template's face widths, but its eyes sat 18% too close together and its mouth and chin too high.
+  Pass 2: `eyeDx .0040`, `eyeS 1.28`, `browDy .0015`, mouth down `.0060` and bigger (`mouthW 1.42`, `mouthH 1.40`), blush
+  out and down (`blushAt { dx .004, dy -.002, dr 1.15 }`); his own jaw ellipsoid `[0, -.029, .012, .052, .033, .036, .018]`
+  (template `[0, -.026, .012, .050, .0295, .035, .016]`): rounder, and it reaches lower to a broad round chin. The face decal
+  covers down to `fy0 -.058` for the lower mouth.
+- **Cap**: about 10% smaller (rim outer r .0752, was .0830; dome .0726 tall, was .0866), shallower, and it sits higher
+  and further back (`CAP_POS [0, .0255, -.009]`, tilt -0.31), so the fringe and the sides of his hair show as on the sheet.
+- **Fringe**: the sheet's big clumps. A centre clump falls lowest, between the brows; the clumps either side end at the
+  brows; the temple locks sweep down past the outer brows. Fuller locks (bulge .008-.011, `front .016`), and `tipPow .85`
+  gives pointed tips with full rounded clump bodies (pass 1's 1.3, and 1.6 tried here, read as a sawtooth). The side hair
+  flares more (`fl .09`), with two flicks out over each ear.
+- **Cuffs**: the band is 0.0136 tall (was 0.023) and stands out less (r .0282, was .0295).
+- **Arms**: `arm 1.13` (was 1.02), `armA .34` (was .46, closer to the body), `hand 1.22`. Walk checked: no clipping.
+- Height unchanged: 0.90 of Hana in the lineup. Studio 22 draw calls. Build and 546 unit tests pass.
