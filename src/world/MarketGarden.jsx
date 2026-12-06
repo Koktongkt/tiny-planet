@@ -1,3 +1,4 @@
+import {GateDelivery} from './GateDelivery.jsx'
 import {useMemo, useRef} from 'react'
 import {useFrame} from '@react-three/fiber'
 import * as THREE from 'three'
@@ -76,6 +77,7 @@ export function MarketGarden() {
     cloth.current.scale.set(1,.62+.38*air,.76+.24*air)
   })
   return <group name="market-garden">
+    <GateDelivery/>
     <Basis n={studioSpot(...APRICOT)} fwd={studioFacing(...APRICOT,0)}><primitive object={tree}/></Basis>
     {patches.map(([x,z],i)=><Basis key={x} n={studioSpot(x,z)} fwd={studioFacing(x,z,i)}><primitive object={beds[i]}/></Basis>)}
     <Basis n={SLOTS.oharu.n} fwd={SLOTS.oharu.fwd} lift={.012}><group scale={HOME_S*SLOTS.oharu.scale}>
