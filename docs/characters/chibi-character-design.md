@@ -1357,3 +1357,35 @@ Walk: [`ref/momo-anim1-walk.jpg`](ref/momo-anim1-walk.jpg).
   - The hops read small from the front.
   - The acorn is hidden between his hands in the nap.
 - Build and 546 unit tests pass.
+
+## Momo — trips to the village square (routine)
+
+KT: he should come to the village square sometimes and spend time with the villagers there, with his big sister
+following him (she keeps her old design for now).
+
+- **When:** every other in-game day (`G.s.day % 2 === 1`), during the 'day' period, his plan swaps to `marketVisit`. The
+  other days and the other periods keep the old giant-tree plan: play, nap, snack, sleep.
+- **What he does there** (`src/npc/routines.js`), in a loop:
+  - looks at the bread at Kiko's stall (20 s)
+  - plays by the well (22 s), where his playful and curious moves run because 'play' is one of his rest acts
+  - looks at the seedlings at Grandma Fuku's stall (20 s)
+  - looks at the noodles at Daikichi's cart (20 s)
+  - plays by the well again (16 s)
+- **Talking with the villagers:**
+  - At each stall the shopkeeper pairs up with him (`npc/marketCompany.js`): they turn to each other and take turns
+    chatting.
+  - 'toddler' is now a market visitor, so when a shopkeeper is busy he can chat with Hana, Tanabe, Ishikawa or Hoshino
+    if one is close.
+  - He also waves at villagers he passes.
+- **His sister follows him:** big sister Natsu's pace entry has `follow: 'toddler'`. When he sets off for the square
+  (`npc.trip`), she:
+  - walks after him round the market's stalls and fences (the same route-finder as the others)
+  - stops about a third of a unit short of him
+  - turns to watch him ('look'), and follows from stall to stall
+  - when his trip ends, walks back to her spot by the tree and paces again
+  - She is not a market visitor, so she never takes a shopkeeper's turn from him.
+- **The walk:** the square is on the far side of the planet from the giant tree, about 26 units, roughly 1.5 minutes of
+  walking each way out of a 20-minute 'day' period.
+- **Debug:** `?momoTrip` sends him to the square every day period.
+- **Checked:** in the game, she reached him and then stayed 0.33 units behind him through every stop. A unit test
+  covers his stall pairing.

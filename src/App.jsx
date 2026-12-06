@@ -51,6 +51,7 @@ const chibiCook = (w) => CHIBI && w.cfg.name === 'cook'
 const ChibiTanabe = lazy(() => import('./art/chibi/ChibiTanabe.jsx').then(m => ({ default: m.ChibiTanabe })))
 const chibiPostman = (w) => CHIBI && w.cfg.name === 'postman'
 const COOK_STOP = q.get('cookStop')
+const MOMO_TRIP = q.has('momoTrip') // debug: Momo spends every day period in the square (his sister follows)
 const TANABE_BREAK = q.has('tanabeBreak') // debug: the postman goes for his bench break at once, wherever he is
 import { CAST_SCALE } from './art/chibi/castScale.js' // how big each villager is drawn (KT)
 import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, indoorReadyStages, fastBootOn } from './boot.js'
@@ -536,6 +537,20 @@ function Walker({ w, i }) {
           const visit=TANABE_BREAK ? null : TANABE_STOPS[(L.stopNumber ?? 0)%TANABE_STOPS.length]
           L.stopNumber=(L.stopNumber ?? 0)+1
           L.brkCD = 220 + Math.random() * 140; L.brk = { ph: 'go', visit, seat: visit?.n ?? BREAK_SEAT, left: visit?.dur ?? (22 + Math.random() * 8), from: n.clone() }; L.cur = n.clone(); L.curF.copy(fwd); L.route = null } }
+    } else if (w.mode === 'pace' && w.follow && !OLD_WORLD && (L.fol || NPCS.find(o => o.key === w.follow)?.trip)) {
+      // Natsu goes with Momo on his trips to the square: she walks his way (round the stalls and fences, npc/route.js),
+      // stops a few steps short of him and watches him; when he heads home she walks back to her spot and paces again
+      const lead = NPCS.find(o => o.key === w.follow)
+      if (!L.fol) { L.fol = true; L.cur = (npc.n || w.n).clone().normalize(); L.curF.copy(w.tan); L.route = null; L.rTo = null }
+      const going = !!lead?.trip && !!lead.n, home = _tw.copy(w.n).addScaledVector(w.tan, Math.sin(L.pc + i) * w.range / R).normalize()
+      const target = going ? lead.n : home
+      if (!L.rTo || L.rTo.angleTo(target) * R > 0.25) { L.rTo = target.clone(); L.route = routeVillager(L.cur, L.rTo) }
+      while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift()
+      const goal = L.route[0], left = L.cur.angleTo(target) * R, stopAt = going ? 0.34 : 0.012, d = L.cur.angleTo(goal) * R
+      if (left > stopAt && d > 0.004 && !talking && !greetHold) { const dv = _wx.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, 0.27 * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)) }
+      else if (going) { act = 'look'; L.face.copy(lead.n).sub(L.cur); L.face.addScaledVector(L.cur, -L.face.dot(L.cur)); if (L.face.lengthSq() > 1e-12) L.curF.lerp(L.face.normalize(), Math.min(1, dt * 3)) } // keeping an eye on him
+      else L.fol = false // home: back to pacing next frame
+      n = _wn.copy(L.cur); fwd = _wf.copy(L.curF)
     } else if (w.mode === 'pace') {
       const wk = w.work, working = !!wk && wk.periods.includes(per) && ((t + i * 3.3) % (wk.on + wk.off)) < wk.on
       const spd = talking || working ? 0 : (w.speeds?.[per] ?? (per === 'night' ? 0.55 : per === 'evening' ? 0.8 : 1))
@@ -543,7 +558,8 @@ function Walker({ w, i }) {
       n = _wn.copy(w.n).addScaledVector(w.tan, s_ * w.range / R).normalize(); fwd = _wf.copy(w.tan).multiplyScalar(c >= 0 ? 1 : -1); mv = spd > 0 ? ss(0.12, 0.35, Math.abs(c)) : 0
       if (working) act = wk.act; else if (w.carry && mv > 0.2) act = 'carry'
     } else if (w.mode === 'anchor') { // walk to this period's spot, then do the activity there
-      const visiting = w.marketVisit && !OLD_WORLD && per === 'day' && (G.s.day % 3 === 0)
+      const visiting = w.marketVisit && !OLD_WORLD && per === 'day' && (MOMO_TRIP && w.key === 'toddler' || G.s.day % (w.visitEvery ?? 3) === (w.visitOn ?? 0))
+      npc.trip = !!visiting
       const pe = visiting ? w.marketVisit : w.plan[per]; let pl = pe
       if (Array.isArray(pe)) { const tot = pe.reduce((s, x) => s + (x.dur || 20), 0); let u = (t + i * 5.3) % tot; for (const x of pe) { u -= (x.dur || 20); if (u < 0) { pl = x; break } } }
       if (COOK_STOP && chibiCook(w)) pl = [pe].flat().find(x => x.stage === COOK_STOP) || pl // debug: ?cookStop=cook|tout|stroll holds that stop
