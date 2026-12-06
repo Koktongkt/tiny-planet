@@ -12,8 +12,9 @@ import { houseChimneyTop } from '../props/houses/styles.js'
 import { Smoke } from '../riverProps.jsx'
 import { HOME_S } from '../home/yard.js'
 import { buildHouse } from '../props/houses/buildHouse.js'
-import { matureTreeInk, smallTreeInk } from './marketTreeInk.js'
+import { matureTreeInk } from './marketTreeInk.js'
 import { MarketDetails } from './MarketDetails.jsx'
+import { puffTreeOptions } from '../art/trees/puffTreeVariants.js'
 import { RAMP, makeProp } from '../props/kit.js'
 import '../props/items/market.js'
 
@@ -139,11 +140,11 @@ function StudioGarden(){
  if(id.startsWith('market-'))continue
  const n=studioSpot(x,z),p=place(n,.009,spinToWell({n,fwd:studioFacing(x,z,yaw)}))
  // The compact bushes use the same lighter sphere geometry on both devices.
- const mesh = makeProp(id, id === 'flowerBush' ? { ...opts, lo: true } : id==='puffTree' && [3,12].includes(opts.seed) ? {...opts, rounded:true, pal:{leaf:'#b4cf63',leaf2:'#98b050',leaf3:'#d1dc83'}} : opts)
+ const mesh = makeProp(id, id === 'flowerBush' ? { ...opts, lo: true } : id === 'puffTree' ? puffTreeOptions(opts) : opts)
  mesh.position.copy(p.pos);mesh.quaternion.copy(p.q);mesh.scale.setScalar(HOME_S*scale)
  mesh.updateMatrixWorld(true)
  for (const child of mesh.children) {
-   if (id === 'puffTree' && child.userData.outline) child.material = scale < .9 ? smallTreeInk : matureTreeInk
+   if (id === 'puffTree' && child.userData.outline) child.material = matureTreeInk
    const geo = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone()
    geo.applyMatrix4(child.matrixWorld)
    const key = [Math.floor(x / 2), Math.floor(z / 2), child.material.uuid, child.renderOrder, Object.keys(geo.attributes).sort().join(',')].join(':')
