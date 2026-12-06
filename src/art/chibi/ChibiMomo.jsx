@@ -77,7 +77,9 @@ const HAIR_GEO = hairGeo()
 // pass 4 (KT: the cap doesn't wrap the head): a beanie, not a lid. The dome rises nearly straight up from the rim, as
 // wide as the rim's top, before it rounds over, so the cap reads as one piece pulled down over the head (pass 2-3: the
 // dome narrowed straight away above a wider rim, a ledge that looked like a lid resting on the hair).
-const RIM = curve([[.0640, .0010], [.0700, -.0006], [.0742, .0036], [.0754, .0095], [.0748, .0150], [.0738, .0176], [.0728, .0182]], 18)
+// pass 6 (KT: the cuff slightly thicker than the cap): the rolled band stands about .0055 proud of the dome, with a
+// rounded shoulder stepping in to the dome's base
+const RIM = curve([[.0640, .0010], [.0722, -.0010], [.0778, .0030], [.0795, .0095], [.0789, .0156], [.0764, .0188], [.0738, .0192]], 18)
 // pass 3 (KT: shorter, not so tall): the dome is 0.060 tall (pass 2 0.0726), a flatter crown
 // pass 5 (KT: pass 4 looked like a cylinder; the sheet's dome is less than a semicircle): a slice of a sphere. Base
 // radius .0738 on the rim, .052 tall, so the sphere's radius is (R^2 + H^2) / 2H = .0784 and its centre sits below the
@@ -96,7 +98,7 @@ function scales() { // the acorn scales: two families of shallow spirals crossin
   return mergeGeometries(parts)
 }
 const scaleGeo = scales()
-const rimSeam = new THREE.TorusGeometry(.0731, .0010, 6, 72).rotateX(Math.PI / 2).translate(0, .0183, 0)
+const rimSeam = new THREE.TorusGeometry(.0741, .0010, 6, 72).rotateX(Math.PI / 2).translate(0, .0191, 0)
 const stemNeck = lathe([[0, .0698], [.0056, .0698], [.0060, .0734], [.0054, .0770], [0, .0775]], 20)
 // how the cap sits: tipped back so the fringe shows under the rim in front, the rim down by the ears at the back
 const CAP_POS = [0, .0105, -.0060], CAP_TILT = -.40

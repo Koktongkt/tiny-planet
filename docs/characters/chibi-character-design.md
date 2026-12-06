@@ -1297,3 +1297,11 @@ Head from five angles (sheet first): [`ref/momo-pass5-cap.jpg`](ref/momo-pass5-c
   follows the slightly lower crown. The hidden hair shell under it is a little smaller (`RH [.0655, .064, .065]`) so
   nothing pokes through the rounder dome.
 - Build and 546 unit tests pass.
+
+## Momo — pass 6 (KT: the cap's cuff slightly thicker than the cap itself)
+
+Head from five angles (sheet first): [`ref/momo-pass6-cap.jpg`](ref/momo-pass6-cap.jpg).
+
+- The rolled rim now stands about .0055 proud of the dome (outer r .0795, was .0754 against the dome's .0738 base), with
+  a rounded shoulder stepping in to the dome, so it reads as a band round the cap as on the sheet. A .004 step was
+  tried first and was too faint at game size. Shape, fit and tilt of the dome are unchanged. Build and unit tests pass.
