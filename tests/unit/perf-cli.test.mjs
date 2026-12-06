@@ -17,16 +17,18 @@ function fixture(t) {
 
 test('startup-only gate enforces the real entry chunk without Chromium', t => {
   const { cwd, run } = fixture(t)
+  const { targetKB, failKB } = JSON.parse(fs.readFileSync(new URL('../perf/budget.json', import.meta.url))).startup
+  const oversizedBytes = (failKB + 1) * 1024
   fs.mkdirSync(path.join(cwd, 'dist/assets'), { recursive: true })
   fs.writeFileSync(path.join(cwd, 'dist/index.html'), '<script type="module" src="./assets/index-entry.js"></script>')
-  fs.writeFileSync(path.join(cwd, 'dist/assets/index-lazy.js'), randomBytes(160 * 1024))
+  fs.writeFileSync(path.join(cwd, 'dist/assets/index-lazy.js'), randomBytes(oversizedBytes))
   const entry = path.join(cwd, 'dist/assets/index-entry.js')
   fs.writeFileSync(entry, 'console.log("tiny planet")')
   assert.equal(run('--startup-only').status, 0)
-  fs.writeFileSync(entry, randomBytes(145 * 1024))
+  fs.writeFileSync(entry, randomBytes(Math.floor((targetKB + failKB) / 2) * 1024))
   assert.equal(run('--startup-only').status, 0)
   assert.equal(JSON.parse(fs.readFileSync(path.join(cwd, 'perf-report.json'))).warns.length, 1)
-  fs.writeFileSync(entry, randomBytes(160 * 1024))
+  fs.writeFileSync(entry, randomBytes(oversizedBytes))
   assert.equal(run('--startup-only').status, 1)
   assert.equal(JSON.parse(fs.readFileSync(path.join(cwd, 'perf-report.json'))).fails.length, 1)
 })
