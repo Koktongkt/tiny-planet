@@ -10,6 +10,7 @@ import { MIDFACE, MID_FADE, makeFace, makeHeadSDF } from './castFace.jsx'
 import { part, tagAW, mergeHair, makeHairMat, makeHairInk, sm, helmetGeo } from './castHair.js'
 import { MOMO_MOTION } from './motion.js'
 import { makeLife, lifeStep, lifePost } from './life.js'
+import { momoActs } from './momoActs.js'
 import { q } from '../../common.jsx'
 
 // palette (sheet swatches: dark brown, acorn brown, yellow, olive, cream)
@@ -147,9 +148,13 @@ export const MOMO = {
     seams: true, backPockets: true, button: BUTTON, bibDrop: -.012 },
   walk: { rate: 12, stride: .5, knee: .75, bounce: .012, smooth: true, land: .32, arm: .8, sway: .08, twist: .12, idle: 'contra' },
   ext: { Face, Hair: MomoHair, sleeveGeo: SLEEVE_GEO, cuffGeo: CUFF_GEO,
+    act: (a) => a === 'play', // his play spells are his own playful moves (momoActs), not the base hop and flap
     life: (B, st, dt, t, R, mem, state) => { const L = mem.life || (mem.life = makeLife(Math.random, MOMO_MOTION)); st.life = L; L.B = B; L.R = R; L.hairOff = OFF
-      if (typeof window !== 'undefined' && q.get('char') === 'momo') window.__herLife = L
-      if (!LIFE_OFF) lifeStep(L, B, st, dt, t, R, state.camera) },
+      L.keepAcorn = q.has('acorn')
+      if (typeof window !== 'undefined' && q.get('char') === 'momo') { window.__herLife = L // studio captures: __momoGreet('show' | 'boo'), __momoDo('toss', fumble)
+        window.__momoGreet = (kind) => { st.greetN = (st.greetN || 0) + 1; L.greetForce = kind }
+        window.__momoDo = (f, fumble) => { L.idle = Math.max(L.idle, 5); L.fid = f; L.fu = 0; L.fidPrev = f; L.fidN = 6; L.seenFid = f; L.spell = {}; if (f === 'toss') L.fumble = !!fumble } }
+      if (!LIFE_OFF) { lifeStep(L, B, st, dt, t, R, state.camera); momoActs(L, B, st, dt) } },
     post: (R, st, dt, t) => { if (!LIFE_OFF) lifePost(st.life, R, st, dt, t) } },
 }
 
@@ -190,12 +195,23 @@ function acorn() {
   const h = S.hdR.clone().sub(S.elR); g.position.set(h.x, h.y - .020, h.z + .010); g.rotation.set(Math.PI - .25, 0, 0)
   return g
 }
+// the bug he watches (bug fidget): a little ladybird crawling across the grass in front of him (momoActs moves it)
+function ladybug() {
+  const shell = BALL.clone().scale(.0058, .0034, .0068).translate(0, .0030, 0)
+  const head = BALL.clone().scale(.0030, .0024, .0026).translate(0, .0024, .0066)
+  const spots = [[-.0030, .0020], [.0030, .0020], [-.0034, -.0024], [.0034, -.0024]].map(([x, z]) => BALL.clone().scale(.0013, .0006, .0013).translate(x, .0060, z))
+  const line = BALL.clone().scale(.0004, .0006, .0064).translate(0, .0062, 0)
+  const g = batch([[shell, '#d8432f'], [head, '#2b2220'], ...spots.map(s => [s, '#2b2220', false]), [line, '#2b2220', false]])
+  g.name = 'momoBug'; g.visible = false; g.scale.setScalar(1.3); return g
+}
 function attachLook(root) {
   const made = []
   const add = (bone, group, shift = 0) => { if (!bone) { group.traverse(o => { if (o.isMesh) o.geometry.dispose() }); return } group.position.y += shift; bone.add(group); made.push(group) }
   const chest = root.getObjectByName('chest')
   add(chest, collar(), -(chest?.userData.rest.y ?? 0))
   add(root.getObjectByName('foR'), acorn())
+  const rb = root.getObjectByName('root')
+  if (rb?.parent) { const fly = acorn(); fly.name = 'momoAcornFly'; fly.position.set(0, 0, 0); fly.rotation.set(0, 0, 0); fly.scale.setScalar(1.0); /* the hand one sits under his scaled arm bones */ fly.visible = false; add(rb.parent, fly); add(rb.parent, ladybug()) }
   return () => made.forEach(g => { g.removeFromParent(); g.traverse(o => { if (o.isMesh) o.geometry.dispose() }) })
 }
 export function ChibiMomo({ st, scale = .8, res = 52 }) {

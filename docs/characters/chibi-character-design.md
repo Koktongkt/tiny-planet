@@ -1305,3 +1305,55 @@ Head from five angles (sheet first): [`ref/momo-pass6-cap.jpg`](ref/momo-pass6-c
 - The rolled rim now stands about .0055 proud of the dome (outer r .0795, was .0754 against the dome's .0738 base), with
   a rounded shoulder stepping in to the dome, so it reads as a band round the cap as on the sheet. A .004 step was
   tried first and was too faint at game size. Shape, fit and tilt of the dome are unchanged. Build and unit tests pass.
+
+## Momo — animation pass 1 (KT: playful, mischievous and curious; chose the Curious, Playful and Player sets)
+
+His moves live in `src/art/chibi/momoActs.js`, run after the shared life layer (as `hanaActs.js` is for Hana); his
+profile is `MOMO_MOTION` in `motion.js`. Studio: `?view=charstudio&dev=chibi-drafts&char=momo&t=day&enter&life`, then
+`window.__momoDo('bug' | 'inspect' | 'poke' | 'toss' | 'airplane' | 'hops')`, `window.__momoDo('toss', true)` for the
+fumble, `window.__momoGreet('show' | 'boo')`, and `&act=nap&dur=60` for the nap.
+
+Curious and the toss: [`ref/momo-anim1-curious-toss.jpg`](ref/momo-anim1-curious-toss.jpg). Playful and the greeting:
+[`ref/momo-anim1-play-greet.jpg`](ref/momo-anim1-play-greet.jpg). Nap: [`ref/momo-anim1-nap.jpg`](ref/momo-anim1-nap.jpg).
+Walk: [`ref/momo-anim1-walk.jpg`](ref/momo-anim1-walk.jpg).
+
+![Momo curious and toss](ref/momo-anim1-curious-toss.jpg)
+
+- **Curious**
+  - **bug** (6 s): a ladybird crawls across the grass in front of him. He squats with his hands on his knees, follows
+    it with his head and eyes, then points at it, delighted.
+  - **inspect** (5.2 s): the acorn comes out of his pocket. He peers at it up by his eye (squinting), shakes it by his
+    ear to listen, then holds it up, beaming.
+  - **poke** (4.2 s): squats, gives the grass three little pokes, then stands and dusts his hands (clap clap).
+- **Playful**
+  - **toss** (3.6 s): throws the acorn up over his head and catches it, with a pleased hop. About one time in three he
+    fumbles it: the acorn bounces into the grass, he gasps, scrambles down for it and holds it up, relieved.
+  - **airplane** (4.8 s): arms out like wings, he runs a small loop, banking into the turn, and lands back where he
+    started.
+  - **hops** (3.8 s): two frog hops forward from a crouch, arms flung up, then he shuffles back.
+  - airplane and hops happen at most once per idle spell; a second roll becomes a toss, so the big moves stay rare.
+- **The player** (`st.greetN`): half the time **show** (up on his toes, the acorn held high, the other fist bouncing);
+  half the time **boo** (crouches behind his hands, peeks, then springs up arms wide and giggles).
+- **Walk**: a quicker, more eager toddle (skips every 6–13 s instead of 8–18 s). His head bobs with his steps. Now and
+  then he glances aside at the ground, curious.
+- **Nap** (`st.act 'nap'`, the toddler routine's nap): curled up on his side in the grass, holding his acorn, breathing
+  slowly. It replaces the base seated nap.
+- **Play** (`st.act 'play'`, the routine's play spells): the base hop-and-flap is switched off for him (`ext.act`), and
+  'play' is a rest act, so his own playful and curious moves run there instead.
+- **Rig notes**
+  - The rig never resets the root's yaw, roll or x/z offset, so the airplane loop, the hops and the nap apply only the
+    change each frame (as Hana's twirl does).
+  - The root pivots at his feet, so the nap slides him back by his height to lie where he sat.
+  - A bow hides his face under the cap, so the squats bend the knees and the eyes do the looking down.
+- **Props**
+  - The hand acorn (`momoAcorn`) grows in and out with each move (`&acorn` keeps it out for review shots).
+  - A free acorn (`momoAcornFly`) and the ladybird (`momoBug`) hang off the root's parent, hidden when not in use.
+  - Each is one batched mesh plus ink.
+- Sets:
+  - day: mostly his own moves plus look, tiptoe and pebble
+  - rain, night, hungry, indoor and stove: inspect in place of her satchel and peek
+- **Known for the next pass**
+  - At full wing spread the overalls stretch into the armpits (skin weights).
+  - The hops read small from the front.
+  - The acorn is hidden between his hands in the nap.
+- Build and 546 unit tests pass.
