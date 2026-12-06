@@ -29,6 +29,11 @@ function parts(notes) {
     o.push(P('box','#86593c',[side*.198,.18,0],[.022,.10,.026],[0,0,-side*.64]))
     o.push(P('box','#e6ba78',[side*.244,.14,.001],[.039,.014,.042]))
   }
+  // A fine walnut reveal around the cork reads even at mobile detail.
+  for (const side of [-1, 1]) {
+    o.push(P('box', '#78583e', [side * (W / 2 - .006), by, .015], [.006, bh - .012, .003]))
+    o.push(P('box', '#78583e', [0, by + side * (bh / 2 - .006), .015], [W - .012, .006, .003]))
+  }
   // pinned notes (0..4)
   const slots = [[-0.14, 0.02, -0.07], [0.0, 0.035, 0.05], [0.14, 0.01, -0.04], [-0.06, -0.075, 0.08], [0.11, -0.08, 0.1]]
   for (let k = 0; k < Math.min(5, notes); k++) { const [x, y, r] = slots[k]; o.push(P('box', NOTE_C[k % 4], [x, by + y, 0.017], [0.1, 0.11, 0.004], [0, 0, r]))

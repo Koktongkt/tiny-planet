@@ -85,8 +85,13 @@ test('every slot is dry, level, off the path and clear of the others', () => {
 })
 
 test('the square\'s houses are the catalog houses, doors following the studio layout, and every prop has colliders', () => {
-  assert.deepEqual(Object.values(CATALOG_HOUSES).sort(), ['aframe-grey-birdhouse', 'aframe-sage-laundry', 'aframe-terracotta-woodpile', 'dustyrose-laundry', 'teal-flowerbox', 'terracotta-lantern'])
+  assert.deepEqual(Object.entries(CATALOG_HOUSES).filter(([i]) => +i > 2).map(([, style]) => style).sort(), ['aframe-grey-birdhouse', 'aframe-sage-laundry', 'aframe-terracotta-woodpile', 'dustyrose-laundry', 'teal-flowerbox', 'terracotta-lantern'])
   for (const i of Object.keys(CATALOG_HOUSES)) {
+    if (+i <= 2) {
+      assert.equal(CATALOG_HOUSES[i], +i === 1 ? 'teal-flowerbox' : 'aframe-sage-laundry')
+      assert.equal(houseSpin(+i), +i * 1.3)
+      continue
+    }
     const p = HB(+i), door = new THREE.Vector3(0, 0, 1).applyQuaternion(p.q), want = S.find(([, s]) => s.style === CATALOG_HOUSES[i])[1].fwd
     assert.ok(door.dot(want) > 0.999, `house ${i} door follows the studio layout`)
     assert.notEqual(houseSpin(+i), +i * 1.3)

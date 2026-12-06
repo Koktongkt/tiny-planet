@@ -189,7 +189,7 @@ async function tea() {
 }
 async function read() {
   if (!await begin('read', 6, 'read')) return
-  placeAt(READ_STAND[0], READ_STAND[1], STOOL.face); pose({ x: STOOL.x + STOOL_DIR[0] * 0.02, z: STOOL.z + STOOL_DIR[1] * 0.02, y: STOOL.h - 0.085, yaw: STOOL.face, rate: 5 }); A.book = 1
+  placeAt(READ_STAND[0], READ_STAND[1], STOOL.face); pose({ x: STOOL.x + STOOL_DIR[0] * 0.02, z: STOOL.z + STOOL_DIR[1] * 0.02, y: STOOL.h - 0.085, seatTop: STOOL.h, yaw: STOOL.face, rate: 5 }); A.book = 1
   const T_ = ['"The Moving Castle" — you lose yourself for a few pages.', 'A field guide to mushrooms. You learn which ones glow.', 'An old book of sea stories. The harbour feels closer.', 'A cookbook: "rice, fish, a pinch of salt and patience."', 'Poems about the wind. Mochi pretends not to listen.']
   toast(T_[Math.floor(Math.random() * T_.length)], 'book', 3600)
   await wait(5600); A.book = 0; end()
@@ -246,7 +246,7 @@ const STOVE = LAYOUT.stove, STOVE_FIRE = (() => { const c = Math.cos(STOVE.yaw),
 const along = (pl, d) => { const c = Math.cos(pl.yaw), s = Math.sin(pl.yaw); return [pl.x + d * s, pl.z + d * c] } // d in front of a placed item
 const WIN = SPOTS.window, WIN_AT = polar(-112, ROOM.A)
 const pouf = (id, pl) => spot(id, [[pl.x, pl.z + 0.2], [pl.x + Math.sign(pl.x) * 0.2, pl.z + 0.1]], [pl.x, pl.z + 1], 'perch', 60,
-  { face: Math.atan2(Math.sign(pl.x) * 0.35, 1), seat: { x: pl.x, z: pl.z, y: 0.015 } })
+  { face: Math.atan2(Math.sign(pl.x) * 0.35, 1), seat: { x: pl.x, z: pl.z, y: 0.015, seatTop: .103 } })
 const IDLE_SPOTS = [
   pouf('poufL', LAYOUT.poufL), pouf('poufR', LAYOUT.poufR),
   spot('flowers', [PLANTS[2].stand, toward(PLANTS[2].x, PLANTS[2].z, 0.34)], [PLANTS[2].x, PLANTS[2].z], 'smell', 3.2),

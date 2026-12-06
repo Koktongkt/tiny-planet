@@ -245,7 +245,7 @@ const _sp = new THREE.Vector3(), _sa = new THREE.Vector3(), _sb = new THREE.Vect
 // ---------- the world + interaction loop ----------
 const wellPos = posOf(SLOTS.well.n)
 const marketSeats = [
-  { n: benchSeat(0), fwd: BENCH.fwd }, { n: bench2Seat(.17), fwd: BENCH2.fwd }
+  { n: benchSeat(0), bench: BENCH.n, fwd: BENCH.fwd }, { n: bench2Seat(.17), bench: BENCH2.n, fwd: BENCH2.fwd }
 ].map(seat => ({ ...seat, pos: posOf(seat.n) }))
 export function GameWorld() {
   const L = LAYOUT, camera = useThree(s => s.camera)

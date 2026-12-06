@@ -1,3 +1,5 @@
+import {BakeryPond} from './BakeryPond.jsx'
+import {MarketGarden} from './MarketGarden.jsx'
 import {makeBirdRig} from '../home/RoofVisitor.jsx'
 import {roofPose,stepRoofVisit,ROOF_PERCH} from '../home/roofVisit.js'
 import {T} from '../common.jsx'
@@ -110,4 +112,4 @@ function Blossoms(){
   </instancedMesh></Anchor>
 }
 
-export function MarketDetails() {return <><Blossoms/><WellRig/><TeaChime/><Feeder/></>}
+export function MarketDetails() {return <><MarketGarden/><BakeryPond/><Blossoms/><WellRig/><TeaChime/><Feeder/></>}
