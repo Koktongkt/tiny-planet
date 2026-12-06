@@ -254,7 +254,7 @@ const mixTo = (o, k, v, w) => { o.rotation[k] += (v - o.rotation[k]) * w }
 // the fishing pose (base rig, called from Character's act hook): rod held out over the water in both hands
 function fishPose(B, st, w) {
   const G = st.g || (st.g = newG()), sw = G.sitW, ph = G.ph, k = G.pd > 0 ? Math.min(1, G.pu / G.pd) : 0
-  if (sw > 0) { B.root.position.y -= SIT_DROP * sw * w; for (const s of ['L', 'R']) { mixTo(B['th' + s], 'x', -.95, sw * w); mixTo(B['th' + s], 'z', s === 'L' ? -.12 : .12, sw * w); mixTo(B['sh' + s + 'n'], 'x', .85, sw * w); mixTo(B['ft' + s], 'x', .1, sw * w) } } // knees lower and a little apart: the boots come out under the coat hem
+  if (sw > 0) { B.root.position.y += (CHAIR_POSE_Y - B.root.position.y) * sw * w; for (const s of ['L', 'R']) { mixTo(B['th' + s], 'x', -.95, sw * w); mixTo(B['th' + s], 'z', s === 'L' ? -.12 : .12, sw * w); mixTo(B['sh' + s + 'n'], 'x', .85, sw * w); mixTo(B['ft' + s], 'x', .1, sw * w) } } // knees lower and a little apart: the boots come out under the coat hem
   let uR = -.55, fR = -.95, uL = -.85, fL = -.85, lean = .04, head = .10
   if (ph === 'reel') { const crank = Math.sin(G.pu * 12), heave = sst(0, .25, k) * (1 - sst(.85, 1, k))
     uR = -.95 - .25 * heave; fR = -.75 + .28 * crank * heave; uL = -1.15 - .3 * heave; fL = -.7; lean = -.12 * heave; head = .02; st.actMood = 'strain' }
@@ -352,14 +352,14 @@ function rodDir(G, out) {
   return dirOf('wait', out).add(_tip.set(0, Math.sin(G.pu * .9) * .03, 0)).normalize()
 }
 // gear (body units, in his root frame on the ground): a folding camp chair, a tackle box, a bucket with fish
-const SEAT_Y = .072, SIT_DROP = .034 // the seat sits just under his hips when seated (hips at 0.141 - SIT_DROP)
+const SEAT_Y = .072, SEAT_THICKNESS = .010
 // a big folding camp chair: wider than his coat, with armrests and a tall backrest behind him, so it reads round him
 // when he sits (KT: the chair shows, the coat stays as it is)
 const CH = { w: .19, d: .16, back: -.118, armY: .135, backTop: .235 }
 function Chair() {
   const leg = new THREE.CylinderGeometry(.0042, .0042, SEAT_Y / Math.cos(.5), 6), post = new THREE.CylinderGeometry(.0040, .0040, CH.backTop - SEAT_Y, 6)
   const arm = new THREE.BoxGeometry(.016, .007, CH.d * .95), armPost = new THREE.CylinderGeometry(.0036, .0036, CH.armY - SEAT_Y, 6)
-  const seat = new THREE.BoxGeometry(CH.w, .010, CH.d), back = new THREE.BoxGeometry(CH.w * .94, .085, .006)
+  const seat = new THREE.BoxGeometry(CH.w, SEAT_THICKNESS, CH.d), back = new THREE.BoxGeometry(CH.w * .94, .085, .006)
   const hw = CH.w / 2 - .006, z0 = CH.back + .014
   return <>
     {[-1, 1].map(s => <React.Fragment key={s}>
@@ -478,6 +478,8 @@ const cfg = {
 }
 // his jaw dips below the painter's neck line, which tinted the lower face towards the coat: keep the whole head skin
 { const S = spec(cfg.body), r = S.headR; cfg.outfit.skinEll = [S.headC.x, S.headC.y, S.headC.z, r.x * 1.2, r.y * 1.3, r.z * 1.3] }
+const chairRig = spec(cfg.body)
+const CHAIR_POSE_Y = SEAT_Y + SEAT_THICKNESS / 2 - (chairRig.hipY - chairRig.lr[0])
 export function ChibiGonta({ st, scale = .8, res = 52 }) {
   if (typeof window !== 'undefined' && !window.__gontaGift) window.__gontaGift = () => { window.__gontaGiftT = performance.now() }
   return <group><Character cfg={cfg} st={st} scale={scale} res={res} /><GontaGear st={st} k={.89 * scale} /></group>

@@ -148,7 +148,7 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
   const hi = W.findIndex(x => x.cfg.name === 'basket girl'); if (hi >= 0) W[hi] = { cfg: W[hi].cfg, key: W[hi].key, mode: 'anchor', plan: hanaPlan() }
   const [gma, gpa, bak] = by('square')
   const front = BENCH.n.clone().addScaledVector(BENCH.fwd, 1).normalize() // a point in front of the bench
-  const seat = (x, extra) => A(benchSeat(x), front, 'sit', extra)
+  const seat = (x, extra) => A(benchSeat(x), front, 'sit', { ...extra, bench: BENCH.n, snap: true })
   const seedStall = SLOTS.fuku
   const counter = slotPoint(seedStall, .08, .72)
   const seedlings = slotPoint(seedStall, -.57, .53)

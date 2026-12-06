@@ -66,6 +66,7 @@ export function studioFacing(x,z,yaw){
  const n=studioSpot(x,z), target=studioSpot(x+.01*Math.sin(yaw),z+.01*Math.cos(yaw))
  return target.addScaledVector(n,-target.dot(n)).normalize()
 }
+export const APRICOT = [-3.16,.69]
 const lights=['lamp1','lamp3','lamp4']
 
 function relocate(s,x,z,yaw){
@@ -83,7 +84,7 @@ for(const p of studio.props){
 for(const [id,x,z,yaw] of studio.homes) relocate(Object.values(SLOTS).find(s=>s.style===id),x,z,yaw)
 relocate(SLOTS.bench,-2.4,.67,.9)
 relocate(SLOTS.bench2,3.26,.69,-1.82)
-relocate(SLOTS.board,-.94,2.47,.18)
+relocate(SLOTS.board,-.94,2.47,Math.PI / 2)
 for (const s of Object.values(SLOTS)) {
   if (s.kind === 'stall') {
     s.scale *= 0.76
@@ -167,6 +168,7 @@ export function marketObstacles() {
     .map(p => make(studioSpot(p.x,p.z), studioFacing(p.x,p.z,p.yaw),
       p.id === 'fence' ? p.opts.len * .625 + .035 : .12 * p.scale,
       p.id === 'fence' ? .045 : .12 * p.scale))
+  scenery.push(make(studioSpot(...APRICOT), studioFacing(...APRICOT,0), .082, .082))
   const fixtures = Object.values(SLOTS).flatMap(s => {
     if (s.kind === 'house') return [make(s.n,s.fwd,.52,.52)]
     if (!s.prop) return []

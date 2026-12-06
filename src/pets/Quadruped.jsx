@@ -115,12 +115,12 @@ export function Quadruped({ cfg, st }) {
     if (R_.curl) { // Shiba: the curled ring sways with the wag, sinks a little when low-spirited
       R_.curl.rotation.set(-0.35 * (1 - Math.min(1, p.tailUp)) + 0.35 * lie, lo ? lo.S.tail.x * 0.6 : 0, Math.sin(t * wf) * wag * 0.22 + p.curl * 0.3); R_.curl.position.x = Math.sin(t * wf) * wag * 0.006 }
     if (R_.hearts) R_.hearts.visible = false
-    if (R_.shadow) { R_.shadow.visible = !st.ride; const k = 1 / (1 + p.hop * 9); R_.shadow.scale.set(k * (1 + 0.25 * lie), 1, k) }
+    if (R_.shadow) { R_.shadow.visible = !st.ride && !st.hideGroundShadow; const k = 1 / (1 + p.hop * 9); R_.shadow.scale.set(k * (1 + 0.25 * lie), 1, k) }
   })
   const seg = c.tail.seg, tailChain = (i) => i >= c.tail.n ? null : <group ref={set('t' + i)} position={[0, 0, i === 0 ? 0 : -seg]}>
     {!c.tail.tube && <Part mat={i >= c.tail.n - (c.tail.tip ?? 0) ? M.tip || M.belly : c.tail.rings && i % 2 ? M.dark : M.main} pos={[0, 0, -seg * 0.5]} scl={[c.tail.r * (1 - i * c.tail.taper), c.tail.r * (1 - i * c.tail.taper), seg * 0.64]} />}{tailChain(i + 1)}</group>
   return <group ref={lodRoot}>
-    <group ref={set('shadow')}><mesh geometry={SHADOW.geo} material={SHADOW.mat} scale={[bw * 3.2, 1, bl * 2.7]} position={[0, 0.002, 0]} renderOrder={1} /></group>
+    <group ref={set('shadow')} visible={!st.hideGroundShadow}><mesh geometry={SHADOW.geo} material={SHADOW.mat} scale={[bw * 3.2, 1, bl * 2.7]} position={[0, 0.002, 0]} renderOrder={1} /></group>
     <group ref={set('body')}>
       {species === 'dog' ? <DogBody c={c} M={M} set={set} legs={legs} /> : <CatBody c={c} M={M} set={set} legs={legs} />}
       {species === 'dog'

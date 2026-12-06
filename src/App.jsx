@@ -1,4 +1,4 @@
-import {leaveMarketSeat, MARKET_SEATED_ROOT, MARKET_SEATED_FORWARD} from './world/marketSeat.js'
+import {leaveMarketSeat, MARKET_SEAT_TOP, MARKET_SEATED_ROOT, MARKET_SEATED_FORWARD} from './world/marketSeat.js'
 import * as THREE from 'three'
 import { ACT, tickAct, actLocked } from './act.js'
 import React, { useMemo, useRef, useEffect, useState, lazy, Suspense } from 'react'
@@ -7,7 +7,7 @@ import { Canvas, useFrame, useThree, advance, _roots, events } from '@react-thre
 import { Outlines, PerformanceMonitor } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette, Noise, HueSaturation, BrightnessContrast } from '@react-three/postprocessing'
 import { BlendFunction } from 'postprocessing'
-import { R, K, WS, DENS, height, rnd, dir, place, randDir, pathDir, streamDir, distToCurve, toonRamp, wind, windify, ZONES, zv, around, LAKE_W, BRIDGES, BL, bridgeLift, onBridge, onBridgeDeck, JUMPS, streamNear, streamHalf, waterAt, seaDepth, RIVER_HALF, JUMP_HALF, streamDist, underWater } from './world.js'
+import { R, K, WS, DENS, height, rnd, dir, place, randDir, pathDir, streamDir, distToCurve, toonRamp, wind, windify, ZONES, zv, around, LAKE_W, BRIDGES, BL, bridgeLift, onBridge, onBridgeDeck, JUMPS, streamNear, streamHalf, seaDepth, RIVER_HALF, JUMP_HALF, streamDist, underWater } from './world.js'
 import { PEOPLE } from './peopleData.js'
 const PersonLazy = lazy(() => import('./people.jsx').then(m => ({ default: m.Person })))
 import { GhibliPerson, Character } from './GhibliPerson.jsx'
@@ -57,12 +57,13 @@ import { CAST_SCALE } from './art/chibi/castScale.js' // how big each villager i
 import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, indoorReadyStages, fastBootOn } from './boot.js'
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase, zoomRef, zoomActive, cameraInput } from './camInput.js'
+import { ROOM } from './home/state.js'
 import { HOME, HomeLayer, HomeOverlay, setupHome } from './home/index.jsx'
 import { CAT } from './pets/catState.js'
 // Gather & Craft is fetched after the first frame; until then these are inert stubs.
 let ropeLift = () => 0, ropePass = () => false, gameBlocksKeys = () => false
 const GM = { W: null, U: null }
-import { newDay, G, toast } from './game/store.js'
+import { newDay, G } from './game/store.js'
 import { railDir, TRESTLE } from './world/railway.js'
 import { Zones, zoneBusy, zoneWet, ZONE_COLLIDERS, CAMPHORS, zoneColour, rockify, rockAt, HARBOUR_HOUSES, HARBOUR_SPINS, MILL_FIELD, Zc, LAKE_DOCK_B, Cull } from './zones.jsx'
 import { hullMirror, inkFadeEntry } from './hull.js'
@@ -74,7 +75,9 @@ import { fxPasses, nightFromPhase } from './fx.js'
 import { paceFrame, stampActive } from './framePace.js'
 import { butterflyAngle, butterflyFrame } from './butterflies.js'
 import { VILLAGE, MILLS, HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, STAIR, CATALOG_HOUSES, houseSpin } from './world/village.js'
-import { SQUARE_C, SQUARE_R, MARKET_LANDSCAPE_R, SLOTS, inSquare, squareEdge, marketObstacles, slotColliders, slotPoint, onSlot, spot as squareSpot } from './world/square.js'
+import {entersWater} from './world/playerWater.js'
+import {openPondInGround} from './world/bakeryPondSite.js'
+import { SQUARE_C, SQUARE_R, MARKET_LANDSCAPE_R, SLOTS, inSquare, squareEdge, marketObstacles, slotColliders, slotPoint, onSlot, studioSpot, spot as squareSpot } from './world/square.js'
 import { OLD_WORLD } from './world/flag.js'
 import { useLook } from './world/useLook.js'
 import { SHORE_FINE } from './world/shoreSetting.js'
@@ -126,7 +129,7 @@ const _wx = new THREE.Vector3(), _wy = new THREE.Vector3(), _wz = new THREE.Vect
 let WORN = null
 function wornAt(v) {
   if (!WORN) { WORN = []; const pts = []; for (let i = 0; i < 600; i++) pts.push(pathDir(i / 600 * Math.PI * 2).normalize())
-    HOUSES.forEach((h, i) => { if (CATALOG_HOUSES[i]) return; const a = onHouse(i, 0, 0.42); let best = pts[0]; for (const p of pts) if (p.distanceTo(a) < best.distanceTo(a)) best = p; if (best.angleTo(a) * R < 2.2) WORN.push([a, best]) })
+    HOUSES.forEach((h, i) => { if (i > 2 && CATALOG_HOUSES[i]) return; const a = onHouse(i, 0, 0.42); let best = pts[0]; for (const p of pts) if (p.distanceTo(a) < best.distanceTo(a)) best = p; if (best.angleTo(a) * R < 2.2) WORN.push([a, best]) })
     if (!OLD_WORLD) WORN.push([SLOTS.gate.n, SLOTS.bus.n])
   }
   let w = 0; const nz = 0.75 + 0.25 * Math.sin(v.x * 140 + v.y * 60) * Math.sin(v.z * 120)
@@ -171,7 +174,7 @@ function ShapedGround() {
   useEffect(() => () => coarse?.forEach(g => g.dispose()), [coarse])
   useEffect(() => () => fine?.forEach(g => g.dispose()), [fine])
   useEffect(() => { if (L && (fine || !SHORE_FINE)) { window.__groundReady = true; bootStage('ground', 1) } }, [L, fine])
-  const mat = useMemo(() => inkRim(paint(new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: WARM_RAMP }), 0.06, true, 1.6)), [])
+  const mat = useMemo(() => openPondInGround(inkRim(paint(new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: WARM_RAMP }), 0.06, true, 1.6))), [])
   return <>{chunks?.map((g, i) => <mesh key={i} geometry={g} material={mat} />)}</>
 }
 function LegacyGround() {
@@ -510,6 +513,7 @@ function Walker({ w, i }) {
     const t = wind.time.value; st.t = t; npc.obj = ref.current; npc.ready = ready
     const per = periodAt(rot.a), talking = !!w.talking
     npc.visitHost=null
+    let bench = null
     let n, fwd, mv = 1, act = null
     if (TANABE_BREAK && chibiPostman(w) && !L.dbg) { L.dbg = 1; window.__tanabeL = L; let bd = 9, ba = 0; for (let k = 0; k < 720; k++) { const a = k / 720 * Math.PI * 2, d = pathDir(a).angleTo(BREAK_SEAT); if (d < bd) { bd = d; ba = a } } L.clk = (ba - w.t0 - 0.25 * Math.sign(w.sp)) / w.sp } // debug: start his round just short of the square
     // Pause locomotion for greetings, including the postman's bow.
@@ -521,7 +525,7 @@ function Walker({ w, i }) {
       if (B_.ph !== 'stop' && (talking || greetHold)) mv = 0 // stopped on the way (a chat, a bow): wait where he is
       else if (B_.ph !== 'stop' && d > 0.012) { const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, 0.3 * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)); mv = d > 0.12 ? 1 : 0.5 }
       else if (B_.ph === 'go') { B_.ph = 'stop'; L.cur.copy(B_.seat); L.route = null }
-      else if (B_.ph === 'stop') { mv = 0; act = B_.visit ? 'look' : 'sit'; npc.visitHost=B_.visit?.host; if (!talking) B_.left -= dt; L.face.copy(B_.visit?.at ?? BENCH2_FRONT).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)); if (B_.left <= 0) { B_.ph = 'back'; L.route = null } }
+      else if (B_.ph === 'stop') { mv = 0; act = B_.visit ? 'look' : 'sit'; bench = B_.visit ? null : SLOTS.bench2.n; npc.visitHost=B_.visit?.host; if (!talking) B_.left -= dt; L.face.copy(B_.visit?.at ?? BENCH2_FRONT).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)); if (B_.left <= 0) { B_.ph = 'back'; L.route = null } }
       else L.brk = null // back on his round: the path step takes over next frame
       if (talking) mv = 0
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.rate = 1
@@ -573,7 +577,7 @@ function Walker({ w, i }) {
         goal = L.route[0] }
       const d = L.cur.angleTo(goal) * R, sweeping = pl.drift && d < 0.25
       if (d > 0.012 && !talking && !greetHold) { const step = Math.min(d, (sweeping ? 0.1 : 0.28) * dt) / R; const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, step).normalize(); if (!sweeping) L.curF.lerp(dv, Math.min(1, dt * 6)); mv = sweeping ? 0.4 : d > 0.12 ? 1 : 0.5; if (sweeping) act = pl.act }
-      else { mv = 0; if (pl.drift || L.cur.angleTo(pl.n) * R <= 0.02) { act = pl.act; if (pl.snap && !talking) L.cur.copy(pl.n) } } // snap: stand exactly on the spot (Daikichi at his stove)
+      else { mv = 0; if (pl.drift || L.cur.angleTo(pl.n) * R <= 0.02) { act = pl.act; bench = pl.bench; if (pl.snap && !talking) L.cur.copy(pl.n) } } // snap: stand exactly on the spot (Daikichi at his stove)
       if (mv === 0 || sweeping) { L.face.copy(pl.at).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)) }
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.tool = pl.tool; st.sitTalk = pl.sitTalk; st.look = pl.sitTalk || 0; if (pl.seed !== undefined) st.talkSeed = pl.seed
     } else { n = _wn.copy(w.n).normalize(); fwd = _wf.copy(w.fwd); mv = 0 }
@@ -582,7 +586,7 @@ function Walker({ w, i }) {
       if (full && L.gT <= 0 && L.gCD <= 0 && st.move > 0.3 && (L.scan = (L.scan || 0) - dt) <= 0) { L.scan = 0.5; for (const o of NPCS) { if (o === npc || !o.ready || !o.n) continue; if (o.n.angleTo(n) * R < 0.42 && (o.st.move > 0.3 || o.stage)) { L.gT = 1.6; L.gCD = 22 + (i % 5) * 3; o.greetAt = t; break } } }
       const passing = (npc.greetAt && t - npc.greetAt < 1.4 && !act) || L.gT > 0
       if (passing && chibiPostman(w)) { if (!L.bowed && act !== 'sit') { L.bowed = true; st.greetN = (st.greetN || 0) + 1 } if (act !== 'sit') act = 'look'; mv = 0 } // he bows (tanabeActs) rather than waves
-      else if (passing) { act = 'wave'; mv = 0 }
+      else if (passing && act !== 'sit') { act = 'wave'; mv = 0 }
       if (!passing) L.bowed = false }
     if(npc.n && (talking || greetHold || act==='wave')){
       n=_wn.copy(npc.n)
@@ -601,7 +605,7 @@ function Walker({ w, i }) {
     if ((chibiScholar(w) || chibiBasket(w) || chibiCook(w) || (chibiPostman(w) && act !== 'sit')) && !talking && P.n && ready) { const close = P.n.angleTo(n) * R < 0.6 && !(window.__home && window.__home.inside) && !(window.__museum && window.__museum.inside)
       L.gH = (L.gH ?? 4) - dt; if (close && !L.herIn && L.gH <= 0) { L.gH = 30; if (Math.random() < 0.65) { st.greetN = (st.greetN || 0) + 1; L.greetT = chibiPostman(w) ? 3.4 : 2.9 } } L.herIn = close
       if (L.greetT > 0) { L.greetT -= dt; mv = 0; act = 'look'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } } }
-    if (talking && P.n) { mv = 0; if (act !== 'sit') act = 'chat'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } }
+    if (talking && P.n && act !== 'sit') { mv = 0; if (act !== 'sit') act = 'chat'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } }
     // Only chat after arrival. Seated breaks, hands-on work and player dialogue take priority.
     npc.availableForChat=ready && !OLD_WORLD && !talking && !greetHold && !(L.greetT>0) &&
       travelled<.0001 && n.dot(SQ)>Math.cos(4/R) && ['look','chat','sell','tout','greet'].includes(act)
@@ -624,6 +628,9 @@ function Walker({ w, i }) {
     st.move += (mv - st.move) * Math.min(1, dt * 6); st.phase += dt * (NEWCHAR ? (chibiScholar(w) ? 9.4 /* ChibiHoshino walk.rate: brisk short steps */ : chibiBasket(w) ? 11 /* ChibiHana walk.rate */ : chibiCook(w) ? 7.1 /* ChibiDaikichi walk.rate */ : chibiPostman(w) ? 10 /* ChibiTanabe walk.rate */ : w.cfg.walk?.rate ?? RATE[w.cfg.age] ?? 8) : w.cfg.kid ? 11 : w.cfg.elder ? 6.5 : 8.5) * st.move * (w.mode === 'path' ? Math.max(0.7, Math.min(1.15, st.rate ?? 1)) : 1)
     const g = ref.current; g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, fwd), n, fwd))
     g.position.copy(n).multiplyScalar(w.dock ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + bridgeLift(n))
+    st.seatSurface = bench && act === 'sit'
+      ? (R + height(bench) + MARKET_SEAT_TOP) / n.dot(bench) - g.position.length()
+      : null
     if (planetRef.current) { // cull by distance (close views) and by horizon (anything on the planet's far side)
       _f.copy(g.position).applyMatrix4(planetRef.current.matrixWorld); _c0.setFromMatrixPosition(planetRef.current.matrixWorld)
       const up = _wy.copy(_f).sub(_c0).normalize(), toCam = _wz.copy(camera.position).sub(_f).normalize()
@@ -670,7 +677,7 @@ function Keys() {
   }, [])
   return null
 }
-const _prevN = new THREE.Vector3(), _mv = new THREE.Vector3(), _mv2 = new THREE.Vector3(), _mv3 = new THREE.Vector3(), LAST_DRY = { n: new THREE.Vector3(), toast: 0, landed: false }
+const _prevN = new THREE.Vector3()
 const _cv = new THREE.Vector3()
 const NOWATER = q.has('nowater') // debug: walk through water like before
 // the orbit camera's heading: a tangent direction on the sphere that the camera looks along. It is carried along as she
@@ -709,8 +716,10 @@ function stepPlayer(dt) {
   if (mi.mag > 0) { if (sameIntent(MV.intent, mi)) tangent(MV.fwd); else { MV.intent = { ...mi }; MV.fwd.copy(CAMH.fwd) } MV.right.crossVectors(MV.fwd, P.n).normalize()
     _dir.copy(MV.fwd).multiplyScalar(mi.y).addScaledVector(MV.right, mi.x).normalize()
     const gap = Math.atan2(_cx.crossVectors(P.fwd, _dir).dot(P.n), P.fwd.dot(_dir)) // signed angle her facing -> the wanted way
-    turn = gap; f = mi.mag * walkFactor(Math.abs(gap)) } else MV.intent = null
-  const run = KEYS.shift || (PAD.active && PAD.run)
+    const reverse = P.moveTrolley && Math.abs(gap)>Math.PI*.65
+    turn = reverse ? gap-Math.sign(gap)*Math.PI : gap
+    f = (reverse ? -1 : 1)*mi.mag*walkFactor(Math.abs(turn)) } else MV.intent = null
+  const run = !P.moveTrolley && (KEYS.shift || (PAD.active && PAD.run))
   let go = f
   if (gameBlocksKeys() && G.ui.panel) go = 0
   if (actLocked()) { go = 0; turn = 0; P.target = null } // polish: she stands still during an action
@@ -719,28 +728,25 @@ function stepPlayer(dt) {
   if (P.target) {
     const tg = P.target.clone().addScaledVector(P.n, -P.n.dot(P.target))
     if (P.n.angleTo(P.target) < 0.015 || tg.lengthSq() < 1e-8) P.target = null
-    else { P.fwd.lerp(tg.normalize(), Math.min(1, dt * 8)); go = 1 }
+    else {
+      tg.normalize()
+      go = P.moveTrolley && tg.dot(P.fwd)<Math.cos(Math.PI*.65) ? -1 : 1
+      P.fwd.lerp(tg.multiplyScalar(go),Math.min(1,dt*8)).normalize()
+    }
   }
   P.move += ((Math.abs(go) > 0 ? Math.max(0.35, Math.min(1, Math.abs(go))) : 0) - P.move) * Math.min(1, dt * 8)
   _prevN.copy(P.n)
   const mul = window.__moveMul ? window.__moveMul() : (P.spd || 1) // Stage E: energy, swift and the bicycle (walking itself stays free)
-  P.n.addScaledVector(P.fwd, go * (run ? 1.51 : 0.88) * mul / R * dt).normalize() // round6: outdoor stroll another ~10% slower (0.975/1.68 -> 0.88/1.51)
-  // round6: the river, lake and harbour are impassable on foot. Airborne (a jump) she may cross; landing in water
-  // puts her back on the bank she jumped from. On foot, slide along the bank instead of stepping in.
-  const air = P.h - floorLift(P.n) > 0.012
-  if (!air && !NOWATER && waterAt(P.n)) { const deepSea = seaDepth(P.n) > 0.12, step = _mv.copy(P.n).sub(_prevN), len = step.length(); P.n.copy(_prevN)
-    if (len > 1e-7) for (const a of [0.6, -0.6, 1.1, -1.1]) { _mv2.copy(step).applyAxisAngle(_prevN, a).multiplyScalar(Math.cos(a)); _mv3.copy(_prevN).add(_mv2).normalize(); if (!waterAt(_mv3)) { P.n.copy(_mv3); break } }
-    if (waterAt(P.n)) { P.n.copy(LAST_DRY.n.lengthSq() ? LAST_DRY.n : _prevN); if (performance.now() - LAST_DRY.toast > 6000 && LAST_DRY.landed) { LAST_DRY.toast = performance.now(); toast(deepSea ? 'Too deep to wade out further.' : 'Too wide to jump here. Look for a bridge or the marked stepping stones.', 'leaf', 3000) } }
-    if (P.target) P.target = null }
-  LAST_DRY.landed = air
+  P.n.addScaledVector(P.fwd, go * (P.moveTrolley ? .68 : run ? 1.51 : .88) * mul / R * dt).normalize() // round6: outdoor stroll another ~10% slower (0.975/1.68 -> 0.88/1.51)
   const pass = ropePass(P.n)
   for (const c of COLLIDERS) { if (pass && c.n === Zc.cliff) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
   if (!OLD_WORLD && crossesMarketFence(_prevN,P.n)) { P.n.copy(_prevN); P.target=null }
   if (resolveFence(_prevN, P.n, HOME.gatePassable, PLAYER_RADIUS) && P.target) P.target = null
-  if (!air && !waterAt(P.n)) LAST_DRY.n.copy(P.n)
+  if (!NOWATER && entersWater(_prevN,P.n)) { P.n.copy(_prevN); P.target=null; P.move=0 }
+  P.moveTrolley?.(P,_prevN)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()
   const fl = floorLift(P.n); P.vy -= 7 * dt; P.h += P.vy * dt; if (P.h < fl) { if (fl - P.h < 0.12 || P.vy < 0) { P.h = fl; P.vy = 0 } } // gravity toward planet centre
-  P.phase += _prevN.distanceTo(P.n)*R*(run ? 10/1.51 : 7.4/.88) // cadence follows the slower stride
+  P.phase += (go<0?-1:1)*_prevN.distanceTo(P.n)*R*(run ? 10/1.51 : 7.4/.88) // cadence follows the slower stride
 }
 const PM = { tunic: toon('#5f8fc4'), skin: toon('#f8d9bf'), hat: toon('#e9c46a'), band: toon('#d9655b'), cape: toon('#d9655b', { side: THREE.DoubleSide }), boot: toon('#6b4a3a'), eye: toon('#2e2420'), cheek: toon('#f4a3a0'), bag: toon('#b98a5a') }
 const PST = { phase: 0, move: 0, t: 0, turn: 0, dist: 0 }
@@ -768,25 +774,43 @@ function faceInside(dt, obj) { const hp = HOME.hp; if (!hp) return
 function Traveller() {
   const ref = useRef(), [bake, setBake] = useState(BOOT.bakePlayer); useEffect(() => onBoot('bakePlayer', () => setBake(true)), [])
   const [gw, setGw] = useState(!!GM.W); useEffect(() => onBoot('game', () => setGw(true)), []) // gw: re-render once the game chunk is in, so the lantern and bike mount even if it lands after her bake
-  useFrame((_, dt) => {
+  function updateTraveller(_, dt) {
     dt = Math.min(dt, 0.05); HOME.playerObj = ref.current
     if (HOME.inside) { HOME.stepInside(dt, KEYS, P, ref.current); faceInside(dt, ref.current) } // inside her house
     else if (HOME.alt) HOME.alt(dt, KEYS, P, ref.current) // Stage C museum interior (lazy) moves her
     else { stepPlayer(dt)
-    faceStep(dt); const side = _wx.crossVectors(P.n, P.face)
+    faceStep(dt); if(P.moveTrolley) P.face.copy(P.fwd)
+    const side = _wx.crossVectors(P.n, P.face)
     ref.current.quaternion.setFromRotationMatrix(_wm.makeBasis(side, P.n, P.face))
     const rootHeight = P.marketSeat ? MARKET_SEATED_ROOT : .005 + P.h
     ref.current.position.copy(P.n).multiplyScalar(R + height(P.n) + rootHeight)
     if (P.marketSeat) ref.current.position.addScaledVector(P.fwd, MARKET_SEATED_FORWARD)
     }
+    PST.seatSurface = P.marketSeat && !HOME.inside && !HOME.alt
+      ? (R + height(P.marketSeat.bench) + MARKET_SEAT_TOP - ref.current.position.dot(P.marketSeat.bench)) / P.n.dot(P.marketSeat.bench)
+      : null
+    if (HOME.inside && HOME.pose?.seatTop != null) {
+      PST.seatSurface = (HOME.pose.seatTop - HOME.pose.y) * ROOM.S
+    }
+    const ride = window.__scRide
+    if (ride?.riding) PST.seatSurface = ride.seatTop - ride.seat
     PST.air = HOME.inside || HOME.alt ? 0 : Math.max(0, P.h - floorLift(P.n)) // lets her contact shadow stay on the ground mid-jump
+    PST.cartGrips=P.moveTrolley ? P.cartGrips : null
     tickAct(PST)
+    if (P.moveTrolley && !HOME.inside && !HOME.alt) { PST.act='pushCart'; PST.ownAct=true; PST.actW=1 }
     if (P.marketSeat && !HOME.inside && !HOME.alt) { PST.act='sit'; PST.ownAct=true; PST.actW=1 }
     PST.phase = P.phase; PST.move = P.move; PST.t = wind.time.value
     PST.carryYarn = HOME.inside && CAT.ball.held
     if (_pp.lengthSq() > 0) PST.dist += Math.min(_pp.distanceTo(ref.current.position), 0.2); _pp.copy(ref.current.position)
     if (_pf.lengthSq() > 0) { const a = Math.atan2(_wy.copy(_pf).cross(HOME.inside ? P.fwd : P.face).dot(P.n), _pf.dot(HOME.inside ? P.fwd : P.face)); PST.turn += (a / Math.max(dt, 1e-3) - PST.turn) * Math.min(1, dt * 10) } _pf.copy(HOME.inside ? P.fwd : P.face)
-  })
+  }
+  // While handling the trolley, place the player and axle before the arm rig samples the grips.
+  const handledEarly=useRef(false)
+  useFrame((state,dt)=>{
+    handledEarly.current=!!P.moveTrolley
+    if(handledEarly.current) updateTraveller(state,dt)
+  },-2)
+  useFrame((state,dt)=>{ if(!handledEarly.current) updateTraveller(state,dt) })
   if (typeof window !== 'undefined') window.__heroG = ref // __heights() measures her too
   return <group ref={ref}>{bake && <Suspense fallback={null}>{SPRITE ? <SpritePerson st={PST} /> : CHIBI ? <ChibiHer st={PST} /> : NEWCHAR ? <GhibliPerson st={PST} /> : <PersonLazy cfg={PEOPLE[0]} st={PST} />}<BootMark name="baked" /></Suspense>}{gw && <GM.W.PlayerLantern />}{gw && <GM.W.PlayerBike st={PST} />}</group>
 }
@@ -809,6 +833,7 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'square-review': { cam: squareSpot(6.1, SLOTS.gate.b + 0.12), ch: 8.2, look: squareSpot(0.55, SLOTS.gate.b + Math.PI), lh: 0.0 },
     'village-impression': { cam:squareSpot(4.45,SLOTS.gate.b+.025), ch:8.55, look:squareSpot(.53,SLOTS.gate.b+Math.PI), lh:.18 },
     'market-gate-review': { cam:squareSpot(4.65,SLOTS.gate.b), ch:2.65, look:slotPoint(SLOTS.gate,0,.12), lh:.16 },
+    'bakery-pond-review': {cam:studioSpot(-2.02,3.47), ch:3.95, look:studioSpot(-2.60,1.47), lh:.04},
     'market-tea-review': { cam:slotPoint(SLOTS.tea,-1.65,2.65), ch:1.65, look:SLOTS.tea.n, lh:.20 },
     'pavement-study': { cam: squareSpot(3.7, SLOTS.gate.b + .27), ch: 2.85, look: squareSpot(1.67, SLOTS.gate.b), lh: .02 },
     'square-arrival': { cam: squareSpot(2.03, SLOTS.gate.b), ch: 1.43, look: squareSpot(1.47, SLOTS.gate.b + Math.PI), lh: 0.48 },
@@ -832,7 +857,13 @@ const ZVIEWS = {
 // ?view=detail: the first bridge and its set pieces (along / side from the bridge centre, as world/village.js bl())
 const DETAIL = OLD_WORLD ? { look: [-0.3, 0.45], cam: [-2.3, 1.7] } : { look: [-0.6, -0.5], cam: [1.4, -2.4] }
 const CAMD = q.has('camd') ? +q.get('camd') : 1
+const gate = SLOTS.gate
+const entranceView = (distance, ch) => ({...ZVIEWS.square, cam:squareSpot(distance,gate.b), ch})
+const raisedEntrance = entranceView(5.9,6.5)
+const highEntrance = entranceView(4.65,8.6)
+const gateRight = new THREE.Vector3().crossVectors(gate.n, gate.fwd).normalize()
 function Rig() {
+  const entry = useRef({ previous: null, armed: false, remaining: 0 })
   const camera = useThree(s => s.camera)
   const goal = useMemo(() => new THREE.Vector3(), []), look = useMemo(() => new THREE.Vector3(), [])
   useFrame((_, dt) => {
@@ -842,8 +873,31 @@ function Rig() {
     g.rotation.y = spin.a; g.updateMatrixWorld()
     P.wPos.copy(P.n).multiplyScalar(R + height(P.n) + P.h).applyMatrix4(g.matrixWorld)
     P.wUp.copy(P.n).transformDirection(g.matrixWorld); P.wFwd.copy(P.fwd).transformDirection(g.matrixWorld); CAMH.w.copy(CAMH.fwd.lengthSq() > 0.5 ? CAMH.fwd : P.fwd).transformDirection(g.matrixWorld)
-    if (HOME.camera(camera, g, dt)) return // interior camera while she's inside
+    if (HOME.camera(camera, g, dt)) { entry.current.previous = null; entry.current.remaining = 0; entry.current.armed = false; return } // interior camera while she's inside
     const blend = (window.__snap || VIEW.mode === 'detail') ? 1 - Math.exp(-dt * 60) : cameraEase(dt, 2.2, zoomActive(CAM.zoomAt, performance.now())) // responsive zoom, gentle follow
+    if (!OLD_WORLD && VIEW.mode === 'follow') {
+      const state = entry.current
+      const depth = P.n.dot(gate.fwd) * R // positive on the approach
+      const near = P.n.dot(gate.n) > Math.cos(2.4 / R)
+      const lane = Math.abs(P.n.dot(gateRight)) * R
+      if (!near || depth > .85) state.armed = true
+      if (state.armed && near && lane < .49 && state.previous > .42 && depth <= .42) {
+        state.remaining = 2.4
+        state.armed = false
+      }
+      state.previous = depth
+      if (!near || lane > .73 || depth < -.55 || depth > .7) state.remaining = 0
+      if (state.remaining > 0) {
+        state.remaining -= dt
+        const view = G.s.settings?.highMarketView ? highEntrance : raisedEntrance, ease = 1 - Math.exp(-dt * 3.8)
+        goal.copy(view.cam).multiplyScalar(R + height(view.cam) + view.ch).applyMatrix4(g.matrixWorld)
+        camera.position.lerp(goal, ease)
+        camera.up.lerp(_u.copy(view.cam).transformDirection(g.matrixWorld), ease).normalize()
+        look.lerp(_v.copy(view.look).multiplyScalar(R + height(view.look) + view.lh).applyMatrix4(g.matrixWorld), ease)
+        camera.lookAt(look)
+        return
+      }
+    }
     if (VIEW.mode === 'follow') {
       const cz = CAMD * CAM.zoom; goal.copy(P.wPos).addScaledVector(P.wUp, 1.05 * cz * (1 + CAM.pitch)).addScaledVector(CAMH.w, -2.1 * cz * (1 - 0.35 * CAM.pitch)) // orbit camera: behind the camera heading, not her facing
       const fzT = window.__game?.G?.ui?.fish ? 1 : FZ_ACTS[window.__act?.kind] || 0 // fishing / watering: swing round to her side (her, the tool and the water in view)

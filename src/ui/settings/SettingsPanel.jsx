@@ -23,14 +23,14 @@ function Ico({ k }) { // tiny hand-inked glyphs
     autoCook: <><path d="M8 14 h16 a8 7 0 0 1 -16 0 z" {...p} fill="#f4ead2" /><ellipse cx="16" cy="14" rx="8" ry="3" {...p} fill="#d2e6a4" /><path d="M22 16 h5" {...p} /></>,
   }[k]}</svg>
 }
-const LBL = { volume: 'Volume', music: 'Music', sfx: 'Sounds', ambience: 'Ambience', muted: 'Mute all', textScale: 'Text size', minimap: 'Minimap', reduceMotion: 'Calmer motion', autoCook: 'Auto-cook', camFollow: 'Camera follows her' }
+const LBL = { volume: 'Volume', music: 'Music', sfx: 'Sounds', ambience: 'Ambience', muted: 'Mute all', textScale: 'Text size', minimap: 'Minimap', reduceMotion: 'Calmer motion', autoCook: 'Auto-cook', camFollow: 'Camera follows her', highMarketView: 'Higher market entrance view' }
 function Slider({ k, v, set, dim }) {
   return <label className={'tps-row' + (dim ? ' dim' : '')}><Ico k={k} /><span className="tps-l">{LBL[k]}</span>
     <input type="range" min="0" max="1" step="0.05" value={v} onChange={e => set(k, +e.target.value)} style={{ '--v': v * 100 + '%' }} aria-label={LBL[k]} />
     <span className="tpx-num tps-pct">{Math.round(v * 100)}</span></label>
 }
-function Toggle({ k, v, set }) {
-  return <div className="tps-row"><Ico k={k} /><span className="tps-l">{LBL[k]}</span>
+function Toggle({ k, v, set, icon = k }) {
+  return <div className="tps-row"><Ico k={icon} /><span className="tps-l">{LBL[k]}</span>
     <button className={'tps-sw' + (v ? ' on' : '')} role="switch" aria-checked={!!v} aria-label={LBL[k]} onClick={() => set(k, !v)}><span className="knob" /><span className="t">{v ? 'On' : 'Off'}</span></button></div>
 }
 export function SettingsPanel({ value = {}, onChange, onClose, onTutorial }) {
@@ -57,6 +57,7 @@ export function SettingsPanel({ value = {}, onChange, onClose, onTutorial }) {
         {has('minimap') && <Toggle k="minimap" v={value.minimap} set={set} />}
         {has('reduceMotion') && <Toggle k="reduceMotion" v={value.reduceMotion} set={set} />}
         <Toggle k="camFollow" v={value.camFollow !== false} set={set} />{/* on unless switched off: the camera eases round behind her when you leave it alone */}
+        <Toggle k="highMarketView" icon="camFollow" v={!!value.highMarketView} set={set} />
         {onTutorial && <div className="tps-row"><Ico k="note" /><span className="tps-l">Grandma's welcome note</span><button className="tpx-btn tps-note" onClick={onTutorial}>Read again</button></div>}
       </div>
       <div className="tps-foot"><button className="tpx-btn go" onClick={onClose}>Done</button></div>

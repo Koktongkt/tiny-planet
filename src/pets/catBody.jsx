@@ -34,12 +34,17 @@ const TORSO_GLSL = `vec3 p = vO; float ax = abs(p.x), w;
   base = mix(base, uStripe, st*step(-0.3, p.y));
   // the socks start on the torso's leg roots, a little below the belly line
   float sk = -0.98 + 0.025*sin(p.x*40.) - p.y; w = fwidth(sk)*1.2 + 1e-4; base = mix(base, uDark, smoothstep(-w, w, sk));`
-const torsoMat = (c) => patchFur('mochiTorso', c.col.main, { glsl: TORSO_GLSL, decl: 'uniform vec3 uRuff, uStripe, uDark;',
-  uniforms: { uRuff: { value: new THREE.Color(c.col.belly) }, uStripe: { value: new THREE.Color(c.col.stripe) }, uDark: { value: new THREE.Color(c.col.sock) } } })
+const CALICO_BODY = `vec3 p=vO;
+  float saddle=length((p.xz-vec2(.40,-.38))*vec2(1.05,1.40))-.72+.09*sin(5.*p.y);
+  float shoulder=length((p.xz-vec2(-.52,.28))*vec2(1.3,1.55))-.61+.08*p.y;
+  base=mix(base,uStripe,1.-smoothstep(-.025,.025,saddle));
+  base=mix(base,uDark,1.-smoothstep(-.025,.025,shoulder));`
+const torsoMat = (c) => patchFur((c.coat || 'mochi')+'Torso', c.col.main, { glsl: c.coat === 'calico' ? CALICO_BODY : TORSO_GLSL, decl: 'uniform vec3 uRuff, uStripe, uDark;',
+  uniforms: { uRuff: { value: new THREE.Color(c.col.belly) }, uStripe: { value: new THREE.Color(c.col.stripe) }, uDark: { value: new THREE.Color(c.coat === 'calico' ? c.col.dark : c.col.sock) } } })
 // legs: dark-brown socks (they start on the torso's leg root, which is painted to match)
 // (the whole leg below the torso's root is sock)
 const LEG_GLSL = `float d = -0.3 - vO.y; float w = fwidth(d)*1.2 + 1e-4; base = mix(base, uDark, smoothstep(-w, w, d));`
-const legMat = (c) => patchFur('mochiLeg', c.col.main, { glsl: LEG_GLSL, decl: 'uniform vec3 uDark;', uniforms: { uDark: { value: new THREE.Color(c.col.sock) } } })
+const legMat = (c) => patchFur((c.coat || 'mochi')+'Leg', c.col.main, { glsl: LEG_GLSL, decl: 'uniform vec3 uDark;', uniforms: { uDark: { value: new THREE.Color(c.col.sock) } } })
 
 export function CatBody({ c, set, legs }) {
   const [bw, bh, bl] = c.body, L = c.legH + bh * 0.2, tm = torsoMat(c), lm = legMat(c)
@@ -58,7 +63,7 @@ const TAIL_GLSL = `float u = vCol.r, w = fwidth(u)*1.4 + 1e-4, ring = 0.;
   for (int k = 0; k < 3; k++) { float c0 = 0.24 + 0.2*float(k); ring = max(ring, smoothstep(c0 - w, c0 + w, u)*(1. - smoothstep(c0 + .1 - w, c0 + .1 + w, u))); }
   ring = max(ring, smoothstep(.82 - w, .82 + w, u)); // three wide dark rings and a dark tip
   base = mix(uCream, uDark, ring);`
-const tailMat = (c) => patchFur('mochiTail', '#ffffff', { glsl: TAIL_GLSL, decl: 'uniform vec3 uCream, uDark;', vertexColors: true,
+const tailMat = (c) => patchFur((c.coat || 'mochi')+'Tail', '#ffffff', { glsl: TAIL_GLSL, decl: 'uniform vec3 uCream, uDark;', vertexColors: true,
   uniforms: { uCream: { value: new THREE.Color(c.col.main) }, uDark: { value: new THREE.Color(c.col.dark) } } })
 const _v = new THREE.Vector3(), _t = new THREE.Vector3(), _n = new THREE.Vector3(), _b = new THREE.Vector3(), _inv = new THREE.Matrix4()
 export function CatTail({ c, R }) {
