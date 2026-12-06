@@ -7,6 +7,13 @@ const right=pondBank.clone().cross(pondForward).normalize()
 const localX=right.clone().multiplyScalar(Math.cos(-.18)).addScaledVector(pondForward,-Math.sin(-.18))
 const localZ=pondForward.clone().multiplyScalar(Math.cos(-.18)).addScaledVector(right,Math.sin(-.18))
 const centre=pondBank.clone().multiplyScalar(R+height(pondBank))
+export const shoreShape = angle => 1+.038*Math.cos(3*angle-.5)-.026*Math.sin(2*angle)
+export function insideBakeryPond(n, clearance=0) {
+  if (n.dot(pondBank)<.995) return false
+  const x=n.dot(localX)*centre.length()/(.83*.46+clearance)
+  const z=n.dot(localZ)*centre.length()/(.83*.435+clearance)
+  return Math.hypot(x,z)<.966*shoreShape(Math.atan2(z,x))
+}
 // The basin overlaps the opening on all sides. Only expose it while its meshes are mounted.
 export const pondOpening={value:0}
 export function openPondInGround(material){

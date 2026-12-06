@@ -3,12 +3,11 @@ import {useFrame} from '@react-three/fiber'
 import * as THREE from 'three'
 import {Basis,T} from '../common.jsx'
 import {compose} from '../props/kit.js'
-import {pondBank,pondForward,pondOpening} from './bakeryPondSite.js'
+import {pondBank,pondForward,pondOpening,shoreShape} from './bakeryPondSite.js'
 
 const moonlitWater = new THREE.Color(.085, .105, .18)
 const daylightWater = new THREE.Color(1, 1, 1)
 const waterLevel=.013
-const shoreShape = angle => 1+.038*Math.cos(3*angle-.5)-.026*Math.sin(2*angle)
 const leftShelf = (x,z) => THREE.MathUtils.smoothstep(-x+.38*z,.145,.355)
 function bedDepth(x,z){
   const a=Math.atan2(z/.435,x/.46)
@@ -19,12 +18,12 @@ function bedDepth(x,z){
 }
 function basin() {
   const positions=[], colors=[], indices=[]
-  const rim=[[1.05,-.018,'#91a557'],[1.02,.008,'#88a553'],[.972,.014,'#819e52'],
-    [.969,.014,'#141612'],[.959,.014,'#141612']]
+  const rim=[[1.05,-.018,'#91a557'],[1.02,.008,'#88a553'],[.984,.015,'#809857'],
+    [.970,.015,'#59694c'],[.958,.014,'#566d60']]
   const rings=[...rim,[.956],[.948],[.940],...Array.from({length:33},(_,i)=>[.932*(1-i/32)])]
   const shallowBlue=new THREE.Color('#7ebde0'), deepBlue=new THREE.Color('#609fcc')
-  const sand=new THREE.Color('#aed0ce'), waterline=new THREE.Color('#d5e7e7'), color=new THREE.Color()
-  const count=72
+  const sand=new THREE.Color('#aed0ce'), waterline=new THREE.Color('#a3c6ce'), color=new THREE.Color()
+  const count=120
   for(const [r,y,tint] of rings){
     for(let j=0;j<count;j++){
       const a=j/count*Math.PI*2, shape=shoreShape(a)
@@ -116,16 +115,6 @@ function PondFish({route,geometry}){
 }
 export function BakeryPond(){
   useLayoutEffect(()=>{pondOpening.value=.46**2;return ()=>{pondOpening.value=0}},[])
-  const surface=useMemo(()=>{
-    const outline=new THREE.Shape()
-    for(let i=0;i<72;i++){
-      const a=i*Math.PI/36,r=.956*shoreShape(a)
-      const x=.46*r*Math.cos(a), z=.435*r*Math.sin(a)
-      if(i===0)outline.moveTo(x,-z)
-      else outline.lineTo(x,-z)
-    }
-    return new THREE.ShapeGeometry(outline).rotateX(-Math.PI/2)
-  },[])
   const padShadows=useMemo(()=>[[-.16,-.05,.05],[-.24,-.006,.035]].map(([x,z,r])=>{
     const shadow=new THREE.CircleGeometry(r,22).rotateX(-Math.PI/2)
     const vertices=shadow.attributes.position
@@ -148,9 +137,6 @@ export function BakeryPond(){
   })
   return <group name="bakery-pond"><Basis n={pondBank} fwd={pondForward}><group scale={[.83,1,.83]} rotation-y={-.18}>
     <mesh geometry={geo}><meshBasicMaterial ref={water} vertexColors side={THREE.DoubleSide}/></mesh>
-    <mesh renderOrder={2} geometry={surface} position-y={waterLevel}>
-      <meshStandardMaterial color="#83c2e4" transparent opacity={.085} roughness={.28} depthWrite={false}/>
-    </mesh>
     {padShadows.map((geometry,i)=><mesh key={i} geometry={geometry} renderOrder={1}>
       <meshBasicMaterial color="#335f73" opacity={.23} transparent depthWrite={false}/>
     </mesh>)}

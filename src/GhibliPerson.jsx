@@ -1,3 +1,4 @@
+import {holdCartGrips} from './art/chibi/cartGrip.js'
 // One-soft-body Ghibli characters (player default + all villagers).
 // Body: SDF (head/neck/torso/[skirt]/arms/legs, smooth-min blended) baked once per body type with marching cubes
 // (narrow-band evaluation), skinned to a small skeleton (GPU skinning). Outfits are painted in the fragment shader from
@@ -748,6 +749,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     if (R_.scarf) { R_.scarf.rotation.x = spring(sp.scarf, -0.7 * m - bobVel * 6 + Math.sin(t * 6) * 0.08 * m, 16, 3, dt); R_.scarf.rotation.z = spring(sp.scarfZ, (st.turn || 0) * 0.5 + s * 0.2 * m, 14, 3, dt) }
     if (R_.bag) { R_.bag.rotation.x = spring(sp.bag, 0.2 * m - bobVel * 5, 18, 3, dt); R_.bag.rotation.z = spring(sp.bagZ, -s * 0.35 * m, 15, 2.5, dt) }
     if (cfg.ext?.post) cfg.ext.post(R_, st, dt, t)
+    if (st.cartGrips) holdCartGrips(B,S,st.cartGrips)
     prev.current.blinkT -= dt; const bl = prev.current.blinkT < 0.12 ? 0.12 : 1; if (prev.current.blinkT < 0) prev.current.blinkT = 2.5 + Math.random() * 2.5
     if (R_.eyeL) R_.eyeL.scale.y = R_.eyeR.scale.y = bl
   })

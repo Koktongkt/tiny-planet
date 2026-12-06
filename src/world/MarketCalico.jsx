@@ -31,7 +31,7 @@ function pathTo(from,to) {
     o.n.angleTo(from)+o.n.angleTo(to)<span+1.6/R))
 }
 export function MarketCalico(){
-  const root=useRef(), pet=useMemo(newPet,[])
+  const root=useRef(), pet=useMemo(()=>({...newPet(),hideGroundShadow:true}),[])
   const cat=useMemo(()=>({mode:'nap',wait:napTime(),n:perch.clone(),f:alongRail.clone(),
     dir:alongRail.clone(),lift:railHeight,petTime:0,path:[],hop:0}),[])
   useEffect(()=>{
@@ -95,7 +95,8 @@ export function MarketCalico(){
         }
       }
     }
+    pet.hideGroundShadow=cat.lift>.001
     poseOnGround(root.current,cat.n,cat.f,.009+cat.lift)
-  })
+  },-1)
   return <group ref={root} name="market-calico"><Quadruped cfg={calico} st={pet}/></group>
 }
