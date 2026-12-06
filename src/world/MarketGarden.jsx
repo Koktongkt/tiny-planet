@@ -6,6 +6,7 @@ import {compose} from '../props/kit.js'
 import {Basis} from '../common.jsx'
 import {HOME_S} from '../home/yard.js'
 import {SLOTS, studioSpot, studioFacing, APRICOT} from './square.js'
+import {matureTreeInk} from './marketTreeInk.js'
 import {wind} from './wind.js'
 import {WEATHER} from '../talk/state.js'
 
@@ -32,7 +33,7 @@ function flowers() {
 }
 
 function apricotTree() {
-  return compose(k=>{
+  const tree = compose(k=>{
     k.shadow(.51,.45)
     k.stick([.072,.45],[.022,.20,0],'#956443',{rot:[0,0,-.16]})
     k.stick([.052,.48],[-.013,.59,0],'#a3724d',{rot:[0,0,.31]})
@@ -40,10 +41,12 @@ function apricotTree() {
     const crowns=[[-.20,.86,.05,.29],[.16,.82,-.07,.30],[.03,1.05,.00,.32],[-.02,.86,.20,.25]]
     crowns.forEach(([x,y,z,r],i)=>k.ball([r,r*.87,r*.92],[x,y,z],['#95af64','#839f55','#aac677','#97b466'][i],{lo:[12,8]}))
     for(const [x,y,z] of [[-.34,.79,.23],[-.26,.91,.27],[.13,.79,.31],[.25,.76,.15],[.23,1.04,.18],[-.05,1.13,.27],[-.37,.88,-.08],[.28,.91,-.29],[-.03,.82,-.29]]) {
-      k.ball([.048,.054,.048],[x,y,z],'#efa05a',{lo:[9,6]})
+      k.ball([.048,.054,.048],[x,y,z],'#efa05a',{lo:[9,6],out:false})
       k.leaf([x,y+.049,z],.048,x*13,.4,'#728e50',{out:false})
     }
   })
+  for (const child of tree.children) if (child.userData.outline) child.material = matureTreeInk
+  return tree
 }
 
 function fabricCarp() {

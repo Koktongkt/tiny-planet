@@ -87,7 +87,6 @@ import { region, REGIONS, OPEN_PLOTS } from './world/regions.js'
 import { TREES_OLD } from './world/treeFlag.js'
 import { buildTrees } from './world/treeLayer.js'
 import { placeSpots } from './game/spotLayout.js'
-import { TREE_IDS } from './art/trees/kit.js'
 import { TreeSet } from './world/TreeSet.jsx'
 import { YARD, CHIMNEY_TOP, yardColliders } from './home/yard.js'
 import { crossesMarketFence } from './world/square.js'
@@ -351,11 +350,20 @@ const spotBlocked = (n) => OLD_COLLIDERS.some(c => n.angleTo(c.n) < c.r + 0.012)
 const WILD = TREES_OLD ? null : (() => {
   const spots = placeSpots(Zc, VILLAGE, (n) => spotBlocked(n) || seaDepth(n) > 0, SPAWN)
   const peak = REGIONS.find(g => g.id === 'peak'), zc = (id) => { const z = region(id); return new THREE.Vector3(z.x, z.y, z.z).normalize() }
-  return buildTrees({ seed: 20261130, R, around, targetCount: TREES.length + FIRS.length,
+  const trees = buildTrees({ seed: 20261130, R, around, targetCount: TREES.length + FIRS.length,
     regions: REGIONS.map(g => ({ id: g.id, c: zc(g.id), r: g.r })),
     ok: (n) => !busy(n) && !onBridge(n) && !HOUSES.some(h => h.angleTo(n) < 0.9 / R) /* crowns clear of roofs */, avoid: spots.map(sp => sp.n), avoidR: 0.6 / R, camphors: CAMPHORS.map(c => c.n),
     keepOut: [{ c: HOUSES[0], r: 2.6 / R }, { c: zc('peak'), r: peak.r * 0.3 }, { c: SQUARE_C, r: (SQUARE_R + 0.6) / R }, ...Object.values(SLOTS).filter(s => s.kind !== 'prop').map(s => ({ c: s.n, r: (s.r + 0.45) / R })), { c: SLOTS.bus.n, r: 0.75 / R }, // the market square, its stalls and houses, and the walk in from the path to its gate
       ...OPEN_PLOTS.map(o => ({ c: dir(o.lat, o.lon), r: o.r }))] })
+  if (!OLD_WORLD) {
+    // Transplant part of the puffy-tree grove beside the bakery into three gaps in the cottage row.
+    const grove = studioSpot(-5.05, -.89)
+    const cottageGaps = [[-2.68, -2.14], [-.15, -2.86], [-.18, -3.27], [2.60, -2.39], [2.78, -2.76]]
+    const saplings = trees.wild.filter(t => t.id === 'treePuffy' && t.role === 'grove' && t.n.angleTo(grove) < 1.08 / R)
+      .sort((a, b) => a.n.distanceToSquared(grove) - b.n.distanceToSquared(grove))
+    saplings.slice(0, cottageGaps.length).forEach((tree, i) => tree.n.copy(studioSpot(...cottageGaps[i])))
+  }
+  return trees
 })()
 const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...MARKET_SCENERY_COLLIDERS, ...(OLD_WORLD ? [] : [...slotColliders(), { n: COOK.stove, r: .12/R }]), ...(NEWCHAR ? BAKERY_TABLES.flatMap(t => [-1, 0, 1].map(k => ({ n: t.n.clone().addScaledVector(t.side, k * TABLE_HW * 0.55 / R).normalize(), r: TABLE_R }))) : [])] // three circles along each table: the ends too
 const _setupHome = () => setupHome({ colliders: COLLIDERS, P, homeN: HOUSES[0], doorN: onHouse(0, 0, YARD.doorZ), outN: onHouse(0, 0, YARD.outZ) })
@@ -403,8 +411,17 @@ function Vegetation() {
 }
 
 // the house-style trees (art/trees) at their regional spots: one clustered set per kind, close tier with an ink hull
-const TREE_ITEMS = WILD ? Object.fromEntries(Object.entries(WILD.byId).map(([id, l]) => [id, l.map(t => ({ ...place(t.n, -0.02, t.spin), s: t.s }))])) : {}
-function WildTrees() { return <>{TREE_IDS.filter(id => TREE_ITEMS[id]).map(id => <TreeSet key={id} id={id} items={TREE_ITEMS[id]} />)}</> }
+const TREE_SETS = []
+for (const [id, trees] of Object.entries(WILD?.byId ?? {})) {
+  const village = [], wild = []
+  for (const tree of trees) {
+    const items = !OLD_WORLD && tree.n.angleTo(SQUARE_C) * R < MARKET_LANDSCAPE_R + .8 ? village : wild
+    items.push({ ...place(tree.n, -.02, tree.spin), s: tree.s })
+  }
+  if (wild.length) TREE_SETS.push({ id, items: wild, village: false })
+  if (village.length) TREE_SETS.push({ id, items: village, village: true })
+}
+function WildTrees() { return <>{TREE_SETS.map(set => <TreeSet key={set.id + set.village} {...set} />)}</> }
 
 // timber-and-plaster houses: one outlined shell (walls, gables, tile rows, chimney, porch roof), one detail mesh
 // (timber frame, gutters, shutters, flower boxes, door, porch posts, step) and one glass mesh — 3 meshes + 1 hull

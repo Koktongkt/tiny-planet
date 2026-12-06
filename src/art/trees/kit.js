@@ -40,6 +40,8 @@ export const treeWindGLSL = (sway, base) => `
   float tg = sin(uTime*1.1 + twp.x*0.7 + twp.z*0.5) * 0.6 + sin(uTime*2.3 + twp.y*1.3) * 0.4;
   transformed.x += tw*tw*${sway.toFixed(4)}*tg; transformed.z += tw*tw*${sway.toFixed(4)}*0.6*cos(uTime*0.9 + twp.x);`
 
+export const crownWindShader = id => treeWindGLSL(swayOf(id), baseOf(id))
+
 // the props' toon look (RAMP, warm emissive) + crown wind
 export function treeMaterial(id) {
   const kind = TREE_KIND[id], sway = swayOf(id), base = baseOf(id)
@@ -60,7 +62,7 @@ export function treeOutline(id, t = 0.0075, c = PAL.ink) {
       void main() {
         vec3 transformed = position;
         // @season-scale
-        ${treeWindGLSL(sway, base)}
+        ${crownWindShader(id)}
         #ifdef USE_INSTANCING
           vec4 mv = modelViewMatrix * instanceMatrix * vec4(transformed, 1.);
           vec3 n = normalize(normalMatrix * mat3(instanceMatrix) * normal);

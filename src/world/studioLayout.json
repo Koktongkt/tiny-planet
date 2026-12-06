@@ -13,6 +13,7 @@
     {"id": "market-streetlamp", "x": -2.69, "z": 1.045, "scale": 0.96, "yaw": 0, "opts": {}},
     {"id": "market-streetlamp", "x": -1.15, "z": -1.63, "scale": 0.96, "yaw": 0, "opts": {}},
     {"id": "market-streetlamp", "x": 3.49, "z": 1.17, "scale": 0.96, "yaw": 0, "opts": {}},
+    {"id": "puffTree", "x": -4.12, "z": 0.2, "scale": 1.12, "yaw": 1.8, "opts": {"seed": 13, "crown": 0.35, "h": 0.48}},
     {"id": "puffTree", "x": -3.68, "z": -0.8896, "scale": 1.23, "yaw": 0.2780102505348623, "opts": {"seed": 1, "crown": 0.35, "h": 0.48}},
     {"id": "puffTree", "x": -3.6708, "z": 1.3552, "scale": 1.04, "yaw": 0.4286793787032366, "opts": {"seed": 2, "crown": 0.31, "h": 0.48}},
     {"id": "puffTree", "x": -2.7876, "z": 2.2936, "scale": 0.83, "yaw": 4.959243841934949, "opts": {"seed": 3, "crown": 0.31, "h": 0.48}},
