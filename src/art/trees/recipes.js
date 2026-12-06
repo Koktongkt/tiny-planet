@@ -13,19 +13,27 @@ import { SPHS } from '../vegetation/recipes.js'
 const PI = Math.PI, TAGS = ['outdoor', 'plant', 'tree']
 const BARK = { bark: '#cf8a54', bark2: '#b87545' }
 const hash = (i, seed) => ((Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453) % 1 + 1) % 1
-// crown puffs: one light-sphere level per tier (lvl 1 ≈ 84 tris up close; the far tier is the coarsest)
-const PUFF = [1, 2, 3]
+// Keep the lobe edges rounded even on the phone's near tier. Puffy broadleaves
+// have the most exposed lobes, so spend a few more segments on those crowns.
+const PUFF = [[9, 6], [8, 5], [6, 4]].map(([w, h]) => new THREE.SphereGeometry(1, w, h))
+const BROADLEAF = [new THREE.SphereGeometry(1, 10, 7), SPHS[1], PUFF[2]]
+// Orbit trees cover a few pixels. Retain the crown layout using cheaper lobes.
+const crownSphere = (o, tiers = PUFF) => o.orbit ? SPHS[3] : tiers[o.tier]
 function puff(k, o, r, pos, name, i, extra = {}) {
   const j = 0.88 + 0.24 * hash(i, o.seed), rr = Array.isArray(r) ? r.map(v => v * j) : [r * j, r * j * 0.94, r * j]
-  return k.add(SPHS[PUFF[o.tier]], pos, name, { hi: 0.25, shade: 0.22, leaf: true, ...extra, scale: rr })
+  return k.add(crownSphere(o), pos, name, { hi: 0.25, shade: 0.22, leaf: true, ...extra, scale: rr })
 }
 // light bark parts: an open tapered tube (the crown hides its top), squashed-sphere root flares, thin tube arms
-const TUBE = [8, 6, 5].map(n => new THREE.CylinderGeometry(0.62, 1, 1, n, 1, true).translate(0, 0.5, 0))
-const ARM = [6, 5, 4].map(n => new THREE.CylinderGeometry(0.55, 1, 1, n, 1, false).translate(0, 0.5, 0)) // closed: no hole at a tip
+const TUBE = [10, 8, 6].map(n => new THREE.LatheGeometry([
+  new THREE.Vector2(0.91, 0), new THREE.Vector2(1, 0.045),
+  new THREE.Vector2(0.85, 0.22), new THREE.Vector2(0.62, 1),
+], n))
+const ORBIT_TUBE = new THREE.CylinderGeometry(0.62, 1, 1, 5, 1, true).translate(0, 0.5, 0)
+const ARM = [8, 6, 5].map(n => new THREE.CylinderGeometry(0.55, 1, 1, n, 1, false).translate(0, 0.5, 0)) // closed: no hole at a tip
 // the yard tree's trunk: tapered, with root flares and branch arms up into the crown (fewer bits far away)
 // top: how high the tube runs (up into the crown's core, hidden by the puffs, so no tier ever shows a floating crown)
 function trunk(k, o, H, R = 0.07, lean = 0, arms = 2, roots = 3, top = H) {
-  k.add(TUBE[o.tier], [0, 0, 0], 'bark', { scale: [R, Math.max(H, top), R], rot: [0, 0, lean], hi: 0.04, shade: 0.25 })
+  k.add(o.orbit ? ORBIT_TUBE : TUBE[o.tier], [0, 0, 0], 'bark', { scale: [R, Math.max(H, top), R], rot: [0, 0, lean], hi: 0.04, shade: 0.25 })
   if (o.tier === 2) return
   for (let i = 0; i < roots; i++) { const a = i * (PI * 2 / roots) + o.seed
     k.add(SPHS[2 + Math.min(1, o.tier)], [Math.sin(a) * R * 0.95, R * 0.45, Math.cos(a) * R * 0.95], 'bark2', { scale: [R * 0.55, R * 0.45, R * 1.05], rot: [0, a, 0], shade: 0.2 }) }
@@ -52,7 +60,7 @@ function worldPuff(id, dimensions, h, crown, variant) {
   tree(id, 'Puffy tree', dimensions, pal, { h, crown, crownWidth, crownHeight }, (k, o) => {
     trunk(k, o, o.h, 0.07, 0, 2, 3, o.h + o.crown * 0.7)
     buildPuffCrown(o, (scale, pos, colour) => {
-      k.add(SPHS[PUFF[o.tier]], pos, colour, { scale, hi: 0.25, shade: 0.22, leaf: true })
+      k.add(crownSphere(o, BROADLEAF), pos, colour, { scale, hi: 0.25, shade: 0.22, leaf: true })
     })
   })
 }
@@ -73,17 +81,30 @@ tree('treePersimmon', 'Persimmon', [0.6, 0.9, 0.6], { leaf: '#98c24a', leaf2: '#
 tree('treeFir', 'Rounded fir', [0.62, 1.2, 0.62], { leaf: '#5f9a5a', leaf2: '#4f8a55', leaf3: '#72aa66' }, { h: 0.16, crown: 0.3 }, (k, o) => {
   const H = o.h, C = o.crown
   trunk(k, o, H + 0.1, 0.05, 0, 0, 3, C * 2.2)
-  crown(k, o, 0, C, [[6, 0.8, 0.95, 0.46, 'leaf2', 'leaf'], [5, 0.56, 1.8, 0.42, 'leaf', 'leaf3'], [3, 0.3, 2.55, 0.38, 'leaf3', 'leaf']], [3.1, 0.32, 'leaf3'])
+  // A continuous centre joins the scalloped tiers at every mesh resolution.
+  k.add(crownSphere(o), [0, C * 1.79, 0], 'leaf', { leaf: true, scale: [C * 0.51, C * 1.25, C * 0.51] })
+  crown(k, o, 0, C, [[5, 0.69, 1.02, 0.52, 'leaf2', 'leaf'], [4, 0.47, 1.75, 0.50, 'leaf', 'leaf3'], [3, 0.24, 2.43, 0.45, 'leaf3', 'leaf']], [2.99, 0.39, 'leaf3'])
 })
 // salt-bent pine: a leaning trunk and two or three flat cloud puffs (harbour, coast)
 tree('treePine', 'Salt-bent pine', [0.8, 1.1, 0.7], { leaf: '#5e9654', leaf2: '#4f8649', leaf3: '#6fa862' }, { h: 0.62, crown: 0.36 }, (k, o) => {
   const H = o.h, C = o.crown, lean = 0.28
-  trunk(k, o, H * 0.9, 0.055, -lean, 1, 3)
+  trunk(k, o, H, 0.055, -lean, 0, 3, H + C * 0.12)
   const tx = Math.sin(lean) * H, ty = Math.cos(lean) * H
-  const clouds = [[tx + C * 0.2, ty + C * 0.15, 0, 1], [tx - C * 0.7, ty - C * 0.25, C * 0.3, 0.8], [tx + C * 0.9, ty - C * 0.35, -C * 0.2, 0.7]]
-  clouds.slice(0, o.tier === 2 ? 2 : 3).forEach(([x, y, z, sz], i) => { for (let j = 0; j < 4; j++) { if (o.tier === 2 && j % 2) continue; const a = j / 4 * PI * 2 + i
-    puff(k, o, [C * 0.42 * sz, C * 0.22 * sz, C * 0.42 * sz], [x + Math.sin(a) * C * 0.38 * sz, y, z + Math.cos(a) * C * 0.38 * sz], ['leaf', 'leaf2', 'leaf3'][(i + j) % 3], i * 4 + j) }
-    puff(k, o, [C * 0.5 * sz, C * 0.28 * sz, C * 0.5 * sz], [x, y + C * 0.12 * sz, z], 'leaf3', 20 + i) })
+  const clouds = [[tx + C * 0.10, ty + C * 0.15, 0, 1], [tx - C * 0.61, ty - C * 0.27, C * 0.26, 0.83], [tx + C * 0.75, ty - C * 0.36, -C * 0.16, 0.72]]
+  const start = [tx * 0.76, ty * 0.76, 0]
+  const up = new THREE.Vector3(0, 1, 0)
+  clouds.forEach(([x, y, z, size], i) => {
+    const arm = new THREE.Vector3(x - start[0], y - start[1], z)
+    const rotation = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(up, arm.clone().normalize()))
+    k.add(ARM[o.tier], start, 'bark', { scale: [0.031, arm.length(), 0.031], rot: [rotation.x, rotation.y, rotation.z], hi: 0.04 })
+    const r = C * size
+    puff(k, o, [r * 0.59, r * 0.31, r * 0.51], [x, y, z], 'leaf3', i)
+    const lobes = o.tier === 2 ? 2 : 3
+    for (let j = 0; j < lobes; j++) {
+      const a = j / lobes * PI * 2 + i + o.seed
+      puff(k, o, [r * 0.40, r * 0.24, r * 0.37], [x + Math.sin(a) * r * 0.32, y - r * 0.05, z + Math.cos(a) * r * 0.30], j % 2 ? 'leaf2' : 'leaf', i * 3 + j + 3)
+    }
+  })
 })
 // camphor: a broad, spreading crown on a thick rooted trunk, darker greens (the forest)
 tree('treeCamphor', 'Camphor', [1.4, 1.75, 1.4], { leaf: '#5f9e48', leaf2: '#4f8a42', leaf3: '#6fae52' }, { h: 0.95, crown: 0.6 }, (k, o) => { // the canopy starts ~1.0 world up: the follow camera passes under it
