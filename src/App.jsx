@@ -1,4 +1,4 @@
-import {leaveMarketSeat, MARKET_SEATED_ROOT, MARKET_SEATED_FORWARD} from './world/marketSeat.js'
+import {leaveMarketSeat, MARKET_SEAT_TOP, MARKET_SEATED_ROOT, MARKET_SEATED_FORWARD} from './world/marketSeat.js'
 import * as THREE from 'three'
 import { ACT, tickAct, actLocked } from './act.js'
 import React, { useMemo, useRef, useEffect, useState, lazy, Suspense } from 'react'
@@ -56,6 +56,7 @@ import { CAST_SCALE } from './art/chibi/castScale.js' // how big each villager i
 import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, indoorReadyStages, fastBootOn } from './boot.js'
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase, zoomRef, zoomActive, cameraInput } from './camInput.js'
+import { ROOM } from './home/state.js'
 import { HOME, HomeLayer, HomeOverlay, setupHome } from './home/index.jsx'
 import { CAT } from './pets/catState.js'
 // Gather & Craft is fetched after the first frame; until then these are inert stubs.
@@ -125,7 +126,7 @@ const _wx = new THREE.Vector3(), _wy = new THREE.Vector3(), _wz = new THREE.Vect
 let WORN = null
 function wornAt(v) {
   if (!WORN) { WORN = []; const pts = []; for (let i = 0; i < 600; i++) pts.push(pathDir(i / 600 * Math.PI * 2).normalize())
-    HOUSES.forEach((h, i) => { if (CATALOG_HOUSES[i]) return; const a = onHouse(i, 0, 0.42); let best = pts[0]; for (const p of pts) if (p.distanceTo(a) < best.distanceTo(a)) best = p; if (best.angleTo(a) * R < 2.2) WORN.push([a, best]) })
+    HOUSES.forEach((h, i) => { if (i > 2 && CATALOG_HOUSES[i]) return; const a = onHouse(i, 0, 0.42); let best = pts[0]; for (const p of pts) if (p.distanceTo(a) < best.distanceTo(a)) best = p; if (best.angleTo(a) * R < 2.2) WORN.push([a, best]) })
     if (!OLD_WORLD) WORN.push([SLOTS.gate.n, SLOTS.bus.n])
   }
   let w = 0; const nz = 0.75 + 0.25 * Math.sin(v.x * 140 + v.y * 60) * Math.sin(v.z * 120)
@@ -509,6 +510,7 @@ function Walker({ w, i }) {
     const t = wind.time.value; st.t = t; npc.obj = ref.current; npc.ready = ready
     const per = periodAt(rot.a), talking = !!w.talking
     npc.visitHost=null
+    let bench = null
     let n, fwd, mv = 1, act = null
     if (TANABE_BREAK && chibiPostman(w) && !L.dbg) { L.dbg = 1; window.__tanabeL = L; let bd = 9, ba = 0; for (let k = 0; k < 720; k++) { const a = k / 720 * Math.PI * 2, d = pathDir(a).angleTo(BREAK_SEAT); if (d < bd) { bd = d; ba = a } } L.clk = (ba - w.t0 - 0.25 * Math.sign(w.sp)) / w.sp } // debug: start his round just short of the square
     // Pause locomotion for greetings, including the postman's bow.
@@ -520,7 +522,7 @@ function Walker({ w, i }) {
       if (B_.ph !== 'stop' && (talking || greetHold)) mv = 0 // stopped on the way (a chat, a bow): wait where he is
       else if (B_.ph !== 'stop' && d > 0.012) { const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, 0.3 * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)); mv = d > 0.12 ? 1 : 0.5 }
       else if (B_.ph === 'go') { B_.ph = 'stop'; L.cur.copy(B_.seat); L.route = null }
-      else if (B_.ph === 'stop') { mv = 0; act = B_.visit ? 'look' : 'sit'; npc.visitHost=B_.visit?.host; if (!talking) B_.left -= dt; L.face.copy(B_.visit?.at ?? BENCH2_FRONT).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)); if (B_.left <= 0) { B_.ph = 'back'; L.route = null } }
+      else if (B_.ph === 'stop') { mv = 0; act = B_.visit ? 'look' : 'sit'; bench = B_.visit ? null : SLOTS.bench2.n; npc.visitHost=B_.visit?.host; if (!talking) B_.left -= dt; L.face.copy(B_.visit?.at ?? BENCH2_FRONT).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)); if (B_.left <= 0) { B_.ph = 'back'; L.route = null } }
       else L.brk = null // back on his round: the path step takes over next frame
       if (talking) mv = 0
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.rate = 1
@@ -557,7 +559,7 @@ function Walker({ w, i }) {
         goal = L.route[0] }
       const d = L.cur.angleTo(goal) * R, sweeping = pl.drift && d < 0.25
       if (d > 0.012 && !talking && !greetHold) { const step = Math.min(d, (sweeping ? 0.1 : 0.28) * dt) / R; const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, step).normalize(); if (!sweeping) L.curF.lerp(dv, Math.min(1, dt * 6)); mv = sweeping ? 0.4 : d > 0.12 ? 1 : 0.5; if (sweeping) act = pl.act }
-      else { mv = 0; if (pl.drift || L.cur.angleTo(pl.n) * R <= 0.02) { act = pl.act; if (pl.snap && !talking) L.cur.copy(pl.n) } } // snap: stand exactly on the spot (Daikichi at his stove)
+      else { mv = 0; if (pl.drift || L.cur.angleTo(pl.n) * R <= 0.02) { act = pl.act; bench = pl.bench; if (pl.snap && !talking) L.cur.copy(pl.n) } } // snap: stand exactly on the spot (Daikichi at his stove)
       if (mv === 0 || sweeping) { L.face.copy(pl.at).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)) }
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.tool = pl.tool; st.sitTalk = pl.sitTalk; st.look = pl.sitTalk || 0; if (pl.seed !== undefined) st.talkSeed = pl.seed
     } else { n = _wn.copy(w.n).normalize(); fwd = _wf.copy(w.fwd); mv = 0 }
@@ -566,7 +568,7 @@ function Walker({ w, i }) {
       if (full && L.gT <= 0 && L.gCD <= 0 && st.move > 0.3 && (L.scan = (L.scan || 0) - dt) <= 0) { L.scan = 0.5; for (const o of NPCS) { if (o === npc || !o.ready || !o.n) continue; if (o.n.angleTo(n) * R < 0.42 && (o.st.move > 0.3 || o.stage)) { L.gT = 1.6; L.gCD = 22 + (i % 5) * 3; o.greetAt = t; break } } }
       const passing = (npc.greetAt && t - npc.greetAt < 1.4 && !act) || L.gT > 0
       if (passing && chibiPostman(w)) { if (!L.bowed && act !== 'sit') { L.bowed = true; st.greetN = (st.greetN || 0) + 1 } if (act !== 'sit') act = 'look'; mv = 0 } // he bows (tanabeActs) rather than waves
-      else if (passing) { act = 'wave'; mv = 0 }
+      else if (passing && act !== 'sit') { act = 'wave'; mv = 0 }
       if (!passing) L.bowed = false }
     if(npc.n && (talking || greetHold || act==='wave')){
       n=_wn.copy(npc.n)
@@ -585,7 +587,7 @@ function Walker({ w, i }) {
     if ((chibiScholar(w) || chibiBasket(w) || chibiCook(w) || (chibiPostman(w) && act !== 'sit')) && !talking && P.n && ready) { const close = P.n.angleTo(n) * R < 0.6 && !(window.__home && window.__home.inside) && !(window.__museum && window.__museum.inside)
       L.gH = (L.gH ?? 4) - dt; if (close && !L.herIn && L.gH <= 0) { L.gH = 30; if (Math.random() < 0.65) { st.greetN = (st.greetN || 0) + 1; L.greetT = chibiPostman(w) ? 3.4 : 2.9 } } L.herIn = close
       if (L.greetT > 0) { L.greetT -= dt; mv = 0; act = 'look'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } } }
-    if (talking && P.n) { mv = 0; if (act !== 'sit') act = 'chat'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } }
+    if (talking && P.n && act !== 'sit') { mv = 0; if (act !== 'sit') act = 'chat'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } }
     // Only chat after arrival. Seated breaks, hands-on work and player dialogue take priority.
     npc.availableForChat=ready && !OLD_WORLD && !talking && !greetHold && !(L.greetT>0) &&
       travelled<.0001 && n.dot(SQ)>Math.cos(4/R) && ['look','chat','sell','tout','greet'].includes(act)
@@ -608,6 +610,9 @@ function Walker({ w, i }) {
     st.move += (mv - st.move) * Math.min(1, dt * 6); st.phase += dt * (NEWCHAR ? (chibiScholar(w) ? 9.4 /* ChibiHoshino walk.rate: brisk short steps */ : chibiBasket(w) ? 11 /* ChibiHana walk.rate */ : chibiCook(w) ? 7.1 /* ChibiDaikichi walk.rate */ : chibiPostman(w) ? 10 /* ChibiTanabe walk.rate */ : w.cfg.walk?.rate ?? RATE[w.cfg.age] ?? 8) : w.cfg.kid ? 11 : w.cfg.elder ? 6.5 : 8.5) * st.move * (w.mode === 'path' ? Math.max(0.7, Math.min(1.15, st.rate ?? 1)) : 1)
     const g = ref.current; g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, fwd), n, fwd))
     g.position.copy(n).multiplyScalar(w.dock ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + bridgeLift(n))
+    st.seatSurface = bench && act === 'sit'
+      ? (R + height(bench) + MARKET_SEAT_TOP) / n.dot(bench) - g.position.length()
+      : null
     if (planetRef.current) { // cull by distance (close views) and by horizon (anything on the planet's far side)
       _f.copy(g.position).applyMatrix4(planetRef.current.matrixWorld); _c0.setFromMatrixPosition(planetRef.current.matrixWorld)
       const up = _wy.copy(_f).sub(_c0).normalize(), toCam = _wz.copy(camera.position).sub(_f).normalize()
@@ -763,6 +768,14 @@ function Traveller() {
     ref.current.position.copy(P.n).multiplyScalar(R + height(P.n) + rootHeight)
     if (P.marketSeat) ref.current.position.addScaledVector(P.fwd, MARKET_SEATED_FORWARD)
     }
+    PST.seatSurface = P.marketSeat && !HOME.inside && !HOME.alt
+      ? (R + height(P.marketSeat.bench) + MARKET_SEAT_TOP - ref.current.position.dot(P.marketSeat.bench)) / P.n.dot(P.marketSeat.bench)
+      : null
+    if (HOME.inside && HOME.pose?.seatTop != null) {
+      PST.seatSurface = (HOME.pose.seatTop - HOME.pose.y) * ROOM.S
+    }
+    const ride = window.__scRide
+    if (ride?.riding) PST.seatSurface = ride.seatTop - ride.seat
     PST.air = HOME.inside || HOME.alt ? 0 : Math.max(0, P.h - floorLift(P.n)) // lets her contact shadow stay on the ground mid-jump
     tickAct(PST)
     if (P.marketSeat && !HOME.inside && !HOME.alt) { PST.act='sit'; PST.ownAct=true; PST.actW=1 }
@@ -816,7 +829,10 @@ const ZVIEWS = {
 // ?view=detail: the first bridge and its set pieces (along / side from the bridge centre, as world/village.js bl())
 const DETAIL = OLD_WORLD ? { look: [-0.3, 0.45], cam: [-2.3, 1.7] } : { look: [-0.6, -0.5], cam: [1.4, -2.4] }
 const CAMD = q.has('camd') ? +q.get('camd') : 1
+const gate = SLOTS.gate
+const gateRight = new THREE.Vector3().crossVectors(gate.n, gate.fwd).normalize()
 function Rig() {
+  const entry = useRef({ previous: null, armed: false, remaining: 0 })
   const camera = useThree(s => s.camera)
   const goal = useMemo(() => new THREE.Vector3(), []), look = useMemo(() => new THREE.Vector3(), [])
   useFrame((_, dt) => {
@@ -826,8 +842,31 @@ function Rig() {
     g.rotation.y = spin.a; g.updateMatrixWorld()
     P.wPos.copy(P.n).multiplyScalar(R + height(P.n) + P.h).applyMatrix4(g.matrixWorld)
     P.wUp.copy(P.n).transformDirection(g.matrixWorld); P.wFwd.copy(P.fwd).transformDirection(g.matrixWorld); CAMH.w.copy(CAMH.fwd.lengthSq() > 0.5 ? CAMH.fwd : P.fwd).transformDirection(g.matrixWorld)
-    if (HOME.camera(camera, g, dt)) return // interior camera while she's inside
+    if (HOME.camera(camera, g, dt)) { entry.current.previous = null; entry.current.remaining = 0; entry.current.armed = false; return } // interior camera while she's inside
     const blend = (window.__snap || VIEW.mode === 'detail') ? 1 - Math.exp(-dt * 60) : cameraEase(dt, 2.2, zoomActive(CAM.zoomAt, performance.now())) // responsive zoom, gentle follow
+    if (!OLD_WORLD && VIEW.mode === 'follow') {
+      const state = entry.current
+      const depth = P.n.dot(gate.fwd) * R // positive on the approach
+      const near = P.n.dot(gate.n) > Math.cos(2.4 / R)
+      const lane = Math.abs(P.n.dot(gateRight)) * R
+      if (!near || depth > .85) state.armed = true
+      if (state.armed && near && lane < .49 && state.previous > .42 && depth <= .42) {
+        state.remaining = 2.4
+        state.armed = false
+      }
+      state.previous = depth
+      if (!near || lane > .73 || depth < -.55 || depth > .7) state.remaining = 0
+      if (state.remaining > 0) {
+        state.remaining -= dt
+        const view = ZVIEWS.square, ease = 1 - Math.exp(-dt * 3.8)
+        goal.copy(view.cam).multiplyScalar(R + height(view.cam) + view.ch).applyMatrix4(g.matrixWorld)
+        camera.position.lerp(goal, ease)
+        camera.up.lerp(_u.copy(view.cam).transformDirection(g.matrixWorld), ease).normalize()
+        look.lerp(_v.copy(view.look).multiplyScalar(R + height(view.look) + view.lh).applyMatrix4(g.matrixWorld), ease)
+        camera.lookAt(look)
+        return
+      }
+    }
     if (VIEW.mode === 'follow') {
       const cz = CAMD * CAM.zoom; goal.copy(P.wPos).addScaledVector(P.wUp, 1.05 * cz * (1 + CAM.pitch)).addScaledVector(CAMH.w, -2.1 * cz * (1 - 0.35 * CAM.pitch)) // orbit camera: behind the camera heading, not her facing
       const fzT = window.__game?.G?.ui?.fish ? 1 : FZ_ACTS[window.__act?.kind] || 0 // fishing / watering: swing round to her side (her, the tool and the water in view)

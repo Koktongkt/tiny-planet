@@ -735,6 +735,11 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
       else if (a === 'carry') { for (const [k, sd] of [['L', -1], ['R', 1]]) { mix(B['up' + k], 'x', -0.55); mix(B['up' + k], 'z', sd * -0.12); mix(B['fo' + k], 'x', -1.2) } mix(B.chest, 'x', -0.06) }
     }
     if (cfg.ext?.life) cfg.ext.life(B, st, dt, t, R_, prev.current, state) // chibi her: procedural life layer (lazy chunk)
+    if (st.seatSurface != null && ['sit', 'read', 'perch', 'ride_sit'].includes(st.act)) {
+      const contactY = S.hipY - S.lr[0]
+      const seatedY = st.seatSurface / (S.H * scale) - contactY
+      B.root.position.y += (seatedY - B.root.position.y) * aw
+    }
     const hairX = spring(sp.hairX, -0.12 * m - bobVel * 2.2 - sp.headX.v * 0.06, 28, 4.5, dt), hairZ = spring(sp.hairZ, -sp.headY.v * 0.05 + (st.turn || 0) * 0.1, 26, 4, dt)
     if (R_.hair) { R_.hair.rotation.x = hairX * 0.35; R_.hair.rotation.z = hairZ * 0.3 }
     if (R_.bobL) R_.bobL.rotation.x = spring(sp.bobL, 0.3 * m + bobVel * 3, 20, 3.5, dt) * (cfg.hair.style === 'long' ? 0.5 : 1)

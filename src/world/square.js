@@ -83,7 +83,7 @@ for(const p of studio.props){
 for(const [id,x,z,yaw] of studio.homes) relocate(Object.values(SLOTS).find(s=>s.style===id),x,z,yaw)
 relocate(SLOTS.bench,-2.4,.67,.9)
 relocate(SLOTS.bench2,3.26,.69,-1.82)
-relocate(SLOTS.board,-.94,2.47,.18)
+relocate(SLOTS.board,-.94,2.47,Math.PI / 2)
 for (const s of Object.values(SLOTS)) {
   if (s.kind === 'stall') {
     s.scale *= 0.76
