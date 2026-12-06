@@ -21,7 +21,9 @@ test('trees: rooted, finite, cheaper per tier, crown masked and bark not', () =>
 })
 test('trees: light enough for the world', () => {
   for (const id of TREE_IDS) { const g0 = treeGeo(id, 0), n0 = tris(g0.body) + tris(g0.outline), n2 = tris(treeGeo(id, 2).body)
-    assert.ok(n0 <= TRIS0[id], `${id}: ${n0} > ${TRIS0[id]}`); assert.ok(n2 <= (id === 'treeGiant' ? 3000 : 600), `${id} far: ${n2}`) }
+    assert.ok(n0 <= TRIS0[id], `${id}: ${n0} > ${TRIS0[id]}`); assert.ok(n2 <= (id === 'treeGiant' ? 3000 : 600), `${id} far: ${n2}`)
+    assert.ok(tris(treeGeo(id, 2, { orbit: true }).body) < n2, `${id} orbit should be cheaper than the far walking mesh`)
+  }
 })
 test('trees: persimmon fruit is unmasked and orange (keeps its colour all year)', () => {
   const { body } = treeGeo('treePersimmon', 0), m = body.attributes.leafMask, c = body.attributes.color
@@ -51,6 +53,22 @@ test('trunks reach up into their crowns at every tier (no floating crowns far aw
         if (m.getX(i) === 1) crownLow = Math.min(crownLow, y); else if (Math.hypot(x, z) < (id === 'treeGiant' ? 0.6 : 0.2)) barkHigh = Math.max(barkHigh, y) } // the giant's trunk is ~0.45 wide
       assert.ok(barkHigh > crownLow + 0.08, `${id} t${tier}: trunk top ${barkHigh.toFixed(2)} vs crown bottom ${crownLow.toFixed(2)}`)
     } }
+})
+
+test('coastal pine keeps bark supports under all three clouds at every tier', () => {
+  for (const [tier, opts] of [[0], [1], [2], [2, { orbit: true }]]) {
+    const { body } = treeGeo('treePine', tier, opts)
+    const { leafMask, position } = body.attributes
+    let upper = false, left = false, right = false
+    for (let i = 0; i < position.count; i++) {
+      if (leafMask.getX(i)) continue
+      const x = position.getX(i), y = position.getY(i)
+      upper ||= y > 0.79
+      left ||= x < -0.045 && y > 0.55
+      right ||= x > 0.51 && y > 0.53
+    }
+    assert.ok(upper && left && right, `pine tier ${tier} needs all three branches`)
+  }
 })
 
 test('branch arms reach up into the leaves (no stubs ending in mid-air)', () => {

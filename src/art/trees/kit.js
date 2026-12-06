@@ -3,7 +3,7 @@
 // wind. Wind and season tint act only where leafMask is 1 (crown puffs); bark and fruit stay put and keep their colour.
 //   const { body, outline } = treeGeo('treePuffy', tier)   // tier 0 close, 1 medium, 2 far (outline null at tier 2)
 import * as THREE from 'three'
-import { Builder, CATALOG, RAMP, PAL } from '../../props/kit.js'
+import { Builder, CATALOG, RAMP, mkOutline } from '../../props/kit.js'
 import { wind } from '../../world/wind.js'
 import { TREE_IDS } from './recipes.js'
 export { TREE_IDS }
@@ -40,8 +40,6 @@ export const treeWindGLSL = (sway, base) => `
   float tg = sin(uTime*1.1 + twp.x*0.7 + twp.z*0.5) * 0.6 + sin(uTime*2.3 + twp.y*1.3) * 0.4;
   transformed.x += tw*tw*${sway.toFixed(4)}*tg; transformed.z += tw*tw*${sway.toFixed(4)}*0.6*cos(uTime*0.9 + twp.x);`
 
-export const crownWindShader = id => treeWindGLSL(swayOf(id), baseOf(id))
-
 // the props' toon look (RAMP, warm emissive) + crown wind
 export function treeMaterial(id) {
   const kind = TREE_KIND[id], sway = swayOf(id), base = baseOf(id)
@@ -53,27 +51,10 @@ export function treeMaterial(id) {
   mat.customProgramCacheKey = () => `tree-${kind}-${sway}-${base}`
   return mat
 }
-// the props' ink outline (thickness 0.0075, PAL.ink), instanced, same crown wind. Keep instance scale uniform.
-export function treeOutline(id, t = 0.0075, c = PAL.ink) {
+// Same pen as the village props, with the body material's crown wind.
+export function treeOutline(id) {
   const kind = TREE_KIND[id], sway = swayOf(id), base = baseOf(id)
-  const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4,
-    uniforms: { uT: { value: t }, uCol: { value: new THREE.Color(c) }, uTime: wind.time },
-    vertexShader: `uniform float uT; uniform float uTime; attribute float leafMask;
-      void main() {
-        vec3 transformed = position;
-        // @season-scale
-        ${crownWindShader(id)}
-        #ifdef USE_INSTANCING
-          vec4 mv = modelViewMatrix * instanceMatrix * vec4(transformed, 1.);
-          vec3 n = normalize(normalMatrix * mat3(instanceMatrix) * normal);
-        #else
-          vec4 mv = modelViewMatrix * vec4(transformed, 1.);
-          vec3 n = normalize(normalMatrix * normal);
-        #endif
-        mv.xyz += n * uT * (0.65 + 0.35 * clamp(-mv.z * .35, 0., 2.));
-        gl_Position = projectionMatrix * mv;
-      }`,
-    fragmentShader: 'uniform vec3 uCol; void main(){ gl_FragColor = vec4(uCol,1.);\n#include <colorspace_fragment>\n}' })
+  const mat = mkOutline(undefined, undefined, { screenPixels: 1, wind: treeWindGLSL(sway, base), time: wind.time })
   mat.customProgramCacheKey = () => `treeOutline-${kind}-${sway}-${base}`
   return mat
 }

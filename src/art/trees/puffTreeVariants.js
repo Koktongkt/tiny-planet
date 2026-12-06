@@ -4,8 +4,8 @@ import { PUFF_TREE_PALETTES } from './puffTreePalettes.js'
 const shape = (crownWidth, crownHeight) => Object.freeze({ crownWidth, crownHeight })
 export const PUFF_TREE_SHAPES = Object.freeze({
   cottage: shape(1, 1),
-  spreading: shape(1.20, 0.87),
-  upright: shape(0.88, 1.18),
+  spreading: shape(1.12, 0.93),
+  upright: shape(0.94, 1.10),
 })
 
 const wood = (bark, bark2) => Object.freeze({ bark, bark2 })
