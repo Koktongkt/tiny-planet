@@ -39,7 +39,7 @@ TRAIN.fn = (t) => Tr.trainState(SCH, t + SC.toff, TS).lon // toff: test / debug 
 export const STOP_NAME = { village: 'Lakeside (village)', forest: 'Forest Edge (ruins)' }
 // platform: a step north of the rails (toward the lake / ruins paths), beside the coast ring (world/railway.js)
 export const platformN = (id) => { const s = TRAIN_STOPS.find(x => x.id === id); return dir(railLat(s.lon) + 0.3 / R, s.lon) }
-export const RIDE = { riding: false, from: null, to: null, progress: 0, cost: 0, car: 3, seat: 0.09, pin: null } // car/seat: TrainC sets Studio's RIDE_SEAT
+export const RIDE = { riding: false, from: null, to: null, progress: 0, cost: 0, car: 3, seat: 0.09, seatTop: .128, seatZ: -.012, pin: null } // car/seat: TrainC sets Studio's RIDE_SEAT
 window.__scRide = RIDE
 const nextArrival = (id) => { const t = wind.time.value + SC.toff; for (let k = 0; k < SCH.period; k += 0.5) { if (Tr.trainState(SCH, t + k, _ns).stop === id) return k } return SCH.period }
 const _ns = {}
@@ -64,7 +64,7 @@ export function pinRide(obj) {
   const P = window.__player, car = TRAIN.cars && TRAIN.cars[RIDE.car]; if (!P || !car) return
   _u.copy(car.position).normalize(); P.n.copy(_u); P.h = 0; P.target = null
   _f.set(0, 0, 1).applyQuaternion(car.quaternion); P.fwd.copy(_f); P.face && P.face.copy(_f)
-  obj.position.copy(car.position).addScaledVector(_u, RIDE.seat); obj.quaternion.copy(car.quaternion)
+  obj.position.copy(car.position).addScaledVector(_u, RIDE.seat).addScaledVector(_f, RIDE.seatZ); obj.quaternion.copy(car.quaternion)
   RIDE.progress = TS.stop ? (TS.stop === RIDE.to ? 1 : 0) : TS.progress
   if (TS.stop === RIDE.to) alight()
 }

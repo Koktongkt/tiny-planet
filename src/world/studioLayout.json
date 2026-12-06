@@ -10,7 +10,7 @@
     {"id": "market-well", "x": 0, "z": -0.08, "scale": 0.6, "yaw": 0.12, "opts": {}},
     {"id": "market-shizuka-tea-house", "x": 3.0544, "z": -0.632, "scale": 1, "yaw": -0.98, "opts": {}},
     {"id": "market-lantern-string", "x": 0, "z": 2.69, "scale": 1.32, "yaw": 0, "opts": {}},
-    {"id": "market-streetlamp", "x": -2.77, "z": 1.09, "scale": 0.96, "yaw": 0, "opts": {}},
+    {"id": "market-streetlamp", "x": -2.69, "z": 1.045, "scale": 0.96, "yaw": 0, "opts": {}},
     {"id": "market-streetlamp", "x": -1.15, "z": -1.63, "scale": 0.96, "yaw": 0, "opts": {}},
     {"id": "market-streetlamp", "x": 3.49, "z": 1.17, "scale": 0.96, "yaw": 0, "opts": {}},
     {"id": "puffTree", "x": -3.68, "z": -0.8896, "scale": 1.23, "yaw": 0.2780102505348623, "opts": {"seed": 1, "crown": 0.35, "h": 0.48}},

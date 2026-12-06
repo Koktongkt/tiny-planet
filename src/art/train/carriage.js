@@ -22,6 +22,7 @@ export function buildCoachGeometry({ touch = false } = {}) {
   return K.build()
 }
 /** the open observation car: plank deck, low maroon sides with a cream rail, a forward-facing bench, two lanterns */
+const benchY = .122, benchThickness = .012
 export function buildOpenCarGeometry({ touch = false } = {}) {
   const K = kit({ ink: 0.005 })
   K.box(0.15, 0.02, 0.34, [0, 0.052, 0], C.under, { hull: false })
@@ -30,7 +31,7 @@ export function buildOpenCarGeometry({ touch = false } = {}) {
   for (const s of [-1, 1]) { K.box(0.01, 0.045, 0.36, [s * 0.08, 0.115, 0], C.maroon, { hull: false }); K.box(0.016, 0.01, 0.366, [s * 0.08, 0.142, 0], C.rail) }
   K.box(0.17, 0.045, 0.01, [0, 0.115, -0.178], C.maroon, { hull: false }); K.box(0.176, 0.01, 0.016, [0, 0.142, -0.178], C.rail)
   // bench (seat top ≈ 0.122), facing forward (+z)
-  K.box(0.13, 0.012, 0.06, [0, 0.122, -0.02], C.bench); K.box(0.13, 0.06, 0.012, [0, 0.155, -0.052], C.bench)
+  K.box(0.13, benchThickness, 0.06, [0, benchY, -0.02], C.bench); K.box(0.13, 0.06, 0.012, [0, 0.155, -0.052], C.bench)
   for (const x of [-0.055, 0.055]) K.box(0.012, 0.03, 0.05, [x, 0.108, -0.02], C.wheel, { hull: false })
   // rear lantern posts
   for (const s of [-1, 1]) { K.box(0.012, 0.11, 0.012, [s * 0.078, 0.195, -0.17], C.post, { hull: false }); K.box(0.026, 0.032, 0.026, [s * 0.078, 0.265, -0.17], '#ffcf86', { glow: true }) }
@@ -38,7 +39,7 @@ export function buildOpenCarGeometry({ touch = false } = {}) {
   return K.build()
 }
 /** seat anchor for the ride on the open car (car index 3 = last), car-local: lift along up + nudge along z */
-export const RIDE_SEAT = { car: 3, lift: 0.075, z: -0.012 }
+export const RIDE_SEAT = { car: 3, lift: 0.075, top: benchY + benchThickness / 2, z: -0.012 }
 /**
  * applyTrainSkin(cars) — cars = TRAIN.cars (zones.jsx Train: [engine, coach1, coach2, coach3] groups). Hides the old coach
  * meshes and adds the new ones as children (they follow the cars for free). -> { restore(), tris, calls }
