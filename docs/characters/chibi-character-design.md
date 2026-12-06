@@ -1264,3 +1264,22 @@ Head, sheet / pass 2 / pass 3: [`ref/momo-pass3-head.jpg`](ref/momo-pass3-head.j
   pass 2 .0282), so it reads thin round the leg.
 - **Height**: the lower cap took him to 0.87 of Hana in the lineup; `CAST_SCALE.momo` 1.0 -> 1.03 puts him back at 0.89
   (the sheet's ratio). Build and 546 unit tests pass.
+
+## Momo — pass 4 (KT: the cap height is fine, but it doesn't wrap the head nicely)
+
+Head from five angles (sheet first): [`ref/momo-pass4-cap.jpg`](ref/momo-pass4-cap.jpg). Turnaround: [`ref/momo-pass4-vs-sheet.jpg`](ref/momo-pass4-vs-sheet.jpg).
+
+![Momo pass 4 cap](ref/momo-pass4-cap.jpg)
+
+- Why pass 3 read as a lid: its dome narrowed straight away above a wider rim (a ledge), it was wider than his head
+  with a flat top, and it sat level on the crown, so the back of the head showed under it like a mushroom cap.
+- Now a beanie pulled down over the head, as on the sheet: the dome rises nearly straight up from the rim, as wide as
+  the rim's top, then rounds over to a round crown; the whole cap is 6% narrower (`CAP_W .94`, about his head's width);
+  it sits lower and tips back further (`CAP_POS [0, .0105, -.006]`, tilt -0.40, was .0255 / -0.31), so the rim runs from
+  the top of the fringe down to the ears and nape and the cap covers most of the skull. The visible height above the
+  fringe is about the same as pass 3.
+- Tried and dropped: tilting pass 3's cap back to -0.42 alone (it read as a beret), and a full-width dome without the
+  deeper fit (a flat tam).
+- The hair shell under the cap is narrower and lower (`RH [.0665, .066, .066]`) so it stays inside the cap; the fringe
+  and side hair are unchanged.
+- Height 0.88 of Hana. Build and 546 unit tests pass.
