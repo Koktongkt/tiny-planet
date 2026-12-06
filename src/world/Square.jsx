@@ -12,6 +12,7 @@ import { houseChimneyTop } from '../props/houses/styles.js'
 import { Smoke } from '../riverProps.jsx'
 import { HOME_S } from '../home/yard.js'
 import { buildHouse } from '../props/houses/buildHouse.js'
+import { matureTreeInk, smallTreeInk } from './marketTreeInk.js'
 import { MarketDetails } from './MarketDetails.jsx'
 import { RAMP, makeProp } from '../props/kit.js'
 import '../props/items/market.js'
@@ -142,6 +143,7 @@ function StudioGarden(){
  mesh.position.copy(p.pos);mesh.quaternion.copy(p.q);mesh.scale.setScalar(HOME_S*scale)
  mesh.updateMatrixWorld(true)
  for (const child of mesh.children) {
+   if (id === 'puffTree' && child.userData.outline) child.material = scale < .9 ? smallTreeInk : matureTreeInk
    const geo = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone()
    geo.applyMatrix4(child.matrixWorld)
    const key = [Math.floor(x / 2), Math.floor(z / 2), child.material.uuid, child.renderOrder, Object.keys(geo.attributes).sort().join(',')].join(':')
