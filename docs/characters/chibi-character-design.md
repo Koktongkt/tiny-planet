@@ -1283,3 +1283,17 @@ Head from five angles (sheet first): [`ref/momo-pass4-cap.jpg`](ref/momo-pass4-c
 - The hair shell under the cap is narrower and lower (`RH [.0665, .066, .066]`) so it stays inside the cap; the fringe
   and side hair are unchanged.
 - Height 0.88 of Hana. Build and 546 unit tests pass.
+
+## Momo — pass 5 (KT: the cap looks like a cylinder; the sheet's dome is less than a semicircle)
+
+Head from five angles (sheet first): [`ref/momo-pass5-cap.jpg`](ref/momo-pass5-cap.jpg). Turnaround: [`ref/momo-pass5-vs-sheet.jpg`](ref/momo-pass5-vs-sheet.jpg).
+
+![Momo pass 5 cap](ref/momo-pass5-cap.jpg)
+
+- The dome is now a slice of a sphere: base radius .0738 on the rim, .052 tall (less than the base radius, so flatter
+  than a half circle). The sphere's radius is (R² + H²) / 2H = .0784, its centre below the rim, so the sides lean in
+  as soon as they leave the rim and curve evenly over the crown (pass 4's straight-up sides read as a cylinder).
+- How the cap sits is unchanged from pass 4 (low, tipped back -0.40, `CAP_W .94`), so it still wraps the head. The stem
+  follows the slightly lower crown. The hidden hair shell under it is a little smaller (`RH [.0655, .064, .065]`) so
+  nothing pokes through the rounder dome.
+- Build and 546 unit tests pass.

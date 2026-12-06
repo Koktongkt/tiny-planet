@@ -52,7 +52,7 @@ const TIP = (() => { // a pointed lock: an egg pinched to a point at its lower e
   for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y < 0 ? 1 + y * .9 : 1; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k) }
   g.computeVertexNormals(); return g })()
 function hairGeo() {
-  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0665, .0660, .0660], HC: [0, .003, -.005], tuck: .95, fl: .09, flBack: .05, hang: .80, pole: 1.0,
+  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0655, .0640, .0650], HC: [0, .003, -.005], tuck: .95, fl: .09, flBack: .05, hang: .80, pole: 1.0,
     front: .016, lip: .0015, tipPow: .85, tipBand: 8, level: .018, grooves: false, hug: [.75, 1.2, .0060, 1.55, 1.15] })
   const bits = [tagAW(hel, (x, y, z) => [3, sm(.03, -.04, y) * sm(-.01, .035, z)])]
   const S1 = (x, y) => [3, Math.min(1, Math.max(0, (.01 - y) / .04))]
@@ -79,21 +79,25 @@ const HAIR_GEO = hairGeo()
 // dome narrowed straight away above a wider rim, a ledge that looked like a lid resting on the hair).
 const RIM = curve([[.0640, .0010], [.0700, -.0006], [.0742, .0036], [.0754, .0095], [.0748, .0150], [.0738, .0176], [.0728, .0182]], 18)
 // pass 3 (KT: shorter, not so tall): the dome is 0.060 tall (pass 2 0.0726), a flatter crown
-const DOME_PTS = [[.0728, .0182], [.0740, .0270], [.0738, .0350], [.0718, .0430], [.0676, .0510], [.0604, .0585], [.0500, .0648], [.0360, .0697], [.0190, .0726], [0, .0735]]
+// pass 5 (KT: pass 4 looked like a cylinder; the sheet's dome is less than a semicircle): a slice of a sphere. Base
+// radius .0738 on the rim, .052 tall, so the sphere's radius is (R^2 + H^2) / 2H = .0784 and its centre sits below the
+// rim: the sides already lean in where they leave the rim and curve evenly over the crown.
+const DOME_R = .0738, DOME_H = .052, DOME_B = .0182, SPH = (DOME_R ** 2 + DOME_H ** 2) / (2 * DOME_H), SPH_C = DOME_B + DOME_H - SPH
+const DOME_PTS = Array.from({ length: 13 }, (_, i) => { const h = DOME_B + DOME_H * i / 12; return [i === 12 ? 0 : Math.sqrt(Math.max(0, SPH ** 2 - (h - SPH_C) ** 2)), h] })
 const domeR = h => { for (let i = 1; i < DOME_PTS.length; i++) { const [r0, h0] = DOME_PTS[i - 1], [r1, h1] = DOME_PTS[i]; if (h >= h0 && h <= h1) return r0 + (r1 - r0) * (h - h0) / (h1 - h0) } return 0 }
 const rim = lathe(RIM.map(v => [v.x, v.y]), 64)
-const dome = lathe(curve(DOME_PTS, 24).map(v => [v.x, v.y]), 64)
+const dome = lathe(DOME_PTS, 64)
 function scales() { // the acorn scales: two families of shallow spirals crossing into diamonds, fading toward the crown
   const parts = [], N = 16
   for (const sgn of [-1, 1]) for (let i = 0; i < N; i++) { const pts = []
-    for (let h = .0195; h <= .0680; h += .0022) { const a = i * 2 * Math.PI / N + sgn * (h - .0195) * 19, r = domeR(h) + .0004
+    for (let h = .0195; h <= .0670; h += .0020) { const a = i * 2 * Math.PI / N + sgn * (h - .0195) * 19, r = domeR(h) + .0004
       pts.push(new THREE.Vector3(r * Math.sin(a), h, r * Math.cos(a))) }
     parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, .00075, 4, false)) }
   return mergeGeometries(parts)
 }
 const scaleGeo = scales()
 const rimSeam = new THREE.TorusGeometry(.0731, .0010, 6, 72).rotateX(Math.PI / 2).translate(0, .0183, 0)
-const stemNeck = lathe([[0, .0722], [.0056, .0722], [.0060, .0758], [.0054, .0794], [0, .0799]], 20)
+const stemNeck = lathe([[0, .0698], [.0056, .0698], [.0060, .0734], [.0054, .0770], [0, .0775]], 20)
 // how the cap sits: tipped back so the fringe shows under the rim in front, the rim down by the ears at the back
 const CAP_POS = [0, .0105, -.0060], CAP_TILT = -.40
 const NOCAP = q.has('nohat') // dev: review the hair without the cap
@@ -105,7 +109,7 @@ function AcornCap() {
     <M geo={rim} mat={cel(CAP_RIM)} />
     <M geo={rimSeam} mat={cel(CAP_LINE)} outline={false} />
     <M geo={stemNeck} mat={cel(STEM)} />
-    <M geo={BALL} mat={cel(STEM)} position={[0, .0840, -.0010]} scale={[.0106, .0088, .0100]} />
+    <M geo={BALL} mat={cel(STEM)} position={[0, .0816, -.0010]} scale={[.0106, .0088, .0100]} />
   </group>
 }
 function MomoHair({ set }) {
