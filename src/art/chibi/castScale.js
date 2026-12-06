@@ -4,6 +4,7 @@
 // seated: Fuku spends the day on her bench, which read her far too short).
 // Kiko the baker is not here: her size is BAKER_SIZE in world/bakeryTables.js, since her tables are built for it.
 export const CAST_SCALE = {
+  momo: 1.0, //      0.434: draft, shorter than Hana (about 0.9 of her height, as on KT's cast sheet)
   hana: 1.093, //     0.48 (KT)
   fuku: 0.99, //      0.50 (KT)
   ishi: 1.014, //     0.51: her height (KT)

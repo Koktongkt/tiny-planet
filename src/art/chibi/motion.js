@@ -188,6 +188,13 @@ export const HANA_MOTION = motionProfile(HER_MOTION, {
 })
 
 
+// Momo: the tiny explorer. Bouncy and curious, wide-eyed; no lying back, but he skips and skids like a kid.
+export const MOMO_MOTION = motionProfile(HER_MOTION, {
+  name: 'momo', lively: 1.18, fidgetAfter: 2.2, fidgetEvery: [4, 9],
+  sets: { day: ['look', 'tiptoe', 'pebble', 'rock', 'look', 'hands', 'stretch'], indoor: ['look', 'tiptoe', 'rock', 'hands'] },
+  can: { lie: false }, skipEvery: [8, 18], yawnUp: 1.35, sitAfter: 22,
+})
+
 // Kiko: cheerful baker, short grounded steps and hands-first idle gestures.
 export const KIKO_MOTION = motionProfile(HER_MOTION, {
   name: 'kiko', lively: 0.87,

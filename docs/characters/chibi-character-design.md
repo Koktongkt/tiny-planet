@@ -1195,3 +1195,34 @@ Brisk upright walk, pocket-watch check, sorting the post, a cap-touch bow greeti
 square's second bench. Details and numbers: `chibi-animation-guide.md`, "Mr. Tanabe the postman (motion pass 1)".
 Code: `src/art/chibi/tanabeActs.js` (poses), `TANABE_MOTION` in `motion.js`, props in `ChibiTanabe.jsx`, the greeting
 and the break in `App.jsx`'s `Walker`, seat helpers in `src/npc/routines.js`.
+
+## Momo (the 'toddler', tiny explorer) — draft pass 1 (awaiting KT review)
+
+Golden reference: [`ref/momo-golden-turnaround.png`](ref/momo-golden-turnaround.png); height reference beside Hana:
+[`ref/momo-hana-height-ref.jpg`](ref/momo-hana-height-ref.jpg). Sheet against the render:
+[`ref/momo-draft1-vs-sheet.jpg`](ref/momo-draft1-vs-sheet.jpg); face: [`ref/momo-draft1-face.jpg`](ref/momo-draft1-face.jpg);
+standing with her and Hana: [`ref/momo-hana-lineup.jpg`](ref/momo-hana-lineup.jpg) (`?view=charstudio&dev=chibi-drafts&cast=momo`).
+Studio: `?view=charstudio&dev=chibi-drafts&char=momo&still` (`&acorn` puts the acorn from the cast sheet in his right hand).
+Studio only: the game still draws the old `toddler` until KT approves.
+
+![Momo draft 1 vs sheet](ref/momo-draft1-vs-sheet.jpg)
+
+- Code: `src/art/chibi/ChibiMomo.jsx`, `MOMO_MOTION` in `motion.js` (bouncy kid, `lively 1.18`; no lying back), `CAST_SCALE.momo = 1.0`.
+- Built on her template: the shared face (`makeFace({ kind: 'momo' })`: eyes 1.14, short dark-brown brows, and the open
+  smile with a tongue as his resting `happy` face, as on the sheet), her overalls painter (`type: 'overalls'`, seams) in
+  his palette (yellow shirt `#f6cd4f`, olive `#6f8a3c`, light-olive rolled cuffs `#a9bd6c`, brown boots `#8a5129`), her
+  rolled-sleeve and cuff shapes, and the helmet hair builder.
+- Acorn cap: a lathe dome with crossing spiral scale lines (two families of 16, so they read as diamonds), a thick rolled
+  rim in a lighter brown with a seam, and a round stem knob. It tilts back 0.27 rad so the fringe shows under the rim.
+- Hair: dark brown, a fringe of pointed clumps parted just right of centre, tips kept above the brows; slim flicks
+  over the ears, soft points at the nape; round ears with a rosier bowl.
+- New opt-in hooks in `GhibliPerson.jsx` (defaults unchanged for everyone else): `outfit.button` (strap button colour),
+  `outfit.bibDrop` (lowers the bib top and buttons, so the shirt and collar show above the bib), `outfit.backPockets`
+  (two stitched patch pockets on the seat, painted in the overalls branch via `uZ.y = 2`).
+- Shirt collar: two flat pointed flaps on the bib top, no ink (an inked hull showed stray lines through the chest).
+- Height: head top 0.434 (her 0.51, Hana 0.48). He stands 0.90 of Hana's height in the lineup; the cast sheet gives 0.89.
+- Studio 22 draw calls, ~79k triangles at res 72. Walk (`pose=walk`) checked from 3/4 and the side: no clipping.
+  Build and 546 unit tests pass.
+- Still differs from the sheet: the sheet's cap is a little smaller with a taller dome and fainter scales; its hair is
+  fuller and wavier at the sides and back; the back pockets there sit lower and are larger; the boots there are a
+  little taller.
