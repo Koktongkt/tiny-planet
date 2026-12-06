@@ -186,9 +186,16 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
   W.push({ cfg: sch, key: sch.name, mode: 'anchor', marketVisit: [meetIshi, browse(SLOTS.fuku,.42,.76,'grandma',22), meetIshi, browse(SLOTS.daikichi,-.59,1.12,'cook',22)], plan: { morning: A(rs, Zc.ruins, 'stretch'), day: A(RW.day, Zc.ruins, 'look'), evening: A(rs, Zc.ruins, 'look'), night: A(rs, Zc.ruins, 'look') } })
   const mg = by('mills')[0]; W.push({ cfg: mg, key: mg.name, mode: 'pace', n: around(Zc.mills, 0.06, 1.0), tan: tangentAt(Zc.mills, 1.0), range: 1.4, w: 0.35, speeds: { morning: 1.2, day: 1, evening: 0.8, night: 0.4 }, carry: true, work: { act: 'stretch', on: 4, off: 12, periods: ['evening'] } })
   const [bs, td] = by('giant')
-  W.push({ cfg: bs, key: bs.name, mode: 'pace', n: around(Zc.giant, 1.6 / R, 0.5), tan: tangentAt(Zc.giant, 2.0), range: 0.7, w: 0.3, work: { act: 'look', on: 5, off: 8, periods: ['morning', 'day', 'evening', 'night'] } })
+  W.push({ cfg: bs, key: bs.name, mode: 'pace', n: around(Zc.giant, 1.6 / R, 0.5), tan: tangentAt(Zc.giant, 2.0), range: 0.7, w: 0.3, work: { act: 'look', on: 5, off: 8, periods: ['morning', 'day', 'evening', 'night'] }, follow: td.name /* when Momo goes off to the square she goes with him, a few steps behind (App.jsx) */ })
   const play1 = around(Zc.giant, 1.75 / R, 0.8), play2 = around(Zc.giant, 1.95 / R, 1.3), napN = around(Zc.giant, 1.45 / R, 0.4)
-  W.push({ cfg: td, key: td.name, mode: 'anchor', plan: { morning: [A(play1, Zc.giant, 'play', { dur: 14, stage: 'play' }), A(play2, Zc.giant, 'play', { dur: 12, stage: 'play' })], day: [A(play2, Zc.giant, 'play', { dur: 14, stage: 'play' }), A(napN, Zc.giant, 'nap', { dur: 24, stage: 'nap' })], evening: [A(play1, Zc.giant, 'play', { dur: 12, stage: 'play' }), A(napN, Zc.giant, 'eat', { dur: 12, stage: 'eat' })], night: A(napN, Zc.giant, 'nap', { stage: 'nap' }) } })
+  // every other day he spends the middle of the day in the village square (his sister trails along): he looks at the
+  // bread at Kiko's, the seedlings at Grandma Fuku's and the noodles at Daikichi's cart, chatting with each (the
+  // shopkeeper pairs up with him: npc/marketCompany.js), and plays by the well in between. Stall spots sit beside the
+  // ones Hana, Tanabe, Ishikawa and Hoshino use, at other times of day or a step along.
+  const S1 = sqSpot(0.95, 1.55)
+  const squareTrip = [browse(SLOTS.kiko, -.27, .87, 'baker', 20), A(S1, SQ, 'play', { dur: 22, stage: 'play' }), browse(SLOTS.fuku, .28, .96, 'grandma', 20),
+    browse(SLOTS.daikichi, -.33, 1.0, 'cook', 20), A(S1, SQ, 'play', { dur: 16, stage: 'play' })]
+  W.push({ cfg: td, key: td.name, mode: 'anchor', marketVisit: squareTrip, visitEvery: 2, visitOn: 1, plan: { morning: [A(play1, Zc.giant, 'play', { dur: 14, stage: 'play' }), A(play2, Zc.giant, 'play', { dur: 12, stage: 'play' })], day: [A(play2, Zc.giant, 'play', { dur: 14, stage: 'play' }), A(napN, Zc.giant, 'nap', { dur: 24, stage: 'nap' })], evening: [A(play1, Zc.giant, 'play', { dur: 12, stage: 'play' }), A(napN, Zc.giant, 'eat', { dur: 12, stage: 'eat' })], night: A(napN, Zc.giant, 'nap', { stage: 'nap' }) } })
   return W
 }
 export const RATE = { toddler: 12, kid: 10.5, teen: 9, adult: 8, elder: 6 }

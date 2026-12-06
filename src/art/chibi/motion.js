@@ -188,6 +188,23 @@ export const HANA_MOTION = motionProfile(HER_MOTION, {
 })
 
 
+// Momo: the tiny explorer. Bouncy and curious, wide-eyed; no lying back, but he skips and skids like a kid.
+export const MOMO_MOTION = motionProfile(HER_MOTION, {
+  name: 'momo', lively: 1.18, fidgetAfter: 2.2, fidgetEvery: [4, 9],
+  // his own moves are posed in momoActs.js (curious: bug, inspect, poke; playful: toss, airplane, hops; greet = the player)
+  fidgets: { bug: 6.0, inspect: 5.2, poke: 4.2, toss: 3.6, airplane: 4.8, hops: 3.8, greet: 3.0 },
+  sets: {
+    day: ['bug', 'inspect', 'poke', 'toss', 'toss', 'airplane', 'hops', 'look', 'tiptoe', 'pebble', 'inspect', 'poke'],
+    rain: ['catch', 'shiver', 'catch', 'look', 'inspect', 'hands'],
+    night: ['yawn', 'look', 'inspect', 'yawn', 'rock'],
+    hungry: ['tummy', 'growl', 'tummy', 'look', 'inspect'],
+    indoor: ['look', 'tiptoe', 'rock', 'hands', 'inspect', 'toss'],
+    stove: ['look', 'rock', 'hands', 'inspect'],
+  },
+  can: { lie: false }, skipEvery: [6, 13], yawnUp: 1.35, sitAfter: 26,
+  restActs: ['play'], // the toddler routine marks his play spells as st.act 'play': let his fidgets run then
+})
+
 // Kiko: cheerful baker, short grounded steps and hands-first idle gestures.
 export const KIKO_MOTION = motionProfile(HER_MOTION, {
   name: 'kiko', lively: 0.87,

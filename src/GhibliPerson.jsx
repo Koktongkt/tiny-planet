@@ -79,6 +79,12 @@ const PAINT = `
         float top = front * inBib * aa(ln - abs(y - uZ.x - .0155)) * aa(uO.w - .003 - ax) * (1. - waist);
         torso = mix(torso, uBottom*.66, clamp(max(max(rim, fly), max(hip, top)), 0., 1.) * .85);
       }
+      if (uZ.y > 1.5) { // outfit.backPockets (Momo): two stitched patch pockets on the seat, rounded at the bottom
+        vec2 bq = vec2(ax - .024, y - uY.x + .030); vec2 bd = abs(bq) - vec2(.0140, .0135) + .003;
+        float pd = length(max(bd, 0.)) + min(max(bd.x, bd.y), 0.) - .003;
+        torso = mix(torso, uBottom*.93, back * aa(-pd));
+        torso = mix(torso, uBottom*.62, back * aa(.0010 - abs(pd)) * .9);
+      }
     } else if (ty == 2) { // apron
       float ap = front * aa(uO.w - ax) * aa(uZ.x + .01 - y) * aa(z - .006);
       float ties = aa(.004 - abs(y - uY.x - .004)) * (1. - ap);
@@ -328,7 +334,7 @@ function bodyMat(cfg, S) {
     uY: { value: new THREE.Vector4(hemY, S.neckY, o.shoeY ?? 0.03, o.bare ? (o.legHem ?? S.knY + 0.01) : -1) },
     uArm: { value: new THREE.Vector4(S.shR.x, S.shR.y, S.shR.z, S.armA) }, // openJacket sleeve seams: shoulder joint, arm angle
     uArm2: { value: new THREE.Vector4(S.shR.distanceTo(S.wrR), S.ar[0], S.ar[2], 0) }, // arm length to the wrist, radius at shoulder and wrist
-    uO: { value: new THREE.Vector4(TY[o.type] ?? 7, o.long ? 1 : 0, o.bare ? 1 : 0, (o.type === 'overalls' || o.type === 'pinafore') ? o.bibW ?? 0.031 : o.type === 'openJacket' || o.type === 'uniform' ? S.wrR.y : o.apronW ?? 0.04) }, uZ: { value: new THREE.Vector4(S.chestY + 0.01, o.buttons === false ? 1 : 0, S.hipY, o.seams ? 1 : 0) },
+    uO: { value: new THREE.Vector4(TY[o.type] ?? 7, o.long ? 1 : 0, o.bare ? 1 : 0, (o.type === 'overalls' || o.type === 'pinafore') ? o.bibW ?? 0.031 : o.type === 'openJacket' || o.type === 'uniform' ? S.wrR.y : o.apronW ?? 0.04) }, uZ: { value: new THREE.Vector4(S.chestY + 0.01 + (o.bibDrop ?? 0), o.backPockets ? 2 : o.buttons === false ? 1 : 0, S.hipY, o.seams ? 1 : 0) },
     uJC: { value: new THREE.Vector4(...(o.skinEll ? o.skinEll.slice(0, 3) : [0, 0, 0]), o.faceFlat ? S.headR.y * 2.6 : 0) }, uFF: { value: new THREE.Vector4(S.headC.x, S.headC.y, S.headC.z, o.faceFlat ?? 0) }, uJR: { value: new THREE.Vector4(...(o.skinEll ? o.skinEll.slice(3, 6) : [1, 1, 1]), o.skinEll ? 1 : 0) } }, vertexShader: VS, fragmentShader: FS }) // skinEll [cx, cy, cz, rx, ry, rz] (opt-in)
   if (dressy) m.uniforms.uBottom.value.copy(m.uniforms.uTop.value) // skirt in dress colour
   if (dressy && o.legs) m.uniforms.uBottom.value.set(o.legs)
@@ -778,7 +784,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
         <group position={[X.knot?.[0] ?? 0.012, S.neckY + 0.008 - chestY + (X.knot?.[1] ?? 0), 0.036 + 0.02 * S.hc + (X.knot?.[2] ?? 0)]} scale={X.knot?.[3] ?? 1}><M geo={G.scarfKnot} mat={cel(cfg.scarf)} />
           <group ref={set('scarf')}>{(X.tails ?? [-0.4, 0.35]).map(a => <M key={a} geo={X.tailGeo ?? G.scarfTail} mat={cel(cfg.scarf)} rotation={[X.tailX ?? 0.2, 0, a]} position={[0, -0.004, 0.004]} />)}</group></group></>}
       {o.type === 'sailor' && <group position={[0, S.neckY - 0.03 - chestY, S.chest[1].z * 0.95]}><M geo={G.scarfKnot} mat={cel(o.acc ?? '#d9455b')} scale={0.6} /><group ref={set('scarf')}>{[-0.3, 0.3].map(a => <M key={a} geo={G.scarfTail} mat={cel(o.acc ?? '#d9455b')} rotation={[0.15, 0, a]} scale={0.7} />)}</group></group>}
-      {(o.type === 'overalls' || o.type === 'pinafore') && [-1, 1].map(x => <M key={x} geo={G.tiny} mat={cel('#f2d27a')} position={[x * ((o.bibW ?? 0.031) - (o.type === 'pinafore' ? 0.008 : 0)), S.chestY + (o.type === 'pinafore' ? -0.006 : 0.012) - chestY, S.chest[1].z * 0.93 + S.chest[0].z]} outline={false} />)}
+      {(o.type === 'overalls' || o.type === 'pinafore') && [-1, 1].map(x => <M key={x} geo={G.tiny} mat={cel(o.button ?? '#f2d27a')} position={[x * ((o.bibW ?? 0.031) - (o.type === 'pinafore' ? 0.008 : 0)), S.chestY + (o.type === 'pinafore' ? -0.006 : 0.012) + (o.bibDrop ?? 0) - chestY, S.chest[1].z * 0.93 + S.chest[0].z]} outline={false} />)}
       {cfg.satchel && !X.strap && <mesh position={[0, S.chestY - 0.01 - chestY, -0.002]} rotation={[0.05, 0, -0.72]} material={cel('#8a5a3c')}><torusGeometry args={[S.chest[1].x * 1.26, 0.0035, 6, 40]} /></mesh>}
       {cfg.satchel && X.strap && <group position={[X.strap[5] ?? 0, S.chestY - 0.01 - chestY + X.strap[2], X.strap[4] ?? 0]} rotation={[0, 0, X.strap[0]]}>{/* ext.strap [tilt, radius, y, depth, z, x]: a cross-body loop over the shoulder down to the bag */}
         <mesh rotation={[0, Math.PI / 2, 0]} scale={[X.strap[3], 1, X.strap[6] ?? 1]} material={cel(X.strapC ?? '#8a5a3c')}><torusGeometry args={[X.strap[1], 0.0045, 6, 40]} /></mesh></group>}

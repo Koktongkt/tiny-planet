@@ -1195,3 +1195,210 @@ Brisk upright walk, pocket-watch check, sorting the post, a cap-touch bow greeti
 square's second bench. Details and numbers: `chibi-animation-guide.md`, "Mr. Tanabe the postman (motion pass 1)".
 Code: `src/art/chibi/tanabeActs.js` (poses), `TANABE_MOTION` in `motion.js`, props in `ChibiTanabe.jsx`, the greeting
 and the break in `App.jsx`'s `Walker`, seat helpers in `src/npc/routines.js`.
+
+## Momo (the 'toddler', tiny explorer) — draft pass 1 (awaiting KT review)
+
+Golden reference: [`ref/momo-golden-turnaround.png`](ref/momo-golden-turnaround.png); height reference beside Hana:
+[`ref/momo-hana-height-ref.jpg`](ref/momo-hana-height-ref.jpg). Sheet against the render:
+[`ref/momo-draft1-vs-sheet.jpg`](ref/momo-draft1-vs-sheet.jpg); face: [`ref/momo-draft1-face.jpg`](ref/momo-draft1-face.jpg);
+standing with her and Hana: [`ref/momo-hana-lineup.jpg`](ref/momo-hana-lineup.jpg) (`?view=charstudio&dev=chibi-drafts&cast=momo`).
+Studio: `?view=charstudio&dev=chibi-drafts&char=momo&still` (`&acorn` puts the acorn from the cast sheet in his right hand).
+Studio only: the game still draws the old `toddler` until KT approves.
+
+![Momo draft 1 vs sheet](ref/momo-draft1-vs-sheet.jpg)
+
+- Code: `src/art/chibi/ChibiMomo.jsx`, `MOMO_MOTION` in `motion.js` (bouncy kid, `lively 1.18`; no lying back), `CAST_SCALE.momo = 1.0`.
+- Built on her template: the shared face (`makeFace({ kind: 'momo' })`: eyes 1.14, short dark-brown brows, and the open
+  smile with a tongue as his resting `happy` face, as on the sheet), her overalls painter (`type: 'overalls'`, seams) in
+  his palette (yellow shirt `#f6cd4f`, olive `#6f8a3c`, light-olive rolled cuffs `#a9bd6c`, brown boots `#8a5129`), her
+  rolled-sleeve and cuff shapes, and the helmet hair builder.
+- Acorn cap: a lathe dome with crossing spiral scale lines (two families of 16, so they read as diamonds), a thick rolled
+  rim in a lighter brown with a seam, and a round stem knob. It tilts back 0.27 rad so the fringe shows under the rim.
+- Hair: dark brown, a fringe of pointed clumps parted just right of centre, tips kept above the brows; slim flicks
+  over the ears, soft points at the nape; round ears with a rosier bowl.
+- New opt-in hooks in `GhibliPerson.jsx` (defaults unchanged for everyone else): `outfit.button` (strap button colour),
+  `outfit.bibDrop` (lowers the bib top and buttons, so the shirt and collar show above the bib), `outfit.backPockets`
+  (two stitched patch pockets on the seat, painted in the overalls branch via `uZ.y = 2`).
+- Shirt collar: two flat pointed flaps on the bib top, no ink (an inked hull showed stray lines through the chest).
+- Height: head top 0.434 (her 0.51, Hana 0.48). He stands 0.90 of Hana's height in the lineup; the cast sheet gives 0.89.
+- Studio 22 draw calls, ~79k triangles at res 72. Walk (`pose=walk`) checked from 3/4 and the side: no clipping.
+  Build and 546 unit tests pass.
+- Still differs from the sheet: the sheet's cap is a little smaller with a taller dome and fainter scales; its hair is
+  fuller and wavier at the sides and back; the back pockets there sit lower and are larger; the boots there are a
+  little taller.
+
+## Momo — pass 2 (KT: cap too big and covering too much of the head; fix the fringe; face not rounded enough, trace it; thinner pants cuffs; hands slightly longer and closer to the body)
+
+Sheet / pass 1 / pass 2, head: [`ref/momo-pass2-head.jpg`](ref/momo-pass2-head.jpg). Turnaround against the sheet:
+[`ref/momo-pass2-vs-sheet.jpg`](ref/momo-pass2-vs-sheet.jpg).
+
+![Momo pass 2 head](ref/momo-pass2-head.jpg)
+
+- **Face, traced from the sheet's front view** against the eye spacing E (centre to centre): face width 2.05 E at the
+  eyes, 1.92 E at the mouth, 1.35 E at 0.64 E below the eye line; chin 0.75 E below the eyes, mouth 0.45 E, brows 0.51 E
+  above. Pass 1 had the template's face widths, but its eyes sat 18% too close together and its mouth and chin too high.
+  Pass 2: `eyeDx .0040`, `eyeS 1.28`, `browDy .0015`, mouth down `.0060` and bigger (`mouthW 1.42`, `mouthH 1.40`), blush
+  out and down (`blushAt { dx .004, dy -.002, dr 1.15 }`); his own jaw ellipsoid `[0, -.029, .012, .052, .033, .036, .018]`
+  (template `[0, -.026, .012, .050, .0295, .035, .016]`): rounder, and it reaches lower to a broad round chin. The face decal
+  covers down to `fy0 -.058` for the lower mouth.
+- **Cap**: about 10% smaller (rim outer r .0752, was .0830; dome .0726 tall, was .0866), shallower, and it sits higher
+  and further back (`CAP_POS [0, .0255, -.009]`, tilt -0.31), so the fringe and the sides of his hair show as on the sheet.
+- **Fringe**: the sheet's big clumps. A centre clump falls lowest, between the brows; the clumps either side end at the
+  brows; the temple locks sweep down past the outer brows. Fuller locks (bulge .008-.011, `front .016`), and `tipPow .85`
+  gives pointed tips with full rounded clump bodies (pass 1's 1.3, and 1.6 tried here, read as a sawtooth). The side hair
+  flares more (`fl .09`), with two flicks out over each ear.
+- **Cuffs**: the band is 0.0136 tall (was 0.023) and stands out less (r .0282, was .0295).
+- **Arms**: `arm 1.13` (was 1.02), `armA .34` (was .46, closer to the body), `hand 1.22`. Walk checked: no clipping.
+- Height unchanged: 0.90 of Hana in the lineup. Studio 22 draw calls. Build and 546 unit tests pass.
+
+## Momo — pass 3 (KT: the cap shorter, not so tall; smaller eyes; the pants cuffs thinner in width, not height)
+
+Head, sheet / pass 2 / pass 3: [`ref/momo-pass3-head.jpg`](ref/momo-pass3-head.jpg). Turnaround: [`ref/momo-pass3-vs-sheet.jpg`](ref/momo-pass3-vs-sheet.jpg).
+
+![Momo pass 3 head](ref/momo-pass3-head.jpg)
+
+- **Cap**: the dome is 0.060 tall (pass 2 0.0726) with a flatter crown; the rim and how it sits are unchanged. The scale
+  lines and the stem follow the lower dome. Still clear of the hair from every angle.
+- **Eyes**: `eyeS 1.14` (pass 2 1.28); the spacing (`eyeDx .004`) stays.
+- **Cuffs**: pass 1's band height is back (0.023); the band now stands only 0.0018 past the leg (r .0268; pass 1 .0295,
+  pass 2 .0282), so it reads thin round the leg.
+- **Height**: the lower cap took him to 0.87 of Hana in the lineup; `CAST_SCALE.momo` 1.0 -> 1.03 puts him back at 0.89
+  (the sheet's ratio). Build and 546 unit tests pass.
+
+## Momo — pass 4 (KT: the cap height is fine, but it doesn't wrap the head nicely)
+
+Head from five angles (sheet first): [`ref/momo-pass4-cap.jpg`](ref/momo-pass4-cap.jpg). Turnaround: [`ref/momo-pass4-vs-sheet.jpg`](ref/momo-pass4-vs-sheet.jpg).
+
+![Momo pass 4 cap](ref/momo-pass4-cap.jpg)
+
+- Why pass 3 read as a lid: its dome narrowed straight away above a wider rim (a ledge), it was wider than his head
+  with a flat top, and it sat level on the crown, so the back of the head showed under it like a mushroom cap.
+- Now a beanie pulled down over the head, as on the sheet: the dome rises nearly straight up from the rim, as wide as
+  the rim's top, then rounds over to a round crown; the whole cap is 6% narrower (`CAP_W .94`, about his head's width);
+  it sits lower and tips back further (`CAP_POS [0, .0105, -.006]`, tilt -0.40, was .0255 / -0.31), so the rim runs from
+  the top of the fringe down to the ears and nape and the cap covers most of the skull. The visible height above the
+  fringe is about the same as pass 3.
+- Tried and dropped: tilting pass 3's cap back to -0.42 alone (it read as a beret), and a full-width dome without the
+  deeper fit (a flat tam).
+- The hair shell under the cap is narrower and lower (`RH [.0665, .066, .066]`) so it stays inside the cap; the fringe
+  and side hair are unchanged.
+- Height 0.88 of Hana. Build and 546 unit tests pass.
+
+## Momo — pass 5 (KT: the cap looks like a cylinder; the sheet's dome is less than a semicircle)
+
+Head from five angles (sheet first): [`ref/momo-pass5-cap.jpg`](ref/momo-pass5-cap.jpg). Turnaround: [`ref/momo-pass5-vs-sheet.jpg`](ref/momo-pass5-vs-sheet.jpg).
+
+![Momo pass 5 cap](ref/momo-pass5-cap.jpg)
+
+- The dome is now a slice of a sphere: base radius .0738 on the rim, .052 tall (less than the base radius, so flatter
+  than a half circle). The sphere's radius is (R² + H²) / 2H = .0784, its centre below the rim, so the sides lean in
+  as soon as they leave the rim and curve evenly over the crown (pass 4's straight-up sides read as a cylinder).
+- How the cap sits is unchanged from pass 4 (low, tipped back -0.40, `CAP_W .94`), so it still wraps the head. The stem
+  follows the slightly lower crown. The hidden hair shell under it is a little smaller (`RH [.0655, .064, .065]`) so
+  nothing pokes through the rounder dome.
+- Build and 546 unit tests pass.
+
+## Momo — pass 6 (KT: the cap's cuff slightly thicker than the cap itself)
+
+Head from five angles (sheet first): [`ref/momo-pass6-cap.jpg`](ref/momo-pass6-cap.jpg).
+
+- The rolled rim now stands about .0055 proud of the dome (outer r .0795, was .0754 against the dome's .0738 base), with
+  a rounded shoulder stepping in to the dome, so it reads as a band round the cap as on the sheet. A .004 step was
+  tried first and was too faint at game size. Shape, fit and tilt of the dome are unchanged. Build and unit tests pass.
+
+## Momo — animation pass 1 (KT: playful, mischievous and curious; chose the Curious, Playful and Player sets)
+
+His moves live in `src/art/chibi/momoActs.js`, run after the shared life layer (as `hanaActs.js` is for Hana); his
+profile is `MOMO_MOTION` in `motion.js`. Studio: `?view=charstudio&dev=chibi-drafts&char=momo&t=day&enter&life`, then
+`window.__momoDo('bug' | 'inspect' | 'poke' | 'toss' | 'airplane' | 'hops')`, `window.__momoDo('toss', true)` for the
+fumble, `window.__momoGreet('show' | 'boo')`, and `&act=nap&dur=60` for the nap.
+
+Curious and the toss: [`ref/momo-anim1-curious-toss.jpg`](ref/momo-anim1-curious-toss.jpg). Playful and the greeting:
+[`ref/momo-anim1-play-greet.jpg`](ref/momo-anim1-play-greet.jpg). Nap: [`ref/momo-anim1-nap.jpg`](ref/momo-anim1-nap.jpg).
+Walk: [`ref/momo-anim1-walk.jpg`](ref/momo-anim1-walk.jpg).
+
+![Momo curious and toss](ref/momo-anim1-curious-toss.jpg)
+
+- **Curious**
+  - **bug** (6 s): a ladybird crawls across the grass in front of him. He squats with his hands on his knees, follows
+    it with his head and eyes, then points at it, delighted.
+  - **inspect** (5.2 s): the acorn comes out of his pocket. He peers at it up by his eye (squinting), shakes it by his
+    ear to listen, then holds it up, beaming.
+  - **poke** (4.2 s): squats, gives the grass three little pokes, then stands and dusts his hands (clap clap).
+- **Playful**
+  - **toss** (3.6 s): throws the acorn up over his head and catches it, with a pleased hop. About one time in three he
+    fumbles it: the acorn bounces into the grass, he gasps, scrambles down for it and holds it up, relieved.
+  - **airplane** (4.8 s): arms out like wings, he runs a small loop, banking into the turn, and lands back where he
+    started.
+  - **hops** (3.8 s): two frog hops forward from a crouch, arms flung up, then he shuffles back.
+  - airplane and hops happen at most once per idle spell; a second roll becomes a toss, so the big moves stay rare.
+- **The player** (`st.greetN`): half the time **show** (up on his toes, the acorn held high, the other fist bouncing);
+  half the time **boo** (crouches behind his hands, peeks, then springs up arms wide and giggles).
+- **Walk**: a quicker, more eager toddle (skips every 6–13 s instead of 8–18 s). His head bobs with his steps. Now and
+  then he glances aside at the ground, curious.
+- **Nap** (`st.act 'nap'`, the toddler routine's nap): curled up on his side in the grass, holding his acorn, breathing
+  slowly. It replaces the base seated nap.
+- **Play** (`st.act 'play'`, the routine's play spells): the base hop-and-flap is switched off for him (`ext.act`), and
+  'play' is a rest act, so his own playful and curious moves run there instead.
+- **Rig notes**
+  - The rig never resets the root's yaw, roll or x/z offset, so the airplane loop, the hops and the nap apply only the
+    change each frame (as Hana's twirl does).
+  - The root pivots at his feet, so the nap slides him back by his height to lie where he sat.
+  - A bow hides his face under the cap, so the squats bend the knees and the eyes do the looking down.
+- **Props**
+  - The hand acorn (`momoAcorn`) grows in and out with each move (`&acorn` keeps it out for review shots).
+  - A free acorn (`momoAcornFly`) and the ladybird (`momoBug`) hang off the root's parent, hidden when not in use.
+  - Each is one batched mesh plus ink.
+- Sets:
+  - day: mostly his own moves plus look, tiptoe and pebble
+  - rain, night, hungry, indoor and stove: inspect in place of her satchel and peek
+- **Known for the next pass**
+  - At full wing spread the overalls stretch into the armpits (skin weights).
+  - The hops read small from the front.
+  - The acorn is hidden between his hands in the nap.
+- Build and 546 unit tests pass.
+
+## Momo — trips to the village square (routine)
+
+KT: he should come to the village square sometimes and spend time with the villagers there, with his big sister
+following him (she keeps her old design for now).
+
+- **When:** every other in-game day (`G.s.day % 2 === 1`), during the 'day' period, his plan swaps to `marketVisit`. The
+  other days and the other periods keep the old giant-tree plan: play, nap, snack, sleep.
+- **What he does there** (`src/npc/routines.js`), in a loop:
+  - looks at the bread at Kiko's stall (20 s)
+  - plays by the well (22 s), where his playful and curious moves run because 'play' is one of his rest acts
+  - looks at the seedlings at Grandma Fuku's stall (20 s)
+  - looks at the noodles at Daikichi's cart (20 s)
+  - plays by the well again (16 s)
+- **Talking with the villagers:**
+  - At each stall the shopkeeper pairs up with him (`npc/marketCompany.js`): they turn to each other and take turns
+    chatting.
+  - 'toddler' is now a market visitor, so when a shopkeeper is busy he can chat with Hana, Tanabe, Ishikawa or Hoshino
+    if one is close.
+  - He also waves at villagers he passes.
+- **His sister follows him:** big sister Natsu's pace entry has `follow: 'toddler'`. When he sets off for the square
+  (`npc.trip`), she:
+  - walks after him round the market's stalls and fences (the same route-finder as the others)
+  - stops about a third of a unit short of him
+  - turns to watch him ('look'), and follows from stall to stall
+  - when his trip ends, walks back to her spot by the tree and paces again
+  - She is not a market visitor, so she never takes a shopkeeper's turn from him.
+- **The walk:** the square is on the far side of the planet from the giant tree, about 26 units, roughly 1.5 minutes of
+  walking each way out of a 20-minute 'day' period.
+- **Debug:** `?momoTrip` sends him to the square every day period.
+- **Checked:** in the game, she reached him and then stayed 0.33 units behind him through every stop. A unit test
+  covers his stall pairing.
+
+## Momo — approved for the game
+
+KT approved Momo. App.jsx now draws `ChibiMomo` (scale `CAST_SCALE.momo`) for the toddler walker:
+- His walk cadence is 12, his own `walk.rate`.
+- He gets the player greeting: 'show' or 'boo' when she comes close, like Hana and Hoshino.
+- `?at=momo` (with `&momoD=` for distance) puts her beside him wherever he is. Add `&momoTrip` to find him in the
+  square.
+- His big sister still uses the old villager design.
+
+In the game, playing by the well on a square trip: [`ref/momo-in-game-square.png`](ref/momo-in-game-square.png).
+
+![Momo in the game](ref/momo-in-game-square.png)

@@ -1,5 +1,5 @@
 // Select a mutual partner so two customers cannot both claim the same shopkeeper.
-const visitors = new Set(['basket girl','postman','grandpa','scholar'])
+const visitors = new Set(['basket girl','postman','grandpa','scholar','toddler'])
 function nearest(person, villagers, reachSq) {
   let best=null, distance=reachSq
   for(const other of villagers){
