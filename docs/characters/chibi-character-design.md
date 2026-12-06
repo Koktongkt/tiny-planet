@@ -1389,3 +1389,16 @@ following him (she keeps her old design for now).
 - **Debug:** `?momoTrip` sends him to the square every day period.
 - **Checked:** in the game, she reached him and then stayed 0.33 units behind him through every stop. A unit test
   covers his stall pairing.
+
+## Momo — approved for the game
+
+KT approved Momo. App.jsx now draws `ChibiMomo` (scale `CAST_SCALE.momo`) for the toddler walker:
+- His walk cadence is 12, his own `walk.rate`.
+- He gets the player greeting: 'show' or 'boo' when she comes close, like Hana and Hoshino.
+- `?at=momo` (with `&momoD=` for distance) puts her beside him wherever he is. Add `&momoTrip` to find him in the
+  square.
+- His big sister still uses the old villager design.
+
+In the game, playing by the well on a square trip: [`ref/momo-in-game-square.png`](ref/momo-in-game-square.png).
+
+![Momo in the game](ref/momo-in-game-square.png)

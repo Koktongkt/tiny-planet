@@ -7,7 +7,7 @@
 //   ?view=charstudio&dev=chibi-drafts&char=kiko
 //   ?view=charstudio&dev=chibi-drafts&char=daikichi
 //   ?view=charstudio&dev=chibi-drafts&char=tanabe
-//   ?view=charstudio&dev=chibi-drafts&char=momo   (draft: studio only, not in the game yet)
+//   ?view=charstudio&dev=chibi-drafts&char=momo   (approved: in the game for the toddler walker)
 //   ?view=charstudio&dev=chibi-drafts&cast
 //   ?view=lineup&dev=chibi-drafts
 

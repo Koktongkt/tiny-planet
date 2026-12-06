@@ -1,4 +1,4 @@
-// Momo, the 'toddler' (tiny explorer who loves acorns), in the Cozy Chibi look. DRAFT: studio only until KT approves.
+// Momo, the 'toddler' (tiny explorer who loves acorns), in the Cozy Chibi look. Approved by KT: drawn in the game for the toddler walker (App.jsx).
 //   ?view=charstudio&dev=chibi-drafts&char=momo        (&acorn: the acorn in his hand, as on the cast sheet)
 // Golden reference: docs/characters/ref/momo-golden-turnaround.png. Her template (shared face, rig, overalls painter,
 // rolled sleeves and cuffs) with his own palette, an acorn-cap beanie and short messy dark hair. Shorter than Hana.

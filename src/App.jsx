@@ -40,6 +40,8 @@ const GONTA_SCALE = CAST_SCALE.gonta
 // Hana, the flower-picking 'basket girl', in the chibi look (lazy chunk); drawn at 1 so she stands a little shorter than her
 const ChibiHana = lazy(() => import('./art/chibi/ChibiHana.jsx').then(m => ({ default: m.ChibiHana })))
 const chibiBasket = (w) => CHIBI && w.cfg.name === 'basket girl'
+const ChibiMomo = lazy(() => import('./art/chibi/ChibiMomo.jsx').then(m => ({ default: m.ChibiMomo })))
+const chibiToddler = (w) => CHIBI && w.cfg.name === 'toddler' // Momo (approved by KT): acorn cap, overalls, his own moves (momoActs.js)
 // Kiko the baker: her own lazy chunk; her size (BAKER_SIZE) and tables come with her
 const ChibiKikoLazy = lazy(() => import('./art/chibi/ChibiKiko.jsx'))
 const chibiBaker = (w) => CHIBI && chibiLiveName(w.cfg.name) === 'kiko'
@@ -602,7 +604,7 @@ function Walker({ w, i }) {
     npc.n = (npc.n || new THREE.Vector3()).copy(n); if (w.mode !== 'anchor') npc.stage = act || (mv > 0.2 ? 'walk' : 'idle')
     // Hoshino, Hana and Daikichi: when she comes near they sometimes stop, turn to her and greet her (hoshinoActs / hanaActs 'greet', daikichiActs 'welcome')
     // Mr. Tanabe touches his cap and bows (tanabeActs 'bow'), but not while he sits on his break
-    if ((chibiScholar(w) || chibiBasket(w) || chibiCook(w) || (chibiPostman(w) && act !== 'sit')) && !talking && P.n && ready) { const close = P.n.angleTo(n) * R < 0.6 && !(window.__home && window.__home.inside) && !(window.__museum && window.__museum.inside)
+    if ((chibiScholar(w) || chibiBasket(w) || chibiToddler(w) || chibiCook(w) || (chibiPostman(w) && act !== 'sit')) && !talking && P.n && ready) { const close = P.n.angleTo(n) * R < 0.6 && !(window.__home && window.__home.inside) && !(window.__museum && window.__museum.inside)
       L.gH = (L.gH ?? 4) - dt; if (close && !L.herIn && L.gH <= 0) { L.gH = 30; if (Math.random() < 0.65) { st.greetN = (st.greetN || 0) + 1; L.greetT = chibiPostman(w) ? 3.4 : 2.9 } } L.herIn = close
       if (L.greetT > 0) { L.greetT -= dt; mv = 0; act = 'look'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } } }
     if (talking && P.n && act !== 'sit') { mv = 0; if (act !== 'sit') act = 'chat'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } }
@@ -625,7 +627,7 @@ function Walker({ w, i }) {
     if (act && STATIC_ACTS.has(act) && !(w.mode === 'anchor' && act === 'sweep')) mv = 0
     if (act) st.act = act; st.actW += ((act ? 1 : 0) - st.actW) * Math.min(1, dt * 3.5); if (!act && st.actW < 0.02) st.act = null
     mv=Math.min(1,travelled/(Math.max(.001,dt)*.28))
-    st.move += (mv - st.move) * Math.min(1, dt * 6); st.phase += dt * (NEWCHAR ? (chibiScholar(w) ? 9.4 /* ChibiHoshino walk.rate: brisk short steps */ : chibiBasket(w) ? 11 /* ChibiHana walk.rate */ : chibiCook(w) ? 7.1 /* ChibiDaikichi walk.rate */ : chibiPostman(w) ? 10 /* ChibiTanabe walk.rate */ : w.cfg.walk?.rate ?? RATE[w.cfg.age] ?? 8) : w.cfg.kid ? 11 : w.cfg.elder ? 6.5 : 8.5) * st.move * (w.mode === 'path' ? Math.max(0.7, Math.min(1.15, st.rate ?? 1)) : 1)
+    st.move += (mv - st.move) * Math.min(1, dt * 6); st.phase += dt * (NEWCHAR ? (chibiScholar(w) ? 9.4 /* ChibiHoshino walk.rate: brisk short steps */ : chibiToddler(w) ? 12 /* ChibiMomo walk.rate: quick toddler steps */ : chibiBasket(w) ? 11 /* ChibiHana walk.rate */ : chibiCook(w) ? 7.1 /* ChibiDaikichi walk.rate */ : chibiPostman(w) ? 10 /* ChibiTanabe walk.rate */ : w.cfg.walk?.rate ?? RATE[w.cfg.age] ?? 8) : w.cfg.kid ? 11 : w.cfg.elder ? 6.5 : 8.5) * st.move * (w.mode === 'path' ? Math.max(0.7, Math.min(1.15, st.rate ?? 1)) : 1)
     const g = ref.current; g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, fwd), n, fwd))
     g.position.copy(n).multiplyScalar(w.dock ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + bridgeLift(n))
     st.seatSurface = bench && act === 'sit'
@@ -638,7 +640,7 @@ function Walker({ w, i }) {
     }
     L.placed = true
   })
-  return <group ref={ref}>{ready && <Suspense fallback={null}>{chibiGrandma(w) ? <ChibiFuku st={st} scale={CAST_SCALE.fuku} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiPostman(w) ? <ChibiTanabe st={st} scale={CAST_SCALE.tanabe} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={CAST_SCALE.hana} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={CAST_SCALE.ishi} /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />}<BootMark name={`villager-${i}`} /></Suspense>}</group>
+  return <group ref={ref}>{ready && <Suspense fallback={null}>{chibiGrandma(w) ? <ChibiFuku st={st} scale={CAST_SCALE.fuku} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiPostman(w) ? <ChibiTanabe st={st} scale={CAST_SCALE.tanabe} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={CAST_SCALE.hana} res={TOUCH ? 36 : 44} /> : chibiToddler(w) ? <ChibiMomo st={st} scale={CAST_SCALE.momo} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={CAST_SCALE.ishi} /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />}<BootMark name={`villager-${i}`} /></Suspense>}</group>
 }
 const MarketBench = lazy(() => import('./world/MarketBench.jsx'))
 function Bench() {
@@ -974,6 +976,12 @@ function loadGame() {
       const fm = NEW_WALKERS.find(w => w.cfg.name === 'fisherman'), pl = fm && [fm.plan.day].flat()[0]
       if (pl) { const sea = pl.at.clone().sub(pl.n), side = sea.addScaledVector(pl.n, -sea.dot(pl.n)).normalize().applyAxisAngle(pl.n, +(q.get('pierA') || 0)), n = pl.n.clone().addScaledVector(side, +(q.get('pierD') || 0.6) / R).normalize()
         P.n.copy(n); const f = pl.n.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) } }
+    if (at === 'momo') { // debug spot: beside Momo (the toddler) wherever he is (momoD = distance), facing him; with ?momoTrip he is in the square
+      const go = () => { const o = NPCS.find(c => c.w.cfg.name === 'toddler' && c.n); if (!o) return setTimeout(go, 300)
+        const side = new THREE.Vector3(0, 1, 0).cross(o.n).normalize(); let n = null
+        for (let k = 0; k < 12 && !n; k++) { const c = o.n.clone().addScaledVector(side.clone().applyAxisAngle(o.n, k * Math.PI / 6), +(q.get('momoD') || 0.6) / R).normalize(); if (!OLD_COLLIDERS.some(cc => c.angleTo(cc.n) < cc.r + 0.06)) n = c }
+        n = n || o.n.clone().addScaledVector(side, +(q.get('momoD') || 0.6) / R).normalize(); P.n.copy(n); const f = o.n.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) }
+      go(); window.__toMomo = go }
     if (at === 'hana') { // debug spot: beside Hana, the basket girl, wherever she is walking (hanaD = distance), facing her
       const go = () => { const o = NPCS.find(c => c.w.cfg.name === 'basket girl' && c.n); if (!o) return setTimeout(go, 300)
         const side = new THREE.Vector3(0, 1, 0).cross(o.n); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize()
