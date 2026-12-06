@@ -85,6 +85,7 @@ import { useLook } from './world/useLook.js'
 import { SHORE_FINE } from './world/shoreSetting.js'
 import { region, REGIONS, OPEN_PLOTS } from './world/regions.js'
 import { TREES_OLD } from './world/treeFlag.js'
+import { thinWorldPlantings } from './world/scatter.js'
 import { buildTrees } from './world/treeLayer.js'
 import { placeSpots } from './game/spotLayout.js'
 import { TreeSet } from './world/TreeSet.jsx'
@@ -363,7 +364,10 @@ const WILD = TREES_OLD ? null : (() => {
       .sort((a, b) => a.n.distanceToSquared(grove) - b.n.distanceToSquared(grove))
     saplings.slice(0, cottageGaps.length).forEach((tree, i) => tree.n.copy(studioSpot(...cottageGaps[i])))
   }
-  return trees
+  const wild = thinWorldPlantings(trees.wild, t => t.role !== 'village' && t.n.angleTo(SQUARE_C) * R >= MARKET_LANDSCAPE_R + .8)
+  const kept = new Set(wild)
+  const byId = Object.fromEntries(Object.entries(trees.byId).map(([id, group]) => [id, group.filter(t => kept.has(t))]))
+  return { wild, byId, fernAnchors: trees.wild }
 })()
 const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...MARKET_SCENERY_COLLIDERS, ...(OLD_WORLD ? [] : [...slotColliders(), { n: COOK.stove, r: .12/R }]), ...(NEWCHAR ? BAKERY_TABLES.flatMap(t => [-1, 0, 1].map(k => ({ n: t.n.clone().addScaledVector(t.side, k * TABLE_HW * 0.55 / R).normalize(), r: TABLE_R }))) : [])] // three circles along each table: the ends too
 const _setupHome = () => setupHome({ colliders: COLLIDERS, P, homeN: HOUSES[0], doorN: onHouse(0, 0, YARD.doorZ), outN: onHouse(0, 0, YARD.outZ) })
@@ -437,7 +441,7 @@ const VegLayerLazy = lazy(() => import('./world/VegLayer.jsx'))
 const vegClear = (() => { const beds = gardenBedNs(HOUSES[0], height); return (n) => !zoneWet(n) && !onBridge(n) && !underWater(n) && streamDist(n) >= 0.05 * K && distToCurve(n, pathDir, 90) >= 0.045 * K
   && outsideHomeYard(n) && !beds.some(b => b.angleTo(n) < 0.2 / R) && !inSquare(n, -0.05) /* grass creeps back in over the square's fade band */ && !onSlot(n, 0.12) /* nothing through the stalls' floors */ })()
 const vegSolid = (n) => HOUSES.some(h => h.distanceTo(n) < 0.085 * K) || MILLS.some(m => m.distanceTo(n) < 0.07 * K) || zoneBusy(n) || EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) // inside a house, mill or zone prop
-function VegLayer() { const ok = useIdleSlot(-1, 'veg'); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ TREES: TREES_OLD ? TREES : WILD.wild, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, outsideHomeYard, outsideMarket, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="veg" /></Suspense> : null }
+function VegLayer() { const ok = useIdleSlot(-1, 'veg'); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ TREES: TREES_OLD ? TREES : WILD.fernAnchors, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, outsideHomeYard, outsideMarket, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="veg" /></Suspense> : null }
 // warm window light spilling onto the grass around each cottage at night: one additive decal per house, no real light
 const SPILL = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 18, 64, 64, 64)
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128)

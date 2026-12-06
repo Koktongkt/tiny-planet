@@ -54,7 +54,7 @@ export function treeMaterial(id) {
 // Same pen as the village props, with the body material's crown wind.
 export function treeOutline(id) {
   const kind = TREE_KIND[id], sway = swayOf(id), base = baseOf(id)
-  const mat = mkOutline(undefined, undefined, { screenPixels: 1, wind: treeWindGLSL(sway, base), time: wind.time })
+  const mat = mkOutline(undefined, undefined, { wind: treeWindGLSL(sway, base), time: wind.time })
   mat.customProgramCacheKey = () => `treeOutline-${kind}-${sway}-${base}`
   return mat
 }

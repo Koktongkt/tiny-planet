@@ -6,6 +6,7 @@ import { R, K, place, around, pathDir, streamDir, streamHalf } from '../world.js
 import { REGIONS, region } from './regions.js'
 import { Instanced } from '../common.jsx'
 import { plantGeo, plantMaterial, plantOutline } from '../art/vegetation/kit.js'
+import { thinWorldPlantings } from './scatter.js'
 import { buildVeg } from './vegLayer.js'
 
 export const LAWN = 0.33 // the lawn's amount: 1 = as many plants as the old lawn tufts (a third: perf, Nov 2026)
@@ -31,7 +32,10 @@ export default function VegLayer({ W }) {
     verge: { pick: (rng) => vergePick(rng, W.vergeOK), ok: W.vergeOK },
     trees: [...W.TREES, ...W.FIRS].map(t => t.n),
     houses: W.HOUSES.map((n, i) => ({ n, wall: (x, z) => W.onHouse(i, x, z), own: i === 0 || !!W.catalog?.[i] /* the square's catalog cottages bring their own bushes */ })), solid: W.solid,
-  }).map(set => ({ ...set, items: set.items.filter(({ n }) => W.outsideHomeYard(n) && W.outsideMarket(n)) })), [])
+  }).map(set => {
+    const items = set.items.filter(({ n }) => W.outsideHomeYard(n) && W.outsideMarket(n))
+    return { ...set, items: set.id === 'vegBush' || set.id === 'vegFlowerBush' ? thinWorldPlantings(items) : items }
+  }), [])
   const close = W.TOUCH ? 1 : 0 // phones: one detail step coarser everywhere (as the old lawn)
   return <>{sets.map(s => {
     const g = (t) => plantGeo(s.id, t, s.opts), m = mat(`b${s.sway}|${s.petals}|${s.kind}`, () => plantMaterial(s.sway, s.petals, s.kind))

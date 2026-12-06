@@ -51,19 +51,16 @@ const HALO_TEX = radial([[0, 'rgba(255,255,255,.9)'], [0.25, 'rgba(255,255,255,.
 const haloMats = new Map()
 function flicker() { const t = performance.now() / 1000, k = 1 + Math.sin(t * 7.3 + this.id) * 0.06 + Math.sin(t * 13.1) * 0.04; this.scale.setScalar(this.userData.r * 2 * k) }
 const haloMat = (c) => { if (!haloMats.has(c)) haloMats.set(c, new THREE.SpriteMaterial({ map: HALO_TEX, color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0.55 })); return haloMats.get(c) }
-// The cottage's warm brown inverted hull. Trees outside the yard use the same
-// normal expansion and depth offset with a screen-space pen.
-export function mkOutline(t = 0.0075, c = PAL.ink, { screenPixels = 0, wind = '', time } = {}) {
+// The cottage's warm brown inverted hull, shared by static props and wind-animated trees.
+export function mkOutline(t = 0.0075, c = PAL.ink, { wind = '', time } = {}) {
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4,
     uniforms: {
-      uT: { value: screenPixels || t }, uCol: { value: new THREE.Color(c) },
-      ...(screenPixels ? { uHeight: { value: 720 } } : {}),
+      uT: { value: t }, uCol: { value: new THREE.Color(c) },
       ...(wind ? { uTime: time } : {}),
     },
     vertexShader: `
       uniform float uT;
-      ${screenPixels ? 'uniform float uHeight;' : ''}
       ${wind ? 'uniform float uTime; attribute float leafMask;' : ''}
       void main() {
         vec3 transformed = position;
@@ -77,17 +74,12 @@ export function mkOutline(t = 0.0075, c = PAL.ink, { screenPixels = 0, wind = ''
           vec4 mv = modelViewMatrix * vec4(transformed, 1.);
         #endif
         float d = -mv.z;
-        float width = uT * ${screenPixels
-          ? '2. * d / (projectionMatrix[1][1] * uHeight) * (1. - smoothstep(13., 24., d))'
-          : '(0.65 + 0.35 * clamp(d * .35, 0., 2.))'};
+        float width = uT * (0.65 + 0.35 * clamp(d * .35, 0., 2.));
         mv.xyz += normalize(normalMatrix * n) * width;
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: 'uniform vec3 uCol; void main(){ gl_FragColor = vec4(uCol,1.);\n#include <colorspace_fragment>\n}',
   })
-  if (screenPixels) material.onBeforeRender = renderer => {
-    material.uniforms.uHeight.value = renderer.domElement.clientHeight || 1
-  }
   return material
 }
 export const OUTLINE = mkOutline()

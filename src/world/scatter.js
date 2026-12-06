@@ -10,3 +10,9 @@ export function regionOf(n, regions) {
   for (const g of regions) if (g.r < br && n.angleTo(g.c) < g.r) { best = g.id; br = g.r }
   return best
 }
+
+// Drop one of each ten eligible placements after generation so surviving props keep their coordinates.
+export function thinWorldPlantings(items, eligible = () => true) {
+  let count = 0
+  return items.filter(item => !eligible(item) || ++count % 10 !== 5)
+}
