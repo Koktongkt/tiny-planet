@@ -11,6 +11,7 @@ import { R, K, height, rnd, place, around, zv, ZONES, TRAIN_LAT, SEA_LAT, SEA_W,
 import { INK, T, C, CC, toon, MAT, VIEW, planetRef, Instanced, paint, Surface, glow, occ } from './common.jsx'
 import { VEG_OLD } from './world/vegFlag.js'
 import { TREES_OLD } from './world/treeFlag.js'
+import { thinWorldPlantings } from './world/scatter.js'
 import { TreeSet } from './world/TreeSet.jsx'
 import { TRAIN } from './world/village.js'
 import { OLD_WORLD } from './world/flag.js'
@@ -35,6 +36,8 @@ const RUIN_COLS = OLD_WORLD ? [0, 1, 2, 3, 4, 5, 6].map(k => ({ n: around(Zc.rui
 export const CAMPHORS = []
 for (let i = 0; i < 160 && CAMPHORS.length < 34; i++) { const n = around(Zc.forest, Math.sqrt(rnd()) * ZONES.forest.r, rnd() * 6.283); if (streamDist(n) < 0.06 * K || distToCurve(n, pathDir, 120) < 0.06 * K || angTo(n, 'giant') < 0.12 || CAMPHORS.some(c => c.n.angleTo(n) < 0.085)) continue; CAMPHORS.push({ n, s: 0.85 + rnd() * 0.5, spin: rnd() * 6 }) }
 
+const visibleCamphors = TREES_OLD ? CAMPHORS : thinWorldPlantings(CAMPHORS)
+
 export function zoneBusy(n) {
   return angTo(n, 'lake') < ZONES.lake.r * 1.2 || angTo(n, 'harbour') < ZONES.harbour.r * 1.15 || angTo(n, 'cliff') < ZONES.cliff.r + 0.035 || angTo(n, 'terraces') < ZONES.terraces.r + 0.02 ||
     angTo(n, 'ruins') < ZONES.ruins.r || angTo(n, 'mills') < ZONES.mills.r + 0.03 || angTo(n, 'meadow') < ZONES.meadow.r * 0.75 || angTo(n, 'giant') < 1.6 / R || Math.abs(railOff(n)) < 0.3 / R || MILL_FIELD.some(m => m.angleTo(n) < 0.45 / R) || HARBOUR_HOUSES.some(h => h.angleTo(n) < 0.6 / R) || CAMPHORS.some(c => c.n.angleTo(n) < 0.35 / R) || underWater(n)
@@ -43,7 +46,7 @@ export function zoneBusy(n) {
 export function zoneWet(n) { return angTo(n, 'lake') < ZONES.lake.r * 1.1 || angTo(n, 'harbour') < ZONES.harbour.r * 1.08 || angTo(n, 'terraces') < ZONES.terraces.r || Math.abs(railOff(n)) < 0.18 / R || angTo(n, 'ruins') < 0.7 / R || underWater(n) }
 export const ZONE_COLLIDERS = [
   { n: Zc.lake, r: ZONES.lake.r * 0.98 }, { n: Zc.harbour, r: ZONES.harbour.r * 0.98 }, { n: Zc.cliff, r: ZONES.cliff.r + 0.012 }, { n: Zc.giant, r: 0.62 / R },
-  ...RUIN_COLS.map(c => ({ n: c.n, r: 0.13 / R })), ...CAMPHORS.map(c => ({ n: c.n, r: 0.16 * c.s / R })), ...HARBOUR_HOUSES.map(n => ({ n, r: 0.42 / R })), ...MILL_FIELD.map(n => ({ n, r: 0.3 / R })),
+  ...RUIN_COLS.map(c => ({ n: c.n, r: 0.13 / R })), ...visibleCamphors.map(c => ({ n: c.n, r: 0.16 * c.s / R })), ...HARBOUR_HOUSES.map(n => ({ n, r: 0.42 / R })), ...MILL_FIELD.map(n => ({ n, r: 0.3 / R })),
 ]
 // zone ground colours (applied in Ground vertex colours)
 const cForestA = C('#5f9c4a') // look A: the forest floor, warmer
@@ -398,7 +401,7 @@ function Camphors() {
   const geos = useMemo(() => { const tr = new THREE.CylinderGeometry(0.075, 0.13, 1.45, 8); tr.translate(0, 0.72, 0); const cr = new THREE.IcosahedronGeometry(0.42, 1); cr.scale(1.15, 0.8, 1.15); const fe = new THREE.SphereGeometry(0.07, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2); fe.scale(1.4, 0.7, 1.4); return { tr, cr, fe } }, [])
   const mats = useMemo(() => ({ cr: windify(toon('#ffffff'), 0.04, -0.3), fe: windify(toon('#ffffff'), 3) }), [])
   // house-style camphors at the same spots (the old crown layout above still runs: it keeps the shared rnd stream)
-  const camphors = useMemo(() => CAMPHORS.map(t => ({ ...place(t.n, -0.03, t.spin), s: t.s })), [])
+  const camphors = useMemo(() => visibleCamphors.map(t => ({ ...place(t.n, -0.03, t.spin), s: t.s })), [])
   return <>{TREES_OLD ? <><Instanced items={trunks} geo={geos.tr} mat={ZM.trunk} /><Instanced items={crowns} geo={geos.cr} mat={mats.cr} isOcc /></> : <TreeSet id="treeCamphor" items={camphors} minCluster={1} />}{VEG_OLD && <Instanced items={ferns} geo={geos.fe} mat={mats.fe} />}</>
 }
 
