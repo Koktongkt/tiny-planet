@@ -26,7 +26,7 @@ const OFF = new Float32Array(12)
 const JAW = [0, -.0290, .0120, .0520, .0330, .0360, .018]
 const HEAD = { cheek: JAW, midface: MIDFACE }
 const headSDF = makeHeadSDF(HEAD)
-const Face = makeFace({ kind: 'momo', shape: HEAD, fy0: -.058, eyeS: 1.28, blush: 1.05, blushAt: { dx: .0040, dy: -.0020, dr: 1.15 },
+const Face = makeFace({ kind: 'momo', shape: HEAD, fy0: -.058, eyeS: 1.14, blush: 1.05, blushAt: { dx: .0040, dy: -.0020, dr: 1.15 },
   featOff: { eyeDx: .0040, browDy: .0015, nose: .0015, mouth: .0060, mouthW: 1.42, mouthH: 1.40, brow: { color: '#3a2419', width: 0.0052 } } })
 const hairMat = makeHairMat(SKIN, HAIR, HAIR_HI, OFF)
 const hairInk = makeHairInk(OFF)
@@ -75,21 +75,22 @@ const HAIR_GEO = hairGeo()
 // lighter brown, and a little round stem knob on top. In its own frame: y 0 = the rim's lower edge, +y up the crown.
 // pass 2 (KT: too big, covers too much of the head): about 10% smaller, a shallower dome, and it sits higher and further back
 const RIM = curve([[.0630, .0010], [.0690, -.0006], [.0738, .0036], [.0752, .0095], [.0740, .0152], [.0700, .0182], [.0665, .0180]], 18)
-const DOME_PTS = [[.0665, .0180], [.0684, .0260], [.0676, .0360], [.0642, .0460], [.0580, .0550], [.0480, .0628], [.0345, .0686], [.0180, .0718], [0, .0726]]
+// pass 3 (KT: shorter, not so tall): the dome is 0.060 tall (pass 2 0.0726), a flatter crown
+const DOME_PTS = [[.0665, .0180], [.0682, .0245], [.0670, .0320], [.0632, .0395], [.0565, .0462], [.0465, .0526], [.0335, .0571], [.0175, .0596], [0, .0602]]
 const domeR = h => { for (let i = 1; i < DOME_PTS.length; i++) { const [r0, h0] = DOME_PTS[i - 1], [r1, h1] = DOME_PTS[i]; if (h >= h0 && h <= h1) return r0 + (r1 - r0) * (h - h0) / (h1 - h0) } return 0 }
 const rim = lathe(RIM.map(v => [v.x, v.y]), 64)
 const dome = lathe(curve(DOME_PTS, 24).map(v => [v.x, v.y]), 64)
 function scales() { // the acorn scales: two families of shallow spirals crossing into diamonds, fading toward the crown
   const parts = [], N = 16
   for (const sgn of [-1, 1]) for (let i = 0; i < N; i++) { const pts = []
-    for (let h = .0195; h <= .0670; h += .0022) { const a = i * 2 * Math.PI / N + sgn * (h - .0195) * 19, r = domeR(h) + .0004
+    for (let h = .0195; h <= .0560; h += .0019) { const a = i * 2 * Math.PI / N + sgn * (h - .0195) * 23, r = domeR(h) + .0004
       pts.push(new THREE.Vector3(r * Math.sin(a), h, r * Math.cos(a))) }
     parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, .00075, 4, false)) }
   return mergeGeometries(parts)
 }
 const scaleGeo = scales()
 const rimSeam = new THREE.TorusGeometry(.0668, .0010, 6, 72).rotateX(Math.PI / 2).translate(0, .0181, 0)
-const stemNeck = lathe([[0, .0712], [.0056, .0712], [.0060, .0748], [.0054, .0784], [0, .0789]], 20)
+const stemNeck = lathe([[0, .0588], [.0056, .0588], [.0060, .0624], [.0054, .0660], [0, .0665]], 20)
 // how the cap sits: tipped back so the fringe shows under the rim in front, the rim down by the ears at the back
 const CAP_POS = [0, .0255, -.0090], CAP_TILT = -.31
 const NOCAP = q.has('nohat') // dev: review the hair without the cap
@@ -100,7 +101,7 @@ function AcornCap() {
     <M geo={rim} mat={cel(CAP_RIM)} />
     <M geo={rimSeam} mat={cel(CAP_LINE)} outline={false} />
     <M geo={stemNeck} mat={cel(STEM)} />
-    <M geo={BALL} mat={cel(STEM)} position={[0, .0832, -.0010]} scale={[.0106, .0088, .0100]} />
+    <M geo={BALL} mat={cel(STEM)} position={[0, .0708, -.0010]} scale={[.0106, .0088, .0100]} />
   </group>
 }
 function MomoHair({ set }) {
@@ -119,8 +120,8 @@ const SLEEVE_GEO = (() => {
   const band = [[0.0232, -0.0478], [0.0288, -0.0482], [0.0306, -0.0474], [0.0312, -0.0458], [0.0312, -0.0372], [0.0307, -0.0356], [0.0292, -0.0348], [0.0240, -0.0346]]
   const roll = new THREE.LatheGeometry(band.map(([r, y]) => new THREE.Vector2(r, y)), 28)
   const g = mergeGeometries([body.toNonIndexed(), roll.toNonIndexed()]); g.computeBoundingSphere(); return g })()
-// pass 2 (KT): thinner rolled cuffs, a shorter band standing out less
-const CUFF_GEO = (() => { const pr = [[0, -0.0072], [0.0255, -0.0074], [0.0272, -0.0069], [0.0280, -0.0056], [0.0282, -0.0040], [0.0282, 0.0040], [0.0279, 0.0056], [0.0270, 0.0066], [0.0250, 0.0068], [0.02, 0.0068], [0, 0.0066]]
+// pass 3 (KT: thinner in width, not in height): pass 1's band height back, standing out only a little past the leg
+const CUFF_GEO = (() => { const pr = [[0, -0.0115], [0.0250, -0.0117], [0.0260, -0.0113], [0.0266, -0.0100], [0.0268, -0.0075], [0.0268, 0.0072], [0.0266, 0.0096], [0.0260, 0.0106], [0.0248, 0.0108], [0.02, 0.0108], [0, 0.0106]]
   const g = new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 28); g.deleteAttribute('uv'); g.computeBoundingSphere(); return g })()
 
 const LIFE_OFF = q.has('still') && !q.has('life')

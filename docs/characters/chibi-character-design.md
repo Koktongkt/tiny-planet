@@ -1250,3 +1250,17 @@ Sheet / pass 1 / pass 2, head: [`ref/momo-pass2-head.jpg`](ref/momo-pass2-head.j
 - **Cuffs**: the band is 0.0136 tall (was 0.023) and stands out less (r .0282, was .0295).
 - **Arms**: `arm 1.13` (was 1.02), `armA .34` (was .46, closer to the body), `hand 1.22`. Walk checked: no clipping.
 - Height unchanged: 0.90 of Hana in the lineup. Studio 22 draw calls. Build and 546 unit tests pass.
+
+## Momo — pass 3 (KT: the cap shorter, not so tall; smaller eyes; the pants cuffs thinner in width, not height)
+
+Head, sheet / pass 2 / pass 3: [`ref/momo-pass3-head.jpg`](ref/momo-pass3-head.jpg). Turnaround: [`ref/momo-pass3-vs-sheet.jpg`](ref/momo-pass3-vs-sheet.jpg).
+
+![Momo pass 3 head](ref/momo-pass3-head.jpg)
+
+- **Cap**: the dome is 0.060 tall (pass 2 0.0726) with a flatter crown; the rim and how it sits are unchanged. The scale
+  lines and the stem follow the lower dome. Still clear of the hair from every angle.
+- **Eyes**: `eyeS 1.14` (pass 2 1.28); the spacing (`eyeDx .004`) stays.
+- **Cuffs**: pass 1's band height is back (0.023); the band now stands only 0.0018 past the leg (r .0268; pass 1 .0295,
+  pass 2 .0282), so it reads thin round the leg.
+- **Height**: the lower cap took him to 0.87 of Hana in the lineup; `CAST_SCALE.momo` 1.0 -> 1.03 puts him back at 0.89
+  (the sheet's ratio). Build and 546 unit tests pass.
