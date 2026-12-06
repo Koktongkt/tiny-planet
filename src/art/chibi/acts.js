@@ -68,6 +68,17 @@ const GATHER = {
 export function herAct(a, B, mix, st, t, w) {
   const at = st.actT || 0, dur = st.actDur || 1, k = Math.min(1, at / dur)
   st.actMood = null
+  if (a === 'pushCart') {
+    mix(B.chest, 'x', .15)
+    for (const side of ['L','R']) arm(B, mix, side, -.82, -.08, -.24)
+    return true
+  }
+  if (a === 'pet' && st.actItem === 'perchedCat') {
+    mix(B.chest, 'x', .16)
+    arm(B, mix, 'R', -1.15 + .14*Math.sin(at*4), .06, -.32)
+    st.actMood = 'calm'
+    return true
+  }
   if (a === 'water' || (a === 'cast' && st.actItem === 'rod') || (a === 'reel' && (st.actItem === 'caught' || st.actItem === 'slipped'))) return true // fishing.js poses these
   if (a === 'pick') { const g = GATHER[gestureOf(st.actItem, st.life?.P?.gestures)] || GATHER.pluck; st.actMood = g(B, mix, w, k, at); return true }
   if (a === 'pet' && st.actItem === 'dog') { // Pip: crouch, both hands ruffling his head, fast and happy

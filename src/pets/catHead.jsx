@@ -69,8 +69,14 @@ const HEAD_GLSL = `vec3 p = vO; float ax = abs(p.x), w;
     float fluff = (1. - smoothstep(.2 + .05*sin(e.x*60.), .26 + .05*sin(e.x*60.), t))*(1. - smoothstep(-.12, .0, e.x*sign(-(uEarI[i]*vec4(0.,0.,0.,1.)).x)));
     base = mix(base, mix(pinkC, uCream2, fluff), inner); dark *= 1. - inner; }
   base = mix(base, uDark, dark);`
-const headMat = (c) => patchFur('mochiHead', c.col.main, { glsl: HEAD_GLSL, decl: 'uniform vec3 uDark, uPink, uCream2; uniform mat4 uEarI[2];',
-  uniforms: { uDark: { value: new THREE.Color(c.col.dark) }, uPink: { value: new THREE.Color(c.col.inner) }, uCream2: { value: new THREE.Color(c.col.belly) }, uEarI: { value: EARI } } })
+const CALICO_HEAD = `vec3 p=vO;
+  float cap=p.y+.72*abs(p.x)-.51+.08*sin(4.*p.z);
+  base=mix(base,mix(uCream2,uDark,smoothstep(.08,.13,p.x)),smoothstep(-.025,.025,cap));
+  for(int i=0;i<2;i++){ vec3 e=(uEarI[i]*vec4(p,1.)).xyz;
+    float inner=(1.-smoothstep(.0,.05,abs(e.x)-(.24-.23*e.y)))*smoothstep(.13,.21,e.y)*smoothstep(.01,.06,e.z);
+    base=mix(base,uPink,inner); }`
+const headMat = (c) => patchFur((c.coat || 'mochi')+'Head', c.col.main, { glsl: c.coat === 'calico' ? CALICO_HEAD : HEAD_GLSL, decl: 'uniform vec3 uDark, uPink, uCream2; uniform mat4 uEarI[2];',
+  uniforms: { uDark: { value: new THREE.Color(c.col.dark) }, uPink: { value: new THREE.Color(c.col.inner) }, uCream2: { value: new THREE.Color(c.coat === 'calico' ? c.col.stripe : c.col.belly) }, uEarI: { value: EARI } } })
 
 // ---------- painted face ----------
 const X0 = -1.05, X1 = 1.05, Y0 = -0.75, Y1 = 0.6, INK = '#2a170e'

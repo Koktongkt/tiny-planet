@@ -727,6 +727,7 @@ function stepPlayer(dt) {
   for (const c of COLLIDERS) { if (pass && c.n === Zc.cliff) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
   if (!OLD_WORLD && crossesMarketFence(_prevN,P.n)) { P.n.copy(_prevN); P.target=null }
   if (resolveFence(_prevN, P.n, HOME.gatePassable, PLAYER_RADIUS) && P.target) P.target = null
+  P.moveTrolley?.(P,_prevN)
   if (!air && !waterAt(P.n)) LAST_DRY.n.copy(P.n)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()
   const fl = floorLift(P.n); P.vy -= 7 * dt; P.h += P.vy * dt; if (P.h < fl) { if (fl - P.h < 0.12 || P.vy < 0) { P.h = fl; P.vy = 0 } } // gravity toward planet centre
@@ -779,6 +780,7 @@ function Traveller() {
     if (ride?.riding) PST.seatSurface = ride.seatTop - ride.seat
     PST.air = HOME.inside || HOME.alt ? 0 : Math.max(0, P.h - floorLift(P.n)) // lets her contact shadow stay on the ground mid-jump
     tickAct(PST)
+    if (P.moveTrolley && !HOME.inside && !HOME.alt) { PST.act='pushCart'; PST.ownAct=true; PST.actW=1 }
     if (P.marketSeat && !HOME.inside && !HOME.alt) { PST.act='sit'; PST.ownAct=true; PST.actW=1 }
     PST.phase = P.phase; PST.move = P.move; PST.t = wind.time.value
     PST.carryYarn = HOME.inside && CAT.ball.held

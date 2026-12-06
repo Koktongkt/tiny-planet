@@ -1,48 +1,25 @@
-import {useMemo} from 'react'
-import {Basis} from '../common.jsx'
+import {useEffect,useMemo,useRef} from 'react'
+import {useFrame} from '@react-three/fiber'
+import {Vector3} from 'three'
 import {compose} from '../props/kit.js'
-import {HOME_S} from '../home/yard.js'
-import {studioSpot,studioFacing} from './square.js'
+import {HOME} from '../home/state.js'
+import {atObj} from '../game/prompt/anchors.js'
+import {R} from '../world.js'
+import {studioSpot,studioFacing,crossesMarketFence,inSquare} from './square.js'
+import layout from './studioLayout.json' with {type:'json'}
+import {pondBank} from './bakeryPondSite.js'
+import {MarketCalico} from './MarketCalico.jsx'
+import {poseOnGround} from './gatePose.js'
 
-function sleepingCat(){
-  return compose(k=>{
-    const cream='#f5e0bc', ginger='#ca804e', charcoal='#51484a'
-    k.ball([.118,.061,.059],[.025,.051,0],cream)
-    k.ball([.063,.046,.047],[.085,.068,-.008],ginger,{out:false})
-    k.ball([.035,.020,.031],[.035,.104,.007],charcoal,{out:false})
-    for(const x of [-.103,-.055]) k.ball([.025,.014,.028],[x,.011,.029],cream)
-    k.ball([.058,.053,.048],[-.077,.072,.022],cream)
-    for(const [x,color,lean] of [[-.111,charcoal,.23],[-.052,ginger,-.16]]){
-      k.cone([.030,.058],[x,.121,.014],color,{n:3,rot:[.10,0,lean]})
-      k.cone([.015,.031],[x,.122,.029],'#d69c88',{n:3,rot:[.10,0,lean],out:false})
-    }
-    k.ball([.023,.026,.015],[-.107,.080,.054],ginger,{out:false})
-    for(const x of [-.099,-.059]) k.stick([.0028,.020],[x,.073,.066],charcoal,{rot:[0,0,1.52],out:false})
-    k.ball([.006,.004,.004],[-.079,.061,.071],'#945f57',{out:false})
-    // Taper the curved tail over the rail toward the viewer.
-    for(let i=0;i<11;i++){
-      const t=i/10
-      k.ball([.020-.005*t,.023-.006*t,.019-.004*t],
-        [.113+.032*Math.sin(t*Math.PI)-.037*t*t,.057-.105*t,.018+.043*Math.sin(t*1.6)],
-        i<4?ginger:i<7?cream:charcoal,{out:false})
-    }
-  })
-}
+const timber='#ad7048', honey='#dba265'
 function trolley(){
   return compose(k=>{
-    const timber='#ad7048', honey='#dba265'
     for(const z of [-.079,.079]){
       k.box([.62,.024,.023],[.075,.119,z],timber)
       k.stick([.019,.09],[.35,.119,z],'#8a583e',{rot:[0,0,Math.PI/2]})
       k.box([.027,.11,.023],[.175,.057,z],timber)
     }
     for(let i=0;i<6;i++) k.box([.057,.021,.23],[-.18+i*.061,.150,0],i%2?honey:'#cc905b')
-    for(const z of [-.132,.132]){
-      k.ring(.094,.013,[-.055,.105,z],timber)
-      k.ring(.102,.005,[-.055,.105,z],'#605555')
-      for(let i=0;i<4;i++) k.box([.011,.166,.012],[-.055,.105,z],honey,{rot:[0,0,i*Math.PI/4]})
-      k.ball(.019,[-.055,.105,z],'#75564a')
-    }
     k.box([.222,.112,.157],[-.070,.216,0],'#c89a63')
     for(let i=0;i<4;i++)k.box([.229,.008,.165],[-.070,.174+i*.025,0],'#a97d51',{out:false})
     k.box([.238,.024,.174],[-.070,.28,0],honey)
@@ -52,14 +29,81 @@ function trolley(){
     k.shadow(.53,.32)
   })
 }
+function wheel(){
+  return compose(k=>{
+    k.ring(.094,.013,[0,0,0],timber)
+    k.ring(.102,.005,[0,0,0],'#605555')
+    for(let i=0;i<4;i++) k.box([.011,.166,.012],[0,0,0],honey,{rot:[0,0,i*Math.PI/4]})
+    k.ball(.019,[0,0,0],'#75564a')
+  })
+}
+const bushes=layout.props.filter(p=>p.id==='flowerBush').map(p=>({
+  n:studioSpot(p.x,p.z),r:.16*p.scale
+}))
+const clearOf=(n,other,r)=>n.distanceToSquared(other)>(r/R)**2
+function freeForCart(n){
+  return inSquare(n,1.12) && clearOf(n,pondBank,.62)
+    && bushes.every(b=>clearOf(n,b.n,b.r+.18))
+    && HOME.colliders.every(c=>clearOf(n,c.n,c.r*R+.18))
+}
 export function GateDelivery(){
-  const cat=useMemo(sleepingCat,[]), cart=useMemo(trolley,[])
+  const root=useRef(), grips=useRef(), wheels=useRef()
+  const body=useMemo(trolley,[]), rim=useMemo(wheel,[])
+  const otherRim=useMemo(()=>rim.clone(),[rim])
+  const cart=useMemo(()=>({
+    n:studioSpot(1.7,1.97),f:studioFacing(1.7,1.97,.18),spin:0,
+    next:new Vector3(),lastHeading:new Vector3()
+  }),[])
+  useEffect(()=>{
+    const release=p=>{if(p?.moveTrolley===push)p.moveTrolley=null}
+    function push(p,previous){
+      if(p.h>.06||p.marketSeat||p.n.distanceToSquared(cart.n)>(.85/R)**2){
+        release(p);return
+      }
+      const next=cart.next.copy(p.n).addScaledVector(p.fwd,.47/R).normalize()
+      if(!freeForCart(next)||crossesMarketFence(cart.n,next)){
+        p.n.copy(previous);p.fwd.copy(cart.lastHeading);p.target=null;p.move=0
+        return
+      }
+      cart.spin-=next.distanceTo(cart.n)*R/.102
+      cart.n.copy(next)
+      cart.f.crossVectors(cart.n,p.fwd).normalize()
+      cart.lastHeading.copy(p.fwd)
+    }
+    function offer(consider){
+      const p=HOME.P
+      if(!p||HOME.inside||HOME.alt||HOME.busy||p.marketSeat||p.h>.06||!root.current)return
+      const moving=p.moveTrolley===push
+      const handle=cart.next.crossVectors(cart.n,cart.f).multiplyScalar(.47/R).add(cart.n).normalize()
+      const distance=p.n.distanceTo(handle)*R
+      if(!moving && distance>.38)return
+      consider({kind:'ext',id:moving?'park-delivery-trolley':'push-delivery-trolley',icon:'hand',
+        verb:moving?'Park':'Push',name:'the trolley',at:atObj(grips.current,.09),act:()=>{
+          if(moving){release(p);return}
+          // Place her behind the handles and point her toward the load.
+          const stand=new Vector3().crossVectors(cart.n,cart.f).multiplyScalar(.47/R).add(cart.n).normalize()
+          if(crossesMarketFence(p.n,stand))return
+          p.n.copy(stand);p.fwd.copy(cart.n).projectOnPlane(stand).normalize();p.face.copy(p.fwd)
+          cart.lastHeading.copy(p.fwd);p.target=null;p.moveTrolley=push
+        }},moving?0:distance,.40)
+    }
+    HOME.near.push(offer)
+    return ()=>{release(HOME.P);HOME.near=HOME.near.filter(f=>f!==offer)}
+  },[cart])
+  useFrame(()=>{
+    if((HOME.inside||HOME.alt)&&HOME.P?.moveTrolley)HOME.P.moveTrolley=null
+    poseOnGround(root.current,cart.n,cart.f,.008)
+    wheels.current.rotation.z=cart.spin
+  })
   return <group name="gate-delivery-draft">
-    <Basis n={studioSpot(1.79,2.79)} fwd={studioFacing(1.79,2.79,.18)} lift={.009}>
-      <group scale={HOME_S}><primitive object={cat} position={[.05,.235*.38+.014,.018]}/></group>
-    </Basis>
-    <Basis n={studioSpot(2.10,2.36)} fwd={studioFacing(2.10,2.36,.18)} lift={.008}>
-      <primitive object={cart}/>
-    </Basis>
+    <MarketCalico/>
+    <group ref={root} name="delivery-trolley">
+      <primitive object={body}/>
+      <group ref={grips} position={[.35,.119,0]}/>
+      <group ref={wheels} position={[-.055,.105,0]}>
+        <primitive object={rim} position={[0,0,.132]}/>
+        <primitive object={otherRim} position={[0,0,-.132]}/>
+      </group>
+    </group>
   </group>
 }
