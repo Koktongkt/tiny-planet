@@ -1591,3 +1591,15 @@ Front, 3/4 and side: [`ref/natsu-pass4-face.jpg`](ref/natsu-pass4-face.jpg). Eye
   - Mouth 0.61 E below the eyes (sheet 0.58), 0.47 E wide (sheet 0.45).
 - The build passes. The unit tests pass, except the existing timing test, which is flaky under load.
 
+
+## Natsu — pass 5 (KT: the liner runs too far below the eyes; round its sharp tip; the white should touch the iris and the liner)
+
+Pass 4 (top) and pass 5 (bottom): [`ref/natsu-pass5-eyes.jpg`](ref/natsu-pass5-eyes.jpg).
+
+![Natsu eyes pass 4 vs pass 5](ref/natsu-pass5-eyes.jpg)
+
+- The liner now sits right on the white, with no skin gap (`linerGap .07` → `.001`; any non-zero value keeps the
+  separate-stroke style).
+- It stops around the middle of the eye's outer side instead of reaching the bottom (`linerDown .32` → `.06`).
+- Both ends are round: the separate-stroke liner now thins with a circular profile (`cap()` in the face shader) instead
+  of a short ramp, which had left a sharp hook at the inner tip. Faces without `linerGap` are unchanged.

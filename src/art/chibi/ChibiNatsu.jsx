@@ -38,9 +38,9 @@ const HEAD = { cheek: JAW, lumps: CHEEKS, midface: MIDFACE }
 const headSDF = makeHeadSDF(HEAD)
 const Face = makeFace({ kind: 'natsu', shape: HEAD, fy0: -.068, eyeS: 1.06, blush: 1.0, blushAt: { dx: .0025, dy: -.0040, dr: 1.08 },
   featOff: { eyeDx: .0025, browDy: .0010, nose: .0010, mouth: .0117, mouthW: 1.34, mouthH: 1.45, brow: { color: '#4b2c1b', width: 0.0046 },
-    // pass 4 (KT: much smaller white highlight; the liner a separate stroke lifted off the eye, running further down the
-    // outside, as on the sheet)
-    glint: .48, linerGap: .07, linerDown: .32 } })
+    // pass 4 (KT: much smaller white highlight; the liner its own stroke, running a little down the outside, as on the
+    // sheet). Pass 5 (KT: not so far down; round the sharp tip; the white touches the liner): no skin gap, round ends
+    glint: .48, linerGap: .001, linerDown: .06 } })
 const hairMat = makeHairMat(SKIN, HAIR, HAIR_HI, OFF, [.66, .54, .50])
 const hairInk = makeHairInk(OFF)
 const lathe = (rows, n = 48) => new THREE.LatheGeometry(rows.map(([r, y]) => new THREE.Vector2(r, y)), n)
