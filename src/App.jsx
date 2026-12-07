@@ -550,7 +550,9 @@ function Walker({ w, i }) {
     let n, fwd, mv = 1, act = null
     if (TANABE_BREAK && chibiPostman(w) && !L.dbg) { L.dbg = 1; window.__tanabeL = L; let bd = 9, ba = 0; for (let k = 0; k < 720; k++) { const a = k / 720 * Math.PI * 2, d = pathDir(a).angleTo(BREAK_SEAT); if (d < bd) { bd = d; ba = a } } L.clk = (ba - w.t0 - 0.25 * Math.sign(w.sp)) / w.sp } // debug: start his round just short of the square
     // Pause locomotion for greetings, including the postman's bow.
-    const greetHold = (L.greetT > 0 || L.gT > 0 || (npc.greetAt && t - npc.greetAt < 1.4))
+    // Pip (pets/Dog.jsx) has trotted over to say hello: Ishi and Fuku stop and turn to him for the visit
+    const PD = window.__dog, dogHold = !!(PD && PD.visitKey === npc.key && PD.state === 'visitGreet' && PD.n)
+    const greetHold = (L.greetT > 0 || L.gT > 0 || (npc.greetAt && t - npc.greetAt < 1.4) || dogHold)
     const brother = CHIBI && w.follow ? NPCS.find(o => o.key === w.follow) : null
     const nearby = brother?.ready && brother.n && npc.n && npc.n.distanceToSquared(brother.n) < (1.55 / R) ** 2
     const event = nearby && brother.st.siblingEvent
@@ -675,6 +677,8 @@ function Walker({ w, i }) {
     if ((chibiScholar(w) || chibiBasket(w) || chibiToddler(w) || chibiCook(w) || (chibiPostman(w) && act !== 'sit')) && !talking && P.n && ready) { const close = P.n.angleTo(n) * R < 0.6 && !(window.__home && window.__home.inside) && !(window.__museum && window.__museum.inside)
       L.gH = (L.gH ?? 4) - dt; if (close && !L.herIn && L.gH <= 0) { L.gH = 30; if (Math.random() < 0.65) { st.greetN = (st.greetN || 0) + 1; L.greetT = chibiPostman(w) ? 3.4 : 2.9 } } L.herIn = close
       if (L.greetT > 0) { L.greetT -= dt; mv = 0; act = 'look'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } } }
+    if (!dogHold) L.dogF = 0; else if (!L.dogF) { L.dogF = 1; L.curF.copy(fwd) } // path walkers keep no heading of their own: turn from where they were facing
+    if (dogHold && !talking && act !== 'sit') { mv = 0; L.face.copy(PD.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 4)); fwd.copy(L.curF) } }
     if (talking && P.n && act !== 'sit') { mv = 0; if (act !== 'sit') act = 'chat'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } }
     // Only chat after arrival. Seated breaks, hands-on work and player dialogue take priority.
     npc.availableForChat=ready && !OLD_WORLD && !talking && !greetHold && !(L.greetT>0) &&

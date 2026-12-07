@@ -21,7 +21,7 @@ import { DOG_RADIUS } from '../home/fence.js'
 import { onHouse } from '../world/village.js'
 import { GEO, cel, OUT } from '../home/kit.jsx'
 import { R, height, ZONES, LAKE_W, HARB_W, around, zoneAng, pathDir, distToCurve, streamNear, onBridgeDeck, bridgeLift, BRIDGES, JUMPS, BL, streamHalf, streamDir, streamAcross, streamSides, waterAt } from '../world.js'
-import { TALK } from '../talk/state.js'
+import { TALK, NPCS } from '../talk/state.js'
 import { T, q } from '../common.jsx'
 import { G, add, toast } from '../game/store.js'
 import { ITEMS } from '../game/items.js'
@@ -50,6 +50,13 @@ const FETCHING = new Set(['fetchRun', 'fetchBack'])
 const CAT_STATES = new Set(['catSpot', 'catChase', 'catBay'])
 // his voice (audio/pip.js via ambient.js): 'woof' is soft and low, 'bark' bright and happy. No-op until audio has started.
 const voice = (kind, o) => { const A = typeof window !== 'undefined' && window.__tpAudio; if (A && A.pip) A.pip(kind, o) }
+// his two favourite villagers: now and then, when she's near one of them, he trots over to say hello (and they turn to
+// him: App.jsx holds them while DOG.state is 'visitGreet' for their key)
+const FRIENDS = {
+  grandma: { name: 'Grandma Fuku', lines: ['Grandma Fuku bends down to scratch behind Pip\'s ears.', 'Pip trots over to Grandma Fuku, tail a blur. She tells him he\'s a good boy.', 'Grandma Fuku lets Pip sniff her knitting bag. Gently.'] },
+  grandpa: { name: 'Grandpa Ishi', lines: ['Grandpa Ishi gives Pip a gruff pat. "Hmph. Good dog."', 'Pip pays Grandpa Ishi a visit. Ishi pretends not to be pleased.', 'Grandpa Ishi tells Pip a story. Pip listens to all of it.'] },
+}
+const FORCE_VISIT = q.has('dogvisit') // debug: ?dogvisit visits whenever one of them is near
 const FORCE_CAT = q.has('dogcat') // debug: ?dogcat always chases Kinako the moment she is about and he is near her
 const angTo = (a, b) => Math.acos(Math.min(1, Math.max(-1, a.dot(b) / (a.length() * b.length()))))
 const surf = (n, out) => out.copy(n).multiplyScalar(R + Math.max(height(n), LAKE_W - 0.07))
@@ -57,7 +64,7 @@ const atPip = (out) => atPlanet(surf(DOG.n, out), 0.36)(out)
 const DIG = ['acorn', 'stone', 'coin', 'shell', 'pinecone', 'clay', 'shard']
 export const DOG = { n: new THREE.Vector3(0, 1, 0), f: new THREE.Vector3(1, 0, 0), speed: 0, state: 'follow', t: 0, dur: 0, mood: 0.6, side: 1, idleT: 0, barkCD: 4, splashCD: 0, name: 'Pip',
   petCD: 0, ex: 0, wetT: 0, decT: 2, playWin: 0, playRoll: 20, lastFetchH: -99, throws: 0, cd: {}, route: null, routeT: 0, stick: { mode: 'none', n: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0 }, critter: { on: false, kind: 'fly', n: new THREE.Vector3(), d: new THREE.Vector3(), t: 0, up: 0 }, dug: [], onBike: 0, hop: 0, obj: null,
-  gz: null, breath: 0, catCD: 20, nudgeCD: 45, stillT: 0 }
+  gz: null, breath: 0, catCD: 20, nudgeCD: 45, stillT: 0, visitCD: 40, visited: {}, visitKey: null }
 if (typeof window !== 'undefined') window.__dog = DOG
 const DEMO = q.has('petsdemo') // ?petsdemo: both pets side by side outdoors (Mochi's rig sits beside Pip), close camera
 const FORCE = q.get('dog') || (DEMO ? 'sit' : null)
@@ -151,7 +158,7 @@ export function Dog() {
       for (const it of D.dug) if (!it.taken) consider({ kind: 'ext', id: 'dug' + it.id, at: (out) => atPlanet(surf(it.n, out), 0.1)(out), icon: it.item, verb: 'Pick up', name: ITEMS[it.item].name, act: () => { it.taken = true; add(it.item); notePickup(G.s.hints, it.item, G.s.day) } }, pp.distanceTo(surf(it.n, _a)), 0.45)
     })
   }, [])
-  function petDog() { const P = HOME.P; petLeft(DREST, performance.now()); startAct('pet', { dur: 1.3, item: 'dog' }); D.route = null; D.petCD = 6; D.mood = Math.min(1, D.mood + 0.25); go('petted', 2.6); burst(hearts.current, 5); toast(`${D.name} leans into your hand, tail going ♥`, 'hand'); window.__lastAct = { kind: 'dog', t: performance.now() } }
+  function petDog() { const P = HOME.P; petLeft(DREST, performance.now()); startAct('pet', { dur: 1.3, item: 'dog' }); D.route = null; D.petCD = 6; D.mood = Math.min(1, D.mood + 0.25); go('petted', 2.6); burst(hearts.current, 3); setTimeout(() => burst(hearts.current, 2), 900) /* two strokes, two little waves */; toast(`${D.name} leans into your hand, tail going ♥`, 'hand'); window.__lastAct = { kind: 'dog', t: performance.now() } }
   function feedDog() { if (BOWLD.full) { toast(`${D.name}'s bowl is already full.`, 'fish', 1800); return } startAct('feed', { dur: 1.3 }); setTimeout(() => { BOWLD.full = 1; puff.current?.emit(0, 0, 0) }, 650); D.route = null; D.stick.mode = 'none'; D.throws = 0; if (IN_DOGHOUSE.has(D.state)) wakeFor('eat', 25); else go('eat', 25); voice('bark', { delay: 0.7 }); toast(`You fill ${D.name}'s bowl — he comes running, tail a blur!`, 'fish', 2600) }
   function throwStick() { startAct('cast', { dur: 0.7, sound: 'cast' })
     const P = HOME.P, s = D.stick
@@ -176,7 +183,7 @@ export function Dog() {
   useFrame((_, dt) => {
     dt = Math.min(dt, 0.05); const P = HOME.P; if (!P || !D.init) { if (!D.init && HOME.outN && HOME.P) { D.init = false } return }
     st.ride = 0 // far pet LOD unless the crate branch below says otherwise (no extra face-mesh draw calls)
-    D.t += dt; D.barkCD -= dt; D.catCD -= dt; D.nudgeCD -= dt; D.splashCD -= dt; D.petCD -= dt; D.mood = Math.max(0.25, D.mood - dt * 0.004); D.clock = (D.clock || 0) + dt; D.decT -= dt; D.routeT -= dt
+    D.t += dt; D.barkCD -= dt; D.catCD -= dt; D.nudgeCD -= dt; D.visitCD -= dt; D.splashCD -= dt; D.petCD -= dt; D.mood = Math.max(0.25, D.mood - dt * 0.004); D.clock = (D.clock || 0) + dt; D.decT -= dt; D.routeT -= dt
     D.playWin -= dt; D.playRoll -= dt; if (D.playRoll < 0) { D.playRoll = 40 + Math.random() * 30; if (Math.random() < 0.4) D.playWin = 30 + Math.random() * 20 } // playful moods come and go
     D.ex = Math.max(0, D.ex + (D.speed > 1.8 ? dt : -dt * 0.25)) // exertion -> panting
     const g = st.goal; Object.assign(g, POSE0); bub.current.visible = false
@@ -357,6 +364,20 @@ export function Dog() {
       if (dogBlocked(target, -0.05) || !sameSide(target, P.n) || inYard(target) !== inYard(P.n)) D.zDir = -D.zDir
       spd = 2.6; arrive = 0.02; g.earBack = 0.7; g.tailWag = 1.5; g.tailSpeed = 22; g.tongue = 1; g.mouth = 0.6; D.ex += dt * 0.6
       if (D.t > D.dur || herMoving) { D.ex = Math.max(D.ex, 2); go('pant', 4.5) } }
+    // ---------- saying hello to Grandma Fuku / Grandpa Ishi ----------
+    else if (S === 'visitGo') { const fr = friend(D.visitKey)
+      if (!fr || TALK.open || dHer > 4.5 || D.t > D.dur) { D.visitKey = null; go('follow', 0) }
+      else { const spot = _t.copy(fr.n).addScaledVector(tan(fr.n, _ga.copy(D.n).sub(fr.n), _ga), 0.27 / R).normalize()
+        target = spot; spd = angTo(D.n, spot) * R > 0.6 ? 1.6 : 1.1; arrive = 0.05; g.tailWag = 1.3; g.tailSpeed = 18; g.tongue = 1; g.mouth = 0.4; g.earBack = 0.25
+        if (angTo(D.n, spot) * R < 0.07) { const L = FRIENDS[D.visitKey].lines; toast(L[Math.floor(Math.random() * L.length)], 'hand', 3200); go('visitGreet', 4.6) } } }
+    else if (S === 'visitGreet') { const fr = friend(D.visitKey)
+      if (!fr || TALK.open) { D.visitKey = null; go('follow', 0) }
+      else { face = fr.n; still = true
+        if (D.t < 1.3) { g.hop = Math.abs(Math.sin(D.t * 9)) * 0.035; g.bodyYaw = Math.sin(D.t * 11) * 0.12; g.tailWag = 1.6; g.tailSpeed = 22; g.headPitch = -0.35; g.earBack = 0.45; g.tongue = 1; g.mouth = 0.5 } // the whole-body wiggle hello
+        else { g.sit = 1; g.headPitch = -0.45; g.headTilt = Math.sin(D.t * 1.6) * 0.25; g.eyes = D.t > 1.8 && D.t < 3.4 ? 0.2 : 1; g.earBack = 0.5; g.tailWag = 1.3; g.tailSpeed = 16; g.tongue = 1; g.mouth = 0.55 } // sits for a fuss, eyes squeezed happy
+        if (D.woofC < 0 && D.t > 0.35) { D.woofC = 0; voice('woof') }
+        if (D.woofC === 0 && D.t > 1.9) { D.woofC = 1; burst(hearts.current, 3) }
+        if (D.t > D.dur || (herMoving && dHer > 1.6)) { D.visitKey = null; D.mood = Math.min(1, D.mood + 0.15); go('follow', 0) } } }
     // ---------- Kinako, the market calico: the rare chase ----------
     else if (S === 'catSpot') { // freeze: ears up, low, tail stiff, eyes locked on her... then he's off
       if (!calicoAbout() || herMoving && dHer > 2.5) go('follow', 0)
@@ -403,6 +424,17 @@ export function Dog() {
       return D.gzAt }
     function pickPotter() { for (let i = 0; i < 8; i++) { const a = Math.random() * 6.283, r = 0.35 + Math.random() * 0.4, n = _t.copy(D.n).addScaledVector(D.f, Math.cos(a) * r / R).addScaledVector(_s.crossVectors(D.n, D.f), Math.sin(a) * r / R).normalize()
         if (angTo(n, P.n) * R < 1.3 && angTo(n, P.n) * R > 0.2 && !dogBlocked(n, -0.15) && sameSide(n, P.n) && inYard(n) === inYard(P.n) && !HOME.colliders.some(c => angTo(n, c.n) < c.r + 0.03)) { D.ptT = (D.ptT || new THREE.Vector3()).copy(n); D.sub = 0; return true } } return false }
+    function friend(key) { if (!key) return null; for (const c of NPCS) if (c.key === key && c.ready && c.n && c.obj && c.obj.visible !== false) return c; return null }
+    // Grandma Fuku and Grandpa Ishi: when she is near one of them, a roll every ~12 s; each is visited at most every few minutes
+    function visitCheck() {
+      if (D.visitCD > 0 || D.forced || TALK.open || inYard(D.n) || HOME.inside || dHer > 2.5) return
+      D.visitCD = 2
+      const keys = Object.keys(FRIENDS); if (Math.random() < 0.5) keys.reverse() // both near: either may get the visit
+      for (const key of keys) { const fr = friend(key); if (!fr || (D.visited[key] ?? -1) > D.clock) continue
+        const dd = angTo(D.n, fr.n) * R; if (dd > 3.2 || angTo(P.n, fr.n) * R > 3.5 || !sameSide(fr.n, D.n) || dogBlocked(fr.n, -0.1)) continue
+        D.visitCD = 12; if (!FORCE_VISIT && Math.random() > 0.35) return
+        D.visited[key] = D.clock + (FORCE_VISIT ? 20 : 150 + Math.random() * 120); D.visitKey = key; D.route = null; go('visitGo', 12); return } }
+    if (D.state === 'follow' || D.state === 'sit' || D.state === 'lie' || D.state === 'potter') visitCheck()
     // Kinako: if she's down off her rail and he's close by, now and then he spots her (rare: a roll every ~25 s while
     // she's about, then a long rest after a chase)
     function catCheck() {
