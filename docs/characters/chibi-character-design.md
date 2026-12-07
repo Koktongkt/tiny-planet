@@ -1706,6 +1706,27 @@ side, back).
   - straighter hang (.42 → .15)
   - the back-volume ball lower and longer
 - **Not yet done:** the sheet's separated end clumps and highlight dashes.
-- Preview a step with `&hstep=N`; the knob goes once KT picks.
+- **Rejected by KT:** the length was already right; KT meant the details (the fringe through to the back hair). The
+  knob is removed and the shape is back to pass 10.
 
 ![Natsu hair ladder](ref/natsu-pass11-hair-ladder.jpg)
+
+## Natsu — pass 12 (KT: the length is good; refine the hair details, from the fringe to the back)
+
+Sheet, pass 10 and pass 12 (front, 3/4, side, back): [`ref/natsu-pass12-hair.jpg`](ref/natsu-pass12-hair.jpg).
+
+![Natsu hair pass 12](ref/natsu-pass12-hair.jpg)
+
+- **Fringe:**
+  - The broad swept lock is split into two thinner pointed locks, with a small V of forehead between them. The outer
+    one runs longer, its tip near the eye's top.
+  - The pointed centre lock is kept, and the open forehead arch up to the part.
+  - A first try split it into four even locks; it read as a straight-cut bowl fringe and lost the sweep.
+- **Highlights:** the smooth band is broken into soft dashes round the crown, as on the sheet. New opt-in
+  `makeHairMat(..., dashes)`; Natsu uses 22.
+- **Strands:** lock grooves are on, and run round the back too. New opt-in `helmetGeo({ grooveAll })`.
+- **Back hem:** a row of shallow clumps with notches between them, at the same length (8 locks behind the ears, tip
+  -.0835, rise .0105). The back-volume ball is raised a little (y -.027, ry .050) so its bottom no longer hides the
+  notches.
+- All new options default off; her and the other characters are unchanged.
+- **Still lighter than the sheet:** the strand lines inside the hair and the clump separation at the sides.

@@ -33,7 +33,7 @@ export function makeHairInk(uOff) {
 
 /** aSkin: 0 hair, 1 skin, 0.5..0.9 darker skin, 2 darker skin for a deep hollow (Fuku's ears).
  *  shade: optional hair shadow tint (default warm brown, for dark hair; white hair wants a light cool grey) */
-export function makeHairMat(skin, hair, band, uOff, shade = [0.68, 0.55, 0.5], sculptedHighlights = false) {
+export function makeHairMat(skin, hair, band, uOff, shade = [0.68, 0.55, 0.5], sculptedHighlights = false, dashes = 0) { // dashes (opt-in, Natsu): break the highlight band into this many short soft dashes round the head
   return new THREE.ShaderMaterial({
     uniforms: { uOff: { value: uOff }, uSun: CEL_U.uSun, uLight: CEL_U.uLight, uAmb: CEL_U.uAmb, uRim: CEL_U.uRim,
       uHair: { value: new THREE.Color(hair) }, uBand: { value: new THREE.Color(band) }, uSkin: { value: new THREE.Color(skin) }, uHShade: { value: new THREE.Vector3(...shade) } },
@@ -46,6 +46,7 @@ export function makeHairMat(skin, hair, band, uOff, shade = [0.68, 0.55, 0.5], s
         vec3 c = mix(shade, base, lit)*uLight + base*uAmb;
         vec3 d = normalize(vO - vec3(0., .004, -.004)); float az = atan(d.x, d.z);
         float band = ${sculptedHighlights ? 'clamp(-vSkin, 0., 1.)' : '1. - smoothstep(.02, .11, abs(d.y - .6 - .02*sin(az*7.) - .012*cos(az*13.)))'};
+        ${dashes ? `band *= smoothstep(-.15, .45, sin(az*${dashes.toFixed(1)} + 1.3*sin(az*3.)));` : ''}
         c = mix(c, uBand*uLight*(.75 + .25*lit), band*(1. - sk)*(.3 + .32*lit)*smoothstep(-.2, .5, dot(N, V)));
         c *= 1. - (1. - sk)*.3*smoothstep(.1, .38, vSkin);
         c *= 1. - sk*.24*(1. - step(.9, vSkin)); // aSkin 0.5..0.9: a darker skin tone (the inside of an ear); 1 = plain skin
@@ -73,7 +74,7 @@ export function makeHairMat(skin, hair, band, uOff, shade = [0.68, 0.55, 0.5], s
 //   surface plus gap, over azimuths |a| < az0 (fully inside az1). No ledge where the tips tuck in, so no second layer.
 //   hang (0.42 = her bob: below the equator the hair hangs straight down; 1 = it follows the shell round under the
 //   skull to the nape), pole (1.05 = the crown vertex stands a little proud; 1 = level with the shell).
-export function helmetGeo({ headSDF, locks: LOCKS, baseY, RH, HC, tuck: TUCK, fl: FL, flBack: FL_BACK, NT = 18, NL = 5, front: FRONT = 0.026, lip = 0.0033, tipPow = null, tipBand = 0, level = 0.018, grooves = true, hug = null, hang = 0.42, pole = 1.05 }) {
+export function helmetGeo({ headSDF, locks: LOCKS, baseY, RH, HC, tuck: TUCK, fl: FL, flBack: FL_BACK, NT = 18, NL = 5, front: FRONT = 0.026, lip = 0.0033, tipPow = null, tipBand = 0, level = 0.018, grooves = true, grooveAll = false, hug = null, hang = 0.42, pole = 1.05 }) { // grooveAll (opt-in, Natsu): lock grooves behind the ears too (the back hem's clumps)
   const ss = sm
   function edge(a) {
     let y = baseY(Math.abs(a)), bulge = 0, groove = 1
@@ -108,7 +109,7 @@ export function helmetGeo({ headSDF, locks: LOCKS, baseY, RH, HC, tuck: TUCK, fl
       const s2 = hug ? Math.max(hi + gap, L) * (1 - tk) + (hi + gap) * tk : hi + 0.0016 // (hers: any tucked point snaps onto the skin)
       return [HC[0] + d[0] * s2, HC[1] + d[1] * s2, HC[2] + d[2] * s2] }
     for (let j = 1; j <= NT; j++) { const f = j / NT, fa = Math.min(1, j / (NT - NB)), th = j <= NT - NB ? thS * (0.4 * fa + 0.6 * Math.sin(fa * Math.PI / 2)) : thS + (thE - thS) * (j - NT + NB) / NB
-      col.push(P(th)); /* pass 11: rows bunch toward the hem (the curl) */ cg.push(grooves ? groove * ss(0.3, 0.95, f) * (t < 1.45 ? 1 : 0) : 0) }
+      col.push(P(th)); /* pass 11: rows bunch toward the hem (the curl) */ cg.push(grooves ? groove * ss(0.3, 0.95, f) * (grooveAll || t < 1.45 ? 1 : 0) : 0) }
     // rounded lip: half a turn from the outer edge to the inside (the tips curl in)
     const E = P(thE), E2 = P(thE - 0.02), n = [E[0] - HC[0], E[1] - HC[1], E[2] - HC[2]], nl = Math.hypot(...n), dn = [E[0] - E2[0], E[1] - E2[1], E[2] - E2[2]], dl = Math.hypot(...dn)
     for (let k = 0; k < 3; k++) { n[k] /= nl; dn[k] /= dl }

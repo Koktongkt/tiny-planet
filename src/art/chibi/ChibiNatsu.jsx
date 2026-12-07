@@ -57,7 +57,7 @@ const Face = makeFace({ kind: 'natsu', shape: HEAD, fy0: -.068, eyeS: 1.06, blus
     // pass 4 (KT: much smaller white highlight; the liner its own stroke, running a little down the outside, as on the
     // sheet). Pass 5 (KT: not so far down; round the sharp tip; the white touches the liner): no skin gap, round ends
     glint: .48, linerGap: .001, linerDown: .06 } })
-const hairMat = makeHairMat(SKIN, HAIR, HAIR_HI, OFF, [.66, .54, .50])
+const hairMat = makeHairMat(SKIN, HAIR, HAIR_HI, OFF, [.66, .54, .50], false, 22)
 const hairInk = makeHairInk(OFF)
 const lathe = (rows, n = 48) => new THREE.LatheGeometry(rows.map(([r, y]) => new THREE.Vector2(r, y)), n)
 const curve = (pts, n) => new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(n)
@@ -68,25 +68,29 @@ const curve = (pts, n) => new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Ve
 // up to the part and the hairline runs down the temple. No locks hang in front of the face: past the temples the
 // hair goes over the ears and falls behind them as a rounded bob to the shoulders, curling out a little at the ends.
 // [a0, a1, tipY, rise, bulge, slope] (azimuth a: 0 = front, -x = her right / viewer's left)
+// pass 12 (KT: refine the hair details, fringe to back): the swept lock split into two thinner pointed locks with a
+// small V of forehead between them (the sweep and the open forehead arch to the part kept); strand grooves on (and round the back); the back hem a row of
+// shallow clumps with notches between them (same length); the highlight band broken into soft dashes.
 const LOCKS = [
-  [-1.04, -.27, -.0025, .0110, .011, .0055],  // the swept lock across her right brow
-  [-.24, .19, .0040, .0180, .010, .0010],    // the pointed centre lock
+  [-1.04, -.60, -.0060, .0140, .010, .0060],  // the swept lock, outer half: long, its tip near the eye's top
+  [-.64, -.27, -.0015, .0150, .011, .0050],   // the swept lock, inner half (a small V of forehead between the two)
+  [-.24, .19, .0040, .0180, .010, .0010],     // the pointed centre lock; past it the forehead arches up to the part
+  // the back hem: shallow clumps behind the ears, notched between (mirrored; a = ±π meets at the back)
+  ...[[1.95, 2.26], [2.24, 2.56], [2.54, 2.86], [2.84, Math.PI]].flatMap(([a0, a1]) => [[a0, a1, -.0835, .0105, .004, 0], [-a1, -a0, -.0835, .0105, .004, 0]]),
 ]
 // where no lock reaches: the open forehead on her left (high under the part, down the temple), over the ears, then
 // the bob behind them to the shoulders
-const HS = (typeof location !== 'undefined' ? +(new URLSearchParams(location.search).get('hstep') ?? 0) : 0) / 4 // review ladder (pass 11): ?hstep=1..4, the bob longer, straighter and flared (A-line); 0 = pass 10. Removed once KT picks
-const L = (a, b) => a + (b - a) * HS
 const EAR_B = .95 // how far the ear's face turns forward from straight out (rad)
 const baseY = t => { let y = .033 + (.028 - .033) * sm(.30, .60, t); y += (.012 - y) * sm(.60, .86, t)
   // pass 3 (KT: sideburns): from the temple the hair comes down beside the face, in front of the ear, to just below
   // the ear's top (sheet: .11 E under the eye line); over the ear it sits on the ear's top
   y += (-.031 - y) * sm(.96, 1.14, t); y += (-.021 - y) * sm(1.30, 1.44, t)
-  y += (L(-.080, -.095) - y) * sm(L(1.62, 1.50), L(1.95, 1.85), t); return y }
+  y += (-.080 - y) * sm(1.62, 1.95, t); return y }
 function hairGeo() {
-  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0700 * WS, .0712, .0680], HC: [0, .003, -.005], tuck: L(.95, .6), fl: L(.26, .36), flBack: L(.18, .30), hang: L(.42, .15), pole: 1.0,
-    front: .012, lip: .0022, tipPow: 1.6, tipBand: 8, level: .018, grooves: false, hug: [.75, 1.2, .0060, 1.55, 1.15] })
+  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0700 * WS, .0712, .0680], HC: [0, .003, -.005], tuck: .95, fl: .26, flBack: .18, hang: .42, pole: 1.0,
+    front: .012, lip: .0022, tipPow: 1.6, tipBand: 8, level: .018, grooves: true, grooveAll: true, hug: [.75, 1.2, .0060, 1.55, 1.15] })
   const bits = [tagAW(hel, (x, y, z) => { const wf = sm(.03, -.04, y) * sm(-.01, .035, z), ws = sm(.05, .085, Math.abs(x)) * sm(-.012, -.05, y); return ws > wf ? [x < 0 ? 0 : 1, ws] : [3, wf] })]
-  bits.push(tagAW(part(BALL, [0, L(-.032, -.048), -.040], [.0660 * WS, L(.0520, .0600), .0400]) /* pass 4: kept behind the neck (its front reached under the chin) */, () => [3, 0])) // back volume of the bob
+  bits.push(tagAW(part(BALL, [0, -.027, -.040], [.0660 * WS, .0500, .0400]) /* pass 4: kept behind the neck (its front reached under the chin); pass 12: its bottom above the hem's notches */, () => [3, 0])) // back volume of the bob
   for (const d of [-1, 1]) { // pass 3 (KT: ears joined to the face, a slight C): traced on the sheet, the ear's top is level
     // with the bottom of the eyes and it runs down to the mouth (.49 E tall), standing .35 E out from the face edge. Its
     // inner side sinks into the cheek so it reads as one piece with the face; a rosier bowl inside the C
