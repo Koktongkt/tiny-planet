@@ -8,7 +8,8 @@
 //   ?view=charstudio&dev=chibi-drafts&char=daikichi
 //   ?view=charstudio&dev=chibi-drafts&char=tanabe
 //   ?view=charstudio&dev=chibi-drafts&char=momo   (approved: in the game for the toddler walker)
-//   ?view=charstudio&dev=chibi-drafts&char=natsu  (draft: Momo's big sister, studio only)
+//   ?view=charstudio&dev=chibi-drafts&char=natsu  (Momo's big sister in the game)
+//   ?view=charstudio&dev=chibi-drafts&cast=siblings&life (paired fumble, hop and discovery)
 //   ?view=charstudio&dev=chibi-drafts&cast
 //   ?view=lineup&dev=chibi-drafts
 

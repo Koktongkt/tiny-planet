@@ -17,6 +17,7 @@
 // Walk: a quick eager toddle, the head bobbing with his steps, now and then a curious glance aside at the ground.
 // Nap (st.act 'nap'): curled up on his side in the grass, holding his acorn.
 // Everything is additive and frame-rate independent; it fades in and out with the fidget's own timeline.
+import { siblingCue } from './natsuActs.js'
 import { envelope, triggerBlink, approach } from './lifeCore.js'
 import * as THREE from 'three'
 
@@ -60,6 +61,9 @@ export function momoActs(L, B, st, dt) {
   L.seenFid = L.fid
   const fid = idleOk && L.fid && FID[L.fid] ? L.fid : null
   const d = fid ? FID[fid] : 1, k = fid ? L.fu / d : 0
+  const cue = siblingCue(fid, k, L.fumble)
+  if (cue && cue !== L.lastSiblingCue) st.siblingEvent = { kind: cue, at: st.t }
+  L.lastSiblingCue = cue
   let acorn = 0, fly = null, spinTo = 0, offX = 0, offZ = 0, rollZ = 0, bug = null
   if (fid === 'bug') {
     const sq = win(k, 0.08, 0.26, 0.86, 1), notice = win(k, 0, 0.1, 0.2, 0.3), follow = win(k, 0.28, 0.36, 0.66, 0.72), point = win(k, 0.68, 0.76, 0.86, 0.95)

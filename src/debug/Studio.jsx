@@ -10,6 +10,7 @@ import { wind } from '../world.js'
 import { T, toon, q, INK_K } from '../common.jsx'
 import { PEOPLE } from '../peopleData.js'
 import { GhibliPerson } from '../GhibliPerson.jsx'
+import { reactionLength } from '../art/chibi/natsuActs.js'
 import { CAST_SCALE } from '../art/chibi/castScale.js'
 import { chibiDraftName, draftsEnabled } from '../art/chibi/drafts.js'
 import { kneadTableGeo, breadTableGeo, TABLE_GAP } from '../world/bakeryTables.js'
@@ -42,6 +43,36 @@ function FaceBuilderReady() {
     requestAnimationFrame(() => window.parent.postMessage({ type: 'tiny-planet-facebuilder-ready', id: faceBuilderPreviewId }, location.origin))
   })
   return null
+}
+// Repeat Momo's existing gestures so the pair can be reviewed at game scale.
+function SiblingStudy() {
+  const sister = useMemo(() => ({ phase: 0, t: 0, move: 0 }), [])
+  const brother = useMemo(() => ({ phase: 0, t: 0, move: 0, act: 'play' }), [])
+  const timer = React.useRef({ t: 0, next: .5, index: 0 })
+  useFrame((_, dt) => {
+    if (!brother.life || !sister.life) return
+    const clock = timer.current
+    clock.t += Math.min(.05, dt)
+    brother.t = sister.t = clock.t
+    if (clock.t >= clock.next) {
+      const gestures = ['toss', 'hops', 'inspect']
+      const fid = gestures[clock.index++ % gestures.length]
+      const life = brother.life
+      life.fid = life.fidPrev = life.seenFid = fid
+      life.fu = 0
+      life.fidN = 20
+      life.spell = {}
+      life.fumble = fid === 'toss'
+      clock.next = clock.t + life.P.fidgets[fid] + 3
+    }
+    const event = brother.siblingEvent
+    sister.sisterTime = event ? clock.t - event.at : 0
+    sister.sisterAct = event && sister.sisterTime < reactionLength[event.kind] ? event.kind : null
+  })
+  return <Suspense fallback={null}>
+    <group position={[-.15, .001, 0]} rotation={[0, .78, 0]}><ChibiVillagerDraft name="natsu" st={sister} scale={CAST_SCALE.natsu} res={52} /></group>
+    <group position={[.15, .001, .045]} rotation={[0, -.48, 0]}><ChibiVillagerDraft name="momo" st={brother} scale={CAST_SCALE.momo} res={48} /></group>
+  </Suspense>
 }
 function Studio() {
   const camera = useThree(s => s.camera), scene = useThree(s => s.scene)
@@ -85,7 +116,8 @@ function Studio() {
       {TABLE && k !== 'old' && <StudioTable />}
       {k === 'old' && CHIBI ? <GhibliPerson st={stOld} /> : k === 'old' ? (NEWCHAR ? <Suspense fallback={null}><GhibliPersonV1 st={stOld} /></Suspense> : <Person cfg={PEOPLE[0]} st={stOld} />) : k === 'sprite' ? <Suspense fallback={null}><SpritePerson st={stNew} /></Suspense> : CHIBI && draftId ? <Suspense fallback={null}><ChibiVillagerDraft name={draftId} st={stNew} scale={1} res={72} />{faceBuilderPreviewId && <FaceBuilderReady />}</Suspense> : CHIBI ? <Suspense fallback={null}><ChibiHer st={stNew} />{faceBuilderPreviewId && <FaceBuilderReady />}</Suspense> : <GhibliPerson st={stNew} />}
     </group>)}
-    {CAST && <group>
+    {CAST && q.get('cast') === 'siblings' && <SiblingStudy />}
+    {CAST && q.get('cast') !== 'siblings' && <group>
       {(ALL ? ['hana', 'fuku', 'her', 'ishi', 'hoshino', 'kiko', 'daikichi', 'gonta', 'tanabe'].map((n, i) => [n, (i - 4) * 0.36]) : q.get('cast') === 'trio' ? [['her', -0.3], ['kiko', 0], ['gonta', 0.3]] : q.get('cast') === 'gonta' ? [['her', -0.2], ['gonta', 0.2]] : q.get('cast') === 'tanabe' ? [['her', -0.36], ['gonta', 0], ['tanabe', 0.36]] : q.get('cast') === 'momo' ? [['her', -0.36], ['hana', 0], ['momo', 0.36]] : q.get('cast') === 'natsu' ? [['her', -0.54], ['hana', -0.18], ['natsu', 0.18], ['momo', 0.54]] : [['her', -0.57], ['fuku', -0.19], ['hoshino', 0.19], ['ishi', 0.57]]).map(([name, x]) => <group key={name} position={[x, 0.001, 0]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]}><circleGeometry args={[0.09, 32]} /><meshBasicMaterial color="#000" transparent opacity={0.12} depthWrite={false} /></mesh>
         {name === 'her' ? <Suspense fallback={null}><ChibiHer st={stNew} /></Suspense> : <Suspense fallback={null}><ChibiVillagerDraft name={name} st={stNew} scale={name === 'kiko' ? 0.8 /* x BAKER_SIZE inside, as in the game */ : ALL || q.get('cast') === 'tanabe' || q.get('cast') === 'momo' || q.get('cast') === 'natsu' ? CAST_SCALE[name] : name === 'gonta' ? +(q.get('gscale') || (q.get('cast') === 'trio' ? 1.06 : 1)) : 1} res={72} /></Suspense>}

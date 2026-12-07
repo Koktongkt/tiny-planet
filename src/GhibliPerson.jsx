@@ -340,9 +340,9 @@ function bodyMat(cfg, S) {
   if (dressy && o.legs) m.uniforms.uBottom.value.set(o.legs)
   bodyMatCache.set(key, m); return m
 }
-const OUTLINE_VS = (body) => `#include <common>
+const OUTLINE_VS = (body, headInk) => `#include <common>
   #include <skinning_pars_vertex>
-  uniform float uT; ${body ? 'attribute float aAO;' : ''} void main(){
+  uniform float uT; ${headInk ? 'uniform vec3 uHeadInk;' : ''} ${body ? 'attribute float aAO;' : ''} void main(){
   #include <beginnormal_vertex>
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
@@ -351,9 +351,10 @@ const OUTLINE_VS = (body) => `#include <common>
   vec4 mv = modelViewMatrix*vec4(transformed,1.); vec3 n = normalize(normalMatrix*objectNormal);
   float sil = .5 + .85*length(n.xy), under = 1. + .7*max(0., -n.y);
   float crease = ${body ? 'smoothstep(.3, .75, aAO)' : '1.'}; // thin the hull in creases so it can't poke through
+  ${headInk ? 'crease *= mix(1., uHeadInk.z, smoothstep(uHeadInk.x, uHeadInk.y, position.y));' : ''}
   mv.xyz += n*uT*sil*under*crease*(0.6 + 0.4*clamp(-mv.z*.35,0.,2.)); gl_Position = projectionMatrix*mv; }`
-export const mkOutline = (body) => new THREE.ShaderMaterial({ side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4, uniforms: { uT: { value: 0.0042 }, uCol: { value: C('#3b2621') } },
-  vertexShader: OUTLINE_VS(body), fragmentShader: `uniform vec3 uCol; void main(){ gl_FragColor = vec4(uCol,1.);
+export const mkOutline = (body, headInk = null) => new THREE.ShaderMaterial({ side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4, uniforms: { uT: { value: 0.0042 }, uCol: { value: C('#3b2621') } },
+  vertexShader: OUTLINE_VS(body, headInk), fragmentShader: `uniform vec3 uCol; void main(){ gl_FragColor = vec4(uCol,1.);
     #include <colorspace_fragment>
   }` })
 const outlineMat = mkOutline(false), outlineBody = mkOutline(true)
@@ -378,8 +379,10 @@ export function spec(b = {}) {
   S.neckY = S.shY + 0.012 * tl + (b.neckY ?? 0.005)
   S.belly = [V3(0, S.bellyY, 0.006 + 0.01 * (gw - 1)), V3(0.064 * gw, 0.06 * Math.min(tl, 1.25), 0.054 * (0.6 + 0.4 * gw * 1.08) * (b.bellyZ ?? 1))]
   const cg = 0.5 + 0.5 * gw
-  S.chest = [V3(0, S.chestY, -0.004 + 0.022 * hc), V3(0.054 * shw * cg * (b.chestW ?? 1), 0.05 * Math.min(tl, 1.25), 0.046 * cg)]
-  S.neck = [V3(0, S.shY + 0.005, -0.002 + 0.03 * hc), V3(0, S.shY + 0.055, 0.004 + 0.045 * hc), 0.021 * (0.9 + 0.1 * gw), 0.019]
+  const chestTopDrop = b.chestTopDrop ?? 0
+  S.chest = [V3(0, S.chestY - chestTopDrop / 2, -0.004 + 0.022 * hc), V3(0.054 * shw * cg * (b.chestW ?? 1), 0.05 * Math.min(tl, 1.25) - chestTopDrop / 2, 0.046 * cg)]
+  const neckRadiusScale = b.neckRadiusScale ?? 1
+  S.neck = [V3(0, S.shY + 0.005, -0.002 + 0.03 * hc), V3(0, S.shY + 0.055, 0.004 + 0.045 * hc), 0.021 * (0.9 + 0.1 * gw) * neckRadiusScale, 0.019 * neckRadiusScale]
   const hS = b.headS ?? [1, 1, 1]; S.headR = V3(0.068 * hd * hS[0], 0.0584 * hd * hS[1], 0.0648 * hd * hS[2]) // headS: optional skull radii scale (default = old)
   S.headC = V3(0, S.shY + 0.042 + S.headR.y - 0.014 * hc + (b.headUp ?? 0), 0.008 + 0.055 * hc) // headUp: optional lift of the head off the shoulders (default 0)
   if (b.cheek) { const [x, y, z, rx, ry, rz, k, jh] = b.cheek, s = 1.17 * hd; S.ck = [-1, 1].map(d => S.headC.clone().add(V3(d * x * s, y * s, z * s))).concat([V3(rx * s, ry * s, rz * s), k * s, jh == null ? null : jh * s]) } // round mochi cheeks (head-frame units); optional 8th value jh: the jaw stretched up by jh (straight sides, elliptical bottom)
@@ -518,7 +521,10 @@ function rig(S, mat, res) {
   for (const [name, parent, head] of BONES) { const b = new THREE.Bone(); b.name = name; const ph = parent ? BONES.find(x => x[0] === parent)[2] : V3(0, 0, 0); b.position.copy(head).sub(ph); b.userData.rest = head; if (parent) bones[parent].add(b); bones[name] = b; list.push(b) }
   const mesh = new THREE.SkinnedMesh(geo, mat); mesh.add(bones.root); bones.root.updateMatrixWorld(true)
   const skel = new THREE.Skeleton(list); mesh.bind(skel)
-  const ink = S.b.ink == null ? outlineBody : mkOutline(true)
+  // Fade to the character’s head line weight above the neck in rest space.
+  const headInk = S.b.headInkScale == null ? null : V3(S.shY + .005, S.shY + .024, S.b.headInkScale)
+  const ink = S.b.ink == null && !headInk ? outlineBody : mkOutline(true, headInk)
+  if (headInk) ink.uniforms.uHeadInk = { value: headInk }
   if (S.b.ink != null) ink.uniforms.uT.value = S.b.ink
   const line = new THREE.SkinnedMesh(geo, ink); line.bind(skel, mesh.bindMatrix)
   mesh.frustumCulled = line.frustumCulled = false

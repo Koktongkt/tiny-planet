@@ -65,6 +65,21 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
         g.quadraticCurveTo(x(0.024), Y(y + 0.0006), x(0.016), Y(y - 0.0007))
         g.closePath(); g.fill()
       }
+    } else if (kind === 'natsu') {
+      // A softly rounded inner brow rises into a shallow arch and tapers to a fine tail.
+      g.fillStyle = BROW
+      for (const side of [-1, 1]) {
+        const x = offset => X(side * (EYE.x + eDx + offset))
+        const inner = by - (name === 'focus' ? .0015 : .0009)
+        g.beginPath()
+        g.moveTo(x(-.0090), Y(inner))
+        g.bezierCurveTo(x(-.0084), Y(by + arc), x(-.0010), Y(by + arc + .0019), x(.0025), Y(by + arc + .0011))
+        g.quadraticCurveTo(x(.0070), Y(by + arc * .62), x(.0100), Y(by - .0016))
+        g.quadraticCurveTo(x(.0010), Y(by + arc * .65), x(-.0068), Y(inner - .0012))
+        g.quadraticCurveTo(x(-.0093), Y(inner - .0018), x(-.0090), Y(inner))
+        g.closePath()
+        g.fill()
+      }
     } else if (gonta) { g.strokeStyle = BROW; g.lineWidth = 0.0064 * s
       for (const sd of [-1, 1]) { const y0 = by - 0.0016 + (name === 'focus' ? -0.0004 : 0) // a thick arch, the inner end blunt and the outer end tapering
         g.beginPath(); g.moveTo(X(sd * 0.0148), Y(y0 - 0.0004)); g.quadraticCurveTo(X(sd * 0.0240), Y(y0 + arc + 0.0012), X(sd * 0.0336), Y(y0 - 0.0010)); g.stroke() }

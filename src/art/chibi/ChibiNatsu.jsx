@@ -1,7 +1,6 @@
-// Natsu, Momo's big sister (the 'big sister' walker), in the Cozy Chibi look. DRAFT: studio only, awaiting KT review.
+// Natsu, Momo's big sister (the 'big sister' walker), in the Cozy Chibi look.
 //   ?view=charstudio&dev=chibi-drafts&char=natsu        (&cast=natsu: her, Hana, Natsu and Momo side by side)
-// Golden reference: docs/characters/ref/natsu-golden-turnaround.png. Her template (shared face, rig and helmet hair
-// builder) with Hana's kid body, so she stands Hana's height (KT). Brown bob with a full soft fringe, a yellow
+// Golden reference: docs/characters/ref/natsu-golden-turnaround.png. Her template (shared face and rig) with Hana's kid body, so she stands Hana's height (KT). Brown bob with a full soft fringe, a yellow
 // puff-sleeved dress gathered under the chest with a ruffled neckline, white crew socks, dark-brown Mary Janes.
 import * as THREE from 'three'
 import React, { useLayoutEffect, useRef } from 'react'
@@ -9,13 +8,14 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Character, cel, mkOutline, spec } from '../../GhibliPerson.jsx'
 import { MIDFACE, MID_FADE, makeFace, makeHeadSDF } from './castFace.jsx'
 import { EYE_X } from './headShape.js'
-import { part, tagAW, mergeHair, makeHairMat, makeHairInk, sm, helmetGeo } from './castHair.js'
+import { part, tagAW, mergeHair, makeHairMat, makeHairInk, sm } from './castHair.js'
+import { natsuActs } from './natsuActs.js'
 import { NATSU_MOTION } from './motion.js'
 import { makeLife, lifeStep, lifePost } from './life.js'
 import { q } from '../../common.jsx'
 
 // palette (sheet): warm brown hair, sunny yellow dress with a deeper yellow for stitching, white socks, dark-brown shoes
-const SKIN = '#f9d0ae', HAIR = '#6a3f22', HAIR_HI = '#8d5a35'
+const SKIN = '#f9d0ae', HAIR = '#633a22', HAIR_HI = '#855334'
 const YELLOW = '#f6bb35', YELLOW_DK = '#e2a12a', SOCK = '#fbf6ec', SHOE = '#7a4426'
 const BALL = new THREE.SphereGeometry(1, 20, 14)
 const OFF = new Float32Array(12)
@@ -46,51 +46,110 @@ const OFF = new Float32Array(12)
 // pass 10 (KT picked width step 3): the whole head 7.5% narrower sideways (skull, jaw, cheek and chin pads, hair shell,
 // ears, eye spacing); height and depth unchanged.
 const WS = .925
-const JAW = [.0076 * WS, -.0296, .0194, .0395 * WS, .0324, .0317, .0158, .0025]
+// Draw the lower jaw inward under the cheek pads and bring the chin turn forward.
+const JAW = [.0055 * WS, -.0284, .0208, .0390 * WS, .0317, .0309, .0158, .0025]
 const CHEEKS = [[-.0374, .0155, .0129 * WS, .0180, .0255, .0100, .0340 * WS], // [y, z, rx, ry, rz, k, lx]: a mirrored pair at ±lx
-  [-.0455, .0260, .0200 * WS, .0142, .0197, .0080]] // the mouth-chin front pad (centre)
+  [-.0460, .0277, .0320 * WS, .0138, .0190, .0100]] // broad chin pad blends into both cheek pads at the jawline
 const NMID = MIDFACE.map(([y, z, ...r]) => [y - .0044, z + .0008, ...r])
 const HEAD = { headS: [WS, 1, 1], cheek: JAW, lumps: CHEEKS, midface: NMID }
 const headSDF = makeHeadSDF(HEAD)
 const Face = makeFace({ kind: 'natsu', shape: HEAD, fy0: -.068, eyeS: 1.06, blush: 1.0, blushAt: { dx: .0025, dy: -.0040, dr: 1.08 },
-  featOff: { eyeDx: (EYE_X + .0025) * WS - EYE_X, browDy: .0010, nose: .0046, mouth: .0072, /* pass 8: nose a touch lower, mouth a touch higher (KT) */ mouthW: 1.34, mouthH: 1.45, brow: { color: '#4b2c1b', width: 0.0046 },
+  featOff: { eyeDx: (EYE_X + .0025) * WS - EYE_X, eyeDy: .0012, browDy: .0014, nose: .0046, mouth: .0072, /* pass 8: nose a touch lower, mouth a touch higher (KT) */ mouthW: 1.34, mouthH: 1.45, brow: { color: '#503220' },
     // pass 4 (KT: much smaller white highlight; the liner its own stroke, running a little down the outside, as on the
     // sheet). Pass 5 (KT: not so far down; round the sharp tip; the white touches the liner): no skin gap, round ends
     glint: .48, linerGap: .001, linerDown: .06 } })
 const hairMat = makeHairMat(SKIN, HAIR, HAIR_HI, OFF, [.66, .54, .50], false, 22)
+// The widened locks expose the inside of the bob beside each ear.
+hairMat.side = THREE.DoubleSide
 const hairInk = makeHairInk(OFF)
+hairInk.uniforms.uT.value = .00155
 const lathe = (rows, n = 48) => new THREE.LatheGeometry(rows.map(([r, y]) => new THREE.Vector2(r, y)), n)
 const curve = (pts, n) => new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(n)
 
-// ---------- hair, pass 2 (KT: follow the sheet closely; no side bangs). Traced from the sheet's front view: a side-swept
-// fringe parted high on her left. From the part a broad lock sweeps across her right brow (tip just above the brow,
-// highest at its inner end); a pointed centre lock hangs between the brows; on her left the forehead shows in an arch
-// up to the part and the hairline runs down the temple. No locks hang in front of the face: past the temples the
-// hair goes over the ears and falls behind them as a rounded bob to the shoulders, curling out a little at the ends.
-// [a0, a1, tipY, rise, bulge, slope] (azimuth a: 0 = front, -x = her right / viewer's left)
-// pass 12 (KT: refine the hair details, fringe to back): the swept lock split into two thinner pointed locks with a
-// small V of forehead between them (the sweep and the open forehead arch to the part kept); strand grooves on (and round the back); the back hem a row of
-// shallow clumps with notches between them (same length); the highlight band broken into soft dashes.
-const LOCKS = [
-  [-1.04, -.60, -.0060, .0140, .010, .0060],  // the swept lock, outer half: long, its tip near the eye's top
-  [-.64, -.27, -.0015, .0150, .011, .0050],   // the swept lock, inner half (a small V of forehead between the two)
-  [-.24, .19, .0040, .0180, .010, .0010],     // the pointed centre lock; past it the forehead arches up to the part
-  // the back hem: shallow clumps behind the ears, notched between (mirrored; a = ±π meets at the back)
-  ...[[1.95, 2.26], [2.24, 2.56], [2.54, 2.86], [2.84, Math.PI]].flatMap(([a0, a1]) => [[a0, a1, -.0835, .0105, .004, 0], [-a1, -a0, -.0835, .0105, .004, 0]]),
+// Signed azimuth of the cut, starting behind her right ear. Each section runs
+// from a low tip up the next lock, with the highest opening at the side part.
+const fringe = [
+  [-1.64, -.020], [-1.37, -.017], [-1.18, -.027], [-1.06, -.007],
+  [-.84, -.0005], [-.69, .013], [-.64, .007], [-.40, .010],
+  [-.19, .026], [-.14, .011], [.02, .015], [.23, .027],
+  [.34, .041], [.45, .030], [.69, .017], [.96, .001],
+  [1.18, -.027], [1.38, -.017], [1.64, -.020],
 ]
-// where no lock reaches: the open forehead on her left (high under the part, down the temple), over the ears, then
-// the bob behind them to the shoulders
-const EAR_B = .95 // how far the ear's face turns forward from straight out (rad)
-const baseY = t => { let y = .033 + (.028 - .033) * sm(.30, .60, t); y += (.012 - y) * sm(.60, .86, t)
-  // pass 3 (KT: sideburns): from the temple the hair comes down beside the face, in front of the ear, to just below
-  // the ear's top (sheet: .11 E under the eye line); over the ear it sits on the ear's top
-  y += (-.031 - y) * sm(.96, 1.14, t); y += (-.021 - y) * sm(1.30, 1.44, t)
-  y += (-.080 - y) * sm(1.62, 1.95, t); return y }
+const EAR_B = .95
+
+function bobShell() {
+  const positions = [], tones = [], indices = []
+  const columns = 176, rows = 26, rimRows = 5, stride = rows + rimRows
+  // The rear locks wrap continuously across the centre back. Their slightly
+  // different widths give the cut a broad central lobe and narrower side tips.
+  const joins = [1.55, 1.90, 2.29, 2.76, 3.35, 3.83, 4.25, 2 * Math.PI - 1.55]
+  for (let i = 0; i < columns; i++) {
+    const az = -Math.PI + 2 * Math.PI * i / columns, side = Math.abs(az)
+    const rear = sm(1.57, 1.92, side)
+    const sideLock = sm(1.25, 1.82, side) * (1 - sm(2.22, 2.82, side))
+    const around = az < 0 ? az + 2 * Math.PI : az
+    const sector = Math.max(1, joins.findIndex(v => v >= around))
+    const u = THREE.MathUtils.clamp((around - joins[sector - 1]) / (joins[sector] - joins[sector - 1]), 0, 1)
+    const lobe = Math.sin(Math.PI * u)
+    const cut = THREE.MathUtils.clamp(az, fringe[0][0], fringe.at(-1)[0])
+    const k = Math.max(1, fringe.findIndex(([a]) => a >= cut))
+    const [a0, h0] = fringe[k - 1], [a1, h1] = fringe[k]
+    const frontEdge = THREE.MathUtils.lerp(h0, h1, (cut - a0) / (a1 - a0))
+    const hem = THREE.MathUtils.lerp(frontEdge, -.062 - .0065 * lobe, rear)
+    const edgeTheta = Math.acos((hem - .003) / .072)
+    const split = Math.min(...[-1.04, -.69, -.19, .34, 1.12].map(a => Math.abs(az - a)))
+    const seam = THREE.MathUtils.lerp(1 - sm(.008, .055, split), 1 - sm(.025, .31, lobe), rear)
+    for (let j = 1; j <= stride; j++) {
+      const theta = edgeTheta * Math.min(j, rows) / rows
+      const y = .003 + .072 * Math.cos(theta)
+      const length = sm(.035, -.066, y)
+      // The roots lean toward the part. Below ear height the locks bow out,
+      // then roll inward at the last few millimetres of the cut.
+      const sweep = .40 * (1 - sm(.35, 1.52, theta)) * (1 - sm(.32, 1.65, side))
+      const angle = az + sweep + rear * (.16 * Math.sin(theta * 1.7) + .065 * length)
+      const dome = theta < Math.PI / 2 ? Math.sin(theta) : 1
+      const radius = dome + rear * (.17 * sm(-.005, -.047, y) - .12 * sm(-.050, -.069, y)
+        + (.065 * lobe - .025) * length)
+      const curl = Math.PI * Math.max(0, j - rows) / rimRows
+      const inset = (1 - Math.cos(curl)) * (.0012 + rear * .0075)
+      // The side locks swell behind each ear and turn back in toward the neckline.
+      const fullness = sideLock * sm(.037, -.039, y) * (1 - .52 * sm(-.048, -.070, y))
+      let x = Math.sin(angle) * (.070 * WS * radius + .011 * fullness - inset)
+      let z = -.005 + Math.cos(angle) * (.068 * radius - inset)
+      const py = y - Math.sin(curl) * (.0013 + .0009 * rear)
+      // Lay the lower fringe onto the forehead, keeping the temple clear of the eye.
+      const hug = sm(.83, 1.48, theta) * (1 - sm(.95, 1.55, side))
+      if (hug > 0) {
+        const distance = headSDF(x, py, z)
+        x -= Math.sin(angle) * Math.max(0, distance - .004) * hug
+        z -= Math.cos(angle) * Math.max(0, distance - .004) * hug
+      }
+      positions.push(x, py, z)
+      tones.push(.40 * seam * sm(.65, 1.8, theta) + (j > rows ? .045 : 0))
+    }
+  }
+  const pole = positions.length / 3
+  positions.push(0, .075, -.005)
+  tones.push(0)
+  for (let i = 0; i < columns; i++) {
+    const left = i * stride, right = ((i + 1) % columns) * stride
+    indices.push(pole, left, right)
+    for (let j = 0; j < stride - 1; j++) {
+      indices.push(left + j, left + j + 1, right + j + 1, left + j, right + j + 1, right + j)
+    }
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geo.setAttribute('aSkin', new THREE.Float32BufferAttribute(tones, 1))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  return geo
+}
 function hairGeo() {
-  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0700 * WS, .0712, .0680], HC: [0, .003, -.005], tuck: .95, fl: .26, flBack: .18, hang: .42, pole: 1.0,
-    front: .012, lip: .0022, tipPow: 1.6, tipBand: 8, level: .018, grooves: true, grooveAll: true, hug: [.75, 1.2, .0060, 1.55, 1.15] })
+  const hel = bobShell()
   const bits = [tagAW(hel, (x, y, z) => { const wf = sm(.03, -.04, y) * sm(-.01, .035, z), ws = sm(.05, .085, Math.abs(x)) * sm(-.012, -.05, y); return ws > wf ? [x < 0 ? 0 : 1, ws] : [3, wf] })]
-  bits.push(tagAW(part(BALL, [0, -.027, -.040], [.0660 * WS, .0500, .0400]) /* pass 4: kept behind the neck (its front reached under the chin); pass 12: its bottom above the hem's notches */, () => [3, 0])) // back volume of the bob
+  // A recessed volume fills the space behind the neck inside the rolled ends.
+  bits.push(tagAW(part(BALL, [0, -.025, -.033], [.061 * WS, .039, .032]), () => [3, 0]))
   for (const d of [-1, 1]) { // pass 3 (KT: ears joined to the face, a slight C): traced on the sheet, the ear's top is level
     // with the bottom of the eyes and it runs down to the mouth (.49 E tall), standing .35 E out from the face edge. Its
     // inner side sinks into the cheek so it reads as one piece with the face; a rosier bowl inside the C
@@ -126,7 +185,7 @@ const LIFE_OFF = q.has('still') && !q.has('life')
 export const NATSU = {
   name: 'big sister', age: 'kid', motion: NATSU_MOTION,
   // pass 2 (KT: her height, so the dress reads longer; thinner legs): Hana's kid body with a longer torso and legs
-  body: { headS: [WS, 1, 1], H: .79, head: 1.45, torso: 1.19, leg: 1.03, headUp: .016, neckY: -.003, headBlend: .003, /* pass 3-4: a neck shows between the chin and the collar (sheet), with a light head-neck blend so the chin keeps its ink line; the legs give the height back */ arm: 1.30, girth: 1.06, chestW: 1.05, bellyZ: .84, shX: 1.18, armA: .40,
+  body: { headInkScale: .54, neckRadiusScale: .78, chestTopDrop: .011, headS: [WS, 1, 1], H: .79, head: 1.45, torso: 1.19, leg: 1.03, headUp: .016, neckY: -.003, headBlend: .003, /* pass 3-4: a neck shows between the chin and the collar (sheet), with a light head-neck blend so the chin keeps its ink line; the legs give the height back */ arm: 1.30, girth: 1.06, chestW: 1.05, bellyZ: .84, shX: 1.18, armA: .40,
     armR: [1.06, 1.2, 1.3], legR: .86, legX: 1.0, foot: 1.15, hand: 1.15, bootW: 1.28, bootH: 1.04, bootL: 1.01,
     anY: .036, footY: .015, soleY: .0012, cheek: JAW, lumps: CHEEKS, midface: NMID, midfaceFade: MID_FADE },
   hair: { style: 'chibi', c: HAIR },
@@ -135,7 +194,11 @@ export const NATSU = {
   ext: { Face, Hair: NatsuHair, sleeveGeo: puffSleeve(),
     life: (B, st, dt, t, R, mem, state) => { const L = mem.life || (mem.life = makeLife(Math.random, NATSU_MOTION)); st.life = L; L.B = B; L.R = R; L.hairOff = OFF
       if (typeof window !== 'undefined' && q.get('char') === 'natsu') window.__herLife = L
-      if (!LIFE_OFF) lifeStep(L, B, st, dt, t, R, state.camera) },
+      if (!LIFE_OFF) {
+        if (st.sisterAct) { L.fid = null; L.idle = 0 }
+        lifeStep(L, B, st, dt, t, R, state.camera)
+        natsuActs(L, B, st)
+      } },
     post: (R, st, dt, t) => { if (!LIFE_OFF) lifePost(st.life, R, st, dt, t) } },
 }
 

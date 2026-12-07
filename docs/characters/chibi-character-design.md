@@ -6,6 +6,21 @@ In-repo design reference for Tiny Planet humans in the approved Cozy Chibi style
 
 Use this when designing or implementing a human in the approved "Cozy Chibi" style (concept B). Do **not** build villagers from this document until KT asks. This is the style and implementation reference taken from her (the player).
 
+## Natsu · approved in-game character reference
+
+Momo’s older sister is the cast reference for a side-parted bob, a softly rounded child’s face, and a gathered dress. Use the turnaround for the silhouette, clothing and proportions. Use the right-hand model in the face comparison for the approved 3D contours.
+
+![Natsu’s golden full-body turnaround](ref/natsu-golden-turnaround.png)
+
+| Feature | Details to carry into future builds |
+|---|---|
+| Hair | Warm brown bob with a high part on her left. Sweep the fringe across her right brow, keep both ears readable, and give the side locks their fullest curve at lower-cheek height. The ends turn inward at the neckline. See the [approved front silhouette](ref/natsu-pass14-side-volume.jpg). |
+| Face and neck | Lifted eyes, warm tapered brows, a continuous curve from each cheek into the chin, a light jaw outline and a slim neck above the collar. See the [approved front, three-quarter and profile renders](ref/natsu-pass16-face-and-neck.jpg). |
+| Outfit | Sunny yellow puff sleeves, a small scalloped neckline and a gathered skirt. White crew socks and dark brown Mary Janes finish the silhouette. |
+| Scale and movement | Use the Natsu entry in the cast scale table when staging her beside Momo. Her stance is steady, with small gestures that read alongside his broader movements. See the [in-engine sibling animation](ref/natsu-momo-sibling-reactions.mp4). |
+
+[Character model](../../src/art/chibi/ChibiNatsu.jsx) · [Cast scale](../../src/art/chibi/castScale.js) · [Natsu’s animation poses](../../src/art/chibi/natsuActs.js)
+
 ## Character template (locked by KT, pass 12): start every new chibi here
 
 Her current build is **the template for every future chibi character**. A new character starts from this look and these
@@ -1397,7 +1412,9 @@ KT approved Momo. App.jsx now draws `ChibiMomo` (scale `CAST_SCALE.momo`) for th
 - He gets the player greeting: 'show' or 'boo' when she comes close, like Hana and Hoshino.
 - `?at=momo` (with `&momoD=` for distance) puts her beside him wherever he is. Add `&momoTrip` to find him in the
   square.
-- His big sister still uses the old villager design.
+- His big sister uses the Natsu model. During his visits she browses beside the bread, seedlings and noodles, turning back to him between gestures. Momo keeps his shopkeeper conversation.
+- Near the tree or well, Natsu reaches when a toss goes wrong, occasionally copies one hop after his landing, and bends down for an acorn or bug discovery. The cues come from his animated gesture, so a successful catch does not trigger a rescue.
+- Character studio: `?view=charstudio&dev=chibi-drafts&cast=siblings&life&angle=0&ly=.24&zoom=.78` repeats the three sibling reactions together.
 
 In the game, playing by the well on a square trip: [`ref/momo-in-game-square.png`](ref/momo-in-game-square.png).
 
@@ -1730,3 +1747,11 @@ Sheet, pass 10 and pass 12 (front, 3/4, side, back): [`ref/natsu-pass12-hair.jpg
   notches.
 - All new options default off; her and the other characters are unchanged.
 - **Still lighter than the sheet:** the strand lines inside the hair and the clump separation at the sides.
+
+## Natsu — pass 13 (side-parted bob)
+
+![Golden turnaround and six character studio views](ref/natsu-pass13-hair.jpg)
+
+Natsu's draft builds the fringe and back as a single surface. The forehead opens at her left part, with the longer sweep over her right brow. Behind the ears, the lower locks widen before turning inward at the neckline. Each lock has its own width, and the grooves fade toward the crown. The hair uses a thinner outline to keep the short fringe tips legible.
+
+Review in the character studio with `?view=charstudio&dev=chibi-drafts&char=natsu&still`.
