@@ -18,5 +18,6 @@ Tiny Planet uses **no third-party 3D models, textures or images**. Every mesh (t
 ## Ambient audio & music (Stage B, first-party, no third-party sounds)
 - Wind, river/stream, lake lapping, night insects, birdsong and river bubbles (`src/audio/engine.js`): synthesised live in the browser with WebAudio (filtered white/brown noise, oscillators, LFOs). No sample files, no downloads.
 - Music: the supplied MP3s in `src/audio/music/tracks/` play “Sunlit Hearthside Tales” in the house and “Sunlit Valley Stroll” outdoors. The original pieces in `src/audio/music/score.js` play in the museum and on the train and serve as fallbacks for the house and outdoor recordings.
-- Activity SFX (`src/audio/sfx.js`): footsteps, fishing, foraging, digging, camera, journal, donations, dialogue voices, doors, coins, train bell, jingles, pet bark / meow — all synthesised once in the browser (first-party).
+- Activity SFX (`src/audio/sfx.js`): footsteps, fishing, foraging, digging, camera, journal, donations, dialogue voices, doors, coins, train bell, jingles, pet meow — all synthesised once in the browser (first-party).
+- Pip's voice (`src/audio/pip/pip.mp3`, 71 KB): three gentle woofs, seven happy barks and a panting loop cut by `tools/pipsounds.py` from KT's three supplied dog recordings. The synthesised bark in `sfx.js` is the fallback until the sprite has loaded.
 - UI blips (`src/act.js`): synthesised WebAudio tones (first-party); a fallback until the audio chunk's SFX are loaded.

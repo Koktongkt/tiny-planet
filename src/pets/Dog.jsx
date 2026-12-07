@@ -2,6 +2,11 @@
 // on the sphere around trees, rocks and houses (the world's own collider list), sniffing stops, chasing butterflies
 // and little birds, barking at sheep, rolling in the grass, splashing in the lake, digging (sometimes something
 // turns up to gather), fetch (E), tail wag by mood, and independent kennel, garden and gate activities.
+// Round 10: he no longer sits staring at her. Sitting or lying, his body settles at a lazy angle and his attention
+// wanders (glances at her, watching something off to the side, a slow look round, sniffing the air, yawns, dozing off);
+// new idle side-quests (pottering about, the odd burst of zoomies, a polite "woof?" when she's been still a long while,
+// a stretch when he gets up), the rare chase after Kinako, the market calico, and his recorded woofs, barks and panting
+// (audio/pip.js, through window.__tpAudio.pip).
 import * as THREE from 'three'
 import { startAct } from '../act.js'
 import React, { useEffect, useMemo, useRef, Suspense, lazy } from 'react'
@@ -16,7 +21,7 @@ import { DOG_RADIUS } from '../home/fence.js'
 import { onHouse } from '../world/village.js'
 import { GEO, cel, OUT } from '../home/kit.jsx'
 import { R, height, ZONES, LAKE_W, HARB_W, around, zoneAng, pathDir, distToCurve, streamNear, onBridgeDeck, bridgeLift, BRIDGES, JUMPS, BL, streamHalf, streamDir, streamAcross, streamSides, waterAt } from '../world.js'
-import { TALK } from '../talk/state.js'
+import { TALK, NPCS } from '../talk/state.js'
 import { T, q } from '../common.jsx'
 import { G, add, toast } from '../game/store.js'
 import { ITEMS } from '../game/items.js'
@@ -24,6 +29,8 @@ import { notePickup } from '../game/prompt/hints.js'
 import { atPlanet } from '../game/prompt/anchors.js'
 import { STILL } from '../game/prompt/still.js'
 import { newRest, petOffer, petLeft } from './petPrompt.js'
+import { CALICO, calicoAbout } from './calicoState.js'
+import { nextGaze, gazePose } from './gaze.js'
 const DREST = newRest() // Pip's bubble: offered after 3 s standing still beside him, then rests 10 min
 import { Bubble, Puffs, Hearts, burst } from './fx.jsx'
 
@@ -40,12 +47,24 @@ const NEAR = [], _nc = new THREE.Vector3(); let nearT = 0
 function nearColliders(n, dt) { nearT -= dt; if (nearT > 0 && n.dot(_nc) > Math.cos(0.08)) return NEAR
   nearT = 0.2; _nc.copy(n); NEAR.length = 0; for (const c of HOME.colliders) if (angTo(n, c.n) < c.r + 0.25) NEAR.push(c); return NEAR }
 const FETCHING = new Set(['fetchRun', 'fetchBack'])
+const CAT_STATES = new Set(['catSpot', 'catChase', 'catBay'])
+// his voice (audio/pip.js via ambient.js): 'woof' is soft and low, 'bark' bright and happy. No-op until audio has started.
+const voice = (kind, o) => { const A = typeof window !== 'undefined' && window.__tpAudio; if (A && A.pip) A.pip(kind, o) }
+// his two favourite villagers: now and then, when she's near one of them, he trots over to say hello (and they turn to
+// him: App.jsx holds them while DOG.state is 'visitGreet' for their key)
+const FRIENDS = {
+  grandma: { name: 'Grandma Fuku', lines: ['Grandma Fuku bends down to scratch behind Pip\'s ears.', 'Pip trots over to Grandma Fuku, tail a blur. She tells him he\'s a good boy.', 'Grandma Fuku lets Pip sniff her knitting bag. Gently.'] },
+  grandpa: { name: 'Grandpa Ishi', lines: ['Grandpa Ishi gives Pip a gruff pat. "Hmph. Good dog."', 'Pip pays Grandpa Ishi a visit. Ishi pretends not to be pleased.', 'Grandpa Ishi tells Pip a story. Pip listens to all of it.'] },
+}
+const FORCE_VISIT = q.has('dogvisit') // debug: ?dogvisit visits whenever one of them is near
+const FORCE_CAT = q.has('dogcat') // debug: ?dogcat always chases Kinako the moment she is about and he is near her
 const angTo = (a, b) => Math.acos(Math.min(1, Math.max(-1, a.dot(b) / (a.length() * b.length()))))
 const surf = (n, out) => out.copy(n).multiplyScalar(R + Math.max(height(n), LAKE_W - 0.07))
 const atPip = (out) => atPlanet(surf(DOG.n, out), 0.36)(out)
 const DIG = ['acorn', 'stone', 'coin', 'shell', 'pinecone', 'clay', 'shard']
 export const DOG = { n: new THREE.Vector3(0, 1, 0), f: new THREE.Vector3(1, 0, 0), speed: 0, state: 'follow', t: 0, dur: 0, mood: 0.6, side: 1, idleT: 0, barkCD: 4, splashCD: 0, name: 'Pip',
-  petCD: 0, ex: 0, wetT: 0, decT: 2, playWin: 0, playRoll: 20, lastFetchH: -99, throws: 0, cd: {}, route: null, routeT: 0, stick: { mode: 'none', n: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0 }, critter: { on: false, kind: 'fly', n: new THREE.Vector3(), d: new THREE.Vector3(), t: 0, up: 0 }, dug: [], onBike: 0, hop: 0, obj: null }
+  petCD: 0, ex: 0, wetT: 0, decT: 2, playWin: 0, playRoll: 20, lastFetchH: -99, throws: 0, cd: {}, route: null, routeT: 0, stick: { mode: 'none', n: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0 }, critter: { on: false, kind: 'fly', n: new THREE.Vector3(), d: new THREE.Vector3(), t: 0, up: 0 }, dug: [], onBike: 0, hop: 0, obj: null,
+  gz: null, breath: 0, catCD: 20, nudgeCD: 45, stillT: 0, visitCD: 40, visited: {}, visitKey: null }
 if (typeof window !== 'undefined') window.__dog = DOG
 const DEMO = q.has('petsdemo') // ?petsdemo: both pets side by side outdoors (Mochi's rig sits beside Pip), close camera
 const FORCE = q.get('dog') || (DEMO ? 'sit' : null)
@@ -100,7 +119,7 @@ export function Dog() {
     ...Object.fromEntries(['side', 'scarecrow', 'porch', 'bed', 'gate', 'gateOut'].map(k => [k, onHouse(0, ...DOG_YARD[k])])),
     garden: DOG_YARD.garden.map(p => onHouse(0, ...p)),
   }), [])
-  const go = (s, dur, x = {}) => { D.state = s; D.t = 0; D.dur = dur; if (s === 'yardGate') { D.gateWait = 0; D.lastYard = s } Object.assign(D, x) }
+  const go = (s, dur, x = {}) => { D.state = s; D.t = 0; D.dur = dur; D.woofC = -1; if (s === 'yardGate') { D.gateWait = 0; D.lastYard = s } Object.assign(D, x) }
   const chooseYard = (away, spawn = false) => {
     const preview = spawn && q.get('dogyard')
     const next = ({ side: 'yardSide', garden: 'yardPlay', sleep: 'yardToBed' })[preview] || yardActivity(D.lastYard, away)
@@ -139,8 +158,8 @@ export function Dog() {
       for (const it of D.dug) if (!it.taken) consider({ kind: 'ext', id: 'dug' + it.id, at: (out) => atPlanet(surf(it.n, out), 0.1)(out), icon: it.item, verb: 'Pick up', name: ITEMS[it.item].name, act: () => { it.taken = true; add(it.item); notePickup(G.s.hints, it.item, G.s.day) } }, pp.distanceTo(surf(it.n, _a)), 0.45)
     })
   }, [])
-  function petDog() { const P = HOME.P; petLeft(DREST, performance.now()); startAct('pet', { dur: 1.3, item: 'dog' }); D.route = null; D.petCD = 6; D.mood = Math.min(1, D.mood + 0.25); go('petted', 2.6); burst(hearts.current, 5); toast(`${D.name} leans into your hand, tail going ♥`, 'hand'); window.__lastAct = { kind: 'dog', t: performance.now() } }
-  function feedDog() { if (BOWLD.full) { toast(`${D.name}'s bowl is already full.`, 'fish', 1800); return } startAct('feed', { dur: 1.3 }); setTimeout(() => { BOWLD.full = 1; puff.current?.emit(0, 0, 0) }, 650); D.route = null; D.stick.mode = 'none'; D.throws = 0; if (IN_DOGHOUSE.has(D.state)) wakeFor('eat', 25); else go('eat', 25); toast(`You fill ${D.name}'s bowl — he comes running, tail a blur!`, 'fish', 2600) }
+  function petDog() { const P = HOME.P; petLeft(DREST, performance.now()); startAct('pet', { dur: 1.3, item: 'dog' }); D.route = null; D.petCD = 6; D.mood = Math.min(1, D.mood + 0.25); go('petted', 2.6); burst(hearts.current, 3); setTimeout(() => burst(hearts.current, 2), 900) /* two strokes, two little waves */; toast(`${D.name} leans into your hand, tail going ♥`, 'hand'); window.__lastAct = { kind: 'dog', t: performance.now() } }
+  function feedDog() { if (BOWLD.full) { toast(`${D.name}'s bowl is already full.`, 'fish', 1800); return } startAct('feed', { dur: 1.3 }); setTimeout(() => { BOWLD.full = 1; puff.current?.emit(0, 0, 0) }, 650); D.route = null; D.stick.mode = 'none'; D.throws = 0; if (IN_DOGHOUSE.has(D.state)) wakeFor('eat', 25); else go('eat', 25); voice('bark', { delay: 0.7 }); toast(`You fill ${D.name}'s bowl — he comes running, tail a blur!`, 'fish', 2600) }
   function throwStick() { startAct('cast', { dur: 0.7, sound: 'cast' })
     const P = HOME.P, s = D.stick
     s.a.copy(P.n); let dist = 1.6 + Math.random() * 0.6
@@ -164,11 +183,11 @@ export function Dog() {
   useFrame((_, dt) => {
     dt = Math.min(dt, 0.05); const P = HOME.P; if (!P || !D.init) { if (!D.init && HOME.outN && HOME.P) { D.init = false } return }
     st.ride = 0 // far pet LOD unless the crate branch below says otherwise (no extra face-mesh draw calls)
-    D.t += dt; D.barkCD -= dt; D.splashCD -= dt; D.petCD -= dt; D.mood = Math.max(0.25, D.mood - dt * 0.004); D.clock = (D.clock || 0) + dt; D.decT -= dt; D.routeT -= dt
+    D.t += dt; D.barkCD -= dt; D.catCD -= dt; D.nudgeCD -= dt; D.visitCD -= dt; D.splashCD -= dt; D.petCD -= dt; D.mood = Math.max(0.25, D.mood - dt * 0.004); D.clock = (D.clock || 0) + dt; D.decT -= dt; D.routeT -= dt
     D.playWin -= dt; D.playRoll -= dt; if (D.playRoll < 0) { D.playRoll = 40 + Math.random() * 30; if (Math.random() < 0.4) D.playWin = 30 + Math.random() * 20 } // playful moods come and go
     D.ex = Math.max(0, D.ex + (D.speed > 1.8 ? dt : -dt * 0.25)) // exertion -> panting
     const g = st.goal; Object.assign(g, POSE0); bub.current.visible = false
-    if (D.photo) { D.photo(st, D); D.speed = 0; root.current.position.copy(surf(D.n, _a)); root.current.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(D.n, D.f), D.n, D.f)); return } // Stage C photo mode: brain frozen, pose held
+    if (D.photo) { D.breath = 0; D.photo(st, D); D.speed = 0; root.current.position.copy(surf(D.n, _a)); root.current.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(D.n, D.f), D.n, D.f)); return } // Stage C photo mode: brain frozen, pose held
     D.obj = root.current
     // bicycle crate: the GLB pet_seat, and only while she is actually mounted (same RIDE flag PlayerBike draws).
     // Placeholder bikes and a GLB that has not loaded yet have no empty, so he keeps following on the ground.
@@ -176,7 +195,7 @@ export function Dog() {
     const seat = D.forced || (inYard(D.n) && !inYard(P.n)) || IN_DOGHOUSE.has(D.state) ? null : rideSeat(!!(bk && bk.RIDE.mounted), window.__bikeArt && window.__bikeArt.bike)
     if (seat) {
       if (!D.onBike) { D.onBike = 1; D.hop = 0; D.route = null; D.stick.mode = 'none'; D.critter.on = false; if (stickW.current) stickW.current.visible = false; if (stickM.current) stickM.current.visible = false; if (crit.current) crit.current.visible = false }
-      D.state = 'onBike'; D.speed = 0; st.speed = sitInCrate(g, D.t); st.run = 0; st.ride = 1
+      D.state = 'onBike'; D.breath = 0; D.speed = 0; st.speed = sitInCrate(g, D.t); st.run = 0; st.ride = 1
       placeAtSeat(root.current, seat, undefined, SEAT_LIFT)
       if (rig.current) rig.current.scale.setScalar(RIDE_SCALE)
       return
@@ -191,7 +210,7 @@ export function Dog() {
       return
     }
     if (rig.current && rig.current.scale.x !== DOG_CFG.s) rig.current.scale.setScalar(DOG_CFG.s)
-    const dHer = angTo(D.n, P.n) * R, herMoving = P.move > 0.2, sN = streamNear(D.n, _sn3), sGap = sN.d - sN.half, wet = height(D.n) < LAKE_W - 0.03 || (sGap < -0.02 && !onBridgeDeck(D.n))
+    const dHer = angTo(D.n, P.n) * R, herMoving = P.move > 0.2, herStill = (D.stillT = herMoving ? 0 : D.stillT + dt), sN = streamNear(D.n, _sn3), sGap = sN.d - sN.half, wet = height(D.n) < LAKE_W - 0.03 || (sGap < -0.02 && !onBridgeDeck(D.n))
     if (wet) D.wetT += dt; else if (D.wetT > 0.6 && !FETCHING.has(D.state) && D.state !== 'splash' && D.state !== 'shake' && D.state !== 'wait' && D.state !== 'toDoor') { D.wasWet = true; D.wetT = 0; go('shake', 1.1) } else if (!wet) D.wetT = 0
     g.tailUp = 0.6 + 0.6 * D.mood; g.tailWag = 0.25 + 0.75 * D.mood; g.tailSpeed = 8 + 8 * D.mood; g.tongue = D.speed > 1 || D.ex > 1.2 ? 1 : 0.4 * D.mood; g.mouth = g.tongue * 0.25; if (D.ex > 1.2 && D.speed < 0.6) { g.pant = Math.min(1, D.ex / 3); g.mouth = 0.55 }
     let target = null, spd = 0, face = null, arrive = 0.08, still = false // still: turn on the spot to face (no walking round)
@@ -279,11 +298,11 @@ export function Dog() {
     }
     if (S === 'toDoor') { target = HOME.outN; spd = 1.4; if (angTo(D.n, HOME.outN) * R < 0.1) go('wait', 999) }
     else if (S === 'wait') { if (!HOME.inside && !D.forced) go('greet', 1.4); face = _t.copy(HOME.homeN); const long = D.t > 8; g.sit = long ? 0 : 1; g.lie = long ? 1 : 0; g.headPitch = long ? 0.25 : -0.15; g.tailWag = 0.12; g.tailUp = 0.2; g.tongue = 0; g.mouth = 0; g.earBack = long ? 0.35 : 0; if (Math.sin(D.t * 0.7) > 0.95) { g.headTilt = 0.4; g.earBack = -0.2 } }
-    else if (S === 'greet') { face = P.n; g.hop = Math.abs(Math.sin(D.t * 9)) * 0.06; g.tailWag = 1.4; g.tailSpeed = 20; g.tongue = 1; g.mouth = 0.5; g.headPitch = -0.3; if (D.t > D.dur) go('follow', 0) }
+    else if (S === 'greet') { if (D.woofC < 0) { D.woofC = 0; voice('bark') } face = P.n; g.hop = Math.abs(Math.sin(D.t * 9)) * 0.06; g.tailWag = 1.4; g.tailSpeed = 20; g.tongue = 1; g.mouth = 0.5; g.headPitch = -0.3; if (D.t > D.dur) go('follow', 0) }
     else if (S === 'fetchRun') { if (s.mode === 'fly' || s.mode === 'ground') { target = s.mode === 'fly' ? s.b : s.n; spd = 3.0; arrive = 0.06; g.earBack = 0.5; if (s.mode === 'ground' && angTo(D.n, s.n) * R < 0.07) { s.mode = 'mouth'; go('fetchBack', 15) } } else go('follow', 0) }
     else if (S === 'fetchBack') { target = P.n; spd = 2.4; arrive = 0.3; g.tailWag = 1.2; g.tailSpeed = 18; g.tongue = 0; g.mouth = 0
       if (dHer < 0.28) { s.mode = 'ground'; s.n.copy(D.n).addScaledVector(D.f, 0.06 / R).normalize(); if (D.throws >= 3) D.lastFetchH = T.h; go('sitWait', 6); D.mood = Math.min(1, D.mood + 0.2); burst(hearts.current, 2) } }
-    else if (S === 'sitWait') { face = P.n; g.sit = 1; g.tailWag = 1.3; g.tailSpeed = 18; g.headPitch = -0.25; g.headTilt = Math.sin(D.t * 1.3) * 0.3; if (D.ex > 1.2) { g.pant = 1; g.mouth = 0.7; g.tongue = 1 } if (dHer > 0.9 || D.t > D.dur) { D.lastFetchH = T.h; D.throws = 0; go('follow', 0) } }
+    else if (S === 'sitWait') { if (D.woofC < 0) { D.woofC = 0; if (D.throws < 3) voice('woof', { delay: 0.5 }) } face = P.n; g.sit = 1; g.tailWag = 1.3; g.tailSpeed = 18; g.headPitch = -0.25; g.headTilt = Math.sin(D.t * 1.3) * 0.3; if (D.ex > 1.2) { g.pant = 1; g.mouth = 0.7; g.tongue = 1 } if (dHer > 0.9 || D.t > D.dur) { D.lastFetchH = T.h; D.throws = 0; go('follow', 0) } }
     else if (S === 'eat') { const bn = BOWLD.eat
       if (!bn) go('follow', 0); else if (angTo(D.n, bn) * R > (D.ate ? 0.14 : 0.05) || !BOWLD.full) { target = bn; // once he's tucked in, small shuffles don't stop him eating
          spd = D.t < 3 ? 2.2 : 1.2; arrive = 0.03; g.tailWag = 1.3; g.tailSpeed = 18; if (!BOWLD.full) { face = BOWLD.n; g.sit = 1; g.headTilt = 0.35; target = null } }
@@ -297,7 +316,7 @@ export function Dog() {
       if (D.forced && D.t > 2.5 && !D.dug.length) { const it = { id: 'f', item: 'coin', n: D.n.clone().addScaledVector(D.f, 0.1 / R).normalize() }; D.dug = [it] } }
     else if (S === 'roll') { const k = D.forced ? (D.t % 3.2) / 3.2 : D.t / Math.max(1, D.dur); g.roll = k > 0.15 && k < 0.85 ? 1 : 0; g.lie = 1; g.tongue = 1; g.mouth = 0.6; g.eyes = 0.4; g.bodyYaw = Math.sin(D.t * 4) * 0.25 * g.roll; g.tailWag = 0.8; if (D.t > D.dur && !D.forced) go('shake', 0.9) }
     else if (S === 'shake') { g.bodyYaw = Math.sin(D.t * 40) * 0.25; g.headTilt = Math.sin(D.t * 40) * 0.5; g.eyes = 0.2; if (D.t % 0.1 < dt && D.wasWet) drops.current?.emit(3, 0.55, 0.7, [0, 0.085, 0]); if (D.t > D.dur) { D.wasWet = false; go('follow', 0) } }
-    else if (S === 'bark') { const sh = D.sheep; if (sh) face = sh.n; const k = (D.t * 2.2) % 1; const woof = k < 0.25; g.mouth = woof ? 1 : 0.1; g.tongue = 0; g.headPitch = woof ? -0.35 : 0; g.hop = woof ? 0.025 : 0; g.earBack = woof ? -0.3 : 0; g.tailWag = 1; g.tailSpeed = 16; g.crouch = 0.3; bub.current.visible = woof || k < 0.5
+    else if (S === 'bark') { const sh = D.sheep; if (sh) face = sh.n; const k = (D.t * 2.2) % 1, cyc = Math.floor(D.t * 2.2); if (cyc !== D.woofC) { D.woofC = cyc; if (cyc === 0 || Math.random() < 0.6) voice('bark') } const woof = k < 0.25; g.mouth = woof ? 1 : 0.1; g.tongue = 0; g.headPitch = woof ? -0.35 : 0; g.hop = woof ? 0.025 : 0; g.earBack = woof ? -0.3 : 0; g.tailWag = 1; g.tailSpeed = 16; g.crouch = 0.3; bub.current.visible = woof || k < 0.5
       if (D.t > D.dur && !D.forced) { bub.current.visible = false; go('follow', 0) } }
     else if (S === 'splash') { const lake = ZONES.lake, lc = _x.set(lake.x, lake.y, lake.z)
       if (!wet && !D.forced && D.t < 6) { target = D.splashT; spd = 2.0 } else { target = null; const k = Math.sin(D.t * 10); g.hop = Math.max(0, k) * 0.06; g.pawL = Math.max(0, k) * 0.7; g.pawR = Math.max(0, -k) * 0.7; g.tongue = 1; g.mouth = 0.7; g.tailWag = 1.3; g.tailSpeed = 18; if (D.t % 0.09 < dt) drops.current?.emit(3, 0.8, 0.6, [0, 0.02, 0.055]) ; if (Math.random() < dt * 0.8) tan(D.n, _a.copy(D.splashC || lc).applyAxisAngle(D.n, (Math.random() - 0.5) * 3), D.f) ; spd = 0.4; target = _a.copy(D.n).addScaledVector(D.f, 0.15 / R) }
@@ -312,7 +331,7 @@ export function Dog() {
       g.sniff = D.t % 3 < 1.8 ? 1 : 0; g.headTilt = D.t % 3 >= 1.8 ? 0.35 : 0; g.tailWag = 0.5; g.tongue = 0; g.mouth = 0; if (D.t % 0.7 < dt && g.sniff) puff.current?.emit(1, 0.12, 0.1, [0, 0.01, 0.1])
       if (!D.forced && (dHer > 1.7 || D.t > D.dur)) go('catchup', 0) }
     else if (S === 'catchup') { target = P.n; spd = 2.6; arrive = 0.5; g.earBack = 0.4; g.tailWag = 1.1; g.tailSpeed = 16; g.tongue = 1; g.mouth = 0.5; if (dHer < 0.65 && !D.forced) go(D.ex > 1.2 ? 'pant' : 'follow', 4.5) }
-    else if (S === 'pant') { face = P.n; g.sit = 1; g.pant = 1; g.tongue = 1; g.mouth = 0.75; g.headPitch = -0.15; g.tailWag = 0.6; g.eyes = 0.8; if (!D.forced && (D.t > D.dur || (herMoving && dHer > 0.6))) { D.ex = 0; go('follow', 0) } }
+    else if (S === 'pant') { g.sit = 1; g.pant = 1; g.tongue = 1; g.mouth = 0.75; g.headPitch = -0.15; g.tailWag = 0.6; g.eyes = 0.8; face = idleGaze('pant'); if (!D.forced && (D.t > D.dur || (herMoving && dHer > 0.6))) { D.ex = 0; go('follow', 0) } }
     else if (S === 'explore') { // off on his own for a bit, then back
       if (D.sub === 0) { target = D.exT; spd = 1.25; arrive = 0.12; g.tailWag = 0.8; if (angTo(D.n, D.exT) * R < 0.14 || D.t > 9) { D.sub = 1; D.t2 = 0 } }
       else { D.t2 += dt; g.sniff = 1; g.headYaw = Math.sin(D.t * 2.2) * 0.4; g.tongue = 0; g.mouth = 0; if (D.t2 % 0.6 < dt) puff.current?.emit(1, 0.12, 0.1, [0, 0.01, 0.1]); if (D.t2 > 3.2) D.sub = 2 }
@@ -323,7 +342,58 @@ export function Dog() {
       if (angTo(D.n, spot) * R > 0.08 && D.t < 6) { target = spot; spd = 1.2; arrive = 0.06 } else { face = TALK.open?.obj ? _gb.copy(TALK.open.obj.position).normalize() : P.n; g.sit = 1; g.headTilt = Math.sin(D.t * 0.9) > 0.6 ? 0.4 : 0; g.tailWag = 0.4; g.earBack = Math.sin(D.t * 0.9) > 0.6 ? -0.25 : 0 }
       if (!TALK.open && !D.forced) go('follow', 0) }
     else if (S === 'petted') { face = P.n; g.sit = 1; g.eyes = 0.15; g.headPitch = -0.4; g.headTilt = Math.sin(D.t * 2) * 0.35; g.tailWag = 1.5; g.tailSpeed = 20; g.tongue = 1; g.mouth = 0.6; g.earBack = 0.5; if (D.t > D.dur) go('sit', 999) }
-    else if (S === 'sit' || S === 'lie') { face = P.n; g.sit = S === 'sit' ? 1 : 0; g.lie = S === 'lie' ? 1 : 0; g.headTilt = Math.sin(D.t * 0.8) > 0.9 ? 0.35 : 0; g.tailWag = 0.35 + 0.6 * D.mood; if (D.ex > 1.2) { g.pant = 1; g.tongue = 1; g.mouth = 0.7 } if (herMoving && dHer > 0.45 && !D.forced) go('follow', 0); if (D.t > 7 && S === 'sit' && !D.forced && D.ex < 1) go('lie', 999) ; D.idleT += dt }
+    else if (S === 'sit' || S === 'lie') { g.sit = S === 'sit' ? 1 : 0; g.lie = S === 'lie' ? 1 : 0; g.tailWag = 0.35 + 0.6 * D.mood; if (D.ex > 1.2) { g.pant = 1; g.tongue = 1; g.mouth = 0.7 }
+      face = idleGaze(S, D.t > 25)
+      if (herMoving && dHer > 0.45 && !D.forced) go(S === 'lie' && D.t > 4 ? 'stretchUp' : 'follow', 0.85); if (D.t > 7 && S === 'sit' && !D.forced && D.ex < 1) go('lie', 999) ; D.idleT += dt
+      // she has been standing about a long while: a polite "woof?" to ask what's next (now and then, not every time)
+      if (D.state === S && !D.forced && herStill > 35 && D.nudgeCD < 0 && dHer < 1.6) { D.nudgeCD = 100 + Math.random() * 80; if (Math.random() < 0.6) go('nudge', 2.4) } }
+    else if (S === 'stretchUp') { // getting up after lying a while: a long play-bow stretch with a half yawn, then off after her
+      const k = Math.min(1, D.t / D.dur); g.stretch = Math.sin(Math.PI * k) * 1.1; g.tailUp = 1.2; g.tailWag = 0.6; g.mouth = Math.max(0, Math.sin(Math.PI * k * 1.4)) * 0.7; g.eyes = 1 - 0.6 * g.mouth; g.earBack = 0.3 * g.mouth
+      if (D.t > D.dur) go('follow', 0) }
+    else if (S === 'nudge') { face = P.n; g.sit = 1; g.headTilt = 0.4; g.earBack = -0.3; g.tailWag = 1; g.tailSpeed = 14; g.headPitch = -0.25
+      if (D.t > 0.6 && D.woofC < 0) { D.woofC = 0; voice('woof') } if (D.t > 0.6 && D.t < 0.85) { g.mouth = 0.8; g.headPitch = -0.4 }
+      if (D.t > D.dur || (herMoving && dHer > 0.45)) go(herMoving ? 'follow' : 'sit', 999) }
+    else if (S === 'potter') { // she's stopped for a while: he ambles about close by, nose down, and settles somewhere new
+      if (D.sub === 0) { target = D.ptT; spd = 0.55; arrive = 0.06; g.tailWag = 0.6; if (angTo(D.n, D.ptT) * R < 0.08 || D.t > 6) { D.sub = 1; D.t2 = 0 } }
+      else { D.t2 += dt; g.sniff = 1; g.headYaw = Math.sin(D.t * 2.6) * 0.3; g.tailWag = 0.7; g.mouth = 0; g.tongue = 0; if (D.t2 % 0.6 < dt) puff.current?.emit(1, 0.12, 0.1, [0, 0.01, 0.1])
+        if (D.t2 > 1.6 + D.seed * 0.3) { if (D.ptN-- > 0 && pickPotter()) D.sub = 0; else go(Math.random() < 0.5 ? 'lie' : 'sit', 999) } }
+      if (!D.forced && (herMoving && dHer > 0.6)) go('follow', 0) }
+    else if (S === 'zoomies') { // a sudden burst of joy: a couple of tearing laps round her, ears pinned, then flop and pant
+      const side = _s.crossVectors(P.n, P.fwd), rel = _a.copy(D.n).sub(P.n), ang = Math.atan2(rel.dot(side), rel.dot(P.fwd)) + D.zDir * 0.75
+      target = _t.copy(P.n).addScaledVector(P.fwd, Math.cos(ang) * 0.75 / R).addScaledVector(side, Math.sin(ang) * 0.75 / R).normalize()
+      if (dogBlocked(target, -0.05) || !sameSide(target, P.n) || inYard(target) !== inYard(P.n)) D.zDir = -D.zDir
+      spd = 2.6; arrive = 0.02; g.earBack = 0.7; g.tailWag = 1.5; g.tailSpeed = 22; g.tongue = 1; g.mouth = 0.6; D.ex += dt * 0.6
+      if (D.t > D.dur || herMoving) { D.ex = Math.max(D.ex, 2); go('pant', 4.5) } }
+    // ---------- saying hello to Grandma Fuku / Grandpa Ishi ----------
+    else if (S === 'visitGo') { const fr = friend(D.visitKey)
+      if (!fr || TALK.open || dHer > 4.5 || D.t > D.dur) { D.visitKey = null; go('follow', 0) }
+      else { const spot = _t.copy(fr.n).addScaledVector(tan(fr.n, _ga.copy(D.n).sub(fr.n), _ga), 0.27 / R).normalize()
+        target = spot; spd = angTo(D.n, spot) * R > 0.6 ? 1.6 : 1.1; arrive = 0.05; g.tailWag = 1.3; g.tailSpeed = 18; g.tongue = 1; g.mouth = 0.4; g.earBack = 0.25
+        if (angTo(D.n, spot) * R < 0.07) { const L = FRIENDS[D.visitKey].lines; toast(L[Math.floor(Math.random() * L.length)], 'hand', 3200); go('visitGreet', 4.6) } } }
+    else if (S === 'visitGreet') { const fr = friend(D.visitKey)
+      if (!fr || TALK.open) { D.visitKey = null; go('follow', 0) }
+      else { face = fr.n; still = true
+        if (D.t < 1.3) { g.hop = Math.abs(Math.sin(D.t * 9)) * 0.035; g.bodyYaw = Math.sin(D.t * 11) * 0.12; g.tailWag = 1.6; g.tailSpeed = 22; g.headPitch = -0.35; g.earBack = 0.45; g.tongue = 1; g.mouth = 0.5 } // the whole-body wiggle hello
+        else { g.sit = 1; g.headPitch = -0.45; g.headTilt = Math.sin(D.t * 1.6) * 0.25; g.eyes = D.t > 1.8 && D.t < 3.4 ? 0.2 : 1; g.earBack = 0.5; g.tailWag = 1.3; g.tailSpeed = 16; g.tongue = 1; g.mouth = 0.55 } // sits for a fuss, eyes squeezed happy
+        if (D.woofC < 0 && D.t > 0.35) { D.woofC = 0; voice('woof') }
+        if (D.woofC === 0 && D.t > 1.9) { D.woofC = 1; burst(hearts.current, 3) }
+        if (D.t > D.dur || (herMoving && dHer > 1.6)) { D.visitKey = null; D.mood = Math.min(1, D.mood + 0.15); go('follow', 0) } } }
+    // ---------- Kinako, the market calico: the rare chase ----------
+    else if (S === 'catSpot') { // freeze: ears up, low, tail stiff, eyes locked on her... then he's off
+      if (!calicoAbout() || herMoving && dHer > 2.5) go('follow', 0)
+      else { face = CALICO.n; still = true; g.crouch = 0.35; g.earBack = -0.6; g.tailWag = 0.05; g.tailUp = 1.3; g.headPitch = -0.1; g.mouth = 0; g.tongue = 0; g.headTilt = Math.sin(D.t * 3) * 0.05
+        if (D.t > D.dur) { CALICO.spook(); voice('bark'); toast(`${D.name} spots ${CALICO.name} — and he's off after her!`, 'hand', 2400); go('catChase', 9) } } }
+    else if (S === 'catChase') { const C = CALICO; target = C.n; spd = 2.15; arrive = 0.18; g.earBack = 0.45; g.tailWag = 1.4; g.tailSpeed = 18; g.tongue = 1; g.mouth = 0.45
+      const cyc = Math.floor((D.t + 0.4) / 1.4); if (cyc !== D.woofC) { D.woofC = cyc; if (cyc > 0) voice('bark', { vol: 0.85 }) }
+      if (C.mode === 'hopUp' || C.mode === 'perch' || C.mode === 'nap') go('catBay', 4.5)
+      else if (!C.ready || D.t > D.dur || dHer > 5.5) go('follow', 0) }
+    else if (S === 'catBay') { // she's up on her rail: paws up, tail going, a few indignant barks, then he gives it up
+      const C = CALICO, foot = C.landing
+      if (foot && angTo(D.n, foot) * R > 0.1 && D.t < 2.2) { target = foot; spd = 1.6; arrive = 0.08 }
+      else { face = C.n || foot; still = true; const up = Math.min(1, D.t * 3), k = Math.sin(D.t * 6.5), bark = (D.t * 1.5) % 1 < 0.22 && D.t < 3.4
+        g.sit = 0.55 * up; g.pawL = (0.75 + 0.15 * k) * up; g.pawR = (0.75 - 0.15 * k) * up; g.hop = bark ? 0.03 : Math.max(0, k) * 0.012; g.headPitch = -0.6 * up; g.tailWag = 1.4; g.tailSpeed = 20; g.mouth = bark ? 1 : 0.35; g.tongue = bark ? 0 : 1
+        const cyc = Math.floor(D.t * 1.5); if (cyc !== D.woofC && D.t < 3.4) { D.woofC = cyc; if (cyc === 0 || Math.random() < 0.7) voice('bark') } }
+      if (D.t > D.dur) { D.ex = Math.max(D.ex, 1.8); D.mood = Math.min(1, D.mood + 0.15); toast(`${CALICO.name} looks down from her rail, unimpressed. ${D.name} looks very pleased with himself.`, 'hand', 3200); go('pant', 4) } }
     if (D.state === 'follow' && !kennel) { // ---------- the default: keep a loose distance, choose little side-quests ----------
       const side = _s.crossVectors(P.n, P.fwd); if (Math.random() < dt * 0.05) D.side *= -1
       const slot = _t.copy(P.n).addScaledVector(P.fwd, -0.36 / R).addScaledVector(side, D.side * 0.24 / R).normalize()
@@ -340,14 +410,50 @@ export function Dog() {
     }
     if ((D.state === 'sit' || D.state === 'lie') && !D.forced && D.t > 2.5 && D.decT < 0) chooseQuest(false)
     if (intent === 'follow' && TALK.open && D.state !== 'talkSit' && !FETCHING.has(D.state) && D.state !== 'wait' && D.state !== 'toDoor' && dHer < 3.5 && !D.forced) go('talkSit', 999)
+    // sitting / lying / panting: his body settles at a lazy angle to her, his head does the looking (pets/gaze.js)
+    function idleGaze(pose, drowsy) {
+      const want = tan(D.n, _ga.copy(P.n).sub(D.n), _ga)
+      const fresh = !D.gz || D.clock - D.gzClock > 0.2; D.gzClock = D.clock // (sit -> lie -> pant keep the same spot and angle)
+      if (fresh) { // just settled: turn part-way toward her, rarely square on
+        D.gz = { mode: 'her', t: 0, dur: 1.2 + Math.random(), yaw: 0, pitch: 0 }
+        const off = Math.random() < 0.75 ? (Math.random() < 0.5 ? -1 : 1) * (0.55 + Math.random() * 0.9) : 0
+        D.gzAt = (D.gzAt || new THREE.Vector3()).copy(D.n).addScaledVector(want.applyAxisAngle(D.n, off), 0.3 / R).normalize() }
+      const gz = D.gz; gz.t += dt; if (gz.t > gz.dur) { D.gz = nextGaze(gz.mode, pose, drowsy); return D.gzAt }
+      tan(D.n, _ga.copy(P.n).sub(D.n), want); const herYaw = Math.atan2(_x.crossVectors(D.f, want).dot(D.n), D.f.dot(want))
+      if (gazePose(g, gz, D.t, herYaw)) D.gzAt.copy(D.n).addScaledVector(want.applyAxisAngle(D.n, -Math.sign(herYaw) * 0.5), 0.3 / R).normalize() // shuffle round, still a little off-square
+      return D.gzAt }
+    function pickPotter() { for (let i = 0; i < 8; i++) { const a = Math.random() * 6.283, r = 0.35 + Math.random() * 0.4, n = _t.copy(D.n).addScaledVector(D.f, Math.cos(a) * r / R).addScaledVector(_s.crossVectors(D.n, D.f), Math.sin(a) * r / R).normalize()
+        if (angTo(n, P.n) * R < 1.3 && angTo(n, P.n) * R > 0.2 && !dogBlocked(n, -0.15) && sameSide(n, P.n) && inYard(n) === inYard(P.n) && !HOME.colliders.some(c => angTo(n, c.n) < c.r + 0.03)) { D.ptT = (D.ptT || new THREE.Vector3()).copy(n); D.sub = 0; return true } } return false }
+    function friend(key) { if (!key) return null; for (const c of NPCS) if (c.key === key && c.ready && c.n && c.obj && c.obj.visible !== false) return c; return null }
+    // Grandma Fuku and Grandpa Ishi: when she is near one of them, a roll every ~12 s; each is visited at most every few minutes
+    function visitCheck() {
+      if (D.visitCD > 0 || D.forced || TALK.open || inYard(D.n) || HOME.inside || dHer > 2.5) return
+      D.visitCD = 2
+      const keys = Object.keys(FRIENDS); if (Math.random() < 0.5) keys.reverse() // both near: either may get the visit
+      for (const key of keys) { const fr = friend(key); if (!fr || (D.visited[key] ?? -1) > D.clock) continue
+        const dd = angTo(D.n, fr.n) * R; if (dd > 3.2 || angTo(P.n, fr.n) * R > 3.5 || !sameSide(fr.n, D.n) || dogBlocked(fr.n, -0.1)) continue
+        D.visitCD = 12; if (!FORCE_VISIT && Math.random() > 0.35) return
+        D.visited[key] = D.clock + (FORCE_VISIT ? 20 : 150 + Math.random() * 120); D.visitKey = key; D.route = null; go('visitGo', 12); return } }
+    if (D.state === 'follow' || D.state === 'sit' || D.state === 'lie' || D.state === 'potter') visitCheck()
+    // Kinako: if she's down off her rail and he's close by, now and then he spots her (rare: a roll every ~25 s while
+    // she's about, then a long rest after a chase)
+    function catCheck() {
+      if (D.catCD > 0 || D.forced || TALK.open || inYard(D.n) || HOME.inside) return
+      D.catCD = 1; if (!calicoAbout()) return
+      const d = angTo(D.n, CALICO.n) * R; if (d > 2.2 || d < 0.2 || dHer > 3) return
+      D.catCD = 25; if (!FORCE_CAT && Math.random() > 0.3) return
+      D.catCD = 180 + Math.random() * 120; D.route = null; CALICO.notice(D.n); go('catSpot', 1.1) }
+    if (D.state === 'follow' || D.state === 'sit' || D.state === 'lie' || D.state === 'pant' || D.state === 'potter') catCheck()
     // weighted random side-quests with per-kind cooldowns, so it never settles into a loop
     function chooseQuest(moving) { D.decT = 1.1 + Math.random() * 0.8; if (Math.random() > (moving ? 0.16 : 0.24)) return
-      const now = D.clock, cd = D.cd, W = moving ? { trail: 1.1, chase: 0.7, dawdle: 0.55, explore: 0.3, dig: 0.2, roll: 0 } : { dig: 0.9, trail: 0.7, roll: 0.55, chase: 0.6, explore: 0.5, dawdle: 0 }
+      const now = D.clock, cd = D.cd, W = moving ? { trail: 1.1, chase: 0.7, dawdle: 0.55, explore: 0.3, dig: 0.2, roll: 0, potter: 0, zoomies: 0 } : { dig: 0.9, trail: 0.7, roll: 0.55, chase: 0.6, explore: 0.5, dawdle: 0, potter: 1.0, zoomies: D.mood > 0.7 && !inYard(D.n) ? 0.2 : 0 }
       for (const k in W) if ((cd[k] ?? -1) > now) W[k] = 0; if (D.lastQ) W[D.lastQ] *= 0.3
-      const k = pickW(W); if (!k) return; D.lastQ = k; cd[k] = now + ({ trail: 14, chase: 20, dawdle: 35, explore: 60, dig: 18, roll: 40 }[k]) * (0.7 + Math.random() * 0.6)
+      const k = pickW(W); if (!k) return; D.lastQ = k; cd[k] = now + ({ trail: 14, chase: 20, dawdle: 35, explore: 60, dig: 18, roll: 40, potter: 12, zoomies: 180 }[k]) * (0.7 + Math.random() * 0.6)
       if (k === 'trail') { D.seed = Math.random() * 6; go('trail', 3 + Math.random() * 3) } else if (k === 'chase') startChase(); else if (k === 'dawdle') go('dawdle', 7)
       else if (k === 'dig') go('dig', 2.4 + Math.random()); else if (k === 'roll') go('roll', 3.2)
-      else if (k === 'explore') pickExplore() }
+      else if (k === 'explore') pickExplore()
+      else if (k === 'potter') { D.ptN = Math.random() < 0.5 ? 1 : 0; D.seed = Math.random() * 3; if (pickPotter()) go('potter', 30) }
+      else if (k === 'zoomies') { D.zDir = Math.random() < 0.5 ? -1 : 1; go('zoomies', 3.6 + Math.random() * 1.2); toast(`${D.name} has the zoomies!`, 'hand', 1800) } }
     function pickExplore() { const side = _s.crossVectors(P.n, P.fwd); for (let i = 0; i < 10; i++) { const a = Math.random() * 6.283, r = 1.4 + Math.random() * 1.1; const n = _t.copy(P.n).addScaledVector(P.fwd, Math.cos(a) * r / R).addScaledVector(side, Math.sin(a) * r / R).normalize(); if (!dogBlocked(n, -0.2) && sameSide(n, P.n) && !HOME.colliders.some(c => angTo(n, c.n) < c.r + 0.03)) { D.exT = n.clone(); D.sub = 0; go('explore', 14 + Math.random() * 6); return true } } return false }
     function lakeEdge(lc) { const n = _ga.copy(D.n); for (let i = 0; i < 60; i++) { if (height(n) < LAKE_W - 0.04) break; n.lerp(lc, 0.04).normalize() } D.splashC = lc.clone(); return n.clone() }
     function riverEdge() { const toward = -streamNear(D.n, _sn).side, n = D.n.clone(); let k = 0
@@ -406,6 +512,8 @@ export function Dog() {
     tan(D.n, D.f, D.f)
     if (D.speed > 0.05 && Math.random() < dt * 0.3 && !wet) puff.current?.emit(1, 0.1, 0.12, [0, 0.005, -0.055])
     }
+    // ---------- breath (audio/pip.js panting loop): hard after a run, light at a gallop or being fussed; none with his mouth shut ----------
+    { const s2 = D.state; D.breath = g.tongue < 0.3 ? 0 : Math.max(g.pant || 0, D.speed > 1.7 ? 0.55 : 0, s2 === 'greet' || s2 === 'petted' || s2 === 'sitWait' ? 0.35 : 0, s2 === 'zoomies' ? 0.7 : 0) }
     // ---------- gait + placement ----------
     st.speed = D.speed / DOG_CFG.s; st.run = D.speed > 1.9 ? 1 : 0; st.phase += dt * D.speed / (DOG_CFG.stride * DOG_CFG.s) * (st.run ? 1.1 : 1.5)
     const bnow = bowlN(); if (bnow && bowlR.current) { bowlR.current.position.copy(surf(bnow, _ga)); bowlR.current.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(bnow, BOWLD.away), bnow, BOWLD.away)); bowlR.current.children[0].visible = !!BOWLD.full; bowlR.current.visible = !HOME.inside }
