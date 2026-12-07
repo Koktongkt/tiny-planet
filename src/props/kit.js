@@ -43,6 +43,9 @@ const planks = canvas(128, (x, n) => { x.fillStyle = '#fff'; x.fillRect(0, 0, n,
 planks.wrapS = planks.wrapT = THREE.RepeatWrapping
 const patMat = (map) => new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: RAMP, map, emissive: new THREE.Color('#3a2418'), emissiveIntensity: 0.18 })
 export const PATTERNS = { gingham: patMat(gingham), grid: patMat(grid), tiles: patMat(tiles), planks: patMat(planks) }
+/** a printed fabric made on demand (in the browser, at build time): key -> PATTERNS[key]; draw(ctx, n) paints one tile in
+ *  full colour (give the part the colour 'white' so the print shows true). Returns the key for k.add(..., { pattern }). */
+export function textile(key, n, draw) { if (!PATTERNS[key]) { const t = canvas(n, draw); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; PATTERNS[key] = patMat(t) } return key }
 const radial = (stops) => canvas(128, (x, n) => { const g = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); stops.forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, n, n) })
 // grounding: a soft warm contact shadow under every prop
 export const SHADOW = new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(90,50,40,.42)'], [0.55, 'rgba(90,50,40,.24)'], [1, 'rgba(90,50,40,0)']]), transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 })

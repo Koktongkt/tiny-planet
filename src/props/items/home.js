@@ -1,7 +1,8 @@
 // First batch of chibi furniture, after the cozy-house concept. All in room units (she is ~0.39 tall), front = +z.
 // Chunky on purpose: thick tops, stubby round legs, big knobs, puffy cushions, every edge rounded, bodies that bulge a
 // little (belly / taper), and details drawn big enough to read from the game camera.
-import { defineProp } from '../kit.js'
+import { defineProp, textile } from '../kit.js'
+import { SphereGeometry } from 'three'
 import { lanternBody } from './house.js'
 
 const PI = Math.PI
@@ -140,6 +141,27 @@ defineProp('nightstand', { name: 'Nightstand + mushroom lamp', size: [0.19, 0.3,
   k.ring(0.058, 0.008, [-0.01, 0.236, 0], '#f4c070', { rot: [PI / 2, 0, 0] })
   for (const [x, z] of [[0.022, 0.025], [-0.036, 0.018], [0.0, -0.036]]) k.ball(0.011, [-0.01 + x, 0.272, z], 'white', { out: false })
   k.box([0.06, 0.02, 0.045], [0.05, 0.19, 0.04], 'leaf', { r: 0.006, rot: [0, 0.3, 0] })
+})
+
+// Mochi's bed: a low, round floor cushion: a soft lavender edge piped in cream round a wide, plump middle in a cream
+// print of little lilac flowers. Same footprint as the old pet bed, so her nap spot and the room collision stay put.
+// a disc-ish dome with flat (top-down) UVs, so the print lies on the cushion like fabric instead of pinching at the centre
+let _dome = null
+const cushionTop = () => _dome || (_dome = (() => { const g = new SphereGeometry(1, 40, 14, 0, PI * 2, 0, PI / 2), p = g.attributes.position, uv = g.attributes.uv
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * 0.5 + 0.5, p.getZ(i) * 0.5 + 0.5); return g })())
+// one tile of the print: two little five-petal flowers with yellow eyes on cream
+const sprig = (bg, petal, eye) => (x, n) => { x.fillStyle = bg; x.fillRect(0, 0, n, n)
+  for (const [u, v, s] of [[0.27, 0.3, 1], [0.76, 0.74, 0.85]]) { const cx = u * n, cy = v * n, r = n * 0.085 * s; x.fillStyle = petal
+    for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; x.beginPath(); x.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, r * 0.75, 0, PI * 2); x.fill() }
+    x.fillStyle = eye; x.beginPath(); x.arc(cx, cy, r * 0.55, 0, PI * 2); x.fill() } }
+defineProp('catBed', { name: 'Cat cushion', size: [0.36, 0.07, 0.36], tags: ['pet'], pal: { base: '#9583b0', edge: '#b6a2cf', pipe: 'cream' } }, (k) => {
+  k.pill([0.17, 0.018], [0, 0.009, 0], 'base', { bevel: 0.5, seg: 32 })
+  // the low raised edge, piped round its outside
+  k.ring(0.148, 0.026, [0, 0.032, 0], 'edge', { rot: [PI / 2, 0, 0], scale: [0.148, 0.148, 0.13] })
+  k.ring(0.1735, 0.0045, [0, 0.032, 0], 'pipe', { rot: [PI / 2, 0, 0], out: false })
+  // the wide plump middle, in its flower print, with one tufted button
+  k.add(cushionTop(), [0, 0.02, 0], 'white', { scale: [0.138, 0.034, 0.138], pattern: textile('cushion-lilac-sprig', 64, sprig('#f6eee0', '#b6a2cf', '#f2c45a')), tile: 2.6, out: false, hi: 0.08 })
+  k.ball([0.008, 0.0035, 0.008], [0, 0.0535, 0], 'base', { out: false })
 })
 
 defineProp('petBed', { name: 'Pet bed', size: [0.36, 0.1, 0.36], tags: ['pet'], pal: { base: 'wood', rim: '#eaa86a', cushion: 'cream', paw: '#b8703e', bone: 'white', yarn: 'rose' } }, (k) => {

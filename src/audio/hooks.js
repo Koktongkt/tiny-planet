@@ -7,6 +7,7 @@
 //     tutorial ticks, train ride, photo mode) plus footsteps predicted from her stride phase
 import { ACT_SFX } from './sfx.js'
 import { pipNear } from './pip.js'
+import { mochiNear } from './mochi.js'
 const RARE = { koi: 'catch_rare', sea_bream: 'catch_rare', lake_lord: 'catch_legend' }
 const HMM = ['hmm', 'hmm2', 'hmm3']
 const hash = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h }
@@ -17,6 +18,7 @@ export function hookGame(S, w = window) {
   function act(kind) {
     if (kind === 'pet') { setTimeout(() => { const L = w.__lastAct, dog = L && L.kind === 'dog' && performance.now() - L.t < 200
       if (dog && w.__tpAudio && w.__tpAudio.pip) w.__tpAudio.pip('woof', { delay: 0.25 }) // Pip: one soft recorded woof as he leans in
+      else if (L && L.kind === 'cat' && performance.now() - L.t < 200) { /* Mochi voices her own reply (Cat.jsx: a mew, or nothing when she ignores you) */ }
       else play(dog ? 'bark' : 'meow', { rate: 0.96 + Math.random() * 0.08 }) }, 0); return true }
     const n = ACT_SFX[kind]; return n ? play(n) : false
   }
@@ -65,6 +67,8 @@ export function hookGame(S, w = window) {
     steps(L, Z, now, look, G, riding || ph)
     // Pip's panting: DOG.breath (Dog.jsx: hard after a run, light while he gallops or is being fussed) at his distance
     if (S.pip) { const D = w.__dog; S.pip.breathe(D && !D.photo ? D.breath || 0 : 0, pipNear(L, D), now) }
+    // Mochi's purr: CAT.purr (Cat.jsx: petted, weaving round her ankles, kneading) at her distance, indoors only
+    if (S.mochi) { const C = w.__cat; S.mochi.purring(C && !C.photo ? C.purr || 0 : 0, mochiNear(w.__home, C), now) }
   }
   // footsteps: one per footfall, predicted from the phase rate so they land between 10 Hz ticks. In her walk (GhibliPerson)
   // a foot lands where the legs are furthest apart and the body is lowest: |sin phase| = 1, i.e. phase = pi/2 + k*pi (the

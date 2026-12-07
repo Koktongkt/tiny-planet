@@ -106,7 +106,7 @@ const fp = (id, pl, k = 0.88) => { const [w, , d] = CATALOG[id].size; return foo
 const alcoveHalfLength = (ALCOVE.len + 0.02) / 2
 export const BLOCK_LIST = () => [
   fp('counter', P.counter), fp('fridge', P.fridge), fp('firewood', P.firewood), { ...fp('woodStove', P.stove, 0.7), id: 'stove' }, fp('desk', P.desk), fp('stool', P.stool, 0.8), fp('armchair', P.armchair, 0.9),
-  fp('bigPlant', P.bigPlant, 0.75), fp('petBowls', P.petBowls, 0.7), { ...fp('petBed', P.petBed, 0.85), id: 'petbed', round: true }, fp('coatStand', P.coatStand, 0.7),
+  fp('bigPlant', P.bigPlant, 0.75), fp('petBowls', P.petBowls, 0.7), { ...fp('catBed', P.petBed, 0.85), id: 'petbed', round: true }, fp('coatStand', P.coatStand, 0.7),
   fp('wardrobe', P.wardrobe), { ...fp('nightstand', P.nightstand), id: 'night' }, fp('bed', P.bed, 0.95), fp('flowerPot', P.flowerPot, 0.8),
   { ...fp('roundTable', P.table, 0.95), id: 'table', round: true }, { ...fp('pouf', P.poufL, 0.85), id: 'poufL', round: true }, { ...fp('pouf', P.poufR, 0.85), id: 'poufR', round: true },
   { id: 'bathSide', x0: NOOK.x0 - 0.04, x1: NOOK.x0 + 0.04, z0: -1.6, z1: NOOK.z1 + 0.03 },
@@ -337,7 +337,7 @@ export function Shell() {
     <group position={[P.shelfPlant.x, P.shelfPlant.y, P.shelfPlant.z]} rotation-y={P.shelfPlant.yaw} scale={0.75}><Prop id="plant" opts={{ shadow: false }} /></group>
     {[-64, -100, 34, 72].map(ph => { const pl = onWall(ph, 0), z = polar(ph, R)[1]; return <Prop key={ph} id="timber" opts={{ h: wallH(z) - 0.02 }} {...at(pl)} /> })}
     <Prop id="desk" {...at(P.desk)} /><Prop id="pegboard" {...at(P.pegboard)} /><Prop id="stool" {...at(P.stool)} />
-    <Prop id="armchair" {...at(P.armchair)} /><Prop id="petBed" {...at(P.petBed)} /><Prop id="petBowls" {...at(P.petBowls)} />
+    <Prop id="armchair" {...at(P.armchair)} /><Prop id="catBed" {...at(P.petBed)} /><Prop id="petBowls" {...at(P.petBowls)} />
     <Prop id="roundRug" {...at(P.rug)} opts={{ rx: 0.52, rz: 0.4, shadow: false }} />
     <Prop id="roundTable" {...at(P.table)} opts={{ lantern: true }} /><Prop id="pouf" {...at(P.poufL)} /><Prop id="pouf" {...at(P.poufR)} />
     <Prop id="wardrobe" {...at(P.wardrobe)} /><Prop id="nightstand" {...at(P.nightstand)} /><Prop id="bed" {...at(P.bed)} /><Prop id="runner" {...at(P.runner)} />

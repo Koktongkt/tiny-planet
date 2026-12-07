@@ -293,7 +293,7 @@ function activityLine(a, p) {
   if (!a) return null
   if (a.kind === 'craft') return pick([`You made a ${a.what}? Clever hands!`, `I heard you crafted a ${a.what}. Show me sometime.`])
   if (a.kind === 'gather') return pick([`Been gathering ${a.what}, I see.`, `Is that ${a.what} in your bag? ${p.role === 'baker' || p.role === 'noodle cook' ? 'I could use some.' : 'Good find.'}`])
-  if (a.kind === 'cat') return pick(['You smell faintly of cat. Mochi\'s, I bet.', 'Mochi let you pet him? He must like you.'])
+  if (a.kind === 'cat') return pick(['You smell faintly of cat. Mochi\'s, I bet.', 'Mochi let you pet her? She must like you.'])
   if (a.kind === 'dog') return pick(['Pip\'s been following you all day, hasn\'t he?', 'That pup of yours fetches better than my nephew.'])
   if (a.kind === 'indoors') return pick(['Ah, out of the house at last!', 'Fresh air suits you better than four walls.'])
   if (a.kind === 'fish') return pick(['Any luck fishing?', 'Catch anything worth bragging about?'])

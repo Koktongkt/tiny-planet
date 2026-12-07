@@ -208,7 +208,7 @@ async function feedCat() {
   if (!await begin('feed', 1.3)) return
   const [fx0, fz0] = FEED_STAND; placeAt(fx0, fz0, Math.atan2(BOWL.x - fx0, BOWL.z - fz0)); pose({ x: fx0, z: fz0, yaw: Math.atan2(BOWL.x - fx0, BOWL.z - fz0), rate: 8 })
   setTimeout(() => { CAT.bowl = 1; FX && FX.spark.emit(BOWL.x, 0.08, BOWL.z, 5, { spread: 0.06, up: 0.2, size: 0.035, life: 0.8 }) }, 700)
-  toast(`You fill ${CAT.name}'s bowl. He trots over, tail up.`, 'fish', 2600)
+  toast(`You fill ${CAT.name}'s bowl. She trots over, tail up.`, 'fish', 2600)
   await wait(1300); end()
 }
 if (typeof window !== 'undefined') window.__homeAct = { sleep: () => sleep(true), nap: () => sleep(false), cook, bath, tea, read, water: (i = 0) => water(PLANTS[i]), feed: feedCat, A }

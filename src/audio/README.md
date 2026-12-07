@@ -61,9 +61,11 @@ Where each sound is triggered. Nothing below needs Codor's wiring; it is all hoo
 | event | sound | hook |
 |---|---|---|
 | any `startAct` / `blip(kind)` | pick, spark, craft, water, door, place, feed (kibble), cook, bath, tea, read → page, sleep (music box), cast (whoosh + line), reel → splash | `act.js blip` asks `__tpAudio.play(kind)` first; the old blip is the fallback |
-| petting | Pip's recorded `woof` (when `Dog.jsx` sets `__lastAct.kind = 'dog'`; synthesized `bark` until the sprite loads) or `meow` (Mochi, Kinako) | `act('pet')` |
+| petting | Pip's recorded `woof` (when `Dog.jsx` sets `__lastAct.kind = 'dog'`; synthesized `bark` until the sprite loads) or `meow` (Kinako; Mochi voices her own reply, below) | `act('pet')` |
 | Pip's barks | recorded `woof` / `bark` (`pip.js`), called by `Dog.jsx` as `__tpAudio.pip(kind)` on the frame his mouth opens; level from his distance to her (`pipNear`) | direct call |
 | Pip's panting | the recorded loop (`pip.js`), level = `DOG.breath` × `pipNear` | 10 Hz, `hooks.js tick` |
+| Mochi's meows | recorded `meow` / `mew` (`mochi.js`), called by `Cat.jsx` as `__tpAudio.mochi(kind)` with her mouth opening in time: a mew when petted or coming to say hello, a meow when her bowl is filled, a chattering mew at a bird on the sill, now and then a squeak in a yawn; level from her distance to her in the room (`mochiNear`) | direct call |
+| Mochi's purr | the recorded loop (`mochi.js`), level = `CAT.purr` (petted, weaving round her ankles, kneading) × `mochiNear` | 10 Hz, `hooks.js tick` |
 | bobber lands / bite / reeling / catch / slipped | `plop`, `bite`, `reel` ratchet (rate follows the net's lift `bv`), `catch`, `catch_rare` (koi, sea_bream), `catch_legend` (lake_lord), `slip` | diffs `window.__fishSt` (UI.jsx) |
 | dialogue page | `hmm` / `hmm2` / `hmm3` for Professor Hoshino (`key === 'scholar'`); `talk` chirps at a per-villager pitch for everyone else | diffs `window.__talk.open/page` |
 | panel open / close | `page` (journal), `ui_open`, `ui_close` | diffs `G.ui.panel` |
@@ -98,3 +100,6 @@ KT's three recordings (grass, pavement, house floor) are continuous walks at som
 
 ## Pip's voice (`pip.js`, `pip/pip.mp3`)
 KT's three recordings (a gentle three-woof take and two 'happy dog panting' takes with bright barks between the breaths) are cut by `tools/pipsounds.py` into one 71 KB mono sprite: three woofs, seven barks (one per 0.5 s slot, onset found at load as for the footsteps) and a 3.6 s panting loop with a 60 ms equal-power seam. The panting is ~35 dB below the barks in the recordings, so it is normalised on its own and `PIP_SPRITE.pant.vol` sets its level. The loop starts silent once decoded and `hooks.js` turns it up from `DOG.breath` (1 after a run, 0.55 at a gallop, 0.35 being fussed, 0 with his mouth shut). Rebuild: `python3 tools/pipsounds.py WOOF.mp3 PANT_3.mp3 PANT_4.mp3`.
+
+## Mochi's voice (`mochi.js`, `mochi/mochi.mp3`)
+KT's four cat recordings (two single meows, a 'playful cat meowing' take with one bright meow and a run of soft mews and trills, and five seconds of purring) are cut by `tools/mochisounds.py` into one 76 KB mono sprite: three meows (one per 1.1 s slot), six soft mews (one per 0.6 s slot; onset found at load as for Pip) and a 2.5 s purr loop with a 120 ms equal-power seam. The mews are ~12 dB below the meows in the recording, so each group is normalised on its own and `MOCHI_SPRITE` sets their levels. The purr loop starts silent once decoded and `hooks.js` turns it up from `CAT.purr`. She lives indoors, so she is silent while you're outside. Rebuild: `python3 tools/mochisounds.py MEOW_1.mp3 MEOW_2.mp3 PLAYFUL.mp3 PURR.mp3`.

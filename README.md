@@ -49,7 +49,7 @@ Explore the planet, gather resources in each biome, and craft tools, food and de
 | Planet view | V | Menu, then Planet view |
 | Go in / out of the house | E at the door | ✋ Action, or tap the prompt |
 | Walk indoors | WASD / arrows | Stick (screen-relative), or tap the floor |
-| Pet Mochi (cat, indoors) | E near him | ✋ Action |
+| Pet Mochi (cat, indoors) | E near her | ✋ Action |
 | Throw a stick for Pip (dog, outdoors) | E near him | ✋ Action |
 | Pick up what Pip dug up | E near it | ✋ Action |
 
