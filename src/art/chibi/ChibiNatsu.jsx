@@ -8,6 +8,7 @@ import React, { useLayoutEffect, useRef } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, cel, mkOutline, spec } from '../../GhibliPerson.jsx'
 import { MIDFACE, MID_FADE, makeFace, makeHeadSDF } from './castFace.jsx'
+import { EYE_X } from './headShape.js'
 import { part, tagAW, mergeHair, makeHairMat, makeHairInk, sm, helmetGeo } from './castHair.js'
 import { NATSU_MOTION } from './motion.js'
 import { makeLife, lifeStep, lifePost } from './life.js'
@@ -41,15 +42,16 @@ const OFF = new Float32Array(12)
 // up .0048 and back .0016 from pass 6.
 // pass 8 (KT picked chin step 4: the chin's lowest point rounder and higher from the side): a much softer jaw blend
 // (k .0038 -> .0158), the jaw up .0024, shorter .0024 and back .0016.
-const FS = typeof location !== 'undefined' ? +(new URLSearchParams(location.search).get('fstep') ?? 0) : 0 // review ladder (pass 9): ?fstep=1..4 moves the nose further down and the mouth further up; 0 = pass 8. Removed once KT picks
-const JAW = [.0076, -.0296, .0194, .0395, .0324, .0317, .0158, .0025]
-const CHEEKS = [[-.0374, .0155, .0129, .0180, .0255, .0100, .0340], // [y, z, rx, ry, rz, k, lx]: a mirrored pair at ±lx
-  [-.0455, .0260, .0200, .0142, .0197, .0080]] // the mouth-chin front pad (centre)
+// pass 9 (KT picked step 2 of the nose/mouth ladder): nose .0046, mouth .0072.
+const WS = 1 - .025 * (typeof location !== 'undefined' ? +(new URLSearchParams(location.search).get('wstep') ?? 0) : 0) // review ladder (pass 10): ?wstep=1..4 narrows the whole face 2.5% a step (skull, jaw, cheeks, hair, ears, eye spacing); 0 = pass 9. Removed once KT picks
+const JAW = [.0076 * WS, -.0296, .0194, .0395 * WS, .0324, .0317, .0158, .0025]
+const CHEEKS = [[-.0374, .0155, .0129 * WS, .0180, .0255, .0100, .0340 * WS], // [y, z, rx, ry, rz, k, lx]: a mirrored pair at ±lx
+  [-.0455, .0260, .0200 * WS, .0142, .0197, .0080]] // the mouth-chin front pad (centre)
 const NMID = MIDFACE.map(([y, z, ...r]) => [y - .0044, z + .0008, ...r])
-const HEAD = { cheek: JAW, lumps: CHEEKS, midface: NMID }
+const HEAD = { headS: [WS, 1, 1], cheek: JAW, lumps: CHEEKS, midface: NMID }
 const headSDF = makeHeadSDF(HEAD)
 const Face = makeFace({ kind: 'natsu', shape: HEAD, fy0: -.068, eyeS: 1.06, blush: 1.0, blushAt: { dx: .0025, dy: -.0040, dr: 1.08 },
-  featOff: { eyeDx: .0025, browDy: .0010, nose: .0022 + .0012 * FS, mouth: .0102 - .0015 * FS, /* pass 8: nose a touch lower, mouth a touch higher (KT) */ mouthW: 1.34, mouthH: 1.45, brow: { color: '#4b2c1b', width: 0.0046 },
+  featOff: { eyeDx: (EYE_X + .0025) * WS - EYE_X, browDy: .0010, nose: .0046, mouth: .0072, /* pass 8: nose a touch lower, mouth a touch higher (KT) */ mouthW: 1.34, mouthH: 1.45, brow: { color: '#4b2c1b', width: 0.0046 },
     // pass 4 (KT: much smaller white highlight; the liner its own stroke, running a little down the outside, as on the
     // sheet). Pass 5 (KT: not so far down; round the sharp tip; the white touches the liner): no skin gap, round ends
     glint: .48, linerGap: .001, linerDown: .06 } })
@@ -77,7 +79,7 @@ const baseY = t => { let y = .033 + (.028 - .033) * sm(.30, .60, t); y += (.012 
   y += (-.031 - y) * sm(.96, 1.14, t); y += (-.021 - y) * sm(1.30, 1.44, t)
   y += (-.080 - y) * sm(1.62, 1.95, t); return y }
 function hairGeo() {
-  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0700, .0712, .0680], HC: [0, .003, -.005], tuck: .95, fl: .26, flBack: .18, hang: .42, pole: 1.0,
+  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0700 * WS, .0712, .0680], HC: [0, .003, -.005], tuck: .95, fl: .26, flBack: .18, hang: .42, pole: 1.0,
     front: .012, lip: .0022, tipPow: 1.6, tipBand: 8, level: .018, grooves: false, hug: [.75, 1.2, .0060, 1.55, 1.15] })
   const bits = [tagAW(hel, (x, y, z) => { const wf = sm(.03, -.04, y) * sm(-.01, .035, z), ws = sm(.05, .085, Math.abs(x)) * sm(-.012, -.05, y); return ws > wf ? [x < 0 ? 0 : 1, ws] : [3, wf] })]
   bits.push(tagAW(part(BALL, [0, -.032, -.040], [.0660, .0520, .0400]) /* pass 4: kept behind the neck (its front reached under the chin) */, () => [3, 0])) // back volume of the bob
@@ -85,7 +87,7 @@ function hairGeo() {
     // with the bottom of the eyes and it runs down to the mouth (.49 E tall), standing .35 E out from the face edge. Its
     // inner side sinks into the cheek so it reads as one piece with the face; a rosier bowl inside the C
     // its flat face turned out and forward (EAR_B from straight out), so the front view sees into the ear as on the sheet
-    const n = [d * Math.cos(EAR_B), 0, Math.sin(EAR_B)], at = (k) => [d * .0600 + n[0] * k, -.0345, .0005 + n[2] * k]
+    const n = [d * Math.cos(EAR_B), 0, Math.sin(EAR_B)], at = (k) => [d * .0600 * WS + n[0] * k, -.0345, .0005 + n[2] * k]
     bits.push(tagAW(part(BALL, at(0), [.0060, .0128, .0095], [0, -d * EAR_B, d * .10], 1), () => [3, 0]))
     bits.push(tagAW(part(BALL, at(.0036), [.0022, .0088, .0058], [0, -d * EAR_B, d * .10], .95), () => [3, 0]))
   }
@@ -96,7 +98,7 @@ const HAIR_GEO = hairGeo()
 // (aSkin .48 = ink) but without the ink hull, which would thicken it into a blob
 const EAR_C = (() => { const arcs = []
   for (const d of [-1, 1]) { const g = new THREE.TorusGeometry(.0068, .00090, 5, 20, Math.PI * 1.25)
-    g.rotateZ(d < 0 ? Math.PI * .375 : Math.PI * 1.375) /* the gap (opening) toward the face */.scale(.62, 1.25, 1).rotateZ(d * .10).rotateY(d * (Math.PI / 2 - EAR_B)).translate(d * (.0600 + Math.cos(EAR_B) * .0066), -.0345, .0005 + Math.sin(EAR_B) * .0066)
+    g.rotateZ(d < 0 ? Math.PI * .375 : Math.PI * 1.375) /* the gap (opening) toward the face */.scale(.62, 1.25, 1).rotateZ(d * .10).rotateY(d * (Math.PI / 2 - EAR_B)).translate(d * (.0600 * WS + Math.cos(EAR_B) * .0066), -.0345, .0005 + Math.sin(EAR_B) * .0066)
     g.deleteAttribute('uv'); g.deleteAttribute('normal'); arcs.push(g) }
   const g = mergeGeometries(arcs); g.computeVertexNormals()
   g.setAttribute('aSkin', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(.48), 1))
@@ -116,7 +118,7 @@ const LIFE_OFF = q.has('still') && !q.has('life')
 export const NATSU = {
   name: 'big sister', age: 'kid', motion: NATSU_MOTION,
   // pass 2 (KT: her height, so the dress reads longer; thinner legs): Hana's kid body with a longer torso and legs
-  body: { H: .79, head: 1.45, torso: 1.19, leg: 1.03, headUp: .016, neckY: -.003, headBlend: .003, /* pass 3-4: a neck shows between the chin and the collar (sheet), with a light head-neck blend so the chin keeps its ink line; the legs give the height back */ arm: 1.30, girth: 1.06, chestW: 1.05, bellyZ: .84, shX: 1.18, armA: .40,
+  body: { headS: [WS, 1, 1], H: .79, head: 1.45, torso: 1.19, leg: 1.03, headUp: .016, neckY: -.003, headBlend: .003, /* pass 3-4: a neck shows between the chin and the collar (sheet), with a light head-neck blend so the chin keeps its ink line; the legs give the height back */ arm: 1.30, girth: 1.06, chestW: 1.05, bellyZ: .84, shX: 1.18, armA: .40,
     armR: [1.06, 1.2, 1.3], legR: .86, legX: 1.0, foot: 1.15, hand: 1.15, bootW: 1.28, bootH: 1.04, bootL: 1.01,
     anY: .036, footY: .015, soleY: .0012, cheek: JAW, lumps: CHEEKS, midface: NMID, midfaceFade: MID_FADE },
   hair: { style: 'chibi', c: HAIR },

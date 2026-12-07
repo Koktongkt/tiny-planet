@@ -1673,3 +1673,17 @@ Each step moves the nose .0012 lower and the mouth .0015 higher. Preview a step 
 KT picks.
 
 ![Natsu nose and mouth ladder](ref/natsu-pass9-nose-mouth-ladder.jpg)
+
+**KT picked step 2** (pass 9, baked in): `featOff.nose .0046`, `mouth .0072`.
+
+## Natsu — pass 10 ladder (KT: reduce the face width overall, a few steps)
+
+[`ref/natsu-pass10-width-ladder.jpg`](ref/natsu-pass10-width-ladder.jpg): pass 9, then steps 1-4 (top: front, bottom:
+3/4).
+
+- **Each step** narrows the whole head 2.5% sideways, keeping proportions: the skull (`headS` x), the jaw pair and the
+  cheek and chin pads, the hair shell (`RH` x), the ears' position and the eye spacing.
+- **Not changed:** height and depth. At step 4 the blush starts to tuck behind the hair edge in 3/4.
+- Preview a step with `&wstep=N`; the knob goes once KT picks.
+
+![Natsu face width ladder](ref/natsu-pass10-width-ladder.jpg)
