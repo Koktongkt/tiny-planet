@@ -1641,3 +1641,14 @@ raises the mouth-chin pad .0015 and pulls it back .0015, and raises the mid-face
 with `&bstep=N`. Awaiting KT's pick; the knob is removed once a step is chosen.
 
 ![Natsu bulge ladder](ref/natsu-pass7-ladder.jpg)
+
+**KT picked step 4** (pass 7, now baked in: the pad `[-.0455, .026, ...]`, the mid-face down .0044 and forward .0008).
+
+## Natsu — pass 8 ladder (KT: push the bottom of the chin up so the side view is a smoother, rounder curve)
+
+[`ref/natsu-pass8-chin-ladder.jpg`](ref/natsu-pass8-chin-ladder.jpg): pass 7, then chin steps 1-4 (top: side, bottom:
+front). Each step trims the jaw pair's depth (rz -.0014), lifts it .0006 and shortens it .0002, so the underside curves
+up toward the neck. By step 4 the SDF underside is 0.06-0.11 E higher. Raising the jaw outright (cy) was tried first,
+but it shortened the chin from the front too fast. Preview a step with `&cstep=N`; the knob goes once KT picks.
+
+![Natsu chin ladder](ref/natsu-pass8-chin-ladder.jpg)

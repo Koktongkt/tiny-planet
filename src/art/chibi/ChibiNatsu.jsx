@@ -37,11 +37,13 @@ const OFF = new Float32Array(12)
 // front of the eye-line front from .3 to .7 E below the eyes, then a compact chin turning under at ~.95 E. So: the
 // mid-face (nose bump) moves down .009 and forward .0024, a centre pad fills the mouth-chin front, and the jaw pair
 // sits a little further forward. Side rows now within ~.04 E of the sheet; the front widths are unchanged.
-const BS = typeof location !== 'undefined' ? +(new URLSearchParams(location.search).get('bstep') ?? 0) : 0 // review ladder (pass 7): ?bstep=1..4 raises and shrinks the mouth-chin bulge; 0 = pass 6. Removed once KT picks
-const JAW = [.0076, -.0320, .0210, .0395, .0348, .0317, .0038, .0025]
+// pass 7 (KT picked ladder step 4: the mouth-chin bulge raised and reduced): the pad up .006 and back .006, the mid-face
+// up .0048 and back .0016 from pass 6.
+const CS = typeof location !== 'undefined' ? +(new URLSearchParams(location.search).get('cstep') ?? 0) : 0 // review ladder (pass 8): ?cstep=1..4 lifts the chin's underside; 0 = pass 7. Removed once KT picks
+const JAW = [.0076, -.0320 + .0006 * CS, .0210, .0395, .0348 - .0002 * CS, .0317 - .0014 * CS, .0038, .0025]
 const CHEEKS = [[-.0374, .0155, .0129, .0180, .0255, .0100, .0340], // [y, z, rx, ry, rz, k, lx]: a mirrored pair at ±lx
-  [-.0515 + .0015 * BS, .0320 - .0015 * BS, .0200, .0142, .0197, .0080]] // the mouth-chin front pad (centre)
-const NMID = MIDFACE.map(([y, z, ...r]) => [y - .0092 + .0012 * BS, z + .0024 - .0004 * BS, ...r])
+  [-.0455, .0260, .0200, .0142, .0197, .0080]] // the mouth-chin front pad (centre)
+const NMID = MIDFACE.map(([y, z, ...r]) => [y - .0044, z + .0008, ...r])
 const HEAD = { cheek: JAW, lumps: CHEEKS, midface: NMID }
 const headSDF = makeHeadSDF(HEAD)
 const Face = makeFace({ kind: 'natsu', shape: HEAD, fy0: -.068, eyeS: 1.06, blush: 1.0, blushAt: { dx: .0025, dy: -.0040, dr: 1.08 },
