@@ -1687,3 +1687,25 @@ KT picks.
 - Preview a step with `&wstep=N`; the knob goes once KT picks.
 
 ![Natsu face width ladder](ref/natsu-pass10-width-ladder.jpg)
+
+**KT picked width step 3** (pass 10, baked in: `WS .925`).
+
+## Natsu — pass 11 ladder (KT: refine her hair further)
+
+[`ref/natsu-pass11-hair-ladder.jpg`](ref/natsu-pass11-hair-ladder.jpg): the sheet, pass 10, then steps 1-4 (front, 3/4,
+side, back).
+
+- **Compared with the sheet**, the bob was:
+  - too short (ending at the chin; the sheet's falls to the neck and shoulders)
+  - round, tucking under (the sheet is an A-line, straight down the sides and flaring out at the ends)
+  - ball-shaped at the back
+- **The ladder goes evenly from pass 10 to:**
+  - the back hem lower (`baseY` -.080 → -.095), starting its drop sooner behind the ears
+  - less tuck (.95 → .6)
+  - more flare (`fl` .26 → .36, `flBack` .18 → .30)
+  - straighter hang (.42 → .15)
+  - the back-volume ball lower and longer
+- **Not yet done:** the sheet's separated end clumps and highlight dashes.
+- Preview a step with `&hstep=N`; the knob goes once KT picks.
+
+![Natsu hair ladder](ref/natsu-pass11-hair-ladder.jpg)

@@ -43,7 +43,9 @@ const OFF = new Float32Array(12)
 // pass 8 (KT picked chin step 4: the chin's lowest point rounder and higher from the side): a much softer jaw blend
 // (k .0038 -> .0158), the jaw up .0024, shorter .0024 and back .0016.
 // pass 9 (KT picked step 2 of the nose/mouth ladder): nose .0046, mouth .0072.
-const WS = 1 - .025 * (typeof location !== 'undefined' ? +(new URLSearchParams(location.search).get('wstep') ?? 0) : 0) // review ladder (pass 10): ?wstep=1..4 narrows the whole face 2.5% a step (skull, jaw, cheeks, hair, ears, eye spacing); 0 = pass 9. Removed once KT picks
+// pass 10 (KT picked width step 3): the whole head 7.5% narrower sideways (skull, jaw, cheek and chin pads, hair shell,
+// ears, eye spacing); height and depth unchanged.
+const WS = .925
 const JAW = [.0076 * WS, -.0296, .0194, .0395 * WS, .0324, .0317, .0158, .0025]
 const CHEEKS = [[-.0374, .0155, .0129 * WS, .0180, .0255, .0100, .0340 * WS], // [y, z, rx, ry, rz, k, lx]: a mirrored pair at ±lx
   [-.0455, .0260, .0200 * WS, .0142, .0197, .0080]] // the mouth-chin front pad (centre)
@@ -72,17 +74,19 @@ const LOCKS = [
 ]
 // where no lock reaches: the open forehead on her left (high under the part, down the temple), over the ears, then
 // the bob behind them to the shoulders
+const HS = (typeof location !== 'undefined' ? +(new URLSearchParams(location.search).get('hstep') ?? 0) : 0) / 4 // review ladder (pass 11): ?hstep=1..4, the bob longer, straighter and flared (A-line); 0 = pass 10. Removed once KT picks
+const L = (a, b) => a + (b - a) * HS
 const EAR_B = .95 // how far the ear's face turns forward from straight out (rad)
 const baseY = t => { let y = .033 + (.028 - .033) * sm(.30, .60, t); y += (.012 - y) * sm(.60, .86, t)
   // pass 3 (KT: sideburns): from the temple the hair comes down beside the face, in front of the ear, to just below
   // the ear's top (sheet: .11 E under the eye line); over the ear it sits on the ear's top
   y += (-.031 - y) * sm(.96, 1.14, t); y += (-.021 - y) * sm(1.30, 1.44, t)
-  y += (-.080 - y) * sm(1.62, 1.95, t); return y }
+  y += (L(-.080, -.095) - y) * sm(L(1.62, 1.50), L(1.95, 1.85), t); return y }
 function hairGeo() {
-  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0700 * WS, .0712, .0680], HC: [0, .003, -.005], tuck: .95, fl: .26, flBack: .18, hang: .42, pole: 1.0,
+  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0700 * WS, .0712, .0680], HC: [0, .003, -.005], tuck: L(.95, .6), fl: L(.26, .36), flBack: L(.18, .30), hang: L(.42, .15), pole: 1.0,
     front: .012, lip: .0022, tipPow: 1.6, tipBand: 8, level: .018, grooves: false, hug: [.75, 1.2, .0060, 1.55, 1.15] })
   const bits = [tagAW(hel, (x, y, z) => { const wf = sm(.03, -.04, y) * sm(-.01, .035, z), ws = sm(.05, .085, Math.abs(x)) * sm(-.012, -.05, y); return ws > wf ? [x < 0 ? 0 : 1, ws] : [3, wf] })]
-  bits.push(tagAW(part(BALL, [0, -.032, -.040], [.0660, .0520, .0400]) /* pass 4: kept behind the neck (its front reached under the chin) */, () => [3, 0])) // back volume of the bob
+  bits.push(tagAW(part(BALL, [0, L(-.032, -.048), -.040], [.0660 * WS, L(.0520, .0600), .0400]) /* pass 4: kept behind the neck (its front reached under the chin) */, () => [3, 0])) // back volume of the bob
   for (const d of [-1, 1]) { // pass 3 (KT: ears joined to the face, a slight C): traced on the sheet, the ear's top is level
     // with the bottom of the eyes and it runs down to the mouth (.49 E tall), standing .35 E out from the face edge. Its
     // inner side sinks into the cheek so it reads as one piece with the face; a rosier bowl inside the C
