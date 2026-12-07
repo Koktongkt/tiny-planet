@@ -7,6 +7,7 @@ import { actLocked, startAct } from '../act.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { HOME, ROOM, DOOR, resolve, freeAt, roomToWorld } from './state.js'
+import { stepRate, strideK, runK, speedEase } from '../gait.js'
 import { atRoom, atPlanet } from '../game/prompt/anchors.js'
 import { O, Merge, GEO, tm, OUT, canvasTex } from './kit.jsx'
 import { T, q, VIEW, setViewMode } from '../common.jsx'
@@ -69,8 +70,13 @@ HOME.stepInside = (dt, KEYS, P, obj) => {
   if (HOME.busy || (G.ui.panel) || actLocked()) f = turn = 0
   const run = KEYS.shift || (PAD.active && PAD.run)
   const eMul = window.__energyMul ? window.__energyMul() : 1 // Stage E: low energy slows her indoors too; the bicycle cannot be ridden inside
-  const sp = f * (run ? 0.81 : 0.52) / ROOM.S * 1.15 * dt * eMul; hp.x += Math.sin(hp.yaw) * sp; hp.z += Math.cos(hp.yaw) * sp; resolve(hp, 0.09) // polish: ~22% slower indoors
-  P.move += ((f ? Math.max(0.35, Math.abs(f)) : 0) - P.move) * Math.min(1, dt * 8); P.phase += dt * (run ? 11 : 8.2) * P.move; P.h = 0; P.vy = 0
+  P.gs = f === 0 && (HOME.busy || G.ui.panel || actLocked()) ? 0 : speedEase(P.gs || 0, f, dt) // gait.js: sets off a little slower than she stops
+  const x0 = hp.x, z0 = hp.z, sp = P.gs * (run ? 0.81 : 0.52) / ROOM.S * 1.15 * dt * eMul; hp.x += Math.sin(hp.yaw) * sp; hp.z += Math.cos(hp.yaw) * sp; resolve(hp, 0.09) // polish: ~22% slower indoors
+  const mw = f ? Math.max(0.35, Math.abs(f)) : 0; P.move += (mw - P.move) * Math.min(1, dt * (mw > P.move ? 6 : 9)); P.h = 0; P.vy = 0
+  // step cycle from how far she really went (after the push-out from walls and furniture), as outdoors: no sliding feet,
+  // no stepping on the spot against the table; indoors she walks a little slower, so her steps are a little shorter
+  const v = Math.hypot(hp.x - x0, hp.z - z0) * ROOM.S / Math.max(dt, 1e-4); P.v = (P.v || 0) + (v - (P.v || 0)) * Math.min(1, dt * 12)
+  P.phase += stepRate(P.v) * dt; P.stepK = strideK(P.v); P.runK = runK(P.v)
   obj.position.set(hp.x * ROOM.S, ROOM.y, hp.z * ROOM.S); obj.quaternion.setFromAxisAngle(UP, hp.yaw)
   const ps = HOME.pose; if (ps && ps.k > 0.001) { // round7: home activities place her (bed / tub / chair), eased by ps.k
     _a.set(ps.x * ROOM.S, ROOM.y + ps.y * ROOM.S, ps.z * ROOM.S); obj.position.lerp(_a, ps.k); _q.setFromAxisAngle(UP, ps.yaw); if (ps.tilt) _q.multiply(_q2.setFromAxisAngle(_X, ps.tilt)); obj.quaternion.slerp(_q, ps.k) }

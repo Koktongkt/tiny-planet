@@ -61,14 +61,28 @@ export function hookGame(S, w = window) {
     if (ph !== st.photo) play(ph ? 'photo_open' : 'ui_close'); st.photo = ph
     steps(L, Z, now, look, G, riding || ph)
   }
-  // footsteps: one per half stride (phase += pi), predicted from the phase rate so they land between 10 Hz ticks
+  // footsteps: one per footfall, predicted from the phase rate so they land between 10 Hz ticks. In her walk (GhibliPerson)
+  // a foot lands where the legs are furthest apart and the body is lowest: |sin phase| = 1, i.e. phase = pi/2 + k*pi (the
+  // legs pass each other at k*pi, mid-stride). One recorded step per footfall (steps.js); the synthesized ones stay
+  // for rain (wet grass) and as the fallback until the sprite has decoded.
+  const FOOT = Math.PI / 2
   function steps(L, Z, now, look, G, off) {
     const P = w.__player; if (!P || typeof P.phase !== 'number') return
     const dt = now - st.pt, rate = dt > 0 && dt < 0.5 ? (P.phase - st.ph) / dt : 0; st.ph = P.phase; st.pt = now
-    if (off || L.mode === 'orbit' || (G && (G.ui.fish || G.ui.panel)) || P.move < 0.25 || rate < 2 || (P.h || 0) > 0.02) { st.k = Math.floor(P.phase / Math.PI); return }
-    const H = w.__home, M = w.__museum, kind = H && H.inside ? 'step_wood' : M && M.inside ? 'step_stone' : (Z.rain || 0) > 0.4 ? 'step_wet' : Z.village > 0.6 ? 'step_stone' : 'step_grass'
-    let k = Math.floor(P.phase / Math.PI); if (k < st.k - 2 || k > st.k + 6) st.k = k
-    for (;;) { const nk = st.k + 1, t = now + (nk * Math.PI - P.phase) / rate; if (t > now + look) break; st.k = nk; if (t >= now - 0.01) play(kind, { at: Math.max(now, t), vol: 0.75 + Math.min(0.35, P.move * 0.3), rate: 0.92 + Math.random() * 0.16 }) }
+    const k0 = Math.floor((P.phase - FOOT) / Math.PI)
+    const bike = w.__bike && w.__bike.RIDE && w.__bike.RIDE.mounted // pedalling: no footsteps
+    if (off || bike || L.mode === 'orbit' || (G && (G.ui.fish || G.ui.panel)) || P.move < 0.25 || Math.abs(rate) < 2 || (P.h || 0) > 0.02) { st.k = rate < 0 ? k0 + 1 : k0; return }
+    const H = w.__home, M = w.__museum, wet = (Z.rain || 0) > 0.4, surf = H && H.inside ? 'wood' : M && M.inside ? 'stone' : Z.village > 0.6 ? 'stone' : 'grass'
+    // how hard she lands: soft on a slow stroll, firmer at a run (the phase rate is ~7.4/s walking, ~10/s running)
+    const v = Math.min(1.3, 0.55 + 0.45 * Math.abs(rate) / 7.4), back = rate < 0 // pushing the cart backwards: the phase runs down
+    if (k0 < st.k - 2 || k0 > st.k + 6) st.k = back ? k0 + 1 : k0
+    for (;;) {
+      const nk = back ? st.k - 1 : st.k + 1, t = now + (nk * Math.PI + FOOT - P.phase) / rate
+      if (!(t <= now + look)) break; st.k = nk; if (t < now - 0.01) continue
+      const at = Math.max(now, t)
+      if (wet && surf === 'grass') { play('step_wet', { at, vol: 0.75 + Math.min(0.35, P.move * 0.3), rate: 0.92 + Math.random() * 0.16 }); S.steps && S.steps.play('grass', { at, vol: 0.55 * v }) }
+      else if (!(S.steps && S.steps.play(surf, { at, vol: v }))) play(surf === 'wood' ? 'step_wood' : surf === 'stone' ? (wet ? 'step_wet' : 'step_stone') : 'step_grass', { at, vol: 0.75 + Math.min(0.35, P.move * 0.3), rate: 0.92 + Math.random() * 0.16 })
+    }
   }
   return { act, tick, st }
 }

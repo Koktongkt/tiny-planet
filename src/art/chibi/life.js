@@ -43,7 +43,7 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   const busy = (!!act && aw > 0.05 && !ride && !rest) || !!st.fishing
   // ---- speed / run (phase advances ~7.4/s walking, ~10/s running) ----
   const dph = st.phase - L.ph; L.ph = st.phase; const rate = m > 0.05 ? dph / dt / m : 0
-  L.run = approach(L.run, m > 0.3 && !ride && !busy ? clamp((rate - 8.3) / 1.6, 0, 1) : 0, 5, dt)
+  L.run = approach(L.run, m > 0.3 && !ride && !busy ? (st.runK != null ? st.runK : clamp((rate - 8.3) / 1.6, 0, 1)) : 0, 5, dt) // st.runK: the game says from her speed (gait.js); the phase rate alone misreads a slow, short-stepped walk
   const dm = (m - L.m) / dt; L.m = m
   L.idle = m < 0.05 && !busy && !ride ? L.idle + dt : 0
   const idleK = (1 - m) * (busy || ride ? 0 : 1)
@@ -190,7 +190,7 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
     B.root.rotation.x += 0.13 * run; B.chest.rotation.x += 0.05 * run; B.root.position.y += 0.005 * run * (1 - s * s)
     // knees: the base uses max(0, cos) for the knee (a kink where the leg straightens: the visible "pop", worse with the bigger bounce).
     // Replace the kink with a smooth rectifier so the knee never snaps or locks straight (never mind the villagers: only her rig runs this).
-    const c = Math.cos(st.phase), mm = m * MOT
+    const c = Math.cos(st.phase), mm = Math.min(m, st.stepK ?? m) * MOT
     for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1, x = sg * c, raw = x > 0 ? x : 0, sm = 0.5 * (x + Math.sqrt(x * x + KE * KE)), xf = -x, rf = xf > 0 ? xf : 0, sf = 0.5 * (xf + Math.sqrt(xf * xf + KE * KE))
       const dk = 0.8 * mm * (sm - raw), sn = k ? B.shRn : B.shLn, ft = k ? B.ftR : B.ftL; sn.rotation.x += dk; ft.rotation.x += -dk * 0.75 + 0.25 * mm * (sf - rf) }
     if (L.tired > 0.01) { const k = L.tired * m * MOT // tired: slouched, head down, heavy arms, feet barely lifted, a flatter bob
