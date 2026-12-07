@@ -23,11 +23,17 @@ const OFF = new Float32Array(12)
 // brows 0.5 E above the eye line; mouth centre 0.5 E below it, 0.46 E wide, 0.28 E deep; chin 0.85 E below the eyes;
 // face width 1.9 E at the eyes, 1.73 E at the mouth. Pass 1 had the template jaw (chin ~0.72 E down) and the mouth
 // 0.42 E down: so a longer jaw that reaches lower to a soft round chin, and the mouth lower and a little wider.
-const JAW = [0, -.0290, .0120, .0500, .0340, .0350, .018]
-const HEAD = { cheek: JAW, midface: MIDFACE }
+// pass 3 (KT: the face line is not one smooth curve: about half way below the eyes it comes out a little for the
+// cheeks, then rounds into the chin). Fitted with tools/face-trace.mjs against the sheet's traced outline (the render
+// reads about .02 E wider than the SDF): a slimmer mirrored jaw pair stretched up by jh .008, plus a pair of soft cheek
+// pads (lumps) just below the eyes' halfway-to-mouth line. Rendered half-widths in E at 0.2 ... 0.8 E below the eyes:
+// see the design doc table (pass 2 tapered into a V; the chin sat .07 E too high).
+const JAW = [.0022, -.0290, .0120, .0474, .0380, .0350, .0066, .008]
+const CHEEKS = [[-.0400, .0160, .0129, .0170, .0260, .0092, .0340]] // [y, z, rx, ry, rz, k, lx]: a mirrored pair at ±lx
+const HEAD = { cheek: JAW, lumps: CHEEKS, midface: MIDFACE }
 const headSDF = makeHeadSDF(HEAD)
-const Face = makeFace({ kind: 'natsu', shape: HEAD, fy0: -.062, eyeS: 1.06, blush: 1.0, blushAt: { dx: .0025, dy: -.0030, dr: 1.08 },
-  featOff: { eyeDx: .0025, browDy: .0010, nose: .0010, mouth: .0070, mouthW: 1.34, mouthH: 1.28, brow: { color: '#4b2c1b', width: 0.0046 } } })
+const Face = makeFace({ kind: 'natsu', shape: HEAD, fy0: -.068, eyeS: 1.06, blush: 1.0, blushAt: { dx: .0025, dy: -.0040, dr: 1.08 },
+  featOff: { eyeDx: .0025, browDy: .0010, nose: .0010, mouth: .0117, mouthW: 1.34, mouthH: 1.45, brow: { color: '#4b2c1b', width: 0.0046 } } })
 const hairMat = makeHairMat(SKIN, HAIR, HAIR_HI, OFF, [.66, .54, .50])
 const hairInk = makeHairInk(OFF)
 const lathe = (rows, n = 48) => new THREE.LatheGeometry(rows.map(([r, y]) => new THREE.Vector2(r, y)), n)
@@ -45,22 +51,40 @@ const LOCKS = [
 ]
 // where no lock reaches: the open forehead on her left (high under the part, down the temple), over the ears, then
 // the bob behind them to the shoulders
-const baseY = t => { let y = .033 + (.028 - .033) * sm(.30, .60, t); y += (.012 - y) * sm(.60, .86, t); y += (-.002 - y) * sm(.86, 1.10, t)
+const EAR_B = .95 // how far the ear's face turns forward from straight out (rad)
+const baseY = t => { let y = .033 + (.028 - .033) * sm(.30, .60, t); y += (.012 - y) * sm(.60, .86, t)
+  // pass 3 (KT: sideburns): from the temple the hair comes down beside the face, in front of the ear, to just below
+  // the ear's top (sheet: .11 E under the eye line); over the ear it sits on the ear's top
+  y += (-.031 - y) * sm(.96, 1.14, t); y += (-.021 - y) * sm(1.30, 1.44, t)
   y += (-.080 - y) * sm(1.62, 1.95, t); return y }
 function hairGeo() {
   const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0700, .0712, .0680], HC: [0, .003, -.005], tuck: .95, fl: .26, flBack: .18, hang: .42, pole: 1.0,
     front: .012, lip: .0022, tipPow: 1.6, tipBand: 8, level: .018, grooves: false, hug: [.75, 1.2, .0060, 1.55, 1.15] })
   const bits = [tagAW(hel, (x, y, z) => { const wf = sm(.03, -.04, y) * sm(-.01, .035, z), ws = sm(.05, .085, Math.abs(x)) * sm(-.012, -.05, y); return ws > wf ? [x < 0 ? 0 : 1, ws] : [3, wf] })]
   bits.push(tagAW(part(BALL, [0, -.030, -.024], [.0680, .0560, .0540]), () => [3, 0])) // back volume of the bob
-  for (const d of [-1, 1]) { // small round ears between the side lock and the bob, a rosier bowl
-    bits.push(tagAW(part(BALL, [d * .0660, -.020, .002], [.0042, .0105, .0070], [0, d * .72, d * .08], 1), () => [3, 0]))
-    bits.push(tagAW(part(BALL, [d * .0688, -.020, .0045], [.0015, .0068, .0042], [0, d * .72, d * .08], .95), () => [3, 0]))
+  for (const d of [-1, 1]) { // pass 3 (KT: ears joined to the face, a slight C): traced on the sheet, the ear's top is level
+    // with the bottom of the eyes and it runs down to the mouth (.49 E tall), standing .35 E out from the face edge. Its
+    // inner side sinks into the cheek so it reads as one piece with the face; a rosier bowl inside the C
+    // its flat face turned out and forward (EAR_B from straight out), so the front view sees into the ear as on the sheet
+    const n = [d * Math.cos(EAR_B), 0, Math.sin(EAR_B)], at = (k) => [d * .0600 + n[0] * k, -.0345, .0005 + n[2] * k]
+    bits.push(tagAW(part(BALL, at(0), [.0060, .0128, .0095], [0, -d * EAR_B, d * .10], 1), () => [3, 0]))
+    bits.push(tagAW(part(BALL, at(.0036), [.0022, .0088, .0058], [0, -d * EAR_B, d * .10], .95), () => [3, 0]))
   }
   return mergeHair(bits)
 }
 const HAIR_GEO = hairGeo()
+// the C inside each ear (sheet): a fine ink arc opening toward the face. Its own mesh, drawn with the hair shader
+// (aSkin .48 = ink) but without the ink hull, which would thicken it into a blob
+const EAR_C = (() => { const arcs = []
+  for (const d of [-1, 1]) { const g = new THREE.TorusGeometry(.0068, .00090, 5, 20, Math.PI * 1.25)
+    g.rotateZ(d < 0 ? Math.PI * .375 : Math.PI * 1.375) /* the gap (opening) toward the face */.scale(.62, 1.25, 1).rotateZ(d * .10).rotateY(d * (Math.PI / 2 - EAR_B)).translate(d * (.0600 + Math.cos(EAR_B) * .0066), -.0345, .0005 + Math.sin(EAR_B) * .0066)
+    g.deleteAttribute('uv'); g.deleteAttribute('normal'); arcs.push(g) }
+  const g = mergeGeometries(arcs); g.computeVertexNormals()
+  g.setAttribute('aSkin', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(.48), 1))
+  g.computeBoundingSphere() // (the merge kept a stale sphere at the origin, so the arcs were culled)
+  return tagAW(g, () => [3, 0]) })()
 function NatsuHair({ set }) {
-  return <group ref={set('hair')}><mesh geometry={HAIR_GEO} material={hairMat} /><mesh geometry={HAIR_GEO} material={hairInk} /></group>
+  return <group ref={set('hair')}><mesh geometry={HAIR_GEO} material={hairMat} /><mesh geometry={HAIR_GEO} material={hairInk} /><mesh geometry={EAR_C} material={hairMat} /></group>
 }
 
 // ---------- puff sleeve (sheet): a round puff gathered into a narrow turned band just above the elbow
@@ -73,9 +97,9 @@ const LIFE_OFF = q.has('still') && !q.has('life')
 export const NATSU = {
   name: 'big sister', age: 'kid', motion: NATSU_MOTION,
   // pass 2 (KT: her height, so the dress reads longer; thinner legs): Hana's kid body with a longer torso and legs
-  body: { H: .79, head: 1.45, torso: 1.19, leg: 1.18, arm: 1.30, girth: 1.06, chestW: 1.05, bellyZ: .84, shX: 1.18, armA: .40,
+  body: { H: .79, head: 1.45, torso: 1.19, leg: 1.13, headUp: .005, /* pass 3: a short neck shows between the chin and the collar (sheet); the legs give the height back */ arm: 1.30, girth: 1.06, chestW: 1.05, bellyZ: .84, shX: 1.18, armA: .40,
     armR: [1.06, 1.2, 1.3], legR: .86, legX: 1.0, foot: 1.15, hand: 1.15, bootW: 1.28, bootH: 1.04, bootL: 1.01,
-    anY: .036, footY: .015, soleY: .0012, cheek: JAW, midface: MIDFACE, midfaceFade: MID_FADE },
+    anY: .036, footY: .015, soleY: .0012, cheek: JAW, lumps: CHEEKS, midface: MIDFACE, midfaceFade: MID_FADE },
   hair: { style: 'chibi', c: HAIR },
   outfit: { type: 'dress', skin: SKIN, top: YELLOW, bottom: YELLOW, shoe: SHOE, shoeY: .028, bare: true, legHem: .18, hemY: .195, sleeve: 'short' },
   walk: { rate: 10.5, stride: .52, knee: .72, bounce: .009, smooth: true, land: .30, arm: .74, sway: .07, twist: .10, idle: 'contra' },

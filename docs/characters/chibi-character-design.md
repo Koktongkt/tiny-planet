@@ -1465,3 +1465,86 @@ Sheet / pass 2: [`ref/natsu-pass2-vs-sheet.jpg`](ref/natsu-pass2-vs-sheet.jpg). 
 - **Legs:** thinner (`legR .86`, was 1.10); the socks follow.
 - 21 draw calls, ~91k triangles. Walk checked: no clipping.
 - Build and all 550 unit tests pass.
+
+## Face tracing framework (KT: face shaping took the most retries; measure, then fit)
+
+Use this for every new face, before showing KT anything. It replaces "look, nudge, re-render" with numbers. Natsu's
+pass 3 below is the worked example.
+
+**Units.** Measure everything in E, the distance between the eye centres, with rows counted in E below the eye line.
+E survives any image size, crop or zoom, so a concept sheet, a studio render and the head SDF can be compared
+directly.
+
+**Tool:** `tools/face-trace.mjs` (node; uses `sharp`).
+
+| step | command | what you get |
+|---|---|---|
+| 1. Trace the sheet's front face | `node tools/face-trace.mjs image <sheet.png> --seed x,y --seed x,y --out sheet.json` | face half-width at each row (-0.2 ... 1.0 E), chin depth, mouth centre / width / depth, eye height. Seeds: a few skin pixels (both cheeks, mid-forehead). The fill stops at ink, hair, eyes and ears, so the rows are the visible face edge. |
+| 2. Fit the head shape without rendering | `node tools/face-trace.mjs model --cheek '[...]' --lumps '[[...]]' --eyeDx ...` | the same table from the head SDF (`src/art/chibi/headShape.js`, the shape the body mesh and face decal both use). A small coordinate search over the jaw and lump numbers against step 1 takes seconds. |
+| 3. Check the real render | `node tools/face-trace.mjs image face-front.png --seed ... --out render.json` and `compare sheet.json render.json --svg overlay.svg` | row-by-row differences and an overlay drawing (sheet red, render blue). The studio face shot: `angle=0&ly=0.33&zoom=2.1&fov=12&level`. |
+
+**The shape vocabulary** (head frame; all optional, defaults keep the template):
+
+- **Jaw pair** `cheek [cx, cy, cz, rx, ry, rz, k, jh]`: two ellipsoids at ±cx. `jh` stretches them up for straight,
+  full sides with a round bottom. Wider `cx` gives a broader, rounder chin. Lower `cy` and bigger `ry` give a longer face.
+- **Lumps** `[[y, z, rx, ry, rz, k, lx]]`: soft pads. `lx` makes a mirrored pair, for example cheeks that come out a
+  little halfway below the eyes.
+- **Features** (`makeFace` `featOff`):
+  - `mouth`: drop, head units; 0.0052 is 0.1 E at the template spacing
+  - `mouthW`, `mouthH`: mouth width and depth
+  - `eyeDx`: eye spacing
+  - `eyeS`: eye size
+  - `browDy`: brow height
+- **Decal reach:** set `fy0` low enough for a long chin.
+- **Body:** pass the same `cheek` / `lumps` in `cfg.body`, so the mesh and the face decal agree.
+
+**Rules learned:**
+
+1. Fit rows from about 0.2 E below the eyes down to the chin. Above that, the sideburns, the fringe and the ears set
+   the visible edge, so shape the hair there, not the skull.
+2. The render reads about 0.02 E wider than the SDF (ink and perspective). Fit the SDF to `sheet - 0.02`.
+3. Check the chin against the clothes. A collar or shoulder covering the chin reads as a short face (the trace shows a
+   flat cut). Use `body.headUp` to show the sheet's neck, and give the height back in the legs.
+4. Ears: trace where they sit (top, height, how far out past the face edge, in E). Sink their inner side into the
+   cheek and turn their face forward if the sheet shows the inner line from the front.
+5. A brand-new mesh that won't show up: check its bounding sphere (`computeBoundingSphere()` after building it) and
+   any `//` comment left inside a one-line chain.
+6. After the face matches, run the turnaround, the lineup height and the walk as usual.
+
+## Natsu — pass 3 (KT: trace the face shape closely, not one smooth line: the cheeks come out a little halfway below the eyes; sideburns first; ears joined to the face with a slight C; a framework for future faces)
+
+Sheet, front, 3/4 and side: [`ref/natsu-pass3-face.jpg`](ref/natsu-pass3-face.jpg). The trace overlay (sheet red, render
+blue): [`ref/natsu-pass3-face-trace.png`](ref/natsu-pass3-face-trace.png). Turnaround and walk:
+[`ref/natsu-pass3-turnaround.jpg`](ref/natsu-pass3-turnaround.jpg).
+
+![Natsu pass 3 face](ref/natsu-pass3-face.jpg)
+
+- **Framework:** `tools/face-trace.mjs` and the section above. The head SDF moved into `src/art/chibi/headShape.js`
+  (plain JS), which `castFace.jsx` re-exports, so nothing else changed. A unit test keeps its eye and mouth constants
+  in step with the face painter.
+- **Sideburns:** from the temple the hair comes down beside the face, in front of the ear, to just below the ear's top
+  (edge -.031). Over the ear it sits on the ear's top (-.021), and behind the ear the bob falls.
+- **Ears:**
+  - Traced on the sheet: the top is level with the bottom of the eyes, 0.49 E tall, standing 0.35 E out past the face.
+  - Now centred at y -.0345 (was -.020), with the inner side sunk into the cheek, so the ear reads as one piece with
+    the face.
+  - The flat face is turned forward (`EAR_B .95`), so the front view sees into the ear.
+  - A fine ink C opens toward the face, plus a rosier bowl. The C is its own mesh, drawn with the hair shader and no
+    ink hull (the hull would thicken it).
+- **Face shape** (rendered half-widths in E, sheet / pass 2 / pass 3):
+
+| E below eyes | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | chin |
+|---|---|---|---|---|---|---|---|---|
+| sheet | .999 | .971 | .971 | .944 | .890 | .809 | .646 | .941 |
+| pass 2 (SDF) | 1.046 | 1.008 | .958 | .885 | .786 | .645 | .420 | .866 |
+| pass 3 (render) | 1.000 | .986 | .972 | .944 | .903 | .807 | .654 | .936 |
+
+  - Pass 2 tapered into a V from the eyes down.
+  - Now a slimmer mirrored jaw pair `[.0022, -.029, .012, .0474, .038, .035, .0066, .008]`, plus a pair of cheek pads
+    `lumps [[-.040, .016, .0129, .017, .026, .0092, .034]]`. The sides stay full to halfway down, come out a little at
+    the cheeks, then round into the chin.
+  - `body.headUp .005` shows a short neck, so the collar no longer hides the chin. The legs gave the height back
+    (`leg 1.13`), so her head top still matches hers (374 px in the lineup).
+- **Mouth:** centre 0.598 E below the eyes (sheet 0.584), 0.448 E wide (sheet 0.448); `mouth .0117`, `mouthH 1.45`.
+  Eyes 0.49 E tall (sheet 0.50).
+- 22 draw calls (the ear C adds one), ~92k triangles. Walk checked. The build and the unit tests pass.

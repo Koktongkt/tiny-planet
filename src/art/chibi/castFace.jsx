@@ -8,11 +8,9 @@ import { CEL_U, cel } from '../../GhibliPerson.jsx'
 import { approach } from './lifeCore.js'
 import { EXCITED_ACTS } from './life.js'
 import { T, q } from '../../common.jsx'
+import { HR, CHEEK, MIDFACE, MID_FADE, makeHeadSDF, headSDF } from './headShape.js'
+export { HR, CHEEK, MIDFACE, MID_FADE, makeHeadSDF, headSDF }
 
-export const HR = [0.068 / 1.17, 0.0584 / 1.17, 0.0648 / 1.17]
-export const CHEEK = [0, -0.026, 0.012, 0.05, 0.0295, 0.035, 0.016]
-export const MIDFACE = [[-0.0278, 0.0397, 0.02, 0.0058, 0.014, 0.0012, 0.001], [-0.0345, 0.0303, 0.03, 0.0162, 0.0243, 0.0055]]
-export const MID_FADE = 0
 const FX = 0.052, FY0_DEF = -0.047, FY1_DEF = 0.019 // decal region; a face can reach higher (makeFace fy1) for marks up the forehead, or lower (fy0) for a mouth under a mustache
 export const FACES = ['happy', 'blink', 'sleepy', 'excited', 'focus', 'laugh']
 const CELL = { happy: 0, blink: 0, focus: 1, sleepy: 2, excited: 3, yawn: 3, tired: 1, hungry: 2, laugh: 3 } // laugh: the excited cell with the eyes squeezed into ^ (L.arc)
@@ -174,22 +172,8 @@ ${HL2 ? `      over(e, vec3(1.), ${f5(HL2)}*aI*cov(length(p - I0 - vec2(-.34*IR.
     #include <colorspace_fragment>
   }`
 
-const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25 }
-const ocol = (x, y, z, cx, cy, cz, rx, hy, rz, r) => { const a = (x - cx) / rx, c = (z - cz) / rz, qx = (Math.sqrt(a * a + c * c) - 1) * Math.min(rx, rz), qy = Math.abs(y - cy) - hy
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r }
-const ell = (x, y, z, cx, cy, cz, rx, ry, rz) => { const a = (x - cx) / rx, b = (y - cy) / ry, c = (z - cz) / rz; return (Math.sqrt(a * a + b * b + c * c) - 1) * Math.min(rx, ry, rz) }
-/** head SDF in the head frame. headS scales the skull radii (body.headS), cheek is the jaw ellipsoid (body.cheek);
- *  cranium / chin extra lumps (body.cranium, body.chin); all must match the character's body so the face decal and anything placed on the face sit on the baked surface. */
-export const makeHeadSDF = ({ headS = [1, 1, 1], cranium = null, chin = null, lumps = [], cheek = CHEEK, midface = MIDFACE, fade: mfade = MID_FADE } = {}) => { const hr = HR.map((r, i) => r * headS[i])
-  return (x, y, z) => { const [cx, cy, cz, rx, ry, rz, k, jh] = cheek
-    // optional 8th cheek value jh (Fuku): the jaw ellipsoid is stretched up by jh (straight sides, elliptical bottom)
-    const jaw = (jx) => jh == null ? ell(x, y, z, jx, cy, cz, rx, ry, rz) : ell(x, y - Math.min(Math.max(y - cy, 0), jh), z, jx, cy, cz, rx, ry, rz)
-    let h = ell(x, y, z, 0, 0, 0, ...hr); for (const L of [cranium, chin, ...lumps]) if (L) { const [cy, cz, rx, ry, rz, k, lx = 0] = L; h = smin(h, lx ? Math.min(ell(x, y, z, -lx, cy, cz, rx, ry, rz), ell(x, y, z, lx, cy, cz, rx, ry, rz)) : ell(x, y, z, 0, cy, cz, rx, ry, rz), k) } // optional 7th value lx: a mirrored pair at ±lx
-    h = smin(h, Math.min(jaw(-cx), jaw(cx)), k)
-    const fade = mfade * x * x
-    for (const [my, mz, a, b, c, mk, r] of midface) h = smin(h, (r != null ? ocol(x, y, z, 0, my, mz, a, b, c, r) : ell(x, y, z, 0, my, mz, a, b, c)) + fade, mk)
-    return h } }
-export const headSDF = makeHeadSDF()
+// the head shape itself (makeHeadSDF, smin, ell, ocol) lives in headShape.js, plain JS so tools can load it in node
+
 
 export const makeFaceGeo = (headSDF, FY1 = FY1_DEF, FY0 = FY0_DEF) => { const NX = 30, NY = Math.round(22 * (FY1 - FY0) / (FY1_DEF - FY0_DEF)), pos = [], uv = [], ok = [], idx = []
   for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const u = i / NX, v = j / NY, x = (u * 2 - 1) * FX, y = FY0 + v * (FY1 - FY0)

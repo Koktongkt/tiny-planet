@@ -45,6 +45,10 @@ character's concept sheet asks for.
 
 ## Review workflow
 
+0. **Faces: trace first.** Before rendering a new face, trace the sheet's front face with `tools/face-trace.mjs` and fit
+   the jaw and lumps to it in eye-spacing units (design doc, "Face tracing framework"). Check the render with the same
+   tool. Shape the hair (sideburns, fringe) for the rows above the cheeks, not the skull.
+
 1. `npm run dev`, then `node tools/chibi-shots.mjs <outDir>` for the standard set (four-angle turnaround plus the face from
    ten angles). The studio camera aims at the body, so the plain side shot needs cropping to the face.
 2. Show KT side-by-side sheets: concept or golden reference, previous, new. For taste calls, offer a ladder of small,
