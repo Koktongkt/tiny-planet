@@ -39,15 +39,16 @@ const OFF = new Float32Array(12)
 // sits a little further forward. Side rows now within ~.04 E of the sheet; the front widths are unchanged.
 // pass 7 (KT picked ladder step 4: the mouth-chin bulge raised and reduced): the pad up .006 and back .006, the mid-face
 // up .0048 and back .0016 from pass 6.
-const CS = typeof location !== 'undefined' ? +(new URLSearchParams(location.search).get('cstep') ?? 0) : 0 // review ladder (pass 8): ?cstep=1..4 lifts the chin's underside; 0 = pass 7. Removed once KT picks
-const JAW = [.0076, -.0320 + .0006 * CS, .0210 - .0004 * CS, .0395, .0348 - .0006 * CS, .0317, .0038 + .0030 * CS, .0025]
+// pass 8 (KT picked chin step 4: the chin's lowest point rounder and higher from the side): a much softer jaw blend
+// (k .0038 -> .0158), the jaw up .0024, shorter .0024 and back .0016.
+const JAW = [.0076, -.0296, .0194, .0395, .0324, .0317, .0158, .0025]
 const CHEEKS = [[-.0374, .0155, .0129, .0180, .0255, .0100, .0340], // [y, z, rx, ry, rz, k, lx]: a mirrored pair at ±lx
   [-.0455, .0260, .0200, .0142, .0197, .0080]] // the mouth-chin front pad (centre)
 const NMID = MIDFACE.map(([y, z, ...r]) => [y - .0044, z + .0008, ...r])
 const HEAD = { cheek: JAW, lumps: CHEEKS, midface: NMID }
 const headSDF = makeHeadSDF(HEAD)
 const Face = makeFace({ kind: 'natsu', shape: HEAD, fy0: -.068, eyeS: 1.06, blush: 1.0, blushAt: { dx: .0025, dy: -.0040, dr: 1.08 },
-  featOff: { eyeDx: .0025, browDy: .0010, nose: .0010, mouth: .0117, mouthW: 1.34, mouthH: 1.45, brow: { color: '#4b2c1b', width: 0.0046 },
+  featOff: { eyeDx: .0025, browDy: .0010, nose: .0022, mouth: .0102, /* pass 8: nose a touch lower, mouth a touch higher (KT) */ mouthW: 1.34, mouthH: 1.45, brow: { color: '#4b2c1b', width: 0.0046 },
     // pass 4 (KT: much smaller white highlight; the liner its own stroke, running a little down the outside, as on the
     // sheet). Pass 5 (KT: not so far down; round the sharp tip; the white touches the liner): no skin gap, round ends
     glint: .48, linerGap: .001, linerDown: .06 } })

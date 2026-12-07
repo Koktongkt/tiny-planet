@@ -1659,6 +1659,9 @@ with `&bstep=N`. Awaiting KT's pick; the knob is removed once a step is chosen.
   So the corner becomes a rounder arc that sits a little higher.
 - **Rejected first try:** trimming the jaw's depth so the underside curved up toward the neck. That was the wrong
   spot: KT meant the lowest point at the front.
-- Preview a step with `&cstep=N`; the knob goes once KT picks.
+- KT picked chin step 4 (front view check: [`ref/natsu-pass8-chin-front.jpg`](ref/natsu-pass8-chin-front.jpg)); the
+  knob is removed. Jaw now `[.0076, -.0296, .0194, .0395, .0324, .0317, .0158, .0025]`.
+- With it, KT asked for the nose a little lower and the mouth a little higher: `featOff.nose .0010 → .0022`,
+  `mouth .0117 → .0102`. Result, front / 3/4 / side: [`ref/natsu-pass8-face.jpg`](ref/natsu-pass8-face.jpg).
 
 ![Natsu chin ladder](ref/natsu-pass8-chin-ladder.jpg)
