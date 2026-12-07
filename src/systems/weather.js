@@ -3,6 +3,7 @@
 // Day d starts at phase -pi/2 + d*2pi (06:00). Seasons: 7 in-game days each, day 0 = spring; the last day of a season
 // cross-fades into the next. Rain: exactly one seeded day in each 7-day block, never on day 0 or 1.
 // SUMMER_ONLY (seasonMode.js) pins every day to summer with no cross-fades; pass `only = false` to get the 4-season cycle.
+import { dailySkyKind } from '../talk/state.js'
 import { SUMMER_ONLY } from './seasonMode.js'
 export const TAU = Math.PI * 2
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter']
@@ -41,5 +42,9 @@ export function applyTo(T, a) {
   const { day, u } = dayPos(a)
   T.season = seasonOf(day); T.seasonW = seasonWeights(day, u, T.seasonW || [0, 0, 0, 0])
   const w = weatherAt(day, u, T._w || (T._w = { kind: 'clear', rain: 0, wet: 0 })); T.kind = w.kind; T.rain = w.rain; T.wet = w.wet
+  const forecast = isRainDay(day) ? 'rain' : dailySkyKind(day)
+  const overcast = forecast === 'cloudy' || forecast === 'rain' || forecast === 'drizzle'
+  const dryStrength = overcast ? .42 : 1
+  T.sunShadowScale = dryStrength + (.035 - dryStrength) * w.rain
   return T
 }

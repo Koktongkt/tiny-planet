@@ -33,7 +33,7 @@ const DIRS = (() => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attri
 // mobile orbit: the densest sets (grass) draw every other instance from orbit (budget 500k tris)
 const isThin = () => typeof document !== 'undefined' && document.documentElement.classList.contains('tp-touch')
 const DIRS12 = (() => { const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position, a = []; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i).normalize(); if (!a.some(u => u.distanceToSquared(v) < 1e-6)) a.push(v) } g.dispose(); return a })()
-function InstancedBatch({ items, geo, mat, outline, isOcc, hc, lo, lo2, hull }) {
+function InstancedBatch({ items, geo, mat, outline, isOcc, hc, lo, lo2, hull, shadows = false }) {
   const ref = useRef(), lref = useRef(), l2ref = useRef(), href = useRef()
   useEffect(() => { const m = ref.current, o = new THREE.Object3D(); items.forEach((it, i) => { o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.setScalar(it.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (it.c) m.setColorAt(i, it.c) }); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true
     // bounds are computed here, after the instance matrices exist (a lazy compute can catch identity matrices)
@@ -43,11 +43,11 @@ function InstancedBatch({ items, geo, mat, outline, isOcc, hc, lo, lo2, hull }) 
     // outline hull (close tier only): shares the close mesh's instances; HorizonCull mirrors its visibility (hull.js)
     const hm = href.current; if (hm) { hm.instanceMatrix = m.instanceMatrix; hm.boundingSphere = m.boundingSphere.clone() }
     if (hc) { const e = { mesh: m, lo: l, lo2: l2, hull: hm, ...hc }; HCL.push(e); return () => { const k = HCL.indexOf(e); if (k >= 0) HCL.splice(k, 1) } } }, [])
-  const hi = <instancedMesh ref={el => { ref.current = el; if (isOcc) occ(el) }} args={[geo, mat, items.length]}>{outline && <Outlines thickness={outline} color={INK} />}</instancedMesh>
+  const hi = <instancedMesh castShadow={shadows} receiveShadow={shadows} ref={el => { ref.current = el; if (isOcc) occ(el) }} args={[geo, mat, items.length]}>{outline && <Outlines thickness={outline} color={INK} />}</instancedMesh>
   // low-poly twin sharing the same instance buffers; only clustered sets (hc) get swapped
   // optional third tier (lo2) for the orbit view / very far clusters
   const hl = hull ? <instancedMesh ref={href} args={[hull.geo, hull.mat, items.length]} /> : null
-  return lo && hc ? <>{hi}{hl}<instancedMesh ref={lref} args={[lo, mat, items.length]} />{lo2 && <instancedMesh ref={l2ref} args={[lo2, mat, items.length]} />}</> : hl ? <>{hi}{hl}</> : hi
+  return lo && hc ? <>{hi}{hl}<instancedMesh castShadow={shadows} receiveShadow={shadows} ref={lref} args={[lo, mat, items.length]} />{lo2 && <instancedMesh castShadow={shadows} receiveShadow={shadows} ref={l2ref} args={[lo2, mat, items.length]} />}</> : hl ? <>{hi}{hl}</> : hi
 }
 export function Instanced(props) {
   const { items } = props
@@ -71,7 +71,7 @@ export function Instanced(props) {
     return b.map(list => { if (stride > 1) list = list.filter((_, k) => k % stride === 0); if (!list.length) return null; const c = new THREE.Vector3(); list.forEach(it => c.add(_n.copy(it.pos).normalize())); c.normalize(); let rad = 0; list.forEach(it => { rad = Math.max(rad, c.angleTo(_n.copy(it.pos).normalize())) }); return { list, hc: { c, rad: Math.max(rad, clusterRad(list, c, ext, R)) + 0.05, orbit: true } } }).filter(Boolean) }, [groups]) // tall sets (the giant tree) stay visible over the horizon
   if (!groups) return <InstancedBatch {...props} />
   const og = props.orbitGeo || props.lo2 || props.lo || props.geo
-  return <>{groups.map((g, i) => <InstancedBatch key={i} {...props} items={g.list} hc={g.hc} />)}{coarse.map((g, i) => <InstancedBatch key={'o' + i} items={g.list} geo={og} mat={props.mat} hc={g.hc} />)}</>
+  return <>{groups.map((g, i) => <InstancedBatch key={i} {...props} items={g.list} hc={g.hc} />)}{coarse.map((g, i) => <InstancedBatch key={'o' + i} shadows={props.shadows} items={g.list} geo={og} mat={props.mat} hc={g.hc} />)}</>
 }
 // Pause the moving cloud shadows on painted surfaces. The visible clouds use a separate mesh.
 const CLOUD_SHADOWS = false

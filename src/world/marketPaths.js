@@ -1,7 +1,6 @@
 import * as T from 'three'
-import layout from './studioLayout.json' with { type: 'json' }
 import {place} from '../world.js'
-import {spot,underSlot,studioSpot,studioPlane,entranceRoad,toPlane,SLOTS,slotCorners} from './square.js'
+import {spot,underSlot,studioPlane,entranceRoad,toPlane,SLOTS,slotCorners} from './square.js'
 
 const routes = [
   [[0.02,3.91],[0.02,2.65],[-0.03,1.50],[-0.15,0.62]],
@@ -75,33 +74,6 @@ function sandDetails(tiles) {
  const tex=new T.CanvasTexture(canvas);tex.flipY=false;tex.anisotropy=4
  return tex
 }
-// Four soft projected silhouettes sampled on the curved ground as one small mesh.
-function daylightShadows(){
- const pos=[],colors=[],idx=[],ink=new T.Color('#66543c')
- for(const prop of layout.props){
-   const tree=prop.id==='puffTree' && [3,12].includes(prop.opts.seed)
-   if(!tree && !['market-soup-cart','market-red-bakery-stall'].includes(prop.id))continue
-   const size=22, first=pos.length/3
-   for(let j=0;j<=size;j++)for(let i=0;i<=size;i++){
-     const u=i/size*2.25-.75,v=j/size*1.8-.95
-     const dx=u-.38,dz=v+.14
-     const a=dx*Math.cos(prop.yaw)-dz*Math.sin(prop.yaw)
-     const b=dz*Math.cos(prop.yaw)+dx*Math.sin(prop.yaw)
-     const d=tree ? Math.hypot(dx/.54,dz/.40)+.06*Math.cos(5*Math.atan2(dz,dx))
-       : Math.max(Math.abs(a)/.49, Math.abs(b)/.37)
-     const contact=1-smooth(Math.hypot(u,v),.07,.34)
-     const alpha=Math.max(contact*.32,(1-smooth(d,.83,1.18))*.30)
-     pos.push(...place(studioSpot(prop.x+u,prop.z+v),.034).pos.toArray())
-     colors.push(ink.r,ink.g,ink.b,alpha)
-     if(i&&j){const k=first+j*(size+1)+i;idx.push(k-size-2,k-size-1,k,k-size-2,k,k-1)}
-   }
- }
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,4));g.setIndex(idx)
- const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide}))
- mesh.renderOrder=1
- return mesh
-}
 export function marketPaths(){
  const uvs=[],positions=[],colors=[],indices=[],tiles=[],earth=new T.Color('#f2d7a1')
  let seed=775
@@ -162,5 +134,5 @@ export function marketPaths(){
    tile.sy+=.006
  }
  if(typeof CanvasRenderingContext2D!=='undefined') dirt.material.map=sandDetails(tiles)
- return {tiles,dirt,shadows:daylightShadows()}
+ return {tiles,dirt}
 }

@@ -1,3 +1,4 @@
+import { enableOutdoorShadows } from './outdoorLight.js'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { useEffect, useMemo, useRef } from 'react'
@@ -46,7 +47,7 @@ function Tiles({ items, raised = false }) {
     m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true
     m.computeBoundingSphere()
   }, [items])
-  return <instancedMesh ref={ref} args={[geo, mat, items.length]} raycast={() => null} />
+  return <instancedMesh receiveShadow ref={ref} args={[geo, mat, items.length]} raycast={() => null} />
 }
 
 // the market's stalls, tea house, well, lantern gate, lamps and dressing (props/items/market.js), each facing the well,
@@ -59,7 +60,15 @@ function propGroup(id, lit, slots) {
   const at = slots.map(s => { const p = place(s.n, 0.012, s.d ? spinToWell(s) : 0); return new THREE.Matrix4().compose(p.pos, p.q, new THREE.Vector3().setScalar(HOME_S * (s.scale ?? 1))) })
   if (slots.length === 1) { at[0].decompose(g.position, g.quaternion, g.scale); return g }
   g.updateMatrixWorld(true)
-  for (const c of g.children) { if (!c.isMesh) continue
+  for (const c of g.children) {
+    if (c.isSprite) {
+      for (const transform of at) {
+        const halo = c.clone()
+        halo.applyMatrix4(transform)
+        out.add(halo)
+      }
+    }
+    if (!c.isMesh) continue
     const im = new THREE.InstancedMesh(c.geometry, instancedOutline(c.material), at.length); im.renderOrder = c.renderOrder; im.frustumCulled = false
     at.forEach((a, i) => im.setMatrixAt(i, m.multiplyMatrices(a, c.matrix))); out.add(im) }
   return out
@@ -78,6 +87,7 @@ function MarketProps() {
   const objs = useMemo(() => { const by = new Map(); for (const s of MARKET) by.set(s.prop, [...(by.get(s.prop) || []), s])
     return [...by].map(([id, slots]) => { const day = propGroup(id, false, slots), lit = CATALOG_LIT.has(id) ? propGroup(id, true, slots) : null
       if (lit) lit.visible = false
+      enableOutdoorShadows(day); if (lit) enableOutdoorShadows(lit)
       return { day, lit } }) }, [])
   const lamps = useRef(false)
   useFrame(() => { const on = T.night + T.dusk * 0.8 > 0.35; if (on === lamps.current) return; lamps.current = on
@@ -93,7 +103,7 @@ function Cottages() {
   const objs = useMemo(() => Object.entries(CATALOG_HOUSES).map(([i, style]) => {
     const p = place(HOUSES[+i], 0, houseSpin(+i)), g = buildHouse(style, { scale: HOME_S })
     g.position.copy(p.pos); g.quaternion.copy(p.q); g.userData.square = style
-    return g
+    return enableOutdoorShadows(g)
   }), [])
   useEffect(() => { for (const g of objs) { let main = null; g.traverse(o => { if (!main && o.isMesh) main = o }); if (main) occ(main) } }, [objs]) // the camera pulls in past them like the other houses
   return objs.map((g, k) => <primitive key={k} object={g} />)
@@ -181,7 +191,7 @@ function StudioGarden(){
  group.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:['#ce7859','#edca76','#61a39f','#ead8ae','#ca90a3'][i%5],side:THREE.DoubleSide})))
  }
  }
- return {garden:group,flags}},[])
+ return {garden:enableOutdoorShadows(group),flags}},[])
  useFrame(({clock})=>{
    const time=clock.elapsedTime
    for(const {position,tip,tangent,phase} of flags){
@@ -192,14 +202,69 @@ function StudioGarden(){
  })
  return <primitive object={garden}/>
 }
+// Each gate light follows its paper lantern. A hooded streetlamp sends its light down onto the path.
+const fixtures = MARKET.filter(s => ['market-streetlamp', 'market-lantern-string'].includes(s.prop)).map(slot => {
+  const post = slot.prop === 'market-streetlamp'
+  const foot = place(slot.n, .012, spinToWell(slot))
+  const scale = HOME_S * slot.scale
+  const centers = post ? [new THREE.Vector3(0,.574,0)] :
+    makeProp(slot.prop, {lit:true}).children.filter(child => child.isSprite).map(halo => halo.position.clone())
+  const positions = centers.map(v => v.multiplyScalar(scale).applyQuaternion(foot.q).add(foot.pos))
+  return {post, positions, ground: foot.pos}
+})
+function LampLights() {
+  const lamps = useMemo(() => {
+    const group = new THREE.Group()
+    for (const {post, positions, ground} of fixtures) {
+      for (const pos of positions) {
+        const light = post
+          ? new THREE.SpotLight('#ffbd83', 0, 2.05, 1.12, .82, 2)
+          : new THREE.PointLight('#ffbd83', 0, 1.47, 2)
+        if (post) {
+          light.target.position.copy(ground)
+          group.add(light.target)
+        }
+        light.position.copy(pos)
+        light.name = post ? 'Hooded market streetlamp' : 'Gate paper lantern'
+        light.userData.powerAtNight = post ? 1.7 : .46
+        group.add(light)
+      }
+    }
+    return group
+  }, [])
+  useFrame(() => {
+    const amount = lanternStrength()
+    for (const light of lamps.children) if (light.isLight) light.intensity = light.userData.powerAtNight * amount
+  })
+  return <primitive object={lamps} />
+}
+function lanternStrength() {
+  return THREE.MathUtils.smoothstep(T.night + .8 * T.dusk, .35, .93)
+}
+
 const PAVING = marketPaths()
+// The sand uses an unlit painted material. Bake the fixtures' falloff once in surface coordinates.
+const spill = []
+const sandPositions = PAVING.dirt.geometry.attributes.position
+const vertex = new THREE.Vector3()
+for (let i = 0; i < sandPositions.count; i++) {
+  vertex.fromBufferAttribute(sandPositions, i)
+  spill.push(Math.max(...fixtures.map(({ground}) => Math.exp(-3.4 * vertex.distanceToSquared(ground)))))
+}
+PAVING.dirt.geometry.setAttribute('lampSpill', new THREE.Float32BufferAttribute(spill, 1))
+const lampAmount = { value: 0 }
+PAVING.dirt.material.onBeforeCompile = shader => {
+  shader.uniforms.lampAmount = lampAmount
+  shader.vertexShader = 'attribute float lampSpill; varying float vLampSpill;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLampSpill = lampSpill;')
+  shader.fragmentShader = 'uniform float lampAmount; varying float vLampSpill;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb += vec3(.39, .17, .052) * vLampSpill * lampAmount * vColor.rgb;')
+}
 const flushTiles=PAVING.tiles.filter(t=>!t.raised), raisedTiles=PAVING.tiles.filter(t=>t.raised)
 // Linear multipliers for the painted sand. White preserves the authored daytime palette.
 const moonlitSand = new THREE.Color(.085, .105, .18)
 const sunlitSand = new THREE.Color(1, 1, 1)
 
 export default function Square({ DM }) {
-  useFrame(() => { PAVING.dirt.material.color.lerpColors(moonlitSand, sunlitSand, T.day); if(PAVING.shadows) PAVING.shadows.material.opacity=T.day })
-  return <><StudioGarden/><Cottages /><Tiles items={flushTiles} />{raisedTiles.length>0 && <Tiles items={raisedTiles} raised />}<MarketProps /><MarketDetails /><primitive object={PAVING.dirt} />{PAVING.shadows && <primitive object={PAVING.shadows} />}{DM && CHIMNEYS.length > 0 && <Smoke DM={DM} CHIMNEYS={CHIMNEYS} />}{DEV && <SlotMarkers />}</>
+  useFrame(() => { lampAmount.value = lanternStrength(); PAVING.dirt.material.color.lerpColors(moonlitSand, sunlitSand, T.day) })
+  return <><StudioGarden/><Cottages /><Tiles items={flushTiles} />{raisedTiles.length>0 && <Tiles items={raisedTiles} raised />}<MarketProps /><LampLights /><MarketDetails /><primitive object={PAVING.dirt} /><mesh receiveShadow geometry={PAVING.dirt.geometry} renderOrder={0} raycast={() => null}><shadowMaterial color="#68583e" opacity={.46} transparent depthWrite={false} side={THREE.DoubleSide}/></mesh>{DM && CHIMNEYS.length > 0 && <Smoke DM={DM} CHIMNEYS={CHIMNEYS} />}{DEV && <SlotMarkers />}</>
 }
 if (typeof window !== 'undefined') window.__square = { SLOTS, SQUARE_C, tiles: PAVING.tiles.length }

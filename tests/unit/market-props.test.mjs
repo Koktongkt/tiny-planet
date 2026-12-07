@@ -24,7 +24,8 @@ test('the market props bake within the asset budget in day and dusk', () => {
       const emissiveMeshes = group.children.filter(mesh => mesh.material === GLOW)
       const hasGlow = lit && LIT_IDS.has(id)
       assert.equal(emissiveMeshes.length, Number(hasGlow), id)
-      assert.equal(group.children.length, hasGlow ? 4 : 3, id)
+      assert.equal(group.children.filter(child => child.isMesh).length, hasGlow ? 4 : 3, id)
+      if (!lit) assert.ok(group.children.every(child => !child.isSprite), id)
       assert.ok(triangles > 0 && triangles <= 15000, `${id} uses ${triangles} triangles`)
       group.children.forEach((mesh, i) => assert.equal(mesh.geometry, repeat.children[i].geometry, id))
     }
