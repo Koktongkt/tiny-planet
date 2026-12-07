@@ -7,7 +7,7 @@ import * as THREE from 'three'
 import React, { useLayoutEffect, useRef } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, cel, mkOutline, spec } from '../../GhibliPerson.jsx'
-import { CHEEK, MIDFACE, MID_FADE, makeFace, headSDF } from './castFace.jsx'
+import { MIDFACE, MID_FADE, makeFace, makeHeadSDF } from './castFace.jsx'
 import { part, tagAW, mergeHair, makeHairMat, makeHairInk, sm, helmetGeo } from './castHair.js'
 import { NATSU_MOTION } from './motion.js'
 import { makeLife, lifeStep, lifePost } from './life.js'
@@ -18,37 +18,43 @@ const SKIN = '#f9d0ae', HAIR = '#6a3f22', HAIR_HI = '#8d5a35'
 const YELLOW = '#f6bb35', YELLOW_DK = '#e2a12a', SOCK = '#fbf6ec', SHOE = '#7a4426'
 const BALL = new THREE.SphereGeometry(1, 20, 14)
 const OFF = new Float32Array(12)
-// face (sheet): big round dark eyes, short soft brown brows, an open happy smile with a tongue, rosy blush
-const Face = makeFace({ kind: 'natsu', eyeS: 1.2, blush: 1.0, blushAt: { dx: .0025, dy: -.0010, dr: 1.08 },
-  featOff: { eyeDx: .0025, browDy: .0010, mouth: .0030, mouthW: 1.18, mouthH: 1.22, brow: { color: '#4b2c1b', width: 0.0042 } } })
+// face, pass 2 (KT: trace the front view; her face is a little longer, the mouth lower under the eyes; smaller eyes).
+// Measured on the sheet's front view against the eye spacing E (centre to centre): eyes 0.48 E tall, 0.45 E wide;
+// brows 0.5 E above the eye line; mouth centre 0.5 E below it, 0.46 E wide, 0.28 E deep; chin 0.85 E below the eyes;
+// face width 1.9 E at the eyes, 1.73 E at the mouth. Pass 1 had the template jaw (chin ~0.72 E down) and the mouth
+// 0.42 E down: so a longer jaw that reaches lower to a soft round chin, and the mouth lower and a little wider.
+const JAW = [0, -.0290, .0120, .0500, .0340, .0350, .018]
+const HEAD = { cheek: JAW, midface: MIDFACE }
+const headSDF = makeHeadSDF(HEAD)
+const Face = makeFace({ kind: 'natsu', shape: HEAD, fy0: -.062, eyeS: 1.06, blush: 1.0, blushAt: { dx: .0025, dy: -.0030, dr: 1.08 },
+  featOff: { eyeDx: .0025, browDy: .0010, nose: .0010, mouth: .0070, mouthW: 1.34, mouthH: 1.28, brow: { color: '#4b2c1b', width: 0.0046 } } })
 const hairMat = makeHairMat(SKIN, HAIR, HAIR_HI, OFF, [.66, .54, .50])
 const hairInk = makeHairInk(OFF)
 const lathe = (rows, n = 48) => new THREE.LatheGeometry(rows.map(([r, y]) => new THREE.Vector2(r, y)), n)
 const curve = (pts, n) => new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(n)
 
-// ---------- hair (sheet): a rounded bob to just below the jaw, its ends curling softly under. A full fringe of soft
-// pointed locks down to the brows, parted a little left of centre, the outer locks stepping down at the temples into
-// slim side locks framing the cheeks. The ears show between the side locks and the bob.
+// ---------- hair, pass 2 (KT: follow the sheet closely; no side bangs). Traced from the sheet's front view: a side-swept
+// fringe parted high on her left. From the part a broad lock sweeps across her right brow (tip just above the brow,
+// highest at its inner end); a pointed centre lock hangs between the brows; on her left the forehead shows in an arch
+// up to the part and the hairline runs down the temple. No locks hang in front of the face: past the temples the
+// hair goes over the ears and falls behind them as a rounded bob to the shoulders, curling out a little at the ends.
 // [a0, a1, tipY, rise, bulge, slope] (azimuth a: 0 = front, -x = her right / viewer's left)
 const LOCKS = [
-  [-1.34, -.88, -.048, .016, .008, .004],   // side lock, down past the cheek
-  [-.94, -.58, .0030, .0120, .007, .0050],  // outer fringe lock, stepping down at the temple
-  [-.62, -.26, .0070, .0120, .007, -.0015],
-  [-.30, .04, .0090, .0120, .007, .0020],   // the part sits at its right edge (her left of centre)
-  [.02, .36, .0080, .0120, .007, -.0010],
-  [.32, .66, .0070, .0120, .007, .0015],
-  [.62, .94, .0030, .0120, .007, -.0050],
-  [.88, 1.34, -.048, .016, .008, -.004]]
-// where no lock reaches: the temples, then up over the ears, then the bob's hem behind them to below the jaw
-const baseY = t => { let y = .036 + (-.004 - .036) * sm(.86, 1.12, t); y += (.004 - y) * sm(1.30, 1.42, t); y += (-.064 - y) * sm(1.72, 2.05, t); return y }
+  [-1.04, -.27, -.0025, .0110, .011, .0055],  // the swept lock across her right brow
+  [-.24, .19, .0040, .0180, .010, .0010],    // the pointed centre lock
+]
+// where no lock reaches: the open forehead on her left (high under the part, down the temple), over the ears, then
+// the bob behind them to the shoulders
+const baseY = t => { let y = .033 + (.028 - .033) * sm(.30, .60, t); y += (.012 - y) * sm(.60, .86, t); y += (-.002 - y) * sm(.86, 1.10, t)
+  y += (-.080 - y) * sm(1.62, 1.95, t); return y }
 function hairGeo() {
-  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0700, .0712, .0680], HC: [0, .003, -.005], tuck: .95, fl: .12, flBack: .08, hang: .42, pole: 1.0,
-    front: .012, lip: .0024, tipPow: 1.5, tipBand: 8, level: .018, grooves: false, hug: [.75, 1.2, .0060, 1.55, 1.15] })
+  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0700, .0712, .0680], HC: [0, .003, -.005], tuck: .95, fl: .26, flBack: .18, hang: .42, pole: 1.0,
+    front: .012, lip: .0022, tipPow: 1.6, tipBand: 8, level: .018, grooves: false, hug: [.75, 1.2, .0060, 1.55, 1.15] })
   const bits = [tagAW(hel, (x, y, z) => { const wf = sm(.03, -.04, y) * sm(-.01, .035, z), ws = sm(.05, .085, Math.abs(x)) * sm(-.012, -.05, y); return ws > wf ? [x < 0 ? 0 : 1, ws] : [3, wf] })]
-  bits.push(tagAW(part(BALL, [0, -.024, -.022], [.0660, .0540, .0520]), () => [3, 0])) // back volume of the bob
+  bits.push(tagAW(part(BALL, [0, -.030, -.024], [.0680, .0560, .0540]), () => [3, 0])) // back volume of the bob
   for (const d of [-1, 1]) { // small round ears between the side lock and the bob, a rosier bowl
-    bits.push(tagAW(part(BALL, [d * .0640, -.018, .002], [.0042, .0105, .0070], [0, d * .72, d * .08], 1), () => [3, 0]))
-    bits.push(tagAW(part(BALL, [d * .0668, -.018, .0045], [.0015, .0068, .0042], [0, d * .72, d * .08], .95), () => [3, 0]))
+    bits.push(tagAW(part(BALL, [d * .0660, -.020, .002], [.0042, .0105, .0070], [0, d * .72, d * .08], 1), () => [3, 0]))
+    bits.push(tagAW(part(BALL, [d * .0688, -.020, .0045], [.0015, .0068, .0042], [0, d * .72, d * .08], .95), () => [3, 0]))
   }
   return mergeHair(bits)
 }
@@ -66,10 +72,10 @@ function puffSleeve() {
 const LIFE_OFF = q.has('still') && !q.has('life')
 export const NATSU = {
   name: 'big sister', age: 'kid', motion: NATSU_MOTION,
-  // Hana's kid body (KT: the same height as Hana); arms a touch slimmer, hands hanging by the skirt
-  body: { H: .79, head: 1.45, torso: 1.04, leg: .91, arm: 1.24, girth: 1.06, chestW: 1.05, bellyZ: .84, shX: 1.18, armA: .40,
-    armR: [1.06, 1.2, 1.3], legR: 1.10, legX: 1.0, foot: 1.15, hand: 1.15, bootW: 1.28, bootH: 1.04, bootL: 1.01,
-    anY: .036, footY: .015, soleY: .0012, cheek: CHEEK, midface: MIDFACE, midfaceFade: MID_FADE },
+  // pass 2 (KT: her height, so the dress reads longer; thinner legs): Hana's kid body with a longer torso and legs
+  body: { H: .79, head: 1.45, torso: 1.19, leg: 1.18, arm: 1.30, girth: 1.06, chestW: 1.05, bellyZ: .84, shX: 1.18, armA: .40,
+    armR: [1.06, 1.2, 1.3], legR: .86, legX: 1.0, foot: 1.15, hand: 1.15, bootW: 1.28, bootH: 1.04, bootL: 1.01,
+    anY: .036, footY: .015, soleY: .0012, cheek: JAW, midface: MIDFACE, midfaceFade: MID_FADE },
   hair: { style: 'chibi', c: HAIR },
   outfit: { type: 'dress', skin: SKIN, top: YELLOW, bottom: YELLOW, shoe: SHOE, shoeY: .028, bare: true, legHem: .18, hemY: .195, sleeve: 'short' },
   walk: { rate: 10.5, stride: .52, knee: .72, bounce: .009, smooth: true, land: .30, arm: .74, sway: .07, twist: .10, idle: 'contra' },
@@ -100,7 +106,7 @@ function batch(entries) { // one vertex-coloured cel mesh + one ink hull
 }
 
 // ---------- skirt (sheet): gathered just under the chest, a full A-line with soft folds to the knee, a stitched hem
-const skirtTop = S.bellyY + .006, skirtBottom = S.knY + .016 // the hem just above the knee (sheet: legs show between hem and socks)
+const skirtTop = S.bellyY + .006, skirtBottom = S.knY + .010 // the hem just above the knee (sheet: legs show between hem and socks)
 function skirtPoint(a, t, offset = 0) {
   const r = .066 + .036 * Math.min(t, 1.1) ** .85 + .0030 * Math.cos(a * 11) * t ** 1.3
   const y = THREE.MathUtils.lerp(skirtTop, skirtBottom, t) + .0016 * Math.cos(a * 11) * t ** 5

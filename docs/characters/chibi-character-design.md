@@ -1436,3 +1436,32 @@ Studio: `?view=charstudio&dev=chibi-drafts&char=natsu&still`. Studio only: the g
   - the sheet's bob has more visible layered ends at the back
   - its neckline frill is a little more prominent
   - its fringe wisps are finer
+
+## Natsu — pass 2 (KT: thinner legs; smaller eyes; hair closer to the sheet, no side bangs; her height so the dress looks longer; trace the front face: a little longer, the mouth lower under the eyes)
+
+Sheet / pass 2: [`ref/natsu-pass2-vs-sheet.jpg`](ref/natsu-pass2-vs-sheet.jpg). Face, sheet against the render:
+[`ref/natsu-pass2-face.jpg`](ref/natsu-pass2-face.jpg). Lineup: [`ref/natsu-hana-lineup.jpg`](ref/natsu-hana-lineup.jpg).
+
+![Natsu pass 2 face](ref/natsu-pass2-face.jpg)
+
+- **Face, traced from the sheet's front view**, measured against the eye spacing E (centre to centre):
+  - eyes 0.48 E tall; brows 0.5 E above the eye line
+  - mouth centre 0.5 E below the eye line, 0.46 E wide
+  - chin 0.85 E below the eye line
+  - Pass 1 had the template jaw (chin about 0.72 E down) and the mouth 0.42 E down.
+  - Now her own jaw `[0, -.029, .012, .050, .034, .035, .018]` reaches lower to a soft round chin; the face decal
+    covers down to `fy0 -.062`.
+  - Mouth: `mouth .007` (was .003), `mouthW 1.34`, `mouthH 1.28`. Eyes: `eyeS 1.06` (was 1.2). Blush a little lower.
+- **Hair:** the sheet's side-swept fringe, parted high on her left.
+  - A broad lock sweeps across her right brow, its tip just above the brow and highest at its inner end.
+  - A pointed centre lock hangs between the brows.
+  - On her left the forehead shows in an arch up to the part.
+  - The side bangs are gone: past the temples the hair goes over the ears and falls behind them as a bob to the
+    shoulders (hem -.080, was -.064), flaring out at the ends (`fl .26`, `flBack .18`, was .12 / .08).
+- **Height (KT: her height):** head top 0.51, level with hers in the lineup (both 374 px). The head is drawn at about
+  her head size (`CAST_SCALE.natsu` 1.127, was 1.162). The extra height is in a longer torso and longer legs
+  (`torso 1.19`, `leg 1.18`, was 1.04 / .91), so the bodice and skirt are longer. The hem sits just above the knee
+  (`knY + .010`).
+- **Legs:** thinner (`legR .86`, was 1.10); the socks follow.
+- 21 draw calls, ~91k triangles. Walk checked: no clipping.
+- Build passes. Unit tests: 549 pass; the timing test (`build time`) fails as before, unrelated.
