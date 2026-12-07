@@ -671,7 +671,8 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     if (R_.shadow) { const air = Math.max(0, st.air || 0) / (S.H * scale), k = 1 / (1 + air * 7); R_.shadow.visible = level < 2 && !(SEATED.has(st.act) && (st.actW ?? 1) > 0.3); /* seated on a bench / chair: no shadow on the grass below */ R_.shadow.position.y = 0.002 - air; R_.shadow.scale.setScalar(k) }
     if (level === 2 && !st.force) return // far: skip the per-frame posing work too
     const m = st.move, i = 1 - m, p = st.phase, s = Math.sin(p), c = Math.cos(p), t = (st.t ?? 0) + prev.current.seed, hc = S.hc
-    const bob = (W.smooth ? 1 - s * s : 1 - Math.abs(s)) * W.bounce * m, land = Math.pow(Math.abs(s), 4) * m * (W.bounce / 0.02) * (W.land ?? 1) // walk.smooth: a rounded bob (no hop corner); walk.land: footfall squash scale
+    const ms = st.stepK ?? m // optional st.stepK (her: gait.js, from real speed): stride, knee, arm swing and bob size; others: move, as before
+    const bob = (W.smooth ? 1 - s * s : 1 - Math.abs(s)) * W.bounce * Math.min(m, ms), land = Math.pow(Math.abs(s), 4) * Math.min(m, ms) * (W.bounce / 0.02) * (W.land ?? 1) // walk.smooth: a rounded bob (no hop corner); walk.land: footfall squash scale
     const bobVel = (bob - prev.current.bob) / Math.max(dt, 1e-3); prev.current.bob = bob
     const br = Math.sin(t * 2.1)
     B.root.position.y = bob; B.root.rotation.x = W.lean * m + hc * 0.12
@@ -686,15 +687,15 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     const tap = idle === 'tap' ? Math.max(0, Math.sin(t * 7)) * 0.25 * i : 0
     for (const [k, sg] of [['L', -1], ['R', 1]]) {
       const sw = sg * s, th = B['th' + k], sn = B['sh' + k + 'n'], ft = B['ft' + k], relaxed = k === 'R' && idle === 'contra' ? 1 : 0
-      th.rotation.set(sw * W.stride * m - relaxed * 0.16 * i + hc * 0.15, 0, (idle === 'contra' ? -0.07 : 0) * i)
-      const knee = Math.max(0, sg * c) * W.knee * m + 0.08 * m + relaxed * 0.3 * i + hc * 0.12
+      th.rotation.set(sw * W.stride * ms - relaxed * 0.16 * i + hc * 0.15, 0, (idle === 'contra' ? -0.07 : 0) * i)
+      const knee = Math.max(0, sg * c) * W.knee * ms + 0.08 * m + relaxed * 0.3 * i + hc * 0.12
       sn.rotation.set(knee, 0, 0)
-      ft.rotation.set(-(th.rotation.x + knee) * 0.75 + Math.max(0, -sg * c) * 0.25 * m - (k === 'R' ? tap : 0), 0, (idle === 'contra' ? 0.07 : 0) * i)
+      ft.rotation.set(-(th.rotation.x + knee) * 0.75 + Math.max(0, -sg * c) * 0.25 * ms - (k === 'R' ? tap : 0), 0, (idle === 'contra' ? 0.07 : 0) * i)
     }
     for (const [k, sg] of [['L', 1], ['R', -1]]) {
       const lag = Math.sin(p - 0.5) * sg, up = B['up' + k], fo = B['fo' + k], side = k === 'L' ? -1 : 1, h = hold[k]
       const swingAmt = h === 'umbrella' || h === 'rod' ? 0.08 : h === 'cane' ? 0.25 : h === 'basket' ? 0.3 : W.arm
-      let ux = lag * swingAmt * m + 0.05 * i, uz = side * (-0.05 * i + Math.sin(t * 1.6 + side) * 0.03 * i - 0.08 * m), fx = (W.fore ?? -0.28) - Math.max(0, -lag) * 0.55 * m * (swingAmt / 0.75) - 0.1 * i * (W.fore != null ? 0.3 : 1) /* walk.fore: optional resting forearm bend */
+      let ux = lag * swingAmt * ms + 0.05 * i, uz = side * (-0.05 * i + Math.sin(t * 1.6 + side) * 0.03 * i - 0.08 * m), fx = (W.fore ?? -0.28) - Math.max(0, -lag) * 0.55 * m * (swingAmt / 0.75) - 0.1 * i * (W.fore != null ? 0.3 : 1) /* walk.fore: optional resting forearm bend */
       if (h === 'umbrella') { ux = -0.35; fx = -1.15 } else if (h === 'rod') { ux = -0.4; fx = -0.8 } else if (h === 'basket') { fx = -1.1; uz -= side * 0.12 } else if (h === 'cane') { ux = -0.2 + Math.sin(p) * 0.1 * m; fx = -0.35 }
       if (idle === 'wave' && k === 'R') { uz = side * -2.3 * i + uz * m; fx = -0.5 - Math.sin(t * 8) * 0.35 * i; ux *= m }
       if (st.carryYarn && k === 'R') { ux = -0.42 + 0.08 * lag * m; uz = 0.08; fx = -1.2 }

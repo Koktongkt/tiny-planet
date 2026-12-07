@@ -67,6 +67,7 @@ import { CAST_SCALE } from './art/chibi/castScale.js' // how big each villager i
 import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, indoorReadyStages, fastBootOn } from './boot.js'
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase, zoomRef, zoomActive, cameraInput } from './camInput.js'
+import { stepRate, strideK, runK, speedEase } from './gait.js'
 import { ROOM } from './home/state.js'
 import { HOME, HomeLayer, HomeOverlay, setupHome } from './home/index.jsx'
 import { CAT } from './pets/catState.js'
@@ -778,7 +779,7 @@ function stepPlayer(dt) {
   if (P.marketSeat) {
     if (P.n.angleTo(P.marketSeat.n)*R > .08) P.marketSeat=null
     else if (mi.mag || P.target) leaveMarketSeat(P)
-    else { P.move=0; P.vy=0; P.h=0; return }
+    else { P.move=0; P.vy=0; P.h=0; P.gs=0; P.v=0; return }
   }
   let f = 0, turn = 0
   if (mi.mag > 0) { if (sameIntent(MV.intent, mi)) tangent(MV.fwd); else { MV.intent = { ...mi }; MV.fwd.copy(CAMH.fwd) } MV.right.crossVectors(MV.fwd, P.n).normalize()
@@ -802,19 +803,27 @@ function stepPlayer(dt) {
       P.fwd.lerp(tg.multiplyScalar(go),Math.min(1,dt*8)).normalize()
     }
   }
-  P.move += ((Math.abs(go) > 0 ? Math.max(0.35, Math.min(1, Math.abs(go))) : 0) - P.move) * Math.min(1, dt * 8)
+  // weight: the travel speed eases in a little slower than it eases out (gait.js speedEase); an action or a panel stops her dead
+  P.gs = go === 0 && (actLocked() || (gameBlocksKeys() && G.ui.panel)) ? 0 : speedEase(P.gs || 0, go, dt)
+  const mw = Math.abs(go) > 0 ? Math.max(0.35, Math.min(1, Math.abs(go))) : 0
+  P.move += (mw - P.move) * Math.min(1, dt * (mw > P.move ? 6 : 9))
   _prevN.copy(P.n)
   const mul = window.__moveMul ? window.__moveMul() : (P.spd || 1) // Stage E: energy, swift and the bicycle (walking itself stays free)
-  P.n.addScaledVector(P.fwd, go * (P.moveTrolley ? .68 : run ? 1.51 : .88) * mul / R * dt).normalize() // round6: outdoor stroll another ~10% slower (0.975/1.68 -> 0.88/1.51)
+  P.n.addScaledVector(P.fwd, P.gs * (P.moveTrolley ? .68 : run ? 1.51 : .88) * mul / R * dt).normalize() // round6: outdoor stroll another ~10% slower (0.975/1.68 -> 0.88/1.51)
   const pass = ropePass(P.n)
   for (const c of COLLIDERS) { if (pass && c.n === Zc.cliff) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
   if (!OLD_WORLD && crossesMarketFence(_prevN,P.n)) { P.n.copy(_prevN); P.target=null }
   if (resolveFence(_prevN, P.n, HOME.gatePassable, PLAYER_RADIUS) && P.target) P.target = null
-  if (!NOWATER && entersWater(_prevN,P.n)) { P.n.copy(_prevN); P.target=null; P.move=0 }
+  if (!NOWATER && entersWater(_prevN,P.n)) { P.n.copy(_prevN); P.target=null; P.move=0; P.gs=0 }
   P.moveTrolley?.(P,_prevN)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()
   const fl = floorLift(P.n); P.vy -= 7 * dt; P.h += P.vy * dt; if (P.h < fl) { if (fl - P.h < 0.12 || P.vy < 0) { P.h = fl; P.vy = 0 } } // gravity toward planet centre
-  P.phase += (go<0?-1:1)*_prevN.distanceTo(P.n)*R*(run ? 10/1.51 : 7.4/.88) // cadence follows the slower stride
+  // step cycle from her real ground speed after collisions (gait.js): pushing into a wall or fence, she stops stepping;
+  // a slow push gives shorter, fewer steps. On the bicycle the pedals keep following distance, as before.
+  const dist = _prevN.distanceTo(P.n) * R, sg = P.gs < 0 ? -1 : 1
+  P.v = (P.v || 0) + (dist / Math.max(dt, 1e-4) - (P.v || 0)) * Math.min(1, dt * 12)
+  if (window.__bike?.RIDE?.mounted) { P.phase += sg * dist * (run ? 10 / 1.51 : 7.4 / .88); P.stepK = 1; P.runK = undefined }
+  else { P.phase += sg * stepRate(P.v) * dt; P.stepK = strideK(P.v); P.runK = runK(P.v) }
 }
 const PM = { tunic: toon('#5f8fc4'), skin: toon('#f8d9bf'), hat: toon('#e9c46a'), band: toon('#d9655b'), cape: toon('#d9655b', { side: THREE.DoubleSide }), boot: toon('#6b4a3a'), eye: toon('#2e2420'), cheek: toon('#f4a3a0'), bag: toon('#b98a5a') }
 const PST = { phase: 0, move: 0, t: 0, turn: 0, dist: 0 }
@@ -868,9 +877,14 @@ function Traveller() {
     if (P.moveTrolley && !HOME.inside && !HOME.alt) { PST.act='pushCart'; PST.ownAct=true; PST.actW=1 }
     if (P.marketSeat && !HOME.inside && !HOME.alt) { PST.act='sit'; PST.ownAct=true; PST.actW=1 }
     PST.phase = P.phase; PST.move = P.move; PST.t = wind.time.value
+    PST.stepK = HOME.alt ? undefined : P.stepK; PST.runK = HOME.alt ? undefined : P.runK // gait.js: stride from her real speed (the museum keeps the old walk)
     PST.carryYarn = HOME.inside && CAT.ball.held
     if (_pp.lengthSq() > 0) PST.dist += Math.min(_pp.distanceTo(ref.current.position), 0.2); _pp.copy(ref.current.position)
-    if (_pf.lengthSq() > 0) { const a = Math.atan2(_wy.copy(_pf).cross(HOME.inside ? P.fwd : P.face).dot(P.n), _pf.dot(HOME.inside ? P.fwd : P.face)); PST.turn += (a / Math.max(dt, 1e-3) - PST.turn) * Math.min(1, dt * 10) } _pf.copy(HOME.inside ? P.fwd : P.face)
+    // turn rate (lean into turns, head-led turns). Inside, her body yaw is FI.yaw (P.fwd never moves in there, so this used
+    // to read 0 indoors); a jump of more than 1 rad in a frame is a placement (bed, chair, door), not a turn.
+    if (HOME.inside) { let a = FI.yaw == null || PST.yaw0 == null ? 0 : FI.yaw - PST.yaw0; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) > 1) a = 0; PST.yaw0 = FI.yaw; PST.turn += (a / Math.max(dt, 1e-3) - PST.turn) * Math.min(1, dt * 10) }
+    else { PST.yaw0 = null; if (_pf.lengthSq() > 0) { const a = Math.atan2(_wy.copy(_pf).cross(P.face).dot(P.n), _pf.dot(P.face)); PST.turn += (a / Math.max(dt, 1e-3) - PST.turn) * Math.min(1, dt * 10) } }
+    _pf.copy(P.face)
   }
   // While handling the trolley, place the player and axle before the arm rig samples the grips.
   const handledEarly=useRef(false)

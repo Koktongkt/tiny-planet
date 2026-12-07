@@ -72,7 +72,7 @@ Where each sound is triggered. Nothing below needs Codor's wiring; it is all hoo
 | dig | `dig`, then `relic` (only when something was found) | wraps `SC.digAt` |
 | board / alight | `bell` / `alight` (the departure whistle stays in the engine's train bus) | diffs `__scRide.riding` |
 | gift / errand delivered | `gift` (or `slip` for a disliked gift), `quest` | wraps `SB.giveGift`, `SB.deliverErrand` |
-| footsteps | `step_grass`, `step_wood` (house), `step_stone` (museum, village paths), `step_wet` (rain) | predicted from `__player.phase` (one per π) between ticks; off in orbit, panels, fishing, photo mode and on the train |
+| footsteps | recorded steps (`steps.js`): grass, house floor (`wood`), pavement (`stone`: museum, village paths); rain on grass layers the synthesized `step_wet` under the grass step; the synthesized `step_*` recipes are the fallback until the sprite decodes | one step per footfall, at stride phase π/2 + kπ (legs furthest apart), predicted from `__player.phase` between ticks; off in orbit, panels, fishing, photo mode, on the train and on the bicycle |
 
 ## Cost
 - Main thread:
@@ -90,3 +90,6 @@ Where each sound is triggered. Nothing below needs Codor's wiring; it is all hoo
 - `node --test tests/unit/audio-d.test.mjs`: the score parses, the accompaniment is chord-true, the voice load, crossfades, SFX renders and the hooks.
 - Offline renders through the real graph: `/workspace/tiny-planet-perf/audio-d/render.mjs` (dev server).
 - Live probe: `/workspace/tiny-planet-perf/audio-d/probe.mjs`.
+
+## Her footsteps (`steps.js`, `steps/footsteps.mp3`)
+KT's three recordings (grass, pavement, house floor) are continuous walks at someone else's pace (grass ~0.33 s a step, pavement ~0.5 s heel + toe, house floor ~0.55 s in boots), so they are never looped under her. `tools/footsteps.py` cleans each surface (grass: wind rumble and hiss removed; house floor: some boom removed), cuts six isolated single steps per surface and lays them out one per 0.5 s slot in a 57 KB mono sprite. At start-up `steps.js` decodes it and cuts each slice from its first sample, so mp3 encoder padding can't shift the hit. Each footfall plays one slice: no repeats in a row, ±3% pitch, a small level spread, and the left and right feet a hair apart in pitch and pan. Each surface is pitched up a little (wood ×1.14, pavement ×1.1) so it sounds like a small girl in soft shoes, not an adult in boots, and it lands harder as she speeds up. Rebuild: `python3 tools/footsteps.py GRASS.mp3 PAVEMENT.mp3 FLOOR.mp3`.

@@ -7,6 +7,7 @@ import { buildGraph } from './engine.js'
 import { zonesAt, defaultListener } from './zones.js'
 import { createSfx } from './sfx.js'
 import { hookGame } from './hooks.js'
+import { createSteps } from './steps.js'
 import { DEFAULT_SEASON } from '../systems/seasonMode.js'
 
 const KEY = 'tp-audio', MUSIC_DELAY = 3000, TICK_MS = 100
@@ -58,7 +59,7 @@ export function startAudio(opts = {}) {
   if (!ctx) try { ctx = new (window.AudioContext || window.webkitAudioContext)() } catch (e) { return (API = { setVolume() {}, setMusic() {}, setSfx() {}, mute() {}, dispose() {}, sfx() { return false } }) }
   const E = buildGraph(ctx, undefined, true), getL = opts.getListener || defaultListener, getZ = opts.getZones || zonesAt
   const market = marketAmbience(ctx, E.amb)
-  const S = createSfx(ctx, E.sfx), H = hookGame(S)
+  const S = createSfx(ctx, E.sfx); S.steps = createSteps(ctx, E.sfx); const H = hookGame(S) // S.steps: her recorded footsteps (a small sprite, fetched now)
   const D = window.__audio = { ctx, E, S, H, ticks: 0, tickMs: 0, tickMax: 0, buildMs: 0, mix: null, music: null, scene: null }
   // act.js blip(kind) asks play() first; anything else can call __tpAudio.sfx(name, { delay, vol, rate, pan })
   window.__tpAudio = { ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx: (name, o) => S.play(name, o), roofChirp: E.roofChirp }
