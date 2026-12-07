@@ -1482,7 +1482,7 @@ directly.
 | 1. Trace the sheet's front face | `node tools/face-trace.mjs image <sheet.png> --seed x,y --seed x,y --out sheet.json` | face half-width at each row (-0.2 ... 1.0 E), chin depth, mouth centre / width / depth, eye height. Seeds: a few skin pixels (both cheeks, mid-forehead). The fill stops at ink, hair, eyes and ears, so the rows are the visible face edge. |
 | 2. Fit the head shape without rendering | `node tools/face-trace.mjs model --cheek '[...]' --lumps '[[...]]' --eyeDx ...` | the same table from the head SDF (`src/art/chibi/headShape.js`, the shape the body mesh and face decal both use). A small coordinate search over the jaw and lump numbers against step 1 takes seconds. |
 | 3. Check the real render | `node tools/face-trace.mjs image face-front.png --seed ... --out render.json` and `compare sheet.json render.json --svg overlay.svg` | row-by-row differences and an overlay drawing (sheet red, render blue). The studio face shot: `angle=0&ly=0.33&zoom=2.1&fov=12&level`. |
-| 4. Fit the side too | `node tools/face-trace.mjs side <sheet-side.png> --seed x,y --E <px>` and `model ... --side` | the side profile (how far each row sits behind the face front) and the jaw underside. A front-only fit can match the sheet from the front and still read wrong from the side and 3/4 (pass 4: a receding, jowly chin). Fit front and side together. If the side flood fill leaks into the neck, read the sheet's side values off a grid by hand. |
+| 4. Fit the side too | `python3 tools/side-scan.py <png> <eyeX> <eyeY> <E px> <startX> 1` on the sheet and the render (outline scan: the front depth per row and the underside per depth, in E; the most reliable), `model ... --side` for the SDF | the side profile (how far each row sits behind the face front) and the jaw underside. A front-only fit can match the sheet from the front and still read wrong from the side and 3/4 (pass 4: a receding, jowly chin). Fit front and side together. If the side flood fill leaks into the neck, read the sheet's side values off a grid by hand. |
 
 **The shape vocabulary** (head frame; all optional, defaults keep the template):
 
@@ -1603,3 +1603,33 @@ Pass 4 (top) and pass 5 (bottom): [`ref/natsu-pass5-eyes.jpg`](ref/natsu-pass5-e
 - It stops around the middle of the eye's outer side instead of reaching the bottom (`linerDown .32` → `.06`).
 - Both ends are round: the separate-stroke liner now thins with a circular profile (`cap()` in the face shader) instead
   of a short ramp, which had left a sharp hook at the inner tip. Faces without `linerGap` are unchanged.
+
+## Natsu — pass 6 (KT: from the side, nose to chin looks totally off)
+
+Sheet, pass 5 and pass 6 from the side: [`ref/natsu-pass6-side.jpg`](ref/natsu-pass6-side.jpg). Front, 3/4 and side:
+[`ref/natsu-pass6-face.jpg`](ref/natsu-pass6-face.jpg).
+
+![Natsu side, sheet vs pass 5 vs pass 6](ref/natsu-pass6-side.jpg)
+
+- **Cause:** pass 4's side targets were read off the sheet by hand, and had the lower face receding behind the eye
+  line. A pixel scan of the sheet's outline (`tools/side-scan.py`) shows the opposite: the cheek, mouth and chin sit
+  about 0.1 E in front of the eye-line front from 0.3 to 0.7 E below the eyes, then a compact chin turns under at about
+  0.95 E. Pass 5 started receding at 0.5 E in one big arc, which read as a round ball.
+- **Lesson** (framework): measure side profiles from the outline pixels, never by eye. The render also hangs about
+  0.07 E lower under the chin than the SDF (the ink and perspective), so aim the SDF underside that much higher.
+- **Shape:**
+  - The mid-face (the nose bump in profile) moves down .009 and forward .0024 (Natsu's own copy; the template is
+    unchanged).
+  - A centre pad `[-.0515, .032, .02, .0142, .0197, .008]` fills the mouth-chin front.
+  - The jaw pair is now `[.0076, -.032, .021, .0395, .0348, .0317, .0038, .0025]`, and the cheek pads are a touch
+    higher (y -.0374).
+- **Rendered side vs sheet** (E):
+  - From 0.4 to 0.8 E below the eyes, the front is within 0.04 E of the sheet.
+  - The underside is within 0.03 E.
+  - The mouth corner now shows at the profile edge, as on the sheet.
+- **Front trace:** rows 0.2-0.8 within 0.03 E of the sheet; the chin is 0.03 E lower.
+- **Still different** (suggested next steps):
+  - The blush sits on the profile edge, which makes the cheek read puffy; on the sheet it sits about 0.5 E further
+    back.
+  - The eye reads wider from the side than the sheet's narrow oval.
+

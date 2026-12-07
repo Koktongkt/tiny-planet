@@ -32,9 +32,16 @@ const OFF = new Float32Array(12)
 // the neck): fitted to the sheet's front outline and its side profile together (tools/face-trace.mjs, side mode). The
 // jaw pair sits further forward and higher (cz .019, cy -.034) and is shallower, so the chin comes forward and round and
 // the underside runs back nearly flat to the neck instead of sagging lowest by the neck (a jowl).
-const JAW = [.0052, -.0340, .0194, .0397, .0343, .0340, .0017, .005]
-const CHEEKS = [[-.0387, .0142, .0129, .0180, .0255, .0108, .0340]] // [y, z, rx, ry, rz, k, lx]: a mirrored pair at ±lx
-const HEAD = { cheek: JAW, lumps: CHEEKS, midface: MIDFACE }
+// pass 6 (KT: from the side, nose to chin looked totally off): pass 4's side targets were read off the sheet by hand
+// and had the lower face receding. A pixel scan of the sheet's side shows the cheek, mouth and chin about .1 E in
+// front of the eye-line front from .3 to .7 E below the eyes, then a compact chin turning under at ~.95 E. So: the
+// mid-face (nose bump) moves down .009 and forward .0024, a centre pad fills the mouth-chin front, and the jaw pair
+// sits a little further forward. Side rows now within ~.04 E of the sheet; the front widths are unchanged.
+const JAW = [.0076, -.0320, .0210, .0395, .0348, .0317, .0038, .0025]
+const CHEEKS = [[-.0374, .0155, .0129, .0180, .0255, .0100, .0340], // [y, z, rx, ry, rz, k, lx]: a mirrored pair at ±lx
+  [-.0515, .0320, .0200, .0142, .0197, .0080]] // the mouth-chin front pad (centre)
+const NMID = MIDFACE.map(([y, z, ...r]) => [y - .0092, z + .0024, ...r])
+const HEAD = { cheek: JAW, lumps: CHEEKS, midface: NMID }
 const headSDF = makeHeadSDF(HEAD)
 const Face = makeFace({ kind: 'natsu', shape: HEAD, fy0: -.068, eyeS: 1.06, blush: 1.0, blushAt: { dx: .0025, dy: -.0040, dr: 1.08 },
   featOff: { eyeDx: .0025, browDy: .0010, nose: .0010, mouth: .0117, mouthW: 1.34, mouthH: 1.45, brow: { color: '#4b2c1b', width: 0.0046 },
@@ -106,7 +113,7 @@ export const NATSU = {
   // pass 2 (KT: her height, so the dress reads longer; thinner legs): Hana's kid body with a longer torso and legs
   body: { H: .79, head: 1.45, torso: 1.19, leg: 1.03, headUp: .016, neckY: -.003, headBlend: .003, /* pass 3-4: a neck shows between the chin and the collar (sheet), with a light head-neck blend so the chin keeps its ink line; the legs give the height back */ arm: 1.30, girth: 1.06, chestW: 1.05, bellyZ: .84, shX: 1.18, armA: .40,
     armR: [1.06, 1.2, 1.3], legR: .86, legX: 1.0, foot: 1.15, hand: 1.15, bootW: 1.28, bootH: 1.04, bootL: 1.01,
-    anY: .036, footY: .015, soleY: .0012, cheek: JAW, lumps: CHEEKS, midface: MIDFACE, midfaceFade: MID_FADE },
+    anY: .036, footY: .015, soleY: .0012, cheek: JAW, lumps: CHEEKS, midface: NMID, midfaceFade: MID_FADE },
   hair: { style: 'chibi', c: HAIR },
   outfit: { type: 'dress', skin: SKIN, top: YELLOW, bottom: YELLOW, shoe: SHOE, shoeY: .028, bare: true, legHem: .18, hemY: .195, sleeve: 'short' },
   walk: { rate: 10.5, stride: .52, knee: .72, bounce: .009, smooth: true, land: .30, arm: .74, sway: .07, twist: .10, idle: 'contra' },
