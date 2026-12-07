@@ -1665,3 +1665,11 @@ with `&bstep=N`. Awaiting KT's pick; the knob is removed once a step is chosen.
   `mouth .0117 → .0102`. Result, front / 3/4 / side: [`ref/natsu-pass8-face.jpg`](ref/natsu-pass8-face.jpg).
 
 ![Natsu chin ladder](ref/natsu-pass8-chin-ladder.jpg)
+
+## Natsu — pass 9 ladder (KT: continue a few steps for the nose down and the mouth up)
+
+[`ref/natsu-pass9-nose-mouth-ladder.jpg`](ref/natsu-pass9-nose-mouth-ladder.jpg): pass 8, then steps 1-4 (front).
+Each step moves the nose .0012 lower and the mouth .0015 higher. Preview a step with `&fstep=N`; the knob goes once
+KT picks.
+
+![Natsu nose and mouth ladder](ref/natsu-pass9-nose-mouth-ladder.jpg)
