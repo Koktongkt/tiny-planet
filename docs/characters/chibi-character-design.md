@@ -6,6 +6,21 @@ In-repo design reference for Tiny Planet humans in the approved Cozy Chibi style
 
 Use this when designing or implementing a human in the approved "Cozy Chibi" style (concept B). Do **not** build villagers from this document until KT asks. This is the style and implementation reference taken from her (the player).
 
+## Natsu · approved in-game character reference
+
+Momo’s older sister is the cast reference for a side-parted bob, a softly rounded child’s face, and a gathered dress. Use the turnaround for the silhouette, clothing and proportions. Use the right-hand model in the face comparison for the approved 3D contours.
+
+![Natsu’s golden full-body turnaround](ref/natsu-golden-turnaround.png)
+
+| Feature | Details to carry into future builds |
+|---|---|
+| Hair | Warm brown bob with a high part on her left. Sweep the fringe across her right brow, keep both ears readable, and give the side locks their fullest curve at lower-cheek height. The ends turn inward at the neckline. See the [approved front silhouette](ref/natsu-pass14-side-volume.jpg). |
+| Face and neck | Lifted eyes, warm tapered brows, a continuous curve from each cheek into the chin, a light jaw outline and a slim neck above the collar. See the [approved front, three-quarter and profile renders](ref/natsu-pass16-face-and-neck.jpg). |
+| Outfit | Sunny yellow puff sleeves, a small scalloped neckline and a gathered skirt. White crew socks and dark brown Mary Janes finish the silhouette. |
+| Scale and movement | Use the Natsu entry in the cast scale table when staging her beside Momo. Her stance is steady, with small gestures that read alongside his broader movements. See the [in-engine sibling animation](ref/natsu-momo-sibling-reactions.mp4). |
+
+[Character model](../../src/art/chibi/ChibiNatsu.jsx) · [Cast scale](../../src/art/chibi/castScale.js) · [Natsu’s animation poses](../../src/art/chibi/natsuActs.js)
+
 ## Character template (locked by KT, pass 12): start every new chibi here
 
 Her current build is **the template for every future chibi character**. A new character starts from this look and these
@@ -1397,8 +1412,346 @@ KT approved Momo. App.jsx now draws `ChibiMomo` (scale `CAST_SCALE.momo`) for th
 - He gets the player greeting: 'show' or 'boo' when she comes close, like Hana and Hoshino.
 - `?at=momo` (with `&momoD=` for distance) puts her beside him wherever he is. Add `&momoTrip` to find him in the
   square.
-- His big sister still uses the old villager design.
+- His big sister uses the Natsu model. During his visits she browses beside the bread, seedlings and noodles, turning back to him between gestures. Momo keeps his shopkeeper conversation.
+- Near the tree or well, Natsu reaches when a toss goes wrong, occasionally copies one hop after his landing, and bends down for an acorn or bug discovery. The cues come from his animated gesture, so a successful catch does not trigger a rescue.
+- Character studio: `?view=charstudio&dev=chibi-drafts&cast=siblings&life&angle=0&ly=.24&zoom=.78` repeats the three sibling reactions together.
 
 In the game, playing by the well on a square trip: [`ref/momo-in-game-square.png`](ref/momo-in-game-square.png).
 
 ![Momo in the game](ref/momo-in-game-square.png)
+
+## Natsu (Momo's big sister) — draft pass 1 (awaiting KT review)
+
+Golden reference: [`ref/natsu-golden-turnaround.png`](ref/natsu-golden-turnaround.png). Sheet against the render:
+[`ref/natsu-draft1-vs-sheet.jpg`](ref/natsu-draft1-vs-sheet.jpg); standing with her, Hana and Momo:
+[`ref/natsu-hana-lineup.jpg`](ref/natsu-hana-lineup.jpg) (`?view=charstudio&dev=chibi-drafts&cast=natsu`).
+Studio: `?view=charstudio&dev=chibi-drafts&char=natsu&still`. Studio only: the game still draws the old `big sister`.
+
+![Natsu draft 1 vs sheet](ref/natsu-draft1-vs-sheet.jpg)
+
+- Code: `src/art/chibi/ChibiNatsu.jsx`, `NATSU_MOTION` in `motion.js` (shared fidgets without the satchel ones,
+  `lively 1.05`), `CAST_SCALE.natsu = 1.162`.
+- **Height (KT: the same as Hana):** her hair top is level with the top of Hana's hat in the lineup (both 354 px), so
+  her head top is 0.48. She has Hana's kid body (`H .79, head 1.45, torso 1.04, leg .91`); at Hana's scale (1.093) her
+  hair top stood 6% lower than Hana's hat top.
+- **Face:** the shared face (`makeFace({ kind: 'natsu' })`). Her resting `happy` face is the open smile with a tongue,
+  as on the sheet (the same branch as Momo and Daikichi). Eyes 1.2, short soft brown brows, rosy blush.
+- **Hair:** warm brown (`#6a3f22`, sheen `#8d5a35`), from the shared helmet builder. A full fringe of six soft pointed
+  locks down to the brows, parted just left of centre. Slim side locks frame the cheeks. A rounded bob to below the jaw
+  with a slight curl-out (`fl .12`, `flBack .08`) and a back volume ellipsoid. Small ears show between the side locks
+  and the bob.
+- **Dress:** the `dress` painter in sunny yellow (`#f6bb35`) for the bodice. The skirt is a separate gathered A-line
+  (11 soft folds) from just under the chest to just above the knee, with a deeper-yellow stitched line above the hem
+  and gather tucks under the waist seam. Puff sleeves gathered into a narrow band. A ruffled neckline of 26 scallops,
+  no ink (as with Hana's collar).
+- **Legs:** white crew socks halfway up the shin with a turned cuff; brown Mary Janes (`#7a4426`) with a dark strap
+  and a small button.
+- Studio: 21 draw calls, ~94k triangles at res 72. Walk (`pose=walk&freeze=1.2`) checked from 3/4 and the side: no
+  clipping. The build passes; the unit tests pass except the `build time` timing test, which also fails without
+  these changes on this machine.
+- **Still differs from the sheet:**
+  - the sheet's bob has more visible layered ends at the back
+  - its neckline frill is a little more prominent
+  - its fringe wisps are finer
+
+## Natsu — pass 2 (KT: thinner legs; smaller eyes; hair closer to the sheet, no side bangs; her height so the dress looks longer; trace the front face: a little longer, the mouth lower under the eyes)
+
+Sheet / pass 2: [`ref/natsu-pass2-vs-sheet.jpg`](ref/natsu-pass2-vs-sheet.jpg). Face, sheet against the render:
+[`ref/natsu-pass2-face.jpg`](ref/natsu-pass2-face.jpg). Lineup: [`ref/natsu-hana-lineup.jpg`](ref/natsu-hana-lineup.jpg).
+
+![Natsu pass 2 face](ref/natsu-pass2-face.jpg)
+
+- **Face, traced from the sheet's front view**, measured against the eye spacing E (centre to centre):
+  - eyes 0.48 E tall; brows 0.5 E above the eye line
+  - mouth centre 0.5 E below the eye line, 0.46 E wide
+  - chin 0.85 E below the eye line
+  - Pass 1 had the template jaw (chin about 0.72 E down) and the mouth 0.42 E down.
+  - Now her own jaw `[0, -.029, .012, .050, .034, .035, .018]` reaches lower to a soft round chin; the face decal
+    covers down to `fy0 -.062`.
+  - Mouth: `mouth .007` (was .003), `mouthW 1.34`, `mouthH 1.28`. Eyes: `eyeS 1.06` (was 1.2). Blush a little lower.
+- **Hair:** the sheet's side-swept fringe, parted high on her left.
+  - A broad lock sweeps across her right brow, its tip just above the brow and highest at its inner end.
+  - A pointed centre lock hangs between the brows.
+  - On her left the forehead shows in an arch up to the part.
+  - The side bangs are gone: past the temples the hair goes over the ears and falls behind them as a bob to the
+    shoulders (hem -.080, was -.064), flaring out at the ends (`fl .26`, `flBack .18`, was .12 / .08).
+- **Height (KT: her height):** head top 0.51, level with hers in the lineup (both 374 px). The head is drawn at about
+  her head size (`CAST_SCALE.natsu` 1.127, was 1.162). The extra height is in a longer torso and longer legs
+  (`torso 1.19`, `leg 1.18`, was 1.04 / .91), so the bodice and skirt are longer. The hem sits just above the knee
+  (`knY + .010`).
+- **Legs:** thinner (`legR .86`, was 1.10); the socks follow.
+- 21 draw calls, ~91k triangles. Walk checked: no clipping.
+- Build and all 550 unit tests pass.
+
+## Face tracing framework (KT: face shaping took the most retries; measure, then fit)
+
+Use this for every new face, before showing KT anything. It replaces "look, nudge, re-render" with numbers. Natsu's
+pass 3 below is the worked example.
+
+**Units.** Measure everything in E, the distance between the eye centres, with rows counted in E below the eye line.
+E survives any image size, crop or zoom, so a concept sheet, a studio render and the head SDF can be compared
+directly.
+
+**Tool:** `tools/face-trace.mjs` (node; uses `sharp`).
+
+| step | command | what you get |
+|---|---|---|
+| 1. Trace the sheet's front face | `node tools/face-trace.mjs image <sheet.png> --seed x,y --seed x,y --out sheet.json` | face half-width at each row (-0.2 ... 1.0 E), chin depth, mouth centre / width / depth, eye height. Seeds: a few skin pixels (both cheeks, mid-forehead). The fill stops at ink, hair, eyes and ears, so the rows are the visible face edge. |
+| 2. Fit the head shape without rendering | `node tools/face-trace.mjs model --cheek '[...]' --lumps '[[...]]' --eyeDx ...` | the same table from the head SDF (`src/art/chibi/headShape.js`, the shape the body mesh and face decal both use). A small coordinate search over the jaw and lump numbers against step 1 takes seconds. |
+| 3. Check the real render | `node tools/face-trace.mjs image face-front.png --seed ... --out render.json` and `compare sheet.json render.json --svg overlay.svg` | row-by-row differences and an overlay drawing (sheet red, render blue). The studio face shot: `angle=0&ly=0.33&zoom=2.1&fov=12&level`. |
+| 4. Fit the side too | `python3 tools/side-scan.py <png> <eyeX> <eyeY> <E px> <startX> 1` on the sheet and the render (outline scan: the front depth per row and the underside per depth, in E; the most reliable), `model ... --side` for the SDF | the side profile (how far each row sits behind the face front) and the jaw underside. A front-only fit can match the sheet from the front and still read wrong from the side and 3/4 (pass 4: a receding, jowly chin). Fit front and side together. If the side flood fill leaks into the neck, read the sheet's side values off a grid by hand. |
+
+**The shape vocabulary** (head frame; all optional, defaults keep the template):
+
+- **Jaw pair** `cheek [cx, cy, cz, rx, ry, rz, k, jh]`: two ellipsoids at ±cx. `jh` stretches them up for straight,
+  full sides with a round bottom. Wider `cx` gives a broader, rounder chin. Lower `cy` and bigger `ry` give a longer face.
+- **Lumps** `[[y, z, rx, ry, rz, k, lx]]`: soft pads. `lx` makes a mirrored pair, for example cheeks that come out a
+  little halfway below the eyes.
+- **Features** (`makeFace` `featOff`):
+  - `mouth`: drop, head units; 0.0052 is 0.1 E at the template spacing
+  - `mouthW`, `mouthH`: mouth width and depth
+  - `eyeDx`: eye spacing
+  - `eyeS`: eye size
+  - `browDy`: brow height
+- **Decal reach:** set `fy0` low enough for a long chin.
+- **Body:** pass the same `cheek` / `lumps` in `cfg.body`, so the mesh and the face decal agree.
+
+**Rules learned:**
+
+1. Fit rows from about 0.2 E below the eyes down to the chin. Above that, the sideburns, the fringe and the ears set
+   the visible edge, so shape the hair there, not the skull.
+2. The render reads a little wider and lower than the SDF (ink and perspective; on Natsu about x1.07 wide and x1.03
+   low). Measure the ratio once on a render of the current shape and fit the SDF to `sheet / ratio`.
+3. Check the chin against the clothes. A collar or shoulder covering the chin reads as a short face (the trace shows a
+   flat cut). Use `body.headUp` to show the sheet's neck, and give the height back in the legs.
+4. Ears: trace where they sit (top, height, how far out past the face edge, in E). Sink their inner side into the
+   cheek and turn their face forward if the sheet shows the inner line from the front.
+5. A brand-new mesh that won't show up: check its bounding sphere (`computeBoundingSphere()` after building it) and
+   any `//` comment left inside a one-line chain.
+6. Check the underside from the side: it should run back nearly flat from the chin to the neck. If it sags lowest
+   near the neck (a jowl), move the jaw pair forward (`cz` up) and make it shallower (`rz`, `jh` down).
+7. Keep a clear chin-neck line. `body.headBlend` (default .012) is the smooth blend between head and neck; a small
+   value (.003) keeps the chin's ink line. Then show a little neck with `headUp` / `neckY`, and keep any hair volume
+   (the back of a bob) behind the neck, or it shades the underside of the chin.
+8. The trace finds the eyes as the largest dark blobs. A liner that touches the eye merges into the blob and moves the
+   eye centres (E) outward. Compare like with like: the sheet's liner is separate, so the render's should be too.
+9. After the face matches, run the turnaround, the lineup height and the walk as usual.
+
+## Natsu — pass 3 (KT: trace the face shape closely, not one smooth line: the cheeks come out a little halfway below the eyes; sideburns first; ears joined to the face with a slight C; a framework for future faces)
+
+Sheet, front, 3/4 and side: [`ref/natsu-pass3-face.jpg`](ref/natsu-pass3-face.jpg). The trace overlay (sheet red, render
+blue): [`ref/natsu-pass3-face-trace.png`](ref/natsu-pass3-face-trace.png). Turnaround and walk:
+[`ref/natsu-pass3-turnaround.jpg`](ref/natsu-pass3-turnaround.jpg).
+
+![Natsu pass 3 face](ref/natsu-pass3-face.jpg)
+
+- **Framework:** `tools/face-trace.mjs` and the section above. The head SDF moved into `src/art/chibi/headShape.js`
+  (plain JS), which `castFace.jsx` re-exports, so nothing else changed. A unit test keeps its eye and mouth constants
+  in step with the face painter.
+- **Sideburns:** from the temple the hair comes down beside the face, in front of the ear, to just below the ear's top
+  (edge -.031). Over the ear it sits on the ear's top (-.021), and behind the ear the bob falls.
+- **Ears:**
+  - Traced on the sheet: the top is level with the bottom of the eyes, 0.49 E tall, standing 0.35 E out past the face.
+  - Now centred at y -.0345 (was -.020), with the inner side sunk into the cheek, so the ear reads as one piece with
+    the face.
+  - The flat face is turned forward (`EAR_B .95`), so the front view sees into the ear.
+  - A fine ink C opens toward the face, plus a rosier bowl. The C is its own mesh, drawn with the hair shader and no
+    ink hull (the hull would thicken it).
+- **Face shape** (rendered half-widths in E, sheet / pass 2 / pass 3):
+
+| E below eyes | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | chin |
+|---|---|---|---|---|---|---|---|---|
+| sheet | .999 | .971 | .971 | .944 | .890 | .809 | .646 | .941 |
+| pass 2 (SDF) | 1.046 | 1.008 | .958 | .885 | .786 | .645 | .420 | .866 |
+| pass 3 (render) | 1.000 | .986 | .972 | .944 | .903 | .807 | .654 | .936 |
+
+  - Pass 2 tapered into a V from the eyes down.
+  - Now a slimmer mirrored jaw pair `[.0022, -.029, .012, .0474, .038, .035, .0066, .008]`, plus a pair of cheek pads
+    `lumps [[-.040, .016, .0129, .017, .026, .0092, .034]]`. The sides stay full to halfway down, come out a little at
+    the cheeks, then round into the chin.
+  - `body.headUp .005` shows a short neck, so the collar no longer hides the chin. The legs gave the height back
+    (`leg 1.13`), so her head top still matches hers (374 px in the lineup).
+- **Mouth:** centre 0.598 E below the eyes (sheet 0.584), 0.448 E wide (sheet 0.448); `mouth .0117`, `mouthH 1.45`.
+  Eyes 0.49 E tall (sheet 0.50).
+- 22 draw calls (the ear C adds one), ~92k triangles. Walk checked. The build and the unit tests pass.
+
+## Natsu — pass 4 (KT: from the side and 3/4 the face looked odd; a rounder chin flowing from the jaw and clearly apart from the neck; a much smaller white highlight in the eyes; the black liner separate from the eye and running further down around it)
+
+Front, 3/4 and side: [`ref/natsu-pass4-face.jpg`](ref/natsu-pass4-face.jpg). Eyes:
+[`ref/natsu-pass4-eyes.jpg`](ref/natsu-pass4-eyes.jpg). Trace overlay (sheet red, render blue):
+[`ref/natsu-pass4-face-trace.png`](ref/natsu-pass4-face-trace.png). Turnaround:
+[`ref/natsu-pass4-turnaround.jpg`](ref/natsu-pass4-turnaround.jpg).
+
+![Natsu pass 4 face](ref/natsu-pass4-face.jpg)
+
+- **Why it looked odd:** pass 3 was fitted from the front only. From the side its chin receded and the underside sagged
+  lowest near the neck (a jowl), and the head blended smoothly into the neck with no line under the chin.
+- **Framework:** a `side` mode in `tools/face-trace.mjs` (and `model --side`), and a joint front + side fit. New rules
+  6-8 in the framework section.
+- **Jaw:** the pair now sits further forward and higher, and is shallower:
+  - `cheek [.0052, -.034, .0194, .0397, .0343, .034, .0017, .005]`
+  - `lumps [[-.0387, .0142, .0129, .018, .0255, .0108, .034]]`
+  - From the side the chin comes forward and round, and the underside runs back nearly flat to the neck.
+- **Neck:**
+  - `body.headBlend .003` (a new optional hook in `GhibliPerson.jsx`; the default .012 keeps everyone else
+    unchanged), so the chin keeps its ink line.
+  - `headUp .016` and `neckY -.003` show a short neck. The neck frill moved onto the neckline.
+  - The bob's back volume moved back behind the neck; its front had been shading under the chin.
+  - The legs gave the height back (`leg 1.03`). The lineup head top matches hers (375 px each).
+- **Eyes** (new optional `featOff` fields in `castFace.jsx`; the defaults keep every other face the same):
+  - `glint .48`: a much smaller white highlight.
+  - `linerGap .07`: the liner is lifted off the eye with a thin skin gap.
+  - `linerDown .32`: the liner runs further down the outside of the eye.
+- **Front trace** (rendered, in E; sheet / pass 4):
+  - Rows 0.2-0.8: within 0.02 E of the sheet.
+  - The chin is rounder and sits 0.05 E lower (0.99 vs 0.94). The rounder bottom is the change KT asked for.
+  - Mouth 0.61 E below the eyes (sheet 0.58), 0.47 E wide (sheet 0.45).
+- The build passes. The unit tests pass, except the existing timing test, which is flaky under load.
+
+
+## Natsu — pass 5 (KT: the liner runs too far below the eyes; round its sharp tip; the white should touch the iris and the liner)
+
+Pass 4 (top) and pass 5 (bottom): [`ref/natsu-pass5-eyes.jpg`](ref/natsu-pass5-eyes.jpg).
+
+![Natsu eyes pass 4 vs pass 5](ref/natsu-pass5-eyes.jpg)
+
+- The liner now sits right on the white, with no skin gap (`linerGap .07` → `.001`; any non-zero value keeps the
+  separate-stroke style).
+- It stops around the middle of the eye's outer side instead of reaching the bottom (`linerDown .32` → `.06`).
+- Both ends are round: the separate-stroke liner now thins with a circular profile (`cap()` in the face shader) instead
+  of a short ramp, which had left a sharp hook at the inner tip. Faces without `linerGap` are unchanged.
+
+## Natsu — pass 6 (KT: from the side, nose to chin looks totally off)
+
+Sheet, pass 5 and pass 6 from the side: [`ref/natsu-pass6-side.jpg`](ref/natsu-pass6-side.jpg). Front, 3/4 and side:
+[`ref/natsu-pass6-face.jpg`](ref/natsu-pass6-face.jpg).
+
+![Natsu side, sheet vs pass 5 vs pass 6](ref/natsu-pass6-side.jpg)
+
+- **Cause:** pass 4's side targets were read off the sheet by hand, and had the lower face receding behind the eye
+  line. A pixel scan of the sheet's outline (`tools/side-scan.py`) shows the opposite: the cheek, mouth and chin sit
+  about 0.1 E in front of the eye-line front from 0.3 to 0.7 E below the eyes, then a compact chin turns under at about
+  0.95 E. Pass 5 started receding at 0.5 E in one big arc, which read as a round ball.
+- **Lesson** (framework): measure side profiles from the outline pixels, never by eye. The render also hangs about
+  0.07 E lower under the chin than the SDF (the ink and perspective), so aim the SDF underside that much higher.
+- **Shape:**
+  - The mid-face (the nose bump in profile) moves down .009 and forward .0024 (Natsu's own copy; the template is
+    unchanged).
+  - A centre pad `[-.0515, .032, .02, .0142, .0197, .008]` fills the mouth-chin front.
+  - The jaw pair is now `[.0076, -.032, .021, .0395, .0348, .0317, .0038, .0025]`, and the cheek pads are a touch
+    higher (y -.0374).
+- **Rendered side vs sheet** (E):
+  - From 0.4 to 0.8 E below the eyes, the front is within 0.04 E of the sheet.
+  - The underside is within 0.03 E.
+  - The mouth corner now shows at the profile edge, as on the sheet.
+- **Front trace:** rows 0.2-0.8 within 0.03 E of the sheet; the chin is 0.03 E lower.
+- **Still different** (suggested next steps):
+  - The blush sits on the profile edge, which makes the cheek read puffy; on the sheet it sits about 0.5 E further
+    back.
+  - The eye reads wider from the side than the sheet's narrow oval.
+
+
+## Natsu — pass 7 ladder (KT: the lower face is too far forward, the mouth bulges out downwards from the side; move the bulge up and reduce it step by step)
+
+[`ref/natsu-pass7-ladder.jpg`](ref/natsu-pass7-ladder.jpg): pass 6, then steps 1-4 (top: side, bottom: 3/4). Each step
+raises the mouth-chin pad .0015 and pulls it back .0015, and raises the mid-face .0012. Preview any step in the studio
+with `&bstep=N`. Awaiting KT's pick; the knob is removed once a step is chosen.
+
+![Natsu bulge ladder](ref/natsu-pass7-ladder.jpg)
+
+**KT picked step 4** (pass 7, now baked in: the pad `[-.0455, .026, ...]`, the mid-face down .0044 and forward .0008).
+
+## Natsu — pass 8 ladder (KT: the lowest point of the face from the side is too sharp; smooth it upwards)
+
+[`ref/natsu-pass8-chin-ladder.jpg`](ref/natsu-pass8-chin-ladder.jpg): pass 7, then chin steps 1-4 (top: side, bottom:
+3/4).
+
+- **Cause:** the jaw pair blended into the rest of the head with a tiny blend radius (k .0038). Where the front of the
+  chin turned under, that left a tight corner.
+- **Each step:**
+  - softens that blend (k +.003)
+  - lifts the jaw .0006 and shortens it .0006
+  - moves it back .0004
+  
+  So the corner becomes a rounder arc that sits a little higher.
+- **Rejected first try:** trimming the jaw's depth so the underside curved up toward the neck. That was the wrong
+  spot: KT meant the lowest point at the front.
+- KT picked chin step 4 (front view check: [`ref/natsu-pass8-chin-front.jpg`](ref/natsu-pass8-chin-front.jpg)); the
+  knob is removed. Jaw now `[.0076, -.0296, .0194, .0395, .0324, .0317, .0158, .0025]`.
+- With it, KT asked for the nose a little lower and the mouth a little higher: `featOff.nose .0010 → .0022`,
+  `mouth .0117 → .0102`. Result, front / 3/4 / side: [`ref/natsu-pass8-face.jpg`](ref/natsu-pass8-face.jpg).
+
+![Natsu chin ladder](ref/natsu-pass8-chin-ladder.jpg)
+
+## Natsu — pass 9 ladder (KT: continue a few steps for the nose down and the mouth up)
+
+[`ref/natsu-pass9-nose-mouth-ladder.jpg`](ref/natsu-pass9-nose-mouth-ladder.jpg): pass 8, then steps 1-4 (front).
+Each step moves the nose .0012 lower and the mouth .0015 higher. Preview a step with `&fstep=N`; the knob goes once
+KT picks.
+
+![Natsu nose and mouth ladder](ref/natsu-pass9-nose-mouth-ladder.jpg)
+
+**KT picked step 2** (pass 9, baked in): `featOff.nose .0046`, `mouth .0072`.
+
+## Natsu — pass 10 ladder (KT: reduce the face width overall, a few steps)
+
+[`ref/natsu-pass10-width-ladder.jpg`](ref/natsu-pass10-width-ladder.jpg): pass 9, then steps 1-4 (top: front, bottom:
+3/4).
+
+- **Each step** narrows the whole head 2.5% sideways, keeping proportions: the skull (`headS` x), the jaw pair and the
+  cheek and chin pads, the hair shell (`RH` x), the ears' position and the eye spacing.
+- **Not changed:** height and depth. At step 4 the blush starts to tuck behind the hair edge in 3/4.
+- Preview a step with `&wstep=N`; the knob goes once KT picks.
+
+![Natsu face width ladder](ref/natsu-pass10-width-ladder.jpg)
+
+**KT picked width step 3** (pass 10, baked in: `WS .925`).
+
+## Natsu — pass 11 ladder (KT: refine her hair further)
+
+[`ref/natsu-pass11-hair-ladder.jpg`](ref/natsu-pass11-hair-ladder.jpg): the sheet, pass 10, then steps 1-4 (front, 3/4,
+side, back).
+
+- **Compared with the sheet**, the bob was:
+  - too short (ending at the chin; the sheet's falls to the neck and shoulders)
+  - round, tucking under (the sheet is an A-line, straight down the sides and flaring out at the ends)
+  - ball-shaped at the back
+- **The ladder goes evenly from pass 10 to:**
+  - the back hem lower (`baseY` -.080 → -.095), starting its drop sooner behind the ears
+  - less tuck (.95 → .6)
+  - more flare (`fl` .26 → .36, `flBack` .18 → .30)
+  - straighter hang (.42 → .15)
+  - the back-volume ball lower and longer
+- **Not yet done:** the sheet's separated end clumps and highlight dashes.
+- **Rejected by KT:** the length was already right; KT meant the details (the fringe through to the back hair). The
+  knob is removed and the shape is back to pass 10.
+
+![Natsu hair ladder](ref/natsu-pass11-hair-ladder.jpg)
+
+## Natsu — pass 12 (KT: the length is good; refine the hair details, from the fringe to the back)
+
+Sheet, pass 10 and pass 12 (front, 3/4, side, back): [`ref/natsu-pass12-hair.jpg`](ref/natsu-pass12-hair.jpg).
+
+![Natsu hair pass 12](ref/natsu-pass12-hair.jpg)
+
+- **Fringe:**
+  - The broad swept lock is split into two thinner pointed locks, with a small V of forehead between them. The outer
+    one runs longer, its tip near the eye's top.
+  - The pointed centre lock is kept, and the open forehead arch up to the part.
+  - A first try split it into four even locks; it read as a straight-cut bowl fringe and lost the sweep.
+- **Highlights:** the smooth band is broken into soft dashes round the crown, as on the sheet. New opt-in
+  `makeHairMat(..., dashes)`; Natsu uses 22.
+- **Strands:** lock grooves are on, and run round the back too. New opt-in `helmetGeo({ grooveAll })`.
+- **Back hem:** a row of shallow clumps with notches between them, at the same length (8 locks behind the ears, tip
+  -.0835, rise .0105). The back-volume ball is raised a little (y -.027, ry .050) so its bottom no longer hides the
+  notches.
+- All new options default off; her and the other characters are unchanged.
+- **Still lighter than the sheet:** the strand lines inside the hair and the clump separation at the sides.
+
+## Natsu — pass 13 (side-parted bob)
+
+![Golden turnaround and six character studio views](ref/natsu-pass13-hair.jpg)
+
+Natsu's draft builds the fringe and back as a single surface. The forehead opens at her left part, with the longer sweep over her right brow. Behind the ears, the lower locks widen before turning inward at the neckline. Each lock has its own width, and the grooves fade toward the crown. The hair uses a thinner outline to keep the short fringe tips legible.
+
+Review in the character studio with `?view=charstudio&dev=chibi-drafts&char=natsu&still`.

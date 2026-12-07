@@ -8,11 +8,9 @@ import { CEL_U, cel } from '../../GhibliPerson.jsx'
 import { approach } from './lifeCore.js'
 import { EXCITED_ACTS } from './life.js'
 import { T, q } from '../../common.jsx'
+import { HR, CHEEK, MIDFACE, MID_FADE, makeHeadSDF, headSDF } from './headShape.js'
+export { HR, CHEEK, MIDFACE, MID_FADE, makeHeadSDF, headSDF }
 
-export const HR = [0.068 / 1.17, 0.0584 / 1.17, 0.0648 / 1.17]
-export const CHEEK = [0, -0.026, 0.012, 0.05, 0.0295, 0.035, 0.016]
-export const MIDFACE = [[-0.0278, 0.0397, 0.02, 0.0058, 0.014, 0.0012, 0.001], [-0.0345, 0.0303, 0.03, 0.0162, 0.0243, 0.0055]]
-export const MID_FADE = 0
 const FX = 0.052, FY0_DEF = -0.047, FY1_DEF = 0.019 // decal region; a face can reach higher (makeFace fy1) for marks up the forehead, or lower (fy0) for a mouth under a mustache
 export const FACES = ['happy', 'blink', 'sleepy', 'excited', 'focus', 'laugh']
 const CELL = { happy: 0, blink: 0, focus: 1, sleepy: 2, excited: 3, yawn: 3, tired: 1, hungry: 2, laugh: 3 } // laugh: the excited cell with the eyes squeezed into ^ (L.arc)
@@ -67,6 +65,21 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
         g.quadraticCurveTo(x(0.024), Y(y + 0.0006), x(0.016), Y(y - 0.0007))
         g.closePath(); g.fill()
       }
+    } else if (kind === 'natsu') {
+      // A softly rounded inner brow rises into a shallow arch and tapers to a fine tail.
+      g.fillStyle = BROW
+      for (const side of [-1, 1]) {
+        const x = offset => X(side * (EYE.x + eDx + offset))
+        const inner = by - (name === 'focus' ? .0015 : .0009)
+        g.beginPath()
+        g.moveTo(x(-.0090), Y(inner))
+        g.bezierCurveTo(x(-.0084), Y(by + arc), x(-.0010), Y(by + arc + .0019), x(.0025), Y(by + arc + .0011))
+        g.quadraticCurveTo(x(.0070), Y(by + arc * .62), x(.0100), Y(by - .0016))
+        g.quadraticCurveTo(x(.0010), Y(by + arc * .65), x(-.0068), Y(inner - .0012))
+        g.quadraticCurveTo(x(-.0093), Y(inner - .0018), x(-.0090), Y(inner))
+        g.closePath()
+        g.fill()
+      }
     } else if (gonta) { g.strokeStyle = BROW; g.lineWidth = 0.0064 * s
       for (const sd of [-1, 1]) { const y0 = by - 0.0016 + (name === 'focus' ? -0.0004 : 0) // a thick arch, the inner end blunt and the outer end tapering
         g.beginPath(); g.moveTo(X(sd * 0.0148), Y(y0 - 0.0004)); g.quadraticCurveTo(X(sd * 0.0240), Y(y0 + arc + 0.0012), X(sd * 0.0336), Y(y0 - 0.0010)); g.stroke() }
@@ -97,7 +110,7 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
       } else { g.fillStyle = 'rgba(232,148,128,.9)'; g.beginPath(); el(X(0), Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10 - nDy), 0.0017 * s, 0.0011 * s); g.fill() }
     }
     const my = -0.0351 + FDY + 0.0008 * FT - 0.0014 * F10 - mDy + (gonta ? -0.0065 : 0)
-    if (name === 'excited' || ((kind === 'daikichi' || kind === 'momo') && name === 'happy')) { const mouth = () => { g.beginPath(); g.moveTo(X(-0.0088 * mW), Y(my + 0.0032)); g.quadraticCurveTo(X(0), Y(my + 0.0042), X(0.0088 * mW), Y(my + 0.0032)); g.bezierCurveTo(X(0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0088 * mW), Y(my + 0.0032)); g.closePath() } // mH: depth scale (open-mouth height)
+    if (name === 'excited' || ((kind === 'daikichi' || kind === 'momo' || kind === 'natsu') && name === 'happy')) { const mouth = () => { g.beginPath(); g.moveTo(X(-0.0088 * mW), Y(my + 0.0032)); g.quadraticCurveTo(X(0), Y(my + 0.0042), X(0.0088 * mW), Y(my + 0.0032)); g.bezierCurveTo(X(0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0088 * mW), Y(my + 0.0032)); g.closePath() } // mH: depth scale (open-mouth height)
       mouth(); g.fillStyle = '#a3403a'; g.fill(); g.save(); g.clip(); g.fillStyle = '#ef8076'; g.beginPath(); el(X(0), Y(my + 0.0032 - 0.0098 * mH), 0.0062 * s, 0.0036 * s * mH); g.fill(); g.restore()
       mouth(); g.strokeStyle = '#7a2a24'; g.lineWidth = 0.0011 * s; g.stroke()
       if (kind === 'hoshino') { g.strokeStyle = 'rgba(150,88,65,0.42)'; g.lineWidth = 0.0007 * s
@@ -125,11 +138,14 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
 
 // BL: blush placement, DY: every feature this much lower (head frame), EDX: eyes further apart (Fuku), EDY: eyes higher (Kiko),
 // HL2: a small second catchlight low in the iris (0 = off), LD (featOff.linerDown): carry the outer liner further down the
-// outside of the eye (0 = the template), GL (featOff.glint): size of the white highlight dot (1 = the template)
-const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, EDY = 0, HL2 = 0, LD = 0, GL = 1) =>
+// outside of the eye (0 = the template), GL (featOff.glint): size of the white highlight dot (1 = the template),
+// LG (featOff.linerGap): draw the liner as a separate thick stroke with round ends, lifted off the eye by this many eye
+// heights (0 = the template, a stroke centred on the eye edge)
+const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, EDY = 0, HL2 = 0, LD = 0, GL = 1, LG = 0) =>
  `uniform sampler2D map; uniform float uCellA, uCellB, uMix, uOpen, uSquint, uBlush, uBig, uLash, uArc; uniform vec2 uGaze; uniform vec3 uLight, uAmb; varying vec2 vUv;
   vec4 cellTex(float k, vec2 u){ vec2 cl = vec2(mod(k, 2.), floor(k*.5)); return texture2D(map, vec2((cl.x + u.x)*.5, (1. - cl.y + u.y)*.5)); }
   float cov(float d){ return clamp(.5 - d/max(fwidth(d), 1e-7), 0., 1.); }
+  float cap(float t){ t = 1. - clamp(t, 0., 1.); return sqrt(1. - t*t); } // a round stroke end
   float eSD(vec2 d, vec2 R){ vec2 q = d/R; float k = max(length(q), 1e-5); return (k - 1.)/max(length(q/(R*k)), 1e-5); }
   void over(inout vec4 c, vec3 col, float a){ c.rgb = col*a + c.rgb*(1. - a); c.a = a + c.a*(1. - a); }
   void eye(inout vec4 c, vec2 p, float sd){
@@ -150,9 +166,9 @@ const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, EDY =
       over(e, vec3(1.), aS*cov(length(p - I0 - vec2(.3*IR.x, .36*IR.y)) - R.x*${f5(.34 * GL)}));
 ${HL2 ? `      over(e, vec3(1.), ${f5(HL2)}*aI*cov(length(p - I0 - vec2(-.34*IR.x, -.46*IR.y)) - R.x*.14));\n` : ''}      over(e, ${lin('#3a221a')}, .28*cov(abs(dS) - .00025)*cov(yb - p.y));
       vec2 q = vec2(-sd*d.x/Rs.x, -d.y/Rs.y); float th = atan(q.y, q.x); if (th > -.35) th -= 6.2831853;
-      float u = (th + .35)/(-3.14159265 - .1), W = R.y*.2;
-      float w = W*smoothstep(0., .16, u)*(1. - smoothstep(${f5(.6 + LD * .6)}, ${f5(1 + LD)}, u))*(.78 + .32*smoothstep(.25, .62, u));
-      if (u > 0. && u < ${f5(1 + LD)}) over(e, ${lin('#1e1410')}, cov(dS - .35*w)*cov(-.65*w - dS));
+      float u = (th + .35)/(-3.14159265 - .1), W = R.y*${f5(LG ? .26 : .2)};
+      float w = ${LG ? `W*cap(u/.34)*cap((${f5(1 + LD)} - u)/${f5(.42 + LD * .6)})` : `W*smoothstep(0., .16, u)*(1. - smoothstep(${f5(.6 + LD * .6)}, ${f5(1 + LD)}, u))`}*(.78 + .32*smoothstep(.25, .62, u));
+      if (u > 0. && u < ${f5(1 + LD)}) over(e, ${lin('#1e1410')}, ${LG ? `cov(dS - ${f5(LG)}*R.y - w)*cov(${f5(LG)}*R.y - dS)` : 'cov(dS - .35*w)*cov(-.65*w - dS)'});
       e *= k;
     }
     if (k < 1.) {
@@ -174,22 +190,8 @@ ${HL2 ? `      over(e, vec3(1.), ${f5(HL2)}*aI*cov(length(p - I0 - vec2(-.34*IR.
     #include <colorspace_fragment>
   }`
 
-const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25 }
-const ocol = (x, y, z, cx, cy, cz, rx, hy, rz, r) => { const a = (x - cx) / rx, c = (z - cz) / rz, qx = (Math.sqrt(a * a + c * c) - 1) * Math.min(rx, rz), qy = Math.abs(y - cy) - hy
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r }
-const ell = (x, y, z, cx, cy, cz, rx, ry, rz) => { const a = (x - cx) / rx, b = (y - cy) / ry, c = (z - cz) / rz; return (Math.sqrt(a * a + b * b + c * c) - 1) * Math.min(rx, ry, rz) }
-/** head SDF in the head frame. headS scales the skull radii (body.headS), cheek is the jaw ellipsoid (body.cheek);
- *  cranium / chin extra lumps (body.cranium, body.chin); all must match the character's body so the face decal and anything placed on the face sit on the baked surface. */
-export const makeHeadSDF = ({ headS = [1, 1, 1], cranium = null, chin = null, lumps = [], cheek = CHEEK, midface = MIDFACE, fade: mfade = MID_FADE } = {}) => { const hr = HR.map((r, i) => r * headS[i])
-  return (x, y, z) => { const [cx, cy, cz, rx, ry, rz, k, jh] = cheek
-    // optional 8th cheek value jh (Fuku): the jaw ellipsoid is stretched up by jh (straight sides, elliptical bottom)
-    const jaw = (jx) => jh == null ? ell(x, y, z, jx, cy, cz, rx, ry, rz) : ell(x, y - Math.min(Math.max(y - cy, 0), jh), z, jx, cy, cz, rx, ry, rz)
-    let h = ell(x, y, z, 0, 0, 0, ...hr); for (const L of [cranium, chin, ...lumps]) if (L) { const [cy, cz, rx, ry, rz, k, lx = 0] = L; h = smin(h, lx ? Math.min(ell(x, y, z, -lx, cy, cz, rx, ry, rz), ell(x, y, z, lx, cy, cz, rx, ry, rz)) : ell(x, y, z, 0, cy, cz, rx, ry, rz), k) } // optional 7th value lx: a mirrored pair at ±lx
-    h = smin(h, Math.min(jaw(-cx), jaw(cx)), k)
-    const fade = mfade * x * x
-    for (const [my, mz, a, b, c, mk, r] of midface) h = smin(h, (r != null ? ocol(x, y, z, 0, my, mz, a, b, c, r) : ell(x, y, z, 0, my, mz, a, b, c)) + fade, mk)
-    return h } }
-export const headSDF = makeHeadSDF()
+// the head shape itself (makeHeadSDF, smin, ell, ocol) lives in headShape.js, plain JS so tools can load it in node
+
 
 export const makeFaceGeo = (headSDF, FY1 = FY1_DEF, FY0 = FY0_DEF) => { const NX = 30, NY = Math.round(22 * (FY1 - FY0) / (FY1_DEF - FY0_DEF)), pos = [], uv = [], ok = [], idx = []
   for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const u = i / NX, v = j / NY, x = (u * 2 - 1) * FX, y = FY0 + v * (FY1 - FY0)
@@ -292,7 +294,7 @@ const faceMat = (kind, fy1, fy0, bl, dy, off) => new THREE.ShaderMaterial({ tran
   uniforms: { map: { value: atlases[kind] || (atlases[kind] = drawFaces(TOUCH ? 640 : 1024, kind, fy1, fy0, off)) }, uCellA: { value: 0 }, uCellB: { value: 0 }, uMix: { value: 1 }, uOpen: { value: 1 }, uSquint: { value: 0 },
     uBlush: { value: 1 }, uBig: { value: 1 }, uLash: { value: 0 }, uArc: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLight: CEL_U.uLight, uAmb: CEL_U.uAmb },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-  fragmentShader: faceFS(fy1, fy0, bl, dy, off?.eyeDx ?? 0, off?.eyeDy ?? 0, off?.hl2 ?? 0, off?.linerDown ?? 0, off?.glint ?? 1) })
+  fragmentShader: faceFS(fy1, fy0, bl, dy, off?.eyeDx ?? 0, off?.eyeDy ?? 0, off?.hl2 ?? 0, off?.linerDown ?? 0, off?.glint ?? 1, off?.linerGap ?? 0) })
 
 /** Face component factory. kind: 'fuku' | 'hoshino' | 'ishi'. shape: { headS, cheek } when the head differs from the template. glasses: hex or falsy.
  *  wire: options for wireGlassesGeo (Hoshino's thin wire spectacles, replaces the plain rims). defaultSquint: 0..1 added to the life squint (crinkled lids). */

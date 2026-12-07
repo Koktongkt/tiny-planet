@@ -11,9 +11,10 @@ import { ChibiKiko } from './ChibiKiko.jsx'
 import { ChibiDaikichi } from './ChibiDaikichi.jsx'
 import { ChibiTanabe } from './ChibiTanabe.jsx'
 import { ChibiMomo } from './ChibiMomo.jsx'
+import { ChibiNatsu } from './ChibiNatsu.jsx'
 
 export { ChibiHana, ChibiGonta, ChibiKiko, ChibiFuku, ChibiHoshino, ChibiIshi }
-const MAP = { cook: ChibiDaikichi, daikichi: ChibiDaikichi, fisherman: ChibiGonta, gonta: ChibiGonta, grandma: ChibiFuku, scholar: ChibiHoshino, fuku: ChibiFuku, hoshino: ChibiHoshino, grandpa: ChibiIshi, ishi: ChibiIshi, hana: ChibiHana, 'basket girl': ChibiHana, baker: ChibiKiko, kiko: ChibiKiko, postman: ChibiTanabe, tanabe: ChibiTanabe, toddler: ChibiMomo, momo: ChibiMomo }
+const MAP = { cook: ChibiDaikichi, daikichi: ChibiDaikichi, fisherman: ChibiGonta, gonta: ChibiGonta, grandma: ChibiFuku, scholar: ChibiHoshino, fuku: ChibiFuku, hoshino: ChibiHoshino, grandpa: ChibiIshi, ishi: ChibiIshi, hana: ChibiHana, 'basket girl': ChibiHana, baker: ChibiKiko, kiko: ChibiKiko, postman: ChibiTanabe, tanabe: ChibiTanabe, toddler: ChibiMomo, momo: ChibiMomo, 'big sister': ChibiNatsu, natsu: ChibiNatsu }
 
 export function ChibiVillager({ name, st, scale = 0.8, res }) {
   const C = MAP[name]
