@@ -40,7 +40,7 @@ const OFF = new Float32Array(12)
 // pass 7 (KT picked ladder step 4: the mouth-chin bulge raised and reduced): the pad up .006 and back .006, the mid-face
 // up .0048 and back .0016 from pass 6.
 const CS = typeof location !== 'undefined' ? +(new URLSearchParams(location.search).get('cstep') ?? 0) : 0 // review ladder (pass 8): ?cstep=1..4 lifts the chin's underside; 0 = pass 7. Removed once KT picks
-const JAW = [.0076, -.0320 + .0006 * CS, .0210, .0395, .0348 - .0002 * CS, .0317 - .0014 * CS, .0038, .0025]
+const JAW = [.0076, -.0320 + .0006 * CS, .0210 - .0004 * CS, .0395, .0348 - .0006 * CS, .0317, .0038 + .0030 * CS, .0025]
 const CHEEKS = [[-.0374, .0155, .0129, .0180, .0255, .0100, .0340], // [y, z, rx, ry, rz, k, lx]: a mirrored pair at ±lx
   [-.0455, .0260, .0200, .0142, .0197, .0080]] // the mouth-chin front pad (centre)
 const NMID = MIDFACE.map(([y, z, ...r]) => [y - .0044, z + .0008, ...r])
