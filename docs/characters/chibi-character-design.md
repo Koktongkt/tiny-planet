@@ -1464,4 +1464,4 @@ Sheet / pass 2: [`ref/natsu-pass2-vs-sheet.jpg`](ref/natsu-pass2-vs-sheet.jpg). 
   (`knY + .010`).
 - **Legs:** thinner (`legR .86`, was 1.10); the socks follow.
 - 21 draw calls, ~91k triangles. Walk checked: no clipping.
-- Build passes. Unit tests: 549 pass; the timing test (`build time`) fails as before, unrelated.
+- Build and all 550 unit tests pass.
