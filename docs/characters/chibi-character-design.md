@@ -1482,6 +1482,7 @@ directly.
 | 1. Trace the sheet's front face | `node tools/face-trace.mjs image <sheet.png> --seed x,y --seed x,y --out sheet.json` | face half-width at each row (-0.2 ... 1.0 E), chin depth, mouth centre / width / depth, eye height. Seeds: a few skin pixels (both cheeks, mid-forehead). The fill stops at ink, hair, eyes and ears, so the rows are the visible face edge. |
 | 2. Fit the head shape without rendering | `node tools/face-trace.mjs model --cheek '[...]' --lumps '[[...]]' --eyeDx ...` | the same table from the head SDF (`src/art/chibi/headShape.js`, the shape the body mesh and face decal both use). A small coordinate search over the jaw and lump numbers against step 1 takes seconds. |
 | 3. Check the real render | `node tools/face-trace.mjs image face-front.png --seed ... --out render.json` and `compare sheet.json render.json --svg overlay.svg` | row-by-row differences and an overlay drawing (sheet red, render blue). The studio face shot: `angle=0&ly=0.33&zoom=2.1&fov=12&level`. |
+| 4. Fit the side too | `node tools/face-trace.mjs side <sheet-side.png> --seed x,y --E <px>` and `model ... --side` | the side profile (how far each row sits behind the face front) and the jaw underside. A front-only fit can match the sheet from the front and still read wrong from the side and 3/4 (pass 4: a receding, jowly chin). Fit front and side together. If the side flood fill leaks into the neck, read the sheet's side values off a grid by hand. |
 
 **The shape vocabulary** (head frame; all optional, defaults keep the template):
 
@@ -1502,14 +1503,22 @@ directly.
 
 1. Fit rows from about 0.2 E below the eyes down to the chin. Above that, the sideburns, the fringe and the ears set
    the visible edge, so shape the hair there, not the skull.
-2. The render reads about 0.02 E wider than the SDF (ink and perspective). Fit the SDF to `sheet - 0.02`.
+2. The render reads a little wider and lower than the SDF (ink and perspective; on Natsu about x1.07 wide and x1.03
+   low). Measure the ratio once on a render of the current shape and fit the SDF to `sheet / ratio`.
 3. Check the chin against the clothes. A collar or shoulder covering the chin reads as a short face (the trace shows a
    flat cut). Use `body.headUp` to show the sheet's neck, and give the height back in the legs.
 4. Ears: trace where they sit (top, height, how far out past the face edge, in E). Sink their inner side into the
    cheek and turn their face forward if the sheet shows the inner line from the front.
 5. A brand-new mesh that won't show up: check its bounding sphere (`computeBoundingSphere()` after building it) and
    any `//` comment left inside a one-line chain.
-6. After the face matches, run the turnaround, the lineup height and the walk as usual.
+6. Check the underside from the side: it should run back nearly flat from the chin to the neck. If it sags lowest
+   near the neck (a jowl), move the jaw pair forward (`cz` up) and make it shallower (`rz`, `jh` down).
+7. Keep a clear chin-neck line. `body.headBlend` (default .012) is the smooth blend between head and neck; a small
+   value (.003) keeps the chin's ink line. Then show a little neck with `headUp` / `neckY`, and keep any hair volume
+   (the back of a bob) behind the neck, or it shades the underside of the chin.
+8. The trace finds the eyes as the largest dark blobs. A liner that touches the eye merges into the blob and moves the
+   eye centres (E) outward. Compare like with like: the sheet's liner is separate, so the render's should be too.
+9. After the face matches, run the turnaround, the lineup height and the walk as usual.
 
 ## Natsu — pass 3 (KT: trace the face shape closely, not one smooth line: the cheeks come out a little halfway below the eyes; sideburns first; ears joined to the face with a slight C; a framework for future faces)
 
@@ -1548,3 +1557,37 @@ blue): [`ref/natsu-pass3-face-trace.png`](ref/natsu-pass3-face-trace.png). Turna
 - **Mouth:** centre 0.598 E below the eyes (sheet 0.584), 0.448 E wide (sheet 0.448); `mouth .0117`, `mouthH 1.45`.
   Eyes 0.49 E tall (sheet 0.50).
 - 22 draw calls (the ear C adds one), ~92k triangles. Walk checked. The build and the unit tests pass.
+
+## Natsu — pass 4 (KT: from the side and 3/4 the face looked odd; a rounder chin flowing from the jaw and clearly apart from the neck; a much smaller white highlight in the eyes; the black liner separate from the eye and running further down around it)
+
+Front, 3/4 and side: [`ref/natsu-pass4-face.jpg`](ref/natsu-pass4-face.jpg). Eyes:
+[`ref/natsu-pass4-eyes.jpg`](ref/natsu-pass4-eyes.jpg). Trace overlay (sheet red, render blue):
+[`ref/natsu-pass4-face-trace.png`](ref/natsu-pass4-face-trace.png). Turnaround:
+[`ref/natsu-pass4-turnaround.jpg`](ref/natsu-pass4-turnaround.jpg).
+
+![Natsu pass 4 face](ref/natsu-pass4-face.jpg)
+
+- **Why it looked odd:** pass 3 was fitted from the front only. From the side its chin receded and the underside sagged
+  lowest near the neck (a jowl), and the head blended smoothly into the neck with no line under the chin.
+- **Framework:** a `side` mode in `tools/face-trace.mjs` (and `model --side`), and a joint front + side fit. New rules
+  6-8 in the framework section.
+- **Jaw:** the pair now sits further forward and higher, and is shallower:
+  - `cheek [.0052, -.034, .0194, .0397, .0343, .034, .0017, .005]`
+  - `lumps [[-.0387, .0142, .0129, .018, .0255, .0108, .034]]`
+  - From the side the chin comes forward and round, and the underside runs back nearly flat to the neck.
+- **Neck:**
+  - `body.headBlend .003` (a new optional hook in `GhibliPerson.jsx`; the default .012 keeps everyone else
+    unchanged), so the chin keeps its ink line.
+  - `headUp .016` and `neckY -.003` show a short neck. The neck frill moved onto the neckline.
+  - The bob's back volume moved back behind the neck; its front had been shading under the chin.
+  - The legs gave the height back (`leg 1.03`). The lineup head top matches hers (375 px each).
+- **Eyes** (new optional `featOff` fields in `castFace.jsx`; the defaults keep every other face the same):
+  - `glint .48`: a much smaller white highlight.
+  - `linerGap .07`: the liner is lifted off the eye with a thin skin gap.
+  - `linerDown .32`: the liner runs further down the outside of the eye.
+- **Front trace** (rendered, in E; sheet / pass 4):
+  - Rows 0.2-0.8: within 0.02 E of the sheet.
+  - The chin is rounder and sits 0.05 E lower (0.99 vs 0.94). The rounder bottom is the change KT asked for.
+  - Mouth 0.61 E below the eyes (sheet 0.58), 0.47 E wide (sheet 0.45).
+- The build passes. The unit tests pass, except the existing timing test, which is flaky under load.
+

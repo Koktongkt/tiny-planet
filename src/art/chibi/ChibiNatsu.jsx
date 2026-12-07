@@ -28,12 +28,19 @@ const OFF = new Float32Array(12)
 // reads about .02 E wider than the SDF): a slimmer mirrored jaw pair stretched up by jh .008, plus a pair of soft cheek
 // pads (lumps) just below the eyes' halfway-to-mouth line. Rendered half-widths in E at 0.2 ... 0.8 E below the eyes:
 // see the design doc table (pass 2 tapered into a V; the chin sat .07 E too high).
-const JAW = [.0022, -.0290, .0120, .0474, .0380, .0350, .0066, .008]
-const CHEEKS = [[-.0400, .0160, .0129, .0170, .0260, .0092, .0340]] // [y, z, rx, ry, rz, k, lx]: a mirrored pair at ±lx
+// pass 4 (KT: from the side and 3/4 the face looked odd; the chin rounder, flowing from the jaw, clearly apart from
+// the neck): fitted to the sheet's front outline and its side profile together (tools/face-trace.mjs, side mode). The
+// jaw pair sits further forward and higher (cz .019, cy -.034) and is shallower, so the chin comes forward and round and
+// the underside runs back nearly flat to the neck instead of sagging lowest by the neck (a jowl).
+const JAW = [.0052, -.0340, .0194, .0397, .0343, .0340, .0017, .005]
+const CHEEKS = [[-.0387, .0142, .0129, .0180, .0255, .0108, .0340]] // [y, z, rx, ry, rz, k, lx]: a mirrored pair at ±lx
 const HEAD = { cheek: JAW, lumps: CHEEKS, midface: MIDFACE }
 const headSDF = makeHeadSDF(HEAD)
 const Face = makeFace({ kind: 'natsu', shape: HEAD, fy0: -.068, eyeS: 1.06, blush: 1.0, blushAt: { dx: .0025, dy: -.0040, dr: 1.08 },
-  featOff: { eyeDx: .0025, browDy: .0010, nose: .0010, mouth: .0117, mouthW: 1.34, mouthH: 1.45, brow: { color: '#4b2c1b', width: 0.0046 } } })
+  featOff: { eyeDx: .0025, browDy: .0010, nose: .0010, mouth: .0117, mouthW: 1.34, mouthH: 1.45, brow: { color: '#4b2c1b', width: 0.0046 },
+    // pass 4 (KT: much smaller white highlight; the liner a separate stroke lifted off the eye, running further down the
+    // outside, as on the sheet)
+    glint: .48, linerGap: .07, linerDown: .32 } })
 const hairMat = makeHairMat(SKIN, HAIR, HAIR_HI, OFF, [.66, .54, .50])
 const hairInk = makeHairInk(OFF)
 const lathe = (rows, n = 48) => new THREE.LatheGeometry(rows.map(([r, y]) => new THREE.Vector2(r, y)), n)
@@ -61,7 +68,7 @@ function hairGeo() {
   const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0700, .0712, .0680], HC: [0, .003, -.005], tuck: .95, fl: .26, flBack: .18, hang: .42, pole: 1.0,
     front: .012, lip: .0022, tipPow: 1.6, tipBand: 8, level: .018, grooves: false, hug: [.75, 1.2, .0060, 1.55, 1.15] })
   const bits = [tagAW(hel, (x, y, z) => { const wf = sm(.03, -.04, y) * sm(-.01, .035, z), ws = sm(.05, .085, Math.abs(x)) * sm(-.012, -.05, y); return ws > wf ? [x < 0 ? 0 : 1, ws] : [3, wf] })]
-  bits.push(tagAW(part(BALL, [0, -.030, -.024], [.0680, .0560, .0540]), () => [3, 0])) // back volume of the bob
+  bits.push(tagAW(part(BALL, [0, -.032, -.040], [.0660, .0520, .0400]) /* pass 4: kept behind the neck (its front reached under the chin) */, () => [3, 0])) // back volume of the bob
   for (const d of [-1, 1]) { // pass 3 (KT: ears joined to the face, a slight C): traced on the sheet, the ear's top is level
     // with the bottom of the eyes and it runs down to the mouth (.49 E tall), standing .35 E out from the face edge. Its
     // inner side sinks into the cheek so it reads as one piece with the face; a rosier bowl inside the C
@@ -97,7 +104,7 @@ const LIFE_OFF = q.has('still') && !q.has('life')
 export const NATSU = {
   name: 'big sister', age: 'kid', motion: NATSU_MOTION,
   // pass 2 (KT: her height, so the dress reads longer; thinner legs): Hana's kid body with a longer torso and legs
-  body: { H: .79, head: 1.45, torso: 1.19, leg: 1.13, headUp: .005, /* pass 3: a short neck shows between the chin and the collar (sheet); the legs give the height back */ arm: 1.30, girth: 1.06, chestW: 1.05, bellyZ: .84, shX: 1.18, armA: .40,
+  body: { H: .79, head: 1.45, torso: 1.19, leg: 1.03, headUp: .016, neckY: -.003, headBlend: .003, /* pass 3-4: a neck shows between the chin and the collar (sheet), with a light head-neck blend so the chin keeps its ink line; the legs give the height back */ arm: 1.30, girth: 1.06, chestW: 1.05, bellyZ: .84, shX: 1.18, armA: .40,
     armR: [1.06, 1.2, 1.3], legR: .86, legX: 1.0, foot: 1.15, hand: 1.15, bootW: 1.28, bootH: 1.04, bootL: 1.01,
     anY: .036, footY: .015, soleY: .0012, cheek: JAW, lumps: CHEEKS, midface: MIDFACE, midfaceFade: MID_FADE },
   hair: { style: 'chibi', c: HAIR },
@@ -156,7 +163,7 @@ function dress() {
 // ruffled neckline (sheet): a little frill of round scallops running round the neck, front dipping lower than the back,
 // a deeper yellow so it reads against the bodice; no ink (KT: no ink lines on collars)
 function neckFrill() {
-  const y = S.neckY - .0105, e = []
+  const y = S.neckY - .0030, e = [] // pass 4: on the neckline itself
   const N = 26
   for (let i = 0; i < N; i++) { const a = i * 2 * Math.PI / N, f = Math.cos(a) // 1 = front
     const rx = .0300, rz = .0300, x = rx * Math.sin(a), z = rz * Math.cos(a) + .010, yy = y - .0040 * Math.max(0, f) ** 1.5 + .0030 * Math.max(0, -f)

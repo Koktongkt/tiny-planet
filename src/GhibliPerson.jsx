@@ -413,7 +413,7 @@ function core(S, p) {
     const sk = Math.max(q - r, y1 - p.y, p.y - y0 - 0.02) ; d = smin(d, sk, 0.025) }
   let h = ell(p, S.headC, S.headR); for (const [c, r, k, lx] of S.cr) h = smin(h, lx ? Math.min(ell(_lp.set(p.x + lx, p.y, p.z), c, r), ell(_lp.set(p.x - lx, p.y, p.z), c, r)) : ell(p, c, r), k); if (S.ck) { const jaw = (c) => S.ck[4] == null ? ell(p, c, S.ck[2]) : ell(_jp.set(p.x, p.y - Math.min(Math.max(p.y - c.y, 0), S.ck[4]), p.z), c, S.ck[2]); h = smin(h, Math.min(jaw(S.ck[0]), jaw(S.ck[1])), S.ck[3]) }
   if (S.mf) { const fade = S.mfFade * (p.x - S.headC.x) ** 2; for (const [c, r, k, rr] of S.mf) h = smin(h, (rr == null ? ell(p, c, r) : ocol(p, c, r, rr)) + fade, k) } // midfaceFade: recede away from the centre line (profile unchanged)
-  return smin(d, h, 0.012)
+  return smin(d, h, S.b.headBlend ?? 0.012) // headBlend (opt-in): a smaller blend gives a crisp jaw over the neck
 }
 // torso/skirt/head distance (no arms or legs), for props that must sit on the body surface (e.g. a hem or an apron)
 export const coreSDF = (S, x, y, z) => core(S, V3(x, y, z))

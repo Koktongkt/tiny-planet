@@ -11,6 +11,13 @@
 //       [--midface '[...]'] [--eyeDx .0025] [--eyeDy 0] [--featDy 0]
 //       The front silhouette of the head SDF (src/art/chibi/headShape.js) in the same units, no rendering needed.
 //       Only the rows below the ears are the visible face edge; above them the hair decides it.
+//   node tools/face-trace.mjs side <png|jpg> --seed x,y [...] --E <px> [--facing left|right] [--out side.json]
+//       A side view: the face profile (how far each row is behind the face front at the eye line) and the jaw underside
+//       (the lowest face-skin row at each depth, back to where the neck starts), in E. E comes from the front view at the
+//       same scale (sheet views share a scale; studio shots: the same zoom). If the fill runs on down the neck, the jaw
+//       and neck have no ink line or crease between them.
+//   node tools/face-trace.mjs model ... --side
+//       The same profile from the head SDF (front depth per row, underside height per depth).
 //   node tools/face-trace.mjs compare <a.json> <b.json> [--svg overlay.svg]
 //       Row by row difference of two traces (first = the target, usually the sheet), and an overlay drawing.
 import fs from 'node:fs'
@@ -86,6 +93,33 @@ async function traceImage(file) {
     mouth: red && { y: (red.cy - ey) / E, w: (red.x1 - red.x0) / E, h: (red.y1 - red.y0) / E } }
 }
 
+async function traceSide(file) {
+  const { default: sharp } = await import('sharp')
+  const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  const W = info.width, H = info.height, px = (x, y) => { const i = (y * W + x) * 3; return [data[i], data[i + 1], data[i + 2]] }
+  const skin = ([r, g, b]) => r > 195 && g > 145 && b > 110 && r - b > 22 && r + g + b > 520
+  const E = +arg('E'), left = arg('facing', 'left') === 'left'
+  const fill = new Uint8Array(W * H), Q = args('seed').map(s => s.split(',').map(Number))
+  for (const [x, y] of Q) fill[y * W + x] = 1
+  while (Q.length) { const [x, y] = Q.pop(); for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+    if (nx < 0 || ny < 0 || nx >= W || ny >= H || fill[ny * W + nx] || !skin(px(nx, ny))) continue; fill[ny * W + nx] = 1; Q.push([nx, ny]) } }
+  const front = new Map(); let top = H, bot = 0
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (fill[y * W + x]) { const f = left ? x : -x; if (!front.has(y) || f < front.get(y)) front.set(y, f); top = Math.min(top, y); bot = Math.max(bot, y) }
+  // the eye: the largest dark blob touching the fill's rows, near the front
+  let best = null
+  for (let y = top; y <= bot; y++) for (let x = 0; x < W; x++) { const [r, g, b] = px(x, y); if (r + g + b < 200 && Math.abs((left ? x : -x) - front.get(y)) < E * .6) { best = best || { n: 0, y: 0 }; best.n++; best.y += y } }
+  const ey = best ? best.y / best.n : +arg('eyeY')
+  const f0 = front.get(Math.round(ey)), rows = ROWS.map(yE => { const f = front.get(Math.round(ey + yE * E)); return [yE, f == null ? null : (f - f0) / E] })
+  const under = []; for (let k = 0; k <= 12; k++) { const d = k * .1, fx = f0 + d * E; let low = null
+    for (let y = bot; y >= top; y--) { const x = left ? Math.round(fx) : Math.round(-fx); if (x >= 0 && x < W && fill[y * W + x]) { low = (y - ey) / E; break } }
+    under.push([d, low]) }
+  return { name: file.split('/').pop(), unit: 'px', E, side: true, rows, under, chin: (bot - ey) / E }
+}
+function printSide(t) {
+  console.log(`side ${t.name}: lowest face skin ${r3(t.chin)} E below the eye line`)
+  console.log('row (E below eyes)  depth behind the face front at the eye line (E)'); for (const [y, d] of t.rows) console.log(`  ${String(y).padStart(5)}            ${d == null ? '-' : d.toFixed(3)}`)
+  console.log('depth behind front (E)  jaw underside (E below eyes)'); for (const [d, y] of t.under) console.log(`  ${d.toFixed(1).padStart(5)}               ${y == null ? '-' : y.toFixed(3)}`)
+}
 function traceModel() {
   const J = (k, d) => { const v = arg(k); return v == null ? d : JSON.parse(v.replace(/(^|[^0-9])\.([0-9])/g, '$10.$2')) } // allows .029 for 0.029
   const sdf = makeHeadSDF({ cheek: J('cheek', CHEEK), lumps: J('lumps', []), midface: J('midface', MIDFACE), fade: J('fade', MID_FADE), headS: J('headS', [1, 1, 1]) })
@@ -93,16 +127,28 @@ function traceModel() {
   const half = (y) => { let best = null; for (let x = 0.09; x > 0; x -= 0.0002) { for (let z = -0.08; z < 0.1; z += 0.0015) if (sdf(x, y, z) < 0) { best = x; break } if (best != null) break } return best }
   let chin = 0; for (let y = eyeY; y > -0.12; y -= 0.0002) { let hit = false; for (let z = -0.08; z < 0.1; z += 0.001) if (sdf(0, y, z) < 0) { hit = true; break } if (!hit) { chin = (eyeY - y) / E; break } }
   const outline = []; for (let yE = -0.6; yE <= chin + 1e-6; yE += 0.02) { const h = half(eyeY - yE * E); outline.push([yE, h == null ? null : h / E]) }
+  if (rest.includes('--side')) { // profile at x = 0 and the jaw underside at x = 0 (in E)
+    const frontZ = (y) => { for (let z = .1; z > -.08; z -= .0002) if (sdf(0, y, z) < 0) return z; return null }, f0 = frontZ(eyeY)
+    const rows = ROWS.map(yE => { const z = frontZ(eyeY - yE * E); return [yE, z == null ? null : (f0 - z) / E] })
+    const under = []; for (let k = 0; k <= 12; k++) { const z = f0 - k * .1 * E; let low = null
+      for (let y = eyeY - 1.4 * E; y < eyeY; y += .0002) if (sdf(0, y, z) < 0) { low = (eyeY - y) / E; break }
+      under.push([k * .1, low]) }
+    return { name: 'model', unit: 'head units', E, side: true, rows, under, chin }
+  }
   return { name: 'model', unit: 'head units', E, chin, rows: ROWS.map(y => [y, y <= chin ? (half(eyeY - y * E) ?? 0) / E : null]), outline }
 }
 
-if (mode === 'image' || mode === 'model') {
-  const t = mode === 'image' ? await traceImage(rest[0]) : traceModel()
-  printTrace(t)
+if (mode === 'image' || mode === 'model' || mode === 'side') {
+  const t = mode === 'image' ? await traceImage(rest[0]) : mode === 'side' ? await traceSide(rest[0]) : traceModel()
+  if (t.side) printSide(t); else printTrace(t)
   if (arg('out')) fs.writeFileSync(arg('out'), JSON.stringify(t))
   if (arg('svg')) svg([t], arg('svg'))
 } else if (mode === 'compare') {
   const [a, b] = rest.slice(0, 2).map(f => JSON.parse(fs.readFileSync(f, 'utf8')))
+  if (a.side) { console.log(`side: target ${a.name} vs ${b.name} (E)`)
+    for (let i = 0; i < a.rows.length; i++) console.log(`  row ${String(a.rows[i][0]).padStart(5)} depth  ${a.rows[i][1]?.toFixed(3) ?? '  -  '}  ${b.rows[i]?.[1]?.toFixed(3) ?? '  -  '}`)
+    for (let i = 0; i < a.under.length; i++) console.log(`  depth ${a.under[i][0].toFixed(1)} underside  ${a.under[i][1]?.toFixed(3) ?? '  -  '}  ${b.under[i]?.[1]?.toFixed(3) ?? '  -  '}`)
+    process.exit(0) }
   console.log(`target ${a.name} vs ${b.name}  (E units; + = ${b.name} wider / lower)`)
   console.log(`  chin  ${r3(a.chin)}  ${r3(b.chin)}  ${r3(b.chin - a.chin)}`)
   if (a.mouth && b.mouth) for (const k of ['y', 'w', 'h']) console.log(`  mouth ${k}  ${r3(a.mouth[k])}  ${r3(b.mouth[k])}  ${r3(b.mouth[k] - a.mouth[k])}`)
