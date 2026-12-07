@@ -5,6 +5,7 @@
 // Kiko the baker is not here: her size is BAKER_SIZE in world/bakeryTables.js, since her tables are built for it.
 export const CAST_SCALE = {
   momo: 1.03, //     0.436: shorter than Hana (0.89 of her height, as on KT's cast sheet; 1.03 after the pass-3 lower cap)
+  natsu: 1.162, //    0.48: Hana's height, hair top to Hana's hat top (KT)
   hana: 1.093, //     0.48 (KT)
   fuku: 0.99, //      0.50 (KT)
   ishi: 1.014, //     0.51: her height (KT)

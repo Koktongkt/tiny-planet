@@ -1,0 +1,162 @@
+// Natsu, Momo's big sister (the 'big sister' walker), in the Cozy Chibi look. DRAFT: studio only, awaiting KT review.
+//   ?view=charstudio&dev=chibi-drafts&char=natsu        (&cast=natsu: her, Hana, Natsu and Momo side by side)
+// Golden reference: docs/characters/ref/natsu-golden-turnaround.png. Her template (shared face, rig and helmet hair
+// builder) with Hana's kid body, so she stands Hana's height (KT). Brown bob with a full soft fringe, a yellow
+// puff-sleeved dress gathered under the chest with a ruffled neckline, white crew socks, dark-brown Mary Janes.
+import * as THREE from 'three'
+import React, { useLayoutEffect, useRef } from 'react'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { Character, cel, mkOutline, spec } from '../../GhibliPerson.jsx'
+import { CHEEK, MIDFACE, MID_FADE, makeFace, headSDF } from './castFace.jsx'
+import { part, tagAW, mergeHair, makeHairMat, makeHairInk, sm, helmetGeo } from './castHair.js'
+import { NATSU_MOTION } from './motion.js'
+import { makeLife, lifeStep, lifePost } from './life.js'
+import { q } from '../../common.jsx'
+
+// palette (sheet): warm brown hair, sunny yellow dress with a deeper yellow for stitching, white socks, dark-brown shoes
+const SKIN = '#f9d0ae', HAIR = '#6a3f22', HAIR_HI = '#8d5a35'
+const YELLOW = '#f6bb35', YELLOW_DK = '#e2a12a', SOCK = '#fbf6ec', SHOE = '#7a4426'
+const BALL = new THREE.SphereGeometry(1, 20, 14)
+const OFF = new Float32Array(12)
+// face (sheet): big round dark eyes, short soft brown brows, an open happy smile with a tongue, rosy blush
+const Face = makeFace({ kind: 'natsu', eyeS: 1.2, blush: 1.0, blushAt: { dx: .0025, dy: -.0010, dr: 1.08 },
+  featOff: { eyeDx: .0025, browDy: .0010, mouth: .0030, mouthW: 1.18, mouthH: 1.22, brow: { color: '#4b2c1b', width: 0.0042 } } })
+const hairMat = makeHairMat(SKIN, HAIR, HAIR_HI, OFF, [.66, .54, .50])
+const hairInk = makeHairInk(OFF)
+const lathe = (rows, n = 48) => new THREE.LatheGeometry(rows.map(([r, y]) => new THREE.Vector2(r, y)), n)
+const curve = (pts, n) => new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(n)
+
+// ---------- hair (sheet): a rounded bob to just below the jaw, its ends curling softly under. A full fringe of soft
+// pointed locks down to the brows, parted a little left of centre, the outer locks stepping down at the temples into
+// slim side locks framing the cheeks. The ears show between the side locks and the bob.
+// [a0, a1, tipY, rise, bulge, slope] (azimuth a: 0 = front, -x = her right / viewer's left)
+const LOCKS = [
+  [-1.34, -.88, -.048, .016, .008, .004],   // side lock, down past the cheek
+  [-.94, -.58, .0030, .0120, .007, .0050],  // outer fringe lock, stepping down at the temple
+  [-.62, -.26, .0070, .0120, .007, -.0015],
+  [-.30, .04, .0090, .0120, .007, .0020],   // the part sits at its right edge (her left of centre)
+  [.02, .36, .0080, .0120, .007, -.0010],
+  [.32, .66, .0070, .0120, .007, .0015],
+  [.62, .94, .0030, .0120, .007, -.0050],
+  [.88, 1.34, -.048, .016, .008, -.004]]
+// where no lock reaches: the temples, then up over the ears, then the bob's hem behind them to below the jaw
+const baseY = t => { let y = .036 + (-.004 - .036) * sm(.86, 1.12, t); y += (.004 - y) * sm(1.30, 1.42, t); y += (-.064 - y) * sm(1.72, 2.05, t); return y }
+function hairGeo() {
+  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0700, .0712, .0680], HC: [0, .003, -.005], tuck: .95, fl: .12, flBack: .08, hang: .42, pole: 1.0,
+    front: .012, lip: .0024, tipPow: 1.5, tipBand: 8, level: .018, grooves: false, hug: [.75, 1.2, .0060, 1.55, 1.15] })
+  const bits = [tagAW(hel, (x, y, z) => { const wf = sm(.03, -.04, y) * sm(-.01, .035, z), ws = sm(.05, .085, Math.abs(x)) * sm(-.012, -.05, y); return ws > wf ? [x < 0 ? 0 : 1, ws] : [3, wf] })]
+  bits.push(tagAW(part(BALL, [0, -.024, -.022], [.0660, .0540, .0520]), () => [3, 0])) // back volume of the bob
+  for (const d of [-1, 1]) { // small round ears between the side lock and the bob, a rosier bowl
+    bits.push(tagAW(part(BALL, [d * .0640, -.018, .002], [.0042, .0105, .0070], [0, d * .72, d * .08], 1), () => [3, 0]))
+    bits.push(tagAW(part(BALL, [d * .0668, -.018, .0045], [.0015, .0068, .0042], [0, d * .72, d * .08], .95), () => [3, 0]))
+  }
+  return mergeHair(bits)
+}
+const HAIR_GEO = hairGeo()
+function NatsuHair({ set }) {
+  return <group ref={set('hair')}><mesh geometry={HAIR_GEO} material={hairMat} /><mesh geometry={HAIR_GEO} material={hairInk} /></group>
+}
+
+// ---------- puff sleeve (sheet): a round puff gathered into a narrow turned band just above the elbow
+function puffSleeve() {
+  const prof = curve([[0, -.036], [.0205, -.0365], [.0262, -.0352], [.0268, -.0318], [.0258, -.0290], [.0300, -.0215], [.0310, -.0080], [.0250, .0080], [.0125, .0145], [0, .0155]], 32)
+  const g = new THREE.LatheGeometry(prof, 40); g.deleteAttribute('uv'); g.computeVertexNormals(); return g
+}
+
+const LIFE_OFF = q.has('still') && !q.has('life')
+export const NATSU = {
+  name: 'big sister', age: 'kid', motion: NATSU_MOTION,
+  // Hana's kid body (KT: the same height as Hana); arms a touch slimmer, hands hanging by the skirt
+  body: { H: .79, head: 1.45, torso: 1.04, leg: .91, arm: 1.24, girth: 1.06, chestW: 1.05, bellyZ: .84, shX: 1.18, armA: .40,
+    armR: [1.06, 1.2, 1.3], legR: 1.10, legX: 1.0, foot: 1.15, hand: 1.15, bootW: 1.28, bootH: 1.04, bootL: 1.01,
+    anY: .036, footY: .015, soleY: .0012, cheek: CHEEK, midface: MIDFACE, midfaceFade: MID_FADE },
+  hair: { style: 'chibi', c: HAIR },
+  outfit: { type: 'dress', skin: SKIN, top: YELLOW, bottom: YELLOW, shoe: SHOE, shoeY: .028, bare: true, legHem: .18, hemY: .195, sleeve: 'short' },
+  walk: { rate: 10.5, stride: .52, knee: .72, bounce: .009, smooth: true, land: .30, arm: .74, sway: .07, twist: .10, idle: 'contra' },
+  ext: { Face, Hair: NatsuHair, sleeveGeo: puffSleeve(),
+    life: (B, st, dt, t, R, mem, state) => { const L = mem.life || (mem.life = makeLife(Math.random, NATSU_MOTION)); st.life = L; L.B = B; L.R = R; L.hairOff = OFF
+      if (typeof window !== 'undefined' && q.get('char') === 'natsu') window.__herLife = L
+      if (!LIFE_OFF) lifeStep(L, B, st, dt, t, R, state.camera) },
+    post: (R, st, dt, t) => { if (!LIFE_OFF) lifePost(st.life, R, st, dt, t) } },
+}
+
+const S = spec(NATSU.body)
+const ink = mkOutline(false)
+const mat = cel('#ffffff').clone()
+mat.vertexColors = true; mat.defines = { KIND: 1 }
+function colored(g, c) {
+  const geo = g.index ? g.toNonIndexed() : g.clone(), col = new THREE.Color(c)
+  if (geo.attributes.uv) geo.deleteAttribute('uv')
+  const a = new Float32Array(geo.attributes.position.count * 3)
+  for (let i = 0; i < a.length; i += 3) a.set([col.r, col.g, col.b], i)
+  geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo
+}
+function batch(entries) { // one vertex-coloured cel mesh + one ink hull
+  const group = new THREE.Group(), colors = [], lines = []
+  for (const [g, c, outlined = true] of entries) { const p = colored(g, c); colors.push(p); if (outlined) lines.push(p.clone().deleteAttribute('color')) }
+  group.add(new THREE.Mesh(mergeGeometries(colors), mat))
+  if (lines.length) group.add(new THREE.Mesh(mergeGeometries(lines), ink))
+  colors.forEach(g => g.dispose()); lines.forEach(g => g.dispose()); return group
+}
+
+// ---------- skirt (sheet): gathered just under the chest, a full A-line with soft folds to the knee, a stitched hem
+const skirtTop = S.bellyY + .006, skirtBottom = S.knY + .016 // the hem just above the knee (sheet: legs show between hem and socks)
+function skirtPoint(a, t, offset = 0) {
+  const r = .066 + .036 * Math.min(t, 1.1) ** .85 + .0030 * Math.cos(a * 11) * t ** 1.3
+  const y = THREE.MathUtils.lerp(skirtTop, skirtBottom, t) + .0016 * Math.cos(a * 11) * t ** 5
+  return new THREE.Vector3((r + offset) * Math.sin(a), y, (r * .86 + offset) * Math.cos(a) + .004)
+}
+function skirtSurface(lo, hi, off = 0) {
+  const p = [], ind = [], n = 110, m = 14
+  for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) {
+    const v = skirtPoint(i * 2 * Math.PI / n, THREE.MathUtils.lerp(lo, hi, j / m), off); p.push(v.x, v.y, v.z)
+    if (j < m && i < n) { const k = j * (n + 1) + i; ind.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2) }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ind); g.computeVertexNormals(); return g
+}
+function dress() {
+  const entries = [[skirtSurface(0, 1), YELLOW], [skirtSurface(.925, .945, .0010), YELLOW_DK, false]] // the stitched line above the hem
+  // the gathered seam under the chest: a narrow band, with small gather tucks hanging from it
+  const band = lathe([[.0670, skirtTop - .0045], [.0688, skirtTop - .0035], [.0690, skirtTop + .0020], [.0672, skirtTop + .0032]], 64).scale(1, 1, .86).translate(0, 0, .004)
+  entries.push([band, YELLOW])
+  for (let i = 0; i < 22; i++) { const a = i * 2 * Math.PI / 22, v = skirtPoint(a, .04, .0004)
+    entries.push([BALL.clone().scale(.0009, .0050, .0006).rotateY(a).translate(v.x, v.y - .002, v.z), YELLOW_DK, false]) }
+  const g = batch(entries); g.position.y = -S.hipY; return g
+}
+// ruffled neckline (sheet): a little frill of round scallops running round the neck, front dipping lower than the back,
+// a deeper yellow so it reads against the bodice; no ink (KT: no ink lines on collars)
+function neckFrill() {
+  const y = S.neckY - .0105, e = []
+  const N = 26
+  for (let i = 0; i < N; i++) { const a = i * 2 * Math.PI / N, f = Math.cos(a) // 1 = front
+    const rx = .0300, rz = .0300, x = rx * Math.sin(a), z = rz * Math.cos(a) + .010, yy = y - .0040 * Math.max(0, f) ** 1.5 + .0030 * Math.max(0, -f)
+    e.push([BALL.clone().scale(.0046, .0040, .0018).rotateX(-.55 * f).rotateY(a).translate(x, yy, z), YELLOW_DK, false]) }
+  e.push([new THREE.TorusGeometry(1, .09, 6, 48).scale(.0296, .0296, .0296).rotateX(Math.PI / 2).rotateX(.30).translate(0, y + .0012, .010), YELLOW, false])
+  return batch(e)
+}
+// white crew socks (sheet): up the shin about half way to the knee, with a turned cuff
+function sock(d) {
+  const k = d < 0 ? 'L' : 'R', ankle = S['an' + k], knee = S['kn' + k], rr = S.lr[1] * .96
+  const g = lathe([[rr * .83, -.008], [rr * .99, -.005], [rr, .006], [rr * 1.01, .024], [rr * 1.05, .028], [rr * 1.06, .036], [rr * 1.03, .040], [rr * .99, .041]], 28).translate(ankle.x - knee.x, ankle.y - knee.y, ankle.z - knee.z)
+  return batch([[g, SOCK, false]])
+}
+// Mary Janes (sheet): a dark strap over the instep with a small button on the outer side
+function maryJane(d) {
+  return batch([[BALL.clone().scale(.0215, .0034, .0062).translate(0, -.0035, .0105), '#3f2416', false],
+    [BALL.clone().scale(.0026, .0026, .0020).translate(d * .0175, -.0035, .0128), '#7a4a2e', false]])
+}
+function attachLook(root) {
+  const made = []
+  const add = (bone, group, shift = 0) => { if (!bone) { group.traverse(o => { if (o.isMesh) o.geometry.dispose() }); return } group.position.y += shift; bone.add(group); made.push(group) }
+  const hips = root.getObjectByName('hips'), chest = root.getObjectByName('chest')
+  const dr = dress(); dr.name = 'natsuDress'; add(hips, dr, S.hipY - (hips?.userData.rest.y ?? S.hipY))
+  add(chest, neckFrill(), -(chest?.userData.rest.y ?? 0))
+  for (const d of [-1, 1]) { const k = d < 0 ? 'L' : 'R'; add(root.getObjectByName('sh' + k + 'n'), sock(d)); add(root.getObjectByName('ft' + k), maryJane(d)) }
+  return () => made.forEach(g => { g.removeFromParent(); g.traverse(o => { if (o.isMesh) o.geometry.dispose() }) })
+}
+export function ChibiNatsu({ st, scale = .8, res = 52 }) {
+  const ref = useRef()
+  useLayoutEffect(() => attachLook(ref.current), [])
+  return <group ref={ref}><Character cfg={NATSU} st={st} scale={scale} res={res} /></group>
+}
+export default ChibiNatsu

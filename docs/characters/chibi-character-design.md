@@ -1402,3 +1402,37 @@ KT approved Momo. App.jsx now draws `ChibiMomo` (scale `CAST_SCALE.momo`) for th
 In the game, playing by the well on a square trip: [`ref/momo-in-game-square.png`](ref/momo-in-game-square.png).
 
 ![Momo in the game](ref/momo-in-game-square.png)
+
+## Natsu (Momo's big sister) — draft pass 1 (awaiting KT review)
+
+Golden reference: [`ref/natsu-golden-turnaround.png`](ref/natsu-golden-turnaround.png). Sheet against the render:
+[`ref/natsu-draft1-vs-sheet.jpg`](ref/natsu-draft1-vs-sheet.jpg); standing with her, Hana and Momo:
+[`ref/natsu-hana-lineup.jpg`](ref/natsu-hana-lineup.jpg) (`?view=charstudio&dev=chibi-drafts&cast=natsu`).
+Studio: `?view=charstudio&dev=chibi-drafts&char=natsu&still`. Studio only: the game still draws the old `big sister`.
+
+![Natsu draft 1 vs sheet](ref/natsu-draft1-vs-sheet.jpg)
+
+- Code: `src/art/chibi/ChibiNatsu.jsx`, `NATSU_MOTION` in `motion.js` (shared fidgets without the satchel ones,
+  `lively 1.05`), `CAST_SCALE.natsu = 1.162`.
+- **Height (KT: the same as Hana):** her hair top is level with the top of Hana's hat in the lineup (both 354 px), so
+  her head top is 0.48. She has Hana's kid body (`H .79, head 1.45, torso 1.04, leg .91`); at Hana's scale (1.093) her
+  hair top stood 6% lower than Hana's hat top.
+- **Face:** the shared face (`makeFace({ kind: 'natsu' })`). Her resting `happy` face is the open smile with a tongue,
+  as on the sheet (the same branch as Momo and Daikichi). Eyes 1.2, short soft brown brows, rosy blush.
+- **Hair:** warm brown (`#6a3f22`, sheen `#8d5a35`), from the shared helmet builder. A full fringe of six soft pointed
+  locks down to the brows, parted just left of centre. Slim side locks frame the cheeks. A rounded bob to below the jaw
+  with a slight curl-out (`fl .12`, `flBack .08`) and a back volume ellipsoid. Small ears show between the side locks
+  and the bob.
+- **Dress:** the `dress` painter in sunny yellow (`#f6bb35`) for the bodice. The skirt is a separate gathered A-line
+  (11 soft folds) from just under the chest to just above the knee, with a deeper-yellow stitched line above the hem
+  and gather tucks under the waist seam. Puff sleeves gathered into a narrow band. A ruffled neckline of 26 scallops,
+  no ink (as with Hana's collar).
+- **Legs:** white crew socks halfway up the shin with a turned cuff; brown Mary Janes (`#7a4426`) with a dark strap
+  and a small button.
+- Studio: 21 draw calls, ~94k triangles at res 72. Walk (`pose=walk&freeze=1.2`) checked from 3/4 and the side: no
+  clipping. The build passes; the unit tests pass except the `build time` timing test, which also fails without
+  these changes on this machine.
+- **Still differs from the sheet:**
+  - the sheet's bob has more visible layered ends at the back
+  - its neckline frill is a little more prominent
+  - its fringe wisps are finer

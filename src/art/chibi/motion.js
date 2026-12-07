@@ -205,6 +205,19 @@ export const MOMO_MOTION = motionProfile(HER_MOTION, {
   restActs: ['play'], // the toddler routine marks his play spells as st.act 'play': let his fidgets run then
 })
 
+// Natsu (draft): Momo's big sister. Cheerful and steady, keeps an eye on him; the shared fidgets only (no satchel).
+export const NATSU_MOTION = motionProfile(HER_MOTION, {
+  name: 'natsu', lively: 1.05, fidgetAfter: 3, fidgetEvery: [5, 11],
+  sets: {
+    day: ['look', 'stretch', 'rock', 'hum', 'pebble', 'hands', 'tiptoe', 'look'],
+    rain: ['catch', 'shiver', 'catch', 'look', 'hands'],
+    hungry: ['tummy', 'growl', 'tummy', 'look'],
+    indoor: ['look', 'stretch', 'rock', 'hum', 'hands', 'tiptoe'],
+  },
+  can: { lie: false }, skipEvery: [12, 24], sitAfter: 30,
+  restActs: ['look'], // pacing by the giant tree, her 'look' stops still count as idle
+})
+
 // Kiko: cheerful baker, short grounded steps and hands-first idle gestures.
 export const KIKO_MOTION = motionProfile(HER_MOTION, {
   name: 'kiko', lively: 0.87,
