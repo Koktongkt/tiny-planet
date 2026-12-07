@@ -68,15 +68,41 @@ worldPuff('treePuffy', [0.7, 1.05, 0.7], 0.44, 0.32, {})
 worldPuff('treeSakura', [0.72, 1.0, 0.72], 0.40, 0.34, { foliage: 'sage', bark: 'weathered' })
 worldPuff('treeMaple', [0.62, 1.15, 0.62], 0.5, 0.28, { shape: 'upright', foliage: 'honey' })
 worldPuff('treeChestnut', [0.82, 1.0, 0.82], 0.4, 0.38, { shape: 'spreading', foliage: 'fern', bark: 'chestnut' })
-// persimmon: small, open crown with orange fruit (the fruit keeps its colour all year)
-tree('treePersimmon', 'Persimmon', [0.6, 0.9, 0.6], { leaf: '#98c24a', leaf2: '#86b040', leaf3: '#acd05a', fruit: '#f08a2a', stalk: '#6f8a3a' }, { h: 0.36, crown: 0.28 }, (k, o) => {
-  const H = o.h, C = o.crown, cy = H + C * 0.66
-  trunk(k, o, H, 0.06, -0.05, 2, 3, cy)
-  crown(k, o, cy, C, [[1, 0, 0.18, 0.66, 'leaf'], [6, 0.82, 0, 0.4, 'leaf', 'leaf2'], [3, 0.42, 0.62, 0.4, 'leaf3']], [0.92, 0.3, 'leaf'])
-  const n = o.tier === 2 ? 4 : 8
-  for (let i = 0; i < n; i++) { const a = i * 2.39996 + o.seed, rr = C * (0.95 + 0.15 * hash(i + 40, o.seed)), y = cy + C * (-0.25 + 0.7 * hash(i + 60, o.seed))
-    k.add(SPHS[o.tier ? 3 : 2], [Math.sin(a) * rr, y, Math.cos(a) * rr], 'fruit', { scale: [0.045, 0.04, 0.045], hi: 0.35, out: o.tier === 0 }) }
-})
+// A squat orange fruit with a four-pointed cap. Share the cap mesh across fruits and tiers.
+const calyx = new THREE.BufferGeometry()
+const points = []
+for (let i = 0; i < 4; i++) {
+  const a = i * PI / 2, sin = Math.sin(a), cos = Math.cos(a)
+  points.push(-cos * 0.20, 0, sin * 0.20, sin * 0.8, -0.19, cos * 0.8, cos * 0.20, 0, -sin * 0.20)
+}
+calyx.setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
+calyx.computeVertexNormals()
+const persimmonStem = new THREE.CylinderGeometry(0.7, 1, 1, 4, 1, true).translate(0, 0.5, 0)
+const fruitTiers = [SPHS[2], SPHS[3], new THREE.OctahedronGeometry(1)]
+const persimmonPalette = puffTreeOptions({ foliage: 'fern', bark: 'chestnut' }).pal
+tree('treePersimmon', 'Persimmon', [1.02, 1.08, 1.02], persimmonPalette,
+  { h: 0.48, crown: 0.36, seed: 0.3, crownWidth: 1.19, crownHeight: 0.88 }, (k, o) => {
+    trunk(k, o, o.h, 0.07, 0, 2, 3, o.h + o.crown * 0.7)
+    let lobe = 0
+    buildPuffCrown(o, (scale, pos, colour) => {
+      const i = lobe++
+      k.add(crownSphere(o), pos, colour, { scale, hi: 0.25, shade: 0.22, leaf: true })
+      if (![1, 2, 3, 4, 5, 6, 7, 8, 11, 12].includes(i)) return
+      if (o.tier === 2 && i % 3 === 0) return
+      const [x, y, z] = pos, [rx, ry, rz] = scale
+      const angle = Math.atan2(x, z), reach = i >= 8 ? 1.06 : 0.93
+      const px = x + Math.sin(angle) * rx * reach, pz = z + Math.cos(angle) * rz * reach
+      const py = y - ry * (i >= 8 ? 0.24 : 0.71) - 0.012
+      const r = i % 3 === 0 ? 0.047 : 0.054
+      k.add(fruitTiers[o.tier], [px, py, pz], i % 3 === 0 ? '#e47b34' : '#dc6728',
+        { scale: [r, r * 0.79, r], hi: 0.19, out: false })
+      if (o.tier < 2) {
+        const top = py + r * 0.81
+        k.add(calyx, [px, top, pz], '#556e33', { scale: [r, r, r], rot: [0, angle, 0], out: false })
+        k.add(persimmonStem, [px, top, pz], '#785032', { scale: [0.0048, 0.034, 0.0048], out: false })
+      }
+    })
+  })
 // rounded fir: three soft stacked tiers, deeper blue-green (peak, cliff, forest edges)
 tree('treeFir', 'Rounded fir', [0.62, 1.2, 0.62], { leaf: '#5f9a5a', leaf2: '#4f8a55', leaf3: '#72aa66' }, { h: 0.16, crown: 0.3 }, (k, o) => {
   const H = o.h, C = o.crown

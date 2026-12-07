@@ -6,7 +6,9 @@ import {compose} from '../props/kit.js'
 import {Basis} from '../common.jsx'
 import {HOME_S} from '../home/yard.js'
 import {SLOTS, studioSpot, studioFacing, APRICOT} from './square.js'
-import {matureTreeInk} from './marketTreeInk.js'
+import '../props/items/exterior.js'
+import {buildPuffCrown} from '../art/trees/puffCrown.js'
+import {puffTreeOptions} from '../art/trees/puffTreeVariants.js'
 import {wind} from './wind.js'
 import {WEATHER} from '../talk/state.js'
 
@@ -33,20 +35,27 @@ function flowers() {
 }
 
 function apricotTree() {
-  const tree = compose(k=>{
-    k.shadow(.51,.45)
-    k.stick([.072,.45],[.022,.20,0],'#956443',{rot:[0,0,-.16]})
-    k.stick([.052,.48],[-.013,.59,0],'#a3724d',{rot:[0,0,.31]})
-    k.stick([.035,.42],[.15,.54,0],'#9b6a46',{rot:[0,0,-.66]})
-    const crowns=[[-.20,.86,.05,.29],[.16,.82,-.07,.30],[.03,1.05,.00,.32],[-.02,.86,.20,.25]]
-    crowns.forEach(([x,y,z,r],i)=>k.ball([r,r*.87,r*.92],[x,y,z],['#95af64','#839f55','#aac677','#97b466'][i],{lo:[12,8]}))
-    for(const [x,y,z] of [[-.34,.79,.23],[-.26,.91,.27],[.13,.79,.31],[.25,.76,.15],[.23,1.04,.18],[-.05,1.13,.27],[-.37,.88,-.08],[.28,.91,-.29],[-.03,.82,-.29]]) {
-      k.ball([.048,.054,.048],[x,y,z],'#efa05a',{lo:[9,6],out:false})
-      k.leaf([x,y+.049,z],.048,x*13,.4,'#728e50',{out:false})
-    }
+  const opts = puffTreeOptions({ shape: 'spreading', foliage: 'sage', h: 0.47, crown: 0.345, seed: 1 })
+  return compose(k => {
+    k.use('puffTree', new THREE.Matrix4(), opts)
+    let lobe = 0
+    buildPuffCrown(opts, ([rx, ry, rz], [x, y, z]) => {
+      const i = lobe++
+      if (![1, 3, 4, 5, 6, 7, 8, 11, 12].includes(i)) return
+      const angle = Math.atan2(x, z), sin = Math.sin(angle), cos = Math.cos(angle)
+      const reach = i > 7 ? 1.06 : 0.94
+      const offsets = i === 1 || i === 6 ? [-0.025, 0.026] : [0]
+      offsets.forEach((offset, j) => {
+        const px = x + sin * rx * reach + cos * offset
+        const pz = z + cos * rz * reach - sin * offset
+        const py = y - ry * (i > 7 ? 0.1 : 0.52) - 0.013 - j * 0.018
+        k.stick([0.0045, 0.043], [px, py + 0.041, pz], '#84623e', { out: false })
+        k.ball([0.032, 0.035, 0.032], [px, py, pz], (i + j) % 2 ? '#ec9652' : '#f1ad65',
+          { hi: 0.16, lo: [14, 10], out: false })
+        if (!j) k.leaf([px, py + 0.04, pz], 0.032, angle + 0.8, 0.65, '#70914a', { out: false })
+      })
+    })
   })
-  for (const child of tree.children) if (child.userData.outline) child.material = matureTreeInk
-  return tree
 }
 
 function fabricCarp() {
