@@ -62,7 +62,8 @@ const hairMat = makeHairMat(SKIN, HAIR, HAIR_HI, OFF, [.66, .54, .50], false, 22
 // The widened locks expose the inside of the bob beside each ear.
 hairMat.side = THREE.DoubleSide
 const hairInk = makeHairInk(OFF)
-hairInk.uniforms.uT.value = .00155
+// Keep the pointed fringe legible against the forehead at the stronger silhouette weight.
+hairInk.uniforms.uT.value *= .8
 const lathe = (rows, n = 48) => new THREE.LatheGeometry(rows.map(([r, y]) => new THREE.Vector2(r, y)), n)
 const curve = (pts, n) => new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(n)
 
@@ -186,7 +187,7 @@ export const NATSU = {
   name: 'big sister', age: 'kid', motion: NATSU_MOTION,
   // pass 2 (KT: her height, so the dress reads longer; thinner legs): Hana's kid body with a longer torso and legs
   body: { headInkScale: .54, neckRadiusScale: .78, chestTopDrop: .011, headS: [WS, 1, 1], H: .79, head: 1.45, torso: 1.19, leg: 1.03, headUp: .016, neckY: -.003, headBlend: .003, /* pass 3-4: a neck shows between the chin and the collar (sheet), with a light head-neck blend so the chin keeps its ink line; the legs give the height back */ arm: 1.30, girth: 1.06, chestW: 1.05, bellyZ: .84, shX: 1.18, armA: .40,
-    armR: [1.06, 1.2, 1.3], legR: .86, legX: 1.0, foot: 1.15, hand: 1.15, bootW: 1.28, bootH: 1.04, bootL: 1.01,
+    armAO: .85, armR: [1.06, 1.2, 1.3], legR: .86, legX: 1.0, foot: 1.15, hand: 1.15, bootW: 1.28, bootH: 1.04, bootL: 1.01,
     anY: .036, footY: .015, soleY: .0012, cheek: JAW, lumps: CHEEKS, midface: NMID, midfaceFade: MID_FADE },
   hair: { style: 'chibi', c: HAIR },
   outfit: { type: 'dress', skin: SKIN, top: YELLOW, bottom: YELLOW, shoe: SHOE, shoeY: .028, bare: true, legHem: .18, hemY: .195, sleeve: 'short' },
@@ -228,8 +229,8 @@ function skirtPoint(a, t, offset = 0) {
   const y = THREE.MathUtils.lerp(skirtTop, skirtBottom, t) + .0016 * Math.cos(a * 11) * t ** 5
   return new THREE.Vector3((r + offset) * Math.sin(a), y, (r * .86 + offset) * Math.cos(a) + .004)
 }
-function skirtSurface(lo, hi, off = 0) {
-  const p = [], ind = [], n = 110, m = 14
+function skirtSurface(lo, hi, off = 0, m = 14) {
+  const p = [], ind = [], n = 110
   for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) {
     const v = skirtPoint(i * 2 * Math.PI / n, THREE.MathUtils.lerp(lo, hi, j / m), off); p.push(v.x, v.y, v.z)
     if (j < m && i < n) { const k = j * (n + 1) + i; ind.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2) }
@@ -237,7 +238,9 @@ function skirtSurface(lo, hi, off = 0) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ind); g.computeVertexNormals(); return g
 }
 function dress() {
-  const entries = [[skirtSurface(0, 1), YELLOW], [skirtSurface(.925, .945, .0010), YELLOW_DK, false]] // the stitched line above the hem
+  const entries = [[skirtSurface(0, 1), YELLOW], [skirtSurface(.925, .945, .0010), YELLOW_DK, false],
+    // The open skirt has no back face at the cut edge. Ink the hem in the existing colour batch.
+    [skirtSurface(.982, 1, .00045, 1), '#50362a', false]]
   // the gathered seam under the chest: a narrow band, with small gather tucks hanging from it
   const band = lathe([[.0670, skirtTop - .0045], [.0688, skirtTop - .0035], [.0690, skirtTop + .0020], [.0672, skirtTop + .0032]], 64).scale(1, 1, .86).translate(0, 0, .004)
   entries.push([band, YELLOW])
