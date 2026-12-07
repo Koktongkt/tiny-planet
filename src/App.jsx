@@ -1,3 +1,6 @@
+import { applyTo as applyWeather } from './systems/weather.js'
+import { lightAnchor, outdoorSun } from './world/outdoorLight.js'
+import { OutdoorScenery } from './world/OutdoorScenery.jsx'
 import { reactionLength } from './art/chibi/natsuActs.js'
 import {leaveMarketSeat, MARKET_SEAT_TOP, MARKET_SEATED_ROOT, MARKET_SEATED_FORWARD} from './world/marketSeat.js'
 import * as THREE from 'three'
@@ -115,18 +118,18 @@ import { walkerPlan, walkerStats } from './npc/sleep.js'
 const spin = { a: -0.8 * ROT_A0 + 0.25, v: 0 }
 const _v = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3(), _s = new THREE.Vector3()
 function Clock() {
-  const camera = useThree(s => s.camera)
   useFrame((_, dt) => {
     dt = Math.min(dt, 0.05)
     wind.time.value += dt; T.h += dt * 24 / DAY_SEC
     if (!fixed) rot.a += dt * Math.PI * 2 / DAY_SEC // round6: one in-game day per real hour (?daylen=<sec> to override)
     const p = rot.a, e = Math.cos(p)
+    if (!GAMEON) applyWeather(T, p)
     if (!fixed) { G.s.clock.a = rot.a; newDay(dayFromPhase(rot.a)) }
-    if (VIEW.mode === 'follow' && P.wUp.lengthSq() > 0) { // sun relative to the traveller's sky
-      _s.setFromMatrixColumn(camera.matrixWorld, 0)
-      T.sun.copy(P.wUp).multiplyScalar(e).addScaledVector(_s, Math.sin(p) * 0.9).addScaledVector(P.wFwd, -0.35).normalize()
-    } else T.sun.set(Math.sin(p) * 0.9, e, 0.55).normalize()
-    if (HOME.inside) HOME.sun() // indoors: light comes in through her window
+    const normal = VIEW.mode === 'zone' ? (ZVIEWS[q.get('z')] || ZVIEWS.lake).look : P.n
+    lightAnchor.copy(normal).normalize()
+    if (HOME.inside) HOME.sun()
+    else if (VIEW.mode === 'orbit' || !planetRef.current) T.sun.set(-.48 * e + .9 * Math.sin(p), e, .61 * e).normalize()
+    else outdoorSun(T.sun, p, planetRef.current, lightAnchor)
     T.day = ss(-0.15, 0.45, e); T.night = 1 - ss(-0.35, 0.05, e); T.dusk = Math.max(0, 1 - Math.abs(e - 0.05) / 0.4); PU.uDay.value = T.day
     document.documentElement.style.setProperty('--ink', T.night > 0.5 ? '#f3e6c8' : '#5a4636'); for (const m of glowMats) m.color.copy(m.userData.base).multiplyScalar(0.25 + T.night * 5 + T.dusk * 1.6)
     HM.shell.emissive.setRGB(0.07, 0.045, 0.025).multiplyScalar(T.night); SPILL.opacity = (0.3 * T.night + 0.06 * T.dusk) * (VIEW.mode === 'orbit' ? 0.4 : 1); SPILL.visible = SPILL.opacity > 0.004 // night: lamplit walls and window light on the grass
@@ -187,7 +190,7 @@ function ShapedGround() {
   useEffect(() => () => fine?.forEach(g => g.dispose()), [fine])
   useEffect(() => { if (L && (fine || !SHORE_FINE)) { window.__groundReady = true; bootStage('ground', 1) } }, [L, fine])
   const mat = useMemo(() => openPondInGround(inkRim(paint(new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: WARM_RAMP }), 0.06, true, 1.6))), [])
-  return <>{chunks?.map((g, i) => <mesh key={i} geometry={g} material={mat} />)}</>
+  return <>{chunks?.map((g, i) => <mesh receiveShadow key={i} geometry={g} material={mat} />)}</>
 }
 function LegacyGround() {
   const geo = useMemo(() => {
@@ -923,6 +926,7 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'bakery-pond-review': {cam:studioSpot(-2.02,3.47), ch:3.95, look:studioSpot(-2.60,1.47), lh:.04},
     'market-tea-review': { cam:slotPoint(SLOTS.tea,-1.65,2.65), ch:1.65, look:SLOTS.tea.n, lh:.20 },
     'pavement-study': { cam: squareSpot(3.7, SLOTS.gate.b + .27), ch: 2.85, look: squareSpot(1.67, SLOTS.gate.b), lh: .02 },
+    'sky-review': { cam: squareSpot(4.05, SLOTS.gate.b), ch: 2.05, look: squareSpot(1.5, SLOTS.gate.b + Math.PI), lh: 2.1 },
     'square-arrival': { cam: squareSpot(2.03, SLOTS.gate.b), ch: 1.43, look: squareSpot(1.47, SLOTS.gate.b + Math.PI), lh: 0.48 },
     'square-top': { cam: around(VILLAGE, 0.6 / R, 1.6), ch: +(q.get('ch') || 7.5), look: VILLAGE, lh: 0.0 }, // straight down on the market square (layout check)
     'harbour-people': { cam: around(HB_LOOK, 1.7 / R, 0.2), ch: 0.75, look: HB_LOOK, lh: 0.2 }, // the bay's north shore (pier walkers)
@@ -999,7 +1003,7 @@ function Rig() {
         if (d >= minD) goal.copy(_v).addScaledVector(_u, d).addScaledVector(P.wUp, 0.15 * (1 - hit.distance / dist)) // room before the wall: stop in front of it
         else goal.copy(_v).addScaledVector(P.wUp, minD).addScaledVector(_u, Math.max(0.08, d)) } // she's right by the wall: tip up over her head and look down (never through the wall, never a head-filling close-up)
       camera.position.lerp(goal, blend); camera.up.lerp(P.wUp, blend).normalize()
-      look.lerp(_v.copy(P.wPos).addScaledVector(P.wUp, 0.32 - 0.12 * FZ.k).addScaledVector(CAMH.w, 0.2 + 0.15 * FZ.k), blend); camera.lookAt(look) // polish: gentler look-ahead
+      look.lerp(_v.copy(P.wPos).addScaledVector(P.wUp, 0.32 - 0.12 * FZ.k + .48 * ss(.22, .5, -CAM.pitch)).addScaledVector(CAMH.w, 0.2 + 0.15 * FZ.k), blend); camera.lookAt(look) // polish: gentler look-ahead
     } else if (VIEW.mode === 'hero') {
       _s.crossVectors(P.wUp, P.wFwd)
       goal.copy(P.wPos).addScaledVector(P.wFwd, 0.95).addScaledVector(_s, 0.45).addScaledVector(P.wUp, 0.42)
@@ -1117,17 +1121,19 @@ function Planet() {
   return <group rotation={[0.35, 0, 0]}><group ref={el => planetRef.current = el}>
     <OutdoorPin />
     <Ground onDown={onDown} /><Suspense fallback={null}><PathLazy /><StreamLazy /></Suspense>{k >= 2 && <Vegetation />}
-    {k >= 2 && HOUSES.map((n, i) => i === 0 ? <HomeHouse key={i} n={n} /> : CATALOG_HOUSES[i] ? null : <House key={i} n={n} i={i} />)}
+    <OutdoorScenery>{k >= 2 && HOUSES.map((n, i) => i === 0 ? <HomeHouse key={i} n={n} /> : CATALOG_HOUSES[i] ? null : <House key={i} n={n} i={i} />)}
     {k >= 2 && !OLD_WORLD && <Suspense fallback={null}><SquareLazy DM={DM} /></Suspense>}
     {k >= 2 && MILLS.map((n, i) => <Windmill key={i} n={n} i={i} />)}
     {k >= 2 && LAMPS.map((n, i) => <Lamp key={i} n={n} i={i} />)}
+    </OutdoorScenery>
     {k >= 3 && !q.has('novill') && (NEWCHAR ? NEW_WALKERS : WALKERS).map((w, i) => <Walker key={i} w={w} i={i} />)}
     {k >= 3 && NEWCHAR && <Bench />}{k >= 3 && NEWCHAR && <BakeryTables />}
     {k >= 3 && CHIBI && <Suspense fallback={null}><Basis n={COOK.stove} fwd={COOK.fwd} lift={0.005}><group scale={DAIKICHI_SCALE}><CookStove get={() => NPCS.find(c => c.w.cfg.name === 'cook')?.st.life} /></group></Basis></Suspense>}
     {VIEW.mode === 'lineup' && <Suspense fallback={null}><LineupLazy /></Suspense>}
-    <DeferredZones />{!OLD_WORLD && <DeferredShore />}
+    <OutdoorScenery><DeferredZones />{!OLD_WORLD && <DeferredShore />}
     {k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}
     {k >= 3 && MILL_FIELD.map((n, i) => <Windmill key={'mf' + i} n={n} i={i + 2} />)}
+    </OutdoorScenery>
     <Traveller /><HomeLayer />{k >= 4 && <Details />}
     {k >= 4 && <Fireflies />}{k >= 4 && <Suspense fallback={null}><RiverStonesLazy colliders={COLLIDERS} houses={HOUSES} touch={TOUCH} /></Suspense>}
     {k >= 4 && GAMEON && <GameSlot />}
@@ -1378,9 +1384,9 @@ export default function App() {
     <div style={{ position: 'fixed', left: 28, top: 22, fontFamily: 'Fredoka, sans-serif', color: '#5a4636', fontSize: 22 }}>Character studio{q.has('compare') ? (SPRITE ? ' · 3D (left) vs 2.5D sprite (right)' : (NEWCHAR ? ' · previous 3D prototype (left) vs new (right)' : ' · old (left) vs new (right)')) : ''}</div>
   </>
   return <>
-    <Canvas events={worldEvents} frameloop={TOUCH ? 'never' : (live && !hidden ? 'always' : 'never')} dpr={dpr} camera={{ position: [0, 5.8 * WS, 30 * WS], fov: 36, far: 400 }} gl={{ antialias: FX.antialias }} onCreated={({ camera, gl }) => { camera.lookAt(0, 1, 0); gl.debug.checkShaderErrors = !!import.meta.env.DEV }} style={{ position: 'fixed', inset: 0, cursor: 'pointer' }}>
+    <Canvas shadows events={worldEvents} frameloop={TOUCH ? 'never' : (live && !hidden ? 'always' : 'never')} dpr={dpr} camera={{ position: [0, 5.8 * WS, 30 * WS], fov: 36, far: 400 }} gl={{ antialias: FX.antialias }} onCreated={({ camera, gl }) => { camera.lookAt(0, 1, 0); gl.debug.checkShaderErrors = !!import.meta.env.DEV }} style={{ position: 'fixed', inset: 0, cursor: 'pointer' }}>
       {ADAPT && live && <PerformanceMonitor factor={1} flipflops={3} onChange={({ factor }) => setDpr(Math.min(devicePixelRatio || 1, Math.round((1 + (DPR_MAX - 1) * factor) * 20) / 20))} />}
-      <Boot onLive={() => setLive(true)} /><Clock /><TalkSlot /><Stats /><HorizonCull /><Drag /><Rig /><Keys /><TouchCam /><Sky /><Lights playerUp={P.wUp} /><Planet /><Clouds /><Birds />
+      <Boot onLive={() => setLive(true)} /><Clock /><TalkSlot /><Stats /><HorizonCull /><Drag /><Rig /><Keys /><TouchCam /><Sky /><Lights /><Planet /><Clouds /><Birds />
       <WorldFx />
     </Canvas>
     <div className="tp-title">

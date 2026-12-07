@@ -2,7 +2,7 @@
 // console without React. Not imported by anything in the app.
 export * from './index.js'
 import { createDrift } from './drift.js'
-import { createRain } from '../weather/rain.js'
+import { createRain, rainCount } from '../weather/rain.js'
 import { createPuddles, puddleSpots } from '../weather/puddles.js'
 import { tickWeather, snapWeather, isTouchTier, SU, stubWeatherAt, stubWeather, SEASON_IDS } from './hooks.js'
 import { SEASON_DAYS, TAU, isRainDay, rainWindow, weatherAt } from '../../systems/weather.js'
@@ -13,7 +13,7 @@ export { puddleSpots, SU }
 export function mountWeatherDev(scene, { gl, camera, drift = true, rain = true, puddles = true, spots, anchor } = {}) {
   const parts = [], t = isTouchTier()
   if (drift) { const d = createDrift({ count: t ? 350 : 700 }); d.isDrift = true; scene.add(d.object); parts.push(d) }
-  if (rain) { const r = createRain({ count: t ? 600 : 2000 }); scene.add(r.object); parts.push(r) }
+  if (rain) { const r = createRain({ count: rainCount(t) }); scene.add(r.object); parts.push(r) }
   let pz = null
   if (puddles) { const sp = spots || puddleSpots({ near: VILLAGE, count: 18 }); pz = createPuddles(sp); pz.spots = sp; (planetRef.current || scene).add(pz.object); parts.push(pz) }
   let last = performance.now(), live = true, on = true

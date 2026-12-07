@@ -129,14 +129,15 @@ function window(k, x, y, z, yaw, lit = false) {
 }
 
 function paperLantern(k, x, y, z, s, lit) {
+  if (lit) k.halo([x, y, z], 0.18 * s, '#ffbd79')
   const r = 0.043 * s
-  k.ball([r, 0.064 * s, r], [x, y, z], lit ? '#ffbf70' : '#ebbc7c', { lo: [12, 8], glow: lit })
+  k.ball([r, 0.064 * s, r], [x, y, z], lit ? '#ffd496' : '#ebbc7c', { lo: [12, 8], glow: lit })
   for (const side of [-1, 1]) {
     cylinder(k, [r * 0.65, 0.013 * s], [x, y + side * 0.06 * s, z], METAL, { out: true })
   }
   for (let i = -2; i <= 2; i++) {
     const radius = r * Math.sqrt(1 - (i * 0.25) ** 2)
-    k.add(RING, [x, y + i * 0.016 * s, z], lit ? '#efa550' : '#ca9c60',
+    k.add(RING, [x, y + i * 0.016 * s, z], lit ? '#c68d56' : '#ca9c60',
       { scale: [radius * 0.9, radius * 0.9, 0.009 * s], rot: [PI / 2, 0, 0], out: false })
   }
   rod(k, [x, y + 0.065 * s, z], [x, y + 0.095 * s, z], 0.009 * s, METAL)
@@ -593,12 +594,13 @@ function teaHouse(k, lit) {
 }
 
 function streetlamp(k, lit) {
+  if (lit) k.halo([0, 0.574, 0], 0.215, '#ffba75')
   block(k, [0.133, 0.043, 0.133], [0, 0.022, 0], METAL)
   block(k, [0.105, 0.071, 0.105], [0, 0.069, 0], METAL)
   cylinder(k, [0.029, 0.396], [0, 0.271, 0], METAL, { tapered: true, out: true })
   for (const y of [0.118, 0.436, 0.478]) cylinder(k, [0.044, 0.034], [0, y, 0], METAL, { out: true })
   block(k, [0.129, 0.024, 0.129], [0, 0.504, 0], METAL)
-  k.add(new THREE.CylinderGeometry(0.08, 0.054, 0.132, 4).rotateY(PI / 4), [0, 0.574, 0], lit ? '#ffc66e' : '#dcaf65', { glow: lit, out: !lit })
+  k.add(new THREE.CylinderGeometry(0.08, 0.054, 0.132, 4).rotateY(PI / 4), [0, 0.574, 0], lit ? '#f6d39b' : '#dcaf65', { glow: lit, out: !lit })
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) rod(k, [sx * 0.039, 0.51, sz * 0.039], [sx * 0.059, 0.644, sz * 0.059], 0.013, METAL, true)
   block(k, [0.164, 0.024, 0.164], [0, 0.655, 0], METAL)
   k.add(new THREE.CylinderGeometry(0.047, 0.112, 0.072, 4).rotateY(PI / 4), [0, 0.7, 0], METAL)
