@@ -20,7 +20,7 @@ import { PLAYER_RADIUS, DOG_RADIUS } from './fence.js'
 import { W, Box, Shell, Floor, Backdrop, Windows, Sunbeam, WindowLight, DoorWay, Smoke, Alcove, BathWalls, LAMP, LAYOUT } from './interior.jsx'
 import { Prop } from '../props/Prop.jsx'
 import { PAD, CAM, onTap } from '../touch.jsx'
-import { SproutPin } from './pin.jsx'
+import { SproutPin, PIN_ROOM } from './pin.jsx'
 import { moveIntent, screenYaw, turnStep, walkFactor, clampInYaw, ZMIN, zoomRef, cameraEase, zoomActive } from '../camInput.js'
 import { G, emit, toast } from '../game/store.js'
 import { CAT } from '../pets/catState.js'
@@ -226,7 +226,7 @@ HOME.near.push((consider, pp) => {
 // and lifts away when she gets there (or the walk is cancelled). Room units: she is ~0.39 tall, the sprout ~0.17.
 // the tap marker on her floor (src/home/pin.jsx); size in room units: about a third of her height
 const roomGoal = () => { const g = HOME.inside ? HOME.tapGoal : null; if (!g) return null; if (g !== roomGoal.g) { roomGoal.g = g; roomGoal.v = { p: new THREE.Vector3(g.x, 0, g.z), up: UP } } return roomGoal.v }
-const TapPin = () => <SproutPin read={roomGoal} size={1.2} />
+const TapPin = () => <SproutPin read={roomGoal} size={PIN_ROOM} />
 export function Room() {
   const ref = useRef(), scene = useThree(s => s.scene), camera = useThree(s => s.camera), n = useRef(0)
   window.__cam3 = camera

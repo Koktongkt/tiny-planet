@@ -70,7 +70,7 @@ import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase,
 import { stepRate, strideK, runK, speedEase } from './gait.js'
 import { ROOM } from './home/state.js'
 import { HOME, HomeLayer, HomeOverlay, setupHome } from './home/index.jsx'
-import { SproutPin, TAP } from './home/pin.jsx'
+import { SproutPin, TAP, PIN_PLANET } from './home/pin.jsx'
 import { CAT } from './pets/catState.js'
 // Gather & Craft is fetched after the first frame; until then these are inert stubs.
 let ropeLift = () => 0, ropePass = () => false, gameBlocksKeys = () => false
@@ -1098,7 +1098,7 @@ function useSlices() {
 // the sprout tap marker outdoors (src/home/pin.jsx): on the ground where a tap is sending her, while P.target is still
 // that tap (a tap on a forage spot or plot walks her too, but the thing itself is the marker there)
 const outGoal = () => { const P = window.__player, n = TAP.out; if (!n || HOME.inside || !P || P.target !== n) return null; if (outGoal.n !== n) { outGoal.n = n; outGoal.v = { p: n.clone().multiplyScalar(R + height(n)), up: n } } return outGoal.v }
-const OutdoorPin = () => <SproutPin read={outGoal} size={2.2} />
+const OutdoorPin = () => <SproutPin read={outGoal} size={PIN_PLANET} />
 function Planet() {
   const k = useSlices()
   const onDown = (e) => { if (VIEW.mode !== 'follow' || TALK.open || HOME.inside || HOME.alt) return; /* inside, the room lives in this group: its floor takes the tap (the sunbeam's dust used to reach this first and swallow every indoor tap) */ e.stopPropagation(); const l = planetRef.current.worldToLocal(e.point.clone()).normalize(); onTap(e.nativeEvent || e, () => { P.target = l; TAP.out = l }) }

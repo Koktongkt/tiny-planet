@@ -6,11 +6,15 @@ import * as THREE from 'three'
 import { useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { O, GEO, tm, OUT } from './kit.jsx'
+import { ROOM } from './state.js'
 
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 const PIN = { stem: tm('#6fa04a'), leafA: tm('#8cc35a'), leafB: tm('#a8d66d') }
 const easeBack = (k) => { const c = 2.2; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2) }
 const _cam = new THREE.Vector3(), _f = new THREE.Vector3(), _x = new THREE.Vector3(), _m = new THREE.Matrix4()
+
+/** one size in the world: in room units on her floor, and the same in planet units outdoors (the room group is scaled by ROOM.S) */
+export const PIN_ROOM = 1.2, PIN_PLANET = PIN_ROOM * ROOM.S
 
 /** outdoors: the ground tap she is walking to (App sets it with P.target; it shows while P.target is still that tap) */
 export const TAP = { out: null }
