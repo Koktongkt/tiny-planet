@@ -61,7 +61,9 @@ Where each sound is triggered. Nothing below needs Codor's wiring; it is all hoo
 | event | sound | hook |
 |---|---|---|
 | any `startAct` / `blip(kind)` | pick, spark, craft, water, door, place, feed (kibble), cook, bath, tea, read → page, sleep (music box), cast (whoosh + line), reel → splash | `act.js blip` asks `__tpAudio.play(kind)` first; the old blip is the fallback |
-| petting | `bark` (Pip, when `Dog.jsx` sets `__lastAct.kind = 'dog'`) or `meow` (Mochi) | `act('pet')` |
+| petting | Pip's recorded `woof` (when `Dog.jsx` sets `__lastAct.kind = 'dog'`; synthesized `bark` until the sprite loads) or `meow` (Mochi, Kinako) | `act('pet')` |
+| Pip's barks | recorded `woof` / `bark` (`pip.js`), called by `Dog.jsx` as `__tpAudio.pip(kind)` on the frame his mouth opens; level from his distance to her (`pipNear`) | direct call |
+| Pip's panting | the recorded loop (`pip.js`), level = `DOG.breath` × `pipNear` | 10 Hz, `hooks.js tick` |
 | bobber lands / bite / reeling / catch / slipped | `plop`, `bite`, `reel` ratchet (rate follows the net's lift `bv`), `catch`, `catch_rare` (koi, sea_bream), `catch_legend` (lake_lord), `slip` | diffs `window.__fishSt` (UI.jsx) |
 | dialogue page | `hmm` / `hmm2` / `hmm3` for Professor Hoshino (`key === 'scholar'`); `talk` chirps at a per-villager pitch for everyone else | diffs `window.__talk.open/page` |
 | panel open / close | `page` (journal), `ui_open`, `ui_close` | diffs `G.ui.panel` |
@@ -93,3 +95,6 @@ Where each sound is triggered. Nothing below needs Codor's wiring; it is all hoo
 
 ## Her footsteps (`steps.js`, `steps/footsteps.mp3`)
 KT's three recordings (grass, pavement, house floor) are continuous walks at someone else's pace (grass ~0.33 s a step, pavement ~0.5 s heel + toe, house floor ~0.55 s in boots), so they are never looped under her. `tools/footsteps.py` cleans each surface (grass: wind rumble and hiss removed; house floor: some boom removed), cuts six isolated single steps per surface and lays them out one per 0.5 s slot in a 57 KB mono sprite. At start-up `steps.js` decodes it and cuts each slice from its first sample, so mp3 encoder padding can't shift the hit. Each footfall plays one slice: no repeats in a row, ±3% pitch, a small level spread, and the left and right feet a hair apart in pitch and pan. Each surface is pitched up a little (wood ×1.14, pavement ×1.1) so it sounds like a small girl in soft shoes, not an adult in boots, and it lands harder as she speeds up. Rebuild: `python3 tools/footsteps.py GRASS.mp3 PAVEMENT.mp3 FLOOR.mp3`.
+
+## Pip's voice (`pip.js`, `pip/pip.mp3`)
+KT's three recordings (a gentle three-woof take and two 'happy dog panting' takes with bright barks between the breaths) are cut by `tools/pipsounds.py` into one 71 KB mono sprite: three woofs, seven barks (one per 0.5 s slot, onset found at load as for the footsteps) and a 3.6 s panting loop with a 60 ms equal-power seam. The panting is ~35 dB below the barks in the recordings, so it is normalised on its own and `PIP_SPRITE.pant.vol` sets its level. The loop starts silent once decoded and `hooks.js` turns it up from `DOG.breath` (1 after a run, 0.55 at a gallop, 0.35 being fussed, 0 with his mouth shut). Rebuild: `python3 tools/pipsounds.py WOOF.mp3 PANT_3.mp3 PANT_4.mp3`.

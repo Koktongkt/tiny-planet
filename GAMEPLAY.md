@@ -158,7 +158,10 @@ The Rope Bridge climbs the cliff on the side away from the lake. At the top is a
 - **Pip, the dog** (`src/pets/Dog.jsx`):
   - He follows her outside at a loose distance, switching sides now and then. He walks, trots or runs (a bounding gait) to catch up.
   - He steers on the sphere around the world's own colliders: trees, rocks and houses.
-  - When she stops he sits, and after a while lies down. While idle he sniffs, digs, rolls in the grass, or chases a butterfly or a little ground bird.
+  - When she stops he sits, and after a while lies down. He settles at a lazy angle to her rather than square on, and his attention wanders (`src/pets/gaze.js`): short glances at her, watching something off to one side, a slow look round, sniffing the air, an ear cocked at a sound, a yawn, and dozing off once he has been lying a while. He looks at her only about a fifth of the time.
+  - While idle he sniffs, digs, rolls in the grass, chases a butterfly or a little ground bird, potters about close by and settles somewhere new, or (rarely, when he's in high spirits) gets the zoomies and tears a couple of laps round her before flopping down to pant. If she stands about a long while he sometimes gives a polite "woof?". Getting up after lying down, he stretches with a play-bow first.
+  - **Kinako**, the market calico (`src/world/MarketCalico.jsx`, `src/pets/calicoState.js`), naps on her stall rail and now and then hops down to sit by the pond, the well or Oharu's stall. If Pip is close by while she's down, now and then (a roll about every 25 s while she's about, and a 3 to 5 minute rest after a chase) he freezes and stares; she freezes back, tail up; then he barks and bolts after her. She runs home and hops onto her rail, and he bays at her from below, paws up, before giving up to pant, very pleased with himself.
+  - His voice is KT's recordings (`src/audio/pip.js`): a soft woof when petted or asking for another throw or what's next; bright happy barks at sheep, at Kinako, when she comes out of the house and when his bowl is filled; panting that swells after a run or the zoomies. All of it fades with his distance from her and is muffled from indoors.
   - He barks at sheep ("Woof!") and splashes in the lake, then shakes himself dry.
   - Digging sometimes turns something up (acorn, stone, coin, shell…). Press E to gather it into the Bag.
   - Fetch: press E near him to throw a stick. He races after it, brings it back and drops it at her feet. Press E again to throw it again.
@@ -171,6 +174,7 @@ The Rope Bridge climbs the cliff on the side away from the lake. At the top is a
 | `?out` | Start outside, by the front door |
 | `?cat=nap\|bed\|groom\|stretch\|chase\|sill\|knead\|rub\|pet\|ignore` | Hold the cat in a state |
 | `?dog=sit\|sniff\|dig\|roll\|bark\|splash\|chase\|fetch\|wait` | Hold the dog in a state |
+| `?dogcat` | Pip always chases Kinako when she is down and he is near her |
 | `?petcam=a`, `?dogcam=a` | Close debug camera on the cat or dog, from angle `a` |
 
 Screenshots: `node shoot-pets.mjs [names]`. It needs the dev server on `PORT` (5195 by default) and writes to `/workspace/tiny-planet-perf/home-pets/`.

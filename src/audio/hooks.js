@@ -6,6 +6,7 @@
 //  3. a 10 Hz diff of state the game already exposes (fishing reel state, dialogue page, open panel, bag + coins,
 //     tutorial ticks, train ride, photo mode) plus footsteps predicted from her stride phase
 import { ACT_SFX } from './sfx.js'
+import { pipNear } from './pip.js'
 const RARE = { koi: 'catch_rare', sea_bream: 'catch_rare', lake_lord: 'catch_legend' }
 const HMM = ['hmm', 'hmm2', 'hmm3']
 const hash = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h }
@@ -14,7 +15,9 @@ export function hookGame(S, w = window) {
   const play = (n, o) => S.play(n, o)
   /** act.js kinds -> our sounds (returns true so the old blip stays quiet) */
   function act(kind) {
-    if (kind === 'pet') { setTimeout(() => { const L = w.__lastAct; play(L && L.kind === 'dog' && performance.now() - L.t < 200 ? 'bark' : 'meow', { rate: 0.96 + Math.random() * 0.08 }) }, 0); return true }
+    if (kind === 'pet') { setTimeout(() => { const L = w.__lastAct, dog = L && L.kind === 'dog' && performance.now() - L.t < 200
+      if (dog && w.__tpAudio && w.__tpAudio.pip) w.__tpAudio.pip('woof', { delay: 0.25 }) // Pip: one soft recorded woof as he leans in
+      else play(dog ? 'bark' : 'meow', { rate: 0.96 + Math.random() * 0.08 }) }, 0); return true }
     const n = ACT_SFX[kind]; return n ? play(n) : false
   }
   const wrap = (o, k, after) => { const f = o && o[k]; if (typeof f !== 'function' || f.__tpa) return; const g = function (...a) { const r = f.apply(this, a); try { after(r, a) } catch (e) {} return r }; g.__tpa = 1; o[k] = g }
@@ -60,6 +63,8 @@ export function hookGame(S, w = window) {
     const PH = w.__sc && w.__sc.PH, ph = !!(PH && PH.on)
     if (ph !== st.photo) play(ph ? 'photo_open' : 'ui_close'); st.photo = ph
     steps(L, Z, now, look, G, riding || ph)
+    // Pip's panting: DOG.breath (Dog.jsx: hard after a run, light while he gallops or is being fussed) at his distance
+    if (S.pip) { const D = w.__dog; S.pip.breathe(D && !D.photo ? D.breath || 0 : 0, pipNear(L, D), now) }
   }
   // footsteps: one per footfall, predicted from the phase rate so they land between 10 Hz ticks. In her walk (GhibliPerson)
   // a foot lands where the legs are furthest apart and the body is lowest: |sin phase| = 1, i.e. phase = pi/2 + k*pi (the
