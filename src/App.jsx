@@ -172,7 +172,7 @@ function groundPaint(grassColour) {
     zoneColour(v, tmp)
   }
 }
-function Ground() { return OLD_WORLD ? <LegacyGround /> : <ShapedGround /> }
+function Ground({ onDown }) { return <group onPointerDown={onDown}>{OLD_WORLD ? <LegacyGround /> : <ShapedGround />}</group> }
 function ShapedGround() {
   // look A's builder loads in its own chunk right after startup; then the plain ground draws, and with carved banks on
   // the finer band is built in an idle slot (~0.75 s of work in node) and swapped in, ideally under the title card
@@ -1101,10 +1101,18 @@ const outGoal = () => { const P = window.__player, n = TAP.out; if (!n || HOME.i
 const OutdoorPin = () => <SproutPin read={outGoal} size={PIN_PLANET} />
 function Planet() {
   const k = useSlices()
-  const onDown = (e) => { if (VIEW.mode !== 'follow' || TALK.open || HOME.inside || HOME.alt) return; /* inside, the room lives in this group: its floor takes the tap (the sunbeam's dust used to reach this first and swallow every indoor tap) */ e.stopPropagation(); const l = planetRef.current.worldToLocal(e.point.clone()).normalize(); onTap(e.nativeEvent || e, () => { P.target = l; TAP.out = l }) }
-  return <group rotation={[0.35, 0, 0]}><group ref={el => planetRef.current = el} onPointerDown={onDown}>
+  const onDown = (e) => {
+    const canWalk = () => VIEW.mode === 'follow' && !TALK.open && !HOME.inside && !HOME.alt
+    if (!canWalk()) return
+    e.stopPropagation()
+    const ground = planetRef.current.worldToLocal(e.point.clone()).normalize()
+    onTap(e.nativeEvent || e, () => {
+      if (canWalk()) { P.target = ground; TAP.out = ground }
+    })
+  }
+  return <group rotation={[0.35, 0, 0]}><group ref={el => planetRef.current = el}>
     <OutdoorPin />
-    <Ground /><Suspense fallback={null}><PathLazy /><StreamLazy /></Suspense>{k >= 2 && <Vegetation />}
+    <Ground onDown={onDown} /><Suspense fallback={null}><PathLazy /><StreamLazy /></Suspense>{k >= 2 && <Vegetation />}
     {k >= 2 && HOUSES.map((n, i) => i === 0 ? <HomeHouse key={i} n={n} /> : CATALOG_HOUSES[i] ? null : <House key={i} n={n} i={i} />)}
     {k >= 2 && !OLD_WORLD && <Suspense fallback={null}><SquareLazy DM={DM} /></Suspense>}
     {k >= 2 && MILLS.map((n, i) => <Windmill key={i} n={n} i={i} />)}
