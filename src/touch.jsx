@@ -49,8 +49,10 @@ function Stick() {
       S.raf = 0; if (S.id == null) return
       const dt = Math.min(0.1, Math.max(0.001, (now - (S.last || now)) / 1000)); S.last = now
       const R = S.w * 0.38 // finger travel to full deflection; the dot (r 11) then still sits inside the 56 px ring
-      const dx = S.tx - S.bx, dy = S.ty - S.by, { ux, uy, mag } = stickVec(dx, dy, R) // the base stays where the touch began; the knob clamps at the rim
-      if (!S.moved && Math.hypot(S.tx - S.x0, S.ty - S.y0) > SLOP) { S.moved = true; CAM.drag = true; S.drag = true; buzz(5) }
+      // The visible base is clamped clear of screen edges. Measure intent from the actual touchdown.
+      const dx = S.tx - S.x0, dy = S.ty - S.y0
+      if (!S.moved && Math.hypot(dx, dy) > SLOP) { S.moved = true; CAM.drag = true; S.drag = true; buzz(5) }
+      const { ux, uy, mag } = stickVec(S.moved ? dx : 0, S.moved ? dy : 0, R)
       const a = 1 - Math.exp(-dt / SMOOTH_S); S.sx += (ux - S.sx) * a; S.sy += (uy - S.sy) * a
       if (Math.hypot(S.sx - ux, S.sy - uy) < 0.004) { S.sx = ux; S.sy = uy }
       S.ms += (mag - S.ms) * a // magnitude is smoothed on its own, so flipping direction at the rim does not read as a drop in deflection
@@ -201,10 +203,23 @@ export function useTouchCamera(el) {
 // Tap helper for 3D targets: waits for the finger / mouse button to lift and only fires on a clean tap or click (no drag,
 // no second finger), so camera drags never walk you somewhere. Only the main mouse button walks or gathers.
 export function onTap(e, fn) {
-  if (e.pointerType === 'mouse' && e.button !== 0) return
-  const id = e.pointerId, t0 = performance.now()
-  const up = (u) => { if (u.pointerId !== id) return; removeEventListener('pointerup', up, true); removeEventListener('pointercancel', cancel, true); if (!CAM.drag && performance.now() - t0 < 600) fn() }
-  const cancel = (u) => { if (u.pointerId === id) { removeEventListener('pointerup', up, true); removeEventListener('pointercancel', cancel, true) } }
-  addEventListener('pointerup', up, true); addEventListener('pointercancel', cancel, true)
+  if (e.button !== 0 || e.isPrimary === false) return
+  const { pointerId, clientX, clientY } = e
+  const slop = e.pointerType === 'touch' ? SLOP : 6
+  const moved = u => Math.hypot(u.clientX - clientX, u.clientY - clientY) > slop
+  const listeners = new AbortController()
+  const cancel = () => listeners.abort()
+  const options = { capture: true, signal: listeners.signal }
+  addEventListener('pointerdown', cancel, options)
+  addEventListener('blur', cancel, options)
+  addEventListener('pointercancel', cancel, options)
+  addEventListener('pointermove', u => {
+    if (u.pointerId === pointerId && moved(u)) cancel()
+  }, options)
+  addEventListener('pointerup', u => {
+    if (u.pointerId !== pointerId) return
+    cancel()
+    if (!moved(u) && !CAM.drag && u.timeStamp - e.timeStamp < 600) fn()
+  }, options)
 }
 if (typeof window !== 'undefined') { window.__pad = PAD; window.__cam = CAM }
