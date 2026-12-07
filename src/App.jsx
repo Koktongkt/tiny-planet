@@ -1096,7 +1096,7 @@ function useSlices() {
 }
 function Planet() {
   const k = useSlices()
-  const onDown = (e) => { if (VIEW.mode !== 'follow' || TALK.open) return; e.stopPropagation(); const l = planetRef.current.worldToLocal(e.point.clone()).normalize(); onTap(e.nativeEvent || e, () => { P.target = l }) }
+  const onDown = (e) => { if (VIEW.mode !== 'follow' || TALK.open || HOME.inside || HOME.alt) return; /* inside, the room lives in this group: its floor takes the tap (the sunbeam's dust used to reach this first and swallow every indoor tap) */ e.stopPropagation(); const l = planetRef.current.worldToLocal(e.point.clone()).normalize(); onTap(e.nativeEvent || e, () => { P.target = l }) }
   return <group rotation={[0.35, 0, 0]}><group ref={el => planetRef.current = el} onPointerDown={onDown}>
     <Ground /><Suspense fallback={null}><PathLazy /><StreamLazy /></Suspense>{k >= 2 && <Vegetation />}
     {k >= 2 && HOUSES.map((n, i) => i === 0 ? <HomeHouse key={i} n={n} /> : CATALOG_HOUSES[i] ? null : <House key={i} n={n} i={i} />)}

@@ -37,13 +37,14 @@ export { W, Box }
 let snapFrames = HOME.inside ? 3 : 0
 // rAF paints the iris; the timer finishes it on wall-clock time so a stalled frame cannot hold the door lock.
 function fadeTo(v, ms, ease = (k) => k * k * (3 - 2 * k)) { return new Promise(res => { const v0 = HOME.fade, t0 = performance.now(); let done = false; const step = () => { if (done) return; const k = Math.min(1, (performance.now() - t0) / ms); if (k < 1) { HOME.fade = v0 + (v - v0) * ease(k); requestAnimationFrame(step); return } done = true; HOME.fade = v; res() }; setTimeout(step, ms); step() }) }
-// the front door uses the game's opening iris (index.html #ld.out): the sky closes in on her, then opens out from her in
-// the new place over 2.2 s on the same cubic-bezier(.6, 0, .3, 1), with the same soft 18vmax edge (HomeOverlay 'sky')
+// the front door uses the game's opening iris shape (index.html #ld.out), in black (KT: the sky is for the start only):
+// it closes in on her, then opens out from her in the new place over 2.2 s on the same cubic-bezier(.6, 0, .3, 1), with
+// the same soft 18vmax edge, starting from a zero radius as the start does (HomeOverlay 'door', HOME.irisDir)
 const bezier = (x1, y1, x2, y2) => (x) => { let t = x; for (let i = 0; i < 6; i++) { const cx = 3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t - x, dx = 3 * (1 - t) * (1 - t) * x1 + 6 * (1 - t) * t * (x2 - x1) + 3 * t * t * (1 - x2); if (Math.abs(dx) < 1e-6) break; t = Math.min(1, Math.max(0, t - cx / dx)) } return 3 * (1 - t) * (1 - t) * t * y1 + 3 * (1 - t) * t * t * y2 + t * t * t }
 const IRIS_OPEN = bezier(0.6, 0, 0.3, 1), IRIS_CLOSE = (k) => k * k * k * (k * (6 * k - 15) + 10) // closing: a smootherstep, quick
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-const irisClose = () => { HOME.iris = 'sky'; HOME.fade = Math.max(HOME.fade, 0.3); return fadeTo(1, REDUCED ? 250 : 700, IRIS_CLOSE) } // from 0.3: the ring starts just off the screen's corners
-const irisOpen = () => fadeTo(0, REDUCED ? 450 : 2200, IRIS_OPEN).then(() => { if (HOME.fade === 0) HOME.iris = null })
+const irisClose = () => { HOME.iris = 'door'; HOME.irisDir = 'close'; HOME.fade = Math.max(HOME.fade, 0.3); return fadeTo(1, REDUCED ? 250 : 700, IRIS_CLOSE) } // from 0.3: the ring starts just off the screen's corners
+const irisOpen = () => { HOME.irisDir = 'open'; return fadeTo(0, REDUCED ? 450 : 2200, IRIS_OPEN).then(() => { if (HOME.fade === 0) HOME.iris = null }) }
 const fading = () => HOME.fade > 0.02
 HOME.enter = async () => {
   if (HOME.busy || HOME.inside || fading()) return; HOME.busy = true; startAct('door'); await new Promise(r => setTimeout(r, 300)); HOME.doorOpen = 1
