@@ -1633,3 +1633,11 @@ Sheet, pass 5 and pass 6 from the side: [`ref/natsu-pass6-side.jpg`](ref/natsu-p
     back.
   - The eye reads wider from the side than the sheet's narrow oval.
 
+
+## Natsu — pass 7 ladder (KT: the lower face is too far forward, the mouth bulges out downwards from the side; move the bulge up and reduce it step by step)
+
+[`ref/natsu-pass7-ladder.jpg`](ref/natsu-pass7-ladder.jpg): pass 6, then steps 1-4 (top: side, bottom: 3/4). Each step
+raises the mouth-chin pad .0015 and pulls it back .0015, and raises the mid-face .0012. Preview any step in the studio
+with `&bstep=N`. Awaiting KT's pick; the knob is removed once a step is chosen.
+
+![Natsu bulge ladder](ref/natsu-pass7-ladder.jpg)
