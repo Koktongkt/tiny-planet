@@ -13,9 +13,20 @@ function LateDog() {
 export { HOME }
 export function setupHome(o) { Object.assign(HOME, o) }
 export function HomeLayer() { return <><Room /><LateDog /></> }
-// the door transition: a warm paper-coloured iris that closes and re-opens around the screen centre
+// The door: the game's opening iris (index.html #ld.out): the loader's sky closes in on her, then opens out from her in
+// the new place, with the same soft 18vmax edge (Room.jsx drives HOME.fade on the same curve and HOME.irisAt follows her).
+// Sleep, bath and the museum keep the warm brown iris round the screen centre.
+const SKY = 'linear-gradient(#73a1dc 0,#86b0e3 45%,#a9c8ec 100%)', MASK = 'radial-gradient(circle at var(--ix) var(--iy),transparent var(--r),#000 calc(var(--r) + 18vmax))'
+const BROWN = 'radial-gradient(circle at 50% 52%, transparent calc(var(--r, 120%) - 6%), #6b4a3a calc(var(--r, 120%) - 1%), #3b2a22 calc(var(--r, 120%) + 30%))'
 export function HomeOverlay() {
-  const el = useRef()
-  useEffect(() => { let raf; const f = () => { const v = HOME.fade, e = el.current; if (e) { e.style.opacity = v > 0.001 ? 1 : 0; e.style.setProperty('--r', (1 - v) * 120 + '%') } raf = requestAnimationFrame(f) }; f(); return () => cancelAnimationFrame(raf) }, [])
-  return <div ref={el} aria-hidden="true" style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 40, opacity: 0, background: 'radial-gradient(circle at 50% 52%, transparent calc(var(--r, 120%) - 6%), #6b4a3a calc(var(--r, 120%) - 1%), #3b2a22 calc(var(--r, 120%) + 30%))' }} />
+  const el = useRef(), sky = useRef()
+  useEffect(() => { let raf; const f = () => {
+    const v = HOME.fade, e = el.current, k = sky.current, on = HOME.iris === 'sky'
+    if (e) { e.style.opacity = !on && v > 0.001 ? 1 : 0; e.style.setProperty('--r', (1 - v) * 120 + '%') }
+    if (k) { k.style.opacity = on && v > 0.001 ? 1 : 0; const [x, y] = HOME.irisAt || [0.5, 0.5]; k.style.setProperty('--ix', (x * 100).toFixed(1) + '%'); k.style.setProperty('--iy', (y * 100).toFixed(1) + '%'); k.style.setProperty('--r', (-18 + (1 - v) * 198).toFixed(2) + 'vmax') } // fade 1: shut (the soft edge too); 0: 180vmax, the loader's end
+    raf = requestAnimationFrame(f) }; f(); return () => cancelAnimationFrame(raf) }, [])
+  return <>
+    <div ref={el} aria-hidden="true" style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 40, opacity: 0, background: BROWN }} />
+    <div ref={sky} aria-hidden="true" style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 40, opacity: 0, background: SKY, WebkitMask: MASK, mask: MASK }} />
+  </>
 }

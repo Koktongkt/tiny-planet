@@ -6,7 +6,8 @@ import * as THREE from 'three'
 import { actLocked, startAct } from '../act.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { HOME, ROOM, DOOR, resolve, freeAt, roomToWorld } from './state.js'
+import { HOME, ROOM, DOOR, resolve, freeAt, clearFloorLine, roomToWorld } from './state.js'
+import { planWalk } from './path.js'
 import { stepRate, strideK, runK, speedEase } from '../gait.js'
 import { atRoom, atPlanet } from '../game/prompt/anchors.js'
 import { O, Merge, GEO, tm, OUT, canvasTex } from './kit.jsx'
@@ -35,28 +36,49 @@ export { W, Box }
 // ---------- transitions ----------
 let snapFrames = HOME.inside ? 3 : 0
 // rAF paints the iris; the timer finishes it on wall-clock time so a stalled frame cannot hold the door lock.
-function fadeTo(v, ms) { return new Promise(res => { const v0 = HOME.fade, t0 = performance.now(); let done = false; const step = () => { if (done) return; const k = Math.min(1, (performance.now() - t0) / ms); if (k < 1) { HOME.fade = v0 + (v - v0) * (k * k * (3 - 2 * k)); requestAnimationFrame(step); return } done = true; HOME.fade = v; res() }; setTimeout(step, ms); step() }) }
+function fadeTo(v, ms, ease = (k) => k * k * (3 - 2 * k)) { return new Promise(res => { const v0 = HOME.fade, t0 = performance.now(); let done = false; const step = () => { if (done) return; const k = Math.min(1, (performance.now() - t0) / ms); if (k < 1) { HOME.fade = v0 + (v - v0) * ease(k); requestAnimationFrame(step); return } done = true; HOME.fade = v; res() }; setTimeout(step, ms); step() }) }
+// the front door uses the game's opening iris (index.html #ld.out): the sky closes in on her, then opens out from her in
+// the new place over 2.2 s on the same cubic-bezier(.6, 0, .3, 1), with the same soft 18vmax edge (HomeOverlay 'sky')
+const bezier = (x1, y1, x2, y2) => (x) => { let t = x; for (let i = 0; i < 6; i++) { const cx = 3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t - x, dx = 3 * (1 - t) * (1 - t) * x1 + 6 * (1 - t) * t * (x2 - x1) + 3 * t * t * (1 - x2); if (Math.abs(dx) < 1e-6) break; t = Math.min(1, Math.max(0, t - cx / dx)) } return 3 * (1 - t) * (1 - t) * t * y1 + 3 * (1 - t) * t * t * y2 + t * t * t }
+const IRIS_OPEN = bezier(0.6, 0, 0.3, 1), IRIS_CLOSE = (k) => k * k * k * (k * (6 * k - 15) + 10) // closing: a smootherstep, quick
+const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+const irisClose = () => { HOME.iris = 'sky'; HOME.fade = Math.max(HOME.fade, 0.3); return fadeTo(1, REDUCED ? 250 : 700, IRIS_CLOSE) } // from 0.3: the ring starts just off the screen's corners
+const irisOpen = () => fadeTo(0, REDUCED ? 450 : 2200, IRIS_OPEN).then(() => { if (HOME.fade === 0) HOME.iris = null })
 const fading = () => HOME.fade > 0.02
 HOME.enter = async () => {
   if (HOME.busy || HOME.inside || fading()) return; HOME.busy = true; startAct('door'); await new Promise(r => setTimeout(r, 300)); HOME.doorOpen = 1
-  await fadeTo(1, 380)
+  await irisClose()
   HOME.inside = true; Object.assign(HOME.hp, { x: DOOR.x, z: DOOR.z - 0.3, yaw: Math.PI, target: null }); snapFrames = 3; HOME.inYaw = 0 // the indoor orbit starts at the front
   HOME.onEnter && HOME.onEnter()
   setTimeout(() => { HOME.doorOpen = 0 }, 350)
   HOME.busy = false // lock ends with the cut; the iris reopening must not wait on the next stalled frame
-  await fadeTo(0, 520)
+  await irisOpen()
 }
 HOME.exit = async () => {
   if (HOME.busy || !HOME.inside || fading()) return; if (HOME.cancelIdle) HOME.cancelIdle(); HOME.busy = true; startAct('door'); await new Promise(r => setTimeout(r, 300)); HOME.doorOpen = 1
-  await fadeTo(1, 380)
+  await irisClose(); clearWalk()
   const P = HOME.P; HOME.inside = false
   if (P && HOME.outN) { P.n.copy(HOME.outN); const f = HOME.outN.clone().sub(HOME.homeN); P.fwd.copy(f.addScaledVector(P.n, -f.dot(P.n)).normalize()); /* she faces straight out from the door; camFront puts the camera in front of her looking back at the house: a front view of her and her cottage */ P.target = null; P.h = 0; P.vy = 0; if (HOME.camFront) HOME.camFront() /* the camera lands in front of her, looking at her */ }
   HOME.snapOut = 6; HOME.snap0 = window.__snap
   HOME.onExit && HOME.onExit()
   setTimeout(() => { HOME.doorOpen = 0 }, 300)
   HOME.busy = false
-  await fadeTo(0, 520)
+  await irisOpen()
 }
+// ---------- tap to walk: a route round the furniture (path.js), followed one leg at a time; HOME.tapGoal is the sprout ----------
+const WALK_R = 0.09 // her body radius for collisions (resolve below)
+const BOUNDS = { x0: -ROOM.A, x1: ROOM.A, z0: -ROOM.B, z1: ROOM.B, cell: 0.05 }
+const WK = { left: 0, stuck: 0, replans: 0, goal: null } // left: distance to go at the last check; stuck: s without progress
+function clearWalk() { const hp = HOME.hp; hp.target = null; hp.path = null; HOME.tapGoal = null; WK.goal = null }
+function walkTo(gx, gz) {
+  const hp = HOME.hp, plan = planWalk(hp.x, hp.z, gx, gz, { free: (x, z) => freeAt(x, z, WALK_R - 0.005), clear: (ax, az, bx, bz) => clearFloorLine(ax, az, bx, bz, WALK_R - 0.01), bounds: BOUNDS })
+  if (!plan) { clearWalk(); return false }
+  hp.path = plan.points.map(([x, z]) => ({ x, z })); hp.target = hp.path[0]
+  const [ex, ez] = plan.points[plan.points.length - 1]; WK.goal = { x: ex, z: ez }; WK.left = Infinity; WK.stuck = 0
+  HOME.tapGoal = { x: ex, z: ez, snapped: plan.snapped } // a new object each tap: the sprout drops in again
+  return true
+}
+HOME.walkTo = (x, z) => { WK.replans = 0; return walkTo(x, z) } // debug + tests
 // ---------- her movement inside: camera-relative (keyboard and stick), like outdoors; the drag orbits the camera ----------
 HOME.inYaw = 0
 HOME.stepInside = (dt, KEYS, P, obj) => {
@@ -64,9 +86,13 @@ HOME.stepInside = (dt, KEYS, P, obj) => {
   let f = 0, turn = 0
   if (CAM.yaw) { HOME.inYaw = clampInYaw(HOME.inYaw - CAM.yaw); CAM.yaw = 0 }
   const mi = moveIntent(KEYS, PAD)
-  if (mi.mag > 0) { hp.target = null; if (HOME.cancelIdle) HOME.cancelIdle() } // part A: any input ends an idle walk / idle pose at once
+  if (mi.mag > 0) { if (hp.target) clearWalk(); if (HOME.cancelIdle) HOME.cancelIdle() } // part A: any input ends an idle walk / idle pose at once
   if (mi.mag > 0 && !HOME.busy && !actLocked()) { const t = turnStep(hp.yaw, screenYaw(HOME.camYaw, mi.x, mi.y), dt, 10); hp.yaw = t.yaw; f = mi.mag * walkFactor(t.gap); turn = 1 }
-  if (hp.target) { const dx = hp.target.x - hp.x, dz = hp.target.z - hp.z, d = Math.hypot(dx, dz); if (d < 0.05) hp.target = null; else { let dd = Math.atan2(dx, dz) - hp.yaw; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); hp.yaw += dd * Math.min(1, dt * 10); f = Math.abs(dd) < 1.2 ? 1 : 0.2 } }
+  if (hp.target) { // a tapped walk: head for the next corner of the route, ease off only on the last leg
+    const last = !hp.path || hp.path.length <= 1, dx = hp.target.x - hp.x, dz = hp.target.z - hp.z, d = Math.hypot(dx, dz)
+    if (d < (last ? 0.05 : 0.1)) { if (last) clearWalk(); else { hp.path.shift(); hp.target = hp.path[0] } }
+    if (hp.target) { let dd = Math.atan2(hp.target.x - hp.x, hp.target.z - hp.z) - hp.yaw; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); hp.yaw += dd * Math.min(1, dt * 10); f = Math.abs(dd) < 1.2 ? 1 : 0.2 }
+  }
   if (HOME.busy || (G.ui.panel) || actLocked()) f = turn = 0
   const run = KEYS.shift || (PAD.active && PAD.run)
   const eMul = window.__energyMul ? window.__energyMul() : 1 // Stage E: low energy slows her indoors too; the bicycle cannot be ridden inside
@@ -77,6 +103,10 @@ HOME.stepInside = (dt, KEYS, P, obj) => {
   // no stepping on the spot against the table; indoors she walks a little slower, so her steps are a little shorter
   const v = Math.hypot(hp.x - x0, hp.z - z0) * ROOM.S / Math.max(dt, 1e-4); P.v = (P.v || 0) + (v - (P.v || 0)) * Math.min(1, dt * 12)
   P.phase += stepRate(P.v) * dt; P.stepK = strideK(P.v); P.runK = runK(P.v)
+  // stuck on a tapped walk (the cat, a moved prop, a corner the grid missed): no progress for 0.7 s -> plan again from
+  // here, once; still stuck -> stop and let the sprout go, rather than push into it
+  if (hp.target && WK.goal && !HOME.busy && !G.ui.panel && !actLocked()) { const left = Math.hypot(WK.goal.x - hp.x, WK.goal.z - hp.z)
+    if (left < WK.left - 0.03) { WK.left = left; WK.stuck = 0 } else if ((WK.stuck += dt) > 0.7) { if (WK.replans++ < 1) walkTo(WK.goal.x, WK.goal.z); else clearWalk() } }
   obj.position.set(hp.x * ROOM.S, ROOM.y, hp.z * ROOM.S); obj.quaternion.setFromAxisAngle(UP, hp.yaw)
   const ps = HOME.pose; if (ps && ps.k > 0.001) { // round7: home activities place her (bed / tub / chair), eased by ps.k
     _a.set(ps.x * ROOM.S, ROOM.y + ps.y * ROOM.S, ps.z * ROOM.S); obj.position.lerp(_a, ps.k); _q.setFromAxisAngle(UP, ps.yaw); if (ps.tilt) _q.multiply(_q2.setFromAxisAngle(_X, ps.tilt)); obj.quaternion.slerp(_q, ps.k) }
@@ -89,6 +119,9 @@ const WIDE = q.get('homecam') === 'wide' // debug: the whole room, concept-style
 const FREECAM = /,/.test(q.get('homecam') || '') ? q.get('homecam').split(',').map(Number) : null // debug: ?homecam=x,y,z,lookX,lookY,lookZ (room units)
 let fov0 = null
 HOME.camera = (camera, g, dt) => {
+  if (HOME.fade > 0.001 && HOME.playerObj) { // the iris centres on her (chest height), in or out
+    const o = HOME.playerObj; o.updateWorldMatrix(true, false); camera.updateMatrixWorld(); _c.set(0, 0.22, 0).applyMatrix4(o.matrixWorld).project(camera)
+    if (_c.z < 1) HOME.irisAt = [Math.min(0.92, Math.max(0.08, _c.x * 0.5 + 0.5)), Math.min(0.92, Math.max(0.08, 0.5 - _c.y * 0.5))] }
   HOME.cam = camera // debug + screenshot tooling: project room points to the screen
   if (!HOME.inside && HOME.snapOut > 0) { window.__snap = true; if (--HOME.snapOut === 0) setTimeout(() => { window.__snap = HOME.snap0 }, 0) } // land the follow camera behind her at once
   if (!HOME.inside) { if (fov0 != null) { camera.fov = fov0; fov0 = null; camera.updateProjectionMatrix(); camera.layers.set(0) } return HOME.camOverride ? HOME.camOverride(camera, g) : false }
@@ -182,6 +215,33 @@ HOME.near.push((consider, pp) => {
   }
 })
 
+// ---------- the tap marker: a little two-leaf sprout that drops in with a bounce where she's going, bobs while she walks,
+// and lifts away when she gets there (or the walk is cancelled). Room units: she is ~0.39 tall, the sprout ~0.17.
+const PIN = { stem: tm('#6fa04a'), leafA: tm('#8cc35a'), leafB: tm('#a8d66d'), shadow: new THREE.MeshBasicMaterial({ color: '#3b2621', transparent: true, opacity: 0, depthWrite: false }), size: 1.8 } // size: about half her height, readable from the room camera
+const easeBack = (k) => { const c = 2.2; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2) }
+function TapPin() {
+  const pin = useRef(), sprout = useRef(), shadow = useRef(), st = useRef({ goal: null, t: 0, out: 1 })
+  useFrame((_, dt) => {
+    const S = st.current, g = HOME.inside ? HOME.tapGoal : null, p = pin.current, sh = shadow.current; if (!p) return
+    if (g && g !== S.goal) { S.goal = g; S.t = 0; S.out = 0; p.position.set(g.x, 0, g.z); sh.position.set(g.x, 0.006, g.z) } // a new tap: drop in again
+    if (!g && S.goal) { S.goal = null; S.out = 0.0001 } // arrived / cancelled: lift away
+    if (!S.goal && (S.out === 1 || S.out === 0)) { p.visible = sh.visible = false; S.out = 1; return }
+    S.t += dt; p.visible = sh.visible = true
+    let y, sc, op
+    if (S.goal) { const k = Math.min(1, S.t / (REDUCED ? 0.01 : 0.38)); y = 0.03 + (1 - easeBack(k)) * 0.3 + (REDUCED ? 0 : Math.sin(S.t * 4.2) * 0.009 * k); sc = 1; op = 0.28 * k }
+    else { S.out = Math.min(1, S.out + dt / 0.3); const k = S.out; y = 0.03 + 0.07 * k * k; sc = 1 - k * k; op = 0.28 * (1 - k) }
+    sprout.current.position.y = y; sprout.current.scale.setScalar(Math.max(0.001, sc) * PIN.size); sprout.current.rotation.y = HOME.camYaw + Math.PI + Math.sin(S.t * 1.3) * 0.35 // faces the camera, with a gentle sway
+    PIN.shadow.opacity = op; sh.scale.setScalar(0.035 * PIN.size * (0.6 + 0.4 * Math.min(1, op / 0.28)))
+  })
+  return <group>
+    <mesh ref={shadow} geometry={GEO.circ} material={PIN.shadow} rotation-x={-Math.PI / 2} visible={false} renderOrder={3} />
+    <group ref={pin} visible={false}><group ref={sprout}>
+      <O geo={GEO.cyl} mat={PIN.stem} out={OUT.fine} position={[0, 0.03, 0]} scale={[0.0055, 0.06, 0.0055]} />
+      <O geo={GEO.sph} mat={PIN.leafA} out={OUT.fine} position={[-0.026, 0.07, 0]} rotation={[0, 0, 0.55]} scale={[0.032, 0.014, 0.008]} />
+      <O geo={GEO.sph} mat={PIN.leafB} out={OUT.fine} position={[0.022, 0.066, 0]} rotation={[0, 0, -0.5]} scale={[0.027, 0.012, 0.008]} />
+    </group></group>
+  </group>
+}
 export function Room() {
   const ref = useRef(), scene = useThree(s => s.scene), camera = useThree(s => s.camera), n = useRef(0)
   window.__cam3 = camera
@@ -194,9 +254,9 @@ export function Room() {
       if (HOME.playerObj) HOME.playerObj.traverse(o => o.layers.enable(LAYER))
     }
   })
-  const onDown = (e) => { if (!HOME.inside) return; e.stopPropagation(); const l = ref.current.worldToLocal(e.point.clone()); onTap(e.nativeEvent || e, () => { if (HOME.cancelIdle) HOME.cancelIdle(); HOME.hp.target = { x: l.x, z: l.z } }) } // a clean click / tap walks; a drag orbits
+  const onDown = (e) => { if (!HOME.inside) return; e.stopPropagation(); const l = ref.current.worldToLocal(e.point.clone()); onTap(e.nativeEvent || e, () => { if (HOME.busy || actLocked()) return; if (HOME.cancelIdle) HOME.cancelIdle(); WK.replans = 0; walkTo(l.x, l.z) }) } // a clean click / tap walks (round the furniture); a drag orbits
   return <group ref={ref} visible={HOME.inside} scale={ROOM.S}>
-    <Backdrop /><Floor onDown={onDown} /><Windows /><Sunbeam /><DoorWay /><Smoke /><WindowLight /><Lamp /><NightGlow />
+    <Backdrop /><Floor onDown={onDown} /><Windows /><Sunbeam /><DoorWay /><Smoke /><WindowLight /><Lamp /><NightGlow /><TapPin />
     <Merge><Shell /></Merge><Alcove /><BathWalls />
     <React.Suspense fallback={null}><Activities /><BootMark name="activities" /></React.Suspense>
     <InsideDecor />
