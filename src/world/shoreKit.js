@@ -6,6 +6,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { R, ZONES, zv, around, villageBridgeBlend, onBridgeDeck, JUMPS } from '../world.js'
+import { mulberry32 } from './scatter.js'
 import { PIERS, LAKE_DOCK_B } from './zoneLayout.js'
 import { SHORE_RUNS, inCove, visualGround, WATER_DROP } from './shore.js'
 import { bankOffset, grassColour } from './groundGeo.js'
@@ -41,16 +42,57 @@ function halfTube(centres, r, seg = 4) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g
 }
 // a ribbon between two point lists (same length)
-function band(A, B) {
+function band(A, B, faceUp = false) {
   const pos = [], idx = []
-  for (let i = 0; i < A.length; i++) { pos.push(A[i].x, A[i].y, A[i].z, B[i].x, B[i].y, B[i].z); if (i > 0) { const k = (i - 1) * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3) } }
+  const along = new THREE.Vector3(), across = new THREE.Vector3()
+  for (let i = 0; i < A.length; i++) {
+    pos.push(...A[i].toArray(), ...B[i].toArray())
+    if (!i) continue
+    const k = (i - 1) * 2
+    // Both banks are traced downstream, so one waterline needs reversed triangles.
+    if (faceUp &&
+        along.subVectors(A[i], A[i-1]).cross(across.subVectors(B[i-1], A[i-1])).dot(A[i]) < 0) {
+      idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
+    } else idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3)
+  }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g
 }
+
+// Low scalloped shelves repeat the mill's grass, turf seam and exposed soil on dry river edges.
+function addRiverShelves(points, lips, rng) {
+  for (let i = 0; i + 30 < points.length;) {
+    const width = .035 + .045 * rng(), sections = [[], [], [], []]
+    const span = 17 + Math.floor(13 * rng())
+    for (let j = 0; j <= 6; j++) {
+      const p = points[i + Math.round(span * j / 6)]
+      const bulge = Math.sin(Math.PI * j / 6)
+      const edge = .055 - width * bulge
+      const at = (offset, lift) => {
+        const n = step(p, offset)
+        return n.multiplyScalar(surf(n, offset) + lift)
+      }
+      sections[0].push(at(.095, .002))
+      sections[1].push(at(edge, .005 + .046 * bulge))
+      sections[2].push(at(edge - .006, .003 + .026 * bulge))
+      sections[3].push(at(-.016, -.004))
+    }
+    lips.push(tint(band(sections[0], sections[1], true), grassColour))
+    lips.push(paint(band(sections[1], sections[2], true), TURF))
+    lips.push(paint(band(sections[2], sections[3], true), EARTH))
+    i += span + 12 + Math.floor(35 * rng())
+  }
+}
+const TURF = new THREE.Color('#80974e'), EARTH = new THREE.Color('#ab8159')
 
 export function buildShoreKit({ fine = true } = {}) {
   const lips = [], soils = [], inks = [], beads = []
   const LIP_W = fine ? 0.06 : 0.035
+  const shelfRng = mulberry32(78511)
   for (const run of SHORE_RUNS) {
+    if (run.kind === 'river') {
+      const exposed = p => (p.station < .165 || p.station > .324) && clear(p.n) && clear(step(p, .10))
+      for (const points of stretches(run, exposed)) addRiverShelves(points, lips, shelfRng)
+    }
     const water = (p) => p.level - WATER_DROP
     // lip (and soil, coarse) — not in coves, not on structures, not along the harbour quays
     for (const s of stretches(run, p => !inCove(p.n) && !p.harbour && clear(step(p, LIP_W)))) {
@@ -59,7 +101,8 @@ export function buildShoreKit({ fine = true } = {}) {
       if (!fine) soils.push(band(s.map(p => { const n = step(p, 0.03); return n.multiplyScalar(surf(n, 0.03)) }), s.map(p => { const n = step(p, -0.01); return n.multiplyScalar(R + water(p) - 0.03) })))
     }
     // ink waterline — everywhere the water meets land
-    for (const s of stretches(run, p => clear(p.n))) inks.push(band(s.map(p => step(p, 0.012).multiplyScalar(R + water(p) + 0.004)), s.map(p => step(p, -0.006).multiplyScalar(R + water(p) + 0.004))))
+    for (const s of stretches(run, p => clear(p.n))) inks.push(band(s.map(p => step(p, 0.012).multiplyScalar(R + water(p) + 0.004)), s.map(p => step(p, -0.006).multiplyScalar(R + water(p) + 0.004)), run.kind === 'river'))
+    if (run.kind === 'river' || run.kind === 'pool') continue
     // foam beads: one every ~0.09 along the waterline, seeded sizes, flattened
     let acc = 0, k = 0
     for (let i = 0; i < run.pts.length; i++) {

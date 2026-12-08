@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { mulberry32 } from './scatter.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { R, height, FARM_TRAIL, PADDIES, around, dir, place, zv, ZONES, pathDir, BRIDGES } from '../world.js'
+import { R, height, wind, FARM_TRAIL, PADDIES, around, dir, place, zv, ZONES, pathDir, BRIDGES } from '../world.js'
 import { trailTexture } from './trailTexture.js'
 import { buildHouse } from '../props/houses/buildHouse.js'
 import { HOUSE_STYLES } from '../props/houses/styles.js'
@@ -14,6 +14,9 @@ import { compose, makeProp, mkOutline } from '../props/kit.js'
 import '../props/items/exterior.js'
 import { INK, Instanced, toon } from '../common.jsx'
 
+import { riverDir, riverLeft, RIVER_LEN } from './river.js'
+import { visualGround } from './shore.js'
+import { bankOffset, grassColour } from './groundGeo.js'
 import { ridgeHut } from './ridgeHut.js'
 import { plantGeo, plantMaterial, plantOutline, PLANT_KIND, PLANT_PALETTE } from '../art/vegetation/kit.js'
 import { SWAY } from './vegLayer.js'
@@ -63,6 +66,69 @@ function terraceScarecrow() {
   prop.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(n.clone().cross(forward),n,forward))
   prop.scale.setScalar(1.12)
   return prop
+}
+// Riverbank pockets between the plunge pool and the village bridge.
+function millRiverBanks(mesh, planting){
+  const rng=mulberry32(78511)
+  for(const side of [-1,1]){
+    for(let start=.165+.009*rng(); start<.323; start+=.016+.014*rng()){
+      if(side===1 && Math.abs(start-.262)<.021)continue
+      const length=.20+.30*rng(), width=.035+.045*rng()
+      let previous
+      for(let j=0;j<=9;j++){
+        const t=j/9, u=start+t*length/RIVER_LEN
+        if(u>.324)break
+        const centre=riverDir(u), outward=riverLeft(u).multiplyScalar(side)
+        const frame=(offset,lift)=>{
+          const n=centre.clone().addScaledVector(outward,(.46+offset)/R).normalize()
+          return n.multiplyScalar(R+visualGround(n)+bankOffset(offset,false)+lift)
+        }
+        const bell=Math.sin(Math.PI*t), crest=.048+.012*Math.sin(7*t+side)
+        const topHeight=.006+bell*(.042+.014*rng())
+        const crown=frame(crest+.043,.002), lip=frame(crest-width*bell,topHeight)
+        const turf=lip.clone().addScaledVector(centre,-.015*bell)
+        const line=turf.clone().addScaledVector(centre,-.007*bell)
+        const strip=[crown,lip,turf,line,frame(-.016,-.004)]
+        if(previous){
+          const top=grassColour(centre,new THREE.Color()).multiplyScalar(.96+.04*rng())
+          const tones=[top,'#80974e','#4b4839',j%3?'#ab8159':'#b48c64']
+          for(let k=0;k<4;k++)mesh.face([previous[k],strip[k],strip[k+1],previous[k],strip[k+1],previous[k+1]],tones[k])
+        }
+        previous=strip
+        if(j===3 || j===5){
+          const root=frame(.10+.09*rng(),.002), n=root.clone().normalize()
+          const id=j===3?'vegGrass':rng()<.20?'vegFlower':'vegTallGrass'
+          planting[id].push({...place(n,0,rng()*6),pos:root,s:.68+.18*rng(),c:new THREE.Color(id==='vegFlower'?PLANT_PALETTE.flower[0]:'#ffffff')})
+        }
+        if(j===4 || (j===7 && rng()<.42)){
+          const root=frame(.018,.003), q=place(root.clone().normalize(),0,rng()*6).q
+          const stone=fieldstone(.09+.10*rng(),.064+.055*rng(),.08+.06*rng(),rng)
+          mesh.add(stone.applyQuaternion(q).translate(...root.toArray()),rng()<.5?'#969887':'#aca698')
+        }
+      }
+    }
+  }
+  const patches=[[.229,.34,.07],[.244,.29,.085],[.278,.43,.11],
+    [.292,.25,.09],[.303,.38,.12],[.319,.28,.08]]
+  for(const [start,length,reach] of patches){
+    let last
+    for(let j=0;j<=12;j++){
+      const t=j/12,u=start+t*length/RIVER_LEN,n=riverDir(u),side=riverLeft(u)
+      const bulge=Math.sin(Math.PI*t)**.8*(.87+.13*Math.sin(t*11+start*80))
+      const level=R+height(n.clone().addScaledVector(side,.53/R).normalize())
+      const at=(offset,lift)=>n.clone().addScaledVector(side,(.46+offset)/R).normalize().multiplyScalar(level+lift)
+      const edge=at(.055-reach*bulge,.013-.043*bulge)
+      const section=[at(.12,.003),at(.057,.034),edge,edge.clone().addScaledVector(n,-.012-.014*bulge)]
+      if(last){
+        const grass=grassColour(n,new THREE.Color())
+        for(let k=0;k<3;k++){
+          const tint=k===2?'#79834d':grass.clone().multiplyScalar(k===1?.93:1.)
+          mesh.face([last[k],section[k],section[k+1],last[k],section[k+1],last[k+1]],tint)
+        }
+      }
+      last=section
+    }
+  }
 }
 function fields() {
   const mesh=batch(),bankFaces=[],outlets=[],rng=mulberry32(7462)
@@ -187,6 +253,7 @@ function fields() {
     gateBox(0,.098,0,.024,.105,.023,trim)
     gateBox(0,.15,0,.069,.014,.018,'#64513d')
   }
+  millRiverBanks(mesh,planting)
   const banks=new THREE.BufferGeometry().setFromPoints(bankFaces)
   banks.computeVertexNormals()
   return { body:mesh.finish(), banks, outlets, planting }
@@ -324,38 +391,70 @@ function wakeArc() {
   return g
 }
 
+// Two tapered shoulders trail each blade. A gap across the crest lets the bed show through.
+function paddleCrest(){
+  const positions=[],indices=[]
+  for(const [start,end] of [[-1,-.29],[-.12,.85]]){
+    const first=positions.length/3
+    for(let i=0;i<=12;i++){
+      const t=i/12,x=start+(end-start)*t
+      const z=.85-.88*x*x+.18*x+.08*Math.sin(x*5.)
+      const width=.23*Math.sin(Math.PI*t)
+      positions.push(x,0,z,x,0,z-width)
+      if(i){const a=first+2*i;indices.push(a-2,a-1,a,a,a-1,a+1)}
+    }
+  }
+  const geometry=new THREE.BufferGeometry()
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3))
+  geometry.setIndex(indices);geometry.computeVertexNormals()
+  return geometry
+}
+
 function PaddleWater({rotor}) {
   const drops=useRef(), ripples=useRef()
   const fx=useMemo(()=>{
     const scratch=new THREE.Object3D()
     const sample=wheelCentre.clone().add(new THREE.Vector3(0,-hubAboveWater,.65)).applyQuaternion(millFrame).add(millOrigin)
     const slope=(R+height(sample.clone().normalize())-WATER_DROP-.012-sample.length())/.65
-    return {scratch,slope,arc:wakeArc(),drop:new THREE.IcosahedronGeometry(1,0),foam:toon('#d0f1e9',{side:THREE.DoubleSide})}
+    const reflection=toon('#a4ccc4',{side:THREE.DoubleSide,transparent:true,opacity:.68,depthWrite:false})
+    return {scratch,slope,arc:paddleCrest(),reflection,drop:new THREE.IcosahedronGeometry(1,0),foam:toon('#d0f1e9',{side:THREE.DoubleSide})}
   },[])
   useFrame((_,dt)=>{
     if(!rotor.current || !drops.current || !ripples.current)return
     const angle=rotor.current.rotation.z=(rotor.current.rotation.z+Math.min(dt,.1)*.63)%(Math.PI*2)
     const beat=THREE.MathUtils.euclideanModulo((angle-exitAngle)/bladePitch,1)
+    const entryBeat=THREE.MathUtils.euclideanModulo((angle-(2*Math.PI-exitAngle))/bladePitch,1)
     const o=fx.scratch
     for(let i=0;i<8;i++){
-      const t=Math.min(1,Math.max(0,(beat-(i%3)*.035)/.78))
+      const phase=i<4?entryBeat:beat
+      const t=THREE.MathUtils.clamp((phase-(i%3)*.035)/.72,0,1)
       const spread=((i*7)%11-5)/5
-      const z=contactZ+t*(.085+.04*(i%3))
+      const z=(i<4?-contactZ:contactZ)+t*(.085+.04*(i%3))
       o.position.set(spread*(.06+.038*t),fx.slope*z+(.065+.016*(i%4))*4*t*(1-t),z)
       const size=.011*Math.sin(Math.PI*t)
       o.scale.set(size,size*1.45,size);o.updateMatrix();drops.current.setMatrixAt(i,o.matrix)
     }
     for(let i=0;i<3;i++){
       const t=(beat+i)/3, z=contactZ+.44*t
-      o.position.set(0,.009+fx.slope*z,z)
+      o.rotation.y=.12*Math.sin(t*3.)+.10*Math.sin(z*12.)
+      o.position.set(.023*Math.sin(t*4.),.009+fx.slope*z,z)
       o.scale.set(.086+.083*t,1,(.03+.024*t)*Math.sin(Math.PI*t))
       o.updateMatrix();ripples.current.setMatrixAt(i,o.matrix)
     }
+    for(let i=0;i<4;i++){
+      const side=i<2?-1:1, t=(wind.time.value*.48+(i%2)*.5)%1
+      const z=.39+.17*t
+      o.position.set(side*(.18+.025*Math.sin(t*Math.PI*2)),.009+fx.slope*z,z)
+      o.rotation.y=side*(.7+t*2.1)
+      const fade=Math.sin(Math.PI*t)
+      o.scale.set(.042*fade,1,.026*fade);o.updateMatrix();ripples.current.setMatrixAt(i+3,o.matrix)
+    }
+    o.rotation.y=0
     drops.current.instanceMatrix.needsUpdate=true;ripples.current.instanceMatrix.needsUpdate=true
   })
   return <group position={[wheelCentre.x,wheelCentre.y-hubAboveWater,wheelCentre.z]}>
     <instancedMesh ref={drops} args={[fx.drop,fx.foam,8]} frustumCulled={false}/>
-    <instancedMesh ref={ripples} args={[fx.arc,fx.foam,3]} frustumCulled={false}/>
+    <instancedMesh ref={ripples} args={[fx.arc,fx.reflection,7]} frustumCulled={false}/>
   </group>
 }
 function PaddyRipples({outlets}) {

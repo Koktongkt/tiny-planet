@@ -206,7 +206,11 @@ function OldWaterfall() {
 }
 // the reworked planet: the river itself runs across the mesa and on from the pool (riverProps Stream), so only the falls
 // are drawn here, where the river drops off the cliff's downhill face (world/zoneLayout.js WATERFALL)
-function RiverFalls() { const W = ZL.WATERFALL; return <Falls edge={W.lip} d={W.fwd} topR={W.topR} footN={W.foot} w={W.width} w2={W.width * 0.72} spread={W.width * 0.43} poolR={W.poolR} /> }
+const CliffFalls = lazy(() => import('./world/CliffFalls.jsx'))
+function RiverFalls() {
+  const W = ZL.WATERFALL
+  return <><Suspense fallback={null}><CliffFalls /></Suspense><WaterCap c={W.foot} r={W.poolR} level={height(W.foot)+.012}/></>
+}
 const Waterfall = OLD_WORLD ? OldWaterfall : RiverFalls
 
 function Terraces() {

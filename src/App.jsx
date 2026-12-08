@@ -11,7 +11,7 @@ import { Canvas, useFrame, useThree, advance, _roots, events } from '@react-thre
 import { Outlines, PerformanceMonitor } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette, Noise, HueSaturation, BrightnessContrast } from '@react-three/postprocessing'
 import { BlendFunction } from 'postprocessing'
-import { R, K, WS, DENS, villageBridgeBlend, height, rnd, dir, place, randDir, pathDir, streamDir, distToCurve, toonRamp, wind, windify, ZONES, zv, around, LAKE_W, BRIDGES, BL, bridgeLift, onBridge, onBridgeDeck, JUMPS, streamNear, streamHalf, seaDepth, RIVER_HALF, JUMP_HALF, streamDist, underWater } from './world.js'
+import { R, K, WS, DENS, FARM_TRAIL, villageBridgeBlend, height, rnd, dir, place, randDir, pathDir, streamDir, distToCurve, toonRamp, wind, windify, ZONES, zv, around, LAKE_W, BRIDGES, BL, bridgeLift, onBridge, onBridgeDeck, JUMPS, streamNear, streamHalf, seaDepth, RIVER_HALF, JUMP_HALF, streamDist, underWater } from './world.js'
 import { PEOPLE } from './peopleData.js'
 const PersonLazy = lazy(() => import('./people.jsx').then(m => ({ default: m.Person })))
 import { GhibliPerson, Character } from './GhibliPerson.jsx'
@@ -379,7 +379,9 @@ const WILD = TREES_OLD ? null : (() => {
   const wild = thinWorldPlantings(trees.wild, t => t.role !== 'village' && t.n.angleTo(SQUARE_C) * R >= MARKET_LANDSCAPE_R + .8)
   // Keep a view across the working paddies and a clear walk up the mill spur.
   const farmEntrance = dir(.523,.656), millYard = millSite
-  const outsideFarm = ({n}) => OLD_WORLD || (n.angleTo(farmEntrance)*R > 1.08 && n.angleTo(millYard)*R > .72)
+  const landing = FARM_TRAIL.at(-1)
+  const ridgeHut = around(zc('terraces'),Math.atan(ZONES.terraces.r*Math.hypot(landing.x,landing.y)),Math.atan2(landing.y,landing.x))
+  const outsideFarm = ({n}) => OLD_WORLD || (n.angleTo(farmEntrance)*R > 1.08 && n.angleTo(millYard)*R > .72 && n.angleTo(ridgeHut)*R > 1.22)
   const farmTrees = wild.filter(outsideFarm)
   for (const tree of farmTrees) {
     if (!villageBridgeBlend(tree.n) || distToCurve(tree.n, pathDir, 600) * R > .68) continue
@@ -942,8 +944,11 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'harbour-people': { cam: around(HB_LOOK, 1.7 / R, 0.2), ch: 0.75, look: HB_LOOK, lh: 0.2 }, // the bay's north shore (pier walkers)
     'lake-waterfall': { cam: around(rg('lake'), 0.36, 4.4), ch: 3.2, look: rg('lake').lerp(rg('cliff'), 0.62), lh: 0.4 }, // up the river from below the lake to the falls
     'farm-arrival': { cam:pathDir(BRIDGES[0].t-.026), ch:2.26, look:dir(.563,.56), lh:.13 },
+    'cliff-pool': {cam:dir(.658,.554),ch:1.42,look:dir(.869,.49),lh:.54},
+    'mill-downstream': {cam:dir(.565,.470),ch:1.29,look:dir(.371,.451),lh:.03},
+    'bridge-upstream': {cam:BRIDGES[0].c.clone().addScaledVector(BRIDGES[0].side,-.32/R).normalize(),ch:1.23,look:dir(.521,.468),lh:.15},
     'mill-wheel': { cam:dir(.408,.431), ch:1.62, look:dir(.508,.497), lh:.12 },
-    'farm-hut': { cam:around(rg('terraces'), Math.atan(.18*Math.hypot(.975,.35)), Math.atan2(.35,.975)), ch:.77, look:around(rg('terraces'),.18*1.32,1.65), lh:.34 },
+    'farm-hut': { cam:around(rg('terraces'), Math.atan(.18*Math.hypot(.975,.35)), Math.atan2(.35,.975)), ch:.77, look:around(rg('terraces'),Math.atan(.18*Math.hypot(.84,1.16)),Math.atan2(1.16,.84)), lh:.34 },
     'farm-rice': { cam:dir(.434,.803), ch:4.55, look:dir(.69,.756), lh:.08 },
     'farm-overview': { cam:dir(.38,.295), ch:4.8, look:dir(.602,.64), lh:.12 },
     'terraces-train': { cam: around(rg('terraces'), 0.36, -1.0), ch: 2.8, look: rg('terraces').lerp(POOL, 0.5), lh: 0.5 }, // (key kept for shoot.mjs / the README) the terraces stepping down under the waterfall, where the water mill will go
