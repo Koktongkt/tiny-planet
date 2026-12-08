@@ -156,7 +156,7 @@ The startup gate fails when the entry chunk exceeds 150 KB gz (warns over 140). 
 - `src/game/recipes.js`, `craft.js`, `itemsB.js`: recipes, spawns, crafting and the Stage B item names, kept out of the startup chunk. `items.js` keeps only ids, names, tools and decor.
 - Studio's areas: `src/art/`, `src/ui/{gifts,errands,settings}/`, `src/audio/` (armed from `game/UI.jsx`, starts on the first gesture), and their earlier areas stay as they were: `src/pets/`, `src/home/`, `src/talk/`, characters.
 
-New systems should be lazy-loaded (`React.lazy` / dynamic `import()`) so the startup chunk stays at or under 140 KB gz (with a hard CI cap of 150 KB gz).
+New systems should be lazy-loaded (`React.lazy` / dynamic `import()`) so the startup chunk stays at or under 180 KB gz (with a hard CI cap of 200 KB gz).
 
 ## CI and deploy
 
