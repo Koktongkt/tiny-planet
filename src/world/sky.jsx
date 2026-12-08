@@ -92,6 +92,7 @@ export function Lights() {
   const weatherStrength = useRef(null)
   const center = useMemo(() => new THREE.Vector3(), [])
   const localUp = useMemo(() => new THREE.Vector3(), [])
+  const [snapX, snapY, snapZ] = useMemo(() => [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], [])
   const cDay = C('#fff3dc'), cDusk = C('#ffa070'), tmp = new THREE.Color()
   useFrame((_, dt) => {
     sun.current.position.copy(T.sun).multiplyScalar(20)
@@ -103,6 +104,14 @@ export function Lights() {
         shadowCamera.left = shadowCamera.bottom = -radius
         shadowCamera.right = shadowCamera.top = radius
         shadowCamera.updateProjectionMatrix()
+      }
+      // Move the shadow box in whole shadow-map texels, across the light's view. Recentred freely on every step, each
+      // static shadow edge resampled differently and crawled over rocks and fields as she walked.
+      snapZ.copy(T.sun).normalize(); snapX.crossVectors(shadowCamera.up, snapZ)
+      if (snapX.lengthSq() > 1e-6) {
+        snapX.normalize(); snapY.crossVectors(snapZ, snapX)
+        const texel = 2 * radius / sun.current.shadow.mapSize.width, x = center.dot(snapX), y = center.dot(snapY)
+        center.addScaledVector(snapX, Math.round(x / texel) * texel - x).addScaledVector(snapY, Math.round(y / texel) * texel - y)
       }
       sun.current.target.position.copy(center)
       sun.current.target.updateMatrixWorld()

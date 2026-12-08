@@ -25,7 +25,8 @@ export function enableOutdoorMesh(mesh) {
   const m = mesh.material
   if (!mesh.isMesh || !m || m.transparent || mesh.userData.outline ||
       !(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshToonMaterial || m.isMeshPhongMaterial)) return
-  mesh.receiveShadow = true
+  // castOnly: big faceted art (the cliff rocks) whose own shadow map sampling crawled across its facets as she walked
+  mesh.receiveShadow = !mesh.userData.castOnly
   if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere()
   if (mesh.geometry.boundingSphere.radius * mesh.matrixWorld.getMaxScaleOnAxis() >= .12) mesh.castShadow = true
 }

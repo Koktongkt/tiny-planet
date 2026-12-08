@@ -131,7 +131,8 @@ export default function CliffFalls(){
   },[])
   useFrame(()=>{art.falls.uniforms.night.value=art.foam.uniforms.night.value=T.night})
   return <><group quaternion={art.q} position={art.origin}>
-    <mesh geometry={art.rocks} material={art.rockMat}/><mesh geometry={art.rocks} material={art.outline}/>
+    {/* castOnly: the rocks shade from the toon ramp alone; sampling their own shadow left blocky patches that shifted as she walked */}
+    <mesh geometry={art.rocks} material={art.rockMat} userData={{castOnly:true}}/><mesh geometry={art.rocks} material={art.outline}/>
     <mesh geometry={art.sheets} material={art.falls} renderOrder={1}/>
   </group><mesh position={art.hit} quaternion={art.poolQ} material={art.foam} renderOrder={2}>
     <planeGeometry args={[1.56,1.24]}/>

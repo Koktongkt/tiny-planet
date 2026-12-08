@@ -98,7 +98,7 @@ import { useLook } from './world/useLook.js'
 import { SHORE_FINE } from './world/shoreSetting.js'
 import { region, REGIONS, OPEN_PLOTS } from './world/regions.js'
 import { TREES_OLD } from './world/treeFlag.js'
-import { millSite } from './world/millLayout.js'
+import { millSite, nearHutTrail } from './world/millLayout.js'
 import { thinWorldPlantings } from './world/scatter.js'
 import { buildTrees } from './world/treeLayer.js'
 import { placeSpots } from './game/spotLayout.js'
@@ -381,7 +381,7 @@ const WILD = TREES_OLD ? null : (() => {
   const farmEntrance = dir(.523,.656), millYard = millSite
   const landing = FARM_TRAIL.at(-1)
   const ridgeHut = around(zc('terraces'),Math.atan(ZONES.terraces.r*Math.hypot(landing.x,landing.y)),Math.atan2(landing.y,landing.x))
-  const outsideFarm = ({n}) => OLD_WORLD || (n.angleTo(farmEntrance)*R > 1.08 && n.angleTo(millYard)*R > .72 && n.angleTo(ridgeHut)*R > 1.22)
+  const outsideFarm = ({n}) => OLD_WORLD || (n.angleTo(farmEntrance)*R > 1.08 && n.angleTo(millYard)*R > .72 && n.angleTo(ridgeHut)*R > 1.22 && !nearHutTrail(n, .42)) // .42: a crown's reach clear of the hut trail
   const farmTrees = wild.filter(outsideFarm)
   for (const tree of farmTrees) {
     if (!villageBridgeBlend(tree.n) || distToCurve(tree.n, pathDir, 600) * R > .68) continue
@@ -458,12 +458,12 @@ function WildTrees() { return <>{TREE_SETS.map(set => <TreeSet key={set.id + set
 // layered vegetation at the edges (instanced, clustered + LOD): ferns at tree feet, shrubs hugging house walls and
 // path verges, tall grass along the path and stream banks, mossy rocks scattered and on the banks
 const _ev = new THREE.Vector3()
-const vergeOK = (n) => !zoneWet(n) && !onBridge(n) && !HOUSES.some(h => h.distanceTo(n) < 0.075 * K) && !MILLS.some(m => m.distanceTo(n) < 0.07 * K) && distToCurve(n, pathDir, 140) > 0.028 * K && streamDist(n) > 0.045 * K && !zoneBusy(n) && !EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) && !inSquare(n, -0.05) && !onSlot(n, 0.15)
+const vergeOK = (n) => !zoneWet(n) && !nearHutTrail(n, 0.24) && !onBridge(n) && !HOUSES.some(h => h.distanceTo(n) < 0.075 * K) && !MILLS.some(m => m.distanceTo(n) < 0.07 * K) && distToCurve(n, pathDir, 140) > 0.028 * K && streamDist(n) > 0.045 * K && !zoneBusy(n) && !EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) && !inSquare(n, -0.05) && !onSlot(n, 0.15)
 const EdgeVegLazy = lazy(() => import('./edgeveg.jsx'))
 function EdgeVeg() { const ok = useIdleSlot(-1, 'edgeveg'); return ok ? <Suspense fallback={null}><EdgeVegLazy W={{ TREES, FIRS, HOUSES, onHouse, vergeOK, outsideHomeYard, outsideMarket, busy, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="edgeveg" /></Suspense> : null }
 // the house-style vegetation layer (world/VegLayer.jsx): every wild plant, placed with its own seed
 const VegLayerLazy = lazy(() => import('./world/VegLayer.jsx'))
-const vegClear = (() => { const beds = gardenBedNs(HOUSES[0], height); return (n) => !zoneWet(n) && !onBridge(n) && !underWater(n) && streamDist(n) >= 0.05 * K && distToCurve(n, pathDir, 90) >= 0.045 * K
+const vegClear = (() => { const beds = gardenBedNs(HOUSES[0], height); return (n) => !zoneWet(n) && !nearHutTrail(n, 0.2) /* the farm's hut trail */ && !onBridge(n) && !underWater(n) && streamDist(n) >= 0.05 * K && distToCurve(n, pathDir, 90) >= 0.045 * K
   && outsideHomeYard(n) && !beds.some(b => b.angleTo(n) < 0.2 / R) && !inSquare(n, -0.05) /* grass creeps back in over the square's fade band */ && !onSlot(n, 0.12) /* nothing through the stalls' floors */ })()
 const vegSolid = (n) => HOUSES.some(h => h.distanceTo(n) < 0.085 * K) || MILLS.some(m => m.distanceTo(n) < 0.07 * K) || zoneBusy(n) || EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) // inside a house, mill or zone prop
 function VegLayer() { const ok = useIdleSlot(-1, 'veg'); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ TREES: TREES_OLD ? TREES : WILD.fernAnchors, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, outsideHomeYard, outsideMarket, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="veg" /></Suspense> : null }
