@@ -1005,7 +1005,9 @@ function Rig() {
     dt = Math.min(dt, 0.05)
     const g = planetRef.current; if (!g) return
     if (VIEW.mode === 'orbit') { if (!window.__drag) { spin.v *= 0.95; if (!fixed) spin.a -= dt * 0.04 } spin.a += spin.v * dt } else spin.v = 0
-    g.rotation.y = spin.a; g.updateMatrixWorld()
+    // Walk the whole planet only when it turns (orbit view). Otherwise refresh just its own matrix; the
+    // renderer updates the moving children before drawing.
+    if (g.rotation.y !== spin.a) { g.rotation.y = spin.a; g.updateMatrixWorld() } else g.updateWorldMatrix(true, false)
     P.wPos.copy(P.n).multiplyScalar(R + height(P.n) + P.h).applyMatrix4(g.matrixWorld)
     P.wUp.copy(P.n).transformDirection(g.matrixWorld); P.wFwd.copy(P.fwd).transformDirection(g.matrixWorld); CAMH.w.copy(CAMH.fwd.lengthSq() > 0.5 ? CAMH.fwd : P.fwd).transformDirection(g.matrixWorld)
     if (HOME.camera(camera, g, dt)) { entry.current.previous = null; entry.current.remaining = 0; entry.current.armed = false; return } // interior camera while she's inside
