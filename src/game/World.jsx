@@ -1,3 +1,4 @@
+import {hutSeats} from '../world/farmHut.js'
 import { benchSeat, bench2Seat, BENCH, BENCH2 } from '../npc/routines.js'
 import { OLD_WORLD } from '../world/flag.js'
 import { SLOTS } from '../world/square.js'
@@ -245,8 +246,8 @@ const _sp = new THREE.Vector3(), _sa = new THREE.Vector3(), _sb = new THREE.Vect
 // ---------- the world + interaction loop ----------
 const wellPos = posOf(SLOTS.well.n)
 const marketSeats = [
-  { n: benchSeat(0), bench: BENCH.n, fwd: BENCH.fwd }, { n: bench2Seat(.17), bench: BENCH2.n, fwd: BENCH2.fwd }
-].map(seat => ({ ...seat, pos: posOf(seat.n) }))
+  { n: benchSeat(0), bench: BENCH.n, fwd: BENCH.fwd }, { n: bench2Seat(.17), bench: BENCH2.n, fwd: BENCH2.fwd }, ...(OLD_WORLD ? [] : [hutSeats[2]])
+].map(seat => ({ ...seat, pos: posOf(seat.approach ?? seat.n) }))
 export function GameWorld() {
   const L = LAYOUT, camera = useThree(s => s.camera)
   const refs = useRef({}), anim = useRef({}), [, force] = React.useReducer(x => x + 1, 0)
@@ -340,7 +341,7 @@ export function GameWorld() {
       if (!seated && (dist >= .34 || P.marketSeat || P.h > .04 || window.__bike?.shown?.() || window.__scRide?.riding)) continue
       if (seated) cands.length = 0
       consider({ kind:'ext', id:'square-seat-'+i+(seated?'-up':''), icon:'leaf',
-        verb:seated?'Stand up':'Sit on', name:seated?'':'the market bench', at:atPlanet(seat.pos,.27),
+        verb:seated?'Stand up':'Sit on', name:seated?'':seat.approach?'the hut bench':'the market bench', at:atPlanet(seat.pos,.27),
         act:() => seated ? leaveMarketSeat(P) : takeMarketSeat(P,seat)
       }, seated ? 0 : dist, .34)
       if (seated) break

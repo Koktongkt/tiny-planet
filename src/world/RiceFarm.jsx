@@ -1,14 +1,16 @@
+import {NPCS} from '../talk/state.js'
+import {farmPoint, hutNormal, hutForward} from './farmHut.js'
 // World-space planting follows the spherical terrace steps. The mill wheel rotates in its own local frame.
 import React, { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { mulberry32 } from './scatter.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { R, height, wind, FARM_TRAIL, PADDIES, around, dir, place, zv, ZONES, pathDir, BRIDGES } from '../world.js'
+import { R, height, wind, FARM_TRAIL, PADDIES, place, pathDir, BRIDGES } from '../world.js'
 import { trailTexture } from './trailTexture.js'
 import { buildHouse } from '../props/houses/buildHouse.js'
 import { HOUSE_STYLES } from '../props/houses/styles.js'
-import { FARM_TURN_OFF, HUT_TRAIL, nearHutTrail, hubAboveWater, millFrame, millOrigin, wheelCentre } from './millLayout.js'
+import { scarecrowSite, scarecrowFacing, FARM_TURN_OFF, HUT_TRAIL, nearHutTrail, hubAboveWater, millFrame, millOrigin, wheelCentre } from './millLayout.js'
 import { WATER_DROP } from './shoreSetting.js'
 import { WATERFALL } from './zoneLayout.js'
 import { compose, makeProp, mkOutline } from '../props/kit.js'
@@ -23,7 +25,7 @@ import { plantGeo, plantMaterial, plantOutline, PLANT_KIND, PLANT_PALETTE } from
 import { SWAY } from './vegLayer.js'
 
 const bankOutline = mkOutline(.006, INK)
-const centre = zv(ZONES.terraces)
+
 
 const timber = '#795438', trim = '#ad8052'
 const material = toon('#ffffff',{vertexColors:true,side:THREE.DoubleSide})
@@ -59,14 +61,16 @@ function batch() {
 
 function ground(n,lift=0) { return n.clone().multiplyScalar(R+height(n)+lift) }
 // Inverse of the tangent-plane projection used for the walkable paddy floors.
-const farmPoint=(x,y)=>around(centre,Math.atan(ZONES.terraces.r*Math.hypot(x,y)),Math.atan2(y,x))
+
 function terraceScarecrow() {
-  const n=farmPoint(-.44,-.89), forward=dir(.47,.70).projectOnPlane(n).normalize()
+  const n=scarecrowSite, forward=scarecrowFacing
   const prop=makeProp('scarecrow',{pal:{shirt:'#657797',cuff:'#a8b6c8',denim:'#757963',denimLight:'#a8aa85',denimDark:'#565e51',ribbon:'#b98348'}})
-  prop.position.copy(ground(n,.047))
-  prop.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(n.clone().cross(forward),n,forward))
+  const frame=new THREE.Group()
+  frame.add(prop)
+  frame.position.copy(ground(n,.047))
+  frame.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(n.clone().cross(forward),n,forward))
   prop.scale.setScalar(1.12)
-  return prop
+  return frame
 }
 // Riverbank pockets between the plunge pool and the village bridge.
 // Pockets are skipped inside the plunge pool's reach (the pool is wider than the river they assume), and only one
@@ -237,6 +241,12 @@ function fields() {
         const n=at(x,y),{pos,q}=place(n,.044)
         const v=(x,y,z)=>new THREE.Vector3(x,y,z).applyQuaternion(q).add(pos)
         const size=.85+.32*rng()
+        // The mature rows carry bowed golden panicles where the farmers gather rice.
+        if((k===1 || k===2) && row===3){
+          const stalk=v(0,.14,0), tip=v(.035,.12,0)
+          mesh.face([v(-.003,0,0),v(.003,0,0),stalk,stalk,v(.020,.149,.004),tip], '#cfad59')
+          mesh.face([stalk,v(.020,.139,-.005),tip], '#e6c56e')
+        }
         for(let l=0;l<5;l++) {
           const angle=l*2.4+j, dx=Math.cos(angle),dz=Math.sin(angle)
           const h=size*(.085+.04*rng()),reach=size*(.027+.025*rng())
@@ -555,9 +565,9 @@ function FieldPlants({id,items}){
   return <Instanced items={items} {...art} minCluster={1}/>
 }
 function pathHut(){
-  const end=FARM_TRAIL.at(-1), approach=FARM_TRAIL.at(-5)
-  const n=farmPoint(end.x,end.y), forward=farmPoint(approach.x,approach.y).projectOnPlane(n).normalize()
+  const n=hutNormal, forward=hutForward
   const hut=ridgeHut()
+  hut.scale.x=1.3
   hut.position.copy(ground(n,.012))
   hut.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(n.clone().cross(forward),n,forward))
   // Seat each post independently on the uneven ridge below the level deck.
@@ -578,6 +588,13 @@ export function RiceFarm() {
   const geometry=useMemo(()=>({fields:fields(),hut:pathHut(),scarecrow:terraceScarecrow(),path:mergeGeometries([approachPath(),approachPath(true)]),house:buildHouse(millStyle),bearings:bearings(),wheel:wheel()}),[])
   const pathMaterial=useMemo(()=>toon('#ffffff',{vertexColors:true,map:trailTexture(),alphaTest:.48,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),[])
   const rotor=useRef()
+  useFrame((_,dt)=>{
+    const farmer=NPCS.find(n=>n.key==='farmer')
+    const t=farmer?.st.act==='repairScarecrow'?farmer.st.farmTime:0
+    const tug=THREE.MathUtils.smoothstep(t,2.2,3)*(1-THREE.MathUtils.smoothstep(t,3.4,4))
+    const post=geometry.scarecrow.children[0]
+    post.rotation.z=THREE.MathUtils.damp(post.rotation.z,.095*tug,10,dt)
+  })
   return <><primitive object={geometry.hut}/>
     {Object.entries(geometry.fields.planting).map(([id,items])=><FieldPlants key={id} id={id} items={items}/>)}
     <primitive object={geometry.scarecrow}/><mesh geometry={geometry.fields.body} material={material}/>
