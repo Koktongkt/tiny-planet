@@ -19,7 +19,6 @@ import { WATER_DROP } from './world/shoreSetting.js'
 import { useLook } from './world/useLook.js' // water drawn lower than its gameplay level (look A banks; 0 in the old world)
 import { railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
 import { millSite } from './world/millLayout.js'
-import { RiceFarm } from './world/RiceFarm.jsx'
 import * as ZL from './world/zoneLayout.js'
 
 const Zc = Object.fromEntries(Object.entries(ZONES).map(([k, z]) => [k, zv(z)]))
@@ -207,6 +206,7 @@ function OldWaterfall() {
 // the reworked planet: the river itself runs across the mesa and on from the pool (riverProps Stream), so only the falls
 // are drawn here, where the river drops off the cliff's downhill face (world/zoneLayout.js WATERFALL)
 const CliffFalls = lazy(() => import('./world/CliffFalls.jsx'))
+const RiceFarmLazy = lazy(() => import('./world/RiceFarm.jsx').then(m => ({ default: m.RiceFarm }))) // own chunk: keeps the startup chunk small
 function RiverFalls() {
   const W = ZL.WATERFALL
   return <><Suspense fallback={null}><CliffFalls /></Suspense><WaterCap c={W.foot} r={W.poolR} level={height(W.foot)+.012}/></>
@@ -459,7 +459,7 @@ export function Zones() {
     {!OLD_WORLD && <Sea />}
     <Cull n={Zc.lake} d={16}><Lake /></Cull>
     <Cull n={Zc.cliff} d={16}><Waterfall /></Cull>
-    <Cull n={Zc.terraces} d={16}>{OLD_WORLD ? <Terraces /> : <RiceFarm />}</Cull>
+    <Cull n={Zc.terraces} d={16}>{OLD_WORLD ? <Terraces /> : <Suspense fallback={null}><RiceFarmLazy /></Suspense>}</Cull>
     <Train />
     {TRESTLE && <Cull n={railDir(TRESTLE.lonC)} d={16}><Trestle /></Cull>}
     <Cull n={Zc.harbour} d={16}><Harbour /></Cull>
