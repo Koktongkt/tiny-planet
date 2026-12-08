@@ -59,7 +59,9 @@ function carvedFloor(floorY){
       const x=(i/36-.5)*.86,w=.041*Math.sin(6*x), taper=Math.sin(Math.PI*i/36)
       const profile=[[-.20,0],[-.065+w,0],[-.052+w,-.016],[-.039+w,0],[.015+w,0],[.028+w,-.016],[.041+w,0],[.18,0]]
       rows.push(profile.map(([offset,cut])=>{
-        const z=.54+offset;return [x,floorY(x,z)+.024+cut*taper,z]
+        const z=.54+offset*(.42+.58*taper)
+        const edge=Math.min(taper,Math.min(offset+.20,.18-offset)*20)
+        return [x,floorY(x,z)-.002+.026*edge+cut*taper,z]
       }))
     }
     for(let i=1;i<rows.length;i++)for(let j=1;j<rows[i].length;j++){
@@ -75,7 +77,7 @@ export function KeeperCourt(){
     <mesh geometry={bed} material={stone}/><mesh geometry={bed} material={ink}/>
     <mesh geometry={floor} material={stone}/>
     <group position={[0,floorY(0,-.20)-.009,-.20]} scale={1.32}><KeeperShrine/></group>
-    <group position={[0,floorY(0,.91)-.01,.91]} scale={2.5}><KeeperGate/></group>
+    <group position={[-.20,floorY(-.20,.86)-.01,.86]} rotation={[0,-.17,0]} scale={1.95}><KeeperGate/></group>
     {[[-.90,-.68,.5],[.92,-.66,-.7],[-.91,.72,1.9],[.93,.69,-1.4]].map(([x,z,a])=>
       <group key={x} position={[x,floorY(x,z)-.015,z]} rotation={[.03,a,.06]}><KeeperRuin/></group>)}
   </group>
