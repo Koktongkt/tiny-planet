@@ -1,3 +1,5 @@
+import { KeeperCourt, KeeperWaterline } from './KeeperCourt.jsx'
+import { outsideKeeperRocks } from './world/keeperLayout.js'
 // round6 (lazy chunk): trail edge stones, river-bank pebbles, stepping stones + marker stakes at the jump spots
 import * as THREE from 'three'
 import { FARM_TURN_OFF } from './world/millLayout.js'
@@ -33,10 +35,11 @@ export function RiverStones({ colliders: COLLIDERS, houses: HOUSES, touch: TOUCH
       sk.push(place(n.clone().addScaledVector(j.side, sd * (bank + 0.17) / R).addScaledVector(j.tan, (sd * 0.16) / R).normalize(), -0.01, rnd() * 6)) } }
     // the Peak stair (new layout): one level stone slab per step in the stepping stones' colour, a pebble at alternate ends
     const sl = []
-    if (STAIR) STAIR.steps.forEach(({ n, up }, i) => { const sd = new THREE.Vector3().crossVectors(n, up)
+    if (OLD_WORLD && STAIR) STAIR.steps.forEach(({ n, up }, i) => { const sd = new THREE.Vector3().crossVectors(n, up)
       sl.push({ pos: n.clone().multiplyScalar(R + height(n)), q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(sd, n, up)), yaw: (rnd() - 0.5) * 0.1, w: 0.46 + rnd() * 0.08, c: C('#d8d0c0').multiplyScalar(0.9 + rnd() * 0.12) })
       const e = i % 2 ? 1 : -1; put(n.clone().addScaledVector(sd, e * 0.3 / R).normalize(), 0.045 + rnd() * 0.02, 0.6, 'step', rnd() * 6) })
     const clustered = st.filter(({ p }, index) => {
+      if (!outsideKeeperRocks(p.n)) return false
       if (!OLD_WORLD && index < trailStoneCount && Math.sin(p.n.x*120 + p.n.z*80) < .68) return false
       if (!OLD_WORLD && index >= trailStoneCount && index < bankStoneEnd && sparseBank(p.n) && Math.sin(p.n.x*157 + p.n.y*113 + p.n.z*89) < .7) return false
       const weight = villageBridgeBlend(p.n)
@@ -176,7 +179,7 @@ function ShapedStreamL({ L: { bakeShore, shoreWater } }) {
   const g = useMemo(() => bakeShore(ribbon(streamDir, (t) => streamHalf(t), -0.012 - WATER_DROP, 1200, null, [[-1], [-0.6], [0], [0.6], [1]]), (v) => v.clone().normalize()), [])
   const m = useMemo(() => shoreWater({ flow: true }), [])
   useFrame(() => { m.uniforms.uN.value = T.night; m.uniforms.uD.value = T.dusk })
-  return <mesh geometry={g} material={m} />
+  return <><mesh geometry={g} material={m} /><KeeperWaterline water={g} /></>
 }
 
 // the 11 planks merged into one mesh (same shapes / tilts): 2 draw calls per bridge instead of 22
@@ -292,6 +295,7 @@ export function Cat({ Basis, DM, SPOTS }) {
 
 
 export function Shrine({ Basis, DM, SPOTS }) {
+  if (!OLD_WORLD) return <KeeperCourt />
   return <Surface n={SPOTS.shrine} spin={SHRINE_SPIN}>
     <mesh position={[0, 0.04, 0]} material={DM.stone}><boxGeometry args={[0.3, 0.08, 0.28]} /><Outlines thickness={0.006} color={INK} /></mesh>
     <mesh position={[0, 0.17, 0]} material={MAT.wood}><boxGeometry args={[0.16, 0.18, 0.14]} /><Outlines thickness={0.006} color={INK} /></mesh>

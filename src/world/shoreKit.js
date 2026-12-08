@@ -89,19 +89,20 @@ export function buildShoreKit({ fine = true } = {}) {
   const LIP_W = fine ? 0.06 : 0.035
   const shelfRng = mulberry32(78511)
   for (const run of SHORE_RUNS) {
+    const rockyBank = p => run.kind === 'river' && p.station < .088
     if (run.kind === 'river') {
-      const exposed = p => (p.station < .165 || p.station > .324) && clear(p.n) && clear(step(p, .10))
+      const exposed = p => !rockyBank(p) && (p.station < .165 || p.station > .324) && clear(p.n) && clear(step(p, .10))
       for (const points of stretches(run, exposed)) addRiverShelves(points, lips, shelfRng)
     }
     const water = (p) => p.level - WATER_DROP
     // lip (and soil, coarse) — not in coves, not on structures, not along the harbour quays
-    for (const s of stretches(run, p => !inCove(p.n) && !p.harbour && clear(step(p, LIP_W)))) {
+    for (const s of stretches(run, p => !rockyBank(p) && !inCove(p.n) && !p.harbour && clear(step(p, LIP_W)))) {
       const g = halfTube(s.map(p => { const n = step(p, LIP_W); return n.multiplyScalar(surf(n, LIP_W) - 0.018) }), 0.03) // sunk: reads as the ground's rounded edge
       lips.push(tint(g, (n, c) => grassColour(n, c).lerp(COL.lip, 0.3)))
       if (!fine) soils.push(band(s.map(p => { const n = step(p, 0.03); return n.multiplyScalar(surf(n, 0.03)) }), s.map(p => { const n = step(p, -0.01); return n.multiplyScalar(R + water(p) - 0.03) })))
     }
     // ink waterline — everywhere the water meets land
-    for (const s of stretches(run, p => clear(p.n))) inks.push(band(s.map(p => step(p, 0.012).multiplyScalar(R + water(p) + 0.004)), s.map(p => step(p, -0.006).multiplyScalar(R + water(p) + 0.004)), run.kind === 'river'))
+    for (const s of stretches(run, p => !rockyBank(p) && clear(p.n))) inks.push(band(s.map(p => step(p, 0.012).multiplyScalar(R + water(p) + 0.004)), s.map(p => step(p, -0.006).multiplyScalar(R + water(p) + 0.004)), run.kind === 'river'))
     if (run.kind === 'river' || run.kind === 'pool') continue
     // foam beads: one every ~0.09 along the waterline, seeded sizes, flattened
     let acc = 0, k = 0

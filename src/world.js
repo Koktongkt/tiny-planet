@@ -16,7 +16,7 @@ const ZN = Object.fromEntries(['lake', 'cliff', 'terraces', 'harbour', 'ruins', 
 // A closed-form sum of cheap terms (height() runs for every terrain vertex, every placement and the player each frame).
 // Each local term tests a dot product against a precomputed cosine before paying for the acos.
 const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
-const NOISE_K = 0.6, RAMP_H = 0.9, PEAK_H = 2.1, PEAK_W = 1.6 // base noise scale; latitude ramp; Peak dome height / width (x r)
+const NOISE_K = 0.6, RAMP_H = 0.9, PEAK_H = 1.065, PEAK_W = 1.6 // base noise scale; latitude ramp; Peak dome height / width (x r)
 const SEA_FLOOR = SEA_W - 0.4, SHELF = SEA_W - 0.06 // the sea bed, and the wadeable shelf just off the shore
 const TERR_STEP = 0.135, TERR_HILL = 0.54, LAKE_FLOOR = -0.55, HARB_FLOOR = -0.6
 const LAKE_DIP = 0.22 // the ramp sags around the lake so its shore sits just above LAKE_W (see lakeDip)
@@ -78,7 +78,7 @@ const SPUR = (() => { const p = ZN.peak, c = ZN.cliff, len = Math.acos(p.x * c.x
   let nx = p.y * c.z - p.z * c.y, ny = p.z * c.x - p.x * c.z, nz = p.x * c.y - p.y * c.x; const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl
   const ex = ny * p.z - nz * p.y, ey = nz * p.x - nx * p.z, ez = nx * p.y - ny * p.x // unit tangent at the Peak, toward the cliff
   const mid = len / 2, mx = p.x * Math.cos(mid) + ex * Math.sin(mid), my = p.y * Math.cos(mid) + ey * Math.sin(mid), mz = p.z * Math.cos(mid) + ez * Math.sin(mid)
-  return { p, nx, ny, nz, ex, ey, ez, mx, my, mz, c: Math.cos(mid + 0.1), len, s0: 0.12, rim: len - c.r, h0: 2.3, fl: 0.7 * R, e: 0.03 } })()
+  return { p, nx, ny, nz, ex, ey, ez, mx, my, mz, c: Math.cos(mid + 0.1), len, s0: 0.12, rim: len - c.r, h0: 1.95, fl: 0.45 * R, e: 0.03 } })()
 function spurLift(x, y, z, h) {
   const S = SPUR; if (x * S.mx + y * S.my + z * S.mz < S.c) return h
   const s = Math.atan2(x * S.ex + y * S.ey + z * S.ez, x * S.p.x + y * S.p.y + z * S.p.z)

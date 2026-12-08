@@ -27,7 +27,7 @@ test('river flows downhill', () => {
   let low = surface(riverDir(0))
   for (let i = 1; i < 400; i++) { const u = i / 399, h = surface(riverDir(u)); assert.ok(h - low <= 0.03, `${(h - low).toFixed(3)} above the water upstream at u=${u.toFixed(3)}`); low = Math.min(low, h) }
   // and it really falls: the spring is well above the cliff foot, which is above the sea
-  assert.ok(height(riverDir(0)) > 2, 'spring high on the Peak')
+  assert.ok(height(riverDir(0)) >= height(unit(region('cliff'))), 'spring feeds the upper cliff shelf')
 })
 
 test('river visits the chain', () => {
