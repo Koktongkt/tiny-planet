@@ -81,18 +81,7 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
         float reflection=.05+.38*pow(grazing,2.7);
         float sky=.5+.5*sin(vUv.y*4.-uTime*1.12+sin(vUv.x*12.+uTime*.25)*1.5);
         vec3 channel=mix(underwater,mix(vec3(.13,.32,.32),vec3(.47,.65,.68),sky),reflection);
-        channel+=(vec3(.17,.21,.19)*crest-vec3(.025,.041,.036)*trough)*ends*flicker*smoothstep(.12,.65,seed);
-        // Slender reflections trace the downstream current between the transverse crests.
-        float downstream=vUv.y*.77-uTime*.53;
-        float streamline=(crossFlow-bar*(1.-crossFlow*crossFlow))*5.8;
-        streamline+=.21*sin(downstream*1.9)+.12*sin(downstream*3.7+streamline);
-        float filament=abs(fract(streamline)-.5);
-        float thread=1.-smoothstep(.018,.065+min(.12,fwidth(streamline)),filament);
-        float phase=h(vec2(floor(streamline),3.))*6.283;
-        float glimmer=smoothstep(.34,.91,sin(downstream*2.3+phase)
-          *.68+.32*sin(downstream*4.1-phase));
-        channel+=vec3(.067,.105,.096)*thread*glimmer*smoothstep(.14,.74,bankDistance);
-
+        channel+=(vec3(.17,.21,.19)*crest-vec3(.025,.041,.036)*trough)*ends*flicker*smoothstep(.34,.78,seed);
         // Fragments of the impact foam follow the current out of the plunge pool.
         float tail=smoothstep(.140,.151,station)*(1.-smoothstep(.155,.194,station));
         float curl=vUv.x-.48-.13*sin(vUv.y*1.8-uTime*.55);

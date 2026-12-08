@@ -1,5 +1,6 @@
 // round6 (lazy chunk): trail edge stones, river-bank pebbles, stepping stones + marker stakes at the jump spots
 import * as THREE from 'three'
+import { FARM_TURN_OFF } from './world/millLayout.js'
 import { trailTexture } from './world/trailTexture.js'
 import { WATER_DROP } from './world/shoreSetting.js'
 import { useLook } from './world/useLook.js'
@@ -68,6 +69,7 @@ function ribbon(f, width, lift, N = 500, skip, cross = [[-1], [1]], liftFn, colo
     const approach = landing ? 1 - THREE.MathUtils.smoothstep(
       Math.abs(along) - landing.L / 2 - 2 * LANDING_TREAD, .04, .55
     ) : 0
+    const farmMouth = !OLD_WORLD && f === pathDir ? farmOpening(t) : 0
     cross.forEach(([u], j) => {
       const d = n.clone().addScaledVector(side, u * wob / R).normalize()
       if (approach > 0) {
@@ -78,7 +80,8 @@ function ribbon(f, width, lift, N = 500, skip, cross = [[-1], [1]], liftFn, colo
           .addScaledVector(landing.side, sign * u * width / R).normalize()
         d.lerp(aligned, approach).normalize()
       }
-      pos.push(...d.multiplyScalar(R + height(d) + (skip && skip(d) ? coveredTrailLift(d, u, t, n) : liftFn ? liftFn(u, t, n) : lift)).toArray()); uv.push(u * 0.5 + 0.5, t * 20); if (hasC) { const c = colourFn ? colourFn(n, u, t, cc[j]) : cc[j]; col.push(c.r, c.g, c.b) } })
+      const surfaceU = u<0 ? u*(1-farmMouth) : u
+      pos.push(...d.multiplyScalar(R + height(d) + (skip && skip(d) ? coveredTrailLift(d, u, t, n) : liftFn ? liftFn(u, t, n) : lift)).toArray()); uv.push(surfaceU * 0.5 + 0.5, t * 20); if (hasC) { const c = colourFn ? colourFn(n, surfaceU, t, cc[j]) : cc[j]; col.push(c.r, c.g, c.b) } })
     if (i < N) for (let j = 0; j < M - 1; j++) { const k = i * M + j; idx.push(k, k + 1, k + M, k + 1, k + M + 1, k + M) }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (hasC) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g
@@ -88,6 +91,12 @@ function ribbon(f, width, lift, N = 500, skip, cross = [[-1], [1]], liftFn, colo
 const PATH_X = [[-1, '#8a6c46'], [-0.86, '#a4855a'], [-0.72, '#c9ad7c'], [-0.4, '#bf9f6e'], [-0.28, '#d6bd8c'], [0.28, '#d6bd8c'], [0.4, '#bf9f6e'], [0.72, '#c9ad7c'], [0.86, '#a4855a'], [1, '#8a6c46']]
 // ship trim: the trail ribbon and the stones share one mesh once RiverStones has built (-1 draw call); Path hides itself then
 const PS = { g: null, m: null, merged: false }
+// Open the farm-facing verge at the two spur mouths so a dark edge never crosses their sand.
+function farmOpening(t) {
+  const offset=t-BRIDGES[0].t
+  const distance=Math.min(Math.abs(offset-FARM_TURN_OFF.mill-.007),Math.abs(offset-FARM_TURN_OFF.hut-.007))
+  return 1-THREE.MathUtils.smoothstep(distance,.009,.019)
+}
 function coveredTrailLift(d, u, t, n) {
   if (!villageBridgeBlend(n)) return -.3
   const bridge = BRIDGES[0]

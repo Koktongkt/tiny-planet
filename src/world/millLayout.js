@@ -11,7 +11,7 @@ const flow = bank.clone().cross(up).normalize()
 export const millFrame = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(bank, up, flow))
 const point = (across, along) => up.clone().multiplyScalar(R).addScaledVector(bank, across).addScaledVector(flow, along).normalize()
 export const millSite = point(RIVER_HALF + .44, -.10)
-export const millDoor = point(RIVER_HALF + .54, .33)
+export const FARM_TURN_OFF = { mill: .090, hut: .247 }
 export const millOrigin = millSite.clone().multiplyScalar(R + height(millSite) + .015)
 const wheelSite = point(.21,.09)
 export const hubAboveWater = .265
