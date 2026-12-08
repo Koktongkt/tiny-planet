@@ -1,6 +1,6 @@
 // node --test tests/unit — the village, her home and the hand-placed spots on the reworked planet
 import test from 'node:test'; import assert from 'node:assert/strict'
-import { R, K, dir, around, zv, waterAt, seaDepth, onBridge, distToCurve, pathDir, DIG_SITE_POS, height } from '../../src/world.js'
+import { R, K, PADDIES, FARM_TRAIL, dir, around, zv, waterAt, seaDepth, onBridge, distToCurve, pathDir, DIG_SITE_POS, height } from '../../src/world.js'
 import { region, TRAIN_LAT, TRAIN_STOP_LONS } from '../../src/world/regions.js'
 import { riverNear } from '../../src/world/river.js'
 import { railOff, railLat } from '../../src/world/railway.js'
@@ -15,7 +15,7 @@ const cliff = zv(region('cliff')), cr = region('cliff').r
 const toward = (c, t, a) => { c = c.clone().normalize(); const d = t.clone().addScaledVector(c, -c.dot(t)).normalize(); return c.multiplyScalar(Math.cos(a)).addScaledVector(d, Math.sin(a)).normalize() }
 
 test('houses on dry land and apart', () => {
-  assert.equal(HOUSES.length, 15)
+  assert.equal(HOUSES.length, 13)
   HOUSES.forEach((h, i) => {
     for (const p of [h, ...ring(h, 0.35 / R)]) assert.ok(dry(p), `house ${i} in water`)
     assert.ok(distToCurve(h, pathDir, 600) * R > 0.45, `house ${i} on the path`)
@@ -24,13 +24,30 @@ test('houses on dry land and apart', () => {
   })
   for (let i = 0; i < HOUSES.length; i++) for (let j = i + 1; j < HOUSES.length; j++) assert.ok(HOUSES[i].angleTo(HOUSES[j]) >= 0.14 * K, `houses ${i} and ${j} too close`)
   for (const i of [1, 2]) assert.ok(HOUSES[i].angleTo(zv(region('village'))) < region('village').r * 2.2, `house ${i} not by the old square`)
-  for (const i of [3, 4, 11, 12, 13, 14]) { assert.ok(CATALOG_HOUSES[i], `house ${i} is a catalog cottage`); assert.ok(HOUSES[i].angleTo(SQUARE_C) * R < 5, `house ${i} not round the market square`) }
+  for (const i of [3, 4, 5, 6, 11, 12]) { assert.ok(CATALOG_HOUSES[i], `house ${i} is a catalog cottage`); assert.ok(HOUSES[i].angleTo(SQUARE_C) * R < 5, `house ${i} not round the market square`) }
   assert.ok(VILLAGE.angleTo(SQUARE_C) < 1e-9, 'VILLAGE is the market square')
-  for (const i of [5, 6]) assert.ok(HOUSES[i].angleTo(zv(region('terraces'))) < region('terraces').r + 0.08, `farmhouse ${i} not by the terraces`)
+  assert.ok(HOUSES.every(n => n.angleTo(zv(region('terraces'))) > region('terraces').r + .04), 'open hillside behind the fields')
   for (const i of [7, 8]) assert.ok(HOUSES[i].angleTo(zv(region('harbour'))) < region('harbour').r * 1.12 + 0.06, `fisher's house ${i} not by the bay`)
   for (const i of [7, 8]) assert.ok(Math.abs(railOff(HOUSES[i])) > 0.05, `fisher's house ${i} on the coast railway`)
   for (const i of [9, 10]) assert.ok(HOUSES[i].angleTo(zv(region('forest'))) < region('forest').r + 0.05, `house ${i} not by the forest`)
   for (const m of MILLS) assert.ok(m.angleTo(zv(region('mills'))) < region('mills').r && dry(m), 'mill inside the mills')
+})
+test('farm trail climbs gently on dry ground and the flooded plots stay level', () => {
+  const farm = region('terraces'), centre = zv(farm)
+  const point = (x, y) => around(centre, Math.atan(farm.r * Math.hypot(x, y)), Math.atan2(y, x))
+  const route = FARM_TRAIL.map(p => point(p.x, p.y))
+  for (let i = 1; i < route.length; i++) {
+    const n = route[i], prev = route[i-1]
+    assert.ok(dry(n))
+    assert.ok(Math.abs(height(n)-height(prev)) < .14 * n.angleTo(prev) * (R+height(n)))
+  }
+  for (const plot of PADDIES) {
+    const bed = height(point(plot.x, plot.y))
+    for (let i = 0; i < 64; i++) {
+      const a = i*Math.PI/32
+      assert.ok(Math.abs(height(point(plot.x+plot.width*Math.cos(a), plot.y+plot.depth*Math.sin(a)))-bed) < .001)
+    }
+  }
 })
 test('home by the river', () => {
   const home = HOUSES[0], d = riverNear(home).d

@@ -18,6 +18,8 @@ import { OLD_WORLD } from './world/flag.js'
 import { WATER_DROP } from './world/shoreSetting.js'
 import { useLook } from './world/useLook.js' // water drawn lower than its gameplay level (look A banks; 0 in the old world)
 import { railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
+import { millSite } from './world/millLayout.js'
+import { RiceFarm } from './world/RiceFarm.jsx'
 import * as ZL from './world/zoneLayout.js'
 
 const Zc = Object.fromEntries(Object.entries(ZONES).map(([k, z]) => [k, zv(z)]))
@@ -45,6 +47,7 @@ export function zoneBusy(n) {
 // (zoneBusy / zoneWet also keep scatter out of the sea and the other water on the reworked planet: world.js underWater)
 export function zoneWet(n) { return angTo(n, 'lake') < ZONES.lake.r * 1.1 || angTo(n, 'harbour') < ZONES.harbour.r * 1.08 || angTo(n, 'terraces') < ZONES.terraces.r || Math.abs(railOff(n)) < 0.18 / R || angTo(n, 'ruins') < 0.7 / R || underWater(n) }
 export const ZONE_COLLIDERS = [
+  ...(OLD_WORLD ? [] : [{n:millSite,r:.39/R}]),
   { n: Zc.lake, r: ZONES.lake.r * 0.98 }, { n: Zc.harbour, r: ZONES.harbour.r * 0.98 }, { n: Zc.cliff, r: ZONES.cliff.r + 0.012 }, { n: Zc.giant, r: 0.62 / R },
   ...RUIN_COLS.map(c => ({ n: c.n, r: 0.13 / R })), ...visibleCamphors.map(c => ({ n: c.n, r: 0.16 * c.s / R })), ...HARBOUR_HOUSES.map(n => ({ n, r: 0.42 / R })), ...MILL_FIELD.map(n => ({ n, r: 0.3 / R })),
 ]
@@ -56,7 +59,7 @@ export function zoneColour(n, col) {
   a = angTo(n, 'meadow'); if (a < ZONES.meadow.r) col.lerp(cMeadow, 0.35 * (1 - a / ZONES.meadow.r))
   // look A: grass runs right up to the carved banks, so the sandy ring round the lake and bay is legacy-only
   for (const k of ['lake', 'harbour']) { a = angTo(n, k); const r = ZONES[k].r; if (a < r * 1.3) { if (a < r * 1.02) col.lerp(cBed, 0.8); else if (OLD_WORLD) col.lerp(cSand, Math.min(1, (r * 1.3 - a) / (r * 0.2)) * 0.85) } }
-  a = angTo(n, 'terraces'); if (a < ZONES.terraces.r) { const f = (1.05 * Math.max(0, 1 - a / ZONES.terraces.r)) / 0.15; col.copy((f - Math.floor(f)) > 0.8 ? cRiser : cPaddy).lerp(CC('#c8e8a0'), 0.25 * Math.sin(n.x * 90) ** 2) }
+  a = angTo(n, 'terraces'); if (OLD_WORLD && a < ZONES.terraces.r) { const f = (1.05 * Math.max(0, 1 - a / ZONES.terraces.r)) / 0.15; col.copy((f - Math.floor(f)) > 0.8 ? cRiser : cPaddy).lerp(CC('#c8e8a0'), 0.25 * Math.sin(n.x * 90) ** 2) }
   a = angTo(n, 'ruins'); if (a < ZONES.ruins.r) col.lerp(cRuin, 0.4)
   if (Math.abs(railOff(n)) < 0.16 / R && !onTrestle(Math.atan2(n.x, n.z))) col.lerp(CC('#b9a58a'), 0.8) // the ballast (none under the trestle)
 }
@@ -213,15 +216,19 @@ function Terraces() {
   const mat = useMemo(() => windify(toon('#ffffff'), 5), [])
   return <>
     <Instanced items={items} geo={geo} mat={mat} />
-    {/* scarecrow + hut */}
-    <Surface n={around(c, z.r * 0.15, 1)} spin={0.5}>
+    <FieldProps c={c} z={z} />
+  </>
+}
+function FieldProps({c,z}) {
+  return <>
+    {OLD_WORLD && <Surface n={around(c,z.r*.15,1)} spin={0.5}>
       <mesh position={[0, 0.25, 0]} material={ZM.post}><cylinderGeometry args={[0.015, 0.015, 0.5, 5]} /></mesh>
       <mesh position={[0, 0.36, 0]} rotation={[0, 0, Math.PI / 2]} material={ZM.post}><cylinderGeometry args={[0.012, 0.012, 0.32, 5]} /></mesh>
       <mesh position={[0, 0.34, 0]} material={ZM.coach[1]}><boxGeometry args={[0.12, 0.12, 0.06]} /><Outlines thickness={0.004} color={INK} /></mesh>
       <mesh position={[0, 0.45, 0]} material={ZM.hullIn}><sphereGeometry args={[0.045, 10, 8]} /></mesh>
       <mesh position={[0, 0.49, 0]} material={MAT.roofs[2]}><coneGeometry args={[0.09, 0.05, 12]} /><Outlines thickness={0.004} color={INK} /></mesh>
-    </Surface>
-    <Surface n={around(c, z.r * 1.18, 4.0)} spin={1.2}>
+    </Surface>}
+    <Surface n={OLD_WORLD ? around(c, z.r * 1.18, 4.0) : around(c,z.r*1.32,1.65)} spin={1.2}>
       <mesh position={[0, 0.15, 0]} material={ZM.trunk}><boxGeometry args={[0.36, 0.3, 0.3]} /><Outlines thickness={0.008} color={INK} /></mesh>
       <mesh position={[0, 0.38, 0]} rotation={[0, Math.PI / 4, 0]} material={toon('#d8c07a')}><coneGeometry args={[0.32, 0.26, 4]} /><Outlines thickness={0.008} color={INK} /></mesh>
     </Surface>
@@ -448,7 +455,7 @@ export function Zones() {
     {!OLD_WORLD && <Sea />}
     <Cull n={Zc.lake} d={16}><Lake /></Cull>
     <Cull n={Zc.cliff} d={16}><Waterfall /></Cull>
-    <Cull n={Zc.terraces} d={16}><Terraces /></Cull>
+    <Cull n={Zc.terraces} d={16}>{OLD_WORLD ? <Terraces /> : <RiceFarm />}</Cull>
     <Train />
     {TRESTLE && <Cull n={railDir(TRESTLE.lonC)} d={16}><Trestle /></Cull>}
     <Cull n={Zc.harbour} d={16}><Harbour /></Cull>

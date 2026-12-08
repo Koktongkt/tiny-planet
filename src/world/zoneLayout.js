@@ -53,7 +53,7 @@ export const HARBOUR_FOLK = (() => { const P = PIERS[0], step = (n, d, dist) => 
 // ---- terraces folk (npc/routines.js): the row worker and the planter pace along the paddies, on dry ground clear of
 // the river that now runs through the terraces ----
 export const TERRACE_FOLK = (() => { const T = zv(ZONES.terraces), pace = (d, b, tb, range) => ({ n: around(T, d, b), tan: tanAt(T, tb), range })
-  return { row: pace(0.07, 0.5, 0.5, 0.8), planter: pace(0.11, 2.3, 2.0, 0.6) } })() // planter: bearing 2.5 → 2.3 keeps her stroke out of the river
+  return { row: pace(0.07, 0.5, 0.5, 0.8), planter: pace(0.11, 2.05, 2.0, 0.6) } })() // the planter works inland of the full-width mill reach
 
 // ---- the waterfall: where the river drops off the cliff's downhill face (its lip just past the mesa rim) into the
 // plunge pool at the cliff foot ----

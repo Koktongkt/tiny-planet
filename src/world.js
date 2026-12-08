@@ -18,13 +18,31 @@ const ZN = Object.fromEntries(['lake', 'cliff', 'terraces', 'harbour', 'ruins', 
 const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const NOISE_K = 0.6, RAMP_H = 0.9, PEAK_H = 2.1, PEAK_W = 1.6 // base noise scale; latitude ramp; Peak dome height / width (x r)
 const SEA_FLOOR = SEA_W - 0.4, SHELF = SEA_W - 0.06 // the sea bed, and the wadeable shelf just off the shore
-const TERR_STEP = 0.15, TERR_HILL = 1.05, LAKE_FLOOR = -0.55, HARB_FLOOR = -0.6
+const TERR_STEP = 0.135, TERR_HILL = 0.54, LAKE_FLOOR = -0.55, HARB_FLOOR = -0.6
 const LAKE_DIP = 0.22 // the ramp sags around the lake so its shore sits just above LAKE_W (see lakeDip)
 const latRamp = (lat) => RAMP_H * sst(SEA_LAT, Math.PI / 2, lat)
 const sp = (z, lim) => ({ x: z.x, y: z.y, z: z.z, r: z.r, c: Math.cos(lim) }) // a term's centre + the cosine of its reach
 const T = { peak: sp(ZN.peak, ZN.peak.r * PEAK_W), meadow: sp(ZN.meadow, ZN.meadow.r + 0.2), giant: sp(ZN.giant, ZN.giant.r * 2.6), cliff: sp(ZN.cliff, ZN.cliff.r + 0.04),
   terraces: sp(ZN.terraces, ZN.terraces.r + 0.05), lake: sp(ZN.lake, ZN.lake.r * 2.6), harbour: sp(ZN.harbour, ZN.harbour.r * 1.3) }
 const TERR_BASE = latRamp(ZN.terraces.lat) + 0.04 // the steps sit level on the ramp at the terraces' centre
+// Local east/north coordinates in units of the farm radius, ordered downhill to uphill.
+export const PADDIES = [
+  { x: .08, y: -.72, width: .57, depth: .195, rise: .045 },
+  { x: .155, y: -.255, width: .68, depth: .218, rise: .19 },
+  { x: .23, y: .23, width: .59, depth: .212, rise: .335 },
+  { x: .14, y: .675, width: .47, depth: .166, rise: .46 },
+]
+const fieldBankSample = { d: 0, half: 0, u: 0, side: 1 }
+const fieldEast = new THREE.Vector3(Math.cos(ZN.terraces.lon), 0, -Math.sin(ZN.terraces.lon))
+const fieldNorth = new THREE.Vector3(ZN.terraces.x, ZN.terraces.y, ZN.terraces.z).cross(fieldEast)
+// Sample the same centreline for the sandy trail and its graded earth shoulders.
+const farmTrailCurve = new THREE.CatmullRomCurve3([
+  [-.793,-1.565,.469],[-.32,-1.32,.53],[.30,-1.09,.63],[.76,-.84,.72],
+  [.99,-.43,.81],[1.02,.01,.91],[.97,.37,1.00],[.78,.75,1.09],
+  [.45,1.03,1.145],[.15,1.22,1.16],[-.107,1.342,1.16],
+].map(p=>new THREE.Vector3(...p)))
+export const FARM_TRAIL = farmTrailCurve.getPoints(72)
+const farmExtent = Math.cos(.38)
 const lakeDip = (a) => LAKE_DIP * sst(ZN.lake.r * 2.6, ZN.lake.r * 1.2, a)
 // rolling ground before any flattening: noise (calmer on the Peak and along the coast), ramp, dome, meadow bumps, giant hill
 function land(x, y, z) {
@@ -97,7 +115,50 @@ function slopeHeight(n) {
   const zc = ZN.cliff; d = x * T.cliff.x + y * T.cliff.y + z * T.cliff.z
   if (d > T.cliff.c) { a = Math.acos(Math.min(1, d)); h += (CLIFF_TOP - h) * sst(zc.r + 0.03, zc.r, a) + 0.04 * Math.sin(x * 40) * sst(zc.r, 0, a) * sst(0.012, 0.04, Math.abs(x * MESA_RUN.x + y * MESA_RUN.y + z * MESA_RUN.z)) }
   const zt = ZN.terraces; d = x * T.terraces.x + y * T.terraces.y + z * T.terraces.z
-  if (d > T.terraces.c) { a = Math.acos(Math.min(1, d)); const f = TERR_HILL * Math.max(0, 1 - a / zt.r) / TERR_STEP, st = (Math.floor(f) + sst(0.82, 1, f - Math.floor(f))) * TERR_STEP; h += (st + TERR_BASE - h) * sst(zt.r + 0.05, zt.r - 0.01, a) }
+  if (d > T.terraces.c) {
+    a = Math.acos(Math.min(1, d))
+    const east = (x * fieldEast.x + z * fieldEast.z) / (d * zt.r)
+    const north = (x * fieldNorth.x + y * fieldNorth.y + z * fieldNorth.z) / (d * zt.r)
+    // Blend overlapping grassy skirts, with a level bed inside each closed bank.
+    let farmHeight = h, totalWeight = 1
+    for (const plot of PADDIES) {
+      const dx = (east - plot.x) / plot.width, dy = (north - plot.y) / plot.depth
+      const skirt = 2.15 + 1.55 * sst(.1, -.9, dx)
+      const influence = sst(skirt, 1.06, dx * dx + dy * dy)
+      const bed = TERR_BASE + plot.rise
+      if (influence === 1) { farmHeight = bed; break }
+      const weight = influence / (1 - influence)
+      totalWeight += weight
+      farmHeight += (bed - farmHeight) * weight / totalWeight
+    }
+    const bank = RIVER.riverNear(n, fieldBankSample)
+    const inland = sst(.05, .38, bank.d - bank.half)
+    const originalLevel = TERR_HILL * Math.max(0, 1 - a / zt.r) / TERR_STEP
+    const riverGrade = TERR_BASE + (Math.floor(originalLevel) + sst(.8, 1, originalLevel % 1)) * TERR_STEP
+    const riverside = (riverGrade - h) * sst(zt.r + .05, zt.r - .01, a)
+    h += riverside * (1 - inland) + inland * (farmHeight - h) * sst(zt.r + .05, zt.r + .01, a)
+  }
+  if (d > farmExtent) {
+    const east = (x*fieldEast.x + z*fieldEast.z)/(d*zt.r)
+    const north = (x*fieldNorth.x + y*fieldNorth.y + z*fieldNorth.z)/(d*zt.r)
+    let closest = .23*.23, grade = h
+    for (let i=1;i<FARM_TRAIL.length;i++) {
+      const from=FARM_TRAIL[i-1], to=FARM_TRAIL[i]
+      if (north < from.y-.23 || north > to.y+.23 || east < Math.min(from.x,to.x)-.23 || east > Math.max(from.x,to.x)+.23) continue
+      const dx=to.x-from.x, dy=to.y-from.y
+      const t=Math.max(0,Math.min(1,((east-from.x)*dx+(north-from.y)*dy)/(dx*dx+dy*dy)))
+      const distance=(east-from.x-t*dx)**2+(north-from.y-t*dy)**2
+      if(distance<closest){closest=distance; grade=from.z+(to.z-from.z)*t}
+    }
+    if (closest < .23*.23) {
+      let shoulder = 1
+      for (const plot of PADDIES) {
+        const dx=(east-plot.x)/plot.width, dy=(north-plot.y)/plot.depth
+        shoulder=Math.min(shoulder,sst(1.015,1.11,dx*dx+dy*dy))
+      }
+      h += (grade-h)*sst(.23,.083,Math.sqrt(closest))*shoulder
+    }
+  }
   const zl = ZN.lake; d = x * T.lake.x + y * T.lake.y + z * T.lake.z
   if (d > T.lake.c) h += (LAKE_FLOOR - h) * sst(zl.r * 1.15, zl.r * 0.55, Math.acos(Math.min(1, d)))
   const zh = ZN.harbour; d = x * T.harbour.x + y * T.harbour.y + z * T.harbour.z
@@ -237,9 +298,48 @@ else { const PN = 1500, RN = 900, P = [], Q = [], _q = { d: 9, u: 0, half: 0, si
       const t = (i + a.angleTo(x) / a.angleTo(b)) / PN * TAU % TAU, cc = x.clone(), tan = pathDir(t + 0.001).sub(pathDir(t - 0.001)).projectOnPlane(cc).normalize()
       BRIDGES.push({ c: cc, tan, side: new THREE.Vector3().crossVectors(cc, tan).normalize(), t, st: (j + c.angleTo(x) / c.angleTo(d)) / RN * TAU }) } } }
 BRIDGES.sort((a, b) => a.c.distanceTo(VILL) - b.c.distanceTo(VILL))
+for (const bridge of BRIDGES) bridge.halfWidth = !OLD_WORLD && bridge === BRIDGES[0] ? 0.24 : 0.13
+// Fade local landscape treatments into the existing river corridor.
+export function villageBridgeBlend(n) {
+  if (OLD_WORLD) return 0
+  return 1 - THREE.MathUtils.smoothstep(n.distanceTo(BRIDGES[0].c) * R, 1.55, 2.75)
+}
 export const BL = 1.0 // bridge length (world units), spans the pinched river with its banks
-export function bridgeLift(n) { for (const b of BRIDGES) { const L = b.L || BL, dx = n.x - b.c.x, dy = n.y - b.c.y, dz = n.z - b.c.z; const a = (dx * b.tan.x + dy * b.tan.y + dz * b.tan.z) * R, s = (dx * b.side.x + dy * b.side.y + dz * b.side.z) * R; if (Math.abs(a) < L / 2 && Math.abs(s) < 0.13) return 0.035 + 0.07 * Math.cos((a / L) * Math.PI) } return 0 }
-export const onBridgeDeck = (n, pad = 0) => BRIDGES.some(b => { const dx = n.x - b.c.x, dy = n.y - b.c.y, dz = n.z - b.c.z; return Math.abs((dx * b.tan.x + dy * b.tan.y + dz * b.tan.z) * R) < (b.L || BL) / 2 + pad && Math.abs((dx * b.side.x + dy * b.side.y + dz * b.side.z) * R) < 0.13 + pad * 0.3 })
+export function deckHeight(b, along) {
+  const arch = Math.cos(Math.PI * along / (b.L || BL))
+  return b.halfWidth > .13 ? .075 + .145 * arch : .035 + .07 * arch
+}
+export const LANDING_TREAD = .11
+export function landingHeight(b, end, step) {
+  const n = b.c.clone().addScaledVector(b.tan, end * (b.L / 2 + 2 * LANDING_TREAD) / R).normalize()
+  const ground = (R + height(n)) * n.dot(b.c) - (R + height(b.c))
+  return THREE.MathUtils.lerp(ground + .014, deckHeight(b, b.L / 2) + .01, (2 - step) / 3)
+}
+export function bridgeLift(n) {
+  for (const b of BRIDGES) {
+    const along = (n.dot(b.tan) - b.c.dot(b.tan)) * R, across = n.dot(b.side) * R, half = (b.L || BL) / 2
+    if (Math.abs(across) > b.halfWidth + .02) continue
+    if (b.halfWidth <= .13) {
+      if (Math.abs(across) < b.halfWidth && Math.abs(along) < half) return deckHeight(b, along)
+      continue
+    }
+    const dot = n.dot(b.c)
+    if (dot <= 0) continue
+    const radius = R + height(b.c)
+    // Project the radial walk position onto the raised local deck. Refine once for its arch.
+    const alongRay = n.dot(b.tan) / dot
+    let surface = 0
+    for (let pass = 0; pass < 3; pass++) {
+      const z = alongRay * (radius + surface), excess = Math.abs(z) - half
+      if (excess > 2 * LANDING_TREAD) { surface = null; break }
+      surface = excess <= 0 ? deckHeight(b, z) + .0105 : b.landingTops[z < 0 ? 0 : 1][excess < LANDING_TREAD ? 0 : 1]
+    }
+    if (surface !== null && Math.abs(n.dot(b.side) * (radius + surface) / dot) < b.halfWidth)
+      return Math.max(0, (radius + surface) / dot - R - height(n))
+  }
+  return 0
+}
+export const onBridgeDeck = (n, pad = 0) => BRIDGES.some(b => { const dx = n.x - b.c.x, dy = n.y - b.c.y, dz = n.z - b.c.z; return Math.abs((dx * b.tan.x + dy * b.tan.y + dz * b.tan.z) * R) < (b.L || BL) / 2 + pad && Math.abs((dx * b.side.x + dy * b.side.y + dz * b.side.z) * R) < b.halfWidth + pad * 0.3 })
 export const onBridge = (n) => BRIDGES.some(b => b.c.angleTo(n) < ((b.L || BL) / 2 + 0.08) / R)
 // narrow jump spots: spread along the river, away from bridges, lake, harbour and forest (new: and off the waterfall,
 // off steep runs and out of the sea)
@@ -251,6 +351,7 @@ if (OLD_WORLD) { for (let k = 0; k < 14 && JUMPS.length < 4; k++) { const t = ((
     if (ang(n, ZONES.harbour) < ZONES.harbour.r * 1.6 || ang(n, ZONES.lake) < ZONES.lake.r * 1.6 || ang(n, ZONES.forest) < ZONES.forest.r * 0.8) continue
     const tan = streamDir(t + 0.004).normalize().sub(n).normalize(); JUMPS.push({ t, c: n, tan, side: new THREE.Vector3().crossVectors(tan, n).normalize() }) } }
 else { for (let k = 0; k < 60 && JUMPS.length < 4; k++) { const t = ((k * 0.618034) % 1) * TAU; const n = streamDir(t).normalize()
+    if (t / TAU >= .12 && t / TAU <= .35) continue // the open mill reach between the falls and village bridge
     if (BRIDGES.some(b => alongW(b.st, t) < 2.0) || JUMPS.some(j => alongW(j.t, t) < 2.5)) continue
     if (ang(n, ZONES.harbour) < ZONES.harbour.r * 1.6 || ang(n, ZONES.lake) < ZONES.lake.r * 1.6 || ang(n, ZONES.forest) < ZONES.forest.r * 0.8) continue
     if (ang(n, ZONES.cliff) < ZONES.cliff.r + 0.08 || latOfN(n) < SEA_LAT + 0.05) continue // the waterfall face and plunge pool; the sea
@@ -263,10 +364,17 @@ function loopHalf(t) { let h = RIVER_HALF
   for (const j of JUMPS) h = Math.min(h, RIVER_HALF - (RIVER_HALF - JUMP_HALF) * gauss(_wrap(t - j.t), 0.03))
   return h * (1 + 0.06 * Math.sin(t * 13)) }
 // the open river: riverHalf(u) pinched at the bridges and jumps over the same world-unit widths as the loop had
-function openHalf(t) { const base = RIVER.riverHalf(t / TAU); let h = base
-  for (const b of BRIDGES) h -= Math.max(0, base - BRIDGE_HALF) * gauss(alongW(t, b.st), 0.64)
+function openHalf(t) {
+  const u = t / TAU
+  if (u >= .14 && u <= .34) return RIVER_HALF
+  const base = RIVER.riverHalf(u); let h = base
+  // The village footbridge spans the natural channel. The two coastal crossings keep their narrows.
+  for (let i = 1; i < BRIDGES.length; i++) h -= Math.max(0, base - BRIDGE_HALF) * gauss(alongW(t, BRIDGES[i].st), 0.64)
   for (const j of JUMPS) h = Math.min(h, base - Math.max(0, base - JUMP_HALF) * gauss(alongW(t, j.t), 0.27))
-  return h * (1 + 0.06 * Math.sin(t / TAU * RL * 1.4)) }
+  const naturalWidth = h * (1 + 0.06 * Math.sin(u * RL * 1.4))
+  if (u <= .115 || u >= .365) return naturalWidth
+  const millReach = sst(.115,.14,u) * (1 - sst(.34,.365,u))
+  return THREE.MathUtils.lerp(naturalWidth, RIVER_HALF, millReach) }
 export const streamHalf = OLD_WORLD ? loopHalf : openHalf
 // nearest point on the river: { d: world-unit distance from the centre line, half: half width there, t,
 // side: legacy +1 north / -1 south; new +1 left bank / -1 right bank, looking downstream }
@@ -351,10 +459,16 @@ for (const b of BRIDGES) { let lo = 0, hi = 0; const _n = new THREE.Vector3()
   const wet = (a) => { _n.copy(b.c).addScaledVector(b.tan, a / R).normalize(); const sn = streamNear(_n); return sn.d < sn.half }
   while (lo > -2 && wet(lo - 0.02)) lo -= 0.02; while (hi < 2 && wet(hi + 0.02)) hi += 0.02
   const mid = (lo + hi) / 2; b.c = b.c.clone().addScaledVector(b.tan, mid / R).normalize(); b.side.crossVectors(b.c, b.tan).normalize(); b.tan.crossVectors(b.side, b.c).normalize(); b.L = Math.max(0.8, hi - lo + 0.34) }
+if (!OLD_WORLD) {
+  const b = BRIDGES[0]
+  b.landingTops = [-1, 1].map(end => [0, 1].map(step => landingHeight(b, end, step)))
+}
 // dig sites (world/regions.js DIG_SITES order) as unit vectors. Site 4, the footings of BRIDGES[0], is placed here (the
 // registry is pure data and only holds a placeholder): on the far bank at the deck's end, beside the path. (The
 // village-end bank is the square itself: its bench, chat spots and lamps leave no room for a dig prompt.)
-const FOOTINGS = (() => { const b = BRIDGES[0], e = b.c.clone().addScaledVector(b.tan, (b.L / 2 + 0.2) / R), w = b.c.clone().addScaledVector(b.tan, -(b.L / 2 + 0.2) / R)
+const FOOTINGS = (() => { const b = BRIDGES[0]
+  if (!OLD_WORLD) return b.c.clone().addScaledVector(b.tan, (b.L / 2 + .015) / R).addScaledVector(b.side, .625 / R).normalize()
+  const e = b.c.clone().addScaledVector(b.tan, (b.L / 2 + 0.2) / R), w = b.c.clone().addScaledVector(b.tan, -(b.L / 2 + 0.2) / R)
   return (e.distanceTo(VILL) > w.distanceTo(VILL) ? e : w).addScaledVector(b.side, 0.5 / R).normalize() })()
 export const DIG_SITE_POS = (i) => i === 4 ? FOOTINGS.clone() : dir(DIG_SITES[i].lat, DIG_SITES[i].lon)
 // the museum door (systems/WorldC.jsx prompt, zones.jsx keeper arch): on the museum region, 0.8 r from its centre on the

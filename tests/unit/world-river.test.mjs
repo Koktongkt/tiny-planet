@@ -76,8 +76,8 @@ test('water rules', () => {
 })
 
 test('jumps and bridges on the open river', () => {
-  // up to 4; the path's three bridges (world-path.test.mjs) and the lake / harbour exclusions leave room for 2 today
-  assert.ok(JUMPS.length >= 2 && JUMPS.length <= 4, `${JUMPS.length} jumps`)
+  // The mill reach is open water. The remaining marked jump is downstream.
+  assert.ok(JUMPS.length >= 1 && JUMPS.length <= 4, `${JUMPS.length} jumps`)
   const cliff = unit(region('cliff'))
   for (const j of JUMPS) {
     assert.ok(angle(j.c, cliff) > region('cliff').r + 0.05, 'not on the waterfall')
@@ -120,4 +120,8 @@ test('river sides: only the water divides the land', () => {
     const a = c.clone().addScaledVector(left, 1.2 / R).normalize(), b = c.clone().addScaledVector(left, -1.2 / R).normalize(), s = streamSides(a, b)
     assert.equal(s.same, false, `crossing at u=${u}`); assert.equal(s.a, 1); assert.equal(s.b, -1)
     assert.equal(streamSides(a, a.clone().addScaledVector(t.normalize(), 1 / R).normalize()).same, true, 'along one bank') }
+})
+
+test('uniform open channel between the plunge pool and the village crossing', () => {
+  for(let i=140;i<=340;i++) assert.ok(Math.abs(streamNear(riverDir(i/1000)).half - .46)<.001)
 })
