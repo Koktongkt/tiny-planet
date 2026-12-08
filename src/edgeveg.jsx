@@ -1,3 +1,4 @@
+import { outsideKeeperRocks } from './world/keeperLayout.js'
 // layered edge vegetation (lazy chunk, mounted in an idle slot after the first frame)
 import * as THREE from 'three'
 import React, { useMemo } from 'react'
@@ -18,7 +19,7 @@ export default function EdgeVeg({ W }) {
     for (let i = 0; i < 1300 * DENS * (TOUCH ? 0.42 : 1); i++) { const t = rnd() * Math.PI * 2, fn = rnd() < 0.62 ? pathDir : streamDir, c = fn(t).normalize(); const f = fn(t + 0.01).normalize().sub(c), side = _ev.crossVectors(c, f).normalize(), off = (rnd() < 0.5 ? -1 : 1) * ((fn === streamDir ? streamHalf(t) + 0.05 : 0.2) + rnd() * 0.22) / R
       const n = c.clone().addScaledVector(side, off).normalize(); const r = rnd(); if (r < 0.62) put(tall, n, 0.7 + rnd() * 0.7, gc.clone().multiplyScalar(0.85 + rnd() * 0.25)); else if (r < 0.8) put(shrubs, n, 0.6 + rnd() * 0.5, sc[Math.floor(rnd() * 3)].clone()); else if (r < 0.88) put(rocks, n, 0.5 + rnd() * 0.6, rc.clone().multiplyScalar(0.9 + rnd() * 0.15), -0.015) }
     for (let i = 0; i < 260 * DENS; i++) { const n = randDir(); if (busy(n)) continue; put(rocks, n, 0.6 + rnd() * 1.1, rc.clone().multiplyScalar(0.88 + rnd() * 0.15), -0.02); if (rnd() < 0.5) put(ferns, around(n, 0.12 / R, rnd() * 6), 0.7 + rnd() * 0.4, fc.clone()) }
-    const clear = ({ n }) => outsideHomeYard(n) && outsideMarket(n)
+    const clear = ({ n }) => outsideHomeYard(n) && outsideMarket(n) && outsideKeeperRocks(n)
     return { ferns: ferns.filter(clear), shrubs: shrubs.filter(clear), tall: tall.filter(clear), rocks: rocks.filter(item => clear(item) && item.n.dot(millVerge) < Math.cos(.24/R)) }
   }, [])
   const G_ = useMemo(() => ({ fern: fernGeo(6), fernLo: fernGeo(4), tall: tallGrassGeo(7), tallLo: tallGrassGeo(3), shrub: shrubGeo(), shrubLo: shrubLo(), rock: rockGeo(1, 2), rockLo: rockGeo(0, 2) }), [])

@@ -1,3 +1,4 @@
+import { outsideKeeperRocks } from './world/keeperLayout.js'
 import {farmRoute} from './npc/farmRoute.js'
 import {crossesHut, hutNormal, hutSeatTop} from './world/farmHut.js'
 import { applyTo as applyWeather } from './systems/weather.js'
@@ -93,7 +94,7 @@ import { PRESET, fixed, rot, ROT_A0, DAY_SEC } from './time/clock.js'
 import { fxPasses, nightFromPhase } from './fx.js'
 import { paceFrame, stampActive } from './framePace.js'
 import { butterflyAngle, butterflyFrame } from './butterflies.js'
-import { VILLAGE, MILLS, HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, STAIR, CATALOG_HOUSES, houseSpin } from './world/village.js'
+import { VILLAGE, MILLS, HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, CATALOG_HOUSES, houseSpin } from './world/village.js'
 import {entersWater} from './world/playerWater.js'
 import {openPondInGround} from './world/bakeryPondSite.js'
 import { SQUARE_C, SQUARE_R, MARKET_LANDSCAPE_R, SLOTS, inSquare, squareEdge, marketObstacles, slotColliders, slotPoint, onSlot, studioSpot, spot as squareSpot } from './world/square.js'
@@ -386,7 +387,7 @@ const WILD = TREES_OLD ? null : (() => {
   const landing = FARM_TRAIL.at(-1)
   const ridgeHut = around(zc('terraces'),Math.atan(ZONES.terraces.r*Math.hypot(landing.x,landing.y)),Math.atan2(landing.y,landing.x))
   const outsideFarm = ({n}) => OLD_WORLD || (n.angleTo(farmEntrance)*R > 1.08 && n.angleTo(millYard)*R > .72 && n.angleTo(ridgeHut)*R > 1.22 && !nearHutTrail(n, .42)) // .42: a crown's reach clear of the hut trail
-  const farmTrees = wild.filter(outsideFarm)
+  const farmTrees = wild.filter(tree => outsideFarm(tree) && outsideKeeperRocks(tree.n))
   for (const tree of farmTrees) {
     if (!villageBridgeBlend(tree.n) || distToCurve(tree.n, pathDir, 600) * R > .68) continue
     const bridge = BRIDGES[0]
@@ -396,7 +397,7 @@ const WILD = TREES_OLD ? null : (() => {
   }
   const kept = new Set(farmTrees)
   const byId = Object.fromEntries(Object.entries(trees.byId).map(([id, group]) => [id, group.filter(t => kept.has(t))]))
-  return { wild: farmTrees, byId, fernAnchors: trees.wild.filter(outsideFarm) }
+  return { wild: farmTrees, byId, fernAnchors: trees.wild.filter(tree => outsideFarm(tree) && outsideKeeperRocks(tree.n)) }
 })()
 const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...MARKET_SCENERY_COLLIDERS, ...(OLD_WORLD ? [] : [...slotColliders(), { n: COOK.stove, r: .12/R }]), ...(NEWCHAR ? BAKERY_TABLES.flatMap(t => [-1, 0, 1].map(k => ({ n: t.n.clone().addScaledVector(t.side, k * TABLE_HW * 0.55 / R).normalize(), r: TABLE_R }))) : [])] // three circles along each table: the ends too
 const _setupHome = () => setupHome({ colliders: COLLIDERS, P, homeN: HOUSES[0], doorN: onHouse(0, 0, YARD.doorZ), outN: onHouse(0, 0, YARD.outZ) })
@@ -945,7 +946,7 @@ const OLD_VIEWS = (() => { const HB_LOOK = around(Zc.harbour, 0.29, 2.3); return
   'meadow-mills': { cam: Zc.meadow.clone().lerp(Zc.mills, 0.15), ch: 2.4, look: Zc.mills, lh: 0.5 },
 } })()
 // the reworked layout: each view frames its region from the registry (bearings: around()'s, 0 east / pi/2 north)
-const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg('harbour'), 0.27, 1.75), ST = STAIR.steps, TR_C = TRESTLE && railDir(TRESTLE.lonC), POOL = zv(region('cliff')).lerp(rg('terraces'), 0.45), HR_CAM = dir(-0.62, 1.45)
+const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg('harbour'), 0.27, 1.75), TR_C = TRESTLE && railDir(TRESTLE.lonC), POOL = zv(region('cliff')).lerp(rg('terraces'), 0.45), HR_CAM = dir(-0.62, 1.45)
   return {
     'square': { cam: squareSpot(6.6, SLOTS.gate.b), ch: 4.4, look: squareSpot(0.8, 4.05), lh: 0.2 }, // the market from high over the path by its lantern gate
     'kiko-counter': { cam: slotPoint(SLOTS.kiko, -1.18, 1.35), ch: 1.18, look: slotPoint(SLOTS.kiko, -.15, .025), lh: .23 },
@@ -974,7 +975,7 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'harbour-ruins': { cam: HR_CAM, ch: 11, look: rg('harbour').lerp(rg('ruins'), 0.42), lh: 0.0 }, // from high over the bay's north shore: the harbour and trestle below, the river up to the lake and its drowned ruins
     'forest-giant': { cam: around(rg('giant'), 0.78, 4.6), ch: 3.6, look: rg('giant'), lh: 2.0 },
     'meadow-mills': { cam: rg('meadow').lerp(rg('mills'), 0.15), ch: 2.4, look: rg('mills'), lh: 0.5 },
-    peak: { cam: around(ST[0].n, 0.9 / R, 4.0), ch: 1.4, look: ST[Math.floor(ST.length * 0.6)].n, lh: 0.4 }, // up the stair to the shrine
+    peak: { cam: dir(1.09636,.13769), ch: 2.59, look: dir(1.36204,-.02963), lh: .245 }, // the court from the waterfall
     'lake-museum': { cam: around(rg('lake'), 0.2, 3.6), ch: 2.4, look: rg('museum'), lh: 0.3 }, // across the lake to the museum shore
   } }
 const ZVIEWS = {
