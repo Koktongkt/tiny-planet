@@ -1,9 +1,9 @@
 // The shared water look (look A): turquoise shallows to deep blue by distance from shore (attribute aShore, world
-// units), slow ripple rings on still water, white flow marks on the river; dusk and night tints as before. Plus the
+// units), slow ripple rings on still water, drifting crests on the river; dusk and night tints as before. Plus the
 // lake's lily pads. Spec: docs/superpowers/specs/2026-11-25-ground-water-look-design.md
 import * as THREE from 'three'
-import { R, BRIDGES, ZONES, zv, around, wind, waterAt } from '../world.js'
-import { RUIN_COLS, LAKE_DOCK_B } from './zoneLayout.js'
+import { R, ZONES, zv, around, wind, waterAt } from '../world.js'
+import { RUIN_COLS, LAKE_DOCK_B, WATERFALL } from './zoneLayout.js'
 import { shoreDist } from './shore.js'
 
 // aShore = -shoreDist (how far out from the shore), clamped to 0..0.9; toWorldDir(v) maps a local vertex to its unit
@@ -18,26 +18,89 @@ const C3 = (h) => new THREE.Color(h)
 // centre: the water body's middle (unit vector); ripple rings are laid out in its tangent plane so they stay round
 export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) } = {}) {
   const c = centre.clone().normalize(), e1 = new THREE.Vector3(0, 1, 0).cross(c); if (e1.lengthSq() < 1e-6) e1.set(1, 0, 0); e1.normalize(); const e2 = new THREE.Vector3().crossVectors(c, e1)
+  const pool = WATERFALL && c.distanceToSquared(WATERFALL.foot) < 1e-8
   return new THREE.ShaderMaterial({
-    uniforms: { uBridge: { value: BRIDGES[0].c }, uE1: { value: e1 }, uE2: { value: e2 }, uTime: wind.time, uN: { value: 0 }, uD: { value: 0 }, uSh: { value: C3('#86e2dc') }, uMid: { value: C3('#4fb6e2') }, uDeep: { value: C3('#2f8fd0') } },
+    uniforms: { uE1: { value: e1 }, uE2: { value: e2 }, uTime: wind.time, uN: { value: 0 }, uD: { value: 0 }, uSh: { value: C3('#86e2dc') }, uMid: { value: C3('#4fb6e2') }, uDeep: { value: C3('#2f8fd0') } },
     polygonOffset: flow, polygonOffsetFactor: flow ? -3 : 0,
-    vertexShader: `varying float vRiverside; uniform vec3 uBridge; attribute float aShore; uniform vec3 uE1,uE2; varying float vS; varying vec2 vUv; varying vec2 vP;
-      void main(){ vRiverside = 1. - smoothstep(1.55,2.75,distance(normalize(position),uBridge)*10.4); vS = aShore; vUv = uv; vP = vec2(dot(position,uE1), dot(position,uE2)); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `varying float vRiverside; uniform float uTime,uN,uD; uniform vec3 uSh,uMid,uDeep; varying float vS; varying vec2 vUv; varying vec2 vP;
+    vertexShader: `varying vec3 vWorld; attribute float aShore; uniform vec3 uE1,uE2; varying float vS; varying vec2 vUv; varying vec2 vP;
+      void main(){ vWorld=(modelMatrix*vec4(position,1.)).xyz; vS = aShore; vUv = uv; vP = vec2(dot(position,uE1), dot(position,uE2)); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying vec3 vWorld; uniform float uTime,uN,uD; uniform vec3 uSh,uMid,uDeep; varying float vS; varying vec2 vUv; varying vec2 vP;
       float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
       void main(){
         vec3 c = mix(uSh, uMid, smoothstep(0.02, 0.25, vS)); c = mix(c, uDeep, smoothstep(0.25, 0.6, vS));
-        ${flow ? `// white flow marks drifting downstream in three lanes
-        float lane = floor(vUv.x*3.), y = vUv.y*0.6 - uTime*0.55 + h(vec2(lane, 2.));
-        float mark = step(0.86, fract(y)) * smoothstep(0.08, 0.2, fract(vUv.x*3.)) * smoothstep(0.92, 0.8, fract(vUv.x*3.));
-        c = mix(c, vec3(1.), mark*0.85);
+        ${flow ? `
         float edge = abs(vUv.x * 2. - 1.);
-        float shallows = smoothstep(.4,1.,edge + .10*sin(vUv.y*.65));
-        vec3 river = mix(vec3(.043,.253,.218), vec3(.36,.56,.38), shallows);
-        float bend = sin(vUv.y*2.1 - uTime*.32 + sin(vUv.x*12.)*.75);
-        float ripple = smoothstep(.94,.995,bend) * smoothstep(.25,.88,sin(vUv.x*23.+vUv.y*.8));
-        river += vec3(.075,.115,.095)*ripple;
-        c = mix(c,river,vRiverside);` : `// slow ripple rings, one per 1.3-unit cell, growing and fading
+        float station=vUv.y/125.663706;
+        // Shallow gravel is fixed to the bed. Small surface waves shift its apparent position.
+        vec3 up=normalize(vWorld), eye=normalize(cameraPosition-vWorld);
+        float depth=1.-smoothstep(.12,.98,edge+.07*sin(vUv.y*.48));
+        float grazing=1.-max(0.,dot(up,eye));
+        vec3 bedPoint=vWorld-.085*(.25+depth)*(eye-up*dot(eye,up));
+        vec2 bed=vec2(dot(bedPoint,normalize(vec3(.91,0.,-.42))),
+                      dot(bedPoint,normalize(vec3(-.24,.86,-.44))))*18.;
+        bed+=.048*vec2(sin(vUv.y*2.9+uTime),cos(vUv.x*12.-uTime*.72));
+        float gravel=0.,pebbleShadow=0.;
+        vec2 base=floor(bed), fracBed=fract(bed);
+        for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
+          vec2 tile=vec2(float(i),float(j)),id=base+tile;
+          vec2 centre=tile+.16+.68*vec2(h(id),h(id+17.));
+          vec2 delta=fracBed-centre;
+          float size=mix(.095,.35,h(id+28.));
+          vec2 axes=vec2(1.,1.38);
+          gravel=max(gravel,(1.-smoothstep(size*.60,size,length(delta*axes)))*(.45+.55*h(id+32.)));
+          pebbleShadow=max(pebbleShadow,1.-smoothstep(size*.72,size*1.15,length((delta-vec2(.026,.048))*axes)));
+        }
+        float silt=.5+.5*sin(bed.x*.52+sin(bed.y*.67))*cos(bed.y*.37);
+        float track=vUv.x*5.+.13*sin(vUv.y*.45);
+        float laneId=floor(track);
+        float speed=mix(.16,.44,1.-abs(laneId-2.)*.5);
+        vec2 cell=vec2(track,vUv.y*.54-uTime*speed+h(vec2(laneId,8.)));
+        float seed=h(floor(cell)); vec2 p=fract(cell)-.5;
+        // Short transverse crests catch the sky as they travel down each lane.
+        float across=p.x+.16*(seed-.5);
+        float span=mix(.18,.39,seed);
+        float ends=1.-smoothstep(.42,1.,abs(across)/span);
+        float crestY=p.y+.17*across+.78*across*across+.012*sin(across*13.+seed*9.);
+        float blur=max(.009,min(.03,fwidth(crestY)));
+        float crest=1.-smoothstep(.002,.012+blur,abs(crestY));
+        float trough=1.-smoothstep(.004,.026+blur,abs(crestY+.027));
+        float flicker=.62+.38*sin(6.28*p.y+seed*12.);
+        // Tilt the depth profile through bends so the centreline wanders between gravel shelves.
+        float crossFlow=vUv.x*2.-1.;
+        float bar=.19*sin(vUv.y*.52)+.09*sin(vUv.y*1.1);
+        float bankDistance=1.-abs(crossFlow-bar*(1.-crossFlow*crossFlow));
+        float waterColumn=.045+.72*smoothstep(.01,.85,bankDistance);
+        float visibility=exp(-waterColumn*(2.7+1.05*grazing));
+        float sand=.5+.5*sin(bed.x*.85+1.7*sin(bed.y*.62));
+        vec3 floorTint=mix(vec3(.24,.26,.158),vec3(.51,.47,.285),.50*silt+.50*sand);
+        floorTint+=gravel*vec3(.36,.34,.28)-pebbleShadow*.17;
+        float lightBands=sin(bed.x*.92+bed.y*.48+uTime*.64+
+          2.*sin(bed.y*.60-uTime*.42))+sin(bed.y*1.2-bed.x*.40-uTime*.60);
+        floorTint+=vec3(.12,.14,.10)*smoothstep(1.25,1.85,lightBands);
+        vec3 underwater=mix(vec3(.018,.158,.167),floorTint,visibility);
+        float reflection=.05+.38*pow(grazing,2.7);
+        float sky=.5+.5*sin(vUv.y*4.-uTime*1.12+sin(vUv.x*12.+uTime*.25)*1.5);
+        vec3 channel=mix(underwater,mix(vec3(.13,.32,.32),vec3(.47,.65,.68),sky),reflection);
+        channel+=(vec3(.17,.21,.19)*crest-vec3(.025,.041,.036)*trough)*ends*flicker*smoothstep(.12,.65,seed);
+        // Slender reflections trace the downstream current between the transverse crests.
+        float downstream=vUv.y*.77-uTime*.53;
+        float streamline=(crossFlow-bar*(1.-crossFlow*crossFlow))*5.8;
+        streamline+=.21*sin(downstream*1.9)+.12*sin(downstream*3.7+streamline);
+        float filament=abs(fract(streamline)-.5);
+        float thread=1.-smoothstep(.018,.065+min(.12,fwidth(streamline)),filament);
+        float phase=h(vec2(floor(streamline),3.))*6.283;
+        float glimmer=smoothstep(.34,.91,sin(downstream*2.3+phase)
+          *.68+.32*sin(downstream*4.1-phase));
+        channel+=vec3(.067,.105,.096)*thread*glimmer*smoothstep(.14,.74,bankDistance);
+
+        // Fragments of the impact foam follow the current out of the plunge pool.
+        float tail=smoothstep(.140,.151,station)*(1.-smoothstep(.155,.194,station));
+        float curl=vUv.x-.48-.13*sin(vUv.y*1.8-uTime*.55);
+        float foam=exp(-90.*curl*curl)*smoothstep(.45,.91,sin(vUv.y*6.-uTime*2.4+curl*16.))
+          *smoothstep(.10,.90,sin(vUv.y*11.-uTime*4.4+curl*37.));
+        channel=mix(channel,vec3(.66,.84,.75),tail*foam*.65);
+        c=channel;` : `// slow ripple rings, one per 1.3-unit cell, growing and fading
+        ${pool ? "c=mix(vec3(.30,.48,.30),vec3(.042,.255,.27),smoothstep(.01,.39,vS));" : ""}
         vec2 q = vP / 1.3, cell = floor(q), f = fract(q) - 0.5 - (vec2(h(cell), h(cell+7.)) - 0.5)*0.4;
         float t = fract(uTime*0.12 + h(cell+3.)), r = t*0.42, d = length(f);
         float ring = (smoothstep(0.022, 0.0, abs(d - r)) + smoothstep(0.018, 0.0, abs(d - r*0.55))*0.7) * (1. - t) * step(0.18, vS);

@@ -38,8 +38,8 @@ const fieldNorth = new THREE.Vector3(ZN.terraces.x, ZN.terraces.y, ZN.terraces.z
 // Sample the same centreline for the sandy trail and its graded earth shoulders.
 const farmTrailCurve = new THREE.CatmullRomCurve3([
   [-.793,-1.565,.469],[-.32,-1.32,.53],[.30,-1.09,.63],[.76,-.84,.72],
-  [.99,-.43,.81],[1.02,.01,.91],[.97,.37,1.00],[.78,.75,1.09],
-  [.45,1.03,1.145],[.15,1.22,1.16],[-.107,1.342,1.16],
+  [.99,-.43,.81],[1.02,.01,.91],[.97,.37,1.00],[.95,.75,1.09],
+  [.93,.95,1.125],[.89,1.065,1.15],[.84,1.16,1.16],
 ].map(p=>new THREE.Vector3(...p)))
 export const FARM_TRAIL = farmTrailCurve.getPoints(72)
 const farmExtent = Math.cos(.38)

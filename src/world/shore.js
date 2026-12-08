@@ -15,7 +15,8 @@ const ss = (a, b, t) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); retur
 // the ground as Ground() draws it: gameplay height minus the carve under the river (moved here from App.jsx)
 export function visualGround(n) {
   const sn = streamNear(n), gap = sn.d - sn.half
-  return height(n) - (gap < 0.04 ? 0.03 + 0.11 * ss(0.04, -0.3, gap) : 0)
+  const pool = WATERFALL && n.dot(WATERFALL.foot)>Math.cos(WATERFALL.poolR) ? .18*ss(WATERFALL.poolR,WATERFALL.poolR*.67,n.angleTo(WATERFALL.foot)) : 0
+  return height(n) - pool - (gap < 0.04 ? 0.03 + 0.11 * ss(0.04, -0.3, gap) : 0)
 }
 
 const tangentOut = (n, from) => from.clone().addScaledVector(n, -n.dot(from)).normalize()
@@ -70,7 +71,7 @@ function riverRuns() {
       const t = i / N * TAU, c = streamDir(t).normalize(), c2 = streamDir(t + 0.002).normalize(), tan = c2.clone().sub(c).normalize()
       const s = new THREE.Vector3().crossVectors(tan, c).normalize().multiplyScalar(side), n = c.clone().addScaledVector(s, streamHalf(t) / R).normalize()
       if (wet(n)) { if (run.length > 1) runs.push({ kind: 'river', closed: false, pts: run }); run = []; continue }
-      run.push({ n, out: tangentOut(n, s), level: height(n) - 0.012 }) // the ribbon is draped: its edge is the waterline
+      run.push({ n, station: i / N, out: tangentOut(n, s), level: height(n) - 0.012 }) // the ribbon is draped: its edge is the waterline
     }
     if (run.length > 1) runs.push({ kind: 'river', closed: false, pts: run }) }
   return runs

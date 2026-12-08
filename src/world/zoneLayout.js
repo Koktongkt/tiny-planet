@@ -60,5 +60,5 @@ export const TERRACE_FOLK = (() => { const T = zv(ZONES.terraces), pace = (d, b,
 export const WATERFALL = OLD_WORLD ? null : (() => {
   const c = zv(ZONES.cliff), r = ZONES.cliff.r, at = (a) => { let u = 0; while (u < 0.5 && riverDir(u).angleTo(c) > r) u += 0.0005; while (u < 0.5 && riverDir(u).angleTo(c) < a) u += 0.0005; return u }
   const uLip = at(r + 0.02), uFoot = at(r + 0.075), lip = riverDir(uLip), fwd = toward(lip, riverDir(uLip + 0.004)), foot = riverDir(uFoot)
-  return { lip, fwd, foot, uLip, uFoot, width: 2 * riverHalf(uLip) * 0.85, topR: R + height(riverDir(uLip - 0.01)) + 0.02, poolR: Math.max(0.32, riverHalf(uFoot) * 1.3) / R }
+  return { lip, fwd, foot, uLip, uFoot, width: 2 * riverHalf(uLip) * 0.85, topR: R + height(riverDir(uLip - 0.01)) + 0.02, poolR: Math.max(0.68, riverHalf(uFoot) * 1.9) / R }
 })()
