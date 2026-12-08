@@ -27,10 +27,10 @@ const T = { peak: sp(ZN.peak, ZN.peak.r * PEAK_W), meadow: sp(ZN.meadow, ZN.mead
 const TERR_BASE = latRamp(ZN.terraces.lat) + 0.04 // the steps sit level on the ramp at the terraces' centre
 // Local east/north coordinates in units of the farm radius, ordered downhill to uphill.
 export const PADDIES = [
-  { x: .08, y: -.72, width: .57, depth: .195, rise: .045 },
-  { x: .155, y: -.255, width: .68, depth: .218, rise: .19 },
-  { x: .23, y: .23, width: .59, depth: .212, rise: .335 },
-  { x: .14, y: .675, width: .47, depth: .166, rise: .46 },
+  { x: .08, y: -.70, width: .57, depth: .196, rise: .045 },
+  { x: .155, y: -.252, width: .68, depth: .210, rise: .19 },
+  { x: .23, y: .204, width: .59, depth: .210, rise: .335 },
+  { x: .14, y: .634, width: .47, depth: .179, rise: .46 },
 ]
 const fieldBankSample = { d: 0, half: 0, u: 0, side: 1 }
 const fieldEast = new THREE.Vector3(Math.cos(ZN.terraces.lon), 0, -Math.sin(ZN.terraces.lon))
@@ -120,10 +120,13 @@ function slopeHeight(n) {
     const east = (x * fieldEast.x + z * fieldEast.z) / (d * zt.r)
     const north = (x * fieldNorth.x + y * fieldNorth.y + z * fieldNorth.z) / (d * zt.r)
     // Blend overlapping grassy skirts, with a level bed inside each closed bank.
-    let farmHeight = h, totalWeight = 1
+    // Support the dry strips between flooded plots with a continuous hillside.
+    const slopeRise = THREE.MathUtils.clamp(.045 + .30 * (north + .72), .045, .46)
+    const fieldWeight = sst(1.05, .46, Math.abs(east - .14)) * sst(-1.21, -.80, north) * sst(1.22, .76, north)
+    let farmHeight = h + (TERR_BASE + slopeRise - h) * fieldWeight, totalWeight = 1
     for (const plot of PADDIES) {
       const dx = (east - plot.x) / plot.width, dy = (north - plot.y) / plot.depth
-      const skirt = 2.15 + 1.55 * sst(.1, -.9, dx)
+      const skirt = 3.35 + 1.55 * sst(.1, -.9, dx)
       const influence = sst(skirt, 1.06, dx * dx + dy * dy)
       const bed = TERR_BASE + plot.rise
       if (influence === 1) { farmHeight = bed; break }
@@ -141,22 +144,26 @@ function slopeHeight(n) {
   if (d > farmExtent) {
     const east = (x*fieldEast.x + z*fieldEast.z)/(d*zt.r)
     const north = (x*fieldNorth.x + y*fieldNorth.y + z*fieldNorth.z)/(d*zt.r)
-    let closest = .23*.23, grade = h
+    // A grass bench behind the highest field rolls down to the natural ground.
+    const rear = sst(.68, 1.06, north) * sst(1.77, 1.02, north) * sst(1.04, .33, Math.abs(east-.14))
+    h += Math.max(0, TERR_BASE + .46 - h) * rear
+    const shoulderWidth = .66
+    let closest = shoulderWidth ** 2, grade = h
     for (let i=1;i<FARM_TRAIL.length;i++) {
       const from=FARM_TRAIL[i-1], to=FARM_TRAIL[i]
-      if (north < from.y-.23 || north > to.y+.23 || east < Math.min(from.x,to.x)-.23 || east > Math.max(from.x,to.x)+.23) continue
+      if (north < from.y-shoulderWidth || north > to.y+shoulderWidth || east < Math.min(from.x,to.x)-shoulderWidth || east > Math.max(from.x,to.x)+shoulderWidth) continue
       const dx=to.x-from.x, dy=to.y-from.y
       const t=Math.max(0,Math.min(1,((east-from.x)*dx+(north-from.y)*dy)/(dx*dx+dy*dy)))
       const distance=(east-from.x-t*dx)**2+(north-from.y-t*dy)**2
       if(distance<closest){closest=distance; grade=from.z+(to.z-from.z)*t}
     }
-    if (closest < .23*.23) {
+    if (closest < shoulderWidth ** 2) {
       let shoulder = 1
       for (const plot of PADDIES) {
         const dx=(east-plot.x)/plot.width, dy=(north-plot.y)/plot.depth
-        shoulder=Math.min(shoulder,sst(1.015,1.11,dx*dx+dy*dy))
+        shoulder=Math.min(shoulder,sst(1.015,1.40,dx*dx+dy*dy))
       }
-      h += (grade-h)*sst(.23,.083,Math.sqrt(closest))*shoulder
+      h += (grade-h)*sst(shoulderWidth,.083,Math.sqrt(closest))*shoulder
     }
   }
   const zl = ZN.lake; d = x * T.lake.x + y * T.lake.y + z * T.lake.z

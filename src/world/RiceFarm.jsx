@@ -8,7 +8,7 @@ import { R, height, wind, FARM_TRAIL, PADDIES, around, dir, place, zv, ZONES, pa
 import { trailTexture } from './trailTexture.js'
 import { buildHouse } from '../props/houses/buildHouse.js'
 import { HOUSE_STYLES } from '../props/houses/styles.js'
-import { hubAboveWater, millDoor, millFrame, millOrigin, wheelCentre } from './millLayout.js'
+import { FARM_TURN_OFF, hubAboveWater, millFrame, millOrigin, wheelCentre } from './millLayout.js'
 import { WATER_DROP } from './shoreSetting.js'
 import { compose, makeProp, mkOutline } from '../props/kit.js'
 import '../props/items/exterior.js'
@@ -131,18 +131,24 @@ function millRiverBanks(mesh, planting){
   }
 }
 function fields() {
-  const mesh=batch(),bankFaces=[],outlets=[],rng=mulberry32(7462)
+  const mesh=batch(),bankFaces=[],outlets=[],spillPositions=[],spillUV=[],rng=mulberry32(7462)
   const planting={vegGrass:[],vegTallGrass:[],vegFlower:[]}
   const quad=(a,b,c,d,col)=>mesh.face([a,b,c,a,c,d],col)
   for(const [k,plot] of PADDIES.entries()) {
     const at=(x,y)=>farmPoint(plot.x+plot.width*x,plot.y+plot.depth*y)
     const bankNoise=t=>.52*Math.sin(5*t+1.7*k)+.30*Math.sin(9*t-.8*k)+.18*Math.cos(17*t+2*k)
+    const outletX=.15
+    const opening=(r,t)=> {
+      const hasGate=Math.sin(t)<0 ? k>0 : k<PADDIES.length-1
+      return hasGate ? 1-THREE.MathUtils.smoothstep(Math.abs(plot.x+plot.width*r*Math.cos(t)-outletX),.035,.072) : 0
+    }
     const ring=(r,t,lift)=>{
       const variation=bankNoise(t)
       const edge=THREE.MathUtils.smoothstep(r,.88,1.14)
       const radius=r+edge*(.065*variation+.018*Math.sin(3*t+k))
       const crest=THREE.MathUtils.smoothstep(r,.984,1.045)*(1-THREE.MathUtils.smoothstep(r,1.084,1.18))
-      return ground(at(radius*Math.cos(t),radius*Math.sin(t)),lift+.022*variation*crest)
+      const rimLift=lift+.022*variation*crest
+      return ground(at(radius*Math.cos(t),radius*Math.sin(t)),rimLift-opening(radius,t)*Math.max(0,rimLift-.044))
     }
     const profile=[
       [.58,.044,'#86c6c1'], [.88,.044,'#9ad1bd'], [.984,.044,'#b3d6af'],
@@ -184,6 +190,7 @@ function fields() {
         const n=at(1.105*Math.cos(t+j*.073),1.105*Math.sin(t+j*.073)), frame=place(n,.054)
         const rock=fieldstone(.062+rng()*.051,.048+rng()*.024,.054+rng()*.026,rng)
         rock.applyQuaternion(frame.q).translate(...frame.pos.toArray())
+        if(opening(1.105,t+j*.073)>.01) continue
         mesh.add(rock,['#b1a482','#baa983','#a99d77'][j])
       }
     }
@@ -235,14 +242,32 @@ function fields() {
       }
     }
     if(k===0) continue
-    const lower=PADDIES[k-1], outletX=.15
+    const lower=PADDIES[k-1]
     const shoreY=(p,sign)=>p.y+sign*p.depth*Math.sqrt(1-((outletX-p.x)/p.width)**2)
-    const sourceY=shoreY(plot,-1), targetY=shoreY(lower,1)-.018
-    outlets.push(place(farmPoint(outletX,targetY-.038),.052))
-    const spill=(dx,y,h)=>ground(farmPoint(outletX+dx,y),h)
-    const crestY=sourceY-.014
-    quad(spill(-.022,sourceY,.092),spill(.022,sourceY,.092),spill(.022,crestY,.099),spill(-.022,crestY,.099),'#a2d4c7')
-    quad(spill(-.022,crestY,.099),spill(.022,crestY,.099),spill(.027,targetY,.051),spill(-.027,targetY,.051),'#d4eadd')
+    const sourceY=shoreY(plot,-1), lowerBank=shoreY(lower,1), targetY=lowerBank-.035
+    outlets.push(place(farmPoint(outletX,targetY),.049))
+    // Follow both berms, spilling over the lip and into the receiving pool.
+    const rows=[[sourceY+.018,.046,.020],[sourceY,.080,.022],[sourceY-.010,.095,.022],
+      [lowerBank+.014,.089,.025],[lowerBank,.073,.026],[targetY,.047,.029]]
+    const lipHeight=height(farmPoint(outletX,sourceY))+.095
+    const poolHeight=height(farmPoint(outletX,targetY))+.047
+    let previous
+    for(const [row,[y,lift,half]] of rows.entries()){
+      const fall=THREE.MathUtils.clamp((sourceY-.010-y)/(sourceY-.010-targetY),0,1)
+      const pair=[-half,half].map(dx=>{
+        const n=farmPoint(outletX+dx,y), bed=height(n)+lift
+        const level=row>1 ? Math.max(bed,THREE.MathUtils.lerp(lipHeight,poolHeight,fall*fall)) : bed
+        return n.multiplyScalar(R+level)
+      })
+      if(previous){
+        for(const [points,col,v] of [[previous,0,row-1],[previous,1,row-1],[pair,1,row],
+          [previous,0,row-1],[pair,1,row],[pair,0,row]]){
+          spillPositions.push(...points[col].toArray())
+          spillUV.push(col,v/(rows.length-1))
+        }
+      }
+      previous=pair
+    }
     const gate=place(farmPoint(outletX,sourceY),.078)
     const across=farmPoint(outletX+.015,sourceY).sub(gate.n).projectOnPlane(gate.n).normalize()
     gate.q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across,gate.n,across.clone().cross(gate.n)))
@@ -256,26 +281,50 @@ function fields() {
   millRiverBanks(mesh,planting)
   const banks=new THREE.BufferGeometry().setFromPoints(bankFaces)
   banks.computeVertexNormals()
-  return { body:mesh.finish(), banks, outlets, planting }
+  const spills=new THREE.BufferGeometry()
+  spills.setAttribute('position',new THREE.Float32BufferAttribute(spillPositions,3))
+  spills.setAttribute('uv',new THREE.Float32BufferAttribute(spillUV,2))
+  spills.computeVertexNormals()
+  return { body:mesh.finish(), banks, outlets, planting, spills }
 }
 function approachPath(trail=false) {
-  const positions=[],uv=[],indices=[]
-  // A packed-sand spur joins the main route and runs to the door.
-  const route=new THREE.CatmullRomCurve3([pathDir(BRIDGES[0].t+.162),dir(.430,.625),dir(.441,.599),dir(.452,.581),millDoor])
-  const points=trail ? FARM_TRAIL.map(p=>farmPoint(p.x,p.y)) : route.getPoints(64).map(p=>p.normalize())
+  const positions=[],uv=[],colours=[],indices=[]
+  const start = BRIDGES[0].t + (trail ? FARM_TURN_OFF.hut : FARM_TURN_OFF.mill)
+  const road=pathDir(start), along=pathDir(start+.001).sub(road).projectOnPlane(road).normalize()
+  const inward=road.clone().cross(along).normalize()
+  const stepFront=(z)=>new THREE.Vector3(millStyle.door.u,0,z).applyQuaternion(millFrame).add(millOrigin).normalize()
+  const stepZ=millStyle.body.d/2+.075+(millStyle.door.steps-1)*.09+.055
+  const aim=trail?farmPoint(.10,-1.22):stepFront(stepZ+.32)
+  if(inward.dot(aim)<0)inward.negate()
+  const mouth=road.clone().addScaledVector(inward,.095/R).normalize()
+  const lead=mouth.clone().addScaledVector(inward,.12/R).addScaledVector(along,.075/R).normalize()
+  const points=trail
+    ? new THREE.CatmullRomCurve3([mouth,lead,aim,...FARM_TRAIL.slice(15).map(p=>farmPoint(p.x,p.y))]).getSpacedPoints(100)
+    : new THREE.CatmullRomCurve3([mouth,lead,stepFront(stepZ+.32),stepFront(stepZ+.15),stepFront(stepZ-.035)]).getSpacedPoints(48)
+  points.forEach(n=>n.normalize())
+  const centreTint=new THREE.Color('#f2d7a1'), vergeTint=centreTint.clone().lerp(new THREE.Color('#bb9d72'),.43)
+  const cross=[-1,-.65,0,.65,1], tint=new THREE.Color()
+  const halfWidth=.15
+  let length=0
   for(let i=0;i<points.length;i++){
-    const t=i/(points.length-1),n=points[i]
+    const n=points[i]
+    if(i) length+=n.angleTo(points[i-1])*R
     const side=points[Math.min(i+1,points.length-1)].clone().sub(points[Math.max(0,i-1)]).cross(n).normalize()
-    for(const u of [-1,1]){
-      const point=ground(n.clone().addScaledVector(side,u*(trail?.115:.128)/R).normalize(),.021)
+    for(const [j,u] of cross.entries()){
+      // Tuck each mouth below the road surface so its cut edge cannot cross the road.
+      const lift=.005+.006*THREE.MathUtils.smoothstep(length,.18,.35)+.002*(1-u*u)
+      const point=ground(n.clone().addScaledVector(side,u*halfWidth/R).normalize(),lift)
       positions.push(...point.toArray())
-      uv.push((u+1)/2,t*10)
+      uv.push((u+1)/2,length*1.65)
+      tint.copy(centreTint).lerp(vergeTint,THREE.MathUtils.smoothstep(Math.abs(u),.32,.97))
+      colours.push(tint.r,tint.g,tint.b)
+      if(i && j){const a=(i-1)*cross.length+j-1,b=a+cross.length; indices.push(a,a+1,b,a+1,b+1,b)}
     }
-    if(i>0){const a=(i-1)*2;indices.push(a,a+1,a+2,a+1,a+3,a+2)}
   }
   const path=new THREE.BufferGeometry()
   path.setAttribute('position',new THREE.Float32BufferAttribute(positions,3))
   path.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))
+  path.setAttribute('color',new THREE.Float32BufferAttribute(colours,3))
   path.setIndex(indices)
   path.computeVertexNormals()
   return path
@@ -457,6 +506,20 @@ function PaddleWater({rotor}) {
     <instancedMesh ref={ripples} args={[fx.arc,fx.reflection,7]} frustumCulled={false}/>
   </group>
 }
+function GateFlow({geometry}) {
+  const material=useMemo(()=>{
+    const mat=toon('#9bd0c4',{side:THREE.DoubleSide})
+    mat.onBeforeCompile=shader=>{
+      shader.uniforms.gateTime=wind.time
+      shader.vertexShader='varying vec2 gateUV;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n gateUV=uv;')
+      shader.fragmentShader='varying vec2 gateUV; uniform float gateTime;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+        float pulse=smoothstep(.75,.99,sin(8.*gateUV.y-3.8*gateTime+.65*sin(5.*gateUV.x)));
+        diffuseColor.rgb+=vec3(.19,.19,.16)*pulse*sin(3.14159*gateUV.x);`)
+    }
+    return mat
+  },[])
+  return <mesh geometry={geometry} material={material}/>
+}
 function PaddyRipples({outlets}) {
   const rings=useRef()
   const fx=useMemo(()=>({arc:wakeArc(),colour:toon('#c8e8de',{side:THREE.DoubleSide}),pose:new THREE.Object3D()}),[])
@@ -487,7 +550,6 @@ function pathHut(){
   const hut=ridgeHut()
   hut.position.copy(ground(n,.012))
   hut.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(n.clone().cross(forward),n,forward))
-  hut.rotateY(.40)
   // Seat each post independently on the uneven ridge below the level deck.
   hut.updateMatrixWorld(true)
   const feet=compose(k=>{
@@ -504,12 +566,13 @@ function pathHut(){
 }
 export function RiceFarm() {
   const geometry=useMemo(()=>({fields:fields(),hut:pathHut(),scarecrow:terraceScarecrow(),path:mergeGeometries([approachPath(),approachPath(true)]),house:buildHouse(millStyle),bearings:bearings(),wheel:wheel()}),[])
-  const pathMaterial=useMemo(()=>toon('#f2d7a1',{map:trailTexture(),alphaTest:.48,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),[])
+  const pathMaterial=useMemo(()=>toon('#ffffff',{vertexColors:true,map:trailTexture(),alphaTest:.48,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),[])
   const rotor=useRef()
   return <><primitive object={geometry.hut}/>
     {Object.entries(geometry.fields.planting).map(([id,items])=><FieldPlants key={id} id={id} items={items}/>)}
     <primitive object={geometry.scarecrow}/><mesh geometry={geometry.fields.body} material={material}/>
     <mesh geometry={geometry.fields.banks} material={bankOutline}/>
+    <GateFlow geometry={geometry.fields.spills}/>
     <PaddyRipples outlets={geometry.fields.outlets}/>
     <mesh geometry={geometry.path} material={pathMaterial}/>
     <group position={millOrigin} quaternion={millFrame}>
