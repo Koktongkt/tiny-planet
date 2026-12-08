@@ -1,9 +1,11 @@
 // Sky dome (watercolour gradient, sun, moon, stars), sun / moon / hemisphere lights, clouds, birds and fireflies.
 // All of it follows the shared day state T (common.jsx) that the Clock updates each frame.
 import * as THREE from 'three'
-import React, { useMemo, useRef } from 'react'
+import React, { useMemo, useRef, lazy, Suspense } from 'react'
 import { useFrame } from '@react-three/fiber'
-export { Clouds } from './Clouds.jsx'
+// clouds (and their ~42 KB cloudModels.json) live in their own lazy chunk: keeps the startup chunk small
+const CloudsLazy = lazy(() => import('./Clouds.jsx').then(m => ({ default: m.Clouds })))
+export function Clouds() { return <Suspense fallback={null}><CloudsLazy /></Suspense> }
 import { R, WS, rnd, randDir, wind } from '../world.js'
 import { lightAnchor } from './outdoorLight.js'
 import { planetRef, T, ss, C, CC, toon, VIEW } from '../common.jsx'
