@@ -1,8 +1,10 @@
+import {scarecrowWorkSpot,scarecrowSite} from '../world/millLayout.js'
+import {farmPoint,hutSeats,hutNormal} from '../world/farmHut.js'
 // Townsfolk data: who walks where, and each villager's day plan (morning / day / evening / night).
 // buildWalkers / buildNewWalkers draw from the shared seeded rnd(), so App calls them at the same point of its
 // module setup as before (moving the call would reshuffle every later random placement).
 import * as THREE from 'three'
-import { R, rnd, around, pathDir } from '../world.js'
+import { R, rnd, around, pathDir, PADDIES } from '../world.js'
 import { PEOPLE } from '../peopleData.js'
 import { VILLAGERS } from '../villagers.js'
 import { Zc, LAKE_DOCK_B } from '../zones.jsx'
@@ -178,9 +180,29 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
   const ang = by('lake')[0], dockN = (() => { const sh = around(Zc.lake, 0.2 * 1.06, LAKE_DOCK_B); const f = Zc.lake.clone().addScaledVector(sh, -sh.dot(Zc.lake)).normalize(); return sh.clone().addScaledVector(f, 1.15 / R).normalize() })()
   W.push({ cfg: ang, key: ang.name, mode: 'anchor', dock: true, plan: { morning: A(dockN, Zc.lake, 'fish'), day: A(dockN, Zc.lake, 'fish'), evening: A(dockN, Zc.lake, 'fish'), night: A(dockN, Zc.lake, 'look') } })
   const [fa, fwf] = by('terraces')
-  const rowA = around(Zc.terraces, 0.07, 0.5), rowB = around(Zc.terraces, 0.1, 1.4), hut = around(Zc.terraces, 0.13, 3.3)
-  W.push({ cfg: { ...fa, hold: { R: 'hoe' } }, key: fa.name, mode: 'anchor', plan: { morning: [A(rowA, Zc.terraces, 'hoe', { dur: 22, stage: 'tend' }), A(rowB, Zc.terraces, 'hoe', { dur: 22, stage: 'tend' })], day: [A(rowB, Zc.terraces, 'hoe', { dur: 20, stage: 'tend' }), A(hut, Zc.terraces, 'eat', { dur: 16, stage: 'eat' })], evening: [A(rowA, Zc.terraces, 'look', { dur: 18, stage: 'survey' }), A(hut, Zc.terraces, 'sit', { dur: 14, stage: 'rest' })], night: A(hut, Zc.terraces, 'sit', { stage: 'rest' }) } })
-  W.push({ cfg: fwf, key: fwf.name, mode: 'pace', ...(OLD_WORLD ? { n: around(Zc.terraces, 0.11, 2.5), tan: tangentAt(Zc.terraces, 2.0), range: 0.6 } : TERRACE_FOLK.planter), w: 0.12, work: { act: 'hoe', on: 7, off: 5, periods: ['morning', 'day'] } })
+  if (!OLD_WORLD) {
+    for(const [i,cfg] of [fa,fwf].entries()){
+      const seat=hutSeats[i]
+      const rest=A(seat.n,seat.approach,'sit',{bench:hutNormal,stage:'rest',snap:true,sitTalk:i?-.22:.22,dur:32})
+      const work=(k,row,act,dur)=>{
+        const p=PADDIES[k], y=(row-2)*.32, edge=.87*Math.sqrt(1-y*y)
+        const at=farmPoint(p.x+p.width*(edge-.07),p.y+y*p.depth)
+        return A(farmPoint(p.x+p.width*(edge+.06),p.y+y*p.depth),at,act,{dur,stage:act==='hoe'?'tend':act==='look'?'survey':act})
+      }
+      const survey=work(i+1,2,'look',12), harvest=work(i+1,3,'harvest',5.4)
+      const tend=i?work(2,1,'inspectRice',8):work(1,0,'hoe',10)
+      W.push({cfg,key:cfg.name,mode:'anchor',farm:true,homeRow:survey.n,
+        repairRound:i?null:[survey,A(scarecrowWorkSpot,scarecrowSite,'repairScarecrow',{dur:7,stage:'repairScarecrow'})],
+        marketVisit:i?[browse(SLOTS.kiko,-.12,.82,'baker',13),browse(SLOTS.fuku,-.22,.90,'grandma',14),
+          browse(SLOTS.daikichi,-.24,.94,'cook',13)]:null,
+        visitEvery:3,visitOn:1,plan:{morning:[survey,tend,harvest],day:[tend,survey,harvest,rest],
+          evening:rest,night:rest}})
+    }
+  } else {
+    const rowA = around(Zc.terraces, 0.07, 0.5), rowB = around(Zc.terraces, 0.1, 1.4), hut = around(Zc.terraces, 0.13, 3.3)
+    W.push({ cfg: { ...fa, hold: { R: 'hoe' } }, key: fa.name, mode: 'anchor', plan: { morning: [A(rowA, Zc.terraces, 'hoe', { dur: 22, stage: 'tend' }), A(rowB, Zc.terraces, 'hoe', { dur: 22, stage: 'tend' })], day: [A(rowB, Zc.terraces, 'hoe', { dur: 20, stage: 'tend' }), A(hut, Zc.terraces, 'eat', { dur: 16, stage: 'eat' })], evening: [A(rowA, Zc.terraces, 'look', { dur: 18, stage: 'survey' }), A(hut, Zc.terraces, 'sit', { dur: 14, stage: 'rest' })], night: A(hut, Zc.terraces, 'sit', { stage: 'rest' }) } })
+    W.push({ cfg: fwf, key: fwf.name, mode: 'pace', ...(OLD_WORLD ? { n: around(Zc.terraces, 0.11, 2.5), tan: tangentAt(Zc.terraces, 2.0), range: 0.6 } : TERRACE_FOLK.planter), w: 0.12, work: { act: 'hoe', on: 7, off: 5, periods: ['morning', 'day'] } })
+  }
   const sch = by('ruins')[0], rs = RW.stand
   const meetIshi = A(CHAT_A, CHAT_B, 'look', {stage:'visiting',host:'grandpa',dur:75})
   W.push({ cfg: sch, key: sch.name, mode: 'anchor', marketVisit: [meetIshi, browse(SLOTS.fuku,.42,.76,'grandma',22), meetIshi, browse(SLOTS.daikichi,-.59,1.12,'cook',22)], plan: { morning: A(rs, Zc.ruins, 'stretch'), day: A(RW.day, Zc.ruins, 'look'), evening: A(rs, Zc.ruins, 'look'), night: A(rs, Zc.ruins, 'look') } })

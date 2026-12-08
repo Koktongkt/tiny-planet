@@ -227,6 +227,11 @@ const PAINT = `
     // legs
     vec3 legC = mix(uBottom, uSkin, uO.z * aa(uY.w - y));
     if (ty == 8 || ty == 10) { float tu = aa(uY.z + .013 - y); legC = mix(legC, uBottom*.88, tu); legC = mix(legC, uBottom*.62, aa(.0010 - abs(y - uY.z - .013))); } // turn-ups
+    #ifdef FLAT_TURNUP
+      float foldTop = uY.z + .017;
+      legC = mix(legC, uAcc2, aa(foldTop - y));
+      legC = mix(legC, uAcc2*.68, aa(.0008 - abs(y - foldTop)));
+    #endif
     vec3 c = mix(torso, legC, leg);
     c = mix(c, armC, arm);
     if (ty == 8 || ty == 10) hand *= aa(uO.w - .0185 - y); // flared sleeve covers the top of the hand: skin only below the cuff
@@ -330,7 +335,7 @@ function bodyMat(cfg, S) {
     : o.hemY === 'thigh' ? (S.hipY + S.knY) * 0.5
     : o.hemY === 'skirt' ? S.skirt[2] + 0.0015
     : o.hemY
-  const m = new THREE.ShaderMaterial({ defines: { BODY: 1 }, uniforms: { ...CEL_U, uColor: { value: new THREE.Color(1, 1, 1) }, ...u,
+  const m = new THREE.ShaderMaterial({ defines: { BODY: 1, ...(o.flatTurnup ? { FLAT_TURNUP: 1 } : {}) }, uniforms: { ...CEL_U, uColor: { value: new THREE.Color(1, 1, 1) }, ...u,
     uY: { value: new THREE.Vector4(hemY, S.neckY, o.shoeY ?? 0.03, o.bare ? (o.legHem ?? S.knY + 0.01) : -1) },
     uArm: { value: new THREE.Vector4(S.shR.x, S.shR.y, S.shR.z, S.armA) }, // openJacket sleeve seams: shoulder joint, arm angle
     uArm2: { value: new THREE.Vector4(S.shR.distanceTo(S.wrR), S.ar[0], S.ar[2], 0) }, // arm length to the wrist, radius at shoulder and wrist
@@ -796,6 +801,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
       {cfg.satchel && X.strap && <group position={[X.strap[5] ?? 0, S.chestY - 0.01 - chestY + X.strap[2], X.strap[4] ?? 0]} rotation={[0, 0, X.strap[0]]}>{/* ext.strap [tilt, radius, y, depth, z, x]: a cross-body loop over the shoulder down to the bag */}
         <mesh rotation={[0, Math.PI / 2, 0]} scale={[X.strap[3], 1, X.strap[6] ?? 1]} material={cel(X.strapC ?? '#8a5a3c')}><torusGeometry args={[X.strap[1], 0.0045, 6, 40]} /></mesh></group>}
     </Merge>, B.chest)}
+    {X.HipCloth && createPortal(<Merge><X.HipCloth hipsY={hipsY} /></Merge>, B.hips)}
     {cfg.satchel && createPortal(<group ref={lod(1)}><group ref={set('bag')} position={[S.belly[1].x + (X.bag?.[0] ?? 0), S.bellyY + 0.03 - hipsY + (X.bag?.[1] ?? 0), -0.006 + (X.bag?.[2] ?? 0)]}>{X.Bag ? <X.Bag /> : <M geo={X.bagGeo ?? G.bag} mat={cel(X.bagC ?? '#c08d58')} position={[0.006, -0.03, 0]} scale={X.bag?.[3] ?? 1} />}</group></group>, B.hips)}
     {createPortal(<group position={headLocal} scale={1.17 * hd}>{X.Face ? <X.Face st={st} lod={lod} /> : <group ref={lod(2)}><Merge>
       {[-1, 1].map(x => <group key={x} position={[x * 0.021 * (f.wide ?? 1), -0.012 + (f.eyeY ?? 0), 0.047]} rotation={[0, x * 0.33, 0]}>

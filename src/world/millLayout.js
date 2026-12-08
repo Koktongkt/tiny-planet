@@ -1,6 +1,6 @@
 // Frame at the working section of the river. +x is the terrace bank and +z is downstream.
 import * as THREE from 'three'
-import { R, height, pathDir, BRIDGES, FARM_TRAIL, ZONES, around, zv } from '../world.js'
+import { dir, R, height, pathDir, BRIDGES, FARM_TRAIL, ZONES, around, zv } from '../world.js'
 import { riverDir, riverLeft, RIVER_HALF } from './river.js'
 import { WATER_DROP } from './shoreSetting.js'
 
@@ -15,6 +15,9 @@ export const FARM_TURN_OFF = { mill: .090, hut: .247 }
 // Inverse of the tangent-plane projection used for the walkable paddy floors (local farm x/y to a unit normal).
 const farmCentre = zv(ZONES.terraces)
 export const farmPoint = (x, y) => around(farmCentre, Math.atan(ZONES.terraces.r * Math.hypot(x, y)), Math.atan2(y, x))
+export const scarecrowSite = farmPoint(-.44, -.89)
+export const scarecrowFacing = dir(.47,.70).projectOnPlane(scarecrowSite).normalize()
+export const scarecrowWorkSpot = scarecrowSite.clone().addScaledVector(scarecrowFacing,.17/(R+height(scarecrowSite))).normalize()
 // The sandy trail from the village road up to the ridge hut (RiceFarm draws it): 101 unit normals, road end first.
 // Shared here so the startup scatter can keep plants off it.
 export const HUT_TRAIL = (() => {

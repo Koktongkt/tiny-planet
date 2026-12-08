@@ -24,8 +24,8 @@ export function ridgeHut(){
       for(const side of [-1,1]) board([.526,.04,.045],[side*.205,.605,z],'wood',[0,0,-side*.60])
       board([.026,.20,.031],[0,.583,z],'light')
     }
-    board([.47,.028,.135],[.09,.19,-.16],'light')
-    for(const x of [-.11,.28]) board([.026,.15,.09],[x,.115,-.16],'wood')
+    board([.75,.028,.16],[0,.19,-.135],'light')
+    for(const x of [-.32,.32]) board([.026,.15,.09],[x,.115,-.16],'wood')
     // Overlap courses from eave to ridge. Short reeds and an uneven fringe break up their faces.
     const sheaf=new THREE.CylinderGeometry(1,.83,1,6).rotateZ(Math.PI/2)
     for(const side of [-1,1]){
@@ -45,7 +45,7 @@ export function ridgeHut(){
     board([.10,.074,.74],[0,.796,0],'honey')
     for(const z of [-.31,-.09,.12,.31])board([.105,.025,.019],[0,.829,z],'binding')
     // Stored grain gives the open bay depth at walking distance.
-    for(const [x,z] of [[-.25,.125],[-.235,-.015]]){
+    for(const [x,z] of [[.30,.18]]){
       k.pill([.072,.128],[x,.12,z],'basket',{seg:12})
       for(const y of [.085,.148])k.pill([.074,.009],[x,y,z],'binding',{seg:12,out:false})
       k.ball([.062,.021,.06],[x,.182,z],'cap',{out:false})
