@@ -1,3 +1,4 @@
+import {paddyInspections,bankNoise,bankRadius} from './paddyInspections.js'
 import {NPCS} from '../talk/state.js'
 import {farmPoint, hutNormal, hutForward} from './farmHut.js'
 // World-space planting follows the spherical terrace steps. The mill wheel rotates in its own local frame.
@@ -148,16 +149,14 @@ function fields() {
   const quad=(a,b,c,d,col)=>mesh.face([a,b,c,a,c,d],col)
   for(const [k,plot] of PADDIES.entries()) {
     const at=(x,y)=>farmPoint(plot.x+plot.width*x,plot.y+plot.depth*y)
-    const bankNoise=t=>.52*Math.sin(5*t+1.7*k)+.30*Math.sin(9*t-.8*k)+.18*Math.cos(17*t+2*k)
     const outletX=.15
     const opening=(r,t)=> {
       const hasGate=Math.sin(t)<0 ? k>0 : k<PADDIES.length-1
       return hasGate ? 1-THREE.MathUtils.smoothstep(Math.abs(plot.x+plot.width*r*Math.cos(t)-outletX),.035,.072) : 0
     }
     const ring=(r,t,lift)=>{
-      const variation=bankNoise(t)
-      const edge=THREE.MathUtils.smoothstep(r,.88,1.14)
-      const radius=r+edge*(.065*variation+.018*Math.sin(3*t+k))
+      const variation=bankNoise(k,t)
+      const radius=bankRadius(k,t,r)
       const crest=THREE.MathUtils.smoothstep(r,.984,1.045)*(1-THREE.MathUtils.smoothstep(r,1.084,1.18))
       const rimLift=lift+.022*variation*crest
       return ground(at(radius*Math.cos(t),radius*Math.sin(t)),rimLift-opening(radius,t)*Math.max(0,rimLift-.044))
@@ -167,11 +166,19 @@ function fields() {
       [1,.052,'#9fa86a'], [1.018,.077,'#adbd6e'], [1.052,.087,'#b6c875'],
       [1.084,.060,'#acc46a'], [1.13,.023,'#9cb965'], [1.18,-.008,'#a2c265'],
     ]
+    const gauge=paddyInspections[k-1]
+    if(gauge){
+      const {pos,q}=place(gauge.marker,.044)
+      const mark=(width,h,y,colour)=>mesh.add(new THREE.BoxGeometry(width,h,width)
+        .translate(0,y,0).applyQuaternion(q).translate(pos.x,pos.y,pos.z),colour)
+      mark(.017,.17,.052,'#986b41')
+      for(const y of [.006,.041,.076,.111])mark(.019,.006,y,'#f3dfac')
+    }
     const turfRng=mulberry32(621+k)
     for(let i=0;i<96;i++) {
       const a=i*Math.PI/48,b=(i+1)*Math.PI/48
       const middle=(a+b)*.5
-      const erosion=.54+.46*THREE.MathUtils.smoothstep(bankNoise(middle+.45),-.25,.65)
+      const erosion=.54+.46*THREE.MathUtils.smoothstep(bankNoise(k,middle+.45),-.25,.65)
       mesh.face([ground(at(0,0),.044),ring(.58,a,.044),ring(.58,b,.044)],profile[0][2])
       for(let j=1;j<profile.length;j++){
         const [ri,hi,ci]=profile[j-1], [ro,ho,co]=profile[j]
@@ -188,7 +195,7 @@ function fields() {
       const inkRadius=t=>.998-.019*Math.sin(t)**2
       quad(ring(inkRadius(a),a,.047),ring(inkRadius(b),b,.047),ring(1,b,.053),ring(1,a,.053),INK)
       // Short dark undercuts describe the edge of the turf on exposed faces.
-      if(erosion>.84 && bankNoise(middle*2+.4)>.1) {
+      if(erosion>.84 && bankNoise(k,middle*2+.4)>.1) {
         mesh.face([ring(1.057,a,.086),ring(1.061,middle,.084),ring(1.057,b,.086)],INK)
       }
       if(turfRng()<.10){

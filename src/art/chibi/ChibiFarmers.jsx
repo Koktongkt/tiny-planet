@@ -378,6 +378,25 @@ function FarmerBlouse(){return <><BlouseStraps/><BackBasket/></>}
 function farmerPose(sachi){
   return (act,B,mix,st)=>{
     const t=st.farmTime||0
+    if(act==='inspectBund' || act==='checkWater'){
+      const water=act==='checkWater', ease=THREE.MathUtils.smoothstep
+      const crouch=ease(t,.35,1.8)*(1-ease(t,4.45,5.8))
+      const test=ease(t,1.8,2.5)*(1-ease(t,3.6,4.35))
+      const scan=Math.sin(t*1.45)*crouch
+      const lead=sachi?'L':'R', brace=sachi?'R':'L'
+      mix(B.root,'x',.19*crouch);mix(B.chest,'x',(water?.48:.69)*crouch)
+      mix(B.head,'x',.37*crouch+(water?.11*Math.cos(t*2)*test:0))
+      mix(B.head,'y',(water?.09:.42)*scan)
+      for(const side of ['L','R']){
+        mix(B['th'+side],'x',-.90*crouch);mix(B['sh'+side+'n'],'x',1.18*crouch)
+      }
+      B.root.position.y-=.053*crouch*(st.actW??1)
+      mix(B['up'+brace],'x',-.40*crouch);mix(B['fo'+brace],'x',-.57*crouch)
+      // Sight along the gauge, or press and release the earthen crest twice.
+      mix(B['up'+lead],'x',-(water?.97:.57)*crouch)
+      mix(B['fo'+lead],'x',water?-.74*crouch+.24*test:-.32*crouch+.23*Math.sin(t*6)*test)
+      return true
+    }
     if(act==='repairScarecrow'){
       const ease=THREE.MathUtils.smoothstep
       const brace=ease(t,.9,1.9)*(1-ease(t,4.9,5.8))

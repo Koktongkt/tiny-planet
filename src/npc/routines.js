@@ -1,3 +1,4 @@
+import {paddyInspections} from '../world/paddyInspections.js'
 import {scarecrowWorkSpot,scarecrowSite} from '../world/millLayout.js'
 import {farmPoint,hutSeats,hutNormal} from '../world/farmHut.js'
 // Townsfolk data: who walks where, and each villager's day plan (morning / day / evening / night).
@@ -191,11 +192,14 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
       }
       const survey=work(i+1,2,'look',12), harvest=work(i+1,3,'harvest',5.4)
       const tend=i?work(2,1,'inspectRice',8):work(1,0,'hoe',10)
+      const field=paddyInspections[i]
+      const bund={...field.bund,act:'inspectBund',dur:6}
+      const water={...field.water,act:'checkWater',dur:6}
       W.push({cfg,key:cfg.name,mode:'anchor',farm:true,homeRow:survey.n,
         repairRound:i?null:[survey,A(scarecrowWorkSpot,scarecrowSite,'repairScarecrow',{dur:7,stage:'repairScarecrow'})],
         marketVisit:i?[browse(SLOTS.kiko,-.12,.82,'baker',13),browse(SLOTS.fuku,-.22,.90,'grandma',14),
           browse(SLOTS.daikichi,-.24,.94,'cook',13)]:null,
-        visitEvery:3,visitOn:1,plan:{morning:[survey,tend,harvest],day:[tend,survey,harvest,rest],
+        visitEvery:3,visitOn:1,plan:{morning:[bund,water,survey,tend,harvest],day:[tend,survey,bund,water,harvest,rest],
           evening:rest,night:rest}})
     }
   } else {
