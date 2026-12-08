@@ -103,6 +103,10 @@ export function inkRim(mat) { const prev = mat.onBeforeCompile, key = mat.custom
       { vec3 Vd = normalize(vViewPosition); float ndv = abs(dot(normalize(vNormal), Vd));
         float px = ndv / max(fwidth(ndv), 1e-4);
         float wpx = clamp(.06 * uInkK / length(vViewPosition), uInkW, 28.); float ink = 1. - smoothstep(wpx * .7, wpx, px);
+        // Only grazing facets are silhouettes. A smoothed-normal crease (graded shoulders, paddy skirts) also spikes
+        // fwidth(ndv) and used to ink grass that faces the camera, in streaks that crawled as the view moved.
+        vec3 facet = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+        ink *= 1. - smoothstep(.07, .2, abs(dot(facet, Vd)));
         gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(${[0x4a, 0x3a, 0x35].map(v => (v / 255).toFixed(3)).join(',')}), ink * .92); }`) }
   mat.customProgramCacheKey = () => (key ? key() : '') + 'ink'
   return mat

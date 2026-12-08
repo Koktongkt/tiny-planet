@@ -1,6 +1,7 @@
 // round6 (lazy chunk): trail edge stones, river-bank pebbles, stepping stones + marker stakes at the jump spots
 import * as THREE from 'three'
 import { FARM_TURN_OFF } from './world/millLayout.js'
+import { riverNear } from './world/river.js'
 import { trailTexture } from './world/trailTexture.js'
 import { WATER_DROP } from './world/shoreSetting.js'
 import { useLook } from './world/useLook.js'
@@ -25,6 +26,9 @@ export function RiverStones({ colliders: COLLIDERS, houses: HOUSES, touch: TOUCH
     along(pathDir, 0.0042, (t) => 0.17 * (1 + 0.08 * Math.sin(t * 13)), TOUCH ? 0.66 : 0.55, ['#cfc3b0', '#b8ad9c', '#d9cfbd'], 0.03)
     const trailStoneCount = st.length
     along(streamDir, 0.0045, streamHalf, TOUCH ? 0.66 : 0.55, ['#a59a88', '#8f8778', '#c2b7a4'], 0.04)
+    const bankStoneEnd = st.length, near = { d: 0, half: 0, u: 0, side: 1 }
+    // From the plunge pool down past the mill to the village bridge the banks keep about one pebble in four.
+    const sparseBank = (n) => { const u = riverNear(n, near).u; return u > .12 && u < .34 }
     for (const j of JUMPS) { const n = j.c; for (const sd of [-1, 1]) { const bank = JUMP_HALF + 0.02; for (const [a, o_, s] of [[0, 0.02, 0.07], [0.09, 0.11, 0.05], [-0.08, 0.1, 0.045]]) put(n.clone().addScaledVector(j.side, sd * (bank + o_) / R).addScaledVector(j.tan, a / R).normalize(), s, 0.32, 'step', rnd() * 6)
       sk.push(place(n.clone().addScaledVector(j.side, sd * (bank + 0.17) / R).addScaledVector(j.tan, (sd * 0.16) / R).normalize(), -0.01, rnd() * 6)) } }
     // the Peak stair (new layout): one level stone slab per step in the stepping stones' colour, a pebble at alternate ends
@@ -34,6 +38,7 @@ export function RiverStones({ colliders: COLLIDERS, houses: HOUSES, touch: TOUCH
       const e = i % 2 ? 1 : -1; put(n.clone().addScaledVector(sd, e * 0.3 / R).normalize(), 0.045 + rnd() * 0.02, 0.6, 'step', rnd() * 6) })
     const clustered = st.filter(({ p }, index) => {
       if (!OLD_WORLD && index < trailStoneCount && Math.sin(p.n.x*120 + p.n.z*80) < .68) return false
+      if (!OLD_WORLD && index >= trailStoneCount && index < bankStoneEnd && sparseBank(p.n) && Math.sin(p.n.x*157 + p.n.y*113 + p.n.z*89) < .7) return false
       const weight = villageBridgeBlend(p.n)
       const pocket = Math.sin(93 * p.n.x + 71 * p.n.y)
       return pocket > weight * 1.65 - 1

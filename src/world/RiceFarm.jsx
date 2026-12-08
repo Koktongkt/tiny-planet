@@ -8,8 +8,9 @@ import { R, height, wind, FARM_TRAIL, PADDIES, around, dir, place, zv, ZONES, pa
 import { trailTexture } from './trailTexture.js'
 import { buildHouse } from '../props/houses/buildHouse.js'
 import { HOUSE_STYLES } from '../props/houses/styles.js'
-import { FARM_TURN_OFF, hubAboveWater, millFrame, millOrigin, wheelCentre } from './millLayout.js'
+import { FARM_TURN_OFF, HUT_TRAIL, nearHutTrail, hubAboveWater, millFrame, millOrigin, wheelCentre } from './millLayout.js'
 import { WATER_DROP } from './shoreSetting.js'
+import { WATERFALL } from './zoneLayout.js'
 import { compose, makeProp, mkOutline } from '../props/kit.js'
 import '../props/items/exterior.js'
 import { INK, Instanced, toon } from '../common.jsx'
@@ -68,12 +69,17 @@ function terraceScarecrow() {
   return prop
 }
 // Riverbank pockets between the plunge pool and the village bridge.
+// Pockets are skipped inside the plunge pool's reach (the pool is wider than the river they assume), and only one
+// in three keeps a bank stone. Every rng() call still happens, so the pockets that remain keep their shapes.
+const pool=WATERFALL?.foot.clone().normalize(), poolReach=WATERFALL ? WATERFALL.poolR*R+.3 : 0
 function millRiverBanks(mesh, planting){
   const rng=mulberry32(78511)
+  let pocket=0
   for(const side of [-1,1]){
     for(let start=.165+.009*rng(); start<.323; start+=.016+.014*rng()){
       if(side===1 && Math.abs(start-.262)<.021)continue
       const length=.20+.30*rng(), width=.035+.045*rng()
+      const drawn=!pool || riverDir(start).angleTo(pool)*R>poolReach, stoned=drawn && pocket++%3===0
       let previous
       for(let j=0;j<=9;j++){
         const t=j/9, u=start+t*length/RIVER_LEN
@@ -92,18 +98,20 @@ function millRiverBanks(mesh, planting){
         if(previous){
           const top=grassColour(centre,new THREE.Color()).multiplyScalar(.96+.04*rng())
           const tones=[top,'#80974e','#4b4839',j%3?'#ab8159':'#b48c64']
-          for(let k=0;k<4;k++)mesh.face([previous[k],strip[k],strip[k+1],previous[k],strip[k+1],previous[k+1]],tones[k])
+          if(drawn)for(let k=0;k<4;k++)mesh.face([previous[k],strip[k],strip[k+1],previous[k],strip[k+1],previous[k+1]],tones[k])
         }
         previous=strip
         if(j===3 || j===5){
           const root=frame(.10+.09*rng(),.002), n=root.clone().normalize()
           const id=j===3?'vegGrass':rng()<.20?'vegFlower':'vegTallGrass'
-          planting[id].push({...place(n,0,rng()*6),pos:root,s:.68+.18*rng(),c:new THREE.Color(id==='vegFlower'?PLANT_PALETTE.flower[0]:'#ffffff')})
+          const plant={...place(n,0,rng()*6),pos:root,s:.68+.18*rng(),c:new THREE.Color(id==='vegFlower'?PLANT_PALETTE.flower[0]:'#ffffff')}
+          if(drawn)planting[id].push(plant)
         }
         if(j===4 || (j===7 && rng()<.42)){
           const root=frame(.018,.003), q=place(root.clone().normalize(),0,rng()*6).q
           const stone=fieldstone(.09+.10*rng(),.064+.055*rng(),.08+.06*rng(),rng)
-          mesh.add(stone.applyQuaternion(q).translate(...root.toArray()),rng()<.5?'#969887':'#aca698')
+          const tone=rng()<.5?'#969887':'#aca698'
+          if(stoned && j===4)mesh.add(stone.applyQuaternion(q).translate(...root.toArray()),tone)
         }
       }
     }
@@ -279,6 +287,8 @@ function fields() {
     gateBox(0,.15,0,.069,.014,.018,'#64513d')
   }
   millRiverBanks(mesh,planting)
+  // The verge groups and bank tufts stay off the hut trail (.15 either side of its centreline).
+  for(const id in planting)planting[id]=planting[id].filter(item=>!nearHutTrail(item.pos,.21))
   const banks=new THREE.BufferGeometry().setFromPoints(bankFaces)
   banks.computeVertexNormals()
   const spills=new THREE.BufferGeometry()
@@ -299,7 +309,7 @@ function approachPath(trail=false) {
   const mouth=road.clone().addScaledVector(inward,.095/R).normalize()
   const lead=mouth.clone().addScaledVector(inward,.12/R).addScaledVector(along,.075/R).normalize()
   const points=trail
-    ? new THREE.CatmullRomCurve3([mouth,lead,aim,...FARM_TRAIL.slice(15).map(p=>farmPoint(p.x,p.y))]).getSpacedPoints(100)
+    ? HUT_TRAIL.map(n=>n.clone())
     : new THREE.CatmullRomCurve3([mouth,lead,stepFront(stepZ+.32),stepFront(stepZ+.15),stepFront(stepZ-.035)]).getSpacedPoints(48)
   points.forEach(n=>n.normalize())
   const centreTint=new THREE.Color('#f2d7a1'), vergeTint=centreTint.clone().lerp(new THREE.Color('#bb9d72'),.43)

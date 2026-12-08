@@ -35,10 +35,10 @@ function march(c, d, level, maxA, stepA = 0.03 / R) { // stride, then bisect to 
 }
 const basis = (c) => { const e1 = new THREE.Vector3(0, 1, 0).cross(c); if (e1.lengthSq() < 1e-8) e1.set(1, 0, 0); e1.normalize(); return [e1, new THREE.Vector3().crossVectors(c, e1)] }
 // a ring of marches around c; consecutive hits form runs, a miss (or a jump) splits them
-function ring(c, level, maxA, count, extra) {
+function ring(c, level, maxA, count, extra, keep) {
   const [e1, e2] = basis(c), runs = []; let run = []
   for (let i = 0; i < count; i++) {
-    const b = i / count * TAU, d = e1.clone().multiplyScalar(Math.cos(b)).addScaledVector(e2, Math.sin(b)), h = march(c, d, level, maxA)
+    const b = i / count * TAU, d = e1.clone().multiplyScalar(Math.cos(b)).addScaledVector(e2, Math.sin(b)), m = march(c, d, level, maxA), h = m && (!keep || keep(m.n)) ? m : null
     const prev = run[run.length - 1]
     if (h && (!prev || prev.n.angleTo(h.n) * R < 0.6)) run.push({ ...h, level, ...(extra ? extra(h.n) : {}) })
     else { if (run.length) runs.push(run); run = h ? [{ ...h, level, ...(extra ? extra(h.n) : {}) }] : [] }
@@ -60,7 +60,7 @@ function resample(pts, closed) {
 }
 
 const LAKE_C = zv(ZONES.lake), HARB_C = zv(ZONES.harbour), FOOT = WATERFALL ? WATERFALL.foot.clone().normalize() : null
-const POOL_W = FOOT ? height(FOOT) + 0.012 : 0
+const POOL_W = FOOT ? height(FOOT) + 0.012 : 0, FOOT_T = FOOT ? streamNear(FOOT).t : 0
 const lakeR = ZONES.lake.r * 1.6, harbR = ZONES.harbour.r * 1.3
 
 function riverRuns() {
@@ -93,7 +93,9 @@ function seaRuns() { // march north from the south pole on every longitude
 export const SHORE_RUNS = (() => {
   const raw = [
     ...ring(LAKE_C, LAKE_W, lakeR, 360).map(r => ({ kind: 'lake', ...r })),
-    ...(FOOT ? ring(FOOT, POOL_W, WATERFALL.poolR * 2.5, 96).map(r => ({ kind: 'pool', ...r })) : []),
+    // the pool's contour also runs on down the river bed (it sits below pool level); those points would draw a grass
+    // lip and an ink line down the middle of the outflow, so below the foot the pool's shore stops at the river's banks
+    ...(FOOT ? ring(FOOT, POOL_W, WATERFALL.poolR * 2.5, 96, null, n => { const s = streamNear(n); return s.d > s.half || s.t < FOOT_T }).map(r => ({ kind: 'pool', ...r })) : []),
     ...riverRuns(), ...seaRuns()]
   return raw.filter(r => r.pts.length > 1).map(r => ({ ...r, pts: resample(r.pts, r.closed) }))
 })()
