@@ -11,7 +11,7 @@ import { Canvas, useFrame, useThree, advance, _roots, events } from '@react-thre
 import { Outlines, PerformanceMonitor } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette, Noise, HueSaturation, BrightnessContrast } from '@react-three/postprocessing'
 import { BlendFunction } from 'postprocessing'
-import { R, K, WS, DENS, height, rnd, dir, place, randDir, pathDir, streamDir, distToCurve, toonRamp, wind, windify, ZONES, zv, around, LAKE_W, BRIDGES, BL, bridgeLift, onBridge, onBridgeDeck, JUMPS, streamNear, streamHalf, seaDepth, RIVER_HALF, JUMP_HALF, streamDist, underWater } from './world.js'
+import { R, K, WS, DENS, villageBridgeBlend, height, rnd, dir, place, randDir, pathDir, streamDir, distToCurve, toonRamp, wind, windify, ZONES, zv, around, LAKE_W, BRIDGES, BL, bridgeLift, onBridge, onBridgeDeck, JUMPS, streamNear, streamHalf, seaDepth, RIVER_HALF, JUMP_HALF, streamDist, underWater } from './world.js'
 import { PEOPLE } from './peopleData.js'
 const PersonLazy = lazy(() => import('./people.jsx').then(m => ({ default: m.Person })))
 import { GhibliPerson, Character } from './GhibliPerson.jsx'
@@ -98,6 +98,7 @@ import { useLook } from './world/useLook.js'
 import { SHORE_FINE } from './world/shoreSetting.js'
 import { region, REGIONS, OPEN_PLOTS } from './world/regions.js'
 import { TREES_OLD } from './world/treeFlag.js'
+import { millSite } from './world/millLayout.js'
 import { thinWorldPlantings } from './world/scatter.js'
 import { buildTrees } from './world/treeLayer.js'
 import { placeSpots } from './game/spotLayout.js'
@@ -168,8 +169,6 @@ function groundPaint(grassColour) {
     if (marketDistance < MARKET_LANDSCAPE_R) tmp.lerp(marketGrass, 0.38 * (1 - ss(3.4, MARKET_LANDSCAPE_R, marketDistance)))
     const sn = streamNear(v), gap = sn.d - sn.half
     if (gap < 0.3) { if (gap < 0) tmp.copy(bed); else if (gap < 0.07) tmp.lerp(soil, 0.85); else tmp.lerp(bank, 0.5 * (1 - (gap - 0.07) / 0.23)) }
-    const dp = distToCurve(v, pathDir, 300); if (dp < 0.05 * K) tmp.lerp(sand, 0.8 * (1 - dp / (0.05 * K)))
-    if (dp < 0.1 * K && dp >= 0.05 * K) tmp.lerp(worn, 0.35 * (1 - (dp - 0.05 * K) / (0.05 * K)) * (0.6 + 0.4 * Math.sin(v.x * 90 + v.z * 70)))
     { const wd = wornAt(v); if (wd > 0) tmp.lerp(wd > 0.55 ? sand : worn, Math.min(0.75, wd)) }
     { const se = squareEarth(v); if (se > 0) tmp.lerp(sqEarth, 0.88 * se * (0.85 + 0.15 * Math.sin(v.x * 210 + v.z * 170))) } // the market square's tamped earth, under the tiles (world/Square.jsx)
     zoneColour(v, tmp)
@@ -378,9 +377,20 @@ const WILD = TREES_OLD ? null : (() => {
     saplings.slice(0, cottageGaps.length).forEach((tree, i) => tree.n.copy(studioSpot(...cottageGaps[i])))
   }
   const wild = thinWorldPlantings(trees.wild, t => t.role !== 'village' && t.n.angleTo(SQUARE_C) * R >= MARKET_LANDSCAPE_R + .8)
-  const kept = new Set(wild)
+  // Keep a view across the working paddies and a clear walk up the mill spur.
+  const farmEntrance = dir(.523,.656), millYard = millSite
+  const outsideFarm = ({n}) => OLD_WORLD || (n.angleTo(farmEntrance)*R > 1.08 && n.angleTo(millYard)*R > .72)
+  const farmTrees = wild.filter(outsideFarm)
+  for (const tree of farmTrees) {
+    if (!villageBridgeBlend(tree.n) || distToCurve(tree.n, pathDir, 600) * R > .68) continue
+    const bridge = BRIDGES[0]
+    const side = Math.sign(tree.n.dot(bridge.side)) || 1
+    const moved = tree.n.clone().addScaledVector(bridge.side, side * .72 / R).normalize()
+    if (outsideMarket(moved) && !busy(moved) && !underWater(moved)) tree.n.copy(moved)
+  }
+  const kept = new Set(farmTrees)
   const byId = Object.fromEntries(Object.entries(trees.byId).map(([id, group]) => [id, group.filter(t => kept.has(t))]))
-  return { wild, byId, fernAnchors: trees.wild }
+  return { wild: farmTrees, byId, fernAnchors: trees.wild.filter(outsideFarm) }
 })()
 const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...MARKET_SCENERY_COLLIDERS, ...(OLD_WORLD ? [] : [...slotColliders(), { n: COOK.stove, r: .12/R }]), ...(NEWCHAR ? BAKERY_TABLES.flatMap(t => [-1, 0, 1].map(k => ({ n: t.n.clone().addScaledVector(t.side, k * TABLE_HW * 0.55 / R).normalize(), r: TABLE_R }))) : [])] // three circles along each table: the ends too
 const _setupHome = () => setupHome({ colliders: COLLIDERS, P, homeN: HOUSES[0], doorN: onHouse(0, 0, YARD.doorZ), outN: onHouse(0, 0, YARD.outZ) })
@@ -931,6 +941,11 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'square-top': { cam: around(VILLAGE, 0.6 / R, 1.6), ch: +(q.get('ch') || 7.5), look: VILLAGE, lh: 0.0 }, // straight down on the market square (layout check)
     'harbour-people': { cam: around(HB_LOOK, 1.7 / R, 0.2), ch: 0.75, look: HB_LOOK, lh: 0.2 }, // the bay's north shore (pier walkers)
     'lake-waterfall': { cam: around(rg('lake'), 0.36, 4.4), ch: 3.2, look: rg('lake').lerp(rg('cliff'), 0.62), lh: 0.4 }, // up the river from below the lake to the falls
+    'farm-arrival': { cam:pathDir(BRIDGES[0].t-.026), ch:2.26, look:dir(.563,.56), lh:.13 },
+    'mill-wheel': { cam:dir(.408,.431), ch:1.62, look:dir(.508,.497), lh:.12 },
+    'farm-hut': { cam:around(rg('terraces'), Math.atan(.18*Math.hypot(.975,.35)), Math.atan2(.35,.975)), ch:.77, look:around(rg('terraces'),.18*1.32,1.65), lh:.34 },
+    'farm-rice': { cam:dir(.434,.803), ch:4.55, look:dir(.69,.756), lh:.08 },
+    'farm-overview': { cam:dir(.38,.295), ch:4.8, look:dir(.602,.64), lh:.12 },
     'terraces-train': { cam: around(rg('terraces'), 0.36, -1.0), ch: 2.8, look: rg('terraces').lerp(POOL, 0.5), lh: 0.5 }, // (key kept for shoot.mjs / the README) the terraces stepping down under the waterfall, where the water mill will go
     ...(TR_C ? { 'train-trestle': { cam: around(TR_C, 2.6 / R, -1.2), ch: 1.4, look: TR_C, lh: 0.2 } } : {}), // the train on the river trestle (park it there with &trainAt=1.5)
     'harbour-ruins': { cam: HR_CAM, ch: 11, look: rg('harbour').lerp(rg('ruins'), 0.42), lh: 0.0 }, // from high over the bay's north shore: the harbour and trestle below, the river up to the lake and its drowned ruins
@@ -940,6 +955,12 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'lake-museum': { cam: around(rg('lake'), 0.2, 3.6), ch: 2.4, look: rg('museum'), lh: 0.3 }, // across the lake to the museum shore
   } }
 const ZVIEWS = {
+  "sand-bridge": {cam:bl(B0,2.35,.12), ch:1.48, look:bl(B0,-.18,0), lh:.04},
+  "sand-meadow": {cam:pathDir(4.88), ch:1.48, look:pathDir(5.045), lh:.08},
+  "river-road-homes": {cam:bl(B0,2.85,-.25), ch:3.20, look:bl(B0,-.95,-.30), lh:.16},
+  "river-deck-detail": {cam:bl(B0,-1.48,.35), ch:1.68, look:bl(B0,.12,0), lh:.09},
+  "river-out": {cam:dir(.314,.348), ch:1.05, look:BRIDGES[0].c, lh:.16},
+  "river-back": {cam:dir(.365,.595), ch:1.14, look:dir(.316,.355), lh:.25},
   ...(OLD_WORLD ? OLD_VIEWS : NEW_VIEWS()),
   home: { cam: onHouse(0, 0.6, 3.1), ch: 1.5, look: onHouse(0, -0.25, 0.2), lh: 0.55 }, // her cottage + yard
   'home-garden': { cam: onHouse(0, 0.3, 3.0), ch: 2.0, look: onHouse(0, -1.25, 0.6), lh: 0.1 },

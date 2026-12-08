@@ -5,7 +5,7 @@
 // are culled. Pure (node-testable). Spec: docs/superpowers/specs/2026-11-25-ground-water-look-design.md
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { R, ZONES, zv, around, onBridgeDeck, JUMPS } from '../world.js'
+import { R, ZONES, zv, around, villageBridgeBlend, onBridgeDeck, JUMPS } from '../world.js'
 import { PIERS, LAKE_DOCK_B } from './zoneLayout.js'
 import { SHORE_RUNS, inCove, visualGround, WATER_DROP } from './shore.js'
 import { bankOffset, grassColour } from './groundGeo.js'
@@ -67,6 +67,7 @@ export function buildShoreKit({ fine = true } = {}) {
       if (acc < 0.09) continue; acc = 0
       const n = step(p, -0.02); if (!clear(n)) continue
       const r = 0.036 + 0.02 * (0.5 + 0.5 * Math.sin(k++ * 2.39 + i)), g = BEAD.clone()
+      if (villageBridgeBlend(n) > .1 && Math.sin(i * .8) < villageBridgeBlend(n) * .91) { g.dispose(); continue }
       const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n)
       g.applyMatrix4(new THREE.Matrix4().compose(n.clone().multiplyScalar(R + water(p) + r * 0.15), q, new THREE.Vector3(r, r * 0.6, r))); beads.push(g)
     }
@@ -95,5 +96,5 @@ export function chunkKit(kit, cell = 4.5) {
   }
   for (const [k, g] of Object.entries(kit)) if (g) put(g, k !== 'ink')
   return [...buckets.values()].map(b => { const body = mergeGeometries(b.body); body.computeBoundingSphere()
-    return { body, hull: b.hull.length ? mergeGeometries(b.hull) : new THREE.BufferGeometry(), n: body.boundingSphere.center.clone().normalize() } })
+    return { body, hull: b.hull.length ? mergeGeometries(b.hull) : new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([], 3)), n: body.boundingSphere.center.clone().normalize() } })
 }

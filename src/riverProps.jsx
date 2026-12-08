@@ -1,5 +1,6 @@
 // round6 (lazy chunk): trail edge stones, river-bank pebbles, stepping stones + marker stakes at the jump spots
 import * as THREE from 'three'
+import { trailTexture } from './world/trailTexture.js'
 import { WATER_DROP } from './world/shoreSetting.js'
 import { useLook } from './world/useLook.js'
 import { OLD_WORLD } from './world/flag.js'
@@ -7,7 +8,7 @@ import React, { useMemo, useRef, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Outlines } from '@react-three/drei'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { R, K, place, pathDir, streamDir, streamHalf, waterAt, onBridge, JUMPS, JUMP_HALF, BRIDGES, height, wind, toonRamp } from './world.js'
+import { R, K, deckHeight, LANDING_TREAD, villageBridgeBlend, place, pathDir, streamDir, streamHalf, waterAt, onBridge, JUMPS, JUMP_HALF, BRIDGES, height, wind, toonRamp } from './world.js'
 import { toon, paint, C, CC, T, INK, MAT, Surface } from './common.jsx'
 import { STAIR, SHRINE_SPIN } from './world/village.js'
 // round6: edge stones along the trail, pebbles on the river banks, stepping stones + marker stakes at the jump spots.
@@ -21,6 +22,7 @@ export function RiverStones({ colliders: COLLIDERS, houses: HOUSES, touch: TOUCH
       for (const sd of [-1, 1]) { if (rnd() < skipP) continue; const hw = halfFn(t) + fringe * (0.5 + rnd()); const m = n.clone().addScaledVector(side, sd * hw / R).addScaledVector(tan, (rnd() - 0.5) * step * 0.6).normalize()
         if (onBridge(m) || HOUSES.some(h => h.distanceTo(m) < 0.11 * K) || COLLIDERS_NEAR(m)) continue; put(m, 0.022 + rnd() * 0.03, 0.45 + rnd() * 0.35, cols[Math.floor(rnd() * cols.length)], rnd() * 6) } } }
     along(pathDir, 0.0042, (t) => 0.17 * (1 + 0.08 * Math.sin(t * 13)), TOUCH ? 0.66 : 0.55, ['#cfc3b0', '#b8ad9c', '#d9cfbd'], 0.03)
+    const trailStoneCount = st.length
     along(streamDir, 0.0045, streamHalf, TOUCH ? 0.66 : 0.55, ['#a59a88', '#8f8778', '#c2b7a4'], 0.04)
     for (const j of JUMPS) { const n = j.c; for (const sd of [-1, 1]) { const bank = JUMP_HALF + 0.02; for (const [a, o_, s] of [[0, 0.02, 0.07], [0.09, 0.11, 0.05], [-0.08, 0.1, 0.045]]) put(n.clone().addScaledVector(j.side, sd * (bank + o_) / R).addScaledVector(j.tan, a / R).normalize(), s, 0.32, 'step', rnd() * 6)
       sk.push(place(n.clone().addScaledVector(j.side, sd * (bank + 0.17) / R).addScaledVector(j.tan, (sd * 0.16) / R).normalize(), -0.01, rnd() * 6)) } }
@@ -29,7 +31,13 @@ export function RiverStones({ colliders: COLLIDERS, houses: HOUSES, touch: TOUCH
     if (STAIR) STAIR.steps.forEach(({ n, up }, i) => { const sd = new THREE.Vector3().crossVectors(n, up)
       sl.push({ pos: n.clone().multiplyScalar(R + height(n)), q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(sd, n, up)), yaw: (rnd() - 0.5) * 0.1, w: 0.46 + rnd() * 0.08, c: C('#d8d0c0').multiplyScalar(0.9 + rnd() * 0.12) })
       const e = i % 2 ? 1 : -1; put(n.clone().addScaledVector(sd, e * 0.3 / R).normalize(), 0.045 + rnd() * 0.02, 0.6, 'step', rnd() * 6) })
-    return { stones: st, stakes: sk, slabs: sl }
+    const clustered = st.filter(({ p }, index) => {
+      if (!OLD_WORLD && index < trailStoneCount && Math.sin(p.n.x*120 + p.n.z*80) < .68) return false
+      const weight = villageBridgeBlend(p.n)
+      const pocket = Math.sin(93 * p.n.x + 71 * p.n.y)
+      return pocket > weight * 1.65 - 1
+    })
+    return { stones: clustered, stakes: sk, slabs: sl }
   }, [])
   // ship trim: stones + stakes baked into ONE static vertex-coloured mesh (was two instanced meshes): -1 draw call
   const merged = useMemo(() => { const o = new THREE.Object3D(), parts = []
@@ -42,20 +50,35 @@ export function RiverStones({ colliders: COLLIDERS, houses: HOUSES, touch: TOUCH
     // stair slabs: top 0.06 above the ground at the step centre, deep enough to cover the downhill edge (slopes up to ~1)
     const slab = new THREE.BoxGeometry(1, 0.22, 0.24).translate(0, -0.05, 0).toNonIndexed(), _y = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0)
     slabs.forEach(b => { o.position.copy(b.pos); o.quaternion.copy(b.q).multiply(_y.setFromAxisAngle(_up, b.yaw)); o.scale.set(b.w, 1, 1); o.updateMatrix(); parts.push(tint(slab.clone().applyMatrix4(o.matrix), b.c)) })
-    if (PS.g) parts.unshift(PS.g.toNonIndexed())
+    if (OLD_WORLD && PS.g) parts.unshift(PS.g.toNonIndexed())
     const g = mergeGeometries(parts.map(g => g.index ? g.toNonIndexed() : g)); g.computeBoundingSphere(); return g }, [])
-  const mat = useMemo(() => PS.m || paint(toon('#ffffff', { vertexColors: true }), 0.12, true, 14), [])
-  useEffect(() => { if (PS.g) PS.merged = true; return () => { PS.merged = false } }, [])
+  const mat = useMemo(() => (OLD_WORLD && PS.m) || paint(toon('#ffffff', { vertexColors: true }), 0.12, true, 14), [])
+  useEffect(() => { if (OLD_WORLD && PS.g) PS.merged = true; return () => { PS.merged = false } }, [])
   return <mesh geometry={merged} material={mat} />
 }
 // ribbon along a curve. width: half-width (number or fn(t)); cross: [u in -1..1, colour?] columns across it
-function ribbon(f, width, lift, N = 500, skip, cross = [[-1], [1]], liftFn) {
+function ribbon(f, width, lift, N = 500, skip, cross = [[-1], [1]], liftFn, colourFn) {
   const pos = [], uv = [], idx = [], col = [], hasC = cross.some(c => c[1]), cc = cross.map(c => c[1] ? C(c[1]) : null), M = cross.length
   for (let i = 0; i <= N; i++) {
     const t = (i / N) * Math.PI * 2, n = f(t).normalize(), n2 = f(t + 0.01).normalize()
     const tan = n2.clone().sub(n).normalize(), side = new THREE.Vector3().crossVectors(tan, n).normalize()
-    const wob = typeof width === 'function' ? width(t) : width * (1 + 0.12 * Math.sin(t * 13))
-    cross.forEach(([u], j) => { const d = n.clone().addScaledVector(side, u * wob / R).normalize(); pos.push(...d.multiplyScalar(R + height(d) + (skip && skip(d) ? -0.3 : liftFn ? liftFn(u, t) : lift)).toArray()); uv.push(u * 0.5 + 0.5, t * 20); if (hasC) { const c = cc[j]; col.push(c.r, c.g, c.b) } })
+    const wob = typeof width === 'function' ? width(t, n) : width * (1 + 0.12 * Math.sin(t * 13))
+    const landing = !OLD_WORLD && f === pathDir && villageBridgeBlend(n) ? BRIDGES[0] : null
+    const along = landing ? n.dot(landing.tan) * R : 0
+    const approach = landing ? 1 - THREE.MathUtils.smoothstep(
+      Math.abs(along) - landing.L / 2 - 2 * LANDING_TREAD, .04, .55
+    ) : 0
+    cross.forEach(([u], j) => {
+      const d = n.clone().addScaledVector(side, u * wob / R).normalize()
+      if (approach > 0) {
+        // Square up to the outer stone, allowing for the transparent fringe in the sand texture.
+        const width = (landing.halfWidth + .006) / .89
+        const sign = Math.sign(side.dot(landing.side))
+        const aligned = landing.c.clone().addScaledVector(landing.tan, along / R)
+          .addScaledVector(landing.side, sign * u * width / R).normalize()
+        d.lerp(aligned, approach).normalize()
+      }
+      pos.push(...d.multiplyScalar(R + height(d) + (skip && skip(d) ? coveredTrailLift(d, u, t, n) : liftFn ? liftFn(u, t, n) : lift)).toArray()); uv.push(u * 0.5 + 0.5, t * 20); if (hasC) { const c = colourFn ? colourFn(n, u, t, cc[j]) : cc[j]; col.push(c.r, c.g, c.b) } })
     if (i < N) for (let j = 0; j < M - 1; j++) { const k = i * M + j; idx.push(k, k + 1, k + M, k + 1, k + M + 1, k + M) }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (hasC) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g
@@ -65,9 +88,56 @@ function ribbon(f, width, lift, N = 500, skip, cross = [[-1], [1]], liftFn) {
 const PATH_X = [[-1, '#8a6c46'], [-0.86, '#a4855a'], [-0.72, '#c9ad7c'], [-0.4, '#bf9f6e'], [-0.28, '#d6bd8c'], [0.28, '#d6bd8c'], [0.4, '#bf9f6e'], [0.72, '#c9ad7c'], [0.86, '#a4855a'], [1, '#8a6c46']]
 // ship trim: the trail ribbon and the stones share one mesh once RiverStones has built (-1 draw call); Path hides itself then
 const PS = { g: null, m: null, merged: false }
-export function Path() { const g = useMemo(() => (PS.g = ribbon(pathDir, (t) => 0.17 * (1 + 0.08 * Math.sin(t * 13)), 0.045, 700, (d) => onBridge(d), PATH_X, (u) => 0.045 - 0.012 * Math.max(0, Math.abs(u) - 0.85) / 0.15)), []), ref = useRef()
-  const m = useMemo(() => (PS.m = paint(toon('#ffffff', { vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 0.16, true, 8)), [])
-  useFrame(() => { if (ref.current) ref.current.visible = !PS.merged }); return <mesh ref={ref} geometry={g} material={m} /> }
+function coveredTrailLift(d, u, t, n) {
+  if (!villageBridgeBlend(n)) return -.3
+  const bridge = BRIDGES[0]
+  const along = Math.abs(d.dot(bridge.tan)) * R
+  // Keep the sand visible right up to each threshold, then tuck it beneath the timber.
+  const landing = THREE.MathUtils.smoothstep(along, bridge.L / 2 - .13, bridge.L / 2 - .035)
+  return THREE.MathUtils.lerp(-.3, trailLift(u, t, n), landing)
+}
+function landingWidth(t, n) {
+  const blend = villageBridgeBlend(n)
+  return 0.17 * (1 + 0.08 * Math.sin(t * 13)) + blend * (.090 + .008 * Math.sin(t * 79))
+}
+function trailLift(u) {
+  if (OLD_WORLD) return .045 - .012 * Math.max(0, Math.abs(u) - .85) / .15
+  return .011 + .003 * (1 - u*u)
+}
+
+// The square starts at #f2d7a1 and mixes in #bb9d72 on worn shoulders.
+const sandCentre = C('#f2d7a1'), sandShoulder = sandCentre.clone().lerp(C('#bb9d72'), .43), tread = new THREE.Color()
+function sandColour(n, u, t, original) {
+  if (OLD_WORLD) return original
+  const shoulder = THREE.MathUtils.smoothstep(Math.abs(u) + .07*Math.sin(t*61 + u*3), .32, .97)
+  return tread.copy(sandCentre).lerp(sandShoulder, shoulder)
+    .multiplyScalar(1 + .025*Math.sin(89*t + u*7) + .02*Math.cos(31*t-u*4))
+}
+
+export function trailGeometry() {
+  const path = ribbon(pathDir, landingWidth, .014, 900, onBridge, PATH_X, trailLift, sandColour)
+  if (!OLD_WORLD) {
+    // An integral repeat count closes the tile at the world loop seam.
+    const uv = path.attributes.uv
+    for (let i=0;i<uv.count;i++) uv.setY(i,uv.getY(i) * 96 / (40*Math.PI))
+  }
+  return path
+}
+export function Path() {
+  const g = useMemo(() => (PS.g = trailGeometry()), [])
+  const ref = useRef()
+  const m = useMemo(() => {
+    const material = toon('#ffffff', {vertexColors:true, polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-4})
+    if (!OLD_WORLD) {
+      material.map = trailTexture()
+      material.alphaTest = .48
+    }
+    return PS.m = paint(material,.1,true,8)
+  }, [])
+  useEffect(() => () => m.map?.dispose(), [m])
+  useFrame(() => { if (ref.current) ref.current.visible = !PS.merged })
+  return <mesh ref={ref} geometry={g} material={m} />
+}
 function LegacyStream() {
   const g = useMemo(() => ribbon(streamDir, (t) => streamHalf(t), -0.012 - WATER_DROP, 1200, null, [[-1], [-0.6], [0], [0.6], [1]]), [])
   // round6: deeper colour toward the middle, a dark bank line + bright foam at the edges, two layers of drifting flow streaks
@@ -96,16 +166,79 @@ function ShapedStreamL({ L: { bakeShore, shoreWater } }) {
 }
 
 // the 11 planks merged into one mesh (same shapes / tilts): 2 draw calls per bridge instead of 22
-const planksFor = (BL) => { const planks = Math.round(BL * 16), a = []; for (let k = 0; k < planks; k++) { const u = (k / (planks - 1) - 0.5) * BL, y = 0.035 + 0.07 * Math.cos((u / BL) * Math.PI); const g = new THREE.BoxGeometry(0.26, 0.022, BL / planks * 0.9); g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.sin((u / BL) * Math.PI) * 0.35, (k % 2 ? 0.03 : -0.03), 0))); g.translate(0, y, u); a.push(g) } return mergeGeometries(a) }
+const planksFor = (BL, halfWidth) => { const planks = Math.round(BL * 16), a = []; for (let k = 0; k < planks; k++) { const u = (k / (planks - 1) - 0.5) * BL, y = 0.035 + 0.07 * Math.cos((u / BL) * Math.PI); const g = new THREE.BoxGeometry(halfWidth * 2, 0.022, BL / planks * .9); g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.sin((u / BL) * Math.PI) * 0.35, (k % 2 ? 0.03 : -0.03), 0))); g.translate(0, y, u); a.push(g) } return mergeGeometries(a) }
 // round6: posts + handrails follow the (longer) arched deck, merged into one mesh: 2 draw calls instead of 14
-const railsFor = (BL) => { const a = [], posts = [-0.47, -0.16, 0.16, 0.47].map(u => u * BL / 1.0), y = (u) => 0.035 + 0.07 * Math.cos((u / BL) * Math.PI)
-  for (const s of [-1, 1]) { for (const u of posts) a.push(new THREE.BoxGeometry(0.024, 0.15, 0.024).translate(s * 0.13, y(u) + 0.065, u))
-    for (let k = 0; k < posts.length - 1; k++) { const u0 = posts[k], u1 = posts[k + 1], y0 = y(u0) + 0.13, y1 = y(u1) + 0.13, L = Math.hypot(u1 - u0, y1 - y0); const g = new THREE.BoxGeometry(0.02, 0.018, L + 0.02); g.rotateX(-Math.atan2(y1 - y0, u1 - u0)); g.translate(s * 0.13, (y0 + y1) / 2, (u0 + u1) / 2); a.push(g) } }
+const railsFor = (b) => { const BL = b.L, halfWidth = b.halfWidth; const a = [], posts = [-0.47, -0.16, 0.16, 0.47].map(u => u * BL / 1.0), y = (u) => deckHeight(b, u)
+  for (const s of [-1, 1]) { for (const u of posts) a.push(new THREE.BoxGeometry(0.024, 0.15, 0.024).translate(s * halfWidth, y(u) + 0.065, u))
+    for (let k = 0; k < posts.length - 1; k++) { const u0 = posts[k], u1 = posts[k + 1], y0 = y(u0) + 0.13, y1 = y(u1) + 0.13, L = Math.hypot(u1 - u0, y1 - y0); const g = new THREE.BoxGeometry(0.02, 0.018, L + 0.02); g.rotateX(-Math.atan2(y1 - y0, u1 - u0)); g.translate(s * halfWidth, (y0 + y1) / 2, (u0 + u1) / 2); a.push(g) } }
   return mergeGeometries(a) }
+// Make each board follow the slope between its ends. A continuous timber bed supports the seams.
+function villageDeck(b, tint) {
+  const parts = [], count = Math.ceil(b.L / .062), step = b.L / count
+  const top = z => deckHeight(b, z)
+  for (let i = 0; i < count; i++) {
+    const z = -.5 * b.L + i * step, h0 = top(z), h1 = top(z + step)
+    const slope = -Math.atan2(h1 - h0, step), pitch = Math.hypot(step, h1 - h0)
+    const board = new THREE.BoxGeometry(2 * b.halfWidth, .021, pitch - .0035)
+    board.rotateX(slope).translate(0, (h0 + h1) / 2, z + step / 2)
+    const bed = new THREE.BoxGeometry(2 * b.halfWidth - .012, .037, pitch + .008)
+    bed.rotateX(slope).translate(0, (h0 + h1) / 2 - .023, z + step / 2)
+    // A few narrow grain runs pick up the direction of the sawn timber.
+    if (i % 3 !== 1) {
+      const w = .08 + .09 * ((i * .618) % 1)
+      const grain = new THREE.CircleGeometry(1, 8)
+      grain.scale(w, .0018, 1).rotateX(-Math.PI / 2).rotateX(slope)
+      grain.translate(Math.sin(i * 2.31) * .085, (h0+h1)/2 + .0113, z + step * .53)
+      parts.push(tint(grain,'#a5734b'))
+    }
+    const joint = new THREE.BoxGeometry(b.halfWidth * 2 - .004, .002, .004)
+    joint.rotateX(slope).translate(0,h0 + .0108,z + .002)
+    parts.push(tint(joint,'#70503b'))
+    parts.push(tint(board, ['#bc8659', '#b07c51', '#b98255'][i % 3]), tint(bed, '#865a3a'))
+  }
+  return mergeGeometries(parts)
+}
+export function footbridgeGeometry(b) {
+  const tint = (g, h) => { g = g.index ? g.toNonIndexed() : g; const c = C(h), a = new Float32Array(g.attributes.position.count * 3); for (let k = 0; k < a.length; k += 3) { a[k] = c.r; a[k + 1] = c.g; a[k + 2] = c.b } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); if (g.attributes.uv) g.deleteAttribute('uv'); return g }
+    const boards = b.halfWidth > .13 ? villageDeck(b, tint) : tint(planksFor(b.L, b.halfWidth), '#b07a4f')
+    const parts = [boards, tint(railsFor(b), '#8a5a3c')]
+    if (b.halfWidth > .13) {
+      const outline = '#614735'
+      for (const end of [-1, 1]) {
+        const tops = b.landingTops[end < 0 ? 0 : 1]
+        tops.forEach((y, i) => {
+          const z = end * (b.L / 2 + (i + .5) * LANDING_TREAD)
+          const stone = new THREE.BoxGeometry(b.halfWidth * 2 + .012 * i, .10, LANDING_TREAD + .006)
+          parts.push(tint(stone.translate(0, y - .05, z), i ? '#bca384' : '#af987b'))
+        })
+      }
+      for (const side of [-1, 1]) {
+        const x = side * b.halfWidth
+        for (const station of [-.47, -.16, .16, .47]) {
+          const z = b.L * station, deck = deckHeight(b, z)
+          parts.push(tint(new THREE.CylinderGeometry(.021, .028, .016, 4).rotateY(Math.PI / 4).translate(x, deck + .148, z), '#ae8055'))
+          const peg = new THREE.CylinderGeometry(.005, .005, .004, 8).rotateZ(Math.PI / 2)
+          parts.push(tint(peg.translate(x + side * .013, deck + .13, z), '#5e4436'))
+        }
+        const stations = [-.47,-.16,.16,.47]
+        for (let i=1; i<stations.length; i++) {
+          const z0 = stations[i-1]*b.L, z1 = stations[i]*b.L
+          const y0 = deckHeight(b,z0), y1 = deckHeight(b,z1)
+          const stripe = new THREE.BoxGeometry(.004, .005, Math.hypot(z1-z0,y1-y0))
+          stripe.rotateX(-Math.atan2(y1-y0,z1-z0))
+          parts.push(tint(stripe.translate(x + side*.009, (y0+y1)/2+.125, (z0+z1)/2),outline))
+        }
+        const beam = new THREE.BoxGeometry(.031, .085, b.L * .96)
+        parts.push(tint(beam.translate(x * .86, .034, 0), '#765335'))
+        for (const end of [-1, 1]) {
+          parts.push(tint(new THREE.BoxGeometry(.09, .115, .092).translate(x * .82, -.046, end * b.L * .44), '#998b75'))
+        }
+      }
+    }
+    return mergeGeometries(parts)
+}
 export function Bridge({ b, Basis, DM }) {
-  // ship trim: planks + rails in one vertex-coloured mesh with one outline (was 2 meshes + 2 outlines): -2 calls per bridge
-  const DECK = useMemo(() => { const tint = (g, h) => { g = g.index ? g.toNonIndexed() : g; const c = C(h), a = new Float32Array(g.attributes.position.count * 3); for (let k = 0; k < a.length; k += 3) { a[k] = c.r; a[k + 1] = c.g; a[k + 2] = c.b } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); if (g.attributes.uv) g.deleteAttribute('uv'); return g }
-    return mergeGeometries([tint(planksFor(b.L), '#b07a4f'), tint(railsFor(b.L), '#8a5a3c')]) }, [])
+  const DECK = useMemo(() => footbridgeGeometry(b), [b])
   const mat = useMemo(() => paint(toon('#ffffff', { vertexColors: true }), 0.18, true, 12), [])
   return <Basis n={b.c} fwd={b.tan} lift={0.0}>
     <mesh geometry={DECK} material={mat}><Outlines thickness={0.007} color={INK} /></mesh>

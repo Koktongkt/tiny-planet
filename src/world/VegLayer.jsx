@@ -2,7 +2,7 @@
 // planet, placed by vegLayer.js and drawn as clustered instances (close tier + ink outline hull, then cheaper tiers).
 import * as THREE from 'three'
 import React, { useMemo } from 'react'
-import { R, K, place, around, pathDir, streamDir, streamHalf } from '../world.js'
+import { R, K, place, around, villageBridgeBlend, pathDir, streamDir, streamHalf } from '../world.js'
 import { REGIONS, region } from './regions.js'
 import { Instanced } from '../common.jsx'
 import { plantGeo, plantMaterial, plantOutline } from '../art/vegetation/kit.js'
@@ -34,7 +34,11 @@ export default function VegLayer({ W }) {
     houses: W.HOUSES.map((n, i) => ({ n, wall: (x, z) => W.onHouse(i, x, z), own: i === 0 || !!W.catalog?.[i] /* the square's catalog cottages bring their own bushes */ })), solid: W.solid,
   }).map(set => {
     const items = set.items.filter(({ n }) => W.outsideHomeYard(n) && W.outsideMarket(n))
-    return { ...set, items: set.id === 'vegBush' || set.id === 'vegFlowerBush' ? thinWorldPlantings(items) : items }
+    const spaced = items.filter(({ n }) => {
+      const blend = villageBridgeBlend(n)
+      return !blend || Math.sin(n.x * 61 - n.y * 36) > blend * 1.55 - 1
+    })
+    return { ...set, items: set.id === 'vegBush' || set.id === 'vegFlowerBush' ? thinWorldPlantings(spaced) : spaced }
   }), [])
   const close = W.TOUCH ? 1 : 0 // phones: one detail step coarser everywhere (as the old lawn)
   return <>{sets.map(s => {

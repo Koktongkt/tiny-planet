@@ -3,7 +3,7 @@
 import './_dom-stub.mjs'
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { R, waterAt, seaDepth, onBridge, distToCurve, pathDir, height, around } from '../../src/world.js'
-import { HOUSES, VILLAGE, LAMPS, SPOTS, CATALOG_HOUSES, houseSpin, HB, onHouse } from '../../src/world/village.js'
+import { HOUSES, VILLAGE, B0, LAMPS, SPOTS, CATALOG_HOUSES, houseSpin, HB, onHouse } from '../../src/world/village.js'
 import { crossesMarketFence, SQUARE_C, SQUARE_R, SLOTS, SQUARE_LAMPS, PENDING, inSquare, squareEdge, studioSpot, slotPoint, slotCorners, slotColliders, onSlot, spot } from '../../src/world/square.js'
 import { yardGate } from '../../src/home/yard.js'
 import { CATALOG } from '../../src/props/kit.js'
@@ -89,7 +89,10 @@ test('the square\'s houses are the catalog houses, doors following the studio la
   for (const i of Object.keys(CATALOG_HOUSES)) {
     if (+i <= 2) {
       assert.equal(CATALOG_HOUSES[i], +i === 1 ? 'teal-flowerbox' : 'aframe-sage-laundry')
-      assert.equal(houseSpin(+i), +i * 1.3)
+      const centre = HOUSES[i]
+      assert.ok(centre.dot(B0.tan) * R < -B0.L / 2, 'cottage on village approach')
+      const door = onHouse(+i, 0, .45)
+      assert.ok(distToCurve(door, pathDir, 2400) * R < distToCurve(centre, pathDir, 2400) * R - .41, 'door faces pavement')
       continue
     }
     const p = HB(+i), door = new THREE.Vector3(0, 0, 1).applyQuaternion(p.q), want = S.find(([, s]) => s.style === CATALOG_HOUSES[i])[1].fwd
