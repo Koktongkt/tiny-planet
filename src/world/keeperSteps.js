@@ -1,7 +1,7 @@
 // The carved approach to Keeper's Peak. The steps are cut out of the shelf's slabs. Every cut is closed behind a
 // stack of smaller slabs in the shelf's own design (the slabs themselves are hollow shells), and where the cut is
 // deepest one more slab spans it as an arch she walks under. Along their sides the steps run in a continuous stone edging that slopes down into the
-// grass, set with half-buried stones and tufts, and they start from a landing stone in the turf.
+// grass, set with half-buried stones and the kit's plants, and they start from a landing stone in the turf.
 import * as THREE from 'three'
 import {R,height,waterAt} from '../world.js'
 import {datum,flights,stations,localPoint,trailNormal} from './keeperTrail.js'
@@ -155,34 +155,16 @@ function treadGeometry(){
   })
 }
 
-// A low, rounded stone sunk into the ground at map (x, z): an icosahedron jittered by its seed.
-function boulder(tri,x,z,size,seed,col){
-  const rng=mulberry32(seed),base=new THREE.IcosahedronGeometry(1,0),p=base.attributes.position
-  const ground=height(trailNormal(x,z))
-  const at=localPoint(x,z,ground,R),up=new THREE.Vector3(...localPoint(x,z,ground+1,R)).sub(new THREE.Vector3(...at)).normalize()
-  const side=new THREE.Vector3(1,0,0).projectOnPlane(up).normalize(),fwd=side.clone().cross(up)
-  const stretch=[1+.35*rng(),.62+.18*rng(),.85+.3*rng()],turn=rng()*Math.PI
-  const jitter=new Map()
-  const vertex=i=>{
-    const v=new THREE.Vector3().fromBufferAttribute(p,i),key=v.toArray().map(n=>n.toFixed(3)).join()
-    if(!jitter.has(key))jitter.set(key,.85+.3*rng())
-    v.multiplyScalar(jitter.get(key)).multiply(new THREE.Vector3(...stretch)).applyAxisAngle(new THREE.Vector3(0,1,0),turn)
-    v.y-=.38 // sink it
-    return new THREE.Vector3(...at).addScaledVector(side,v.x*size).addScaledVector(up,v.y*size).addScaledVector(fwd,v.z*size).toArray()
-  }
-  for(let i=0;i<p.count;i+=3){
-    const a=vertex(i),b=vertex(i+1),c=vertex(i+2)
-    const lift=(a[0]+b[0]+c[0])/3*up.x+(a[1]+b[1]+c[1])/3*up.y+(a[2]+b[2]+c[2])/3*up.z
-    tri(a,b,c,lift>new THREE.Vector3(...at).dot(up)+size*.25?'#95a56f':col)
-  }
-}
-
-// Everything around the treads: cut faces, the arch, the side edging and its stones; and the grass tufts.
-function edgeGeometry(top){
+// Everything around the treads: cut faces, the side edging and its stones in the slab design (in the court frame); and
+// where the kit's plants grow along it (map x, z, surface height, plant id, size, turn, tint), for KeeperCourt to draw.
+const VERGE_MIX=[['vegGrass',.62],['vegTallGrass',.2],['vegFlower',.12],['vegFern',.06]]
+const pickPlant=r=>{for(const [id,w] of VERGE_MIX){if(r<w)return id;r-=w}return 'vegGrass'}
+function edgeGeometry(top,toCourt){
   const ground=(x,z)=>height(trailNormal(x,z))
   const rockAt=(x,z)=>{const v=sample(top,x,z);return v===NONE?-9:v}
   const L=(x,z,h)=>localPoint(x,z,h,R)
-  const plants=[]
+  const plants=[],stones=[]
+  const plant=(x,z,h,rng,id=pickPlant(rng()))=>plants.push({x,z,h,id,s:.72+.4*rng(),yaw:rng()*Math.PI*2,b:rng()})
   const edges=stoneGeometry(tri=>{
     function quad(a,b,c,d,col){tri(a,b,c,col);tri(a,c,d,col)}
     flights.forEach((f,i)=>{
@@ -200,9 +182,12 @@ function edgeGeometry(top){
           const wet=waterAt(trailNormal(x(.42),z),-.02)
           const g=ground(x(.42),z),g2=ground(x(.2),z)
           const wob=.012*Math.sin(z*23+side)+.008*Math.sin(z*47)
-          return {z,x,lip,rocky:rock>.07,wet,
+          const midH=Math.max(g2+.02,THREE.MathUtils.lerp(lip,g,.42)+.03),footH=g-.035
+          // the surface of the edging's outer slope at distance d from the tread edge (for the plants on it)
+          const surface=d=>d<.2?THREE.MathUtils.lerp(lip-.012,midH,(d-.07)/.13):d<.42?THREE.MathUtils.lerp(midH,footH,(d-.2)/.22):ground(x(d),z)
+          return {z,x,lip,rocky:rock>.07,wet,surface,
             inner:L(x(.004),z,prev-.03),lipIn:L(x(.006),z,lip),lipOut:L(x(.07),z,lip-.012+wob),
-            mid:L(x(.2),z,Math.max(g2+.02,THREE.MathUtils.lerp(lip,g,.42)+.03)),foot:L(x(.42),z,g-.02),
+            mid:L(x(.2),z,midH),foot:L(x(.42),z,footH),
             // the cut face in bedding courses that step back into the rock, a mossy lip where it meets the slab
             wall:STRATA.map(([f,d],n)=>L(x(WALL+d*(1+.6*Math.sin(z*9+n*2.1+i))),z,THREE.MathUtils.lerp(lip,wallTop>lip+.03?wallTop:lip,f))),
             wallLip:L(x(WALL+.07),z,(wallTop>lip+.03?wallTop:lip)+.004)}
@@ -213,48 +198,48 @@ function edgeGeometry(top){
           const p=cols[k-1],q=cols[k],flip=side<0
           const Q=(a1,b1,c1,d1,colr)=>flip?quad(a1,d1,c1,b1,colr):quad(a1,b1,c1,d1,colr)
           Q(p.inner,q.inner,q.lipIn,p.lipIn,face) // the edging's inner face, down past the tread's side
-          Q(p.lipIn,q.lipIn,q.lipOut,p.lipOut,stone) // its top
+          const block=new THREE.Color(stone).multiplyScalar(.95+.09*Math.sin(i*5.3+k*2.7+side)) // each length its own stone
+          Q(p.lipIn,q.lipIn,q.lipOut,p.lipOut,block) // its top
           if(!(p.wet||q.wet)){
-            Q(p.lipOut,q.lipOut,q.mid,p.mid,'#9d9a8a') // the slope down into the grass, mossy at its foot
-            Q(p.mid,q.mid,q.foot,p.foot,'#8fa866')
+            Q(p.lipOut,q.lipOut,q.mid,p.mid,block.clone().multiplyScalar(.93)) // the slope down into the turf, its foot under the grass
+            Q(p.mid,q.mid,q.foot,p.foot,block.clone().multiplyScalar(.86))
           }
           if(p.rocky||q.rocky){
             for(let n=1;n<STRATA.length;n++)Q(p.wall[n-1],q.wall[n-1],q.wall[n],p.wall[n],COURSES[(n+i)%COURSES.length])
             Q(p.wall.at(-1),q.wall.at(-1),q.wallLip,p.wallLip,'#93a46e')
           }
         }
-        // stones and tufts along the open grass side, clear of the cut faces and the water
+        // half-sunk stones in the slab design and the kit's grass along the open side, clear of the cut faces and the water
         const open=cols.every(c=>!c.rocky&&!c.wet)
-        if(open&&i%2===(side>0?1:0)&&rng()<.8){
-          const t=.2+.6*rng(),c=col(t)
-          boulder(tri,c.x(.27+.06*rng()),c.z,.075+.05*rng(),900+i*31+side,'#9e9a8c')
+        if(!open)continue
+        if(i%2===(side>0?1:0)&&rng()<.75){
+          const t=.2+.6*rng(),c=col(t),d=.3+.08*rng(),x=c.x(d),g=ground(x,c.z),size=.09+.05*rng()
+          stones.push(slab(x,c.z,g-.05,axis(x,c.z,side),[size,size*(.7+.3*rng()),.07+.06*rng()],40+(i%4),12000+i*31+side,toCourt,0,true))
+          for(let n=0;n<3;n++){const u=rng()*Math.PI*2,px=x+Math.cos(u)*(size+.03),pz=c.z+Math.sin(u)*(size+.03);plant(px,pz,ground(px,pz),rng,rng()<.5?'vegFern':'vegTallGrass')}
         }
-        if(open)for(let n=0;n<3;n++){
-          const t=rng(),c=col(t)
-          plants.push([c.x(.40+.1*rng()),c.z,rng()])
+        // a dense fringe where the edging meets the turf, thinning out into the lawn
+        for(let n=0;n<11;n++){
+          const t=(n+rng())/11,c=col(t),d=.17+.27*rng()**.8
+          plant(c.x(d),c.z,c.surface(d),rng)
+        }
+        for(let n=0;n<3;n++){
+          const t=rng(),c=col(t),d=.45+.4*rng()
+          plant(c.x(d),c.z,ground(c.x(d),c.z),rng)
         }
       }
     })
   })
-  // tufts: a few bent blades each, where the edging meets the turf
-  const tufts=stoneGeometry(tri=>{
-    for(const [x,z,r] of plants){
-      const g=height(trailNormal(x,z)),base=new THREE.Vector3(...L(x,z,g-.01))
-      const up=new THREE.Vector3(...L(x,z,g+1)).sub(new THREE.Vector3(...L(x,z,g))).normalize()
-      const side=new THREE.Vector3(1,0,0).projectOnPlane(up).normalize(),fwd=side.clone().cross(up)
-      const blades=4+Math.floor(r*3)
-      for(let n=0;n<blades;n++){
-        const t=2*Math.PI*(n/blades+r),lean=.35+.3*((n*7+Math.floor(r*10))%5)/5,hgt=.07+.05*((n*3+Math.floor(r*13))%4)/4
-        const dir=side.clone().multiplyScalar(Math.cos(t)).addScaledVector(fwd,Math.sin(t))
-        const across=up.clone().cross(dir).multiplyScalar(.012)
-        const tip=base.clone().addScaledVector(up,hgt).addScaledVector(dir,hgt*lean)
-        tri(base.clone().sub(across).toArray(),base.clone().add(across).toArray(),tip.toArray(),n%2?'#86b453':'#9cc761')
-      }
-    }
-  })
-  return {edges,tufts}
+  // the landing stone's ring of grass
+  const s0=stations[0],rng=mulberry32(4471)
+  for(let n=0;n<14;n++){
+    const u=2*Math.PI*(n+rng()*.6)/14,r=1.06+.2*rng(),x=s0.x+Math.cos(u)*.48*r,z=s0.z+.36+Math.sin(u)*.38*r
+    plant(x,z,ground(x,z),rng)
+  }
+  return {edges:mergeGeometries([edges,...stones]),plants}
 }
 
+// out from the steps on this side at map (x, z)
+const axis=(x,z,side)=>trailNormal(x+side*.05,z).sub(trailNormal(x,z))
 // A slab in the shelf's design, standing on the planet at map (x, z) with its base at radial height base.
 // across: its local x (out from the steps); pitch: how far it leans down the flight; the result is in the court frame.
 function slab(x,z,base,across,size,i,seed,toCourt,pitch=0,grounded=true){
@@ -268,14 +253,13 @@ function slab(x,z,base,across,size,i,seed,toCourt,pitch=0,grounded=true){
 // steps climb between rock rather than past a sawn face.
 function dressing(top,toCourt){
   const parts=[],rockAt=(x,z)=>{const v=sample(top,x,z);return v===NONE?-9:v}
-  const axis=(x,z,side)=>trailNormal(x+side*.05,z).sub(trailNormal(x,z))
   let n=0
   flights.forEach(({a,b,h},i)=>{
     if(i%2)return // one stack every other step: each slab is broader than a tread
     for(const side of [-1,1]){
       const t=.5,z=THREE.MathUtils.lerp(a.z,b.z,t),cx=THREE.MathUtils.lerp(a.x,b.x,t),w=THREE.MathUtils.lerp(a.w,b.w,t)
       const rng=mulberry32(5003+i*61+side*7)
-      const width=.2+.07*rng(),depth=.27+.1*rng(),reach=w+width*1.15+.05
+      const width=.2+.07*rng(),depth=.27+.1*rng(),reach=w+width*.98+.035
       // as tall as the lowest of the shelf over its whole footprint: it tucks under the shelf's rim, never above it
       let shelf=Infinity
       for(const dx of [-1,-.5,0,.5,1,1.4])for(const dz of [-.6,0,.6])shelf=Math.min(shelf,rockAt(cx+side*(reach+dx*width),z+dz*depth))
@@ -292,9 +276,29 @@ function dressing(top,toCourt){
   // the arch: one slab across the deepest cut, resting on the stacks either side and pitched with the flight
   const span=flights.filter(inArch),up=span[0].a,dn=span.at(-1).b
   const zm=(up.z+dn.z)/2,xm=(up.x+dn.x)/2,hm=(up.h+dn.h)/2,wm=(up.w+dn.w)/2
-  const roof=rockAt(xm+wm+.3,zm)
-  const thick=Math.max(.28,roof-(hm+ARCH.clear)+.05),pitch=(dn.h-up.h)/(up.z-dn.z)
-  parts.push(slab(xm,zm,hm+ARCH.clear,axis(xm,zm,1),[wm+.42,Math.abs(up.z-dn.z)/2+.16,thick],27,9091,toCourt,pitch,false))
+  // its crown meets the shelf beside it: as high as the highest rock over its shoulders, so no sawn face shows above it
+  let roof=-Infinity
+  for(const dx of [.35,.5,.65,.8])for(const dz of [-.3,0,.3])roof=Math.max(roof,rockAt(xm+dx,zm+dz),rockAt(xm-dx,zm+dz))
+  const depth=Math.abs(up.z-dn.z)/2+.16
+  const thick=Math.max(.28,roof-(hm+ARCH.clear)+.03),pitch=(dn.h-up.h)/(up.z-dn.z)
+  parts.push(slab(xm,zm,hm+ARCH.clear,axis(xm,zm,1),[wm+.42,depth,thick],27,9091,toCourt,pitch,false))
+  // Where the arch's front meets the shelf, a capstone straddles the joint, half on the arch and half on the rim,
+  // so the arch's rounded end never leaves a notch of sawn face beside it. Only over a solid rim (not the hillside).
+  const crown=hm+ARCH.clear+thick
+  for(const side of [-1,1]){
+    const z=zm+depth-.14,x=xm+side*(wm+.06),rim=[]
+    for(const ox of [.2,.32,.45])for(const oz of [-.1,0,.1])rim.push(rockAt(x+side*ox,z+oz))
+    if(Math.min(...rim)<hm+ARCH.clear)continue
+    const top=Math.max(crown,...rim)+.05,base=Math.min(crown,...rim)-.16,rng=mulberry32(6107+side*31)
+    // the pier under it: the stack design, in courses from the step up to the arch, against the cut face
+    const foot=up.h-.06,courses=Math.max(2,Math.round((base+.04-foot)/.36))
+    for(let c=0;c<courses;c++){
+      const lo=foot+(base+.04-foot)*c/courses,hi=foot+(base+.04-foot)*(c+1)/courses+.035,width=.24-.015*c
+      const px=xm+side*(wm+width*.98+.04+.03*c)
+      parts.push(slab(px,z-.04+.04*rng(),lo,axis(px,z,side),[width,.24+.04*rng(),hi-lo],31+c,8900+side*13+c,toCourt))
+    }
+    parts.push(slab(x,z,base,axis(x,z,side),[.34+.04*rng(),.22+.03*rng(),top-base],29+(side>0?1:0),8800+side*17,toCourt,pitch*.6,false))
+  }
   return parts
 }
 
@@ -305,6 +309,6 @@ export function approachSteps(bed,toWorld) {
   const toCourt=toWorld.clone().invert()
   const rock=mergeGeometries([trimmed(bed),...dressing(top,toCourt)])
   const treads=treadGeometry()
-  const {edges,tufts}=edgeGeometry(top)
-  return {rock,treads,edges,tufts}
+  const {edges,plants}=edgeGeometry(top,toCourt)
+  return {rock,treads,edges,plants}
 }
