@@ -119,11 +119,10 @@ export function KeeperLantern(){
     {moss(.035,.33,.03,.04,.012,.032)}{moss(-.042,.322,-.02,.032,.01,.036,true)}{moss(.0,.012,.07,.03,.008,.016)}
   </group>
 }
-// A guardian fox (the studio concept): a big round head with cheek fluff, tall pointed ears, closed eyes, a slim
+// A guardian fox (the studio concept): a big round head, tall pointed ears, closed eyes, a slim
 // upright body with a pale chest and round front paws, and a full tail curled round its left side, on a three-step
 // plinth. Each one has worn a little differently. worn 0: the tip of one ear broken off flat, moss on the head and the
-// plinth's foot. worn 1: a chipped plinth corner and a hairline crack in its face, moss on the tail, the cheek
-// weathered darker, and the statue settled a little off true.
+// plinth's foot. worn 1: a chipped plinth corner and a hairline crack in its face, moss on the tail, and the statue settled a little off true.
 const DARK='#5b4f42', WORN='#c8bc9f', stub=new THREE.CylinderGeometry(.32,1,1,6)
 // carved marks (eyes, nose): no ink hull, which would double a thin line
 function Mark({geo,at,scale,rot,color}){
@@ -149,9 +148,8 @@ export function KeeperGuardian({worn=0}){
       {/* the tail, curled round the left side to the front */}
       <Solid geo={ball} at={[-.041,.026,-.008]} scale={[.03,.03,.042]} rot={[0,.35,0]} color={st}/>
       <Solid geo={ball} at={[-.03,.016,.03]} scale={[.019,.016,.02]} color={light}/>
-      {/* head: wide and round, cheek fluff, tall ears, closed eyes, a small nose */}
+      {/* head: wide and round, tall ears, closed eyes, a small nose */}
       <Solid geo={ball} at={[0,.124,.008]} scale={[.044,.037,.037]} color={st}/>
-      {[-1,1].map(s=><Solid key={'c'+s} geo={ball} at={[s*.031,.108,.012]} scale={[.02,.017,.018]} color={!a&&s>0?WORN:st}/>)}
       {[-1,1].map(s=>a&&s<0
         ?<Solid key={'r'+s} geo={stub} at={[s*.023,.162,.002]} scale={[.016,.034,.012]} rot={[0,0,-s*.18]} color={st}/>
         :<Solid key={'r'+s} geo={cone} at={[s*.023,.172,.002]} scale={[.016,.058,.012]} rot={[0,0,-s*.18]} color={st}/>)}
