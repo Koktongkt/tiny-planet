@@ -92,8 +92,9 @@ const roof6=new THREE.ConeGeometry(1,1,6).rotateY(Math.PI/6), ball=new THREE.Ico
 const cone=new THREE.ConeGeometry(1,1,6), tri3=new THREE.ConeGeometry(1,1,3), ring=new THREE.TorusGeometry(1,.18,5,14)
 const LIME='#d8cdb3', LIME_DARK='#c4b99f', LIME_LIGHT='#e9dfc8', LIME_SHADE='#b8ad93', MOSS='#93a86a', MOSS_DEEP='#7f9658'
 // the lanterns' paper windows: dark by day, a warm glow from dusk (KeeperCourt sets the amount each frame)
-export const lanternGlow=new THREE.MeshBasicMaterial({color:'#5a4a38',side:THREE.DoubleSide})
-const GLOW_DAY=new THREE.Color('#6b5a44'),GLOW_NIGHT=new THREE.Color('#ffd98a')
+// unlit and untoned at night, as the market's lit lanterns ('#ffd496' paper glow)
+export const lanternGlow=new THREE.MeshBasicMaterial({color:'#5a4a38',side:THREE.DoubleSide,toneMapped:false})
+const GLOW_DAY=new THREE.Color('#6b5a44'),GLOW_NIGHT=new THREE.Color('#ffd496')
 export function setLanternGlow(amount){lanternGlow.color.lerpColors(GLOW_DAY,GLOW_NIGHT,amount)}
 const disc=new THREE.CircleGeometry(1,18), pane=new THREE.PlaneGeometry(1,1)
 function moss(x,y,z,sx,sy,sz,deep){return <Solid geo={ball} at={[x,y,z]} scale={[sx,sy,sz]} color={deep?MOSS_DEEP:MOSS}/>}

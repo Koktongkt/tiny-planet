@@ -50,7 +50,7 @@ const radial = (stops) => canvas(128, (x, n) => { const g = x.createRadialGradie
 // grounding: a soft warm contact shadow under every prop
 export const SHADOW = new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(90,50,40,.42)'], [0.55, 'rgba(90,50,40,.24)'], [1, 'rgba(90,50,40,0)']]), transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 })
 // warm halo billboard around lamps / fire (additive)
-const HALO_TEX = radial([[0, 'rgba(255,255,255,.9)'], [0.25, 'rgba(255,255,255,.35)'], [1, 'rgba(255,255,255,0)']])
+export const HALO_TEX = radial([[0, 'rgba(255,255,255,.9)'], [0.25, 'rgba(255,255,255,.35)'], [1, 'rgba(255,255,255,0)']])
 const haloMats = new Map()
 function flicker() { const t = performance.now() / 1000, k = 1 + Math.sin(t * 7.3 + this.id) * 0.06 + Math.sin(t * 13.1) * 0.04; this.scale.setScalar(this.userData.r * 2 * k) }
 const haloMat = (c) => { if (!haloMats.has(c)) haloMats.set(c, new THREE.SpriteMaterial({ map: HALO_TEX, color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0.55 })); return haloMats.get(c) }

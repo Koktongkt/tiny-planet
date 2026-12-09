@@ -1,7 +1,7 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { toon } from './common.jsx'
-import { mkOutline, PAL } from './props/kit.js'
+import { mkOutline, PAL, HALO_TEX } from './props/kit.js'
 import { courtShelf,SHRINE_AT,GATE_AT,RUINS_AT,LANTERNS_AT,GUARDIANS_AT,OFFERING_AT,PATH_STONES } from './world/keeperShelf.js'
 import { rockWaterline } from './world/keeperWaterline.js'
 import { stoneGeometry } from './world/keeperStone.js'
@@ -140,8 +140,18 @@ function KeeperMist({floorY}){
     u.uCol.value.copy(day).lerp(night,T.night*.8).lerp(dusk,T.dusk*.7)})
   return <points geometry={geo} material={mat} frustumCulled={false} renderOrder={3}/>
 }
-// The lanterns light from dusk to morning (as the market's).
-function useLanternGlow(){useFrame(()=>setLanternGlow(THREE.MathUtils.smoothstep(T.night+.8*T.dusk,.35,.93)))}
+// The lanterns light from dusk to morning, lit as the market's paper lanterns are: the glowing windows, a soft warm
+// halo round the firebox (the kit's additive halo) and a warm point light that pools on the stone round its foot.
+const lanternStrength=()=>THREE.MathUtils.smoothstep(T.night+.8*T.dusk,.35,.93)
+const lanternHalo=new THREE.SpriteMaterial({map:HALO_TEX,color:'#ffbd79',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,opacity:0})
+const FIREBOX_Y=.264
+function useLanternGlow(){useFrame(()=>{const a=lanternStrength();setLanternGlow(a);lanternHalo.opacity=.55*a})}
+function LanternLight(){
+  const light=useRef()
+  useFrame(()=>{const a=lanternStrength();light.current.intensity=.46*a;light.current.visible=a>.002})
+  return <><sprite material={lanternHalo} position={[0,FIREBOX_Y,0]} scale={.3} renderOrder={5}/>
+    <pointLight ref={light} color="#ffbd83" intensity={0} distance={1.47} decay={2} position={[0,FIREBOX_Y,.17]}/></>
+}
 export function KeeperCourt(){
   const {bed,steps,plants,ink:stepInk,origin,q,floorY}=courtShelf()
   const floor=useMemo(()=>carvedFloor(floorY),[floorY]),stones=useMemo(()=>pathStones(floorY),[floorY])
@@ -154,7 +164,7 @@ export function KeeperCourt(){
     <group position={[SHRINE_AT[0],floorY(SHRINE_AT[0],SHRINE_AT[1])-.009,SHRINE_AT[1]]} rotation={[0,SHRINE_AT[2],0]} scale={SHRINE_AT[3]}><KeeperShrine/></group>
     <group position={[GATE_AT[0],floorY(GATE_AT[0],GATE_AT[1])-.01,GATE_AT[1]]} rotation={[0,GATE_AT[2],0]} scale={GATE_AT[3]}><KeeperGate/></group>
     <mesh geometry={stones} material={stone} userData={CAST_ONLY}/><mesh geometry={stones} material={ink}/>
-    {LANTERNS_AT.map(([x,z,a])=><group key={'l'+x} position={on(x,z)} rotation={[0,a,0]} scale={1.3}><KeeperLantern/></group>)}
+    {LANTERNS_AT.map(([x,z,a])=><group key={'l'+x} position={on(x,z)} rotation={[0,a,0]} scale={1.3}><KeeperLantern/><LanternLight/></group>)}
     {GUARDIANS_AT.map(([x,z,a],i)=><group key={'g'+x} position={on(x,z)} rotation={[0,a,0]} scale={1.3}><KeeperGuardian worn={i}/></group>)}
     <group position={on(...OFFERING_AT)} scale={1.3}><KeeperOffering/></group>
     <KeeperMotes floorY={floorY}/><KeeperMist floorY={floorY}/>
