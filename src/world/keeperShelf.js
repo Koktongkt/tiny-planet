@@ -12,8 +12,13 @@ import { approachSteps } from './keeperSteps.js'
 
 // Court furniture in the shelf's frame: [x, z, yaw, scale, collision radius]
 export const SHRINE_AT=[0,-.20,0,1.32,.30]
-export const GATE_AT=[-.20,.86,-.17,1.95]
+export const GATE_AT=[0,.86,0,2.5] // on the shrine's axis, facing the same way, over the top of the stairs
 export const GATE_POST=.178 // each post's offset across the gate, before the gate's scale
+// The draft court dressing (KeeperAssets.jsx): [x, z, yaw]
+export const LANTERNS_AT=[[-.91,.02,Math.PI/2],[.92,.02,-Math.PI/2]] // between the ruins down each side, facing in across the court
+export const GUARDIANS_AT=[[-.43,.13,0],[.43,.13,0]] // facing out toward the gate, the same way as the shrine
+export const OFFERING_AT=[0,.19]
+export const PATH_STONES=[[0,.97],[.02,.82],[-.01,.28]]
 export const RUINS_AT=[[-.90,-.68,.5],[.92,-.66,-.7],[-.91,.72,1.9],[.93,.69,-1.4]]
 let shelf
 export function courtShelf(){

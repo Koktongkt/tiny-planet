@@ -14,7 +14,9 @@ export const COURT_RAISE=.12
 const controls=[
   [8.15,-2.50,.59],[7.45,-2.48,.65],[6.65,-2.43,.73],[5.78,-2.29,.89],
   [5.12,-2.06,1.07],[4.48,-1.77,1.25],[3.88,-1.24,1.44],
-  [3.05,-1.03,1.57],[2.45,-.79,1.67+COURT_RAISE*.25],[1.85,-.76,1.76+COURT_RAISE*.5],[1.39,-.69,1.83+COURT_RAISE*.75],[1.01,-.22,1.91+COURT_RAISE]
+  [3.05,-1.03,1.57],[2.45,-.79,1.67+COURT_RAISE*.25],[1.85,-.76,1.76+COURT_RAISE*.5],[1.47,-.48,1.82+COURT_RAISE*.7],
+  // the top flight turns onto the shrine's axis and climbs straight through the gate
+  [1.22,-.10,1.87+COURT_RAISE*.85],[.98,0,1.91+COURT_RAISE]
 ]
 export const stations=[]
 for(let i=1;i<controls.length;i++){
