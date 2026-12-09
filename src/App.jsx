@@ -1,5 +1,5 @@
-import {keeperWalkHeight} from './world.js'
-import { outsideKeeperRocks } from './world/keeperLayout.js'
+import { outsideKeeperRocks, summit as KEEPER_SUMMIT } from './world/keeperLayout.js'
+import { besideTrail as besideKeeperTrail } from './world/keeperTrail.js'
 import {farmRoute} from './npc/farmRoute.js'
 import {crossesHut, hutNormal, hutSeatTop} from './world/farmHut.js'
 import { applyTo as applyWeather } from './systems/weather.js'
@@ -226,7 +226,11 @@ function LegacyGround() {
 const PathLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Path }))), StreamLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Stream })))
 const RiverStonesLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.RiverStones })))
 
-const floorLift = (n) => bridgeLift(n) + ropeLift(n)
+// Keeper's Peak: the rock she stands on and the faces she cannot climb (world/keeperFloor.js, fetched near the peak)
+let KF = null, kfLoading = false
+const nearKeeper = (n) => !OLD_WORLD && KEEPER_SUMMIT.dot(n) > .76
+function loadKeeperFloor() { if (KF || kfLoading || OLD_WORLD) return; kfLoading = true; import('./world/keeperFloor.js').then(m => { m.keeperGrid(); COLLIDERS.push(...m.keeperColliders()); KF = m }) }
+const floorLift = (n) => bridgeLift(n) + ropeLift(n) + (KF ? KF.keeperLift(n) : 0)
 
 const DM = { plank: paint(toon('#b07a4f'), 0.18, true, 12), rail: toon('#8a5a3c'), cloth: ['#ffffff', '#f59ab0', '#8fc3e8', '#ffd36e'].map(c => toon(c, { side: THREE.DoubleSide })), rope: toon('#e8dcc0'), red: toon('#d9534f'), soil: paint(toon('#8a6248'), 0.2, true, 14), cabbage: toon('#8fcf6a'), carrot: toon('#ef8a3c'), fence: toon('#f3e6cc'), stone: paint(toon('#c9c0b2'), 0.15, true, 15), moss: toon('#7fae5f'), cat: toon('#f2a65a'), catW: toon('#fff4e6'), dark: toon('#3a2e2a'), sign: toon('#ffd36e'), curtains: ['#f59ab0', '#8fc3e8', '#fff1c9', '#b8e0a8'].map(c => toon(c)), smoke: toon('#f4f1ee', { transparent: true, opacity: 0.85 }), wing: ['#ffd36e', '#ffffff', '#f59ab0', '#a8d8ff'].map(c => toon(c, { side: THREE.DoubleSide })) }
 
@@ -388,6 +392,10 @@ const WILD = TREES_OLD ? null : (() => {
   const landing = FARM_TRAIL.at(-1)
   const ridgeHut = around(zc('terraces'),Math.atan(ZONES.terraces.r*Math.hypot(landing.x,landing.y)),Math.atan2(landing.y,landing.x))
   const outsideFarm = ({n}) => OLD_WORLD || (n.angleTo(farmEntrance)*R > 1.08 && n.angleTo(millYard)*R > .72 && n.angleTo(ridgeHut)*R > 1.22 && !nearHutTrail(n, .42)) // .42: a crown's reach clear of the hut trail
+  for (const tree of wild) { // trees on the carved approach to Keeper's Peak step aside onto the hillside
+    const moved = besideKeeperTrail(tree.n, .6)
+    if (moved !== tree.n && !busy(moved) && !underWater(moved)) tree.n.copy(moved)
+  }
   const farmTrees = wild.filter(tree => outsideFarm(tree) && outsideKeeperRocks(tree.n))
   for (const tree of farmTrees) {
     if (!villageBridgeBlend(tree.n) || distToCurve(tree.n, pathDir, 600) * R > .68) continue
@@ -855,6 +863,11 @@ function stepPlayer(dt) {
   if (!OLD_WORLD && (crossesHut(_prevN,P.n,PLAYER_RADIUS) || crossesMarketFence(_prevN,P.n))) { P.n.copy(_prevN); P.target=null }
   if (resolveFence(_prevN, P.n, HOME.gatePassable, PLAYER_RADIUS) && P.target) P.target = null
   if (!NOWATER && entersWater(_prevN,P.n)) { P.n.copy(_prevN); P.target=null; P.move=0; P.gs=0 }
+  if (!KF && !OLD_WORLD && KEEPER_SUMMIT.dot(P.n) > .6) loadKeeperFloor() // fetch and bake on the way up, before it is needed
+  if (nearKeeper(P.n)) { // the peak's rock faces: slide along them; only the carved steps climb to the shrine
+    if (!KF) { loadKeeperFloor(); if (KEEPER_SUMMIT.dot(P.n) > KEEPER_SUMMIT.dot(_prevN)) P.n.copy(_prevN) }
+    else if (KF.keeperBlocked(_prevN, P.n, P.h)) { const s = KF.keeperSlide(_prevN, P.n, P.h); if (s) P.n.copy(s); else { P.n.copy(_prevN); P.target = null } }
+  }
   P.moveTrolley?.(P,_prevN)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()
   const fl = floorLift(P.n); P.vy -= 7 * dt; P.h += P.vy * dt; if (P.h < fl) { if (fl - P.h < 0.12 || P.vy < 0) { P.h = fl; P.vy = 0 } } // gravity toward planet centre
@@ -900,7 +913,7 @@ function Traveller() {
     const side = _wx.crossVectors(P.n, P.face)
     ref.current.quaternion.setFromRotationMatrix(_wm.makeBasis(side, P.n, P.face))
     const rootHeight = P.marketSeat ? MARKET_SEATED_ROOT : .005 + P.h
-    ref.current.position.copy(P.n).multiplyScalar(R + keeperWalkHeight(P.n) + rootHeight)
+    ref.current.position.copy(P.n).multiplyScalar(R + height(P.n) + rootHeight)
     if (P.marketSeat) ref.current.position.addScaledVector(P.fwd, MARKET_SEATED_FORWARD)
     }
     PST.seatSurface = P.marketSeat && !HOME.inside && !HOME.alt
