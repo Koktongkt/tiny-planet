@@ -18,6 +18,22 @@ const WALL=.02 // the cut faces stand this far out from the tread edges (the tri
 // Bedding courses up a cut face: [fraction of its height, how far that course steps back into the rock]
 const STRATA=[[0,0],[.18,.012],[.2,.03],[.46,.018],[.49,.042],[.74,.025],[.77,.05],[1,.04]]
 const COURSES=['#a19d90','#a8a497','#9a968a','#a4a093']
+// Ink lines along the stone's crisp edges (tread noses, the edging's rims), as the slabs' outlines read: a thin crossed
+// ribbon along a polyline in the court frame, drawn in the outline colour. Collected per build by approachSteps.
+let INK=[]
+const INK_R=.005
+function inkLine(points){
+  const P=points.map(p=>new THREE.Vector3(...p))
+  for(let n=1;n<P.length;n++){
+    const a=P[n-1],b=P[n],up=a.clone().add(b).multiplyScalar(.5).setY((a.y+b.y)/2+datum).normalize()
+    const side=up.clone().cross(b.clone().sub(a)).normalize()
+    const lift=up.clone().multiplyScalar(INK_R*.6)
+    for(const off of [up.clone().multiplyScalar(INK_R),side.clone().multiplyScalar(INK_R)]){
+      const a0=a.clone().add(lift).sub(off),a1=a.clone().add(lift).add(off),b0=b.clone().add(lift).sub(off),b1=b.clone().add(lift).add(off)
+      INK.push(...a0.toArray(),...b0.toArray(),...b1.toArray(),...a0.toArray(),...b1.toArray(),...a1.toArray())
+    }
+  }
+}
 
 function split(poly, distance) {
   const inside=[],outside=[]
@@ -80,11 +96,11 @@ function treadGeometry(){
   return stoneGeometry(tri=>{
     function quad(a,b,c,d,col){tri(a,b,c,col);tri(a,c,d,col)}
     flights.forEach(({a,b,h},i)=>{
-      const rows=[],rng=mulberry32(87+i*7919),hasMoss=rng()<.34
-      const middle=(rng()-.5)*.45, depth=.35+.32*rng(), tilt=(rng()-.5)*.36
-      const phase=rng()*Math.PI*2, reach=.71+.19*rng()
-      const moss=['#96a773','#8f9f70','#a1ad79'][i%3]
+      const rows=[],rng=mulberry32(87+i*7919),hasMoss=rng()<.55
+      const corner=rng()<.5?-1:1, both=rng()<.25, phase=rng()*Math.PI*2, amount=1+.25*rng()
+      const moss=['#8fa468','#899e64','#97a96d'][i%3]
       const rock=['#aaa69a','#a39f92','#afa799'][i%3]
+      const fringe='#'+new THREE.Color(rock).lerp(new THREE.Color(moss),.45).getHexString() // the thin, sun-dried edge of a patch
       // Round the worn nose down into the tread below.
       for(let j=0;j<=12;j++){
         const u=j/6-1, margin=Math.abs(u)
@@ -97,29 +113,37 @@ function treadGeometry(){
           return localPoint(x,z,h+d+.007*margin-.006*(1-margin*margin),R)
         }))
       }
-      // Clip the colour boundary on the tread itself so the patches lie flush
-      // with the cut stone. Leave bare stone around every patch.
+      // Moss grows where feet don't wear it: in a back corner against the next riser and creeping along that side, with
+      // a softer fringe round it. Clipped on the tread itself so it lies flush with the cut stone.
       function coverage(u,v){
-        const x=(u-middle)/reach
-        const seam=depth+tilt*x+.055*Math.sin(x*5+phase)
-        const width=.14*(1-x*x)+.055*Math.sin(x*7+phase)+.022*Math.cos(x*16-phase)
-        return width-Math.abs(v-seam)
+        const back=(v-.6)/.38,side=c=>(c*u-.5)/.5
+        const reachOf=c=>Math.max(back*.55+side(c)*.6,side(c)*.75-.18,back*.42-.22)
+        const grow=Math.max(reachOf(corner),both?reachOf(-corner)-.12:-1)
+        const noise=.08*Math.sin(u*9+phase)+.06*Math.sin(v*13+u*4+phase)+.035*Math.cos(u*21-v*9+phase)
+        return (grow+noise)*amount-.4
       }
-      function paintTriangle(points,levels){
-        const bare=[],green=[]
-        for(let n=0;n<3;n++){
-          const m=(n+1)%3,d=levels[n],e=levels[m]
-          ;(d>0?green:bare).push(points[n])
+      // split a polygon (with its levels) at a level threshold
+      function clip(points,levels,th){
+        const above=[],below=[]
+        for(let n=0;n<points.length;n++){
+          const m=(n+1)%points.length,d=levels[n]-th,e=levels[m]-th
+          ;(d>0?above:below).push([points[n],levels[n]])
           if((d>0)!==(e>0)){
-            const boundary=points[n].map((v,k)=>THREE.MathUtils.lerp(v,points[m][k],d/(d-e)))
-            bare.push(boundary);green.push(boundary)
+            const t=d/(d-e),pt=points[n].map((v,k)=>THREE.MathUtils.lerp(v,points[m][k],t))
+            above.push([pt,th]);below.push([pt,th])
           }
         }
-        for(const [polygon,color] of [[bare,rock],[green,moss]]){
-          for(let n=2;n<polygon.length;n++)tri(polygon[0],polygon[n-1],polygon[n],color)
+        return [above,below]
+      }
+      function paintTriangle(points,levels){
+        const [green,bare]=clip(points,levels,0)
+        const [core,edge]=green.length>=3?clip(green.map(p=>p[0]),green.map(p=>p[1]),.07):[[],[]]
+        for(const [polygon,color] of [[bare,rock],[edge,fringe],[core,moss]]){
+          for(let n=2;n<polygon.length;n++)tri(polygon[0][0],polygon[n-1][0],polygon[n][0],color)
         }
       }
       const depths=[-.005,.028,.091,.48,.98,1.045]
+      inkLine(rows.map(r=>r[1])) // the worn nose's front edge
       for(let j=0;j<12;j++)for(let k=1;k<rows[j].length;k++){
         if(!hasMoss || (k!==3 && k!==4)){
           quad(rows[j][k-1],rows[j][k],rows[j+1][k],rows[j+1][k-1],k===1?'#8c887a':rock)
@@ -157,7 +181,7 @@ function treadGeometry(){
 
 // Everything around the treads: cut faces, the side edging and its stones in the slab design (in the court frame); and
 // where the kit's plants grow along it (map x, z, surface height, plant id, size, turn, tint), for KeeperCourt to draw.
-const VERGE_MIX=[['vegGrass',.62],['vegTallGrass',.2],['vegFlower',.12],['vegFern',.06]]
+const VERGE_MIX=[['vegGrass',.66],['vegTallGrass',.2],['vegFlower',.05],['vegFern',.09]]
 const pickPlant=r=>{for(const [id,w] of VERGE_MIX){if(r<w)return id;r-=w}return 'vegGrass'}
 function edgeGeometry(top,toCourt){
   const ground=(x,z)=>height(trailNormal(x,z))
@@ -194,6 +218,7 @@ function edgeGeometry(top,toCourt){
         }
         const cols=T.map(col)
         const stone=['#a6a292','#a29e90','#aaa596'][i%3],face=['#928e82','#8c887c','#979387'][i%3]
+        inkLine(cols.map(c=>c.lipIn));if(!cols.some(c=>c.wet))inkLine(cols.map(c=>c.lipOut))
         for(let k=1;k<cols.length;k++){
           const p=cols[k-1],q=cols[k],flip=side<0
           const Q=(a1,b1,c1,d1,colr)=>flip?quad(a1,d1,c1,b1,colr):quad(a1,b1,c1,d1,colr)
@@ -215,14 +240,15 @@ function edgeGeometry(top,toCourt){
         if(i%2===(side>0?1:0)&&rng()<.75){
           const t=.2+.6*rng(),c=col(t),d=.3+.08*rng(),x=c.x(d),g=ground(x,c.z),size=.09+.05*rng()
           stones.push(slab(x,c.z,g-.05,axis(x,c.z,side),[size,size*(.7+.3*rng()),.07+.06*rng()],40+(i%4),12000+i*31+side,toCourt,0,true))
-          for(let n=0;n<3;n++){const u=rng()*Math.PI*2,px=x+Math.cos(u)*(size+.03),pz=c.z+Math.sin(u)*(size+.03);plant(px,pz,ground(px,pz),rng,rng()<.5?'vegFern':'vegTallGrass')}
+          for(let n=0;n<2;n++){const u=rng()*Math.PI*2,px=x+Math.cos(u)*(size+.03),pz=c.z+Math.sin(u)*(size+.03);plant(px,pz,ground(px,pz),rng,rng()<.5?'vegFern':'vegTallGrass')}
         }
         // a dense fringe where the edging meets the turf, thinning out into the lawn
-        for(let n=0;n<11;n++){
-          const t=(n+rng())/11,c=col(t),d=.17+.27*rng()**.8
+        for(let n=0;n<4;n++){
+          if(rng()<.3)continue // gaps of bare turf
+          const t=(n+rng())/4,c=col(t),d=.17+.27*rng()**.8
           plant(c.x(d),c.z,c.surface(d),rng)
         }
-        for(let n=0;n<3;n++){
+        if(rng()<.4){
           const t=rng(),c=col(t),d=.45+.4*rng()
           plant(c.x(d),c.z,ground(c.x(d),c.z),rng)
         }
@@ -231,8 +257,8 @@ function edgeGeometry(top,toCourt){
   })
   // the landing stone's ring of grass
   const s0=stations[0],rng=mulberry32(4471)
-  for(let n=0;n<14;n++){
-    const u=2*Math.PI*(n+rng()*.6)/14,r=1.06+.2*rng(),x=s0.x+Math.cos(u)*.48*r,z=s0.z+.36+Math.sin(u)*.38*r
+  for(let n=0;n<7;n++){
+    const u=2*Math.PI*(n+rng()*.6)/7,r=1.06+.2*rng(),x=s0.x+Math.cos(u)*.48*r,z=s0.z+.36+Math.sin(u)*.38*r
     plant(x,z,ground(x,z),rng)
   }
   return {edges:mergeGeometries([edges,...stones]),plants}
@@ -304,11 +330,13 @@ function dressing(top,toCourt){
 
 // bed: the shelf's merged slabs in the court frame; toWorld places that frame on the planet.
 export function approachSteps(bed,toWorld) {
+  INK=[]
   const top=newGrid() // the uncut slabs' surface, for the height of every cut face
   rasterise(top,bed,toWorld)
   const toCourt=toWorld.clone().invert()
   const rock=mergeGeometries([trimmed(bed),...dressing(top,toCourt)])
   const treads=treadGeometry()
   const {edges,plants}=edgeGeometry(top,toCourt)
-  return {rock,treads,edges,plants}
+  const ink=new THREE.BufferGeometry();ink.setAttribute('position',new THREE.Float32BufferAttribute(INK,3))
+  return {rock,treads,edges,plants,ink}
 }

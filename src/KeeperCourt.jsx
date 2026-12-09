@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react'
 import * as THREE from 'three'
 import { toon } from './common.jsx'
-import { mkOutline } from './props/kit.js'
+import { mkOutline, PAL } from './props/kit.js'
 import { courtShelf,SHRINE_AT,GATE_AT,RUINS_AT } from './world/keeperShelf.js'
 import { rockWaterline } from './world/keeperWaterline.js'
 import { stoneGeometry } from './world/keeperStone.js'
@@ -13,6 +13,7 @@ import { plantGeo, plantMaterial, plantOutline, PLANT_KIND, PLANT_PALETTE } from
 import { VARIANTS, SWAY } from './world/vegLayer.js'
 
 const CAST_ONLY={castOnly:true}
+const inkLines=new THREE.MeshBasicMaterial({color:PAL.ink,side:THREE.DoubleSide})
 const stone=toon('#ffffff',{vertexColors:true,side:THREE.DoubleSide}),ink=mkOutline()
 // Each row follows the two wave crests. The dark bevel is below the floor.
 function carvedFloor(floorY){
@@ -58,12 +59,12 @@ function KeeperVerge({plants}){
   })}</>
 }
 export function KeeperCourt(){
-  const {bed,steps,plants,origin,q,floorY}=courtShelf()
+  const {bed,steps,plants,ink:stepInk,origin,q,floorY}=courtShelf()
   const floor=useMemo(()=>carvedFloor(floorY),[floorY])
   return <><KeeperVerge plants={plants}/><group position={origin} quaternion={q}>
     {/* castOnly, as the waterfall rocks: sampling their own sun shadow left blocky patches that crawled across the facets */}
     <mesh geometry={bed} material={stone} userData={CAST_ONLY}/><mesh geometry={bed} material={ink}/>
-    <mesh geometry={steps} material={stone} userData={CAST_ONLY}/><mesh geometry={floor} material={stone} userData={CAST_ONLY}/>
+    <mesh geometry={steps} material={stone} userData={CAST_ONLY}/><mesh geometry={steps} material={ink}/><mesh geometry={stepInk} material={inkLines}/><mesh geometry={floor} material={stone} userData={CAST_ONLY}/>
     <group position={[SHRINE_AT[0],floorY(SHRINE_AT[0],SHRINE_AT[1])-.009,SHRINE_AT[1]]} scale={SHRINE_AT[3]}><KeeperShrine/></group>
     <group position={[GATE_AT[0],floorY(GATE_AT[0],GATE_AT[1])-.01,GATE_AT[1]]} rotation={[0,GATE_AT[2],0]} scale={GATE_AT[3]}><KeeperGate/></group>
     {RUINS_AT.map(([x,z,a])=>
