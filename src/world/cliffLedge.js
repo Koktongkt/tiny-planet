@@ -1,7 +1,9 @@
 import * as THREE from 'three'
 import { R, naturalHeight as height } from '../world.js'
 
-export function ledge([x,y,z,w,d,h],i,rng,origin,q,bankSlope=0){
+// grounded: the base ring reaches down to the terrain. A slab spanning a gap (the arch over the Keeper's
+// steps) floats instead, with a closed underside.
+export function ledge([x,y,z,w,d,h],i,rng,origin,q,bankSlope=0,grounded=true){
   const pos=[],colors=[],stone=new THREE.Color(['#ada99d','#918f86','#b5a997','#9e9b91'][i%4])
   const moss=new THREE.Color(['#96b75d','#87ac54','#a2bb60'][i%3])
   const sides=8,phase=rng()*.35
@@ -15,7 +17,7 @@ export function ledge([x,y,z,w,d,h],i,rng,origin,q,bankSlope=0){
     const bedding=k>=2 && k<=4,r=radius+(bedding?.05*j:0)
     return [x+w*(r*u+.12*e),y+h*(e+j*(bedding?.14:.09)+u*(bedding?tilt:.045*e)),z+d*(v*r+.035*e)]
   }))
-  for(const corner of rings[0]){
+  if(grounded)for(const corner of rings[0]){
     const point=new THREE.Vector3(...corner).applyQuaternion(q).add(origin)
     const gap=Math.max(0,point.length()-R-height(point.normalize())+.16)
     corner[1]-=bankSlope ? Math.min(gap,.06) : gap
@@ -57,6 +59,10 @@ export function ledge([x,y,z,w,d,h],i,rng,origin,q,bankSlope=0){
     const shade=[0,.72,.90,.64,.81,.99,1.04,1.08,.96][k]
     const col=stone.clone().multiplyScalar(shade*(.94+.10*rng()))
     face(lower[j],upper[j],upper[l],col);face(lower[j],upper[l],lower[l],col.clone().multiplyScalar(.95+.06*rng()))
+  }
+  if(!grounded){
+    const under=new THREE.Color('#8a867b')
+    for(let j=0;j<sides;j++)tri(rings[0][(j+1)%sides],[x,y,z],rings[0][j],under)
   }
   const cap=rings.at(-1),capFace=i===12?tri:mossFace
   for(let j=0;j<sides;j++)capFace(cap[j],[x+.12*w,y+h*1.01,z],cap[(j+1)%sides],stone)
