@@ -73,21 +73,24 @@ function corridorNear(z){
 // A slab the steps run right through is rebuilt whole on either side of them: each piece is a complete slab of
 // its own (rounded rim all round), turned along the steps and set just clear of the cut, at the old slab's level,
 // so the walls stand under its rim. Pieces are marked whole, and nothing draws them back or trims them.
+const OVER=.18
 export function wholeSlabs(parts,meta,build){
   const out=[]
   const toMap=(x,y,z)=>{const s=datum/(y+datum);return [x*s,z*s]}
-  const mid=z=>{const c=corridor(z);return c&&(c.l+c.r)/2}
+  // the cut carried on past either end of the steps, to sort a slab they end inside into its two sides
+  const ends=[flights[0].a.z,flights.at(-1).b.z]
+  const along=z=>corridor(Math.min(ends[0],Math.max(ends[1],z)))
+  const mid=z=>{const c=along(z);return (c.l+c.r)/2}
   parts.forEach((g,i)=>{
     const m=meta[i],p=g.attributes.position,pts=[]
-    let inside=0,beyond=0
+    let inside=0
     for(let k=0;k<p.count;k++){
       const [x,z]=toMap(p.getX(k),p.getY(k),p.getZ(k)),c=corridor(z)
-      if(!c){beyond++;continue}
-      if(x>c.l&&x<c.r)inside++
-      pts.push([x,z,c])
+      if(c&&x>c.l&&x<c.r)inside++
+      pts.push([x,z,along(z)])
     }
-    // only the bank slabs the steps pass right along (not the court's front, where they end)
-    if(!m?.bank||!inside||beyond>p.count*.15){out.push(g);return}
+    // every slab the steps cut into but the court itself, which they climb onto
+    if(!m||m.i===0||!inside){out.push(g);return}
     const pieces=[]
     for(const side of [-1,1]){
       const own=pts.filter(([x,,c])=>side*(x-(side>0?c.r:c.l))>0)
@@ -96,7 +99,7 @@ export function wholeSlabs(parts,meta,build){
       // a long side is laid as a few overlapping slabs, each following its own reach of the steps
       const n=Math.max(1,Math.round((Z1-Z0)/1.1)),step=(Z1-Z0)/n
       for(let k=0;k<n;k++){
-        const z0=Z0+k*step-(k?.18:0),z1=Z0+(k+1)*step+(k<n-1?.18:0)
+        const z0=Z0+k*step-(k?OVER:0),z1=Z0+(k+1)*step+(k<n-1?OVER:0)
         const part=own.filter(q=>q[1]>=z0&&q[1]<=z1)
         if(part.length<12)continue
         const piece=fit(part,side,z0,z1,m,i*4+k)
@@ -112,11 +115,13 @@ export function wholeSlabs(parts,meta,build){
     const U=([x,z])=>x*ax+z*az,T=([x,z])=>x*dx+z*dz
     const outward=side*ax>0 // the far side of the piece lies at larger U
     let edgeU=outward?-Infinity:Infinity
-    for(let z=z0;z<=z1+1e-6;z+=.05){const c=corridor(z);if(!c)continue;const e=U([side>0?c.r:c.l,z]);edgeU=outward?Math.max(edgeU,e):Math.min(edgeU,e)}
+    for(let z=z0;z<=z1+1e-6;z+=.05){const c=along(z);const e=U([side>0?c.r:c.l,z]);edgeU=outward?Math.max(edgeU,e):Math.min(edgeU,e)}
     const us=own.map(U),ts=own.map(T),far=outward?Math.max(...us):Math.min(...us)
-    const W=Math.abs(far-edgeU)/2/1.04,D=(Math.max(...ts)-Math.min(...ts))/2/.96
-    if(W<.18||D<.2)return null
-    const uc=(far+edgeU)/2,tc=(Math.max(...ts)+Math.min(...ts))/2
+    const D=(Math.max(...ts)-Math.min(...ts))/2/.96,narrow=Math.abs(far-edgeU)/2/1.04
+    if(narrow<.18||D<.2)return null
+    // never a thin sliver of a slab: at least about half as wide as it is long, reaching back from the cut
+    const W=Math.max(narrow,.42,D*.5)
+    const uc=edgeU+Math.sign(far-edgeU)*W*1.04,tc=(Math.max(...ts)+Math.min(...ts))/2
     const sc=(m.y+m.h+datum)/datum
     let cx=(tc*dx+uc*ax)*sc,cz=(tc*dz+uc*az)*sc,piece
     for(let it=0;it<5;it++){
