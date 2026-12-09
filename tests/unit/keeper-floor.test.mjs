@@ -13,7 +13,7 @@ for (let k = 0; k < NX * NZ; k++) wet[k] = waterAt(fromMap(cx(k % NX), cz((k / N
 const onSteps = (k) => { const x = cx(k % NX), z = cz((k / NX) | 0)
   if (z > stations[0].z + .05 || z < stations.at(-1).z) return false
   const i = stations.findIndex(s => s.z <= z), a = stations[Math.max(0, i - 1)], b = stations[i] ?? a, t = a === b ? 0 : (z - a.z) / (b.z - a.z)
-  return Math.abs(x - (a.x + (b.x - a.x) * t)) < a.w + (b.w - a.w) * t + .2 }
+  return Math.abs(x - (a.x + (b.x - a.x) * t)) < a.w + (b.w - a.w) * t + .5 } // .5: the treads and their stone edging
 // every cell she can walk to from start, by the same rule as keeperBlocked
 function reach(start, skip = () => false) {
   const seen = new Uint8Array(NX * NZ), todo = [start]; seen[start] = 1
@@ -74,4 +74,13 @@ test('she stands on the court slabs, not in them', () => {
   const n = fromMap(0, -.6)
   assert.ok(keeperLift(n) > .1)
   assert.ok(Math.abs(height(n) + keeperLift(n) - floor[cell(0, -.6)]) < .02)
+})
+test('the arch: rock stands over the steps at its middle, and she still walks under it', async () => {
+  const { courtShelf } = await import('../../src/world/keeperShelf.js')
+  const { ARCH } = await import('../../src/world/keeperSteps.js')
+  const { rasterise, newGrid, sample } = await import('../../src/world/keeperMap.js')
+  const top = newGrid(); rasterise(top, courtShelf().bed, courtShelf().toWorld)
+  const s = stations.find(s => s.z < ARCH.from - .1 && s.z > ARCH.to + .1)
+  assert.ok(sample(top, s.x, s.z) > s.h + ARCH.clear, 'no roof over the arch')
+  assert.ok(Math.abs(height(fromMap(s.x, s.z)) + keeperLift(fromMap(s.x, s.z)) - s.h) < .08, 'she stands on the roof, not the step')
 })

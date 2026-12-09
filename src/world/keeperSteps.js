@@ -1,10 +1,39 @@
-import {R,height} from '../world.js'
-import {datum,flights,localPoint,trailNormal} from './keeperTrail.js'
-// Trim the existing ledge triangles with each four-sided tread footprint.
-// Keep the original vertex colours on the polygons that survive the cut.
+// The carved approach to Keeper's Peak. The steps are cut out of the shelf's slabs. Every cut is closed behind a
+// stack of smaller slabs in the shelf's own design (the slabs themselves are hollow shells), and where the cut is
+// deepest one more slab spans it as an arch she walks under. Along their sides the steps run in a continuous stone edging that slopes down into the
+// grass, set with half-buried stones and the kit's plants, and they start from a landing stone in the turf.
 import * as THREE from 'three'
+import {R,height,waterAt} from '../world.js'
+import {datum,flights,stations,localPoint,trailNormal} from './keeperTrail.js'
 import {mulberry32} from './scatter.js'
 import {stoneGeometry} from './keeperStone.js'
+import {ledge} from './cliffLedge.js'
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {newGrid,rasterise,sample,NONE} from './keeperMap.js'
+
+// The arch spans the deepest cut: the flights between these stations, where the slab stands .7-.9 over the steps.
+export const ARCH={from:4.70,to:4.07,clear:.48}
+const inArch=({a,b})=>a.z<=ARCH.from && b.z>=ARCH.to
+const WALL=.02 // the cut faces stand this far out from the tread edges (the trim planes below)
+// Bedding courses up a cut face: [fraction of its height, how far that course steps back into the rock]
+const STRATA=[[0,0],[.18,.012],[.2,.03],[.46,.018],[.49,.042],[.74,.025],[.77,.05],[1,.04]]
+const COURSES=['#a19d90','#a8a497','#9a968a','#a4a093']
+// Ink lines along the stone's crisp edges (tread noses, the edging's rims), as the slabs' outlines read: a thin crossed
+// ribbon along a polyline in the court frame, drawn in the outline colour. Collected per build by approachSteps.
+let INK=[]
+const INK_R=.005,SIDE_INK=.0024 // the edging's inner rim: finer than the noses, so the long runs read as stone edges, not pen strokes
+function inkLine(points,r=INK_R){
+  const P=points.map(p=>new THREE.Vector3(...p))
+  for(let n=1;n<P.length;n++){
+    const a=P[n-1],b=P[n],up=a.clone().add(b).multiplyScalar(.5).setY((a.y+b.y)/2+datum).normalize()
+    const side=up.clone().cross(b.clone().sub(a)).normalize()
+    const lift=up.clone().multiplyScalar(r*.6)
+    for(const off of [up.clone().multiplyScalar(r),side.clone().multiplyScalar(r)]){
+      const a0=a.clone().add(lift).sub(off),a1=a.clone().add(lift).add(off),b0=b.clone().add(lift).sub(off),b1=b.clone().add(lift).add(off)
+      INK.push(...a0.toArray(),...b0.toArray(),...b1.toArray(),...a0.toArray(),...b1.toArray(),...a1.toArray())
+    }
+  }
+}
 
 function split(poly, distance) {
   const inside=[],outside=[]
@@ -18,27 +47,29 @@ function split(poly, distance) {
   }
   return [inside,outside]
 }
-export function approachSteps(bed,floorY) {
-  // Each tread's footprint is cut along planes through the planet centre, as the treads themselves are
-  // laid out (localPoint), so the notch walls stay over the tread edges however tall the rock above them.
+// Trim the slab triangles with each tread's footprint, keeping their colours on what survives. Each footprint is
+// cut along planes through the planet centre, as the treads themselves are laid out (localPoint), so the cut
+// faces stand over the tread edges however tall the rock above them. Under the arch only a band is cut.
+function trimmed(bed){
+  const sphere=r=>p=>Math.sqrt(r*r-p.x*p.x-p.z*p.z)-datum
   const treads=flights.map(({a,b,h})=>{
     const scale=p=>(p.y+datum)/datum // a point's map coordinates are p.x/scale, p.z/scale
     const edge=k=>({x0:a.x+k*a.w,dx:(b.x+k*b.w-a.x-k*a.w)/(b.z-a.z)})
-    const L=edge(-1),Rt=edge(1)
-    const level=p=>Math.sqrt((R+h)**2-p.x*p.x-p.z*p.z)-datum
+    const L=edge(-1),Rt=edge(1),level=sphere(R+h)
     const box={z0:b.z,z1:a.z,x0:Math.min(a.x-a.w,b.x-b.w),x1:Math.max(a.x+a.w,b.x+b.w)}
-    return {box,h,planes:[
+    const planes=[
       p=>(a.z+.015)*scale(p)-p.z,
       p=>p.z-(b.z-.015)*scale(p),
-      p=>p.x-(L.x0-.02)*scale(p)-L.dx*(p.z-a.z*scale(p)),
-      p=>(Rt.x0+.02)*scale(p)+Rt.dx*(p.z-a.z*scale(p))-p.x,
-      p=>p.y-level(p)+.022]}
+      p=>p.x-(L.x0-WALL)*scale(p)-L.dx*(p.z-a.z*scale(p)),
+      p=>(Rt.x0+WALL)*scale(p)+Rt.dx*(p.z-a.z*scale(p))-p.x,
+      p=>p.y-level(p)+.022]
+    return {box,planes}
   })
   const positions=[],colors=[],p=bed.attributes.position,c=bed.attributes.color
+  const mx=v=>v.p.x*datum/(v.p.y+datum),mz=v=>v.p.z*datum/(v.p.y+datum)
   for(let i=0;i<p.count;i+=3){
     let polys=[[0,1,2].map(j=>({p:new THREE.Vector3().fromBufferAttribute(p,i+j),c:new THREE.Color().fromBufferAttribute(c,i+j)}))]
     for(const {box,planes} of treads){
-      const mx=v=>v.p.x*datum/(v.p.y+datum),mz=v=>v.p.z*datum/(v.p.y+datum)
       if(polys.every(poly=>poly.every(v=>mz(v)>box.z1+.05)||poly.every(v=>mz(v)<box.z0-.05)||poly.every(v=>mx(v)>box.x1+.05)||poly.every(v=>mx(v)<box.x0-.05)))continue
       polys=polys.flatMap(poly=>{
         const saved=[];let remainder=poly
@@ -57,15 +88,19 @@ export function approachSteps(bed,floorY) {
   }
   const rock=new THREE.BufferGeometry()
   rock.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));rock.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));rock.computeVertexNormals()
-  const steps=stoneGeometry(tri=>{
-    const shoulderSlope=(a,b)=>(b[1]-a[1])/(.001+Math.hypot(b[0]-a[0],b[2]-a[2]))
+  return rock
+}
+
+// the dressed treads, worn noses and moss patches
+function treadGeometry(){
+  return stoneGeometry(tri=>{
     function quad(a,b,c,d,col){tri(a,b,c,col);tri(a,c,d,col)}
     flights.forEach(({a,b,h},i)=>{
-      const rows=[],rng=mulberry32(87+i*7919),hasMoss=rng()<.34
-      const middle=(rng()-.5)*.45, depth=.35+.32*rng(), tilt=(rng()-.5)*.36
-      const phase=rng()*Math.PI*2, reach=.71+.19*rng()
-      const moss=['#96a773','#8f9f70','#a1ad79'][i%3]
+      const rows=[],rng=mulberry32(87+i*7919),hasMoss=rng()<.55
+      const corner=rng()<.5?-1:1, both=rng()<.25, phase=rng()*Math.PI*2, amount=1+.25*rng()
+      const moss=['#8fa468','#899e64','#97a96d'][i%3]
       const rock=['#aaa69a','#a39f92','#afa799'][i%3]
+      const fringe='#'+new THREE.Color(rock).lerp(new THREE.Color(moss),.45).getHexString() // the thin, sun-dried edge of a patch
       // Round the worn nose down into the tread below.
       for(let j=0;j<=12;j++){
         const u=j/6-1, margin=Math.abs(u)
@@ -78,29 +113,37 @@ export function approachSteps(bed,floorY) {
           return localPoint(x,z,h+d+.007*margin-.006*(1-margin*margin),R)
         }))
       }
-      // Clip the colour boundary on the tread itself so the patches lie flush
-      // with the cut stone. Leave bare stone around every patch.
+      // Moss grows where feet don't wear it: in a back corner against the next riser and creeping along that side, with
+      // a softer fringe round it. Clipped on the tread itself so it lies flush with the cut stone.
       function coverage(u,v){
-        const x=(u-middle)/reach
-        const seam=depth+tilt*x+.055*Math.sin(x*5+phase)
-        const width=.14*(1-x*x)+.055*Math.sin(x*7+phase)+.022*Math.cos(x*16-phase)
-        return width-Math.abs(v-seam)
+        const back=(v-.6)/.38,side=c=>(c*u-.5)/.5
+        const reachOf=c=>Math.max(back*.55+side(c)*.6,side(c)*.75-.18,back*.42-.22)
+        const grow=Math.max(reachOf(corner),both?reachOf(-corner)-.12:-1)
+        const noise=.08*Math.sin(u*9+phase)+.06*Math.sin(v*13+u*4+phase)+.035*Math.cos(u*21-v*9+phase)
+        return (grow+noise)*amount-.4
       }
-      function paintTriangle(points,levels){
-        const bare=[],green=[]
-        for(let n=0;n<3;n++){
-          const m=(n+1)%3,d=levels[n],e=levels[m]
-          ;(d>0?green:bare).push(points[n])
+      // split a polygon (with its levels) at a level threshold
+      function clip(points,levels,th){
+        const above=[],below=[]
+        for(let n=0;n<points.length;n++){
+          const m=(n+1)%points.length,d=levels[n]-th,e=levels[m]-th
+          ;(d>0?above:below).push([points[n],levels[n]])
           if((d>0)!==(e>0)){
-            const boundary=points[n].map((v,k)=>THREE.MathUtils.lerp(v,points[m][k],d/(d-e)))
-            bare.push(boundary);green.push(boundary)
+            const t=d/(d-e),pt=points[n].map((v,k)=>THREE.MathUtils.lerp(v,points[m][k],t))
+            above.push([pt,th]);below.push([pt,th])
           }
         }
-        for(const [polygon,color] of [[bare,rock],[green,moss]]){
-          for(let n=2;n<polygon.length;n++)tri(polygon[0],polygon[n-1],polygon[n],color)
+        return [above,below]
+      }
+      function paintTriangle(points,levels){
+        const [green,bare]=clip(points,levels,0)
+        const [core,edge]=green.length>=3?clip(green.map(p=>p[0]),green.map(p=>p[1]),.07):[[],[]]
+        for(const [polygon,color] of [[bare,rock],[edge,fringe],[core,moss]]){
+          for(let n=2;n<polygon.length;n++)tri(polygon[0][0],polygon[n-1][0],polygon[n][0],color)
         }
       }
       const depths=[-.005,.028,.091,.48,.98,1.045]
+      inkLine(rows.map(r=>r[1])) // the worn nose's front edge
       for(let j=0;j<12;j++)for(let k=1;k<rows[j].length;k++){
         if(!hasMoss || (k!==3 && k!==4)){
           quad(rows[j][k-1],rows[j][k],rows[j+1][k],rows[j+1][k-1],k===1?'#8c887a':rock)
@@ -116,23 +159,184 @@ export function approachSteps(bed,floorY) {
           paintTriangle([a,b,c],[la,lb,lc]);paintTriangle([a,c,d],[la,lc,ld])
         }
       }
+    })
+    // The landing stone: a flat, slightly domed slab set into the turf at the foot of the first flight.
+    const s0=stations[0],cx=s0.x,cz=s0.z+.36,rng=mulberry32(4421),ring=[],rim=[]
+    const ground=(x,z)=>height(trailNormal(x,z))
+    for(let k=0;k<11;k++){
+      const t=2*Math.PI*k/11,r=1+.16*(rng()-.5)
+      const x=cx+Math.cos(t)*.46*r,z=cz+Math.sin(t)*.36*r
+      ring.push(localPoint(x,z,ground(x,z)+.028,R))
+      const ox=cx+Math.cos(t)*.52*r,oz=cz+Math.sin(t)*.41*r
+      rim.push(localPoint(ox,oz,ground(ox,oz)-.012,R))
+    }
+    const centre=localPoint(cx,cz,ground(cx,cz)+.036,R)
+    for(let k=0;k<11;k++){
+      const l=(k+1)%11
+      tri(centre,ring[l],ring[k],k%3?'#aaa69a':'#a39f92')
+      quad(ring[k],ring[l],rim[l],rim[k],'#8f8b7d')
+    }
+  })
+}
+
+// Everything around the treads: cut faces, the side edging and its stones in the slab design (in the court frame); and
+// where the kit's plants grow along it (map x, z, surface height, plant id, size, turn, tint), for KeeperCourt to draw.
+const VERGE_MIX=[['vegGrass',.66],['vegTallGrass',.2],['vegFlower',.05],['vegFern',.09]]
+const pickPlant=r=>{for(const [id,w] of VERGE_MIX){if(r<w)return id;r-=w}return 'vegGrass'}
+function edgeGeometry(top,toCourt){
+  const ground=(x,z)=>height(trailNormal(x,z))
+  const rockAt=(x,z)=>{const v=sample(top,x,z);return v===NONE?-9:v}
+  const L=(x,z,h)=>localPoint(x,z,h,R)
+  const plants=[],stones=[]
+  const plant=(x,z,h,rng,id=pickPlant(rng()))=>plants.push({x,z,h,id,s:.72+.4*rng(),yaw:rng()*Math.PI*2,b:rng()})
+  const edges=stoneGeometry(tri=>{
+    function quad(a,b,c,d,col){tri(a,b,c,col);tri(a,c,d,col)}
+    flights.forEach((f,i)=>{
+      const {a,b,h}=f,prev=flights[i-1]?.h??h-.04
+      const T=[0,.25,.5,.75,1]
       for(const side of [-1,1]){
-        const edge=rows[side<0?0:12]
-        function bank(t){
-          const z=THREE.MathUtils.lerp(a.z,b.z,t)
-          const x=THREE.MathUtils.lerp(a.x,b.x,t)+side*(THREE.MathUtils.lerp(a.w,b.w,t)+.12+.045*Math.sin(9*z))
-          const p=localPoint(x,z,h,R)
-          const ground=localPoint(x,z,height(trailNormal(x,z)),R)[1]
-          const ledge=floorY(p[0],p[2])
-          p[1]=Math.max(ground-.012,Math.min(p[1]+.07,ledge-.01))
-          return p
+        const rng=mulberry32(311+i*97+(side+1)*13)
+        // one column of the edge profile at fraction t along the flight
+        const col=t=>{
+          const z=THREE.MathUtils.lerp(a.z,b.z,t),cx=THREE.MathUtils.lerp(a.x,b.x,t),w=THREE.MathUtils.lerp(a.w,b.w,t)
+          const x=d=>cx+side*(w+d)
+          const lip=THREE.MathUtils.lerp(a.h,b.h,t)+.06 // the edging follows the flight's slope, just proud of every nose
+          const rock=rockAt(x(.09),z)-h
+          const wallTop=Math.max(lip,h+rock-.012)
+          const wet=waterAt(trailNormal(x(.42),z),-.02)
+          const g=ground(x(.42),z),g2=ground(x(.2),z)
+          const wob=.012*Math.sin(z*23+side)+.008*Math.sin(z*47)
+          const midH=Math.max(g2+.02,THREE.MathUtils.lerp(lip,g,.42)+.03),footH=g-.035
+          // the surface of the edging's outer slope at distance d from the tread edge (for the plants on it)
+          const surface=d=>d<.2?THREE.MathUtils.lerp(lip-.012,midH,(d-.07)/.13):d<.42?THREE.MathUtils.lerp(midH,footH,(d-.2)/.22):ground(x(d),z)
+          return {z,x,lip,rocky:rock>.07,wet,surface,
+            inner:L(x(.004),z,prev-.03),lipIn:L(x(.006),z,lip),lipOut:L(x(.07),z,lip-.012+wob),
+            mid:L(x(.2),z,midH),foot:L(x(.42),z,footH),
+            // the cut face in bedding courses that step back into the rock, a mossy lip where it meets the slab
+            wall:STRATA.map(([f,d],n)=>L(x(WALL+d*(1+.6*Math.sin(z*9+n*2.1+i))),z,THREE.MathUtils.lerp(lip,wallTop>lip+.03?wallTop:lip,f))),
+            wallLip:L(x(WALL+.07),z,(wallTop>lip+.03?wallTop:lip)+.004)}
         }
-        [2,3,4].forEach((k,j)=>{
-          const ts=[.028,.091,.48,.98]
-          quad(edge[k-1],edge[k],bank(ts[j+1]),bank(ts[j]),Math.abs(shoulderSlope(edge[k],bank(ts[j+1])))>.38?'#999589':'#a6a292')
-        })
+        const cols=T.map(col)
+        const stone=['#a6a292','#a29e90','#aaa596'][i%3],face=['#928e82','#8c887c','#979387'][i%3]
+        inkLine(cols.map(c=>c.lipIn),SIDE_INK) // the inner rim only: the outer one follows the edging's wobble
+        for(let k=1;k<cols.length;k++){
+          const p=cols[k-1],q=cols[k],flip=side<0
+          const Q=(a1,b1,c1,d1,colr)=>flip?quad(a1,d1,c1,b1,colr):quad(a1,b1,c1,d1,colr)
+          Q(p.inner,q.inner,q.lipIn,p.lipIn,face) // the edging's inner face, down past the tread's side
+          const block=new THREE.Color(stone).multiplyScalar(.95+.09*Math.sin(i*5.3+k*2.7+side)) // each length its own stone
+          Q(p.lipIn,q.lipIn,q.lipOut,p.lipOut,block) // its top
+          if(!(p.wet||q.wet)){
+            Q(p.lipOut,q.lipOut,q.mid,p.mid,block.clone().multiplyScalar(.93)) // the slope down into the turf, its foot under the grass
+            Q(p.mid,q.mid,q.foot,p.foot,block.clone().multiplyScalar(.86))
+          }
+          if(p.rocky||q.rocky){
+            for(let n=1;n<STRATA.length;n++)Q(p.wall[n-1],q.wall[n-1],q.wall[n],p.wall[n],COURSES[(n+i)%COURSES.length])
+            Q(p.wall.at(-1),q.wall.at(-1),q.wallLip,p.wallLip,'#93a46e')
+          }
+        }
+        // half-sunk stones in the slab design and the kit's grass along the open side, clear of the cut faces and the water
+        const open=cols.every(c=>!c.rocky&&!c.wet)
+        if(!open)continue
+        if(i%2===(side>0?1:0)&&rng()<.75){
+          const t=.2+.6*rng(),c=col(t),d=.3+.08*rng(),x=c.x(d),g=ground(x,c.z),size=.09+.05*rng()
+          stones.push(slab(x,c.z,g-.05,axis(x,c.z,side),[size,size*(.7+.3*rng()),.07+.06*rng()],40+(i%4),12000+i*31+side,toCourt,0,true))
+          for(let n=0;n<2;n++){const u=rng()*Math.PI*2,px=x+Math.cos(u)*(size+.03),pz=c.z+Math.sin(u)*(size+.03);plant(px,pz,ground(px,pz),rng,rng()<.5?'vegFern':'vegTallGrass')}
+        }
+        // a dense fringe where the edging meets the turf, thinning out into the lawn
+        for(let n=0;n<4;n++){
+          if(rng()<.3)continue // gaps of bare turf
+          const t=(n+rng())/4,c=col(t),d=.17+.27*rng()**.8
+          plant(c.x(d),c.z,c.surface(d),rng)
+        }
+        if(rng()<.4){
+          const t=rng(),c=col(t),d=.45+.4*rng()
+          plant(c.x(d),c.z,ground(c.x(d),c.z),rng)
+        }
       }
     })
   })
-  return {rock,steps}
+  // the landing stone's ring of grass
+  const s0=stations[0],rng=mulberry32(4471)
+  for(let n=0;n<7;n++){
+    const u=2*Math.PI*(n+rng()*.6)/7,r=1.06+.2*rng(),x=s0.x+Math.cos(u)*.48*r,z=s0.z+.36+Math.sin(u)*.38*r
+    plant(x,z,ground(x,z),rng)
+  }
+  return {edges:mergeGeometries([edges,...stones]),plants}
+}
+
+// out from the steps on this side at map (x, z)
+const axis=(x,z,side)=>trailNormal(x+side*.05,z).sub(trailNormal(x,z))
+// A slab in the shelf's design, standing on the planet at map (x, z) with its base at radial height base.
+// across: its local x (out from the steps); pitch: how far it leans down the flight; the result is in the court frame.
+function slab(x,z,base,across,size,i,seed,toCourt,pitch=0,grounded=true){
+  const up=trailNormal(x,z),origin=up.clone().multiplyScalar(R+base)
+  const out=across.clone().projectOnPlane(up).normalize(),along=out.clone().cross(up)
+  const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(out,up,along))
+  const g=ledge([0,0,0,...size],i,mulberry32(seed),origin,q,pitch,grounded)
+  return g.applyMatrix4(toCourt.clone().multiply(new THREE.Matrix4().compose(origin,q,new THREE.Vector3(1,1,1))))
+}
+// The cut sides: stacked slabs just clear of the tread edges, as tall as the shelf they were cut from, so the
+// steps climb between rock rather than past a sawn face.
+function dressing(top,toCourt){
+  const parts=[],rockAt=(x,z)=>{const v=sample(top,x,z);return v===NONE?-9:v}
+  let n=0
+  flights.forEach(({a,b,h},i)=>{
+    if(i%2)return // one stack every other step: each slab is broader than a tread
+    for(const side of [-1,1]){
+      const t=.5,z=THREE.MathUtils.lerp(a.z,b.z,t),cx=THREE.MathUtils.lerp(a.x,b.x,t),w=THREE.MathUtils.lerp(a.w,b.w,t)
+      const rng=mulberry32(5003+i*61+side*7)
+      const width=.2+.07*rng(),depth=.27+.1*rng(),reach=w+width*.98+.035
+      // as tall as the lowest of the shelf over its whole footprint: it tucks under the shelf's rim, never above it
+      let shelf=Infinity
+      for(const dx of [-1,-.5,0,.5,1,1.4])for(const dz of [-.6,0,.6])shelf=Math.min(shelf,rockAt(cx+side*(reach+dx*width),z+dz*depth))
+      const rise=shelf-h-.045
+      if(rise<.16)continue
+      const courses=Math.max(1,Math.round(rise/.42)),base=h-.06,tall=rise+.06
+      for(let c=0;c<courses;c++){
+        const lo=base+tall*c/courses,hi=base+tall*(c+1)/courses+(c<courses-1?.035:0),back=.035*c
+        const x=cx+side*(reach+back+.01*c)
+        parts.push(slab(x,z+.03*(rng()-.5),lo,axis(x,z,side),[width-.02*c,depth,hi-lo],20+n++,7700+i*13+side*5+c,toCourt))
+      }
+    }
+  })
+  // the arch: one slab across the deepest cut, resting on the stacks either side and pitched with the flight
+  const span=flights.filter(inArch),up=span[0].a,dn=span.at(-1).b
+  const zm=(up.z+dn.z)/2,xm=(up.x+dn.x)/2,hm=(up.h+dn.h)/2,wm=(up.w+dn.w)/2
+  // its crown meets the shelf beside it: as high as the highest rock over its shoulders, so no sawn face shows above it
+  let roof=-Infinity
+  for(const dx of [.35,.5,.65,.8])for(const dz of [-.3,0,.3])roof=Math.max(roof,rockAt(xm+dx,zm+dz),rockAt(xm-dx,zm+dz))
+  const depth=Math.abs(up.z-dn.z)/2+.16
+  const thick=Math.max(.28,roof-(hm+ARCH.clear)+.03),pitch=(dn.h-up.h)/(up.z-dn.z)
+  parts.push(slab(xm,zm,hm+ARCH.clear,axis(xm,zm,1),[wm+.42,depth,thick],27,9091,toCourt,pitch,false))
+  // Where the arch's front meets the shelf, a capstone straddles the joint, half on the arch and half on the rim,
+  // so the arch's rounded end never leaves a notch of sawn face beside it. Only over a solid rim (not the hillside).
+  const crown=hm+ARCH.clear+thick
+  for(const side of [-1,1]){
+    const z=zm+depth-.14,x=xm+side*(wm+.06),rim=[]
+    for(const ox of [.2,.32,.45])for(const oz of [-.1,0,.1])rim.push(rockAt(x+side*ox,z+oz))
+    if(Math.min(...rim)<hm+ARCH.clear)continue
+    const top=Math.max(crown,...rim)+.05,base=Math.min(crown,...rim)-.16,rng=mulberry32(6107+side*31)
+    // the pier under it: the stack design, in courses from the step up to the arch, against the cut face
+    const foot=up.h-.06,courses=Math.max(2,Math.round((base+.04-foot)/.36))
+    for(let c=0;c<courses;c++){
+      const lo=foot+(base+.04-foot)*c/courses,hi=foot+(base+.04-foot)*(c+1)/courses+.035,width=.24-.015*c
+      const px=xm+side*(wm+width*.98+.04+.03*c)
+      parts.push(slab(px,z-.04+.04*rng(),lo,axis(px,z,side),[width,.24+.04*rng(),hi-lo],31+c,8900+side*13+c,toCourt))
+    }
+    parts.push(slab(x,z,base,axis(x,z,side),[.34+.04*rng(),.22+.03*rng(),top-base],29+(side>0?1:0),8800+side*17,toCourt,pitch*.6,false))
+  }
+  return parts
+}
+
+// bed: the shelf's merged slabs in the court frame; toWorld places that frame on the planet.
+export function approachSteps(bed,toWorld) {
+  INK=[]
+  const top=newGrid() // the uncut slabs' surface, for the height of every cut face
+  rasterise(top,bed,toWorld)
+  const toCourt=toWorld.clone().invert()
+  const rock=mergeGeometries([trimmed(bed),...dressing(top,toCourt)])
+  const treads=treadGeometry()
+  const {edges,plants}=edgeGeometry(top,toCourt)
+  const ink=new THREE.BufferGeometry();ink.setAttribute('position',new THREE.Float32BufferAttribute(INK,3))
+  return {rock,treads,edges,plants,ink}
 }

@@ -56,7 +56,9 @@ export function courtShelf(){
     ray.set(new THREE.Vector3(x,3,z),new THREE.Vector3(0,-1,0))
     return ray.intersectObject(mesh,false)[0]?.point.y??groundY(x,z)
   }
-  const {rock,steps}=approachSteps(bed,floorY)
+  const toWorld=new THREE.Matrix4().compose(origin,q,new THREE.Vector3(1,1,1))
+  const {rock,treads,edges,plants,ink}=approachSteps(bed,toWorld)
+  const steps=mergeGeometries([treads,edges])
   const world=bed.clone().applyQuaternion(q).translate(...origin.toArray())
-  shelf={bed:rock,steps,world,origin,q,floorY,groundY};return shelf
+  shelf={bed:rock,steps,treads,edges,plants,ink,world,origin,q,toWorld,floorY,groundY};return shelf
 }

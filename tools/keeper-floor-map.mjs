@@ -7,10 +7,11 @@ const t0 = Date.now(), { floor, rock, face, ms } = keeperGrid()
 console.log('bake', ms.toFixed(0) + 'ms', 'total', Date.now() - t0 + 'ms', G.NX + 'x' + G.NZ)
 const { NX, NZ, X0, Z0, CELL, NONE } = G
 const cx = i => X0 + (i + .5) * CELL, cz = j => Z0 + (j + .5) * CELL
+const MASK = +(process.env.MASK || .5) // the treads and their stone edging
 const stair = (i, j) => { const x = cx(i), z = cz(j)
   if (z > stations[0].z + .05 || z < stations.at(-1).z) return false
   const k = stations.findIndex(s => s.z <= z), a = stations[Math.max(0, k - 1)], b = stations[k] || a, t = a === b ? 0 : (z - a.z) / (b.z - a.z)
-  return Math.abs(x - (a.x + (b.x - a.x) * t)) < a.w + (b.w - a.w) * t + .2 }
+  return Math.abs(x - (a.x + (b.x - a.x) * t)) < a.w + (b.w - a.w) * t + MASK }
 const wet = new Uint8Array(NX * NZ)
 for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) wet[j * NX + i] = waterAt(fromMap(cx(i), cz(j)), -.055) ? 1 : 0
 const label = new Uint8Array(NX * NZ), q = []

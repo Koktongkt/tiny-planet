@@ -992,6 +992,9 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'peak-step-above': {cam:dir(.97,.17), ch:5.0, look:dir(1.207,.16), lh:.08},
     'keeper-hillside': {cam:dir(.60,-.19), ch:9.6, look:dir(.98,.17), lh:.08},
     'keeper-lower': {cam:dir(.58,.02), ch:4.8, look:dir(.98,.17), lh:.15},
+    'keeper-arch': {cam:dir(.72,.06), ch:3.4, look:dir(1.0,.13), lh:.9}, // the arch over the stairs, where it meets the shelf
+    'keeper-join': {cam:dir(.9244,.2060), ch:2.2, look:dir(1.0497,.1348), lh:.9},
+    'keeper-verge': {cam:dir(.76,-.06), ch:2.0, look:dir(.88,.10), lh:.3}, // the stair edging into the grass, from the west
     'peak-step-orbit': {cam:dir(.46,.68), ch:8.4, look:dir(.872,.55), lh:.02},
     'peak-step-study': { cam: dir(.8924,-.03327), ch:3.05, look:dir(1.225,.144), lh:.17 },
     'peak-step-walk': { cam: dir(.95392,.11227), ch:1.85, look:dir(1.208,.1271), lh:.25 },
