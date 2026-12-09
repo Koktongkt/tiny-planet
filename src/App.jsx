@@ -5,7 +5,7 @@ import { besideTrail as besideKeeperTrail } from './world/keeperTrail.js'
 import {farmRoute} from './npc/farmRoute.js'
 import {crossesHut, hutNormal, hutSeatTop} from './world/farmHut.js'
 import { applyTo as applyWeather } from './systems/weather.js'
-import { lightAnchor, outdoorSun } from './world/outdoorLight.js'
+import { lightAnchor, outdoorSun, sunState } from './world/outdoorLight.js'
 import { OutdoorScenery } from './world/OutdoorScenery.jsx'
 import { reactionLength } from './art/chibi/natsuActs.js'
 import {leaveMarketSeat, MARKET_SEAT_TOP, MARKET_SEATED_ROOT, MARKET_SEATED_FORWARD} from './world/marketSeat.js'
@@ -137,6 +137,7 @@ function Clock() {
     if (!fixed) { G.s.clock.a = rot.a; newDay(dayFromPhase(rot.a)) }
     const normal = VIEW.mode === 'zone' ? (ZVIEWS[q.get('z')] || ZVIEWS.lake).look : P.n
     lightAnchor.copy(normal).normalize()
+    if (HOME.inside || VIEW.mode === 'orbit' || !planetRef.current) sunState.local = false
     if (HOME.inside) HOME.sun()
     else if (VIEW.mode === 'orbit' || !planetRef.current) T.sun.set(-.48 * e + .9 * Math.sin(p), e, .61 * e).normalize()
     else outdoorSun(T.sun, p, planetRef.current, lightAnchor)
