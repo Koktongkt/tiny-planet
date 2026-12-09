@@ -3,7 +3,7 @@ import { R, naturalHeight as height } from '../world.js'
 
 // grounded: the base ring reaches down to the terrain. A slab spanning a gap (the arch over the Keeper's
 // steps) floats instead, with a closed underside.
-export function ledge([x,y,z,w,d,h],i,rng,origin,q,bankSlope=0,grounded=true){
+export function ledge([x,y,z,w,d,h],i,rng,origin,q,bankSlope=0,grounded=true,axes=null){
   const pos=[],colors=[],stone=new THREE.Color(['#ada99d','#918f86','#b5a997','#9e9b91'][i%4])
   const moss=new THREE.Color(['#96b75d','#87ac54','#a2bb60'][i%3])
   const sides=8,phase=rng()*.35
@@ -17,6 +17,11 @@ export function ledge([x,y,z,w,d,h],i,rng,origin,q,bankSlope=0,grounded=true){
     const bedding=k>=2 && k<=4,r=radius+(bedding?.05*j:0)
     return [x+w*(r*u+.12*e),y+h*(e+j*(bedding?.14:.09)+u*(bedding?tilt:.045*e)),z+d*(v*r+.035*e)]
   }))
+  // turned in plan: its own across and along axes as [ax,az],[dx,dz] (a rotation, so the faces keep their winding)
+  if(axes)for(const ring of rings)for(const c of ring){
+    const X=c[0]-x,Z=c[2]-z
+    c[0]=x+X*axes[0][0]+Z*axes[1][0];c[2]=z+X*axes[0][1]+Z*axes[1][1]
+  }
   if(grounded)for(const corner of rings[0]){
     const point=new THREE.Vector3(...corner).applyQuaternion(q).add(origin)
     const gap=Math.max(0,point.length()-R-height(point.normalize())+.16)
