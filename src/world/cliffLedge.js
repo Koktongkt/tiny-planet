@@ -27,37 +27,44 @@ export function ledge([x,y,z,w,d,h],i,rng,origin,q,bankSlope=0,grounded=true,axe
     const gap=Math.max(0,point.length()-R-height(point.normalize())+.16)
     corner[1]-=bankSlope ? Math.min(gap,.06) : gap
   }
-  function tri(a,b,c,tint){
+  function tri(a,b,c,tint,tints=null){
     // Pitch the complete slab after colouring so its moss follows its surface.
-    for(const [px,py,pz] of [a,b,c]){
+    ;[a,b,c].forEach(([px,py,pz],k)=>{
+      const t=tints?tints[k]:tint
       pos.push(px,py-bankSlope*(pz-z),pz)
-      colors.push(tint.r,tint.g,tint.b)
-    }
+      colors.push(t.r,t.g,t.b)
+    })
   }
   const coverage=([px,py,pz])=>{
     const u=(px-x)/w,v=(pz-z)/d
     return (py-y)/h-.83+.15*Math.sin(4*u+2*v+i)*Math.cos(3*v-i)+.1*Math.sin(7*v-3*u+i*.7)+.045*Math.cos(13*u+11*v+i)+(h<.52?-.15:0)
   }
   const mixPoint=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t)
-  function mossFace(a,b,c,rock,depth=1){
+  const span=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])
+  // the moss's own shade at a point, darker at its edge and fuller toward its middle, blended across each face
+  const mossAt=level=>moss.clone().multiplyScalar(.84+.2*THREE.MathUtils.smoothstep(level,0,.3))
+  // Faces the moss edge crosses are split finely along it, so the edge runs as a smooth curve and not in teeth;
+  // the rest stay whole.
+  function mossFace(a,b,c,rock,depth=0){
     const vertices=[a,b,c],levels=vertices.map(coverage)
     if(Math.max(...levels)<-.26)return tri(a,b,c,rock)
-    if(depth){
+    const lo=Math.min(...levels),hi=Math.max(...levels),size=Math.max(span(a,b),span(b,c),span(c,a))
+    if(depth<4&&lo<.02&&hi>-.02&&size>.13){
       const ab=mixPoint(a,b,.5),bc=mixPoint(b,c,.5),ca=mixPoint(c,a,.5)
-      for(const face of [[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]])mossFace(...face,rock,depth-1)
+      for(const face of [[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]])mossFace(...face,rock,depth+1)
       return
     }
-    const shade=moss.clone().multiplyScalar(.82+.25*THREE.MathUtils.clamp(levels.reduce((s,n)=>s+n,0)*1.9,0,1))
     const green=[],bare=[]
     vertices.forEach((p,j)=>{
       const next=(j+1)%3,d=levels[j],e=levels[next],polygon=d>=0?green:bare
-      polygon.push(p)
+      polygon.push([p,d])
       if((d>=0)!==(e>=0)){
         const edge=mixPoint(p,vertices[next],d/(d-e))
-        green.push(edge);bare.push(edge)
+        green.push([edge,0]);bare.push([edge,0])
       }
     })
-    for(const [polygon,tint] of [[green,shade],[bare,rock]])for(let j=2;j<polygon.length;j++)tri(polygon[0],polygon[j-1],polygon[j],tint)
+    for(let j=2;j<green.length;j++){const f=[green[0],green[j-1],green[j]];tri(...f.map(q=>q[0]),null,f.map(q=>mossAt(q[1])))}
+    for(let j=2;j<bare.length;j++)tri(bare[0][0],bare[j-1][0],bare[j][0],rock)
   }
   for(let k=1;k<rings.length;k++)for(let j=0;j<sides;j++){
     const l=(j+1)%sides,lower=rings[k-1],upper=rings[k],face=k>=6&&i!==12?mossFace:tri
