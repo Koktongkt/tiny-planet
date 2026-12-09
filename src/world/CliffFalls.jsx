@@ -9,6 +9,7 @@ import { WATERFALL as W } from './zoneLayout.js'
 import { WATER_DROP } from './shoreSetting.js'
 import { mkOutline } from '../props/kit.js'
 import { INK, T, toon } from '../common.jsx'
+import { pinSunlight } from './outdoorLight.js'
 
 function chute(x,width,bottom,side){
   const pos=[],uv=[],index=[]
@@ -60,7 +61,7 @@ export default function CliffFalls(){
     const down=W.fwd.clone().projectOnPlane(W.foot).normalize()
     const poolQ=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(down.clone().cross(W.foot),down,W.foot))
     return {q,origin,rocks:mergeGeometries(waterfallRocks().map(rock=>rock.geometry)),
-      rockMat:toon('#ffffff',{vertexColors:true}),outline:mkOutline(.007,INK),
+      rockMat:pinSunlight(toon('#ffffff',{vertexColors:true})),outline:mkOutline(.007,INK),
       sheets:mergeGeometries([chute(.09,.54,bottom,false),chute(-.275,.12,bottom,true)]),
       falls:waterMaterial(falling),foam:waterMaterial(impact),poolQ,
       hit:W.foot.clone().multiplyScalar(R+height(W.foot)+.020-WATER_DROP)}

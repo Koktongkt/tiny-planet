@@ -13,12 +13,13 @@ import { mulberry32 } from './world/scatter.js'
 import { Instanced } from './common.jsx'
 import { R } from './world.js'
 import { trailNormal } from './world/keeperTrail.js'
+import { pinSunlight } from './world/outdoorLight.js'
 import { plantGeo, plantMaterial, plantOutline, PLANT_KIND, PLANT_PALETTE } from './art/vegetation/kit.js'
 import { VARIANTS, SWAY } from './world/vegLayer.js'
 
 const CAST_ONLY={castOnly:true}
 const inkLines=new THREE.MeshBasicMaterial({color:PAL.ink,side:THREE.DoubleSide})
-const stone=toon('#ffffff',{vertexColors:true,side:THREE.DoubleSide}),ink=mkOutline()
+const stone=pinSunlight(toon('#ffffff',{vertexColors:true,side:THREE.DoubleSide})),ink=mkOutline()
 // Each row follows the two wave crests. The dark bevel is below the floor.
 function carvedFloor(floorY){
   return stoneGeometry(tri=>{
