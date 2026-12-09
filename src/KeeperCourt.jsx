@@ -1,5 +1,6 @@
 import React, { useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { toon } from './common.jsx'
 import { mkOutline, PAL, HALO_TEX } from './props/kit.js'
 import { courtShelf,SHRINE_AT,GATE_AT,RUINS_AT,LANTERNS_AT,GUARDIANS_AT,OFFERING_AT,PATH_STONES } from './world/keeperShelf.js'
@@ -141,14 +142,33 @@ function KeeperMist({floorY}){
   return <points geometry={geo} material={mat} frustumCulled={false} renderOrder={3}/>
 }
 // The lanterns light from dusk to morning, lit as the market's paper lanterns are: the glowing windows, a soft warm
-// halo round the firebox (the kit's additive halo) and a warm point light that pools on the stone round its foot.
+// halo round the firebox (the kit's additive halo), a warm spill on the ground round the lantern's foot (as the
+// square's baked lamp spill on its sand), and a softer warm point light just in front that catches the props nearby.
+// The point light keeps its distance: right against the stone it overexposes, and the grade turns that cyan.
 const lanternStrength=()=>THREE.MathUtils.smoothstep(T.night+.8*T.dusk,.35,.93)
 const lanternHalo=new THREE.SpriteMaterial({map:HALO_TEX,color:'#ffbd79',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,opacity:0})
-const FIREBOX_Y=.264
-function useLanternGlow(){useFrame(()=>{const a=lanternStrength();setLanternGlow(a);lanternHalo.opacity=.55*a})}
+const SPILL_TINT=new THREE.Color(.39,.17,.052).multiplyScalar(1.7)
+const lanternSpill=new THREE.MeshBasicMaterial({vertexColors:true,color:0x000000,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
+const FIREBOX_Y=.264, SPILL_R=.42
+function useLanternGlow(){useFrame(()=>{const a=lanternStrength();setLanternGlow(a);lanternHalo.opacity=.55*a;lanternSpill.color.copy(SPILL_TINT).multiplyScalar(a)})}
+// a disc draped over the court floor, centred a touch in front of the lantern, its warmth falling off as the square's
+function spillGeometry(floorY,x,z,yaw){
+  const cx=x+Math.sin(yaw)*.05, cz=z+Math.cos(yaw)*.05, RINGS=9, SEGS=28, pos=[], col=[], idx=[]
+  for(let r=0;r<=RINGS;r++)for(let k=0;k<SEGS;k++){
+    const d=SPILL_R*r/RINGS, a=k/SEGS*Math.PI*2, px=cx+Math.cos(a)*d, pz=cz+Math.sin(a)*d, w=Math.exp(-3.4*(d/SPILL_R*1.47)**2)*(1-r/RINGS)
+    pos.push(px,floorY(px,pz)+.008,pz); col.push(w,w,w)
+    if(r<RINGS){const i=r*SEGS+k,j=r*SEGS+(k+1)%SEGS; idx.push(i,i+SEGS,j, j,i+SEGS,j+SEGS)}
+  }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx)
+  return g
+}
+function LanternSpill({floorY}){
+  const geo=useMemo(()=>mergeGeometries(LANTERNS_AT.map(([x,z,a])=>spillGeometry(floorY,x,z,a))),[floorY])
+  return <mesh geometry={geo} material={lanternSpill} renderOrder={2} raycast={()=>null}/>
+}
 function LanternLight(){
   const light=useRef()
-  useFrame(()=>{const a=lanternStrength();light.current.intensity=.46*a;light.current.visible=a>.002})
+  useFrame(()=>{light.current.intensity=.3*lanternStrength()})
   return <><sprite material={lanternHalo} position={[0,FIREBOX_Y,0]} scale={.3} renderOrder={5}/>
     <pointLight ref={light} color="#ffbd83" intensity={0} distance={1.47} decay={2} position={[0,FIREBOX_Y,.17]}/></>
 }
@@ -167,7 +187,7 @@ export function KeeperCourt(){
     {LANTERNS_AT.map(([x,z,a])=><group key={'l'+x} position={on(x,z)} rotation={[0,a,0]} scale={1.3}><KeeperLantern/><LanternLight/></group>)}
     {GUARDIANS_AT.map(([x,z,a],i)=><group key={'g'+x} position={on(x,z)} rotation={[0,a,0]} scale={1.3}><KeeperGuardian worn={i}/></group>)}
     <group position={on(...OFFERING_AT)} scale={1.3}><KeeperOffering/></group>
-    <KeeperMotes floorY={floorY}/><KeeperMist floorY={floorY}/>
+    <KeeperMotes floorY={floorY}/><KeeperMist floorY={floorY}/><LanternSpill floorY={floorY}/>
     {RUINS_AT.map(([x,z,a])=>
       <group key={x} position={[x,floorY(x,z)-.015,z]} rotation={[.03,a,.06]}><KeeperRuin/></group>)}
   </group></>
