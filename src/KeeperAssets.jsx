@@ -148,13 +148,14 @@ export function KeeperGuardian({worn=0}){
       {/* the tail, curled round the left side to the front */}
       <Solid geo={ball} at={[-.041,.026,-.008]} scale={[.03,.03,.042]} rot={[0,.35,0]} color={st}/>
       <Solid geo={ball} at={[-.03,.016,.03]} scale={[.019,.016,.02]} color={light}/>
-      {/* head: wide and round, tall ears, closed eyes, a small nose */}
+      {/* head: wide and round, tall ears, closed eyes, a short pointed muzzle with the nose at its tip */}
       <Solid geo={ball} at={[0,.124,.008]} scale={[.044,.037,.037]} color={st}/>
       {[-1,1].map(s=>a&&s<0
         ?<Solid key={'r'+s} geo={stub} at={[s*.023,.162,.002]} scale={[.016,.034,.012]} rot={[0,0,-s*.18]} color={st}/>
         :<Solid key={'r'+s} geo={cone} at={[s*.023,.172,.002]} scale={[.016,.058,.012]} rot={[0,0,-s*.18]} color={st}/>)}
       {[-1,1].map(s=><Mark key={'e'+s} geo={box} at={[s*.016,.125,.043]} scale={[.013,.0028,.003]} rot={[0,-s*.25,s*.12]} color={DARK}/>)}
-      <Mark geo={ball} at={[0,.114,.045]} scale={[.0036,.0028,.003]} color={DARK}/>
+      <Solid geo={cone} at={[0,.113,.049]} scale={[.011,.02,.0085]} rot={[Math.PI/2,0,0]} color={LIME}/>
+      <Mark geo={ball} at={[0,.113,.0585]} scale={[.0034,.0028,.0028]} color={DARK}/>
     </group>
     {/* moss where it has settled */}
     {a?<>{moss(-.034,Y0+.152,.006,.017,.012,.016)}{moss(-.045,.052,.062,.022,.006,.012,true)}</>
