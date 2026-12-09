@@ -1,7 +1,7 @@
 // The carved approach to Keeper's Peak. The steps are cut out of the shelf's slabs. Every cut is closed behind a
 // stack of smaller slabs in the shelf's own design (the slabs themselves are hollow shells), and where the cut is
-// deepest one more slab spans it as an arch she walks under. Along their sides the steps run in a continuous stone edging that slopes down into the
-// grass, set with half-buried stones and the kit's plants, and they start from a landing stone in the turf.
+// deepest one more slab spans it as an arch she walks under, on thick piers of slabs. Along their grass sides the steps run
+// in a curb of low mossy slabs with half-buried stones and the kit's plants, and they start from a landing stone in the turf.
 import * as THREE from 'three'
 import {R,height,waterAt} from '../world.js'
 import {datum,flights,stations,localPoint,trailNormal} from './keeperTrail.js'
@@ -15,9 +15,9 @@ import {newGrid,rasterise,sample,NONE} from './keeperMap.js'
 export const ARCH={from:4.70,to:4.07,clear:.48}
 const inArch=({a,b})=>a.z<=ARCH.from && b.z>=ARCH.to
 const WALL=.02 // the cut faces stand this far out from the tread edges (the trim planes below)
+const BACKING=.16 // the dark backing of a cut face, inside the slab stacks that dress it
 // Bedding courses up a cut face: [fraction of its height, how far that course steps back into the rock]
 const STRATA=[[0,0],[.18,.012],[.2,.03],[.46,.018],[.49,.042],[.74,.025],[.77,.05],[1,.04]]
-const COURSES=['#a19d90','#a8a497','#9a968a','#a4a093']
 // Ink lines along the stone's crisp edges (tread noses, the edging's rims), as the slabs' outlines read: a thin crossed
 // ribbon along a polyline in the court frame, drawn in the outline colour. Collected per build by approachSteps.
 let INK=[]
@@ -207,14 +207,12 @@ function edgeGeometry(top,toCourt){
           const g=ground(x(.42),z),g2=ground(x(.2),z)
           const wob=.012*Math.sin(z*23+side)+.008*Math.sin(z*47)
           const midH=Math.max(g2+.02,THREE.MathUtils.lerp(lip,g,.42)+.03),footH=g-.035
-          // the surface of the edging's outer slope at distance d from the tread edge (for the plants on it)
-          const surface=d=>d<.2?THREE.MathUtils.lerp(lip-.012,midH,(d-.07)/.13):d<.42?THREE.MathUtils.lerp(midH,footH,(d-.2)/.22):ground(x(d),z)
-          return {z,x,lip,rocky:rock>.07,wet,surface,
+          return {z,x,lip,rocky:rock>.07,wet,
             inner:L(x(.004),z,prev-.03),lipIn:L(x(.006),z,lip),lipOut:L(x(.07),z,lip-.012+wob),
             mid:L(x(.2),z,midH),foot:L(x(.42),z,footH),
             // the cut face in bedding courses that step back into the rock, a mossy lip where it meets the slab
-            wall:STRATA.map(([f,d],n)=>L(x(WALL+d*(1+.6*Math.sin(z*9+n*2.1+i))),z,THREE.MathUtils.lerp(lip,wallTop>lip+.03?wallTop:lip,f))),
-            wallLip:L(x(WALL+.07),z,(wallTop>lip+.03?wallTop:lip)+.004)}
+            // the cut face, set back inside the stacked slabs that dress it (dressing): only a dark backing for their gaps
+            wall:STRATA.map(([f,d],n)=>L(x(BACKING+d),z,THREE.MathUtils.lerp(lip,wallTop>lip+.03?wallTop:lip,f)))}
         }
         const cols=T.map(col)
         const stone=['#a6a292','#a29e90','#aaa596'][i%3],face=['#928e82','#8c887c','#979387'][i%3]
@@ -223,30 +221,31 @@ function edgeGeometry(top,toCourt){
           const p=cols[k-1],q=cols[k],flip=side<0
           const Q=(a1,b1,c1,d1,colr)=>flip?quad(a1,d1,c1,b1,colr):quad(a1,b1,c1,d1,colr)
           Q(p.inner,q.inner,q.lipIn,p.lipIn,face) // the edging's inner face, down past the tread's side
-          const block=new THREE.Color(stone).multiplyScalar(.95+.09*Math.sin(i*5.3+k*2.7+side)) // each length its own stone
-          Q(p.lipIn,q.lipIn,q.lipOut,p.lipOut,block) // its top
+          Q(p.lipIn,q.lipIn,q.lipOut,p.lipOut,stone) // its top
           if(!(p.wet||q.wet)){
-            Q(p.lipOut,q.lipOut,q.mid,p.mid,block.clone().multiplyScalar(.93)) // the slope down into the turf, its foot under the grass
-            Q(p.mid,q.mid,q.foot,p.foot,block.clone().multiplyScalar(.86))
+            Q(p.lipOut,q.lipOut,q.mid,p.mid,'#8f8b7e') // the slope down into the turf, under the curb slabs
+            Q(p.mid,q.mid,q.foot,p.foot,'#8a8679')
           }
-          if(p.rocky||q.rocky){
-            for(let n=1;n<STRATA.length;n++)Q(p.wall[n-1],q.wall[n-1],q.wall[n],p.wall[n],COURSES[(n+i)%COURSES.length])
-            Q(p.wall.at(-1),q.wall.at(-1),q.wallLip,p.wallLip,'#93a46e')
-          }
+          if(p.rocky||q.rocky)for(let n=1;n<STRATA.length;n++)Q(p.wall[n-1],q.wall[n-1],q.wall[n],p.wall[n],'#7f7b70')
         }
         // half-sunk stones in the slab design and the kit's grass along the open side, clear of the cut faces and the water
         const open=cols.every(c=>!c.rocky&&!c.wet)
         if(!open)continue
+        // a curb of low mossy slabs in the shelf's design along the grass side, one per step, overlapping the next
+        {
+          const c=col(.5),len=Math.hypot(a.z-b.z,a.x-b.x),x=c.x(.15+.03*rng()),g=ground(x,c.z),across=.12+.03*rng()
+          stones.push(slab(x,c.z,g-.05,axis(x,c.z,side),[across,len/2+.05+.02*rng(),c.lip+.035-(g-.05)],44+(i%4),13000+i*37+side*11,toCourt,(a.h-b.h)/len*.8,true))
+        }
         if(i%2===(side>0?1:0)&&rng()<.75){
-          const t=.2+.6*rng(),c=col(t),d=.3+.08*rng(),x=c.x(d),g=ground(x,c.z),size=.09+.05*rng()
+          const t=.2+.6*rng(),c=col(t),d=.44+.08*rng(),x=c.x(d),g=ground(x,c.z),size=.09+.05*rng()
           stones.push(slab(x,c.z,g-.05,axis(x,c.z,side),[size,size*(.7+.3*rng()),.07+.06*rng()],40+(i%4),12000+i*31+side,toCourt,0,true))
           for(let n=0;n<2;n++){const u=rng()*Math.PI*2,px=x+Math.cos(u)*(size+.03),pz=c.z+Math.sin(u)*(size+.03);plant(px,pz,ground(px,pz),rng,rng()<.5?'vegFern':'vegTallGrass')}
         }
         // a dense fringe where the edging meets the turf, thinning out into the lawn
         for(let n=0;n<4;n++){
           if(rng()<.3)continue // gaps of bare turf
-          const t=(n+rng())/4,c=col(t),d=.17+.27*rng()**.8
-          plant(c.x(d),c.z,c.surface(d),rng)
+          const t=(n+rng())/4,c=col(t),d=.32+.2*rng()**.8
+          plant(c.x(d),c.z,ground(c.x(d),c.z),rng)
         }
         if(rng()<.4){
           const t=rng(),c=col(t),d=.45+.4*rng()
@@ -281,20 +280,19 @@ function dressing(top,toCourt){
   const parts=[],rockAt=(x,z)=>{const v=sample(top,x,z);return v===NONE?-9:v}
   let n=0
   flights.forEach(({a,b,h},i)=>{
-    if(i%2)return // one stack every other step: each slab is broader than a tread
     for(const side of [-1,1]){
       const t=.5,z=THREE.MathUtils.lerp(a.z,b.z,t),cx=THREE.MathUtils.lerp(a.x,b.x,t),w=THREE.MathUtils.lerp(a.w,b.w,t)
-      const rng=mulberry32(5003+i*61+side*7)
-      const width=.2+.07*rng(),depth=.27+.1*rng(),reach=w+width*.98+.035
+      const rng=mulberry32(5003+i*61+side*7),len=Math.hypot(a.z-b.z,a.x-b.x)
+      const width=.2+.06*rng(),depth=len/2+.08+.04*rng(),reach=w+width*1.02+.01
       // as tall as the lowest of the shelf over its whole footprint: it tucks under the shelf's rim, never above it
       let shelf=Infinity
       for(const dx of [-1,-.5,0,.5,1,1.4])for(const dz of [-.6,0,.6])shelf=Math.min(shelf,rockAt(cx+side*(reach+dx*width),z+dz*depth))
-      const rise=shelf-h-.045
-      if(rise<.16)continue
-      const courses=Math.max(1,Math.round(rise/.42)),base=h-.06,tall=rise+.06
+      const rise=shelf-h-.03
+      if(rise<.08)continue
+      const courses=Math.max(1,Math.round(rise/.38)),base=h-.06,tall=rise+.06
       for(let c=0;c<courses;c++){
-        const lo=base+tall*c/courses,hi=base+tall*(c+1)/courses+(c<courses-1?.035:0),back=.035*c
-        const x=cx+side*(reach+back+.01*c)
+        const lo=base+tall*c/courses,hi=base+tall*(c+1)/courses+(c<courses-1?.035:0),back=.02*c*(i%2?1:-.5)
+        const x=cx+side*(reach+back)
         parts.push(slab(x,z+.03*(rng()-.5),lo,axis(x,z,side),[width-.02*c,depth,hi-lo],20+n++,7700+i*13+side*5+c,toCourt))
       }
     }
@@ -308,6 +306,17 @@ function dressing(top,toCourt){
   const depth=Math.abs(up.z-dn.z)/2+.16
   const thick=Math.max(.28,roof-(hm+ARCH.clear)+.03),pitch=(dn.h-up.h)/(up.z-dn.z)
   parts.push(slab(xm,zm,hm+ARCH.clear,axis(xm,zm,1),[wm+.42,depth,thick],27,9091,toCourt,pitch,false))
+  // Piers: thick stacks of mossy slabs under both ends of the arch on both sides, from the ground up to its underside
+  for(const side of [-1,1])for(const end of [-1,1]){
+    const z=zm+end*(depth-.2),f=flights.find(s=>z<=s.a.z&&z>=s.b.z)??span[0],w=f.a.w
+    const rng=mulberry32(7301+side*19+end*7),width=.3+.04*rng(),deep=.26+.04*rng()
+    const top=hm+ARCH.clear+.06,foot=f.h-.08,courses=Math.max(2,Math.round((top-foot)/.34))
+    for(let c=0;c<courses;c++){
+      const lo=foot+(top-foot)*c/courses,hi=foot+(top-foot)*(c+1)/courses+.04,wd=width-.02*c
+      const cx=THREE.MathUtils.lerp(f.a.x,f.b.x,.5),px=cx+side*(w+wd*1.02+.01+.015*c*(c%2?1:-1))
+      parts.push(slab(px,z+.03*(rng()-.5),lo,axis(px,z,side),[wd,deep-.015*c,hi-lo],32+c+(side>0?2:0),8950+side*13+end*29+c,toCourt,0,c===0))
+    }
+  }
   // Where the arch's front meets the shelf, a capstone straddles the joint, half on the arch and half on the rim,
   // so the arch's rounded end never leaves a notch of sawn face beside it. Only over a solid rim (not the hillside).
   const crown=hm+ARCH.clear+thick
@@ -316,13 +325,6 @@ function dressing(top,toCourt){
     for(const ox of [.2,.32,.45])for(const oz of [-.1,0,.1])rim.push(rockAt(x+side*ox,z+oz))
     if(Math.min(...rim)<hm+ARCH.clear)continue
     const top=Math.max(crown,...rim)+.05,base=Math.min(crown,...rim)-.16,rng=mulberry32(6107+side*31)
-    // the pier under it: the stack design, in courses from the step up to the arch, against the cut face
-    const foot=up.h-.06,courses=Math.max(2,Math.round((base+.04-foot)/.36))
-    for(let c=0;c<courses;c++){
-      const lo=foot+(base+.04-foot)*c/courses,hi=foot+(base+.04-foot)*(c+1)/courses+.035,width=.24-.015*c
-      const px=xm+side*(wm+width*.98+.04+.03*c)
-      parts.push(slab(px,z-.04+.04*rng(),lo,axis(px,z,side),[width,.24+.04*rng(),hi-lo],31+c,8900+side*13+c,toCourt))
-    }
     parts.push(slab(x,z,base,axis(x,z,side),[.34+.04*rng(),.22+.03*rng(),top-base],29+(side>0?1:0),8800+side*17,toCourt,pitch*.6,false))
   }
   return parts
