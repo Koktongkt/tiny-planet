@@ -52,7 +52,7 @@ export function nearTrail(n,margin){
   const up=summit.dot(n)
   if(up<.6)return false
   const z=axisZ.dot(n)*datum/up
-  if(z<stations.at(-1).z||z>stations[0].z+margin)return false
+  if(z<stations.at(-1).z||z>stations[0].z+margin+.35)return false // .35: the landing stone below the first step
   const x=axisX.dot(n)*datum/up
   const {a,b}=flights.find(s=>z>=s.b.z)??flights[0]
   const t=MathUtils.clamp((z-a.z)/(b.z-a.z),0,1)

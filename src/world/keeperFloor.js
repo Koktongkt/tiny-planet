@@ -6,68 +6,30 @@
 import * as THREE from 'three'
 import { R, height } from '../world.js'
 import { OLD_WORLD } from './flag.js'
-import { summit } from './keeperLayout.js'
-import { axisX, axisZ, datum } from './keeperTrail.js'
+import { summit } from './keeperTrail.js'
+import { CELL, X0, X1, Z0, Z1, NX, NZ, NONE, toMap, fromMap, rasterise, newGrid } from './keeperMap.js'
+export { CELL, toMap, fromMap, rasterise }
 import { courtShelf, SHRINE_AT, GATE_AT, GATE_POST, RUINS_AT } from './keeperShelf.js'
 import { waterfallRocks } from './waterfallRocks.js'
 import { WATERFALL as falls } from './zoneLayout.js'
 
 export const STEP = .13 // the tallest edge she steps up or down; the carved risers are about .05
-export const CELL = .04
 const FACE = 2 // cells either side that the face test looks across (.08: about her collision radius)
-const X0 = -4.6, X1 = 4.6, Z0 = -2.6, Z1 = 9.4
-const NX = Math.round((X1 - X0) / CELL), NZ = Math.round((Z1 - Z0) / CELL)
-const NONE = -1e9
-
-// world direction <-> tangent-plane map (x across the river, z downstream)
-export function toMap(n) {
-  const up = summit.dot(n)
-  if (up < .5) return null
-  return [axisX.dot(n) * datum / up, axisZ.dot(n) * datum / up]
-}
-export function fromMap(x, z) { return summit.clone().multiplyScalar(datum).addScaledVector(axisX, x).addScaledVector(axisZ, z).normalize() }
-
-function rasterise(top, geometry, matrix) {
-  const p = geometry.attributes.position, idx = geometry.index, v = new THREE.Vector3(), pts = [[], [], []]
-  const count = idx ? idx.count : p.count
-  for (let i = 0; i < count; i += 3) {
-    let skip = false
-    for (let k = 0; k < 3; k++) {
-      v.fromBufferAttribute(p, idx ? idx.getX(i + k) : i + k)
-      if (matrix) v.applyMatrix4(matrix)
-      const r = v.length(), m = toMap(v.normalize())
-      if (!m) { skip = true; break }
-      pts[k][0] = (m[0] - X0) / CELL; pts[k][1] = (m[1] - Z0) / CELL; pts[k][2] = r - R
-    }
-    if (skip) continue
-    const [a, b, c] = pts
-    const det = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
-    if (Math.abs(det) < 1e-9) continue // seen edge-on: a wall face, its top edge is covered by the faces above it
-    const i0 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]))), i1 = Math.min(NX - 1, Math.ceil(Math.max(a[0], b[0], c[0])))
-    const j0 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]))), j1 = Math.min(NZ - 1, Math.ceil(Math.max(a[1], b[1], c[1])))
-    for (let j = j0; j <= j1; j++) for (let ii = i0; ii <= i1; ii++) {
-      const x = ii + .5, z = j + .5
-      const l1 = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (z - c[1])) / det
-      const l2 = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (z - c[1])) / det, l3 = 1 - l1 - l2
-      if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue
-      const h = l1 * a[2] + l2 * b[2] + l3 * c[2], k = j * NX + ii
-      if (h > top[k]) top[k] = h
-    }
-  }
-}
 
 let grid = null
 function bake() {
   const t0 = performance.now()
-  const rock = new Float32Array(NX * NZ).fill(NONE)
-  const shelf = courtShelf()
-  const toWorld = new THREE.Matrix4().compose(shelf.origin, shelf.q, new THREE.Vector3(1, 1, 1))
-  rasterise(rock, shelf.bed, toWorld)
-  rasterise(rock, shelf.steps, toWorld)
+  const shelf = courtShelf(), toWorld = shelf.toWorld
+  // the treads first: over them, the rock left standing more than ROOF above is the arch's roof, not floor
+  const treads = newGrid(), rock = newGrid()
+  rasterise(treads, shelf.treads, toWorld)
+  rock.set(treads)
+  rasterise(rock, shelf.bed, toWorld, treads)
+  rasterise(rock, shelf.edges, toWorld, treads)
   const side = falls.lip.clone().cross(falls.fwd).normalize()
   const fq = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, falls.lip, falls.fwd))
   const fallsWorld = new THREE.Matrix4().compose(falls.lip.clone().multiplyScalar(falls.topR), fq, new THREE.Vector3(1, 1, 1))
-  for (const r of waterfallRocks()) rasterise(rock, r.geometry, fallsWorld)
+  for (const r of waterfallRocks()) rasterise(rock, r.geometry, fallsWorld, treads)
   // the floor in each cell: terrain at the cell centre, or the rock above it
   const floor = new Float32Array(NX * NZ)
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
