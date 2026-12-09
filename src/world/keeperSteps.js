@@ -21,7 +21,7 @@ const COURSES=['#a19d90','#a8a497','#9a968a','#a4a093']
 // Ink lines along the stone's crisp edges (tread noses, the edging's rims), as the slabs' outlines read: a thin crossed
 // ribbon along a polyline in the court frame, drawn in the outline colour. Collected per build by approachSteps.
 let INK=[]
-const INK_R=.005,SIDE_INK=.0024 // the edging's rims: finer than the noses, so the long runs read as stone edges, not pen strokes
+const INK_R=.005,SIDE_INK=.0024 // the edging's inner rim: finer than the noses, so the long runs read as stone edges, not pen strokes
 function inkLine(points,r=INK_R){
   const P=points.map(p=>new THREE.Vector3(...p))
   for(let n=1;n<P.length;n++){
@@ -218,7 +218,7 @@ function edgeGeometry(top,toCourt){
         }
         const cols=T.map(col)
         const stone=['#a6a292','#a29e90','#aaa596'][i%3],face=['#928e82','#8c887c','#979387'][i%3]
-        inkLine(cols.map(c=>c.lipIn),SIDE_INK);if(!cols.some(c=>c.wet))inkLine(cols.map(c=>c.lipOut),SIDE_INK)
+        inkLine(cols.map(c=>c.lipIn),SIDE_INK) // the inner rim only: the outer one follows the edging's wobble
         for(let k=1;k<cols.length;k++){
           const p=cols[k-1],q=cols[k],flip=side<0
           const Q=(a1,b1,c1,d1,colr)=>flip?quad(a1,d1,c1,b1,colr):quad(a1,b1,c1,d1,colr)
