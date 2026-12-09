@@ -1,3 +1,4 @@
+import {GuestCup, drinkTea} from './TeaGuest.jsx'
 // DRAFT Grandpa Ishi — not used in the game. Preview: ?view=charstudio&dev=chibi-drafts&char=ishi&still
 // A lazy chibi on the shared pipeline, built from docs/characters/ref/ishi-character-sheet.png. Bald with a small
 // white top knot, big round ears, bushy white brows, a round nose and a broad white mustache (3D, merged with the
@@ -565,6 +566,8 @@ function talkGestures(L, st) {
 const _w = new THREE.Vector3(), _u = new THREE.Vector3(), _sd = new THREE.Vector3(), _hq = new THREE.Quaternion(), _sc = new THREE.Vector3()
 function smokeStep(L, st, dt) {
   const K = st.ishi; if (!K || !K.smoke || !L) return
+  if (K.pipe) K.pipe.visible = !st.teaGuest
+  if (st.teaGuest) { K.smoke.mesh.visible = false; return }
   if (K.pipe) K.pipe.rotation.x = L.pipeTip || 0
   const sm = K.smoke; K.head?.getWorldQuaternion(_hq); _u.set(0, 1, 0); _sd.set(1, 0, 0)
   if (K.head) { K.head.parent.getWorldQuaternion(_hq); _u.set(0, 1, 0).applyQuaternion(_hq); _sd.set(1, 0, 0).applyQuaternion(_hq) }
@@ -652,9 +655,10 @@ export const ISHI = {
       st.seatDrop = 0.035 // in the game he is drawn at 0.995 (her height): this puts his seat on the bench where the old grandpa sat
       const aw = st.act ? Math.min(1, st.actW ?? 1) : 0; restArms(B, st, 1 - aw)
       talkGestures(L, st)
-      if (!LIFE_OFF) { lifeStep(L, B, st, dt, t, R_, state.camera); ishiActs(L, B, st, dt) } },
+      if (!LIFE_OFF) { lifeStep(L, B, st, dt, t, R_, state.camera); if (!st.teaGuest) ishiActs(L, B, st, dt) }
+      if (st.teaGuest) drinkTea(B,st) },
     post: (R_, st, dt, t) => { if (!LIFE_OFF) { lifePost(st.life, R_, st, dt, t); smokeStep(st.life, st, dt) } },
-    Face, Hair: IshiHair,
+    HandR: GuestCup, Face, Hair: IshiHair,
   },
 }
 

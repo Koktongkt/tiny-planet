@@ -1,3 +1,4 @@
+import {GuestCup,drinkTea} from './TeaGuest.jsx'
 // Professor Hoshino (the ruins scholar). In the game App.jsx draws him for the 'scholar' walker at 1.1 (taller than her).
 // Studio: ?view=charstudio&dev=chibi-drafts&char=hoshino (window.__hoshinoGreet() plays the greeting)
 // A lazy chibi on the shared pipeline, matched to the golden turnaround (docs/characters/ref/hoshino-golden-turnaround.jpg):
@@ -167,10 +168,11 @@ export const HOSHINO = {
   ext: {
     life: (B, st, dt, t, R_, mem, state) => { const L = mem.life || (mem.life = makeLife(Math.random, HOSHINO_MOTION)); st.life = L; L.B = B; L.R = R_; L.hairOff = HOSHINO_HAIR_OFF
       if (typeof window !== 'undefined' && q.get('char') === 'hoshino') { window.__herLife = L; window.__hoshinoGreet = () => { st.greetN = (st.greetN || 0) + 1 } } // studio captures
+      if (st.teaGuest) {drinkTea(B,st);st.hk?.book(0);return}
       if (!LIFE_OFF) { lifeStep(L, B, st, dt, t, R_, state.camera); hoshinoActs(L, B, st, dt) }
       if (st.hk) st.hk.book(L.book || 0) },
     post: (R_, st, dt, t) => { if (!LIFE_OFF) lifePost(st.life, R_, st, dt, t) },
-    Face, Hair: HoshinoHair,
+    HandR:GuestCup, Face, Hair: HoshinoHair,
   },
 }
 

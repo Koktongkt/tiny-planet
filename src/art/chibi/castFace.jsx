@@ -65,11 +65,11 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
         g.quadraticCurveTo(x(0.024), Y(y + 0.0006), x(0.016), Y(y - 0.0007))
         g.closePath(); g.fill()
       }
-    } else if (kind === 'natsu' || kind === 'sachi') {
+    } else if (kind === 'natsu' || (kind === 'sachi' || kind === 'shizuka')) {
       // A softly rounded inner brow rises into a shallow arch and tapers to a fine tail.
       g.fillStyle = BROW
       for (const side of [-1, 1]) {
-        const x = offset => X(side * (EYE.x + eDx + offset))
+        const x = offset => X(side * (EYE.x + eDx + offset*(bw?.span ?? 1)))
         const inner = by - (name === 'focus' ? .0015 : .0009)
         g.beginPath()
         g.moveTo(x(-.0090), Y(inner))
@@ -131,7 +131,7 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
       if (name === 'sleepy') { g.moveTo(X(-0.0042), Y(my - 0.0012)); g.quadraticCurveTo(X(0), Y(my + 0.0026), X(0.0042), Y(my - 0.0012)) }
       else if (name === 'focus') { g.moveTo(X(-0.0054), Y(my + 0.0004)); g.quadraticCurveTo(X(0), Y(my - 0.0018), X(0.0054), Y(my + 0.0004)) }
       else if (fuku) { g.moveTo(X(-0.0080), Y(my + 0.0014)); g.quadraticCurveTo(X(0), Y(my - 0.0034), X(0.0080), Y(my + 0.0014)) }
-      else if (kind === 'sachi') {
+      else if ((kind === 'sachi' || kind === 'shizuka')) {
         g.strokeStyle = '#9e5c43'; g.lineWidth = .0010*s
         g.moveTo(X(-.0074*mW),Y(my+.0014))
         g.bezierCurveTo(X(-.005*mW),Y(my-.0028),X(.005*mW),Y(my-.0028),X(.0074*mW),Y(my+.0014))
@@ -158,7 +158,7 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
 // outside of the eye (0 = the template), GL (featOff.glint): size of the white highlight dot (1 = the template),
 // LG (featOff.linerGap): draw the liner as a separate thick stroke with round ends, lifted off the eye by this many eye
 // heights (0 = the template, a stroke centred on the eye edge)
-const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, EDY = 0, HL2 = 0, LD = 0, GL = 1, LG = 0, iris = IRIS, eyeHeight = 1) =>
+const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, EDY = 0, HL2 = 0, LD = 0, GL = 1, LG = 0, iris = IRIS, eyeHeight = 1, linerWing = false) =>
  `uniform sampler2D map; uniform float uCellA, uCellB, uMix, uOpen, uSquint, uBlush, uBig, uLash, uArc; uniform vec2 uGaze; uniform vec3 uLight, uAmb; varying vec2 vUv;
   vec4 cellTex(float k, vec2 u){ vec2 cl = vec2(mod(k, 2.), floor(k*.5)); return texture2D(map, vec2((cl.x + u.x)*.5, (1. - cl.y + u.y)*.5)); }
   float cov(float d){ return clamp(.5 - d/max(fwidth(d), 1e-7), 0., 1.); }
@@ -171,7 +171,11 @@ const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, EDY =
     vec2 Es = vec2(E.x, E.y - R.y + ry), Rs = vec2(R.x, ry), d = p - Es;
     vec4 e = vec4(0.);
     if (k > 0.) {
-      float dS = eSD(d, Rs), yb = E.y - R.y + R.y*uSquint, aS = cov(dS)*cov(yb - p.y);
+      ${linerWing ? `vec2 lid = vec2(sd*d.x/Rs.x, d.y/Rs.y);
+      float outer = smoothstep(.18,1.22,lid.x);
+      vec2 contour = vec2(lid.x/(lid.x>0. ? 1.1300 : 1.0400), (lid.y-0.2350*outer)/(1.-0.1600*outer));
+      float dS = (length(contour)-1.)*min(Rs.x,Rs.y);` : 'float dS = eSD(d, Rs);'}
+      float yb = E.y - R.y + R.y*uSquint, aS = cov(dS)*cov(yb - p.y);
       over(e, ${lin('#fffaf4')}, aS);
       vec2 I0 = vec2(E.x - sd*R.x*.22 + uGaze.x*R.x*.2, E.y - R.y*.02 + uGaze.y*R.y*.12), IR = R*vec2(.78, .97), IR2 = IR*vec2(.9, .92);
       over(e, ${lin(iris.edge)}, aS*cov(eSD(p - I0, IR)));
@@ -183,10 +187,17 @@ const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, EDY =
       over(e, ${lin(iris.glow)}, ga*aI*cov(eSD(p - G, vec2(.66*IR.x, .4*IR.y))));
       over(e, vec3(1.), aS*cov(length(p - I0 - vec2(.3*IR.x, .36*IR.y)) - R.x*${f5(.34 * GL)}));
 ${HL2 ? `      over(e, vec3(1.), ${f5(HL2)}*aI*cov(length(p - I0 - vec2(-.34*IR.x, -.46*IR.y)) - R.x*.14));\n` : ''}      over(e, ${lin('#3a221a')}, .28*cov(abs(dS) - .00025)*cov(yb - p.y));
-      vec2 q = vec2(-sd*d.x/Rs.x, -d.y/Rs.y); float th = atan(q.y, q.x); if (th > -.35) th -= 6.2831853;
+      vec2 q = ${linerWing ? '-contour' : 'vec2(-sd*d.x/Rs.x, -d.y/Rs.y)'}; float th = atan(q.y, q.x); if (th > -.35) th -= 6.2831853;
       float u = (th + .35)/(-3.14159265 - .1), W = R.y*${f5(LG ? .26 : .2)};
       float w = ${LG ? `W*cap(u/.34)*cap((${f5(1 + LD)} - u)/${f5(.42 + LD * .6)})` : `W*smoothstep(0., .16, u)*(1. - smoothstep(${f5(.6 + LD * .6)}, ${f5(1 + LD)}, u))`}*(.78 + .32*smoothstep(.25, .62, u));
       if (u > 0. && u < ${f5(1 + LD)}) over(e, ${lin('#1e1410')}, ${LG ? `cov(dS - ${f5(LG)}*R.y - w)*cov(${f5(LG)}*R.y - dS)` : 'cov(dS - .35*w)*cov(-.65*w - dS)'});
+      ${linerWing ? `// Continue the upper lid into a tapered, slightly upturned outer corner.
+      vec2 wing = lid;
+      float along = clamp((wing.x - .66)/0.6900, 0., 1.);
+      float join = sqrt(max(0., 1. - contour.x*contour.x))*(1.-0.1600*outer)+0.2350*outer;
+      float trace = mix(join, 0.7250 + .07*along, smoothstep(.68,.90,wing.x));
+      float halfWidth = .11*(1. - smoothstep(.26,1.,along));
+      over(e, ${lin('#291b17')}, cov(abs(wing.y-trace)-halfWidth)*cov(.66-wing.x)*cov(wing.x-1.3500));` : ''}
       e *= k;
     }
     if (k < 1.) {
@@ -313,8 +324,8 @@ const faceMat = (kind, fy1, fy0, bl, dy, off) => new THREE.ShaderMaterial({ tran
     uBlush: { value: 1 }, uBig: { value: 1 }, uLash: { value: 0 }, uArc: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLight: CEL_U.uLight, uAmb: CEL_U.uAmb },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
   fragmentShader: faceFS(fy1, fy0, bl, dy, off?.eyeDx ?? 0, off?.eyeDy ?? 0, off?.hl2 ?? 0, off?.linerDown ?? 0, off?.glint ?? 1, off?.linerGap ?? 0,
-    kind === 'sachi' ? {edge:'#352014',top:'#352116',mid:'#654428',glow:'#926737',pupil:'#302015'} : IRIS,
-    kind === 'sachi' ? 1.08 : 1) })
+    (kind === 'sachi' || kind === 'shizuka') ? {edge:'#352014',top:'#352116',mid:'#654428',glow:'#926737',pupil:'#302015'} : IRIS,
+    (kind === 'sachi' || kind === 'shizuka') ? 1.08 : 1, off?.linerWing) })
 
 /** Face component factory. kind: 'fuku' | 'hoshino' | 'ishi'. shape: { headS, cheek } when the head differs from the template. glasses: hex or falsy.
  *  wire: options for wireGlassesGeo (Hoshino's thin wire spectacles, replaces the plain rims). defaultSquint: 0..1 added to the life squint (crinkled lids). */
@@ -344,6 +355,8 @@ export function makeFace({ kind, glasses: glassC, wire = null, defaultSquint = 0
       if (L && L.fsq) squint = Math.max(squint, 0.4 * L.fsq)
       open = Math.min(open, 1) * o.mo
       let lashT = mood === 'sleepy' ? 1 : 0, bigT = mood === 'excited' ? 1.05 : 1, arc = L ? L.arc || 0 : 0
+      if(kind==='shizuka' && st.act==='teaLaugh') arc=Math.sin(Math.PI*Math.min(1,(st.teaTime||0)/2.6))**2
+      if(kind==='shizuka' && st.act==='teaWelcome' && st.teaTime<1.2) cell=CELL.excited
       if (arc > 0) open = Math.min(open, 1 - arc)
       if (forced && FACES.includes(forced)) { cell = CELL[forced]; gx = gy = squint = 0; blushU = blush; open = forced === 'blink' || forced === 'sleepy' ? 0 : 1; lashT = forced === 'sleepy' ? 1 : 0; bigT = forced === 'excited' ? 1.05 : 1
         if (forced !== 'blink' && forced !== 'sleepy') squint = defaultSquint

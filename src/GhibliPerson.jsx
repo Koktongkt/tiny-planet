@@ -782,11 +782,12 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     <group ref={set('shadow')}><mesh geometry={SHADOW.geo} material={SHADOW.mat} scale={[0.15 * (cfg.body.girth ?? 1), 1, 0.12]} position={[0, 0, 0.006]} renderOrder={1} /></group>
     {['L', 'R'].map(k => { const sd = k === 'L' ? -1 : 1; return <React.Fragment key={k}>
       {o.sleeve !== 'none' && createPortal(<group ref={lod(2)} rotation={[0, 0, sd * S.armA]}>
-        {X.Sleeve ? <group position={[0, -0.006, 0]} scale={(cfg.body.girth ?? 1) * 0.15 + 0.85}><X.Sleeve /></group> : sleeveGeo ? <M geo={sleeveGeo} mat={cel(sleeveC)} position={[0, -0.006, 0]} scale={(cfg.body.girth ?? 1) * 0.15 + 0.85} />
+        {X.Sleeve ? <group position={[0, -0.006, 0]} scale={(cfg.body.girth ?? 1) * 0.15 + 0.85}><X.Sleeve side={k} /></group> : sleeveGeo ? <M geo={sleeveGeo} mat={cel(sleeveC)} position={[0, -0.006, 0]} scale={(cfg.body.girth ?? 1) * 0.15 + 0.85} />
           : <M geo={G.kimono} mat={cel(o.top)} position={[sd * 0.004, -0.01, 0]} rotation={[0, 0, -sd * S.armA * 0.85]} />}</group>, B['up' + k])}
       {o.cuffs && createPortal(<group ref={lod(1)}><M geo={cfg.ext?.cuffGeo ?? G.cuff} mat={cel(o.cuffs)} position={[S['an' + k].x - S['kn' + k].x, S.anY + 0.012 - S.knY, S['an' + k].z - S['kn' + k].z + 0.001]} scale={[(S.lr[1] / 0.022), 1, S.lr[1] / 0.022]} /></group>, B['sh' + k + 'n'])}
       {X.Boot && createPortal(<Merge><X.Boot /></Merge>, B['ft' + k])}
       {X.Wrist && createPortal(<group position={S['wr' + k].clone().sub(S['el' + k]).toArray()} rotation={[0, 0, sd * S.armA]}><X.Wrist /></group>, B['fo' + k])}
+      {k === 'L' && X.HandL && createPortal(<group name="left-hand" position={S.hdL.clone().sub(S.elL).toArray()}><X.HandL st={st} /></group>, B.foL)}
       {k === 'R' && X.HandR && createPortal(<group name="right-hand" position={S.hdR.clone().sub(S.elR).toArray()}><X.HandR st={st} /></group>, B.foR)}
       {hold[k] && createPortal(<group ref={lod(2)} position={S['hd' + k].clone().sub(S['el' + k]).toArray()}><Merge><Prop prop={hold[k]} sd={sd} /></Merge></group>, B['fo' + k])}
     </React.Fragment> })}
