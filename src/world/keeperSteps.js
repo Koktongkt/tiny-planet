@@ -21,14 +21,14 @@ const COURSES=['#a19d90','#a8a497','#9a968a','#a4a093']
 // Ink lines along the stone's crisp edges (tread noses, the edging's rims), as the slabs' outlines read: a thin crossed
 // ribbon along a polyline in the court frame, drawn in the outline colour. Collected per build by approachSteps.
 let INK=[]
-const INK_R=.005
-function inkLine(points){
+const INK_R=.005,SIDE_INK=.0024 // the edging's rims: finer than the noses, so the long runs read as stone edges, not pen strokes
+function inkLine(points,r=INK_R){
   const P=points.map(p=>new THREE.Vector3(...p))
   for(let n=1;n<P.length;n++){
     const a=P[n-1],b=P[n],up=a.clone().add(b).multiplyScalar(.5).setY((a.y+b.y)/2+datum).normalize()
     const side=up.clone().cross(b.clone().sub(a)).normalize()
-    const lift=up.clone().multiplyScalar(INK_R*.6)
-    for(const off of [up.clone().multiplyScalar(INK_R),side.clone().multiplyScalar(INK_R)]){
+    const lift=up.clone().multiplyScalar(r*.6)
+    for(const off of [up.clone().multiplyScalar(r),side.clone().multiplyScalar(r)]){
       const a0=a.clone().add(lift).sub(off),a1=a.clone().add(lift).add(off),b0=b.clone().add(lift).sub(off),b1=b.clone().add(lift).add(off)
       INK.push(...a0.toArray(),...b0.toArray(),...b1.toArray(),...a0.toArray(),...b1.toArray(),...a1.toArray())
     }
@@ -218,7 +218,7 @@ function edgeGeometry(top,toCourt){
         }
         const cols=T.map(col)
         const stone=['#a6a292','#a29e90','#aaa596'][i%3],face=['#928e82','#8c887c','#979387'][i%3]
-        inkLine(cols.map(c=>c.lipIn));if(!cols.some(c=>c.wet))inkLine(cols.map(c=>c.lipOut))
+        inkLine(cols.map(c=>c.lipIn),SIDE_INK);if(!cols.some(c=>c.wet))inkLine(cols.map(c=>c.lipOut),SIDE_INK)
         for(let k=1;k<cols.length;k++){
           const p=cols[k-1],q=cols[k],flip=side<0
           const Q=(a1,b1,c1,d1,colr)=>flip?quad(a1,d1,c1,b1,colr):quad(a1,b1,c1,d1,colr)
