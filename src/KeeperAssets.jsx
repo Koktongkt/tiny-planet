@@ -144,7 +144,9 @@ export function KeeperGuardian({worn=0}){
       <Solid geo={ball} at={[0,.064,.004]} scale={[.03,.052,.026]} rot={[-.15,0,0]} color={st}/>
       <Solid geo={ball} at={[0,.074,.024]} scale={[.017,.024,.006]} rot={[-.15,0,0]} color={light}/>
       {[-1,1].map(s=><group key={s}>
-        <Solid geo={drum} at={[s*.013,.03,.026]} scale={[.008,.048,.008]} color={st}/>
+        {/* a soft foreleg: full where it leaves the chest, slimming to the paw */}
+        <Solid geo={ball} at={[s*.0125,.044,.019]} scale={[.0135,.03,.015]} rot={[-.12,0,s*.06]} color={st}/>
+        <Solid geo={ball} at={[s*.013,.021,.028]} scale={[.0098,.02,.011]} color={st}/>
         <Solid geo={ball} at={[s*.014,.008,.033]} scale={[.013,.009,.015]} color={light}/>
       </group>)}
       {/* the tail, curled round the left side to the front */}
