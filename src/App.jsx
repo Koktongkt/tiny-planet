@@ -1,3 +1,4 @@
+import {keeperWalkHeight} from './world.js'
 import { outsideKeeperRocks } from './world/keeperLayout.js'
 import {farmRoute} from './npc/farmRoute.js'
 import {crossesHut, hutNormal, hutSeatTop} from './world/farmHut.js'
@@ -899,7 +900,7 @@ function Traveller() {
     const side = _wx.crossVectors(P.n, P.face)
     ref.current.quaternion.setFromRotationMatrix(_wm.makeBasis(side, P.n, P.face))
     const rootHeight = P.marketSeat ? MARKET_SEATED_ROOT : .005 + P.h
-    ref.current.position.copy(P.n).multiplyScalar(R + height(P.n) + rootHeight)
+    ref.current.position.copy(P.n).multiplyScalar(R + keeperWalkHeight(P.n) + rootHeight)
     if (P.marketSeat) ref.current.position.addScaledVector(P.fwd, MARKET_SEATED_FORWARD)
     }
     PST.seatSurface = P.marketSeat && !HOME.inside && !HOME.alt
@@ -975,6 +976,12 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'harbour-ruins': { cam: HR_CAM, ch: 11, look: rg('harbour').lerp(rg('ruins'), 0.42), lh: 0.0 }, // from high over the bay's north shore: the harbour and trestle below, the river up to the lake and its drowned ruins
     'forest-giant': { cam: around(rg('giant'), 0.78, 4.6), ch: 3.6, look: rg('giant'), lh: 2.0 },
     'meadow-mills': { cam: rg('meadow').lerp(rg('mills'), 0.15), ch: 2.4, look: rg('mills'), lh: 0.5 },
+    'peak-step-above': {cam:dir(.97,.17), ch:5.0, look:dir(1.207,.16), lh:.08},
+    'keeper-hillside': {cam:dir(.60,-.19), ch:9.6, look:dir(.98,.17), lh:.08},
+    'keeper-lower': {cam:dir(.58,.02), ch:4.8, look:dir(.98,.17), lh:.15},
+    'peak-step-orbit': {cam:dir(.46,.68), ch:8.4, look:dir(.872,.55), lh:.02},
+    'peak-step-study': { cam: dir(.8924,-.03327), ch:3.05, look:dir(1.225,.144), lh:.17 },
+    'peak-step-walk': { cam: dir(.95392,.11227), ch:1.85, look:dir(1.208,.1271), lh:.25 },
     peak: { cam: dir(1.09636,.13769), ch: 2.59, look: dir(1.36204,-.02963), lh: .245 }, // the court from the waterfall
     'lake-museum': { cam: around(rg('lake'), 0.2, 3.6), ch: 2.4, look: rg('museum'), lh: 0.3 }, // across the lake to the museum shore
   } }
