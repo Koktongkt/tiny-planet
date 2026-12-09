@@ -70,9 +70,71 @@ function corridorNear(z){
   for(let dz=-.2;dz<=.2001;dz+=.05){const k=corridor(z+dz);if(k)c=c?{l:Math.min(c.l,k.l),r:Math.max(c.r,k.r)}:k}
   return c
 }
+// A slab the steps run right through is rebuilt whole on either side of them: each piece is a complete slab of
+// its own (rounded rim all round), turned along the steps and set just clear of the cut, at the old slab's level,
+// so the walls stand under its rim. Pieces are marked whole, and nothing draws them back or trims them.
+export function wholeSlabs(parts,meta,build){
+  const out=[]
+  const toMap=(x,y,z)=>{const s=datum/(y+datum);return [x*s,z*s]}
+  const mid=z=>{const c=corridor(z);return c&&(c.l+c.r)/2}
+  parts.forEach((g,i)=>{
+    const m=meta[i],p=g.attributes.position,pts=[]
+    let inside=0,beyond=0
+    for(let k=0;k<p.count;k++){
+      const [x,z]=toMap(p.getX(k),p.getY(k),p.getZ(k)),c=corridor(z)
+      if(!c){beyond++;continue}
+      if(x>c.l&&x<c.r)inside++
+      pts.push([x,z,c])
+    }
+    // only the bank slabs the steps pass right along (not the court's front, where they end)
+    if(!m?.bank||!inside||beyond>p.count*.15){out.push(g);return}
+    const pieces=[]
+    for(const side of [-1,1]){
+      const own=pts.filter(([x,,c])=>side*(x-(side>0?c.r:c.l))>0)
+      if(own.length<p.count*.06)continue
+      const Z0=Math.min(...own.map(q=>q[1])),Z1=Math.max(...own.map(q=>q[1]))
+      // a long side is laid as a few overlapping slabs, each following its own reach of the steps
+      const n=Math.max(1,Math.round((Z1-Z0)/1.1)),step=(Z1-Z0)/n
+      for(let k=0;k<n;k++){
+        const z0=Z0+k*step-(k?.18:0),z1=Z0+(k+1)*step+(k<n-1?.18:0)
+        const part=own.filter(q=>q[1]>=z0&&q[1]<=z1)
+        if(part.length<12)continue
+        const piece=fit(part,side,z0,z1,m,i*4+k)
+        if(piece)pieces.push(piece)
+      }
+    }
+    if(pieces.length)out.push(...pieces);else out.push(g)
+  })
+  return out
+  function fit(own,side,z0,z1,m,i){
+    let dx=mid(z1)-mid(z0),dz=z1-z0;const n=Math.hypot(dx,dz);dx/=n;dz/=n
+    const ax=dz,az=-dx // across the steps; with (dx,dz) along them, a turn and not a mirror
+    const U=([x,z])=>x*ax+z*az,T=([x,z])=>x*dx+z*dz
+    const outward=side*ax>0 // the far side of the piece lies at larger U
+    let edgeU=outward?-Infinity:Infinity
+    for(let z=z0;z<=z1+1e-6;z+=.05){const c=corridor(z);if(!c)continue;const e=U([side>0?c.r:c.l,z]);edgeU=outward?Math.max(edgeU,e):Math.min(edgeU,e)}
+    const us=own.map(U),ts=own.map(T),far=outward?Math.max(...us):Math.min(...us)
+    const W=Math.abs(far-edgeU)/2/1.04,D=(Math.max(...ts)-Math.min(...ts))/2/.96
+    if(W<.18||D<.2)return null
+    const uc=(far+edgeU)/2,tc=(Math.max(...ts)+Math.min(...ts))/2
+    const sc=(m.y+m.h+datum)/datum
+    let cx=(tc*dx+uc*ax)*sc,cz=(tc*dz+uc*az)*sc,piece
+    for(let it=0;it<5;it++){
+      piece=build([cx,m.y+m.slope*(m.z-cz),cz,W,D,m.h],m.i,7919+i*31+side*7,m.slope,[[ax,az],[dx,dz]])
+      // how far it still reaches into the cut, then step it out by that much
+      const q=piece.attributes.position;let reach=-Infinity
+      for(let k=0;k<q.count;k++){const [x,z]=toMap(q.getX(k),q.getY(k),q.getZ(k)),c=corridor(z);if(c)reach=Math.max(reach,side*((side>0?c.r:c.l)-x)+.012)}
+      if(Math.abs(reach)<=.004)break
+      cx+=side*reach*sc
+    }
+    piece.userData.whole=side
+    return piece
+  }
+}
 export function clearSteps(parts,wide=true){
   const near_=wide?corridorNear:corridor
   for(const g of parts){
+    if(g.userData.whole)continue
     const p=g.attributes.position,map=[]
     let cx=0,cz=0
     for(let i=0;i<p.count;i++){
