@@ -1,4 +1,4 @@
-import { ledge } from './cliffLedge.js'
+import { waterfallRocks } from './waterfallRocks.js'
 // Local axes at the lip: x across the cliff, y up, z downstream.
 import React, { useMemo } from 'react'
 import * as THREE from 'three'
@@ -7,18 +7,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { R, height, wind } from '../world.js'
 import { WATERFALL as W } from './zoneLayout.js'
 import { WATER_DROP } from './shoreSetting.js'
-import { mulberry32 } from './scatter.js'
 import { mkOutline } from '../props/kit.js'
 import { INK, T, toon } from '../common.jsx'
 
-const shoulders=[
-  [-.73,-1.34,-.18,.80,.70,1.39],[-1.29,-1.41,-.33,.79,.70,1.19],[-1.80,-1.40,-.48,.79,.76,.92],
-  [-.92,-1.36,.28,.63,.58,.89],[-1.57,-1.40,.13,.70,.56,.65],[-.58,-1.40,.59,.43,.35,.34],
-  [.72,-1.36,-.23,.94,.76,1.53],[1.30,-1.39,-.30,.77,.76,1.15],[1.72,-1.44,-.49,.63,.53,.68],
-  [1.00,-1.38,.22,.80,.57,.96],[.65,-1.34,.44,.48,.43,.59],[.47,-1.37,.68,.34,.31,.27],
-  [-.19,-1.31,-.10,.16,.42,1.30],[-1.35,-1.43,.57,.38,.26,.40],[-1.78,-1.49,.30,.43,.31,.48],
-  [-.86,-1.41,.68,.23,.22,.26],[1.51,-1.42,.23,.39,.27,.43],[.93,-1.44,.64,.31,.23,.34],
-]
 function chute(x,width,bottom,side){
   const pos=[],uv=[],index=[]
   for(let i=0;i<=28;i++)for(let j=0;j<=8;j++){
@@ -66,9 +57,9 @@ export default function CliffFalls(){
     const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side,W.lip,W.fwd))
     const origin=W.lip.clone().multiplyScalar(W.topR)
     const bottom=W.foot.clone().multiplyScalar(R+height(W.foot)+.012-WATER_DROP).sub(origin).applyQuaternion(q.clone().invert())
-    const rng=mulberry32(871),down=W.fwd.clone().projectOnPlane(W.foot).normalize()
+    const down=W.fwd.clone().projectOnPlane(W.foot).normalize()
     const poolQ=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(down.clone().cross(W.foot),down,W.foot))
-    return {q,origin,rocks:mergeGeometries(shoulders.map((p,i)=>ledge(p,i,rng,origin,q))),
+    return {q,origin,rocks:mergeGeometries(waterfallRocks().map(rock=>rock.geometry)),
       rockMat:toon('#ffffff',{vertexColors:true}),outline:mkOutline(.007,INK),
       sheets:mergeGeometries([chute(.09,.54,bottom,false),chute(-.275,.12,bottom,true)]),
       falls:waterMaterial(falling),foam:waterMaterial(impact),poolQ,

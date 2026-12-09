@@ -1,7 +1,7 @@
 import * as THREE from 'three'
-import { R, height } from '../world.js'
+import { R, naturalHeight as height } from '../world.js'
 
-export function ledge([x,y,z,w,d,h],i,rng,origin,q){
+export function ledge([x,y,z,w,d,h],i,rng,origin,q,bankSlope=0){
   const pos=[],colors=[],stone=new THREE.Color(['#ada99d','#918f86','#b5a997','#9e9b91'][i%4])
   const moss=new THREE.Color(['#96b75d','#87ac54','#a2bb60'][i%3])
   const sides=8,phase=rng()*.35
@@ -17,9 +17,16 @@ export function ledge([x,y,z,w,d,h],i,rng,origin,q){
   }))
   for(const corner of rings[0]){
     const point=new THREE.Vector3(...corner).applyQuaternion(q).add(origin)
-    corner[1]-=Math.max(0,point.length()-R-height(point.normalize())+.16)
+    const gap=Math.max(0,point.length()-R-height(point.normalize())+.16)
+    corner[1]-=bankSlope ? Math.min(gap,.06) : gap
   }
-  const tri=(a,b,c,tint)=>{pos.push(...a,...b,...c);for(let j=0;j<3;j++)colors.push(tint.r,tint.g,tint.b)}
+  function tri(a,b,c,tint){
+    // Pitch the complete slab after colouring so its moss follows its surface.
+    for(const [px,py,pz] of [a,b,c]){
+      pos.push(px,py-bankSlope*(pz-z),pz)
+      colors.push(tint.r,tint.g,tint.b)
+    }
+  }
   const coverage=([px,py,pz])=>{
     const u=(px-x)/w,v=(pz-z)/d
     return (py-y)/h-.83+.15*Math.sin(4*u+2*v+i)*Math.cos(3*v-i)+.1*Math.sin(7*v-3*u+i*.7)+.045*Math.cos(13*u+11*v+i)+(h<.52?-.15:0)
