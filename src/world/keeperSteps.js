@@ -278,25 +278,85 @@ function slab(x,z,base,across,size,i,seed,toCourt,pitch=0,grounded=true){
 // steps climb between rock rather than past a sawn face.
 function dressing(top,toCourt){
   const parts=[],rockAt=(x,z)=>{const v=sample(top,x,z);return v===NONE?-9:v}
+  // The cut sides in long runs, not a column per step: a stretch of WALL_RUN flights shares one stack of tall
+  // courses, and over it a cap slab carries the shelf's rim whole along the cut, flush with its top, so the shelf reads
+  // as one unbroken slab and the wall shows only beneath it.
   let n=0
-  flights.forEach(({a,b,h},i)=>{
-    for(const side of [-1,1]){
-      const t=.5,z=THREE.MathUtils.lerp(a.z,b.z,t),cx=THREE.MathUtils.lerp(a.x,b.x,t),w=THREE.MathUtils.lerp(a.w,b.w,t)
-      const rng=mulberry32(5003+i*61+side*7),len=Math.hypot(a.z-b.z,a.x-b.x)
-      const width=.2+.06*rng(),depth=len/2+.08+.04*rng(),reach=w+width*1.02+.01
-      // as tall as the lowest of the shelf over its whole footprint: it tucks under the shelf's rim, never above it
-      let shelf=Infinity
-      for(const dx of [-1,-.5,0,.5,1,1.4])for(const dz of [-.6,0,.6])shelf=Math.min(shelf,rockAt(cx+side*(reach+dx*width),z+dz*depth))
-      const rise=shelf-h-.03
-      if(rise<.08)continue
-      const courses=Math.max(1,Math.round(rise/.38)),base=h-.06,tall=rise+.06
+  const WALL_RUN=3,COURSE=.6,CAP=.24,BEND=.035
+  // how far the middle of a stretch of flights strays from the straight line between its ends
+  const bend=g=>{
+    const a=flights[g[0]].a,b=flights[g.at(-1)].b,len=Math.hypot(a.z-b.z,a.x-b.x)
+    return Math.max(...g.map(i=>Math.abs(((flights[i].b.x-a.x)*(b.z-a.z)-(flights[i].b.z-a.z)*(b.x-a.x))/len)))
+  }
+  for(const side of [-1,1]){
+    // which flights stand below the shelf on this side
+    const rising=flights.map(({a,b,h})=>{
+      const z=(a.z+b.z)/2,cx=(a.x+b.x)/2,w=(a.w+b.w)/2,len=Math.hypot(a.z-b.z,a.x-b.x)
+      let lo=Infinity
+      for(const d of [.05,.15,.28,.42,.56])for(const dz of [-.5,0,.5])lo=Math.min(lo,rockAt(cx+side*(w+d),z+dz*len))
+      return {rise:lo-h-.03}
+    })
+    const runs=[];let run=[]
+    flights.forEach((_,i)=>{if(rising[i].rise>=.08)run.push(i);else if(run.length){runs.push(run);run=[]}})
+    if(run.length)runs.push(run)
+    for(const r of runs){
+      // stretches of up to WALL_RUN flights, only while the steps run straight enough for one slab to follow them
+      const groups=[]
+      for(const i of r){
+        const g=groups.at(-1)
+        if(g&&g.length<WALL_RUN&&bend([...g,i])<BEND)g.push(i);else groups.push([i])
+      }
+      for(const g of groups)place(side,g)
+    }
+  }
+  // a stretch reaching past the shelf's end sheds the end flight that does, and that flight stands alone
+  function place(side,g){
+    if(wall(side,g)||g.length<2)return
+    if(wall(side,g.slice(1)))return place(side,[g[0]])
+    if(wall(side,g.slice(0,-1)))return place(side,[g.at(-1)])
+    for(const i of g)wall(side,[i])
+  }
+  function wall(side,g){
+    const first=flights[g[0]],last=flights[g.at(-1)],a=first.a,b=last.b
+    const len=Math.hypot(a.z-b.z,a.x-b.x),mx=(a.x+b.x)/2,mz=(a.z+b.z)/2
+    // out from the steps, square to this stretch, and the farthest any tread edge in it reaches along that
+    const ox=side*(a.z-b.z)/len,oz=side*(b.x-a.x)/len
+    let edge=-Infinity
+    for(const i of g)for(const s of [flights[i].a,flights[i].b])edge=Math.max(edge,(s.x+side*s.w-mx)*ox+(s.z-mz)*oz)
+    const lowH=first.h,highH=last.h,ax=(b.x-a.x)/len,az=(b.z-a.z)/len
+    // the shelf over the stones' own footprint: its lowest point, so the wall tucks under the rim, and its highest
+    // along the cut itself, which the cap reaches so no sawn face shows over it
+    let shelfLo=Infinity,shelfHi=-Infinity
+    const reach=len/2+.1 // past each end of the stretch, as far as its slabs run
+    for(const d of [.03,.12,.22,.32,.42,.5])for(const t of [-1,-.66,-.33,0,.33,.66,1]){
+      const v=rockAt(mx+ox*(edge+d)+ax*t*reach,mz+oz*(edge+d)+az*t*reach)
+      if(v===-9){if(g.length>1)return false;continue} // past the shelf's end: a stretch sheds that flight (place)
+      shelfLo=Math.min(shelfLo,v);if(d<.15)shelfHi=Math.max(shelfHi,v)
+    }
+    if(shelfLo===Infinity||shelfLo-lowH<.11)return true
+    const rng=mulberry32(5003+g[0]*61+side*7),depth=len/2+.04+.03*rng()
+    const at=d=>[mx+ox*(edge+d),mz+oz*(edge+d)]
+    const out=(x,z)=>trailNormal(x+ox*.05,z+oz*.05).sub(trailNormal(x,z))
+    // a tall cut is capped: from the rim's top at the cut down CAP, reaching back into the rock. High over the treads
+    // its rounded rim may lean out over their edge (a roof, not a floor). A low cut is a single course under the rim.
+    const capped=shelfLo-lowH>.45
+    // the cap stands never far proud of the rock behind it
+    const capTop=Math.min(shelfHi,shelfLo+.04)+.01,capBase=capTop-CAP,capW=.19+.02*rng()
+    const lean=capBase>highH+.36?.05:.02
+    const [cx,cz]=at(capW*1.05-lean)
+    // the wall: tall courses from below the lowest tread up under the cap (or the rim)
+    const base=lowH-.06,tall=(capped?capBase+.04:shelfLo-.03)-base
+    if(tall>.1){
+      const courses=Math.max(1,Math.round(tall/COURSE)),width=.18+.03*rng()
       for(let c=0;c<courses;c++){
-        const lo=base+tall*c/courses,hi=base+tall*(c+1)/courses+(c<courses-1?.035:0),back=.02*c*(i%2?1:-.5)
-        const x=cx+side*(reach+back)
-        parts.push(slab(x,z+.03*(rng()-.5),lo,axis(x,z,side),[width-.02*c,depth,hi-lo],20+n++,7700+i*13+side*5+c,toCourt))
+        const lo=base+tall*c/courses,hi=base+tall*(c+1)/courses+(c<courses-1?.04:0)
+        const [x,z]=at(width*1.05+.012+.018*c*(c%2?1:-1))
+        parts.push(slab(x,z,lo,out(x,z),[width-.015*c,depth-.02*c,hi-lo],20+n++,7700+g[0]*13+side*5+c,toCourt,0,c===0))
       }
     }
-  })
+    if(capped)parts.push(slab(cx,cz,capBase,out(cx,cz),[capW,depth+.03,capTop-capBase],20+n++,7600+g[0]*13+side*5,toCourt,0,false))
+    return true
+  }
   // the arch: one slab across the deepest cut, resting on the stacks either side and pitched with the flight
   const span=flights.filter(inArch),up=span[0].a,dn=span.at(-1).b
   const zm=(up.z+dn.z)/2,xm=(up.x+dn.x)/2,hm=(up.h+dn.h)/2,wm=(up.w+dn.w)/2
