@@ -22,6 +22,8 @@ import { onHouse } from '../world/village.js'
 import { GEO, cel, OUT } from '../home/kit.jsx'
 import { R, height, ZONES, LAKE_W, HARB_W, around, zoneAng, pathDir, distToCurve, streamNear, onBridgeDeck, bridgeLift, BRIDGES, JUMPS, BL, streamHalf, streamDir, streamAcross, streamSides, waterAt } from '../world.js'
 import { TALK, NPCS } from '../talk/state.js'
+import { summit as KEEPER_SUMMIT } from '../world/keeperLayout.js'
+import { OLD_WORLD } from '../world/flag.js'
 import { T, q } from '../common.jsx'
 import { G, add, toast } from '../game/store.js'
 import { ITEMS } from '../game/items.js'
@@ -104,6 +106,15 @@ const _sn2 = { d: 9, half: 0, t: 0, side: 1 }, _sn3 = { d: 9, half: 0, t: 0, sid
 const sameSide = (a, b) => streamSides(a, b).same
 const pickW = (w) => { let s = 0; for (const k in w) s += w[k]; if (s <= 0) return null; let r = Math.random() * s; for (const k in w) { r -= w[k]; if (r <= 0) return k } return null }
 const _ga = new THREE.Vector3(), _gb = new THREE.Vector3(), _prev = new THREE.Vector3(), _f0 = new THREE.Vector3()
+// Keeper's Peak: he stands on the same rock floor as her and is stopped by the same faces (world/keeperFloor.js,
+// the module she fetches near the peak; whichever of them gets there first loads it, and its baked grid is shared)
+let KF = null, kfLoading = false
+const nearPeak = (n) => !OLD_WORLD && KEEPER_SUMMIT.dot(n) > .76
+function peakFloor(n) {
+  if (!KF && !kfLoading && !OLD_WORLD && KEEPER_SUMMIT.dot(n) > .6) { kfLoading = true; import('../world/keeperFloor.js').then(m => { m.keeperGrid(); KF = m }) }
+  return KF
+}
+const peakLift = (n) => (KF && nearPeak(n) ? KF.keeperLift(n) : 0)
 // Pip's food bowl: the one in front of his dog house (home/yard.js DOG_BOWL; the bowl itself is baked into the yard,
 // home/Exterior.jsx). She fills it (E); he trots over (through the gate if he is outside the fence) and eats from its open front side.
 const BOWLD = { n: null, eat: null, full: 0 }
@@ -508,8 +519,24 @@ export function Dog() {
     for (const cl of CL) { const a = angTo(D.n, cl.n); if (a < cl.r) { const dd = tan(cl.n, D.n, _y); D.n.copy(cl.n).multiplyScalar(Math.cos(cl.r)).addScaledVector(dd, Math.sin(cl.r)).normalize() } }
     if (dHer < 0.18 && !HOME.inside && !crossing) D.n.addScaledVector(tan(D.n, _a.copy(D.n).sub(P.n), _a), 0.4 / R * dt).normalize()
     if (resolveFence(_prev, D.n, HOME.gatePassable, DOG_RADIUS)) D.speed *= 0.65
+    if (nearPeak(D.n) || nearPeak(_prev)) { // the peak's rock faces: slide along them, as she does; only the carved steps climb
+      const kf = peakFloor(D.n), foot = D.kh || 0
+      if (!kf) { if (KEEPER_SUMMIT.dot(D.n) > KEEPER_SUMMIT.dot(_prev)) D.n.copy(_prev) }
+      else if (kf.keeperBlocked(_prev, D.n, foot)) {
+        const s2 = kf.keeperSlide(_prev, D.n, foot)
+        if (s2) D.n.copy(s2); else { D.n.copy(_prev); D.speed *= 0.5 }
+        D.kStuck = (D.kStuck || 0) + dt
+      } else D.kStuck = Math.max(0, (D.kStuck || 0) - dt)
+      // held at a face for a while with her out of reach: catch up just behind her, on her side of every face
+      if (kf && D.kStuck > 1.5 && dHer > 0.8 && !HOME.inside && D.state !== 'wait') {
+        D.n.copy(P.n).addScaledVector(P.fwd, -0.3 / R).normalize()
+        if (kf.keeperBlocked(P.n, D.n, P.h || 0)) D.n.copy(P.n)
+        D.kStuck = 0; D.route = null; tan(D.n, _a.copy(P.n).sub(D.n), D.f)
+      }
+    } else peakFloor(D.n)
     if (dHer > 7 && !HOME.inside && D.state !== 'wait' && !YARD_STATES.has(D.state) && inYard(D.n) === inYard(P.n)) { D.n.copy(P.n).addScaledVector(P.fwd, -1.2 / R).normalize(); if (inYard(D.n) !== inYard(P.n) || dogBlocked(D.n, -0.1) || !sameSide(D.n, P.n)) D.n.copy(P.n).addScaledVector(P.fwd, -0.3 / R).normalize(); if (inYard(D.n) !== inYard(P.n)) D.n.copy(P.n); D.route = null; tan(D.n, _a.copy(P.n).sub(D.n), D.f) } // lost? catch up off-screen
     tan(D.n, D.f, D.f)
+    D.kh = peakLift(D.n) // on the peak's rock and carved treads, not the ground under them
     if (D.speed > 0.05 && Math.random() < dt * 0.3 && !wet) puff.current?.emit(1, 0.1, 0.12, [0, 0.005, -0.055])
     }
     // ---------- breath (audio/pip.js panting loop): hard after a run, light at a gallop or being fussed; none with his mouth shut ----------
@@ -517,7 +544,7 @@ export function Dog() {
     // ---------- gait + placement ----------
     st.speed = D.speed / DOG_CFG.s; st.run = D.speed > 1.9 ? 1 : 0; st.phase += dt * D.speed / (DOG_CFG.stride * DOG_CFG.s) * (st.run ? 1.1 : 1.5)
     const bnow = bowlN(); if (bnow && bowlR.current) { bowlR.current.position.copy(surf(bnow, _ga)); bowlR.current.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(bnow, BOWLD.away), bnow, BOWLD.away)); bowlR.current.children[0].visible = !!BOWLD.full; bowlR.current.visible = !HOME.inside }
-    root.current.position.copy(surf(D.n, _a)).addScaledVector(D.n, bridgeLift(D.n) + kennelLift); root.current.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(D.n, D.f), D.n, D.f))
+    root.current.position.copy(surf(D.n, _a)).addScaledVector(D.n, bridgeLift(D.n) + peakLift(D.n) + kennelLift); root.current.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(D.n, D.f), D.n, D.f))
   })
   return <>
     <group ref={root}>
