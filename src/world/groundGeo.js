@@ -6,6 +6,7 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { R, ZONES, zv } from '../world.js'
 import { OLD_WORLD } from './flag.js'
 import { visualGround, shoreDist, inCove, WATER_DROP } from './shore.js'
+import { keeperRockiness } from './keeperLayout.js'
 
 const ss = (a, b, t) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t) }
 const SUN = new THREE.Color('#b8dc62'), GRASS = new THREE.Color('#82c34a'), SHADE = new THREE.Color('#5aa26a')
@@ -19,6 +20,8 @@ export function grassColour(v, out, h = visualGround(v)) {
 }
 
 const SOIL = new THREE.Color('#d08f55'), SOIL_LO = new THREE.Color('#a8673a'), SAND = new THREE.Color('#e9d9b0')
+// under Keeper's Peak the river cuts through rock, so its bank wall is wet stone rather than orange soil
+const STONE = new THREE.Color('#77736a'), STONE_LO = new THREE.Color('#4e4b46'), _stone = new THREE.Color()
 // the drawn bank, as an offset from the drawn ground at signed shore distance w (world units, + on land): a rounded lip
 // (~0.03) just inland, then a steep rounded wall down past the drawn water; coves slope gently instead. Fades out by
 // w = -0.6 (under water) so the band's edge never shows.
@@ -72,7 +75,7 @@ export function buildGround({ fine = false, paint, isRock, rockPaint } = {}) {
   for (let i = 0; i < p.count; i++) {
     n.fromBufferAttribute(p, i).normalize(); const vg = visualGround(n); paint(n, c, vg)
     const w = sd[i], cove = w < 0.7 && inCove(n), off = bankOffset(w, cove)
-    if (bankIsSoil(w, cove)) c.copy(SOIL_LO).lerp(SOIL, ss(-0.03, 0.03, w))
+    if (bankIsSoil(w, cove)) { const t = ss(-0.03, 0.03, w), k = keeperRockiness(n); c.copy(SOIL_LO).lerp(SOIL, t); if (k > 0) c.lerp(_stone.copy(STONE_LO).lerp(STONE, t), k) }
     else if (!cove && w > 0.03 && w < 0.1) c.lerp(SUN, 0.25 * (1 - Math.abs(w - 0.06) / 0.04)) // the lip catches the light
     else if (cove && w < 0.25 && w > -0.3) c.lerp(SAND, ss(0.25, 0.05, w) * 0.9)
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b

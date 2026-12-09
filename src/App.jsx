@@ -1,6 +1,6 @@
 import {teaPlayerSeat,teaGuestSeat,teaTable} from './world/teaHouse.js'
 import {teaHostAction} from './npc/teaHost.js'
-import { outsideKeeperRocks, summit as KEEPER_SUMMIT } from './world/keeperLayout.js'
+import { outsideKeeperRocks, keeperRockiness, summit as KEEPER_SUMMIT } from './world/keeperLayout.js'
 import { besideTrail as besideKeeperTrail } from './world/keeperTrail.js'
 import {farmRoute} from './npc/farmRoute.js'
 import {crossesHut, hutNormal, hutSeatTop} from './world/farmHut.js'
@@ -172,13 +172,13 @@ function squareEarth(v) { const sd = v.angleTo(SQUARE_C) * R; if (sd > SQUARE_R 
 // the props' warm ramp (same bytes as RAMP in props/kit.js, copied so kit.js stays out of the startup chunk)
 const WARM_RAMP = (() => { const t = new THREE.DataTexture(new Uint8Array([196, 150, 140, 255, 236, 212, 196, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t })()
 function groundPaint(grassColour) {
-  const sand = C('#d9bf86'), sqEarth = C('#edd3a0'), marketGrass = C('#acc377'), bank = C('#6aa95a'), worn = C('#c7cf86'), soil = C('#c08552'), bed = C('#4e7f7a')
+  const sand = C('#d9bf86'), sqEarth = C('#edd3a0'), marketGrass = C('#acc377'), bank = C('#6aa95a'), worn = C('#c7cf86'), soil = C('#c08552'), wetStone = C('#77736a'), bankSoil = C('#000'), bed = C('#4e7f7a')
   return (v, tmp, h) => {
     grassColour(v, tmp, h)
     const marketDistance = v.angleTo(SQUARE_C) * R
     if (marketDistance < MARKET_LANDSCAPE_R) tmp.lerp(marketGrass, 0.38 * (1 - ss(3.4, MARKET_LANDSCAPE_R, marketDistance)))
     const sn = streamNear(v), gap = sn.d - sn.half
-    if (gap < 0.3) { if (gap < 0) tmp.copy(bed); else if (gap < 0.07) tmp.lerp(soil, 0.85); else tmp.lerp(bank, 0.5 * (1 - (gap - 0.07) / 0.23)) }
+    if (gap < 0.3) { if (gap < 0) tmp.copy(bed); else if (gap < 0.07) tmp.lerp(bankSoil.copy(soil).lerp(wetStone, keeperRockiness(v)), 0.85); /* wet stone under Keeper's Peak */ else tmp.lerp(bank, 0.5 * (1 - (gap - 0.07) / 0.23)) }
     { const wd = wornAt(v); if (wd > 0) tmp.lerp(wd > 0.55 ? sand : worn, Math.min(0.75, wd)) }
     { const se = squareEarth(v); if (se > 0) tmp.lerp(sqEarth, 0.88 * se * (0.85 + 0.15 * Math.sin(v.x * 210 + v.z * 170))) } // the market square's tamped earth, under the tiles (world/Square.jsx)
     zoneColour(v, tmp)

@@ -101,8 +101,8 @@ export function buildShoreKit({ fine = true } = {}) {
       lips.push(tint(g, (n, c) => grassColour(n, c).lerp(COL.lip, 0.3)))
       if (!fine) soils.push(band(s.map(p => { const n = step(p, 0.03); return n.multiplyScalar(surf(n, 0.03)) }), s.map(p => { const n = step(p, -0.01); return n.multiplyScalar(R + water(p) - 0.03) })))
     }
-    // ink waterline — everywhere the water meets land
-    for (const s of stretches(run, p => !rockyBank(p) && clear(p.n))) inks.push(band(s.map(p => step(p, 0.012).multiplyScalar(R + water(p) + 0.004)), s.map(p => step(p, -0.006).multiplyScalar(R + water(p) + 0.004)), run.kind === 'river'))
+    // ink waterline — everywhere the water meets land, the rocky reach under Keeper's Peak included
+    for (const s of stretches(run, p => clear(p.n))) inks.push(band(s.map(p => step(p, 0.012).multiplyScalar(R + water(p) + 0.004)), s.map(p => step(p, -0.006).multiplyScalar(R + water(p) + 0.004)), run.kind === 'river'))
     if (run.kind === 'river' || run.kind === 'pool') continue
     // foam beads: one every ~0.09 along the waterline, seeded sizes, flattened
     let acc = 0, k = 0
