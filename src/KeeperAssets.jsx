@@ -83,3 +83,51 @@ export function KeeperRuin(){return <group>
     <Solid geo={upper}/>{block(0,.521,0,.213,.026,.195,'#cdc2a8')}{block(0,.541,0,.183,.014,.164,'#e9dfc8')}
   </group></group>
 </group>}
+
+// --- The court's dressing (draft): stone lanterns, guardian foxes, the offering step, path stones and drifting motes ---
+const hex=new THREE.CylinderGeometry(1,1,1,6), roof6=new THREE.ConeGeometry(1,1,6), ball=new THREE.IcosahedronGeometry(1,1)
+const cone=new THREE.ConeGeometry(1,1,5), STONE='#b9b19c', STONE_DARK='#a29a85', MOSS='#8fa468'
+// the lanterns' paper windows: dark by day, a warm glow from dusk (KeeperCourt sets the amount each frame)
+export const lanternGlow=new THREE.MeshBasicMaterial({color:'#5a4a38'})
+const GLOW_DAY=new THREE.Color('#6b5a44'),GLOW_NIGHT=new THREE.Color('#ffd98a')
+export function setLanternGlow(amount){lanternGlow.color.lerpColors(GLOW_DAY,GLOW_NIGHT,amount)}
+const pane=new THREE.PlaneGeometry(1,1)
+export function KeeperLantern(){return <group>
+  <Solid geo={hex} at={[0,.016,0]} scale={[.072,.032,.072]} color={STONE_DARK}/>
+  <Solid geo={hex} at={[0,.044,0]} scale={[.052,.024,.052]} color={STONE}/>
+  <Solid geo={drum} at={[0,.13,0]} scale={[.026,.15,.026]} color={STONE}/>
+  <Solid geo={hex} at={[0,.215,0]} scale={[.062,.022,.062]} color={STONE}/>
+  {block(0,.262,0,.074,.072,.074,STONE)}
+  {[0,1,2,3].map(k=><mesh key={k} geometry={pane} material={lanternGlow} position={[Math.sin(k*Math.PI/2)*.0375,.264,Math.cos(k*Math.PI/2)*.0375]} rotation={[0,k*Math.PI/2,0]} scale={[.044,.044,1]}/>)}
+  <Solid geo={roof6} at={[0,.33,0]} scale={[.1,.062,.1]} color={MOSS}/>
+  <Solid geo={hex} at={[0,.302,0]} scale={[.1,.008,.1]} color={STONE_DARK}/>
+  <Solid geo={ball} at={[0,.372,0]} scale={[.016,.022,.016]} color={STONE}/>
+</group>}
+// A weathered stone fox on a plinth with a red bib; the chipped one has lost an ear.
+export function KeeperGuardian({chipped=false}){return <group>
+  {block(0,.035,0,.13,.07,.11,STONE_DARK)}
+  {block(0,.074,0,.115,.012,.098,STONE)}
+  <Solid geo={ball} at={[0,.125,-.006]} scale={[.04,.05,.046]} color={STONE}/>
+  {[-1,1].map(s=><Solid key={s} geo={drum} at={[s*.019,.105,.026]} scale={[.009,.05,.009]} color={STONE}/>)}
+  <Solid geo={ball} at={[0,.19,.012]} scale={[.032,.03,.03]} color={STONE}/>
+  <Solid geo={cone} at={[0,.183,.044]} scale={[.012,.026,.012]} rot={[Math.PI/2,0,0]} color={STONE}/>
+  {[-1,1].filter(s=>!(chipped&&s>0)).map(s=><Solid key={s} geo={cone} at={[s*.018,.226,.008]} scale={[.011,.03,.009]} rot={[0,0,-s*.25]} color={STONE}/>)}
+  {chipped&&<Solid geo={cone} at={[.018,.212,.008]} scale={[.011,.008,.009]} rot={[0,0,-.25]} color={STONE_DARK}/>}
+  <Solid geo={cone} at={[.0,.15,-.052]} scale={[.022,.075,.018]} rot={[-.9,0,0]} color={STONE}/>
+  <Solid geo={cone} at={[0,.152,.03]} scale={[.03,.03,.008]} rot={[Math.PI,0,0]} color="#c0463a"/>
+  <Solid geo={ball} at={[-.012,.205,-.02]} scale={[.016,.008,.014]} color={MOSS}/>
+</group>}
+// The offering step: a slatted offering box, and on it a dish with a rice ball and a persimmon, and a vase of fresh wildflowers
+export function KeeperOffering(){return <group>
+  {block(0,.03,0,.15,.06,.08,'#7a5a3e')}
+  {[-.05,-.025,0,.025,.05].map(x=><React.Fragment key={x}>{block(x,.062,0,.016,.006,.07,'#5f4431',[.35,0,0])}</React.Fragment>)}
+  <Solid geo={drum} at={[-.04,.068,.008]} scale={[.024,.006,.024]} color="#efe9dc"/>
+  <Solid geo={ball} at={[-.046,.08,.008]} scale={[.012,.011,.012]} color="#fbf8f0"/>
+  {block(-.046,.078,.008,.026,.008,.006,'#2f3b2c')}
+  <Solid geo={ball} at={[-.03,.078,.012]} scale={[.009,.008,.009]} color="#e98a3a"/>
+  <Solid geo={drum} at={[.045,.08,0]} scale={[.011,.03,.011]} color="#d9d2c0"/>
+  {[[-.012,'#fff6e0'],[0,'#f7b5c8'],[.012,'#ffe07a']].map(([x,c],k)=><group key={k}>
+    <Solid geo={drum} at={[.045+x*.6,.11,k*.003]} scale={[.0018,.04,.0018]} rot={[0,0,-x*6]} color="#5f8b3a"/>
+    <Solid geo={ball} at={[.045+x*1.4,.132,k*.003]} scale={[.0075,.006,.0075]} color={c}/>
+  </group>)}
+</group>}

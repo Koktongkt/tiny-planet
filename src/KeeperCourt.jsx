@@ -2,10 +2,13 @@ import React, { useMemo } from 'react'
 import * as THREE from 'three'
 import { toon } from './common.jsx'
 import { mkOutline, PAL } from './props/kit.js'
-import { courtShelf,SHRINE_AT,GATE_AT,RUINS_AT } from './world/keeperShelf.js'
+import { courtShelf,SHRINE_AT,GATE_AT,RUINS_AT,LANTERNS_AT,GUARDIANS_AT,OFFERING_AT,PATH_STONES } from './world/keeperShelf.js'
 import { rockWaterline } from './world/keeperWaterline.js'
 import { stoneGeometry } from './world/keeperStone.js'
-import { KeeperShrine,KeeperGate,KeeperRuin } from './KeeperAssets.jsx'
+import { KeeperShrine,KeeperGate,KeeperRuin,KeeperLantern,KeeperGuardian,KeeperOffering,setLanternGlow } from './KeeperAssets.jsx'
+import { useFrame } from '@react-three/fiber'
+import { T, PU } from './common.jsx'
+import { mulberry32 } from './world/scatter.js'
 import { Instanced } from './common.jsx'
 import { R } from './world.js'
 import { trailNormal } from './world/keeperTrail.js'
@@ -58,15 +61,63 @@ function KeeperVerge({plants}){
     return <Instanced key={s.id+s.variant} items={s.items} geo={g(0).body} lo={g(1).body} lo2={g(2).body} mat={m} hull={hull} minCluster={1}/>
   })}</>
 }
+// Flat stepping stones from the top of the stairs through the gate toward the shrine, set into the court floor.
+function pathStones(floorY){
+  return stoneGeometry(tri=>{
+    PATH_STONES.forEach(([cx,cz],i)=>{
+      const rng=mulberry32(5150+i*17),n=9,top=[],foot=[],turn=rng()*Math.PI
+      for(let k=0;k<n;k++){
+        const a=turn+2*Math.PI*k/n,r=1+.14*(rng()-.5),x=cx+Math.cos(a)*.105*r,z=cz+Math.sin(a)*.078*r
+        top.push([x,floorY(x,z)+.014,z]);foot.push([cx+Math.cos(a)*.112*r,floorY(x,z)-.01,cz+Math.sin(a)*.085*r])
+      }
+      const centre=[cx,floorY(cx,cz)+.017,cz],col=['#b2ad9e','#aaa597','#b6b0a0'][i%3]
+      for(let k=0;k<n;k++){const l=(k+1)%n;tri(centre,top[l],top[k],col);tri(top[k],top[l],foot[l],'#8f8b7d');tri(top[k],foot[l],foot[k],'#8f8b7d')}
+    })
+  })
+}
+// Motes of light drifting up round the shrine: faint by day, brighter from dusk.
+const MOTES=36
+function KeeperMotes({floorY}){
+  const {geo,mat}=useMemo(()=>{
+    const rng=mulberry32(9001),pos=[],seed=[]
+    for(let i=0;i<MOTES;i++){
+      const a=rng()*Math.PI*2,r=.15+.65*Math.sqrt(rng()),x=Math.cos(a)*r,z=-.1+Math.sin(a)*r*.9
+      pos.push(x,floorY(x,z)+.02,z);seed.push(rng())
+    }
+    const geo=new THREE.BufferGeometry()
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('seed',new THREE.Float32BufferAttribute(seed,1))
+    const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+      uniforms:{uTime:{value:0},uGlow:{value:.4}},
+      vertexShader:`attribute float seed; uniform float uTime; varying float vA;
+        void main(){ float t=fract(uTime*(.05+.04*seed)+seed); vec3 p=position;
+          p.y+=t*.75; p.x+=.05*sin(uTime*.7+seed*40.); p.z+=.05*cos(uTime*.6+seed*23.);
+          vA=smoothstep(0.,.2,t)*(1.-smoothstep(.65,1.,t))*(.6+.4*sin(uTime*2.+seed*60.));
+          vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=(7.+5.*seed)*(4./-mv.z); }`,
+      fragmentShader:`uniform float uGlow; varying float vA;
+        void main(){ float d=length(gl_PointCoord-.5); float a=smoothstep(.5,.0,d); gl_FragColor=vec4(vec3(1.,.93,.72)*a*vA*uGlow,1.); }`})
+    return {geo,mat}
+  },[floorY])
+  useFrame((_,dt)=>{mat.uniforms.uTime.value+=dt;mat.uniforms.uGlow.value=.35+.65*(1-PU.uDay.value)})
+  return <points geometry={geo} material={mat} frustumCulled={false}/>
+}
+// The lanterns light from dusk to morning (as the market's).
+function useLanternGlow(){useFrame(()=>setLanternGlow(THREE.MathUtils.smoothstep(T.night+.8*T.dusk,.35,.93)))}
 export function KeeperCourt(){
   const {bed,steps,plants,ink:stepInk,origin,q,floorY}=courtShelf()
-  const floor=useMemo(()=>carvedFloor(floorY),[floorY])
+  const floor=useMemo(()=>carvedFloor(floorY),[floorY]),stones=useMemo(()=>pathStones(floorY),[floorY])
+  useLanternGlow()
+  const on=(x,z)=>[x,floorY(x,z)-.006,z]
   return <><KeeperVerge plants={plants}/><group position={origin} quaternion={q}>
     {/* castOnly, as the waterfall rocks: sampling their own sun shadow left blocky patches that crawled across the facets */}
     <mesh geometry={bed} material={stone} userData={CAST_ONLY}/><mesh geometry={bed} material={ink}/>
     <mesh geometry={steps} material={stone} userData={CAST_ONLY}/><mesh geometry={steps} material={ink}/><mesh geometry={stepInk} material={inkLines}/><mesh geometry={floor} material={stone} userData={CAST_ONLY}/>
     <group position={[SHRINE_AT[0],floorY(SHRINE_AT[0],SHRINE_AT[1])-.009,SHRINE_AT[1]]} rotation={[0,SHRINE_AT[2],0]} scale={SHRINE_AT[3]}><KeeperShrine/></group>
     <group position={[GATE_AT[0],floorY(GATE_AT[0],GATE_AT[1])-.01,GATE_AT[1]]} rotation={[0,GATE_AT[2],0]} scale={GATE_AT[3]}><KeeperGate/></group>
+    <mesh geometry={stones} material={stone} userData={CAST_ONLY}/><mesh geometry={stones} material={ink}/>
+    {LANTERNS_AT.map(([x,z,a])=><group key={'l'+x} position={on(x,z)} rotation={[0,a,0]} scale={1.3}><KeeperLantern/></group>)}
+    {GUARDIANS_AT.map(([x,z,a],i)=><group key={'g'+x} position={on(x,z)} rotation={[0,a,0]} scale={1.3}><KeeperGuardian chipped={i===1}/></group>)}
+    <group position={on(...OFFERING_AT)} scale={1.3}><KeeperOffering/></group>
+    <KeeperMotes floorY={floorY}/>
     {RUINS_AT.map(([x,z,a])=>
       <group key={x} position={[x,floorY(x,z)-.015,z]} rotation={[.03,a,.06]}><KeeperRuin/></group>)}
   </group></>

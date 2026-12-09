@@ -9,7 +9,7 @@ import { OLD_WORLD } from './flag.js'
 import { summit } from './keeperTrail.js'
 import { CELL, X0, X1, Z0, Z1, NX, NZ, NONE, toMap, fromMap, rasterise, newGrid } from './keeperMap.js'
 export { CELL, toMap, fromMap, rasterise }
-import { courtShelf, SHRINE_AT, GATE_AT, GATE_POST, RUINS_AT } from './keeperShelf.js'
+import { courtShelf, SHRINE_AT, GATE_AT, GATE_POST, RUINS_AT, LANTERNS_AT, GUARDIANS_AT, OFFERING_AT } from './keeperShelf.js'
 import { waterfallRocks } from './waterfallRocks.js'
 import { WATERFALL as falls } from './zoneLayout.js'
 
@@ -103,12 +103,13 @@ export function keeperSlide(a, b, foot = 0) {
   }
   return null
 }
-// The shrine, the gate posts and the fallen ruins as round colliders (the shared player collider list).
+// The shrine, the gate posts, the fallen ruins and the court's lanterns, guardians and offering box as round colliders (the shared player collider list).
 export function keeperColliders() {
   const { origin, q } = courtShelf(), at = (x, z, r) => ({ n: new THREE.Vector3(x, 0, z).applyQuaternion(q).add(origin).normalize(), r: r / R })
   const [gx, gz, yaw, gs] = GATE_AT, c = Math.cos(yaw), s = Math.sin(yaw)
   return [at(SHRINE_AT[0], SHRINE_AT[1], SHRINE_AT[4]),
     ...[-1, 1].map(k => at(gx + k * GATE_POST * gs * c, gz - k * GATE_POST * gs * s, .08)),
-    ...RUINS_AT.map(([x, z]) => at(x, z, .17))]
+    ...RUINS_AT.map(([x, z]) => at(x, z, .17)),
+    ...LANTERNS_AT.map(([x, z]) => at(x, z, .08)), ...GUARDIANS_AT.map(([x, z]) => at(x, z, .08)), at(OFFERING_AT[0], OFFERING_AT[1], .07)]
 }
 export const KEEPER_GRID = { X0, X1, Z0, Z1, NX, NZ, CELL, NONE }
