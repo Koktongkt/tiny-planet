@@ -100,6 +100,46 @@ function KeeperMotes({floorY}){
   useFrame((_,dt)=>{mat.uniforms.uTime.value+=dt;mat.uniforms.uGlow.value=.35+.65*(1-PU.uDay.value)})
   return <points geometry={geo} material={mat} frustumCulled={false}/>
 }
+// Low ground mist (draft): soft puffs hugging the court's rim and spilling a little over its edge.
+// Faint by day, thickest at dawn and dusk, a cool haze by night. Puffs drift slowly round the rim and breathe.
+const MIST=46
+function KeeperMist({floorY}){
+  const {geo,mat}=useMemo(()=>{
+    const rng=mulberry32(4207),pos=[],seed=[],size=[]
+    for(let i=0;i<MIST;i++){
+      const spill=i>=MIST*.65, a=rng()*Math.PI*2
+      // the court is roughly an ellipse ±1 across, ±.85 deep; keep clear of the shrine's face and the gate's mouth
+      const r=spill?1.08+.22*rng():.72+.28*rng(), x=Math.cos(a)*r, z=Math.sin(a)*r*.88
+      const rx=Math.cos(a)*Math.min(r,.95), rz=Math.sin(a)*Math.min(r,.95)*.88
+      const y=floorY(rx,rz)+(spill?-.06-.22*rng():.03+.05*rng())
+      pos.push(x,y,z);seed.push(rng());size.push(spill?.55+.35*rng():.32+.3*rng())
+    }
+    const geo=new THREE.BufferGeometry()
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3))
+    geo.setAttribute('seed',new THREE.Float32BufferAttribute(seed,1));geo.setAttribute('size',new THREE.Float32BufferAttribute(size,1))
+    const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+      uniforms:{uTime:{value:0},uAmt:{value:.5},uScale:{value:400},uCol:{value:new THREE.Color('#f2f4f1')}},
+      vertexShader:`attribute float seed; attribute float size; uniform float uTime; uniform float uScale; varying float vS; varying float vA;
+        void main(){ vec3 p=position; float a=uTime*.025*(seed-.5);
+          p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz; p.y+=.02*sin(uTime*.3+seed*30.);
+          vS=seed; vA=.75+.25*sin(uTime*.2+seed*17.);
+          vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=size*uScale/-mv.z; }`,
+      fragmentShader:`uniform float uAmt; uniform float uTime; uniform vec3 uCol; varying float vS; varying float vA;
+        float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+        void main(){ vec2 c=gl_PointCoord-.5; c.y*=1.6; float d=length(c);
+          float w=n(c*3.+vS*20.+uTime*.05)*.6+n(c*7.-vS*9.)*.4;
+          float a=smoothstep(.5,.05,d+.18*(w-.5))*uAmt*vA*.34;
+          if(a<.004) discard; gl_FragColor=vec4(uCol,a); }`})
+    return {geo,mat}
+  },[floorY])
+  const day=new THREE.Color('#f2f4f1'),dusk=new THREE.Color('#f6dfcf'),night=new THREE.Color('#9fb2c6')
+  useFrame((st,dt)=>{const u=mat.uniforms;u.uTime.value+=dt
+    u.uScale.value=st.size.height*st.camera.projectionMatrix.elements[5]*.5
+    u.uAmt.value=.35+.75*T.dusk+.25*T.night
+    u.uCol.value.copy(day).lerp(night,T.night*.8).lerp(dusk,T.dusk*.7)})
+  return <points geometry={geo} material={mat} frustumCulled={false} renderOrder={3}/>
+}
 // The lanterns light from dusk to morning (as the market's).
 function useLanternGlow(){useFrame(()=>setLanternGlow(THREE.MathUtils.smoothstep(T.night+.8*T.dusk,.35,.93)))}
 export function KeeperCourt(){
@@ -117,7 +157,7 @@ export function KeeperCourt(){
     {LANTERNS_AT.map(([x,z,a])=><group key={'l'+x} position={on(x,z)} rotation={[0,a,0]} scale={1.3}><KeeperLantern/></group>)}
     {GUARDIANS_AT.map(([x,z,a],i)=><group key={'g'+x} position={on(x,z)} rotation={[0,a,0]} scale={1.3}><KeeperGuardian worn={i}/></group>)}
     <group position={on(...OFFERING_AT)} scale={1.3}><KeeperOffering/></group>
-    <KeeperMotes floorY={floorY}/>
+    <KeeperMotes floorY={floorY}/><KeeperMist floorY={floorY}/>
     {RUINS_AT.map(([x,z,a])=>
       <group key={x} position={[x,floorY(x,z)-.015,z]} rotation={[.03,a,.06]}><KeeperRuin/></group>)}
   </group></>
