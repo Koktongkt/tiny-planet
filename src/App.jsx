@@ -1,3 +1,5 @@
+import {teaPlayerSeat,teaGuestSeat,teaTable} from './world/teaHouse.js'
+import {teaHostAction} from './npc/teaHost.js'
 import { outsideKeeperRocks, summit as KEEPER_SUMMIT } from './world/keeperLayout.js'
 import { besideTrail as besideKeeperTrail } from './world/keeperTrail.js'
 import {farmRoute} from './npc/farmRoute.js'
@@ -48,6 +50,7 @@ const GONTA_SCALE = CAST_SCALE.gonta
 // Hana, the flower-picking 'basket girl', in the chibi look (lazy chunk); drawn at 1 so she stands a little shorter than her
 const TetsuoLazy = lazy(() => import('./art/chibi/ChibiFarmers.jsx').then(m => ({default:m.Tetsuo})))
 const SachiLazy = lazy(() => import('./art/chibi/ChibiFarmers.jsx').then(m => ({default:m.Sachi})))
+const ShizukaLazy = lazy(() => import('./art/chibi/ChibiShizuka.jsx'))
 const ChibiHana = lazy(() => import('./art/chibi/ChibiHana.jsx').then(m => ({ default: m.ChibiHana })))
 const chibiBasket = (w) => CHIBI && w.cfg.name === 'basket girl'
 const ChibiNatsu = lazy(() => import('./art/chibi/ChibiNatsu.jsx').then(m => ({ default: m.ChibiNatsu })))
@@ -656,16 +659,16 @@ function Walker({ w, i }) {
       n = _wn.copy(w.n).addScaledVector(w.tan, s_ * w.range / R).normalize(); fwd = _wf.copy(w.tan).multiplyScalar(c >= 0 ? 1 : -1); mv = spd > 0 ? ss(0.12, 0.35, Math.abs(c)) : 0
       if (working) act = wk.act; else if (w.carry && mv > 0.2) act = 'carry'
     } else if (w.mode === 'anchor') { // walk to this period's spot, then do the activity there
-      const visiting = w.marketVisit && (!w.farm || L.tripDay!==G.s.day) && !OLD_WORLD && per === 'day' && (MOMO_TRIP && w.key === 'toddler' || G.s.day % (w.visitEvery ?? 3) === (w.visitOn ?? 0))
+      const visiting = w.marketVisit && (!(w.farm || w.singleTeaBreak) || L.tripDay!==G.s.day) && !OLD_WORLD && per === 'day' && (MOMO_TRIP && w.key === 'toddler' || G.s.day % (w.visitEvery ?? 3) === (w.visitOn ?? 0))
       npc.trip = !!visiting
       const repairDue=w.repairRound && per==='day' && G.s.day%4===2 && L.repairDay!==G.s.day
       const pe = repairDue ? w.repairRound : visiting ? w.marketVisit : w.plan[per]; let pl = pe
-      if (w.farm && Array.isArray(pe)) {
+      if ((w.farm || (w.teaVisit && visiting)) && Array.isArray(pe)) {
         if (pe!==L.farmPlan) { L.farmPlan=pe; L.stop=0; L.dwell=0 }
         pl=pe[L.stop]
         if (L.cur && L.cur.angleTo(pl.n)*R<.02 && !talking && !greetHold) L.dwell+=dt
         if (L.dwell>=pl.dur) {
-          if(visiting && L.stop===pe.length-1)L.tripDay=G.s.day
+          if((w.farm || w.singleTeaBreak) && visiting && L.stop===pe.length-1)L.tripDay=G.s.day
           if(repairDue && pl.act==='repairScarecrow')L.repairDay=G.s.day
           L.stop=(L.stop+1)%pe.length; L.dwell=0; pl=pe[L.stop]
         }
@@ -715,7 +718,7 @@ function Walker({ w, i }) {
     npc.n = (npc.n || new THREE.Vector3()).copy(n); if (w.mode !== 'anchor') npc.stage = act || (mv > 0.2 ? 'walk' : 'idle')
     // Hoshino, Hana and Daikichi: when she comes near they sometimes stop, turn to her and greet her (hoshinoActs / hanaActs 'greet', daikichiActs 'welcome')
     // Mr. Tanabe touches his cap and bows (tanabeActs 'bow'), but not while he sits on his break
-    if (((w.farm && act !== 'sit') || chibiScholar(w) || chibiBasket(w) || chibiToddler(w) || chibiCook(w) || (chibiPostman(w) && act !== 'sit')) && !talking && P.n && ready) { const close = P.n.angleTo(n) * R < 0.6 && !(window.__home && window.__home.inside) && !(window.__museum && window.__museum.inside)
+    if (((w.farm && act !== 'sit') || (chibiScholar(w) && act !== 'sit') || chibiBasket(w) || chibiToddler(w) || chibiCook(w) || (chibiPostman(w) && act !== 'sit')) && !talking && P.n && ready) { const close = P.n.angleTo(n) * R < 0.6 && !(window.__home && window.__home.inside) && !(window.__museum && window.__museum.inside)
       L.gH = (L.gH ?? 4) - dt; if (close && !L.herIn && L.gH <= 0) { L.gH = 30; if (Math.random() < 0.65) { st.greetN = (st.greetN || 0) + 1; L.greetT = chibiPostman(w) ? 3.4 : 2.9 } } L.herIn = close
       if (L.greetT > 0) { L.greetT -= dt; mv = 0; act = w.farm ? (w.key==='farmer'?'hatTip':'farmWave') : 'look'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } } }
     if (!dogHold) L.dogF = 0; else if (!L.dogF) { L.dogF = 1; L.curF.copy(fwd) } // path walkers keep no heading of their own: turn from where they were facing
@@ -735,6 +738,19 @@ function Walker({ w, i }) {
         }
       }
     }
+    st.teaGuest = act==='sit' && bench===teaGuestSeat.bench
+    if(!st.teaGuest)st.teaServed=false
+    if(w.teaHost && travelled<.0001){
+      const customer=NPCS.find(o=>o.st?.teaGuest)
+      const near=P.n && P.n.angleTo(n)*R < .65 && !HOME.inside && !HOME.alt
+      const seated=P.marketSeat?.n===teaPlayerSeat.n
+      const host=L.teaHost || (L.teaHost={})
+      act=teaHostAction(host,dt,near,!!customer,seated,talking)
+      st.teaTime=host.elapsed
+      if(customer && act==='teaPour' && host.elapsed>=3)customer.st.teaServed=true
+      const target=act==='teaPour' ? teaTable : near ? P.n : customer?.n
+      if(target)fwd.copy(L.curF.lerp(L.face.copy(target).projectOnPlane(n).normalize(),Math.min(1,dt*6)))
+    }
     fwd.addScaledVector(n, -fwd.dot(n)).normalize()
     if (travelled>.0001 && act!=='sweep') {act=null; st.act=null; st.actW=0}
     if (act && STATIC_ACTS.has(act) && !(w.mode === 'anchor' && act === 'sweep')) mv = 0
@@ -746,7 +762,7 @@ function Walker({ w, i }) {
     if(w.farm)L.bankLift=THREE.MathUtils.damp(L.bankLift||0,bankLift,10,dt)
     g.position.copy(n).multiplyScalar(w.dock ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + bridgeLift(n) + (L.bankLift||0))
     st.seatSurface = bench && act === 'sit'
-      ? (R + height(bench) + (bench===hutNormal ? hutSeatTop : MARKET_SEAT_TOP)) / n.dot(bench) - g.position.length()
+      ? (R + height(bench) + (bench===hutNormal ? hutSeatTop : st.teaGuest ? teaGuestSeat.top : MARKET_SEAT_TOP)) / n.dot(bench) - g.position.length()
       : null
     if (planetRef.current) { // cull by distance (close views) and by horizon (anything on the planet's far side)
       _f.copy(g.position).applyMatrix4(planetRef.current.matrixWorld); _c0.setFromMatrixPosition(planetRef.current.matrixWorld)
@@ -755,7 +771,7 @@ function Walker({ w, i }) {
     }
     L.placed = true
   })
-  return <group ref={ref}>{ready && <Suspense fallback={null}>{CHIBI && w.farm ? (w.key === 'farmer' ? <TetsuoLazy st={st} scale={1.05} res={TOUCH?40:52}/> : <SachiLazy st={st} scale={1.10} res={TOUCH?40:52}/>) : chibiGrandma(w) ? <ChibiFuku st={st} scale={CAST_SCALE.fuku} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiPostman(w) ? <ChibiTanabe st={st} scale={CAST_SCALE.tanabe} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={CAST_SCALE.hana} res={TOUCH ? 36 : 44} /> : CHIBI && w.cfg.name === 'big sister' ? <ChibiNatsu st={st} scale={CAST_SCALE.natsu} res={TOUCH ? 36 : 44} /> : chibiToddler(w) ? <ChibiMomo st={st} scale={CAST_SCALE.momo} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={CAST_SCALE.ishi} /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />}<BootMark name={`villager-${i}`} /></Suspense>}</group>
+  return <group ref={ref}>{ready && <Suspense fallback={null}>{CHIBI && w.farm ? (w.key === 'farmer' ? <TetsuoLazy st={st} scale={1.05} res={TOUCH?40:52}/> : <SachiLazy st={st} scale={1.10} res={TOUCH?40:52}/>) : CHIBI && w.cfg.name === 'yukata lady' ? <ShizukaLazy st={st} scale={CAST_SCALE.shizuka} res={TOUCH ? 40 : 52} /> : chibiGrandma(w) ? <ChibiFuku st={st} scale={CAST_SCALE.fuku} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiPostman(w) ? <ChibiTanabe st={st} scale={CAST_SCALE.tanabe} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={CAST_SCALE.hana} res={TOUCH ? 36 : 44} /> : CHIBI && w.cfg.name === 'big sister' ? <ChibiNatsu st={st} scale={CAST_SCALE.natsu} res={TOUCH ? 36 : 44} /> : chibiToddler(w) ? <ChibiMomo st={st} scale={CAST_SCALE.momo} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={CAST_SCALE.ishi} /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />}<BootMark name={`villager-${i}`} /></Suspense>}</group>
 }
 const MarketBench = lazy(() => import('./world/MarketBench.jsx'))
 function Bench() {

@@ -1,3 +1,4 @@
+import { TEA_STOOLS, TEA_STOOL_TOP } from '../../world/teaFurniture.js'
 // Village market assets. Front is +Z and the base is y = 0, in the prop kit's room units.
 import * as THREE from 'three'
 import { CART_BURNER } from '../../world/cartBurner.js'
@@ -529,10 +530,10 @@ function stall(k, config, lit) {
 const PARASOL = new THREE.ConeGeometry(1, 1, 12, 1, true)
 const PARASOL_RIM = new THREE.CylinderGeometry(1, 1, 1, 12)
 function parasol(k, x, z) {
-  const top = 0.685, r = 0.259, h = 0.107
+  const top = 0.78, r = 0.415, h = 0.107
   block(k, [0.116, 0.05, 0.113], [x, 0.025, z], '#a79979')
-  rod(k, [x, 0.047, z], [x - 0.028, top + h / 2, z], 0.025, WOOD, true)
-  const center = x - 0.027
+  rod(k, [x, 0.047, z], [x + .22, top + h / 2, z], 0.025, WOOD, true)
+  const center = x + .22
   k.add(PARASOL, [center, top, z], '#ca5545', { scale: [r, h, r], out: false })
   k.add(PARASOL_RIM, [center, top - h / 2, z], '#b14737', { scale: [r, 0.019, r], out: true })
   for (let i = 0; i < 12; i++) {
@@ -582,7 +583,11 @@ function teaHouse(k, lit) {
   window(k, w / 2, 0.454, 0.031, PI / 2, lit)
   window(k, -w / 2, 0.465, -0.07, -PI / 2, lit)
   roof(k, { w: w + 0.04, d: d + 0.049, eave, rise: 0.24, tiles: SHINGLES })
-  parasol(k, -0.454, 0.491)
+  parasol(k, -.24, .46)
+  for (const [x,z] of Object.values(TEA_STOOLS)) {
+    cylinder(k,[.072,.083],[x,.0415,z],WOOD)
+    cylinder(k,[.085,.025],[x,TEA_STOOL_TOP-.0125,z],'#b86b55')
+  }
   table(k, 0.008, 0.137, 0.547, 0.427, 0.199)
   bowl(k, -0.122, 0.162, 0.551, 0.042, CREAM, '#ad6837', true)
   bowl(k, 0.128, 0.162, 0.551, 0.039, CREAM, '#ad6837', true)

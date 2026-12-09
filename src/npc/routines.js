@@ -1,3 +1,5 @@
+import {teaVisitDays} from './teaHost.js'
+import {teaGuestSeat,teaService,teaTable} from '../world/teaHouse.js'
 import {paddyInspections} from '../world/paddyInspections.js'
 import {scarecrowWorkSpot,scarecrowSite} from '../world/millLayout.js'
 import {farmPoint,hutSeats,hutNormal} from '../world/farmHut.js'
@@ -149,6 +151,13 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
   // Hana (the basket girl) potters about instead of walking the loop. Her path entry above is still built first, so the
   // shared rnd() sequence (and every later random placement) is unchanged; then it is swapped for her day plan.
   const hi = W.findIndex(x => x.cfg.name === 'basket girl'); if (hi >= 0) W[hi] = { cfg: W[hi].cfg, key: W[hi].key, mode: 'anchor', plan: hanaPlan() }
+  const teaBreak = A(teaGuestSeat.n,teaTable,'sit',{bench:teaGuestSeat.bench,
+    stage:'drinkTea',host:'yukata lady',snap:true,dur:16})
+  if (!OLD_WORLD) {
+    const host=W.find(w=>w.key==='yukata lady')
+    const serve=A(teaService,teaTable,'teaIdle')
+    Object.assign(host,{mode:'anchor',teaHost:true,plan:{morning:serve,day:serve,evening:serve,night:serve}})
+  }
   const [gma, gpa, bak] = by('square')
   const front = BENCH.n.clone().addScaledVector(BENCH.fwd, 1).normalize() // a point in front of the bench
   const seat = (x, extra) => A(benchSeat(x), front, 'sit', { ...extra, bench: BENCH.n, snap: true })
@@ -157,13 +166,16 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
   const seedlings = slotPoint(seedStall, -.57, .53)
   const serve = dur => A(counter, SQ, 'sell', { dur, stage: 'sell' })
   const checkSeedlings = dur => A(seedlings, seedStall.n, 'look', { dur, stage: 'look' })
-  W.push({ cfg: gma, key: gma.name, mode: 'anchor', plan: {
+  const elderTeaBreak = key => OLD_WORLD ? {} : {
+    ...teaVisitDays[key], teaVisit:true, singleTeaBreak:true, marketVisit:[teaBreak],
+  }
+  W.push({ cfg: gma, key: gma.name, ...elderTeaBreak(gma.name), mode: 'anchor', plan: {
     morning: [checkSeedlings(24), serve(46)],
     day: [serve(56), checkSeedlings(22), A(slotPoint(seedStall,.18,1.18), SQ, 'look', { dur: 14 })],
     evening: [serve(35), seat(-.165, { dur: 17, sitTalk: .45, stage: 'chat' }), checkSeedlings(18)],
     night: A(counter, SQ, 'look', { stage: 'rest' })
   } })
-  W.push({ cfg: gpa, key: gpa.name, mode: 'anchor', plan: { morning: A(sqSpot(1.07, OLD_WORLD ? 2.52 : 2.7), SQ, 'stretch'), day: [A(CHAT_B, CHAT_A, 'chat', {seed:1.7,dur:78}), browse(SLOTS.daikichi,-.24,.94,'cook',22)], evening: seat(0.165, { sitTalk: -0.45 }), night: seat(0.165) } })
+  W.push({ cfg: gpa, key: gpa.name, ...elderTeaBreak(gpa.name), mode: 'anchor', plan: { morning: A(sqSpot(1.07, OLD_WORLD ? 2.52 : 2.7), SQ, 'stretch'), day: [A(CHAT_B, CHAT_A, 'chat', {seed:1.7,dur:78}), browse(SLOTS.daikichi,-.24,.94,'cook',22)], evening: seat(0.165, { sitTalk: -0.45 }), night: seat(0.165) } })
   const knead = dur => A(OVEN, OLD_WORLD ? SQ : prepTop, 'knead', {dur, stage:'knead'})
   const sellBread = dur => A(STALL, bakeryFacing, 'sell', {dur, stage:'sell'})
   W.push({ cfg: bak, key: bak.name, mode: 'anchor', plan: {
@@ -197,9 +209,9 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
       const water={...field.water,act:'checkWater',dur:6}
       W.push({cfg,key:cfg.name,mode:'anchor',farm:true,homeRow:survey.n,
         repairRound:i?null:[survey,A(scarecrowWorkSpot,scarecrowSite,'repairScarecrow',{dur:7,stage:'repairScarecrow'})],
-        marketVisit:i?[browse(SLOTS.kiko,-.12,.82,'baker',13),browse(SLOTS.fuku,-.22,.90,'grandma',14),
+        marketVisit:i?[teaBreak,browse(SLOTS.kiko,-.12,.82,'baker',13),browse(SLOTS.fuku,-.22,.90,'grandma',14),
           browse(SLOTS.daikichi,-.24,.94,'cook',13)]:null,
-        visitEvery:3,visitOn:1,plan:{morning:[bund,water,survey,tend,harvest],day:[tend,survey,bund,water,harvest,rest],
+        ...teaVisitDays['farm wife'],plan:{morning:[bund,water,survey,tend,harvest],day:[tend,survey,bund,water,harvest,rest],
           evening:rest,night:rest}})
     }
   } else {
@@ -209,7 +221,7 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
   }
   const sch = by('ruins')[0], rs = RW.stand
   const meetIshi = A(CHAT_A, CHAT_B, 'look', {stage:'visiting',host:'grandpa',dur:75})
-  W.push({ cfg: sch, key: sch.name, mode: 'anchor', marketVisit: [meetIshi, browse(SLOTS.fuku,.42,.76,'grandma',22), meetIshi, browse(SLOTS.daikichi,-.59,1.12,'cook',22)], plan: { morning: A(rs, Zc.ruins, 'stretch'), day: A(RW.day, Zc.ruins, 'look'), evening: A(rs, Zc.ruins, 'look'), night: A(rs, Zc.ruins, 'look') } })
+  W.push({ cfg: sch, key: sch.name, ...teaVisitDays.scholar, mode: 'anchor', teaVisit:!OLD_WORLD, marketVisit: [...(OLD_WORLD ? [] : [teaBreak]),meetIshi, browse(SLOTS.fuku,.42,.76,'grandma',22), meetIshi, browse(SLOTS.daikichi,-.59,1.12,'cook',22)], plan: { morning: A(rs, Zc.ruins, 'stretch'), day: A(RW.day, Zc.ruins, 'look'), evening: A(rs, Zc.ruins, 'look'), night: A(rs, Zc.ruins, 'look') } })
   const mg = by('mills')[0]; W.push({ cfg: mg, key: mg.name, mode: 'pace', n: around(Zc.mills, 0.06, 1.0), tan: tangentAt(Zc.mills, 1.0), range: 1.4, w: 0.35, speeds: { morning: 1.2, day: 1, evening: 0.8, night: 0.4 }, carry: true, work: { act: 'stretch', on: 4, off: 12, periods: ['evening'] } })
   const [bs, td] = by('giant')
   W.push({ cfg: bs, key: bs.name, mode: 'pace', n: around(Zc.giant, 1.6 / R, 0.5), tan: tangentAt(Zc.giant, 2.0), range: 0.7, w: 0.3, work: { act: 'look', on: 5, off: 8, periods: ['morning', 'day', 'evening', 'night'] }, follow: td.name /* when Momo goes off to the square she goes with him, a few steps behind (App.jsx) */ })

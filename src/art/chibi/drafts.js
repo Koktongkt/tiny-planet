@@ -15,7 +15,7 @@
 
 export const CHIBI_DRAFT_DEV = 'chibi-drafts'
 
-const DRAFT_OF = { cook: 'daikichi', daikichi: 'daikichi', fisherman: 'gonta', gonta: 'gonta', grandma: 'fuku', fuku: 'fuku', scholar: 'hoshino', hoshino: 'hoshino', grandpa: 'ishi', ishi: 'ishi', 'basket girl': 'hana', hana: 'hana', baker: 'kiko', kiko: 'kiko', postman: 'tanabe', tanabe: 'tanabe', toddler: 'momo', momo: 'momo', 'big sister': 'natsu', natsu: 'natsu' }
+const DRAFT_OF = { 'yukata lady': 'shizuka', shizuka: 'shizuka', cook: 'daikichi', daikichi: 'daikichi', fisherman: 'gonta', gonta: 'gonta', grandma: 'fuku', fuku: 'fuku', scholar: 'hoshino', hoshino: 'hoshino', grandpa: 'ishi', ishi: 'ishi', 'basket girl': 'hana', hana: 'hana', baker: 'kiko', kiko: 'kiko', postman: 'tanabe', tanabe: 'tanabe', toddler: 'momo', momo: 'momo', 'big sister': 'natsu', natsu: 'natsu' }
 
 export function draftsEnabled(search = '') {
   return new URLSearchParams(search).get('dev') === CHIBI_DRAFT_DEV

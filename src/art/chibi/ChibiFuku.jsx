@@ -1,3 +1,4 @@
+import {makeGuestCup, teaSip} from './TeaGuest.jsx'
 // Grandma Fuku: the game's grandma in the chibi look (App.jsx, lazy chunk). Studio: ?view=charstudio&dev=chibi-drafts&char=fuku
 // A lazy chibi on the shared pipeline (~2.5 heads), matched to the turnaround sheet
 // (docs/characters/ref/fuku-pass8-compare.jpg). Open round eyes behind wire glasses, a big grey dome with a top bun,
@@ -408,6 +409,12 @@ function attachLook(root) {
       for (const mat of [vcMat, inkMat]) { const m = new THREE.Mesh(g, mat); m.layers.mask = root.layers.mask; grp.add(m) } }
     up.layers.mask = fo.layers.mask = root.layers.mask
     rig[k] = { sd: A.sd, up, fo, upRest: V(A.el).sub(V(A.sh)).normalize(), foRest: V(A.wr).sub(V(A.el)).normalize() } }
+  const cup = makeGuestCup()
+  cup.position.copy(V(arms.R.hand).sub(V(arms.R.el)))
+  cup.position.z += .012
+  cup.traverse(o => { o.layers.mask = root.layers.mask })
+  rig.R.fo.add(cup)
+  rig.cup = cup
   chest.userData.fukuArms = rig
   return () => { out.forEach(m => m.removeFromParent()); delete chest.userData.fukuArms }
 }
@@ -441,6 +448,14 @@ function aimArm(a, upDir, foDir, w, bob) {
 const _u = new THREE.Vector3(), _f = new THREE.Vector3()
 function fukuArms(L, B, st, dt, t) {
   const rig = B.chest.userData.fukuArms; if (!rig) return
+  rig.cup.visible = !!(st.teaGuest && st.teaServed)
+  if (st.teaGuest) {
+    const lift = rig.cup.visible ? teaSip(st.t || 0) : 0
+    for (const a of [rig.L, rig.R]) {
+      aimArm(a, _u.set(.16*a.sd,-.75,.64), _f.set(-.48*a.sd,.83,.32), lift, 0)
+    }
+    return
+  }
   const W_ = typeof window !== 'undefined' ? window : null
   if (W_ && W_.__fukuDo) { if (W_.__fukuDo === 'wave') L.waveU = 0; if (W_.__fukuDo === 'delight') L.delU = 0; W_.__fukuDo = null }
   // delight when someone starts a chat with her

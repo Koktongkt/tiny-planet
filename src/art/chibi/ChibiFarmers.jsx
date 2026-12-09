@@ -1,3 +1,4 @@
+import {GuestCup,drinkTea} from './TeaGuest.jsx'
 import React, {useRef} from 'react'
 import {useFrame} from '@react-three/fiber'
 import * as THREE from 'three'
@@ -448,6 +449,7 @@ function farmerPose(sachi){
   }
 }
 function carryBasket(B,st){
+  if(st.teaGuest){drinkTea(B,st);return}
   const lift=(st.move||0)*(1-(st.actW||0))
   // Occasionally hook a thumb under a strap while the other arm keeps swinging.
   const grip=lift*THREE.MathUtils.smoothstep(Math.sin((st.t||0)*.63),.3,.82)
@@ -458,8 +460,9 @@ export const TETSUO = {name:'Tetsuo',age:'adult',body:tBody,hair:{style:'chibi',
   outfit:{type:'overalls',skin:'#dfa675',top:'#ad5038',bottom:'#405674',shoe:'#785136',shoeY:.047,
     flatTurnup:true,acc2:'#798aa0',sleeve:'short',bibW:.042,bibDrop:-.016,waistUp:.011,seams:true,backPockets:true},
   ext:{life:carryBasket,act:farmerPose(false),HandR:FarmHand,Hair:TetsuoHair,Boot:WorkBoot,Coat:FarmerShirt,Sleeve:TetsuoSleeve,Face:TetsuoFeatures}}
+function PlanterHand({st}){return <><FarmHand st={st}/><GuestCup st={st}/></>}
 export const SACHI = {name:'Sachi',age:'adult',body:sBody,hair:{style:'chibi',c:hairColor},scarf:mustard,
   outfit:{type:'shirt',skin:'#f2c6a1',top:'#738350',bottom:'#704832',bare:true,legHem:hem,shoe:'#714b37',shoeY:.031,sleeve:'short'},
-  ext:{life:carryBasket,act:farmerPose(true),HandR:FarmHand,Hair:SachiHair,Face:SachiFace,Sleeve:SachiSleeve,Coat:FarmerBlouse,HipCloth:Apron,ring:.88,knot:[-.011,.003,.014,.80]}}
+  ext:{life:carryBasket,act:farmerPose(true),HandR:PlanterHand,Hair:SachiHair,Face:SachiFace,Sleeve:SachiSleeve,Coat:FarmerBlouse,HipCloth:Apron,ring:.88,knot:[-.011,.003,.014,.80]}}
 export function Tetsuo(props) { return <Character cfg={TETSUO} res={100} {...props}/> }
 export function Sachi(props) { return <Character cfg={SACHI} res={100} {...props}/> }
