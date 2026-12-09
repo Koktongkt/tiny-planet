@@ -1,4 +1,3 @@
-/* global document, window */
 import * as T from 'three'
 import { BRIDGES, R, height, streamNear } from '../src/world.js'
 import { visualGround, WATER_DROP } from '../src/world/shore.js'
