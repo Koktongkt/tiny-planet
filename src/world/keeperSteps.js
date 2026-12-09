@@ -19,21 +19,27 @@ function split(poly, distance) {
   return [inside,outside]
 }
 export function approachSteps(bed,floorY) {
+  // Each tread's footprint is cut along planes through the planet centre, as the treads themselves are
+  // laid out (localPoint), so the notch walls stay over the tread edges however tall the rock above them.
   const treads=flights.map(({a,b,h})=>{
-    const toStation=s=>{
-      const [l,,z]=localPoint(s.x-s.w,s.z,h,R)
-      return {l,r:localPoint(s.x+s.w,s.z,h,R)[0],z}
-    }
-    const low=toStation(a),high=toStation(b)
-    const side=(p,k)=>THREE.MathUtils.lerp(low[k],high[k],(p.z-low.z)/(high.z-low.z))
+    const scale=p=>(p.y+datum)/datum // a point's map coordinates are p.x/scale, p.z/scale
+    const edge=k=>({x0:a.x+k*a.w,dx:(b.x+k*b.w-a.x-k*a.w)/(b.z-a.z)})
+    const L=edge(-1),Rt=edge(1)
     const level=p=>Math.sqrt((R+h)**2-p.x*p.x-p.z*p.z)-datum
-    return {a:low,b:high,h,level,planes:[p=>low.z+.015-p.z,p=>p.z-high.z+.015,p=>p.x-side(p,'l')+.02,p=>side(p,'r')+.02-p.x,p=>p.y-level(p)+.022]}
+    const box={z0:b.z,z1:a.z,x0:Math.min(a.x-a.w,b.x-b.w),x1:Math.max(a.x+a.w,b.x+b.w)}
+    return {box,h,planes:[
+      p=>(a.z+.015)*scale(p)-p.z,
+      p=>p.z-(b.z-.015)*scale(p),
+      p=>p.x-(L.x0-.02)*scale(p)-L.dx*(p.z-a.z*scale(p)),
+      p=>(Rt.x0+.02)*scale(p)+Rt.dx*(p.z-a.z*scale(p))-p.x,
+      p=>p.y-level(p)+.022]}
   })
   const positions=[],colors=[],p=bed.attributes.position,c=bed.attributes.color
   for(let i=0;i<p.count;i+=3){
     let polys=[[0,1,2].map(j=>({p:new THREE.Vector3().fromBufferAttribute(p,i+j),c:new THREE.Color().fromBufferAttribute(c,i+j)}))]
-    for(const {a,b,planes} of treads){
-      if(polys.every(poly=>poly.every(v=>v.p.z>a.z)||poly.every(v=>v.p.z<b.z)||poly.every(v=>v.p.x>Math.max(a.r,b.r))||poly.every(v=>v.p.x<Math.min(a.l,b.l))))continue
+    for(const {box,planes} of treads){
+      const mx=v=>v.p.x*datum/(v.p.y+datum),mz=v=>v.p.z*datum/(v.p.y+datum)
+      if(polys.every(poly=>poly.every(v=>mz(v)>box.z1+.05)||poly.every(v=>mz(v)<box.z0-.05)||poly.every(v=>mx(v)>box.x1+.05)||poly.every(v=>mx(v)<box.x0-.05)))continue
       polys=polys.flatMap(poly=>{
         const saved=[];let remainder=poly
         for(const distance of planes){

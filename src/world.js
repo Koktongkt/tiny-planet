@@ -234,7 +234,6 @@ export const LAKE_W = W.LAKE_W, HARB_W = W.HARB_W, CLIFF_H = W.CLIFF_H
 const ang = (n, z) => Math.acos(Math.min(1, Math.max(-1, (n.x * z.x + n.y * z.y + n.z * z.z) / Math.hypot(n.x, n.y, n.z))))
 export const zoneAng = ang
 export const naturalHeight = W.height
-export const keeperWalkHeight = (n) => OLD_WORLD ? W.height(n) : trailHeight(n,W.height(n),true)
 export const height = OLD_WORLD ? W.height : (n) => trailHeight(n,W.height(n))
 export function around(c, d, b) { c = c.clone().normalize(); const e1 = new THREE.Vector3(0, 1, 0).cross(c); if (e1.lengthSq() < 1e-6) e1.set(1, 0, 0); e1.normalize(); const e2 = new THREE.Vector3().crossVectors(c, e1); return c.multiplyScalar(Math.cos(d)).addScaledVector(e1, Math.sin(d) * Math.cos(b)).addScaledVector(e2, Math.sin(d) * Math.sin(b)).normalize() }
 export const zv = (z) => new THREE.Vector3(z.x, z.y, z.z)
