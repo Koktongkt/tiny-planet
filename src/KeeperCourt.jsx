@@ -115,7 +115,7 @@ export function KeeperCourt(){
     <group position={[GATE_AT[0],floorY(GATE_AT[0],GATE_AT[1])-.01,GATE_AT[1]]} rotation={[0,GATE_AT[2],0]} scale={GATE_AT[3]}><KeeperGate/></group>
     <mesh geometry={stones} material={stone} userData={CAST_ONLY}/><mesh geometry={stones} material={ink}/>
     {LANTERNS_AT.map(([x,z,a])=><group key={'l'+x} position={on(x,z)} rotation={[0,a,0]} scale={1.3}><KeeperLantern/></group>)}
-    {GUARDIANS_AT.map(([x,z,a],i)=><group key={'g'+x} position={on(x,z)} rotation={[0,a,0]} scale={1.3}><KeeperGuardian chipped={i===1}/></group>)}
+    {GUARDIANS_AT.map(([x,z,a],i)=><group key={'g'+x} position={on(x,z)} rotation={[0,a,0]} scale={1.3}><KeeperGuardian worn={i}/></group>)}
     <group position={on(...OFFERING_AT)} scale={1.3}><KeeperOffering/></group>
     <KeeperMotes floorY={floorY}/>
     {RUINS_AT.map(([x,z,a])=>

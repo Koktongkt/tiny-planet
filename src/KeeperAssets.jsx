@@ -119,43 +119,48 @@ export function KeeperLantern(){
     {moss(.035,.33,.03,.04,.012,.032)}{moss(-.042,.322,-.02,.032,.01,.036,true)}{moss(.0,.012,.07,.03,.008,.016)}
   </group>
 }
-// A guardian fox of Inari, sitting up on a two-step plinth: brush tail curled up behind, a red bib tied at the neck.
-// One holds the sacred jewel under its paw; the other (chipped) carries the granary key in its mouth and has lost an ear.
-export function KeeperGuardian({chipped=false}){
-  const st=LIME, light=LIME_LIGHT
+// A guardian fox (the studio concept): a big round head with cheek fluff, tall pointed ears, closed eyes, a slim
+// upright body with a pale chest and round front paws, and a full tail curled round its left side, on a three-step
+// plinth. Each one has worn a little differently. worn 0: the tip of one ear broken off flat, moss on the head and the
+// plinth's foot. worn 1: a chipped plinth corner and a hairline crack in its face, moss on the tail, the cheek
+// weathered darker, and the statue settled a little off true.
+const DARK='#5b4f42', WORN='#c8bc9f', stub=new THREE.CylinderGeometry(.32,1,1,6)
+// carved marks (eyes, nose): no ink hull, which would double a thin line
+function Mark({geo,at,scale,rot,color}){
+  if(!finishes.has(color))finishes.set(color,toon(color))
+  return <mesh geometry={geo} position={at} scale={scale} rotation={rot} material={finishes.get(color)}/>
+}
+export function KeeperGuardian({worn=0}){
+  const st=LIME, light=LIME_LIGHT, Y0=.095, a=worn===0
   return <group>
-    {block(0,.026,0,.15,.052,.13,LIME_DARK)}
-    {block(0,.062,0,.13,.02,.112,LIME_SHADE)}
-    {block(0,.077,0,.122,.01,.104,LIME)}
-    {/* haunches and body */}
-    <Solid geo={ball} at={[0,.112,-.012]} scale={[.044,.034,.046]} color={st}/>
-    <Solid geo={ball} at={[0,.15,.008]} scale={[.03,.05,.028]} rot={[-.25,0,0]} color={st}/>
-    {[-1,1].map(s=><group key={s}>
-      <Solid geo={ball} at={[s*.03,.106,-.012]} scale={[.016,.026,.032]} color={st}/>
-      <Solid geo={drum} at={[s*.014,.112,.03]} scale={[.0085,.058,.0085]} color={st}/>
-      <Solid geo={ball} at={[s*.014,.085,.036]} scale={[.011,.007,.013]} color={light}/>
-    </group>)}
-    {/* tail: a brush curling up behind */}
-    <Solid geo={ball} at={[.022,.115,-.058]} scale={[.022,.02,.026]} rot={[.5,0,0]} color={st}/>
-    <Solid geo={ball} at={[.03,.155,-.064]} scale={[.02,.032,.02]} rot={[-.3,0,-.25]} color={st}/>
-    <Solid geo={ball} at={[.028,.195,-.05]} scale={[.014,.02,.014]} rot={[-.6,0,-.3]} color={light}/>
-    {/* head */}
-    <Solid geo={ball} at={[0,.212,.014]} scale={[.03,.028,.028]} color={st}/>
-    <Solid geo={cone} at={[0,.204,.05]} scale={[.014,.034,.013]} rot={[Math.PI/2,0,0]} color={st}/>
-    <Solid geo={ball} at={[0,.204,.066]} scale={[.004,.004,.004]} color="#6d6252"/>
-    {[-1,1].map(s=><Solid key={'e'+s} geo={box} at={[s*.012,.217,.039]} scale={[.009,.0025,.002]} rot={[0,0,s*.35]} color="#6d6252"/>)}
-    {[-1,1].map(s=>chipped&&s>0
-      ?<Solid key={'r'+s} geo={cone} at={[s*.016,.24,.01]} scale={[.011,.01,.008]} rot={[0,0,-s*.22]} color={LIME_SHADE}/>
-      :<Solid key={'r'+s} geo={cone} at={[s*.017,.252,.01]} scale={[.011,.036,.008]} rot={[0,0,-s*.22]} color={st}/>)}
-    {/* the red bib, tied round the neck */}
-    <Solid geo={ring} at={[0,.183,.016]} scale={[.024,.024,.024]} rot={[Math.PI/2-.3,0,0]} color="#a83a30"/>
-    <Solid geo={tri3} at={[0,.163,.036]} scale={[.03,.036,.006]} rot={[Math.PI-.25,Math.PI/6,0]} color="#c0463a"/>
-    {/* what it guards */}
-    {chipped
-      ?<group><Solid geo={drum} at={[0,.2,.058]} scale={[.004,.05,.004]} rot={[0,0,Math.PI/2]} color={light}/>{block(.026,.2,.058,.01,.014,.004,light)}</group>
-      :<group><Solid geo={ball} at={[.016,.094,.05]} scale={[.014,.014,.014]} color={light}/><Solid geo={cone} at={[.016,.112,.05]} scale={[.005,.01,.005]} color={light}/></group>}
-    {/* weathering */}
-    {moss(-.02,.228,.006,.016,.006,.014)}{moss(0,.128,-.05,.022,.008,.02,true)}{moss(-.05,.052,.04,.02,.007,.014)}
+    {block(0,.025,0,.16,.05,.14,LIME_DARK)}
+    {block(0,.0625,0,.13,.025,.11,LIME_SHADE)}
+    {block(0,.085,0,.104,.02,.088,LIME)}
+    {!a&&<>{block(.047,.091,.039,.014,.012,.014,WORN,[0,.6,0])}{block(-.03,.026,.0705,.002,.034,.001,DARK,[0,0,.25])}</>}
+    <group position={[0,Y0,0]} rotation={[a?0:.03,0,a?0:-.035]}>
+      {/* body: haunches, upright chest with a pale V, front legs and round paws */}
+      <Solid geo={ball} at={[0,.028,-.012]} scale={[.04,.03,.042]} color={st}/>
+      <Solid geo={ball} at={[0,.064,.004]} scale={[.03,.052,.026]} rot={[-.15,0,0]} color={st}/>
+      <Solid geo={ball} at={[0,.074,.024]} scale={[.017,.024,.006]} rot={[-.15,0,0]} color={light}/>
+      {[-1,1].map(s=><group key={s}>
+        <Solid geo={drum} at={[s*.013,.03,.026]} scale={[.008,.048,.008]} color={st}/>
+        <Solid geo={ball} at={[s*.014,.008,.033]} scale={[.013,.009,.015]} color={light}/>
+      </group>)}
+      {/* the tail, curled round the left side to the front */}
+      <Solid geo={ball} at={[-.041,.026,-.008]} scale={[.03,.03,.042]} rot={[0,.35,0]} color={st}/>
+      <Solid geo={ball} at={[-.03,.016,.03]} scale={[.019,.016,.02]} color={light}/>
+      {/* head: wide and round, cheek fluff, tall ears, closed eyes, a small nose */}
+      <Solid geo={ball} at={[0,.124,.008]} scale={[.044,.037,.037]} color={st}/>
+      {[-1,1].map(s=><Solid key={'c'+s} geo={ball} at={[s*.031,.108,.012]} scale={[.02,.017,.018]} color={!a&&s>0?WORN:st}/>)}
+      {[-1,1].map(s=>a&&s<0
+        ?<Solid key={'r'+s} geo={stub} at={[s*.023,.162,.002]} scale={[.016,.034,.012]} rot={[0,0,-s*.18]} color={st}/>
+        :<Solid key={'r'+s} geo={cone} at={[s*.023,.172,.002]} scale={[.016,.058,.012]} rot={[0,0,-s*.18]} color={st}/>)}
+      {[-1,1].map(s=><Mark key={'e'+s} geo={box} at={[s*.016,.125,.043]} scale={[.013,.0028,.003]} rot={[0,-s*.25,s*.12]} color={DARK}/>)}
+      <Mark geo={ball} at={[0,.114,.045]} scale={[.0036,.0028,.003]} color={DARK}/>
+    </group>
+    {/* moss where it has settled */}
+    {a?<>{moss(-.034,Y0+.152,.006,.017,.012,.016)}{moss(-.045,.052,.062,.022,.006,.012,true)}</>
+      :<>{moss(-.046,Y0+.05,-.012,.022,.008,.024)}{moss(.04,.052,-.05,.02,.006,.016,true)}</>}
   </group>
 }
 // The offering step: a slatted offering box, and on it a dish with a rice ball and a persimmon, and a vase of fresh wildflowers

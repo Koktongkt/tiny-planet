@@ -18,15 +18,15 @@ function Lineup() {
   useFrame(() => {
     camera.zoom = size.height/frame
     camera.position.set(0, .3+3*Math.sin(.3), 3*Math.cos(.3)); camera.lookAt(0, .3, 0); camera.updateProjectionMatrix()
-    for (const g of turn.current) if (g) g.rotation.y = yawOf()
+    turn.current.slice(0, 3).forEach(g => { if (g) g.rotation.y = yawOf() }) // the ruin stays put: it is only the colour reference
   })
-  const at = f => [width*(f-.5), 0, 0], props = [[.17, 1.3, <KeeperLantern/>], [.39, 1.3, <KeeperGuardian/>], [.61, 1.3, <KeeperGuardian chipped/>], [.82, .8, <KeeperRuin/>]]
+  const at = f => [width*(f-.5), 0, 0], props = [[.17, 1.3, <KeeperLantern/>], [.39, 1.3, <KeeperGuardian worn={0}/>], [.61, 1.3, <KeeperGuardian worn={1}/>], [.82, .8, <KeeperRuin/>]]
   return <>
     {night
       ? <><hemisphereLight args={['#5d6f9e', '#2c2a3a', .8]}/><directionalLight position={[-2, 3, 2]} intensity={.7} color="#9db4ff"/></>
       : <><hemisphereLight args={['#fff4e4', '#e8d8c0', 1.15]}/><directionalLight position={[1.5, 3, 4]} intensity={2.2} color="#fff3dc"/></>}
     <mesh rotation={[-Math.PI/2, 0, 0]} position={[0, -.001, 0]}><circleGeometry args={[width*.6, 48]}/><meshBasicMaterial color={night ? "#3b3a4c" : "#e8dfcb"}/></mesh>
-    {props.map(([f, s, el], i) => <group key={i} position={at(f)} scale={s} ref={g => { turn.current[i] = g }}>{el}</group>)}
+    {props.map(([f, s, el], i) => <group key={i} position={at(f)} scale={s} rotation={[0, .42, 0]} ref={g => { turn.current[i] = g }}>{el}</group>)}
   </>
 }
 createRoot(document.querySelector('#root')).render(<Canvas orthographic dpr={1.5} gl={{antialias: true, alpha: true, toneMapping: THREE.NoToneMapping}} camera={{near: .01, far: 10}}><Lineup/></Canvas>)
