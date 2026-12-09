@@ -276,11 +276,14 @@ function dressing(top,toCourt){
       const t=.5,z=THREE.MathUtils.lerp(a.z,b.z,t),cx=THREE.MathUtils.lerp(a.x,b.x,t),w=THREE.MathUtils.lerp(a.w,b.w,t)
       const rng=mulberry32(5003+i*61+side*7)
       const width=.2+.07*rng(),depth=.27+.1*rng(),reach=w+width*1.15+.05
-      const rise=rockAt(cx+side*(reach+.12),z)-h
+      // as tall as the lowest of the shelf over its whole footprint: it tucks under the shelf's rim, never above it
+      let shelf=Infinity
+      for(const dx of [-1,-.5,0,.5,1,1.4])for(const dz of [-.6,0,.6])shelf=Math.min(shelf,rockAt(cx+side*(reach+dx*width),z+dz*depth))
+      const rise=shelf-h-.045
       if(rise<.16)continue
-      const courses=Math.max(1,Math.round(rise/.42)),base=h-.06,tall=rise+.06+.04*(rng()-.3)
+      const courses=Math.max(1,Math.round(rise/.42)),base=h-.06,tall=rise+.06
       for(let c=0;c<courses;c++){
-        const lo=base+tall*c/courses,hi=base+tall*(c+1)/courses+.035,back=.035*c
+        const lo=base+tall*c/courses,hi=base+tall*(c+1)/courses+(c<courses-1?.035:0),back=.035*c
         const x=cx+side*(reach+back+.01*c)
         parts.push(slab(x,z+.03*(rng()-.5),lo,axis(x,z,side),[width-.02*c,depth,hi-lo],20+n++,7700+i*13+side*5+c,toCourt))
       }
