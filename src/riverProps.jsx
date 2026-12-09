@@ -32,7 +32,7 @@ export function RiverStones({ colliders: COLLIDERS, houses: HOUSES, touch: TOUCH
     // From the plunge pool down past the mill to the village bridge the banks keep about one pebble in four.
     const sparseBank = (n) => { const u = riverNear(n, near).u; return u > .12 && u < .34 }
     for (const j of JUMPS) { const n = j.c; for (const sd of [-1, 1]) { const bank = JUMP_HALF + 0.02; for (const [a, o_, s] of [[0, 0.02, 0.07], [0.09, 0.11, 0.05], [-0.08, 0.1, 0.045]]) put(n.clone().addScaledVector(j.side, sd * (bank + o_) / R).addScaledVector(j.tan, a / R).normalize(), s, 0.32, 'step', rnd() * 6)
-      sk.push(place(n.clone().addScaledVector(j.side, sd * (bank + 0.17) / R).addScaledVector(j.tan, (sd * 0.16) / R).normalize(), -0.01, rnd() * 6)) } }
+      if (outsideKeeperRocks(n)) sk.push(place(n.clone().addScaledVector(j.side, sd * (bank + 0.17) / R).addScaledVector(j.tan, (sd * 0.16) / R).normalize(), -0.01, rnd() * 6)) } }
     // the Peak stair (new layout): one level stone slab per step in the stepping stones' colour, a pebble at alternate ends
     const sl = []
     if (OLD_WORLD && STAIR) STAIR.steps.forEach(({ n, up }, i) => { const sd = new THREE.Vector3().crossVectors(n, up)

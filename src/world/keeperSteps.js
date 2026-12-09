@@ -53,13 +53,25 @@ function split(poly, distance) {
 // A slab that straddles the steps (the court they climb onto) is left to the trim.
 export const RIM=.2
 const WALL_DEPTH=.46
+// where wall courses (or the arch piers) actually stand on each side, as [z0,z1,top] spans: the shelf's body draws
+// back over them only, and only below the wall's top; above it and elsewhere it comes right out to the cut face
+let COVER=null // null: drawn back all along
+const covered=(side,z,h)=>!COVER?1:Math.max(0,...COVER[side].map(([z0,z1,top])=>
+  Math.min(1,(z-z0)/.1,(z1-z)/.1)*(1-THREE.MathUtils.smoothstep(h,top-.06,top))))
 function corridor(z){
   const f=flights.find(({a,b})=>z<=a.z&&z>=b.z)
   if(!f)return null
   const t=(z-f.a.z)/(f.b.z-f.a.z),x=THREE.MathUtils.lerp(f.a.x,f.b.x,t),w=THREE.MathUtils.lerp(f.a.w,f.b.w,t)
   return {l:x-w-WALL,r:x+w+WALL}
 }
-export function clearSteps(parts){
+// the widest the cut runs about z, so where flights meet at an angle the slab is drawn back clear of both
+function corridorNear(z){
+  let c=null
+  for(let dz=-.2;dz<=.2001;dz+=.05){const k=corridor(z+dz);if(k)c=c?{l:Math.min(c.l,k.l),r:Math.max(c.r,k.r)}:k}
+  return c
+}
+export function clearSteps(parts,wide=true){
+  const near_=wide?corridorNear:corridor
   for(const g of parts){
     const p=g.attributes.position,map=[]
     let cx=0,cz=0
@@ -75,27 +87,28 @@ export function clearSteps(parts){
     const localTop=z=>{let t=-Infinity;for(let k=-2;k<=2;k++)t=Math.max(t,tops.get(bin(z)+k)??-Infinity);return t}
     const band=(y,z)=>{const t=localTop(z);return THREE.MathUtils.smoothstep(y,t-RIM-.09,t-RIM+.02)}
     // which side of the steps the slab stands on
-    const mid=corridor(cz)
+    const mid=near_(cz)
     let side=0
     if(mid){if(cx>mid.r)side=1;else if(cx<mid.l)side=-1}
-    else{const c=map.map(([,,z])=>corridor(z)).find(Boolean);if(c)side=cx>c.r?1:cx<c.l?-1:0}
+    else{const c=map.map(([,,z])=>near_(z)).find(Boolean);if(c)side=cx>c.r?1:cx<c.l?-1:0}
     if(!side)continue
     // its nearest reach toward them in each slice along its length, over the rim band and over the body below
     const reachRim=new Map(),reachBody=new Map()
     map.forEach(([x,y,z])=>{
-      if(!corridor(z))return
+      if(!near_(z))return
       const u=side*(x-cx),k=bin(z),m=band(y,z)>.5?reachRim:reachBody
       m.set(k,Math.min(m.get(k)??0,u))
     })
     const near=(m,z)=>{let r=0;for(let k=-1;k<=1;k++)r=Math.min(r,m.get(bin(z)+k)??0);return r}
     let moved=false
     map.forEach(([x,y,z],i)=>{
-      const c=corridor(z),u=side*(x-cx)
+      const c=near_(z),u=side*(x-cx)
       if(!c||u>=0)return
       const edge=side*((side>0?c.r:c.l)-cx) // where the cut face stands, as a (negative) offset from the slab's middle
       // the rim lands on the cut face, the body below stands back behind the wall; never drawn out toward the steps
       const rr=near(reachRim,z),rb=Math.min(rr,near(reachBody,z))
-      const kRim=rr<0?Math.min(1,Math.max(0,(edge+.012)/rr)):1,kBody=rb<0?Math.min(1,Math.max(0,(edge+WALL_DEPTH)/rb)):1
+      const kRim=rr<0?Math.min(1,Math.max(0,(edge+.012)/rr)):1
+      const kBody=THREE.MathUtils.lerp(kRim,rb<0?Math.min(1,Math.max(0,(edge+WALL_DEPTH)/rb)):1,covered(side,z,Math.hypot(p.getX(i),y+datum,p.getZ(i))-R))
       const k=THREE.MathUtils.lerp(kBody,kRim,band(y,z))
       if(k>=1)return
       p.setX(i,(cx+side*u*k)/(datum/(y+datum)));moved=true
@@ -404,6 +417,7 @@ function dressing(top,toCourt){
         const [x,z]=at(width*1.05+.012+.018*c*(c%2?1:-1))
         parts.push(slab(x,z,lo,out(x,z),[width-.015*c,depth-.02*c,hi-lo],20+n++,7700+g[0]*13+side*5+c,toCourt,0,c===0))
       }
+      COVER[side].push([Math.min(a.z,b.z)-.02,Math.max(a.z,b.z)+.02,base+tall])
     }
     return true
   }
@@ -420,6 +434,7 @@ function dressing(top,toCourt){
   for(const side of [-1,1])for(const end of [-1,1]){
     const z=zm+end*(depth-.2),f=flights.find(s=>z<=s.a.z&&z>=s.b.z)??span[0],w=f.a.w
     const rng=mulberry32(7301+side*19+end*7),width=.3+.04*rng(),deep=.26+.04*rng()
+    COVER[side].push([z-deep+.04,z+deep-.04,hm+ARCH.clear+.06])
     const top=hm+ARCH.clear+.06,foot=f.h-.08,courses=Math.max(2,Math.round((top-foot)/.34))
     for(let c=0;c<courses;c++){
       const lo=foot+(top-foot)*c/courses,hi=foot+(top-foot)*(c+1)/courses+.04,wd=width-.02*c
@@ -441,14 +456,17 @@ function dressing(top,toCourt){
 }
 
 // bed: the shelf's merged slabs in the court frame; toWorld places that frame on the planet.
-export function approachSteps(bed,toWorld) {
-  INK=[]
-  const top=newGrid() // the uncut slabs' surface, for the height of every cut face
-  rasterise(top,bed,toWorld)
+export function approachSteps(parts,toWorld) {
+  INK=[];COVER=null
+  const top=newGrid() // the uncut slabs' surface, for the height of every cut face, with the shelf drawn back all along
+  rasterise(top,mergeGeometries(clearSteps(parts.map(g=>g.clone()),false)),toWorld)
+  COVER={'-1':[],'1':[]}
   const toCourt=toWorld.clone().invert()
-  const rock=mergeGeometries([trimmed(bed),...dressing(top,toCourt)])
+  const walls=dressing(top,toCourt) // first, so the shelf draws back only where its walls stand
+  const bed=mergeGeometries(clearSteps(parts))
+  const rock=mergeGeometries([trimmed(bed),...walls])
   const treads=treadGeometry()
   const {edges,plants}=edgeGeometry(top,toCourt)
   const ink=new THREE.BufferGeometry();ink.setAttribute('position',new THREE.Float32BufferAttribute(INK,3))
-  return {rock,treads,edges,plants,ink}
+  return {bed,rock,treads,edges,plants,ink}
 }

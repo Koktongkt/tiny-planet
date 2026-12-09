@@ -8,7 +8,7 @@ import { riverDir, riverHalf } from './river.js'
 import { summit } from './keeperLayout.js'
 import { COURT_RAISE } from './keeperTrail.js'
 import { ledge } from './cliffLedge.js'
-import { approachSteps, clearSteps } from './keeperSteps.js'
+import { approachSteps } from './keeperSteps.js'
 
 // Court furniture in the shelf's frame: [x, z, yaw, scale, collision radius]
 export const SHRINE_AT=[0,-.20,0,1.32,.30]
@@ -55,14 +55,13 @@ export function courtShelf(){
     const slope=(groundY(p.x,p.z-.2)-groundY(p.x,p.z+.2))/.4
     add(p.x,p.z,width,depth,thickness,.14,Math.max(.18,Math.min(.42,slope)))
   }
-  const bed=mergeGeometries(clearSteps(parts))
+  const toWorld=new THREE.Matrix4().compose(origin,q,new THREE.Vector3(1,1,1))
+  const {bed,rock,treads,edges,plants,ink}=approachSteps(parts,toWorld)
   const mesh=new THREE.Mesh(bed),ray=new THREE.Raycaster()
   function floorY(x,z){
     ray.set(new THREE.Vector3(x,3,z),new THREE.Vector3(0,-1,0))
     return ray.intersectObject(mesh,false)[0]?.point.y??groundY(x,z)
   }
-  const toWorld=new THREE.Matrix4().compose(origin,q,new THREE.Vector3(1,1,1))
-  const {rock,treads,edges,plants,ink}=approachSteps(bed,toWorld)
   const steps=mergeGeometries([treads,edges])
   const world=bed.clone().applyQuaternion(q).translate(...origin.toArray())
   shelf={bed:rock,steps,treads,edges,plants,ink,world,origin,q,toWorld,floorY,groundY};return shelf
