@@ -55,7 +55,7 @@ export function Talk({ P }) {
         if (!e.metaKey && !e.ctrlKey && e.code !== 'KeyV') { e.preventDefault(); e.stopImmediatePropagation() } // freeze her while talking
         return
       }
-      if (e.code === 'KeyE' && TALK.near && !(G.near && TALK.nearD > 0.4) && !modal() && !HOME.inside && !HOME.alt && VIEW.mode === 'follow') { e.preventDefault(); e.stopImmediatePropagation(); open(TALK.near) }
+      if (e.code === 'KeyE' && talkWins(G.near) && !modal() && !HOME.inside && !HOME.alt && VIEW.mode === 'follow') { e.preventDefault(); e.stopImmediatePropagation(); open(TALK.near) }
       if (e.code === 'KeyG' && TALK.near && !modal() && !HOME.inside && !HOME.alt && VIEW.mode === 'follow') { e.preventDefault(); e.stopImmediatePropagation(); gift(TALK.near) }
     }
     addEventListener('keydown', key, true)

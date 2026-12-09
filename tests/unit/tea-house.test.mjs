@@ -46,3 +46,13 @@ test('both elders get a tea day without displacing either existing visitor',()=>
     assert.deepEqual(due,[cycle[day%cycle.length]])
   }
 })
+
+test('a nearby host yields the action to sitting and standing at the tea stool',async()=>{
+  const {TALK,talkWins}=await import('../../src/talk/state.js')
+  const original={...TALK}
+  try {
+    Object.assign(TALK,{near:{key:'yukata lady'},nearD:.1,open:null})
+    assert.equal(talkWins({seatPriority:true}),false)
+    assert.equal(talkWins(null),true)
+  } finally {Object.assign(TALK,original)}
+})
