@@ -47,6 +47,64 @@ function split(poly, distance) {
   }
   return [inside,outside]
 }
+// The shelf slabs beside the steps are drawn back from them whole rather than sawn: each slab is squeezed across the
+// steps, about its own middle, so its rounded rim (the top RIM of it) comes just to the cut face and the body below
+// stands back WALL_DEPTH, behind the wall that dresses it (dressing). It stays one complete stone over the wall.
+// A slab that straddles the steps (the court they climb onto) is left to the trim.
+export const RIM=.2
+const WALL_DEPTH=.46
+function corridor(z){
+  const f=flights.find(({a,b})=>z<=a.z&&z>=b.z)
+  if(!f)return null
+  const t=(z-f.a.z)/(f.b.z-f.a.z),x=THREE.MathUtils.lerp(f.a.x,f.b.x,t),w=THREE.MathUtils.lerp(f.a.w,f.b.w,t)
+  return {l:x-w-WALL,r:x+w+WALL}
+}
+export function clearSteps(parts){
+  for(const g of parts){
+    const p=g.attributes.position,map=[]
+    let cx=0,cz=0
+    for(let i=0;i<p.count;i++){
+      const y=p.getY(i),s=datum/(y+datum),x=p.getX(i)*s,z=p.getZ(i)*s
+      map.push([x,y,z]);cx+=x;cz+=z
+    }
+    cx/=p.count;cz/=p.count
+    // the slab's own top along its length (bank slabs are pitched down the slope), so its rim band is measured from the
+    // top above each vertex rather than from its highest corner
+    const tops=new Map(),bin=z=>Math.round(z/.1)
+    map.forEach(([,y,z])=>tops.set(bin(z),Math.max(tops.get(bin(z))??-Infinity,y)))
+    const localTop=z=>{let t=-Infinity;for(let k=-2;k<=2;k++)t=Math.max(t,tops.get(bin(z)+k)??-Infinity);return t}
+    const band=(y,z)=>{const t=localTop(z);return THREE.MathUtils.smoothstep(y,t-RIM-.09,t-RIM+.02)}
+    // which side of the steps the slab stands on
+    const mid=corridor(cz)
+    let side=0
+    if(mid){if(cx>mid.r)side=1;else if(cx<mid.l)side=-1}
+    else{const c=map.map(([,,z])=>corridor(z)).find(Boolean);if(c)side=cx>c.r?1:cx<c.l?-1:0}
+    if(!side)continue
+    // its nearest reach toward them in each slice along its length, over the rim band and over the body below
+    const reachRim=new Map(),reachBody=new Map()
+    map.forEach(([x,y,z])=>{
+      if(!corridor(z))return
+      const u=side*(x-cx),k=bin(z),m=band(y,z)>.5?reachRim:reachBody
+      m.set(k,Math.min(m.get(k)??0,u))
+    })
+    const near=(m,z)=>{let r=0;for(let k=-1;k<=1;k++)r=Math.min(r,m.get(bin(z)+k)??0);return r}
+    let moved=false
+    map.forEach(([x,y,z],i)=>{
+      const c=corridor(z),u=side*(x-cx)
+      if(!c||u>=0)return
+      const edge=side*((side>0?c.r:c.l)-cx) // where the cut face stands, as a (negative) offset from the slab's middle
+      // the rim lands on the cut face, the body below stands back behind the wall; never drawn out toward the steps
+      const rr=near(reachRim,z),rb=Math.min(rr,near(reachBody,z))
+      const kRim=rr<0?Math.min(1,Math.max(0,(edge+.012)/rr)):1,kBody=rb<0?Math.min(1,Math.max(0,(edge+WALL_DEPTH)/rb)):1
+      const k=THREE.MathUtils.lerp(kBody,kRim,band(y,z))
+      if(k>=1)return
+      p.setX(i,(cx+side*u*k)/(datum/(y+datum)));moved=true
+    })
+    if(moved){p.needsUpdate=true;g.computeVertexNormals()}
+  }
+  return parts
+}
+
 // Trim the slab triangles with each tread's footprint, keeping their colours on what survives. Each footprint is
 // cut along planes through the planet centre, as the treads themselves are laid out (localPoint), so the cut
 // faces stand over the tread edges however tall the rock above them. Under the arch only a band is cut.
@@ -279,10 +337,9 @@ function slab(x,z,base,across,size,i,seed,toCourt,pitch=0,grounded=true){
 function dressing(top,toCourt){
   const parts=[],rockAt=(x,z)=>{const v=sample(top,x,z);return v===NONE?-9:v}
   // The cut sides in long runs, not a column per step: a stretch of WALL_RUN flights shares one stack of tall
-  // courses, and over it a cap slab carries the shelf's rim whole along the cut, flush with its top, so the shelf reads
-  // as one unbroken slab and the wall shows only beneath it.
+  // courses, standing under the rim of the whole shelf slab drawn back over it (clearSteps).
   let n=0
-  const WALL_RUN=3,COURSE=.6,CAP=.24,BEND=.035
+  const WALL_RUN=3,COURSE=.6,BEND=.035
   // how far the middle of a stretch of flights strays from the straight line between its ends
   const bend=g=>{
     const a=flights[g[0]].a,b=flights[g.at(-1)].b,len=Math.hypot(a.z-b.z,a.x-b.x)
@@ -292,9 +349,10 @@ function dressing(top,toCourt){
     // which flights stand below the shelf on this side
     const rising=flights.map(({a,b,h})=>{
       const z=(a.z+b.z)/2,cx=(a.x+b.x)/2,w=(a.w+b.w)/2,len=Math.hypot(a.z-b.z,a.x-b.x)
-      let lo=Infinity
-      for(const d of [.05,.15,.28,.42,.56])for(const dz of [-.5,0,.5])lo=Math.min(lo,rockAt(cx+side*(w+d),z+dz*len))
-      return {rise:lo-h-.03}
+      // mostly over rock (the slab's rounded end may leave a few cells under its rim open)
+      let lo=Infinity,open=0
+      for(const d of [.12,.2,.3,.42,.56])for(const dz of [-.5,0,.5]){const v=rockAt(cx+side*(w+d),z+dz*len);if(v===-9)open++;else lo=Math.min(lo,v)}
+      return {rise:open>6?-1:lo-h-.03}
     })
     const runs=[];let run=[]
     flights.forEach((_,i)=>{if(rising[i].rise>=.08)run.push(i);else if(run.length){runs.push(run);run=[]}})
@@ -325,27 +383,20 @@ function dressing(top,toCourt){
     for(const i of g)for(const s of [flights[i].a,flights[i].b])edge=Math.max(edge,(s.x+side*s.w-mx)*ox+(s.z-mz)*oz)
     const lowH=first.h,highH=last.h,ax=(b.x-a.x)/len,az=(b.z-a.z)/len
     // the shelf over the stones' own footprint: its lowest point, so the wall tucks under the rim, and its highest
-    // along the cut itself, which the cap reaches so no sawn face shows over it
-    let shelfLo=Infinity,shelfHi=-Infinity
+    // along the cut itself, where the slab's rim comes out over the wall
+    let shelfLo=Infinity,shelfHi=-Infinity,open=0
     const reach=len/2+.1 // past each end of the stretch, as far as its slabs run
-    for(const d of [.03,.12,.22,.32,.42,.5])for(const t of [-1,-.66,-.33,0,.33,.66,1]){
+    for(const d of [.1,.16,.24,.32,.42,.5])for(const t of [-1,-.66,-.33,0,.33,.66,1]){
       const v=rockAt(mx+ox*(edge+d)+ax*t*reach,mz+oz*(edge+d)+az*t*reach)
-      if(v===-9){if(g.length>1)return false;continue} // past the shelf's end: a stretch sheds that flight (place)
-      shelfLo=Math.min(shelfLo,v);if(d<.15)shelfHi=Math.max(shelfHi,v)
+      if(v===-9){if(g.length>1&&++open>8)return false;continue} // well past the shelf's end: a stretch sheds that flight (place)
+      shelfLo=Math.min(shelfLo,v);if(d<.2)shelfHi=Math.max(shelfHi,v)
     }
     if(shelfLo===Infinity||shelfLo-lowH<.11)return true
     const rng=mulberry32(5003+g[0]*61+side*7),depth=len/2+.04+.03*rng()
     const at=d=>[mx+ox*(edge+d),mz+oz*(edge+d)]
     const out=(x,z)=>trailNormal(x+ox*.05,z+oz*.05).sub(trailNormal(x,z))
-    // a tall cut is capped: from the rim's top at the cut down CAP, reaching back into the rock. High over the treads
-    // its rounded rim may lean out over their edge (a roof, not a floor). A low cut is a single course under the rim.
-    const capped=shelfLo-lowH>.45
-    // the cap stands never far proud of the rock behind it
-    const capTop=Math.min(shelfHi,shelfLo+.04)+.01,capBase=capTop-CAP,capW=.19+.02*rng()
-    const lean=capBase>highH+.36?.05:.02
-    const [cx,cz]=at(capW*1.05-lean)
-    // the wall: tall courses from below the lowest tread up under the cap (or the rim)
-    const base=lowH-.06,tall=(capped?capBase+.04:shelfLo-.03)-base
+    // the wall: tall courses from below the lowest tread up under the slab's rim
+    const base=lowH-.06,tall=Math.min(shelfHi-RIM+.05,shelfLo-.03)-base
     if(tall>.1){
       const courses=Math.max(1,Math.round(tall/COURSE)),width=.18+.03*rng()
       for(let c=0;c<courses;c++){
@@ -354,7 +405,6 @@ function dressing(top,toCourt){
         parts.push(slab(x,z,lo,out(x,z),[width-.015*c,depth-.02*c,hi-lo],20+n++,7700+g[0]*13+side*5+c,toCourt,0,c===0))
       }
     }
-    if(capped)parts.push(slab(cx,cz,capBase,out(cx,cz),[capW,depth+.03,capTop-capBase],20+n++,7600+g[0]*13+side*5,toCourt,0,false))
     return true
   }
   // the arch: one slab across the deepest cut, resting on the stacks either side and pitched with the flight
