@@ -123,6 +123,8 @@ export function KeeperLantern(){
 // upright body with a pale chest and round front paws, and a full tail curled round its left side, on a three-step
 // plinth. Each one has worn a little differently. worn 0: the tip of one ear broken off flat, moss on the head and the
 // plinth's foot. worn 1: a chipped plinth corner and a hairline crack in its face, moss on the tail, and the statue settled a little off true.
+// the eyes sit on the head's curve (centre z .008, radii .044 across, .037 deep and tall), just proud of it
+const EYE_Z=.008+.037*Math.sqrt(1-(.0165/.044)**2-(.002/.037)**2)+.0005
 const DARK='#5b4f42', WORN='#c8bc9f', stub=new THREE.CylinderGeometry(.32,1,1,6)
 // carved marks (eyes, nose): no ink hull, which would double a thin line
 function Mark({geo,at,scale,rot,color}){
@@ -153,8 +155,8 @@ export function KeeperGuardian({worn=0}){
       {[-1,1].map(s=>a&&s<0
         ?<Solid key={'r'+s} geo={stub} at={[s*.023,.162,.002]} scale={[.016,.034,.012]} rot={[0,0,-s*.18]} color={st}/>
         :<Solid key={'r'+s} geo={cone} at={[s*.023,.172,.002]} scale={[.016,.058,.012]} rot={[0,0,-s*.18]} color={st}/>)}
-      {[-1,1].map(s=><Mark key={'e'+s} geo={box} at={[s*.016,.125,.043]} scale={[.013,.0028,.003]} rot={[0,-s*.25,s*.12]} color={DARK}/>)}
-      <Solid geo={cone} at={[0,.113,.049]} scale={[.011,.02,.0085]} rot={[Math.PI/2,0,0]} color={LIME}/>
+      {[-1,1].map(s=><Mark key={'e'+s} geo={box} at={[s*.0165,.126,EYE_Z]} scale={[.013,.0028,.003]} rot={[0,s*.4,s*.1]} color={DARK}/>)}
+      <Solid geo={ball} at={[0,.111,.036]} scale={[.015,.012,.023]} rot={[.12,0,0]} color={LIME}/>
       <Mark geo={ball} at={[0,.113,.0585]} scale={[.0034,.0028,.0028]} color={DARK}/>
     </group>
     {/* moss where it has settled */}
