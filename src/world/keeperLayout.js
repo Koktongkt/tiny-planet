@@ -5,6 +5,14 @@ export { summit }
 
 const banks = Array.from({length:10}, (_, i) => riverDir(i * .009))
 // Trees and plants keep off the shrine court, the river banks below it and the carved approach.
+// 0..1: how far into the peak's rocky river reach n is (1 inside the rock banks, fading to 0 over a short margin)
+export function keeperRockiness(n) {
+  if (OLD_WORLD) return 0
+  const c = Math.max(summit.dot(n) > Math.cos(.182) ? 1 : 0, ...banks.map(bank => bank.dot(n)))
+  if (c >= 1) return 1
+  const a = Math.acos(Math.min(1, c)), t = Math.min(1, Math.max(0, (.17 - a) / .045))
+  return t * t * (3 - 2 * t)
+}
 export function outsideKeeperRocks(n) {
   if (OLD_WORLD) return true
   if (summit.dot(n) > Math.cos(.182)) return false
