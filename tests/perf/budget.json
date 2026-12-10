@@ -15,7 +15,7 @@
     "mobile.village": { "tris": 1500000 }
   },
   "views": {
-    "desktop": { "house": "?enter&nosave&t=day", "home": "?enter&nosave&t=day&out&at=home", "forest": "?enter&nosave&t=day&out&at=forest", "village": "?enter&nosave&t=day&out&at=village", "orbit": "?enter&nosave&t=day&view=orbit&nogame" },
-    "mobile": { "house": "?enter&nosave&t=day", "home": "?enter&nosave&t=day&out&at=home", "forest": "?enter&nosave&t=day&out&at=forest", "village": "?enter&nosave&t=day&out&at=village" }
+    "desktop": { "house": "?enter&nosave&t=day&fastboot", "home": "?enter&nosave&t=day&out&at=home", "forest": "?enter&nosave&t=day&out&at=forest", "village": "?enter&nosave&t=day&out&at=village", "orbit": "?enter&nosave&t=day&view=orbit&nogame" },
+    "mobile": { "house": "?enter&nosave&t=day&fastboot", "home": "?enter&nosave&t=day&out&at=home", "forest": "?enter&nosave&t=day&out&at=forest", "village": "?enter&nosave&t=day&out&at=village" }
   }
 }
