@@ -153,7 +153,7 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
   // shared rnd() sequence (and every later random placement) is unchanged; then it is swapped for her day plan.
   const hi = W.findIndex(x => x.cfg.name === 'basket girl'); if (hi >= 0) W[hi] = { cfg: W[hi].cfg, key: W[hi].key, mode: 'anchor', plan: hanaPlan() }
   const teaBreak = A(teaGuestSeat.n,teaTable,'sit',{bench:teaGuestSeat.bench,
-    stage:'drinkTea',host:'yukata lady',snap:true,dur:16})
+    stage:'drinkTea',host:'yukata lady',snap:true,dur:16,teaSeat:true}) // App.jsx teaStop: whichever stool is free
   if (!OLD_WORLD) {
     const host=W.find(w=>w.key==='yukata lady')
     const serve=A(teaService,teaTable,'teaIdle')

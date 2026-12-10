@@ -65,9 +65,33 @@ const GATHER = {
     mix(B.root, 'x', -0.08 * tug); mix(B.head, 'x', 0.18); mix(B.head, 'z', 0.08); return 'wow' },
 }
 
+// At the tea house (world/teaSeats.js, App.jsx st.teaSip: seconds into the drink): still seated, she reaches to the
+// table for the cup Shizuka poured, brings it up in both hands, two slow sips with the head bowed into the steam, a
+// contented breath, and sets it back down. The cup itself: teaCup.js (in her hand between SIP.take and SIP.back).
+const lerp3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k)
+// the sip: upper arms raised and turned in (y) so the short chibi arms meet at the lips (fitted head-local: cup ~0.07 in front of the face)
+const SIT_ARM = [-0.45, 0, -0.6], REACH_R = [-1.15, -0.05, -0.3], HOLD_R = [-1.1, -0.5, -1.4], HOLD_L = [-1.0, -0.5, -1.4], SIP_R = [-1.9, -0.8, -1.2], SIP_L = [-1.5, -0.6, -1.6]
+function teaSip(B, mix, st, u) {
+  B.root.position.y -= st.seatDrop ?? 0.06 // seated exactly as GhibliPerson's 'sit'
+  for (const k of ['L', 'R']) { mix(B['th' + k], 'x', -1.5); mix(B['th' + k], 'z', 0); mix(B['sh' + k + 'n'], 'x', 1.45); mix(B['ft' + k], 'x', 0.05) }
+  mix(B.root, 'x', -0.04)
+  const reach = sst(0, 0.5, u) * (1 - sst(0.55, 0.95, u)) + sst(3.45, 3.8, u) * (1 - sst(3.95, 4.35, u))
+  const hold = sst(0.6, 1.1, u) * (1 - sst(3.3, 3.7, u))
+  const sip = sst(1.3, 1.7, u) * (1 - sst(2.0, 2.3, u)) + sst(2.5, 2.8, u) * (1 - sst(3.0, 3.3, u))
+  const ahh = sst(3.0, 3.25, u) * (1 - sst(3.45, 3.8, u))
+  const r = lerp3(lerp3(lerp3(SIT_ARM, REACH_R, reach), HOLD_R, hold), SIP_R, sip)
+  const l = lerp3(lerp3(SIT_ARM, HOLD_L, hold), SIP_L, sip)
+  arm(B, mix, 'R', r[0], r[1], r[2]); arm(B, mix, 'L', l[0], l[1], l[2])
+  const inn = (hold + sip) / 2; mix(B.upR, 'y', -0.6 * inn - 0.9 * sip); mix(B.upL, 'y', 0.8 * inn)
+  mix(B.chest, 'x', 0.06 + 0.16 * reach + 0.06 * sip - 0.08 * ahh)
+  mix(B.head, 'x', 0.12 * reach + 0.06 * hold + 0.1 * sip - 0.16 * ahh)
+  st.actMood = sip > 0.3 || ahh > 0.3 ? 'calm' : null
+}
+
 export function herAct(a, B, mix, st, t, w) {
   const at = st.actT || 0, dur = st.actDur || 1, k = Math.min(1, at / dur)
   st.actMood = null
+  if (a === 'sit' && st.teaSip != null) { teaSip(B, mix, st, st.teaSip); return true }
   if (a === 'pushCart') {
     mix(B.chest, 'x', .15)
     for (const side of ['L','R']) arm(B, mix, side, -.82, -.08, -.24)

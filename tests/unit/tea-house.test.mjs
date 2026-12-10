@@ -29,11 +29,45 @@ test('a seated arrival gets one welcome, one pour and a laugh before idle',()=>{
   assert.equal(teaHostAction(host,.1,true,false,false,false),'teaWelcome')
 })
 
-test('a player can request tea by sitting after an earlier greeting',()=>{
+test('a seated player is poured tea when they ask for it, not just for sitting down',()=>{
   const host={}
   teaHostAction(host,.1,true,false,false,false)
   teaHostAction(host,3,true,false,false,false)
-  assert.equal(teaHostAction(host,.1,true,false,true,false),'teaPour')
+  assert.equal(teaHostAction(host,.1,true,false,true,false),'teaIdle')
+  assert.equal(teaHostAction(host,3,true,false,true,false),'teaIdle')
+  assert.equal(teaHostAction(host,.1,true,false,true,false,true),'teaPour')
+  for(let i=0;i<44;i++)teaHostAction(host,.1,true,false,true,false)
+  assert.notEqual(teaHostAction(host,.1,true,false,true,false),'teaPour')
+})
+
+test('the two stools: a guest heads for the free one, yields an unsat stool, keeps a stool once sitting',async()=>{
+  const {TEA,guestStool,guestGone,playerMaySit,setPlayerStool,orderTea}=await import('../../src/world/teaSeats.js')
+  const reset=()=>{TEA.player=-1;TEA.guests.clear();TEA.order=null;TEA.sip=null}
+  reset()
+  // a guest prefers the right stool; the player may still take it while the guest is only on the way
+  assert.equal(guestStool('grandma',false),1)
+  assert.ok(playerMaySit(1))
+  setPlayerStool(1)
+  assert.equal(guestStool('grandma',false),0) // she goes round to the other stool
+  assert.equal(guestStool('grandma',true),0)  // and sits there
+  setPlayerStool(-1)
+  assert.equal(playerMaySit(0),false)         // her stool is taken
+  assert.ok(playerMaySit(1))
+  // once sitting she keeps her stool even when the player sits beside her
+  setPlayerStool(1); assert.equal(guestStool('grandma',true),0)
+  // both stools taken: a second guest waits, and the player can't sit anywhere else
+  assert.equal(guestStool('scholar',false),-1)
+  setPlayerStool(-1)
+  assert.equal(guestStool('scholar',false),1)
+  assert.equal(guestStool('scholar',true),1)
+  assert.equal(playerMaySit(0),false); assert.equal(playerMaySit(1),false)
+  guestGone('grandma'); guestGone('scholar')
+  assert.ok(playerMaySit(0) && playerMaySit(1))
+  // tea: only seated, one order at a time, and standing up cancels it
+  assert.equal(orderTea(),false)
+  setPlayerStool(0); assert.equal(orderTea(),true); assert.equal(orderTea(),false)
+  setPlayerStool(-1); assert.equal(TEA.order,null)
+  reset()
 })
 
 test('both elders get a tea day without displacing either existing visitor',()=>{

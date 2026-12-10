@@ -99,6 +99,7 @@ function Studio() {
     if (q.has('still')) { stOld.t = stNew.t = 0 } // ?still: freeze idle sway/look for matched before/after shots
     window.__actClock = (window.__actClock || 0) + dt // captures reset it to start an action from the top
     if (q.has('act')) { const dur = +(q.get('dur') || 1.3); for (const s of [stOld, stNew]) { s.act = q.get('act'); s.actItem = q.get('item'); s.actW = 1; s.move = 0; s.actDur = dur; s.actT = q.has('actt') ? +q.get('actt') : (window.__actClock % (dur + 0.5)) } } // ?act=pick&item=flower: loops the action (or freezes it at &actt=)
+    if (q.has('teasip')) for (const s of [stOld, stNew]) s.teaSip = q.get('teasip') ? +q.get('teasip') : window.__actClock % 5.2 // ?act=sit&teasip[=t]: drinking Shizuka's tea (acts.js teaSip)
     const a = ang - seqT.yaw + (q.has('spin') ? wind.time.value * +(q.get('spin') || 0.6) : 0) // ?spin=0.6: turntable
     const d = (compare ? 1.35 : 0.95) / (+q.get('zoom') || 1), cx = 0, ly = q.has('ly') ? +q.get('ly') : 0.2 // ?zoom=3&ly=0.33: face close-up
     // ?fov=4: near-orthographic lens for measured overlays (distance scaled so the framing matches fov 30); ?level: eye-level camera
