@@ -7,7 +7,7 @@ export default [
   { ignores: ['dist/**', 'node_modules/**', 'public/**', 'screenshots/**', 'tools/**', '*.mjs', 'ui-mocks/**'] },
   js.configs.recommended,
   {
-    files: ['src/**/*.{js,jsx}', 'tests/**/*.{js,mjs}', 'eslint.config.js', 'vite.config.js', 'playwright.config.js'],
+    files: ['src/**/*.{js,jsx}', 'studios/**/*.{js,jsx}', 'tests/**/*.{js,mjs}', 'eslint.config.js', 'vite.config.js', 'playwright.config.js'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } }, globals: { ...globals.browser, ...globals.node } },
     plugins: { react, 'react-hooks': hooks },
     settings: { react: { version: '18.3' } },
