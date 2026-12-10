@@ -2,6 +2,7 @@ import {teaVisitDays} from './teaHost.js'
 import {teaGuestSeat,teaService,teaTable} from '../world/teaHouse.js'
 import {ROWS,laneSpot,rowSpot,bundSpot,gateSpot,gaugeSpot} from '../world/paddyChores.js'
 import {scarecrowWorkSpot,scarecrowSite} from '../world/millLayout.js'
+import {farmDayPlans} from './farmDays.js'
 import {farmPoint,hutSeats,hutNormal} from '../world/farmHut.js'
 // Townsfolk data: who walks where, and each villager's day plan (morning / day / evening / night).
 // buildWalkers / buildNewWalkers draw from the shared seeded rnd(), so App calls them at the same point of its
@@ -211,7 +212,9 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
       const bund=(k,t)=>chore(bundSpot(k,t),'inspectBund',8.5)
       const water=spot=>chore(spot,'checkWater',8.5)
       const survey=work(i+1,2,'look',12)
-      W.push({cfg,key:cfg.name,mode:'anchor',farm:true,homeRow:survey.n,
+      // The day's work follows the rice year (npc/farmDays.js); `plan` stays as the old fixed round (lineups, checks).
+      const days=farmDayPlans({survey,rest,scarecrow:A(scarecrowWorkSpot,scarecrowSite,'repairScarecrow',{dur:7,stage:'repairScarecrow'})})
+      W.push({cfg,key:cfg.name,mode:'anchor',farm:true,homeRow:survey.n,farmDay:days(i),
         repairRound:i?null:[survey,A(scarecrowWorkSpot,scarecrowSite,'repairScarecrow',{dur:7,stage:'repairScarecrow'})],
         marketVisit:i?[teaBreak,browse(SLOTS.kiko,-.12,.82,'baker',13),browse(SLOTS.fuku,-.22,.90,'grandma',14),
           browse(SLOTS.daikichi,-.24,.94,'cook',13)]:null,

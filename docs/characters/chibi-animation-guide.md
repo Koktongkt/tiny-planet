@@ -556,3 +556,43 @@ come from `node tools/farmer-clip.mjs <out.png> "<query>" <secs> <frames> [cols]
     Before, it twisted about the wrist and the pour did not read.
   - `teaIdle`: every 11 s she lifts the fan to her collar with wrist flicks.
   - `teaLaugh` and the walk are unchanged; both read well.
+
+### The rice year in a farm day (Tetsuo and Sachi, motion pass 3)
+
+KT asked for a proper paddy rice life: growing, cultivating and harvesting, ending with Sachi pushing the harvest to the
+village square.
+
+**Rice cycle** (`src/world/riceCycle.js`, pure, tested in `tests/unit/rice-cycle.test.mjs`). The farm day starts at 04:00
+(`farmClock`). The four paddies are staggered on a 4-day cycle (`OFFSET=[3,1,0,2]`), so on every day one paddy is at
+each stage: **plant** (hoe and flood, then seedlings go in), **grow**, **ripe** (gold, ears bowing, drained), and
+**harvest** (cut, hung, threshed, baled). Each paddy has 10 segments (5 rows × 2 halves). Crop state is the greater of
+the farmers' live work (`noteWork`, `noteThresh`, `noteBale`) and a clock schedule (`SCHEDULE`), so the field still
+looks right when the farmers are off screen or culled.
+
+**What you see** (`src/world/RiceCrop.jsx`, instanced; `src/world/farmYard.js`). The crop goes stubble → bare →
+seedlings → tall green → gold with ears → stubble. The yard sits on the paddy side of the hut: a nursery bed (it
+empties as seedlings are pulled), a crossed-pole hazakake rack that fills with sheaves, a senba-koki thresher with a
+straw mat and a grain heap, a stack of tawara bales, and a hand cart (`src/world/FarmCart.js`) parked out front.
+
+**Plans** (`src/npc/farmDays.js`, built per farmer so each keeps their own rest seat):
+
+- Tetsuo, morning: flood the plant paddy, hoe 10 segments, cut half the harvest paddy, hang sheaves, bund, survey.
+- Tetsuo, day: thresh (6 stops), drain the ripe paddy, weed, bund, inspect, scarecrow, rest.
+- Sachi, morning: pull seedlings at the nursery, cut the other half of the harvest paddy, hang sheaves, water, bund.
+- Sachi, day: transplant 10 segments, weed, inspect, bund, rest.
+- Sachi, evening (the cart run): lift 4 bales from the stack and load the cart, push it to the square, park inside the
+  gate, carry each bale to a stall (Daikichi twice, Kiko, Fuku) with a bow, push the empty cart home, rest.
+
+**New acts** (`src/art/chibi/ChibiFarmers.jsx`, hands placed by IK through `st.farmIK`): `plant` (5.6 s taue stoop),
+`pullSeedlings`, `weed`, `hangSheaves`, `thresh` (sheaf drawn through the comb), `liftBale`, `loadCart`,
+`deliverRice` (offer, bow, wave), and `pushCart`, `takeCart` and `parkCart`. Props: a seedling bundle in the left hand,
+a sheaf, and a held bale. The cart rig (`src/world/CartRig.jsx`) holds the cart at arm's reach while she pushes (wheels
+roll; `st.cartGrips` puts her hands on the bar), leaves it in the world when she parks, and hands it back to the yard
+when she gets home.
+
+**Debug query options:** `?npcSpeed=N` (villagers walk and work N× faster; headless swiftshader crawls),
+`?view=zone&z=watch&npc=farm%20wife&wa=&wd=&wh=` (camera follows a villager), `?view=zone&z=farmyard`, and
+`?at=yard`. Useful clock phases: `phase=4.82` (morning), `phase=0.12` (midday), `phase=1.43` (evening cart run).
+
+**Checked:** studio clips of every new act; in game the crop stages, the yard, midday planting and threshing, and the
+whole evening run (4 bales loaded, pushed to the square, parked, unloaded and handed over at the stalls).

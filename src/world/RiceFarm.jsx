@@ -1,6 +1,7 @@
 import {paddyInspections,bankNoise,bankRadius,gateOpening,BANK_PROFILE,OUTLET_X as outletX} from './paddyInspections.js'
 import {NPCS} from '../talk/state.js'
 import {farmPoint, hutNormal, hutForward} from './farmHut.js'
+import {RiceCrop} from './RiceCrop.jsx'
 // World-space planting follows the spherical terrace steps. The mill wheel rotates in its own local frame.
 import React, { useMemo, useRef } from 'react'
 import * as THREE from 'three'
@@ -232,32 +233,12 @@ function fields() {
         planting[id].push({...place(n,.006,turfRng()*Math.PI*2),s:.76+.23*turfRng(),c:new THREE.Color(tint)})
       }
     }
-    // Straight planted rows end inside the closed shoreline, with a clear margin of water.
+    // The planted rows are the living crop now (RiceCrop.jsx); draw the same random numbers they used, so everything
+    // laid out after them stays where it was.
     for(let row=0;row<5;row++){
       const y=(row-2)*.32, span=.87*Math.sqrt(1-y*y)
       const count=Math.max(3,Math.round(span*plot.width*24))
-      for(let j=0;j<count;j++){
-        const x=((j+.5)/count*2-1)*span
-        const n=at(x,y),{pos,q}=place(n,.044)
-        const v=(x,y,z)=>new THREE.Vector3(x,y,z).applyQuaternion(q).add(pos)
-        const size=.85+.32*rng()
-        // The mature rows carry bowed golden panicles where the farmers gather rice.
-        if((k===1 || k===2) && row===3){
-          const stalk=v(0,.14,0), tip=v(.035,.12,0)
-          mesh.face([v(-.003,0,0),v(.003,0,0),stalk,stalk,v(.020,.149,.004),tip], '#cfad59')
-          mesh.face([stalk,v(.020,.139,-.005),tip], '#e6c56e')
-        }
-        for(let l=0;l<5;l++) {
-          const angle=l*2.4+j, dx=Math.cos(angle),dz=Math.sin(angle)
-          const h=size*(.085+.04*rng()),reach=size*(.027+.025*rng())
-          const root=v(0,0,0), knee=v(dx*.011,h*.70,dz*.011)
-          const left=v(dx*.013-dz*.009,h*.62,dz*.013+dx*.009)
-          const right=v(dx*.013+dz*.009,h*.62,dz*.013-dx*.009)
-          const tip=v(dx*reach,h,dz*reach)
-          mesh.face([root,left,knee,knee,left,tip],l%2?'#799c44':'#92af4c')
-          mesh.face([root,knee,right,right,knee,tip],l%2?'#b4c962':'#c8d374')
-        }
-      }
+      for(let j=0;j<count;j++){ rng(); for(let l=0;l<5;l++){ rng(); rng() } }
     }
     if(k===0) continue
     const lower=PADDIES[k-1]
@@ -597,6 +578,7 @@ export function RiceFarm() {
   })
   return <><primitive object={geometry.hut}/>
     {Object.entries(geometry.fields.planting).map(([id,items])=><FieldPlants key={id} id={id} items={items}/>)}
+    <RiceCrop/>
     <primitive object={geometry.scarecrow}/><mesh geometry={geometry.fields.body} material={material}/>
     <mesh geometry={geometry.fields.banks} material={bankOutline}/>
     <GateFlow geometry={geometry.fields.spills}/>
