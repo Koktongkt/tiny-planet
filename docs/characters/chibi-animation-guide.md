@@ -520,3 +520,39 @@ occasional short break on a square bench.
   pauses the walk.
 - **Debug**: `?tanabeBreak` starts his round just short of the square and sends him on his break at once;
   `?at=bench2&benchD=..&benchA=..` stands her in front of that bench (distance, angle round it).
+
+## Tetsuo, Sachi and Shizuka (motion pass 2)
+
+Review studio: `farmerstudio.html?only=sachi|tetsuo|shizuka&act=<act>&dur=<s>#yaw=<deg>` (or `&walk=1`). Contact sheets
+come from `node tools/farmer-clip.mjs <out.png> "<query>" <secs> <frames> [cols]`, which steps the clock one frame at a time.
+
+- **Duplicate hand on Sachi's walk.** The wide hip falloff and the long-skirt rule kept her hand vertices on the hips, so
+  when the arm lifted to grip the strap a second "hand" stayed on the skirt. Fixed with `armStrict:true`,
+  `armK:[.014,.002]` and a new opt-in body knob, `handStrict:1.4`. Everything inside 1.4 x the hand's ellipsoid now follows
+  that forearm only. Both farmers use these settings.
+- **Seoi-kago back basket** (`makeBackBasket`). It is a woven lathe with staves and bands, sized from the body: the top is
+  at the shoulder (`shY+.012`) and the bottom is just under the hip (`hipY-.022`). That makes it about 0.6 of torso-plus-leg
+  height, against the old basket's .056. Rope straps go over the shoulders. When seated (sit, eat or tea guest) the basket
+  is set down on the ground beside them.
+- **Field checks** (8.5 s loops). Legs are planted with 2D leg forward kinematics (`plant`), so a squat or bend keeps the
+  feet on the ground.
+  - `inspectBund`: squat, press the crest twice, pinch and rub the soil, smooth it, rise with a hand on the knee, look along
+    the bund and nod.
+  - `checkWater`: squat, dip and swish the fingers, flick them dry, read the gauge, wipe the hand.
+  - `inspectRice`: bend, cup and lift a panicle, rub it, nod, then arch the back with a hand behind it.
+- **Harvest** (7 s): grab, two kama pulls, then toss the sheaf over the left shoulder into the basket.
+- **Hoe** (2.6 s cycle): a real kuwa (blade at about 73 degrees to the handle). Ready, raise over the right shoulder,
+  strike in front, pull back. The left hand is on the butt of the handle through `reachHand`. Chest yaw is about -.2, so
+  the blade lands centred; -.12 landed it to his right and -.28 to his left.
+- **Where they work** (`src/world/paddyChores.js`).
+  - Hoeing and rice checks happen in the lanes between rows, inside the water. They walk in from the lane end on the bank.
+  - Bund checks are on the crest, water checks at the gauges and spill gates, and harvest in a lane facing a row.
+  - Each farmer has 8 to 9 stops a day across all four paddies.
+  - `bankLift` puts their feet at bed level when wading and on the crest when on the bund.
+- **Shizuka.**
+  - `teaWelcome`: the free right hand now rises beside her face, palm out, and waves from the wrist. Before, it was the
+    fan hand held at her cheek, which read as scratching. Then she bows with both hands together in front.
+  - `teaPour`: the pot is held in her body's frame, spout forward, and tips .95 rad spout-down with a thin tea stream.
+    Before, it twisted about the wrist and the pour did not read.
+  - `teaIdle`: every 11 s she lifts the fan to her collar with wrist flicks.
+  - `teaLaugh` and the walk are unchanged; both read well.

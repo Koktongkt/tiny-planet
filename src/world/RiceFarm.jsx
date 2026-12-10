@@ -1,4 +1,4 @@
-import {paddyInspections,bankNoise,bankRadius} from './paddyInspections.js'
+import {paddyInspections,bankNoise,bankRadius,gateOpening,BANK_PROFILE,OUTLET_X as outletX} from './paddyInspections.js'
 import {NPCS} from '../talk/state.js'
 import {farmPoint, hutNormal, hutForward} from './farmHut.js'
 // World-space planting follows the spherical terrace steps. The mill wheel rotates in its own local frame.
@@ -149,11 +149,7 @@ function fields() {
   const quad=(a,b,c,d,col)=>mesh.face([a,b,c,a,c,d],col)
   for(const [k,plot] of PADDIES.entries()) {
     const at=(x,y)=>farmPoint(plot.x+plot.width*x,plot.y+plot.depth*y)
-    const outletX=.15
-    const opening=(r,t)=> {
-      const hasGate=Math.sin(t)<0 ? k>0 : k<PADDIES.length-1
-      return hasGate ? 1-THREE.MathUtils.smoothstep(Math.abs(plot.x+plot.width*r*Math.cos(t)-outletX),.035,.072) : 0
-    }
+    const opening=(r,t)=>gateOpening(k,r,t)
     const ring=(r,t,lift)=>{
       const variation=bankNoise(k,t)
       const radius=bankRadius(k,t,r)
@@ -161,11 +157,8 @@ function fields() {
       const rimLift=lift+.022*variation*crest
       return ground(at(radius*Math.cos(t),radius*Math.sin(t)),rimLift-opening(radius,t)*Math.max(0,rimLift-.044))
     }
-    const profile=[
-      [.58,.044,'#86c6c1'], [.88,.044,'#9ad1bd'], [.984,.044,'#b3d6af'],
-      [1,.052,'#9fa86a'], [1.018,.077,'#adbd6e'], [1.052,.087,'#b6c875'],
-      [1.084,.060,'#acc46a'], [1.13,.023,'#9cb965'], [1.18,-.008,'#a2c265'],
-    ]
+    // Lifts are shared with the farmers' footing (paddyInspections.js bankLift); colours are the mesh's own.
+    const profile=BANK_PROFILE.map(([r,h],i)=>[r,h,['#86c6c1','#9ad1bd','#b3d6af','#9fa86a','#adbd6e','#b6c875','#acc46a','#9cb965','#a2c265'][i]])
     const gauge=paddyInspections[k-1]
     if(gauge){
       const {pos,q}=place(gauge.marker,.044)

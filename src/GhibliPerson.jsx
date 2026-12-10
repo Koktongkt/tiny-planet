@@ -500,6 +500,9 @@ function bake(S, RES = 72) {
     // armStrict (opt-in): a vertex that clearly belongs to an arm (nearer the arm's surface than the torso's) follows only the
     // arm bones, so a forearm bent far from the body takes its hand along (by default the hips' wide falloff holds the hand back)
     if (S.b.armStrict) { const dL = armD(S, p, 'L'), dR = armD(S, p, 'R'), dc = core(S, p); if (Math.min(dL, dR) < dc - 0.003) { const k = dL < dR ? 'L' : 'R'; ws = ws.filter(w => w[2] === 'up' + k || w[2] === 'fo' + k) } }
+    // handStrict (opt-in, a scale of the hand's ellipsoid S.hr): everything inside it follows that forearm alone, even where
+    // the hand rests against a wide skirt (armStrict leaves those vertices on the hips: a skin sliver at the side when she lifts it)
+    if (S.b.handStrict) { const hL = _t.subVectors(p, S.hdL).divide(S.hr).length(), hR = _t.subVectors(p, S.hdR).divide(S.hr).length(); if (Math.min(hL, hR) < S.b.handStrict) { const k = hL < hR ? 'L' : 'R'; ws = ws.filter(w => w[2] === 'fo' + k); if (!ws.length) ws = wb.filter(([, b]) => b[0] === 'fo' + k).map(([bi, b]) => [bi, 1, b[0]]) } }
     // headStrict (opt-in): everything above the neck follows the head bone alone. A big, low head otherwise keeps a little
     // chest weight across the face, so the skin lags a turning head and buries one side of the face decal (Hoshino)
     // a number sets how far above the shoulders it starts (default 0.045), for a jaw that hangs lower than that (Tanabe)

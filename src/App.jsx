@@ -3,6 +3,7 @@ import {teaHostAction} from './npc/teaHost.js'
 import { outsideKeeperRocks, keeperRockiness, summit as KEEPER_SUMMIT } from './world/keeperLayout.js'
 import { besideTrail as besideKeeperTrail } from './world/keeperTrail.js'
 import {farmRoute} from './npc/farmRoute.js'
+import {bankLift as paddyBankLift} from './world/paddyInspections.js'
 import {crossesHut, hutNormal, hutSeatTop} from './world/farmHut.js'
 import { applyTo as applyWeather } from './systems/weather.js'
 import { lightAnchor, outdoorSun, sunState } from './world/outdoorLight.js'
@@ -680,10 +681,15 @@ function Walker({ w, i }) {
       npc.stage = pl.stage || pl.act
       let goal = pl.n; if (pl.drift) goal = _tw.copy(pl.n).addScaledVector(tangentAt(pl.n, 0), Math.sin(t * 0.25 + i) * pl.drift / R).normalize()
       else if (NEWCHAR) { // round the baker's tables: waypoints worked out once per new spot (npc/route.js)
-        if (L.rTo !== pl.n) { L.rTo = pl.n; L.route = w.farm ? farmRoute(L.cur,pl.n,routeVillager) : routeVillager(L.cur, pl.n) }
+        if (L.rTo !== pl.n) { L.rTo = pl.n
+          if (w.farm) { // a chore in a paddy is reached (and left) along its lane, from the bund at the lane's end
+            const exit = L.wade && L.cur.angleTo(L.wade.n) * R < .05 ? L.wade.entry : null
+            L.route = [...(exit ? [exit] : []), ...farmRoute(exit ?? L.cur, pl.entry ?? pl.n, routeVillager), ...(pl.entry ? [pl.n] : [])]
+            L.wade = pl.entry ? pl : null
+          } else L.route = routeVillager(L.cur, pl.n) }
         while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift()
         goal = L.route[0] }
-      if(pl.lift)bankLift=pl.lift*(1-THREE.MathUtils.smoothstep(L.cur.angleTo(pl.n)*R,.015,.18))
+      if(w.farm)bankLift=paddyBankLift(L.cur) // up onto the bunds, down into the water of a paddy bed
       const d = L.cur.angleTo(goal) * R, sweeping = pl.drift && d < 0.25
       if (d > 0.012 && !talking && !greetHold) { const step = Math.min(d, (sweeping ? 0.1 : 0.28) * dt) / R; const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, step).normalize(); if (!sweeping) L.curF.lerp(dv, Math.min(1, dt * 6)); mv = sweeping ? 0.4 : d > 0.12 ? 1 : 0.5; if (sweeping) act = pl.act }
       else { mv = 0; if (pl.drift || L.cur.angleTo(pl.n) * R <= 0.02) { act = pl.act; bench = pl.bench; if (pl.snap && !talking) L.cur.copy(pl.n) } } // snap: stand exactly on the spot (Daikichi at his stove)
@@ -1159,6 +1165,11 @@ function loadGame() {
         for (let k = 0; k < 12 && !n; k++) { const c = o.n.clone().addScaledVector(side.clone().applyAxisAngle(o.n, k * Math.PI / 6), +(q.get('momoD') || 0.6) / R).normalize(); if (!OLD_COLLIDERS.some(cc => c.angleTo(cc.n) < cc.r + 0.06)) n = c }
         n = n || o.n.clone().addScaledVector(side, +(q.get('momoD') || 0.6) / R).normalize(); P.n.copy(n); const f = o.n.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) }
       go(); window.__toMomo = go }
+    if (at === 'npc') { // debug spot: beside any villager by key (&npc=farmer, &npc=farm%20wife; npcD = distance, npcA = angle round them); window.__toNpc() follows them again
+      const go = (a = +(q.get('npcA') || 0), d = +(q.get('npcD') || 0.6), key = q.get('npc')) => { const o = NPCS.find(c => c.key === key && c.n); if (!o) return setTimeout(() => go(a, d, key), 300)
+        const side = new THREE.Vector3(0, 1, 0).cross(o.n).normalize().applyAxisAngle(o.n, a)
+        const n = o.n.clone().addScaledVector(side, d / R).normalize(); P.n.copy(n); const f = o.n.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) }
+      go(); window.__toNpc = go }
     if (at === 'hana') { // debug spot: beside Hana, the basket girl, wherever she is walking (hanaD = distance), facing her
       const go = () => { const o = NPCS.find(c => c.w.cfg.name === 'basket girl' && c.n); if (!o) return setTimeout(go, 300)
         const side = new THREE.Vector3(0, 1, 0).cross(o.n); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize()
