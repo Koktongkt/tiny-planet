@@ -590,6 +590,19 @@ a sheaf, and a held bale. The cart rig (`src/world/CartRig.jsx`) holds the cart 
 roll; `st.cartGrips` puts her hands on the bar), leaves it in the world when she parks, and hands it back to the yard
 when she gets home.
 
+**Cart and baskets (KT: hands on the handle, pivot the cart, baskets only for the harvest).** Sachi's cart is now the
+village hand trolley (`src/world/trolley.js`, shared with the player's delivery trolley at the gate, `GateDelivery.jsx`)
+with four bales on its deck instead of the crate. It pivots about its axle: parked it tips back onto its legs with the
+push sticks up (`TROLLEY.parked` .48); to push she brings the sticks down to her grip height (`CART_PUSH_HEIGHT` .26,
+`tiltForGrip`), and the legs fold off the ground. On slopes the tilt follows the ground, so the sticks stay at her
+hands. Parking, she tips it back onto its legs with her hands still on the sticks, then lets go. Measured in the game
+over a whole push: hand-to-stick gap under .01 (it was .08 with the old low cart, whose bar sat .19 below her
+shoulders). Two bugs found on the way: the grips were swapped left/right (her arms crossed), and the passing-greeting
+wave took her hands off the sticks (no wave now while pushing the cart or carrying a bale).
+The back baskets are worn only for the cut and the hanging: `takeBasket` at the hut's paddy-side wall before the first
+cut, `dropBasket` after the sheaves are hung (farmDays `withBasket`; App sets `st.basket`). The rest of the day they
+stand against the wall (RiceCrop). The studio leaves the basket on (`st.basket` unset).
+
 **Debug query options:** `?npcSpeed=N` (villagers walk and work N× faster; headless swiftshader crawls),
 `?view=zone&z=watch&npc=farm%20wife&wa=&wd=&wh=` (camera follows a villager), `?view=zone&z=farmyard`, and
 `?at=yard`. Useful clock phases: `phase=4.82` (morning), `phase=0.12` (midday), `phase=1.43` (evening cart run).

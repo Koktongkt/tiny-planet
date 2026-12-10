@@ -660,6 +660,23 @@ function farmerPose(sachi){
       face(st,0,-.55*on+.1*draw,.35*draw,draw>.5?'excited':'happy')
       return true
     }
+    if(act==='takeBasket' || act==='dropBasket'){
+      // The back basket at the hut wall (world/farmYard.js). On: bend and take it by the rim, swing it up to the
+      // shoulders (it goes on at 1.5 s, App.jsx), settle the straps with a shrug. Off: thumbs under the straps, shrug
+      // it up off the shoulders (it comes off at 1.5 s), bend and stand it against the wall.
+      const on=act==='takeBasket'
+      const reach=on?pulse(t,.1,.8,1.0,1.4):pulse(t,1.5,2.0,2.4,2.9)
+      const lift=on?pulse(t,.9,1.3,1.5,1.9):pulse(t,.5,.9,1.3,1.7)
+      const straps=on?pulse(t,1.5,1.9,2.5,3.1):pulse(t,0,.3,.6,1.0)
+      const shrug=on?pulse(t,1.5,1.75,1.95,2.3):pulse(t,.6,.9,1.1,1.4)
+      plant(B,S,st,mix,.06*reach,[-.24*reach,.36*reach],[.10*reach,.20*reach])
+      mix(B.chest,'x',.42*reach-.14*shrug+.06*straps);mix(B.head,'x',.22*reach-.08*lift);mix(B.chest,'y',(on?.16:-.16)*lift)
+      let h=at(0,.140,.120); h=mixPt(h,at(0,.265,.035),lift); h=mixPt(h,at(0,.218,.048),straps*(1-lift))
+      const w=Math.max(reach,lift,straps), wide=lerp(.050,.036,straps)
+      ik([h[0]-wide,h[1]+.02*shrug,h[2],w],[h[0]+wide,h[1]+.02*shrug,h[2],w])
+      face(st,0,-.5*reach+.1*lift,.25*lift)
+      return true
+    }
     if(act==='liftBale' || act==='loadCart' || act==='deliverRice'){
       // Bales: squat and hug one up off the stack (or off the cart), heave one up onto the cart's deck, or hold one
       // out to a stall keeper with both hands, let it be taken, and bow.
@@ -799,8 +816,11 @@ function farmerLife(sachi){
     const ropes=mem.ropes||(mem.ropes=B.chest.getObjectByName('basket-straps'))
     if(bk){
       if(!mem.home)mem.home={p:bk.position.clone(),q:bk.quaternion.clone()}
-      const down=st.teaGuest || ((st.act==='sit' || st.act==='eat') && W>.5)
-      if(ropes)ropes.visible=!down
+      // worn only for the cut and the hanging in the game (st.basket, App.jsx); the studio leaves it on
+      const worn=st.basket!==false
+      bk.visible=worn
+      const down=worn && (st.teaGuest || ((st.act==='sit' || st.act==='eat') && W>.5))
+      if(ropes)ropes.visible=worn && !down
       if(down){
         const frame=B.root.parent
         frame.updateWorldMatrix(true,false); frame.localToWorld(_v.set(sachi?.145:-.155,.086*bk.scale.y+.011,.085))

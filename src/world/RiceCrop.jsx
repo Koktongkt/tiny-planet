@@ -128,6 +128,13 @@ function yardGeometry() {
   parts.push(grounded(tint(new THREE.SphereGeometry(.05, 8, 5).scale(1.2, .55, .9).translate(.09, 0, 0), '#d7bf78'), stack.x, stack.z))
   return mergeGeometries(parts)
 }
+// A back basket (seoi-kago) standing against the hut wall, leaning in a little: a tapered woven drum with bands.
+function basketGeo(k) {
+  const prof = [[0, 0], [.044, 0], [.050, .02], [.061, .10], [.071, .178], [.075, .190], [.069, .192], [.065, .180], [.055, .10], [.044, .014], [0, .014]]
+  const parts = [tint(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 14), '#ad7640')]
+  for (const y of [.04, .08, .12, .16]) parts.push(tint(new THREE.TorusGeometry(.050 + .021 * (y - .02) / .16 + .0015, .0028, 4, 14).rotateX(Math.PI / 2).translate(0, y, 0), '#c9955a'))
+  return mergeGeometries(parts).scale(k, k, k).rotateZ(-.10)
+}
 // three bales side by side on the ground, one on top between two of them
 const stackFrames = [[-.07, 0], [0, 0], [.07, 0], [-.035, .059]].map(([x, lift]) =>
   yardFrame(YARD.stack.x + x, YARD.stack.z, .034 + lift).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)))
@@ -143,8 +150,8 @@ export function RiceCrop() {
     const n = CART_PARK.n, f = CART_PARK.fwd.clone().projectOnPlane(n).normalize()
     cart.group.matrixAutoUpdate = false
     cart.group.matrix.makeBasis(n.clone().cross(f).normalize(), n, f).setPosition(n.clone().multiplyScalar(R + height(n)))
-    cart.group.matrix.multiply(new THREE.Matrix4().makeRotationX(-.06))
-    return {leaves, ears, sheaves, bales, yard, cart}
+    const baskets = YARD.baskets.map(({x, z}, i) => { const g = grounded(basketGeo(i ? 1 : 1.08), x, z, -.003); return [new THREE.Mesh(g, propMat), new THREE.Mesh(g, ink)] })
+    return {leaves, ears, sheaves, bales, yard, cart, baskets}
   }, [])
   const clock = useRef(9)
   useFrame((_, dt) => {
@@ -186,13 +193,16 @@ export function RiceCrop() {
     stackFrames.forEach((f, i) => bales.setMatrixAt(i, i < yd.bales ? f : m.makeScale(0, 0, 0)))
     for (const mesh of [leaves, ears, sheaves, bales]) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
     const sachi = NPCS.find(o => o.key === 'farm wife')
-    cart.group.visible = !sachi?.st?.cart
+    cart.group.visible = !sachi?.st?.cart && !sachi?.st?.cartShown
     cart.load(cartBales(day))
+    // each back basket stands at the wall unless its farmer is wearing it
+    ;['farmer', 'farm wife'].forEach((key, i) => { const on = NPCS.find(o => o.key === key)?.st?.basket === true; for (const mesh of art.baskets[i]) mesh.visible = !on })
   })
   return <>
     <primitive object={art.leaves}/><primitive object={art.ears}/><primitive object={art.sheaves}/><primitive object={art.bales}/>
     <mesh geometry={art.yard} material={propMat}/><mesh geometry={art.yard} material={ink}/>
     <primitive object={art.cart.group}/>
+    {art.baskets.flat().map((mesh, i) => <primitive key={i} object={mesh}/>)}
   </>
 }
 export {cartMaterial}

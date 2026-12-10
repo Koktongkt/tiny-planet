@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef} from 'react'
+import {useEffect,useMemo} from 'react'
 import {useFrame} from '@react-three/fiber'
 import {Vector3,MathUtils} from 'three'
 import {compose} from '../props/kit.js'
@@ -11,31 +11,19 @@ import {entersWater} from './playerWater.js'
 import {pondBank} from './bakeryPondSite.js'
 import {MarketCalico} from './MarketCalico.jsx'
 import {poseOnGround} from './gatePose.js'
+import {buildTrolley, TROLLEY} from './trolley.js'
 
-const handleDistance=.391, parkedTilt=.48, heldTilt=.22
-const timber='#ad7048', honey='#dba265'
-function trolley(){
+const handleDistance=TROLLEY.handle, parkedTilt=TROLLEY.parked, heldTilt=TROLLEY.held
+const honey='#dba265'
+// the delivery crate on the trolley's deck, with a folded blue cloth on its lid
+function crate(){
   return compose(k=>{
-    for(const z of [-.079,.079]){
-      k.box([.62,.024,.023],[.075,.119,z],timber)
-      k.stick([.019,.09],[.35,.119,z],'#8a583e',{rot:[0,0,Math.PI/2]})
-    }
-    for(let i=0;i<6;i++) k.box([.057,.021,.23],[-.18+i*.061,.150,0],i%2?honey:'#cc905b')
     k.box([.222,.112,.157],[-.070,.216,0],'#c89a63')
     for(let i=0;i<4;i++)k.box([.229,.008,.165],[-.070,.174+i*.025,0],'#a97d51',{out:false})
     k.box([.238,.024,.174],[-.070,.28,0],honey)
     k.box([.103,.018,.165],[-.032,.302,.007],'#596f94')
     k.box([.104,.067,.012],[-.032,.278,.089],'#526a8f')
     k.box([.103,.006,.014],[-.032,.258,.094],'#acb9c6',{out:false})
-
-  })
-}
-function wheel(){
-  return compose(k=>{
-    k.ring(.094,.013,[0,0,0],timber)
-    k.ring(.102,.005,[0,0,0],'#605555')
-    for(let i=0;i<4;i++) k.box([.011,.166,.012],[0,0,0],honey,{rot:[0,0,i*Math.PI/4]})
-    k.ball(.019,[0,0,0],'#75564a')
   })
 }
 const bushes=layout.props.filter(p=>p.id==='flowerBush').map(p=>({
@@ -48,14 +36,7 @@ function freeForCart(n){
     && HOME.colliders.every(c=>clearOf(n,c.n,c.r*R+.18))
 }
 export function GateDelivery(){
-  const root=useRef(), grips=useRef(), wheels=useRef(), chassis=useRef()
-  const left=useRef(), right=useRef(), stand=useRef()
-  const parkingLegs=useMemo(()=>compose(k=>{
-    for(const z of [-.079,.079]) k.box([.027,1,.023],[0,-.5,z],timber)
-  }),[])
-  const shadow=useMemo(()=>compose(k=>k.shadow(.53,.32)),[])
-  const body=useMemo(trolley,[]), rim=useMemo(wheel,[])
-  const otherRim=useMemo(()=>rim.clone(),[rim])
+  const rig=useMemo(()=>buildTrolley(crate()),[])
   const cart=useMemo(()=>({
     n:studioSpot(1.47,2.16),f:studioFacing(1.47,2.16,.18),spin:0,
     next:new Vector3(),lastHeading:new Vector3()
@@ -78,52 +59,32 @@ export function GateDelivery(){
     }
     function offer(consider){
       const p=HOME.P
-      if(!p||HOME.inside||HOME.alt||HOME.busy||p.marketSeat||p.h>.06||!root.current)return
+      if(!p||HOME.inside||HOME.alt||HOME.busy||p.marketSeat||p.h>.06||!rig.root)return
       const moving=p.moveTrolley===push
       const handle=cart.next.crossVectors(cart.n,cart.f).multiplyScalar(handleDistance/R).add(cart.n).normalize()
       const distance=p.n.distanceTo(handle)*R
       if(!moving && distance>.38)return
       consider({kind:'ext',id:moving?'park-delivery-trolley':'push-delivery-trolley',icon:'hand',
-        verb:moving?'Park':'Push',name:'the trolley',at:atObj(grips.current,.09),act:()=>{
+        verb:moving?'Park':'Push',name:'the trolley',at:atObj(rig.grips,.09),act:()=>{
           if(moving){release(p);return}
           // Place her behind the handles and point her toward the load.
           const stand=new Vector3().crossVectors(cart.n,cart.f).multiplyScalar(handleDistance/R).add(cart.n).normalize()
           if(crossesMarketFence(p.n,stand)||entersWater(p.n,stand))return
           p.n.copy(stand);p.fwd.copy(cart.n).projectOnPlane(stand).normalize();p.face.copy(p.fwd)
-          cart.lastHeading.copy(p.fwd);p.target=null;p.cartGrips={L:left.current,R:right.current};p.moveTrolley=push
+          cart.lastHeading.copy(p.fwd);p.target=null;p.cartGrips={L:rig.left,R:rig.right};p.moveTrolley=push
         }},moving?0:distance,.40)
     }
     HOME.near.push(offer)
     return ()=>{release(HOME.P);HOME.near=HOME.near.filter(f=>f!==offer)}
-  },[cart])
+  },[cart,rig])
   useFrame((_,dt)=>{
     if((HOME.inside||HOME.alt)&&HOME.P?.moveTrolley){HOME.P.moveTrolley=null;HOME.P.cartGrips=null}
-    poseOnGround(root.current,cart.n,cart.f,.008)
-    chassis.current.rotation.z=MathUtils.damp(chassis.current.rotation.z,HOME.P?.cartGrips?.R===right.current ? heldTilt : parkedTilt,10,dt)
-    const tilt=chassis.current.rotation.z
-    const legTop=.105+.23*Math.sin(tilt)+.014*Math.cos(tilt)
-    stand.current.position.set(-.055+.23*Math.cos(tilt)-.014*Math.sin(tilt),legTop,0)
-    stand.current.scale.y=legTop*MathUtils.clamp((tilt-heldTilt)/(parkedTilt-heldTilt),.3,1)
-    wheels.current.rotation.z=cart.spin
+    poseOnGround(rig.root,cart.n,cart.f,.008)
+    rig.tilt(MathUtils.damp(rig.tilted,HOME.P?.cartGrips?.R===rig.right ? heldTilt : parkedTilt,10,dt))
+    rig.roll(cart.spin)
   },-1)
   return <group name="gate-delivery-draft">
     <MarketCalico/>
-    <group ref={root} name="delivery-trolley">
-      <primitive object={shadow}/>
-      <primitive ref={stand} object={parkingLegs} scale-y={.20}/>
-      <group ref={chassis} position={[-.055,.105,0]} rotation-z={parkedTilt}>
-        <group position={[.055,-.105,0]}>
-          <primitive object={body}/>
-          <group ref={grips} position={[.35,.119,0]}>
-            <group ref={left} position={[0,0,-.079]}/>
-            <group ref={right} position={[0,0,.079]}/>
-          </group>
-        </group>
-      </group>
-      <group ref={wheels} position={[-.055,.105,0]}>
-        <primitive object={rim} position={[0,0,.132]}/>
-        <primitive object={otherRim} position={[0,0,-.132]}/>
-      </group>
-    </group>
+    <primitive object={rig.root} name="delivery-trolley"/>
   </group>
 }

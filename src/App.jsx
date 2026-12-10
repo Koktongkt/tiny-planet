@@ -668,6 +668,7 @@ function Walker({ w, i }) {
       const repairDue=w.repairRound && per==='day' && G.s.day%4===2 && L.repairDay!==G.s.day
       const farmDay = w.farmDay ? farmClock(rot.a).day : 0
       const pe = repairDue ? w.repairRound : visiting ? w.marketVisit : w.farmDay ? w.farmDay(farmDay, per) : w.plan[per]; let pl = pe
+      if (w.farmDay) st.basket = false // the back basket is only worn for the cut (farmDays withBasket)
       if ((w.farm || (w.teaVisit && visiting)) && Array.isArray(pe)) {
         if (pe!==L.farmPlan) { L.farmPlan=pe; L.stop=0; L.dwell=0 }
         pl=pe[L.stop]
@@ -683,7 +684,8 @@ function Walker({ w, i }) {
           // the cart: taken at a 'push' stop, pushed on to a 'leave' (let go there) or a 'home' stop (parked in the yard)
           if (pl.cart) { if (L.dwell > 0) L.cart = pl.cart === 'leave' ? 'left' : pl.cart === 'home' ? null : 'push'
             else if (pl.cart !== 'push' && L.cart) L.cart = 'push' }
-          st.holdBale = !!L.holding; st.cart = L.cart || null; st.cartBales = cartBales(farmDay) }
+          st.holdBale = !!L.holding; st.cart = L.cart || null; st.cartBales = cartBales(farmDay)
+          st.basket = pl.basket ? (L.dwell >= pl.basketAt) === (pl.basket === 'on') : !!pl.wear }
         if (L.dwell>=pl.dur) {
           if((w.farm || w.singleTeaBreak) && visiting && L.stop===pe.length-1)L.tripDay=G.s.day
           if(repairDue && pl.act==='repairScarecrow')L.repairDay=G.s.day
@@ -725,7 +727,7 @@ function Walker({ w, i }) {
       if (full && L.gT <= 0 && L.gCD <= 0 && st.move > 0.3 && (L.scan = (L.scan || 0) - dt) <= 0) { L.scan = 0.5; for (const o of NPCS) { if (o === npc || !o.ready || !o.n) continue; if (o.n.angleTo(n) * R < 0.42 && (o.st.move > 0.3 || o.stage)) { L.gT = 1.6; L.gCD = 22 + (i % 5) * 3; o.greetAt = t; break } } }
       const passing = (npc.greetAt && t - npc.greetAt < 1.4 && !act) || L.gT > 0
       if (passing && chibiPostman(w)) { if (!L.bowed && act !== 'sit') { L.bowed = true; st.greetN = (st.greetN || 0) + 1 } if (act !== 'sit') act = 'look'; mv = 0 } // he bows (tanabeActs) rather than waves
-      else if (passing && act !== 'sit') { act = 'wave'; mv = 0 }
+      else if (passing && act !== 'sit' && !(w.farm && (st.cart === 'push' || st.holdBale))) { act = 'wave'; mv = 0 } // hands full (the cart, a bale): no wave
       if (!passing) L.bowed = false }
     if(npc.n && (talking || greetHold || act==='wave')){
       n=_wn.copy(npc.n)

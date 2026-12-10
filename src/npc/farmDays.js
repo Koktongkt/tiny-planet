@@ -2,7 +2,8 @@
 // one paddy is planted, one grows, one ripens and one is cut, so every day has the whole round in it:
 //
 //   morning  Tetsuo floods the planting paddy and hoes the old stubble under, lane by lane; Sachi pulls seedlings
-//            in the nursery bed. Then both cut the ripe paddy (half each) and hang the sheaves on the drying rack.
+//            in the nursery bed. Then both put their back baskets on, cut the ripe paddy (half each), hang the
+//            sheaves on the drying rack and stand the baskets back against the hut wall.
 //   day      Sachi transplants the puddled paddy, row by row; Tetsuo threshes the sheaves at the senba-koki and
 //            packs the grain in bales, drains the ripening paddy at its spill gate. Both weed and check the rest.
 //   evening  Sachi carries the bales to the handcart, pushes it to the village square, hands the bales to Daikichi,
@@ -10,12 +11,13 @@
 //
 // A stop's `work` says which piece of which paddy it does (App.jsx feeds its progress to riceCycle.noteWork, so the
 // crop changes under their hands); `bale` moves a bale at `baleAt` seconds; `cart` steers the handcart: 'push' (she
-// pushes it to the stop), 'leave' (pushes it there and lets go), 'home' (pushes it home and parks it).
+// pushes it to the stop), 'leave' (pushes it there and lets go), 'home' (pushes it home and parks it); `basket` puts
+// the back basket 'on' or 'off' at `basketAt` seconds, and `wear` says it is worn on the way to and at that stop.
 import {Vector3} from 'three'
 import {R} from '../world.js'
 import {ROWS, laneSpot, rowSpot, bundSpot, gateSpot, gaugeSpot} from '../world/paddyChores.js'
 import {paddiesByStage, SEGMENTS, BALES} from '../world/riceCycle.js'
-import {yardSpots, CART_REACH} from '../world/farmYard.js'
+import {yardSpots, CART_REACH, CART_DECK} from '../world/farmYard.js'
 import {SLOTS, slotPoint, spot} from '../world/square.js'
 
 const A = (n, at, act, extra) => ({n, at, act, ...extra})
@@ -33,14 +35,22 @@ const chore = (p, act, dur) => A(p.n, p.at, act, {dur, entry: p.entry, stage: ac
 const bund = (k, t) => chore(bundSpot(k, t), 'inspectBund', 8.5)
 const water = k => chore(k > 0 ? gateSpot(k) : bundSpot(0, -1.4), 'checkWater', 8.5)
 const yard = (p, act, dur, extra) => A(p.n, p.at, act, {dur, stage: act, yard: true, ...extra})
+// The back basket goes on for the cut and comes off after the sheaves are hung: the stops in between are walked and
+// worked with it on (`wear`); the two at the wall swap it at `basketAt` seconds.
+const BASKET_AT = 1.5
+function withBasket(who, list) {
+  const spot = yardSpots.basket[who]
+  return [yard(spot, 'takeBasket', 3.4, {basket: 'on', basketAt: BASKET_AT}), ...list.map(p => ({...p, wear: true})),
+    yard(spot, 'dropBasket', 3.4, {basket: 'off', basketAt: BASKET_AT})]
+}
 
 // The square: the cart stands just inside the lantern gate; the bales go to three stalls.
 const PARK_STAND = spot(1.78, .80), PARK_AT = spot(.95, .55)
-const CART_SQ = along(PARK_STAND, PARK_AT, CART_REACH)
+const CART_SQ = along(PARK_STAND, PARK_AT, CART_REACH - CART_DECK)
 const BESIDE_SQ = sideOf(CART_SQ, PARK_AT, -.19)
 const STALLS = [[SLOTS.daikichi, -.33, 1.0, 'cook'], [SLOTS.kiko, -.12, .86, 'baker'], [SLOTS.daikichi, -.10, 1.0, 'cook'], [SLOTS.fuku, -.22, .92, 'grandma']]
 // At home the bales are loaded from beside the parked cart.
-const CART_HOME = along(yardSpots.cartPark.n, yardSpots.cartPark.at, CART_REACH)
+const CART_HOME = along(yardSpots.cartPark.n, yardSpots.cartPark.at, CART_REACH - CART_DECK)
 const BESIDE_HOME = sideOf(CART_HOME, yardSpots.cartPark.at, -.18)
 
 export function farmDayPlans({survey, rest, scarecrow}) {
@@ -50,8 +60,8 @@ export function farmDayPlans({survey, rest, scarecrow}) {
     if (per === 'morning') return [
       water(P.plant),
       ...Array.from({length: SEGMENTS}, (_, s) => job('hoe', 'hoe', P.plant, s, 9)),
-      ...[5, 6, 7, 8, 9].map(s => job('cut', 'harvest', P.harvest, s, 12)),
-      yard(yardSpots.rack[1], 'hangSheaves', 11), bund(P.grow, 1.3), survey,
+      ...withBasket(0, [...[5, 6, 7, 8, 9].map(s => job('cut', 'harvest', P.harvest, s, 12)), yard(yardSpots.rack[1], 'hangSheaves', 11)]),
+      bund(P.grow, 1.3), survey,
     ]
     if (per === 'day') return [
       ...Array.from({length: 6}, (_, i) => yard(yardSpots.thresher, 'thresh', 14, {work: {kind: 'thresh', from: i / 6, to: (i + 1) / 6}})),
@@ -64,8 +74,8 @@ export function farmDayPlans({survey, rest, scarecrow}) {
     const P = paddiesByStage(day)
     if (per === 'morning') return [
       yard(yardSpots.nursery[0], 'pullSeedlings', 10), yard(yardSpots.nursery[1], 'pullSeedlings', 10),
-      ...[0, 1, 2, 3, 4].map(s => job('cut', 'harvest', P.harvest, s, 12)),
-      yard(yardSpots.rack[0], 'hangSheaves', 11), water(P.grow), bund(P.ripe, 2.5),
+      ...withBasket(1, [...[0, 1, 2, 3, 4].map(s => job('cut', 'harvest', P.harvest, s, 12)), yard(yardSpots.rack[0], 'hangSheaves', 11)]),
+      water(P.grow), bund(P.ripe, 2.5),
     ]
     if (per === 'day') return [
       ...Array.from({length: SEGMENTS}, (_, s) => job('plant', 'plant', P.plant, s, 16)),
