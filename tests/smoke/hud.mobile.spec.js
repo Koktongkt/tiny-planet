@@ -137,8 +137,12 @@ test('phone menu, hidden map, note hint, auto-hide, ride key, no pad overlaps', 
   const hold = async () => {
     const box = await page.locator('.tp-stick').boundingBox()
     const x = box.x + box.width / 2, y = box.y + box.height * 0.62
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] })
-    const on = await page.waitForFunction(() => !!document.querySelector('.tp-stick.on'), null, { timeout: 2000 }).then(() => true).catch(() => false)
+    const point = { x, y, id: 1 }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
+    // A bare touchStart is easy for the browser to treat as a tap. A move keeps the contact down
+    // so the stick stays .on and the pads can fade in.
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 1, id: 1 }] })
+    const on = await page.waitForFunction(() => !!document.querySelector('.tp-stick.on'), null, { timeout: 5_000 }).then(() => true).catch(() => false)
     if (!on) {
       const info = await page.evaluate(({ x, y }) => {
         const hit = document.elementFromPoint(x, y)
@@ -150,7 +154,7 @@ test('phone menu, hidden map, note hint, auto-hide, ride key, no pad overlaps', 
     return { x, y }
   }
   await hold()
-  await page.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('.tp-clock')).opacity) < 0.35, null, { timeout: 3000 })
+  await page.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('.tp-clock')).opacity) < 0.35, null, { timeout: 8_000 })
   const faded = await page.evaluate(() => ({
     clock: getComputedStyle(document.querySelector('.tp-clock')).opacity,
     btns: getComputedStyle(document.querySelector('.tp-btns')).opacity,
@@ -168,12 +172,21 @@ test('phone menu, hidden map, note hint, auto-hide, ride key, no pad overlaps', 
   const pads = new Set(['.tp-stick', '.tp-jump', '.tp-act', '.tp-view'])
   for (const size of [{ width: 390, height: 664 }, { width: 360, height: 640 }, { width: 844, height: 390 }, { width: 640, height: 360 }]) {
     await page.setViewportSize(size)
-    await page.waitForTimeout(250)
-    await hold()
-    await page.waitForTimeout(200)
-    const els = await rects(page)
-    const pad = els.filter(e => pads.has(e.sel)), hud = els.filter(e => !pads.has(e.sel))
-    expect(pad.length).toBeGreaterThanOrEqual(3)
+    await expect.poll(() => page.evaluate(() => ({ width: innerWidth, height: innerHeight }))).toEqual(size)
+    const finger = await hold()
+    // Pads fade in only while the touch is held (Jump is opacity 0 when the pad is idle).
+    // The Dec 9 trace at 844×390 counted stick + Gather and missed Jump: a fixed 200 ms
+    // ended before Jump's opacity crossed the 0.05 cutoff. Poll for that, still holding.
+    let sample = null
+    await expect.poll(async () => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: finger.x, y: finger.y, id: 1 }] })
+      const els = await rects(page)
+      const pad = els.filter(e => pads.has(e.sel))
+      sample = { els, pad }
+      return pad.map(e => e.sel).sort().join(' ')
+    }, { timeout: 8_000 }).toContain('.tp-jump')
+    const pad = sample.pad, hud = sample.els.filter(e => !pads.has(e.sel))
+    expect(pad.length, `${size.width}x${size.height} visible ${pad.map(e => e.sel).join(' ') || 'none'}`).toBeGreaterThanOrEqual(3)
     for (const h of hud) for (const p of pad) expect(overlap(h.b, p.b), `${size.width}x${size.height} ${h.sel} vs ${p.sel}`).toBeFalsy()
     for (const e of hud.filter(e => e.sel === '.tp-btns > .tp-btn' || e.sel === '.tp-ride' || e.sel === '.tp-chip')) expect(e.h, e.sel).toBeGreaterThanOrEqual(44)
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
