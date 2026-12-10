@@ -1,3 +1,4 @@
+<!-- Same rules as AGENTS.md (Codex reads that one, Claude Code reads this one): keep the two in step. -->
 # Tiny Planet: rules for every session
 
 ## Nothing walks through anything solid
