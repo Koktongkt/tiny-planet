@@ -26,6 +26,9 @@ const RW = OLD_WORLD ? { stand: around(Zc.ruins, 0.25 / R, 4.0), day: around(Zc.
 export const SHIRTS = ['#e86f5a', '#5f8fc4', '#f2b84b', '#8cc084', '#c97b9a', '#f6ead2']
 // townsfolk: path walkers, pacers and idlers built from the procedural Person
 export const tangentAt = (n, b = 0) => { const e1 = new THREE.Vector3(0, 1, 0).cross(n).normalize(); const e2 = new THREE.Vector3().crossVectors(n, e1); return e1.multiplyScalar(Math.cos(b)).addScaledVector(e2, Math.sin(b)) }
+// the miller girl's carrying line by the mills: it used to run through the first windmill's base (centred in it, 1.4
+// either way); now it is the clear stretch beside it (docs/blocking-framework.md, checked by __planAudit)
+const MILL_LINE = () => { const tan = tangentAt(Zc.mills, 1.0); return { n: around(Zc.mills, 0.06, 1.0).addScaledVector(tan, 0.77 / R).normalize(), tan, range: 0.6 } }
 export function buildWalkers() {
   const W = [], P_ = PEOPLE
   const pathers = [1, 2, 3, 6, 7, 10, 4, 9, 5, 11]
@@ -39,7 +42,7 @@ export function buildWalkers() {
   W.push({ cfg: P_[3], mode: 'pace', n: around(Zc.terraces, 0.07, 0.5), tan: tangentAt(Zc.terraces, 0.5), range: 0.8, w: 0.18 })
   W.push({ cfg: { ...P_[4], name: 'planter' }, mode: 'pace', ...(OLD_WORLD ? { n: around(Zc.terraces, 0.11, 2.5), tan: tangentAt(Zc.terraces, 2.0), range: 0.6 } : TERRACE_FOLK.planter), w: 0.12 })
   W.push({ cfg: P_[9], mode: 'idle', n: RW.stand, fwd: Zc.ruins.clone(), look: -0.35 })
-  W.push({ cfg: P_[6], mode: 'pace', n: around(Zc.mills, 0.06, 1.0), tan: tangentAt(Zc.mills, 1.0), range: 1.4, w: 0.35 })
+  W.push({ cfg: P_[6], mode: 'pace', ...MILL_LINE(), w: 0.35 })
   W.push({ cfg: P_[1], mode: 'pace', n: around(Zc.giant, 1.6 / R, 0.5), tan: tangentAt(Zc.giant, 2.0), range: 0.7, w: 0.3 })
   W.push({ cfg: P_[11], mode: 'pace', n: around(Zc.giant, 1.75 / R, 0.8), tan: tangentAt(Zc.giant, 2.0), range: 0.4, w: 0.3 })
   return W
@@ -236,7 +239,7 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
   const sch = by('ruins')[0], rs = RW.stand
   const meetIshi = A(CHAT_A, CHAT_B, 'look', {stage:'visiting',host:'grandpa',dur:75})
   W.push({ cfg: sch, key: sch.name, ...teaVisitDays.scholar, mode: 'anchor', teaVisit:!OLD_WORLD, marketVisit: [...(OLD_WORLD ? [] : [teaBreak]),meetIshi, browse(SLOTS.fuku,.42,.76,'grandma',22), meetIshi, browse(SLOTS.daikichi,-.59,1.12,'cook',22)], plan: { morning: A(rs, Zc.ruins, 'stretch'), day: A(RW.day, Zc.ruins, 'look'), evening: A(rs, Zc.ruins, 'look'), night: A(rs, Zc.ruins, 'look') } })
-  const mg = by('mills')[0]; W.push({ cfg: mg, key: mg.name, mode: 'pace', n: around(Zc.mills, 0.06, 1.0), tan: tangentAt(Zc.mills, 1.0), range: 1.4, w: 0.35, speeds: { morning: 1.2, day: 1, evening: 0.8, night: 0.4 }, carry: true, work: { act: 'stretch', on: 4, off: 12, periods: ['evening'] } })
+  const mg = by('mills')[0]; W.push({ cfg: mg, key: mg.name, mode: 'pace', ...MILL_LINE(), w: 0.35, speeds: { morning: 1.2, day: 1, evening: 0.8, night: 0.4 }, carry: true, work: { act: 'stretch', on: 4, off: 12, periods: ['evening'] } })
   const [bs, td] = by('giant')
   W.push({ cfg: bs, key: bs.name, mode: 'pace', n: around(Zc.giant, 1.6 / R, 0.5), tan: tangentAt(Zc.giant, 2.0), range: 0.7, w: 0.3, work: { act: 'look', on: 5, off: 8, periods: ['morning', 'day', 'evening', 'night'] }, follow: td.name /* when Momo goes off to the square she goes with him, a few steps behind (App.jsx) */ })
   const play1 = around(Zc.giant, 1.75 / R, 0.8), play2 = around(Zc.giant, 1.95 / R, 1.3), napN = around(Zc.giant, 1.45 / R, 0.4)

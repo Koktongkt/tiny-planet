@@ -1,0 +1,54 @@
+// ?footprints audits (loaded only with ?footprints; App.jsx records the footsteps). Rules: docs/blocking-framework.md.
+//   __footprintAudit()  the recorded footsteps against the blocker list: hits (steps inside a blocker), pushes (steps
+//                       the push-out had to correct: a routine walking through something), uses (usable blockers)
+//   __planAudit()       the routines on paper: spots, routed walks, pace lines, the path loop, pets' spots
+//   __footprints()      the raw traces, per villager
+import * as THREE from 'three'
+import { R, pathDir } from '../world.js'
+import { BLOCKERS, AUDIT_SPOTS, usedBy, insideBlocker, legBlocked, depth as blockerDepth } from '../world/blockers.js'
+
+export function installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, routeVillager, teaSeats }) {
+  window.__footprintAudit = ({ grow = 0 } = {}) => {
+  const rows = new Map(), uses = new Map(), tag = b => ({ id: b.id, what: b.what, n: b.n.toArray().map(v => +v.toFixed(5)), r: b.r && +(b.r * R).toFixed(3), hw: b.hw, hd: b.hd })
+  for (const [key, f] of FOOT) for (const p of f) for (const b of BLOCKERS) {
+    if (b.who && !b.who.includes('villager')) continue
+    const d = blockerDepth(b, p.n, grow); if (d <= 0) continue
+    const used = p.skip.has(b.id), map = used ? uses : rows, id = key + '|' + b.id, r = map.get(id)
+    if (!r) map.set(id, { villager: key, blocker: b.id, depth: +d.toFixed(3), steps: 1, act: p.act, stage: p.stage, mode: p.mode, per: p.per, at: p.n.toArray().map(v => +v.toFixed(4)), b: tag(b) })
+    else { r.steps++; if (d > r.depth) Object.assign(r, { depth: +d.toFixed(3), act: p.act, stage: p.stage, per: p.per, at: p.n.toArray().map(v => +v.toFixed(4)) }) }
+  }
+  const sort = m => [...m.values()].sort((a, b) => b.depth - a.depth)
+  return { villagers: FOOT.size, points: [...FOOT.values()].reduce((s, f) => s + f.length, 0), hits: sort(rows), pushes: sort(PUSHES), uses: sort(uses) }
+}
+  // The routines on paper (fast, no waiting): every spot of every villager's plans, every walk between consecutive spots
+  // (as routed), every pace line and the path loop, checked against the blocker list. tests/smoke/footprints.spec.js.
+  window.__planAudit = () => {
+  const who = 'villager', id = n => n.toArray().map(v => +v.toFixed(4)), out = { badSpots: [], badLegs: [], pathHits: [], paceTrims: PACE_TRIMS, uses: [] }
+  const tag = b => b.id + (b.what ? ` (${b.what})` : '')
+  for (const w of NEW_WALKERS) {
+    const key = w.key || w.cfg.name, rounds = []
+    if (w.plan) for (const [per, pe] of Object.entries(w.plan)) rounds.push([per, [pe].flat()])
+    if (w.marketVisit) rounds.push(['marketVisit', w.marketVisit])
+    if (w.repairRound) rounds.push(['repairRound', w.repairRound])
+    if (w.farmDay) for (let d = 0; d < 4; d++) for (const per of ['morning', 'day', 'evening', 'night']) rounds.push([`farm day ${d} ${per}`, [w.farmDay(d, per)].flat()])
+    for (const [round, stops] of rounds) {
+      const list = stops.filter(Boolean).flatMap(st => st.teaSeat ? teaSeats.map(t => ({ ...st, n: t.n })) : [st])
+      list.forEach((st, k) => {
+        const used = usedBy(st.n, { who }); for (const b of used) out.uses.push({ villager: key, round, act: st.act, blocker: tag(b) })
+        const b = insideBlocker(st.n, { who, skip: used }); if (b) out.badSpots.push({ villager: key, round, act: st.act, stage: st.stage, blocker: tag(b), depth: +blockerDepth(b, st.n).toFixed(3), at: id(st.n) })
+        const nx = list[(k + 1) % list.length]; if (!nx || nx === st || list.length < 2) return
+        const skip = new Set([...used, ...usedBy(nx.n, { who })]), pts = [st.n, ...(st.entry ? [st.entry] : []), ...routeVillager(st.entry ?? st.n, nx.entry ?? nx.n, skip), ...(nx.entry ? [nx.n] : [])]
+        for (let j = 1; j < pts.length; j++) { const hit = legBlocked(pts[j - 1], pts[j], { who, skip }); if (hit) { out.badLegs.push({ villager: key, round, from: st.act, to: nx.act, blocker: tag(hit), at: id(pts[j - 1]) }); break } }
+      })
+    }
+  }
+  for (const { who: w2, name, spots } of AUDIT_SPOTS) spots.forEach((n, k) => { const b = insideBlocker(n, { who: w2, skip: usedBy(n, { who: w2 }) }); if (b) out.badSpots.push({ villager: name, round: `spot ${k}`, blocker: tag(b), depth: +blockerDepth(b, n).toFixed(3), at: id(n) }) })
+  const LOOP = Array.from({ length: 2880 }, (_, k) => pathDir(k / 2880 * Math.PI * 2).normalize())
+  for (const w of NEW_WALKERS.filter(w => w.mode === 'path')) for (let k = 0; k < LOOP.length; k++) {
+    const n = LOOP[k], f = LOOP[(k + 1) % LOOP.length].clone().sub(n).normalize(), p = n.clone().addScaledVector(new THREE.Vector3().crossVectors(n, f), w.off / R).normalize()
+    const b = insideBlocker(p, { who }); if (b && !out.pathHits.some(h => h.villager === (w.key || w.cfg.name) && h.blocker === tag(b))) out.pathHits.push({ villager: w.key || w.cfg.name, blocker: tag(b), at: id(p) })
+  }
+  return out
+}
+  window.__footprints = () => Object.fromEntries([...FOOT].map(([k, f]) => [k, f.map(p => p.n.toArray().map(v => +v.toFixed(4)))]))
+}

@@ -38,6 +38,7 @@ character's concept sheet asks for.
   `motionProfile(HER_MOTION, { ...only what differs })`, set `cfg.walk`, and film it. Open `life.js` / `acts.js` only
   to add a brand-new pose, gesture or tool.
 
+- Routines, spots, walks and props follow `docs/blocking-framework.md`: nothing walks through anything solid.
 - Weight over bounce; rare moments stay rare (cooldowns, one roll per idle spell); every action specific to what is
   touched; the face carries the feeling (strain, calm, wow); tools are real objects in the hand; make the action
   readable from the follow camera (swing it partway round if the body hides it).

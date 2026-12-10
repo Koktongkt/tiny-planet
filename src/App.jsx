@@ -6,7 +6,8 @@ import { besideTrail as besideKeeperTrail } from './world/keeperTrail.js'
 import {farmRoute} from './npc/farmRoute.js'
 import {bankLift as paddyBankLift} from './world/paddyInspections.js'
 import {farmClock, noteWork, noteThresh, noteBale, cartBales} from './world/riceCycle.js'
-import {crossesHut, hutNormal, hutSeatTop, hutPoint} from './world/farmHut.js'
+import {crossesHut, hutNormal, hutSeatTop, hutPoint, hutForward, hutSide} from './world/farmHut.js'
+import { BLOCKERS, addBlockers, navRoute, usedBy, pushOut, nearCache, nearList, insideBlocker, clearPaceLine, depth as blockerDepth } from './world/blockers.js'
 import { applyTo as applyWeather } from './systems/weather.js'
 import { lightAnchor, outdoorSun, sunState } from './world/outdoorLight.js'
 import { OutdoorScenery } from './world/OutdoorScenery.jsx'
@@ -123,7 +124,6 @@ const HomeExteriorLazy = lazy(() => import('./home/Exterior.jsx')) // her chibi 
 import { Sky, Lights, Clouds, Birds, Fireflies } from './world/sky.jsx'
 import {marketPartner} from './npc/marketCompany.js'
 import { TANABE_STOPS, SHIRTS, tangentAt, buildWalkers, buildNewWalkers, SQ, sqSpot, BENCH, benchSeat, bench2Seat, BENCH2_FRONT, CHAT_A, CHAT_B, SWEEP, A, RATE, STATIC_ACTS, LINEUP, OVEN, STALL, BAKERY_TABLES, COOK, DAIKICHI_SCALE } from './npc/routines.js'
-import { route } from './npc/route.js'
 import { tableSpot, TABLE_R, TABLE_HW, TABLE_HD, kneadTableGeo, breadTableGeo } from './world/bakeryTables.js'
 import { chibiLiveName } from './art/chibi/drafts.js'
 import { walkerPlan, walkerStats } from './npc/sleep.js'
@@ -236,7 +236,7 @@ const RiverStonesLazy = lazy(() => import('./riverProps.jsx').then(m => ({ defau
 // Keeper's Peak: the rock she stands on and the faces she cannot climb (world/keeperFloor.js, fetched near the peak)
 let KF = null, kfLoading = false
 const nearKeeper = (n) => !OLD_WORLD && KEEPER_SUMMIT.dot(n) > .76
-function loadKeeperFloor() { if (KF || kfLoading || OLD_WORLD) return; kfLoading = true; import('./world/keeperFloor.js').then(m => { m.keeperGrid(); COLLIDERS.push(...m.keeperColliders()); KF = m }) }
+function loadKeeperFloor() { if (KF || kfLoading || OLD_WORLD) return; kfLoading = true; import('./world/keeperFloor.js').then(m => { m.keeperGrid(); addBlockers('keeperCourt', m.keeperColliders()); KF = m }) }
 const floorLift = (n) => bridgeLift(n) + ropeLift(n) + (KF ? KF.keeperLift(n) : 0)
 
 const DM = { plank: paint(toon('#b07a4f'), 0.18, true, 12), rail: toon('#8a5a3c'), cloth: ['#ffffff', '#f59ab0', '#8fc3e8', '#ffd36e'].map(c => toon(c, { side: THREE.DoubleSide })), rope: toon('#e8dcc0'), red: toon('#d9534f'), soil: paint(toon('#8a6248'), 0.2, true, 14), cabbage: toon('#8fcf6a'), carrot: toon('#ef8a3c'), fence: toon('#f3e6cc'), stone: paint(toon('#c9c0b2'), 0.15, true, 15), moss: toon('#7fae5f'), cat: toon('#f2a65a'), catW: toon('#fff4e6'), dark: toon('#3a2e2a'), sign: toon('#ffd36e'), curtains: ['#f59ab0', '#8fc3e8', '#fff1c9', '#b8e0a8'].map(c => toon(c)), smoke: toon('#f4f1ee', { transparent: true, opacity: 0.85 }), wing: ['#ffd36e', '#ffffff', '#f59ab0', '#a8d8ff'].map(c => toon(c, { side: THREE.DoubleSide })) }
@@ -368,10 +368,10 @@ const MARKET_SCENERY_COLLIDERS = MARKET_OBSTACLES.scenery.flatMap(o => {
   const count = Math.max(1, Math.ceil(o.hw / .09))
   return Array.from({length: count}, (_, i) => ({n: o.n.clone().addScaledVector(o.side, ((2*i+1)/count-1)*o.hw/R).normalize(), r: Math.max(.10, o.hd)/R}))
 })
-function routeVillager(from, to) {
-  const span = from.angleTo(to)
-  const obstacles = MARKET_NAV.filter(o => o.n.angleTo(from) + o.n.angleTo(to) < span + 1.6/R)
-  return route(from, to, [...BAKERY_TABLES, ...obstacles])
+// a villager's way from one spot to the next, round every blocker near the line (world/blockers.js). The blockers the
+// goal itself stands in (a bench seat, a stool, the dock) are the ones being used: walked into, not round.
+function routeVillager(from, to, skip = usedBy(to, { who: 'villager' })) {
+  return navRoute(from, to, { skip, who: 'villager' })
 }
 const OLD_COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...[...TREES, ...FIRS].map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...MARKET_SCENERY_COLLIDERS, ...(OLD_WORLD ? [] : slotColliders())]
 const spotBlocked = (n) => OLD_COLLIDERS.some(c => n.angleTo(c.n) < c.r + 0.012) || streamDist(n) < 0.07 * K || distToCurve(n, pathDir, 140) < 0.035 * K || HOUSES.some(h => h.angleTo(n) < 0.14 * K)
@@ -411,11 +411,41 @@ const WILD = TREES_OLD ? null : (() => {
     const moved = tree.n.clone().addScaledVector(bridge.side, side * .72 / R).normalize()
     if (outsideMarket(moved) && !busy(moved) && !underWater(moved)) tree.n.copy(moved)
   }
+  // Nothing solid on a walk line (docs/blocking-framework.md): trees step off the villagers' path loop, to just past
+  // the widest walker's line (their offsets reach 0.05 either side of it), keeping to the side they stood on.
+  const LOOP = Array.from({ length: 1440 }, (_, k) => pathDir(k / 1440 * Math.PI * 2).normalize())
+  for (const tree of farmTrees) {
+    const need = (0.03 + 0.02 * tree.s) * K * R + 0.05 + 0.08
+    let near = LOOP[0]; for (const p of LOOP) if (p.distanceToSquared(tree.n) < near.distanceToSquared(tree.n)) near = p
+    if (near.angleTo(tree.n) * R >= need) continue
+    const away = tree.n.clone().sub(near).projectOnPlane(near); if (away.lengthSq() < 1e-12) continue
+    for (const side of [1, -1]) {
+      const moved = near.clone().addScaledVector(away.normalize(), side * need / R).normalize()
+      if (outsideMarket(moved) && !busy(moved) && !underWater(moved) && !onBridge(moved)) { tree.n.copy(moved); break }
+    }
+  }
   const kept = new Set(farmTrees)
   const byId = Object.fromEntries(Object.entries(trees.byId).map(([id, group]) => [id, group.filter(t => kept.has(t))]))
   return { wild: farmTrees, byId, fernAnchors: trees.wild.filter(tree => outsideFarm(tree) && outsideKeeperRocks(tree.n)) }
 })()
-const COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...(TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...MARKET_SCENERY_COLLIDERS, ...(OLD_WORLD ? [] : [...slotColliders(), { n: COOK.stove, r: .12/R }]), ...(NEWCHAR ? BAKERY_TABLES.flatMap(t => [-1, 0, 1].map(k => ({ n: t.n.clone().addScaledVector(t.side, k * TABLE_HW * 0.55 / R).normalize(), r: TABLE_R }))) : [])] // three circles along each table: the ends too
+// Every solid thing outdoors, in the one blocker list (world/blockers.js, rules: docs/blocking-framework.md). The player,
+// the villagers and the animals all collide with it. Circles stop everyone; the market's boxes are the villagers' and
+// pets' exact outlines of what the player already meets as circles.
+addBlockers('house', HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })))
+addBlockers('homeYard', yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })))
+addBlockers('windmill', MILLS.map(n => ({ n, r: 0.065 * K })))
+addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K, what: t.id })))
+addBlockers('zone', ZONE_COLLIDERS.map(c => ({ ...c, usable: c.n === Zc.lake || c.n === Zc.harbour /* the dock and the quays stand over them */, what: c.n === Zc.lake ? 'lake' : c.n === Zc.harbour ? 'harbour' : c.n === Zc.cliff ? 'cliff' : c.n === Zc.giant ? 'giantTree' : c.n === millSite ? 'mill' : HARBOUR_HOUSES.includes(c.n) ? 'harbourHouse' : MILL_FIELD.includes(c.n) ? 'millField' : CAMPHORS.some(k => k.n === c.n) ? 'camphor' : 'ruinColumn' })))
+addBlockers('marketScenery', MARKET_SCENERY_COLLIDERS)
+if (!OLD_WORLD) addBlockers('marketStall', [...slotColliders(), { n: COOK.stove, r: .12/R, what: 'cookStove' }])
+if (NEWCHAR) addBlockers('bakeryTable', BAKERY_TABLES.flatMap(t => [-1, 0, 1].map(k => ({ n: t.n.clone().addScaledVector(t.side, k * TABLE_HW * 0.55 / R).normalize(), r: TABLE_R })))) // three circles along each table: the ends too
+const NPC_ONLY = { who: ['villager', 'pet'] }
+if (!OLD_WORLD) {
+  addBlockers('marketBox', MARKET_NAV, NPC_ONLY)
+  addBlockers('farmHut', [{ n: hutNormal, fwd: hutForward, side: hutSide, hw: .53, hd: .29 }], { ...NPC_ONLY, usable: true }) // the deck, with its seats (the player has crossesHut)
+}
+if (NEWCHAR) addBlockers('bakeryBox', BAKERY_TABLES.map(t => ({ n: t.n, fwd: t.fwd, side: t.side, hw: TABLE_HW, hd: TABLE_HD })), NPC_ONLY)
+const COLLIDERS = BLOCKERS // the player's list is the blocker list (she skips the boxes: her own fence and hut tests cover those)
 const _setupHome = () => setupHome({ colliders: COLLIDERS, P, homeN: HOUSES[0], doorN: onHouse(0, 0, YARD.doorZ), outN: onHouse(0, 0, YARD.outZ) })
 function Vegetation() {
   const { grass, flowers } = useMemo(() => {
@@ -540,6 +570,13 @@ function Windmill({ n, i }) {
 
 const WALKERS = buildWalkers()
 const NEW_WALKERS = buildNewWalkers({ chibiCook: CHIBI })
+const PACE_TRIMS = [] // (reported by __planAudit: a trimmed line is a routine that was drawn through something)
+// pacers keep to the clear stretch of their line (docs/blocking-framework.md: no walk line through a blocker)
+for (const w of [...WALKERS, ...NEW_WALKERS]) if (w.mode === 'pace' && w.tan) {
+  const used = usedBy(w.n, { who: 'villager' }) // a line whose centre stands in a usable blocker uses it (the quay over the bay)
+  const c = clearPaceLine(w.n, w.tan, w.range, { who: 'villager', list: BLOCKERS.filter(b => !used.has(b)) })
+  if (c.range < w.range - 1e-6) { PACE_TRIMS.push({ villager: w.key || w.cfg.name, from: +w.range.toFixed(2), to: +c.range.toFixed(2), moved: +(c.n.angleTo(w.n) * R).toFixed(2) }); w.n = c.n; w.range = c.range }
+}
 if (q.has('marketCheck')) window.__marketCheck = () => {
   const checks = []
   const obstacles = [...MARKET_NAV, ...BAKERY_TABLES.map(t => ({...t, hw:TABLE_HW, hd:TABLE_HD}))]
@@ -572,6 +609,24 @@ function teaStop(key, pl, cur) {
   return v[i < 0 ? 2 : i]
 }
 const _pourAt = new THREE.Vector3()
+// ?footprints (debug): record every villager's footsteps and audit them against the blocker list (world/blockers.js).
+// window.__footprintAudit() -> { hits: one row per (villager, blocker) they went INTO, uses: the blockers their spots
+// stand in on purpose (seats, the dock) }. tools/footprint-audit.mjs runs it over a few in-game days.
+const FOOT = q.has('footprints') ? new Map() : null
+function footStep(npc, n, act, per, skip) {
+  let f = FOOT.get(npc.key); if (!f) FOOT.set(npc.key, f = [])
+  const last = f[f.length - 1]
+  const ids = skip?.size ? [...skip].map(b => b.id).join(',') : ''
+  if (!last || last.n.angleTo(n) * R > 0.03 || last.act !== act || last.ids !== ids) f.push({ n: n.clone(), act, stage: npc.stage, per, mode: npc.w.mode, ids, skip: new Set(ids.split(',')) })
+}
+// a step that had to be pushed out of a blocker: the routine walks a line through something (the push hides it in game)
+const PUSHES = new Map()
+function footPush(npc, b, d, act, per) {
+  const id = npc.key + '|' + b.id, r = PUSHES.get(id)
+  if (!r) PUSHES.set(id, { villager: npc.key, blocker: b.id, what: b.what, depth: +d.toFixed(3), steps: 1, act, stage: npc.stage, mode: npc.w.mode, per, at: npc.n?.toArray().map(v => +v.toFixed(4)) })
+  else { r.steps++; if (d > r.depth) Object.assign(r, { depth: +d.toFixed(3), act, stage: npc.stage, per }) }
+}
+if (FOOT) import('./debug/footprints.js').then(m => m.installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, routeVillager, teaSeats })) // __footprintAudit, __planAudit, __footprints
 const NPC_SPEED = Math.max(1, +q.get('npcSpeed') || 1) // debug: villagers live this many times faster (to watch a long round)
 const _c0 = new THREE.Vector3(), _tw = new THREE.Vector3()
 const BREAK_SEAT = OLD_WORLD ? null : bench2Seat(0)
@@ -597,7 +652,7 @@ function Walker({ w, i }) {
     npc.visitHost=null
     let bankLift = 0
     let bench = null
-    let n, fwd, mv = 1, act = null
+    let n, fwd, mv = 1, act = null, goalN = null // goalN: the spot they are walking to (its blockers are theirs to use)
     if (TANABE_BREAK && chibiPostman(w) && !L.dbg) { L.dbg = 1; window.__tanabeL = L; let bd = 9, ba = 0; for (let k = 0; k < 720; k++) { const a = k / 720 * Math.PI * 2, d = pathDir(a).angleTo(BREAK_SEAT); if (d < bd) { bd = d; ba = a } } L.clk = (ba - w.t0 - 0.25 * Math.sign(w.sp)) / w.sp } // debug: start his round just short of the square
     // Pause locomotion for greetings, including the postman's bow.
     // Pip (pets/Dog.jsx) has trotted over to say hello: Ishi and Fuku stop and turn to him for the visit
@@ -614,7 +669,7 @@ function Walker({ w, i }) {
     st.sisterAct = L.reaction?.kind
     if (L.reaction) st.sisterTime = t - L.reaction.at
     if (w.mode === 'path' && L.brk) { // Mr. Tanabe's break: off his round to the square's second bench, sit a while, then back to where he left it
-      const B_ = L.brk; let goal = B_.seat
+      const B_ = L.brk; let goal = B_.seat; goalN = B_.ph === 'back' ? null : B_.seat
       if (B_.ph !== 'stop') { if (!L.route) L.route = routeVillager(L.cur, B_.ph === 'back' ? B_.from : B_.seat); while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift(); goal = L.route[0] }
       const d = L.cur.angleTo(goal) * R
       if (B_.ph !== 'stop' && (talking || greetHold)) mv = 0 // stopped on the way (a chat, a bow): wait where he is
@@ -661,6 +716,7 @@ function Walker({ w, i }) {
       else L.fol = false // home: back to pacing next frame
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF)
     } else if (w.mode === 'pace') {
+      goalN = w.n // its blockers (the quay's bay) are theirs to use
       const wk = w.work, working = !!wk && wk.periods.includes(per) && ((t + i * 3.3) % (wk.on + wk.off)) < wk.on
       // Give Natsu an occasional quiet daytime pause on her giant-tree round.
       if (brother && working && per === 'day' && !talking && !greetHold && !L.reaction) {
@@ -711,17 +767,20 @@ function Walker({ w, i }) {
       if (!L.cur) { L.cur = (visiting && w.homeRow ? w.homeRow : pl.n).clone().normalize(); L.curF.copy(pl.at).sub(L.cur) }
       if (L.cur.angleTo(pl.n)*R<.055) npc.visitHost=pl.host
       npc.stage = pl.stage || pl.act
-      let goal = pl.n; if (pl.drift) goal = _tw.copy(pl.n).addScaledVector(tangentAt(pl.n, 0), Math.sin(t * 0.25 + i) * pl.drift / R).normalize()
-      else if (NEWCHAR) { // round the baker's tables: waypoints worked out once per new spot (npc/route.js)
+      goalN = pl.n
+      let goal = pl.n
+      if (NEWCHAR) { // round the baker's tables: waypoints worked out once per new spot (npc/route.js)
         if (L.rTo !== pl.n) { L.rTo = pl.n
           if (w.farm) { // a chore in a paddy is reached (and left) along its lane, from the bund at the lane's end
             const exit = L.wade && L.cur.angleTo(L.wade.n) * R < .05 ? L.wade.entry : null
             const yardHop = pl.yard && !exit && L.cur.angleTo(hutNormal) * R < 1.3 // across the hut's yard: straight there
-            L.route = yardHop ? [pl.n] : [...(exit ? [exit] : []), ...farmRoute(exit ?? L.cur, pl.entry ?? pl.n, routeVillager), ...(pl.entry ? [pl.n] : [])]
+            L.route = yardHop ? routeVillager(L.cur, pl.n) : [...(exit ? [exit] : []), ...farmRoute(exit ?? L.cur, pl.entry ?? pl.n, routeVillager), ...(pl.entry ? [pl.n] : [])]
             L.wade = pl.entry ? pl : null
           } else L.route = routeVillager(L.cur, pl.n) }
         while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift()
         goal = L.route[0] }
+      // drift (sweeping, pottering): sway about the spot once there; the walk to it still goes round things
+      if (pl.drift && (!NEWCHAR || (L.route.length === 1 && L.cur.angleTo(pl.n) * R < pl.drift + 0.3))) goal = _tw.copy(pl.n).addScaledVector(tangentAt(pl.n, 0), Math.sin(t * 0.25 + i) * pl.drift / R).normalize()
       if(w.farm)bankLift=paddyBankLift(L.cur) // up onto the bunds, down into the water of a paddy bed
       const d = L.cur.angleTo(goal) * R, sweeping = pl.drift && d < 0.25
       if (d > 0.012 && !talking && !greetHold) { const step = Math.min(d, (sweeping ? 0.1 : 0.28) * dt) / R; const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, step).normalize(); if (!sweeping) L.curF.lerp(dv, Math.min(1, dt * 6)); mv = sweeping ? 0.4 : d > 0.12 ? 1 : 0.5; if (sweeping) act = pl.act }
@@ -754,6 +813,15 @@ function Walker({ w, i }) {
       if(L.cur)L.cur.copy(n)
       mv=0
     }
+    // never inside anything solid (world/blockers.js, docs/blocking-framework.md): routes go round blockers, and this
+    // pushes every step back out to the rim, the same rule that stops her. The goal's own blockers (a seat) are used.
+    // (and the ones they are stepping out of when they set off: a seat they got up from stays theirs until they're off it)
+    if (goalN !== L.skipN) { L.skipN = goalN; L.skip = new Set([...(goalN ? usedBy(goalN, { who: 'villager' }) : []), ...(npc.n ? usedBy(npc.n, { who: 'villager' }) : [])]); L.leaving = npc.n ? usedBy(npc.n, { who: 'villager' }) : null; if (goalN) for (const b of usedBy(goalN, { who: 'villager' })) L.leaving?.delete(b) }
+    if (L.leaving?.size) for (const b of L.leaving) if (blockerDepth(b, n) <= 0) { L.leaving.delete(b); L.skip.delete(b) }
+    const nearB = nearList(L.near ||= nearCache(), n)
+    if (FOOT) { const b = insideBlocker(n, { list: nearB, skip: L.skip, who: 'villager' }); if (b) footPush(npc, b, blockerDepth(b, n), act, per) }
+    if (pushOut(n, { list: nearB, skip: L.skip, who: 'villager' }) && L.cur && (w.mode === 'anchor' || L.brk || L.fol)) L.cur.copy(n)
+    if (FOOT) footStep(npc, n, act, per, L.skip)
     const travelled = npc.n ? npc.n.distanceTo(n)*R : 0
     npc.n = (npc.n || new THREE.Vector3()).copy(n); if (w.mode !== 'anchor') npc.stage = act || (mv > 0.2 ? 'walk' : 'idle')
     // Hoshino, Hana and Daikichi: when she comes near they sometimes stop, turn to her and greet her (hoshinoActs / hanaActs 'greet', daikichiActs 'welcome')
@@ -921,7 +989,7 @@ function stepPlayer(dt) {
   const mul = window.__moveMul ? window.__moveMul() : (P.spd || 1) // Stage E: energy, swift and the bicycle (walking itself stays free)
   P.n.addScaledVector(P.fwd, P.gs * (P.moveTrolley ? .68 : run ? 1.51 : .88) * mul / R * dt).normalize() // round6: outdoor stroll another ~10% slower (0.975/1.68 -> 0.88/1.51)
   const pass = ropePass(P.n)
-  for (const c of COLLIDERS) { if (pass && c.n === Zc.cliff) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
+  for (const c of COLLIDERS) { if (c.r === undefined || (pass && c.n === Zc.cliff)) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
   if (!OLD_WORLD && (crossesHut(_prevN,P.n,PLAYER_RADIUS) || crossesMarketFence(_prevN,P.n))) { P.n.copy(_prevN); P.target=null }
   if (resolveFence(_prevN, P.n, HOME.gatePassable, PLAYER_RADIUS) && P.target) P.target = null
   if (!NOWATER && entersWater(_prevN,P.n)) { P.n.copy(_prevN); P.target=null; P.move=0; P.gs=0 }
