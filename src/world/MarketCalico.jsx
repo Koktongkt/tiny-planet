@@ -7,9 +7,8 @@ import {startAct} from '../act.js'
 import {toast} from '../game/store.js'
 import {atObj} from '../game/prompt/anchors.js'
 import {R} from '../world.js'
-import {studioFacing,studioSpot,SLOTS,marketObstacles} from './square.js'
-import {BAKERY_TABLES} from '../npc/routines.js'
-import {route} from '../npc/route.js'
+import {studioFacing,studioSpot,SLOTS} from './square.js'
+import {navRoute,usedBy,pushOut,nearCache,nearList,auditSpots} from './blockers.js'
 import {pondBank} from './bakeryPondSite.js'
 import {poseOnGround} from './gatePose.js'
 import {CALICO} from '../pets/calicoState.js'
@@ -24,13 +23,11 @@ const visits=[
   {n:studioSpot(.85,-.74),watch:SLOTS.oharu.n},
   {n:studioSpot(-.35,.73),watch:SLOTS.well.n}
 ]
+export const CALICO_SPOTS=[landing,...visits.map(v=>v.n)]
+auditSpots('pet','Kinako',CALICO_SPOTS) // (checked against the blockers by __planAudit)
 const napTime=()=>150+Math.random()*120
-function pathTo(from,to) {
-  const {scenery,fixtures}=marketObstacles()
-  const span=from.angleTo(to)
-  return route(from,to,[...scenery,...fixtures,...BAKERY_TABLES].filter(o=>
-    o.n.angleTo(from)+o.n.angleTo(to)<span+1.6/R))
-}
+// her walks go round every blocker (world/blockers.js, docs/blocking-framework.md), like the villagers'
+const pathTo=(from,to)=>navRoute(from,to,{who:'pet',skip:usedBy(to,{who:'pet'})})
 // Kinako, the village calico: naps on the stall rail, now and then hops down to sit by the pond, the well or Oharu's
 // stall. If Pip spots her down there he may give chase (pets/Dog.jsx): she freezes, then bolts home and up onto the rail,
 // and sits looking down at him until he gives up.
@@ -109,6 +106,9 @@ export function MarketCalico(){
       if(cat.f.dot(cat.dir)>(flee?.3:.65)||dist<.015){
         const step=Math.min(dist,dt*(flee?1.45:.29))
         cat.n.lerp(goal,dist>0?step/dist:1).normalize()
+        // and every step stays out of anything solid (the blocker she is heading into on purpose aside)
+        const end=cat.path.at(-1); if(end!==cat.skipFor){cat.skipFor=end;cat.skip=usedBy(end,{who:'pet'})}
+        pushOut(cat.n,{list:nearList(cat.near||=nearCache(),cat.n),who:'pet',skip:cat.skip})
         pet.speed=step/Math.max(dt,.001);pet.phase+=step*(flee?16:36);pet.run=flee?1:0
         if(step>=dist){
           cat.path.shift()
