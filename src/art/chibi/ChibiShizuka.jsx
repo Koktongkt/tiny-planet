@@ -204,20 +204,44 @@ function Fan({st}) {
 </Merge></group>}
 const spout=lathe([[.008,0],[.006,.013],[.004,.028]])
 const potHandle=new THREE.TorusGeometry(.015,.003,6,18,Math.PI)
+const stream=new THREE.CylinderGeometry(.0016,.0011,1,6,1).translate(0,-.5,0)
+const potQ=new THREE.Quaternion(), potParent=new THREE.Quaternion(), potEuler=new THREE.Euler(), spoutTip=new THREE.Vector3(), streamAt=new THREE.Vector3()
+// The pot is held upright in her body's frame with the spout to the front, then tipped spout-down while she pours, so the
+// pour reads from every side (a twist about the wrist barely moved it); a thin stream of tea falls from the spout at full tilt.
 function Teapot({st}){
-  const ref=useRef()
+  const ref=useRef(),flow=useRef(),root=useRef()
   useFrame(()=>{
-    ref.current.visible=st.act==='teaPour' && st.actW>.10
-    ref.current.rotation.x=1.42
-    ref.current.rotation.z=.72*pulse(st.teaTime||0,1.0,1.7,2.9,3.6)
+    const pot=ref.current
+    pot.visible=st.act==='teaPour' && st.actW>.10
+    flow.current.visible=false
+    if(!pot.visible)return
+    if(!root.current){let j=pot.parent;while(j && j.name!=='root')j=j.parent;root.current=j}
+    const t=st.teaTime||0, tip=pulse(t,1.0,1.7,2.9,3.6)
+    if(root.current){
+      pot.parent.getWorldQuaternion(potParent).invert()
+      root.current.getWorldQuaternion(potQ).multiply(new THREE.Quaternion().setFromEuler(potEuler.set(.95*tip,Math.PI/2-.25,0,'XYZ'))).premultiply(potParent)
+      pot.quaternion.copy(potQ)
+    }
+    const pouring=pulse(t,1.45,1.65,2.85,3.05)
+    if(pouring>.05){
+      pot.updateWorldMatrix(true,false)
+      pot.localToWorld(spoutTip.set(-.031,.014,0))
+      const f=flow.current, len=.065*pouring
+      f.visible=true
+      f.parent.worldToLocal(streamAt.copy(spoutTip))
+      f.position.copy(streamAt)
+      f.parent.getWorldQuaternion(f.quaternion).invert()
+      f.scale.set(1,len/Math.max(f.parent.getWorldScale(spoutTip).y,1e-6),1)
+    }
   })
-  return <group ref={ref} visible={false} position={[-.012,.005,.015]}><Merge>
+  return <><group ref={ref} visible={false} position={[-.012,.005,.015]}><Merge>
     <Piece color="#729486" scale={[.025,.020,.023]}/>
     <Piece color="#aec1a1" position={[0,.017,0]} scale={[.017,.005,.016]} outline={false}/>
     <Piece color="#6b8778" position={[0,.023,0]} scale={[.004,.004,.004]} outline={false}/>
     <Piece geo={spout} color="#729486" position={[-.018,.001,0]} rotation={[0,0,.9]}/>
     <Piece geo={potHandle} color="#785739" position={[.019,.004,0]} rotation={[0,0,-Math.PI/2]}/>
   </Merge></group>
+  <group ref={flow} visible={false} userData={{live:true}}><Merge><Piece geo={stream} color="#c99a4a" outline={false}/></Merge></group></>
 }
 function pulse(t,a,b,c,d){
   return THREE.MathUtils.smoothstep(t,a,b)*(1-THREE.MathUtils.smoothstep(t,c,d))
@@ -225,11 +249,14 @@ function pulse(t,a,b,c,d){
 function hostPose(action,B,mix,st,time){
   const t=st.teaTime||0
   if(action==='teaWelcome'){
-    const wave=pulse(t,0,.35,1.20,1.55), bow=pulse(t,1.25,1.8,2.12,2.75)
-    mix(B.upL,'x',-.56-.55*wave);mix(B.foL,'x',-1.20-.50*wave)
-    mix(B.upL,'z',-.28*wave);mix(B.foL,'z',wave*.28*Math.sin(9*t))
-    mix(B.chest,'x',.33*bow);mix(B.head,'x',.18*bow)
-    mix(B.upR,'z',.27*bow)
+    // "Irasshai!": the free right hand rises beside her face, palm out, and waves from the wrist (the fan stays folded at
+    // the obi in the left), then a polite bow with both hands meeting in front of her thighs.
+    const wave=pulse(t,0,.35,1.15,1.50), bow=pulse(t,1.25,1.75,2.15,2.75), flick=wave*Math.sin(10*t)
+    mix(B.upR,'x',-.30-.62*wave-.12*bow);mix(B.foR,'x',-.70-1.10*wave+.10*bow)
+    mix(B.upR,'z',.34*wave-.18*bow);mix(B.foR,'z',-.40*bow);mix(B.foR,'y',.35*flick)
+    mix(B.upL,'x',-.42*(1-bow)-.12*bow);mix(B.foL,'x',-.94*(1-bow)-.60*bow);mix(B.foL,'z',.25+.15*bow);mix(B.upL,'z',.18*bow)
+    mix(B.head,'z',-.10*wave);mix(B.head,'y',.06*wave)
+    mix(B.chest,'x',.36*bow);mix(B.head,'x',.20*bow);mix(B.hips,'x',.06*bow)
   }else if(action==='teaPour'){
     const gather=pulse(t,0,.65,3.45,4.35),pour=pulse(t,.75,1.55,2.95,3.75)
     mix(B.chest,'x',.28*gather);mix(B.head,'x',.22*gather)
@@ -241,10 +268,12 @@ function hostPose(action,B,mix,st,time){
     mix(B.upL,'x',-.52-.50*lift);mix(B.foL,'x',-1.08-.45*lift)
     mix(B.upL,'y',.57*lift);mix(B.foL,'z',.48*lift);mix(B.chest,'x',.06*giggle);mix(B.head,'z',.10*lift)
   }else if(action==='teaIdle'){
-    const phase=time%11,fan=pulse(phase,1,1.6,3.5,4.2)
-    mix(B.upL,'x',-.42-.24*fan);mix(B.foL,'x',-.94-.20*fan)
-    mix(B.foL,'z',.25+.19*fan*Math.sin(phase*6))
-    mix(B.head,'y',.14*Math.sin(time*.52));mix(B.chest,'z',.035*Math.sin(time*.78))
+    // Holds the fan at the obi; every 11 s she lifts it to her collar and fans herself with small wrist flicks, glancing
+    // aside, then a slow look round the room.
+    const phase=time%11,fan=pulse(phase,1,1.6,3.6,4.3),flick=fan*Math.sin(phase*7.5)
+    mix(B.upL,'x',-.42-.34*fan);mix(B.foL,'x',-.94-.55*fan)
+    mix(B.foL,'z',.25+.10*fan+.16*flick);mix(B.foL,'y',.30*flick)
+    mix(B.head,'y',.14*Math.sin(time*.52)-.10*fan);mix(B.head,'x',-.05*fan);mix(B.chest,'z',.035*Math.sin(time*.78))
   }else return false
   return true
 }

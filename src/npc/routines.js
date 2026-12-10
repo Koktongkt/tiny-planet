@@ -1,7 +1,8 @@
 import {teaVisitDays} from './teaHost.js'
 import {teaGuestSeat,teaService,teaTable} from '../world/teaHouse.js'
-import {paddyInspections} from '../world/paddyInspections.js'
+import {ROWS,laneSpot,rowSpot,bundSpot,gateSpot,gaugeSpot} from '../world/paddyChores.js'
 import {scarecrowWorkSpot,scarecrowSite} from '../world/millLayout.js'
+import {farmDayPlans} from './farmDays.js'
 import {farmPoint,hutSeats,hutNormal} from '../world/farmHut.js'
 // Townsfolk data: who walks where, and each villager's day plan (morning / day / evening / night).
 // buildWalkers / buildNewWalkers draw from the shared seeded rnd(), so App calls them at the same point of its
@@ -202,17 +203,30 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
         const at=farmPoint(p.x+p.width*(edge-.07),p.y+y*p.depth)
         return A(farmPoint(p.x+p.width*(edge+.06),p.y+y*p.depth),at,act,{dur,stage:act==='hoe'?'tend':act==='look'?'survey':act})
       }
-      const survey=work(i+1,2,'look',12), harvest=work(i+1,3,'harvest',5.4)
-      const tend=i?work(2,1,'inspectRice',8):work(1,0,'hoe',10)
-      const field=paddyInspections[i]
-      const bund={...field.bund,act:'inspectBund',dur:6}
-      const water={...field.water,act:'checkWater',dur:6}
-      W.push({cfg,key:cfg.name,mode:'anchor',farm:true,homeRow:survey.n,
+      // Chores spread over all four terraces (world/paddyChores.js): hoeing and harvesting stand in the water between
+      // the rows, bund and water checks on the banks, at the gauges and at the spill gaps between terraces.
+      const chore=(spot,act,dur)=>A(spot.n,spot.at,act,{dur,entry:spot.entry,stage:act==='hoe'?'tend':act})
+      const hoe=(k,lane,x)=>chore(laneSpot(k,lane,x),'hoe',13)
+      const rice=(k,lane,x,row)=>chore(rowSpot(k,lane,x,row),'inspectRice',8.5)
+      const cut=(k,x,lane=.48)=>chore(rowSpot(k,lane,x,ROWS[3]),'harvest',14)
+      const bund=(k,t)=>chore(bundSpot(k,t),'inspectBund',8.5)
+      const water=spot=>chore(spot,'checkWater',8.5)
+      const survey=work(i+1,2,'look',12)
+      // The day's work follows the rice year (npc/farmDays.js); `plan` stays as the old fixed round (lineups, checks).
+      const days=farmDayPlans({survey,rest,scarecrow:A(scarecrowWorkSpot,scarecrowSite,'repairScarecrow',{dur:7,stage:'repairScarecrow'})})
+      W.push({cfg,key:cfg.name,mode:'anchor',farm:true,homeRow:survey.n,farmDay:days(i),
         repairRound:i?null:[survey,A(scarecrowWorkSpot,scarecrowSite,'repairScarecrow',{dur:7,stage:'repairScarecrow'})],
         marketVisit:i?[teaBreak,browse(SLOTS.kiko,-.12,.82,'baker',13),browse(SLOTS.fuku,-.22,.90,'grandma',14),
           browse(SLOTS.daikichi,-.24,.94,'cook',13)]:null,
-        ...teaVisitDays['farm wife'],plan:{morning:[bund,water,survey,tend,harvest],day:[tend,survey,bund,water,harvest,rest],
-          evening:rest,night:rest}})
+        ...teaVisitDays['farm wife'],plan:i ? {
+          morning:[bund(2,.70),water(gaugeSpot(1)),rice(2,-.16,-.30,0),rice(1,.16,.42,ROWS[3]),survey,cut(2,-.25),bund(1,2.55),water(gateSpot(2,-1))],
+          day:[rice(3,-.16,.20,-.32),cut(1,.30),water(gateSpot(3)),bund(0,1.95),rice(0,.16,-.35,0),survey,bund(3,-2.3),rest],
+          evening:rest,night:rest,
+        } : {
+          morning:[bund(1,-.42),hoe(0,.16,.45),water(gaugeSpot(0)),hoe(1,-.48,-.40),survey,bund(2,-2.45),cut(1,-.35),hoe(3,.16,.35)],
+          day:[hoe(2,-.16,-.42),water(gateSpot(1,-1)),bund(3,.55),cut(2,.30),hoe(0,-.48,-.30),survey,bund(0,-1.1),hoe(1,.16,.50),rest],
+          evening:rest,night:rest,
+        }})
     }
   } else {
     const rowA = around(Zc.terraces, 0.07, 0.5), rowB = around(Zc.terraces, 0.1, 1.4), hut = around(Zc.terraces, 0.13, 3.3)

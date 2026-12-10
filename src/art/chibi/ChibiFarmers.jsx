@@ -4,6 +4,7 @@ import {useFrame} from '@react-three/fiber'
 import * as THREE from 'three'
 import { Character, cel, M, Merge, spec, coreSDF, mkOutline } from '../../GhibliPerson.jsx'
 import { makeHeadSDF, makeFace } from './castFace.jsx'
+import { reachHand } from './cartGrip.js'
 import { helmetGeo, sm, tagAW, makeHairMat, makeHairInk } from './castHair.js'
 
 const ball = new THREE.SphereGeometry(1, 28, 20)
@@ -221,9 +222,13 @@ function SachiSleeve() {
 const tBody = {...body, ...tetsuoShape, H:1.04, head:1.34, torso:1.17, leg:1.27,
   shoulder:1.17, shX:1.17, shDrop:.003, chestW:1.12, girth:1.10, bellyZ:.85,
   arm:1.34, armA:.32, armR:[1.12,1.16,1.09], handL:1.35, handMask:1.37,
-  legX:1.10, legR:1.12, legRs:[1.05,1.12,1.36], bootW:1.16}
+  legX:1.10, legR:1.12, legRs:[1.05,1.12,1.36], bootW:1.16,
+  // A lifted forearm takes its hand along (the hips' wide falloff otherwise holds the hand back at the side).
+  armStrict:true, handStrict:1.4, armK:[.014,.002]}
 const sBody = {...body, ...sachiShape, headUp:.009, neckY:.002, neckRadiusScale:.95, headInkScale:.52, H:1.0, leg:1.04, arm:1.18, armA:.34, skirt:'long', skirtFlare:1.32, shX:1.06,
-  shDrop:-.003, shoulder:.96, girth:.95, chestW:.96}
+  shDrop:-.003, shoulder:.96, girth:.95, chestW:.96,
+  // Without it the long skirt's hip weighting kept her hands at her sides whenever an arm lifted: a second hand.
+  armStrict:true, handStrict:1.4, armK:[.014,.002]}
 const skirt = spec(sBody)
 const [skirtTop,waistR,hem,hemR] = skirt.skirt
 const waist = skirtTop+.016
@@ -320,10 +325,28 @@ function Apron({hipsY}) {
     </group>
   </group>
 }
-const handle = new THREE.CylinderGeometry(.004,.005,.16,12)
-const blade = new THREE.BoxGeometry(.046,.045,.005)
+const ease = THREE.MathUtils.smoothstep
+const pulse = (t,a,b,c,d) => ease(t,a,b)*(1-ease(t,c,d))
+const lerp = THREE.MathUtils.lerp
+
+// ---- Tools in the hands. They are oriented each frame in the root frame (farmerLife), not by the wrist,
+// so the blade always meets the ground the way the swing needs.
+// A kuwa: the right fist grips the handle at the origin, the left near the butt; a broad iron blade is set almost
+// square to the handle and raked back toward the farmer.
+const HOE_HEAD = .172, HOE_BUTT = -.078
+const hoeHandle = new THREE.CylinderGeometry(.0042,.0050,HOE_HEAD-HOE_BUTT+.006,10).translate(0,(HOE_HEAD+HOE_BUTT)/2,0)
+const hoeCollar = new THREE.CylinderGeometry(.0064,.0064,.016,10).translate(0,HOE_HEAD-.004,0)
+const hoeBlade = new THREE.BoxGeometry(.052,.0045,.074).translate(0,0,.040).rotateX(.30).translate(0,HOE_HEAD,0)
+const hoeEdge = new THREE.BoxGeometry(.053,.0048,.010).translate(0,0,.075).rotateX(.30).translate(0,HOE_HEAD,0)
 export function FieldHoe() {
-  return <Merge><Piece geo={handle} color="#96643e"/><Piece geo={blade} position={[0,-.089,.01]} rotation={[-.6,0,0]} color="#766f67"/></Merge>
+  return <Merge><Piece geo={hoeHandle} color="#9a6a40"/><Piece geo={hoeCollar} color="#5d5650" outline={false}/>
+    <Piece geo={hoeBlade} color="#6f6a64"/><Piece geo={hoeEdge} color="#bdb8ae" outline={false}/></Merge>
+}
+// A kama (rice sickle): a short handle and a thin hooked blade curling to the left.
+const kamaHandle = new THREE.CylinderGeometry(.0036,.0042,.054,8).translate(0,.010,0)
+const kamaBlade = sweptLock([[0,.036,.0006],[-.013,.040,-.003],[-.026,.040,-.009],[-.038,.035,-.018]],.0046,.0011,t=>1-.6*t)
+function Kama() {
+  return <Merge><Piece geo={kamaHandle} color="#a57446"/><Piece geo={kamaBlade} color="#9ca2a5"/></Merge>
 }
 const basket = lathe([[0,-.023],[.026,-.023],[.034,-.013],[.04,.009],[.038,.013],[.034,.009],[.030,-.010],[0,-.015]])
 export function HarvestBasket() {
@@ -341,65 +364,347 @@ function RiceSheaf(){
     <Piece color="#dfba60" position={[.003,.029,0]} rotation={[0,0,-.66]} scale={[.003,.010,.003]} outline={false}/>
   </group>)}</>
 }
-function FarmHand({st}){
-  const hoe=useRef(),sheaf=useRef(),chest=useRef(),target=useRef(new THREE.Vector3())
-  useFrame(()=>{
-    hoe.current.visible=st.act==='hoe' && st.actW>.15
-    sheaf.current.visible=st.act==='harvest' && st.farmTime>1.55 && st.farmTime<4.65
-    if(!sheaf.current.visible)return
-    if(!chest.current){
-      let joint=sheaf.current.parent
-      while(joint && joint.name!=='chest')joint=joint.parent
-      chest.current=joint
-    }
-    if(chest.current){
-      const release=THREE.MathUtils.smoothstep(st.farmTime,3.70,4.65)
-      const p=target.current.set(.003,.017,-.066)
-      chest.current.localToWorld(p)
-      sheaf.current.parent.worldToLocal(p)
-      sheaf.current.position.copy(p).multiplyScalar(release)
-      sheaf.current.position.y+=.013*Math.sin(Math.PI*release)
-    }
-  })
-  return <><group ref={hoe} visible={false} rotation={[.55,0,0]} position={[0,-.048,.012]} scale={1.45}><FieldHoe/></group>
-    <group ref={sheaf} visible={false}><Merge><RiceSheaf/></Merge></group></>
+// A fistful of cut stalks, the heads bowing over the top.
+const sheafBand = new THREE.TorusGeometry(.0050,.0013,5,12).rotateX(Math.PI/2)
+function CutSheaf(){
+  return <>{[-2,-1,0,1,2].map(d=><group key={d} rotation={[.06*(d%2),0,d*.085]} position={[d*.0014,0,(d%2)*.0016]}>
+    <Piece geo={riceStem} color="#a79246" outline={false}/>
+    <Piece color="#dcb85d" position={[.004,.030,0]} rotation={[0,0,-.78]} scale={[.0032,.011,.0032]} outline={false}/>
+  </group>)}<Piece geo={sheafBand} color="#c9a865" position={[0,-.004,0]} outline={false}/></>
 }
-function BackBasket(){
-  return <><group position={[0,-.010,-.067]} rotation={[-.12,0,0]} scale={[1.18,1.55,.94]}>
-    <Piece geo={basket} color="#a97240"/>
-    {basketRings.map((geo,i)=><Piece key={i} geo={geo} color="#ce9b60" outline={false}/>)}
-    <group position={[0,.019,0]} rotation={[0,0,-.29]}><RiceSheaf/></group>
-  </group>{[-1,1].map(side=><mesh key={side} geometry={strapLoop} material={cel('#91603c')}
-    position={[side*.031,.001,-.006]} rotation={[0,Math.PI/2,0]} scale={[.92,1.15,1]}/>)}</>
+// A bundle of rice seedlings from the nursery: green blades over a clump of muddy roots, tied with straw.
+const seedBlade=new THREE.CylinderGeometry(.0008,.0014,.040,4).translate(0,.020,0)
+function SeedlingBundle(){
+  return <>{[-2,-1,0,1,2,3].map(d=><Piece key={d} geo={seedBlade} color={d%2?'#79b14c':'#9ccc5e'} outline={false}
+    position={[d*.0016,.004,(d%2)*.0018]} rotation={[.10*(d%3-1),0,d*.13]}/>)}
+    <Piece color="#6e563a" position={[0,-.002,0]} scale={[.0075,.0060,.0065]} outline={false}/>
+    <Piece geo={sheafBand} color="#d0b06a" position={[0,.009,0]} outline={false}/></>
 }
-const basketRings=[-.015,-.008,0,.009].map((y,i)=>lathe([[.033+i*.0024,y],[.034+i*.0024,y+.0018]]))
-const strapLoop=new THREE.TorusGeometry(.045,.0023,6,32)
-function FarmerShirt(){return <><ShirtCollar/><BackBasket/></>}
-function FarmerBlouse(){return <><BlouseStraps/><BackBasket/></>}
+// A straw rice bale (tawara) carried in both arms.
+const baleBody=new THREE.CylinderGeometry(1,1,1,10).rotateZ(Math.PI/2)
+function HeldBale(){
+  return <>
+    <Piece geo={baleBody} color="#dcc07c" scale={[.098,.036,.036]}/>
+    {[-.03,0,.03].map(x=><Piece key={x} geo={baleBody} color="#8a6a3c" outline={false} position={[x,0,0]} scale={[.007,.038,.038]}/>)}
+    {[-1,1].map(k=><Piece key={k} geo={baleBody} color="#b9974f" outline={false} position={[k*.050,0,0]} scale={[.006,.039,.039]}/>)}
+  </>
+}
+function FarmHand(){
+  return <><group name="farm-hoe" visible={false}><FieldHoe/></group>
+    <group name="farm-kama" visible={false}><Kama/></group>
+    <group name="farm-bale" visible={false}><Merge><HeldBale/></Merge></group></>
+}
+function FarmHandL(){
+  return <><group name="farm-sheaf" visible={false}><group scale={1.6}><Merge><CutSheaf/></Merge></group></group>
+    <group name="farm-seedlings" visible={false}><group scale={1.5}><Merge><SeedlingBundle/></Merge></group></group></>
+}
+
+// ---- The back basket (seoi-kago): woven bamboo, as tall as the back from the shoulders to below the seat, carried
+// on two straw-rope straps over the shoulders and back under the arms. Its group is live (kept out of the coat's
+// merge) so it can be set down beside them when they sit.
+const KAGO = [[-.080,.045],[-.045,.050],[-.005,.056],[.040,.061],[.074,.064]]
+const kagoR = y => {
+  for(let i=1;i<KAGO.length;i++)if(y<=KAGO[i][0]){const [y0,r0]=KAGO[i-1],[y1,r1]=KAGO[i];return r0+(r1-r0)*(y-y0)/(y1-y0)}
+  return KAGO.at(-1)[1]
+}
+const kagoWall = lathe([[0,-.085],[.039,-.085],[.045,-.080],[.050,-.045],[.056,-.005],[.061,.040],[.064,.074],
+  [.067,.077],[.0685,.083],[.065,.088],[.060,.084],[.058,.075],[.053,.035],[.047,-.030],[.041,-.074],[0,-.076]])
+const kagoBands = [-.064,-.042,-.020,.002,.024,.046,.066].map(y=>{const r=kagoR(y);return lathe([[r+.0004,y-.0036],[r+.0021,y],[r+.0004,y+.0036]])})
+const kagoStaves = Array.from({length:18},(_,i)=>{
+  const a=(i+.5)*Math.PI/9
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(KAGO.map(([y])=>{const r=kagoR(y)+.0009;return new THREE.Vector3(r*Math.sin(a),y,r*Math.cos(a))})),12,.0012,4,false)
+})
+const kagoFeet = [-1,1].map(s=>new THREE.BoxGeometry(.010,.012,.070).translate(s*.024,-.088,0))
+const live = el => { if (el) el.userData.live = true }
+function makeBackBasket(S,{z,width,straps:strapColor}) {
+  const restY=(S.bellyY+S.chestY)/2, top=S.shY+.012, bottom=S.hipY-.022
+  const y=(top+bottom)/2-restY, tall=(top-bottom)/.173
+  const front=S.chest[0].z+S.chest[1].z+.006, shoulder=S.shY+.006-restY, chest=S.chestY-restY
+  const half=S.chest[1].x
+  // Rope from the basket's rim over each shoulder, down the chest, under the arm and back to the basket's foot.
+  const ropes=[-1,1].map(side=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    [side*.030,top-restY-.010,z+.050],[side*.034,shoulder+.010,-.018],[side*.036,shoulder,front*.75],
+    [side*.040,chest-.004,front+.002],[side*(half+.004),chest-.030,-.004],[side*.040,bottom-restY+.035,z+.060],
+  ].map(p=>new THREE.Vector3(...p))),40,.0028,6,false))
+  return function BackBasket() {
+    return <>
+      <group name="back-basket" ref={live} position={[0,y,z]} rotation={[-.05,0,0]} scale={[width,tall,.82*width]}><Merge>
+        <Piece geo={kagoWall} color="#ad7640"/>
+        {kagoBands.map((geo,i)=><Piece key={i} geo={geo} color="#c9955a" outline={false}/>)}
+        {kagoStaves.map((geo,i)=><Piece key={i} geo={geo} color="#8f5f33" outline={false}/>)}
+        {kagoFeet.map((geo,i)=><Piece key={i} geo={geo} color="#7c5230" outline={false}/>)}
+        {[[-.022,.012,-.30],[.006,-.010,.12],[.026,.016,.42]].map(([x,dz,r],i)=><group key={i} position={[x,.068,dz]} rotation={[.12,0,r]} scale={[1.7,1.5,1.7]}><RiceSheaf/></group>)}
+      </Merge></group>
+      <group name="basket-straps" ref={live}><Merge>{ropes.map((geo,i)=><Piece key={i} geo={geo} color={strapColor} outline={false}/>)}</Merge></group>
+    </>
+  }
+}
+const TetsuoBasket = makeBackBasket(farmer,{z:-.108,width:1.04,straps:'#8a5d36'})
+const SachiBasket = makeBackBasket(skirt,{z:-.118,width:.93,straps:'#8a5d36'})
+function FarmerShirt(){return <><ShirtCollar/><TetsuoBasket/></>}
+function FarmerBlouse(){return <><BlouseStraps/><SachiBasket/></>}
+
+// ---- Legs that stay planted. Bend the legs (x rotations: root pitch, then thigh and knee per side), keep the soles
+// flat, and move the root so the ankles stay where they stood (farmerLife applies the forward shift, st.rootZ).
+function turn(z,y,a){return [y*Math.sin(a)+z*Math.cos(a),y*Math.cos(a)-z*Math.sin(a)]}
+function ankleShift(S,k,rho,th,kn){
+  const hp=S['hp'+k],knee=S['kn'+k],an=S['an'+k]
+  const [hz,hy]=turn(hp.z,hp.y,rho), [az,ay]=turn(knee.z-hp.z,knee.y-hp.y,rho+th), [bz,by]=turn(an.z-knee.z,an.y-knee.y,rho+th+kn)
+  return [hz+az+bz-an.z,hy+ay+by-an.y]
+}
+function plant(B,S,st,mix,rho,[thL,knL,spL=0],[thR,knR,spR=0]){
+  const W=st.actW??1
+  mix(B.root,'x',rho)
+  for(const [k,th,kn,sp] of [['L',thL,knL,-spL],['R',thR,knR,spR]]){
+    mix(B['th'+k],'x',th);mix(B['th'+k],'z',sp);mix(B['sh'+k+'n'],'x',kn);mix(B['ft'+k],'x',-(rho+th+kn))
+  }
+  let dz=0,dy=0
+  for(const k of ['L','R']){
+    const [z,y]=ankleShift(S,k,B.root.rotation.x,B['th'+k].rotation.x,B['sh'+k+'n'].rotation.x)
+    dz+=z/2;dy+=y/2
+  }
+  B.root.position.y-=dy*W
+  st.rootZ=(st.rootZ||0)-dz*W
+}
+// A low squat, heels down, knees a little apart: how the farmers get close to the bank or the water.
+const squatLegs=(sachi,k)=>[sachi?-1.30*k:-1.45*k,sachi?1.90*k:2.05*k,.20*k]
+
 function farmerPose(sachi){
+  const S=sachi?skirt:farmer
+  const lead=sachi?'L':'R', other=sachi?'R':'L', out=k=>k==='R'?1:-1
+  const face=(st,gx,gy,squint=0,mood='happy')=>{st.farmFace={gx,gy,squint,mood}}
   return (act,B,mix,st)=>{
     const t=st.farmTime||0
-    if(act==='inspectBund' || act==='checkWater'){
-      const water=act==='checkWater', ease=THREE.MathUtils.smoothstep
-      const crouch=ease(t,.35,1.8)*(1-ease(t,4.45,5.8))
-      const test=ease(t,1.8,2.5)*(1-ease(t,3.6,4.35))
-      const scan=Math.sin(t*1.45)*crouch
-      const lead=sachi?'L':'R', brace=sachi?'R':'L'
-      mix(B.root,'x',.19*crouch);mix(B.chest,'x',(water?.48:.69)*crouch)
-      mix(B.head,'x',.37*crouch+(water?.11*Math.cos(t*2)*test:0))
-      mix(B.head,'y',(water?.09:.42)*scan)
-      for(const side of ['L','R']){
-        mix(B['th'+side],'x',-.90*crouch);mix(B['sh'+side+'n'],'x',1.18*crouch)
-      }
-      B.root.position.y-=.053*crouch*(st.actW??1)
-      mix(B['up'+brace],'x',-.40*crouch);mix(B['fo'+brace],'x',-.57*crouch)
-      // Sight along the gauge, or press and release the earthen crest twice.
-      mix(B['up'+lead],'x',-(water?.97:.57)*crouch)
-      mix(B['fo'+lead],'x',water?-.74*crouch+.24*test:-.32*crouch+.23*Math.sin(t*6)*test)
+    if(act==='inspectBund'){
+      // Scan the bund, squat, press its crest twice, rub a pinch of soil between the fingers, smooth the top over a
+      // crack, push up off the knee and look along the bank to the next stretch.
+      const T=t%8.5
+      const down=pulse(T,.9,1.9,6.0,7.0), rise=pulse(T,5.8,6.3,6.8,7.1)
+      const press=pulse(T,1.9,2.3,3.2,3.5), beat=Math.max(0,Math.sin((T-2.05)*Math.PI*2/.6))*press
+      const pinch=pulse(T,3.4,3.9,4.5,4.9), smooth=pulse(T,4.6,5.0,5.6,6.0)
+      const stroke=Math.sin((T-4.6)*Math.PI*2/1.0)*smooth
+      const scanA=pulse(T,0,.3,.8,1.2), scanB=pulse(T,7.0,7.4,8.1,8.5)
+      const [th,kn,sp]=squatLegs(sachi,down)
+      plant(B,S,st,mix,.12*down,[th,kn,sp],[th,kn,sp])
+      mix(B.chest,'x',.34*down+.14*beat+.10*smooth-.12*pinch+.22*rise)
+      mix(B.chest,'y',.10*out(lead)*stroke)
+      mix(B.head,'x',.16*down+.20*(press+smooth)+.10*pinch+.06*Math.sin(Math.PI*2*(T-7.6)/.5)*pulse(T,7.6,7.7,8.0,8.1))
+      mix(B.head,'y',.45*Math.sin(T*2.6)*scanA+.48*out(other)*scanB+.18*out(lead)*stroke)
+      mix(B['up'+lead],'x',-1.00*press-.62*pinch-1.08*smooth+.14*beat)
+      mix(B['fo'+lead],'x',-.22*press-1.58*pinch-.24*smooth-.25*(1-down))
+      mix(B['up'+lead],'z',out(lead)*(.10*press+.30*stroke))
+      mix(B['fo'+lead],'z',.22*Math.sin(T*19)*pulse(T,4.0,4.1,4.4,4.5))
+      mix(B['up'+other],'x',-.55*down-.20*rise);mix(B['fo'+other],'x',-.80*down-.25*rise);mix(B['up'+other],'z',out(other)*.06*down)
+      face(st,0,-.75*down*(1-pinch)-.35*pinch+.1*scanB,.35*pinch)
+      return true
+    }
+    if(act==='checkWater'){
+      // Squat at the water's edge, dip the fingers and feel it, flick them dry, read the gauge (or the flow at the
+      // spill gap) mark by mark, rise and wipe the hand on the clothes.
+      const T=t%8.5
+      const down=pulse(T,.8,1.8,6.2,7.1), rise=pulse(T,6.0,6.5,6.9,7.2)
+      const dip=pulse(T,2.0,2.7,3.9,4.4), swish=Math.sin(T*3.6)*dip
+      const flick=pulse(T,4.3,4.5,4.9,5.1), shake=Math.sin(T*32)*flick
+      const read=pulse(T,5.0,5.4,6.0,6.3), tap=Math.max(0,Math.sin((T-5.4)*Math.PI*2/.32))*read
+      const wipe=pulse(T,7.2,7.5,8.0,8.4), rub=Math.sin(T*15)*wipe
+      const [th,kn,sp]=squatLegs(sachi,down)
+      plant(B,S,st,mix,.14*down,[th,kn,sp],[th,kn,sp])
+      mix(B.chest,'x',.42*down+.18*dip-.08*read+.20*rise)
+      mix(B.head,'x',.20*down+.18*dip-.24*read+.18*wipe)
+      mix(B.head,'z',.08*read*out(lead))
+      mix(B['up'+lead],'x',-1.30*dip-.72*flick-1.12*read+.10*tap+.05*wipe)
+      mix(B['fo'+lead],'x',-.06*dip-1.15*flick-.28*read-.30*wipe+.15*rub-.25*(1-down)*(1-wipe))
+      mix(B['up'+lead],'z',out(lead)*(.14*swish+.16*wipe))
+      mix(B['fo'+lead],'z',.45*shake)
+      mix(B['up'+other],'x',-.55*down-.20*rise);mix(B['fo'+other],'x',-.82*down-.25*rise)
+      face(st,0,-.8*dip-.45*down*(1-dip)+.25*read,.40*read,'happy')
+      return true
+    }
+    if(act==='inspectRice'){
+      // Bend from the waist over a plant, cup a head of grain in one hand and lift it closer, roll the grains under
+      // the other thumb, nod, let it go; straighten with a hand pressed into the small of the back, look across the field.
+      const T=t%8.5
+      const bend=pulse(T,.4,1.3,5.0,5.9), cup=pulse(T,1.0,1.7,4.6,5.1), lift=pulse(T,1.9,2.5,4.3,4.8)
+      const rub=pulse(T,2.4,2.8,4.0,4.4), nod=pulse(T,4.0,4.15,4.6,4.75)*Math.sin((T-4)*Math.PI*2/.38)
+      const back=pulse(T,5.5,6.0,7.0,7.5), look=pulse(T,7.2,7.6,8.1,8.5)
+      plant(B,S,st,mix,.10*bend-.04*back,[-.30*bend,.42*bend],[-.18*bend,.30*bend])
+      mix(B.chest,'x',.58*bend+.06*lift-.22*back)
+      mix(B.head,'x',.22*bend+.14*lift+.10*nod-.12*back)
+      mix(B.head,'y',.42*out(other)*look);mix(B.head,'z',.10*out(lead)*rub)
+      mix(B['up'+lead],'x',-1.02*cup-.22*lift);mix(B['fo'+lead],'x',-.42*cup-.30*lift)
+      mix(B['up'+lead],'z',-out(lead)*.08*cup)
+      mix(B['up'+other],'x',-1.06*rub+.55*back);mix(B['fo'+other],'x',-1.05*rub-1.35*back)
+      mix(B['up'+other],'z',out(other)*.22*back-out(other)*.12*rub);mix(B['fo'+other],'z',.30*Math.sin(T*14)*rub)
+      face(st,0,-.70*(cup+rub>0?Math.max(cup,rub):0)+.15*look,.30*rub,nod>.05||back>.5?'excited':'happy')
+      return true
+    }
+    if(act==='harvest'){
+      // One sheaf: bend to the row, the left hand gathers a fistful of stalks, two pulls of the sickle cut it, lift it,
+      // toss it over the left shoulder into the back basket (farmerLife flies it in), look along the row for the next.
+      const T=t%7
+      const bend=pulse(T,.2,1.0,2.6,3.3), grab=pulse(T,.7,1.1,3.0,3.4)
+      const cut=pulse(T,1.2,1.5,2.5,2.8), stroke=Math.max(0,Math.sin((T-1.25)*Math.PI*2/.6))*cut
+      const lift=pulse(T,2.7,3.2,3.6,3.9), toss=pulse(T,3.5,4.0,4.4,4.9), after=pulse(T,5.0,5.5,6.4,6.9)
+      plant(B,S,st,mix,.14*bend,[-.62*bend,.92*bend,.10*bend],[-.30*bend,.55*bend,.08*bend])
+      mix(B.chest,'x',.66*bend+.10*lift-.12*toss);mix(B.chest,'y',-.26*toss+.08*stroke)
+      mix(B.head,'x',.26*bend+.06*lift-.08*toss);mix(B.head,'y',-.50*toss+.35*after)
+      mix(B.upL,'x',-1.18*grab-.70*lift-2.70*toss);mix(B.foL,'x',-.24*grab-1.30*lift-1.25*toss)
+      mix(B.upL,'z',.10*grab-.28*toss)
+      mix(B.upR,'x',-.92*cut+.30*stroke-.40*bend*(1-cut));mix(B.foR,'x',-.45*cut-.35*stroke-.30*(1-cut))
+      mix(B.upR,'z',.10*cut+.12*stroke)
+      face(st,-.6*toss,-.65*bend+.25*toss,.20*cut,after>.4?'excited':'happy')
+      return true
+    }
+    if(act==='hoe'){
+      // Two hands on a long kuwa: lift it high over the right shoulder, drive the blade down into the mud in front,
+      // pull the clod back toward the feet, settle and go again. The blade angle is set in farmerLife (st.hoeE).
+      const p=(t%2.6)/2.6
+      const raise=ease(p,.02,.36), hit=ease(p,.44,.54), pull=ease(p,.60,.86), back=ease(p,.88,1)
+      const seq=(a,b,c,d)=>lerp(lerp(lerp(lerp(a,b,raise),c,hit),d,pull),a,back)
+      const knee=seq(0,-.03,1,.7)
+      plant(B,S,st,mix,seq(.06,-.02,.12,.09),[-.30-.12*knee,.38+.17*knee],[.12+.06*knee,.20+.12*knee])
+      mix(B.chest,'x',seq(.22,-.10,.48,.34));mix(B.chest,'y',seq(-.19,-.10,-.22,-.21))
+      mix(B.head,'x',seq(.24,-.04,.30,.28))
+      mix(B.upR,'x',seq(-.62,-2.50,-.80,-.42));mix(B.foR,'x',seq(-.55,-.40,-.18,-.95));mix(B.upR,'z',seq(.10,.02,.12,.14))
+      st.hoeE=seq(-.38,1.95,-.22,-.55)
+      face(st,0,seq(-.45,.1,-.6,-.55),.25*hit*(1-pull))
+      return true
+    }
+    // ---- The rice year (world/riceCycle.js). These poses set the trunk and legs and ask for the hands at points in the
+    // body's ground frame (x right, y up, z forward, S units); farmerLife reaches the arms there (st.farmIK) and poses
+    // what is held (st.farmProp: which prop, where, which way).
+    const hs=S.shY/.267, at=(x,y,z)=>[x,y*hs,z*hs]
+    const ik=(L,R,prop)=>{st.farmIK={L,R};st.farmProp=prop||null}
+    const mixPt=(a,b,k)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k),lerp(a[2],b[2],k)]
+    if(act==='plant'){
+      // Taue: bent deep from the hips, legs apart in the mud, a bundle of seedlings in the left hand; the right
+      // splits off three or four and thumbs them into the mud, one spot to the right, one to the left, then a
+      // half-straighten to ease the back before the next pair.
+      const T=t%5.6
+      const bend=ease(t,0,.7)*(1-.35*pulse(T,4.6,5.0,5.3,5.6))
+      const take1=pulse(T,.5,.8,1.1,1.3), push1=pulse(T,1.2,1.6,1.9,2.3), take2=pulse(T,2.3,2.6,2.9,3.1), push2=pulse(T,3.0,3.4,3.7,4.1)
+      const thumb=Math.max(0,Math.sin((T-1.55)*Math.PI*2/.35))*push1+Math.max(0,Math.sin((T-3.35)*Math.PI*2/.35))*push2
+      plant(B,S,st,mix,.30*bend,[-.32*bend,.62*bend,.16*bend],[-.22*bend,.52*bend,.14*bend])
+      mix(B.chest,'x',.78*bend);mix(B.head,'x',-.10*bend+.18*(push1+push2));mix(B.head,'y',.16*push1-.16*push2)
+      const bundle=at(-.035,.115,.115), rest=at(.025,.115,.12)
+      let r=mixPt(rest,mixPt(bundle,[.002,0,0].map((v,i)=>bundle[i]+v),1),Math.max(take1,take2))
+      r=mixPt(r,at(.055,.040-.010*thumb,.175),push1); r=mixPt(r,at(-.050,.040-.010*thumb,.175),push2)
+      ik([...bundle,1],[...r,1],{name:'seedlings'})
+      face(st,0,-.85,.15*(push1+push2))
+      return true
+    }
+    if(act==='pullSeedlings'){
+      // Squatting at the nursery bed: both hands grip a clump low down, pull it free, knock the mud off the roots
+      // against the edge twice, then tuck it into the bundle in the left hand.
+      const T=t%5
+      const down=ease(t,0,.8), grab=pulse(T,.4,.9,1.3,1.6), pull=pulse(T,1.2,1.7,2.0,2.3)
+      const knock=pulse(T,2.0,2.2,2.9,3.1), tap=Math.abs(Math.sin((T-2.1)*Math.PI*2/.42))*knock
+      const tuck=pulse(T,3.1,3.5,3.9,4.3)
+      const [th,kn,sp]=squatLegs(sachi,down)
+      plant(B,S,st,mix,.16*down,[th,kn,sp],[th,kn,sp])
+      mix(B.chest,'x',.40*down+.14*grab-.10*pull);mix(B.head,'x',.25*down+.10*grab)
+      const low=at(.010,.030,.150), up=at(.005,.125,.125), side=at(-.040,.105,.105)
+      let r=mixPt(at(.04,.11,.12),low,grab); r=mixPt(r,up,pull); r=mixPt(r,at(.005,.070+.030*(1-tap),.155),knock); r=mixPt(r,side,tuck)
+      const l=mixPt(at(-.045,.100,.100),[low[0]-.025,low[1],low[2]],grab*(1-pull))
+      ik([...l,1],[...r,1],{name:'seedlings'})
+      face(st,0,-.85*down+.3*pull,.2*knock)
+      return true
+    }
+    if(act==='weed'){
+      // Bent over a growing row: the lead hand gropes in the water at the base of the plants, works a weed loose,
+      // pulls it and flings it onto the bank behind; then the other hand takes one on its side. Ease the back.
+      const T=t%6.4
+      const bend=ease(t,0,.8)*(1-.5*pulse(T,5.4,5.8,6.1,6.4))
+      const g1=pulse(T,.6,1.0,1.7,2.0), f1=pulse(T,1.9,2.2,2.4,2.7), g2=pulse(T,2.9,3.3,4.0,4.3), f2=pulse(T,4.2,4.5,4.7,5.0)
+      const work=Math.sin(T*16)*.006
+      plant(B,S,st,mix,.24*bend,[-.30*bend,.55*bend,.12*bend],[-.24*bend,.50*bend,.12*bend])
+      mix(B.chest,'x',.72*bend);mix(B.chest,'y',.12*(f1-f2));mix(B.head,'x',.05*bend);mix(B.head,'y',.35*f1-.35*f2)
+      const knee=k=>at(.05*out(k),.115,.105)
+      let r=mixPt(knee('R'),at(.045+work,.040,.170),g1); r=mixPt(r,at(.150,.160,.020),f1)
+      let l=mixPt(knee('L'),at(-.045-work,.040,.170),g2); l=mixPt(l,at(-.150,.160,.020),f2)
+      ik([...l,1],[...r,1])
+      face(st,.4*(f1-f2),-.75*bend*(1-f1-f2)+.1,.15)
+      return true
+    }
+    if(act==='hangSheaves'){
+      // At the drying rack: reach back over the shoulder to the basket for a sheaf, split its butt into two legs,
+      // lift it high and straddle it over the bar, pat it down, then step back and look along the row of them.
+      const T=t%5.5
+      const reach=pulse(T,0,.4,.8,1.1), hold=pulse(T,.8,1.1,3.0,3.3), lift=pulse(T,1.4,2.0,2.9,3.2)
+      const drape=pulse(T,2.2,2.5,3.0,3.3), pat=pulse(T,3.1,3.3,3.8,4.0), dab=Math.max(0,Math.sin((T-3.2)*Math.PI*2/.3))*pat
+      const look=pulse(T,4.2,4.6,5.1,5.5)
+      plant(B,S,st,mix,-.04*lift,[-.10,.08],[.10,.06])
+      mix(B.chest,'x',-.16*lift+.08*pat);mix(B.chest,'y',-.28*reach);mix(B.head,'x',-.22*lift+.10*reach);mix(B.head,'y',-.45*reach+.40*look)
+      const bar=at(0,.275,.160), chest=at(0,.180,.090)
+      let c=mixPt(chest,bar,lift)
+      const spread=.035*drape
+      let r=mixPt(at(.05,.13,.05),[c[0]+.012+spread,c[1]-.01,c[2]],hold), l=mixPt(at(-.05,.13,.05),[c[0]-.012-spread,c[1]-.01,c[2]],hold)
+      l=mixPt(l,at(-.07,.32,-.07),reach)
+      r=mixPt(r,[bar[0]+.025,bar[1]+.010-.012*dab,bar[2]],pat); l=mixPt(l,[bar[0]-.025,bar[1]+.010-.012*(1-dab),bar[2]],pat)
+      ik([...l,1],[...r,1],T>.7&&T<3.1?{name:'sheaf',p:[c[0],c[1]+.012,c[2]],e:[.05,0,0],s:1.8}:null)
+      face(st,0,.45*lift-.2*pat+.1*look,.1,look>.4?'excited':'happy')
+      return true
+    }
+    if(act==='thresh'){
+      // Senba-koki: both fists round the butt of a sheaf, swing the heads onto the iron comb and draw them back
+      // through the teeth (twice, leaning back into it), shake the stripped straw, drop it aside, take the next.
+      const T=t%4.6
+      const take=pulse(T,0,.3,.5,.7), strokeA=pulse(T,.6,.9,1.6,1.9), strokeB=pulse(T,1.9,2.2,2.9,3.2)
+      const drawA=ease(T,1.0,1.6)*(1-ease(T,1.7,2.0)), drawB=ease(T,2.3,2.9)*(1-ease(T,3.0,3.3))
+      const toss=pulse(T,3.3,3.6,3.9,4.2), on=strokeA+strokeB, draw=drawA+drawB
+      plant(B,S,st,mix,.06*on-.10*draw,[-.36,.20+.10*on],[.18,.10+.06*draw])
+      mix(B.chest,'x',.30*on-.22*draw);mix(B.chest,'y',.30*toss);mix(B.head,'x',.22*on-.06*draw);mix(B.head,'y',.30*toss)
+      const comb=at(0,.155,.170), back=at(0,.150,.065), ready=at(.02,.200,.090)
+      let h=mixPt(ready,comb,on*(1-draw)); h=mixPt(h,back,draw); h=mixPt(h,at(.13,.17,.04),toss); h=mixPt(h,at(.07,.12,.08),take)
+      ik([h[0]-.016,h[1],h[2]-.004,1],[h[0]+.016,h[1]+.004,h[2],1],T<4.2?{name:'sheaf',p:[h[0],h[1]+.006,h[2]],e:[1.75-.55*draw-1.0*toss,0,-.5*toss],s:1.8}:null)
+      face(st,0,-.55*on+.1*draw,.35*draw,draw>.5?'excited':'happy')
+      return true
+    }
+    if(act==='takeBasket' || act==='dropBasket'){
+      // The back basket at the hut wall (world/farmYard.js). On: bend and take it by the rim, swing it up to the
+      // shoulders (it goes on at 1.5 s, App.jsx), settle the straps with a shrug. Off: thumbs under the straps, shrug
+      // it up off the shoulders (it comes off at 1.5 s), bend and stand it against the wall.
+      const on=act==='takeBasket'
+      const reach=on?pulse(t,.1,.8,1.0,1.4):pulse(t,1.5,2.0,2.4,2.9)
+      const lift=on?pulse(t,.9,1.3,1.5,1.9):pulse(t,.5,.9,1.3,1.7)
+      const straps=on?pulse(t,1.5,1.9,2.5,3.1):pulse(t,0,.3,.6,1.0)
+      const shrug=on?pulse(t,1.5,1.75,1.95,2.3):pulse(t,.6,.9,1.1,1.4)
+      plant(B,S,st,mix,.06*reach,[-.24*reach,.36*reach],[.10*reach,.20*reach])
+      mix(B.chest,'x',.42*reach-.14*shrug+.06*straps);mix(B.head,'x',.22*reach-.08*lift);mix(B.chest,'y',(on?.16:-.16)*lift)
+      let h=at(0,.140,.120); h=mixPt(h,at(0,.265,.035),lift); h=mixPt(h,at(0,.218,.048),straps*(1-lift))
+      const w=Math.max(reach,lift,straps), wide=lerp(.050,.036,straps)
+      ik([h[0]-wide,h[1]+.02*shrug,h[2],w],[h[0]+wide,h[1]+.02*shrug,h[2],w])
+      face(st,0,-.5*reach+.1*lift,.25*lift)
+      return true
+    }
+    if(act==='liftBale' || act==='loadCart' || act==='deliverRice'){
+      // Bales: squat and hug one up off the stack (or off the cart), heave one up onto the cart's deck, or hold one
+      // out to a stall keeper with both hands, let it be taken, and bow.
+      const lift=act==='liftBale', load=act==='loadCart'
+      const down=lift?pulse(t,.2,1.0,1.5,2.4):0
+      const hold=lift?ease(t,1.0,1.3):load?1-ease(t,1.9,2.1):1-ease(t,1.6,1.8)
+      const heave=load?pulse(t,.3,1.2,1.9,2.4):0, offer=act==='deliverRice'?pulse(t,.2,.9,1.6,2.0):0
+      const bow=act==='deliverRice'?pulse(t,2.0,2.5,3.4,4.0):0, wave=act==='deliverRice'?pulse(t,4.0,4.4,5.2,5.6):0
+      const [th,kn,sp]=squatLegs(sachi,.8*down)
+      plant(B,S,st,mix,.12*down+.06*heave,[th,kn,sp],[th,kn,sp])
+      mix(B.chest,'x',.32*down+.20*heave+.10*offer+.55*bow);mix(B.head,'x',.20*down+.10*heave+.25*bow)
+      let c=mixPt(at(0,.150,.085),at(0,.060,.130),down*(1-ease(t,1.2,2.2)))
+      c=mixPt(c,at(0,.195,.150),heave); c=mixPt(c,at(0,.185,.135),offer)
+      const r=[c[0]+.046,c[1],c[2]], l=[c[0]-.046,c[1],c[2]]
+      if(wave>0){ik([...at(-.05,.11,.09),1],[...mixPt(at(.05,.11,.09),at(.09,.27,.07),wave),1]);mix(B.foR,'z',.3*Math.sin(t*9)*wave)}
+      else ik([...l,hold>0||down>0?1:0],[...r,hold>0||down>0?1:0],hold>0?{name:'bale',p:c,e:[0,0,0]}:null)
+      face(st,0,-.6*down+.2*offer-.3*bow,.2*heave,offer>.4||wave>.2?'excited':'happy')
+      return true
+    }
+    if(act==='pushCart' || act==='takeCart' || act==='parkCart'){
+      // The cart grips steer the hands (GhibliPerson holdCartGrips); lean into it, or let go and ease the back.
+      const lean=act==='parkCart'?1-ease(t,.6,1.4):ease(t,0,.6), stretch=act==='parkCart'?pulse(t,1.2,1.8,2.6,3.2):0
+      mix(B.chest,'x',.20*lean-.18*stretch);mix(B.head,'x',-.06*lean-.10*stretch)
+      if(stretch>0)ik([...at(-.05,.15,-.04),stretch],[...at(.05,.15,-.04),stretch])
+      face(st,0,-.1*lean+.3*stretch,0)
       return true
     }
     if(act==='repairScarecrow'){
-      const ease=THREE.MathUtils.smoothstep
       const brace=ease(t,.9,1.9)*(1-ease(t,4.9,5.8))
       const pull=ease(t,2.2,3)*(1-ease(t,3.4,4.0))
       const inspect=1-ease(t,.65,1.5)
@@ -409,20 +714,6 @@ function farmerPose(sachi){
       mix(B.upR,'x',-1.32*brace+.35*pull);mix(B.foR,'x',-.60*brace-.44*pull)
       mix(B.foR,'z',.14*brace*Math.sin(t*9));return true
     }
-    if(act==='hoe'){
-      // A slower lift, a short downstroke, then pull the blade back through the soil.
-      const phase=(t%2.7)/2.7
-      const lift=THREE.MathUtils.smoothstep(phase,0,.42)*(1-THREE.MathUtils.smoothstep(phase,.42,.60))
-      const push=1-lift
-      mix(B.root,'x',.18*push);mix(B.chest,'x',.46*push);mix(B.head,'x',.16*push)
-      for(const k of ['L','R']){
-        mix(B['up'+k],'x',-.62-1.12*lift);mix(B['fo'+k],'x',-.34-.64*lift)
-        mix(B['up'+k],'z',k==='L'?-.30:.12)
-        mix(B['th'+k],'x',-.38*push);mix(B['sh'+k+'n'],'x',.50*push)
-      }
-      B.root.position.y-=.025*push*(st.actW??1)
-      return true
-    }
     if(act==='hatTip' || act==='farmWave'){
       const tip=act==='hatTip'
       mix(B.upR,'z',tip?1.02:1.32);mix(B.upR,'x',-.80)
@@ -430,39 +721,131 @@ function farmerPose(sachi){
       mix(B.head,'x',tip?.18:.04);mix(B.head,'z',tip?.05:-.10)
       return true
     }
-    if(act!=='harvest' && act!=='inspectRice')return false
-    const smooth=THREE.MathUtils.smoothstep
-    const reach=smooth(t,0,.9)*(1-smooth(t,1.8,2.8))
-    const deposit=act==='harvest'?smooth(t,2.6,3.7)*(1-smooth(t,4.3,5.2)):0
-    const tap=sachi && act==='harvest'?Math.sin(t*15)*smooth(t,1.6,2)*(1-smooth(t,2.5,2.8)):0
-    B.root.position.y-=.045*reach*(st.actW??1)
-    mix(B.root,'x',.24*reach);mix(B.chest,'x',.64*reach);mix(B.chest,'y',.29*deposit)
-    mix(B.head,'x',.25*reach);mix(B.head,'y',.34*deposit)
-    for(const k of ['L','R']){
-      const right=k==='R'
-      mix(B['th'+k],'x',-.68*reach);mix(B['sh'+k+'n'],'x',.92*reach)
-      mix(B['up'+k],'x',-.68*reach-(right?2.50:.25)*deposit)
-      mix(B['up'+k],'z',(right?.24:-.24)*reach+(right?.75:0)*deposit)
-      mix(B['fo'+k],'x',-.42*reach-(right?1.48:.3)*deposit+.17*tap)
-    }
-    return true
+    return false
   }
 }
-function carryBasket(B,st){
-  if(st.teaGuest){drinkTea(B,st);return}
-  const lift=(st.move||0)*(1-(st.actW||0))
-  // Occasionally hook a thumb under a strap while the other arm keeps swinging.
-  const grip=lift*THREE.MathUtils.smoothstep(Math.sin((st.t||0)*.63),.3,.82)
-  B.upL.rotation.x-=.46*grip
-  B.foL.rotation.x-=1.52*grip
+
+// ---- Life layer: planted feet, tools and sheaf in the hands, the basket set down to sit, and a face that follows
+// the work (looking down at the hands, a squint while reading the gauge or the grain).
+const _v=new THREE.Vector3(), _w=new THREE.Vector3(), _q=new THREE.Quaternion(), _q2=new THREE.Quaternion(), _e=new THREE.Euler()
+function orientInRoot(obj,root,x,y=0,z=0){
+  obj.parent.getWorldQuaternion(_q2).invert()
+  root.getWorldQuaternion(_q)
+  obj.quaternion.copy(_q2.multiply(_q).multiply(_q.setFromEuler(_e.set(x,y,z,'YXZ'))))
+}
+function orientInFrame(obj,frame,x,y=0,z=0){
+  obj.parent.getWorldQuaternion(_q2).invert()
+  frame.getWorldQuaternion(_q)
+  obj.quaternion.copy(_q2.multiply(_q).multiply(_q.setFromEuler(_e.set(x,y,z,'YXZ'))))
+}
+function farmerLife(sachi){
+  const S=sachi?skirt:farmer
+  return (B,st,dt,t,R_,mem)=>{
+    const W=st.actW??0
+    B.root.position.z=st.rootZ||0; st.rootZ=0
+    // Face: blink, and ease the gaze and squint the pose asked for.
+    const F=mem.face||(mem.face={mood:'happy',open:1,gx:0,gy:0,squint:0,blush:0,idle:0,lie:0,arc:0,blinkT:2})
+    st.life=F
+    F.blinkT-=dt; if(F.blinkT<0)F.blinkT=2.4+Math.random()*2.6
+    const ask=W>.3 && st.farmFace || {gx:0,gy:0,squint:0,mood:'happy'}; st.farmFace=null
+    F.open=F.blinkT<.12?0:1; F.mood=ask.mood
+    const k=Math.min(1,dt*6); F.gx+=(ask.gx-F.gx)*k; F.gy+=(ask.gy-F.gy)*k; F.squint+=(ask.squint-F.squint)*k
+    const hoe=mem.hoe||(mem.hoe=B.foR.getObjectByName('farm-hoe'))
+    const kama=mem.kama||(mem.kama=B.foR.getObjectByName('farm-kama'))
+    const sheaf=mem.sheaf||(mem.sheaf=B.foL.getObjectByName('farm-sheaf'))
+    const T=(st.farmTime||0)%7
+    if(hoe){
+      hoe.visible=st.act==='hoe' && W>.15
+      if(hoe.visible){
+        orientInRoot(hoe,B.root,Math.PI/2-(st.hoeE??-.38),-.30)
+        // The left hand takes the handle near its butt.
+        hoe.updateWorldMatrix(true,false); hoe.localToWorld(_v.set(0,HOE_BUTT+.014,0))
+        B.foL.updateWorldMatrix(true,false); B.foL.localToWorld(_w.copy(S.hdL).sub(S.elL))
+        reachHand(B,S,'L',_w.lerp(_v,ease(W,.15,.8)))
+      }
+    }
+    if(kama){
+      kama.visible=st.act==='harvest' && W>.3 && T<5.3
+      if(kama.visible)orientInRoot(kama,B.root,2.15,.25)
+    }
+    if(sheaf){
+      sheaf.visible=st.act==='harvest' && W>.3 && T>1.0 && T<4.6
+      if(sheaf.visible){
+        orientInRoot(sheaf,B.root,.10,0,.12)
+        const fly=ease(T,3.85,4.45), bk=mem.basket||(mem.basket=B.chest.getObjectByName('back-basket'))
+        sheaf.position.set(0,0,0)
+        if(fly>0 && bk){
+          bk.updateWorldMatrix(true,false); bk.localToWorld(_v.set(0,.060,0))
+          sheaf.parent.updateWorldMatrix(true,false); sheaf.parent.worldToLocal(_v)
+          sheaf.position.copy(_v).multiplyScalar(fly)
+        }
+      }
+    }
+    // The rice-year chores: reach the hands to the points the pose asked for, and hold what they hold there.
+    const props=mem.props||(mem.props={seedlings:B.foL.getObjectByName('farm-seedlings'),bale:B.foR.getObjectByName('farm-bale'),sheaf})
+    const want=W>.15 && st.farmProp, frame=B.root.parent
+    for(const [name,obj] of Object.entries(props)) if(obj && name!=='sheaf') obj.visible=!!(want && want.name===name) || (name==='bale' && !!st.holdBale)
+    if(props.sheaf && want && want.name==='sheaf') props.sheaf.visible=true
+    const carrying=!want && st.holdBale && (st.move||0)>.05
+    const asks=W>.15 && st.farmIK ? st.farmIK : carrying ? {L:[-.046,.15*S.shY/.267,.085,1],R:[.046,.15*S.shY/.267,.085,1]} : null
+    if(asks){
+      const k=carrying?1:ease(W,.15,.8)
+      for(const side of ['L','R']){
+        const a=asks[side]; if(!a || a[3]<=0) continue
+        B['fo'+side].updateWorldMatrix(true,false); B['fo'+side].localToWorld(_w.copy(S['hd'+side]).sub(S['el'+side]))
+        frame.updateWorldMatrix(true,false); frame.localToWorld(_v.set(a[0],a[1],a[2]))
+        reachHand(B,S,side,_w.lerp(_v,k*a[3]))
+      }
+      if(carrying){B.chest.rotation.x-=.08}
+    }
+    const hold=want || (carrying && {name:'bale',p:[0,.15*S.shY/.267,.085],e:[0,0,0]})
+    if(hold && props[hold.name] && !hold.p){props[hold.name].visible=true}
+    else if(hold && props[hold.name]){
+      const obj=props[hold.name]
+      obj.visible=true
+      obj.updateWorldMatrix(true,false)
+      frame.localToWorld(_v.set(...hold.p)); obj.parent.updateWorldMatrix(true,false); obj.parent.worldToLocal(_v); obj.position.copy(_v)
+      orientInFrame(obj,frame,...(hold.e||[0,0,0]))
+      obj.scale.setScalar(hold.s||1)
+    }else{
+      for(const obj of Object.values(props)) if(obj && obj!==sheaf){obj.position.set(0,0,0);obj.scale.setScalar(1)}
+    }
+    st.farmIK=null; st.farmProp=null
+    // Sitting (the hut bench, a tea break): the basket comes off and stands on the ground beside them.
+    const bk=mem.basket||(mem.basket=B.chest.getObjectByName('back-basket'))
+    const ropes=mem.ropes||(mem.ropes=B.chest.getObjectByName('basket-straps'))
+    if(bk){
+      if(!mem.home)mem.home={p:bk.position.clone(),q:bk.quaternion.clone()}
+      // worn only for the cut and the hanging in the game (st.basket, App.jsx); the studio leaves it on
+      const worn=st.basket!==false
+      bk.visible=worn
+      const down=worn && (st.teaGuest || ((st.act==='sit' || st.act==='eat') && W>.5))
+      if(ropes)ropes.visible=worn && !down
+      if(down){
+        const frame=B.root.parent
+        frame.updateWorldMatrix(true,false); frame.localToWorld(_v.set(sachi?.145:-.155,.086*bk.scale.y+.011,.085))
+        bk.parent.updateWorldMatrix(true,false); bk.parent.worldToLocal(_v); bk.position.copy(_v)
+        bk.parent.getWorldQuaternion(_q2).invert(); frame.getWorldQuaternion(_q)
+        bk.quaternion.copy(_q2.multiply(_q).multiply(_q.setFromEuler(_e.set(0,sachi?.5:-.4,0))))
+      }else if(mem.wasDown){bk.position.copy(mem.home.p);bk.quaternion.copy(mem.home.q)}
+      mem.wasDown=down
+    }
+    if(st.teaGuest){drinkTea(B,st);return}
+    if(st.cartGrips || st.holdBale) return // the cart's grips (or the bale) have the hands
+    const lift=(st.move||0)*(1-W)
+    // Walking, a thumb now and then hooks under a strap while the other arm keeps swinging.
+    const grip=lift*ease(Math.sin((st.t||0)*.63),.3,.82)
+    B.upL.rotation.x-=.46*grip
+    B.foL.rotation.x-=1.52*grip
+  }
 }
 export const TETSUO = {name:'Tetsuo',age:'adult',body:tBody,hair:{style:'chibi',c:hairColor},
   outfit:{type:'overalls',skin:'#dfa675',top:'#ad5038',bottom:'#405674',shoe:'#785136',shoeY:.047,
     flatTurnup:true,acc2:'#798aa0',sleeve:'short',bibW:.042,bibDrop:-.016,waistUp:.011,seams:true,backPockets:true},
-  ext:{life:carryBasket,act:farmerPose(false),HandR:FarmHand,Hair:TetsuoHair,Boot:WorkBoot,Coat:FarmerShirt,Sleeve:TetsuoSleeve,Face:TetsuoFeatures}}
-function PlanterHand({st}){return <><FarmHand st={st}/><GuestCup st={st}/></>}
+  ext:{life:farmerLife(false),act:farmerPose(false),HandR:FarmHand,HandL:FarmHandL,Hair:TetsuoHair,Boot:WorkBoot,Coat:FarmerShirt,Sleeve:TetsuoSleeve,Face:TetsuoFeatures}}
+function PlanterHand({st}){return <><FarmHand/><GuestCup st={st}/></>}
 export const SACHI = {name:'Sachi',age:'adult',body:sBody,hair:{style:'chibi',c:hairColor},scarf:mustard,
   outfit:{type:'shirt',skin:'#f2c6a1',top:'#738350',bottom:'#704832',bare:true,legHem:hem,shoe:'#714b37',shoeY:.031,sleeve:'short'},
-  ext:{life:carryBasket,act:farmerPose(true),HandR:PlanterHand,Hair:SachiHair,Face:SachiFace,Sleeve:SachiSleeve,Coat:FarmerBlouse,HipCloth:Apron,ring:.88,knot:[-.011,.003,.014,.80]}}
+  ext:{life:farmerLife(true),act:farmerPose(true),HandR:PlanterHand,HandL:FarmHandL,Hair:SachiHair,Face:SachiFace,Sleeve:SachiSleeve,Coat:FarmerBlouse,HipCloth:Apron,ring:.88,knot:[-.011,.003,.014,.80]}}
 export function Tetsuo(props) { return <Character cfg={TETSUO} res={100} {...props}/> }
 export function Sachi(props) { return <Character cfg={SACHI} res={100} {...props}/> }
