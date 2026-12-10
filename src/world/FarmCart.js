@@ -12,8 +12,11 @@ import {buildTrolley, tiltForGrip, TROLLEY} from './trolley.js'
 const straw='#dcc07c', strawDark='#b9974f', rope='#8a6a3c'
 export const cartMaterial=toon('#ffffff',{vertexColors:true})
 export const CART_PARKED=TROLLEY.parked
-export const CART_PUSH_HEIGHT=.26 // her grip on the push sticks: a little below the elbows, arms a touch bent
+export const CART_PUSH_HEIGHT=.24 // the push sticks' height: a little below the elbows, arms a touch bent
 export const CART_PUSH=tiltForGrip(CART_PUSH_HEIGHT)
+// Her hands rest on top of the push sticks (a stick is a .019 capsule, her hand about .016 across the knuckles), not
+// on their axis, where the stick swallowed them. Measured in the stick's frame, so it follows the tilt.
+export const CART_GRIP_ON_TOP=.031
 
 function tint(g,colour){
   g=g.index?g.toNonIndexed():g
@@ -44,9 +47,11 @@ export function buildCart(){
   const t=buildTrolley(load)
   t.root.rotation.y=Math.PI/2 // push sticks toward -z, the wheels ahead
   group.add(t.root)
+  const grips={L:new THREE.Object3D(),R:new THREE.Object3D()}
+  t.left.add(grips.L); t.right.add(grips.R)
+  grips.L.position.y=grips.R.position.y=CART_GRIP_ON_TOP
   let spin=0
-  return {group,bales,
-    grips:{L:t.left,R:t.right},
+  return {group,bales,grips,
     roll(d){spin+=d/TROLLEY.wheel;t.roll(spin)},
     pitch(a){t.tilt(a)},
     get pitched(){return t.tilted},

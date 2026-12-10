@@ -597,7 +597,9 @@ push sticks up (`TROLLEY.parked` .48); to push she brings the sticks down to her
 `tiltForGrip`), and the legs fold off the ground. On slopes the tilt follows the ground, so the sticks stay at her
 hands. Parking, she tips it back onto its legs with her hands still on the sticks, then lets go. Measured in the game
 over a whole push: hand-to-stick gap under .01 (it was .08 with the old low cart, whose bar sat .19 below her
-shoulders). Two bugs found on the way: the grips were swapped left/right (her arms crossed), and the passing-greeting
+shoulders). KT then saw her hands sunk into the sticks: the IK aimed the hand's centre at the stick's axis, inside the
+.019 capsule. Her grip targets now sit `CART_GRIP_ON_TOP` .031 above the axis in the stick's frame (the hand rests on
+top, fingers over), and the sticks come down to .24 instead of .26 so her arms keep the same bend. Two bugs found on the way: the grips were swapped left/right (her arms crossed), and the passing-greeting
 wave took her hands off the sticks (no wave now while pushing the cart or carrying a bale).
 The back baskets are worn only for the cut and the hanging: `takeBasket` at the hut's paddy-side wall before the first
 cut, `dropBasket` after the sheaves are hung (farmDays `withBasket`; App sets `st.basket`). The rest of the day they
