@@ -2,7 +2,7 @@
 
 Follow this checklist every time you add or move a world asset: a prop, house, tree, plant, rock, fence, stall,
 vehicle, zone piece or anything else that sits on the planet. Each step links to the doc or code that has the detail.
-`CLAUDE.md` / `AGENTS.md` hold the short version.
+`AGENTS.md` holds the short version (Claude Code loads it through `CLAUDE.md`).
 
 ## 1. Make it in the house style
 

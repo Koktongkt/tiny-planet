@@ -142,7 +142,8 @@ The startup gate fails when the entry chunk exceeds 200 KB gz (target 180; `star
 ## Rules for every change
 
 The standards for look, world assets, blockers, shadows, characters, performance and saves are indexed in
-[CLAUDE.md](CLAUDE.md) (the same text as [AGENTS.md](AGENTS.md), for Codex and other agents). New world assets follow
+[AGENTS.md](AGENTS.md), read by Codex and other agents (Claude Code loads it through [CLAUDE.md](CLAUDE.md), which only
+imports it). Add new rules to AGENTS.md. New world assets follow
 [docs/world-asset-framework.md](docs/world-asset-framework.md); taste calls go to KT.
 
 ## Code layout
