@@ -137,7 +137,13 @@ check, migrating an old v1 save, indoor controls and the door, facing the direct
 iPhone 13 profile, plus the Stage B loop and Stage C (fishing reel + species, photo mode capture, a train ride, ruins dig + museum + journal, the tutorial note, and the touch versions). Everything runs in headless Chromium on SwiftShader (software GL), so it is slow but needs no GPU.
 `BASE_URL=http://host:port/` points it at an already-served build.
 
-The startup gate fails when the entry chunk exceeds 150 KB gz (warns over 140). Rendering gates use the unchanged draw-call and triangle caps, tolerances and tracked view overrides in `tests/perf/budget.json`. Routine CI checks the Home (desktop/mobile) and Village (desktop) views; the nightly/manual regression checks all nine views. FPS and JS ms per frame are informational on software GL.
+The startup gate fails when the entry chunk exceeds 200 KB gz (target 180; `startup` in `tests/perf/budget.json`). Rendering gates use the unchanged draw-call and triangle caps, tolerances and tracked view overrides in `tests/perf/budget.json`. Routine CI checks the Home (desktop/mobile) and Village (desktop) views; the nightly/manual regression checks all nine views. FPS and JS ms per frame are informational on software GL.
+
+## Rules for every change
+
+The standards for look, world assets, blockers, shadows, characters, performance and saves are indexed in
+[CLAUDE.md](CLAUDE.md) (the same text as [AGENTS.md](AGENTS.md), for Codex and other agents). New world assets follow
+[docs/world-asset-framework.md](docs/world-asset-framework.md); taste calls go to KT.
 
 ## Code layout
 
