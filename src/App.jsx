@@ -1,4 +1,5 @@
-import {teaPlayerSeat,teaGuestSeat,teaTable} from './world/teaHouse.js'
+import {teaGuestSeat,teaTable,teaSeats,teaWait} from './world/teaHouse.js'
+import {TEA,TEA_SIP_DUR,guestStool,guestGone} from './world/teaSeats.js'
 import {teaHostAction} from './npc/teaHost.js'
 import { outsideKeeperRocks, keeperRockiness, summit as KEEPER_SUMMIT } from './world/keeperLayout.js'
 import { besideTrail as besideKeeperTrail } from './world/keeperTrail.js'
@@ -559,6 +560,18 @@ if (q.has('marketCheck')) window.__marketCheck = () => {
   }
   return checks
 }
+// A tea break (npc/routines.js teaBreak, teaSeat): go to whichever stool is free (world/teaSeats.js), or wait by the
+// table if the player and another guest have both.
+const TEA_STOPS = new WeakMap()
+function teaStop(key, pl, cur) {
+  if (!pl?.teaSeat) return pl
+  let v = TEA_STOPS.get(pl)
+  if (!v) { v = [...teaSeats.map(s => ({ ...pl, n: s.n, bench: s.bench })), { ...pl, n: teaWait, act: 'look', stage: 'look', bench: null, snap: false }]; TEA_STOPS.set(pl, v) }
+  const i = guestStool(key, false)
+  if (i >= 0 && cur && cur.angleTo(v[i].n) * R < .02) guestStool(key, true)
+  return v[i < 0 ? 2 : i]
+}
+const _pourAt = new THREE.Vector3()
 const NPC_SPEED = Math.max(1, +q.get('npcSpeed') || 1) // debug: villagers live this many times faster (to watch a long round)
 const _c0 = new THREE.Vector3(), _tw = new THREE.Vector3()
 const BREAK_SEAT = OLD_WORLD ? null : bench2Seat(0)
@@ -671,7 +684,8 @@ function Walker({ w, i }) {
       if (w.farmDay) st.basket = false // the back basket is only worn for the cut (farmDays withBasket)
       if ((w.farm || (w.teaVisit && visiting)) && Array.isArray(pe)) {
         if (pe!==L.farmPlan) { L.farmPlan=pe; L.stop=0; L.dwell=0 }
-        pl=pe[L.stop]
+        const stopAt = k => w.teaVisit ? teaStop(npc.key, pe[k], L.cur) : pe[k]
+        pl=stopAt(L.stop)
         if (L.cur && L.cur.angleTo(pl.n)*R<.02 && !talking && !greetHold) L.dwell+=dt
         if (w.farmDay) { // the rice year: the work they do moves the crop on, the bales and the cart
           const f = Math.min(1, L.dwell / pl.dur), wk = pl.work
@@ -689,9 +703,10 @@ function Walker({ w, i }) {
         if (L.dwell>=pl.dur) {
           if((w.farm || w.singleTeaBreak) && visiting && L.stop===pe.length-1)L.tripDay=G.s.day
           if(repairDue && pl.act==='repairScarecrow')L.repairDay=G.s.day
-          L.stop=(L.stop+1)%pe.length; L.dwell=0; pl=pe[L.stop]
+          L.stop=(L.stop+1)%pe.length; L.dwell=0; pl=stopAt(L.stop)
         }
       } else if (Array.isArray(pe)) { const tot = pe.reduce((s, x) => s + (x.dur || 20), 0); let u = (t + i * 5.3) % tot; for (const x of pe) { u -= (x.dur || 20); if (u < 0) { pl = x; break } } }
+      if (w.teaVisit && !pl.teaSeat) guestGone(npc.key)
       if (COOK_STOP && chibiCook(w)) pl = [pe].flat().find(x => x.stage === COOK_STOP) || pl // debug: ?cookStop=cook|tout|stroll holds that stop
       if (!L.cur) { L.cur = (visiting && w.homeRow ? w.homeRow : pl.n).clone().normalize(); L.curF.copy(pl.at).sub(L.cur) }
       if (L.cur.angleTo(pl.n)*R<.055) npc.visitHost=pl.host
@@ -768,12 +783,16 @@ function Walker({ w, i }) {
     if(w.teaHost && travelled<.0001){
       const customer=NPCS.find(o=>o.st?.teaGuest)
       const near=P.n && P.n.angleTo(n)*R < .65 && !HOME.inside && !HOME.alt
-      const seated=P.marketSeat?.n===teaPlayerSeat.n
+      const seated=TEA.player>=0
       const host=L.teaHost || (L.teaHost={})
-      act=teaHostAction(host,dt,near,!!customer,seated,talking)
+      // the player asked for tea (F at a stool): she pours it, then the player drinks (PST.teaSip below)
+      const ask=TEA.order?.stage==='asked'; if(ask){TEA.order.stage='pouring';TEA.order.after=host.pours||0}
+      act=teaHostAction(host,dt,near,!!customer,seated,talking,ask)
       st.teaTime=host.elapsed
       if(customer && act==='teaPour' && host.elapsed>=3)customer.st.teaServed=true
-      const target=act==='teaPour' ? teaTable : near ? P.n : customer?.n
+      const forPlayer=seated && TEA.order?.stage==='pouring' && (host.pours||0)>TEA.order.after // a pour begun after the ask, not one already under way
+      if(forPlayer && act==='teaPour' && host.elapsed>=3.4){TEA.order=null;TEA.sip={t:0}}
+      const target=act==='teaPour' ? (forPlayer ? _pourAt.copy(teaTable).lerp(teaSeats[TEA.player].n,.45) : teaTable) : near ? P.n : customer?.n
       if(target)fwd.copy(L.curF.lerp(L.face.copy(target).projectOnPlane(n).normalize(),Math.min(1,dt*6)))
     }
     fwd.addScaledVector(n, -fwd.dot(n)).normalize()
@@ -972,6 +991,12 @@ function Traveller() {
     tickAct(PST)
     if (P.moveTrolley && !HOME.inside && !HOME.alt) { PST.act='pushCart'; PST.ownAct=true; PST.actW=1 }
     if (P.marketSeat && !HOME.inside && !HOME.alt) { PST.act='sit'; PST.ownAct=true; PST.actW=1 }
+    // at the tea house: a cup poured by Shizuka, drunk sitting (art/chibi/acts.js 'sit' with st.teaSip)
+    // game time (dt), not the wall clock, so a slow frame never skips the sip
+    if (TEA.sip) TEA.sip.t += dt
+    if (TEA.sip && (!P.marketSeat || TEA.sip.t > TEA_SIP_DUR)) TEA.sip = null
+    if (TEA.order && (TEA.order.age = (TEA.order.age || 0) + dt) > 15) TEA.order = null // she never got to it (walking, a long chat)
+    PST.teaSip = TEA.sip ? TEA.sip.t : null
     PST.phase = P.phase; PST.move = P.move; PST.t = wind.time.value
     PST.stepK = HOME.alt ? undefined : P.stepK; PST.runK = HOME.alt ? undefined : P.runK // gait.js: stride from her real speed (the museum keeps the old walk)
     PST.carryYarn = HOME.inside && CAT.ball.held

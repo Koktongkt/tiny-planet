@@ -611,3 +611,23 @@ stand against the wall (RiceCrop). The studio leaves the basket on (`st.basket` 
 
 **Checked:** studio clips of every new act; in game the crop stages, the yard, midday planting and threshing, and the
 whole evening run (4 bales loaded, pushed to the square, parked, unloaded and handed over at the stalls).
+
+### The tea house stools and a cup of tea (KT: sit on either stool from close by, talk to Shizuka when facing her, villagers find a free stool, F to drink tea)
+
+- **Sitting.**
+  - Each stool offers "Sit" when she is within 0.42 of it and facing it (cos ≥ 0.3). When she faces Shizuka more than the stool, E is "Talk" instead (`World.jsx`, `seatPriority`).
+  - A stool a villager is sitting on is not offered. A stool a villager is only walking to can still be taken (`teaSeats.js playerMaySit`).
+  - World matches the player's stool by position, not by object identity.
+- **Guests.**
+  - A villager on a tea break (`teaSeat` stop in `routines.js`) asks `guestStool` for a stool each frame. They take the right one by default, switch to the other if she sat there first, and wait standing by the table (`teaWait`) if both are taken.
+  - Once seated, a guest keeps the stool. Checked in game: she took the scholar's stool and he walked round to the free one and sat down.
+- **Tea on F.**
+  - While seated, F ("Drink tea") puts in an order (`TEA.order`). Shizuka drops any greeting and pours toward her stool (`teaHost.js`: the order cuts in).
+  - Only a pour started *after* the order counts (`host.pours`), so one already under way for a guest does not finish it early.
+  - When she has poured, `TEA.sip` starts. `st.teaSip` (seconds) drives `acts.js teaSip`, and `teaCup.js` puts a yunomi in her right hand between 0.55 and 3.95 s.
+  - The order and sip clocks run on game `dt`, not the wall clock. The first version used `performance.now()`, and slow (headless) frames timed the order out before she could pour.
+- **The drink (4.6 s).**
+  - She reaches to the table, holds the cup in both hands at the chest, takes two sips at the lips with her head bowed and `calm` eyes, gives a contented breath, and sets it down.
+  - Getting the hands to the mouth needed the upper arms turned in (`up.y`: R -0.6·hold -0.9·sip, L +0.8·hold). Pitch and swing alone leave the cup beside the cheek. The values were fitted head-local, with the cup about 0.07 in front of the face: `SIP_R [-1.9,-0.8,-1.2]`, `SIP_L [-1.5,-0.6,-1.6]`, `HOLD_R/L [-1.1/-1.0,-0.5,-1.4]`.
+  - Studio: `?view=charstudio&act=sit&dur=9&teasip=2.0` (or `&teasip` alone loops it).
+- **Checks.** Unit tests: 606/607 pass. The one failure is the existing ground-geo build-time test, which also fails without these changes. `npm run build` passes.

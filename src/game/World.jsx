@@ -1,4 +1,6 @@
-import {teaPlayerSeat} from '../world/teaHouse.js'
+import {teaSeats} from '../world/teaHouse.js'
+import {TEA, playerMaySit, setPlayerStool, orderTea} from '../world/teaSeats.js'
+import {NPCS} from '../talk/state.js'
 import {hutSeats} from '../world/farmHut.js'
 import { benchSeat, bench2Seat, BENCH, BENCH2 } from '../npc/routines.js'
 import { OLD_WORLD } from '../world/flag.js'
@@ -247,8 +249,9 @@ const _sp = new THREE.Vector3(), _sa = new THREE.Vector3(), _sb = new THREE.Vect
 // ---------- the world + interaction loop ----------
 const wellPos = posOf(SLOTS.well.n)
 const marketSeats = [
-  { n: benchSeat(0), bench: BENCH.n, fwd: BENCH.fwd }, { n: bench2Seat(.17), bench: BENCH2.n, fwd: BENCH2.fwd }, ...(OLD_WORLD ? [] : [hutSeats[2], teaPlayerSeat])
-].map(seat => ({ ...seat, pos: posOf(seat.approach ?? seat.n) }))
+  { n: benchSeat(0), bench: BENCH.n, fwd: BENCH.fwd }, { n: bench2Seat(.17), bench: BENCH2.n, fwd: BENCH2.fwd }, ...(OLD_WORLD ? [] : [hutSeats[2], ...teaSeats.map((s, k) => ({ ...s, stool: k }))])
+].map(seat => ({ ...seat, pos: posOf(seat.stool != null ? seat.n : seat.approach ?? seat.n) })) // a tea stool's prompt sits on the stool itself
+const _host = new THREE.Vector3(), TEA_REACH = .42, TEA_FACING = .3
 export function GameWorld() {
   const L = LAYOUT, camera = useThree(s => s.camera)
   const refs = useRef({}), anim = useRef({}), [, force] = React.useReducer(x => x + 1, 0)
@@ -336,15 +339,23 @@ export function GameWorld() {
         }, distance, .85)
       }
     }
+    setPlayerStool(P.marketSeat ? teaSeats.findIndex(s => s.n.distanceToSquared(P.marketSeat.n) < 1e-12) : -1)
+    // Shizuka, for the tea stools: which way she faces decides between sitting down and talking to her
+    const host = NPCS.find(o => o.key === 'yukata lady'), hostCos = host?.obj?.visible ? facingCos(out => host.obj.getWorldPosition(out)) : null
     if (!inside) for (const [i,seat] of marketSeats.entries()) {
       const seated = P.marketSeat?.n === seat.n
-      const tea = seat.n === teaPlayerSeat.n
-      const reach = tea ? .65 : .34
-      const dist = tea ? Math.min(P.n.distanceTo(seat.n)*R, _pp.distanceTo(seat.pos)) : _pp.distanceTo(seat.pos)
+      const tea = seat.stool != null, at = atPlanet(seat.pos, tea ? .16 : .27)
+      // a tea stool: close by and turned toward it (not just anywhere round the parasol), and not taken by a guest
+      const reach = tea ? TEA_REACH : .34
+      const dist = tea ? P.n.distanceTo(seat.n)*R : _pp.distanceTo(seat.pos)
       if (!seated && (dist >= reach || P.marketSeat || P.h > .04 || window.__bike?.shown?.() || window.__scRide?.riding)) continue
+      const cos = tea && !seated ? facingCos(at) : null
+      if (tea && !seated && ((cos ?? 1) < TEA_FACING || !playerMaySit(seat.stool))) continue
       if (seated) cands.length = 0
-      consider({ kind:'ext', id:'square-seat-'+i+(seated?'-up':''), seatPriority:tea, icon:'leaf',
-        verb:seated?'Stand up':'Sit on', name:seated?'':seat.label ? seat.label : seat.approach?'the hut bench':'the market bench', at:atPlanet(seat.pos,.27),
+      // seated at the tea house, F asks Shizuka for tea: she pours, then she drinks it (App.jsx)
+      const alt = seated && tea && !TEA.order && !TEA.sip ? { verb: 'Drink tea', icon: 'teacup', act: () => orderTea() } : null
+      consider({ kind:'ext', id:'square-seat-'+i+(seated?'-up':'')+(alt?'-tea':''), seatPriority: tea && (seated || hostCos == null || cos >= hostCos), icon:'leaf', alt,
+        verb:seated?'Stand up':'Sit on', name:seated?'':seat.label ? seat.label : seat.approach?'the hut bench':'the market bench', at,
         act:() => seated ? leaveMarketSeat(P) : takeMarketSeat(P,seat)
       }, seated ? 0 : dist, reach)
       if (seated) break
@@ -446,4 +457,4 @@ export function teleport(P, where) {
   P.n.copy(n); const f = look.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize())
 }
 export { LAYOUT }
-window.__game = { get L() { return LAYOUT }, G }
+window.__game = { get L() { return LAYOUT }, get P() { return GAME.P }, G }
