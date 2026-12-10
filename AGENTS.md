@@ -1,8 +1,14 @@
-<!-- CLAUDE.md (Claude Code) and AGENTS.md (Codex and others) must stay identical: tests/unit/agent-docs.test.mjs. -->
 # Tiny Planet: rules for every session
 
 A cozy watercolour-toon tiny planet, every mesh made in code (Vite, React, React Three Fiber, three.js). These rules
 apply to every change. Each section links to the full doc; read it before working in that area.
+
+## Where these rules live
+
+This file is the only copy. Codex and other agents read `AGENTS.md`; Claude Code reads `CLAUDE.md`, which holds just
+one line, `@AGENTS.md`, to import this file. When you add or change a rule or a project note (including "remember
+this"), write it here in `AGENTS.md`. Never write to `CLAUDE.md`: `tests/unit/agent-docs.test.mjs` fails if it holds
+anything but the import. Notes for one person only belong in their own user memory, not in the repo.
 
 ## Taste calls go to KT
 
