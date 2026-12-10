@@ -68,7 +68,35 @@ test('villagers: Talk to bubble with Give a gift stacked above, one bubble at a 
   await page.addInitScript(() => { window.__snap = 1 })
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=talk')
   const tb = page.locator('.tk-bubble')
-  await expect(tb.getByRole('button', { name: /Talk to / })).toBeVisible({ timeout: 120_000 })
+  const talk = tb.getByRole('button', { name: /Talk to / })
+  // at=talk stands her on the square's chat marks. Grandpa only chats there for one beat of his
+  // day, then leaves. On a slow boot she is alone at the well ("Lower the bucket") and .tk-bubble
+  // stays empty. Step beside a villager who has actually loaded, then assert the same bubble.
+  await page.waitForFunction(() => (window.__npcs || []).some(c => c.ready && c.obj && c.obj.visible && c.n), null, { timeout: 120_000 })
+  const standBy = (i) => page.evaluate((i) => {
+    const npcs = (window.__npcs || []).filter(c => c.ready && c.obj && c.obj.visible && c.n && c.st?.act !== 'sit' && c.st?.act !== 'nap')
+    const c = (npcs.length ? npcs : (window.__npcs || []).filter(n => n.ready && n.n))[i]
+    if (!c) return null
+    const up = c.n.clone().normalize()
+    const V = c.n.constructor
+    let side = new V().crossVectors(new V(0, 1, 0), up)
+    if (side.lengthSq() < 1e-8) side.crossVectors(new V(1, 0, 0), up)
+    side.normalize()
+    const P = window.__player
+    P.n.copy(up).addScaledVector(side, 0.03).normalize()
+    P.target = null
+    const f = up.clone().sub(P.n)
+    P.fwd.copy(f.addScaledVector(P.n, -f.dot(P.n)).normalize())
+    window.__snap = 1
+    return c.key
+  }, i)
+  let beside = null
+  for (let i = 0; i < 6 && !beside; i++) {
+    const key = await standBy(i)
+    if (!key) break
+    beside = await talk.waitFor({ state: 'visible', timeout: 12_000 }).then(() => key).catch(() => null)
+  }
+  await expect(talk).toBeVisible({ timeout: 120_000 })
   await page.waitForFunction(() => !!window.__sb, null, { timeout: 40_000 })
   await expect(tb).toContainText('Give a gift', { timeout: 20_000 })
   const name = await page.evaluate(() => document.querySelector('.tk-bubble .tp-bubble b')?.textContent || '')

@@ -114,10 +114,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { project: desktop, shard: 1, total: 4 }
-          - { project: desktop, shard: 2, total: 4 }
-          - { project: desktop, shard: 3, total: 4 }
-          - { project: desktop, shard: 4, total: 4 }
+          # 8 desktop shards. With 4, shard 2/4 ran ~73 min on 3 Dec (job limit is 90).
+          # Playwright weights 28 desktop tests into shards of 4 or 3, all non-empty.
+          - { project: desktop, shard: 1, total: 8 }
+          - { project: desktop, shard: 2, total: 8 }
+          - { project: desktop, shard: 3, total: 8 }
+          - { project: desktop, shard: 4, total: 8 }
+          - { project: desktop, shard: 5, total: 8 }
+          - { project: desktop, shard: 6, total: 8 }
+          - { project: desktop, shard: 7, total: 8 }
+          - { project: desktop, shard: 8, total: 8 }
           - { project: mobile, shard: 1, total: 2 }
           - { project: mobile, shard: 2, total: 2 }
     steps:
