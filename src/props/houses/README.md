@@ -14,10 +14,11 @@ so **3 draw calls**. The budget is about 10–12k triangles per house today, and
 | `aframe-sage-laundry` | Low sage eaves, a square chimney, roof-mounted laundry, a coral door and a wall planter. |
 | `aframe-grey-birdhouse` | Warm grey shingles, golden walls, a blue door and a hanging birdhouse. |
 
-These are **pure draft assets**. Nothing places them in the game. `src/App.jsx` does not import
-them, `src/props/index.js` does not either, and there is no world placement, collider, chimney smoke or
-zone view. The shipped build never downloads the art. Review one in the dev studio (not a production
-build input).
+The village places them: `CATALOG_HOUSES` in `src/world/village.js` picks a style for each house spot, and the market
+square's house slots name theirs (`style` in `SLOTS`, `src/world/square.js`). `src/world/Square.jsx` builds them
+(`buildHouse(style, { scale: HOME_S })`) and their chimney smoke (`houseChimneyTop`); the rice farm builds the mill
+house. Each placed house is a blocker (`docs/blocking-framework.md`). Review a style alone in the dev studio before
+placing it.
 
 ## Add a house style (no new geometry code)
 
@@ -32,8 +33,7 @@ build input).
    - `extras` takes any of `urn`, `bushes`, `flowers`, `lantern`, `chest`, `laundry`, `barrel`, `dormer` and
      `weathervane`. Window flower boxes are `box: true` on a window.
 3. Review it alone at `/propstudio.html?id=house-<id>&her=0&spin=0&yaw=-0.6`. Add `&view=door` for a door close-up.
-   `houseRadius(id)` and `houseChimneyTop(id)` in `styles.js` are footprint data for a later placement pass.
-   They are not read by the game.
+   `houseRadius(id)` and `houseChimneyTop(id)` in `styles.js` are its footprint and chimney data.
 
 You can also skip the registry for a one-off: `buildHouse({ ...HOUSE_STYLES['teal-flowerbox'], id: 'my-house', colors: { roof: '#4b4f8a' } }, { position, rotation, scale })`.
 

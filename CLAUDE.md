@@ -1,14 +1,72 @@
-<!-- Same rules as AGENTS.md (Codex reads that one, Claude Code reads this one): keep the two in step. -->
+<!-- CLAUDE.md (Claude Code) and AGENTS.md (Codex and others) must stay identical: tests/unit/agent-docs.test.mjs. -->
 # Tiny Planet: rules for every session
+
+A cozy watercolour-toon tiny planet, every mesh made in code (Vite, React, React Three Fiber, three.js). These rules
+apply to every change. Each section links to the full doc; read it before working in that area.
+
+## Taste calls go to KT
+
+Anything about the look, colour, shape, motion or feel: show KT side-by-side images (reference or previous, then
+new). Where it's a matter of taste, offer a small ladder of equal steps. Commit only what KT picks, and record the
+outcome in the area's doc. Don't start a new character until KT asks.
+
+## Look
+
+Full rules: `ART_DIRECTION.md`.
+- 3-step toon shading with the shared materials (`MAT`, `RAMP` in `src/props/kit.js`), warm brown ink outlines
+  `#4a3a35` (never black), the pastel palette in `ART_DIRECTION.md`. Soft, round and handmade.
+- Everything is first-party and made in code: no third-party models, textures, icons or sounds (`ASSETS.md`).
+
+## World assets (props, houses, trees, plants, zone pieces)
+
+Full checklist: `docs/world-asset-framework.md`.
+- Build with the prop kit or the existing families (houses as data in `src/props/houses/styles.js`, the vegetation
+  and tree kits). Review alone in `/propstudio.html?id=<prop>` first.
+- Sizes are in world units (`R = 10.4`, angle = units / R). Place with `dir`, `around` and `place` / `<Surface>`.
+- Don't add, remove or move calls to the shared `rnd()`: it shifts every later placement. A new scatter gets its
+  own seed.
+- Keep off the path, water, bridges, gathering spots, villager spots, walk lines and her yard.
 
 ## Nothing walks through anything solid
 
-Before you add or move any world asset, villager spot, routine, pace line, walk, interaction or animal, read
-`docs/blocking-framework.md` and follow it. In short:
+Full rules: `docs/blocking-framework.md`.
+- Every solid outdoor thing is in the one blocker list (`src/world/blockers.js`, `addBlockers` in `src/App.jsx`),
+  registered in the same change that places it. No private collider lists.
+- Villagers and outdoor animals move with `navRoute` + `pushOut`; their spots and walk lines stand clear of
+  blockers. Only blockers marked `usable` (and listed in `ALLOWED_USES`, `tests/smoke/footprints.spec.js`) may hold
+  a spot.
+- After routine or layout changes, run `npm run audit:footprints` (with `npm run dev` running) and report the result.
 
-- Every solid outdoor thing is registered in the one blocker list (`src/world/blockers.js`, `addBlockers` in
-  `src/App.jsx`) in the same change that places it. No private collider lists.
-- Villagers and outdoor animals move with `navRoute` + `pushOut`; their spots and walk lines stand clear of blockers.
-  Only blockers marked `usable` (and listed in `ALLOWED_USES`, `tests/smoke/footprints.spec.js`) may hold a spot.
-- Prove it: `tests/smoke/footprints.spec.js` must pass, and after routine or layout changes run
-  `npm run audit:footprints` (with `npm run dev` running) and report its result.
+## Shadows and light
+
+Full rules: `docs/outdoor-lighting.md`.
+- Outdoor pieces go under `<OutdoorScenery>` (solid meshes receive shadows, bigger ones cast). Instanced sets opt in
+  with `shadows` only for trees and important silhouettes. Keep grass, outline hulls, particles and glows out of the
+  shadow pass.
+- No new lights: night glow and lamp pools are decals or emissive materials. Swaying things use the shared wind
+  (`wind.time`, `windify`); plants and trees follow the season hooks.
+
+## Characters
+
+Use the `chibi-character` skill (`.claude/skills/chibi-character/SKILL.md`): her build is the locked template, about
+22 draw calls per character, and motion follows `docs/characters/chibi-animation-guide.md`.
+
+## Performance
+
+- The startup chunk stays at or under 180 KB gz (CI fails over 200). New systems load lazily (`React.lazy`,
+  `import()`, idle slots in `src/boot.js`).
+- Draw-call and triangle caps per view are in `tests/perf/budget.json`. Don't grow the `overrides`; raising a cap
+  needs the owner's OK and a dated note there.
+- Instance repeated things, cull far ones, and don't allocate in per-frame code.
+
+## Saves
+
+Change the save format only by bumping `SAVE_VERSION` and adding one migration step in `src/save/schema.js`, with a
+unit test. Old saves must still load.
+
+## Checks before you finish
+
+`npm run lint`, `npm run test:unit`, `npm run build`, `npm run perf:budget -- --startup-only`, and the smoke tests
+for what you touched (`npm run test:smoke -- --grep @quick` at least). See `docs/ci-architecture.md` for what CI runs.
+Look at the change in the game (`?out&at=<place>`, `?t=day|dusk|night`, `?view=orbit`, touch with `?touch=1`).
+Update the docs your change touches, in the same change.

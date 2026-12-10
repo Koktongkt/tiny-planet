@@ -46,7 +46,7 @@ Design: [`docs/superpowers/specs/2026-11-25-ground-water-look-design.md`](docs/s
 - **Water** (`src/world/waterLook.js`): turquoise shallows `#86e2dc` to deep blue `#2f8fd0` by distance from shore, slow round ripple rings on still water, white flow marks on the river, lily pads with pink flowers on the lake; warm at dusk, deep blue at night.
 
 ## Lighting by time of day
-The day cycles on its own: one full day every 3 minutes. Phase φ=0 is noon and φ=π is midnight. In walk view the sun moves across the traveller's own local sky. In planet view it moves across the visible face. `?t=day|dusk|night`, `?phase=` and `window.__setPhase()` freeze the clock for screenshots.
+The day cycles on its own: one full in-game day every real hour (`DAY_SEC` in `src/time/clock.js`; `?daylen=<sec>` to change it). Phase φ=0 is noon and φ=π is midnight. In walk view the sun moves across the traveller's own local sky. In planet view it moves across the visible face. `?t=day|dusk|night`, `?phase=` and `window.__setPhase()` freeze the clock for screenshots.
 - **Day:** high warm-white sun, cream horizon, blue sky, soft cool fill.
 - **Dusk:** low apricot sun, rose and lavender gradient, long warm bands; windows begin to glow.
 - **Night:** moon-blue fill, ink sky with twinkling stars; lamps and windows blaze warm, and fireflies drift and bloom.
@@ -64,7 +64,7 @@ The day cycles on its own: one full day every 3 minutes. Phase φ=0 is noon and 
 ## The traveller (playable)
 - A small kid traveller: a round head with dot eyes and rosy cheeks, a wide straw hat with a red band, a blue tunic, a satchel, and a red **three-segment cape** made of damped springs. The cape trails back with speed, lifts as the traveller falls, and flutters in the wind.
 - **Walk animation:** body bob and forward lean, swinging arms and legs.
-- **Movement:** gravity pulls toward the planet centre, and Space jumps. Cylinder colliders on houses, windmills and trees push the traveller back out.
+- **Movement:** gravity pulls toward the planet centre, and Space jumps. Solid things (houses, windmills, trees, stalls, rocks...) push the traveller back out; they are the shared blocker list that villagers and animals use too (`docs/blocking-framework.md`).
 - **Camera:** a third-person follow camera behind and above the traveller, aligned to the local surface "up", so the horizon always curves away.
 - **Planet view** (V, or `?view=orbit`): drag to spin with inertia.
 

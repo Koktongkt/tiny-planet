@@ -1,0 +1,81 @@
+# World asset framework: adding something to the planet
+
+Follow this checklist every time you add or move a world asset: a prop, house, tree, plant, rock, fence, stall,
+vehicle, zone piece or anything else that sits on the planet. Each step links to the doc or code that has the detail.
+`CLAUDE.md` / `AGENTS.md` hold the short version.
+
+## 1. Make it in the house style
+
+- **Made in code, first-party.** No third-party models, textures, icons or sounds (`ASSETS.md`). If you add a
+  font or a supplied file, record it and its licence in `ASSETS.md`.
+- **Use the prop kit.** Build props with `src/props/kit.js` (`defineProp`, `Builder`, the shared `MAT` toon
+  material and `RAMP`, `mkOutline` / `OUTLINE` for the ink hull, `SHADOW` for a contact shadow) so they share the
+  3-step toon ramp, the creamy top sheen and the warm brown ink (`#4a3a35`, never black). Don't make new materials
+  per prop; copies share geometry and materials.
+- **Palette.** Colours come from `ART_DIRECTION.md` (and `PAL` in the kit). Warm, pastel, soft and round.
+- **Use the existing families.** Houses are data in `src/props/houses/styles.js` (`buildHouse`). Plants come from
+  the vegetation kit (`src/art/vegetation/`), trees from the tree family (`src/art/trees/`). Add a style or a recipe
+  before you write new geometry.
+- **Review it alone first.** Use `/propstudio.html?id=<prop>` next to her, `/vegstudio.html` for plants, and the
+  other studios at the repo root.
+
+## 2. Place it on the planet
+
+- **World units.** The planet radius is `R = 10.4`. Sizes, offsets and clearances are in world units; convert to
+  an angle with `/ R`. Old sizes tuned at R=5 use `K = 5 / R`. Props built in room units are placed at `HOME_S`
+  (1.25).
+- **Use the placement helpers:** `dir(lat, lon)`, `around(centre, angle, bearing)`, `place(n, lift, spin)` /
+  `<Surface>` (`src/world.js`, `src/common.jsx`); in the market, `studioSpot` / `slotPoint` (`src/world/square.js`).
+- **Don't reshuffle the seed.** Much of the world draws from one shared `rnd()` in module order (`src/world.js`;
+  see the note in `src/npc/routines.js`). Adding, removing or moving a `rnd()` call shifts every later placement.
+  Give a new scatter its own seed, as the tree and vegetation layers do.
+- **Keep the clear places clear.** Keep it off the path loop, bridges, rivers and the sea, gathering spots,
+  villager spots and walk lines, her yard, the market's open ring and the open plots. Use the same tests the other
+  layers use (`busy`, `spotBlocked`, `underWater`, `onBridge`, `outsideMarket` in `src/App.jsx`). Region data is
+  in `src/world/regions.js`.
+
+## 3. Make it solid
+
+- **Register its blocker in the same change** (`docs/blocking-framework.md`): `addBlockers(kind, list)` with a
+  circle or a box sized to its footprint at foot height. If people are meant to stand in it (a seat, a deck, a
+  dock), mark it `usable` and list the reason in `ALLOWED_USES`.
+- Then run `tests/smoke/footprints.spec.js`. If any villager spot, walk or pace line now crosses it, fix the
+  layout, not the blocker.
+
+## 4. Light, shadows, wind and seasons
+
+- **Shadows** (`docs/outdoor-lighting.md`): put outdoor pieces under `<OutdoorScenery>`. It sets solid meshes to
+  receive shadows, and pieces bigger than about 0.12 units to cast them (`src/world/outdoorLight.js`). Instanced
+  sets opt in with the `shadows` prop on `<Instanced>`, for trees and other important silhouettes only. Keep grass
+  blades, outline hulls, particles and glows out of the shadow pass. Painted unlit surfaces (paving) use a shadow
+  receiver. Big faceted rock that crawls with light can use `userData.castOnly` or `pinSunlight`.
+- **No extra lights.** Night glow, window spill and lamp pools are decals or emissive materials, not new lights.
+- **Wind:** anything that sways uses the shared wind (`wind.time`, `windify`), and its outline sways with it.
+  Crowns and leaves move; trunks and bark don't.
+- **Seasons and weather:** plants and trees follow the season hooks (`src/systems/weather.js`, the vegetation and
+  tree READMEs): wildflowers fold in winter, grass tints, sakura blooms in spring and maple reddens in autumn. Check
+  rain too.
+
+## 5. Stay inside the budget
+
+- **Startup:** the entry chunk stays at or under 180 KB gz (CI fails over 200). Load new systems and art lazily
+  (`React.lazy` / `import()`, idle slots in `src/boot.js`). Check with `npm run perf:budget -- --startup-only`.
+- **Per asset:** a house is 3 draw calls and at most 15k triangles (tested). A plant type is 2 draws (1 far). A
+  character is about 22 draws. Bake static props into one mesh, one outline and one shadow.
+- **Per view:** draw-call and triangle caps are in `tests/perf/budget.json`. Some views are over their caps on
+  purpose (the `overrides`), with notes saying why. Don't let them grow; raising a cap needs the owner's OK and a
+  dated note there.
+- **Repeat, cull, don't allocate.** Repeated things are instanced (`<Instanced>`, with LOD tiers and horizon
+  clusters). Zone pieces are distance-culled (`<Cull>`). No allocations in per-frame code: reuse scratch vectors and
+  cached colours.
+
+## 6. Check it and get sign-off
+
+- Look at it in the game: `?out&at=<place>` (village, home, forest, lake...), `?t=day|dusk|night` or
+  `?phase=<rad>`, `?view=orbit`, and on touch (`?touch=1`, a phone viewport).
+- Run `npm run lint`, `npm run test:unit`, `npm run build`, `npm run perf:budget -- --startup-only` and the smoke
+  test `npm run test:smoke -- --grep @quick`.
+- **Taste calls go to KT.** For anything about the look, colour, shape or motion, show KT side-by-side images
+  (reference or previous, then new). Where it's a matter of taste, offer a small ladder of options. Commit only what
+  KT picks.
+- Update the docs it touches (`ART_DIRECTION.md`, the area's README) in the same change.
