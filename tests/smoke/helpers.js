@@ -38,6 +38,72 @@ export async function holdFrames(page, keys, frames, maxMs = 150_000) {
   await page.waitForFunction((n) => (window.__fs?.length || 0) >= n, frames, { timeout: maxMs, polling: 250 }).catch(() => {})
   for (const k of [...keys].reverse()) await page.keyboard.up(k)
 }
+// Pets clamp each frame to 0.05 s (Dog.jsx's useFrame, follow.js, motor.js, gait.js). On SwiftShader
+// (~0.2–0.3 fps) a 30–90 s wall-clock wait is only ~0.5–1.4 s of game time, so a motion the logic
+// already got right never shows up. Read `pred` immediately and then once per rendered frame, and
+// return on the frame it becomes true. `frames` is that budget (frames × 0.05 s of game time).
+// `maxMs` is only a hang cap for a renderer that stops painting. It defaults to 8 s per frame
+// (slower than CI) and at least 3 min, so a slow paint can still spend the whole frame budget.
+// An async predicate runs in the test process so it can use Node helpers; every other function
+// runs in the page, like waitForFunction.
+export async function waitFrames(page, pred, frames, maxMs = Math.max(180_000, frames * 8_000)) {
+  if (pred.constructor?.name === 'AsyncFunction') {
+    await waitFramesInNode(page, pred, frames, maxMs)
+    return
+  }
+  await page.evaluate(() => { window.__smokeFrames = { n: 0 } })
+  const fn = new Function('bound', [
+    'const w = window.__smokeFrames',
+    'if (!w) return "throw:frame clock missing"',
+    'let ok = false',
+    'try { ok = !!(',
+    pred.toString(),
+    ')() } catch (e) { return "throw:" + (e && e.message ? e.message : e) }',
+    'if (ok) return "ok"',
+    'w.n += 1',
+    'if (w.n >= bound.frames) return "frames"',
+    'return false',
+  ].join('\n'))
+  let handle
+  try {
+    handle = await page.waitForFunction(fn, { frames }, { timeout: maxMs, polling: 'raf' })
+  } catch (e) {
+    const timedOut = /Timeout/i.test(e && e.message || '')
+    if (!timedOut) throw e
+    const seen = await page.evaluate(() => window.__smokeFrames?.n || 0).catch(() => 0)
+    const why = seen > 1
+      ? `waitFrames: condition still false after ${maxMs} ms (${seen} frames)`
+      : `waitFrames: no animation frame within ${maxMs} ms`
+    throw new Error(why, { cause: e })
+  }
+  try {
+    const result = await handle.jsonValue()
+    if (typeof result === 'string' && result.startsWith('throw:')) throw new Error(`waitFrames: ${result.slice(6)}`)
+    const why = result === 'frames'
+      ? `waitFrames: condition still false after ${frames} rendered frames`
+      : `waitFrames: ${result}`
+    expect(result, why).toBe('ok')
+  } finally {
+    await handle.dispose()
+  }
+}
+async function waitFramesInNode(page, pred, frames, maxMs) {
+  const t0 = Date.now()
+  for (let seen = 0; seen < frames; seen++) {
+    if (await pred()) return
+    const left = maxMs - (Date.now() - t0)
+    if (left <= 0) throw new Error(`waitFrames: condition still false after ${maxMs} ms (${seen + 1} checks)`)
+    if (seen + 1 >= frames) break
+    let timer
+    try {
+      await Promise.race([
+        page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => resolve(true)) })),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`waitFrames: no animation frame within ${maxMs} ms`)), left) }),
+      ])
+    } finally { clearTimeout(timer) }
+  }
+  throw new Error(`waitFrames: condition still false after ${frames} rendered frames`)
+}
 export async function facingStats(page, skip = 20) {
   const arr = await page.evaluate(() => { window.__fsI++; return window.__fs })
   // skip the turn-in (20 frames = 1 s of game time)

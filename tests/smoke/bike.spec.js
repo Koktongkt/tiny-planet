@@ -1,12 +1,13 @@
 // The Village Pet Bike loads lazily: nothing of it (bike chunk, GLTFLoader chunk, GLB) is fetched until she rides,
 // then it mounts as Studio's GLB (2 draw calls: toon body + skinned ink hull) and she takes the ride pose.
 import { test, expect } from '@playwright/test'
-import { watchErrors, boot } from './helpers.js'
+import { watchErrors, boot, waitFrames } from './helpers.js'
 
 const bikeFiles = (page) => page.evaluate(() => performance.getEntriesByType('resource').map(e => e.name.split('/').pop()).filter(n => /^(mesh|vendor-gltf)-[\w-]+\.js$|^bicycle-[\w-]+\.glb$/.test(n)))
 
 test('bike: lazy GLB, mounts on R, ride pose, hop off', async ({ page }) => {
-  test.setTimeout(300_000)
+  // Boot can use the 200 s ceiling. The hop is 0.42 s of game time, many wall-clock seconds at ~0.2 fps.
+  test.setTimeout(720_000)
   const w = watchErrors(page)
   await boot(page, '?enter&nosave&t=day&out&at=village&give=bike')
   await page.waitForFunction(() => window.__bike, null, { timeout: 60_000 })
@@ -18,17 +19,19 @@ test('bike: lazy GLB, mounts on R, ride pose, hop off', async ({ page }) => {
   expect(files.some(n => n.startsWith('vendor-gltf-'))).toBe(true)
   const b = await page.evaluate(() => { const k = window.__bikeArt.bike; let ink = 0; window.__scene.traverse(o => { if (o.name === 'bike_ink' && o.isSkinnedMesh) ink++ }); return { calls: k.calls, ink, seat: !!k.empties.seat, pet: !!k.empties.pet_seat } })
   expect(b).toEqual({ calls: 2, ink: 1, seat: true, pet: true })
-  // the dog sits on the crate floor (pet_seat), not trotting alongside
-  await page.waitForFunction(() => {
+  // the dog sits on the crate floor (pet_seat), not trotting alongside. 30 frames = 1.5 s of game time;
+  // he is placed on the seat on the next dog frame once the GLB empty exists.
+  await waitFrames(page, () => {
     const d = window.__dog, seat = window.__bikeArt?.bike?.empties?.pet_seat
     if (!d?.onBike || d.state !== 'onBike' || !d.obj || !seat || d.speed !== 0) return false
     d.obj.updateWorldMatrix(true, false); seat.updateWorldMatrix(true, false)
     const e = d.obj.matrixWorld.elements, s = seat.matrixWorld.elements
     return Math.hypot(e[12] - s[12], e[13] - s[13], e[14] - s[14]) < 0.05
-  }, null, { timeout: 30_000, polling: 250 })
+  }, 30)
   await page.keyboard.press('r')
-  // she is standing still, so he sits beside her once the hop finishes (that is the normal follow brain)
-  await page.waitForFunction(() => {
+  // she is standing still, so he sits beside her once the hop finishes (that is the normal follow brain).
+  // The hop is 0.42 s (HOP_S), 9 frames at the 0.05 s clamp; 40 frames leaves room for him to land.
+  await waitFrames(page, () => {
     const d = window.__dog, seat = window.__bikeArt?.bike?.empties?.pet_seat
     if (!d?.obj || !seat || window.__bike.shown() || d.onBike || d.hop > 0) return false
     if (d.state === 'onBike' || d.state === 'hopOff') return false
@@ -38,6 +41,6 @@ test('bike: lazy GLB, mounts on R, ride pose, hop off', async ({ page }) => {
     const nearHer = Math.hypot(e[12] - p[12], e[13] - p[13], e[14] - p[14])
     const offSeat = Math.hypot(e[12] - s[12], e[13] - s[13], e[14] - s[14])
     return nearHer < 0.85 && offSeat > 0.05
-  }, null, { timeout: 30_000, polling: 250 })
+  }, 40)
   w.check()
 })
