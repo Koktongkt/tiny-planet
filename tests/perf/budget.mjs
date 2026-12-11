@@ -1,10 +1,12 @@
 // Perf budget gate. node tests/perf/budget.mjs [baseURL] [--only desktop|mobile] [--view NAME] [--startup-only]
 // 1) startup chunk (dist/assets/index-*.js, gzip): warn above targetKB, fail above failKB.
-// 2) draw calls / triangles per key view with the follow camera snapped (window.__snap), median over ~4 s,
-//    against tests/perf/budget.json caps (+ tolerance for SwiftShader run-to-run drift). FPS / JS ms are reported only.
+// 2) draw calls / triangles per key view with the follow camera snapped (window.__snap), median of 5 rendered
+//    frames (90s safety timeout), against tests/perf/budget.json caps (+ tolerance for SwiftShader run-to-run drift).
+//    FPS / JS ms are reported only.
 // Writes perf-report.json and perf-report.md (CI uploads them / posts the table to the job summary).
 import fs from 'node:fs'; import zlib from 'node:zlib'; import path from 'node:path'
 import { chromium, devices } from 'playwright'
+import { FRAME_COUNT, FRAME_TIMEOUT_MS, installFrameProbe, summarizeFrames } from './frame-sample.mjs'
 const B = JSON.parse(fs.readFileSync(new URL('./budget.json', import.meta.url)))
 const args = process.argv.slice(2), base = args.find(a => /^https?:/.test(a)) || 'http://localhost:4173/'
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null
@@ -63,16 +65,23 @@ for (const dev of ['desktop', 'mobile']) {
         return flat(0) && flat(1)
       }, null, { timeout: 180_000, polling: 1000 }).then(() => true, () => false)
       if (!settled) warns.push(`${dev}.${v}: scene did not settle in 180 s (ground ${await p.evaluate(() => !!window.__groundReady)}, shore ${await p.evaluate(() => !!window.__shoreReady)}); measured as is`)
-      await p.evaluate(() => { window.__cb.length = 0; window.__cs = []; window.__ts = []; const g = () => { window.__cs.push(window.__calls); window.__ts.push(window.__tris); requestAnimationFrame(g) }; requestAnimationFrame(g) })
-      const t0 = Date.now(); await p.waitForTimeout(4000)
-      m = await p.evaluate(() => ({ cs: window.__cs.filter(x => x != null), ts: window.__ts.filter(x => x != null), cb: window.__cb }))
-      m.sec = (Date.now() - t0) / 1000
+      // Five rendered frames, not a 4s wall clock. At ~0.2 fps that window is one frame, so one spike fails the job.
+      await p.evaluate(installFrameProbe, FRAME_COUNT)
+      const ready = await p.waitForFunction(n => window.__samples && window.__samples.length >= n, FRAME_COUNT, { timeout: FRAME_TIMEOUT_MS, polling: 200 }).then(() => true, () => false)
+      const samples = await p.evaluate(() => (window.__samples || []).map(s => ({ calls: s.calls, tris: s.tris, js: s.js, t: s.t })))
+      m = { samples, ready }
     } catch (e) { errs.push('measure: ' + e.message.split('\n')[0]) }
     await ctx.close()
     const key = `${dev}.${v}`
-    if (!m || !m.cs.length) { fails.push(`${key}: no frames (${errs.join('; ')})`); rows.push(`| ${key} | no frames | | FAIL |`); continue }
-    const med = (a) => { a = a.slice().sort((x, y) => x - y); return a[a.length >> 1] }
-    const calls = med(m.cs), tris = med(m.ts), js = m.cb.reduce((a, b) => a + b, 0) / Math.max(1, m.cb.length), fps = m.cs.length / m.sec
+    const stats = m && summarizeFrames(m.samples, FRAME_COUNT)
+    if (!stats) {
+      const n = m && m.samples ? m.samples.length : 0
+      const why = [m && m.ready === false ? `timed out after ${FRAME_TIMEOUT_MS / 1000}s` : '', errs.join('; ')].filter(Boolean).join('; ') || 'no frames'
+      fails.push(`${key}: ${n}/${FRAME_COUNT} rendered frames (${why})`)
+      rows.push(`| ${key} | ${n}/${FRAME_COUNT} frames | | FAIL |`)
+      continue
+    }
+    const { calls, tris, jsMs: js, fps } = stats
     const cap = { ...B.caps[dev][v === 'orbit' ? 'orbit' : 'walk'], ...(B.overrides[key] || {}) }
     const lim = { calls: Math.floor(cap.calls * (1 + B.tolerance.calls)), tris: Math.floor(cap.tris * (1 + B.tolerance.tris)) }
     const bad = []
