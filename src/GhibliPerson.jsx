@@ -796,8 +796,8 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     </React.Fragment> })}
     {createPortal(<Merge>
       {X.Coat && <X.Coat />}
-      {cfg.scarf && <><M geo={G.scarfRing} mat={cel(cfg.scarf)} position={[0, S.neckY + 0.01 - chestY, 0.004 + 0.02 * S.hc]} rotation={[0.12, 0, 0]} scale={X.ring ?? 1} />
-        <group position={[X.knot?.[0] ?? 0.012, S.neckY + 0.008 - chestY + (X.knot?.[1] ?? 0), 0.036 + 0.02 * S.hc + (X.knot?.[2] ?? 0)]} scale={X.knot?.[3] ?? 1}><M geo={G.scarfKnot} mat={cel(cfg.scarf)} />
+      {cfg.scarf && <><M geo={G.scarfRing} mat={cel(cfg.scarf)} position={[0, S.neckY + 0.01 - chestY + (X.scarfY ?? 0), 0.004 + 0.02 * S.hc]} rotation={[0.12, 0, 0]} scale={X.ring ?? 1} />
+        <group position={[X.knot?.[0] ?? 0.012, S.neckY + 0.008 - chestY + (X.scarfY ?? 0) + (X.knot?.[1] ?? 0), 0.036 + 0.02 * S.hc + (X.knot?.[2] ?? 0)]} scale={X.knot?.[3] ?? 1}><M geo={G.scarfKnot} mat={cel(cfg.scarf)} />
           <group ref={set('scarf')}>{(X.tails ?? [-0.4, 0.35]).map(a => <M key={a} geo={X.tailGeo ?? G.scarfTail} mat={cel(cfg.scarf)} rotation={[X.tailX ?? 0.2, 0, a]} position={[0, -0.004, 0.004]} />)}</group></group></>}
       {o.type === 'sailor' && <group position={[0, S.neckY - 0.03 - chestY, S.chest[1].z * 0.95]}><M geo={G.scarfKnot} mat={cel(o.acc ?? '#d9455b')} scale={0.6} /><group ref={set('scarf')}>{[-0.3, 0.3].map(a => <M key={a} geo={G.scarfTail} mat={cel(o.acc ?? '#d9455b')} rotation={[0.15, 0, a]} scale={0.7} />)}</group></group>}
       {(o.type === 'overalls' || o.type === 'pinafore') && [-1, 1].map(x => <M key={x} geo={G.tiny} mat={cel(o.button ?? '#f2d27a')} position={[x * ((o.bibW ?? 0.031) - (o.type === 'pinafore' ? 0.008 : 0)), S.chestY + (o.type === 'pinafore' ? -0.006 : 0.012) + (o.bibDrop ?? 0) - chestY, S.chest[1].z * 0.93 + S.chest[0].z]} outline={false} />)}

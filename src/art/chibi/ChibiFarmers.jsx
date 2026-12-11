@@ -234,19 +234,22 @@ const [skirtTop,waistR,hem,hemR] = skirt.skirt
 const waist = skirtTop+.016
 // Both cloth layers follow the same folds. The apron hangs slightly proud
 // of the dress and its bottom corners lift as the fabric wraps around the hips.
-function drapedCloth(isApron, pleatAngle=null) {
+function drapedCloth(isApron, pleatAngle=null, rounded=false) {
   const coords=[], indices=[], cols=pleatAngle!==null?4:(isApron?44:84), rows=24
   for(let j=0;j<=rows;j++) for(let i=0;i<=cols;i++) {
     const u=i/cols, v=j/rows
     const a=pleatAngle!==null ? pleatAngle+.015*v+(u-.5)*(.03+.08*(1-v))
-      : isApron ? (2*u-1)*(1.06+.10*v) : 2*Math.PI*u
+      : isApron ? (2*u-1)*(rounded ? .89+.11*v : 1.06+.10*v) : 2*Math.PI*u
     const fold=Math.cos(a*10+.24*Math.sin(a*3))
-    const low=hem-.004+.0018*fold+(isApron ? .026+.008*Math.pow(Math.abs(2*u-1),5) : 0)
+    const baseHem=hem-.004+.0018*fold+(isApron ? .026+.008*Math.pow(Math.abs(2*u-1),5) : 0)
+    const low=rounded ? baseHem-.009*Math.cos(a)**2 : baseHem
     const y=THREE.MathUtils.lerp(low,waist+.007,v)
     const drop=THREE.MathUtils.clamp((waist+.007-y)/(waist-hem+.011),0,1)
     const radius=THREE.MathUtils.lerp(waistR+.007,hemR+.009,drop)
       +.005*(.5+.5*fold)*drop**1.25+(isApron ? .0028 : 0)+(pleatAngle!==null ? .0006 : 0)
-    coords.push(radius*Math.sin(a),y,radius*.94*Math.cos(a))
+    const fullness=rounded ? .008*Math.sin(Math.PI*drop*.85)-.001*drop**6 : 0
+    const width=rounded ? 1-.07*drop : 1
+    coords.push(width*(radius+fullness)*Math.sin(a),y,(radius+fullness)*.94*Math.cos(a))
     if(i<cols && j<rows) {const k=j*(cols+1)+i;indices.push(k,k+1,k+cols+1,k+1,k+cols+2,k+cols+1)}
   }
   const geo=new THREE.BufferGeometry()
@@ -260,16 +263,16 @@ const belt=lathe([[waistR+.011,waist-.001],[waistR+.012,waist+.001],[waistR+.011
 const apronTies=[-1,1].map(side=>sweptLock([[0,.001,0],[side*.008,-.012,-.004],
   [side*.014,-.028,-.010],[side*.018,-.049,-.018]],.0058,.0018,t=>.78+.20*Math.sin(Math.PI*t)))
 // Fit flat textile pieces to the same torso surface as the painted outfit.
-function clothPatch(bodySpec, corners, curvedHem=0) {
+function clothPatch(bodySpec, corners, curvedHem=0, side=1, clearance=.002) {
   const points=[],indices=[], n=10
   for(let j=0;j<=n;j++) for(let i=0;i<=n;i++) {
     const u=i/n,v=j/n
     const at=axis=>(1-v)*((1-u)*corners[0][axis]+u*corners[1][axis])+v*((1-u)*corners[3][axis]+u*corners[2][axis])
     const x=at(0),y=at(1)-curvedHem*(1-v)*(1-(2*u-1)**4)
     let z=.105
-    while (z>0 && coreSDF(bodySpec,x,y,z)>0) z-=.0005
-    points.push(x,y,z+.002)
-    if(i<n && j<n) {const a=j*(n+1)+i;indices.push(a,a+1,a+n+1,a+1,a+n+2,a+n+1)}
+    while (z>0 && coreSDF(bodySpec,x,y,side*z)>0) z-=.0005
+    points.push(x,y,side*(z+clearance))
+    if(i<n && j<n) {const a=j*(n+1)+i;if(side>0) indices.push(a,a+1,a+n+1,a+1,a+n+2,a+n+1); else indices.push(a,a+n+1,a+1,a+1,a+n+1,a+n+2)}
   }
   const g=new THREE.BufferGeometry()
   g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));g.setIndex(indices);g.computeVertexNormals()
@@ -311,17 +314,17 @@ function BlouseStraps() {
     {suspenders.map((geo,i)=><Piece key={i} geo={geo} color="#815536" position={[0,0,.002]} outline={false}/>)}
   </group>
 }
-function Apron({hipsY}) {
+function Apron({hipsY, colors={}, shell=skirtShell, panel=apron, folds=pleatShadows}) {
   return <group position={[0,-hipsY,0]}>
-    <Piece geo={skirtShell} color="#714d36"/>
-    {pleatShadows.map((geo,i)=><Piece key={i} geo={geo} color="#674831" outline={false}/>)}
-    <Piece geo={apron} color="#ab724b"/>
-    <Piece geo={belt} color="#915e3d" scale={[1,1,.96]}/>
+    <Piece geo={shell} color={colors.dress ?? '#714d36'}/>
+    {folds.map((geo,i)=><Piece key={i} geo={geo} color={colors.pleat ?? '#674831'} outline={false}/>)}
+    <Piece geo={panel} color={colors.apron ?? '#ab724b'}/>
+    <Piece geo={belt} color={colors.belt ?? '#915e3d'} scale={[1,1,.96]}/>
     <group position={[0,waist+.004,-(waistR+.015)]}>
-      {[-1,1].map(side=><Piece key={side} color="#a66d46" position={[side*.010,0,0]}
+      {[-1,1].map(side=><Piece key={side} color={colors.loop ?? '#a66d46'} position={[side*.010,0,0]}
         scale={[.012,.007,.004]} rotation={[0,0,side*.44]} outline={false}/>)}
-      <Piece color="#89593a" scale={[.005,.006,.005]} outline={false}/>
-      {apronTies.map((geo,i)=><Piece key={i} geo={geo} color="#9d6742" outline={false}/>)}
+      <Piece color={colors.knot ?? '#89593a'} scale={[.005,.006,.005]} outline={false}/>
+      {apronTies.map((geo,i)=><Piece key={i} geo={geo} color={colors.tail ?? '#9d6742'} outline={false}/>)}
     </group>
   </group>
 }
@@ -849,3 +852,8 @@ export const SACHI = {name:'Sachi',age:'adult',body:sBody,hair:{style:'chibi',c:
   ext:{life:farmerLife(true),act:farmerPose(true),HandR:PlanterHand,HandL:FarmHandL,Hair:SachiHair,Face:SachiFace,Sleeve:SachiSleeve,Coat:FarmerBlouse,HipCloth:Apron,ring:.88,knot:[-.011,.003,.014,.80]}}
 export function Tetsuo(props) { return <Character cfg={TETSUO} res={100} {...props}/> }
 export function Sachi(props) { return <Character cfg={SACHI} res={100} {...props}/> }
+
+// The two villagers share the same dress block, kerchief pattern and sleeve cut.
+export { Piece, Ears, Apron, drapedCloth, kerchief, foldedEdge, innerFold, hemInk, scarfPleats,
+  sweptLock, clothPatch, sBody, sachiShape, skirt, waist, hem, sleeve, rolledSleeve,
+  basket as wickerBowl, lathe, suspenders }
