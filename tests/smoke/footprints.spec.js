@@ -10,6 +10,7 @@ const ALLOWED_USES = {
   angler: ['lake'], // his dock reaches out over the lake
   farmer: ['farmHut'], // the hut deck's seats
   'farm wife': ['farmHut'],
+  yui: ['farmHut'], // her own place between the parents on the deck
 }
 
 test('no villager routine walks through a blocker', { tag: '@quick' }, async ({ page }) => {

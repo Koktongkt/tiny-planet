@@ -1,3 +1,4 @@
+import {yuiPlan} from './yuiFamily.js'
 import {teaVisitDays} from './teaHost.js'
 import {teaGuestSeat,teaService,teaTable} from '../world/teaHouse.js'
 import {ROWS,laneSpot,rowSpot,bundSpot,gateSpot,gaugeSpot} from '../world/paddyChores.js'
@@ -272,8 +273,7 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
     browse(SLOTS.daikichi, -.33, 1.0, 'cook', 20), A(S1, SQ, 'play', { dur: 16, stage: 'play' })]
   W.push({ cfg: td, key: td.name, mode: 'anchor', marketVisit: squareTrip, visitEvery: 2, visitOn: 1, plan: { morning: [A(play1, Zc.giant, 'play', { dur: 14, stage: 'play' }), A(play2, Zc.giant, 'play', { dur: 12, stage: 'play' })], day: [A(play2, Zc.giant, 'play', { dur: 14, stage: 'play' }), A(napN, Zc.giant, 'nap', { dur: 24, stage: 'nap' })], evening: [A(play1, Zc.giant, 'play', { dur: 12, stage: 'play' }), A(napN, Zc.giant, 'eat', { dur: 12, stage: 'eat' })], night: A(napN, Zc.giant, 'nap', { stage: 'nap' }) } })
   if(!OLD_WORLD && chibiCook){
-    const home=A(farmPoint(.10,-1.22),hutNormal,'look')
-    W.push({key:'yui',cfg:{...bs,name:'Yui'},mode:'anchor',familyChild:true,plan:{morning:home,day:home,evening:home,night:home}})
+    W.push({key:'yui',cfg:{...bs,name:'Yui'},mode:'anchor',familyChild:true,plan:yuiPlan})
   }
   return W
 }

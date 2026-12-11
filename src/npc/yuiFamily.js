@@ -1,3 +1,4 @@
+import {SLOTS} from '../world/square.js'
 import {R,height} from '../world.js'
 import {WATER_LIFT} from '../world/paddyInspections.js'
 import {hutNormal,hutPoint,hutSeats} from '../world/farmHut.js'
@@ -10,6 +11,7 @@ const banks=[.5,.95].map(angle=>{
 const seat=hutSeats[3]
 const rest={n:seat.n,at:seat.approach,bench:hutNormal,act:'sit',snap:true}
 const home={n:hutPoint(-.60,.58),at:hutNormal,act:'look'}
+export const yuiPlan={morning:home,day:banks[0],evening:banks[1],night:rest}
 const children=new Set(['toddler','big sister','basket girl'])
 const near=(a,b,d)=>a && b && a.distanceToSquared(b)<(d/R)**2
 
@@ -37,7 +39,10 @@ export function familyStop(state,people,period,day,time){
         const side=mom.n.clone().cross(face).normalize()
         state.lead=mom.n.clone();state.host=mom.visitHost
         const host=mom.visitHost && people.find(p=>p.key===mom.visitHost && p.ready)
-        state.escort={n:mom.n.clone().addScaledVector(side,.25/R).normalize(),at:host?.n??mom.n,act:host?'wave':'look',parent:mom}
+        // Through the gate she falls in behind the cart, clear of the fence posts.
+        const gate=near(mom.n,SLOTS.gate.n,.68)
+        const n=mom.n.clone().addScaledVector(side,(gate?.04:.25)/R).addScaledVector(face,(gate?-.21:-.065)/R).normalize()
+        state.escort={n,at:host?.n??mom.n,act:host?'wave':'look',parent:mom,escort:true}
       }
     }
     if(state.escort)return state.escort
