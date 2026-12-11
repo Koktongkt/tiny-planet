@@ -1,3 +1,4 @@
+import {FishProp,catchHands} from './CatchBasket.jsx'
 // Gonta the fisherman (in the game in place of the old fisherman; studio: ?view=charstudio&dev=chibi-drafts&char=gonta).
 // Uses the shared face, skeleton and cel/ink batching.
 import React, { useRef } from 'react'
@@ -451,7 +452,7 @@ function GontaGear({ st, k }) {
 // rod orientation each frame in his root frame (not the arm's), so the rod's motion stays clean whatever the arm does
 function rodPost(st) {
   const G = st.g, R = st.gRod, L = st.life; if (!G || !R || !L || !L.B) return
-  const show = G.fishing || G.carry > .5; R.visible = show; if (!show) return
+  const show = G.fishing || G.carry > .5; R.visible = show && !st.fetching; if (!show) return
   rodDir(G, _d); _q1.setFromUnitVectors(_Y, _d)
   L.B.root.getWorldQuaternion(_q2); _q1.premultiply(_q2)
   R.parent.getWorldQuaternion(_q2); R.quaternion.copy(_q2.invert().multiply(_q1))
@@ -472,7 +473,8 @@ const cfg = {
     life: (B, st, dt, t, R_, mem, state) => { const L = mem.life || (mem.life = makeLife(Math.random, GONTA_MOTION)); st.life = L; L.B = B; L.R = R_
       if (typeof window !== 'undefined' && q.get('char') === 'gonta') { window.__herLife = L; window.__gontaG = st.g || (st.g = newG()) } // studio captures drive the life layer through this
       fishStep(L, st, dt)
-      if (!LIFE_OFF) { lifeStep(L, B, st, dt, t, R_, state.camera); gontaActs(L, B, st, dt) } },
+      if (!LIFE_OFF) { lifeStep(L, B, st, dt, t, R_, state.camera); gontaActs(L, B, st, dt) }
+      if(st.fetching){catchHands(B,chairRig,st,true); if(st.fishAction==='fishGive')B.head.rotation.x+=.15*Math.sin(Math.PI*THREE.MathUtils.smoothstep(st.fishTime,2.7,3.8))} },
     post: (R_, st, dt, t) => { if (!LIFE_OFF) lifePost(st.life, R_, st, dt, t); rodPost(st) },
     HandR: Rod, Face: makeFace({ kind: 'gonta', fy0: -.055, shape: HEAD, stubble: GONTA_STUBBLE, blush: .72 }), Hair: GontaHair, Coat: Raincoat, Boot, Wrist },
 }
@@ -482,5 +484,5 @@ const chairRig = spec(cfg.body)
 const CHAIR_POSE_Y = SEAT_Y + SEAT_THICKNESS / 2 - (chairRig.hipY - chairRig.lr[0])
 export function ChibiGonta({ st, scale = .8, res = 52 }) {
   if (typeof window !== 'undefined' && !window.__gontaGift) window.__gontaGift = () => { window.__gontaGiftT = performance.now() }
-  return <group><Character cfg={cfg} st={st} scale={scale} res={res} /><GontaGear st={st} k={.89 * scale} /></group>
+  return <group><Character cfg={cfg} st={st} scale={scale} res={res} /><group scale={scale}><FishProp st={st} giver/></group><GontaGear st={st} k={.89 * scale} /></group>
 }

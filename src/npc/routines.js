@@ -98,7 +98,7 @@ function hanaPlan() {
   const flowers = (F, dur, extra) => look(F.n, F.face, dur, extra)
   return {
     morning: [flowers(F2, 34), flowers(F1, 30, { drift: 0.3 }), flowers(F3, 36)],
-    day: [flowers(F1, 30), browse(SLOTS.fuku,.36,.91,'grandma',22), flowers(F2, 32), flowers(F3, 40), look(S2, SQ, 24, { drift: 0.25 })],
+    day: [flowers(F1, 30), browse(SLOTS.fuku,.36,.91,'grandma',22), browse(SLOTS.oharu,-.18,.78,'fishwife',14), flowers(F2, 32), flowers(F3, 40), look(S2, SQ, 24, { drift: 0.25 })],
     evening: [look(S1, SQ, 36), flowers(F1, 26), browse(SLOTS.kiko,-.18,.83,'baker',22), look(S2, SQ, 34)],
     night: look(S2, SQ, 60),
   }
@@ -141,6 +141,7 @@ export const TANABE_STOPS=[
   browse(SLOTS.kiko,-.12,.82,'baker',18),
   null, // his usual bench break
   browse(SLOTS.fuku,-.22,.90,'grandma',18),
+  browse(SLOTS.oharu,.22,.77,'fishwife',16),
   null
 ]
 export function buildNewWalkers({ chibiCook = false } = {}) {
@@ -192,6 +193,25 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
   const pierEnd = HF ? HF.pierEnd : pier.clone().addScaledVector(tangentAt(pier, 0.4), 0.7 / R).normalize(), pierSeat = HF ? HF.pierSeat : pier.clone().addScaledVector(tangentAt(pier, 0.4), -0.5 / R).normalize(), sea = HF ? HF.sea : pier.clone().addScaledVector(tangentAt(pier, 0.4 + 1.57), 1 / R).normalize()
   W.push({ cfg: { ...fm, hold: { R: 'rod' } }, key: fm.name, mode: 'anchor', plan: { morning: A(pierEnd, sea, 'fish', { stage: 'fish' }), day: [A(pierEnd, sea, 'fish', { dur: 26, stage: 'fish' }), A(pierSeat, sea, 'eat', { dur: 14, stage: 'eat' })], evening: [A(pierSeat, sea, 'look', { dur: 18, stage: 'mend' }), A(pierEnd, sea, 'fish', { dur: 14, stage: 'fish' })], night: A(pierSeat, sea, 'sit', { stage: 'rest' }) } })
   W.push({ cfg: fw, key: fw.name, mode: 'pace', ...(HF ? { n: HF.quay.n, tan: HF.quay.tan, range: HF.quay.range } : { n: around(Zc.harbour, 0.22 * 1.2, 2.3), tan: tangentAt(Zc.harbour, 2.3), range: 0.5 }), w: 0.16, carry: true, work: { act: 'chat', on: 6, off: 9, periods: ['day', 'evening'] } })
+  if(HF){
+    const [gonta,oharu]=W.slice(-2)
+    // Two dry standing places by the pier, clear of the house and the harbour collider.
+    const shoreward=sea.clone().projectOnPlane(pierEnd).normalize().negate()
+    const quay=pierEnd.clone().addScaledVector(shoreward.clone().applyAxisAngle(pierEnd,4.73),.84/R).normalize()
+    const dockGuest=quay.clone().addScaledVector(shoreward.applyAxisAngle(pierEnd,3.78),.245/R).normalize()
+    const stall=SLOTS.oharu, counter=slotPoint(stall,-.08,.44), delivery=slotPoint(stall,.165,.44)
+    const work=A(counter,stall.n,'sell',{stage:'fishCounter'})
+    const close=A(counter,stall.n,'sell',{stage:'fishCounter',dur:12})
+    const home=A(quay,sea,'look',{stage:'rest'})
+    const meet=(n,at)=>A(n,at,'look',{stage:'catchExchange',exchange:true})
+    oharu.mode='anchor'; oharu.fishRoute=true
+    oharu.plan={morning:[meet(quay,dockGuest),work], day:work,
+      evening:[meet(counter,delivery),close,home], night:home}
+    gonta.fishRoute=true
+    gonta.plan.morning=[meet(dockGuest,quay),gonta.plan.morning]
+    gonta.eveningDelivery=[meet(delivery,counter),gonta.plan.evening[0]]
+    oharu.quietEvening=[close,home]
+  }
   W.push({ cfg: sg, key: sg.name, mode: 'pace', ...(HF ? { n: HF.west.n, tan: HF.west.tan, range: HF.west.range } : { n: around(Zc.harbour, 0.22 * 1.45, 3.0), tan: tangentAt(Zc.harbour, 1.2), range: 1.2 }), w: 0.2, work: { act: 'look', on: 6, off: 10, periods: ['evening', 'night'] } })
   W.push({ cfg: db, key: db.name, mode: 'pace', ...(HF ? { n: HF.east.n, tan: HF.east.tan, range: HF.east.range } : { n: around(Zc.harbour, 0.22 * 1.3, 2.7), tan: tangentAt(Zc.harbour, 2.0), range: 0.6 }), w: 0.45, speeds: { morning: 1.3, day: 1.15, evening: 0.9, night: 0.5 }, carry: true, work: { act: 'play', on: 5, off: 11, periods: ['morning', 'day', 'evening'] } })
   const ang = by('lake')[0], dockN = (() => { const sh = around(Zc.lake, 0.2 * 1.06, LAKE_DOCK_B); const f = Zc.lake.clone().addScaledVector(sh, -sh.dot(Zc.lake)).normalize(); return sh.clone().addScaledVector(f, 1.15 / R).normalize() })()
@@ -220,7 +240,7 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
       W.push({cfg,key:cfg.name,mode:'anchor',farm:true,homeRow:survey.n,farmDay:days(i),
         repairRound:i?null:[survey,A(scarecrowWorkSpot,scarecrowSite,'repairScarecrow',{dur:7,stage:'repairScarecrow'})],
         marketVisit:i?[teaBreak,browse(SLOTS.kiko,-.12,.82,'baker',13),browse(SLOTS.fuku,-.22,.90,'grandma',14),
-          browse(SLOTS.daikichi,-.24,.94,'cook',13)]:null,
+          browse(SLOTS.daikichi,-.24,.94,'cook',13),browse(SLOTS.oharu,.06,.85,'fishwife',14)]:null,
         ...teaVisitDays['farm wife'],plan:i ? {
           morning:[bund(2,.70),water(gaugeSpot(1)),rice(2,-.16,-.30,0),rice(1,.16,.42,ROWS[3]),survey,cut(2,-.25),bund(1,2.55),water(gateSpot(2,-1))],
           day:[rice(3,-.16,.20,-.32),cut(1,.30),water(gateSpot(3)),bund(0,1.95),rice(0,.16,-.35,0),survey,bund(3,-2.3),rest],

@@ -1755,3 +1755,17 @@ Sheet, pass 10 and pass 12 (front, 3/4, side, back): [`ref/natsu-pass12-hair.jpg
 Natsu's draft builds the fringe and back as a single surface. The forehead opens at her left part, with the longer sweep over her right brow. Behind the ears, the lower locks widen before turning inward at the neckline. Each lock has its own width, and the grooves fade toward the crown. The hair uses a thinner outline to keep the short fringe tips legible.
 
 Review in the character studio with `?view=charstudio&dev=chibi-drafts&char=natsu&still`.
+
+### Oharu studio draft
+
+The fishmonger uses Sachi’s adult dress block and projected apron panels, with the shared brown-eye painter and Shizuka’s tapered outer liner. Her slate kerchief folds over a centered chestnut bun. The basket pose reaches both arms to the handle on the hip-mounted catch basket. Review her at `/farmerstudio.html?only=oharu`, adding `&basket` for the carry pose.
+
+In the neckline review, the ribbon sits .008 lower and the head .008 higher, with the sleeve length scaled by 1.13 and the arm by 1.07. Her upper lids rest at .79 opening and the catchlight radius uses .57 glint. The studio basket pose uses the revised arm dimensions for its two hand targets.
+
+The dress review rounds the blue skirt below the waist and gives the ivory apron a narrower wrap and curved lower edge. Oharu’s swept fringe is backed by an asymmetric lock in the hair shell for oblique views. The head lift is now .004, the sleeve length scale is 1.30, and the eye catchlight sits .04 iris radii above the iris center.
+
+The narrower-flare review tapers the side width progressively from the waist to the hem. Both the skirt and apron use the same reduced fullness so the apron follows the curve of the blue dress.
+
+### Oharu at the fish stall
+
+Oharu measures 0.54 units from sole to kerchief. Her morning starts on shore at the root of Gonta’s pier. Once both spouses arrive, Gonta offers the basket, Oharu steadies it, and they nod before she carries it to her fish stall. During the day she straightens a fish and wipes her hand on her apron between long rests. Hana, Sachi and Tanabe stop at the counter during their respective rounds. A new visitor receives a small nod and an open-palm welcome. Every third evening Gonta visits for a second delivery before she packs up and returns to the harbour. Review with `/farmerstudio.html?only=oharu&act=fishReceive&dur=4`, or choose `fishWelcome` or `fishStraighten`.

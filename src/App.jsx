@@ -1,5 +1,6 @@
 import {teaGuestSeat,teaTable,teaSeats,teaWait} from './world/teaHouse.js'
 import {TEA,TEA_SIP_DUR,guestStool,guestGone} from './world/teaSeats.js'
+import {handoffClock,stallAction} from './npc/fishStall.js'
 import {teaHostAction} from './npc/teaHost.js'
 import { outsideKeeperRocks, keeperRockiness, summit as KEEPER_SUMMIT } from './world/keeperLayout.js'
 import { besideTrail as besideKeeperTrail } from './world/keeperTrail.js'
@@ -54,6 +55,7 @@ const GONTA_SCALE = CAST_SCALE.gonta
 // Hana, the flower-picking 'basket girl', in the chibi look (lazy chunk); drawn at 1 so she stands a little shorter than her
 const TetsuoLazy = lazy(() => import('./art/chibi/ChibiFarmers.jsx').then(m => ({default:m.Tetsuo})))
 const SachiLazy = lazy(() => import('./art/chibi/ChibiFarmers.jsx').then(m => ({default:m.Sachi})))
+const OharuLazy = lazy(() => import('./art/chibi/ChibiOharu.jsx'))
 const ShizukaLazy = lazy(() => import('./art/chibi/ChibiShizuka.jsx'))
 const ChibiHana = lazy(() => import('./art/chibi/ChibiHana.jsx').then(m => ({ default: m.ChibiHana })))
 const chibiBasket = (w) => CHIBI && w.cfg.name === 'basket girl'
@@ -736,9 +738,12 @@ function Walker({ w, i }) {
       npc.trip = !!visiting
       const repairDue=w.repairRound && per==='day' && G.s.day%4===2 && L.repairDay!==G.s.day
       const farmDay = w.farmDay ? farmClock(rot.a).day : 0
-      const pe = repairDue ? w.repairRound : visiting ? w.marketVisit : w.farmDay ? w.farmDay(farmDay, per) : w.plan[per]; let pl = pe
+      const deliveryEvening=w.fishRoute && per==='evening' && G.s.day%3===1
+      const pe = deliveryEvening && w.eveningDelivery ? w.eveningDelivery : !deliveryEvening && per==='evening' && w.quietEvening ? w.quietEvening : repairDue ? w.repairRound : visiting ? w.marketVisit : w.farmDay ? w.farmDay(farmDay, per) : w.plan[per]; let pl = pe
       if (w.farmDay) st.basket = false // the back basket is only worn for the cut (farmDays withBasket)
-      if ((w.farm || (w.teaVisit && visiting)) && Array.isArray(pe)) {
+      const fishSequence=w.fishRoute && (per==='morning' || (per==='evening' && (w.quietEvening || deliveryEvening)))
+      if(w.fishRoute && !fishSequence)L.farmPlan=null
+      if ((fishSequence || w.farm || (w.teaVisit && visiting)) && Array.isArray(pe)) {
         if (pe!==L.farmPlan) { L.farmPlan=pe; L.stop=0; L.dwell=0 }
         const stopAt = k => w.teaVisit ? teaStop(npc.key, pe[k], L.cur) : pe[k]
         pl=stopAt(L.stop)
@@ -756,12 +761,23 @@ function Walker({ w, i }) {
             else if (pl.cart !== 'push' && L.cart) L.cart = 'push' }
           st.holdBale = !!L.holding; st.cart = L.cart || null; st.cartBales = cartBales(farmDay)
           st.basket = pl.basket ? (L.dwell >= pl.basketAt) === (pl.basket === 'on') : !!pl.wear }
-        if (L.dwell>=pl.dur) {
+        if ((pl.exchange && st.exchangeDone===G.s.day+'-'+per) || L.dwell>=pl.dur) {
           if((w.farm || w.singleTeaBreak) && visiting && L.stop===pe.length-1)L.tripDay=G.s.day
           if(repairDue && pl.act==='repairScarecrow')L.repairDay=G.s.day
-          L.stop=(L.stop+1)%pe.length; L.dwell=0; pl=stopAt(L.stop)
+          L.stop=fishSequence ? Math.min(L.stop+1,pe.length-1) : (L.stop+1)%pe.length; L.dwell=0; pl=stopAt(L.stop)
         }
       } else if (Array.isArray(pe)) { const tot = pe.reduce((s, x) => s + (x.dur || 20), 0); let u = (t + i * 5.3) % tot; for (const x of pe) { u -= (x.dur || 20); if (u < 0) { pl = x; break } } }
+      if(w.fishRoute){
+        st.fetching=!!pl.exchange; st.actor=ref.current
+        if(pl.stage==='fishCounter' && st.counterAnchor!==pl){
+          const forward=pl.at.clone().projectOnPlane(pl.n).normalize()
+          st.counterRotation=new THREE.Quaternion().setFromRotationMatrix(
+            new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(pl.n,forward),pl.n,forward))
+          st.counterAnchor=pl
+          st.counterPoint=pl.n.clone().lerp(pl.at,.24).normalize()
+          st.counterPoint.multiplyScalar(R+height(pl.n)+.205)
+        }
+      }
       if (w.teaVisit && !pl.teaSeat) guestGone(npc.key)
       if (COOK_STOP && chibiCook(w)) pl = [pe].flat().find(x => x.stage === COOK_STOP) || pl // debug: ?cookStop=cook|tout|stroll holds that stop
       if (!L.cur) { L.cur = (visiting && w.homeRow ? w.homeRow : pl.n).clone().normalize(); L.curF.copy(pl.at).sub(L.cur) }
@@ -846,6 +862,45 @@ function Walker({ w, i }) {
         }
       }
     }
+    if(w.fishRoute){
+      const arrived=goalN && n.distanceToSquared(goalN)<(.025/R)**2 && travelled<.0001
+      st.atCounter=arrived && npc.stage==='fishCounter'
+      st.fishAction=null
+      npc.atExchange=arrived && npc.stage==='catchExchange' && !talking
+      if(npc.atExchange){
+        const giving=npc.key==='fisherman'
+        const other=NPCS.find(o=>o.key===(giving?'fishwife':'fisherman'))
+        const giver=giving?npc:other, token=G.s.day+'-'+per
+        const present=!!(other?.atExchange && other.n && other.n.distanceToSquared(n)<(.34/R)**2)
+        if(giver){
+          const session=giver.exchangeSession??={}
+          const elapsed=handoffClock(session,token,present,t*NPC_SPEED)
+          if(present){
+            st.fishAction=giving?'fishGive':'fishReceive'; st.fishTime=elapsed
+            st.fishPartner=other
+            fwd.copy(other.n).projectOnPlane(n).normalize()
+          }
+          if(session.done)st.exchangeDone=token
+        }
+      }else if(st.atCounter){
+        const customer=marketPartner(npc,NPCS,(.68/R)**2)
+        const player=P.n && !HOME.inside && !HOME.alt && P.n.distanceToSquared(n)<(.62/R)**2
+        const visitor=talking?'player':customer?.key || (player?'player':null)
+        const state=L.fishCounter??={}
+        const previous=state.act
+        st.fishAction=stallAction(state,dt,visitor)
+        st.fishTime=state.time
+        if(st.fishAction==='fishStraighten'){
+          if(previous!==st.fishAction){
+            state.startAlignment=st.fishProgress??0
+            state.endAlignment=state.startAlignment<.5?1:0
+          }
+          st.fishProgress=THREE.MathUtils.lerp(state.startAlignment,state.endAlignment,
+            THREE.MathUtils.smoothstep(state.time,.9,2.2))
+        }
+        if(customer && !talking)fwd.copy(customer.n).projectOnPlane(n).normalize()
+      }else L.fishCounter=null
+    }
     st.teaGuest = act==='sit' && bench===teaGuestSeat.bench
     if(!st.teaGuest)st.teaServed=false
     if(w.teaHost && travelled<.0001){
@@ -884,7 +939,7 @@ function Walker({ w, i }) {
     }
     L.placed = true
   })
-  return <group ref={ref}>{ready && <Suspense fallback={null}>{CHIBI && w.farm ? (w.key === 'farmer' ? <TetsuoLazy st={st} scale={1.05} res={TOUCH?40:52}/> : <><SachiLazy st={st} scale={1.10} res={TOUCH?40:52}/><CartRigLazy st={st}/></>) : CHIBI && w.cfg.name === 'yukata lady' ? <ShizukaLazy st={st} scale={CAST_SCALE.shizuka} res={TOUCH ? 40 : 52} /> : chibiGrandma(w) ? <ChibiFuku st={st} scale={CAST_SCALE.fuku} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiPostman(w) ? <ChibiTanabe st={st} scale={CAST_SCALE.tanabe} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={CAST_SCALE.hana} res={TOUCH ? 36 : 44} /> : CHIBI && w.cfg.name === 'big sister' ? <ChibiNatsu st={st} scale={CAST_SCALE.natsu} res={TOUCH ? 36 : 44} /> : chibiToddler(w) ? <ChibiMomo st={st} scale={CAST_SCALE.momo} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={CAST_SCALE.ishi} /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />}<BootMark name={`villager-${i}`} /></Suspense>}</group>
+  return <group ref={ref}>{ready && <Suspense fallback={null}>{CHIBI && w.farm ? (w.key === 'farmer' ? <TetsuoLazy st={st} scale={1.05} res={TOUCH?40:52}/> : <><SachiLazy st={st} scale={1.10} res={TOUCH?40:52}/><CartRigLazy st={st}/></>) : CHIBI && w.cfg.name === 'fishwife' ? <OharuLazy st={st} scale={1.002} res={TOUCH ? 40 : 52}/> : CHIBI && w.cfg.name === 'yukata lady' ? <ShizukaLazy st={st} scale={CAST_SCALE.shizuka} res={TOUCH ? 40 : 52} /> : chibiGrandma(w) ? <ChibiFuku st={st} scale={CAST_SCALE.fuku} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiPostman(w) ? <ChibiTanabe st={st} scale={CAST_SCALE.tanabe} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={CAST_SCALE.hana} res={TOUCH ? 36 : 44} /> : CHIBI && w.cfg.name === 'big sister' ? <ChibiNatsu st={st} scale={CAST_SCALE.natsu} res={TOUCH ? 36 : 44} /> : chibiToddler(w) ? <ChibiMomo st={st} scale={CAST_SCALE.momo} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={CAST_SCALE.ishi} /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />}<BootMark name={`villager-${i}`} /></Suspense>}</group>
 }
 const CartRigLazy = lazy(() => import('./world/CartRig.jsx'))
 const MarketBench = lazy(() => import('./world/MarketBench.jsx'))

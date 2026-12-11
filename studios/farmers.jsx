@@ -4,6 +4,8 @@ import {Canvas, useFrame,useThree} from '@react-three/fiber'
 import * as THREE from 'three'
 import {Tetsuo,Sachi,FieldHoe,HarvestBasket} from '../src/art/chibi/ChibiFarmers.jsx'
 
+import {ChibiGonta} from '../src/art/chibi/ChibiGonta.jsx'
+import Oharu from '../src/art/chibi/ChibiOharu.jsx'
 import Shizuka from '../src/art/chibi/ChibiShizuka.jsx'
 import {T} from '../src/common.jsx'
 
@@ -15,6 +17,11 @@ const act = options.get('act'), walking = options.has('walk'), only = options.ge
 const loop = +(options.get('dur') || 6)
 const pose = {move:walking?1:0,phase:0,t:0,seed:0,act:act||undefined,actW:act?1:0,farmTime:0}
 const poseS = {...pose, seed:1.3}
+const exchange=only==='oharu' && act==='fishReceive'
+if(exchange){
+  pose.fishPartner={st:poseS}; poseS.fishPartner={st:pose}
+  pose.fetching=poseS.fetching=true
+}
 const close = options.has('faces')
 document.body.classList.toggle('face-study',close)
 document.body.classList.toggle('motion',!!(act||walking||only))
@@ -42,9 +49,15 @@ function Lineup() {
     for(const st of [pose,poseS]){
       st.t+=dt; st.phase+=dt*8*st.move
       if(act)st.farmTime=st.teaTime=(st.farmTime+dt)%loop
+      if(only==='oharu' && act){
+        st.fishAction=exchange && st===poseS?'fishGive':act
+        st.fishTime=options.has('frame')?Number(options.get('frame')):st.farmTime
+        st.atCounter=!exchange
+      }
     }
     const {yaw,pitch}=angle.current
-    if (yaw!==null) {
+    if(exchange){left.current.rotation.y=1.22;right.current.rotation.y=-1.25}
+    else if (yaw!==null) {
       left.current.rotation.y=yaw
       right.current.rotation.y=yaw
     }
@@ -53,7 +66,7 @@ function Lineup() {
     camera.lookAt(0,targetY,0)
     camera.updateProjectionMatrix()
     if (!calibrated.current) {
-      for(const [ref,target] of [[left,.57],[right,.53]]) {
+      for(const [ref,target] of [[left,only==='oharu'?.54:.57],[right,exchange?.60:.53]]) {
         ref.current.updateWorldMatrix(true,true)
         const bounds=new THREE.Box3().setFromObject(ref.current,true)
         ref.current.scale.setScalar(target/(bounds.max.y-bounds.min.y))
@@ -66,8 +79,8 @@ function Lineup() {
   })
   const rear = options.has('rear')
   return <>
-    <group ref={left} visible={only!=='sachi'} position={[only?0:-width*(close ? .25 : .18),0,0]} rotation={[0,rear?2.85:.12,0]}>{only==='shizuka'?<Shizuka st={pose}/>:<Tetsuo st={pose}/>}</group>
-    <group ref={right} visible={only!=='tetsuo'&&only!=='shizuka'} position={[only?0:width*(close ? .25 : .18),close ? .031 : 0,0]} rotation={[0,rear?3.43:-.12,0]}><Sachi st={poseS}/></group>
+    <group ref={left} visible={only!=='sachi'} position={[exchange?-.125:only?0:-width*(close ? .25 : .18),0,0]} rotation={[0,rear?2.85:.12,0]}>{only==='oharu'?<Oharu st={pose} basket={!!act||options.has('basket')}/>:only==='shizuka'?<Shizuka st={pose}/>:<Tetsuo st={pose}/>}</group>
+    <group ref={right} visible={exchange||!only||only==='sachi'} position={[exchange?.125:only?0:width*(close ? .25 : .18),close ? .031 : 0,0]} rotation={[0,rear?3.43:-.12,0]}>{exchange?<ChibiGonta st={poseS} scale={1.06}/>:<Sachi st={poseS}/>}</group>
     {!close && !act && !walking && !only && <><group position={[-width*.18-.169,.091,.002]} rotation={[0,.28,-.24]}><FieldHoe/></group>
     <group position={[width*.18+.151,.032,.027]} scale={1.38}><HarvestBasket/></group></>}
   </>
