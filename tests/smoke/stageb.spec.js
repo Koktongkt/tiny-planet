@@ -99,7 +99,8 @@ test('cook an acorn cookie at the bench and eat it for a buff', async ({ page })
 })
 
 test('settings panel: text size and mute are applied and saved', async ({ page }) => {
-  test.setTimeout(480_000)
+  // Two boot() calls, each allowed 300 s. 480 s could not hold both, plus the panel and the reload.
+  test.setTimeout(900_000)
   const w = watchErrors(page); await boot(page, '?enter&reset'); await boot(page, '?enter&t=day'); await sbReady(page)
   await page.locator('.tp-gearbtn').click()
   await expect(page.locator('.tps-panel')).toBeVisible({ timeout: 30_000 })
