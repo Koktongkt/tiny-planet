@@ -11,7 +11,7 @@ export function hutPoint(x,z){
   return hutNormal.clone().multiplyScalar(radius).addScaledVector(hutSide,x).addScaledVector(hutForward,z).normalize()
 }
 export const hutSeatTop=.012+.204
-export const hutSeats=[-.32,0,.32].map(x=>({
+export const hutSeats=[-.405,.10,.405,-.151].map(x=>({
   n:hutPoint(x,-.10), bench:hutNormal, fwd:hutForward, top:hutSeatTop, approach:hutPoint(x,.49)
 }))
 // Segment against the deck footprint, including the posts and the player's clearance.

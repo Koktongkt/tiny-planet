@@ -631,3 +631,15 @@ whole evening run (4 bales loaded, pushed to the square, parked, unloaded and ha
   - Getting the hands to the mouth needed the upper arms turned in (`up.y`: R -0.6·hold -0.9·sip, L +0.8·hold). Pitch and swing alone leave the cup beside the cheek. The values were fitted head-local, with the cup about 0.07 in front of the face: `SIP_R [-1.9,-0.8,-1.2]`, `SIP_L [-1.5,-0.6,-1.6]`, `HOLD_R/L [-1.1/-1.0,-0.5,-1.4]`.
   - Studio: `?view=charstudio&act=sit&dur=9&teasip=2.0` (or `&teasip` alone loops it).
 - **Checks.** Unit tests: 606/607 pass. The one failure is the existing ground-geo build-time test, which also fails without these changes. `npm run build` passes.
+
+### Yui at the rice farm
+
+Yui stands at 82% of Sachi's sole-to-kerchief height. Open
+`farmerstudio.html?only=family&ty=.315&zoom=1.16&still=1&face=happy#yaw=0&pitch=0`
+for the three game models at their world scales.
+
+Sachi offers the seedling at the nursery and Tetsuo takes the straw tie during a repair. Both walkers
+must reach their marks before the handoff clock starts. The child has her own seat beside her parents
+and swings her shoes. The guest seat stays available. Her bank idle follows a ripple in the paddy.
+On selected market days she accompanies Sachi, pauses for the shopkeepers, and shares brief hops,
+waves or a twirl with Momo, Natsu or Hana when they meet.
