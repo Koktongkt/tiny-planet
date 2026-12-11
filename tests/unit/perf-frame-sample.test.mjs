@@ -1,0 +1,75 @@
+// The perf gate used to wait 4s after settle and median whatever arrived.
+// At ~0.2 fps that is one frame, so a single spike fails the job. These tests
+// lock the replacement: five rendered frames, median of each series.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { FRAME_COUNT, FRAME_TIMEOUT_MS, installFrameProbe, median, summarizeFrames } from '../perf/frame-sample.mjs'
+
+test('median is the middle value after sorting', () => {
+  assert.equal(median([651, 500, 498, 505, 502]), 502)
+  assert.equal(median([3_688_000, 1_400_000, 1_390_000, 1_410_000, 1_405_000]), 1_405_000)
+  assert.equal(median([400, 16, 15, 17, 16]), 16)
+  assert.equal(median([0, 0, 0]), 0)
+  assert.equal(median([]), null)
+  assert.equal(median([null, undefined, NaN]), null)
+})
+
+test('one spiked frame does not decide calls, tris or js time', () => {
+  // The #171 miss: 651 calls / 3,688k tris on a single unsettled frame.
+  const stats = summarizeFrames([
+    { calls: 651, tris: 3_688_000, js: 400, t: 0 },
+    { calls: 500, tris: 1_400_000, js: 16, t: 5000 },
+    { calls: 498, tris: 1_390_000, js: 15, t: 10000 },
+    { calls: 505, tris: 1_410_000, js: 17, t: 15000 },
+    { calls: 502, tris: 1_405_000, js: 16, t: 20000 },
+  ], FRAME_COUNT)
+  assert.equal(stats.calls, 502)
+  assert.equal(stats.tris, 1_405_000)
+  assert.equal(stats.jsMs, 16)
+  assert.equal(stats.fps, 0.2)
+})
+
+test('fewer than five rendered frames is not a measurement', () => {
+  assert.equal(summarizeFrames([
+    { calls: 651, tris: 3_688_000, js: 400, t: 0 },
+  ], FRAME_COUNT), null)
+  assert.equal(FRAME_COUNT, 5)
+  assert.equal(FRAME_TIMEOUT_MS, 90_000)
+})
+
+test('a stats write counts only inside a timed frame callback', async () => {
+  const target = { __calls: 10, __tris: 20, __cb: [] }
+  installFrameProbe(FRAME_COUNT, target)
+  const frame = (calls, tris, js) => {
+    target.__calls = calls
+    target.__tris = tris
+    target.__cb.push(js)
+  }
+  frame(500, 1_400_000, 16)
+  frame(498, 1_390_000, 15)
+  await Promise.resolve()
+  assert.equal(target.__samples.length, 2)
+  // Cook pauses the loop by writing zeros outside a frame callback.
+  target.__calls = 0
+  target.__tris = 0
+  await Promise.resolve()
+  assert.equal(target.__samples.length, 2)
+  frame(505, 1_410_000, 17)
+  frame(502, 1_405_000, 16)
+  frame(490, 1_380_000, 14)
+  frame(900, 9_000_000, 50) // past the five-frame sample
+  await Promise.resolve()
+  assert.equal(target.__samples.length, 5)
+  assert.equal(target.__samples[0].calls, 500)
+  assert.equal(target.__samples[4].calls, 490)
+  assert.equal(target.__samples[0].js, 16)
+  assert.ok(target.__samples.every(s => s.calls !== 0))
+})
+
+test('the budget harness waits for the frame probe instead of a 4s window', () => {
+  const src = fs.readFileSync(new URL('../perf/budget.mjs', import.meta.url), 'utf8')
+  assert.match(src, /installFrameProbe/)
+  assert.match(src, /summarizeFrames/)
+  assert.doesNotMatch(src, /waitForTimeout\(4000\)/)
+})
