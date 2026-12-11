@@ -53,9 +53,12 @@ export const ZONE_COLLIDERS = [
 // zone ground colours (applied in Ground vertex colours)
 const cForestA = C('#5f9c4a') // look A: the forest floor, warmer
 const cRock = C('#a8a294'), cPaddy = C('#a6dcc0'), cRiser = C('#8fb86a'), cForest = C('#4f8f52'), cMeadow = C('#c4e08a'), cSand = C('#e6d4a6'), cRuin = C('#9fb08a'), cBed = C('#7fb8b0')
+// the ground under the meadow's tall grass (world/meadowLayout.js FIELD_R 0.45): its sage-gold, so the gaps read as field
+const cMeadowField = C('#a3c264')
 export function zoneColour(n, col) {
   let a = angTo(n, 'forest'); if (a < ZONES.forest.r + 0.05) col.lerp(OLD_WORLD ? cForest : cForestA, 0.55 * Math.min(1, (ZONES.forest.r + 0.05 - a) / 0.08))
   a = angTo(n, 'meadow'); if (a < ZONES.meadow.r) col.lerp(cMeadow, 0.35 * (1 - a / ZONES.meadow.r))
+  if (!OLD_WORLD) { a = angTo(n, 'meadow'); if (a < 0.45) col.lerp(cMeadowField, 0.75 * Math.min(1, (0.45 - a) / 0.08)) }
   // look A: grass runs right up to the carved banks, so the sandy ring round the lake and bay is legacy-only
   for (const k of ['lake', 'harbour']) { a = angTo(n, k); const r = ZONES[k].r; if (a < r * 1.3) { if (a < r * 1.02) col.lerp(cBed, 0.8); else if (OLD_WORLD) col.lerp(cSand, Math.min(1, (r * 1.3 - a) / (r * 0.2)) * 0.85) } }
   a = angTo(n, 'terraces'); if (OLD_WORLD && a < ZONES.terraces.r) { const f = (1.05 * Math.max(0, 1 - a / ZONES.terraces.r)) / 0.15; col.copy((f - Math.floor(f)) > 0.8 ? cRiser : cPaddy).lerp(CC('#c8e8a0'), 0.25 * Math.sin(n.x * 90) ** 2) }

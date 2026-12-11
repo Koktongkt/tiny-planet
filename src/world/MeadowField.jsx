@@ -1,0 +1,171 @@
+// The meadow's sea of tall grass and its windmill (KT, Dec 2026; layout in world/meadowLayout.js). A lazy chunk.
+// The grass is cheap on purpose: about 4,700 upright cards (two triangles each, one draw call) that turn about their own
+// up to face the camera. The fragment shader draws each card's grass: a soft mass and tapered round-tipped blades,
+// sage at the root to gold at the tips, toon-lit, with the warm ink edge (fading out with distance). The shared wind
+// clock bends every card the same way (the sea breeze, uphill), a brighter band rolls across the field on each gust,
+// and the grass leans away from her as she walks through. Own seed: nothing else moves. Kept out of the shadow pass.
+// The mill: windmillDutch (props/items/windmill.js) with its sails as a second prop, turning.
+import * as THREE from 'three'
+import React, { useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { R, place, pathDir, distToCurve, height } from '../world.js'
+import { RAMP, PAL, makeProp, CATALOG } from '../props/kit.js'
+import { dutchHub } from '../props/items/windmill.js'
+import { wind } from './wind.js'
+import { mulberry32 } from './scatter.js'
+import { meadowAt, WIND_DIR, WIND_SIDE, FIELD_R, GRASS_H, ROAD_VERGE, MILL, millFrame, nearTrail } from './meadowLayout.js'
+
+const HOME_S = 1.25 // prop room units -> world units (her true size)
+// [root, middle, tips]: KT's pick, sage and gold
+const TONE = ['#8fb85a', '#b9cf72', '#ecd98a']
+const GUST = 1
+const ASPECT = 2.2 // a card is ASPECT times as wide as it is tall
+
+function field() {
+  const rng = mulberry32(20261211), items = []
+  for (let i = 0; i < 7000; i++) {
+    const d = Math.sqrt(rng()) * FIELD_R, b = rng() * Math.PI * 2, n = meadowAt(d, b)
+    const edge = THREE.MathUtils.smoothstep(d, FIELD_R * 0.7, FIELD_R) // thins and shortens toward the rim
+    const s = (0.8 + rng() * 0.35) * (1 - 0.45 * edge), keep = rng(), shade = 0.9 + rng() * 0.12
+    if (keep < edge * 0.85) continue
+    if (distToCurve(n, pathDir, 400) < ROAD_VERGE / R) continue // the road keeps short verges
+    if (nearTrail(n, 0.15)) continue
+    if (MILL.angleTo(n) < 0.7 / R) continue
+    items.push({ ...place(n, -0.01, 0), s: s * GRASS_H, c: new THREE.Color().setScalar(shade + 0.07 * Math.sin(n.x * 23 + n.z * 17) * Math.sin(n.y * 19 - n.x * 11)) })
+  }
+  return items
+}
+
+const TRAIL_N = 8 // her trail points (see U below)
+const VERT = `
+  vec4 mg_wp = instanceMatrix * vec4(0., 0., 0., 1.);
+  mat3 mg_im = mat3(instanceMatrix);
+  float mg_s2 = dot(mg_im[0], mg_im[0]);
+  vec3 mg_lc = transpose(mg_im) * (uCam - mg_wp.xyz) / mg_s2;
+  vec2 mg_tc = normalize(mg_lc.xz + vec2(1e-5));
+  vec3 mg_right = vec3(mg_tc.y, 0., -mg_tc.x);
+  float mg_h = position.y, mg_bend = mg_h * mg_h;
+  transformed = mg_right * position.x * ${ASPECT.toFixed(2)} + vec3(0., mg_h, 0.);
+  vec3 mg_n = normalize(mg_wp.xyz);
+  float mg_along = dot(mg_wp.xyz, uWind), mg_across = dot(mg_wp.xyz, uSide);
+  float mg_ph = mg_along * 1.15 - uTime * 1.25 + sin(mg_across * 0.55 + uTime * 0.13) * 1.1;
+  float mg_band = pow(0.5 + 0.5 * sin(mg_ph), 10.) * uGust;
+  float mg_breeze = 0.35 + 0.25 * sin(uTime * 1.7 + mg_wp.x * 3.1 + mg_wp.z * 2.3);
+  float mg_H = sqrt(mg_s2);
+  vec3 mg_disp = (uWind * (0.18 * mg_breeze + 0.45 * mg_band) + uSide * 0.06 * sin(uTime * 2.3 + mg_wp.y * 5.)) * mg_H * mg_bend;
+  // walking through: the strongest of her trail points pushes the card outward from where she was; it stays bent a
+  // moment after she passes, then springs back upright with a small damped overshoot
+  float mg_pw = 0.; vec3 mg_pd = vec3(0.);
+  for (int i = 0; i < ${TRAIL_N}; i++) {
+    vec4 tp = uTrail[i]; vec3 dh = mg_wp.xyz - tp.xyz; dh -= mg_n * dot(dh, mg_n); float dl = length(dh);
+    float k = (1. - smoothstep(0.04, 0.24, dl)) * exp(-tp.w * 2.2) * cos(tp.w * 5.5);
+    if (abs(k) > abs(mg_pw)) { mg_pw = k; mg_pd = dl > 1e-4 ? dh / dl : vec3(0.); }
+  }
+  // pushed outward, a little forward with her stride (only while bent, not on the rebound), and pressed down
+  mg_disp += (mg_pd * 0.6 + uHerVel * 0.35 * max(mg_pw, 0.)) * mg_pw * mg_H * mg_bend;
+  vPush = max(mg_pw, 0.) * mg_h;
+  // a bent blade keeps its length: it leans over (capped well short of flat) and its tip comes down to match
+  float mg_L = mg_H * mg_h, mg_D = length(mg_disp), mg_cap = 0.7 * mg_L;
+  if (mg_D > mg_cap) { mg_disp *= mg_cap / mg_D; mg_D = mg_cap; }
+  mg_disp -= mg_n * (mg_L - sqrt(max(mg_L * mg_L - mg_D * mg_D, 0.)));
+  transformed += transpose(mg_im) * mg_disp / mg_s2;
+  vCard = vec3(uv, fract(sin(dot(mg_wp.xyz, vec3(12.9898, 78.233, 37.719))) * 43758.5453));
+  vGust = mg_band * mg_h;`
+// Fragment: the card's grass as a little signed-distance drawing in card units (height 1, width ASPECT): a low soft mass
+// and thirteen tapered blades with round tips (no spiky blades), each a slightly different shade.
+const FRAG = `
+  float mg_hash(float a) { return fract(sin(a * 91.345 + vCard.z * 47.13) * 9547.31); }
+  float mg_ell(vec2 p, vec2 r) { return (length(p / r) - 1.) * min(r.x, r.y); }
+  float mg_box(vec2 p, vec2 b) { vec2 d = abs(p) - b; return length(max(d, 0.)) + min(max(d.x, d.y), 0.); }
+  float mg_shadeB;
+  void mg_shape(out float dAll, out float dBlade) {
+    vec2 p = vec2((vCard.x - 0.5) * ${ASPECT.toFixed(2)}, vCard.y);
+    float w = ${(ASPECT / 2).toFixed(2)} * 0.88;
+    float d = mg_box(p - vec2(0., 0.12), vec2(w * 0.86, 0.14));
+    for (int k = 0; k < 5; k++) { float f = float(k);
+      vec2 c = vec2((f / 4. - 0.5) * w * 1.6 + (mg_hash(f) - 0.5) * 0.12, 0.2 + mg_hash(f + 7.) * 0.1);
+      d = min(d, mg_ell(p - c, vec2(0.2 + mg_hash(f + 3.) * 0.06, 0.17 + mg_hash(f + 5.) * 0.06))); }
+    float e = 1e3; mg_shadeB = 1.;
+    for (int k = 0; k < 13; k++) { float f = float(k);
+      float top = 0.5 + mg_hash(f + 11.) * 0.5, x = ((f + 0.5) / 13. - 0.5) * w * 1.85 + (mg_hash(f + 13.) - 0.5) * 0.08;
+      float lean = (mg_hash(f + 17.) - 0.5) * 0.3, r = 0.032 + mg_hash(f + 19.) * 0.018;
+      vec2 q = p - vec2(x, 0.); q.x -= lean * q.y * q.y;
+      float t = clamp(q.y / top, 0., 1.), rr = r * (1.15 - 0.55 * t * t);
+      float bd = mg_box(q - vec2(0., top * 0.5), vec2(rr, top * 0.5 - rr)) - rr;
+      if (bd < e) { e = bd; mg_shadeB = 0.84 + 0.28 * mg_hash(f + 23.); } }
+    dBlade = e; dAll = min(d, e);
+  }`
+const HEAD = `uniform float uTime; uniform float uGust; uniform vec3 uWind; uniform vec3 uSide; uniform vec4 uTrail[${TRAIL_N}]; uniform vec3 uHerVel; uniform vec3 uCam;\nvarying float vGust; varying float vPush; varying vec3 vCard;\n`
+// her trail: uTrail[0] is where she is now, the rest where she was (xyz planet space, w its age in seconds)
+const STEP = 0.09, OLD = 9
+const TRAIL = Array.from({ length: TRAIL_N }, () => new THREE.Vector4(0, 0, 0, OLD))
+const U = { uTime: wind.time, uGust: { value: GUST }, uWind: { value: WIND_DIR }, uSide: { value: WIND_SIDE }, uTrail: { value: TRAIL }, uHerVel: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() } }
+const glslColor = (h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(3)}, ${c.g.toFixed(3)}, ${c.b.toFixed(3)})` }
+
+function grassMaterial() {
+  const mat = new THREE.MeshToonMaterial({ gradientMap: RAMP, emissive: new THREE.Color('#3a2418'), emissiveIntensity: 0.18, side: THREE.DoubleSide })
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U)
+    sh.vertexShader = HEAD + sh.vertexShader
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);')
+      .replace('#include <begin_vertex>', 'vec3 transformed;\n' + VERT)
+    sh.fragmentShader = HEAD + FRAG + '\n' + sh.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float mg_d, mg_e; mg_shape(mg_d, mg_e);
+        if (mg_d > 0.) discard;
+        float mg_y = vCard.y;
+        vec3 mg_col = mix(${glslColor(TONE[0])}, ${glslColor(TONE[1])}, smoothstep(0.05, 0.5, mg_y));
+        mg_col = mix(mg_col, ${glslColor(TONE[2])}, smoothstep(0.5, 0.95, mg_y) * (mg_e < 0. ? 1. : 0.4));
+        mg_col *= (0.82 + 0.18 * smoothstep(0., 0.25, mg_y)) * (mg_e < 0. ? mg_shadeB : 0.9) * (1. - 0.14 * clamp(vPush, 0., 1.)); // pushed blades show their shaded side
+        diffuseColor.rgb *= mg_col;`)
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 1.15 + vec3(0.07, 0.06, 0.0), clamp(vGust, 0., 1.));
+        float mg_iw = min(fwidth(mg_d), 0.02) * 1.2, mg_fade = 1. - smoothstep(3.5, 8., -vViewPosition.z);
+        if (mg_d > -mg_iw && mg_y > 0.1) gl_FragColor.rgb = mix(gl_FragColor.rgb, ${glslColor(PAL.ink)}, mg_fade * 0.85);`)
+  }
+  mat.customProgramCacheKey = () => 'meadowGrass'
+  return mat
+}
+
+/** the tall grass. P: the player (P.n her unit normal, P.h her height off the ground), for the grass to part round her. */
+const _p = new THREE.Vector3(), _last = new THREE.Vector3(), _prev = new THREE.Vector3(), _v = new THREE.Vector3()
+export default function MeadowGrass({ P }) {
+  const ref = useRef()
+  const mesh = useMemo(() => {
+    const items = field()
+    const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), grassMaterial(), items.length), o = new THREE.Object3D()
+    items.forEach((it, i) => { o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.setScalar(it.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, it.c) })
+    m.computeBoundingSphere(); m.boundingSphere.radius += 0.4
+    m.castShadow = m.receiveShadow = false
+    return m
+  }, [])
+  useFrame(({ camera }, delta) => {
+    if (!ref.current) return
+    U.uCam.value.copy(camera.position); ref.current.worldToLocal(U.uCam.value)
+    // her trail: the live point follows her (off the grass while she is in the air); a new point every STEP units
+    const live = TRAIL[0], dt = Math.min(delta, 0.1)
+    _p.copy(P.n).normalize().multiplyScalar(R + height(P.n))
+    for (let i = 1; i < TRAIL_N; i++) TRAIL[i].w = Math.min(OLD, TRAIL[i].w + dt)
+    if (_last.distanceTo(_p) > STEP) { for (let i = TRAIL_N - 1; i > 1; i--) TRAIL[i].copy(TRAIL[i - 1]); TRAIL[1].set(_last.x, _last.y, _last.z, 0); _last.copy(_p) }
+    live.set(_p.x, _p.y, _p.z, (P.h || 0) > 0.12 ? OLD : 0)
+    // her stride direction, smoothed (planet space, world units per second, capped)
+    _v.copy(_p).sub(_prev).divideScalar(Math.max(dt, 1e-3)); if (_v.length() > 3) _v.setLength(3); _prev.copy(_p)
+    U.uHerVel.value.lerp(_v.multiplyScalar(0.25), 1 - Math.exp(-dt * 6))
+  })
+  return <group ref={ref}><primitive object={mesh} /></group>
+}
+
+/** the windmill on the rise: the baked body and its sails, turning slowly into the breeze */
+export function MeadowMill() {
+  const sail = useRef()
+  const parts = useMemo(() => {
+    const o = CATALOG.windmillDutch.opts, hub = dutchHub(o)
+    return { frame: millFrame(MILL), body: makeProp('windmillDutch', { sails: false }), sails: makeProp('windmillSails', { ...o.sail, pal: CATALOG.windmillDutch.pal }), hub, s: o.s }
+  }, [])
+  useFrame((_, dt) => { if (sail.current) sail.current.rotation.z -= Math.min(dt, 0.1) * 0.55 })
+  const { frame, body, sails, hub, s } = parts
+  return <group position={frame.pos} quaternion={frame.q} scale={HOME_S}>
+    <primitive object={body} />
+    <group position={[0, hub.y * s, hub.z * s]} rotation={[-hub.tilt, 0, 0]} scale={s}><group ref={sail}><primitive object={sails} /></group></group>
+  </group>
+}
