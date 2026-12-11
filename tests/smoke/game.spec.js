@@ -144,7 +144,13 @@ test('faces the direction of travel (outdoors and indoors)', async ({ page }) =>
   for (const keys of [['w'], ['s'], ['w', 'a'], ['s', 'd']]) {
     // back to the same open spot each time so a wall or the river can't stop her
     await page.evaluate(() => { const P = window.__player; P.n.copy(window.__start.n); P.fwd.copy(window.__start.fwd); P.target = null; window.__snap = 1 }); await page.waitForTimeout(1500)
-    await startFacingSampler(page); await holdFrames(page, keys, 50); await page.waitForTimeout(300)
+    // 16 moving frames, not 50. SwiftShader renders this view at ~0.3 fps, so each 50-frame hold
+    // ran into the 150 s cap (~10 min for the four directions) and the indoor boot never started
+    // inside the 900 s test. dt is clamped to 50 ms and both P.fwd and P.face blend at 10/s, so a
+    // frame closes half the remaining gap: a 180° reverse is under 25° by frame 4 and under 5° by
+    // frame 7. facingStats drops the first half of a short hold, and the judged tail of these 16
+    // frames is already settled. The 90 s cap still fits 16 frames down to ~0.18 fps.
+    await startFacingSampler(page); await holdFrames(page, keys, 16, 90_000); await page.waitForTimeout(300)
     const r = await facingStats(page); expect(r.n, keys.join('+')).toBeGreaterThan(3)
     expect(r.med, keys.join('+') + ' median deg').toBeLessThan(25); expect(r.p90, keys.join('+') + ' p90 deg').toBeLessThan(45)
   }
