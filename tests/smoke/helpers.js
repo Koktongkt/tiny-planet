@@ -14,7 +14,8 @@ export async function boot(page, qs = '?enter&nosave&t=day') {
   // Indoor starts wait for every villager bake before the title lifts. ?fastboot reveals first and
   // bakes those villagers after. Outdoor and placed views are unchanged, and the perf harness does not use this helper.
   await page.goto(withFastBoot(qs))
-  await page.waitForFunction(() => window.__loadMarks?.frame && window.__loadMarks?.game && !document.getElementById('ld') && window.__home?.playerObj && window.__game?.L, null, { timeout: 200_000, polling: 500 })
+  // 300 s ceiling. The old 200 s limit fired before the first frame on a slow runner.
+  await page.waitForFunction(() => window.__loadMarks?.frame && window.__loadMarks?.game && !document.getElementById('ld') && window.__home?.playerObj && window.__game?.L, null, { timeout: 300_000, polling: 500 })
   await page.waitForTimeout(2500)
 }
 export const hold = async (page, keys, ms) => { for (const k of keys) await page.keyboard.down(k); await page.waitForTimeout(ms); for (const k of [...keys].reverse()) await page.keyboard.up(k) }

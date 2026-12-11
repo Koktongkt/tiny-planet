@@ -5,12 +5,14 @@ import { watchErrors, boot, hold, holdFrames, playerN, angDeg, startFacingSample
 const OUT = '?enter&nosave&t=day&out&at=village'
 
 test('loads, title card enters, no errors', async ({ page }) => {
-  test.setTimeout(480_000)
+  // No ?fastboot: the card stays up through the villager bake. The #go.on click used to
+  // give up at 420 s (CI timed out near 7.2 min) inside a 480 s test.
+  test.setTimeout(720_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const w = watchErrors(page)
   await page.goto('?nosave')
   const start = page.locator('#go.on')
-  await start.click({ timeout: 420_000 })
+  await start.click({ timeout: 600_000 })
   await expect(page.locator('#ld')).toHaveCount(0)
   await page.waitForFunction(() => window.__loadMarks?.frame && window.__loadMarks?.game, null, { timeout: 120_000 })
   const st = await page.evaluate(() => ({ inside: window.__home.inside, calls: window.__calls, startup: window.__loadMarks.frame }))
@@ -45,6 +47,7 @@ test('gathers an item into the bag', { tag: '@quick' }, async ({ page }) => {
 })
 
 test('crafts at the bench', async ({ page }) => {
+  test.setTimeout(480_000) // the 240 s default died at 4.1 min; boot alone is about 3 min
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=home&give=all')
   await page.evaluate(() => { const P = window.__player; P.n.copy(window.__game.L.bench.n); P.target = null; window.__snap = 1 })
   await page.waitForFunction(() => window.__game.G.near?.kind === 'bench', null, { timeout: 30_000 })
