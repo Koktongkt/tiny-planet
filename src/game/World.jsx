@@ -1,3 +1,4 @@
+import {peak} from '../world/peakLayout.js'
 import {teaSeats} from '../world/teaHouse.js'
 import {TEA, playerMaySit, setPlayerStool, orderTea} from '../world/teaSeats.js'
 import {NPCS} from '../talk/state.js'
@@ -250,8 +251,10 @@ function Sparkles() {
 const _sp = new THREE.Vector3(), _sa = new THREE.Vector3(), _sb = new THREE.Vector3()
 // ---------- the world + interaction loop ----------
 const wellPos = posOf(SLOTS.well.n)
+const lookoutSeat=peak.site?.lookoutSeat
 const marketSeats = [
-  { n: benchSeat(0), bench: BENCH.n, fwd: BENCH.fwd }, { n: bench2Seat(.17), bench: BENCH2.n, fwd: BENCH2.fwd }, ...(OLD_WORLD ? [] : [hutSeats[2], ...teaSeats.map((s, k) => ({ ...s, stool: k })), { n: MILL_BENCH.n, bench: MILL_BENCH.n, fwd: MILL_BENCH.fwd, label: 'the mill bench' }])
+  { n: benchSeat(0), bench: BENCH.n, fwd: BENCH.fwd }, { n: bench2Seat(.17), bench: BENCH2.n, fwd: BENCH2.fwd }, ...(OLD_WORLD ? [] : [hutSeats[2], ...teaSeats.map((s, k) => ({ ...s, stool: k })), { n: MILL_BENCH.n, bench: MILL_BENCH.n, fwd: MILL_BENCH.fwd, label: 'the mill bench' }]),
+  ...(lookoutSeat ? [lookoutSeat] : [])
 ].map(seat => ({ ...seat, pos: posOf(seat.stool != null ? seat.n : seat.approach ?? seat.n) })) // a tea stool's prompt sits on the stool itself
 const _host = new THREE.Vector3(), TEA_REACH = .42, TEA_FACING = .3
 export function GameWorld() {
@@ -342,6 +345,12 @@ export function GameWorld() {
         }, distance, .85)
       }
     }
+    const court=peak.site
+    if(court && !inside && !P.marketSeat && P.h<.045 && !window.__bike?.shown?.() && !window.__scRide?.riding){
+      const dist=P.n.distanceTo(court.center)*R
+      if(dist<.61)consider({kind:'ext',id:'keeper-resonance',verb:'Touch',name:'the sacred stone',icon:'leaf',
+        at:atPlanet(posOf(court.center),.74),act:()=>court.touchStone(P)},dist,.61)
+    }
     setPlayerStool(P.marketSeat ? teaSeats.findIndex(s => s.n.distanceToSquared(P.marketSeat.n) < 1e-12) : -1)
     // Shizuka, for the tea stools: which way she faces decides between sitting down and talking to her
     const host = NPCS.find(o => o.key === 'yukata lady'), hostCos = host?.obj?.visible ? facingCos(out => host.obj.getWorldPosition(out)) : null
@@ -349,7 +358,7 @@ export function GameWorld() {
       const seated = P.marketSeat?.n === seat.n
       const tea = seat.stool != null, at = atPlanet(seat.pos, tea ? .16 : .27)
       // a tea stool: close by and turned toward it (not just anywhere round the parasol), and not taken by a guest
-      const reach = tea ? TEA_REACH : .34
+      const reach = tea ? TEA_REACH : seat.n===lookoutSeat?.n ? .48 : .34
       const dist = tea ? P.n.distanceTo(seat.n)*R : _pp.distanceTo(seat.pos)
       if (!seated && (dist >= reach || P.marketSeat || P.h > .04 || window.__bike?.shown?.() || window.__scRide?.riding)) continue
       const cos = tea && !seated ? facingCos(at) : null
@@ -359,7 +368,7 @@ export function GameWorld() {
       const alt = seated && tea && !TEA.order && !TEA.sip ? { verb: 'Drink tea', icon: 'teacup', act: () => orderTea() } : null
       consider({ kind:'ext', id:'square-seat-'+i+(seated?'-up':'')+(alt?'-tea':''), seatPriority: tea && (seated || hostCos == null || cos >= hostCos), icon:'leaf', alt,
         verb:seated?'Stand up':'Sit on', name:seated?'':seat.label ? seat.label : seat.approach?'the hut bench':'the market bench', at,
-        act:() => { if (seated) { leaveMarketSeat(P); window.__camShot = null; return } takeMarketSeat(P,seat); if (seat.label === 'the mill bench') { window.__camBehind?.(); window.__camShot = 'bench' } } // the mill bench: look out over the field with her
+        act:() => { if (seated) { leaveMarketSeat(P); window.__camShot = null; return } takeMarketSeat(P,seat); if (seat.label === 'the mill bench' || seat.n===lookoutSeat?.n) { window.__camBehind?.(); window.__camShot = 'bench' } } // the mill bench: look out over the field with her
       }, seated ? 0 : dist, reach)
       if (seated) break
     }

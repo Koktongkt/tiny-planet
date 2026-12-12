@@ -27,6 +27,23 @@ const steps = (kind) => (x, sr, s) => {
 const N = { C5: 72, E5: 76, F5: 77, G5: 79, A5: 81, B5: 83, C6: 84, D6: 86, E6: 88, F6: 89, G6: 91, A6: 93, C7: 96, E7: 100 }
 // name: [seconds, level, recipe(x, sr, seed)]
 export const DEF = {
+  // A low struck stone, then an answering open fifth and four glassy notes.
+  keeper_resonance: [3,.28,(x,sr)=>{
+    noise(x,sr,0,.064,.18,'bp',1180,700,1,{att:.002,dk:6,seed:37})
+    partial(x,sr,146.83,.62,.89,{att:.009})
+    partial(x,sr,220,.24,1.18,{att:.09})
+    partial(x,sr,392.8,.34,.078)
+    for(const [at,m,a] of [[.08,62,.48],[.40,69,.32],[.73,76,.21],[1.18,74,.35]]){
+      const f=mtof(m)
+      for(const [lag,vol] of [[0,1],[.183,.17],[.356,.095]]){
+        partial(x,sr,f,a*vol,.72,{at:at+lag,att:.008})
+        partial(x,sr,f*1.003,a*vol*.27,.91,{at:at+lag,att:.038})
+        partial(x,sr,f*2.007,a*vol*.15,.36,{at:at+lag})
+        partial(x,sr,f*3.51,a*vol*.08,.14,{at:at+lag})
+      }
+    }
+    for(let i=0;i<x.length;i++)x[i]*=Math.min(1,(x.length-i)/(.58*sr))
+  }],
   wok_sizzle: [1.25,.16,(x,sr)=>{
     noise(x,sr,0,.94,.55,'bp',2400,3600,.8,{att:.08,am:[17,.35]})
     for(const at of [.26,.48,.71]) noise(x,sr,at,.045,.27,'hp',3200,2100,.8)

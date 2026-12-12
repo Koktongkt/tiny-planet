@@ -1,3 +1,4 @@
+import {peak,outsideGrove} from './world/peakLayout.js'
 import {teaGuestSeat,teaTable,teaSeats,teaWait} from './world/teaHouse.js'
 import {TEA,TEA_SIP_DUR,guestStool,guestGone} from './world/teaSeats.js'
 import {handoffClock,stallAction} from './npc/fishStall.js'
@@ -199,7 +200,7 @@ function ShapedGround() {
   const L = useLook(), idle = useIdleSlot(-2)
   const [orbit, setOrbit] = useState(VIEW.mode === 'orbit')
   useEffect(() => subscribeView(mode => setOrbit(mode === 'orbit')), [])
-  const build = (fine) => { const g = L.buildGround({ fine, paint: groundPaint(L.grassColour), isRock: rockAt, rockPaint: rockify }); const chunks = L.chunkGround(g); g.dispose(); return chunks }
+  const build = (fine) => { const g = L.buildGround({ fine, paint: groundPaint(L.grassColour), isRock: rockAt, rockPaint: rockify }); if(peak.site)peak.site.carvePond(g); const chunks = L.chunkGround(g); g.dispose(); return chunks }
   const coarse = useMemo(() => L && build(false), [L])
   const fine = useMemo(() => L && SHORE_FINE && idle ? build(true) : null, [L, idle])
   const chunks = orbit && !TOUCH ? coarse : fine || coarse
@@ -388,8 +389,8 @@ const spotBlocked = (n) => OLD_COLLIDERS.some(c => n.angleTo(c.n) < c.r + 0.012)
 // The meadow (world/meadowLayout.js): no trees stand in the heart of the tall-grass field (the groves further out stay,
 // as islands the grass flows round), and no small plants grow under the grass. Both are filtered after placement, so nothing else on the planet moves.
 const inMeadowField = (n, pad = 0) => !OLD_WORLD && inField(n, pad)
-const inMeadowHeart = (n) => !OLD_WORLD && inTreeClear(n)
-const outsideMeadowGrass = (n) => OLD_WORLD || !underGrass(n)
+const inMeadowHeart = (n) => !OLD_WORLD && (inTreeClear(n) || (!outsideGrove(n)))
+const outsideMeadowGrass = (n) => OLD_WORLD || (!underGrass(n) && outsideGrove(n))
 // the house-style trees, placed by region with their own seed (world/treeLayer.js), kept off every gathering spot (laid
 // out here exactly as World.jsx will: same blocked test, her spawn as the showcase direction)
 const WILD = TREES_OLD ? null : (() => {
@@ -454,6 +455,11 @@ addBlockers('homeYard', yardColliders(false).slice(1).map(([x, z, r]) => ({ n: o
 // the meadow's one windmill (the old mill sites, MILLS and MILL_FIELD, stay as placement data only: they still steer
 // the scatter filters, so the shared rnd() sequence is unchanged, but nothing stands there now)
 addBlockers('windmill', OLD_WORLD ? MILLS.map(n => ({ n, r: 0.065 * K })) : [{ n: MEADOW_MILL, r: MEADOW_MILL_R / R, what: 'meadowMill' }])
+export async function loadPeak(){
+  if(OLD_WORLD)return
+  peak.site=await import('./KeeperLookout.jsx')
+  addBlockers("lookout",peak.site.lookoutBlocks)
+}
 if (!OLD_WORLD) addBlockers('meadow', [{ n: MILL_BENCH.n, fwd: MILL_BENCH.fwd, ...MILL_BENCH_BOX, what: 'millBench' }, { n: KITE_STAKE, r: 0.07 / R, what: 'kiteStake' }]) // the mill bench (she sits on it: World.jsx seats) and the kite's stake
 addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K, what: t.id })))
 addBlockers('zone', ZONE_COLLIDERS.filter(c => OLD_WORLD || !MILL_FIELD.includes(c.n)).map(c => ({ ...c, usable: c.n === Zc.lake || c.n === Zc.harbour /* the dock and the quays stand over them */, what: c.n === Zc.lake ? 'lake' : c.n === Zc.harbour ? 'harbour' : c.n === Zc.cliff ? 'cliff' : c.n === Zc.giant ? 'giantTree' : c.n === millSite ? 'mill' : HARBOUR_HOUSES.includes(c.n) ? 'harbourHouse' : MILL_FIELD.includes(c.n) ? 'millField' : CAMPHORS.some(k => k.n === c.n) ? 'camphor' : 'ruinColumn' })))
@@ -766,6 +772,7 @@ function Walker({ w, i }) {
       const farmDay = w.farmDay ? farmClock(rot.a).day : 0
       const deliveryEvening=w.fishRoute && per==='evening' && G.s.day%3===1
       const pe = deliveryEvening && w.eveningDelivery ? w.eveningDelivery : !deliveryEvening && per==='evening' && w.quietEvening ? w.quietEvening : repairDue ? w.repairRound : visiting ? w.marketVisit : w.farmDay ? w.farmDay(farmDay, per) : w.plan[per]; let pl = pe
+      if(peak.site)pl=peak.site.courtStop(w.key,per,G.s.day,pl)
       if(w.familyChild)pl=familyStop(L.family??={},NPCS,per,G.s.day,t)
       if (w.farmDay) st.basket = false // the back basket is only worn for the cut (farmDays withBasket)
       const fishSequence=w.fishRoute && (per==='morning' || (per==='evening' && (w.quietEvening || deliveryEvening)))
@@ -993,6 +1000,7 @@ function Walker({ w, i }) {
       const point=st.ripplePoint??=new THREE.Vector3()
       point.copy(npc.childStop.waterPoint).sub(g.position).applyQuaternion(_wqYui.copy(g.quaternion).invert())
     }
+    if(bench && bench===peak.site?.guestSeat)g.position.lerp(_tw.copy(bench).multiplyScalar(R+height(bench)+.005),st.actW)
     st.seatSurface = bench && act === 'sit'
       ? (R + height(bench) + (bench===hutNormal ? hutSeatTop : st.teaGuest ? teaGuestSeat.top : MARKET_SEAT_TOP)) / n.dot(bench) - g.position.length()
       : null
@@ -1167,7 +1175,7 @@ function Traveller() {
     faceStep(dt); if(P.moveTrolley) P.face.copy(P.fwd)
     const side = _wx.crossVectors(P.n, P.face)
     ref.current.quaternion.setFromRotationMatrix(_wm.makeBasis(side, P.n, P.face))
-    const rootHeight = P.marketSeat ? MARKET_SEATED_ROOT : .005 + P.h
+    const rootHeight = P.marketSeat ? MARKET_SEATED_ROOT + (P.marketSeat.n===peak.site?.lookoutSeat.n ? peak.site.lookoutSeat.top-MARKET_SEAT_TOP : 0) : .005 + P.h
     ref.current.position.copy(P.n).multiplyScalar(R + height(P.n) + rootHeight)
     if (P.marketSeat) ref.current.position.addScaledVector(P.fwd, MARKET_SEATED_FORWARD)
     }
@@ -1265,6 +1273,7 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'lake-museum': { cam: around(rg('lake'), 0.2, 3.6), ch: 2.4, look: rg('museum'), lh: 0.3 }, // across the lake to the museum shore
   } }
 const ZVIEWS = {
+ get lookout(){return peak.site?.reviewCam()},
   "sand-bridge": {cam:bl(B0,2.35,.12), ch:1.48, look:bl(B0,-.18,0), lh:.04},
   "sand-meadow": {cam:pathDir(4.88), ch:1.48, look:pathDir(5.045), lh:.08},
   "river-road-homes": {cam:bl(B0,2.85,-.25), ch:3.20, look:bl(B0,-.95,-.30), lh:.16},
@@ -1476,7 +1485,7 @@ function Planet() {
     })
   }
   return <group rotation={[0.35, 0, 0]}><group ref={el => planetRef.current = el}>
-    <OutdoorPin />
+    <OutdoorPin />{peak.site && <peak.site.default/>}
     <Ground onDown={onDown} /><Suspense fallback={null}><PathLazy /><StreamLazy /></Suspense>{k >= 2 && <Vegetation />}
     <OutdoorScenery>{k >= 2 && HOUSES.map((n, i) => i === 0 ? <HomeHouse key={i} n={n} /> : CATALOG_HOUSES[i] ? null : <House key={i} n={n} i={i} />)}
     {k >= 2 && !OLD_WORLD && <Suspense fallback={null}><SquareLazy DM={DM} /></Suspense>}

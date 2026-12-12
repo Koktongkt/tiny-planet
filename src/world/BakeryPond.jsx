@@ -88,7 +88,7 @@ const fishRoutes = [
   {cx:.025, cz:.030, rx:.22, rz:.12, speed:.35, phase:4.3}
 ]
 // One translucent profile avoids highlights and overlapping body/tail shadows.
-function fishProfile(){
+export function fishProfile(){
   const shape=new THREE.Shape()
   shape.moveTo(0,-.030)
   shape.bezierCurveTo(.015,-.022,.014,-.003,.004,.018)
@@ -98,13 +98,13 @@ function fishProfile(){
   shape.bezierCurveTo(-.014,-.003,-.015,-.022,0,-.030)
   return new THREE.ShapeGeometry(shape,8).rotateX(-Math.PI/2)
 }
-function PondFish({route,geometry}){
+export function PondFish({route,geometry,surface=false}){
   const body=useRef(), shadow=useRef()
   useFrame(({clock})=>{
     const t=clock.elapsedTime, a=t*route.speed+route.phase
     const x=route.cx+route.rx*Math.cos(a), z=route.cz+route.rz*Math.sin(a)
-    const depth=bedDepth(x,z)
-    body.current.position.set(x,waterLevel-depth*(.36+.09*Math.sin(a)),z)
+    const depth=surface ? .038:bedDepth(x,z)
+    body.current.position.set(x,surface ? .003:waterLevel-depth*(.36+.09*Math.sin(a)),z)
     body.current.rotation.y=Math.atan2(-route.rx*Math.sin(a)*route.speed,route.rz*Math.cos(a)*route.speed)
       +.095*Math.sin(t*5+route.phase)
     shadow.current.opacity=(.27-.9*depth)*(.45+.55*T.day)

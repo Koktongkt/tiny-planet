@@ -1,3 +1,4 @@
+import {peak} from '../world/peakLayout.js'
 // Pip, her dog. Lives in the cottage yard or follows her on adventures: loose-distance follow with walk / trot / run gaits, steering
 // on the sphere around trees, rocks and houses (the world's own collider list), sniffing stops, chasing butterflies
 // and little birds, barking at sheep, rolling in the grass, splashing in the lake, digging (sometimes something
@@ -256,7 +257,16 @@ export function Dog() {
     st.frozen = HOME.inside && D.t > 1.5 && (S === 'yardSleep' || S === 'yardSide' || S === 'wait')
     let kennel = false, kennelLift = 0
     const activityDone = () => chooseYard(intent === 'stay')
-    if (S === 'yardSide') {
+    const site=peak.site
+    const atLookout=site && P.marketSeat?.n===site.lookoutSeat.n && site.mayRest() && !HOME.inside && !D.forced &&
+      ['follow','sit','lie','catchup','potter','pant'].includes(S)
+    if(atLookout){
+      target=site.companion.n;arrive=.065;spd=dHer>1?1.55:.72
+      if(D.n.angleTo(target)*R<.08){
+        face=site.companion.at;target=null;still=true
+        g.lie=1;g.tailWag=.18;g.headPitch=.08;g.eyes=.3
+      }
+    } else if (S === 'yardSide') {
       // Stay on the doghouse side of the entrance; then come with her if she walks away.
       target = yard.side; spd = 0.9; arrive = 0.055
       if (angTo(D.n, yard.side) * R < 0.09) { target = null; face = HOME.outN; still = true; g.tailWag = 1; g.headTilt = Math.sin(D.t * 1.2) * 0.12 }
@@ -405,7 +415,7 @@ export function Dog() {
         g.sit = 0.55 * up; g.pawL = (0.75 + 0.15 * k) * up; g.pawR = (0.75 - 0.15 * k) * up; g.hop = bark ? 0.03 : Math.max(0, k) * 0.012; g.headPitch = -0.6 * up; g.tailWag = 1.4; g.tailSpeed = 20; g.mouth = bark ? 1 : 0.35; g.tongue = bark ? 0 : 1
         const cyc = Math.floor(D.t * 1.5); if (cyc !== D.woofC && D.t < 3.4) { D.woofC = cyc; if (cyc === 0 || Math.random() < 0.7) voice('bark') } }
       if (D.t > D.dur) { D.ex = Math.max(D.ex, 1.8); D.mood = Math.min(1, D.mood + 0.15); toast(`${CALICO.name} looks down from her rail, unimpressed. ${D.name} looks very pleased with himself.`, 'hand', 3200); go('pant', 4) } }
-    if (D.state === 'follow' && !kennel) { // ---------- the default: keep a loose distance, choose little side-quests ----------
+    if (!atLookout && D.state === 'follow' && !kennel) { // ---------- the default: keep a loose distance, choose little side-quests ----------
       const side = _s.crossVectors(P.n, P.fwd); if (Math.random() < dt * 0.05) D.side *= -1
       const slot = _t.copy(P.n).addScaledVector(P.fwd, -0.36 / R).addScaledVector(side, D.side * 0.24 / R).normalize()
       if (inYard(slot) !== inYard(P.n) || !sameSide(slot, P.n) || dogBlocked(slot, -0.08)) slot.copy(P.n) // her back is to the water: just come to her
@@ -419,7 +429,7 @@ export function Dog() {
       if (D.state === 'follow' && D.splashCD < 0 && sGap < 0.35 && sGap > 0 && dHer < 1.2 && !D.route && sameSide(P.n, D.n)) { if (Math.random() < 0.5) { D.splashCD = 30; D.splashT = riverEdge(); go('splash', 3.5) } else D.splashCD = 12 }
       if (D.state === 'follow' && D.decT < 0) chooseQuest(herMoving)
     }
-    if ((D.state === 'sit' || D.state === 'lie') && !D.forced && D.t > 2.5 && D.decT < 0) chooseQuest(false)
+    if (!atLookout && (D.state === 'sit' || D.state === 'lie') && !D.forced && D.t > 2.5 && D.decT < 0) chooseQuest(false)
     if (intent === 'follow' && TALK.open && D.state !== 'talkSit' && !FETCHING.has(D.state) && D.state !== 'wait' && D.state !== 'toDoor' && dHer < 3.5 && !D.forced) go('talkSit', 999)
     // sitting / lying / panting: his body settles at a lazy angle to her, his head does the looking (pets/gaze.js)
     function idleGaze(pose, drowsy) {
@@ -445,7 +455,7 @@ export function Dog() {
         const dd = angTo(D.n, fr.n) * R; if (dd > 3.2 || angTo(P.n, fr.n) * R > 3.5 || !sameSide(fr.n, D.n) || dogBlocked(fr.n, -0.1)) continue
         D.visitCD = 12; if (!FORCE_VISIT && Math.random() > 0.35) return
         D.visited[key] = D.clock + (FORCE_VISIT ? 20 : 150 + Math.random() * 120); D.visitKey = key; D.route = null; go('visitGo', 12); return } }
-    if (D.state === 'follow' || D.state === 'sit' || D.state === 'lie' || D.state === 'potter') visitCheck()
+    if (!atLookout && (D.state === 'follow' || D.state === 'sit' || D.state === 'lie' || D.state === 'potter')) visitCheck()
     // Kinako: if she's down off her rail and he's close by, now and then he spots her (rare: a roll every ~25 s while
     // she's about, then a long rest after a chase)
     function catCheck() {
@@ -454,7 +464,7 @@ export function Dog() {
       const d = angTo(D.n, CALICO.n) * R; if (d > 2.2 || d < 0.2 || dHer > 3) return
       D.catCD = 25; if (!FORCE_CAT && Math.random() > 0.3) return
       D.catCD = 180 + Math.random() * 120; D.route = null; CALICO.notice(D.n); go('catSpot', 1.1) }
-    if (D.state === 'follow' || D.state === 'sit' || D.state === 'lie' || D.state === 'pant' || D.state === 'potter') catCheck()
+    if (!atLookout && (D.state === 'follow' || D.state === 'sit' || D.state === 'lie' || D.state === 'pant' || D.state === 'potter')) catCheck()
     // weighted random side-quests with per-kind cooldowns, so it never settles into a loop
     function chooseQuest(moving) { D.decT = 1.1 + Math.random() * 0.8; if (Math.random() > (moving ? 0.16 : 0.24)) return
       const now = D.clock, cd = D.cd, W = moving ? { trail: 1.1, chase: 0.7, dawdle: 0.55, explore: 0.3, dig: 0.2, roll: 0, potter: 0, zoomies: 0 } : { dig: 0.9, trail: 0.7, roll: 0.55, chase: 0.6, explore: 0.5, dawdle: 0, potter: 1.0, zoomies: D.mood > 0.7 && !inYard(D.n) ? 0.2 : 0 }
