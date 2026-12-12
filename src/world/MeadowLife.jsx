@@ -1,5 +1,5 @@
 // Things to do in the meadow (KT, Dec 2026; layout in world/meadowLayout.js). A lazy chunk beside the grass:
-//  - twinkles over the meadow's gathering spots, so what grows in the clearings can be found from across the field
+//  - twinkles over the meadow's gathering spots, so what grows hidden in the tall grass can be found from across the field
 //  - fireflies drifting over the grass at dusk and night, more of them on calm nights (the shared wind clock)
 //  - a kite on its stake on the rise: fly it, let out more line, reel it in (her pose and spool: art/chibi/meadowTools.js)
 //  - soft hollows pressed into the grass where she lies back and watches the sky (camera shots: App.jsx SHOTS)

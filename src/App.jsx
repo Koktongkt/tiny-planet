@@ -441,9 +441,8 @@ const WILD = TREES_OLD ? null : (() => {
   const kept = new Set(farmTrees)
   const byId = Object.fromEntries(Object.entries(trees.byId).map(([id, group]) => [id, group.filter(t => kept.has(t))]))
   return { wild: farmTrees, byId, fernAnchors: trees.wild.filter(tree => outsideFarm(tree) && outsideKeeperRocks(tree.n) && !inMeadowHeart(tree.n)),
-    // the meadow grass: mown clearings round its gathering spots, and room round the island groves' trunks
-    meadowOpen: OLD_WORLD ? null : [...spots.filter(sp => sp.zone === 'meadow' && inMeadowField(sp.n, 0.05)).map(sp => ({ n: sp.n, r: 0, mown: 0.42 })),
-      ...farmTrees.filter(t => inMeadowField(t.n, 0.06)).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K * R + 0.12, mown: 0.4 }))] }
+    // the meadow grass: room round the island groves' trunks (gathering spots stay tucked in the tall grass; KT: clearings looked too bare)
+    meadowOpen: OLD_WORLD ? null : [...farmTrees.filter(t => inMeadowField(t.n, 0.06)).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K * R + 0.12, mown: 0.4 }))] }
 })()
 // Every solid thing outdoors, in the one blocker list (world/blockers.js, rules: docs/blocking-framework.md). The player,
 // the villagers and the animals all collide with it. Circles stop everyone; the market's boxes are the villagers' and

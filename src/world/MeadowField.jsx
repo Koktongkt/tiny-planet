@@ -22,7 +22,7 @@ const GUST = 1
 const ASPECT = 2.2 // a card is ASPECT times as wide as it is tall
 
 // open: [{ n, r, mown }] (world units): bare round n out to r + 0.1, then short mown grass growing back to full height
-// over `mown` (the gathering spots' clearings, the room round the island groves' trunks)
+// over `mown` (the room round the island groves' trunks, the bench, hollows and kite stake)
 function field(open = []) {
   // the mill bench's patch, the hollows she lies in, the kite's stake
   open = [...open, { n: MILL_BENCH.n, r: 0.3, mown: 0.35 }, ...HOLLOWS.map(n => ({ n, r: HOLLOW_R - 0.1, mown: 0.22 })), { n: KITE_STAKE, r: 0.12, mown: 0.35 }]

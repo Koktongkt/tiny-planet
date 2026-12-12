@@ -44,7 +44,7 @@ const step = (n, dir, u) => n.clone().addScaledVector(dir.clone().projectOnPlane
 export const MILL_BENCH = (() => { const n = step(MILL, WIND_DIR.clone().negate(), 0.9); return { n, fwd: WIND_DIR.clone().negate().projectOnPlane(n).normalize() } })()
 export const MILL_BENCH_BOX = { hw: 0.29, hd: 0.12 } // its blocker (the prop's footprint, as the square's benches)
 /** soft hollows pressed into the grass, where she can lie down and watch the sky */
-export const HOLLOWS = [[0.3, -0.6], [0.38, 2.2], [0.25, 3.6]].map(([d, b]) => meadowAt(d, b))
+export const HOLLOWS = [[0.3, -0.6], [0.38, 2.2], [0.4, 3.2]].map(([d, b]) => meadowAt(d, b))
 export const HOLLOW_R = 0.28 // world units of flattened grass
 /** the kite's stake, on the rise east of the mill; the breeze carries the kite uphill (north) from here */
 export const KITE_STAKE = meadowAt(0.5, 1.3)
