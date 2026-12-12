@@ -40,8 +40,9 @@ export const underGrass = (n) => inField(n)
 // ---- things to do in the meadow (KT, Dec 2026: clearings, fireflies, a kite, lying in the grass, the mill bench,
 // critters). Layout only; world/MeadowLife.jsx draws them and hooks them into the game's prompts.
 const step = (n, dir, u) => n.clone().addScaledVector(dir.clone().projectOnPlane(n).normalize(), u / R).normalize()
-/** the bench on the mill's windward side, looking out over the field toward the sea (the square's market-bench prop) */
-export const MILL_BENCH = (() => { const n = step(MILL, WIND_DIR.clone().negate(), 0.9); return { n, fwd: WIND_DIR.clone().negate().projectOnPlane(n).normalize() } })()
+/** the bench beside the mill (its east side: the miller girl and the boy pace on the west), looking out over the field
+ *  toward the sea (the square's market-bench prop). KT: beside the mill, not in front of it */
+export const MILL_BENCH = (() => { const n = step(step(MILL, WIND_SIDE, 1.02), WIND_DIR, 0.12); return { n, fwd: WIND_DIR.clone().negate().projectOnPlane(n).normalize() } })()
 export const MILL_BENCH_BOX = { hw: 0.29, hd: 0.12 } // its blocker (the prop's footprint, as the square's benches)
 /** soft hollows pressed into the grass, where she can lie down and watch the sky */
 export const HOLLOWS = [[0.3, -0.6], [0.38, 2.2], [0.4, 3.2]].map(([d, b]) => meadowAt(d, b))

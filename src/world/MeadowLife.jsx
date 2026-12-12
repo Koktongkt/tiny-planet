@@ -1,7 +1,8 @@
 // Things to do in the meadow (KT, Dec 2026; layout in world/meadowLayout.js). A lazy chunk beside the grass:
 //  - twinkles over the meadow's gathering spots, so what grows hidden in the tall grass can be found from across the field
 //  - fireflies drifting over the grass at dusk and night, more of them on calm nights (the shared wind clock)
-//  - a kite on its stake on the rise: fly it, let out more line, reel it in (her pose and spool: art/chibi/meadowTools.js)
+//  - a kite on its stake on the rise: fly it by moving (back away to lift it, sideways to swoop), loop it, reel it in
+//    (her pose and spool: art/chibi/meadowTools.js; her stepping while she flies it: App.jsx stepPlayer, window.__kiteMove)
 //  - soft hollows pressed into the grass where she lies back and watches the sky (camera shots: App.jsx SHOTS)
 //  - the mill bench (the square's market-bench prop; the seat itself is in game/World.jsx's seat list)
 //  - grasshoppers and butterflies startled out of the grass as she walks through; when one settles, catch it in the
@@ -105,9 +106,14 @@ const KITE_INK = (() => { // the ink edge: a thin frame round the diamond (both 
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return g })()
 const BOW_GEO = (() => { const g = new THREE.ConeGeometry(0.018, 0.03, 4); g.rotateZ(Math.PI / 2); const h = g.clone(); h.rotateZ(Math.PI); return merge([vcol(g, '#d9503f'), vcol(h, '#d9503f')]) })()
 const STAKE_GEO = (() => { const g = new THREE.CylinderGeometry(0.012, 0.015, 0.3, 6); g.translate(0, 0.15, 0); const k = new THREE.SphereGeometry(0.02, 8, 6); k.translate(0, 0.3, 0); return merge([vcol(g, '#a8744c'), vcol(k, '#8a5a3c')]) })()
-const KITE = { on: false, L: 0, Lt: 0, out: 0, hand: new THREE.Vector3(), pos: new THREE.Vector3(), started: 0 }
-const KITE_MAX = 6.5
-function stopKite() { if (!KITE.on) return; KITE.on = false; window.__camShot = null; if (ACT.kind === 'kite') { const e = (performance.now() - ACT.t0) / 1000; ACT.dur = e + 0.45; ACT.lock = 0 } }
+const KITE = { on: false, L: 0, Lt: 0, el: 0.75, az: 0, azV: 0, loop: -1, low: false, hand: new THREE.Vector3(), pos: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), face: new THREE.Vector3() }
+const _hz = new THREE.Vector3()
+const KITE_MAX = 6, KITE_START = 2.2, KITE_WALK = 0.55 // line (world units), her pace while flying it
+// KT: fly it by moving. She keeps facing the kite and steps any way: backing away pulls it up and lets out line, walking
+// toward it lets it sink (into the grass if she keeps on; back away again to lift it), stepping sideways swoops it across
+// the sky. E loops it; F reels it in.
+function stopKite() { if (!KITE.on) return; KITE.on = false; KITE.loop = -1; window.__camShot = null; window.__kiteMove = null; window.__kitePull = 0; window.__kiteLoop = 0
+  if (ACT.kind === 'kite') { const e = (performance.now() - ACT.t0) / 1000; ACT.dur = e + 0.45; ACT.lock = 0 } }
 function Kite({ P }) {
   const kite = useRef(), ink = useRef(), bows = useRef(), line = useRef(), stake = useRef()
   const mats = useMemo(() => ({ body: VC(), ink: new THREE.MeshBasicMaterial({ color: INK, side: THREE.DoubleSide }), line: new THREE.LineBasicMaterial({ color: INK }) }), [])
@@ -118,53 +124,79 @@ function Kite({ P }) {
     const f = (ctx) => {
       const { consider, pp } = ctx, sPos = posOf(KITE_STAKE, 0, _s)
       if (KITE.on) {
-        if (ACT.kind !== 'kite' || (P.move || 0) > 0.05 || P.target || (P.h || 0) > 0.05) { stopKite(); return }
-        consider({ kind: 'ext', id: 'kite-line' + (KITE.Lt >= KITE_MAX ? '-max' : ''), icon: 'fluff', verb: KITE.Lt >= KITE_MAX ? 'Hold' : 'Let out', name: KITE.Lt >= KITE_MAX ? 'the kite' : 'more line', at: atPlanet(herLocal(P, _c), 0.42),
-          alt: { verb: 'Reel in', icon: 'fluff', act: stopKite }, act: () => { KITE.Lt = Math.min(KITE_MAX, KITE.Lt + 1.4) } }, 0, 1)
+        if (ACT.kind !== 'kite' || P.target) { stopKite(); return }
+        if (!inField(P.n, 0.03)) { stopKite(); toast('The kite needs the open meadow: reeled in.', 'fluff', 2400); return }
+        const at = atPlanet(KITE.hand.clone(), 0.06) // the bubble sits on her hands, where the line meets her
+        const canLoop = KITE.loop < 0 && KITE.el > 0.45 && KITE.L > 2
+        consider({ kind: 'ext', id: 'kite-' + (canLoop ? 'loop' : 'hold'), icon: 'fluff', verb: canLoop ? 'Loop' : 'Back away', name: canLoop ? 'the kite' : 'to lift it', at,
+          alt: { verb: 'Reel in', icon: 'fluff', act: stopKite }, act: () => { if (canLoop) KITE.loop = 0 } }, 0, 1)
         return
       }
       const d = pp.distanceTo(sPos); if (d > 0.6 || KITE.L > 0.05) return
       consider({ kind: 'ext', id: 'kite-fly', icon: 'fluff', verb: 'Fly', name: 'the kite', at: atPlanet(sPos, 0.32),
         act: () => { P.target = null; const f2 = WIND_DIR.clone().projectOnPlane(P.n).normalize(); P.fwd.copy(f2); if (P.face) P.face.copy(f2) // she faces downwind, the kite rises ahead of her
-          startAct('kite', { item: 'kite', dur: 1e6, lock: 0, ease: 0.45, sound: 'pick' }); KITE.on = true; KITE.Lt = 2.6
-          window.__camBehind?.(); window.__camShot = 'kite' } }, d, 0.6) // camera behind her, tipped up toward the kite
+          startAct('kite', { item: 'kite', dur: 1e6, lock: 0, ease: 0.45, sound: 'pick' }); KITE.on = true; KITE.Lt = KITE_START; KITE.el = 0.75; KITE.az = KITE.azV = 0; KITE.loop = -1; KITE.low = false
+          KITE.face.copy(f2); KITE.prev.copy(P.n); window.__kiteMove = { face: KITE.face, speed: KITE_WALK }
+          window.__camBehind?.(); window.__camShot = 'kite' } }, d, 0.6) // camera behind her, looking out past her at the kite
     }
     NEAR.add(f); return () => { NEAR.delete(f); stopKite() }
   }, [P])
   useFrame(({ clock }, dt) => {
-    dt = Math.min(dt, 0.05); const k = kite.current; if (!k) return
+    dt = Math.min(dt, 0.05); const k = kite.current; if (!k || !P) return
     const t = clock.elapsedTime
-    KITE.L += (Math.max(0, KITE.on ? KITE.Lt : 0) - KITE.L) * Math.min(1, dt * (KITE.on ? 0.7 : 1.6))
-    const flying = KITE.L > 0.08
     // her hand: the spool in her fist (world space from her rig), back into planet space
     const pg = planetRef.current
     if (window.__herKiteOn && pg) KITE.hand.copy(window.__herKiteHand).applyMatrix4(_m.copy(pg.matrixWorld).invert())
-    else if (P) herLocal(P, KITE.hand).addScaledVector(_n.copy(P.n).normalize(), 0.24)
+    else herLocal(P, KITE.hand).addScaledVector(_n.copy(P.n).normalize(), 0.24)
+    const up = _n.copy(KITE.hand).normalize(), down = _a.copy(WIND_DIR).projectOnPlane(up).normalize(), side = _b.crossVectors(up, down)
+    // how she moves against the kite: away pulls (+), toward slackens (-); across swoops it sideways
+    KITE.vel.copy(P.n).sub(KITE.prev).multiplyScalar(R / Math.max(dt, 1e-4)); KITE.prev.copy(P.n)
+    if (KITE.vel.length() > 3) KITE.vel.set(0, 0, 0) // a teleport, not a step
+    const toKite = _d.copy(KITE.pos).sub(KITE.hand).projectOnPlane(up); if (toKite.lengthSq() < 1e-6) toKite.copy(down); toKite.normalize()
+    const pull = KITE.on ? -KITE.vel.dot(toKite) / KITE_WALK / 0.88 : 0, lat = KITE.on ? KITE.vel.dot(_c.crossVectors(up, toKite)) / KITE_WALK / 0.88 : 0
+    // the breeze: the same travelling gust band that rolls across the grass lifts the kite higher as it passes
+    const along = KITE.hand.dot(WIND_DIR), across = KITE.hand.dot(WIND_SIDE), tw = wind.time.value
+    const band = Math.pow(0.5 + 0.5 * Math.sin(along * 1.15 - tw * 1.25 + Math.sin(across * 0.55 + tw * 0.13) * 1.1), 10)
+    if (KITE.on) {
+      if (pull > 0.2) KITE.Lt = Math.min(KITE_MAX, KITE.Lt + pull * dt * 0.9) // backing away lets the line run out
+      const elT = Math.max(0.02, 0.62 + 0.18 * band + 0.32 * Math.max(0, pull) - 0.75 * Math.max(0, -pull) - 0.3 * Math.abs(KITE.az))
+      KITE.el += (elT - KITE.el) * Math.min(1, dt * (elT < KITE.el ? 0.55 : 1.1)) // sinks slowly, climbs on a pull
+      KITE.azV += (-lat * 1.1 - KITE.azV) * Math.min(1, dt * 2.5); KITE.az = Math.max(-1.1, Math.min(1.1, KITE.az + KITE.azV * dt - KITE.az * dt * 0.18)) // sideways steps swoop it; the breeze brings it back downwind
+      const low = KITE.el < 0.12; if (low && !KITE.low) toast('The kite dipped into the grass. Back away to lift it.', 'fluff', 2600); KITE.low = low
+      if (KITE.loop >= 0) { KITE.loop += dt / 1.5; if (KITE.loop >= 1) KITE.loop = -1 }
+      window.__kitePull = Math.max(-1, Math.min(1, pull)); window.__kiteLoop = KITE.loop >= 0 ? Math.sin(Math.PI * KITE.loop) : 0
+    }
+    KITE.L += (Math.max(0, KITE.on ? KITE.Lt : 0) - KITE.L) * Math.min(1, dt * (KITE.on ? 0.7 : 1.6))
+    const flying = KITE.L > 0.08
     stake.current.visible = true
     if (!flying) { // resting against its stake
       k.position.copy(rest.pos); k.quaternion.copy(rest.q); k.scale.setScalar(0.85); line.current.visible = false; bows.current.count = 0
       return
     }
-    const up = _n.copy(KITE.hand).normalize(), down = _a.copy(WIND_DIR).projectOnPlane(up).normalize(), side = _b.crossVectors(up, down)
-    // the breeze: the same travelling gust band that rolls across the grass lifts the kite higher as it passes
-    const along = KITE.hand.dot(WIND_DIR), across = KITE.hand.dot(WIND_SIDE), tw = wind.time.value
-    const band = Math.pow(0.5 + 0.5 * Math.sin(along * 1.15 - tw * 1.25 + Math.sin(across * 0.55 + tw * 0.13) * 1.1), 10)
-    const el = 0.78 + 0.22 * band + 0.05 * Math.sin(t * 0.9), sway = Math.sin(t * 0.7) * 0.35 + Math.sin(t * 1.9) * 0.1
-    KITE.pos.copy(KITE.hand).addScaledVector(up, Math.sin(el) * KITE.L).addScaledVector(down, Math.cos(el) * KITE.L).addScaledVector(side, sway * KITE.L * 0.18)
+    // where the kite sits: the line's length out at its elevation, swung across the wind by az, wobbling in the breeze
+    const el = KITE.el + 0.04 * Math.sin(t * 0.9), sway = Math.sin(t * 0.7) * 0.12 + Math.sin(t * 1.9) * 0.05, az = KITE.az + sway * 0.4
+    const hz = _hz.copy(down).multiplyScalar(Math.cos(az)).addScaledVector(side, Math.sin(az))
+    KITE.pos.copy(KITE.hand).addScaledVector(up, Math.sin(el) * KITE.L).addScaledVector(hz, Math.cos(el) * KITE.L)
+    const gH = R + height(_s.copy(KITE.pos).normalize()) + GRASS_H * 0.6; if (KITE.pos.length() < gH) KITE.pos.setLength(gH) // rests on the grass, never in the ground
+    if (KITE.loop >= 0) { const a = KITE.loop * Math.PI * 2, r = 0.16 * KITE.L; KITE.pos.addScaledVector(side, Math.sin(a) * r * (KITE.azV >= 0 ? 1 : -1)).addScaledVector(up, (1 - Math.cos(a)) * r) }
     k.position.copy(KITE.pos); k.scale.setScalar(1)
-    // facing back down the line toward her, rolling a little with the sway
+    // facing back down the line toward her, banking into its swoops (and round the loop); flat on the grass when down
     const back = _c.copy(KITE.hand).sub(KITE.pos).normalize(), kup = _d.copy(up).projectOnPlane(back).normalize()
-    _m.makeBasis(_s.crossVectors(kup, back), kup, back); k.quaternion.setFromRotationMatrix(_m); k.rotateZ(sway * 0.4)
-    // the line, sagging a little toward the ground
+    _m.makeBasis(_s.crossVectors(kup, back), kup, back); k.quaternion.setFromRotationMatrix(_m); k.rotateZ(sway * 0.4 - KITE.azV * 0.5 + (KITE.loop >= 0 ? KITE.loop * Math.PI * 2 : 0))
+    if (KITE.el < 0.12) k.rotateX(-1.2 * (1 - KITE.el / 0.12))
+    // the line, sagging a little toward the ground (more when slack)
+    const sag = 0.06 * (1 - 0.6 * band) * (1 + 1.5 * Math.max(0, -(window.__kitePull || 0)))
     const arr = lineGeo.attributes.position.array
-    for (let i = 0; i < 16; i++) { const s = i / 15; _c.copy(KITE.hand).lerp(KITE.pos, s).addScaledVector(up, -Math.sin(Math.PI * s) * 0.06 * KITE.L * (1 - 0.6 * band)); arr[i * 3] = _c.x; arr[i * 3 + 1] = _c.y; arr[i * 3 + 2] = _c.z }
+    for (let i = 0; i < 16; i++) { const q = i / 15; _c.copy(KITE.hand).lerp(KITE.pos, q).addScaledVector(up, -Math.sin(Math.PI * q) * sag * KITE.L); arr[i * 3] = _c.x; arr[i * 3 + 1] = _c.y; arr[i * 3 + 2] = _c.z }
     lineGeo.attributes.position.needsUpdate = true; lineGeo.computeBoundingSphere(); line.current.visible = true
     // the tail: four bows trailing downwind and below the kite, snaking
     const bw = bows.current; let prev = KITE.pos
     _q.copy(k.quaternion)
-    for (let i = 0; i < 4; i++) { const p = tail[i]; p.copy(prev).addScaledVector(up, -0.075).addScaledVector(down, 0.035).addScaledVector(side, Math.sin(t * 3 - i * 0.9) * 0.03); prev = p
+    for (let i = 0; i < 4; i++) { const p = tail[i]; p.copy(prev).addScaledVector(up, -0.075).addScaledVector(hz, 0.035).addScaledVector(side, Math.sin(t * 3 - i * 0.9) * 0.03 - KITE.azV * 0.02); prev = p
       _o.position.copy(p); _o.quaternion.copy(_q); _o.rotateZ(Math.sin(t * 3 - i) * 0.5); _o.scale.setScalar(1); _o.updateMatrix(); bw.setMatrixAt(i, _o.matrix) }
     bw.count = 4; bw.instanceMatrix.needsUpdate = true
+    // she turns to keep facing it
+    if (KITE.on) KITE.face.copy(KITE.pos).sub(posOf(P.n, 0, _s)).projectOnPlane(P.n).normalize()
   })
   return <>
     <group ref={stake} position={rest.stake.pos} quaternion={rest.stake.q}><mesh geometry={STAKE_GEO} material={mats.body} /><mesh geometry={STAKE_GEO} material={HULL} scale={[1.25, 1.02, 1.25]} /></group>
@@ -196,13 +228,35 @@ function useHollows(P) {
 
 // ---------- critters startled out of the grass ----------
 const CR_N = 4
-const HOPPER_GEO = (() => { const body = new THREE.SphereGeometry(1, 10, 8); body.scale(0.016, 0.014, 0.04); body.translate(0, 0.014, 0)
-  const head = new THREE.SphereGeometry(0.013, 8, 6); head.translate(0, 0.018, 0.035)
-  const leg = (sd) => { const g = new THREE.BoxGeometry(0.005, 0.03, 0.005); g.rotateX(-0.9); g.translate(sd * 0.015, 0.016, -0.012); return g }
-  const eye = (sd) => { const g = new THREE.SphereGeometry(0.004, 6, 4); g.translate(sd * 0.009, 0.024, 0.043); return g }
-  return merge([vcol(body, '#9cc46a'), vcol(head, '#8fb85a'), vcol(leg(1), '#6f9e4f'), vcol(leg(-1), '#6f9e4f'), vcol(eye(1), '#3a2e2a'), vcol(eye(-1), '#3a2e2a')]) })()
-const WING_GEO = (() => { const g = new THREE.CircleGeometry(0.028, 10); g.scale(1, 1.25, 1); g.translate(0.026, 0.006, 0); g.rotateX(-Math.PI / 2); const h = new THREE.CircleGeometry(0.018, 8); h.translate(0.018, -0.02, 0); h.rotateX(-Math.PI / 2)
+// sizes in world units (she is 0.43 tall). KT: the first ones (0.13 long, 0.17 across) were far too big; hidden in the
+// grass is fine, they show when they hop or settle on the grass tops
+const HOP_LEN = 0.045, BF_SPAN = 0.06 // a grasshopper's body length; a butterfly's wingspan (the village butterflies are ~0.07)
+// the grasshopper, modelled at body length 1 (+z forward, feet at y 0): long body, big head and eyes, folded wings,
+// the big angled hind legs, thin front legs and long swept-back antennae. Ink hulls on the chunky parts only.
+const ell = (x, y, z, rx, ry, rz, hex, rot) => { const g = new THREE.SphereGeometry(1, 12, 9); g.scale(rx, ry, rz); if (rot) g.rotateX(rot); g.translate(x, y, z); return vcol(g, hex) }
+const rod = (a, b, r, hex) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), v = B.clone().sub(A), g = new THREE.CylinderGeometry(r * 0.8, r, v.length(), 6)
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize())); g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); return vcol(g, hex) }
+const HOP = (() => {
+  const G = '#8cc454', GD = '#5f9440', GL = '#b5dc78', EYE = '#3a2e2a', cel = [], ink = [], P = (part, hull) => { cel.push(part); if (hull) ink.push(hull) }
+  const blob = (x, y, z, rx, ry, rz, hex, rot) => P(ell(x, y, z, rx, ry, rz, hex, rot), ell(x, y, z, rx + 0.025, ry + 0.025, rz + 0.025, INK, rot))
+  blob(0, 0.22, -0.16, 0.11, 0.11, 0.34, G, 0.08) // abdomen, tapering back
+  blob(0, 0.26, 0.17, 0.13, 0.15, 0.15, G) // thorax (the saddle)
+  blob(0, 0.31, 0.36, 0.12, 0.16, 0.12, GL, -0.35) // head, nodding forward
+  P(ell(0, 0.31, -0.1, 0.1, 0.035, 0.4, GD, 0.06)) // folded wings along the back
+  for (const sd of [1, -1]) {
+    P(ell(sd * 0.085, 0.37, 0.41, 0.055, 0.065, 0.055, EYE)); P(ell(sd * 0.1, 0.395, 0.435, 0.018, 0.018, 0.018, '#ffffff'))
+    P(rod([sd * 0.05, 0.44, 0.42], [sd * 0.16, 0.66, 0.2], 0.012, GD)); P(rod([sd * 0.16, 0.66, 0.2], [sd * 0.22, 0.7, -0.08], 0.009, GD)) // antennae
+    const hip = [sd * 0.1, 0.2, 0.08], knee = [sd * 0.17, 0.46, -0.36], foot = [sd * 0.2, 0.0, -0.22]
+    const fm = new THREE.Vector3(...knee).sub(new THREE.Vector3(...hip)), mid = new THREE.Vector3(...hip).add(new THREE.Vector3(...knee)).multiplyScalar(0.5)
+    const thigh = (pad, hex) => { const g = new THREE.SphereGeometry(1, 10, 8); g.scale(0.06 + pad, 0.08 + pad, fm.length() / 2 + pad); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), fm.clone().normalize())); g.translate(mid.x, mid.y, mid.z); return vcol(g, hex) }
+    P(thigh(0, G), thigh(0.025, INK)); P(rod(knee, foot, 0.022, GD)) // the big hind leg: thigh up and back, shin down
+    P(rod([sd * 0.08, 0.18, 0.24], [sd * 0.2, 0, 0.34], 0.016, GD)); P(rod([sd * 0.09, 0.18, 0.12], [sd * 0.21, 0, 0.06], 0.016, GD)) // front and middle legs
+  }
+  return { cel: merge(cel), ink: merge(ink) } })()
+// a butterfly's wing pair half (the other side is mirrored), at wingspan 1, plus its little dark body
+const WING_GEO = (() => { const g = new THREE.CircleGeometry(0.26, 12); g.scale(1, 1.25, 1); g.translate(0.25, 0.06, 0); g.rotateX(-Math.PI / 2); const h = new THREE.CircleGeometry(0.17, 10); h.translate(0.17, -0.19, 0); h.rotateX(-Math.PI / 2)
   return merge([vcol(g, '#f6c8b0'), vcol(h, '#ffd36e')]) })()
+const BF_BODY = merge([ell(0, 0.01, 0, 0.035, 0.035, 0.26, '#5a4038'), rod([0.02, 0.02, 0.22], [0.1, 0.06, 0.42], 0.008, '#5a4038'), rod([-0.02, 0.02, 0.22], [-0.1, 0.06, 0.42], 0.008, '#5a4038')])
 const CRIT = Array.from({ length: CR_N }, () => ({ kind: null, s: 'off', t: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), n: new THREE.Vector3(), dir: new THREE.Vector3(), hops: 0, pos: new THREE.Vector3(), h: 0 }))
 let critCool = 2
 function launch(c, P, away) { // a hop (or flight) away from her
@@ -213,7 +267,7 @@ function launch(c, P, away) { // a hop (or flight) away from her
   c.t = 0; c.s = 'move'
 }
 function Critters({ P }) {
-  const hop = useRef(), hopInk = useRef(), wings = useRef(), mats = useMemo(() => ({ body: VC(), wing: toon('#ffffff', { vertexColors: true, side: THREE.DoubleSide }) }), [])
+  const hop = useRef(), hopInk = useRef(), wings = useRef(), bodies = useRef(), mats = useMemo(() => ({ body: VC(), wing: toon('#ffffff', { vertexColors: true, side: THREE.DoubleSide }) }), [])
   useEffect(() => {
     const f = ({ consider, pp, night }) => {
       if (night) return
@@ -240,7 +294,7 @@ function Critters({ P }) {
         c.n.copy(P.n).addScaledVector(P.fwd, (0.22 + Math.random() * 0.1) / R).addScaledVector(_a.crossVectors(P.n, P.fwd), (Math.random() - 0.5) * 0.3 / R).normalize()
         c.hops = c.kind === 'hopper' ? 2 + (Math.random() * 2 | 0) : 1; launch(c, P, true) }
     }
-    let hk = 0, wk = 0
+    let hk = 0, wk = 0, bk = 0
     for (const c of CRIT) {
       if (c.s === 'off') continue
       c.t += dt
@@ -255,16 +309,19 @@ function Critters({ P }) {
       if (c.s === 'caught' || c.s === 'held' || c.s === 'off') continue
       posOf(c.n, c.h, c.pos)
       frame(c.n, c.dir); _o.position.copy(c.pos); _o.quaternion.setFromRotationMatrix(_m)
-      if (isH) { _o.scale.setScalar(1.6); _o.updateMatrix(); hm.setMatrixAt(hk, _o.matrix); _o.scale.setScalar(1.6 * 1.18); _o.updateMatrix(); hopInk.current.setMatrixAt(hk, _o.matrix); hk++ }
+      if (isH) { if (c.s === 'move') _o.rotateX(-0.5 * Math.cos(Math.PI * Math.min(1, c.t / dur))) // nose up as it springs, down as it lands
+        _o.scale.setScalar(HOP_LEN); _o.updateMatrix(); hm.setMatrixAt(hk, _o.matrix); hopInk.current.setMatrixAt(hk, _o.matrix); hk++ }
       else { const flap = c.s === 'rest' ? 0.3 + 0.5 * Math.max(0, Math.sin(t * 1.3)) : 0.2 + 1.1 * Math.abs(Math.sin(t * 14 + c.from.x * 50)); const base = _o.quaternion.clone()
-        for (const sd of [1, -1]) { _o.quaternion.copy(base); _o.rotateZ(sd * flap); _o.scale.set(sd * 1.6, 1.6, 1.6); _o.updateMatrix(); wm.setMatrixAt(wk++, _o.matrix) } }
+        _o.scale.setScalar(BF_SPAN); _o.updateMatrix(); bodies.current.setMatrixAt(bk++, _o.matrix)
+        for (const sd of [1, -1]) { _o.quaternion.copy(base); _o.rotateZ(sd * flap); _o.scale.set(sd * BF_SPAN, BF_SPAN, BF_SPAN); _o.updateMatrix(); wm.setMatrixAt(wk++, _o.matrix) } }
     }
-    hm.count = hopInk.current.count = hk; wm.count = wk
-    hm.instanceMatrix.needsUpdate = hopInk.current.instanceMatrix.needsUpdate = wm.instanceMatrix.needsUpdate = true
+    hm.count = hopInk.current.count = hk; wm.count = wk; bodies.current.count = bk
+    hm.instanceMatrix.needsUpdate = hopInk.current.instanceMatrix.needsUpdate = wm.instanceMatrix.needsUpdate = bodies.current.instanceMatrix.needsUpdate = true
   })
   return <>
-    <instancedMesh ref={hop} args={[HOPPER_GEO, mats.body, CR_N]} frustumCulled={false} />
-    <instancedMesh ref={hopInk} args={[HOPPER_GEO, HULL, CR_N]} frustumCulled={false} />
+    <instancedMesh ref={hop} args={[HOP.cel, mats.body, CR_N]} frustumCulled={false} />
+    <instancedMesh ref={hopInk} args={[HOP.ink, HULL, CR_N]} frustumCulled={false} />
+    <instancedMesh ref={bodies} args={[BF_BODY, mats.body, CR_N]} frustumCulled={false} />
     <instancedMesh ref={wings} args={[WING_GEO, mats.wing, CR_N * 2]} frustumCulled={false} />
   </>
 }
