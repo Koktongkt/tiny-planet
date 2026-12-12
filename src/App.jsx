@@ -114,7 +114,7 @@ import { SHORE_FINE } from './world/shoreSetting.js'
 import { region, REGIONS, OPEN_PLOTS } from './world/regions.js'
 import { TREES_OLD } from './world/treeFlag.js'
 import { millSite, nearHutTrail } from './world/millLayout.js'
-import { inField, inTreeClear, underGrass, meadowAt, MEADOW_C, MILL as MEADOW_MILL, MILL_R as MEADOW_MILL_R } from './world/meadowLayout.js'
+import { inField, inTreeClear, underGrass, meadowAt, MEADOW_C, MILL_BENCH, MILL_BENCH_BOX, KITE_STAKE, MILL as MEADOW_MILL, MILL_R as MEADOW_MILL_R } from './world/meadowLayout.js'
 import { thinWorldPlantings } from './world/scatter.js'
 import { buildTrees } from './world/treeLayer.js'
 import { placeSpots } from './game/spotLayout.js'
@@ -291,7 +291,12 @@ function Moss() { // moss cushions on the tile rows (follow the roof slope) and 
   return <Instanced items={items} geo={geo} mat={useMemo(() => toon('#ffffff'), [])} />
 }
 const CHIMNEYS = HOUSES.map((hn, i) => { if (CATALOG_HOUSES[i]) return null /* the square's cottages smoke in world/Square.jsx */; const p = place(hn, HOUSE_LIFT, houseSpin(i)), c = i === 0 ? new THREE.Vector3(...CHIMNEY_TOP) : houseVariant(i).chimney; return { top: p.pos.clone().add(c.clone().applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
-const FZ = { k: 0, side: 1 }, FZ_ACTS = { water: 0.7 } // tool-camera blend (see the follow camera)
+const FZ = { k: 0, side: 1 }, FZ_ACTS = { water: 0.7, net: 0.6 } // tool-camera blend (see the follow camera)
+// meadow camera shots (world/MeadowLife.jsx and the mill bench set window.__camShot to one of these, null to let go):
+// the camera eases from the follow view to a point `back` behind her (negative: in front) and `up` above her, looking
+// at a point `ahead` of her and `lookUp` above her ('w' is the camera heading, swung behind her by __camBehind)
+const SHOTS = { bench: { back: -1.1, side: 1.25, up: 0.42, ahead: 0, lookUp: 0.24 }, kite: { back: 6, up: 0.8, ahead: 1, lookUp: 2.2 }, lie: { back: -0.9, up: 1.8, side: 0.35, ahead: 0, lookUp: 0.05 }, sky: { back: 0.4, up: 0.34, ahead: 3, lookUp: 0.2 } } // (fov 30: framed to keep her and the kite / the sky in shot)
+const SKY = { k: 0, shot: SHOTS.bench, hold: 0 }
 const SmokeLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Smoke }))) // r7-ship: lazy (startup budget)
 
 function Butterflies() {
@@ -448,6 +453,7 @@ addBlockers('homeYard', yardColliders(false).slice(1).map(([x, z, r]) => ({ n: o
 // the meadow's one windmill (the old mill sites, MILLS and MILL_FIELD, stay as placement data only: they still steer
 // the scatter filters, so the shared rnd() sequence is unchanged, but nothing stands there now)
 addBlockers('windmill', OLD_WORLD ? MILLS.map(n => ({ n, r: 0.065 * K })) : [{ n: MEADOW_MILL, r: MEADOW_MILL_R / R, what: 'meadowMill' }])
+if (!OLD_WORLD) addBlockers('meadow', [{ n: MILL_BENCH.n, fwd: MILL_BENCH.fwd, ...MILL_BENCH_BOX, what: 'millBench' }, { n: KITE_STAKE, r: 0.07 / R, what: 'kiteStake' }]) // the mill bench (she sits on it: World.jsx seats) and the kite's stake
 addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K, what: t.id })))
 addBlockers('zone', ZONE_COLLIDERS.filter(c => OLD_WORLD || !MILL_FIELD.includes(c.n)).map(c => ({ ...c, usable: c.n === Zc.lake || c.n === Zc.harbour /* the dock and the quays stand over them */, what: c.n === Zc.lake ? 'lake' : c.n === Zc.harbour ? 'harbour' : c.n === Zc.cliff ? 'cliff' : c.n === Zc.giant ? 'giantTree' : c.n === millSite ? 'mill' : HARBOUR_HOUSES.includes(c.n) ? 'harbourHouse' : MILL_FIELD.includes(c.n) ? 'millField' : CAMPHORS.some(k => k.n === c.n) ? 'camphor' : 'ruinColumn' })))
 addBlockers('marketScenery', MARKET_SCENERY_COLLIDERS)
@@ -584,6 +590,7 @@ function Windmill({ n, i }) {
 
 // the meadow's tall grass and windmill (world/MeadowField.jsx): a lazy chunk
 const MeadowGrassLazy = lazy(() => import('./world/MeadowField.jsx'))
+const MeadowLifeLazy = lazy(() => import('./world/MeadowLife.jsx')) // the meadow's things to do (kite, hollows, critters, fireflies, the mill bench)
 const MeadowMillLazy = lazy(() => import('./world/MeadowField.jsx').then(m => ({ default: m.MeadowMill })))
 const WALKERS = buildWalkers()
 const NEW_WALKERS = buildNewWalkers({ chibiCook: CHIBI })
@@ -1020,6 +1027,8 @@ function stepCamHeading(dt) {
 const MV = { intent: null, fwd: new THREE.Vector3(), right: new THREE.Vector3() }
 // leaving the house: the camera lands in front of her, looking at her face (the door behind her)
 HOME.camFront = () => { CAMH.fwd.copy(P.fwd).negate() }
+// the camera swings round behind her, looking the way she faces (the meadow's bench, kite and hollows)
+if (typeof window !== 'undefined') { window.__camBehind = () => { CAMH.fwd.copy(P.fwd) } }
 function stepPlayer(dt) {
   stepCamHeading(dt)
   // camera-relative movement: WASD / arrows / the stick are screen directions; she turns toward the way she walks
@@ -1280,6 +1289,13 @@ function Rig() {
       FZ.k += (fzT - FZ.k) * Math.min(1, dt * (fzT && fzT < 1 ? 3 : 1.6))
       if (FZ.k > 0.001) { _s.crossVectors(P.wUp, CAMH.w); goal.addScaledVector(_s, FZ.side * 1.8 * cz * FZ.k).addScaledVector(CAMH.w, 1.6 * cz * FZ.k).addScaledVector(P.wUp, -0.25 * cz * FZ.k) }
       if (goal.length() < R + 0.6) goal.setLength(R + 0.6)
+      if (window.__camShot === 'bench' && !P.marketSeat) window.__camShot = null // she got up from the mill bench
+      const shotOn = SHOTS[window.__camShot]; if (shotOn) SKY.shot = shotOn
+      SKY.k += ((shotOn ? 1 : 0) - SKY.k) * Math.min(1, dt * 1.1)
+      SKY.hold = window.__camShot === 'lie' && SKY.k > 0.9 ? SKY.hold + dt : 0; if (SKY.hold > 1.4) window.__camShot = 'sky' // settled in the hollow: tip up to the sky
+      if (SKY.k > 0.001) { const e = SKY.k * SKY.k * (3 - 2 * SKY.k); _s.copy(P.wPos).addScaledVector(P.wUp, SKY.shot.up).addScaledVector(CAMH.w, -SKY.shot.back).addScaledVector(_cv.crossVectors(P.wUp, CAMH.w), SKY.shot.side || 0)
+        g.worldToLocal(_s); const gh = R + height(_cv.copy(_s).normalize()) + 0.3; if (_s.length() < gh) _s.setLength(gh); _s.applyMatrix4(g.matrixWorld) // never into a slope
+        goal.lerp(_s, e) }
       _v.copy(P.wPos).addScaledVector(P.wUp, 0.3); _u.copy(goal).sub(_v); const dist = _u.length(); RC.set(_v, _u.normalize()); RC.far = dist
       let hit = RC.intersectObjects(OCC, false)[0]
       if (hit) for (const t of [0.3, 0.55, 0.8]) { _cv.copy(_u).lerp(P.wUp, t).normalize(); RC.set(_v, _cv); RC.far = dist // a house in the way: first try looking down at her from higher up, over the roof
@@ -1288,7 +1304,7 @@ function Rig() {
         if (d >= minD) goal.copy(_v).addScaledVector(_u, d).addScaledVector(P.wUp, 0.15 * (1 - hit.distance / dist)) // room before the wall: stop in front of it
         else goal.copy(_v).addScaledVector(P.wUp, minD).addScaledVector(_u, Math.max(0.08, d)) } // she's right by the wall: tip up over her head and look down (never through the wall, never a head-filling close-up)
       camera.position.lerp(goal, blend); camera.up.lerp(P.wUp, blend).normalize()
-      look.lerp(_v.copy(P.wPos).addScaledVector(P.wUp, 0.32 - 0.12 * FZ.k + .48 * ss(.22, .5, -CAM.pitch)).addScaledVector(CAMH.w, 0.2 + 0.15 * FZ.k), blend); camera.lookAt(look) // polish: gentler look-ahead
+      look.lerp(_v.copy(P.wPos).addScaledVector(P.wUp, 0.32 - 0.12 * FZ.k + .48 * ss(.22, .5, -CAM.pitch)).addScaledVector(CAMH.w, 0.2 + 0.15 * FZ.k), blend); if (SKY.k > 0.001) { const e = SKY.k * SKY.k * (3 - 2 * SKY.k); look.lerp(_cv.copy(P.wPos).addScaledVector(P.wUp, SKY.shot.lookUp).addScaledVector(CAMH.w, SKY.shot.ahead), e) } camera.lookAt(look) // polish: gentler look-ahead
     } else if (VIEW.mode === 'hero') {
       _s.crossVectors(P.wUp, P.wFwd)
       goal.copy(P.wPos).addScaledVector(P.wFwd, 0.95).addScaledVector(_s, 0.45).addScaledVector(P.wUp, 0.42)
@@ -1427,7 +1443,7 @@ function Planet() {
     {k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}
     {k >= 3 && OLD_WORLD && MILL_FIELD.map((n, i) => <Windmill key={'mf' + i} n={n} i={i + 2} />)}
     </OutdoorScenery>
-    {k >= 3 && !OLD_WORLD && <Cull n={MEADOW_C} d={16}><Suspense fallback={null}><MeadowGrassLazy P={P} open={WILD?.meadowOpen || []} /></Suspense></Cull>}
+    {k >= 3 && !OLD_WORLD && <Cull n={MEADOW_C} d={16}><Suspense fallback={null}><MeadowGrassLazy P={P} open={WILD?.meadowOpen || []} /><MeadowLifeLazy P={P} /></Suspense></Cull>}
     <Traveller /><HomeLayer />{k >= 4 && <Details />}
     {k >= 4 && <Fireflies />}{k >= 4 && <Suspense fallback={null}><RiverStonesLazy colliders={COLLIDERS} houses={HOUSES} touch={TOUCH} /></Suspense>}
     {k >= 4 && GAMEON && <GameSlot />}

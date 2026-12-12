@@ -5,6 +5,7 @@
 // Conventions (her rig): x < 0 swings a limb forward; upR z > 0 swings the +x arm out/up, upL z < 0 the other one.
 // mix(bone, axis, v) eases a rotation toward v by the action weight w; positions are added scaled by w.
 import { gestureOf } from '../../game/actItems.js'
+import { kitePose, netPose } from './meadowTools.js'
 
 const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const lerp = (a, b, k) => a + (b - a) * k
@@ -92,6 +93,8 @@ export function herAct(a, B, mix, st, t, w) {
   const at = st.actT || 0, dur = st.actDur || 1, k = Math.min(1, at / dur)
   st.actMood = null
   if (a === 'sit' && st.teaSip != null) { teaSip(B, mix, st, st.teaSip); return true }
+  if (a === 'kite') { kitePose(B, mix, st, t, w, st.life); return true } // the meadow kite (meadowTools.js)
+  if (a === 'net') { netPose(B, mix, st, k, w, st.life); return true } // catching a critter in the meadow
   if (a === 'pushCart') {
     mix(B.chest, 'x', .15)
     for (const side of ['L','R']) arm(B, mix, side, -.82, -.08, -.24)

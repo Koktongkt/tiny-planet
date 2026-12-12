@@ -7,6 +7,8 @@ import { OLD_WORLD } from '../world/flag.js'
 import { SLOTS } from '../world/square.js'
 import { advanceBucket, wellBucket, pullBucket, BUCKET_TRAVEL } from '../world/wellBucket.js'
 import { takeMarketSeat, leaveMarketSeat } from '../world/marketSeat.js'
+import { MILL_BENCH } from '../world/meadowLayout.js'
+import { NEAR } from './near.js'
 // 3D side of Gather & Craft: gatherable props, sheep, fireflies, the Home bench, placed decor + ghost preview,
 // the rope bridge + cliff-top reward, the player's lantern, and the proximity/interaction loop.
 import { onTap, TOUCH } from '../touch.jsx'
@@ -249,7 +251,7 @@ const _sp = new THREE.Vector3(), _sa = new THREE.Vector3(), _sb = new THREE.Vect
 // ---------- the world + interaction loop ----------
 const wellPos = posOf(SLOTS.well.n)
 const marketSeats = [
-  { n: benchSeat(0), bench: BENCH.n, fwd: BENCH.fwd }, { n: bench2Seat(.17), bench: BENCH2.n, fwd: BENCH2.fwd }, ...(OLD_WORLD ? [] : [hutSeats[2], ...teaSeats.map((s, k) => ({ ...s, stool: k }))])
+  { n: benchSeat(0), bench: BENCH.n, fwd: BENCH.fwd }, { n: bench2Seat(.17), bench: BENCH2.n, fwd: BENCH2.fwd }, ...(OLD_WORLD ? [] : [hutSeats[2], ...teaSeats.map((s, k) => ({ ...s, stool: k })), { n: MILL_BENCH.n, bench: MILL_BENCH.n, fwd: MILL_BENCH.fwd, label: 'the mill bench' }])
 ].map(seat => ({ ...seat, pos: posOf(seat.stool != null ? seat.n : seat.approach ?? seat.n) })) // a tea stool's prompt sits on the stool itself
 const _host = new THREE.Vector3(), TEA_REACH = .42, TEA_FACING = .3
 export function GameWorld() {
@@ -318,6 +320,7 @@ export function GameWorld() {
     if (G.s.unlocked.bridge && !G.s.chest) { const cp = posOf(L.bridge.chest); consider({ kind: 'chest', id: 'chest', at: atPlanet(cp, 0.35) }, _pp.distanceTo(cp), 0.45) }
     for (const p of G.s.placed) if (!G.ui.place && !p.in) { const dp = posOf(new THREE.Vector3(...p.n)); consider({ kind: 'decor', id: 'decor' + p.uid, uid: p.uid, item: p.item, at: atPlanet(dp, 0.25) }, _pp.distanceTo(dp), 0.35) }
     if (H) for (const f of H.near) f(consider, _pp) // door, pets, dug-up finds, indoor decor
+    if (!inside && NEAR.size) { const ctx = { consider, P, pp: _pp, night, dt }; for (const f of NEAR) f(ctx) } // world chunks' own (game/near.js)
     if (!OLD_WORLD && !inside) {
       const distance = _pp.distanceTo(wellPos)
       if (advanceBucket(wellBucket, dt) && distance < .85 && G.s.tools.can) {
@@ -356,7 +359,7 @@ export function GameWorld() {
       const alt = seated && tea && !TEA.order && !TEA.sip ? { verb: 'Drink tea', icon: 'teacup', act: () => orderTea() } : null
       consider({ kind:'ext', id:'square-seat-'+i+(seated?'-up':'')+(alt?'-tea':''), seatPriority: tea && (seated || hostCos == null || cos >= hostCos), icon:'leaf', alt,
         verb:seated?'Stand up':'Sit on', name:seated?'':seat.label ? seat.label : seat.approach?'the hut bench':'the market bench', at,
-        act:() => seated ? leaveMarketSeat(P) : takeMarketSeat(P,seat)
+        act:() => { if (seated) { leaveMarketSeat(P); window.__camShot = null; return } takeMarketSeat(P,seat); if (seat.label === 'the mill bench') { window.__camBehind?.(); window.__camShot = 'bench' } } // the mill bench: look out over the field with her
       }, seated ? 0 : dist, reach)
       if (seated) break
     }

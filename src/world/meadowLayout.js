@@ -36,3 +36,15 @@ export const inTreeClear = (n) => n.angleTo(MEADOW_C) < TREE_CLEAR_R
 export const inField = (n, pad = 0) => n.angleTo(MEADOW_C) < FIELD_R + pad
 /** under the tall grass: anywhere inside the field (its road verges and thinning rim included). No small plants here. */
 export const underGrass = (n) => inField(n)
+
+// ---- things to do in the meadow (KT, Dec 2026: clearings, fireflies, a kite, lying in the grass, the mill bench,
+// critters). Layout only; world/MeadowLife.jsx draws them and hooks them into the game's prompts.
+const step = (n, dir, u) => n.clone().addScaledVector(dir.clone().projectOnPlane(n).normalize(), u / R).normalize()
+/** the bench on the mill's windward side, looking out over the field toward the sea (the square's market-bench prop) */
+export const MILL_BENCH = (() => { const n = step(MILL, WIND_DIR.clone().negate(), 0.9); return { n, fwd: WIND_DIR.clone().negate().projectOnPlane(n).normalize() } })()
+export const MILL_BENCH_BOX = { hw: 0.29, hd: 0.12 } // its blocker (the prop's footprint, as the square's benches)
+/** soft hollows pressed into the grass, where she can lie down and watch the sky */
+export const HOLLOWS = [[0.3, -0.6], [0.38, 2.2], [0.25, 3.6]].map(([d, b]) => meadowAt(d, b))
+export const HOLLOW_R = 0.28 // world units of flattened grass
+/** the kite's stake, on the rise east of the mill; the breeze carries the kite uphill (north) from here */
+export const KITE_STAKE = meadowAt(0.5, 1.3)
