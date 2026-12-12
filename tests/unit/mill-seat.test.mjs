@@ -8,8 +8,8 @@ import { MILL_BENCH } from '../../src/world/meadowLayout.js'
 for (const child of [true, false]) {
   test((child ? 'Suzu' : 'Genji') + ' keeps the waistband and back fixed and drapes the front past the knees', () => {
     const spec = { bellyY: child ? 0.17 : 0.22, knY: 0.076 }
-    const waist = spec.bellyY + (child ? 0.034 : 0.0265)
-    const hem = child ? spec.knY + 0.018 : 0.101
+    const waist = spec.bellyY + (child ? 0.024 : 0.0265)
+    const hem = child ? spec.knY + 0.005 : 0.101
     for (const p of [
       [0.023, waist, 0.072],
       [0.021, hem, -0.05],
@@ -47,4 +47,31 @@ test('evening rest waits for both millers and yields to the player', () => {
   assert.equal(states[1].millTime, 2)
   assert.equal(stop(1, 1, 0.1, true).bench, undefined)
   assert.equal(stop(0, 1, 0.1).bench, undefined)
+})
+
+test('the flour interaction waits through a pause and hands off both bags before hauling', () => {
+  const plans = millWalkers({ n: MILL_BENCH.n }, MILL_BENCH.n)
+  const states = [{}, {}]
+  function at(i, step, dt = 0, paused = false) {
+    const { mill } = plans[i]
+    return mill.stop(mill, states[i], rounds.day[step][i + 1].n, 'day', 1, dt, paused, false, false, [])
+  }
+  at(1, 0)
+  assert.equal(at(0, 0).act, 'scoop')
+  assert.equal(at(1, 0).act, 'stamp')
+  at(0, 0, 8)
+  at(1, 1)
+  assert.equal(at(0, 1, 3).act, 'nose')
+  assert.equal(states[0].millFlour, true)
+  at(1, 1, 0, true)
+  at(0, 1, 2)
+  assert.equal(states[0].millTime, 3)
+  at(1, 1)
+  at(0, 1, 1.1)
+  assert.equal(states[0].millFlour, false)
+  assert.equal(at(0, 1, 3).act, 'lift')
+  at(1, 2)
+  at(0, 2, 6)
+  at(1, 3)
+  assert.deepEqual(states.map(s => s.millCarry), ['sack', 'small'])
 })

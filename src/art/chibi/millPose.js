@@ -4,11 +4,14 @@ const { sin, cos, PI } = Math
 export const ease = MathUtils.smoothstep
 export const hold = (t, a, b, c, d) => ease(t, a, b) - ease(t, c, d)
 
+// Use the same dimensions for the standing pattern and seated deformation.
+export const millWaist = (S, child) => S.bellyY + (child ? 0.024 : 0.0265)
+export const millHem = (S, child) => child ? S.knY + 0.005 : 0.101
+
 // Bend the front panel over the thighs. The pocket, embroidery and ink use
 // exactly the same warp. The back and waistband stay attached to the hips.
 export function seatedPoint(x, y, z, S, child) {
-  const waist = S.bellyY + (child ? 0.034 : 0.0265),
-    hem = child ? S.knY + 0.018 : 0.101
+  const waist = millWaist(S, child), hem = millHem(S, child)
   const u = Math.max(0, (waist - y) / (waist - hem))
   const front = ease(z, -0.017, 0.063),
     lap = ease(u, 0.015, 0.55)
@@ -115,10 +118,10 @@ export function millPose(child, S) {
       const u = t % 4,
         press = hold(u, 0.73, 1.07, 1.44, 2.04),
         inspect = hold(u, 1.6, 2.28, 2.86, 3.6)
-      bend(0.13 + 0.17 * press + 0.1 * inspect)
-      tilt(0.19 + 0.05 * press, -0.09 * inspect, 0.14 * inspect)
-      hand('L', -0.018, 0.272, 0.142)
-      hand('R', 0.065 + 0.04 * inspect, 0.349 - 0.063 * press - 0.031 * inspect, 0.143 - 0.04 * inspect)
+      bend(0.035 + 0.08 * press + 0.045 * inspect)
+      tilt(0.085 + 0.03 * press, -0.09 * inspect, 0.14 * inspect)
+      hand('L', -0.018, 0.253, 0.112)
+      hand('R', 0.06 + 0.025 * inspect, 0.343 - 0.059 * press - 0.011 * inspect, 0.125)
     } else if (a === 'nose') {
       const laugh = hold(t, child ? 4.36 : 4.88, child ? 4.95 : 5.46, 5.75, 6.65),
         chuckle = laugh * sin((t - (child ? 0 : 0.32)) * 8)
