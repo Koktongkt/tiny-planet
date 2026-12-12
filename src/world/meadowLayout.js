@@ -19,6 +19,16 @@ export const GRASS_H = 0.18 // the grass's height in world units: thigh-high on 
 export const ROAD_VERGE = 0.3 // world units each side of the road kept short
 // one windmill on the rise (props/items/windmill.js windmillDutch)
 export const MILL = meadowAt(0.42, 0.78)
+export function millYard(east,north,turn=0){
+  const n=meadowAt(Math.hypot(east,north)/R,Math.atan2(east,north))
+  return {n,fwd:WIND_DIR.clone().negate().projectOnPlane(n).normalize().applyAxisAngle(n,turn)}
+}
+export const MILL_HOME=millYard(5.15,3.15,.32), MILL_WELL=millYard(4.38,1.73,.14), MILL_TABLE=millYard(2.24,2.33,-.14)
+export const MILL_YARD_BLOCKERS=[
+  {...MILL_TABLE,hw:.38,hd:.14,what:'millTable'},
+  {...MILL_HOME,hw:.71,hd:.54,what:'millCottage'},
+  {n:MILL_WELL.n,r:.45/R,what:'millWell'}
+]
 export const MILL_R = 0.62 // its blocker: the thatch skirt's reach, in world units
 // a mill's frame: up the normal, sails (+z) facing into the breeze (toward the sea)
 export function millFrame(n = MILL) {
@@ -31,7 +41,7 @@ export const TRAIL = new THREE.CatmullRomCurve3([[0.17, 1.0], [0.18, 1.55], [0.2
 export const nearTrail = (n, w) => TRAIL.some(p => p.angleTo(n) < w / R)
 
 /** in the open heart of the field, where no tree stands */
-export const inTreeClear = (n) => n.angleTo(MEADOW_C) < TREE_CLEAR_R
+export const inTreeClear = (n) => n.angleTo(MEADOW_C) < TREE_CLEAR_R || n.angleTo(MILL_HOME.n)*R < 1.42 || n.angleTo(KITE_STAKE)*R < .74
 /** inside the field's circle (pad widens or narrows it, in radians) */
 export const inField = (n, pad = 0) => n.angleTo(MEADOW_C) < FIELD_R + pad
 /** under the tall grass: anywhere inside the field (its road verges and thinning rim included). No small plants here. */
@@ -39,13 +49,10 @@ export const underGrass = (n) => inField(n)
 
 // ---- things to do in the meadow (KT, Dec 2026: clearings, fireflies, a kite, lying in the grass, the mill bench,
 // critters). Layout only; world/MeadowLife.jsx draws them and hooks them into the game's prompts.
-const step = (n, dir, u) => n.clone().addScaledVector(dir.clone().projectOnPlane(n).normalize(), u / R).normalize()
-/** the bench beside the mill (its east side: the miller girl and the boy pace on the west), looking out over the field
- *  toward the sea (the square's market-bench prop). KT: beside the mill, not in front of it */
-export const MILL_BENCH = (() => { const n = step(step(MILL, WIND_SIDE, 1.02), WIND_DIR, 0.12); return { n, fwd: WIND_DIR.clone().negate().projectOnPlane(n).normalize() } })()
+export const MILL_BENCH = millYard(1.55,3.18,-.10)
 export const MILL_BENCH_BOX = { hw: 0.29, hd: 0.12 } // its blocker (the prop's footprint, as the square's benches)
 /** soft hollows pressed into the grass, where she can lie down and watch the sky */
 export const HOLLOWS = [[0.3, -0.6], [0.38, 2.2], [0.4, 3.2]].map(([d, b]) => meadowAt(d, b))
 export const HOLLOW_R = 0.28 // world units of flattened grass
 /** the kite's stake, on the rise east of the mill; the breeze carries the kite uphill (north) from here */
-export const KITE_STAKE = meadowAt(0.5, 1.3)
+export const KITE_STAKE = millYard(5.79,1.28).n

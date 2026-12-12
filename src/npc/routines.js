@@ -260,7 +260,17 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
   const sch = by('ruins')[0], rs = RW.stand
   const meetIshi = A(CHAT_A, CHAT_B, 'look', {stage:'visiting',host:'grandpa',dur:75})
   W.push({ cfg: sch, key: sch.name, ...teaVisitDays.scholar, mode: 'anchor', teaVisit:!OLD_WORLD, marketVisit: [...(OLD_WORLD ? [] : [teaBreak]),meetIshi, browse(SLOTS.fuku,.42,.76,'grandma',22), meetIshi, browse(SLOTS.daikichi,-.59,1.12,'cook',22)], plan: { morning: A(rs, Zc.ruins, 'stretch'), day: A(RW.day, Zc.ruins, 'look'), evening: A(rs, Zc.ruins, 'look'), night: A(rs, Zc.ruins, 'look') } })
-  const mg = by('mills')[0]; W.push({ cfg: mg, key: mg.name, mode: 'pace', ...MILL_LINE(), w: 0.35, speeds: { morning: 1.2, day: 1, evening: 0.8, night: 0.4 }, carry: true, work: { act: 'stretch', on: 4, off: 12, periods: ['evening'] } })
+  const mg=by('mills')[0]
+  const family=!OLD_WORLD && chibiCook && [{key:'genji',cfg:{...fa,name:'genji',zone:'mills'}},{cfg:mg,key:mg.name}]
+  if(family){
+    let pending
+    const load=()=>pending??=import('./millFamily.js').then(({millWalkers})=>{
+      const plans=millWalkers(browse(SLOTS.kiko,.13,.91,'baker',12),sqSpot(.95,1.55))
+      family.forEach((w,i)=>Object.assign(w,plans[i]))
+    })
+    family.forEach(w=>{w.loadMill=load})
+    W.push(family[1])
+  }else W.push({ cfg: mg, key: mg.name, mode: 'pace', ...MILL_LINE(), w: 0.35, speeds: { morning: 1.2, day: 1, evening: 0.8, night: 0.4 }, carry: true, work: { act: 'stretch', on: 4, off: 12, periods: ['evening'] } })
   const [bs, td] = by('giant')
   W.push({ cfg: bs, key: bs.name, mode: 'pace', n: around(Zc.giant, 1.6 / R, 0.5), tan: tangentAt(Zc.giant, 2.0), range: 0.7, w: 0.3, work: { act: 'look', on: 5, off: 8, periods: ['morning', 'day', 'evening', 'night'] }, follow: td.name /* when Momo goes off to the square she goes with him, a few steps behind (App.jsx) */ })
   const play1 = around(Zc.giant, 1.75 / R, 0.8), play2 = around(Zc.giant, 1.95 / R, 1.3), napN = around(Zc.giant, 1.45 / R, 0.4)
@@ -274,6 +284,7 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
   W.push({ cfg: td, key: td.name, mode: 'anchor', marketVisit: squareTrip, visitEvery: 2, visitOn: 1, plan: { morning: [A(play1, Zc.giant, 'play', { dur: 14, stage: 'play' }), A(play2, Zc.giant, 'play', { dur: 12, stage: 'play' })], day: [A(play2, Zc.giant, 'play', { dur: 14, stage: 'play' }), A(napN, Zc.giant, 'nap', { dur: 24, stage: 'nap' })], evening: [A(play1, Zc.giant, 'play', { dur: 12, stage: 'play' }), A(napN, Zc.giant, 'eat', { dur: 12, stage: 'eat' })], night: A(napN, Zc.giant, 'nap', { stage: 'nap' }) } })
   if(!OLD_WORLD && chibiCook){
     W.push({key:'yui',cfg:{...bs,name:'Yui'},mode:'anchor',familyChild:true,plan:yuiPlan})
+    W.push(family[0])
   }
   return W
 }

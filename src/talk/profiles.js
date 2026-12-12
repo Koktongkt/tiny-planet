@@ -146,8 +146,12 @@ export const PROFILES = {
       stretch: ['Desk posture follows you outdoors. Alas.', 'A stretch between centuries.'],
     },
   },
+  genji: {
+    name: 'Genji', role: 'miller', mood: 'jovial', fav: 'fresh bread',
+    lines: {any: ['Suzu hears a change in the wind before I do.', 'Is there flour on my nose again?', 'A little of this morning’s grain will be in Kiko’s loaves tomorrow.']}
+  },
   'miller girl': {
-    name: 'Yui', role: 'miller\'s daughter', mood: 'bright', fav: 'the windmill\'s creak',
+    name: 'Suzu', role: 'miller\'s daughter', mood: 'bright', fav: 'the windmill\'s creak',
     lines: {
       any: ['Listen — the mill is singing!', 'Papa says the wind is borrowed. Who from, though?', 'I counted the sails going round. I lost count at a hundred.', 'Flour dust looks like snow if you squint.', 'Want to hear the mill\'s secret knock? Knock-knock… whoosh.', 'I can tell the wind\'s mood by the creak.'],
       morning: ['Sails catching first breeze. Best sound.', 'I oiled the latch. It thanked me, I think.'],

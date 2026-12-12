@@ -4,6 +4,8 @@
 // seated: Fuku spends the day on her bench, which read her far too short).
 // Kiko the baker is not here: her size is BAKER_SIZE in world/bakeryTables.js, since her tables are built for it.
 export const CAST_SCALE = {
+  genji: 1.055,
+  suzu: 1.071,
   shizuka: 1.06,
   momo: 1.03, //     0.436: shorter than Hana (0.89 of her height, as on KT's cast sheet; 1.03 after the pass-3 lower cap)
   natsu: 1.127, //    0.51: her height (KT); head drawn at her head size, the height in Natsu's longer body

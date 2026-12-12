@@ -1769,3 +1769,15 @@ The narrower-flare review tapers the side width progressively from the waist to 
 ### Oharu at the fish stall
 
 Oharu measures 0.54 units from sole to kerchief. Her morning starts on shore at the root of Gonta’s pier. Once both spouses arrive, Gonta offers the basket, Oharu steadies it, and they nod before she carries it to her fish stall. During the day she straightens a fish and wipes her hand on her apron between long rests. Hana, Sachi and Tanabe stop at the counter during their respective rounds. A new visitor receives a small nod and an open-palm welcome. Every third evening Gonta visits for a second delivery before she packs up and returns to the harbour. Review with `/farmerstudio.html?only=oharu&act=fishReceive&dur=4`, or choose `fishWelcome` or `fishStraighten`.
+
+### Windmill family
+
+Genji and Suzu use the shared character skeleton and face shader in
+`src/art/chibi/ChibiMillFamily.jsx`. Keep Genji’s smile behind the moustache.
+Suzu uses the existing `miller girl` save key. The shared clock in
+`src/npc/millFamily.js` waits for both walkers before starting a paired action.
+
+For the bench, check a front and three-quarter view at 0.52 and 6.9 seconds
+into the rest. Suzu swings her feet and then leans towards Genji. The apron,
+pocket, edging and skirt follow one seated deformation in `millPose.js`.
+Only deform each actor’s cloned geometry. The standing mesh is the rest pose.

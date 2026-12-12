@@ -1,3 +1,4 @@
+import {WellRig} from './WellRig.jsx'
 import {BakeryPond} from './BakeryPond.jsx'
 import {MarketGarden} from './MarketGarden.jsx'
 import {makeBirdRig} from '../home/RoofVisitor.jsx'
@@ -20,25 +21,6 @@ function Anchor({ slot, children }) {
     return {pos,q}
   }, [slot])
   return <group position={pose.pos} quaternion={pose.q} scale={HOME_S*(slot.scale ?? 1)}>{children}</group>
-}
-
-function WellRig() {
-  const bucket = useMemo(() => makeProp('well-bucket',{shadow:false}), [])
-  const load = useRef(), rope = useRef(), water = useRef()
-  useFrame(() => {
-    const drop = .256 * wellBucket.depth
-    load.current.position.y = -drop
-    const length = .171 + drop
-    rope.current.scale.y = length
-    rope.current.position.y = .594 - length/2
-    water.current.visible = wellBucket.phase === 'raising' || wellBucket.phase === 'full'
-  })
-  return <Anchor slot={SLOTS.well}>
-    <mesh ref={rope} position={[0,.51,.037]}><cylinderGeometry args={[.0055,.0055,1,6]}/><meshStandardMaterial color="#ae8b5f"/></mesh>
-    <group ref={load}><primitive object={bucket}/>
-      <mesh ref={water} position={[0,.36,.037]}><cylinderGeometry args={[.082,.082,.004,14]}/><meshStandardMaterial color="#89c9cb"/></mesh>
-    </group>
-  </Anchor>
 }
 
 function TeaChime() {
@@ -112,4 +94,4 @@ function Blossoms(){
   </instancedMesh></Anchor>
 }
 
-export function MarketDetails() {return <><MarketGarden/><BakeryPond/><Blossoms/><WellRig/><TeaChime/><Feeder/></>}
+export function MarketDetails() {return <><MarketGarden/><BakeryPond/><Blossoms/><Anchor slot={SLOTS.well}><WellRig state={wellBucket}/></Anchor><TeaChime/><Feeder/></>}
