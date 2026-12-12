@@ -21,17 +21,22 @@ const TONE = ['#8fb85a', '#b9cf72', '#ecd98a']
 const GUST = 1
 const ASPECT = 2.2 // a card is ASPECT times as wide as it is tall
 
-function field() {
+// open: [{ n, r, mown }] (world units): bare round n out to r + 0.1, then short mown grass growing back to full height
+// over `mown` (the gathering spots' clearings, the room round the island groves' trunks)
+function field(open = []) {
   const rng = mulberry32(20261211), items = []
   for (let i = 0, N = Math.round(7000 * (FIELD_R / 0.45) ** 2); i < N; i++) { // same density at any radius
     const d = Math.sqrt(rng()) * FIELD_R, b = rng() * Math.PI * 2, n = meadowAt(d, b)
-    const edge = THREE.MathUtils.smoothstep(d, FIELD_R * 0.7, FIELD_R) // thins and shortens toward the rim
+    const edge = THREE.MathUtils.smoothstep(d, FIELD_R * 0.84, FIELD_R) // thins and shortens toward the rim
     const s = (0.8 + rng() * 0.35) * (1 - 0.45 * edge), keep = rng(), shade = 0.9 + rng() * 0.12
     if (keep < edge * 0.85) continue
     if (distToCurve(n, pathDir, 400) < ROAD_VERGE / R) continue // the road keeps short verges
     if (nearTrail(n, 0.15)) continue
     if (MILL.angleTo(n) < 0.7 / R) continue
-    items.push({ ...place(n, -0.01, 0), s: s * GRASS_H, c: new THREE.Color().setScalar(shade + 0.07 * Math.sin(n.x * 23 + n.z * 17) * Math.sin(n.y * 19 - n.x * 11)) })
+    let cut = 1
+    for (const o of open) { const e = n.angleTo(o.n) * R - o.r; if (e > o.mown + 0.1) continue; if (e < 0.1) { cut = 0; break } cut = Math.min(cut, 0.28 + 0.72 * THREE.MathUtils.smoothstep(e, 0.1, o.mown + 0.1)) }
+    if (!cut) continue
+    items.push({ ...place(n, -0.01, 0), s: s * cut * GRASS_H, c: new THREE.Color().setScalar(shade + 0.07 * Math.sin(n.x * 23 + n.z * 17) * Math.sin(n.y * 19 - n.x * 11)) })
   }
   return items
 }
@@ -129,10 +134,10 @@ function grassMaterial() {
 
 /** the tall grass. P: the player (P.n her unit normal, P.h her height off the ground), for the grass to part round her. */
 const _p = new THREE.Vector3(), _last = new THREE.Vector3(), _prev = new THREE.Vector3(), _v = new THREE.Vector3()
-export default function MeadowGrass({ P }) {
+export default function MeadowGrass({ P, open }) {
   const ref = useRef()
   const mesh = useMemo(() => {
-    const items = field()
+    const items = field(open)
     const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), grassMaterial(), items.length), o = new THREE.Object3D()
     items.forEach((it, i) => { o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.setScalar(it.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, it.c) })
     m.computeBoundingSphere(); m.boundingSphere.radius += 0.4

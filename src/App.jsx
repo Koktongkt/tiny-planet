@@ -114,7 +114,7 @@ import { SHORE_FINE } from './world/shoreSetting.js'
 import { region, REGIONS, OPEN_PLOTS } from './world/regions.js'
 import { TREES_OLD } from './world/treeFlag.js'
 import { millSite, nearHutTrail } from './world/millLayout.js'
-import { inField, underGrass, meadowAt, MEADOW_C, MILL as MEADOW_MILL, MILL_R as MEADOW_MILL_R } from './world/meadowLayout.js'
+import { inField, inTreeClear, underGrass, meadowAt, MEADOW_C, MILL as MEADOW_MILL, MILL_R as MEADOW_MILL_R } from './world/meadowLayout.js'
 import { thinWorldPlantings } from './world/scatter.js'
 import { buildTrees } from './world/treeLayer.js'
 import { placeSpots } from './game/spotLayout.js'
@@ -378,9 +378,10 @@ function routeVillager(from, to, skip = usedBy(to, { who: 'villager' })) {
 }
 const OLD_COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...[...TREES, ...FIRS].map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...MARKET_SCENERY_COLLIDERS, ...(OLD_WORLD ? [] : slotColliders())]
 const spotBlocked = (n) => OLD_COLLIDERS.some(c => n.angleTo(c.n) < c.r + 0.012) || streamDist(n) < 0.07 * K || distToCurve(n, pathDir, 140) < 0.035 * K || HOUSES.some(h => h.angleTo(n) < 0.14 * K)
-// The meadow (world/meadowLayout.js): no trees stand in the tall-grass field, and the small plants under the grass go
-// (the road's verges keep theirs). Both are filtered after placement, so nothing else on the planet moves.
+// The meadow (world/meadowLayout.js): no trees stand in the heart of the tall-grass field (the groves further out stay,
+// as islands the grass flows round), and no small plants grow under the grass. Both are filtered after placement, so nothing else on the planet moves.
 const inMeadowField = (n, pad = 0) => !OLD_WORLD && inField(n, pad)
+const inMeadowHeart = (n) => !OLD_WORLD && inTreeClear(n)
 const outsideMeadowGrass = (n) => OLD_WORLD || !underGrass(n)
 // the house-style trees, placed by region with their own seed (world/treeLayer.js), kept off every gathering spot (laid
 // out here exactly as World.jsx will: same blocked test, her spawn as the showcase direction)
@@ -431,10 +432,13 @@ const WILD = TREES_OLD ? null : (() => {
       if (outsideMarket(moved) && !busy(moved) && !underWater(moved) && !onBridge(moved)) { tree.n.copy(moved); break }
     }
   }
-  for (let i = farmTrees.length - 1; i >= 0; i--) if (inMeadowField(farmTrees[i].n, 0.03)) farmTrees.splice(i, 1) // after placement: nothing else moves
+  for (let i = farmTrees.length - 1; i >= 0; i--) if (inMeadowHeart(farmTrees[i].n)) farmTrees.splice(i, 1) // after placement: nothing else moves
   const kept = new Set(farmTrees)
   const byId = Object.fromEntries(Object.entries(trees.byId).map(([id, group]) => [id, group.filter(t => kept.has(t))]))
-  return { wild: farmTrees, byId, fernAnchors: trees.wild.filter(tree => outsideFarm(tree) && outsideKeeperRocks(tree.n) && !inMeadowField(tree.n, 0.03)) }
+  return { wild: farmTrees, byId, fernAnchors: trees.wild.filter(tree => outsideFarm(tree) && outsideKeeperRocks(tree.n) && !inMeadowHeart(tree.n)),
+    // the meadow grass: mown clearings round its gathering spots, and room round the island groves' trunks
+    meadowOpen: OLD_WORLD ? null : [...spots.filter(sp => sp.zone === 'meadow' && inMeadowField(sp.n, 0.05)).map(sp => ({ n: sp.n, r: 0, mown: 0.42 })),
+      ...farmTrees.filter(t => inMeadowField(t.n, 0.06)).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K * R + 0.12, mown: 0.4 }))] }
 })()
 // Every solid thing outdoors, in the one blocker list (world/blockers.js, rules: docs/blocking-framework.md). The player,
 // the villagers and the animals all collide with it. Circles stop everyone; the market's boxes are the villagers' and
@@ -1191,7 +1195,7 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'harbour-ruins': { cam: HR_CAM, ch: 11, look: rg('harbour').lerp(rg('ruins'), 0.42), lh: 0.0 }, // from high over the bay's north shore: the harbour and trestle below, the river up to the lake and its drowned ruins
     'forest-giant': { cam: around(rg('giant'), 0.78, 4.6), ch: 3.6, look: rg('giant'), lh: 2.0 },
     'meadow-mills': { cam: rg('meadow').lerp(rg('mills'), 0.15), ch: 2.4, look: rg('mills'), lh: 0.5 },
-    'meadow-field': { cam: meadowAt(+(q.get('md') ?? 0.95), Math.PI + 0.35), ch: +(q.get('mh') ?? 4.2), look: meadowAt(0.12, 0.3), lh: 0 }, // the whole tall-grass field from the sea side, up toward the mill
+    'meadow-field': { cam: meadowAt(+(q.get('md') ?? 0.55), +(q.get('mb') ?? Math.PI + 0.35)), ch: +(q.get('mh') ?? 9), look: meadowAt(+(q.get('ld') ?? 0.12), +(q.get('lb') ?? 0.3)), lh: 0 }, // the tall-grass field from the sea side, up toward the mill (md/mb/mh, ld/lb: camera and target bearings)
     'peak-step-above': {cam:dir(.97,.17), ch:5.0, look:dir(1.207,.16), lh:.08},
     'keeper-hillside': {cam:dir(.60,-.19), ch:9.6, look:dir(.98,.17), lh:.08},
     'keeper-lower': {cam:dir(.58,.02), ch:4.8, look:dir(.98,.17), lh:.15},
@@ -1423,7 +1427,7 @@ function Planet() {
     {k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}
     {k >= 3 && OLD_WORLD && MILL_FIELD.map((n, i) => <Windmill key={'mf' + i} n={n} i={i + 2} />)}
     </OutdoorScenery>
-    {k >= 3 && !OLD_WORLD && <Cull n={MEADOW_C} d={16}><Suspense fallback={null}><MeadowGrassLazy P={P} /></Suspense></Cull>}
+    {k >= 3 && !OLD_WORLD && <Cull n={MEADOW_C} d={16}><Suspense fallback={null}><MeadowGrassLazy P={P} open={WILD?.meadowOpen || []} /></Suspense></Cull>}
     <Traveller /><HomeLayer />{k >= 4 && <Details />}
     {k >= 4 && <Fireflies />}{k >= 4 && <Suspense fallback={null}><RiverStonesLazy colliders={COLLIDERS} houses={HOUSES} touch={TOUCH} /></Suspense>}
     {k >= 4 && GAMEON && <GameSlot />}
