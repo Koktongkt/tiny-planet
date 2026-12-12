@@ -12,7 +12,7 @@ export const REDUCED = typeof matchMedia !== 'undefined' && matchMedia('(prefers
 const MOT0 = REDUCED ? 0.35 : 1
 /** hair secondary offsets (head-local units): side bun L, side bun R, top bun, front locks — read by the hair shaders */
 export const HAIR_OFF = new Float32Array(12)
-export const EXCITED_ACTS = new Set(['wave', 'play', 'reel', 'pick', 'pet', 'photo_wave', 'photo_peace', 'photo_hold_fish', 'photo_twirl', 'photo_kneel'])
+export const EXCITED_ACTS = new Set(['wave', 'play', 'reel', 'pick', 'pet', 'kite', 'net', 'photo_wave', 'photo_peace', 'photo_hold_fish', 'photo_twirl', 'photo_kneel'])
 import { HER_MOTION, between } from './motion.js'
 // per-character behaviour (fidget lists, timings, rarity, switches, thresholds) comes from the motion profile: L.P
 const ENERGY_LOW_DEFAULT = 25, SKID_D = 1.3 // skid length (s)
@@ -134,7 +134,8 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   }
   // ---- sit down on the grass after a long idle (stands back up quickly once she moves) ----
   const inside = indoors(), sitWant = P.can.sit && L.idle > P.sitAfter && (inside ? !!WIN_.__herOnRug : !rainy) && !busy && !ride && !(WIN_ && WIN_.__herNoSit) // indoors: only on the big round rug
-  L.sit = approach(L.sit, sitWant ? 1 : 0, sitWant ? 1.3 : 6, dt)
+  const restNow = !!(WIN_ && WIN_.__herRest === 'lie') && m < 0.05 && !busy && !ride // the game asked her to lie down (the meadow's hollows): sit, then lie back, straight away
+  L.sit = approach(L.sit, sitWant || restNow ? 1 : 0, sitWant || restNow ? 1.3 : 6, dt)
   if (L.sit > 0.001) { const k = L.sit * L.sit * (3 - 2 * L.sit), z = k
     B.root.position.y -= 0.088 * z; B.root.rotation.x -= 0.06 * z; B.chest.rotation.x += 0.1 * z
     for (const [th, sn, ft, sd] of [[B.thL, B.shLn, B.ftL, -1], [B.thR, B.shRn, B.ftR, 1]]) { th.rotation.x += (-1.45 - th.rotation.x) * z; th.rotation.z += (sd * 0.12 - th.rotation.z) * z; sn.rotation.x += (0.25 - sn.rotation.x) * z; ft.rotation.x += (-0.35 - ft.rotation.x) * z }
@@ -143,7 +144,7 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   if (L.idle < 1) L.lieRoll = -1
   if (L.sit > 0.95 && L.lieRoll < 0) L.lieRoll = P.can.lie && L.rnd() < P.lieChance ? 1 : 0
   const dry = (T.rain || 0) < 0.05 && (T.wet || 0) < 0.3
-  const lieWant = sitWant && dry && !inside && ((L.lieRoll === 1 && L.idle > P.lieAfter) || (typeof window !== 'undefined' && window.__herLie))
+  const lieWant = restNow ? L.sit > 0.6 : sitWant && dry && !inside && ((L.lieRoll === 1 && L.idle > P.lieAfter) || (typeof window !== 'undefined' && window.__herLie))
   L.lie = approach(L.lie, lieWant ? 1 : 0, lieWant ? 0.7 : 5, dt)
   if (L.lie > 0.001) { const z = L.lie * L.lie * (3 - 2 * L.lie)
     B.hips.rotation.x -= 1.32 * z; B.thL.rotation.x += 1.32 * z; B.thR.rotation.x += 1.32 * z; B.root.position.y += P.lieLift * z; B.chest.rotation.x -= 0.1 * z

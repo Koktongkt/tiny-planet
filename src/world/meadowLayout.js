@@ -2,7 +2,7 @@
 // north of the road facing the sea breeze, and a mown footpath across the field. Pure layout data (no React): App uses
 // it at load for blockers and the scatter filters; world/MeadowField.jsx draws the grass and the mill.
 import * as THREE from 'three'
-import { R, ZONES, zv, height, pathDir, distToCurve } from '../world.js'
+import { R, ZONES, zv, height } from '../world.js'
 
 // the meadow's frame: centre, uphill (north, toward the Peak) and east
 export const MEADOW_C = zv(ZONES.meadow).normalize()
@@ -13,7 +13,8 @@ export const meadowAt = (d, b) => MEADOW_C.clone().multiplyScalar(Math.cos(d)).a
 export const WIND_DIR = NORTH.clone()
 export const WIND_SIDE = MEADOW_C.clone().cross(WIND_DIR).normalize()
 
-export const FIELD_R = 0.45 // the tall grass, in radians from the centre (4.7 world units)
+export const FIELD_R = 0.65 // the tall grass, in radians from the centre (6.8 world units; KT's pick, Dec 2026)
+export const TREE_CLEAR_R = 0.48 // no trees inside this; the groves further out stand in the grass as islands
 export const GRASS_H = 0.18 // the grass's height in world units: thigh-high on her (she is 0.43)
 export const ROAD_VERGE = 0.3 // world units each side of the road kept short
 // one windmill on the rise (props/items/windmill.js windmillDutch)
@@ -29,7 +30,21 @@ export const TRAIL = new THREE.CatmullRomCurve3([[0.17, 1.0], [0.18, 1.55], [0.2
   .getSpacedPoints(80).map(n => n.normalize())
 export const nearTrail = (n, w) => TRAIL.some(p => p.angleTo(n) < w / R)
 
+/** in the open heart of the field, where no tree stands */
+export const inTreeClear = (n) => n.angleTo(MEADOW_C) < TREE_CLEAR_R
 /** inside the field's circle (pad widens or narrows it, in radians) */
 export const inField = (n, pad = 0) => n.angleTo(MEADOW_C) < FIELD_R + pad
-/** under the tall grass: inside the field, off the road's short verges. Small plants here would only hide in it. */
-export const underGrass = (n) => inField(n, -0.06) && distToCurve(n, pathDir, 400) >= ROAD_VERGE / R
+/** under the tall grass: anywhere inside the field (its road verges and thinning rim included). No small plants here. */
+export const underGrass = (n) => inField(n)
+
+// ---- things to do in the meadow (KT, Dec 2026: clearings, fireflies, a kite, lying in the grass, the mill bench,
+// critters). Layout only; world/MeadowLife.jsx draws them and hooks them into the game's prompts.
+const step = (n, dir, u) => n.clone().addScaledVector(dir.clone().projectOnPlane(n).normalize(), u / R).normalize()
+/** the bench on the mill's windward side, looking out over the field toward the sea (the square's market-bench prop) */
+export const MILL_BENCH = (() => { const n = step(MILL, WIND_DIR.clone().negate(), 0.9); return { n, fwd: WIND_DIR.clone().negate().projectOnPlane(n).normalize() } })()
+export const MILL_BENCH_BOX = { hw: 0.29, hd: 0.12 } // its blocker (the prop's footprint, as the square's benches)
+/** soft hollows pressed into the grass, where she can lie down and watch the sky */
+export const HOLLOWS = [[0.3, -0.6], [0.38, 2.2], [0.4, 3.2]].map(([d, b]) => meadowAt(d, b))
+export const HOLLOW_R = 0.28 // world units of flattened grass
+/** the kite's stake, on the rise east of the mill; the breeze carries the kite uphill (north) from here */
+export const KITE_STAKE = meadowAt(0.5, 1.3)
