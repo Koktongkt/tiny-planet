@@ -8,6 +8,7 @@ import {track,bend,coords,forward} from './world/peakLayout.js'
 import {ledge} from './world/cliffLedge.js'
 import {mulberry32} from './world/scatter.js'
 import {courtFloor} from './world/courtFloor.js'
+import {lookoutRuins,ruinBlocks} from './world/lookoutRuins.js'
 import {KeeperLantern,engravedDisc} from './KeeperAssets.jsx'
 import {useFrame} from '@react-three/fiber'
 import {MEADOW_C,FIELD_R} from './world/meadowLayout.js'
@@ -310,8 +311,13 @@ for(const [id,list] of [['vegGrass',grassy],['vegFlower',bloom],['vegFern',brack
  m.computeBoundingSphere();m.boundingSphere.radius+=.35;edgePlants.add(m)
  }
 }
+lookoutBlocks.push(...ruinBlocks)
+const ruins=lookoutRuins(summit,engravedDisc())
 const originN=track(2.7,-.36)
-const slabs=mergeGeometries(rocks.map(m=>m.geometry.applyMatrix4(m.matrixWorld)))
+const stoneParts=rocks.map(m=>m.geometry.applyMatrix4(m.matrixWorld))
+const slabs=mergeGeometries([...stoneParts,ruins.body])
+const slabInk=mergeGeometries([...stoneParts,ruins.ink])
+stoneParts.length=0
 rocks.length=0
 
 // Camphors thin out toward the meadow. Keep the entrance, court floor and the seat's view clear.
@@ -371,7 +377,7 @@ export default function KeeperLookout(){
    // Avoid rendering the opposite hemisphere or the distant side of the globe.
    root.current.visible=eye.normalize().dot(originN)>.07
  })
- return <group ref={root}><mesh geometry={slabs} material={stoneMat}/><mesh geometry={slabs} material={rim}/><Grove/><primitive object={edgePlants}/><Spring/>
+ return <group ref={root}><mesh geometry={slabs} material={stoneMat}/><mesh geometry={slabInk} material={rim}/><Grove/><primitive object={edgePlants}/><Spring/>
  <CourtLife center={center} forward={front} pulse={pulse}/>
  <SpringLife pond={pond} forward={track(3.16,2.22)} lift={level-pos(pond).length()} bank={track(2.58,1.32)} impact={stream.at(-1)} />
  <mesh geometry={geo} material={pathMat}/>{items}</group>}
