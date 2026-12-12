@@ -4,13 +4,14 @@ import { keeperGrid, keeperBlocked, keeperLift, keeperSlide, fromMap, toMap, KEE
 import { stations } from '../../src/world/keeperTrail.js'
 import { height, waterAt } from '../../src/world.js'
 
-const { floor, face } = keeperGrid(), { NX, NZ, X0, Z0, CELL } = G
+const { floor, face, descent } = keeperGrid(), { NX, NZ, X0, Z0, CELL } = G
 const cell = (x, z) => Math.floor((z - Z0) / CELL) * NX + Math.floor((x - X0) / CELL)
 const toXZ = n => toMap(n)
 const cx = i => X0 + (i + .5) * CELL, cz = j => Z0 + (j + .5) * CELL
 const wet = new Uint8Array(NX * NZ)
 for (let k = 0; k < NX * NZ; k++) wet[k] = waterAt(fromMap(cx(k % NX), cz((k / NX) | 0)), -.055) ? 1 : 0
 const onSteps = (k) => { const x = cx(k % NX), z = cz((k / NX) | 0)
+  if (descent[k] !== G.NONE) return true // exact rear stair footprint, including the landing
   if (z > stations[0].z + .05 || z < stations.at(-1).z) return false
   const i = stations.findIndex(s => s.z <= z), a = stations[Math.max(0, i - 1)], b = stations[i] ?? a, t = a === b ? 0 : (z - a.z) / (b.z - a.z)
   return Math.abs(x - (a.x + (b.x - a.x) * t)) < a.w + (b.w - a.w) * t + .5 } // .5: the treads and their stone edging

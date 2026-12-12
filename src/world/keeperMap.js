@@ -5,7 +5,7 @@ import { R } from '../world.js'
 import { axisX, axisZ, datum, summit } from './keeperTrail.js'
 
 export const CELL = .04
-export const X0 = -4.6, X1 = 4.6, Z0 = -2.6, Z1 = 9.4
+export const X0 = -4.6, X1 = 4.6, Z0 = -3.6, Z1 = 9.4
 export const NX = Math.round((X1 - X0) / CELL), NZ = Math.round((Z1 - Z0) / CELL)
 export const NONE = -1e9
 

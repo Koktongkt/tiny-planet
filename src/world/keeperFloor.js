@@ -3,6 +3,7 @@
 // onto a grid in the trail's tangent-plane map (keeperTrail.js), keeping the highest surface in each cell.
 // She stands on max(terrain, rock). Between cells she may climb or drop at most STEP: every taller edge is a
 // rock wall, so the shrine shelf is reached only by the carved steps.
+import { descentGeometry } from './keeperDescent.js'
 import * as THREE from 'three'
 import { R, height } from '../world.js'
 import { OLD_WORLD } from './flag.js'
@@ -23,6 +24,9 @@ function bake() {
   // the treads first: over them, the rock left standing more than ROOF above is the arch's roof, not floor
   const treads = newGrid(), rock = newGrid()
   rasterise(treads, shelf.treads, toWorld)
+  const descent = newGrid()
+  rasterise(descent, descentGeometry().treads)
+  for (let k = 0; k < descent.length; k++) if (descent[k] > treads[k]) treads[k] = descent[k]
   rock.set(treads)
   rasterise(rock, shelf.bed, toWorld, treads)
   rasterise(rock, shelf.edges, toWorld, treads)
@@ -45,9 +49,13 @@ function bake() {
     for (let dj = -FACE; dj <= FACE; dj++) for (let di = -FACE; di <= FACE; di++) {
       const f = floor[(j + dj) * NX + i + di]; if (f > hi) hi = f
     }
-    face[j * NX + i] = hi - floor[j * NX + i] > STEP ? 1 : 0
+    // The rear flight runs diagonally. A square probe can span two legal risers.
+    // Check only the immediate neighbours on those treads, keeping the same STEP limit.
+    const k = j * NX + i
+    if (descent[k] !== NONE) hi = Math.max(floor[k-1], floor[k+1], floor[k-NX], floor[k+NX])
+    face[k] = hi - floor[k] > STEP ? 1 : 0
   }
-  grid = { rock, floor, face, ms: performance.now() - t0 }
+  grid = { rock, floor, face, descent, ms: performance.now() - t0 }
   return grid
 }
 export function keeperGrid() { return grid || bake() }

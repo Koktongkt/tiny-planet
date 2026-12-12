@@ -3,7 +3,8 @@ import {startAct} from "./act.js"
 import React from 'react'
 import * as T from 'three'
 import {R,height,wind} from './world.js'
-import {start,cross,coords,forward} from './world/peakLayout.js'
+import {descentGeometry} from './world/keeperDescent.js'
+import {track,bend,coords,forward} from './world/peakLayout.js'
 import {ledge} from './world/cliffLedge.js'
 import {mulberry32} from './world/scatter.js'
 import {courtFloor} from './world/courtFloor.js'
@@ -22,23 +23,20 @@ import {G} from './game/store.js'
 import {springFlow,goldenHour,ishiCourtStage,lookoutVisitor,pipRest} from './world/lookoutEvents.js'
 import {CourtLife,SpringLife} from './world/PeakLife.jsx'
 
-export function track(d,s=0){
- const n=start.clone().multiplyScalar(Math.cos(d/R)).addScaledVector(forward,Math.sin(d/R))
- return n.addScaledVector(cross,s/R).normalize()
-}
+export {track}
+export {descentRoute} from './world/keeperDescent.js'
 export function reviewCam(){
  const a=window.reviewAngle||[1.8,8,11.5,3.6,-.3,0]
  return {cam:track(a[0],a[1]),ch:a[2],look:track(a[3],a[4]),lh:a[5]}
 }
 const up=new T.Vector3(0,1,0)
-const bend=d=>.38*Math.sin(1.28*d)-.26*Math.sin(.64*d)
 const pos=(n,h=0)=>n.clone().multiplyScalar(R+height(n)+h)
 const geo=new T.BufferGeometry(),v=[],colors=[],idx=[]
 for(let i=0;i<=145;i++){
- let d=-.12+i*6.95/145,w=(.18+.035*Math.sin(d*.7))*Math.min(1,(146-i)/18)
+ let d=-.12+i*8.31/145,w=(.18+.035*Math.sin(d*.7))*Math.min(1,(146-i)/39)
  for(const f of [-1,-.67,0,.67,1]){
  const n=track(d,bend(d)+f*(w+.018*Math.sin(8*d+f)));v.push(...pos(n,.018).toArray())
- const c=new T.Color(Math.abs(f)===1?'#9daf62':Math.abs(f)>.5?'#bdb378':'#d3bd89');colors.push(...c.toArray())
+ const c=new T.Color(Math.abs(f)===1?'#9daf62':Math.abs(f)>.5?'#bdb378':'#d3bd89');c.lerp(new T.Color("#a0b962"),T.MathUtils.smoothstep(d+.13*Math.sin(17*d+f),5.15,8.14));colors.push(...c.toArray())
  }
  if(i)for(let j=0;j<4;j++){const a=(i-1)*5+j;idx.push(a,a+5,a+1,a+5,a+6,a+1)}
 }
@@ -97,7 +95,7 @@ function taper(run){
  })
 }
 // Keep seven stones in the original seeded sequence to preserve the court and spring.
-layout.push(...taper(windowWall))
+layout.push(...taper(windowWall).map((a,i)=>{a[2]*=[1,.95,.56,.87,.45,.54,.25][i];a[4]*=[1,.99,.65,.8,.58,.78,.38][i];return a}))
 const returnWall=taper(lookoutWall)
 const rocks=[]
 const slabRng=mulberry32(657)
@@ -264,7 +262,54 @@ function Spring(){
  return <><mesh geometry={ribbon}><meshBasicMaterial color="#94d7dc" side={T.DoubleSide} transparent opacity={.84}/></mesh>
  <group ref={drops}>{Array.from({length:7},(_,i)=><mesh key={i} geometry={rock} scale={.012}><meshBasicMaterial color="#d9f7ef"/></mesh>)}</group></>
 }
-returnWall.forEach(addSlab)
+returnWall.forEach((a,i)=>{a[2]*=i===1?.48:.88;a[4]*=i===1?.66:.92;addSlab(a)})
+const rand=mulberry32(307884500)
+const grassy=[],bloom=[],bracken=[]
+const {treads,plinths,ink,carve,lanterns:stairLights,abutments,stairBlocks}=descentGeometry()
+items.push(<mesh key="lantern-bases" geometry={plinths} material={stoneMat}/>)
+abutments.forEach(addSlab)
+rocks.push(new T.Mesh(treads,stoneMat))
+for(const {n,lift} of stairLights)put(n,<KeeperLantern/>,.93,0,lift)
+items.push(<mesh key="stone-lips" geometry={ink}><meshBasicMaterial color="#4a3b31"/></mesh>)
+lookoutBlocks.push(...stairBlocks)
+for(let i=0;i<26;i++){
+ const d=.06+carve()*1.35,s=bend(d)+(carve()>.5?1:-1)*(.50+carve()*.22)
+ if(Math.abs(d-.58)<.22)continue
+ const n=track(d,s)
+ bracken.push({...place(n,summit(n)-pos(n).length()-.012,carve()*6),s:.68+carve()*.48})
+}
+for(let i=0;i<54;i++){
+ const d=3.85+rand()*3.7,s=bend(d)+(rand()>.5?1:-1)*(.31+rand()*.98)
+ if(s>0&&d<4.59||s<-.65&&d<4.87)continue
+ const w=(.035+rand()*.106)*Math.min(1,(8.25-d)/2.8)
+ addSlab([d,s,w,w*.77,w*.69,-w*.24,rand()*3])
+}
+for(let i=0;i<105;i++){
+ const d=3.1+rand()*4.65,sign=rand()>.5?1:-1
+ const s=bend(d)+sign*(.32+rand()*(d<4.6?.43:1.39))
+ if(s>.45&&d<4.65||s<-.94&&d<4.9)continue
+ const flowers=rand()<.31
+ for(let j=0;j<6;j++){
+ const x=d+.38*(rand()-.5),y=s+.29*(rand()-.5)
+ if(Math.abs(y-bend(x))<.226)continue
+ const n=track(x,y)
+ grassy.push({...place(n,-.006,rand()*6),s:.65+rand()*.86})
+ if(flowers&&j<4)bloom.push({...place(n,0,rand()*6),s:.8+rand()*.59,c:new T.Color(rand()<.5?'#fff9d9':'#ffce55')})
+ }
+}
+const edgePlants=new T.Group()
+for(const [id,list] of [['vegGrass',grassy],['vegFlower',bloom],['vegFern',bracken]]){
+ const g=plantGeo(id,0),fl=id==='vegFlower'
+ const obj=new T.Object3D()
+ for(const geo of [g.body,g.outline].filter(Boolean)){
+ const m=new T.InstancedMesh(geo,geo===g.body?plantMaterial(1,fl,fl?'flower':'grass'):plantOutline(1,fl?'flower':'grass'),list.length)
+ list.forEach((item,i)=>{
+ obj.position.copy(item.pos);obj.quaternion.copy(item.q);obj.scale.setScalar(item.s);obj.updateMatrix();m.setMatrixAt(i,obj.matrix)
+ if(geo===g.body)m.setColorAt(i,item.c||new T.Color(1,1,1))
+ })
+ m.computeBoundingSphere();m.boundingSphere.radius+=.35;edgePlants.add(m)
+ }
+}
 const originN=track(2.7,-.36)
 const slabs=mergeGeometries(rocks.map(m=>m.geometry.applyMatrix4(m.matrixWorld)))
 rocks.length=0
@@ -326,7 +371,7 @@ export default function KeeperLookout(){
    // Avoid rendering the opposite hemisphere or the distant side of the globe.
    root.current.visible=eye.normalize().dot(originN)>.07
  })
- return <group ref={root}><mesh geometry={slabs} material={stoneMat}/><mesh geometry={slabs} material={rim}/><Grove/><Spring/>
+ return <group ref={root}><mesh geometry={slabs} material={stoneMat}/><mesh geometry={slabs} material={rim}/><Grove/><primitive object={edgePlants}/><Spring/>
  <CourtLife center={center} forward={front} pulse={pulse}/>
  <SpringLife pond={pond} forward={track(3.16,2.22)} lift={level-pos(pond).length()} bank={track(2.58,1.32)} impact={stream.at(-1)} />
  <mesh geometry={geo} material={pathMat}/>{items}</group>}

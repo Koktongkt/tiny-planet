@@ -14,3 +14,9 @@ export function outsideGrove(n){
  const [d,s]=coords(n)
  return d<-.95||d>6.3||s< -6.85||s>5.1
 }
+
+export function track(d,s=0){
+ const n=start.clone().multiplyScalar(Math.cos(d/R)).addScaledVector(forward,Math.sin(d/R))
+ return n.addScaledVector(cross,s/R).normalize()
+}
+export const bend=d=>.38*Math.sin(1.28*d)-.26*Math.sin(.64*d)
