@@ -1781,3 +1781,12 @@ For the bench, check a front and three-quarter view at 0.52 and 6.9 seconds
 into the rest. Suzu swings her feet and then leans towards Genji. The apron,
 pocket, edging and skirt follow one seated deformation in `millPose.js`.
 Only deform each actor’s cloned geometry. The standing mesh is the rest pose.
+
+The standing geometry and face settings come from the 12 December 2026
+interactive build `Genji-A-and-Suzu.html` (SHA-256
+`e0b96b35e41980d86dda2bfe3f88deb5970b7168d769e385cf4dd002464ca8ab`).
+This version predates the later face studies. The game keeps the relaxed smile
+expressions and the shared routines from #186. Suzu’s waistband is 0.024 above
+the belly and her hem is 0.005 above the knee. The standing and seated meshes
+share these dimensions. When changing her proportions, also check the stamp
+against the packet and the pinwheel against her face.
