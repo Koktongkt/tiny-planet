@@ -6,6 +6,7 @@ import {Tetsuo,Sachi,FieldHoe,HarvestBasket} from '../src/art/chibi/ChibiFarmers
 
 import {ChibiGonta} from '../src/art/chibi/ChibiGonta.jsx'
 import Oharu from '../src/art/chibi/ChibiOharu.jsx'
+import Yui from '../src/art/chibi/ChibiYui.jsx'
 import Shizuka from '../src/art/chibi/ChibiShizuka.jsx'
 import {T} from '../src/common.jsx'
 
@@ -17,6 +18,7 @@ const act = options.get('act'), walking = options.has('walk'), only = options.ge
 const loop = +(options.get('dur') || 6)
 const pose = {move:walking?1:0,phase:0,t:0,seed:0,act:act||undefined,actW:act?1:0,farmTime:0}
 const poseS = {...pose, seed:1.3}
+const family=only==='family'
 const exchange=only==='oharu' && act==='fishReceive'
 if(exchange){
   pose.fishPartner={st:poseS}; poseS.fishPartner={st:pose}
@@ -65,7 +67,7 @@ function Lineup() {
     camera.position.set(0,targetY+3*Math.sin(pitch),3*Math.cos(pitch))
     camera.lookAt(0,targetY,0)
     camera.updateProjectionMatrix()
-    if (!calibrated.current) {
+    if (!family && !calibrated.current) {
       for(const [ref,target] of [[left,only==='oharu'?.54:.57],[right,exchange?.60:.53]]) {
         ref.current.updateWorldMatrix(true,true)
         const bounds=new THREE.Box3().setFromObject(ref.current,true)
@@ -79,8 +81,9 @@ function Lineup() {
   })
   const rear = options.has('rear')
   return <>
-    <group ref={left} visible={only!=='sachi'} position={[exchange?-.125:only?0:-width*(close ? .25 : .18),0,0]} rotation={[0,rear?2.85:.12,0]}>{only==='oharu'?<Oharu st={pose} basket={!!act||options.has('basket')}/>:only==='shizuka'?<Shizuka st={pose}/>:<Tetsuo st={pose}/>}</group>
-    <group ref={right} visible={exchange||!only||only==='sachi'} position={[exchange?.125:only?0:width*(close ? .25 : .18),close ? .031 : 0,0]} rotation={[0,rear?3.43:-.12,0]}>{exchange?<ChibiGonta st={poseS} scale={1.06}/>:<Sachi st={poseS}/>}</group>
+    <group ref={left} visible={only!=='sachi'} position={[family?-.38:exchange?-.125:only?0:-width*(close ? .25 : .18),0,0]} rotation={[0,rear?2.85:.12,0]}>{only==='yui'?<Yui st={pose}/>:only==='oharu'?<Oharu st={pose} basket={!!act||options.has('basket')}/>:only==='shizuka'?<Shizuka st={pose}/>:<Tetsuo st={pose} scale={family?1.05:1}/>}</group>
+    <group ref={right} visible={family||exchange||!only||only==='sachi'} position={[family?.38:exchange?.125:only?0:width*(close ? .25 : .18),close ? .031 : 0,0]} rotation={[0,rear?3.43:-.12,0]}>{exchange?<ChibiGonta st={poseS} scale={1.06}/>:<Sachi st={poseS} scale={family?1.10:1}/>}</group>
+    {family && <Yui st={pose}/>}
     {!close && !act && !walking && !only && <><group position={[-width*.18-.169,.091,.002]} rotation={[0,.28,-.24]}><FieldHoe/></group>
     <group position={[width*.18+.151,.032,.027]} scale={1.38}><HarvestBasket/></group></>}
   </>

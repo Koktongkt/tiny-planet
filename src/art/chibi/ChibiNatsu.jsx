@@ -214,7 +214,7 @@ function colored(g, c) {
   for (let i = 0; i < a.length; i += 3) a.set([col.r, col.g, col.b], i)
   geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo
 }
-function batch(entries) { // one vertex-coloured cel mesh + one ink hull
+export function batch(entries) { // one vertex-coloured cel mesh + one ink hull
   const group = new THREE.Group(), colors = [], lines = []
   for (const [g, c, outlined = true] of entries) { const p = colored(g, c); colors.push(p); if (outlined) lines.push(p.clone().deleteAttribute('color')) }
   group.add(new THREE.Mesh(mergeGeometries(colors), mat))
@@ -224,15 +224,15 @@ function batch(entries) { // one vertex-coloured cel mesh + one ink hull
 
 // ---------- skirt (sheet): gathered just under the chest, a full A-line with soft folds to the knee, a stitched hem
 const skirtTop = S.bellyY + .006, skirtBottom = S.knY + .010 // the hem just above the knee (sheet: legs show between hem and socks)
-function skirtPoint(a, t, offset = 0) {
-  const r = .066 + .036 * Math.min(t, 1.1) ** .85 + .0030 * Math.cos(a * 11) * t ** 1.3
-  const y = THREE.MathUtils.lerp(skirtTop, skirtBottom, t) + .0016 * Math.cos(a * 11) * t ** 5
+function skirtPoint(a, t, offset = 0, folds = 11) {
+  const r = .066 + .036 * Math.min(t, 1.1) ** .85 + .0030 * Math.cos(a * folds) * t ** 1.3
+  const y = THREE.MathUtils.lerp(skirtTop, skirtBottom, t) + .0016 * Math.cos(a * folds) * t ** 5
   return new THREE.Vector3((r + offset) * Math.sin(a), y, (r * .86 + offset) * Math.cos(a) + .004)
 }
-function skirtSurface(lo, hi, off = 0, m = 14) {
+export function skirtSurface(lo, hi, off = 0, m = 14, folds = 11) {
   const p = [], ind = [], n = 110
   for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) {
-    const v = skirtPoint(i * 2 * Math.PI / n, THREE.MathUtils.lerp(lo, hi, j / m), off); p.push(v.x, v.y, v.z)
+    const v = skirtPoint(i * 2 * Math.PI / n, THREE.MathUtils.lerp(lo, hi, j / m), off, folds); p.push(v.x, v.y, v.z)
     if (j < m && i < n) { const k = j * (n + 1) + i; ind.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2) }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ind); g.computeVertexNormals(); return g
@@ -260,7 +260,7 @@ function neckFrill() {
   return batch(e)
 }
 // white crew socks (sheet): up the shin about half way to the knee, with a turned cuff
-function sock(d) {
+export function sock(d) {
   const k = d < 0 ? 'L' : 'R', ankle = S['an' + k], knee = S['kn' + k], rr = S.lr[1] * .96
   const g = lathe([[rr * .83, -.008], [rr * .99, -.005], [rr, .006], [rr * 1.01, .024], [rr * 1.05, .028], [rr * 1.06, .036], [rr * 1.03, .040], [rr * .99, .041]], 28).translate(ankle.x - knee.x, ankle.y - knee.y, ankle.z - knee.z)
   return batch([[g, SOCK, false]])

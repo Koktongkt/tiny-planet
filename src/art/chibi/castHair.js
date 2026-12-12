@@ -77,7 +77,7 @@ export function makeHairMat(skin, hair, band, uOff, shade = [0.68, 0.55, 0.5], s
 export function helmetGeo({ headSDF, locks: LOCKS, baseY, RH, HC, tuck: TUCK, fl: FL, flBack: FL_BACK, NT = 18, NL = 5, front: FRONT = 0.026, lip = 0.0033, tipPow = null, tipBand = 0, level = 0.018, grooves = true, grooveAll = false, hug = null, hang = 0.42, pole = 1.05 }) { // grooveAll (opt-in, Natsu): lock grooves behind the ears too (the back hem's clumps)
   const ss = sm
   function edge(a) {
-    let y = baseY(Math.abs(a)), bulge = 0, groove = 1
+    let y = baseY(Math.abs(a), a), bulge = 0, groove = 1
     for (const [a0, a1, tip, rise, bu, sl = 0] of LOCKS) { if (a < a0 || a > a1) continue
       const u = (a - a0) / (a1 - a0) * 2 - 1, c = Math.sqrt(Math.max(0, 1 - u * u)), ly = tip + rise * (tipPow == null ? 1 - c : Math.abs(u) ** tipPow) + sl * u
       bulge = Math.max(bulge, bu * Math.sqrt(c)) // pass 4: the fullest lock at this azimuth, so the shell has no ridge where locks hand over

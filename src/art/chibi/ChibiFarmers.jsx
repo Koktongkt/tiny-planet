@@ -1,3 +1,4 @@
+import {FamilyProps} from './YuiActions.jsx'
 import {GuestCup,drinkTea} from './TeaGuest.jsx'
 import React, {useRef} from 'react'
 import {useFrame} from '@react-three/fiber'
@@ -398,7 +399,7 @@ function FarmHand(){
     <group name="farm-bale" visible={false}><Merge><HeldBale/></Merge></group></>
 }
 function FarmHandL(){
-  return <><group name="farm-sheaf" visible={false}><group scale={1.6}><Merge><CutSheaf/></Merge></group></group>
+  return <><FamilyProps/><group name="farm-sheaf" visible={false}><group scale={1.6}><Merge><CutSheaf/></Merge></group></group>
     <group name="farm-seedlings" visible={false}><group scale={1.5}><Merge><SeedlingBundle/></Merge></group></group></>
 }
 
@@ -478,6 +479,18 @@ function farmerPose(sachi){
   const face=(st,gx,gy,squint=0,mood='happy')=>{st.farmFace={gx,gy,squint,mood}}
   return (act,B,mix,st)=>{
     const t=st.farmTime||0
+    if(act==='offerSeedling' || act==='takeStraw'){
+      const time=st.familyTime||0
+      const reach=ease(time,0,.9)*(1-ease(time,2.7,4))
+      const crouch=act==='takeStraw'?.78:.44
+      for(const k of ['L','R']){
+        mix(B['th'+k],'x',-crouch);mix(B['sh'+k+'n'],'x',1.65*crouch);mix(B['ft'+k],'x',-.65*crouch)
+      }
+      B.root.position.y-=.048*crouch*(st.actW||0)
+      mix(B.chest,'x',.24);mix(B.head,'x',.23+.12*Math.sin(time*4)*ease(time,3.3,4))
+      mix(B.upL,'x',-.40-.68*reach);mix(B.foL,'x',-.42-.12*reach)
+      return true
+    }
     if(act==='inspectBund'){
       // Scan the bund, squat, press its crest twice, rub a pinch of soil between the fingers, smooth the top over a
       // crack, push up off the knee and look along the bank to the next stretch.
@@ -753,6 +766,11 @@ function farmerLife(sachi){
     const ask=W>.3 && st.farmFace || {gx:0,gy:0,squint:0,mood:'happy'}; st.farmFace=null
     F.open=F.blinkT<.12?0:1; F.mood=ask.mood
     const k=Math.min(1,dt*6); F.gx+=(ask.gx-F.gx)*k; F.gy+=(ask.gy-F.gy)*k; F.squint+=(ask.squint-F.squint)*k
+    const single=mem.lessonSeed??=B.foL.getObjectByName('lesson-seedling')
+    const tie=mem.familyTie??=B.foL.getObjectByName('scarecrow-tie')
+    st.familyPalm=single
+    if(single)single.visible=st.act==='offerSeedling' && st.familyTime<1.8
+    if(tie)tie.visible=st.act==='takeStraw' && st.familyTime>=2.3
     const hoe=mem.hoe||(mem.hoe=B.foR.getObjectByName('farm-hoe'))
     const kama=mem.kama||(mem.kama=B.foR.getObjectByName('farm-kama'))
     const sheaf=mem.sheaf||(mem.sheaf=B.foL.getObjectByName('farm-sheaf'))

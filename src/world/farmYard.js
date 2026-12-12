@@ -20,7 +20,7 @@ export const YARD={
 }
 // where the farmers stand (n) and what they face (at)
 export const yardSpots={
-  nursery:[spot(-.74,-.36,-.74,-.52),spot(-.56,-.36,-.56,-.52)],
+  nursery:[spot(-.74,-.36,-.74,-.52),spot(-.56,-.40,-.56,-.52)],
   rack:[spot(-.72,-.24,-.88,-.24),spot(-.72,.08,-.88,.08)],
   thresher:spot(-.64,.34,-.82,.34),
   stack:spot(-.50,.38,-.50,.56),

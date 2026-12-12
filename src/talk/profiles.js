@@ -70,6 +70,15 @@ export const PROFILES = {
       rest: ['Knees saying thank you for sitting.', 'Hut\'s small. Heart\'s bigger.'],
     },
   },
+  'yui': {
+    name: 'Yui', role: 'paddy helper', mood: 'curious', fav: 'circles on the water',
+    lines: {
+      any: ['Look close. That little leaf is standing all by itself.', 'I can tie the first loop. Papa does the second.'],
+      yuiRipple: ['See the little ring? Wait. It makes a bigger one!'],
+      sit: ['You can sit here too. I scooted over.'],
+      evening: ['I wave when Mama stops the cart. Kiko always waves back.'],
+    },
+  },
   'farm wife': {
     name: 'Sachi', role: 'seedling planter', mood: 'cheerful', fav: 'planting songs',
     lines: {
