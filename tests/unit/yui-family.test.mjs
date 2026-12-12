@@ -1,7 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {familyAction,familyStop} from '../../src/npc/yuiFamily.js'
-import {hutPoint,hutSeats} from '../../src/world/farmHut.js'
+import {familyAction,familyStop,yuiPlan} from '../../src/npc/yuiFamily.js'
+import {hutPoint,hutSeats,hutNormal,hutSide,hutForward,crossesHut} from '../../src/world/farmHut.js'
+import {farmRoute} from '../../src/npc/farmRoute.js'
+import {navRoute} from '../../src/world/blockers.js'
+import {yardSpots} from '../../src/world/farmYard.js'
 const actor=(key,x)=>({key,n:hutPoint(x,.4),st:{},w:{},ready:true})
 test('family handoffs wait for both walkers and complete once at the same stop',()=>{
   for(const [key,act,expected] of [['farmer','repairScarecrow','yuiStraw'],['farm wife','pullSeedlings','yuiSeed']]){
@@ -38,4 +41,17 @@ test('when siblings stand together Yui turns to the closer child',()=>{
   familyAction(yui,{}, {},[natsu,momo],1,.1,false)
   assert.equal(yui.playCue.other,momo)
   assert.equal(natsu.playCue,undefined)
+})
+test('Sachi and Yui can reach both nursery spots from the bank without entering the hut',()=>{
+  const deck={n:hutNormal,side:hutSide,fwd:hutForward,hw:.53,hd:.29}
+  const start=yuiPlan.day.n
+  for(const spot of yardSpots.nursery){
+    const mom={key:'farm wife',farmStop:{...spot,act:'pullSeedlings'}}
+    const child=familyStop({},[mom],'morning',0,0)
+    assert.ok(child.n.dot(hutSide)<spot.n.dot(hutSide))
+    for(const end of [spot.n,child.n]){
+      const path=[start,...farmRoute(start,end,(a,b)=>navRoute(a,b,{list:[deck],who:'villager'}))]
+      assert.ok(path.slice(1).every((p,i)=>!crossesHut(path[i],p,0)))
+    }
+  }
 })

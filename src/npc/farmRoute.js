@@ -1,7 +1,7 @@
-import {BRIDGES, FARM_TRAIL, pathDir} from '../world.js'
+import {R, BRIDGES, FARM_TRAIL, pathDir} from '../world.js'
 import {entranceRoad,SLOTS} from '../world/square.js'
 import {FARM_TURN_OFF} from '../world/millLayout.js'
-import {farmPoint,hutSeats} from '../world/farmHut.js'
+import {farmPoint,hutSeats,hutNormal} from '../world/farmHut.js'
 
 // Follow the ridge trail to the main road, then enter the market through its gate.
 const roadStart=BRIDGES[0].t+FARM_TURN_OFF.hut
@@ -12,7 +12,9 @@ for(let i=-180;i<=180;i++){
 }
 const count=Math.max(1,Math.ceil(Math.abs(roadEnd-roadStart)/.045))
 const corridor=[
-  ...FARM_TRAIL.filter((_,i)=>i>=15 && i%4===0).reverse().map(p=>farmPoint(p.x,p.y)),
+  ...FARM_TRAIL.filter((_,i)=>i>=15 && i%4===0).reverse().map(p=>farmPoint(p.x,p.y))
+    // The trail ends inside the deck. Let local navigation handle the last stretch.
+    .filter(n=>n.distanceToSquared(hutNormal)>(.45/R)**2),
   farmPoint(.10,-1.22),
   ...Array.from({length:count},(_,i)=>pathDir(roadStart+(roadEnd-roadStart)*i/count)),
   entranceRoad,SLOTS.gate.n,

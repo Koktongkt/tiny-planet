@@ -23,7 +23,7 @@ export function familyStop(state,people,period,day,time){
     const stop=parent.farmStop
     if(state.work!==stop){
       const side=stop.n.clone().cross(stop.at.clone().projectOnPlane(stop.n)).normalize()
-      state.childStop={n:stop.n.clone().addScaledVector(side,(repair?.21:-.20)/R).normalize(),at:stop.n,
+      state.childStop={n:stop.n.clone().addScaledVector(side,.21/R).normalize(),at:stop.n,
         act:'look',familyAct:repair?'yuiStraw':'yuiSeed',parent}
       state.work=stop
     }
