@@ -9,8 +9,6 @@ import { NATSU, batch } from './ChibiNatsu.jsx'
 import { TETSUO, sweptLock, clothPatch } from './ChibiFarmers.jsx'
 import { drape, millPose, millWaist, millHem } from './millPose.js'
 import { Tools } from './MillProps.jsx'
-// Model definitions ported from the embedded Three.js bundle in Genji-A-and-Suzu.html.
-// Keep the game rig, per-instance clothing and shared activity clock separate.
 const { sin: sin, cos: cos, PI: PI } = Math,
   turn = 2 * PI,
   cream = '#ffedcf',
@@ -25,25 +23,29 @@ const { sin: sin, cos: cos, PI: PI } = Math,
   leather = '#b86b32',
   girl = {
     ...NATSU.body,
-    head: 1.45,
+    head: 1.275,
     ink: 0.0019,
     headInkScale: 0.75,
-    headUp: 0.004,
-    headS: [0.96, 1, 1],
-    armA: 0.42,
-    arm: 1.07,
-    hand: 0.76,
-    legR: 1,
-    leg: 1.06,
-    torso: 0.965,
+    headUp: 0.006,
+    headS: [0.922, 1.04, 1],
+    armA: 0.58,
+    arm: 1.085,
+    armR: [0.93, 0.93, 0.94],
+    hand: 0.64,
+    legX: 0.94,
+    legR: 1.01,
+    legRs: [0.6, 0.69, 0.94],
+    kneeBlend: 0.0015,
+    leg: 1.18,
+    torso: 1.085,
     foot: 1.12,
-    girth: 1.05,
-    shX: 1.23,
+    girth: 0.97,
+    shX: 1.2,
     chestW: 1.08,
-    armStrict: !0,
+    armStrict: true,
     handStrict: 1.38,
-    cheek: [0, -0.021, 0.013, 0.05, 0.032, 0.038, 0.012, 0.008],
-    lumps: [[-0.041, 0.019, 0.032, 0.015, 0.029, 0.013]],
+    cheek: [0, -0.023, 0.013, 0.046, 0.031, 0.039, 0.015, 0.008],
+    lumps: [[-0.041, 0.019, 0.029, 0.015, 0.029, 0.016]],
     midface: [
       [-0.021, 0.054, 0.006, 0.0045, 0.007, 0.0015],
       [-0.027, 0.041, 0.023, 0.006, 0.015, 0.002],
@@ -53,12 +55,14 @@ const { sin: sin, cos: cos, PI: PI } = Math,
   dad = {
     ...TETSUO.body,
     head: 1.32,
+    headS: [0.95, 1.015, 1],
+    cheek: [0, -0.022, 0.007, 0.05, 0.033, 0.036, 0.01],
     shDrop: 0.009,
     headUp: 0.002,
     leg: 1.13,
     torso: 1.25,
-    armA: 0.3,
-    arm: 1.25,
+    armA: 0.354,
+    arm: 1.205,
     armStrict: !1,
     girth: 1.26,
     chestW: 1.23,
@@ -83,21 +87,28 @@ const { sin: sin, cos: cos, PI: PI } = Math,
     kind: 'suzu',
     shape: girl,
     fy0: -0.064,
-    eyeS: 1.09,
-    blush: 0.9,
+    fy1: 0.031,
+    eyeS: 1.27,
+    blush: 0.64,
+    blushAt: { dx: -0.002, dy: 0.004, dr: 0.97 },
     featOff: {
       iris: iris,
-      eyeDx: -0.0018,
-      eyeDy: 0.0046,
-      browDy: 0.006,
+      blushColor: '#fa9468',
+      eyeDx: -0.0004,
+      eyeDy: 0.0069,
+      browDy: 0.0105,
+      eyeHeight: 1.04,
+      irisWidth: 0.69,
+      irisHeight: 0.8,
       brow: { color: '#633115' },
-      linerWing: !0,
-      softDoubleLid: !0,
-      glint: 0.69,
-      nose: -0.002,
-      mouth: 6e-4,
-      mouthW: 1.37,
-      mouthH: 1.91,
+      linerWing: true,
+      softDoubleLid: true,
+      glint: 0.57,
+      glintY: 0.44,
+      nose: -0.0043,
+      mouth: 0.0016,
+      mouthW: 1.45,
+      mouthH: 2.02,
     },
   }),
   GenjiBase = makeFace({
@@ -106,16 +117,20 @@ const { sin: sin, cos: cos, PI: PI } = Math,
     fy0: -0.065,
     fy1: 0.026,
     eyeS: 0.96,
-    blush: 0.93,
+    blush: 0.64,
+    blushAt: { dx: -0.001, dy: 0.008, dr: 0.91 },
     featOff: {
       iris: iris,
-      eyeDx: -0.0038,
-      eyeDy: 0.0048,
-      browDy: 0.001,
-      glint: 0.68,
-      mouth: 0.004,
-      mouthW: 1.57,
-      mouthH: 1.64,
+      eyeDx: -0.0028,
+      eyeDy: 0.0077,
+      browDy: 0.0032,
+      eyeHeight: 0.93,
+      irisWidth: 0.65,
+      irisHeight: 0.83,
+      glint: 0.62,
+      mouth: 0.0003,
+      mouthW: 1.72,
+      mouthH: 1.69,
     },
   }),
   point3 = (t, e, n) => new THREE.Vector3(t * 0.001, e * 0.001, n * 0.001)
@@ -201,18 +216,22 @@ function newsboy(t) {
   let e = (r, o, s = 0) => {
       let a = r * turn,
         l = (o * PI) / 2,
-        h = (1 + 0.15 * sin(PI * o) - 0.015 * cos(8 * a)) * cos(l)
-      return point3((71 + s) * sin(a) * h, 18 + 20 * cos(a) * h + (61 + s) * sin(l), -6 + (71 + s) * cos(a) * h)
+        h = (1 - 0.034 * sin(PI * o) - 0.006 * cos(8 * a)) * cos(l)
+      return point3(
+        (69 + s) * sin(a) * h,
+        11 + (cos(a) > 0 ? 20 : 16) * cos(a) * h + (55 + s) * sin(l),
+        -6 + (cos(a) > 0 ? 72 + s : 73 + s) * cos(a) * h,
+      )
     },
-    n = oval(0, 37, 46, 61, 5, 40).rotateX(0.075)
+    n = oval(0, 35, 46, 54, 5, 33).rotateX(0.075)
   t.push(
     [panel(e, 80, 24), cap],
-    [oval(0, 18, -5, 70, 6, 69).rotateX(-0.287), '#484859'],
+    [oval(0, 12, -5, 67, 4, 68).rotateX(-0.31), '#484859'],
     [n, cap],
-    [oval(0, 79, -6, 5, 3, 5), '#444052'],
+    [oval(0, 66, -6, 3, 1, 3), '#444052'],
   )
   let i = n.attributes.position
-  for (let r = 0; r < i.count; r++) i.setY(r, i.getY(r) + 0.009 - 0.025 * (i.getX(r) / 0.061) ** 2)
+  for (let r = 0; r < i.count; r++) i.setY(r, i.getY(r) + 0.007 - 0.035 * (i.getX(r) / 0.061) ** 2)
   n.computeVertexNormals()
   for (let r = 0; r < 8; r++)
     t.push([
@@ -229,14 +248,14 @@ function newsboy(t) {
     ])
   for (let r of [-1, 1]) {
     for (let o = 0; o < 3; o++) {
-      let s = 21 - o * 11
+      let s = 19 - o * 11
       t.push([
         curl(
           [
             [r * 44, s + 10, 27],
             [r * 57, s, 25],
             [r * 65, s - 6, 14],
-            [r * 74, s - 1, 11],
+            [r * 72, s - 1, 11],
           ],
           8,
           8,
@@ -244,18 +263,40 @@ function newsboy(t) {
         walnut,
       ])
     }
-    for (let o = 0; o < 4; o++) {
-      let s = r * (7 + 14 * o)
+    // The sideburn ends just above the cheek whiskers.
+    t.push([
+      curl(
+        [
+          [r * 51, 17, 31],
+          [r * 49, 1, 35],
+          [r * 48, -15, 34],
+          [r * 46, -27, 30],
+        ],
+        5.4,
+        5,
+      ),
+      walnut,
+    ])
+  }
+  // Two rows tuck under the cap and sweep in towards the nape.
+  for (const upper of [false, true]) {
+    const count = upper ? 7 : 8
+    for (let j = 0; j < count; j++) {
+      const center = ((j - (count - 1) / 2) * 2.54) / count
       t.push([
-        curl(
-          [
-            [s, 12, -44],
-            [s, 0, -61 + o * 3],
-            [s + r * 4, -29, -58 + o * 5],
-            [s + r * 5, -49 + o * 3, -35 + o * 3],
-          ],
-          12,
-          11,
+        panel(
+          (u, v) => {
+            const edge = 2 * u - 1
+            const a = center - (edge * 1.64) / count + 0.15 * sin(center) * v
+            const bottom = (upper ? -28 : -48) + 9 * (1 - cos(a)) + 5 * (1 - Math.sqrt(1 - edge * edge))
+            const y = bottom + v * ((upper ? 2 + 9 * (1 - cos(a)) : -11) - bottom)
+            const rad = Math.sqrt(Math.max(0, 1 - (y / 64) ** 2))
+            const roll = sin(PI * v) * Math.sqrt(1 - edge * edge)
+            const radius = (upper ? 68 : 66) * rad + roll * 3.2
+            return point3(radius * sin(a), y, -7 - radius * cos(a))
+          },
+          14,
+          10,
         ),
         walnut,
       ])
@@ -265,9 +306,9 @@ function newsboy(t) {
     curl(
       [
         [18, 37, 46],
-        [8, 28, 58],
-        [-4, 22, 61],
-        [-19, 22, 59],
+        [7, 31, 59],
+        [-7, 22, 62],
+        [-23, 26, 60],
       ],
       7,
       6,
@@ -281,8 +322,8 @@ function beard(t) {
       let i = (e - 0.5) * PI,
         r = Math.abs(sin(i))
       return point3(
-        54 * sin(i),
-        -67 + 29 * r ** 1.8 + n * (12 + 7 * r) + 1.4 * cos(12 * i),
+        50 * sin(i),
+        -67 + 29 * r ** 2.3 + n * (10 + 8 * r) + 1.4 * cos(12 * i),
         2 + (41 + 10 * n + 5 * sin(PI * n)) * cos(i),
       )
     }, 56),
@@ -292,39 +333,44 @@ function beard(t) {
   for (let e of [-1, 1]) {
     for (let n = 0; n < 7; n++) {
       let i = (n + 0.45) * 0.216
-      t.push([oval(e * 46 * sin(i), -56 + 23 * sin(i) ** 2, 4 + 39 * cos(i), 11, 11, 12, e * (i * 0.28 - 0.12)), walnut])
+      t.push([oval(e * 41 * sin(i), -58 + 23 * sin(i) ** 2.2, 4 + 39 * cos(i), 11, 11, 12, e * (i * 0.28 - 0.12)), walnut])
     }
-    t.push([
-      curl(
-        [
-          [0, -30, 57],
-          [e * 6, -31, 63],
-          [e * 15, -32, 60],
-          [e * 25, -34, 54],
-        ],
-        4.8,
-        6.2,
-      ),
-      '#613418',
-    ])
+    t.push(
+      [oval(e * 10, -29, 60, 12, 4.2, 6, e * 0.05), '#65371d'],
+      [oval(e * 5, -30, 61, 6, 4.1, 5, e * 0.14), '#65371d'],
+      [oval(e * 14, -28.4, 60, 4, 3.4, 5, e * 0.12), '#65371d'],
+      [
+        curl(
+          [
+            [e * 27, -58, 32],
+            [e * 30, -48, 41],
+            [e * 29, -40, 44],
+            [e * 27, -35, 45],
+          ],
+          7,
+          7,
+        ),
+        walnut,
+      ],
+    )
   }
-  t.push([oval(0, -24, 61, 8.5, 6, 8), '#f5ac78', !1])
+  t.push([oval(0, -21, 64, 8, 5.0, 8), '#f5ac78', false])
 }
 function makeHair(t) {
   let e = t ? chestnut : walnut,
     n = [],
     i = helmetGeo({
       headSDF: makeHeadSDF(t ? girl : dad),
-      RH: t ? [0.07, 0.068, 0.07] : [0.067, 0.063, 0.066],
+      RH: t ? [0.07, 0.068, 0.07] : [0.066, 0.057, 0.064],
       HC: [0, 0.003, -0.006],
-      baseY: (o) => 0.043 - (t ? 0.048 : 0.037) * sm(0.6, 1.36, o) - (t ? 0.044 : 0.061) * sm(1.47, 2.45, o),
+      baseY: (o) => 0.043 - (t ? 0.048 : 0.037) * sm(0.6, 1.36, o) - (t ? 0.044 : 0.045) * sm(1.47, 2.45, o),
       locks: t
         ? [
             [-1.48, -0.88, -0.023, 0.02, 0.006],
-            [-1.08, -0.23, 0.018, 0.02, 0.01],
-            [-0.5, -0.04, 0.022, 0.013, 0.009],
-            [-0.35, 0.31, 0.012, 0.016, 0.012],
-            [0.2, 1.15, 0.017, 0.023, 0.013],
+            [-1.08, -0.23, 0.032, 0.02, 0.006],
+            [-0.5, -0.04, 0.028, 0.013, 0.009],
+            [-0.35, 0.31, 0.027, 0.016, 0.006],
+            [0.2, 1.15, 0.028, 0.023, 0.006],
             [1.02, 1.48, -0.022, 0.02, 0.004],
           ]
         : [
@@ -340,13 +386,24 @@ function makeHair(t) {
       grooves: !0,
       NT: 20,
     })
+  if (!t) {
+    const pos = i.attributes.position
+    // Keep the crown inside the cap even where the back seam slopes down.
+    for (let k = 0; k < pos.count; k++) {
+      const y = pos.getY(k),
+        z = pos.getZ(k)
+      const trim = sm(-0.005, 0.025, y) * sm(0, 0.04, -z)
+      pos.setXYZ(k, pos.getX(k) * (1 - 0.12 * trim), y - 0.009 * trim, z + 0.012 * trim)
+    }
+    i.computeVertexNormals()
+  }
   n.push([i, e])
   for (let o of [-1, 1]) {
-    let s = o * (t ? 51 : 56)
-    n.push([oval(s, -25, 4, 12, 13, 10), skin], [oval(s + o * 4, -25, 12, 5, 7, 3), '#db885d', !1])
+    let s = o * (t ? 51 : 54)
+    n.push([oval(s, -25, 4, t ? 12 : 10, t ? 13 : 11, 10), skin], [oval(s + o * 4, -25, 12, 4, 6, 3), '#db885d', !1])
   }
   for (let o of [-1, 1])
-    for (let s = 0; s < 3; s++) {
+    for (let s = 0; t && s < 3; s++) {
       let a = 18 - s * 15,
         l = Array.from({ length: 16 }, (h, f) => {
           let d = f / 15,
@@ -363,9 +420,9 @@ function makeHair(t) {
           curl(
             [
               [-3, 65, 25],
-              [-10, 48, 48],
-              [-7, 26, 61],
-              [7, 5, 53],
+              [-12, 48, 51],
+              [-4, 26, 65],
+              [9, 6, 61],
             ],
             10,
             5,
@@ -386,6 +443,19 @@ function makeHair(t) {
           e,
         ],
       ),
+      n.push([
+        curl(
+          [
+            [-15, 57, 41],
+            [-20, 40, 54],
+            [-19, 23, 63],
+            [-7, 11, 63],
+          ],
+          5,
+          4,
+        ),
+        e,
+      ]),
       plaits(n))
     : (newsboy(n), beard(n)),
     i.deleteAttribute('aSkin'))
@@ -395,7 +465,7 @@ function makeHair(t) {
   }
 }
 function Piece({ model: t }) {
-  let e = (0, useMemo)(() => {
+  let e = useMemo(() => {
     let n = t.clone()
     return ((n.userData.live = !0), n)
   }, [t])
@@ -450,7 +520,7 @@ function bodice(t, e) {
       for (; h > 0 && coreSDF(t, s / 1e3, l / 1e3, h / 1e3) > 0;) h--
       n.push([oval(s, l, h + (e ? 1 : 3), 3.5, 3.5, 3.8), e ? '#eac64c' : s ? '#29212a' : '#965e39', !1])
     }
-  return sewn(n, e ? 0.002 : null)
+  return sewn(n, e ? 0.002 : 0.0026)
 }
 function apron(t, e) {
   let n = [],
@@ -463,7 +533,7 @@ function apron(t, e) {
         v = i - (i - r) * d + g * g * (e ? 2 * cos(10 * f) : 13 * _ * _),
         m = sm(0, 0.48, g),
         M = (e ? 4.5 : 1.5) * cos((e ? 10 : 8) * f) * g,
-        w = e ? 65 + 40 * g ** 1.34 : 78 + 12 * m + 5 * g,
+        w = e ? 66 + 54 * g ** 1.2 : 78 + 12 * m + 5 * g,
         E = e ? 54 + 34 * g ** 1.28 : 58 + 10 * m + 4 * g,
         C = Math.hypot(w * _, E * y),
         b = (w * _) / C,
@@ -609,13 +679,13 @@ function apron(t, e) {
     }
     a((d) => f(14 * d - 7, -13), '#ffda83', 1.7)
   }
-  return sewn(n, e ? 0.002 : null)
+  return sewn(n, e ? 0.002 : 0.0026)
 }
 function sleeve(t) {
   let e = t
       ? [
           [0, -45],
-          [21, -45],
+          [22, -45],
           [21, -40],
           [26, -33],
           [28, -19],
@@ -657,7 +727,7 @@ function sleeve(t) {
       [i(e), t ? leaf : '#f6d2a6'],
       [i(n), t ? '#788c25' : cream],
     ],
-    t ? 0.002 : null,
+    t ? 0.002 : 0.0026,
   )
 }
 function shoes(t, e) {
@@ -702,14 +772,14 @@ function shoes(t, e) {
     n.push([i, '#8a6e55'])
   }
   if (!t) for (let i = 0; i < 3; i++) n.push([oval(0, 5 - i * 5, 24 + i * 5, 13, 1.6, 3, 0.14), '#cb8945', !1])
-  return sewn(n, t ? 0.002 : null)
+  return sewn(n, t ? 0.002 : 0.0026)
 }
 function palm(t, e) {
   let n = [[oval(0, -5, 2, 14, 14, 10), skin]]
   for (let r of [-1.5, -0.5, 0.5, 1.5]) n.push([oval(r * 6.8, -14 + Math.abs(r) * 2, 2, 4.4, 13, 6, r * 0.09), skin])
   n.push([oval(-e * 12, -1, 7, 5, 12, 6, -e * 0.7), skin])
-  let i = sewn(n, t ? 0.0014 : null)
-  return ((i.rotation.z = e * (t ? 0.39 : 0.21)), i.scale.setScalar(t ? 0.92 : 1.24), i)
+  let i = sewn(n, t ? 0.0014 : 0.0026)
+  return ((i.rotation.z = e * (t ? 0.39 : 0.21)), i.scale.setScalar(t ? 0.8 : 1.24), i)
 }
 function wearCloth(t, e, n) {
   let i = t.getObjectByName('hips').parent.parent,
@@ -731,6 +801,7 @@ function wearCloth(t, e, n) {
     return (f.bind(i.skeleton, i.bindMatrix), i.parent.add(f), f)
   })
 }
+
 function GenjiFace(props) {
   const mark = React.useRef()
   useFrame(() => {
@@ -739,7 +810,7 @@ function GenjiFace(props) {
   return (
     <>
       <GenjiBase {...props} />
-      <mesh ref={mark} position={[0.002, -0.022, 0.069]} scale={[0.006, 0.003, 0.002]}>
+      <mesh ref={mark} position={[0.002, -0.019, 0.069]} scale={[0.006, 0.003, 0.002]}>
         <sphereGeometry args={[1, 9, 6]} />
         <meshBasicMaterial color="#fff8df" />
       </mesh>

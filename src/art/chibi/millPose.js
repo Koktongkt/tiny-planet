@@ -5,19 +5,20 @@ export const ease = MathUtils.smoothstep
 export const hold = (t, a, b, c, d) => ease(t, a, b) - ease(t, c, d)
 
 // Use the same dimensions for the standing pattern and seated deformation.
-export const millWaist = (S, child) => S.bellyY + (child ? 0.024 : 0.0265)
-export const millHem = (S, child) => child ? S.knY + 0.005 : 0.101
+export const millWaist = (S, child) => S.bellyY + (child ? 0.034 : 0.0265)
+export const millHem = (S, child) => (child ? S.knY + 0.018 : 0.101)
 
 // Bend the front panel over the thighs. The pocket, embroidery and ink use
 // exactly the same warp. The back and waistband stay attached to the hips.
 export function seatedPoint(x, y, z, S, child) {
-  const waist = millWaist(S, child), hem = millHem(S, child)
+  const waist = millWaist(S, child),
+    hem = millHem(S, child)
   const u = Math.max(0, (waist - y) / (waist - hem))
   const front = ease(z, -0.017, 0.063),
     lap = ease(u, 0.015, 0.55)
   const knee = ease(u, 0.61, 1.02)
   const dz = front * (0.043 * lap + 0.004 * knee)
-  const dy = front * ((waist - hem) * 0.345 * lap - 0.020 * knee)
+  const dy = front * ((waist - hem) * 0.345 * lap - 0.02 * knee)
   return [x * (1 + 0.055 * lap * front), y + dy, z + dz]
 }
 
@@ -229,6 +230,13 @@ export function millPose(child, S) {
     } else return false
     return true
   }
+}
+
+// Integrate a smooth acceleration from 1 to 10 rad/s. Using the shared
+// clock keeps the sails in sync with Genji's gesture during pauses.
+export function pinwheelAngle(t) {
+  const u = MathUtils.clamp((t - 1.7) / 0.9, 0, 1)
+  return t + 9 * (0.9 * u ** 3 * (1 - u / 2) + Math.max(0, t - 2.6))
 }
 
 export function scoopCycle(time) {

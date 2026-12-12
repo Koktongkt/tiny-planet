@@ -13,7 +13,7 @@ function offset({ n, fwd }, x, z) {
 const stop = (n, at, act, carry) => ({ n, at, act, carry, stage: act, snap: true })
 const pair = (act, carry) => {
   const a = point(2.96, 1.87),
-    b = point(act === 'wind' ? 3.34 : act === 'lift' ? 3.289 : 3.31, 1.87)
+    b = point(act === 'wind' ? 3.38 : act === 'lift' ? 3.289 : 3.31, 1.87)
   return [stop(a, b, act), stop(b, a, act, carry)]
 }
 const table = [0.155, -0.16].map((x, i) =>
