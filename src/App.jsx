@@ -114,7 +114,7 @@ import { SHORE_FINE } from './world/shoreSetting.js'
 import { region, REGIONS, OPEN_PLOTS } from './world/regions.js'
 import { TREES_OLD } from './world/treeFlag.js'
 import { millSite, nearHutTrail } from './world/millLayout.js'
-import { inField, underGrass, MEADOW_C, MILL as MEADOW_MILL, MILL_R as MEADOW_MILL_R } from './world/meadowLayout.js'
+import { inField, underGrass, meadowAt, MEADOW_C, MILL as MEADOW_MILL, MILL_R as MEADOW_MILL_R } from './world/meadowLayout.js'
 import { thinWorldPlantings } from './world/scatter.js'
 import { buildTrees } from './world/treeLayer.js'
 import { placeSpots } from './game/spotLayout.js'
@@ -1191,6 +1191,7 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'harbour-ruins': { cam: HR_CAM, ch: 11, look: rg('harbour').lerp(rg('ruins'), 0.42), lh: 0.0 }, // from high over the bay's north shore: the harbour and trestle below, the river up to the lake and its drowned ruins
     'forest-giant': { cam: around(rg('giant'), 0.78, 4.6), ch: 3.6, look: rg('giant'), lh: 2.0 },
     'meadow-mills': { cam: rg('meadow').lerp(rg('mills'), 0.15), ch: 2.4, look: rg('mills'), lh: 0.5 },
+    'meadow-field': { cam: meadowAt(+(q.get('md') ?? 0.95), Math.PI + 0.35), ch: +(q.get('mh') ?? 4.2), look: meadowAt(0.12, 0.3), lh: 0 }, // the whole tall-grass field from the sea side, up toward the mill
     'peak-step-above': {cam:dir(.97,.17), ch:5.0, look:dir(1.207,.16), lh:.08},
     'keeper-hillside': {cam:dir(.60,-.19), ch:9.6, look:dir(.98,.17), lh:.08},
     'keeper-lower': {cam:dir(.58,.02), ch:4.8, look:dir(.98,.17), lh:.15},

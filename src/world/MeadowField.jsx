@@ -23,7 +23,7 @@ const ASPECT = 2.2 // a card is ASPECT times as wide as it is tall
 
 function field() {
   const rng = mulberry32(20261211), items = []
-  for (let i = 0; i < 7000; i++) {
+  for (let i = 0, N = Math.round(7000 * (FIELD_R / 0.45) ** 2); i < N; i++) { // same density at any radius
     const d = Math.sqrt(rng()) * FIELD_R, b = rng() * Math.PI * 2, n = meadowAt(d, b)
     const edge = THREE.MathUtils.smoothstep(d, FIELD_R * 0.7, FIELD_R) // thins and shortens toward the rim
     const s = (0.8 + rng() * 0.35) * (1 - 0.45 * edge), keep = rng(), shade = 0.9 + rng() * 0.12

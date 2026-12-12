@@ -2,7 +2,7 @@
 // north of the road facing the sea breeze, and a mown footpath across the field. Pure layout data (no React): App uses
 // it at load for blockers and the scatter filters; world/MeadowField.jsx draws the grass and the mill.
 import * as THREE from 'three'
-import { R, ZONES, zv, height, pathDir, distToCurve } from '../world.js'
+import { R, ZONES, zv, height } from '../world.js'
 
 // the meadow's frame: centre, uphill (north, toward the Peak) and east
 export const MEADOW_C = zv(ZONES.meadow).normalize()
@@ -13,7 +13,8 @@ export const meadowAt = (d, b) => MEADOW_C.clone().multiplyScalar(Math.cos(d)).a
 export const WIND_DIR = NORTH.clone()
 export const WIND_SIDE = MEADOW_C.clone().cross(WIND_DIR).normalize()
 
-export const FIELD_R = 0.45 // the tall grass, in radians from the centre (4.7 world units)
+const QR = typeof location !== 'undefined' ? +new URLSearchParams(location.search).get('meadowR') : 0 // TEMP: radius ladder preview
+export const FIELD_R = QR || 0.45 // the tall grass, in radians from the centre (4.7 world units)
 export const GRASS_H = 0.18 // the grass's height in world units: thigh-high on her (she is 0.43)
 export const ROAD_VERGE = 0.3 // world units each side of the road kept short
 // one windmill on the rise (props/items/windmill.js windmillDutch)
@@ -31,5 +32,5 @@ export const nearTrail = (n, w) => TRAIL.some(p => p.angleTo(n) < w / R)
 
 /** inside the field's circle (pad widens or narrows it, in radians) */
 export const inField = (n, pad = 0) => n.angleTo(MEADOW_C) < FIELD_R + pad
-/** under the tall grass: inside the field, off the road's short verges. Small plants here would only hide in it. */
-export const underGrass = (n) => inField(n, -0.06) && distToCurve(n, pathDir, 400) >= ROAD_VERGE / R
+/** under the tall grass: anywhere inside the field (its road verges and thinning rim included). No small plants here. */
+export const underGrass = (n) => inField(n)
