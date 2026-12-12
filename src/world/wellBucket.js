@@ -21,3 +21,5 @@ export function advanceBucket(bucket, dt) {
   bucket.phase = raising ? 'ready' : 'full'
   return raising
 }
+
+export const millBucket = createBucket()

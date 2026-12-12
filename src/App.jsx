@@ -55,6 +55,7 @@ const ChibiGonta = lazy(() => import('./art/chibi/ChibiGonta.jsx').then(m => ({ 
 const chibiFisher = (w) => CHIBI && w.cfg.name === 'fisherman'
 const GONTA_SCALE = CAST_SCALE.gonta
 // Hana, the flower-picking 'basket girl', in the chibi look (lazy chunk); drawn at 1 so she stands a little shorter than her
+const MillFamilyLazy=lazy(()=>import('./art/chibi/ChibiMillFamily.jsx'))
 const YuiLazy=lazy(()=>import('./art/chibi/ChibiYui.jsx'))
 const TetsuoLazy = lazy(() => import('./art/chibi/ChibiFarmers.jsx').then(m => ({default:m.Tetsuo})))
 const SachiLazy = lazy(() => import('./art/chibi/ChibiFarmers.jsx').then(m => ({default:m.Sachi})))
@@ -117,7 +118,7 @@ import { SHORE_FINE } from './world/shoreSetting.js'
 import { region, REGIONS, OPEN_PLOTS } from './world/regions.js'
 import { TREES_OLD } from './world/treeFlag.js'
 import { millSite, nearHutTrail } from './world/millLayout.js'
-import { inField, inTreeClear, underGrass, meadowAt, MEADOW_C, MILL_BENCH, MILL_BENCH_BOX, KITE_STAKE, MILL as MEADOW_MILL, MILL_R as MEADOW_MILL_R } from './world/meadowLayout.js'
+import { inField, inTreeClear, underGrass, meadowAt, MEADOW_C, MILL_YARD_BLOCKERS, MILL_BENCH, MILL_BENCH_BOX, KITE_STAKE, MILL as MEADOW_MILL, MILL_R as MEADOW_MILL_R } from './world/meadowLayout.js'
 import { thinWorldPlantings } from './world/scatter.js'
 import { buildTrees } from './world/treeLayer.js'
 import { placeSpots } from './game/spotLayout.js'
@@ -460,7 +461,7 @@ export async function loadPeak(){
   peak.site=await import('./KeeperLookout.jsx')
   addBlockers("lookout",peak.site.lookoutBlocks)
 }
-if (!OLD_WORLD) addBlockers('meadow', [{ n: MILL_BENCH.n, fwd: MILL_BENCH.fwd, ...MILL_BENCH_BOX, what: 'millBench' }, { n: KITE_STAKE, r: 0.07 / R, what: 'kiteStake' }]) // the mill bench (she sits on it: World.jsx seats) and the kite's stake
+if (!OLD_WORLD) addBlockers('meadow', [{ n: MILL_BENCH.n, fwd: MILL_BENCH.fwd, ...MILL_BENCH_BOX, what: 'millBench', usable:true }, { n: KITE_STAKE, r: 0.07 / R, what: 'kiteStake' }, ...MILL_YARD_BLOCKERS]) // the mill bench (she sits on it: World.jsx seats) and the kite's stake
 addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K, what: t.id })))
 addBlockers('zone', ZONE_COLLIDERS.filter(c => OLD_WORLD || !MILL_FIELD.includes(c.n)).map(c => ({ ...c, usable: c.n === Zc.lake || c.n === Zc.harbour /* the dock and the quays stand over them */, what: c.n === Zc.lake ? 'lake' : c.n === Zc.harbour ? 'harbour' : c.n === Zc.cliff ? 'cliff' : c.n === Zc.giant ? 'giantTree' : c.n === millSite ? 'mill' : HARBOUR_HOUSES.includes(c.n) ? 'harbourHouse' : MILL_FIELD.includes(c.n) ? 'millField' : CAMPHORS.some(k => k.n === c.n) ? 'camphor' : 'ruinColumn' })))
 addBlockers('marketScenery', MARKET_SCENERY_COLLIDERS)
@@ -657,18 +658,20 @@ function footPush(npc, b, d, act, per) {
   if (!r) PUSHES.set(id, { villager: npc.key, blocker: b.id, what: b.what, depth: +d.toFixed(3), steps: 1, act, stage: npc.stage, mode: npc.w.mode, per, at: npc.n?.toArray().map(v => +v.toFixed(4)) })
   else { r.steps++; if (d > r.depth) Object.assign(r, { depth: +d.toFixed(3), act, stage: npc.stage, per }) }
 }
-if (FOOT) import('./debug/footprints.js').then(m => m.installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, routeVillager, teaSeats })) // __footprintAudit, __planAudit, __footprints
+if (FOOT) Promise.all([import('./debug/footprints.js'),NEW_WALKERS.find(w=>w.loadMill)?.loadMill()]).then(([m]) => m.installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, routeVillager, teaSeats })) // __footprintAudit, __planAudit, __footprints
 const NPC_SPEED = Math.max(1, +q.get('npcSpeed') || 1) // debug: villagers live this many times faster (to watch a long round)
 const _c0 = new THREE.Vector3(), _tw = new THREE.Vector3()
 const _wqYui=new THREE.Quaternion()
 const BREAK_SEAT = OLD_WORLD ? null : bench2Seat(0)
 function Walker({ w, i }) {
-  const ready = useIdleSlot(i, `villager-${i}`), ref = useRef(), st = useMemo(() => ({ phase: rnd() * 6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
+  useEffect(()=>{w.loadMill?.()},[w])
+  const ready = useIdleSlot(i, `villager-${i}`), ref = useRef(), st = useMemo(() => ({ phase: w.key==='genji'?0:rnd()*6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
   const camera = useThree(s => s.camera)
   const L = useMemo(() => ({ clk: 0, pc: 0, cur: null, curF: new THREE.Vector3(), face: new THREE.Vector3() }), [])
-  const npc = useMemo(() => { const c = { key: w.key || w.cfg.name, w, obj: null, st, ready: false, h: chibiBaker(w) ? 0.446 /* her head top in the game */ : chibiScholar(w) ? 0.425 * HOSHINO_SCALE /* his head top at scale 1 (studio cast: 0.98x hers) */ : chibiCook(w) ? 0.55 : 0.4 * (w.cfg.body?.H ?? 1) * (chibiGrandma(w) ? 1.2 : 1) }; NPCS.push(c); return c }, [])
+  const npc = useMemo(() => { const c = { key: w.key || w.cfg.name, w, obj: null, st, ready: false, h: w.key==='genji'?.58:w.loadMill?.45:chibiBaker(w) ? 0.446 /* her head top in the game */ : chibiScholar(w) ? 0.425 * HOSHINO_SCALE /* his head top at scale 1 (studio cast: 0.98x hers) */ : chibiCook(w) ? 0.55 : 0.4 * (w.cfg.body?.H ?? 1) * (chibiGrandma(w) ? 1.2 : 1) }; NPCS.push(c); return c }, [])
   useEffect(() => () => { const k = NPCS.indexOf(npc); if (k >= 0) NPCS.splice(k, 1) }, [])
   useFrame((_, rawDt) => {
+    if(w.loadMill&&!w.mill)return
     // touch: past SLEEP_DIST, skip this whole step and replay the gap on wake (see npc/sleep.js)
     const frameDt = Math.min(rawDt, 0.05)
     let dist = 0
@@ -800,6 +803,8 @@ function Walker({ w, i }) {
           if(repairDue && pl.act==='repairScarecrow')L.repairDay=G.s.day
           L.stop=fishSequence ? Math.min(L.stop+1,pe.length-1) : (L.stop+1)%pe.length; L.dwell=0; pl=stopAt(L.stop)
         }
+       } else if(w.mill){
+        pl=w.mill.stop(w.mill,st,L.cur,per,G.s.day,dt,talking||greetHold,/rain|drizzle|storm/.test(WEATHER.kind),P.marketSeat?.bench===MILL_BENCH.n,NPCS)
       } else if (Array.isArray(pe)) { const tot = pe.reduce((s, x) => s + (x.dur || 20), 0); let u = (t + i * 5.3) % tot; for (const x of pe) { u -= (x.dur || 20); if (u < 0) { pl = x; break } } }
       if(w.farm)npc.farmStop=pl
       const child=npc.key==='farm wife' && NPCS.find(p=>p.w.familyChild && p.ready && p.childStop?.escort && p.childStop.parent===npc)
@@ -830,14 +835,15 @@ function Walker({ w, i }) {
             const yardHop = pl.yard && !exit && L.cur.angleTo(hutNormal) * R < 1.3 // across the hut's yard: straight there
             L.route = yardHop ? routeVillager(L.cur, pl.n) : [...(exit ? [exit] : []), ...farmRoute(exit ?? L.cur, pl.entry ?? pl.n, routeVillager), ...(pl.entry ? [pl.n] : [])]
             L.wade = pl.entry ? pl : null
-          } else L.route = w.familyChild && !(pl.escort && L.cur.distanceToSquared(pl.n)<(1.2/R)**2) ? farmRoute(L.cur,pl.n,routeVillager) : routeVillager(L.cur, pl.n) }
+          } else if(w.mill)L.route=w.mill.route(L.cur,pl.n,routeVillager)
+          else L.route = w.familyChild && !(pl.escort && L.cur.distanceToSquared(pl.n)<(1.2/R)**2) ? farmRoute(L.cur,pl.n,routeVillager) : routeVillager(L.cur, pl.n) }
         while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift()
         goal = L.route[0] }
       // drift (sweeping, pottering): sway about the spot once there; the walk to it still goes round things
       if (pl.drift && (!NEWCHAR || (L.route.length === 1 && L.cur.angleTo(pl.n) * R < pl.drift + 0.3))) goal = _tw.copy(pl.n).addScaledVector(tangentAt(pl.n, 0), Math.sin(t * 0.25 + i) * pl.drift / R).normalize()
       if(w.farm || w.familyChild)bankLift=paddyBankLift(L.cur) // up onto the bunds, down into the water of a paddy bed
       const d = L.cur.angleTo(goal) * R, sweeping = pl.drift && d < 0.25
-      if (d > 0.012 && !talking && !greetHold && !waitForChild) { const step = Math.min(d, (sweeping ? 0.1 : w.familyChild ? .35 : 0.28) * dt) / R; const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, step).normalize(); if (!sweeping) L.curF.lerp(dv, Math.min(1, dt * 6)); mv = sweeping ? 0.4 : d > 0.12 ? 1 : 0.5; if (sweeping) act = pl.act }
+      if (d > 0.012 && !talking && !greetHold && !waitForChild) { const step = Math.min(d, (sweeping ? 0.1 : w.mill && pl.act==='run' ? .49 : w.familyChild ? .35 : 0.28) * dt) / R; const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, step).normalize(); if (!sweeping) L.curF.lerp(dv, Math.min(1, dt * 6)); mv = sweeping ? 0.4 : d > 0.12 ? 1 : 0.5; if (sweeping) act = pl.act }
       else { mv = 0; if (pl.drift || L.cur.angleTo(pl.n) * R <= 0.02) { act = pl.act; bench = pl.bench; if (pl.snap && !talking) L.cur.copy(pl.n) } } // snap: stand exactly on the spot (Daikichi at his stove)
       if (mv === 0 || sweeping) { L.face.copy(pl.at).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)) }
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.tool = pl.tool; st.sitTalk = pl.sitTalk; st.look = pl.sitTalk || 0; if (pl.seed !== undefined) st.talkSeed = pl.seed
@@ -855,7 +861,7 @@ function Walker({ w, i }) {
       if (full && L.gT <= 0 && L.gCD <= 0 && st.move > 0.3 && (L.scan = (L.scan || 0) - dt) <= 0) { L.scan = 0.5; for (const o of NPCS) { if (o === npc || !o.ready || !o.n || npc.childStop?.parent===o || o.childStop?.parent===npc) continue; if (o.n.angleTo(n) * R < 0.42 && (o.st.move > 0.3 || o.stage)) { L.gT = 1.6; L.gCD = 22 + (i % 5) * 3; o.greetAt = t; break } } }
       const passing = (npc.greetAt && t - npc.greetAt < 1.4 && !act) || L.gT > 0
       if (passing && chibiPostman(w)) { if (!L.bowed && act !== 'sit') { L.bowed = true; st.greetN = (st.greetN || 0) + 1 } if (act !== 'sit') act = 'look'; mv = 0 } // he bows (tanabeActs) rather than waves
-      else if (passing && act !== 'sit' && !(w.farm && (st.cart === 'push' || st.holdBale))) { act = 'wave'; mv = 0 } // hands full (the cart, a bale): no wave
+      else if (passing && !w.mill && act !== 'sit' && !(w.farm && (st.cart === 'push' || st.holdBale))) { act = 'wave'; mv = 0 } // hands full (the cart, a bale): no wave
       if (!passing) L.bowed = false }
     if(npc.n && (talking || greetHold || act==='wave')){
       n=_wn.copy(npc.n)
@@ -990,7 +996,8 @@ function Walker({ w, i }) {
       if(target)fwd.copy(L.curF.lerp(L.face.copy(target).projectOnPlane(n).normalize(),Math.min(1,dt*6)))
     }
     fwd.addScaledVector(n, -fwd.dot(n)).normalize()
-    if (travelled>.0001 && w.farm && st.cart === 'push') act = 'pushCart' // leaning into the handcart (the grips take the hands)
+    if(w.mill && travelled>.0001 && st.millCarry)act='millWalk'
+    else if (travelled>.0001 && w.farm && st.cart === 'push') act = 'pushCart' // leaning into the handcart (the grips take the hands)
     else if (travelled>.0001 && act!=='sweep') {act=null; st.act=null; st.actW=0}
     if (act && STATIC_ACTS.has(act) && !(w.mode === 'anchor' && act === 'sweep')) mv = 0
     if(w.farm) st.farmTime = act && act===st.act ? (st.farmTime||0)+dt : 0
@@ -1012,10 +1019,11 @@ function Walker({ w, i }) {
       _f.copy(g.position).applyMatrix4(planetRef.current.matrixWorld); _c0.setFromMatrixPosition(planetRef.current.matrixWorld)
       const up = _wy.copy(_f).sub(_c0).normalize(), toCam = _wz.copy(camera.position).sub(_f).normalize()
       g.visible = up.dot(toCam) > (TOUCH && VIEW.mode === 'orbit' ? 0.5 : -0.05) && (VIEW.mode === 'orbit' || /* mobile orbit: skip the few-px villagers along the limb */ camera.position.distanceTo(_f) < (TOUCH ? 7 : 10) /* polish-ship: tighter villager range to fit village budget */) } else g.visible = true
+    if(st.millHidden){g.visible=false;npc.ready=false}
     }
     L.placed = true
   })
-  return <group ref={ref}>{ready && <Suspense fallback={null}>{w.familyChild ? <YuiLazy st={st} res={TOUCH?40:52}/> : CHIBI && w.farm ? (w.key === 'farmer' ? <TetsuoLazy st={st} scale={1.05} res={TOUCH?40:52}/> : <><SachiLazy st={st} scale={1.10} res={TOUCH?40:52}/><CartRigLazy st={st}/></>) : CHIBI && w.cfg.name === 'fishwife' ? <OharuLazy st={st} scale={1.002} res={TOUCH ? 40 : 52}/> : CHIBI && w.cfg.name === 'yukata lady' ? <ShizukaLazy st={st} scale={CAST_SCALE.shizuka} res={TOUCH ? 40 : 52} /> : chibiGrandma(w) ? <ChibiFuku st={st} scale={CAST_SCALE.fuku} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiPostman(w) ? <ChibiTanabe st={st} scale={CAST_SCALE.tanabe} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={CAST_SCALE.hana} res={TOUCH ? 36 : 44} /> : CHIBI && w.cfg.name === 'big sister' ? <ChibiNatsu st={st} scale={CAST_SCALE.natsu} res={TOUCH ? 36 : 44} /> : chibiToddler(w) ? <ChibiMomo st={st} scale={CAST_SCALE.momo} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={CAST_SCALE.ishi} /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />}<BootMark name={`villager-${i}`} /></Suspense>}</group>
+  return <group ref={ref}>{ready && <Suspense fallback={null}>{w.loadMill ? <MillFamilyLazy child={w.key==='miller girl'} st={st} res={TOUCH?44:60}/> : w.familyChild ? <YuiLazy st={st} res={TOUCH?40:52}/> : CHIBI && w.farm ? (w.key === 'farmer' ? <TetsuoLazy st={st} scale={1.05} res={TOUCH?40:52}/> : <><SachiLazy st={st} scale={1.10} res={TOUCH?40:52}/><CartRigLazy st={st}/></>) : CHIBI && w.cfg.name === 'fishwife' ? <OharuLazy st={st} scale={1.002} res={TOUCH ? 40 : 52}/> : CHIBI && w.cfg.name === 'yukata lady' ? <ShizukaLazy st={st} scale={CAST_SCALE.shizuka} res={TOUCH ? 40 : 52} /> : chibiGrandma(w) ? <ChibiFuku st={st} scale={CAST_SCALE.fuku} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiPostman(w) ? <ChibiTanabe st={st} scale={CAST_SCALE.tanabe} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={CAST_SCALE.hana} res={TOUCH ? 36 : 44} /> : CHIBI && w.cfg.name === 'big sister' ? <ChibiNatsu st={st} scale={CAST_SCALE.natsu} res={TOUCH ? 36 : 44} /> : chibiToddler(w) ? <ChibiMomo st={st} scale={CAST_SCALE.momo} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={CAST_SCALE.ishi} /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />}<BootMark name={`villager-${i}`} /></Suspense>}</group>
 }
 const CartRigLazy = lazy(() => import('./world/CartRig.jsx'))
 const MarketBench = lazy(() => import('./world/MarketBench.jsx'))

@@ -75,3 +75,6 @@ Other chunky details are plain config:
 - Tiles, panes, planks and small trim skip the outline hull. The slab under the tiles carries the outline.
 - Copies of one style and colour set share their geometry.
 - `lantern` with `glow: true` adds a 4th draw call (the glow mesh), so it is off by default.
+
+The windmill family's `mill-cottage` uses the cottage frame with a blue
+gable roof. Its anchor and collision footprint live in `world/meadowLayout.js`.

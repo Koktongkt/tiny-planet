@@ -7,6 +7,7 @@ import { boot } from './helpers.js'
 // The only blockers a villager's spot may stand in: each is a "usable" blocker with a reason. Adding a spot inside a
 // blocker means adding it here, in review, with the reason (and the blocker marked usable where it is registered).
 const ALLOWED_USES = {
+  'miller girl':['millBench'],genji:['millBench'],
   angler: ['lake'], // his dock reaches out over the lake
   farmer: ['farmHut'], // the hut deck's seats
   'farm wife': ['farmHut'],

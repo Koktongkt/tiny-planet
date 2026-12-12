@@ -6,9 +6,9 @@ import {hutSeats} from '../world/farmHut.js'
 import { benchSeat, bench2Seat, BENCH, BENCH2 } from '../npc/routines.js'
 import { OLD_WORLD } from '../world/flag.js'
 import { SLOTS } from '../world/square.js'
-import { advanceBucket, wellBucket, pullBucket, BUCKET_TRAVEL } from '../world/wellBucket.js'
+import { advanceBucket, millBucket, wellBucket, pullBucket, BUCKET_TRAVEL } from '../world/wellBucket.js'
 import { takeMarketSeat, leaveMarketSeat } from '../world/marketSeat.js'
-import { MILL_BENCH } from '../world/meadowLayout.js'
+import { MILL_WELL, MILL_BENCH } from '../world/meadowLayout.js'
 import { NEAR } from './near.js'
 // 3D side of Gather & Craft: gatherable props, sheep, fireflies, the Home bench, placed decor + ghost preview,
 // the rope bridge + cliff-top reward, the player's lantern, and the proximity/interaction loop.
@@ -250,7 +250,7 @@ function Sparkles() {
 }
 const _sp = new THREE.Vector3(), _sa = new THREE.Vector3(), _sb = new THREE.Vector3()
 // ---------- the world + interaction loop ----------
-const wellPos = posOf(SLOTS.well.n)
+const wells=[{n:SLOTS.well.n,bucket:wellBucket,id:'well'},{n:MILL_WELL.n,bucket:millBucket,id:'mill-well'}].map(w=>({...w,pos:posOf(w.n)}))
 const lookoutSeat=peak.site?.lookoutSeat
 const marketSeats = [
   { n: benchSeat(0), bench: BENCH.n, fwd: BENCH.fwd }, { n: bench2Seat(.17), bench: BENCH2.n, fwd: BENCH2.fwd }, ...(OLD_WORLD ? [] : [hutSeats[2], ...teaSeats.map((s, k) => ({ ...s, stool: k })), { n: MILL_BENCH.n, bench: MILL_BENCH.n, fwd: MILL_BENCH.fwd, label: 'the mill bench' }]),
@@ -324,22 +324,25 @@ export function GameWorld() {
     for (const p of G.s.placed) if (!G.ui.place && !p.in) { const dp = posOf(new THREE.Vector3(...p.n)); consider({ kind: 'decor', id: 'decor' + p.uid, uid: p.uid, item: p.item, at: atPlanet(dp, 0.25) }, _pp.distanceTo(dp), 0.35) }
     if (H) for (const f of H.near) f(consider, _pp) // door, pets, dug-up finds, indoor decor
     if (!inside && NEAR.size) { const ctx = { consider, P, pp: _pp, night, dt }; for (const f of NEAR) f(ctx) } // world chunks' own (game/near.js)
-    if (!OLD_WORLD && !inside) {
+    if (!OLD_WORLD && !inside) for(const {n,bucket,id,pos:wellPos} of wells){
       const distance = _pp.distanceTo(wellPos)
-      if (advanceBucket(wellBucket, dt) && distance < .85 && G.s.tools.can) {
+      const lifted=advanceBucket(bucket,dt)
+      if(bucket.miller && bucket.phase==='full')pullBucket(bucket)
+      if(lifted && bucket.miller)bucket.miller=false
+      else if (lifted && distance < .85 && G.s.tools.can) {
         add('water', 1, true)
         toast('Filled your watering can. +1 Water', 'can')
         G.onActivity?.('gather')
       }
-      const raising = wellBucket.phase === 'full'
-      if (distance < .85 && (raising || wellBucket.phase === 'ready')) {
-        consider({kind:'ext', id:raising?'well-raise':'well-lower', icon:'water',
+      const raising = bucket.phase === 'full'
+      if (distance < .85 && (raising || bucket.phase === 'ready')) {
+        consider({kind:'ext', id:id+(raising?'-raise':'-lower'), icon:'water',
           verb:raising?'Raise':'Lower', name:'the bucket', at:atPlanet(wellPos,.38),
           act:() => {
             if (!G.s.tools.can) { toast('Bring a watering can to draw water.', 'can'); return }
-            if (!pullBucket(wellBucket)) return
+            if (!pullBucket(bucket)) return
             P.target = null
-            P.fwd.copy(SLOTS.well.n).projectOnPlane(P.n).normalize()
+            P.fwd.copy(n).projectOnPlane(P.n).normalize()
             startAct(raising?'water':'pick', {item:raising?'water':null, dur:BUCKET_TRAVEL, sound:raising?'water':false})
           }
         }, distance, .85)

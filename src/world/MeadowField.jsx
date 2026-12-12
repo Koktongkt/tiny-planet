@@ -1,3 +1,9 @@
+import {buildHouse} from '../props/houses/buildHouse.js'
+import {enableOutdoorShadows} from './outdoorLight.js'
+import '../props/items/market.js'
+import {MillTable} from '../art/chibi/MillProps.jsx'
+import {WellRig} from './WellRig.jsx'
+import {millBucket} from './wellBucket.js'
 // The meadow's sea of tall grass and its windmill (KT, Dec 2026; layout in world/meadowLayout.js). A lazy chunk.
 // The grass is cheap on purpose: about 4,700 upright cards (two triangles each, one draw call) that turn about their own
 // up to face the camera. The fragment shader draws each card's grass: a soft mass and tapered round-tipped blades,
@@ -13,7 +19,7 @@ import { RAMP, PAL, makeProp, CATALOG } from '../props/kit.js'
 import { dutchHub } from '../props/items/windmill.js'
 import { wind } from './wind.js'
 import { mulberry32 } from './scatter.js'
-import { meadowAt, WIND_DIR, WIND_SIDE, FIELD_R, GRASS_H, ROAD_VERGE, MILL, millFrame, nearTrail, MILL_BENCH, HOLLOWS, HOLLOW_R, KITE_STAKE } from './meadowLayout.js'
+import { MILL_HOME,MILL_WELL,MILL_TABLE,millYard, meadowAt, WIND_DIR, WIND_SIDE, FIELD_R, GRASS_H, ROAD_VERGE, MILL, millFrame, nearTrail, MILL_BENCH, HOLLOWS, HOLLOW_R, KITE_STAKE } from './meadowLayout.js'
 
 const HOME_S = 1.25 // prop room units -> world units (her true size)
 // [root, middle, tips]: KT's pick, sage and gold
@@ -25,7 +31,11 @@ const ASPECT = 2.2 // a card is ASPECT times as wide as it is tall
 // over `mown` (the room round the island groves' trunks, the bench, hollows and kite stake)
 function field(open = []) {
   // the mill bench's patch, the hollows she lies in, the kite's stake
-  open = [...open, { n: MILL_BENCH.n, r: 0.3, mown: 0.35 }, ...HOLLOWS.map(n => ({ n, r: HOLLOW_R - 0.1, mown: 0.22 })), { n: KITE_STAKE, r: 0.12, mown: 0.35 }]
+  open = [...open,
+    ...[[1.84,2.94],[2.28,2.79],[2.57,2.13],[2.91,1.91],[3.3,1.91],[3.62,2.1],[3.92,2.25],[4.23,2.41],[4.59,2.39]].map(([x,y])=>({n:millYard(x,y).n,r:.17,mown:.26})),
+    {n:MILL_TABLE.n,r:.43,mown:.32},{n:MILL_HOME.n,r:.84,mown:.34},{n:MILL_WELL.n,r:.44,mown:.27},
+    {n:MILL_HOME.n.clone().addScaledVector(MILL_HOME.fwd,.93/R).normalize(),r:.39,mown:.34},
+    { n: MILL_BENCH.n, r: 0.3, mown: 0.35 }, ...HOLLOWS.map(n => ({ n, r: HOLLOW_R - 0.1, mown: 0.22 })), { n: KITE_STAKE, r: 0.12, mown: 0.35 }]
   const rng = mulberry32(20261211), items = []
   for (let i = 0, N = Math.round(7000 * (FIELD_R / 0.45) ** 2); i < N; i++) { // same density at any radius
     const d = Math.sqrt(rng()) * FIELD_R, b = rng() * Math.PI * 2, n = meadowAt(d, b)
@@ -171,8 +181,18 @@ export function MeadowMill() {
   }, [])
   useFrame((_, dt) => { if (sail.current) sail.current.rotation.z -= Math.min(dt, 0.1) * 0.55 })
   const { frame, body, sails, hub, s } = parts
-  return <group position={frame.pos} quaternion={frame.q} scale={HOME_S}>
+  return <><MillYard/><group position={frame.pos} quaternion={frame.q} scale={HOME_S}>
     <primitive object={body} />
     <group position={[0, hub.y * s, hub.z * s]} rotation={[-hub.tilt, 0, 0]} scale={s}><group ref={sail}><primitive object={sails} /></group></group>
-  </group>
+  </group></>
+}
+function yardFrame({n,fwd},lift) {
+  return {position:n.clone().multiplyScalar(R+height(n)+lift), quaternion:new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(n.clone().cross(fwd).normalize(),n,fwd))}
+}
+function MillYard(){
+  const home=useMemo(()=>enableOutdoorShadows(buildHouse('mill-cottage',{scale:HOME_S})),[])
+  const well=useMemo(()=>enableOutdoorShadows(makeProp('market-well',{movingBucket:true})),[])
+  return <><group {...yardFrame(MILL_TABLE,.005)}><MillTable/></group>
+    <group {...yardFrame(MILL_HOME,-.033)}><primitive object={home}/></group>
+    <group {...yardFrame(MILL_WELL,.005)} scale={.6*HOME_S}><primitive object={well}/><WellRig state={millBucket}/></group></>
 }
