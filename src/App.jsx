@@ -295,8 +295,8 @@ const FZ = { k: 0, side: 1 }, FZ_ACTS = { water: 0.7, net: 0.6 } // tool-camera 
 // meadow camera shots (world/MeadowLife.jsx and the mill bench set window.__camShot to one of these, null to let go):
 // the camera eases from the follow view to a point `back` behind her (negative: in front) and `up` above her, looking
 // at a point `ahead` of her and `lookUp` above her ('w' is the camera heading, swung behind her by __camBehind)
-const SHOTS = { bench: { back: -1.1, side: 1.25, up: 0.42, ahead: 0, lookUp: 0.24 }, kite: { back: 6, up: 0.8, ahead: 1, lookUp: 2.2 }, lie: { back: -0.9, up: 1.8, side: 0.35, ahead: 0, lookUp: 0.05 }, sky: { back: 0.4, up: 0.34, ahead: 3, lookUp: 0.2 } } // (fov 30: framed to keep her and the kite / the sky in shot)
-const SKY = { k: 0, shot: SHOTS.bench, hold: 0 }
+const SHOTS = { bench: { back: -1.1, side: 1.25, up: 0.42, ahead: 0, lookUp: 0.24 }, kite: { back: 3.6, up: 1.0, ahead: 1.5, lookUp: 1.15, fov: 48 }, lie: { back: -0.9, up: 1.8, side: 0.35, ahead: 0, lookUp: 0.05 }, sky: { back: 0.4, up: 0.34, ahead: 3, lookUp: 0.2 } } // (fov 30: framed to keep her and the kite / the sky in shot)
+const SKY = { k: 0, shot: SHOTS.bench, hold: 0, fov0: 0 } // fov: a wider lens for that shot (the kite and her both in view)
 const SmokeLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Smoke }))) // r7-ship: lazy (startup budget)
 
 function Butterflies() {
@@ -1006,7 +1006,7 @@ const NOWATER = q.has('nowater') // debug: walk through water like before
 // the orbit camera's heading: a tangent direction on the sphere that the camera looks along. It is carried along as she
 // walks (re-projected onto her tangent plane), turned only by the player's drag (CAM.yaw), and never swings back behind her.
 export const CAMH = { fwd: new THREE.Vector3(), right: new THREE.Vector3(), w: new THREE.Vector3() }
-const _dir = new THREE.Vector3(), _cx = new THREE.Vector3(), FOL = makeFollow()
+const _dir = new THREE.Vector3(), _cx = new THREE.Vector3(), _strafe = new THREE.Vector3(), FOL = makeFollow()
 const signedAngle = (a, b, n) => Math.atan2(_cx.crossVectors(a, b).dot(n), a.dot(b)) // from a to b, about n
 const tangent = (v) => { v.addScaledVector(P.n, -v.dot(P.n)); if (v.lengthSq() < 1e-6) v.copy(P.fwd); return v.normalize() }
 function stepCamHeading(dt) {
@@ -1019,6 +1019,7 @@ function stepCamHeading(dt) {
   const off = window.__game?.G?.s?.settings?.camFollow === false || VIEW.mode !== 'follow'
   const turn = lazyFollow(FOL, { moving: P.move > 0.3, input, gap: signedAngle(CAMH.fwd, P.fwd, P.n), off }, dt)
   if (turn) CAMH.fwd.applyAxisAngle(P.n, turn)
+  if (window.__camShot === 'kite') CAMH.fwd.lerp(P.fwd, Math.min(1, dt * 1.2)).projectOnPlane(P.n).normalize() // flying the kite: the camera keeps looking out past her at it (she always faces it)
   CAMH.right.crossVectors(CAMH.fwd, P.n).normalize()
 }
 // while the same keys stay held her path is locked to the world, so the following camera can swing round without
@@ -1038,18 +1039,21 @@ function stepPlayer(dt) {
     else { P.move=0; P.vy=0; P.h=0; P.gs=0; P.v=0; return }
   }
   let f = 0, turn = 0
+  const KM = window.__kiteMove // world/MeadowLife.jsx while the kite is up: { face (toward the kite, planet-local), speed }
   if (mi.mag > 0) { if (sameIntent(MV.intent, mi)) tangent(MV.fwd); else { MV.intent = { ...mi }; MV.fwd.copy(CAMH.fwd) } MV.right.crossVectors(MV.fwd, P.n).normalize()
     _dir.copy(MV.fwd).multiplyScalar(mi.y).addScaledVector(MV.right, mi.x).normalize()
+    if (KM) { _strafe.copy(_dir); f = mi.mag * KM.speed } else { // flying the kite: she steps any way the keys say and keeps facing the kite
     const gap = Math.atan2(_cx.crossVectors(P.fwd, _dir).dot(P.n), P.fwd.dot(_dir)) // signed angle her facing -> the wanted way
     const reverse = P.moveTrolley && Math.abs(gap)>Math.PI*.65
     turn = reverse ? gap-Math.sign(gap)*Math.PI : gap
-    f = (reverse ? -1 : 1)*mi.mag*walkFactor(Math.abs(turn)) } else MV.intent = null
+    f = (reverse ? -1 : 1)*mi.mag*walkFactor(Math.abs(turn)) } } else MV.intent = null
   const run = !P.moveTrolley && (KEYS.shift || (PAD.active && PAD.run))
   let go = f
   if (gameBlocksKeys() && G.ui.panel) go = 0
   if (actLocked()) { go = 0; turn = 0; P.target = null } // polish: she stands still during an action
   if (f || turn) P.target = null
   if (turn) P.fwd.applyAxisAngle(P.n, turn * Math.min(1, dt * 10)) // ease toward the wanted way (camera-relative)
+  if (KM) P.fwd.lerp(_cx.copy(KM.face).projectOnPlane(P.n).normalize(), Math.min(1, dt * 6)).normalize()
   if (P.target) {
     const tg = P.target.clone().addScaledVector(P.n, -P.n.dot(P.target))
     if (P.n.angleTo(P.target) < 0.015 || tg.lengthSq() < 1e-8) P.target = null
@@ -1065,7 +1069,7 @@ function stepPlayer(dt) {
   P.move += (mw - P.move) * Math.min(1, dt * (mw > P.move ? 6 : 9))
   _prevN.copy(P.n)
   const mul = window.__moveMul ? window.__moveMul() : (P.spd || 1) // Stage E: energy, swift and the bicycle (walking itself stays free)
-  P.n.addScaledVector(P.fwd, P.gs * (P.moveTrolley ? .68 : run ? 1.51 : .88) * mul / R * dt).normalize() // round6: outdoor stroll another ~10% slower (0.975/1.68 -> 0.88/1.51)
+  P.n.addScaledVector(KM ? _strafe.projectOnPlane(P.n).normalize() : P.fwd, P.gs * (P.moveTrolley ? .68 : run ? 1.51 : .88) * mul / R * dt).normalize() // round6: outdoor stroll another ~10% slower (0.975/1.68 -> 0.88/1.51)
   const pass = ropePass(P.n)
   for (const c of COLLIDERS) { if (c.r === undefined || (pass && c.n === Zc.cliff)) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
   if (!OLD_WORLD && (crossesHut(_prevN,P.n,PLAYER_RADIUS) || crossesMarketFence(_prevN,P.n))) { P.n.copy(_prevN); P.target=null }
@@ -1081,7 +1085,7 @@ function stepPlayer(dt) {
   const fl = floorLift(P.n); P.vy -= 7 * dt; P.h += P.vy * dt; if (P.h < fl) { if (fl - P.h < 0.12 || P.vy < 0) { P.h = fl; P.vy = 0 } } // gravity toward planet centre
   // step cycle from her real ground speed after collisions (gait.js): pushing into a wall or fence, she stops stepping;
   // a slow push gives shorter, fewer steps. On the bicycle the pedals keep following distance, as before.
-  const dist = _prevN.distanceTo(P.n) * R, sg = P.gs < 0 ? -1 : 1
+  const dist = _prevN.distanceTo(P.n) * R, sg = P.gs < 0 || (KM && _strafe.dot(P.fwd) < -0.3) ? -1 : 1 // backing away from the kite: steps run backwards
   P.v = (P.v || 0) + (dist / Math.max(dt, 1e-4) - (P.v || 0)) * Math.min(1, dt * 12)
   if (window.__bike?.RIDE?.mounted) { P.phase += sg * dist * (run ? 10 / 1.51 : 7.4 / .88); P.stepK = 1; P.runK = undefined }
   else { P.phase += sg * stepRate(P.v) * dt; P.stepK = strideK(P.v); P.runK = runK(P.v) }
@@ -1096,7 +1100,7 @@ const _fv = new THREE.Vector3(), _fp = new THREE.Vector3(), _fq = new THREE.Vect
 function faceStep(dt) {
   if (P.face.lengthSq() < 0.5) P.face.copy(P.fwd)
   _fv.copy(P.n).sub(_fp); const moved = _fp.lengthSq() > 0 && _fv.length() > 0.02 * dt / R; _fp.copy(P.n)
-  const tgt = moved ? _fv.addScaledVector(P.n, -_fv.dot(P.n)).normalize() : P.move < 0.05 ? P.fwd : null
+  const tgt = window.__kiteMove ? P.fwd : moved ? _fv.addScaledVector(P.n, -_fv.dot(P.n)).normalize() : P.move < 0.05 ? P.fwd : null
   P.face.addScaledVector(P.n, -P.face.dot(P.n)).normalize()
   if (tgt) { const a = Math.atan2(_fq.copy(P.face).cross(tgt).dot(P.n), P.face.dot(tgt)); P.face.applyAxisAngle(P.n, a * Math.min(1, dt * 10)) }
 }
@@ -1203,7 +1207,7 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'harbour-ruins': { cam: HR_CAM, ch: 11, look: rg('harbour').lerp(rg('ruins'), 0.42), lh: 0.0 }, // from high over the bay's north shore: the harbour and trestle below, the river up to the lake and its drowned ruins
     'forest-giant': { cam: around(rg('giant'), 0.78, 4.6), ch: 3.6, look: rg('giant'), lh: 2.0 },
     'meadow-mills': { cam: rg('meadow').lerp(rg('mills'), 0.15), ch: 2.4, look: rg('mills'), lh: 0.5 },
-    'meadow-field': { cam: meadowAt(+(q.get('md') ?? 0.55), +(q.get('mb') ?? Math.PI + 0.35)), ch: +(q.get('mh') ?? 9), look: meadowAt(+(q.get('ld') ?? 0.12), +(q.get('lb') ?? 0.3)), lh: 0 }, // the tall-grass field from the sea side, up toward the mill (md/mb/mh, ld/lb: camera and target bearings)
+    'meadow-field': { cam: meadowAt(+(q.get('md') ?? 0.55), +(q.get('mb') ?? Math.PI + 0.35)), ch: +(q.get('mh') ?? 9), look: meadowAt(+(q.get('ld') ?? 0.12), +(q.get('lb') ?? 0.3)), lh: +(q.get('lh') ?? 0) }, // the tall-grass field from the sea side, up toward the mill (md/mb/mh, ld/lb: camera and target bearings)
     'peak-step-above': {cam:dir(.97,.17), ch:5.0, look:dir(1.207,.16), lh:.08},
     'keeper-hillside': {cam:dir(.60,-.19), ch:9.6, look:dir(.98,.17), lh:.08},
     'keeper-lower': {cam:dir(.58,.02), ch:4.8, look:dir(.98,.17), lh:.15},
@@ -1291,6 +1295,8 @@ function Rig() {
       if (window.__camShot === 'bench' && !P.marketSeat) window.__camShot = null // she got up from the mill bench
       const shotOn = SHOTS[window.__camShot]; if (shotOn) SKY.shot = shotOn
       SKY.k += ((shotOn ? 1 : 0) - SKY.k) * Math.min(1, dt * 1.1)
+      if (SKY.k < 0.001) SKY.fov0 = camera.fov
+      { const fw = SKY.shot.fov ? SKY.fov0 + (SKY.shot.fov - SKY.fov0) * SKY.k * SKY.k * (3 - 2 * SKY.k) : SKY.fov0; if (SKY.fov0 && Math.abs(camera.fov - fw) > 0.01) { camera.fov = fw; camera.updateProjectionMatrix() } }
       SKY.hold = window.__camShot === 'lie' && SKY.k > 0.9 ? SKY.hold + dt : 0; if (SKY.hold > 1.4) window.__camShot = 'sky' // settled in the hollow: tip up to the sky
       if (SKY.k > 0.001) { const e = SKY.k * SKY.k * (3 - 2 * SKY.k); _s.copy(P.wPos).addScaledVector(P.wUp, SKY.shot.up).addScaledVector(CAMH.w, -SKY.shot.back).addScaledVector(_cv.crossVectors(P.wUp, CAMH.w), SKY.shot.side || 0)
         g.worldToLocal(_s); const gh = R + height(_cv.copy(_s).normalize()) + 0.3; if (_s.length() < gh) _s.setLength(gh); _s.applyMatrix4(g.matrixWorld) // never into a slope

@@ -14,10 +14,13 @@ function arm(B, mix, s, x, z, f) { const sd = s === 'R' ? 1 : -1; mix(B['up' + s
 
 /** the kite hold; L (her life state) keeps the tool angles for the post step */
 export function kitePose(B, mix, st, t, w, L) {
-  const tug = Math.sin(t * 1.7) * 0.5 + Math.sin(t * 3.1 + 1) * 0.25 // the line pulls now and then
-  arm(B, mix, 'R', -1.0 + 0.1 * tug, 0.08, -0.75); arm(B, mix, 'L', -0.85 + 0.06 * tug, 0.28, -0.95)
-  mix(B.root, 'x', -0.05); mix(B.chest, 'x', -0.08 - 0.03 * tug); mix(B.head, 'x', -0.3); mix(B.head, 'y', 0.08 * Math.sin(t * 0.4))
-  mix(B.thL, 'x', -0.12); mix(B.thR, 'x', 0.1) // one foot a little ahead: braced
+  const W = typeof window !== 'undefined' ? window : {}, pull = W.__kitePull || 0, loop = W.__kiteLoop || 0 // world/MeadowLife.jsx: backing away (+) / slack (-), the loop trick (0..1..0)
+  const tug = Math.sin(t * 1.7) * 0.5 + Math.sin(t * 3.1 + 1) * 0.25 + 0.6 * Math.max(0, pull) * Math.sin(t * 7) // the line pulls now and then; harder while she hauls it up
+  const lift = 0.55 * loop // the loop: both arms sweep up and round with the spool
+  arm(B, mix, 'R', -1.0 + 0.1 * tug - lift, 0.08, -0.75 + 0.3 * lift); arm(B, mix, 'L', -0.85 + 0.06 * tug - lift, 0.28, -0.95 + 0.3 * lift)
+  mix(B.chest, 'x', -0.08 - 0.03 * tug - 0.12 * Math.max(0, pull) + 0.08 * Math.max(0, -pull)); mix(B.chest, 'z', 0.1 * loop * Math.sin(t * 4))
+  mix(B.head, 'x', -0.3 - 0.12 * loop); mix(B.head, 'y', 0.08 * Math.sin(t * 0.4))
+  if ((st.move || 0) < 0.1) { mix(B.root, 'x', -0.05); mix(B.thL, 'x', -0.12); mix(B.thR, 'x', 0.1) } // standing: one foot a little ahead, braced (walking keeps its own legs)
   if (L) { L.kiteW = w; L.spoolP = 0.45 + 0.08 * tug }
   st.actMood = 'wow'
 }
