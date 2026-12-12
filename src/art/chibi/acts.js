@@ -95,6 +95,7 @@ export function herAct(a, B, mix, st, t, w) {
   if (a === 'sit' && st.teaSip != null) { teaSip(B, mix, st, st.teaSip); return true }
   if (a === 'kite') { kitePose(B, mix, st, t, w, st.life); return true } // the meadow kite (meadowTools.js)
   if (a === 'net') { netPose(B, mix, st, k, w, st.life); return true } // catching a critter in the meadow
+  if (a === 'resonate') { mix(B.chest,'x',.12); arm(B,mix,'R',-1.44,-.12,-.22); return true }
   if (a === 'pushCart') {
     mix(B.chest, 'x', .15)
     for (const side of ['L','R']) arm(B, mix, side, -.82, -.08, -.24)

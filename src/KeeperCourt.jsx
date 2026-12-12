@@ -79,7 +79,7 @@ function pathStones(floorY){
 }
 // Motes of light drifting up round the shrine: faint by day, brighter from dusk.
 const MOTES=36
-function KeeperMotes({floorY}){
+export function KeeperMotes({floorY}){
   const {geo,mat}=useMemo(()=>{
     const rng=mulberry32(9001),pos=[],seed=[]
     for(let i=0;i<MOTES;i++){
@@ -105,7 +105,7 @@ function KeeperMotes({floorY}){
 // Low ground mist (draft): soft puffs hugging the court's rim and spilling a little over its edge.
 // Faint by day, thickest at dawn and dusk, a cool haze by night. Puffs drift slowly round the rim and breathe.
 const MIST=46
-function KeeperMist({floorY}){
+export function KeeperMist({floorY}){
   const {geo,mat}=useMemo(()=>{
     const rng=mulberry32(4207),pos=[],seed=[],size=[]
     for(let i=0;i<MIST;i++){

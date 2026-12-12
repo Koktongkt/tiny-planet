@@ -1,0 +1,30 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {birdMorning,breezePhase,goldenHour,moonSpring,springFlow,lookoutVisitor,pipRest} from '../../src/world/lookoutEvents.js'
+import {rainWindow,rainDayOfBlock,weatherAt} from '../../src/systems/weather.js'
+test('spring peaks after a real shower and recedes over three game hours',()=>{
+ const day=rainDayOfBlock(0),end=rainWindow(day)[1]
+ const at=h=>{const w=weatherAt(day,(end+h)/24);return springFlow(w.wet,w.rain)}
+ assert.ok(at(-1)<at(0));assert.equal(at(0),1);assert.equal(at(1.5),.5);assert.equal(at(3),0)
+})
+test('evening reflection and moonlit spring respect clock and weather',()=>{
+ assert.ok(goldenHour(1.46,0)>.99)
+ for(const a of [0,3,4.72])assert.equal(goldenHour(a,0),0)
+ assert.equal(goldenHour(1.46,1),0)
+ assert.equal(moonSpring(1,1,0),1);assert.equal(moonSpring(0,1,0),0);assert.equal(moonSpring(1,0,0),0)
+})
+test('visitors have separate, repeatable windows and avoid rain',()=>{
+ assert.ok(birdMorning(0,'morning',0));assert.ok(!birdMorning(0,'day',0));assert.ok(!birdMorning(0,'morning',1))
+ assert.ok(lookoutVisitor(1,'evening',0)&&pipRest(1,0));assert.ok(!lookoutVisitor(1,'morning',0));assert.ok(!lookoutVisitor(5,'evening',1))
+ assert.ok(!pipRest(2,0));assert.ok(!pipRest(0,1))
+ assert.equal(breezePhase(0,4),breezePhase(0,87));assert.ok(breezePhase(0,10)>1)
+})
+
+test('Ishi and Hoshino alternate dry evenings without displacing market or tea time',()=>{
+ for(let day=0;day<28;day++){
+   const guest=[null,'scholar',null,'grandpa'][day%4]
+   assert.equal(lookoutVisitor(day,'evening',0),guest)
+   assert.equal(lookoutVisitor(day,'evening',.2),null)
+   for(const period of ['morning','day','night'])assert.equal(lookoutVisitor(day,period,0),null)
+ }
+})

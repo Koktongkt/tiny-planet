@@ -1,3 +1,4 @@
+import {outsideGrove,peak} from './world/peakLayout.js'
 import { outsideKeeperRocks } from './world/keeperLayout.js'
 // layered edge vegetation (lazy chunk, mounted in an idle slot after the first frame)
 import * as THREE from 'three'
@@ -20,7 +21,7 @@ export default function EdgeVeg({ W }) {
       const n = c.clone().addScaledVector(side, off).normalize(); const r = rnd(); if (r < 0.62) put(tall, n, 0.7 + rnd() * 0.7, gc.clone().multiplyScalar(0.85 + rnd() * 0.25)); else if (r < 0.8) put(shrubs, n, 0.6 + rnd() * 0.5, sc[Math.floor(rnd() * 3)].clone()); else if (r < 0.88) put(rocks, n, 0.5 + rnd() * 0.6, rc.clone().multiplyScalar(0.9 + rnd() * 0.15), -0.015) }
     for (let i = 0; i < 260 * DENS; i++) { const n = randDir(); if (busy(n)) continue; put(rocks, n, 0.6 + rnd() * 1.1, rc.clone().multiplyScalar(0.88 + rnd() * 0.15), -0.02); if (rnd() < 0.5) put(ferns, around(n, 0.12 / R, rnd() * 6), 0.7 + rnd() * 0.4, fc.clone()) }
     const clear = ({ n }) => outsideHomeYard(n) && outsideMarket(n) && outsideKeeperRocks(n)
-    return { ferns: ferns.filter(clear), shrubs: shrubs.filter(clear), tall: tall.filter(clear), rocks: rocks.filter(item => clear(item) && item.n.dot(millVerge) < Math.cos(.24/R)) }
+    return { ferns: ferns.filter(clear), shrubs: shrubs.filter(clear), tall: tall.filter(clear), rocks: rocks.filter(item => (!peak.site || outsideGrove(item.n)) && clear(item) && item.n.dot(millVerge) < Math.cos(.24/R)) }
   }, [])
   const G_ = useMemo(() => ({ fern: fernGeo(6), fernLo: fernGeo(4), tall: tallGrassGeo(7), tallLo: tallGrassGeo(3), shrub: shrubGeo(), shrubLo: shrubLo(), rock: rockGeo(1, 2), rockLo: rockGeo(0, 2) }), [])
   const M_ = useMemo(() => ({ leaf: windify(toon('#ffffff', { vertexColors: true, side: THREE.DoubleSide }), 4, 0), shrub: foliage(toon('#ffffff', { vertexColors: true }), 1.5, 0.02), rock: paint(toon('#ffffff', { vertexColors: true }), 0.14, true, 14) }), [])

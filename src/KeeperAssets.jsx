@@ -22,7 +22,7 @@ const crown=beam(.63,.063,.029,.035), cap=beam(.66,.075,.012,.037)
 const pediment=new THREE.Shape()
 pediment.moveTo(-.127,.263);pediment.lineTo(.127,.263);pediment.lineTo(0,.322);pediment.closePath()
 const gable=new THREE.ExtrudeGeometry(pediment,{depth:.214,bevelEnabled:false}).translate(0,0,-.105)
-function engravedDisc() {
+export function engravedDisc() {
   const g=new THREE.PlaneGeometry(.13,.13,48,48),p=g.attributes.position,colors=[]
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),r=Math.hypot(x,y)
