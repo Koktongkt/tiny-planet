@@ -57,15 +57,18 @@ test('only the spring pieces use the raised shelves and the original carving sta
 
 test('draft stone silhouettes have ink on both upright shafts and both fallen pieces', () => {
   const { ink, body } = lookoutRuins(() => R, new PlaneGeometry())
-  const p = ink.attributes.position
-  assert.ok(p.count < body.attributes.position.count)
+  assert.equal(ink.length, 2)
+  assert.ok(ink.reduce((sum, item) => sum + item.geometry.attributes.position.count, 0) < body.attributes.position.count)
   for (const { kind, n, scale, s } of remnants) {
     const level = s > 0 ? R : R + height(n)
     const base = n.clone().multiplyScalar(level - 0.024)
+    const { geometry, position } = ink[s > 0 ? 1 : 0]
+    assert.ok(position.distanceTo(base) < 1.5)
+    const p = geometry.attributes.position
     let top = 0
     const v = new Vector3()
     for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i).sub(base).divideScalar(scale)
+      v.fromBufferAttribute(p, i).add(position).sub(base).divideScalar(scale)
       const y = v.dot(n)
       if (v.projectOnPlane(n).length() < 0.12) top = Math.max(top, y)
     }

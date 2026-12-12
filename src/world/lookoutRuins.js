@@ -24,12 +24,13 @@ function pose(x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
   )
 }
 
-// Bake all four into the existing rock batch. Keep the summit's shared
+// Bake all four into one stone batch. Keep the summit's shared
 // limestone and wave carving untouched.
 export function lookoutRuins(summit, disc) {
   const parts = [],
-    outlines = [],
+    outlines = [[], []],
     rng = mulberry32(1219)
+  let site
   function add(g, m, tint, ink = true) {
     const p = g.attributes.position
     if (!g.attributes.color) g.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(p.count * 3), 3))
@@ -52,7 +53,7 @@ export function lookoutRuins(summit, disc) {
       }
     }
     parts.push(g.applyMatrix4(m))
-    if (ink) outlines.push(g)
+    if (ink) outlines[site].push(g)
   }
   function moss(root, x, y, z, size) {
     for (let i = 0; i < 7; i++) {
@@ -79,6 +80,7 @@ export function lookoutRuins(summit, disc) {
     }
   }
   for (const { kind, d, s, scale, angle, n } of remnants) {
+    site = s > 0 ? 1 : 0
     const x = track(d + 0.01, s)
       .projectOnPlane(n)
       .normalize()
@@ -115,5 +117,15 @@ export function lookoutRuins(summit, disc) {
       moss(root, 0.1, 0.069, -0.095, 0.8)
     }
   }
-  return { body: mergeGeometries(parts), ink: mergeGeometries(outlines) }
+  // HorizonCull uses each outline mesh origin to estimate its projected width.
+  // A planet-centred outline disappears even when standing beside a column.
+  const ink = outlines.map((stones) => {
+    const geometry = mergeGeometries(stones)
+    const position = new T.Vector3()
+    geometry.computeBoundingBox()
+    geometry.boundingBox.getCenter(position)
+    geometry.translate(-position.x, -position.y, -position.z)
+    return { geometry, position }
+  })
+  return { body: mergeGeometries(parts), ink }
 }

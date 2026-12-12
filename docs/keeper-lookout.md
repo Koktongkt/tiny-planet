@@ -34,7 +34,7 @@ keeper-descent unit tests after changing the slope, tread depth or blockers.
 Two broken column pieces rest on the grass outside the Hidden Court paving.
 The spring has a leaning shaft on the upper shelf and a fallen section on
 the shelf beside the cascade. Their shared placement list in
-`world/lookoutRuins.js` drives both the rock batch and the four solid
+`world/lookoutRuins.js` drives both the ruin batch and the four solid
 footprints. Keep the seating ledge, stream and path through the Stone Window
 clear when adjusting them.
 
@@ -42,3 +42,5 @@ Keep the high shelf shaft at 1.32 times its original height with a -0.085
 radian lean. The court shaft uses 1.04 and 0.11 respectively. Both keep
 their original width. Only the dressed stone, bases and collars carry the
 Keeper outline. Moss and engraved discs stay outside the outline batch.
+Each site has its own outline mesh centred on its stones so HorizonCull
+measures the correct camera distance. Keep the stone fill shared.
