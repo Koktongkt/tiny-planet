@@ -564,10 +564,27 @@ function talkGestures(L, st) {
   if (typeof window !== 'undefined' && !window.__ishiSay && q.get('char') === 'ishi') window.__ishiSay = (line) => startGesture(L, ishiGesture(line, L.lastG))
 }
 const _w = new THREE.Vector3(), _u = new THREE.Vector3(), _sd = new THREE.Vector3(), _hq = new THREE.Quaternion(), _sc = new THREE.Vector3()
+function payRespects(B,st,L){
+  const t=st.courtTime, w=st.actW??1
+  const bow=sst(5,7.4,t)*(1-sst(10,13,t))
+  for(const [side,sign] of [['L',-1],['R',1]]){
+    const upper=B['up'+side].rotation, lower=B['fo'+side].rotation
+    upper.x+=(.67-upper.x)*w
+    upper.z+=(sign*.13-upper.z)*w
+    lower.x+=(.32-lower.x)*w
+    lower.z+=(-sign*1.15-lower.z)*w
+  }
+  B.chest.rotation.x+=(.05+.31*bow-B.chest.rotation.x)*w
+  B.head.rotation.x+=(-.12+.44*bow-B.head.rotation.x)*w
+  B.head.rotation.y*=1-w
+  L.open*=1-w*bow
+}
 function smokeStep(L, st, dt) {
   const K = st.ishi; if (!K || !K.smoke || !L) return
-  if (K.pipe) K.pipe.visible = !st.teaGuest
-  if (st.teaGuest) { K.smoke.mesh.visible = false; return }
+  const quiet=st.act==='remember'||st.courtRest
+  if(K.cane) K.cane.visible=!quiet
+  if (K.pipe) K.pipe.visible = !st.teaGuest && !quiet
+  if (st.teaGuest || quiet) { K.smoke.mesh.visible = false; return }
   if (K.pipe) K.pipe.rotation.x = L.pipeTip || 0
   const sm = K.smoke; K.head?.getWorldQuaternion(_hq); _u.set(0, 1, 0); _sd.set(1, 0, 0)
   if (K.head) { K.head.parent.getWorldQuaternion(_hq); _u.set(0, 1, 0).applyQuaternion(_hq); _sd.set(1, 0, 0).applyQuaternion(_hq) }
@@ -613,7 +630,7 @@ function attachLook(root, st) {
     const [gu, gf] = sleeveGeos(S, k); add(up, gu); add(fo, gf)
     const rig = restRig(S, k), inv = rig.matrixWorld.clone().invert(), hand = rig.localToWorld(S['hd' + k].clone().sub(S['el' + k]))
     if (k === 'L') { // the cane stands by his foot, his fist round the top
-      const g = caneGeo([hand.x - 0.002, 0.004, hand.z + 0.004], [hand.x, hand.y + 0.010, hand.z]); g.applyMatrix4(inv); add(fo, g) }
+      const g = caneGeo([hand.x - 0.002, 0.004, hand.z + 0.004], [hand.x, hand.y + 0.010, hand.z]); g.applyMatrix4(inv); kit.cane=add(fo, g) }
     else { // the pipe sits upright in his fist, the stem toward his middle; its bowl top is where the smoke rises
       const at = hand.clone().add(new THREE.Vector3(-0.003, 0.007, 0.006)), rot = new THREE.Matrix4().extractRotation(inv), g = pipeGeo(-1); g.scale(PIPE_S, PIPE_S, PIPE_S); g.applyMatrix4(rot)
       kit.pipe = add(fo, g, at.clone().applyMatrix4(inv).toArray()) // pivots in the fist (tipped toward his mouth when he draws)
@@ -655,7 +672,8 @@ export const ISHI = {
       st.seatDrop = 0.035 // in the game he is drawn at 0.995 (her height): this puts his seat on the bench where the old grandpa sat
       const aw = st.act ? Math.min(1, st.actW ?? 1) : 0; restArms(B, st, 1 - aw)
       talkGestures(L, st)
-      if (!LIFE_OFF) { lifeStep(L, B, st, dt, t, R_, state.camera); if (!st.teaGuest) ishiActs(L, B, st, dt) }
+      if (!LIFE_OFF) { lifeStep(L, B, st, dt, t, R_, state.camera); if(st.act==='remember') payRespects(B,st,L)
+        else if (!st.teaGuest && !st.courtRest) ishiActs(L, B, st, dt) }
       if (st.teaGuest) drinkTea(B,st) },
     post: (R_, st, dt, t) => { if (!LIFE_OFF) { lifePost(st.life, R_, st, dt, t); smokeStep(st.life, st, dt) } },
     HandR: GuestCup, Face, Hair: IshiHair,

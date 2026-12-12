@@ -11,3 +11,7 @@ On dry evenings Hoshino visits on game days 2, 6, 10 and so on. Ishi visits on d
 ## Spring
 
 A bird drinks on dry odd-numbered mornings. Wet ground after a shower increases the flow. Golden hour warms the water and stone, and luminous particles rise on nights 2, 5, 8 and so on. Occasional breezes carry seeds and petals toward the meadow. These events use the existing clock and weather without new save fields.
+
+## Ishi in the Hidden Court
+
+On dry mornings beginning on Day 5 and repeating weekly, Ishi stops at the sacred stone. He folds his hands behind him and bows once. On Days 5, 19, 33 and so on he also rests for a minute on the raised edge of the outer paving ring. His visit timer advances only at the destination and pauses for conversation. He then returns to his usual morning stretch. Rain and the change to daytime end the visit. Reloading the scene restarts the routine without adding save fields.

@@ -14,3 +14,10 @@ export function lookoutVisitor(day,period,rain){
 }
 export const pipRest=(day,rain)=>day%3!==2 && rain<.25
 export const breezePhase=(day,time)=>((time+day*17)%83)/9
+
+// Advance only while standing at the stone or seated. One visit per eligible morning.
+export function ishiCourtStage(day,period,rain,seconds){
+ if(period!=='morning'||day%7!==4||rain>=.1)return null
+ if(seconds<18)return 'remembrance'
+ return day%14===4 && seconds<78 ? 'reflection' : null
+}
