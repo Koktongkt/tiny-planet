@@ -2,7 +2,7 @@ import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Vector3, BoxGeometry, CylinderGeometry, SphereGeometry, Group } from 'three'
 import { batch } from './ChibiNatsu.jsx'
-import { scoopCycle, delivery, ease } from './millPose.js'
+import { scoopCycle, delivery, ease, pinwheelAngle } from './millPose.js'
 const wood = '#a36339',
   dark = '#74482e',
   red = '#bf4529',
@@ -30,7 +30,7 @@ export function MillTable() {
       drum(0.105, 0.219, 0.03, 0.079, 0.054, dark, 0.053),
       oval(0.105, 0.246, 0.03, 0.073, 0.016, 0.073, flour),
       ...sack(0.219, 0.19, 0.012, 0.78),
-      box(-0.123, 0.196, -0.089, 0.135, 0.012, 0.09, linen),
+      box(-0.123, 0.199, -0.094, 0.135, 0.018, 0.09, linen),
       ...sack(-0.275, 0.003, 0.145, 1.13),
     ]
     for (const x of [-0.245, 0.245]) for (const z of [-0.092, 0.092]) parts.push(box(x, 0.078, z, 0.053, 0.156, 0.053, dark))
@@ -67,12 +67,12 @@ function equipment(child, held) {
             .rotateZ((i * Math.PI) / 2),
           c,
         ])
-        .concat([oval(0, 0, 0.013, 0.014, 0.014, 0.014, linen)]),
+        .concat([oval(0, 0, 0.013, 0.014, 0.014, 0.014, gold)]),
       pin,
     )
     sails.position.set(0, 0.14, 0.012)
-    pin.rotation.x = 0.38
-    add('stamp', [drum(0, -0.011, 0, 0.011, 0.038, wood), box(0, -0.026, 0, 0.041, 0.011, 0.038, red)])
+    pin.rotation.x = 0.16
+    add('stamp', [drum(0, -0.011, 0, 0.012, 0.042, wood), box(0, -0.027, 0, 0.046, 0.012, 0.042, red)])
     add('can', [
       drum(0, -0.065, 0, 0.047, 0.071, blue),
       box(0, -0.027, 0, 0.009, 0.056, 0.01, blue),
@@ -120,7 +120,11 @@ export function Tools({ held, child, st }) {
         (lift && (key === 'sack' || (key === 'small' && (child ? t >= 4 : t < 4)))) ||
         (key === 'butterfly' && a === 'chase')
       if (!o.visible) continue
-      if (key === 'pin') o.children.at(-1).rotation.z -= dt * (a === 'wind' ? 1 + 9 * ease(t, 1.7, 2.6) : 6)
+      if (key === 'pin') {
+        const sails = o.children.at(-1)
+        if (a === 'wind') sails.rotation.z = -pinwheelAngle(t)
+        else sails.rotation.z -= dt * 6
+      }
       if (key === 'can') o.rotation.x = a === 'sprinkle' ? 0.82 + 0.12 * Math.sin(t * 3) : 0
       if (key === 'scoop') {
         const { tip, full } = scoopCycle(t)
@@ -130,6 +134,8 @@ export function Tools({ held, child, st }) {
       }
       if (key === 'butterfly') o.position.set(0.15 * Math.sin(3 * t), 0.34 + 0.07 * Math.cos(t * 4), 0.21)
       if (key === 'sack' || key === 'small') {
+        // Keep the stitched mark facing the same way through the handoff.
+        o.rotation.y = ((child ? -1 : 1) * Math.PI) / 2
         const { effort, moveAside, offer, receive, shoulder } = delivery(lift ? t : 6)
         if (key === 'sack')
           o.position.set(
@@ -145,8 +151,8 @@ export function Tools({ held, child, st }) {
             const grip = ref.current.parent.getObjectByName('left-hand')
             if (grip) {
               root.worldToLocal(grip.getWorldPosition(contact))
-              contact.y -= .097
-              o.position.lerp(contact, ease(t,2.39,2.67)-ease(t,3.59,3.96))
+              contact.y -= 0.097
+              o.position.lerp(contact, ease(t, 2.39, 2.67) - ease(t, 3.59, 3.96))
             }
           }
         }

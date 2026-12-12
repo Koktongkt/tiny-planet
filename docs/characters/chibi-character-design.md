@@ -1782,11 +1782,16 @@ into the rest. Suzu swings her feet and then leans towards Genji. The apron,
 pocket, edging and skirt follow one seated deformation in `millPose.js`.
 Only deform each actor’s cloned geometry. The standing mesh is the rest pose.
 
-The standing geometry and face settings come from the 12 December 2026
-interactive build `Genji-A-and-Suzu.html` (SHA-256
-`e0b96b35e41980d86dda2bfe3f88deb5970b7168d769e385cf4dd002464ca8ab`).
-This version predates the later face studies. The game keeps the relaxed smile
-expressions and the shared routines from #186. Suzu’s waistband is 0.024 above
-the belly and her hem is 0.005 above the knee. The standing and seated meshes
-share these dimensions. When changing her proportions, also check the stamp
-against the packet and the pinwheel against her face.
+Use `Genji-and-Suzu-Smiles.jpg` and `Genji-Back-Hair.jpg` for the approved
+appearance. The models were matched visually from the surviving interactive
+build and renders. The original final model source was unavailable. Keep the
+gentle brows, outer eye corners and low rounded cap. Genji's smile is hidden
+under the moustache. Suzu’s waist is 0.034 above the belly, her hem 0.018
+above the knee. Both poses use the same pattern dimensions.
+
+Compare the shared actions with `Mill-Family-Refined.mp4` at 15 fps.
+The packing cycle starts at frame 24 and repeats twice in the game. Check
+the stamp against the packet at 1.2 seconds into each cycle. The flour
+joke starts at frame 84, the sack exchange at 189, the pinwheel at 279 and
+the bench at 365. Keep the shared clock running only when both actors are
+ready. Verify the pinwheel clears both faces during the bend.
