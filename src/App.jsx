@@ -383,7 +383,8 @@ const MARKET_SCENERY_COLLIDERS = MARKET_OBSTACLES.scenery.flatMap(o => {
 // a villager's way from one spot to the next, round every blocker near the line (world/blockers.js). The blockers the
 // goal itself stands in (a bench seat, a stool, the dock) are the ones being used: walked into, not round.
 function routeVillager(from, to, skip = usedBy(to, { who: 'villager' })) {
-  return navRoute(from, to, { skip, who: 'villager' })
+  const route = (a, b) => navRoute(a, b, { skip, who: 'villager' })
+  return peak.site && (nearKeeper(from) || nearKeeper(to)) ? peak.site.descentRoute(from, to, route) : route(from, to)
 }
 const OLD_COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...[...TREES, ...FIRS].map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...MARKET_SCENERY_COLLIDERS, ...(OLD_WORLD ? [] : slotColliders())]
 const spotBlocked = (n) => OLD_COLLIDERS.some(c => n.angleTo(c.n) < c.r + 0.012) || streamDist(n) < 0.07 * K || distToCurve(n, pathDir, 140) < 0.035 * K || HOUSES.some(h => h.angleTo(n) < 0.14 * K)
@@ -881,6 +882,13 @@ function Walker({ w, i }) {
     const nearB = nearList(L.near ||= nearCache(), n)
     if (FOOT) { const b = insideBlocker(n, { list: nearB, skip: L.skip, who: 'villager' }); if (b) footPush(npc, b, blockerDepth(b, n), act, per) }
     if (pushOut(n, { list: nearB, skip: L.skip, who: 'villager' }) && L.cur && (w.mode === 'anchor' || L.brk || L.fol)) L.cur.copy(n)
+    if (KF && npc.n && nearKeeper(n) && w.mode === 'anchor' && n.distanceToSquared(npc.n) < (.2 / R) ** 2) {
+      const foot = KF.keeperLift(npc.n)
+      if (KF.keeperBlocked(npc.n, n, foot)) {
+        n.copy(KF.keeperSlide(npc.n, n, foot) || npc.n)
+        if (L.cur) L.cur.copy(n)
+      }
+    }
     if (FOOT) footStep(npc, n, act, per, L.skip)
     const travelled = npc.n ? npc.n.distanceTo(n)*R : 0
     npc.n = (npc.n || new THREE.Vector3()).copy(n); if (w.mode !== 'anchor') npc.stage = act || (mv > 0.2 ? 'walk' : 'idle')
@@ -1006,7 +1014,8 @@ function Walker({ w, i }) {
     st.move += (mv - st.move) * Math.min(1, dt * 6); st.phase += dt * (NEWCHAR ? (chibiScholar(w) ? 9.4 /* ChibiHoshino walk.rate: brisk short steps */ : chibiToddler(w) ? 12 /* ChibiMomo walk.rate: quick toddler steps */ : chibiBasket(w) ? 11 /* ChibiHana walk.rate */ : chibiCook(w) ? 7.1 /* ChibiDaikichi walk.rate */ : chibiPostman(w) ? 10 /* ChibiTanabe walk.rate */ : w.cfg.walk?.rate ?? RATE[w.cfg.age] ?? 8) : w.cfg.kid ? 11 : w.cfg.elder ? 6.5 : 8.5) * st.move * (w.mode === 'path' ? Math.max(0.7, Math.min(1.15, st.rate ?? 1)) : 1)
     const g = ref.current; g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, fwd), n, fwd))
     if(w.farm || w.familyChild)L.bankLift=THREE.MathUtils.damp(L.bankLift||0,bankLift,10,dt)
-    g.position.copy(n).multiplyScalar(w.dock ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + bridgeLift(n) + (act==='remember' ? .035 : L.bankLift||0))
+    if (!KF && nearKeeper(n)) loadKeeperFloor()
+    g.position.copy(n).multiplyScalar(w.dock ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + bridgeLift(n) + (KF ? KF.keeperLift(n) : 0) + (act==='remember' ? .035 : L.bankLift||0))
     if(w.familyChild && npc.childStop?.waterPoint && act==='yuiRipple'){
       const point=st.ripplePoint??=new THREE.Vector3()
       point.copy(npc.childStop.waterPoint).sub(g.position).applyQuaternion(_wqYui.copy(g.quaternion).invert())

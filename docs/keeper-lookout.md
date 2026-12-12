@@ -15,3 +15,16 @@ A bird drinks on dry odd-numbered mornings. Wet ground after a shower increases 
 ## Ishi in the Hidden Court
 
 On dry mornings beginning on Day 5 and repeating weekly, Ishi stops at the sacred stone. He folds his hands behind him and bows once. On Days 5, 19, 33 and so on he also rests for a minute on the raised edge of the outer paving ring. His visit timer advances only at the destination and pauses for conversation. He then returns to his usual morning stretch. Rain and the change to daytime end the visit. Reloading the scene restarts the routine without adding save fields.
+
+## Rear descent
+
+Behind the shrine, eight stone steps surround one landing. Only the treads
+and landing use the thin edge stroke. Each lantern sits on its own unoutlined
+slab above the side rocks. The sandy trail resumes before the Stone Window
+turn and lookout approach. Short grass and wildflowers break up the stone
+border where the trail fades into the meadow.
+
+Keep the visible treads and the collision raster on the same geometry in
+`keeperDescent.js`. The player, Pip and villagers share the floor. Villager
+routes use intermediate points through the turn. Run the keeper-floor and
+keeper-descent unit tests after changing the slope, tread depth or blockers.
