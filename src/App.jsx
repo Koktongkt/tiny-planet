@@ -772,7 +772,7 @@ function Walker({ w, i }) {
       const farmDay = w.farmDay ? farmClock(rot.a).day : 0
       const deliveryEvening=w.fishRoute && per==='evening' && G.s.day%3===1
       const pe = deliveryEvening && w.eveningDelivery ? w.eveningDelivery : !deliveryEvening && per==='evening' && w.quietEvening ? w.quietEvening : repairDue ? w.repairRound : visiting ? w.marketVisit : w.farmDay ? w.farmDay(farmDay, per) : w.plan[per]; let pl = pe
-      if(peak.site)pl=peak.site.courtStop(w.key,per,G.s.day,pl)
+      if(peak.site)pl=peak.site.courtStop(w.key,per,G.s.day,pl,st)
       if(w.familyChild)pl=familyStop(L.family??={},NPCS,per,G.s.day,t)
       if (w.farmDay) st.basket = false // the back basket is only worn for the cut (farmDays withBasket)
       const fishSequence=w.fishRoute && (per==='morning' || (per==='evening' && (w.quietEvening || deliveryEvening)))
@@ -968,6 +968,10 @@ function Walker({ w, i }) {
       act=play.child==='toddler'?'play':play.child==='big sister'?'wave':(npc.key==='yui'?'yuiTwirl':'play')
       fwd.copy(play.other.n).projectOnPlane(n).normalize()
     }
+    if(w.key==='grandpa'){
+      st.courtRest=!!bench && bench===peak.site?.courtSeat.n
+      if(ready && !talking && !greetHold && (act==='remember'||st.courtRest))st.courtTime+=dt
+    }
     st.teaGuest = act==='sit' && bench===teaGuestSeat.bench
     if(!st.teaGuest)st.teaServed=false
     if(w.teaHost && travelled<.0001){
@@ -995,14 +999,14 @@ function Walker({ w, i }) {
     st.move += (mv - st.move) * Math.min(1, dt * 6); st.phase += dt * (NEWCHAR ? (chibiScholar(w) ? 9.4 /* ChibiHoshino walk.rate: brisk short steps */ : chibiToddler(w) ? 12 /* ChibiMomo walk.rate: quick toddler steps */ : chibiBasket(w) ? 11 /* ChibiHana walk.rate */ : chibiCook(w) ? 7.1 /* ChibiDaikichi walk.rate */ : chibiPostman(w) ? 10 /* ChibiTanabe walk.rate */ : w.cfg.walk?.rate ?? RATE[w.cfg.age] ?? 8) : w.cfg.kid ? 11 : w.cfg.elder ? 6.5 : 8.5) * st.move * (w.mode === 'path' ? Math.max(0.7, Math.min(1.15, st.rate ?? 1)) : 1)
     const g = ref.current; g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, fwd), n, fwd))
     if(w.farm || w.familyChild)L.bankLift=THREE.MathUtils.damp(L.bankLift||0,bankLift,10,dt)
-    g.position.copy(n).multiplyScalar(w.dock ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + bridgeLift(n) + (L.bankLift||0))
+    g.position.copy(n).multiplyScalar(w.dock ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + bridgeLift(n) + (act==='remember' ? .035 : L.bankLift||0))
     if(w.familyChild && npc.childStop?.waterPoint && act==='yuiRipple'){
       const point=st.ripplePoint??=new THREE.Vector3()
       point.copy(npc.childStop.waterPoint).sub(g.position).applyQuaternion(_wqYui.copy(g.quaternion).invert())
     }
     if(bench && bench===peak.site?.guestSeat)g.position.lerp(_tw.copy(bench).multiplyScalar(R+height(bench)+.005),st.actW)
     st.seatSurface = bench && act === 'sit'
-      ? (R + height(bench) + (bench===hutNormal ? hutSeatTop : st.teaGuest ? teaGuestSeat.top : MARKET_SEAT_TOP)) / n.dot(bench) - g.position.length()
+      ? (R + height(bench) + (st.courtRest ? peak.site.courtSeat.top : bench===hutNormal ? hutSeatTop : st.teaGuest ? teaGuestSeat.top : MARKET_SEAT_TOP)) / n.dot(bench) - g.position.length()
       : null
     if (planetRef.current) { // cull by distance (close views) and by horizon (anything on the planet's far side)
       _f.copy(g.position).applyMatrix4(planetRef.current.matrixWorld); _c0.setFromMatrixPosition(planetRef.current.matrixWorld)

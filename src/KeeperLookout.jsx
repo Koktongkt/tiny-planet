@@ -19,7 +19,7 @@ import {Instanced} from './common.jsx'
 import {plantGeo,plantMaterial,plantOutline} from './art/vegetation/kit.js'
 import {rot} from './time/clock.js'
 import {G} from './game/store.js'
-import {springFlow,goldenHour,lookoutVisitor,pipRest} from './world/lookoutEvents.js'
+import {springFlow,goldenHour,ishiCourtStage,lookoutVisitor,pipRest} from './world/lookoutEvents.js'
 import {CourtLife,SpringLife} from './world/PeakLife.jsx'
 
 export function track(d,s=0){
@@ -120,7 +120,8 @@ for(const [i,w,h,y,tilt] of [[1,.58,.48,.62,-.12],[2,.81,.82,.85,.07],[3,.7,.95,
  addSlab([d+1.3+Math.cos(i*.492)*.12,s-.17,w,.50,h,y,turn+.1*Math.sin(i),true,tilt])
 }
 export const center=track(2.48,-4.02),along=track(2.49,-4.02).projectOnPlane(center).normalize()
-items.push(<mesh key="court" geometry={courtFloor(center,along,pos,R)} material={stoneMat}/>)
+export const courtSeat={}
+items.push(<mesh key="court" geometry={courtFloor(center,along,pos,R,courtSeat)} material={stoneMat}/>)
 // Project the shrine's double-wave carving directly onto the uneven face.
 const emblem=engravedDisc(),points=emblem.attributes.position
 const front=center.clone().cross(along).normalize()
@@ -295,7 +296,14 @@ export const visit={n:track(1.98,-3.55),at:center,act:'look',stage:'observing'}
 // The approach is on dry ground. Only the seated pose slides back onto the stone.
 export const guestSeat=track(4.46,1.30)
 const guest={n:track(4.46,1.035),at:track(5.85,-.86),act:'sit',stage:'lookout',bench:guestSeat,snap:true}
-export function courtStop(key,period,day,normal){
+const remembrance={...visit,act:'remember',stage:'remembrance',snap:true}
+const reflection={n:courtSeat.n,at:center,act:'sit',bench:courtSeat.n,stage:'reflection',snap:true}
+export function courtStop(key,period,day,normal,st){
+ if(key==='grandpa'){
+   if(st.courtDay!==day){st.courtDay=day;st.courtTime=0}
+   const stage=ishiCourtStage(day,period,daylight.rain||0,st.courtTime)
+   if(stage)return stage==='reflection'?reflection:remembrance
+ }
  if(key===lookoutVisitor(day,period,daylight.rain||0))return guest
  return key==='scholar' && period==='morning' && day%7===2 ? visit : normal
 }
