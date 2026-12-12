@@ -8,6 +8,7 @@ import {track,bend,coords,forward} from './world/peakLayout.js'
 import {ledge} from './world/cliffLedge.js'
 import {mulberry32} from './world/scatter.js'
 import {courtFloor} from './world/courtFloor.js'
+import {lookoutRuins,ruinBlocks} from './world/lookoutRuins.js'
 import {KeeperLantern,engravedDisc} from './KeeperAssets.jsx'
 import {useFrame} from '@react-three/fiber'
 import {MEADOW_C,FIELD_R} from './world/meadowLayout.js'
@@ -310,7 +311,11 @@ for(const [id,list] of [['vegGrass',grassy],['vegFlower',bloom],['vegFern',brack
  m.computeBoundingSphere();m.boundingSphere.radius+=.35;edgePlants.add(m)
  }
 }
+lookoutBlocks.push(...ruinBlocks)
+const ruins=lookoutRuins(summit,engravedDisc())
 const originN=track(2.7,-.36)
+items.push(<mesh key="ruin-stone" geometry={ruins.body} material={stoneMat}/>)
+ruins.ink.forEach(({geometry,position},i)=>items.push(<mesh key={'ruin-ink'+i} geometry={geometry} position={position} material={rim}/>))
 const slabs=mergeGeometries(rocks.map(m=>m.geometry.applyMatrix4(m.matrixWorld)))
 rocks.length=0
 
