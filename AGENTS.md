@@ -10,6 +10,10 @@ one line, `@AGENTS.md`, to import this file. When you add or change a rule or a 
 this"), write it here in `AGENTS.md`. Never write to `CLAUDE.md`: `tests/unit/agent-docs.test.mjs` fails if it holds
 anything but the import. Notes for one person only belong in their own user memory, not in the repo.
 
+## Shared frameworks
+
+Use the [framework index](docs/README.md) to find the guides for all systems a change touches. For characters, start with the [character directory](docs/characters/README.md). When adding, moving or replacing a shared framework, update its index entry, implementation links and verification steps in the same change. Keep one authoritative guide per topic. Platform files only point here and to the index.
+
 ## Taste calls go to KT
 
 Anything about the look, colour, shape, motion or feel: show KT side-by-side images (reference or previous, then
