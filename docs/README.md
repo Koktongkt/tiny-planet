@@ -1,0 +1,28 @@
+# Tiny Planet shared frameworks
+
+Start with the [project instructions](../AGENTS.md). Find the task below, then open the guide and its implementation together. These relative links work in a repository checkout and on GitHub. In a tool without automatic project context, open `AGENTS.md` and `docs/README.md` manually.
+
+| Task | Guide | Implementation or evidence |
+| --- | --- | --- |
+| Build or revise a player or villager | [Character directory](characters/README.md) · [Six phases](characters/six-phase-guide.md) | [Shared rig](../src/GhibliPerson.jsx) · [Design decisions](characters/cozy-chibi-framework.md) |
+| Animate characters, actions and walks | [Character animation](characters/chibi-animation-guide.md) | [Motion](../src/art/chibi/motion.js) · [Gaits](../src/art/chibi/villagerWalk.js) · [Routines](../src/npc/routines.js) |
+| Check outdoor physics, collision and path clearance | [Blocking framework](blocking-framework.md) | [Blockers](../src/world/blockers.js) · [Routing](../src/npc/route.js) · [Footprint checks](../tests/smoke/footprints.spec.js) |
+| Build and place scenery | [World assets](world-asset-framework.md) · [Asset policy](../ASSETS.md) | [World](../src/world/) · [Props](../src/props/) |
+| Match colours, outlines, sky and shadows | [Art direction](../ART_DIRECTION.md) · [Outdoor lighting](outdoor-lighting.md) | [Materials](../src/props/kit.js) · [Sky](../src/world/sky.jsx) |
+| Check a change or prepare a release | [CI and verification](ci-architecture.md) | [Workflow](../.github/workflows/ci.yml) · [Performance limits](../tests/perf/budget.json) |
+
+## Changes that cross systems
+
+For a new walking style, start with the animation guide. If the change also moves the character through the world, check collision and routing. For a new bench, review world assets, approach clearance and seated poses. The blocking guide covers outdoor movement and solids. A general physics framework has yet to be defined.
+
+## Registering a shared framework
+
+Use this checklist when adding a system or sharing one across features. An existing guide can be the entry point.
+
+- [ ] Give the guide a stable path and a task-oriented entry in the table above. Link related guides in both directions where useful.
+- [ ] Document scope, shared code, extension points and one working example. Specify units, coordinate spaces, timing and which system owns state where relevant.
+- [ ] Include a reproducible preview or test, success criteria, known limits and the location of approved decisions.
+- [ ] When replacing guidance, update incoming links and label historical decisions. Keep platform pointers unchanged unless the entry point moves.
+- [ ] Run `node --test tests/unit/agent-docs.test.mjs` from the repository root to check discovery links.
+
+For example, a future physics guide could specify simulation time steps, collision ownership and a slope test. It would link to the existing blocking guide for outdoor solids. A shared animation guide spanning villagers, pets and props could link back to the character-specific gait and pose rules.

@@ -19,3 +19,26 @@ test('every doc AGENTS.md links to exists', () => {
   assert.ok(paths.length > 5)
   for (const p of paths) assert.ok(fs.existsSync(new URL(`../../${p}`, import.meta.url)), `${p} is linked but missing`)
 })
+
+test('platform entry points lead to the shared framework index and project rules', () => {
+  for (const file of ['README.md', 'AGENTS.md', 'GEMINI.md', '.github/copilot-instructions.md', '.cursor/rules/tiny-planet.mdc']) {
+    const body = read(file)
+    const prefix = file === '.github/copilot-instructions.md' ? '../' : ''
+    for (const path of ['AGENTS.md', 'docs/README.md']) {
+      if (file === path) continue
+      assert.ok(body.includes('](' + prefix + path + ')') || body.includes('@' + path), file + ' must point to ' + path)
+    }
+  }
+  assert.ok(read('docs/README.md').includes('](characters/README.md)'))
+  assert.ok(read('docs/characters/README.md').includes('](six-phase-guide.md)'))
+})
+
+test('relative links in the framework and character directories resolve', () => {
+  for (const file of ['docs/README.md', 'docs/characters/README.md']) {
+    const base = new URL('../../' + file, import.meta.url)
+    for (const [, path] of read(file).matchAll(/\]\(([^)\s]+)\)/g)) {
+      const target = new URL(path, base)
+      if (target.protocol === 'file:') assert.ok(fs.existsSync(target), file + ' has a broken link to ' + path)
+    }
+  }
+})
