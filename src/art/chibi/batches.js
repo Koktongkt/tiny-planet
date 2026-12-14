@@ -33,13 +33,13 @@ const profiles = {
 }
 export const silhouettes = Object.fromEntries(Object.entries(profiles).flatMap(([key,names])=>names.map(name=>[name,key])))
 const palms = { small:1.24,olderChild:1.21,youth:1.22,slender:1.23,medium:1.22,sturdy:1.23,elder:1.2 }
-export function fitArms(name,body) {
+export function fitArms(name,body,profile=silhouettes[name]) {
   // These rigs have sculpted hands or articulated fingers on top of the base mesh.
   if (['Ishi','Fuku','Genji','Suzu'].includes(name)) return body
   const [upper,elbow,wrist] = body.armR ?? [1,1,1]
   const blend = (old,target) => old + Math.max(-.035*old, Math.min(.035*old, .25*(target-old)))
   const radius = .017 * upper
-  const palm = radius * .72 * (.85+.15*(body.girth??1)) * palms[silhouettes[name]]
+  const palm = radius * .72 * (.85+.15*(body.girth??1)) * palms[profile]
   return {...body, armR:[upper,blend(elbow,radius*.89/.0145),blend(wrist,radius*.72/.0115)],
     hand:blend(body.hand??1,palm/(.013*(body.foot??1)))}
 }
