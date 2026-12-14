@@ -1,3 +1,4 @@
+import {cast} from '../../src/animation/cast.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { idleLayer } from '../../src/animation/idle.js'
@@ -9,7 +10,7 @@ function pose(layer,idleTime,state={}){
   return [...Object.values(B.head.rotation),...Object.values(B.chest.rotation)]
 }
 const still=[0,0,0,0,0,0]
-for(const name of ['Ren','Momo','Shizuka','Ume','Tetsuo','Sachi']){
+for(const name of Object.keys(cast)){
   test(name+' idle eases to neutral and respects competing actions',()=>{
     const layer=idleLayer(name), reduced=idleLayer(name,true)
     assert.deepEqual(pose(layer,0),still)

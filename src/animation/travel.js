@@ -1,3 +1,4 @@
+import {walkProfile} from '../art/chibi/villagerWalk.js'
 import { requiredDrop } from '../physics/support.js'
 
 // Shoulder twist, lateral weight, compression, turn anticipation, follow-through.
@@ -10,7 +11,10 @@ const profiles = {
   Sachi: [.104,.044,.029,.36,.022],
 }
 export function travelController(name, ground, reduced = false) {
-  const [twist,sway,sink,look,lag] = profiles[name]
+  const gait=walkProfile(name,1)
+  const [twist,sway,sink,look,lag] = profiles[name]??[
+    gait.arm*.33,gait.sway*1.36,gait.sink,.17+gait.pace*.055,gait.lift*.21,
+  ]
   const amount = reduced ? .25 : 1
   return {
     ground,

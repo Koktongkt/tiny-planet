@@ -137,10 +137,10 @@ function kerchief() {
   return merge(parts)
 }
 const SCARF = kerchief()
-function KikoHair({ set }) {
+function KikoHair({ set, secondary }) {
   return <group ref={set('hair')}>
     <mesh geometry={HAIR_GEO} material={HAIR_MAT} /><mesh geometry={HAIR_GEO} material={HAIR_INK} />
-    <mesh geometry={SCARF} material={clothMat} /><mesh geometry={SCARF} material={clothInk} />
+    <group ref={secondary?set('kerchief'):undefined}><mesh geometry={SCARF} material={clothMat} /><mesh geometry={SCARF} material={clothInk} /></group>
   </group>
 }
 

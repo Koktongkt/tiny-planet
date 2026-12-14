@@ -2,7 +2,7 @@
 
 [Framework directory](../README.md) · [Animation guide](chibi-animation-guide.md) · [Outdoor blocking](../blocking-framework.md)
 
-KT selected B with selective C for exploration. This six-person study preserves the approved cadence, step length, models and hand poses. The walk comparison remains in the studio. Contextual idles, both family handoffs and the three approved work actions are active in the game.
+See [the eight-phase guide](villager-animation.md) for live behaviour across all 24 villagers. The six reference characters anchor the B walk with selected C accents. Use these scenes to compare the original and approved variants.
 
 ## Review
 
@@ -13,7 +13,7 @@ Run the development server and open [/travelstudio.html](../../travelstudio.html
 - [Studio](../../studios/travel.jsx) supplies elapsed seconds, movement weight, turn and braking signals. Travel is integrated from a trapezoidal speed curve in world units. This is a walk in place with a simulated turn. It cannot verify sliding through a real corner.
 - [Gait solver](../../src/art/chibi/villagerWalk.js) owns stride and the two-link leg solution. Without a travel layer it keeps the approved behaviour. The studio sets one [travel controller](../../src/animation/travel.js) per candidate. Its support pass adjusts the temporary ankle targets and computes the required hip drop. Its final pass adds shoulder weight, gaze, follow-through, foot pitch and cane correction before grip solving. Occupied arms remain under existing rig control.
 - [Support query](../../src/physics/support.js) returns relative height in local rig units and foot pitch in radians at a forward offset. The flat and inclined planes are fixtures. For a world adapter, sample after routing and collision, transform offsets through the rig scale into the tangent frame and project surface deltas onto radial up. Include differences in lateral height and nonuniform scaling before approving stairs or cross-slopes. Keep the shared blocker list authoritative.
-- [Contact tests](../../tests/unit/travel.test.mjs) check six profiles with a reference skeleton on three grades. Run `node --test tests/unit/travel.test.mjs`. These are ankle and cane target checks, not mesh penetration tests. Current limitations include a generic ankle pivot, differences in boot thickness, the idle pose taking over for batch characters at rest and no planted pivot on turns.
+- [Contact tests](../../tests/unit/travel.test.mjs) check all 24 profiles with a reference skeleton on three grades. Run `node --test tests/unit/travel.test.mjs`. These are ankle and cane target checks, not mesh penetration tests. Current limitations include a generic ankle pivot, differences in boot thickness, the idle pose taking over for batch characters at rest and no planted pivot on turns.
 
 ## Collision experiment
 
@@ -64,18 +64,18 @@ Open `/travelstudio.html?handoff` for the [paired studio](../../studios/HandoffP
 - The studio adds 0.4 seconds of lead-in. Scrub to 2.2 or 2.7 seconds to inspect contact. Check both camera angles. One prop follows the two palms through a short shared hold. Both actors use the same clock and a common target with an offset for each hand.
 - Run `node --test tests/unit/handoff.test.mjs` for transfer direction, continuity and interruption guards. This review uses fixed actor positions and a raised seedling bed. In the game, [family contact](../../src/animation/familyContact.js) builds a shared frame from the two actual foot positions. The child stands 0.298 units across from the parent, with a 0.45 radian adjustment along the contour by the scarecrow. Cancel on conversation or leaving the stop. The live seedling settles on the local terrain. The raised box belongs to the studio. Keep [family scheduling](../../src/npc/yuiFamily.js) authoritative.
 
-## Phase 7B · uneven ground under review
+## Phase 7B · uneven ground
 
 Open `/travelstudio.html?terrain`. Compare the original walk above with the support pass below for both casts. The [rolling path](../../studios/TravelTerrain.jsx) is a controlled fixture that advances at each walker's own travel speed. The two rows follow the same centre height.
 
 [Terrain support](../../src/physics/support.js) takes a height function in world units, the rig's three scale factors and half the stance width. Sample the height under each foot and the cane independently. Estimate pitch and roll across the sole, then let the existing leg solver compensate for reach. Preserve authored stride, arm ownership and cane swing. Use `node --test tests/unit/travel.test.mjs tests/unit/terrain-contact.test.mjs` to verify grades, cross-slopes and the three real family stops.
 
-Only the handoff alignment is enabled on the farm. The rolling path is a studio exercise on smooth ground. Discontinuous stair edges and sole mesh clearance still require separate evaluation. The existing movement and blocker system remains authoritative.
+Live walkers use a sampled local slope on continuous ground. The rolling path is a studio exercise on smooth ground. Discontinuous stair edges and sole mesh clearance still require separate evaluation. The existing movement and blocker system remains authoritative.
 
-## Phase 8 · secondary motion under review
+## Phase 8 · secondary motion approved
 
 Open `/travelstudio.html?secondary` to compare both groups. The upper row keeps the existing rig response. The lower row adds [damped springs](../../src/animation/secondary.js) driven by [studio cues](../../studios/secondary.js). Both rows share speed, heading and Momo’s hop. Switch Accent between 100%, 75% and 50%. Reduced motion starts paused and scales the additional motion to a quarter.
 
 - Ren's basket moves before both grip targets are solved. Momo's cap lags on the turn and his knees bend on landing. Shizuka's sleeves follow through at different rates.
 - Tetsuo's straw hat rocks independently of his face. Sachi's kerchief tails respond to the breeze and the apron lifts outward from the waist. Ume keeps a restrained head and upper body response, with the cane still under the grip solver.
-- The studio samples six seconds at 120 Hz for repeatable scrubbing. Run `node --test tests/unit/secondary-motion.test.mjs` and review the stop, landing and breeze from both cast tabs. Live gameplay does not install these springs or enable the extra garment pivots. Before rollout, source the impulses from actual velocity changes and weather, then measure draw calls on mobile.
+- The studio samples six seconds at 120 Hz for repeatable scrubbing. Run `node --test tests/unit/secondary-motion.test.mjs` and review the stop, landing and breeze from both cast tabs. Live gameplay uses the same spring response with movement and weather inputs. Select groups 0–7 to review the full roster.

@@ -1,16 +1,9 @@
+import {cast} from './cast.js'
 // Gaze and posture accents layered over the rig's existing breathing and blink.
 // Durations are seconds, angles radians. Positive pitch looks down.
-const profiles = {
-  Ren:     { start:.6, span:2.3, yaw:-.12, pitch:.26, tilt:.05, lean:.034, nod:.0 },
-  Momo:    { start:1.2, span:1.6, yaw:.54, pitch:-.24, tilt:.18, lean:.105, nod:.07 },
-  Shizuka: { start:2.1, span:2.8, yaw:-.3, pitch:.02, tilt:-.07, lean:.028, nod:.17 },
-  Tetsuo:  { start:1.7, span:3.4, yaw:.43, pitch:-.08, tilt:.025, lean:.06, nod:.04 },
-  Sachi:   { start:.45, span:2.8, yaw:-.38, pitch:.13, tilt:-.11, lean:.048, nod:.09 },
-  Ume:     { start:1.05, span:4.1, yaw:.19, pitch:.055, tilt:.04, lean:.023, nod:.16 },
-}
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
 export function idleLayer(name,reduced=false){
-  const p=profiles[name]
+  const p=cast[name]?.idle
   if(!p)throw Error('Unknown idle profile: '+name)
   return (B,st)=>{
     if((st.act && !st.stepIdle) || st.cartGrips || st.talking || st.wave || st.move>=1)return
@@ -33,8 +26,8 @@ export function idleLayer(name,reduced=false){
 // Installed only by the lazy character loaders. Cooldowns run in walker seconds.
 // Sample once per opportunity, independently of frame rate and world placement RNG.
 export function installIdle(st,name,reduced=false,random=Math.random){
-  if(!st.contextual || !Object.hasOwn(profiles,name))return
-  const p=profiles[name]
+  if(!st.contextual || !Object.hasOwn(cast,name))return
+  const p=cast[name]?.idle
   let cooldown=0, still=0, remaining=0, previous=null, tried=false
   let pathChoice=null
   st.idleLayer=idleLayer(name,reduced)
@@ -51,9 +44,9 @@ export function installIdle(st,name,reduced=false,random=Math.random){
       name==='Momo'?(a==='look' && stage==='browse') || (a==='play' && near && !st.life?.fid):
       name==='Tetsuo'?a==='look' && daylight && stage!=='browse':
       name==='Sachi'?a==='look' && (near || stage==='browse' || daylight):
-      a==='look'
+      cast[name].beats.includes(a)
     if(previous!==a || !cue){previous=a;remaining=still=st.idleTime=0;tried=false}
-    if(!cue || busy || st.move>.05 || st.cartGrips || st.holdBale || st.wave){
+    if(!cue || busy || st.move>.05 || st.cartGrips || st.holdBale || st.familyLink || st.fishAction || st.sisterAct || st.life?.fid || st.wave){
       remaining=still=st.idleTime=0
       return
     }

@@ -1,4 +1,4 @@
-import {secondaryMotion} from '../src/animation/secondary.js'
+import {secondaryMotion,response} from '../src/animation/secondary.js'
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
 const pulse=(t,a,b,c,d)=>smooth((t-a)/(b-a))*smooth((d-t)/(d-c))
 const speed=t=>Math.max(0,Math.min(1,t/.32,(2.48-t)/.36))
@@ -39,38 +39,6 @@ export function previewMotion(name,refined){
       motion.cloth=f.cloth*k
       motion.settle=f.settle*k
     },
-    body(B){
-      B.chest.rotation.x+=motion.settle*.19
-      B.head.rotation.x-=motion.settle*.10
-      B.head.rotation.z-=motion.roll*.105
-      B.chest.rotation.z+=motion.roll*.074
-      if(name==='Momo'){
-        const compress=Math.max(0,motion.settle)
-        B.root.position.y-=.013*compress
-        for(const side of ['L','R']){
-          B['th'+side].rotation.x-=.38*compress
-          B['sh'+side+'n'].rotation.x+=.76*compress
-          B['ft'+side].rotation.x-=.38*compress
-          B['up'+side].rotation.z+=(side==='L'?-1:1)*.44*compress
-        }
-      }
-    },
-    basket(item,y){
-      item.rotation.x=.17*motion.pitch
-      item.rotation.z=.1*motion.roll
-      item.position.y=y-.009*motion.settle
-    },
-    dress(r){
-      const {pitch,roll,cloth}=motion
-      if(r.hair){r.hair.rotation.x+=.033*pitch;r.hair.rotation.z+=.038*roll}
-      if(r.hat)r.hat.rotation.set(-.23+.13*pitch,0,-.035+.10*roll)
-      if(r.cap)r.cap.rotation.set(.13*pitch,0,.14*roll)
-      if(r.knot)r.knot.rotation.set(.69*cloth,.34+.51*roll,.22*pitch)
-      if(r.apron)r.apron.rotation.set(-.105*Math.abs(cloth),0,.008*roll)
-      if(name==='Shizuka'){
-        if(r.leftSleeve)r.leftSleeve.rotation.x=.26*cloth-.09*pitch
-        if(r.rightSleeve)r.rightSleeve.rotation.x=.21*cloth+.09*pitch
-      }
-    },
+    ...response(name,motion),
   }
 }

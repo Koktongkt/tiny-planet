@@ -126,11 +126,12 @@ const fieldCrop = hairShell(fieldShape,[
   [.95,1.48,-.020,.023,.009],[-1.82,-1.46,-.041,.013,.009],[1.49,1.81,-.040,.009,.008]])
 function FieldHair(props){return <TetsuoHair {...props} field/>}
 function TetsuoHair({ set, secondary, field=false }) {
+  const Hat=secondary?Merge:React.Fragment
   return <group ref={set('hair')}><Merge>
     <HairShell geometry={field?fieldCrop:crop}/>
     <group position-y={field?.005:0}>{cropLocks.map((geo,i)=><Piece key={i} geo={geo} color="#48352b" outline={false}/>)}
     </group><Ears skin="#dfa675"/>
-    <group ref={secondary?set('hat'):undefined} rotation={[-.23,0,-.035]} position={[0,.004,-.006]}>
+    <group ref={secondary?set('hat'):undefined} rotation={[-.23,0,-.035]} position={[0,.004,-.006]}><Hat>
       <Piece geo={brim} color={straw}/><Piece geo={crown} color={straw}/>
       {stitches.map((geo,i)=><Piece key={i} geo={geo} color="#bb8e51" outline={false}/>)}
       <Piece geo={ribbon} color="#53673e" outline={false}/>
@@ -141,7 +142,7 @@ function TetsuoHair({ set, secondary, field=false }) {
         <Piece geo={mapleLeaf} color="#728449" outline={false}/>
         <Piece geo={leafStem} color="#b1a067" outline={false}/></>}
       </group>
-    </group>
+    </Hat></group>
     <Piece color="#dfa377" position={[0,field?-.029:-.026,.0573]} scale={[.0052,.004,.0057]} outline={false}/>
   </Merge></group>
 }

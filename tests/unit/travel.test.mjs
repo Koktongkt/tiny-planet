@@ -1,3 +1,4 @@
+import {cast} from '../../src/animation/cast.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {travelController} from '../../src/animation/travel.js'
@@ -5,7 +6,7 @@ import {planeSupport} from '../../src/physics/support.js'
 import {makeWalk,walkProfile} from '../../src/art/chibi/villagerWalk.js'
 import {Bone} from 'three'
 
-for(const name of ['Ren','Shizuka','Ume','Tetsuo','Sachi','Momo'])test(name+' walking on grades and settling',()=>{
+for(const name of Object.keys(cast))test(name+' walking on grades and settling',()=>{
   const gait=makeWalk({hipY:.135,knY:.082,anY:.034},walkProfile(name,name==='Ren'?.5:1),1)
   const B=Object.fromEntries('root hips thL thR shLn shRn ftL ftR chest head upL upR'.split(' ').map(key=>[key,new Bone()]))
   for(const grade of [-.15,0,.15]){

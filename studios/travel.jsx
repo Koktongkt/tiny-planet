@@ -12,8 +12,8 @@ import { batches } from '../src/art/chibi/batches.js'
 import { CAST_SCALE } from '../src/art/chibi/castScale.js'
 import Pilot from './Pilot.jsx'
 import BatchMember from '../src/art/chibi/BatchMember.jsx'
-import { ChibiMomo } from '../src/art/chibi/ChibiMomo.jsx'
-import { Tetsuo,Sachi } from '../src/art/chibi/ChibiFarmers.jsx'
+import {models,scales} from './castModels.js'
+import {cast as profiles} from '../src/animation/cast.js'
 import { travelController } from '../src/animation/travel.js'
 import { greetingPose, seatPose, sitWeight } from '../src/animation/actions.js'
 import { idleLayer } from '../src/animation/idle.js'
@@ -32,8 +32,13 @@ const idle=!work && !actions && params.has('idle')
 const manual=params.has('manual')
 const ui=id=>document.getElementById(id)
 const farm=params.has('farm')
-const cast=terrain?(farm?['Tetsuo','Sachi','Shizuka']:['Ren','Momo','Ume']):paired?['Sachi & Yui','Tetsuo & Yui']:work?['Tetsuo','Sachi','Shizuka']:actions?(farm?['Ren','Momo','Tetsuo']:['Shizuka','Sachi','Ume']):farm?['Tetsuo','Sachi','Ume']:['Ren','Momo','Shizuka']
-const models={Momo:ChibiMomo,Tetsuo,Sachi}
+const groups=[
+  ['Ren','Momo','Shizuka'],['Tetsuo','Sachi','Ume'],['Mina','Sota','Jiro'],
+  ['Aiko','Kenta','Natsu'],['Yui','Hana','Oharu'],['Gonta','Genji','Suzu'],
+  ['Kiko','Daikichi','Tanabe'],['Hoshino','Fuku','Ishi'],
+]
+const groupIndex=Number(params.get('group')??(farm?1:0))
+const cast=secondary?(groups[groupIndex]||groups[0]):terrain?(farm?['Tetsuo','Sachi','Shizuka']:['Ren','Momo','Ume']):paired?['Sachi & Yui','Tetsuo & Yui']:work?['Tetsuo','Sachi','Shizuka']:actions?(farm?['Ren','Momo','Tetsuo']:['Shizuka','Sachi','Ume']):farm?['Tetsuo','Sachi','Ume']:['Ren','Momo','Shizuka']
 const flat=planeSupport(), hill=planeSupport(.15)
 let time=0
 let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -56,9 +61,10 @@ if(manual){
   if(work||paired||secondary){
     const accent=ui('accent')
     accent.hidden=false
+    if(secondary)accent.textContent='Profile 100%'
     accent.onclick=()=>{
       strength=strength===.5?1:strength-.25
-      accent.textContent=`Accent ${strength*100}%`
+      accent.textContent=(secondary?'Profile ':'Accent ')+strength*100+'%'
     }
     if(!secondary)ui('first').textContent=paired?'Front':'Three-quarter'
     if(!secondary)ui('second').textContent=paired?'Angle':'Side'
@@ -77,6 +83,14 @@ if(manual){
   for(const [id,value] of [['first',false],['second',true]]){
     ui(id).setAttribute('aria-pressed',String(value===farm))
     ui(id).onclick=()=>{location.search=(value?'?farm':'?cast')+(secondary?'&secondary':terrain?'&terrain':paired?'&handoff':work?'&work':actions?'&actions':idle?'&idle':'')}
+  }
+  if(secondary){
+    const picker=ui('roster')
+    picker.hidden=false
+    groups.forEach((names,i)=>picker.add(new Option(names.join(' · '),String(i))))
+    picker.value=String(groupIndex)
+    picker.onchange=()=>{location.search='?secondary&group='+picker.value}
+    ui('first').hidden=ui('second').hidden=true
   }
   ui('mode').textContent=idle?'Show walks':'Show idles'
   ui('mode').onclick=()=>{location.search=(farm?'?farm':'?cast')+(idle?'':'&idle')}
@@ -128,7 +142,7 @@ function Walker({name,x,refined}){
   },[name,refined,st])
   useFrame(()=>{
     const t=time
-    if(secondary)return preview.sample(st,group.current,t,strength)
+    if(secondary)return preview.sample(st,group.current,t,strength*profiles[name].strength)
     if(terrain){
       st.t=t
       group.current.rotation.y=1.29
@@ -192,7 +206,7 @@ function Walker({name,x,refined}){
       <mesh position={[0,.9,0]}><boxGeometry args={[.31,.2,.135]}/><meshBasicMaterial color="#b98255"/></mesh>
       {[-.117,.117].map(x=><mesh key={x} position={[x,.4,0]}><boxGeometry args={[.034,.8,.06]}/><meshBasicMaterial color="#865937"/></mesh>)}
     </group>}
-    {Model?<BatchMember member={member} st={st}><Model st={st} scale={{Sachi:1.1,Tetsuo:1.05,Momo:CAST_SCALE.momo}[name]} res={name==='Momo'?44:52}/></BatchMember>:<Pilot name={name} st={st}/>}
+    {Model?<BatchMember member={member} st={st}><Model st={st} scale={scales[name]??CAST_SCALE[name.toLowerCase()]} res={name==='Momo'?44:52}/></BatchMember>:<Pilot name={name} st={st}/>}
   </group>
 }
 function Scene(){

@@ -693,3 +693,5 @@ These are level-ground foot targets with a correction to the support surface. Th
 ## Shared villager animation
 
 See the [six-villager comparison](travel-study.md) for the B direction with selected terrain contact from C. KT approved the six idle accents for occasional in-game use. Phase 5 greetings and fitted seating are approved in the studio. Ume always keeps her closed smiling eyes. Phase 6 digging, planting and tea pouring are approved and active. Both Phase 7 family exchanges are approved at full strength. Phase 7B covers terrain contact. Phase 8 previews secondary motion and physical reactions.
+
+See [Villager animation in eight phases](villager-animation.md) for the current motion profiles, live integration and review checklist.
