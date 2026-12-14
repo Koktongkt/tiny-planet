@@ -183,7 +183,7 @@ function Fan({st}) {
   useFrame(()=>{
     if(!ref.current)return
     ref.current.visible=st.act!=='teaPour'
-    const peek=st.act==='teaLaugh' ? pulse(st.teaTime||0,0,.6,1.95,2.60) : 0
+    const peek=st.act==='teaLaugh' ? pulse(teaPoseTime(st),0,.6,1.95,2.60) : 0
     ref.current.rotation.set(1.2,-.20,.13)
     if(peek>0){
       if(!chest.current){
@@ -218,7 +218,7 @@ function Teapot({st}){
     flow.current.visible=false
     if(!pot.visible)return
     if(!root.current){let j=pot.parent;while(j && j.name!=='root')j=j.parent;root.current=j}
-    const t=st.teaTime||0, tip=pulse(t,1.0,1.7,2.9,3.6)
+    const t=teaPoseTime(st), tip=pulse(t,1.0,1.7,2.9,3.6)
     if(root.current){
       pot.parent.getWorldQuaternion(potParent).invert()
       root.current.getWorldQuaternion(potQ).multiply(new THREE.Quaternion().setFromEuler(potEuler.set(.95*tip,Math.PI/2-.25,0,'XYZ'))).premultiply(potParent)
@@ -248,8 +248,12 @@ function Teapot({st}){
 function pulse(t,a,b,c,d){
   return THREE.MathUtils.smoothstep(t,a,b)*(1-THREE.MathUtils.smoothstep(t,c,d))
 }
-function hostPose(action,B,mix,st,time){
+function teaPoseTime(st){
   const t=st.teaTime||0
+  return st.sampleWork?.(st.act,t)??t
+}
+function hostPose(action,B,mix,st,time){
+  const t=teaPoseTime(st)
   if(action==='teaWelcome'){
     // "Irasshai!": the free right hand rises beside her face, palm out, and waves from the wrist (the fan stays folded at
     // the obi in the left), then a polite bow with both hands meeting in front of her thighs.
@@ -286,7 +290,7 @@ export const SHIZUKA={name:'Shizuka',age:'adult',body,hair:{style:'chibi',c:hair
   ext:{Face,Hair,Sleeve,Coat:Collar,HipCloth:Robe,Boot:Sandal,HandL:Fan,HandR:Teapot,act:hostPose,
     life(bones,st){
       if(st.act==='teaPour'){
-        const gather=pulse(st.teaTime||0,0,.65,3.45,4.35)*(st.actW||0)
+        const gather=pulse(teaPoseTime(st),0,.65,3.45,4.35)*(st.actW||0)
         if(gather>0){
           // Reach for the forward edge of the moving pouring sleeve.
           bones.upR.localToWorld(sleeveTarget.set(-.012,-.073,.024))

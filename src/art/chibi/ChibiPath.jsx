@@ -535,7 +535,11 @@ function dress(root, c, id) {
         add('sh' + k + 'n', [
           [
             loft([
-              [0, 0.05, 0, 0.026, 0.027],
+              // Round off at the knee so shin rotation cannot swing a flat rim above the thigh.
+              [0, 0.027, 0, 0.002, 0.002],
+              [0, 0.022, 0, 0.015, 0.015],
+              [0, 0.014, 0, 0.023, 0.023],
+              [0, 0.007, 0, 0.027, 0.027],
               [0, 0, 0, 0.028, 0.028],
               [p.x, p.y + 0.006, p.z, 0.028, 0.027],
               [p.x, p.y - 0.002, p.z, 0.025, 0.026],

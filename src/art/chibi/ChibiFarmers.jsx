@@ -125,12 +125,13 @@ const fieldCrop = hairShell(fieldShape,[
   [.12,.66,.020,.018,.012,.009],[.53,1.01,.016,.017,.009,.005],
   [.95,1.48,-.020,.023,.009],[-1.82,-1.46,-.041,.013,.009],[1.49,1.81,-.040,.009,.008]])
 function FieldHair(props){return <TetsuoHair {...props} field/>}
-function TetsuoHair({ set, field=false }) {
+function TetsuoHair({ set, secondary, field=false }) {
+  const Hat=secondary?Merge:React.Fragment
   return <group ref={set('hair')}><Merge>
     <HairShell geometry={field?fieldCrop:crop}/>
     <group position-y={field?.005:0}>{cropLocks.map((geo,i)=><Piece key={i} geo={geo} color="#48352b" outline={false}/>)}
     </group><Ears skin="#dfa675"/>
-    <group rotation={[-.23,0,-.035]} position={[0,.004,-.006]}>
+    <group ref={secondary?set('hat'):undefined} rotation={[-.23,0,-.035]} position={[0,.004,-.006]}><Hat>
       <Piece geo={brim} color={straw}/><Piece geo={crown} color={straw}/>
       {stitches.map((geo,i)=><Piece key={i} geo={geo} color="#bb8e51" outline={false}/>)}
       <Piece geo={ribbon} color="#53673e" outline={false}/>
@@ -141,7 +142,7 @@ function TetsuoHair({ set, field=false }) {
         <Piece geo={mapleLeaf} color="#728449" outline={false}/>
         <Piece geo={leafStem} color="#b1a067" outline={false}/></>}
       </group>
-    </group>
+    </Hat></group>
     <Piece color="#dfa377" position={[0,field?-.029:-.026,.0573]} scale={[.0052,.004,.0057]} outline={false}/>
   </Merge></group>
 }
@@ -195,7 +196,7 @@ const scarfPleats=[-1,1].flatMap(side=>[0,1].map(lane=>{
   return sweptLock(points,.0014,.0010)
 }))
 const knotTail=sweptLock([[0,0,0],[.008,.003,0],[.017,0,-.004],[.023,-.006,-.006]],.006,.0035)
-function SachiHair({ set }) {
+function SachiHair({ set,secondary }) {
   return <group ref={set('hair')} scale={[.958,1,1]}><Merge><Ears skin="#f2c6a1" spread={.0565}/></Merge>
     <group name="sachi-hair-and-kerchief"><mesh geometry={kerchief} material={scarfInk}/><Merge><HairShell geometry={parted}/>
     <Piece geo={sweepLeft} color="#49352a" outline={false}/>
@@ -210,7 +211,7 @@ function SachiHair({ set }) {
     <Piece geo={innerFold} color="#cd933c" outline={false}/>
     <Piece geo={foldedEdge} color="#f4c164" outline={false}/>
     <Piece geo={hemInk} color="#795133" outline={false}/>
-    <group position={[.045,-.023,-.064]} rotation={[0,.34,0]} scale={[1.13,1.25,1.2]}>
+    <group ref={secondary?set('knot'):undefined} position={[.045,-.023,-.064]} rotation={[0,.34,0]} scale={[1.13,1.25,1.2]}>
       <Piece color={mustard} scale={[.009,.007,.007]} outline={false}/>
       <Piece geo={knotTail} color="#e7a842" outline={false}/>
       <Piece geo={knotTail} rotation={[.6,-1.3,-.6]} color="#eeb14a" outline={false}/>
@@ -331,11 +332,11 @@ function BlouseStraps() {
     {suspenders.map((geo,i)=><Piece key={i} geo={geo} color="#815536" position={[0,0,.002]} outline={false}/>)}
   </group>
 }
-function Apron({hipsY, colors={}, shell=skirtShell, panel=apron, folds=pleatShadows}) {
+function Apron({hipsY, secondarySet, colors={}, shell=skirtShell, panel=apron, folds=pleatShadows}) {
   return <group position={[0,-hipsY,0]}>
     <Piece geo={shell} color={colors.dress ?? '#714d36'}/>
     {folds.map((geo,i)=><Piece key={i} geo={geo} color={colors.pleat ?? '#674831'} outline={false}/>)}
-    <Piece geo={panel} color={colors.apron ?? '#ab724b'}/>
+    <group ref={secondarySet?.('apron')} position-y={waist}><Piece position-y={-waist} geo={panel} color={colors.apron ?? '#ab724b'}/></group>
     <Piece geo={belt} color={colors.belt ?? '#915e3d'} scale={[1,1,.96]}/>
     <group position={[0,waist+.004,-(waistR+.015)]}>
       {[-1,1].map(side=><Piece key={side} color={colors.loop ?? '#a66d46'} position={[side*.010,0,0]}
@@ -494,7 +495,7 @@ function farmerPose(sachi){
   const lead=sachi?'L':'R', other=sachi?'R':'L', out=k=>k==='R'?1:-1
   const face=(st,gx,gy,squint=0,mood='happy')=>{st.farmFace={gx,gy,squint,mood}}
   return (act,B,mix,st)=>{
-    const t=st.farmTime||0
+    const t=st.sampleWork?.(act,st.farmTime||0)??(st.farmTime||0)
     if(act==='offerSeedling' || act==='takeStraw'){
       const time=st.familyTime||0
       const reach=ease(time,0,.9)*(1-ease(time,2.7,4))

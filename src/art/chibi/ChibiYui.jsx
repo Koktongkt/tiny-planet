@@ -187,8 +187,8 @@ ink.uniforms.uT.value *= .36
 const fringeInk=ink.clone()
 fringeInk.vertexShader=fringeInk.vertexShader.replace('n*uT*sil','n*uT*(1.-smoothstep(.021,.034,position.y))*sil')
 const bow = batch(ribbons)
-function Hair({set}) {
-  return <group ref={set('hair')} scale={[faceWidth,1,1]}><mesh geometry={hair} material={brown}/><mesh geometry={hair} material={ink}/><mesh name="yui-fringe" geometry={fringe} material={fringeMat}/><mesh geometry={fringe} material={fringeInk}/><Ears/><primitive object={bow.clone()}/></group>
+function Hair({set,secondary}) {
+  return <group ref={set('hair')} scale={[faceWidth,1,1]}><mesh geometry={hair} material={brown}/><mesh geometry={hair} material={ink}/><mesh name="yui-fringe" geometry={fringe} material={fringeMat}/><mesh geometry={fringe} material={fringeInk}/><Ears/><group ref={secondary?set('plaits'):undefined} position={[0,-.096,.009]}><primitive object={bow.clone()} position={[0,.096,-.009]}/></group></group>
 }
 const cfg = {name:'Yui', age:'kid', body, walk:{...NATSU.walk,idle:undefined}, hair:{style:'chibi',c:chestnut},
   outfit:{...NATSU.outfit, skin, top:green, bottom:green, shoe:'#ad5037'},

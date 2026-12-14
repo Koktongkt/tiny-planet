@@ -31,9 +31,11 @@ export function YuiGround({st}){
       ring.current.scale.setScalar(.010+.055*phase)
       ring.current.material.opacity=.52*Math.sin(Math.PI*phase)
     }
-    sprout.current.visible=st.act==='yuiSeed' && st.familyTime>=3.9
+    if(st.familyProp&&!st.familyLink)st.familyProp.visible=false
+    sprout.current.visible=!st.familyLink&&st.act==='yuiSeed' && st.familyTime>=3.9
   })
   return <>
+    {st.contextual&&<group ref={g=>{st.familyProp=g}} visible={false}><FamilyProps/></group>}
     <mesh ref={ring} visible={false} position={[.018,-.006,.16]} rotation={[-Math.PI/2,0,0]}>
       <ringGeometry args={[.91,1,36]}/><meshBasicMaterial color="#d9efdc" transparent depthWrite={false} side={THREE.DoubleSide}/>
     </mesh>

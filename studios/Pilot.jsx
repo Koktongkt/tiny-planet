@@ -1,3 +1,6 @@
+import {liveMotion} from '../src/animation/live.js'
+import { installIdle } from '../src/animation/idle.js'
+import { installWork } from '../src/animation/work.js'
 import { approvedInk, lineSteps } from '../src/art/chibi/outlineStudy.js'
 import { Sphere, Vector3 } from 'three'
 import { applySurface, finishEyes } from '../src/art/chibi/surface.js'
@@ -55,6 +58,7 @@ export function PilotModel({ name, walker, options, update, controls, surface=1,
         ...fitCfg.ext,
         life(B, st, ...args) {
           if (walker && st.act && st.actW > .01 && name === 'Shizuka') {
+            if(st.act==='teaIdle')st.idleLayer?.(B,st)
             selected.ext.life?.(B, st, ...args)
             return
           }
@@ -66,6 +70,9 @@ export function PilotModel({ name, walker, options, update, controls, surface=1,
             st.tipY = st.tipZ = 0
             if (name === 'Ume') { B.root.position.y = 0; B.root.rotation.x = 0 }
           }
+          st.idleLayer?.(B,st)
+          st.motionDriver?.pose(B,S,st)
+          st.actionPose?.(B, S)
           const pose = grips[st.grip]?.pose ?? selected.ext.life
           pose?.(B, st, ...args)
         },
@@ -90,6 +97,14 @@ export function PilotModel({ name, walker, options, update, controls, surface=1,
     st.style = approvedWalk[name]
     st.grip = approvedTailoring[name].grip
   }
+  const motionDriver=useMemo(()=>st.contextual?liveMotion(name,window.matchMedia('(prefers-reduced-motion: reduce)').matches):null,[st,name])
+  if(motionDriver){
+    st.motionDriver=motionDriver
+    st.secondary=motionDriver.secondary
+    st.travelLayer=motionDriver.travel
+  }
+  useLayoutEffect(()=>installIdle(st,name,window.matchMedia('(prefers-reduced-motion: reduce)').matches),[st,name])
+  useLayoutEffect(()=>installWork(st,name,window.matchMedia('(prefers-reduced-motion: reduce)').matches),[st,name])
   useLayoutEffect(() => {
     if (walker) walker.pilot = cfg.walks[approvedWalk[name]]
     const g = ref.current

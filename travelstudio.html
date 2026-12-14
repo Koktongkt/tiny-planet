@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiny Planet · Motion review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5efdf;color:#29493c;font:15px system-ui}
+article{width:min(96vw,100vh,960px);margin:auto;text-align:center}
+header,footer,nav{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}
+header{margin:1.5vh 0;justify-content:space-between}h1{font:600 clamp(21px,4vw,30px) Georgia;margin:0}
+select,button{font:inherit;color:inherit;border:1px solid #b6c7b8;padding:8px 12px;border-radius:12px;background:#fffaf0}
+button{cursor:pointer}button[aria-pressed=true],#play{background:#285a49;color:white}
+section{position:relative;background:linear-gradient(#fffcf4 50%,#e9f3e8 50%);border-radius:16px;margin:12px 0}
+main{width:100%;aspect-ratio:960/728}
+aside{display:flex;font-weight:600;padding-top:10px}aside span{flex:1}
+b{position:absolute;left:2%;top:9%;font-size:clamp(10px,2vw,15px);color:#926438}
+b:last-child{top:54%;color:#28734e}
+input{width:100%;accent-color:#28624f;margin:8px 0 15px}output{font-weight:600}
+</style>
+<article>
+<header><h1>Tiny Planet · Motion</h1><output id="stage">Turn and settle</output></header>
+<nav><select id="roster" aria-label="Villager group" hidden></select><button id="first">Ren &amp; friends</button><button id="second">Farmers &amp; Ume</button><button id="mode">Show idles</button><button id="actions">Phase 5</button><button id="work">Phase 6</button><button id="handoff">Phase 7</button><button id="terrain">Phase 7B</button><button id="secondary">Phase 8</button></nav>
+<section><aside id="names"></aside><main></main><b>Current</b><b>Revised</b></section>
+<input type="range" id="seek" min="0" max="5.999" step=".001" value="0" aria-label="Time in seconds">
+<footer><button id="play">Pause</button><button id="speed" value="1" aria-label="Change playback speed">1x speed</button>
+<button id="accent" hidden>Accent 100%</button><button id="level">Turn</button><button id="hill">Incline</button></footer>
+</article>
+<script type="module" src="/studios/travel.jsx"></script></html>

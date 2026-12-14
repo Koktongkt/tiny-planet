@@ -1,3 +1,7 @@
+import {liveMotion} from '../../animation/live.js'
+import {installFamily} from '../../animation/familyContact.js'
+import { installIdle } from '../../animation/idle.js'
+import { installWork } from '../../animation/work.js'
 import { portraitScale, portraitFits, thirdCuts, thirdBody, thirdHands } from './third.js'
 import { batchFittings } from './firstFittings.js'
 import React, { useLayoutEffect, useMemo, useRef } from 'react'
@@ -35,6 +39,15 @@ export default function BatchMember({ member, st, touch, children, bare=false, p
     const fitBody = third ? thirdBody : second ? secondBody : refine ? firstBody : fitArms
     return {occupied,refine,second,third,study,cap,fit:body=>fitBody(name,body)}
   },[name,occupied,refine,second,third,study,cap])
+  const motionDriver=useMemo(()=>st.contextual?liveMotion(name,window.matchMedia('(prefers-reduced-motion: reduce)').matches):null,[st,name])
+  if(motionDriver){
+    st.motionDriver=motionDriver
+    st.secondary=motionDriver.secondary
+    st.travelLayer=motionDriver.travel
+  }
+  useLayoutEffect(()=>installIdle(st,name,window.matchMedia('(prefers-reduced-motion: reduce)').matches),[st,name])
+  useLayoutEffect(()=>installWork(st,name,window.matchMedia('(prefers-reduced-motion: reduce)').matches),[st,name])
+  useLayoutEffect(()=>installFamily(st,name,window.matchMedia("(prefers-reduced-motion: reduce)").matches),[st,name])
   useLayoutEffect(() => {
     const group = root.current
     let model

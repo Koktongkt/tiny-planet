@@ -679,7 +679,7 @@ function Walker({ w, i }) {
   const member = roster && roster.get(w.key || w.cfg.name)
   const pilot = pilotNames && pilotNames[w.cfg.name]
   useEffect(()=>{w.loadMill?.()},[w])
-  const ready = useIdleSlot(i, `villager-${i}`), ref = useRef(), st = useMemo(() => ({ cullBody: !!pilotNames, phase: w.key==='genji'?0:rnd()*6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
+  const ready = useIdleSlot(i, `villager-${i}`), ref = useRef(), st = useMemo(() => ({ contextual:true, cullBody: !!pilotNames, phase: w.key==='genji'?0:rnd()*6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
   const camera = useThree(s => s.camera)
   const L = useMemo(() => ({ clk: 0, pc: 0, cur: null, curF: new THREE.Vector3(), face: new THREE.Vector3() }), [])
   const npc = useMemo(() => { const c = { key: w.key || w.cfg.name, w, obj: null, st, ready: false, h: member ? member[2] : pilot ? ({Ren:.589,Mina:.530,Sota:.448,Jiro:.568,Shizuka:.623,Ume:.483})[pilot] : w.key==='genji'?.58:w.loadMill?.45:chibiBaker(w) ? 0.446 /* her head top in the game */ : chibiScholar(w) ? 0.425 * HOSHINO_SCALE /* his head top at scale 1 (studio cast: 0.98x hers) */ : chibiCook(w) ? 0.55 : 0.4 * (w.cfg.body?.H ?? 1) * (chibiGrandma(w) ? 1.2 : 1) }; NPCS.push(c); return c }, [])
@@ -732,7 +732,7 @@ function Walker({ w, i }) {
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.rate = 1
     } else if (w.mode === 'path') {
       const pz = w.pause, inPause = pz && ((t + i * 7.1) % pz.every) < pz.len
-      const spd = talking || inPause || greetHold ? 0 : (w.speeds?.[per] ?? 1); L.clk += dt * spd * (L.pilotRate ?? 1); if (inPause) act = pz.act
+      const spd = talking || inPause || greetHold ? 0 : (w.speeds?.[per] ?? 1); L.clk += dt * spd * (L.pilotRate ?? 1); if (st.pathPause) act=st.pathPause(inPause,pz?.act); else if (inPause) act = pz.act
       const a = w.t0 + L.clk * w.sp; n = pathDir(a).normalize(); const n2 = pathDir(a + 0.01 * Math.sign(w.sp)).normalize()
       // Match the chosen speed to the current path tangent, including bends.
       if (st.pilot) L.pilotRate = st.pilot.speed * .01 / Math.max(.00001, n2.distanceTo(n)*R*Math.abs(w.sp))
@@ -917,11 +917,13 @@ function Walker({ w, i }) {
     if (dogHold && !talking && act !== 'sit') { mv = 0; L.face.copy(PD.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 4)); fwd.copy(L.curF) } }
     if (talking && P.n && act !== 'sit') { mv = 0; if (act !== 'sit') act = 'chat'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } }
     // Only chat after arrival. Seated breaks, hands-on work and player dialogue take priority.
+    let socialBusy=false
     npc.availableForChat=ready && !OLD_WORLD && !talking && !greetHold && !(L.greetT>0) &&
       travelled<.0001 && n.dot(SQ)>Math.cos(4/R) && ['look','chat','sell','tout','greet'].includes(act)
     if(npc.availableForChat && t%22<9){
       const partner=marketPartner(npc,NPCS,(.62/R)**2)
       if(partner){
+        socialBusy=true
         fwd.copy(partner.n).projectOnPlane(n).normalize()
         act=(Math.floor(t/2)%2===Number(npc.key<partner.key))?'chat':'look'
         if(npc.key==='postman' && L.lastMarketBow!==Math.floor(t/22)){
@@ -970,12 +972,10 @@ function Walker({ w, i }) {
       }else L.fishCounter=null
     }
     if(w.familyChild){
-      const cue=familyAction(npc,npc.childStop,L.family,NPCS,t,dt,talking)
+      const cue=familyAction(npc,npc.childStop,L.family,NPCS,t,dt,talking||travelled>=.0001||greetHold)
       if(cue && travelled<.0001){
-        act=cue.act;st.familyTime=cue.time;st.familyPalm=npc.childStop.parent.st.familyPalm
-        const soil=cue.act==='yuiSeed' && cue.time>2.1 && cue.time<4.7
-        const target=soil?npc.childStop.parent.farmStop.at:npc.childStop.parent.n
-        fwd.copy(L.curF.lerp(L.face.copy(target).projectOnPlane(n).normalize(),Math.min(1,dt*6)))
+        act=cue.act;st.familyTime=cue.time;st.familyPalm=null
+        fwd.copy(L.curF.lerp(L.face.copy(npc.childStop.childFace).projectOnPlane(n).normalize(),Math.min(1,dt*6)))
       }
       if(act==='sit'){
         const both=NPCS.filter(p=>p.w.farm && p.st.act==='sit').length===2
@@ -986,10 +986,10 @@ function Walker({ w, i }) {
     if(w.farm){
       npc.farmHeading=(npc.farmHeading??new THREE.Vector3()).copy(fwd)
       const cue=npc.familyCue
-      if(cue && t-cue.at<.3 && !talking && travelled<.0001 && ['pullSeedlings','repairScarecrow'].includes(act)){
+      if(cue && cue.work===npc.farmStop && t-cue.at<.3 && !talking && travelled<.0001 && ['pullSeedlings','repairScarecrow'].includes(act)){
         act=cue.kind==='yuiSeed'?'offerSeedling':'takeStraw'
         st.familyTime=cue.time
-        const target=act==='takeStraw' && cue.time>2.6?npc.farmStop.at:cue.to
+        const target=cue.to
         fwd.copy(L.curF.lerp(L.face.copy(target).projectOnPlane(n).normalize(),Math.min(1,dt*6)))
       }
     }
@@ -1031,6 +1031,11 @@ function Walker({ w, i }) {
     } else {
       mv=Math.min(1,travelled/(Math.max(.001,dt)*.28))
       st.move += (mv - st.move) * Math.min(1, dt * 6); st.phase += dt * (NEWCHAR ? (chibiScholar(w) ? 9.4 /* ChibiHoshino walk.rate: brisk short steps */ : chibiToddler(w) ? 12 /* ChibiMomo walk.rate: quick toddler steps */ : chibiBasket(w) ? 11 /* ChibiHana walk.rate */ : chibiCook(w) ? 7.1 /* ChibiDaikichi walk.rate */ : chibiPostman(w) ? 10 /* ChibiTanabe walk.rate */ : w.cfg.walk?.rate ?? RATE[w.cfg.age] ?? 8) : w.cfg.kid ? 11 : w.cfg.elder ? 6.5 : 8.5) * st.move * (w.mode === 'path' ? Math.max(0.7, Math.min(1.15, st.rate ?? 1)) : 1)
+    }
+    st.motionDriver?.step(st,dt,n,fwd,full,!!(w.deck||w.dock||bench||bankLift||bridgeLift(n)||nearKeeper(n)),talking,socialBusy,WEATHER.kind)
+    if(st.stepIdle){
+      const near=!HOME.inside && !HOME.alt && P.n && n.distanceToSquared(P.n)<(.95/R)**2
+      st.stepIdle(dt,!ready || !full || talking || socialBusy || greetHold || L.greetT>0 || travelled>.0001,near || (w.teaHost && L.teaHost?.guestSeated),npc.stage,per==='day'||per==='morning')
     }
     const g = ref.current; g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, fwd), n, fwd))
     if(w.farm || w.familyChild)L.bankLift=THREE.MathUtils.damp(L.bankLift||0,bankLift,10,dt)

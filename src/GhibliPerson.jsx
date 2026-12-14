@@ -847,7 +847,11 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     }
     // Let work, seated poses and hand targets retain authority over the shared walk.
     if (st.batch && st.move > .001 && !st.act && !st.cartGrips) st.pilot?.pose(B, st, st.batch.hands?.() ?? st.batch.occupied)
+    if (st.batch) st.idleLayer?.(B,st)
+    st.workPose?.(B,st) // after the body action, before hand targets and prop alignment
     if (cfg.ext?.life) cfg.ext.life(B, st, dt, t, R_, prev.current, state) // chibi her: procedural life layer (lazy chunk)
+    if(st.batch)st.motionDriver?.pose(B,S,st)
+    if(st.batch)st.actionPose?.(B,S)
     if (st.seatSurface != null && ['sit', 'read', 'perch', 'ride_sit'].includes(st.act)) {
       const contactY = S.hipY - S.lr[0]
       const seatedY = st.seatSurface / (S.H * scale) - contactY
@@ -860,6 +864,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     if (R_.cowlick) R_.cowlick.rotation.z = 0.3 + hairX * 1.4
     if (R_.scarf) { R_.scarf.rotation.x = spring(sp.scarf, -0.7 * m - bobVel * 6 + Math.sin(t * 6) * 0.08 * m, 16, 3, dt); R_.scarf.rotation.z = spring(sp.scarfZ, (st.turn || 0) * 0.5 + s * 0.2 * m, 14, 3, dt) }
     if (R_.bag) { R_.bag.rotation.x = spring(sp.bag, 0.2 * m - bobVel * 5, 18, 3, dt); R_.bag.rotation.z = spring(sp.bagZ, -s * 0.35 * m, 15, 2.5, dt) }
+    st.secondary?.dress(R_)
     if (cfg.ext?.post) cfg.ext.post(R_, st, dt, t)
     if (st.cartGrips) holdCartGrips(B,S,st.cartGrips)
     prev.current.blinkT -= dt; const bl = prev.current.blinkT < 0.12 ? 0.12 : 1; if (prev.current.blinkT < 0) prev.current.blinkT = 2.5 + Math.random() * 2.5
@@ -876,7 +881,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     <group ref={set('shadow')}><mesh geometry={SHADOW.geo} material={SHADOW.mat} scale={[0.15 * (cfg.body.girth ?? 1), 1, 0.12]} position={[0, 0, 0.006]} renderOrder={1} /></group>
     {['L', 'R'].map(k => { const sd = k === 'L' ? -1 : 1; return <React.Fragment key={k}>
       {o.sleeve !== 'none' && createPortal(<group ref={lod(2)} rotation={[0, 0, sd * S.armA]}>
-        {X.Sleeve ? <group position={[0, -0.006, 0]} scale={(cfg.body.girth ?? 1) * 0.15 + 0.85}><X.Sleeve side={k} trim={o.kimonoTrim} /></group> : sleeveGeo ? <M geo={sleeveGeo} mat={cel(sleeveC)} position={[0, -0.006, 0]} scale={(cfg.body.girth ?? 1) * 0.15 + 0.85} />
+        {X.Sleeve ? <group ref={st.secondary?set(k==='L'?'leftSleeve':'rightSleeve'):undefined} position={[0, -0.006, 0]} scale={(cfg.body.girth ?? 1) * 0.15 + 0.85}><X.Sleeve side={k} trim={o.kimonoTrim} /></group> : sleeveGeo ? <M geo={sleeveGeo} mat={cel(sleeveC)} position={[0, -0.006, 0]} scale={(cfg.body.girth ?? 1) * 0.15 + 0.85} />
           : <M geo={G.kimono} mat={cel(o.top)} position={[sd * 0.004, -0.01, 0]} rotation={[0, 0, -sd * S.armA * 0.85]} />}</group>, B['up' + k])}
       {o.cuffs && createPortal(<group ref={lod(1)}><M geo={cfg.ext?.cuffGeo ?? G.cuff} mat={cel(o.cuffs)} position={[S['an' + k].x - S['kn' + k].x, S.anY + 0.012 - S.knY, S['an' + k].z - S['kn' + k].z + 0.001]} scale={[(S.lr[1] / 0.022), 1, S.lr[1] / 0.022]} /></group>, B['sh' + k + 'n'])}
       {X.Boot && createPortal(<Merge><X.Boot /></Merge>, B['ft' + k])}
@@ -899,7 +904,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
       {cfg.satchel && X.strap && <group position={[X.strap[5] ?? 0, S.chestY - 0.01 - chestY + X.strap[2], X.strap[4] ?? 0]} rotation={[0, 0, X.strap[0]]}>{/* ext.strap [tilt, radius, y, depth, z, x]: a cross-body loop over the shoulder down to the bag */}
         <mesh rotation={[0, Math.PI / 2, 0]} scale={[X.strap[3], 1, X.strap[6] ?? 1]} material={cel(X.strapC ?? '#8a5a3c')}><torusGeometry args={[X.strap[1], 0.0045, 6, 40]} /></mesh></group>}
     </Merge>, B.chest)}
-    {X.HipCloth && createPortal(<Merge><X.HipCloth hipsY={hipsY} /></Merge>, B.hips)}
+    {X.HipCloth && createPortal(<Merge><X.HipCloth secondarySet={st.secondary?set:undefined} hipsY={hipsY} /></Merge>, B.hips)}
     {cfg.satchel && createPortal(<group ref={lod(1)}><group ref={set('bag')} position={[S.belly[1].x + (X.bag?.[0] ?? 0), S.bellyY + 0.03 - hipsY + (X.bag?.[1] ?? 0), -0.006 + (X.bag?.[2] ?? 0)]}>{X.Bag ? <X.Bag /> : <M geo={X.bagGeo ?? G.bag} mat={cel(X.bagC ?? '#c08d58')} position={[0.006, -0.03, 0]} scale={X.bag?.[3] ?? 1} />}</group></group>, B.hips)}
     {createPortal(<group position={headLocal} scale={1.17 * hd}>{X.Face ? <X.Face st={st} lod={lod} /> : <group ref={lod(2)}><Merge>
       {[-1, 1].map(x => <group key={x} position={[x * 0.021 * (f.wide ?? 1), -0.012 + (f.eyeY ?? 0), 0.047]} rotation={[0, x * 0.33, 0]}>
@@ -917,7 +922,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
       <mesh geometry={G.mouth} position={[0, -0.031, 0.048]} rotation={[0.2, 0, Math.PI]} scale={f.mouth ?? 1} material={mouthMat} />
       </Merge></group>}
       <Merge><Hat hat={cfg.hat} /></Merge>
-      {X.Hair ? <X.Hair h={cfg.hair} set={set} /> : <Hair h={cfg.hair} set={set} hd={hd} />}
+      {X.Hair ? <X.Hair h={cfg.hair} set={set} secondary={st.secondary} /> : <Hair h={cfg.hair} set={set} hd={hd} />}
     </group>, B.head)}
   </group>
 }

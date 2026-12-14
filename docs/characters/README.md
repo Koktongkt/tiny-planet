@@ -2,6 +2,7 @@
 
 [All shared frameworks](../README.md) · [Project instructions](../../AGENTS.md)
 
+For movement changes follow the [eight villager animation phases](villager-animation.md) and the [cast profiles](../../src/animation/cast.js).
 Start with the [six-phase guide](six-phase-guide.md) for every player or villager change. Find the latest approved selection in the [design record](cozy-chibi-framework.md) before using older studies. A golden sheet describes the intended appearance. The latest approved fit governs details that changed during review.
 
 ## From reference to gameplay

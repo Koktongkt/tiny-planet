@@ -689,3 +689,9 @@ The village pilot takes travel after blocking and navigation. Its gait clock ign
 Apply hand contact after the walking pose. During a stationary activity, allow the existing action pose to run before solving occupied hands. The tea host keeps her existing hand and sleeve logic for tea actions. The angler's rod pitches toward the lake with the fishing action. During Ume's stationary stretch keep her root level so the cane stays down. On the path loop, account for the sand above terrain. Raised bridge planks replace this height. Jiro stands on the flat plane of the dock, oriented to its normal, 0.855 units along its centreline.
 
 These are level-ground foot targets with a correction to the support surface. They do not place each sole on a separate triangle on uneven slopes. A full-body seat, pickup and handoff library remain separate from this walking preview.
+
+## Shared villager animation
+
+See the [six-villager comparison](travel-study.md) for the B direction with selected terrain contact from C. KT approved the six idle accents for occasional in-game use. Phase 5 greetings and fitted seating are approved in the studio. Ume always keeps her closed smiling eyes. Phase 6 digging, planting and tea pouring are approved and active. Both Phase 7 family exchanges are approved at full strength. Phase 7B covers terrain contact. Phase 8 previews secondary motion and physical reactions.
+
+See [Villager animation in eight phases](villager-animation.md) for the current motion profiles, live integration and review checklist.
