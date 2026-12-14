@@ -9,7 +9,7 @@ import {farmPoint,hutSeats,hutNormal} from '../world/farmHut.js'
 // buildWalkers / buildNewWalkers draw from the shared seeded rnd(), so App calls them at the same point of its
 // module setup as before (moving the call would reshuffle every later random placement).
 import * as THREE from 'three'
-import { R, rnd, around, pathDir, PADDIES } from '../world.js'
+import { R, rnd, around, pathDir, PADDIES, ZONES, LAKE_W } from '../world.js'
 import { PEOPLE } from '../peopleData.js'
 import { VILLAGERS } from '../villagers.js'
 import { Zc, LAKE_DOCK_B } from '../zones.jsx'
@@ -145,7 +145,7 @@ export const TANABE_STOPS=[
   browse(SLOTS.oharu,.22,.77,'fishwife',16),
   null
 ]
-export function buildNewWalkers({ chibiCook = false } = {}) {
+export function buildNewWalkers({ chibiCook = false, pilotDock = false } = {}) {
   const W = [], by = z => VILLAGERS.filter(v => v.zone === z)
   const SPEEDS = { morning: 1.15, day: 1, evening: 0.72, night: 0.5 }
   const STALL2 = COOK.tout, SWEEP2 = slotPoint(SLOTS.daikichi, -.60, 1.24)
@@ -215,8 +215,13 @@ export function buildNewWalkers({ chibiCook = false } = {}) {
   }
   W.push({ cfg: sg, key: sg.name, mode: 'pace', ...(HF ? { n: HF.west.n, tan: HF.west.tan, range: HF.west.range } : { n: around(Zc.harbour, 0.22 * 1.45, 3.0), tan: tangentAt(Zc.harbour, 1.2), range: 1.2 }), w: 0.2, work: { act: 'look', on: 6, off: 10, periods: ['evening', 'night'] } })
   W.push({ cfg: db, key: db.name, mode: 'pace', ...(HF ? { n: HF.east.n, tan: HF.east.tan, range: HF.east.range } : { n: around(Zc.harbour, 0.22 * 1.3, 2.7), tan: tangentAt(Zc.harbour, 2.0), range: 0.6 }), w: 0.45, speeds: { morning: 1.3, day: 1.15, evening: 0.9, night: 0.5 }, carry: true, work: { act: 'play', on: 5, off: 11, periods: ['morning', 'day', 'evening'] } })
-  const ang = by('lake')[0], dockN = (() => { const sh = around(Zc.lake, 0.2 * 1.06, LAKE_DOCK_B); const f = Zc.lake.clone().addScaledVector(sh, -sh.dot(Zc.lake)).normalize(); return sh.clone().addScaledVector(f, 1.15 / R).normalize() })()
-  W.push({ cfg: ang, key: ang.name, mode: 'anchor', dock: true, plan: { morning: A(dockN, Zc.lake, 'fish'), day: A(dockN, Zc.lake, 'fish'), evening: A(dockN, Zc.lake, 'fish'), night: A(dockN, Zc.lake, 'look') } })
+  // Dock() is flat in the shore frame. Use its deck plane and stand
+  // one plank back from the posts, clear of the barrel and lantern.
+  const ang = by('lake')[0], shore = around(Zc.lake, ZONES.lake.r * 1.06, LAKE_DOCK_B)
+  const dockForward = Zc.lake.clone().projectOnPlane(shore).normalize()
+  const deck = pilotDock ? { up: shore, radius: R + LAKE_W + .12 + .025/2 + .003 } : null
+  const dockN = shore.clone().addScaledVector(dockForward, deck ? .855/deck.radius : 1.15/R).normalize()
+  W.push({ cfg: ang, key: ang.name, mode: 'anchor', dock: true, deck, plan: { morning: A(dockN, Zc.lake, 'fish'), day: A(dockN, Zc.lake, 'fish'), evening: A(dockN, Zc.lake, 'fish'), night: A(dockN, Zc.lake, 'look') } })
   const [fa, fwf] = by('terraces')
   if (!OLD_WORLD) {
     for(const [i,cfg] of [fa,fwf].entries()){

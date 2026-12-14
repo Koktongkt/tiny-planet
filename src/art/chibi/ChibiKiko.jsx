@@ -1,7 +1,7 @@
 // DRAFT Kiko, the baker. The same skinned body, painted face and cel/ink pipeline as her.
 // ?view=charstudio&dev=chibi-drafts&char=kiko&still
 import * as THREE from 'three'
-import React, { useEffect, useRef, useMemo } from 'react'
+import React, { useLayoutEffect, useRef, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, CEL_U, cel, mkOutline, spec, sdf } from '../../GhibliPerson.jsx'
@@ -207,7 +207,7 @@ export const KIKO = {
 
 // Real flared skirt and wrapped apron, not a flat sheet. Two merged cloth groups follow the
 // shared chest and hips bones separately; folds stay modest and the hem clears the boots.
-function outfitGeo() {
+function outfitGeo(fitted=false) {
   const S = spec(KIKO.body), waist = S.bellyY + 0.013, hem = S.anY + 0.018
   const hipY = (S.hipY + S.bellyY) / 2, chestY = (S.bellyY + S.chestY) / 2
   const radius = v => [lerp(0.089, 0.111, v), lerp(0.068, 0.080, v)]
@@ -223,14 +223,14 @@ function outfitGeo() {
     return skirtPoint(a, v * 0.90, 0.0035 + gather)
   }, (u, v) => {
     const pocket = u > 0.27 && u < 0.73 && v > 0.22 && v < 0.52
-    const stitch = pocket && (u < 0.29 || u > 0.71 || v > 0.50 || (v < 0.245 && Math.floor(u * 40) % 2 === 0))
-    if (u < 0.022 || u > 0.978 || v > 0.965) return '#e2cdb0'
-    return stitch ? '#e6d3b8' : CREAM
+    const stitch = pocket && (u < 0.29 || u > 0.71 || v > (fitted?.47:.50) || (v < 0.245 && Math.floor(u * 40) % 2 === 0))
+    if (u < 0.022 || u > 0.978 || v > 0.965) return fitted?'#be916c':'#e2cdb0'
+    return stitch ? (fitted?'#b88159':'#e6d3b8') : fitted?'#f9e8cb':CREAM
   })
   const sash = panel(56, 8, (u, v) => {
     const a = u * Math.PI * 2
     return [0.0925 * Math.sin(a), waist + 0.011 - v * 0.019 - hipY, 0.0735 * Math.cos(a) + 0.007]
-  }, (_, v) => v < 0.10 || v > 0.90 ? '#e0ccb0' : CREAM, true)
+  }, (_, v) => v < 0.10 || v > 0.90 ? (fitted?'#be916c':'#e0ccb0') : CREAM, true)
   const bowY = waist - 0.001 - hipY, bowZ = -0.0705
   const hips = [skirt, apron, sash, ellipsoid([0, bowY, bowZ - 0.002], [0.0095, 0.0105, 0.0065], CREAM)]
   for (const d of [-1, 1]) {
@@ -267,8 +267,9 @@ function outfitGeo() {
   return { hips: merge(hips), chest: merge(chest) }
 }
 const CLOTH = outfitGeo()
-function attachClothes(root) {
-  const pieces = Object.entries(CLOTH).flatMap(([name, geometry]) => {
+let bakeryCloth
+function attachClothes(root, fitted) {
+  const pieces = Object.entries(fitted ? (bakeryCloth ??= outfitGeo(true)) : CLOTH).flatMap(([name, geometry]) => {
     const bone = root.getObjectByName(name)
     return [clothMat, clothInk].map(material => {
       const m = new THREE.Mesh(geometry, material); m.layers.mask = root.layers.mask; bone.add(m); return m
@@ -315,9 +316,9 @@ function Dough({ st, s }) {
 
 export function ChibiKiko({ st, scale = 0.8, res }) {
   const root = useRef()
-  useEffect(() => {
-    if (root.current?.getObjectByName('hips') && root.current?.getObjectByName('chest')) return attachClothes(root.current)
-  }, [])
+  useLayoutEffect(() => {
+    if (root.current?.getObjectByName('hips') && root.current?.getObjectByName('chest')) return attachClothes(root.current,st.batch?.third)
+  }, [st])
   return <group ref={root}><Character cfg={KIKO} st={st} scale={scale * BAKER_SIZE} res={res ?? (matchMedia('(pointer: coarse)').matches ? 40 : 52)} />
     <Dough st={st} s={scale / 0.8} /></group>
 }

@@ -1,5 +1,7 @@
 # Cozy Chibi character design (Tiny Planet)
 
+[Six-phase workflow for new characters and migrations](six-phase-guide.md) · [Pilot and batch decisions](cozy-chibi-framework.md)
+
 **Optional interactive face review:** when KT requests the face builder, start `npm run facebuilder -- --char her|fuku|ishi|hoshino --wait` (choose one ID), give KT the printed URL, and wait for `FACE_BUILDER_SUBMITTED`. Read the approval receipt and continue from the saved source; preserve the locked appearance. See [Face Builder workflow](facebuilder.md). The normal game build and review workflow are unchanged.
 
 In-repo design reference for Tiny Planet humans in the approved Cozy Chibi style (concept B). Taken from her (the player).
@@ -1795,3 +1797,23 @@ the stamp against the packet at 1.2 seconds into each cycle. The flour
 joke starts at frame 84, the sack exchange at 189, the pinwheel at 279 and
 the bench at 365. Keep the shared clock running only when both actors are
 ready. Verify the pinwheel clears both faces during the bend.
+
+### Harbour pair approved for modelling
+
+Use Mina Pass 6 with the rightmost eye study and Kenta Pass 5, right column. Keep Mina’s continuous hair shell, low outer lashes and subtle blush. Keep Kenta’s rounded brim, wider chin base and fitted Henley neckline. Brass spyglass and rope are separate models in ChibiHarbour.jsx. Preview either at /farmerstudio.html?only=mina&still&face=happy or use only=kenta. Add &prop to review their accessories.
+
+## Jiro and Aiko · approved studio designs
+
+Use the right column of Jiro 5D and Aiko 4. Keep Jiro's round cheeks, fine separate lids, folded polo collar and low spherical straw crown. Keep Aiko's side part, layered curls, coral bow, cardigan trim and pleats. Preview at /farmerstudio.html?only=jiro&still&face=happy or use only=aiko. Add &gear for the fishing rod and parasol. The game preview uses ?lakesideDrafts.
+
+## Granny Ume · approved studio design
+
+Use the right column of Granny Ume Pass 4. Keep the full cheeks, projected chin, curved smiling eyelids, silver temple hair and continuous red scarf covering the bun. Preview at /farmerstudio.html?only=ume&still&face=happy and add &gear for the cane. The game preview uses ?pathDrafts.
+
+## Sota and Ren · approved studio designs
+
+Use the right columns of Sota Pass 7 and Ren Pass 7. Sota uses his Pass 4 face, fringe and original full cap with the Pass 1 shorts. Ren has a wider head, wide-set round glasses, taller eyes and upturned smile. Keep the ball and bread basket. Preview at /farmerstudio.html?only=sota&still&face=happy or use only=ren. Add &gear for the props. In-game previews use ?pathDrafts.
+
+## Pass 4 pilot
+
+See [Studio 04](cozy-chibi-framework.md#studio-04--skin-hair-ink-clothing-and-props) for the six-villager finish study. Keep the approved model as the comparison baseline. No change to the player template or the remaining villagers.

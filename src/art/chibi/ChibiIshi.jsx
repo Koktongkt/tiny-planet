@@ -6,7 +6,7 @@ import {GuestCup, drinkTea} from './TeaGuest.jsx'
 // a brown sash, dark brown trousers to mid-calf, bare feet in brown sandals. A gnarled cane in his right hand and
 // a pipe in his left. Static still pose only for now (no animation pass yet).
 import * as THREE from 'three'
-import React, { useEffect, useRef } from 'react'
+import React, { useLayoutEffect, useRef } from 'react'
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, cel, spec, sdf, mkOutline } from '../../GhibliPerson.jsx'
 import { ISHI_MOTION } from './motion.js'
@@ -683,9 +683,7 @@ export const ISHI = {
 export function ChibiIshi({ st, scale = 0.8, res }) {
   const g = useRef()
   const r = res ?? (TOUCH ? 40 : 52)
-  useEffect(() => { let off = null, n = 0
-    const iv = setInterval(() => { const root = g.current; if (root && root.getObjectByName('chest') && root.getObjectByName('hips')) { off = attachLook(root, st); clearInterval(iv) } else if (++n > 50) clearInterval(iv) }, 80)
-    return () => { clearInterval(iv); off && off() } }, [])
+  useLayoutEffect(() => attachLook(g.current, st), [st, res])
   return <group ref={g}><Character cfg={ISHI} st={st} res={r} scale={scale} /></group>
 }
 export default ChibiIshi

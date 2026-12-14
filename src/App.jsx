@@ -59,6 +59,17 @@ const MillFamilyLazy=lazy(()=>import('./art/chibi/ChibiMillFamily.jsx'))
 const YuiLazy=lazy(()=>import('./art/chibi/ChibiYui.jsx'))
 const TetsuoLazy = lazy(() => import('./art/chibi/ChibiFarmers.jsx').then(m => ({default:m.Tetsuo})))
 const SachiLazy = lazy(() => import('./art/chibi/ChibiFarmers.jsx').then(m => ({default:m.Sachi})))
+const PathVillagerLazy = lazy(() => import('./art/chibi/ChibiPath.jsx'))
+const PilotLazy = lazy(() => import('../studios/Pilot.jsx'))
+import { migrationRoster } from './art/chibi/batches.js'
+// Normal play uses all 24 approved models. Keep pilot-only and partial comparisons available.
+const roster = CHIBI && migrationRoster(q.get('villagerBatch') ?? (q.has('villagerPilot') ? 0 : null))
+const BatchLazy = lazy(() => import('./art/chibi/BatchMember.jsx'))
+const pilotNames = CHIBI && (roster || q.has('villagerPilot')) && {
+  'tall teen':'Ren', 'sailor girl':'Mina', 'cap boy':'Sota', angler:'Jiro', 'yukata lady':'Shizuka', 'old lady':'Ume'
+}
+const pathDrafts = {'tall teen':'ren','old lady':'ume','cap boy':'sota'}
+const LakesideLazy = lazy(() => import('./art/chibi/ChibiLakeside.jsx'))
 const OharuLazy = lazy(() => import('./art/chibi/ChibiOharu.jsx'))
 const ShizukaLazy = lazy(() => import('./art/chibi/ChibiShizuka.jsx'))
 const ChibiHana = lazy(() => import('./art/chibi/ChibiHana.jsx').then(m => ({ default: m.ChibiHana })))
@@ -100,7 +111,7 @@ const GM = { W: null, U: null }
 import { newDay, G } from './game/store.js'
 import { railDir, TRESTLE } from './world/railway.js'
 import { Zones, zoneBusy, zoneWet, ZONE_COLLIDERS, CAMPHORS, zoneColour, rockify, rockAt, HARBOUR_HOUSES, HARBOUR_SPINS, MILL_FIELD, Zc, LAKE_DOCK_B, Cull } from './zones.jsx'
-import { hullMirror, inkFadeEntry } from './hull.js'
+import { hullMirror, inkFadeEntry, cullCharacterInk } from './hull.js'
 import { VEG_OLD } from './world/vegFlag.js'
 import { inkRim, INK_K, INK, T, ss, C, CC, toon, glowMats, glow, MAT, VIEW, setViewMode, subscribeView, OCC, occ, RC, planetRef, Instanced, HCL, PU, NOISE_GLSL, paint, Basis, Surface, q } from './common.jsx'
 import { dayFromPhase } from './save/schema.js'
@@ -201,7 +212,7 @@ function ShapedGround() {
   const L = useLook(), idle = useIdleSlot(-2)
   const [orbit, setOrbit] = useState(VIEW.mode === 'orbit')
   useEffect(() => subscribeView(mode => setOrbit(mode === 'orbit')), [])
-  const build = (fine) => { const g = L.buildGround({ fine, paint: groundPaint(L.grassColour), isRock: rockAt, rockPaint: rockify }); if(peak.site)peak.site.carvePond(g); const chunks = L.chunkGround(g); g.dispose(); return chunks }
+  const build = (fine) => { const g = L.buildGround({ fine, paint: groundPaint(L.grassColour), isRock: rockAt, rockPaint: rockify }); if(peak.site)peak.site.carvePond(g); const chunks = L.chunkGround(g, fine && !TOUCH && !!pilotNames); g.dispose(); return chunks }
   const coarse = useMemo(() => L && build(false), [L])
   const fine = useMemo(() => L && SHORE_FINE && idle ? build(true) : null, [L, idle])
   const chunks = orbit && !TOUCH ? coarse : fine || coarse
@@ -602,7 +613,7 @@ const MeadowGrassLazy = lazy(() => import('./world/MeadowField.jsx'))
 const MeadowLifeLazy = lazy(() => import('./world/MeadowLife.jsx')) // the meadow's things to do (kite, hollows, critters, fireflies, the mill bench)
 const MeadowMillLazy = lazy(() => import('./world/MeadowField.jsx').then(m => ({ default: m.MeadowMill })))
 const WALKERS = buildWalkers()
-const NEW_WALKERS = buildNewWalkers({ chibiCook: CHIBI })
+const NEW_WALKERS = buildNewWalkers({ chibiCook: CHIBI, pilotDock: !!pilotNames })
 const PACE_TRIMS = [] // (reported by __planAudit: a trimmed line is a routine that was drawn through something)
 // pacers keep to the clear stretch of their line (docs/blocking-framework.md: no walk line through a blocker)
 for (const w of [...WALKERS, ...NEW_WALKERS]) if (w.mode === 'pace' && w.tan) {
@@ -665,11 +676,13 @@ const _c0 = new THREE.Vector3(), _tw = new THREE.Vector3()
 const _wqYui=new THREE.Quaternion()
 const BREAK_SEAT = OLD_WORLD ? null : bench2Seat(0)
 function Walker({ w, i }) {
+  const member = roster && roster.get(w.key || w.cfg.name)
+  const pilot = pilotNames && pilotNames[w.cfg.name]
   useEffect(()=>{w.loadMill?.()},[w])
-  const ready = useIdleSlot(i, `villager-${i}`), ref = useRef(), st = useMemo(() => ({ phase: w.key==='genji'?0:rnd()*6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
+  const ready = useIdleSlot(i, `villager-${i}`), ref = useRef(), st = useMemo(() => ({ cullBody: !!pilotNames, phase: w.key==='genji'?0:rnd()*6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
   const camera = useThree(s => s.camera)
   const L = useMemo(() => ({ clk: 0, pc: 0, cur: null, curF: new THREE.Vector3(), face: new THREE.Vector3() }), [])
-  const npc = useMemo(() => { const c = { key: w.key || w.cfg.name, w, obj: null, st, ready: false, h: w.key==='genji'?.58:w.loadMill?.45:chibiBaker(w) ? 0.446 /* her head top in the game */ : chibiScholar(w) ? 0.425 * HOSHINO_SCALE /* his head top at scale 1 (studio cast: 0.98x hers) */ : chibiCook(w) ? 0.55 : 0.4 * (w.cfg.body?.H ?? 1) * (chibiGrandma(w) ? 1.2 : 1) }; NPCS.push(c); return c }, [])
+  const npc = useMemo(() => { const c = { key: w.key || w.cfg.name, w, obj: null, st, ready: false, h: member ? member[2] : pilot ? ({Ren:.589,Mina:.530,Sota:.448,Jiro:.568,Shizuka:.623,Ume:.483})[pilot] : w.key==='genji'?.58:w.loadMill?.45:chibiBaker(w) ? 0.446 /* her head top in the game */ : chibiScholar(w) ? 0.425 * HOSHINO_SCALE /* his head top at scale 1 (studio cast: 0.98x hers) */ : chibiCook(w) ? 0.55 : 0.4 * (w.cfg.body?.H ?? 1) * (chibiGrandma(w) ? 1.2 : 1) }; NPCS.push(c); return c }, [])
   useEffect(() => () => { const k = NPCS.indexOf(npc); if (k >= 0) NPCS.splice(k, 1) }, [])
   useFrame((_, rawDt) => {
     if(w.loadMill&&!w.mill)return
@@ -719,8 +732,11 @@ function Walker({ w, i }) {
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.rate = 1
     } else if (w.mode === 'path') {
       const pz = w.pause, inPause = pz && ((t + i * 7.1) % pz.every) < pz.len
-      const spd = talking || inPause || greetHold ? 0 : (w.speeds?.[per] ?? 1); L.clk += dt * spd; if (inPause) act = pz.act
-      const a = w.t0 + L.clk * w.sp; n = pathDir(a).normalize(); const n2 = pathDir(a + 0.01 * Math.sign(w.sp)).normalize(); fwd = n2.sub(n).normalize(); n.addScaledVector(_wx.crossVectors(n, fwd), w.off / R).normalize()
+      const spd = talking || inPause || greetHold ? 0 : (w.speeds?.[per] ?? 1); L.clk += dt * spd * (L.pilotRate ?? 1); if (inPause) act = pz.act
+      const a = w.t0 + L.clk * w.sp; n = pathDir(a).normalize(); const n2 = pathDir(a + 0.01 * Math.sign(w.sp)).normalize()
+      // Match the chosen speed to the current path tangent, including bends.
+      if (st.pilot) L.pilotRate = st.pilot.speed * .01 / Math.max(.00001, n2.distanceTo(n)*R*Math.abs(w.sp))
+      fwd = n2.sub(n).normalize(); n.addScaledVector(_wx.crossVectors(n, fwd), w.off / R).normalize()
       mv = spd > 0 ? Math.min(1, 0.55 + 0.45 * spd) : 0; st.rate = spd
       // the postman now and then (every few laps, mornings and days, not in the rain) takes a short break on the square's
       // second bench when his round passes near it; the round's clock waits for him
@@ -766,7 +782,7 @@ function Walker({ w, i }) {
         }
       }
       const spd = talking || playing || working || L.reaction ? 0 : (w.speeds?.[per] ?? (per === 'night' ? 0.55 : per === 'evening' ? 0.8 : 1))
-      L.pc += dt * w.w * spd; const ph = L.pc + i, s_ = Math.sin(ph), c = Math.cos(ph)
+      L.pc += dt * (st.pilot ? st.pilot.speed / w.range : w.w) * spd; const ph = L.pc + i, s_ = Math.sin(ph), c = Math.cos(ph)
       n = _wn.copy(w.n).addScaledVector(w.tan, s_ * w.range / R).normalize(); fwd = _wf.copy(w.tan).multiplyScalar(c >= 0 ? 1 : -1); mv = spd > 0 ? ss(0.12, 0.35, Math.abs(c)) : 0
       if (working) act = wk.act; else if (w.carry && mv > 0.2) act = 'carry'
     } else if (w.mode === 'anchor') { // walk to this period's spot, then do the activity there
@@ -1010,12 +1026,25 @@ function Walker({ w, i }) {
     if (act && STATIC_ACTS.has(act) && !(w.mode === 'anchor' && act === 'sweep')) mv = 0
     if(w.farm) st.farmTime = act && act===st.act ? (st.farmTime||0)+dt : 0
     if (act) st.act = act; st.actW += ((act ? 1 : 0) - st.actW) * Math.min(1, dt * 3.5); if (!act && st.actW < 0.02) st.act = null
-    mv=Math.min(1,travelled/(Math.max(.001,dt)*.28))
-    st.move += (mv - st.move) * Math.min(1, dt * 6); st.phase += dt * (NEWCHAR ? (chibiScholar(w) ? 9.4 /* ChibiHoshino walk.rate: brisk short steps */ : chibiToddler(w) ? 12 /* ChibiMomo walk.rate: quick toddler steps */ : chibiBasket(w) ? 11 /* ChibiHana walk.rate */ : chibiCook(w) ? 7.1 /* ChibiDaikichi walk.rate */ : chibiPostman(w) ? 10 /* ChibiTanabe walk.rate */ : w.cfg.walk?.rate ?? RATE[w.cfg.age] ?? 8) : w.cfg.kid ? 11 : w.cfg.elder ? 6.5 : 8.5) * st.move * (w.mode === 'path' ? Math.max(0.7, Math.min(1.15, st.rate ?? 1)) : 1)
+    if (st.pilot) {
+      st.pilot.advance(st, travelled, dt)
+    } else {
+      mv=Math.min(1,travelled/(Math.max(.001,dt)*.28))
+      st.move += (mv - st.move) * Math.min(1, dt * 6); st.phase += dt * (NEWCHAR ? (chibiScholar(w) ? 9.4 /* ChibiHoshino walk.rate: brisk short steps */ : chibiToddler(w) ? 12 /* ChibiMomo walk.rate: quick toddler steps */ : chibiBasket(w) ? 11 /* ChibiHana walk.rate */ : chibiCook(w) ? 7.1 /* ChibiDaikichi walk.rate */ : chibiPostman(w) ? 10 /* ChibiTanabe walk.rate */ : w.cfg.walk?.rate ?? RATE[w.cfg.age] ?? 8) : w.cfg.kid ? 11 : w.cfg.elder ? 6.5 : 8.5) * st.move * (w.mode === 'path' ? Math.max(0.7, Math.min(1.15, st.rate ?? 1)) : 1)
+    }
     const g = ref.current; g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, fwd), n, fwd))
     if(w.farm || w.familyChild)L.bankLift=THREE.MathUtils.damp(L.bankLift||0,bankLift,10,dt)
     if (!KF && nearKeeper(n)) loadKeeperFloor()
-    g.position.copy(n).multiplyScalar(w.dock ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + bridgeLift(n) + (KF ? KF.keeperLift(n) : 0) + (act==='remember' ? .035 : L.bankLift||0))
+    // The centre of the sand ribbon is raised .014 above terrain. Bridge
+    // steps replace that surface instead of stacking on top of it.
+    const trail = (pilot || member) && w.mode === 'path' && !OLD_WORLD ? .011 : 0
+    g.position.copy(n).multiplyScalar(w.dock ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + Math.max(trail,bridgeLift(n)) + (KF ? KF.keeperLift(n) : 0) + (act==='remember' ? .035 : L.bankLift||0))
+    if (w.deck) {
+      const up = w.deck.up
+      _wx.crossVectors(up, fwd).normalize()
+      g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx, up, _wy.crossVectors(_wx, up)))
+      g.position.copy(n).multiplyScalar(w.deck.radius / n.dot(up))
+    }
     if(w.familyChild && npc.childStop?.waterPoint && act==='yuiRipple'){
       const point=st.ripplePoint??=new THREE.Vector3()
       point.copy(npc.childStop.waterPoint).sub(g.position).applyQuaternion(_wqYui.copy(g.quaternion).invert())
@@ -1032,7 +1061,8 @@ function Walker({ w, i }) {
     }
     L.placed = true
   })
-  return <group ref={ref}>{ready && <Suspense fallback={null}>{w.loadMill ? <MillFamilyLazy child={w.key==='miller girl'} st={st} res={TOUCH?44:60}/> : w.familyChild ? <YuiLazy st={st} res={TOUCH?40:52}/> : CHIBI && w.farm ? (w.key === 'farmer' ? <TetsuoLazy st={st} scale={1.05} res={TOUCH?40:52}/> : <><SachiLazy st={st} scale={1.10} res={TOUCH?40:52}/><CartRigLazy st={st}/></>) : CHIBI && w.cfg.name === 'fishwife' ? <OharuLazy st={st} scale={1.002} res={TOUCH ? 40 : 52}/> : CHIBI && w.cfg.name === 'yukata lady' ? <ShizukaLazy st={st} scale={CAST_SCALE.shizuka} res={TOUCH ? 40 : 52} /> : chibiGrandma(w) ? <ChibiFuku st={st} scale={CAST_SCALE.fuku} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiPostman(w) ? <ChibiTanabe st={st} scale={CAST_SCALE.tanabe} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={CAST_SCALE.hana} res={TOUCH ? 36 : 44} /> : CHIBI && w.cfg.name === 'big sister' ? <ChibiNatsu st={st} scale={CAST_SCALE.natsu} res={TOUCH ? 36 : 44} /> : chibiToddler(w) ? <ChibiMomo st={st} scale={CAST_SCALE.momo} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={CAST_SCALE.ishi} /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />}<BootMark name={`villager-${i}`} /></Suspense>}</group>
+  const model = ready && (CHIBI && q.has('pathDrafts') && pathDrafts[w.cfg.name] ? <PathVillagerLazy id={pathDrafts[w.cfg.name]} equipped st={st} res={TOUCH?40:56} scale={w.cfg.name==='tall teen'?.97:.9}/> : CHIBI && q.has('lakesideDrafts') && ['angler','mother'].includes(w.cfg.name) ? <LakesideLazy angler={w.cfg.name==='angler'} equipped st={st} res={TOUCH?40:52} scale={.96}/> : w.loadMill ? <MillFamilyLazy child={w.key==='miller girl'} st={st} res={TOUCH?44:60}/> : w.familyChild ? <YuiLazy st={st} res={TOUCH?40:52}/> : CHIBI && w.farm ? (w.key === 'farmer' ? <TetsuoLazy st={st} scale={1.05} res={TOUCH?40:52}/> : <SachiLazy st={st} scale={1.10} res={TOUCH?40:52}/>) : CHIBI && w.cfg.name === 'fishwife' ? <OharuLazy st={st} scale={1.002} res={TOUCH ? 40 : 52}/> : CHIBI && w.cfg.name === 'yukata lady' ? <ShizukaLazy st={st} scale={CAST_SCALE.shizuka} res={TOUCH ? 40 : 52} /> : chibiGrandma(w) ? <ChibiFuku st={st} scale={CAST_SCALE.fuku} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiPostman(w) ? <ChibiTanabe st={st} scale={CAST_SCALE.tanabe} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={CAST_SCALE.hana} res={TOUCH ? 36 : 44} /> : CHIBI && w.cfg.name === 'big sister' ? <ChibiNatsu st={st} scale={CAST_SCALE.natsu} res={TOUCH ? 36 : 44} /> : chibiToddler(w) ? <ChibiMomo st={st} scale={CAST_SCALE.momo} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={CAST_SCALE.ishi} /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />)
+  return <group ref={ref}>{ready && <Suspense fallback={null}>{pilot ? <PilotLazy name={pilot} st={st} touch={TOUCH}/> : member ? <BatchLazy member={member} st={st} touch={TOUCH}>{model}</BatchLazy> : model}{CHIBI && w.farm && w.key !== "farmer" && <CartRigLazy st={st}/>}<BootMark name={`villager-${i}`} /></Suspense>}</group>
 }
 const CartRigLazy = lazy(() => import('./world/CartRig.jsx'))
 const MarketBench = lazy(() => import('./world/MarketBench.jsx'))
@@ -1403,67 +1433,12 @@ function Rig() {
 
 const GAMEON = VIEW.mode === 'follow' && !q.has('nogame')
 function loadGame() {
-  return Promise.all([import('./game/World.jsx'), import('./game/UI.jsx')]).then(([W, U]) => {
+  return Promise.all([import('./game/World.jsx'), import('./game/UI.jsx'), q.get('at') ? import('./debugSpots.js') : null]).then(([W, U, spots]) => {
     ropeLift = W.ropeLift; ropePass = W.ropePass; gameBlocksKeys = U.gameBlocksKeys
     W.GAME.P = P; W.GAME.H = HOME; HOME.GAME = W.GAME
     W.layout(Zc, VILLAGE, HOUSES[0], spotBlocked) // today's colliders: the gathering spots never move with the trees
     if (q.has('at')) W.teleport(P, q.get('at'))
-    const at = q.get('at')
-    if (at) window.__heights = () => { const top = (g) => { const inv = g.matrixWorld.clone().invert(); let t = 0 // head-top height of each loaded villager and of her (their own frame), to size Daikichi
-        g.traverse(o => { if (!o.isMesh || !o.geometry) return; for (let x = o; x && x !== g; x = x.parent) if (!x.visible || x.name.startsWith('dk')) return // skip hidden props (his wok, spatula)
-          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)); if (b.max.y < 1.5) t = Math.max(t, b.max.y) })
-        return +t.toFixed(3) }
-      return { her: window.__heroG?.current ? top(window.__heroG.current) : null, ...Object.fromEntries(NPCS.filter(c => c.obj && c.ready).map(c => [c.w.cfg.name, top(c.obj)])) } }
-    if (at === 'market-gate') {
-      P.n.copy(squareSpot(1.15, SLOTS.gate.b))
-      P.fwd.copy(SQ).addScaledVector(P.n, -SQ.dot(P.n)).normalize()
-      CAMH.fwd.copy(P.fwd)
-    }
-    if (at === 'bench2' && BREAK_SEAT) { // debug spot: a little way in front of the square's second bench, facing it (the postman's break)
-      const fr = BENCH2_FRONT.clone().sub(BREAK_SEAT).applyAxisAngle(BREAK_SEAT, +(q.get('benchA') || 0)), n = BREAK_SEAT.clone().addScaledVector(fr, +(q.get('benchD') || 1.4)).normalize(), f = BREAK_SEAT.clone().sub(n)
-      P.n.copy(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()); CAMH.fwd.copy(P.fwd) }
-    if (at === 'village' || at === 'talk') { // debug spots for the villager round
-      const n = at === 'village' ? around(SQ, 0.62 / R, 2.75) : CHAT_B.clone().lerp(CHAT_A, 0.85).normalize(), look = at === 'village' ? SQ : CHAT_B
-      P.n.copy(n); const f = look.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) }
-    if (at === 'cook') { // debug spot: in the square in front of Daikichi's stall, facing it (cookD = distance, cookA = angle round)
-      const n = COOK.n.clone().addScaledVector(COOK.fwd.clone().applyAxisAngle(COOK.n, +(q.get('cookA') || 0)), +(q.get('cookD') || 0.55) / R).normalize(), f = COOK.n.clone().sub(n)
-      P.n.copy(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize())
-      const decor = [...Object.values(SPOTS).filter(v => v && v.isVector3), ...Array.from({ length: 11 }, (_, k) => SPOTS.laundryA.clone().lerp(SPOTS.laundryB, k / 10).normalize()), ...BAKERY_TABLES.map(t => t.n), OVEN, STALL] // the decor spots, the laundry line, Kiko's tables and work spots
-      const clear = (x) => ({ blocked: spotBlocked(x), collider: Math.min(...OLD_COLLIDERS.map(c => (x.angleTo(c.n) - c.r) * R)), house: Math.min(...HOUSES.map(h => h.angleTo(x))) * R, path: distToCurve(x, pathDir, 140) * R, decor: Math.min(...decor.map(v => v.angleTo(x))) * R })
-      window.__cookSpots = () => Object.fromEntries(['n', 'stove', 'tout', 'strollA', 'strollB'].map(k => [k, Object.fromEntries(Object.entries(clear(COOK[k])).map(([a, v]) => [a, typeof v === 'number' ? +v.toFixed(2) : v]))]))
-      window.__cookFind = (d0 = 0.35, d1 = 0.85) => { const out = [] // clear cook spots round the square: him, his stove ahead of him (toward the square) and room out front
-        for (let d = d0; d <= d1 + 1e-6; d += 0.05) for (let b = 0; b < 6.28; b += 0.15) { const n = sqSpot(d, b), f = SQ.clone().sub(n); f.addScaledVector(n, -f.dot(n)).normalize()
-          const sv = n.clone().addScaledVector(f, 0.205 / R).normalize(), c1 = clear(n), c2 = clear(sv)
-          if (!c1.blocked && !c2.blocked && c1.collider > 0.3 && c2.collider > 0.3 && c1.house > 0.6 && c1.path > 0.25 && c2.path > 0.25 && c1.decor > 0.35 && c2.decor > 0.35) out.push([+d.toFixed(2), +b.toFixed(2), +Math.min(c1.collider, c2.collider).toFixed(2), +c1.path.toFixed(2), +Math.min(c1.decor, c2.decor).toFixed(2)]) }
-        return out }
-      window.__cookDbg = () => { const c = NPCS.find(c => c.w.cfg.name === 'cook'), L = c?.st.life; return c && { stage: c.stage, act: c.st.act, tool: c.st.tool, move: +c.st.move.toFixed(2), fid: L?.fid, station: L?.station, h: c.obj && +new THREE.Box3().setFromObject(c.obj).getSize(new THREE.Vector3()).length().toFixed(3) } } }
-    if (at === 'bakery') { // debug spot: in the square, facing the baker's two tables
-      const look = OVEN.clone().add(STALL).normalize(), n = tableSpot(look, SQ, +(q.get('bd') || 0.5)).n.applyAxisAngle(look, +(q.get('ba') || 0)).normalize()
-      P.n.copy(n); const f = look.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) }
-    if (at === 'pier') { // debug spot: near the fisherman's spot on the pier (pierA 0 = out over the water, looking back at him; pierD = distance)
-      const fm = NEW_WALKERS.find(w => w.cfg.name === 'fisherman'), pl = fm && [fm.plan.day].flat()[0]
-      if (pl) { const sea = pl.at.clone().sub(pl.n), side = sea.addScaledVector(pl.n, -sea.dot(pl.n)).normalize().applyAxisAngle(pl.n, +(q.get('pierA') || 0)), n = pl.n.clone().addScaledVector(side, +(q.get('pierD') || 0.6) / R).normalize()
-        P.n.copy(n); const f = pl.n.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) } }
-    if (at === 'momo') { // debug spot: beside Momo (the toddler) wherever he is (momoD = distance), facing him; with ?momoTrip he is in the square
-      const go = () => { const o = NPCS.find(c => c.w.cfg.name === 'toddler' && c.n); if (!o) return setTimeout(go, 300)
-        const side = new THREE.Vector3(0, 1, 0).cross(o.n).normalize(); let n = null
-        for (let k = 0; k < 12 && !n; k++) { const c = o.n.clone().addScaledVector(side.clone().applyAxisAngle(o.n, k * Math.PI / 6), +(q.get('momoD') || 0.6) / R).normalize(); if (!OLD_COLLIDERS.some(cc => c.angleTo(cc.n) < cc.r + 0.06)) n = c }
-        n = n || o.n.clone().addScaledVector(side, +(q.get('momoD') || 0.6) / R).normalize(); P.n.copy(n); const f = o.n.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) }
-      go(); window.__toMomo = go }
-    if (at === 'yard') { // debug spot by the paddy hut: stand at hutPoint(yardX, yardZ) looking at hutPoint(lookX, lookZ)
-      const n = hutPoint(+(q.get('yardX') ?? 0), +(q.get('yardZ') ?? 1.2)), f = hutPoint(+(q.get('lookX') ?? 0), +(q.get('lookZ') ?? 0)).sub(n)
-      P.n.copy(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()); CAMH.fwd.copy(P.fwd) }
-    if (at === 'npc') { // debug spot: beside any villager by key (&npc=farmer, &npc=farm%20wife; npcD = distance, npcA = angle round them); window.__toNpc() follows them again
-      const go = (a = +(q.get('npcA') || 0), d = +(q.get('npcD') || 0.6), key = q.get('npc')) => { const o = NPCS.find(c => c.key === key && c.n); if (!o) return setTimeout(() => go(a, d, key), 300)
-        const side = new THREE.Vector3(0, 1, 0).cross(o.n).normalize().applyAxisAngle(o.n, a)
-        const n = o.n.clone().addScaledVector(side, d / R).normalize(); P.n.copy(n); const f = o.n.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) }
-      go(); window.__toNpc = go }
-    if (at === 'hana') { // debug spot: beside Hana, the basket girl, wherever she is walking (hanaD = distance), facing her
-      const go = () => { const o = NPCS.find(c => c.w.cfg.name === 'basket girl' && c.n); if (!o) return setTimeout(go, 300)
-        const side = new THREE.Vector3(0, 1, 0).cross(o.n); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize()
-        let n = null; for (let k = 0; k < 12 && !n; k++) { const c = o.n.clone().addScaledVector(side.clone().applyAxisAngle(o.n, k * Math.PI / 6), +(q.get('hanaD') || 0.5) / R).normalize(); if (!OLD_COLLIDERS.some(cc => c.angleTo(cc.n) < cc.r + 0.06)) n = c } // a clear spot round her (not on a roof)
-        n = n || o.n.clone().addScaledVector(side, +(q.get('hanaD') || 0.5) / R).normalize(); P.n.copy(n); const f = o.n.clone().sub(n); P.fwd.copy(f.addScaledVector(n, -f.dot(n)).normalize()) }
-      go(); window.__toHana = go; window.__clearance = (n) => +(Math.min(...OLD_COLLIDERS.map(c => (n.angleTo(c.n) - c.r) * R)) ).toFixed(2); window.__hanaSpots = () => { const hw = NEW_WALKERS.find(w => w.cfg.name === 'basket girl'), seen = new Map(); for (const [per, pe] of Object.entries(hw.plan)) for (const x of [pe].flat()) seen.set(x.n.toArray().map(v => v.toFixed(4)).join(), { per, blocked: spotBlocked(x.n), house: +(Math.min(...HOUSES.map(h => h.angleTo(x.n))) * R).toFixed(2), collider: +(Math.min(...OLD_COLLIDERS.map(c => (x.n.angleTo(c.n) - c.r) * R))).toFixed(2), path: +(distToCurve(x.n, pathDir, 140) * R).toFixed(2) }); return [...seen.values()] }; window.__npcDbg = () => NPCS.map(c => [c.w.cfg.name, !!c.n, c.ready, c.stage, c.st.life?.fid || null, +(c.st.life?.sit || 0).toFixed(2)]); window.__hanaDbg = () => { const c = NPCS.find(c => c.w.cfg.name === 'basket girl'), L = c?.st.life; return c && { act: c.st.act, actW: +c.st.actW.toFixed(2), move: +c.st.move.toFixed(2), life: !!L, idle: L && +L.idle.toFixed(1), fid: L?.fid, fidN: L && +L.fidN.toFixed(1), rest: L?.P?.restActs, sit: L && +L.sit.toFixed(2), visible: c.obj?.visible } } /* which villagers have loaded (they bake one at a time) */ } // she keeps walking her path: call again to catch up
+    if (spots) spots.debugSpots({ q, NPCS, P, squareSpot, SLOTS, SQ, CAMH, BREAK_SEAT, BENCH2_FRONT, around, R, CHAT_B, CHAT_A, COOK, SPOTS, BAKERY_TABLES, OVEN, STALL, spotBlocked, OLD_COLLIDERS, HOUSES, distToCurve, pathDir, sqSpot, THREE, tableSpot, NEW_WALKERS, hutPoint })
     GM.W = W; GM.U = U; bootStage('game', 1)
   })
 }
@@ -1538,7 +1513,9 @@ function Stats() {
 // Uses layers, not .visible, so it never fights components that toggle visibility themselves.
 const LOD_D = +(q.get('lodd') || (TOUCH ? 5 : 7)) // distant plant clusters can switch to simpler geometry once the detail is too small to resolve
 const LOD_D2 = +(q.get('lodd2') || (TOUCH ? 17 : 28)) // third tier: a few px, only the silhouette lump matters
+import { behindGlobe } from './world/planetOcclusion.js'
 function HorizonCull() {
+  const occluded = useMemo(() => new WeakSet(), [])
   const camera = useThree(s => s.camera), gl = useThree(s => s.gl), n = useRef(0), list = useRef(null), hulls = useRef(null), _w = useMemo(() => new THREE.Vector3(), []), _p = useMemo(() => new THREE.Vector3(), []), _o = useMemo(() => new THREE.Vector3(), []), _tc = useMemo(() => new THREE.Vector3(), []), _m = useMemo(() => new THREE.Matrix3(), [])
   useFrame(() => {
     const pl = planetRef.current; if (!pl || n.current++ % 4) return
@@ -1546,17 +1523,33 @@ function HorizonCull() {
     _o.setFromMatrixPosition(pl.matrixWorld); const camD = camera.position.distanceTo(_o)
     const lim = -Math.min(0.42, 4.5 / camD) // looser when close
     _tc.copy(camera.position).sub(_o).normalize()
+    const tight = !!roster && !TOUCH && !OLD_WORLD && VIEW.mode === 'follow'
+    const core = R - 1 // below the sea bed, with slack for the four-frame culling interval
     const orbitPropRadiusPx = TOUCH ? 1 : 2
     const subK = VIEW.mode === 'orbit' ? gl.domElement.clientHeight / (2 * orbitPropRadiusPx * Math.tan(camera.fov * Math.PI / 360)) : 0
     for (const o of list.current) {
-      _p.setFromMatrixPosition(o.matrixWorld); const r = _p.distanceTo(_o); if (r < R * 0.6) continue // skip big/central stuff (planet, sky)
+      _p.setFromMatrixPosition(o.matrixWorld); const r = _p.distanceTo(_o)
+      if (occluded.delete(o)) o.layers.enable(0)
+      if (tight && o.isMesh && !o.morphTargetInfluences) {
+        const geom = o.geometry
+        if (!geom.boundingSphere) geom.computeBoundingSphere()
+        const sphere = geom.boundingSphere
+        const v = _w.copy(sphere.center).applyMatrix4(o.matrixWorld).sub(_o)
+        if (behindGlobe(v, sphere.radius * o.matrixWorld.getMaxScaleOnAxis() + .18, _tc, camD, core)) {
+          if (o.layers.isEnabled(0)) occluded.add(o)
+          o.layers.disable(0)
+          continue
+        }
+      }
+      if (r < R * 0.6) continue // skip big/central stuff (planet, sky)
       let sub = false
       if (subK) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); sub = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() * subK < camera.position.distanceTo(_p) } // skip tiny details in the orbit view
       const hide = sub || _p.sub(_o).divideScalar(r).dot(_tc) < lim
       if (hide) o.layers.disable(0); else o.layers.enable(0)
     }
     // clustered instance batches: hide only when the whole cluster (centre + angular radius) is past the same horizon
-    const limA = Math.acos(lim)
+    // Cluster radii already account for objects protruding above R.
+    const limA = tight && camD > core ? Math.min(Math.acos(lim), Math.acos(core/camD) + Math.acos(core/R)) : Math.acos(lim)
     for (const h of HCL) {
       const par = h.mesh.parent; if (!par) continue
       _p.copy(h.c).applyMatrix3(_m.setFromMatrix4(par.matrixWorld)).normalize()
@@ -1574,7 +1567,7 @@ function HorizonCull() {
     // ink hulls: thin out by projected line width (material.visible, so object.visible/layers owned by other code are untouched) and drop once under ~0.5px (fade, not pop)
     if (!hulls.current || n.current % 240 === 1) { hulls.current = []; pl.parent.parent.traverse(o => { const e = inkFadeEntry(o); if (e) hulls.current.push(e) }) }
     const pxK = gl.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)); INK_K.value = pxK
-    for (const h of hulls.current) { if (h.shared) { if (h.base * pxK / Math.max(0.01, _w.setFromMatrixPosition(h.p.matrixWorld).distanceTo(camera.position)) < 0.6) h.o.layers.disable(0); continue } // character ink (shared material): off below ~0.6px (runs after the horizon pass, so only ever removes)
+    for (const h of hulls.current) { if (h.shared) { cullCharacterInk(h, h.base * pxK / Math.max(0.01, _w.setFromMatrixPosition(h.p.matrixWorld).distanceTo(camera.position))); continue }
       const u = h.o.material.uniforms.thickness
       if (u.value > 1e-6 && Math.abs(u.value - h.base) > 1e-6 && u.value !== h.cur) h.base = u.value // React re-applied the prop
       const px = h.base * pxK / Math.max(0.01, _w.setFromMatrixPosition(h.p.matrixWorld).distanceTo(camera.position))

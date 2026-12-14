@@ -11,7 +11,7 @@ const green = '#788b4d', ivory = '#fff3d9', skin = '#f4c297'
 const chestnut = '#894b24'
 // The head keeps its own silhouette where it overlaps the ears.
 const baseBody = { ...NATSU.body, head:1.47, headS:[.99,1,1], armA:.48, headUp:.010,
-  hand:.76, handL:.82, headStrict:.036, cheek:[.004,-.0235,.018,.044,.030,.033,.011,0],
+  thumbDetail:1, handStrict:1.12, headStrict:.036, cheek:[.004,-.0235,.018,.044,.030,.033,.011,0],
   lumps:[[-.040,.022,.031,.015,.026,.015],[-.049,.023,.017,.009,.018,.012],[-.033,.023,.016,.017,.023,.012,.028]],
   midface:[
     ...NATSU.body.midface.map(([y,z,...shape])=>[y+.0035,z-.001,...shape]),
@@ -192,9 +192,10 @@ function Hair({set}) {
 }
 const cfg = {name:'Yui', age:'kid', body, walk:{...NATSU.walk,idle:undefined}, hair:{style:'chibi',c:chestnut},
   outfit:{...NATSU.outfit, skin, top:green, bottom:green, shoe:'#ad5037'},
-  ext:{act:yuiPose,life:(B,st,dt,t,refs,mem)=>yuiLife(B,st,dt,t,refs,mem,S),HandR:FamilyProps,Face:face,Hair,sleeveGeo:NATSU.ext.sleeveGeo}}
+  ext:{act:yuiPose,life:(B,st,dt,t,refs,mem)=>yuiLife(B,st,dt,t,refs,mem,S),HandR:()=><FamilyProps childGrip/>,Face:face,Hair,sleeveGeo:NATSU.ext.sleeveGeo}}
 // Broad panels turn in at each pleat, leaving a narrow crease visible from the orbit camera.
-function skirt() {
+const tailored={...cfg,outfit:{...cfg.outfit,separateSleeves:true}}
+function skirt(refine) {
   const g=skirtSurface(0,1,0,18,8), p=g.attributes.position
   for (let i=0;i<p.count;i++) {
     const x=p.getX(i), z=p.getZ(i)-.004, a=Math.atan2(x,z/.86)
@@ -209,7 +210,8 @@ function skirt() {
     const a=Math.atan2(pos.getX(i),(pos.getZ(i)-.004)/.86)
     const crease=Math.max(0,Math.cos(a*8+.65))**22
     const waist=1-sm(.0005,.0028,Math.abs(pos.getY(i)-S.bellyY-.006))
-    const shade=1-.30*crease-.20*waist
+    const hem=refine ? 1-sm(.001,.004,Math.abs(pos.getY(i)-S.knY-.015)) : 0
+    const shade=1-.30*crease-.20*waist-.22*hem
     color.setXYZ(i,color.getX(i)*shade,color.getY(i)*shade,color.getZ(i)*shade)
   }
   return result
@@ -257,20 +259,6 @@ function shoe(side) {
   g.position.y=body.footY-body.anY
   return g
 }
-function fingers(side,k) {
-  const entries=[[oval(0,-.005,.004,.012,.013,.008,0),skin,false]]
-  for(const [i,length] of [.016,.018,.0168,.013].entries()){
-    const x=(i-1.5)*.0054
-    entries.push([oval(side*x,-.010-length*.38,.001-.001*i,.00365,length*.66,.0038,side*(.025*i-.055)),'#c58b6f',false])
-    entries.push([oval(side*x,-.009-length*.38,.003-.001*i,
-      .00335,length*.66,.0038,side*(.025*i-.055)),skin,false])
-  }
-  entries.push([oval(-side*.010,-.002,.007,.0046,.010,.0045,-side*.47),skin,false])
-  const hand=batch(entries)
-  hand.position.copy(S['hd'+k]).sub(S['el'+k])
-  hand.rotation.z=side*.22
-  return hand
-}
 function collar() {
   const entries = []
   for (const side of [-1,1]) {
@@ -292,15 +280,14 @@ export default function ChibiYui({st, scale=1.078, res=84}) {
       bone.add(g)
       attached.push(g)
     }
-    add('hips',skirt(),true)
+    add('hips',skirt(st.batch?.refine),true)
     add('chest',collar(),true)
     for(const side of [-1,1]){
       const k=side<0?'L':'R'
       add('sh'+k+'n',sock(side))
       add('ft'+k,shoe(side))
-      add('fo'+k,fingers(side,k))
     }
     return ()=>attached.forEach(g=>{g.removeFromParent();g.traverse(o=>o.geometry?.dispose())})
-  },[])
-  return <group ref={root}><Character cfg={cfg} st={st} scale={scale} res={res}/><YuiGround st={st}/></group>
+  },[st.batch?.refine])
+  return <group ref={root}><Character cfg={st.batch?.refine?tailored:cfg} st={st} scale={scale} res={res}/><YuiGround st={st}/></group>
 }

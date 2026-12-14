@@ -5,7 +5,7 @@ import {makeGuestCup, teaSip} from './TeaGuest.jsx'
 // a purple wrap cardigan with a cream V collar and a hem flap over a deeper purple A-line skirt to the ankle,
 // a cream scalloped apron, a pincushion, and hands clasped at the waist.
 import * as THREE from 'three'
-import React, { useEffect, useRef } from 'react'
+import React, { useLayoutEffect, useRef } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, cel, spec, mkOutline, coreSDF } from '../../GhibliPerson.jsx'
 import { FUKU_MOTION } from './motion.js'
@@ -39,8 +39,8 @@ const HEAD_W = 0.95, FUKU_HEAD = { headS: [HEAD_W, 1, 1], cheek: FUKU_CHEEK }, f
 
 
 // her own glasses: round, heavier dark rims, a low curved bridge and arms that run back to the ears
-function fukuGlasses() {
-  const EX = EYE.x + EYE_DX, R = 0.0160, T = 0.0017, Z = 0.0552, EY = EYE.y - FEAT_DY - 0.0026, parts = [] // sits a little low: space between the eye and the bottom rim
+function fukuGlasses(fit=false) {
+  const EX = EYE.x + EYE_DX, R = fit?.0179:.0160, T = fit?.00132:.0017, Z = 0.0552, EY = EYE.y - FEAT_DY - (fit?.0012:.0026), parts = [] // sits a little low: space between the eye and the bottom rim
   // half-rim: the frame runs only along the bottom half of each lens
   for (const sd of [-1, 1]) { const g = new THREE.TorusGeometry(R, T, 8, 16, Math.PI); g.rotateZ(Math.PI); g.rotateY(sd * 0.2); g.translate(sd * EX, EY + 0.0006, Z); parts.push(g) }
   const inner = EX - R * Math.cos(0.2), br = new THREE.TorusGeometry(inner, 0.0013, 6, 14, Math.PI)
@@ -54,6 +54,13 @@ function fukuGlasses() {
   const g = mergeGeometries(parts.map(p => { p = p.index ? p.toNonIndexed() : p; p.deleteAttribute('uv'); return p })); g.computeVertexNormals(); return g
 }
 const Face = makeFace({ kind: 'fuku', glasses: GLASS, defaultSquint: 0.1, blush: 0.72, shape: FUKU_HEAD, blushAt: { dx: 0.0012, dy: -0.0012, dr: 0.98 }, eyeS: 1.14, featDy: FEAT_DY, featOff: { mouth: 0.0045, nose: 0.0020, eyeDx: EYE_DX, brow: { color: '#c9c2ba', edge: '#9d948c', width: 0.0056 } }, glassesGeo: fukuGlasses })
+
+const PortraitFace=makeFace({kind:'fuku',glasses:'#563520',shape:FUKU_HEAD,
+  eyeS:1.17,defaultSquint:.045,featDy:FEAT_DY-.0014,blush:.93,
+  blushAt:{dx:.0035,dy:-.001,dr:1.14},
+  featOff:{eyeDx:EYE_DX,browDy:.001,button:true,nose:.005,mouth:.0086,mouthW:1.24,
+    brow:{color:'#cbc1b8',edge:'#947f71',width:.005,extra:.001}},
+  glassesGeo:()=>fukuGlasses(true)})
 
 // skull HR is ~[0.058, 0.050, 0.055]; the sheet cap sits ~10–15% wider than the face, ears out
 const EAR = { x: 0.0670, y: -0.0225, z: 0.006 }
@@ -271,6 +278,31 @@ function collarGeo(S, chestY) {
   return parts
 }
 
+// Fit the crossover to the curved chest, keeping both layers on the chest bone.
+function wrapCollar(S, cy) {
+  const parts = []
+  for (const side of [-1,1]) {
+    const pos=[], idx=[]
+    for(let j=0;j<=16;j++){
+      const v=j/16
+      for(let i=0;i<=4;i++){
+        const outer=(side*i+(side<0?4:0))/4
+        const x=side*(.017+.015*outer)*(1-v)
+        const y=S.shY+.019-v*(.032+.019*outer)
+        pos.push(x,y-cy,Math.max(.036,surfZ(S,x,y))+.006)
+        const a=j*5+i
+        if(i<4&&j<16) idx.push(a,a+5,a+1,a+1,a+5,a+6)
+      }
+    }
+    const g=new THREE.BufferGeometry()
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3))
+    g.setIndex(idx)
+    g.computeVertexNormals()
+    parts.push(paint(g,side<0?'#ebcdb3':COLLAR))
+  }
+  return parts
+}
+
 // apron: waist to just above the skirt hem, wraps the skirt cone, five scallops, no bib
 function apronParts(S, hy) {
   const top = S.bellyY + 0.004, bot = S.anY + 0.045, nx = 30, ny = 22, nSc = 5, amp = 0.010
@@ -357,29 +389,31 @@ const SH_X = 0.060
 // arms (pass 40): built per side in three pieces so they can move. `stat` stays on the chest (the sloped shoulder, its
 // joint ball, the yoke); `up` (upper sleeve + elbow ball) turns about the shoulder joint; `fo` (forearm, cuff, hand)
 // turns about the elbow. The rest pose is the clasped hands at the waist.
-function armsParts(S, cy) {
-  const front = S.belly[0].z + S.belly[1].z, hy = S.bellyY + 0.012 - cy, out = {}
+function armsParts(S, cy, fitted, study) {
+  const front = S.belly[0].z + S.belly[1].z, hy = S.bellyY + 0.012 - cy + .005*study, out = {}
   for (const sd of [-1, 1]) {
     const sh = [sd * SH_X, S.shY - cy - 0.024, S.shL.z]
-    const el = [sd * (SH_X + 0.014), hy + 0.000, front * 0.26]
-    const wr = [sd * 0.030, hy + 0.001, front + 0.010]
+    const el = [sd * (SH_X + 0.014+.004*study), hy + 0.000, front * 0.26]
+    const wr = [sd * (0.030+.006*study), hy + 0.001, front + 0.010]
     const nb = [sd * 0.018, S.neckY - cy - 0.002, S.shL.z - 0.004]
     // clear slope: a long tapering tube from high at the neck base down and out to the (lowered) shoulder joint;
     // yoke: fills the gap between the slope and the torso, where the body's own skin paint would peek through
     const stat = [ovalTube(nb, sh, 0.0130, 0.0225, [0, 0, 1], 1.15, CARDIGAN), ball(sh, 0.0225, [1, 1, 1.22], CARDIGAN),
       ball([sd * 0.045, S.shY - cy - 0.012, S.chest[0].z + 0.002], 0.020, [0.85, 1.3, 2.05], CARDIGAN)]
     // puffy oval sleeves: deep front-to-back above the elbow, tall below it, bulging between the joints
-    const up = [ovalTube(sh, el, 0.0225, 0.0215, [0, 0, 1], 1.22, CARDIGAN, 0.22), ball(el, 0.0215, [1, 1.12, 1.18], CARDIGAN)]
+    const up = [ovalTube(sh, el, 0.0225, 0.0215+.004*study, [0, 0, 1], 1.22, CARDIGAN, 0.22), ball(el, 0.0215+.004*study, [1, 1.12, 1.18], CARDIGAN)]
     const dir = new THREE.Vector3(...wr).sub(new THREE.Vector3(...el)).normalize()
     const cuffA = new THREE.Vector3(...wr).addScaledVector(dir, -0.007).toArray()
-    const hand = [sd * 0.013, hy + (sd > 0 ? 0.004 : -0.003), front + 0.016 + (sd > 0 ? 0.005 : 0)]
-    const fo = [ovalTube(el, wr, 0.0215, 0.0200, [0, 1, 0], 1.18, CARDIGAN, 0.24), ovalTube(cuffA, wr, 0.0228, 0.0232, [0, 1, 0], 1.14, CARDIGAN_HEM),
-      ball(hand, 0.0150, [1.22, 0.92, 0.92], SKIN)]
+    const hand = [sd * (0.013+.004*study), hy + (sd > 0 ? 0.004 : -0.003), front + 0.016 + (sd > 0 ? 0.005 : 0)]
+    const fo = [ovalTube(el, wr, 0.0215+.004*study, 0.0200+.004*study, [0, 1, 0], 1.18, CARDIGAN, 0.24), ovalTube(cuffA, wr, 0.0228+.004*study, 0.0232+.004*study, [0, 1, 0], 1.14, CARDIGAN_HEM),
+      ball(hand, 0.0150+.004*study, [1.22-.12*study, 0.92+.19*study, 0.92+.1*study], SKIN)]
+    // Follow the clasp and cup with the existing articulated sleeve.
+    if(fitted) fo.push(ball([hand[0]+sd*.003,hand[1]+.008,hand[2]+.008],.0065,[1.36,.9,1],SKIN))
     out[sd < 0 ? 'L' : 'R'] = { sd, sh, el, wr, hand, stat, up, fo }
   }
   return out
 }
-function attachLook(root) {
+function attachLook(root, fitted, study=0) {
   const chest = root.getObjectByName('chest'), hips = root.getObjectByName('hips')
   if (!chest || !hips) return () => {}
   const S = spec(FUKU.body)
@@ -394,11 +428,11 @@ function attachLook(root) {
   // one merged mesh per bone: hips (apron, cardigan hem, pincushion), chest (collar, sleeves, hands)
   // one cel mesh + one ink hull per bone: hips (apron, cardigan hem, pincushion), chest (collar, sleeves, hands).
   // only the closed volumes get ink (a hull on an open sheet would paint its whole back).
-  const pin = pincushionParts([0.044, S.bellyY - 0.034 - hy, front + 0.008], 1.42), arms = armsParts(S, cy)
+  const pin = pincushionParts([0.044, S.bellyY - 0.034 - hy, front + 0.008], 1.42), arms = armsParts(S, cy, fitted, study)
   add(hips, merged([...apronParts(S, hy), ...hemParts(S, hy, HEM_Y(S)), ...pin]))
   add(hips, merged(pin.slice(0, 2).map(g => g.clone())), inkMat)
   const stat = [...arms.L.stat, ...arms.R.stat]
-  add(chest, merged([...collarGeo(S, cy), ...stat]))
+  add(chest, merged([...(study ? wrapCollar(S,cy) : collarGeo(S, cy)), ...stat]))
   add(chest, merged(stat.map(g => g.clone())), inkMat)
   // moving pieces: a pivot group at the shoulder holds the upper sleeve; a pivot at the elbow (inside it) the forearm
   const rig = {}, V = (a) => new THREE.Vector3(...a)
@@ -514,12 +548,11 @@ export const FUKU = {
 
 FUKU.outfit.hemY = HEM_Y(spec(FUKU.body)) + 0.009 // painted cardigan/skirt line, hidden under the 3D hem flap
 
+const portraitFuku={...FUKU,body:{...FUKU.body,headStrict:.028},ext:{...FUKU.ext,Face:PortraitFace}}
 export function ChibiFuku({ st, scale = 0.8, res }) {
   const g = useRef()
   const r = res ?? (TOUCH ? 40 : 52)
-  useEffect(() => { let off = null, n = 0
-    const iv = setInterval(() => { const root = g.current; if (root && root.getObjectByName('chest') && root.getObjectByName('hips')) { off = attachLook(root); clearInterval(iv) } else if (++n > 50) clearInterval(iv) }, 80)
-    return () => { clearInterval(iv); off && off() } }, [])
-  return <group ref={g}><Character cfg={FUKU} st={st} res={r} scale={scale} /></group>
+  useLayoutEffect(() => attachLook(g.current,st.batch?.third,st.batch?.study), [st, res])
+  return <group ref={g}><Character cfg={st.batch?.study?portraitFuku:FUKU} st={st} res={r} scale={scale} /></group>
 }
 export default ChibiFuku

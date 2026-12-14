@@ -76,7 +76,7 @@ function gatheredSection(side,lane){
 }
 const sections=[-1,1].flatMap(side=>[0,1,2,3].map(lane=>gatheredSection(side,lane)))
 function Hair({set}) {
-  return <group ref={set('hair')}><Merge>
+  return <group ref={set('hair')} userData={{surfaceRole:'hair'}}><Merge>
     {[-1,1].map(d=><group key={d} position={[d*.057,-.016,.006]} rotation={[0,d*.4,0]}>
       <Piece color={skin} scale={[.009,.013,.008]}/>
       <Piece color="#da9d78" outline={false} position={[d*.003,0,.006]} scale={[.003,.006,.002]}/>
@@ -138,8 +138,8 @@ function Robe({hipsY}) {
   </group>
 }
 // A kimono cuff opens at the wrist. Its inner fold hangs below the hand.
-function makeSleeve(side){
-  const cloth=lathe([[.014,-.084],[.038,-.085],[.040,-.080],[.033,-.056],
+function makeSleeve(side,trim=0){
+  const cloth=trim ? lathe([[.0382,-.084],[.0406,-.080],[.0406-.0007*trim,-.080+.002*trim]]) : lathe([[.014,-.084],[.038,-.085],[.040,-.080],[.033,-.056],
     [.024,-.028],[.018,-.005],[.009,.008],[0,.009]])
   const positions=cloth.attributes.position
   for(let i=0;i<positions.count;i++){
@@ -153,8 +153,10 @@ function makeSleeve(side){
   return cloth
 }
 const sleeves={L:makeSleeve(-1),R:makeSleeve(1)}
-function Sleeve({side}){
+function Sleeve({side,trim}){
+  const edging=React.useMemo(()=>trim ? makeSleeve(side==='L'?-1:1,trim) : null,[side,trim])
   return <Merge><Piece geo={sleeves[side]} color={navy} scale={[1,1,.94]}/>
+    {edging && <Piece geo={edging} color="#62749a" outline={false} scale={[1,1,.94]}/>}
     <Piece geo={flower} color="#637591" outline={false} position={[0,-.071,.033]}/>
   </Merge>
 }
@@ -197,7 +199,7 @@ function Fan({st}) {
     }
     ref.current.scale.x=st.act==='teaWelcome' ? .34 : 1.22
   })
-  return st.studioBare ? null : <group ref={ref} rotation={[1.2,-.20,.13]} position={[0,0,.005]} scale={1.22}><Merge>
+  return st.studioBare ? null : <group ref={ref} userData={{surfaceRole:'prop'}} rotation={[1.2,-.20,.13]} position={[0,0,.005]} scale={1.22}><Merge>
   <Piece geo={leaf} color="#f6e6c5" outline={false}/>
   {grass.map((geo,i)=><Piece key={i} geo={geo} color="#ba9149" outline={false}/>)}
   {ribs.map((geo,i)=><Piece key={i} geo={geo} color={i%10?'#c49e6e':'#795637'} outline={false} position={[0,0,.0014]}/>)}
@@ -234,7 +236,7 @@ function Teapot({st}){
       f.scale.set(1,len/Math.max(f.parent.getWorldScale(spoutTip).y,1e-6),1)
     }
   })
-  return <><group ref={ref} visible={false} position={[-.012,.005,.015]}><Merge>
+  return <><group ref={ref} userData={{surfaceRole:'prop'}} visible={false} position={[-.012,.005,.015]}><Merge>
     <Piece color="#729486" scale={[.025,.020,.023]}/>
     <Piece color="#aec1a1" position={[0,.017,0]} scale={[.017,.005,.016]} outline={false}/>
     <Piece color="#6b8778" position={[0,.023,0]} scale={[.004,.004,.004]} outline={false}/>

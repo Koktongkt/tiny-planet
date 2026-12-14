@@ -4,14 +4,17 @@ import {reachHand} from './cartGrip.js'
 import * as THREE from 'three'
 
 // One seedling and a short doubled length of straw, both sized for a child's palm.
-export function FamilyProps(){
+// Keep the grip origin at the palm for the handoff solver. Yui holds the
+// blades upright along the thumb and the straw loop over her curled hand.
+export function FamilyProps({childGrip=false}){
   return <>
-    <group name="lesson-seedling" visible={false}>
+    <group name="lesson-seedling" visible={false} rotation-x={childGrip?1.46:0} scale={childGrip?1.35:1}>
       {[-.38,.10,.48].map(a=><mesh key={a} scale={[.002,.018,.0016]} position={[.013*Math.sin(a),.013,-.002]} rotation={[.12,0,-a]}>
         <sphereGeometry args={[1,8,6]}/><meshBasicMaterial color="#71a045"/>
       </mesh>)}
     </group>
-    <mesh name="scarecrow-tie" visible={false} scale={[.013,.018,.010]}>
+    <mesh name="scarecrow-tie" visible={false} position={childGrip?[0,-.006,.022]:[0,0,0]}
+      rotation-x={childGrip?1.42:0} scale={[.013,.018,.010]}>
       <torusGeometry args={[1,.14,5,14]}/><meshBasicMaterial color="#c18b44"/>
     </mesh>
   </>

@@ -127,3 +127,14 @@ test('fine ground sectors omit off-camera triangles in a close walking view', as
   console.log(`Close-view ground: ${visible} of ${FI.length / 3} triangles submitted`)
   chunks.forEach(g => g.dispose())
 })
+
+test('desktop subdivision preserves fine triangle count and all chunk bounds', async () => {
+  const { chunkGround } = await import('../../src/world/groundGeo.js')
+  const chunks = chunkGround(F,true)
+  assert.equal(chunks.reduce((sum,g)=>sum+g.index.count,0), FI.length)
+  assert.equal(chunks.length,96)
+  for(const g of chunks) {
+    const p = g.attributes.position, v = new THREE.Vector3()
+    for (let i=0; i<p.count; i++) assert.ok(g.boundingSphere.distanceToPoint(v.fromBufferAttribute(p,i))<1e-6)
+  }
+})

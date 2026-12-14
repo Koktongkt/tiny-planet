@@ -162,12 +162,12 @@ function coatPoint(x, y, lift = .001) {
 const placket = tube([[-.039,-.104],[-.038,-.042],[-.036,.011],[-.032,.047],[-.008,.054],[.017,.058]].map(([x,y])=>coatPoint(x,y)),.00095)
 const belt = shapeCoat(lathe([-.065,-.064,-.051,-.048,-.048].map((y, i) => [coatRadius(y) + [.0,.004,.004,.003,-.002][i], y])))
 const collar = lathe([[.045,.064],[.047,.070],[.032,.084],[.023,.084]])
-function Coat() {
+function Coat({ fitted=false }) {
   const knot = coatPoint(0, -.0575, .006)
   return <>
     <M geo={coat} mat={cel(cream)} />
     <M geo={collar} mat={cel(cream)} scale={[1,1,.93]} />
-    <M geo={placket} mat={cel(fold)} outline={false} />
+    <M geo={placket} mat={cel(fitted?'#b88e69':fold)} outline={false} />
     {[-1,1].map(s => <React.Fragment key={s}>
       {[.037,.005,-.029].map(y => <Oval key={y} color={charcoal} position={coatPoint(s*.025,y)} scale={[.006,.006,.0035]} outline={false} />)}
       <M geo={tie} mat={cel(sash)} position={coatPoint(s*.003,-.061,.003)} rotation={[.16,0,s*.27]} scale={[1.15,1.55,1]} />
@@ -189,6 +189,10 @@ function Sandal() {
 const body = { ...head, headUp:HEAD_UP, H:.92, head:1.39, torso:1.10, girth:1.27, leg:.94, legR:1.52, legRs:[1,1.08,1.3], legX:1.12,
   arm:1.36, shX:1.34, armA:.29 + CONE * 8, armR:[1.35,1.38,1.32], hand:1.15, foot:1.21, bootW:1.36, bootL:1.13, soleY:.006 }
 const skeleton = spec(body)
+function chefFace(fitted){
+  return makeFace({kind:'daikichi',shape:head,fy0:-.058,eyeS:fitted?.83:.76,blush:fitted?.56:.70,
+    featOff:{mouth:.008,mouthW:1.48,mouthH:1.18,brow:{width:.0075,color:hair},linerDown:.2,glint:.45}})
+}
 const cfg = {
   name:'cook', age:'adult', body, hair:{ style:'chibi', c:hair }, face:{},
   outfit:{ type:'jacket', skin, top:cream, bottom:charcoal, acc:cream, shoe:skin, bare:true, legHem:.033, shoeY:.020,
@@ -205,7 +209,7 @@ const cfg = {
     // the game's acts: cook (at the stove), tout (out front), wave (a passer-by): his own poses in daikichiActs
     act: (a) => a === 'cook' || a === 'tout' || a === 'wave',
     post: (R_, st, dt, t) => { if (!LIFE_OFF) { lifePost(st.life, R_, st, dt, t); daikichiPost(st.life) } },
-    Face:makeFace({ kind:'daikichi', shape:head, fy0:-.058, eyeS:.76, blush:.70, featOff:{mouth:.008, mouthW:1.48, mouthH:1.18, brow:{width:.0075,color:hair}, linerDown:.2, glint:.45} }) },
+    Face:chefFace(false) },
   walk:{ rate:7.1, stride:.43, knee:.49, bounce:.006, smooth:true, arm:.23, sway:.055, idle:'look' },
 }
 const LIFE_OFF = q.has('still') && !q.has('life')
@@ -320,14 +324,17 @@ function Gear({ root, st }) {
     find(); return () => cancelAnimationFrame(id) }, [])
   if (!b) return null
   const top = { x: 0, y: STOVE_Y + .004, z: STOVE_Z }
-  const hL = skeleton.hdL.clone().sub(skeleton.elL).toArray(), hR = skeleton.hdR.clone().sub(skeleton.elR).toArray()
+  const rig = st.batch?.third ? spec(st.batch.fit(body)) : skeleton
+  const hL = rig.hdL.clone().sub(rig.elL).toArray(), hR = rig.hdR.clone().sub(rig.elR).toArray()
   return <>
     {createPortal(<><Station top={top} life={() => { const L = st.life; return L ? { fire: L.fire ?? .35, holding: !!L.station } : null }} /><Wok /></>, b.space)}
     {createPortal(<group name="dkHandL" position={hL} />, b.foL)}
     {createPortal(<group position={hR}><Spatula /></group>, b.foR)}
   </>
 }
+function ChefCoat(){return <Coat fitted/>}
+const fittedChef={...cfg,ext:{...cfg.ext,Coat:ChefCoat,Face:chefFace(true)}}
 export function ChibiDaikichi({st,scale=1,res=52}) {
   const ref = useRef()
-  return <group ref={ref}><Character cfg={cfg} st={st} scale={scale} res={res} /><Gear root={ref} st={st} /></group>
+  return <group ref={ref}><Character cfg={st.batch?.third?fittedChef:cfg} st={st} scale={scale} res={res} /><Gear root={ref} st={st} /></group>
 }
