@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tiny Planet · Body and clothing studio</title>
+  <style>
+    body {
+      margin: 0;
+      background: #fcf6ea;
+      color: #25413c;
+      font: 16px system-ui;
+    }
+    main {
+      height: 100dvh;
+    }
+    form {
+      position: fixed;
+      top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      align-items: center;
+      width: 100%;
+      text-align: center;
+    }
+    select,
+    button {
+      font: inherit;
+      padding: 6px;
+      border: 1px solid #c3bea9;
+      border-radius: 8px;
+      background: #fffaf2;
+      color: inherit;
+    }
+    @media (max-width: 620px) {
+      form {
+        font-size: 13px;
+      }
+      select {
+        padding: 4px;
+      }
+    }
+  </style>
+  <main></main>
+  <form>
+    <select aria-label="Villager" id="who"></select>
+    <select aria-label="Variation" name="step">
+      <option value="approved">Approved fit</option>
+      <option value="0">Original</option>
+      <option value="1">A · subtle</option>
+      <option value="2">B · full</option>
+    </select>
+    <select aria-label="Sleeves" name="trim">
+      <option value="approved">Approved sleeves</option>
+      <option value="0">Original clothes</option>
+      <option value="1">Fine trim</option>
+      <option value="2">Bold trim</option>
+    </select>
+    <select aria-label="Surface" name="surface">
+      <option value="0">Pass 3</option>
+      <option value="1">A · soft</option>
+      <option value="2">B · full</option>
+    </select>
+    <select aria-label="Outline" name="ink">
+      <option value="original">Original ink</option>
+      <option value="A">A · +15%</option>
+      <option value="B">B · +25%</option>
+      <option value="C">C · +40%</option>
+    </select>
+    <label><input type="checkbox" name="adaptive" />Distance</label>
+    <select aria-label="Tailoring" name="finish">
+      <option value="approved">Approved cut</option>
+      <option value="0">Before tailoring</option>
+      <option value="1">Cut A</option>
+      <option value="2">Cut B</option>
+    </select>
+    <select aria-label="Grip" name="hold">
+      <option value="approved">Approved grip</option>
+      <option value="0">Rest</option>
+      <option value="1">Hold A</option>
+      <option value="2">Hold B</option>
+    </select>
+    <select aria-label="View" id="angle">
+      <option value="0">Front</option>
+      <option value="-35">35°</option>
+      <option value="-90">Side</option>
+      <option value="180">Back</option>
+    </select>
+    <select aria-label="Motion" name="motion">
+      <option value="still">Pose</option>
+      <option value="approved">Approved walks</option>
+      <option value="old">Previous walk</option>
+      <option value="A">Walk A · subtle</option>
+      <option value="B">Walk B · individual</option>
+    </select>
+    <label><input type="checkbox" name="matched" />Match speed</label>
+    <label><input type="checkbox" id="walk" />Walk pose</label>
+  </form>
+  <script type="module" src="/studios/body.jsx"></script>
+</html>

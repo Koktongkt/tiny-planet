@@ -52,20 +52,20 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
       // (no mouth: it hides under his mustache; the laugh is in the body, the eyes and the mustache bounce, KT)
       g.restore(); return
     }
-    const brow = () => { for (const sd of [-1, 1]) { g.beginPath(); const bx = 0.0029 * FT; g.moveTo(X(sd * (0.0192 - bx + eDx)), Y(by - 0.0012 + (name === 'focus' ? -0.0004 : 0))); g.quadraticCurveTo(X(sd * (0.0261 - bx + eDx)), Y(by + arc), X(sd * (0.0328 - bx + eDx)), Y(by - 0.0010)); g.stroke() } }
+    const brow = () => { for (const sd of [-1, 1]) { g.beginPath(); const bx = 0.0029 * FT; g.moveTo(X(sd * (0.0192 - bx + eDx - (bw?.extra ?? 0))), Y(by - 0.0012 + (name === 'focus' ? -0.0004 : 0))); g.quadraticCurveTo(X(sd * (0.0261 - bx + eDx)), Y(by + arc), X(sd * (0.0328 - bx + eDx + (bw?.extra ?? 0))), Y(by - 0.0010)); g.stroke() } }
     if (kind === 'hoshino') {
       const y = by + 0.0022
-      g.fillStyle = '#342921'
+      g.fillStyle = bw?.color ?? '#342921'
       for (const side of [-1, 1]) {
-        const x = u => X(side * u)
+        const x = u => X(side * (u + eDx + (u-.024)*(bw?.stretch??0)))
         g.beginPath()
         g.moveTo(x(0.0145), Y(y))
-        g.bezierCurveTo(x(0.0147), Y(y + arc + 0.002), x(0.024), Y(y + arc + 0.004), x(0.030), Y(y + arc))
+        g.bezierCurveTo(x(0.0147), Y(y + arc + 0.002), x(0.024), Y(y + arc + 0.004 + (bw?.lift??0)), x(0.030), Y(y + arc))
         g.quadraticCurveTo(x(0.034), Y(y + 0.001), x(0.035), Y(y - 0.003))
         g.quadraticCurveTo(x(0.024), Y(y + 0.0006), x(0.016), Y(y - 0.0007))
         g.closePath(); g.fill()
       }
-    } else if (kind === 'yui' || kind === 'suzu' || kind === 'natsu' || (kind === 'sachi' || kind === 'shizuka')) {
+    } else if (off.arch || kind === 'yui' || kind === 'suzu' || kind === 'natsu' || (kind === 'sachi' || kind === 'shizuka')) {
       // A softly rounded inner brow rises into a shallow arch and tapers to a fine tail.
       g.fillStyle = BROW
       for (const side of [-1, 1]) {
@@ -85,6 +85,15 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
       for (const side of [-1,1]) {
         const x = t => X(side * (EYE.x + eDx + 1.23 * t))
         g.beginPath()
+        if(off.field){
+          g.fillStyle='#38241b'
+          g.moveTo(x(-.011),Y(by-.002))
+          g.bezierCurveTo(x(-.011),Y(by+arc+.007),x(.010),Y(by+arc+.010),x(.013),Y(by-.003))
+          g.quadraticCurveTo(x(.006),Y(by+.0006),x(-.009),Y(by-.003))
+          g.closePath()
+          g.fill()
+          continue
+        }
         if(kind==='genji'){
           g.moveTo(x(-.009),Y(by-.002))
           g.bezierCurveTo(x(-.011),Y(by+.006),x(.005),Y(by+.010),x(.011),Y(by-.003))
@@ -100,7 +109,10 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
         g.quadraticCurveTo(x(-.007),Y(by-.0032),x(-.010),Y(by-.0022))
         g.closePath(); g.fill()
       }
-    } else if (gonta) { g.strokeStyle = BROW; g.lineWidth = 0.0064 * s
+    } else if(kind==='kenta'){
+      g.fillStyle=BROW
+      for(const d of [-1,1]){g.beginPath();g.moveTo(X(d*.011),Y(by-.004));g.quadraticCurveTo(X(d*.025),Y(by+.012),X(d*.039),Y(by+.001));g.quadraticCurveTo(X(d*.027),Y(by+.004),X(d*.014),Y(by-.006));g.fill()}
+    } else if (gonta || kind==='jiro') { g.strokeStyle = BROW; g.lineWidth = 0.0064 * s
       for (const sd of [-1, 1]) { const y0 = by - 0.0016 + (name === 'focus' ? -0.0004 : 0) // a thick arch, the inner end blunt and the outer end tapering
         g.beginPath(); g.moveTo(X(sd * 0.0148), Y(y0 - 0.0004)); g.quadraticCurveTo(X(sd * 0.0240), Y(y0 + arc + 0.0012), X(sd * 0.0336), Y(y0 - 0.0010)); g.stroke() }
     } else {
@@ -123,7 +135,7 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
       shade.addColorStop(0.5, 'rgba(241,178,145,.32)')
       shade.addColorStop(1, 'rgba(205,132,108,.55)')
       g.fillStyle = shade; g.beginPath(); el(0, 0, 1, 1); g.fill(); g.restore()
-    } else if (!gonta && kind !== 'daikichi' && kind !== 'tetsuo' && kind !== 'genji') { // gonta: a 3D knob nose (his hair mesh); daikichi: a 3D nose
+    } else if (!gonta && kind !== 'sota' && kind !== 'daikichi' && kind !== 'tetsuo' && kind !== 'genji' && kind !== 'jiro') { // gonta: a 3D knob nose (his hair mesh); daikichi: a 3D nose
       if (button) { const nx = X(0), ny = Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10 - nDy)
         g.fillStyle = 'rgba(240,160,132,.45)'; g.beginPath(); el(nx, ny, 0.0033 * s, 0.0021 * s); g.fill()
         g.strokeStyle = 'rgba(214,126,102,.55)'; g.lineWidth = 0.0007 * s; g.beginPath(); el(nx + 0.0003 * s, ny - 0.0002 * s, 0.0029 * s, 0.0018 * s, 0.25 * Math.PI, 0.90 * Math.PI); g.stroke()
@@ -138,20 +150,43 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
       }
     }
     const my = -0.0351 + FDY + 0.0008 * FT - 0.0014 * F10 - mDy + (gonta ? -0.0065 : 0)
+    if(kind==='ume'){
+      g.lineCap='round'
+      for(const d of [-1,1]){
+        g.strokeStyle='#b76b45';g.lineWidth=.00085*s
+        g.beginPath();g.moveTo(X(d*.013),Y(my+.005));g.quadraticCurveTo(X(d*.021),Y(my+.001),X(d*.02),Y(my-.008));g.stroke()
+      }
+      g.strokeStyle='rgba(171,103,65,.45)';g.lineWidth=.00055*s
+      for(const y of [.021,.025,-.049]){const w=y>0?.022:.008;g.beginPath();g.moveTo(X(-w),Y(y));g.quadraticCurveTo(X(0),Y(y-.002),X(w),Y(y));g.stroke()}
+    }
+    if(kind==='kenta' && name==='happy'){
+      g.beginPath();g.moveTo(X(-.016),Y(my+.004));g.quadraticCurveTo(X(0),Y(my),X(.016),Y(my+.004));g.bezierCurveTo(X(.016),Y(my-.011),X(-.016),Y(my-.011),X(-.016),Y(my+.004));g.fillStyle='#fff9ec';g.fill();g.strokeStyle='#572b1b';g.lineWidth=.001*s;g.stroke()
+    } else
     if(kind==='genji'){ /* His smile is hidden by the moustache. */ }
-    else if (name === 'excited' || ((kind === 'daikichi' || kind === 'momo' || kind === 'natsu') && name === 'happy')) { const mouth = () => { g.beginPath(); g.moveTo(X(-0.0088 * mW), Y(my + 0.0032)); g.quadraticCurveTo(X(0), Y(my + 0.0042), X(0.0088 * mW), Y(my + 0.0032)); g.bezierCurveTo(X(0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0088 * mW), Y(my + 0.0032)); g.closePath() } // mH: depth scale (open-mouth height)
+    else if (name === 'excited' || ((off.openSmile || kind === 'sota' || kind === 'jiro' || kind === 'daikichi' || kind === 'momo' || kind === 'natsu') && name === 'happy')) { const mouth = () => { g.beginPath(); g.moveTo(X(-0.0088 * mW), Y(my + 0.0032)); g.quadraticCurveTo(X(0), Y(my + 0.0042), X(0.0088 * mW), Y(my + 0.0032)); g.bezierCurveTo(X(0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0088 * mW), Y(my + 0.0032)); g.closePath() } // mH: depth scale (open-mouth height)
       mouth(); g.fillStyle = '#a3403a'; g.fill(); g.save(); g.clip(); g.fillStyle = '#ef8076'; g.beginPath(); el(X(0), Y(my + 0.0032 - 0.0098 * mH), 0.0062 * s, 0.0036 * s * mH); g.fill(); g.restore()
+      if(kind==='sota'){ g.save(); mouth(); g.clip(); g.fillStyle='#fff8e2'; g.beginPath(); el(X(0),Y(my+.004),.012*s,.0046*s);g.fill();g.restore() }
+      if (off.openSmile) {
+        g.save(); mouth(); g.clip()
+        g.fillStyle='#fc8972';g.beginPath()
+        el(X(0),Y(my+.0032-.009*mH),.008*s*mW,.0046*s*mH)
+        g.fill();g.restore()
+      }
       mouth(); g.strokeStyle = '#7a2a24'; g.lineWidth = 0.0011 * s; g.stroke()
       if (kind === 'hoshino') { g.strokeStyle = 'rgba(150,88,65,0.42)'; g.lineWidth = 0.0007 * s
         for (const sd of [-1, 1]) { const cx = sd * (0.0088 * mW + 0.0021), y = my + 0.0026; g.beginPath(); g.moveTo(X(cx), Y(y)); g.quadraticCurveTo(X(cx + sd * 0.0024), Y(y - 0.0009), X(cx + sd * 0.0027), Y(y - 0.0035)); g.stroke() } } }
     else { g.strokeStyle = fuku ? '#c45a48' : '#b05040'; g.lineWidth = (fuku ? 0.0020 : 0.0018) * s; g.beginPath()
       if (name === 'sleepy') { g.moveTo(X(-0.0042), Y(my - 0.0012)); g.quadraticCurveTo(X(0), Y(my + 0.0026), X(0.0042), Y(my - 0.0012)) }
       else if (name === 'focus') { g.moveTo(X(-0.0054), Y(my + 0.0004)); g.quadraticCurveTo(X(0), Y(my - 0.0018), X(0.0054), Y(my + 0.0004)) }
-      else if (fuku) { g.moveTo(X(-0.0080), Y(my + 0.0014)); g.quadraticCurveTo(X(0), Y(my - 0.0034), X(0.0080), Y(my + 0.0014)) }
-      else if ((kind === 'sachi' || kind === 'shizuka')) {
-        g.strokeStyle = '#9e5c43'; g.lineWidth = .0010*s
+      else if (fuku) { g.moveTo(X(-0.0080*mW), Y(my + 0.0014)); g.quadraticCurveTo(X(0), Y(my - 0.0034), X(0.0080*mW), Y(my + 0.0014)) }
+      else if (off.field || (kind === 'sachi' || kind === 'shizuka')) {
+        g.strokeStyle = off.field?'#653520':'#9e5c43'; g.lineWidth = .0010*s
         g.moveTo(X(-.0074*mW),Y(my+.0014))
         g.bezierCurveTo(X(-.005*mW),Y(my-.0028),X(.005*mW),Y(my-.0028),X(.0074*mW),Y(my+.0014))
+      }
+      else if (kind === 'ren') {
+        g.moveTo(X(-.0074*mW), Y(my+.0028))
+        g.bezierCurveTo(X(-.0048*mW), Y(my-.0037), X(.0048*mW), Y(my-.0037), X(.0074*mW), Y(my+.0028))
       }
       else if (kind === 'yui' || kind === 'suzu') {
         g.lineWidth=.00145*s
@@ -180,7 +215,7 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
 // outside of the eye (0 = the template), GL (featOff.glint): size of the white highlight dot (1 = the template),
 // LG (featOff.linerGap): draw the liner as a separate thick stroke with round ends, lifted off the eye by this many eye
 // heights (0 = the template, a stroke centred on the eye edge)
-const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, EDY = 0, HL2 = 0, LD = 0, GL = 1, LG = 0, iris = IRIS, eyeHeight = 1, linerWing = false, glintY = .36, blushColor = '#f4928c', softDoubleLid = false, miller = false, irisWidth = .78, irisHeight = .97) =>
+const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, EDY = 0, HL2 = 0, LD = 0, GL = 1, LG = 0, iris = IRIS, eyeHeight = 1, linerWing = false, glintY = .36, blushColor = '#f4928c', softDoubleLid = false, miller = false, irisWidth = .78, irisHeight = .97, lowerLid, outerWhite, eyeInset = 0, linerScale = 1, closedLid = .45, surface = 0) =>
  `uniform sampler2D map; uniform float uCellA, uCellB, uMix, uOpen, uSquint, uBlush, uBig, uLash, uArc; uniform vec2 uGaze; uniform vec3 uLight, uAmb; varying vec2 vUv;
   vec4 cellTex(float k, vec2 u){ vec2 cl = vec2(mod(k, 2.), floor(k*.5)); return texture2D(map, vec2((cl.x + u.x)*.5, (1. - cl.y + u.y)*.5)); }
   float cov(float d){ return clamp(.5 - d/max(fwidth(d), 1e-7), 0., 1.); }
@@ -191,13 +226,21 @@ const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, EDY =
     vec2 E = vec2(sd*${f5(EYE.x + EDX)}, ${f5(EYE.y + EDY)}), R = vec2(${f5(EYE.rx)}, ${f5(EYE.ry*eyeHeight)})*uBig;
     float o = uOpen, k = smoothstep(.1, .3, o), ry = R.y*max(o, .03);
     vec2 Es = vec2(E.x, E.y - R.y + ry), Rs = vec2(R.x, ry), d = p - Es;
+    ${eyeInset ? `// Inset the opening around the iris without moving or resizing the iris itself.
+    Rs *= ${f5(1-eyeInset)};
+    d.x += sd*R.x*${f5(eyeInset*.88)};` : ''}
     vec4 e = vec4(0.);
     if (k > 0.) {
       ${linerWing ? `vec2 lid = vec2(sd*d.x/Rs.x, d.y/Rs.y);
       float outer = smoothstep(.18,1.22,lid.x);
       float rise = ${softDoubleLid ? '.10' : '.235'}*outer;
       float depth = 1.-${softDoubleLid ? '.05' : '.16'}*outer;
-      vec2 contour = vec2(lid.x/(lid.x>0. ? ${softDoubleLid ? '1.06' : '1.13'} : 1.04), (lid.y-rise)/depth);
+      ${lowerLid ? `// Preserve the upper arc and width while dropping the outer corner.
+      float lower = ${f5(lowerLid)}*outer;
+      rise -= lower;
+      depth += lower;
+      ` : ''}
+      vec2 contour = vec2(lid.x/(lid.x>0. ? ${outerWhite ? f5(outerWhite) : softDoubleLid ? '1.06' : '1.13'} : 1.04), (lid.y-rise)/depth);
       float dS = (length(contour)-1.)*min(Rs.x,Rs.y);` : miller ? 'float dS = eSD(vec2(sd*d.x>0. ? d.x*.79 : d.x,d.y),Rs);' : 'float dS = eSD(d, Rs);'}
       float yb = E.y - R.y + R.y*uSquint, aS = cov(dS)*cov(yb - p.y);
       over(e, ${lin('#fffaf4')}, aS);
@@ -208,11 +251,13 @@ const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, EDY =
       ${iris.pupil ? `over(e, ${lin(iris.pupil)}, aI*cov(eSD(p-I0-vec2(0.,.11*IR.y),IR*vec2(.67,.76))));` : ''}
       vec2 G = I0 - vec2(0., .7*IR.y); float rr = length(p - G)/(.66*IR.x);
       float ga = rr < .45 ? mix(.85, .5, rr/.45) : mix(.5, 0., clamp((rr - .45)/.55, 0., 1.));
+      ${surface ? `ga = mix(ga, 1. - smoothstep(.05,1.1,rr), ${f5(surface)});
+      over(e, ${lin('#885435')}, ${f5(.28*surface)}*gy*gy*aI);` : ''}
       over(e, ${lin(iris.glow)}, ga*aI*cov(eSD(p - G, vec2(.66*IR.x, .4*IR.y))));
       over(e, vec3(1.), aS*cov(length(p - I0 - vec2(.3*IR.x, ${f5(glintY)}*IR.y)) - R.x*${f5(.34 * GL)}));
 ${HL2 ? `      over(e, vec3(1.), ${f5(HL2)}*aI*cov(length(p - I0 - vec2(-.34*IR.x, -.46*IR.y)) - R.x*.14));\n` : ''}      over(e, ${lin('#3a221a')}, .28*cov(abs(dS) - .00025)*cov(yb - p.y));
       vec2 q = ${linerWing ? '-contour' : 'vec2(-sd*d.x/Rs.x, -d.y/Rs.y)'}; float th = atan(q.y, q.x); if (th > -.35) th -= 6.2831853;
-      float u = (th + .35)/(-3.14159265 - .1), W = R.y*${f5(miller ? .285 : LG ? .26 : softDoubleLid ? .22 : .2)};
+      float u = (th + .35)/(-3.14159265 - .1), W = R.y*${f5(linerScale * (miller ? .285 : LG ? .26 : softDoubleLid ? .22 : .2))};
       float w = ${miller ? `W*smoothstep(0., .09, u)*(1. - smoothstep(.87, 1., u))` : LG ? `W*cap(u/.34)*cap((${f5(1 + LD)} - u)/${f5(.42 + LD * .6)})` : `W*smoothstep(0., .16, u)*(1. - smoothstep(${f5(.6 + LD * .6)}, ${f5(1 + LD)}, u))`}*(.78 + .32*smoothstep(.25, .62, u));
       if (u > 0. && u < ${f5(1 + LD)}) over(e, ${lin('#1e1410')}, ${LG ? `cov(dS - ${f5(LG)}*R.y - w)*cov(${f5(LG)}*R.y - dS)` : 'cov(dS - .35*w)*cov(-.65*w - dS)'});
       ${linerWing ? `// Continue the upper lid into a tapered, slightly upturned outer corner.
@@ -236,7 +281,7 @@ ${HL2 ? `      over(e, vec3(1.), ${f5(HL2)}*aI*cov(length(p - I0 - vec2(-.34*IR.
     }
     if (k < 1.) {
       float yy = E.y - R.y*mix(.1, .2, uLash) + uArc*.42*R.y, lw = R.x*mix(.98, .92, uLash)*mix(1., .9, uArc), xn = (p.x - E.x)/lw, f = max(1. - xn*xn, 0.)*mix(1., -1.25, uArc); // uArc: a squeezed-shut happy ^ (laughing)
-      float A = yy - .23*R.y*f, Bq = yy - .45*R.y*f, a = cov(p.y - max(A, Bq))*cov(min(A, Bq) - p.y)*cov(abs(p.x - E.x) - lw); // the band between the two curves (either way up)
+      float A = yy - .23*R.y*f, Bq = yy - ${f5(closedLid)}*R.y*f, a = cov(p.y - max(A, Bq))*cov(min(A, Bq) - p.y)*cov(abs(p.x - E.x) - lw); // the band between the two curves (either way up)
       vec4 l = vec4(0.); over(l, ${lin('#1e1410')}, a); e += l*(1. - k);
     }
     c = e + c*(1. - e.a);
@@ -245,6 +290,7 @@ ${HL2 ? `      over(e, vec3(1.), ${f5(HL2)}*aI*cov(length(p - I0 - vec2(-.34*IR.
     vec4 c = vec4(0.);
     for (int i = 0; i < 2; i++) { float sd = i == 0 ? -1. : 1.; vec2 B = p - vec2(sd*${f5(BL.x)}, ${f5(BL.y)}); float rr = length(B)/${f5(BL.r)};
       float a = (rr < .62 ? mix(.9, .8, rr/.62) : mix(.8, 0., clamp((rr - .62)/.38, 0., 1.)))*cov(eSD(B, vec2(${f5(BL.r)}, ${f5(BL.r * 0.86)})));
+      ${surface ? `a = mix(a, .82*(1.-smoothstep(.04,1.17,length(B/vec2(${f5(BL.r)},${f5(BL.r*.88)})))), ${f5(surface)});` : ''}
       over(c, ${lin(blushColor)}, clamp(a*uBlush, 0., .97)); }
     vec4 t = mix(cellTex(uCellA, u), cellTex(uCellB, u), uMix); over(c, t.a > 0. ? t.rgb : vec3(0.), t.a);
     eye(c, p, -1.); eye(c, p, 1.);
@@ -326,14 +372,14 @@ function bar(a, b, r, hex) {
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()))
   const m = A.add(B).multiplyScalar(0.5); g.translate(m.x, m.y, m.z); return tint(g, hex)
 }
-export function wireGlassesGeo({ r = 0.0152, wire = '#b5843e', ink = '#4a2e1c', ear = [0.0555, -0.017, 0.006], tilt = 0.32, halfRim = false, sdf = null, rim = [0.00125, 0.00072] } = {}) {
-  const parts = [], cy = EYE.y + 0.0006, z = 0.0548
+export function wireGlassesGeo({ r = 0.0152, offsetX = 0, wire = '#b5843e', ink = '#4a2e1c', ear = [0.0555, -0.017, 0.006], tilt = 0.32, halfRim = false, sdf = null, rim = [0.00125, 0.00072] } = {}) {
+  const parts = [], cx = EYE.x + offsetX, cy = EYE.y + 0.0006, z = 0.0548
   for (const sd of [-1, 1]) {
     for (const [tube, hex, dz] of [[rim[0], ink, -0.0004], [rim[1], wire, 0.0003]]) {
-      const g = new THREE.TorusGeometry(r, tube, 6, 32, halfRim ? Math.PI : Math.PI * 2); if (halfRim) g.rotateZ(Math.PI); g.rotateY(sd * tilt); g.translate(sd * EYE.x, cy, z + dz); parts.push(tint(g, hex))
+      const g = new THREE.TorusGeometry(r, tube, 6, 32, halfRim ? Math.PI : Math.PI * 2); if (halfRim) g.rotateZ(Math.PI); g.rotateY(sd * tilt); g.translate(sd * cx, cy, z + dz); parts.push(tint(g, hex))
     }
     // arm: from the outer rim edge straight back to the ear
-    const ox = sd * (EYE.x + r * Math.cos(tilt)), oz = z - r * Math.sin(tilt)
+    const ox = sd * (cx + r * Math.cos(tilt)), oz = z - r * Math.sin(tilt)
     const A = [ox, cy + (halfRim ? 0 : 0.0035), oz], B = [sd * ear[0], ear[1] + 0.009, ear[2]]
     if (!sdf) parts.push(bar(A, B, 0.00085, ink))
     else { // follow the cheek: each point pushed out sideways until it clears the head, so the arm never dips in and out of the face
@@ -344,7 +390,7 @@ export function wireGlassesGeo({ r = 0.0152, wire = '#b5843e', ink = '#4a2e1c', 
       for (let i = 0; i < N; i++) parts.push(bar(pts[i], pts[i + 1], 0.00085, ink)) }
   }
   // arched bridge between the inner rim edges, sitting a little high on the nose
-  const ix = EYE.x - r * Math.cos(tilt), iz = z + r * Math.sin(tilt) + 0.0004, N = 6, pts = []
+  const ix = cx - r * Math.cos(tilt), iz = z + r * Math.sin(tilt) + 0.0004, N = 6, pts = []
   for (let i = 0; i <= N; i++) { const u = i / N, x = -ix + 2 * ix * u; pts.push([x, cy + (halfRim ? 0 : 0.0030) + 0.0026 * Math.sin(Math.PI * u), iz + 0.0010 * Math.sin(Math.PI * u)]) }
   for (let i = 0; i < N; i++) { parts.push(bar(pts[i], pts[i + 1], 0.00100, ink)); parts.push(bar([pts[i][0], pts[i][1], pts[i][2] + 0.0004], [pts[i + 1][0], pts[i + 1][1], pts[i + 1][2] + 0.0004], 0.00060, wire)) }
   const g = mergeGeometries(parts.map(p => { for (const k of Object.keys(p.attributes)) if (!['position', 'normal', 'color'].includes(k)) p.deleteAttribute(k); return p }))
@@ -352,14 +398,13 @@ export function wireGlassesGeo({ r = 0.0152, wire = '#b5843e', ink = '#4a2e1c', 
 }
 const wireMat = () => { const m = cel('#ffffff').clone(); m.uniforms = { ...m.uniforms, ...CEL_U, uColor: { value: new THREE.Color(1, 1, 1) } }; m.vertexColors = true; return m }
 
-const atlases = {}
-const faceMat = (kind, fy1, fy0, bl, dy, off) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
-  uniforms: { map: { value: atlases[kind] || (atlases[kind] = drawFaces(TOUCH ? 640 : 1024, kind, fy1, fy0, off)) }, uCellA: { value: 0 }, uCellB: { value: 0 }, uMix: { value: 1 }, uOpen: { value: 1 }, uSquint: { value: 0 },
+const faceMat = (kind, fy1, fy0, bl, dy, off, atlas) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+  uniforms: { map: { value: atlas }, uCellA: { value: 0 }, uCellB: { value: 0 }, uMix: { value: 1 }, uOpen: { value: 1 }, uSquint: { value: 0 },
     uBlush: { value: 1 }, uBig: { value: 1 }, uLash: { value: 0 }, uArc: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLight: CEL_U.uLight, uAmb: CEL_U.uAmb },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
   fragmentShader: faceFS(fy1, fy0, bl, dy, off?.eyeDx ?? 0, off?.eyeDy ?? 0, off?.hl2 ?? 0, off?.linerDown ?? 0, off?.glint ?? 1, off?.linerGap ?? 0,
     off?.iris ?? ((kind === 'sachi' || kind === 'shizuka') ? {edge:'#352014',top:'#352116',mid:'#654428',glow:'#926737',pupil:'#302015'} : IRIS),
-    off?.eyeHeight ?? ((kind === 'sachi' || kind === 'shizuka') ? 1.08 : 1), off?.linerWing, off?.glintY, off?.blushColor, off?.softDoubleLid, kind==='genji',off?.irisWidth,off?.irisHeight) })
+    off?.eyeHeight ?? ((kind === 'sachi' || kind === 'shizuka') ? 1.08 : 1), off?.linerWing, off?.glintY, off?.blushColor, off?.softDoubleLid, kind==='genji',off?.irisWidth,off?.irisHeight,off?.lowerLid,off?.outerWhite,off?.eyeInset,off?.linerScale,off?.closedLid,off?.surface) })
 
 /** Face component factory. kind: 'fuku' | 'hoshino' | 'ishi'. shape: { headS, cheek } when the head differs from the template. glasses: hex or falsy.
  *  wire: options for wireGlassesGeo (Hoshino's thin wire spectacles, replaces the plain rims). defaultSquint: 0..1 added to the life squint (crinkled lids). */
@@ -368,12 +413,17 @@ const faceMat = (kind, fy1, fy0, bl, dy, off) => new THREE.ShaderMaterial({ tran
  *  it must apply the same featDy). All default to the template. */
 export function makeFace({ kind, glasses: glassC, wire = null, defaultSquint = 0, restOpen = 1, blush = 1, shape, fy1, fy0, eyeS = 1, blushAt, featDy = 0, featOff, glassesGeo: ownGlasses, stubble } = {}) { // eyeS: eye size (1 = the template); stubble: { top, color, dark, flat } (a beard-shadow shell; flat: one even colour)
   const bl = blushAt ? { x: BLUSH.x + (blushAt.dx ?? 0), y: BLUSH.y + (blushAt.dy ?? 0), r: BLUSH.r * (blushAt.dr ?? 1) } : BLUSH
-  let gGeo = null
+  // A style can serve multiple villagers with different feature positions and UV bounds.
+  // Share the painted texture only between instances of this face definition.
+  let atlas, gGeo = null
   const geo = shape || fy1 || fy0 ? makeFaceGeo(makeHeadSDF(shape), fy1, fy0) : faceGeo
   const stubG = stubble && stubbleGeo(makeHeadSDF(shape))
   const wireG = wire ? wireGlassesGeo({ sdf: makeHeadSDF(shape), ...wire }) : null, wireM = wire ? wireMat() : null
   function Face({ st, lod }) {
-    const mat = useMemo(() => faceMat(kind, fy1, fy0, bl, featDy, featOff), [])
+    const mat = useMemo(() => {
+      atlas ??= drawFaces(TOUCH ? 640 : 1024, kind, fy1, fy0, featOff)
+      return faceMat(kind, fy1, fy0, bl, featDy, st.finishEyes ? st.finishEyes(featOff) : featOff, atlas)
+    }, [])
     const stubM = useMemo(() => stubble && stubbleMat(stubble), [])
     const s = useRef({ A: 0, B: 0, mix: 1, mo: 1, lash: 0, big: 1, idle: 0, blinkT: 2 })
     useFrame(({ clock }, dt) => { dt = Math.min(dt, 0.05); const o = s.current, U = mat.uniforms, L = st.life
@@ -403,6 +453,7 @@ export function makeFace({ kind, glasses: glassC, wire = null, defaultSquint = 0
         if (forced !== 'blink' && forced !== 'sleepy') squint = defaultSquint
         arc = forced === 'laugh' ? 1 : 0; if (arc) open = 0
         o.A = o.B = cell; o.mix = 1; o.lash = lashT; o.big = bigT }
+      if(kind==='ume' && cell===CELL.happy){arc=1;open=0}
       if (cell !== o.B) { if (o.mix >= 0.5) o.A = o.B; o.B = cell; o.mix = 0 }
       o.mix = approach(o.mix, 1, 9, dt); o.lash = approach(o.lash, lashT, 6, dt); o.big = approach(o.big, bigT, 8, dt)
       U.uCellA.value = o.A; U.uCellB.value = o.B; U.uMix.value = o.mix; U.uOpen.value = open * restOpen; U.uLash.value = o.lash; U.uBig.value = o.big * eyeS; U.uArc.value = arc
@@ -413,3 +464,5 @@ export function makeFace({ kind, glasses: glassC, wire = null, defaultSquint = 0
   }
   return Face
 }
+
+export const childEyes = {openSmile:true,eyeHeight:1.045,glintY:.43,iris:{edge:"#342019",top:"#382316",mid:"#5b3824",glow:"#89512c",pupil:"#321d13"}}

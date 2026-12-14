@@ -48,12 +48,12 @@ function refine([g, sd]) {
     let m = -1
     a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, j)
     const onFarm = !OLD_WORLD && a.dot(terraceCentre) > terraceLimit
-    if ((onFarm || Math.min(Math.abs(SD[i]), Math.abs(SD[j])) < 0.9) && a.distanceToSquared(b) > minEdgeSquared) { const c = a.clone().add(b).normalize(), d = shoreDist(c); if (onFarm || Math.abs(d) < 0.6) { m = P.length / 3; P.push(c.x, c.y, c.z); SD.push(d) } }
+    if ((onFarm || Math.min(Math.abs(SD[i]), Math.abs(SD[j])) < 0.9) && a.distanceToSquared(b) > minEdgeSquared) { const c = a.add(b).normalize(), d = shoreDist(c); if (onFarm || Math.abs(d) < 0.6) { m = P.length / 3; P.push(c.x, c.y, c.z); SD.push(d) } }
     mids.set(key, m); return m
   }
   const out = []
   for (let t = 0; t < idx.length; t += 3) {
-    const v = [idx[t], idx[t + 1], idx[t + 2]], m = [mid(v[0], v[1]), mid(v[1], v[2]), mid(v[2], v[0])], k = m.filter(x => x >= 0).length
+    const v = [idx[t], idx[t + 1], idx[t + 2]], m = [mid(v[0], v[1]), mid(v[1], v[2]), mid(v[2], v[0])], k = (m[0] >= 0) + (m[1] >= 0) + (m[2] >= 0)
     if (k === 0) { out.push(...v); continue }
     if (k === 3) { out.push(v[0], m[0], m[2], m[0], v[1], m[1], m[2], m[1], v[2], m[0], m[1], m[2]); continue }
     // rotate so the split edges come first
@@ -67,10 +67,15 @@ function refine([g, sd]) {
 
 // paint(v, colour, drawnHeight): the per-point colour rules (v is the unit direction). isRock(v, faceNormal): rock triangles stay
 // faceted. rockPaint(v, faceNormal, colour), optional: recolours rock vertices with the face normal.
+let seedGround
 export function buildGround({ fine = false, paint, isRock, rockPaint } = {}) {
-  let g = new THREE.IcosahedronGeometry(1, 64); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g, 1e-6)
-  let sd = new Float32Array(g.attributes.position.count); { const v = new THREE.Vector3(); for (let i = 0; i < sd.length; i++) sd[i] = shoreDist(v.fromBufferAttribute(g.attributes.position, i)) }
-  if (fine) [g, sd] = refine(refine([g, sd]))
+  if (!seedGround) {
+    let g = new THREE.IcosahedronGeometry(1, 64); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g, 1e-6)
+    const sd = new Float32Array(g.attributes.position.count); { const v = new THREE.Vector3(); for (let i = 0; i < sd.length; i++) sd[i] = shoreDist(v.fromBufferAttribute(g.attributes.position, i)) }
+    seedGround = [g, sd]
+  }
+  // Refinement reads the unit mesh. Painting displaces only a private copy.
+  const [g, sd] = fine ? refine(refine(seedGround)) : [seedGround[0].clone(), seedGround[1]]
   const p = g.attributes.position, n = new THREE.Vector3(), col = new Float32Array(p.count * 3), c = new THREE.Color()
   for (let i = 0; i < p.count; i++) {
     n.fromBufferAttribute(p, i).normalize(); const vg = visualGround(n); paint(n, c, vg)
@@ -93,7 +98,7 @@ function facetRock(g, isRock, rockPaint) {
   let next = p.count
   for (let t = 0; t < idx.length; t += 3) {
     a.fromBufferAttribute(p, idx[t]); b.fromBufferAttribute(p, idx[t + 1]); cc.fromBufferAttribute(p, idx[t + 2])
-    mid.copy(a).add(b).add(cc).normalize(); f.copy(b).sub(a).cross(cc.clone().sub(a)).normalize()
+    mid.copy(a).add(b).add(cc).normalize(); f.copy(b).sub(a).cross(cc.sub(a)).normalize()
     if (!isRock(mid, f)) { out[t] = idx[t]; out[t + 1] = idx[t + 1]; out[t + 2] = idx[t + 2]; continue }
     for (let k = 0; k < 3; k++) {
       const i = idx[t + k]; P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(f.x, f.y, f.z)
@@ -109,14 +114,16 @@ function facetRock(g, isRock, rockPaint) {
 // Partition the already-painted mesh into spatial sectors so Three.js can frustum-cull
 // terrain outside the camera. Copy the original vertex attributes, not recomputed normals:
 // shared edges retain identical positions, lighting and procedural paint coordinates.
-export function chunkGround(g) {
+export function chunkGround(g, subdivide = false) {
   const p = g.attributes.position, idx = g.index.array, buckets = new Map()
   for (let t = 0; t < idx.length; t += 3) {
     const a = idx[t], b = idx[t + 1], c = idx[t + 2]
     const x = p.getX(a) + p.getX(b) + p.getX(c), y = p.getY(a) + p.getY(b) + p.getY(c), z = p.getZ(a) + p.getZ(b) + p.getZ(c)
     const v = [x, y, z], axis = v.map(Math.abs).indexOf(Math.max(Math.abs(x), Math.abs(y), Math.abs(z)))
     const u = v[(axis + 1) % 3], w = v[(axis + 2) % 3]
-    const key = axis * 8 + (v[axis] < 0 ? 4 : 0) + (u < 0 ? 2 : 0) + (w < 0 ? 1 : 0)
+    let key = axis * 8 + (v[axis] < 0 ? 4 : 0) + (u < 0 ? 2 : 0) + (w < 0 ? 1 : 0)
+    // Subdivide the high-detail terrain only on desktop for tighter frustum bounds.
+    if (subdivide) key = 4 * key + (Math.abs(u) * 2 > Math.abs(v[axis]) ? 2 : 0) + (Math.abs(w) * 2 > Math.abs(v[axis]) ? 1 : 0)
     if (!buckets.has(key)) buckets.set(key, [])
     buckets.get(key).push(a, b, c)
   }

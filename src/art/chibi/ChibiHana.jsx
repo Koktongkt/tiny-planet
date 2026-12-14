@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import React, { useLayoutEffect, useRef } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, cel, M, Merge, mkOutline, spec } from '../../GhibliPerson.jsx'
-import { CHEEK, MIDFACE, MID_FADE, makeFace, headSDF } from './castFace.jsx'
+import { CHEEK, MIDFACE, MID_FADE, childEyes, makeFace, headSDF } from './castFace.jsx'
 import { part, tagAW, mergeHair, makeHairMat, makeHairInk, sm, helmetGeo } from './castHair.js'
 import { HANA_MOTION } from './motion.js'
 import { makeLife, lifeStep, lifePost } from './life.js'
@@ -39,8 +39,16 @@ const TIP = (() => { // a pointed lock: an egg pinched to a point at its lower e
   const g = new THREE.SphereGeometry(1, 16, 12), p = g.attributes.position
   for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y < 0 ? 1 + y * .88 : 1; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k) }
   g.computeVertexNormals(); return g })()
-function hairGeo() {
-  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0685, .0705, .0665], HC: [0, .003, -.005], tuck: .95, fl: .03, flBack: .02, hang: .92, pole: 1.0, front: .010, lip: .0015, tipPow: 1.35, tipBand: 8, level: .018, grooves: false, hug: [.75, 1.2, .0060, 1.55, 1.15] })
+const sidePart = [
+  [-1.32,-.80,-.052,.029,.007,.007],
+  [-1.04,-.18,.003,.018,.006,.014],
+  [-.37,.15,.013,.018,.007,-.012],
+  [-.17,.34,.013,.015,.007,-.012],
+  [.22,1.04,.003,.018,.006,-.014],
+  [.80,1.32,-.052,.029,.007,-.007],
+]
+function hairGeo(refine=false) {
+  const hel = helmetGeo({ headSDF, locks: refine?sidePart:LOCKS, baseY, RH: [.0685, .0705, .0665], HC: [0, .003, -.005], tuck: .95, fl: .03, flBack: .02, hang: .92, pole: 1.0, front: .010, lip: .0015, tipPow: refine?1.18:1.35, tipBand: 8, level: .018, grooves: false, hug: [.75, 1.2, .0060, 1.55, 1.15] })
   const bits = [tagAW(hel, (x, y, z) => [3, sm(.03, -.04, y) * sm(-.01, .035, z)])] // the fringe and side locks ride spring 3
   for (const d of [-1, 1]) {
     const sp = d < 0 ? 0 : 1, R = [d * .068, -.036, -.012] // pigtail root, behind and below the ear
@@ -48,9 +56,20 @@ function hairGeo() {
     bits.push(tagAW(part(BALL, [d * .066, -.017, .001], [.0046, .0118, .0076], [0, d * .70, d * .08], 1), () => [3, 0]))
     const w = (x, y) => [sp, Math.min(1, Math.hypot(x - R[0], y - R[1]) / .03)]
     // fluffy body: a core puff swung out and down, plus three pointed tips fanning from its outer end
-    bits.push(tagAW(part(BALL, [d * .085, -.048, -.014], [.0215, .0200, .0190], [0, 0, d * .45]), w))
+    bits.push(tagAW(part(BALL, [d * .085, refine?-.052:-.048, -.014], [.0215, .0200, .0190], [0, 0, d * .45]), w))
     bits.push(tagAW(part(BALL, [d * .073, -.038, -.013], [.0105, .0100, .0110]), w)) // neck of the tail at the tie
-    for (const [ax, ay, az, rot, sz] of [[.088, -.062, -.010, .22, 1], [.099, -.057, -.016, .62, .9], [.077, -.062, -.020, -.18, .85]])
+    if (refine) {
+      // Roll each tip back toward the cheek on the same spring as its root.
+      for (const [x,y,z,roll,r,h] of [[.080,-.059,-.008,.22,.012,.020],[.093,-.057,-.010,.17,.012,.020],[.101,-.047,-.016,.80,.009,.018],[.086,-.047,-.024,.36,.013,.020]]) {
+        const geo = BALL.clone(), attr=geo.attributes.position
+        for(let i=0;i<attr.count;i++){
+          const v=Math.max(0,-attr.getY(i))
+          attr.setX(i,attr.getX(i)*(1-.66*v*v)-d*.94*v**3)
+        }
+        geo.computeVertexNormals()
+        bits.push(tagAW(part(geo,[d*x,y,z],[r,h,r],[0,0,d*roll]),w))
+      }
+    } else for (const [ax, ay, az, rot, sz] of [[.088, -.062, -.010, .22, 1], [.099, -.057, -.016, .62, .9], [.077, -.062, -.020, -.18, .85]])
       bits.push(tagAW(part(TIP, [d * ax, ay, az], [.0115 * sz, .0150 * sz, .0110 * sz], [0, 0, d * rot]), w))
   }  return mergeHair(bits)
 }
@@ -80,15 +99,27 @@ const tie = lathe([[.009,-.004],[.011,-.003],[.011,.003],[.009,.004]], 24)
 // from a height ladder: .013 / .008 / .004 / .000; at .000 the brim starts to cover the fringe)
 const HAT_ROT = [-.27, 0, -.025], HAT_POS = [0, .004, -.008]
 const NOHAT = q.has('nohat') // dev: review the hair without the hat
-function HanaHair({ set }) {
+const TILT=[-.452,0,-.01], SEAT=[0,.003,-.006]
+function curveBrim(source){
+  const geo=source.clone(), p=geo.attributes.position
+  for(let i=0;i<p.count;i++){
+    const r=Math.hypot(p.getX(i),p.getZ(i))
+    p.setY(i,p.getY(i)-.009*THREE.MathUtils.smoothstep(r,.065,.102))
+  }
+  geo.computeVertexNormals()
+  return geo
+}
+const curvedBrim=curveBrim(brim), curvedStitch=curveBrim(hatStitch)
+function HanaHair({ set,refine=false }) {
+  const locks = React.useMemo(()=>refine?hairGeo(true):HAIR,[refine])
   return <group ref={set('hair')}>
-    <mesh geometry={HAIR} material={hairMat}/><mesh geometry={HAIR} material={hairInk}/>
+    <mesh geometry={locks} material={hairMat}/><mesh geometry={locks} material={hairInk}/>
     <Merge>
-      {!NOHAT && <group rotation={HAT_ROT} position={HAT_POS}>
-        <M geo={brim} mat={cel(STRAW)}/>
+      {!NOHAT && <group rotation={refine?TILT:HAT_ROT} position={refine?SEAT:HAT_POS}>
+        <M geo={refine?curvedBrim:brim} mat={cel(STRAW)}/>
         <M geo={crown} mat={cel(STRAW)}/>
         <M geo={band} mat={cel(RIBBON)} outline={false}/>
-        <M geo={hatStitch} mat={cel('#dca85c')} outline={false}/>
+        <M geo={refine?curvedStitch:hatStitch} mat={cel('#dca85c')} outline={false}/>
       </group>}
       {[-1,1].map(d => <M key={d} geo={tie} mat={cel(RIBBON)} outline={false} position={[d*.069,-.036,-.012]} rotation={[0,0,d*(Math.PI/2+.65)]}/>)}
     </Merge>
@@ -221,11 +252,13 @@ function handFlower() { // held by the stem in the right fist, the head up and o
   // the forearm's -y runs on past the fist: the flower head sits just beyond it, the stem back down through the fist
   const h = S.hdR.clone().sub(S.elR); g.position.set(h.x, h.y - .022, h.z + .004); g.rotation.set(Math.PI - .35, 0, 0); return g
 }
-function hatFlower(headBone) { // tucked into the hat band on her right side, facing out
+function hatFlower(headBone,refine) {
+  const rot=refine?TILT:HAT_ROT, pos=refine?SEAT:HAT_POS
+   // tucked into the hat band on her right side, facing out
   const g = batch(flowerGeo('#ffffff', '#f2c14e', 1.15, false)); g.name = 'hanaHatFlower'; g.visible = false
   const rest = headBone.userData.rest, hd = HANA.body.head, a = .72
-  const v = new THREE.Vector3(.0668 * Math.sin(a), .042, .0668 * Math.cos(a)).applyEuler(new THREE.Euler(...HAT_ROT)).add(new THREE.Vector3(...HAT_POS))
-  const n = new THREE.Vector3(Math.sin(a), .1, Math.cos(a)).applyEuler(new THREE.Euler(...HAT_ROT))
+  const v = new THREE.Vector3(.0668 * Math.sin(a), .042, .0668 * Math.cos(a)).applyEuler(new THREE.Euler(...rot)).add(new THREE.Vector3(...pos))
+  const n = new THREE.Vector3(Math.sin(a), .1, Math.cos(a)).applyEuler(new THREE.Euler(...rot))
   v.multiplyScalar(1.17 * hd).add(new THREE.Vector3(0, S.headC.y - rest.y, S.headC.z - rest.z))
   g.position.copy(v); g.lookAt(v.clone().add(n)); g.scale.setScalar(1.17 * hd * .62); return g
 }
@@ -259,14 +292,14 @@ function butterfly() { // the one she tries to catch: two round wings hinged on 
   g.add(new THREE.Mesh(BALL, cel('#4a3a32')).translateY(0)); g.children[2].scale.set(.0028, .0028, .013)
   return g
 }
-function attachLook(root) {
+function attachLook(root,refine) {
   const made=[]
   const add=(bone,group,shift=0)=>{if(!bone){group.traverse(o=>{if(o.isMesh)o.geometry.dispose()});return} group.position.y+=shift;bone.add(group);made.push(group)}
   const hips=root.getObjectByName('hips'),chest=root.getObjectByName('chest')
   const dr=dress(); dr.name='hanaDress'; add(hips,dr, S.hipY-(hips?.userData.rest.y??S.hipY))
   add(chest,collar(), -(chest?.userData.rest.y??0))
   const head=root.getObjectByName('head')
-  if(head) add(head,hatFlower(head))
+  if(head) add(head,hatFlower(head,refine))
   add(root.getObjectByName('foR'),handFlower()); add(root.getObjectByName('foL'),basket())
   const rb=root.getObjectByName('root'); if(rb?.parent) { add(rb.parent,groundFlower()); add(rb.parent,butterfly()) }
   for(const d of [-1,1]){
@@ -276,9 +309,18 @@ function attachLook(root) {
   }
   return ()=>made.forEach(g=>{g.removeFromParent();g.traverse(o=>{if(o.isMesh)o.geometry.dispose()})})
 }
+
+const shape={cheek:[0,-.027,.014,.048,.0305,.035,.016],midface:MIDFACE}
+const refined={...HANA,body:{...HANA.body,...shape,armA:.39,arm:1.32},
+  outfit:{...HANA.outfit,separateSleeves:true},
+  ext:{...HANA.ext,Hair:props=><HanaHair {...props} refine/>,Face:makeFace({
+    kind:'hana',shape,fy0:-.062,eyeS:1.115,blush:.78,blushAt:{dx:.004,dy:-.003,dr:1.08},
+    featOff:{...childEyes,eyeDx:.0027,eyeDy:.0013,browDy:.0011,arch:true,brow:{color:'#ae5b50',span:.89},
+      nose:.0009,mouth:.0036,mouthW:1.30,mouthH:1.35,irisWidth:.76,linerWing:true,outerWhite:1.065,linerDown:.05}
+  })}}
 export function ChibiHana({st,scale=.8,res=52}) {
   const ref=useRef()
-  useLayoutEffect(()=>attachLook(ref.current),[])
-  return <group ref={ref}><Character cfg={HANA} st={st} scale={scale} res={res}/></group>
+  useLayoutEffect(()=>attachLook(ref.current,st.batch?.refine),[st.batch?.refine])
+  return <group ref={ref}><Character cfg={st.batch?.refine?refined:HANA} st={st} scale={scale} res={st.batch?.refine && res===44?54:res}/></group>
 }
 export default ChibiHana

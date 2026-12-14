@@ -1,3 +1,4 @@
+import {reachHand} from './cartGrip.js'
 import {GuestCup,drinkTea} from './TeaGuest.jsx'
 // Professor Hoshino (the ruins scholar). In the game App.jsx draws him for the 'scholar' walker at 1.1 (taller than her).
 // Studio: ?view=charstudio&dev=chibi-drafts&char=hoshino (window.__hoshinoGreet() plays the greeting)
@@ -6,7 +7,7 @@ import {GuestCup,drinkTea} from './TeaGuest.jsx'
 // jacket open over a dark green five-button vest and white shirt collar, white shirt cuffs, olive trousers with
 // turn-ups and brown shoes. Arms hang at his sides. Stocky, about Fuku's height. No scarf, book or cane.
 import * as THREE from 'three'
-import React, { useEffect, useRef } from 'react'
+import React, { useLayoutEffect, useRef } from 'react'
 import { Character, cel, spec } from '../../GhibliPerson.jsx'
 import { hoshinoActs } from './hoshinoActs.js'
 import { HOSHINO_MOTION } from './motion.js'
@@ -97,8 +98,10 @@ function whorl(start, reach, turn, width, depth) {
   })
   return wave(points,width,depth,0.003)
 }
-function hoshinoHair() {
+function hoshinoHair(fitted=false) {
   const ball = new THREE.SphereGeometry(1, 18, 14), ballS = new THREE.SphereGeometry(1, 12, 9)
+  // Preserve the three editable ear radii in the face builder.
+  if (fitted) ballS.scale(1.75, 1, 1.375)
   const curl = new THREE.TorusGeometry(0.0062, 0.00075, 5, 16, Math.PI * 1.15); curl.rotateZ(Math.PI * 0.45); curl.scale(0.85, 1.25, 1)
   const parts = [
     // the cloud body: crown, sides and the whole back of the head
@@ -119,8 +122,28 @@ function hoshinoHair() {
       [side*1.70,0.03,0.009],[side*2.02,-0.25,0.007],[side*2.49,-0.49]],0.014,0.007)),
     ...[-1, 1].map(d => part(ballS, [d * EAR.x, EAR.y, EAR.z], [0.0060, 0.0128, 0.0080], [0, d * 0.55, d * 0.08], 1)),
     // inner ear curl: a C of ink on the outer face (aSkin 0.47 draws as ink in the hair shader)
-    ...[-1, 1].map(d => part(curl, [d * (EAR.x + 0.0042), EAR.y + 0.0004, EAR.z + 0.0006], [1, 1, 1], [0, d * (Math.PI / 2 + 0.55), 0], 0.47)),
+    ...[-1, 1].map(d => part(curl, [d * (EAR.x + (fitted?.002:.0042)), EAR.y + 0.0004, EAR.z + (fitted?.0108:.0006)], [1, 1, 1], [0, d * (fitted?.52:Math.PI / 2 + 0.55), 0], fitted ? .966 : .47)),
   ]
+  if(fitted){
+    // Sweep across the brow from a right-hand part, then kick the tip back up.
+    parts[2]=wave([[.32,.43,-.002],[.20,.60,.014],[-.10,.68,.023],[-.43,.60,.023],
+      [-.71,.34,.022],[-.99,.23,.022],[-1.21,.27,.025],[-1.37,.47,.027]],.014,.011)
+    parts[3]=wave([[.32,.47],[.33,.78,.013],[.04,1.03,.016],[-.57,1.12,.012],
+      [-1.10,1.00,.009],[-1.51,.96,.007],[-1.72,1.15,.01]],.018,.009)
+    parts[4]=wave([[.33,.44,-.004],[.67,.58,.008],[.96,.44,.012],
+      [1.19,.22,.013],[1.42,.16,.014],[1.66,.28,.016]],.014,.009)
+    // A second comb line follows the long lock into the temple.
+    parts.splice(-4,0,wave([[.28,.51,.002],[.10,.79,.017],[-.28,.84,.020],
+      [-.67,.68,.019],[-.98,.47,.018],[-1.30,.43,.015]],.010,.007))
+    for(const d of [-1,1]){
+      parts.splice(-4,0,wave([[d*.78,.60,.005],[d*1.42,.60,.011],[d*1.96,.32,.013],[d*2.46,.15,.012],[d*2.92,.33,.007]],.017,.010))
+      parts.splice(-4,0,wave([[d*1.35,.08],[d*1.94,-.24,.012],[d*2.31,-.47,.013],[d*2.88,-.59,.01],[d*3.17,-.47]],.014,.009))
+    }
+    // Keep the lifted comb inside the approved crown height.
+    parts[3].scale(1,.961,1)
+    for(const g of parts.slice(0,-4)) g.scale(1.056,.968,1.015)
+    for(const g of parts.slice(-4)) g.scale(1.005,1.14,1).translate(0,-.002,.006)
+  }
   const n = parts.length
   tagAW(parts[0], () => [3, 0])
   tagAW(parts[1], () => [3, 0])
@@ -143,10 +166,21 @@ const GREY_GEO = hoshinoGrey()
 const hairMat = makeHairMat(SKIN, HAIR_C, HAIR_BAND, HOSHINO_HAIR_OFF, undefined, true)
 const greyMat = makeHairMat(SKIN, HAIR_GREY, '#6f675e', HOSHINO_HAIR_OFF, undefined, true)
 const hairInk = makeHairInk(HOSHINO_HAIR_OFF)
-function HoshinoHair({ set }) {
+const portraitFace=makeFace({kind:'hoshino',glasses:GLASS,
+  shape:{headS:HOSHINO_HEAD_S,cheek:HOSHINO_JAW,midface:HOSHINO_MIDFACE,fade:HOSHINO_MID_FADE},
+  wire:{...SPEC,wire:'#543721',ink:'#332017',r:.0174,offsetX:.0015,halfRim:true,rim:[.00112,.0008],ear:[.059,-.025,.005]},
+  featOff:{eyeDx:.0015,browDy:.0008,brow:{stretch:.23,lift:.0055,color:'#33251d'},nose:.002,mouth:.008,mouthW:1.69},
+  defaultSquint:.08,blush:.46,eyeS:1.105})
+let crest, silver
+function ScholarHair(props){
+  crest ??= hoshinoHair(true)
+  silver ??= hoshinoGrey().scale(1.13,1.14,1.10).translate(0,.002,.004)
+  return <HoshinoHair {...props} dark={crest} grey={silver}/>
+}
+function HoshinoHair({ set, dark=HAIR_GEO,grey=GREY_GEO }) {
   return <group ref={set('hair')}>
-    <mesh geometry={HAIR_GEO} material={hairMat} /><mesh geometry={HAIR_GEO} material={hairInk} />
-    <mesh geometry={GREY_GEO} material={greyMat} /><mesh geometry={GREY_GEO} material={hairInk} />
+    <mesh geometry={dark} material={hairMat} /><mesh geometry={dark} material={hairInk} />
+    <mesh geometry={grey} material={greyMat} /><mesh geometry={grey} material={hairInk} />
   </group>
 }
 
@@ -170,7 +204,15 @@ export const HOSHINO = {
       if (typeof window !== 'undefined' && q.get('char') === 'hoshino') { window.__herLife = L; window.__hoshinoGreet = () => { st.greetN = (st.greetN || 0) + 1 } } // studio captures
       if (st.teaGuest) {drinkTea(B,st);st.hk?.book(0);return}
       if (!LIFE_OFF) { lifeStep(L, B, st, dt, t, R_, state.camera); hoshinoActs(L, B, st, dt) }
-      if (st.hk) st.hk.book(L.book || 0) },
+      if(st.batch?.third && !st.act){
+        const rest=.14*(1-(L.book||0))
+        B.upL.rotation.z+=rest
+        B.upR.rotation.z-=rest
+      }
+      if (st.hk) {
+        st.hk.book(L.book || 0)
+        st.hk.write?.(B,L.book||0,t)
+      } },
     post: (R_, st, dt, t) => { if (!LIFE_OFF) lifePost(st.life, R_, st, dt, t) },
     HandR:GuestCup, Face, Hair: HoshinoHair,
   },
@@ -191,23 +233,54 @@ function pencilGeo() {
   return mergeGeometries([tinted(body, '#e2b13f'), tinted(tip, '#3b2f22')].map(g => { g.deleteAttribute('uv'); return g }))
 }
 const propMat = (() => { const m = cel('#ffffff').clone(); m.vertexColors = true; m.defines = { KIND: 1 }; return m })()
+// Keep the notebook supported on the left palm. Aim the pencil at a moving
+// point on the actual page, including when the scholar tilts his chest.
+function writingPose(S,book,pencil){
+  const grip=new THREE.Vector3(),target=new THREE.Vector3(),tip=new THREE.Vector3()
+  const rotation=new THREE.Quaternion(), frame=new THREE.Quaternion()
+  const page=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-.38)
+  const axis=new THREE.Vector3(0,1,0)
+  return (B,v,t)=>{
+    if(v<=.01) return
+    const frameNode=B.root
+    const reach=(side,x,y,z)=>{
+      frameNode.localToWorld(target.set(x,y,z))
+      B['fo'+side].localToWorld(grip.copy(S['hd'+side]).sub(S['el'+side]))
+      reachHand(B,S,side,grip.lerp(target,v))
+    }
+    reach('L',-.022,S.shY-.047,.087)
+    reach('R',.029+.004*Math.sin(t*8),S.shY-.009,.088)
+    frameNode.getWorldQuaternion(frame)
+    book.parent.getWorldQuaternion(rotation)
+    book.quaternion.copy(rotation.invert().multiply(frame).multiply(page))
+    grip.set(.015,.018,0).applyQuaternion(frame)
+    book.parent.getWorldQuaternion(rotation)
+    book.position.copy(grip.applyQuaternion(rotation.invert()))
+    book.localToWorld(tip.set(.005+.004*Math.sin(t*8),.0035,.003*Math.sin(t*15)))
+    pencil.parent.worldToLocal(tip)
+    const length=tip.length()
+    pencil.quaternion.setFromUnitVectors(axis,tip.normalize())
+    pencil.scale.setScalar(1.85*v)
+    pencil.position.copy(tip).multiplyScalar(length-.020*pencil.scale.y)
+  }
+}
 function attachProps(root, st) {
-  const S = spec(HOSHINO.body), out = []
+  const fitted = st.batch?.third
+  const S = spec(fitted ? st.batch.fit(HOSHINO.body) : HOSHINO.body), out = []
   for (const k of ['L', 'R']) { const fo = root.getObjectByName('fo' + k); if (!fo) continue
     const hand = new THREE.Group(); hand.position.copy(S['hd' + k].clone().sub(S['el' + k])); fo.add(hand)
     const m = new THREE.Mesh(k === 'L' ? bookGeo() : pencilGeo(), propMat)
     if (k === 'L') { m.rotation.set(1.0, 0.6, -0.1); m.position.set(0.008, 0.006, 0.012) } else { m.rotation.set(1.05, 0, 0.45); m.position.set(0, 0.002, 0.006) }
     m.visible = false; m.traverse(o => { o.layers.mask = root.layers.mask }); hand.add(m); out.push(hand, m) }
   const [, book, , pencil] = out
-  st.hk = { book: (v) => { for (const m of [book, pencil]) { if (!m) continue; m.visible = v > 0.01; m.scale.setScalar(Math.max(0.001, v)) } } }
+  st.hk = { write:fitted?writingPose(S,book,pencil):null, book: (v) => { for (const m of [book, pencil]) { if (!m) continue; m.visible = v > 0.01; m.scale.setScalar(Math.max(0.001, v) * (fitted ? 1.38 : 1)) } } }
   return () => { st.hk = null; for (let i = 0; i < out.length; i += 2) out[i].removeFromParent() }
 }
 
+const scholar={...HOSHINO,ext:{...HOSHINO.ext,Face:portraitFace,Hair:ScholarHair}}
 export function ChibiHoshino({ st, scale = 0.8, res }) {
   const g = useRef(), r = res ?? (TOUCH ? 40 : 52)
-  useEffect(() => { let off = null, n = 0
-    const iv = setInterval(() => { const root = g.current; if (root && root.getObjectByName('foL') && root.getObjectByName('foR')) { off = attachProps(root, st); clearInterval(iv) } else if (++n > 50) clearInterval(iv) }, 80)
-    return () => { clearInterval(iv); off && off() } }, [])
-  return <group ref={g}><Character cfg={HOSHINO} st={st} res={r} scale={scale} /></group>
+  useLayoutEffect(() => attachProps(g.current, st), [st, res])
+  return <group ref={g}><Character cfg={st.batch?.study?scholar:HOSHINO} st={st} res={r} scale={scale} /></group>
 }
 export default ChibiHoshino

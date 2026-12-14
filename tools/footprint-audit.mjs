@@ -19,9 +19,17 @@ const exe = process.env.PW_CHROMIUM || (fs.existsSync('/opt/pw-browsers/chromium
 const browser = await chromium.launch({ executablePath: exe, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const page = await browser.newPage({ viewport: { width: 480, height: 320 } })
 page.on('pageerror', e => console.log('page error:', e.message))
-await page.goto(new URL('?enter&nosave&t=day&footprints&npcSpeed=40&fastboot', BASE).href)
+const shot = new URL('?enter&nosave&t=day&footprints&npcSpeed=40&fastboot', BASE)
+if (process.argv.includes('--villager-pilot')) shot.searchParams.set('villagerPilot','1')
+const batch = process.argv.includes('--villager-batch')
+const stage = Number(arg('--batch-number',3))
+if (batch && ![1,2,3].includes(stage)) throw Error('Select batch 1, 2 or 3')
+if (batch) shot.searchParams.set('villagerBatch',String(stage))
+await page.goto(shot.href)
 await page.waitForFunction(() => window.__planAudit && window.__npcs?.length > 10 && !document.getElementById('ld'), null, { timeout: 300_000, polling: 1000 })
 
+// Wait through the serial character bakes before advancing the clock.
+if (batch) await page.waitForFunction(count => window.__npcs.filter(n => n.st.pilot).length === count, 6+6*stage, { timeout: 360_000, polling: 1000 })
 const plan = await page.evaluate(() => window.__planAudit())
 const show = (title, rows) => { console.log(`\n${title}: ${rows.length}`); for (const r of rows) console.log('  ' + JSON.stringify(r)) }
 for (const k of ['badSpots', 'badLegs', 'pathHits', 'paceTrims']) show(`plan ${k}`, plan[k])

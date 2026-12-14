@@ -3,10 +3,10 @@
 // Golden reference: docs/characters/ref/momo-golden-turnaround.png. Her template (shared face, rig, overalls painter,
 // rolled sleeves and cuffs) with his own palette, an acorn-cap beanie and short messy dark hair. Shorter than Hana.
 import * as THREE from 'three'
-import React, { useLayoutEffect, useRef } from 'react'
+import React, { useLayoutEffect, useRef, useMemo } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, cel, M, Merge, mkOutline, spec } from '../../GhibliPerson.jsx'
-import { MIDFACE, MID_FADE, makeFace, makeHeadSDF } from './castFace.jsx'
+import { MIDFACE, MID_FADE, childEyes, makeFace, makeHeadSDF } from './castFace.jsx'
 import { part, tagAW, mergeHair, makeHairMat, makeHairInk, sm, helmetGeo } from './castHair.js'
 import { MOMO_MOTION } from './motion.js'
 import { makeLife, lifeStep, lifePost } from './life.js'
@@ -52,18 +52,35 @@ const TIP = (() => { // a pointed lock: an egg pinched to a point at its lower e
   const g = new THREE.SphereGeometry(1, 16, 12), p = g.attributes.position
   for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y < 0 ? 1 + y * .9 : 1; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k) }
   g.computeVertexNormals(); return g })()
-function hairGeo() {
-  const hel = helmetGeo({ headSDF, locks: LOCKS, baseY, RH: [.0655, .0640, .0650], HC: [0, .003, -.005], tuck: .95, fl: .09, flBack: .05, hang: .80, pole: 1.0,
-    front: .016, lip: .0015, tipPow: .85, tipBand: 8, level: .018, grooves: false, hug: [.75, 1.2, .0060, 1.55, 1.15] })
+const swept = [
+  [-1.40,-.83,-.016,.024,.006,.004],
+  [-1.04,-.28,.012,.018,.009,.012],
+  [-.40,.17,.0075,.016,.009,-.004],
+  [-.03,.49,.007,.019,.008,.012],
+  [.32,1.04,.012,.018,.008,-.011],
+  [.83,1.40,-.016,.024,.006,-.004],
+]
+function hairGeo(refine=false) {
+  const hel = helmetGeo({ headSDF, locks: refine?swept:LOCKS, baseY, RH: [.0655, .0640, .0650], HC: [0, .003, -.005], tuck: .95, fl: .09, flBack: .05, hang: .80, pole: 1.0,
+    front: .016, lip: .0015, tipPow: refine?1.48:.85, tipBand: 8, level: .018, grooves: false, hug: [.75, 1.2, .0060, 1.55, 1.15] })
   const bits = [tagAW(hel, (x, y, z) => [3, sm(.03, -.04, y) * sm(-.01, .035, z)])]
   const S1 = (x, y) => [3, Math.min(1, Math.max(0, (.01 - y) / .04))]
   for (const d of [-1, 1]) {
     // round ears under the side tufts, turned a little forward, with a rosier bowl
-    bits.push(tagAW(part(BALL, [d * .0665, -.019, .000], [.0058, .0128, .0092], [0, d * .70, d * .06], 1), () => [3, 0]))
-    bits.push(tagAW(part(BALL, [d * .0700, -.019, .0030], [.0020, .0085, .0055], [0, d * .70, d * .06], .95), () => [3, 0]))
+    bits.push(tagAW(part(BALL, [d * .0665, refine?-.025:-.019, .000], [.0058, .0128, .0092], [0, d * .70, d * .06], 1), () => [3, 0]))
+    bits.push(tagAW(part(BALL, [d * .0700, refine?-.025:-.019, .0030], [.0020, .0085, .0055], [0, d * .70, d * .06], .95), () => [3, 0]))
     // pointed tufts flicking out over and behind the ear, just under the cap's rim (sheet front and 3/4)
     for (const [x, y, z, rz, ry, sx, sy] of [[.071, -.006, -.004, 1.25, .10, .0068, .0150], [.068, -.012, -.022, .95, .60, .0074, .0160]])
-      bits.push(tagAW(part(TIP, [d * x, y, z], [sx, sy, sx * .8], [0, d * ry, d * rz]), S1))
+      bits.push(tagAW(part(refine?BALL:TIP, [d * x, refine?y-.002:y, z], [sx, refine?sy*.74:sy, sx * .8], [0, d * ry, d * rz]), S1))
+  }
+  if(refine) for (const d of [-1,1]){
+    const flick=BALL.clone(), p=flick.attributes.position
+    for(let i=0;i<p.count;i++){
+      const t=(1+p.getY(i))*.5
+      p.setXYZ(i,d*(.056+.025*t+.008*p.getX(i)*(1-t*t)),.011-.064*t+.046*t*t+.008*p.getX(i),.012+.010*p.getZ(i)*(1-t*t))
+    }
+    if(d>0) flick.scale(1,1,-1).translate(0,0,.024)
+    bits.push(tagAW(part(flick,[0,0,0],[1,1,1]),S1))
   }
   // soft points along the nape (sheet back view)
   for (const [x, rz] of [[-.030, -.35], [-.010, -.08], [.012, .10], [.032, .38]])
@@ -105,20 +122,21 @@ const stemNeck = lathe([[0, .0698], [.0056, .0698], [.0060, .0734], [.0054, .077
 const CAP_POS = [0, .0105, -.0060], CAP_TILT = -.40
 const NOCAP = q.has('nohat') // dev: review the hair without the cap
 const CAP_W = .94 // narrower than pass 3, about the width of his head (sheet)
-function AcornCap() {
-  return <group position={CAP_POS} rotation={[CAP_TILT, 0, 0]} scale={[CAP_W, 1, CAP_W]}>
+function AcornCap({refine}) {
+  return <group position={refine?[0,.006,-.005]:CAP_POS} rotation={[refine?-.38:CAP_TILT, 0, 0]} scale={refine?[1.028,1.02,1.025]:[CAP_W, 1, CAP_W]}>
     <M geo={dome} mat={cel(CAP)} />
-    <M geo={scaleGeo} mat={cel(CAP_LINE)} outline={false} />
+    <M geo={scaleGeo} mat={cel(refine?"#995d31":CAP_LINE)} outline={false} />
     <M geo={rim} mat={cel(CAP_RIM)} />
     <M geo={rimSeam} mat={cel(CAP_LINE)} outline={false} />
     <M geo={stemNeck} mat={cel(STEM)} />
     <M geo={BALL} mat={cel(STEM)} position={[0, .0816, -.0010]} scale={[.0106, .0088, .0100]} />
   </group>
 }
-function MomoHair({ set }) {
+function MomoHair({ set, refine=false }) {
+  const locks = useMemo(()=>refine?hairGeo(true):HAIR_GEO,[refine])
   return <group ref={set('hair')}>
-    <mesh geometry={HAIR_GEO} material={hairMat} /><mesh geometry={HAIR_GEO} material={hairInk} />
-    {!NOCAP && <Merge><AcornCap /></Merge>}
+    <mesh geometry={locks} material={hairMat} /><mesh geometry={locks} material={hairInk} />
+    {!NOCAP && <Merge><AcornCap refine={refine} /></Merge>}
   </group>
 }
 
@@ -214,9 +232,19 @@ function attachLook(root) {
   if (rb?.parent) { const fly = acorn(); fly.name = 'momoAcornFly'; fly.position.set(0, 0, 0); fly.rotation.set(0, 0, 0); fly.scale.setScalar(1.0); /* the hand one sits under his scaled arm bones */ fly.visible = false; add(rb.parent, fly); add(rb.parent, ladybug()) }
   return () => made.forEach(g => { g.removeFromParent(); g.traverse(o => { if (o.isMesh) o.geometry.dispose() }) })
 }
+
+const jaw = [0,-.028,.015,.0578,.031,.036,.017]
+const shape = {cheek:jaw,midface:MIDFACE}
+const refined = { ...MOMO, body:{...MOMO.body,...shape,armA:.36,arm:1.18,legR:1.16,armR:[1.12,1.26,1.35]},
+  outfit:{...MOMO.outfit,separateSleeves:true,bibDrop:-.009,button:"#edae38"},
+  ext:{...MOMO.ext,Hair:props=><MomoHair {...props} refine/>,Face:makeFace({
+    kind:'momo',shape,fy0:-.065,eyeS:1.19,blush:.75,blushAt:{dx:.005,dy:-.002,dr:1.08},
+    featOff:{...childEyes,eyeDx:.0041,eyeDy:-.0005,browDy:-.0006,nose:.002,mouth:.0058,mouthW:1.44,mouthH:1.53,
+      brow:{color:'#41281b',width:.0053,extra:.0006},irisWidth:.749,irisHeight:.91,linerDown:.038}
+  })}}
 export function ChibiMomo({ st, scale = .8, res = 52 }) {
   const ref = useRef()
   useLayoutEffect(() => attachLook(ref.current), [])
-  return <group ref={ref}><Character cfg={MOMO} st={st} scale={scale} res={res} /></group>
+  return <group ref={ref}><Character cfg={st.batch?.refine?refined:MOMO} st={st} scale={scale} res={st.batch?.refine && res===44?54:res} /></group>
 }
 export default ChibiMomo

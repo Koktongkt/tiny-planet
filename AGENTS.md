@@ -54,6 +54,8 @@ Full rules: `docs/outdoor-lighting.md`.
 
 ## Characters
 
+Start every new character and migration with [the six-phase guide](docs/characters/six-phase-guide.md). Record selections in the character framework after review.
+
 Use the `chibi-character` skill (`.claude/skills/chibi-character/SKILL.md`): her build is the locked template, about
 22 draw calls per character, and motion follows `docs/characters/chibi-animation-guide.md`.
 

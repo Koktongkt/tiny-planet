@@ -73,6 +73,11 @@ export function hoshinoActs(L, B, st, dt) {
     B.upL.rotation.x += 0.5 * (take + stow); B.foL.rotation.x += 0.6 * (take + stow); B.upL.rotation.z += 0.2 * (take + stow); B.chest.rotation.y += 0.08 * (take + stow)
     L.book = sst(0.07, 0.13, k) * (1 - sst(0.88, 0.94, k)); L.mood = 'focus'
     const w = L.book // his arms are short: bring the book in to his middle and the pencil hand over it
+    if(st.batch?.third){
+      B.upL.rotation.z += .29*w
+      B.upR.rotation.z -= .45*w
+      B.head.rotation.x -= .085*w
+    }
     B.upL.rotation.z += 0.4 * w; B.upR.rotation.x -= 0.1 * w; B.upR.rotation.z -= 0.12 * w; B.foR.rotation.x += 0.1 * w
     if (k > 0.45 && k < 0.5) L.mood = 'happy' // a pleased little smile at what he wrote
   } else if (L.fid === 'greet') {

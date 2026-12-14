@@ -6,7 +6,7 @@
 // trousers with thick turn-ups, brown boots and a small brown satchel at his left hip on a strap over his right shoulder.
 // About Gonta's height (CAST_SCALE.tanabe).
 import * as THREE from 'three'
-import React, { useEffect, useRef } from 'react'
+import React, { useLayoutEffect, useRef } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Character, M, Merge, cel, spec } from '../../GhibliPerson.jsx'
@@ -250,9 +250,7 @@ function attachProps(root, st) { // both props in the R hand: the satchel hangs 
 
 export function ChibiTanabe({ st, scale = 0.8, res }) {
   const g = useRef()
-  useEffect(() => { let off = null, n = 0
-    const iv = setInterval(() => { const root = g.current; if (root && root.getObjectByName('foL') && root.getObjectByName('foR')) { off = attachProps(root, st); clearInterval(iv) } else if (++n > 50) clearInterval(iv) }, 80)
-    return () => { clearInterval(iv); off && off() } }, [])
+  useLayoutEffect(() => attachProps(g.current, st), [st, res])
   return <group ref={g}><Character cfg={TANABE} st={st} res={res ?? (TOUCH ? 40 : 52)} scale={scale} /></group>
 }
 export default ChibiTanabe

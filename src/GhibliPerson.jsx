@@ -108,8 +108,72 @@ const PAINT = `
       float pk = front * aa(.016 - abs(ax - .026)) * aa(.011 - abs(y - uY.x - .022));
       torso = mix(torso, uTop*.78, max(pl, pk * .8));
     } else if (ty == 7) { // shirt: small V neckline
+      #ifdef BUTTON_SHIRT
+      float drop = uY.y-y;
+      float v = .022-1.45*ax;
+      neck = aa(mix(-.005,max(-.005,v),front)-drop);
+      float corner = .01+.80*abs(ax-.013);
+      float edge = .039-.39*drop;
+      float fold = aa(edge-ax)*aa(corner-drop)*front;
+      torso=mix(torso,uTop*1.1,fold);
+      float seam = max(aa(.00085-ax)*aa(drop-.021), aa(.00085-min(abs(edge-ax),abs(corner-drop)))*aa(edge+.001-ax)*aa(corner+.001-drop));
+      torso=mix(torso,uTop*vec3(.56,.39,.25),front*seam*aa(y-uY.x));
+      float btn=length(vec2(x-.005,mod(drop-.015,.033)-.0165));
+      torso=mix(torso,uTop*.48,front*aa(.0036-btn)*aa(y-uY.x)*aa(drop-.021));
+      torso=mix(torso,uTop*1.1,front*aa(.0023-btn)*aa(y-uY.x)*aa(drop-.021));
+      #elif defined(CREW_NECK)
+      float rim = .014*smoothstep(-.015,.04,z)-.018*smoothstep(.005,.033,ax);
+      neck=aa(rim+y-uY.y);
+      torso=mix(torso,uTop*.66,aa(.0013-abs(y-uY.y+rim+.006)));
+      #elif defined(POLO)
+      // Fold and button tab are in rest space, following the chest through each pose.
+      float drop = uY.y - y;
+      float opening = .022 - .68*ax;
+      float rim = mix(-.01, max(-.009,opening), smoothstep(-.006,.025,z));
+      neck = aa(rim-drop);
+      float fold = .022 - .010*sin(3.14159*clamp(ax/.045,0.,1.));
+      float side = .055 - .010*pow(clamp((drop+.007)/.029,0.,1.),2.);
+      float flap = front*aa(side-ax)*aa(fold-drop)*aa(drop-rim);
+      float tab = front*aa(.009-ax)*aa(drop-opening)*aa(.052-drop);
+      torso = mix(torso,uTop*vec3(.94,.86,.75),tab);
+      torso = mix(torso,uTop*vec3(.60,.45,.32),tab*aa(.0014-min(.009-ax,.052-drop)));
+      torso = mix(torso,uTop*1.09,flap);
+      float edge = min(abs(drop-fold),abs(side-ax));
+      float stitch = front*aa(.0011-edge)*aa(side+.001-ax)*aa(fold+.001-drop);
+      stitch=max(stitch,aa(.0012-abs(drop-rim))*aa(.054-ax));
+      torso = mix(torso,uTop*vec3(.35,.21,.13),stitch);
+      float button = length(vec2(x,drop-.034));
+      torso = mix(torso,vec3(.39,.22,.11),front*aa(.004-button));
+      torso = mix(torso,uTop*.78,front*aa(.0027-button));
+      #elif defined(HENLEY)
+      // The binding follows the skinned torso, dipping from the shoulders to the front.
+      float drop = uY.y - y;
+      float rim = .012 * smoothstep(-.015,.039,z) - .018 * smoothstep(.008,.034,ax);
+      neck = aa(rim - drop);
+      float band = aa(drop-rim) * aa(rim+.005-drop);
+      float facing = front * aa(.043-drop) * aa(.008-ax) * aa(drop-rim-.004);
+      torso = mix(torso, uTop*vec3(.97,.9,.81), max(band,facing));
+      float seam = aa(.00075-abs(drop-rim-.005));
+      seam = max(seam, facing * aa(.0013-min(.008-ax,.043-drop)));
+      torso = mix(torso, uTop*vec3(.73,.59,.46),seam);
+      float buttons = length(vec2(x,abs(drop-.028)-.007));
+      torso = mix(torso,vec3(.38,.21,.105),front*aa(.0023-buttons));
+      torso = mix(torso,uTop*.88,front*aa(.0014-buttons));
+      #elif defined(CARDIGAN)
+      float drop = uY.y - y;
+      float rim = .013 * smoothstep(-.015,.039,z) - .018 * smoothstep(.008,.034,ax);
+      neck = aa(rim-drop);
+      float trim = max(aa(.004-abs(drop-rim)),front*aa(.006-ax));
+      torso = mix(torso,uTop*.85,trim);
+      float piping = max(aa(.0009-abs(drop-rim-.004)),front*aa(.0009-abs(ax-.006)));
+      torso = mix(torso,uTop*.42,piping);
+      float button = length(vec2(x,mod(drop-.012,.028)-.014));
+      torso = mix(torso,uTop*.36,front*aa(.0038-button));
+      torso = mix(torso,uTop*1.1,front*aa(.0022-button));
+      #else
       float v = front * aa((y - uY.y + .022) - ax * 1.3);
       torso = mix(torso, uSkin, v * (1. - neck));
+      #endif
     } else if (ty == 9) { // pinafore (Hana): square bib below the collar, straps running straight down front and back,
       // the blouse showing between the straps at the back down to a narrow waistband (the bow sits on it)
       float bibTop = uZ.x - .012;
@@ -233,6 +297,11 @@ const PAINT = `
       legC = mix(legC, uAcc2*.68, aa(.0008 - abs(y - foldTop)));
     #endif
     vec3 c = mix(torso, legC, leg);
+    #ifdef SEPARATE_SLEEVES
+      // The actual cuff is a separate mesh. Keep the exposed arm skin-coloured through the elbow.
+      armC = mix(sleeve, uSkin, aa(uArm.y - .033 - y));
+      arm = aa(vReg.x - .43);
+    #endif
     c = mix(c, armC, arm);
     if (ty == 8 || ty == 10) hand *= aa(uO.w - .0185 - y); // flared sleeve covers the top of the hand: skin only below the cuff
     vec3 hq = (vO - uJC.xyz)/max(uJR.xyz, vec3(1e-4)); float headSk = uJR.w > .5 ? aa(1. - length(hq)) : 0.; // outfit.skinEll: the jaw stays skin where it dips below the neck line
@@ -282,6 +351,7 @@ const FS = `uniform vec3 uSun, uLight, uAmb, uRim, uShadeTint, uColor;
       ff = uFF.w*sk*(1. - smoothstep(.75, 1., length(vO - uFF.xyz)/max(uJC.w, 1e-4))); // outfit.faceFlat (opt-in): the face keeps one skin tone (a wide wrap, no AO, no warm band)
       lit = mix(lit, max(lit, smoothstep(-.75, .1, ndl)), ff); occ *= 1. - ff;
     #endif
+    // chibi-lighting
     lit *= 1. - occ*.85;
     vec3 c = mix(shade, base, lit)*uLight + base*uAmb;
     c = mix(c, shade*uLight*.82, occ*.35);
@@ -296,6 +366,7 @@ const FS = `uniform vec3 uSun, uLight, uAmb, uRim, uShadeTint, uColor;
       c += ring*max(dot(N,V),0.)*lit*uLight*base*.75; }
     float fr = 1. - max(dot(N,V),0.); float rim = smoothstep(.62,.92,fr)*(.25+.55*lit);
     c += uRim*rim*.26;
+    // chibi-sheen
     #ifdef BODY
     #endif
     gl_FragColor = vec4(c,1.);
@@ -335,7 +406,7 @@ function bodyMat(cfg, S) {
     : o.hemY === 'thigh' ? (S.hipY + S.knY) * 0.5
     : o.hemY === 'skirt' ? S.skirt[2] + 0.0015
     : o.hemY
-  const m = new THREE.ShaderMaterial({ defines: { BODY: 1, ...(o.flatTurnup ? { FLAT_TURNUP: 1 } : {}) }, uniforms: { ...CEL_U, uColor: { value: new THREE.Color(1, 1, 1) }, ...u,
+  const m = new THREE.ShaderMaterial({ defines: { BODY: 1, ...(o.cardigan ? { CARDIGAN: 1 } : {}), ...(o.separateSleeves ? { SEPARATE_SLEEVES: 1 } : {}), ...(o.buttonShirt ? { BUTTON_SHIRT: 1 } : {}), ...(o.crewNeck ? { CREW_NECK: 1 } : {}), ...(o.polo ? { POLO: 1 } : {}), ...(o.henley ? { HENLEY: 1 } : {}), ...(o.flatTurnup ? { FLAT_TURNUP: 1 } : {}) }, uniforms: { ...CEL_U, uColor: { value: new THREE.Color(1, 1, 1) }, ...u,
     uY: { value: new THREE.Vector4(hemY, S.neckY, o.shoeY ?? 0.03, o.bare ? (o.legHem ?? S.knY + 0.01) : -1) },
     uArm: { value: new THREE.Vector4(S.shR.x, S.shR.y, S.shR.z, S.armA) }, // openJacket sleeve seams: shoulder joint, arm angle
     uArm2: { value: new THREE.Vector4(S.shR.distanceTo(S.wrR), S.ar[0], S.ar[2], 0) }, // arm length to the wrist, radius at shoulder and wrist
@@ -425,9 +496,19 @@ function core(S, p) {
 }
 // torso/skirt/head distance (no arms or legs), for props that must sit on the body surface (e.g. a hem or an apron)
 export const coreSDF = (S, x, y, z) => core(S, V3(x, y, z))
+const _thumbCenter = V3(), _thumbRadius = V3()
 function armD(S, p, k) {
   const sd = k === 'L' ? -1 : 1
   const a = smin(cap(p, S['sh' + k], S['el' + k], S.ar[0], S.ar[1]), cap(p, S['el' + k], S['wr' + k], S.ar[1], S.ar[2]), 0.008)
+  if (S.b.thumbDetail) {
+    const r = S.hr, d = S.b.thumbDetail
+    const center = _thumbCenter.copy(S['hd' + k])
+    center.x -= sd * r.x * (0.26 + 0.08 * d)
+    center.y += r.y * 0.23
+    center.z += r.z * (0.78 + 0.05 * d)
+    const thumb = ell(p, center, _thumbRadius.set(r.x * .39, r.y * .51, r.z * .4))
+    return smin(a, smin(ell(p, S['hd' + k], r), thumb, .005), .006)
+  }
   const n = S.hn, h = smin(ell(p, S['hd' + k], S.hr), ell(p, S['hd' + k].clone().add(V3(-sd * 0.002 * n, 0.004 * n, 0.011 * n)), V3(0.0055 * n, 0.0075 * n, 0.0055 * n)), 0.004)
   return smin(a, h, 0.007)
 }
@@ -497,9 +578,14 @@ function bake(S, RES = 72) {
     ao[i] = Math.max(0, Math.min(1, 1 - o * 1.4))
     const hipsF = THREE.MathUtils.smoothstep(p.y, S.hipY - 0.023, S.hipY + 0.025)
     let ws = wb.map(([bi, b]) => [bi, (b[0] === 'hips' ? hipsF : 1) / (Math.pow(segD(p, b[3][0], b[3][1]) / b[4], 6) + 1e-4), b[0]])
+    // Keep each shoe with its own ankle when the feet pass close together.
+    if (S.b.shoeStrict && p.y < S.anY) {
+      const side = p.x < 0 ? 'L' : 'R'
+      ws = ws.filter(w => w[2] === 'ft' + side || w[2] === 'sh' + side + 'n')
+    }
     // armStrict (opt-in): a vertex that clearly belongs to an arm (nearer the arm's surface than the torso's) follows only the
     // arm bones, so a forearm bent far from the body takes its hand along (by default the hips' wide falloff holds the hand back)
-    if (S.b.armStrict) { const dL = armD(S, p, 'L'), dR = armD(S, p, 'R'), dc = core(S, p); if (Math.min(dL, dR) < dc - 0.003) { const k = dL < dR ? 'L' : 'R'; ws = ws.filter(w => w[2] === 'up' + k || w[2] === 'fo' + k) } }
+    if (S.b.armStrict) { const dL = armD(S, p, 'L'), dR = armD(S, p, 'R'), dc = core(S, p); if (Math.min(dL, dR) < dc - 0.003 && (S.b.armStrict !== 'surface' || Math.min(dL, dR) < 0.004)) { const k = dL < dR ? 'L' : 'R'; ws = ws.filter(w => w[2] === 'up' + k || w[2] === 'fo' + k) } }
     // handStrict (opt-in, a scale of the hand's ellipsoid S.hr): everything inside it follows that forearm alone, even where
     // the hand rests against a wide skirt (armStrict leaves those vertices on the hips: a skin sliver at the side when she lifts it)
     if (S.b.handStrict) { const hL = _t.subVectors(p, S.hdL).divide(S.hr).length(), hR = _t.subVectors(p, S.hdR).divide(S.hr).length(); if (Math.min(hL, hR) < S.b.handStrict) { const k = hL < hR ? 'L' : 'R'; ws = ws.filter(w => w[2] === 'fo' + k); if (!ws.length) ws = wb.filter(([, b]) => b[0] === 'fo' + k).map(([bi, b]) => [bi, 1, b[0]]) } }
@@ -524,7 +610,7 @@ function bake(S, RES = 72) {
   BAKE.ms += performance.now() - t0; BAKE.count++; if (typeof window !== 'undefined') window.__bake = BAKE
   const out = { geo: g, BONES }; geoCache.set(key, out); return out
 }
-function rig(S, mat, res) {
+function rig(S, mat, res, cullBody) {
   const { geo, BONES } = bake(S, res), bones = {}, list = []
   for (const [name, parent, head] of BONES) { const b = new THREE.Bone(); b.name = name; const ph = parent ? BONES.find(x => x[0] === parent)[2] : V3(0, 0, 0); b.position.copy(head).sub(ph); b.userData.rest = head; if (parent) bones[parent].add(b); bones[name] = b; list.push(b) }
   const mesh = new THREE.SkinnedMesh(geo, mat); mesh.add(bones.root); bones.root.updateMatrixWorld(true)
@@ -535,7 +621,10 @@ function rig(S, mat, res) {
   if (headInk) ink.uniforms.uHeadInk = { value: headInk }
   if (S.b.ink != null) ink.uniforms.uT.value = S.b.ink
   const line = new THREE.SkinnedMesh(geo, ink); line.bind(skel, mesh.bindMatrix)
-  mesh.frustumCulled = line.frustumCulled = false
+  // The pilot preview tests a fixed, padded envelope for each walker.
+  // The body and its ink share a bound. Props keep independent bounds.
+  mesh.frustumCulled = line.frustumCulled = !!cullBody
+  if (cullBody) mesh.boundingSphere = line.boundingSphere = new THREE.Sphere(V3(0, .22, 0), .55)
   return { mesh, line, bones }
 }
 
@@ -664,9 +753,9 @@ const AGE = {
   elder: { rate: 6, stride: 0.3, knee: 0.45, bounce: 0.004, arm: 0.22, lean: 0.2, twist: 0.06, sway: 0.05, idle: 'sway' },
 }
 export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
-  const S = useMemo(() => spec(cfg.body), [cfg]), W = useMemo(() => ({ ...AGE[cfg.age ?? 'kid'], ...cfg.walk }), [cfg])
-  const R = useMemo(() => rig(S, bodyMat(cfg, S), res), [S, cfg, res])
-  const r = useRef({}), set = (k) => (el) => { if (el) el.userData.live = true; r.current[k] = el }
+  const S = useMemo(() => spec(st.batch ? st.batch.fit(cfg.body) : cfg.body), [cfg,st.batch]), W = useMemo(() => ({ ...AGE[cfg.age ?? 'kid'], ...cfg.walk }), [cfg])
+  const R = useMemo(() => rig(S, bodyMat(cfg, S), res, st.cullBody), [S, cfg, res, st.cullBody])
+  const r = useRef({}), set = (k) => (el) => { if (el) { el.userData.live = true; if (k === 'hair') el.userData.surfaceRole = 'hair' } r.current[k] = el }
   const lods = useRef([]), lod = (lv) => (el) => { if (el && !lods.current.some(x => x[0] === el)) lods.current.push([el, lv]) }
   const sp = useMemo(() => ({ headX: SP(), headY: SP(), chestY: SP(), hairX: SP(), hairZ: SP(), bobL: SP(), bobR: SP(), scarf: SP(), scarfZ: SP(), bag: SP(), bagZ: SP(), foL: SP(), foR: SP() }), [])
   const prev = useRef({ bob: 0, blinkT: 2 + Math.random() * 2, seed: st.seed ?? Math.random() * 10 })
@@ -756,6 +845,8 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
       else if (POSES[a]) POSES[a](B, mix, st, t, w) // round7: home-activity poses (lazy chunk)
       else if (a === 'carry') { for (const [k, sd] of [['L', -1], ['R', 1]]) { mix(B['up' + k], 'x', -0.55); mix(B['up' + k], 'z', sd * -0.12); mix(B['fo' + k], 'x', -1.2) } mix(B.chest, 'x', -0.06) }
     }
+    // Let work, seated poses and hand targets retain authority over the shared walk.
+    if (st.batch && st.move > .001 && !st.act && !st.cartGrips) st.pilot?.pose(B, st, st.batch.hands?.() ?? st.batch.occupied)
     if (cfg.ext?.life) cfg.ext.life(B, st, dt, t, R_, prev.current, state) // chibi her: procedural life layer (lazy chunk)
     if (st.seatSurface != null && ['sit', 'read', 'perch', 'ride_sit'].includes(st.act)) {
       const contactY = S.hipY - S.lr[0]
@@ -780,19 +871,22 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
   const sleeveGeo = o.sleeve === 'kimono' ? null : (cfg.ext?.sleeveGeo ?? (o.sleeve === 'short' ? G.sleeveS : G.sleeve))
   const sleeveC = o.type === 'cardigan' || o.type === 'openJacket' ? o.acc : o.top
   const es = f.eye ?? 1, X = cfg.ext || {}
-  return <group scale={S.H * scale}>
+  return <group userData={st.batch ? { gaitSpec: S, rigScale: scale } : undefined} scale={S.H * scale}>
     <primitive object={R.mesh} /><primitive object={R.line} />
     <group ref={set('shadow')}><mesh geometry={SHADOW.geo} material={SHADOW.mat} scale={[0.15 * (cfg.body.girth ?? 1), 1, 0.12]} position={[0, 0, 0.006]} renderOrder={1} /></group>
     {['L', 'R'].map(k => { const sd = k === 'L' ? -1 : 1; return <React.Fragment key={k}>
       {o.sleeve !== 'none' && createPortal(<group ref={lod(2)} rotation={[0, 0, sd * S.armA]}>
-        {X.Sleeve ? <group position={[0, -0.006, 0]} scale={(cfg.body.girth ?? 1) * 0.15 + 0.85}><X.Sleeve side={k} /></group> : sleeveGeo ? <M geo={sleeveGeo} mat={cel(sleeveC)} position={[0, -0.006, 0]} scale={(cfg.body.girth ?? 1) * 0.15 + 0.85} />
+        {X.Sleeve ? <group position={[0, -0.006, 0]} scale={(cfg.body.girth ?? 1) * 0.15 + 0.85}><X.Sleeve side={k} trim={o.kimonoTrim} /></group> : sleeveGeo ? <M geo={sleeveGeo} mat={cel(sleeveC)} position={[0, -0.006, 0]} scale={(cfg.body.girth ?? 1) * 0.15 + 0.85} />
           : <M geo={G.kimono} mat={cel(o.top)} position={[sd * 0.004, -0.01, 0]} rotation={[0, 0, -sd * S.armA * 0.85]} />}</group>, B['up' + k])}
       {o.cuffs && createPortal(<group ref={lod(1)}><M geo={cfg.ext?.cuffGeo ?? G.cuff} mat={cel(o.cuffs)} position={[S['an' + k].x - S['kn' + k].x, S.anY + 0.012 - S.knY, S['an' + k].z - S['kn' + k].z + 0.001]} scale={[(S.lr[1] / 0.022), 1, S.lr[1] / 0.022]} /></group>, B['sh' + k + 'n'])}
       {X.Boot && createPortal(<Merge><X.Boot /></Merge>, B['ft' + k])}
-      {X.Wrist && createPortal(<group position={S['wr' + k].clone().sub(S['el' + k]).toArray()} rotation={[0, 0, sd * S.armA]}><X.Wrist /></group>, B['fo' + k])}
-      {k === 'L' && X.HandL && createPortal(<group name="left-hand" position={S.hdL.clone().sub(S.elL).toArray()}><X.HandL st={st} /></group>, B.foL)}
-      {k === 'R' && X.HandR && createPortal(<group name="right-hand" position={S.hdR.clone().sub(S.elR).toArray()}><X.HandR st={st} /></group>, B.foR)}
-      {hold[k] && createPortal(<group ref={lod(2)} position={S['hd' + k].clone().sub(S['el' + k]).toArray()}><Merge><Prop prop={hold[k]} sd={sd} /></Merge></group>, B['fo' + k])}
+      {/* Gonta's cuff and rod share the forearm. One portal per bone avoids duplicate keys. */}
+      {(X.Wrist || X['Hand'+k] || hold[k]) && createPortal(<>
+        {X.Wrist && <group position={S['wr' + k].clone().sub(S['el' + k]).toArray()} rotation={[0, 0, sd * S.armA]}><X.Wrist /></group>}
+        {k === 'L' && X.HandL && <group name="left-hand" userData={{surfaceRole:"prop"}} position={S.hdL.clone().sub(S.elL).toArray()}><X.HandL st={st} /></group>}
+        {k === 'R' && X.HandR && <group name="right-hand" userData={{surfaceRole:"prop"}} position={S.hdR.clone().sub(S.elR).toArray()}><X.HandR st={st} /></group>}
+        {hold[k] && <group ref={lod(2)} position={S['hd' + k].clone().sub(S['el' + k]).toArray()}><Merge><Prop prop={hold[k]} sd={sd} /></Merge></group>}
+      </>, B['fo' + k])}
     </React.Fragment> })}
     {createPortal(<Merge>
       {X.Coat && <X.Coat />}

@@ -115,21 +115,34 @@ function Ears({ skin, spread=.061 }) {
       position={[side*.0062,.0008,.0042]} scale={[.0036,.0072,.0031]}/>
   </group>)
 }
-function TetsuoHair({ set }) {
+const fieldShape = {...tetsuoShape,
+  cheek:[0,-.029,.007,.049,.030,.036,.011,.021],
+  chin:[-.046,.010,.035,.014,.029,.013],
+}
+const fieldCrop = hairShell(fieldShape,[
+  [-1.49,-.93,-.021,.016,.005],[-1.06,-.47,.015,.018,.008,.009],
+  [-.67,-.12,.021,.018,.009,.007],[-.28,.31,.018,.021,.009,.009],
+  [.12,.66,.020,.018,.012,.009],[.53,1.01,.016,.017,.009,.005],
+  [.95,1.48,-.020,.023,.009],[-1.82,-1.46,-.041,.013,.009],[1.49,1.81,-.040,.009,.008]])
+function FieldHair(props){return <TetsuoHair {...props} field/>}
+function TetsuoHair({ set, field=false }) {
   return <group ref={set('hair')}><Merge>
-    <HairShell geometry={crop}/>
-    {cropLocks.map((geo,i)=><Piece key={i} geo={geo} color="#48352b" outline={false}/>)}
-    <Ears skin="#dfa675"/>
+    <HairShell geometry={field?fieldCrop:crop}/>
+    <group position-y={field?.005:0}>{cropLocks.map((geo,i)=><Piece key={i} geo={geo} color="#48352b" outline={false}/>)}
+    </group><Ears skin="#dfa675"/>
     <group rotation={[-.23,0,-.035]} position={[0,.004,-.006]}>
       <Piece geo={brim} color={straw}/><Piece geo={crown} color={straw}/>
       {stitches.map((geo,i)=><Piece key={i} geo={geo} color="#bb8e51" outline={false}/>)}
       <Piece geo={ribbon} color="#53673e" outline={false}/>
       <group position={[.054,.050,.036]} rotation={[0,.55,-.60]}>
+        {field?<>{[-.72,.25,1.08].map((a,i)=><group key={i} rotation-z={a}>
+          <Piece position={[0,.010,.002]} scale={[.0055,.013,.003]} color={i===1?'#798b37':'#64752e'}/>
+        </group>)}</>:<>
         <Piece geo={mapleLeaf} color="#728449" outline={false}/>
-        <Piece geo={leafStem} color="#b1a067" outline={false}/>
+        <Piece geo={leafStem} color="#b1a067" outline={false}/></>}
       </group>
     </group>
-    <Piece color="#dfa377" position={[0,-.026,.0573]} scale={[.0052,.004,.0057]} outline={false}/>
+    <Piece color="#dfa377" position={[0,field?-.029:-.026,.0573]} scale={[.0052,.004,.0057]} outline={false}/>
   </Merge></group>
 }
 // The front edge sits back on the crown. Behind the ears, gathered fabric
@@ -207,6 +220,9 @@ function SachiHair({ set }) {
 const SachiFace = makeFace({kind:'sachi',shape:sachiShape,eyeS:1.12,blush:.53,
   blushAt:{dx:0,dy:-.001,dr:.87},featOff:{eyeDx:.0003,eyeDy:.0011,browDy:.0025,
     brow:{color:'#5f4335',width:.0028},mouthW:1.42,mouth:.0069,nose:.0031,glint:.82,linerDown:.16}})
+const FieldFeatures = makeFace({kind:'tetsuo',shape:fieldShape,eyeS:1.10,blush:.19,
+  featOff:{eyeDx:.001,eyeDy:.001,browDy:.001,mouth:.009,mouthW:2.15,glint:.82,field:true,nose:.003},
+  stubble:{top:[-.051,-.051,-.032],color:'#b67e51',dark:'#693e25'}})
 const TetsuoFeatures = makeFace({kind:'tetsuo',shape:tetsuoShape,eyeS:1.15,blush:.43,
   featOff:{eyeDx:.0020,eyeDy:.0012,browDy:.0002,mouth:.0047,mouthW:1.701,glint:.82},
   stubble:{top:[-.046,-.049,-.034],color:'#c29370',dark:'#825a3e'}})
@@ -868,7 +884,8 @@ function PlanterHand({st}){return <><FarmHand/><GuestCup st={st}/></>}
 export const SACHI = {name:'Sachi',age:'adult',body:sBody,hair:{style:'chibi',c:hairColor},scarf:mustard,
   outfit:{type:'shirt',skin:'#f2c6a1',top:'#738350',bottom:'#704832',bare:true,legHem:hem,shoe:'#714b37',shoeY:.031,sleeve:'short'},
   ext:{life:farmerLife(true),act:farmerPose(true),HandR:PlanterHand,HandL:FarmHandL,Hair:SachiHair,Face:SachiFace,Sleeve:SachiSleeve,Coat:FarmerBlouse,HipCloth:Apron,ring:.88,knot:[-.011,.003,.014,.80]}}
-export function Tetsuo(props) { return <Character cfg={TETSUO} res={100} {...props}/> }
+const FIELD = {...TETSUO,body:{...tBody,...fieldShape},ext:{...TETSUO.ext,Hair:FieldHair,Face:FieldFeatures}}
+export function Tetsuo(props) { return <Character cfg={props.st?.batch?.second ? FIELD : TETSUO} res={100} {...props}/> }
 export function Sachi(props) { return <Character cfg={SACHI} res={100} {...props}/> }
 
 // The two villagers share the same dress block, kerchief pattern and sleeve cut.

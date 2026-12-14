@@ -1,3 +1,6 @@
+import PathVillager from '../src/art/chibi/ChibiPath.jsx'
+import Lakeside from '../src/art/chibi/ChibiLakeside.jsx'
+import {Harbour,HarbourProp} from '../src/art/chibi/ChibiHarbour.jsx'
 import React, {useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Canvas, useFrame,useThree} from '@react-three/fiber'
@@ -49,7 +52,7 @@ function Lineup() {
   useFrame((_,dt)=>{
     dt=Math.min(dt,.05)
     for(const st of [pose,poseS]){
-      st.t+=dt; st.phase+=dt*8*st.move
+      st.t+=options.has('still')?0:dt; st.phase+=dt*8*st.move
       if(act)st.farmTime=st.teaTime=(st.farmTime+dt)%loop
       if(only==='oharu' && act){
         st.fishAction=exchange && st===poseS?'fishGive':act
@@ -81,11 +84,12 @@ function Lineup() {
   })
   const rear = options.has('rear')
   return <>
-    <group ref={left} visible={only!=='sachi'} position={[family?-.38:exchange?-.125:only?0:-width*(close ? .25 : .18),0,0]} rotation={[0,rear?2.85:.12,0]}>{only==='yui'?<Yui st={pose}/>:only==='oharu'?<Oharu st={pose} basket={!!act||options.has('basket')}/>:only==='shizuka'?<Shizuka st={pose}/>:<Tetsuo st={pose} scale={family?1.05:1}/>}</group>
+    {options.has('prop') && (only==='mina'||only==='kenta') && <group position={[.23,.27,0]}><HarbourProp kid={only==='kenta'}/></group>}
+    <group ref={left} visible={only!=='sachi'} position={[family?-.38:exchange?-.125:only?0:-width*(close ? .25 : .18),0,0]} rotation={[0,rear?2.85:.12,0]}>{['ren','ume','sota'].includes(only)?<PathVillager id={only} st={pose} equipped={options.has('gear')}/>:only==='jiro'||only==='aiko'?<Lakeside angler={only==='jiro'} st={pose} equipped={options.has('gear')}/>:only==='mina'||only==='kenta'?<Harbour kid={only==='kenta'} st={pose}/>:only==='yui'?<Yui st={pose}/>:only==='oharu'?<Oharu st={pose} basket={!!act||options.has('basket')}/>:only==='shizuka'?<Shizuka st={pose}/>:<Tetsuo st={pose} scale={family?1.05:1}/>}</group>
     <group ref={right} visible={family||exchange||!only||only==='sachi'} position={[family?.38:exchange?.125:only?0:width*(close ? .25 : .18),close ? .031 : 0,0]} rotation={[0,rear?3.43:-.12,0]}>{exchange?<ChibiGonta st={poseS} scale={1.06}/>:<Sachi st={poseS} scale={family?1.10:1}/>}</group>
     {family && <Yui st={pose}/>}
     {!close && !act && !walking && !only && <><group position={[-width*.18-.169,.091,.002]} rotation={[0,.28,-.24]}><FieldHoe/></group>
     <group position={[width*.18+.151,.032,.027]} scale={1.38}><HarvestBasket/></group></>}
   </>
 }
-createRoot(document.querySelector('#root')).render(<Canvas orthographic dpr={close ? 1 : 1.5} gl={{antialias:true,alpha:true,toneMapping:THREE.NoToneMapping}} camera={{near:.01,far:10}}><Lineup/></Canvas>)
+createRoot(document.querySelector('#root')).render(<Canvas orthographic dpr={options.has('still')?1:close ? 1 : 1.5} gl={{antialias:true,alpha:true,toneMapping:THREE.NoToneMapping}} camera={{near:.01,far:10}}><Lineup/></Canvas>)

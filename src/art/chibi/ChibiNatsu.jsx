@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import React, { useLayoutEffect, useRef } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, cel, mkOutline, spec } from '../../GhibliPerson.jsx'
-import { MIDFACE, MID_FADE, makeFace, makeHeadSDF } from './castFace.jsx'
+import { MIDFACE, MID_FADE, childEyes, makeFace, makeHeadSDF } from './castFace.jsx'
 import { EYE_X } from './headShape.js'
 import { part, tagAW, mergeHair, makeHairMat, makeHairInk, sm } from './castHair.js'
 import { natsuActs } from './natsuActs.js'
@@ -78,9 +78,17 @@ const fringe = [
 ]
 const EAR_B = .95
 
-function bobShell() {
+const swept = [
+  [-1.64,-.02],[-1.38,-.015],[-1.19,-.026],[-1.055,-.006],
+  [-.90,.004],[-.79,.019],[-.75,.010],[-.62,.014],[-.49,.018],
+  [-.31,.026],[-.28,.011],[-.14,.014],[.015,.022],[.10,.031],
+  [.115,.012],[.22,.02],[.305,.03],[.36,.042],[.48,.027],[.71,.013],
+  [1.02,-.004],[1.17,-.026],[1.38,-.017],[1.64,-.02],
+]
+function bobShell(refine=false) {
+  const cutLine=refine?swept:fringe
   const positions = [], tones = [], indices = []
-  const columns = 176, rows = 26, rimRows = 5, stride = rows + rimRows
+  const columns = refine?252:176, rows = 26, rimRows = 5, stride = rows + rimRows
   // The rear locks wrap continuously across the centre back. Their slightly
   // different widths give the cut a broad central lobe and narrower side tips.
   const joins = [1.55, 1.90, 2.29, 2.76, 3.35, 3.83, 4.25, 2 * Math.PI - 1.55]
@@ -92,12 +100,13 @@ function bobShell() {
     const sector = Math.max(1, joins.findIndex(v => v >= around))
     const u = THREE.MathUtils.clamp((around - joins[sector - 1]) / (joins[sector] - joins[sector - 1]), 0, 1)
     const lobe = Math.sin(Math.PI * u)
-    const cut = THREE.MathUtils.clamp(az, fringe[0][0], fringe.at(-1)[0])
-    const k = Math.max(1, fringe.findIndex(([a]) => a >= cut))
-    const [a0, h0] = fringe[k - 1], [a1, h1] = fringe[k]
-    const frontEdge = THREE.MathUtils.lerp(h0, h1, (cut - a0) / (a1 - a0))
-    const hem = THREE.MathUtils.lerp(frontEdge, -.062 - .0065 * lobe, rear)
-    const edgeTheta = Math.acos((hem - .003) / .072)
+    const cut = THREE.MathUtils.clamp(az, cutLine[0][0], cutLine.at(-1)[0])
+    const k = Math.max(1, cutLine.findIndex(([a]) => a >= cut))
+    const [a0, h0] = cutLine[k - 1], [a1, h1] = cutLine[k]
+    const f=(cut-a0)/(a1-a0)
+    const frontEdge = THREE.MathUtils.lerp(h0,h1,refine && h1>h0?f**1.42:f)
+    const hem = THREE.MathUtils.lerp(frontEdge, (refine?-.0596:-.062) - (refine?.0092:.0065) * lobe, rear)
+    const edgeTheta = Math.acos(THREE.MathUtils.clamp((hem - .003) / .072,-1,1))
     const split = Math.min(...[-1.04, -.69, -.19, .34, 1.12].map(a => Math.abs(az - a)))
     const seam = THREE.MathUtils.lerp(1 - sm(.008, .055, split), 1 - sm(.025, .31, lobe), rear)
     for (let j = 1; j <= stride; j++) {
@@ -107,15 +116,15 @@ function bobShell() {
       // The roots lean toward the part. Below ear height the locks bow out,
       // then roll inward at the last few millimetres of the cut.
       const sweep = .40 * (1 - sm(.35, 1.52, theta)) * (1 - sm(.32, 1.65, side))
-      const angle = az + sweep + rear * (.16 * Math.sin(theta * 1.7) + .065 * length)
+      const angle = az + sweep + (refine?.082*length**3*sideLock*Math.sign(az):0) + rear * (.16 * Math.sin(theta * 1.7) + .065 * length)
       const dome = theta < Math.PI / 2 ? Math.sin(theta) : 1
       const radius = dome + rear * (.17 * sm(-.005, -.047, y) - .12 * sm(-.050, -.069, y)
-        + (.065 * lobe - .025) * length)
+        + ((refine?.105:.065) * lobe - (refine?.055:.025)) * length)
       const curl = Math.PI * Math.max(0, j - rows) / rimRows
-      const inset = (1 - Math.cos(curl)) * (.0012 + rear * .0075)
+      const inset = (1 - Math.cos(curl)) * ((refine?.0018:.0012) + rear * .0075)
       // The side locks swell behind each ear and turn back in toward the neckline.
       const fullness = sideLock * sm(.037, -.039, y) * (1 - .52 * sm(-.048, -.070, y))
-      let x = Math.sin(angle) * (.070 * WS * radius + .011 * fullness - inset)
+      let x = Math.sin(angle) * (.070 * WS * radius + (refine?.013:.011) * fullness - inset)
       let z = -.005 + Math.cos(angle) * (.068 * radius - inset)
       const py = y - Math.sin(curl) * (.0013 + .0009 * rear)
       // Lay the lower fringe onto the forehead, keeping the temple clear of the eye.
@@ -126,7 +135,7 @@ function bobShell() {
         z -= Math.cos(angle) * Math.max(0, distance - .004) * hug
       }
       positions.push(x, py, z)
-      tones.push(.40 * seam * sm(.65, 1.8, theta) + (j > rows ? .045 : 0))
+      tones.push((refine?.445:.40) * seam * sm(.65, 1.8, theta) + (j > rows ? .045 : 0))
     }
   }
   const pole = positions.length / 3
@@ -146,8 +155,8 @@ function bobShell() {
   geo.computeVertexNormals()
   return geo
 }
-function hairGeo() {
-  const hel = bobShell()
+function hairGeo(refine=false) {
+  const hel = bobShell(refine)
   const bits = [tagAW(hel, (x, y, z) => { const wf = sm(.03, -.04, y) * sm(-.01, .035, z), ws = sm(.05, .085, Math.abs(x)) * sm(-.012, -.05, y); return ws > wf ? [x < 0 ? 0 : 1, ws] : [3, wf] })]
   // A recessed volume fills the space behind the neck inside the rolled ends.
   bits.push(tagAW(part(BALL, [0, -.025, -.033], [.061 * WS, .039, .032]), () => [3, 0]))
@@ -172,8 +181,9 @@ const EAR_C = (() => { const arcs = []
   g.setAttribute('aSkin', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(.48), 1))
   g.computeBoundingSphere() // (the merge kept a stale sphere at the origin, so the arcs were culled)
   return tagAW(g, () => [3, 0]) })()
-function NatsuHair({ set }) {
-  return <group ref={set('hair')}><mesh geometry={HAIR_GEO} material={hairMat} /><mesh geometry={HAIR_GEO} material={hairInk} /><mesh geometry={EAR_C} material={hairMat} /></group>
+function NatsuHair({set,refine=false}) {
+  const locks = React.useMemo(()=>refine?hairGeo(true):HAIR_GEO,[refine])
+  return <group ref={set('hair')}><mesh geometry={locks} material={hairMat} /><mesh geometry={locks} material={hairInk} />{!refine && <mesh geometry={EAR_C} material={hairMat} />}</group>
 }
 
 // ---------- puff sleeve (sheet): a round puff gathered into a narrow turned band just above the elbow
@@ -279,9 +289,19 @@ function attachLook(root) {
   for (const d of [-1, 1]) { const k = d < 0 ? 'L' : 'R'; add(root.getObjectByName('sh' + k + 'n'), sock(d)); add(root.getObjectByName('ft' + k), maryJane(d)) }
   return () => made.forEach(g => { g.removeFromParent(); g.traverse(o => { if (o.isMesh) o.geometry.dispose() }) })
 }
+
+const shape={...HEAD, cheek:[.004,-.0274,.0208,.0376,.0306,.031,.0158,.0025],
+  lumps:[[-.035,.015,.012,.017,.025,.010,.032],[-.044,.028,.028,.014,.019,.010]]}
+const refined={...NATSU,body:{...NATSU.body,...shape,armA:.375,arm:1.345},
+  outfit:{...NATSU.outfit,separateSleeves:true},
+  ext:{...NATSU.ext,Hair:props=><NatsuHair {...props} refine/>,Face:makeFace({
+    kind:'natsu',shape,fy0:-.066,eyeS:1.065,blush:.63,blushAt:{dx:.0026,dy:-.0028,dr:1.15},
+    featOff:{...childEyes,eyeDx:.0020,eyeDy:.001,browDy:.0001,nose:.0042,mouth:.0072,mouthW:1.31,mouthH:1.39,
+      brow:{color:'#51301e',span:1.04},glint:.52,linerGap:.00075,linerDown:.062,irisWidth:.74,irisHeight:.935}
+  })}}
 export function ChibiNatsu({ st, scale = .8, res = 52 }) {
   const ref = useRef()
   useLayoutEffect(() => attachLook(ref.current), [])
-  return <group ref={ref}><Character cfg={NATSU} st={st} scale={scale} res={res} /></group>
+  return <group ref={ref}><Character cfg={st.batch?.refine?refined:NATSU} st={st} scale={scale} res={st.batch?.refine && res===44?54:res} /></group>
 }
 export default ChibiNatsu

@@ -1,0 +1,138 @@
+import { approvedInk, lineSteps } from '../src/art/chibi/outlineStudy.js'
+import { Sphere, Vector3 } from 'three'
+import { applySurface, finishEyes } from '../src/art/chibi/surface.js'
+import { addTailoring } from './tailor.js'
+import { gripSetup } from './grips.js'
+import React, { useRef, useLayoutEffect, useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { approvedWalk, makeWalk, walkProfile } from '../src/art/chibi/villagerWalk.js'
+import { Character, spec } from '../src/GhibliPerson.jsx'
+import { cast, dress } from '../src/art/chibi/ChibiPath.jsx'
+import { models as harbour, clothes } from '../src/art/chibi/ChibiHarbour.jsx'
+import { models as lake, dress as jacket } from '../src/art/chibi/ChibiLakeside.jsx'
+import { SHIZUKA } from '../src/art/chibi/ChibiShizuka.jsx'
+import { tailored, approvedTrim } from './sleeves.js'
+import { fits, studyBody, approvedBody, fitBody, approvedTailoring } from './bodyProfiles.js'
+
+const sources = {
+  Ren: [cast.ren, dress, 'ren'],
+  Mina: [harbour[0], clothes, false, 0.9, 60],
+  Sota: [cast.sota, dress, 'sota'],
+  Jiro: [lake[1], jacket, true],
+  Shizuka: [SHIZUKA, null, null, 1.06],
+  Ume: [cast.ume, dress, 'ume'],
+}
+export function PilotModel({ name, walker, options, update, controls, surface=1, resolution, combine=true }) {
+  const step = options?.step ?? null
+  const trim = options?.trim ?? 'approved'
+  const cut = options?.cut ?? 'approved'
+  const ref = useRef()
+  const [base, attach, arg, scale = 1, res = 56] = sources[name]
+  const finish =
+    cut === 'approved' ? approvedTailoring[name].cut : Number(cut)
+  const fit = fits[name],
+    { x = 1, y = 1, z = 1, head = 1 } = fit
+  const selected = useMemo(
+    () =>
+      tailored(
+        { ...base, body: step === null ? approvedBody(name, base.body) : studyBody(base.body, fit, step) },
+        name,
+        trim === 'approved' ? approvedTrim[name] : Number(trim),
+      ),
+    [base, fit, name, step, trim],
+  )
+  const cfg = useMemo(() => {
+    const fitCfg = { ...selected, body: fitBody(selected.body, name, finish) }
+    const S = spec(fitCfg.body)
+    const gait = (amount) => makeWalk(S, walkProfile(name,amount), S.H * scale * fit.scale * z)
+    const walks = {A:gait(.5), B:gait(1)}
+    const makeGrip = n => !walker || approvedTailoring[name].grip === n ? gripSetup(name, fitCfg, n) : null
+    const grips = [null, makeGrip(1), makeGrip(2)]
+    return {
+      ...fitCfg,
+      grips, walks,
+      ext: {
+        ...fitCfg.ext,
+        life(B, st, ...args) {
+          if (walker && st.act && st.actW > .01 && name === 'Shizuka') {
+            selected.ext.life?.(B, st, ...args)
+            return
+          }
+          if (walker && name === 'Jiro') {
+            grips[1].item.rotation.x = st.act === 'fish' ? (.98 + .055*Math.sin(st.t*1.7))*st.actW : 0
+          }
+          if (!walker || !st.act || st.move > .03) walks[st.style]?.pose(B,st)
+          else {
+            st.tipY = st.tipZ = 0
+            if (name === 'Ume') { B.root.position.y = 0; B.root.rotation.x = 0 }
+          }
+          const pose = grips[st.grip]?.pose ?? selected.ext.life
+          pose?.(B, st, ...args)
+        },
+      },
+    }
+  }, [selected, name, finish, scale, fit.scale, z, walker])
+  const local = useMemo(
+    () => ({
+      finishEyes: surface ? (off) => finishEyes(off, surface) : null,
+      move: 0,
+      phase: 0,
+      t: 0,
+      seed: 0,
+      wave: 0,
+      look: 0,
+    }),
+    [],
+  )
+  const st = walker || local
+  if (walker) {
+    st.finishEyes = local.finishEyes
+    st.style = approvedWalk[name]
+    st.grip = approvedTailoring[name].grip
+  }
+  useLayoutEffect(() => {
+    if (walker) walker.pilot = cfg.walks[approvedWalk[name]]
+    const g = ref.current
+    g.getObjectByName('head').scale.set(head / x, head / y, head / z)
+    const remove = attach?.(g, cfg, arg)
+    const undo = addTailoring(g, cfg, name, finish, combine)
+    const root = g.getObjectByName('root')
+    for (const grip of cfg.grips)
+      if (grip?.item) {
+        grip.item.visible = !!walker
+        grip.item.userData.surfaceRole = 'prop'
+        root.add(grip.item)
+      }
+    // The stock body disables frustum checks for deforming geometry. These
+    // pilots use a conservative fixed envelope in skeleton space. Rigid
+    // props (especially the rod) retain their own independent mesh bounds.
+    if (walker) g.traverse(mesh => {
+      if (mesh.isSkinnedMesh) {
+        mesh.boundingSphere = new Sphere(new Vector3(0,.24,0),.52)
+        mesh.frustumCulled = true
+      }
+    })
+    const restore = applySurface(g, surface, fit.scale * scale, controls)
+    return () => {
+      if (walker) delete walker.pilot
+      restore()
+      remove?.()
+      undo?.()
+      for (const grip of cfg.grips) grip?.item?.removeFromParent()
+    }
+  }, [cfg, attach, arg, head, x, y, z, finish, combine, surface, controls, walker])
+  useFrame((state, dt) => {
+    if (!walker) return update(ref, cfg, st, state, dt)
+    controls.value.z = state.size.height
+  }, -1)
+  return (
+    <group name={name} ref={ref} scale={[x, y, z].map((k) => k * fit.scale)}>
+      <Character cfg={cfg} st={st} scale={scale} res={resolution ?? res} />
+    </group>
+  )
+}
+
+export default function Pilot({ name, st, touch }) {
+  const controls = useMemo(() => ({value:new Vector3(lineSteps[approvedInk.strength], Number(approvedInk.adaptive), 640)}), [])
+  return <PilotModel name={name} walker={st} controls={controls} resolution={touch ? 40 : undefined}/>
+}

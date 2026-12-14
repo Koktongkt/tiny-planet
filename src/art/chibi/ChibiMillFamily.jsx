@@ -852,11 +852,11 @@ function miller(child) {
       Sleeve: () => <Piece model={arms} />,
       HandR: ({ st }) => (
         <>
-          <Piece model={hands[1]} />
+          {!st.batch?.second && <Piece model={hands[1]} />}
           <Tools st={st} child={child} held />
         </>
       ),
-      HandL: () => <Piece model={hands[0]} />,
+      HandL: ({ st }) => st.batch?.second ? null : <Piece model={hands[0]} />,
       Coat: () => (
         <group position-y={-(S.bellyY + S.chestY) / 2}>
           <Piece model={coat} />

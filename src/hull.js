@@ -30,3 +30,24 @@ export function clusterRad(list, c, ext, R) {
   for (const it of list) { const l = it.pos.length(); rad = Math.max(rad, c.angleTo(it.pos.clone().divideScalar(l || 1))); top = Math.max(top, l + ext * (it.s ?? 1)) }
   return rad + Math.acos(Math.min(1, R / Math.max(R, top)))
 }
+
+// The outline study owns a separate material per character and role. Use the
+// projected width of its strongest edge. Ordinary game characters keep their
+// existing threshold. HorizonCull restores rigid layers, but skips skinned meshes.
+export function cullCharacterInk(h, px) {
+  const u = h.o.material.uniforms
+  const study = u.uInkStudy?.value
+  let hide = px < 0.6
+  if (study) {
+    const boosted = px * (1 + study.x * u.uInkGain.value)
+    // Keep subpixel strokes through follow-camera zooms. Still drop tiny
+    // hulls at orbit distance, including when screen compensation is on.
+    if (study.x || study.y) hide = boosted * (study.y ? 2.35 : 1) < 0.22
+    if (h.o.isSkinnedMesh && !hide && h.o.userData.studyCulled) {
+      h.o.layers.enable(0)
+      h.o.userData.studyCulled = false
+    }
+    if (h.o.isSkinnedMesh && hide && h.o.layers.isEnabled(0)) h.o.userData.studyCulled = true
+  }
+  if (hide) h.o.layers.disable(0)
+}

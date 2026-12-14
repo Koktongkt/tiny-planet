@@ -1,5 +1,8 @@
 # Cozy Chibi animation (Tiny Planet)
 
+[Six-phase workflow for new characters and migrations](six-phase-guide.md)
+
+
 In-repo animation reference for Tiny Planet humans in the approved lifelike Cozy Chibi style. Taken from her (the player) and written so any chibi human (villagers, Hoshino) can share the same life layer.
 
 Companion design guide (proportions, face, hair, colours, mesh perf): [`chibi-character-design.md`](chibi-character-design.md). Do **not** build a new villager until KT asks.
@@ -644,3 +647,45 @@ must reach their marks before the handoff clock starts. The child has her own se
 and swings her shoes. The guest seat stays available. Her bank idle follows a ripple in the paddy.
 On selected market days she accompanies Sachi, pauses for the shopkeepers, and shares brief hops,
 waves or a twirl with Momo, Natsu or Hana when they meet.
+
+## Individual walking styles · direction approved for the next motion pass
+
+Share the gait solver and contact rules. Author the timing and expression for each character through a motion profile, independent of body type. Use measured travel after collisions to drive the step phase. Coordinate preferred travel speed with the routine system. At a fixed speed, changing cadence requires compensating step length. Keep the planted foot still and let a blocked character settle into idle.
+
+| Villager | Timing and foot placement | Weight, hands and clothing |
+|---|---|---|
+| Granny Ume | Slow, gentle, short steps. Give her time to settle with both feet on the ground. | Keep the head steady. Plant the cane before transferring weight and lift it before advancing. Avoid exaggerated stooping. |
+| Jiro | Deliberate, heavier footfalls with a broader base. | Show weight through a soft knee bend on landing and a slower recovery. Let shoulders follow the hips. Keep his fishing hand steady. |
+| Shizuka | Graceful, close steps with a smooth transfer and little vertical movement. | Stay upright. Let the sleeves trail a little and settle softly. Keep the fan poised. |
+| Ren | Even, composed strides with a narrow stance. | Relax the shoulders. Reduce arm swing when the basket is occupied. |
+| Mina | Light, purposeful steps and tidy stops. | Use a modest arm swing with delayed hair and skirt settling. |
+| Sota | Quick, shorter strides and a playful push off. | Allow a little more lift and free arm movement while protecting his ball grip. |
+
+Review two full cycles, acceleration, stopping, a corner and an obstructed path with and without props. Compare at natural travel speeds and again at a matched speed. Check footwear, skirt coverage and swept prop clearance. The Phase 1 stills use one common phase to inspect geometry. They do not implement these walking styles.
+
+## Stage 5 · Walk review
+
+In the body studio select Previous walk, Walk A or Walk B. Use the default approved grip and switch to Rest to see free arm motion. Shizuka's fan belongs to her outfit and stays visible. Select Match speed to use 0.14 world units per second. The walk comparison keeps the approved B outlines with distance adjustment. KT approved A for Ren and B for the other five. Use the Approved walks selector to replay this mix.
+
+The previous row animates the prior rig with its configured walk rate. A and B share an ankle solver, with A halfway from a neutral gait to the individual settings. The neutral gait has 2.15 steps per second. The following timings apply to B at natural speed.
+
+| Name | Steps per second | Step length as fraction of leg | Stance fraction per foot |
+|---|---:|---:|---:|
+| Ren | 2.05 | .66 | .54 |
+| Mina | 2.38 | .62 | .53 |
+| Sota | 2.95 | .56 | .51 |
+| Jiro | 1.83 | .65 | .59 |
+| Shizuka | 1.95 | .49 | .56 |
+| Ume | 1.48 | .41 | .64 |
+
+Create a walk once with the rig specification, a profile and the effective forward scale. Supply cumulative travel after collision resolution and a separate movement blend. One full cycle covers two steps. Support retreats at the same rate as forward travel. The return arc matches that velocity at both ends. Use the final arm solve after posing the torso. Ume's primary cane uses a separate support interval, with a pivot at the handle and compensation for root height.
+
+Run `node tools/walk-study.mjs /tmp/walks http://localhost:5199` with Vite running. The six-second sequences contain 96 frames each. The matched comparison turns from side to back, stops travel at four seconds and resumes at 4.75 seconds. The studio simulates the distance and heading in place. Check actual turns, foot locking across stops, slope contact, sleeve and skirt deformation, prop clearance and navigation speed in the village before migration. A blocked step currently settles both feet toward neutral. The anchor tests cover steady straight travel on a level floor.
+
+## Stage 6 · Travel and activity integration
+
+The village pilot takes travel after blocking and navigation. Its gait clock ignores placement jumps of 0.1 units or more within a simulation slice. Movement weight eases to rest independently of the phase. The path clock uses local curve length to preserve preferred speed through bends. Mina uses the same preferred speed for the peak of her harbour pacing arc. Her pace eases toward zero at the ends of the arc. Schedules and time-of-day multipliers remain in the routine system.
+
+Apply hand contact after the walking pose. During a stationary activity, allow the existing action pose to run before solving occupied hands. The tea host keeps her existing hand and sleeve logic for tea actions. The angler's rod pitches toward the lake with the fishing action. During Ume's stationary stretch keep her root level so the cane stays down. On the path loop, account for the sand above terrain. Raised bridge planks replace this height. Jiro stands on the flat plane of the dock, oriented to its normal, 0.855 units along its centreline.
+
+These are level-ground foot targets with a correction to the support surface. They do not place each sole on a separate triangle on uneven slopes. A full-body seat, pickup and handoff library remain separate from this walking preview.
