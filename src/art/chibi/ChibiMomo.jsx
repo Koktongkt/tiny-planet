@@ -132,11 +132,11 @@ function AcornCap({refine}) {
     <M geo={BALL} mat={cel(STEM)} position={[0, .0816, -.0010]} scale={[.0106, .0088, .0100]} />
   </group>
 }
-function MomoHair({ set, refine=false }) {
+function MomoHair({ set, secondary, refine=false }) {
   const locks = useMemo(()=>refine?hairGeo(true):HAIR_GEO,[refine])
   return <group ref={set('hair')}>
     <mesh geometry={locks} material={hairMat} /><mesh geometry={locks} material={hairInk} />
-    {!NOCAP && <Merge><AcornCap refine={refine} /></Merge>}
+    {!NOCAP && <group ref={secondary?set('cap'):undefined}><Merge><AcornCap refine={refine} /></Merge></group>}
   </group>
 }
 

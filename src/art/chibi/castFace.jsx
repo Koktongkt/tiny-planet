@@ -399,8 +399,8 @@ export function wireGlassesGeo({ r = 0.0152, offsetX = 0, wire = '#b5843e', ink 
 const wireMat = () => { const m = cel('#ffffff').clone(); m.uniforms = { ...m.uniforms, ...CEL_U, uColor: { value: new THREE.Color(1, 1, 1) } }; m.vertexColors = true; return m }
 
 const faceMat = (kind, fy1, fy0, bl, dy, off, atlas) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
-  uniforms: { map: { value: atlas }, uCellA: { value: 0 }, uCellB: { value: 0 }, uMix: { value: 1 }, uOpen: { value: 1 }, uSquint: { value: 0 },
-    uBlush: { value: 1 }, uBig: { value: 1 }, uLash: { value: 0 }, uArc: { value: 0 }, uGaze: { value: new THREE.Vector2() }, uLight: CEL_U.uLight, uAmb: CEL_U.uAmb },
+  uniforms: { map: { value: atlas }, uCellA: { value: 0 }, uCellB: { value: 0 }, uMix: { value: 1 }, uOpen: { value: kind==='ume' ? 0 : 1 }, uSquint: { value: 0 },
+    uBlush: { value: 1 }, uBig: { value: 1 }, uLash: { value: 0 }, uArc: { value: kind==='ume' ? 1 : 0 }, uGaze: { value: new THREE.Vector2() }, uLight: CEL_U.uLight, uAmb: CEL_U.uAmb },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
   fragmentShader: faceFS(fy1, fy0, bl, dy, off?.eyeDx ?? 0, off?.eyeDy ?? 0, off?.hl2 ?? 0, off?.linerDown ?? 0, off?.glint ?? 1, off?.linerGap ?? 0,
     off?.iris ?? ((kind === 'sachi' || kind === 'shizuka') ? {edge:'#352014',top:'#352116',mid:'#654428',glow:'#926737',pupil:'#302015'} : IRIS),
@@ -453,7 +453,8 @@ export function makeFace({ kind, glasses: glassC, wire = null, defaultSquint = 0
         if (forced !== 'blink' && forced !== 'sleepy') squint = defaultSquint
         arc = forced === 'laugh' ? 1 : 0; if (arc) open = 0
         o.A = o.B = cell; o.mix = 1; o.lash = lashT; o.big = bigT }
-      if(kind==='ume' && cell===CELL.happy){arc=1;open=0}
+      // Ume’s smiling lids are part of her design, independent of mouth or mood.
+      if(kind==='ume'){arc=1;open=0;lashT=o.lash=0;bigT=o.big=1}
       if (cell !== o.B) { if (o.mix >= 0.5) o.A = o.B; o.B = cell; o.mix = 0 }
       o.mix = approach(o.mix, 1, 9, dt); o.lash = approach(o.lash, lashT, 6, dt); o.big = approach(o.big, bigT, 8, dt)
       U.uCellA.value = o.A; U.uCellB.value = o.B; U.uMix.value = o.mix; U.uOpen.value = open * restOpen; U.uLash.value = o.lash; U.uBig.value = o.big * eyeS; U.uArc.value = arc

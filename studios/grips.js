@@ -68,7 +68,8 @@ export function gripSetup(name, cfg, level) {
   return {
     item,
     pose(B, st) {
-      if (name === "Ume" && level === 1) {
+      if (name === 'Ren') st.secondary?.basket(item,at[1])
+      if (name === "Ume"  && level === 1) {
         const pitch = Math.asin((st.tipZ || 0) / .191)
         item.rotation.x = pitch
         item.position.y = .001 + .191 * Math.cos(pitch) + (st.tipY || 0)

@@ -23,7 +23,13 @@ export function familyStop(state,people,period,day,time){
     const stop=parent.farmStop
     if(state.work!==stop){
       const side=stop.n.clone().cross(stop.at.clone().projectOnPlane(stop.n)).normalize()
-      state.childStop={n:stop.n.clone().addScaledVector(side,.21/R).normalize(),at:stop.n,
+      // Match the fitted pair, turning along the contour beside the scarecrow.
+      if(repair)side.applyAxisAngle(stop.n,-.45)
+      const n=stop.n.clone().addScaledVector(side,.298/(R+height(stop.n))).normalize()
+      const front=stop.n.clone().cross(side).normalize()
+      const childFace=front.clone().applyAxisAngle(stop.n,.48)
+      const parentFace=front.clone().applyAxisAngle(stop.n,-.48)
+      state.childStop={n,at:stop.n,childFace,parentFace,work:stop,
         act:'look',familyAct:repair?'yuiStraw':'yuiSeed',parent}
       state.work=stop
     }
@@ -54,12 +60,25 @@ export function familyStop(state,people,period,day,time){
 export function familyAction(person,stop,local,people,t,dt,talking){
   const parent=stop?.parent
   const together=!talking && stop?.familyAct && near(person.n,stop.n,.035) && near(parent.n,parent.farmStop?.n,.035) && !parent.w.talking
-  if(together && local.completed!==parent.farmStop){
-    if(local.session!==parent.farmStop){local.session=parent.farmStop;local.elapsed=0}
+  if(together && stop.work===parent.farmStop && local.completed!==parent.farmStop){
+    if(local.session!==parent.farmStop){
+      local.session=parent.farmStop
+      local.elapsed=0
+      const link={child:person,parent,stop}
+      person.st.familyLink=parent.st.familyLink=local.link=link
+    }
+
     local.elapsed+=dt
-    parent.familyCue={kind:stop.familyAct,time:local.elapsed,at:t,to:person.n}
+    parent.familyCue={kind:stop.familyAct,time:local.elapsed,at:t,to:stop.parentFace,work:stop.work}
+    local.link.time=local.elapsed
     if(local.elapsed>=5.2)local.completed=parent.farmStop
     return {act:stop.familyAct,time:local.elapsed}
+  }
+  if(local.link){
+    const {child,parent:adult}=local.link
+    child.st.familyLink=adult.st.familyLink=null
+    adult.familyCue=null
+    local.link=null
   }
   local.session=null
   if(talking || !person.ready || !person.n || stop?.familyAct || stop?.bench)return null

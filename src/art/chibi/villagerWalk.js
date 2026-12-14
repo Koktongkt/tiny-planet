@@ -78,7 +78,7 @@ export function makeWalk(S, profile, scale) {
       contact(left,phase,p.support,length,leg*p.lift)
       contact(right,phase+.5,p.support,length,leg*p.lift)
       const reach = Math.max(left.z**2,right.z**2) * m*m
-      const drop = leg - Math.sqrt(leg*leg-reach) + m*leg*p.sink*(.5+.5*Math.cos(2*st.phase-3.6))
+      const drop = st.travelLayer ? st.travelLayer.support(left,right,leg,st) : leg - Math.sqrt(leg*leg-reach) + m*leg*p.sink*(.5+.5*Math.cos(2*st.phase-3.6))
       B.root.position.y = -drop
       B.root.rotation.x = 0
       B.hips.rotation.set(0,0,0)
@@ -94,6 +94,7 @@ export function makeWalk(S, profile, scale) {
       contact(tip,phase+.54,.62,length,leg*.085)
       st.tipZ = tip.z*m
       st.tipY = tip.y*m+drop
+      st.travelLayer?.finish(B,st,left,right)
     },
   }
 }
