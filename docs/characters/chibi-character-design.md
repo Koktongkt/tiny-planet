@@ -1817,3 +1817,7 @@ Use the right columns of Sota Pass 7 and Ren Pass 7. Sota uses his Pass 4 face, 
 ## Pass 4 pilot
 
 See [Studio 04](cozy-chibi-framework.md#studio-04--skin-hair-ink-clothing-and-props) for the six-villager finish study. Keep the approved model as the comparison baseline. No change to the player template or the remaining villagers.
+
+### Player update • 14 December 2026
+
+The current player uses [approved B](cozy-chibi-framework.md#player-fitting--14-december-2026--approved-b) with fitted rolls. Preserve the two fringe locks, fuller bun, eye spacing, scarf and satchel of B. Roll radii are 0.027825 on the sleeve and 0.0236 on the trousers before rig scaling.

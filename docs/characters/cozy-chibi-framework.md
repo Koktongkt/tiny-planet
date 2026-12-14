@@ -298,3 +298,16 @@ Only Hoshino remains under review. Both candidates share a right-hand part in fr
 KT locked Hoshino D (head X .955, swept fringe), Fuku B with lowered smile (.0086), Ishi B and the other three approved Batch 3 designs. This supersedes earlier preview status. All 24 villagers now use their approved models in normal chibi play. The six pilots retain their selected tailoring and individual gaits. Batches 1–3 use the shared fittings and adaptive B outlines.
 
 For regression review, use an ordinary game URL for the full roster. Use villagerPilot for the six pilots alone, villagerBatch=1 or 2 for cumulative comparisons, or villagerBatch=0 for legacy models. Keep the original walker keys, props and role interactions.
+
+## Player fitting • 14 December 2026 • approved B
+
+Baseline is ChibiHer on 70f00f4. Compare [the traveller sheet](ref/her-turnaround-satchel.jpg) and the current player with approved B in the [development studio](/playerfit.html?still&face=happy&playerFit=B). Use Turn 45° or call `window.playerShot(-35, false, 0)` for the matching three-quarter view. The previous player is available only in the development studio.
+
+1. **Identity and scale.** Keep H 0.89, head 1.45, the jaw, and all bone lengths. The front sheet has roughly 82 px between eye centres, with the smile 30 px and chin 64 px below the eyes. Soften the fringe into two unequal locks, round the bun further back and curl the lower bob. B opens and spaces the eyes most. Front silhouette including ink at 780 × 1120 was 769 px tall on main and 765 px for B.
+2. **Sleeves and hands.** Use the youth taper with separate sleeve and palm masks, grouped fingers and a defined thumb. The player's own hand size and tool mounts stay in place. Keep the player outside the villager roster.
+3. **Tailoring and grip.** Round the overalls slightly, straighten the lower legs, shorten the scarf tails and adjust the satchel and strap together. Keep the original bag details and boots. Reduce the sleeve roll radius by 12.5% and trouser cuff radius by 20% from draft B to follow the adjoining cloth. Keep band heights, ankle pivots and sleeve lengths unchanged. Inspect wave, sit, water and cast via the fourth playerShot argument at time 0.8. Allow the tool to settle before capturing.
+4. **Finish and ink.** Use the shared adaptive B outline, warm chestnut hair, cream sleeves, muted denim and smaller coral blush. Check close, 0.4× and 0.18×. The rendered rear locks are still less distinct than the illustrated ones.
+5. **Motion.** Keep the existing player controller, gait, gaze, hair springs and tool actions. Open the waving arm away from the bob. Sample a stride using playerShot(angle, true, frame / 24) at −35° and −90° for frames 0 through 23. This is a fixed-expression inspection loop.
+6. **Game preview.** Use `/?enter&nosave&out&at=home&t=day` for the follow camera. Compare desktop and touch. The preview covers selected poses and a walk cycle. Check bike, transitions, performance and real devices before rollout.
+
+KT selected B with closer-fitting sleeve and trouser cuffs as the default player.

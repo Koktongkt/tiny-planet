@@ -4,7 +4,7 @@
 // Lazy chunk: nothing here ships in the startup bundle. Head frame used below: the head group in Character
 // (origin = head centre, scale 1.17 * head), where the head ellipsoid has radii HR.
 import * as THREE from 'three'
-import React, { useMemo, useRef } from 'react'
+import React, { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, TRAVELLER, CEL_U, cel, mkOutline } from '../../GhibliPerson.jsx'
@@ -21,6 +21,14 @@ import { makeLife, lifeStep, lifePost, HAIR_OFF, EXCITED_ACTS } from './life.js'
 import { approach } from './lifeCore.js'
 import { T, q } from '../../common.jsx'
 
+import { applySurface, finishEyes } from './surface.js'
+import { approvedInk, lineSteps } from './outlineStudy.js'
+import { playerBody, playerBob, curlHem } from './playerFit.js'
+
+// B is the game model. The previous model is available in the development studio only.
+const previewFit = import.meta.env.DEV && location.pathname.endsWith('/playerfit.html') ? q.get('playerFit') : null
+const fit = previewFit === 'base' ? 0 : 1
+const finish = finishEyes({},fit)
 const HR = [0.068 / 1.17, 0.0584 / 1.17, 0.0648 / 1.17]
 const TOUCH = typeof window !== 'undefined' && matchMedia('(pointer: coarse)').matches
 
@@ -41,6 +49,14 @@ const F10 = 1, E10X = -0.0009 * F10, E10Y = -0.0048 * F10
 const EYE = { x: 0.0278 - FDX + E10X, y: -0.0153 + FDY + E10Y, rx: 0.0116 * FS, ry: 0.0127 * FS }
 const BLUSH = { x: 0.0383 - FDX - 0.0012 * F10, y: -0.0319 + FDY + 0.0004 * FT - 0.0022 * F10, r: 0.0105 }
 const IRIS = { top: '#1e1410', mid: '#2a1a12', edge: '#1a110d', glow: '#6b4430' }
+if (fit) {
+  EYE.x += .0014*fit
+  EYE.y += .0012*fit
+  EYE.rx *= 1+.074*fit
+  EYE.ry *= 1+.102*fit
+  BLUSH.x += .0009*fit
+  BLUSH.r *= 1-.18*fit
+}
 function drawFaces(W) {
   const H = Math.round(W * (FY1 - FY0) / (2 * FX)), c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2
   const g = c.getContext('2d'), s = W / (2 * FX), BROW = '#3b2621'
@@ -49,20 +65,20 @@ function drawFaces(W) {
     const ox = (k % 2) * W, oy = Math.floor(k / 2) * H, X = (x) => ox + (x / FX * 0.5 + 0.5) * W, Y = (y) => oy + (1 - (y - FY0) / (FY1 - FY0)) * H
     g.save(); g.beginPath(); g.rect(ox, oy, W, H); g.clip(); g.lineCap = g.lineJoin = 'round'
     // brows: short, thick, softly arched, round ends, tucked just under the bangs (focus: a touch lower and flatter)
-    const by = (name === 'excited' ? 0.0108 : name === 'sleepy' ? 0.0088 : name === 'focus' ? 0.0093 : 0.0098) + 0.0004 * FT, arc = name === 'focus' ? 0.0022 : 0.0031
-    g.strokeStyle = BROW; g.lineWidth = 0.0040 * s // pass 12c: a touch thicker
+    const by = (name === 'excited' ? 0.0108 : name === 'sleepy' ? 0.0088 : name === 'focus' ? 0.0093 : 0.0098) + 0.0004 * FT - .0028*fit, arc = name === 'focus' ? 0.0022 : 0.0031
+    g.strokeStyle = BROW; g.lineWidth = (0.0040-.0006*fit) * s // pass 12c: a touch thicker
     for (const sd of [-1, 1]) { g.beginPath(); const bx = 0.0029 * FT; g.moveTo(X(sd * (0.0192 - bx)), Y(by - 0.0015 + (name === 'focus' ? -0.0004 : 0))); g.quadraticCurveTo(X(sd * (0.0261 - bx)), Y(by + arc), X(sd * (0.0328 - bx)), Y(by - 0.0012)); g.stroke() }
     // nose: a tiny warm dot
-    g.fillStyle = 'rgba(232,148,128,.9)'; g.beginPath(); el(X(0), Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10), 0.0017 * s, 0.0011 * s); g.fill()
+    g.fillStyle = 'rgba(232,148,128,.9)'; g.beginPath(); el(X(0), Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10 - .0008*fit), (.0017+.0011*fit)*s, (.0011+.0009*fit)*s); g.fill()
     // mouth: small soft u (happy), small flat smile (focus), little frown (sleepy), open D with tongue (excited)
     const my = -0.0351 + FDY + 0.0008 * FT - 0.0014 * F10 // mouth rises a bit more than the eyes: tighter cluster
     if (name === 'excited') { const mouth = () => { g.beginPath(); g.moveTo(X(-0.0088), Y(my + 0.0032)); g.quadraticCurveTo(X(0), Y(my + 0.0042), X(0.0088), Y(my + 0.0032)); g.bezierCurveTo(X(0.0084), Y(my - 0.0082), X(-0.0084), Y(my - 0.0082), X(-0.0088), Y(my + 0.0032)); g.closePath() }
       mouth(); g.fillStyle = '#a3403a'; g.fill(); g.save(); g.clip(); g.fillStyle = '#ef8076'; g.beginPath(); el(X(0), Y(my - 0.0066), 0.0062 * s, 0.0036 * s); g.fill(); g.restore()
       mouth(); g.strokeStyle = '#7a2a24'; g.lineWidth = 0.0011 * s; g.stroke() }
-    else { g.strokeStyle = '#c0533f'; g.lineWidth = 0.0021 * s; g.beginPath()
+    else { g.strokeStyle = '#c0533f'; g.lineWidth = (.0021-.00062*fit)*s; g.beginPath()
       if (name === 'sleepy') { g.moveTo(X(-0.0042), Y(my - 0.0012)); g.quadraticCurveTo(X(0), Y(my + 0.0026), X(0.0042), Y(my - 0.0012)) }
       else if (name === 'focus') { g.moveTo(X(-0.0054), Y(my + 0.0004)); g.quadraticCurveTo(X(0), Y(my - 0.0022), X(0.0054), Y(my + 0.0004)) }
-      else { g.moveTo(X(-0.0068), Y(my + 0.0013)); g.quadraticCurveTo(X(0), Y(my - 0.0044), X(0.0068), Y(my + 0.0013)) }
+      else { g.moveTo(X(-0.0068), Y(my + 0.0013)); g.quadraticCurveTo(X(0), Y(my - 0.0044-.0008*fit), X(0.0068), Y(my + 0.0013)) }
       g.stroke() }
     g.restore()
   })
@@ -91,11 +107,11 @@ const FACE_FS = `uniform sampler2D map; uniform float uCellA, uCellB, uMix, uOpe
       vec2 G = I0 - vec2(0., .7*IR.y); float rr = length(p - G)/(.66*IR.x);
       float ga = rr < .45 ? mix(.85, .5, rr/.45) : mix(.5, 0., clamp((rr - .45)/.55, 0., 1.));
       over(e, ${lin(IRIS.glow)}, ga*aI*cov(eSD(p - G, vec2(.66*IR.x, .4*IR.y))));
-      over(e, vec3(1.), aS*cov(length(p - I0 - vec2(.3*IR.x, .36*IR.y)) - R.x*.34)); // the one highlight, moves with the iris
+      over(e, vec3(1.), aS*cov(length(p - I0 - vec2(.3*IR.x, .36*IR.y)) - R.x*${f5(.34*finish.glint)})); // the one highlight, moves with the iris
       over(e, ${lin('#3a221a')}, .28*cov(abs(dS) - .00025)*cov(yb - p.y));       // soft skin boundary
       // thick tapered upper lid hugging the (closing) eye: nose-side top, over the top, down the outer side
       vec2 q = vec2(-sd*d.x/Rs.x, -d.y/Rs.y); float th = atan(q.y, q.x); if (th > -.35) th -= 6.2831853;
-      float u = (th + .35)/(-3.14159265 - .1), W = R.y*.2;
+      float u = (th + .35)/(-3.14159265 - .1), W = R.y*${f5(.2*finish.linerScale)};
       float w = W*smoothstep(0., .16, u)*(1. - smoothstep(.6, 1., u))*(.78 + .32*smoothstep(.25, .62, u));
       if (u > 0. && u < 1.) over(e, ${lin('#1e1410')}, cov(dS - .35*w)*cov(-.65*w - dS));
       e *= k;
@@ -111,7 +127,7 @@ const FACE_FS = `uniform sampler2D map; uniform float uCellA, uCellB, uMix, uOpe
     vec4 c = vec4(0.);
     for (int i = 0; i < 2; i++) { float sd = i == 0 ? -1. : 1.; vec2 B = p - vec2(sd*${f5(BLUSH.x)}, ${f5(BLUSH.y)}); float rr = length(B)/${f5(BLUSH.r)};
       float a = (rr < .62 ? mix(.9, .8, rr/.62) : mix(.8, 0., clamp((rr - .62)/.38, 0., 1.)))*cov(eSD(B, vec2(${f5(BLUSH.r)}, ${f5(BLUSH.r * 0.86)})));
-      over(c, ${lin('#f4928c')}, clamp(a*uBlush, 0., .97)); }
+      over(c, ${lin(fit ? finish.blushColor : '#f4928c')}, clamp(a*uBlush*${f5(1-.12*fit)}, 0., .97)); }
     vec4 t = mix(cellTex(uCellA, u), cellTex(uCellB, u), uMix); over(c, t.a > 0. ? t.rgb : vec3(0.), t.a);
     eye(c, p, -1.); eye(c, p, 1.);
     if (c.a < .01) discard;
@@ -216,7 +232,7 @@ const FL = 0.34, FL_BACK = 0.25
 // little forward so they read from the front without poking out like a ball
 const EAR = { x: 0.068, y: -0.0165, z: 0.0025 }
 // the helmet itself is built by the shared castHair.helmetGeo (Hana uses it with her own locks)
-const helmetGeo = () => sharedHelmet({ headSDF, locks: LOCKS, baseY, RH, HC, tuck: TUCK, fl: FL, flBack: FL_BACK })
+const helmetGeo = () => sharedHelmet({ headSDF, locks: LOCKS, baseY, RH, HC, tuck: TUCK, fl: FL, flBack: FL_BACK, ...(fit ? playerBob(fit) : {}) })
 const part = (geo, [x, y, z], [sx, sy, sz], [rx, ry, rz] = [0, 0, 0], skin = 0) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', geo.attributes.position.clone()); g.setIndex(geo.index.clone())
   g.scale(sx, sy, sz); g.rotateX(rx); g.rotateY(ry); g.rotateZ(rz); g.translate(x, y, z); g.computeVertexNormals()
   g.setAttribute('aSkin', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(skin), 1)); return g }
@@ -224,10 +240,11 @@ const PT = 1
 let HAIR_INK_GEO = null
 const HAIR_GEO = (() => {
   const ball = new THREE.SphereGeometry(1, 18, 12), ballS = new THREE.SphereGeometry(1, 12, 9), ring = new THREE.TorusGeometry(1, 0.34, 6, 16), hel = helmetGeo()
+  if(fit) curlHem(hel,fit)
   const parts = [hel,
-    part(ball, [0, -0.02, -0.024], [0.071, 0.061, 0.058]), // back volume of the bob (pass 10: fuller)
-    part(ball, [0, 0.0715, -0.008], [0.0168, 0.016, 0.017]), // top bun
-    part(ring, [0, 0.064, -0.007], [0.0122, 0.0122, 0.0105], [Math.PI / 2 - 0.15, 0, 0]),
+    part(ball, [0, -0.02, -0.024], [0.071-.001*fit, 0.061-.007*fit, 0.058-.002*fit]), // back volume of the bob (pass 10: fuller)
+    part(ball, [0, 0.0715-.004*fit, -0.008-.022*fit], [0.0168+.009*fit, 0.016+.005*fit, 0.017+.009*fit]), // top bun
+    part(ring, [0, 0.064-.006*fit, -0.007-.023*fit], [0.0122, 0.0122, 0.0105], [Math.PI / 2 - 0.15, 0, 0]),
     ...[-1, 1].map(d => part(ballS, [d * EAR.x, EAR.y, EAR.z], [0.0042, 0.0122, 0.0076], [0, d * 0.75, d * 0.1], 1)), // pass 12 ears (skin); 12c: longer vertically
 ]
   // life layer: aW = (part, weight) for the secondary springs (0/1 side puffs, 2 top bun, 3 front + side locks); 0 weight = rigid
@@ -236,6 +253,7 @@ const HAIR_GEO = (() => {
   // the flared lobe rides the side springs (0 = her right / -x, 1 = left); the fringe and side locks keep spring 3
   // the flared lobe rides the side springs (0 = her right / -x, 1 = left); the fringe and side locks keep spring 3
   W(parts[0], (x, y, z) => { const wf = sm(0.03, -0.04, y) * sm(-0.01, 0.035, z), ws = sm(0.06, 0.088, Math.abs(x)) * sm(-0.012, -0.045, y); return ws > wf ? [x < 0 ? 0 : 1, ws] : [3, wf] }); W(parts[1], () => [3, 0])
+  if(fit) for (const ear of parts.slice(4)) ear.scale(1.015,1,1.24)
   W(parts[2], (x, y) => [2, sm(0.058, 0.085, y)]); W(parts[3], () => [2, 0.35])
   for (const k of [4, 5]) W(parts[k], () => [3, 0]) // ears: rigid
   const g = mergeGeometries(parts); g.computeBoundingSphere()
@@ -247,7 +265,7 @@ const HOFF = `attribute vec2 aW; uniform vec3 uOff[4];
 const hairInk = (() => { const m = mkOutline(false); m.uniforms.uOff = { value: HAIR_OFF }; m.vertexShader = HOFF + m.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += hoff();'); return m })()
 let hairShader = null
 const chibiHairMat = (skin) => hairShader || (hairShader = new THREE.ShaderMaterial({
-  uniforms: { uOff: { value: HAIR_OFF }, uSun: CEL_U.uSun, uLight: CEL_U.uLight, uAmb: CEL_U.uAmb, uRim: CEL_U.uRim, uHair: { value: new THREE.Color('#432c22') }, uBand: { value: new THREE.Color('#7a5641') }, uSkin: { value: new THREE.Color(skin) } },
+  uniforms: { uOff: { value: HAIR_OFF }, uSun: CEL_U.uSun, uLight: CEL_U.uLight, uAmb: CEL_U.uAmb, uRim: CEL_U.uRim, uHair: { value: new THREE.Color(fit ? '#503022' : '#432c22') }, uBand: { value: new THREE.Color('#7a5641') }, uSkin: { value: new THREE.Color(skin) } },
   vertexShader: HOFF + `attribute float aSkin; varying vec3 vN, vV, vO; varying float vSkin;
     void main(){ vO = position; vSkin = aSkin; vec4 mv = modelViewMatrix*vec4(position + hoff(),1.); vN = normalize(normalMatrix*normal); vV = -mv.xyz; gl_Position = projectionMatrix*mv; }`,
   fragmentShader: `uniform vec3 uSun, uLight, uAmb, uRim, uHair, uBand, uSkin; varying vec3 vN, vV, vO; varying float vSkin;
@@ -258,7 +276,7 @@ const chibiHairMat = (skin) => hairShader || (hairShader = new THREE.ShaderMater
       // glossy toon sheen: a soft lighter band around the crown, broken into strands
       vec3 d = normalize(vO - vec3(0., .004, -.004)); float az = atan(d.x, d.z);
       float band = 1. - smoothstep(.02, .11, abs(d.y - .6 - .02*sin(az*7.) - .012*cos(az*13.)));
-      c = mix(c, uBand*uLight*(.75 + .25*lit), band*(1. - sk)*(.3 + .32*lit)*smoothstep(-.2, .5, dot(N, V)));
+      c = mix(c, uBand*uLight*(.75 + .25*lit), band*${f5(1-.55*fit)}*(1. - sk)*(.3 + .32*lit)*smoothstep(-.2, .5, dot(N, V)));
       c *= 1. - (1. - sk)*.3*smoothstep(.1, .38, vSkin); // painted grooves between the fringe locks
       c = mix(c, vec3(.17,.1,.08), (1. - sk)*smoothstep(.455, .488, vSkin)); // ink along the fringe tips
       float fr = 1. - max(dot(N, V), 0.); c += uRim*smoothstep(.62, .92, fr)*(.2 + .5*lit)*.22;
@@ -267,7 +285,7 @@ const chibiHairMat = (skin) => hairShader || (hairShader = new THREE.ShaderMater
       #include <colorspace_fragment>
     }` }))
 function ChibiHair({ set }) {
-  return <group ref={set('hair')}><mesh geometry={HAIR_GEO} material={chibiHairMat(CHIBI.outfit.skin)} /><mesh geometry={HAIR_INK_GEO} material={hairInk} /></group>
+  return <group ref={set('hair')} userData={{surfaceRole:'hair'}}><mesh geometry={HAIR_GEO} material={chibiHairMat(CHIBI.outfit.skin)} /><mesh geometry={HAIR_INK_GEO} material={hairInk} /></group>
 }
 
 // satchel (turnaround sheet): top handle, stitched flap with two buckled straps, side pockets (daisy, scroll), a plaid
@@ -280,7 +298,7 @@ const BAG_AT = [0.016, -0.05, 0.016, 0.4]
 function ChibiSatchel() {
   if (!satchel) { satchel = buildSatchel()
     satchelMat = vcMat() }
-  return <group position={BAG_AT.slice(0, 3)} rotation={[0, BAG_AT[3], 0]}><mesh geometry={satchel.cel} material={satchelMat} /><mesh geometry={satchel.line} material={SATCHEL_INK} /></group>
+  return <group userData={{surfaceRole:"prop"}} position={BAG_AT.slice(0, 3)} rotation={[0, BAG_AT[3], 0]}><mesh geometry={satchel.cel} material={satchelMat} /><mesh geometry={satchel.line} material={SATCHEL_INK} /></group>
 }
 // pass 10 body details (turnaround sheet), all her-only via ext hooks:
 // puff sleeve with a rolled cuff band at the hem (one geometry, so the sleeve is still 1 cel + 1 ink)
@@ -289,14 +307,14 @@ const SLEEVE_GEO = (() => {
   const body = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 28)
   // pass 11 (KT): a flat folded band (straight face, softly rounded edges), not a round donut
   const band = [[0.0236, -0.0522], [0.0292, -0.0526], [0.0312, -0.0518], [0.0318, -0.0502], [0.0318, -0.0418], [0.0313, -0.0402], [0.0298, -0.0394], [0.0246, -0.0392]]
-  const roll = new THREE.LatheGeometry(band.map(([r, y]) => new THREE.Vector2(r, y)), 28)
+  const roll = new THREE.LatheGeometry(band.map(([r, y]) => new THREE.Vector2(r * (fit ? .875 : 1), y)), 28)
   const g = mergeGeometries([body.toNonIndexed(), roll.toNonIndexed()]); g.computeBoundingSphere(); return g })()
 // rolled jeans cuffs: a tall flat band, a little wider than the leg (the base cuff is a round donut)
 const CUFF_GEO = (() => { const pr = [[0, -0.0125], [0.0255, -0.0127], [0.0281, -0.0121], [0.0292, -0.0104], [0.0295, -0.0075], [0.0295, 0.0072], [0.0291, 0.0098], [0.0279, 0.0113], [0.0252, 0.0118], [0.02, 0.0118], [0, 0.0116]]
-  const g = new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 28); g.deleteAttribute('uv'); g.computeBoundingSphere(); return g })()
+  const g = new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r * (fit ? .8 : 1), y)), 28); g.deleteAttribute('uv'); g.computeBoundingSphere(); return g })()
 // scarf tails: broad flat ribbons with a notched end that hang down the front (the base tails are thin pyramids)
-const TAIL_GEO = (() => { const sh = new THREE.Shape(), w0 = 0.0105, w1 = 0.013, L = 0.058
-  sh.moveTo(-w0, 0); sh.lineTo(w0, 0); sh.quadraticCurveTo(w1 * 1.05, -L * 0.5, w1, -L); sh.lineTo(0, -L + 0.008); sh.lineTo(-w1, -L); sh.quadraticCurveTo(-w1 * 1.05, -L * 0.5, -w0, 0)
+const TAIL_GEO = (() => { const sh = new THREE.Shape(), w0 = fit ? .007 : .0105, w1 = fit ? .009 : .013, L = fit ? .038 : .058
+  sh.moveTo(-w0, 0); sh.lineTo(w0, 0); sh.quadraticCurveTo(w1 * 1.05, -L * 0.5, w1, -L); sh.lineTo(0, -L + (fit ? .001 : .008)); sh.lineTo(-w1, -L); sh.quadraticCurveTo(-w1 * 1.05, -L * 0.5, -w0, 0)
   const g = new THREE.ExtrudeGeometry(sh, { depth: 0.0035, bevelEnabled: true, bevelThickness: 0.0016, bevelSize: 0.0016, bevelSegments: 2, curveSegments: 6 })
   g.translate(0, -0.006, -0.0035); g.deleteAttribute('uv'); g.clearGroups(); g.computeVertexNormals(); return g })()
 // fishing (anim pass 5): rod in her right hand, line + bobber in world space (added to the scene while she exists)
@@ -337,16 +355,35 @@ export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: 
   ext: { life: (B, st, dt, t, R_, mem, state) => { const L = mem.life || (mem.life = makeLife(Math.random, CHIBI.motion)); st.life = L; L.B = B; L.R = R_; if (typeof window !== 'undefined') window.__herLife = L
     const P = window.__herProf, t0 = P ? performance.now() : 0
     if (!LIFE_OFF) lifeStep(L, B, st, dt, t, R_, state.camera)
+    // Keep the waving palm outside the bob at the top of the arc.
+    if (fit && st.act === "wave") B.upR.rotation.z -= .74 * (st.actW ?? 1)
     L.F = fishPhase(st); fishPose(L.F, B, st, dt, t, L); waterPose(waterPhase(st), B, st, dt, t, L)
     if (P) { P.ms += performance.now() - t0; P.n++ } }, // window.__herProf = { ms: 0, n: 0 }: CPU time of the life layer (perf runs)
   post: (R_, st, dt, t) => { if (!LIFE_OFF) lifePost(st.life, R_, st, dt, t); const L = st.life; if (L && L.B) { fishPost(fishKit(), L.B, L.F, L, t, dt, L.B.root.parent); waterPost(waterKit(), L.B, L, dt, L.B.root.parent); teaCupPost(teaCup(), L.B, st, L.B.root.parent); meadowToolsPost(meadowKit(), L.B, st, L, L.B.root.parent); dustPost(L, dt) } }, // ?still in the studio: no life layer (matched before/after stills); add &life to keep it
     act: herAct, HandR, Face: ChibiFace, Hair: ChibiHair, sleeveGeo: SLEEVE_GEO, cuffGeo: CUFF_GEO, tailGeo: TAIL_GEO, tails: [-0.3, 0.24], tailX: 0.3, knot: [0, -0.023, 0.014, 1.6], ring: [1.22, 1.2, 1.2], bag: [-0.02, -0.024, 0.043, 1.3], strap: [0.82, 0.1, -0.02, 0.6, 0, 0.012, 2.4], strapC: '#8a4e2c', Bag: ChibiSatchel } }
 // on the bike the big chibi head would dwarf the frame: she eases down to RIDE_S while riding (the ride pose works in her
 // local space, so the seat, the pedal IK and the bars still line up at any scale)
+const player = !fit ? CHIBI : {
+  ...CHIBI, body:playerBody(CHIBI.body), scarf:'#ca4931',
+  outfit:{...CHIBI.outfit,separateSleeves:true,top:'#f5dfbd',bottom:'#4067a0',cuffs:'#7899c6',shoe:'#784526',button:'#f6b934'},
+  ext:{...CHIBI.ext, knot:[0,-.023,.031,1.44],tailX:.06,tails:[-.39,.39],
+    ring:[1.42,1.56,1.44],strap:[.715,.105,-.023,.599,.003,.012,2.4],
+    bag:[-.026,-.024,.047,1.36]},
+}
 const RIDE_S = 0.8
 export function ChibiHer({ st }) {
   const g = useRef()
+  const ink=useMemo(()=>({value:new THREE.Vector3(lineSteps[approvedInk.strength],Number(approvedInk.adaptive),640)}),[])
+  useLayoutEffect(()=>{
+    if(!fit) return
+    const restore=applySurface(g.current,1,player.body.H,ink)
+    g.current.traverse(node=>{
+      if(node.geometry===HAIR_INK_GEO && node.material?.uniforms?.uT) node.material.uniforms.uOff=hairInk.uniforms.uOff
+    })
+    return restore
+  },[ink])
+  useFrame(state=>{ink.value.z=state.size.height},-1)
   useFrame((_, dt) => { const o = g.current; if (!o) return; const k = st.act === 'ride_bike' ? RIDE_S : 1, s = o.scale.x
     if (Math.abs(k - s) > 1e-4) o.scale.setScalar(s + (k - s) * Math.min(1, Math.min(dt, 0.05) * 8)) })
-  return <group ref={g}><Character cfg={CHIBI} st={st} res={80} /><FishWorld /></group>
+  return <group ref={g}><Character cfg={player} st={st} res={80} /><FishWorld /></group>
 }
