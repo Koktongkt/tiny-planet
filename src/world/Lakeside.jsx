@@ -100,13 +100,10 @@ function Rowboat(){
   </group>
 }
 
-const studyParams=new URLSearchParams(location.search)
-const Planting=studyParams.get('view')==='zone' && studyParams.get('planting')==='draft' ? React.lazy(()=>import('./LakePlantingStudy.jsx')) : null
 export default function Lakeside(){
   const shore=useMemo(()=>bank(SHORE_RUNS),[]),dock=useMemo(pier,[])
   return <>
     <primitive object={shore}/>
-    {Planting && <React.Suspense fallback={null}><Planting/></React.Suspense>}
     <Frame n={landing} fwd={forward} rad={R+LAKE_W+.12}><primitive object={dock}/></Frame>
     <Rowboat/><Relics/>
   </>

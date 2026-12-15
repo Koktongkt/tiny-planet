@@ -97,35 +97,22 @@ export function paddle(){
 export function bank(runs){
   const rand=mulberry32(4387)
   return compose(k=>{
-    const rock=new T.DodecahedronGeometry(1),blade=new T.ConeGeometry(1,1,5)
+    const rock=new T.DodecahedronGeometry(1)
     const up=new T.Vector3(1,1,1)
     for(const run of runs.filter(r=>r.kind==='lake')){
       for(let i=5;i<run.pts.length-5;i+=26+Math.floor(rand()*29)){
         const p=run.pts[i]
         if(p.n.angleTo(landing)*R<.89||p.n.angleTo(ruins)*R<.94)continue
         const size=.72+rand()*.64, rocky=rand()>.62
-        for(let j=-5;j<=5;j++){
+        if(!rocky)continue
+        for(let j=-1;j<=1;j++){
           const pt=run.pts[i+j], n=pt.n.clone().addScaledVector(pt.out,-(.02+rand()*.047)/R).normalize()
           const {q}=place(n,0,rand()*6)
           const pos=n.clone().multiplyScalar(Math.max(waterRadius-.035,R+height(n)))
           k.within(new T.Matrix4().compose(pos,q,up),()=>{
-            if(rocky && Math.abs(j)<=1){
-              const w=size*(.196-.047*Math.abs(j))
-              k.add(rock,[0,.033,0],j%2?'#999383':'#868276',{scale:[w,w*.76,w*.9]})
-              if(!j && size>.9)k.add(rock,[0,w*.69,0],'#93ad51',{scale:[w*.78,w*.23,w*.66]})
-              if(Math.abs(j)===1){
-                for(let m=0;m<4;m++){
-                  const a=m*1.8+i, l=.13+.045*Math.sin(m+i)
-                  k.add(blade,[.09*Math.sin(a),.105,.09*Math.cos(a)],m%2?'#85b24c':'#609250',
-                    {scale:[.038,l,.025],rot:[.8,a,0],order:'YXZ',out:false})
-                }
-              }
-            }else{
-              for(let b=0;b<7;b++){
-                const a=(rand()-.5)*1.9,l=.13+rand()*.14
-                k.add(blade,[-Math.sin(a)*l*.45,l*.36,rand()*.07],['#75963c','#a8c451','#528041'][b%3],{scale:[.026,l,.016],rot:[0,0,a],out:false})
-              }
-            }
+            const w=size*(.196-.047*Math.abs(j))
+            k.add(rock,[0,.033,0],j%2?'#999383':'#868276',{scale:[w,w*.76,w*.9]})
+            if(!j && size>.9)k.add(rock,[0,w*.69,0],'#93ad51',{scale:[w*.78,w*.23,w*.66]})
           })
         }
       }

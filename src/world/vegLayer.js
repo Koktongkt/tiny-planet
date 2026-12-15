@@ -44,11 +44,11 @@ const pick = (rng, weights) => { let t = rng() * weights.reduce((a, [, w]) => a 
 export function buildVeg(env) {
   const rng = mulberry32(env.seed), sets = new Map(), _c = new THREE.Color()
   const dirR = () => { const u = rng() * 2 - 1, t = rng() * Math.PI * 2, r = Math.sqrt(1 - u * u); return new THREE.Vector3(r * Math.cos(t), u, r * Math.sin(t)) }
-  const add = (id, n, preset) => {
-    const vs = variantsOf(id), variant = env.touch ? 0 : Math.floor(rng() * vs.length), key = id + '|' + variant
+  const add = (id, n, preset, rngSource = rng) => {
+    const vs = variantsOf(id), variant = env.touch ? 0 : Math.floor(rngSource() * vs.length), key = id + '|' + variant
     let set = sets.get(key); if (!set) sets.set(key, set = { id, variant, opts: vs[variant], kind: PLANT_KIND[id], petals: id === 'vegFlower', sway: SWAY[id], items: [] })
-    const s = 0.8 + rng() * 0.45, yaw = rng() * Math.PI * 2, b = 0.92 + rng() * 0.16
-    const c = id === 'vegFlower' ? new THREE.Color(pick(rng, preset.flowers)) : _c.setScalar(b).clone()
+    const s = 0.8 + rngSource() * 0.45, yaw = rngSource() * Math.PI * 2, b = 0.92 + rngSource() * 0.16
+    const c = id === 'vegFlower' ? new THREE.Color(pick(rngSource, preset.flowers)) : _c.setScalar(b).clone()
     set.items.push({ ...env.place(n, LIFT[id] || 0, yaw), s, c })
   }
   const plantOf = (preset) => pick(rng, Object.entries(preset.mix))
@@ -70,5 +70,19 @@ export function buildVeg(env) {
   env.houses.forEach((h, i) => { if (h.own) return; const w = 0.55 + (i % 3) * 0.1 // her cottage: its yard props hug its walls
     for (const [x, z] of [[-w / 2 - 0.07, -0.18], [w / 2 + 0.07, 0.12], [-w / 2 - 0.06, 0.15], [w / 2 + 0.08, -0.2], [-0.24, -0.33], [0.2, -0.32], [w / 2 - 0.05, 0.36]]) {
       if (rng() < 0.25) continue; const n = h.wall(x, z); add(rng() < 0.5 ? 'vegBush' : 'vegFlowerBush', n, PRESETS.village) } })
+  // Same variants, colours, wind and mobile LOD as the rest of the world.
+  if (env.lakeBank) {
+    const bank = mulberry32(1306)
+    const flowers = { flowers: even.slice(0, 2) }
+    for (const bearing of [.93,1.13,1.37,1.68,2.28,2.6,2.89,3.22,3.79,4.04,4.42,4.95,5.19,5.39,6.15]) {
+      const count = 10 + Math.floor(bank() * 17)
+      for (let i = 0; i < count; i++) {
+        const n = env.around(env.lakeBank.c, .307 + bank() * .041, bearing + (bank() - .5) * .149)
+        if (!env.lakeBank.ok(n)) continue
+        const roll = bank()
+        add(roll < .25 ? 'vegFlower' : roll < .42 ? 'vegTallGrass' : 'vegGrass', n, flowers, bank)
+      }
+    }
+  }
   return [...sets.values()]
 }

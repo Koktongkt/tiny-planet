@@ -30,14 +30,14 @@ Row within 1.9 units of the ring to trigger the Keeper chime. Three amber pulses
 
 Hoshino's museum reuses the Keeper wave seal and the lake's weathered limestone style. The broken west wall, repaired cracks and paired grooves survive around a timber and glass gallery. The ammonite marks the entrance. A full-width gallery with a wave medallion and paired windows faces the lake.
 
-The exterior loads from `src/world/MuseumExterior.jsx`. Its steps and collision boundaries share `src/world/museumSite.js`. The original Visit prompt, interior, saved donations and dig IDs are unchanged. Use the lake-hall and lake-side review views. Check the three treads, the path in front, and the field station to the left of the doors when adjusting the footprint.
+The exterior loads from `src/world/MuseumExterior.jsx`. Its steps and collision boundaries share `src/world/museumSite.js`. The original Visit prompt, interior, saved donations and dig IDs are unchanged. Use the lake-hall and lake-side review views. Check the three treads, the path in front, and the field station to the right of the doors when adjusting the footprint.
 
 The rear gallery extends over the shallow bank on stepped stone courses. Both halves are solid. The gallery blockers in `museumSite.js` also set rowing clearance. Use the lake-wing camera to check the side windows and waterline. The shared limestone finish in `keeperPatina.js` follows the Peak steps' dry fringe and deeper moss core. It is applied in local space to the ring and the hall, leaving their silhouettes intact.
 
 ## Outdoor excavation
 
-Facing the doors, follow the path left toward the dock. Approach the open edge of the fossil bed beside the survey level and illustrated sign. The original site 5 prompt, daily dig limit, loot and journal records remain in use. The exposed skeleton, survey pegs, specimen case, measuring staff, level, sieve and brush are scenery. The cutaway faces the lake and shares its collision boundary with the rowing system. Keep the front steps free of planted clumps.
+Facing the doors, follow the path right up the rise away from the dock. Approach the open edge of the fossil bed beside the survey level and illustrated sign. The original site 5 prompt, daily dig limit, loot and journal records remain in use. The exposed skeleton, survey pegs, specimen case, measuring staff, level, sieve and brush are scenery. The trench sits above the waterline, with the sign and case lower on the slope. The old bank is clear for rowing. Keep the front steps free of planted clumps.
 
 Review the whole shoreline with `?enter&out&t=day&view=zone&z=lake-whole`. The other views are lake-canopy, lake-approach, lake-grove, lake-yard, lake-dig, lake-field, lake-rear and lake-hall.
 
-The lake bank uses fewer stones and no cattails. Append `&planting=draft` to a zone camera URL to preview the proposed tree and wildflower groups. This review-only layer does not affect gameplay, saved data or collisions.
+The lake bank uses fewer stones and no cattails. The tree groups use the shared puffy tree and trunk collisions. The lake pockets use vegGrass, vegTallGrass and vegFlower in the regular vegetation layer on both desktop and mobile.

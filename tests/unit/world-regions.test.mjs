@@ -28,15 +28,15 @@ test('museum sits on the lake shore', () => {
   const d = dist(by.museum, by.lake)
   assert.ok(d >= by.lake.r && d <= by.lake.r + 0.1, String(d))
 })
-test('six dig sites with the outdoor museum dig on the bank between the hall and dock', () => {
+test('six dig sites with the outdoor museum dig on the rise opposite the dock', () => {
   assert.equal(DIG_SITES.length, 6)
   DIG_SITES.forEach((s,i)=>{
     assert.equal(s.i,i)
     if(i===5){
       assert.equal(s.region,'museum')
-      assert.ok(s.lat<by.museum.lat && dist(s,by.museum)>.15 && dist(s,by.museum)<.17)
+      assert.ok(s.lat>by.museum.lat && dist(s,by.museum)>.18 && dist(s,by.museum)<.20)
       const shore=dist(s,by.lake)-by.lake.r
-      assert.ok(shore>.05 && shore<.08)
+      assert.ok(shore>.17 && shore<.19)
     }else assert.ok(dist(s,by[s.region])<by[s.region].r+(i===2||i===3 ? .05 : 0),`site ${i}`)
   })
 })

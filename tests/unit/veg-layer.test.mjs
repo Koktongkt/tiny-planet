@@ -74,3 +74,12 @@ test('review fix: her own cottage gets no wall bushes (her yard has its own)', (
   assert.equal(own.length, 0)
   assert.ok(all(buildVeg(env({ LAWN: 0, houses: [{ n: H, wall }] }))).length > 0)
 })
+
+test('lakeshore pockets use the shared flowers and grasses and respect clearings on both tiers', () => {
+  for (const touch of [false, true]) {
+    const lakeBank = { c: UP, ok: n => n.x < 0 }
+    const items = all(buildVeg(env({ touch, dens: 0, lakeBank })))
+    assert.deepEqual(new Set(items.map(i => i.id)), new Set(['vegFlower','vegGrass','vegTallGrass']))
+    assert.ok(items.every(i => lakeBank.ok(i.n)))
+  }
+})

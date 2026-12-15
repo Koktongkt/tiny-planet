@@ -459,6 +459,19 @@ const WILD = TREES_OLD ? null : (() => {
   for (let i = farmTrees.length - 1; i >= 0; i--) if (inMeadowHeart(farmTrees[i].n)) farmTrees.splice(i, 1) // after placement: nothing else moves
   const kept = new Set(farmTrees)
   const byId = Object.fromEntries(Object.entries(trees.byId).map(([id, group]) => [id, group.filter(t => kept.has(t))]))
+  // Add the lake groups after seeded placement. They share the wild tree trunk blockers.
+  if (!OLD_WORLD) {
+    const shore = [[1.34,.398,.66],[1.49,.379,.51],[1.65,.44,.83],[2.3,.39,.69],[2.48,.414,.8],[2.68,.366,.67],[2.88,.395,.89],[3.12,.38,.81],[3.28,.39,.55],[3.98,.349,.57],[4.15,.368,.7],[5.09,.375,.49],[5.25,.35,.68]]
+    const saplings = shore.map(([b,d,s]) => ({ n: around(Zc.lake,d,b), s }))
+    saplings.push({n:museumPoint(-2.64,-.33),s:.51})
+    for (const {n,s} of saplings) {
+      if (!outsideMuseum(n) || underWater(n) || onBridge(n) || distToCurve(n,pathDir,600)*R < .43 ||
+          spots.some(p=>p.n.angleTo(n)*R<.52) || farmTrees.some(t=>t.n.angleTo(n)*R<.54)) continue
+      const tree = { id:'treePuffy', n, s, spin:s*31 }
+      farmTrees.push(tree)
+      byId.treePuffy.push(tree)
+    }
+  }
   return { wild: farmTrees, byId, fernAnchors: trees.wild.filter(tree => outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n) && !inMeadowHeart(tree.n)),
     // the meadow grass: room round the island groves' trunks (gathering spots stay tucked in the tall grass; KT: clearings looked too bare)
     meadowOpen: OLD_WORLD ? null : [...farmTrees.filter(t => inMeadowField(t.n, 0.06)).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K * R + 0.12, mown: 0.4 }))] }
@@ -1342,8 +1355,8 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'lake-relics': {cam:around(rg('lake'),.14,-.55),ch:1.6,look:rg('ruins'),lh:.74},
     'lake-hall': !OLD_WORLD && {cam:museumPoint(.18,2.04),ch:1.67,look:museumPoint(0,-.17),lh:.452},
     'lake-side': !OLD_WORLD && {cam:museumPoint(-1.32,1.95),ch:1.32,look:museumPoint(0,-.23),lh:.51},
-    'lake-dig': !OLD_WORLD && {cam:museumPoint(-1.58,.96),ch:1.27,look:museumPoint(-1.61,-.17),lh:.096},
-    'lake-field': !OLD_WORLD && {cam:museumPoint(-.74,2.9),ch:2.28,look:museumPoint(-.61,-.19),lh:.379},
+    'lake-dig': !OLD_WORLD && {cam:museumPoint(2,.64),ch:1.63,look:museumPoint(2,-.508),lh:.43},
+    'lake-field': !OLD_WORLD && {cam:museumPoint(.84,3.07),ch:2.49,look:museumPoint(.84,-.31),lh:.49},
     'lake-rear': !OLD_WORLD && {cam:museumPoint(.53,-3.34),ch:1.49,look:museumPoint(0,-.91),lh:.283},
     'lake-yard': !OLD_WORLD && {cam:museumPoint(2.38,-2.66),ch:2.47,look:museumPoint(.04,-.56),lh:.33},
     'lake-whole': {cam:around(rg('lake'),.515,-.82),ch:8.5,look:rg('lake').lerp(rg('museum'),.105).normalize(),lh:.22},

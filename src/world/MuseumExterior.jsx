@@ -135,7 +135,8 @@ function fossil(k){
     box(.009,.04,.009,.099*Math.sin(a),.251+.099*Math.cos(a),.04,'#af804e',[0,0,-a])
   }
 }
-const board=[-.564,.246,.049]
+const downhill=.133
+const board=[-.564,.246-downhill,.049]
 function fieldKit(k){
   const {box,tube}=parts(k)
   // Survey level on splayed timber legs.
@@ -150,15 +151,17 @@ function fieldKit(k){
     k.add(new T.CylinderGeometry(r,r,len,12),[x+dx,.303,z],c,{rot:[0,0,Math.PI/2]})
   }
   // Numbered measuring staff and a banded specimen case.
-  box(.022,.381,.019,-.405,.142,-.162,'cream')
-  for(let i=0;i<6;i++)box(.024,.024,.022,-.405,.034+i*.05,-.162,'#b64b30')
-  box(.19,.137,.131,-.555,.013,-.13,'#48675b')
-  box(.195,.022,.136,-.555,.093,-.13,'#657e64')
-  for(const u of [-.06,.06])box(.015,.114,.14,-.555+u,.052,-.13,trim)
-  box(.032,.035,.01,-.555,.075,-.059,'brass')
-  for(const u of [-.1,.1])box(.027,.295,.027,board[0]+u,.09,board[2],trim)
+  k.within(new T.Matrix4().makeTranslation(0,-downhill,0),()=>{
+    box(.022,.44,.019,-.405,.152,-.162,'cream')
+    for(let i=0;i<6;i++)box(.024,.024,.022,-.405,.034+i*.05,-.162,'#b64b30')
+    box(.19,.212,.131,-.555,-.0245,-.13,'#48675b')
+    box(.195,.022,.136,-.555,.093,-.13,'#657e64')
+    for(const u of [-.06,.06])box(.015,.114,.14,-.555+u,.052,-.13,trim)
+    box(.032,.035,.01,-.555,.075,-.059,'brass')
+    for(const u of [-.1,.1])box(.027,.38,.027,board[0]+u,.048,board[2],trim)
+  })
   box(.329,.205,.027,...board,dark)
-  box(.352,.023,.065,board[0],.353,board[2],trim)
+  box(.352,.023,.065,board[0],.353-downhill,board[2],trim)
 }
 function fieldSign(){
   const canvas=document.createElement('canvas')

@@ -44,7 +44,7 @@ export const TRAIN_STOP_LONS = { village: 1.25, forest: 2.60 }
 
 // Dig sites in index order (today's dig.taken[0..4] keys stay valid; 5 is new). Each lies inside its region, or at its
 // edge where the region itself is water: the drowned ruins and the lighthouse headland get their nearest dry ground
-// Site 5 is on the lake bank beside the hall. All sites must be dry and clear of props.
+// Site 5 is on the rise beside the hall. All sites must be dry and clear of props.
 const site = (i, id, d, tLat, tLon) => { const r = byId[id]; return { i, region: id, ...toward(r.lat, r.lon, tLat, tLon, d * r.r) } }
 export const DIG_SITES = [
   site(0, 'peak', 0.6, byId.cliff.lat, byId.cliff.lon), // Peak stone circle, offset toward the cliff
@@ -54,6 +54,6 @@ export const DIG_SITES = [
   // Footings of BRIDGES[0]: a placeholder inside the village (toward the lake). The real spot depends on the path and
   // river geometry, so world.js computes it: DIG_SITE_POS(4), on the village bank beside the first bridge's deck.
   site(4, 'village', 0.7, byId.lake.lat, byId.lake.lon),
-  { i: 5, region: 'museum', lat: -.116025206, lon: 1.136978646 }, // open edge of the field station left of the museum
+  { i: 5, region: 'museum', lat: .208186907, lon: 1.018439368 }, // open edge of the field station right of the museum
 ]
 for (const r of REGIONS) { const d = DIG_SITES.find(s => s.region === r.id); if (d) r.dig = { lat: d.lat, lon: d.lon } }

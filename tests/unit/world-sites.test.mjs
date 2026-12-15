@@ -36,7 +36,7 @@ test('dig sites: dry, walkable, clear of props, at their keeper site', () => {
     // inside the keeper site, or at its edge (the drowned ruins and the lighthouse headland: their nearest dry ground;
     // the bridge footings: the far bank, world-path.test.mjs)
     // The outdoor field station sits on the path side of the bank, outside the hall.
-    if(i===5) assert.ok(n.angleTo(fieldPoint(-1.61,.101))*R<.001)
+    if(i===5) assert.ok(n.angleTo(fieldPoint(2,-.23))*R<.001)
     else assert.ok(n.angleTo(c) <= rg.r + (i === 4 ? 0.08 : 0.05), `site ${i} ${(n.angleTo(c) / rg.r).toFixed(2)} r from ${s.region}`)
     for (let j = 0; j < i; j++) assert.ok(DIG_SITE_POS(j).angleTo(n) * R > 2, `sites ${j} and ${i} together`)
   }
@@ -100,8 +100,8 @@ test('keeper museum leaves the trench, steps and visit approach open',async()=>{
   const {museumPoint,museumBlocks,museumLift,steps}=await import('../../src/world/museumSite.js')
   const clear=n=>museumBlocks.every(b=>b.n.angleTo(n)>b.r+.054/R)
   assert.ok(clear(DIG_SITE_POS(5)))
-  for(let z=.101;z<.5;z+=.04){
-    const n=museumPoint(-1.61,z)
+  for(let z=-.23;z<.5;z+=.04){
+    const n=museumPoint(2,z)
     assert.ok(clear(n) && dry(n))
   }
   for(const x of [-.43,0,.43])assert.ok(!clear(museumPoint(x,-1.08)))
@@ -117,8 +117,8 @@ test('keeper museum leaves the trench, steps and visit approach open',async()=>{
 test('the fossil bed is solid and dig 5 remains reachable from the open edge',async()=>{
   const {museumPoint,fossilBed,museumBlocks}=await import('../../src/world/museumSite.js')
   const pos=n=>n.clone().multiplyScalar(R+height(n))
-  const at=museumPoint(-1.61,.108)
-  assert.ok(fossilBed.angleTo(museumPoint(-1.61,-.177))*R<.001)
+  const at=museumPoint(2,-.22)
+  assert.ok(fossilBed.angleTo(museumPoint(2,-.508))*R<.001)
   assert.ok(dry(at)&&pos(at).distanceTo(pos(DIG_SITE_POS(5)))<.3)
   assert.ok(museumBlocks.every(b=>b.n.angleTo(at)>b.r+.054/R))
   assert.ok(museumBlocks.some(b=>b.n.angleTo(fossilBed)<b.r))

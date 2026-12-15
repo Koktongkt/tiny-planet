@@ -99,11 +99,10 @@ test('the skiff clears the museum foundation with both oars extended',async()=>{
   assert.ok(navigable(at(.91)))
 })
 
-test('the skiff keeps oars clear of the fossil bank',async()=>{
-  const {fossilBlocks}=await import('../../src/world/museumSite.js')
-  const n=fossilBlocks[0].n
+test('the inland excavation leaves the former bank open to the skiff',async()=>{
+  const {museumPoint,fossilBlocks}=await import('../../src/world/museumSite.js')
+  const n=museumPoint(-1.84,-.177)
   const toward=lake.clone().projectOnPlane(n).normalize()
-  const at=d=>n.clone().multiplyScalar(Math.cos(d/waterRadius)).addScaledVector(toward,Math.sin(d/waterRadius))
-  assert.ok(!navigable(at(.86)))
-  assert.ok(navigable(at(1.12)))
+  assert.ok(navigable(n.clone().addScaledVector(toward,1.12/waterRadius).normalize()))
+  for(const b of fossilBlocks)assert.ok(b.n.angleTo(lake)>.30+b.r+.72/waterRadius)
 })
