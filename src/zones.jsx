@@ -166,15 +166,22 @@ function SeaL({ L }) {
     _w.copy(camera.position); planetRef.current.worldToLocal(_w); g.current.visible = Math.asin(_w.y / _w.length()) < SEA_LAT + 0.9 })
   return <mesh ref={g} geometry={geo} material={mat} />
 }
+const Lakeside = lazy(() => import('./world/Lakeside.jsx'))
 function Lake() {
   const z = ZONES.lake, c = Zc.lake
+  // Preserve the historical world scatter sequence even with the new bank.
+  const legacyReed = useMemo(()=>new THREE.CylinderGeometry(.006,.01,.32,3).translate(0,.16,0),[])
+  const legacyGreen = useMemo(()=>windify(toon('#6f9a4a'),2),[])
+  const reeds = useMemo(() => Array.from({ length: 70 }, (_, k) => ({ ...place(around(c, z.r * (1.0 + rnd() * 0.08), rnd() * 6.283), -0.02, rnd() * 6), s: 0.7 + rnd() * 0.6 })), [])
   return <>
     <WaterCap c={c} r={z.r * 1.12} level={LAKE_W} />{!OLD_WORLD && <Suspense fallback={null}><LilyPads /></Suspense>}
+    {OLD_WORLD ? <>
     <Dock c={c} zr={z.r} b={LAKE_DOCK_B} level={LAKE_W} />
     <Boat n={around(c, z.r * 0.62, LAKE_DOCK_B + 0.35)} fwd={around(c, z.r * 0.3, LAKE_DOCK_B + 1.2).sub(around(c, z.r * 0.62, LAKE_DOCK_B + 0.35))} level={LAKE_W} />
     {[0, 1, 2, 3, 4, 5].map(k => { const n = around(c, z.r * (1.04 + 0.04 * (k % 2)), k * 1.05 + 0.5); return <Surface key={k} n={n} spin={k}><mesh position={[0, 0.02, 0]} scale={[1, 0.5, 0.8]} material={ZM.stone}><icosahedronGeometry args={[0.09 + 0.03 * (k % 3), 0]} /><Outlines thickness={0.006} color={INK} /></mesh></Surface> })}
     {/* reeds */}
-    <Instanced items={useMemo(() => Array.from({ length: 70 }, (_, k) => ({ ...place(around(c, z.r * (1.0 + rnd() * 0.08), rnd() * 6.283), -0.02, rnd() * 6), s: 0.7 + rnd() * 0.6 })), [])} geo={useMemo(() => { const g = new THREE.CylinderGeometry(0.006, 0.01, 0.32, 3); g.translate(0, 0.16, 0); return g }, [])} mat={useMemo(() => windify(toon('#6f9a4a'), 2), [])} />
+    <Instanced items={reeds} geo={legacyReed} mat={legacyGreen} />
+    </> : <Suspense fallback={null}><Lakeside/></Suspense>}
   </>
 }
 
@@ -374,7 +381,7 @@ function OldRuins() {
       {col.h > 0.5 && <mesh position={[0, col.h + 0.03, 0]} material={ZM.mossy}><boxGeometry args={[0.22, 0.05, 0.22]} /></mesh>}
     </group></Surface>)}
     <KeeperArch n={arch} fwd={archF} />
-    <Instanced items={ivy} geo={useMemo(() => { const g = new THREE.IcosahedronGeometry(0.035, 0); g.scale(1, 1.3, 0.6); return g }, [])} mat={useMemo(() => toon('#ffffff'), [])} />
+    <Instanced items={ivy.filter((_,i)=>[0,2,6].includes(Math.floor(i/6)) && i%6<2)} geo={useMemo(() => { const g = new THREE.IcosahedronGeometry(0.035, 0); g.scale(1, 1.3, 0.6); return g }, [])} mat={useMemo(() => toon('#ffffff'), [])} />
   </>
 }
 
@@ -382,22 +389,32 @@ function OldRuins() {
 // through the surface; slabs lie awash; ivy grows on the parts above the water
 function DrownedRuins() {
   const slabs = useMemo(() => ZL.RUIN_SLABS.map(s => { const p = place(s.n, 0, s.spin); return { pos: s.n.clone().multiplyScalar(R + s.top - 0.015), q: p.q, s: s.s } }), [])
-  const ivy = useMemo(() => { const a = []; RUIN_COLS.forEach(col => { const p = place(col.n, 0, 0), wet = LAKE_W - col.base; for (let k = 0; k < 6; k++) { const local = new THREE.Vector3(Math.cos(k * 2.1) * 0.095, wet + rnd() * col.above, Math.sin(k * 2.1) * 0.095); a.push({ pos: p.pos.clone().add(local.applyQuaternion(p.q)), q: p.q, s: 0.6 + rnd() * 0.7, c: C('#5f9a52').lerp(CC('#8fbf5a'), rnd()) }) } }); return a }, [])
+  const ivy = useMemo(() => {
+    const leaves = []
+    for (const col of RUIN_COLS) {
+      for (let i=0;i<6;i++) {
+        // Keep the original two scatter samples per leaf. New vines hug the lintel.
+        const length=rnd(), tint=rnd()
+        if (leaves.length>=18) continue
+        const strand=Math.floor(leaves.length/6)
+        const local=new THREE.Vector3([-.33,.25,.36][strand]+(length-.5)*.055,.865-i*.046,.091)
+        leaves.push({pos:local,q:place(col.n).q,s:.85+tint*.32,c:C('#659445').lerp(CC('#98bc53'),tint)})
+      }
+    }
+    return leaves
+  }, [])
   const A = ZL.RUIN_ARCH, d = A.depth
   return <>
     <Instanced items={slabs} geo={useMemo(() => new THREE.BoxGeometry(0.16, 0.03, 0.12), [])} mat={ZM.mossy} />
-    {RUIN_COLS.map((col, k) => <Surface key={k} n={col.n} spin={k}><group rotation={[col.tilt, 0, col.tilt * 0.5]}>
-      <mesh position={[0, col.h / 2, 0]} material={ZM.mossy}><cylinderGeometry args={[0.085, 0.095, col.h, 10]} /><Outlines thickness={0.006} color={INK} /></mesh>
-      <mesh position={[0, col.h + 0.012, 0]} scale={[1, 0.3, 1]} material={ZM.moss}><sphereGeometry args={[0.09, 10, 6]} /></mesh>
-      {col.above > 0.5 && <mesh position={[0, col.h + 0.03, 0]} material={ZM.mossy}><boxGeometry args={[0.22, 0.05, 0.22]} /></mesh>}
-    </group></Surface>)}
     <Frame n={A.n} fwd={A.fwd}>
       {[-1, 1].map(s => <mesh key={s} position={[s * 0.32, (0.8 + d) / 2, 0]} material={ZM.mossy}><boxGeometry args={[0.14, 0.8 + d, 0.14]} /><Outlines thickness={0.006} color={INK} /></mesh>)}
       <mesh position={[0, d + 0.84, 0]} rotation={[0, 0, 0.04]} material={ZM.mossy}><boxGeometry args={[0.86, 0.1, 0.16]} /><Outlines thickness={0.006} color={INK} /></mesh>
       <mesh position={[0.1, d + 0.9, 0]} scale={[2.5, 0.35, 1]} material={ZM.moss}><sphereGeometry args={[0.09, 10, 6]} /></mesh>
-      <mesh position={[0.55, d + 0.02, 0.3]} rotation={[0, 0.5, Math.PI / 2]} material={ZM.mossy}><cylinderGeometry args={[0.08, 0.085, 0.55, 10]} /><Outlines thickness={0.006} color={INK} /></mesh>
+
+      <group position={[0,d,0]}>
+        <Instanced items={ivy} geo={useMemo(() => new THREE.IcosahedronGeometry(.034,0).scale(1,1.3,.64),[])} mat={useMemo(()=>toon('#ffffff'),[])}/>
+      </group>
     </Frame>
-    <Instanced items={ivy} geo={useMemo(() => { const g = new THREE.IcosahedronGeometry(0.035, 0); g.scale(1, 1.3, 0.6); return g }, [])} mat={useMemo(() => toon('#ffffff'), [])} />
   </>
 }
 const Ruins = OLD_WORLD ? OldRuins : DrownedRuins

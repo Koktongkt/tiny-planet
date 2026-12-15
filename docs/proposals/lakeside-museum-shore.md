@@ -1,27 +1,19 @@
 # Lakeside and Hoshino’s museum shore
 
-Draft for review. No visual choices or gameplay changes have been approved.
+The visual reference is **Sunlit Lake with Mossy Ruins**, approved December 15. The first playable pass covers the open lake, docking area, drowned gateway and outlet crossing. Hoshino's museum and the harbour keep their existing assets.
 
-## A walk from the falls to the museum
+## Playing
 
-Let the player hear the falls behind them and see the rowboat first. Keep the water open beyond the boat. From the dock, frame the broken arch in the lake. At the museum entrance, repeat one carving from that arch so the player can make the connection without a quest prompt.
+Approach the landward end of the timber landing. Choose **Row boat**, then steer with the movement stick or keyboard. **Return to dock** restores the exact bank position and facing saved at boarding. The ride is temporary and makes no changes to the save format. Approach the ruins to hear the Keeper resonance and see the ripple. The seal brightens at dusk, and the submerged stones become visible after dark.
 
-## First review
+## How it fits together
 
-Capture the current approach, dock at player height and view back from the museum. Compare each with the same camera and daylight on desktop and phone.
+- The lake radius in `src/world/regions.js` grew from 0.20 to 0.30 radians. The southwest shift keeps the museum and loop path on dry ground. The bank profile in `src/world.js` is shared by terrain and water checks. Keep the dig site and visitor on dry ground.
+- `src/world/Lakeside.jsx` assembles the lazily loaded lake. `lakeProps.js` batches the bank, skiff, oars and landing. Keep the angler's existing deck plane. The harbour still uses its own dock and boat.
+- `lakeRide.js` owns the berth and hull clearance. The player controller uses its normal camera-relative input and seated pose. The dock return is immediate. The skiff uses animated oars with a seated rider. A dedicated arm stroke remains a future refinement.
+- `lookoutRuins.js` accepts optional placements for the existing Hidden Court and Lookout pieces. The lake shares the Keeper disc, mist, motes and resonance sound. The lake material uses procedural reflected sky light and shallow gravel, without rendering the scene twice.
+- `riverProps.jsx` reinforces the existing outlet crossing. Keep the bridge's walking surface aligned with deckHeight.
 
-- A keeps the existing shoreline and adds a mooring rope and two worn timber posts beside the boat.
-- B adds two low pockets of reeds and rounded stones to A, leaving the landing and angler clear.
-- C adds one half-buried carved stone to B, aligned with the drowned arch.
+## Review
 
-Start with B for a readable landing. Check whether C improves the view or gives away the discovery too early. Keep the existing lily pads visible. Review before committing visuals.
-
-## Later interactions to explore
-
-Test a seat on the free side of the dock facing the ruins, with a dry exit and room for the angler. After rain, try a brief ripple around a submerged column. If the player visits the museum afterwards, Hoshino could point out the matching carving. Keep the moment optional.
-
-## Working alongside other branches
-
-Keep initial experiments in lake-specific components. The Dock component in src/zones.jsx also serves the harbour. Leave its defaults, the shared water, terrain, character controllers, home and museum interior unchanged. Use the existing lake-waterfall and lake-museum views for regression comparisons.
-
-Before integration, fetch current main and review overlapping edits. Preserve both sets of changes, especially in shared scene files. Check path access, water boundaries, angler clearance, phone taps and render budgets. Follow AGENTS.md for visual review, blockers, footprint audit and project checks.
+Use `?enter&out&t=day&view=zone&z=lake-landing`, then change z to lake-boat, lake-relics and lake-outlet. Check the gateway again at dusk and at night. Use `node --test tests/unit/lake-ride.test.mjs`, the world unit tests and the footprint audit after layout changes. Reconcile shared files against main before integration, especially App.jsx and world.js.

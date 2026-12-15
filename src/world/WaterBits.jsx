@@ -25,7 +25,17 @@ function LilyPadsL({ pads }) {
   const geo = useMemo(() => { const parts = []
     for (const p of pads) { const pl = place(p.n, 0, p.spin), m = new THREE.Matrix4().compose(p.n.clone().multiplyScalar(R + LAKE_W - WATER_DROP + 0.012), pl.q, new THREE.Vector3(1, 1, 1))
       const pad = new THREE.CylinderGeometry(p.s, p.s, 0.018, 18, 1, false, 0.35, Math.PI * 2 - 0.5); pad.deleteAttribute('uv'); parts.push([pad.applyMatrix4(m), '#5fae3e'])
-      if (p.flower) { const f = new THREE.SphereGeometry(0.034, 10, 6); f.deleteAttribute('uv'); f.scale(1, 0.7, 1); f.translate(p.s * 0.3, 0.03, -p.s * 0.2); parts.push([f.applyMatrix4(m), '#ffb3c1']) } }
+      if (p.flower) {
+        for(let i=0;i<6;i++){
+          const petal=new THREE.SphereGeometry(1,6,4)
+          petal.deleteAttribute('uv')
+          petal.scale(.016,.011,.032).rotateX(-.55).translate(0,.031,.021).rotateY(i*Math.PI/3)
+          parts.push([petal.applyMatrix4(m),i%2?'#ffc9d0':'#f993aa'])
+        }
+        const heart=new THREE.SphereGeometry(.014,6,4).translate(0,.038,0)
+        heart.deleteAttribute('uv')
+        parts.push([heart.applyMatrix4(m),'#ffcf55'])
+      } }
     return mergeGeometries(parts.map(([g, h]) => { g = g.index ? g.toNonIndexed() : g; const c = new THREE.Color(h), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) { a[i] = c.r; a[i + 1] = c.g; a[i + 2] = c.b } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g })) }, [])
   return <mesh geometry={geo} material={useMemo(() => toon('#ffffff', { vertexColors: true }), [])}><Outlines thickness={0.006} color={INK} /></mesh>
 }

@@ -18,8 +18,8 @@ export const REGIONS = [
   { id: 'cliff', name: 'Cliff', lat: 1.00, lon: 0.35, r: 0.11, keeper: false },
   { id: 'terraces', name: 'Terraces', lat: 0.72, lon: 0.75, r: 0.18, keeper: false },
   { id: 'village', name: 'Village', lat: 0.35, lon: 0.35, r: 0.10, keeper: false },
-  { id: 'lake', name: 'Lake', lat: -0.15, lon: 0.85, r: 0.20, keeper: false },
-  { id: 'ruins', name: 'Ruins', lat: -0.12, lon: 0.75, r: 0.08, keeper: false }, // inside the lake's west half (half-drowned)
+  { id: 'lake', name: 'Lake', lat: -0.21, lon: 0.78, r: 0.30, keeper: false },
+  { id: 'ruins', name: 'Ruins', lat: -0.17, lon: 0.58, r: 0.08, keeper: false }, // inside the lake's west half (half-drowned)
   { id: 'museum', name: 'Museum', lat: 0.02, lon: 1.05, r: 0.05, keeper: false }, // on the lake shore
   { id: 'harbour', name: 'Harbour', lat: -0.72, lon: 1.60, r: 0.20, keeper: false }, // a bay straddling the coast
   { id: 'forest', name: 'Forest', lat: 0.25, lon: 2.60, r: 0.30, keeper: false },
@@ -49,7 +49,7 @@ const site = (i, id, d, tLat, tLon) => { const r = byId[id]; return { i, region:
 export const DIG_SITES = [
   site(0, 'peak', 0.6, byId.cliff.lat, byId.cliff.lon), // Peak stone circle, offset toward the cliff
   site(1, 'giant', 0.8, byId.forest.lat, byId.forest.lon), // torii footings at the giant, forest-centre side
-  { i: 2, region: 'ruins', lat: -0.0826, lon: 0.6460 }, // lake ruins shore: the dry west bank, 0.11 rad from the ruins centre
+  { i: 2, region: 'ruins', lat: -0.13, lon: 0.46 }, // lake ruins shore: the dry west bank, 0.125 rad from the ruins centre
   { i: 3, region: 'harbour', lat: -0.7470, lon: 1.3305 }, // lighthouse base: beside the lighthouse (zoneLayout.js LIGHTHOUSE -0.775, 1.32), bay side
   // Footings of BRIDGES[0]: a placeholder inside the village (toward the lake). The real spot depends on the path and
   // river geometry, so world.js computes it: DIG_SITE_POS(4), on the village bank beside the first bridge's deck.

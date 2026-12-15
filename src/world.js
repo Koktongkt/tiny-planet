@@ -24,7 +24,7 @@ const LAKE_DIP = 0.22 // the ramp sags around the lake so its shore sits just ab
 const latRamp = (lat) => RAMP_H * sst(SEA_LAT, Math.PI / 2, lat)
 const sp = (z, lim) => ({ x: z.x, y: z.y, z: z.z, r: z.r, c: Math.cos(lim) }) // a term's centre + the cosine of its reach
 const T = { peak: sp(ZN.peak, ZN.peak.r * PEAK_W), meadow: sp(ZN.meadow, ZN.meadow.r + 0.2), giant: sp(ZN.giant, ZN.giant.r * 2.6), cliff: sp(ZN.cliff, ZN.cliff.r + 0.04),
-  terraces: sp(ZN.terraces, ZN.terraces.r + 0.05), lake: sp(ZN.lake, ZN.lake.r * 2.6), harbour: sp(ZN.harbour, ZN.harbour.r * 1.3) }
+  terraces: sp(ZN.terraces, ZN.terraces.r + 0.05), lake: sp(ZN.lake, 0.58), harbour: sp(ZN.harbour, ZN.harbour.r * 1.3) }
 const TERR_BASE = latRamp(ZN.terraces.lat) + 0.04 // the steps sit level on the ramp at the terraces' centre
 // Local east/north coordinates in units of the farm radius, ordered downhill to uphill.
 export const PADDIES = [
@@ -44,7 +44,7 @@ const farmTrailCurve = new THREE.CatmullRomCurve3([
 ].map(p=>new THREE.Vector3(...p)))
 export const FARM_TRAIL = farmTrailCurve.getPoints(72)
 const farmExtent = Math.cos(.38)
-const lakeDip = (a) => LAKE_DIP * sst(ZN.lake.r * 2.6, ZN.lake.r * 1.2, a)
+const lakeDip = (a) => LAKE_DIP * sst(0.58, 0.35, a)
 // rolling ground before any flattening: noise (calmer on the Peak and along the coast), ramp, dome, meadow bumps, giant hill
 function land(x, y, z) {
   const lat = Math.asin(Math.max(-1, Math.min(1, y)))
@@ -168,7 +168,17 @@ function slopeHeight(n) {
     }
   }
   const zl = ZN.lake; d = x * T.lake.x + y * T.lake.y + z * T.lake.z
-  if (d > T.lake.c) h += (LAKE_FLOOR - h) * sst(zl.r * 1.15, zl.r * 0.55, Math.acos(Math.min(1, d)))
+  if (d > T.lake.c) {
+    const distance = Math.acos(Math.min(1, d))
+    // A raised apron keeps the downhill bank above the water until the outlet cuts through.
+    h = Math.max(h, LEGACY.LAKE_W + .075 - .36 * sst(.39, .53, distance))
+    if (distance < .36) {
+      const b = Math.atan2(y - d * zl.y, x * zl.z - z * zl.x)
+      const edge = zl.r + .012 * Math.sin(4*b + .4) + .007 * Math.sin(7*b)
+      const basin = LAKE_FLOOR + .46 * sst(edge - .055, edge + .016, distance)
+      h += (basin - h) * sst(edge + .04, edge, distance)
+    }
+  }
   const zh = ZN.harbour; d = x * T.harbour.x + y * T.harbour.y + z * T.harbour.z
   if (d > T.harbour.c) h += (HARB_FLOOR - h) * sst(zh.r * 1.12, zh.r * 0.6, Math.acos(Math.min(1, d)))
   h = outletValley(x, y, z, h)

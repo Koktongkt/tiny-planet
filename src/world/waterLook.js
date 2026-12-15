@@ -18,13 +18,15 @@ const C3 = (h) => new THREE.Color(h)
 // centre: the water body's middle (unit vector); ripple rings are laid out in its tangent plane so they stay round
 export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) } = {}) {
   const c = centre.clone().normalize(), e1 = new THREE.Vector3(0, 1, 0).cross(c); if (e1.lengthSq() < 1e-6) e1.set(1, 0, 0); e1.normalize(); const e2 = new THREE.Vector3().crossVectors(c, e1)
+  const lake = c.distanceToSquared(zv(ZONES.lake)) < 1e-8
+  const relic = zv(ZONES.ruins).multiplyScalar(R)
   const pool = WATERFALL && c.distanceToSquared(WATERFALL.foot) < 1e-8
   return new THREE.ShaderMaterial({
-    uniforms: { uE1: { value: e1 }, uE2: { value: e2 }, uTime: wind.time, uN: { value: 0 }, uD: { value: 0 }, uSh: { value: C3('#86e2dc') }, uMid: { value: C3('#4fb6e2') }, uDeep: { value: C3('#2f8fd0') } },
+    uniforms: { uRelic:{value:new THREE.Vector2(relic.dot(e1),relic.dot(e2))}, uE1: { value: e1 }, uE2: { value: e2 }, uTime: wind.time, uN: { value: 0 }, uD: { value: 0 }, uSh: { value: C3('#86e2dc') }, uMid: { value: C3('#4fb6e2') }, uDeep: { value: C3('#2f8fd0') } },
     polygonOffset: flow, polygonOffsetFactor: flow ? -3 : 0,
     vertexShader: `varying vec3 vWorld; attribute float aShore; uniform vec3 uE1,uE2; varying float vS; varying vec2 vUv; varying vec2 vP;
       void main(){ vWorld=(modelMatrix*vec4(position,1.)).xyz; vS = aShore; vUv = uv; vP = vec2(dot(position,uE1), dot(position,uE2)); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `varying vec3 vWorld; uniform float uTime,uN,uD; uniform vec3 uSh,uMid,uDeep; varying float vS; varying vec2 vUv; varying vec2 vP;
+    fragmentShader: `uniform vec2 uRelic; varying vec3 vWorld; uniform float uTime,uN,uD; uniform vec3 uSh,uMid,uDeep; varying float vS; varying vec2 vUv; varying vec2 vP;
       float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
       void main(){
         vec3 c = mix(uSh, uMid, smoothstep(0.02, 0.25, vS)); c = mix(c, uDeep, smoothstep(0.25, 0.6, vS));
@@ -93,7 +95,39 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
         vec2 q = vP / 1.3, cell = floor(q), f = fract(q) - 0.5 - (vec2(h(cell), h(cell+7.)) - 0.5)*0.4;
         float t = fract(uTime*0.12 + h(cell+3.)), r = t*0.42, d = length(f);
         float ring = (smoothstep(0.022, 0.0, abs(d - r)) + smoothstep(0.018, 0.0, abs(d - r*0.55))*0.7) * (1. - t) * step(0.18, vS);
-        c = mix(c, vec3(1.), ring*0.8);`}
+        ${lake ? `// Ripple-distorted gravel and sky light, no second scene render.
+        vec2 wave=vec2(sin(vP.y*36.+uTime*1.4+sin(vP.x*5.)),cos(vP.x*15.-uTime+vP.y*19.));
+        vec2 bed=(vP+.009*wave)*9.;
+        vec2 rock=fract(bed)-.5+.24*(vec2(h(floor(bed)+2.),h(floor(bed)+4.))-.5);
+        float seed=h(floor(bed));
+        float gravel=(1.-smoothstep(.25,.36,length(rock*vec2(1.,1.32))))*seed;
+        float reach=smoothstep(.01,.89,vS+.032*wave.x);
+        vec3 shallows=mix(vec3(.055,.47,.408),vec3(.30,.44,.31),gravel);
+        float lace=abs(sin(bed.x+wave.y*.28)+cos(bed.y+wave.x*.28));
+        shallows+=.062*(1.-smoothstep(.0,.13,lace));
+        c=mix(shallows,vec3(.024,.183,.35),reach);
+        float view=1.-clamp(dot(normalize(cameraPosition-vWorld),normalize(vWorld)),0.,1.);
+        float cloud=.5+.5*sin(vP.x*2.+sin(vP.y*4.)+.2*wave.x+uTime*.08);
+        c=mix(c,vec3(.40,.66,.79),(.08+.48*view*view)*cloud);
+        float sparkle = sin(vP.y*74.+1.6*wave.y+uTime*.8+sin(vP.x*7.));
+        c+=vec3(.11,.15,.14)*smoothstep(.94,1.,sparkle)*smoothstep(.64,1.,cloud);
+        // The submerged causeway points east from the seal. Light follows its joints at night.
+        vec2 trail=vP-uRelic+.009*wave;
+        vec2 tile=vec2(fract(trail.x/.28)-.5,trail.y/.36);
+        float stone=1.-smoothstep(.37,.49,max(abs(tile.x),abs(tile.y)));
+        float span=smoothstep(.5,.9,trail.x)*(1.-smoothstep(1.75,2.1,trail.x));
+        c+=vec3(.30,.44,.29)*stone*span*(.045+.80*uN);
+        // A pair of fish below the surface, fading into deeper water.
+        vec2 fry=vP-vec2(1.42+.67*sin(uTime*.26),.68+.27*cos(uTime*.26))+.004*wave;
+        for(int i=0;i<2;i++){
+          vec2 f=fry+float(i)*vec2(.17,.127);
+          f.x*=cos(uTime*.26)>0.?1.:-1.;
+          f.y+=.009*sin(31.*f.x+uTime*4.);
+          float body=length(f*vec2(12.,37.));
+          float tail=max(abs(f.x+.091)*40.,abs(f.y)*39.+(f.x+.11)*17.);
+          c*=.76+.24*smoothstep(.74,1.,min(body,tail));
+        }
+        c=mix(c,vec3(.78,.97,1.),ring*.115);` : "c = mix(c, vec3(1.), ring*0.8);"}`}
         // tints are in linear space (the output is converted to sRGB below): dusk warms, night goes deep blue
         c = mix(c, c*vec3(1.,.72,.66)+vec3(.03,.01,.012), uD*.5); c = mix(c, vec3(.012,.022,.075) + vec3(.02,.03,.05)*(c.b-.3), uN*.85);
         gl_FragColor = vec4(c,1.);

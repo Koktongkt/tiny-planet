@@ -1163,6 +1163,10 @@ function stepPlayer(dt) {
   if (f || turn) P.target = null
   if (turn) P.fwd.applyAxisAngle(P.n, turn * Math.min(1, dt * 10)) // ease toward the wanted way (camera-relative)
   if (KM) P.fwd.lerp(_cx.copy(KM.face).projectOnPlane(P.n).normalize(), Math.min(1, dt * 6)).normalize()
+  if (P.rowing) {
+    if (!gameBlocksKeys() && !actLocked()) P.rowing.step(dt, mi.mag ? _dir : null)
+    return
+  }
   if (P.target) {
     const tg = P.target.clone().addScaledVector(P.n, -P.n.dot(P.target))
     if (P.n.angleTo(P.target) < 0.015 || tg.lengthSq() < 1e-8) P.target = null
@@ -1228,7 +1232,7 @@ function Traveller() {
     if (HOME.inside) { HOME.stepInside(dt, KEYS, P, ref.current); faceInside(dt, ref.current) } // inside her house
     else if (HOME.alt) HOME.alt(dt, KEYS, P, ref.current) // Stage C museum interior (lazy) moves her
     else { stepPlayer(dt)
-    faceStep(dt); if(P.moveTrolley) P.face.copy(P.fwd)
+    faceStep(dt); if(P.moveTrolley || P.rowing) P.face.copy(P.fwd)
     const side = _wx.crossVectors(P.n, P.face)
     ref.current.quaternion.setFromRotationMatrix(_wm.makeBasis(side, P.n, P.face))
     const rootHeight = P.marketSeat ? MARKET_SEATED_ROOT + (P.marketSeat.n===peak.site?.lookoutSeat.n ? peak.site.lookoutSeat.top-MARKET_SEAT_TOP : 0) : .005 + P.h
@@ -1244,10 +1248,11 @@ function Traveller() {
     const ride = window.__scRide
     if (ride?.riding) PST.seatSurface = ride.seatTop - ride.seat
     PST.air = HOME.inside || HOME.alt ? 0 : Math.max(0, P.h - floorLift(P.n)) // lets her contact shadow stay on the ground mid-jump
+    if(P.rowing){ PST.air=0; PST.seatSurface=.045 }
     PST.cartGrips=P.moveTrolley ? P.cartGrips : null
     tickAct(PST)
     if (P.moveTrolley && !HOME.inside && !HOME.alt) { PST.act='pushCart'; PST.ownAct=true; PST.actW=1 }
-    if (P.marketSeat && !HOME.inside && !HOME.alt) { PST.act='sit'; PST.ownAct=true; PST.actW=1 }
+    if ((P.marketSeat || P.rowing) && !HOME.inside && !HOME.alt) { PST.act='sit'; PST.ownAct=true; PST.actW=1 }
     // at the tea house: a cup poured by Shizuka, drunk sitting (art/chibi/acts.js 'sit' with st.teaSip)
     // game time (dt), not the wall clock, so a slow frame never skips the sip
     if (TEA.sip) TEA.sip.t += dt
@@ -1326,6 +1331,10 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'peak-step-study': { cam: dir(.8924,-.03327), ch:3.05, look:dir(1.225,.144), lh:.17 },
     'peak-step-walk': { cam: dir(.95392,.11227), ch:1.85, look:dir(1.208,.1271), lh:.25 },
     peak: { cam: dir(1.09636,.13769), ch: 2.59, look: dir(1.36204,-.02963), lh: .245 }, // the court from the waterfall
+    'lake-outlet': {cam:around(BRIDGES[1].c,.21,1.8),ch:1.25,look:BRIDGES[1].c,lh:.14},
+    'lake-landing': {cam:around(rg('lake'),.52,-.69),ch:3.85,look:rg('lake'),lh:.42},
+    'lake-boat': {cam:around(rg('lake'),.46,-.44),ch:1.8,look:around(rg('lake'),.19,-.22),lh:.5},
+    'lake-relics': {cam:around(rg('lake'),.14,-.55),ch:1.6,look:rg('ruins'),lh:.74},
     'lake-museum': { cam: around(rg('lake'), 0.2, 3.6), ch: 2.4, look: rg('museum'), lh: 0.3 }, // across the lake to the museum shore
   } }
 const ZVIEWS = {

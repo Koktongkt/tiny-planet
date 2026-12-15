@@ -217,8 +217,30 @@ function villageDeck(b, tint) {
 }
 export function footbridgeGeometry(b) {
   const tint = (g, h) => { g = g.index ? g.toNonIndexed() : g; const c = C(h), a = new Float32Array(g.attributes.position.count * 3); for (let k = 0; k < a.length; k += 3) { a[k] = c.r; a[k + 1] = c.g; a[k + 2] = c.b } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); if (g.attributes.uv) g.deleteAttribute('uv'); return g }
+    const outlet = !OLD_WORLD && b===BRIDGES[1]
     const boards = b.halfWidth > .13 ? villageDeck(b, tint) : tint(planksFor(b.L, b.halfWidth), '#b07a4f')
     const parts = [boards, tint(railsFor(b), '#8a5a3c')]
+    if(outlet){
+      for(const side of [-1,1]){
+        const x=side*b.halfWidth
+        for(const end of [-1,1]){
+          const z=end*b.L*.47
+          for(let i=0;i<3;i++)parts.push(tint(new THREE.BoxGeometry(.135-i*.017,.075,.157-i*.014).translate(x,-.14+i*.074,z),'#a99c86'))
+        }
+        const posts=[-.47,-.16,.16,.47].map(t=>t*b.L)
+        posts.forEach((z,i)=>{
+          const y=deckHeight(b,z)
+          parts.push(tint(new THREE.BoxGeometry(.043,.20,.043).translate(x,y+.052,z),'#925f36'))
+          parts.push(tint(new THREE.BoxGeometry(.056,.019,.056).translate(x,y+.155,z),'#d29e59'))
+          if(!i)return
+          const a=posts[i-1], h=deckHeight(b,a)
+          for(const [offset,width,col] of [[-.045,.066,'#835439'],[.062,.015,'#ac7645'],[.129,.032,'#cb9152']]){
+            const beam=new THREE.BoxGeometry(.036,width,Math.hypot(z-a,y-h)+.006)
+            parts.push(tint(beam.rotateX(-Math.atan2(y-h,z-a)).translate(x,(y+h)/2+offset,(z+a)/2),col))
+          }
+        })
+      }
+    }
     if (b.halfWidth > .13) {
       const outline = '#614735'
       for (const end of [-1, 1]) {
