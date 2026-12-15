@@ -26,7 +26,7 @@
 #fill svg{position:absolute;bottom:6px;right:-13px;width:26px}
 #ld .caption{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font:400 clamp(14px,1.2vw,18px) tp;text-shadow:0 1px 4px #235c96}
 #percent{font-weight:600}
-#poster{position:absolute;pointer-events:none;left:70.6%;top:46%;width:min(57.29167vw,96.7033vh);transform:translate(-50%,-50%);opacity:1;transition:opacity .25s}
+#poster{position:absolute;pointer-events:none;opacity:1;transition:opacity .25s}
 
 #sky{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #sky div{position:absolute;left:var(--x);top:var(--y);width:var(--r);animation:floatCloud 40.8s ease-in-out infinite alternate}
@@ -42,7 +42,6 @@
 #ld.loading #tx{display:block!important;opacity:1!important}
 #ld.loading #go{visibility:hidden}
 @media(max-aspect-ratio:1/1){
- #poster{left:50%;top:30.2%;width:min(106.538vw,63.4vh)}
  #wait{width:min(66vw,260px)}
 }
 @media(prefers-reduced-motion:reduce){#fill,#poster{transition:none}}

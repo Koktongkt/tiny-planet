@@ -1,3 +1,4 @@
+import { gardenLayout } from './layout.js'
 import { paintGarden } from './paint.js'
 import { dayPos, weatherAt } from '../systems/weather.js';
 import { START_PHASE, PRESET } from '../time/presets.js';
@@ -43,7 +44,6 @@ const fixed = q.has('phase') ? Number(q.get('phase')) : PRESET[q.get('t')];
 const initialSky = skyAt(Number.isFinite(fixed) ? fixed : phase);
 applySky(initialSky);
 const poster = document.querySelector('#poster');
-poster.src = './loader/isle' + Object.keys(skies).indexOf(initialSky) + '.webp';
 poster.style.filter = {
   Morning: 'sepia(.1) saturate(1.12)',
   Day: 'none',
@@ -95,24 +95,33 @@ const resizeRain = initialSky === 'Light rain' ? mountRain() : null;
 // Keep the still lighting cached until the viewport changes. Only the live
 // garden needs per-frame projection of window lights and character effects.
 function atmosphere() {
-  if (!ld.isConnected || ld.classList.contains('live') || initialSky === 'Day') return;
-  const w = innerWidth,
-    h = innerHeight,
-    portrait = h >= w;
+  if (!ld.isConnected || ld.classList.contains('live')) return;
+  const w = ld.clientWidth, h = ld.clientHeight;
+  const { x: cx, y: cy, scale } = gardenLayout(w, h);
+  // Reserve the complete 858 × 796 crop before decoding. No percentage
+  // translation depends on the intrinsic height of an unloaded image.
+  const width = 4.4 * scale, height = width * 796 / 858;
+  Object.assign(poster.style, {
+    width: width + 'px', height: height + 'px',
+    left: (cx - width / 2) + 'px', top: (cy - height / 2) + 'px'
+  });
+  if (initialSky === 'Day') return;
   if (pre.width !== w || pre.height !== h) {
     pre.width = w;
     pre.height = h;
   }
-  const scale = portrait ? Math.min(h / 6.94, w / 4.13) : Math.min(h / 4.55, w / 7.68);
-  const px = (x, y, z) => [w * (portrait ? .5 : .706) + (x - .02) * scale, h * (portrait ? .302 : .46) - ((y - .03) * Math.cos(.328) - (z - .25) * Math.sin(.328)) * scale];
+  const px = (x, y, z) => [cx + (x - .02) * scale, cy - ((y - .03) * Math.cos(.328) - (z - .25) * Math.sin(.328)) * scale];
   paintGarden('', 0, () => 0, 0, initialSky, skyTime(), w, h, pen, () => scale, px);
 }
 atmosphere();
+poster.src = './loader/isle' + Object.keys(skies).indexOf(initialSky) + '.webp';
 const resizePoster = () => {
   resizeRain?.();
   atmosphere();
 };
 addEventListener('resize', resizePoster);
+const layoutObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(atmosphere) : null;
+layoutObserver?.observe(ld);
 const layout = [[0, .002, .837, .36, .78], [1, .284, 1.016, .28, 1.032], [2, .986, .848, .34, .812], [0, .401, .124, .125, .054], [1, .907, .126, .17, .134], [1, .048, .25, .18, .21], [0, .424, .708, .092, .487]];
 const clouds = layout.map(([kind, x, y, r, m], i) => {
   const box = document.createElement('div'),
@@ -215,6 +224,18 @@ function startWorld() {
   performance.mark('tp:world-start')
   release()
 }
+// Overlap downloads with cottage construction only after the worker has
+// fetched its own code. Modulepreload never evaluates the world entry.
+function preloadWorld() {
+  if (!CH || worldStarted || navigator.connection?.saveData) return
+  for (const file of Object.keys(CH)) {
+    const link = document.createElement('link')
+    link.rel = 'modulepreload'
+    link.fetchPriority = 'low'
+    link.href = './assets/' + file
+    document.head.append(link)
+  }
+}
 function stage(k, value) {
   if (done) return;
   if (k.startsWith('villager-') && value >= 1) mounted.add(k);
@@ -262,6 +283,7 @@ function enter() {
   setTimeout(() => {
     removeEventListener('keydown', key, true);
     removeEventListener('resize', resizePoster);
+    layoutObserver?.disconnect();
     try {
       scene?.dispose();
     } catch {/* A lost context must never block entry. */}
@@ -281,6 +303,7 @@ function key(e) {
 }
 const host = window.__loader = {
   gardenReady,
+  preloadWorld,
   stage,
   p: 0,
   P: S,

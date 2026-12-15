@@ -62,7 +62,10 @@ function launch() {
   worker.onmessage = ({ data }) => {
     if (!worker) return
     switch (data.type) {
-      case 'building': host.stage('garden', 2 / 3); break
+      case 'building':
+        host.stage('garden', 2 / 3)
+        host.preloadWorld()
+        break
       case 'live':
         clearTimeout(timer)
         host.connect({
