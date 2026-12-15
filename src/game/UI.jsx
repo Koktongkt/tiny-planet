@@ -245,6 +245,8 @@ export function GameUI() {
       else if (e.code === 'KeyJ' && SCM.m) setPanel('journal')
       else if (e.code === 'KeyP' && SCM.m && !G.ui.panel) SCM.m.photo(true)
       else if (e.code === 'KeyE' && !G.ui.panel) GAME.actions.act?.()
+      else if (e.code === 'KeyT' && !G.ui.panel && G.near?.tidy) G.near.tidy.act()
+      else if (e.code === 'KeyG' && !G.ui.panel && G.near?.extra) G.near.extra.act()
       else if (e.code === 'KeyF' && !G.ui.panel && G.near?.alt) G.near.alt.act()
       else if (e.code === 'KeyR' && SEM.m && !G.ui.panel) { e.preventDefault(); SEM.m.toggle() }
       else if (!TOUCH && /^Digit[1-9]$/.test(e.code) && +e.code[5] <= HOT_N && !G.ui.panel && !/input|textarea|select/i.test(e.target?.tagName || '')) fireHot(+e.code[5] - 1, SBM)

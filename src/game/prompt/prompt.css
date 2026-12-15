@@ -36,3 +36,8 @@ html.tp-touch .tp-ui .tp-bubble-wrap .tp-prompt.tp-bubble,html.tp-touch .tp-ui .
 .tp-ui .tp-bubble-wrap .tp-chip,.tp-ui .tk-bubble .tp-chip{zoom:var(--tpts,1)}
 .tp-ui .tp-bubble-wrap.tp-hidden{visibility:hidden}
 .tp-ui .tp-bubble-wrap.tp-hidden *{pointer-events:none!important}
+
+/* Furniture controls stay put while the player is choosing an action. */
+.tp-bubble-wrap.tp-furniture .tp-bubble-in{animation:none}
+html.tp-touch .tp-ui .tp-furniture .tp-bubble-alt{min-height:44px}
+.tp-bed-actions{display:flex;gap:6px;align-items:center;justify-content:center}

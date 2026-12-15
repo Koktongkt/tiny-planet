@@ -1,0 +1,151 @@
+import { afterSleep, columns, drape, quiltState, rows } from '../../src/props/items/quilt.js'
+import { fresh, migrate } from '../../src/save/schema.js'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { bedEntry, furniturePose, sampleFurniture, timing } from '../../src/home/furniture.js'
+
+const anchor = { x: .2, z: -.3, top: .16, h: .17, yaw: 0, head: [0, -1], side: [1, 0] }
+const make = (kind, opts) => furniturePose(kind, anchor, 0, opts)
+for (const kind of Object.keys(timing)) {
+  test(kind + ' stays finite during long holds and fully releases the camera and body', () => {
+    const p = make(kind)
+    assert.equal(sampleFurniture(p, 0).k, 0)
+    assert.equal(sampleFurniture(p, 7200).k, 1)
+    p.release = 7200
+    for (let i = 0; i <= 90; i++) {
+      sampleFurniture(p, 7200 + i * timing[kind].exit / 90)
+      for (const [name, value] of Object.entries(p)) {
+        if (typeof value === 'number') assert.ok(Number.isFinite(value), name)
+      }
+    }
+    sampleFurniture(p, 7204)
+    assert.equal(p.k, 0)
+    assert.equal(p.camera, 0)
+    assert.equal(Math.abs(p.tilt), 0)
+    assert.equal(p.lift, 0)
+  })
+}
+
+test('sleep sits before reclining and wakes before sitting up', () => {
+  const p = make('sleep')
+  sampleFurniture(p, .81)
+  assert.equal(p.sit, 1)
+  assert.equal(p.lie + p.tuck + p.closed, 0)
+  sampleFurniture(p, 4)
+  assert.equal(p.tilt, -Math.PI / 2)
+  assert.equal(p.closed * p.tuck, 1)
+  p.release = 6
+  sampleFurniture(p, 6.4)
+  assert.ok(p.closed < .001 && p.lie > .99)
+  sampleFurniture(p, 7.45)
+  assert.equal(p.sit, 1)
+  assert.equal(p.tuck, 0)
+  assert.equal(p.lie, 0)
+})
+
+test('free rest and sit do not sleep or hold a book', () => {
+  assert.equal(sampleFurniture(make('sleep', { free: true }), 300).closed, 0)
+  assert.equal(sampleFurniture(make('read', { free: true }), 300).book, 0)
+  assert.equal(sampleFurniture(make('read'), 3).page, 1)
+})
+
+test('tea waits for the recipe and returns the cup after sipping', () => {
+  const p = make('tea')
+  assert.equal(sampleFurniture(p, 300).lift, 0)
+  p.release = 300
+  assert.equal(sampleFurniture(p, 301).lift, 1)
+  assert.equal(sampleFurniture(p, 301.8).sip, 1)
+  assert.equal(sampleFurniture(p, 303.4).lift, 0)
+})
+
+test('bath clears the rim both ways and displaces water only inside', () => {
+  const p = make('bath')
+  p.release = 7
+  for (const t of [.64, 7 + timing.bath.exit - .64]) {
+    sampleFurniture(p, t)
+    assert.ok(p.height > .21 && p.k > .3 && p.k < .8)
+    assert.equal(p.soak, 0)
+  }
+  assert.equal(sampleFurniture(p, 3).soak, 1)
+})
+
+test('bed approach chooses the nearest reachable edge, including from the foot', () => {
+  const left = { stand: [-.38, .09] }, right = { stand: [.38, .09] }
+  const choose = (x, z, free = () => true) => bedEntry({ x, z }, [left, right], free)
+  for (const z of [.09, .5]) {
+    assert.equal(choose(-.18, z), left)
+    assert.equal(choose(.18, z), right)
+  }
+  assert.equal(choose(0, .5), left)
+  assert.equal(choose(-.18, .5, x => x > 0), right)
+  assert.equal(choose(0, .5, () => false), undefined)
+})
+
+test('both entries sit facing out, share a pillow and return to the same edge', () => {
+  const poses = [-1, 1].map(entrySign => make('sleep', { entrySign }))
+  for (const p of poses) {
+    p.release = 5
+    for (const t of [.67, 6.86]) {
+      sampleFurniture(p, t)
+      assert.equal(Math.sign(p.x - anchor.x), p.entrySign)
+      assert.equal(p.yaw, p.entrySign * Math.PI / 2)
+    }
+    sampleFurniture(p, 4)
+  }
+  for (const key of ['x', 'y', 'z', 'yaw', 'tilt', 'tuck']) assert.equal(poses[0][key], poses[1][key])
+})
+
+test('a nap rumples the side she used and cannot flatten an untidy bed', () => {
+  assert.equal(afterSleep(0, -1, false), -.6)
+  assert.equal(afterSleep(-.6, 1, true), 1)
+  assert.equal(afterSleep(1, -1, false), -1)
+  assert.equal(afterSleep(-.6, 1, null), -.6)
+  for (const quilt of [undefined, NaN, null, false, '1', 2, {}]) assert.equal(quiltState({ quilt }), 0)
+  assert.equal(quiltState(), 0)
+  const s = fresh()
+  s.home = { quilt: -.6, lamps: { desk: false } }
+  const reloaded = migrate(JSON.parse(JSON.stringify(s)))
+  assert.equal(quiltState(reloaded.home), -.6)
+  assert.equal(reloaded.home.lamps.desk, false)
+})
+
+test('sleep, wake and tidy share the same quilt across pose boundaries', () => {
+  const sleep = make('sleep', { before: -.6, after: 1, entrySign: 1 })
+  sleep.release = 6
+  assert.equal(sampleFurniture(sleep, 0).rumple, -.6)
+  assert.equal(sampleFurniture(sleep, 3).rumple, 0)
+  assert.equal(sampleFurniture(sleep, 8.4).rumple, 1)
+  const tidy = make('tidy', { before: sleep.rumple })
+  assert.equal(sampleFurniture(tidy, 0).rumple, 1)
+  sampleFurniture(tidy, .95)
+  assert.ok(tidy.shake > .9 && tidy.reach === 1 && tidy.rumple > 0 && tidy.rumple < 1)
+  sampleFurniture(tidy, timing.tidy.enter)
+  assert.equal(tidy.rumple, 0)
+  assert.equal(tidy.shake, 0)
+})
+
+test('quilt edges stay attached and mirror when she switches sides', () => {
+  const points = rumple => {
+    const pts = []
+    drape({ setXYZ(i, x, y, z) { pts[i] = [x, y, z] } }, 0, 0, rumple, 0)
+    assert.equal(pts.length, (columns + 1) * (rows + 1))
+    assert.ok(pts.flat().every(Number.isFinite))
+    return pts
+  }
+  const left = points(-1), right = points(1), flat = points(0)
+  for (let i = 0; i <= columns; i++) {
+    assert.deepEqual(right[rows * (columns + 1) + i], flat[rows * (columns + 1) + i])
+    assert.equal(right[i][2], left[columns - i][2])
+  }
+  assert.ok(right[columns][2] > right[0][2] + .1)
+})
+
+test('tidying closes the last step to the hem and releases the standing position', () => {
+  const p = make('tidy', { edgeX: -.307, edgeZ: .075, before: -1 })
+  p.release = timing.tidy.enter
+  assert.equal(sampleFurniture(p, 0).k, 0)
+  sampleFurniture(p, .7)
+  assert.deepEqual([p.x, p.z, p.k], [-.307, .075, 1])
+  sampleFurniture(p, p.release + timing.tidy.exit)
+  assert.ok(p.k < 1e-8 && p.reach === 0 && p.rumple === 0)
+})

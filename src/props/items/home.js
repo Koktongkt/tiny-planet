@@ -10,7 +10,7 @@ const legs4 = (k, w, d, h, r = 0.026, name = 'woodDark', y0 = 0) => { for (const
 // a raised panel with a darker inset line around it (drawers, doors): reads like the concept's drawn seams
 const panel = (k, size, pos, name, line = 'trim', r = 0.02) => { k.box([size[0] + 0.012, size[1] + 0.012, size[2]], [pos[0], pos[1], pos[2] - 0.003], line, { r: r + 0.004, out: false, hi: 0 }); k.box(size, pos, name, { r, out: false }) }
 
-defineProp('bed', { name: 'Bed', size: [0.5, 0.34, 0.72], tags: ['bedroom'], pal: { frame: 'wood', post: 'woodDark', sheet: 'cream', quilt: 'quilt', pillow: 'white', flower: 'quilt' } }, (k) => {
+defineProp('bed', { name: 'Bed', size: [0.5, 0.34, 0.72], tags: ['bedroom'], pal: { frame: 'wood', post: 'woodDark', sheet: 'cream', quilt: 'quilt', pillow: 'white', flower: 'quilt' } }, (k, o) => {
   // quilt top at ~0.15: knee-to-hip on her
   legs4(k, 0.42, 0.62, 0.035, 0.03, 'post')
   k.box([0.5, 0.07, 0.68], [0, 0.065, 0], 'frame', { r: 0.03, belly: 0.03 })
@@ -24,10 +24,12 @@ defineProp('bed', { name: 'Bed', size: [0.5, 0.34, 0.72], tags: ['bedroom'], pal
   // mattress, pillow, gingham quilt draped over the sides and foot, a folded-back sheet, flower cushion
   k.puff([0.45, 0.06, 0.62], [0, 0.12, 0], 'sheet', { bulge: 0.25 })
   k.puff([0.32, 0.075, 0.15], [0, 0.175, -0.22], 'pillow', { bulge: 0.75 })
-  k.puff([0.48, 0.045, 0.44], [0, 0.155, 0.1], 'quilt', { bulge: 0.35, pattern: 'gingham', tile: 5 })
-  k.puff([0.48, 0.032, 0.07], [0, 0.17, -0.13], 'sheet', { bulge: 0.45 })
-  for (const s of [-1, 1]) k.puff([0.014, 0.09, 0.42], [s * 0.242, 0.12, 0.1], 'quilt', { bulge: 0.1, out: false, pattern: 'gingham', tile: 4 })
-  k.puff([0.46, 0.08, 0.014], [0, 0.12, 0.322], 'quilt', { bulge: 0.1, out: false, pattern: 'gingham', tile: 5 })
+  if (!o.liveQuilt) {
+    k.puff([0.48, 0.045, 0.44], [0, 0.155, 0.1], 'quilt', { bulge: 0.35, pattern: 'gingham', tile: 5 })
+    k.puff([0.48, 0.032, 0.07], [0, 0.17, -0.13], 'sheet', { bulge: 0.45 })
+    for (const s of [-1, 1]) k.puff([0.014, 0.09, 0.42], [s * 0.242, 0.12, 0.1], 'quilt', { bulge: 0.1, out: false, pattern: 'gingham', tile: 4 })
+    k.puff([0.46, 0.08, 0.014], [0, 0.12, 0.322], 'quilt', { bulge: 0.1, out: false, pattern: 'gingham', tile: 5 })
+  }
   for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; k.ball([0.034, 0.018, 0.034], [0.1 + Math.sin(a) * 0.034, 0.215, -0.19 + Math.cos(a) * 0.034], 'flower', { rot: [0, a, 0] }) }
   k.ball([0.024, 0.02, 0.024], [0.1, 0.224, -0.19], 'cream', { out: false })
 })
