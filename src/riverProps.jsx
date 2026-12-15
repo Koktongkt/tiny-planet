@@ -202,10 +202,10 @@ function villageDeck(b, tint) {
     bed.rotateX(slope).translate(0, (h0 + h1) / 2 - .023, z + step / 2)
     // A few narrow grain runs pick up the direction of the sawn timber.
     if (i % 3 !== 1) {
-      const w = .08 + .09 * ((i * .618) % 1)
+      const w = b.halfWidth > .13 ? .08 + .09 * ((i * .618) % 1) : .052
       const grain = new THREE.CircleGeometry(1, 8)
       grain.scale(w, .0018, 1).rotateX(-Math.PI / 2).rotateX(slope)
-      grain.translate(Math.sin(i * 2.31) * .085, (h0+h1)/2 + .0113, z + step * .53)
+      grain.translate(Math.sin(i * 2.31) * Math.min(.085,b.halfWidth*.42), (h0+h1)/2 + .0113, z + step * .53)
       parts.push(tint(grain,'#a5734b'))
     }
     const joint = new THREE.BoxGeometry(b.halfWidth * 2 - .004, .002, .004)
@@ -218,8 +218,8 @@ function villageDeck(b, tint) {
 export function footbridgeGeometry(b) {
   const tint = (g, h) => { g = g.index ? g.toNonIndexed() : g; const c = C(h), a = new Float32Array(g.attributes.position.count * 3); for (let k = 0; k < a.length; k += 3) { a[k] = c.r; a[k + 1] = c.g; a[k + 2] = c.b } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); if (g.attributes.uv) g.deleteAttribute('uv'); return g }
     const outlet = !OLD_WORLD && b===BRIDGES[1]
-    const boards = b.halfWidth > .13 ? villageDeck(b, tint) : tint(planksFor(b.L, b.halfWidth), '#b07a4f')
-    const parts = [boards, tint(railsFor(b), '#8a5a3c')]
+    const boards = outlet || b.halfWidth > .13 ? villageDeck(b, tint) : tint(planksFor(b.L, b.halfWidth), '#b07a4f')
+    const parts = outlet ? [boards] : [boards, tint(railsFor(b), '#8a5a3c')]
     if(outlet){
       for(const side of [-1,1]){
         const x=side*b.halfWidth

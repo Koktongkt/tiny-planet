@@ -133,7 +133,9 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
           float tail=max(abs(f.x+.091)*40.,abs(f.y)*39.+(f.x+.11)*17.);
           c*=.76+.24*smoothstep(.74,1.,min(body,tail));
         }
-        c=mix(c,vec3(.78,.97,1.),ring*.115);` : "c = mix(c, vec3(1.), ring*0.8);"}`}
+        c=mix(c,vec3(.78,.97,1.),ring*.115);
+        // Where the cap extends into the inlet and outlet, fade to river colour.
+        c=mix(c,vec3(.112,.257,.251),smoothstep(3.15,3.35,length(vP)));` : "c = mix(c, vec3(1.), ring*0.8);"}`}
         // tints are in linear space (the output is converted to sRGB below): dusk warms, night goes deep blue
         c = mix(c, c*vec3(1.,.72,.66)+vec3(.03,.01,.012), uD*.5); c = mix(c, vec3(.012,.022,.075) + vec3(.02,.03,.05)*(c.b-.3), uN*.85);
         gl_FragColor = vec4(c,1.);
