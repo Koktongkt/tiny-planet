@@ -1736,30 +1736,37 @@ function Boot({ onLive, player = true }) {
     const parallel = gl.extensions.has('KHR_parallel_shader_compile')
     const compileOn = (list, async) => { const prev = gl.getRenderTarget(); gl.setRenderTarget(rt); try { const proxy = { traverse: f => list.forEach(f), traverseVisible: () => {} }; return async ? gl.compileAsync(proxy, camera, scene) : gl.compile(proxy, camera, scene) } finally { gl.setRenderTarget(prev) } }
     if (parallel) { try { await compileOn(reps, true) } catch (err) {} }
-    // 2) first-use them in time-boxed slices (~40 ms each), yielding a paint between slices
+    // Upload geometry into a small offscreen buffer with the same texture
+    // format. Avoid clearing and resolving the full viewport for every batch.
+    const scratch = new THREE.WebGLRenderTarget(4, 4, {
+      type: rt?.texture.type, format: rt?.texture.format, colorSpace: rt?.texture.colorSpace,
+      samples: rt?.samples || 0
+    })
     const warm = (batch) => {
       const prev = gl.getRenderTarget(), saved = batch.map(o => [o, o.frustumCulled, o.isInstancedMesh ? o.count : -1])
       try {
         lights.forEach(l => l.layers.enable(31)); saved.forEach(([o]) => { o.layers.enable(31); o.frustumCulled = false; if (o.isInstancedMesh) o.count = Math.min(o.count, 1) }) // real (tiny-target) draw: program link, uniforms, buffer upload and the driver's first-draw work
-        gl.setRenderTarget(rt); gl.render(scene, warmCam)
+        gl.setRenderTarget(scratch); gl.render(scene, warmCam)
       } catch (err) {} finally {
         gl.setRenderTarget(prev); lights.forEach(l => l.layers.disable(31)); saved.forEach(([o, fc, c]) => { o.layers.disable(31); o.frustumCulled = fc; if (c >= 0) o.count = c })
       }
     }
-    // 2) first-use EVERY renderable (not just one per program) into the composer target, in short slices with a
-    //    paint between them: program link + uniform lookup + buffer/VAO upload + the driver's first draw all happen
-    //    here instead of in one multi-second first frame
     const all = []; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine) && o.material) all.push(o) })
-    // Each warm() walks the entire scene. Once programs are precompiled,
-    // group more uploads into each traversal, with short yields for input.
+    // A traversal per small group is expensive. Yield between groups without
+    // waiting for a GPU paint of a buffer that will never appear on screen.
     const sliceMs = window.__loader?.interactive ? (TOUCH ? 8 : 12) : 30
-    const batchSize = parallel ? 40 : 8
-    for (let i = 0; i < all.length && !dead;) {
-      const t0 = performance.now(), batch = []
-      do { batch.push(all[i++]); if (batch.length >= batchSize) { warm(batch.splice(0)) } } while (i < all.length && performance.now() - t0 < sliceMs)
-      if (batch.length) warm(batch)
-      bootStage('shaders', i / all.length); await nextPaint()
-    }
+    const batchSize = parallel ? 40 : 24
+    try {
+      for (let i = 0; i < all.length && !dead;) {
+        const t0 = performance.now()
+        do {
+          warm(all.slice(i, i + batchSize))
+          i = Math.min(all.length, i + batchSize)
+        } while (i < all.length && performance.now() - t0 < sliceMs)
+        bootStage('shaders', i / all.length)
+        await new Promise(resolve => setTimeout(resolve, 0))
+      }
+    } finally { scratch.dispose() }
     window.__programs = reps.length
     // effect passes (bloom/noise/vignette) compile on their first composer render: do that off-screen-behind-the-loader now
     if (COMPOSER.current && !dead) { try { COMPOSER.current.render(0) } catch (err) {} await nextPaint() }
