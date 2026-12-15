@@ -2,18 +2,7 @@
 // Everything is frame-rate independent (fixed sub-steps) and allocation-free per step.
 export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x)
 export const sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
-/** damped spring state */
-export const SPR = (x = 0) => ({ x, v: 0 })
-/**
- * Advance a damped spring toward target. freq in Hz, zeta = damping ratio (0.5..0.8 reads "alive"), push = extra
- * acceleration (e.g. from body acceleration for secondary motion). Sub-stepped at <= 1/120 s, so the result does not
- * depend on the frame rate.
- */
-export function spring(s, target, freq, zeta, dt, push = 0) {
-  const w = 6.283185 * freq, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n
-  for (let i = 0; i < n; i++) { s.v += (w * w * (target - s.x) - 2 * zeta * w * s.v + push) * h; s.x += s.v * h }
-  return s.x
-}
+export { SPR, spring } from '../../physics/springs.js'
 /** exponential approach (frame-rate independent lerp): rate in 1/s */
 export const approach = (x, target, rate, dt) => x + (target - x) * (1 - Math.exp(-rate * dt))
 

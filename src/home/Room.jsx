@@ -8,7 +8,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { HOME, ROOM, DOOR, resolve, freeAt, clearFloorLine, roomToWorld } from './state.js'
 import { planWalk } from './path.js'
-import { stepRate, strideK, runK, speedEase } from '../gait.js'
+import { speedEase } from '../animation/playerGait.js'
+import { advanceMotion, easeMovement } from '../animation/controller.js'
 import { atRoom, atPlanet } from '../game/prompt/anchors.js'
 import { O, Merge, GEO, tm, OUT, canvasTex } from './kit.jsx'
 import { T, q, VIEW, setViewMode } from '../common.jsx'
@@ -105,11 +106,10 @@ HOME.stepInside = (dt, KEYS, P, obj) => {
   const eMul = window.__energyMul ? window.__energyMul() : 1 // Stage E: low energy slows her indoors too; the bicycle cannot be ridden inside
   P.gs = f === 0 && (HOME.busy || G.ui.panel || actLocked()) ? 0 : speedEase(P.gs || 0, f, dt) // gait.js: sets off a little slower than she stops
   const x0 = hp.x, z0 = hp.z, sp = P.gs * (run ? 0.81 : 0.52) / ROOM.S * 1.15 * dt * eMul; hp.x += Math.sin(hp.yaw) * sp; hp.z += Math.cos(hp.yaw) * sp; resolve(hp, 0.09) // polish: ~22% slower indoors
-  const mw = f ? Math.max(0.35, Math.abs(f)) : 0; P.move += (mw - P.move) * Math.min(1, dt * (mw > P.move ? 6 : 9)); P.h = 0; P.vy = 0
+  const mw = f ? Math.max(0.35, Math.abs(f)) : 0; easeMovement(P, mw, dt); P.h = 0; P.vy = 0
   // step cycle from how far she really went (after the push-out from walls and furniture), as outdoors: no sliding feet,
   // no stepping on the spot against the table; indoors she walks a little slower, so her steps are a little shorter
-  const v = Math.hypot(hp.x - x0, hp.z - z0) * ROOM.S / Math.max(dt, 1e-4); P.v = (P.v || 0) + (v - (P.v || 0)) * Math.min(1, dt * 12)
-  P.phase += stepRate(P.v) * dt; P.stepK = strideK(P.v); P.runK = runK(P.v)
+  advanceMotion(P, Math.hypot(hp.x - x0, hp.z - z0) * ROOM.S, dt)
   // stuck on a tapped walk (the cat, a moved prop, a corner the grid missed): no progress for 0.7 s -> plan again from
   // here, once; still stuck -> stop and let the sprout go, rather than push into it
   if (hp.target && WK.goal && !HOME.busy && !G.ui.panel && !actLocked()) { const left = Math.hypot(WK.goal.x - hp.x, WK.goal.z - hp.z)

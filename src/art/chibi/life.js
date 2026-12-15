@@ -1,3 +1,4 @@
+import {motionMemory, sampleMotion} from '../../animation/controller.js'
 // Her procedural "life" layer (lazy chunk; called from GhibliPerson's frame loop through CHIBI.ext.life, after the base
 // walk/idle/activity pose). Everything is additive on top of the base pose, frame-rate independent, allocation-free per
 // frame, and scaled down under prefers-reduced-motion. Body: breathing squash, weight shift, idle fidgets, a bouncier walk,
@@ -27,7 +28,7 @@ const V3S = () => [SPR(), SPR(), SPR()]
 const HP = [[3.0, 0.42, 1.0, 0.0045], [3.1, 0.42, 1.0, 0.0045], [4.2, 0.5, 0.7, 0.003], [5.0, 0.55, 0.45, 0.002]] // freq, damping, gain, limit
 
 export function makeLife(rnd = Math.random, P = HER_MOTION) {
-  return { P, rnd, m: 0, ph: 0, run: 0, lean: SPR(), turn: 0, idle: 0, fid: null, fu: 0, fidN: P.fidgetAfter + 1.5 + rnd() * 4, fidPrev: '',
+  return { P, rnd, ...motionMemory(), run: 0, lean: SPR(), turn: 0, idle: 0, fid: null, fu: 0, fidN: P.fidgetAfter + 1.5 + rnd() * 4, fidPrev: '',
     bobY: 0, bobV: 0, headBob: SPR(), lookYaw: SPR(), lookPitch: SPR(), tilt: SPR(), nod: SPR(),
     blink: BLINKER(rnd), open: 1, lid: 0, gaze: GAZE(rnd), gx: 0, gy: 0, scanT: 0, tgt: new THREE.Vector3(), tk: 0, near: 0, camT: 0, camWait: 8 + rnd() * 8,
     mood: 'happy', scf: SPR(), scfZ: SPR(), bagKick: 0, moodT: 0, rideT: 0, blush: 0, squint: 0, yawn: 0, fsq: 0, talk: 0, sit: 0, tired: 0, hungry: 0, en: -1, yumU: 9, sighN: 6, sighU: 9, lie: 0, lieRoll: -1, walkT: 0, skipN: 10, skip: 0, skipU: 9, skidU: 9, skid: 0, runT: 0, skidSd: 1, runMax: 0, waveU: 9, waveCD: 6, bf: null, bfK: 0, dodgeU: 9, dodgeSd: 1, shut: 0,
@@ -42,9 +43,9 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   const rest = !!(P.restActs && act && P.restActs.includes(act))
   const busy = (!!act && aw > 0.05 && !ride && !rest) || !!st.fishing
   // ---- speed / run (phase advances ~7.4/s walking, ~10/s running) ----
-  const dph = st.phase - L.ph; L.ph = st.phase; const rate = m > 0.05 ? dph / dt / m : 0
+  const {rate} = sampleMotion(L, st, dt)
   L.run = approach(L.run, m > 0.3 && !ride && !busy ? (st.runK != null ? st.runK : clamp((rate - 8.3) / 1.6, 0, 1)) : 0, 5, dt) // st.runK: the game says from her speed (gait.js); the phase rate alone misreads a slow, short-stepped walk
-  const dm = (m - L.m) / dt; L.m = m
+  const dm = L.acceleration
   L.idle = m < 0.05 && !busy && !ride ? L.idle + dt : 0
   const idleK = (1 - m) * (busy || ride ? 0 : 1)
   // ---- start / stop: a spring kicked by the change of speed (stop: pitch forward and settle back; start: a small rock back) ----

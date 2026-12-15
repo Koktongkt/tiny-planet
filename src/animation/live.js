@@ -1,3 +1,4 @@
+import {motionMemory,sampleMotion} from './controller.js'
 import {Vector3} from 'three'
 import {cast} from './cast.js'
 import {response,secondaryMotion} from './secondary.js'
@@ -24,7 +25,8 @@ export function liveMotion(name,reduced){
   const motion={pitch:0,roll:0,cloth:0,settle:0}
   const rig=response(name,motion)
   const scratch=new Vector3(),right=new Vector3(),prev=new Vector3(),scale=new Vector3(1,1,1)
-  let forward=0,lateral=0,next=0,previousMove=0,previousAct=null,age=0
+  let forward=0,lateral=0,next=0
+  const frame=motionMemory()
   let peak=0,land=0,ready=false
   const ground=terrainSupport((z,x)=>forward*z+lateral*x,scale,.04)
   const travel=travelController(name,ground,reduced)
@@ -32,12 +34,10 @@ export function liveMotion(name,reduced){
     name,travel,secondary:rig,
     step(st,dt,n,fwd,full,flat,talking,social,weather){
       const a=st.act,m=st.move
-      age=previousAct===a?age+dt:0
+      sampleMotion(frame,st,dt)
       if(a!=="play")peak=land=0
-      previousAct=a
       st.talking=talking
-      st.brake=dt>0?Math.max(0,clamp((previousMove-m)/dt*.32)):0
-      previousMove=m
+      st.brake=frame.brake
       right.crossVectors(n,fwd).normalize()
       const turn=dt>0&&prev.lengthSq()?clamp(-prev.dot(right)/(dt*3)):0
       prev.copy(fwd)
@@ -72,7 +72,7 @@ export function liveMotion(name,reduced){
         ready=true
       }
       if(!this.active)return
-      const a=st.act
+      const a=st.act,age=frame.age
       if(!a){rig.body(B);return}
       if(name==='Momo'&&a==='play'){
         if(peak>.009&&B.root.position.y<.004){land=1;peak=0}

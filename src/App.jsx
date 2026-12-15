@@ -100,7 +100,9 @@ import { CAST_SCALE } from './art/chibi/castScale.js' // how big each villager i
 import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, indoorReadyStages, fastBootOn } from './boot.js'
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase, zoomRef, zoomActive, cameraInput } from './camInput.js'
-import { stepRate, strideK, runK, speedEase } from './gait.js'
+import { speedEase } from './animation/playerGait.js'
+import { advanceMotion, easeMovement } from './animation/controller.js'
+import { settleHeight } from './physics/ground.js'
 import { ROOM } from './home/state.js'
 import { HOME, HomeLayer, HomeOverlay, setupHome } from './home/index.jsx'
 import { SproutPin, TAP, PIN_PLANET } from './home/pin.jsx'
@@ -1173,7 +1175,7 @@ function stepPlayer(dt) {
   // weight: the travel speed eases in a little slower than it eases out (gait.js speedEase); an action or a panel stops her dead
   P.gs = go === 0 && (actLocked() || (gameBlocksKeys() && G.ui.panel)) ? 0 : speedEase(P.gs || 0, go, dt)
   const mw = Math.abs(go) > 0 ? Math.max(0.35, Math.min(1, Math.abs(go))) : 0
-  P.move += (mw - P.move) * Math.min(1, dt * (mw > P.move ? 6 : 9))
+  easeMovement(P, mw, dt)
   _prevN.copy(P.n)
   const mul = window.__moveMul ? window.__moveMul() : (P.spd || 1) // Stage E: energy, swift and the bicycle (walking itself stays free)
   P.n.addScaledVector(KM ? _strafe.projectOnPlane(P.n).normalize() : P.fwd, P.gs * (P.moveTrolley ? .68 : run ? 1.51 : .88) * mul / R * dt).normalize() // round6: outdoor stroll another ~10% slower (0.975/1.68 -> 0.88/1.51)
@@ -1189,13 +1191,11 @@ function stepPlayer(dt) {
   }
   P.moveTrolley?.(P,_prevN)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()
-  const fl = floorLift(P.n); P.vy -= 7 * dt; P.h += P.vy * dt; if (P.h < fl) { if (fl - P.h < 0.12 || P.vy < 0) { P.h = fl; P.vy = 0 } } // gravity toward planet centre
+  settleHeight(P, floorLift(P.n), dt)
   // step cycle from her real ground speed after collisions (gait.js): pushing into a wall or fence, she stops stepping;
   // a slow push gives shorter, fewer steps. On the bicycle the pedals keep following distance, as before.
   const dist = _prevN.distanceTo(P.n) * R, sg = P.gs < 0 || (KM && _strafe.dot(P.fwd) < -0.3) ? -1 : 1 // backing away from the kite: steps run backwards
-  P.v = (P.v || 0) + (dist / Math.max(dt, 1e-4) - (P.v || 0)) * Math.min(1, dt * 12)
-  if (window.__bike?.RIDE?.mounted) { P.phase += sg * dist * (run ? 10 / 1.51 : 7.4 / .88); P.stepK = 1; P.runK = undefined }
-  else { P.phase += sg * stepRate(P.v) * dt; P.stepK = strideK(P.v); P.runK = runK(P.v) }
+  advanceMotion(P, dist, dt, null, sg, window.__bike?.RIDE?.mounted, run)
 }
 const PM = { tunic: toon('#5f8fc4'), skin: toon('#f8d9bf'), hat: toon('#e9c46a'), band: toon('#d9655b'), cape: toon('#d9655b', { side: THREE.DoubleSide }), boot: toon('#6b4a3a'), eye: toon('#2e2420'), cheek: toon('#f4a3a0'), bag: toon('#b98a5a') }
 const PST = { phase: 0, move: 0, t: 0, turn: 0, dist: 0 }

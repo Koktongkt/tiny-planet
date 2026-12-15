@@ -1,3 +1,4 @@
+import {advanceMotion} from '../../animation/controller.js'
 export const approvedWalk = Object.freeze({ Ren: 'A', Mina: 'B', Sota: 'B', Jiro: 'B', Shizuka: 'B', Ume: 'B' })
 // Studio motion profiles. Step length and lift are fractions of hip-to-ankle length.
 // Pace is steps per second. A uses the midpoint between neutral and individual.
@@ -64,10 +65,7 @@ export function makeWalk(S, profile, scale) {
     // Walker supplies the final distance after navigation and collision response.
     // A step is at most 50 ms. Larger discontinuities are placement corrections.
     advance(st, distance, dt) {
-      const delta = distance < .1 ? distance : 0
-      st.travel = (st.travel ?? 0) + delta
-      const target = Math.min(1, delta / (Math.max(.001, dt) * this.speed * .55))
-      this.sample(st, st.travel, target + (st.move - target) * Math.exp(-16 * dt))
+      advanceMotion(st, distance, dt, this)
     },
     sample(st, travelled, moving) {
       st.phase = tau * travelled / stride + Math.PI/2

@@ -1,20 +1,6 @@
 import {cast} from './cast.js'
-// Frequency in radians per second, damping ratio, response to travel and wind.
-const limit=(x,max)=>Math.max(-max,Math.min(max,x))
-export function spring(rate,damping,max){
-  let x=0,v=0
-  return (target,dt)=>{
-    const steps=Math.ceil(Math.min(dt,.25)*120)
-    if(steps<=0)return x
-    const h=Math.min(dt,.25)/steps
-    for(let i=0;i<steps;i++){
-      v+=h*(rate*rate*(limit(target,max)-x)-2*damping*rate*v)
-      x=limit(x+h*v,max)
-      if(Math.abs(x)===max&&v*x>0)v=0
-    }
-    return x
-  }
-}
+import {boundedSpring as spring} from '../physics/springs.js'
+export {spring}
 export function secondaryMotion(name){
   const [rate,damping,weight,wind]=cast[name].spring
   const pitch=spring(rate,damping,1),roll=spring(rate*.85,damping,1)
