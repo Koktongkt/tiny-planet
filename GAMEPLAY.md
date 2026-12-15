@@ -84,7 +84,8 @@ The Rope Bridge climbs the cliff on the side away from the lake. At the top is a
 - Save v7 adds `hints` (pickup chip reminders).
 - Save v8 follows the world rework: her house moved, so outdoor decor is turned with it and keeps its offset from her door (`src/save/homeMove.js`). Indoor decor, garden plots and dig progress are unchanged.
 - Items respawn at each in-game sunrise (a spot taken on day *d* is back on day *d*+1).
-- **Sleep** in the bed skips to the next morning and advances the day (Day *n* → *n*+1), also after a reload. A nap skips two hours.
+- **Sleep** in the bed skips to the next morning and advances the day (Day *n* → *n*+1), also after a reload. A nap skips two hours. Start from either side or the foot of the bed. She walks to the nearer available side and gets up there. Sleep and naps rumple the quilt. Tap **Tidy bed** or press **T** nearby to smooth it out. You can sleep again without making the bed.
+- At the bed, choose **Rest** (G) to lie down without skipping time. At the armchair choose **Read** (E) or **Sit** (F). Choose **Get up** (E) to end Rest or Sit. Touch players can tap the same options.
 - Old v1 saves (day counter, no clock) resume on their saved day at the default early-afternoon time.
 - With `?t=` or `?phase=` the lighting is pinned and the clock is neither advanced nor saved.
 - To start over, use Bag → Reset save, or open the URL with `?reset`.
