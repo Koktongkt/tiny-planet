@@ -4,8 +4,8 @@ import * as T from 'three'
 import {compose} from '../props/kit.js'
 import {engravedDisc} from '../KeeperAssets.jsx'
 import {Frame} from '../zones.jsx'
-import {MUSEUM_DOOR as door,DIG_SITE_POS} from '../world.js'
-import {front,museumPoint,steps} from './museumSite.js'
+import {MUSEUM_DOOR as door} from '../world.js'
+import {front,museumPoint,steps,fossilBed,fossilLevel} from './museumSite.js'
 
 const stone='#ebd5ae',trim='#9d623d',dark='#75472e',glass='#ffce71'
 function parts(k){
@@ -74,19 +74,6 @@ function hall(k){
   for(const [x,y,z,w] of [[-.595,-.054,.185,.09],[-.464,-.04,.197,.052],[.409,.032,.18,.063],[.62,.049,.21,.052]]){
     k.add(new T.CylinderGeometry(w,w+.009,.068,6),[x,y,z],stones[1],{scale:[1,1,.6],rot:[.06,x,.12]})
   }
-  // Verge planting stays low enough to see the exhibits and steps.
-  for(const [x,y,z,count] of [[-.542,-.041,.113,7],[-.391,-.017,.132,4],[.494,.042,.104,6],[.615,.054,.165,5],[-.813,-.064,.159,4]]){
-    for(let j=0;j<count;j++){
-      const u=x+.024*(j-count/2),v=z+.032*Math.sin(j*4)
-      k.clump([u,y+.007*Math.sin(j),v],6,.07+.029*Math.cos(j*2),{name:'#638546',alt:'#91ad52',phase:j})
-      if(j%3===1){
-        const h=y+.094
-        box(.004,.097,.004,u,h-.047,v,'#628346')
-        for(let a=0;a<5;a++)k.add(new T.IcosahedronGeometry(.01,0),[u+.012*Math.cos(a*1.257),h,v+.012*Math.sin(a*1.257)],x<0?'#fff0bf':'#ffd1a2',{out:false})
-        k.add(new T.IcosahedronGeometry(.009,0),[u,h+.005,v],'#edb34d',{out:false})
-      }
-    }
-  }
   // Paired wave grooves continue across the repaired opening.
   for(const [x,w,z] of [[-.646,.348,.043],[.606,.112,.041]]){
     for(const y of [.476,.507])tube(Array.from({length:14},(_,i)=>{
@@ -153,16 +140,80 @@ function table(k){
     box(.018,.032,.019,x*1.85,.346,0,stone,[0,0,-x*14])
   }
 }
+// The bank falls steeply on the lake side. The cutaway exposes layers of
+// sediment there, while the open side faces the existing dig prompt.
 function trench(k){
   const {box,tube}=parts(k)
-  box(.32,.024,.179,0,.001,0,'#ae7951')
-  for(let i=-2;i<=2;i++)tube(Array.from({length:9},(_,j)=>[i*.043,.013+.048*Math.sin(j*Math.PI/8),.067*Math.cos(j*Math.PI/8)]),.009,stone)
+  const bone='#f7e0b0',amber='#dcbb87',rope='#e8be7f'
+  function pebble(x,y,z,w,h,d,c,angle=0){
+    k.add(new T.DodecahedronGeometry(1),[x,y,z],c,{scale:[w,h,d],rot:[0,angle,0]})
+  }
+  // Each course has its own chipped corners.
+  for(const [i,c] of ['#876046','#ad734c','#c9905a','#9e6845','#ce9964'].entries()){
+    const y=[-.339,-.15,-.088,-.044,-.017][i],h=[.191,.065,.048,.03,.019][i]
+    const a=.39-i*.003,b=.178+i*.002
+    const profile=new T.Shape([[-a+.044,-b],[a-.032,-b+.006],[a,-b+.04],[a,b-.028],[a-.041,b],[-a+.038,b],[-a,b-.033],[-a,-b+.042]].map(v=>new T.Vector2(...v)))
+    k.add(new T.ExtrudeGeometry(profile,{depth:h,bevelEnabled:false}),[0,y,0],c,{rot:[-Math.PI/2,0,0]})
+  }
+  for(let i=0;i<37;i++){
+    const x=.34*Math.sin(3.79*i),z=(i%2?1:-1)*(.137+.017*Math.cos(i*7))
+    const r=.012+.014*(1+Math.sin(i*2.8))
+    pebble(x,.003,z,r,.55*r,.66*r,['#ba8656','#e3bb7c','#986548'][i%3],i)
+  }
+  // A curved chain of vertebrae, paired ribs and flattened paddles.
+  const spine=x=>.016*Math.sin(x*15)-.014
+  for(let i=0;i<24;i++){
+    const x=-.254+i*.024,r=.017-.011*Math.max(0,(i-13)/10)
+    pebble(x,.024,spine(x),.016,r,r*1.18,i%3?bone:amber)
+  }
+  for(let i=0;i<8;i++){
+    const x=-.122+i*.032,z=spine(x),span=.059+.039*Math.sin((i+.35)*Math.PI/8)
+    tube(Array.from({length:11},(_,j)=>{
+      const a=Math.PI*j/10
+      return [x+.015*Math.abs(Math.cos(a)),.004+.049*Math.sin(a),z+span*Math.cos(a)]
+    }),.0085,bone)
+  }
+  for(const sign of [-1,1]){
+    for(const x of [-.151,.134]){
+      const end=x+.047
+      tube([[x,.016,spine(x)],[x-.007,.017,sign*.053],[end,.011,sign*.085]],.009,amber)
+      for(let i=0;i<3;i++)pebble(end+.013*i,.014,sign*(.097-.012*i),.024,.008,.007,bone,-sign*.54)
+    }
+  }
+  pebble(-.279,.028,.002,.055,.036,.049,bone)
+  pebble(-.328,.019,-.003,.04,.021,.026,amber)
+  for(const s of [-1,1])pebble(-.291,.052,.002+s*.024,.016,.009,.012,'#694c38')
+  // Paired survey pegs and a sagging rope. Leave the museum-facing edge open.
+  const posts=[[-.357,.149],[-.357,-.149],[0,-.157],[.357,-.149],[.357,.149]]
+  posts.forEach(([x,z],i)=>{
+    box(.022,.173,.022,x,.045,z,trim)
+    box(.025,.012,.025,x,.103,z,rope)
+    if(i){
+      const [u,v]=posts[i-1]
+      tube([[u,.102,v],[(u+x)/2,.066,(v+z)/2],[x,.102,z]],.0045,rope)
+    }
+  })
+  for(const [x,z] of [[-.208,-.112],[.254,.101]]){
+    box(.005,.087,.005,x,.046,z,dark)
+    box(.043,.025,.005,x+.02,.078,z,'#cd5831')
+  }
+  // Shallow wooden sieve, sorted finds and a brush on the right.
+  box(.176,.016,.151,.49,-.002,0,trim)
+  box(.15,.007,.127,.49,.009,0,'#e4bb82')
+  for(const s of [-1,1]){
+    box(.012,.047,.15,.49+s*.082,.018,0,dark)
+    box(.156,.047,.01,.49,.018,s*.07,trim)
+    box(.022,.137,.022,.49+s*.066,-.075,0,dark)
+  }
+  for(let i=0;i<4;i++)pebble(.44+i*.029,.023,.016*Math.sin(i*5),.016,.012,.014,bone,i)
+  box(.126,.011,.012,.484,.047,.047,trim,[0,.22,0])
+  box(.033,.016,.021,.548,.047,.033,'#f0ce89',[0,.22,0])
 }
 export default function MuseumExterior(){
   const seal=useMemo(engravedDisc,[])
   const groups=useMemo(()=>[weatherStone(compose(hall)),compose(fossil),compose(table),compose(trench)],[])
-  return [door,museumPoint(.89,-.07),museumPoint(-1.006,-.018),DIG_SITE_POS(5)].map((n,i)=>
-    <Frame key={i} n={n} fwd={front}><primitive object={groups[i]}/>
+  return [door,museumPoint(.89,-.07),museumPoint(-1.006,-.018),fossilBed].map((n,i)=>
+    <Frame key={i} n={n} fwd={front} rad={i===3?fossilLevel:undefined}><primitive object={groups[i]}/>
       {i===0 && <>
         <mesh geometry={seal} position={[0,.729,.144]}><meshStandardMaterial vertexColors/></mesh>
         <mesh position={[.443,.388,.025]}><planeGeometry args={[.322,.422]}/><meshBasicMaterial color="#f3e9bf" transparent opacity={.15} depthWrite={false}/></mesh>

@@ -1,4 +1,4 @@
-import {wingBlocks} from './museumSite.js'
+import {wingBlocks,fossilBlocks} from './museumSite.js'
 import {Vector3} from 'three'
 import {R,ZONES,zv,around,height,LAKE_W} from '../world.js'
 import {LAKE_DOCK_B} from './zoneLayout.js'
@@ -20,11 +20,11 @@ export const echo={value:-10}
 const launch=landing.clone().multiplyScalar(waterRadius).addScaledVector(forward,1.15).addScaledVector(side,.94).normalize()
 const candidate=new Vector3(), heading=new Vector3()
 
-const wingClearance=wingBlocks.map(b=>({n:b.n,limit:Math.cos(b.r+.72/waterRadius)}))
+const museumClearance=[...wingBlocks,...fossilBlocks].map(b=>({n:b.n,limit:Math.cos(b.r+.72/waterRadius)}))
 
 export function navigable(n){
-  // The west gallery projects over the shallows. Reserve the full oar span.
-  for(const b of wingClearance)if(n.dot(b.n)>b.limit)return false
+  // The gallery and fossil bank project over the shallows. Reserve the full oar span.
+  for(const b of museumClearance)if(n.dot(b.n)>b.limit)return false
   if(n.dot(lake)<Math.cos(ZONES.lake.r-.064)||n.dot(ruins)>Math.cos(1.65/R))return false
   return Math.abs(n.dot(side))*waterRadius>.90 || n.dot(forward)*waterRadius>1.97
 }

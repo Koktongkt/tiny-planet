@@ -33,3 +33,9 @@ Hoshino's museum reuses the Keeper wave seal and the lake's weathered limestone 
 The exterior loads from `src/world/MuseumExterior.jsx`. Its steps and collision boundaries share `src/world/museumSite.js`. The original Visit prompt, interior, saved donations and dig IDs are unchanged. Use the lake-hall and lake-side review views. Check the three treads, the path in front, and the trench behind the museum when adjusting the footprint.
 
 The west gallery extends over the shallow bank on stepped stone courses. Keep the eastern side open for access to dig site 5. The gallery blockers in `museumSite.js` also set rowing clearance. Use the lake-wing camera to check the side windows and waterline. The shared limestone finish in `keeperPatina.js` follows the Peak steps' dry fringe and deeper moss core. It is applied in local space to the ring and the hall, leaving their silhouettes intact.
+
+## Outdoor excavation
+
+Approach the open edge of the fossil bed from the eastern yard behind the museum. The original site 5 prompt, daily dig limit, loot and journal records remain in use. The exposed skeleton, survey pegs, sieve and brush are scenery. The cutaway faces the lake and shares its collision boundary with the rowing system. Keep the front steps free of planted clumps.
+
+Review the whole shoreline with `?enter&out&t=day&view=zone&z=lake-whole`. The other views are lake-canopy, lake-approach, lake-grove, lake-yard, lake-dig and lake-hall.

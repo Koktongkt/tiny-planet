@@ -110,3 +110,12 @@ test('keeper museum leaves the trench, steps and visit approach open',async()=>{
   }
   assert.equal(museumLift(museumPoint(0,.4)),0)
 })
+
+test('the fossil bed is solid and dig 5 remains reachable from the open edge',async()=>{
+  const {museumPoint,fossilBed,museumBlocks}=await import('../../src/world/museumSite.js')
+  const pos=n=>n.clone().multiplyScalar(R+height(n))
+  const at=museumPoint(.25,-.8)
+  assert.ok(dry(at)&&pos(at).distanceTo(pos(DIG_SITE_POS(5)))<.3)
+  assert.ok(museumBlocks.every(b=>b.n.angleTo(at)>b.r+.054/R))
+  assert.ok(museumBlocks.some(b=>b.n.angleTo(fossilBed)<b.r))
+})

@@ -1342,6 +1342,12 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'lake-relics': {cam:around(rg('lake'),.14,-.55),ch:1.6,look:rg('ruins'),lh:.74},
     'lake-hall': !OLD_WORLD && {cam:museumPoint(.18,2.04),ch:1.67,look:museumPoint(0,-.17),lh:.452},
     'lake-side': !OLD_WORLD && {cam:museumPoint(-1.32,1.95),ch:1.32,look:museumPoint(0,-.23),lh:.51},
+    'lake-dig': !OLD_WORLD && {cam:museumPoint(.81,-1.88),ch:1.22,look:museumPoint(.49,-1.1),lh:.115},
+    'lake-yard': !OLD_WORLD && {cam:museumPoint(2.38,-2.66),ch:2.47,look:museumPoint(.04,-.56),lh:.33},
+    'lake-whole': {cam:around(rg('lake'),.515,-.82),ch:8.5,look:rg('lake').lerp(rg('museum'),.105).normalize(),lh:.22},
+    'lake-canopy': {cam:around(rg('lake'),.075,2.17),ch:13.45,look:rg('lake').lerp(rg('museum'),.083).normalize(),lh:.12},
+    'lake-approach': {cam:around(rg('lake'),.711,.32),ch:4.85,look:rg('lake').lerp(rg('museum'),.41).normalize(),lh:.48},
+    'lake-grove': {cam:around(rg('lake'),.64,1.54),ch:6.38,look:rg('lake').lerp(rg('museum'),.10).normalize(),lh:.3},
     'lake-wing': !OLD_WORLD && {cam:museumPoint(-2.68,.89),ch:1.42,look:museumPoint(-.22,-.525),lh:.393},
     'lake-museum': { cam: around(rg('lake'), 0.2, 3.6), ch: 2.4, look: rg('museum'), lh: 0.3 }, // across the lake to the museum shore
   } }
