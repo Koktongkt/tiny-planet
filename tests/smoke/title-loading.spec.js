@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { rainDayOfBlock, rainWindow } from '../../src/systems/weather.js'
 
 // Hold the world entry back to inspect the actual title during a slow download.
-test('rain stays simple and the loading garden waits for the first world frame', async ({ page }) => {
+test('rain stays simple and the garden requests its scene before the first world frame', async ({ page }) => {
   const day = rainDayOfBlock(0)
   const [start, end] = rainWindow(day)
   const phase = (day + (start + end) / 48) * 2 * Math.PI - Math.PI / 2
@@ -17,8 +17,8 @@ test('rain stays simple and the loading garden waits for the first world frame',
     await expect(rain).toHaveAttribute('height', String(height * 2))
     await expect(rain).toHaveCSS('animation-name', 'titleRain')
   }
-  await expect(page.locator('#garden')).not.toHaveAttribute('src', /.+/)
-  await page.evaluate(() => window.__loader.stage('frame', 1))
+  await expect(page.locator('#tt h1 i')).toHaveText('ı')
+  await expect(page.locator('#poster')).toBeVisible()
   await expect(page.locator('#garden')).toHaveAttribute('src', './garden.html?nosave')
   await expect(page.locator('#go')).toBeDisabled()
   await page.emulateMedia({ reducedMotion: 'reduce' })

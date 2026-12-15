@@ -6,12 +6,18 @@ test('the garden distinguishes the traveller and Pip across phone rotation', asy
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.route(/\/(?:assets\/index-[\w-]+\.js|src\/main\.jsx)$/, route => route.fulfill({ contentType: 'text/javascript', body: '' }))
   await page.goto('?nosave&t=day')
-  await page.evaluate(() => {
-    window.__loader.stage('frame', 1)
-    window.__loader.stage('ready', 1)
-  })
+  // Keep gameplay loading while exercising the live scene.
   await expect(page.locator('#ld.live')).toBeVisible()
   const garden = page.frameLocator('#garden').locator('canvas')
+  await expect(page.locator('#go')).toBeDisabled()
+  await expect(page.locator('#wait')).toBeVisible()
+  await page.touchscreen.tap(179, 191)
+  await expect(garden).toHaveAttribute('data-reaction', 'wave')
+  await page.touchscreen.tap(203, 221)
+  await expect(garden).toHaveAttribute('data-reaction', 'dream')
+  await expect(page.locator('#go')).toBeDisabled()
+  await page.evaluate(() => window.__loader.stage('ready', 1))
+  await expect(garden).toHaveAttribute('data-reaction', 'dream')
   const tap = async (x, y, expected) => {
     await garden.evaluate(canvas => delete canvas.dataset.reaction)
     await page.touchscreen.tap(x, y)

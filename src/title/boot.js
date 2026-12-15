@@ -335,18 +335,17 @@ function stage(k, value) {
   if (k.startsWith('villager-') && value >= 1) mounted.add(k);
   if (!Object.prototype.hasOwnProperty.call(W, k) && !k.startsWith('villager-')) return;
   S[k] = Math.max(S[k] || 0, value);
-  // Let the world finish its shader warmup before starting another GL context.
-  if (!auto && (k === 'frame' || k === 'ready') && value >= 1 && !frame.hasAttribute('src')) {
-    frame.src = './garden.html?nosave';
-  }
   const ready = k === 'ready' && value >= 1;
   const percent = ready ? 100 : Math.min(99, Math.floor(O.reduce((n, key) => n + W[key] * (S[key] || 0), 0)) + Math.min(9, Math.floor(mounted.size * 9 / 24)));
+  const message = ready ? 'Ready' : S.frame && mounted.size ? 'Gathering villagers' :
+    L[O.find(key => !(S[key] >= 1))] || 'Getting ready';
+  const status = ld.querySelector('#status');
+  if (status.textContent !== message) status.textContent = message;
+  if (host.p === percent / 100 && !ready) return;
   host.p = percent / 100;
   ld.querySelector('#fill').style.width = percent + '%';
   ld.querySelector('.track').setAttribute('aria-valuenow', percent);
   ld.querySelector('#percent').textContent = percent + '%';
-  ld.querySelector('#status').textContent = ready ? 'Ready' : L[O.find(key => !(S[key] >= 1))] || 'Getting ready';
-  if (!ready && S.frame && mounted.size) ld.querySelector('#status').textContent = 'Gathering villagers';
   if (!ready) return;
   done = true;
   observerBytes?.disconnect();
@@ -355,12 +354,11 @@ function stage(k, value) {
   ld.querySelector('#wait').hidden = true;
   ld.classList.remove('loading');
   slot.classList.add('pop');
-  if (scene) show();
+  if (scene) pauseCoveredGame();
   if (auto) enter();
 }
-function show() {
-  scene.start();
-  ld.classList.add('live');
+// Pausing before ready would prevent the world from finishing its first frame.
+function pauseCoveredGame() {
   dispatchEvent(new Event('tp:title-live'));
 }
 function enter() {
@@ -407,10 +405,13 @@ const host = window.__loader = {
   driftClouds,
   fx: ld.querySelector('#fx'),
   key,
+  get loading() { return !done; },
   connect(api) {
     if (leaving) return;
     scene = api;
-    if (done) show();
+    scene.start();
+    ld.classList.add('live');
+    if (done) pauseCoveredGame();
   },
   fallback() {
     if (leaving) return;
@@ -422,3 +423,5 @@ const host = window.__loader = {
 stage('js', 0);
 addEventListener('keydown', key, true);
 button.addEventListener('click', enter);
+// Load in parallel. The still island covers first paint and WebGL failures.
+if (!auto) frame.src = './garden.html?nosave';
