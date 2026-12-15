@@ -215,7 +215,9 @@ export function animateTitle({
       index++;
     }
   }
+  let interactionUntil = 0;
   function react(hit) {
+    interactionUntil = performance.now() + duration[hit.k] * 1000;
     if (hit.flower) tap = hit.flower;
     ({
       side,
@@ -398,7 +400,7 @@ export function animateTitle({
   // back off further during idle periods, but respond promptly to interactions.
   let nextIdleFrame = 0;
   function tick(now) {
-    const idleLoading = host.loading && !reduced && !(time - since < duration[ev]);
+    const idleLoading = host.loading && !reduced && now >= interactionUntil;
     if (idleLoading && now < nextIdleFrame) {
       requestAnimationFrame(tick);
       return;
@@ -415,7 +417,10 @@ export function animateTitle({
     render(dt);
     if (idleLoading) {
       const cost = performance.now() - before;
-      nextIdleFrame = now + (host.worker ? min(150, cost * 1.3) : max(64, min(500, cost * 4)));
+      // Worker and world still share a GPU. When drawing takes longer than
+      // a frame, let the GPU drain before submitting another idle frame.
+      const delay = host.worker && cost < 32 ? cost * 1.3 : max(64, min(500, cost * 4));
+      nextIdleFrame = performance.now() + delay;
     }
     if (!reduced || play >= 0 || time - since < duration[ev]) requestAnimationFrame(tick);else last = 0;
   }

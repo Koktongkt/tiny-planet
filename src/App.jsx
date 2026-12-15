@@ -1750,10 +1750,13 @@ function Boot({ onLive, player = true }) {
     //    paint between them: program link + uniform lookup + buffer/VAO upload + the driver's first draw all happen
     //    here instead of in one multi-second first frame
     const all = []; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine) && o.material) all.push(o) })
+    // Each warm() walks the entire scene. Once programs are precompiled,
+    // group more uploads into each traversal, with short yields for input.
     const sliceMs = window.__loader?.interactive ? (TOUCH ? 8 : 12) : 30
+    const batchSize = parallel ? 40 : 8
     for (let i = 0; i < all.length && !dead;) {
       const t0 = performance.now(), batch = []
-      do { batch.push(all[i++]); if (batch.length >= 8) { warm(batch.splice(0)) } } while (i < all.length && performance.now() - t0 < sliceMs)
+      do { batch.push(all[i++]); if (batch.length >= batchSize) { warm(batch.splice(0)) } } while (i < all.length && performance.now() - t0 < sliceMs)
       if (batch.length) warm(batch)
       bootStage('shaders', i / all.length); await nextPaint()
     }
