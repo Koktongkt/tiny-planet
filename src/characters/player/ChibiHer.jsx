@@ -3,6 +3,8 @@
 // canvas atlas, 1 draw) and sculpted hair clumps merged to one cel mesh + one ink hull (2 draws).
 // Lazy chunk: nothing here ships in the startup bundle. Head frame used below: the head group in Character
 // (origin = head centre, scale 1.17 * head), where the head ellipsoid has radii HR.
+import { G, subscribe } from '../../game/store.js'
+import { outfits } from '../../home/personal.js'
 import * as THREE from 'three'
 import React, { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
@@ -384,19 +386,28 @@ const player = !fit ? CHIBI : {
     bag:[-.026,-.024,.047,1.36]},
 }
 const RIDE_S = 0.8
+const currentOutfit = () => G.s.personal.outfit
 export function ChibiHer({ st }) {
+  const id = React.useSyncExternalStore(subscribe, currentOutfit)
+  const dressed = useMemo(() => {
+    if (!fit || id === 'denim') return player
+    const { scarf, top, bottom, cuffs } = outfits[id]
+    return { ...player, scarf, outfit: { ...player.outfit, top, bottom, cuffs } }
+  }, [id])
   const g = useRef()
   const ink=useMemo(()=>({value:new THREE.Vector3(lineSteps[approvedInk.strength],Number(approvedInk.adaptive),640)}),[])
   useLayoutEffect(()=>{
     if(!fit) return
     const restore=applySurface(g.current,1,player.body.H,ink)
     g.current.traverse(node=>{
+      // A palette change rebuilds the skinned meshes between room layer refreshes.
+      node.layers.mask |= g.current.layers.mask
       if(node.geometry===HAIR_INK_GEO && node.material?.uniforms?.uT) node.material.uniforms.uOff=hairInk.uniforms.uOff
     })
     return restore
-  },[ink])
+  },[ink,dressed])
   useFrame(state=>{ink.value.z=state.size.height},-1)
   useFrame((_, dt) => { const o = g.current; if (!o) return; const k = st.act === 'ride_bike' ? RIDE_S : 1, s = o.scale.x
     if (Math.abs(k - s) > 1e-4) o.scale.setScalar(s + (k - s) * Math.min(1, Math.min(dt, 0.05) * 8)) })
-  return <group ref={g}><Character cfg={player} st={st} res={80} /><FishWorld /></group>
+  return <group ref={g}><Character cfg={dressed} st={st} res={80} /><FishWorld /></group>
 }
