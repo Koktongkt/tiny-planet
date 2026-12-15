@@ -109,8 +109,14 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
         float view=1.-clamp(dot(normalize(cameraPosition-vWorld),normalize(vWorld)),0.,1.);
         float cloud=.5+.5*sin(vP.x*2.+sin(vP.y*4.)+.2*wave.x+uTime*.08);
         c=mix(c,vec3(.40,.66,.79),(.08+.48*view*view)*cloud);
-        float sparkle = sin(vP.y*74.+1.6*wave.y+uTime*.8+sin(vP.x*7.));
-        c+=vec3(.11,.15,.14)*smoothstep(.94,1.,sparkle)*smoothstep(.64,1.,cloud);
+        // Sparse, short glints scattered within independently phased patches.
+        vec2 patchUV=vP*vec2(2.6,6.4);
+        vec2 patchId=floor(patchUV);
+        float phase=h(patchId+17.);
+        vec2 offset=fract(patchUV)-.5+.34*(vec2(phase,h(patchId))-.5);
+        offset.y+=.035*wave.y+.045*sin(uTime*1.3+phase*41.);
+        float shine=1.-smoothstep(.0,1.,length(offset*vec2(4.2,16.)));
+        c+=vec3(.18,.23,.23)*shine*smoothstep(.56,.98,sin(uTime*1.7+phase*83.));
         // The submerged causeway points east from the seal. Light follows its joints at night.
         vec2 trail=vP-uRelic+.009*wave;
         vec2 tile=vec2(fract(trail.x/.28)-.5,trail.y/.36);
