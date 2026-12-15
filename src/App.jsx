@@ -1299,6 +1299,7 @@ function Traveller() {
     const ride = window.__scRide
     if (ride?.riding) PST.seatSurface = ride.seatTop - ride.seat
     PST.air = HOME.inside || HOME.alt ? 0 : Math.max(0, P.h - floorLift(P.n)) // lets her contact shadow stay on the ground mid-jump
+    PST.furniture = HOME.inside ? HOME.pose : null
     if(P.rowing){ PST.air=0; PST.seatSurface=.045 }
     PST.cartGrips=P.rowing?.grips ?? (P.moveTrolley ? P.cartGrips : null)
     tickAct(PST)

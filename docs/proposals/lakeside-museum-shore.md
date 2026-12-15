@@ -68,3 +68,9 @@ The approved duck pair crosses with two narrow wakes for 32 seconds per 197 seco
 The central ring uses Keeper’s Peak mist and warm ascending motes. Only the lake uses the `overWater` variant in `src/KeeperCourt.jsx`. The outer haze follows the water surface and the lights rise through the opening. These follow daylight independently of fireflies. Sunset warms the water and shore fragments. On selected clear nights the submerged steps glow in sequence. The player’s seal pulse takes priority, with a delayed west-bank response on selected days.
 
 Review the ring with `?enter&out&nosave&view=zone&z=lake-stone&phase=1.57&weather=clear` and the shore with `?enter&out&nosave&view=zone&z=lake-survey&phase=-.91&weather=clear`. Run the footprint audit and `node --test tests/unit/lake-field.test.mjs tests/unit/lake-visits.test.mjs`.
+
+## Final outdoor integration
+
+The cottage supplies the player’s furniture pose indoors. The skiff supplies the seat height and two oar targets while rowing. The trolley keeps its own hand targets. Pip’s dock rest is limited to outdoor follow states. The lake uses the current main branch’s save schema and introduces no migration.
+
+Run the mobile launch and return check with `npm run test:smoke -- --project=mobile --grep 'launch from the pier'`. The test taps both boat buttons and uses the shared movement input between them. Check all dig prompts, the existing museum donation flow and the relic journal with `npm run test:smoke -- --project=desktop --grep 'ruins: dig'`. Phase 5 interior design remains deferred.

@@ -3,6 +3,8 @@
 // canvas atlas, 1 draw) and sculpted hair clumps merged to one cel mesh + one ink hull (2 draws).
 // Lazy chunk: nothing here ships in the startup bundle. Head frame used below: the head group in Character
 // (origin = head centre, scale 1.17 * head), where the head ellipsoid has radii HR.
+import { G, subscribe } from '../../game/store.js'
+import { outfits } from '../../home/personal.js'
 import * as THREE from 'three'
 import React, { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
@@ -192,6 +194,16 @@ function ChibiFace({ st, lod }) {
     let cell = CELL[mood] ?? 0, gx = L ? L.gx : 0, gy = L ? L.gy : 0, squint = L ? L.squint : 0, blush = L ? 1 + 0.32 * L.blush * (0.75 + 0.25 * Math.sin(clock.elapsedTime * 2.6)) : 1
     open = Math.min(open, 1) * o.mo
     let lashT = mood === 'sleepy' ? 1 : 0, bigT = mood === 'excited' ? 1.05 : 1
+    const action = st.furniture
+    if (action?.closed) {
+      open *= 1 - action.closed
+      lashT = action.closed
+      if (action.closed > .5) cell = CELL.sleepy
+    }
+    if (action?.book) {
+      gx = .15 * Math.sin(action.time * 3.1)
+      gy = -.18
+    }
     if (forced && FACES.includes(forced)) { cell = CELL[forced]; gx = gy = squint = 0; blush = 1; open = forced === 'blink' || forced === 'sleepy' ? 0 : 1; lashT = forced === 'sleepy' ? 1 : 0; bigT = forced === 'excited' ? 1.05 : 1
       o.A = o.B = cell; o.mix = 1; o.lash = lashT; o.big = bigT }
     if (cell !== o.B) { if (o.mix >= 0.5) o.A = o.B; o.B = cell; o.mix = 0 }
@@ -359,7 +371,10 @@ export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: 
     if (fit && st.act === "wave") B.upR.rotation.z -= .74 * (st.actW ?? 1)
     L.F = fishPhase(st); fishPose(L.F, B, st, dt, t, L); waterPose(waterPhase(st), B, st, dt, t, L)
     if (P) { P.ms += performance.now() - t0; P.n++ } }, // window.__herProf = { ms: 0, n: 0 }: CPU time of the life layer (perf runs)
-  post: (R_, st, dt, t) => { if (!LIFE_OFF) lifePost(st.life, R_, st, dt, t); const L = st.life; if (L && L.B) { fishPost(fishKit(), L.B, L.F, L, t, dt, L.B.root.parent); waterPost(waterKit(), L.B, L, dt, L.B.root.parent); teaCupPost(teaCup(), L.B, st, L.B.root.parent); meadowToolsPost(meadowKit(), L.B, st, L, L.B.root.parent); dustPost(L, dt) } }, // ?still in the studio: no life layer (matched before/after stills); add &life to keep it
+  post: (R_, st, dt, t) => {
+    // Once the quilt reaches the satchel, keep its brass hardware under the fabric.
+    if (R_.bag) R_.bag.visible = !(st.furniture?.tuck > .55)
+    if (!LIFE_OFF) lifePost(st.life, R_, st, dt, t); const L = st.life; if (L && L.B) { fishPost(fishKit(), L.B, L.F, L, t, dt, L.B.root.parent); waterPost(waterKit(), L.B, L, dt, L.B.root.parent); teaCupPost(teaCup(), L.B, st, L.B.root.parent); meadowToolsPost(meadowKit(), L.B, st, L, L.B.root.parent); dustPost(L, dt) } }, // ?still in the studio: no life layer (matched before/after stills); add &life to keep it
     act: herAct, HandR, Face: ChibiFace, Hair: ChibiHair, sleeveGeo: SLEEVE_GEO, cuffGeo: CUFF_GEO, tailGeo: TAIL_GEO, tails: [-0.3, 0.24], tailX: 0.3, knot: [0, -0.023, 0.014, 1.6], ring: [1.22, 1.2, 1.2], bag: [-0.02, -0.024, 0.043, 1.3], strap: [0.82, 0.1, -0.02, 0.6, 0, 0.012, 2.4], strapC: '#8a4e2c', Bag: ChibiSatchel } }
 // on the bike the big chibi head would dwarf the frame: she eases down to RIDE_S while riding (the ride pose works in her
 // local space, so the seat, the pedal IK and the bars still line up at any scale)
@@ -371,19 +386,28 @@ const player = !fit ? CHIBI : {
     bag:[-.026,-.024,.047,1.36]},
 }
 const RIDE_S = 0.8
+const currentOutfit = () => G.s.personal.outfit
 export function ChibiHer({ st }) {
+  const id = React.useSyncExternalStore(subscribe, currentOutfit)
+  const dressed = useMemo(() => {
+    if (!fit || id === 'denim') return player
+    const { scarf, top, bottom, cuffs } = outfits[id]
+    return { ...player, scarf, outfit: { ...player.outfit, top, bottom, cuffs } }
+  }, [id])
   const g = useRef()
   const ink=useMemo(()=>({value:new THREE.Vector3(lineSteps[approvedInk.strength],Number(approvedInk.adaptive),640)}),[])
   useLayoutEffect(()=>{
     if(!fit) return
     const restore=applySurface(g.current,1,player.body.H,ink)
     g.current.traverse(node=>{
+      // A palette change rebuilds the skinned meshes between room layer refreshes.
+      node.layers.mask |= g.current.layers.mask
       if(node.geometry===HAIR_INK_GEO && node.material?.uniforms?.uT) node.material.uniforms.uOff=hairInk.uniforms.uOff
     })
     return restore
-  },[ink])
+  },[ink,dressed])
   useFrame(state=>{ink.value.z=state.size.height},-1)
   useFrame((_, dt) => { const o = g.current; if (!o) return; const k = st.act === 'ride_bike' ? RIDE_S : 1, s = o.scale.x
     if (Math.abs(k - s) > 1e-4) o.scale.setScalar(s + (k - s) * Math.min(1, Math.min(dt, 0.05) * 8)) })
-  return <group ref={g}><Character cfg={player} st={st} res={80} /><FishWorld /></group>
+  return <group ref={g}><Character cfg={dressed} st={st} res={80} /><FishWorld /></group>
 }

@@ -29,7 +29,7 @@ const spr0 = () => ({ x: 0, v: 0 })
 function Part({ geo = GEO.sph, mat, out = OUT.pet, pos, scl, rot, children, gref }) {
   return <group ref={gref} position={pos} rotation={rot}><group scale={scl}><mesh geometry={geo} material={mat} />{out && <mesh geometry={geo} material={out} />}</group>{children}</group>
 }
-export function Quadruped({ cfg, st }) {
+export function Quadruped({ cfg, st, headAccessory }) {
   const c = cfg, [bw, bh, bl] = c.body, hr = c.head, M = useMemo(() => Object.fromEntries(Object.entries(c.col).map(([k, v]) => [k, FURRY.has(k) ? fur(v) : cel(v)])), [c])
   const r = useRef({}), set = (k) => (el) => { r.current[k] = el }
   const legs = useMemo(() => [['FL', 1, 1, 0], ['FR', -1, 1, Math.PI], ['RL', 1, -1, Math.PI], ['RR', -1, -1, 0]], [])
@@ -127,6 +127,7 @@ export function Quadruped({ cfg, st }) {
         ? <group position={[0, bh * (c.tail.up ?? 0.62), -bl * (c.tail.back ?? 0.78)]}><group ref={set('curl')}><ShibaTail c={c} M={M} /></group></group>
         : <group position={[0, bh * (c.tail.up ?? 0.25), -bl * (c.tail.back ?? 0.95)]}>{tailChain(0)}{c.tail.tube && <CatTail c={c} R={r} />}</group>}
       <group position={[0, bh * (c.headUp ?? 0.42), bl * (c.headFwd ?? 0.88)]}><group ref={set('head')}>
+        {headAccessory}
         {species === 'dog' ? <ShibaHead c={c} M={M} set={set} /> : <CatHead c={c} M={M} set={set} />}
       </group></group>
     </group>

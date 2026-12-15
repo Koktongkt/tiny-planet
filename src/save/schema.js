@@ -1,9 +1,10 @@
 // Save schema + ordered migrations. Pure (no DOM), so node unit tests can import it.
 import { MILESTONES } from '../systems/friendship.js'
 import { moveDecor } from './homeMove.js'
+import { personal } from '../home/personal.js'
 // Every save carries an explicit `v`. A save without `v` is a v1 save (the original Gather & Craft format).
 // To change the format: bump SAVE_VERSION, add one step to MIGRATIONS (from = old version), and extend fresh().
-export const SAVE_VERSION = 8
+export const SAVE_VERSION = 9
 export const TAU = Math.PI * 2
 // clock phase (rot.a) the game starts at: 0 = noon, so 0.4 is early afternoon
 import { START_PHASE } from '../time/presets.js'
@@ -22,7 +23,7 @@ const C4 = (day = 0) => ({ fish: {}, journal: { forage: {}, relics: {} }, museum
 const E5 = () => ({ energy: 100 })
 // v6 (Stage F): settings.autoCook. Perfect dishes are bag ids (`soup_perfect`), not a separate field.
 // v7 (in-world prompts): hints, per item { n: pickups, day: last pickup day } for the pickup chip reminders.
-export const fresh = () => ({ v: SAVE_VERSION, inv: {}, seen: {}, tools: {}, placed: [], unlocked: {}, taken: {}, day: 0, chest: false, crafted: 0, clock: { a: START_PHASE }, ...B3(), ...C4(), ...E5(), hints: {} })
+export const fresh = () => ({ v: SAVE_VERSION, personal: personal(), inv: {}, seen: {}, tools: {}, placed: [], unlocked: {}, taken: {}, day: 0, chest: false, crafted: 0, clock: { a: START_PHASE }, ...B3(), ...C4(), ...E5(), hints: {} })
 
 // each step takes a save of version `from` and returns one of version `from + 1`
 export const MIGRATIONS = [
@@ -47,6 +48,7 @@ export const MIGRATIONS = [
   // v8: the world rework moved her house; outdoor decor keeps its place around it. Garden plots are indexed and dig
   // sites keep their indices, so neither changes.
   { from: 7, up: (s) => ({ ...s, placed: moveDecor(s.placed) }) },
+  { from: 8, up: s => ({ ...s, personal: personal() }) },
 ]
 
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
@@ -64,6 +66,7 @@ export function migrate(raw) {
 // fill missing / wrong-typed fields from defaults (keeps unknown extra fields, e.g. Studio's `watered`)
 export function normalize(s) {
   const d = fresh(), o = { ...d, ...s }
+  o.personal = personal(s.personal)
   for (const k of ['inv', 'seen', 'tools', 'unlocked', 'taken']) if (!isObj(o[k])) o[k] = {}
   if (!Array.isArray(o.placed)) o.placed = []
   if (!Number.isFinite(o.day) || o.day < 0) o.day = 0

@@ -19,6 +19,7 @@ import { yardGate } from './yard.js'
 import { gateHasBody } from './fenceWorld.js'
 import { PLAYER_RADIUS, DOG_RADIUS } from './fence.js'
 import { W, Box, Shell, Floor, Backdrop, Windows, Sunbeam, WindowLight, DoorWay, Smoke, Alcove, BathWalls, LAMP, LAYOUT } from './interior.jsx'
+import { Bedding } from './Bedding.jsx'
 import { Prop } from '../props/Prop.jsx'
 import { PAD, CAM, onTap } from '../touch.jsx'
 import { SproutPin, PIN_ROOM } from './pin.jsx'
@@ -33,6 +34,7 @@ const PETCAM = q.get('petcam') // debug: close camera on the cat (?petcam=1, or 
 
 const UP = new THREE.Vector3(0, 1, 0), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3()
 const LAYER = 5
+const tryingOn = () => G.ui.panel === 'cottage' && G.ui.furniture === 'outfits'
 export { W, Box }
 
 // ---------- transitions ----------
@@ -77,16 +79,24 @@ HOME.exit = async () => {
 const WALK_R = 0.09 // her body radius for collisions (resolve below)
 const BOUNDS = { x0: -ROOM.A, x1: ROOM.A, z0: -ROOM.B, z1: ROOM.B, cell: 0.05 }
 const WK = { left: 0, stuck: 0, replans: 0, goal: null } // left: distance to go at the last check; stuck: s without progress
-function clearWalk() { const hp = HOME.hp; hp.target = null; hp.path = null; HOME.tapGoal = null; WK.goal = null }
-function walkTo(gx, gz) {
+function clearWalk(arrived = false) {
+  if (WK.action) {
+    WK.action.status = arrived ? 'arrived' : 'cancelled'
+    WK.action = null
+  }
+  const hp = HOME.hp; hp.target = null; hp.path = null; HOME.tapGoal = null; WK.goal = null
+}
+function walkTo(gx, gz, action = null) {
   const hp = HOME.hp, plan = planWalk(hp.x, hp.z, gx, gz, { free: (x, z) => freeAt(x, z, WALK_R - 0.005), clear: (ax, az, bx, bz) => clearFloorLine(ax, az, bx, bz, WALK_R - 0.01), bounds: BOUNDS })
-  if (!plan) { clearWalk(); return false }
+  if (WK.action && WK.action !== action) clearWalk()
+  if (!plan || (action && plan.snapped)) { clearWalk(); return false }
+  WK.action = action
   hp.path = plan.points.map(([x, z]) => ({ x, z })); hp.target = hp.path[0]
   const [ex, ez] = plan.points[plan.points.length - 1]; WK.goal = { x: ex, z: ez }; WK.left = Infinity; WK.stuck = 0
-  HOME.tapGoal = { x: ex, z: ez, snapped: plan.snapped } // a new object each tap: the sprout drops in again
+  HOME.tapGoal = action ? null : { x: ex, z: ez, snapped: plan.snapped } // a new object each tap: the sprout drops in again
   return true
 }
-HOME.walkTo = (x, z) => { WK.replans = 0; return walkTo(x, z) } // debug + tests
+HOME.walkTo = (x, z, action) => { WK.replans = 0; return walkTo(x, z, action) }
 // ---------- her movement inside: camera-relative (keyboard and stick), like outdoors; the drag orbits the camera ----------
 HOME.inYaw = 0
 HOME.stepInside = (dt, KEYS, P, obj) => {
@@ -98,7 +108,7 @@ HOME.stepInside = (dt, KEYS, P, obj) => {
   if (mi.mag > 0 && !HOME.busy && !actLocked()) { const t = turnStep(hp.yaw, screenYaw(HOME.camYaw, mi.x, mi.y), dt, 10); hp.yaw = t.yaw; f = mi.mag * walkFactor(t.gap); turn = 1 }
   if (hp.target) { // a tapped walk: head for the next corner of the route, ease off only on the last leg
     const last = !hp.path || hp.path.length <= 1, dx = hp.target.x - hp.x, dz = hp.target.z - hp.z, d = Math.hypot(dx, dz)
-    if (d < (last ? 0.05 : 0.1)) { if (last) clearWalk(); else { hp.path.shift(); hp.target = hp.path[0] } }
+    if (d < (last ? 0.05 : 0.1)) { if (last) clearWalk(true); else { hp.path.shift(); hp.target = hp.path[0] } }
     if (hp.target) { let dd = Math.atan2(hp.target.x - hp.x, hp.target.z - hp.z) - hp.yaw; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); hp.yaw += dd * Math.min(1, dt * 10); f = Math.abs(dd) < 1.2 ? 1 : 0.2 }
   }
   if (HOME.busy || (G.ui.panel) || actLocked()) f = turn = 0
@@ -113,10 +123,16 @@ HOME.stepInside = (dt, KEYS, P, obj) => {
   // stuck on a tapped walk (the cat, a moved prop, a corner the grid missed): no progress for 0.7 s -> plan again from
   // here, once; still stuck -> stop and let the sprout go, rather than push into it
   if (hp.target && WK.goal && !HOME.busy && !G.ui.panel && !actLocked()) { const left = Math.hypot(WK.goal.x - hp.x, WK.goal.z - hp.z)
-    if (left < WK.left - 0.03) { WK.left = left; WK.stuck = 0 } else if ((WK.stuck += dt) > 0.7) { if (WK.replans++ < 1) walkTo(WK.goal.x, WK.goal.z); else clearWalk() } }
+    if (left < WK.left - 0.03) { WK.left = left; WK.stuck = 0 } else if ((WK.stuck += dt) > 0.7) { if (WK.replans++ < 1) walkTo(WK.goal.x, WK.goal.z, WK.action); else clearWalk() } }
+  if (tryingOn()) {
+    const turn = -1.02 - hp.yaw
+    hp.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-9 * dt))
+  }
   obj.position.set(hp.x * ROOM.S, ROOM.y, hp.z * ROOM.S); obj.quaternion.setFromAxisAngle(UP, hp.yaw)
-  const ps = HOME.pose; if (ps && ps.k > 0.001) { // round7: home activities place her (bed / tub / chair), eased by ps.k
-    _a.set(ps.x * ROOM.S, ROOM.y + ps.y * ROOM.S, ps.z * ROOM.S); obj.position.lerp(_a, ps.k); _q.setFromAxisAngle(UP, ps.yaw); if (ps.tilt) _q.multiply(_q2.setFromAxisAngle(_X, ps.tilt)); obj.quaternion.slerp(_q, ps.k) }
+  const ps = HOME.pose
+  ps?.sample?.(ps, performance.now() / 1000)
+  if (ps && (ps.k > 0.001 || ps.height > 0)) { // round7: home activities place her (bed / tub / chair), eased by ps.k
+    _a.set(ps.x * ROOM.S, ROOM.y + ps.y * ROOM.S, ps.z * ROOM.S); obj.position.lerp(_a, ps.k); if (ps.height != null) obj.position.y = ROOM.y + ps.height * ROOM.S; _q.setFromAxisAngle(UP, ps.yaw); if (ps.tilt) _q.multiply(_q2.setFromAxisAngle(_X, ps.tilt)); obj.quaternion.slerp(_q, ps.k) }
 }
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _X = new THREE.Vector3(1, 0, 0)
 // interior camera: high above the cut-away front rim looking down into the room (there is no ceiling, so it can never
@@ -141,10 +157,17 @@ HOME.camera = (camera, g, dt) => {
   _look.set(Math.max(-1.2, Math.min(1.2, fx)) * 0.8, 0.14 + CAT.y * w * 0.5, Math.max(-1.0, Math.min(1.3, fz)) * 0.85 - 0.04)
   _look.lerp(_b.set(0, 0.12, -0.1), wide)
   { const a = HOME.inYaw || 0, hd = Math.cos(el) * D; _goal.set(_look.x * 0.7 * (1 - wide) + Math.sin(a) * hd, _look.y + Math.sin(el) * D, _look.z + Math.cos(a) * hd) } // orbit round the front (±0.7 rad)
+  if (tryingOn()) {
+    // Leave room for the swatches on the left, or below her on a phone.
+    const sheet = window.innerWidth <= 780
+    const offset = sheet ? 0 : Math.min(.31, camera.aspect * .145)
+    _goal.set(hp.x - .82, .54, hp.z + .35 - offset)
+    _look.set(hp.x, sheet ? .10 : .215, hp.z - offset)
+  }
   if (WIDE) { _look.set(0, 0.12, -0.15); _goal.set(0, 2.75, 4.45) }
   if (FREECAM) { _goal.set(FREECAM[0], FREECAM[1], FREECAM[2]); _look.set(FREECAM[3], FREECAM[4], FREECAM[5]) }
   if (PETCAM) { const a = window.__camA ?? (+PETCAM || 0.5), dd = window.__camD ?? 0.55; _goal.set(CAT.x + Math.sin(a) * dd, CAT.y + (window.__camH ?? 0.32 * dd / 0.55 * 0.8 + 0.06), CAT.z + Math.cos(a) * dd); _look.set(CAT.x, CAT.y + 0.07, CAT.z) }
-  const ps = HOME.pose; if (ps && !PETCAM && !WIDE && !FREECAM && ps.cam !== false) { const pk = Math.min(1, ps.k) // activities frame the bed / tub / desk ...
+  const ps = HOME.pose; if (ps && !PETCAM && !WIDE && !FREECAM && ps.cam !== false) { const pk = ps.camera ?? Math.min(1, ps.k) // activities frame the bed / tub / desk ...
     if (ps.cam && ps.cam.p) { _goal.lerp(_a.fromArray(ps.cam.p), pk); _look.lerp(_b.fromArray(ps.cam.l), pk) }
     else { _b.set(ps.x * 0.85, 0.16 + (ps.y || 0), ps.z - 0.04); _look.lerp(_b, pk); _goal.lerp(_a.set(_b.x * 0.8, _b.y + 1.25, _b.z + 1.1), pk) } }
   const k = snapFrames > 0 ? 1 : cameraEase(dt, 2.0, zoomActive(CAM.zoomAt, performance.now())); snapFrames = Math.max(0, snapFrames - 1) // polish: softer interior cam
@@ -161,15 +184,15 @@ const glowTex = () => canvasTex(128, 128, (x, w, h) => { const g = x.createRadia
 function NightGlow() {
   // part C: the desk and bedside patches follow her lamp switches (HOME.lampK, eased 0..1), the stove patch the log flare (HOME.fire)
   const [lamp, stove, desk, night] = useMemo(() => { const t = glowTex(); const mk = (c) => new THREE.MeshBasicMaterial({ map: t, color: c, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }); return [mk('#ffb860'), mk('#ff8a3a'), mk('#ffb860'), mk('#ffb860')] }, [])
-  useFrame(() => { const t = performance.now() / 1000, k = HOME.inside ? Math.min(1, 0.22 + T.night + 0.4 * T.dusk) : 0, lk = HOME.lampK || { desk: 1, night: 1 }, fl = HOME.fire || 0
+  useFrame(() => { if (!HOME.inside) return; const t = performance.now() / 1000, k = Math.min(1, 0.22 + T.night + 0.4 * T.dusk), lk = HOME.lampK || { desk: 1, night: 1 }, fl = HOME.heat || 0
     lamp.opacity = 0.42 * k; desk.opacity = 0.62 * k * lk.desk; night.opacity = 0.62 * k * lk.night // a lamp's own pool reads stronger, so switching it off shows
-    stove.opacity = k * (0.5 + 0.45 * fl + Math.sin(t * 7) * (0.05 + 0.05 * fl) + Math.sin(t * 13) * 0.04) })
+    stove.opacity = fl * (.42 + .45 * k) * (.95 + .04 * Math.sin(t * 7) + .025 * Math.sin(t * 13)) })
   return <group>
     <mesh position={[0, 0.007, 0.1]} rotation={[-Math.PI / 2, 0, 0]} material={lamp} renderOrder={2}><planeGeometry args={[1.6, 1.3]} /></mesh>
     <mesh position={[LAMP.lx, 0.008, LAMP.lz + 0.3]} rotation={[-Math.PI / 2, 0, 0]} material={lamp} renderOrder={2}><planeGeometry args={[1.0, 0.7]} /></mesh>
     <mesh position={[LAYOUT.nightstand.x - 0.12, 0.008, LAYOUT.nightstand.z]} rotation={[-Math.PI / 2, 0, 0]} material={night} renderOrder={2}><planeGeometry args={[0.8, 0.8]} /></mesh>
     <mesh position={[LAYOUT.desk.x + 0.18, 0.008, LAYOUT.desk.z]} rotation={[-Math.PI / 2, 0, 0]} material={desk} renderOrder={2}><planeGeometry args={[0.8, 0.8]} /></mesh>
-    <mesh position={[LAYOUT.stove.x + 0.12, 0.009, LAYOUT.stove.z + 0.15]} rotation={[-Math.PI / 2, 0, 0]} material={stove} renderOrder={2}><planeGeometry args={[0.8, 0.7]} /></mesh>
+    <mesh position={[LAYOUT.stove.x + .207, .009, LAYOUT.stove.z + .174]} rotation={[-Math.PI / 2, 0, 0]} material={stove} renderOrder={2}><planeGeometry args={[0.8, 0.7]} /></mesh>
     {[-1, 1].map(s => <mesh key={s} position={[DOOR.x + s * 0.38, 0.009, DOOR.z - 0.2]} rotation={[-Math.PI / 2, 0, 0]} material={lamp} renderOrder={2}><planeGeometry args={[0.5, 0.45]} /></mesh>)}
   </group>
 }
@@ -177,7 +200,7 @@ function NightGlow() {
 // recompile every material in the world)
 function Lamp() {
   const light = useRef(), sway = useRef()
-  useFrame(() => { const t = performance.now() / 1000; if (light.current) light.current.intensity = HOME.inside ? (0.9 + 2.4 * T.night + 0.7 * T.dusk) * (1 + Math.sin(t * 9) * 0.01) : 0; if (sway.current) sway.current.rotation.z = Math.sin(t * 0.7) * 0.04 })
+  useFrame(() => { const t = performance.now() / 1000; if (light.current) light.current.intensity = HOME.inside ? (0.9 + 2.4 * T.night + 0.7 * T.dusk) * (1 + Math.sin(t * 9) * 0.01) : 0; if (HOME.inside && sway.current) sway.current.rotation.z = Math.sin(t * 0.7) * 0.04 })
   return <group>
     <group position={[LAMP.x, LAMP.y, LAMP.z]} rotation-y={LAMP.yaw}><Box p={[0, 0.015, 0.09]} s={[0.035, 0.035, 0.2]} c={W.dark} /></group>
     <group ref={sway} position={[LAMP.lx, LAMP.y, LAMP.lz]}><Prop id="lantern" opts={{ hang: true }} position={[0, -0.27, 0]} scale={1.3} /></group>
@@ -187,7 +210,14 @@ function Lamp() {
 // crafted decor placed inside (persisted in the same save as outdoor decor, with an `in: [x, z]` room position)
 function InsideDecor() {
   const [D, setD] = useState(null), [, force] = React.useReducer(x => x + 1, 0)
-  useEffect(() => { let on = true; import('../game/World.jsx').then(m => { if (on) setD(() => m.Decor) }); const u = () => force(); const subs = (window.__gameSub = window.__gameSub || []); subs.push(u); return () => { on = false; const k = subs.indexOf(u); if (k >= 0) subs.splice(k, 1) } }, [])
+  useEffect(() => { let on = true; import('../game/World.jsx').then(m => { if (on) setD(() => m.Decor) }); let previous = ''
+    const u = () => {
+      let key = ''
+      for (const p of G.s.placed) if (p.in) key += JSON.stringify([p.uid, p.item, p.in, p.rot])
+      if (previous !== key) { previous = key; force() }
+    }
+    u()
+    const subs = (window.__gameSub = window.__gameSub || []); subs.push(u); return () => { on = false; const k = subs.indexOf(u); if (k >= 0) subs.splice(k, 1) } }, [])
   if (!D) return null
   return G.s.placed.filter(p => p.in).map(p => <group key={p.uid} position={[p.in[0], 0, p.in[1]]} rotation={[0, p.rot, 0]} scale={0.92}><D item={p.item} /></group>)
 }
@@ -242,7 +272,7 @@ export function Room() {
   const onDown = (e) => { if (!HOME.inside) return; e.stopPropagation(); const l = ref.current.worldToLocal(e.point.clone()); onTap(e.nativeEvent || e, () => { if (HOME.busy || actLocked()) return; if (HOME.cancelIdle) HOME.cancelIdle(); WK.replans = 0; walkTo(l.x, l.z) }) } // a clean click / tap walks (round the furniture); a drag orbits
   return <group ref={ref} visible={HOME.inside} scale={ROOM.S}>
     <Backdrop /><Floor onDown={onDown} /><Windows /><Sunbeam /><DoorWay /><Smoke /><WindowLight /><Lamp /><NightGlow /><TapPin />
-    <Merge><Shell /></Merge><Alcove /><BathWalls />
+    <Merge><Shell /></Merge><Bedding placement={LAYOUT.bed} /><Alcove /><BathWalls />
     <React.Suspense fallback={null}><Activities /><BootMark name="activities" /></React.Suspense>
     <InsideDecor />
     <React.Suspense fallback={null}><Cat /><BootMark name="cat" /></React.Suspense>

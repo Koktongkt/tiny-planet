@@ -30,8 +30,12 @@ export function promptLabel(n) {
 const pickItem = (n) => n.kind === 'spot' ? n.spot.item : n.kind === 'decor' ? n.item : n.icon
 
 // presentational: the main bubble (tail down) with an optional smaller bubble stacked above
-export function Bubble({ icon, verb, name, lack, alt, onAct, onAlt, keyLabel = 'E', cls = '' }) {
+export function Bubble({ icon, verb, name, lack, alt, extra, tidy, onAct, onAlt, keyLabel = 'E', cls = '' }) {
   return <div className={'tp-bubble-in ' + cls}>
+    {extra && <div className="tp-bed-actions">{[extra, tidy].map(action => action &&
+      <button key={action.key} className="tp-chip tp-bubble-alt g-glass" onClick={e => { e.stopPropagation(); action.act() }}>
+        {!TOUCH && <span className="key">{action.key}</span>}<Icon id={action.icon} size={22} /><span>{action.verb}</span>
+      </button>)}</div>}
     {alt && <button className="tp-chip tp-bubble-alt g-glass" onClick={e => { e.stopPropagation(); onAlt && onAlt() }}>{!TOUCH && <span className="key">{alt.key || 'F'}</span>}<Icon id={alt.icon} size={22} /><span>{alt.verb}</span></button>}
     <button className={'tp-prompt tp-bubble g-glass' + (lack ? ' lack' : '')} onClick={e => { e.stopPropagation(); onAct && onAct() }}>
       {!TOUCH && <span className="key">{keyLabel}</span>}<Icon id={icon} size={32} /><span className="tp-bw">{verb}{name ? <> <b>{name}</b></> : null}{lack && <em>needs {lack}</em>}</span>
@@ -53,8 +57,8 @@ export function WorldPrompt({ act, hidden }) {
     </div>
   }
   const need = n.kind === 'spot' && NEEDS_TOOL[n.spot.item], lack = need && !G.s.tools[need] ? ITEMS[need].name : null
-  return <div key={n.id} ref={ref} className={'tp-bubble-wrap' + (docked ? ' tp-dock' : '')}>
-    <Bubble icon={L.icon} verb={L.verb} name={L.name} lack={lack} alt={n.alt} onAct={act} onAlt={() => n.alt.act()} />
+  return <div key={n.id} ref={ref} className={'tp-bubble-wrap' + (['bed', 'read', 'furniture-up'].includes(n.id) ? ' tp-furniture' : '') + (docked ? ' tp-dock' : '')}>
+    <Bubble icon={L.icon} verb={L.verb} name={L.name} lack={lack} alt={n.alt} extra={n.extra} tidy={n.tidy} onAct={act} onAlt={() => n.alt.act()} />
   </div>
 }
 

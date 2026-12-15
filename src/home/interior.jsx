@@ -10,6 +10,10 @@ import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { HOME, ROOM, DOOR, BLOCKS, wallH, wallAt, roomToWorld } from './state.js'
 import { O, GEO, tm, OUT } from './kit.jsx'
+import { visit } from '../pets/houseVisit.js'
+import { RainGlass } from './RainGlass.jsx'
+import { sunStrength } from './household.js'
+import { rot } from '../time/clock.js'
 import { T, CC } from '../common.jsx'
 import { toonRamp } from '../world.js'
 import { Prop } from '../props/Prop.jsx'
@@ -47,7 +51,7 @@ P.bed = against(137, 0.5, 0.72)
 const ALCOVE = { phi: 101, len: 0.45, depth: 0.07 }
 const [alcoveX, alcoveZ] = polar(ALCOVE.phi, R + 0.02)
 const alcoveYaw = (270 - ALCOVE.phi) * D2R
-P.flowerPot = against(147, 0.17, 0.17)
+P.flowerPot = against(166.5, 0.17, 0.17, .16)
 const pol = (phi, r, yaw = 0) => { const [x, z] = polar(phi, r); return { x, z, yaw } }
 P.petBed = pol(-147, 0.98, 0.4)
 P.table = { x: 0, z: 0.06, yaw: 0 }
@@ -88,7 +92,7 @@ export const SPOTS = {
   bed: { ...P.bed, top: 0.16, head: [Math.sin(-P.bed.yaw), -Math.cos(-P.bed.yaw)] }, // head points at the wall
   cat: (() => { const h = [Math.sin(-P.bed.yaw), -Math.cos(-P.bed.yaw)]; let px = -h[1], pz = h[0]; if (px * -P.bed.x + pz * -P.bed.z < 0) { px = -px; pz = -pz }
     const on = (along, side) => [P.bed.x + h[0] * along + px * side, P.bed.z + h[1] * along + pz * side], f = (along) => { const [x, z] = on(along, 0.42); return { x, z } }
-    const [bx, bz] = on(0.02, 0.05), [kx, kz] = on(-0.12, 0.08); return { bed: { x: bx, z: bz, from: f(0.02) }, knead: { x: kx, z: kz, from: f(-0.12) } } })(),
+    const [bx, bz] = on(-.095, .157), [kx, kz] = on(-.12, .155); return { bed: { x: bx, z: bz, from: f(-.095) }, knead: { x: kx, z: kz, from: f(-0.12) } } })(),
   tub: { x: P.tub.x, z: P.tub.z, r: 0.155, h: 0.21 },
   bowl: (() => { const [x, z] = local(P.petBowls, -0.1, 0), [eatX, eatZ] = local(P.petBowls, -0.1, 0.13); return { x, z, eatX, eatZ } })(),
   petBed: { x: P.petBed.x, z: P.petBed.z, r: 0.15 },
@@ -198,7 +202,7 @@ export function Backdrop() {
     fragmentShader: 'uniform vec3 uTop; uniform vec3 uBot; varying vec3 vP; void main(){ float k = smoothstep(-.35,.6,normalize(vP).y); gl_FragColor = vec4(mix(uBot,uTop,k),1.);\n#include <colorspace_fragment>\n}' }), [])
   const sh = useMemo(() => new THREE.MeshBasicMaterial({ color: '#6a4a5a', transparent: true, opacity: 0.18, depthWrite: false }), [])
   const a = useMemo(() => new THREE.Color(), []), b = useMemo(() => new THREE.Color(), [])
-  useFrame(() => { a.set('#ddcfe2').lerp(CC('#d9c2d4'), T.dusk * 0.6).lerp(CC('#2e2c52'), T.night * 0.9); b.set('#cdb6c6').lerp(CC('#c9aab8'), T.dusk * 0.6).lerp(CC('#4a3658'), T.night * 0.9); /* a soft muted mauve void, like the concept paint-over */ m.uniforms.uTop.value.copy(a); m.uniforms.uBot.value.copy(b) })
+  useFrame(() => { if (!HOME.inside) return; a.set('#ddcfe2').lerp(CC('#d9c2d4'), T.dusk * 0.6).lerp(CC('#2e2c52'), T.night * 0.9); b.set('#cdb6c6').lerp(CC('#c9aab8'), T.dusk * 0.6).lerp(CC('#4a3658'), T.night * 0.9); /* a soft muted mauve void, like the concept paint-over */ m.uniforms.uTop.value.copy(a); m.uniforms.uBot.value.copy(b) })
   return <group>
     <mesh material={m} renderOrder={-10}><sphereGeometry args={[7, 24, 16]} /></mesh>
     <mesh material={sh} position={[0, -0.17, 0.05]} rotation={[-Math.PI / 2, 0, 0]} scale={[R + 0.5, R + 0.5, 1]}><circleGeometry args={[1, 48]} /></mesh>
@@ -212,8 +216,8 @@ const viewTex = () => { const c = document.createElement('canvas'); c.width = c.
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t }
 export function Windows() {
   const vm = useMemo(() => new THREE.MeshBasicMaterial({ map: viewTex(), toneMapped: false }), [])
-  useFrame(() => { vm.color.setRGB(1, 1, 1).lerp(CC('#ffc49a'), T.dusk * 0.6).lerp(CC('#2a3366'), T.night * 0.85) })
-  return <group>{OPEN.filter(o => o.phi !== 180).map((o, i) => { const pl = onWall(o.phi, 0); return <group key={i} position={[pl.x, (o.y0 + o.ys) / 2 + 0.05, pl.z]} rotation={[0, pl.yaw, 0]}>
+  useFrame(() => { if (!HOME.inside) return; vm.color.setRGB(1, 1, 1).lerp(CC('#879eb6'), (T.rain || 0) * .74).lerp(CC('#ffc49a'), T.dusk * 0.6).lerp(CC('#2a3366'), T.night * 0.85) })
+  return <group><RainGlass pl={P.leftWindow} w={.34} /><RainGlass pl={P.kitchenWindow} w={.36} />{OPEN.filter(o => o.phi !== 180).map((o, i) => { const pl = onWall(o.phi, 0); return <group key={i} position={[pl.x, (o.y0 + o.ys) / 2 + 0.05, pl.z]} rotation={[0, pl.yaw, 0]}>
     <mesh material={vm} position={[0, 0, -0.09]}><planeGeometry args={[o.w + 0.1, o.ys - o.y0 + o.w / 2 + 0.12]} /></mesh></group> })}</group>
 }
 // the low sun through the left window: a soft beam, a bright patch on the floor, dust motes (daytime only)
@@ -229,9 +233,32 @@ export function Sunbeam() {
     const p = []; for (let i = 0; i < 40; i++) { const s = corner((Math.random() - 0.5) * L.w, L.y0 + Math.random() * (L.ys - L.y0)), e = floorOf(s), u = Math.random(); p.push(s[0] + (e[0] - s[0]) * u, s[1] * (1 - u), s[2] + (e[2] - s[2]) * u) }
     const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return [g, f, mg] }, [])
   const mm = useMemo(() => new THREE.PointsMaterial({ color: '#fff6d0', size: 0.012, transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false }), [])
-  const mref = useRef()
-  useFrame(() => { const d = Math.max(0, T.day - T.night); m.opacity = 0.035 * d + 0.02 * T.dusk; fl.opacity = 0.2 * d; mm.opacity = 0.6 * d; /* a faint shaft only: a strong one hazed the left of the room */ if (mref.current) mref.current.position.y = Math.sin(performance.now() / 3000) * 0.01 })
-  return <group><mesh geometry={geo} material={m} renderOrder={3} /><mesh geometry={floor} material={fl} renderOrder={2} /><points ref={mref} geometry={motes} material={mm} /></group>
+  const beam = useRef()
+  const origin = useMemo(() => motes.attributes.position.array.slice(), [motes])
+  useFrame(() => {
+    if (!HOME.inside) return
+    const d = sunStrength(T)
+    beam.current.visible = d > .01
+    if (!beam.current.visible) return
+    // Shear around the window plane so the light and motes meet the sill
+    // throughout the day. Keep the cat's sunbathing spot on the same patch.
+    const shift = .19 * Math.sin(rot.a)
+    beam.current.matrix.makeTranslation(0, 0, shift * cx)
+    beam.current.matrix.elements[2] = -shift
+    beam.current.matrixWorldNeedsUpdate = true
+    BEAM_SPOT.z = cz + SUN_DIR.z * ((L.y0 + L.ys) / 2) / -SUN_DIR.y - shift * (BEAM_SPOT.x - cx)
+    m.opacity = (.035 + .025 * T.dusk) * d
+    fl.opacity = .2 * d
+    mm.opacity = .68 * d
+    const t = performance.now() * .001
+    const pos = motes.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      pos.setY(i, origin[3*i+1] + .013 * Math.sin(t * (.46 + i%5 * .1) + i))
+      pos.setZ(i, origin[3*i+2] + .017 * Math.cos(t * .6 + i*7))
+    }
+    pos.needsUpdate = true
+  })
+  return <group ref={beam} matrixAutoUpdate={false}><mesh geometry={geo} material={m} renderOrder={3} /><mesh geometry={floor} material={fl} renderOrder={2} /><points geometry={motes} material={mm} /></group>
 }
 export const BEAM_SPOT = (() => { const L = OPEN[0], [cx, cz] = polar(L.phi, R - 0.02), t = ((L.y0 + L.ys) / 2) / -SUN_DIR.y; return { x: cx + SUN_DIR.x * t, z: cz + SUN_DIR.z * t } })()
 
@@ -248,7 +275,7 @@ function NookTiles() {
 // ---------- the front door: arched wall in the rim + a swinging leaf ----------
 export function DoorWay() {
   const leaf = useRef()
-  useFrame((_, dt) => { if (leaf.current) leaf.current.rotation.y += ((HOME.doorOpen ? 1.25 : 0) - leaf.current.rotation.y) * Math.min(1, dt * 6) })
+  useFrame((_, dt) => { if (HOME.inside && leaf.current) leaf.current.rotation.y += ((HOME.doorOpen || visit.door ? 1.25 : 0) - leaf.current.rotation.y) * Math.min(1, dt * 6) })
   const { x, z, w, h } = DOOR, zc = z + 0.035 // centred in the wall's thickness
   return <group>
     <Prop id="doorFrame" opts={{ w, h, f: 0.045, d: 0.055 }} position={[x, 0, zc]} />
@@ -260,8 +287,10 @@ const smokeTex = (() => { let t; return () => { if (t) return t; const c = docum
 export function Smoke() {
   const ref = useRef(), [cx, cz] = local(P.stove, 0, -0.02 - FLUE), y0 = 1.37
   const puffs = useMemo(() => [...Array(7)].map((_, i) => ({ m: new THREE.SpriteMaterial({ map: smokeTex(), color: '#a89aa2', transparent: true, depthWrite: false, opacity: 0 }), o: i / 7 })), [])
-  useFrame(() => { const t = performance.now() / 1000, g = ref.current; if (!g) return
-    g.children.forEach((sp, i) => { const p = puffs[i], u = (t * 0.22 + p.o) % 1; sp.position.set(Math.sin(u * 4 + i) * 0.04 + u * 0.12, u * 0.55, Math.cos(u * 3 + i) * 0.03 - u * 0.05); sp.scale.setScalar(0.06 + u * 0.16); p.m.opacity = Math.min(1, u * 6) * (1 - u) * 0.85 * (1 - 0.4 * T.night) }) })
+  useFrame(() => { if (!HOME.inside) return; const t = performance.now() / 1000, g = ref.current; if (!g) return
+    g.visible = HOME.heat > .05
+    if (!g.visible) return
+    g.children.forEach((sp, i) => { const p = puffs[i], u = (t * 0.22 + p.o) % 1; sp.position.set(Math.sin(u * 4 + i) * 0.04 + u * 0.12, u * 0.55, Math.cos(u * 3 + i) * 0.03 - u * 0.05); sp.scale.setScalar(0.06 + u * 0.16); p.m.opacity = Math.min(1, u * 6) * (1 - u) * 0.85 * HOME.heat * (1 - 0.4 * T.night) }) })
   return <group ref={ref} position={[cx, y0, cz]}>{puffs.map((p, i) => <sprite key={i} material={p.m} />)}</group>
 }
 
@@ -294,9 +323,18 @@ const paneTex = () => { const c = document.createElement('canvas'); c.width = c.
   for (const [px, py] of [[18, 18], [68, 18], [18, 68], [68, 68]]) { x.beginPath(); x.roundRect(px, py, 42, 42, 8); x.fill() } const t = new THREE.CanvasTexture(c); return t }
 export function WindowLight() {
   const m = useMemo(() => new THREE.MeshBasicMaterial({ map: paneTex(), color: '#ffe6a8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), [])
-  useFrame(() => { m.opacity = 0.55 * Math.max(0, T.day - T.night) * (HOME.curtK ?? 1) }) // part C: drawn curtains hide it
+  const patch = useRef()
   const [x, z] = local(P.counter, -0.14, 0.5)
-  return <mesh position={[x, 0.009, z]} rotation={[-Math.PI / 2, 0, P.counter.yaw + 0.25]} material={m} renderOrder={2}><planeGeometry args={[0.42, 0.34]} /></mesh>
+  useFrame(() => {
+    if (!HOME.inside) return
+    const k = Math.sin(rot.a)
+    m.opacity = .55 * sunStrength(T) * (HOME.curtK ?? 1)
+    patch.current.visible = m.opacity > .002
+    patch.current.position.set(x - .195 * k, .009, z + .14 * k*k)
+    patch.current.scale.y = 1 + .36 * k*k
+    m.color.set('#ffe6a8').lerp(CC('#ffac66'), T.dusk)
+  })
+  return <mesh ref={patch} position={[x, 0.009, z]} rotation={[-Math.PI / 2, 0, P.counter.yaw + 0.25]} material={m} renderOrder={2}><planeGeometry args={[0.42, 0.34]} /></mesh>
 }
 
 // the bath nook's partition (plain side wall + arched front wall + the towel rail on it). Kept out of the merged static
@@ -306,12 +344,12 @@ export const inBath = (hp) => hp.x > NOOK.x0 - 0.03 && hp.z < NOOK.z1 + 0.06
 // see-through when want() holds: a group's solid parts fade (own material copies), its outlines hide. Bath walls, alcove.
 function useSeeThrough(ref, want) {
   const st = useRef(0), mats = useRef(null)
-  useFrame(({ camera }, dt) => { const g = ref.current; if (!g) return
+  useFrame(({ camera }, dt) => { if (!HOME.inside) return; const g = ref.current; if (!g) return
     if (!mats.current) { const fill = [], outl = []; g.traverse(m => { if (!m.isMesh) return; if (m.userData.outline || m.material.isShaderMaterial) { outl.push(m); return } if (m.material.transparent) return
       m.material = m.material.clone(); m.material.transparent = true; fill.push(m) }); mats.current = { fill, outl } }
     const w = HOME.inside && want(HOME.hp, camera, mats.current.fill) ? 1 : 0; if (!w && st.current === 0) return // settled solid: nothing to do
     st.current += (w - st.current) * Math.min(1, dt * 6); if (st.current < 1e-3) st.current = 0; const k = st.current
-    for (const m of mats.current.fill) { m.material.opacity = 1 - 0.72 * k; m.material.depthWrite = k < 0.02; m.renderOrder = k > 0.02 ? 6 : 0 }
+    for (const m of mats.current.fill) { m.material.opacity = 1 - (.72 + (want === inBath && HOME.pose?.kind === 'bath' ? .26 * HOME.pose.camera : 0)) * k; m.material.depthWrite = k < 0.02; m.renderOrder = k > 0.02 ? 6 : 0 }
     for (const m of mats.current.outl) m.visible = k < 0.15 })
 }
 export function BathWalls() {
@@ -330,7 +368,7 @@ export function Shell() {
   return <>
     <Walls /><NookTiles />
     <Prop id="counter" {...at(P.counter)} />
-    <Prop id="fridge" {...at(P.fridge)} /><Prop id="firewood" {...at(P.firewood)} /><Prop id="woodStove" {...at(P.stove)} opts={{ flue: FLUE }} />
+    <Prop id="fridge" {...at(P.fridge)} /><Prop id="firewood" opts={{ looseTop: true }} {...at(P.firewood)} /><Prop id="woodStove" {...at(P.stove)} opts={{ flue: FLUE }} />
     <Prop id="jarShelf" {...at(P.jarShelf)} /><Prop id="bookShelf" {...at(P.bookShelf)} />
     <Prop id="archWindow" {...at(P.kitchenWindow)} opts={{ w: 0.36, h: 0.4, curtains: false, sillPlant: true }} />{/* part C: its curtains are animated, in Activities.jsx */}<Prop id="archWindow" {...at(P.leftWindow)} opts={{ w: 0.34, h: 0.39, sillPlant: true }} />
     <Prop id="mat" {...at(P.kitchenMat)} opts={{ w: 0.42, d: 0.2, shadow: false }} /><Prop id="mat" {...at(P.deskMat)} opts={{ w: 0.36, d: 0.26, shadow: false }} />
@@ -340,7 +378,7 @@ export function Shell() {
     <Prop id="armchair" {...at(P.armchair)} /><Prop id="catBed" {...at(P.petBed)} /><Prop id="petBowls" {...at(P.petBowls)} />
     <Prop id="roundRug" {...at(P.rug)} opts={{ rx: 0.52, rz: 0.4, shadow: false }} />
     <Prop id="roundTable" {...at(P.table)} opts={{ lantern: true }} /><Prop id="pouf" {...at(P.poufL)} /><Prop id="pouf" {...at(P.poufR)} />
-    <Prop id="wardrobe" {...at(P.wardrobe)} /><Prop id="nightstand" {...at(P.nightstand)} /><Prop id="bed" {...at(P.bed)} /><Prop id="runner" {...at(P.runner)} />
+    <Prop id="wardrobe" {...at(P.wardrobe)} /><Prop id="nightstand" {...at(P.nightstand)} /><Prop id="bed" opts={{ liveQuilt: true }} {...at(P.bed)} /><Prop id="runner" {...at(P.runner)} />
     <Prop id="coatStand" {...at(P.coatStand)} />
     {/* bath nook: partition (plain side wall + arched front), tub, loo, towel, porthole frame */}
     <Prop id="tub" {...at(P.tub)} /><Prop id="toilet" {...at(P.toilet)} /><Prop id="wallLantern" {...at(onWall(58, 0.5))} />

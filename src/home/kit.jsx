@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import React from 'react'
 import { cel } from '../GhibliPerson.jsx'
+import { OUTLINE, SHADOW, GLOW } from '../props/kit.js'
 import { toon, paint } from '../common.jsx'
 export { cel }
 const OUT_VS = `uniform float uT; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vec3 n = normalize(normalMatrix*normal);
@@ -46,21 +47,23 @@ export function Merge({ children }) {
     const groups = new Map()
     root.traverse(o => {
       if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.merged) return
-      const m = o.material; if (Array.isArray(m) || m.transparent || m.userData.painted || o.morphTargetInfluences) return
-      const plain = (m.isMeshToonMaterial || m.isMeshBasicMaterial) && m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile; if (!plain && !(m.isShaderMaterial && m.vertexShader === OUT_VS)) return
+      const m = o.material; if (Array.isArray(m) || (m.transparent && m !== SHADOW) || m === GLOW || m.userData.painted || o.morphTargetInfluences) return
+      const plain = (m.isMeshToonMaterial || m.isMeshBasicMaterial) && m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile; if (!plain && m !== OUTLINE && !(m.isShaderMaterial && m.vertexShader === OUT_VS)) return
       let v = true; for (let x = o; x && x !== root; x = x.parent) if (!x.visible) { v = false; break } if (!v) return
       const g = o.geometry, key = m.uuid + '|' + (g.index ? 'i' : 'n') + '|' + Object.keys(g.attributes).sort().join(',')
       if (!groups.has(key)) groups.set(key, { m, list: [] }); groups.get(key).list.push(o)
     })
+    // Static prop ink uses view-space widths. Contact shadows share one
+    // colour, blend mode and depth policy. Lamp glow must stay addressable.
     const made = []
     for (const { m, list } of groups.values()) {
       if (list.length < 2) continue
       const geos = list.map(o => { const c = o.geometry.clone(); c.applyMatrix4(_rel.multiplyMatrices(_inv, o.matrixWorld)); return c })
       const merged = mergeGeometries(geos, false); geos.forEach(g => g.dispose()); if (!merged) continue
       const mesh = new THREE.Mesh(merged, m); mesh.userData.merged = true; mesh.renderOrder = list[0].renderOrder
-      mesh.layers.mask = list[0].layers.mask; root.add(mesh); made.push(mesh); list.forEach(o => { o.visible = false })
+      mesh.layers.mask = list[0].layers.mask; root.add(mesh); made.push({ mesh, list }); list.forEach(o => { o.visible = false })
     }
-    return () => made.forEach(x => { root.remove(x); x.geometry.dispose() })
+    return () => made.forEach(({ mesh, list }) => { root.remove(mesh); mesh.geometry.dispose(); list.forEach(o => { o.visible = true }) })
   }, [])
   return <group ref={ref}>{children}</group>
 }
