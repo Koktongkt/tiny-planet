@@ -131,9 +131,10 @@ The Rope Bridge climbs the cliff on the side away from the lake. At the top is a
   - `node measure.mjs [port]` reports the local time to first frame.
 
 ## Home and pets
-- **She starts inside her house.** It's one cozy room: a bed with a quilt, a kitchen counter, a wood stove with a steaming kettle, a table with a teapot, a bookshelf, plants, and warm light falling through the window onto the floor.
+- **She starts inside her house.** It's one cozy room: a bed with a quilt, a kitchen counter, a wood stove with a woodpile, a table with a teapot, a bookshelf, plants, and warm light falling through the window onto the floor.
 - **The interior** is a real room at the planet's centre (`src/home/Room.jsx`). While she is inside:
   - The camera renders only layer 5, which holds the room, her and the lights. The outside world costs nothing and can't show through.
+  - Sunlight and dust move with the day. Drops slide down the glass in rain, and a breeze stirs the gathered curtains.
   - The interior camera stays inside the walls. It eases after her and leans toward Mochi when she's close.
 - **The door:** press E at the blue door (inside) or at the Home house's front door (outside). A warm iris closes and she crosses over. Stepping out, the camera lands in front of her, looking at her with the door behind her.
 - **She lives there** (`src/home/homeLife.js`, wired in `Activities.jsx`):
@@ -143,9 +144,11 @@ The Rope Bridge climbs the cliff on the side away from the lake. At the top is a
   - After about 15 s standing still, she walks once to something within about two steps and does a small thing there: sits on a pouf (until you move), smells the door flowers, touches a leaf of the big plant, browses the bookshelf, warms her hands at the stove (evening), or looks out of the window (daytime). Any key or tap ends it at once. Mochi's pet prompt or her ankle rubs hold it off.
   - Debug: `__homeIdle.start('poufL'|'poufR'|'flowers'|'plant'|'books'|'stove'|'window')`.
 - **Things she can use** (part C, `Activities.jsx`; she walks over first, as for every activity):
+  - **Cook** at the counter to use the recipe panel or auto-cook. The pot stays closed.
+  - **Water** the floor plant, kitchen plant or flowers by the door. The leaves lift as the water lands. Watering again on the same day gives a smaller response.
   - **Lamps:** E at the desk lamp or the bedside mushroom lamp switches it on or off. The bulb dims and its warm floor pool fades. Saved in `G.s.home.lamps` (default on). The hanging lantern stays automatic.
   - **Curtains:** E at the sink opens or closes the kitchen window's curtains. Closed hides its sunlight patch on the floor. Saved in `G.s.home.curtains` (default open).
-  - **Stove:** in the evening or at night, "Add a log to the fire": she takes a log from the woodpile and pushes it into the stove. The fire flares (bigger flame, sparks, brighter floor glow) and settles back over about 3 minutes. Mochi comes to sit at the hearth and watch it, then curls up there. By day the same spot says "Tidy the woodpile".
+  - **Stove** starts cold. E adds a log at any hour. The fire catches as the log reaches the opening. The floor glows for about three minutes. F tidies the pile. Sleeping or napping lets the fire die down.
   - **Yarn ball:** press E near the ball to pick it up. Mochi follows while she carries it. Turn or walk in the direction you want to throw, then press E again.
   - **See-through alcove:** the bed alcove's half-wall fades when it blocks the camera's view of her.
   - Debug: `__homeAct.lamp('desk'|'night')`, `__homeAct.curtains()`, `__homeAct.log()`, `__homeAct.pickUpBall()`, `__homeAct.toss()`.
@@ -154,15 +157,17 @@ The Rope Bridge climbs the cliff on the side away from the lake. At the top is a
   - She stays indoors and runs a small state machine: nap, groom, stretch then yawn, chase the yarn ball (stalk, butt-wiggle, pounce), sit on the windowsill, knead the quilt, and wander.
   - She naps in the sunbeam, on the bed, the rug, a pouf, the bookshelf or her lavender flower-print cushion, in one of three positions: curled nose-to-tail, a tidy loaf, or flopped on her side. While she sleeps she dreams (an ear flicks, a paw paddles, the tail tip twitches), and halfway through a long nap she sometimes stretches where she lies and settles into a new position.
   - Grooming runs paw lick, face wash over the ear, then a lick of her side, and usually ends with a full-body shake.
-  - She hops up onto and down from the bed, the sill, the table, the counter and your lap.
+  - She hops up onto and down from the bed, the sill, the table, the counter and the armrest.
   - Ear twitches, blinks, breathing and tail flicks are always layered on top.
   - When you're near, Mochi sometimes comes over and weaves around your ankles. Other times she ignores you. Now and then she follows you about, a step behind, and sits looking up at you when you stop.
-  - She joins in: when you sit down to read she often hops onto your lap and purrs; at tea time she sits on the table; while you cook she watches from the counter beside the stove. When you finish she stretches and hops down.
+  - When you sleep or rest, Mochi can curl up on the quilt.
+  - She joins in: when you sit down to read she often hops onto the armrest and purrs; at tea time she sits on the table; while you cook she watches from the counter beside the stove. When you finish she stretches and hops down.
   - When her bowl has been empty a while (about 4 minutes indoors), she comes and sits at your feet, looks up and meows, trots to her bowl, looks pointedly into it, and comes back to ask again. After two rounds she gives up for a bit; filling the bowl sends her straight to it.
   - She walks round furniture on a committed path (`src/pets/catNav.js`), and when she can't get somewhere she gives up and does something else instead of pushing against it.
   - Press E to pet her. She purrs and shows hearts, or now and then flicks her tail and looks away. Petting a napping Mochi wakes her with a stretch first.
   - Her voice is KT's recordings (`src/audio/mochi.js`): a little mew when petted or saying hello, a meow at dinner time, a chattering mew at birds, and a purr that swells while she's petted, weaving or kneading.
 - **Pip, the dog** (`src/pets/Dog.jsx`):
+  - Pip usually stays outdoors. Sometimes he comes in from the porch and settles nearby. On some visits, he gives Mochi two licks, gets a paw tap in return and hops into a play bow. He goes back outside through the door.
   - He follows her outside at a loose distance, switching sides now and then. He walks, trots or runs (a bounding gait) to catch up.
   - He steers on the sphere around the world's own colliders: trees, rocks and houses.
   - When she stops he sits, and after a while lies down. He settles at a lazy angle to her rather than square on, and his attention wanders (`src/pets/gaze.js`): short glances at her, watching something off to one side, a slow look round, sniffing the air, an ear cocked at a sound, a yawn, and dozing off once he has been lying a while. He looks at her only about a fifth of the time.

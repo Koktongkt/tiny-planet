@@ -61,16 +61,11 @@ defineProp('woodStove', { name: 'Wood stove', size: [0.42, 0.9, 0.42], tags: ['k
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.pill([0.02, 0.05], [sx * 0.08, 0.055, sz * 0.06], 'dark', { bevel: 0.4, taper: -0.3 })
   k.box([0.24, 0.22, 0.2], [0, 0.18, 0], 'body', { r: 0.06, belly: 0.1 })
   k.box([0.27, 0.035, 0.22], [0, 0.3, 0], 'dark', { r: 0.015 })
-  // the firebox: a deep warm hollow, glowing embers, two crossed logs with hot ends, a live flame, a brass arch
-  k.arch(0.13, 0.04, 0.012, [0, 0.1, 0.098], '#5a2414', { glow: true, bevel: 0 })
-  k.ball([0.06, 0.016, 0.008], [0, 0.104, 0.104], '#ff6a24', { glow: true })
-  for (const [x, z] of [[-0.03, 0.105], [0.0, 0.108], [0.032, 0.106]]) k.ball([0.012, 0.008, 0.006], [x, 0.104, z + 0.004], '#ffb050', { glow: true })
-  for (const [x, a] of [[-0.018, 0.3], [0.018, -0.3]]) { k.stick([0.013, 0.1], [x, 0.114, 0.106], '#6e3c22', { rot: [0, 0, PI / 2 + a], out: false })
-    k.ball([0.011, 0.011, 0.004], [x + Math.cos(a) * 0.047 * (x < 0 ? -1 : 1), 0.114 + Math.sin(a) * 0.047 * (x < 0 ? -1 : 1), 0.113], '#ff8a3a', { glow: true }) }
-  k.fire([0, 0.104, 0.11], 0.13, 0.11)
+  // Cold iron recess. The room draws embers and flame only after a log lands.
+  k.arch(0.13, 0.04, 0.012, [0, 0.1, 0.102], '#291e20', { bevel: 0 })
+  for (const a of [-.14, .14]) k.stick([.009, .096], [0, .115, .111], '#633b2a', { rot: [0, 0, PI / 2 + a], out: false })
   k.archFrame(0.13, 0.04, 0.014, 0.012, [0, 0.1, 0.12], 'trim', { out: false })
   k.knob([0.095, 0.15, 0.112], 'trim', 0.018)
-  k.halo([0, 0.15, 0.17], 0.17, '#ffa050', { flicker: true })
   // flue: up from the stove, then (opts.flue > 0) an elbow back through the wall and a chimney outside with a cap
   const fl = o.flue || 0, top = fl ? 0.76 : 0.84
   k.pill([0.042, top - 0.31], [0, 0.31 + (top - 0.31) / 2, -0.02], 'body', { bevel: 0.03 })
@@ -105,22 +100,25 @@ defineProp('lantern', { name: 'Lantern', size: [0.09, 0.16, 0.09], tags: ['light
 // pot used by the plants: soft belly, rolled rim, dark soil
 const pot = (k, r, h, name = 'pot') => { k.pill([r, h], [0, h / 2, 0], name, { bevel: 0.28, belly: 0.1, taper: 0.1 }); k.ring(r * 1.04, r * 0.2, [0, h * 0.97, 0], 'potRim', { rot: [PI / 2, 0, 0] }); k.pill([r * 0.9, 0.01], [0, h * 0.97, 0], 'soil', { out: false }) }
 
-defineProp('plant', { name: 'Pothos', size: [0.22, 0.24, 0.22], tags: ['plant', 'outdoor'], pal: { pot: 'pot', potRim: 'potRim', soil: 'woodDark', leaf: 'leaf' } }, (k) => {
-  pot(k, 0.068, 0.11)
+defineProp('plant', { name: 'Pothos', size: [0.22, 0.24, 0.22], tags: ['plant', 'outdoor'], pal: { pot: 'pot', potRim: 'potRim', soil: 'woodDark', leaf: 'leaf' } }, (k, o) => {
+  if (o.part !== 'leaves') pot(k, 0.068, 0.11)
+  if (o.part === 'pot') return
   k.clump([0, 0.11, 0], 7, 0.12, { e: 0.3 })
   k.clump([0, 0.13, 0], 4, 0.1, { e: 0.8, phase: 0.8 })
   for (const [a, len, n] of [[0.6, 0.15, 4], [2.4, 0.11, 3], [-1.3, 0.19, 5]]) k.vine([Math.sin(a) * 0.07, 0.11, Math.cos(a) * 0.07], a, len, n, 0.075)
 })
 
-defineProp('bigPlant', { name: 'Leafy floor plant', size: [0.34, 0.48, 0.34], tags: ['plant'], pal: { pot: 'pot', potRim: 'potRim', soil: 'woodDark', leaf: 'leaf', stem: 'leafDark' } }, (k) => {
-  pot(k, 0.1, 0.15)
+defineProp('bigPlant', { name: 'Leafy floor plant', size: [0.34, 0.48, 0.34], tags: ['plant'], pal: { pot: 'pot', potRim: 'potRim', soil: 'woodDark', leaf: 'leaf', stem: 'leafDark' } }, (k, o) => {
+  if (o.part !== 'leaves') pot(k, 0.1, 0.15)
+  if (o.part === 'pot') return
   for (let i = 0; i < 11; i++) { const a = i * 2.39996, e = 0.9 - (i % 4) * 0.12, h = 0.16 + (i % 3) * 0.06, sx = Math.sin(a) * 0.035, sz = Math.cos(a) * 0.035
     k.stick([0.006, h], [sx, 0.15 + h / 2, sz], 'stem', { rot: [Math.cos(a) * 0.25, 0, -Math.sin(a) * 0.25], out: false })
     k.leaf([sx + Math.sin(a) * 0.04, 0.15 + h - 0.01, sz + Math.cos(a) * 0.04], 0.13 + (i % 3) * 0.02, a, e, i % 3 === 0 ? 'leafLight' : 'leaf', { w: 0.62, roll: Math.sin(i) * 0.3 }) }
 })
 
-defineProp('flowerPot', { name: 'Daisy pot', size: [0.17, 0.2, 0.17], tags: ['plant', 'outdoor'], pal: { pot: 'pot', potRim: 'potRim', soil: 'woodDark', leaf: 'leaf' } }, (k) => {
-  pot(k, 0.065, 0.1)
+defineProp('flowerPot', { name: 'Daisy pot', size: [0.17, 0.2, 0.17], tags: ['plant', 'outdoor'], pal: { pot: 'pot', potRim: 'potRim', soil: 'woodDark', leaf: 'leaf' } }, (k, o) => {
+  if (o.part !== 'leaves') pot(k, 0.065, 0.1)
+  if (o.part === 'pot') return
   k.clump([0, 0.1, 0], 8, 0.07, { e: 0.3 })
   for (let i = 0; i < 7; i++) { const a = i * 0.9, r = i ? 0.045 : 0; k.stick([0.003, 0.07], [Math.sin(a) * r * 0.7, 0.13, Math.cos(a) * r * 0.7], 'leafDark', { out: false }); k.daisy([Math.sin(a) * r, 0.17 + (i % 2) * 0.02, Math.cos(a) * r], 0.05) }
 })

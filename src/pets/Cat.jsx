@@ -16,6 +16,7 @@ import { GEO, cel, OUT, canvasTex } from '../home/kit.jsx'
 import { T, q } from '../common.jsx'
 import { toast } from '../game/store.js'
 import { Hearts, burst } from './fx.jsx'
+import { visit, meetCat, catGreeting } from './houseVisit.js'
 import { newNav, navStep } from './catNav.js'
 
 import { CAT_CFG } from './catConfig.js'
@@ -24,25 +25,33 @@ export { CAT_CFG }
 // (round9: all from the prop layout of her round room, home/interior.jsx)
 const pick = (w) => { let s = 0; for (const k in w) s += w[k]; let r = Math.random() * s; for (const k in w) { r -= w[k]; if (r <= 0) return k } return Object.keys(w)[0] }
 const _w = SPOTS.window, _pb = SPOTS.petBed, _pbF = Math.hypot(_pb.x, _pb.z), _pl = LAYOUT.poufL
-const SPOT = { beam: { x: BEAM_SPOT.x, z: BEAM_SPOT.z, y: 0, face: 2.2 },
+const SPOT = { beam: { x: BEAM_SPOT.x, get z() { return BEAM_SPOT.z }, y: 0, face: 2.2 },
   bed: { x: SPOTS.cat.bed.x, z: SPOTS.cat.bed.z, y: 0.17, from: SPOTS.cat.bed.from, face: -1.2, claim: 'the bed' }, bedK: { x: SPOTS.cat.knead.x, z: SPOTS.cat.knead.z, y: 0.17, from: SPOTS.cat.knead.from },
   sill: { x: _w.x, z: _w.z, y: _w.y, from: _w.from, face: _w.face }, sillNap: { x: _w.x, z: _w.z, y: _w.y, from: _w.from, face: _w.face + 1.2 },
   rug: { x: 0.05, z: 0.5, y: 0.012, face: 1.4, claim: 'the rug' }, chair: { x: _pl.x, z: _pl.z, y: 0.105, from: { x: _pl.x - 0.2, z: _pl.z + 0.16 }, face: 2.6, claim: 'the pouf' },
   shelf: { x: SPOTS.shelf.x, z: SPOTS.shelf.z, y: SPOTS.shelf.y, from: SPOTS.shelf.from, face: 0.3, claim: null },
   hearth: { x: SPOTS.hearth.x, z: SPOTS.hearth.z, y: 0, face: SPOTS.hearth.face }, // part C: in front of the stove after she adds a log
   basket: { x: _pb.x, z: _pb.z, y: 0.05, from: { x: _pb.x * (1 - 0.3 / _pbF), z: _pb.z * (1 - 0.3 / _pbF) }, face: 2.0, claim: 'her bed' } }
-// she joins in with what you're doing: your lap while you read, the table at tea time, the counter while you cook.
+// she joins in with what you're doing: the armrest while you read, the table at tea time, the counter while you cook.
 // y = the surface she sits on; from = the floor point she hops up from; toast = said once when she settles.
 const _ch = SPOTS.chair, _chD = [Math.sin(_ch.face), Math.cos(_ch.face)], _chS = [_chD[1], -_chD[0]], _tb = SPOTS.table, _ct = LAYOUT.counter
 const _ctAt = (lx, lz) => { const co = Math.cos(_ct.yaw), si = Math.sin(_ct.yaw); return { x: _ct.x + lx * co + lz * si, z: _ct.z - lx * si + lz * co } }
 const JOIN = {
-  read: { x: _ch.x + _chD[0] * 0.08, z: _ch.z + _chD[1] * 0.08, y: 0.2, from: { x: _ch.x + _chD[0] * 0.36 + _chS[0] * 0.12, z: _ch.z + _chD[1] * 0.36 + _chS[1] * 0.12 }, lap: true, toast: 'hops up onto your lap and settles in to read with you.' },
+  sleep: { ...SPOT.bed, y: .181, toast: 'curls up at your feet.' },
+  read: {
+    x: _ch.x - _chS[0] * .126 + _chD[0] * .025,
+    z: _ch.z - _chS[1] * .126 + _chD[1] * .025, y: .242,
+    from: { x: _ch.x + _chD[0] * .32 - _chS[0] * .15, z: _ch.z + _chD[1] * .32 - _chS[1] * .15 },
+    arm: true, toast: 'settles on the armrest to read with you.',
+  },
   tea: { x: _tb.x - 0.07, z: _tb.z + 0.1, y: _tb.h, from: { x: _tb.x - 0.1, z: _tb.z + 0.38 }, toast: 'hops up onto the table to supervise the tea.' },
   cook: { ..._ctAt(0.39, 0.03), y: 0.238, from: _ctAt(0.39, 0.4), toast: 'jumps onto the counter for a closer look at dinner.' },
 }
 // how she sleeps: curled nose-to-tail, a tidy loaf, or flopped on her side (only on the floor, the bed or her cushion)
 const NAP_POSES = { curl: 1, loaf: 0.7, side: 0.55 }, SIDE_OK = new Set(['beam', 'rug', 'basket', 'bed', 'hearth'])
 const napPose = (where) => { const w = { ...NAP_POSES }; if (!SIDE_OK.has(where)) w.side = 0; return pick(w) }
+const WATCH = new Set(['water','lamp','curtain'])
+const OBSERVERS = new Set(['groom','sitnear','bat','wander'])
 const JOINABLE = new Set(['wander', 'groom', 'sitnear', 'bat', 'aloof', 'nap', 'sill', 'follow', 'ask', 'chase', 'zoom', 'claim', 'knead', 'stretch'])
 export const CAT_SCALE = 0.7 // round6: Mochi ~30% smaller so she reads as a pet next to her
 const ang = (a) => Math.atan2(Math.sin(a), Math.cos(a))
@@ -112,12 +121,25 @@ export function Cat() {
     else if (!c.ball.held && c.state === 'followYarn') next()
     // she sat down to read / made tea / started cooking: Mochi often comes to join in
     if (doing !== c.lastDoing) { c.lastDoing = doing
-      if (JOIN[doing] && !c.forced && !c.ball.held && !(c.bowl > 0) && JOINABLE.has(c.state) && Math.random() < 0.75) go('join', 90, { where: doing, settled: false, leaveT: 0 }) }
+      if (JOIN[doing] && !c.forced && !c.ball.held && !(c.bowl > 0) && JOINABLE.has(c.state) && (doing === 'sleep' || (doing === 'read' && dHer < 1) || Math.random() < .75)) go('join', 90, { where: doing, settled: false, leaveT: 0 }) }
     // hungry and the bowl is empty: come and ask (and lead her to the bowl)
     if (c.hunger > 240 && c.askCD < 0 && !(c.bowl > 0) && !c.forced && dHer < 1.8 && !doing && ['wander', 'groom', 'sitnear', 'bat', 'aloof', 'sill', 'follow'].includes(c.state)) {
       c.asks = (c.asks || 0) + 1; c.askCD = c.asks >= 3 ? 200 : 75; go('ask', 40, { loops: 0, subT: 0, told: false }) }
+    const pair = visit.pair
+    if (pair && !pair.claimed && !doing && !c.bowl && !c.ball.held && !c.forced) {
+      pair.claimed = true
+      go('pip', 10)
+    }
     const S = c.state
-    if (S === 'eat') {
+    if (S === 'pip') {
+      if (!pair || doing) go('groom', 2.5)
+      else if (pair.catReady || walkTo(meetCat[0], meetCat[1], .018, true)) {
+        pair.catReady = true
+        face = -Math.PI / 2
+        catGreeting(g, pair.t)
+      }
+    }
+    else if (S === 'eat') {
       const b = SPOTS.bowl
       if (!onFloor) reach({ x: c.x, z: c.z, y: 0 }, true)
       else if (c.ate > 0 || approachOnFloor(b.eatX, b.eatZ, 0.015, 0.35)) {
@@ -192,13 +214,28 @@ export function Cat() {
       else { c.stillT = (c.stillT || 0) + dt; if (dHer > 0.34) walkTo(hp.x, hp.z, 0.26, false, 0.3); else { g.sit = 1; face = Math.atan2(hp.x - c.x, hp.z - c.z); g.headPitch = -0.3 } }
       if (c.t > c.dur || c.stillT > 7 || (doing && doing !== 'walk')) go('sitnear', 3) }
     else if (S === 'join') { const j = JOIN[c.where]
-      if (doing !== c.where && !c.forced) { c.leaveT += dt; g.sit = 1; if (c.leaveT > 1.2) { c.t = 0; go('stretch', 2.6) } }
+      if (j.arm && !c.forced && (doing !== 'read' || Number.isFinite(HOME.pose?.release))) {
+        if (c.y > .04) reach({x: j.from.x, z: j.from.z, y: 0})
+        else next()
+      }
+      else if (c.where === 'sleep' && doing !== 'sleep' && !c.forced) {
+        if (c.settled) go('nap', 13, { where: 'bed', napPose: 'curl', shifted: true })
+        else next()
+      }
+      else if (c.where === 'sleep' && HOME.pose?.time < 1.65 && onFloor && !c.forced) {
+        // Leave space for the player's legs until the quilt is pulled back.
+        if (walkTo(j.from.x, j.from.z, .06, true)) g.sit = 1
+      }
+      else if (doing !== c.where && !c.forced) { c.leaveT += dt; g.sit = 1; if (c.leaveT > 1.2) { c.t = 0; go('stretch', 2.6) } }
       else if (c.forced || reach(j, true)) { if (c.forced) Object.assign(c, { x: j.x, z: j.z, y: j.y })
         if (!c.settled) { c.settled = true; if (!c.forced) toast(`${c.name} ${j.toast}`, 'leaf', 3000) }
-        if (j.lap) { g.lie = 1; g.eyes = 0.15; g.purr = 1; g.headPitch = 0.12; g.tailWag = 0.05; face = _ch.face + 0.5 } // a warm loaf in her lap
+        if (c.where === 'sleep') {
+          g.curl = 1; g.eyes = 0; g.purr = .72; g.tailWag = .025; face = j.face
+        }
+        else if (j.arm) { g.lie = 1; g.eyes = 0.15; g.purr = 1; g.headPitch = 0.12; g.tailWag = 0.05; face = _ch.face + .12 }
         else { g.sit = 1; face = Math.atan2(hp.x - c.x, hp.z - c.z); g.headPitch = -0.15; g.tailUp = -0.2; g.tailWag = 0.3; g.tailSpeed = 2.5; g.eyes = 0.7
           const sniff = Math.sin(c.t * 0.7) > 0.6; if (sniff) { g.sniff = 0.5; g.headYaw = 0.5 } } } // eyes on the cup / the pot
-      if (c.t > c.dur && !c.forced) next() }
+      if (c.t > c.dur && !c.forced && !HOME.pose?.free) next() }
     else if (S === 'sill') { if (c.forced || reach(SPOT.sill)) { g.sit = 1; face = SPOT.sill.face; const bird = Math.sin(c.t * 0.23 + 1) > 0.55; if (bird && !c.bird && Math.random() < 0.6) say('mew', { rate: 1.12 }); c.bird = bird; g.headYaw = bird ? Math.sin(c.t * 2.1) * 0.35 : Math.sin(c.t * 0.4) * 0.5; g.headPitch = bird ? -0.25 : 0; g.tailUp = -0.4; g.tailWag = bird ? 0.8 : 0.35; g.tailSpeed = bird ? 9 : 1.6; g.earBack = bird ? -0.3 : 0; g.mouth = bird && Math.sin(c.t * 22) > 0.3 ? 0.35 : 0 /* chattering at a bird */; if (Math.sin(c.t * 0.9) > 0.92) g.headTilt = 0.3 } if (c.t > c.dur) next() }
     else if (S === 'knead') { if (c.forced || reach(SPOT.bedK)) { if (c.forced) Object.assign(c, { x: SPOT.bedK.x, z: SPOT.bedK.z, y: SPOT.bedK.y }); g.lie = 0.35; const a = Math.sin(c.t * 6); g.pawL = Math.max(0, a) * 0.45; g.pawR = Math.max(0, -a) * 0.45; g.eyes = 0.2; g.purr = 1; g.tailUp = 0.3; face = 1.2 } if (c.t > c.dur) go('nap', 10 + Math.random() * 8, { where: 'bed', napPose: napPose('bed'), shifted: false }) }
     else if (S === 'chase') { const b = c.ball; if (!onFloor) reach({ x: c.x, z: c.z, y: 0 }); else {
@@ -241,12 +278,12 @@ export function Cat() {
       if (S === 'wander' || S === 'zoom') c.target = null
       else if (!c.forced && S !== 'groom') go(Math.random() < 0.5 ? 'groom' : 'wander', 2.5 + Math.random() * 2) }
     // she's close: sometimes come and say hello
-    if ((S === 'wander' || S === 'groom' || S === 'sitnear' || S === 'bat') && dHer < 0.9 && c.approachCD < 0 && !c.forced) { c.approachCD = 9 + Math.random() * 8; const r = Math.random(); if (r < 0.42 * (0.5 + c.mood)) { go('approach', 8); if (Math.random() < 0.6) say('mew') } else if (r < 0.72) go('aloof', 4 + Math.random() * 3) }
+    if (!doing && (S === 'wander' || S === 'groom' || S === 'sitnear' || S === 'bat') && dHer < 0.9 && c.approachCD < 0 && !c.forced) { c.approachCD = 9 + Math.random() * 8; const r = Math.random(); if (r < 0.42 * (0.5 + c.mood)) { go('approach', 8); if (Math.random() < 0.6) say('mew') } else if (r < 0.72) go('aloof', 4 + Math.random() * 3) }
     // she heads for a comfy spot: sometimes he races her to it and curls up there (claims it)
     c.claimCD -= dt; c.scanT -= dt
     if (c.scanT < 0 && !c.forced) { c.scanT = 0.5; const mv = Math.hypot(hp.x - (c.hpx ?? hp.x), hp.z - (c.hpz ?? hp.z)); c.hpx = hp.x; c.hpz = hp.z
       if (mv > 0.03 && c.followCD < 0 && !doing && ['wander', 'groom', 'sitnear', 'bat', 'aloof'].includes(S) && Math.random() < 0.1 * (0.5 + c.mood)) { c.followCD = 60 + Math.random() * 40; go('follow', 22 + Math.random() * 15, { stillT: 0 }) }
-      else if (mv > 0.03 && c.claimCD < 0 && S !== 'eat' && S !== 'followYarn' && S !== 'claim' && S !== 'petted' && S !== 'rub' && S !== 'hearth' && S !== 'follow' && S !== 'ask' && S !== 'join' && S !== 'shake') for (const k of ['rug', 'chair', 'bed']) { const sp = SPOT[k], d1 = Math.hypot(hp.x - sp.x, hp.z - sp.z)
+      else if (S !== 'pip' && mv > 0.03 && c.claimCD < 0 && S !== 'eat' && S !== 'followYarn' && S !== 'claim' && S !== 'petted' && S !== 'rub' && S !== 'hearth' && S !== 'follow' && S !== 'ask' && S !== 'join' && S !== 'shake') for (const k of ['rug', 'chair', 'bed']) { const sp = SPOT[k], d1 = Math.hypot(hp.x - sp.x, hp.z - sp.z)
         if (d1 < 0.55 && d1 > 0.18 && Math.hypot(c.x - sp.x, c.z - sp.z) < 1.6) { c.claimCD = 40; if (Math.random() < 0.55) { go('claim', 14 + Math.random() * 10, { where: k, claimed: false, napPose: napPose(k), shifted: true }); break } } } }
     function next() { const day = T.day > 0.5, cd = c.cd || (c.cd = {}), now = c.clock || 0
       const W = { nap: day ? 1.3 : 0.5, napBasket: 1.3, napBed: 1.1, napRug: 0.9, napChair: 0.8, napShelf: 0.7, napSill: day ? 0.5 : 0.9, groom: 1.4, stretch: 0.7, chase: 1.1, bat: 1.2, sill: day ? 1.5 : 0.7, knead: 0.8, zoom: T.night > 0.5 || T.dusk > 0.4 ? 0.9 : 0.45, wander: 1.4 }
@@ -259,6 +296,10 @@ export function Cat() {
     // voice: mouth opens with a meow (a long 'mee-ow' shape) or a quick mew; the head lifts a little
     if (c.sayT > 0) { const L = c.sayK === 'meow' ? 0.6 : 0.32, k = 1 - c.sayT / L; c.sayT -= dt
       g.mouth = Math.max(g.mouth, Math.sin(Math.min(1, k) * Math.PI) * (c.sayK === 'meow' ? 0.9 : 0.5)); g.headPitch -= 0.15 * Math.sin(Math.min(1, k) * Math.PI); g.eyes = Math.max(g.eyes, 0.5) }
+    if (onFloor && dHer < 1.25 && WATCH.has(doing) && OBSERVERS.has(S)) {
+      g.headYaw = Math.max(-.52, Math.min(.52, ang(Math.atan2(hp.x - c.x, hp.z - c.z) - c.yaw)))
+      g.headTilt = .21
+    }
     c.purr = g.purr // hooks.js turns her recorded purr up from this
     if (face != null) c.yaw += ang(face - c.yaw) * Math.min(1, dt * 4)
     if (move) { const s = speed * move; c.x += Math.sin(c.yaw) * s * dt; c.z += Math.cos(c.yaw) * s * dt; if (onFloor) resolve(c, 0.04) }
