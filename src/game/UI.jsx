@@ -41,6 +41,7 @@ const StageCPanels = lazy(() => import('../systems/PanelsC.jsx'))
 const CookOverlay = lazy(() => import('./cook/ui.jsx'))
 const q = new URLSearchParams(location.search)
 const useGame = () => { const [, f] = useReducer(x => x + 1, 0); useEffect(() => subscribe(f), []) }
+const CottagePanel = lazy(() => import('../home/CottagePanel.jsx'))
 const isModal = () => !!(G.ui.panel || G.ui.fish || G.ui.lock || G.ui.cook) // lock: Stage C train ride / photo mode; cook: Stage F overlay
 export const gameBlocksKeys = () => isModal() || !!G.ui.place
 
@@ -236,7 +237,7 @@ export function GameUI() {
   useGame()
   useEffect(() => {
     const k = (e) => {
-      if (e.repeat) return
+      if (e.repeat || (G.ui.panel === 'cottage' && e.code !== 'Escape')) return
       if (G.ui.fish || G.ui.lock || G.ui.cook) return
       if (G.ui.place) { if (e.code === 'KeyR') { G.ui.place.rot += Math.PI / 4; emit() } else if (e.code === 'KeyE' || e.code === 'Enter') confirmPlace(); else if (e.code === 'Escape') { G.ui.place = null; emit() } return }
       if (e.code === 'Escape') { setPanel(null); G.ui.atBench = false }
@@ -261,6 +262,7 @@ export function GameUI() {
     {!TOUCH && <QuestTracker />}{!TOUCH && <Hotbar sbm={SBM} />}{!TOUCH && <PlanetBtn />}
     <WorldPrompt act={() => GAME.actions.act?.()} hidden={!!(G.ui.panel || G.ui.fish || G.ui.place || G.ui.lock)} /><Toasts /><Fly /><PlaceBar /><Fishing />
     {G.ui.cook && <Suspense fallback={null}><CookOverlay /></Suspense>}
+    {panel === 'cottage' && <Suspense fallback={null}><CottagePanel /></Suspense>}
     {panel === 'bag' && <BagPanel />}{panel === 'recipes' && <Recipes />}
     {SBM.m && <Suspense fallback={null}><StageBPanels /><BootMark name="panelsB" /></Suspense>}
     {SCM.m && <Suspense fallback={null}><StageCPanels /><BootMark name="panelsC" /></Suspense>}

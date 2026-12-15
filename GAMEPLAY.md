@@ -75,13 +75,14 @@ The Rope Bridge climbs the cliff on the side away from the lake. At the top is a
 
 ## Persistence
 - Saved to localStorage under `tinyplanet.save.v1` (the key keeps its historic name): inventory, discoveries, tools, placements, unlocks, taken spots, the day counter, the chest, Studio's plant waterings, and the **clock**.
-- Every save carries an explicit format version `v` (currently **8**). On load the save runs through an ordered migration chain in `src/save/schema.js` (v1 → … → v8), then missing or broken fields are filled from the defaults. A save without `v` is treated as v1. A save from a newer build still loads (fields it understands are kept).
+- Every save carries an explicit format version `v` (currently **9**). On load the save runs through an ordered migration chain in `src/save/schema.js` (v1 → … → v8), then missing or broken fields are filled from the defaults. A save without `v` is treated as v1. A save from a newer build still loads (fields it understands are kept).
 - **Time of day carries over.** The sun phase (`clock.a`) is saved every 15 s and when the tab is hidden or closed, so after a reload the day continues where it was: regrowth keeps going and the clock shows the right day. One in-game day is one real hour (`?daylen=<seconds>` to change it).
 - Save v3 adds `garden` (plots), `friends` (hearts, gifted today), `errands` (today's notes), `buffs` and `settings`. Old saves start with these empty on the day they're on.
 - Save v4 adds `fish` (species log), `journal` (forage + relics), `museum` (donations), `photos` (album metadata; thumbnails in `tinyplanet.photos`), `train` (rides), `tutorial` and `dig`. A save already past day 1 skips the first-day note. Seasons and weather come from the clock, so they need no fields.
 - Save v5 adds `energy` (0–100, a new game starts full). The bicycle is just `tools.bike`. Numbers, the recipe and the mount rules are in `docs/stage-e-contract.md`.
 - Save v6 adds `settings.autoCook`. A perfect dish is a bag id such as `soup_perfect`, not its own field.
 - Save v7 adds `hints` (pickup chip reminders).
+- Save v9 adds wardrobe and reading choices, bedside storage and daily writing without moving existing decorations.
 - Save v8 follows the world rework: her house moved, so outdoor decor is turned with it and keeps its offset from her door (`src/save/homeMove.js`). Indoor decor, garden plots and dig progress are unchanged.
 - Items respawn at each in-game sunrise (a spot taken on day *d* is back on day *d*+1).
 - **Sleep** in the bed skips to the next morning and advances the day (Day *n* → *n*+1), also after a reload. A nap skips two hours. Start from either side or the foot of the bed. She walks to the nearer available side and gets up there. Sleep and naps rumple the quilt. Tap **Tidy bed** or press **T** nearby to smooth it out. You can sleep again without making the bed.
@@ -131,6 +132,7 @@ The Rope Bridge climbs the cliff on the side away from the lake. At the top is a
   - `node measure.mjs [port]` reports the local time to first frame.
 
 ## Home and pets
+- **Personal touches.** At the wardrobe use E for outfit colours or F to place crafted decorations. Choose a book at the bookshelf or press G at the reading chair, then read with E. At the bedside lamp press F to store or take items. At the desk lamp press F to write a page for the day or revisit earlier entries. Touch players can use the matching bubbles. See [cottage controls](docs/home-furniture.md).
 - **She starts inside her house.** It's one cozy room: a bed with a quilt, a kitchen counter, a wood stove with a woodpile, a table with a teapot, a bookshelf, plants, and warm light falling through the window onto the floor.
 - **The interior** is a real room at the planet's centre (`src/home/Room.jsx`). While she is inside:
   - The camera renders only layer 5, which holds the room, her and the lights. The outside world costs nothing and can't show through.

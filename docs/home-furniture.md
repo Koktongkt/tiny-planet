@@ -6,13 +6,18 @@
 
 On 15 December 2026, KT approved Phases 1–4 for merge, including the shared furniture controller, side entry, interactive quilt and bed tidying.
 KT approved Phases 5–7 with cooking animation removed, a cold stove until fuel is added, flowers clear of the bed, occasional visits from Pip and weather-responsive window light.
+KT approved Phase 8 for merge with the three wardrobe palettes, bedside storage, selectable books, daily journal and decorating controls. Door, drawer, book retrieval and writing animations are deferred for a later pass.
 
 ## Player controls
 
 | Place | E or main button | F or second button | G or third button |
 | --- | --- | --- | --- |
 | Bed | Sleep until morning | Nap for two hours | Rest |
-| Armchair | Read | Sit | |
+| Armchair | Read | Sit | Books |
+| Wardrobe | Change outfit | Decorate | |
+| Bookshelf | Choose book | | |
+| Desk | Toggle lamp | Write | |
+| Nightstand | Toggle lamp | Drawer | |
 | Table | Make tea | | |
 | Bath | Take a bath | | |
 
@@ -59,6 +64,14 @@ On 45% of visits, the pets can meet once near the rug. They both have to reach t
 [Hearth](../src/home/Hearth.jsx) masks three flickering flames and the coal bed inside the brass frame. The same heat value controls the floor decal in [Room](../src/home/Room.jsx) and chimney smoke. No point light is needed.
 
 The room clock moves the window patch and tilts the beam around the sill. Dust drifts within the beam. Clouds and rain soften direct sunlight. [Rain on the glass](../src/home/RainGlass.jsx) uses one instance batch per arched window, hidden when dry. The tied curtains move at the hem while open. No indoor weather or pet state is persisted.
+
+## Phase 8 · furniture and personal choices
+
+The [activity prompts](../src/home/Activities.jsx) reuse the approach and facing logic. [CottagePanel](../src/home/CottagePanel.jsx) opens a native dialog after arrival. The room stays visible and the game blocks movement while the dialog has focus. The wardrobe changes the player's fabric colours through the existing rig. Everyday denim keeps the approved default. Meadow walk and Plum blossom are the approved alternatives.
+
+[Personal choices](../src/home/personal.js) use stable outfit and book ids. A book selection changes the passage at the armchair. Surprise me restores random reading. Writing saves one editable page of up to 320 characters per game day. The bedside drawer transfers one unit at a time. Only base items known at load time can enter the drawer, excluding tools, unlocks and treasure. Decorate uses the existing placement controls and inventory. Save v9 keeps these choices separate from the quilt, lighting and room layout.
+
+Run `node --test tests/unit/home-personal.test.mjs`. In the room try all three palettes, visit the bookshelf and read, transfer an item both ways, type game shortcuts into a journal page, and rotate or cancel decor. Reload without `nosave` to check persistence.
 
 ## Verification
 

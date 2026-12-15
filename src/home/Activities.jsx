@@ -21,7 +21,8 @@ import { Prop } from '../props/Prop.jsx'
 import { T, q } from '../common.jsx'
 import { makeWalk, stepWalk, makeIdle, stepIdle, pickSpot, pickGlance, homeState, fireFlare, tossVel } from './homeLife.js'
 import { GLOW, MAT } from '../props/kit.js'
-import { G, emit, toast, newDay, save } from '../game/store.js'
+import { books } from './personal.js'
+import { G, setPanel, emit, toast, newDay, save } from '../game/store.js'
 import { haveFor, RECIPES, ITEMS, playFood, finishDish } from '../game/craft.js'
 import { startAct, POSES, ACT } from '../act.js'
 import { CAT } from '../pets/catState.js'
@@ -341,7 +342,7 @@ function tea() {
 function read(free = false) {
   return furniture('read', chairAnchor, READ_STAND, { free }, async () => {
     const T_ = ['"The Moving Castle" — you lose yourself for a few pages.', 'A field guide to mushrooms. You learn which ones glow.', 'An old book of sea stories. The harbour feels closer.', 'A cookbook: "rice, fish, a pinch of salt and patience."', 'Poems about the wind. Mochi pretends not to listen.']
-    toast(T_[Math.floor(Math.random() * T_.length)], 'book', 3600)
+    toast(books[G.s.personal.book]?.[1] ?? T_[Math.floor(Math.random() * T_.length)], 'book', 3600)
     await wait(4800)
   })
 }
@@ -612,6 +613,16 @@ if (typeof window !== 'undefined') Object.assign(window.__homeAct, { lamp: lampS
 // Leave the yarn ball inside when stepping outside.
 const dropBall = () => { const b = CAT.ball; if (b.held) { b.held = false; b.x = HOME.hp.x; b.z = HOME.hp.z; b.vx = b.vz = 0 } }
 
+const wardrobe = LAYOUT.wardrobe
+const dressing = firstFreeOr([along(wardrobe, .34), along(wardrobe, .4)])
+const shelf = IDLE_SPOTS.find(s => s.id === 'books')
+function openFurniture(mode, stand, face) {
+  goThen(stand, face, () => {
+    if (!HOME.inside || G.ui.panel || G.ui.place) return
+    G.ui.furniture = mode
+    setPanel('cottage')
+  })
+}
 // ---------- prompts ----------
 if (!HOME.actHooked) { HOME.actHooked = true
   HOME.near.push((consider) => {
@@ -633,13 +644,24 @@ if (!HOME.actHooked) { HOME.actHooked = true
     const r = dish(); consider({ kind: 'ext', inside: true, id: 'stove' + r.id, at: atRoom(COOK.stand[0], COOK.stand[1], 0.75), icon: r.makes, verb: 'Cook', name: ITEMS[r.makes].name, chip: true, alt: { verb: 'Other dish', icon: 'rotate', key: 'F', act: () => { A.dish++; emit() } }, act: GO.cook }, d(COOK.stand[0], COOK.stand[1]), 0.22)
     consider({ kind: 'ext', inside: true, id: 'tub', at: atRoom(BATH_STAND[0], BATH_STAND[1], 0.6), icon: 'water', verb: 'Take', name: 'a bath', act: GO.bath }, d(BATH_STAND[0], BATH_STAND[1]), 0.3)
     consider({ kind: 'ext', inside: true, id: 'tea', at: atRoom(TABLE.x, TABLE.z, 0.55), icon: 'teacup', verb: 'Make', name: 'tea', act: GO.tea }, d(TABLE.x, TABLE.z - 0.32), 0.2)
-    consider({ kind: 'ext', inside: true, id: 'read', at: atRoom(STOOL.x, STOOL.z, 0.6), icon: 'book', verb: 'Read', alt: { verb: 'Sit', icon: 'leaf', key: 'F', act: () => goThen(READ_STAND, STOOL.face, () => read(true)) }, name: 'a book', act: GO.read }, d(READ_STAND[0], READ_STAND[1]), 0.22)
+    if (d(...dressing) < .225 && clearFloorLine(hp.x, hp.z, ...dressing, .085)) {
+      const open = mode => openFurniture(mode, dressing, wardrobe.yaw + (mode === 'decor' ? 0 : Math.PI))
+      consider({ kind: 'ext', inside: true, id: 'wardrobe', at: atRoom(wardrobe.x, wardrobe.z, .52),
+        icon: 'bag', verb: 'Change outfit', act: () => open('outfits'),
+        alt: { verb: 'Decorate', icon: 'wreath', key: 'F', act: () => open('decor') } }, d(...dressing), .225)
+    }
+    if (shelf) consider({ kind: 'ext', inside: true, id: 'bookshelf', at: atRoom(LAYOUT.bookShelf.x, LAYOUT.bookShelf.z, .7),
+      icon: 'book', verb: 'Choose book', act: () => openFurniture('books', shelf.stand, shelf.face) }, d(...shelf.stand), .18)
+    consider({ kind: 'ext', inside: true, id: 'read', extra: { verb: 'Books', icon: 'book', key: 'G', act: () => openFurniture('books', READ_STAND, STOOL.face) }, at: atRoom(STOOL.x, STOOL.z, 0.6), icon: 'book', verb: 'Read', alt: { verb: 'Sit', icon: 'leaf', key: 'F', act: () => goThen(READ_STAND, STOOL.face, () => read(true)) }, name: books[G.s.personal.book]?.[0] ?? 'a book', act: GO.read }, d(READ_STAND[0], READ_STAND[1]), 0.22)
     for (const pl of PLANTS) consider({ kind: 'ext', inside: true, id: 'plant-' + pl.id, at: atRoom(pl.stand[0], pl.stand[1], 0.55), icon: 'can', verb: 'Water', name: A.watered()[pl.id] === G.s.day ? 'the happy plant' : 'the thirsty plant', act: () => GO.water(pl) }, d(pl.stand[0], pl.stand[1]), pl.lim)
     // part C
     const h = H()
     for (const k of ['desk', 'night']) { const l = LAMPS[k], dist = d(l.stand[0], l.stand[1]), range = k === 'night' ? 0.3 : 0.22
       if (dist >= range || (k === 'night' && !clearFloorLine(hp.x, hp.z, ...l.stand, 0.085))) continue
-      consider({ kind: 'ext', inside: true, id: 'lamp-' + k, at: atRoom(l.at[0], l.at[1], l.y + 0.1), icon: h.lamps[k] ? 'moon' : 'sun', verb: h.lamps[k] ? 'Switch off' : 'Switch on', name: l.name, act: () => goThen(l.stand, l.face, () => lampSwitch(k)) }, dist, range)
+      consider({ kind: 'ext', inside: true, id: 'lamp-' + k, at: atRoom(l.at[0], l.at[1], l.y + 0.1), icon: h.lamps[k] ? 'moon' : 'sun', verb: h.lamps[k] ? 'Switch off' : 'Switch on', name: l.name,
+        alt: { verb: k === 'desk' ? 'Write' : 'Drawer', icon: k === 'desk' ? 'book' : 'bag', key: 'F',
+          act: () => openFurniture(k === 'desk' ? 'desk' : 'drawer', l.stand, l.face) },
+        act: () => goThen(l.stand, l.face, () => lampSwitch(k)) }, dist, range)
     }
     consider({ kind: 'ext', inside: true, id: 'curtains', at: atRoom(CURT.pl.x * 0.95, CURT.pl.z * 0.95, 0.9), icon: h.curtains ? 'moon' : 'sun', verb: h.curtains ? 'Close' : 'Open', name: 'the curtains', act: () => goThen(CURT.stand, CURT.face, curtains) }, d(CURT.stand[0], CURT.stand[1]), 0.24)
     consider({ kind: 'ext', inside: true, id: 'stove-log', at: atRoom(STOVE_FIRE[0], STOVE_FIRE[1], 0.5), icon: 'leaf', verb: 'Add a log', name: 'to the stove', act: () => approachStove(), alt: { verb: 'Tidy', name: 'the woodpile', key: 'F', icon: 'wood', act: () => approachStove(true) } }, d(STOVE_STAND[0], STOVE_STAND[1]), 0.24)

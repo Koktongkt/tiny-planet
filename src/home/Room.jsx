@@ -34,6 +34,7 @@ const PETCAM = q.get('petcam') // debug: close camera on the cat (?petcam=1, or 
 
 const UP = new THREE.Vector3(0, 1, 0), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3()
 const LAYER = 5
+const tryingOn = () => G.ui.panel === 'cottage' && G.ui.furniture === 'outfits'
 export { W, Box }
 
 // ---------- transitions ----------
@@ -123,6 +124,10 @@ HOME.stepInside = (dt, KEYS, P, obj) => {
   // here, once; still stuck -> stop and let the sprout go, rather than push into it
   if (hp.target && WK.goal && !HOME.busy && !G.ui.panel && !actLocked()) { const left = Math.hypot(WK.goal.x - hp.x, WK.goal.z - hp.z)
     if (left < WK.left - 0.03) { WK.left = left; WK.stuck = 0 } else if ((WK.stuck += dt) > 0.7) { if (WK.replans++ < 1) walkTo(WK.goal.x, WK.goal.z, WK.action); else clearWalk() } }
+  if (tryingOn()) {
+    const turn = -1.02 - hp.yaw
+    hp.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-9 * dt))
+  }
   obj.position.set(hp.x * ROOM.S, ROOM.y, hp.z * ROOM.S); obj.quaternion.setFromAxisAngle(UP, hp.yaw)
   const ps = HOME.pose
   ps?.sample?.(ps, performance.now() / 1000)
@@ -152,6 +157,13 @@ HOME.camera = (camera, g, dt) => {
   _look.set(Math.max(-1.2, Math.min(1.2, fx)) * 0.8, 0.14 + CAT.y * w * 0.5, Math.max(-1.0, Math.min(1.3, fz)) * 0.85 - 0.04)
   _look.lerp(_b.set(0, 0.12, -0.1), wide)
   { const a = HOME.inYaw || 0, hd = Math.cos(el) * D; _goal.set(_look.x * 0.7 * (1 - wide) + Math.sin(a) * hd, _look.y + Math.sin(el) * D, _look.z + Math.cos(a) * hd) } // orbit round the front (±0.7 rad)
+  if (tryingOn()) {
+    // Leave room for the swatches on the left, or below her on a phone.
+    const sheet = window.innerWidth <= 780
+    const offset = sheet ? 0 : Math.min(.31, camera.aspect * .145)
+    _goal.set(hp.x - .82, .54, hp.z + .35 - offset)
+    _look.set(hp.x, sheet ? .10 : .215, hp.z - offset)
+  }
   if (WIDE) { _look.set(0, 0.12, -0.15); _goal.set(0, 2.75, 4.45) }
   if (FREECAM) { _goal.set(FREECAM[0], FREECAM[1], FREECAM[2]); _look.set(FREECAM[3], FREECAM[4], FREECAM[5]) }
   if (PETCAM) { const a = window.__camA ?? (+PETCAM || 0.5), dd = window.__camD ?? 0.55; _goal.set(CAT.x + Math.sin(a) * dd, CAT.y + (window.__camH ?? 0.32 * dd / 0.55 * 0.8 + 0.06), CAT.z + Math.cos(a) * dd); _look.set(CAT.x, CAT.y + 0.07, CAT.z) }
