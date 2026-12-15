@@ -7,6 +7,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { R, LAKE_W, place } from '../world.js'
 import { T, toon, INK } from '../common.jsx'
 import { WATER_DROP } from './shoreSetting.js'
+import {rot} from '../time/clock.js'
+import {G} from '../game/store.js'
+import {wind} from './wind.js'
+import {goldenHour} from './lookoutEvents.js'
+import {moonPath,cycle,envelope} from './lakeEvents.js'
 import { berth, forward, waterRadius } from './lakeRide.js'
 import { useLook } from './useLook.js'
 
@@ -22,6 +27,12 @@ function ShapedWaterCapL({ L, c, r, level, segs = [72, 14] }) {
     u.uN.value=T.night
     u.uD.value=T.dusk
     if(u.uBoat){
+      const day=G.s.day,rain=T.rain||0
+      u.uSunset.value=goldenHour(rot.a,rain)
+      u.uMoon.value=moonPath(day,T.night,rain) && (u.uEcho.value<0 || u.uEcho.value>7) ? T.night : 0
+      const shoalClock=wind.time.value+day*13+49
+      u.uShoal.value=envelope(cycle(shoalClock,0,71,22))*T.day*(1-rain)
+      u.uShoalSide.value=Math.floor(shoalClock/71)%2 ? 1 : -1
       const p=window.__player
       const n=p?.rowing ? p.n : berth
       u.uBoat.value.copy(n).multiplyScalar(waterRadius)

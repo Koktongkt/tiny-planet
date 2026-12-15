@@ -3,6 +3,9 @@
 //                       the push-out had to correct: a routine walking through something), uses (usable blockers)
 //   __planAudit()       the routines on paper: spots, routed walks, pace lines, the path loop, pets' spots
 //   __footprints()      the raw traces, per villager
+import {stops as lakeStops,sisterSpot} from '../npc/lakeVisits.js'
+import {dockCompanion} from '../world/lakeRide.js'
+import {OLD_WORLD} from '../world/flag.js'
 import * as THREE from 'three'
 import { R, pathDir } from '../world.js'
 import { BLOCKERS, AUDIT_SPOTS, usedBy, insideBlocker, legBlocked, depth as blockerDepth } from '../world/blockers.js'
@@ -29,6 +32,11 @@ export function installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, r
     const key = w.key || w.cfg.name, rounds = []
     if (w.plan) for (const [per, pe] of Object.entries(w.plan)) rounds.push([per, [pe].flat()])
     if (w.mill) rounds.push(['mill delivery',[w.plan.day.at(-1),w.mill.clock.trip[1+w.mill.i],w.plan.day[0]]])
+    if(!OLD_WORLD && lakeStops[key]){
+      const normal=w.plan ? [w.plan.day].flat()[0] : {n:pathDir(w.t0).normalize()}
+      rounds.push(['lakeside',[normal,lakeStops[key]]])
+    }
+    if(!OLD_WORLD && w.follow==='toddler')rounds.push(['sister',[{n:w.n},{n:sisterSpot}]])
     if (w.marketVisit) rounds.push(['marketVisit', w.marketVisit])
     if (w.repairRound) rounds.push(['repairRound', w.repairRound])
     if (w.farmDay) for (let d = 0; d < 4; d++) for (const per of ['morning', 'day', 'evening', 'night']) rounds.push([`farm day ${d} ${per}`, [w.farmDay(d, per)].flat()])
@@ -42,6 +50,10 @@ export function installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, r
         for (let j = 1; j < pts.length; j++) { const hit = legBlocked(pts[j - 1], pts[j], { who, skip }); if (hit) { out.badLegs.push({ villager: key, round, from: st.act, to: nx.act, blocker: tag(hit), at: id(pts[j - 1]) }); break } }
       })
     }
+  }
+  if(!OLD_WORLD){
+    const b=insideBlocker(dockCompanion.n,{who:'pet'})
+    if(b)out.badSpots.push({villager:'Pip',round:'dock',blocker:tag(b)})
   }
   for (const { who: w2, name, spots } of AUDIT_SPOTS) spots.forEach((n, k) => { const b = insideBlocker(n, { who: w2, skip: usedBy(n, { who: w2 }) }); if (b) out.badSpots.push({ villager: name, round: `spot ${k}`, blocker: tag(b), depth: +blockerDepth(b, n).toFixed(3), at: id(n) }) })
   const LOOP = Array.from({ length: 2880 }, (_, k) => pathDir(k / 2880 * Math.PI * 2).normalize())

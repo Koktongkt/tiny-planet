@@ -1,3 +1,6 @@
+import {rot} from '../time/clock.js'
+import {goldenHour} from './lookoutEvents.js'
+import {answerDay} from './lakeEvents.js'
 import {shoreFragments} from './lakeField.js'
 import {lookoutRuins} from './lookoutRuins.js'
 import {OUTLINE} from '../props/kit.js'
@@ -21,6 +24,7 @@ function Relics(){
   const carved=useMemo(keeperRing,[])
   const fragments=useMemo(()=>lookoutRuins(null,engravedDisc(),shoreFragments),[])
   const limestone=useMemo(()=>toon('#ffffff',{vertexColors:true,side:THREE.DoubleSide}),[])
+  const reply=useRef()
   const last=useRef(-100),inside=useRef(false)
   const seal=useMemo(engravedDisc,[]), glow=useRef(), ripple=useRef()
   useFrame(()=>{
@@ -31,7 +35,13 @@ function Relics(){
     }
     inside.current=near
     const phase=wind.time.value-last.current
+    const warmth=goldenHour(rot.a,T.rain||0)
+    limestone.emissive.setRGB(.055*warmth,.018*warmth,.003*warmth)
     echo.value=phase
+    // Only the low west-bank column answers. Its light follows the last paving pulse.
+    const strength=answerDay(G.s.day) && phase>4 && phase<7 ? Math.sin((phase-4)*Math.PI/3) : 0
+    reply.current.visible=strength>.01
+    reply.current.material.opacity=strength*.46
     const pulse=near&&phase<7?Math.sin(Math.PI*phase/7):0
     glow.current.emissiveIntensity=T.dusk*.65+T.night*.43+(near ? .45 : 0)+pulse
     ripple.current.visible=!!near
@@ -42,6 +52,11 @@ function Relics(){
     }
   })
   return <>
+    <Frame n={shoreFragments[1].n} fwd={lake}>
+      <mesh ref={reply} position={[0,.046,0]} rotation-x={-Math.PI/2}>
+        <ringGeometry args={[.24,.256,32]}/><meshBasicMaterial transparent depthWrite={false} color="#ffdc89" toneMapped={false}/>
+      </mesh>
+    </Frame>
     <mesh geometry={fragments.body} material={limestone}/>
     {fragments.ink.map(({geometry,position},i)=><mesh key={i} geometry={geometry} position={position} material={OUTLINE}/>)}
     <Frame n={ruins} fwd={lake} rad={waterRadius}>
@@ -49,7 +64,7 @@ function Relics(){
       <mesh geometry={seal} position={[-.505,.192,.207]} scale={1.52}>
         <meshStandardMaterial ref={glow} vertexColors emissive="#ffbd57" side={THREE.DoubleSide}/>
       </mesh>
-      <KeeperMist floorY={floor}/><KeeperMotes floorY={floor}/>
+      <KeeperMist overWater floorY={floor}/><KeeperMotes overWater floorY={floor}/>
       <mesh ref={ripple} rotation={[-Math.PI/2,0,0]} position={[0,.009,0]}>
         <ringGeometry args={[.99,1,64]}/><meshBasicMaterial transparent depthWrite={false} color="#ffe6a9"/>
       </mesh>

@@ -25,7 +25,7 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
   // The local water plane is tangent to the globe at each prop. Reflect a
   // simplified footprint in this plane, without a second camera or scene pass.
   const mirrors = lake ? {
-    uLanding:{value:landing.clone().multiplyScalar(waterRadius)},uPierAxis:{value:forward},
+    uMoon:{value:0},uShoal:{value:0},uShoalSide:{value:-1},uSunset:{value:0},uLanding:{value:landing.clone().multiplyScalar(waterRadius)},uPierAxis:{value:forward},
     uBoat:{value:berth.clone().multiplyScalar(waterRadius)},uHeading:{value:forward.clone()}
   } : {}
   return new THREE.ShaderMaterial({
@@ -38,6 +38,7 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
         vS = aShore; vUv = uv; vP = vec2(dot(position,uE1), dot(position,uE2)); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: `uniform float uEcho; uniform vec2 uRelic; varying vec3 vWorld; uniform float uTime,uN,uD; uniform vec3 uSh,uMid,uDeep; varying float vS; varying vec2 vUv; varying vec2 vP;
       ${lake ? `varying vec3 vLocal,vEye;
+      uniform float uMoon,uShoal,uShoalSide,uSunset;
       uniform vec3 uLanding,uPierAxis,uBoat,uHeading;
       vec2 mirrorUV(vec3 anchor,vec3 heading,float lift,vec2 wave){
         vec3 up=normalize(anchor);
@@ -173,15 +174,33 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
         float shard=1.-smoothstep(.36,.51,max(abs(tile.x+.19*tile.y),abs(tile.y+.12*sin(slab))));
         c+=vec3(.30,.44,.29)*shard*span*broken*(.12+.70*uN);
         c+=vec3(.63,.45,.16)*stone*span*signal;
-        // A pair of fish below the surface, fading into deeper water.
-        vec2 fry=vP-vec2(1.42+.67*sin(uTime*.26),.68+.27*cos(uTime*.26))+.004*wave;
-        for(int i=0;i<2;i++){
-          vec2 f=fry+float(i)*vec2(.17,.127);
-          f.x*=cos(uTime*.26)>0.?1.:-1.;
-          f.y+=.009*sin(31.*f.x+uTime*4.);
-          float body=length(f*vec2(12.,37.));
-          float tail=max(abs(f.x+.091)*40.,abs(f.y)*39.+(f.x+.11)*17.);
-          c*=.76+.24*smoothstep(.74,1.,min(body,tail));
+        // A quiet pulse runs inwards on selected nights. Player echoes take priority.
+        float beat=mod(uTime,83.)-(7.-slab)*.47;
+        c+=vec3(.48,.79,.71)*span*shard*broken*uMoon*(1.-smoothstep(.0,.85,abs(beat-.92)));
+        float streak=sin(vP.y*27.+wave.x*1.7+uTime*.6)*.5+.5;
+        float lightBand=1.-smoothstep(0.,1.55,abs(vP.x+.52*vP.y+.17*wave.y));
+        c+=vec3(.62,.244,.058)*uSunset*lightBand*(.19+.46*streak+.26*shine);
+        // Two shoals alternate banks. Escape fans away from the actual hull position.
+        if(uShoal>.001){
+          float a=uTime*.39, sideSign=uShoalSide;
+          vec2 centre=vec2(1.98*sideSign+.35*cos(a),-1.06+.52*sin(a));
+          vec2 fromBoat=centre-vec2(dot(uBoat,uE1),dot(uBoat,uE2));
+          float scare=1.-smoothstep(.38,1.45,length(fromBoat));
+          vec2 away=fromBoat/max(.01,length(fromBoat));
+          vec2 dir=normalize(vec2(-.35*sin(a),.52*cos(a))+away*scare*1.2+vec2(.001));
+          vec2 side=vec2(-dir.y,dir.x);
+          if(distance(vP,centre)<1.42){
+            for(int i=0;i<4;i++){
+              float k=float(i);
+              vec2 flee=away*(.45+.09*k)+side*(k-1.5)*.19;
+              vec2 d=vP-centre-scare*flee+.004*wave;
+              vec2 f=vec2(dot(d,dir)+.125*k,dot(d,side)+.123*sin(k*4.+.27*a));
+              f.y+=.009*sin(31.*f.x+uTime*4.+k);
+              float body=length(f*vec2(12.,37.));
+              float tail=max(abs(f.x+.091)*40.,abs(f.y)*39.+(f.x+.11)*17.);
+              c*=1.-.28*uShoal*(1.-smoothstep(.74,1.,min(body,tail)));
+            }
+          }
         }
         c=mix(c,vec3(.78,.97,1.),ring*.115);
         // Where the cap extends into the inlet and outlet, fade to river colour.

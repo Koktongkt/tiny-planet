@@ -1,3 +1,5 @@
+import BankLife from './BankLife.jsx'
+import LakeDucks from './LakeDucks.jsx'
 import React,{useMemo,useRef} from 'react'
 import * as THREE from 'three'
 import {useFrame} from '@react-three/fiber'
@@ -9,13 +11,13 @@ import {rot} from '../time/clock.js'
 import {periodAt} from '../talk/state.js'
 import {makeBirdRig} from '../home/RoofVisitor.jsx'
 import {birdMorning} from './lookoutEvents.js'
-import {birdTime,fishTime,jumpHeight,firelight} from './lakeEvents.js'
+import {birdTime,fishTime,jumpHeight} from './lakeEvents.js'
 import {lake,waterRadius} from './lakeRide.js'
 import {compose} from '../props/kit.js'
 
 const perch=around(lake,.315,4.43)
 const shoal=around(lake,.192,4.17)
-const glade=around(lake,.327,3.72)
+
 
 function BankBird(){
   const bird=useMemo(makeBirdRig,[])
@@ -71,30 +73,6 @@ function Skip(){
   </Frame>
 }
 
-function Fireflies(){
-  const ref=useRef(),dummy=useMemo(()=>new THREE.Object3D(),[])
-  useFrame(()=>{
-    const t=wind.time.value,m=ref.current
-    const strength=firelight(T.dusk,T.night,T.rain||0)
-    m.visible=strength>.02
-    if(!m.visible)return
-    m.material.opacity=strength
-    for(let i=0;i<m.count;i++){
-      const a=i*2.4+t*(.33+i*.012)
-      dummy.position.set(.68*Math.cos(a),.21+.105*Math.sin(a*1.7+i),.19*Math.sin(a))
-      dummy.scale.setScalar(.004+.012*(.5+.5*Math.sin(t*2.2+i*8))**3)
-      dummy.updateMatrix()
-      m.setMatrixAt(i,dummy.matrix)
-    }
-    m.instanceMatrix.needsUpdate=true
-  })
-  return <Frame n={glade} fwd={lake}>
-    <instancedMesh ref={ref} args={[null,null,11]} frustumCulled={false}>
-      <icosahedronGeometry args={[1,0]}/><meshBasicMaterial color="#fff197" transparent depthWrite={false} toneMapped={false}/>
-    </instancedMesh>
-  </Frame>
-}
-
 export default function LakeLife(){
-  return <><BankBird/><Skip/><Fireflies/></>
+  return <><BankBird/><Skip/><BankLife/><LakeDucks/></>
 }

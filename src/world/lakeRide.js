@@ -15,6 +15,8 @@ const seatPos=landing.clone().multiplyScalar(R+LAKE_W+.246).addScaledVector(forw
 const seatN=seatPos.clone().normalize()
 export const dockSeat={n:seatN,bench:seatN,top:seatPos.length()-R-height(seatN),
   fwd:side.clone().negate(),approach:landing,label:'the fishing pier'}
+// A dry, shore-side rest spot beside the landward end of the seat.
+export const dockCompanion={n:landing.clone().addScaledVector(forward,-.015).addScaledVector(side,-.029).normalize(),at:lake}
 export const echo={value:-10}
 // Push off beyond the outer post before extending the blades.
 const launch=landing.clone().multiplyScalar(waterRadius).addScaledVector(forward,1.15).addScaledVector(side,.94).normalize()
