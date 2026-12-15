@@ -7,21 +7,14 @@ import {G} from '../game/store.js'
 import {Frame} from '../zones.jsx'
 import {KeeperMist,KeeperMotes} from '../KeeperCourt.jsx'
 import {engravedDisc} from '../KeeperAssets.jsx'
-import {MAT,OUTLINE} from '../props/kit.js'
-import {lookoutRuins} from './lookoutRuins.js'
-import {RUIN_ARCH,RUIN_COLS} from './zoneLayout.js'
 import {SHORE_RUNS} from './shore.js'
-import {bank,pier,skiff,paddle} from './lakeProps.js'
+import {bank,pier,skiff,paddle,keeperRing} from './lakeProps.js'
 import {board,landing,forward,waterRadius,berth,ruins,lake} from './lakeRide.js'
 
 const floor=(x,z)=>.042-(x*x+z*z)/(2*waterRadius)
 const axis=new THREE.Vector3(),direction=new THREE.Vector3(),basis=new THREE.Matrix4()
 function Relics(){
-  const carved=useMemo(()=>lookoutRuins(()=>waterRadius,engravedDisc(),
-    ['court','spire','fallen','court'].map((kind,i)=>({
-      kind,n:RUIN_COLS[[0,2,4,6][i]].n,scale:[1.25,1.64,1.36,1][i],angle:i*.9,
-      axis:lake,level:waterRadius,s:i%2
-    }))),[])
+  const carved=useMemo(keeperRing,[])
   const last=useRef(-100),inside=useRef(false)
   const seal=useMemo(engravedDisc,[]), glow=useRef(), ripple=useRef()
   useFrame(()=>{
@@ -41,16 +34,12 @@ function Relics(){
       ripple.current.material.opacity=.36*(1-t)
     }
   })
-  const a=RUIN_ARCH
   return <>
-    <mesh geometry={carved.body} material={MAT}/>
-    {carved.ink.map(({geometry,position},i)=><mesh key={i} geometry={geometry} position={position} material={OUTLINE}/>)}
-    <Frame n={a.n} fwd={a.fwd} rad={waterRadius}>
-      <mesh geometry={seal} position={[-.32,.54,.089]} scale={1.35}>
+    <Frame n={ruins} fwd={lake} rad={waterRadius}>
+      <primitive object={carved}/>
+      <mesh geometry={seal} position={[-.505,.192,.207]} scale={1.52}>
         <meshStandardMaterial ref={glow} vertexColors emissive="#ffbd57" side={THREE.DoubleSide}/>
       </mesh>
-    </Frame>
-    <Frame n={ruins} fwd={lake} rad={waterRadius}>
       <KeeperMist floorY={floor}/><KeeperMotes floorY={floor}/>
       <mesh ref={ripple} rotation={[-Math.PI/2,0,0]} position={[0,.009,0]}>
         <ringGeometry args={[.99,1,64]}/><meshBasicMaterial transparent depthWrite={false} color="#ffe6a9"/>

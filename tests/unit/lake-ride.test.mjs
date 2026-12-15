@@ -44,3 +44,18 @@ test('the lakeside bridge supports both sides of its raised deck and both entran
     }
   }
 })
+
+test('both timber crossings keep the approved deck and arch dimensions',()=>{
+  for(const bridge of BRIDGES.slice(0,2)){
+    assert.equal(bridge.halfWidth*2,.48)
+    assert.ok(Math.abs(deckHeight(bridge,0)-.22)<1e-9)
+    assert.ok(Math.abs(deckHeight(bridge,bridge.L/2)-.075)<1e-9)
+  }
+})
+
+test('a boat can reach the Keeper sound zone without touching the fallen lintel',()=>{
+  const approach=lake.clone().projectOnPlane(ruins).normalize()
+  const at=d=>ruins.clone().multiplyScalar(Math.cos(d/R)).addScaledVector(approach,Math.sin(d/R))
+  assert.ok(navigable(at(1.78)))
+  assert.ok(!navigable(at(1.62)))
+})

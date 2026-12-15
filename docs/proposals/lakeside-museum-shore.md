@@ -1,6 +1,6 @@
 # Lakeside and Hoshino’s museum shore
 
-The visual reference is **Sunlit Lake with Mossy Ruins**, approved December 15. The first playable pass covers the open lake, docking area, drowned gateway and outlet crossing. Hoshino's museum and the harbour keep their existing assets.
+The visual reference is **Sunlit Lake with Mossy Ruins**, approved December 15. The current design combines B’s broken ring with the shorter wave-carved stele and fallen lintel from C. A remains a concept. Hoshino's museum and the harbour keep their existing assets.
 
 ## Playing
 
@@ -9,11 +9,11 @@ Approach the landward end of the timber landing. Choose **Row boat**, then steer
 ## How it fits together
 
 - The lake radius in `src/world/regions.js` grew from 0.20 to 0.30 radians. The southwest shift keeps the museum and loop path on dry ground. The bank profile in `src/world.js` is shared by terrain and water checks. Keep the dig site and visitor on dry ground.
-- `src/world/Lakeside.jsx` assembles the lazily loaded lake. `lakeProps.js` batches the bank, skiff, oars and landing. Keep the angler's existing deck plane. The harbour still uses its own dock and boat.
+- `src/world/Lakeside.jsx` assembles the lazily loaded lake. `lakeProps.js` batches the bank, skiff, oars and landing. The bow and stern have fitted planks and small end decks. Keep the angler's existing deck plane. The harbour still uses its own dock and boat.
 - `lakeRide.js` owns the berth and hull clearance. The player controller uses its normal camera-relative input and seated pose. The dock return is immediate. Each oar carries a hand target. The rider follows the handles using the same arm solver as the trolley. Port uses the mirrored local X transform.
-- `lookoutRuins.js` accepts optional placements for the existing Hidden Court and Lookout pieces. The lake shares the Keeper disc, mist, motes and resonance sound. The lake material uses sky light, sparse charcoal and warm grey gravel, and view-dependent approximations of the dock and moving hull reflections. It runs in a single pass.
-- `riverProps.jsx` uses the rice-terrace route’s wide timber bridge at the outlet, with the same rails, arch and two stone treads on each bank. Keep the bridge's walking surface aligned with deckHeight.
+- `lookoutRuins.js` accepts optional placements for the existing Hidden Court and Lookout pieces. The lake builds its own ring in `lakeProps.js` and shares the Keeper disc, mist, motes and resonance sound. The lake material uses sky light, sparse charcoal and warm grey gravel, and view-dependent approximations of the dock and moving hull reflections. It runs in a single pass.
+- `riverProps.jsx` uses the rice-terrace route’s wide timber bridge at the outlet, with capped square posts, double rails and layered stone piers on both crossings. Both decks remain 0.48 units wide with a 0.22 crest and two stone treads at each end. Keep the bridge's walking surface aligned with deckHeight.
 
 ## Review
 
-Use `?enter&out&t=day&view=zone&z=lake-landing`, then change z to lake-boat, lake-gravel, lake-relics and lake-outlet. Check the gateway again at dusk and at night. Use `node --test tests/unit/lake-ride.test.mjs`, the world unit tests and the footprint audit after layout changes. Reconcile shared files against main before integration, especially App.jsx and world.js.
+Use `?enter&out&t=day&view=zone&z=lake-landing`, then change z to lake-boat, lake-gravel, lake-stone, lake-relics, lake-outlet and lake-terraces. Check the gateway again at dusk and at night. Use `node --test tests/unit/lake-ride.test.mjs`, the world unit tests and the footprint audit after layout changes. Reconcile shared files against main before integration, especially App.jsx and world.js.

@@ -36,14 +36,32 @@ export function pier(){
 export function skiff(){
   return compose(k=>{
     const w=[.032,.138,.178,.185,.165,.111,.01]
+    const edge=w.map((x,i)=>new T.Vector2(x,(3-i)*.132))
+    const floor=new T.Shape([...edge,...edge.slice().reverse().map(v=>new T.Vector2(-v.x,v.y))])
+    k.add(new T.ExtrudeGeometry(floor,{depth:.04,bevelEnabled:false}),[0,-.014,0],brown,{rot:[-Math.PI/2,0,0]})
     for(let i=0;i<6;i++){
       const z=(i-2.5)*.132, width=(w[i]+w[i+1])/2
-      box(k,[width*1.92,.04,.14],[0,.006,z],brown)
       for(const s of [-1,1]){
         const rot=[0,s*Math.atan2(w[i+1]-w[i],.132),0]
         const length=Math.hypot(.132,w[i+1]-w[i])+.016
         for(let j=0;j<3;j++)box(k,[.023,.055,length],[s*(width+j*.008),.026+j*.044,z], [brown,oak,gold][j],rot)
       }
+    }
+    // Close each course across the end grain, following the hull flare.
+    for(const end of [-1,1]){
+      const width=w[end<0?0:6]
+      for(let j=0;j<3;j++){
+        box(k,[2*(width+j*.008)+.02,.055,.027],[0,.026+j*.044,end*.396],[brown,oak,gold][j])
+      }
+      const cap=new T.Shape()
+      cap.moveTo(-width-.027,0)
+      cap.lineTo(width+.027,0)
+      cap.lineTo(w[end<0?1:5]+.024,.152)
+      cap.lineTo(-w[end<0?1:5]-.024,.152)
+      cap.closePath()
+      const deck=new T.ExtrudeGeometry(cap,{depth:.017,bevelEnabled:false})
+      k.add(deck,[0,.14,end*.405],'#d29a58',{rot:[-Math.PI/2,0,end<0?Math.PI:0]})
+      post(k,.012,.008,[0,.16,end*.335],brown)
     }
     for(const z of [-.199,0,.199])box(k,[z===0?.36:.30,.02,.094],[0,.125,z],gold)
   })
@@ -97,5 +115,67 @@ export function bank(runs){
         }
       }
     }
+  })
+}
+
+// Broken ring (B) with a split stele and fallen wave lintel (C).
+// All distances are local to the tangent frame of the lake surface.
+export function keeperRing(){
+  const limestone=['#eadfc5','#d8c9ab','#e4d6b7','#e0cfad']
+  return compose(k=>{
+    function cut(points,depth,pos,color,rot=[0,0,0]){
+      const shape=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)))
+      shape.closePath()
+      const geo=new T.ExtrudeGeometry(shape,{depth:depth-.018,bevelSize:.009,bevelThickness:.009,bevelSegments:1})
+      geo.translate(0,0,-depth/2+.009)
+      k.add(geo,pos,color,{rot})
+    }
+    const moss=(x,y,z,w)=>k.add(new T.DodecahedronGeometry(1),[x,y,z],'#8da94d',
+      {scale:[w,.027,w*.61],out:false})
+    const radius=.641, step=Math.PI/7
+    const xy=(r,a)=>[r*Math.cos(a),r*Math.sin(a)]
+    for(let i=0;i<12;i++){
+      const a=1.29+i*step+.026,b=a+step-.052
+      const points=[xy(.64,a),xy(.64,(a+b)/2),xy(.64,b)]
+      if(i===11)points.push(xy(.585,b-.083),xy(.548,b+.028),xy(.498,b-.05))
+      points.push(xy(.456,b),xy(.456,(a+b)/2),xy(.456,a))
+      if(!i)points.push(xy(.502,a-.044),xy(.538,a+.057),xy(.592,a-.072))
+      cut(points,.219+.009*(i%3),[0,radius,0],limestone[i%4])
+    }
+    for(const s of [-1,1]){
+      cut([[-.152,0],[.152,0],[.098,.375],[-.075,.375]],.378,[s*.505,-.044,.006],limestone[1])
+      moss(s*.49,.346,.085,.082)
+      post(k,.141,.121,[s*.753,.019,-.064],limestone[2])
+    }
+    for(let j=0;j<3;j++){
+      const w=.444-.066*j
+      k.add(new T.CylinderGeometry(w,w+.014,.103,8),[0,.002+j*.052,.352-j*.141],
+        limestone[(j+1)%4],{scale:[1,1,.53],rot:[0,Math.PI/8,0]})
+    }
+    for(const [x,z,w] of [[-.76,.31,.13],[.72,.37,.116],[-.54,.54,.077],[.95,-.16,.114]]){
+      k.add(new T.CylinderGeometry(w,w+.012,.139,7),[x,-.032,z],limestone[1],{scale:[1,1,.72]})
+    }
+    for(const a of [1.73,1.84,1.95,2.22,2.32,2.41,2.89]){
+      moss(.635*Math.cos(a),radius+.635*Math.sin(a),.091,.098)
+    }
+    // The twin wave cuts are shallow inlays on both surviving side pieces.
+    function wave(length,y,z){
+      for(const offset of [0,.034]){
+        const path=Array.from({length:13},(_,i)=>new T.Vector3(
+          (i/12-.5)*length,y+offset+.015*Math.sin(i*Math.PI/6),z))
+        k.add(new T.TubeGeometry(new T.CatmullRomCurve3(path),12,.005,5,false),[0,0,0],'#8f795e',{out:false})
+      }
+    }
+    const transform=(x,y,z,tilt)=>new T.Matrix4().makeRotationZ(tilt).setPosition(x,y,z)
+    k.within(transform(-.771,.074,-.061,.108),()=>{
+      cut([[-.106,0],[.106,0],[.071,.44],[.022,.417],[-.063,.509]],.163,[0,0,0],limestone[0])
+      wave(.167,.284,.082)
+      moss(-.045,.489,.024,.042)
+    })
+    k.within(transform(.838,.204,.039,-.38),()=>{
+      cut([[-.235,-.084],[.24,-.084],[.213,.016],[.237,.08],[-.222,.08]],.175,[0,0,0],limestone[2])
+      wave(.46,-.016,.088)
+      moss(.145,.084,.012,.071)
+    })
   })
 }

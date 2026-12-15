@@ -14,7 +14,7 @@ const launch=landing.clone().multiplyScalar(waterRadius).addScaledVector(forward
 const candidate=new Vector3(), heading=new Vector3()
 
 export function navigable(n){
-  if(n.dot(lake)<Math.cos(ZONES.lake.r-.064)||n.dot(ruins)>Math.cos(1.27/R))return false
+  if(n.dot(lake)<Math.cos(ZONES.lake.r-.064)||n.dot(ruins)>Math.cos(1.65/R))return false
   return Math.abs(n.dot(side))*waterRadius>.90 || n.dot(forward)*waterRadius>1.97
 }
 

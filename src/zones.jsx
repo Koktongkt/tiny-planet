@@ -385,37 +385,26 @@ function OldRuins() {
   </>
 }
 
-// the drowned ruins (world/zoneLayout.js): columns and the arch stand on the lakebed in the Lake's west half and rise
-// through the surface; slabs lie awash; ivy grows on the parts above the water
+// Lakeside draws the carved ring. Preserve the legacy scatter sequence and
+// anchor the existing trailing ivy to the intact upper-left arc.
 function DrownedRuins() {
-  const slabs = useMemo(() => ZL.RUIN_SLABS.map(s => { const p = place(s.n, 0, s.spin); return { pos: s.n.clone().multiplyScalar(R + s.top - 0.015), q: p.q, s: s.s } }), [])
-  const ivy = useMemo(() => {
-    const leaves = []
-    for (const col of RUIN_COLS) {
-      for (let i=0;i<6;i++) {
-        // Keep the original two scatter samples per leaf. New vines hug the lintel.
-        const length=rnd(), tint=rnd()
-        if (leaves.length>=18) continue
-        const strand=Math.floor(leaves.length/6)
-        const local=new THREE.Vector3([-.33,.25,.36][strand]+(length-.5)*.055,.865-i*.046,.091)
-        leaves.push({pos:local,q:place(col.n).q,s:.85+tint*.32,c:C('#659445').lerp(CC('#98bc53'),tint)})
+  const ivy=useMemo(()=>{
+    const leaves=[]
+    for(const col of RUIN_COLS){
+      for(let i=0;i<6;i++){
+        const length=rnd(),tint=rnd()
+        if(leaves.length>=12)continue
+        const x=leaves.length<6?-.354:-.44
+        const y=.647+Math.sqrt(.625**2-x*x)
+        const local=new THREE.Vector3(x+(length-.5)*.036,y-i*.032,.124)
+        leaves.push({pos:local,q:place(col.n).q,s:.59+tint*.26,c:C('#659445').lerp(CC('#98bc53'),tint)})
       }
     }
     return leaves
-  }, [])
-  const A = ZL.RUIN_ARCH, d = A.depth
-  return <>
-    <Instanced items={slabs} geo={useMemo(() => new THREE.BoxGeometry(0.16, 0.03, 0.12), [])} mat={ZM.mossy} />
-    <Frame n={A.n} fwd={A.fwd}>
-      {[-1, 1].map(s => <mesh key={s} position={[s * 0.32, (0.8 + d) / 2, 0]} material={ZM.mossy}><boxGeometry args={[0.14, 0.8 + d, 0.14]} /><Outlines thickness={0.006} color={INK} /></mesh>)}
-      <mesh position={[0, d + 0.84, 0]} rotation={[0, 0, 0.04]} material={ZM.mossy}><boxGeometry args={[0.86, 0.1, 0.16]} /><Outlines thickness={0.006} color={INK} /></mesh>
-      <mesh position={[0.1, d + 0.9, 0]} scale={[2.5, 0.35, 1]} material={ZM.moss}><sphereGeometry args={[0.09, 10, 6]} /></mesh>
-
-      <group position={[0,d,0]}>
-        <Instanced items={ivy} geo={useMemo(() => new THREE.IcosahedronGeometry(.034,0).scale(1,1.3,.64),[])} mat={useMemo(()=>toon('#ffffff'),[])}/>
-      </group>
-    </Frame>
-  </>
+  },[])
+  return <Frame n={Zc.ruins} fwd={Zc.lake} rad={R+LAKE_W-WATER_DROP}>
+    <Instanced items={ivy} geo={useMemo(()=>new THREE.IcosahedronGeometry(.034,0).scale(1,1.3,.64),[])} mat={useMemo(()=>toon('#ffffff'),[])}/>
+  </Frame>
 }
 const Ruins = OLD_WORLD ? OldRuins : DrownedRuins
 // Hoshino's museum door (world.js MUSEUM_DOOR, on the lake shore): the keepers' arch, opening toward the path. Phase 1

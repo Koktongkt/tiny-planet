@@ -1331,7 +1331,9 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'peak-step-study': { cam: dir(.8924,-.03327), ch:3.05, look:dir(1.225,.144), lh:.17 },
     'peak-step-walk': { cam: dir(.95392,.11227), ch:1.85, look:dir(1.208,.1271), lh:.25 },
     peak: { cam: dir(1.09636,.13769), ch: 2.59, look: dir(1.36204,-.02963), lh: .245 }, // the court from the waterfall
-    'lake-outlet': {cam:around(BRIDGES[1].c,.21,1.8),ch:1.25,look:BRIDGES[1].c,lh:.14},
+    'lake-terraces': {cam:around(BRIDGES[0].c,.185,.70),ch:1.68,look:BRIDGES[0].c,lh:.12},
+    'lake-stone': {cam:rg('ruins').clone().lerp(rg('lake'),1.43).normalize(),ch:1.69,look:rg('ruins'),lh:.95},
+    'lake-outlet': {cam:around(BRIDGES[1].c,.21,2.73),ch:1.25,look:BRIDGES[1].c,lh:.14},
     'lake-landing': {cam:around(rg('lake'),.52,-.69),ch:3.85,look:rg('lake'),lh:.42},
     'lake-boat': {cam:around(rg('lake'),.46,-.44),ch:1.8,look:around(rg('lake'),.19,-.22),lh:.5},
     'lake-gravel': {cam:around(rg('lake'),.324,-.52),ch:1.36,look:around(rg('lake'),.247,-.35),lh:.36},
