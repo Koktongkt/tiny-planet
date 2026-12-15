@@ -25,3 +25,21 @@ test('rain stays simple and the garden requests its scene before the first world
   await expect(rain).toHaveCSS('animation-name', 'none')
   await expect(page.locator('#poster')).toHaveCSS('animation-name', 'none')
 })
+
+for (const renderer of ['worker', 'local']) {
+  test('garden before game evaluation with ' + renderer + ' renderer', async ({ page }) => {
+    if (renderer === 'local') await page.addInitScript(() => { HTMLCanvasElement.prototype.transferControlToOffscreen = undefined })
+    await page.setViewportSize({ width: 900, height: 540 })
+    await page.route(/\/(?:assets\/index-[\w-]+\.js|src\/main\.jsx)$/, route => route.fulfill({
+      contentType: 'text/javascript', body: 'window.liveAtGameStart = document.querySelector("#ld").classList.contains("live")'
+    }))
+    await page.goto('?nosave&t=day')
+    await page.waitForFunction(() => window.liveAtGameStart !== undefined)
+    expect(await page.evaluate(() => window.liveAtGameStart)).toBe(true)
+    const canvas = page.frameLocator('#garden').locator('canvas[data-renderer]')
+    await expect(canvas).toHaveAttribute('data-renderer', renderer)
+    await expect(page.locator('#go')).toBeDisabled()
+    await page.mouse.move(616, 242)
+    await expect(canvas).toHaveAttribute('data-reaction', 'wave')
+  })
+}

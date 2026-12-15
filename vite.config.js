@@ -5,7 +5,13 @@ function titleBoot() {
   return { name: 'title-boot', transformIndexHtml: { order: 'post', handler(html) {
     if (!html.includes('/*TITLE_BOOT*/')) return html
     const result = buildSync({ entryPoints: ['src/title/boot.js'], bundle: true, write: false, format: 'iife', minify: true, target: 'es2020' })
-    return html.replace('/*TITLE_BOOT*/', () => result.outputFiles[0].text)
+    // Preserve Vite's generated entry and dependency graph, but defer its
+    // evaluation until the garden is interactive. The inline loader runs first.
+    const tag = html.match(/<script type="module"[^>]* src="([^"]*\/(?:index-[\w-]+\.js|main\.jsx))"><\/script>/)
+    if (!tag) throw new Error('Missing world entry script')
+    const entry = JSON.stringify(tag[1])
+    return html.replace(tag[0], '').replace('/*TITLE_BOOT*/', () => result.outputFiles[0].text)
+      .replace('</body>', () => `<script type="module">window.__loader.gardenReady.then(() => import(${entry}))</script></body>`)
   } } }
 }
 import react from '@vitejs/plugin-react'
@@ -22,7 +28,8 @@ const VENDORS = [['three', /node_modules\/three\//], ['post', /node_modules\/(po
 const gltfOwnUtils = () => ({ name: 'gltf-own-utils', enforce: 'pre', async resolveId(src, importer, o) {
   if (importer && /three[\\/]examples[\\/]jsm[\\/]loaders[\\/]/.test(importer) && /BufferGeometryUtils\.js$/.test(src)) { const r = await this.resolve(src, importer, { ...o, skipSelf: true }); return r && { ...r, id: r.id + '?gltf' } } } })
 export default defineConfig({
+  worker: { format: 'es' },
   base: './', plugins: [react(), titleBoot(), loaderManifest(), noWebGL2Probe(), gltfOwnUtils()],
   server: { fs: { allow: ['..'] }, headers: { 'Cache-Control': 'no-store' } },
-  build: { target: 'es2020', chunkSizeWarningLimit: 700, rollupOptions: { input: { index: "index.html", garden: "garden.html" }, output: { manualChunks(id) { if (id.includes('/src/game/cook/')) return 'cook'; if (/node_modules\/three\/examples\/jsm\/loaders\//.test(id) || id.endsWith('?gltf')) return 'vendor-gltf'; for (const [n, re] of VENDORS) if (re.test(id)) return 'vendor-' + n; if (/node_modules/.test(id)) return 'vendor-r3f' } } } },
+  build: { modulePreload: { resolveDependencies: (_, deps, ctx) => ctx.hostType === 'html' ? [] : deps }, target: 'es2020', chunkSizeWarningLimit: 700, rollupOptions: { input: { index: "index.html", garden: "garden.html" }, output: { manualChunks(id) { if (id.includes('vite/preload-helper')) return 'preload'; if (id.includes('/src/game/cook/')) return 'cook'; if (/node_modules\/three\/examples\/jsm\/loaders\//.test(id) || id.endsWith('?gltf')) return 'vendor-gltf'; for (const [n, re] of VENDORS) if (re.test(id)) return 'vendor-' + n; if (/node_modules/.test(id)) return 'vendor-r3f' } } } },
 })

@@ -13,8 +13,7 @@ const {
   ease = x => clamp(x) ** 2 * (3 - 2 * clamp(x)),
   arc = (x, d, r = .35) => ease(x / r) * ease((d - x) / r);
 // The parent owns real boot progress, keyboard activation and the transition to gameplay.
-const host = parent.__loader;
-const skies = host.skies;
+
 const duration = {
   bird: 7.8,
   wind: 5.2,
@@ -37,6 +36,7 @@ const duration = {
   bounce: 1.25
 };
 export function animateTitle({
+  host,
   world,
   visitor,
   cat,
@@ -80,7 +80,7 @@ export function animateTitle({
     auto = !reduced;
   function choose(q) {
     theme = q;
-    const [a, b, c, h, l, s, opacity] = skies[q];
+    const [a, b, c, h, l, s, opacity] = host.skies[q];
     sky.intensity = h;
     sun.intensity = l;
     sun.color.set(s);
@@ -246,7 +246,7 @@ export function animateTitle({
     contact = { id: e.pointerId, x: e.clientX, y: e.clientY, hit: pick(e) };
   });
   canvas.addEventListener('pointercancel', () => { contact = null; });
-  window.addEventListener('blur', cancel);
+  addEventListener('blur', cancel);
   canvas.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || e.buttons || reduced || !available()) return cancel();
     const hit = pick(e);
@@ -403,7 +403,7 @@ export function animateTitle({
       requestAnimationFrame(tick);
       return;
     }
-    if (document.hidden || now - last < 32) {
+    if (document.hidden || now - last < (host.worker && !host.touch ? 15 : 32)) {
       requestAnimationFrame(tick);
       return;
     }
@@ -413,7 +413,10 @@ export function animateTitle({
     time += dt;
     const before = performance.now();
     render(dt);
-    if (idleLoading) nextIdleFrame = now + max(64, min(500, (performance.now() - before) * 4));
+    if (idleLoading) {
+      const cost = performance.now() - before;
+      nextIdleFrame = now + (host.worker ? min(150, cost * 1.3) : max(64, min(500, cost * 4)));
+    }
     if (!reduced || play >= 0 || time - since < duration[ev]) requestAnimationFrame(tick);else last = 0;
   }
   function wake() {

@@ -1,13 +1,12 @@
 import { wings } from "./wings.js";
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import React from 'react';
-import { createRoot } from 'react-dom/client';
-import { Canvas, useThree } from '@react-three/fiber';
+import { createRoot, extend, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { T } from '../common.jsx';
 import { ChibiHer } from '../characters/player/ChibiHer.jsx';
 import { Quadruped, newPet, POSE0 } from '../pets/Quadruped.jsx';
-import { DOG_CFG } from '../pets/Dog.jsx';
+import { DOG_CFG } from '../pets/dogConfig.js';
 import { buildYard } from './yard.js';
 import { watercolor } from './wash.js';
 import { garden } from './garden.js';
@@ -118,7 +117,7 @@ const smoke = Array.from({
   yard.add(m);
   return m;
 });
-function TitleScene() {
+function TitleScene({ host }) {
   const {
     camera,
     advance,
@@ -126,7 +125,7 @@ function TitleScene() {
     gl
   } = useThree();
   React.useEffect(() => animateTitle({
-    world,
+    host, world,
     visitor,
     cat,
     grove,
@@ -146,13 +145,16 @@ function TitleScene() {
   return <><hemisphereLight args={['#fff9eb', '#ffe7dc', 1.96]} /><directionalLight position={[-4, 5, 4]} intensity={1.12} color="#fff0d1" />
  <primitive object={world}><primitive object={base} /><primitive object={yard} /><group position={[-.151, .018, 1.12]} scale={1.43} rotation-y={.08}><ChibiHer st={st} /></group><group position={[.205, .015, 1.215]} rotation-y={-1.1} scale={1.36}><Quadruped cfg={DOG_CFG} st={pet} /></group><primitive object={visitor}><Quadruped cfg={CAT_CFG} st={cat} /></primitive></primitive></>;
 }
-createRoot(document.querySelector('main')).render(<Canvas orthographic={flat} shadows={!flat} dpr={1} frameloop="never" gl={{
-  alpha: true,
-  antialias: true,
-  toneMapping: 0,
-  preserveDrawingBuffer: false
-}} camera={{
-  near: .01,
-  far: 40,
-  fov: 34
-}}><TitleScene /></Canvas>);
+export async function mount(canvas, host) {
+  const { HemisphereLight, DirectionalLight, Group, Mesh, TorusGeometry, BoxGeometry } = THREE
+  extend({ HemisphereLight, DirectionalLight, Group, Mesh, TorusGeometry, BoxGeometry })
+  const root = createRoot(canvas)
+  const size = () => ({ width: innerWidth, height: innerHeight, top: 0, left: 0 })
+  await root.configure({
+    orthographic: flat, shadows: !flat, dpr: 1, frameloop: 'never', size: size(),
+    gl: { alpha: true, antialias: true, toneMapping: 0, preserveDrawingBuffer: false },
+    camera: { near: .01, far: 40, fov: 34 }
+  })
+  const state = root.render(<TitleScene host={host} />)
+  addEventListener('resize', () => state.getState().setSize(innerWidth, innerHeight))
+}

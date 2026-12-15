@@ -15,6 +15,7 @@ import {crossesHut, hutNormal, hutSeatTop, hutPoint, hutForward, hutSide} from '
 import { BLOCKERS, addBlockers, navRoute, usedBy, pushOut, nearCache, nearList, insideBlocker, clearPaceLine, depth as blockerDepth } from './world/blockers.js'
 import { applyTo as applyWeather } from './systems/weather.js'
 import { lightAnchor, outdoorSun, sunState } from './world/outdoorLight.js'
+import { outdoorFrameComplete } from './home/exitFrame.js'
 import { OutdoorScenery } from './world/OutdoorScenery.jsx'
 import { reactionLength } from './characters/villagers/natsuActs.js'
 import {leaveMarketSeat, MARKET_SEAT_TOP, MARKET_SEATED_ROOT, MARKET_SEATED_FORWARD} from './world/marketSeat.js'
@@ -1190,6 +1191,7 @@ HOME.camFront = () => { CAMH.fwd.copy(P.fwd).negate() }
 // the camera swings round behind her, looking the way she faces (the meadow's bench, kite and hollows)
 if (typeof window !== 'undefined') { window.__camBehind = () => { CAMH.fwd.copy(P.fwd) } }
 function stepPlayer(dt) {
+  if (HOME.exitFrame) return
   stepCamHeading(dt)
   // camera-relative movement: WASD / arrows / the stick are screen directions; she turns toward the way she walks
   const mi = moveIntent(KEYS, PAD)
@@ -1447,7 +1449,7 @@ function Rig() {
     P.wPos.copy(P.n).multiplyScalar(R + height(P.n) + P.h).applyMatrix4(g.matrixWorld)
     P.wUp.copy(P.n).transformDirection(g.matrixWorld); P.wFwd.copy(P.fwd).transformDirection(g.matrixWorld); CAMH.w.copy(CAMH.fwd.lengthSq() > 0.5 ? CAMH.fwd : P.fwd).transformDirection(g.matrixWorld)
     if (HOME.camera(camera, g, dt)) { entry.current.previous = null; entry.current.remaining = 0; entry.current.armed = false; return } // interior camera while she's inside
-    const blend = (window.__snap || VIEW.mode === 'detail') ? 1 - Math.exp(-dt * 60) : cameraEase(dt, 2.2, zoomActive(CAM.zoomAt, performance.now())) // responsive zoom, gentle follow
+    const blend = HOME.exitFrame ? 1 : (window.__snap || VIEW.mode === 'detail') ? 1 - Math.exp(-dt * 60) : cameraEase(dt, 2.2, zoomActive(CAM.zoomAt, performance.now())) // responsive zoom, gentle follow
     if (!OLD_WORLD && VIEW.mode === 'follow') {
       const state = entry.current
       const depth = P.n.dot(gate.fwd) * R // positive on the approach
@@ -1600,7 +1602,10 @@ function HorizonCull() {
   const occluded = useMemo(() => new WeakSet(), [])
   const camera = useThree(s => s.camera), gl = useThree(s => s.gl), n = useRef(0), list = useRef(null), hulls = useRef(null), _w = useMemo(() => new THREE.Vector3(), []), _p = useMemo(() => new THREE.Vector3(), []), _o = useMemo(() => new THREE.Vector3(), []), _tc = useMemo(() => new THREE.Vector3(), []), _m = useMemo(() => new THREE.Matrix3(), [])
   useFrame(() => {
-    const pl = planetRef.current; if (!pl || n.current++ % 4) return
+    // Rig runs after this pass. Refresh once its outdoor snap has landed.
+    const exit = HOME.exitFrame
+    const refresh = exit && !exit.culled && camera.layers.mask === 1
+    const pl = planetRef.current; if (!pl || (n.current++ % 4 && !refresh)) return
     if (!list.current || n.current % 240 === 1) { list.current = []; pl.traverse(o => { if ((o.isMesh || o.isPoints) && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry && o !== pl) list.current.push(o) }) }
     _o.setFromMatrixPosition(pl.matrixWorld); const camD = camera.position.distanceTo(_o)
     const lim = -Math.min(0.42, 4.5 / camD) // looser when close
@@ -1654,6 +1659,7 @@ function HorizonCull() {
       if (u.value > 1e-6 && Math.abs(u.value - h.base) > 1e-6 && u.value !== h.cur) h.base = u.value // React re-applied the prop
       const px = h.base * pxK / Math.max(0.01, _w.setFromMatrixPosition(h.p.matrixWorld).distanceTo(camera.position))
       const f = TOUCH ? ss(0.6, 1.1, px) : ss(0.3, 0.75, px); h.o.material.visible = f > 0; u.value = h.cur = h.base * (0.6 + 0.4 * f) } // full weight down to ~0.75px, as before
+    if (refresh) exit.culled = true
   })
   return null
 }
@@ -1740,13 +1746,14 @@ function Boot({ onLive, player = true }) {
         gl.setRenderTarget(prev); lights.forEach(l => l.layers.disable(31)); saved.forEach(([o, fc, c]) => { o.layers.disable(31); o.frustumCulled = fc; if (c >= 0) o.count = c })
       }
     }
-    // 2) first-use EVERY renderable (not just one per program) into the composer target, in ~30 ms slices with a
+    // 2) first-use EVERY renderable (not just one per program) into the composer target, in short slices with a
     //    paint between them: program link + uniform lookup + buffer/VAO upload + the driver's first draw all happen
     //    here instead of in one multi-second first frame
     const all = []; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine) && o.material) all.push(o) })
+    const sliceMs = window.__loader?.interactive ? (TOUCH ? 8 : 12) : 30
     for (let i = 0; i < all.length && !dead;) {
       const t0 = performance.now(), batch = []
-      do { batch.push(all[i++]); if (batch.length >= 8) { warm(batch.splice(0)) } } while (i < all.length && performance.now() - t0 < 30)
+      do { batch.push(all[i++]); if (batch.length >= 8) { warm(batch.splice(0)) } } while (i < all.length && performance.now() - t0 < sliceMs)
       if (batch.length) warm(batch)
       bootStage('shaders', i / all.length); await nextPaint()
     }
@@ -1785,6 +1792,15 @@ const DPR_MAX = TOUCH ? 1.25 : 1.5, ADAPT = q.get('q') !== 'fixed'
 const FX = fxPasses({ touch: TOUCH, fx: q.get('fx'), night: nightFromPhase(rot.a) })
 const marketView = ZVIEWS[q.get('z')]?.look
 function WorldFx() {
+  // Priority 2 follows EffectComposer (1) on desktop and touch.
+  useFrame(({ gl, camera }) => {
+    const exit = HOME.exitFrame
+    if (!exit || HOME.inside || camera.layers.mask !== 1 || !COMPOSER.current ||
+        (!OLD_WORLD && !BOOT.done.ground) || !gl.info.render.calls) return
+    if (!outdoorFrameComplete(exit, gl.getContext())) return
+    HOME.exitFrame = null
+    exit.resolve()
+  }, 2)
   const slim = TOUCH && q.get('fx') !== 'full'
   const [night, setNight] = useState(() => nightFromPhase(rot.a))
   const cur = useRef(night), grade = useRef({ k: 0 }), hs = useRef(), bc = useRef(), nz = useRef(), vg = useRef(), bloom = useRef()
