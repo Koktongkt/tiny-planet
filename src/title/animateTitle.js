@@ -402,7 +402,7 @@ export function animateTitle({
   // On severely GPU-bound devices (including software WebGL), drawing the
   // same idle scene can starve world uploads. Float the last live canvas in
   // the compositor until input, resize or readiness requires a new frame.
-  const useFloat = value => {
+  const setFloating = value => {
     if (floating === value) return;
     floating = value;
     host.float(value);
@@ -410,11 +410,11 @@ export function animateTitle({
   function tick(now) {
     const idleLoading = host.loading && !reduced && now >= interactionUntil;
     if (idleLoading && slowFrames >= 3 && !resized) {
-      useFloat(true);
+      setFloating(true);
       requestAnimationFrame(tick);
       return;
     }
-    useFloat(false);
+    setFloating(false);
     if (idleLoading && now < nextIdleFrame && !resized) {
       requestAnimationFrame(tick);
       return;
