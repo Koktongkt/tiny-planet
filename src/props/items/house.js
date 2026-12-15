@@ -41,8 +41,10 @@ defineProp('bookShelf', { name: 'Book shelf', size: [0.44, 0.17, 0.13], tags: ['
   for (let i = 0; i < 3; i++) k.box([0.1 - i * 0.01, 0.022, 0.08], [0.15, 0.024 + i * 0.023, 0.06], BOOKS[(i * 3 + 2) % 8], { r: 0.006, rot: [0, i * 0.25, 0] })
 })
 
-defineProp('firewood', { name: 'Firewood', size: [0.26, 0.2, 0.2], tags: ['kitchen', 'outdoor'], pal: { bark: '#9a5e36', bark2: '#b0703f', ring: '#f0c890' } }, (k) => {
-  ;[[0, 0], [1, 0], [2, 0], [0.5, 1], [1.5, 1], [1, 2]].forEach(([i, r], n) => { const x = -0.075 + i * 0.075, y = 0.038 + r * 0.065
+defineProp('firewood', { name: 'Firewood', size: [0.26, 0.2, 0.2], tags: ['kitchen', 'outdoor'], pal: { bark: '#9a5e36', bark2: '#b0703f', ring: '#f0c890' } }, (k, o) => {
+  ;[[0, 0], [1, 0], [2, 0], [0.5, 1], [1.5, 1], [1, 2]].forEach(([i, r], n) => {
+    if (o.looseTop && n === 5) return
+    const x = -0.075 + i * 0.075, y = 0.038 + r * 0.065
     k.pill([0.036, 0.2], [x, y, 0], n % 2 ? 'bark' : 'bark2', { rot: [PI / 2, 0, 0], bevel: 0.08 }); k.pill([0.03, 0.004], [x, y, 0.1], 'ring', { rot: [PI / 2, 0, 0], out: false }) })
 })
 

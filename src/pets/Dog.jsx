@@ -37,11 +37,9 @@ import { nextGaze, gazePose } from './gaze.js'
 const DREST = newRest() // Pip's bubble: offered after 3 s standing still beside him, then rests 10 min
 import { Bubble, Puffs, Hearts, burst } from './fx.jsx'
 
-export const DOG_CFG = {
-  gait: { walkTo: 0.42, trotTo: 1.25, runAt: 1.7, strideMin: 0.035, strideMax: 0.09, run: 'gallop', reach: 0.055, lift: 0.014 }, // rig units/s; Motion Studio (st.loco) only for now
-  loco: { lean: 0.05, brake: 0.03, nod: 0.06, springs: { sit: [90, 0.75], lie: [40, 0.9], curl: [30, 1], crouch: [140, 0.7], stretch: [60, 0.8] } },
-  s: 1.0, /* round9: Cozy Chibi Shiba (docs/characters/ref/pets-chibi-concept.jpg) */ species: 'dog', floppy: false, body: [0.056, 0.054, 0.078], legH: 0.056, legR: 0.0155, stride: 0.055, head: 0.072, headY: 0.04, headUp: 0.5, headFwd: 0.9, eye: 0.22, ear: 0.92, earSplay: 0.0, spring: 1.6, collar: false, tongue: true, pupils: 'round',
-  tail: { n: 0, seg: 0.03, r: 0.019, ring: 0.031, taper: 0, up: 0.82, back: 0.62 }, col: { main: '#e07f30', dark: '#c8702e', dark2: '#c8702e', cream: '#f6d6a8', belly: '#f6d6a8', inner: '#ef7f7a', innerEar: '#f0a898', nose: '#24160f', lip: '#3a2018', iris: '#4a2a18', pupil: '#140c08', lid: '#2a1a12', shine: '#ffffff', blush: '#f7b3a6' } }
+import { visit, stepVisit, finishVisit } from './houseVisit.js'
+import { DOG_CFG } from './dogConfig.js'
+export { DOG_CFG }
 const _t = new THREE.Vector3(), _a = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3()
 const tan = (n, v, out) => out.copy(v).addScaledVector(n, -n.dot(v)).normalize()
 // nearby colliders: the planet has hundreds (every tree), so the dog keeps a short list around itself, refreshed at
@@ -68,7 +66,9 @@ const DIG = ['acorn', 'stone', 'coin', 'shell', 'pinecone', 'clay', 'shard']
 export const DOG = { n: new THREE.Vector3(0, 1, 0), f: new THREE.Vector3(1, 0, 0), speed: 0, state: 'follow', t: 0, dur: 0, mood: 0.6, side: 1, idleT: 0, barkCD: 4, splashCD: 0, name: 'Pip',
   petCD: 0, ex: 0, wetT: 0, decT: 2, playWin: 0, playRoll: 20, lastFetchH: -99, throws: 0, cd: {}, route: null, routeT: 0, stick: { mode: 'none', n: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0 }, critter: { on: false, kind: 'fly', n: new THREE.Vector3(), d: new THREE.Vector3(), t: 0, up: 0 }, dug: [], onBike: 0, hop: 0, obj: null,
   gz: null, breath: 0, catCD: 20, nudgeCD: 45, stillT: 0, visitCD: 40, visited: {}, visitKey: null }
+DOG.houseVisit = visit
 if (typeof window !== 'undefined') window.__dog = DOG
+const visitPreview = q.get('dogyard') === 'visit' ? () => .1 : undefined
 const DEMO = q.has('petsdemo') // ?petsdemo: both pets side by side outdoors (Mochi's rig sits beside Pip), close camera
 const FORCE = q.get('dog') || (DEMO ? 'sit' : null)
 // debug: ?petsdemo puts a sitting Mochi rig beside Pip for the side-by-side shot (Mochi really lives indoors)
@@ -134,7 +134,7 @@ export function Dog() {
   const go = (s, dur, x = {}) => { D.state = s; D.t = 0; D.dur = dur; D.woofC = -1; if (s === 'yardGate') { D.gateWait = 0; D.lastYard = s } Object.assign(D, x) }
   const chooseYard = (away, spawn = false) => {
     const preview = spawn && q.get('dogyard')
-    const next = ({ side: 'yardSide', garden: 'yardPlay', sleep: 'yardToBed' })[preview] || yardActivity(D.lastYard, away)
+    const next = ({ visit: 'yardSide', side: 'yardSide', garden: 'yardPlay', sleep: 'yardToBed' })[preview] || yardActivity(D.lastYard, away)
     D.lastYard = next; D.afterYard = null; D.route = null; D.critter.on = false; D.stick.mode = 'none'; D.throws = 0
     D.yardSpot = Math.random() < 0.5 ? yard.scarecrow : yard.garden[Math.floor(Math.random() * yard.garden.length)]
     if (spawn) {
@@ -147,6 +147,7 @@ export function Dog() {
   const wakeFor = (state, dur) => { D.afterYard = { state, dur }; go('yardExit', 999) }
   useMemo(() => {
     HOME.onExit = () => {
+      finishVisit(visit)
       if (D.forced) return
       // The iris is closed here. Vary his location without a visible teleport;
       // do not teleport him across a gate if he was left outside the yard.
@@ -194,6 +195,12 @@ export function Dog() {
     try { (gl.compileAsync ? gl.compileAsync(proxy, camera, scene) : Promise.resolve(gl.compile(proxy, camera, scene))).catch(() => {}) } catch {} }, [])
   useFrame((_, dt) => {
     dt = Math.min(dt, 0.05); const P = HOME.P; if (!P || !D.init) { if (!D.init && HOME.outN && HOME.P) { D.init = false } return }
+    const porch = D.state === 'yardSide' && D.t > 3 && angTo(D.n, yard.side) * R < .09
+    const canVisit = !D.forced && !D.photo && !BOWLD.full && D.stick.mode === 'none' && !HOME.iris && (!HOME.fade || visit.active)
+    if (stepVisit(visit, dt, HOME.inside, porch, canVisit && (visit.active || !HOME.busy), visitPreview)) {
+      st.frozen = true
+      return
+    }
     st.ride = 0 // far pet LOD unless the crate branch below says otherwise (no extra face-mesh draw calls)
     D.t += dt; D.barkCD -= dt; D.catCD -= dt; D.nudgeCD -= dt; D.visitCD -= dt; D.splashCD -= dt; D.petCD -= dt; D.mood = Math.max(0.25, D.mood - dt * 0.004); D.clock = (D.clock || 0) + dt; D.decT -= dt; D.routeT -= dt
     D.playWin -= dt; D.playRoll -= dt; if (D.playRoll < 0) { D.playRoll = 40 + Math.random() * 30; if (Math.random() < 0.4) D.playWin = 30 + Math.random() * 20 } // playful moods come and go

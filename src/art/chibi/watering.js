@@ -18,6 +18,8 @@ export function waterPhase(st) {
 }
 
 export function waterPose(Wt, B, st, dt, t, L) {
+  // A supplied world-space landing point is only used by indoor pots.
+  L.waterTarget = st.furniture?.waterTarget
   const P = Wt ? Wt.phase : null, k = Wt?.k ?? 0
   L.ww = (L.ww ?? 0) + ((P ? 1 : 0) - (L.ww ?? 0)) * Math.min(1, dt * (P ? 9 : 5)); const w = L.ww
   if (w < 0.02) { L.canP = 0; L.pour = 0; return }
@@ -28,6 +30,16 @@ export function waterPose(Wt, B, st, dt, t, L) {
     canP = -0.75 * tip; canY = sweep; pour = sst(0.55, 1, tip)
     upR = lerp(-0.6, -1.3, up) + 0.1 * tip; foR = lerp(-0.3, -0.45, up); zR = lerp(0.05, -0.45, up); upL = lerp(-0.4, -1.0, up); foL = lerp(-0.6, -0.75, up); zL = lerp(0.2, 0.85, up)
     lean = 0.04 + 0.08 * tip; head = 0.18 + 0.12 * tip; mood = tip > 0.4 ? 'calm' : null
+    if (L.waterTarget) {
+      canY = .22 * Math.sin(7 * k) * tip
+      const raised = st.furniture.raised
+      upR -= (raised ? 1.48 : .94) * up
+      upL -= (raised ? 1.11 : .76) * up
+      canP += (raised ? .42 : .18) * tip
+      head = raised ? -.1 * up : .16
+      lean = .02
+      if (raised) B.root.position.y += .033 * up * w
+    }
     B.chest.rotation.y += sweep * 0.5 * w
   } else if (P === 'fill') {
     const dip = sst(0, 0.25, k) * (1 - sst(0.55, 0.78, k)), lift = sst(0.58, 0.85, k)
@@ -73,6 +85,8 @@ export function makeWatering(celMat, inkMat) {
 export function waterPost(WS, B, L, dt, root) {
   const w = L.ww ?? 0, vis = w > 0.02; WS.can.visible = vis
   if (vis) {
+    // The particles live in the scene, outside the rig's layer traversal.
+    WS.drops.layers.mask = WS.can.layers.mask
     root.updateWorldMatrix(true, false); B.foR.updateWorldMatrix(true, false)
     root.getWorldQuaternion(_q); _e.set(-(L.canP ?? 0), L.canY ?? 0, 0, 'YXZ'); _q2.setFromEuler(_e); _q.multiply(_q2)
     B.foR.getWorldQuaternion(_q2).invert(); WS.can.quaternion.copy(_q2.multiply(_q)); WS.can.updateWorldMatrix(true, false)
@@ -84,12 +98,26 @@ export function waterPost(WS, B, L, dt, root) {
   if (rate > 0) { WS.acc += rate * dt; WS.can.updateWorldMatrix(true, false); const tip = _a.copy(SPOUT_TIP).applyMatrix4(WS.can.matrixWorld)
     _d.set(0, 0.6, 0.8).transformDirection(WS.can.matrixWorld) // out of the rose, along the spout
     while (WS.acc >= 1) { WS.acc -= 1; const o = WS.P[WS.head]; WS.head = (WS.head + 1) % N
-      o.p.copy(tip); o.v.copy(_d).multiplyScalar((L.pour ? 0.32 : 0.02) * ws).add(_one.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.06 * ws)); o.life = 0.9 } }
+      o.p.copy(tip)
+      if (L.waterTarget) {
+        // Set a flight time from the height above the soil, then solve
+        // for initial velocity. Stop at the pot rather than the floor.
+        const drop = _one.copy(tip).sub(L.waterTarget).dot(_up)
+        const flight = Math.sqrt(2 * Math.max(0, drop) / g) + .065
+        o.v.copy(L.waterTarget).sub(tip).multiplyScalar(1 / flight).addScaledVector(_up, .5 * g * flight)
+        o.life = flight
+      } else {
+        o.v.copy(_d).multiplyScalar((L.pour ? .32 : .02) * ws)
+        o.life = .9
+      }
+      o.v.add(_one.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(.06 * ws))
+    }
+  }
   else WS.acc = 0
   for (let i = 0; i < N; i++) { const o = WS.P[i]
-    if (o.life > 0) { o.v.addScaledVector(_up, -g * dt); o.p.addScaledVector(o.v, dt); o.life -= dt
+    if (o.life > 0) { o.v.addScaledVector(_up, -g * dt); o.p.addScaledVector(o.v, dt); if (L.waterTarget) o.p.addScaledVector(_up, .5 * g * dt * dt); o.life -= dt
       if (_one.copy(o.p).sub(_b).dot(_up) < 0.004 * ws) o.life = 0 }
-    const r = o.life > 0 ? 0.0065 * ws * Math.min(1, o.life * 3) : 0; if (r > 0) alive++
+    const r = o.life > 0 ? 0.0065 * ws * Math.min(1, o.life * (L.waterTarget ? 19 : 3)) : 0; if (r > 0) alive++
     _m.makeScale(r, r, r).setPosition(o.p); WS.drops.setMatrixAt(i, _m) }
   WS.drops.instanceMatrix.needsUpdate = true; WS.drops.visible = alive > 0
 }

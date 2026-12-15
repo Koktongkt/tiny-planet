@@ -3,10 +3,12 @@
 // (Food recipes from the crafting system, using what she gathered), a soak in the tub (steam), make tea
 // (kettle + teapot + cup), read in the armchair, water the indoor plants (they perk up), feed Mochi (his bowl by the
 // pet corner; Pip's bowl is outside by the porch, in Dog.jsx). The furniture itself is in interior.jsx; this chunk
-// adds the plants, the bowls and everything that moves (pot lid, teapot, cup, book, quilt, bath water, particles).
+// adds the plants, the bowls and everything that moves (teapot, cup, book, quilt, bath water, particles).
 // Lazy chunk: mounted inside the room group (room-local coordinates, scaled by ROOM.S).
+import { Hearth } from './Hearth.jsx'
+import { breeze, curtainPoint, curtainPull, lampPress, leafWave, logLift, logPush, turnToFire } from './household.js'
 import { afterSleep, quiltState } from '../props/items/quilt.js'
-import { bedEntry, furniturePose, sampleFurniture, timing } from './furniture.js'
+import { ease, bedEntry, furniturePose, sampleFurniture, timing } from './furniture.js'
 import * as THREE from 'three'
 import React, { useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
@@ -18,11 +20,12 @@ import { SPOTS, LAYOUT, polar, local } from './interior.jsx'
 import { Prop } from '../props/Prop.jsx'
 import { T, q } from '../common.jsx'
 import { makeWalk, stepWalk, makeIdle, stepIdle, pickSpot, pickGlance, homeState, fireFlare, tossVel } from './homeLife.js'
-import { FIRE_MAT, GLOW } from '../props/kit.js'
+import { GLOW, MAT } from '../props/kit.js'
 import { G, emit, toast, newDay, save } from '../game/store.js'
 import { haveFor, RECIPES, ITEMS, playFood, finishDish } from '../game/craft.js'
 import { startAct, POSES, ACT } from '../act.js'
 import { CAT } from '../pets/catState.js'
+import HousePip from '../pets/HousePip.jsx'
 
 // ---------- layout (room-local) ----------
 // everything comes from the prop layout in interior.jsx
@@ -36,7 +39,7 @@ const BED_ENTRIES = [1, -1].map(sign => ({
 const BED_PROMPTS = [local(BED, 0, .50), ...BED_ENTRIES.flatMap(({ sign, stand }) => [stand, local(BED, sign * .35, .37)])]
 const BED_HEAD = local(BED, 0, -.24)
 const BATH_STAND = SPOTS.bath.stand, FEED_STAND = toward(BOWL.x, BOWL.z, 0.25)
-const plant = (id, prop, pl, y, d, lim, cam) => ({ id, prop, x: pl.x, z: pl.z, y, yaw: pl.yaw || 0, s: 1, stand: toward(pl.x, pl.z, d), lim, cam })
+const plant = (id, prop, pl, y, d, lim, cam) => ({ id, prop, soil: id === 'big' ? .15 : id === 'kitchen' ? .11 : .1, x: pl.x, z: pl.z, y, yaw: pl.yaw || 0, s: 1, stand: toward(pl.x, pl.z, d), lim, cam })
 const PLANTS = [
   plant('big', 'bigPlant', SPOTS.plants.big, 0, 0.32, 0.26),
   plant('kitchen', 'plant', SPOTS.plants.counter, SPOTS.plants.counter.y, 0.4, 0.22),
@@ -117,9 +120,6 @@ Object.assign(POSES, {
       mix(B['fo' + k], 'x', -.66 - .44 * hold - .24 * turn)
     }
   },
-  cook(B, mix, st, t, w) { const a = t * 5.5; mix(B.chest, 'x', 0.2); mix(B.head, 'x', 0.35); mix(B.root, 'x', 0.06)
-    mix(B.upR, 'x', -1.05 + Math.sin(a) * 0.18); mix(B.upR, 'z', 0.12 + Math.cos(a) * 0.15); mix(B.foR, 'x', -0.85 + Math.cos(a) * 0.12)
-    mix(B.upL, 'x', -0.85); mix(B.upL, 'z', -0.25); mix(B.foL, 'x', -1.0) },
   tea(B, mix, st) {
     const p = st.furniture
     if (!p?.kind) return
@@ -160,11 +160,27 @@ Object.assign(POSES, {
     mix(B.head, 'x', -0.3); mix(B.head, 'y', Math.sin(k * 0.6) * 0.3); mix(B.chest, 'x', -0.06); mix(B.hips, 'z', Math.sin(k * 0.5) * 0.04); B.root.position.y += 0.008 * toe * w
     for (const [k2, sd] of [['L', -1], ['R', 1]]) { mix(B['up' + k2], 'x', 0.5); mix(B['up' + k2], 'z', sd * -0.1); mix(B['fo' + k2], 'x', -0.4); mix(B['ft' + k2], 'x', 0.5 * toe) } },
   // ---- part C: using things ----
-  lamp(B, mix, st, t, w) { const k = st.actT || 0, r = Math.min(1, k / 0.35) * (1 - Math.max(0, Math.min(1, (k - 0.75) / 0.35))) // reach out to the switch, click, back
-    mix(B.chest, 'x', 0.08 * r); mix(B.head, 'x', 0.05); mix(B.upR, 'x', -0.4 - 1.15 * r); mix(B.upR, 'z', 0.05); mix(B.foR, 'x', -0.3 - 0.2 * r); mix(B.upL, 'x', 0.1) },
-  curtain(B, mix, st, t, w) { const k = st.actT || 0, r = Math.min(1, k / 0.4), sw = Math.sin(Math.min(1, Math.max(0, (k - 0.35) / 0.8)) * Math.PI) // reach high, sweep the cloth across
-    mix(B.head, 'x', -0.3); mix(B.chest, 'x', -0.06); mix(B.upR, 'x', -2.3 * r); mix(B.upR, 'z', 0.15 - 0.45 * sw); mix(B.foR, 'x', -0.15); mix(B.upL, 'x', -0.5 * r); mix(B.foL, 'x', -0.6)
-    for (const k2 of ['L', 'R']) mix(B['ft' + k2], 'x', 0.35 * r) },
+  lamp(B, mix, st) {
+    const press = lampPress(st.actT)
+    mix(B.chest, 'x', .37 * press)
+    mix(B.head, 'x', .16 * press)
+    mix(B.upR, 'x', -.45 - 1.85 * press)
+    mix(B.upR, 'z', -.21 * press)
+    mix(B.foR, 'x', -.28 - .19 * press)
+    mix(B.upL, 'x', .15 * press)
+  },
+  curtain(B, mix, st) {
+    const t = st.actT, r = Math.min(1, t / .34, Math.max(0, (1.5 - t) / .36))
+    const sweep = (curtainPull(t) - .5) * (A.opening ? 1 : -1)
+    mix(B.head, 'x', -.3 * r); mix(B.chest, 'x', .15 * r)
+    for (const k of SIDES) {
+      mix(B['up' + k], 'x', -2.65 * r)
+      mix(B['up' + k], 'z', (k === 'L' ? -1 : 1) * (.14 + .92 * sweep) * r)
+      mix(B['fo' + k], 'x', -.24 * r)
+      mix(B['ft' + k], 'x', .35 * r)
+    }
+    B.root.position.y += .026 * r
+  },
   log(B, mix, st, t, w) { const k = st.actT || 0, sm = (a, b) => { const x = Math.min(1, Math.max(0, (k - a) / (b - a))); return x * x * (3 - 2 * x) }
     const pick = sm(0, 0.35) * (1 - sm(0.8, 1.15)), push = sm(1.5, 1.85) * (1 - sm(2.55, 2.9)), c = Math.max(pick, push), hold = sm(0.7, 1.0) * (1 - sm(2.3, 2.5)), fwd = sm(1.6, 2.2) * (1 - sm(2.55, 2.9))
     B.root.position.y -= 0.07 * c * w; mix(B.root, 'x', 0.3 * c); mix(B.chest, 'x', 0.3 * c + 0.05); mix(B.head, 'x', 0.3 * c + 0.05)
@@ -276,12 +292,10 @@ function sleep(full, entry = bedEntry(HOME.hp, BED_ENTRIES, (x, z) => freeAt(x, 
   if (!entry) return
   const before = quiltState(G.s.home)
   return furniture('sleep', bedAnchor, stand, { before, after: afterSleep(before, entry.sign, full), entrySign: entry.sign, standYaw: entry.yaw, cam: bedCamera, free: full == null, nap: full === false }, async () => {
-    if (['wander', 'sitnear', 'groom', 'follow'].includes(CAT.state) && !CAT.hop && !CAT.forced && Math.random() < .55) {
-      Object.assign(CAT, { state: 'nap', t: 0, dur: 20, where: 'bed', target: null, napPose: 'curl' })
-    }
     await wait(full ? 1500 : 950)
     await fadeTo(1, 900)
     skipTime(full)
+    HOME.fire = HOME.heat = 0
     await wait(full ? 700 : 300)
     await fadeTo(0, 900)
     toast(full ? `Good morning! Day ${G.s.day + 1} — the light is soft through the window.` : 'A short, cosy nap. You wake up rested.', full ? 'sun' : 'moon', 3400)
@@ -294,13 +308,17 @@ async function cook() {
   // pick the chosen dish, or the first one she has the ingredients for
   let r = dish(); if (!haveFor(r).every(h => h.ok)) { const ok = FOODS().find(x => haveFor(x).every(h => h.ok)); if (ok) r = ok }
   if (!haveFor(r).every(h => h.ok)) { toast(`To cook ${ITEMS[r.makes].name} you need ${need(r)}.`, r.makes, 3000); return }
-  const auto = !!(G.s.settings && G.s.settings.autoCook)
-  if (!await begin('cook', auto ? 0.9 : 4.2, 'cook')) return
-  placeAt(COOK.stand[0], COOK.stand[1], COOK.yaw); pose({ x: COOK.stand[0], z: COOK.stand[1], yaw: COOK.yaw, rate: 5 }); A.pot = 1
-  const result = await playFood(r)
-  if (result) finishDish(r, result, { activity: 'cook' })
-  FX && FX.spark.emit(COOK.x, COOK.y + 0.2, COOK.z, 10, { spread: 0.1, up: 0.35, size: 0.05, life: 1 })
-  await wait(auto ? 200 : 600); A.pot = 0; end()
+  if (HOME.busy || A.doing) return
+  HOME.busy = true
+  A.doing = 'cook'
+  placeAt(COOK.stand[0], COOK.stand[1], COOK.yaw)
+  try {
+    const result = await playFood(r)
+    if (result) finishDish(r, result, { activity: 'cook' })
+  } finally {
+    A.doing = null
+    HOME.busy = false
+  }
 }
 function bath() {
   return furniture('bath', bathAnchor, BATH_STAND, { cam: { p: [.55, 1.3, .35], l: [TUB.x, .14, TUB.z] } }, async () => {
@@ -329,12 +347,20 @@ function read(free = false) {
 }
 async function water(pl) {
   if (!await begin('water', 2.6, 'water')) return
-  const [sx, sz] = pl.stand; placeAt(sx, sz, Math.atan2(pl.x - sx, pl.z - sz)); pose({ x: sx, z: sz, yaw: Math.atan2(pl.x - sx, pl.z - sz), rate: 8, cam: pl.cam })
-  const first = A.watered()[pl.id] !== G.s.day; A.watered()[pl.id] = G.s.day; pl.perkT = performance.now(); emit()
-  for (let i = 0; i < 6; i++) setTimeout(() => FX && FX.drop.emit(pl.x, pl.y + 0.3 * pl.s, pl.z, 3, { spread: 0.06, up: 0.05, size: 0.022, life: 0.6 }), 250 + i * 160)
-  setTimeout(() => FX && FX.spark.emit(pl.x, pl.y + 0.25 * pl.s, pl.z, 6, { spread: 0.12, up: 0.25, size: 0.04, life: 1 }), 1100)
+  const [x, z] = pl.stand, yaw = faceTo(pl.stand, pl.x, pl.z)
+  placeAt(x, z, yaw)
+  const raised = pl.y > .1
+  pose({ x, z, yaw, rate: 8, cam: pl.cam,
+    waterTarget: roomToWorld(pl.x, pl.y + pl.soil, pl.z, new THREE.Vector3()), raised })
+  await wait(950) // wait for the stream to reach the pot
+  const first = A.watered()[pl.id] !== G.s.day
+  A.watered()[pl.id] = G.s.day
+  pl.perkT = A.t0 + 950
+  emit()
+  if (first) FX?.spark.emit(pl.x, pl.y + pl.soil + .1, pl.z, 4, { spread: .12, up: .14, size: .028, life: .82 })
   toast(first ? 'The leaves lift and brighten — thank you, they seem to say.' : 'Still happy from earlier. A little sip anyway.', 'can', 2600)
-  await wait(2600); end()
+  await wait(1650)
+  end()
 }
 async function feedCat() {
   if (CAT.bowl > 0) { toast(`${CAT.name}'s bowl is still full.`, 'fish', 2000); return }
@@ -395,7 +421,7 @@ const GO = {
 // a spot: where to stand (the first free candidate), which way to face, her pose and for how long; poufs seat her
 const firstFree = (cands) => cands.find(([x, z]) => freeAt(x, z, 0.09))
 const spot = (id, cands, look, pose, dur, o = {}) => { const stand = firstFree(cands); return stand && { id, stand, face: o.face ?? faceTo(stand, look[0], look[1]), pose, dur, ...o } }
-const STOVE = LAYOUT.stove, STOVE_FIRE = (() => { const c = Math.cos(STOVE.yaw), s = Math.sin(STOVE.yaw); return [STOVE.x + 0.24 * s, STOVE.z + 0.24 * c] })()
+const STOVE = LAYOUT.stove, STOVE_FIRE = local(STOVE, 0, .12)
 const along = (pl, d) => { const c = Math.cos(pl.yaw), s = Math.sin(pl.yaw); return [pl.x + d * s, pl.z + d * c] } // d in front of a placed item
 const WIN = SPOTS.window, WIN_AT = polar(-112, ROOM.A)
 const pouf = (id, pl) => spot(id, [[pl.x, pl.z + 0.2], [pl.x + Math.sign(pl.x) * 0.2, pl.z + 0.1]], [pl.x, pl.z + 1], 'perch', 60,
@@ -405,7 +431,7 @@ const IDLE_SPOTS = [
   spot('flowers', [PLANTS[2].stand, toward(PLANTS[2].x, PLANTS[2].z, 0.34)], [PLANTS[2].x, PLANTS[2].z], 'smell', 3.2),
   spot('plant', [PLANTS[0].stand, toward(PLANTS[0].x, PLANTS[0].z, 0.4), toward(PLANTS[0].x, PLANTS[0].z, 0.48)], [PLANTS[0].x, PLANTS[0].z], 'leaf', 3),
   spot('books', [polar(-37, 1.05), polar(-33, 0.95), polar(-40, 0.9)], polar(-37, ROOM.A), 'browse', 3.6),
-  spot('stove', [along(STOVE, 0.45), along(STOVE, 0.55)], [STOVE.x, STOVE.z], 'warm', 4.5, { when: c => c.night > 0.4 }),
+  spot('stove', [along(STOVE, 0.45), along(STOVE, 0.55)], [STOVE.x, STOVE.z], 'warm', 4.5, { when: () => HOME.fire > 0 }),
   spot('window', [polar(-100, 1.05), polar(-124, 1.05), polar(-112, 0.85)], WIN_AT, 'gaze', 4, { when: c => c.day > 0.5 }),
 ].filter(Boolean)
 const IDLE = makeIdle(), _last = { x: 0, z: 0, yaw: 0 }
@@ -442,11 +468,11 @@ const CAT_BUSY = new Set(['wander', 'chase', 'groom', 'stretch', 'knead', 'rub',
 function stepGlance(now) {
   const hp = HOME.hp, d = (p) => Math.hypot(hp.x - p[0], hp.z - p[1])
   if (typeof window === 'undefined') return
-  window.__herNearStove = HOME.inside && d(STOVE_FIRE) < 0.6
+  window.__herNearStove = HOME.inside && HOME.fire > 0 && d(STOVE_FIRE) < 0.6
   window.__herOnRug = HOME.inside && Math.hypot(hp.x, hp.z) < 0.95
   if (now < GL.next) return
   GL.next = now + 5 + Math.random() * 4; GL.until = now + 1.6 + Math.random() * 1.0
-  GL.what = pickGlance({ catD: Math.hypot(hp.x - CAT.x, hp.z - CAT.z), catBusy: CAT_BUSY.has(CAT.state), day: T.day ?? 1 - T.night, night: T.night, windowD: d([WIN.x, WIN.z]), stoveD: d(STOVE_FIRE) })
+  GL.what = pickGlance({ catD: Math.hypot(hp.x - CAT.x, hp.z - CAT.z), catBusy: CAT_BUSY.has(CAT.state), day: T.day ?? 1 - T.night, night: T.night, windowD: d([WIN.x, WIN.z]), stoveD: HOME.fire ? d(STOVE_FIRE) : Infinity })
 }
 if (typeof window !== 'undefined') window.__herInterest = () => {
   if (!HOME.inside || !GL.what || performance.now() / 1000 > GL.until || !HOME.roomObj) return null
@@ -457,43 +483,61 @@ if (typeof window !== 'undefined') window.__herInterest = () => {
 
 // ---------- part C: things she can use (lamps, curtains, the stove, Mochi's yarn ball) ----------
 const H = () => homeState(G.s) // Saved curtains, lamps and optional quilt folds.
-HOME.lampK = { desk: 1, night: 1 }; HOME.curtK = 1; HOME.fire = 0
+HOME.lampK = { desk: 1, night: 1 }; HOME.curtK = 1; HOME.fire = HOME.heat = 0
 const firstFreeOr = (cands) => firstFree(cands) || cands[0]
 const DESK = LAYOUT.desk, NS = LAYOUT.nightstand
 const LAMPS = {
   desk: { name: 'the desk lamp', stand: firstFreeOr([local(DESK, 0.17, 0.4), local(DESK, 0.24, 0.42), local(DESK, 0.12, 0.48)]), at: local(DESK, 0.07, -0.08), y: 0.42 },
   night: { name: 'the bedside lamp', stand: local(NS, 0, 0.23), at: local(NS, -0.01, 0), y: 0.27 },
 }
-for (const k in LAMPS) { const l = LAMPS[k]; l.face = faceTo(l.stand, l.at[0], l.at[1]) }
+for (const k in LAMPS) {
+  const l = LAMPS[k], desk = k === 'desk'
+  l.switch = desk ? local(DESK, .145, .14) : local(NS, -.015, .067)
+  l.height = desk ? .252 : .185
+  l.face = faceTo(l.stand, ...l.switch)
+  l.button = [l.switch[0] - Math.sin(l.face) * .15, l.switch[1] - Math.cos(l.face) * .15]
+}
 // the kitchen window (back wall, facing the camera; the sunny side window is edge-on to it): she draws them from the sink
 const CURT = { stand: firstFreeOr([local(LAYOUT.counter, -0.12, 0.36), local(LAYOUT.counter, -0.18, 0.4)]), pl: LAYOUT.kitchenWindow, w: 0.36, h: 0.4 }
 CURT.face = LAYOUT.counter.yaw + Math.PI
 const WOOD = LAYOUT.firewood, STOVE_STAND = firstFreeOr([along(STOVE, 0.45), along(STOVE, 0.55)])
-const evening = () => T.dusk > 0.3 || T.night > 0.4
 async function lampSwitch(which) {
   if (!await begin('lamp', 1.15, 'pick')) return
+  A.which = which
   const l = LAMPS[which]; placeAt(l.stand[0], l.stand[1], l.face)
+  pose({ x: l.button[0], z: l.button[1], yaw: l.face, cam: false, rate: 9 })
   setTimeout(() => { const h = H(); h.lamps[which] = !h.lamps[which]; save(); emit() }, 420)
   await wait(1150); end()
 }
 async function curtains() {
   if (!await begin('curtain', 1.5, 'place')) return
+  A.opening = !H().curtains
   placeAt(CURT.stand[0], CURT.stand[1], CURT.face)
-  setTimeout(() => { const h = H(); h.curtains = !h.curtains; save(); emit(); toast(h.curtains ? 'Sunlight spills back across the floor.' : 'The room goes soft and dim behind the curtains.', h.curtains ? 'sun' : 'moon', 2200) }, 450)
+  setTimeout(() => { const h = H(); h.curtains = A.opening; save(); emit(); toast(h.curtains ? 'Sunlight spills back across the floor.' : 'The room goes soft and dim behind the curtains.', h.curtains ? 'sun' : 'moon', 2200) }, 450)
   await wait(1500); end()
 }
-async function stoveLog() {
-  const feed = evening(), dur = feed ? 3.0 : 1.4
-  if (!await begin(feed ? 'log' : 'pick', dur, 'pick')) return
+function approachStove(stack = false) {
+  return goThen(STOVE_STAND, faceTo(STOVE_STAND, WOOD.x, WOOD.z), () => stoveLog(stack))
+}
+async function stoveLog(stack = false) {
+  if (!await begin(stack ? 'pick' : 'log', stack ? 1.4 : 3, 'pick')) return
   placeAt(STOVE_STAND[0], STOVE_STAND[1], faceTo(STOVE_STAND, WOOD.x, WOOD.z))
-  if (!feed) { toast('You stack the logs neatly by the stove. Ready for tonight.', 'leaf', 2400); await wait(1400); end(); return }
-  setTimeout(() => { A.log = 1 }, 600) // in her hands
-  setTimeout(() => { A.turnTo = STOVE.yaw + Math.PI }, 1050) // turn to the stove
-  setTimeout(() => { A.log = 2 }, 1700) // pushing it in
-  setTimeout(() => { A.log = 0; A.turnTo = null; HOME.fire = 1; FX && FX.spark.emit(STOVE_FIRE[0], 0.13, STOVE_FIRE[1], 12, { spread: 0.08, up: 0.35, size: 0.035, life: 1.1 })
-    toast('The log catches with a soft whoomph. The room glows.', 'leaf', 2600)
-    if (CAT.state !== 'nap' && CAT.state !== 'petted' && CAT.state !== 'eat' && !CAT.hop) Object.assign(CAT, { state: 'hearth', t: 0, dur: 28 + Math.random() * 10, target: null, sub: 0, sitT: null, forced: false }) }, 2350)
-  await wait(3000); A.log = 0; A.turnTo = null; end()
+  const [x, z] = STOVE_STAND
+  pose({ x, z, yaw: HOME.hp.yaw, cam: false, rate: 12 })
+  if (stack) {
+    A.stack = true
+    await wait(1400)
+    A.stack = false
+    A.stacked = true
+    end()
+    return
+  }
+  await wait(2350)
+  A.stacked = false
+  HOME.fire = 1
+  toast('The log catches. Warm light spills across the floor.', 'leaf', 2300)
+  if (CAT.state !== 'nap' && CAT.state !== 'petted' && CAT.state !== 'eat' && !CAT.hop) Object.assign(CAT, { state: 'hearth', t: 0, dur: 28 + Math.random() * 10, target: null, sub: 0, sitT: null, forced: false })
+  await wait(650); end()
 }
 const ballAtRest = (b) => !b.held && Math.hypot(b.vx, b.vz) < 0.05
 function ballStand(b, hp) {
@@ -523,32 +567,50 @@ function tossBall() {
   startAct('toss', { dur: 0.48, lock: 0, sound: 'pick' })
   if (CAT.state !== 'eat') Object.assign(CAT, { state: 'chase', t: 0, dur: 12, target: null, sub: 0, forced: false, hits: 0 })
 }
-// the baked lamp / stove props in the room: per-instance materials so a switch or a flare never rebakes or recompiles
-const LIT = { found: false, lamps: {}, fire: [] }
+// the baked lamp props in the room: per-instance materials so a switch never rebakes or recompiles
+const LIT = { found: false, lamps: {} }
 function findProps() {
   const room = HOME.roomObj; if (!room) return
-  room.traverse(o => { const id = o.userData && o.userData.prop; if (id !== 'desk' && id !== 'nightstand' && id !== 'woodStove') return
-    if (id === 'woodStove') { o.traverse(m => { if (m.isMesh && m.material === FIRE_MAT) LIT.fire.push({ m, sx: m.scale.x, sy: m.scale.y }) }); return }
+  room.traverse(o => { const id = o.userData && o.userData.prop; if (id !== 'desk' && id !== 'nightstand') return
     const which = id === 'desk' ? 'desk' : 'night', parts = LIT.lamps[which] = { glow: [], halo: [] }
     o.traverse(m => { if (m.isSprite) { m.material = m.material.clone(); parts.halo.push({ m, o: m.material.opacity }) } else if (m.isMesh && m.material === GLOW) { m.material = m.material.clone(); parts.glow.push(m) } }) })
   LIT.found = Object.keys(LIT.lamps).length === 2
 }
 const approach = (v, to, r, dt) => Math.abs(to - v) < 0.0001 ? to : v + (to - v) * Math.min(1, dt * r)
-function stepThings(dt, now) {
+function stepThings(dt) {
   if (!LIT.found) findProps()
   const h = H(), hp = HOME.hp
-  HOME.curtK = approach(HOME.curtK, h.curtains ? 1 : 0, 3, dt); HOME.fire = fireFlare(HOME.fire, dt)
-  for (const k of ['desk', 'night']) { HOME.lampK[k] = approach(HOME.lampK[k], h.lamps[k] ? 1 : 0, 7, dt); const p = LIT.lamps[k]; if (!p) continue
+  const elapsed = (performance.now() - A.t0) / 1000
+  const pulling = A.doing === 'curtain'
+  const pull = pulling ? curtainPull(elapsed) : 0
+  HOME.curtK = pulling ? (A.opening ? pull : 1 - pull) : Number(h.curtains)
+  HOME.sway = pulling ? Math.sin(pull * Math.PI) * (A.opening ? -1 : 1) : 0
+  HOME.fire = fireFlare(HOME.fire, dt)
+  for (const k of ['desk', 'night']) {
+    const lamp = LAMPS[k]
+    const press = A.doing === 'lamp' && A.which === k ? lampPress(elapsed) : 0
+    if (lamp.mesh) lamp.mesh.position.y = lamp.height - .007 * press
+    HOME.lampK[k] = approach(HOME.lampK[k], Number(h.lamps[k]), 1, 1 - Math.exp(-dt * 7))
+    const p = LIT.lamps[k]
+    if (!p) continue
     if (p.last === HOME.lampK[k]) continue
     p.last = HOME.lampK[k]
     for (const m of p.glow) m.material.color.setScalar(0.28 + 0.72 * HOME.lampK[k]); for (const s2 of p.halo) s2.m.material.opacity = s2.o * HOME.lampK[k] }
-  const f = HOME.fire; for (const e of LIT.fire) { e.m.scale.x = e.sx * (1 + 0.35 * f); e.m.scale.y = e.sy * (1 + 0.8 * f + 0.08 * f * Math.sin(now * 9)) }
-  if (f > 0.25 && FX && Math.random() < dt * 3 * f) FX.spark.emit(STOVE_FIRE[0], 0.15, STOVE_FIRE[1], 1, { spread: 0.05, up: 0.3, size: 0.025, life: 0.9 })
-  if (A.turnTo != null) hp.yaw += Math.atan2(Math.sin(A.turnTo - hp.yaw), Math.cos(A.turnTo - hp.yaw)) * Math.min(1, dt * 8)
+  if ((A.doing === 'log' || A.stack) && HOME.pose) {
+    const start = faceTo(STOVE_STAND, WOOD.x, WOOD.z)
+    const delta = STOVE.yaw + Math.PI - start
+    const task = HOME.pose
+    const reach = ease(elapsed, 0, .53) * (1 - ease(elapsed, .76, 1.36))
+    const lean = A.stack ? 0 : ease(elapsed, 1.35, 1.93) * (1 - ease(elapsed, 2.39, 3))
+    const [sx, sz] = STOVE_STAND
+    task.x = sx + reach * (WOOD.x + Math.sin(WOOD.yaw) * .24 - sx) + lean * (STOVE_FIRE[0] + Math.sin(STOVE.yaw) * .17 - sx)
+    task.z = sz + reach * (WOOD.z + Math.cos(WOOD.yaw) * .24 - sz) + lean * (STOVE_FIRE[1] + Math.cos(STOVE.yaw) * .17 - sz)
+    task.yaw = hp.yaw = start + Math.atan2(Math.sin(delta), Math.cos(delta)) * (A.stack ? 0 : turnToFire(elapsed))
+  }
 }
 if (typeof window !== 'undefined') Object.assign(window.__homeAct, { lamp: lampSwitch, curtains, log: stoveLog, pickUpBall, toss: tossBall, spotsC: { LAMPS, CURT, STOVE_STAND, hearth: SPOTS.hearth } })
 // Leave the yarn ball inside when stepping outside.
-const dropBall = () => { const b = CAT.ball; if (b.held) { b.held = false; b.x = HOME.hp.x; b.z = HOME.hp.z; b.vx = b.vz = 0 } A.log = 0; A.turnTo = null }
+const dropBall = () => { const b = CAT.ball; if (b.held) { b.held = false; b.x = HOME.hp.x; b.z = HOME.hp.z; b.vx = b.vz = 0 } }
 
 // ---------- prompts ----------
 if (!HOME.actHooked) { HOME.actHooked = true
@@ -580,7 +642,7 @@ if (!HOME.actHooked) { HOME.actHooked = true
       consider({ kind: 'ext', inside: true, id: 'lamp-' + k, at: atRoom(l.at[0], l.at[1], l.y + 0.1), icon: h.lamps[k] ? 'moon' : 'sun', verb: h.lamps[k] ? 'Switch off' : 'Switch on', name: l.name, act: () => goThen(l.stand, l.face, () => lampSwitch(k)) }, dist, range)
     }
     consider({ kind: 'ext', inside: true, id: 'curtains', at: atRoom(CURT.pl.x * 0.95, CURT.pl.z * 0.95, 0.9), icon: h.curtains ? 'moon' : 'sun', verb: h.curtains ? 'Close' : 'Open', name: 'the curtains', act: () => goThen(CURT.stand, CURT.face, curtains) }, d(CURT.stand[0], CURT.stand[1]), 0.24)
-    consider({ kind: 'ext', inside: true, id: 'stove-log', at: atRoom(STOVE_FIRE[0], STOVE_FIRE[1], 0.5), icon: 'leaf', verb: evening() ? 'Add a log' : 'Tidy', name: evening() ? 'to the fire' : 'the woodpile', act: () => goThen(STOVE_STAND, faceTo(STOVE_STAND, WOOD.x, WOOD.z), stoveLog) }, d(STOVE_STAND[0], STOVE_STAND[1]), 0.24)
+    consider({ kind: 'ext', inside: true, id: 'stove-log', at: atRoom(STOVE_FIRE[0], STOVE_FIRE[1], 0.5), icon: 'leaf', verb: 'Add a log', name: 'to the stove', act: () => approachStove(), alt: { verb: 'Tidy', name: 'the woodpile', key: 'F', icon: 'wood', act: () => approachStove(true) } }, d(STOVE_STAND[0], STOVE_STAND[1]), 0.24)
     if (ballAtRest(b) && d(b.x, b.z) < 0.3) {
       const stand = ballStand(b, hp)
       if (stand) consider({ kind: 'ext', inside: true, id: 'yarn', at: atRoom(b.x, b.z, 0.25), icon: 'hand', verb: 'Pick up', name: 'the yarn ball', act: () => goThen(stand, faceTo(stand, b.x, b.z), pickUpBall) }, d(b.x, b.z), 0.3)
@@ -594,7 +656,7 @@ if (!HOME.actHooked) { HOME.actHooked = true
 // a book in her hands, quilt over her in bed
 const _w = new THREE.Vector3(), _l = new THREE.Vector3()
 function Dynamic() {
-  const pot = useRef(), cup = useRef(), stew = useRef(), kib = useRef(), book = useRef(), page = useRef(), ripple = useRef(), water = useRef(), lid = useRef(), logM = useRef()
+  const pot = useRef(), cup = useRef(), kib = useRef(), book = useRef(), page = useRef(), ripple = useRef(), water = useRef(), logM = useRef()
   const gl = useThree(s => s.gl), size = useThree(s => s.size), camera = useThree(s => s.camera)
   const fx = useMemo(() => (FX = mkFx()), [])
   const grp = useRef()
@@ -604,8 +666,9 @@ function Dynamic() {
     dt = Math.min(dt, 0.05)
     stepWalkTo(dt)
     if (!HOME.inside) {
+      if (HOME.fire) HOME.fire = fireFlare(HOME.fire, dt)
       if (HOME.idleAct) HOME.cancelIdle()
-      if (CAT.ball.held || A.log || A.turnTo) dropBall()
+      if (CAT.ball.held) dropBall()
       for (const k in fx) if (fx[k].obj.visible) {
         fx[k].t.fill(1)
         fx[k].obj.visible = false
@@ -615,7 +678,7 @@ function Dynamic() {
     const now = performance.now() / 1000, ps = HOME.pose
     if (ps && !ps.kind) { ps.k += ((ps.goal) - ps.k) * Math.min(1, dt * ps.rate); if (ps.goal === 0 && ps.k < 0.01) HOME.pose = null }
     const scale = size.height * gl.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)); for (const k in fx) fx[k].tick(dt, scale)
-    stepThings(dt, now)
+    stepThings(dt)
     // part C: the ball in her right hand, the log in both hands (and on its way into the firebox)
     { const o = HOME.playerObj, b = CAT.ball; if (b.held && o) {
         if (hands.current.owner !== o) hands.current = { owner: o }
@@ -624,11 +687,29 @@ function Dynamic() {
         else toRoom(o, 0.07, 0.17, 0.09, _l)
         b.hx = _l.x; b.hy = _l.y; b.hz = _l.z
       }
-      logM.current.visible = !!A.log && !!o; if (logM.current.visible) { toRoom(o, 0, A.log === 2 ? 0.14 : 0.19, A.log === 2 ? 0.16 : 0.11, _l); if (A.log === 2) _l.lerp(_w.set(STOVE_FIRE[0], 0.1, STOVE_FIRE[1]), 0.35); logM.current.position.copy(_l); logM.current.rotation.set(0, HOME.hp.yaw + Math.PI / 2, 0) } }
+      const log = logM.current
+      const feed = A.doing === 'log'
+      const t = (performance.now() - A.t0) / 1000
+      const lift = feed ? logLift(t) : 0, push = feed ? logPush(t) : 0
+      const adjust = A.stack ? logLift(t) : A.stacked ? 1 : 0
+      log.visible = push < 1
+      if (log.visible) {
+        log.position.set(WOOD.x, .168 + .023 * Math.sin(Math.PI * adjust), WOOD.z)
+        const start = WOOD.yaw - Math.PI / 2 + .14 * (1 - adjust)
+        log.rotation.y = start
+        if (lift && o) {
+          toRoom(o, 0, .208 - .059 * push, .12, _l)
+          log.position.lerp(_l, lift).lerp(_w.set(STOVE_FIRE[0], .136, STOVE_FIRE[1]), push)
+          log.position.y += .018 * Math.sin(push * Math.PI)
+          const angle = HOME.hp.yaw + Math.PI - start
+          log.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * lift
+        }
+        log.scale.setScalar(1.5 - .5 * lift - .18 * push)
+      }
+    }
     stepIdleDirector(dt); stepGlance(now)
-    // steam: always a wisp from the tub, lots while she soaks; the kettle / pot while cooking or making tea
+    // steam: always a wisp from the tub, lots while she soaks; the kettle while making tea
     if (Math.random() < dt * (ps?.soak ? 14 : 1.2)) fx.steam.emit(TUB.x + (Math.random() - 0.5) * 0.2, TUB.h, TUB.z + (Math.random() - 0.5) * 0.2, 1, { spread: 0.05, up: 0.09, size: ps?.soak ? 0.16 : 0.11, life: 2.4 })
-    if (A.pot && Math.random() < dt * 10) fx.steam.emit(COOK.x, COOK.y + 0.13, COOK.z, 1, { spread: 0.04, up: 0.12, size: 0.09, life: 1.4 })
     if (ps?.pour && Math.random() < dt * 6) fx.steam.emit(TABLE.x + 0.08, TABLE.h + 0.05, TABLE.z - 0.04, 1, { spread: 0.02, up: 0.08, size: 0.05, life: 1.2 })
     if (ps?.closed > .85 && Math.random() < dt * 1.3) fx.z.emit(BED_HEAD[0], 0.36, BED_HEAD[1], 1, { spread: 0.02, up: 0.07, vx: 0.05, size: 0.06, life: 2.2 })
     if (A.doing === 'read' && Math.random() < dt * 0.5) fx.spark.emit(STOOL.x, 0.42, STOOL.z, 1, { spread: 0.15, up: 0.05, size: 0.03, life: 1.6 })
@@ -641,7 +722,6 @@ function Dynamic() {
       ripple.current.scale.setScalar(.05 + .09 * wave)
       ripple.current.material.opacity = .62 * Math.sin(Math.PI * wave)
     }
-    lid.current.position.y = A.pot ? 0.115 + Math.abs(Math.sin(now * 9)) * 0.008 : 0.082; lid.current.rotation.z = A.pot ? 0.35 : 0; lid.current.position.x = A.pot ? -0.03 : 0
     // teapot pours, then rests
     const pk = ps?.pour ?? 0
     pot.current.rotation.z = -.9 * pk
@@ -668,12 +748,18 @@ function Dynamic() {
       book.current.rotation.set(-.63, ps.yaw, 0, 'YXZ')
       page.current.rotation.z = Math.PI * (ps.page % 1)
     }
-    stew.current.visible = !!A.pot
     kib.current.visible = CAT.bowl > 0
-    // plants: droop when thirsty (not watered today), perk up with a springy bounce
-    for (const pl of PLANTS) { const g = pl.g; if (!g) continue; const happy = A.watered()[pl.id] === G.s.day ? 1 : 0; pl.h = (pl.h ?? happy) + (happy - (pl.h ?? happy)) * Math.min(1, dt * 2.5)
-      const e = pl.perkT ? (performance.now() - pl.perkT) / 1000 : 9, bounce = e < 1.5 ? Math.sin(e * 9) * Math.exp(-e * 3) * 0.12 : 0
-      g.scale.set(pl.s * (1.08 - 0.08 * pl.h - bounce * 0.5), pl.s * (0.78 + 0.22 * pl.h + bounce), pl.s * (1.08 - 0.08 * pl.h - bounce * 0.5)); g.rotation.z = (1 - pl.h) * 0.08
+    // Only the foliage bends. The ceramic pot stays planted on the floor.
+    for (const pl of PLANTS) {
+      const g = pl.g
+      if (!g) continue
+      const happy = A.watered()[pl.id] === G.s.day ? 1 : 0
+      pl.h = approach(pl.h ?? happy, happy, 3.6, dt)
+      const age = (performance.now() - pl.perkT) / 1000
+      const wave = leafWave(age) + .36 * leafWave(age - .57)
+      g.scale.y = .76 + .24 * pl.h + .19 * wave
+      g.rotation.z = (1 - pl.h) * .09 + wave * .16
+      g.rotation.x = -.09 * wave
     }
   })
   return <group ref={grp}>
@@ -684,48 +770,84 @@ function Dynamic() {
     <mesh ref={water} position={[TUB.x, 0.25, TUB.z]} rotation={[-Math.PI / 2, 0, 0]} material={WATER} scale={TUB.r - .021}><circleGeometry args={[1, 28]} /></mesh>
     <group ref={pot} position={[TABLE.x - 0.08, TABLE.h, TABLE.z + 0.06]}><O geo={GEO.sph} mat={tm('#8cc084')} position={[0, 0.04, 0]} scale={[0.045, 0.038, 0.045]} out={OUT.fine} /><O geo={GEO.cone} mat={tm('#8cc084')} position={[0.05, 0.05, 0]} scale={[0.012, 0.045, 0.012]} rotation={[0, 0, -1.0]} out={null} /><O geo={GEO.sph} mat={tm(W.dark)} position={[0, 0.08, 0]} scale={0.012} out={null} /><O geo={GEO.tor} mat={tm(W.dark)} position={[-0.045, 0.045, 0]} scale={[0.022, 0.022, 0.02]} out={null} /></group>
     <group ref={cup} position={[TABLE.x + 0.08, TABLE.h, TABLE.z - 0.06]}><O geo={GEO.cyl} mat={tm('#fffaf0')} position={[0, 0.018, 0]} scale={[0.017, 0.034, 0.017]} out={OUT.fine} /><mesh geometry={GEO.circ} material={tm('#c98a4a')} position={[0, 0.034, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={0.014} /></group>
-    {/* the orange pot on the cooktop: the lid lifts and rattles while she cooks, and there's stew inside */}
     <group position={[COOK.x, COOK.y, COOK.z]}>
       <O geo={GEO.cyl} mat={tm(W.orange)} position={[0, 0.038, 0]} scale={[0.058, 0.076, 0.058]} out={OUT.fine} />
       {[-1, 1].map(s => <O key={s} geo={GEO.box} mat={tm('#d9722a')} position={[s * 0.066, 0.06, 0]} scale={[0.018, 0.012, 0.03]} out={null} />)}
-      <group ref={lid} position={[0, 0.082, 0]}><O geo={GEO.half} mat={tm('#e0782c')} scale={[0.06, 0.022, 0.06]} out={OUT.fine} /><O geo={GEO.sph} mat={tm(W.dark)} position={[0, 0.026, 0]} scale={0.01} out={null} /></group>
-      <group ref={stew} visible={false}><mesh geometry={GEO.circ} material={tm('#e8b84a')} position={[0, 0.07, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={0.052} /><O geo={GEO.cyl} mat={tm(W.wood)} position={[0.025, 0.11, 0]} rotation={[0, 0, -0.5]} scale={[0.005, 0.1, 0.005]} out={null} /></group>
+      <group position={[0, 0.082, 0]}><O geo={GEO.half} mat={tm('#e0782c')} scale={[0.06, 0.022, 0.06]} out={OUT.fine} /><O geo={GEO.sph} mat={tm(W.dark)} position={[0, 0.026, 0]} scale={0.01} out={null} /></group>
     </group>
+    <Hearth stove={STOVE} />
     <group ref={kib} position={[BOWL.x, 0.028, BOWL.z]} visible={false}><Merge>{[...Array(7)].map((_, i) => <mesh key={i} geometry={GEO.sphL} material={tm('#a8683a')} position={[Math.cos(i * 2.4) * 0.022 * (i % 3) / 2, 0.004 * (i % 2), Math.sin(i * 2.4) * 0.022 * (i % 3) / 2]} scale={0.012} />)}</Merge></group>
     <group ref={book} visible={false}><O geo={GEO.box} mat={tm('#5f8fc4')} scale={[0.1, 0.012, 0.075]} out={OUT.fine} /><mesh geometry={GEO.box} material={tm('#fffaf0')} position={[0, 0.008, 0]} scale={[0.094, 0.006, 0.068]} />
       <group ref={page} position={[0,.012,0]}><mesh geometry={GEO.box} material={tm('#f6e6c5')} position={[.023,0,0]} scale={[.046,.001,.068]} /></group>
     </group>
     <group ref={logM} visible={false}><O geo={GEO.cyl} mat={tm('#9a5e36')} rotation={[0, 0, Math.PI / 2]} scale={[0.022, 0.13, 0.022]} out={OUT.fine} />{[-1, 1].map(s2 => <mesh key={s2} geometry={GEO.circ} material={tm('#f0c890')} position={[s2 * 0.066, 0, 0]} rotation={[0, s2 * Math.PI / 2, 0]} scale={0.02} />)}</group>
+    {Object.entries(LAMPS).map(([key, l]) =>
+      <group key={key} position={[l.switch[0], 0, l.switch[1]]}>
+        <mesh geometry={GEO.cyl} material={tm(W.dark)} position-y={l.height} scale={[.021, .008, .021]} />
+        <mesh ref={m => (l.mesh = m)} geometry={GEO.sphL} material={tm('#f8b845')} position-y={l.height} scale={[.015, .014, .015]} />
+      </group>)}
     <Curtains />
   </group>
 }
 // part C: cream curtains on a rod at the kitchen window; HOME.curtK 1 = gathered at the sides with tie-backs, 0 = drawn
-function Curtains() {
-  const L = useRef(), Rr = useRef(), tl = useRef(), tr = useRef(), pl = CURT.pl, w = CURT.w, ry = CURT.h + 0.05, rw = w + 0.22
-  const previous = useRef()
+function Drape({ side }) {
+  const tie = useRef(), last = useRef()
+  const cloth = useMemo(() => {
+    const g = new THREE.PlaneGeometry(.22, .45, 32, 12)
+    const colors = new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3)
+    for (let i = 0; i < colors.count; i++) {
+      const c = new THREE.Color(Math.floor(i / 33) === 11 ? '#efb666' : '#fff2d5')
+      colors.setXYZ(i, c.r, c.g, c.b)
+    }
+    g.setAttribute('color', colors)
+    return g
+  }, [])
   useFrame(() => {
-    const c = HOME.curtK ?? 1
-    if (!HOME.inside || previous.current === c) return
-    previous.current = c
-    const wid = w / 2 + 0.04 + (0.075 - w / 2 - 0.04) * c, x = (w / 2 + 0.04) / 2 + (w / 2 + 0.03 - (w / 2 + 0.04) / 2) * c
-    for (const [g, sd] of [[L.current, -1], [Rr.current, 1]]) { if (!g) continue; g.position.x = sd * x; g.scale.x = wid / 0.075 }
-    for (const [g, sd] of [[tl.current, -1], [tr.current, 1]]) { if (!g) continue; g.position.x = sd * x; g.scale.setScalar(Math.max(0.001, c)) } })
-  const panel = <O geo={GEO.pillow} mat={tm('#fbf1e0')} scale={[0.075, ry - 0.02, 0.022]} out={OUT.fine} />
+    const c = HOME.curtK
+    if (!HOME.inside) return
+    const air = breeze(performance.now() / 1000, c) * side
+    const sway = (HOME.sway || 0) + air
+    if (last.current?.c === c && Math.abs(last.current.sway - sway) < .012) return
+    if (!last.current) last.current = {}
+    last.current.c = c
+    last.current.sway = sway
+    for (let j = 0; j <= 12; j++) for (let i = 0; i <= 32; i++) {
+      curtainPoint(cloth.attributes.position, j * 33 + i, side === 1 ? i / 32 : 1 - i / 32, j / 12, side, c, sway)
+    }
+    cloth.attributes.position.needsUpdate = true
+    cloth.computeVertexNormals()
+    tie.current.position.x = side * (.11 + .1 * c + sway * .007)
+    tie.current.scale.setScalar(Math.max(.001, c))
+  })
+  return <>
+    <mesh geometry={cloth} material={MAT} />
+    <group ref={tie} position={[0, .21, .097]}>
+      <O geo={GEO.sph} mat={tm('#f2b04a')} scale={[.032, .012, .016]} out={OUT.fine} />
+    </group>
+  </>
+}
+function Curtains() {
+  const { pl, w, h } = CURT, ry = h + .05, rw = w + .22
   return <group position={[pl.x, pl.y, pl.z]} rotation-y={pl.yaw}>
-    <O geo={GEO.cyl} mat={tm(W.dark)} position={[0, ry, 0.07]} rotation={[0, 0, Math.PI / 2]} scale={[0.009, rw, 0.009]} out={OUT.fine} />
-    {[-1, 1].map(sd => <O key={sd} geo={GEO.sph} mat={tm(W.dark)} position={[sd * rw / 2, ry, 0.07]} scale={0.017} out={OUT.fine} />)}
-    <group ref={L} position={[0, (ry - 0.02) / 2 + 0.01, 0.075]}>{panel}</group><group ref={Rr} position={[0, (ry - 0.02) / 2 + 0.01, 0.075]}>{panel}</group>
-    <group ref={tl} position={[0, ry * 0.42, 0.085]}><O geo={GEO.sph} mat={tm('#f2b04a')} scale={[0.045, 0.014, 0.02]} out={OUT.fine} /></group>
-    <group ref={tr} position={[0, ry * 0.42, 0.085]}><O geo={GEO.sph} mat={tm('#f2b04a')} scale={[0.045, 0.014, 0.02]} out={OUT.fine} /></group>
+    <O geo={GEO.cyl} mat={tm(W.dark)} position={[0, ry, .07]} rotation-z={Math.PI / 2} scale={[.009, rw, .009]} out={OUT.fine} />
+    {[-1, 1].map(side => <group key={side}>
+      <O geo={GEO.sph} mat={tm(W.dark)} position={[side * rw / 2, ry, .07]} scale={.017} out={OUT.fine} />
+      <Drape side={side} />
+    </group>)}
   </group>
 }
 const WATER = new THREE.MeshToonMaterial({ color: '#9fd6e8', transparent: true, opacity: 0.85 })
 // indoor plants: chibi props in a group that droops when thirsty and springs up when watered
 function Plants() {
-  return <>{PLANTS.map(pl => <group key={pl.id} position={[pl.x, pl.y, pl.z]} rotation-y={pl.yaw}><group ref={el => (pl.g = el)}><Prop id={pl.prop} /></group></group>)}</>
+  return <>{PLANTS.map(pl => <group key={pl.id} position={[pl.x, pl.y, pl.z]} rotation-y={pl.yaw}>
+    <Prop id={pl.prop} opts={{ part: 'pot' }} />
+    <group ref={el => (pl.g = el)} position-y={pl.soil}>
+      <Prop id={pl.prop} opts={{ part: 'leaves', shadow: false }} position-y={-pl.soil} />
+    </group>
+  </group>)}</>
 }
 export default function Activities() {
   return <group>
-    <Plants /><Dynamic />
+    <Plants /><Dynamic /><HousePip />
   </group>
 }

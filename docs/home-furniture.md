@@ -5,6 +5,7 @@
 ## Review status
 
 On 15 December 2026, KT approved Phases 1–4 for merge, including the shared furniture controller, side entry, interactive quilt and bed tidying.
+KT approved Phases 5–7 with cooking animation removed, a cold stove until fuel is added, flowers clear of the bed, occasional visits from Pip and weather-responsive window light.
 
 ## Player controls
 
@@ -33,12 +34,43 @@ A full night leaves the deeper folds. A nap leaves lighter folds unless the bed 
 4. [Quilt](../src/props/items/quilt.js) owns the fabric shape and saved state rules. The [bed recipe](../src/props/items/home.js) uses `liveQuilt` to omit all rigid quilt panels in the room. [Bedding](../src/home/Bedding.jsx) renders one dynamic mesh named `bed.quilt` at the bed transform, outside the static batch. The hem, side skirts and foot move with the top. Both poses sample the same surface. The renderer skips unchanged frames.
 5. [Room batching](../src/home/kit.jsx) groups static furniture, matching contact shadows and compatible ink geometry. Preserve individual glow materials for switchable lamps. Leave movable parts out of static groups. Stop room-only effects when outside.
 
+## Phase 5 household activities
+
+The [household timings](../src/home/household.js) link the gesture and prop. Keep interaction effects in the activity runner so a rendering frame never consumes an item or changes a save.
+
+| Action | Motion and state |
+| --- | --- |
+| Cook | Cooking animation is paused for review. The pot stays closed. The existing recipe panel and auto-cook still call `finishDish` once on success. |
+| Water | [Watering](../src/art/chibi/watering.js) uses the indoor soil target to set the droplet trajectory. The can and droplets share camera layers. Separate foliage pivots at soil level. The day stamp is written once the stream reaches the pot. |
+| Curtains | The pair of pleated panels shares one opening fraction with the window sunlight. Closed panels stay still. |
+| Lamp | The brass button depresses at the switch event and the light fades to the saved setting. Check both the desk and the nightstand. |
+| Firewood | The wood stove starts cold. Add a log is available all day. F tidies the pile without lighting it. The fuel timer begins when the log clears the opening and lasts three minutes of play. Sleep and Nap clear it, Rest does not. |
+
+## Phase 6 companionship
+
+[Mochi](../src/pets/Cat.jsx) uses the existing join state to approach the bed. She waits for leg clearance, jumps up, curls against the quilt and can remain asleep afterwards. A meal, petting or a held ball takes priority. During reading she uses the armrest and jumps down when the player gets up. The bowl, ankle rub and kitchen behaviours remain available.
+
+[Pip’s yard controller](../src/pets/Dog.jsx) owns the decision to enter. [Visit timing](../src/pets/houseVisit.js) gives him a 35% chance once per eligible porch stop after three seconds. Play in the garden, feeding, fetch, gate waiting and sleep in his kennel stay outside. During a visit the yard controller pauses at the porch. [Indoor navigation](../src/pets/HousePip.jsx) uses [the same rig settings](../src/pets/dogConfig.js) and floor navigation as Mochi. Pip can settle by the bed, armchair, table or stove. After 35–50 seconds he heads back to the door. There is a ten-second fallback for a blocked route. Leaving the room ends the visit. The next visit requires a new porch stop and 150 seconds outside.
+
+On 45% of visits, the pets can meet once near the rug. They both have to reach their marks before Pip gives two licks. Mochi taps his nose and Pip hops into a play bow. Meals, a held toy, a player action or walking between them ends the exchange. Sleeping and busy pets keep their routines. Use `?enter&fastboot&nosave&dogyard=visit` to select a visit and a playful mood for review. Availability and path checks still apply. Keep the player clear of the rug.
+
+## Phase 7 atmosphere
+
+[Hearth](../src/home/Hearth.jsx) masks three flickering flames and the coal bed inside the brass frame. The same heat value controls the floor decal in [Room](../src/home/Room.jsx) and chimney smoke. No point light is needed.
+
+The room clock moves the window patch and tilts the beam around the sill. Dust drifts within the beam. Clouds and rain soften direct sunlight. [Rain on the glass](../src/home/RainGlass.jsx) uses one instance batch per arched window, hidden when dry. The tied curtains move at the hem while open. No indoor weather or pet state is persisted.
+
 ## Verification
 
-Run `node --test tests/unit/furniture.test.mjs` and the sleep persistence smoke test. Visit `?enter&nosave&t=day&fastboot` on desktop and repeat with `&touch=1` on a portrait viewport. Use the house view for interior performance measurements. The home view measures the yard.
+Run `node --test tests/unit/furniture.test.mjs tests/unit/household.test.mjs tests/unit/house-visit.test.mjs` and the sleep persistence smoke test. Visit `?enter&nosave&t=day&fastboot` on desktop and repeat with `&touch=1` on a portrait viewport. Use the house view for interior performance measurements. The home view measures the yard.
 
 - Sleep from one side and nap from the other. Check the turned-down corner changes sides, reload and verify the state, then tidy with T and touch. Verify the prompt disappears and the day stays unchanged.
 - Check the bed entry, legs, head contact, quilt clearance and wake sequence from both camera orientations. Repeat Get up after resting. Check the day stays unchanged during a short Rest.
 - Sit and get up, then read through both page turns. Check movement returns after each action.
 - Try barley tea with no ingredients and herbal tea through the recipe panel. Only a completed recipe should consume ingredients.
 - Check bath entry, water level, partition visibility and exit. Walk outside and return to check lights and room effects.
+
+- Check manual and auto-cook with enough ingredients for two servings. Verify exactly two deductions and two rewards. Water all three pots, reverse both lamp switches and the curtains, then test the stove by day and at dusk.
+- Try Tidy at a cold stove, then Add a log. Check that light appears only on insertion, stays inside the arch apart from the floor light, and fades to zero. Nap and check that no flame, floor glow or chimney smoke remains.
+- Try Sleep and Rest from both sides. Check Mochi clears the player's legs and visiting Pip settles on free floor. Read and get up, check both pets leave room. Repeat while Mochi is eating.
+- Compare morning, noon and evening. Check both windows in rain and clear weather, then close the curtains. The kitchen patch should disappear and the left window should remain independent.
