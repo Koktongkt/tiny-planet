@@ -41,3 +41,15 @@ Facing the doors, follow the path right up the rise away from the dock. Approach
 Review the whole shoreline with `?enter&out&t=day&view=zone&z=lake-whole`. The other views are lake-canopy, lake-approach, lake-grove, lake-yard, lake-dig, lake-field, lake-rear and lake-hall.
 
 The lake bank uses fewer stones and no cattails. The tree groups use the shared puffy tree and trunk collisions. The lake pockets use vegGrass, vegTallGrass and vegFlower in the regular vegetation layer on both desktop and mobile.
+
+## Outdoor fieldwork (phase 6)
+
+Three fixed, unevenly spaced fragments mark the shore. A fallen section lies beyond the museum, a broken column faces Hoshino's west-bank stop and a narrow remnant stands along the open bank. They use the Hidden Court geometry and share their placement data with the solid blockers. See `src/world/lakeField.js`. The museum interior is unchanged.
+
+Hoshino works at the uphill end of Dig 05 in the morning, faces the west-bank fragment by day, watches the ring in the evening and studies the exterior ammonite at night. Existing market, tea and Keeper visits still take priority. The shared walker handles travel. Once he is standing at a field stop, `src/npc/fieldNotes.js` selects his existing gestures. Conversation, walking and greeting take precedence. Jiro keeps his dock. No new visitors are scheduled yet.
+
+## Lake wildlife (phase 7, first pass)
+
+The first pass uses the existing clock and weather. On alternate dry mornings the small bird lands at the open bank, dips its head and departs. A small fish occasionally breaks the surface away from the dock during the day and leaves a fading ring. A nearby rowing player suppresses the leap. A single group of fireflies appears at dusk and dims overnight and in rain. These events have no save state or interaction prompts.
+
+Review with `?enter&out&nosave&view=zone&z=lake-survey&phase=-.91&weather=clear` and `?enter&out&nosave&view=zone&z=lake-fragment&t=dusk`. Check the stops with the footprint audit and run `node --test tests/unit/lake-field.test.mjs`.

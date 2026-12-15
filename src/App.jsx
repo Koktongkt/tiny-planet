@@ -1,3 +1,4 @@
+import {fragmentBlocks} from './world/lakeField.js'
 import {peak,outsideGrove} from './world/peakLayout.js'
 import {teaGuestSeat,teaTable,teaSeats,teaWait} from './world/teaHouse.js'
 import {TEA,TEA_SIP_DUR,guestStool,guestGone} from './world/teaSeats.js'
@@ -465,7 +466,7 @@ const WILD = TREES_OLD ? null : (() => {
     const saplings = shore.map(([b,d,s]) => ({ n: around(Zc.lake,d,b), s }))
     saplings.push({n:museumPoint(-2.64,-.33),s:.51})
     for (const {n,s} of saplings) {
-      if (!outsideMuseum(n) || underWater(n) || onBridge(n) || distToCurve(n,pathDir,600)*R < .43 ||
+      if (fragmentBlocks.some(b=>b.n.angleTo(n)<b.r+.33/R) || !outsideMuseum(n) || underWater(n) || onBridge(n) || distToCurve(n,pathDir,600)*R < .43 ||
           spots.some(p=>p.n.angleTo(n)*R<.52) || farmTrees.some(t=>t.n.angleTo(n)*R<.54)) continue
       const tree = { id:'treePuffy', n, s, spin:s*31 }
       farmTrees.push(tree)
@@ -492,6 +493,7 @@ export async function loadPeak(){
 if (!OLD_WORLD) addBlockers('meadow', [{ n: MILL_BENCH.n, fwd: MILL_BENCH.fwd, ...MILL_BENCH_BOX, what: 'millBench', usable:true }, { n: KITE_STAKE, r: 0.07 / R, what: 'kiteStake' }, ...MILL_YARD_BLOCKERS]) // the mill bench (she sits on it: World.jsx seats) and the kite's stake
 addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K, what: t.id })))
 addBlockers('zone', ZONE_COLLIDERS.filter(c => OLD_WORLD || !MILL_FIELD.includes(c.n)).map(c => ({ ...c, usable: c.n === Zc.lake || c.n === Zc.harbour /* the dock and the quays stand over them */, what: c.n === Zc.lake ? 'lake' : c.n === Zc.harbour ? 'harbour' : c.n === Zc.cliff ? 'cliff' : c.n === Zc.giant ? 'giantTree' : c.n === millSite ? 'mill' : HARBOUR_HOUSES.includes(c.n) ? 'harbourHouse' : MILL_FIELD.includes(c.n) ? 'millField' : CAMPHORS.some(k => k.n === c.n) ? 'camphor' : 'ruinColumn' })))
+if (!OLD_WORLD) addBlockers('lakeFragment',fragmentBlocks)
 if (!OLD_WORLD) addBlockers('museum', museumBlocks.map(c => ({ ...c, what:'museum' })))
 addBlockers('marketScenery', MARKET_SCENERY_COLLIDERS)
 if (!OLD_WORLD) addBlockers('marketStall', [...slotColliders(), { n: COOK.stove, r: .12/R, what: 'cookStove' }])
@@ -859,6 +861,7 @@ function Walker({ w, i }) {
       if (COOK_STOP && chibiCook(w)) pl = [pe].flat().find(x => x.stage === COOK_STOP) || pl // debug: ?cookStop=cook|tout|stroll holds that stop
       if (!L.cur) { L.cur = (visiting && w.homeRow ? w.homeRow : pl.n).clone().normalize(); L.curF.copy(pl.at).sub(L.cur) }
       if (L.cur.angleTo(pl.n)*R<.055) npc.visitHost=pl.host
+      if(w.key==='scholar')st.study = pl.study
       npc.stage = pl.stage || pl.act
       goalN = pl.n
       let goal = pl.n
@@ -1355,6 +1358,8 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'lake-relics': {cam:around(rg('lake'),.14,-.55),ch:1.6,look:rg('ruins'),lh:.74},
     'lake-hall': !OLD_WORLD && {cam:museumPoint(.18,2.04),ch:1.67,look:museumPoint(0,-.17),lh:.452},
     'lake-side': !OLD_WORLD && {cam:museumPoint(-1.32,1.95),ch:1.32,look:museumPoint(0,-.23),lh:.51},
+    'lake-fragment': {cam:around(rg('lake'),.47,3.31),ch:1.69,look:fragmentBlocks[1].n,lh:.14},
+    'lake-survey': !OLD_WORLD && {cam:museumPoint(1.15,1.09),ch:1.43,look:museumPoint(2.05,-.39),lh:.5},
     'lake-dig': !OLD_WORLD && {cam:museumPoint(2,.64),ch:1.63,look:museumPoint(2,-.508),lh:.43},
     'lake-field': !OLD_WORLD && {cam:museumPoint(.84,3.07),ch:2.49,look:museumPoint(.84,-.31),lh:.49},
     'lake-rear': !OLD_WORLD && {cam:museumPoint(.53,-3.34),ch:1.49,look:museumPoint(0,-.91),lh:.283},

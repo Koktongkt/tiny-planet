@@ -1,8 +1,12 @@
+import {shoreFragments} from './lakeField.js'
+import {lookoutRuins} from './lookoutRuins.js'
+import {OUTLINE} from '../props/kit.js'
+import LakeLife from './LakeLife.jsx'
 import React,{useMemo,useRef,useEffect} from 'react'
 import * as THREE from 'three'
 import {useFrame} from '@react-three/fiber'
 import {R,LAKE_W,wind} from '../world.js'
-import {T,VIEW} from '../common.jsx'
+import {T,VIEW,toon} from '../common.jsx'
 import {G} from '../game/store.js'
 import {Frame} from '../zones.jsx'
 import {KeeperMist,KeeperMotes} from '../KeeperCourt.jsx'
@@ -15,6 +19,8 @@ const floor=(x,z)=>.042-(x*x+z*z)/(2*waterRadius)
 const axis=new THREE.Vector3(),direction=new THREE.Vector3(),basis=new THREE.Matrix4()
 function Relics(){
   const carved=useMemo(keeperRing,[])
+  const fragments=useMemo(()=>lookoutRuins(null,engravedDisc(),shoreFragments),[])
+  const limestone=useMemo(()=>toon('#ffffff',{vertexColors:true,side:THREE.DoubleSide}),[])
   const last=useRef(-100),inside=useRef(false)
   const seal=useMemo(engravedDisc,[]), glow=useRef(), ripple=useRef()
   useFrame(()=>{
@@ -36,6 +42,8 @@ function Relics(){
     }
   })
   return <>
+    <mesh geometry={fragments.body} material={limestone}/>
+    {fragments.ink.map(({geometry,position},i)=><mesh key={i} geometry={geometry} position={position} material={OUTLINE}/>)}
     <Frame n={ruins} fwd={lake} rad={waterRadius}>
       <primitive object={carved}/>
       <mesh geometry={seal} position={[-.505,.192,.207]} scale={1.52}>
@@ -105,6 +113,6 @@ export default function Lakeside(){
   return <>
     <primitive object={shore}/>
     <Frame n={landing} fwd={forward} rad={R+LAKE_W+.12}><primitive object={dock}/></Frame>
-    <Rowboat/><Relics/>
+    <Rowboat/><Relics/><LakeLife/>
   </>
 }
