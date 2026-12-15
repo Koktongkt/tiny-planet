@@ -407,9 +407,7 @@ function DrownedRuins() {
   </Frame>
 }
 const Ruins = OLD_WORLD ? OldRuins : DrownedRuins
-// Hoshino's museum door (world.js MUSEUM_DOOR, on the lake shore): the keepers' arch, opening toward the path. Phase 1
-// marker only; the hall's exterior comes with the museum's own region round.
-const MuseumDoor = () => <KeeperArch n={MUSEUM_DOOR} fwd={toward(MUSEUM_DOOR, zv(ZONES.museum)).negate()} />
+const MuseumDoor = lazy(()=>import("./world/MuseumExterior.jsx"))
 
 function Camphors() {
   const { trunks, crowns } = useMemo(() => {
@@ -474,7 +472,7 @@ export function Zones() {
     {TRESTLE && <Cull n={railDir(TRESTLE.lonC)} d={16}><Trestle /></Cull>}
     <Cull n={Zc.harbour} d={16}><Harbour /></Cull>
     <Cull n={Zc.ruins} d={OLD_WORLD ? 14 : 18}><Ruins /></Cull>{/* (new: the drowned ruins read from across the lake) */}
-    {MUSEUM_DOOR && <Cull n={MUSEUM_DOOR} d={16}><MuseumDoor /></Cull>}
+    {MUSEUM_DOOR && <Cull n={MUSEUM_DOOR} d={16}><Suspense fallback={null}><MuseumDoor /></Suspense></Cull>}
     <Cull n={Zc.forest} d={18}><Camphors /></Cull>
     <GiantTree />
     <Cull n={Zc.meadow} d={16}><MeadowFlowers /></Cull>

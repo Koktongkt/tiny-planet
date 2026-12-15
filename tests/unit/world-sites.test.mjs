@@ -92,3 +92,16 @@ test('the ruins visitor watches the drowned ruins from the shore', () => {
     assert.ok(n.angleTo(DIG_SITE_POS(2)) * R > 0.8, `${k} on the dig site`)
   }
 })
+
+test('keeper museum leaves the trench, steps and visit approach open',async()=>{
+  const {museumPoint,museumBlocks,museumLift,steps}=await import('../../src/world/museumSite.js')
+  const clear=n=>museumBlocks.every(b=>b.n.angleTo(n)>b.r+.054/R)
+  assert.ok(clear(DIG_SITE_POS(5)))
+  assert.ok(!clear(museumPoint(0,-.32)))
+  for(const {z,top} of steps){
+    const n=museumPoint(0,z)
+    assert.ok(clear(n)&&dry(n)&&n.angleTo(MUSEUM_DOOR)*R<.5)
+    assert.ok(Math.abs((R+height(n)+museumLift(n))*n.dot(MUSEUM_DOOR)-R-height(MUSEUM_DOOR)-top)<.0001)
+  }
+  assert.equal(museumLift(museumPoint(0,.4)),0)
+})

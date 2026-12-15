@@ -1,6 +1,6 @@
 # Lakeside and Hoshino’s museum shore
 
-The visual reference is **Sunlit Lake with Mossy Ruins**, approved December 15. The current design combines B’s broken ring with the shorter wave-carved stele and fallen lintel from C. A remains a concept. Hoshino's museum and the harbour keep their existing assets.
+The visual reference is **Sunlit Lake with Mossy Ruins**, approved December 15. The current design combines B’s broken ring with the shorter wave-carved stele and fallen lintel from C. A remains a concept. The harbour is unchanged.
 
 ## Playing
 
@@ -24,4 +24,10 @@ Use Sit on at the landward end to face the water from the two-plank seat. Stand 
 
 Boarding places the rider at the berth. The skiff pushes off for 0.65 seconds as the oars unfold, then takes steering input. Strokes ease in and out. Return to dock remains immediate.
 
-Row within 1.9 units of the ring to trigger the Keeper chime. Three amber pulses follow the submerged causeway. Leave and reapproach after nine seconds to repeat. No quest or inventory state is added. The museum concept is pending review.
+Row within 1.9 units of the ring to trigger the Keeper chime. Three amber pulses follow the submerged causeway. Leave and reapproach after nine seconds to repeat. No quest or inventory state is added.
+
+## Phase 4 • Restored Keeper sanctuary
+
+Hoshino's museum reuses the Keeper wave seal and the lake's weathered limestone style. The broken west wall, repaired cracks and paired grooves survive around a timber and glass gallery. The field table and ammonite mark the entrance. The excavation remains at dig site 5 behind the building.
+
+The exterior loads from `src/world/MuseumExterior.jsx`. Its steps and collision boundaries share `src/world/museumSite.js`. The original Visit prompt, interior, saved donations and dig IDs are unchanged. Use the lake-hall and lake-side review views. Check the three treads, the path in front, and the trench behind the museum when adjusting the footprint.
