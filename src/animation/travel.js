@@ -1,4 +1,4 @@
-import {walkProfile} from '../art/chibi/villagerWalk.js'
+import {walkProfile} from './villagerWalk.js'
 import { requiredDrop } from '../physics/support.js'
 
 // Shoulder twist, lateral weight, compression, turn anticipation, follow-through.

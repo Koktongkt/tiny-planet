@@ -11,7 +11,7 @@ Run the development server and open [/travelstudio.html](../../travelstudio.html
 ## Ownership
 
 - [Studio](../../studios/travel.jsx) supplies elapsed seconds, movement weight, turn and braking signals. Travel is integrated from a trapezoidal speed curve in world units. This is a walk in place with a simulated turn. It cannot verify sliding through a real corner.
-- [Gait solver](../../src/art/chibi/villagerWalk.js) owns stride and the two-link leg solution. Without a travel layer it keeps the approved behaviour. The studio sets one [travel controller](../../src/animation/travel.js) per candidate. Its support pass adjusts the temporary ankle targets and computes the required hip drop. Its final pass adds shoulder weight, gaze, follow-through, foot pitch and cane correction before grip solving. Occupied arms remain under existing rig control.
+- [Gait solver](../../src/animation/villagerWalk.js) owns stride and the two-link leg solution. Without a travel layer it keeps the approved behaviour. The studio sets one [travel controller](../../src/animation/travel.js) per candidate. Its support pass adjusts the temporary ankle targets and computes the required hip drop. Its final pass adds shoulder weight, gaze, follow-through, foot pitch and cane correction before grip solving. Occupied arms remain under existing rig control.
 - [Support query](../../src/physics/support.js) returns relative height in local rig units and foot pitch in radians at a forward offset. The flat and inclined planes are fixtures. For a world adapter, sample after routing and collision, transform offsets through the rig scale into the tangent frame and project surface deltas onto radial up. Include differences in lateral height and nonuniform scaling before approving stairs or cross-slopes. Keep the shared blocker list authoritative.
 - [Contact tests](../../tests/unit/travel.test.mjs) check all 24 profiles with a reference skeleton on three grades. Run `node --test tests/unit/travel.test.mjs`. These are ankle and cane target checks, not mesh penetration tests. Current limitations include a generic ankle pivot, differences in boot thickness, the idle pose taking over for batch characters at rest and no planted pivot on turns.
 
@@ -21,7 +21,7 @@ Run `node tools/travel-benchmark.mjs` using the locked dependencies. This isolat
 
 ## Idle gesture study
 
-The six-villager walk direction was accepted subject to fixing Ren's trousers. In [ChibiPath](../../src/art/chibi/ChibiPath.jsx) the shin now has a rounded knee cap so the top of the lower leg does not project through the moving thigh. Check front, oblique and side views mid-stride. Keep his existing waistband, shoes and cuffs.
+The six-villager walk direction was accepted subject to fixing Ren's trousers. In [ChibiPath](../../src/characters/villagers/ChibiPath.jsx) the shin now has a rounded knee cap so the top of the lower leg does not project through the moving thigh. Check front, oblique and side views mid-stride. Keep his existing waistband, shoes and cuffs.
 
 Select **Show idles** in the travel studio. The top row is the existing idle. The bottom row previews the [shared idle layer](../../src/animation/idle.js). The studio supplies elapsed idle seconds and one profile per actor. Sample the additive head and chest offsets once after posing the torso and before hand contacts. A gesture yields to dialogue, waves, work and held cart grips. Existing breathing and blink logic stays in place. Reduced motion scales offsets to a quarter. Run `node --test tests/unit/idle-profile.test.mjs`.
 

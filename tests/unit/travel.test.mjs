@@ -1,9 +1,9 @@
-import {cast} from '../../src/animation/cast.js'
+import {cast} from '../../src/characters/villagers/cast.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {travelController} from '../../src/animation/travel.js'
 import {planeSupport} from '../../src/physics/support.js'
-import {makeWalk,walkProfile} from '../../src/art/chibi/villagerWalk.js'
+import {makeWalk,walkProfile} from '../../src/animation/villagerWalk.js'
 import {Bone} from 'three'
 
 for(const name of Object.keys(cast))test(name+' walking on grades and settling',()=>{

@@ -14,7 +14,7 @@ import { BLOCKERS, addBlockers, navRoute, usedBy, pushOut, nearCache, nearList, 
 import { applyTo as applyWeather } from './systems/weather.js'
 import { lightAnchor, outdoorSun, sunState } from './world/outdoorLight.js'
 import { OutdoorScenery } from './world/OutdoorScenery.jsx'
-import { reactionLength } from './art/chibi/natsuActs.js'
+import { reactionLength } from './characters/villagers/natsuActs.js'
 import {leaveMarketSeat, MARKET_SEAT_TOP, MARKET_SEATED_ROOT, MARKET_SEATED_FORWARD} from './world/marketSeat.js'
 import * as THREE from 'three'
 import { ACT, tickAct, actLocked } from './act.js'
@@ -40,52 +40,52 @@ const SPRITE = q.get('char') === 'sprite'
 const NEWCHAR = !q.has('oldchar')
 // chibi-her prototype (concept B): her chibi look is a lazy chunk, fetched in parallel with the boot; ?chibi=0 = previous look
 const CHIBI = NEWCHAR && !SPRITE && q.get('chibi') !== '0'
-const chibiMod = CHIBI ? import('./art/chibi/ChibiHer.jsx') : null
+const chibiMod = CHIBI ? import('./characters/player/ChibiHer.jsx') : null
 const ChibiHer = lazy(() => chibiMod.then(m => ({ default: m.ChibiHer })))
-const ChibiIshi = lazy(() => import('./art/chibi/ChibiIshi.jsx').then(m => ({ default: m.ChibiIshi }))) // Grandpa Ishi (Cozy Chibi, lazy; ?chibi=0 keeps the old grandpa)
+const ChibiIshi = lazy(() => import('./characters/villagers/ChibiIshi.jsx').then(m => ({ default: m.ChibiIshi }))) // Grandpa Ishi (Cozy Chibi, lazy; ?chibi=0 keeps the old grandpa)
 // Grandma Fuku in the chibi look (lazy chunk, fetched when her walker mounts); rendered at her scale so she stands as tall as her
-const ChibiFuku = lazy(() => import('./art/chibi/ChibiFuku.jsx').then(m => ({ default: m.ChibiFuku })))
+const ChibiFuku = lazy(() => import('./characters/villagers/ChibiFuku.jsx').then(m => ({ default: m.ChibiFuku })))
 const chibiGrandma = (w) => CHIBI && w.cfg.name === 'grandma'
 // Professor Hoshino in the chibi look (lazy chunk); drawn at 1.1 so he stands a head-tuft taller than her (KT)
-const ChibiHoshino = lazy(() => import('./art/chibi/ChibiHoshino.jsx').then(m => ({ default: m.ChibiHoshino })))
+const ChibiHoshino = lazy(() => import('./characters/villagers/ChibiHoshino.jsx').then(m => ({ default: m.ChibiHoshino })))
 const chibiScholar = (w) => CHIBI && w.cfg.name === 'scholar'
 const HOSHINO_SCALE = CAST_SCALE.hoshino
 // Gonta the fisherman in the chibi look (lazy chunk); drawn at 1.06 so he stands slightly taller than her (KT)
-const ChibiGonta = lazy(() => import('./art/chibi/ChibiGonta.jsx').then(m => ({ default: m.ChibiGonta })))
+const ChibiGonta = lazy(() => import('./characters/villagers/ChibiGonta.jsx').then(m => ({ default: m.ChibiGonta })))
 const chibiFisher = (w) => CHIBI && w.cfg.name === 'fisherman'
 const GONTA_SCALE = CAST_SCALE.gonta
 // Hana, the flower-picking 'basket girl', in the chibi look (lazy chunk); drawn at 1 so she stands a little shorter than her
-const MillFamilyLazy=lazy(()=>import('./art/chibi/ChibiMillFamily.jsx'))
-const YuiLazy=lazy(()=>import('./art/chibi/ChibiYui.jsx'))
-const TetsuoLazy = lazy(() => import('./art/chibi/ChibiFarmers.jsx').then(m => ({default:m.Tetsuo})))
-const SachiLazy = lazy(() => import('./art/chibi/ChibiFarmers.jsx').then(m => ({default:m.Sachi})))
-const PathVillagerLazy = lazy(() => import('./art/chibi/ChibiPath.jsx'))
-const PilotLazy = lazy(() => import('../studios/Pilot.jsx'))
+const MillFamilyLazy=lazy(()=>import('./characters/villagers/ChibiMillFamily.jsx'))
+const YuiLazy=lazy(()=>import('./characters/villagers/ChibiYui.jsx'))
+const TetsuoLazy = lazy(() => import('./characters/villagers/ChibiFarmers.jsx').then(m => ({default:m.Tetsuo})))
+const SachiLazy = lazy(() => import('./characters/villagers/ChibiFarmers.jsx').then(m => ({default:m.Sachi})))
+const PathVillagerLazy = lazy(() => import('./characters/villagers/ChibiPath.jsx'))
+const PilotLazy = lazy(() => import('./characters/rig/Pilot.jsx'))
 import { migrationRoster } from './art/chibi/batches.js'
 // Normal play uses all 24 approved models. Keep pilot-only and partial comparisons available.
 const roster = CHIBI && migrationRoster(q.get('villagerBatch') ?? (q.has('villagerPilot') ? 0 : null))
-const BatchLazy = lazy(() => import('./art/chibi/BatchMember.jsx'))
+const BatchLazy = lazy(() => import('./characters/rig/BatchMember.jsx'))
 const pilotNames = CHIBI && (roster || q.has('villagerPilot')) && {
   'tall teen':'Ren', 'sailor girl':'Mina', 'cap boy':'Sota', angler:'Jiro', 'yukata lady':'Shizuka', 'old lady':'Ume'
 }
 const pathDrafts = {'tall teen':'ren','old lady':'ume','cap boy':'sota'}
-const LakesideLazy = lazy(() => import('./art/chibi/ChibiLakeside.jsx'))
-const OharuLazy = lazy(() => import('./art/chibi/ChibiOharu.jsx'))
-const ShizukaLazy = lazy(() => import('./art/chibi/ChibiShizuka.jsx'))
-const ChibiHana = lazy(() => import('./art/chibi/ChibiHana.jsx').then(m => ({ default: m.ChibiHana })))
+const LakesideLazy = lazy(() => import('./characters/villagers/ChibiLakeside.jsx'))
+const OharuLazy = lazy(() => import('./characters/villagers/ChibiOharu.jsx'))
+const ShizukaLazy = lazy(() => import('./characters/villagers/ChibiShizuka.jsx'))
+const ChibiHana = lazy(() => import('./characters/villagers/ChibiHana.jsx').then(m => ({ default: m.ChibiHana })))
 const chibiBasket = (w) => CHIBI && w.cfg.name === 'basket girl'
-const ChibiNatsu = lazy(() => import('./art/chibi/ChibiNatsu.jsx').then(m => ({ default: m.ChibiNatsu })))
-const ChibiMomo = lazy(() => import('./art/chibi/ChibiMomo.jsx').then(m => ({ default: m.ChibiMomo })))
+const ChibiNatsu = lazy(() => import('./characters/villagers/ChibiNatsu.jsx').then(m => ({ default: m.ChibiNatsu })))
+const ChibiMomo = lazy(() => import('./characters/villagers/ChibiMomo.jsx').then(m => ({ default: m.ChibiMomo })))
 const chibiToddler = (w) => CHIBI && w.cfg.name === 'toddler' // Momo (approved by KT): acorn cap, overalls, his own moves (momoActs.js)
 // Kiko the baker: her own lazy chunk; her size (BAKER_SIZE) and tables come with her
-const ChibiKikoLazy = lazy(() => import('./art/chibi/ChibiKiko.jsx'))
+const ChibiKikoLazy = lazy(() => import('./characters/villagers/ChibiKiko.jsx'))
 const chibiBaker = (w) => CHIBI && chibiLiveName(w.cfg.name) === 'kiko'
 // Daikichi the noodle cook in the chibi look (lazy chunk), and his clay stove fixed at his stall (same chunk)
-const ChibiDaikichi = lazy(() => import('./art/chibi/ChibiDaikichi.jsx').then(m => ({ default: m.ChibiDaikichi })))
-const CookStove = lazy(() => import('./art/chibi/ChibiDaikichi.jsx').then(m => ({ default: m.CookStove })))
+const ChibiDaikichi = lazy(() => import('./characters/villagers/ChibiDaikichi.jsx').then(m => ({ default: m.ChibiDaikichi })))
+const CookStove = lazy(() => import('./characters/villagers/ChibiDaikichi.jsx').then(m => ({ default: m.CookStove })))
 const chibiCook = (w) => CHIBI && w.cfg.name === 'cook'
 // Mr. Tanabe, the postman, in the chibi look (lazy chunk); Gonta's height (CAST_SCALE.tanabe)
-const ChibiTanabe = lazy(() => import('./art/chibi/ChibiTanabe.jsx').then(m => ({ default: m.ChibiTanabe })))
+const ChibiTanabe = lazy(() => import('./characters/villagers/ChibiTanabe.jsx').then(m => ({ default: m.ChibiTanabe })))
 const chibiPostman = (w) => CHIBI && w.cfg.name === 'postman'
 const COOK_STOP = q.get('cookStop')
 // Browsing positions on the customer side, within a step or two of Momo's stops.

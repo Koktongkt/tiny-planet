@@ -1,6 +1,6 @@
 # Cozy Chibi animation (Tiny Planet)
 
-[Six-phase workflow for new characters and migrations](six-phase-guide.md)
+[Shared controller and current file locations](shared-motion.md) · [Six-phase workflow for new characters and migrations](six-phase-guide.md)
 
 
 In-repo animation reference for Tiny Planet humans in the approved lifelike Cozy Chibi style. Taken from her (the player) and written so any chibi human (villagers, Hoshino) can share the same life layer.
@@ -13,7 +13,7 @@ Procedural "life" for Cozy Chibi humans: breathing, fidgets, a bouncier walk, he
 
 Everything a character's personality needs is data. Most characters need only steps 1-3 (about 20 lines):
 
-1. **How they behave**: in `src/art/chibi/motion.js`, make a profile from hers and change only what differs:
+1. **How they behave**: in `src/characters/motion.js`, make a profile from hers and change only what differs:
    ```js
    export const FUKU_MOTION = motionProfile(HER_MOTION, {
      name: 'fuku', lively: 0.6,                    // calmer: smaller fidgets and reactions
@@ -88,7 +88,7 @@ personality and props ask for. The sections after this one hold her exact number
 - **Long state** (sit, lie, tired): a 0..1 value eased with `approach()` toward the wanted state, blended into the
   pose; leave it quickly (rate 5-6) and enter it slowly (1-1.5).
 - **Item gesture.** Map the item to a gesture in `actItems.js` (with its duration), write the gesture in
-  `src/art/chibi/acts.js` from the shared helpers (`crouch`, `kneel`, `arm`), and return its mood.
+  `src/characters/player/acts.js` from the shared helpers (`crouch`, `kneel`, `arm`), and return its mood.
 - **Tool action** (rod, watering can): see `fishing.js` and `watering.js`.
   - The tool hangs from her fist through the shared `ext.HandR` hook and is oriented each frame in her root frame
     (pitch and yaw values set by the pose), not by the arm, so the tool's motion stays clean whatever the arm does.
@@ -122,9 +122,9 @@ All motion is **additive** on bones the shared base pose already resets each fra
 
 | Piece | Where | Role |
 |---|---|---|
-| `lifeCore.js` | `src/art/chibi/lifeCore.js` | Pure helpers (no three / react): damped `spring` (sub-steps ≤ 1/120 s, zeta 0.5–0.8 reads "alive"), `approach`, blink scheduler, gaze/saccade scheduler, `envelope`. Unit-tested in `tests/unit/chibi-life.test.mjs`. |
-| `life.js` | `src/art/chibi/life.js` (lazy chunk) | `makeLife`, `lifeStep`, `lifePost`, `HAIR_OFF`. Body, look-at, mood, blinks, gaze, hair springs. |
-| Face shader | `src/art/chibi/ChibiHer.jsx`, `ChibiFace` | Analytic eyes and blush (pass-8 look when static). Atlas holds brows, nose and mouth only. Reads `st.life` (`open`, `gx`/`gy`, `blush`, `squint`, `mood`). Cell crossfade via `uCellA` / `uCellB` / `uMix`. |
+| `lifeCore.js` | `src/animation/lifeCore.js` | Pure helpers (no three / react): damped `spring` (sub-steps ≤ 1/120 s, zeta 0.5–0.8 reads "alive"), `approach`, blink scheduler, gaze/saccade scheduler, `envelope`. Unit-tested in `tests/unit/chibi-life.test.mjs`. |
+| `life.js` | `src/animation/life.js` (lazy chunk) | `makeLife`, `lifeStep`, `lifePost`, `HAIR_OFF`. Body, look-at, mood, blinks, gaze, hair springs. |
+| Face shader | `src/characters/player/ChibiHer.jsx`, `ChibiFace` | Analytic eyes and blush (pass-8 look when static). Atlas holds brows, nose and mouth only. Reads `st.life` (`open`, `gx`/`gy`, `blush`, `squint`, `mood`). Cell crossfade via `uCellA` / `uCellB` / `uMix`. |
 | Hair offsets | same file, `aW` attribute + `HOFF` in the hair shader and ink hull | Vertex offsets from `HAIR_OFF` (side bun L/R, top bun, front locks). Still **two draws**. |
 | Hooks in `GhibliPerson.jsx` | `cfg.ext.life(B, st, dt, t, R_, mem, state)` after the walk/idle/activity pose; `cfg.ext.post(R_, st, dt, t)` after the base scarf/bag springs | Tiny, shared, opt-in. Characters without `ext` (current villagers) are unchanged. Also exports `mkOutline` so a hair ink hull can share the offset uniform. |
 
@@ -165,7 +165,7 @@ Scale every additive angle and offset by `MOT` (`1`, or **0.35** when `prefers-r
   - *Tired* (`L.tired` ramps from 0 at 35 energy to 1 at 5): walking slouched (chest +0.17, head +0.13), arm swing -60%, knees and shins lifted less, flatter bob, more hip sway; the `tired` face (flat mouth, lids at 0.66); a sigh every 6-12 s. The game already slows her to x0.75 at LOW.
   - *Hungry* (energy <= LOW, idle): fidgets `tummy` (hands on her tummy, slow rub), `growl` (a rumble jolt, hugging her middle, blushing), `peek` (reaches into the satchel, nothing, a sigh), with the odd `look`; the `hungry` face (the little frown, eyes open).
   - *Yum*: when energy jumps up by 8 or more (she ate), a 1.6 s happy tummy pat with a little bounce and the excited face.
-- **Actions with items and pets (anim pass 4).** Her own poses live in `src/art/chibi/acts.js`, called through `cfg.ext.act` before the shared rig's generic poses (villagers unchanged). `startAct(kind, { item })` now carries the item (`st.actItem`, `st.actDur`). Gathering picks a gesture from `src/game/actItems.js` (`ITEM_GESTURE`, with per-gesture durations): `pluck` (mushroom, acorn, moss...: reach, pinch, look at it), `sniff` (flower, herbs: pick and smell, eyes softly closed), `bush` (berries, tea, rice: both hands picking at chest height), `pull` (reed, bamboo: grip low, lean back, pull free), `heavy` (wood, stone, driftwood: deep squat, strain, hug it up), `scoop` (shell, clay: kneel, scoop, little shake), `chip` (crystal, shard: steady, three taps, hold it up), `catch` (firefly, fluff: reach up, clap shut, peek inside), `wool` (pat the sheep, gentle tug). Petting: Pip gets a fast two-handed ruffle, Mochi slow one-handed strokes while kneeling. Placing decor ends with a step back to admire it; feeding Pip ends with an open palm. Each pose sets `st.actMood` (`strain` = focus face, `calm` = eyes softly closed, `wow` = excited) which `life.js` uses for her face. Studio: `?view=charstudio&act=pick&item=flower&dur=1.3` loops an action (`window.__actClock = 0` restarts it).
+- **Actions with items and pets (anim pass 4).** Her own poses live in `src/characters/player/acts.js`, called through `cfg.ext.act` before the shared rig's generic poses (villagers unchanged). `startAct(kind, { item })` now carries the item (`st.actItem`, `st.actDur`). Gathering picks a gesture from `src/game/actItems.js` (`ITEM_GESTURE`, with per-gesture durations): `pluck` (mushroom, acorn, moss...: reach, pinch, look at it), `sniff` (flower, herbs: pick and smell, eyes softly closed), `bush` (berries, tea, rice: both hands picking at chest height), `pull` (reed, bamboo: grip low, lean back, pull free), `heavy` (wood, stone, driftwood: deep squat, strain, hug it up), `scoop` (shell, clay: kneel, scoop, little shake), `chip` (crystal, shard: steady, three taps, hold it up), `catch` (firefly, fluff: reach up, clap shut, peek inside), `wool` (pat the sheep, gentle tug). Petting: Pip gets a fast two-handed ruffle, Mochi slow one-handed strokes while kneeling. Placing decor ends with a step back to admire it; feeding Pip ends with an open palm. Each pose sets `st.actMood` (`strain` = focus face, `calm` = eyes softly closed, `wow` = excited) which `life.js` uses for her face. Studio: `?view=charstudio&act=pick&item=flower&dur=1.3` loops an action (`window.__actClock = 0` restarts it).
 - **Fishing (anim pass 5).** `src/art/chibi/fishing.js`. A rod (cork grip, reel, tapered blank, guides, red tip; one vertex-coloured mesh + ink) sits in her right fist through the shared rig's `ext.HandR` hook and is oriented each frame in her root frame (pitch `L.rodP`, yaw `L.rodY`) so the cast reads cleanly whatever the arm does. The line (a sagging 20-point line) and a red-and-white bobber live in world space. Phases: `cast` (act 'cast' with item 'rod', 1.5 s: grip, wind up with the rod over her right shoulder, snap forward, the bobber flies out in an arc and lands on the water surface at `R + LAKE_W` / `HARB_W`), then the reel game's `window.__fishSt.state`: `wait` (tip bobbing), `bite` (tip yanked down, bobber dipping, she leans in), `reel` (KT: both hands on the rod, heaving it up in pumps from a braced knees-bent stance, the rod fighting the fish side to side, the bobber pulled in with progress), then act 'reel' with item `caught` (rod whips up, bobber lifts out, a little hop) or `slipped` (slack line, a slump). Fidgets and sitting are off while fishing (`st.fishing` counts as busy). Faces: strain on the wind-up and reel, excited on the snap, bite and catch. The follow camera (`App.jsx`, `FZ`) eases round to her rod side while `G.ui.fish` is open so she, the rod and the bobber are all in view. The stick throw for Pip still uses the generic cast (no item). Studio: `?view=charstudio&act=cast&item=rod&dur=1.5`; `window.__herFish = { phase: 'reel', fx: 0.3 }` forces a phase.
 - **Watering (anim pass 6).** `src/art/chibi/watering.js`. A teal watering can with a brass rose hangs from her fist (through `ext.HandR`, oriented in her root frame like the rod: `L.canP`, `L.canY`); the other hand steadies it. *Pour* (act 'water', garden beds 1.8 s, house plants 2.6 s): lift it in front, tip it forward, sweep gently while water streams from the rose (an InstancedMesh of 70 droplets with gravity, 1 draw), tip back; calm face. *Fill* (act 'water' with item 'water', gathering water at the falls, 1.6 s): crouch and dip the can, lift it with effort, a slow drip. The follow camera swings partway round to her side during watering too (`FZ_ACTS` in `App.jsx`). Studio: `?view=charstudio&act=water&dur=1.8` (pour), `&item=water` (fill).
 - **Wave at villagers.** A villager close by (`near > 0.3`), at most every 40-70 s: the upper arm out to the side, the forearm up and waving, excited face.
@@ -266,7 +266,7 @@ Review: [`ref/fuku-animations-pass40.mp4`](ref/fuku-animations-pass40.mp4), stil
 
 ## Grandpa Ishi (motion pass 1)
 
-Vibe (KT): slow-moving, chill and loud. Clips: [`ref/ishi-anim-pass1.jpg`](ref/ishi-anim-pass1.jpg). Code: `ISHI_MOTION` in `motion.js`; his own poses in `src/art/chibi/ChibiIshi.jsx` (`restArms`, `ishiActs`, `smokeStep`), on top of the shared life layer (which times them as fidgets).
+Vibe (KT): slow-moving, chill and loud. Clips: [`ref/ishi-anim-pass1.jpg`](ref/ishi-anim-pass1.jpg). Code: `ISHI_MOTION` in `motion.js`; his own poses in `src/characters/villagers/ChibiIshi.jsx` (`restArms`, `ishiActs`, `smokeStep`), on top of the shared life layer (which times them as fidgets).
 
 - **Arms on the rig.** Until now the drafts hid the rig's arms and drew fixed chest-parented sleeves, so nothing could move. Ishi has real arms; the wide haori sleeves (upper arm + forearm with the mouth and hanging bag), the cane and the pipe ride the arm bones. `REST` is his rest pose (right fist on the cane, left fist holding the pipe at the belly), blended in under game actions; the cane arm steps along when he walks.
 - New opt-in body knob `armStrict`: a vertex nearer an arm's surface than the torso's follows only that arm's bones. Without it the hips' wide skin falloff held the hand back at the waist whenever the forearm bent away from the body (a stretched hand floating off the fist).
@@ -288,7 +288,7 @@ Clips: [`ref/ishi-anim-pass2.jpg`](ref/ishi-anim-pass2.jpg).
   - `ponder` (3.4 s): strokes his mustache with the pipe hand (the solved pipe pose at 82%, the forearm rocking), eyes up and to the side, head tilted, brows raised, a blink midway.
   - `point` (2.6 s): telling a story: the arm reaches out in front, the stem aimed at you (pipe tip -1.1), jabbing on each beat, leaning in, brows down.
   - `thump` (2.2 s): "Hmph!": lifts the cane and thumps it down twice with a jolt, chin up, eyes shut, head turned away, brows down.
-- **Talking**: `src/art/chibi/ishiTalk.js` (pure, tested in `tests/unit/ishi-talk.test.mjs`) maps a line to a gesture: his pipe -> smoke; "Hmph", the young, too fast -> thump; jokes, "funny", "orders" -> laugh; stories, tales, "sit", "listen" -> point; a question or a musing -> ponder; anything else -> nod. Never the same gesture twice in a row unless only one fits. `talkGestures` starts it each time the dialogue page changes while `TALK.open` is the grandpa. Studio: `window.__ishiSay(line)`.
+- **Talking**: `src/characters/villagers/ishiTalk.js` (pure, tested in `tests/unit/ishi-talk.test.mjs`) maps a line to a gesture: his pipe -> smoke; "Hmph", the young, too fast -> thump; jokes, "funny", "orders" -> laugh; stories, tales, "sit", "listen" -> point; a question or a musing -> ponder; anything else -> nod. Never the same gesture twice in a row unless only one fits. `talkGestures` starts it each time the dialogue page changes while `TALK.open` is the grandpa. Studio: `window.__ishiSay(line)`.
 
 ### Ishi motion pass 3 (KT: the gift chuckle; dozing off now and then, also when he sits, sometimes by day)
 
@@ -310,7 +310,7 @@ Shots: [`ref/ishi-in-game.jpg`](ref/ishi-in-game.jpg).
 
 ## Professor Hoshino: curious, clever, excitable, passionate (approved list from KT)
 
-His own poses are in `src/art/chibi/hoshinoActs.js`. They run after `lifeStep` and add to the same bones. The profile is `HOSHINO_MOTION` in `motion.js`, and he fidgets often (`fidgetEvery [4, 9]`).
+His own poses are in `src/characters/villagers/hoshinoActs.js`. They run after `lifeStep` and add to the same bones. The profile is `HOSHINO_MOTION` in `motion.js`, and he fidgets often (`fidgetEvery [4, 9]`).
 
 | Fidget | s | What it shows |
 |---|---|---|
@@ -331,7 +331,7 @@ Rules found while building these:
 
 ## Gonta (motion pass 1)
 
-Vibe (KT): patient, resilient, adaptable, close to nature; a fisherman. Clips: [`ref/gonta-anim-pass1.jpg`](ref/gonta-anim-pass1.jpg) (walk with the rod, reel, catch while seated, cast, stubble, back stretch, gift hum, nod). Code: `GONTA_MOTION` in `motion.js`; his poses, props and fishing phases in `src/art/chibi/ChibiGonta.jsx` (`fishPose`, `gontaActs`, `fishStep`, `Rod`, `GontaGear`, `rodPost`), on top of the shared life layer.
+Vibe (KT): patient, resilient, adaptable, close to nature; a fisherman. Clips: [`ref/gonta-anim-pass1.jpg`](ref/gonta-anim-pass1.jpg) (walk with the rod, reel, catch while seated, cast, stubble, back stretch, gift hum, nod). Code: `GONTA_MOTION` in `motion.js`; his poses, props and fishing phases in `src/characters/villagers/ChibiGonta.jsx` (`fishPose`, `gontaActs`, `fishStep`, `Rod`, `GontaGear`, `rodPost`), on top of the shared life layer.
 
 - **Walk** (`cfg.walk`): heavy and unhurried: `rate 6.4`, `stride 0.40`, `bounce 0.007`, `sway 0.085`, `twist 0.07`, `arm 0.30`, `land 0.35`.
 - **Rod over the shoulder**: rolled each time he sets off walking (`carryChance 0.5`); otherwise he walks empty-handed. The right arm lifts to hold the rod's butt in front of the shoulder; the rod hangs from the fist through `ext.HandR` and is oriented each frame in his root frame (`rodPost`), not by the arm.
@@ -357,7 +357,7 @@ Vibe (KT): patient, resilient, adaptable, close to nature; a fisherman. Clips: [
 
 Review sheet: [`ref/hana-motion-pass1.jpg`](ref/hana-motion-pass1.jpg).
 
-- **Code:** her own poses are in `src/art/chibi/hanaActs.js` and run after `lifeStep`, adding to the same bones (the same pattern as Hoshino).
+- **Code:** her own poses are in `src/characters/villagers/hanaActs.js` and run after `lifeStep`, adding to the same bones (the same pattern as Hoshino).
 - **Profile:** `HANA_MOTION` in `motion.js` (`lively 1.12`, `fidgetEvery [4, 9]`).
 - **Studio:** `?view=charstudio&dev=chibi-drafts&char=hana`, with these hooks:
   - `window.__hanaDo('twirl' | 'sniff' | 'pick' | 'bounce' | 'greet')` plays a move;
@@ -423,7 +423,7 @@ She no longer walks the loop path all day. `routines.js` gives her a day plan (a
 
 Review sheet: [`ref/daikichi-motion-pass1.jpg`](ref/daikichi-motion-pass1.jpg) · clip: [`ref/daikichi-motion-pass1.mp4`](ref/daikichi-motion-pass1.mp4) (cook, welcome at the station, laugh at the station, then welcome and laugh away from it).
 
-- **Code:** his own poses are in `src/art/chibi/daikichiActs.js`. They run after `lifeStep` and add to the same bones (the same pattern as Hana and Hoshino). The props (wok station, wok, spatula) are in `ChibiDaikichi.jsx` (`Gear`), mounted through portals into his bone tree.
+- **Code:** his own poses are in `src/characters/villagers/daikichiActs.js`. They run after `lifeStep` and add to the same bones (the same pattern as Hana and Hoshino). The props (wok station, wok, spatula) are in `ChibiDaikichi.jsx` (`Gear`), mounted through portals into his bone tree.
 - **Profile:** `DAIKICHI_MOTION` in `motion.js` (`lively 1.1`, `fidgetEvery [2, 5]`). It has a new `station` list: what he picks at his wok (mostly `cook`).
 - **Studio:** `?view=charstudio&dev=chibi-drafts&char=daikichi` (the station is on; `&station=0` turns it off), with these hooks:
   - `window.__daikichiDo('cook' | 'welcome' | 'laugh')` plays a move;
@@ -464,7 +464,7 @@ Sheet: [`ref/daikichi-in-game.jpg`](ref/daikichi-in-game.jpg) · clip: [`ref/dai
 
 ## Kiko the baker (caring, creative, generous, friendly)
 
-Her own poses live in `src/art/chibi/kikoActs.js` (plain JS, tested in `tests/unit/kiko-acts.test.mjs`) and run through
+Her own poses live in `src/characters/villagers/kikoActs.js` (plain JS, tested in `tests/unit/kiko-acts.test.mjs`) and run through
 `cfg.ext.act` (routine acts, blended by the act weight) or her life hook (idle fidgets). Props are hers:
 `ChibiKiko.jsx` draws the dough and the bun. Her tables are `src/world/bakeryTables.js`; `BAKER_SIZE 1.34` scales her
 and the tables together (KT: a little taller than the player, shorter than Gonta).
@@ -587,7 +587,7 @@ straw mat and a grain heap, a stack of tawara bales, and a hand cart (`src/world
 - Sachi, evening (the cart run): lift 4 bales from the stack and load the cart, push it to the square, park inside the
   gate, carry each bale to a stall (Daikichi twice, Kiko, Fuku) with a bow, push the empty cart home, rest.
 
-**New acts** (`src/art/chibi/ChibiFarmers.jsx`, hands placed by IK through `st.farmIK`): `plant` (5.6 s taue stoop),
+**New acts** (`src/characters/villagers/ChibiFarmers.jsx`, hands placed by IK through `st.farmIK`): `plant` (5.6 s taue stoop),
 `pullSeedlings`, `weed`, `hangSheaves`, `thresh` (sheaf drawn through the comb), `liftBale`, `loadCart`,
 `deliverRice` (offer, bow, wave), and `pushCart`, `takeCart` and `parkCart`. Props: a seedling bundle in the left hand,
 a sheaf, and a held bale. The cart rig (`src/world/CartRig.jsx`) holds the cart at arm's reach while she pushes (wheels

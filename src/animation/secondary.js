@@ -1,4 +1,4 @@
-import {cast} from './cast.js'
+import {cast} from '../characters/villagers/cast.js'
 import {boundedSpring as spring} from '../physics/springs.js'
 export {spring}
 export function secondaryMotion(name){

@@ -5,7 +5,7 @@ import { T } from '../src/common.jsx'
 import { VILLAGERS } from '../src/villagers.js'
 import { Character } from '../src/GhibliPerson.jsx'
 import { batches } from '../src/art/chibi/batches.js'
-import BatchMember from '../src/art/chibi/BatchMember.jsx'
+import BatchMember from '../src/characters/rig/BatchMember.jsx'
 import { CAST_SCALE } from '../src/art/chibi/castScale.js'
 import {models,scales} from './castModels.js'
 

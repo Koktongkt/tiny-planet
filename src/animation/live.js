@@ -1,6 +1,6 @@
 import {motionMemory,sampleMotion} from './controller.js'
 import {Vector3} from 'three'
-import {cast} from './cast.js'
+import {cast} from '../characters/villagers/cast.js'
 import {response,secondaryMotion} from './secondary.js'
 import {travelController} from './travel.js'
 import {terrainSupport} from '../physics/support.js'
