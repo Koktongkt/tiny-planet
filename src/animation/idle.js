@@ -1,4 +1,4 @@
-import {cast} from './cast.js'
+import {cast} from '../characters/villagers/cast.js'
 // Gaze and posture accents layered over the rig's existing breathing and blink.
 // Durations are seconds, angles radians. Positive pitch looks down.
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)

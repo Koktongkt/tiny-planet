@@ -1,10 +1,10 @@
 // Face Builder source adapters. Only the optional local studio uses these.
 // No generated code or UI dependencies are imported by the game.
 export const CHARACTERS = {
-  her: { label: 'Main character', file: 'src/art/chibi/ChibiHer.jsx' },
-  fuku: { label: 'Grandma Fuku', file: 'src/art/chibi/ChibiFuku.jsx' },
-  ishi: { label: 'Grandpa Ishi', file: 'src/art/chibi/ChibiIshi.jsx' },
-  hoshino: { label: 'Professor Hoshino', file: 'src/art/chibi/ChibiHoshino.jsx' },
+  her: { label: 'Main character', file: 'src/characters/player/ChibiHer.jsx' },
+  fuku: { label: 'Grandma Fuku', file: 'src/characters/villagers/ChibiFuku.jsx' },
+  ishi: { label: 'Grandpa Ishi', file: 'src/characters/villagers/ChibiIshi.jsx' },
+  hoshino: { label: 'Professor Hoshino', file: 'src/characters/villagers/ChibiHoshino.jsx' },
 }
 const N = '[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[-+]?\\d+)?'
 const numbers = () => new RegExp(N, 'gi')

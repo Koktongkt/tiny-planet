@@ -2,19 +2,19 @@
 
 [Framework directory](../README.md) · [Character construction](six-phase-guide.md) · [Review scenes](travel-study.md) · [Live controller](../../src/animation/live.js)
 
-Use this guide when changing how a villager moves. The separate six-phase construction guide covers the model and its fit. The player and animal companions have independent controllers.
+Use this guide when changing how a villager moves. The separate six-phase construction guide covers the model and its fit. The player shares [movement and spring physics](shared-motion.md) with the villagers. Animal companions have independent controllers.
 
 ## Reference and ownership
 
 [The approved six at 643b7a3](https://github.com/Koktongkt/tiny-planet/tree/643b7a37cd4a030883e1ab366e0433ed28d1d157) preserve Ren, Momo, Shizuka, Tetsuo, Sachi and Ume together with the review scenes. Keep this reference available. The six names in the Pilot loader describe a different grouping by rig technology.
 
-[Walker](../../src/App.jsx) chooses the route, resolves collisions and advances the action clock. It passes actual movement, facing, social state and weather to one controller per villager. [Pilot](../../studios/Pilot.jsx) and [BatchMember](../../src/art/chibi/BatchMember.jsx) install it for contextual walkers. [Character](../../src/GhibliPerson.jsx) poses the rig and updates dress attachments. Keep the controller in these lazy loaders so the start screen can load independently.
+[Walker](../../src/App.jsx) chooses the route, resolves collisions and advances the action clock. It passes actual movement, facing, social state and weather to one controller per villager. [Pilot](../../src/characters/rig/Pilot.jsx) and [BatchMember](../../src/characters/rig/BatchMember.jsx) install it for contextual walkers. [Character](../../src/GhibliPerson.jsx) poses the rig and updates dress attachments. Keep the controller in these lazy loaders so the start screen can load independently.
 
 ## How to implement each phase
 
 ### 1. Record the character and rig
 
-Start with the existing routine, body proportions, resting expression, free arms, prop anchors and strongest personal gesture. Check the identity in [approvedWalk](../../src/art/chibi/villagerWalk.js) or [batches](../../src/art/chibi/batches.js). Add exactly one matching [cast entry](../../src/animation/cast.js). Compare front, side and three-quarter views at rest. Ume's eyes stay closed during every expression.
+Start with the existing routine, body proportions, resting expression, free arms, prop anchors and strongest personal gesture. Check the identity in [approvedWalk](../../src/animation/villagerWalk.js) or [batches](../../src/art/chibi/batches.js). Add exactly one matching [cast entry](../../src/characters/villagers/cast.js). Compare front, side and three-quarter views at rest. Ume's eyes stay closed during every expression.
 
 ### 2. Match the walk to distance
 

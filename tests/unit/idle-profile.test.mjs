@@ -1,4 +1,4 @@
-import {cast} from '../../src/animation/cast.js'
+import {cast} from '../../src/characters/villagers/cast.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { idleLayer } from '../../src/animation/idle.js'

@@ -14,7 +14,7 @@ import { BLOCKERS, addBlockers, navRoute, usedBy, pushOut, nearCache, nearList, 
 import { applyTo as applyWeather } from './systems/weather.js'
 import { lightAnchor, outdoorSun, sunState } from './world/outdoorLight.js'
 import { OutdoorScenery } from './world/OutdoorScenery.jsx'
-import { reactionLength } from './art/chibi/natsuActs.js'
+import { reactionLength } from './characters/villagers/natsuActs.js'
 import {leaveMarketSeat, MARKET_SEAT_TOP, MARKET_SEATED_ROOT, MARKET_SEATED_FORWARD} from './world/marketSeat.js'
 import * as THREE from 'three'
 import { ACT, tickAct, actLocked } from './act.js'
@@ -40,52 +40,52 @@ const SPRITE = q.get('char') === 'sprite'
 const NEWCHAR = !q.has('oldchar')
 // chibi-her prototype (concept B): her chibi look is a lazy chunk, fetched in parallel with the boot; ?chibi=0 = previous look
 const CHIBI = NEWCHAR && !SPRITE && q.get('chibi') !== '0'
-const chibiMod = CHIBI ? import('./art/chibi/ChibiHer.jsx') : null
+const chibiMod = CHIBI ? import('./characters/player/ChibiHer.jsx') : null
 const ChibiHer = lazy(() => chibiMod.then(m => ({ default: m.ChibiHer })))
-const ChibiIshi = lazy(() => import('./art/chibi/ChibiIshi.jsx').then(m => ({ default: m.ChibiIshi }))) // Grandpa Ishi (Cozy Chibi, lazy; ?chibi=0 keeps the old grandpa)
+const ChibiIshi = lazy(() => import('./characters/villagers/ChibiIshi.jsx').then(m => ({ default: m.ChibiIshi }))) // Grandpa Ishi (Cozy Chibi, lazy; ?chibi=0 keeps the old grandpa)
 // Grandma Fuku in the chibi look (lazy chunk, fetched when her walker mounts); rendered at her scale so she stands as tall as her
-const ChibiFuku = lazy(() => import('./art/chibi/ChibiFuku.jsx').then(m => ({ default: m.ChibiFuku })))
+const ChibiFuku = lazy(() => import('./characters/villagers/ChibiFuku.jsx').then(m => ({ default: m.ChibiFuku })))
 const chibiGrandma = (w) => CHIBI && w.cfg.name === 'grandma'
 // Professor Hoshino in the chibi look (lazy chunk); drawn at 1.1 so he stands a head-tuft taller than her (KT)
-const ChibiHoshino = lazy(() => import('./art/chibi/ChibiHoshino.jsx').then(m => ({ default: m.ChibiHoshino })))
+const ChibiHoshino = lazy(() => import('./characters/villagers/ChibiHoshino.jsx').then(m => ({ default: m.ChibiHoshino })))
 const chibiScholar = (w) => CHIBI && w.cfg.name === 'scholar'
 const HOSHINO_SCALE = CAST_SCALE.hoshino
 // Gonta the fisherman in the chibi look (lazy chunk); drawn at 1.06 so he stands slightly taller than her (KT)
-const ChibiGonta = lazy(() => import('./art/chibi/ChibiGonta.jsx').then(m => ({ default: m.ChibiGonta })))
+const ChibiGonta = lazy(() => import('./characters/villagers/ChibiGonta.jsx').then(m => ({ default: m.ChibiGonta })))
 const chibiFisher = (w) => CHIBI && w.cfg.name === 'fisherman'
 const GONTA_SCALE = CAST_SCALE.gonta
 // Hana, the flower-picking 'basket girl', in the chibi look (lazy chunk); drawn at 1 so she stands a little shorter than her
-const MillFamilyLazy=lazy(()=>import('./art/chibi/ChibiMillFamily.jsx'))
-const YuiLazy=lazy(()=>import('./art/chibi/ChibiYui.jsx'))
-const TetsuoLazy = lazy(() => import('./art/chibi/ChibiFarmers.jsx').then(m => ({default:m.Tetsuo})))
-const SachiLazy = lazy(() => import('./art/chibi/ChibiFarmers.jsx').then(m => ({default:m.Sachi})))
-const PathVillagerLazy = lazy(() => import('./art/chibi/ChibiPath.jsx'))
-const PilotLazy = lazy(() => import('../studios/Pilot.jsx'))
+const MillFamilyLazy=lazy(()=>import('./characters/villagers/ChibiMillFamily.jsx'))
+const YuiLazy=lazy(()=>import('./characters/villagers/ChibiYui.jsx'))
+const TetsuoLazy = lazy(() => import('./characters/villagers/ChibiFarmers.jsx').then(m => ({default:m.Tetsuo})))
+const SachiLazy = lazy(() => import('./characters/villagers/ChibiFarmers.jsx').then(m => ({default:m.Sachi})))
+const PathVillagerLazy = lazy(() => import('./characters/villagers/ChibiPath.jsx'))
+const PilotLazy = lazy(() => import('./characters/rig/Pilot.jsx'))
 import { migrationRoster } from './art/chibi/batches.js'
 // Normal play uses all 24 approved models. Keep pilot-only and partial comparisons available.
 const roster = CHIBI && migrationRoster(q.get('villagerBatch') ?? (q.has('villagerPilot') ? 0 : null))
-const BatchLazy = lazy(() => import('./art/chibi/BatchMember.jsx'))
+const BatchLazy = lazy(() => import('./characters/rig/BatchMember.jsx'))
 const pilotNames = CHIBI && (roster || q.has('villagerPilot')) && {
   'tall teen':'Ren', 'sailor girl':'Mina', 'cap boy':'Sota', angler:'Jiro', 'yukata lady':'Shizuka', 'old lady':'Ume'
 }
 const pathDrafts = {'tall teen':'ren','old lady':'ume','cap boy':'sota'}
-const LakesideLazy = lazy(() => import('./art/chibi/ChibiLakeside.jsx'))
-const OharuLazy = lazy(() => import('./art/chibi/ChibiOharu.jsx'))
-const ShizukaLazy = lazy(() => import('./art/chibi/ChibiShizuka.jsx'))
-const ChibiHana = lazy(() => import('./art/chibi/ChibiHana.jsx').then(m => ({ default: m.ChibiHana })))
+const LakesideLazy = lazy(() => import('./characters/villagers/ChibiLakeside.jsx'))
+const OharuLazy = lazy(() => import('./characters/villagers/ChibiOharu.jsx'))
+const ShizukaLazy = lazy(() => import('./characters/villagers/ChibiShizuka.jsx'))
+const ChibiHana = lazy(() => import('./characters/villagers/ChibiHana.jsx').then(m => ({ default: m.ChibiHana })))
 const chibiBasket = (w) => CHIBI && w.cfg.name === 'basket girl'
-const ChibiNatsu = lazy(() => import('./art/chibi/ChibiNatsu.jsx').then(m => ({ default: m.ChibiNatsu })))
-const ChibiMomo = lazy(() => import('./art/chibi/ChibiMomo.jsx').then(m => ({ default: m.ChibiMomo })))
+const ChibiNatsu = lazy(() => import('./characters/villagers/ChibiNatsu.jsx').then(m => ({ default: m.ChibiNatsu })))
+const ChibiMomo = lazy(() => import('./characters/villagers/ChibiMomo.jsx').then(m => ({ default: m.ChibiMomo })))
 const chibiToddler = (w) => CHIBI && w.cfg.name === 'toddler' // Momo (approved by KT): acorn cap, overalls, his own moves (momoActs.js)
 // Kiko the baker: her own lazy chunk; her size (BAKER_SIZE) and tables come with her
-const ChibiKikoLazy = lazy(() => import('./art/chibi/ChibiKiko.jsx'))
+const ChibiKikoLazy = lazy(() => import('./characters/villagers/ChibiKiko.jsx'))
 const chibiBaker = (w) => CHIBI && chibiLiveName(w.cfg.name) === 'kiko'
 // Daikichi the noodle cook in the chibi look (lazy chunk), and his clay stove fixed at his stall (same chunk)
-const ChibiDaikichi = lazy(() => import('./art/chibi/ChibiDaikichi.jsx').then(m => ({ default: m.ChibiDaikichi })))
-const CookStove = lazy(() => import('./art/chibi/ChibiDaikichi.jsx').then(m => ({ default: m.CookStove })))
+const ChibiDaikichi = lazy(() => import('./characters/villagers/ChibiDaikichi.jsx').then(m => ({ default: m.ChibiDaikichi })))
+const CookStove = lazy(() => import('./characters/villagers/ChibiDaikichi.jsx').then(m => ({ default: m.CookStove })))
 const chibiCook = (w) => CHIBI && w.cfg.name === 'cook'
 // Mr. Tanabe, the postman, in the chibi look (lazy chunk); Gonta's height (CAST_SCALE.tanabe)
-const ChibiTanabe = lazy(() => import('./art/chibi/ChibiTanabe.jsx').then(m => ({ default: m.ChibiTanabe })))
+const ChibiTanabe = lazy(() => import('./characters/villagers/ChibiTanabe.jsx').then(m => ({ default: m.ChibiTanabe })))
 const chibiPostman = (w) => CHIBI && w.cfg.name === 'postman'
 const COOK_STOP = q.get('cookStop')
 // Browsing positions on the customer side, within a step or two of Momo's stops.
@@ -100,7 +100,9 @@ import { CAST_SCALE } from './art/chibi/castScale.js' // how big each villager i
 import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, indoorReadyStages, fastBootOn } from './boot.js'
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase, zoomRef, zoomActive, cameraInput } from './camInput.js'
-import { stepRate, strideK, runK, speedEase } from './gait.js'
+import { speedEase } from './animation/playerGait.js'
+import { advanceMotion, easeMovement } from './animation/controller.js'
+import { settleHeight } from './physics/ground.js'
 import { ROOM } from './home/state.js'
 import { HOME, HomeLayer, HomeOverlay, setupHome } from './home/index.jsx'
 import { SproutPin, TAP, PIN_PLANET } from './home/pin.jsx'
@@ -1173,7 +1175,7 @@ function stepPlayer(dt) {
   // weight: the travel speed eases in a little slower than it eases out (gait.js speedEase); an action or a panel stops her dead
   P.gs = go === 0 && (actLocked() || (gameBlocksKeys() && G.ui.panel)) ? 0 : speedEase(P.gs || 0, go, dt)
   const mw = Math.abs(go) > 0 ? Math.max(0.35, Math.min(1, Math.abs(go))) : 0
-  P.move += (mw - P.move) * Math.min(1, dt * (mw > P.move ? 6 : 9))
+  easeMovement(P, mw, dt)
   _prevN.copy(P.n)
   const mul = window.__moveMul ? window.__moveMul() : (P.spd || 1) // Stage E: energy, swift and the bicycle (walking itself stays free)
   P.n.addScaledVector(KM ? _strafe.projectOnPlane(P.n).normalize() : P.fwd, P.gs * (P.moveTrolley ? .68 : run ? 1.51 : .88) * mul / R * dt).normalize() // round6: outdoor stroll another ~10% slower (0.975/1.68 -> 0.88/1.51)
@@ -1189,13 +1191,11 @@ function stepPlayer(dt) {
   }
   P.moveTrolley?.(P,_prevN)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()
-  const fl = floorLift(P.n); P.vy -= 7 * dt; P.h += P.vy * dt; if (P.h < fl) { if (fl - P.h < 0.12 || P.vy < 0) { P.h = fl; P.vy = 0 } } // gravity toward planet centre
+  settleHeight(P, floorLift(P.n), dt)
   // step cycle from her real ground speed after collisions (gait.js): pushing into a wall or fence, she stops stepping;
   // a slow push gives shorter, fewer steps. On the bicycle the pedals keep following distance, as before.
   const dist = _prevN.distanceTo(P.n) * R, sg = P.gs < 0 || (KM && _strafe.dot(P.fwd) < -0.3) ? -1 : 1 // backing away from the kite: steps run backwards
-  P.v = (P.v || 0) + (dist / Math.max(dt, 1e-4) - (P.v || 0)) * Math.min(1, dt * 12)
-  if (window.__bike?.RIDE?.mounted) { P.phase += sg * dist * (run ? 10 / 1.51 : 7.4 / .88); P.stepK = 1; P.runK = undefined }
-  else { P.phase += sg * stepRate(P.v) * dt; P.stepK = strideK(P.v); P.runK = runK(P.v) }
+  advanceMotion(P, dist, dt, null, sg, window.__bike?.RIDE?.mounted, run)
 }
 const PM = { tunic: toon('#5f8fc4'), skin: toon('#f8d9bf'), hat: toon('#e9c46a'), band: toon('#d9655b'), cape: toon('#d9655b', { side: THREE.DoubleSide }), boot: toon('#6b4a3a'), eye: toon('#2e2420'), cheek: toon('#f4a3a0'), bag: toon('#b98a5a') }
 const PST = { phase: 0, move: 0, t: 0, turn: 0, dist: 0 }

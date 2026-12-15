@@ -1,7 +1,7 @@
 import { SphereGeometry, CatmullRomCurve3, TubeGeometry, Vector3, CylinderGeometry, TorusGeometry } from 'three'
 import { thirdCuts } from './third.js'
 import { batch } from './wardrobe.js'
-import { trimBatch } from '../../../studios/trimBatch.js'
+import { trimBatch } from '../../characters/rig/trimBatch.js'
 
 // Every measurement is relative to a real joint. Bake all accents onto the
 // existing skeleton so they follow the cuff, toe or gripping hand in one draw.

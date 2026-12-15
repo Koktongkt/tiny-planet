@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Bone,Vector3} from 'three'
-import {approvedWalk} from '../../src/art/chibi/villagerWalk.js'
+import {approvedWalk} from '../../src/animation/villagerWalk.js'
 import {batches} from '../../src/art/chibi/batches.js'
-import {cast} from '../../src/animation/cast.js'
+import {cast} from '../../src/characters/villagers/cast.js'
 import {installIdle} from '../../src/animation/idle.js'
 import {liveMotion} from '../../src/animation/live.js'
 

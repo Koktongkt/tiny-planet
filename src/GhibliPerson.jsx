@@ -669,8 +669,7 @@ export const SHADOW = (() => { const c = document.createElement('canvas'); c.wid
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.55, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64)
   const t = new THREE.CanvasTexture(c); return { geo: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat: new THREE.MeshBasicMaterial({ color: '#3a2c3a', alphaMap: t, transparent: true, opacity: 0.34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) } })()
 const SEATED = new Set(['sit', 'eat', 'nap'])
-const spring = (s, target, k, d, dt) => { s.v += ((target - s.x) * k - s.v * d) * dt; s.x += s.v * dt; return s.x }
-const SP = () => ({ x: 0, v: 0 })
+import {rigSpring as spring, SPR as SP} from './physics/springs.js'
 const _wp = new THREE.Vector3()
 
 // ---------- static-piece merging ----------

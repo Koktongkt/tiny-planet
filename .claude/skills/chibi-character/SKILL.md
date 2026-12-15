@@ -15,11 +15,11 @@ character's concept sheet asks for.
    adapting for a villager, pitfalls).
 2. The template sheets: `docs/characters/ref/her-approved-turnaround.jpg` and `her-approved-face-angles.jpg`, and her
    golden reference `docs/characters/ref/her-turnaround-satchel.jpg`. Look at them before changing anything.
-3. The code: `src/art/chibi/ChibiHer.jsx` (face, hair, ears, profile `MIDFACE`, body knobs, outfit), `src/art/chibi/satchel.js`,
+3. The code: `src/characters/player/ChibiHer.jsx` (face, hair, ears, profile `MIDFACE`, body knobs, outfit), `src/art/chibi/satchel.js`,
    and the optional hooks in `src/GhibliPerson.jsx` (they default to the old look, so villagers stay unchanged).
 4. Motion: `docs/characters/chibi-animation-guide.md`, section **"Animation template"** first (what KT approved and
    rejected, principles, recipes for fidgets, reactions, long states, item gestures and tools, and how to adapt them),
-   then her exact numbers. Code: `src/art/chibi/life.js` (life layer), `acts.js` (item and pet gestures),
+   then her exact numbers. Code: `src/animation/life.js` (life layer), `acts.js` (item and pet gestures),
    `fishing.js` and `watering.js` (tools), `src/game/actItems.js` (item to gesture).
 
 ## Rules
@@ -34,7 +34,7 @@ character's concept sheet asks for.
 ## Animation rules
 
 - **Low-token path for a new character's motion:** read only the "Quick start" at the top of
-  `docs/characters/chibi-animation-guide.md` and `src/art/chibi/motion.js`. Make a profile with
+  `docs/characters/chibi-animation-guide.md` and `src/characters/motion.js`. Make a profile with
   `motionProfile(HER_MOTION, { ...only what differs })`, set `cfg.walk`, and film it. Open `life.js` / `acts.js` only
   to add a brand-new pose, gesture or tool.
 

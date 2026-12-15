@@ -4,7 +4,7 @@ import {idleLayer} from '../../src/animation/idle.js'
 import {secondaryMotion} from '../../src/animation/secondary.js'
 import {travelController} from '../../src/animation/travel.js'
 import {planeSupport} from '../../src/physics/support.js'
-import {makeWalk,walkProfile} from '../../src/art/chibi/villagerWalk.js'
+import {makeWalk,walkProfile} from '../../src/animation/villagerWalk.js'
 import {installWork} from '../../src/animation/work.js'
 
 // Sample six seconds from the reviewed tree. Round away platform trig noise.
@@ -30,7 +30,7 @@ function fingerprint(name){
 }
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cast} from '../../src/animation/cast.js'
+import {cast} from '../../src/characters/villagers/cast.js'
 const approved={
   Ren: 'a65a38b9e50b3a50203330ff2dd7472133a8d261406d8e8d6afda7e02a8be116',
   Momo: 'afe7279a366deaedf20663bc7d3ec67c9e292b767d425eefdedb416e6afb8780',

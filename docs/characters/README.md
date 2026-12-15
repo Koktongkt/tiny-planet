@@ -2,7 +2,9 @@
 
 [All shared frameworks](../README.md) · [Project instructions](../../AGENTS.md)
 
-For movement changes follow the [eight villager animation phases](villager-animation.md) and the [cast profiles](../../src/animation/cast.js).
+Start with [shared player and villager movement](shared-motion.md) for the code map, physics and frame order.
+
+For villager movement follow the [eight villager animation phases](villager-animation.md) and the [cast profiles](../../src/characters/villagers/cast.js).
 Start with the [six-phase guide](six-phase-guide.md) for every player or villager change. Find the latest approved selection in the [design record](cozy-chibi-framework.md) before using older studies. A golden sheet describes the intended appearance. The latest approved fit governs details that changed during review.
 
 ## From reference to gameplay
@@ -13,12 +15,12 @@ Start with the [six-phase guide](six-phase-guide.md) for every player or village
 | 2. Arms and hands | Sleeve cut, palm, thumb and wrist through a bend | [Shared rig](../../src/GhibliPerson.jsx) · [Sleeves](../../src/art/chibi/sleeveParts.js) · [Fitting profiles](../../src/art/chibi/batches.js) |
 | 3. Clothes and props | Waist, hems, shoes and hand contact during work | [Wardrobe](../../src/art/chibi/wardrobe.js) · [Grip example](../../src/art/chibi/cartGrip.js) |
 | 4. Finish and outlines | Complexion, highlights, blush and line weight at multiple distances | [Surface finish](../../src/art/chibi/surface.js) · [Adaptive outlines](../../src/art/chibi/outlineStudy.js) |
-| 5. Animation | Stride, expression, idle, work overrides and occupied hands | [Animation guide](chibi-animation-guide.md) · [Gait profiles](../../src/art/chibi/villagerWalk.js) · [Actions](../../src/art/chibi/acts.js) |
+| 5. Animation | Stride, expression, idle, work overrides and occupied hands | [Animation guide](chibi-animation-guide.md) · [Gait profiles](../../src/animation/villagerWalk.js) · [Actions](../../src/characters/player/acts.js) |
 | 6. Integration | Follow camera, routes, collision and desktop and touch performance | [Game registration](../../src/App.jsx) · [Routines](../../src/npc/routines.js) · [Blocking](../blocking-framework.md) · [CI](../ci-architecture.md) |
 
 ## Cast and reference sheets
 
-The [player](../../src/art/chibi/ChibiHer.jsx) uses approved B with fitted cuffs. See the [player turnaround and satchel](ref/her-turnaround-satchel.jpg) and [player fit](../../src/art/chibi/playerFit.js).
+The [player](../../src/characters/player/ChibiHer.jsx) uses approved B with fitted cuffs. See the [player turnaround and satchel](ref/her-turnaround-satchel.jpg) and [player fit](../../src/art/chibi/playerFit.js).
 
 The 24 villagers are grouped by fitting review. Linked names open individual sheets. For other characters, check the [main cast](ref/chibi-sheet-main-cast.jpg), [villager sheet](ref/chibi-sheet-villagers.jpg), [height lineup](ref/cast-lineup-heights.jpg) and [reference archive](ref/). The archive also contains earlier experiments.
 
@@ -29,7 +31,7 @@ The 24 villagers are grouped by fitting review. Linked names open individual she
 | Batch 2 | Oharu, Gonta, [Tetsuo](ref/tetsuo-golden-turnaround.png), [Sachi](ref/sachi-golden-turnaround.png), Genji, Suzu |
 | Batch 3 | Kiko, [Daikichi](ref/daikichi-golden-turnaround.png), [Tanabe](ref/tanabe-golden-turnaround.png), [Professor Hoshino](ref/hoshino-golden-turnaround.jpg), Grandma Fuku, [Grandpa Ishi](ref/ishi-character-sheet.png) |
 
-Use the [batch definitions](../../src/art/chibi/batches.js) for game keys, heights and occupied arms. Pilot gait choices live in [approvedWalk](../../src/art/chibi/villagerWalk.js). Reuse the shared walk solver for villagers and retain the player's controller for player actions.
+Use the [batch definitions](../../src/art/chibi/batches.js) for game keys, heights and occupied arms. Pilot gait choices live in [approvedWalk](../../src/animation/villagerWalk.js). Reuse the shared walk solver for villagers and retain the player's controller for player actions.
 
 ## Studio and review checklist
 
