@@ -55,6 +55,10 @@ test('first indoor movement after Start', { tag: '@quick' }, async ({ page, cont
     expect(marks[name], name).toBeDefined()
     expect(marks[name]).toBeLessThanOrEqual(marks.ready)
   }
+  await expect(page.locator('#ld.live')).toBeVisible()
+  await expect(page.locator('#go')).toHaveAccessibleName('Start the game')
+  await expect(page.locator('#wait')).toBeHidden()
+  await expect(page.locator('#garden')).toHaveAttribute('src', './garden.html?nosave')
   await page.locator('#go').tap()
   await expect(page.locator('#ld')).toHaveCount(0)
   const stick = await page.locator('.tp-stick').boundingBox()

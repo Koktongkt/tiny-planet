@@ -4,6 +4,7 @@ Start with the [project instructions](../AGENTS.md). Find the task below, then o
 
 | Task | Guide | Implementation or evidence |
 | --- | --- | --- |
+| Change loading or Start | [Title art and behaviour](../ART_DIRECTION.md#loading-screen) | [Boot](../src/title/boot.js) · [Garden](../src/title/animateTitle.js) · [Smoke test](../tests/smoke/loader.spec.js) |
 | Build or revise a player or villager | [Character directory](characters/README.md) · [Six phases](characters/six-phase-guide.md) | [Shared rig](../src/GhibliPerson.jsx) · [Design decisions](characters/cozy-chibi-framework.md) |
 | Share player and villager movement | [Shared human movement](characters/shared-motion.md) | [Controller](../src/animation/controller.js) · [Spring physics](../src/physics/springs.js) |
 | Animate characters, actions and walks | [Eight villager animation phases](characters/villager-animation.md) · [Character animation](characters/chibi-animation-guide.md) | [Motion](../src/characters/motion.js) · [Gaits](../src/animation/villagerWalk.js) · [Routines](../src/npc/routines.js) |

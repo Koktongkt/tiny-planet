@@ -166,13 +166,12 @@ A chibi round cottage in its own fenced yard, matching the interior (same door, 
   - Missing ingredients are red-brown (#c0503f).
   - Locked recipes are a dashed "???" card.
 
-## Loading screen: "Golden hour" title card
-Chosen from two mocks in `loader-mocks/`: A is a golden-hour sky with parting clouds, B is a hand-inked planet with watercolour washes. The final design blends A's sky and cloud reveal with B's self-drawing ink planet.
-- **Sky:** a peach-to-rose gradient with a softly pulsing sun glow and multiply paper grain. Dandelion seeds drift up through the light.
-- **Clouds:** three parallax banks per side with feTurbulence + feDisplacementMap watercolour edges and a gentle ambient drift. As real progress grows they part to reveal the planet.
-- **Planet:** inked in warm sepia (#4a3328). Each stroke draws itself with stroke-dashoffset tied to progress.
-  - Watercolour washes bleed in through a turbulence-displaced blur: sea, meadows, stream, warm light and violet shade, then a rim of golden light.
-- **Typography:** Cormorant Garamond 500 italic, bundled latin woff2 (OFL). There is a letter-spaced small-caps subtitle and a stage line such as "— vi Painting the first light —". There is no bar and no percentage.
-- **Ready state:** "Enter the world" with a hairline underline and a slow breathing pulse; any key, click or tap enters.
-- **Entry:** the clouds sweep fully apart and the planet lifts and swells. A radial iris opens from the planet, so the 3D world appears inside the inked globe before filling the screen.
-- **Reduced motion:** no drift, seeds or pulse, and transitions are instant. The entry is a short crossfade.
+## Loading screen
+
+KT approved the Six Skies garden, Honey Gold B, hover reactions and the stronger flower response. Keep the rounded Fredoka lettering, sprout on the i, gold underline, cream-edged meter and honey button. Keep the island right of the title in landscape and above it in portrait.
+
+- The loader in `index.html` uses `src/title/boot.js` and `title.css`. Vite inlines the boot script. The existing game readiness stages control Start. Progress includes completed villager mounts during the final stage.
+- Morning, Day, Golden hour, Evening, Night and Light rain use the saved clock and the game weather model. The six island WebPs in `public/loader` follow that order. Only the matching image is requested. The poster and live garden share clouds, weather and projected light.
+- The live garden renders in `garden.html?nosave` so it has its own animation state. Keep the title pose conditional in `src/animation/life.js`. Gameplay owns saves and the room seen after the transition. The poster remains usable if the live renderer is unavailable.
+- The traveller, Pip, butterflies, trees, flowers, windows, chimney, island and clouds respond to taps, clicks and a 155 ms mouse hover. Flowers sway in a cluster with five drifting petals. Keep occasional visitors and the night shooting star. Reduced motion disables hover, idle animation and the camera push.
+- Verify normal startup in portrait and landscape with `tests/smoke/mobile.spec.js` and `tests/smoke/loader.spec.js`. Check `?t=night` and `?nosave&fastboot` manually. The automated `?enter` shortcut skips the extra WebGL context. The game must receive exactly one `tp:revealed` after the title disappears.

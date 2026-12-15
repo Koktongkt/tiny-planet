@@ -1,0 +1,401 @@
+import { visitors } from './visitors.js';
+import { petals } from './petals.js';
+import { canopy } from './canopy.js';
+import * as THREE from 'three';
+const {
+    sin,
+    cos,
+    max,
+    min,
+    abs
+  } = Math,
+  clamp = x => max(0, min(1, x)),
+  ease = x => clamp(x) ** 2 * (3 - 2 * clamp(x)),
+  arc = (x, d, r = .35) => ease(x / r) * ease((d - x) / r);
+// The parent owns real boot progress, keyboard activation and the transition to gameplay.
+const host = parent.__loader;
+const skies = host.skies;
+const duration = {
+  bird: 7.8,
+  wind: 5.2,
+  hand: 5,
+  pipfly: 6,
+  dream: 4,
+  mochi: 12,
+  star: 2.1,
+  pat: 3.6,
+  stretch: 3,
+  wave: 2.5,
+  look: 4,
+  sleep: 4,
+  tree: 2.6,
+  flowers: 1.4,
+  smoke: 2.6,
+  window: 3,
+  cloud: 3,
+  fly: 2.7,
+  bounce: 1.25
+};
+export function animateTitle({
+  world,
+  visitor,
+  cat,
+  grove,
+  camera,
+  advance,
+  scene,
+  gl,
+  st,
+  pet,
+  yard,
+  smoke,
+  fly,
+  POSE0,
+  T,
+  watercolor
+}) {
+  const fx = host.fx,
+    ctx = fx.getContext('2d'),
+    reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const sky = scene.children.find(o => o.isHemisphereLight),
+    sun = scene.children.find(o => o.isDirectionalLight);
+  let play = -1,
+    ready = false;
+  let theme = 'Day',
+    time = 0,
+    ev = '',
+    since = 0,
+    next = 6,
+    zoom = 0,
+    target = 0,
+    side = -1,
+    hitX = 0,
+    hitY = 0,
+    last = 0,
+    ink,
+    oldW = 0,
+    oldH = 0,
+    viewW,
+    viewH,
+    auto = !reduced;
+  function choose(q) {
+    theme = q;
+    const [a, b, c, h, l, s, opacity] = skies[q];
+    sky.intensity = h;
+    sun.intensity = l;
+    sun.color.set(s);
+    gl.domElement.style.filter = {
+      Morning: 'sepia(.1) saturate(1.12)',
+      Day: 'none',
+      'Golden hour': 'sepia(.22) saturate(1.32)',
+      Evening: 'brightness(.93) saturate(.95)',
+      Night: 'brightness(.95) saturate(.87)',
+      'Light rain': 'saturate(.79)'
+    }[q];
+  }
+  let catStart = -99,
+    birdStart = -99,
+    seq = 0,
+    tap = {
+      x: .85,
+      z: 1.1
+    };
+  function run(k, age = 0) {
+    if (k === 'bird' && time - birdStart >= duration.bird) birdStart = time - age;
+    if (k === 'mochi' && time - catStart >= duration.mochi) catStart = time - age;
+    seq++;
+    if (k === 'star' && theme !== 'Night') choose('Night');
+    if (['mochi', 'bird', 'tree', 'smoke', 'star', 'cloud', 'wind'].includes(k)) target = 0;
+    ev = k;
+    since = time - age;
+    next = time + duration[k] + 5 + Math.random() * 7;
+    canvas.dataset.reaction = k;
+  }
+  choose(host.theme);
+  const canvas = gl.domElement;
+  const V = THREE.Vector3,
+    point = (x, y, z) => new V(x, y, z);
+  function px(x, y, z) {
+    const p = world.localToWorld(point(x, y, z)).project(camera);
+    return [(1 + p.x) * viewW / 2, (1 - p.y) * viewH / 2];
+  }
+  const ctxSize = () => viewH / (camera.top - camera.bottom) * camera.zoom;
+  // Resolve without changing the active animation. A hover and a tap share the same targets.
+  function pick(e, hover) {
+    const a = point(e.clientX / viewW * 2 - 1, 1 - e.clientY / viewH * 2, 0).unproject(camera);
+    world.worldToLocal(a);
+    const d = camera.getWorldDirection(point()).applyQuaternion(world.quaternion.clone().invert());
+    const at = z => a.clone().addScaledVector(d, (z - a.z) / d.z),
+      s = at(1.18),
+      h = at(.55);
+    const hitX = e.clientX,
+      hitY = e.clientY,
+      side = h.x < 0 ? -1 : 1;
+    const run = k => ({
+      key: k + (['tree', 'flowers', 'window'].includes(k) ? side : ''),
+      k,
+      side,
+      hitX,
+      hitY
+    });
+    for (let wing of yard.userData.wings) {
+      if (!wing.visible) continue;
+      const [x, y] = px(...wing.position.toArray());
+      if (Math.hypot(hitX - x, hitY - y) < max(20, .15 * ctxSize())) return run('fly');
+    }
+    if (s.x > -.47 && s.x < .058 && s.y > -.055 && s.y < .89) return run('wave');
+    if (s.x > .035 && s.x < .55 && s.y > -.1 && s.y < .39) return run('dream');
+    if (abs(h.x + .28) < .23 && h.y > 1.37 && (!hover || h.y < 2.08)) return run('smoke');
+    if (abs(h.x) > .67 && abs(h.x) < 1.59 && h.y > .62 && h.y < 1.9) return run('tree');
+    if (abs(h.x) < .75 && h.y > .18 && h.y < .96) return run('window');
+    if (abs(s.x) < 1.92 && s.y < .42 && s.y > -.46 && abs(s.x) > .34) {
+      // Pick in screen space so the front row is reachable even at the lip of the island.
+      const data = yard.userData.flowers.instanceMatrix.array;
+      let nearest = Infinity,
+        flower;
+      // Every bloom is five petals and a centre, each with a 16-float matrix.
+      for (let i = 5 * 16 + 12; i < data.length; i += 6 * 16) {
+        if (data[i + 2] < .04) continue;
+        const [x, y] = px(data[i], data[i + 1], data[i + 2]);
+        const dist = (x - hitX) ** 2 + (y - hitY) ** 2;
+        if (dist < nearest) {
+          nearest = dist;
+          flower = {
+            x: data[i],
+            y: data[i + 1],
+            z: data[i + 2]
+          };
+        }
+      }
+      if (flower && (!hover || nearest < max(13, ctxSize() * .255) ** 2)) return {
+        ...run('flowers'),
+        flower
+      };
+    }
+    if (Math.hypot(h.x / 1.87, (h.y - .04) / 1.53) < 1) return run('bounce');
+    if (!hover) return run('cloud');
+    let index = 0;
+    for (const img of host.clouds) {
+      const r = img.getBoundingClientRect();
+      if (Math.hypot((hitX - r.left) / r.width - .5, (hitY - r.top) / r.height - .5) < .48) return {
+        ...run('cloud'),
+        key: 'cloud' + index
+      };
+      index++;
+    }
+  }
+  function react(hit) {
+    if (hit.flower) tap = hit.flower;
+    ({
+      side,
+      hitX,
+      hitY
+    } = hit);
+    run(hit.k);
+  }
+  let pending = '',
+    timer,
+    until = 0;
+  function cancel() {
+    clearTimeout(timer);
+    pending = '';
+  }
+  function available() {
+    return ready && play < 0 && !document.hidden && zoom === 0;
+  }
+  canvas.addEventListener('pointerleave', cancel);
+  canvas.addEventListener('pointercancel', cancel);
+  canvas.addEventListener('pointerdown', cancel);
+  window.addEventListener('blur', cancel);
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || e.buttons || reduced || !available()) return cancel();
+    const hit = pick(e, true);
+    if (!hit) return cancel();
+    if (hit.key === pending) return;
+    cancel();
+    pending = hit.key;
+    timer = setTimeout(() => {
+      if (!available() || !canvas.matches(':hover')) return cancel();
+      const current = pick(e, true);
+      if (current?.key !== pending) return cancel();
+      react(current);
+      until = performance.now() + 550;
+    }, max(155, until - performance.now()));
+  });
+  canvas.onclick = e => {
+    if (play >= 0 || !ready) return;
+    const hit = pick(e, false);
+    cancel();
+    pending = hit.key;
+    until = performance.now() + 650;
+    react(hit);
+  };
+  const umbrella = canopy(world);
+  const cast = visitors(world, visitor, cat),
+    drift = petals(world, yard.userData.flowers),
+    deck = host.driftClouds;
+  const wing = yard.userData.wings,
+    origin = point();
+  let stamp = 0;
+  function render(dt) {
+    viewW = innerWidth;
+    viewH = innerHeight;
+    const W = gl.domElement.width,
+      H = gl.domElement.height;
+    if (W !== oldW || H !== oldH) {
+      oldW = W;
+      oldH = H;
+      ink?.dispose();
+      ink = watercolor(gl, true);
+      fx.width = viewW;
+      fx.height = viewH;
+    }
+    T.day = 1;
+    T.night = 0;
+    T.dusk = 0;
+    if (play >= 0) zoom = reduced ? 0 : clamp(play / 2.03);
+    if (ready && play < 0 && auto && time > next && zoom === target) {
+      let choices = target ? ['pat', 'pipfly', 'sleep', 'dream', 'hand', 'stretch', 'look'] : ['look', 'pat', 'bird', 'sleep', 'wind', 'hand', 'pipfly', 'dream', 'stretch', 'bird', 'wind', 'pat', 'mochi', theme === 'Night' ? 'star' : 'look'];
+      run(choices[Math.floor(Math.random() * choices.length)]);
+    }
+    const age = time - since,
+      k = age < duration[ev] ? ev : '',
+      v = name => k === name ? arc(age, duration[name]) : 0;
+    if (play < 0) zoom += Math.sign(target - zoom) * min(abs(target - zoom), reduced ? 1 : dt / 1.85);
+    const t = ease(zoom),
+      portrait = viewW <= viewH,
+      ratio = viewW / viewH;
+    const wide = portrait ? max(6.94, 4.13 / ratio) : max(4.55, 7.68 / ratio);
+    const size = wide * Math.pow(max(1.14, 1.43 / ratio) / wide, t),
+      a = .328 - .181 * t,
+      y = .03 + .31 * t,
+      z = .25 + .9 * t;
+    camera.zoom = viewH / size;
+    camera.position.set(.02, y + 9 * sin(a), z + 9 * cos(a));
+    camera.lookAt(.02, y, z);
+    camera.setViewOffset(viewW, viewH, -viewW * (portrait ? 0 : .206 * (1 - t)), viewH * ((portrait ? .198 : .04) * (1 - t) + .041 * t), viewW, viewH);
+    camera.updateProjectionMatrix();
+    umbrella.visible = theme === 'Light rain';
+    const gust = v('wind'),
+      tree = v('tree'),
+      flower = v('flowers'),
+      burst = v('bounce');
+    const impulse = burst * Math.exp(-1.9 * age) * sin(6 * age);
+    world.position.y = (reduced ? 0 : .029 * sin(time * 1.14)) * (1 - t * .8) + .036 * impulse;
+    world.rotation.y = (reduced ? 0 : .032 * sin(time * .72)) * (1 - .84 * t);
+    world.rotation.z = .004 * impulse;
+    grove.forEach((o, i) => {
+      const wave = age - i * .72;
+      o.rotation.z = .022 * sin(time * 1.62 + i) - .041 * gust * sin(1.77 * wave) + ((i ? 1 : -1) === side ? tree * .087 * Math.exp(-age * .96) * sin(age * 10.8) : 0);
+    });
+    drift(k, age, side, gust, tap, seq);
+    camera.updateMatrixWorld();
+    deck(camera, time, viewW, viewH, theme, t, v('cloud'), hitX);
+    sun.position.x = -4 + sin(time * .54) * .88;
+    sun.position.z = 4 + sin(time * .62) * .5;
+    fly(time * .36, 0);
+    wing.forEach((o, i) => {
+      const perch = i ? 0 : v('hand'),
+        onPip = i ? v('pipfly') * ease((5 - age) / 1.8) : 0;
+      const land = clamp((sin(time * .66 + 3.15 * i) - .61) * 3.3) * (1 - +(k === 'fly' || k === 'pipfly' || k === 'hand'));
+      o.position.lerp(point(i ? 1.07 : -1.07, .22, 1.29), land);
+      o.position.lerp(point(-.348, .354, 1.33), perch);
+      o.position.lerp(point(.125, .278, 1.286), onPip);
+      o.position.y += v('fly') * (.47 + .15 * sin(age * 5));
+      o.position.x += v('fly') * (i ? -.56 : .56);
+      o.scale.setScalar(.74 - .29 * (perch + onPip));
+      o.visible = theme !== 'Night' || perch + onPip > 0 || k === 'fly';
+    });
+    smoke.forEach((m, i) => {
+      let q = (i * .25 + time * .19) % 1;
+      m.position.set(-.287 - (.17 + gust * .38) * q * q, 1.44 + .46 * q, -.24);
+      m.scale.setScalar((.03 + .08 * q) * (1 + v('smoke') * 1.55));
+      m.material.opacity = .79 * (1 - q * q);
+    });
+    cast.hop(time - birdStart);
+    cast.walk(time - catStart);
+    const dream = v('dream'),
+      twitch = dream + v('pipfly') * arc(age - 2.2, 1.1, .2);
+    const p = {
+      ...POSE0,
+      sit: 0,
+      lie: 1,
+      eyes: 0,
+      mouth: 0,
+      headPitch: .32 + .024 * sin(time * 2.1),
+      earBack: .07 + .35 * twitch * sin(time * 17),
+      tailUp: .13,
+      tailWag: .45 * twitch,
+      tailSpeed: 9,
+      pawL: .14 * dream * (1 + sin(age * 14)),
+      pawR: .14 * dream * (1 - sin(age * 14))
+    };
+    Object.assign(pet.goal, p);
+    Object.assign(pet.p, p);
+    pet.blink = 99;
+    Object.assign(st, {
+      clock: time,
+      t: time,
+      actT: time,
+      wave: v('wave'),
+      look: v('look'),
+      stretch: v('stretch'),
+      pat: v('pat'),
+      hand: v('hand'),
+      laugh: v('pipfly') * arc(age - 3, 2),
+      move: 0
+    });
+    advance(stamp += min(.05, dt));
+    ink();
+    world.updateMatrixWorld();
+    host.paintGarden(k, age, v, t, theme, time, viewW, viewH, ctx, ctxSize, px);
+  }
+  let started = 0;
+  function tick(now) {
+    if (document.hidden || now - last < 32) {
+      requestAnimationFrame(tick);
+      return;
+    }
+    const dt = min(.25, max(.001, (now - last) / 1000));
+    last = now;
+    if (started) play = (now - started) / 1000;
+    time += dt;
+    render(dt);
+    if (!reduced || play >= 0 || time - since < duration[ev]) requestAnimationFrame(tick);else last = 0;
+  }
+  function wake() {
+    if (!last) {
+      last = performance.now();
+      requestAnimationFrame(tick);
+    }
+  }
+  addEventListener('resize', wake);
+  canvas.addEventListener('click', wake);
+  addEventListener('keydown', e => host.key(e), true);
+  canvas.addEventListener('webglcontextlost', () => host.fallback());
+  time = host.skyTime();
+  next = time + 6;
+  render(.016);
+  host.connect({
+    start() {
+      ready = true;
+      time = host.skyTime();
+      next = time + 6;
+      wake();
+    },
+    enter() {
+      ready = false;
+      cancel();
+      started = performance.now();
+      play = 0;
+      run('pat');
+      target = 1;
+      wake();
+    },
+    dispose() {
+      ink?.dispose();
+      gl.dispose();
+      gl.forceContextLoss();
+    }
+  });
+}
