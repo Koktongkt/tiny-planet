@@ -10,10 +10,10 @@ Approach the landward end of the timber landing. Choose **Row boat**, then steer
 
 - The lake radius in `src/world/regions.js` grew from 0.20 to 0.30 radians. The southwest shift keeps the museum and loop path on dry ground. The bank profile in `src/world.js` is shared by terrain and water checks. Keep the dig site and visitor on dry ground.
 - `src/world/Lakeside.jsx` assembles the lazily loaded lake. `lakeProps.js` batches the bank, skiff, oars and landing. Keep the angler's existing deck plane. The harbour still uses its own dock and boat.
-- `lakeRide.js` owns the berth and hull clearance. The player controller uses its normal camera-relative input and seated pose. The dock return is immediate. The skiff uses animated oars with a seated rider. A dedicated arm stroke remains a future refinement.
-- `lookoutRuins.js` accepts optional placements for the existing Hidden Court and Lookout pieces. The lake shares the Keeper disc, mist, motes and resonance sound. The lake material uses procedural reflected sky light and shallow gravel, without rendering the scene twice.
-- `riverProps.jsx` reinforces the existing outlet crossing. Keep the bridge's walking surface aligned with deckHeight.
+- `lakeRide.js` owns the berth and hull clearance. The player controller uses its normal camera-relative input and seated pose. The dock return is immediate. Each oar carries a hand target. The rider follows the handles using the same arm solver as the trolley. Port uses the mirrored local X transform.
+- `lookoutRuins.js` accepts optional placements for the existing Hidden Court and Lookout pieces. The lake shares the Keeper disc, mist, motes and resonance sound. The lake material uses sky light, sparse charcoal and warm grey gravel, and view-dependent approximations of the dock and moving hull reflections. It runs in a single pass.
+- `riverProps.jsx` uses the rice-terrace route’s wide timber bridge at the outlet, with the same rails, arch and two stone treads on each bank. Keep the bridge's walking surface aligned with deckHeight.
 
 ## Review
 
-Use `?enter&out&t=day&view=zone&z=lake-landing`, then change z to lake-boat, lake-relics and lake-outlet. Check the gateway again at dusk and at night. Use `node --test tests/unit/lake-ride.test.mjs`, the world unit tests and the footprint audit after layout changes. Reconcile shared files against main before integration, especially App.jsx and world.js.
+Use `?enter&out&t=day&view=zone&z=lake-landing`, then change z to lake-boat, lake-gravel, lake-relics and lake-outlet. Check the gateway again at dusk and at night. Use `node --test tests/unit/lake-ride.test.mjs`, the world unit tests and the footprint audit after layout changes. Reconcile shared files against main before integration, especially App.jsx and world.js.

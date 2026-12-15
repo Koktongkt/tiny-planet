@@ -61,6 +61,7 @@ function Relics(){
 
 function Rowboat(){
   const boat=useRef(),left=useRef(),right=useRef(),action=useRef()
+  const grips=useMemo(()=>({L:new THREE.Object3D(),R:new THREE.Object3D()}),[])
   const hull=useMemo(skiff,[]),oars=useMemo(()=>[paddle(),paddle()],[])
   useEffect(()=>{
     const button=document.createElement('button')
@@ -93,15 +94,18 @@ function Rowboat(){
     direction.copy(rowing?p.fwd:forward).projectOnPlane(n).normalize()
     boat.current.position.copy(n).multiplyScalar(waterRadius+(rowing?0:.007*Math.sin(t*2)))
     boat.current.quaternion.setFromRotationMatrix(basis.makeBasis(axis.crossVectors(n,direction),n,direction))
-    const swing=rowing?.moving ? .5*Math.sin(t*4) : 1.39
+    // Local X is mirrored on the port oar. Use the live handle transforms for both arms.
+    if(rowing)rowing.grips=grips
+    const stroke=rowing?.moving ? .51*Math.sin(t*3.85) : 0
+    const swing=rowing ? stroke : 1.62
     left.current.rotation.y=swing;right.current.rotation.y=-swing
-    const dip=rowing?.moving ? .12*Math.cos(t*4) : .32
+    const dip=rowing ? (rowing.moving ? .155*Math.cos(t*3.85) : .16) : .32
     left.current.rotation.z=-.34+dip;right.current.rotation.z=.34-dip
   })
   return <group ref={boat}>
     <primitive object={hull}/>
-    <group ref={left} position={[.163,.154,.035]}><primitive object={oars[0]}/></group>
-    <group ref={right} position={[-.163,.154,.035]} scale={[-1,1,1]}><primitive object={oars[1]}/></group>
+    <group ref={left} position={[.163,.182,.063]}><primitive object={grips.R} position={[-.102,0,0]}/><primitive object={oars[0]}/></group>
+    <group ref={right} position={[-.163,.182,.063]} scale={[-1,1,1]}><primitive object={grips.L} position={[-.102,0,0]}/><primitive object={oars[1]}/></group>
   </group>
 }
 

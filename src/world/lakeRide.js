@@ -9,16 +9,18 @@ export const forward=lake.clone().projectOnPlane(landing).normalize()
 const side=landing.clone().cross(forward)
 export const waterRadius=R+LAKE_W-WATER_DROP
 export const berth=landing.clone().multiplyScalar(waterRadius).addScaledVector(forward,.91).addScaledVector(side,.56).normalize()
+// Push off beyond the outer post before extending the blades.
+const launch=landing.clone().multiplyScalar(waterRadius).addScaledVector(forward,1.15).addScaledVector(side,.94).normalize()
 const candidate=new Vector3(), heading=new Vector3()
 
 export function navigable(n){
   if(n.dot(lake)<Math.cos(ZONES.lake.r-.064)||n.dot(ruins)>Math.cos(1.27/R))return false
-  return Math.abs(n.dot(side))*waterRadius>.50 || n.dot(forward)*waterRadius>1.74
+  return Math.abs(n.dot(side))*waterRadius>.90 || n.dot(forward)*waterRadius>1.97
 }
 
 export function board(p){
   const entry=p.n.clone(), facing=p.fwd.clone()
-  p.n.copy(berth)
+  p.n.copy(launch)
   p.fwd.copy(forward).projectOnPlane(p.n).normalize()
   p.face.copy(p.fwd)
   p.target=null

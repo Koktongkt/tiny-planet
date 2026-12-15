@@ -66,13 +66,19 @@ export function RiverStones({ colliders: COLLIDERS, houses: HOUSES, touch: TOUCH
   return <mesh geometry={merged} material={mat} />
 }
 // ribbon along a curve. width: half-width (number or fn(t)); cross: [u in -1..1, colour?] columns across it
+// Align the sand and stone approaches at both wide crossings.
+function crossing(n) {
+  if (OLD_WORLD) return null
+  if (n.distanceToSquared(BRIDGES[1].c) < (1.65/R)**2) return BRIDGES[1]
+  return villageBridgeBlend(n) ? BRIDGES[0] : null
+}
 function ribbon(f, width, lift, N = 500, skip, cross = [[-1], [1]], liftFn, colourFn) {
   const pos = [], uv = [], idx = [], col = [], hasC = cross.some(c => c[1]), cc = cross.map(c => c[1] ? C(c[1]) : null), M = cross.length
   for (let i = 0; i <= N; i++) {
     const t = (i / N) * Math.PI * 2, n = f(t).normalize(), n2 = f(t + 0.01).normalize()
     const tan = n2.clone().sub(n).normalize(), side = new THREE.Vector3().crossVectors(tan, n).normalize()
     const wob = typeof width === 'function' ? width(t, n) : width * (1 + 0.12 * Math.sin(t * 13))
-    const landing = !OLD_WORLD && f === pathDir && villageBridgeBlend(n) ? BRIDGES[0] : null
+    const landing = f === pathDir ? crossing(n) : null
     const along = landing ? n.dot(landing.tan) * R : 0
     const approach = landing ? 1 - THREE.MathUtils.smoothstep(
       Math.abs(along) - landing.L / 2 - 2 * LANDING_TREAD, .04, .55
@@ -106,15 +112,15 @@ function farmOpening(t) {
   return 1-THREE.MathUtils.smoothstep(distance,.009,.019)
 }
 function coveredTrailLift(d, u, t, n) {
-  if (!villageBridgeBlend(n)) return -.3
-  const bridge = BRIDGES[0]
+  const bridge = crossing(n)
+  if (!bridge) return -.3
   const along = Math.abs(d.dot(bridge.tan)) * R
   // Keep the sand visible right up to each threshold, then tuck it beneath the timber.
   const landing = THREE.MathUtils.smoothstep(along, bridge.L / 2 - .13, bridge.L / 2 - .035)
   return THREE.MathUtils.lerp(-.3, trailLift(u, t, n), landing)
 }
 function landingWidth(t, n) {
-  const blend = villageBridgeBlend(n)
+  const blend = !OLD_WORLD && crossing(n)===BRIDGES[1] ? 1-THREE.MathUtils.smoothstep(n.distanceTo(BRIDGES[1].c)*R,.75,1.65) : villageBridgeBlend(n)
   return 0.17 * (1 + 0.08 * Math.sin(t * 13)) + blend * (.090 + .008 * Math.sin(t * 79))
 }
 function trailLift(u) {
@@ -217,30 +223,8 @@ function villageDeck(b, tint) {
 }
 export function footbridgeGeometry(b) {
   const tint = (g, h) => { g = g.index ? g.toNonIndexed() : g; const c = C(h), a = new Float32Array(g.attributes.position.count * 3); for (let k = 0; k < a.length; k += 3) { a[k] = c.r; a[k + 1] = c.g; a[k + 2] = c.b } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); if (g.attributes.uv) g.deleteAttribute('uv'); return g }
-    const outlet = !OLD_WORLD && b===BRIDGES[1]
-    const boards = outlet || b.halfWidth > .13 ? villageDeck(b, tint) : tint(planksFor(b.L, b.halfWidth), '#b07a4f')
-    const parts = outlet ? [boards] : [boards, tint(railsFor(b), '#8a5a3c')]
-    if(outlet){
-      for(const side of [-1,1]){
-        const x=side*b.halfWidth
-        for(const end of [-1,1]){
-          const z=end*b.L*.47
-          for(let i=0;i<3;i++)parts.push(tint(new THREE.BoxGeometry(.135-i*.017,.075,.157-i*.014).translate(x,-.14+i*.074,z),'#a99c86'))
-        }
-        const posts=[-.47,-.16,.16,.47].map(t=>t*b.L)
-        posts.forEach((z,i)=>{
-          const y=deckHeight(b,z)
-          parts.push(tint(new THREE.BoxGeometry(.043,.20,.043).translate(x,y+.052,z),'#925f36'))
-          parts.push(tint(new THREE.BoxGeometry(.056,.019,.056).translate(x,y+.155,z),'#d29e59'))
-          if(!i)return
-          const a=posts[i-1], h=deckHeight(b,a)
-          for(const [offset,width,col] of [[-.045,.066,'#835439'],[.062,.015,'#ac7645'],[.129,.032,'#cb9152']]){
-            const beam=new THREE.BoxGeometry(.036,width,Math.hypot(z-a,y-h)+.006)
-            parts.push(tint(beam.rotateX(-Math.atan2(y-h,z-a)).translate(x,(y+h)/2+offset,(z+a)/2),col))
-          }
-        })
-      }
-    }
+    const boards = b.halfWidth > .13 ? villageDeck(b, tint) : tint(planksFor(b.L, b.halfWidth), '#b07a4f')
+    const parts = [boards, tint(railsFor(b), '#8a5a3c')]
     if (b.halfWidth > .13) {
       const outline = '#614735'
       for (const end of [-1, 1]) {

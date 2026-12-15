@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { R, LAKE_W, place } from '../world.js'
 import { T, toon, INK } from '../common.jsx'
 import { WATER_DROP } from './shoreSetting.js'
+import { berth, forward, waterRadius } from './lakeRide.js'
 import { useLook } from './useLook.js'
 
 // look A water: shallows to deep by distance from shore, ripple rings (src/world/waterLook.js)
@@ -16,7 +17,17 @@ function ShapedWaterCapL({ L, c, r, level, segs = [72, 14] }) {
   const mat = useMemo(() => shoreWater({ flow: false, centre: c }), [])
   const geo = useMemo(() => { const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.clone().normalize())
     const g = new THREE.SphereGeometry(R + level - WATER_DROP, segs[0], segs[1], 0, Math.PI * 2, 0, r); g.applyQuaternion(q); return bakeShore(g, (v) => v.clone().normalize()) }, [])
-  useFrame(() => { mat.uniforms.uN.value = T.night; mat.uniforms.uD.value = T.dusk })
+  useFrame(() => {
+    const u=mat.uniforms
+    u.uN.value=T.night
+    u.uD.value=T.dusk
+    if(u.uBoat){
+      const p=window.__player
+      const n=p?.rowing ? p.n : berth
+      u.uBoat.value.copy(n).multiplyScalar(waterRadius)
+      u.uHeading.value.copy(p?.rowing ? p.fwd : forward).projectOnPlane(n).normalize()
+    }
+  })
   return <mesh geometry={geo} material={mat} />
 }
 // lily pads (look A): merged into one vertex-coloured mesh with one outline

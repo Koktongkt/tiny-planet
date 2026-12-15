@@ -317,7 +317,7 @@ else { const PN = 1500, RN = 900, P = [], Q = [], _q = { d: 9, u: 0, half: 0, si
       const t = (i + a.angleTo(x) / a.angleTo(b)) / PN * TAU % TAU, cc = x.clone(), tan = pathDir(t + 0.001).sub(pathDir(t - 0.001)).projectOnPlane(cc).normalize()
       BRIDGES.push({ c: cc, tan, side: new THREE.Vector3().crossVectors(cc, tan).normalize(), t, st: (j + c.angleTo(x) / c.angleTo(d)) / RN * TAU }) } } }
 BRIDGES.sort((a, b) => a.c.distanceTo(VILL) - b.c.distanceTo(VILL))
-for (const bridge of BRIDGES) bridge.halfWidth = !OLD_WORLD && bridge === BRIDGES[0] ? 0.24 : 0.13
+for (const bridge of BRIDGES) bridge.halfWidth = !OLD_WORLD && (bridge === BRIDGES[0] || bridge === BRIDGES[1]) ? 0.24 : 0.13
 // Fade local landscape treatments into the existing river corridor.
 export function villageBridgeBlend(n) {
   if (OLD_WORLD) return 0
@@ -478,8 +478,7 @@ for (const b of BRIDGES) { let lo = 0, hi = 0; const _n = new THREE.Vector3()
   const wet = (a) => { _n.copy(b.c).addScaledVector(b.tan, a / R).normalize(); const sn = streamNear(_n); return sn.d < sn.half }
   while (lo > -2 && wet(lo - 0.02)) lo -= 0.02; while (hi < 2 && wet(hi + 0.02)) hi += 0.02
   const mid = (lo + hi) / 2; b.c = b.c.clone().addScaledVector(b.tan, mid / R).normalize(); b.side.crossVectors(b.c, b.tan).normalize(); b.tan.crossVectors(b.side, b.c).normalize(); b.L = Math.max(0.8, hi - lo + 0.34) }
-if (!OLD_WORLD) {
-  const b = BRIDGES[0]
+if (!OLD_WORLD) for (const b of BRIDGES.filter(b=>b.halfWidth>.13)) {
   b.landingTops = [-1, 1].map(end => [0, 1].map(step => landingHeight(b, end, step)))
 }
 // dig sites (world/regions.js DIG_SITES order) as unit vectors. Site 4, the footings of BRIDGES[0], is placed here (the

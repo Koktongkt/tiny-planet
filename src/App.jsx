@@ -1249,7 +1249,7 @@ function Traveller() {
     if (ride?.riding) PST.seatSurface = ride.seatTop - ride.seat
     PST.air = HOME.inside || HOME.alt ? 0 : Math.max(0, P.h - floorLift(P.n)) // lets her contact shadow stay on the ground mid-jump
     if(P.rowing){ PST.air=0; PST.seatSurface=.045 }
-    PST.cartGrips=P.moveTrolley ? P.cartGrips : null
+    PST.cartGrips=P.rowing?.grips ?? (P.moveTrolley ? P.cartGrips : null)
     tickAct(PST)
     if (P.moveTrolley && !HOME.inside && !HOME.alt) { PST.act='pushCart'; PST.ownAct=true; PST.actW=1 }
     if ((P.marketSeat || P.rowing) && !HOME.inside && !HOME.alt) { PST.act='sit'; PST.ownAct=true; PST.actW=1 }
@@ -1334,6 +1334,7 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'lake-outlet': {cam:around(BRIDGES[1].c,.21,1.8),ch:1.25,look:BRIDGES[1].c,lh:.14},
     'lake-landing': {cam:around(rg('lake'),.52,-.69),ch:3.85,look:rg('lake'),lh:.42},
     'lake-boat': {cam:around(rg('lake'),.46,-.44),ch:1.8,look:around(rg('lake'),.19,-.22),lh:.5},
+    'lake-gravel': {cam:around(rg('lake'),.324,-.52),ch:1.36,look:around(rg('lake'),.247,-.35),lh:.36},
     'lake-relics': {cam:around(rg('lake'),.14,-.55),ch:1.6,look:rg('ruins'),lh:.74},
     'lake-museum': { cam: around(rg('lake'), 0.2, 3.6), ch: 2.4, look: rg('museum'), lh: 0.3 }, // across the lake to the museum shore
   } }

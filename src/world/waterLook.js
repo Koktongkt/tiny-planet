@@ -4,6 +4,7 @@
 import * as THREE from 'three'
 import { R, ZONES, zv, around, wind, waterAt } from '../world.js'
 import { RUIN_COLS, LAKE_DOCK_B, WATERFALL } from './zoneLayout.js'
+import { landing, forward, berth, waterRadius } from './lakeRide.js'
 import { shoreDist } from './shore.js'
 
 // aShore = -shoreDist (how far out from the shore), clamped to 0..0.9; toWorldDir(v) maps a local vertex to its unit
@@ -21,12 +22,30 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
   const lake = c.distanceToSquared(zv(ZONES.lake)) < 1e-8
   const relic = zv(ZONES.ruins).multiplyScalar(R)
   const pool = WATERFALL && c.distanceToSquared(WATERFALL.foot) < 1e-8
+  // The local water plane is tangent to the globe at each prop. Reflect a
+  // simplified footprint in this plane, without a second camera or scene pass.
+  const mirrors = lake ? {
+    uLanding:{value:landing.clone().multiplyScalar(waterRadius)},uPierAxis:{value:forward},
+    uBoat:{value:berth.clone().multiplyScalar(waterRadius)},uHeading:{value:forward.clone()}
+  } : {}
   return new THREE.ShaderMaterial({
-    uniforms: { uRelic:{value:new THREE.Vector2(relic.dot(e1),relic.dot(e2))}, uE1: { value: e1 }, uE2: { value: e2 }, uTime: wind.time, uN: { value: 0 }, uD: { value: 0 }, uSh: { value: C3('#86e2dc') }, uMid: { value: C3('#4fb6e2') }, uDeep: { value: C3('#2f8fd0') } },
+    uniforms: { ...mirrors, uRelic:{value:new THREE.Vector2(relic.dot(e1),relic.dot(e2))}, uE1: { value: e1 }, uE2: { value: e2 }, uTime: wind.time, uN: { value: 0 }, uD: { value: 0 }, uSh: { value: C3('#86e2dc') }, uMid: { value: C3('#4fb6e2') }, uDeep: { value: C3('#2f8fd0') } },
     polygonOffset: flow, polygonOffsetFactor: flow ? -3 : 0,
-    vertexShader: `varying vec3 vWorld; attribute float aShore; uniform vec3 uE1,uE2; varying float vS; varying vec2 vUv; varying vec2 vP;
-      void main(){ vWorld=(modelMatrix*vec4(position,1.)).xyz; vS = aShore; vUv = uv; vP = vec2(dot(position,uE1), dot(position,uE2)); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    vertexShader: `${lake ? 'varying vec3 vLocal,vEye;' : ''}
+      varying vec3 vWorld; attribute float aShore; uniform vec3 uE1,uE2; varying float vS; varying vec2 vUv; varying vec2 vP;
+      void main(){ vWorld=(modelMatrix*vec4(position,1.)).xyz;
+        ${lake ? 'vLocal=position; vEye=(cameraPosition-vWorld)*mat3(modelMatrix);' : ''}
+        vS = aShore; vUv = uv; vP = vec2(dot(position,uE1), dot(position,uE2)); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: `uniform vec2 uRelic; varying vec3 vWorld; uniform float uTime,uN,uD; uniform vec3 uSh,uMid,uDeep; varying float vS; varying vec2 vUv; varying vec2 vP;
+      ${lake ? `varying vec3 vLocal,vEye;
+      uniform vec3 uLanding,uPierAxis,uBoat,uHeading;
+      vec2 mirrorUV(vec3 anchor,vec3 heading,float lift,vec2 wave){
+        vec3 up=normalize(anchor);
+        vec3 eye=normalize(vEye);
+        vec3 offset=vLocal-anchor;
+        vec3 hit=offset-eye*(lift+dot(offset,up))/max(.21,dot(eye,up));
+        return vec2(dot(hit,cross(up,heading)),dot(hit,heading))+.018*wave;
+      }` : ''}
       float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
       void main(){
         vec3 c = mix(uSh, uMid, smoothstep(0.02, 0.25, vS)); c = mix(c, uDeep, smoothstep(0.25, 0.6, vS));
@@ -97,18 +116,39 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
         float ring = (smoothstep(0.022, 0.0, abs(d - r)) + smoothstep(0.018, 0.0, abs(d - r*0.55))*0.7) * (1. - t) * step(0.18, vS);
         ${lake ? `// Ripple-distorted gravel and sky light, no second scene render.
         vec2 wave=vec2(sin(vP.y*36.+uTime*1.4+sin(vP.x*5.)),cos(vP.x*15.-uTime+vP.y*19.));
-        vec2 bed=(vP+.009*wave)*9.;
-        vec2 rock=fract(bed)-.5+.24*(vec2(h(floor(bed)+2.),h(floor(bed)+4.))-.5);
-        float seed=h(floor(bed));
-        float gravel=(1.-smoothstep(.25,.36,length(rock*vec2(1.,1.32))))*seed;
-        float reach=smoothstep(.01,.89,vS+.032*wave.x);
-        vec3 shallows=mix(vec3(.055,.47,.408),vec3(.30,.44,.31),gravel);
+        // Bed patches are stationary. Refract their outlines without moving the stones.
+        vec2 bed=(vP+.006*wave)*8.2;
+        vec2 id=floor(bed);
+        float seed=h(id+73.);
+        vec2 pebble=fract(bed)-.5+.34*(vec2(h(id+2.),h(id+4.))-.5);
+        float angle=h(id+5.)*6.283;
+        vec2 axis=vec2(cos(angle),sin(angle));
+        vec2 qStone=vec2(dot(pebble,axis),dot(pebble,vec2(-axis.y,axis.x)));
+        qStone.y*=1.08+1.07*h(id+8.);
+        float size=.095+.20*h(id+9.);
+        float shape=length(qStone)+.19*abs(qStone.x+.59*qStone.y)+.11*abs(qStone.y);
+        float pocket=sin(vP.x*5.+sin(vP.y*6.))+.62*cos(vP.y*8.+vP.x);
+        float gravel=step(.66-.18*pocket,seed)*(1.-smoothstep(size-.035,size+.018,shape));
+        float reach=smoothstep(.01,.89,vS+.019*wave.x);
+        vec3 mineral=mix(vec3(.089,.109,.132),vec3(.40,.334,.266),h(id+23.));
+        mineral*=.91+.3*smoothstep(-.07,.09,pebble.y);
+        vec3 shallows=mix(vec3(.048,.415,.402),mineral,.89*gravel);
         float lace=abs(sin(bed.x+wave.y*.28)+cos(bed.y+wave.x*.28));
         shallows+=.062*(1.-smoothstep(.0,.13,lace));
         c=mix(shallows,vec3(.024,.183,.35),reach);
         float view=1.-clamp(dot(normalize(cameraPosition-vWorld),normalize(vWorld)),0.,1.);
         float cloud=.5+.5*sin(vP.x*2.+sin(vP.y*4.)+.2*wave.x+uTime*.08);
         c=mix(c,vec3(.40,.66,.79),(.08+.48*view*view)*cloud);
+        // Reflect the sky towards the horizon, with a broken dark band at the bank.
+        float grazingSky=pow(view,2.4);
+        float shoreShade=1.-smoothstep(.04,.42,vS+.046*wave.y);
+        c=mix(c,vec3(.62,.79,.87),grazingSky*(.19+.16*cloud));
+        c=mix(c,vec3(.047,.161,.173),shoreShade*(.21+.14*wave.x));
+        vec2 pier=mirrorUV(uLanding,uPierAxis,.15,wave);
+        float timber=1.-smoothstep(.0,.033,max(abs(pier.x)-.235,abs(pier.y-.57)-.67));
+        vec2 boat=mirrorUV(uBoat,uHeading,.073,wave);
+        float hull=1.-smoothstep(.86,1.1,length(boat*vec2(5.3,2.52)));
+        c=mix(c,vec3(.112,.071,.041),max(timber,hull)*(.41+.09*wave.x));
         // Sparse, short glints scattered within independently phased patches.
         vec2 patchUV=vP*vec2(2.6,6.4);
         vec2 patchId=floor(patchUV);
@@ -148,7 +188,7 @@ export const LILY_PADS = (() => {
   const c = zv(ZONES.lake), r = ZONES.lake.r, dock = around(c, r * 1.06, LAKE_DOCK_B), out = []
   for (let k = 0; k < 40 && out.length < 7; k++) {
     const n = around(c, r * (0.35 + 0.45 * ((k * 0.618) % 1)), -1.2 + ((k * 0.382) % 1) * 2.4)
-    if (!waterAt(n) || shoreDist(n) > -0.12 || RUIN_COLS.some(col => col.n.angleTo(n) * R < 0.45) || dock.angleTo(n) * R < 0.5 || out.some(o => o.n.angleTo(n) * R < 0.35)) continue
+    if (!waterAt(n) || shoreDist(n) > -0.12 || RUIN_COLS.some(col => col.n.angleTo(n) * R < 0.45) || dock.angleTo(n) * R < 1.5 || berth.angleTo(n) * R < .81 || out.some(o => o.n.angleTo(n) * R < 0.35)) continue
     out.push({ n, s: 0.09 + 0.04 * ((k * 0.73) % 1), spin: k * 1.7, flower: k % 2 === 0 })
   }
   return out
