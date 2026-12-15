@@ -97,6 +97,11 @@ test('keeper museum leaves the trench, steps and visit approach open',async()=>{
   const {museumPoint,museumBlocks,museumLift,steps}=await import('../../src/world/museumSite.js')
   const clear=n=>museumBlocks.every(b=>b.n.angleTo(n)>b.r+.054/R)
   assert.ok(clear(DIG_SITE_POS(5)))
+  for(let x=.16;x<1.12;x+=.04){
+    const n=museumPoint(x,-.80)
+    assert.ok(clear(n) && dry(n))
+  }
+  assert.ok(!clear(museumPoint(-.43,-1.08)))
   assert.ok(!clear(museumPoint(0,-.32)))
   for(const {z,top} of steps){
     const n=museumPoint(0,z)

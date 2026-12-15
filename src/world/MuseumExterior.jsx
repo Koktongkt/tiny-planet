@@ -1,3 +1,4 @@
+import {weatherStone} from './keeperPatina.js'
 import React,{useMemo} from 'react'
 import * as T from 'three'
 import {compose} from '../props/kit.js'
@@ -40,6 +41,52 @@ function hall(k){
     for(const dx of [-.03,.03])box(.007,.106,.008,s*.232+dx,.382,.193,dark)
     box(.022,.04,.098,s*.232,.464,.154,trim)
   }
+  // Extend west over the bank on stepped foundation courses. The open
+  // eastern yard keeps the original archaeological trench accessible.
+  for(let i=0;i<4;i++){
+    box(.755-.02*i,.172,.762-.016*i,-.431,-.447+i*.167,-.846,stones[(i+1)%4])
+  }
+  box(.632,.591,.642,-.43,.402,-.853,stones[2])
+  box(.67,.046,.701,-.43,.695,-.856,stones[1])
+  // Solid sloped wall plate closes the gap under the raised end of the roof.
+  box(.65,.127,.738,-.43,.658,-.843,stones[2],[-.112,0,0])
+  box(.735,.042,.766,-.43,.751,-.856,trim,[-.112,0,0])
+  for(const x of [-.738,-.59,-.435,-.28,-.125]){
+    box(.023,.028,.768,x,.777,-.856,dark,[-.112,0,0])
+  }
+  for(const z of [-.426,-1.13]){
+    box(.108,.934,.129,-.75,.165,z,stones[1])
+    box(.14,.06,.164,-.75,.643,z,stones[0])
+  }
+  for(const y of [.141,.6])box(.026,.024,.703,-.756,y,-.85,stones[1])
+  for(const z of [-.641,-.909]){
+    box(.035,.315,.225,-.752,.393,z,dark)
+    box(.013,.268,.182,-.775,.393,z,'#e7b561')
+    box(.018,.271,.014,-.785,.393,z,trim)
+    box(.017,.014,.185,-.785,.42,z,trim)
+    box(.087,.039,.241,-.767,.223,z,stone)
+  }
+  // Staggered bedding joints in the older wall. Leave the wave intact.
+  for(const [x,end,y,z] of [[-.724,-.292,.261,.044],[-.678,-.28,.595,.044],[-.589,-.309,.718,.048],[.607,.739,.553,.042]]){
+    tube([[x,y,z],[(x+end)/2,y+.005,z],[end,y-.003,z]],.0028,'#b6a384')
+  }
+  // Weathered paving fragments at the verge, clear of the visitor's steps.
+  for(const [x,y,z,w] of [[-.595,-.054,.185,.09],[-.464,-.04,.197,.052],[.409,.032,.18,.063],[.62,.049,.21,.052]]){
+    k.add(new T.CylinderGeometry(w,w+.009,.068,6),[x,y,z],stones[1],{scale:[1,1,.6],rot:[.06,x,.12]})
+  }
+  // Verge planting stays low enough to see the exhibits and steps.
+  for(const [x,y,z,count] of [[-.542,-.041,.113,7],[-.391,-.017,.132,4],[.494,.042,.104,6],[.615,.054,.165,5],[-.813,-.064,.159,4]]){
+    for(let j=0;j<count;j++){
+      const u=x+.024*(j-count/2),v=z+.032*Math.sin(j*4)
+      k.clump([u,y+.007*Math.sin(j),v],6,.07+.029*Math.cos(j*2),{name:'#638546',alt:'#91ad52',phase:j})
+      if(j%3===1){
+        const h=y+.094
+        box(.004,.097,.004,u,h-.047,v,'#628346')
+        for(let a=0;a<5;a++)k.add(new T.IcosahedronGeometry(.01,0),[u+.012*Math.cos(a*1.257),h,v+.012*Math.sin(a*1.257)],x<0?'#fff0bf':'#ffd1a2',{out:false})
+        k.add(new T.IcosahedronGeometry(.009,0),[u,h+.005,v],'#edb34d',{out:false})
+      }
+    }
+  }
   // Paired wave grooves continue across the repaired opening.
   for(const [x,w,z] of [[-.646,.348,.043],[.606,.112,.041]]){
     for(const y of [.476,.507])tube(Array.from({length:14},(_,i)=>{
@@ -51,10 +98,6 @@ function hall(k){
     tube([[x-.018,y+.063,.048],[x+.005,y+.027,.048],[x,y,.048],[x+.012,y-.039,.048]],.002,'#968568')
     for(const s of [-1,1])slab([[x,y-.005],[x+s*.034,y-.012],[x+s*.034,y+.012],[x,y+.005]],.056,.012,'#675746')
   }
-  for(const [x,y,w] of [[-.34,1.059,.113],[-.49,1.003,.067],[-.56,.859,.058],[.635,.686,.046],[-.635,.692,.056],[-.16,.756,.065]]){
-    k.add(new T.DodecahedronGeometry(1),[x,y,.006],'#93ad45',{scale:[w,.025,.083],out:false})
-  }
-  for(let i=0;i<11;i++)k.add(new T.IcosahedronGeometry(1,0),[-.396-.009*i+.016*(i%2),1.054-.018*i,.054],i%2?'#79983f':'#9bb842',{scale:[.022,.031,.014],rot:[0,0,i*.8],out:false})
   // Tapered voussoirs, timber double doors and original Keeper seal.
   for(let i=0;i<7;i++){
     const a=i*Math.PI/7+.022,b=(i+1)*Math.PI/7-.022
@@ -117,7 +160,7 @@ function trench(k){
 }
 export default function MuseumExterior(){
   const seal=useMemo(engravedDisc,[])
-  const groups=useMemo(()=>[hall,fossil,table,trench].map(fn=>compose(fn)),[])
+  const groups=useMemo(()=>[weatherStone(compose(hall)),compose(fossil),compose(table),compose(trench)],[])
   return [door,museumPoint(.89,-.07),museumPoint(-1.006,-.018),DIG_SITE_POS(5)].map((n,i)=>
     <Frame key={i} n={n} fwd={front}><primitive object={groups[i]}/>
       {i===0 && <>

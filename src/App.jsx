@@ -1342,6 +1342,7 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'lake-relics': {cam:around(rg('lake'),.14,-.55),ch:1.6,look:rg('ruins'),lh:.74},
     'lake-hall': !OLD_WORLD && {cam:museumPoint(.18,2.04),ch:1.67,look:museumPoint(0,-.17),lh:.452},
     'lake-side': !OLD_WORLD && {cam:museumPoint(-1.32,1.95),ch:1.32,look:museumPoint(0,-.23),lh:.51},
+    'lake-wing': !OLD_WORLD && {cam:museumPoint(-2.68,.89),ch:1.42,look:museumPoint(-.22,-.525),lh:.393},
     'lake-museum': { cam: around(rg('lake'), 0.2, 3.6), ch: 2.4, look: rg('museum'), lh: 0.3 }, // across the lake to the museum shore
   } }
 const ZVIEWS = {

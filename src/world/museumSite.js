@@ -4,7 +4,9 @@ export const front=door && zv(ZONES.museum).projectOnPlane(door).normalize().neg
 const side=door && door.clone().cross(front)
 export const museumPoint=(x,z)=>door.clone().addScaledVector(side,x/R).addScaledVector(front,z/R).normalize()
 // Leave the rear trench accessible and preserve the existing Visit anchor.
+export const wingBlocks=door ? [-.57,-.29].flatMap(x=>[-.685,-.975].map(z=>({n:museumPoint(x,z),r:.219/R}))) : []
 export const museumBlocks=door ? [
+  ...wingBlocks,
   ...[-.6,-.4,-.2,0,.2,.4,.6].map(x=>({n:museumPoint(x,-.32),r:(Math.abs(x)>.55?.267:.329)/R})),
   ...[-1,1].flatMap(s=>[
     {n:museumPoint(s*.705,-.012),r:.133/R},
@@ -29,4 +31,4 @@ export function museumLift(n){
 
 // Filter after seeded placement so unrelated groves keep their positions.
 export const outsideMuseum=n=>!door || n.dot(door)<.983 ||
-  Math.abs(n.dot(side)*R)>1.13 || n.dot(front)*R<-.89 || n.dot(front)*R>1.55
+  Math.abs(n.dot(side)*R)>1.13 || n.dot(front)*R<-1.47 || n.dot(front)*R>1.55

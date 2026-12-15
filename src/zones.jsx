@@ -385,26 +385,11 @@ function OldRuins() {
   </>
 }
 
-// Lakeside draws the carved ring. Preserve the legacy scatter sequence and
-// anchor the existing trailing ivy to the intact upper-left arc.
-function DrownedRuins() {
-  const ivy=useMemo(()=>{
-    const leaves=[]
-    for(const col of RUIN_COLS){
-      for(let i=0;i<6;i++){
-        const length=rnd(),tint=rnd()
-        if(leaves.length>=12)continue
-        const x=leaves.length<6?-.354:-.44
-        const y=.647+Math.sqrt(.625**2-x*x)
-        const local=new THREE.Vector3(x+(length-.5)*.036,y-i*.032,.124)
-        leaves.push({pos:local,q:place(col.n).q,s:.59+tint*.26,c:C('#659445').lerp(CC('#98bc53'),tint)})
-      }
-    }
-    return leaves
-  },[])
-  return <Frame n={Zc.ruins} fwd={Zc.lake} rad={R+LAKE_W-WATER_DROP}>
-    <Instanced items={ivy} geo={useMemo(()=>new THREE.IcosahedronGeometry(.034,0).scale(1,1.3,.64),[])} mat={useMemo(()=>toon('#ffffff'),[])}/>
-  </Frame>
+// Retain the old ivy RNG draws so later seeded scenery stays in place.
+// The ring now carries its own surface growth in Lakeside.
+function DrownedRuins(){
+  useMemo(()=>{for(let i=0;i<RUIN_COLS.length*12;i++)rnd()},[])
+  return null
 }
 const Ruins = OLD_WORLD ? OldRuins : DrownedRuins
 const MuseumDoor = lazy(()=>import("./world/MuseumExterior.jsx"))

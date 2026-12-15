@@ -89,3 +89,12 @@ test('pier seat height follows the bench and standing returns to shore',async()=
   leaveMarketSeat(p)
   assert.ok(p.n.equals(landing)&&!waterAt(p.n))
 })
+
+test('the skiff clears the museum foundation with both oars extended',async()=>{
+  const {museumPoint}=await import('../../src/world/museumSite.js')
+  const corner=museumPoint(-.8,-1.22)
+  const toward=lake.clone().projectOnPlane(corner).normalize()
+  const at=d=>corner.clone().multiplyScalar(Math.cos(d/waterRadius)).addScaledVector(toward,Math.sin(d/waterRadius))
+  assert.ok(!navigable(at(.43)))
+  assert.ok(navigable(at(.91)))
+})

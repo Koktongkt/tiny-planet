@@ -1,3 +1,4 @@
+import {weatherStone} from './keeperPatina.js'
 import * as T from 'three'
 import {compose} from '../props/kit.js'
 import {R,height,place} from '../world.js'
@@ -141,7 +142,7 @@ export function bank(runs){
 // All distances are local to the tangent frame of the lake surface.
 export function keeperRing(){
   const limestone=['#eadfc5','#d8c9ab','#e4d6b7','#e0cfad']
-  return compose(k=>{
+  return weatherStone(compose(k=>{
     function cut(points,depth,pos,color,rot=[0,0,0]){
       const shape=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)))
       shape.closePath()
@@ -149,8 +150,6 @@ export function keeperRing(){
       geo.translate(0,0,-depth/2+.009)
       k.add(geo,pos,color,{rot})
     }
-    const moss=(x,y,z,w)=>k.add(new T.DodecahedronGeometry(1),[x,y,z],'#8da94d',
-      {scale:[w,.027,w*.61],out:false})
     const radius=.641, step=Math.PI/7
     const xy=(r,a)=>[r*Math.cos(a),r*Math.sin(a)]
     for(let i=0;i<12;i++){
@@ -159,18 +158,10 @@ export function keeperRing(){
       if(i===11)points.push(xy(.585,b-.083),xy(.548,b+.028),xy(.498,b-.05))
       points.push(xy(.456,b),xy(.456,(a+b)/2),xy(.456,a))
       if(!i)points.push(xy(.502,a-.044),xy(.538,a+.057),xy(.592,a-.072))
-      // Spill small moss clusters over the bevels at the damp joints.
-      if([1,2,4,10].includes(i)){
-        for(let j=0;j<4;j++){
-          const [x,y]=xy(.615-j*.019,a+.08+.039*Math.sin(j*4))
-          moss(x,radius+y,.113,.052-j*.009)
-        }
-      }
       cut(points,.219+.009*(i%3),[0,radius,0],limestone[i%4])
     }
     for(const s of [-1,1]){
       cut([[-.152,0],[.152,0],[.098,.375],[-.075,.375]],.378,[s*.505,-.044,.006],limestone[1])
-      moss(s*.49,.346,.085,.082)
       post(k,.141,.121,[s*.753,.019,-.064],limestone[2])
     }
     for(let j=0;j<3;j++){
@@ -181,8 +172,13 @@ export function keeperRing(){
     for(const [x,z,w] of [[-.76,.31,.13],[.72,.37,.116],[-.54,.54,.077],[.95,-.16,.114]]){
       k.add(new T.CylinderGeometry(w,w+.012,.139,7),[x,-.032,z],limestone[1],{scale:[1,1,.72]})
     }
-    for(const a of [1.73,1.84,1.95,2.22,2.32,2.41,2.89]){
-      moss(.635*Math.cos(a),radius+.635*Math.sin(a),.091,.098)
+    // Thin rushes rooted in the crevices beside the stele, below the engraving.
+    for(const [x,z,h] of [[-.902,.105,.178],[-.835,.18,.101],[.928,.057,.094]]){
+      for(let i=0;i<9;i++){
+        const a=i*2.4, length=h*(.73+.26*Math.sin(i*1.78))
+        k.add(new T.ConeGeometry(.012,length,4),[x+.043*Math.sin(a),length*.34-.018,z+.04*Math.cos(a)],
+          i%3?'#748b47':'#9ba858',{rot:[.27+i*.05,a,0],order:'YXZ',out:false})
+      }
     }
     // Broken stair corners at the water line.
     for(const [x,z,angle] of [[-.398,.49,.38],[.438,.426,-.5],[.245,.65,.29]]){
@@ -200,12 +196,10 @@ export function keeperRing(){
     k.within(transform(-.771,.074,-.061,.108),()=>{
       cut([[-.106,0],[.106,0],[.071,.44],[.022,.417],[-.063,.509]],.163,[0,0,0],limestone[0])
       wave(.167,.284,.082)
-      moss(-.045,.489,.024,.042)
     })
     k.within(transform(.838,.204,.039,-.38),()=>{
       cut([[-.235,-.084],[.24,-.084],[.213,.016],[.237,.08],[-.222,.08]],.175,[0,0,0],limestone[2])
       wave(.46,-.016,.088)
-      moss(.145,.084,.012,.071)
     })
-  })
+  }),true)
 }
