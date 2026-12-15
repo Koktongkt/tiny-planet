@@ -1,16 +1,5 @@
 import * as T from 'three';
 export function wings(yard) {
-  let seed = 13;
-  const paper = document.createElement('canvas');
-  paper.width = paper.height = 240;
-  const ctx = paper.getContext('2d'),
-    im = ctx.createImageData(240, 240);
-  for (let i = 0; i < im.data.length; i += 4) {
-    im.data[i] = im.data[i + 1] = im.data[i + 2] = (seed = seed * 16807 % 2147483647) / 2147483647 * 255;
-    im.data[i + 3] = 255;
-  }
-  ctx.putImageData(im, 0, 0);
-  parent.document.querySelector('#ld #paper').style.backgroundImage = 'url(' + paper.toDataURL() + ')';
   yard.userData.wings = [];
   const pair = [0, 1].map(i => {
     const group = new T.Group();

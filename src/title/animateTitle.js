@@ -13,8 +13,7 @@ const {
   ease = x => clamp(x) ** 2 * (3 - 2 * clamp(x)),
   arc = (x, d, r = .35) => ease(x / r) * ease((d - x) / r);
 // The parent owns real boot progress, keyboard activation and the transition to gameplay.
-const host = parent.__loader;
-const skies = host.skies;
+
 const duration = {
   bird: 7.8,
   wind: 5.2,
@@ -37,6 +36,7 @@ const duration = {
   bounce: 1.25
 };
 export function animateTitle({
+  host,
   world,
   visitor,
   cat,
@@ -80,7 +80,7 @@ export function animateTitle({
     auto = !reduced;
   function choose(q) {
     theme = q;
-    const [a, b, c, h, l, s, opacity] = skies[q];
+    const [a, b, c, h, l, s, opacity] = host.skies[q];
     sky.intensity = h;
     sun.intensity = l;
     sun.color.set(s);
@@ -215,7 +215,9 @@ export function animateTitle({
       index++;
     }
   }
+  let interactionUntil = 0;
   function react(hit) {
+    interactionUntil = performance.now() + duration[hit.k] * 1000;
     if (hit.flower) tap = hit.flower;
     ({
       side,
@@ -246,7 +248,7 @@ export function animateTitle({
     contact = { id: e.pointerId, x: e.clientX, y: e.clientY, hit: pick(e) };
   });
   canvas.addEventListener('pointercancel', () => { contact = null; });
-  window.addEventListener('blur', cancel);
+  addEventListener('blur', cancel);
   canvas.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || e.buttons || reduced || !available()) return cancel();
     const hit = pick(e);
@@ -396,24 +398,47 @@ export function animateTitle({
   let started = 0;
   // Leave space for world compilation between garden frames. On slow GPUs
   // back off further during idle periods, but respond promptly to interactions.
-  let nextIdleFrame = 0;
+  let nextIdleFrame = 0, slowFrames = 0, floating = false, resized = false;
+  // On severely GPU-bound devices (including software WebGL), drawing the
+  // same idle scene can starve world uploads. Float the last live canvas in
+  // the compositor until input, resize or readiness requires a new frame.
+  const setFloating = value => {
+    if (floating === value) return;
+    floating = value;
+    host.float(value);
+  };
   function tick(now) {
-    const idleLoading = host.loading && !reduced && !(time - since < duration[ev]);
-    if (idleLoading && now < nextIdleFrame) {
+    const idleLoading = host.loading && !reduced && now >= interactionUntil;
+    if (idleLoading && slowFrames >= 3 && !resized) {
+      setFloating(true);
       requestAnimationFrame(tick);
       return;
     }
-    if (document.hidden || now - last < 32) {
+    setFloating(false);
+    if (idleLoading && now < nextIdleFrame && !resized) {
       requestAnimationFrame(tick);
       return;
     }
-    const dt = min(.25, max(.001, (now - last) / 1000));
+    if (document.hidden || now - last < (host.worker && !host.touch ? 15 : 32)) {
+      requestAnimationFrame(tick);
+      return;
+    }
+    const gap = now - last;
+    resized = false;
+    const dt = min(.25, max(.001, gap / 1000));
     last = now;
     if (started) play = (now - started) / 1000;
     time += dt;
     const before = performance.now();
     render(dt);
-    if (idleLoading) nextIdleFrame = now + max(64, min(500, (performance.now() - before) * 4));
+    if (idleLoading) {
+      const cost = performance.now() - before;
+      slowFrames = gap > 120 || cost > 90 ? slowFrames + 1 : 0;
+      // Worker and world still share a GPU. When drawing takes longer than
+      // a frame, let the GPU drain before submitting another idle frame.
+      const delay = host.worker && cost < 32 ? cost * 1.3 : max(64, min(500, cost * 4));
+      nextIdleFrame = performance.now() + delay;
+    }
     if (!reduced || play >= 0 || time - since < duration[ev]) requestAnimationFrame(tick);else last = 0;
   }
   function wake() {
@@ -422,7 +447,7 @@ export function animateTitle({
       requestAnimationFrame(tick);
     }
   }
-  addEventListener('resize', wake);
+  addEventListener('resize', () => { resized = true; wake(); });
   addEventListener('keydown', e => host.key(e), true);
   canvas.addEventListener('webglcontextlost', () => host.fallback());
   time = host.skyTime();

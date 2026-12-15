@@ -8,7 +8,7 @@ test('the garden distinguishes the traveller and Pip across phone rotation', asy
   await page.goto('?nosave&t=day')
   // Keep gameplay loading while exercising the live scene.
   await expect(page.locator('#ld.live')).toBeVisible()
-  const garden = page.frameLocator('#garden').locator('canvas')
+  const garden = page.frameLocator('#garden').locator('canvas[data-renderer]')
   await expect(page.locator('#go')).toBeDisabled()
   await expect(page.locator('#wait')).toBeVisible()
   await page.touchscreen.tap(179, 191)

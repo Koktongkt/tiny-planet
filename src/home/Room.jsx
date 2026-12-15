@@ -69,9 +69,10 @@ HOME.exit = async () => {
   await irisClose(); clearWalk()
   const P = HOME.P; HOME.inside = false
   if (P && HOME.outN) { P.n.copy(HOME.outN); const f = HOME.outN.clone().sub(HOME.homeN); P.fwd.copy(f.addScaledVector(P.n, -f.dot(P.n)).normalize()); /* she faces straight out from the door; camFront puts the camera in front of her looking back at the house: a front view of her and her cottage */ P.target = null; P.h = 0; P.vy = 0; if (HOME.camFront) HOME.camFront() /* the camera lands in front of her, looking at her */ }
-  HOME.snapOut = 6; HOME.snap0 = window.__snap
+  const outside = new Promise(resolve => { HOME.exitFrame = { resolve, culled: false } })
   HOME.onExit && HOME.onExit()
   setTimeout(() => { HOME.doorOpen = 0 }, 300)
+  await outside
   HOME.busy = false
   await irisOpen()
 }
@@ -146,7 +147,6 @@ HOME.camera = (camera, g, dt) => {
     const o = HOME.playerObj; o.updateWorldMatrix(true, false); camera.updateMatrixWorld(); _c.set(0, 0.22, 0).applyMatrix4(o.matrixWorld).project(camera)
     if (_c.z < 1) HOME.irisAt = [Math.min(0.92, Math.max(0.08, _c.x * 0.5 + 0.5)), Math.min(0.92, Math.max(0.08, 0.5 - _c.y * 0.5))] }
   HOME.cam = camera // debug + screenshot tooling: project room points to the screen
-  if (!HOME.inside && HOME.snapOut > 0) { window.__snap = true; if (--HOME.snapOut === 0) setTimeout(() => { window.__snap = HOME.snap0 }, 0) } // land the follow camera behind her at once
   if (!HOME.inside) { if (fov0 != null) { camera.fov = fov0; fov0 = null; camera.updateProjectionMatrix(); camera.layers.set(0) } return HOME.camOverride ? HOME.camOverride(camera, g) : false }
   if (VIEW.mode !== 'follow') setViewMode('follow')
   if (fov0 == null) { fov0 = camera.fov; camera.fov = 46; camera.updateProjectionMatrix(); camera.layers.set(LAYER) }

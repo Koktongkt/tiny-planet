@@ -87,3 +87,9 @@ Run `node --test tests/unit/furniture.test.mjs tests/unit/household.test.mjs tes
 - Try Tidy at a cold stove, then Add a log. Check that light appears only on insertion, stays inside the arch apart from the floor light, and fades to zero. Nap and check that no flame, floor glow or chimney smoke remains.
 - Try Sleep and Rest from both sides. Check Mochi clears the player's legs and visiting Pip settles on free floor. Read and get up, check both pets leave room. Repeat while Mochi is eating.
 - Compare morning, noon and evening. Check both windows in rain and clear weather, then close the curtains. The kitchen patch should disappear and the left window should remain independent.
+
+## Front door exit
+
+Keep the black iris fully closed while switching to the outdoor camera. The follow rig snaps to the cottage, then HorizonCull refreshes visibility from that position before the next composed frame. WorldFx checks GPU completion without blocking the browser. If a fence fails, wait for another rendered frame. Only then release movement and begin the normal opening animation. The room entry, sleep, bath and museum transitions are separate.
+
+Run the delayed-frame regression with `npm run test:smoke -- --project=desktop --grep "cottage iris"`.
