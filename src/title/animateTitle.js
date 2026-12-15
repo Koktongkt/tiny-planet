@@ -394,7 +394,15 @@ export function animateTitle({
     host.paintGarden(k, age, v, t, theme, time, viewW, viewH, ctx, ctxSize, px);
   }
   let started = 0;
+  // Leave space for world compilation between garden frames. On slow GPUs
+  // back off further during idle periods, but respond promptly to interactions.
+  let nextIdleFrame = 0;
   function tick(now) {
+    const idleLoading = host.loading && !reduced && !(time - since < duration[ev]);
+    if (idleLoading && now < nextIdleFrame) {
+      requestAnimationFrame(tick);
+      return;
+    }
     if (document.hidden || now - last < 32) {
       requestAnimationFrame(tick);
       return;
@@ -403,7 +411,9 @@ export function animateTitle({
     last = now;
     if (started) play = (now - started) / 1000;
     time += dt;
+    const before = performance.now();
     render(dt);
+    if (idleLoading) nextIdleFrame = now + max(64, min(500, (performance.now() - before) * 4));
     if (!reduced || play >= 0 || time - since < duration[ev]) requestAnimationFrame(tick);else last = 0;
   }
   function wake() {
