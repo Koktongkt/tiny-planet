@@ -294,6 +294,7 @@ const host = window.__loader = {
   key,
   get loading() { return !done; },
   get interactive() { return !!scene; },
+  float(active) { ld.classList.toggle('garden-float', active); },
   connect(api) {
     if (leaving) return;
     scene = api;
@@ -308,7 +309,7 @@ const host = window.__loader = {
     if (leaving) return;
     startWorld()
     scene = null;
-    ld.classList.remove('live');
+    ld.classList.remove('live', 'garden-float');
     atmosphere();
   }
 };

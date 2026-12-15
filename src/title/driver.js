@@ -30,6 +30,7 @@ function stop() {
 async function fallback(error) {
   if (handlers.signal.aborted) return
   stop()
+  host.float(false)
   if (error) console.warn('Using local garden renderer', error)
   main.replaceChildren()
   const canvas = document.createElement('canvas')
@@ -72,6 +73,7 @@ function launch() {
         })
         break
       case 'reaction': canvas.dataset.reaction = data.value; break
+      case 'float': host.float(data.active); break
       case 'filter': canvas.style.filter = data.value; break
       case 'clouds': host.driftClouds(null, ...data.args); break
       case 'error': fallback(data.message); break

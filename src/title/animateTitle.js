@@ -398,10 +398,24 @@ export function animateTitle({
   let started = 0;
   // Leave space for world compilation between garden frames. On slow GPUs
   // back off further during idle periods, but respond promptly to interactions.
-  let nextIdleFrame = 0;
+  let nextIdleFrame = 0, slowFrames = 0, floating = false, resized = false;
+  // On severely GPU-bound devices (including software WebGL), drawing the
+  // same idle scene can starve world uploads. Float the last live canvas in
+  // the compositor until input, resize or readiness requires a new frame.
+  const useFloat = value => {
+    if (floating === value) return;
+    floating = value;
+    host.float(value);
+  };
   function tick(now) {
     const idleLoading = host.loading && !reduced && now >= interactionUntil;
-    if (idleLoading && now < nextIdleFrame) {
+    if (idleLoading && slowFrames >= 3 && !resized) {
+      useFloat(true);
+      requestAnimationFrame(tick);
+      return;
+    }
+    useFloat(false);
+    if (idleLoading && now < nextIdleFrame && !resized) {
       requestAnimationFrame(tick);
       return;
     }
@@ -409,7 +423,9 @@ export function animateTitle({
       requestAnimationFrame(tick);
       return;
     }
-    const dt = min(.25, max(.001, (now - last) / 1000));
+    const gap = now - last;
+    resized = false;
+    const dt = min(.25, max(.001, gap / 1000));
     last = now;
     if (started) play = (now - started) / 1000;
     time += dt;
@@ -417,6 +433,7 @@ export function animateTitle({
     render(dt);
     if (idleLoading) {
       const cost = performance.now() - before;
+      slowFrames = gap > 120 || cost > 90 ? slowFrames + 1 : 0;
       // Worker and world still share a GPU. When drawing takes longer than
       // a frame, let the GPU drain before submitting another idle frame.
       const delay = host.worker && cost < 32 ? cost * 1.3 : max(64, min(500, cost * 4));
@@ -430,7 +447,7 @@ export function animateTitle({
       requestAnimationFrame(tick);
     }
   }
-  addEventListener('resize', wake);
+  addEventListener('resize', () => { resized = true; wake(); });
   addEventListener('keydown', e => host.key(e), true);
   canvas.addEventListener('webglcontextlost', () => host.fallback());
   time = host.skyTime();

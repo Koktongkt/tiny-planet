@@ -36,6 +36,7 @@ async function init(data) {
     get loading() { return loading },
     worker: true, touch: data.touch, fx: data.fx, theme: data.theme, skies: data.skies,
     paintGarden, skyTime: () => data.reduced ? 0 : data.time + (performance.now() - start) / 1000,
+    float: active => send('float', { active }),
     get clouds() { return clouds },
     driftClouds(_, time, width, height, theme, zoom, push, x) {
       const key = zoom + '/' + push + '/' + x
