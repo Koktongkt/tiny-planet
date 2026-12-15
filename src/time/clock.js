@@ -3,9 +3,10 @@
 // ?t=day|dusk|night or ?phase=<rad> pin the lighting ("fixed"): the clock stands still and isn't persisted.
 import { q } from '../common.jsx'
 import { G } from '../game/store.js'
-export const PRESET = { day: 0.35, dusk: 1.72, night: 3.0 }
+import { START_PHASE, PRESET } from './presets.js'
+export { PRESET }
 export const fixed = q.has('t') || q.has('phase')
-export const rot = { a: q.has('phase') ? +q.get('phase') : PRESET[q.get('t')] ?? 0.4, v: 0 }
+export const rot = { a: q.has('phase') ? +q.get('phase') : PRESET[q.get('t')] ?? START_PHASE, v: 0 }
 export const ROT_A0 = rot.a // the phase before the save is applied (the orbit view's initial spin is derived from it)
 window.__rot = rot
 window.__setPhase = (p) => { rot.a = typeof p === 'string' ? PRESET[p] : p; rot.v = 0 }

@@ -6,7 +6,8 @@ import { moveDecor } from './homeMove.js'
 export const SAVE_VERSION = 8
 export const TAU = Math.PI * 2
 // clock phase (rot.a) the game starts at: 0 = noon, so 0.4 is early afternoon
-export const START_PHASE = 0.4
+import { START_PHASE } from '../time/presets.js'
+export { START_PHASE }
 // day index the sun angle implies; the same formula the Clock uses
 export const dayFromPhase = (a) => Math.max(0, Math.floor((a + Math.PI / 2) / TAU))
 

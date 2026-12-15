@@ -137,6 +137,7 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   const inside = indoors(), sitWant = P.can.sit && L.idle > P.sitAfter && (inside ? !!WIN_.__herOnRug : !rainy) && !busy && !ride && !(WIN_ && WIN_.__herNoSit) // indoors: only on the big round rug
   const restNow = !!(WIN_ && WIN_.__herRest === 'lie') && m < 0.05 && !busy && !ride // the game asked her to lie down (the meadow's hollows): sit, then lie back, straight away
   L.sit = approach(L.sit, sitWant || restNow ? 1 : 0, sitWant || restNow ? 1.3 : 6, dt)
+  if(st.titlePose){L.sit=1;B.head.rotation.x+=.16;B.head.rotation.z-=.11;B.chest.rotation.x+=.115;B.upL.rotation.z+=.9;B.upR.rotation.z-=.9;B.upL.rotation.x-=.87;B.upR.rotation.x-=.87;B.foL.rotation.x-=.34;B.foR.rotation.x-=.34;B.head.rotation.y+=.18}
   if (L.sit > 0.001) { const k = L.sit * L.sit * (3 - 2 * L.sit), z = k
     B.root.position.y -= 0.088 * z; B.root.rotation.x -= 0.06 * z; B.chest.rotation.x += 0.1 * z
     for (const [th, sn, ft, sd] of [[B.thL, B.shLn, B.ftL, -1], [B.thR, B.shRn, B.ftR, 1]]) { th.rotation.x += (-1.45 - th.rotation.x) * z; th.rotation.z += (sd * 0.12 - th.rotation.z) * z; sn.rotation.x += (0.25 - sn.rotation.x) * z; ft.rotation.x += (-0.35 - ft.rotation.x) * z }
@@ -258,6 +259,24 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   L.dodgeU += dt; const dge = envelope(L.dodgeU, 0.7, 0.1) * MOT
   if (dge > 0) { B.hips.rotation.z -= 0.1 * L.dodgeSd * dge; B.chest.rotation.z -= 0.12 * L.dodgeSd * dge; B.head.rotation.z -= 0.1 * L.dodgeSd * dge; B.head.rotation.x += 0.08 * dge; B.root.position.y -= 0.005 * dge
     B.upL.rotation.x -= 0.25 * dge; B.upR.rotation.x -= 0.25 * dge; L.fsq = Math.max(L.fsq, 0.4 * dge) }
+  if(st.titlePose){
+    const {wave:w,pat:p,stretch:h,look:g,laugh:l,hand:v,clock:u}=st
+    L.lie=0; L.fid=null;L.idle=0
+    B.head.rotation.x+=.094*p-.17*w-.29*g-.22*h-.22*v+.075*l*Math.sin(u*13)
+    B.head.rotation.y+=.115*p-.28*w+.36*g*Math.sin(u*1.3)-.38*v
+    B.head.rotation.z+=.12*l-.07*p+.07*Math.sin(u*1.15)
+    B.chest.rotation.z-=.24*p
+    B.chest.rotation.x+=.07*p-.17*h
+    B.upR.rotation.z+=1.88*w+1.58*p+2.09*h
+    B.upR.rotation.x+=.88*w+.04*p+.95*h
+    B.foR.rotation.z+=(1.01+.29*Math.sin(11*u))*w+.14*p+.13*h
+    B.foR.rotation.x+=.3*w+.21*p
+    B.upR.rotation.z+=p*.12*Math.sin(7*u)
+    B.upL.rotation.z-=2.10*h+1.25*v;B.foL.rotation.z-=.15*h+.51*v
+    B.upL.rotation.x+=.95*h-.36*v
+    B.root.position.y+=.012*h+.006*l*Math.sin(u*15)
+    L.shut=Math.max(L.shut,.97*l,.77*h)
+  }
   // ---- mood: sleepy at night / long idle, excited on pickups and waves, focused on the bike (with smiles), happy near friends ----
   const sleepy = (act === 'nap' || (T.night > 0.7 && L.idle > 4) || L.idle > P.sleepyAfter) && L.lie < 0.3 // lying back she watches the sky, eyes open
   if (ride) L.rideT += dt; else L.rideT = 0
