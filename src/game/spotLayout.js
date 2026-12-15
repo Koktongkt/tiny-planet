@@ -5,6 +5,7 @@
 import { R, height, around, ZONES, LAKE_W, HARB_W, waterAt, seaDepth, DIG_SITE_POS } from '../world.js'
 import { OLD_WORLD } from '../world/flag.js'
 import { WATER_DROP } from '../world/shoreSetting.js'
+import { LAKE_DOCK_B } from '../world/zoneLayout.js'
 import { SPAWNS } from './recipes.js'
 import { FORAGE } from './forageTable.js'
 
@@ -51,6 +52,11 @@ export function placeSpots(Zc, village, blocked, showcaseFrom) {
       if (mode !== 'water' && blocked(pn) && tries < 300) continue
       if (mode !== 'water' && !OLD_WORLD && keepOut(pn)) continue
       const id = `${item}-${zone}-${i}`
+      // Keep the same catch ID and random sequence. Cast off the bank beside the bench.
+      if (!OLD_WORLD && id==='fish-lake-2'){
+        const beside=waterSpot(c,r,LAKE_DOCK_B+.19)
+        if(beside){pn=beside.pn;stand=beside.stand}
+      }
       const water = mode === 'water'
       const level = zone === 'lake' ? LAKE_W : HARB_W
       const pos = water ? pn.clone().multiplyScalar(R + level - WATER_DROP + 0.01) : posOf(pn, lift) // on the drawn water

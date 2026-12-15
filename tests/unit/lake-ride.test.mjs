@@ -59,3 +59,33 @@ test('a boat can reach the Keeper sound zone without touching the fallen lintel'
   assert.ok(navigable(at(1.78)))
   assert.ok(!navigable(at(1.62)))
 })
+
+test('casting off unfolds the oars before rowing and restores the exact bank position',()=>{
+  const p={n:landing.clone(),fwd:forward.clone(),face:forward.clone()}
+  board(p,true)
+  assert.ok(p.n.equals(berth))
+  for(let i=0;i<28;i++){
+    p.rowing.step(.025,forward)
+    assert.ok(Math.abs(R+height(p.n)+p.h-waterRadius-.09)<1e-6)
+  }
+  assert.ok(navigable(p.n))
+  const power=p.rowing.power
+  assert.ok(power>0 && power<1)
+  p.rowing.step(.025,null)
+  assert.ok(p.rowing.power<power)
+  p.rowing.leave()
+  assert.ok(p.n.equals(landing))
+})
+
+test('pier seat height follows the bench and standing returns to shore',async()=>{
+  const {dockSeat}=await import('../../src/world/lakeRide.js')
+  const {takeMarketSeat,leaveMarketSeat}=await import('../../src/world/marketSeat.js')
+  const {LAKE_W}=await import('../../src/world.js')
+  const p={n:landing.clone(),fwd:forward.clone(),face:forward.clone()}
+  takeMarketSeat(p,dockSeat)
+  const surface=p.n.clone().multiplyScalar(R+height(p.n)+p.marketSeat.top)
+  assert.ok(Math.abs(surface.dot(landing)-R-LAKE_W-.246)<1e-6)
+  assert.ok(Math.abs(surface.dot(forward)-.327)<1e-6)
+  leaveMarketSeat(p)
+  assert.ok(p.n.equals(landing)&&!waterAt(p.n))
+})

@@ -9,7 +9,7 @@ import {KeeperMist,KeeperMotes} from '../KeeperCourt.jsx'
 import {engravedDisc} from '../KeeperAssets.jsx'
 import {SHORE_RUNS} from './shore.js'
 import {bank,pier,skiff,paddle,keeperRing} from './lakeProps.js'
-import {board,landing,forward,waterRadius,berth,ruins,lake} from './lakeRide.js'
+import {echo,board,landing,forward,waterRadius,berth,ruins,lake} from './lakeRide.js'
 
 const floor=(x,z)=>.042-(x*x+z*z)/(2*waterRadius)
 const axis=new THREE.Vector3(),direction=new THREE.Vector3(),basis=new THREE.Matrix4()
@@ -24,12 +24,13 @@ function Relics(){
       window.__tpAudio?.fx?.('keeper_resonance')
     }
     inside.current=near
-    const phase=wind.time.value%82
+    const phase=wind.time.value-last.current
+    echo.value=phase
     const pulse=near&&phase<7?Math.sin(Math.PI*phase/7):0
     glow.current.emissiveIntensity=T.dusk*.65+T.night*.43+(near ? .45 : 0)+pulse
     ripple.current.visible=!!near
     if(near){
-      const t=(wind.time.value*.32)%1
+      const t=(phase*.32)%1
       ripple.current.scale.setScalar(.35+t*.86)
       ripple.current.material.opacity=.36*(1-t)
     }
@@ -62,7 +63,7 @@ function Rowboat(){
       const p=window.__player
       if(button.hidden||!p)return
       if(p.rowing)p.rowing.leave()
-      else if(p.n.angleTo(landing)*R<.68)board(p)
+      else if(p.n.angleTo(landing)*R<.68)board(p,true)
     }
     document.body.appendChild(button)
     return ()=>{button.remove();window.__player?.rowing?.leave()}
@@ -85,10 +86,11 @@ function Rowboat(){
     boat.current.quaternion.setFromRotationMatrix(basis.makeBasis(axis.crossVectors(n,direction),n,direction))
     // Local X is mirrored on the port oar. Use the live handle transforms for both arms.
     if(rowing)rowing.grips=grips
-    const stroke=rowing?.moving ? .51*Math.sin(t*3.85) : 0
-    const swing=rowing ? stroke : 1.62
+    const power=rowing?.power??0
+    const stroke=rowing ? .51*power*Math.sin(rowing.phase) : 0
+    const swing=rowing ? stroke+1.62*(1-rowing.castOff) : 1.62
     left.current.rotation.y=swing;right.current.rotation.y=-swing
-    const dip=rowing ? (rowing.moving ? .155*Math.cos(t*3.85) : .16) : .32
+    const dip=rowing ? (.16*(1-power)+.21*power*Math.cos(rowing.phase)) : .32
     left.current.rotation.z=-.34+dip;right.current.rotation.z=.34-dip
   })
   return <group ref={boat}>

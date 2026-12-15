@@ -1235,7 +1235,7 @@ function Traveller() {
     faceStep(dt); if(P.moveTrolley || P.rowing) P.face.copy(P.fwd)
     const side = _wx.crossVectors(P.n, P.face)
     ref.current.quaternion.setFromRotationMatrix(_wm.makeBasis(side, P.n, P.face))
-    const rootHeight = P.marketSeat ? MARKET_SEATED_ROOT + (P.marketSeat.n===peak.site?.lookoutSeat.n ? peak.site.lookoutSeat.top-MARKET_SEAT_TOP : 0) : .005 + P.h
+    const rootHeight = P.marketSeat ? MARKET_SEATED_ROOT + ((P.marketSeat.top ?? MARKET_SEAT_TOP)-MARKET_SEAT_TOP) : .005 + P.h
     ref.current.position.copy(P.n).multiplyScalar(R + height(P.n) + rootHeight)
     if (P.marketSeat) ref.current.position.addScaledVector(P.fwd, MARKET_SEATED_FORWARD)
     }

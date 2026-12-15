@@ -4,7 +4,7 @@
 import * as THREE from 'three'
 import { R, ZONES, zv, around, wind, waterAt } from '../world.js'
 import { RUIN_COLS, LAKE_DOCK_B, WATERFALL } from './zoneLayout.js'
-import { landing, forward, berth, waterRadius } from './lakeRide.js'
+import { echo, landing, forward, berth, waterRadius } from './lakeRide.js'
 import { shoreDist } from './shore.js'
 
 // aShore = -shoreDist (how far out from the shore), clamped to 0..0.9; toWorldDir(v) maps a local vertex to its unit
@@ -29,14 +29,14 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
     uBoat:{value:berth.clone().multiplyScalar(waterRadius)},uHeading:{value:forward.clone()}
   } : {}
   return new THREE.ShaderMaterial({
-    uniforms: { ...mirrors, uRelic:{value:new THREE.Vector2(relic.dot(e1),relic.dot(e2))}, uE1: { value: e1 }, uE2: { value: e2 }, uTime: wind.time, uN: { value: 0 }, uD: { value: 0 }, uSh: { value: C3('#86e2dc') }, uMid: { value: C3('#4fb6e2') }, uDeep: { value: C3('#2f8fd0') } },
+    uniforms: { ...mirrors, uEcho:echo, uRelic:{value:new THREE.Vector2(relic.dot(e1),relic.dot(e2))}, uE1: { value: e1 }, uE2: { value: e2 }, uTime: wind.time, uN: { value: 0 }, uD: { value: 0 }, uSh: { value: C3('#86e2dc') }, uMid: { value: C3('#4fb6e2') }, uDeep: { value: C3('#2f8fd0') } },
     polygonOffset: flow, polygonOffsetFactor: flow ? -3 : 0,
     vertexShader: `${lake ? 'varying vec3 vLocal,vEye;' : ''}
       varying vec3 vWorld; attribute float aShore; uniform vec3 uE1,uE2; varying float vS; varying vec2 vUv; varying vec2 vP;
       void main(){ vWorld=(modelMatrix*vec4(position,1.)).xyz;
         ${lake ? 'vLocal=position; vEye=(cameraPosition-vWorld)*mat3(modelMatrix);' : ''}
         vS = aShore; vUv = uv; vP = vec2(dot(position,uE1), dot(position,uE2)); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `uniform vec2 uRelic; varying vec3 vWorld; uniform float uTime,uN,uD; uniform vec3 uSh,uMid,uDeep; varying float vS; varying vec2 vUv; varying vec2 vP;
+    fragmentShader: `uniform float uEcho; uniform vec2 uRelic; varying vec3 vWorld; uniform float uTime,uN,uD; uniform vec3 uSh,uMid,uDeep; varying float vS; varying vec2 vUv; varying vec2 vP;
       ${lake ? `varying vec3 vLocal,vEye;
       uniform vec3 uLanding,uPierAxis,uBoat,uHeading;
       vec2 mirrorUV(vec3 anchor,vec3 heading,float lift,vec2 wave){
@@ -162,7 +162,17 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
         vec2 tile=vec2(fract(trail.x/.28)-.5,trail.y/.36);
         float stone=1.-smoothstep(.37,.49,max(abs(tile.x),abs(tile.y)));
         float span=smoothstep(.5,.9,trail.x)*(1.-smoothstep(1.75,2.1,trail.x));
-        c+=vec3(.30,.44,.29)*stone*span*(.045+.80*uN);
+        // A chime sends three waves through the broken, submerged paving.
+        float slab=floor(trail.x/.28);
+        float broken=step(.13,h(vec2(slab,6.)));
+        float signal=0.;
+        for(int j=0;j<3;j++){
+          float lag=uEcho-1.45*float(j)-slab*.16;
+          signal+=1.-smoothstep(0.,.54,abs(lag));
+        }
+        float shard=1.-smoothstep(.36,.51,max(abs(tile.x+.19*tile.y),abs(tile.y+.12*sin(slab))));
+        c+=vec3(.30,.44,.29)*shard*span*broken*(.12+.70*uN);
+        c+=vec3(.63,.45,.16)*stone*span*signal;
         // A pair of fish below the surface, fading into deeper water.
         vec2 fry=vP-vec2(1.42+.67*sin(uTime*.26),.68+.27*cos(uTime*.26))+.004*wave;
         for(int i=0;i<2;i++){

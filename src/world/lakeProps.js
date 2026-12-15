@@ -25,6 +25,25 @@ export function pier(){
         box(k,[.04,.044,.30],[x,-.166,z+(z>1?-.1:.1)],brown,[z>1?.77:-.77,0,0])
       }
     }
+    // Low two-plank bench facing away from the moored boat.
+    for(const z of [.215,.439]){
+      box(k,[.114,.099,.034],[-.133,.062,z],brown)
+    }
+    for(const x of [-.17,-.096])box(k,[.071,.028,.304],[x,.112,.327],gold)
+    // Lacquered tackle chest with brass latch, woven creel and two floats.
+    box(k,[.13,.072,.177],[.145,.05,.392],'#325e5a')
+    box(k,[.14,.024,.184],[.145,.096,.392],'#52847b')
+    box(k,[.012,.034,.038],[.076,.083,.392],'brass')
+    for(const z of [.344,.44])box(k,[.016,.025,.014],[.145,.12,z],brown)
+    box(k,[.017,.014,.11],[.145,.136,.392],oak)
+    const rim=(r,y,c)=>k.add(new T.TorusGeometry(r,.006,5,12),[-.149,y,.791],c,{rot:[Math.PI/2,0,0]})
+    post(k,.066,.105,[-.149,.067,.791],'#c88d48')
+    for(let i=0;i<6;i++)rim(.067,.025+i*.018,i%2?rope:gold)
+    post(k,.061,.006,[-.149,.12,.791],brown)
+    for(const [x,z,c] of [[-.17,.78,'#cc5436'],[-.13,.804,'cream']]){
+      post(k,.003,.076,[x,.148,z],oak)
+      k.add(new T.SphereGeometry(.015,8,6),[x,.142,z],c,{scale:[1,1.35,1]})
+    }
     post(k,.027,.53,[-.224,.345,1.2],brown)
     box(k,[.048,.041,.28],[-.224,.56,1.28],oak)
     post(k,.008,.07,[-.224,.51,1.375],brown)
@@ -140,6 +159,13 @@ export function keeperRing(){
       if(i===11)points.push(xy(.585,b-.083),xy(.548,b+.028),xy(.498,b-.05))
       points.push(xy(.456,b),xy(.456,(a+b)/2),xy(.456,a))
       if(!i)points.push(xy(.502,a-.044),xy(.538,a+.057),xy(.592,a-.072))
+      // Spill small moss clusters over the bevels at the damp joints.
+      if([1,2,4,10].includes(i)){
+        for(let j=0;j<4;j++){
+          const [x,y]=xy(.615-j*.019,a+.08+.039*Math.sin(j*4))
+          moss(x,radius+y,.113,.052-j*.009)
+        }
+      }
       cut(points,.219+.009*(i%3),[0,radius,0],limestone[i%4])
     }
     for(const s of [-1,1]){
@@ -157,6 +183,10 @@ export function keeperRing(){
     }
     for(const a of [1.73,1.84,1.95,2.22,2.32,2.41,2.89]){
       moss(.635*Math.cos(a),radius+.635*Math.sin(a),.091,.098)
+    }
+    // Broken stair corners at the water line.
+    for(const [x,z,angle] of [[-.398,.49,.38],[.438,.426,-.5],[.245,.65,.29]]){
+      box(k,[.148,.083,.092],[x,-.043, z],limestone[1],[.12,angle,.19])
     }
     // The twin wave cuts are shallow inlays on both surviving side pieces.
     function wave(length,y,z){

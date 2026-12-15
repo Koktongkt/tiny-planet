@@ -17,3 +17,11 @@ Approach the landward end of the timber landing. Choose **Row boat**, then steer
 ## Review
 
 Use `?enter&out&t=day&view=zone&z=lake-landing`, then change z to lake-boat, lake-gravel, lake-stone, lake-relics, lake-outlet and lake-terraces. Check the gateway again at dusk and at night. Use `node --test tests/unit/lake-ride.test.mjs`, the world unit tests and the footprint audit after layout changes. Reconcile shared files against main before integration, especially App.jsx and world.js.
+
+## Dock and Keeper ring, phases 2 and 3
+
+Use Sit on at the landward end to face the water from the two-plank seat. Stand up or move to return to the bank. The angler keeps the outer deck. The nearby fishing ripple uses the existing rod and catch interaction on the bank, separate from sitting. It retains the fish-lake-2 respawn key. The tackle chest and creel are scenery.
+
+Boarding places the rider at the berth. The skiff pushes off for 0.65 seconds as the oars unfold, then takes steering input. Strokes ease in and out. Return to dock remains immediate.
+
+Row within 1.9 units of the ring to trigger the Keeper chime. Three amber pulses follow the submerged causeway. Leave and reapproach after nine seconds to repeat. No quest or inventory state is added. The museum concept is pending review.
