@@ -103,7 +103,7 @@ export function buildShoreKit({ fine = true } = {}) {
     }
     // ink waterline — everywhere the water meets land, the rocky reach under Keeper's Peak included
     for (const s of stretches(run, p => clear(p.n))) inks.push(band(s.map(p => step(p, 0.012).multiplyScalar(R + water(p) + 0.004)), s.map(p => step(p, -0.006).multiplyScalar(R + water(p) + 0.004)), run.kind === 'river'))
-    if (run.kind === 'river' || run.kind === 'pool') continue
+    if (run.kind === 'river' || run.kind === 'pool' || run.kind === 'lake') continue
     // foam beads: one every ~0.09 along the waterline, seeded sizes, flattened
     let acc = 0, k = 0
     for (let i = 0; i < run.pts.length; i++) {

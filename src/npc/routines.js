@@ -1,3 +1,4 @@
+import {fieldPlan} from '../world/lakeField.js'
 import {yuiPlan} from './yuiFamily.js'
 import {teaVisitDays} from './teaHost.js'
 import {teaGuestSeat,teaService,teaTable} from '../world/teaHouse.js'
@@ -264,7 +265,7 @@ export function buildNewWalkers({ chibiCook = false, pilotDock = false } = {}) {
   }
   const sch = by('ruins')[0], rs = RW.stand
   const meetIshi = A(CHAT_A, CHAT_B, 'look', {stage:'visiting',host:'grandpa',dur:75})
-  W.push({ cfg: sch, key: sch.name, ...teaVisitDays.scholar, mode: 'anchor', teaVisit:!OLD_WORLD, marketVisit: [...(OLD_WORLD ? [] : [teaBreak]),meetIshi, browse(SLOTS.fuku,.42,.76,'grandma',22), meetIshi, browse(SLOTS.daikichi,-.59,1.12,'cook',22)], plan: { morning: A(rs, Zc.ruins, 'stretch'), day: A(RW.day, Zc.ruins, 'look'), evening: A(rs, Zc.ruins, 'look'), night: A(rs, Zc.ruins, 'look') } })
+  W.push({ cfg: sch, key: sch.name, ...teaVisitDays.scholar, mode: 'anchor', teaVisit:!OLD_WORLD, marketVisit: [...(OLD_WORLD ? [] : [teaBreak]),meetIshi, browse(SLOTS.fuku,.42,.76,'grandma',22), meetIshi, browse(SLOTS.daikichi,-.59,1.12,'cook',22)], plan: !OLD_WORLD ? fieldPlan() : { morning: A(rs, Zc.ruins, 'stretch'), day: A(RW.day, Zc.ruins, 'look'), evening: A(rs, Zc.ruins, 'look'), night: A(rs, Zc.ruins, 'look') } })
   const mg=by('mills')[0]
   const family=!OLD_WORLD && chibiCook && [{key:'genji',cfg:{...fa,name:'genji',zone:'mills'}},{cfg:mg,key:mg.name}]
   if(family){

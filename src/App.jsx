@@ -1,3 +1,5 @@
+import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
+import {fragmentBlocks} from './world/lakeField.js'
 import {peak,outsideGrove} from './world/peakLayout.js'
 import {teaGuestSeat,teaTable,teaSeats,teaWait} from './world/teaHouse.js'
 import {TEA,TEA_SIP_DUR,guestStool,guestGone} from './world/teaSeats.js'
@@ -16,6 +18,7 @@ import { lightAnchor, outdoorSun, sunState } from './world/outdoorLight.js'
 import { OutdoorScenery } from './world/OutdoorScenery.jsx'
 import { reactionLength } from './characters/villagers/natsuActs.js'
 import {leaveMarketSeat, MARKET_SEAT_TOP, MARKET_SEATED_ROOT, MARKET_SEATED_FORWARD} from './world/marketSeat.js'
+import {museumPoint,museumLift,outsideMuseum,museumBlocks} from './world/museumSite.js'
 import * as THREE from 'three'
 import { ACT, tickAct, actLocked } from './act.js'
 import React, { useMemo, useRef, useEffect, useState, lazy, Suspense } from 'react'
@@ -257,7 +260,7 @@ const RiverStonesLazy = lazy(() => import('./riverProps.jsx').then(m => ({ defau
 let KF = null, kfLoading = false
 const nearKeeper = (n) => !OLD_WORLD && KEEPER_SUMMIT.dot(n) > .76
 function loadKeeperFloor() { if (KF || kfLoading || OLD_WORLD) return; kfLoading = true; import('./world/keeperFloor.js').then(m => { m.keeperGrid(); addBlockers('keeperCourt', m.keeperColliders()); KF = m }) }
-const floorLift = (n) => bridgeLift(n) + ropeLift(n) + (KF ? KF.keeperLift(n) : 0)
+const floorLift = (n) => museumLift(n) + bridgeLift(n) + ropeLift(n) + (KF ? KF.keeperLift(n) : 0)
 
 const DM = { plank: paint(toon('#b07a4f'), 0.18, true, 12), rail: toon('#8a5a3c'), cloth: ['#ffffff', '#f59ab0', '#8fc3e8', '#ffd36e'].map(c => toon(c, { side: THREE.DoubleSide })), rope: toon('#e8dcc0'), red: toon('#d9534f'), soil: paint(toon('#8a6248'), 0.2, true, 14), cabbage: toon('#8fcf6a'), carrot: toon('#ef8a3c'), fence: toon('#f3e6cc'), stone: paint(toon('#c9c0b2'), 0.15, true, 15), moss: toon('#7fae5f'), cat: toon('#f2a65a'), catW: toon('#fff4e6'), dark: toon('#3a2e2a'), sign: toon('#ffd36e'), curtains: ['#f59ab0', '#8fc3e8', '#fff1c9', '#b8e0a8'].map(c => toon(c)), smoke: toon('#f4f1ee', { transparent: true, opacity: 0.85 }), wing: ['#ffd36e', '#ffffff', '#f59ab0', '#a8d8ff'].map(c => toon(c, { side: THREE.DoubleSide })) }
 
@@ -434,7 +437,7 @@ const WILD = TREES_OLD ? null : (() => {
     const moved = besideKeeperTrail(tree.n, .6)
     if (moved !== tree.n && !busy(moved) && !underWater(moved)) tree.n.copy(moved)
   }
-  const farmTrees = wild.filter(tree => outsideFarm(tree) && outsideKeeperRocks(tree.n))
+  const farmTrees = wild.filter(tree => outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n))
   for (const tree of farmTrees) {
     if (!villageBridgeBlend(tree.n) || distToCurve(tree.n, pathDir, 600) * R > .68) continue
     const bridge = BRIDGES[0]
@@ -458,7 +461,20 @@ const WILD = TREES_OLD ? null : (() => {
   for (let i = farmTrees.length - 1; i >= 0; i--) if (inMeadowHeart(farmTrees[i].n)) farmTrees.splice(i, 1) // after placement: nothing else moves
   const kept = new Set(farmTrees)
   const byId = Object.fromEntries(Object.entries(trees.byId).map(([id, group]) => [id, group.filter(t => kept.has(t))]))
-  return { wild: farmTrees, byId, fernAnchors: trees.wild.filter(tree => outsideFarm(tree) && outsideKeeperRocks(tree.n) && !inMeadowHeart(tree.n)),
+  // Add the lake groups after seeded placement. They share the wild tree trunk blockers.
+  if (!OLD_WORLD) {
+    const shore = [[1.34,.398,.66],[1.49,.379,.51],[1.65,.44,.83],[2.3,.39,.69],[2.48,.414,.8],[2.68,.366,.67],[2.88,.395,.89],[3.12,.38,.81],[3.28,.39,.55],[3.98,.349,.57],[4.15,.368,.7],[5.09,.375,.49],[5.25,.35,.68]]
+    const saplings = shore.map(([b,d,s]) => ({ n: around(Zc.lake,d,b), s }))
+    saplings.push({n:museumPoint(-2.64,-.33),s:.51})
+    for (const {n,s} of saplings) {
+      if (fragmentBlocks.some(b=>b.n.angleTo(n)<b.r+.33/R) || !outsideMuseum(n) || underWater(n) || onBridge(n) || distToCurve(n,pathDir,600)*R < .43 ||
+          spots.some(p=>p.n.angleTo(n)*R<.52) || farmTrees.some(t=>t.n.angleTo(n)*R<.54)) continue
+      const tree = { id:'treePuffy', n, s, spin:s*31 }
+      farmTrees.push(tree)
+      byId.treePuffy.push(tree)
+    }
+  }
+  return { wild: farmTrees, byId, fernAnchors: trees.wild.filter(tree => outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n) && !inMeadowHeart(tree.n)),
     // the meadow grass: room round the island groves' trunks (gathering spots stay tucked in the tall grass; KT: clearings looked too bare)
     meadowOpen: OLD_WORLD ? null : [...farmTrees.filter(t => inMeadowField(t.n, 0.06)).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K * R + 0.12, mown: 0.4 }))] }
 })()
@@ -478,6 +494,8 @@ export async function loadPeak(){
 if (!OLD_WORLD) addBlockers('meadow', [{ n: MILL_BENCH.n, fwd: MILL_BENCH.fwd, ...MILL_BENCH_BOX, what: 'millBench', usable:true }, { n: KITE_STAKE, r: 0.07 / R, what: 'kiteStake' }, ...MILL_YARD_BLOCKERS]) // the mill bench (she sits on it: World.jsx seats) and the kite's stake
 addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K, what: t.id })))
 addBlockers('zone', ZONE_COLLIDERS.filter(c => OLD_WORLD || !MILL_FIELD.includes(c.n)).map(c => ({ ...c, usable: c.n === Zc.lake || c.n === Zc.harbour /* the dock and the quays stand over them */, what: c.n === Zc.lake ? 'lake' : c.n === Zc.harbour ? 'harbour' : c.n === Zc.cliff ? 'cliff' : c.n === Zc.giant ? 'giantTree' : c.n === millSite ? 'mill' : HARBOUR_HOUSES.includes(c.n) ? 'harbourHouse' : MILL_FIELD.includes(c.n) ? 'millField' : CAMPHORS.some(k => k.n === c.n) ? 'camphor' : 'ruinColumn' })))
+if (!OLD_WORLD) addBlockers('lakeFragment',fragmentBlocks)
+if (!OLD_WORLD) addBlockers('museum', museumBlocks.map(c => ({ ...c, what:'museum' })))
 addBlockers('marketScenery', MARKET_SCENERY_COLLIDERS)
 if (!OLD_WORLD) addBlockers('marketStall', [...slotColliders(), { n: COOK.stove, r: .12/R, what: 'cookStove' }])
 if (NEWCHAR) addBlockers('bakeryTable', BAKERY_TABLES.flatMap(t => [-1, 0, 1].map(k => ({ n: t.n.clone().addScaledVector(t.side, k * TABLE_HW * 0.55 / R).normalize(), r: TABLE_R })))) // three circles along each table: the ends too
@@ -721,14 +739,20 @@ function Walker({ w, i }) {
     if (L.reaction && (!nearby || talking || greetHold || t - L.reaction.at >= reactionLength[L.reaction.kind] || brother.st.move > .3)) L.reaction = null
     st.sisterAct = L.reaction?.kind
     if (L.reaction) st.sisterTime = t - L.reaction.at
+    const invited = !OLD_WORLD && lakeStops[npc.key] && lakeGuest(G.s.day,per,T.rain>.08 || /rain|drizzle|storm/.test(WEATHER.kind))===npc.key
+    st.lakeActivity=null
     if (w.mode === 'path' && L.brk) { // Mr. Tanabe's break: off his round to the square's second bench, sit a while, then back to where he left it
+      if(L.brk.lake && !invited && L.brk.ph!=='back'){
+        L.brk.ph='back'
+        L.route=null
+      }
       const B_ = L.brk; let goal = B_.seat; goalN = B_.ph === 'back' ? null : B_.seat
       if (B_.ph !== 'stop') { if (!L.route) L.route = routeVillager(L.cur, B_.ph === 'back' ? B_.from : B_.seat); while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift(); goal = L.route[0] }
       const d = L.cur.angleTo(goal) * R
       if (B_.ph !== 'stop' && (talking || greetHold)) mv = 0 // stopped on the way (a chat, a bow): wait where he is
       else if (B_.ph !== 'stop' && d > 0.012) { const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, 0.3 * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)); mv = d > 0.12 ? 1 : 0.5 }
       else if (B_.ph === 'go') { B_.ph = 'stop'; L.cur.copy(B_.seat); L.route = null }
-      else if (B_.ph === 'stop') { mv = 0; act = B_.visit ? 'look' : 'sit'; bench = B_.visit ? null : SLOTS.bench2.n; npc.visitHost=B_.visit?.host; if (!talking) B_.left -= dt; L.face.copy(B_.visit?.at ?? BENCH2_FRONT).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)); if (B_.left <= 0) { B_.ph = 'back'; L.route = null } }
+      else if (B_.ph === 'stop') { mv = 0; if(B_.lake && !talking && !greetHold)st.lakeActivity=B_.visit.stage; act = B_.visit ? 'look' : 'sit'; bench = B_.visit ? null : SLOTS.bench2.n; npc.visitHost=B_.visit?.host; if (!talking) B_.left -= dt; L.face.copy(B_.visit?.at ?? BENCH2_FRONT).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)); if (B_.left <= 0) { B_.ph = 'back'; L.route = null } }
       else L.brk = null // back on his round: the path step takes over next frame
       if (talking) mv = 0
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.rate = 1
@@ -740,6 +764,15 @@ function Walker({ w, i }) {
       if (st.pilot) L.pilotRate = st.pilot.speed * .01 / Math.max(.00001, n2.distanceTo(n)*R*Math.abs(w.sp))
       fwd = n2.sub(n).normalize(); n.addScaledVector(_wx.crossVectors(n, fwd), w.off / R).normalize()
       mv = spd > 0 ? Math.min(1, 0.55 + 0.45 * spd) : 0; st.rate = spd
+      // Like the postman, freeze the loop clock and walk back to the exact departure point.
+      if(invited && ready && !talking && !greetHold && !inPause && L.lakeDay!==G.s.day){
+        const visit=lakeStops[npc.key]
+        if(n.angleTo(visit.n)*R<approachRange[npc.key]){
+          L.lakeDay=G.s.day
+          L.brk={ph:'go',lake:true,visit,seat:visit.n,left:visit.dur,from:n.clone()}
+          L.cur=n.clone();L.curF.copy(fwd);L.route=null
+        }
+      }
       // the postman now and then (every few laps, mornings and days, not in the rain) takes a short break on the square's
       // second bench when his round passes near it; the round's clock waits for him
       if (BREAK_SEAT && chibiPostman(w) && !talking && ready) { L.brkCD = (L.brkCD ?? (TANABE_BREAK ? 1 : 140 + i * 9)) - dt
@@ -753,7 +786,7 @@ function Walker({ w, i }) {
       const lead = NPCS.find(o => o.key === w.follow)
       if (!L.fol) { L.fol = true; L.cur = (npc.n || w.n).clone().normalize(); L.curF.copy(w.tan); L.route = null; L.rTo = null }
       const going = !!lead?.trip && !!lead.n, home = _tw.copy(w.n).addScaledVector(w.tan, Math.sin(L.pc + i) * w.range / R).normalize()
-      const browseSpot = going && brother && lead.st.move < .2 && SISTER_STOPS[lead.visitHost]
+      const browseSpot = going && brother && lead.st.move < .2 && (lead.stage==='fossilVisit' && lead.n.angleTo(lakeStops.toddler.n)*R<.05 ? sisterSpot : SISTER_STOPS[lead.visitHost])
       const target = browseSpot || (going ? lead.n : home)
       if (browseSpot !== L.lastBrowseSpot || !L.rTo || L.rTo.angleTo(target) * R > 0.25) { L.lastBrowseSpot = browseSpot; L.rTo = target.clone(); L.route = routeVillager(L.cur, L.rTo) }
       while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift()
@@ -825,6 +858,15 @@ function Walker({ w, i }) {
        } else if(w.mill){
         pl=w.mill.stop(w.mill,st,L.cur,per,G.s.day,dt,talking||greetHold,/rain|drizzle|storm/.test(WEATHER.kind),P.marketSeat?.bench===MILL_BENCH.n,NPCS)
       } else if (Array.isArray(pe)) { const tot = pe.reduce((s, x) => s + (x.dur || 20), 0); let u = (t + i * 5.3) % tot; for (const x of pe) { u -= (x.dur || 20); if (u < 0) { pl = x; break } } }
+      if(npc.key==='toddler' || npc.key==='grandpa'){
+        const stop=fieldTrip(L,npc.key,G.s.day,invited && !visiting && ready && !pl.teaSeat && !pl.bench,
+          talking || greetHold,dt)
+        if(stop){
+          pl=stop
+          if(npc.key==='toddler')npc.trip=true
+          if(L.lakeStay>0 && !talking && !greetHold)st.lakeActivity=stop.stage
+        }
+      }
       if(w.farm)npc.farmStop=pl
       const child=npc.key==='farm wife' && NPCS.find(p=>p.w.familyChild && p.ready && p.childStop?.escort && p.childStop.parent===npc)
       const waitForChild=child && npc.n && child.n && npc.n.distanceToSquared(child.n)>(.55/R)**2
@@ -844,6 +886,7 @@ function Walker({ w, i }) {
       if (COOK_STOP && chibiCook(w)) pl = [pe].flat().find(x => x.stage === COOK_STOP) || pl // debug: ?cookStop=cook|tout|stroll holds that stop
       if (!L.cur) { L.cur = (visiting && w.homeRow ? w.homeRow : pl.n).clone().normalize(); L.curF.copy(pl.at).sub(L.cur) }
       if (L.cur.angleTo(pl.n)*R<.055) npc.visitHost=pl.host
+      if(w.key==='scholar')st.study = pl.study
       npc.stage = pl.stage || pl.act
       goalN = pl.n
       let goal = pl.n
@@ -922,6 +965,14 @@ function Walker({ w, i }) {
     let socialBusy=false
     npc.availableForChat=ready && !OLD_WORLD && !talking && !greetHold && !(L.greetT>0) &&
       travelled<.0001 && n.dot(SQ)>Math.cos(4/R) && ['look','chat','sell','tout','greet'].includes(act)
+    if(!talking && !greetHold && act==='look' && (npc.stage==='compareCarving'||npc.stage==='inscription') && t%24<8){
+      const partner=NPCS.find(o=>o.stage===(npc.stage==='compareCarving'?'inscription':'compareCarving'))
+      if(partner?.ready && partner.n && partner.st.move<.12 && !partner.w.talking && n.angleTo(partner.n)*R<.9){
+        socialBusy=true
+        fwd.copy(partner.n).projectOnPlane(n).normalize()
+        if(Math.floor(t/2)%2===Number(npc.key==='grandpa'))act='chat'
+      }
+    }
     if(npc.availableForChat && t%22<9){
       const partner=marketPartner(npc,NPCS,(.62/R)**2)
       if(partner){
@@ -1163,6 +1214,10 @@ function stepPlayer(dt) {
   if (f || turn) P.target = null
   if (turn) P.fwd.applyAxisAngle(P.n, turn * Math.min(1, dt * 10)) // ease toward the wanted way (camera-relative)
   if (KM) P.fwd.lerp(_cx.copy(KM.face).projectOnPlane(P.n).normalize(), Math.min(1, dt * 6)).normalize()
+  if (P.rowing) {
+    if (!gameBlocksKeys() && !actLocked()) P.rowing.step(dt, mi.mag ? _dir : null)
+    return
+  }
   if (P.target) {
     const tg = P.target.clone().addScaledVector(P.n, -P.n.dot(P.target))
     if (P.n.angleTo(P.target) < 0.015 || tg.lengthSq() < 1e-8) P.target = null
@@ -1228,10 +1283,10 @@ function Traveller() {
     if (HOME.inside) { HOME.stepInside(dt, KEYS, P, ref.current); faceInside(dt, ref.current) } // inside her house
     else if (HOME.alt) HOME.alt(dt, KEYS, P, ref.current) // Stage C museum interior (lazy) moves her
     else { stepPlayer(dt)
-    faceStep(dt); if(P.moveTrolley) P.face.copy(P.fwd)
+    faceStep(dt); if(P.moveTrolley || P.rowing) P.face.copy(P.fwd)
     const side = _wx.crossVectors(P.n, P.face)
     ref.current.quaternion.setFromRotationMatrix(_wm.makeBasis(side, P.n, P.face))
-    const rootHeight = P.marketSeat ? MARKET_SEATED_ROOT + (P.marketSeat.n===peak.site?.lookoutSeat.n ? peak.site.lookoutSeat.top-MARKET_SEAT_TOP : 0) : .005 + P.h
+    const rootHeight = P.marketSeat ? MARKET_SEATED_ROOT + ((P.marketSeat.top ?? MARKET_SEAT_TOP)-MARKET_SEAT_TOP) : .005 + P.h
     ref.current.position.copy(P.n).multiplyScalar(R + height(P.n) + rootHeight)
     if (P.marketSeat) ref.current.position.addScaledVector(P.fwd, MARKET_SEATED_FORWARD)
     }
@@ -1244,11 +1299,12 @@ function Traveller() {
     const ride = window.__scRide
     if (ride?.riding) PST.seatSurface = ride.seatTop - ride.seat
     PST.air = HOME.inside || HOME.alt ? 0 : Math.max(0, P.h - floorLift(P.n)) // lets her contact shadow stay on the ground mid-jump
-    PST.cartGrips=P.moveTrolley ? P.cartGrips : null
     PST.furniture = HOME.inside ? HOME.pose : null
+    if(P.rowing){ PST.air=0; PST.seatSurface=.045 }
+    PST.cartGrips=P.rowing?.grips ?? (P.moveTrolley ? P.cartGrips : null)
     tickAct(PST)
     if (P.moveTrolley && !HOME.inside && !HOME.alt) { PST.act='pushCart'; PST.ownAct=true; PST.actW=1 }
-    if (P.marketSeat && !HOME.inside && !HOME.alt) { PST.act='sit'; PST.ownAct=true; PST.actW=1 }
+    if ((P.marketSeat || P.rowing) && !HOME.inside && !HOME.alt) { PST.act='sit'; PST.ownAct=true; PST.actW=1 }
     // at the tea house: a cup poured by Shizuka, drunk sitting (art/chibi/acts.js 'sit' with st.teaSip)
     // game time (dt), not the wall clock, so a slow frame never skips the sip
     if (TEA.sip) TEA.sip.t += dt
@@ -1327,6 +1383,26 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'peak-step-study': { cam: dir(.8924,-.03327), ch:3.05, look:dir(1.225,.144), lh:.17 },
     'peak-step-walk': { cam: dir(.95392,.11227), ch:1.85, look:dir(1.208,.1271), lh:.25 },
     peak: { cam: dir(1.09636,.13769), ch: 2.59, look: dir(1.36204,-.02963), lh: .245 }, // the court from the waterfall
+    'lake-terraces': {cam:around(BRIDGES[0].c,.185,.70),ch:1.68,look:BRIDGES[0].c,lh:.12},
+    'lake-stone': {cam:rg('ruins').clone().lerp(rg('lake'),1.43).normalize(),ch:1.69,look:rg('ruins'),lh:.95},
+    'lake-outlet': {cam:around(BRIDGES[1].c,.21,2.73),ch:1.25,look:BRIDGES[1].c,lh:.14},
+    'lake-landing': {cam:around(rg('lake'),.52,-.69),ch:3.85,look:rg('lake'),lh:.42},
+    'lake-boat': {cam:around(rg('lake'),.46,-.44),ch:1.8,look:around(rg('lake'),.19,-.22),lh:.5},
+    'lake-gravel': {cam:around(rg('lake'),.324,-.52),ch:1.36,look:around(rg('lake'),.247,-.35),lh:.36},
+    'lake-relics': {cam:around(rg('lake'),.14,-.55),ch:1.6,look:rg('ruins'),lh:.74},
+    'lake-hall': !OLD_WORLD && {cam:museumPoint(.18,2.04),ch:1.67,look:museumPoint(0,-.17),lh:.452},
+    'lake-side': !OLD_WORLD && {cam:museumPoint(-1.32,1.95),ch:1.32,look:museumPoint(0,-.23),lh:.51},
+    'lake-fragment': {cam:around(rg('lake'),.47,3.31),ch:1.69,look:fragmentBlocks[1].n,lh:.14},
+    'lake-survey': !OLD_WORLD && {cam:museumPoint(1.15,1.09),ch:1.43,look:museumPoint(2.05,-.39),lh:.5},
+    'lake-dig': !OLD_WORLD && {cam:museumPoint(2,.64),ch:1.63,look:museumPoint(2,-.508),lh:.43},
+    'lake-field': !OLD_WORLD && {cam:museumPoint(.84,3.07),ch:2.49,look:museumPoint(.84,-.31),lh:.49},
+    'lake-rear': !OLD_WORLD && {cam:museumPoint(.53,-3.34),ch:1.49,look:museumPoint(0,-.91),lh:.283},
+    'lake-yard': !OLD_WORLD && {cam:museumPoint(2.38,-2.66),ch:2.47,look:museumPoint(.04,-.56),lh:.33},
+    'lake-whole': {cam:around(rg('lake'),.515,-.82),ch:8.5,look:rg('lake').lerp(rg('museum'),.105).normalize(),lh:.22},
+    'lake-canopy': {cam:around(rg('lake'),.075,2.17),ch:13.45,look:rg('lake').lerp(rg('museum'),.083).normalize(),lh:.12},
+    'lake-approach': {cam:around(rg('lake'),.711,.32),ch:4.85,look:rg('lake').lerp(rg('museum'),.41).normalize(),lh:.48},
+    'lake-grove': {cam:around(rg('lake'),.64,1.54),ch:6.38,look:rg('lake').lerp(rg('museum'),.10).normalize(),lh:.3},
+    'lake-wing': !OLD_WORLD && {cam:museumPoint(-2.68,.89),ch:1.42,look:museumPoint(-.22,-.525),lh:.393},
     'lake-museum': { cam: around(rg('lake'), 0.2, 3.6), ch: 2.4, look: rg('museum'), lh: 0.3 }, // across the lake to the museum shore
   } }
 const ZVIEWS = {

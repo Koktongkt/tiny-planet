@@ -79,33 +79,33 @@ function pathStones(floorY){
 }
 // Motes of light drifting up round the shrine: faint by day, brighter from dusk.
 const MOTES=36
-export function KeeperMotes({floorY}){
+export function KeeperMotes({floorY,overWater=false}){
   const {geo,mat}=useMemo(()=>{
     const rng=mulberry32(9001),pos=[],seed=[]
     for(let i=0;i<MOTES;i++){
       const a=rng()*Math.PI*2,r=.15+.65*Math.sqrt(rng()),x=Math.cos(a)*r,z=-.1+Math.sin(a)*r*.9
-      pos.push(x,floorY(x,z)+.02,z);seed.push(rng())
+      pos.push(x,floorY(x,z)+(overWater ? .06:.02),z);seed.push(rng())
     }
     const geo=new THREE.BufferGeometry()
     geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('seed',new THREE.Float32BufferAttribute(seed,1))
     const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-      uniforms:{uTime:{value:0},uGlow:{value:.4}},
-      vertexShader:`attribute float seed; uniform float uTime; varying float vA;
+      uniforms:{uTime:{value:0},uGlow:{value:.4},uRise:{value:overWater ? 1.26:.75}},
+      vertexShader:`attribute float seed; uniform float uTime,uRise; varying float vA;
         void main(){ float t=fract(uTime*(.05+.04*seed)+seed); vec3 p=position;
-          p.y+=t*.75; p.x+=.05*sin(uTime*.7+seed*40.); p.z+=.05*cos(uTime*.6+seed*23.);
+          p.y+=t*uRise; p.x+=.05*sin(uTime*.7+seed*40.); p.z+=.05*cos(uTime*.6+seed*23.);
           vA=smoothstep(0.,.2,t)*(1.-smoothstep(.65,1.,t))*(.6+.4*sin(uTime*2.+seed*60.));
           vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=(7.+5.*seed)*(4./-mv.z); }`,
       fragmentShader:`uniform float uGlow; varying float vA;
         void main(){ float d=length(gl_PointCoord-.5); float a=smoothstep(.5,.0,d); gl_FragColor=vec4(vec3(1.,.93,.72)*a*vA*uGlow,1.); }`})
     return {geo,mat}
-  },[floorY])
-  useFrame((_,dt)=>{mat.uniforms.uTime.value+=dt;mat.uniforms.uGlow.value=.35+.65*(1-PU.uDay.value)})
+  },[floorY,overWater])
+  useFrame((_,dt)=>{mat.uniforms.uTime.value+=dt;mat.uniforms.uGlow.value=(overWater ? .55:.35)+.65*(1-PU.uDay.value)})
   return <points geometry={geo} material={mat} frustumCulled={false}/>
 }
 // Low ground mist (draft): soft puffs hugging the court's rim and spilling a little over its edge.
 // Faint by day, thickest at dawn and dusk, a cool haze by night. Puffs drift slowly round the rim and breathe.
 const MIST=46
-export function KeeperMist({floorY}){
+export function KeeperMist({floorY,overWater=false}){
   const {geo,mat}=useMemo(()=>{
     const rng=mulberry32(4207),pos=[],seed=[],size=[]
     for(let i=0;i<MIST;i++){
@@ -113,7 +113,8 @@ export function KeeperMist({floorY}){
       // the court is roughly an ellipse ±1 across, ±.85 deep; keep clear of the shrine's face and the gate's mouth
       const r=spill?1.08+.22*rng():.72+.28*rng(), x=Math.cos(a)*r, z=Math.sin(a)*r*.88
       const rx=Math.cos(a)*Math.min(r,.95), rz=Math.sin(a)*Math.min(r,.95)*.88
-      const y=floorY(rx,rz)+(spill?-.06-.22*rng():.03+.05*rng())
+      // The outer wisps spill off dry ledges, but skim the curved surface at the lake.
+      const y=overWater ? floorY(x,z)+.035+.055*rng() : floorY(rx,rz)+(spill?-.06-.22*rng():.03+.05*rng())
       pos.push(x,y,z);seed.push(rng());size.push(spill?.55+.35*rng():.32+.3*rng())
     }
     const geo=new THREE.BufferGeometry()
@@ -134,11 +135,11 @@ export function KeeperMist({floorY}){
           float a=smoothstep(.5,.05,d+.18*(w-.5))*uAmt*vA*.34;
           if(a<.004) discard; gl_FragColor=vec4(uCol,a); }`})
     return {geo,mat}
-  },[floorY])
+  },[floorY,overWater])
   const day=new THREE.Color('#f2f4f1'),dusk=new THREE.Color('#f6dfcf'),night=new THREE.Color('#9fb2c6')
   useFrame((st,dt)=>{const u=mat.uniforms;u.uTime.value+=dt
     u.uScale.value=st.size.height*st.camera.projectionMatrix.elements[5]*.5
-    u.uAmt.value=.35+.75*T.dusk+.25*T.night
+    u.uAmt.value=(overWater ? .46:.35)+.75*T.dusk+.25*T.night
     u.uCol.value.copy(day).lerp(night,T.night*.8).lerp(dusk,T.dusk*.7)})
   return <points geometry={geo} material={mat} frustumCulled={false} renderOrder={3}/>
 }

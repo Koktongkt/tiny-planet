@@ -26,7 +26,7 @@ function pose(x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
 
 // Bake all four into one stone batch. Keep the summit's shared
 // limestone and wave carving untouched.
-export function lookoutRuins(summit, disc) {
+export function lookoutRuins(summit, disc, pieces = remnants) {
   const parts = [],
     outlines = [[], []],
     rng = mulberry32(1219)
@@ -79,12 +79,12 @@ export function lookoutRuins(summit, disc) {
       )
     }
   }
-  for (const { kind, d, s, scale, angle, n } of remnants) {
+  for (const { kind, d, s, scale, angle, n, axis, level: radius } of pieces) {
     site = s > 0 ? 1 : 0
-    const x = track(d + 0.01, s)
+    const x = (axis ? axis.clone() : track(d + 0.01, s))
       .projectOnPlane(n)
       .normalize()
-    const level = s > 0 ? summit(n) : R + height(n)
+    const level = radius ?? (s > 0 ? summit(n) : R + height(n))
     const root = new T.Matrix4()
       .makeBasis(x, n, x.clone().cross(n))
       .setPosition(n.clone().multiplyScalar(level - 0.024))

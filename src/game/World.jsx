@@ -7,6 +7,7 @@ import { benchSeat, bench2Seat, BENCH, BENCH2 } from '../npc/routines.js'
 import { OLD_WORLD } from '../world/flag.js'
 import { SLOTS } from '../world/square.js'
 import { advanceBucket, millBucket, wellBucket, pullBucket, BUCKET_TRAVEL } from '../world/wellBucket.js'
+import {dockSeat} from '../world/lakeRide.js'
 import { takeMarketSeat, leaveMarketSeat } from '../world/marketSeat.js'
 import { MILL_WELL, MILL_BENCH } from '../world/meadowLayout.js'
 import { NEAR } from './near.js'
@@ -254,7 +255,7 @@ const wells=[{n:SLOTS.well.n,bucket:wellBucket,id:'well'},{n:MILL_WELL.n,bucket:
 const lookoutSeat=peak.site?.lookoutSeat
 const marketSeats = [
   { n: benchSeat(0), bench: BENCH.n, fwd: BENCH.fwd }, { n: bench2Seat(.17), bench: BENCH2.n, fwd: BENCH2.fwd }, ...(OLD_WORLD ? [] : [hutSeats[2], ...teaSeats.map((s, k) => ({ ...s, stool: k })), { n: MILL_BENCH.n, bench: MILL_BENCH.n, fwd: MILL_BENCH.fwd, label: 'the mill bench' }]),
-  ...(lookoutSeat ? [lookoutSeat] : [])
+  ...(lookoutSeat ? [lookoutSeat] : []), ...(OLD_WORLD ? [] : [dockSeat])
 ].map(seat => ({ ...seat, pos: posOf(seat.stool != null ? seat.n : seat.approach ?? seat.n) })) // a tea stool's prompt sits on the stool itself
 const _host = new THREE.Vector3(), TEA_REACH = .42, TEA_FACING = .3
 export function GameWorld() {
@@ -357,7 +358,7 @@ export function GameWorld() {
     setPlayerStool(P.marketSeat ? teaSeats.findIndex(s => s.n.distanceToSquared(P.marketSeat.n) < 1e-12) : -1)
     // Shizuka, for the tea stools: which way she faces decides between sitting down and talking to her
     const host = NPCS.find(o => o.key === 'yukata lady'), hostCos = host?.obj?.visible ? facingCos(out => host.obj.getWorldPosition(out)) : null
-    if (!inside) for (const [i,seat] of marketSeats.entries()) {
+    if (!inside && !P.rowing) for (const [i,seat] of marketSeats.entries()) {
       const seated = P.marketSeat?.n === seat.n
       const tea = seat.stool != null, at = atPlanet(seat.pos, tea ? .16 : .27)
       // a tea stool: close by and turned toward it (not just anywhere round the parasol), and not taken by a guest

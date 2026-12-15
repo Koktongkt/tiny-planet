@@ -1,0 +1,133 @@
+import {rot} from '../time/clock.js'
+import {goldenHour} from './lookoutEvents.js'
+import {answerDay} from './lakeEvents.js'
+import {shoreFragments} from './lakeField.js'
+import {lookoutRuins} from './lookoutRuins.js'
+import {OUTLINE} from '../props/kit.js'
+import LakeLife from './LakeLife.jsx'
+import React,{useMemo,useRef,useEffect} from 'react'
+import * as THREE from 'three'
+import {useFrame} from '@react-three/fiber'
+import {R,LAKE_W,wind} from '../world.js'
+import {T,VIEW,toon} from '../common.jsx'
+import {G} from '../game/store.js'
+import {Frame} from '../zones.jsx'
+import {KeeperMist,KeeperMotes} from '../KeeperCourt.jsx'
+import {engravedDisc} from '../KeeperAssets.jsx'
+import {SHORE_RUNS} from './shore.js'
+import {bank,pier,skiff,paddle,keeperRing} from './lakeProps.js'
+import {echo,board,landing,forward,waterRadius,berth,ruins,lake} from './lakeRide.js'
+
+const floor=(x,z)=>.042-(x*x+z*z)/(2*waterRadius)
+const axis=new THREE.Vector3(),direction=new THREE.Vector3(),basis=new THREE.Matrix4()
+function Relics(){
+  const carved=useMemo(keeperRing,[])
+  const fragments=useMemo(()=>lookoutRuins(null,engravedDisc(),shoreFragments),[])
+  const limestone=useMemo(()=>toon('#ffffff',{vertexColors:true,side:THREE.DoubleSide}),[])
+  const reply=useRef()
+  const last=useRef(-100),inside=useRef(false)
+  const seal=useMemo(engravedDisc,[]), glow=useRef(), ripple=useRef()
+  useFrame(()=>{
+    const p=window.__player, near=p?.rowing&&p.n.dot(ruins)>Math.cos(1.9/R)
+    if(near && !inside.current && wind.time.value-last.current>9){
+      last.current=wind.time.value
+      window.__tpAudio?.fx?.('keeper_resonance')
+    }
+    inside.current=near
+    const phase=wind.time.value-last.current
+    const warmth=goldenHour(rot.a,T.rain||0)
+    limestone.emissive.setRGB(.055*warmth,.018*warmth,.003*warmth)
+    echo.value=phase
+    // Only the low west-bank column answers. Its light follows the last paving pulse.
+    const strength=answerDay(G.s.day) && phase>4 && phase<7 ? Math.sin((phase-4)*Math.PI/3) : 0
+    reply.current.visible=strength>.01
+    reply.current.material.opacity=strength*.46
+    const pulse=near&&phase<7?Math.sin(Math.PI*phase/7):0
+    glow.current.emissiveIntensity=T.dusk*.65+T.night*.43+(near ? .45 : 0)+pulse
+    ripple.current.visible=!!near
+    if(near){
+      const t=(phase*.32)%1
+      ripple.current.scale.setScalar(.35+t*.86)
+      ripple.current.material.opacity=.36*(1-t)
+    }
+  })
+  return <>
+    <Frame n={shoreFragments[1].n} fwd={lake}>
+      <mesh ref={reply} position={[0,.046,0]} rotation-x={-Math.PI/2}>
+        <ringGeometry args={[.24,.256,32]}/><meshBasicMaterial transparent depthWrite={false} color="#ffdc89" toneMapped={false}/>
+      </mesh>
+    </Frame>
+    <mesh geometry={fragments.body} material={limestone}/>
+    {fragments.ink.map(({geometry,position},i)=><mesh key={i} geometry={geometry} position={position} material={OUTLINE}/>)}
+    <Frame n={ruins} fwd={lake} rad={waterRadius}>
+      <primitive object={carved}/>
+      <mesh geometry={seal} position={[-.505,.192,.207]} scale={1.52}>
+        <meshStandardMaterial ref={glow} vertexColors emissive="#ffbd57" side={THREE.DoubleSide}/>
+      </mesh>
+      <KeeperMist overWater floorY={floor}/><KeeperMotes overWater floorY={floor}/>
+      <mesh ref={ripple} rotation={[-Math.PI/2,0,0]} position={[0,.009,0]}>
+        <ringGeometry args={[.99,1,64]}/><meshBasicMaterial transparent depthWrite={false} color="#ffe6a9"/>
+      </mesh>
+    </Frame>
+  </>
+}
+
+function Rowboat(){
+  const boat=useRef(),left=useRef(),right=useRef(),action=useRef()
+  const grips=useMemo(()=>({L:new THREE.Object3D(),R:new THREE.Object3D()}),[])
+  const hull=useMemo(skiff,[]),oars=useMemo(()=>[paddle(),paddle()],[])
+  useEffect(()=>{
+    const button=document.createElement('button')
+    action.current=button
+    button.style.cssText='position:fixed;bottom:calc(105px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#fff4d7;color:#573d27;border:2px solid #805d39;border-radius:24px;padding:11px 20px;font:bold 16px system-ui;z-index:45;touch-action:manipulation'
+    button.hidden=true
+    button.onpointerdown=e=>e.stopPropagation()
+    button.onclick=()=>{
+      const p=window.__player
+      if(button.hidden||!p)return
+      if(p.rowing)p.rowing.leave()
+      else if(p.n.angleTo(landing)*R<.68)board(p,true)
+    }
+    document.body.appendChild(button)
+    return ()=>{button.remove();window.__player?.rowing?.leave()}
+  },[])
+  useFrame(()=>{
+    const p=window.__player,button=action.current
+    if(!p||!button)return
+    if(p.rowing&&p.n.dot(lake)<Math.cos(.32)){
+      // A fast travel already moved her. Do not send her back to the landing.
+      p.rowing=null;p.h=0
+    }
+    const rowing=p.rowing
+    button.hidden=VIEW.mode!=='follow'||!!G.ui?.panel||!!G.ui?.lock||!!G.ui?.cook||!!G.ui?.fish||(!rowing&&(
+      p.n.dot(landing)<Math.cos(.68/R)||p.marketSeat||p.moveTrolley||window.__bike?.RIDE?.mounted||window.__kiteMove||window.__act?.kind))
+    const label=rowing?'Return to dock':'Row boat'
+    if(button.textContent!==label)button.textContent=label
+    const n=rowing?p.n:berth,t=wind.time.value
+    direction.copy(rowing?p.fwd:forward).projectOnPlane(n).normalize()
+    boat.current.position.copy(n).multiplyScalar(waterRadius+(rowing?0:.007*Math.sin(t*2)))
+    boat.current.quaternion.setFromRotationMatrix(basis.makeBasis(axis.crossVectors(n,direction),n,direction))
+    // Local X is mirrored on the port oar. Use the live handle transforms for both arms.
+    if(rowing)rowing.grips=grips
+    const power=rowing?.power??0
+    const stroke=rowing ? .51*power*Math.sin(rowing.phase) : 0
+    const swing=rowing ? stroke+1.62*(1-rowing.castOff) : 1.62
+    left.current.rotation.y=swing;right.current.rotation.y=-swing
+    const dip=rowing ? (.16*(1-power)+.21*power*Math.cos(rowing.phase)) : .32
+    left.current.rotation.z=-.34+dip;right.current.rotation.z=.34-dip
+  })
+  return <group ref={boat}>
+    <primitive object={hull}/>
+    <group ref={left} position={[.163,.182,.063]}><primitive object={grips.R} position={[-.102,0,0]}/><primitive object={oars[0]}/></group>
+    <group ref={right} position={[-.163,.182,.063]} scale={[-1,1,1]}><primitive object={grips.L} position={[-.102,0,0]}/><primitive object={oars[1]}/></group>
+  </group>
+}
+
+export default function Lakeside(){
+  const shore=useMemo(()=>bank(SHORE_RUNS),[]),dock=useMemo(pier,[])
+  return <>
+    <primitive object={shore}/>
+    <Frame n={landing} fwd={forward} rad={R+LAKE_W+.12}><primitive object={dock}/></Frame>
+    <Rowboat/><Relics/><LakeLife/>
+  </>
+}

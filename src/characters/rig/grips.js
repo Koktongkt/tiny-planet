@@ -1,4 +1,5 @@
-import { Vector3 } from 'three'
+import { compose } from '../../props/kit.js'
+import { Vector3, BoxGeometry, CylinderGeometry, Group } from 'three'
 import { spec } from '../../GhibliPerson.jsx'
 import { reachHand } from '../../art/chibi/cartGrip.js'
 import { harbourProp } from '../villagers/ChibiHarbour.jsx'
@@ -57,7 +58,22 @@ export function gripSetup(name, cfg, level) {
       },
     }
   }
-  const { item, at, angle = 0, hands } = tool
+  const { item: carried, at, angle = 0, hands } = tool
+  const sketch=name==='Ren'
+  const item=sketch ? new Group() : carried
+  let pad,pencil
+  if(sketch){
+    pad=compose(k=>{
+      k.add(new BoxGeometry(.147,.009,.103),[0,0,0],'#915437')
+      k.add(new BoxGeometry(.136,.005,.096),[0,.006,0],'#ffefc9')
+      for(let i=0;i<4;i++)k.add(new BoxGeometry(.046+i*.009,.001,.002),[-.014,.009,.025-i*.011],'#867865',{out:false})
+    })
+    pencil=compose(k=>k.add(new CylinderGeometry(.002,.003,.077,7),[0,.038,0],'#d28d30'))
+    pad.rotation.x=.35
+    pad.add(pencil)
+    pad.visible=false
+    item.add(carried,pad)
+  }
   item.position.fromArray(at)
   item.rotation.z = angle
   const grips = Object.entries(hands).map(([side, pos]) => ({
@@ -68,7 +84,22 @@ export function gripSetup(name, cfg, level) {
   return {
     item,
     pose(B, st) {
-      if (name === 'Ren') st.secondary?.basket(item,at[1])
+      const drawing=sketch && st.lakeActivity==='sketch' && st.act==='look' && st.move<.12
+      if(sketch){
+        st.secondary?.basket(item,at[1])
+        pad.visible=drawing
+        carried.visible=!drawing
+        if(drawing){
+          const t=st.t
+          pencil.position.set(.018+.016*Math.sin(t*6),.009,.011*Math.sin(t*3))
+          pencil.rotation.z=-.57
+          B.head.rotation.x+=.17*(.5+.5*Math.sin(t*1.22))
+        }
+      }
+      if(name==='Sota' && st.lakeActivity==='watchInsects' && st.act==='look'){
+        B.head.rotation.y+=Math.sin(st.t*2.13)*.26
+        B.head.rotation.x+=.07+.1*Math.cos(st.t*1.47)
+      }
       if (name === "Ume"  && level === 1) {
         const pitch = Math.asin((st.tipZ || 0) / .191)
         item.rotation.x = pitch
@@ -77,7 +108,8 @@ export function gripSetup(name, cfg, level) {
       for (const { side, point, target } of grips) {
         B['up' + side].rotation.set(-0.26, 0, side === 'L' ? -0.12 : 0.12)
         B['fo' + side].rotation.set(-1.12, 0, side === 'L' ? 0.46 : -0.46)
-        item.localToWorld(target.copy(point))
+        if(drawing && side==='R')pencil.localToWorld(target.set(0,.031,0))
+        else item.localToWorld(target.copy(point))
         for (let i = 0; i < 3; i++) reachHand(B, S, side, target)
       }
     },

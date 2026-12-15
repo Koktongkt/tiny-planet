@@ -1,9 +1,11 @@
+import { OLD_WORLD } from './flag.js'
+import {outsideMuseum} from './museumSite.js'
 import { outsideKeeperRocks } from './keeperLayout.js'
 // The house-style vegetation layer (lazy chunk, mounted in an idle slot after the first frame): every wild plant on the
 // planet, placed by vegLayer.js and drawn as clustered instances (close tier + ink outline hull, then cheaper tiers).
 import * as THREE from 'three'
 import React, { useMemo } from 'react'
-import { R, K, place, around, villageBridgeBlend, pathDir, streamDir, streamHalf } from '../world.js'
+import { R, K, ZONES, zv, waterAt, onBridge, distToCurve, place, around, villageBridgeBlend, pathDir, streamDir, streamHalf } from '../world.js'
 import { REGIONS, region } from './regions.js'
 import { Instanced } from '../common.jsx'
 import { plantGeo, plantMaterial, plantOutline } from '../art/vegetation/kit.js'
@@ -29,6 +31,10 @@ export default function VegLayer({ W }) {
   // Filter every placement source after generation so the seeded layout outside the gardens stays fixed.
   const sets = useMemo(() => buildVeg({
     seed: SEED, touch: W.TOUCH, dens: W.DENS, LAWN, K, R, place, around, busy: W.busy, clear: W.clear,
+    lakeBank: !OLD_WORLD && {
+      c: zv(ZONES.lake),
+      ok: n => !waterAt(n) && !onBridge(n) && distToCurve(n,pathDir,360)*R > .23,
+    },
     regions: REGIONS.map(g => { const z = region(g.id); return { id: g.id, c: new THREE.Vector3(z.x, z.y, z.z).normalize(), r: g.r } }),
     verge: { pick: (rng) => vergePick(rng, W.vergeOK), ok: W.vergeOK },
     trees: [...W.TREES, ...W.FIRS].map(t => t.n),
@@ -39,7 +45,8 @@ export default function VegLayer({ W }) {
       const blend = villageBridgeBlend(n)
       return !blend || Math.sin(n.x * 61 - n.y * 36) > blend * 1.55 - 1
     })
-    return { ...set, items: set.id === 'vegBush' || set.id === 'vegFlowerBush' ? thinWorldPlantings(spaced) : spaced }
+    const clear = set.id === 'vegBush' || set.id === 'vegFlowerBush' ? thinWorldPlantings(spaced) : spaced
+    return { ...set, items: clear.filter(({n})=>outsideMuseum(n)) }
   }), [])
   const close = W.TOUCH ? 1 : 0 // phones: one detail step coarser everywhere (as the old lawn)
   return <>{sets.map(s => {

@@ -1,3 +1,4 @@
+import {researchGesture} from '../../npc/fieldNotes.js'
 // Professor Hoshino's own idle actions, posed on top of the shared life layer (life.js runs first; these add to the
 // same bones). His feel (KT): a curious, clever, excitable and passionate professor.
 //   eureka   a sudden idea: freezes, eyes wide, a finger shoots up beside his head, up on his toes, then a quick double nod
@@ -20,6 +21,20 @@ export function startGesture(L, g) { L.fid = g; L.fu = 0; L.fidPrev = g; L.fidN 
 export function hoshinoActs(L, B, st, dt) {
   const FID = L.P.fidgets, idleOk = (st.move || 0) < 0.2
   L.book = 0
+  // Use the normal gesture envelope. Only advance after arrival, between gestures.
+  const study=idleOk && st.act==='look' ? st.study : null
+  if(L.study!==study){
+    L.study=study
+    L.studyIndex=0
+    L.studyWait=1.5
+  }
+  if(study && !L.fid && dt>0){
+    L.studyWait-=dt
+    if(L.studyWait<=0){
+      startGesture(L,researchGesture(study,L.studyIndex++))
+      L.studyWait=3+L.rnd()*3
+    }
+  }
   // she came near: the walker bumps st.greetN (and turns him toward her)
   if (st.greetN && st.greetN !== L.greetSeen) { L.greetSeen = st.greetN; if (idleOk) { startGesture(L, 'greet'); triggerBlink(L.blink) } }
   // eureka at most once per idle spell: a second roll becomes a chin stroke

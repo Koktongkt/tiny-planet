@@ -6,6 +6,7 @@ import { HOUSES, SPOTS, LAMPS, STAIR, VILLAGE } from '../../src/world/village.js
 import { HARBOUR_HOUSES, LIGHTHOUSE, RUIN_COLS, RUIN_WATCH, HARBOUR_FOLK } from '../../src/world/zoneLayout.js'
 import { DIG_SPOTS, canDig, dig } from '../../src/systems/collection.js'
 import { placeSpots } from '../../src/game/spotLayout.js'
+import { museumPoint as fieldPoint } from '../../src/world/museumSite.js'
 import { SPAWNS } from '../../src/game/recipes.js'
 
 const dry = (n) => !waterAt(n) && seaDepth(n) === 0
@@ -34,7 +35,9 @@ test('dig sites: dry, walkable, clear of props, at their keeper site', () => {
     assert.ok(distToCurve(n, pathDir, 600) * R > 0.3, `site ${i} on the path`)
     // inside the keeper site, or at its edge (the drowned ruins and the lighthouse headland: their nearest dry ground;
     // the bridge footings: the far bank, world-path.test.mjs)
-    assert.ok(n.angleTo(c) <= rg.r + (i === 4 ? 0.08 : 0.05), `site ${i} ${(n.angleTo(c) / rg.r).toFixed(2)} r from ${s.region}`)
+    // The outdoor field station sits on the path side of the bank, outside the hall.
+    if(i===5) assert.ok(n.angleTo(fieldPoint(2,-.23))*R<.001)
+    else assert.ok(n.angleTo(c) <= rg.r + (i === 4 ? 0.08 : 0.05), `site ${i} ${(n.angleTo(c) / rg.r).toFixed(2)} r from ${s.region}`)
     for (let j = 0; j < i; j++) assert.ok(DIG_SITE_POS(j).angleTo(n) * R > 2, `sites ${j} and ${i} together`)
   }
   assert.ok(DIG_SITE_POS(2).angleTo(zv(region('ruins'))) < DIG_SITE_POS(2).angleTo(zv(region('lake'))), 'lake ruins site on the ruins side of the lake')
@@ -91,4 +94,32 @@ test('the ruins visitor watches the drowned ruins from the shore', () => {
     assert.ok(n.angleTo(Zc.ruins) < 0.15, `${k} far from the ruins`)
     assert.ok(n.angleTo(DIG_SITE_POS(2)) * R > 0.8, `${k} on the dig site`)
   }
+})
+
+test('keeper museum leaves the trench, steps and visit approach open',async()=>{
+  const {museumPoint,museumBlocks,museumLift,steps}=await import('../../src/world/museumSite.js')
+  const clear=n=>museumBlocks.every(b=>b.n.angleTo(n)>b.r+.054/R)
+  assert.ok(clear(DIG_SITE_POS(5)))
+  for(let z=-.23;z<.5;z+=.04){
+    const n=museumPoint(2,z)
+    assert.ok(clear(n) && dry(n))
+  }
+  for(const x of [-.43,0,.43])assert.ok(!clear(museumPoint(x,-1.08)))
+  assert.ok(!clear(museumPoint(0,-.32)))
+  for(const {z,top} of steps){
+    const n=museumPoint(0,z)
+    assert.ok(clear(n)&&dry(n)&&n.angleTo(MUSEUM_DOOR)*R<.5)
+    assert.ok(Math.abs((R+height(n)+museumLift(n))*n.dot(MUSEUM_DOOR)-R-height(MUSEUM_DOOR)-top)<.0001)
+  }
+  assert.equal(museumLift(museumPoint(0,.4)),0)
+})
+
+test('the fossil bed is solid and dig 5 remains reachable from the open edge',async()=>{
+  const {museumPoint,fossilBed,museumBlocks}=await import('../../src/world/museumSite.js')
+  const pos=n=>n.clone().multiplyScalar(R+height(n))
+  const at=museumPoint(2,-.22)
+  assert.ok(fossilBed.angleTo(museumPoint(2,-.508))*R<.001)
+  assert.ok(dry(at)&&pos(at).distanceTo(pos(DIG_SITE_POS(5)))<.3)
+  assert.ok(museumBlocks.every(b=>b.n.angleTo(at)>b.r+.054/R))
+  assert.ok(museumBlocks.some(b=>b.n.angleTo(fossilBed)<b.r))
 })

@@ -52,7 +52,11 @@ function props(L, B) {
 /** run after lifeStep: his fidgets, the greeting, the walk, the nap and the acorn */
 export function momoActs(L, B, st, dt) {
   const FID = L.P.fidgets, mv = st.move || 0, free = !st.act || st.act === 'play', idleOk = mv < 0.2 && free, Pr = props(L, B)
-  // the player came near
+  // The pointing part of his discovery is safe beside the rope. Keep hops on open ground.
+  if(st.lakeActivity==='fossilVisit' && idleOk){
+    if(!L.atDig || L.fid==='hops' || L.fid==='airplane')startGesture(L,'bug')
+    L.atDig=true
+  }else L.atDig=false
   if (st.greetN && st.greetN !== L.greetSeen) { L.greetSeen = st.greetN; if (idleOk) { L.greetKind = L.greetForce || (L.rnd() < 0.5 ? 'show' : 'boo'); L.greetForce = null; startGesture(L, 'greet'); triggerBlink(L.blink) } }
   // the big moves (airplane, hops) at most once each per idle spell: a second roll becomes a toss
   if (L.idle < 0.5) L.spell = {}
@@ -235,6 +239,6 @@ export function momoActs(L, B, st, dt) {
   // the acorn in his hand grows in and out (it lives in his overalls pocket); ?acorn keeps it out for the review shots
   L.acornS = approach(L.acornS ?? 0, Math.max(acorn, L.keepAcorn ? 1 : 0), 10, dt)
   if (Pr.hand) { const s = L.acornS; Pr.hand.visible = s > 0.02; Pr.hand.scale.setScalar(1.6 * Math.max(0.01, s)) }
-  if (Pr.bug) { Pr.bug.visible = !!bug; if (bug) { Pr.bug.position.set(B.root.position.x + bug[0], 0.003, B.root.position.z + bug[1]); Pr.bug.rotation.y = Math.PI / 2 + 0.3 * Math.sin(L.fu * 8); Pr.bug.scale.setScalar(2.0 * Math.max(0.01, bug[2])) } }
+  if (Pr.bug) { Pr.bug.visible = !!bug && !L.atDig; if (bug) { Pr.bug.position.set(B.root.position.x + bug[0], 0.003, B.root.position.z + bug[1]); Pr.bug.rotation.y = Math.PI / 2 + 0.3 * Math.sin(L.fu * 8); Pr.bug.scale.setScalar(2.0 * Math.max(0.01, bug[2])) } }
   if (Pr.fly) { Pr.fly.visible = !!fly; if (fly) { Pr.fly.position.set(fly[0], fly[1], fly[2]); Pr.fly.rotation.set(fly[3], fly[3] * 0.6, 0) } }
 }

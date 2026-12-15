@@ -4,6 +4,7 @@
 import * as THREE from 'three'
 import { R, ZONES, zv, around, wind, waterAt } from '../world.js'
 import { RUIN_COLS, LAKE_DOCK_B, WATERFALL } from './zoneLayout.js'
+import { echo, landing, forward, berth, waterRadius } from './lakeRide.js'
 import { shoreDist } from './shore.js'
 
 // aShore = -shoreDist (how far out from the shore), clamped to 0..0.9; toWorldDir(v) maps a local vertex to its unit
@@ -18,13 +19,34 @@ const C3 = (h) => new THREE.Color(h)
 // centre: the water body's middle (unit vector); ripple rings are laid out in its tangent plane so they stay round
 export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) } = {}) {
   const c = centre.clone().normalize(), e1 = new THREE.Vector3(0, 1, 0).cross(c); if (e1.lengthSq() < 1e-6) e1.set(1, 0, 0); e1.normalize(); const e2 = new THREE.Vector3().crossVectors(c, e1)
+  const lake = c.distanceToSquared(zv(ZONES.lake)) < 1e-8
+  const relic = zv(ZONES.ruins).multiplyScalar(R)
   const pool = WATERFALL && c.distanceToSquared(WATERFALL.foot) < 1e-8
+  // The local water plane is tangent to the globe at each prop. Reflect a
+  // simplified footprint in this plane, without a second camera or scene pass.
+  const mirrors = lake ? {
+    uMoon:{value:0},uShoal:{value:0},uShoalSide:{value:-1},uSunset:{value:0},uLanding:{value:landing.clone().multiplyScalar(waterRadius)},uPierAxis:{value:forward},
+    uBoat:{value:berth.clone().multiplyScalar(waterRadius)},uHeading:{value:forward.clone()}
+  } : {}
   return new THREE.ShaderMaterial({
-    uniforms: { uE1: { value: e1 }, uE2: { value: e2 }, uTime: wind.time, uN: { value: 0 }, uD: { value: 0 }, uSh: { value: C3('#86e2dc') }, uMid: { value: C3('#4fb6e2') }, uDeep: { value: C3('#2f8fd0') } },
+    uniforms: { ...mirrors, uEcho:echo, uRelic:{value:new THREE.Vector2(relic.dot(e1),relic.dot(e2))}, uE1: { value: e1 }, uE2: { value: e2 }, uTime: wind.time, uN: { value: 0 }, uD: { value: 0 }, uSh: { value: C3('#86e2dc') }, uMid: { value: C3('#4fb6e2') }, uDeep: { value: C3('#2f8fd0') } },
     polygonOffset: flow, polygonOffsetFactor: flow ? -3 : 0,
-    vertexShader: `varying vec3 vWorld; attribute float aShore; uniform vec3 uE1,uE2; varying float vS; varying vec2 vUv; varying vec2 vP;
-      void main(){ vWorld=(modelMatrix*vec4(position,1.)).xyz; vS = aShore; vUv = uv; vP = vec2(dot(position,uE1), dot(position,uE2)); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `varying vec3 vWorld; uniform float uTime,uN,uD; uniform vec3 uSh,uMid,uDeep; varying float vS; varying vec2 vUv; varying vec2 vP;
+    vertexShader: `${lake ? 'varying vec3 vLocal,vEye;' : ''}
+      varying vec3 vWorld; attribute float aShore; uniform vec3 uE1,uE2; varying float vS; varying vec2 vUv; varying vec2 vP;
+      void main(){ vWorld=(modelMatrix*vec4(position,1.)).xyz;
+        ${lake ? 'vLocal=position; vEye=(cameraPosition-vWorld)*mat3(modelMatrix);' : ''}
+        vS = aShore; vUv = uv; vP = vec2(dot(position,uE1), dot(position,uE2)); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform float uEcho; uniform vec2 uRelic; varying vec3 vWorld; uniform float uTime,uN,uD; uniform vec3 uSh,uMid,uDeep; varying float vS; varying vec2 vUv; varying vec2 vP;
+      ${lake ? `varying vec3 vLocal,vEye;
+      uniform float uMoon,uShoal,uShoalSide,uSunset;
+      uniform vec3 uLanding,uPierAxis,uBoat,uHeading;
+      vec2 mirrorUV(vec3 anchor,vec3 heading,float lift,vec2 wave){
+        vec3 up=normalize(anchor);
+        vec3 eye=normalize(vEye);
+        vec3 offset=vLocal-anchor;
+        vec3 hit=offset-eye*(lift+dot(offset,up))/max(.21,dot(eye,up));
+        return vec2(dot(hit,cross(up,heading)),dot(hit,heading))+.018*wave;
+      }` : ''}
       float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
       void main(){
         vec3 c = mix(uSh, uMid, smoothstep(0.02, 0.25, vS)); c = mix(c, uDeep, smoothstep(0.25, 0.6, vS));
@@ -93,7 +115,96 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
         vec2 q = vP / 1.3, cell = floor(q), f = fract(q) - 0.5 - (vec2(h(cell), h(cell+7.)) - 0.5)*0.4;
         float t = fract(uTime*0.12 + h(cell+3.)), r = t*0.42, d = length(f);
         float ring = (smoothstep(0.022, 0.0, abs(d - r)) + smoothstep(0.018, 0.0, abs(d - r*0.55))*0.7) * (1. - t) * step(0.18, vS);
-        c = mix(c, vec3(1.), ring*0.8);`}
+        ${lake ? `// Ripple-distorted gravel and sky light, no second scene render.
+        vec2 wave=vec2(sin(vP.y*36.+uTime*1.4+sin(vP.x*5.)),cos(vP.x*15.-uTime+vP.y*19.));
+        // Bed patches are stationary. Refract their outlines without moving the stones.
+        vec2 bed=(vP+.006*wave)*8.2;
+        vec2 id=floor(bed);
+        float seed=h(id+73.);
+        vec2 pebble=fract(bed)-.5+.34*(vec2(h(id+2.),h(id+4.))-.5);
+        float angle=h(id+5.)*6.283;
+        vec2 axis=vec2(cos(angle),sin(angle));
+        vec2 qStone=vec2(dot(pebble,axis),dot(pebble,vec2(-axis.y,axis.x)));
+        qStone.y*=1.08+1.07*h(id+8.);
+        float size=.095+.20*h(id+9.);
+        float shape=length(qStone)+.19*abs(qStone.x+.59*qStone.y)+.11*abs(qStone.y);
+        float pocket=sin(vP.x*5.+sin(vP.y*6.))+.62*cos(vP.y*8.+vP.x);
+        float gravel=step(.66-.18*pocket,seed)*(1.-smoothstep(size-.035,size+.018,shape));
+        float reach=smoothstep(.01,.89,vS+.019*wave.x);
+        vec3 mineral=mix(vec3(.089,.109,.132),vec3(.40,.334,.266),h(id+23.));
+        mineral*=.91+.3*smoothstep(-.07,.09,pebble.y);
+        vec3 shallows=mix(vec3(.048,.415,.402),mineral,.89*gravel);
+        float lace=abs(sin(bed.x+wave.y*.28)+cos(bed.y+wave.x*.28));
+        shallows+=.062*(1.-smoothstep(.0,.13,lace));
+        c=mix(shallows,vec3(.024,.183,.35),reach);
+        float view=1.-clamp(dot(normalize(cameraPosition-vWorld),normalize(vWorld)),0.,1.);
+        float cloud=.5+.5*sin(vP.x*2.+sin(vP.y*4.)+.2*wave.x+uTime*.08);
+        c=mix(c,vec3(.40,.66,.79),(.08+.48*view*view)*cloud);
+        // Reflect the sky towards the horizon, with a broken dark band at the bank.
+        float grazingSky=pow(view,2.4);
+        float shoreShade=1.-smoothstep(.04,.42,vS+.046*wave.y);
+        c=mix(c,vec3(.62,.79,.87),grazingSky*(.19+.16*cloud));
+        c=mix(c,vec3(.047,.161,.173),shoreShade*(.21+.14*wave.x));
+        vec2 pier=mirrorUV(uLanding,uPierAxis,.15,wave);
+        float timber=1.-smoothstep(.0,.033,max(abs(pier.x)-.235,abs(pier.y-.57)-.67));
+        vec2 boat=mirrorUV(uBoat,uHeading,.073,wave);
+        float hull=1.-smoothstep(.86,1.1,length(boat*vec2(5.3,2.52)));
+        c=mix(c,vec3(.112,.071,.041),max(timber,hull)*(.41+.09*wave.x));
+        // Sparse, short glints scattered within independently phased patches.
+        vec2 patchUV=vP*vec2(2.6,6.4);
+        vec2 patchId=floor(patchUV);
+        float phase=h(patchId+17.);
+        vec2 offset=fract(patchUV)-.5+.34*(vec2(phase,h(patchId))-.5);
+        offset.y+=.035*wave.y+.045*sin(uTime*1.3+phase*41.);
+        float shine=1.-smoothstep(.0,1.,length(offset*vec2(4.2,16.)));
+        c+=vec3(.18,.23,.23)*shine*smoothstep(.56,.98,sin(uTime*1.7+phase*83.));
+        // The submerged causeway points east from the seal. Light follows its joints at night.
+        vec2 trail=vP-uRelic+.009*wave;
+        vec2 tile=vec2(fract(trail.x/.28)-.5,trail.y/.36);
+        float stone=1.-smoothstep(.37,.49,max(abs(tile.x),abs(tile.y)));
+        float span=smoothstep(.5,.9,trail.x)*(1.-smoothstep(1.75,2.1,trail.x));
+        // A chime sends three waves through the broken, submerged paving.
+        float slab=floor(trail.x/.28);
+        float broken=step(.13,h(vec2(slab,6.)));
+        float signal=0.;
+        for(int j=0;j<3;j++){
+          float lag=uEcho-1.45*float(j)-slab*.16;
+          signal+=1.-smoothstep(0.,.54,abs(lag));
+        }
+        float shard=1.-smoothstep(.36,.51,max(abs(tile.x+.19*tile.y),abs(tile.y+.12*sin(slab))));
+        c+=vec3(.30,.44,.29)*shard*span*broken*(.12+.70*uN);
+        c+=vec3(.63,.45,.16)*stone*span*signal;
+        // A quiet pulse runs inwards on selected nights. Player echoes take priority.
+        float beat=mod(uTime,83.)-(7.-slab)*.47;
+        c+=vec3(.48,.79,.71)*span*shard*broken*uMoon*(1.-smoothstep(.0,.85,abs(beat-.92)));
+        float streak=sin(vP.y*27.+wave.x*1.7+uTime*.6)*.5+.5;
+        float lightBand=1.-smoothstep(0.,1.55,abs(vP.x+.52*vP.y+.17*wave.y));
+        c+=vec3(.62,.244,.058)*uSunset*lightBand*(.19+.46*streak+.26*shine);
+        // Two shoals alternate banks. Escape fans away from the actual hull position.
+        if(uShoal>.001){
+          float a=uTime*.39, sideSign=uShoalSide;
+          vec2 centre=vec2(1.98*sideSign+.35*cos(a),-1.06+.52*sin(a));
+          vec2 fromBoat=centre-vec2(dot(uBoat,uE1),dot(uBoat,uE2));
+          float scare=1.-smoothstep(.38,1.45,length(fromBoat));
+          vec2 away=fromBoat/max(.01,length(fromBoat));
+          vec2 dir=normalize(vec2(-.35*sin(a),.52*cos(a))+away*scare*1.2+vec2(.001));
+          vec2 side=vec2(-dir.y,dir.x);
+          if(distance(vP,centre)<1.42){
+            for(int i=0;i<4;i++){
+              float k=float(i);
+              vec2 flee=away*(.45+.09*k)+side*(k-1.5)*.19;
+              vec2 d=vP-centre-scare*flee+.004*wave;
+              vec2 f=vec2(dot(d,dir)+.125*k,dot(d,side)+.123*sin(k*4.+.27*a));
+              f.y+=.009*sin(31.*f.x+uTime*4.+k);
+              float body=length(f*vec2(12.,37.));
+              float tail=max(abs(f.x+.091)*40.,abs(f.y)*39.+(f.x+.11)*17.);
+              c*=1.-.28*uShoal*(1.-smoothstep(.74,1.,min(body,tail)));
+            }
+          }
+        }
+        c=mix(c,vec3(.78,.97,1.),ring*.115);
+        // Where the cap extends into the inlet and outlet, fade to river colour.
+        c=mix(c,vec3(.112,.257,.251),smoothstep(3.15,3.35,length(vP)));` : "c = mix(c, vec3(1.), ring*0.8);"}`}
         // tints are in linear space (the output is converted to sRGB below): dusk warms, night goes deep blue
         c = mix(c, c*vec3(1.,.72,.66)+vec3(.03,.01,.012), uD*.5); c = mix(c, vec3(.012,.022,.075) + vec3(.02,.03,.05)*(c.b-.3), uN*.85);
         gl_FragColor = vec4(c,1.);
@@ -106,7 +217,7 @@ export const LILY_PADS = (() => {
   const c = zv(ZONES.lake), r = ZONES.lake.r, dock = around(c, r * 1.06, LAKE_DOCK_B), out = []
   for (let k = 0; k < 40 && out.length < 7; k++) {
     const n = around(c, r * (0.35 + 0.45 * ((k * 0.618) % 1)), -1.2 + ((k * 0.382) % 1) * 2.4)
-    if (!waterAt(n) || shoreDist(n) > -0.12 || RUIN_COLS.some(col => col.n.angleTo(n) * R < 0.45) || dock.angleTo(n) * R < 0.5 || out.some(o => o.n.angleTo(n) * R < 0.35)) continue
+    if (!waterAt(n) || shoreDist(n) > -0.12 || RUIN_COLS.some(col => col.n.angleTo(n) * R < 0.45) || dock.angleTo(n) * R < 1.5 || berth.angleTo(n) * R < .81 || out.some(o => o.n.angleTo(n) * R < 0.35)) continue
     out.push({ n, s: 0.09 + 0.04 * ((k * 0.73) % 1), spin: k * 1.7, flower: k % 2 === 0 })
   }
   return out
