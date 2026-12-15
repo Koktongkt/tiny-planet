@@ -1,3 +1,4 @@
+import { gardenLayout } from './layout.js'
 import { visitors } from './visitors.js';
 import { petals } from './petals.js';
 import { canopy } from './canopy.js';
@@ -281,8 +282,9 @@ export function animateTitle({
     deck = host.driftClouds;
   const wing = yard.userData.wings,
     origin = point();
-  let stamp = 0;
+  let stamp = 0, layout;
   function render(dt) {
+    if (viewW !== innerWidth || viewH !== innerHeight) layout = gardenLayout(innerWidth, innerHeight);
     viewW = innerWidth;
     viewH = innerHeight;
     const W = gl.domElement.width,
@@ -308,9 +310,8 @@ export function animateTitle({
       v = name => k === name ? arc(age, duration[name]) : 0;
     if (play < 0) zoom += Math.sign(target - zoom) * min(abs(target - zoom), reduced ? 1 : dt / 1.85);
     const t = ease(zoom),
-      portrait = viewW <= viewH,
       ratio = viewW / viewH;
-    const wide = portrait ? max(6.94, 4.13 / ratio) : max(4.55, 7.68 / ratio);
+    const wide = viewH / layout.scale;
     const size = wide * Math.pow(max(1.14, 1.43 / ratio) / wide, t),
       a = .328 - .181 * t,
       y = .03 + .31 * t,
@@ -318,7 +319,7 @@ export function animateTitle({
     camera.zoom = viewH / size;
     camera.position.set(.02, y + 9 * sin(a), z + 9 * cos(a));
     camera.lookAt(.02, y, z);
-    camera.setViewOffset(viewW, viewH, -viewW * (portrait ? 0 : .206 * (1 - t)), viewH * ((portrait ? .198 : .04) * (1 - t) + .041 * t), viewW, viewH);
+    camera.setViewOffset(viewW, viewH, (viewW / 2 - layout.x) * (1 - t), (viewH / 2 - layout.y) * (1 - t) + viewH * .041 * t, viewW, viewH);
     camera.updateProjectionMatrix();
     umbrella.visible = theme === 'Light rain';
     const gust = v('wind'),

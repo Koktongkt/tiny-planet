@@ -47,3 +47,52 @@ test('the garden distinguishes the traveller and Pip across phone rotation', asy
   await tap(590, 202, 'wave')
   await tap(614, 199, 'dream')
 })
+
+test('rainy cottage reserves the upper island rectangle before its image decodes', async ({ page }) => {
+  const { rainDayOfBlock, rainWindow } = await import('../../src/systems/weather.js')
+  const day = rainDayOfBlock(0)
+  const [start, end] = rainWindow(day)
+  const phase = (day + (start + end) / 48) * 2 * Math.PI - Math.PI / 2
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  let release
+  const wait = new Promise(resolve => { release = resolve })
+  await page.route('**/loader/isle5.webp', async route => { await wait; await route.continue() })
+  await page.route('**/garden.html*', route => route.fulfill({ contentType: 'text/html', body: '<main></main>' }))
+  await page.goto('?nosave&phase=' + phase, { waitUntil: 'domcontentloaded' })
+  const poster = page.locator('#poster')
+  let visibleBottom = 1
+  const check = async (width, height) => {
+    await expect.poll(async () => {
+      const box = await poster.boundingBox()
+      if (!box) return false
+      const title = await page.locator('#tt h1').boundingBox()
+      return Math.abs(box.x + box.width / 2 - width / 2) < 1 &&
+        Math.abs(box.y + box.height / 2 - height * .302) < 1 &&
+        Math.abs(box.width - 4.4 * Math.min(height / 6.94, width / 4.13)) < 1 &&
+        box.y + box.height * visibleBottom < title.y
+    }).toBe(true)
+  }
+  try {
+    await expect(poster).toHaveAttribute('src', './loader/isle5.webp')
+    await check(390, 844)
+    await expect(poster).toHaveJSProperty('naturalWidth', 0)
+  } finally { release() }
+  // The WebP has transparent padding. Check the bottom of the visible island.
+  visibleBottom = await poster.evaluate(async img => {
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = img.naturalWidth
+    canvas.height = img.naturalHeight
+    const ctx = canvas.getContext('2d')
+    ctx.drawImage(img, 0, 0)
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height)
+    for (let i = data.length - 1; i >= 3; i -= 4) {
+      if (data[i] > 0) return (Math.floor(i / (4 * canvas.width)) + 1) / canvas.height
+    }
+    throw new Error('Empty island preview')
+  })
+  await check(390, 844)
+  await page.setViewportSize({ width: 390, height: 730 })
+  await check(390, 730)
+})

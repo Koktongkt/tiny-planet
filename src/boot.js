@@ -71,7 +71,12 @@ function pump() {
       return
     }
     const job = Q.shift(); job.go()
-    const next = () => requestAnimationFrame(() => idle(step))
+    // During a covered startup the committed subtree is our readiness
+    // signal. Yield to input without waiting for a hidden paint and idle slot.
+    const next = () => {
+      if (job.mark && window.__loader?.loading && window.__loader.interactive) setTimeout(step, 0)
+      else requestAnimationFrame(() => idle(step))
+    }
     if (job.mark) onBoot(job.mark, next); else next()
   }
   idle(step)
