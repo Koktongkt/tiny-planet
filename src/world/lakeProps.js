@@ -103,17 +103,17 @@ export function bank(runs){
       for(let i=5;i<run.pts.length-5;i+=26+Math.floor(rand()*29)){
         const p=run.pts[i]
         if(p.n.angleTo(landing)*R<.89||p.n.angleTo(ruins)*R<.94)continue
-        const size=.72+rand()*.64, reeds=rand()>.24
+        const size=.72+rand()*.64, rocky=rand()>.62
         for(let j=-5;j<=5;j++){
           const pt=run.pts[i+j], n=pt.n.clone().addScaledVector(pt.out,-(.02+rand()*.047)/R).normalize()
           const {q}=place(n,0,rand()*6)
           const pos=n.clone().multiplyScalar(Math.max(waterRadius-.035,R+height(n)))
           k.within(new T.Matrix4().compose(pos,q,up),()=>{
-            if(Math.abs(j)<=2){
+            if(rocky && Math.abs(j)<=1){
               const w=size*(.196-.047*Math.abs(j))
               k.add(rock,[0,.033,0],j%2?'#999383':'#868276',{scale:[w,w*.76,w*.9]})
               if(!j && size>.9)k.add(rock,[0,w*.69,0],'#93ad51',{scale:[w*.78,w*.23,w*.66]})
-              if(Math.abs(j)===2){
+              if(Math.abs(j)===1){
                 for(let m=0;m<4;m++){
                   const a=m*1.8+i, l=.13+.045*Math.sin(m+i)
                   k.add(blade,[.09*Math.sin(a),.105,.09*Math.cos(a)],m%2?'#85b24c':'#609250',
@@ -124,11 +124,6 @@ export function bank(runs){
               for(let b=0;b<7;b++){
                 const a=(rand()-.5)*1.9,l=.13+rand()*.14
                 k.add(blade,[-Math.sin(a)*l*.45,l*.36,rand()*.07],['#75963c','#a8c451','#528041'][b%3],{scale:[.026,l,.016],rot:[0,0,a],out:false})
-              }
-              if(reeds && (j===4 || (j===-4 && size>1.12))){
-                const h=.18+rand()*.15
-                post(k,.005,h,[0,h/2,0],'#668048')
-                k.add(new T.CapsuleGeometry(.016,.055,2,6),[0,h,0],'#a05d32')
               }
             }
           })

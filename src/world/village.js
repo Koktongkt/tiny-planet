@@ -92,8 +92,10 @@ export const HAMLET = OLD_WORLD ? dir(0.6, 2.45) : near('terraces', .21, 50)
 // TRAIN.fn(t) -> lon (set by the lazy schedule, systems/train.js); TRAIN.cars = the engine + carriage groups (zones.jsx Train)
 export const TRAIN_STOPS = W.TRAIN_STOPS
 export const TRAIN = { fn: null, cars: null }
+// Preserve the former trench as a seeded scatter exclusion under the gallery.
+// The new field station is cleared after placement by outsideMuseum.
 export const EXTRA_BUSY = [SPOTS.shrine, SPOTS.bus, SPOTS.cat, SPOTS.laundryA, SPOTS.laundryB, SPOTS.view1, SPOTS.view2, ...BRIDGES.map(b => b.c),
-  ...(OLD_WORLD ? [] : [...[0, 1, 2, 3, 4, 5].map(DIG_SITE_POS), MUSEUM_DOOR, ...Object.values(SLOTS).map(s => s.n)])] // (new: scatter keeps off the dig sites, the museum door and the market square's slots)
+  ...(OLD_WORLD ? [] : [...[0, 1, 2, 3, 4].map(DIG_SITE_POS), dir(.0256,1.0104), MUSEUM_DOOR, ...Object.values(SLOTS).map(s => s.n)])] // (new: scatter keeps off the dig sites, the museum door and the market square's slots)
 // Stage B garden beds beside Home (HOUSES[0]): 2 x 3 beds in the fenced garden left of the house, in the house frame
 // (+x right, +z out of the door). Shared by the lazy garden (systems/World3D.jsx) and the lawn, which keeps tufts out
 // from under the beds.

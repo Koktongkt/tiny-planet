@@ -41,38 +41,46 @@ function hall(k){
     for(const dx of [-.03,.03])box(.007,.106,.008,s*.232+dx,.382,.193,dark)
     box(.022,.04,.098,s*.232,.464,.154,trim)
   }
-  // Extend west over the bank on stepped foundation courses. The open
-  // eastern yard keeps the original archaeological trench accessible.
+  // The full-width rear gallery follows the masonry courses into the lake.
   for(let i=0;i<4;i++){
-    box(.755-.02*i,.172,.762-.016*i,-.431,-.447+i*.167,-.846,stones[(i+1)%4])
+    box(1.58-.022*i,.172,.762-.016*i,0,-.447+i*.167,-.846,stones[(i+1)%4])
   }
-  box(.632,.591,.642,-.43,.402,-.853,stones[2])
-  box(.67,.046,.701,-.43,.695,-.856,stones[1])
-  // Solid sloped wall plate closes the gap under the raised end of the roof.
-  box(.65,.127,.738,-.43,.658,-.843,stones[2],[-.112,0,0])
-  box(.735,.042,.766,-.43,.751,-.856,trim,[-.112,0,0])
-  for(const x of [-.738,-.59,-.435,-.28,-.125]){
-    box(.023,.028,.768,x,.777,-.856,dark,[-.112,0,0])
+  box(1.49,.591,.642,0,.402,-.853,stones[2])
+  box(1.53,.046,.701,0,.695,-.856,stones[1])
+  box(1.5,.127,.738,0,.658,-.843,stones[0],[-.112,0,0])
+  box(1.642,.045,.803,0,.752,-.856,trim,[-.112,0,0])
+  for(let i=-5;i<=5;i++)box(.023,.028,.81,i*.153,.779,-.856,dark,[-.112,0,0])
+  box(1.64,.048,.045,0,.693,-1.25,dark)
+  for(const y of [.142,.602])box(1.54,.031,.049,0,y,-1.181,stones[1])
+  for(const x of [-.711,-.27,.27,.711]){
+    box(.078,.757,.106,x,.274,-1.18,stones[1])
+    box(.111,.044,.134,x,.641,-1.18,stone)
+    box(.128,.324,.149,x,.013,-1.193,stones[0])
   }
-  for(const z of [-.426,-1.13]){
-    box(.108,.934,.129,-.75,.165,z,stones[1])
-    box(.14,.06,.164,-.75,.643,z,stones[0])
+  function windowBay(){
+    box(.225,.315,.035,0,.393,.005,dark)
+    box(.182,.268,.013,0,.393,.028,'#e7b561')
+    box(.014,.271,.018,0,.393,.039,trim)
+    box(.185,.014,.017,0,.42,.039,trim)
+    box(.241,.039,.087,0,.223,.018,stone)
   }
-  for(const y of [.141,.6])box(.026,.024,.703,-.756,y,-.85,stones[1])
-  for(const z of [-.641,-.909]){
-    box(.035,.315,.225,-.752,.393,z,dark)
-    box(.013,.268,.182,-.775,.393,z,'#e7b561')
-    box(.018,.271,.014,-.785,.393,z,trim)
-    box(.017,.014,.185,-.785,.42,z,trim)
-    box(.087,.039,.241,-.767,.223,z,stone)
+  for(const x of [-.49,.49])k.within(new T.Matrix4().makeRotationY(Math.PI).setPosition(x,0,-1.174),windowBay)
+  // Raised circular wave relief, visible from the boat.
+  for(const [r,c,z] of [[.171,stones[1],-1.191],[.146,stone,-1.214]]){
+    k.add(new T.CylinderGeometry(r,r,.031,24),[0,.387,z],c,{rot:[Math.PI/2,0,0]})
+  }
+  for(const y of [.363,.41])tube(Array.from({length:21},(_,i)=>[(i-10)*.012,y+.024*Math.sin(i*Math.PI/10),-1.232]),.009,'#927951')
+  for(const s of [-1,1]){
+    for(const z of [-.426,-1.13]){
+      box(.108,.934,.129,s*.75,.165,z,stones[1])
+      box(.14,.06,.164,s*.75,.643,z,stones[0])
+    }
+    for(const y of [.141,.6])box(.026,.024,.703,s*.756,y,-.85,stones[1])
+    for(const z of [-.641,-.909])k.within(new T.Matrix4().makeRotationY(s*Math.PI/2).setPosition(s*.746,0,z),windowBay)
   }
   // Staggered bedding joints in the older wall. Leave the wave intact.
   for(const [x,end,y,z] of [[-.724,-.292,.261,.044],[-.678,-.28,.595,.044],[-.589,-.309,.718,.048],[.607,.739,.553,.042]]){
     tube([[x,y,z],[(x+end)/2,y+.005,z],[end,y-.003,z]],.0028,'#b6a384')
-  }
-  // Weathered paving fragments at the verge, clear of the visitor's steps.
-  for(const [x,y,z,w] of [[-.595,-.054,.185,.09],[-.464,-.04,.197,.052],[.409,.032,.18,.063],[.62,.049,.21,.052]]){
-    k.add(new T.CylinderGeometry(w,w+.009,.068,6),[x,y,z],stones[1],{scale:[1,1,.6],rot:[.06,x,.12]})
   }
   // Paired wave grooves continue across the repaired opening.
   for(const [x,w,z] of [[-.646,.348,.043],[.606,.112,.041]]){
@@ -89,7 +97,7 @@ function hall(k){
   for(let i=0;i<7;i++){
     const a=i*Math.PI/7+.022,b=(i+1)*Math.PI/7-.022
     const xy=(r,t)=>[r*Math.cos(t),.493+r*Math.sin(t)]
-    slab([xy(.19,a),xy(.293,a),xy(.293,(a+b)/2),xy(.293,b),xy(.19,b)],.128+(i===3?.009:0),.197,stones[i%4])
+    slab([xy(.19,a),xy(.293,a),xy(.293,(a+b)/2),xy(.293,b),xy(.19,b)],.128+(i===2?.009:0),.197,stones[i%4])
   }
   for(const [r,z,c] of [[.19,.062,dark],[.162,.078,'#ba7336']]){
     box(2*r,.398,.019,0,.298,z,c)
@@ -127,22 +135,55 @@ function fossil(k){
     box(.009,.04,.009,.099*Math.sin(a),.251+.099*Math.cos(a),.04,'#af804e',[0,0,-a])
   }
 }
-function table(k){
-  const {box,drum}=parts(k)
-  box(.312,.026,.182,0,.185,0,trim)
-  for(const x of [-.132,.132])for(const z of [-.063,.063])box(.027,.31,.027,x,.02,z,dark)
-  box(.153,.008,.114,-.055,.202,0,'paper')
-  for(const x of [-.114,.006])box(.014,.017,.12,x,.211,0,stone)
-  for(let i=0;i<3;i++)box(.062,.003,.005,-.055,.209,.022*i-.022,trim)
-  drum(.038,.029,.07,.233,'brass',1,0,10)
-  for(const x of [-.014,.014]){
-    box(.008,.105,.008,x,.289,0,dark,[0,0,-x*14])
-    box(.018,.032,.019,x*1.85,.346,0,stone,[0,0,-x*14])
+const board=[-.564,.246,.049]
+function fieldKit(k){
+  const {box,tube}=parts(k)
+  // Survey level on splayed timber legs.
+  const x=.593,z=-.127
+  for(let i=0;i<3;i++){
+    const a=i*2.094
+    tube([[x,.246,z],[x+.052*Math.cos(a),.11,z+.052*Math.sin(a)],[x+.11*Math.cos(a),-.08,z+.11*Math.sin(a)]],.01,trim)
   }
+  box(.084,.029,.074,x,.25,z,'brass')
+  box(.046,.045,.045,x,.277,z,dark)
+  for(const [dx,r,len,c] of [[0,.024,.148,'#38716c'],[-.073,.028,.024,'brass'],[.079,.017,.03,dark],[-.087,.021,.007,'#254455']]){
+    k.add(new T.CylinderGeometry(r,r,len,12),[x+dx,.303,z],c,{rot:[0,0,Math.PI/2]})
+  }
+  // Numbered measuring staff and a banded specimen case.
+  box(.022,.381,.019,-.405,.142,-.162,'cream')
+  for(let i=0;i<6;i++)box(.024,.024,.022,-.405,.034+i*.05,-.162,'#b64b30')
+  box(.19,.137,.131,-.555,.013,-.13,'#48675b')
+  box(.195,.022,.136,-.555,.093,-.13,'#657e64')
+  for(const u of [-.06,.06])box(.015,.114,.14,-.555+u,.052,-.13,trim)
+  box(.032,.035,.01,-.555,.075,-.059,'brass')
+  for(const u of [-.1,.1])box(.027,.295,.027,board[0]+u,.09,board[2],trim)
+  box(.329,.205,.027,...board,dark)
+  box(.352,.023,.065,board[0],.353,board[2],trim)
 }
-// The bank falls steeply on the lake side. The cutaway exposes layers of
-// sediment there, while the open side faces the existing dig prompt.
+function fieldSign(){
+  const canvas=document.createElement('canvas')
+  canvas.width=768;canvas.height=448
+  const ctx=canvas.getContext('2d')
+  ctx.fillStyle='#ffe6b3';ctx.fillRect(0,0,768,448)
+  ctx.fillStyle='#375852';ctx.fillRect(0,0,768,137)
+  ctx.fillStyle='#fff2cb';ctx.textAlign='center';ctx.font='bold 94px serif'
+  ctx.fillText('FOSSIL SITE',384,104)
+  ctx.strokeStyle='#89532b';ctx.lineWidth=13
+  ctx.beginPath()
+  for(let i=0;i<165;i++){
+    const a=i*.088
+    ctx.lineTo(166+.76*i*Math.cos(a),282+.76*i*Math.sin(a))
+  }
+  ctx.stroke()
+  ctx.fillStyle='#784626';ctx.font='bold 69px sans-serif';ctx.fillText('DIG  05',517,264)
+  ctx.fillRect(344,298,337,7)
+  for(let i=0;i<15;i++)ctx.fillRect(348+i*23,303,7,i%2?29:57)
+  const texture=new T.CanvasTexture(canvas)
+  texture.colorSpace=T.SRGBColorSpace
+  return texture
+}
 function trench(k){
+  fieldKit(k)
   const {box,tube}=parts(k)
   const bone='#f7e0b0',amber='#dcbb87',rope='#e8be7f'
   function pebble(x,y,z,w,h,d,c,angle=0){
@@ -210,10 +251,14 @@ function trench(k){
   box(.033,.016,.021,.548,.047,.033,'#f0ce89',[0,.22,0])
 }
 export default function MuseumExterior(){
+  const sign=useMemo(fieldSign,[])
   const seal=useMemo(engravedDisc,[])
-  const groups=useMemo(()=>[weatherStone(compose(hall)),compose(fossil),compose(table),compose(trench)],[])
-  return [door,museumPoint(.89,-.07),museumPoint(-1.006,-.018),fossilBed].map((n,i)=>
-    <Frame key={i} n={n} fwd={front} rad={i===3?fossilLevel:undefined}><primitive object={groups[i]}/>
+  const groups=useMemo(()=>[weatherStone(compose(hall)),compose(fossil),compose(trench)],[])
+  return [door,museumPoint(.89,-.07),fossilBed].map((n,i)=>
+    <Frame key={i} n={n} fwd={front} rad={i===2?fossilLevel:undefined}><primitive object={groups[i]}/>
+      {i===2 && <mesh position={[board[0],board[1],board[2]+.015]}>
+        <planeGeometry args={[.303,.176]}/><meshBasicMaterial map={sign}/>
+      </mesh>}
       {i===0 && <>
         <mesh geometry={seal} position={[0,.729,.144]}><meshStandardMaterial vertexColors/></mesh>
         <mesh position={[.443,.388,.025]}><planeGeometry args={[.322,.422]}/><meshBasicMaterial color="#f3e9bf" transparent opacity={.15} depthWrite={false}/></mesh>
