@@ -52,7 +52,7 @@ poster.style.filter = {
   'Light rain': 'saturate(.79)'
 }[initialSky];
 const astro = Array.from({
-  length: 250
+  length: 92
 }, (_, i) => [i * .618034 % 1, i * .432974 % 1, .4 + i * 139 % 151 / 100]);
 // The still preview and the live scene share identical weather and projected effects.
 const paintGarden = function (k, age, v, t, theme, time, viewW, viewH, ctx, ctxSize, px) {
@@ -122,7 +122,7 @@ const paintGarden = function (k, age, v, t, theme, time, viewW, viewH, ctx, ctxS
     }
     c.globalAlpha = 1;
   }
-  if (rain || morning) {
+  if (morning) {
     for (let i = 0; i < 16; i++) {
       const [x, y] = px(1.55 * cos(i * 6.93), .07, 1.31 + sin(i * 2.4) * .39);
       let a = Math.pow(max(0, sin(time * 1.8 + i * 77)), 16);
@@ -153,28 +153,6 @@ const paintGarden = function (k, age, v, t, theme, time, viewW, viewH, ctx, ctxS
     }
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
-  }
-  if (rain) {
-    for (let i = 0; i < astro.length; i++) {
-      const [a, b, r] = astro[i],
-        f = (b + time * (.52 + r * .28)) % 1,
-        x = (a + 1.1 - .1 * f) % 1 * w,
-        y = h * f;
-      line(x, y, x - 2, y + 8 * r, '#e0f5ff8a', 1);
-    }
-    for (let i = 0; i < 18; i++) {
-      let f = (time * 1.85 + i * .38) % 1,
-        [x, y] = px(1.3 * sin(i * 2.32), .02, .99 + .61 * cos(i * 13));
-      c.strokeStyle = 'rgba(215,247,255,' + (.87 - f * .86) + ')';
-      c.beginPath();
-      c.ellipse(x, y, f * s * .076, f * s * .016, 0, 0, 2 * pi);
-      c.stroke();
-    }
-    for (let i = 0; i < 9; i++) {
-      let q = (time * 1.6 + i * .39) % 1,
-        [x, y] = px(.78 * cos(i * .38), .789 - .72 * q * q, .78 * sin(i * .38));
-      dot(x, y, 1.4, '#dbedffbb', 3.7);
-    }
   }
   if (k === 'sleep' || k === 'dream') {
     for (let i = 0; i < 3; i++) {
@@ -208,8 +186,45 @@ const pre = document.querySelector('#early'),
 const frozen = location.search.includes('capture') || matchMedia('(prefers-reduced-motion:reduce)').matches;
 const startTime = performance.now();
 const skyTime = () => frozen ? 0 : (performance.now() - startTime) / 1000;
+// Paint one non-repeating field across the viewport. Two copies scroll as one
+// compositor layer, so a long task in the world builder cannot stall the rain.
+function mountRain() {
+  const rain = document.createElement('div');
+  rain.id = 'title-rain';
+  rain.setAttribute('aria-hidden', 'true');
+  ld.insertBefore(rain, ld.querySelector('#tx'));
+  const drops = document.createElement('canvas');
+  rain.append(drops);
+  function resize() {
+    const width = innerWidth, height = Math.max(480, innerHeight);
+    if (drops.width === width && drops.height === height * 2) return;
+    drops.width = width;
+    drops.height = height * 2;
+    const ctx = drops.getContext('2d');
+    let seed = 157;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    ctx.strokeStyle = 'rgba(224,245,255,.54)';
+    ctx.beginPath();
+    for (let i = 0; i < width * height / 5200; i++) {
+      const x = Math.floor(random() * width) + .5, y = random() * height;
+      const length = 7 + random() * 5;
+      for (const offset of [-height, 0, height]) {
+        ctx.moveTo(x, y + offset);
+        ctx.lineTo(x, y + offset + length);
+      }
+    }
+    ctx.stroke();
+    drops.style.animationDuration = height / 545 + 's';
+  }
+  resize();
+  return resize;
+}
+const resizeRain = initialSky === 'Light rain' ? mountRain() : null;
+
+// Keep the still lighting cached until the viewport changes. Only the live
+// garden needs per-frame projection of window lights and character effects.
 function atmosphere() {
-  if (!ld.isConnected || ld.classList.contains('live')) return;
+  if (!ld.isConnected || ld.classList.contains('live') || initialSky === 'Day') return;
   const w = innerWidth,
     h = innerHeight,
     portrait = h >= w;
@@ -220,11 +235,11 @@ function atmosphere() {
   const scale = portrait ? Math.min(h / 6.94, w / 4.13) : Math.min(h / 4.55, w / 7.68);
   const px = (x, y, z) => [w * (portrait ? .5 : .706) + (x - .02) * scale, h * (portrait ? .302 : .46) - ((y - .03) * Math.cos(.328) - (z - .25) * Math.sin(.328)) * scale];
   paintGarden('', 0, () => 0, 0, initialSky, skyTime(), w, h, pen, () => scale, px);
-  if (!frozen) requestAnimationFrame(atmosphere);
 }
 atmosphere();
 const resizePoster = () => {
-  if (frozen) atmosphere();
+  resizeRain?.();
+  atmosphere();
 };
 addEventListener('resize', resizePoster);
 const layout = [[0, .002, .837, .36, .78], [1, .284, 1.016, .28, 1.032], [2, .986, .848, .34, .812], [0, .401, .124, .125, .054], [1, .907, .126, .17, .134], [1, .048, .25, .18, .21], [0, .424, .708, .092, .487]];
@@ -320,6 +335,10 @@ function stage(k, value) {
   if (k.startsWith('villager-') && value >= 1) mounted.add(k);
   if (!Object.prototype.hasOwnProperty.call(W, k) && !k.startsWith('villager-')) return;
   S[k] = Math.max(S[k] || 0, value);
+  // Let the world finish its shader warmup before starting another GL context.
+  if (!auto && (k === 'frame' || k === 'ready') && value >= 1 && !frame.hasAttribute('src')) {
+    frame.src = './garden.html?nosave';
+  }
   const ready = k === 'ready' && value >= 1;
   const percent = ready ? 100 : Math.min(99, Math.floor(O.reduce((n, key) => n + W[key] * (S[key] || 0), 0)) + Math.min(9, Math.floor(mounted.size * 9 / 24)));
   host.p = percent / 100;
@@ -342,12 +361,17 @@ function stage(k, value) {
 function show() {
   scene.start();
   ld.classList.add('live');
+  dispatchEvent(new Event('tp:title-live'));
 }
 function enter() {
   if (!done || leaving) return;
   leaving = true;
   const quick = frozen || auto || !scene;
   if (!quick) scene.enter();
+  // Resume behind the opaque transition, before the room becomes visible.
+  const resume = () => dispatchEvent(new Event('tp:title-exit'));
+  if (quick) resume();
+  else setTimeout(resume, 2300);
   button.disabled = true;
   ld.classList.toggle('quick', quick);
   ld.classList.add('out');
@@ -398,5 +422,3 @@ const host = window.__loader = {
 stage('js', 0);
 addEventListener('keydown', key, true);
 button.addEventListener('click', enter);
-// Isolate the title actors and their clock. The game owns persistence.
-if (!auto) frame.src = './garden.html?nosave';

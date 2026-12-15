@@ -121,34 +121,66 @@ export function animateTitle({
   }
   const ctxSize = () => viewH / (camera.top - camera.bottom) * camera.zoom;
   // Resolve without changing the active animation. A hover and a tap share the same targets.
-  function pick(e, hover) {
-    const a = point(e.clientX / viewW * 2 - 1, 1 - e.clientY / viewH * 2, 0).unproject(camera);
-    world.worldToLocal(a);
-    const d = camera.getWorldDirection(point()).applyQuaternion(world.quaternion.clone().invert());
-    const at = z => a.clone().addScaledVector(d, (z - a.z) / d.z),
-      s = at(1.18),
-      h = at(.55);
-    const hitX = e.clientX,
-      hitY = e.clientY,
-      side = h.x < 0 ? -1 : 1;
+  function pick(e) {
+    // Pointer coordinates are local to the iframe and measured in CSS pixels.
+    // Map them into the last rendered view, including during a rotation/resize.
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const hitX = (e.clientX - rect.left) * viewW / rect.width;
+    const hitY = (e.clientY - rect.top) * viewH / rect.height;
+    const scale = ctxSize();
+    const touch = e.pointerType === 'touch';
+    const pad = touch ? 8 : 2;
+    const side = hitX < px(0, 0, .55)[0] ? -1 : 1;
     const run = k => ({
       key: k + (['tree', 'flowers', 'window'].includes(k) ? side : ''),
-      k,
-      side,
-      hitX,
-      hitY
+      k, side, hitX, hitY
     });
-    for (let wing of yard.userData.wings) {
-      if (!wing.visible) continue;
-      const [x, y] = px(...wing.position.toArray());
-      if (Math.hypot(hitX - x, hitY - y) < max(20, .15 * ctxSize())) return run('fly');
+
+    // Project the visible parts separately. A direct hit always wins over
+    // another object's touch margin, even when Pip rests against her shoes.
+    let best = Infinity, action;
+    function target(k, x, y, z, rx, ry, padding = pad) {
+      const [cx, cy] = px(x, y, z);
+      const dx = hitX - cx, dy = hitY - cy;
+      const distance = Math.hypot(dx, dy);
+      const radius = distance ? distance / Math.hypot(dx / rx, dy / ry) * scale : min(rx, ry) * scale;
+      const gap = distance - radius;
+      if (gap > padding) return;
+      const score = gap > 0 ? 1 + gap : distance / radius;
+      if (score < best) {
+        best = score;
+        action = k;
+      }
     }
-    if (s.x > -.47 && s.x < .058 && s.y > -.055 && s.y < .89) return run('wave');
-    if (s.x > .035 && s.x < .55 && s.y > -.1 && s.y < .39) return run('dream');
-    if (abs(h.x + .28) < .23 && h.y > 1.37 && (!hover || h.y < 2.08)) return run('smoke');
-    if (abs(h.x) > .67 && abs(h.x) < 1.59 && h.y > .62 && h.y < 1.9) return run('tree');
-    if (abs(h.x) < .75 && h.y > .18 && h.y < .96) return run('window');
-    if (abs(s.x) < 1.92 && s.y < .42 && s.y > -.46 && abs(s.x) > .34) {
+    // Seated traveller: head, coat and boots. Pip: head, body and curled tail.
+    target('wave', -.151, .44, 1.12, .18, .20);
+    target('wave', -.151, .205, 1.12, .14, .17);
+    target('wave', -.14, .077, 1.22, .14, .085);
+    target('dream', .095, .15, 1.215, .103, .12);
+    target('dream', .205, .105, 1.215, .153, .092);
+    target('dream', .323, .167, 1.215, .065, .08);
+    for (const wing of yard.userData.wings) {
+      if (wing.visible) target('fly', wing.position.x, wing.position.y, wing.position.z, .08, .085, touch ? 11 : 5);
+    }
+    for (const sign of [-1, 1]) {
+      target('window', sign * .542, .35, .397, .108, .16);
+      target('window', sign * .42, .216, .675, .075, .09);
+    }
+    target('smoke', -.287, 1.31, -.24, .10, .18);
+    for (const puff of smoke) {
+      if (puff.material.opacity > .12) target('smoke', puff.position.x, puff.position.y, puff.position.z, .11, .11);
+    }
+    grove.forEach(tree => {
+      const { x, z } = tree.position;
+      target('tree', x, .96, z, .45, .46);
+      target('tree', x, .39, z, .11, .37);
+    });
+    if (action) return run(action);
+
+    const [islandX, islandY] = px(0, .04, .55);
+    const dx = (hitX - islandX) / scale, dy = (hitY - islandY) / scale;
+    if (abs(dx) < 2 && abs(dx) > .32 && dy > -.53 && dy < .66) {
       // Pick in screen space so the front row is reachable even at the lip of the island.
       const data = yard.userData.flowers.instanceMatrix.array;
       let nearest = Infinity,
@@ -167,13 +199,12 @@ export function animateTitle({
           };
         }
       }
-      if (flower && (!hover || nearest < max(13, ctxSize() * .255) ** 2)) return {
+      if (flower && nearest < (scale * .22 + pad) ** 2) return {
         ...run('flowers'),
         flower
       };
     }
-    if (Math.hypot(h.x / 1.87, (h.y - .04) / 1.53) < 1) return run('bounce');
-    if (!hover) return run('cloud');
+    if (Math.hypot(dx / 1.87, dy / 1.53) < 1) return run('bounce');
     let index = 0;
     for (const img of host.clouds) {
       const r = img.getBoundingClientRect();
@@ -205,31 +236,43 @@ export function animateTitle({
   }
   canvas.addEventListener('pointerleave', cancel);
   canvas.addEventListener('pointercancel', cancel);
-  canvas.addEventListener('pointerdown', cancel);
+  // Use the contact point before the browser synthesizes a click. Keep the
+  // target under the finger at touch-down while the island and butterflies move.
+  let contact;
+  canvas.addEventListener('pointerdown', e => {
+    cancel();
+    contact = null;
+    if (!available() || !e.isPrimary || e.button !== 0) return;
+    contact = { id: e.pointerId, x: e.clientX, y: e.clientY, hit: pick(e) };
+  });
+  canvas.addEventListener('pointercancel', () => { contact = null; });
   window.addEventListener('blur', cancel);
   canvas.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || e.buttons || reduced || !available()) return cancel();
-    const hit = pick(e, true);
+    const hit = pick(e);
     if (!hit) return cancel();
     if (hit.key === pending) return;
     cancel();
     pending = hit.key;
     timer = setTimeout(() => {
       if (!available() || !canvas.matches(':hover')) return cancel();
-      const current = pick(e, true);
+      const current = pick(e);
       if (current?.key !== pending) return cancel();
       react(current);
       until = performance.now() + 550;
     }, max(155, until - performance.now()));
   });
-  canvas.onclick = e => {
-    if (play >= 0 || !ready) return;
-    const hit = pick(e, false);
+  canvas.addEventListener('pointerup', e => {
+    const down = contact;
+    contact = null;
+    if (!available() || !down?.hit || down.id !== e.pointerId) return;
+    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 14) return;
     cancel();
-    pending = hit.key;
+    pending = down.hit.key;
     until = performance.now() + 650;
-    react(hit);
-  };
+    react(down.hit);
+    wake();
+  });
   const umbrella = canopy(world);
   const cast = visitors(world, visitor, cat),
     drift = petals(world, yard.userData.flowers),
@@ -370,7 +413,6 @@ export function animateTitle({
     }
   }
   addEventListener('resize', wake);
-  canvas.addEventListener('click', wake);
   addEventListener('keydown', e => host.key(e), true);
   canvas.addEventListener('webglcontextlost', () => host.fallback());
   time = host.skyTime();

@@ -1595,9 +1595,43 @@ function Drag() {
 // ?view=charstudio: the character turntable is a dev tool, fetched on demand (src/debug/Studio.jsx)
 const StudioScene = lazy(() => import('./debug/Studio.jsx'))
 
+// The game and garden have separate R3F roots. Suspend only the game after
+// its first frame and all readiness gates. TouchPace also observes internal.active.
+function useTitlePause() {
+  const get = useThree(s => s.get)
+  useEffect(() => {
+    let paused = false
+    function pause() {
+      const { internal } = get()
+      if (!internal.active || paused) return
+      internal.active = false
+      paused = true
+    }
+    function resume() {
+      if (!paused) return
+      paused = false
+      const { internal, clock, invalidate } = get()
+      if (TOUCH) clock.elapsedTime = performance.now() / 1000
+      else clock.oldTime = performance.now()
+      internal.active = true
+      invalidate()
+    }
+    addEventListener('tp:title-live', pause)
+    addEventListener('tp:title-exit', resume)
+    addEventListener('tp:revealed', resume)
+    return () => {
+      removeEventListener('tp:title-live', pause)
+      removeEventListener('tp:title-exit', resume)
+      removeEventListener('tp:revealed', resume)
+      resume()
+    }
+  }, [get])
+}
+
 // Runs once the scene graph is committed: bake the traveller, precompile every shader in batches
 // (so the loader can show real progress), then start the render loop.
 function Boot({ onLive, player = true }) {
+  useTitlePause()
   const gl = useThree(s => s.gl), scene = useThree(s => s.scene), camera = useThree(s => s.camera), live = useRef(false)
   useEffect(() => { let dead = false; (async () => {
     if (player) { await new Promise(r => onBoot('mounted', r)); if (dead) return }
