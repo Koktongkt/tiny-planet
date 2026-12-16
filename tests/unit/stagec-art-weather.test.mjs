@@ -64,13 +64,23 @@ test('puddleSpots: dry land, spaced, lifted to the dip rim', () => {
   for (const s of sp) { assert.ok(!waterAt(s.n, -0.25) && !onBridge(s.n)); assert.ok(s.lift >= 0.03 && s.lift < 0.12); assert.ok(s.r > 0.15 && s.r < 0.5) }
   for (let i = 0; i < sp.length; i++) for (let j = i + 1; j < sp.length; j++) assert.ok(sp[i].n.angleTo(sp[j].n) * R > 0.5)
 })
-test('mixFor: rain term outside, softer + roof patter indoors, birds hush', () => {
+test('mixFor: outdoor rain and museum patter stay audible, house rain is silent', () => {
   const src = fs.readFileSync(new URL('../../src/audio/ambient.js', import.meta.url), 'utf8')
   const body = src.slice(src.indexOf('export function mixFor'), src.indexOf('\n}\n', src.indexOf('export function mixFor')) + 2).replace('export ', '')
   const mixFor = new Function(body + '; return mixFor')()
   const Z = { river: 0, lake: 0, forest: 0.5, village: 0.5, meadow: 0.5, hill: 0, night: 0 }
   const dry = mixFor({ mode: 'follow' }, { ...Z, rain: 0 }), wet = mixFor({ mode: 'follow' }, { ...Z, rain: 1 }), inn = mixFor({ inside: true, mode: 'follow' }, { ...Z, rain: 1 })
   assert.equal(dry.rain, 0); assert.equal(dry.roof, 0); assert.equal(wet.rain, 1); assert.equal(wet.roof, 0)
-  assert.ok(wet.birds < dry.birds * 0.3); assert.equal(inn.roof, 1); assert.ok(inn.rain < wet.rain)
+  assert.ok(wet.birds < dry.birds * 0.3)
+  assert.equal(inn.roof, 0); assert.equal(inn.rain, 0)
+  for (const mode of ['follow', 'orbit']) for (const rain of [.1, .6, 1]) {
+    const home = mixFor({ inside: true, loc: 'house', mode }, { ...Z, rain })
+    assert.equal(home.rain, 0)
+    assert.equal(home.roof, 0)
+    assert.equal(home.quietRain, true)
+  }
+  const museum = mixFor({ inside: true, loc: 'museum', mode: 'follow' }, { ...Z, rain: 1 })
+  assert.equal(museum.roof, 1); assert.equal(museum.rain, .5)
+  assert.equal(museum.quietRain, false)
   assert.equal(mixFor({ mode: 'orbit' }, { ...Z, rain: 1 }).rain, 0.35)
 })

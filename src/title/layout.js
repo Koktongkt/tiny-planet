@@ -1,4 +1,4 @@
-// Projection shared by the first image, its lighting and the live camera.
+// Projection shared by the garden lighting and the live camera.
 // Use the actual garden rectangle, including when mobile browser bars resize it.
 export function gardenLayout(width, height) {
   const portrait = width <= height

@@ -137,6 +137,8 @@ export function startAudio(opts = {}) {
 /** listener + zones -> layer mix (0..1). Exported for previews/tests. */
 export function mixFor(L, Z) {
   const night = Z.night, day = 1 - night, inside = L.inside ? 1 : 0, orbit = L.mode === 'orbit' ? 1 : 0, out = (1 - inside) * (1 - orbit)
+  // The museum keeps its roof ambience. A house is quiet even mid-camera change.
+  const house = L.loc === 'house' || (inside && !L.loc)
   const rain = Z.rain || 0, dry = 1 - 0.85 * rain // Stage C: birds shelter and crickets hush while it rains
   return {
     // (peak / sea: the reworked planet's summit and shore, reusing the wind, birds and lake-lap layers; 0 when absent)
@@ -145,7 +147,9 @@ export function mixFor(L, Z) {
     birds: dry * day * (inside ? 0.35 : out) * (0.25 + 0.75 * Math.max(Z.forest, 0.55 * Z.village, 0.6 * Z.meadow, 0.7 * (Z.peak || 0))),
     coo: Z.meadow > 0.4 || Z.village > 0.4,
     insects: (1 - 0.7 * rain) * night * (inside ? 0.4 : out) * (0.55 + 0.45 * Math.max(Z.meadow, Z.forest, 0.6)),
-    rain: rain * (orbit ? 0.35 : inside ? 0.5 : 1), roof: rain * inside,
+    rain: house ? 0 : rain * (orbit ? 0.35 : inside ? 0.5 : 1),
+    roof: house ? 0 : rain * inside,
+    quietRain: house,
     river: out * Z.river, bubbles: out * Z.river * 0.9, lake: out * Math.max(Z.lake, Z.sea || 0),
     muffle: inside ? 0.12 : 1,
     // Stage C train: proximity (orbit = distant toy, indoors = faint), speed 0..1, riding = she's aboard (closer, louder)

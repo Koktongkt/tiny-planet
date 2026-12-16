@@ -26,7 +26,6 @@
 #fill svg{position:absolute;bottom:6px;right:-13px;width:26px}
 #ld .caption{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font:400 clamp(14px,1.2vw,18px) tp;text-shadow:0 1px 4px #235c96}
 #percent{font-weight:600}
-#poster{position:absolute;pointer-events:none;opacity:1;transition:opacity .25s}
 
 #sky{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #sky div{position:absolute;left:var(--x);top:var(--y);width:var(--r);animation:floatCloud 40.8s ease-in-out infinite alternate}
@@ -44,12 +43,11 @@
 @media(max-aspect-ratio:1/1){
  #wait{width:min(66vw,260px)}
 }
-@media(prefers-reduced-motion:reduce){#fill,#poster{transition:none}}
+@media(prefers-reduced-motion:reduce){#fill{transition:none}}
 
 #ld:is([data-light="Morning"],[data-light="Golden hour"]) #tt p,#ld:is([data-light="Morning"],[data-light="Golden hour"]) .caption{color:#573340;text-shadow:0 1px 3px #fff6cfad}
 #ld:is([data-light="Morning"],[data-light="Golden hour"]) .track{background:#8b534589}
 #ld:is([data-light="Morning"],[data-light="Golden hour"]) #tt .sw{filter:drop-shadow(0 1px 2px #9e4c2290)}
-#early{position:absolute;inset:0;pointer-events:none;display:none}
 
 #tt h1{color:#fffbeb;text-shadow:0 .042em 0 #edc585,0 .06em .02em #70412777,0 .085em .18em #1a38505c;letter-spacing:-.027em}
 #tt h1 b{position:relative;font-weight:inherit}
@@ -89,13 +87,12 @@
 html,body{margin:0;overflow:hidden;overscroll-behavior:none;background:#86b0e3}
 #ld{position:fixed;inset:0;z-index:10000;isolation:isolate;--a:#459de9;--b:#83c9fc;--c:#cdecff;background:linear-gradient(var(--a),var(--b) 58%,var(--c))}
 #ld #wait{position:absolute;z-index:4}
-#ld #sky,#ld #fx,#ld iframe,#ld #early{position:absolute;inset:0;width:100%;height:100%;border:0}
+#ld #sky,#ld #fx,#ld iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #ld #fx,#ld #paper{pointer-events:none}
-#ld iframe,#ld #fx{opacity:0;transition:opacity .22s}
-#ld.live iframe,#ld.live #fx{opacity:1}
-#ld.live #poster{opacity:0}
-#ld.live #early{display:none}
-#ld:not(.live) #early{display:block}
+/* Keep the iframe laid out and rendering. Remove the black cover in the
+   same frame the garden accepts input, with no fade or fixed delay. */
+#ld:not(.live):not(.fallback)::before{content:"";position:absolute;inset:0;z-index:6;background:#000}
+#ld.fallback iframe,#ld.fallback #fx{visibility:hidden}
 #ld #tx{z-index:3}
 #ld.out{pointer-events:none;transition:opacity .62s ease 2.74s;opacity:0}
 #ld.out #go{pointer-events:none}
@@ -110,13 +107,11 @@ html,body{margin:0;overflow:hidden;overscroll-behavior:none;background:#86b0e3}
 @media(max-height:360px) and (orientation:landscape){#ld #tx{top:44%}#ld #tt p{margin:0}#ld #wait{transform:translate(-50%,0)}}
 
 /* Keep the loading island moving independently of main-thread game work. */
-#ld.loading.garden-float iframe,#ld.loading.garden-float #fx,#ld #poster{animation:titleFloat 5.5s ease-in-out infinite}
-#ld.live #poster{animation-play-state:paused}
+#ld.loading.garden-float iframe,#ld.loading.garden-float #fx{animation:titleFloat 5.5s ease-in-out infinite}
 @keyframes titleFloat{0%,100%{translate:0 0}25%{translate:0 -.55vh}75%{translate:0 .55vh}}
 #title-rain{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #title-rain canvas{display:block;animation:titleRain linear infinite}
 @keyframes titleRain{from{transform:translateY(-50%)}to{transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){
-  #ld.loading.garden-float iframe,#ld.loading.garden-float #fx,#ld #poster,#title-rain canvas{animation:none}
-  #ld iframe,#ld #fx{transition:none}
+  #ld.loading.garden-float iframe,#ld.loading.garden-float #fx,#title-rain canvas{animation:none}
 }
