@@ -1,4 +1,4 @@
-import { woodland, groveTrees, nearWalk } from './world/forestLayout.js'
+import { woodland, groveTrees, nearWalk, gatePosts, rootBlocks } from './world/forestLayout.js'
 import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
 import {fragmentBlocks} from './world/lakeField.js'
 import {peak,outsideGrove} from './world/peakLayout.js'
@@ -127,7 +127,7 @@ import { PRESET, fixed, rot, ROT_A0, DAY_SEC } from './time/clock.js'
 import { fxPasses, nightFromPhase } from './fx.js'
 import { paceFrame, stampActive } from './framePace.js'
 import { butterflyAngle, butterflyFrame } from './butterflies.js'
-import { VILLAGE, MILLS, HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, CATALOG_HOUSES, houseSpin } from './world/village.js'
+import { VILLAGE, MILLS, HOUSES, SCATTER_HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, CATALOG_HOUSES, houseSpin } from './world/village.js'
 import {entersWater} from './world/playerWater.js'
 import {openPondInGround} from './world/bakeryPondSite.js'
 import { SQUARE_C, SQUARE_R, MARKET_LANDSCAPE_R, SLOTS, inSquare, squareEdge, marketObstacles, slotColliders, slotPoint, onSlot, studioSpot, spot as squareSpot } from './world/square.js'
@@ -308,7 +308,7 @@ const houseVariant = (i) => { const k = `${i % 3}|${i % 2}|${i % 4}`; let g = HG
 const HM = { shell: paint(toon('#ffffff', { vertexColors: true }), 0.1, true, 6), detail: paint(toon('#ffffff', { vertexColors: true }), 0.12, false, 9) }
 const HOUSE_LIFT = -0.02
 function Moss() { // moss cushions on the tile rows (follow the roof slope) and at the wall foot
-  const items = useMemo(() => { const a = []; HOUSES.forEach((hn, i) => { if (i === 0 || CATALOG_HOUSES[i]) return; const w = 0.55 + (i % 3) * 0.1, tall = i % 2 ? 0.55 : 0.45, half = 0.335, ridge = tall + 0.31, eave = tall - 0.015, ang = Math.atan2(ridge - eave, half), p = place(hn, HOUSE_LIFT, i * 1.3)
+  const items = useMemo(() => { const a = []; HOUSES.forEach((hn, i) => { if (i === 0 || CATALOG_HOUSES[i]) return; const w = 0.55 + (i % 3) * 0.1, tall = i % 2 ? 0.55 : 0.45, half = 0.335, ridge = tall + 0.31, eave = tall - 0.015, ang = Math.atan2(ridge - eave, half), p = place(hn, HOUSE_LIFT, houseSpin(i))
     ;[[-0.3, 0.72, 1], [0.22, 0.86, 1], [0.05, 0.62, -1], [-0.18, 0.9, -1]].forEach(([x, u, sd], k) => { if ((i + k) % 3 === 2) return; const pos = p.pos.clone().add(new THREE.Vector3(x * w, ridge - (ridge - eave) * u + 0.03 + k * 0.002, sd * half * u).applyQuaternion(p.q)); a.push({ pos, q: p.q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(sd * ang, 0, 0))).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rnd() * 6, 0))), s: 0.6 + rnd() * 0.5, c: C('#7fae5f').lerp(CC('#a8c86a'), rnd()) }) }) }); return a }, [])
   const geo = useMemo(() => { const g = new THREE.IcosahedronGeometry(0.06, 1); g.scale(1, 0.3, 0.8); return g }, [])
   return <Instanced items={items} geo={geo} mat={useMemo(() => toon('#ffffff'), [])} />
@@ -378,7 +378,7 @@ function Details() {
   </>
 }
 
-const busy = (n) => onSlot(n, 0.2) || EXTRA_BUSY.some(e => e.distanceTo(n) < 0.1 * K) || SPOTS.view1.distanceTo(n) < 0.2 * K || SPOTS.view2.distanceTo(n) < 0.16 * K || HOUSES.some(h => h.distanceTo(n) < 0.12 * K) || MILLS.some(m => m.distanceTo(n) < 0.12 * K) || zoneBusy(n) || distToCurve(n, pathDir, 140) < 0.05 * K || streamDist(n) < 0.06 * K
+const busy = (n) => onSlot(n, 0.2) || EXTRA_BUSY.some(e => e.distanceTo(n) < 0.1 * K) || SPOTS.view1.distanceTo(n) < 0.2 * K || SPOTS.view2.distanceTo(n) < 0.16 * K || SCATTER_HOUSES.some(h => h.distanceTo(n) < 0.12 * K) || MILLS.some(m => m.distanceTo(n) < 0.12 * K) || zoneBusy(n) || distToCurve(n, pathDir, 140) < 0.05 * K || streamDist(n) < 0.06 * K
 
 const tc = ['#5fae63', '#7cc26a', '#4f9a5e', '#9ccf6a'].map(C)
 const TREES = [], FIRS = []
@@ -405,8 +405,8 @@ function routeVillager(from, to, skip = usedBy(to, { who: 'villager' })) {
   const route = (a, b) => navRoute(a, b, { skip, who: 'villager' })
   return peak.site && (nearKeeper(from) || nearKeeper(to)) ? peak.site.descentRoute(from, to, route) : route(from, to)
 }
-const OLD_COLLIDERS = [...HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...[...TREES, ...FIRS].map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...MARKET_SCENERY_COLLIDERS, ...(OLD_WORLD ? [] : slotColliders())]
-const spotBlocked = (n) => OLD_COLLIDERS.some(c => n.angleTo(c.n) < c.r + 0.012) || streamDist(n) < 0.07 * K || distToCurve(n, pathDir, 140) < 0.035 * K || HOUSES.some(h => h.angleTo(n) < 0.14 * K)
+const OLD_COLLIDERS = [...SCATTER_HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...[...TREES, ...FIRS].map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...MARKET_SCENERY_COLLIDERS, ...(OLD_WORLD ? [] : slotColliders())]
+const spotBlocked = (n) => OLD_COLLIDERS.some(c => n.angleTo(c.n) < c.r + 0.012) || streamDist(n) < 0.07 * K || distToCurve(n, pathDir, 140) < 0.035 * K || SCATTER_HOUSES.some(h => h.angleTo(n) < 0.14 * K)
 // The meadow (world/meadowLayout.js): no trees stand in the heart of the tall-grass field (the groves further out stay,
 // as islands the grass flows round), and no small plants grow under the grass. Both are filtered after placement, so nothing else on the planet moves.
 const inMeadowField = (n, pad = 0) => !OLD_WORLD && inField(n, pad)
@@ -419,7 +419,7 @@ const WILD = TREES_OLD ? null : (() => {
   const peak = REGIONS.find(g => g.id === 'peak'), zc = (id) => { const z = region(id); return new THREE.Vector3(z.x, z.y, z.z).normalize() }
   const trees = buildTrees({ seed: 20261130, R, around, targetCount: TREES.length + FIRS.length,
     regions: REGIONS.map(g => ({ id: g.id, c: zc(g.id), r: g.r })),
-    ok: (n) => !busy(n) && !onBridge(n) && !HOUSES.some(h => h.angleTo(n) < 0.9 / R) /* crowns clear of roofs */, avoid: spots.map(sp => sp.n), avoidR: 0.6 / R, camphors: CAMPHORS.map(c => c.n),
+    ok: (n) => !busy(n) && !onBridge(n) && !SCATTER_HOUSES.some(h => h.angleTo(n) < 0.9 / R) /* crowns clear of roofs */, avoid: spots.map(sp => sp.n), avoidR: 0.6 / R, camphors: CAMPHORS.map(c => c.n),
     keepOut: [{ c: HOUSES[0], r: 2.6 / R }, { c: zc('peak'), r: peak.r * 0.3 }, { c: SQUARE_C, r: (SQUARE_R + 0.6) / R }, ...Object.values(SLOTS).filter(s => s.kind !== 'prop').map(s => ({ c: s.n, r: (s.r + 0.45) / R })), { c: SLOTS.bus.n, r: 0.75 / R }, // the market square, its stalls and houses, and the walk in from the path to its gate
       ...OPEN_PLOTS.map(o => ({ c: dir(o.lat, o.lon), r: o.r }))] })
   if (!OLD_WORLD) {
@@ -466,9 +466,11 @@ const WILD = TREES_OLD ? null : (() => {
   // the rendered woodland after those passes, alongside its live blockers.
   const grove = woodland ? groveTrees(spots,HOUSES) : []
   if (woodland) {
+    const cottages = HOUSES.slice(9,11)
     for (let i=farmTrees.length-1;i>=0;i--) {
       const n=farmTrees[i].n
-      if (nearWalk(n,.52) || grove.some(t=>t.n.distanceToSquared(n)<(.72/R)**2)) farmTrees.splice(i,1)
+      if (n.angleTo(Zc.giant)*R<2.18 || cottages.some(h=>h.angleTo(n)*R<1)
+        || nearWalk(n,.52) || grove.some(t=>t.n.distanceToSquared(n)<(.72/R)**2)) farmTrees.splice(i,1)
     }
   }
   const kept = new Set(farmTrees)
@@ -497,6 +499,10 @@ const WILD = TREES_OLD ? null : (() => {
 // Every solid thing outdoors, in the one blocker list (world/blockers.js, rules: docs/blocking-framework.md). The player,
 // the villagers and the animals all collide with it. Circles stop everyone; the market's boxes are the villagers' and
 // pets' exact outlines of what the player already meets as circles.
+if (woodland) {
+  addBlockers('forestGate',gatePosts)
+  addBlockers('camphorRoot',rootBlocks)
+}
 addBlockers('house', HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })))
 addBlockers('homeYard', yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })))
 // the meadow's one windmill (the old mill sites, MILLS and MILL_FIELD, stay as placement data only: they still steer
@@ -593,14 +599,14 @@ const VegLayerLazy = lazy(() => import('./world/VegLayer.jsx'))
 const vegClear = (() => { const beds = gardenBedNs(HOUSES[0], height); return (n) => !zoneWet(n) && !nearHutTrail(n, 0.2) /* the farm's hut trail */ && !onBridge(n) && !underWater(n) && streamDist(n) >= 0.05 * K && distToCurve(n, pathDir, 90) >= 0.045 * K
   && outsideHomeYard(n) && !beds.some(b => b.angleTo(n) < 0.2 / R) && !inSquare(n, -0.05) /* grass creeps back in over the square's fade band */ && !onSlot(n, 0.12) /* nothing through the stalls' floors */ })()
 const vegSolid = (n) => HOUSES.some(h => h.distanceTo(n) < 0.085 * K) || MILLS.some(m => m.distanceTo(n) < 0.07 * K) || zoneBusy(n) || EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) // inside a house, mill or zone prop
-function VegLayer() { const ok = useIdleSlot(-1, 'veg'); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ TREES: TREES_OLD ? TREES : WILD.fernAnchors, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, outsideHomeYard, outsideMarket, outsideMeadowGrass, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="veg" /></Suspense> : null }
+function VegLayer() { const ok = useIdleSlot(-1, 'veg'); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ grove: WILD?.byId.treeCamphor, TREES: TREES_OLD ? TREES : WILD.fernAnchors, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, outsideHomeYard, outsideMarket, outsideMeadowGrass, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="veg" /></Suspense> : null }
 // warm window light spilling onto the grass around each cottage at night: one additive decal per house, no real light
 const SPILL = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 18, 64, 64, 64)
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128)
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
   return new THREE.MeshBasicMaterial({ map: t, color: '#ffb35c', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }) })()
 const SPILL_GEO = new THREE.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2)
-function House({ n, i, spin = i * 1.3 }) {
+function House({ n, i, spin = houseSpin(i) }) {
   const hg = houseVariant(i)
   return <Surface n={n} lift={HOUSE_LIFT} spin={spin}>
     <mesh geometry={hg.shell} material={HM.shell} ref={occ}><Outlines thickness={0.02} color={INK} /></mesh>

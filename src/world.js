@@ -56,7 +56,12 @@ function land(x, y, z) {
   d = x * T.meadow.x + y * T.meadow.y + z * T.meadow.z
   if (d > T.meadow.c) h += sst(ZN.meadow.r + 0.2, ZN.meadow.r * 0.4, Math.acos(Math.min(1, d))) * 0.38 * (0.5 + 0.5 * Math.sin(x * 15 + 1) * Math.sin(z * 13 + y * 9))
   d = x * T.giant.x + y * T.giant.y + z * T.giant.z
-  if (d > T.giant.c) h += 0.85 * sst(ZN.giant.r * 2.6, ZN.giant.r * 0.3, Math.acos(Math.min(1, d)))
+  if (d > T.giant.c) {
+    // Level in the tree's local frame, compensating for planetary curvature.
+    // Ease the outer edge into the existing slope before the next region.
+    const mix = sst(T.giant.c, Math.cos(1.48/R), d)
+    h += ((R+.58)/d - R - h) * mix
+  }
   d = x * T.lake.x + y * T.lake.y + z * T.lake.z
   if (d > T.lake.c) h -= lakeDip(Math.acos(Math.min(1, d)))
   return h

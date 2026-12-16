@@ -84,5 +84,16 @@ export function buildVeg(env) {
       }
     }
   }
+  // Keep fern clusters tied to the final camphors, independent of world scatter.
+  if (env.grove) {
+    const rngWood = mulberry32(161216)
+    for (const tree of env.grove) {
+      const a = rngWood()*Math.PI*2
+      for (let i=0;i<3;i++) {
+        const n = env.around(tree.n,(.32+rngWood()*.19)/env.R,a+i*.54)
+        if (env.verge.ok(n)) add('vegFern',n,PRESETS.forest,rngWood)
+      }
+    }
+  }
   return [...sets.values()]
 }

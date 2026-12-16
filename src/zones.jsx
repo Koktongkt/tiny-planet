@@ -1,5 +1,5 @@
 import { forestEdge } from './world/forestGround.js'
-import { woodland } from './world/forestLayout.js'
+import { woodland, gateFront, gateScale } from './world/forestLayout.js'
 // Biomes / zones for the bigger planet: lake + dock, cliff + waterfall, rice terraces, train loop,
 // harbour, mossy ruins, camphor forest, giant tree hill, meadow flowers.
 // The reworked planet places its props from world/zoneLayout.js and runs the train on world/railway.js's coast ring
@@ -423,6 +423,7 @@ function fuse(src, parts) {
   const geos = parts.map(([x, y, z, rx, ry, rz]) => { const g = src.clone(); g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)).setPosition(x, y, z)); return g })
   const m = mergeGeometries(geos); geos.forEach(g => g.dispose()); return m
 }
+const SacredCamphor = lazy(()=>import('./KeeperAssets.jsx').then(m=>({default:m.SacredCamphor})))
 function GiantTree() {
   const c = Zc.giant
   const trunk = useMemo(() => new THREE.LatheGeometry([[0.0, 0], [0.78, 0], [0.55, 0.25], [0.4, 0.8], [0.37, 1.6], [0.42, 2.3], [0.32, 2.85], [0.0, 3.0]].map(([x, y]) => new THREE.Vector2(x, y)), 18), [])
@@ -436,11 +437,16 @@ function GiantTree() {
       {TREES_OLD && <mesh geometry={trunk} material={ZM.trunk}><Outlines thickness={0.02} color={INK} /></mesh>}
       {TREES_OLD && [0, 1, 2, 3, 4, 5].map(k => <mesh key={k} position={[Math.cos(k * 1.05) * 0.55, 0.08, Math.sin(k * 1.05) * 0.55]} rotation={[Math.sin(k * 1.05) * 1.1, 0, -Math.cos(k * 1.05) * 1.1]} material={ZM.trunk}><capsuleGeometry args={[0.1, 0.5, 4, 8]} /></mesh>)}
       {TREES_OLD && [0, 1, 2, 3, 4].map(k => <mesh key={'b' + k} position={[Math.cos(k * 1.26) * 0.55, 2.55, Math.sin(k * 1.26) * 0.55]} rotation={[Math.sin(k * 1.26) * 0.9, 0, -Math.cos(k * 1.26) * 0.9]} material={ZM.trunk}><cylinderGeometry args={[0.07, 0.13, 1.3, 7]} /></mesh>)}
+      {!woodland && <>
       <mesh position={[0, 1.15, 0]} rotation={[Math.PI / 2, 0, 0]} material={ZM.rope}><torusGeometry args={[0.43, 0.055, 8, 32]} /><Outlines thickness={0.008} color={INK} /></mesh>
       <mesh geometry={paper} material={ZM.paper} />
       <mesh geometry={torii} material={ZM.red} />
       <mesh position={[0, 0.72, 1.25]} material={ZM.red}><boxGeometry args={[0.85, 0.06, 0.07]} /><Outlines thickness={0.006} color={INK} /></mesh>
+      </>}
     </Surface>
+    {woodland && <Cull n={c} d={15}><Surface n={c}><Suspense fallback={null}>
+      <SacredCamphor front={gateFront} scale={gateScale}/>
+    </Suspense></Surface></Cull>}
     {TREES_OLD ? <Instanced items={crowns} geo={crGeo} mat={crMat} isOcc /> : <TreeSet id="treeGiant" items={giant} minCluster={1} />}
   </>
 }

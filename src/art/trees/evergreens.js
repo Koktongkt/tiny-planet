@@ -1,3 +1,4 @@
+import { elderBark } from './elder.js'
 // Cottage-style evergreen silhouettes. Positions and radii are in the prop kit's room units.
 import * as THREE from 'three'
 import { SPHS } from '../vegetation/recipes.js'
@@ -92,7 +93,7 @@ export function buildCamphor(k,o) {
 
 export function buildShrineTree(k,o) {
   const h=2.18,r=.44,w=1.43
-  rootedTrunk(k,o,h,r)
+  elderBark(k,o)
   for(const [x,y,z] of [[-1.06,.12,.02],[-.55,.27,-.13],[.68,.31,.01],[-.10,.44,.32],[.27,.84,-.08]]) {
     const tip=[x*w,h+y*w,z*w]
     branch(k,o,[[.01,h*.69,-.013],[tip[0]*.49,h*.86,tip[2]*.46],tip],[r*(x < -1?.74:.50),r*.33,r*.12])

@@ -1,10 +1,11 @@
 import test from 'node:test'
+import { OPEN_PLOTS, REGIONS, TRAIN_LAT } from '../../src/world/regions.js'
 import assert from 'node:assert/strict'
 import { clearPaceLine } from '../../src/world/blockers.js'
-import { R, height, pathDir, DIG_SITE_POS, zv, ZONES, around } from '../../src/world.js'
+import { R, height, place, dir, pathDir, DIG_SITE_POS, zv, ZONES, around } from '../../src/world.js'
 import { HOUSES } from '../../src/world/village.js'
-import { forestRelief } from '../../src/world/forestGround.js'
-import { walks, turns, nearWalk, groveTrees } from '../../src/world/forestLayout.js'
+import { forestRelief, forestPoint } from '../../src/world/forestGround.js'
+import { walks, turns, nearWalk, groveTrees, gatePosts, rootBlocks } from '../../src/world/forestLayout.js'
 
 test('lower walk meets both road junctions and climbs to the original Keeper dig', () => {
   const [loop, spur] = walks
@@ -43,4 +44,29 @@ test('the full shared pace beside the shrine stays open', () => {
   const tangent = around(giant,.1,2).projectOnPlane(giant).normalize()
   const list = groveTrees([],HOUSES).map(t=>({n:t.n,r:.16*t.s/R}))
   assert.equal(clearPaceLine(centre,tangent,.7,{list}).range,.7)
+})
+
+test('the enlarged woodland leaves the development plots, railway and other regions clear',()=>{
+  const areas=[...OPEN_PLOTS,...REGIONS.filter(g=>!['forest','giant'].includes(g.id))]
+  for(let i=0;i<360;i++){
+    const a=i*Math.PI/180
+    const n=forestPoint(-.5+5.2*Math.cos(a),4.2*Math.sin(a),R)
+    assert.ok((Math.asin(n.y)-TRAIN_LAT)*R>4)
+    for(const z of areas) assert.ok((n.angleTo(dir(z.lat,z.lon))-z.r)*R>4)
+  }
+})
+
+test('the gate stands level and the roots leave the Keeper site accessible',()=>{
+  const g=zv(ZONES.giant)
+  const centre=place(g).pos
+  for (const n of [...gatePosts.map(p=>p.n),DIG_SITE_POS(1),...Array.from({length:36},(_,i)=>around(g,1.42/R,i*Math.PI/18))]) {
+    assert.ok(Math.abs(place(n).pos.sub(centre).dot(g))<.001)
+  }
+  const road=Array.from({length:2000},(_,i)=>pathDir(i*Math.PI/1000))
+  for(const b of [...gatePosts,...rootBlocks]) {
+    assert.ok(b.n.angleTo(DIG_SITE_POS(1))*R>b.r*R+.14)
+    assert.ok(road.every(n=>n.angleTo(b.n)*R>b.r*R+.26))
+  }
+  for(const n of HOUSES.slice(9,11)) assert.ok(road.every(p=>p.angleTo(n)*R>.78))
+  assert.ok(groveTrees([],HOUSES).every(t=>t.n.angleTo(g)*R>2.17))
 })
