@@ -521,6 +521,7 @@ function stall(k, config, lit) {
       wheel(k, -w * 0.294, 0.134, -d / 2 - 0.014)
       break
     case 'kiosk':
+      if(config.breadBaskets){ basketBread(k,-.118,y,shelfZ,false); basketBread(k,.083,y,shelfZ,true) }
       noren(k, -0.022, 0.638, d / 2 + 0.019, 0.45, 0.092, '#506d95')
       paperLantern(k, w / 2 - 0.018, 0.468, d / 2 + 0.066, 1.07, lit)
       break
@@ -825,7 +826,7 @@ export const MARKET_IDS = [
 for (const spec of STALLS) {
   const w = spec.w + (spec.signType || spec.goods === 'bread' ? 0.39 : 0.18)
   defineProp('market-' + spec.id, { name: spec.name, size: [w, 1.07, 0.82], tags: TAGS, opts: { lit: false } },
-    (k, { lit }) => stall(k, spec, lit))
+    (k, { lit, breadBaskets }) => stall(k, breadBaskets ? {...spec,breadBaskets} : spec, lit))
 }
 defineProp('well-bucket', {name:'Wooden well bucket', size:[.22,.44,.22], tags:TAGS}, buildBucket)
 defineProp('market-well', { name: 'Market Square Well', size: [1.18, 1.01, 1.18], tags: TAGS, opts: { garden: true } }, marketWell)

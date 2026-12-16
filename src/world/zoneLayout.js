@@ -1,3 +1,5 @@
+import {draft,cottages,beacon,east,west,boats} from './harbourPlan.js'
+import {reach} from './coastReview.js'
 // Where the zone props stand on the reworked planet (zones.jsx draws them; ?world=old keeps zones.jsx's own placement).
 // Pure data on the unit sphere (zones.jsx only reads it in the new world), picked against the slope terrain, river, sea, path and coast railway (see
 // tests/unit/world-zones.test.mjs): the drowned ruins in the Lake's west half, the Harbour's houses, piers, boats and
@@ -33,12 +35,16 @@ export const RUIN_WATCH = { stand: around(RC, 0.13, 3.6), day: around(RC, 0.142,
 
 // ---- the Harbour: a bay straddling the coast, open to the sea in the south; the railway eases round its head ----
 const HC = zv(ZONES.harbour), HR = ZONES.harbour.r
-export const HARBOUR_HOUSES = [[-0.685, 1.30], [-0.75, 1.25], [-0.695, 1.19]].map(([la, lo]) => { const n = dir(la, lo); return { n, spin: spinToward(n, HC) } }) // the west shore, doors to the bay
-export const LIGHTHOUSE = dir(-0.775, 1.32) // the west headland at the bay's mouth
+export const HARBOUR_HOUSES = draft ? [{n:cottages[0].n,spin:0}] : (reach ? [[-.686,1.295],[-.768,1.218],[-.684,1.195]] : [[-0.685, 1.30], [-0.75, 1.25], [-0.695, 1.19]]).map(([la, lo]) => { const n = dir(la, lo); return { n, spin: spinToward(n, HC) } }) // the west shore, doors to the bay
+export const LIGHTHOUSE = draft ? beacon.n : reach ? dir(-.777-reach*.39,1.302) : dir(-0.775, 1.32) // the west headland at the bay's mouth
 // piers: from the shore (at HR * 1.06 on a bearing) toward the bay's centre; the long one by the fishers' houses (east)
-export const PIERS = [{ b: -0.2, len: 1.7 }, { b: Math.PI, len: 1.1 }].map(({ b, len }) => { const root = around(HC, HR * 1.06, b); return { b, len, root, fwd: toward(root, HC), tip: root.clone().addScaledVector(toward(root, HC), len / R).normalize() } })
-export const BOATS = [0, 1, 2].map(k => { const n = around(HC, HR * (0.7 - k * 0.12), PIERS[0].b + 0.45 + k * 0.4); return { n, fwd: toward(n, HC).negate() } })
-export const CRATES = [0, 1, 2, 3, 4].map(k => around(PIERS[0].root, (0.3 + 0.1 * (k % 2)) / R, -0.9 - k * 0.2)) // stacked on the shore beside the long pier's root (south of it)
+export const PIERS = draft ? [east,west] : (reach ? [{b:-.2,len:1.48}] : [{ b: -0.2, len: 1.7 }, { b: Math.PI, len: 1.1 }]).map(({ b, len }) => { const root = around(HC, HR * 1.06, b); return { b, len, root, fwd: toward(root, HC), tip: root.clone().addScaledVector(toward(root, HC), len / R).normalize() } })
+export const BOATS = draft ? boats : reach ? [-1,1].map(side=>{
+  const {root,fwd}=PIERS[0], lateral=root.clone().cross(fwd).normalize()
+  const n=root.clone().addScaledVector(fwd,(side<0?1.29:1.09)/R).addScaledVector(lateral,side*.66/R).normalize()
+  return {n,fwd}
+}) : [0, 1, 2].map(k => { const n = around(HC, HR * (0.7 - k * 0.12), PIERS[0].b + 0.45 + k * 0.4); return { n, fwd: toward(n, HC).negate() } })
+export const CRATES = draft ? [] : [0, 1, 2, 3, 4].map(k => around(PIERS[0].root, (0.3 + 0.1 * (k % 2)) / R, -0.9 - k * 0.2)) // stacked on the shore beside the long pier's root (south of it)
 
 // harbour folk (npc/routines.js): the angler at the long pier's root looking out over the bay (pierEnd -> sea), a seat
 // a step inland, pacers on the east quay by the cargo, along the west shore (west of its houses, clear of the lighthouse
@@ -47,8 +53,10 @@ export const CRATES = [0, 1, 2, 3, 4].map(k => around(PIERS[0].root, (0.3 + 0.1 
 const tanAt = (n, b) => { const e1 = new THREE.Vector3(0, 1, 0).cross(n).normalize(), e2 = new THREE.Vector3().crossVectors(n, e1); return e1.multiplyScalar(Math.cos(b)).addScaledVector(e2, Math.sin(b)) }
 export const HARBOUR_FOLK = (() => { const P = PIERS[0], step = (n, d, dist) => n.clone().addScaledVector(d, dist / R).normalize()
   const pace = (la, lo, b, range) => { const n = dir(la, lo); return { n, tan: tanAt(n, b), range } }
+  if(draft) return {pierEnd:east.at(.91,-.25),pierSeat:east.at(.84,.08),sea:east.at(.91,-1.54),
+    quay:pace(-.755,1.915,Math.PI/2,.18),west:{n:west.at(.32,-.34),tan:west.side,range:.415},east:{n:east.at(.135,1.29),tan:east.side,range:.56}}
   return { pierEnd: step(P.root, P.fwd, -0.1), pierSeat: dir(-0.74, 1.885), sea: step(P.root, P.fwd, 1.2),
-    quay: pace(-0.745, 1.86, Math.PI / 2, 0.3), west: pace(-0.77, 1.15, Math.PI / 2, 0.3), east: pace(-0.715, 2.015, 0, 0.35) } })()
+    quay: pace(-0.745, 1.86, Math.PI / 2, 0.3), west: pace(-0.77, reach ? 1.105 : 1.15, Math.PI / 2, 0.3), east: pace(-0.715, reach ? 2.13 : 2.015, 0, 0.35) } })()
 
 // ---- terraces folk (npc/routines.js): the row worker and the planter pace along the paddies, on dry ground clear of
 // the river that now runs through the terraces ----

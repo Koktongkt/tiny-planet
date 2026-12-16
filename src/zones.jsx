@@ -1,3 +1,5 @@
+import {draft as coastD} from './world/harbourPlan.js'
+import {reach} from './world/coastReview.js'
 // Biomes / zones for the bigger planet: lake + dock, cliff + waterfall, rice terraces, train loop,
 // harbour, mossy ruins, camphor forest, giant tree hill, meadow flowers.
 // The reworked planet places its props from world/zoneLayout.js and runs the train on world/railway.js's coast ring
@@ -74,7 +76,7 @@ export const rockify = (n, nrm, col) => { if (angTo(n, 'cliff') < ZONES.cliff.r 
 const _w = new THREE.Vector3()
 export function Cull({ n, d = 14, children }) {
   const g = useRef(), camera = useThree(s => s.camera), c = useMemo(() => n.clone().normalize().multiplyScalar(R), [])
-  useFrame(() => { if (!g.current || !planetRef.current) return; if (VIEW.mode === 'orbit') { g.current.visible = true; return } _w.copy(c).applyMatrix4(planetRef.current.matrixWorld); g.current.visible = camera.position.distanceTo(_w) < d })
+  useFrame(() => { if (!g.current || !planetRef.current) return; if (VIEW.mode === 'orbit' || (coastD && VIEW.mode === 'zone' && window.harbourView==='context')) { g.current.visible = true; return } _w.copy(c).applyMatrix4(planetRef.current.matrixWorld); g.current.visible = camera.position.distanceTo(_w) < d })
   return <group ref={g}>{children}</group>
 }
 // absolute-radius frame on the sphere
@@ -142,12 +144,12 @@ function Boat({ n, fwd, level, i = 0 }) {
 }
 function Dock({ c, zr, b, level, len = 1.3 }) {
   const shore = around(c, zr * 1.06, b), f = toward(shore, c)
-  return <Frame n={shore} fwd={f} rad={R + level + 0.12}>
+  return <Frame n={shore} fwd={f} rad={R + level + 0.12}><group scale={[reach && level===HARB_W ? 1.92 : 1,1,1]}>
     {Array.from({ length: 12 }, (_, k) => <mesh key={k} position={[0, 0, k * len / 12 - 0.05]} rotation={[0, (k % 3 - 1) * 0.03, 0]} material={ZM.plank}><boxGeometry args={[0.34, 0.025, len / 12 * 0.86]} /><Outlines thickness={0.006} color={INK} /></mesh>)}
     {[0.15, 0.6, 1.05].flatMap(z => [-1, 1].map(s => <mesh key={z + '' + s} position={[s * 0.16, -0.2, z]} material={ZM.post}><cylinderGeometry args={[0.022, 0.025, 0.5, 6]} /></mesh>))}
     <mesh position={[0.15, 0.06, len - 0.12]} material={ZM.barrel}><cylinderGeometry args={[0.05, 0.05, 0.1, 10]} /></mesh>
     <mesh position={[-0.13, 0.25, len - 0.1]} material={ZM.post}><cylinderGeometry args={[0.012, 0.014, 0.5, 5]} /></mesh>
-    <mesh position={[-0.13, 0.46, len - 0.1]} material={ZM.lantern}><boxGeometry args={[0.05, 0.06, 0.05]} /></mesh>
+    <mesh position={[-0.13, 0.46, len - 0.1]} material={ZM.lantern}><boxGeometry args={[0.05, 0.06, 0.05]} /></mesh></group>
   </Frame>
 }
 
@@ -159,10 +161,11 @@ function SeaL({ L }) {
   const mat = useMemo(() => OLD_WORLD ? waterMaterial('#2f86b0', '#7fd0d8') : L.shoreWater({ flow: false, centre: new THREE.Vector3(0, -1, 0) }), []), g = useRef(), camera = useThree(s => s.camera)
   const q = useMemo(() => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, -1, 0)), [])
   const edge = Math.PI / 2 + SEA_LAT + 0.02 // angle from the south pole to the cap's rim
-  const geo = useMemo(() => { const sg = new THREE.SphereGeometry(R + SEA_W - WATER_DROP, 96, OLD_WORLD ? 12 : 40, 0, Math.PI * 2, 0, edge); sg.applyQuaternion(q); return OLD_WORLD ? sg : L.bakeShore(sg, (v) => v.clone().normalize()) }, [])
+  const geo = useMemo(() => { const sg = new THREE.SphereGeometry(R + SEA_W - WATER_DROP, coastD ? 192 : 96, OLD_WORLD ? 12 : coastD ? 56 : 40, 0, Math.PI * 2, 0, edge); sg.applyQuaternion(q); return OLD_WORLD ? sg : L.bakeShore(sg, (v) => v.clone().normalize()) }, [])
   useFrame(() => { mat.uniforms.uN.value = T.night; mat.uniforms.uD.value = T.dusk
+    if(mat.uniforms.uRain)mat.uniforms.uRain.value=T.rain||0
     if (!g.current || !planetRef.current) return
-    if (VIEW.mode === 'orbit') { g.current.visible = true; return }
+    if (VIEW.mode === 'orbit' || (coastD && VIEW.mode === 'zone' && window.harbourView==='context')) { g.current.visible = true; return }
     _w.copy(camera.position); planetRef.current.worldToLocal(_w); g.current.visible = Math.asin(_w.y / _w.length()) < SEA_LAT + 0.9 })
   return <mesh ref={g} geometry={geo} material={mat} />
 }
@@ -346,14 +349,17 @@ function OldHarbour() {
 }
 // the reworked bay (world/zoneLayout.js): piers from the east (by the fishers) and west shores out into the bay, boats
 // moored off the long pier, cargo on its quay, the lighthouse on the west headland at the mouth, open to the sea
+const HarbourDraft=lazy(()=>import('./world/HarbourDraft.jsx'))
 function BayHarbour() {
   const z = ZONES.harbour, c = Zc.harbour
   return <>
     <WaterCap c={c} r={z.r * 1.1} level={HARB_W} deep="#2f86b0" shallow="#7fd0d8" />
+    {coastD ? <Suspense fallback={null}><HarbourDraft/></Suspense> : <>
     {ZL.PIERS.map((p, k) => <Dock key={k} c={c} zr={z.r} b={p.b} level={HARB_W} len={p.len} />)}
     {ZL.BOATS.map((b, k) => <Boat key={k} i={k} n={b.n} fwd={b.fwd} level={HARB_W} />)}
     <Lighthouse n={ZL.LIGHTHOUSE} />
     {ZL.CRATES.map((n, k) => <Cargo key={k} k={k} n={n} />)}
+    </> }
   </>
 }
 const Harbour = OLD_WORLD ? OldHarbour : BayHarbour

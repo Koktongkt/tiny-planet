@@ -26,6 +26,7 @@ function ShapedWaterCapL({ L, c, r, level, segs = [72, 14] }) {
     const u=mat.uniforms
     u.uN.value=T.night
     u.uD.value=T.dusk
+    if(u.uRain)u.uRain.value=T.rain||0
     if(u.uBoat){
       const day=G.s.day,rain=T.rain||0
       u.uSunset.value=goldenHour(rot.a,rain)

@@ -1,3 +1,4 @@
+import {reach,reshape} from './world/coastReview.js'
 import {trailHeight} from './world/keeperTrail.js'
 import * as THREE from 'three'
 export const R = 10.4 // 1.3x the old 8-unit planet (refine round)
@@ -185,6 +186,7 @@ function slopeHeight(n) {
   // the sea: a 0.06-wide shoreline band drops to a wadeable shelf, which falls away to the sea bed further out
   const lat = Math.asin(Math.max(-1, Math.min(1, y)))
   if (lat < SEA_LAT + 0.02) h += (SHELF - (SHELF - SEA_FLOOR) * sst(SEA_LAT - 0.03, SEA_LAT - 0.08, lat) - h) * sst(SEA_LAT + 0.02, SEA_LAT - 0.04, lat)
+  if(reach && lat<-.735 && lat>-1.08) h=reshape(lat,Math.atan2(x,z),h)
   return h
 }
 // the open river (world/river.js): streamDir(t) = riverDir(t / 2pi), so callers sampling t in [0, 2pi) cover it exactly once

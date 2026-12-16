@@ -1,3 +1,4 @@
+import {option as coastReview} from './coastReview.js'
 // The planet's ground mesh (look A, "clay diorama"): one welded icosphere so light rolls smoothly over the hills, painted
 // in her yard's warm greens; rock (the cliff faces) keeps flat facets. Pure: App.jsx passes the colour rules it owns.
 // Spec: docs/superpowers/specs/2026-11-25-ground-water-look-design.md
@@ -83,6 +84,11 @@ export function buildGround({ fine = false, paint, isRock, rockPaint } = {}) {
     if (bankIsSoil(w, cove)) { const t = ss(-0.03, 0.03, w), k = keeperRockiness(n); c.copy(SOIL_LO).lerp(SOIL, t); if (k > 0) c.lerp(_stone.copy(STONE_LO).lerp(STONE, t), k) }
     else if (!cove && w > 0.03 && w < 0.1) c.lerp(SUN, 0.25 * (1 - Math.abs(w - 0.06) / 0.04)) // the lip catches the light
     else if (cove && w < 0.25 && w > -0.3) c.lerp(SAND, ss(0.25, 0.05, w) * 0.9)
+    if(coastReview==='D' && n.y<-.69 && n.x>.47 && Math.abs(w)<.29){
+      const lon=Math.atan2(n.x,n.z)
+      const beach=Math.max(ss(.113,.043,Math.abs(lon-1.027)),ss(.078,.028,Math.abs(lon-2.156)))
+      c.lerp(SAND,beach*ss(.28,.035,w)*.87)
+    }
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b
     n.multiplyScalar(R + vg + off); p.setXYZ(i, n.x, n.y, n.z)
   }

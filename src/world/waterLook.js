@@ -1,8 +1,10 @@
+import {draft} from './harbourPlan.js'
+import {seaVars,seaColour,seaLight,coastUniforms} from './harbourWater.js'
 // The shared water look (look A): turquoise shallows to deep blue by distance from shore (attribute aShore, world
 // units), slow ripple rings on still water, drifting crests on the river; dusk and night tints as before. Plus the
 // lake's lily pads. Spec: docs/superpowers/specs/2026-11-25-ground-water-look-design.md
 import * as THREE from 'three'
-import { R, ZONES, zv, around, wind, waterAt } from '../world.js'
+import { height,SEA_W,R, ZONES, zv, around, wind, waterAt } from '../world.js'
 import { RUIN_COLS, LAKE_DOCK_B, WATERFALL } from './zoneLayout.js'
 import { echo, landing, forward, berth, waterRadius } from './lakeRide.js'
 import { shoreDist } from './shore.js'
@@ -11,7 +13,13 @@ import { shoreDist } from './shore.js'
 // direction on the planet
 export function bakeShore(geo, toWorldDir) {
   const p = geo.attributes.position, a = new Float32Array(p.count), v = new THREE.Vector3()
-  for (let i = 0; i < p.count; i++) a[i] = Math.min(0.9, Math.max(0, -shoreDist(toWorldDir(v.fromBufferAttribute(p, i)))))
+  for (let i = 0; i < p.count; i++) {
+    const n=toWorldDir(v.fromBufferAttribute(p,i))
+    const dist=-shoreDist(n)
+    // In the inlet the nearest sample may be on the river's bank, facing inland.
+    const bay=draft && n.y<-.51 && n.x>.35 && height(n)<SEA_W
+    a[i]=Math.min(.9,Math.max(0,bay?Math.abs(dist):dist))
+  }
   geo.setAttribute('aShore', new THREE.BufferAttribute(a, 1)); return geo
 }
 
@@ -19,6 +27,7 @@ const C3 = (h) => new THREE.Color(h)
 // centre: the water body's middle (unit vector); ripple rings are laid out in its tangent plane so they stay round
 export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) } = {}) {
   const c = centre.clone().normalize(), e1 = new THREE.Vector3(0, 1, 0).cross(c); if (e1.lengthSq() < 1e-6) e1.set(1, 0, 0); e1.normalize(); const e2 = new THREE.Vector3().crossVectors(c, e1)
+  const coast=draft && !flow && (c.y<-.999 || c.distanceToSquared(zv(ZONES.harbour))<1e-8)
   const lake = c.distanceToSquared(zv(ZONES.lake)) < 1e-8
   const relic = zv(ZONES.ruins).multiplyScalar(R)
   const pool = WATERFALL && c.distanceToSquared(WATERFALL.foot) < 1e-8
@@ -29,14 +38,15 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
     uBoat:{value:berth.clone().multiplyScalar(waterRadius)},uHeading:{value:forward.clone()}
   } : {}
   return new THREE.ShaderMaterial({
-    uniforms: { ...mirrors, uEcho:echo, uRelic:{value:new THREE.Vector2(relic.dot(e1),relic.dot(e2))}, uE1: { value: e1 }, uE2: { value: e2 }, uTime: wind.time, uN: { value: 0 }, uD: { value: 0 }, uSh: { value: C3('#86e2dc') }, uMid: { value: C3('#4fb6e2') }, uDeep: { value: C3('#2f8fd0') } },
+    uniforms: { ...(coast?coastUniforms():{}), ...mirrors, uEcho:echo, uRelic:{value:new THREE.Vector2(relic.dot(e1),relic.dot(e2))}, uE1: { value: e1 }, uE2: { value: e2 }, uTime: wind.time, uN: { value: 0 }, uD: { value: 0 }, uSh: { value: C3('#86e2dc') }, uMid: { value: C3('#4fb6e2') }, uDeep: { value: C3('#2f8fd0') } },
     polygonOffset: flow, polygonOffsetFactor: flow ? -3 : 0,
-    vertexShader: `${lake ? 'varying vec3 vLocal,vEye;' : ''}
+    vertexShader: `${lake || coast ? 'varying vec3 vLocal,vEye;' : ''}
       varying vec3 vWorld; attribute float aShore; uniform vec3 uE1,uE2; varying float vS; varying vec2 vUv; varying vec2 vP;
       void main(){ vWorld=(modelMatrix*vec4(position,1.)).xyz;
-        ${lake ? 'vLocal=position; vEye=(cameraPosition-vWorld)*mat3(modelMatrix);' : ''}
+        ${lake || coast ? 'vLocal=position; vEye=(cameraPosition-vWorld)*mat3(modelMatrix);' : ''}
         vS = aShore; vUv = uv; vP = vec2(dot(position,uE1), dot(position,uE2)); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `uniform float uEcho; uniform vec2 uRelic; varying vec3 vWorld; uniform float uTime,uN,uD; uniform vec3 uSh,uMid,uDeep; varying float vS; varying vec2 vUv; varying vec2 vP;
+    fragmentShader: `uniform vec3 uE1,uE2; uniform float uEcho; uniform vec2 uRelic; varying vec3 vWorld; uniform float uTime,uN,uD; uniform vec3 uSh,uMid,uDeep; varying float vS; varying vec2 vUv; varying vec2 vP;
+      ${coast?seaVars:""}
       ${lake ? `varying vec3 vLocal,vEye;
       uniform float uMoon,uShoal,uShoalSide,uSunset;
       uniform vec3 uLanding,uPierAxis,uBoat,uHeading;
@@ -204,9 +214,10 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
         }
         c=mix(c,vec3(.78,.97,1.),ring*.115);
         // Where the cap extends into the inlet and outlet, fade to river colour.
-        c=mix(c,vec3(.112,.257,.251),smoothstep(3.15,3.35,length(vP)));` : "c = mix(c, vec3(1.), ring*0.8);"}`}
+        c=mix(c,vec3(.112,.257,.251),smoothstep(3.15,3.35,length(vP)));` : coast ? seaColour : "c = mix(c, vec3(1.), ring*0.8);"}`}
         // tints are in linear space (the output is converted to sRGB below): dusk warms, night goes deep blue
         c = mix(c, c*vec3(1.,.72,.66)+vec3(.03,.01,.012), uD*.5); c = mix(c, vec3(.012,.022,.075) + vec3(.02,.03,.05)*(c.b-.3), uN*.85);
+        ${coast?seaLight:""}
         gl_FragColor = vec4(c,1.);
         #include <colorspace_fragment>
       }` })

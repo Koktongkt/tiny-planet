@@ -1,3 +1,6 @@
+import {coastTrees,coastGarden,skerries} from './world/harbourPlan.js'
+import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,draft as coastD,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
+import {reach as coastReach} from './world/coastReview.js'
 import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
 import {fragmentBlocks} from './world/lakeField.js'
 import {peak,outsideGrove} from './world/peakLayout.js'
@@ -163,7 +166,7 @@ function Clock() {
     const p = rot.a, e = Math.cos(p)
     if (!GAMEON) applyWeather(T, p)
     if (!fixed) { G.s.clock.a = rot.a; newDay(dayFromPhase(rot.a)) }
-    const normal = VIEW.mode === 'zone' ? (ZVIEWS[q.get('z')] || ZVIEWS.lake).look : P.n
+    const normal = VIEW.mode === 'zone' ? (ZVIEWS[window.harbourView||q.get('z')] || ZVIEWS.lake).look : P.n
     lightAnchor.copy(normal).normalize()
     if (HOME.inside || VIEW.mode === 'orbit' || !planetRef.current) sunState.local = false
     if (HOME.inside) HOME.sun()
@@ -262,7 +265,7 @@ const RiverStonesLazy = lazy(() => import('./riverProps.jsx').then(m => ({ defau
 let KF = null, kfLoading = false
 const nearKeeper = (n) => !OLD_WORLD && KEEPER_SUMMIT.dot(n) > .76
 function loadKeeperFloor() { if (KF || kfLoading || OLD_WORLD) return; kfLoading = true; import('./world/keeperFloor.js').then(m => { m.keeperGrid(); addBlockers('keeperCourt', m.keeperColliders()); KF = m }) }
-const floorLift = (n) => museumLift(n) + bridgeLift(n) + ropeLift(n) + (KF ? KF.keeperLift(n) : 0)
+const floorLift = (n) => harbourLift(n) + museumLift(n) + bridgeLift(n) + ropeLift(n) + (KF ? KF.keeperLift(n) : 0)
 
 const DM = { plank: paint(toon('#b07a4f'), 0.18, true, 12), rail: toon('#8a5a3c'), cloth: ['#ffffff', '#f59ab0', '#8fc3e8', '#ffd36e'].map(c => toon(c, { side: THREE.DoubleSide })), rope: toon('#e8dcc0'), red: toon('#d9534f'), soil: paint(toon('#8a6248'), 0.2, true, 14), cabbage: toon('#8fcf6a'), carrot: toon('#ef8a3c'), fence: toon('#f3e6cc'), stone: paint(toon('#c9c0b2'), 0.15, true, 15), moss: toon('#7fae5f'), cat: toon('#f2a65a'), catW: toon('#fff4e6'), dark: toon('#3a2e2a'), sign: toon('#ffd36e'), curtains: ['#f59ab0', '#8fc3e8', '#fff1c9', '#b8e0a8'].map(c => toon(c)), smoke: toon('#f4f1ee', { transparent: true, opacity: 0.85 }), wing: ['#ffd36e', '#ffffff', '#f59ab0', '#a8d8ff'].map(c => toon(c, { side: THREE.DoubleSide })) }
 
@@ -312,7 +315,7 @@ function Moss() { // moss cushions on the tile rows (follow the roof slope) and 
   const geo = useMemo(() => { const g = new THREE.IcosahedronGeometry(0.06, 1); g.scale(1, 0.3, 0.8); return g }, [])
   return <Instanced items={items} geo={geo} mat={useMemo(() => toon('#ffffff'), [])} />
 }
-const CHIMNEYS = HOUSES.map((hn, i) => { if (CATALOG_HOUSES[i]) return null /* the square's cottages smoke in world/Square.jsx */; const p = place(hn, HOUSE_LIFT, houseSpin(i)), c = i === 0 ? new THREE.Vector3(...CHIMNEY_TOP) : houseVariant(i).chimney; return { top: p.pos.clone().add(c.clone().applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
+const CHIMNEYS = HOUSES.map((hn, i) => { if (CATALOG_HOUSES[i] || (coastD && (i===7||i===8))) return null /* the square's cottages smoke in world/Square.jsx */; const p = place(hn, HOUSE_LIFT, houseSpin(i)), c = i === 0 ? new THREE.Vector3(...CHIMNEY_TOP) : houseVariant(i).chimney; return { top: p.pos.clone().add(c.clone().applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
 const FZ = { k: 0, side: 1 }, FZ_ACTS = { water: 0.7, net: 0.6 } // tool-camera blend (see the follow camera)
 // meadow camera shots (world/MeadowLife.jsx and the mill bench set window.__camShot to one of these, null to let go):
 // the camera eases from the follow view to a point `back` behind her (negative: in front) and `up` above her, looking
@@ -401,6 +404,7 @@ const MARKET_SCENERY_COLLIDERS = MARKET_OBSTACLES.scenery.flatMap(o => {
 // a villager's way from one spot to the next, round every blocker near the line (world/blockers.js). The blockers the
 // goal itself stands in (a bench seat, a stool, the dock) are the ones being used: walked into, not round.
 function routeVillager(from, to, skip = usedBy(to, { who: 'villager' })) {
+  const coastPath=shoreRoute(from,to); if(coastPath)return coastPath
   const route = (a, b) => navRoute(a, b, { skip, who: 'villager' })
   return peak.site && (nearKeeper(from) || nearKeeper(to)) ? peak.site.descentRoute(from, to, route) : route(from, to)
 }
@@ -439,7 +443,7 @@ const WILD = TREES_OLD ? null : (() => {
     const moved = besideKeeperTrail(tree.n, .6)
     if (moved !== tree.n && !busy(moved) && !underWater(moved)) tree.n.copy(moved)
   }
-  const farmTrees = wild.filter(tree => outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n))
+  const farmTrees = wild.filter(tree => !(coastD && tree.n.y < Math.sin(-.643) && tree.n.angleTo(Zc.harbour)<.502) && !(coastReach && tree.n.y<Math.sin(-.755) && tree.n.angleTo(Zc.harbour)<.34) && outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n))
   for (const tree of farmTrees) {
     if (!villageBridgeBlend(tree.n) || distToCurve(tree.n, pathDir, 600) * R > .68) continue
     const bridge = BRIDGES[0]
@@ -476,6 +480,7 @@ const WILD = TREES_OLD ? null : (() => {
       byId.treePuffy.push(tree)
     }
   }
+  if(coastD) for(const tree of coastTrees){farmTrees.push(tree);byId.treePine.push(tree)}
   return { wild: farmTrees, byId, fernAnchors: trees.wild.filter(tree => outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n) && !inMeadowHeart(tree.n)),
     // the meadow grass: room round the island groves' trunks (gathering spots stay tucked in the tall grass; KT: clearings looked too bare)
     meadowOpen: OLD_WORLD ? null : [...farmTrees.filter(t => inMeadowField(t.n, 0.06)).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K * R + 0.12, mown: 0.4 }))] }
@@ -495,6 +500,7 @@ export async function loadPeak(){
 }
 if (!OLD_WORLD) addBlockers('meadow', [{ n: MILL_BENCH.n, fwd: MILL_BENCH.fwd, ...MILL_BENCH_BOX, what: 'millBench', usable:true }, { n: KITE_STAKE, r: 0.07 / R, what: 'kiteStake' }, ...MILL_YARD_BLOCKERS]) // the mill bench (she sits on it: World.jsx seats) and the kite's stake
 addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K, what: t.id })))
+if(coastD) addBlockers('coast',[...coastGarden.map(({id,...b})=>({...b,what:id})),...skerries.map(({n,r})=>({n,r})),...coastPosts,...coastHouses,...coastStalls,{n:coastLight.n,r:.402/R}])
 addBlockers('zone', ZONE_COLLIDERS.filter(c => OLD_WORLD || !MILL_FIELD.includes(c.n)).map(c => ({ ...c, usable: c.n === Zc.lake || c.n === Zc.harbour /* the dock and the quays stand over them */, what: c.n === Zc.lake ? 'lake' : c.n === Zc.harbour ? 'harbour' : c.n === Zc.cliff ? 'cliff' : c.n === Zc.giant ? 'giantTree' : c.n === millSite ? 'mill' : HARBOUR_HOUSES.includes(c.n) ? 'harbourHouse' : MILL_FIELD.includes(c.n) ? 'millField' : CAMPHORS.some(k => k.n === c.n) ? 'camphor' : 'ruinColumn' })))
 if (!OLD_WORLD) addBlockers('lakeFragment',fragmentBlocks)
 if (!OLD_WORLD) addBlockers('museum', museumBlocks.map(c => ({ ...c, what:'museum' })))
@@ -1136,7 +1142,7 @@ function Walker({ w, i }) {
     // The centre of the sand ribbon is raised .014 above terrain. Bridge
     // steps replace that surface instead of stacking on top of it.
     const trail = (pilot || member) && w.mode === 'path' && !OLD_WORLD ? .011 : 0
-    g.position.copy(n).multiplyScalar(w.dock ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + Math.max(trail,bridgeLift(n)) + (KF ? KF.keeperLift(n) : 0) + (act==='remember' ? .035 : L.bankLift||0))
+    g.position.copy(n).multiplyScalar(w.dock ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + Math.max(trail,bridgeLift(n),harbourLift(n)) + (KF ? KF.keeperLift(n) : 0) + (act==='remember' ? .035 : L.bankLift||0))
     if (w.deck) {
       const up = w.deck.up
       _wx.crossVectors(up, fwd).normalize()
@@ -1276,9 +1282,10 @@ function stepPlayer(dt) {
   const mul = window.__moveMul ? window.__moveMul() : (P.spd || 1) // Stage E: energy, swift and the bicycle (walking itself stays free)
   P.n.addScaledVector(KM ? _strafe.projectOnPlane(P.n).normalize() : P.fwd, P.gs * (P.moveTrolley ? .68 : run ? 1.51 : .88) * mul / R * dt).normalize() // round6: outdoor stroll another ~10% slower (0.975/1.68 -> 0.88/1.51)
   const pass = ropePass(P.n)
-  for (const c of COLLIDERS) { if (c.r === undefined || (pass && c.n === Zc.cliff)) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
+  for (const c of COLLIDERS) { if ((c.what==="harbour" && deckLevel(P.n)!==null) || c.r === undefined || (pass && c.n === Zc.cliff)) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
   if (!OLD_WORLD && (crossesHut(_prevN,P.n,PLAYER_RADIUS) || crossesMarketFence(_prevN,P.n))) { P.n.copy(_prevN); P.target=null }
   if (resolveFence(_prevN, P.n, HOME.gatePassable, PLAYER_RADIUS) && P.target) P.target = null
+  if(coastD && COLLIDERS.some(o=>o.kind==="coast" && o.hw!==undefined && blockerDepth(o,P.n,.03)>0)) P.n.copy(_prevN)
   if (!NOWATER && entersWater(_prevN,P.n)) { P.n.copy(_prevN); P.target=null; P.move=0; P.gs=0 }
   if (!KF && !OLD_WORLD && KEEPER_SUMMIT.dot(P.n) > .6) loadKeeperFloor() // fetch and bake on the way up, before it is needed
   if (nearKeeper(P.n)) { // the peak's rock faces: slide along them; only the carved steps climb to the shrine
@@ -1287,6 +1294,7 @@ function stepPlayer(dt) {
   }
   P.moveTrolley?.(P,_prevN)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()
+  if(coastD && (deckLevel(_prevN)!==null||deckLevel(P.n)!==null)) P.h+=height(_prevN)-height(P.n)
   settleHeight(P, floorLift(P.n), dt)
   // step cycle from her real ground speed after collisions (gait.js): pushing into a wall or fence, she stops stepping;
   // a slow push gives shorter, fewer steps. On the bicycle the pedals keep following distance, as before.
@@ -1300,6 +1308,34 @@ const _pf = new THREE.Vector3()
 // r7: the body faces where she actually moves (velocity), not the control heading P.fwd: S walks her toward the camera
 // instead of moonwalking; turning in place (A/D, stick) still turns her. Smooth turn: ~10/s angular blend on the tangent plane.
 const _fv = new THREE.Vector3(), _fp = new THREE.Vector3(), _fq = new THREE.Vector3()
+if(coastD && q.has('footprints')) window.__harbourCheck=()=>{
+ const start=P.n.clone(),face=P.fwd.clone(),saved={h:P.h,vy:P.vy,gs:P.gs},checks=[]
+ for(const path of [harbourPath,harbourPath.slice().reverse()]){
+  const a=path[0], b=path.at(-1),route=[a,...routeVillager(a,b)]
+  let blocked=0,wet=0,pushes=0,steps=0,worst=0
+  P.n.copy(a); P.h=floorLift(a); P.vy=0; P.gs=0
+  for(const [i,end] of route.entries()){
+   if(!i)continue
+   const prev=route[i-1],N=Math.ceil(prev.angleTo(end)*R/.01)
+   for(let j=1;j<=N;j++){
+    const at=prev.clone().lerp(end,j/N).normalize()
+    if(pushOut(at,{who:'villager'}))pushes++
+   }
+   for(let j=0;j<200&&P.n.angleTo(end)*R>.014;j++){
+    const old=P.n.clone(),y=P.h+height(P.n)
+    P.fwd.copy(end).projectOnPlane(P.n).normalize(); CAMH.fwd.copy(P.fwd)
+    KEYS.w=true;MV.intent=null;stepPlayer(1/60);steps++
+    if(entersWater(old,P.n))wet++
+    worst=Math.max(worst,Math.abs(P.h+height(P.n)-y))
+   }
+   if(P.n.angleTo(end)*R>.02){blocked=i;break}
+  }
+  checks.push({steps,blocked,wet,pushes,worst,remaining:P.n.angleTo(b)*R})
+ }
+ KEYS.w=false;MV.intent=null;P.n.copy(start);P.fwd.copy(face);Object.assign(P,saved)
+ return checks
+}
+
 function faceStep(dt) {
   if (P.face.lengthSq() < 0.5) P.face.copy(P.fwd)
   _fv.copy(P.n).sub(_fp); const moved = _fp.lengthSq() > 0 && _fv.length() > 0.02 * dt / R; _fp.copy(P.n)
@@ -1385,6 +1421,21 @@ const OLD_VIEWS = (() => { const HB_LOOK = around(Zc.harbour, 0.29, 2.3); return
 // the reworked layout: each view frames its region from the registry (bearings: around()'s, 0 east / pi/2 north)
 const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg('harbour'), 0.27, 1.75), TR_C = TRESTLE && railDir(TRESTLE.lonC), POOL = zv(region('cliff')).lerp(rg('terraces'), 0.45), HR_CAM = dir(-0.62, 1.45)
   return {
+    headland:{cam:dir(-1.155,1.286),ch:3.68,look:dir(-.787,1.155),lh:.55},
+    coastwide:{cam:dir(-.996,1.53),ch:11.96,look:dir(-.755,1.537),lh:.35},
+    bank:{cam:dir(-.985,2.115),ch:2.56,look:dir(-.801,2.041),lh:.19},
+    slip:{cam:dir(-.916,1.435),ch:2.2,look:dir(-.721,1.339),lh:.17},
+    context:{cam:dir(-.62,1.24),ch:17.9,look:dir(-.495,1.233),lh:.24},
+    wharf:{cam:dir(-1.007,1.585),ch:2.83,look:dir(-.801,1.926),lh:.27},
+    span:{cam:dir(-.874,1.613),ch:2.67,look:dir(-.621,1.592),lh:.63},
+    beacon:{cam:dir(-1.045,1.594),ch:2.41,look:dir(-.833,1.227),lh:.993},
+    port:{cam:dir(-1.136,1.806),ch:3.03,look:dir(-.81,2.015),lh:.41},
+    review:{cam:dir(-1.36,1.657),ch:7.05,look:dir(-.745,1.646),lh:.72},
+    plan:{cam:dir(-.857,1.641),ch:10.64,look:dir(-.737,1.641),lh:.36},
+    bay:{cam:dir(-1.265,1.6),ch:5.13,look:dir(-.71,1.6),lh:.63},
+    top:{cam:dir(-.826,1.6),ch:7.7,look:dir(-.717,1.6),lh:.3},
+    walk:{cam:dir(-.941,1.53),ch:2.32,look:dir(-.738,1.89),lh:.38},
+    outlook:{cam:dir(-.66,1.16),ch:1.42,look:dir(-.871,1.438),lh:.62},
     'square': { cam: squareSpot(6.6, SLOTS.gate.b), ch: 4.4, look: squareSpot(0.8, 4.05), lh: 0.2 }, // the market from high over the path by its lantern gate
     'kiko-counter': { cam: slotPoint(SLOTS.kiko, -1.18, 1.35), ch: 1.18, look: slotPoint(SLOTS.kiko, -.15, .025), lh: .23 },
     'daikichi-cart': { cam: slotPoint(SLOTS.daikichi, -.98, 1.56), ch: .96, look: slotPoint(SLOTS.daikichi, -.17, .04), lh: .27 },
@@ -1541,8 +1592,8 @@ function Rig() {
       goal.copy(P.wPos).addScaledVector(P.wFwd, 0.95).addScaledVector(_s, 0.45).addScaledVector(P.wUp, 0.42)
       camera.position.lerp(goal, 1); camera.up.copy(P.wUp); look.copy(P.wPos).addScaledVector(P.wUp, 0.24); camera.lookAt(look)
     } else if (VIEW.mode === 'zone' || VIEW.mode === 'lineup') {
-      const zv_ = VIEW.mode === 'lineup' ? { cam: LINEUP.clone().addScaledVector(tangentAt(LINEUP, 0), 2.3 / R).normalize(), ch: 1.1, look: LINEUP.clone().addScaledVector(tangentAt(LINEUP, 0), -0.4 / R).normalize(), lh: 0.25 } : ZVIEWS[q.get('z')] || ZVIEWS.lake
-      const camL = zv_.cam.clone().normalize().multiplyScalar(R + Math.max(height(zv_.cam), -0.1) + zv_.ch), lookL = zv_.look.clone().normalize().multiplyScalar(R + height(zv_.look) + zv_.lh)
+      const zv_ = VIEW.mode === 'lineup' ? { cam: LINEUP.clone().addScaledVector(tangentAt(LINEUP, 0), 2.3 / R).normalize(), ch: 1.1, look: LINEUP.clone().addScaledVector(tangentAt(LINEUP, 0), -0.4 / R).normalize(), lh: 0.25 } : ZVIEWS[window.harbourView||q.get('z')] || ZVIEWS.lake
+      window.frameCounter++; const camL = zv_.cam.clone().normalize().multiplyScalar(R + Math.max(height(zv_.cam), -0.1) + zv_.ch), lookL = zv_.look.clone().normalize().multiplyScalar(R + height(zv_.look) + zv_.lh)
       camera.position.copy(camL.applyMatrix4(g.matrixWorld)); camera.up.copy(zv_.cam.clone().normalize().transformDirection(g.matrixWorld)); look.copy(lookL.applyMatrix4(g.matrixWorld)); camera.lookAt(look)
     } else if (VIEW.mode === 'detail') {
       const c = B0.c.clone(); const lookL = bl(B0, DETAIL.look[0], DETAIL.look[1]).multiplyScalar(R + 0.15), camL = bl(B0, DETAIL.cam[0], DETAIL.cam[1]).multiplyScalar(R + 1.25)
@@ -1606,7 +1657,7 @@ function Planet() {
   return <group rotation={[0.35, 0, 0]}><group ref={el => planetRef.current = el}>
     <OutdoorPin />{peak.site && <peak.site.default/>}
     <Ground onDown={onDown} /><Suspense fallback={null}><PathLazy /><StreamLazy /></Suspense>{k >= 2 && <Vegetation />}
-    <OutdoorScenery>{k >= 2 && HOUSES.map((n, i) => i === 0 ? <HomeHouse key={i} n={n} /> : CATALOG_HOUSES[i] ? null : <House key={i} n={n} i={i} />)}
+    <OutdoorScenery>{k >= 2 && HOUSES.map((n, i) => i === 0 ? <HomeHouse key={i} n={n} /> : CATALOG_HOUSES[i] || (coastD && (i===7||i===8)) ? null : <House key={i} n={n} i={i} />)}
     {k >= 2 && !OLD_WORLD && <Suspense fallback={null}><SquareLazy DM={DM} /></Suspense>}
     {k >= 2 && OLD_WORLD && MILLS.map((n, i) => <Windmill key={i} n={n} i={i} />)}{k >= 2 && !OLD_WORLD && <Cull n={MEADOW_MILL} d={16}><Suspense fallback={null}><MeadowMillLazy /></Suspense></Cull>}
     {k >= 2 && LAMPS.map((n, i) => <Lamp key={i} n={n} i={i} />)}
@@ -1616,7 +1667,7 @@ function Planet() {
     {k >= 3 && CHIBI && <Suspense fallback={null}><Basis n={COOK.stove} fwd={COOK.fwd} lift={0.005}><group scale={DAIKICHI_SCALE}><CookStove get={() => NPCS.find(c => c.w.cfg.name === 'cook')?.st.life} /></group></Basis></Suspense>}
     {VIEW.mode === 'lineup' && <Suspense fallback={null}><LineupLazy /></Suspense>}
     <OutdoorScenery><DeferredZones />{!OLD_WORLD && <DeferredShore />}
-    {k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}
+    {!coastD && k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}
     {k >= 3 && OLD_WORLD && MILL_FIELD.map((n, i) => <Windmill key={'mf' + i} n={n} i={i + 2} />)}
     </OutdoorScenery>
     {k >= 3 && !OLD_WORLD && <Cull n={MEADOW_C} d={16}><Suspense fallback={null}><MeadowGrassLazy P={P} open={WILD?.meadowOpen || []} /><MeadowLifeLazy P={P} /></Suspense></Cull>}

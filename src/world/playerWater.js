@@ -1,3 +1,4 @@
+import {deckLevel} from './harbourPlan.js'
 // The player and trolley test the same shoreline, including while the player is airborne.
 import {Vector3} from 'three'
 import {R,waterAt,onBridgeDeck,ZONES,zv,around} from '../world.js'
@@ -18,7 +19,7 @@ const creeks=OLD_WORLD ? [
 ].map(([a,b,width])=>({a,b,width,normal:a.clone().cross(b).normalize()})) : []
 
 function wet(n){
-  if(onBridgeDeck(n))return false
+  if(deckLevel(n)!==null || onBridgeDeck(n))return false
   if(waterAt(n,-clearance)||(!OLD_WORLD&&insideBakeryPond(n,clearance)))return true
   if(n.dot(pool.foot)>Math.cos(pool.poolR+clearance/R))return true
   return creeks.some(({a,b,width,normal})=>{
