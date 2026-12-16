@@ -280,6 +280,8 @@ const host = window.__loader = {
     if (leaving) return;
     scene = api;
     scene.start();
+    // Let the transparent garden composite over the sky behind the black cover.
+    frame.contentDocument?.documentElement.classList.add('painted')
     // The worker can report its draw before the iframe has composited it.
     // Keep the opaque cover through that paint, then present the complete title.
     requestAnimationFrame(() => requestAnimationFrame(() => {
