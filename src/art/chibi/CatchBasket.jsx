@@ -41,7 +41,7 @@ export function FishProp({st,giver=false}){
     const b=basket.current, act=st.fishAction,t=st.fishTime||0
     const exchange=act==='fishGive'||act==='fishReceive'
     b.visible=giver ? !!st.fetching && (!exchange || t<2) :
-      (!st.fetching || (exchange && t>=2))
+      (!st.quayHands && (!st.fetching || (exchange && t>=2)))
     if(!b.visible)return
     b.quaternion.identity()
     b.scale.setScalar(1)
@@ -82,7 +82,7 @@ export function FishProp({st,giver=false}){
 export function catchHands(B,S,st,giver=false){
   const t=st.fishTime||0, exchange=st.fishAction==='fishGive'||st.fishAction==='fishReceive'
   const b=exchange && (giver?t>=2:t<2)?st.fishPartner?.st.catchProp:st.catchProp
-  if(!b || (giver && !st.fetching) || (!giver && st.fetching && !exchange) || st.atCounter)return
+  if((!giver && st.quayHands) || !b || (giver && !st.fetching) || (!giver && st.fetching && !exchange) || st.atCounter)return
   const weight=exchange?(giver?1-smooth(t,2.35,3.3):smooth(t,.55,1.55)):1
   for(const side of ['L','R']){
     // Keep each grip on the character's side as the handle turns between them.

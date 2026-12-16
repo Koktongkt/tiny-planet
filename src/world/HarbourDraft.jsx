@@ -56,7 +56,7 @@ function Bunting(){
    group.children[0].material=material
    return group
  },[])
- return <primitive object={cloth} scale={.72}/>
+ return <primitive object={cloth} position-y={.134} scale={.72}/>
 }
 function CabinLight(){
  const panes=useMemo(()=>{

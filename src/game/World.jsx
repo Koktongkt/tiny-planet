@@ -362,6 +362,7 @@ export function GameWorld() {
     const host = NPCS.find(o => o.key === 'yukata lady'), hostCos = host?.obj?.visible ? facingCos(out => host.obj.getWorldPosition(out)) : null
     if (!inside && !P.rowing) for (const [i,seat] of marketSeats.entries()) {
       const seated = P.marketSeat?.n === seat.n
+      if(!seated && harbourReview && NPCS.some(o=>o.quayBench===seat.n))continue
       const tea = seat.stool != null, at = atPlanet(seat.pos, tea ? .16 : .27)
       // a tea stool: close by and turned toward it (not just anywhere round the parasol), and not taken by a guest
       const reach = tea ? TEA_REACH : seat.n===lookoutSeat?.n ? .48 : .34

@@ -1,3 +1,5 @@
+import {anglerRoute,onLakePier,coastPace,harbourKeys,harbourRoute,harbourStop,availableSeat,quayActivity,stops as quay} from './npc/harbourLife.js'
+import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
 import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,draft as coastD,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
 import {reach as coastReach} from './world/coastReview.js'
@@ -705,7 +707,8 @@ const _c0 = new THREE.Vector3(), _tw = new THREE.Vector3()
 const _wqYui=new THREE.Quaternion()
 const BREAK_SEAT = OLD_WORLD ? null : bench2Seat(0)
 function Walker({ w, i }) {
-  const member = roster && roster.get(w.key || w.cfg.name)
+  const coastal=coastD && harbourKeys.has(w.key)
+  const member = w.vendor || (roster && roster.get(w.key || w.cfg.name))
   const pilot = pilotNames && pilotNames[w.cfg.name]
   useEffect(()=>{w.loadMill?.()},[w])
   const ready = useIdleSlot(i, `villager-${i}`), ref = useRef(), st = useMemo(() => ({ contextual:true, cullBody: !!pilotNames, phase: w.key==='genji'?0:rnd()*6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
@@ -731,6 +734,7 @@ function Walker({ w, i }) {
     let bankLift = 0
     const previousClock = L.clk, previousPace = L.pc
     st.runK = 0
+    let dockStop=null
     let bench = null
     let n, fwd, mv = 1, act = null, goalN = null // goalN: the spot they are walking to (its blockers are theirs to use)
     if (TANABE_BREAK && chibiPostman(w) && !L.dbg) { L.dbg = 1; window.__tanabeL = L; let bd = 9, ba = 0; for (let k = 0; k < 720; k++) { const a = k / 720 * Math.PI * 2, d = pathDir(a).angleTo(BREAK_SEAT); if (d < bd) { bd = d; ba = a } } L.clk = (ba - w.t0 - 0.25 * Math.sign(w.sp)) / w.sp } // debug: start his round just short of the square
@@ -840,11 +844,20 @@ function Walker({ w, i }) {
       const repairDue=w.repairRound && per==='day' && G.s.day%4===2 && L.repairDay!==G.s.day
       const farmDay = w.farmDay ? farmClock(rot.a).day : 0
       const deliveryEvening=w.fishRoute && per==='evening' && G.s.day%3===1
-      const pe = deliveryEvening && w.eveningDelivery ? w.eveningDelivery : !deliveryEvening && per==='evening' && w.quietEvening ? w.quietEvening : repairDue ? w.repairRound : visiting ? w.marketVisit : w.farmDay ? w.farmDay(farmDay, per) : w.plan[per]; let pl = pe
+      if(coastal){
+        // The save rolls over at sunrise, partway through the morning.
+        const visitDay=per==='morning' && !fixed?dayFromPhase(rot.a+.42):G.s.day
+        dockStop=availableSeat(harbourStop(w.key,per,visitDay,rot.a,Math.max(T.rain||0,WEATHER.kind==='storm'?1:WEATHER.kind==='drizzle'?.4:0)),P)
+        if(talking || greetHold)dockStop=L.outing??null
+        L.outing=dockStop
+        if(dockStop?.exchange && st.exchangeDone===G.s.day+'-'+per)
+          dockStop=w.key==='fisherman'?quay.sort:quay.counter
+      }
+      const pe = dockStop || (coastal && w.key==='fishwife' && per==='morning' ? w.plan.day : null) || (deliveryEvening && w.eveningDelivery ? w.eveningDelivery : !deliveryEvening && per==='evening' && w.quietEvening ? w.quietEvening : repairDue ? w.repairRound : visiting ? w.marketVisit : w.farmDay ? w.farmDay(farmDay, per) : w.plan[per]); let pl = pe
       if(peak.site)pl=peak.site.courtStop(w.key,per,G.s.day,pl,st)
       if(w.familyChild)pl=familyStop(L.family??={},NPCS,per,G.s.day,t)
       if (w.farmDay) st.basket = false // the back basket is only worn for the cut (farmDays withBasket)
-      const fishSequence=w.fishRoute && (per==='morning' || (per==='evening' && (w.quietEvening || deliveryEvening)))
+      const fishSequence=!dockStop && w.fishRoute && (per==='morning' || (per==='evening' && (w.quietEvening || deliveryEvening)))
       if(w.fishRoute && !fishSequence)L.farmPlan=null
       if ((fishSequence || w.farm || (w.teaVisit && visiting)) && Array.isArray(pe)) {
         if (pe!==L.farmPlan) { L.farmPlan=pe; L.stop=0; L.dwell=0 }
@@ -891,14 +904,16 @@ function Walker({ w, i }) {
       const waitForChild=child && npc.n && child.n && npc.n.distanceToSquared(child.n)>(.55/R)**2
       if(w.familyChild)npc.childStop=pl
       if(w.fishRoute){
-        st.fetching=!!pl.exchange; st.actor=ref.current
+        st.fetching=!!pl.exchange || (dockStop===quay.unload)
+        st.quayHands=!!dockStop && !pl.exchange && !pl.harbour && dockStop!==quay.offer
+         st.actor=ref.current
         if(pl.stage==='fishCounter' && st.counterAnchor!==pl){
           const forward=pl.at.clone().projectOnPlane(pl.n).normalize()
           st.counterRotation=new THREE.Quaternion().setFromRotationMatrix(
             new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(pl.n,forward),pl.n,forward))
           st.counterAnchor=pl
           st.counterPoint=pl.n.clone().lerp(pl.at,.24).normalize()
-          st.counterPoint.multiplyScalar(R+height(pl.n)+.205)
+          st.counterPoint.multiplyScalar(R+height(pl.n)+harbourLift(pl.n)+.205)
         }
       }
       if (w.teaVisit && !pl.teaSeat) guestGone(npc.key)
@@ -911,11 +926,16 @@ function Walker({ w, i }) {
       let goal = pl.n
       if (NEWCHAR) { // round the baker's tables: waypoints worked out once per new spot (npc/route.js)
         if (L.rTo !== pl.n) { L.rTo = pl.n
+          L.commuting=coastal && w.fishRoute && L.cur.distanceToSquared(pl.n)>(9/R)**2
           if (w.farm) { // a chore in a paddy is reached (and left) along its lane, from the bund at the lane's end
             const exit = L.wade && L.cur.angleTo(L.wade.n) * R < .05 ? L.wade.entry : null
             const yardHop = pl.yard && !exit && L.cur.angleTo(hutNormal) * R < 1.3 // across the hut's yard: straight there
             L.route = yardHop ? routeVillager(L.cur, pl.n) : [...(exit ? [exit] : []), ...farmRoute(exit ?? L.cur, pl.entry ?? pl.n, routeVillager), ...(pl.entry ? [pl.n] : [])]
             L.wade = pl.entry ? pl : null
+          } else if(coastal && (dockStop || L.wasCoast || w.fishRoute)){
+            const skip=new Set([...usedBy(L.cur,{who:'villager'}),...usedBy(pl.n,{who:'villager'})])
+            L.route=(w.dock?anglerRoute:harbourRoute)(L.cur,pl.n,(a,b)=>navRoute(a,b,{who:'villager',skip}))
+            L.wasCoast=!!dockStop || (L.wasCoast && L.cur.distanceToSquared(pl.n)>(1/R)**2)
           } else if(w.mill)L.route=w.mill.route(L.cur,pl.n,routeVillager)
           else L.route = w.familyChild && !(pl.escort && L.cur.distanceToSquared(pl.n)<(1.2/R)**2) ? farmRoute(L.cur,pl.n,routeVillager) : routeVillager(L.cur, pl.n) }
         while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift()
@@ -932,7 +952,7 @@ function Walker({ w, i }) {
         const mode = run ? 'run' : w.familyChild && pl.escort ? 'brisk' : 'walk'
         const speed = sweeping ? .1 : routeSpeed(st, run ? .49 : w.familyChild ? .35 : .28, mode)
         st.runK = run ? 1 : 0
-        const step = Math.min(d, speed * dt) / R
+        const step = Math.min(d, coastPace(speed,L.commuting) * dt) / R
         const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize()
         L.cur.addScaledVector(dv, step).normalize()
         if (!sweeping) L.curF.lerp(dv, Math.min(1, dt * 6))
@@ -956,7 +976,7 @@ function Walker({ w, i }) {
       if (full && L.gT <= 0 && L.gCD <= 0 && st.move > 0.3 && (L.scan = (L.scan || 0) - dt) <= 0) { L.scan = 0.5; for (const o of NPCS) { if (o === npc || !o.ready || !o.n || npc.childStop?.parent===o || o.childStop?.parent===npc) continue; if (o.n.angleTo(n) * R < 0.42 && (o.st.move > 0.3 || o.stage)) { L.gT = 1.6; L.gCD = 22 + (i % 5) * 3; o.greetAt = t; break } } }
       const passing = (npc.greetAt && t - npc.greetAt < 1.4 && !act) || L.gT > 0
       if (passing && chibiPostman(w)) { if (!L.bowed && act !== 'sit') { L.bowed = true; st.greetN = (st.greetN || 0) + 1 } if (act !== 'sit') act = 'look'; mv = 0 } // he bows (tanabeActs) rather than waves
-      else if (passing && !w.mill && act !== 'sit' && !(w.farm && (st.cart === 'push' || st.holdBale))) { act = 'wave'; mv = 0 } // hands full (the cart, a bale): no wave
+      else if (passing && !w.mill && !st.quayCrate && !(coastal && st.fetching) && act !== 'sit' && !(w.farm && (st.cart === 'push' || st.holdBale))) { act = 'wave'; mv = 0 } // hands full (the cart, a bale): no wave
       if (!passing) L.bowed = false }
     if(npc.n && (talking || greetHold || act==='wave')){
       // A wave can start after computing this frame's proposed route position.
@@ -1094,6 +1114,30 @@ function Walker({ w, i }) {
     }
     st.teaGuest = act==='sit' && bench===teaGuestSeat.bench
     if(!st.teaGuest)st.teaServed=false
+    if(coastal){
+      if(!dockStop && travelled<.0001 && goalN && n.distanceToSquared(goalN)<(.025/R)**2)L.wasCoast=false
+      const arrived=!!dockStop && travelled<.0001 && n.distanceToSquared(dockStop.n)<(.021/R)**2
+      const active=arrived && !talking && !greetHold && !socialBusy && act===dockStop.act
+      if(w.key==='dock boy'){
+        if(arrived && dockStop===quay.fetch)L.hasCrate=true
+        if((dockStop!==quay.fetch && dockStop!==quay.deliver) || (arrived && dockStop===quay.deliver))L.hasCrate=false
+        st.quayCrate=L.hasCrate && dockStop===quay.deliver && !talking && !greetHold
+      }
+      st.quayPose=harbourPose
+      quayActivity(npc,dockStop,NPCS,t,active)
+      if(w.vendor && active){
+        const customer=!HOME.inside && P.n && P.n.distanceToSquared(n)<(1.06/R)**2 ||
+          NPCS.some(o=>o!==npc && o.ready && o.n && !o.w.vendor && o.n.distanceToSquared(n)<(1.04/R)**2 && o.st.move<.12)
+        if(customer&&!L.customer)L.welcome=t
+        L.customer=customer
+        st.shopGreeting=t-(L.welcome??-10)
+      }
+      npc.quayBench=arrived?dockStop.bench:null
+      st.quayHidden=arrived && dockStop.indoors && !talking
+      st.quayWind=WEATHER.kind==='breezy'
+      if(active && dockStop.stage==='train' && st.quayJob)fwd.copy(dockStop.at).projectOnPlane(n).normalize()
+      if(st.quayJob==='lunch')act='eat'
+    }
     if(w.teaHost && travelled<.0001){
       const customer=NPCS.find(o=>o.st?.teaGuest)
       const near=P.n && P.n.angleTo(n)*R < .65 && !HOME.inside && !HOME.alt
@@ -1132,10 +1176,11 @@ function Walker({ w, i }) {
     }
     if (st.batch) personalGreeting(st, L.greetT > 0 && !talking && (!act || act === 'look'), greetStarted)
     else if (greetStarted) st.greetN = (st.greetN || 0) + 1
-    st.motionDriver?.step(st,dt,n,fwd,full,!!(w.deck||w.dock||bench||bankLift||bridgeLift(n)||nearKeeper(n)),talking,socialBusy,WEATHER.kind)
+    const lakePier=w.dock && (!coastal || onLakePier(n))
+    st.motionDriver?.step(st,dt,n,fwd,full,!!(lakePier||bench||(coastal && deckLevel(n)!==null)||bankLift||bridgeLift(n)||nearKeeper(n)),talking,socialBusy,WEATHER.kind)
     if(st.stepIdle){
       const near=!HOME.inside && !HOME.alt && P.n && n.distanceToSquared(P.n)<(.95/R)**2
-      st.stepIdle(dt,!ready || !full || talking || socialBusy || greetHold || L.greetT>0 || travelled>.0001,near || (w.teaHost && L.teaHost?.guestSeated),npc.stage,per==='day'||per==='morning')
+      st.stepIdle(dt,!ready || !full || !!st.quayJob || talking || socialBusy || greetHold || L.greetT>0 || travelled>.0001,near || (w.teaHost && L.teaHost?.guestSeated),npc.stage,per==='day'||per==='morning')
     }
     const g = ref.current; g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, fwd), n, fwd))
     if(w.farm || w.familyChild)L.bankLift=THREE.MathUtils.damp(L.bankLift||0,bankLift,10,dt)
@@ -1143,8 +1188,8 @@ function Walker({ w, i }) {
     // The centre of the sand ribbon is raised .014 above terrain. Bridge
     // steps replace that surface instead of stacking on top of it.
     const trail = (pilot || member) && w.mode === 'path' && !OLD_WORLD ? .011 : 0
-    g.position.copy(n).multiplyScalar(w.dock ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + Math.max(trail,bridgeLift(n),harbourLift(n)) + (KF ? KF.keeperLift(n) : 0) + (act==='remember' ? .035 : L.bankLift||0))
-    if (w.deck) {
+    g.position.copy(n).multiplyScalar(lakePier ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + Math.max(trail,bridgeLift(n),harbourLift(n)) + (KF ? KF.keeperLift(n) : 0) + (act==='remember' ? .035 : L.bankLift||0))
+    if (w.deck && lakePier) {
       const up = w.deck.up
       _wx.crossVectors(up, fwd).normalize()
       g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx, up, _wy.crossVectors(_wx, up)))
@@ -1162,13 +1207,15 @@ function Walker({ w, i }) {
       _f.copy(g.position).applyMatrix4(planetRef.current.matrixWorld); _c0.setFromMatrixPosition(planetRef.current.matrixWorld)
       const up = _wy.copy(_f).sub(_c0).normalize(), toCam = _wz.copy(camera.position).sub(_f).normalize()
       g.visible = up.dot(toCam) > (TOUCH && VIEW.mode === 'orbit' ? 0.5 : -0.05) && (VIEW.mode === 'orbit' || /* mobile orbit: skip the few-px villagers along the limb */ camera.position.distanceTo(_f) < (TOUCH ? 7 : 10) /* polish-ship: tighter villager range to fit village budget */) } else g.visible = true
-    if(st.millHidden){g.visible=false;npc.ready=false}
+    if(st.millHidden || st.quayHidden){g.visible=false;npc.ready=false}
     }
     L.placed = true
   })
-  const model = ready && (CHIBI && q.has('pathDrafts') && pathDrafts[w.cfg.name] ? <PathVillagerLazy id={pathDrafts[w.cfg.name]} equipped st={st} res={TOUCH?40:56} scale={w.cfg.name==='tall teen'?.97:.9}/> : CHIBI && q.has('lakesideDrafts') && ['angler','mother'].includes(w.cfg.name) ? <LakesideLazy angler={w.cfg.name==='angler'} equipped st={st} res={TOUCH?40:52} scale={.96}/> : w.loadMill ? <MillFamilyLazy child={w.key==='miller girl'} st={st} res={TOUCH?44:60}/> : w.familyChild ? <YuiLazy st={st} res={TOUCH?40:52}/> : CHIBI && w.farm ? (w.key === 'farmer' ? <TetsuoLazy st={st} scale={1.05} res={TOUCH?40:52}/> : <SachiLazy st={st} scale={1.10} res={TOUCH?40:52}/>) : CHIBI && w.cfg.name === 'fishwife' ? <OharuLazy st={st} scale={1.002} res={TOUCH ? 40 : 52}/> : CHIBI && w.cfg.name === 'yukata lady' ? <ShizukaLazy st={st} scale={CAST_SCALE.shizuka} res={TOUCH ? 40 : 52} /> : chibiGrandma(w) ? <ChibiFuku st={st} scale={CAST_SCALE.fuku} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiPostman(w) ? <ChibiTanabe st={st} scale={CAST_SCALE.tanabe} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={CAST_SCALE.hana} res={TOUCH ? 36 : 44} /> : CHIBI && w.cfg.name === 'big sister' ? <ChibiNatsu st={st} scale={CAST_SCALE.natsu} res={TOUCH ? 36 : 44} /> : chibiToddler(w) ? <ChibiMomo st={st} scale={CAST_SCALE.momo} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={CAST_SCALE.ishi} /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />)
-  return <group ref={ref}>{ready && <Suspense fallback={null}>{pilot ? <PilotLazy name={pilot} st={st} touch={TOUCH}/> : member ? <BatchLazy member={member} st={st} touch={TOUCH}>{model}</BatchLazy> : model}{CHIBI && w.farm && w.key !== "farmer" && <CartRigLazy st={st}/>}<BootMark name={`villager-${i}`} /></Suspense>}</group>
+  const model = ready && (w.vendor ? <Seller st={st} fish={w.key==='mio'} touch={TOUCH}/> : CHIBI && q.has('pathDrafts') && pathDrafts[w.cfg.name] ? <PathVillagerLazy id={pathDrafts[w.cfg.name]} equipped st={st} res={TOUCH?40:56} scale={w.cfg.name==='tall teen'?.97:.9}/> : CHIBI && q.has('lakesideDrafts') && ['angler','mother'].includes(w.cfg.name) ? <LakesideLazy angler={w.cfg.name==='angler'} equipped st={st} res={TOUCH?40:52} scale={.96}/> : w.loadMill ? <MillFamilyLazy child={w.key==='miller girl'} st={st} res={TOUCH?44:60}/> : w.familyChild ? <YuiLazy st={st} res={TOUCH?40:52}/> : CHIBI && w.farm ? (w.key === 'farmer' ? <TetsuoLazy st={st} scale={1.05} res={TOUCH?40:52}/> : <SachiLazy st={st} scale={1.10} res={TOUCH?40:52}/>) : CHIBI && w.cfg.name === 'fishwife' ? <OharuLazy st={st} scale={1.002} res={TOUCH ? 40 : 52}/> : CHIBI && w.cfg.name === 'yukata lady' ? <ShizukaLazy st={st} scale={CAST_SCALE.shizuka} res={TOUCH ? 40 : 52} /> : chibiGrandma(w) ? <ChibiFuku st={st} scale={CAST_SCALE.fuku} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiPostman(w) ? <ChibiTanabe st={st} scale={CAST_SCALE.tanabe} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={CAST_SCALE.hana} res={TOUCH ? 36 : 44} /> : CHIBI && w.cfg.name === 'big sister' ? <ChibiNatsu st={st} scale={CAST_SCALE.natsu} res={TOUCH ? 36 : 44} /> : chibiToddler(w) ? <ChibiMomo st={st} scale={CAST_SCALE.momo} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={CAST_SCALE.ishi} /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />)
+  return <group ref={ref}>{ready && <Suspense fallback={null}>{pilot ? <PilotLazy name={pilot} st={st} touch={TOUCH}/> : member ? <BatchLazy member={member} st={st} touch={TOUCH}>{model}</BatchLazy> : model}{CHIBI && w.farm && w.key !== "farmer" && <CartRigLazy st={st}/>} {coastal && !w.vendor && !w.dock && <HarbourTools st={st} kid={w.key==='dock boy'}/>}<BootMark name={`villager-${i}`} /></Suspense>}</group>
 }
+const Seller=lazy(()=>import('./characters/villagers/HarbourSellers.jsx'))
+const HarbourTools=lazy(()=>import('./characters/villagers/HarbourTools.jsx'))
 const CartRigLazy = lazy(() => import('./world/CartRig.jsx'))
 const MarketBench = lazy(() => import('./world/MarketBench.jsx'))
 function Bench() {

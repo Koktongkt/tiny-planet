@@ -1,3 +1,4 @@
+import {merchants} from './harbourLife.js'
 import {draft as harbourPreview,east as marketDock,west as keeperDock,stalls as harbourStalls} from '../world/harbourPlan.js'
 import {reach as reviewCoast} from '../world/coastReview.js'
 import {fieldPlan} from '../world/lakeField.js'
@@ -201,8 +202,8 @@ export function buildNewWalkers({ chibiCook = false, pilotDock = false } = {}) {
     const [gonta,oharu]=W.slice(-2)
     // Two dry standing places by the pier, clear of the house and the harbour collider.
     const shoreward=sea.clone().projectOnPlane(pierEnd).normalize().negate()
-    const quay=reviewCoast ? dir(-.765,1.902) : pierEnd.clone().addScaledVector(shoreward.clone().applyAxisAngle(pierEnd,4.73),.84/R).normalize()
-    const dockGuest=reviewCoast ? dir(-.787,1.895) : quay.clone().addScaledVector(shoreward.applyAxisAngle(pierEnd,3.78),.245/R).normalize()
+    const quay=harbourPreview ? marketDock.at(.71,.30) : reviewCoast ? dir(-.765,1.902) : pierEnd.clone().addScaledVector(shoreward.clone().applyAxisAngle(pierEnd,4.73),.84/R).normalize()
+    const dockGuest=harbourPreview ? marketDock.at(.71,.04) : reviewCoast ? dir(-.787,1.895) : quay.clone().addScaledVector(shoreward.applyAxisAngle(pierEnd,3.78),.245/R).normalize()
     const stall=SLOTS.oharu, counter=slotPoint(stall,-.08,.44), delivery=slotPoint(stall,.165,.44)
     const work=A(counter,stall.n,'sell',{stage:'fishCounter'})
     const close=A(counter,stall.n,'sell',{stage:'fishCounter',dur:12})
@@ -304,6 +305,10 @@ export function buildNewWalkers({ chibiCook = false, pilotDock = false } = {}) {
   if(!OLD_WORLD && chibiCook){
     W.push({key:'yui',cfg:{...bs,name:'Yui'},mode:'anchor',familyChild:true,plan:yuiPlan})
     W.push(family[0])
+  }
+  if(harbourPreview)for(const {key,work,door,rig,height} of merchants){
+    W.push({key,cfg:{name:key,zone:'harbour'},mode:'anchor',vendor:[key,rig,height,''],
+      plan:{morning:work,day:work,evening:work,night:door}})
   }
   return W
 }

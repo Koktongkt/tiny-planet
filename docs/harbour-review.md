@@ -80,3 +80,24 @@ Low flowering shrubs and sprouts use the existing garden batch on both railway a
 ### Release scope
 
 The branch keeps the original world as the default until world integration. Before changing that default, reconcile the existing arrivals, lighthouse dig site, market slot, rail stops, shoreline and harbour coordinates with the new layout. Villager schedules are separate.
+
+## Phase 9 village life
+
+Use `?coast=D&enter&nosave&view=zone&z=coastwide` with the clock running. For inspection, add `&phase=1.45` for evening or `&phase=0.35` for daytime. A fixed phase holds the itinerary while the characters and water keep moving. Walkers still need time to reach a new stop after jumping the clock.
+
+| Phase | Behaviour to review |
+| --- | --- |
+| 9A | One itinerary per existing walker. Travellers enter through the market gate and use opposite sides of the wooden footbridge. |
+| 9B | Gonta pulls in a line, unloads the catch, works at the drying rack and fishes from the outer end. |
+| 9C | Oharu receives the basket, tends the fish counter, then leaves for her village stall. The couple can share food, tend the net or sit together. The existing delivery takes priority every third evening. |
+| 9D | Mina practises knots, studies the lighthouse and scans the coast with her spyglass. On selected clear nights she stays out to watch the stars. |
+| 9E | Kenta carries a crate between stops, balances, pretends to steer, looks for shells and skips a pebble. Mina shows him a knot and watches his throw. |
+| 9F | Nagi runs the tackle shop and Mio tends the seafood counter. Daikichi and Shizuka keep their village square schedules. Jiro alternates between a west-side and east-side fishing trip with a lake day in between. |
+| 9G | Sea phase, breezes, rain and the passing train affect the routines. Heavy rain sends the harbour crew to shelter outside protected work windows. |
+| 9H | Check arrival, interruptions, seat priority and the handoff clock. The player keeps a claimed seat. Paired actions wait for both walkers. |
+
+The shared controller and character rigs remain in charge of walking, facial movement, sitting and hand contact. The harbour layer is in `src/npc/harbourLife.js`, `src/animation/harbourWork.js` and `src/characters/villagers/HarbourTools.jsx`. Long trips use a brisk cadence of at least 0.15 world units per second. Local movements retain each villager's normal pace. Oharu still lives by the harbour and carries the catch to her town stall. Mio and Nagi were approved on 17 December 2026. Both share the existing adult rigs, with separate model configurations, faces, work clothes, shop dialogue and customer greetings.
+
+The tackle shop opens first and closes last. Mio takes over the ice trays while Oharu works from the customer side. The shops close in heavy rain. Both sellers use the rear of the market as their off-duty exit. Jiro leaves from his lake pier, follows the road to the lighthouse, and uses the footbridge for the east platform. For a fixed-clock test use `&phase=-.31` on save days divisible by four for the lighthouse, or days with remainder two for the wharf. At the default day speed the first trip ends before the knot lesson and the second ends before Gonta resumes fishing. On wet days Jiro stays by the lake.
+
+Run `node --test tests/unit/harbour-life.test.mjs` for six days of scheduled work positions, guest conflicts, bridge journeys, weather and interruptions. With the game served locally, run `npm run audit:footprints -- --harbour --days 1` to include the registered world obstacles and sample live movement. This accelerated audit jumps between periods. It cannot prove that every scene plays out over six uninterrupted days.

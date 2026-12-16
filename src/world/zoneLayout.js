@@ -53,7 +53,7 @@ export const CRATES = draft ? [] : [0, 1, 2, 3, 4].map(k => around(PIERS[0].root
 const tanAt = (n, b) => { const e1 = new THREE.Vector3(0, 1, 0).cross(n).normalize(), e2 = new THREE.Vector3().crossVectors(n, e1); return e1.multiplyScalar(Math.cos(b)).addScaledVector(e2, Math.sin(b)) }
 export const HARBOUR_FOLK = (() => { const P = PIERS[0], step = (n, d, dist) => n.clone().addScaledVector(d, dist / R).normalize()
   const pace = (la, lo, b, range) => { const n = dir(la, lo); return { n, tan: tanAt(n, b), range } }
-  if(draft) return {pierEnd:east.at(.91,-.25),pierSeat:east.at(.84,.08),sea:east.at(.91,-1.54),
+  if(draft) return {pierEnd:east.at(1.665,.065),pierSeat:east.at(1.20,-.13),sea:east.at(2.94,.15),
     quay:pace(-.755,1.915,Math.PI/2,.18),west:{n:west.at(.32,-.34),tan:west.side,range:.415},east:{n:east.at(.135,1.29),tan:east.side,range:.56}}
   return { pierEnd: step(P.root, P.fwd, -0.1), pierSeat: dir(-0.74, 1.885), sea: step(P.root, P.fwd, 1.2),
     quay: pace(-0.745, 1.86, Math.PI / 2, 0.3), west: pace(-0.77, reach ? 1.105 : 1.15, Math.PI / 2, 0.3), east: pace(-0.715, reach ? 2.13 : 2.015, 0, 0.35) } })()

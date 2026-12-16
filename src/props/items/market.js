@@ -474,7 +474,7 @@ function stall(k, config, lit) {
   block(k, [w, 0.042, d + 0.075], [0, base + 0.023, 0.036], WOOD)
   block(k, [w + 0.055, 0.053, d + 0.222], [0, counterY, 0.076], EDGE)
   const upper = eave - counterY
-  block(k, [w - 0.059, upper, 0.047], [0, counterY + upper / 2, -d / 2 + 0.031], BACK)
+  if (!config.staffed) block(k, [w - 0.059, upper, 0.047], [0, counterY + upper / 2, -d / 2 + 0.031], BACK)
   for (const side of [-1, 1]) {
     const x = side * (w / 2 - 0.033)
     block(k, [0.047, upper - 0.035, d - 0.077], [x, counterY + upper / 2, -0.01], WALL)
@@ -503,7 +503,7 @@ function stall(k, config, lit) {
       window(k, -w / 2 - 0.003, 0.492, -0.048, -PI / 2, lit)
       break
     case 'gear':
-      gearStock(k,y)
+      gearStock(k,y,config.staffed)
       break
     case 'fish':
       fishStock(k, y, shelfZ)
@@ -885,7 +885,7 @@ export function prawn(k,x,z,yaw,y=.168){
 }
 defineProp('market-day-catch', {name:'Day catch',size:[1.06,1.01,.61],tags:TAGS},(k,{quayside=false})=>{
   const blue='#355b7a', sea='#517f8e', brass='#d09a48'
-  k.within(frame(0,.103,-.116),()=>{
+  k.within(frame(0,quayside?.161:.103,-.116),()=>{
   for(const x of [-.438,.438]){
     block(k,[.048,.842,.049],[x,.317,-.117],WOOD)
     block(k,[.057,.056,.055],[x,-.058,-.117],EDGE)
@@ -973,11 +973,11 @@ defineProp('market-net',{name:'Folded seine',size:[.32,.14,.23],tags:TAGS},k=>{
 })
 
 // The harbour uses Oharu's timber counter and canopy. Only its stock changes.
-function gearStock(k,y){
+function gearStock(k,y,staffed){
   // Two suspended cane rods, fastened clear of the walking aisle.
-  for(const x of [-.3,.3])rod(k,[x,.77,.34],[x,.52,.34],.009,DARK)
+  for(const x of [-.3,.3])rod(k,[x,staffed?.94:.77,.34],[x,staffed?.735:.52,.34],.009,DARK)
   for(let j=0;j<2;j++){
-    const h=.532+.065*j,s=j?1:-1
+    const h=(staffed?.744:.532)+.065*j,s=j?1:-1
     rod(k,[-.421*s,h,.352],[.411*s,h+.022,.352],.012,j?WOOD:GOLD)
     rod(k,[-.43*s,h,.352],[-.245*s,h+.005,.352],.024,j?RED:TEAL)
     cylinder(k,[.027,.019],[-.234*s,h-.017,.352],METAL,{rot:[PI/2,0,0]})
@@ -985,8 +985,20 @@ function gearStock(k,y){
     for(let i=0;i<4;i++)k.add(new THREE.TorusGeometry(.009,.003,4,8),[(.02+.123*i)*s,h+.004*i,.352],DARK,{out:false})
   }
   const prop=(id,x,z,s,yaw)=>k.use(id,frame(x,y,z,yaw).scale(new THREE.Vector3(s,s,s)),{shadow:false,lo:[7,5],counter:true})
-  prop('market-mooring',-.207,.27,.91,-.09)
-  prop('market-net',.194,.28,.98,.09)
+  prop('market-mooring',staffed?-.291:-.207,.27,staffed?.68:.91,-.09)
+  prop('market-net',staffed?.284:.194,.28,staffed?.72:.98,.09)
+  if(staffed){
+    for(const side of [-1,1]){
+      const x=side*.295
+      block(k,[.207,.025,.165],[x,y+.129,-.094],EDGE)
+      for(const sign of [-1,1]){
+        const a=x+sign*.046
+        cylinder(k,[.036,.104],[a,y+.196,-.09],side<0?sign<0?RED:TEAL:sign<0?GOLD:BLUE)
+        for(const h of [.15,.242])cylinder(k,[.043,.013],[a,y+h,-.09],CREAM)
+      }
+      k.add(new THREE.TorusGeometry(.052,.013,5,16),[x,y+.063,-.045],GOLD)
+    }
+  }else{
   block(k,[.75,.028,.167],[0,y+.158,-.094],EDGE)
   for(let i=0;i<5;i++){
     const x=(i-2)*.14
@@ -997,6 +1009,7 @@ function gearStock(k,y){
   for(const x of [-.25,0,.25]){
     k.add(new THREE.TorusGeometry(.068,.016,5,16),[x,y+.077,-.045],GOLD)
     block(k,[.021,.044,.039],[x,y+.138,-.045],CREAM,PLAIN)
+  }
   }
   // A pair of painted paddle blades marks the end facing the seafood counter.
   k.within(frame(.446,.514,0,PI/2),()=>{
@@ -1012,7 +1025,7 @@ function gearStock(k,y){
   // Cork floats below the eave and an anchor emblem on the striped counter.
   const points=[]
   for(let i=-5;i<=5;i++){
-    const x=i*.071,h=.653+.0021*i*i
+    const x=i*.071,h=(staffed?.864:.653)+.0021*i*i
     points.push([x,h,.259])
     k.ball([.019,.031,.019],[x,h,.259],i%2?RED:CHALK,SMALL)
   }
@@ -1025,7 +1038,7 @@ function gearStock(k,y){
 }
 const supplies={...STALLS.find(s=>s.id==='oharu-fish-stall'),goods:'gear',signType:null}
 defineProp('market-harbour-supplies',{name:'Net and tackle shop',size:[1.07,1.07,.82],tags:TAGS},
-  (k,{lit})=>stall(k,supplies,lit))
+  (k,{lit,quayside})=>stall(k,quayside?{...supplies,staffed:true,eave:.945}:supplies,lit))
 
 // Quayside work yards. Keep each assembly within its registered footprint.
 defineProp('harbour-drying-rack',{name:'Float line and net loft',size:[1.12,.64,.43],tags:TAGS},k=>{
