@@ -186,17 +186,17 @@ function windowAt(c, wd) {
     if (wd.shape === 'arch') {
       const w = wd.w ?? 0.14, h = wd.h ?? 0.12, y = -(h + w / 2) / 2
       k.add(archFrameG(w, h, 0.022, 0.027), [0, y, 0.013], 'timber')
-      k.add(archG(w, h, 0.012), [0, y, 0.012], 'pane', { out: false })
+      k.add(archG(w, h, 0.012), [0, y, 0.012], 'pane', { glow:wd.warm, out: false })
       bx(k, [0.009, h + w / 2, 0.012], [0, 0, 0.023], 'timberDark')
       bx(k, [w, 0.009, 0.012], [0, y + h * 0.65, 0.023], 'timberDark')
       return
     }
     if (wd.shape === 'round') { const r = wd.r ?? 0.04
-      k.add(ring(r, r * 0.34), [0, 0, 0.004], 'timber'); cy(k, [r * 0.86, 0.008], [0, 0, -0.002], 'pane', { rot: [PI / 2, 0, 0] })
+      k.add(ring(r, r * 0.34), [0, 0, 0.004], 'timber'); cy(k, [r * 0.86, 0.008], [0, 0, -0.002], 'pane', { glow:wd.warm, rot: [PI / 2, 0, 0] })
       bx(k, [0.007, r * 1.7, 0.007], [0, 0, 0.004], 'timberDark', { hi: 0 }); bx(k, [r * 1.7, 0.007, 0.007], [0, 0, 0.004], 'timberDark', { hi: 0 })
       return }
     const w = wd.w ?? 0.18, h = wd.h ?? 0.15, f = 0.036
-    bx(k, [w, h, 0.01], [0, 0, 0.002], 'pane', { hi: 0 })
+    bx(k, [w, h, 0.01], [0, 0, 0.002], 'pane', { glow:wd.warm, hi: 0 })
     if (wd.curtains) for (const s of [-1, 1]) k.box([w * 0.3, h * 0.92, 0.012], [s * w * 0.33, 0, 0.01], 'curtain', { r: 0.005, seg: 1, out: false, hi: 0.2, belly: 0.25 })
     bx(k, [0.012, h, 0.01], [0, 0, 0.012], 'timberDark', { hi: 0 }); bx(k, [w, 0.012, 0.01], [0, h * 0.1, 0.012], 'timberDark', { hi: 0 })
     for (const s of [-1, 1]) { bx(k, [f, h + f * 1.6, 0.034], [s * (w / 2 + f / 2 - 0.002), 0, 0.012], 'timber', { out: true }); bx(k, [w + f * 1.6, f, 0.034], [0, s * (h / 2 + f / 2 - 0.002), 0.012], 'timber', { out: true }) }

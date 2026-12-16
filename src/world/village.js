@@ -1,3 +1,5 @@
+import {draft,cottages} from './harbourPlan.js'
+import {reach} from './coastReview.js'
 // Village layout: the square, mills, houses and the little set-piece spots around the first bridge.
 // Pure data (positions on the unit sphere); every consumer imports from here.
 import * as THREE from 'three'
@@ -22,7 +24,7 @@ const NEW = {
     bl(B0, -1.05, -1.85), bl(B0, -1.30, 1.10), // the two cottages on the village approach
     SLOTS.teal.n, SLOTS.terracotta.n, // [3..4] the market square's catalog cottages (CATALOG_HOUSES), doors to the well
     SLOTS.aframe2.n, SLOTS.aframe3.n, // [5..6] catalog cottages at the square
-    near('harbour', 0.24, 0), at(-0.76, 1.965), // [7..8] the fishers, on the bay's east shore (south of the coast railway, which eases round the bay head)
+    draft ? cottages[2].n : reach ? at(-.692,1.944) : near('harbour', 0.24, 0), draft ? cottages[1].n : reach ? at(-.792,1.973) : at(-0.76, 1.965), // [7..8] the fishers, on the bay's east shore (south of the coast railway, which eases round the bay head)
     near('forest', 0.25, 22.5), near('forest', 0.24, 56), // [9..10] the forest's north-east edge, by the path
     SLOTS.dustyrose.n, // [11] the market square's third catalog cottage
     SLOTS.aframe1.n, // [12] remaining market A-frame

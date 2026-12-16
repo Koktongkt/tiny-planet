@@ -1,3 +1,4 @@
+import {draft as harbourReview,overlook,marketBench} from '../world/harbourPlan.js'
 import {peak} from '../world/peakLayout.js'
 import {teaSeats} from '../world/teaHouse.js'
 import {TEA, playerMaySit, setPlayerStool, orderTea} from '../world/teaSeats.js'
@@ -254,6 +255,7 @@ const _sp = new THREE.Vector3(), _sa = new THREE.Vector3(), _sb = new THREE.Vect
 const wells=[{n:SLOTS.well.n,bucket:wellBucket,id:'well'},{n:MILL_WELL.n,bucket:millBucket,id:'mill-well'}].map(w=>({...w,pos:posOf(w.n)}))
 const lookoutSeat=peak.site?.lookoutSeat
 const marketSeats = [
+  ...(harbourReview?[{n:overlook.n,bench:overlook.n,fwd:overlook.fwd,label:'the lighthouse bench'},{n:marketBench.n,bench:marketBench.n,fwd:marketBench.fwd,label:'the harbour bench'}]:[]),
   { n: benchSeat(0), bench: BENCH.n, fwd: BENCH.fwd }, { n: bench2Seat(.17), bench: BENCH2.n, fwd: BENCH2.fwd }, ...(OLD_WORLD ? [] : [hutSeats[2], ...teaSeats.map((s, k) => ({ ...s, stool: k })), { n: MILL_BENCH.n, bench: MILL_BENCH.n, fwd: MILL_BENCH.fwd, label: 'the mill bench' }]),
   ...(lookoutSeat ? [lookoutSeat] : []), ...(OLD_WORLD ? [] : [dockSeat])
 ].map(seat => ({ ...seat, pos: posOf(seat.stool != null ? seat.n : seat.approach ?? seat.n) })) // a tea stool's prompt sits on the stool itself
@@ -360,6 +362,7 @@ export function GameWorld() {
     const host = NPCS.find(o => o.key === 'yukata lady'), hostCos = host?.obj?.visible ? facingCos(out => host.obj.getWorldPosition(out)) : null
     if (!inside && !P.rowing) for (const [i,seat] of marketSeats.entries()) {
       const seated = P.marketSeat?.n === seat.n
+      if(!seated && harbourReview && NPCS.some(o=>o.quayBench===seat.n))continue
       const tea = seat.stool != null, at = atPlanet(seat.pos, tea ? .16 : .27)
       // a tea stool: close by and turned toward it (not just anywhere round the parasol), and not taken by a guest
       const reach = tea ? TEA_REACH : seat.n===lookoutSeat?.n ? .48 : .34
@@ -372,7 +375,7 @@ export function GameWorld() {
       const alt = seated && tea && !TEA.order && !TEA.sip ? { verb: 'Drink tea', icon: 'teacup', act: () => orderTea() } : null
       consider({ kind:'ext', id:'square-seat-'+i+(seated?'-up':'')+(alt?'-tea':''), seatPriority: tea && (seated || hostCos == null || cos >= hostCos), icon:'leaf', alt,
         verb:seated?'Stand up':'Sit on', name:seated?'':seat.label ? seat.label : seat.approach?'the hut bench':'the market bench', at,
-        act:() => { if (seated) { leaveMarketSeat(P); window.__camShot = null; return } takeMarketSeat(P,seat); if (seat.label === 'the mill bench' || seat.n===lookoutSeat?.n) { window.__camBehind?.(); window.__camShot = 'bench' } } // the mill bench: look out over the field with her
+        act:() => { if (seated) { leaveMarketSeat(P); window.__camShot = null; return } takeMarketSeat(P,seat); if (seat.n===marketBench.n || seat.n===overlook.n || seat.label === 'the mill bench' || seat.n===lookoutSeat?.n) { window.__camBehind?.(); window.__camShot = 'bench' } } // the mill bench: look out over the field with her
       }, seated ? 0 : dist, reach)
       if (seated) break
     }

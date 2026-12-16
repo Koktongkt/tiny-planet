@@ -1,3 +1,6 @@
+import {merchants} from './harbourLife.js'
+import {draft as harbourPreview,east as marketDock,west as keeperDock,stalls as harbourStalls} from '../world/harbourPlan.js'
+import {reach as reviewCoast} from '../world/coastReview.js'
 import {fieldPlan} from '../world/lakeField.js'
 import {yuiPlan} from './yuiFamily.js'
 import {teaVisitDays} from './teaHost.js'
@@ -10,7 +13,7 @@ import {farmPoint,hutSeats,hutNormal} from '../world/farmHut.js'
 // buildWalkers / buildNewWalkers draw from the shared seeded rnd(), so App calls them at the same point of its
 // module setup as before (moving the call would reshuffle every later random placement).
 import * as THREE from 'three'
-import { R, rnd, around, pathDir, PADDIES, ZONES, LAKE_W } from '../world.js'
+import { dir, R, rnd, around, pathDir, PADDIES, ZONES, LAKE_W } from '../world.js'
 import { PEOPLE } from '../peopleData.js'
 import { VILLAGERS } from '../villagers.js'
 import { Zc, LAKE_DOCK_B } from '../zones.jsx'
@@ -199,8 +202,8 @@ export function buildNewWalkers({ chibiCook = false, pilotDock = false } = {}) {
     const [gonta,oharu]=W.slice(-2)
     // Two dry standing places by the pier, clear of the house and the harbour collider.
     const shoreward=sea.clone().projectOnPlane(pierEnd).normalize().negate()
-    const quay=pierEnd.clone().addScaledVector(shoreward.clone().applyAxisAngle(pierEnd,4.73),.84/R).normalize()
-    const dockGuest=quay.clone().addScaledVector(shoreward.applyAxisAngle(pierEnd,3.78),.245/R).normalize()
+    const quay=harbourPreview ? marketDock.at(.71,.30) : reviewCoast ? dir(-.765,1.902) : pierEnd.clone().addScaledVector(shoreward.clone().applyAxisAngle(pierEnd,4.73),.84/R).normalize()
+    const dockGuest=harbourPreview ? marketDock.at(.71,.04) : reviewCoast ? dir(-.787,1.895) : quay.clone().addScaledVector(shoreward.applyAxisAngle(pierEnd,3.78),.245/R).normalize()
     const stall=SLOTS.oharu, counter=slotPoint(stall,-.08,.44), delivery=slotPoint(stall,.165,.44)
     const work=A(counter,stall.n,'sell',{stage:'fishCounter'})
     const close=A(counter,stall.n,'sell',{stage:'fishCounter',dur:12})
@@ -214,8 +217,19 @@ export function buildNewWalkers({ chibiCook = false, pilotDock = false } = {}) {
     gonta.eveningDelivery=[meet(delivery,counter),gonta.plan.evening[0]]
     oharu.quietEvening=[close,home]
   }
-  W.push({ cfg: sg, key: sg.name, mode: 'pace', ...(HF ? { n: HF.west.n, tan: HF.west.tan, range: HF.west.range } : { n: around(Zc.harbour, 0.22 * 1.45, 3.0), tan: tangentAt(Zc.harbour, 1.2), range: 1.2 }), w: 0.2, work: { act: 'look', on: 6, off: 10, periods: ['evening', 'night'] } })
-  W.push({ cfg: db, key: db.name, mode: 'pace', ...(HF ? { n: HF.east.n, tan: HF.east.tan, range: HF.east.range } : { n: around(Zc.harbour, 0.22 * 1.3, 2.7), tan: tangentAt(Zc.harbour, 2.0), range: 0.6 }), w: 0.45, speeds: { morning: 1.3, day: 1.15, evening: 0.9, night: 0.5 }, carry: true, work: { act: 'play', on: 5, off: 11, periods: ['morning', 'day', 'evening'] } })
+  if(harbourPreview){
+    // Stagger browsing and shore stops. The two approach the stalls from the open deck.
+    const fish=A(marketDock.at(-.55,.16),harbourStalls[0].n,'look',{dur:18})
+    const catchTray=A(marketDock.at(.54,.17),harbourStalls[1].n,'look',{dur:14})
+    const landing=A(keeperDock.at(.32,-.22),marketDock.n,'look',{dur:34})
+    const tide=A(marketDock.at(-.81,-.24),keeperDock.n,'play',{dur:13})
+    W.push(
+      {cfg:sg,key:sg.name,mode:'anchor',plan:{morning:landing,day:[fish,landing],evening:[landing,fish],night:landing}},
+      {cfg:db,key:db.name,mode:'anchor',plan:{morning:tide,day:[catchTray,tide],evening:[tide,catchTray],night:A(marketDock.at(.135,1.65),marketDock.n,'look')}})
+  } else {
+    W.push({ cfg: sg, key: sg.name, mode: 'pace', ...(HF ? { n: HF.west.n, tan: HF.west.tan, range: HF.west.range } : { n: around(Zc.harbour, 0.22 * 1.45, 3.0), tan: tangentAt(Zc.harbour, 1.2), range: 1.2 }), w: 0.2, work: { act: 'look', on: 6, off: 10, periods: ['evening', 'night'] } })
+    W.push({ cfg: db, key: db.name, mode: 'pace', ...(HF ? { n: HF.east.n, tan: HF.east.tan, range: HF.east.range } : { n: around(Zc.harbour, 0.22 * 1.3, 2.7), tan: tangentAt(Zc.harbour, 2.0), range: 0.6 }), w: 0.45, speeds: { morning: 1.3, day: 1.15, evening: 0.9, night: 0.5 }, carry: true, work: { act: 'play', on: 5, off: 11, periods: ['morning', 'day', 'evening'] } })
+  }
   // Dock() is flat in the shore frame. Use its deck plane and stand
   // one plank back from the posts, clear of the barrel and lantern.
   const ang = by('lake')[0], shore = around(Zc.lake, ZONES.lake.r * 1.06, LAKE_DOCK_B)
@@ -291,6 +305,10 @@ export function buildNewWalkers({ chibiCook = false, pilotDock = false } = {}) {
   if(!OLD_WORLD && chibiCook){
     W.push({key:'yui',cfg:{...bs,name:'Yui'},mode:'anchor',familyChild:true,plan:yuiPlan})
     W.push(family[0])
+  }
+  if(harbourPreview)for(const {key,work,door,rig,height} of merchants){
+    W.push({key,cfg:{name:key,zone:'harbour'},mode:'anchor',vendor:[key,rig,height,''],
+      plan:{morning:work,day:work,evening:work,night:door}})
   }
   return W
 }

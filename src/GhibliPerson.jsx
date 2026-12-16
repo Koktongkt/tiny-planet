@@ -820,7 +820,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
         for (const k of ['L', 'R']) { mix(B['th' + k], 'x', k === 'L' ? -0.25 : 0.12); mix(B['sh' + k + 'n'], 'x', 0.22) } }
       else if (a === 'fish') { const bob = Math.sin(t * 0.9) * 0.04 + (Math.sin(t * 0.23) > 0.93 ? Math.sin(t * 9) * 0.12 : 0); mix(B.upR, 'x', -0.85 + bob); mix(B.foR, 'x', -0.5); mix(B.upL, 'x', -0.6); mix(B.upL, 'z', 0.25); mix(B.foL, 'x', -0.9); mix(B.head, 'x', 0.12); mix(B.chest, 'x', 0.05) }
       else if (a === 'chat') { const g = Math.max(0, Math.sin(t * 1.3 + (st.talkSeed || 0))), nod = Math.sin(t * 2.6) * 0.06; mix(B.upR, 'x', -0.35 - 0.5 * g); mix(B.foR, 'x', -0.9 - 0.5 * g); mix(B.upR, 'z', 0.1 * g); mix(B.head, 'x', 0.05 + nod); mix(B.head, 'z', 0.08 * Math.sin(t * 0.7)); mix(B.chest, 'y', 0.06 * Math.sin(t * 1.1)) }
-      else if (a === 'look') { const l = Math.sin(t * 0.55) * 0.9; mix(B.head, 'y', l); mix(B.chest, 'y', l * 0.25); mix(B.head, 'x', -0.08 + 0.06 * Math.sin(t * 0.3)); mix(B.upL, 'z', -0.1); mix(B.upR, 'z', 0.1) }
+      else if (a === 'look') { const l = st.quayJob ? 0 : Math.sin(t * 0.55) * 0.9; mix(B.head, 'y', l); mix(B.chest, 'y', l * 0.25); mix(B.head, 'x', -0.08 + 0.06 * Math.sin(t * 0.3)); mix(B.upL, 'z', -0.1); mix(B.upR, 'z', 0.1) }
       // ---- villager routine poses (polish): knead / sell / eat / nap / play / wave ----
       else if (a === 'knead') { const kn = Math.max(0, Math.sin(t * 3.4)); mix(B.root, 'x', 0.12); mix(B.chest, 'x', 0.3 + 0.12 * kn); mix(B.head, 'x', 0.3); for (const [k, sd] of [['L', -1], ['R', 1]]) { mix(B['up' + k], 'x', -0.95 + 0.25 * kn); mix(B['up' + k], 'z', sd * 0.3); mix(B['fo' + k], 'x', -0.7 + 0.25 * kn) } }
       else if (a === 'sell') { const off = 0.5 + 0.5 * Math.sin(t * 0.8); mix(B.upR, 'x', -0.9 - 0.25 * off); mix(B.foR, 'x', -0.5); mix(B.upR, 'z', 0.1); mix(B.upL, 'x', -0.3); mix(B.foL, 'x', -1.2); mix(B.head, 'x', 0.02); mix(B.head, 'y', 0.25 * Math.sin(t * 0.45)); mix(B.chest, 'x', 0.06) }
@@ -856,6 +856,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     if (cfg.ext?.life) cfg.ext.life(B, st, dt, t, R_, prev.current, state) // chibi her: procedural life layer (lazy chunk)
     if(st.batch)st.motionDriver?.pose(B,S,st)
     if(st.batch)st.actionPose?.(B,S)
+    st.quayPose?.(B,st,S)
     if (st.seatSurface != null && ['sit', 'read', 'perch', 'ride_sit'].includes(st.act)) {
       const contactY = S.hipY - S.lr[0]
       const seatedY = st.seatSurface / (S.H * scale) - contactY

@@ -84,6 +84,16 @@ export function gripSetup(name, cfg, level) {
   return {
     item,
     pose(B, st) {
+      if(name==='Mina'){
+        const job=st.quayJob
+        item.visible=!['knot','knotLesson','learn','remind'].includes(job)
+        if(!item.visible)return
+        const t=st.quayTime%8
+        const lift=['breeze','stars','beacon'].includes(job)?Math.max(0,Math.min(1,(t-.42)/1.14,(5.64-t)/1.1)):0
+        const w=lift*lift*(3-2*lift)
+        item.rotation.set(-1.64*w,.12*Math.sin(t*1.1)*w,angle*(1-w))
+        item.position.set(at[0]+.023*w,at[1]+.210*w,at[2]+.071*w)
+      }
       const drawing=sketch && st.lakeActivity==='sketch' && st.act==='look' && st.move<.12
       if(sketch){
         st.secondary?.basket(item,at[1])
