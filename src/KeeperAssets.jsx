@@ -1,4 +1,5 @@
-import React from 'react'
+import React, { useMemo } from 'react'
+import { forestRuins } from './world/forestRuins.js'
 import * as THREE from 'three'
 import { toon } from './common.jsx'
 import { mkOutline } from './props/kit.js'
@@ -183,7 +184,7 @@ export function KeeperOffering(){return <group>
 </group>}
 
 // One braided sacred rope, with the Peak shrine's folded paper and wave seal.
-// Geometry is shared across frames. Leave the gate passage unobstructed.
+// Geometry is shared across frames. Keep the front approach open.
 const braid = [-1,1].map(side=>{
   const points=Array.from({length:192},(_,i)=>{
     const a=i*Math.PI/96, r=.48+side*.022*Math.cos(24*a)
@@ -191,14 +192,11 @@ const braid = [-1,1].map(side=>{
   })
   return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points,true),192,.035,6,true)
 })
-export function SacredCamphor({front,scale}) {
+export function SacredCamphor() {
+  const stones=useMemo(forestRuins,[])
   return <group>
-    <group position={[0,-.012,front]} scale={scale}><KeeperGate/>
-      {[-1,1].map(s=><group key={s}>
-        {block(s*.178,.367,0,.083,.037,.079,'#824638')}
-        {block(s*.178,.356,0,.09,.011,.085,'#a87547')}
-      </group>)}
-    </group>
+    <Solid geo={stones.masonry}/>
+    <mesh geometry={stones.details} material={cut}/>
     {braid.map((g,i)=><Solid key={i} geo={g} color={i?'#dcb672':'#b98c50'}/>)}
     {Array.from({length:8},(_,i)=>{
       const a=(i+.5)*Math.PI/4

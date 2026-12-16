@@ -1,14 +1,12 @@
 import { roots } from '../art/trees/elder.js'
 import { CatmullRomCurve3, Vector3 } from 'three'
-import { R, pathDir, place, zv, ZONES } from '../world.js'
+import { R, pathDir, place, zv, ZONES, DIG_SITE_POS } from '../world.js'
 import { forestPoint, forestEdge } from './forestGround.js'
 import { OLD_WORLD } from './flag.js'
 import { TREES_OLD } from './treeFlag.js'
 
 export const woodland = !OLD_WORLD && !TREES_OLD
 export const woodAt = (x,y) => forestPoint(x,y,R)
-export const gateScale = 2.5
-export const gateFront = 1.26
 const anchor = place(zv(ZONES.giant))
 const onShelf = (x,z) => new Vector3(x,0,z).applyQuaternion(anchor.q).add(anchor.pos).normalize()
 // Only the raised shoulders are solid. The last few centimetres blend into the lawn.
@@ -16,9 +14,25 @@ export const rootBlocks = roots.map(([bearing,length])=>{
   const d=.57+.18*(length-.64)
   return { n:onShelf(Math.sin(bearing)*d,Math.cos(bearing)*d),r:.124/R,what:'camphorRoot' }
 })
-export const gatePosts = [-1,1].map(side => ({
-  n: onShelf(side*.178*gateScale,gateFront),
-  r: .093/R, what: 'forestGate'
+// Ground-level paving is walkable. The surviving foundations sit to either
+// side, leaving the former gate line open and the saved dig target untouched.
+export const digLocal = place(DIG_SITE_POS(1)).pos.sub(anchor.pos).applyQuaternion(anchor.q.clone().invert())
+// x, z, width, depth, top, rotation. Aligned to the interrupted foundation.
+export const footings = [
+  [-.75,.94,.33,.24,.085,-.64],
+  [-1.01,.66,.40,.26,.15,-.95],
+  [-1.15,.31,.28,.26,.079,-1.37],
+  [.70,1.03,.37,.26,.099,.59],
+  [.99,.75,.37,.28,.145,.96],
+  [1.19,.39,.34,.32,.113,1.31],
+  [1.25,-.27,.31,.25,.081,1.78],
+  [1.09,-.62,.40,.26,.132,2.04],
+  [.82,-.94,.34,.26,.089,2.44],
+  [-.66,-1.05,.34,.27,.155,-2.6],
+  [-.97,-.73,.35,.25,.086,-2.14]
+]
+export const foundationBlocks = footings.map(([x,z,w,d])=>({
+  n:onShelf(x,z), r:Math.hypot(w,d)*.49/R, what:'keeperFooting'
 }))
 const tau = 2*Math.PI
 // A second way around the hill. Leave the uphill road intact for through traffic.

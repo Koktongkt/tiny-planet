@@ -1,5 +1,5 @@
 import { forestEdge } from './world/forestGround.js'
-import { woodland, gateFront, gateScale } from './world/forestLayout.js'
+import { woodland } from './world/forestLayout.js'
 // Biomes / zones for the bigger planet: lake + dock, cliff + waterfall, rice terraces, train loop,
 // harbour, mossy ruins, camphor forest, giant tree hill, meadow flowers.
 // The reworked planet places its props from world/zoneLayout.js and runs the train on world/railway.js's coast ring
@@ -445,7 +445,7 @@ function GiantTree() {
       </>}
     </Surface>
     {woodland && <Cull n={c} d={15}><Surface n={c}><Suspense fallback={null}>
-      <SacredCamphor front={gateFront} scale={gateScale}/>
+      <SacredCamphor/>
     </Suspense></Surface></Cull>}
     {TREES_OLD ? <Instanced items={crowns} geo={crGeo} mat={crMat} isOcc /> : <TreeSet id="treeGiant" items={giant} minCluster={1} />}
   </>

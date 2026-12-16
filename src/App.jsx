@@ -1,4 +1,4 @@
-import { woodland, groveTrees, nearWalk, gatePosts, rootBlocks } from './world/forestLayout.js'
+import { woodland, groveTrees, nearWalk, foundationBlocks, rootBlocks } from './world/forestLayout.js'
 import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
 import {fragmentBlocks} from './world/lakeField.js'
 import {peak,outsideGrove} from './world/peakLayout.js'
@@ -500,7 +500,7 @@ const WILD = TREES_OLD ? null : (() => {
 // the villagers and the animals all collide with it. Circles stop everyone; the market's boxes are the villagers' and
 // pets' exact outlines of what the player already meets as circles.
 if (woodland) {
-  addBlockers('forestGate',gatePosts)
+  addBlockers('keeperFooting',foundationBlocks)
   addBlockers('camphorRoot',rootBlocks)
 }
 addBlockers('house', HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })))
