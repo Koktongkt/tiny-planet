@@ -1049,3 +1049,6 @@ defineProp('harbour-loading-stage',{name:'Freight landing',size:[1.13,.66,.59],t
   barrel(k,.335,.092,-.036,.135,.32)
   k.use('market-net',frame(.105,.092,.155,.04).scale(new THREE.Vector3(.91,.91,.91)),{shadow:false,lo:[7,5]})
 })
+
+// Shared fittings for the optional harbour asset review.
+export {block,rod,cylinder,frame,fish,wheel,tub,shape}

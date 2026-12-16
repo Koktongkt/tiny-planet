@@ -443,7 +443,8 @@ const WILD = TREES_OLD ? null : (() => {
     const moved = besideKeeperTrail(tree.n, .6)
     if (moved !== tree.n && !busy(moved) && !underWater(moved)) tree.n.copy(moved)
   }
-  const farmTrees = wild.filter(tree => !(coastD && tree.n.y < Math.sin(-.643) && tree.n.angleTo(Zc.harbour)<.502) && !(coastReach && tree.n.y<Math.sin(-.755) && tree.n.angleTo(Zc.harbour)<.34) && outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n))
+  const yardTreesClear = coastD ? coastGarden.filter(o => o.id === 'harbour-drying-rack' || o.id.startsWith('quay-')) : []
+  const farmTrees = wild.filter(tree => !yardTreesClear.some(rack => tree.n.angleTo(rack.n)*R < rack.hw + .32) && !(coastD && tree.n.y < Math.sin(-.643) && tree.n.angleTo(Zc.harbour)<.502) && !(coastReach && tree.n.y<Math.sin(-.755) && tree.n.angleTo(Zc.harbour)<.34) && outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n))
   for (const tree of farmTrees) {
     if (!villageBridgeBlend(tree.n) || distToCurve(tree.n, pathDir, 600) * R > .68) continue
     const bridge = BRIDGES[0]
@@ -1421,6 +1422,19 @@ const OLD_VIEWS = (() => { const HB_LOOK = around(Zc.harbour, 0.29, 2.3); return
 // the reworked layout: each view frames its region from the registry (bearings: around()'s, 0 east / pi/2 north)
 const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg('harbour'), 0.27, 1.75), TR_C = TRESTLE && railDir(TRESTLE.lonC), POOL = zv(region('cliff')).lerp(rg('terraces'), 0.45), HR_CAM = dir(-0.62, 1.45)
   return {
+    cartside:{cam:marketDeck.at(-1.145,2.79),ch:1.175,look:marketDeck.at(-.765,2.326),lh:.185},
+    channel:{cam:marketDeck.at(3.408,-2.342),ch:.606,look:marketDeck.at(1.998,-1.37),lh:.516},
+    goods:{cam:marketDeck.at(-1.126,1.742),ch:2.46,look:marketDeck.at(-1.18,2.824),lh:.135},
+    cutter:{cam:marketDeck.at(1.88,-2.27),ch:.845,look:marketDeck.at(.9,-.888),lh:.665},
+    launch:{cam:marketDeck.at(-.816,-2.21),ch:.782,look:marketDeck.at(-.225,-.888),lh:.602},
+    fleet:{cam:marketDeck.at(1.38,-3.54),ch:1.83,look:marketDeck.at(.366,-.58),lh:.47},
+    creels:{cam:marketDeck.at(-1.152,3.947),ch:.887,look:marketDeck.at(-1.59,3.51),lh:.149},
+    porter:{cam:marketDeck.at(-1.236,2.92),ch:.565,look:marketDeck.at(-.765,2.326),lh:.182},
+    pots:{cam:marketDeck.at(-1.473,2.71),ch:.677,look:marketDeck.at(-1.59,3.51),lh:.155},
+    handcart:{cam:marketDeck.at(-1.01,1.53),ch:1.41,look:marketDeck.at(-.765,2.326),lh:.161},
+    baskets:{cam:marketDeck.at(1.872,-.385),ch:.656,look:marketDeck.at(1.46,.4),lh:.365},
+    netyard:{cam:dir(-.749,1.735),ch:1.94,look:dir(-.645,1.934),lh:.16},
+    marketYard:{cam:dir(-.948,1.77),ch:4.7,look:dir(-.746,2.015),lh:.13},
     drying:{cam:dir(-.736,.828),ch:1.64,look:dir(-.625,1.018),lh:.19},
     freight:{cam:dir(-.732,1.966),ch:1.67,look:dir(-.646,2.16),lh:.20},
     dockside:{cam:marketDeck.at(.41,-2.045),ch:1.46,look:marketDeck.at(.00,.93),lh:.375},

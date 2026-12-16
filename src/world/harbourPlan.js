@@ -2,6 +2,7 @@ import {CatmullRomCurve3,Vector3} from 'three'
 import {dir,R,height} from '../world.js'
 import {option} from './coastReview.js'
 export const draft=option==='D'
+export const marineReview=draft && new URLSearchParams(globalThis.location?.search).get('marine')==='1'
 const south=(lat,lon)=>dir(lat-.1,lon).projectOnPlane(dir(lat,lon)).normalize()
 const site=(lat,lon,angle,hw,hd)=>{const n=dir(lat,lon),fwd=south(lat,lon).applyAxisAngle(n,angle)
 return {n,fwd,hw,hd}}
@@ -92,11 +93,12 @@ export const marketBench=site(-.858,2.237,.64,.274,.096)
 export const coastBenches=[overlook,marketBench]
 export const coastTrees=[
  [-.71,.902,.82,1],[-.771,.95,.62,2],[-.674,1.147,.61,4],
- [-.663,2.04,.73,1],[-.704,2.262,.88,3],[-.803,2.297,.61,5]
+ [-.681,2.086,.73,1],[-.704,2.262,.88,3],[-.803,2.297,.61,5]
 ].map(([lat,lon,s,spin])=>({id:spin===1||spin===5?'treeFir':'treePuffy',n:dir(lat,lon),s,spin}))
 const ornament=(id,lat,lon,s,yaw,r)=>({id,...site(lat,lon,yaw),s,r:r*s/R})
 export const coastGarden=[
  {id:'harbour-drying-rack',...site(-.619,1.004,-.28,.56,.22),s:1},
+ {id:'harbour-drying-rack',...site(-.617,2.001,-.08,.476,.187),s:.85},
  {id:'harbour-loading-stage',...site(-.63,2.16,-.36,.57,.30),s:1},
  ...coastBenches.map(o=>({...o,id:'market-bench',s:1,usable:true})),
  ...[[-.78,1.014,1.04],[-.754,1.129,.87],[-.837,1.145,1.16],
@@ -104,7 +106,11 @@ export const coastGarden=[
    .map(([lat,lon,s],i)=>ornament('flowerBush',lat,lon,s,i*2.3,.105)),
  ...[[-.823,1.012],[-.782,1.314],[-.725,2.104],[-.836,2.295]].map(([a,b])=>ornament('market-streetlamp',a,b,.83,0,.085)),
  {id:'market-dock-crates',...inland(1.05,.373,.122,.136),s:.91,deck:true},
- {id:'market-net',...inland(1.368,.386,.119,.16),s:1,deck:true},
+ ...(marineReview ? [
+   {id:'quay-baskets',...inland(1.465,.416,.225,.16),s:.85,deck:true},
+   {id:'quay-pots',...inland(-1.59,3.51,.304,.233),s:.95},
+   {id:'quay-cart',...inland(-.765,2.326,.364,.18),fwd:east.fwd.clone().projectOnPlane(east.at(-.765,2.326)).normalize(),s:.79}
+ ] : [{id:'market-net',...inland(1.368,.386,.119,.16),s:1,deck:true}]),
  {id:'market-mooring',...inland(1.53,-.284,.126,.207),s:1,deck:true},
  {id:'market-rinse',...inland(1.197,1.215,.12,.14),s:1,deck:true},
  {id:'market-flower-barrel',...inland(-1.068,.32),s:.78,r:.104/R,deck:true}

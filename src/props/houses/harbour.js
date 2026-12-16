@@ -14,7 +14,7 @@ function line(k,x,y,u,v,z,w,c){
 function ring(k,x,y,z,r,t,c){
   k.add(new THREE.TorusGeometry(r,t,6,20),[x,y,z],c,{out:false})
 }
-function lifebuoy(k){
+export function lifebuoy(k){
   ring(k,0,0,.026,.081,.005,'wood')
   ring(k,0,0,.033,.064,.019,red)
   for(let i=0;i<4;i++){
@@ -22,7 +22,7 @@ function lifebuoy(k){
       {rot:[0,0,i*Math.PI/2-.26],out:false})
   }
 }
-function anchor(k){
+export function anchor(k){
   ring(k,0,.049,.029,.013,.005,cream)
   bar(k,0,-.005,.029,.012,.089,.009,cream)
   bar(k,0,.024,.029,.067,.011,.009,cream)

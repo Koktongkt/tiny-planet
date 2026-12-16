@@ -200,7 +200,33 @@ test('new work yards are dry and clear of the railway, the cottages and trees',a
     for(const x of [-yard.hw,0,yard.hw])for(const z of [-yard.hd,0,yard.hd]){
       const n=yard.n.clone().multiplyScalar(R).addScaledVector(side,x).addScaledVector(yard.fwd,z).normalize()
       assert.ok(railOff(n)*R<-.31&&height(n)>SEA_W, yard.id)
-      for(const b of BLOCKERS)if(b.id!==yard.id)assert.ok(depth(b,n,.035)<=0,b.id+' overlaps '+yard.id)
+      for(const b of BLOCKERS)if(b.n!==yard.n)assert.ok(depth(b,n,.035)<=0,b.id+' overlaps '+yard.id)
+    }
+  }
+})
+test('one rack per bank with a clear working strip in front of the market net',()=>{
+  const racks=coastGarden.filter(o=>o.id==='harbour-drying-rack')
+  assert.equal(racks.length,2)
+  assert.equal(racks.filter(o=>o.n.angleTo(west.n)<o.n.angleTo(east.n)).length,1)
+  const rack=racks.find(o=>o.n.angleTo(east.n)<o.n.angleTo(west.n))
+  const side=rack.n.clone().cross(rack.fwd)
+  const spot=x=>rack.n.clone().multiplyScalar(R).addScaledVector(rack.fwd,.4).addScaledVector(side,x).normalize()
+  walk([spot(-rack.hw),spot(rack.hw)],.12)
+})
+test('the lawn beyond the market bridge landing stays open beside the net in both directions',()=>{
+  const route=[east.at(-1.41,.09),east.at(-1.55,.11),dir(-.639,1.908),dir(-.604,1.908)]
+  walk(route,.12)
+  walk(route.reverse(),.12)
+})
+test('the short step off the bridge landing to the lawn is dry and unobstructed',()=>{
+  const a=east.at(-1.1), b=east.at(-1.41,.09)
+  for(const [from,to] of [[a,b],[b,a]]){
+    let prev=from
+    for(let i=1;i<=32;i++){
+      const n=from.clone().lerp(to,i/32).normalize()
+      for(const blocker of BLOCKERS)assert.ok(depth(blocker,n,.12)<=0,blocker.id)
+      assert.equal(entersWater(prev,n),false)
+      prev=n
     }
   }
 })

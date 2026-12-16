@@ -36,3 +36,17 @@ The west yard has a drying net with floats and mooring line. The east yard has a
 ## Verification
 
 Run `node --test tests/unit/harbour-preview.test.mjs tests/unit/harbour-architecture.test.mjs` for the paths, bench return and coast profile. Use `?coast=D&footprints&enter&nosave` for the movement audit. Check both directions on foot, step from the grass onto each quay, sit and stand at the bench, and inspect the dusk sweep in motion before release.
+
+## Market net yard
+
+The second rack reuses the west drying net at 85% scale. It sits on grass behind the striped gear stall, toward the freight pallet, clear of the bridge approach. Leave the working strip on its quay side free. Check the close view with `z=netyard` and the approach with `z=marketYard`.
+
+## Phases 6 and 7 (asset review)
+
+Open `?coast=D&marine=1&enter&nosave&t=day&view=zone&z=fleet` for the two-boat preview. Omit `marine=1` to compare the previous skiffs and quay. Regular play and the lake use the existing assets.
+
+- **Boats** — Use `z=cutter` for the teal wheelhouse boat and `z=launch` for the open vermilion boat. Both use the lake skiff hull with different scales, paint and fittings. The boat ends of the ropes follow heave, roll and pitch. The pole ends stay on the quay. Use `z=channel` for the markers.
+- **Wharf** — Use `z=baskets` for the catch, `z=pots` for the traps, `z=porter` or `z=cartside` for the cart and `z=goods` for the unloading area. The baskets take the folded net’s spot. The net still appears on the gear counter and in the small boat. Use `z=cargo` for the hanging sign and `z=dockside` for the pennants.
+- **Checks** — Run `node --test tests/unit/harbour-*.test.mjs`. The marine tests sample the actual prop footprints, both boat envelopes and the moving line endpoints. Run the full-day movement audit again before release.
+
+Keep the main wharf structure, boarding step, deck-to-lawn transition and final water shading for the integration pass after asset review. Villager schedules are separate.
