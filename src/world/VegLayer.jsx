@@ -1,4 +1,5 @@
-import { nearWalk } from './forestLayout.js'
+import { forestEdge } from './forestGround.js'
+import { nearWalk, settlementBlocks, logBlocks, woodland } from './forestLayout.js'
 import { OLD_WORLD } from './flag.js'
 import {outsideMuseum} from './museumSite.js'
 import { outsideKeeperRocks } from './keeperLayout.js'
@@ -40,6 +41,9 @@ export default function VegLayer({ W }) {
     regions: REGIONS.map(g => { const z = region(g.id); return { id: g.id, c: new THREE.Vector3(z.x, z.y, z.z).normalize(), r: g.r } }),
     verge: { pick: (rng) => vergePick(rng, W.vergeOK), ok: W.vergeOK },
     grove: W.grove,
+    woodClear: (n,shrub)=> woodland && forestEdge(n,R)<1.03 && !nearWalk(n,shrub ? .44 : .26)
+      && !settlementBlocks.some(b=>n.distanceTo(b.n)<b.r+(shrub ? .18 : .04)/R)
+      && !logBlocks.some(b=>n.distanceTo(b.n)<b.r+.04/R),
     trees: [...W.TREES, ...W.FIRS].map(t => t.n),
     houses: W.HOUSES.map((n, i) => ({ n, wall: (x, z) => W.onHouse(i, x, z), own: i === 0 || !!W.catalog?.[i] /* the square's catalog cottages bring their own bushes */ })), solid: W.solid,
   }).map(set => {

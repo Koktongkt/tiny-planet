@@ -71,7 +71,12 @@ export const courses = [
   // Eastern corner and two courses across the lane
   [2.57,.41,.21,.24,.13,.06],[2.88,.03,.3,.18,.19,.13],
   [2.31,.31,.22,.29,.024,-.06],[2.21,.57,.17,.2,.02,.18],
-  [1.18,1.04,.23,.27,.18,0],[1.15,.77,.21,.25,.09,.13]
+  [1.18,1.04,.23,.27,.18,0],[1.15,.77,.21,.25,.09,.13],
+  // Surviving paving on the lines between the old entrances and the footpath.
+  [-3.64,-1.16,.23,.16,.019,.18],[-3.70,-.92,.28,.18,.023,.2],
+  [-3.76,-.72,.18,.14,.016,-.13],[.84,-2.26,.28,.15,.022,-.21],
+  [.64,-2.16,.15,.13,.017,.23],[2.11,.29,.17,.25,.021,.08],
+  [1.91,.31,.15,.19,.016,-.08]
 ]
 export const settlementBlocks = [
   ...fragments.map(({kind,n,scale})=>({
@@ -135,3 +140,17 @@ export function groveTrees(spots,houses) {
   }
   return trees
 }
+
+// Logs lie along the banks, leaving both trails and the house doors clear.
+// Sample the same centreline for the bark and the shared collision circles.
+export const timber = [
+  [-4.79,-.65,-4.56,-1.31,.097],
+  [-3.39,-3.18,-2.66,-3.45,.11],
+  [2.96,-1.77,3.46,-2.12,.094],
+].map(([x,y,u,v,r])=>({a:woodAt(x,y),b:woodAt(u,v),r}))
+export const logBlocks = timber.flatMap(({a,b,r})=>{
+  const steps=Math.ceil(a.angleTo(b)*R/(1.4*r))
+  return Array.from({length:steps+1},(_,i)=>({
+    n:a.clone().lerp(b,i/steps).normalize(),r:r/R,what:'camphorLog'
+  }))
+})

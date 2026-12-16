@@ -26,6 +26,16 @@ Use the four approved fragments from `lookoutRuins` in their original materials 
 
 Slot 1 is retired. Keep its coordinate in `DIG_SITES` for deterministic scatter and old save keys. Region metadata and live interaction prompts use `ACTIVE_DIG_SITES` with the original IDs 0, 2, 3, 4 and 5. Never compact the old slots. The legacy world keeps its independent layout.
 
+## Phase 4 · Forest floor
+
+Keep the woodland boundary and the 34 existing camphors. The final grove feeds the independent understory seed in `vegLayer.js`. Check the trail, stone and timber clearances in `VegLayer.jsx` before adding a shrub. This uses the existing seasonal plants and touch detail levels. Forest dressing loads with the outdoor scenery. The legacy tree and world modes skip it.
+
+The western bank, southern edge and eastern slope each have a fallen log. Edit the endpoints and radii in `forestLayout.js` so the wood and shared collision circles move together. Short branches, leaves, earth stains and seven fragments of paving stay walkable. Three roots follow the western house wall, the court and the eastern corner. Recheck their contact points in `forestFloor.js` whenever the masonry moves.
+
+## Phase 5 · Light under the trees
+
+`ForestFloor.jsx` batches the ground colours, leaf litter and wood. The feathered sun patches under the canopy follow the shared daylight and weather shadow strength. They fade out at night. The base of the sacred tree reuses Keeper mist and motes at the height of the level shelf. Keep the approach and rope visible in all three clock presets. There are no additional scene lights.
+
 ## Verification
 
-Run `node --test tests/unit/forest-layout.test.mjs`, the footprint audit and the desktop footprint smoke test. Inspect `?enter&nosave&t=day&out&at=forest` and `?enter&nosave&t=day&view=zone&z=forest-giant`. Check the road, the former gate positions, paving, root tips and rear clearing. Review lighting and character changes separately.
+Run `node --test tests/unit/forest-layout.test.mjs`, the footprint audit and the desktop footprint smoke test. Inspect `?enter&nosave&t=day&out&at=forest` and `?enter&nosave&t=day&view=zone&z=forest-giant`. Check the road, the former gate positions, paving, root tips and rear clearing. Compare day, dusk and night at the roots. Check the broken paving and fallen wood from the lower loop. Character routines are a separate pass.

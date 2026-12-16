@@ -1,3 +1,4 @@
+import { forestWood, forestLitter, groundPaint } from '../../src/world/forestFloor.js'
 import { Vector3 } from 'three'
 import { PLAYER_RADIUS } from '../../src/home/fence.js'
 import { forestRuins, settlementStones } from '../../src/world/forestRuins.js'
@@ -8,7 +9,7 @@ import { clearPaceLine } from '../../src/world/blockers.js'
 import { R, height, place, dir, pathDir, DIG_SITE_POS, zv, ZONES, around } from '../../src/world.js'
 import { HOUSES } from '../../src/world/village.js'
 import { forestRelief, forestPoint } from '../../src/world/forestGround.js'
-import { settlementBlocks, fragments, walks, turns, nearWalk, groveTrees, foundationBlocks, rootBlocks } from '../../src/world/forestLayout.js'
+import { timber, logBlocks, settlementBlocks, fragments, walks, turns, nearWalk, groveTrees, foundationBlocks, rootBlocks } from '../../src/world/forestLayout.js'
 
 test('lower walk meets both road junctions and climbs to the rear of the camphor', () => {
   const [loop, spur] = walks
@@ -114,4 +115,31 @@ test('settlement uses the four Keeper fragments and leaves the loop and spur ope
   const walls=settlementStones()
   for(const v of Object.values(walls.attributes)) assert.ok(v.array.every(Number.isFinite))
   walls.dispose()
+})
+
+test('fallen logs follow their collision circles and leave both trails and the road open',()=>{
+  const road=Array.from({length:2000},(_,i)=>pathDir(i*Math.PI/1000))
+  for(const {n,r} of logBlocks){
+    assert.ok(!nearWalk(n,r*R+.3))
+    assert.ok(road.every(p=>p.angleTo(n)*R>r*R+.3))
+    assert.ok([...settlementBlocks,...foundationBlocks].every(b=>b.n.angleTo(n)>r+b.r))
+    assert.ok(HOUSES.every(h=>h.angleTo(n)*R>.8+r*R))
+  }
+  for(const {a,b} of timber)for(let i=0;i<=50;i++){
+    const p=a.clone().lerp(b,i/50).normalize()
+    assert.ok(logBlocks.some(block=>p.angleTo(block.n)<block.r))
+  }
+})
+
+test('woodland ground batches have finite positions and independently seeded colour',()=>{
+  const grove=groveTrees([],HOUSES)
+  for(const bake of [forestWood,forestLitter,g=>groundPaint(g,true),g=>groundPaint(g,false)]){
+    const a=bake(grove),b=bake(grove)
+    assert.ok(a.attributes.position.count>0)
+    for(const [name,v] of Object.entries(a.attributes)){
+      assert.ok(v.array.every(Number.isFinite))
+      assert.deepEqual(v.array,b.attributes[name].array)
+    }
+    a.dispose();b.dispose()
+  }
 })

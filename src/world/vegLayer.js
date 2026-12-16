@@ -86,8 +86,16 @@ export function buildVeg(env) {
   }
   // Keep fern clusters tied to the final camphors, independent of world scatter.
   if (env.grove) {
-    const rngWood = mulberry32(161216)
+    const rngWood = mulberry32(161216), thicket = mulberry32(9539)
     for (const tree of env.grove) {
+      // A second seed keeps the approved fern positions and other biomes stable.
+      const sweep=thicket()*Math.PI*2
+      for(let i=0;i<6;i++){
+        const n=env.around(tree.n,(.33+thicket()*.29)/env.R,sweep+i*.5)
+        const shrub=i<2 && tree.s>1
+        if(env.woodClear?.(n,shrub) && env.verge.ok(n))
+          add(shrub?'vegBush':i%2?'vegTallGrass':'vegFern',n,PRESETS.forest,thicket)
+      }
       const a = rngWood()*Math.PI*2
       for (let i=0;i<3;i++) {
         const n = env.around(tree.n,(.32+rngWood()*.19)/env.R,a+i*.54)
