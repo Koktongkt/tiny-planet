@@ -1,4 +1,3 @@
-import { gardenLayout } from './layout.js'
 import { paintGarden } from './paint.js'
 import { dayPos, weatherAt } from '../systems/weather.js';
 import { START_PHASE, PRESET } from '../time/presets.js';
@@ -43,17 +42,6 @@ const applySky = q => {
 const fixed = q.has('phase') ? Number(q.get('phase')) : PRESET[q.get('t')];
 const initialSky = skyAt(Number.isFinite(fixed) ? fixed : phase);
 applySky(initialSky);
-const poster = document.querySelector('#poster');
-poster.style.filter = {
-  Morning: 'sepia(.1) saturate(1.12)',
-  Day: 'none',
-  'Golden hour': 'sepia(.22) saturate(1.32)',
-  Evening: 'brightness(.93) saturate(.95)',
-  Night: 'brightness(.95) saturate(.87)',
-  'Light rain': 'saturate(.79)'
-}[initialSky];
-const pre = document.querySelector('#early'),
-  pen = pre.getContext('2d');
 const frozen = location.search.includes('capture') || matchMedia('(prefers-reduced-motion:reduce)').matches;
 const startTime = performance.now();
 const skyTime = () => frozen ? 0 : (performance.now() - startTime) / 1000;
@@ -92,36 +80,7 @@ function mountRain() {
 }
 const resizeRain = initialSky === 'Light rain' ? mountRain() : null;
 
-// Keep the still lighting cached until the viewport changes. Only the live
-// garden needs per-frame projection of window lights and character effects.
-function atmosphere() {
-  if (!ld.isConnected || ld.classList.contains('live')) return;
-  const w = ld.clientWidth, h = ld.clientHeight;
-  const { x: cx, y: cy, scale } = gardenLayout(w, h);
-  // Reserve the complete 858 × 796 crop before decoding. No percentage
-  // translation depends on the intrinsic height of an unloaded image.
-  const width = 4.4 * scale, height = width * 796 / 858;
-  Object.assign(poster.style, {
-    width: width + 'px', height: height + 'px',
-    left: (cx - width / 2) + 'px', top: (cy - height / 2) + 'px'
-  });
-  if (initialSky === 'Day') return;
-  if (pre.width !== w || pre.height !== h) {
-    pre.width = w;
-    pre.height = h;
-  }
-  const px = (x, y, z) => [cx + (x - .02) * scale, cy - ((y - .03) * Math.cos(.328) - (z - .25) * Math.sin(.328)) * scale];
-  paintGarden('', 0, () => 0, 0, initialSky, skyTime(), w, h, pen, () => scale, px);
-}
-atmosphere();
-poster.src = './loader/isle' + Object.keys(skies).indexOf(initialSky) + '.webp';
-const resizePoster = () => {
-  resizeRain?.();
-  atmosphere();
-};
-addEventListener('resize', resizePoster);
-const layoutObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(atmosphere) : null;
-layoutObserver?.observe(ld);
+if (resizeRain) addEventListener('resize', resizeRain);
 const layout = [[0, .002, .837, .36, .78], [1, .284, 1.016, .28, 1.032], [2, .986, .848, .34, .812], [0, .401, .124, .125, .054], [1, .907, .126, .17, .134], [1, .048, .25, .18, .21], [0, .424, .708, .092, .487]];
 const clouds = layout.map(([kind, x, y, r, m], i) => {
   const box = document.createElement('div'),
@@ -282,8 +241,7 @@ function enter() {
   ld.classList.add('out');
   setTimeout(() => {
     removeEventListener('keydown', key, true);
-    removeEventListener('resize', resizePoster);
-    layoutObserver?.disconnect();
+    if (resizeRain) removeEventListener('resize', resizeRain);
     try {
       scene?.dispose();
     } catch {/* A lost context must never block entry. */}
@@ -322,6 +280,7 @@ const host = window.__loader = {
     if (leaving) return;
     scene = api;
     scene.start();
+    ld.classList.remove('fallback');
     ld.classList.add('live');
     stage("garden", 1)
     performance.mark('tp:garden-interactive')
@@ -333,7 +292,7 @@ const host = window.__loader = {
     startWorld()
     scene = null;
     ld.classList.remove('live', 'garden-float');
-    atmosphere();
+    ld.classList.add('fallback');
   }
 };
 stage('js', 0);
@@ -341,6 +300,9 @@ addEventListener('keydown', key, true);
 button.addEventListener('click', enter);
 if (auto) startWorld()
 else {
-  watchdog = setTimeout(startWorld, 30000)
+  watchdog = setTimeout(() => {
+    if (!scene) host.fallback()
+    else startWorld()
+  }, 30000)
   frame.src = './garden.html?nosave'
 }

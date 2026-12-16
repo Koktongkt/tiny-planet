@@ -1,7 +1,7 @@
 const astro = Array.from({
   length: 92
 }, (_, i) => [i * .618034 % 1, i * .432974 % 1, .4 + i * 139 % 151 / 100]);
-// The still preview and the live scene share identical weather and projected effects.
+// The worker and local renderers share identical weather and projected effects.
 export const paintGarden = function (k, age, v, t, theme, time, viewW, viewH, ctx, ctxSize, px) {
   const {
       min,

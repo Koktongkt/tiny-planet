@@ -32,7 +32,7 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
   chain(amb, muffle, master); music.connect(master); sfx.connect(master); chain(master, limiter, dest)
   const wind = G(0), river = G(0), lake = G(0), insects = G(0), birds = G(0), bubbles = G(0), rain = G(0)
   for (const x of [wind, river, lake, insects, birds, bubbles, rain]) x.connect(amb)
-  // Stage C: roof patter is what you hear INSIDE, so it skips the indoor muffle and goes straight to the master
+  // Museum roof patter bypasses the indoor muffle. The house mutes this bus.
   const roof = G(0), roofLP = F('lowpass', 3800, 0.5); chain(roof, roofLP, master)
   // Stage C: the little train — its own bus (rumble, wheel roll, scheduled rail clacks, whistle, brake hiss)
   const train = G(0); train.connect(amb)
@@ -165,7 +165,10 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
     wind.gain.setTargetAtTime(0.9 * m.wind, t, tc); windLP && windLP.Q.setTargetAtTime(0.5 + m.windTone * 1.2, t, tc)
     river.gain.setTargetAtTime(0.28 * m.river, t, tc); lake.gain.setTargetAtTime(0.35 * m.lake, t, tc)
     insects.gain.setTargetAtTime(0.6 * m.insects, t, tc * 3); birds.gain.setTargetAtTime(2.5 * m.birds, t, tc * 3); bubbles.gain.setTargetAtTime(0.5 * m.bubbles, t, tc)
-    rain.gain.setTargetAtTime(0.42 * (m.rain || 0), t, tc * 2); roof.gain.setTargetAtTime(0.5 * (m.roof || 0), t, tc * 2)
+    // Silence already scheduled drops during entry without an audible click.
+    const rainRamp = m.quietRain ? .012 : tc * 2
+    rain.gain.setTargetAtTime(0.42 * (m.rain || 0), t, rainRamp)
+    roof.gain.setTargetAtTime(0.5 * (m.roof || 0), t, rainRamp)
     muffle.frequency.setTargetAtTime(500 + 17500 * m.muffle * m.muffle, t, tc)
     // train: bus = proximity (riding = close), rumble/roll follow speed; edges of speed fire the whistle + brake once
     const sp = m.trainSpeed || 0, tr = Math.min(1, (m.train || 0) * (1 + 0.6 * (m.riding || 0)))

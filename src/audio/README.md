@@ -47,7 +47,7 @@ Gains: `master` (Volume, mute) → `amb` / `music` (Music × 1.4) / `sfx` (Sound
 - `'outdoor'` otherwise.
 
 The other scene fields:
-- `inside` is now true in the museum too, so the outdoor ambience is muffled there and rain becomes roof patter, as in the house.
+- The house silences rain and roof patter, including drops scheduled just before entry. The museum retains muffled rain and roof patter. Weather still drives the score and window visuals.
 - `period` comes from `T.night`: day below 0.15, evening up to 0.6, night above.
 - `season` comes from `T.season`; `rain` from the zones (`T.rain` / `T.kind`).
 
