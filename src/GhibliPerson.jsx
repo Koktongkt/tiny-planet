@@ -1,3 +1,4 @@
+import {walkingAction} from './animation/controller.js'
 import {holdCartGrips} from './art/chibi/cartGrip.js'
 // One-soft-body Ghibli characters (player default + all villagers).
 // Body: SDF (head/neck/torso/[skirt]/arms/legs, smooth-min blended) baked once per body type with marching cubes
@@ -798,6 +799,12 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
       up.rotation.set(ux, 0, uz)
       fo.rotation.set(spring(sp['fo' + k], fx, 40, 7, dt), 0, 0)
     }
+    // Fit the legs first, then apply work, seats, tools and final hand IK.
+    // Walking through a carry keeps foot contact even with both hands locked.
+    if (st.batch && st.move > .001 && (!st.act || walkingAction(st.act) || st.actW < .98)) {
+      const hands = st.cartGrips || st.act === 'pushCart' ? 'LR' : st.batch.hands?.() ?? st.batch.occupied
+      st.pilot?.pose(B, st, hands)
+    }
     // ---- activities (st.act, eased by st.actW 0..1): sit / stretch / hoe / sweep / fish / chat / look / carry ----
     const aw = st.actW || 0
     if (aw > 0.001 && st.act) {
@@ -844,8 +851,6 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
       else if (POSES[a]) POSES[a](B, mix, st, t, w) // round7: home-activity poses (lazy chunk)
       else if (a === 'carry') { for (const [k, sd] of [['L', -1], ['R', 1]]) { mix(B['up' + k], 'x', -0.55); mix(B['up' + k], 'z', sd * -0.12); mix(B['fo' + k], 'x', -1.2) } mix(B.chest, 'x', -0.06) }
     }
-    // Let work, seated poses and hand targets retain authority over the shared walk.
-    if (st.batch && st.move > .001 && !st.act && !st.cartGrips) st.pilot?.pose(B, st, st.batch.hands?.() ?? st.batch.occupied)
     if (st.batch) st.idleLayer?.(B,st)
     st.workPose?.(B,st) // after the body action, before hand targets and prop alignment
     if (cfg.ext?.life) cfg.ext.life(B, st, dt, t, R_, prev.current, state) // chibi her: procedural life layer (lazy chunk)
@@ -866,6 +871,8 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     st.secondary?.dress(R_)
     if (cfg.ext?.post) cfg.ext.post(R_, st, dt, t)
     if (st.cartGrips) holdCartGrips(B,S,st.cartGrips)
+    // Both rig families finish here, after custom poses, prop grips and post hooks.
+    st.motionDriver?.finishWalk(B,st)
     prev.current.blinkT -= dt; const bl = prev.current.blinkT < 0.12 ? 0.12 : 1; if (prev.current.blinkT < 0) prev.current.blinkT = 2.5 + Math.random() * 2.5
     if (R_.eyeL) R_.eyeL.scale.y = R_.eyeR.scale.y = bl
   })

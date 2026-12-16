@@ -143,8 +143,11 @@ export function hanaActs(L, B, st, dt) {
   if (fid !== L.lastFid) { L.fu0 = (L.fu0 || 0) + 1; L.lastFid = fid } // one pick = one flower
   // the happy walk: a smile and a little side-to-side head bob in time with her steps (no extra bounce)
   if (mv > 0.2 && !L.fid) {
-    const p = st.phase || 0
-    B.head.rotation.z += 0.06 * Math.sin(p) * mv; B.chest.rotation.z += 0.015 * Math.sin(p) * mv
+    if (!st.batch) {
+      const sway = Math.sin(st.phase || 0) * mv
+      B.head.rotation.z += .06 * sway
+      B.chest.rotation.z += .015 * sway
+    }
     if (L.mood === 'happy') L.blush = Math.max(L.blush, 0.45 * mv)
   }
   // the basket: hangs from her left hand; the arm stays bent a little and swings less, the basket stays level

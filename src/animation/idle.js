@@ -46,7 +46,7 @@ export function installIdle(st,name,reduced=false,random=Math.random){
       name==='Sachi'?a==='look' && (near || stage==='browse' || daylight):
       cast[name].beats.includes(a)
     if(previous!==a || !cue){previous=a;remaining=still=st.idleTime=0;tried=false}
-    if(!cue || busy || st.move>.05 || st.cartGrips || st.holdBale || st.familyLink || st.fishAction || st.sisterAct || st.life?.fid || st.wave){
+    if(!cue || busy || st.millCarry || st.life?.waveU<1.9 || st.move>.05 || st.cartGrips || st.holdBale || st.familyLink || st.fishAction || st.sisterAct || st.life?.fid || st.wave){
       remaining=still=st.idleTime=0
       return
     }

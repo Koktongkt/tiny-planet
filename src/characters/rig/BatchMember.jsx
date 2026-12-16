@@ -56,7 +56,7 @@ export default function BatchMember({ member, st, touch, children, bare=false, p
     const bone = group.getObjectByName('head')
     const original = bone.scale.clone()
     bone.scale.set(head*hx,head*hy/y,head*hz)
-    st.pilot = makeWalk(S,walkProfile(name,motion), S.H * rigScale * scale)
+    st.pilot = makeWalk(S,walkProfile(name,motion), S.H * rigScale * scale * depth)
     if(refine || second) st.batch.hands=handMask(name,occupied,bare,group,st)
     if(third) st.batch.hands=thirdHands(name,st)
     const remove = (refine || second || third) && batchFittings(group,S,name)
@@ -67,7 +67,7 @@ export default function BatchMember({ member, st, touch, children, bare=false, p
       bone.scale.copy(original)
       delete st.pilot
     }
-  },[name,st,scale,y,head,hx,hy,hz,ink,refine,second,third,motion,cap,bare,occupied])
+  },[name,st,scale,depth,y,head,hx,hy,hz,ink,refine,second,third,motion,cap,bare,occupied])
   useFrame(state => { ink.value.z = state.size.height }, -1)
   return <group ref={root} scale={[scale*width,scale*y,scale*depth]}>
     {name==='Kenta' ? <Harbour st={st} kid equipped={!bare} res={touch?40:60}/> :

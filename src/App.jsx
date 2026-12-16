@@ -66,10 +66,11 @@ const SachiLazy = lazy(() => import('./characters/villagers/ChibiFarmers.jsx').t
 const PathVillagerLazy = lazy(() => import('./characters/villagers/ChibiPath.jsx'))
 const PilotLazy = lazy(() => import('./characters/rig/Pilot.jsx'))
 import { migrationRoster } from './art/chibi/batches.js'
-// Normal play uses all 24 approved models. Keep pilot-only and partial comparisons available.
-const roster = CHIBI && migrationRoster(q.get('villagerBatch') ?? (q.has('villagerPilot') ? 0 : null))
+// Partial migration comparisons belong in the studios. Old bookmarks must
+// never select an earlier animation stack in the game.
+const roster = CHIBI && migrationRoster()
 const BatchLazy = lazy(() => import('./characters/rig/BatchMember.jsx'))
-const pilotNames = CHIBI && (roster || q.has('villagerPilot')) && {
+const pilotNames = CHIBI && {
   'tall teen':'Ren', 'sailor girl':'Mina', 'cap boy':'Sota', angler:'Jiro', 'yukata lady':'Shizuka', 'old lady':'Ume'
 }
 const pathDrafts = {'tall teen':'ren','old lady':'ume','cap boy':'sota'}
@@ -105,7 +106,7 @@ import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, indoorReadyS
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase, zoomRef, zoomActive, cameraInput } from './camInput.js'
 import { speedEase } from './animation/playerGait.js'
-import { advanceMotion, easeMovement } from './animation/controller.js'
+import { advanceMotion, easeMovement, routeSpeed, timedStop, blendAction, paceTurn, releasesOnWalk, personalGreeting } from './animation/controller.js'
 import { settleHeight } from './physics/ground.js'
 import { ROOM } from './home/state.js'
 import { HOME, HomeLayer, HomeOverlay, setupHome } from './home/index.jsx'
@@ -721,6 +722,8 @@ function Walker({ w, i }) {
     const per = periodAt(rot.a), talking = !!w.talking
     npc.visitHost=null
     let bankLift = 0
+    const previousClock = L.clk, previousPace = L.pc
+    st.runK = 0
     let bench = null
     let n, fwd, mv = 1, act = null, goalN = null // goalN: the spot they are walking to (its blockers are theirs to use)
     if (TANABE_BREAK && chibiPostman(w) && !L.dbg) { L.dbg = 1; window.__tanabeL = L; let bd = 9, ba = 0; for (let k = 0; k < 720; k++) { const a = k / 720 * Math.PI * 2, d = pathDir(a).angleTo(BREAK_SEAT); if (d < bd) { bd = d; ba = a } } L.clk = (ba - w.t0 - 0.25 * Math.sign(w.sp)) / w.sp } // debug: start his round just short of the square
@@ -751,7 +754,7 @@ function Walker({ w, i }) {
       if (B_.ph !== 'stop') { if (!L.route) L.route = routeVillager(L.cur, B_.ph === 'back' ? B_.from : B_.seat); while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift(); goal = L.route[0] }
       const d = L.cur.angleTo(goal) * R
       if (B_.ph !== 'stop' && (talking || greetHold)) mv = 0 // stopped on the way (a chat, a bow): wait where he is
-      else if (B_.ph !== 'stop' && d > 0.012) { const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, 0.3 * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)); mv = d > 0.12 ? 1 : 0.5 }
+      else if (B_.ph !== 'stop' && d > 0.012) { const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, routeSpeed(st, .3) * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)); mv = d > 0.12 ? 1 : 0.5 }
       else if (B_.ph === 'go') { B_.ph = 'stop'; L.cur.copy(B_.seat); L.route = null }
       else if (B_.ph === 'stop') { mv = 0; if(B_.lake && !talking && !greetHold)st.lakeActivity=B_.visit.stage; act = B_.visit ? 'look' : 'sit'; bench = B_.visit ? null : SLOTS.bench2.n; npc.visitHost=B_.visit?.host; if (!talking) B_.left -= dt; L.face.copy(B_.visit?.at ?? BENCH2_FRONT).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)); if (B_.left <= 0) { B_.ph = 'back'; L.route = null } }
       else L.brk = null // back on his round: the path step takes over next frame
@@ -792,7 +795,7 @@ function Walker({ w, i }) {
       if (browseSpot !== L.lastBrowseSpot || !L.rTo || L.rTo.angleTo(target) * R > 0.25) { L.lastBrowseSpot = browseSpot; L.rTo = target.clone(); L.route = routeVillager(L.cur, L.rTo) }
       while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift()
       const goal = L.route[0], left = L.cur.angleTo(target) * R, stopAt = going && !browseSpot ? 0.34 : 0.012, d = L.cur.angleTo(goal) * R
-      if (left > stopAt && d > 0.004 && !talking && !greetHold) { const dv = _wx.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, 0.27 * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)) }
+      if (left > stopAt && d > 0.004 && !talking && !greetHold) { const dv = _wx.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, routeSpeed(st, .27, going && left > .65 ? 'brisk' : 'walk') * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)) }
       else if (going) { act = 'look'
         const host = !talking && !greetHold && !L.reaction && lead.visitHost
         if (host !== L.browseHost) { L.browseHost = host; L.browseStart = t }
@@ -817,9 +820,12 @@ function Walker({ w, i }) {
           st.sisterTime = elapsed
         }
       }
-      const spd = talking || playing || working || L.reaction ? 0 : (w.speeds?.[per] ?? (per === 'night' ? 0.55 : per === 'evening' ? 0.8 : 1))
+      const spd = talking || greetHold || working || L.reaction ? 0 : (w.speeds?.[per] ?? (per === 'night' ? 0.55 : per === 'evening' ? 0.8 : 1))
       L.pc += dt * (st.pilot ? st.pilot.speed / w.range : w.w) * spd; const ph = L.pc + i, s_ = Math.sin(ph), c = Math.cos(ph)
-      n = _wn.copy(w.n).addScaledVector(w.tan, s_ * w.range / R).normalize(); fwd = _wf.copy(w.tan).multiplyScalar(c >= 0 ? 1 : -1); mv = spd > 0 ? ss(0.12, 0.35, Math.abs(c)) : 0
+      n = _wn.copy(w.n).addScaledVector(w.tan, s_ * w.range / R).normalize(); fwd = _wf.copy(w.tan)
+      if (st.batch) fwd.applyAxisAngle(n, paceTurn(c))
+      else fwd.multiplyScalar(c >= 0 ? 1 : -1)
+      mv = spd > 0 ? ss(0.12, 0.35, Math.abs(c)) : 0
       if (working) act = wk.act; else if (w.carry && mv > 0.2) act = 'carry'
     } else if (w.mode === 'anchor') { // walk to this period's spot, then do the activity there
       const visiting = w.marketVisit && (!(w.farm || w.singleTeaBreak) || L.tripDay!==G.s.day) && !OLD_WORLD && per === 'day' && (MOMO_TRIP && w.key === 'toddler' || G.s.day % (w.visitEvery ?? 3) === (w.visitOn ?? 0))
@@ -858,6 +864,11 @@ function Walker({ w, i }) {
         }
        } else if(w.mill){
         pl=w.mill.stop(w.mill,st,L.cur,per,G.s.day,dt,talking||greetHold,/rain|drizzle|storm/.test(WEATHER.kind),P.marketSeat?.bench===MILL_BENCH.n,NPCS)
+      } else if (Array.isArray(pe) && st.pilot) {
+        const previous = L.itinerary === pe && pe[L.slot]
+        const arrived = previous && !talking && !greetHold && !L.lakeStay &&
+          L.cur && L.cur.angleTo(previous.n)*R < (previous.drift || .02)
+        pl = timedStop(L, pe, t + i * 5.3, arrived, dt)
       } else if (Array.isArray(pe)) { const tot = pe.reduce((s, x) => s + (x.dur || 20), 0); let u = (t + i * 5.3) % tot; for (const x of pe) { u -= (x.dur || 20); if (u < 0) { pl = x; break } } }
       if(npc.key==='toddler' || npc.key==='grandpa'){
         const stop=fieldTrip(L,npc.key,G.s.day,invited && !visiting && ready && !pl.teaSeat && !pl.bench,
@@ -906,7 +917,21 @@ function Walker({ w, i }) {
       if (pl.drift && (!NEWCHAR || (L.route.length === 1 && L.cur.angleTo(pl.n) * R < pl.drift + 0.3))) goal = _tw.copy(pl.n).addScaledVector(tangentAt(pl.n, 0), Math.sin(t * 0.25 + i) * pl.drift / R).normalize()
       if(w.farm || w.familyChild)bankLift=paddyBankLift(L.cur) // up onto the bunds, down into the water of a paddy bed
       const d = L.cur.angleTo(goal) * R, sweeping = pl.drift && d < 0.25
-      if (d > 0.012 && !talking && !greetHold && !waitForChild) { const step = Math.min(d, (sweeping ? 0.1 : w.mill && pl.act==='run' ? .49 : w.familyChild ? .35 : 0.28) * dt) / R; const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, step).normalize(); if (!sweeping) L.curF.lerp(dv, Math.min(1, dt * 6)); mv = sweeping ? 0.4 : d > 0.12 ? 1 : 0.5; if (sweeping) act = pl.act }
+      if (d > .012 && st.batch && st.act === 'sit' && st.actW > .08) {
+        // Stand before departing. The route and the previous seat height stay valid.
+        mv = 0
+      } else if (d > 0.012 && !talking && !greetHold && !waitForChild) {
+        const run = w.mill && pl.act === 'run' && !st.millCarry
+        const mode = run ? 'run' : w.familyChild && pl.escort ? 'brisk' : 'walk'
+        const speed = sweeping ? .1 : routeSpeed(st, run ? .49 : w.familyChild ? .35 : .28, mode)
+        st.runK = run ? 1 : 0
+        const step = Math.min(d, speed * dt) / R
+        const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize()
+        L.cur.addScaledVector(dv, step).normalize()
+        if (!sweeping) L.curF.lerp(dv, Math.min(1, dt * 6))
+        mv = sweeping ? .4 : d > .12 ? 1 : .5
+        if (sweeping) act = pl.act
+      }
       else { mv = 0; if (pl.drift || L.cur.angleTo(pl.n) * R <= 0.02) { act = pl.act; bench = pl.bench; if (pl.snap && !talking) L.cur.copy(pl.n) } } // snap: stand exactly on the spot (Daikichi at his stove)
       if (mv === 0 || sweeping) { L.face.copy(pl.at).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)) }
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.tool = pl.tool; st.sitTalk = pl.sitTalk; st.look = pl.sitTalk || 0; if (pl.seed !== undefined) st.talkSeed = pl.seed
@@ -927,6 +952,9 @@ function Walker({ w, i }) {
       else if (passing && !w.mill && act !== 'sit' && !(w.farm && (st.cart === 'push' || st.holdBale))) { act = 'wave'; mv = 0 } // hands full (the cart, a bale): no wave
       if (!passing) L.bowed = false }
     if(npc.n && (talking || greetHold || act==='wave')){
+      // A wave can start after computing this frame's proposed route position.
+      // Freeze its clock too, so the first step back cannot jump ahead.
+      if (st.batch) { L.clk = previousClock; L.pc = previousPace }
       n=_wn.copy(npc.n)
       if(L.cur)L.cur.copy(n)
       mv=0
@@ -954,10 +982,11 @@ function Walker({ w, i }) {
     if (FOOT) footStep(npc, n, act, per, L.skip)
     const travelled = npc.n ? npc.n.distanceTo(n)*R : 0
     npc.n = (npc.n || new THREE.Vector3()).copy(n); if (w.mode !== 'anchor') npc.stage = act || (mv > 0.2 ? 'walk' : 'idle')
+    let greetStarted = false
     // Hoshino, Hana and Daikichi: when she comes near they sometimes stop, turn to her and greet her (hoshinoActs / hanaActs 'greet', daikichiActs 'welcome')
     // Mr. Tanabe touches his cap and bows (tanabeActs 'bow'), but not while he sits on his break
     if (((w.farm && act !== 'sit' && !st.cart && !st.holdBale) || (chibiScholar(w) && act !== 'sit') || chibiBasket(w) || chibiToddler(w) || chibiCook(w) || (chibiPostman(w) && act !== 'sit')) && !talking && P.n && ready) { const close = P.n.angleTo(n) * R < 0.6 && !(window.__home && window.__home.inside) && !(window.__museum && window.__museum.inside)
-      L.gH = (L.gH ?? 4) - dt; if (close && !L.herIn && L.gH <= 0) { L.gH = 30; if (Math.random() < 0.65) { st.greetN = (st.greetN || 0) + 1; L.greetT = chibiPostman(w) ? 3.4 : 2.9 } } L.herIn = close
+      L.gH = (L.gH ?? 4) - dt; if (close && !L.herIn && L.gH <= 0) { L.gH = 30; if (Math.random() < 0.65) { greetStarted = true; L.greetT = chibiPostman(w) ? 3.4 : 2.9 } } L.herIn = close
       if (L.greetT > 0) { L.greetT -= dt; mv = 0; act = w.farm ? (w.key==='farmer'?'hatTip':'farmWave') : 'look'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } } }
     if (!dogHold) L.dogF = 0; else if (!L.dogF) { L.dogF = 1; L.curF.copy(fwd) } // path walkers keep no heading of their own: turn from where they were facing
     if (dogHold && !talking && act !== 'sit') { mv = 0; L.face.copy(PD.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 4)); fwd.copy(L.curF) } }
@@ -1076,16 +1105,26 @@ function Walker({ w, i }) {
     fwd.addScaledVector(n, -fwd.dot(n)).normalize()
     if(w.mill && travelled>.0001 && st.millCarry)act='millWalk'
     else if (travelled>.0001 && w.farm && st.cart === 'push') act = 'pushCart' // leaning into the handcart (the grips take the hands)
-    else if (travelled>.0001 && act!=='sweep') {act=null; st.act=null; st.actW=0}
+    else if (travelled>.0001 && act!=='sweep') {
+      act = null
+      if (!st.batch || !releasesOnWalk(st.act)) { st.act = null; st.actW = 0 }
+    }
     if (act && STATIC_ACTS.has(act) && !(w.mode === 'anchor' && act === 'sweep')) mv = 0
     if(w.farm) st.farmTime = act && act===st.act ? (st.farmTime||0)+dt : 0
-    if (act) st.act = act; st.actW += ((act ? 1 : 0) - st.actW) * Math.min(1, dt * 3.5); if (!act && st.actW < 0.02) st.act = null
+    if (st.batch) blendAction(st, act, dt)
+    else {
+      if (act) st.act = act
+      st.actW += ((act ? 1 : 0) - st.actW) * Math.min(1, dt * 3.5)
+      if (!act && st.actW < .02) st.act = null
+    }
     if (st.pilot) {
       st.pilot.advance(st, travelled, dt)
     } else {
       mv=Math.min(1,travelled/(Math.max(.001,dt)*.28))
       st.move += (mv - st.move) * Math.min(1, dt * 6); st.phase += dt * (NEWCHAR ? (chibiScholar(w) ? 9.4 /* ChibiHoshino walk.rate: brisk short steps */ : chibiToddler(w) ? 12 /* ChibiMomo walk.rate: quick toddler steps */ : chibiBasket(w) ? 11 /* ChibiHana walk.rate */ : chibiCook(w) ? 7.1 /* ChibiDaikichi walk.rate */ : chibiPostman(w) ? 10 /* ChibiTanabe walk.rate */ : w.cfg.walk?.rate ?? RATE[w.cfg.age] ?? 8) : w.cfg.kid ? 11 : w.cfg.elder ? 6.5 : 8.5) * st.move * (w.mode === 'path' ? Math.max(0.7, Math.min(1.15, st.rate ?? 1)) : 1)
     }
+    if (st.batch) personalGreeting(st, L.greetT > 0 && !talking && (!act || act === 'look'), greetStarted)
+    else if (greetStarted) st.greetN = (st.greetN || 0) + 1
     st.motionDriver?.step(st,dt,n,fwd,full,!!(w.deck||w.dock||bench||bankLift||bridgeLift(n)||nearKeeper(n)),talking,socialBusy,WEATHER.kind)
     if(st.stepIdle){
       const near=!HOME.inside && !HOME.alt && P.n && n.distanceToSquared(P.n)<(.95/R)**2
@@ -1111,7 +1150,7 @@ function Walker({ w, i }) {
     if(bench && bench===peak.site?.guestSeat)g.position.lerp(_tw.copy(bench).multiplyScalar(R+height(bench)+.005),st.actW)
     st.seatSurface = bench && act === 'sit'
       ? (R + height(bench) + (st.courtRest ? peak.site.courtSeat.top : bench===hutNormal ? hutSeatTop : st.teaGuest ? teaGuestSeat.top : MARKET_SEAT_TOP)) / n.dot(bench) - g.position.length()
-      : null
+      : st.batch && st.act === 'sit' ? st.seatSurface : null
     if (planetRef.current) { // cull by distance (close views) and by horizon (anything on the planet's far side)
       _f.copy(g.position).applyMatrix4(planetRef.current.matrixWorld); _c0.setFromMatrixPosition(planetRef.current.matrixWorld)
       const up = _wy.copy(_f).sub(_c0).normalize(), toCam = _wz.copy(camera.position).sub(_f).normalize()

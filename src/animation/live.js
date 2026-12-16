@@ -1,4 +1,5 @@
-import {motionMemory,sampleMotion} from './controller.js'
+import {walkingPersonality} from './walkPersonality.js'
+import {motionMemory,sampleMotion,walkingAction} from './controller.js'
 import {Vector3} from 'three'
 import {cast} from '../characters/villagers/cast.js'
 import {response,secondaryMotion} from './secondary.js'
@@ -6,6 +7,7 @@ import {travelController} from './travel.js'
 import {terrainSupport} from '../physics/support.js'
 import {R,height} from '../world.js'
 
+const silent={step(){},pose(){}}
 const clamp=x=>Math.max(-1,Math.min(1,x))
 const approaches=new Set(['wave','greet','chat','farmWave','teaWelcome','hatTip'])
 const handsBusy=new Set(['lift','nose','wind','offerSeedling','takeStraw','yuiSeed','yuiStraw','pushCart','teaPour','hoe','plant'])
@@ -21,6 +23,7 @@ function slope(v,n,axis){
 }
 export function liveMotion(name,reduced){
   const profile=cast[name], gain=profile.strength*(reduced?.25:1)
+  const accent=walkingPersonality(name,reduced) || silent
   const drive=secondaryMotion(name)
   const motion={pitch:0,roll:0,cloth:0,settle:0}
   const rig=response(name,motion)
@@ -50,11 +53,12 @@ export function liveMotion(name,reduced){
         lateral=slope(scratch,n,right)
         next=.10
       }
+      const carrying=st.millCarry||walkingAction(a)
       const busy=talking||st.cartGrips||st.holdBale||st.familyLink||st.sisterAct||st.fishAction||handsBusy.has(a)
       const time=st.t||0
       const breeze=(weather==='breezy'?.9:weather==='storm'?.65:.28)*
         Math.max(0,Math.sin(.73*time+1.1))**4*Math.sin(2.4*time)
-      const active=full&&!busy
+      const active=full&&!busy&&!carrying
       const sample=drive(Math.min(dt,.08),-Math.cos(2*st.phase)*m,st.brake,turn,breeze,land)
       land=0
       const k=active?gain:0
@@ -62,9 +66,11 @@ export function liveMotion(name,reduced){
       motion.roll=sample.roll*k
       motion.cloth=sample.cloth*k
       motion.settle=sample.settle*k
+      accent.step(st,dt,full&&!busy&&!social,n,right)
       this.active=active
       this.social=social
     },
+    finishWalk(B,st){accent.pose(B,st)},
     pose(B,S,st){
       if(!ready){
         B.root.parent.getWorldScale(scale)
@@ -73,7 +79,10 @@ export function liveMotion(name,reduced){
       }
       if(!this.active)return
       const a=st.act,age=frame.age
-      if(!a){rig.body(B);return}
+      if(!a){
+        if(!st.batch || (!st.idleTime && !st.life?.fid))rig.body(B)
+        return
+      }
       if(name==='Momo'&&a==='play'){
         if(peak>.009&&B.root.position.y<.004){land=1;peak=0}
         peak=Math.max(peak,B.root.position.y)
@@ -81,11 +90,11 @@ export function liveMotion(name,reduced){
         return
       }
 
-      if(st.move>.05||st.idleTime>0||st.life?.fid)return
+      if(st.move>.05||st.idleTime>0||st.life?.fid||st.greeting)return
       // Existing jobs, seated hip targets, and held props keep their authored
       // positions. Let listeners respond on their own beat, after the speaker.
       const w=gain*st.actW
-      if(this.social||a==='sit'||approaches.has(a)){
+      if(this.social||a==='sit'||approaches.has(a)||a==='welcome'||a==='tout'){
         const delay=this.social&&a==='look'?.65:.2
         const beat=pulse((age-delay)/(profile.idle.span*.48))
         B.head.rotation.x+=w*beat*(.07+profile.idle.nod)
