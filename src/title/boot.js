@@ -280,12 +280,17 @@ const host = window.__loader = {
     if (leaving) return;
     scene = api;
     scene.start();
-    ld.classList.remove('fallback');
-    ld.classList.add('live');
-    stage("garden", 1)
-    performance.mark('tp:garden-interactive')
-    requestAnimationFrame(() => requestAnimationFrame(startWorld))
-    if (done) pauseCoveredGame();
+    // The worker can report its draw before the iframe has composited it.
+    // Keep the opaque cover through that paint, then present the complete title.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (leaving || scene !== api) return
+      ld.classList.remove('fallback')
+      ld.classList.add('live')
+      stage("garden", 1)
+      performance.mark('tp:garden-interactive')
+      requestAnimationFrame(startWorld)
+      if (done) pauseCoveredGame()
+    }))
   },
   fallback() {
     if (leaving) return;
@@ -297,6 +302,22 @@ const host = window.__loader = {
 };
 stage('js', 0);
 addEventListener('keydown', key, true);
+// Touch browsers can suppress a synthetic click when the title changes under
+// a finger. Activate on release inside the button. Keep click for mouse and AT.
+let startPointer = null
+button.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch' || !e.isPrimary || !done || leaving) return
+  startPointer = e.pointerId
+  button.setPointerCapture(e.pointerId)
+})
+button.addEventListener('pointercancel', () => { startPointer = null })
+button.addEventListener('pointerup', e => {
+  if (e.pointerId !== startPointer) return
+  startPointer = null
+  const box = button.getBoundingClientRect()
+  if (e.clientX >= box.left && e.clientX <= box.right &&
+      e.clientY >= box.top && e.clientY <= box.bottom) button.click()
+})
 button.addEventListener('click', enter);
 if (auto) startWorld()
 else {

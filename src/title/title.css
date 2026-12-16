@@ -6,19 +6,19 @@
 #tt h1{position:relative;margin:0;font-weight:600;font-size:clamp(54px,min(7.4vw,13vh),128px);line-height:.92;letter-spacing:-.01em;text-shadow:0 2px 0 #d9e6f8,0 6px 26px #4d77b455}
 #tt h1 span{display:block}#tt h1 span:first-child{position:relative;display:inline-block}#tt .sp{position:absolute;left:.02em;top:-.5em;width:.56em;height:.48em}
 #tt .sw{display:block;width:56%;height:auto;margin:.2em auto 0;overflow:visible}
-#tt p{margin:.9em 0 0;font-size:clamp(17px,min(1.6vw,3.3vh),26px);line-height:1.35;font-weight:400;letter-spacing:.01em;opacity:.95;text-shadow:0 1px 10px #4d77b455}
+
 #tx{position:absolute;left:22%;top:46%;width:min(36vw,480px);transform:translate(-50%,-50%);text-align:center;color:white;pointer-events:none}
 #go{pointer-events:auto;display:inline-flex;align-items:center;gap:.78em;padding:.66em 1.08em .7em 1.3em;font:600 clamp(20px,min(1.8vw,4vh),28px) tp;color:#704123;border:1px solid #fffcdf;border-radius:99px;background:linear-gradient(#fffbef,#ffe6ac);box-shadow:inset 0 2px #fff,0 4px #e4b16a,0 10px 22px #26436538;margin-top:clamp(20px,4vh,42px);cursor:pointer;transition:transform .18s,box-shadow .18s;white-space:nowrap}
 #go:hover{background:linear-gradient(#fffef6,#ffedc4);transform:translateY(-2px)}
 #go:active{transform:translateY(3px);box-shadow:0 1px #deaa64,0 4px 10px #26436530}
 #go:focus-visible{outline:3px solid white;outline-offset:6px}
 @media (max-aspect-ratio:1/1){
- #tx{top:66%;left:50%;width:min(88vw,460px)}
+ #tx{top:76%;left:50%;width:min(88vw,460px)}
  #tt h1{font-size:clamp(36px,min(12.5vw,7.7vh),84px)}
- #tt h1 span{display:inline}#tt p{font-size:clamp(15px,min(4.2vw,2.5vh),22px);margin-top:.4em}
- #go{font-size:clamp(17px,2.55vh,22px);margin-top:2vh}
+ #tt h1 span{display:inline}
+ #go{font-size:clamp(17px,2.55vh,22px);margin-top:clamp(22px,4vh,44px)}
 }
-@media(max-height:510px) and (orientation:landscape){#tt h1{font-size:clamp(34px,11vh,64px)}#tt p{font-size:15px;margin-top:.5em}#go{margin-top:14px;font-size:18px}}
+@media(max-height:510px) and (orientation:landscape){#tt h1{font-size:clamp(34px,11vh,64px)}#go{margin-top:14px;font-size:18px}}
 #ld .slot{position:relative}
 #wait{position:absolute;top:50%;left:50%;transform:translate(-50%,-30%);width:min(90%,260px)}
 #ld .track{height:10px;background:#3275ad70;border-radius:12px;box-shadow:0 1px 0 #fff8,inset 0 1px 2px #22568946}
@@ -45,7 +45,7 @@
 }
 @media(prefers-reduced-motion:reduce){#fill{transition:none}}
 
-#ld:is([data-light="Morning"],[data-light="Golden hour"]) #tt p,#ld:is([data-light="Morning"],[data-light="Golden hour"]) .caption{color:#573340;text-shadow:0 1px 3px #fff6cfad}
+#ld:is([data-light="Morning"],[data-light="Golden hour"]) .caption{color:#573340;text-shadow:0 1px 3px #fff6cfad}
 #ld:is([data-light="Morning"],[data-light="Golden hour"]) .track{background:#8b534589}
 #ld:is([data-light="Morning"],[data-light="Golden hour"]) #tt .sw{filter:drop-shadow(0 1px 2px #9e4c2290)}
 
@@ -54,7 +54,7 @@
 #tt h1 i{font-style:normal;display:inline-block;}
 #tt h1 .bud{position:absolute;width:.71em;left:50%;bottom:64%;transform:translateX(-47%);overflow:visible;filter:drop-shadow(0 .025em .014em #34503155)}
 #tt .sw{width:64%;margin:.095em auto 0}
-#tt p{margin-top:.5em;text-shadow:0 1px 5px #285175a8}
+
 @media(max-aspect-ratio:1/1){#tt h1 .bud{bottom:62%}#tt .sw{width:58%}}
 
 
@@ -64,8 +64,8 @@
 #ld #fill svg{width:32px;right:-16px;bottom:5px;filter:drop-shadow(0 2px 1px #56312048);transform-origin:50% 90%;animation:sway 1.6s ease-in-out infinite alternate}
 #ld .caption{font-weight:600;margin:10px 2px 0;font-size:clamp(15px,1.32vw,19px);color:#fffbee;text-shadow:0 1px 2px #364354,0 1px 6px #30466499}
 #ld:is([data-light="Morning"],[data-light="Golden hour"]) .caption{color:#59372c;text-shadow:0 1px 2px #fff8ce}
-#ld #go{position:relative;isolation:isolate;justify-content:center;gap:.52em;padding:.54em 1.06em .56em .7em;color:#63391e;background:linear-gradient(#fffdf0,#ffecba);border:3px solid #fff9dc;box-shadow:inset 0 -3px #ebb25980,0 4px #c88540,0 6px 0 #75412366,0 12px 19px #293b5c38}
-#ld #go svg{width:1.38em;order:-1;transition:transform .25s;filter:drop-shadow(0 1px #fff9cf)}
+#ld #go{touch-action:manipulation;user-select:none;-webkit-user-select:none;position:relative;isolation:isolate;justify-content:center;gap:.52em;padding:.54em 1.06em .56em .7em;color:#63391e;background:linear-gradient(#fffdf0,#ffecba);border:3px solid #fff9dc;box-shadow:inset 0 -3px #ebb25980,0 4px #c88540,0 6px 0 #75412366,0 12px 19px #293b5c38}
+#ld #go svg{pointer-events:none;width:1.38em;order:-1;transition:transform .25s;filter:drop-shadow(0 1px #fff9cf)}
 #ld #go:hover{transform:translateY(-3px) scale(1.025);filter:brightness(1.04)}
 #ld #go:hover svg{transform:rotate(-8deg) scale(1.09)}
 #ld #go:active{transform:translateY(4px) scale(.98);transition-duration:.06s}
@@ -75,7 +75,12 @@
 #go i:after{content:'';position:absolute;inset:0;background:linear-gradient(112deg,transparent 32%,#fff9 45%,transparent 54%);transform:translateX(-120%);animation:tpTitleShine 5s 1s infinite}
 #ld #go:before,#ld #go:after,.puff{content:'';position:absolute;width:.87em;height:1.1em;top:.1em;left:-1.32em;background:#fff3ae;clip-path:polygon(50% 0,63% 36%,100% 50%,63% 62%,50% 100%,37% 62%,0 50%,37% 36%);animation:gleam 2.5s infinite}
 #ld #go:after{top:54%;left:calc(100% + .52em);scale:.73;animation-delay:-1.3s}
-#ld .slot.pop{animation:tpTitlePop .46s ease-out}
+@media(hover:none),(pointer:coarse){
+  #ld #go{min-height:48px}
+  #ld #go:hover,#ld #go:active,#ld #go:hover svg{transform:none}
+  #ld #go:active{filter:brightness(.92)}
+}
+@media(hover:hover) and (pointer:fine){#ld .slot.pop{animation:tpTitlePop .46s ease-out}}
 #ld .puff{left:50%;top:60%;animation:scatter .62s ease-out forwards}
 @keyframes scatter{to{translate:var(--x) var(--y);rotate:80deg;opacity:0}}
 @keyframes sway{from{transform:rotate(-9deg)}to{transform:rotate(10deg)}}
@@ -84,14 +89,11 @@
 @keyframes tpTitlePop{0%{opacity:0;scale:.86}60%{scale:1.055}100%{opacity:1;scale:1}}
 @media(prefers-reduced-motion:reduce){#tx *,#tx *:before,#tx *:after{animation:none!important;transition:none!important}.puff{display:none}}
 
-html,body{margin:0;overflow:hidden;overscroll-behavior:none;background:#86b0e3}
+html,body{margin:0;overflow:hidden;overscroll-behavior:none;background:#000}
 #ld{position:fixed;inset:0;z-index:10000;isolation:isolate;--a:#459de9;--b:#83c9fc;--c:#cdecff;background:linear-gradient(var(--a),var(--b) 58%,var(--c))}
 #ld #wait{position:absolute;z-index:4}
 #ld #sky,#ld #fx,#ld iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #ld #fx,#ld #paper{pointer-events:none}
-/* Keep the iframe laid out and rendering. Remove the black cover in the
-   same frame the garden accepts input, with no fade or fixed delay. */
-#ld:not(.live):not(.fallback)::before{content:"";position:absolute;inset:0;z-index:6;background:#000}
 #ld.fallback iframe,#ld.fallback #fx{visibility:hidden}
 #ld #tx{z-index:3}
 #ld.out{pointer-events:none;transition:opacity .62s ease 2.74s;opacity:0}
@@ -101,10 +103,13 @@ html,body{margin:0;overflow:hidden;overscroll-behavior:none;background:#86b0e3}
 @keyframes homeLight{to{clip-path:circle(80%)}}
 #ld.quick{transition:opacity .24s}
 #ld.quick:after{display:none}
-@media(max-height:460px) and (orientation:landscape){#ld #tx{top:48%;width:40vw}#ld #tt h1{font-size:min(10.5vh,7vw)}#ld #tt p{font-size:13px}#ld #go{font-size:16px}#ld #wait{transform:translate(-50%,-20%)}#ld .caption{font-size:12px}}
-@media(max-aspect-ratio:1/1) and (max-height:720px){#ld #tx{top:71%}}
-@media(min-aspect-ratio:3/4) and (max-aspect-ratio:1/1){#ld #tx{top:72%}#ld #tt h1{font-size:6.7vh}}
-@media(max-height:360px) and (orientation:landscape){#ld #tx{top:44%}#ld #tt p{margin:0}#ld #wait{transform:translate(-50%,0)}}
+@media(max-height:460px) and (orientation:landscape){#ld #tx{top:48%;width:40vw}#ld #tt h1{font-size:min(10.5vh,7vw)}#ld #go{font-size:16px}#ld #wait{transform:translate(-50%,-20%)}#ld .caption{font-size:12px}}
+@media(max-aspect-ratio:1/1){
+  #ld #tx{top:min(76%,calc(100% - env(safe-area-inset-bottom,0px) - 105px))}
+  #ld #wait{top:calc(50% + 2vh);transform:translate(-50%,-50%)}
+}
+@media(min-aspect-ratio:3/4) and (max-aspect-ratio:1/1){#ld #tt h1{font-size:6.7vh}}
+@media(max-height:360px) and (orientation:landscape){#ld #tx{top:44%}#ld #wait{transform:translate(-50%,0)}}
 
 /* Keep the loading island moving independently of main-thread game work. */
 #ld.loading.garden-float iframe,#ld.loading.garden-float #fx{animation:titleFloat 5.5s ease-in-out infinite}

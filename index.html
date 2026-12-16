@@ -1,5 +1,8 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#7ea8de"><title>Tiny Planet</title>
-<style>html{background:#000}</style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000"><title>Tiny Planet</title>
+<style>
+html,body{margin:0;background:#000}
+#ld:not(.live):not(.fallback)::before{content:"";position:fixed;inset:0;z-index:2147483647;background:#000}
+</style>
 <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48"><link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="preload" href="/fonts/fredoka-600.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/fredoka-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/src/title/title.css"></head><body>
@@ -18,7 +21,7 @@
 <path d="M263 22 Q282 26 293 32 Q283 30 263 27Z" fill="#ffda79"/>
 <path d="M249 3 Q251 18 265 22 Q251 24 246 39 Q245 25 231 20 Q246 18 249 3" fill="#ffe194" stroke="#fff4be" stroke-width="2"/>
 <circle cx="271" cy="9" r="3.5" fill="#fff6d3"/></svg></div>
-<p>A cozy little world<br>of everyday adventures</p></div>
+</div>
 <div class="slot"><button id="go" disabled>Start the game</button>
 <div id="wait"><div class="track" role="progressbar" aria-label="Loading Tiny Planet" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
 <div class="caption"><span id="status" aria-live="polite">Loading</span><span id="percent">0%</span></div></div></div></aside>
