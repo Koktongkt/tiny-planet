@@ -26,9 +26,15 @@ Use the four approved fragments from `lookoutRuins` in their original materials 
 
 Slot 1 is retired. Keep its coordinate in `DIG_SITES` for deterministic scatter and old save keys. Region metadata and live interaction prompts use `ACTIVE_DIG_SITES` with the original IDs 0, 2, 3, 4 and 5. Never compact the old slots. The legacy world keeps its independent layout.
 
+## Planting Stones and Rain Basin
+
+The main landmark is the western planting relief (B). Its three tablets tell the story of the first Keepers planting the sacred tree. The southern Rain Basin (A) retains its full study scale and suggests how the community might have gathered water. The shallow pool and leaves are static. The eastern threshold stays open.
+
+The visible geometry in `forestLandmarks.js` and the shared blockers use the same anchors in `forestLayout.js`. A row of overlapping circles follows the tablet base. Both sites share one body, one outline and one carving pass. Leave the approach to the giant clear.
+
 ## Phase 4 · Forest floor
 
-Keep the woodland boundary and the 34 existing camphors. The final grove feeds the independent understory seed in `vegLayer.js`. Check the trail, stone and timber clearances in `VegLayer.jsx` before adding a shrub. This uses the existing seasonal plants and touch detail levels. Forest dressing loads with the outdoor scenery. The legacy tree and world modes skip it.
+Keep the woodland boundary. Two smaller camphors inside the lower loop bring the grove to 36 trees. The final grove feeds the independent understory seed in `vegLayer.js`. Check the trail, stone and timber clearances in `VegLayer.jsx` before adding a shrub. This uses the existing seasonal plants and touch detail levels. Forest dressing loads with the outdoor scenery. The legacy tree and world modes skip it.
 
 The western bank, southern edge and eastern slope each have a fallen log. Edit the endpoints and radii in `forestLayout.js` so the wood and shared collision circles move together. Short branches, leaves, earth stains and seven fragments of paving stay walkable. Three roots follow the western house wall, the court and the eastern corner. Recheck their contact points in `forestFloor.js` whenever the masonry moves.
 

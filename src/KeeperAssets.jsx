@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react'
+import { forestLandmarks } from './world/forestLandmarks.js'
 import { fragments } from './world/forestLayout.js'
 import { lookoutRuins } from './world/lookoutRuins.js'
 import { forestRuins, settlementStones } from './world/forestRuins.js'
@@ -197,10 +198,13 @@ const braid = [-1,1].map(side=>{
 export function ForestSettlement(){
   const ruins=useMemo(()=>lookoutRuins(null,engravedDisc(),fragments),[])
   const walls=useMemo(settlementStones,[])
+  const landmarks=useMemo(forestLandmarks,[])
   return <>
     <mesh geometry={ruins.body} material={cut}/>
     {ruins.ink.map(({geometry,position},i)=><mesh key={i} geometry={geometry} position={position} material={ink}/>)}
     <Solid geo={walls}/>
+    <Solid geo={landmarks.body}/>
+    <mesh geometry={landmarks.carvings}><meshBasicMaterial vertexColors/></mesh>
   </>
 }
 

@@ -41,9 +41,9 @@ export const fragments = [
   ['court',-3.19,-1.61,1.03,-.12],
   ['relic',-3.24,-2.63,.94,2.85],
   ['fallen',-1.54,-2.54,1.02,-.76],
-  ['court',.51,-2.83,1.14,-.21],
-  ['spire',1.34,-2.77,1.45,.39],
-  ['fallen',1.12,-3.25,1.04,2.82],
+  ['court',.30,-2.96,1.14,-.21],
+  ['spire',1.55,-2.51,1.45,.39],
+  ['fallen',1.28,-3.44,1.04,2.82],
   ['spire',2.57,.13,1.29,-.3],
   ['relic',2.46,.66,.8,-.21],
   ['court',1.18,1.36,1.05,.41],
@@ -67,7 +67,7 @@ export const courses = [
   // South court with a pair of column bases and missing paving
   [.92,-2.79,.37,.26,.032,0],[.91,-2.49,.33,.24,.024,.11],
   [.90,-3.07,.38,.24,.031,0],[.54,-3.12,.29,.21,.09,-.08],
-  [1.6,-2.52,.26,.2,.14,.77],[1.79,-2.35,.21,.17,.08,.53],
+  [1.79,-2.35,.21,.17,.08,.53],
   // Eastern corner and two courses across the lane
   [2.57,.41,.21,.24,.13,.06],[2.88,.03,.3,.18,.19,.13],
   [2.31,.31,.22,.29,.024,-.06],[2.21,.57,.17,.2,.02,.18],
@@ -78,7 +78,19 @@ export const courses = [
   [.64,-2.16,.15,.13,.017,.23],[2.11,.29,.17,.25,.021,.08],
   [1.91,.31,.15,.19,.016,-.08]
 ]
+// The basin sits inside the old court, the planting relief spans the west wall.
+export const basin = {n:woodAt(1,-2.85),scale:1}
+export const planting = {n:woodAt(-3.56,-2.08),scale:1}
+const east = new Vector3(0,1,0).cross(zv(ZONES.forest)).normalize()
+export function landmarkAxis(n){
+  return east.clone().projectOnPlane(n).normalize()
+}
 export const settlementBlocks = [
+  {n:basin.n,r:.49*basin.scale/R,what:'rainBasin'},
+  ...[-.36,-.18,0,.18,.36].map(dx=>({
+    n:planting.n.clone().addScaledVector(landmarkAxis(planting.n),dx/R).normalize(),
+    r:.187/R,what:'plantingStones'
+  })),
   ...fragments.map(({kind,n,scale})=>({
     n,r:(kind==='fallen' || kind==='relic' ? .30 : .205)*scale/R,what:'keeperColumn'
   })),
@@ -115,7 +127,8 @@ const stands = [
   [[-3.66,-1.63,1.18],[-2.71,-1.55,1.34],[-2.12,-2.49,1.12],[-1.05,-2.92,1.3],[-.61,-2.7,.84]],
   [[.65,-2.37,1.03],[1.54,-1.94,1.28],[2.35,-1.27,1.11],[2.11,-.36,1.29],[3.06,-.93,.92]],
   [[2.98,-.04,1.06],[3.51,.7,1.1],[.4,1.53,1.01],[-1.75,.15,.86],[.61,.61,1.26],[.26,-.38,.87]],
-  [[.15,1.52,1.07],[-.08,2.43,1.19],[.9,3.5,.91],[-.33,3.86,1.24],[2.06,3.11,1.02]]
+  [[.15,1.52,1.07],[-.08,2.43,1.19],[.9,3.5,.91],[-.33,3.86,1.24],[2.06,3.11,1.02]],
+  [[1.19236,-1.08747,.86],[-1.30641,-.77730,.83]]
 ]
 const road = Array.from({length:200},(_,i)=>pathDir((200+i*.5)*tau/500))
 export function groveTrees(spots,houses) {

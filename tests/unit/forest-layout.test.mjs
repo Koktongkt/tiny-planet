@@ -1,3 +1,4 @@
+import { forestLandmarks } from '../../src/world/forestLandmarks.js'
 import { forestWood, forestLitter, groundPaint } from '../../src/world/forestFloor.js'
 import { Vector3 } from 'three'
 import { PLAYER_RADIUS } from '../../src/home/fence.js'
@@ -9,7 +10,7 @@ import { clearPaceLine } from '../../src/world/blockers.js'
 import { R, height, place, dir, pathDir, DIG_SITE_POS, zv, ZONES, around } from '../../src/world.js'
 import { HOUSES } from '../../src/world/village.js'
 import { forestRelief, forestPoint } from '../../src/world/forestGround.js'
-import { timber, logBlocks, settlementBlocks, fragments, walks, turns, nearWalk, groveTrees, foundationBlocks, rootBlocks } from '../../src/world/forestLayout.js'
+import { basin, planting, landmarkAxis, timber, logBlocks, settlementBlocks, fragments, walks, turns, nearWalk, groveTrees, foundationBlocks, rootBlocks } from '../../src/world/forestLayout.js'
 
 test('lower walk meets both road junctions and climbs to the rear of the camphor', () => {
   const [loop, spur] = walks
@@ -141,5 +142,27 @@ test('woodland ground batches have finite positions and independently seeded col
       assert.deepEqual(v.array,b.attributes[name].array)
     }
     a.dispose();b.dispose()
+  }
+})
+
+test('the original rain basin and three planting tablets share the outdoor blocker map',()=>{
+  const bowl=settlementBlocks.filter(b=>b.what==='rainBasin')
+  const wall=settlementBlocks.filter(b=>b.what==='plantingStones')
+  assert.equal(bowl.length,1)
+  assert.ok(bowl[0].n.angleTo(basin.n)<1e-6)
+  assert.ok(Math.abs(bowl[0].r*R-.49)<1e-6)
+  for(let i=-50;i<=50;i++){
+    const n=planting.n.clone().addScaledVector(landmarkAxis(planting.n),i*.01/R).normalize()
+    assert.ok(wall.some(b=>b.n.angleTo(n)<b.r))
+  }
+  for(const g of Object.values(forestLandmarks())){
+    assert.ok(g.attributes.position.count>0)
+    assert.equal(g.attributes.position.count,g.attributes.color.count)
+    for(const a of Object.values(g.attributes)) assert.ok(a.array.every(Number.isFinite))
+    for(const {n} of [basin,planting]){
+      const p=g.attributes.position
+      assert.ok(Array.from({length:p.count},(_,i)=>i).some(i=>new Vector3().fromBufferAttribute(p,i).angleTo(n)*R<.35))
+    }
+    g.dispose()
   }
 })
