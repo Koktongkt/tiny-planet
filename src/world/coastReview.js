@@ -12,6 +12,14 @@ export function reshape(lat,lon,h){
      const shelf=-.6+(.59+.045*rise(u*2))*rise((lat-lip+.025)/.05)
      return h+rise(u*4)*rise((-.735-lat)/.041)*Math.max(0,shelf-h)
    }
+   // Mirror the long soft shoulder behind the cottage, easing into the outer coast.
+   if(lon>=2.098){
+     const rise=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
+     const u=(lon-2.098)/.456
+     const lip=-.957+.157*rise(u)
+     const shelf=-.6+.605*rise((lat-lip+.025)/.05)
+     return h+rise((1-u)*4)*rise((-.735-lat)/.041)*Math.max(0,shelf-h)
+   }
    const west=lon<1.6, t=Math.abs((lon-(west?1.218:2.098))/(west?.19:.245))
    if(t>=1)return h
    const lip=-.787-(west?.15:.17)*Math.pow(1-t**(west?3:5),.64)

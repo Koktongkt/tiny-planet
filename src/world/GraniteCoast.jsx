@@ -3,6 +3,8 @@ import * as T from 'three'
 import {useFrame} from '@react-three/fiber'
 import {compose} from '../props/kit.js'
 import {R,SEA_W,wind} from '../world.js'
+import {rot} from '../time/clock.js'
+import {sprayStrength,shoreBreaks,lanes,duration} from './harbourTide.js'
 import {skerries} from './harbourPlan.js'
 import {WATER_DROP} from './shoreSetting.js'
 
@@ -49,40 +51,72 @@ function granite(){
  }))
 }
 
-// A brief fan of spray at a few exposed ledges. Instances are dormant
-// between sets. Distribute takeoff times and follow a ballistic arc.
+function breaker(tmp,mesh,count,{n,side,south,origin,s},phase,strength){
+ // A shallow ribbon contracts against the rock, then splits into foam and drains.
+
+ const place=(x,y,z,w,h,d,tilt=0)=>{
+   tmp.position.copy(origin).addScaledVector(side,x).addScaledVector(n,y).addScaledVector(south,z)
+   tmp.scale.set(w,h,d)
+   tmp.rotateZ(tilt)
+   tmp.updateMatrix()
+   mesh.setMatrixAt(count++,tmp.matrix)
+   tmp.rotateZ(-tilt)
+ }
+ for(let j=0;j<55;j++){
+   const a=j/27-1,t=(phase-.09*Math.abs(a)-.056*Math.sin(3.7*j)-.06*a)/1.38
+   if(t<=0||t>=1)continue
+   const q=Math.sin(Math.PI*t)**.7
+   const crest=Math.exp(-((t-.36)**2)/.015)
+   const z=.19*(1-Math.min(1,t/.34))**2+.19*Math.max(0,t-.39)+.031*Math.sin(j*7.19)+.019*Math.cos(j*2.74)-s*.34
+   const h=crest*(.016+.013*strength)*(1-a*a)*(.76+.25*Math.cos(j*1.45))
+   const w=q*(.021+.012*Math.sin(1.65*j)+.003*strength)
+   place(a*(.15+strength*.03+.12*t)+.019*Math.sin(j*2.9),.007+h*.46,z-(s ? .088 : .012)*a*a,w*1.31,.005*q+h,w*.91)
+ }
+ // A fanned sheet at impact with separate airborne tips and a short backwash.
+ for(let j=0;j<36;j++){
+   const a=Math.sin(2.4*j),life=(.34+.105*strength)*(.86+.21*Math.cos(j*2.34))
+   const t=phase-.31-.14*Math.abs(a)-.046*Math.sin(j*3.1)
+   if(t<=0||t>=life)continue
+   const u=t/life,sz=Math.min(1,Math.max(0,6+10*strength-j))*(.007+.0035*Math.sin(4.23*j))*Math.sin(Math.PI*u)**.55
+   const y=1.94*t*(life-t)
+   place(a*(.086+.073*strength*u),y,.105*u*Math.cos(j*1.15)-s*.255+.025*u,sz,sz*(1+1.62*Math.abs(1-2*u)),sz,-a*.56)
+ }
+ return count
+}
+
+const ledges=[0,2,4,5]
+const capacity=(ledges.length+lanes)*(55+36)
+function buildBursts(){
+ const rocks=ledges.map((index,i)=>{
+   const {n,s}=skerries[index]
+   const south=new T.Vector3(0,-1,0).projectOnPlane(n).normalize()
+   return {n,s,south,offset:i*1.87+.23,period:6.1+i*.71}
+ })
+ return [...rocks,...shoreBreaks()].map(site=>{
+   const {n,s,south}=site,side=n.clone().cross(south)
+   const origin=n.clone().multiplyScalar(water-.007).addScaledVector(south,s?s*.92:.034)
+   const orientation=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(side,n,south))
+   return {...site,side,origin,orientation}
+ })
+}
 function Spray(){
  const ref=useRef()
- const {bursts,tmp}=useMemo(()=>({
-  tmp:new T.Object3D(),
-  bursts:[0,2,4,5].map((index,i)=>{
-   const {n,s}=skerries[index],south=new T.Vector3(0,-1,0).projectOnPlane(n).normalize()
-   const side=n.clone().cross(south)
-   const origin=n.clone().multiplyScalar(water-.007).addScaledVector(south,s*.92)
-   return {n,side,south,origin,offset:i*1.87+.23,period:6.1+i*.71}
-  })
- }),[])
+ const bursts=useMemo(buildBursts,[])
+ const tmp=useMemo(()=>new T.Object3D(),[])
  useFrame(()=>{
   let count=0
-  for(const {n,side,south,origin,offset,period} of bursts){
-   const phase=(wind.time.value+offset)%period
-   if(phase>.94)continue
-   for(let j=0;j<13;j++){
-    const t=phase-.021*j,life=.44+.16*Math.cos(j*2.34)
-    if(t<=0||t>=life)continue
-    const u=t/life,sz=(.008+.005*Math.sin(4.23*j))*Math.sin(Math.PI*u)**.48
-    tmp.position.copy(origin).addScaledVector(n,1.88*t*(life-t))
-      .addScaledVector(side,(.028+.115*u)*Math.sin(j*2.4))
-      .addScaledVector(south,.063*u*Math.cos(j*1.15)-.046*u)
-    tmp.scale.setScalar(sz);tmp.updateMatrix()
-    ref.current.setMatrixAt(count++,tmp.matrix)
-   }
+  const strength=sprayStrength(rot.a)
+  for(const burst of bursts){
+   const phase=(wind.time.value+burst.offset)%burst.period
+   if(phase>=duration)continue
+   tmp.quaternion.copy(burst.orientation)
+   count=breaker(tmp,ref.current,count,burst,phase,strength)
   }
   ref.current.count=count
   ref.current.instanceMatrix.needsUpdate=count>0
  })
- return <instancedMesh ref={ref} args={[null,null,52]} frustumCulled={false}>
-  <sphereGeometry args={[1,6,4]}/><meshBasicMaterial color="#ddf6f5" transparent opacity={.76} depthWrite={false}/>
+ return <instancedMesh ref={ref} args={[null,null,capacity]} frustumCulled={false}>
+  <sphereGeometry args={[1,6,4]}/><meshBasicMaterial color="#ddf6f5" transparent opacity={.48} depthWrite={false}/>
  </instancedMesh>
 }
 export function GraniteCoast(){

@@ -41,7 +41,7 @@ export function coastalWood(){return compose(k=>{
  const pt=(z,x,h=0)=>point(at(z,x),level+h)
  const count=Math.round(len/.10),step=len/count
  for(let i=0;i<count;i++){
- const z=i*step-len/2, a=z+.0017,b=z+step-.0017
+ const z=dock.start+i*step, a=z+.0017,b=z+step-.0017
  const {end,levelAt,edge,sign}=deckProfile(dock,z+step*.5)
  const surface=(t,x)=>point(at(t,x),levelAt(x))
  const split=dock===east?[x0,i%3===0?.22:i%3===1?.62:.93,edge-.135,end]:[end,edge+.135,x1]
@@ -52,10 +52,10 @@ export function coastalWood(){return compose(k=>{
  for(const x of [end-sign*.068,dock===east?x0+.09:x1-.09]) k.ball(.008,surface(z+step*.5,x).toArray(),dark,{lo:[6,4],out:false})
  }
  for(let i=0;i<4;i++){
- const a=len*(i/4-.5),b=a+len/4
+ const a=dock.start+len*i/4,b=a+len/4
  for(const x of [x0+.025,x1-.025])beam(k,pt(a,x,-.078),pt(b,x,-.078),.054,.094,dark)
  }
- for(const z of [-len/2,len/2])beam(k,pt(z,x0,-.065),pt(z,x1,-.065),.044,.083,dark)
+ for(const z of [dock.start,dock.finish])beam(k,pt(z,x0,-.065),pt(z,x1,-.065),.044,.083,dark)
  }
  for(const p of coastPosts)post(k,p.n,p.n.dot(east.n)>.99?east.level:west.level,p.lamp)
  const pt=(i,x,y=0)=>{const {n,side,level}=crossing[i];return point(n,level+y).addScaledVector(side,x).setLength(R+level+y)}
@@ -65,14 +65,14 @@ export function coastalWood(){return compose(k=>{
  for(const s of [-1,1]){
  const x=s*(half-.019)
  beam(k,pt(i,x,-.077),pt(i+1,x,-.077),.051,.074,dark)
- if(i>0&&i<41)beam(k,pt(i,x,.164),pt(i+1,x,.164),.035,.034,oak)
+ if(i>=4&&i<37)beam(k,pt(i,x,.164),pt(i+1,x,.164),.035,.034,oak)
  }
  }
- for(const i of [1,6,11,16,21,26,31,36,41])for(const s of [-1,1]){
+ for(const i of [4,8,12,16,20,24,28,32,37])for(const s of [-1,1]){
  const x=s*(half-.019)
  const v=pt(i,x,.018)
  k.add(new T.CylinderGeometry(.024,.03,.394,8),v.toArray(),dark,{rot:new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(up,v.clone().normalize())).toArray().slice(0,3)})
  k.ball(.031,pt(i,x,.215).toArray(),rope,{lo:true})
- if(i%10===1||i===6||i===36)beam(k,pt(i,x,-.068),pt(i,x+.008,-.38),.066,.066,dark)
+ if(i%8===0||i===4||i===37)beam(k,pt(i,x,-.068),pt(i,x+.008,-.38),.066,.066,dark)
  }
 })}

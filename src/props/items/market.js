@@ -462,7 +462,7 @@ function stall(k, config, lit) {
   } = config
   const small = goods === 'kiosk', cart = goods === 'soup'
   const counterY = cart ? 0.312 : 0.278, shelfZ = d / 2 + 0.071
-  const base = cart || goods === 'fish' || goods === 'seed' ? 0.006 : 0.047
+  const base = cart || goods === 'gear' || goods === 'fish' || goods === 'seed' ? 0.006 : 0.047
   if (base > 0.01) stoneBase(k, w, d + 0.11, base)
   block(k, [w - 0.04, counterY - base, d], [0, (counterY + base) / 2, 0.015], DARK)
   const plankCount = Math.round(w / 0.073)
@@ -501,6 +501,9 @@ function stall(k, config, lit) {
       seedStock(k, y, shelfZ)
       planter(k, w / 2 + 0.066, 0, 0.079, 0.066)
       window(k, -w / 2 - 0.003, 0.492, -0.048, -PI / 2, lit)
+      break
+    case 'gear':
+      gearStock(k,y)
       break
     case 'fish':
       fishStock(k, y, shelfZ)
@@ -929,3 +932,72 @@ defineProp('market-dock-crates',{name:'Landing crates',size:[.29,.23,.235],tags:
     for(let j=-1;j<=1;j++) fish(k,-.01,.091,j*.051,.72,j===0?'#7da8b4':'#658eab',.08*j)
   })
 })
+
+defineProp('market-mooring',{name:'Cork float and hawser',size:[.4,.18,.24],tags:TAGS},(k,{counter=false})=>{
+  for(let i=0;i<4;i++)k.add(new THREE.TorusGeometry(.105-i*.003,.015,counter?4:6,counter?14:24),[-.066,.016+i*.026,.009*Math.cos(i)],i%2?'#deb77b':'#e8c892',{rot:[PI/2,0,0]})
+  k.ball([.076,.086,.076],[.106,.084,0],RED)
+  k.pill([.077,.035],[.106,.084,0],CREAM,{seg:counter?10:24})
+  k.add(new THREE.TorusGeometry(.021,.008,5,12),[.106,.176,0],DARK)
+  rod(k,[-.064,.084,.09],[.107,.18,0],.014,CREAM)
+})
+defineProp('market-rinse',{name:'Enamel rinse pail',size:[.26,.28,.24],tags:TAGS},k=>{
+  k.add(TAPERED_CYLINDER,[0,.087,0],CHALK,{scale:[.11,.087,.11]})
+  k.pill([.108,.006],[0,.175,0],'#7ab4c0')
+  k.add(new THREE.TorusGeometry(.11,.009,6,18),[0,.178,0],BLUE,{rot:[PI/2,0,0]})
+  k.add(new THREE.TorusGeometry(.111,.005,4,20,PI),[0,.15,0],METAL,{rot:[-.78,0,0]})
+  k.pill([.048,.043],[-.026,.192,.012],TEAL,{taper:.83})
+  rod(k,[-.005,.2,.012],[.12,.285,.043],.018,EDGE)
+})
+defineProp('market-net',{name:'Folded seine',size:[.32,.14,.23],tags:TAGS},k=>{
+  for(let i=0;i<3;i++) block(k,[.29,.039,.194],[.007*Math.sin(i*4),.022+i*.036,0],i%2?'#43666b':'#548284',{r:.017})
+  for(let i=-3;i<=3;i++) for(const sign of [-1,1]){
+    rod(k,[i*.035-.035*sign,.115,-.089],[i*.035+.035*sign,.115,.089],.006,'#9dc1b1')
+  }
+  for(const x of [-.092,.092])block(k,[.018,.127,.208],[x,.064,0],CREAM)
+  for(let i=-2;i<=2;i++) k.ball(.025,[i*.055,.097,.097],i%2?GOLD:RED)
+})
+
+// The harbour uses Oharu's timber counter and canopy. Only its stock changes.
+function gearStock(k,y){
+  const prop=(id,x,z,s,yaw)=>k.use(id,frame(x,y,z,yaw).scale(new THREE.Vector3(s,s,s)),{shadow:false,lo:[7,5],counter:true})
+  prop('market-mooring',-.207,.27,.91,-.09)
+  prop('market-net',.194,.28,.98,.09)
+  block(k,[.75,.028,.167],[0,y+.158,-.094],EDGE)
+  for(let i=0;i<5;i++){
+    const x=(i-2)*.14
+    cylinder(k,[.046,.127],[x,y+.237,-.089],[RED,TEAL,GOLD,BLUE,SAGE][i])
+    for(const h of [.181,.293])cylinder(k,[.057,.018],[x,y+h,-.089],CREAM)
+    for(const h of [.218,.24,.262])cylinder(k,[.047,.007],[x,y+h,-.089],CREAM)
+  }
+  for(const x of [-.25,0,.25]){
+    k.add(new THREE.TorusGeometry(.068,.016,5,16),[x,y+.077,-.045],GOLD)
+    block(k,[.021,.044,.039],[x,y+.138,-.045],CREAM,PLAIN)
+  }
+  // A pair of painted paddle blades marks the end facing the seafood counter.
+  k.within(frame(.446,.514,0,PI/2),()=>{
+    cylinder(k,[.153,.022],[0,0,0],WOOD,{rot:[PI/2,0,0]})
+    cylinder(k,[.135,.024],[0,0,.003],'#274f60',{rot:[PI/2,0,0]})
+    for(const sign of [-1,1]){
+      const z=.023+.006*sign
+      rod(k,[-sign*.081,-.081,z],[sign*.074,.074,z],.014,CREAM)
+      block(k,[.049,.093,.012],[sign*.075,.075,z],sign>0?GOLD:RED,{rot:[0,0,-sign*PI/4],out:false})
+      block(k,[.05,.012,.006],[sign*.085,.085,z+.008],CREAM,{rot:[0,0,-sign*PI/4],out:false})
+    }
+  })
+  // Cork floats below the eave and an anchor emblem on the striped counter.
+  const points=[]
+  for(let i=-5;i<=5;i++){
+    const x=i*.071,h=.653+.0021*i*i
+    points.push([x,h,.259])
+    k.ball([.019,.031,.019],[x,h,.259],i%2?RED:CHALK,SMALL)
+  }
+  stroke(k,points,.009,WOOD)
+  block(k,[.213,.2,.024],[0,.146,.283],'#274f60')
+  k.add(new THREE.TorusGeometry(.017,.006,5,12),[0,.207,.301],CREAM)
+  stroke(k,[[0,.19,.302],[0,.082,.302]],.012,CREAM)
+  stroke(k,[[-.043,.165,.302],[.043,.165,.302]],.012,CREAM)
+  stroke(k,[[-.062,.133,.302],[-.054,.112,.302],[0,.082,.302],[.054,.112,.302],[.062,.133,.302]],.012,CREAM)
+}
+const supplies={...STALLS.find(s=>s.id==='oharu-fish-stall'),goods:'gear',signType:null}
+defineProp('market-harbour-supplies',{name:'Net and tackle shop',size:[1.07,1.07,.82],tags:TAGS},
+  (k,{lit})=>stall(k,supplies,lit))

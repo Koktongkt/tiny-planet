@@ -1,4 +1,4 @@
-import {coastTrees,coastGarden,skerries} from './world/harbourPlan.js'
+import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
 import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,draft as coastD,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
 import {reach as coastReach} from './world/coastReview.js'
 import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
@@ -480,7 +480,7 @@ const WILD = TREES_OLD ? null : (() => {
       byId.treePuffy.push(tree)
     }
   }
-  if(coastD) for(const tree of coastTrees){farmTrees.push(tree);byId.treePine.push(tree)}
+  if(coastD) for(const tree of coastTrees){farmTrees.push(tree);byId[tree.id].push(tree)}
   return { wild: farmTrees, byId, fernAnchors: trees.wild.filter(tree => outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n) && !inMeadowHeart(tree.n)),
     // the meadow grass: room round the island groves' trunks (gathering spots stay tucked in the tall grass; KT: clearings looked too bare)
     meadowOpen: OLD_WORLD ? null : [...farmTrees.filter(t => inMeadowField(t.n, 0.06)).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K * R + 0.12, mown: 0.4 }))] }
@@ -1421,6 +1421,12 @@ const OLD_VIEWS = (() => { const HB_LOOK = around(Zc.harbour, 0.29, 2.3); return
 // the reworked layout: each view frames its region from the registry (bearings: around()'s, 0 east / pi/2 north)
 const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg('harbour'), 0.27, 1.75), TR_C = TRESTLE && railDir(TRESTLE.lonC), POOL = zv(region('cliff')).lerp(rg('terraces'), 0.45), HR_CAM = dir(-0.62, 1.45)
   return {
+    marketFront:{cam:marketDeck.at(.39,-1.51),ch:1.58,look:marketDeck.at(.03,.92),lh:.38},
+    loadingBay:{cam:marketDeck.at(.066,.836),ch:.958,look:coastHouses[2].n,lh:.476},
+    fisher:{cam:dir(-.787,1.487),ch:1.18,look:coastHouses[0].n,lh:.44},
+    keeperHome:{cam:dir(-.933,1.109),ch:1.23,look:coastHouses[1].n,lh:.44},
+    tackle:{cam:dir(-.788,1.704),ch:1.35,look:coastStalls[0].n,lh:.37},
+    cargo:{cam:marketDeck.at(.055,.24),ch:1.38,look:coastHouses[2].n,lh:.51},
     tidal:{cam:dir(-1.118,1.226),ch:1.81,look:dir(-.948,1.176),lh:-.131},
     catch:{cam:dir(-.978,1.81),ch:1.73,look:dir(-.858,2.006),lh:.36},
     headland:{cam:dir(-1.155,1.286),ch:3.68,look:dir(-.787,1.155),lh:.55},

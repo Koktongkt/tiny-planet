@@ -9,7 +9,6 @@ import '../props/items/marketBench.js'
 import {Frame} from '../zones.jsx'
 import {beacon,east,coastGarden} from './harbourPlan.js'
 import {sweepRate} from './harbourWater.js'
-import {GraniteCoast} from './GraniteCoast.jsx'
 
 function grounds(){
  return compose(k=>{
@@ -51,5 +50,5 @@ function Light(){
 }
 export default function Headland(){
  const garden=useMemo(grounds,[])
- return <><primitive object={garden}/><GraniteCoast/><Light/></>
+ return <><primitive object={garden}/><Light/></>
 }

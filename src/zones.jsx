@@ -349,6 +349,7 @@ function OldHarbour() {
 }
 // the reworked bay (world/zoneLayout.js): piers from the east (by the fishers) and west shores out into the bay, boats
 // moored off the long pier, cargo on its quay, the lighthouse on the west headland at the mouth, open to the sea
+const GraniteCoast=lazy(()=>import('./world/GraniteCoast.jsx').then(m=>({default:m.GraniteCoast})))
 const HarbourDraft=lazy(()=>import('./world/HarbourDraft.jsx'))
 function BayHarbour() {
   const z = ZONES.harbour, c = Zc.harbour
@@ -461,6 +462,7 @@ export function Zones() {
     <Cull n={Zc.terraces} d={16}>{OLD_WORLD ? <Terraces /> : <Suspense fallback={null}><RiceFarmLazy /></Suspense>}</Cull>
     <Train />
     {TRESTLE && <Cull n={railDir(TRESTLE.lonC)} d={16}><Trestle /></Cull>}
+    {!OLD_WORLD && coastD && <Suspense fallback={null}><GraniteCoast/></Suspense>}
     <Cull n={Zc.harbour} d={16}><Harbour /></Cull>
     <Cull n={Zc.ruins} d={OLD_WORLD ? 14 : 18}><Ruins /></Cull>{/* (new: the drowned ruins read from across the lake) */}
     {MUSEUM_DOOR && <Cull n={MUSEUM_DOOR} d={16}><Suspense fallback={null}><MuseumDoor /></Suspense></Cull>}

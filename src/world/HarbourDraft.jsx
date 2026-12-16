@@ -1,24 +1,21 @@
 import Headland from './Headland.jsx'
 import React,{useMemo,useRef} from 'react'
 import {useFrame} from '@react-three/fiber'
-import {R,wind,SEA_W,height} from '../world.js'
+import {R,wind,SEA_W} from '../world.js'
 import {Frame} from '../zones.jsx'
 import {coastalWood} from './coastalWood.js'
 import {skiff} from './lakeProps.js'
 import {WATER_DROP} from './shoreSetting.js'
 import {beaconDraft} from './beaconDraft.js'
-import {cottages,stalls,beacon,east,west,boats} from './harbourPlan.js'
+import {cottages,stalls,beacon,east,boats} from './harbourPlan.js'
 import {buildHouse} from '../props/houses/buildHouse.js'
-import {HOUSE_STYLES} from '../props/houses/styles.js'
+import {harbourStyles} from '../props/houses/harbour.js'
 import {makeProp} from '../props/kit.js'
 import '../props/items/market.js'
-const variants=[
- ['teal-flowerbox','#48799b','#638fb1','#3b7087','#a74936','#fff1d2',1.04],
- ['terracotta-lantern','#be5745','#d77257','#aa4b3b','#366b68','#ffe6b3',1.04],
- ['mill-cottage','#478781','#609991','#36706f','#a34034','#fff2cd',1.01]]
-function home(i){
- const [id,roof,roof2,roof3,door,wall,scale]=variants[i],s=HOUSE_STYLES[id]
- return buildHouse({...s,id:'harbour-review-'+i,body:{...s.body,rise:s.body.rise*[1.09,.9,1.12][i]},colors:{...s.colors,pane:"#ffcf83",roof,roof2,roof3,roofEdge:roof3,door,wall,shutter:door},roof:{...s.roof,rows:[6,4,6][i]},windows:s.windows.map(w=>({...w,warm:true,...(w.shape==='square'?{box:true,shutters:i!==1}:{})})),extras:[...s.extras.filter(o=>!['urn','bushes','chest','woodpile','weathervane'].includes(o.type)),...(i===1?[]:[{type:'lantern',face:'front',u:-.305,y:.31}])]}, {scale})
+function marketAsset(id,scale){
+ const g=makeProp(id,{lit:true})
+ g.scale.setScalar(scale)
+ return g
 }
 function Moored({at,i}){
  const hull=useMemo(skiff,[]),g=useRef()
@@ -26,7 +23,10 @@ function Moored({at,i}){
  return <Frame {...at} rad={R+SEA_W-WATER_DROP}><group ref={g}><primitive object={hull}/></group></Frame>
 }
 export default function HarbourDraft(){
- const assets=useMemo(()=>[...cottages.map((_,i)=>home(i)),...['market-oharu-fish-stall','market-day-catch'].map((id,i)=>{const g=makeProp(id,{lit:true});g.scale.setScalar(i?.83:.72);return g}),beaconDraft()],[])
+ const assets=useMemo(()=>[
+   ...harbourStyles.map((style,i)=>buildHouse(style,{scale:i===2?1.01:1.04})),
+   marketAsset('market-harbour-supplies',.72),marketAsset('market-day-catch',.83),beaconDraft()
+ ],[])
  const decks=useMemo(coastalWood,[])
  return <>
  {[...cottages,...stalls,beacon].map((p,i)=><Frame key={i} {...p} rad={i===3||i===4?R+east.level:undefined}><primitive object={assets[i]} scale={i===5?.91:assets[i].scale}/></Frame>)}

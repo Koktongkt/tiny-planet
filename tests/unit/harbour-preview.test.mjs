@@ -70,3 +70,84 @@ test('the review keeps both lawns open and omits static sea beads',async()=>{
   assert.ok(coastGarden.every(o=>!['rocks','fence','market-lantern-string','stepStone'].includes(o.id)))
   assert.ok(skerries.every(o=>height(o.n)<SEA_W))
 })
+
+test('the market boards cover the corner and stay walkable past the gear',async()=>{
+  const {deckLevel,marketBench}=await import('../../src/world/harbourPlan.js')
+  for(const x of [-.35,.5,1.3])assert.ok(deckLevel(east.at(1.74,x))>0)
+  assert.equal(deckLevel(east.at(1.88,.5)),null)
+  walk([east.at(.43,0),east.at(1.68,0),east.at(1.68,1.3)],.04)
+  for(const id of ['market-net','market-rinse','market-mooring']){
+    assert.equal(coastGarden.filter(o=>o.id===id&&deckLevel(o.n)!==null).length,1)
+  }
+  assert.ok(coastGarden.some(o=>o.id==='market-streetlamp'&&o.n.angleTo(marketBench.n)*R<.6))
+})
+test('the cottage shore joins the eastern bank gradually',()=>{
+  let prev=-.951
+  for(let i=0;i<=39;i++){
+    let lat=-1
+    while(lat<-.7&&height(dir(lat,2.10+i*.01))<SEA_W)lat+=.001
+    assert.ok(lat>=prev-.002&&lat<prev+.009)
+    prev=lat
+  }
+  assert.ok(prev>-.84)
+})
+
+test('saved day phase blends B at low tide into C at high tide twice a day',async()=>{
+  const {sprayStrength}=await import('../../src/world/harbourTide.js')
+  for(const phase of [-Math.PI,0,Math.PI,2*Math.PI]){
+    assert.equal(sprayStrength(phase),3)
+    assert.equal(sprayStrength(phase+Math.PI/2),2)
+    assert.ok(Math.abs(sprayStrength(phase+Math.PI/4)-2.5)<1e-8)
+  }
+})
+test('coastal spray tracks both banks, stays off the quays and fits the instance pool',async()=>{
+  const {shoreBreaks,lanes,duration}=await import('../../src/world/harbourTide.js')
+  const {deckLevel}=await import('../../src/world/harbourPlan.js')
+  const sites=shoreBreaks()
+  for(const lon of [1.086,2.273])assert.ok(sites.some(p=>p.n.angleTo(dir(-.9,lon))*R<.3))
+  for(const {n,south} of sites){
+    assert.equal(deckLevel(n,-.35),null)
+    assert.ok(Math.abs(height(n)-SEA_W)<.006)
+    assert.ok(height(n.clone().addScaledVector(south,.08/R).normalize())<SEA_W)
+  }
+  for(let i=0;i<6000;i++)assert.ok(sites.filter(b=>(i*.05+b.offset)%b.period<duration).length<=lanes)
+})
+
+test('the shallow bridge bend leaves the full walkway clear of landing posts',async()=>{
+  const {crossing,half,deckLevel}=await import('../../src/world/harbourPlan.js')
+  const normal=crossing[0].n.clone().cross(crossing.at(-1).n).normalize()
+  for(const {n,side} of crossing){
+    assert.ok(Math.abs(normal.dot(n))*R<.21)
+    for(const post of coastPosts)assert.ok(n.angleTo(post.n)>post.r+half/R)
+    for(const x of [-.14,0,.14]){
+      assert.notEqual(deckLevel(n.clone().addScaledVector(side,x/R).normalize()),null)
+    }
+  }
+})
+test('each bench follows its own shore with a dry strip in front',async()=>{
+  const {coastBenches}=await import('../../src/world/harbourPlan.js')
+  const {shoreDist}=await import('../../src/world/shore.js')
+  for(const {n,fwd,hw} of coastBenches){
+    const side=n.clone().cross(fwd)
+    const margins=[-hw,0,hw].map(x=>shoreDist(n.clone().addScaledVector(side,x/R).normalize()))
+    assert.ok(Math.min(...margins)>.45)
+    assert.ok(Math.max(...margins)-Math.min(...margins)<.025)
+    const front=shoreDist(n.clone().addScaledVector(fwd,.25/R).normalize())
+    assert.ok(front>.18&&front<.30)
+  }
+})
+
+test('both skiffs have room beyond the footbridge and stay clear of the pier',async()=>{
+  const {crossing,half}=await import('../../src/world/harbourPlan.js')
+  // Allow for the flared gunwales, end caps and a little roll.
+  for(const {n,fwd} of boats){
+    const side=n.clone().cross(fwd).normalize()
+    for(const z of [-.42,0,.42])for(const x of [-.22,0,.22]){
+      const hull=n.clone().multiplyScalar(R+SEA_W-.05).addScaledVector(side,x).addScaledVector(fwd,z).normalize()
+      assert.ok(crossing.every(p=>p.n.angleTo(hull)*R>half+.12))
+      assert.ok(hull.dot(east.side)*R/hull.dot(east.n)<east.minX-.08)
+      assert.ok(height(hull)<SEA_W)
+    }
+  }
+  assert.ok(boats[0].n.angleTo(boats[1].n)*R>1.08)
+})
