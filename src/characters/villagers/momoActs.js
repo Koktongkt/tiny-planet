@@ -51,7 +51,7 @@ function props(L, B) {
 
 /** run after lifeStep: his fidgets, the greeting, the walk, the nap and the acorn */
 export function momoActs(L, B, st, dt) {
-  const FID = L.P.fidgets, mv = st.move || 0, free = !st.act || st.act === 'play', idleOk = mv < 0.2 && free, Pr = props(L, B)
+  const FID = L.P.fidgets, mv = st.move || 0, free = !st.act || st.act === 'play' || st.greeting, idleOk = mv < 0.2 && free, Pr = props(L, B)
   // The pointing part of his discovery is safe beside the rope. Keep hops on open ground.
   if(st.lakeActivity==='fossilVisit' && idleOk){
     if(!L.atDig || L.fid==='hops' || L.fid==='airplane')startGesture(L,'bug')

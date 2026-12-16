@@ -40,16 +40,18 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   const P = L.P, MOT = MOT0 * (P.lively ?? 1), FID = P.fidgets
   const m = st.move || 0, act = st.act, aw = act ? st.actW ?? 1 : 0, ride = act === 'ride_bike' && aw > 0.3
   // restActs: game-driven idle poses (bench sit, ruins look) that should still get fidgets. Her has no restActs, so her busy test is unchanged.
-  const rest = !!(P.restActs && act && P.restActs.includes(act))
+  const rest = st.greeting || !!(P.restActs && act && P.restActs.includes(act))
   const busy = (!!act && aw > 0.05 && !ride && !rest) || !!st.fishing
   // ---- speed / run (phase advances ~7.4/s walking, ~10/s running) ----
+  const fitted = !!(st.batch && st.pilot)
   const {rate} = sampleMotion(L, st, dt)
-  L.run = approach(L.run, m > 0.3 && !ride && !busy ? (st.runK != null ? st.runK : clamp((rate - 8.3) / 1.6, 0, 1)) : 0, 5, dt) // st.runK: the game says from her speed (gait.js); the phase rate alone misreads a slow, short-stepped walk
+  L.run = approach(L.run, m > 0.3 && !ride && !busy ? (fitted ? 0 : st.runK != null ? st.runK : clamp((rate - 8.3) / 1.6, 0, 1)) : 0, 5, dt) // st.runK: the game says from her speed (gait.js); the phase rate alone misreads a slow, short-stepped walk
   const dm = L.acceleration
   L.idle = m < 0.05 && !busy && !ride ? L.idle + dt : 0
-  const idleK = (1 - m) * (busy || ride ? 0 : 1)
+  const idleK = fitted && st.idleTime ? 0 : (1 - m) * (busy || ride ? 0 : 1)
   // ---- start / stop: a spring kicked by the change of speed (stop: pitch forward and settle back; start: a small rock back) ----
-  spring(L.lean, 0, 1.7, 0.42, dt, -dm * 1.6); const lean = clamp(L.lean.x, -0.18, 0.2) * MOT
+  if (!fitted) spring(L.lean, 0, 1.7, 0.42, dt, -dm * 1.6)
+  const lean = fitted ? 0 : clamp(L.lean.x, -0.18, 0.2) * MOT
   B.root.rotation.x += lean; B.chest.rotation.x += lean * 0.6
   B.hips.scale.y *= 1 - Math.abs(lean) * 0.25; B.hips.scale.x *= 1 + Math.abs(lean) * 0.12
   // ---- breathing squash/stretch + weight shift (idle) ----
@@ -60,12 +62,12 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   B.hips.position.x += 0.004 * ws * idleK; B.hips.rotation.z += 0.03 * ws * idleK; B.chest.rotation.z -= 0.035 * ws * idleK; B.head.rotation.z += 0.02 * ws * idleK
   // ---- idle fidgets: look around, stretch, rock on the heels, fix the satchel ----
   let fidLookX = 0
-  if (L.fid && (m > 0.2 || busy || ride)) L.fid = null
+  if (L.fid && ((fitted && m > .05) || m > 0.2 || busy || ride)) L.fid = null
   const rainy = (T.rain || 0) > 0.3
   // ---- energy: tired below ~35 (stronger toward 0), hungry at or below LOW; a jump up means she just ate ----
   const en = energyNow(); if (L.en >= 0 && en - L.en >= 8) L.yumU = 0; L.en = en
   L.tired = approach(L.tired, clamp((P.tiredBelow - en) / (P.tiredBelow - 5), 0, 1), 1.5, dt); L.hungry = en <= (P.hungryAt ?? ENERGY_LOW_DEFAULT) ? 1 : 0
-  if (!L.fid && L.idle > P.fidgetAfter && L.lie < 0.2) { L.fidN -= dt; if (L.fidN <= 0) { const inn = indoors(), seated = L.sit > 0.5 || rest, set = (WIN_ && WIN_.__herFids) || (seated ? P.sets.seated : L.hungry ? P.sets.hungry : rainy && !inn ? P.sets.rain : T.night > 0.6 ? P.sets.night : inn ? (WIN_.__herNearStove ? P.sets.stove : P.sets.indoor) : P.sets.day); let f = set[Math.floor(L.rnd() * set.length)]; if (f === L.fidPrev) f = set[(set.indexOf(f) + 1) % set.length]; L.fid = f; L.fidPrev = f; L.fu = 0; L.fidN = between(L.rnd, P.fidgetEvery) } }
+  if (!L.fid && !st.idleTime && !(fitted && st.talking) && L.idle > P.fidgetAfter && L.lie < 0.2) { L.fidN -= dt; if (L.fidN <= 0) { const inn = indoors(), seated = L.sit > 0.5 || rest, set = (WIN_ && WIN_.__herFids) || (seated ? P.sets.seated : L.hungry ? P.sets.hungry : rainy && !inn ? P.sets.rain : T.night > 0.6 ? P.sets.night : inn ? (WIN_.__herNearStove ? P.sets.stove : P.sets.indoor) : P.sets.day); let f = set[Math.floor(L.rnd() * set.length)]; if (f === L.fidPrev) f = set[(set.indexOf(f) + 1) % set.length]; L.fid = f; L.fidPrev = f; L.fu = 0; L.fidN = between(L.rnd, P.fidgetEvery) } }
   L.yawn = 0; L.bagKick = 0; L.fsq = 0; L.shut = 0; let fidLookY = 0
   if (L.fid) {
     const d = FID[L.fid], u0 = L.fu; L.fu += dt; const u = L.fu, e = envelope(u, d, 0.45) * idleK * MOT, k = u / d
@@ -188,11 +190,11 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
     B.foL.rotation.x -= 0.3 * armUp * M; B.foR.rotation.x -= 0.3 * armUp * M
     L.skidFace = su < 1.0 ? 'excited' : 'happy' }
   // ---- walk / run: deeper bounce and forward lean when running, bigger arm swing, head overlap on the bob ----
-  if (m > 0.01 && !ride && !busy) {
+  if (!fitted && m > 0.01 && !ride && !busy) {
     const run = L.run * m * MOT, s = Math.sin(st.phase)
     B.root.rotation.x += 0.13 * run; B.chest.rotation.x += 0.05 * run; B.root.position.y += 0.005 * run * (1 - s * s)
     // knees: the base uses max(0, cos) for the knee (a kink where the leg straightens: the visible "pop", worse with the bigger bounce).
-    // Replace the kink with a smooth rectifier so the knee never snaps or locks straight (never mind the villagers: only her rig runs this).
+    // Only the unfitted gait needs this. The fitted solver already owns foot contact.
     const c = Math.cos(st.phase), mm = Math.min(m, st.stepK ?? m) * MOT
     for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1, x = sg * c, raw = x > 0 ? x : 0, sm = 0.5 * (x + Math.sqrt(x * x + KE * KE)), xf = -x, rf = xf > 0 ? xf : 0, sf = 0.5 * (xf + Math.sqrt(xf * xf + KE * KE))
       const dk = 0.8 * mm * (sm - raw), sn = k ? B.shRn : B.shLn, ft = k ? B.ftR : B.ftL; sn.rotation.x += dk; ft.rotation.x += -dk * 0.75 + 0.25 * mm * (sf - rf) }
@@ -216,8 +218,8 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   // ---- turns lead with the head (and the eyes, below); a quick turn makes her blink ----
   const tu0 = L.turn; L.turn = approach(L.turn, st.turn || 0, 8, dt)
   // (the shared base rig turns the head ~0.22*turn *against* the turn; cancel that and lead into it instead, plus a small lean)
-  B.head.rotation.y += (L.turn * 0.22 + clamp(L.turn * 0.2, -0.4, 0.4) * MOT) * (ride ? 0.6 : 1)
-  if (!ride && !busy) { const tl = clamp(-L.turn * 0.07 * m * (1 + 0.6 * L.run), -0.14, 0.14) * MOT; B.hips.rotation.z += tl; B.chest.rotation.z += tl * 0.5 } // lean into turns, more when running
+  if (!fitted) B.head.rotation.y += (L.turn * 0.22 + clamp(L.turn * 0.2, -0.4, 0.4) * MOT) * (ride ? 0.6 : 1)
+  if (!fitted && !ride && !busy) { const tl = clamp(-L.turn * 0.07 * m * (1 + 0.6 * L.run), -0.14, 0.14) * MOT; B.hips.rotation.z += tl; B.chest.rotation.z += tl * 0.5 } // lean into turns, more when running
   if (Math.abs(L.turn) > 1.1 && Math.abs(tu0) <= 1.1) triggerBlink(L.blink)
   // ---- bike: lean into turns, a happy wobble and a little bop ----
   if (ride) { const lt = clamp(-L.turn * 0.12, -0.2, 0.2) * MOT; B.hips.rotation.z += lt; B.chest.rotation.z += lt * 0.5 + 0.025 * Math.sin(t * 2.1) * MOT
@@ -239,7 +241,7 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
       if (L.bf) { best = 4; L.bfK = bb / hh } }
     // wave at a villager who comes close (not too often)
     L.waveCD -= 0.33
-    if (P.can.wave && best === 1 && L.near > 0.3 && L.waveCD <= 0 && !busy && !ride && !L.fid && L.sit < 0.1 && m < 0.85) { L.waveU = 0; L.waveCD = between(L.rnd, P.waveEvery) }
+    if ((!fitted || (!st.act && m < .05 && !st.talking)) && !st.idleTime && P.can.wave && best === 1 && L.near > 0.3 && L.waveCD <= 0 && !busy && !ride && !L.fid && L.sit < 0.1 && m < 0.85) { L.waveU = 0; L.waveCD = between(L.rnd, P.waveEvery) }
     L.tk = best || (L.camT > 0 ? 3 : 0) }
   if (L.tk === 4 && L.bf) { L.bf.getWorldPosition(L.tgt); if (P.can.dodge && L.bfK < 0.95 && L.dodgeU > 1.2) { L.dodgeU = 0; head.parent.worldToLocal(_v.copy(L.tgt)); L.dodgeSd = _v.x - head.position.x > 0 ? 1 : -1; triggerBlink(L.blink) } }
   if (L.camT > 0) L.camT -= dt
@@ -250,9 +252,10 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
     yaw = clamp(Math.atan2(_v.x, _v.z), -1.1, 1.1); pitch = clamp(-Math.atan2(_v.y, Math.hypot(_v.x, _v.z)), -0.3, 0.3); if (Math.abs(Math.atan2(_v.x, _v.z)) > 1.9 || _v.lengthSq() < 9e-4) yaw = pitch = 0 // behind her / on top of her: ignore
   }
   const hy = spring(L.lookYaw, yaw * 0.55, 2.2, 0.75, dt), hp = spring(L.lookPitch, pitch * 0.5, 2.2, 0.75, dt)
-  B.head.rotation.y += hy * MOT; B.head.rotation.x += hp * MOT
+  if (!fitted || (!st.idleTime && !st.act && !st.talking)) { B.head.rotation.y += hy * MOT; B.head.rotation.x += hp * MOT }
   if (Math.abs(hy - L.hy) > 0.012 * 60 * dt && Math.abs(yaw) > 0.4 && L.rnd() < dt * 3) triggerBlink(L.blink); L.hy = hy
   // wave: the upper arm out to the side (clear of the side bun), the forearm up and waving
+  if (fitted && (m > .05 || st.act || st.idleTime || st.talking)) L.waveU = 9
   L.waveU += dt; const wve = envelope(L.waveU, 1.9, 0.3) * MOT * (1 - L.sit)
   if (wve > 0) { B.upR.rotation.z += 1.4 * wve; B.upR.rotation.x -= 0.25 * wve; B.foR.rotation.z += (1.45 + 0.38 * Math.sin(L.waveU * 10)) * wve; B.chest.rotation.z += 0.04 * wve; L.fsq = Math.max(L.fsq, 0.3 * wve) }
   // dodge: a quick duck and lean away from a butterfly at her face

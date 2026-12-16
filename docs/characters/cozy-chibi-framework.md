@@ -297,7 +297,7 @@ Only Hoshino remains under review. Both candidates share a right-hand part in fr
 
 KT locked Hoshino D (head X .955, swept fringe), Fuku B with lowered smile (.0086), Ishi B and the other three approved Batch 3 designs. This supersedes earlier preview status. All 24 villagers now use their approved models in normal chibi play. The six pilots retain their selected tailoring and individual gaits. Batches 1–3 use the shared fittings and adaptive B outlines.
 
-For regression review, use an ordinary game URL for the full roster. Use villagerPilot for the six pilots alone, villagerBatch=1 or 2 for cumulative comparisons, or villagerBatch=0 for legacy models. Keep the original walker keys, props and role interactions.
+As of 16 December 2026, chibi gameplay always uses the full roster and the [approved walking gestures](shared-motion.md). Historical villagerPilot and villagerBatch links above no longer switch gameplay to earlier rigs. Use migrationstudio.html for batch comparisons. Keep the original walker keys, props and role interactions.
 
 ## Player fitting • 14 December 2026 • approved B
 

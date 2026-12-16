@@ -9,6 +9,7 @@ The player and 24 villagers use the same [motion controller](../../src/animation
 | Change | Implementation |
 | --- | --- |
 | Player model, tools and personal gestures | [Player model](../../src/characters/player/ChibiHer.jsx) and [actions](../../src/characters/player/acts.js) |
+| Walking gestures and strength selections | [Walking personality](../../src/animation/walkPersonality.js) |
 | Personal timing, fidgets, rare gestures and reactions | [Personality profiles](../../src/characters/motion.js) and [villager responses](../../src/characters/villagers/cast.js) |
 | Villager models and job-specific poses | [Villagers](../../src/characters/villagers/) |
 | Fitting, occupied hands and rig loading | [Pilot](../../src/characters/rig/Pilot.jsx), [BatchMember](../../src/characters/rig/BatchMember.jsx) and [grips](../../src/characters/rig/grips.js) |
@@ -31,3 +32,54 @@ The player and 24 villagers use the same [motion controller](../../src/animation
 Production modules live in `src/`. Preview scenes in `studios/` import production modules. Old import paths forward to the new modules to preserve existing tools and studies. Edit the implementation at the destination. Keep character loading lazy and avoid a combined module that imports every model.
 
 Run `node --test tests/unit/shared-motion.test.mjs tests/unit/character-boundary.test.mjs tests/unit/approved-motion.test.mjs` and the [release checks](../ci-architecture.md). Compare the player at light stick pressure, full walk, run, reversal, stop against furniture and a bicycle turn. Inspect seated, fishing, watering and kite actions for hand drift. Review the six approved villagers in the [travel studio](../../travelstudio.html) before changing shared constants.
+
+## Fitted villager movement and action priority
+
+The walk review approved the fitted cadence and removal of the extra running and knee pass for Hana, Daikichi, Momo and Fuku. The remaining fitted villagers use the same rules. Ren keeps walk A. Mina, Sota, Jiro, Shizuka and Ume keep B. The original gait selections and the six reviewed motion samples have separate regression tests.
+
+- Use `routeSpeed` for destination travel, visits and following. World step length includes the final rig depth. A walking villager advances by the actual distance after collision resolution. The path and pacing modes retain their time-of-day multipliers. A mill run and catching up to an escort are explicit speed choices.
+- Count an ordinary timed visit from arrival with `timedStop`. Family, tea, coordinated deliveries, mill and farm contact sequences retain their own clocks. Hold the pacing clock during a greeting and turn gradually through the slow end of the route.
+- Apply the shared foot solver before hand targets, carry and work actions. A sack, watering can or cart can occupy the arms during a walk. Preserve the final seat height and cart grips. The player keeps her own acceleration, turn response and knee smoothing.
+- Use `blendAction` for the 18 BatchMember rigs. Release a social pose as the next walk begins. Allow a seated villager to stand before leaving. Discard stale tool contacts immediately. Queue a personal greeting until the feet settle. Conversation, active work, a live handoff and a held object take priority over optional idle cues.
+- Fitted villagers use the travel layer for stopping and turning. Keep personal gestures, task timing, face and hair responses. Avoid adding a second start impulse, run detector, knee correction or head turn in the life layer.
+
+Run `node --test tests/unit/{fitted-routes,approved-motion,shared-motion,live-motion}.test.mjs` in Bash. In the game check a walking greeting, a bench departure, a slow stop, a mill carry and a handcart turn. Review an entire route when changing travel speed. Changing a schedule can affect how often a visit fits into one period.
+
+### Approved baseline, 16 December 2026
+
+KT approved the 24 walks and the reviewed transitions for stopping, greeting, work, carrying, sitting and standing. The original six A/B selections and the previously reviewed motion samples remain protected. The fitted routes test also checks every villager’s selected walk settings and personality profile. Keep this version available as the unchanged comparison for future walk studies.
+
+### Approved walking gestures, 16 December 2026
+
+These choices control upper-body accents only. Keep the six original walk profiles, the other fitted walks, foot support and route speeds unchanged. All 24 choices are approved. A, B and C use one, two and three times the gesture amplitude. These letters are independent of the original A/B gait choices.
+
+| Villager | Strength | Gesture |
+| --- | --- | --- |
+| Hana | B | Glance down at the visible basket and counter its sway |
+| Daikichi | C | Turn and nod to a nearby villager, keeping the spatula arm clear |
+| Natsu | B | Check on Momo when he is nearby |
+| Momo | C | Spread both arms briefly during a free walk |
+| Oharu | B | Tilt and nod toward Gonta, keeping both arms steady when carrying the catch |
+| Ishi | B | Slowly look up and return to the path |
+| Aiko | A | Slowly scan the quay |
+| Ren | A | Check the basket |
+| Ume | A | Acknowledge a passerby with a slow nod |
+| Yui | B | Track a ripple with a downward look |
+| Kenta | B | Peek down at a splash |
+| Sota | C | Double take while keeping the ball still |
+| Mina | B | Look along the horizon |
+| Jiro | B | Follow the rod and then the water |
+| Tanabe | B | Check the route and swing the free arm |
+| Hoshino | B | Look up in thought, then nod |
+| Tetsuo | B | Survey the fields |
+| Sachi | B | Look along a planting row |
+| Gonta | B | Acknowledge a passerby while protecting the catch |
+| Genji | B | Dip the head under the weight of a shoulder sack |
+| Suzu | C | Turn into the breeze, including when carrying the can |
+| Kiko | B | Look back toward the counter |
+| Shizuka | B | Bow gently to a passerby |
+| Fuku | B | Tilt and nod to a passerby |
+
+Both rig loaders share a single final walk pass in GhibliPerson after grips, personal actions and post hooks. Do not write walk poses in later callbacks. Only a sack for Genji and a watering can for Suzu receive a gesture during millWalk. Other load and work states keep ownership of their poses. Social looks use nearby villagers. Scenery gestures are timed and do not require a particular terrain feature.
+
+Allow a four-second gesture after an initial stagger of 2–9 seconds, with 12–30 seconds between attempts after a gesture finishes or is interrupted. Partner cues look within 1.65 world units. Work, social actions, greetings, stops and reduced motion take priority. A skip or skid fades out the added motion. To review, run `node --test tests/unit/walk-personality.test.mjs` and compare a free walk, a prop carry and a greeting on approach.
