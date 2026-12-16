@@ -959,6 +959,16 @@ defineProp('market-net',{name:'Folded seine',size:[.32,.14,.23],tags:TAGS},k=>{
 
 // The harbour uses Oharu's timber counter and canopy. Only its stock changes.
 function gearStock(k,y){
+  // Two suspended cane rods, fastened clear of the walking aisle.
+  for(const x of [-.3,.3])rod(k,[x,.77,.34],[x,.52,.34],.009,DARK)
+  for(let j=0;j<2;j++){
+    const h=.532+.065*j,s=j?1:-1
+    rod(k,[-.421*s,h,.352],[.411*s,h+.022,.352],.012,j?WOOD:GOLD)
+    rod(k,[-.43*s,h,.352],[-.245*s,h+.005,.352],.024,j?RED:TEAL)
+    cylinder(k,[.027,.019],[-.234*s,h-.017,.352],METAL,{rot:[PI/2,0,0]})
+    cylinder(k,[.015,.022],[-.234*s,h-.017,.354],GOLD,{rot:[PI/2,0,0]})
+    for(let i=0;i<4;i++)k.add(new THREE.TorusGeometry(.009,.003,4,8),[(.02+.123*i)*s,h+.004*i,.352],DARK,{out:false})
+  }
   const prop=(id,x,z,s,yaw)=>k.use(id,frame(x,y,z,yaw).scale(new THREE.Vector3(s,s,s)),{shadow:false,lo:[7,5],counter:true})
   prop('market-mooring',-.207,.27,.91,-.09)
   prop('market-net',.194,.28,.98,.09)
@@ -1001,3 +1011,41 @@ function gearStock(k,y){
 const supplies={...STALLS.find(s=>s.id==='oharu-fish-stall'),goods:'gear',signType:null}
 defineProp('market-harbour-supplies',{name:'Net and tackle shop',size:[1.07,1.07,.82],tags:TAGS},
   (k,{lit})=>stall(k,supplies,lit))
+
+// Quayside work yards. Keep each assembly within its registered footprint.
+defineProp('harbour-drying-rack',{name:'Float line and net loft',size:[1.12,.64,.43],tags:TAGS},k=>{
+  for(const x of [-.483,.483]){
+    block(k,[.046,.65,.048],[x,.29,-.07],WOOD)
+    block(k,[.09,.093,.29],[x,.025,-.056],DARK)
+    for(let j=0;j<3;j++)cylinder(k,[.036,.013],[x,.51+j*.016,-.07],CREAM)
+  }
+  block(k,[1.085,.041,.05],[0,.569,-.07],EDGE)
+  const pt=(i,j)=>{const t=i/26;return [(t-.5)*(.903-.015*j),.506-.075*Math.sin(Math.PI*t)-.032*j,-.044+.018*Math.sin(i*.67+j*.4)]}
+  for(let i=0;i<=26;i++){
+    if(i<26)rod(k,pt(i,0),pt(i+1,0),.012,WOOD)
+    if(i%2===0)k.ball([.021,.029,.02],pt(i,0),i%4?RED:CHALK,SMALL)
+    for(let j=i%2;j<9;j+=2)for(const d of [-1,1])if(i+d>=0&&i+d<=26)rod(k,pt(i,j),pt(i+d,j+1),.007,'#326463')
+  }
+  k.use('market-mooring',frame(-.19,.01,.099,.06).scale(new THREE.Vector3(.8,.8,.8)),{shadow:false,counter:true,lo:[7,5]})
+  barrel(k,.311,0,.093,.105,.212)
+})
+defineProp('harbour-loading-stage',{name:'Freight landing',size:[1.13,.66,.59],tags:TAGS},k=>{
+  for(const x of [-.445,0,.445])block(k,[.09,.12,.52],[x,.005,0],DARK)
+  for(let i=-3;i<=3;i++)block(k,[1.08,.033,.072],[0,.073,.075*i],i%2?WOOD:EDGE)
+  function crate(x,y,z,turn){
+    k.within(frame(x,y,z,turn),()=>{
+      block(k,[.318,.244,.257],[0,.122,0],'#ad7545')
+      for(const s of [-1,1]){
+        for(const h of [.023,.218])block(k,[.332,.038,.274],[0,h,0],'#d8a264')
+        for(const i of [-1,0,1])block(k,[.006,.18,.005],[i*.08,.121,s*.129],WOOD,PLAIN)
+        rod(k,[-.14,.042,s*.139],[.14,.20,s*.139],.025,'#dfb779')
+        block(k,[.023,.25,.286],[s*.11,.124,0],'#525e5b',PLAIN)
+      }
+      block(k,[.09,.056,.008],[.04,.16,.147],CHALK,PLAIN)
+      for(const a of [0,1])block(k,[.05,.006,.005],[.04,.15+.017*a,.153],WOOD,PLAIN)
+    })
+  }
+  crate(-.335,.091,-.066,.035);crate(.016,.091,-.072,-.04);crate(-.22,.34,-.06,.16)
+  barrel(k,.335,.092,-.036,.135,.32)
+  k.use('market-net',frame(.105,.092,.155,.04).scale(new THREE.Vector3(.91,.91,.91)),{shadow:false,lo:[7,5]})
+})

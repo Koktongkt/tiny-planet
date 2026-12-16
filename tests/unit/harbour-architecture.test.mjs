@@ -33,3 +33,13 @@ test('the new shop and three houses batch their fittings, with one shared glow p
   assert.notEqual(CATALOG['market-harbour-supplies'],CATALOG['market-oharu-fish-stall'])
   assert.ok(CATALOG['market-day-catch'])
 })
+
+test('door weathering, tackle and work yard props have finite mesh coordinates',()=>{
+  for(const id of ['house-harbour-store','market-harbour-supplies','harbour-drying-rack','harbour-loading-stage']){
+    const meshes=makeProp(id,{lit:true}).children
+    for(const m of meshes)for(const key of ['position','normal','color']){
+      const attr=m.geometry.getAttribute(key)
+      if(attr)assert.ok(attr.array.every(Number.isFinite),id+' '+key)
+    }
+  }
+})

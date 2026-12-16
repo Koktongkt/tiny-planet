@@ -96,6 +96,8 @@ export const coastTrees=[
 ].map(([lat,lon,s,spin])=>({id:spin===1||spin===5?'treeFir':'treePuffy',n:dir(lat,lon),s,spin}))
 const ornament=(id,lat,lon,s,yaw,r)=>({id,...site(lat,lon,yaw),s,r:r*s/R})
 export const coastGarden=[
+ {id:'harbour-drying-rack',...site(-.619,1.004,-.28,.56,.22),s:1},
+ {id:'harbour-loading-stage',...site(-.63,2.16,-.36,.57,.30),s:1},
  ...coastBenches.map(o=>({...o,id:'market-bench',s:1,usable:true})),
  ...[[-.78,1.014,1.04],[-.754,1.129,.87],[-.837,1.145,1.16],
    [-.854,1.16,.89],[-.758,2.122,1.07],[-.828,2.187,.91],[-.813,2.227,.84]]

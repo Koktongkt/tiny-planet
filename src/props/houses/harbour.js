@@ -54,6 +54,15 @@ function loadingDoors(k){
   for(const side of [-1,1]){
     const x=.127*side
     for(let i=-2;i<=2;i++)bar(k,x+i*.049,-.004,.029,.046,.363,.018,i%2?'#a05c37':'#b47343')
+    // Sun-bleached grain and darker damp ends on the individual door boards.
+    for(let i=-2;i<=2;i++){
+      const u=x+i*.049
+      bar(k,u,-.133,.0386,.044,.023+.011*Math.sin(i*3+side),.002,'#875135')
+      for(let j=0;j<3;j++){
+        const a=i*4.73+j*1.81+side
+        bar(k,u+.015*Math.sin(a),.091*Math.cos(a),.039,.0035,.044+.027*Math.sin(a*3),.002,j===1?'#8b4c2e':'#cf9458')
+      }
+    }
     for(const y of [-.165,.156]){
       bar(k,x,y,.047,.241,.029,.02,'wood2')
       bar(k,.211*side,y,.062,.086,.018,.012,navy)
@@ -64,6 +73,7 @@ function loadingDoors(k){
     ring(k,.048*side,-.012,.072,.016,.005,brass)
   }
   bar(k,0,.209,.04,.623,.04,.073,'timber')
+  for(let i=0;i<5;i++)bar(k,-.224+i*.093,.21+.009*Math.cos(i),.077,.041+.017*Math.sin(i),.004,.003,'#b87c4e')
   bar(k,0,-.224,.044,.57,.046,.086,'stone')
 }
 EXTRAS.harbourFitting=({k,face,B},{wall='front',u=0,y,part})=>{

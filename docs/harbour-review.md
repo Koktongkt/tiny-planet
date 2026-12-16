@@ -27,6 +27,12 @@ These exterior variants are for review in the D layout. They keep all three exis
 
 Use the cameras `headland`, `keeperHome`, `fisher`, `cargo`, `tackle`, `marketFront` and `wharf` for the views. To inspect individual assets use the prop studio with IDs `house-harbour-keeper`, `house-harbour-fisher`, `house-harbour-store` and `market-harbour-supplies`. The buildings keep the existing harbour preview's three solid passes plus a shared glow pass per building.
 
+## Coastal railway and work yards
+
+The D preview moves the entire train loop inland. [The rail profile](../src/world/railway.js) keeps a level section at each station. The extra room tapers at the lake outlet and around the village platform to protect the dry path and river crossing. Sleeper spacing, carriage offsets, station locations and trestle endpoints follow this profile. The footbridge, village path and bench coordinates stay fixed.
+
+The west yard has a drying net with floats and mooring line. The east yard has a cargo pallet, crates, barrel and folded net. Their footprints are in the shared coast blocker list. The supply counter carries two suspended rods. A local material effect warms the goods under both awnings at dusk without adding point lights. Review with `z=coastwide`, `z=dockside`, `z=drying` or `z=freight` and compare `t=day` and `t=night`.
+
 ## Verification
 
 Run `node --test tests/unit/harbour-preview.test.mjs tests/unit/harbour-architecture.test.mjs` for the paths, bench return and coast profile. Use `?coast=D&footprints&enter&nosave` for the movement audit. Check both directions on foot, step from the grass onto each quay, sit and stand at the bench, and inspect the dusk sweep in motion before release.

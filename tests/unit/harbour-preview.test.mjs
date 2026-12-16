@@ -151,3 +151,56 @@ test('both skiffs have room beyond the footbridge and stay clear of the pier',as
   }
   assert.ok(boats[0].n.angleTo(boats[1].n)*R>1.08)
 })
+
+test('the entire coastal train loop retreats inland, stays dry and keeps carriage spacing',async()=>{
+  const {railDir,railLat,railBehind,railPoint,railHeight,TRESTLE,onTrestle}=await import('../../src/world/railway.js')
+  const {waterAt,seaDepth}=await import('../../src/world.js')
+  const ease=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u)}
+  assert.equal(TRESTLE.runs.length,1)
+  for(let i=0;i<6000;i++){
+    const lon=i*Math.PI/3000
+    const before=-.62+.10*(ease(1.34,1.48,lon)-ease(1.70,1.98,lon))
+    assert.ok(railLat(lon)>before)
+    const gap=railDir(lon).angleTo(railDir(railBehind(lon,.44)))*R
+    assert.ok(gap>.42&&gap<.4401)
+    if(onTrestle(lon)){
+      const clearance=railHeight(lon)-height(railDir(lon))
+      const [start,end]=TRESTLE.runs[0]
+      assert.ok(clearance>(lon>start&&lon<end ? .12 : -.02))
+    }else for(const offset of [-.2,0,.2]){
+      const n=railPoint(lon,offset)
+      assert.ok(!waterAt(n)&&!seaDepth(n))
+    }
+  }
+})
+test('both platforms stay level and clear of the loop path and river',async()=>{
+  const {railLat,onTrestle}=await import('../../src/world/railway.js')
+  const {TRAIN_STOP_LONS}=await import('../../src/world/regions.js')
+  const {distToCurve,pathDir,waterAt,onBridge}=await import('../../src/world.js')
+  const {riverNear}=await import('../../src/world/river.js')
+  for(const lon of Object.values(TRAIN_STOP_LONS)){
+    const center=dir(railLat(lon)+.3/R,lon),river=riverNear(center)
+    assert.ok(distToCurve(center,pathDir,1200)*R>.4)
+    assert.ok(river.d-river.half>.5)
+    for(const x of [-.65,0,.65]){
+      const l=lon+x/(R*Math.cos(railLat(lon)))
+      assert.equal(railLat(l),railLat(lon))
+      assert.ok(!onTrestle(l))
+      for(const z of [0,.13,.30,.47]){
+        const n=dir(railLat(l)+z/R,l)
+        assert.ok(!waterAt(n)&&!onBridge(n))
+      }
+    }
+  }
+})
+test('new work yards are dry and clear of the railway, the cottages and trees',async()=>{
+  const {railOff}=await import('../../src/world/railway.js')
+  for(const yard of coastGarden.filter(o=>o.id.startsWith('harbour-'))){
+    const side=yard.n.clone().cross(yard.fwd)
+    for(const x of [-yard.hw,0,yard.hw])for(const z of [-yard.hd,0,yard.hd]){
+      const n=yard.n.clone().multiplyScalar(R).addScaledVector(side,x).addScaledVector(yard.fwd,z).normalize()
+      assert.ok(railOff(n)*R<-.31&&height(n)>SEA_W, yard.id)
+      for(const b of BLOCKERS)if(b.id!==yard.id)assert.ok(depth(b,n,.035)<=0,b.id+' overlaps '+yard.id)
+    }
+  }
+})
