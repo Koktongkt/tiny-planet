@@ -9,6 +9,8 @@ test('rain stays simple and the garden requests its scene before the first world
   await page.route(/\/(?:assets\/index-[\w-]+\.js|src\/main\.jsx)$/, r => r.fulfill({ contentType: 'text/javascript', body: '' }))
   await page.route('**/garden.html*', r => r.fulfill({ contentType: 'text/html', body: '<main></main>' }))
   await page.goto('?nosave&phase=' + phase)
+  await expect(page.locator('#garden')).toHaveCSS('background-color', 'rgb(0, 0, 0)')
+  await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute('content', 'black')
   const rain = page.locator('#title-rain canvas')
   await expect(rain).toHaveCount(1)
   for (const [width, height] of [[390, 844], [1200, 720]]) {
@@ -55,6 +57,8 @@ for (const renderer of ['worker', 'local']) {
     expect(await page.evaluate(() => window.liveAtGameStart)).toBe(true)
     await expect(page.locator('#garden')).toHaveCSS('transition-duration', '0s')
     expect(await page.locator('#ld').evaluate(el => getComputedStyle(el,'::before').content)).toBe('none')
+    await expect(page.locator('#garden')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(page.frameLocator('#garden').locator('html')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     const canvas = page.frameLocator('#garden').locator('canvas[data-renderer]')
     await expect(canvas).toHaveAttribute('data-renderer', renderer)
     await expect(page.locator('#go')).toBeDisabled()
