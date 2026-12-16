@@ -1,3 +1,4 @@
+import {verge} from './coastWalk.js'
 import React,{useRef,useMemo} from 'react'
 import * as THREE from 'three'
 import {useFrame} from '@react-three/fiber'
@@ -16,6 +17,9 @@ function grounds(){
    const side=n.clone().cross(fwd).normalize()
    const m=new THREE.Matrix4().makeBasis(side,n,fwd).scale(new THREE.Vector3(s,s,s)).setPosition(n.clone().multiplyScalar(R+h))
    k.use(id,m,{shadow:false,lo:true,...opts})
+  }
+  for(const item of verge){
+   put(item,height(item.n)-.009,{flowers:item.flowers,pal:{f1:'#e9d795',f2:'#fff4de',f3:'#d8d9ab'}})
   }
   for(const item of coastGarden){
    const pal=item.id==='flowerBush'?{f1:'#9ebcff',f2:'#ccaee1',f3:'#fff4de'}:{}

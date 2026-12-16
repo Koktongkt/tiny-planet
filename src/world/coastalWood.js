@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {R} from '../world.js'
 import {compose} from '../props/kit.js'
-import {east,west,crossing,half,deckProfile,coastPosts,apron,apronHeight} from './harbourPlan.js'
+import {east,west,crossing,firstBoard,lastBoard,shoulders,half,deckProfile,coastPosts,apron,apronHeight} from './harbourPlan.js'
 const worn=['#c39560','#ba8955','#be915f','#cb9b64','#c19461']
 const oak='#ad6d39',dark='#8f5736',rope='#dfbb7e'
 const plank=['#cc8a45','#bf803f','#c58a50','#d69851','#c68a4b']
@@ -38,6 +38,14 @@ function board(k,a,b,c,d,i,palette=plank){
  g.computeVertexNormals();k.add(g,[0,0,0],palette[i%palette.length])
 }
 function landing(k){
+ for(const {dock,left,right,run} of shoulders){
+   const p=(x,t)=>point(dock.at(dock.start-t*run,x),dock.level)
+   for(let i=0;i<2;i++){
+     const a=i*.5+.008,b=a+.484
+     board(k,p(left,b),p(right,b),p(left,a),p(right,a),i+1,worn)
+     for(const x of [left+.056,right-.056])k.ball(.007,p(x,a+.24).toArray(),dark,{lo:[6,4],out:false})
+   }
+ }
  const {left,right,run}=apron
  const pt=(x,t)=>point(east.at(east.start-t*run,x),apronHeight(x,t))
  for(let j=0;j<5;j++){
@@ -56,7 +64,9 @@ function boarding(k,pt){
    for(const z of [.202,.418])k.ball(.007,pt(z,x,y+.016).toArray(),dark,{lo:[6,4],out:false})
  }
 }
-export function coastalWood(){return compose(k=>{
+export function coastalWood(dusk={value:0}){
+ const lights=[]
+ const deck=compose(k=>{
  landing(k)
  for(const dock of [west,east]){
  const {len,minX:x0,maxX:x1,at,level}=dock
@@ -103,21 +113,69 @@ export function coastalWood(){return compose(k=>{
  for(const z of [dock.start,dock.finish])beam(k,pt(z,x0,-.065),pt(z,x1,-.065),.044,.083,dark)
  }
  for(const p of coastPosts)post(k,p.n,p.n.dot(east.n)>.99?east.level:west.level,p.lamp)
- const pt=(i,x,y=0)=>{const {n,side,level}=crossing[i];return point(n,level+y).addScaledVector(side,x).setLength(R+level+y)}
- for(let i=0;i<crossing.length-1;i++){
- const p=(x,t)=>pt(i,x).lerp(pt(i+1,x),t)
- board(k,p(-half,.013),p(half,.013),p(-half,.987),p(half,.987),i)
- for(const s of [-1,1]){
- const x=s*(half-.019)
- beam(k,pt(i,x,-.077),pt(i+1,x,-.077),.051,.074,dark)
- if(i>=4&&i<37)beam(k,pt(i,x,.164),pt(i+1,x,.164),.035,.034,oak)
+ // End the deck at a straight butt joint on each quay. The outer two
+ // courses splay to meet the extra planks beside the grass entrance.
+ const pt=(i,x,y=0)=>{
+   if(i===firstBoard)return point(west.at(-.544-1.19*x,west.maxX),west.level+y)
+   if(i===lastBoard)return point(east.at(-1.116-1.19*x,east.minX),east.level+y)
+   const {n,side,level}=crossing[i]
+   const width=1+Math.max(0,3-Math.min(i-firstBoard,lastBoard-i))*.058
+   return point(n,level+y).addScaledVector(side,x*width).setLength(R+level+y)
  }
+ for(let i=firstBoard;i<lastBoard;i++){
+   const p=(x,t)=>pt(i,x).lerp(pt(i+1,x),t)
+   board(k,p(-half,.013),p(half,.013),p(-half,.987),p(half,.987),i,worn)
+   const grain=.25+.45*(.5+.5*Math.sin(i*3.18))
+   beam(k,p(-.126,grain).addScaledVector(crossing[i].n,.003),p(.064,grain+.045).addScaledVector(crossing[i].n,.003),.004,.001,'#b07d4b')
+   for(const s of [-1,1]){
+     const x=s*(half-.019)
+     beam(k,pt(i,x,-.077),pt(i+1,x,-.077),.051,.074,dark)
+     beam(k,pt(i,x,.164),pt(i+1,x,.164),.035,.034,oak)
+     k.ball(.006,p(s*.169,.5).addScaledVector(crossing[i].n,.003).toArray(),dark,{lo:[6,4],out:false})
+   }
  }
- for(const i of [4,8,12,16,20,24,28,32,37])for(const s of [-1,1]){
- const x=s*(half-.019)
- const v=pt(i,x,.018)
- k.add(new T.CylinderGeometry(.024,.03,.394,8),v.toArray(),dark,{rot:new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(up,v.clone().normalize())).toArray().slice(0,3)})
- k.ball(.031,pt(i,x,.215).toArray(),rope,{lo:true})
- if(i%8===0||i===4||i===37)beam(k,pt(i,x,-.068),pt(i,x+.008,-.38),.066,.066,dark)
+ for(const i of [firstBoard,8,12,16,20,24,28,32,lastBoard])for(const s of [-1,1]){
+   const x=s*(half-.019),v=pt(i,x)
+   const end=i===firstBoard||i===lastBoard
+   const support=end||i%8===0
+   const frame=new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(up,v.clone().normalize())).setPosition(v)
+   k.within(frame,()=>{
+     const r=end?.042:.026
+     const pole=(rad,y,h,c)=>k.add(new T.CylinderGeometry(rad,rad*1.04,h,10),[0,y,0],c)
+     pole(r,support?-.114:.02,support?.645:.376,oak)
+     pole(r*.86,.211,.009,rope)
+     if(end){
+       if(s===1){
+         // A hooded marker on the inland post leaves the ocean sightline clear.
+         const bronze='#465356'
+         pole(.052,.225,.023,bronze)
+         k.add(new T.CylinderGeometry(.041,.041,.079,10),[0,.274,0],'#f9d48a',{out:false})
+         for(const dx of [-.03,.03])for(const dz of [-.03,.03])
+           k.add(new T.BoxGeometry(.007,.081,.007),[dx,.274,dz],bronze,{out:false})
+         k.add(new T.CylinderGeometry(.024,.063,.033,10),[0,.329,0],bronze)
+         pole(.016,.35,.016,'#bd914d')
+         lights.push(v.clone().setLength(v.length()+.274))
+       }
+       pole(.045,.035,.019,'#536062')
+       for(let j=0;j<3;j++)k.add(new T.TorusGeometry(.043,.007,5,12),[0,.069+j*.016,0],rope,{rot:[Math.PI/2,0,0],out:false})
+     }
+   })
  }
-})}
+ })
+ // Shade only the merged timber batch. No dynamic scene lights or extra passes.
+ const body=deck.children[0], shade=body.material.clone()
+ shade.onBeforeCompile=shader=>{
+   shader.uniforms.uPierDusk=dusk
+   shader.uniforms.uPierLights={value:lights}
+   shader.vertexShader='varying vec3 vPier;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPier=position;')
+   shader.fragmentShader='uniform float uPierDusk; uniform vec3 uPierLights[2]; varying vec3 vPier;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+     #include <emissivemap_fragment>
+     float d=min(distance(vPier,uPierLights[0]),distance(vPier,uPierLights[1]));
+     float lens=1.-smoothstep(.045,.061,d);
+     float pool=1.-smoothstep(.12,.61,d);
+     totalEmissiveRadiance+=uPierDusk*(lens*vec3(1.15,.65,.19)+pool*pool*vec3(.36,.15,.035));
+   `)
+ }
+ body.material=shade
+ return deck
+}

@@ -22,15 +22,22 @@ export const stalls=[inland(-.545,.84,.53,.38),inland(.68,.84,.44,.3)]
 export const beacon=site(-.833,1.227,.71,.34,.34)
 export const boats=[-.225,.90].map((z,i)=>({n:east.at(z,-.888),fwd:east.fwd.clone().multiplyScalar(i?-1:1)}))
 export const markers=[[2.62,-3.53],[2.31,-1.34]].map(([z,x])=>({n:east.at(z,x),fwd:east.fwd}))
+for(const at of [...boats,...markers]){
+ at.fwd=at.fwd.clone().projectOnPlane(at.n).normalize()
+ at.side=at.n.clone().cross(at.fwd)
+}
 export const half=.235
 // Keep the two landings fixed. A slight inland bow clears the moored skiff.
 const start=west.at(-.60),end=east.at(-1.1)
 const middle=start.clone().lerp(end,.5).normalize()
 const bend=new Vector3(0,1,0).projectOnPlane(middle).setLength(.20/R)
 const curve=new CatmullRomCurve3([start,middle.add(bend).normalize(),end])
+// Flats at the platform edges, then a gradual rise over the open span.
+export const firstBoard=4,lastBoard=37
 export const crossing=curve.getSpacedPoints(42).map((p,i)=>{
  const n=p.normalize(),fwd=curve.getTangentAt(i/42).projectOnPlane(n).normalize(),side=n.clone().cross(fwd)
- return {n,fwd,side,level:.046+.016*i/42+.064*Math.sin(Math.PI*i/42)**2}
+ const t=Math.max(0,Math.min(1,(i-firstBoard)/(lastBoard-firstBoard)))
+ return {n,fwd,side,level:west.level+(east.level-west.level)*t+.064*Math.sin(Math.PI*t)**2}
 })
 const segments=crossing.slice(1).map((b,i)=>{
  const a=crossing[i],delta=b.n.clone().sub(a.n),len2=delta.lengthSq()
@@ -51,6 +58,10 @@ export function deckProfile(d,z){
  return {end,levelAt,sign,edge}
 }
 // Five short boards fan out from the bridge landing onto the dry bank.
+export const shoulders=[
+ {dock:west,left:-.303,right:west.maxX,run:.164},
+ {dock:east,left:east.minX,right:.035,run:.21}
+]
 export const apron={left:.035,right:.93,run:.25}
 export function apronHeight(x,t){
  const foot=height(east.at(east.start-apron.run,x))
@@ -60,6 +71,8 @@ export function deckLevel(n,pad=.045){
  if(!draft||n.dot(center)<.91)return null
  for(const d of [west,east]){
   const r=R/n.dot(d.n),z=n.dot(d.fwd)*r,x=n.dot(d.side)*r
+  const lip=shoulders[d===west?0:1]
+  if(x>=lip.left+pad && x<=lip.right && z>=d.start-lip.run+pad && z<=d.start+pad)return d.level
   if(d===east && x>=apron.left && x<=apron.right && z<d.start+pad && z>=d.start-apron.run)
     return apronHeight(x,Math.max(0,(d.start-z)/apron.run))
   if(z<d.start+pad || z>d.finish-pad || x<d.minX-.13 || x>d.maxX+.13)continue
@@ -124,7 +137,10 @@ export const coastGarden=[
 // Small, irregular groups leave the entrances and the sandy coves unobstructed.
 export const skerries=[
  [-.857,.969,.243],[-.883,1.011,.122],[-.951,1.173,.298],
- [-.967,1.238,.145],[-.925,1.358,.191],[-.967,2.18,.252],[-.951,2.25,.143]
+ [-.967,1.238,.145],[-.925,1.358,.191],[-.967,2.18,.252],[-.951,2.25,.143],
+ [-.605,1.449,.155],[-.59,1.465,.089],
+ [-.561,1.619,.186],[-.566,1.636,.097],
+ [-.592,1.733,.142],[-.614,1.758,.085]
 ].map(([a,b,s],i)=>ornament('granite',a,b,s,i*1.43,1.08))
 export const keeperPath=[
  [[-.748,1.292],[-.763,1.264],[-.786,1.291],[-.836,1.317],[-.881,1.295]],

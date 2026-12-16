@@ -1,22 +1,22 @@
 // Both the polar sea and bay cap evaluate the same planet-space wave field.
+import {waveAxis,swell,wavePeriod} from './harbourSwell.js'
 import {Vector4} from 'three'
 import {beacon,boats,east,west,skerries,markers} from './harbourPlan.js'
 export const sweepRate=.37
+export const waveUniforms=()=>({uSwell:{value:swell},uWaveAxis:{value:waveAxis}})
 export const coastUniforms=()=>({
  uLedges:{value:skerries.map(({n,s})=>new Vector4(n.x*10.4,n.y*10.4,n.z*10.4,1/s))},
- uRain:{value:0},uTower:{value:beacon.n},uForward:{value:beacon.fwd},
+ ...waveUniforms(),uRain:{value:0},uTower:{value:beacon.n},uForward:{value:beacon.fwd},
  uEast:{value:east.n},uWest:{value:west.n},uAxis:{value:east.fwd},
  uFloatA:{value:markers[0].n},uFloatB:{value:markers[1].n},
  uBoatA:{value:boats[0].n},uBoatB:{value:boats[1].n}
 })
-export const seaVars=`
- varying vec3 vLocal,vEye;
- uniform float uRain;
- uniform vec4 uLedges[${skerries.length}];
- uniform vec3 uTower,uForward,uEast,uWest,uAxis,uBoatA,uBoatB,uFloatA,uFloatB;
- vec2 quay(vec3 n,vec3 axis,vec3 p){
-   return vec2(dot(p,cross(n,axis)),dot(p,axis));
- }
+export const waveField=`
+ uniform vec4 uSwell;
+ uniform vec3 uWaveAxis;
+ float crestPhase(vec3 n){return uSwell.x*${2*Math.PI/wavePeriod}-dot(n,uWaveAxis);}
+`
+export const waterNoise=`
  float hashSea(vec2 v){
    vec3 a=fract(v.xyx*vec3(.1031,.1071,.0973));
    a+=dot(a,a.yzx+33.33);
@@ -28,16 +28,27 @@ export const seaVars=`
    return mix(mix(hashSea(i),hashSea(i+vec2(1.,0.)),f.x),
               mix(hashSea(i+vec2(0.,1.)),hashSea(i+1.),f.x),f.y);
  }
- float buoyRing(vec3 anchor,vec3 pos,float pulse,float chop){
+`
+export const seaVars=`
+ ${waveField}
+ varying vec3 vLocal,vEye;
+ uniform float uRain;
+ uniform vec4 uLedges[${skerries.length}];
+ uniform vec3 uTower,uForward,uEast,uWest,uAxis,uBoatA,uBoatB,uFloatA,uFloatB;
+ vec2 quay(vec3 n,vec3 axis,vec3 p){
+   return vec2(dot(p,cross(n,axis)),dot(p,axis));
+ }
+ ${waterNoise}
+ float buoyRing(vec3 anchor,vec3 pos,float chop){
    float radial=length(pos-10.4*anchor)+.011*chop;
-   float cycle=fract(pulse*.39);
+   float cycle=fract(crestPhase(anchor)/6.2831853);
    float band=1.-smoothstep(.003,.019,abs(radial-.077-.18*cycle));
    return band*(1.-cycle)*(.67+.29*chop);
  }
  float wake(vec3 b,vec3 p,float clock){
    vec2 v=quay(b,uAxis,p-b*10.4);
    float r=length(v*vec2(1.35,.73))+.031*noiseSea(11.*v+clock*.43);
-   return smoothstep(.24,.69,noiseSea(v*6.-clock*.39))*(1.-smoothstep(.27,.51,r))*smoothstep(.19,.25,r)*pow(.5+.5*cos(r*64.-clock*2.8),5.);
+   return (.67+.33*cos(clock))*smoothstep(.24,.69,noiseSea(v*6.-uSwell.x*.39))*(1.-smoothstep(.27,.51,r))*smoothstep(.19,.25,r)*pow(.5+.5*cos(r*64.-clock*2.8),5.);
  }`
 export const seaColour=`
  vec3 normal=normalize(vLocal);
@@ -47,7 +58,10 @@ export const seaColour=`
  // Drift two bands of wind ripples over longer swells. Compute a disturbed
  // surface normal so sun flecks and sky reflections follow the viewer.
  vec2 currentUV=vec2(dot(p,vec2(.73,.68)),dot(p,vec2(-.68,.73)));
- float clock=uTime*.46;
+ float clock=uSwell.x*.46;
+ float theta=crestPhase(normal);
+ float intensity=uSwell.w/2.5;
+ float lift=.5+.5*cos(theta);
  float heave=noiseSea(currentUV*vec2(1.4,2.4)+vec2(.16,-.56)*clock);
  vec2 uv=currentUV+vec2(.18,.12)*heave;
  float chop=noiseSea(uv*vec2(4.,12.)+vec2(-.61,-1.55)*clock);
@@ -58,7 +72,7 @@ export const seaColour=`
  float shore=max(.0,vS+.022*ripple);
  vec3 eye=normalize(vEye);
  vec3 tx=normalize(cross(normal,uForward)),tz=cross(tx,normal);
- vec3 surface=normalize(normal+(.067+.047*uRain)*(tx*wave.y+tz*(ripple+.44*(heave-.5))));
+ vec3 surface=normalize(normal-uSwell.y*sin(theta)*(uWaveAxis-normal*dot(normal,uWaveAxis))/10.4+(.031+.044*intensity)*(tx*wave.y+tz*(ripple+.44*(heave-.5))));
  float grazing=pow(1.-clamp(dot(surface,eye),.0,1.),3.);
  vec3 reflected=reflect(-eye,surface);
  vec3 sky=mix(vec3(.24,.51,.66),vec3(.80,.91,.94),smoothstep(.38,.89,heave+.18*chop));
@@ -73,8 +87,8 @@ export const seaColour=`
  float glint=pow(max(.0,spec),45.)*smoothstep(.47,.81,chop+.28*small);
  glint+=smoothstep(.68,.89,.62*riffle+.38*small)*(.35+.65*chop);
  // A broken advancing edge and a thinner retreating wash.
- float swellSet=.5+.5*sin(1.63*uTime+currentUV.x*3.+heave*3.);
- float runup=.025+.091*swellSet+.038*(small-.5);
+ float swellSet=lift;
+ float runup=.016+.106*(1.-swellSet)*intensity+.024*(small-.5);
  float surf=(1.-smoothstep(.0,.045,abs(shore-runup)))*smoothstep(.21,.63,chop)*(.29+.7*swellSet);
  surf+=.35*(1.-smoothstep(.0,.12,shore))*small;
  // The submerged apron darkens the water, then a thin broken crest rolls off it.
@@ -88,8 +102,8 @@ export const seaColour=`
  float rim=sqrt(shelf)+.116*ripple;
  bay*=.68+.32*smoothstep(.78,1.52,rim);
  surf+=(1.-smoothstep(.018,.145,abs(rim-.97-.19*swellSet)))*smoothstep(.23,.67,small)*(.16+.49*swellSet);
- float wakes=wake(uBoatA,loc,uTime)+wake(uBoatB,loc,uTime+.85);
- wakes+=buoyRing(uFloatA,loc,uTime,ripple)+buoyRing(uFloatB,loc,uTime+1.3,ripple);
+ float wakes=wake(uBoatA,loc,crestPhase(uBoatA))+wake(uBoatB,loc,crestPhase(uBoatB));
+ wakes+=buoyRing(uFloatA,loc,ripple)+buoyRing(uFloatB,loc,ripple);
  // Short, broken hull reflections in tangent space, using the existing wave field.
  vec3 offsetEye=eye/max(.48,dot(eye,normal));
  vec2 trawl=quay(uBoatB,uAxis,loc-10.4*uBoatB-.18*offsetEye)+.074*wave;
@@ -106,7 +120,7 @@ export const seaColour=`
  bay=mix(bay,vec3(.15,.21,.20),.43*shadow);
  bay=mix(bay,mix(vec3(.95,.73,.47),vec3(.69,.18,.09),smoothstep(-.3,.3,wave.y)),.27*house);
  bay+=vec3(.035,.065,.075)*ripple;
- bay=mix(bay,vec3(.9,1.,.98),clamp(surf*.72+wakes*.21+glint*(.48-.42*uRain),.0,.84));
+ bay=mix(bay,vec3(.9,1.,.98),clamp(surf*.69*intensity+wakes*.22*intensity+glint*(.48-.42*uRain),.0,.84));
  bay=mix(bay,vec3(.49,.53,.54),uRain*.29);
  c=mix(mix(c,bay,.68),bay,blend);`
 export const seaLight=`

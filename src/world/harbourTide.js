@@ -1,9 +1,10 @@
+import {crestSlot} from './harbourSwell.js'
 import {R} from '../world.js'
 import {SHORE_RUNS,inCove} from './shore.js'
 import {deckLevel,boats,skerries} from './harbourPlan.js'
 
 // Two continuous cycles per saved day. Noon and midnight are high tide.
-export const sprayStrength=phase=>2+Math.cos(phase)**2
+export {sprayStrength} from './harbourSwell.js'
 export const duration=1.56
 export const lanes=6
 
@@ -27,8 +28,6 @@ export function shoreBreaks(){
  // At most one active wash per lane. Neighbouring sites run out of phase.
  return sites.map((site,i)=>{
    const lane=i%lanes,slot=Math.floor(i/lanes)
-   const step=duration+.16+.09*lane
-   return {...site,period:step*Math.ceil((sites.length-lane)/lanes),
-     offset:step*slot+.79*lane}
+   return {...site,...crestSlot(site.n,slot,Math.ceil((sites.length-lane)/lanes))}
  })
 }

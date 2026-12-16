@@ -232,3 +232,30 @@ test('the plank apron slopes continuously from the bridge landing to the net law
     }
   }
 })
+
+const {walks,wearDistance,verge}=await import('../../src/world/coastWalk.js')
+const {railOff}=await import('../../src/world/railway.js')
+for(const [i,row] of walks.entries())test('worn harbour path '+i+' stays walkable',()=>{
+  walk(row,.025)
+  for(const n of row) assert.ok(wearDistance(n)<.001)
+})
+test('railway planting leaves sleepers, water and routes clear',()=>{
+  for(const {n,id,s} of verge){
+    const radius=(id==='sprout'?.04:.15)*s
+    assert.ok(Math.abs(railOff(n))*R>.16+radius)
+    assert.ok(height(n)>SEA_W+.05)
+    assert.ok(wearDistance(n)>.23+radius)
+  }
+})
+test('the stream and inlet share an estuary shader without changing the museum lake',async()=>{
+  const {shoreWater}=await import('../../src/world/waterLook.js')
+  const {ZONES,zv}=await import('../../src/world.js')
+  const water=[{flow:true},{centre:zv(ZONES.harbour)},{centre:zv(ZONES.lake)}].map(shoreWater)
+  assert.equal(water[0].uniforms.uSwell.value,water[1].uniforms.uSwell.value)
+  assert.equal(water[2].uniforms.uSwell,undefined)
+  for(const [i,m] of water.entries()){
+    assert.equal(m.vertexShader.includes('vEstuary=position'),i<2)
+    assert.equal(m.fragmentShader.includes('c=mix(c,currentWater,mixZone)'),i<2)
+    m.dispose()
+  }
+})

@@ -212,7 +212,7 @@ function groundPaint(grassColour) {
     if (gap < 0.3) { if (gap < 0) tmp.copy(bed); else if (gap < 0.07) tmp.lerp(bankSoil.copy(soil).lerp(wetStone, keeperRockiness(v)), 0.85); /* wet stone under Keeper's Peak */ else tmp.lerp(bank, 0.5 * (1 - (gap - 0.07) / 0.23)) }
     { const wd = wornAt(v); if (wd > 0) tmp.lerp(wd > 0.55 ? sand : worn, Math.min(0.75, wd)) }
     { const se = squareEarth(v); if (se > 0) tmp.lerp(sqEarth, 0.88 * se * (0.85 + 0.15 * Math.sin(v.x * 210 + v.z * 170))) } // the market square's tamped earth, under the tiles (world/Square.jsx)
-    zoneColour(v, tmp)
+    zoneColour(v, tmp, h)
   }
 }
 function Ground({ onDown }) { return <group onPointerDown={onDown}>{OLD_WORLD ? <LegacyGround /> : <ShapedGround />}</group> }
@@ -249,7 +249,7 @@ function LegacyGround() {
       const dp = distToCurve(v, pathDir, 300); if (dp < 0.05 * K) tmp.lerp(sand, 0.8 * (1 - dp / (0.05 * K)))
       if (dp < 0.1 * K && dp >= 0.05 * K) tmp.lerp(worn, 0.35 * (1 - (dp - 0.05 * K) / (0.05 * K)) * (0.6 + 0.4 * Math.sin(v.x * 90 + v.z * 70))) // trampled verge
       { const wd = wornAt(v); if (wd > 0) tmp.lerp(wd > 0.55 ? sand : worn, Math.min(0.75, wd)) }
-      zoneColour(v, tmp); cols.push(tmp.r, tmp.g, tmp.b); v.multiplyScalar(R + hh - (gap < 0.04 ? 0.03 + 0.11 * ss(0.04, -0.3, gap) : 0)); p.setXYZ(i, v.x, v.y, v.z); seen.set(key, [tmp.r, tmp.g, tmp.b, v.x, v.y, v.z])
+      zoneColour(v, tmp, hh); cols.push(tmp.r, tmp.g, tmp.b); v.multiplyScalar(R + hh - (gap < 0.04 ? 0.03 + 0.11 * ss(0.04, -0.3, gap) : 0)); p.setXYZ(i, v.x, v.y, v.z); seen.set(key, [tmp.r, tmp.g, tmp.b, v.x, v.y, v.z])
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals(); { const nr = g.attributes.normal, cl = g.attributes.color, nv = new THREE.Vector3(), pv = new THREE.Vector3(), cc = new THREE.Color(); for (let i = 0; i < p.count; i++) { pv.fromBufferAttribute(p, i).normalize(); nv.fromBufferAttribute(nr, i); cc.fromBufferAttribute(cl, i); rockify(pv, nv, cc); cl.setXYZ(i, cc.r, cc.g, cc.b) } } return g
   }, [])
@@ -1425,6 +1425,12 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     cartside:{cam:marketDeck.at(-1.145,2.79),ch:1.175,look:marketDeck.at(-.765,2.326),lh:.185},
     channel:{cam:marketDeck.at(3.408,-2.342),ch:.606,look:marketDeck.at(1.998,-1.37),lh:.516},
     goods:{cam:marketDeck.at(-1.126,1.742),ch:2.46,look:marketDeck.at(-1.18,2.824),lh:.135},
+    keeperWalk:{cam:dir(-.933,1.17),ch:4.76,look:dir(-.739,1.175),lh:.11},
+    quayWalk:{cam:dir(-.795,2.04),ch:5.17,look:dir(-.695,2.044),lh:.15},
+    inlet:{cam:dir(-.81,1.61),ch:3.57,look:dir(-.611,1.60),lh:.155},
+    westJoint:{cam:dir(-.798,1.477),ch:1.62,look:dir(-.666,1.398),lh:.152},
+    eastJoint:{cam:dir(-.837,1.704),ch:1.93,look:dir(-.697,1.823),lh:.18},
+    railShore:{cam:dir(-.729,1.688),ch:1.49,look:dir(-.564,1.642),lh:.054},
     timber:{cam:marketDeck.at(1.756,-1.67),ch:1.915,look:marketDeck.at(.477,.068),lh:.16},
     approach:{cam:marketDeck.at(-2.117,-.921),ch:1.69,look:marketDeck.at(-1.193,.41),lh:.135},
     braces:{cam:marketDeck.at(.446,-1.35),ch:.491,look:marketDeck.at(.36,-.52),lh:.23},

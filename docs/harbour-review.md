@@ -14,7 +14,7 @@ The two landing edges taper to ground height. Leave the plank ends bare. Keep th
 
 ## Shoreline and market revision
 
-The review disables the old sea foam beads across the full coast and removes garden fences and stepping stones from both lawns. The paths in the layout still serve as clearance probes. [GraniteCoast](../src/world/GraniteCoast.jsx) draws small groups of pale granite below the lawn. The approved B and C sprays blend continuously on exposed granite and along the traced sea edge. [Tide timing](../src/world/harbourTide.js) follows the saved day phase with two cycles per day. Dawn and dusk give low spray, noon and midnight give high spray. The water surface height and collision boundaries stay fixed. Six staggered groups keep the wash intermittent. Skip sandy entries and the boat channel. The water shader adds a darkened submerged edge and broken wash. Use the `tidal` camera to review the waterline, or `catch` to check the outer fish counter. This branch keeps the proposed granite, spray, counter and fish crates behind the review switch.
+The review disables the old sea foam beads across the full coast and removes garden fences and stepping stones from both lawns. The paths in the layout still serve as clearance probes. [GraniteCoast](../src/world/GraniteCoast.jsx) draws small groups of pale granite below the lawn. The approved B and C sprays blend continuously on exposed granite and along the traced sea edge. [Tide timing](../src/world/harbourTide.js) follows the saved day phase with two cycles per day. Dawn and dusk give low spray, noon and midnight give high spray. A small visual swell moves the rendered surface while navigation and collision boundaries stay fixed. Six staggered groups keep the wash intermittent. Skip sandy entries and the boat channel. The water shader adds a darkened submerged edge and broken wash. Use the `tidal` camera to review the waterline, or `catch` to check the outer fish counter. This branch keeps the proposed granite, spray, counter and fish crates behind the review switch.
 
 ## Phase 5 architecture draft
 
@@ -51,9 +51,31 @@ Open `?coast=D&enter&nosave&t=day&view=zone&z=fleet` for the completed harbour l
 
 ### Platform and water
 
-The market and keeper platforms share a weathered timber palette. Each plank has fasteners and short streaks of grain. The visible piles carry metal collars, bound rope and crossed timber supports. Two lower boarding treads occupy the opening between moorings. They are scenery and do not allow water entry or sailing. The five-board slope at the bridge landing uses the same surface function for rendering and walking. Inspect with `z=approach`, `z=timber` and `z=braces`.
+The market and keeper platforms share a weathered timber palette. Each plank has fasteners and short streaks of grain. The visible piles carry metal collars, bound rope and crossed timber supports. Two lower boarding treads occupy the opening between moorings. They are scenery and do not allow water entry or sailing. The transition at each bridge landing uses the same surface function for rendering and walking. Inspect with `z=approach`, `z=timber` and `z=braces`.
 
 The wheelhouse panes use one mesh and the dusk factor shared with the market. A vertex shader moves the pennants below the cord. Both channel markers share their positions with the sea shader, which approximates expanding ripples, hull colours and the cabin reflection without a second scene pass. The handcart and traps stay in the freight area. The baskets leave a walkable strip round the outer corner.
+
+## Phase 8 review · railway and coastal connectivity
+
+Open `?coast=D&enter&nosave&t=day&view=zone&z=inlet` for the two crossings. Use `westJoint` and `eastJoint` to inspect the landings. The shallow footbridge meets the widened deck shoulders at boards 4 and 37. The approach stays level, with the same worn planks, fasteners and rope-bound piles on each side. Keep the path between the rails free of props.
+
+Use `railShore` to inspect the bank below the railway. The seabed tint stops at the water, grass fades into a narrow sandy lip and three pairs of pale granite rocks sit offshore. The existing rail alignment stays in place.
+
+[Harbour swell](../src/world/harbourSwell.js) advances one wave clock per frame. The sea, bay, two boats and buoys sample a travelling crest at their own positions. Hulls roll less than the markers. At selected crests the wash reaches its impact frame at age 0.53, with softer spray on the sheltered inlet rocks. Check `fleet` and `tidal` at dawn and noon under clear skies and rain. Weather and tide affect speed, amplitude and spray without restarting the waves.
+
+### 8A and 8E · review build
+
+The two rail ribbons face upward along the D loop. The train still follows the same profile, gauge, stops and timing. Across the river, the planks and handrails follow short chords between sampled track positions. Continuous timber beams and three bays of side bracing sit between stepped stone abutments. Inspect with `z=inlet&trainAt=1.58` and `z=railShore`.
+
+One shielded cap light sits on each inland footbridge end post. Both use the market dusk value and shade only the merged timber mesh. The sea-facing rail remains low and clear. Compare `z=westJoint` and `z=eastJoint` with `t=day` and `t=night`. No path or collision change.
+
+### 8B through 8D · review build
+
+At the river mouth, [the water shader](../src/world/waterLook.js) blends the river ribbon and harbour cap through the same patch of green and turquoise water. Their ripples share planet coordinates and the swell clock. The downstream current spreads into the bay, slows near the banks and meets the incoming swell. Irregular glints fade beneath the trestle. The river mesh follows the bay displacement only at the mouth. Inspect the join at `z=inlet` and `z=railShore`. The museum lake keeps its own shader.
+
+[Coastal walks](../src/world/coastWalk.js) supplies the curves for ground colour and route tests. Follow the worn ground from the west platform to the cottages, lighthouse and overlook. The market has separate short approaches from the planks to the storehouse and net yard. These paths add no collision surfaces or new villager schedules.
+
+Low flowering shrubs and sprouts use the existing garden batch on both railway approaches. Keep the river view, track and access to the drying yard clear. Use `z=keeperWalk`, `z=quayWalk` and `z=coastwide` to review the two sides.
 
 ### Release scope
 

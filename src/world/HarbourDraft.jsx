@@ -4,7 +4,7 @@ import {useFrame} from '@react-three/fiber'
 import {R,wind,SEA_W} from '../world.js'
 import {Frame} from '../zones.jsx'
 import {coastalWood} from './coastalWood.js'
-import {rot} from '../time/clock.js'
+import {followWave} from './harbourSwell.js'
 import {fishingBoat,ties,channelMarker,cabinPanes} from './fishingFleet.js'
 import {hangingSign,pennants} from './wharfGoods.js'
 import {WATER_DROP} from './shoreSetting.js'
@@ -37,11 +37,7 @@ function marketAsset(id,scale){
 const water=R+SEA_W-WATER_DROP
 function Marker({at,index}){
  const model=useMemo(()=>channelMarker(index?'#288682':'#d6533f'),[index])
- useFrame(()=>{
-   const t=wind.time.value*1.72+index*2.4
-   model.position.y=.012*Math.sin(t)+.006*Math.cos(2*rot.a)
-   model.rotation.z=.12*Math.cos(t*.83)
- })
+ useFrame(()=>followWave(model,at.n,at.fwd,at.side,1.85))
  return <Frame {...at} rad={water}><primitive object={model}/></Frame>
 }
 function Bunting(){
@@ -78,10 +74,7 @@ function Moored({at,i}){
  const update=useMemo(()=>ties(at,(i?[3,1]:[0,1]).map(j=>coastPosts[j].n),water,R+east.level+.09,i===1),[at,i])
  const hull=useMemo(()=>fishingBoat(i===1),[i]),g=useRef()
  useFrame(()=>{
-     const t=wind.time.value*(i?1.28:1.59)+i*2.3
-     g.current.position.y=.007*Math.sin(t)+.005*Math.cos(2*rot.a)
-     g.current.rotation.z=.029*Math.cos(.83*t)
-     g.current.rotation.x=.019*Math.sin(.74*t+.8)
+     followWave(g.current,at.n,at.fwd,at.side,i?.61:.83)
      update(lines.current,g.current)
  })
  return <Frame {...at} rad={water}>
@@ -97,7 +90,7 @@ export default function HarbourDraft(){
  ],[])
  useFrame(()=>{underAwning.value=MathUtils.smoothstep(T.night+.8*T.dusk,.2,.93)})
  const sign=useMemo(()=>compose(hangingSign),[])
- const decks=useMemo(coastalWood,[])
+ const decks=useMemo(()=>coastalWood(underAwning),[])
  return <>
  {[...cottages,...stalls,beacon].map((p,i)=><Frame key={i} {...p} rad={i===3||i===4?R+east.level:undefined}><primitive object={assets[i]} scale={i===5?.91:assets[i].scale}/></Frame>)}
  <primitive object={decks}/>

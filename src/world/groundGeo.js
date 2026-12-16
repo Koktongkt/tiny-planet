@@ -1,3 +1,4 @@
+import {wearDistance} from './coastWalk.js'
 import {option as coastReview} from './coastReview.js'
 // The planet's ground mesh (look A, "clay diorama"): one welded icosphere so light rolls smoothly over the hills, painted
 // in her yard's warm greens; rock (the cliff faces) keeps flat facets. Pure: App.jsx passes the colour rules it owns.
@@ -20,6 +21,7 @@ export function grassColour(v, out, h = visualGround(v)) {
   return out.copy(SHADE).lerp(GRASS, ss(-0.12, 0.25, h + 0.14 * p)).lerp(SUN, ss(0.3, 1.1, h + 0.18 * p))
 }
 
+const TRAIL = new THREE.Color('#dfc58f')
 const SOIL = new THREE.Color('#d08f55'), SOIL_LO = new THREE.Color('#a8673a'), SAND = new THREE.Color('#e9d9b0')
 // under Keeper's Peak the river cuts through rock, so its bank wall is wet stone rather than orange soil
 const STONE = new THREE.Color('#77736a'), STONE_LO = new THREE.Color('#4e4b46'), _stone = new THREE.Color()
@@ -49,7 +51,8 @@ function refine([g, sd]) {
     let m = -1
     a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, j)
     const onFarm = !OLD_WORLD && a.dot(terraceCentre) > terraceLimit
-    if ((onFarm || Math.min(Math.abs(SD[i]), Math.abs(SD[j])) < 0.9) && a.distanceToSquared(b) > minEdgeSquared) { const c = a.add(b).normalize(), d = shoreDist(c); if (onFarm || Math.abs(d) < 0.6) { m = P.length / 3; P.push(c.x, c.y, c.z); SD.push(d) } }
+    const trail = coastReview === 'D' && wearDistance(a) < .56
+    if ((trail || onFarm || Math.min(Math.abs(SD[i]), Math.abs(SD[j])) < 0.9) && a.distanceToSquared(b) > minEdgeSquared) { const c = a.add(b).normalize(), d = shoreDist(c); if (trail || onFarm || Math.abs(d) < 0.6) { m = P.length / 3; P.push(c.x, c.y, c.z); SD.push(d) } }
     mids.set(key, m); return m
   }
   const out = []
@@ -81,13 +84,23 @@ export function buildGround({ fine = false, paint, isRock, rockPaint } = {}) {
   for (let i = 0; i < p.count; i++) {
     n.fromBufferAttribute(p, i).normalize(); const vg = visualGround(n); paint(n, c, vg)
     const w = sd[i], cove = w < 0.7 && inCove(n), off = bankOffset(w, cove)
-    if (bankIsSoil(w, cove)) { const t = ss(-0.03, 0.03, w), k = keeperRockiness(n); c.copy(SOIL_LO).lerp(SOIL, t); if (k > 0) c.lerp(_stone.copy(STONE_LO).lerp(STONE, t), k) }
+    // Blend the exposed inlet bank over multiple vertices to avoid a sawtooth soil line.
+    if (coastReview === 'D' && !cove && n.y > -.68 && n.y < -.45 && n.x > .68 && Math.abs(n.z) < .26 && Math.abs(w) < .17) {
+      c.lerp(SAND, .64 * ss(.125, -.012, w)).lerp(SOIL, .42 * ss(.065, -.02, w))
+    } else if (bankIsSoil(w, cove)) { const t = ss(-0.03, 0.03, w), k = keeperRockiness(n); c.copy(SOIL_LO).lerp(SOIL, t); if (k > 0) c.lerp(_stone.copy(STONE_LO).lerp(STONE, t), k) }
     else if (!cove && w > 0.03 && w < 0.1) c.lerp(SUN, 0.25 * (1 - Math.abs(w - 0.06) / 0.04)) // the lip catches the light
     else if (cove && w < 0.25 && w > -0.3) c.lerp(SAND, ss(0.25, 0.05, w) * 0.9)
     if(coastReview==='D' && n.y<-.69 && n.x>.47 && Math.abs(w)<.29){
       const lon=Math.atan2(n.x,n.z)
       const beach=Math.max(ss(.113,.043,Math.abs(lon-1.027)),ss(.078,.028,Math.abs(lon-2.156)))
       c.lerp(SAND,beach*ss(.28,.035,w)*.87)
+    }
+    if (coastReview === 'D' && w > .04) {
+      const d = wearDistance(n)
+      if (d < .26) {
+        const grain = Math.sin(n.x*185+n.z*88)*Math.sin(n.y*196-n.z*94)
+        c.lerp(TRAIL, (.75+.065*grain)*ss(.229+.017*grain,.06,d)*ss(.04,.19,w))
+      }
     }
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b
     n.multiplyScalar(R + vg + off); p.setXYZ(i, n.x, n.y, n.z)

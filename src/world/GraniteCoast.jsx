@@ -2,9 +2,12 @@ import React,{useMemo,useRef} from 'react'
 import * as T from 'three'
 import {useFrame} from '@react-three/fiber'
 import {compose} from '../props/kit.js'
-import {R,SEA_W,wind} from '../world.js'
+import {R,SEA_W} from '../world.js'
 import {rot} from '../time/clock.js'
-import {sprayStrength,shoreBreaks,lanes,duration} from './harbourTide.js'
+import {T as light} from '../common.jsx'
+import {dailySkyKind} from '../talk/state.js'
+import {advanceSea,swell,crestSlot,washAge,waveHeight} from './harbourSwell.js'
+import {shoreBreaks,lanes,duration} from './harbourTide.js'
 import {skerries} from './harbourPlan.js'
 import {WATER_DROP} from './shoreSetting.js'
 
@@ -54,8 +57,9 @@ function granite(){
 function breaker(tmp,mesh,count,{n,side,south,origin,s},phase,strength){
  // A shallow ribbon contracts against the rock, then splits into foam and drains.
 
+ const surface=waveHeight(n,swell)
  const place=(x,y,z,w,h,d,tilt=0)=>{
-   tmp.position.copy(origin).addScaledVector(side,x).addScaledVector(n,y).addScaledVector(south,z)
+   tmp.position.copy(origin).addScaledVector(side,x).addScaledVector(n,y+surface).addScaledVector(south,z)
    tmp.scale.set(w,h,d)
    tmp.rotateZ(tilt)
    tmp.updateMatrix()
@@ -84,13 +88,13 @@ function breaker(tmp,mesh,count,{n,side,south,origin,s},phase,strength){
  return count
 }
 
-const ledges=[0,2,4,5]
+const ledges=[0,2,4,5,7,9,11]
 const capacity=(ledges.length+lanes)*(55+36)
 function buildBursts(){
  const rocks=ledges.map((index,i)=>{
    const {n,s}=skerries[index]
    const south=new T.Vector3(0,-1,0).projectOnPlane(n).normalize()
-   return {n,s,south,offset:i*1.87+.23,period:6.1+i*.71}
+   return {n,s,south,...crestSlot(n,i%2,2),shelter:index>=7?.66:1}
  })
  return [...rocks,...shoreBreaks()].map(site=>{
    const {n,s,south}=site,side=n.clone().cross(south)
@@ -105,12 +109,12 @@ function Spray(){
  const tmp=useMemo(()=>new T.Object3D(),[])
  useFrame(()=>{
   let count=0
-  const strength=sprayStrength(rot.a)
+  const strength=swell.w
   for(const burst of bursts){
-   const phase=(wind.time.value+burst.offset)%burst.period
+   const phase=washAge(swell.x,burst)
    if(phase>=duration)continue
    tmp.quaternion.copy(burst.orientation)
-   count=breaker(tmp,ref.current,count,burst,phase,strength)
+   count=breaker(tmp,ref.current,count,burst,phase,strength*(burst.shelter??1))
   }
   ref.current.count=count
   ref.current.instanceMatrix.needsUpdate=count>0
@@ -120,6 +124,12 @@ function Spray(){
  </instancedMesh>
 }
 export function GraniteCoast(){
+ // Tick before both water caps, hulls and spray. React mounts this layer once.
+ useFrame((_,dt)=>{
+   const day=Math.max(0,Math.floor((rot.a+Math.PI/2)/(2*Math.PI)))
+   const kind=light.kind==='storm'?'storm':dailySkyKind(day)
+   advanceSea(swell,Math.min(dt,.05),rot.a,kind,light.rain)
+ },-1)
  const outcrops=useMemo(granite,[])
  return <><primitive object={outcrops}/><Spray/></>
 }

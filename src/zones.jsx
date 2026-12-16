@@ -58,12 +58,15 @@ const cForestA = C('#5f9c4a') // look A: the forest floor, warmer
 const cRock = C('#a8a294'), cPaddy = C('#a6dcc0'), cRiser = C('#8fb86a'), cForest = C('#4f8f52'), cMeadow = C('#c4e08a'), cSand = C('#e6d4a6'), cRuin = C('#9fb08a'), cBed = C('#7fb8b0')
 // the ground under the meadow's tall grass (world/meadowLayout.js FIELD_R 0.45): its sage-gold, so the gaps read as field
 const cMeadowField = C('#a3c264')
-export function zoneColour(n, col) {
+export function zoneColour(n, col, groundHeight) {
   let a = angTo(n, 'forest'); if (a < ZONES.forest.r + 0.05) col.lerp(OLD_WORLD ? cForest : cForestA, 0.55 * Math.min(1, (ZONES.forest.r + 0.05 - a) / 0.08))
   a = angTo(n, 'meadow'); if (a < ZONES.meadow.r) col.lerp(cMeadow, 0.35 * (1 - a / ZONES.meadow.r))
   if (!OLD_WORLD) { a = angTo(n, 'meadow'); if (a < FIELD_R) col.lerp(cMeadowField, 0.75 * Math.min(1, (FIELD_R - a) / 0.08)) }
   // look A: grass runs right up to the carved banks, so the sandy ring round the lake and bay is legacy-only
-  for (const k of ['lake', 'harbour']) { a = angTo(n, k); const r = ZONES[k].r; if (a < r * 1.3) { if (a < r * 1.02) col.lerp(cBed, 0.8); else if (OLD_WORLD) col.lerp(cSand, Math.min(1, (r * 1.3 - a) / (r * 0.2)) * 0.85) } }
+  for (const k of ['lake', 'harbour']) {
+    // The angular water cap extends past the carved edge. Do not tint dry grass.
+    if (coastD && k === 'harbour' && groundHeight >= HARB_W) continue
+    a = angTo(n, k); const r = ZONES[k].r; if (a < r * 1.3) { if (a < r * 1.02) col.lerp(cBed, 0.8); else if (OLD_WORLD) col.lerp(cSand, Math.min(1, (r * 1.3 - a) / (r * 0.2)) * 0.85) } }
   a = angTo(n, 'terraces'); if (OLD_WORLD && a < ZONES.terraces.r) { const f = (1.05 * Math.max(0, 1 - a / ZONES.terraces.r)) / 0.15; col.copy((f - Math.floor(f)) > 0.8 ? cRiser : cPaddy).lerp(CC('#c8e8a0'), 0.25 * Math.sin(n.x * 90) ** 2) }
   a = angTo(n, 'ruins'); if (a < ZONES.ruins.r) col.lerp(cRuin, 0.4)
   if (Math.abs(railOff(n)) < 0.16 / R && !onTrestle(Math.atan2(n.x, n.z))) col.lerp(CC('#b9a58a'), 0.8) // the ballast (none under the trestle)
@@ -261,7 +264,7 @@ const _tn = new THREE.Vector3(), _ts = new THREE.Vector3(), _tu = new THREE.Vect
 const ringPos = (lon, lift = TRAIN_LIFT) => railDir(lon).multiplyScalar(R + railHeight(lon) + lift)
 const _rt = (lon) => { const t = railTangent(lon); return new THREE.Vector3(t.x, t.y, t.z) }
 function Train() {
-  const rails = useMemo(() => { const mk = (off) => { const pos = [], idx = []; const N = 900; for (let i = 0; i <= N; i++) { const lon = (i / N) * Math.PI * 2; for (const s of [-1, 1]) { const n = railPoint(lon, off + s * 0.008); pos.push(...n.multiplyScalar(R + railHeight(lon) + 0.05).toArray()) } if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2) } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g }; return [mk(-0.07), mk(0.07)] }, [])
+  const rails = useMemo(() => { const mk = (off) => { const pos = [], idx = []; const N = 900; for (let i = 0; i <= N; i++) { const lon = (i / N) * Math.PI * 2; for (const s of [-1, 1]) { const n = railPoint(lon, off + s * (coastD ? -0.011 : 0.008)); pos.push(...n.multiplyScalar(R + railHeight(lon) + 0.05).toArray()) } if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2) } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g }; return [mk(-0.07), mk(0.07)] }, [])
   const sleepers = useMemo(() => { const a = [], L = OLD_WORLD ? 2 * Math.PI * R * Math.cos(TRAIN_LAT) : RAIL_LEN, N = Math.floor(L / 0.13); for (let i = 0; i < N; i++) {
     const lon = OLD_WORLD ? (i / N) * Math.PI * 2 : lonAtArc(i / N * L), n = railDir(lon), pos = OLD_WORLD ? place(n, 0.025, 0).pos : n.clone().multiplyScalar(R + railHeight(lon) + 0.025)
     const f = OLD_WORLD ? toward(n, new THREE.Vector3(Math.cos(lon), 0, -Math.sin(lon))) : _rt(lon); a.push({ pos, q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(n, f), n, f)), s: 1 }) } return a }, [])
@@ -301,14 +304,30 @@ function Train() {
 // meshes (planks, timber), each with an ink hull.
 function Trestle() {
   const geos = useMemo(() => {
-    const T = TRESTLE, planks = [], timber = [], m = new THREE.Matrix4(), _x = new THREE.Vector3(), _z = new THREE.Vector3(), _p = new THREE.Vector3()
+    const T = TRESTLE, planks = [], timber = [], stone = [], m = new THREE.Matrix4(), _x = new THREE.Vector3(), _z = new THREE.Vector3(), _p = new THREE.Vector3()
     // a box w x h x d placed in the track frame at lon: x across (off), y up (y above R), z along the track
     const put = (out, w, h, d, lon, off, y, rotZ = 0, len) => { const n = railPoint(lon, off), f = _rt(lon); _x.crossVectors(n, f).normalize(); _z.crossVectors(_x, n)
       const g = new THREE.BoxGeometry(w, h, len ?? d); m.makeBasis(_x, n, _z).setPosition(_p.copy(n).multiplyScalar(R + y)); if (rotZ) g.applyMatrix4(new THREE.Matrix4().makeRotationZ(rotZ)); g.applyMatrix4(m); out.push(g) }
     const span = (T.lon1 - T.lon0), L = railSpan(T.lon0, T.lon1) // along the ring (it climbs the bay ramp)
-    for (let i = 0, N = Math.ceil(L / 0.11); i <= N; i++) { const lon = T.lon0 + span * i / N; put(planks, 0.5, 0.022, 0.095, lon, 0, deckHeight(lon) + 0.005) } // deck planks across
+    // Follow the actual chord between supports on the curved, climbing bank.
+    const link = (out, a, b, w, h) => {
+      const mid = a.clone().lerp(b, .5), along = b.clone().sub(a).normalize()
+      const side = mid.clone().cross(along).normalize()
+      m.makeBasis(side, along.clone().cross(side), along).setPosition(mid)
+      out.push(new THREE.BoxGeometry(w, h, a.distanceTo(b) + .006).applyMatrix4(m))
+    }
+    const anchor = (lon, off, rise) => railPoint(lon, off).multiplyScalar(R + deckHeight(lon) + rise)
+    for (let i = 0, N = Math.ceil(L / 0.11); i <= N; i++) { const lon = T.lon0 + span * i / N; if (coastD) {
+        if (i < N) link(planks, anchor(lon, 0, .004), anchor(lon + span / N, 0, .004), .53, .022)
+      } else put(planks, 0.5, 0.022, 0.095, lon, 0, deckHeight(lon) + 0.005) } // deck planks across
     const B = Math.max(2, Math.round(L / 0.34))
     for (let i = 0; i <= B; i++) { const lon = T.lon0 + span * i / B, dh = deckHeight(lon)
+      if (coastD && (i === 1 || i === B - 1)) {
+        // Stagger the joints and step the lowest course into the bank.
+        put(stone, .62, .055, .23, lon, 0, dh - .083)
+        for (const x of [-.15, .15]) put(stone, .295, .102, .20, lon, x, dh - .164)
+        for (const x of [-.21, 0, .21]) put(stone, .205, .125, .24, lon, x, dh - .281)
+      }
       const foot = (off) => Math.min(dh - 0.1, height(railPoint(lon, off))) - 0.08 // posts reach into the valley floor
       for (const off of [-0.22, 0, 0.22]) { const g = foot(off), h = dh - 0.03 - g; if (h > 0.03) put(timber, 0.045, h, 0.045, lon, off, g + h / 2) }
       put(timber, 0.56, 0.04, 0.07, lon, 0, dh - 0.03) // cap beam under the deck
@@ -316,11 +335,24 @@ function Trestle() {
       if (hb > 0.12) for (const sg of [-1, 1]) put(timber, Math.hypot(0.44, hb), 0.025, 0.025, lon, 0, lo + hb / 2, sg * Math.atan2(hb, 0.44))
       for (const off of [-0.27, 0.27]) put(timber, 0.03, 0.15, 0.03, lon, off, dh + 0.085) } // hand-rail posts
     for (let i = 0; i < B; i++) { const a = T.lon0 + span * i / B, b = T.lon0 + span * (i + 1) / B, c = (a + b) / 2 // hand rails, post to post
-      for (const off of [-0.27, 0.27]) put(planks, 0.035, 0.025, 0, c, off, deckHeight(c) + 0.16, 0, railPoint(a, off).angleTo(railPoint(b, off)) * R + 0.03) }
+      if (coastD) {
+        for (const sign of [-1, 1]) {
+          const edge = sign * .27
+          link(planks, anchor(a, edge, .16), anchor(b, edge, .16), .036, .03)
+          link(timber, anchor(a, edge, -.036), anchor(b, edge, -.036), .048, .064)
+          if (i >= 2 && i < B - 2) {
+            for (const slope of [-1, 1]) {
+              const x = sign * (.225 + slope * .014)
+              link(planks, anchor(a, x, -.135 + slope * .089), anchor(b, x, -.135 - slope * .089), .024, .033)
+            }
+          }
+        }
+      } else for (const off of [-0.27, 0.27]) put(planks, 0.035, 0.025, 0, c, off, deckHeight(c) + 0.16, 0, railPoint(a, off).angleTo(railPoint(b, off)) * R + 0.03) }
     const mg = (list) => { const g = mergeGeometries(list); list.forEach(x => x.dispose()); g.computeBoundingSphere(); return g }
-    return { planks: mg(planks), timber: mg(timber) }
+    return { planks: mg(planks), timber: mg(timber), stone: stone.length ? mg(stone) : null }
   }, [])
   return <>
+    {geos.stone && <mesh geometry={geos.stone} material={ZM.stone}><Outlines thickness={.004} color={INK}/></mesh>}
     <mesh geometry={geos.planks} material={ZM.plank}><Outlines thickness={0.005} color={INK} /></mesh>
     <mesh geometry={geos.timber} material={ZM.post}><Outlines thickness={0.005} color={INK} /></mesh>
   </>
