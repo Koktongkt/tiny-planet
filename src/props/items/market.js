@@ -521,7 +521,6 @@ function stall(k, config, lit) {
       wheel(k, -w * 0.294, 0.134, -d / 2 - 0.014)
       break
     case 'kiosk':
-      if(config.breadBaskets){ basketBread(k,-.118,y,shelfZ,false); basketBread(k,.083,y,shelfZ,true) }
       noren(k, -0.022, 0.638, d / 2 + 0.019, 0.45, 0.092, '#506d95')
       paperLantern(k, w / 2 - 0.018, 0.468, d / 2 + 0.066, 1.07, lit)
       break
@@ -826,7 +825,7 @@ export const MARKET_IDS = [
 for (const spec of STALLS) {
   const w = spec.w + (spec.signType || spec.goods === 'bread' ? 0.39 : 0.18)
   defineProp('market-' + spec.id, { name: spec.name, size: [w, 1.07, 0.82], tags: TAGS, opts: { lit: false } },
-    (k, { lit, breadBaskets }) => stall(k, breadBaskets ? {...spec,breadBaskets} : spec, lit))
+    (k, { lit }) => stall(k, spec, lit))
 }
 defineProp('well-bucket', {name:'Wooden well bucket', size:[.22,.44,.22], tags:TAGS}, buildBucket)
 defineProp('market-well', { name: 'Market Square Well', size: [1.18, 1.01, 1.18], tags: TAGS, opts: { garden: true } }, marketWell)
@@ -865,4 +864,68 @@ defineProp('market-feeder', {name:'Hanging seed feeder',size:[.32,.72,.46],tags:
   for(const x of [-.128,.128]) block(k,[.012,.036,.22],[x,.32,.275],EDGE)
   for(const z of [.17,.38]) block(k,[.255,.036,.012],[0,.32,z],EDGE)
   for(let i=0;i<14;i++)k.ball([.009,.005,.006],[Math.sin(i*2.4)*.083,.323,.275+Math.cos(i*1.7)*.067],i%2?GOLD:CREAM,SMALL)
+})
+
+// Quayside catch counter. Use the fish shop's tubs, ice, net colours and fish.
+defineProp('market-day-catch', {name:'Day catch',size:[1.06,1.01,.61],tags:TAGS},k=>{
+  const blue='#355b7a', sea='#517f8e', brass='#d09a48'
+  k.within(frame(0,.103,-.116),()=>{
+  for(const x of [-.438,.438]){
+    block(k,[.048,.842,.049],[x,.317,-.117],WOOD)
+    block(k,[.057,.056,.055],[x,-.058,-.117],EDGE)
+    rod(k,[x,.48,-.117],[x,.702,.172],.031,EDGE,true)
+  }
+  // Single pitched canvas with a dark split valance and a pale fish crest.
+  for(let i=-4;i<=4;i++){
+    block(k,[.117,.034,.588],[i*.116,.788,0],i%2?sea:blue,{rot:[.23,0,0],out:false})
+  }
+  for(const z of [-.284,.283]) block(k,[1.056,.025,.026],[0,.784-z*.23,z],CREAM)
+  noren(k,0,.708,.277,.959,.14,blue)
+  for(const x of [-.32,0,.32]){
+    block(k,[.282,.008,.006],[x,.582,.301],CREAM,PLAIN)
+    k.ball([.071,.032,.006],[x,.643,.305],CREAM,SMALL)
+    k.add(shape([[.046,0],[.097,.031],[.097,-.031]],.006),[x,.643,.303],CREAM,SMALL)
+    k.ball(.007,[x-.04,.649,.311],blue,SMALL)
+  }
+  })
+  block(k,[.89,.172,.426],[0,.113,.012],WOOD)
+  for(let i=-4;i<=4;i++) block(k,[.094,.164,.021],[i*.098,.112,.229],i%3?EDGE:'#bc8146')
+  for(const y of [.032,.193])block(k,[.93,.036,.49],[0,y,.017],DARK)
+  block(k,[.978,.037,.554],[0,.219,.035],'#b4ced1')
+  for(const x of [-.31,0,.31]){
+    const colour=x<0?'#6388a5':x>0?'#5c9998':'#e48468'
+    k.within(frame(x,.288,.115,0).multiply(new THREE.Matrix4().makeRotationX(.302)),()=>{
+      tub(k,0,0,0,.301,.377,.067,true)
+      block(k,[.26,.029,.33],[0,.043,0],'#c5e1eb',PLAIN)
+      for(let i=0;i<24;i++){
+        k.add(ICE,[(i%5-2)*.05,.058,(Math.floor(i/5)-2)*.068],'#e0f2f3',
+          {scale:[.027,.021,.036],rot:[i*1.4,i*2.4,i*.5],out:false})
+      }
+      for(let j=-1;j<=1;j++){
+        const m=frame(-.018,.093,j*.102,.09+j*.11).multiply(new THREE.Matrix4().makeRotationX(-1.02))
+        k.within(m,()=>fish(k,0,0,0,.91-.08*Math.abs(j),colour))
+      }
+      rod(k,[.095,.06,.165],[.095,.133,.165],.012,WOOD)
+      block(k,[.096,.065,.012],[.095,.118,.178],'#264455')
+      for(const a of [-1,0,1]) block(k,[.009,.024,.005],[.095+a*.018,.118,.186],CREAM,PLAIN)
+    })
+  }
+  // An enamel weighing scale and the catch waiting behind the ice trays.
+  block(k,[.25,.142,.156],[.266,.303,-.155],sea)
+  block(k,[.13,.155,.119],[.266,.434,-.155],sea)
+  for(const [r,z,c] of [[.091,-.094,brass],[.078,-.083,CREAM]])
+    k.pill([r,.016],[.266,.441,z],c,{rot:[Math.PI/2,0,0]})
+  for(let j=-4;j<=4;j++)block(k,[.006,.014,.005],[.266+.057*Math.sin(.49*j),.441+.057*Math.cos(.49*j),-.072],DARK,{rot:[0,0,-.49*j],out:false})
+  rod(k,[.266,.441,-.069],[.243,.485,-.069],.007,RED)
+  k.pill([.125,.034],[.266,.554,-.158],'#b5c6c7',{taper:.28})
+  tub(k,-.189,.231,-.163,.406,.156,.118)
+  fish(k,-.242,.36,-.155,.83,'#89adbb',.05)
+  fish(k,-.118,.363,-.137,.64,'#d88e71',-.3)
+})
+defineProp('market-dock-crates',{name:'Landing crates',size:[.29,.23,.235],tags:TAGS},k=>{
+  tub(k,0,0,0,.276,.219,.101)
+  k.within(frame(0,.111,0,.15),()=>{
+    tub(k,0,0,0,.276,.211,.092)
+    for(let j=-1;j<=1;j++) fish(k,-.01,.091,j*.051,.72,j===0?'#7da8b4':'#658eab',.08*j)
+  })
 })

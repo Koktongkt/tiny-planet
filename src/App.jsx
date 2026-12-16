@@ -1421,6 +1421,8 @@ const OLD_VIEWS = (() => { const HB_LOOK = around(Zc.harbour, 0.29, 2.3); return
 // the reworked layout: each view frames its region from the registry (bearings: around()'s, 0 east / pi/2 north)
 const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg('harbour'), 0.27, 1.75), TR_C = TRESTLE && railDir(TRESTLE.lonC), POOL = zv(region('cliff')).lerp(rg('terraces'), 0.45), HR_CAM = dir(-0.62, 1.45)
   return {
+    tidal:{cam:dir(-1.118,1.226),ch:1.81,look:dir(-.948,1.176),lh:-.131},
+    catch:{cam:dir(-.978,1.81),ch:1.73,look:dir(-.858,2.006),lh:.36},
     headland:{cam:dir(-1.155,1.286),ch:3.68,look:dir(-.787,1.155),lh:.55},
     coastwide:{cam:dir(-.996,1.53),ch:11.96,look:dir(-.755,1.537),lh:.35},
     bank:{cam:dir(-.985,2.115),ch:2.56,look:dir(-.801,2.041),lh:.19},

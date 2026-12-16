@@ -26,7 +26,7 @@ function Moored({at,i}){
  return <Frame {...at} rad={R+SEA_W-WATER_DROP}><group ref={g}><primitive object={hull}/></group></Frame>
 }
 export default function HarbourDraft(){
- const assets=useMemo(()=>[...cottages.map((_,i)=>home(i)),...['market-oharu-fish-stall','market-indigo-kiosk'].map((id,i)=>{const g=makeProp(id,{breadBaskets:i===1,lit:true});g.scale.setScalar(i?.83:.72);return g}),beaconDraft()],[])
+ const assets=useMemo(()=>[...cottages.map((_,i)=>home(i)),...['market-oharu-fish-stall','market-day-catch'].map((id,i)=>{const g=makeProp(id,{lit:true});g.scale.setScalar(i?.83:.72);return g}),beaconDraft()],[])
  const decks=useMemo(coastalWood,[])
  return <>
  {[...cottages,...stalls,beacon].map((p,i)=><Frame key={i} {...p} rad={i===3||i===4?R+east.level:undefined}><primitive object={assets[i]} scale={i===5?.91:assets[i].scale}/></Frame>)}

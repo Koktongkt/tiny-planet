@@ -17,7 +17,7 @@ const inland=(z,x,hw,hd)=>{
  return {n,fwd,hw,hd}
 }
 export const cottages=[site(-.699,1.242,.21,.47,.38),site(-.718,1.06,.37,.42,.47),inland(0,2.36,.48,.40)]
-export const stalls=[inland(-.545,.84,.53,.38),inland(.713,.84,.38,.36)]
+export const stalls=[inland(-.545,.84,.53,.38),inland(.68,.84,.44,.3)]
 export const beacon=site(-.833,1.227,.71,.34,.34)
 export const boats=[-.555,.57].map((z,i)=>({n:east.at(z,-.888),fwd:east.fwd.clone().multiplyScalar(i?-1:1)}))
 export const half=.235
@@ -83,27 +83,27 @@ export function shoreRoute(a,b){
 
 // Keeper's walk and planted margins. The deck entrances stay open.
 export const overlook=site(-.837,1.068,-.31,.274,.096)
+export const marketBench=site(-.889,2.175,.19,.274,.096)
+export const coastBenches=[overlook,marketBench]
 export const coastTrees=[
  [-.71,.902,.82,1],[-.771,.95,.62,2],[-.674,1.147,.61,4],
  [-.663,2.04,.73,1],[-.704,2.262,.88,3],[-.835,2.268,.65,5]
 ].map(([lat,lon,s,spin])=>({id:'treePine',n:dir(lat,lon),s,spin}))
 const ornament=(id,lat,lon,s,yaw,r)=>({id,...site(lat,lon,yaw),s,r:r*s/R})
 export const coastGarden=[
- {...overlook,id:'market-bench',s:1,usable:true},
- ...[[-.804,.993,.48],[-.883,1.134,.32],[-.874,2.174,-.25]]
-   .map(([lat,lon,yaw])=>({id:'fence',...site(lat,lon,yaw,.272,.035),s:.9})),
+ ...coastBenches.map(o=>({...o,id:'market-bench',s:1,usable:true})),
  ...[[-.78,1.014,1.04],[-.754,1.129,.87],[-.837,1.145,1.16],
    [-.854,1.16,.89],[-.758,2.122,1.07],[-.839,2.193,1.1],[-.834,2.226,.95]]
    .map(([lat,lon,s],i)=>ornament('flowerBush',lat,lon,s,i*2.3,.105)),
  ...[[-.823,1.012],[-.782,1.314],[-.725,2.104]].map(([a,b])=>ornament('market-streetlamp',a,b,.83,0,.085)),
- ...[[-1.068,.32],[1.05,.37]].map(([z,x])=>({id:'market-flower-barrel',...inland(z,x),s:.78,r:.104/R,deck:true})),
- {id:'market-lantern-string',...inland(-.55,.443,.414,.034),s:1.05,deck:true}
+ {id:'market-dock-crates',...inland(1.05,.373,.122,.136),s:.91,deck:true},
+ {id:'market-flower-barrel',...inland(-1.068,.32),s:.78,r:.104/R,deck:true}
 ]
+// Small, irregular groups leave the entrances and the sandy coves unobstructed.
 export const skerries=[
- [-.841,.924,2.4],[-.86,.974,3.65],[-.883,1.01,1.85],[-.929,1.099,2.86],
- [-.96,1.183,3.94],[-.968,1.229,2.33],[-.945,1.304,2.9],[-.91,1.377,1.9],
- [-.97,2.115,2.44],[-.967,2.176,3.62],[-.962,2.228,2.1]
-].map(([a,b,s],i)=>ornament('rocks',a,b,s,i*1.43,.077))
+ [-.857,.969,.243],[-.883,1.011,.122],[-.951,1.173,.298],
+ [-.967,1.238,.145],[-.925,1.358,.191],[-.967,2.14,.252],[-.957,2.215,.143]
+].map(([a,b,s],i)=>ornament('granite',a,b,s,i*1.43,1.08))
 export const keeperPath=[
  [[-.748,1.292],[-.763,1.264],[-.786,1.291],[-.836,1.317],[-.881,1.295]],
  [[-.761,1.265],[-.756,1.203],[-.778,1.157],[-.793,1.086],[-.814,1.074]]

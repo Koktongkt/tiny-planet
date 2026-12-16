@@ -2,14 +2,14 @@ import React,{useRef,useMemo} from 'react'
 import * as THREE from 'three'
 import {useFrame} from '@react-three/fiber'
 import {T} from '../common.jsx'
-import {R,height,wind,SEA_W} from '../world.js'
+import {R,height,wind} from '../world.js'
 import {compose} from '../props/kit.js'
 import '../props/items/market.js'
 import '../props/items/marketBench.js'
 import {Frame} from '../zones.jsx'
-import {beacon,east,keeperPath,coastGarden,skerries} from './harbourPlan.js'
+import {beacon,east,coastGarden} from './harbourPlan.js'
 import {sweepRate} from './harbourWater.js'
-import {WATER_DROP} from './shoreSetting.js'
+import {GraniteCoast} from './GraniteCoast.jsx'
 
 function grounds(){
  return compose(k=>{
@@ -22,12 +22,7 @@ function grounds(){
    const pal=item.id==='flowerBush'?{f1:'#9ebcff',f2:'#ccaee1',f3:'#fff4de'}:{}
    put(item,item.deck?east.level:height(item.n)-.007,{pal,lit:true,flowers:6})
   }
-  skerries.forEach((rock,i)=>put(rock,SEA_W-WATER_DROP-.048,{pal:{a:i%2?'#a99e88':'#999b92',b:'#c0b7a4'}}))
-  keeperPath.forEach((path,j)=>path.forEach((n,i)=>{
-   if(j&&i===0)return
-   const fwd=path[Math.min(i+1,path.length-1)].clone().sub(path[Math.max(i-1,0)]).projectOnPlane(n).normalize()
-   put({n,fwd,s:1+.13*Math.sin(i*4),id:'stepStone'},height(n)-.003,{pal:{stone:i%3?'#dbc9a4':'#c8b791'}})
-  }))
+
  })
 }
 
@@ -56,5 +51,5 @@ function Light(){
 }
 export default function Headland(){
  const garden=useMemo(grounds,[])
- return <><primitive object={garden}/><Light/></>
+ return <><primitive object={garden}/><GraniteCoast/><Light/></>
 }

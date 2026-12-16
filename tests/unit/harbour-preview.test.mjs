@@ -51,3 +51,22 @@ test('the bench faces the sea and returns the player to the path',()=>{
   leaveMarketSeat(p)
   assert.ok(p.n.equals(n))
 })
+
+test('market bench is on dry land and reachable from the side of the fish counter',async()=>{
+  const {marketBench}=await import('../../src/world/harbourPlan.js')
+  const entry=marketBench.n.clone().addScaledVector(marketBench.fwd,.225/R).normalize()
+  assert.ok(height(marketBench.n)>SEA_W && marketBench.fwd.y<0)
+  walk([east.at(.135,1.7),dir(-.85,2.119),dir(-.909,2.118),entry],.025)
+  const p={n:entry.clone(),fwd:entry.clone(),face:entry.clone()}
+  takeMarketSeat(p,{...marketBench,bench:marketBench.n})
+  assert.ok(p.n.equals(marketBench.n))
+  leaveMarketSeat(p)
+  assert.ok(p.n.equals(entry))
+})
+test('the review keeps both lawns open and omits static sea beads',async()=>{
+  const {buildShoreKit}=await import('../../src/world/shoreKit.js')
+  assert.equal(buildShoreKit().beads,null)
+  assert.equal(coastGarden.filter(o=>o.id==='market-bench').length,2)
+  assert.ok(coastGarden.every(o=>!['rocks','fence','market-lantern-string','stepStone'].includes(o.id)))
+  assert.ok(skerries.every(o=>height(o.n)<SEA_W))
+})

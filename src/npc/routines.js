@@ -219,12 +219,12 @@ export function buildNewWalkers({ chibiCook = false, pilotDock = false } = {}) {
   if(harbourPreview){
     // Stagger browsing and shore stops. The two approach the stalls from the open deck.
     const fish=A(marketDock.at(-.55,.16),harbourStalls[0].n,'look',{dur:18})
-    const bread=A(marketDock.at(.54,.17),harbourStalls[1].n,'look',{dur:14})
+    const catchTray=A(marketDock.at(.54,.17),harbourStalls[1].n,'look',{dur:14})
     const landing=A(keeperDock.at(.32,-.22),marketDock.n,'look',{dur:34})
     const tide=A(marketDock.at(-.81,-.24),keeperDock.n,'play',{dur:13})
     W.push(
       {cfg:sg,key:sg.name,mode:'anchor',plan:{morning:landing,day:[fish,landing],evening:[landing,fish],night:landing}},
-      {cfg:db,key:db.name,mode:'anchor',plan:{morning:tide,day:[bread,tide],evening:[tide,bread],night:A(marketDock.at(.135,1.65),marketDock.n,'look')}})
+      {cfg:db,key:db.name,mode:'anchor',plan:{morning:tide,day:[catchTray,tide],evening:[tide,catchTray],night:A(marketDock.at(.135,1.65),marketDock.n,'look')}})
   } else {
     W.push({ cfg: sg, key: sg.name, mode: 'pace', ...(HF ? { n: HF.west.n, tan: HF.west.tan, range: HF.west.range } : { n: around(Zc.harbour, 0.22 * 1.45, 3.0), tan: tangentAt(Zc.harbour, 1.2), range: 1.2 }), w: 0.2, work: { act: 'look', on: 6, off: 10, periods: ['evening', 'night'] } })
     W.push({ cfg: db, key: db.name, mode: 'pace', ...(HF ? { n: HF.east.n, tan: HF.east.tan, range: HF.east.range } : { n: around(Zc.harbour, 0.22 * 1.3, 2.7), tan: tangentAt(Zc.harbour, 2.0), range: 0.6 }), w: 0.45, speeds: { morning: 1.3, day: 1.15, evening: 0.9, night: 0.5 }, carry: true, work: { act: 'play', on: 5, off: 11, periods: ['morning', 'day', 'evening'] } })
