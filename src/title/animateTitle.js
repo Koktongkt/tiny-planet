@@ -225,7 +225,9 @@ export function animateTitle({
       hitX,
       hitY
     } = hit);
-    run(hit.k);
+    // Give the first drawn frame a visible response, even after a long idle.
+    run(hit.k, .055);
+    wake();
   }
   let pending = '',
     timer,
@@ -262,8 +264,8 @@ export function animateTitle({
       const current = pick(e);
       if (current?.key !== pending) return cancel();
       react(current);
-      until = performance.now() + 550;
-    }, max(155, until - performance.now()));
+      until = performance.now() + 135;
+    }, max(55, until - performance.now()));
   });
   canvas.addEventListener('pointerup', e => {
     const down = contact;
@@ -272,9 +274,8 @@ export function animateTitle({
     if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 14) return;
     cancel();
     pending = down.hit.key;
-    until = performance.now() + 650;
+    until = performance.now() + 135;
     react(down.hit);
-    wake();
   });
   const umbrella = canopy(world);
   const cast = visitors(world, visitor, cat),

@@ -18,6 +18,9 @@ test('rain stays simple and the garden requests its scene before the first world
     await expect(rain).toHaveCSS('animation-name', 'titleRain')
   }
   await expect(page.locator('#tt h1 i')).toHaveText('ı')
+  await expect(page.locator('#tt p')).toHaveCount(0)
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(0, 0, 0)')
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 0, 0)')
   await expect(page.locator('#poster, #early')).toHaveCount(0)
   const cover = () => page.locator('#ld').evaluate(el => getComputedStyle(el,'::before').backgroundColor)
   expect(await cover()).toBe('rgb(0, 0, 0)')
