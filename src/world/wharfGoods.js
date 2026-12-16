@@ -1,23 +1,10 @@
 import * as T from 'three'
 import {defineProp} from '../props/kit.js'
-import {block,rod,cylinder,frame,fish,wheel,tub,shape} from '../props/items/market.js'
+import {block,rod,cylinder,frame,fish,prawn,wheel,tub,shape} from '../props/items/market.js'
 import {anchor} from '../props/houses/harbour.js'
 
 const straw='#deb072',oak='#a26236',edge='#77432b',teal='#398789',navy='#244759'
 const plain={out:false,r:0}, horizontal={rot:[Math.PI/2,0,0],out:false}
-function prawn(k,x,z,yaw){
-  k.within(frame(x*.85,.168,z*.85,yaw).scale(new T.Vector3(.83,.83,.83)),()=>{
-    for(let i=0;i<6;i++){
-      const a=.49*i
-      k.ball([.031-i*.002,.026-i*.002,.024-i*.001],[-.048+.055*Math.sin(a),.002*i,-.048*Math.cos(a)],i%2?'#fd9c72':'#eb6947',{lo:[8,6],out:false})
-    }
-    for(const d of [-1,1]){
-      k.ball(.005,[-.06,.014,-.048+d*.015],navy,{out:false})
-      k.ball([.019,.008,.012],[-.038+d*.014,.015,.057],'#dd523c',{rot:[0,d*.51,0],out:false})
-      rod(k,[-.065,0,-.049],[-.095,.012,-.048+d*.027],.003,oak)
-    }
-  })
-}
 function basket(k,x,y,z,s,turn,prawns=false){
   k.within(frame(x,y,z,turn).scale(new T.Vector3(s,s,s)),()=>{
     cylinder(k,[.142,.132],[0,.068,0],oak,{tapered:true})
@@ -29,6 +16,10 @@ function basket(k,x,y,z,s,turn,prawns=false){
     k.ring(.146,.013,[0,.135,0],straw,horizontal)
     for(const d of [-1,1])k.ring(.033,.007,[d*.14,.145,0],oak,{rot:[0,Math.PI/2,0],out:false})
     cylinder(k,[.133,.013],[0,.137,0],'#bbdce1')
+    for(let i=0;i<17;i++){
+      const a=i*2.4,r=.106*Math.sqrt(i/17)
+      k.ball([.023,.017,.021],[r*Math.cos(a),.148,r*Math.sin(a)],i%2?'#eafafa':'#a6d7e6',{lo:[5,3],out:false})
+    }
     if(prawns){
       prawn(k,-.028,-.021,-.45)
       prawn(k,.077,-.04,.69)
@@ -50,8 +41,16 @@ defineProp('quay-cart',{name:'Harbour handcart',size:[.91,.47,.46]},k=>{
   for(const s of [-1,1]){
     wheel(k,-.111,.132,s*.194)
     k.ring(.124,.011,[-.111,.132,s*.194],navy,{out:false})
+    const axle={rot:[Math.PI/2,0,0]}
+    cylinder(k,[.036,.021],[-.111,.132,s*.209],teal,axle)
+    cylinder(k,[.022,.015],[-.111,.132,s*.223],'#e7b761',axle)
+    cylinder(k,[.009,.009],[-.111,.132,s*.234],navy,axle)
+    for(let j=0;j<5;j++){
+      const x=-.319+.067*j,h=.223+.018*(j%3)
+      rod(k,[x,h,s*.163],[x+.061,h+.004,s*.163],.004,j%2?oak:straw)
+    }
     rod(k,[-.415,.172,s*.124],[.455,.211,s*.124],.033,oak)
-    block(k,[.118,.042,.041],[.389,.21,s*.124],teal)
+    block(k,[.127,.045,.044],[.395,.209,s*.124],teal,{rot:[0,0,.045]})
     block(k,[.034,.18,.031],[.11,.092,s*.123],edge)
   }
   tub(k,-.131,.191,0,.555,.323,.132)
@@ -74,6 +73,14 @@ function pot(k,x,y,z,turn){
     for(let i=0;i<=10;i++){
       rod(k,arch(i,-.19),arch(i,.19),.013,i%3?straw:oak)
       if(i<10)for(const j of [-.18,-.09,0,.09,.18])rod(k,arch(i,j),arch(i+1,j),.014,j===0?teal:edge)
+    }
+    // Diagonal binding alternates beneath the lengthwise ribs.
+    for(let i=0;i<10;i++)for(let row=0;row<4;row++){
+      const z=-.18+.09*row
+      for(const sign of [-1,1]){
+        const a=arch(i,z+(sign<0?.09:0)),b=arch(i+1,z+(sign>0?.09:0))
+        rod(k,a,b,.0045,sign<0?'#396d6a':'#58918b')
+      }
     }
     for(let i=-1;i<2;i++)k.ball([.024,.025,.031],[.101,.133,i*.059],i?'#f26940':'#fff0cf')
   })

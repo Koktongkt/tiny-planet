@@ -76,7 +76,7 @@ test('the market boards cover the corner and stay walkable past the gear',async(
   for(const x of [-.35,.5,1.3])assert.ok(deckLevel(east.at(1.74,x))>0)
   assert.equal(deckLevel(east.at(1.88,.5)),null)
   walk([east.at(.43,0),east.at(1.68,0),east.at(1.68,1.3)],.04)
-  for(const id of ['market-net','market-rinse','market-mooring']){
+  for(const id of ['quay-baskets','market-rinse','market-mooring']){
     assert.equal(coastGarden.filter(o=>o.id===id&&deckLevel(o.n)!==null).length,1)
   }
   assert.ok(coastGarden.some(o=>o.id==='market-streetlamp'&&o.n.angleTo(marketBench.n)*R<.6))
@@ -218,15 +218,17 @@ test('the lawn beyond the market bridge landing stays open beside the net in bot
   walk(route,.12)
   walk(route.reverse(),.12)
 })
-test('the short step off the bridge landing to the lawn is dry and unobstructed',()=>{
-  const a=east.at(-1.1), b=east.at(-1.41,.09)
-  for(const [from,to] of [[a,b],[b,a]]){
-    let prev=from
-    for(let i=1;i<=32;i++){
-      const n=from.clone().lerp(to,i/32).normalize()
-      for(const blocker of BLOCKERS)assert.ok(depth(blocker,n,.12)<=0,blocker.id)
-      assert.equal(entersWater(prev,n),false)
-      prev=n
+test('the plank apron slopes continuously from the bridge landing to the net lawn',()=>{
+  for(const x of [.09,.54,.85]){
+    const path=[east.at(-1.175,x),east.at(-1.53,x)]
+    walk(path,.04)
+    walk(path.reverse(),.04)
+    let h=east.level
+    for(let i=0;i<=32;i++){
+      const n=east.at(east.start-.27*i/32,x)
+      const next=height(n)+harbourLift(n)
+      assert.ok(Math.abs(next-h)<.012)
+      h=next
     }
   }
 })

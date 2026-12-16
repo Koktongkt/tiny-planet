@@ -870,7 +870,20 @@ defineProp('market-feeder', {name:'Hanging seed feeder',size:[.32,.72,.46],tags:
 })
 
 // Quayside catch counter. Use the fish shop's tubs, ice, net colours and fish.
-defineProp('market-day-catch', {name:'Day catch',size:[1.06,1.01,.61],tags:TAGS},k=>{
+export function prawn(k,x,z,yaw,y=.168){
+  k.within(frame(x*.85,y,z*.85,yaw).scale(new THREE.Vector3(.83,.83,.83)),()=>{
+    for(let i=0;i<6;i++){
+      const a=.49*i
+      k.ball([.031-i*.002,.026-i*.002,.024-i*.001],[-.048+.055*Math.sin(a),.002*i,-.048*Math.cos(a)],i%2?'#fd9c72':'#eb6947',{lo:[8,6],out:false})
+    }
+    for(const d of [-1,1]){
+      k.ball(.005,[-.06,.014,-.048+d*.015],INK,{out:false})
+      k.ball([.019,.008,.012],[-.038+d*.014,.015,.057],'#dd523c',{rot:[0,d*.51,0],out:false})
+      rod(k,[-.065,0,-.049],[-.095,.012,-.048+d*.027],.003,WOOD)
+    }
+  })
+}
+defineProp('market-day-catch', {name:'Day catch',size:[1.06,1.01,.61],tags:TAGS},(k,{quayside=false})=>{
   const blue='#355b7a', sea='#517f8e', brass='#d09a48'
   k.within(frame(0,.103,-.116),()=>{
   for(const x of [-.438,.438]){
@@ -904,7 +917,9 @@ defineProp('market-day-catch', {name:'Day catch',size:[1.06,1.01,.61],tags:TAGS}
         k.add(ICE,[(i%5-2)*.05,.058,(Math.floor(i/5)-2)*.068],'#e0f2f3',
           {scale:[.027,.021,.036],rot:[i*1.4,i*2.4,i*.5],out:false})
       }
-      for(let j=-1;j<=1;j++){
+      if(quayside&&x===0){
+        for(const side of [-1,1])for(let j=-1;j<=1;j++)prawn(k,.073*side,.12*j,.27*j+(side<0?0:Math.PI),.087)
+      }else for(let j=-1;j<=1;j++){
         const m=frame(-.018,.093,j*.102,.09+j*.11).multiply(new THREE.Matrix4().makeRotationX(-1.02))
         k.within(m,()=>fish(k,0,0,0,.91-.08*Math.abs(j),colour))
       }

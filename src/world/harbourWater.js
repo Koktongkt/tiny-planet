@@ -1,18 +1,19 @@
 // Both the polar sea and bay cap evaluate the same planet-space wave field.
 import {Vector4} from 'three'
-import {beacon,boats,east,west,skerries} from './harbourPlan.js'
+import {beacon,boats,east,west,skerries,markers} from './harbourPlan.js'
 export const sweepRate=.37
 export const coastUniforms=()=>({
  uLedges:{value:skerries.map(({n,s})=>new Vector4(n.x*10.4,n.y*10.4,n.z*10.4,1/s))},
  uRain:{value:0},uTower:{value:beacon.n},uForward:{value:beacon.fwd},
  uEast:{value:east.n},uWest:{value:west.n},uAxis:{value:east.fwd},
+ uFloatA:{value:markers[0].n},uFloatB:{value:markers[1].n},
  uBoatA:{value:boats[0].n},uBoatB:{value:boats[1].n}
 })
 export const seaVars=`
  varying vec3 vLocal,vEye;
  uniform float uRain;
  uniform vec4 uLedges[${skerries.length}];
- uniform vec3 uTower,uForward,uEast,uWest,uAxis,uBoatA,uBoatB;
+ uniform vec3 uTower,uForward,uEast,uWest,uAxis,uBoatA,uBoatB,uFloatA,uFloatB;
  vec2 quay(vec3 n,vec3 axis,vec3 p){
    return vec2(dot(p,cross(n,axis)),dot(p,axis));
  }
@@ -26,6 +27,12 @@ export const seaVars=`
    f=f*f*(3.-2.*f);
    return mix(mix(hashSea(i),hashSea(i+vec2(1.,0.)),f.x),
               mix(hashSea(i+vec2(0.,1.)),hashSea(i+1.),f.x),f.y);
+ }
+ float buoyRing(vec3 anchor,vec3 pos,float pulse,float chop){
+   float radial=length(pos-10.4*anchor)+.011*chop;
+   float cycle=fract(pulse*.39);
+   float band=1.-smoothstep(.003,.019,abs(radial-.077-.18*cycle));
+   return band*(1.-cycle)*(.67+.29*chop);
  }
  float wake(vec3 b,vec3 p,float clock){
    vec2 v=quay(b,uAxis,p-b*10.4);
@@ -82,6 +89,15 @@ export const seaColour=`
  bay*=.68+.32*smoothstep(.78,1.52,rim);
  surf+=(1.-smoothstep(.018,.145,abs(rim-.97-.19*swellSet)))*smoothstep(.23,.67,small)*(.16+.49*swellSet);
  float wakes=wake(uBoatA,loc,uTime)+wake(uBoatB,loc,uTime+.85);
+ wakes+=buoyRing(uFloatA,loc,uTime,ripple)+buoyRing(uFloatB,loc,uTime+1.3,ripple);
+ // Short, broken hull reflections in tangent space, using the existing wave field.
+ vec3 offsetEye=eye/max(.48,dot(eye,normal));
+ vec2 trawl=quay(uBoatB,uAxis,loc-10.4*uBoatB-.18*offsetEye)+.074*wave;
+ vec2 skiff=quay(uBoatA,uAxis,loc-10.4*uBoatA-.13*offsetEye)+.064*wave;
+ float hullT=1.-smoothstep(.76,1.12,length(trawl/vec2(.25,.55)));
+ float hullS=1.-smoothstep(.74,1.09,length(skiff/vec2(.205,.43)));
+ bay=mix(bay,vec3(.015,.257,.224),hullT*(.31+.18*ripple));
+ bay=mix(bay,vec3(.53,.096,.048),hullS*(.27+.14*ripple));
  vec3 mirrored=loc-.39*eye/max(.38,dot(eye,normal));
  vec2 jetty=quay(uEast,uAxis,mirrored)+.03*wave;
  float shadow=(1.-smoothstep(.5,.68,-jetty.x))*(1.-smoothstep(1.5,1.64,abs(jetty.y-.30)))*step(jetty.x,1.43);
@@ -94,6 +110,9 @@ export const seaColour=`
  bay=mix(bay,vec3(.49,.53,.54),uRain*.29);
  c=mix(mix(c,bay,.68),bay,blend);`
 export const seaLight=`
+ vec2 cabin=quay(uBoatB,uAxis,loc-10.4*uBoatB-.46*offsetEye)+.08*wave;
+ float amber=1.-smoothstep(.04,.31,length(cabin*vec2(1.,1.42)));
+ c+=vec3(1.,.51,.14)*amber*(.075+.051*ripple)*clamp(uN+.63*uD,0.,1.);
  float a=uTime*${sweepRate};
  float along=dot(p,vec2(sin(a),cos(a)));
  float off=dot(p,vec2(cos(a),-sin(a)))+.062*ripple;

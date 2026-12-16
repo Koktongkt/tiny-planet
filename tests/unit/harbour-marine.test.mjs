@@ -2,7 +2,7 @@ import './_dom-stub.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Box3} from 'three'
-globalThis.location={search:'?coast=D&marine=1'}
+globalThis.location={search:'?coast=D'}
 const {R,height,SEA_W}=await import('../../src/world.js')
 const {fishingBoat}=await import('../../src/world/fishingFleet.js')
 const {compose,makeProp}=await import('../../src/props/kit.js')
@@ -82,5 +82,20 @@ test('mooring lines follow the moving hull but stay fixed at each pile',async()=
       assert.ok(point(6*j+5,.5).distanceTo(fixed[j])<.001)
       for(let k=6*j;k<6*j+5;k++)assert.ok(point(k,.5).distanceTo(point(k+1,-.5))<.003)
     }
+  }
+})
+test('finished platform, cabin glass and seafood trays bake without invalid vertices',async()=>{
+  const {coastalWood}=await import('../../src/world/coastalWood.js')
+  const {cabinPanes}=await import('../../src/world/fishingFleet.js')
+  const {markers}=await import('../../src/world/harbourPlan.js')
+  bounds(coastalWood())
+  const panes=cabinPanes()
+  bounds(panes)
+  assert.equal(panes.children.length,1)
+  bounds(makeProp('market-day-catch',{lit:true,quayside:true}))
+  assert.equal(markers.length,2)
+  for(const {n} of markers){
+    assert.ok(height(n)<SEA_W)
+    assert.ok(boats.every(b=>b.n.angleTo(n)*R>.85))
   }
 })

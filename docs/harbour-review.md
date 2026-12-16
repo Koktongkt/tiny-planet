@@ -10,7 +10,7 @@ The two landing edges taper to ground height. Leave the plank ends bare. Keep th
 - [Timber](../src/world/coastalWood.js) uses the existing pier palette and follows the sphere. [Shoreline](../src/world/coastReview.js) eases the west lawn into the natural coast.
 - [Sea](../src/world/harbourWater.js) supplies a continuous wave field for the two water caps. The shallows use a sandy colour gradient. The wakes, reflections and light path are shader approximations. The lantern and water use the same clock and angular rate.
 - [Keeper grounds](../src/world/Headland.jsx) batches the existing prop recipes. Both benches follow their local shoreline with about half a world unit to the water. They use the shared seat actions. The six harbour trees use puffy and rounded fir variants. The signal light activates at dusk. Keep the lighthouse model in review until approved.
-- [Harbour](../src/world/HarbourDraft.jsx) reuses the lake skiffs and house styles. The outer counter is a wet-market display with three ice trays. Preview the asset alone in `/propstudio.html?id=market-day-catch&her=0&spin=0&yaw=.38`. Keep the striped gear stall free of the lantern frame. [Villager routines](../src/npc/routines.js) give Mina and the dock boy distinct browsing and shore stops while keeping the fish delivery schedule.
+- [Harbour](../src/world/HarbourDraft.jsx) reuses the lake hull and house styles. The outer counter is a wet-market display with three ice trays. Preview the asset alone in `/propstudio.html?id=market-day-catch&her=0&spin=0&yaw=.38`. Keep the striped gear stall free of the lantern frame. [Villager routines](../src/npc/routines.js) give Mina and the dock boy distinct browsing and shore stops while keeping the fish delivery schedule.
 
 ## Shoreline and market revision
 
@@ -41,12 +41,20 @@ Run `node --test tests/unit/harbour-preview.test.mjs tests/unit/harbour-architec
 
 The second rack reuses the west drying net at 85% scale. It sits on grass behind the striped gear stall, toward the freight pallet, clear of the bridge approach. Leave the working strip on its quay side free. Check the close view with `z=netyard` and the approach with `z=marketYard`.
 
-## Phases 6 and 7 (asset review)
+## Phases 6 and 7 — main wharf, fishing market and fleet
 
-Open `?coast=D&marine=1&enter&nosave&t=day&view=zone&z=fleet` for the two-boat preview. Omit `marine=1` to compare the previous skiffs and quay. Regular play and the lake use the existing assets.
+Open `?coast=D&enter&nosave&t=day&view=zone&z=fleet` for the completed harbour layout. Use `t=night` for an identical view after dark. The fleet now loads with the D layout. The base world and the lake retain their original assets.
 
 - **Boats** — Use `z=cutter` for the teal wheelhouse boat and `z=launch` for the open vermilion boat. Both use the lake skiff hull with different scales, paint and fittings. The boat ends of the ropes follow heave, roll and pitch. The pole ends stay on the quay. Use `z=channel` for the markers.
 - **Wharf** — Use `z=baskets` for the catch, `z=pots` for the traps, `z=porter` or `z=cartside` for the cart and `z=goods` for the unloading area. The baskets take the folded net’s spot. The net still appears on the gear counter and in the small boat. Use `z=cargo` for the hanging sign and `z=dockside` for the pennants.
 - **Checks** — Run `node --test tests/unit/harbour-*.test.mjs`. The marine tests sample the actual prop footprints, both boat envelopes and the moving line endpoints. Run the full-day movement audit again before release.
 
-Keep the main wharf structure, boarding step, deck-to-lawn transition and final water shading for the integration pass after asset review. Villager schedules are separate.
+### Platform and water
+
+The market and keeper platforms share a weathered timber palette. Each plank has fasteners and short streaks of grain. The visible piles carry metal collars, bound rope and crossed timber supports. Two lower boarding treads occupy the opening between moorings. They are scenery and do not allow water entry or sailing. The five-board slope at the bridge landing uses the same surface function for rendering and walking. Inspect with `z=approach`, `z=timber` and `z=braces`.
+
+The wheelhouse panes use one mesh and the dusk factor shared with the market. A vertex shader moves the pennants below the cord. Both channel markers share their positions with the sea shader, which approximates expanding ripples, hull colours and the cabin reflection without a second scene pass. The handcart and traps stay in the freight area. The baskets leave a walkable strip round the outer corner.
+
+### Release scope
+
+The branch keeps the original world as the default until world integration. Before changing that default, reconcile the existing arrivals, lighthouse dig site, market slot, rail stops, shoreline and harbour coordinates with the new layout. Villager schedules are separate.

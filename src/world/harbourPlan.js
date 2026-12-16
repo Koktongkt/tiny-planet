@@ -2,7 +2,6 @@ import {CatmullRomCurve3,Vector3} from 'three'
 import {dir,R,height} from '../world.js'
 import {option} from './coastReview.js'
 export const draft=option==='D'
-export const marineReview=draft && new URLSearchParams(globalThis.location?.search).get('marine')==='1'
 const south=(lat,lon)=>dir(lat-.1,lon).projectOnPlane(dir(lat,lon)).normalize()
 const site=(lat,lon,angle,hw,hd)=>{const n=dir(lat,lon),fwd=south(lat,lon).applyAxisAngle(n,angle)
 return {n,fwd,hw,hd}}
@@ -22,6 +21,7 @@ export const cottages=[site(-.699,1.242,.21,.47,.38),site(-.718,1.06,.37,.42,.47
 export const stalls=[inland(-.545,.84,.53,.38),inland(.68,.84,.44,.3)]
 export const beacon=site(-.833,1.227,.71,.34,.34)
 export const boats=[-.225,.90].map((z,i)=>({n:east.at(z,-.888),fwd:east.fwd.clone().multiplyScalar(i?-1:1)}))
+export const markers=[[2.62,-3.53],[2.31,-1.34]].map(([z,x])=>({n:east.at(z,x),fwd:east.fwd}))
 export const half=.235
 // Keep the two landings fixed. A slight inland bow clears the moored skiff.
 const start=west.at(-.60),end=east.at(-1.1)
@@ -50,10 +50,18 @@ export function deckProfile(d,z){
  const levelAt=x=>d.level-drop*Math.max(0,Math.min(1,(sign*(x-edge)+.135)/(.135+reach)))
  return {end,levelAt,sign,edge}
 }
+// Five short boards fan out from the bridge landing onto the dry bank.
+export const apron={left:.035,right:.93,run:.25}
+export function apronHeight(x,t){
+ const foot=height(east.at(east.start-apron.run,x))
+ return east.level+(foot+.004-east.level)*t
+}
 export function deckLevel(n,pad=.045){
  if(!draft||n.dot(center)<.91)return null
  for(const d of [west,east]){
   const r=R/n.dot(d.n),z=n.dot(d.fwd)*r,x=n.dot(d.side)*r
+  if(d===east && x>=apron.left && x<=apron.right && z<d.start+pad && z>=d.start-apron.run)
+    return apronHeight(x,Math.max(0,(d.start-z)/apron.run))
   if(z<d.start+pad || z>d.finish-pad || x<d.minX-.13 || x>d.maxX+.13)continue
   const {end,levelAt}=deckProfile(d,z)
   if(x>=(d===west?end:d.minX)+pad && x<=(d===east?end:d.maxX)-pad)return levelAt(x)
@@ -105,12 +113,10 @@ export const coastGarden=[
    [-.854,1.16,.89],[-.758,2.122,1.07],[-.828,2.187,.91],[-.813,2.227,.84]]
    .map(([lat,lon,s],i)=>ornament('flowerBush',lat,lon,s,i*2.3,.105)),
  ...[[-.823,1.012],[-.782,1.314],[-.725,2.104],[-.836,2.295]].map(([a,b])=>ornament('market-streetlamp',a,b,.83,0,.085)),
- {id:'market-dock-crates',...inland(1.05,.373,.122,.136),s:.91,deck:true},
- ...(marineReview ? [
-   {id:'quay-baskets',...inland(1.465,.416,.225,.16),s:.85,deck:true},
-   {id:'quay-pots',...inland(-1.59,3.51,.304,.233),s:.95},
-   {id:'quay-cart',...inland(-.765,2.326,.364,.18),fwd:east.fwd.clone().projectOnPlane(east.at(-.765,2.326)).normalize(),s:.79}
- ] : [{id:'market-net',...inland(1.368,.386,.119,.16),s:1,deck:true}]),
+ {id:'market-dock-crates',...inland(1.008,.373,.122,.136),s:.91,deck:true},
+ {id:'quay-baskets',...inland(1.392,.416,.225,.16),s:.85,deck:true},
+ {id:'quay-pots',...inland(-1.59,3.51,.304,.233),s:.95},
+ {id:'quay-cart',...inland(-.765,2.326,.365,.19),fwd:east.fwd.clone().projectOnPlane(east.at(-.765,2.326)).normalize(),s:.79},
  {id:'market-mooring',...inland(1.53,-.284,.126,.207),s:1,deck:true},
  {id:'market-rinse',...inland(1.197,1.215,.12,.14),s:1,deck:true},
  {id:'market-flower-barrel',...inland(-1.068,.32),s:.78,r:.104/R,deck:true}

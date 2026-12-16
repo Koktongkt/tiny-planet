@@ -8,21 +8,30 @@ const ivory='#ffedc5',navy='#244257',teal='#208784',rust='#ce4833',oak='#99562c'
 const brass='#f5b446',rubber='#354052',glass='#346277',rope='#e4bd80'
 const flat={out:false,r:0}, half=Math.PI/2
 const scaled=(x,y,z,r,s)=>frame(x,y,z,r).scale(new T.Vector3(s,s,s))
+// Keep all eight panes in one mesh so dusk can warm them without a point light.
+export function cabinPanes(){
+  return compose(k=>{
+    for(const s of [-1,1]){
+      for(const x of [-.062,.062])block(k,[.096,.078,.012],[x,.335,.061+s*.145],glass,flat)
+      k.within(frame(.15*s,0,.061,s*half),()=>{
+        block(k,[.081,.076,.011],[.053,.335,.016],glass,flat)
+        block(k,[.091,.089,.014],[-.065,.335,.002],glass,flat)
+      })
+    }
+  })
+}
 function cabin(k){
   block(k,[.297,.232,.272],[0,.295,.061],ivory,{r:.024})
   block(k,[.317,.046,.29],[0,.191,.061],teal)
   for(const s of [-1,1]){
     for(const x of [-.062,.062]){
       block(k,[.112,.096,.015],[x,.335,.061+s*.136],navy)
-      block(k,[.096,.078,.012],[x,.335,.061+s*.145],glass,flat)
       rod(k,[x-.031,.343,.061+s*.152],[x-.008,.367,.061+s*.152],.006,'#94c4c6')
     }
     k.within(frame(.15*s,0,.061,s*half),()=>{
       block(k,[.116,.201,.013],[.053,.286,0],oak)
       block(k,[.099,.182,.012],[.053,.286,.008],'#cc8343')
-      block(k,[.081,.076,.011],[.053,.335,.016],navy)
       k.ball(.009,[.085,.264,.024],brass,{out:false})
-      block(k,[.091,.089,.014],[-.065,.335,.002],glass)
       k.within(scaled(-.067,.246,.006,0,.64),()=>lifebuoy(k))
     })
     block(k,[.034,.035,.06],[s*.149,.44,.07],navy)
@@ -129,7 +138,7 @@ export function ties(at,piles,waterRadius,dockRadius,large){
 export function channelMarker(colour){
   return compose(k=>{
     k.ball([.083,.103,.083],[0,.04,0],colour)
-    cylinder(k,[.084,.048],[0,.046,0],ivory)
+    cylinder(k,[.087,.048],[0,.046,0],ivory)
     cylinder(k,[.024,.065],[0,.146,0],navy)
     k.ring(.023,.006,[0,.198,0],brass)
     k.ring(.086,.006,[0,.013,0],rope,{rot:[half,0,0],out:false})
