@@ -165,11 +165,11 @@ export const PROFILES = {
   'big sister': {
     name: 'Natsu', role: 'big sister', mood: 'protective', fav: 'acorn hunting',
     lines: {
-      any: ['Shh, Momo\'s exploring. Don\'t let her eat mushrooms.', 'The giant tree hums at night. I swear it does.', 'If you see a soot sprite, you didn\'t see it from me.', 'Being the big sister means pockets full of snacks.', 'Acorns for Momo, stories for me.', 'Stay where I can see you. That includes you.'],
+      any: ['Shh, Momo\'s exploring. Don\'t let him eat mushrooms.', 'The giant tree hums at night. I swear it does.', 'If you see a soot sprite, you didn\'t see it from me.', 'Being the big sister means pockets full of snacks.', 'Acorns for Momo, stories for me.', 'Stay where I can see you. That includes you.'],
       morning: ['Momo\'s already gone. Of course.', 'Morning under the camphor smells like adventures.'],
-      day: ['Snack break, whether she wants it or not.', 'I counted her hops. Lost track at forty.'],
+      day: ['Snack break, whether he wants it or not.', 'I counted his hops. Lost track at forty.'],
       evening: ['Home soon, Momo. After one more acorn.', 'Dusk makes the trunk look like a face.'],
-      night: ['She\'s asleep. Finally. Me too, almost.', 'Night watch under the leaves. Soft duty.'],
+      night: ['He\'s asleep. Finally. Me too, almost.', 'Night watch under the leaves. Soft duty.'],
       look: ['Keeping eyes on that toddler spark.', 'Tree\'s listening. So am I.'],
       walk: ['Always three steps behind. That\'s the job.'],
     },
@@ -262,8 +262,8 @@ export const PROFILES = {
     lines: {
       any: ['Herbs by the stream, dear. Leave the roots.', 'I\'ve seen four generations walk this path. You walk well.', 'Mind your knees. Take it from me.', 'A bitter leaf can sweeten a week.', 'Gossip is a herb too — use sparingly.', 'My cane knows every root by name.'],
       morning: ['Morning dew on mint. Perfect.', 'Early birds get the bitter greens.'],
-      day: ['Sun dries what dew softens.', 'I\'m not slow. The path is thoughtful.'],
-      evening: ['Evening gathers the best whispers.', 'Tea from today\'s walk. Join me?'],
+      day: ['See the sapling on that stone? Now look up.', 'I\'m not slow. The path is thoughtful.'],
+      evening: ['The Keepers planted it. We still take turns listening.', 'Tea from today\'s walk. Join me?'],
       night: ['Night herbs are for brave sleepers.', 'Cane and stars. Fine company.'],
       walk: ['Step, cane, step. That\'s the song.', 'I stop when the plants ask me to.'],
     },

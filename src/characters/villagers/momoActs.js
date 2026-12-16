@@ -52,6 +52,16 @@ function props(L, B) {
 /** run after lifeStep: his fidgets, the greeting, the walk, the nap and the acorn */
 export function momoActs(L, B, st, dt) {
   const FID = L.P.fidgets, mv = st.move || 0, free = !st.act || st.act === 'play' || st.greeting, idleOk = mv < 0.2 && free, Pr = props(L, B)
+  const forest=idleOk && st.forestAct
+  if(forest && forest!==L.forest){
+    const first={acorn:'inspect',apprentice:'poke',gift:'greet',bug:'bug'}[forest]
+    if(forest==='gift')L.greetKind='show'
+    if(first)startGesture(L,first)
+  }
+  L.forest=forest
+  // Keep his running and hopping fidgets away from water, logs and carvings.
+  const careful=forest==='reach'||forest==='balance'||forest==='copy'
+  if(careful && !st.greeting)L.fid=null
   // The pointing part of his discovery is safe beside the rope. Keep hops on open ground.
   if(st.lakeActivity==='fossilVisit' && idleOk){
     if(!L.atDig || L.fid==='hops' || L.fid==='airplane')startGesture(L,'bug')
@@ -203,6 +213,28 @@ export function momoActs(L, B, st, dt) {
       B.upL.rotation.x -= 0.9 * e; B.foL.rotation.x -= (1.4 + 0.3 * bb) * e; B.upL.rotation.z += 0.15 * e
       B.head.rotation.z -= 0.1 * e; L.gx = 0.25 * e
       L.mood = 'excited'; L.blush = Math.max(L.blush, e); L.squint = Math.max(L.squint, 0.1)
+    }
+  }
+  if(careful && !fid){
+    const t=st.forestTime%7
+    const w=win(t,0,.6,2.5,3.3)
+    if(forest==='balance'){
+      const sway=.13*Math.sin(4*t)*w
+      B.upL.rotation.z-=1.32*w
+      B.upR.rotation.z+=1.32*w
+      B.head.rotation.z-=sway
+      B.chest.rotation.z+=sway
+      B.thR.rotation.x-=.52*w
+      B.shRn.rotation.x+=.76*w
+    }else if(forest==='reach'){
+      const reach=win(t,0,.37,.6,1.2)
+      squat(B,.52*reach)
+      B.upR.rotation.x-=reach
+      B.head.rotation.y+=.53*win(t,.64,1.2,1.74,2.43)
+    }else{
+      B.head.rotation.x-=.21*w
+      B.upR.rotation.x-=(1.5+.24*Math.cos(4*t))*w
+      B.upR.rotation.z+=.32*Math.sin(4*t)*w
     }
   }
   // the loop / hop displacement and turn: the rig never resets the root's yaw, x or z, so apply only the change

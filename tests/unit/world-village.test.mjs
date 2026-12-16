@@ -1,4 +1,5 @@
 // node --test tests/unit — the village, her home and the hand-placed spots on the reworked planet
+import { forestEdge } from '../../src/world/forestGround.js'
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { R, K, PADDIES, FARM_TRAIL, dir, around, zv, waterAt, seaDepth, onBridge, distToCurve, pathDir, DIG_SITE_POS, height } from '../../src/world.js'
 import { region, TRAIN_LAT, TRAIN_STOP_LONS } from '../../src/world/regions.js'
@@ -29,7 +30,7 @@ test('houses on dry land and apart', () => {
   assert.ok(HOUSES.every(n => n.angleTo(zv(region('terraces'))) > region('terraces').r + .04), 'open hillside behind the fields')
   for (const i of [7, 8]) assert.ok(HOUSES[i].angleTo(zv(region('harbour'))) < region('harbour').r * 1.12 + 0.06, `fisher's house ${i} not by the bay`)
   for (const i of [7, 8]) assert.ok(Math.abs(railOff(HOUSES[i])) > 0.05, `fisher's house ${i} on the coast railway`)
-  for (const i of [9, 10]) assert.ok(HOUSES[i].angleTo(zv(region('forest'))) < region('forest').r + 0.05, `house ${i} not by the forest`)
+  for (const i of [9, 10]) assert.ok(forestEdge(HOUSES[i], R) < 1, `house ${i} not by the forest`)
   for (const m of MILLS) assert.ok(m.angleTo(zv(region('mills'))) < region('mills').r && dry(m), 'mill inside the mills')
 })
 test('farm trail climbs gently on dry ground and the flooded plots stay level', () => {

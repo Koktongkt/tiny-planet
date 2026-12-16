@@ -30,6 +30,7 @@ export function installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, r
   const tag = b => b.id + (b.what ? ` (${b.what})` : '')
   for (const w of NEW_WALKERS) {
     const key = w.key || w.cfg.name, rounds = []
+    if (w.forestRound) rounds.push(["forest",w.forestRound])
     if (w.plan) for (const [per, pe] of Object.entries(w.plan)) rounds.push([per, [pe].flat()])
     if (w.mill) rounds.push(['mill delivery',[w.plan.day.at(-1),w.mill.clock.trip[1+w.mill.i],w.plan.day[0]]])
     if(!OLD_WORLD && lakeStops[key]){

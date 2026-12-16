@@ -1,3 +1,5 @@
+import {clearCottageForage} from '../world/apothecarySite.js'
+import {woodland} from '../world/forestLayout.js'
 import {peak} from '../world/peakLayout.js'
 import {teaSeats} from '../world/teaHouse.js'
 import {TEA, playerMaySit, setPlayerStool, orderTea} from '../world/teaSeats.js'
@@ -60,6 +62,7 @@ export function layout(Zc, village, homeN, blocked0) {
   GAME.Zc = Zc; GAME.village = village; GAME.blocked = blocked
   // gatherables (spotLayout.js: pure, so the unit tests run the same layout)
   const spots = placeSpots(Zc, village, blocked, GAME.P ? GAME.P.n : Zc.meadow)
+  if(woodland)clearCottageForage(spots,blocked)
   // home bench
   const hp = place(homeN, 0, 0)
   const benchN = posOf(homeN).add(new THREE.Vector3(YARD.bench[0], 0, YARD.bench[1]).applyQuaternion(hp.q)).normalize()

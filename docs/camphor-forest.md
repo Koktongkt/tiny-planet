@@ -1,10 +1,10 @@
 # Camphor Forest · extended woodland and sacred clearing
 
-The first Keepers planted the camphor. The uphill road looks directly onto the trunk. The lower loop passes remnants of an earlier settlement and branches to the far roots. The gate has been removed for this review to keep the roots visible. The Peak still uses KeeperGate. The approved crown and villager routines are unchanged.
+The first Keepers planted the camphor. The uphill road looks directly onto the trunk. The lower loop passes remnants of an earlier settlement and branches to the far roots. The gate has been removed for this review to keep the roots visible. The Peak still uses KeeperGate. The approved crown is unchanged.
 
 ## Land allocation
 
-The painted oval in `src/world/forestGround.js` measures 10.4 × 8.4 in tangent-plane units, centred 0.5 west of the forest centre. This increases its area by 45% over the 8.6 × 7 draft. The soft paint edge and some tree crowns extend beyond the oval. At its closest the nominal boundary leaves 4.19 units to the reserved plot and 4.72 to the railway latitude. Both cottages now face the road on the eastern fringe.
+The painted oval in `src/world/forestGround.js` measures 10.4 × 8.4 in tangent-plane units, centred 0.5 west of the forest centre. This increases its area by 45% over the 8.6 × 7 draft. The soft paint edge and some tree crowns extend beyond the oval. At its closest the nominal boundary leaves 4.19 units to the reserved plot and 4.72 to the railway latitude. The siblings live on the eastern fringe. Ume faces the lower loop above the Rain Basin.
 
 Leave the forage region at 0.30 radians. The original house centres in `SCATTER_HOUSES` seed world placement, including the gathering exclusions. Moving these changes tree and navigation layouts as far away as the harbour. Use `HOUSES` for current doors, roofs, chimneys, colliders and woodland clearance.
 
@@ -34,7 +34,7 @@ The visible geometry in `forestLandmarks.js` and the shared blockers use the sam
 
 ## Phase 4 · Forest floor
 
-Keep the woodland boundary. Two smaller camphors inside the lower loop bring the grove to 36 trees. The final grove feeds the independent understory seed in `vegLayer.js`. Check the trail, stone and timber clearances in `VegLayer.jsx` before adding a shrub. This uses the existing seasonal plants and touch detail levels. Forest dressing loads with the outdoor scenery. The legacy tree and world modes skip it.
+Keep the woodland boundary. The Phase 6 site leaves 35 freestanding grove trees and a camphor rooted into the apothecary. The final grove feeds the independent understory seed in `vegLayer.js`. Check the trail, stone and timber clearances in `VegLayer.jsx` before adding a shrub. This uses the existing seasonal plants and touch detail levels. Forest dressing loads with the outdoor scenery. The legacy tree and world modes skip it.
 
 The western bank, southern edge and eastern slope each have a fallen log. Edit the endpoints and radii in `forestLayout.js` so the wood and shared collision circles move together. Short branches, leaves, earth stains and seven fragments of paving stay walkable. Three roots follow the western house wall, the court and the eastern corner. Recheck their contact points in `forestFloor.js` whenever the masonry moves.
 
@@ -45,3 +45,21 @@ The western bank, southern edge and eastern slope each have a fallen log. Edit t
 ## Verification
 
 Run `node --test tests/unit/forest-layout.test.mjs`, the footprint audit and the desktop footprint smoke test. Inspect `?enter&nosave&t=day&out&at=forest` and `?enter&nosave&t=day&view=zone&z=forest-giant`. Check the road, the former gate positions, paving, root tips and rear clearing. Compare day, dusk and night at the roots. Check the broken paving and fallen wood from the lower loop. Character routines are a separate pass.
+
+## Phase 6 · The herbalist and the children
+
+House 10 belongs to Granny Ume. House 9 belongs to Natsu and Momo. Both are exterior sets. Derive the approaches with `onHouse` and leave the doorway clear of props. The nighttime state hides a resident only after reaching home. There is no enterable room.
+
+`npc/forestDays.js` assigns the homes after seeded walker creation, supplies timed stops and reserves meetings on the world clock. Ume follows the lower trail to gather herbs, brushes the basin, traces the planting relief and visits the giant. Momo explores with Natsu. The siblings still visit the market on odd days and keep their museum outing. Shared gestures require a nearby, stationary partner. Hoshino compares the basin with his notes every sixth day. Sota follows his regular loop to and from insect visits. Wet weather cancels outdoor meetings. One clear evening in five, Ume stays out briefly after dark.
+
+`animation/herbalist.js` uses the approved Ume rig. Her left hand stays on the cane. The right arm reaches first, then the sprig and cup follow the solved hand. Keep the closed-eye face, scarf and shared walk. Momo uses his own acorn, bug and discovery gestures. Natsu watches his actual approach and reactions.
+
+Run the forest day tests alongside the layout tests. Check the registered forest stops and routes in the footprint audit, including both door approaches. A spot can stand outside the round house blocker but still be inside the router's clearance box.
+
+### Woodland apothecary
+
+The approved direction is a timber workshop with no logo. House 10 sits at (0.70, −0.70) in the forest tangent plane and faces (1.12, −1.92). This gives the workshop direct access to the lower walk and leaves the uphill route to the sacred camphor open. Keep house 9 at its eastern road location. The final approach uses the worn-ground pass in `App.jsx`.
+
+The `woodlandApothecary` recipe in `src/world/apothecary.js` uses the grove's `buildCamphor` recipe. Extra branches run over the shingles and wrap around the right window. The projecting left workbench holds the copper still, receiver, mortar, remedies and drying herbs. The solid surfaces, ink and light meshes total 14,915 triangles in three draws in isolation. Keep the front edge of the foundation and the stair risers below the sloping ground. The moss banks and fern clumps sample the local ground height. Keep the central stair approach and the workbench stop clear when extending the planting. The exterior is static except for the existing chimney smoke.
+
+The main wall, workshop, steps and camphor roots use the shared blocker list. The supplemental footprints are in `src/world/apothecarySite.js`. After world generation, move only gathering positions that overlap the cottage clearance. Preserve the original spot IDs, respawn records and seeded scatter. The measured layout moved five items. Recheck the kitchen stop, door and shared evening meeting after changing the footprint.

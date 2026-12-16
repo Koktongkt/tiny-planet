@@ -12,14 +12,14 @@ export const forestPoint = (u,v,r) => centre.clone().multiplyScalar(Math.sqrt(r*
   .addScaledVector(east,u).addScaledVector(north,v).normalize()
 const oval = (u,v) => ((u+.5)/5.2)**2 + (v/4.2)**2
 export function forestEdge(n,r) {
-  return n.dot(centre)<.85 ? 2 : oval(n.dot(east)*r,n.dot(north)*r)
+  return centre.dot(n)<.85 ? 2 : oval(east.dot(n)*r,north.dot(n)*r)
 }
 // Soft banks beside the lower walk and a shallow hollow. No change under
 // the giant's roots, the main road, or outside the woodland.
 const bank = d => Math.max(0,1-d)**3
 export function forestRelief(n,r) {
-  if (n.dot(centre)<.85) return 0
-  const u=n.dot(east)*r, v=n.dot(north)*r
+  if (centre.dot(n)<.85) return 0
+  const u=east.dot(n)*r, v=north.dot(n)*r
   const relief = .19*bank(((u+3.4)/1.26)**2+((v+.45)/1.32)**2)
     + .22*bank(((u-.55)/1.47)**2+((v-.75)/1.26)**2)
     + .15*bank(((u-2.23)/1.13)**2+((v+.53)/1.34)**2)

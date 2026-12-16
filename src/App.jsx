@@ -1,4 +1,6 @@
-import { woodland, groveTrees, nearWalk, logBlocks, foundationBlocks, settlementBlocks, rootBlocks } from './world/forestLayout.js'
+import {cottageWings} from './world/apothecarySite.js'
+import {forestSlot,forestAction,insectStop} from './npc/forestDays.js'
+import { woodland, woodAt, groveTrees, nearWalk, logBlocks, foundationBlocks, settlementBlocks, rootBlocks } from './world/forestLayout.js'
 import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
 import {fragmentBlocks} from './world/lakeField.js'
 import {peak,outsideGrove} from './world/peakLayout.js'
@@ -146,6 +148,7 @@ import { YARD, CHIMNEY_TOP, yardColliders } from './home/yard.js'
 import { crossesMarketFence } from './world/square.js'
 import { resolveFence } from './home/fenceWorld.js'
 import { PLAYER_RADIUS } from './home/fence.js'
+const ForestHomes = lazy(() => import('./world/ForestHomes.jsx'))
 const HomeExteriorLazy = lazy(() => import('./home/Exterior.jsx')) // her chibi cottage + yard + crop garden (one baked mesh)
 import { Sky, Lights, Clouds, Birds, Fireflies } from './world/sky.jsx'
 import {marketPartner} from './npc/marketCompany.js'
@@ -184,7 +187,7 @@ const _wx = new THREE.Vector3(), _wy = new THREE.Vector3(), _wz = new THREE.Vect
 let WORN = null
 function wornAt(v) {
   if (!WORN) { WORN = []; const pts = []; for (let i = 0; i < 600; i++) pts.push(pathDir(i / 600 * Math.PI * 2).normalize())
-    HOUSES.forEach((h, i) => { if (i > 2 && CATALOG_HOUSES[i]) return; const a = onHouse(i, 0, 0.42); let best = pts[0]; for (const p of pts) if (p.distanceTo(a) < best.distanceTo(a)) best = p; if (best.angleTo(a) * R < 2.2) WORN.push([a, best]) })
+    HOUSES.forEach((h, i) => { if(woodland && i===10){ WORN.push([onHouse(10,.066,.54),woodAt(1.12,-1.92)]); return } if (i > 2 && CATALOG_HOUSES[i]) return; const a = onHouse(i, 0, 0.42); let best = pts[0]; for (const p of pts) if (p.distanceTo(a) < best.distanceTo(a)) best = p; if (best.angleTo(a) * R < 2.2) WORN.push([a, best]) })
     if (!OLD_WORLD) WORN.push([SLOTS.gate.n, SLOTS.bus.n])
   }
   let w = 0; const nz = 0.75 + 0.25 * Math.sin(v.x * 140 + v.y * 60) * Math.sin(v.z * 120)
@@ -308,12 +311,12 @@ const houseVariant = (i) => { const k = `${i % 3}|${i % 2}|${i % 4}`; let g = HG
 const HM = { shell: paint(toon('#ffffff', { vertexColors: true }), 0.1, true, 6), detail: paint(toon('#ffffff', { vertexColors: true }), 0.12, false, 9) }
 const HOUSE_LIFT = -0.02
 function Moss() { // moss cushions on the tile rows (follow the roof slope) and at the wall foot
-  const items = useMemo(() => { const a = []; HOUSES.forEach((hn, i) => { if (i === 0 || CATALOG_HOUSES[i]) return; const w = 0.55 + (i % 3) * 0.1, tall = i % 2 ? 0.55 : 0.45, half = 0.335, ridge = tall + 0.31, eave = tall - 0.015, ang = Math.atan2(ridge - eave, half), p = place(hn, HOUSE_LIFT, houseSpin(i))
+  const items = useMemo(() => { const a = []; HOUSES.forEach((hn, i) => { if (i === 0 || (woodland && i===10) || CATALOG_HOUSES[i]) return; const w = 0.55 + (i % 3) * 0.1, tall = i % 2 ? 0.55 : 0.45, half = 0.335, ridge = tall + 0.31, eave = tall - 0.015, ang = Math.atan2(ridge - eave, half), p = place(hn, HOUSE_LIFT, houseSpin(i))
     ;[[-0.3, 0.72, 1], [0.22, 0.86, 1], [0.05, 0.62, -1], [-0.18, 0.9, -1]].forEach(([x, u, sd], k) => { if ((i + k) % 3 === 2) return; const pos = p.pos.clone().add(new THREE.Vector3(x * w, ridge - (ridge - eave) * u + 0.03 + k * 0.002, sd * half * u).applyQuaternion(p.q)); a.push({ pos, q: p.q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(sd * ang, 0, 0))).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rnd() * 6, 0))), s: 0.6 + rnd() * 0.5, c: C('#7fae5f').lerp(CC('#a8c86a'), rnd()) }) }) }); return a }, [])
   const geo = useMemo(() => { const g = new THREE.IcosahedronGeometry(0.06, 1); g.scale(1, 0.3, 0.8); return g }, [])
   return <Instanced items={items} geo={geo} mat={useMemo(() => toon('#ffffff'), [])} />
 }
-const CHIMNEYS = HOUSES.map((hn, i) => { if (CATALOG_HOUSES[i]) return null /* the square's cottages smoke in world/Square.jsx */; const p = place(hn, HOUSE_LIFT, houseSpin(i)), c = i === 0 ? new THREE.Vector3(...CHIMNEY_TOP) : houseVariant(i).chimney; return { top: p.pos.clone().add(c.clone().applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
+const CHIMNEYS = HOUSES.map((hn, i) => { if (CATALOG_HOUSES[i]) return null /* the square's cottages smoke in world/Square.jsx */; const p = place(hn, HOUSE_LIFT, houseSpin(i)), c = i === 0 ? new THREE.Vector3(...CHIMNEY_TOP) : woodland && i===10 ? new THREE.Vector3(-.424,.92,-.173) : houseVariant(i).chimney; return { top: p.pos.clone().add(c.clone().applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
 const FZ = { k: 0, side: 1 }, FZ_ACTS = { water: 0.7, net: 0.6 } // tool-camera blend (see the follow camera)
 // meadow camera shots (world/MeadowLife.jsx and the mill bench set window.__camShot to one of these, null to let go):
 // the camera eases from the follow view to a point `back` behind her (negative: in front) and `up` above her, looking
@@ -505,7 +508,8 @@ if (woodland) {
   addBlockers('camphorLog',logBlocks)
   addBlockers('camphorRoot',rootBlocks)
 }
-addBlockers('house', HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })))
+if(woodland)addBlockers('apothecary',cottageWings)
+addBlockers('house', HOUSES.map((n, i) => ({ n, r: woodland && i===10 ? .49/R : i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })))
 addBlockers('homeYard', yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })))
 // the meadow's one windmill (the old mill sites, MILLS and MILL_FIELD, stay as placement data only: they still steer
 // the scatter filters, so the shared rnd() sequence is unchanged, but nothing stands there now)
@@ -609,12 +613,15 @@ const SPILL = (() => { const c = document.createElement('canvas'); c.width = c.h
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
   return new THREE.MeshBasicMaterial({ map: t, color: '#ffb35c', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }) })()
 const SPILL_GEO = new THREE.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2)
+const APOTHECARY_OCC = new THREE.BoxGeometry(1.33,.64,.65).translate(0,.32,0)
 function House({ n, i, spin = houseSpin(i) }) {
   const hg = houseVariant(i)
   return <Surface n={n} lift={HOUSE_LIFT} spin={spin}>
+    {woodland && (i===10 || i===9) && <Suspense fallback={null}><ForestHomes i={i} /></Suspense>}
+    {woodland && i===10 ? <mesh geometry={APOTHECARY_OCC} visible={false} ref={occ} /> : <>
     <mesh geometry={hg.shell} material={HM.shell} ref={occ}><Outlines thickness={0.02} color={INK} /></mesh>
     <mesh geometry={hg.detail} material={HM.detail} />
-    <mesh geometry={hg.glass} material={MAT.win} />
+    <mesh geometry={hg.glass} material={MAT.win} /></>}
     <mesh geometry={SPILL_GEO} material={SPILL} position={[0, 0.05, 0]} renderOrder={1} />
   </Surface>
 }
@@ -767,9 +774,13 @@ function Walker({ w, i }) {
     st.sisterAct = L.reaction?.kind
     if (L.reaction) st.sisterTime = t - L.reaction.at
     const invited = !OLD_WORLD && lakeStops[npc.key] && lakeGuest(G.s.day,per,T.rain>.08 || /rain|drizzle|storm/.test(WEATHER.kind))===npc.key
+    const forest=w.forestRound && forestSlot(npc.key,G.s.day,per,rot.a,T.rain>.08 || /rain|drizzle|storm/.test(WEATHER.kind))
+    const insects=forest===insectStop
+    let forestStage=null
+    st.forestHidden=false
     st.lakeActivity=null
     if (w.mode === 'path' && L.brk) { // Mr. Tanabe's break: off his round to the square's second bench, sit a while, then back to where he left it
-      if(L.brk.lake && !invited && L.brk.ph!=='back'){
+      if(L.brk.lake && !(L.brk.visit===insectStop ? insects : invited) && L.brk.ph!=='back'){
         L.brk.ph='back'
         L.route=null
       }
@@ -792,9 +803,9 @@ function Walker({ w, i }) {
       fwd = n2.sub(n).normalize(); n.addScaledVector(_wx.crossVectors(n, fwd), w.off / R).normalize()
       mv = spd > 0 ? Math.min(1, 0.55 + 0.45 * spd) : 0; st.rate = spd
       // Like the postman, freeze the loop clock and walk back to the exact departure point.
-      if(invited && ready && !talking && !greetHold && !inPause && L.lakeDay!==G.s.day){
-        const visit=lakeStops[npc.key]
-        if(n.angleTo(visit.n)*R<approachRange[npc.key]){
+      if((invited || insects) && ready && !talking && !greetHold && !inPause && L.lakeDay!==G.s.day){
+        const visit=insects ? insectStop : lakeStops[npc.key]
+        if(n.angleTo(visit.n)*R<(insects ? 9 : approachRange[npc.key])){
           L.lakeDay=G.s.day
           L.brk={ph:'go',lake:true,visit,seat:visit.n,left:visit.dur,from:n.clone()}
           L.cur=n.clone();L.curF.copy(fwd);L.route=null
@@ -807,19 +818,25 @@ function Walker({ w, i }) {
           const visit=TANABE_BREAK ? null : TANABE_STOPS[(L.stopNumber ?? 0)%TANABE_STOPS.length]
           L.stopNumber=(L.stopNumber ?? 0)+1
           L.brkCD = 220 + Math.random() * 140; L.brk = { ph: 'go', visit, seat: visit?.n ?? BREAK_SEAT, left: visit?.dur ?? (22 + Math.random() * 8), from: n.clone() }; L.cur = n.clone(); L.curF.copy(fwd); L.route = null } }
-    } else if (w.mode === 'pace' && w.follow && !OLD_WORLD && (L.fol || NPCS.find(o => o.key === w.follow)?.trip)) {
+    } else if (w.mode === 'pace' && w.follow && !OLD_WORLD && (woodland || L.fol || NPCS.find(o => o.key === w.follow)?.trip)) {
       // Natsu goes with Momo on his trips to the square: she walks his way (round the stalls and fences, npc/route.js),
       // stops a few steps short of him and watches him; when he heads home she walks back to her spot and paces again
       const lead = NPCS.find(o => o.key === w.follow)
       if (!L.fol) { L.fol = true; L.cur = (npc.n || w.n).clone().normalize(); L.curF.copy(w.tan); L.route = null; L.rTo = null }
       const going = !!lead?.trip && !!lead.n, home = _tw.copy(w.n).addScaledVector(w.tan, Math.sin(L.pc + i) * w.range / R).normalize()
+      if(woodland && lead?.st.forestHidden && L.cur.angleTo(w.n)*R<.04 && !talking)st.forestHidden=true
       const browseSpot = going && brother && lead.st.move < .2 && (lead.stage==='fossilVisit' && lead.n.angleTo(lakeStops.toddler.n)*R<.05 ? sisterSpot : SISTER_STOPS[lead.visitHost])
-      const target = browseSpot || (going ? lead.n : home)
+      const target = browseSpot || (going ? lead.n : woodland ? w.n : home)
       if (browseSpot !== L.lastBrowseSpot || !L.rTo || L.rTo.angleTo(target) * R > 0.25) { L.lastBrowseSpot = browseSpot; L.rTo = target.clone(); L.route = routeVillager(L.cur, L.rTo) }
       while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift()
       const goal = L.route[0], left = L.cur.angleTo(target) * R, stopAt = going && !browseSpot ? 0.34 : 0.012, d = L.cur.angleTo(goal) * R
       if (left > stopAt && d > 0.004 && !talking && !greetHold) { const dv = _wx.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, routeSpeed(st, .27, going && left > .65 ? 'brisk' : 'walk') * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)) }
       else if (going) { act = 'look'
+        if(!talking && !greetHold && !L.reaction && lead.st.forestAct){
+          const elapsed=lead.st.forestTime
+          if(lead.st.forestAct==='reach' && elapsed<1.65){st.sisterAct='help';st.sisterTime=elapsed}
+          if(['story','copy','apprentice','nap'].includes(lead.st.forestAct)){st.sisterAct='think';st.sisterTime=elapsed%10}
+        }
         const host = !talking && !greetHold && !L.reaction && lead.visitHost
         if (host !== L.browseHost) { L.browseHost = host; L.browseStart = t }
         const browseTime = (t - (L.browseStart ?? t)) % 6
@@ -829,6 +846,7 @@ function Walker({ w, i }) {
           st.sisterTime = browseTime
         }
         L.face.copy(stall ? stall.n : lead.n).sub(L.cur); L.face.addScaledVector(L.cur, -L.face.dot(L.cur)); if (L.face.lengthSq() > 1e-12) L.curF.lerp(L.face.normalize(), Math.min(1, dt * 3)) } // keeping an eye on him
+      else if(woodland)mv=0
       else L.fol = false // home: back to pacing next frame
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF)
     } else if (w.mode === 'pace') {
@@ -852,17 +870,17 @@ function Walker({ w, i }) {
       if (working) act = wk.act; else if (w.carry && mv > 0.2) act = 'carry'
     } else if (w.mode === 'anchor') { // walk to this period's spot, then do the activity there
       const visiting = w.marketVisit && (!(w.farm || w.singleTeaBreak) || L.tripDay!==G.s.day) && !OLD_WORLD && per === 'day' && (MOMO_TRIP && w.key === 'toddler' || G.s.day % (w.visitEvery ?? 3) === (w.visitOn ?? 0))
-      npc.trip = !!visiting
+      npc.trip = !!visiting || (w.resident && npc.key==='toddler' && per!=='night')
       const repairDue=w.repairRound && per==='day' && G.s.day%4===2 && L.repairDay!==G.s.day
       const farmDay = w.farmDay ? farmClock(rot.a).day : 0
       const deliveryEvening=w.fishRoute && per==='evening' && G.s.day%3===1
-      const pe = deliveryEvening && w.eveningDelivery ? w.eveningDelivery : !deliveryEvening && per==='evening' && w.quietEvening ? w.quietEvening : repairDue ? w.repairRound : visiting ? w.marketVisit : w.farmDay ? w.farmDay(farmDay, per) : w.plan[per]; let pl = pe
+      const pe = deliveryEvening && w.eveningDelivery ? w.eveningDelivery : !deliveryEvening && per==='evening' && w.quietEvening ? w.quietEvening : repairDue ? w.repairRound : visiting ? w.marketVisit : forest || (w.farmDay ? w.farmDay(farmDay, per) : w.plan[per]); let pl = pe
       if(peak.site)pl=peak.site.courtStop(w.key,per,G.s.day,pl,st)
       if(w.familyChild)pl=familyStop(L.family??={},NPCS,per,G.s.day,t)
       if (w.farmDay) st.basket = false // the back basket is only worn for the cut (farmDays withBasket)
       const fishSequence=w.fishRoute && (per==='morning' || (per==='evening' && (w.quietEvening || deliveryEvening)))
       if(w.fishRoute && !fishSequence)L.farmPlan=null
-      if ((fishSequence || w.farm || (w.teaVisit && visiting)) && Array.isArray(pe)) {
+      if (((w.resident && !visiting) || fishSequence || w.farm || (w.teaVisit && visiting)) && Array.isArray(pe)) {
         if (pe!==L.farmPlan) { L.farmPlan=pe; L.stop=0; L.dwell=0 }
         const stopAt = k => w.teaVisit ? teaStop(npc.key, pe[k], L.cur) : pe[k]
         pl=stopAt(L.stop)
@@ -956,6 +974,11 @@ function Walker({ w, i }) {
         if (sweeping) act = pl.act
       }
       else { mv = 0; if (pl.drift || L.cur.angleTo(pl.n) * R <= 0.02) { act = pl.act; bench = pl.bench; if (pl.snap && !talking) L.cur.copy(pl.n) } } // snap: stand exactly on the spot (Daikichi at his stove)
+      if((w.resident || forest) && act && !talking && !greetHold && !visiting && !st.lakeActivity){
+        forestStage=forestAction(npc,NPCS,pl.stage)
+        st.forestHidden=pl.stage==='inside'
+        if(st.forestHidden)npc.trip=false
+      }
       if (mv === 0 || sweeping) { L.face.copy(pl.at).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)) }
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.tool = pl.tool; st.sitTalk = pl.sitTalk; st.look = pl.sitTalk || 0; if (pl.seed !== undefined) st.talkSeed = pl.seed
     } else { n = _wn.copy(w.n).normalize(); fwd = _wf.copy(w.fwd); mv = 0 }
@@ -1024,6 +1047,14 @@ function Walker({ w, i }) {
         socialBusy=true
         fwd.copy(partner.n).projectOnPlane(n).normalize()
         if(Math.floor(t/2)%2===Number(npc.key==='grandpa'))act='chat'
+      }
+    }
+    if((forestStage==='compare' || forestStage==='fieldNotes') && t%21<7){
+      const other=NPCS.find(o=>o.key===(npc.key==='scholar'?'old lady':'scholar'))
+      if(other?.ready && !other.w.talking && other.n && other.st.move<.12 && n.angleTo(other.n)*R<.6){
+        socialBusy=true
+        fwd.copy(other.n).projectOnPlane(n).normalize()
+        if(Math.floor(t/2)%2===Number(npc.key==='scholar'))act='chat'
       }
     }
     if(npc.availableForChat && t%22<9){
@@ -1134,6 +1165,9 @@ function Walker({ w, i }) {
     }
     if (act && STATIC_ACTS.has(act) && !(w.mode === 'anchor' && act === 'sweep')) mv = 0
     if(w.farm) st.farmTime = act && act===st.act ? (st.farmTime||0)+dt : 0
+    if(!act || talking || greetHold || act==='wave')forestStage=null
+    st.forestTime=forestStage && st.forestAct===forestStage ? st.forestTime+dt : 0
+    st.forestAct=forestStage
     if (st.batch) blendAction(st, act, dt)
     else {
       if (act) st.act = act
@@ -1178,7 +1212,7 @@ function Walker({ w, i }) {
       _f.copy(g.position).applyMatrix4(planetRef.current.matrixWorld); _c0.setFromMatrixPosition(planetRef.current.matrixWorld)
       const up = _wy.copy(_f).sub(_c0).normalize(), toCam = _wz.copy(camera.position).sub(_f).normalize()
       g.visible = up.dot(toCam) > (TOUCH && VIEW.mode === 'orbit' ? 0.5 : -0.05) && (VIEW.mode === 'orbit' || /* mobile orbit: skip the few-px villagers along the limb */ camera.position.distanceTo(_f) < (TOUCH ? 7 : 10) /* polish-ship: tighter villager range to fit village budget */) } else g.visible = true
-    if(st.millHidden){g.visible=false;npc.ready=false}
+    if(st.millHidden || st.forestHidden){g.visible=false;npc.ready=false}
     }
     L.placed = true
   })

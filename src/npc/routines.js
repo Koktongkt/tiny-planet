@@ -1,3 +1,4 @@
+import {installForestDays} from './forestDays.js'
 import {fieldPlan} from '../world/lakeField.js'
 import {yuiPlan} from './yuiFamily.js'
 import {teaVisitDays} from './teaHost.js'
@@ -292,6 +293,7 @@ export function buildNewWalkers({ chibiCook = false, pilotDock = false } = {}) {
     W.push({key:'yui',cfg:{...bs,name:'Yui'},mode:'anchor',familyChild:true,plan:yuiPlan})
     W.push(family[0])
   }
+  installForestDays(W)
   return W
 }
 export const RATE = { toddler: 12, kid: 10.5, teen: 9, adult: 8, elder: 6 }

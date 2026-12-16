@@ -1,3 +1,4 @@
+import { herbalist } from '../../animation/herbalist.js'
 import { compose } from '../../props/kit.js'
 import { Vector3, BoxGeometry, CylinderGeometry, Group } from 'three'
 import { spec } from '../../GhibliPerson.jsx'
@@ -74,6 +75,7 @@ export function gripSetup(name, cfg, level) {
     pad.visible=false
     item.add(carried,pad)
   }
+  const forestPose=name==='Ume' && level===1 ? herbalist(item,S) : null
   item.position.fromArray(at)
   item.rotation.z = angle
   const grips = Object.entries(hands).map(([side, pos]) => ({
@@ -100,6 +102,7 @@ export function gripSetup(name, cfg, level) {
         B.head.rotation.y+=Math.sin(st.t*2.13)*.26
         B.head.rotation.x+=.07+.1*Math.cos(st.t*1.47)
       }
+      forestPose?.(B, st)
       if (name === "Ume"  && level === 1) {
         const pitch = Math.asin((st.tipZ || 0) / .191)
         item.rotation.x = pitch
