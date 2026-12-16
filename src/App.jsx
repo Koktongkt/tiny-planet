@@ -1,3 +1,4 @@
+import { woodland, groveTrees, nearWalk } from './world/forestLayout.js'
 import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
 import {fragmentBlocks} from './world/lakeField.js'
 import {peak,outsideGrove} from './world/peakLayout.js'
@@ -461,8 +462,21 @@ const WILD = TREES_OLD ? null : (() => {
     }
   }
   for (let i = farmTrees.length - 1; i >= 0; i--) if (inMeadowHeart(farmTrees[i].n)) farmTrees.splice(i, 1) // after placement: nothing else moves
+  // Keep seed placements for gathering and world generation. Only replace
+  // the rendered woodland after those passes, alongside its live blockers.
+  const grove = woodland ? groveTrees(spots) : []
+  if (woodland) {
+    for (let i=farmTrees.length-1;i>=0;i--) {
+      const n=farmTrees[i].n
+      if (nearWalk(n,.52) || grove.some(t=>t.n.distanceToSquared(n)<(.72/R)**2)) farmTrees.splice(i,1)
+    }
+  }
   const kept = new Set(farmTrees)
   const byId = Object.fromEntries(Object.entries(trees.byId).map(([id, group]) => [id, group.filter(t => kept.has(t))]))
+  if (woodland) {
+    farmTrees.push(...grove)
+    byId.treeCamphor = grove
+  }
   // Add the lake groups after seeded placement. They share the wild tree trunk blockers.
   if (!OLD_WORLD) {
     const shore = [[1.34,.398,.66],[1.49,.379,.51],[1.65,.44,.83],[2.3,.39,.69],[2.48,.414,.8],[2.68,.366,.67],[2.88,.395,.89],[3.12,.38,.81],[3.28,.39,.55],[3.98,.349,.57],[4.15,.368,.7],[5.09,.375,.49],[5.25,.35,.68]]
@@ -494,8 +508,8 @@ export async function loadPeak(){
   addBlockers("lookout",peak.site.lookoutBlocks)
 }
 if (!OLD_WORLD) addBlockers('meadow', [{ n: MILL_BENCH.n, fwd: MILL_BENCH.fwd, ...MILL_BENCH_BOX, what: 'millBench', usable:true }, { n: KITE_STAKE, r: 0.07 / R, what: 'kiteStake' }, ...MILL_YARD_BLOCKERS]) // the mill bench (she sits on it: World.jsx seats) and the kite's stake
-addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K, what: t.id })))
-addBlockers('zone', ZONE_COLLIDERS.filter(c => OLD_WORLD || !MILL_FIELD.includes(c.n)).map(c => ({ ...c, usable: c.n === Zc.lake || c.n === Zc.harbour /* the dock and the quays stand over them */, what: c.n === Zc.lake ? 'lake' : c.n === Zc.harbour ? 'harbour' : c.n === Zc.cliff ? 'cliff' : c.n === Zc.giant ? 'giantTree' : c.n === millSite ? 'mill' : HARBOUR_HOUSES.includes(c.n) ? 'harbourHouse' : MILL_FIELD.includes(c.n) ? 'millField' : CAMPHORS.some(k => k.n === c.n) ? 'camphor' : 'ruinColumn' })))
+addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: t.id === 'treeCamphor' ? .16*t.s/R : (0.03 + 0.02 * t.s) * K, what: t.id })))
+addBlockers('zone', ZONE_COLLIDERS.filter(c => (OLD_WORLD || !MILL_FIELD.includes(c.n)) && !(woodland && CAMPHORS.some(t=>t.n===c.n))).map(c => ({ ...c, usable: c.n === Zc.lake || c.n === Zc.harbour /* the dock and the quays stand over them */, what: c.n === Zc.lake ? 'lake' : c.n === Zc.harbour ? 'harbour' : c.n === Zc.cliff ? 'cliff' : c.n === Zc.giant ? 'giantTree' : c.n === millSite ? 'mill' : HARBOUR_HOUSES.includes(c.n) ? 'harbourHouse' : MILL_FIELD.includes(c.n) ? 'millField' : CAMPHORS.some(k => k.n === c.n) ? 'camphor' : 'ruinColumn' })))
 if (!OLD_WORLD) addBlockers('lakeFragment',fragmentBlocks)
 if (!OLD_WORLD) addBlockers('museum', museumBlocks.map(c => ({ ...c, what:'museum' })))
 addBlockers('marketScenery', MARKET_SCENERY_COLLIDERS)

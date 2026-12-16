@@ -1,3 +1,4 @@
+import { woodland, turns, walks } from './world/forestLayout.js'
 import { KeeperCourt, KeeperWaterline } from './KeeperCourt.jsx'
 import { outsideKeeperRocks } from './world/keeperLayout.js'
 // round6 (lazy chunk): trail edge stones, river-bank pebbles, stepping stones + marker stakes at the jump spots
@@ -94,7 +95,9 @@ function ribbon(f, width, lift, N = 500, skip, cross = [[-1], [1]], liftFn, colo
           .addScaledVector(landing.side, sign * u * width / R).normalize()
         d.lerp(aligned, approach).normalize()
       }
-      const surfaceU = u<0 ? u*(1-farmMouth) : u
+      const opening = woodland && f === pathDir && u>0
+        ? 1-THREE.MathUtils.smoothstep(Math.min(Math.abs(t-turns[0]),Math.abs(t-turns[1])),.009,.017) : 0
+      const surfaceU = u<0 ? u*(1-farmMouth) : u*(1-opening)
       pos.push(...d.multiplyScalar(R + height(d) + (skip && skip(d) ? coveredTrailLift(d, u, t, n) : liftFn ? liftFn(u, t, n) : lift)).toArray()); uv.push(surfaceU * 0.5 + 0.5, t * 20); if (hasC) { const c = colourFn ? colourFn(n, surfaceU, t, cc[j]) : cc[j]; col.push(c.r, c.g, c.b) } })
     if (i < N) for (let j = 0; j < M - 1; j++) { const k = i * M + j; idx.push(k, k + 1, k + M, k + 1, k + M + 1, k + M) }
   }
@@ -144,7 +147,22 @@ export function trailGeometry() {
     const uv = path.attributes.uv
     for (let i=0;i<uv.count;i++) uv.setY(i,uv.getY(i) * 96 / (40*Math.PI))
   }
-  return path
+  if (!woodland) return path
+  // Reuse the main trail material. The ends sit below its centre at
+  // junctions, so the existing road stays uninterrupted.
+  const branches = walks.map((curve,i)=>{
+    const tau=2*Math.PI
+    const at=t=>curve.getPoint(Math.min(1,t/tau))
+    const width=t=>(i ? .144 : .17) * (1+.038*Math.sin(5*t))
+    const lift=(u,t)=>.009+.003*(1-u*u)-.005*(1-THREE.MathUtils.smoothstep(Math.min(t,tau-t),0,.22))
+    const g=ribbon(at,width,0,i?32:154,null,PATH_X,lift,sandColour)
+    const uv=g.attributes.uv
+    for(let k=0;k<uv.count;k++) uv.setY(k,uv.getY(k)*(i?3:15)/(40*Math.PI))
+    return g
+  })
+  const merged=mergeGeometries([path,...branches])
+  for (const g of [path,...branches]) g.dispose()
+  return merged
 }
 export function Path() {
   const g = useMemo(() => (PS.g = trailGeometry()), [])

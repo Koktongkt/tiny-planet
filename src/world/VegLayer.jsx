@@ -1,3 +1,4 @@
+import { nearWalk } from './forestLayout.js'
 import { OLD_WORLD } from './flag.js'
 import {outsideMuseum} from './museumSite.js'
 import { outsideKeeperRocks } from './keeperLayout.js'
@@ -46,7 +47,7 @@ export default function VegLayer({ W }) {
       return !blend || Math.sin(n.x * 61 - n.y * 36) > blend * 1.55 - 1
     })
     const clear = set.id === 'vegBush' || set.id === 'vegFlowerBush' ? thinWorldPlantings(spaced) : spaced
-    return { ...set, items: clear.filter(({n})=>outsideMuseum(n)) }
+    return { ...set, items: clear.filter(({n})=>outsideMuseum(n) && !nearWalk(n,.23)) }
   }), [])
   const close = W.TOUCH ? 1 : 0 // phones: one detail step coarser everywhere (as the old lawn)
   return <>{sets.map(s => {
