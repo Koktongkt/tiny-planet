@@ -464,7 +464,7 @@ const WILD = TREES_OLD ? null : (() => {
   for (let i = farmTrees.length - 1; i >= 0; i--) if (inMeadowHeart(farmTrees[i].n)) farmTrees.splice(i, 1) // after placement: nothing else moves
   // Keep seed placements for gathering and world generation. Only replace
   // the rendered woodland after those passes, alongside its live blockers.
-  const grove = woodland ? groveTrees(spots) : []
+  const grove = woodland ? groveTrees(spots,HOUSES) : []
   if (woodland) {
     for (let i=farmTrees.length-1;i>=0;i--) {
       const n=farmTrees[i].n

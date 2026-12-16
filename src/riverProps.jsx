@@ -77,6 +77,7 @@ function ribbon(f, width, lift, N = 500, skip, cross = [[-1], [1]], liftFn, colo
   const pos = [], uv = [], idx = [], col = [], hasC = cross.some(c => c[1]), cc = cross.map(c => c[1] ? C(c[1]) : null), M = cross.length
   for (let i = 0; i <= N; i++) {
     const t = (i / N) * Math.PI * 2, n = f(t).normalize(), n2 = f(t + 0.01).normalize()
+    if (n2.distanceToSquared(n)<1e-15) n2.copy(n).multiplyScalar(2).sub(f(t-.01).normalize())
     const tan = n2.clone().sub(n).normalize(), side = new THREE.Vector3().crossVectors(tan, n).normalize()
     const wob = typeof width === 'function' ? width(t, n) : width * (1 + 0.12 * Math.sin(t * 13))
     const landing = f === pathDir ? crossing(n) : null

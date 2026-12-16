@@ -27,20 +27,31 @@ export const nearWalk = (n,d) => woodland && forestEdge(n,R)<1.35 &&
 // Each tuple gives east, north and scale. Preserve the old shared scatter sequence.
 const stands = [
   [[-4.47,1.03,1.12],[-4.05,.29,1.25],[-3.32,-.55,.93],[-4.32,-.67,.88]],
-  [[-3.21,1.91,1.06],[-2.82,1.02,.87],[-3.81,3.16,1.21],[-2.78,3.87,1.27],[-1.45,3.96,1.11]],
+  [[-3.21,1.91,1.06],[-2.82,1.02,.87],[-4.75,2.75,1.09],[-2.15,4.09,1.02],[-1.45,3.96,1.11]],
   [[-3.66,-1.63,1.18],[-2.71,-1.55,1.34],[-2.12,-2.49,1.12],[-1.05,-2.92,1.3],[-.25,-2.56,.84]],
-  [[.65,-2.37,1.03],[1.54,-1.94,1.28],[2.35,-1.27,1.11],[2.11,-.36,1.29],[3.07,-.6,.92]],
-  [[2.44,.62,1.06],[3.17,.32,1.25],[2.68,1.52,.94],[1.06,1.59,1.03],[.61,.61,1.26],[.26,-.38,.87]],
-  [[-.42,1.55,1.07],[-.08,2.43,1.19],[.9,3.5,.91],[-.33,3.86,1.24],[2.06,3.11,1.02]]
+  [[.65,-2.37,1.03],[1.54,-1.94,1.28],[2.35,-1.27,1.11],[2.11,-.36,1.29],[3.06,-.93,.92]],
+  [[2.98,-.04,1.06],[3.51,.7,1.1],[.4,1.53,1.01],[-1.75,.15,.86],[.61,.61,1.26],[.26,-.38,.87]],
+  [[-.39,1.62,1.07],[-.08,2.43,1.19],[.9,3.5,.91],[-.33,3.86,1.24],[2.06,3.11,1.02]]
 ]
 const road = Array.from({length:200},(_,i)=>pathDir((200+i*.5)*tau/500))
-export function groveTrees(spots) {
+export function groveTrees(spots,houses) {
   const trees=[]
+  const shrine=woodAt(-1.9,1.6)
   for (const [x,y,s] of stands.flat()) {
-    const n=woodAt(x,y)
-    if (nearWalk(n,.51) || road.some(p=>n.angleTo(p)*R<.49)) continue
-    if (spots.some(p=>n.angleTo(p.n)*R<.41 || (p.stand && n.angleTo(p.stand)*R<.38))) continue
-    trees.push({n,s,spin:x*3+y,id:'treeCamphor',role:'forest'})
+    // Recess individual trunks when a forage spot occupies a crown group.
+    // Prefer the surveyed point. Never fill a gap by moving into the road,
+    // the cottages, the dig approach, or another trunk.
+    for (let i=0;i<=24;i++) {
+      const d=i === 0 ? 0 : i <= 12 ? .27 : .51
+      const a=i*2.4
+      const n=woodAt(x+d*Math.cos(a),y+d*Math.sin(a))
+      if (houses.some(h=>h.angleTo(n)*R<1) || trees.some(t=>n.angleTo(t.n)*R<.78)) continue
+      if (n.angleTo(shrine)*R<1.33) continue
+      if (nearWalk(n,.51) || road.some(p=>n.angleTo(p)*R<.49)) continue
+      if (spots.some(p=>n.angleTo(p.n)*R<.41 || (p.stand && n.angleTo(p.stand)*R<.38))) continue
+      trees.push({n,s,spin:x*3+y,id:'treeCamphor',role:'forest'})
+      break
+    }
   }
   return trees
 }
