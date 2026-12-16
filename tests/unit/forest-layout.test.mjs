@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { R, height, pathDir, DIG_SITE_POS, zv, ZONES } from '../../src/world.js'
+import { clearPaceLine } from '../../src/world/blockers.js'
+import { R, height, pathDir, DIG_SITE_POS, zv, ZONES, around } from '../../src/world.js'
 import { HOUSES } from '../../src/world/village.js'
 import { forestRelief } from '../../src/world/forestGround.js'
 import { walks, turns, nearWalk, groveTrees } from '../../src/world/forestLayout.js'
@@ -34,4 +35,12 @@ test('camphor clusters respect paths, cottages, picking positions and neighbouri
     assert.ok(n.angleTo(spots[0].n)*R>.4 && n.angleTo(spots[0].stand)*R>.37)
     assert.ok(n.angleTo(DIG_SITE_POS(1))*R>.55)
   }
+})
+
+test('the full shared pace beside the shrine stays open', () => {
+  const giant = zv(ZONES.giant)
+  const centre = around(giant,1.6/R,.5)
+  const tangent = around(giant,.1,2).projectOnPlane(giant).normalize()
+  const list = groveTrees([],HOUSES).map(t=>({n:t.n,r:.16*t.s/R}))
+  assert.equal(clearPaceLine(centre,tangent,.7,{list}).range,.7)
 })

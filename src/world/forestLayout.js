@@ -31,12 +31,13 @@ const stands = [
   [[-3.66,-1.63,1.18],[-2.71,-1.55,1.34],[-2.12,-2.49,1.12],[-1.05,-2.92,1.3],[-.25,-2.56,.84]],
   [[.65,-2.37,1.03],[1.54,-1.94,1.28],[2.35,-1.27,1.11],[2.11,-.36,1.29],[3.06,-.93,.92]],
   [[2.98,-.04,1.06],[3.51,.7,1.1],[.4,1.53,1.01],[-1.75,.15,.86],[.61,.61,1.26],[.26,-.38,.87]],
-  [[-.39,1.62,1.07],[-.08,2.43,1.19],[.9,3.5,.91],[-.33,3.86,1.24],[2.06,3.11,1.02]]
+  [[-.49,1.13,1.07],[-.08,2.43,1.19],[.9,3.5,.91],[-.33,3.86,1.24],[2.06,3.11,1.02]]
 ]
 const road = Array.from({length:200},(_,i)=>pathDir((200+i*.5)*tau/500))
 export function groveTrees(spots,houses) {
   const trees=[]
   const shrine=woodAt(-1.9,1.6)
+  const playEdge=woodAt(-.21,1.62) // downhill end of the existing shared pace line
   for (const [x,y,s] of stands.flat()) {
     // Recess individual trunks when a forage spot occupies a crown group.
     // Prefer the surveyed point. Never fill a gap by moving into the road,
@@ -46,7 +47,7 @@ export function groveTrees(spots,houses) {
       const a=i*2.4
       const n=woodAt(x+d*Math.cos(a),y+d*Math.sin(a))
       if (houses.some(h=>h.angleTo(n)*R<1) || trees.some(t=>n.angleTo(t.n)*R<.78)) continue
-      if (n.angleTo(shrine)*R<1.33) continue
+      if (n.angleTo(shrine)*R<1.33 || n.angleTo(playEdge)*R<.44) continue
       if (nearWalk(n,.51) || road.some(p=>n.angleTo(p)*R<.49)) continue
       if (spots.some(p=>n.angleTo(p.n)*R<.41 || (p.stand && n.angleTo(p.stand)*R<.38))) continue
       trees.push({n,s,spin:x*3+y,id:'treeCamphor',role:'forest'})
