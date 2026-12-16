@@ -48,7 +48,7 @@ export const TRAIN_STOP_LONS = { village: 1.25, forest: 2.60 }
 const site = (i, id, d, tLat, tLon) => { const r = byId[id]; return { i, region: id, ...toward(r.lat, r.lon, tLat, tLon, d * r.r) } }
 export const DIG_SITES = [
   site(0, 'peak', 0.6, byId.cliff.lat, byId.cliff.lon), // Peak stone circle, offset toward the cliff
-  site(1, 'giant', 0.8, byId.forest.lat, byId.forest.lon), // torii footings at the giant, forest-centre side
+  { ...site(1, 'giant', 0.8, byId.forest.lat, byId.forest.lon), retired: true }, // reserve save key and seeded scatter gap
   { i: 2, region: 'ruins', lat: -0.13, lon: 0.46 }, // lake ruins shore: the dry west bank, 0.125 rad from the ruins centre
   { i: 3, region: 'harbour', lat: -0.7470, lon: 1.3305 }, // lighthouse base: beside the lighthouse (zoneLayout.js LIGHTHOUSE -0.775, 1.32), bay side
   // Footings of BRIDGES[0]: a placeholder inside the village (toward the lake). The real spot depends on the path and
@@ -56,4 +56,5 @@ export const DIG_SITES = [
   site(4, 'village', 0.7, byId.lake.lat, byId.lake.lon),
   { i: 5, region: 'museum', lat: .208186907, lon: 1.018439368 }, // open edge of the field station right of the museum
 ]
-for (const r of REGIONS) { const d = DIG_SITES.find(s => s.region === r.id); if (d) r.dig = { lat: d.lat, lon: d.lon } }
+export const ACTIVE_DIG_SITES = DIG_SITES.filter(s => !s.retired)
+for (const r of REGIONS) { const d = ACTIVE_DIG_SITES.find(s => s.region === r.id); if (d) r.dig = { lat: d.lat, lon: d.lon } }

@@ -1,4 +1,4 @@
-import { woodland, groveTrees, nearWalk, foundationBlocks, rootBlocks } from './world/forestLayout.js'
+import { woodland, groveTrees, nearWalk, foundationBlocks, settlementBlocks, rootBlocks } from './world/forestLayout.js'
 import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
 import {fragmentBlocks} from './world/lakeField.js'
 import {peak,outsideGrove} from './world/peakLayout.js'
@@ -501,6 +501,7 @@ const WILD = TREES_OLD ? null : (() => {
 // pets' exact outlines of what the player already meets as circles.
 if (woodland) {
   addBlockers('keeperFooting',foundationBlocks)
+  addBlockers('keeperSettlement',settlementBlocks)
   addBlockers('camphorRoot',rootBlocks)
 }
 addBlockers('house', HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })))

@@ -423,6 +423,7 @@ function fuse(src, parts) {
   const geos = parts.map(([x, y, z, rx, ry, rz]) => { const g = src.clone(); g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)).setPosition(x, y, z)); return g })
   const m = mergeGeometries(geos); geos.forEach(g => g.dispose()); return m
 }
+const ForestSettlement = lazy(()=>import('./KeeperAssets.jsx').then(m=>({default:m.ForestSettlement})))
 const SacredCamphor = lazy(()=>import('./KeeperAssets.jsx').then(m=>({default:m.SacredCamphor})))
 function GiantTree() {
   const c = Zc.giant
@@ -444,6 +445,7 @@ function GiantTree() {
       <mesh position={[0, 0.72, 1.25]} material={ZM.red}><boxGeometry args={[0.85, 0.06, 0.07]} /><Outlines thickness={0.006} color={INK} /></mesh>
       </>}
     </Surface>
+    {woodland && <Cull n={Zc.forest} d={17}><Suspense fallback={null}><ForestSettlement/></Suspense></Cull>}
     {woodland && <Cull n={c} d={15}><Surface n={c}><Suspense fallback={null}>
       <SacredCamphor/>
     </Suspense></Surface></Cull>}

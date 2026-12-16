@@ -1,6 +1,6 @@
 # Camphor Forest · extended woodland and sacred clearing
 
-The first Keepers planted the camphor. The uphill road looks directly onto the trunk. The lower loop branches towards the original dig on the far side of the tree. The gate has been removed for this review to keep the roots visible. The Peak still uses KeeperGate. The approved crown, dig coordinates, saves and villager routines are unchanged.
+The first Keepers planted the camphor. The uphill road looks directly onto the trunk. The lower loop passes remnants of an earlier settlement and branches to the far roots. The gate has been removed for this review to keep the roots visible. The Peak still uses KeeperGate. The approved crown and villager routines are unchanged.
 
 ## Land allocation
 
@@ -16,8 +16,16 @@ The ten groups in `src/world/forestLayout.js` set candidate east, north and scal
 
 The giant trunk and seven roots form one continuous mesh in `src/art/trees/elder.js`. The tree kit scales room units by 1.25. The lowest ring sinks into the shelf. Only the raised shoulders extend the original trunk blocker. The opening faces local +z. The folded paper and engraved wave disc come from `src/KeeperAssets.jsx`. The braided rope and seal remain visible from both approaches.
 
-The old foundation now survives as two broken arcs around the roots. Raised blocks and their collisions share the same coordinates in `src/world/forestLayout.js`. In `src/world/forestRuins.js`, the Keeper stone helpers build the broken column, its base and weathered blocks. The approach stones are low enough to walk across. Preserve that open strip if a gate returns. The earth patch follows dig 1 directly. Leave the prompt, reward and daily reset in the existing collection system.
+The old foundation now survives as two broken arcs around the roots. Raised blocks and their collisions share the same coordinates in `src/world/forestLayout.js`. In `src/world/forestRuins.js`, the Keeper stone helpers build the broken column, its base and weathered blocks. The approach stones are low enough to walk across. Preserve that open strip if a gate returns. The rear approach ends on grass.
+
+## Settlement along the lower loop
+
+A roadside post leads into a western house foundation. Two column bases frame its threshold, broken courses turn the corners and scattered paving suggests a floor. The bend leads to a southern court with a fallen shaft, then an eastern threshold near the cottages. Keep the buildings incomplete and the old road visible between them. The shared wave carving links the settlement to the Keepers. The role of the buildings is a visual interpretation.
+
+Use the four approved fragments from `lookoutRuins` in their original materials and outlines. The fragment positions and wall courses in `forestLayout.js` feed both the rendered geometry and the shared blocker list. Paving under 0.05 stays walkable. Keep the higher stones clear of both paths and picking spots.
+
+Slot 1 is retired. Keep its coordinate in `DIG_SITES` for deterministic scatter and old save keys. Region metadata and live interaction prompts use `ACTIVE_DIG_SITES` with the original IDs 0, 2, 3, 4 and 5. Never compact the old slots. The legacy world keeps its independent layout.
 
 ## Verification
 
-Run `node --test tests/unit/forest-layout.test.mjs`, the footprint audit and the desktop footprint smoke test. Inspect `?enter&nosave&t=day&out&at=forest` and `?enter&nosave&t=day&view=zone&z=forest-giant`. Check the road, the former gate positions, paving, root tips and rear dig. Review future ruins, lighting and character changes separately.
+Run `node --test tests/unit/forest-layout.test.mjs`, the footprint audit and the desktop footprint smoke test. Inspect `?enter&nosave&t=day&out&at=forest` and `?enter&nosave&t=day&view=zone&z=forest-giant`. Check the road, the former gate positions, paving, root tips and rear clearing. Review lighting and character changes separately.

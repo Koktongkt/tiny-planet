@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react'
-import { forestRuins } from './world/forestRuins.js'
+import { fragments } from './world/forestLayout.js'
+import { lookoutRuins } from './world/lookoutRuins.js'
+import { forestRuins, settlementStones } from './world/forestRuins.js'
 import * as THREE from 'three'
 import { toon } from './common.jsx'
 import { mkOutline } from './props/kit.js'
@@ -192,6 +194,16 @@ const braid = [-1,1].map(side=>{
   })
   return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points,true),192,.035,6,true)
 })
+export function ForestSettlement(){
+  const ruins=useMemo(()=>lookoutRuins(null,engravedDisc(),fragments),[])
+  const walls=useMemo(settlementStones,[])
+  return <>
+    <mesh geometry={ruins.body} material={cut}/>
+    {ruins.ink.map(({geometry,position},i)=><mesh key={i} geometry={geometry} position={position} material={ink}/>)}
+    <Solid geo={walls}/>
+  </>
+}
+
 export function SacredCamphor() {
   const stones=useMemo(forestRuins,[])
   return <group>

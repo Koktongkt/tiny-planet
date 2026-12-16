@@ -1,16 +1,16 @@
 import { Vector3 } from 'three'
 import { PLAYER_RADIUS } from '../../src/home/fence.js'
-import { forestRuins } from '../../src/world/forestRuins.js'
+import { forestRuins, settlementStones } from '../../src/world/forestRuins.js'
 import test from 'node:test'
-import { OPEN_PLOTS, REGIONS, TRAIN_LAT } from '../../src/world/regions.js'
+import { ACTIVE_DIG_SITES, OPEN_PLOTS, REGIONS, TRAIN_LAT } from '../../src/world/regions.js'
 import assert from 'node:assert/strict'
 import { clearPaceLine } from '../../src/world/blockers.js'
 import { R, height, place, dir, pathDir, DIG_SITE_POS, zv, ZONES, around } from '../../src/world.js'
 import { HOUSES } from '../../src/world/village.js'
 import { forestRelief, forestPoint } from '../../src/world/forestGround.js'
-import { walks, turns, nearWalk, groveTrees, foundationBlocks, rootBlocks } from '../../src/world/forestLayout.js'
+import { settlementBlocks, fragments, walks, turns, nearWalk, groveTrees, foundationBlocks, rootBlocks } from '../../src/world/forestLayout.js'
 
-test('lower walk meets both road junctions and climbs to the original Keeper dig', () => {
+test('lower walk meets both road junctions and climbs to the rear of the camphor', () => {
   const [loop, spur] = walks
   for (const i of [0,1]) assert.ok(loop.getPoint(i).distanceTo(pathDir(turns[i])) < 1e-6)
   assert.ok(nearWalk(spur.getPoint(0),.1))
@@ -59,7 +59,7 @@ test('the enlarged woodland leaves the development plots, railway and other regi
   }
 })
 
-test('the footings stand level and leave the old gate line and dig accessible',()=>{
+test('the footings stand level and leave the old gate line and rear clearing accessible',()=>{
   const g=zv(ZONES.giant)
   const centre=place(g).pos
   for (const n of [...foundationBlocks.map(p=>p.n),DIG_SITE_POS(1),...Array.from({length:36},(_,i)=>around(g,1.42/R,i*Math.PI/18))]) {
@@ -74,7 +74,7 @@ test('the footings stand level and leave the old gate line and dig accessible',(
   assert.ok(groveTrees([],HOUSES).every(t=>t.n.angleTo(g)*R>2.17))
 })
 
-test('front paving and both former gate posts stay walkable, with a clear rear approach to the dig',()=>{
+test('front paving and both former gate posts stay walkable, with a clear rear approach to the roots',()=>{
   const g=zv(ZONES.giant), anchor=place(g)
   const clear=n=>{
     assert.ok(n.angleTo(g)*R>.62+PLAYER_RADIUS)
@@ -98,4 +98,20 @@ test('the camphor foundations build finite coloured geometry in two batches',()=
     for (const id of ['position','normal','color']) assert.ok(g.attributes[id].array.every(Number.isFinite))
     g.dispose()
   }
+})
+
+test('retiring the forest dig preserves the remaining save keys',()=>{
+  assert.deepEqual(ACTIVE_DIG_SITES.map(s=>s.i),[0,2,3,4,5])
+  assert.equal(REGIONS.find(r=>r.id==='giant').dig,undefined)
+})
+
+test('settlement uses the four Keeper fragments and leaves the loop and spur open',()=>{
+  assert.deepEqual(new Set(fragments.map(f=>f.kind)),new Set(['court','fallen','spire','relic']))
+  for (const {n,r} of settlementBlocks) {
+    assert.equal(nearWalk(n,r*R+.23),false)
+    assert.ok(HOUSES.every(h=>h.angleTo(n)*R>.6+r*R))
+  }
+  const walls=settlementStones()
+  for(const v of Object.values(walls.attributes)) assert.ok(v.array.every(Number.isFinite))
+  walls.dispose()
 })

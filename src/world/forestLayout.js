@@ -1,6 +1,6 @@
 import { roots } from '../art/trees/elder.js'
 import { CatmullRomCurve3, Vector3 } from 'three'
-import { R, pathDir, place, zv, ZONES, DIG_SITE_POS } from '../world.js'
+import { R, height, pathDir, place, zv, ZONES } from '../world.js'
 import { forestPoint, forestEdge } from './forestGround.js'
 import { OLD_WORLD } from './flag.js'
 import { TREES_OLD } from './treeFlag.js'
@@ -15,8 +15,7 @@ export const rootBlocks = roots.map(([bearing,length])=>{
   return { n:onShelf(Math.sin(bearing)*d,Math.cos(bearing)*d),r:.124/R,what:'camphorRoot' }
 })
 // Ground-level paving is walkable. The surviving foundations sit to either
-// side, leaving the former gate line open and the saved dig target untouched.
-export const digLocal = place(DIG_SITE_POS(1)).pos.sub(anchor.pos).applyQuaternion(anchor.q.clone().invert())
+// side, leaving both approaches open.
 // x, z, width, depth, top, rotation. Aligned to the interrupted foundation.
 export const footings = [
   [-.75,.94,.33,.24,.085,-.64],
@@ -34,6 +33,54 @@ export const footings = [
 export const foundationBlocks = footings.map(([x,z,w,d])=>({
   n:onShelf(x,z), r:Math.hypot(w,d)*.49/R, what:'keeperFooting'
 }))
+// Sides split the outline batches as at the lake. The same four Keeper
+// fragments have different scales, fall directions and surviving neighbours.
+export const fragments = [
+  ['court',-4.61,.38,1.06,-.45],
+  ['spire',-3.91,-1.61,1.38,.23],
+  ['court',-3.19,-1.61,1.03,-.12],
+  ['relic',-3.24,-2.63,.94,2.85],
+  ['fallen',-1.54,-2.54,1.02,-.76],
+  ['court',.51,-2.83,1.14,-.21],
+  ['spire',1.34,-2.77,1.45,.39],
+  ['fallen',1.12,-3.25,1.04,2.82],
+  ['spire',2.57,.13,1.29,-.3],
+  ['relic',2.46,.66,.8,-.21],
+  ['court',1.18,1.36,1.05,.41],
+].map(([kind,x,y,scale,angle])=>({
+  kind,n:woodAt(x,y),level:R+height(woodAt(x,y)),axis:new Vector3(0,1,0).cross(zv(ZONES.forest)),scale,angle,s:x<0?-1:1
+}))
+
+// East, north, width, depth, height, yaw. Open wall ends, thresholds and
+// interrupted paving. Each block samples the terrain independently.
+export const courses = [
+  [-4.62,.04,.22,.33,.13,.14],[-4.57,-.24,.21,.22,.075,.28],
+  [-4.43,.61,.27,.19,.03,-.2],
+  // West dwelling, doorway between the surviving posts
+  [-3.56,-1.61,.34,.2,.034,0],[-3.56,-1.37,.32,.19,.025,.08],
+  [-3.93,-1.99,.21,.34,.18,0],[-3.93,-2.25,.19,.17,.11,.14],
+  [-3.18,-1.96,.24,.35,.29,-.04],[-3.19,-2.29,.23,.3,.16,.05],
+  [-3.52,-2.39,.28,.19,.1,-.09],[-3.56,-1.91,.35,.32,.029,.04],
+  [-3.54,-2.19,.32,.23,.025,-.1],
+  // Short wall on the bend
+  [-1.74,-2.04,.32,.19,.11,-.32],[-1.49,-2.18,.23,.19,.16,-.51],
+  // South court with a pair of column bases and missing paving
+  [.92,-2.79,.37,.26,.032,0],[.91,-2.49,.33,.24,.024,.11],
+  [.90,-3.07,.38,.24,.031,0],[.54,-3.12,.29,.21,.09,-.08],
+  [1.6,-2.52,.26,.2,.14,.77],[1.79,-2.35,.21,.17,.08,.53],
+  // Eastern corner and two courses across the lane
+  [2.57,.41,.21,.24,.13,.06],[2.88,.03,.3,.18,.19,.13],
+  [2.31,.31,.22,.29,.024,-.06],[2.21,.57,.17,.2,.02,.18],
+  [1.18,1.04,.23,.27,.18,0],[1.15,.77,.21,.25,.09,.13]
+]
+export const settlementBlocks = [
+  ...fragments.map(({kind,n,scale})=>({
+    n,r:(kind==='fallen' || kind==='relic' ? .30 : .205)*scale/R,what:'keeperColumn'
+  })),
+  ...courses.filter(v=>v[4]>.05).map(([x,y,w,d])=>({
+    n:woodAt(x,y),r:Math.hypot(w,d)*.48/R,what:'keeperWall'
+  }))
+]
 const tau = 2*Math.PI
 // A second way around the hill. Leave the uphill road intact for through traffic.
 export const turns = [223,268].map(i => i*tau/500)
@@ -51,7 +98,7 @@ const line = walks.flatMap((c,i)=>c.getPoints(i?32:160).map(p=>p.normalize()))
 export const nearWalk = (n,d) => woodland && forestEdge(n,R)<1.35 &&
   line.some(p=>p.distanceToSquared(n)<(d/R)**2)
 
-// Irregular stands, with a gap over the approach to the dig and across the hollow.
+// Irregular stands, with a gap over the rear approach and across the hollow.
 // Each tuple gives east, north and scale. Preserve the old shared scatter sequence.
 const stands = [
   [[-5.1,1.13,1.14],[-4.98,-.2,1.31],[-4.22,-1.23,1.08],[-4.83,-1.8,.88]],
@@ -73,7 +120,7 @@ export function groveTrees(spots,houses) {
   for (const [x,y,s] of stands.flat()) {
     // Recess individual trunks when a forage spot occupies a crown group.
     // Prefer the surveyed point. Never fill a gap by moving into the road,
-    // the cottages, the dig approach, or another trunk.
+    // the cottages, the rear approach, or another trunk.
     for (let i=0;i<=24;i++) {
       const d=i === 0 ? 0 : i <= 12 ? .27 : .51
       const a=i*2.4
