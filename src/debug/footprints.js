@@ -4,6 +4,12 @@ import {sisterRounds} from '../npc/forestDays.js'
 //                       the push-out had to correct: a routine walking through something), uses (usable blockers)
 //   __planAudit()       the routines on paper: spots, routed walks, pace lines, the path loop, pets' spots
 //   __footprints()      the raw traces, per villager
+import {anglerRoute,onLakePier,harbourKeys,harbourRoute,harbourStop} from '../npc/harbourLife.js'
+import {periodAt} from '../talk/state.js'
+import {draft} from '../world/harbourPlan.js'
+import {crossesMarketFence} from '../world/square.js'
+import {entersWater} from '../world/playerWater.js'
+import {navRoute} from '../world/blockers.js'
 import {stops as lakeStops,sisterSpot} from '../npc/lakeVisits.js'
 import {dockCompanion} from '../world/lakeRide.js'
 import {OLD_WORLD} from '../world/flag.js'
@@ -32,6 +38,36 @@ export function installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, r
   for (const w of NEW_WALKERS) {
     const key = w.key || w.cfg.name, rounds = []
     if (w.forestRound) rounds.push(["forest",w.forestRound])
+    if(draft && harbourKeys.has(key)){
+      // Check each distinct journey once against the actual registered world.
+      const seen=new Set()
+      for(let day=0;day<6;day++){
+        let prev
+        for(let i=0;i<=320;i++){
+          const a=4+i*Math.PI/160,per=periodAt(a)
+          const duty=per==='morning'&&key==='fishwife'?w.plan.day:w.plan[per]
+          const st=harbourStop(key,per,day,a,0)??[duty].flat()[0]
+          if(prev && prev.n!==st.n){
+            const leg=id(prev.n)+'/'+id(st.n)
+            if(!seen.has(leg)){
+              seen.add(leg)
+              const skip=new Set([...usedBy(prev.n,{who}),...usedBy(st.n,{who})])
+              let n=prev.n
+              for(const end of (w.dock?anglerRoute:harbourRoute)(n,st.n,(x,y)=>navRoute(x,y,{who,skip}))){
+                const hit=legBlocked(n,end,{who,skip})
+                const blocker=hit?tag(hit):crossesMarketFence(n,end)?'market fence':!(w.dock && onLakePier(n) && onLakePier(end)) && entersWater(n,end)?'water':null
+                if(blocker){
+                  out.badLegs.push({villager:key,round:'harbour',from:prev.stage,to:st.stage,blocker,at:id(n),end:id(end)})
+                  break
+                }
+                n=end
+              }
+            }
+          }
+          prev=st
+        }
+      }
+    }
     if (w.plan) for (const [per, pe] of Object.entries(w.plan)) rounds.push([per, [pe].flat()])
     if (w.mill) rounds.push(['mill delivery',[w.plan.day.at(-1),w.mill.clock.trip[1+w.mill.i],w.plan.day[0]]])
     if(!OLD_WORLD && lakeStops[key]){

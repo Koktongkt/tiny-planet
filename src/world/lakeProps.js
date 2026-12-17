@@ -54,7 +54,9 @@ export function pier(){
 }
 
 export function skiff(){
-  return compose(k=>{
+  return compose(k=>skiffHull(k))
+}
+export function skiffHull(k,paint=[brown,oak,gold],seats=true){
     const w=[.032,.138,.178,.185,.165,.111,.01]
     const edge=w.map((x,i)=>new T.Vector2(x,(3-i)*.132))
     const floor=new T.Shape([...edge,...edge.slice().reverse().map(v=>new T.Vector2(-v.x,v.y))])
@@ -64,14 +66,14 @@ export function skiff(){
       for(const s of [-1,1]){
         const rot=[0,s*Math.atan2(w[i+1]-w[i],.132),0]
         const length=Math.hypot(.132,w[i+1]-w[i])+.016
-        for(let j=0;j<3;j++)box(k,[.023,.055,length],[s*(width+j*.008),.026+j*.044,z], [brown,oak,gold][j],rot)
+        for(let j=0;j<3;j++)box(k,[.023,.055,length],[s*(width+j*.008),.026+j*.044,z], paint[j],rot)
       }
     }
     // Close each course across the end grain, following the hull flare.
     for(const end of [-1,1]){
       const width=w[end<0?0:6]
       for(let j=0;j<3;j++){
-        box(k,[2*(width+j*.008)+.02,.055,.027],[0,.026+j*.044,end*.396],[brown,oak,gold][j])
+        box(k,[2*(width+j*.008)+.02,.055,.027],[0,.026+j*.044,end*.396],paint[j])
       }
       const cap=new T.Shape()
       cap.moveTo(-width-.027,0)
@@ -83,8 +85,7 @@ export function skiff(){
       k.add(deck,[0,.14,end*.405],'#d29a58',{rot:[-Math.PI/2,0,end<0?Math.PI:0]})
       post(k,.012,.008,[0,.16,end*.335],brown)
     }
-    for(const z of [-.199,0,.199])box(k,[z===0?.36:.30,.02,.094],[0,.125,z],gold)
-  })
+    if(seats)for(const z of [-.199,0,.199])box(k,[z===0?.36:.30,.02,.094],[0,.125,z],gold)
 }
 export function paddle(){
   return compose(k=>{

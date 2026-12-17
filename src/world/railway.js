@@ -5,6 +5,7 @@
 // Positions along the ring are longitudes (the train schedule, systems/train.js, runs on lon), any lon wraps.
 // Under ?world=old every function reduces to the frozen constant-latitude ring.
 import { R, TRAIN_LAT, dir, height } from '../world.js'
+import {option} from './coastReview.js'
 import { OLD_WORLD } from './flag.js'
 import { riverNear } from './river.js'
 
@@ -15,9 +16,20 @@ const dsst = (a, b, x) => { const t = (x - a) / (b - a); return t <= 0 || t >= 1
 // the bay detour: the ring rises BAY_EASE rad north between the two ramps (lon), level across the bay head
 const BAY_EASE = 0.10, RAMP_W = [1.34, 1.48], RAMP_E = [1.70, 1.98]
 
-/** latitude of the rail centre line at `lon` */
-export const railLat = OLD_WORLD ? () => TRAIN_LAT : (lon) => { const w = wrap(lon); return TRAIN_LAT + BAY_EASE * (sst(RAMP_W[0], RAMP_W[1], w) - sst(RAMP_E[0], RAMP_E[1], w)) }
-const railSlope = OLD_WORLD ? () => 0 : (lon) => { const w = wrap(lon); return BAY_EASE * (dsst(RAMP_W[0], RAMP_W[1], w) - dsst(RAMP_E[0], RAMP_E[1], w)) } // d railLat / d lon
+// Both stations, the trestle, sleepers and rolling stock sample this profile.
+// Keep both stops on level stretches and taper the setback by the lake outlet.
+function profile(lon,ease){
+  const w=wrap(lon)
+  if(option==='D'){
+    return (ease===sst ? .072 : 0) + .023*(ease(.82,.99,w)-ease(2.24,2.49,w))
+         - .036*(ease(.48,.77,w)-ease(.82,.972,w))
+         - .070*(ease(.99,1.168,w)-ease(1.333,1.50,w))
+         + .020*(ease(1.333,1.50,w)-ease(1.76,2.025,w))
+  }
+  return BAY_EASE*(ease(RAMP_W[0],RAMP_W[1],w)-ease(RAMP_E[0],RAMP_E[1],w))
+}
+export const railLat = OLD_WORLD ? () => TRAIN_LAT : lon=>TRAIN_LAT+profile(lon,sst)
+const railSlope = OLD_WORLD ? () => 0 : lon=>profile(lon,dsst)
 /** unit vector of the rail centre line at `lon` */
 export const railDir = (lon) => dir(railLat(lon), lon)
 /** unit tangent of the ring at `lon`, eastward (the train's direction of travel) */

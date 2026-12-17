@@ -12,6 +12,7 @@ Start with the [project instructions](../AGENTS.md). Find the task below, then o
 | Review villager movement, ground contact and work | [Travel study](characters/travel-study.md) | [Travel controller](../src/animation/travel.js) · [Idle gestures](../src/animation/idle.js) · [Support queries](../src/physics/support.js) · [Action previews](../src/animation/actions.js) · [Work timing](../src/animation/work.js) · [Handoffs](../src/animation/handoff.js) · [Farm contact](../src/animation/familyContact.js) · [Secondary motion](../src/animation/secondary.js) · [Review studio](../travelstudio.html) |
 | Check outdoor physics, collision and path clearance | [Blocking framework](blocking-framework.md) | [Blockers](../src/world/blockers.js) · [Routing](../src/npc/route.js) · [Footprint checks](../tests/smoke/footprints.spec.js) |
 | Build and place scenery | [World assets](world-asset-framework.md) · [Asset policy](../ASSETS.md) | [World](../src/world/) · [Props](../src/props/) |
+| Review the harbour | [Harbour preview](harbour-review.md) | [Layout](../src/world/harbourPlan.js) · [Scene](../src/world/HarbourDraft.jsx) |
 | Match colours, outlines, sky and shadows | [Art direction](../ART_DIRECTION.md) · [Outdoor lighting](outdoor-lighting.md) | [Materials](../src/props/kit.js) · [Sky](../src/world/sky.jsx) |
 | Check a change or prepare a release | [CI and verification](ci-architecture.md) | [Workflow](../.github/workflows/ci.yml) · [Performance limits](../tests/perf/budget.json) |
 

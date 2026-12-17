@@ -533,7 +533,7 @@ const dockBoy = {
   ...models[1],
   ext: {
     ...models[1].ext,
-    HandL: () => <group rotation={[1.32,0,.19]}><group position={[.007,-.064,.011]}><HarbourProp kid /></group></group>,
+    HandL: () => <group name="dockCoil" rotation={[1.32,0,.19]}><group position={[.007,-.064,.011]}><HarbourProp kid /></group></group>,
     life(B) {
       B.upL.rotation.set(-.26,0,-.12)
       B.foL.rotation.set(-.77,0,.12)

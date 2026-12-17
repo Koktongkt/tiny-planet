@@ -1,6 +1,7 @@
 import { floorPockets } from './forestPockets.js'
 import { forestEdge } from './forestGround.js'
 import { nearWalk, settlementBlocks, logBlocks, woodland } from './forestLayout.js'
+import {deckLevel} from './harbourPlan.js'
 import { OLD_WORLD } from './flag.js'
 import {outsideMuseum} from './museumSite.js'
 import { outsideKeeperRocks } from './keeperLayout.js'
@@ -53,7 +54,7 @@ export default function VegLayer({ W }) {
     trees: [...W.TREES, ...W.FIRS].map(t => t.n),
     houses: W.HOUSES.map((n, i) => ({ n, wall: (x, z) => W.onHouse(i, x, z), own: i === 0 || !!W.catalog?.[i] /* the square's catalog cottages bring their own bushes */ })), solid: W.solid,
   }).map(set => {
-    const items = set.items.filter(({ n }) => W.outsideHomeYard(n) && W.outsideMarket(n) && outsideKeeperRocks(n) && (!W.outsideMeadowGrass || W.outsideMeadowGrass(n)))
+    const items = set.items.filter(({ n }) => deckLevel(n,-.14)===null && W.outsideHomeYard(n) && W.outsideMarket(n) && outsideKeeperRocks(n) && (!W.outsideMeadowGrass || W.outsideMeadowGrass(n)))
     const spaced = items.filter(({ n }) => {
       const blend = villageBridgeBlend(n)
       return !blend || Math.sin(n.x * 61 - n.y * 36) > blend * 1.55 - 1

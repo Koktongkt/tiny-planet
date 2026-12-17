@@ -1,6 +1,11 @@
 import {cottageWings} from './world/apothecarySite.js'
 import {forestSlot,forestAction,insectStop} from './npc/forestDays.js'
 import { woodland, woodAt, groveTrees, nearWalk, logBlocks, foundationBlocks, settlementBlocks, rootBlocks } from './world/forestLayout.js'
+import {anglerRoute,onLakePier,coastPace,harbourKeys,harbourRoute,harbourStop,availableSeat,quayActivity,stops as quay} from './npc/harbourLife.js'
+import {harbourPose} from './animation/harbourWork.js'
+import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
+import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,draft as coastD,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
+import {reach as coastReach} from './world/coastReview.js'
 import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
 import {fragmentBlocks} from './world/lakeField.js'
 import {peak,outsideGrove} from './world/peakLayout.js'
@@ -167,7 +172,7 @@ function Clock() {
     const p = rot.a, e = Math.cos(p)
     if (!GAMEON) applyWeather(T, p)
     if (!fixed) { G.s.clock.a = rot.a; newDay(dayFromPhase(rot.a)) }
-    const normal = VIEW.mode === 'zone' ? (ZVIEWS[q.get('z')] || ZVIEWS.lake).look : P.n
+    const normal = VIEW.mode === 'zone' ? (ZVIEWS[window.harbourView||q.get('z')] || ZVIEWS.lake).look : P.n
     lightAnchor.copy(normal).normalize()
     if (HOME.inside || VIEW.mode === 'orbit' || !planetRef.current) sunState.local = false
     if (HOME.inside) HOME.sun()
@@ -213,7 +218,7 @@ function groundPaint(grassColour) {
     if (gap < 0.3) { if (gap < 0) tmp.copy(bed); else if (gap < 0.07) tmp.lerp(bankSoil.copy(soil).lerp(wetStone, keeperRockiness(v)), 0.85); /* wet stone under Keeper's Peak */ else tmp.lerp(bank, 0.5 * (1 - (gap - 0.07) / 0.23)) }
     { const wd = wornAt(v); if (wd > 0) tmp.lerp(wd > 0.55 ? sand : worn, Math.min(0.75, wd)) }
     { const se = squareEarth(v); if (se > 0) tmp.lerp(sqEarth, 0.88 * se * (0.85 + 0.15 * Math.sin(v.x * 210 + v.z * 170))) } // the market square's tamped earth, under the tiles (world/Square.jsx)
-    zoneColour(v, tmp)
+    zoneColour(v, tmp, h)
   }
 }
 function Ground({ onDown }) { return <group onPointerDown={onDown}>{OLD_WORLD ? <LegacyGround /> : <ShapedGround />}</group> }
@@ -250,7 +255,7 @@ function LegacyGround() {
       const dp = distToCurve(v, pathDir, 300); if (dp < 0.05 * K) tmp.lerp(sand, 0.8 * (1 - dp / (0.05 * K)))
       if (dp < 0.1 * K && dp >= 0.05 * K) tmp.lerp(worn, 0.35 * (1 - (dp - 0.05 * K) / (0.05 * K)) * (0.6 + 0.4 * Math.sin(v.x * 90 + v.z * 70))) // trampled verge
       { const wd = wornAt(v); if (wd > 0) tmp.lerp(wd > 0.55 ? sand : worn, Math.min(0.75, wd)) }
-      zoneColour(v, tmp); cols.push(tmp.r, tmp.g, tmp.b); v.multiplyScalar(R + hh - (gap < 0.04 ? 0.03 + 0.11 * ss(0.04, -0.3, gap) : 0)); p.setXYZ(i, v.x, v.y, v.z); seen.set(key, [tmp.r, tmp.g, tmp.b, v.x, v.y, v.z])
+      zoneColour(v, tmp, hh); cols.push(tmp.r, tmp.g, tmp.b); v.multiplyScalar(R + hh - (gap < 0.04 ? 0.03 + 0.11 * ss(0.04, -0.3, gap) : 0)); p.setXYZ(i, v.x, v.y, v.z); seen.set(key, [tmp.r, tmp.g, tmp.b, v.x, v.y, v.z])
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals(); { const nr = g.attributes.normal, cl = g.attributes.color, nv = new THREE.Vector3(), pv = new THREE.Vector3(), cc = new THREE.Color(); for (let i = 0; i < p.count; i++) { pv.fromBufferAttribute(p, i).normalize(); nv.fromBufferAttribute(nr, i); cc.fromBufferAttribute(cl, i); rockify(pv, nv, cc); cl.setXYZ(i, cc.r, cc.g, cc.b) } } return g
   }, [])
@@ -266,7 +271,7 @@ const RiverStonesLazy = lazy(() => import('./riverProps.jsx').then(m => ({ defau
 let KF = null, kfLoading = false
 const nearKeeper = (n) => !OLD_WORLD && KEEPER_SUMMIT.dot(n) > .76
 function loadKeeperFloor() { if (KF || kfLoading || OLD_WORLD) return; kfLoading = true; import('./world/keeperFloor.js').then(m => { m.keeperGrid(); addBlockers('keeperCourt', m.keeperColliders()); KF = m }) }
-const floorLift = (n) => museumLift(n) + bridgeLift(n) + ropeLift(n) + (KF ? KF.keeperLift(n) : 0)
+const floorLift = (n) => harbourLift(n) + museumLift(n) + bridgeLift(n) + ropeLift(n) + (KF ? KF.keeperLift(n) : 0)
 
 const DM = { plank: paint(toon('#b07a4f'), 0.18, true, 12), rail: toon('#8a5a3c'), cloth: ['#ffffff', '#f59ab0', '#8fc3e8', '#ffd36e'].map(c => toon(c, { side: THREE.DoubleSide })), rope: toon('#e8dcc0'), red: toon('#d9534f'), soil: paint(toon('#8a6248'), 0.2, true, 14), cabbage: toon('#8fcf6a'), carrot: toon('#ef8a3c'), fence: toon('#f3e6cc'), stone: paint(toon('#c9c0b2'), 0.15, true, 15), moss: toon('#7fae5f'), cat: toon('#f2a65a'), catW: toon('#fff4e6'), dark: toon('#3a2e2a'), sign: toon('#ffd36e'), curtains: ['#f59ab0', '#8fc3e8', '#fff1c9', '#b8e0a8'].map(c => toon(c)), smoke: toon('#f4f1ee', { transparent: true, opacity: 0.85 }), wing: ['#ffd36e', '#ffffff', '#f59ab0', '#a8d8ff'].map(c => toon(c, { side: THREE.DoubleSide })) }
 
@@ -319,7 +324,7 @@ function Moss() { // moss cushions on the tile rows (follow the roof slope) and 
   const geo = useMemo(() => { const g = new THREE.IcosahedronGeometry(0.06, 1); g.scale(1, 0.3, 0.8); return g }, [])
   return <Instanced items={items} geo={geo} mat={useMemo(() => toon('#ffffff'), [])} />
 }
-const CHIMNEYS = HOUSES.map((hn, i) => { if (CATALOG_HOUSES[i] || (woodland && i===9)) return null /* the square's cottages smoke in world/Square.jsx */; const p = place(hn, HOUSE_LIFT, houseSpin(i)), c = i === 0 ? new THREE.Vector3(...CHIMNEY_TOP) : woodland && i===10 ? new THREE.Vector3(-.424,.92,-.173) : houseVariant(i).chimney; return { top: p.pos.clone().add(c.clone().applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
+const CHIMNEYS = HOUSES.map((hn, i) => { if (CATALOG_HOUSES[i] || (woodland && i===9) || (coastD && (i===7||i===8))) return null /* the square's cottages smoke in world/Square.jsx */; const p = place(hn, HOUSE_LIFT, houseSpin(i)), c = i === 0 ? new THREE.Vector3(...CHIMNEY_TOP) : woodland && i===10 ? new THREE.Vector3(-.424,.92,-.173) : houseVariant(i).chimney; return { top: p.pos.clone().add(c.clone().applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
 const FZ = { k: 0, side: 1 }, FZ_ACTS = { water: 0.7, net: 0.6 } // tool-camera blend (see the follow camera)
 // meadow camera shots (world/MeadowLife.jsx and the mill bench set window.__camShot to one of these, null to let go):
 // the camera eases from the follow view to a point `back` behind her (negative: in front) and `up` above her, looking
@@ -408,6 +413,7 @@ const MARKET_SCENERY_COLLIDERS = MARKET_OBSTACLES.scenery.flatMap(o => {
 // a villager's way from one spot to the next, round every blocker near the line (world/blockers.js). The blockers the
 // goal itself stands in (a bench seat, a stool, the dock) are the ones being used: walked into, not round.
 function routeVillager(from, to, skip = usedBy(to, { who: 'villager' })) {
+  const coastPath=shoreRoute(from,to); if(coastPath)return coastPath
   const route = (a, b) => navRoute(a, b, { skip, who: 'villager' })
   return peak.site && (nearKeeper(from) || nearKeeper(to)) ? peak.site.descentRoute(from, to, route) : route(from, to)
 }
@@ -446,7 +452,8 @@ const WILD = TREES_OLD ? null : (() => {
     const moved = besideKeeperTrail(tree.n, .6)
     if (moved !== tree.n && !busy(moved) && !underWater(moved)) tree.n.copy(moved)
   }
-  const farmTrees = wild.filter(tree => outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n))
+  const yardTreesClear = coastD ? coastGarden.filter(o => o.id === 'harbour-drying-rack' || o.id.startsWith('quay-')) : []
+  const farmTrees = wild.filter(tree => !yardTreesClear.some(rack => tree.n.angleTo(rack.n)*R < rack.hw + .32) && !(coastD && tree.n.y < Math.sin(-.643) && tree.n.angleTo(Zc.harbour)<.502) && !(coastReach && tree.n.y<Math.sin(-.755) && tree.n.angleTo(Zc.harbour)<.34) && outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n))
   for (const tree of farmTrees) {
     if (!villageBridgeBlend(tree.n) || distToCurve(tree.n, pathDir, 600) * R > .68) continue
     const bridge = BRIDGES[0]
@@ -498,6 +505,7 @@ const WILD = TREES_OLD ? null : (() => {
       byId.treePuffy.push(tree)
     }
   }
+  if(coastD) for(const tree of coastTrees){farmTrees.push(tree);byId[tree.id].push(tree)}
   return { wild: farmTrees, byId, forestSpots: woodland ? spots : [], fernAnchors: trees.wild.filter(tree => outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n) && !inMeadowHeart(tree.n)),
     // the meadow grass: room round the island groves' trunks (gathering spots stay tucked in the tall grass; KT: clearings looked too bare)
     meadowOpen: OLD_WORLD ? null : [...farmTrees.filter(t => inMeadowField(t.n, 0.06)).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K * R + 0.12, mown: 0.4 }))] }
@@ -526,6 +534,7 @@ export async function loadPeak(){
 }
 if (!OLD_WORLD) addBlockers('meadow', [{ n: MILL_BENCH.n, fwd: MILL_BENCH.fwd, ...MILL_BENCH_BOX, what: 'millBench', usable:true }, { n: KITE_STAKE, r: 0.07 / R, what: 'kiteStake' }, ...MILL_YARD_BLOCKERS]) // the mill bench (she sits on it: World.jsx seats) and the kite's stake
 addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: t.id === 'treeCamphor' ? .16*t.s/R : (0.03 + 0.02 * t.s) * K, what: t.id })))
+if(coastD) addBlockers('coast',[...coastGarden.map(({id,...b})=>({...b,what:id})),...skerries.map(({n,r})=>({n,r})),...coastPosts,...coastHouses,...coastStalls,{n:coastLight.n,r:.402/R}])
 addBlockers('zone', ZONE_COLLIDERS.filter(c => (OLD_WORLD || !MILL_FIELD.includes(c.n)) && !(woodland && CAMPHORS.some(t=>t.n===c.n))).map(c => ({ ...c, usable: c.n === Zc.lake || c.n === Zc.harbour /* the dock and the quays stand over them */, what: c.n === Zc.lake ? 'lake' : c.n === Zc.harbour ? 'harbour' : c.n === Zc.cliff ? 'cliff' : c.n === Zc.giant ? 'giantTree' : c.n === millSite ? 'mill' : HARBOUR_HOUSES.includes(c.n) ? 'harbourHouse' : MILL_FIELD.includes(c.n) ? 'millField' : CAMPHORS.some(k => k.n === c.n) ? 'camphor' : 'ruinColumn' })))
 if (!OLD_WORLD) addBlockers('lakeFragment',fragmentBlocks)
 if (!OLD_WORLD) addBlockers('museum', museumBlocks.map(c => ({ ...c, what:'museum' })))
@@ -733,7 +742,8 @@ const _c0 = new THREE.Vector3(), _tw = new THREE.Vector3()
 const _wqYui=new THREE.Quaternion()
 const BREAK_SEAT = OLD_WORLD ? null : bench2Seat(0)
 function Walker({ w, i }) {
-  const member = roster && roster.get(w.key || w.cfg.name)
+  const coastal=coastD && harbourKeys.has(w.key)
+  const member = w.vendor || (roster && roster.get(w.key || w.cfg.name))
   const pilot = pilotNames && pilotNames[w.cfg.name]
   useEffect(()=>{w.loadMill?.()},[w])
   const ready = useIdleSlot(i, `villager-${i}`), ref = useRef(), st = useMemo(() => ({ contextual:true, cullBody: !!pilotNames, phase: w.key==='genji'?0:rnd()*6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
@@ -759,6 +769,7 @@ function Walker({ w, i }) {
     let bankLift = 0
     const previousClock = L.clk, previousPace = L.pc
     st.runK = 0
+    let dockStop=null
     let bench = null
     let n, fwd, mv = 1, act = null, goalN = null // goalN: the spot they are walking to (its blockers are theirs to use)
     if (TANABE_BREAK && chibiPostman(w) && !L.dbg) { L.dbg = 1; window.__tanabeL = L; let bd = 9, ba = 0; for (let k = 0; k < 720; k++) { const a = k / 720 * Math.PI * 2, d = pathDir(a).angleTo(BREAK_SEAT); if (d < bd) { bd = d; ba = a } } L.clk = (ba - w.t0 - 0.25 * Math.sign(w.sp)) / w.sp } // debug: start his round just short of the square
@@ -883,11 +894,20 @@ function Walker({ w, i }) {
       const repairDue=w.repairRound && per==='day' && G.s.day%4===2 && L.repairDay!==G.s.day
       const farmDay = w.farmDay ? farmClock(rot.a).day : 0
       const deliveryEvening=w.fishRoute && per==='evening' && G.s.day%3===1
-      const pe = deliveryEvening && w.eveningDelivery ? w.eveningDelivery : !deliveryEvening && per==='evening' && w.quietEvening ? w.quietEvening : repairDue ? w.repairRound : visiting ? w.marketVisit : forest || (w.farmDay ? w.farmDay(farmDay, per) : w.plan[per]); let pl = pe
+      if(coastal){
+        // The save rolls over at sunrise, partway through the morning.
+        const visitDay=per==='morning' && !fixed?dayFromPhase(rot.a+.42):G.s.day
+        dockStop=availableSeat(harbourStop(w.key,per,visitDay,rot.a,Math.max(T.rain||0,WEATHER.kind==='storm'?1:WEATHER.kind==='drizzle'?.4:0)),P)
+        if(talking || greetHold)dockStop=L.outing??null
+        L.outing=dockStop
+        if(dockStop?.exchange && st.exchangeDone===G.s.day+'-'+per)
+          dockStop=w.key==='fisherman'?quay.sort:quay.counter
+      }
+      const pe = dockStop || (coastal && w.key==='fishwife' && per==='morning' ? w.plan.day : null) || (deliveryEvening && w.eveningDelivery ? w.eveningDelivery : !deliveryEvening && per==='evening' && w.quietEvening ? w.quietEvening : repairDue ? w.repairRound : visiting ? w.marketVisit : forest || (w.farmDay ? w.farmDay(farmDay, per) : w.plan[per])); let pl = pe
       if(peak.site)pl=peak.site.courtStop(w.key,per,G.s.day,pl,st)
       if(w.familyChild)pl=familyStop(L.family??={},NPCS,per,G.s.day,t)
       if (w.farmDay) st.basket = false // the back basket is only worn for the cut (farmDays withBasket)
-      const fishSequence=w.fishRoute && (per==='morning' || (per==='evening' && (w.quietEvening || deliveryEvening)))
+      const fishSequence=!dockStop && w.fishRoute && (per==='morning' || (per==='evening' && (w.quietEvening || deliveryEvening)))
       if(w.fishRoute && !fishSequence)L.farmPlan=null
       if (((w.resident && !visiting) || fishSequence || w.farm || (w.teaVisit && visiting)) && Array.isArray(pe)) {
         if (pe!==L.farmPlan) { L.farmPlan=pe; L.stop=0; L.dwell=0 }
@@ -934,14 +954,16 @@ function Walker({ w, i }) {
       const waitForChild=child && npc.n && child.n && npc.n.distanceToSquared(child.n)>(.55/R)**2
       if(w.familyChild)npc.childStop=pl
       if(w.fishRoute){
-        st.fetching=!!pl.exchange; st.actor=ref.current
+        st.fetching=!!pl.exchange || (dockStop===quay.unload)
+        st.quayHands=!!dockStop && !pl.exchange && !pl.harbour && dockStop!==quay.offer
+         st.actor=ref.current
         if(pl.stage==='fishCounter' && st.counterAnchor!==pl){
           const forward=pl.at.clone().projectOnPlane(pl.n).normalize()
           st.counterRotation=new THREE.Quaternion().setFromRotationMatrix(
             new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(pl.n,forward),pl.n,forward))
           st.counterAnchor=pl
           st.counterPoint=pl.n.clone().lerp(pl.at,.24).normalize()
-          st.counterPoint.multiplyScalar(R+height(pl.n)+.205)
+          st.counterPoint.multiplyScalar(R+height(pl.n)+harbourLift(pl.n)+.205)
         }
       }
       if (w.teaVisit && !pl.teaSeat) guestGone(npc.key)
@@ -954,11 +976,16 @@ function Walker({ w, i }) {
       let goal = pl.n
       if (NEWCHAR) { // round the baker's tables: waypoints worked out once per new spot (npc/route.js)
         if (L.rTo !== pl.n) { L.rTo = pl.n
+          L.commuting=coastal && w.fishRoute && L.cur.distanceToSquared(pl.n)>(9/R)**2
           if (w.farm) { // a chore in a paddy is reached (and left) along its lane, from the bund at the lane's end
             const exit = L.wade && L.cur.angleTo(L.wade.n) * R < .05 ? L.wade.entry : null
             const yardHop = pl.yard && !exit && L.cur.angleTo(hutNormal) * R < 1.3 // across the hut's yard: straight there
             L.route = yardHop ? routeVillager(L.cur, pl.n) : [...(exit ? [exit] : []), ...farmRoute(exit ?? L.cur, pl.entry ?? pl.n, routeVillager), ...(pl.entry ? [pl.n] : [])]
             L.wade = pl.entry ? pl : null
+          } else if(coastal && (dockStop || L.wasCoast || w.fishRoute)){
+            const skip=new Set([...usedBy(L.cur,{who:'villager'}),...usedBy(pl.n,{who:'villager'})])
+            L.route=(w.dock?anglerRoute:harbourRoute)(L.cur,pl.n,(a,b)=>navRoute(a,b,{who:'villager',skip}))
+            L.wasCoast=!!dockStop || (L.wasCoast && L.cur.distanceToSquared(pl.n)>(1/R)**2)
           } else if(w.mill)L.route=w.mill.route(L.cur,pl.n,routeVillager)
           else L.route = w.familyChild && !(pl.escort && L.cur.distanceToSquared(pl.n)<(1.2/R)**2) ? farmRoute(L.cur,pl.n,routeVillager) : routeVillager(L.cur, pl.n) }
         while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift()
@@ -975,7 +1002,7 @@ function Walker({ w, i }) {
         const mode = run ? 'run' : w.familyChild && pl.escort ? 'brisk' : 'walk'
         const speed = sweeping ? .1 : routeSpeed(st, run ? .49 : w.familyChild ? .35 : .28, mode)
         st.runK = run ? 1 : 0
-        const step = Math.min(d, speed * dt) / R
+        const step = Math.min(d, coastPace(speed,L.commuting) * dt) / R
         const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize()
         L.cur.addScaledVector(dv, step).normalize()
         if (!sweeping) L.curF.lerp(dv, Math.min(1, dt * 6))
@@ -1004,7 +1031,7 @@ function Walker({ w, i }) {
       if (full && L.gT <= 0 && L.gCD <= 0 && st.move > 0.3 && (L.scan = (L.scan || 0) - dt) <= 0) { L.scan = 0.5; for (const o of NPCS) { if (o === npc || !o.ready || !o.n || npc.childStop?.parent===o || o.childStop?.parent===npc) continue; if (o.n.angleTo(n) * R < 0.42 && (o.st.move > 0.3 || o.stage)) { L.gT = 1.6; L.gCD = 22 + (i % 5) * 3; o.greetAt = t; break } } }
       const passing = (npc.greetAt && t - npc.greetAt < 1.4 && !act) || L.gT > 0
       if (passing && chibiPostman(w)) { if (!L.bowed && act !== 'sit') { L.bowed = true; st.greetN = (st.greetN || 0) + 1 } if (act !== 'sit') act = 'look'; mv = 0 } // he bows (tanabeActs) rather than waves
-      else if (passing && !w.mill && act !== 'sit' && !(w.farm && (st.cart === 'push' || st.holdBale))) { act = 'wave'; mv = 0 } // hands full (the cart, a bale): no wave
+      else if (passing && !w.mill && !st.quayCrate && !(coastal && st.fetching) && act !== 'sit' && !(w.farm && (st.cart === 'push' || st.holdBale))) { act = 'wave'; mv = 0 } // hands full (the cart, a bale): no wave
       if (!passing) L.bowed = false }
     if(npc.n && (talking || greetHold || act==='wave')){
       // A wave can start after computing this frame's proposed route position.
@@ -1150,6 +1177,30 @@ function Walker({ w, i }) {
     }
     st.teaGuest = act==='sit' && bench===teaGuestSeat.bench
     if(!st.teaGuest)st.teaServed=false
+    if(coastal){
+      if(!dockStop && travelled<.0001 && goalN && n.distanceToSquared(goalN)<(.025/R)**2)L.wasCoast=false
+      const arrived=!!dockStop && travelled<.0001 && n.distanceToSquared(dockStop.n)<(.021/R)**2
+      const active=arrived && !talking && !greetHold && !socialBusy && act===dockStop.act
+      if(w.key==='dock boy'){
+        if(arrived && dockStop===quay.fetch)L.hasCrate=true
+        if((dockStop!==quay.fetch && dockStop!==quay.deliver) || (arrived && dockStop===quay.deliver))L.hasCrate=false
+        st.quayCrate=L.hasCrate && dockStop===quay.deliver && !talking && !greetHold
+      }
+      st.quayPose=harbourPose
+      quayActivity(npc,dockStop,NPCS,t,active)
+      if(w.vendor && active){
+        const customer=!HOME.inside && P.n && P.n.distanceToSquared(n)<(1.06/R)**2 ||
+          NPCS.some(o=>o!==npc && o.ready && o.n && !o.w.vendor && o.n.distanceToSquared(n)<(1.04/R)**2 && o.st.move<.12)
+        if(customer&&!L.customer)L.welcome=t
+        L.customer=customer
+        st.shopGreeting=t-(L.welcome??-10)
+      }
+      npc.quayBench=arrived?dockStop.bench:null
+      st.quayHidden=arrived && dockStop.indoors && !talking
+      st.quayWind=WEATHER.kind==='breezy'
+      if(active && dockStop.stage==='train' && st.quayJob)fwd.copy(dockStop.at).projectOnPlane(n).normalize()
+      if(st.quayJob==='lunch')act='eat'
+    }
     if(w.teaHost && travelled<.0001){
       const customer=NPCS.find(o=>o.st?.teaGuest)
       const near=P.n && P.n.angleTo(n)*R < .65 && !HOME.inside && !HOME.alt
@@ -1191,10 +1242,11 @@ function Walker({ w, i }) {
     }
     if (st.batch) personalGreeting(st, L.greetT > 0 && !talking && (!act || act === 'look'), greetStarted)
     else if (greetStarted) st.greetN = (st.greetN || 0) + 1
-    st.motionDriver?.step(st,dt,n,fwd,full,!!(w.deck||w.dock||bench||bankLift||bridgeLift(n)||nearKeeper(n)),talking,socialBusy,WEATHER.kind)
+    const lakePier=w.dock && (!coastal || onLakePier(n))
+    st.motionDriver?.step(st,dt,n,fwd,full,!!(lakePier||bench||(coastal && deckLevel(n)!==null)||bankLift||bridgeLift(n)||nearKeeper(n)),talking,socialBusy,WEATHER.kind)
     if(st.stepIdle){
       const near=!HOME.inside && !HOME.alt && P.n && n.distanceToSquared(P.n)<(.95/R)**2
-      st.stepIdle(dt,!ready || !full || talking || socialBusy || greetHold || L.greetT>0 || travelled>.0001,near || (w.teaHost && L.teaHost?.guestSeated),npc.stage,per==='day'||per==='morning')
+      st.stepIdle(dt,!ready || !full || !!st.quayJob || talking || socialBusy || greetHold || L.greetT>0 || travelled>.0001,near || (w.teaHost && L.teaHost?.guestSeated),npc.stage,per==='day'||per==='morning')
     }
     const g = ref.current; g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, fwd), n, fwd))
     if(w.farm || w.familyChild)L.bankLift=THREE.MathUtils.damp(L.bankLift||0,bankLift,10,dt)
@@ -1202,8 +1254,8 @@ function Walker({ w, i }) {
     // The centre of the sand ribbon is raised .014 above terrain. Bridge
     // steps replace that surface instead of stacking on top of it.
     const trail = (pilot || member) && w.mode === 'path' && !OLD_WORLD ? .011 : 0
-    g.position.copy(n).multiplyScalar(w.dock ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + Math.max(trail,bridgeLift(n)) + (KF ? KF.keeperLift(n) : 0) + (act==='remember' ? .035 : L.bankLift||0))
-    if (w.deck) {
+    g.position.copy(n).multiplyScalar(lakePier ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + Math.max(trail,bridgeLift(n),harbourLift(n)) + (KF ? KF.keeperLift(n) : 0) + (act==='remember' ? .035 : L.bankLift||0))
+    if (w.deck && lakePier) {
       const up = w.deck.up
       _wx.crossVectors(up, fwd).normalize()
       g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx, up, _wy.crossVectors(_wx, up)))
@@ -1221,13 +1273,15 @@ function Walker({ w, i }) {
       _f.copy(g.position).applyMatrix4(planetRef.current.matrixWorld); _c0.setFromMatrixPosition(planetRef.current.matrixWorld)
       const up = _wy.copy(_f).sub(_c0).normalize(), toCam = _wz.copy(camera.position).sub(_f).normalize()
       g.visible = up.dot(toCam) > (TOUCH && VIEW.mode === 'orbit' ? 0.5 : -0.05) && (VIEW.mode === 'orbit' || /* mobile orbit: skip the few-px villagers along the limb */ camera.position.distanceTo(_f) < (TOUCH ? 7 : 10) /* polish-ship: tighter villager range to fit village budget */) } else g.visible = true
-    if(st.millHidden || st.forestHidden){g.visible=false;npc.ready=false}
+    if(st.millHidden || st.forestHidden || st.quayHidden){g.visible=false;npc.ready=false}
     }
     L.placed = true
   })
-  const model = ready && (CHIBI && q.has('pathDrafts') && pathDrafts[w.cfg.name] ? <PathVillagerLazy id={pathDrafts[w.cfg.name]} equipped st={st} res={TOUCH?40:56} scale={w.cfg.name==='tall teen'?.97:.9}/> : CHIBI && q.has('lakesideDrafts') && ['angler','mother'].includes(w.cfg.name) ? <LakesideLazy angler={w.cfg.name==='angler'} equipped st={st} res={TOUCH?40:52} scale={.96}/> : w.loadMill ? <MillFamilyLazy child={w.key==='miller girl'} st={st} res={TOUCH?44:60}/> : w.familyChild ? <YuiLazy st={st} res={TOUCH?40:52}/> : CHIBI && w.farm ? (w.key === 'farmer' ? <TetsuoLazy st={st} scale={1.05} res={TOUCH?40:52}/> : <SachiLazy st={st} scale={1.10} res={TOUCH?40:52}/>) : CHIBI && w.cfg.name === 'fishwife' ? <OharuLazy st={st} scale={1.002} res={TOUCH ? 40 : 52}/> : CHIBI && w.cfg.name === 'yukata lady' ? <ShizukaLazy st={st} scale={CAST_SCALE.shizuka} res={TOUCH ? 40 : 52} /> : chibiGrandma(w) ? <ChibiFuku st={st} scale={CAST_SCALE.fuku} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiPostman(w) ? <ChibiTanabe st={st} scale={CAST_SCALE.tanabe} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={CAST_SCALE.hana} res={TOUCH ? 36 : 44} /> : CHIBI && w.cfg.name === 'big sister' ? <ChibiNatsu st={st} scale={CAST_SCALE.natsu} res={TOUCH ? 36 : 44} /> : chibiToddler(w) ? <ChibiMomo st={st} scale={CAST_SCALE.momo} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={CAST_SCALE.ishi} /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />)
-  return <group ref={ref}>{ready && <Suspense fallback={null}>{pilot ? <PilotLazy name={pilot} st={st} touch={TOUCH}/> : member ? <BatchLazy member={member} st={st} touch={TOUCH}>{model}</BatchLazy> : model}{CHIBI && w.farm && w.key !== "farmer" && <CartRigLazy st={st}/>}<BootMark name={`villager-${i}`} /></Suspense>}</group>
+  const model = ready && (w.vendor ? <Seller st={st} fish={w.key==='mio'} touch={TOUCH}/> : CHIBI && q.has('pathDrafts') && pathDrafts[w.cfg.name] ? <PathVillagerLazy id={pathDrafts[w.cfg.name]} equipped st={st} res={TOUCH?40:56} scale={w.cfg.name==='tall teen'?.97:.9}/> : CHIBI && q.has('lakesideDrafts') && ['angler','mother'].includes(w.cfg.name) ? <LakesideLazy angler={w.cfg.name==='angler'} equipped st={st} res={TOUCH?40:52} scale={.96}/> : w.loadMill ? <MillFamilyLazy child={w.key==='miller girl'} st={st} res={TOUCH?44:60}/> : w.familyChild ? <YuiLazy st={st} res={TOUCH?40:52}/> : CHIBI && w.farm ? (w.key === 'farmer' ? <TetsuoLazy st={st} scale={1.05} res={TOUCH?40:52}/> : <SachiLazy st={st} scale={1.10} res={TOUCH?40:52}/>) : CHIBI && w.cfg.name === 'fishwife' ? <OharuLazy st={st} scale={1.002} res={TOUCH ? 40 : 52}/> : CHIBI && w.cfg.name === 'yukata lady' ? <ShizukaLazy st={st} scale={CAST_SCALE.shizuka} res={TOUCH ? 40 : 52} /> : chibiGrandma(w) ? <ChibiFuku st={st} scale={CAST_SCALE.fuku} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiPostman(w) ? <ChibiTanabe st={st} scale={CAST_SCALE.tanabe} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={CAST_SCALE.hana} res={TOUCH ? 36 : 44} /> : CHIBI && w.cfg.name === 'big sister' ? <ChibiNatsu st={st} scale={CAST_SCALE.natsu} res={TOUCH ? 36 : 44} /> : chibiToddler(w) ? <ChibiMomo st={st} scale={CAST_SCALE.momo} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={CAST_SCALE.ishi} /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />)
+  return <group ref={ref}>{ready && <Suspense fallback={null}>{pilot ? <PilotLazy name={pilot} st={st} touch={TOUCH}/> : member ? <BatchLazy member={member} st={st} touch={TOUCH}>{model}</BatchLazy> : model}{CHIBI && w.farm && w.key !== "farmer" && <CartRigLazy st={st}/>} {coastal && !w.vendor && !w.dock && <HarbourTools st={st} kid={w.key==='dock boy'}/>}<BootMark name={`villager-${i}`} /></Suspense>}</group>
 }
+const Seller=lazy(()=>import('./characters/villagers/HarbourSellers.jsx'))
+const HarbourTools=lazy(()=>import('./characters/villagers/HarbourTools.jsx'))
 const CartRigLazy = lazy(() => import('./world/CartRig.jsx'))
 const MarketBench = lazy(() => import('./world/MarketBench.jsx'))
 function Bench() {
@@ -1342,9 +1396,10 @@ function stepPlayer(dt) {
   const mul = window.__moveMul ? window.__moveMul() : (P.spd || 1) // Stage E: energy, swift and the bicycle (walking itself stays free)
   P.n.addScaledVector(KM ? _strafe.projectOnPlane(P.n).normalize() : P.fwd, P.gs * (P.moveTrolley ? .68 : run ? 1.51 : .88) * mul / R * dt).normalize() // round6: outdoor stroll another ~10% slower (0.975/1.68 -> 0.88/1.51)
   const pass = ropePass(P.n)
-  for (const c of COLLIDERS) { if (c.r === undefined || (pass && c.n === Zc.cliff)) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
+  for (const c of COLLIDERS) { if ((c.what==="harbour" && deckLevel(P.n)!==null) || c.r === undefined || (pass && c.n === Zc.cliff)) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
   if (!OLD_WORLD && (crossesHut(_prevN,P.n,PLAYER_RADIUS) || crossesMarketFence(_prevN,P.n))) { P.n.copy(_prevN); P.target=null }
   if (resolveFence(_prevN, P.n, HOME.gatePassable, PLAYER_RADIUS) && P.target) P.target = null
+  if(coastD && COLLIDERS.some(o=>o.kind==="coast" && o.hw!==undefined && blockerDepth(o,P.n,.03)>0)) P.n.copy(_prevN)
   if (!NOWATER && entersWater(_prevN,P.n)) { P.n.copy(_prevN); P.target=null; P.move=0; P.gs=0 }
   if (!KF && !OLD_WORLD && KEEPER_SUMMIT.dot(P.n) > .6) loadKeeperFloor() // fetch and bake on the way up, before it is needed
   if (nearKeeper(P.n)) { // the peak's rock faces: slide along them; only the carved steps climb to the shrine
@@ -1353,6 +1408,7 @@ function stepPlayer(dt) {
   }
   P.moveTrolley?.(P,_prevN)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()
+  if(coastD && (deckLevel(_prevN)!==null||deckLevel(P.n)!==null)) P.h+=height(_prevN)-height(P.n)
   settleHeight(P, floorLift(P.n), dt)
   // step cycle from her real ground speed after collisions (gait.js): pushing into a wall or fence, she stops stepping;
   // a slow push gives shorter, fewer steps. On the bicycle the pedals keep following distance, as before.
@@ -1366,6 +1422,34 @@ const _pf = new THREE.Vector3()
 // r7: the body faces where she actually moves (velocity), not the control heading P.fwd: S walks her toward the camera
 // instead of moonwalking; turning in place (A/D, stick) still turns her. Smooth turn: ~10/s angular blend on the tangent plane.
 const _fv = new THREE.Vector3(), _fp = new THREE.Vector3(), _fq = new THREE.Vector3()
+if(coastD && q.has('footprints')) window.__harbourCheck=()=>{
+ const start=P.n.clone(),face=P.fwd.clone(),saved={h:P.h,vy:P.vy,gs:P.gs},checks=[]
+ for(const path of [harbourPath,harbourPath.slice().reverse()]){
+  const a=path[0], b=path.at(-1),route=[a,...routeVillager(a,b)]
+  let blocked=0,wet=0,pushes=0,steps=0,worst=0
+  P.n.copy(a); P.h=floorLift(a); P.vy=0; P.gs=0
+  for(const [i,end] of route.entries()){
+   if(!i)continue
+   const prev=route[i-1],N=Math.ceil(prev.angleTo(end)*R/.01)
+   for(let j=1;j<=N;j++){
+    const at=prev.clone().lerp(end,j/N).normalize()
+    if(pushOut(at,{who:'villager'}))pushes++
+   }
+   for(let j=0;j<200&&P.n.angleTo(end)*R>.014;j++){
+    const old=P.n.clone(),y=P.h+height(P.n)
+    P.fwd.copy(end).projectOnPlane(P.n).normalize(); CAMH.fwd.copy(P.fwd)
+    KEYS.w=true;MV.intent=null;stepPlayer(1/60);steps++
+    if(entersWater(old,P.n))wet++
+    worst=Math.max(worst,Math.abs(P.h+height(P.n)-y))
+   }
+   if(P.n.angleTo(end)*R>.02){blocked=i;break}
+  }
+  checks.push({steps,blocked,wet,pushes,worst,remaining:P.n.angleTo(b)*R})
+ }
+ KEYS.w=false;MV.intent=null;P.n.copy(start);P.fwd.copy(face);Object.assign(P,saved)
+ return checks
+}
+
 function faceStep(dt) {
   if (P.face.lengthSq() < 0.5) P.face.copy(P.fwd)
   _fv.copy(P.n).sub(_fp); const moved = _fp.lengthSq() > 0 && _fv.length() > 0.02 * dt / R; _fp.copy(P.n)
@@ -1451,6 +1535,54 @@ const OLD_VIEWS = (() => { const HB_LOOK = around(Zc.harbour, 0.29, 2.3); return
 // the reworked layout: each view frames its region from the registry (bearings: around()'s, 0 east / pi/2 north)
 const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg('harbour'), 0.27, 1.75), TR_C = TRESTLE && railDir(TRESTLE.lonC), POOL = zv(region('cliff')).lerp(rg('terraces'), 0.45), HR_CAM = dir(-0.62, 1.45)
   return {
+    cartside:{cam:marketDeck.at(-1.145,2.79),ch:1.175,look:marketDeck.at(-.765,2.326),lh:.185},
+    channel:{cam:marketDeck.at(3.408,-2.342),ch:.606,look:marketDeck.at(1.998,-1.37),lh:.516},
+    goods:{cam:marketDeck.at(-1.126,1.742),ch:2.46,look:marketDeck.at(-1.18,2.824),lh:.135},
+    keeperWalk:{cam:dir(-.933,1.17),ch:4.76,look:dir(-.739,1.175),lh:.11},
+    quayWalk:{cam:dir(-.795,2.04),ch:5.17,look:dir(-.695,2.044),lh:.15},
+    inlet:{cam:dir(-.81,1.61),ch:3.57,look:dir(-.611,1.60),lh:.155},
+    westJoint:{cam:dir(-.798,1.477),ch:1.62,look:dir(-.666,1.398),lh:.152},
+    eastJoint:{cam:dir(-.837,1.704),ch:1.93,look:dir(-.697,1.823),lh:.18},
+    railShore:{cam:dir(-.729,1.688),ch:1.49,look:dir(-.564,1.642),lh:.054},
+    timber:{cam:marketDeck.at(1.756,-1.67),ch:1.915,look:marketDeck.at(.477,.068),lh:.16},
+    approach:{cam:marketDeck.at(-2.117,-.921),ch:1.69,look:marketDeck.at(-1.193,.41),lh:.135},
+    braces:{cam:marketDeck.at(.446,-1.35),ch:.491,look:marketDeck.at(.36,-.52),lh:.23},
+    cutter:{cam:marketDeck.at(1.88,-2.27),ch:.845,look:marketDeck.at(.9,-.888),lh:.665},
+    launch:{cam:marketDeck.at(-.816,-2.21),ch:.782,look:marketDeck.at(-.225,-.888),lh:.602},
+    fleet:{cam:marketDeck.at(1.38,-3.54),ch:1.83,look:marketDeck.at(.366,-.58),lh:.47},
+    creels:{cam:marketDeck.at(-1.152,3.947),ch:.887,look:marketDeck.at(-1.59,3.51),lh:.149},
+    porter:{cam:marketDeck.at(-1.236,2.92),ch:.565,look:marketDeck.at(-.765,2.326),lh:.182},
+    pots:{cam:marketDeck.at(-1.473,2.71),ch:.677,look:marketDeck.at(-1.59,3.51),lh:.155},
+    handcart:{cam:marketDeck.at(-1.01,1.53),ch:1.41,look:marketDeck.at(-.765,2.326),lh:.161},
+    baskets:{cam:marketDeck.at(1.872,-.385),ch:.656,look:marketDeck.at(1.46,.4),lh:.365},
+    netyard:{cam:dir(-.749,1.735),ch:1.94,look:dir(-.645,1.934),lh:.16},
+    marketYard:{cam:dir(-.948,1.77),ch:4.7,look:dir(-.746,2.015),lh:.13},
+    drying:{cam:dir(-.736,.828),ch:1.64,look:dir(-.625,1.018),lh:.19},
+    freight:{cam:dir(-.732,1.966),ch:1.67,look:dir(-.646,2.16),lh:.20},
+    dockside:{cam:marketDeck.at(.41,-2.045),ch:1.46,look:marketDeck.at(.00,.93),lh:.375},
+    marketFront:{cam:marketDeck.at(.39,-1.51),ch:1.58,look:marketDeck.at(.03,.92),lh:.38},
+    loadingBay:{cam:marketDeck.at(.066,.836),ch:.958,look:coastHouses[2].n,lh:.476},
+    fisher:{cam:dir(-.787,1.487),ch:1.18,look:coastHouses[0].n,lh:.44},
+    keeperHome:{cam:dir(-.933,1.109),ch:1.23,look:coastHouses[1].n,lh:.44},
+    tackle:{cam:dir(-.788,1.704),ch:1.35,look:coastStalls[0].n,lh:.37},
+    cargo:{cam:marketDeck.at(.055,.24),ch:1.38,look:coastHouses[2].n,lh:.51},
+    tidal:{cam:dir(-1.118,1.226),ch:1.81,look:dir(-.948,1.176),lh:-.131},
+    catch:{cam:dir(-.978,1.81),ch:1.73,look:dir(-.858,2.006),lh:.36},
+    headland:{cam:dir(-1.155,1.286),ch:3.68,look:dir(-.787,1.155),lh:.55},
+    coastwide:{cam:dir(-.996,1.53),ch:11.96,look:dir(-.755,1.537),lh:.35},
+    bank:{cam:dir(-.985,2.115),ch:2.56,look:dir(-.801,2.041),lh:.19},
+    slip:{cam:dir(-.916,1.435),ch:2.2,look:dir(-.721,1.339),lh:.17},
+    context:{cam:dir(-.62,1.24),ch:17.9,look:dir(-.495,1.233),lh:.24},
+    wharf:{cam:dir(-1.007,1.585),ch:2.83,look:dir(-.801,1.926),lh:.27},
+    span:{cam:dir(-.874,1.613),ch:2.67,look:dir(-.621,1.592),lh:.63},
+    beacon:{cam:dir(-1.045,1.594),ch:2.41,look:dir(-.833,1.227),lh:.993},
+    port:{cam:dir(-1.136,1.806),ch:3.03,look:dir(-.81,2.015),lh:.41},
+    review:{cam:dir(-1.36,1.657),ch:7.05,look:dir(-.745,1.646),lh:.72},
+    plan:{cam:dir(-.857,1.641),ch:10.64,look:dir(-.737,1.641),lh:.36},
+    bay:{cam:dir(-1.265,1.6),ch:5.13,look:dir(-.71,1.6),lh:.63},
+    top:{cam:dir(-.826,1.6),ch:7.7,look:dir(-.717,1.6),lh:.3},
+    walk:{cam:dir(-.941,1.53),ch:2.32,look:dir(-.738,1.89),lh:.38},
+    outlook:{cam:dir(-.66,1.16),ch:1.42,look:dir(-.871,1.438),lh:.62},
     'square': { cam: squareSpot(6.6, SLOTS.gate.b), ch: 4.4, look: squareSpot(0.8, 4.05), lh: 0.2 }, // the market from high over the path by its lantern gate
     'kiko-counter': { cam: slotPoint(SLOTS.kiko, -1.18, 1.35), ch: 1.18, look: slotPoint(SLOTS.kiko, -.15, .025), lh: .23 },
     'daikichi-cart': { cam: slotPoint(SLOTS.daikichi, -.98, 1.56), ch: .96, look: slotPoint(SLOTS.daikichi, -.17, .04), lh: .27 },
@@ -1607,8 +1739,8 @@ function Rig() {
       goal.copy(P.wPos).addScaledVector(P.wFwd, 0.95).addScaledVector(_s, 0.45).addScaledVector(P.wUp, 0.42)
       camera.position.lerp(goal, 1); camera.up.copy(P.wUp); look.copy(P.wPos).addScaledVector(P.wUp, 0.24); camera.lookAt(look)
     } else if (VIEW.mode === 'zone' || VIEW.mode === 'lineup') {
-      const zv_ = VIEW.mode === 'lineup' ? { cam: LINEUP.clone().addScaledVector(tangentAt(LINEUP, 0), 2.3 / R).normalize(), ch: 1.1, look: LINEUP.clone().addScaledVector(tangentAt(LINEUP, 0), -0.4 / R).normalize(), lh: 0.25 } : ZVIEWS[q.get('z')] || ZVIEWS.lake
-      const camL = zv_.cam.clone().normalize().multiplyScalar(R + Math.max(height(zv_.cam), -0.1) + zv_.ch), lookL = zv_.look.clone().normalize().multiplyScalar(R + height(zv_.look) + zv_.lh)
+      const zv_ = VIEW.mode === 'lineup' ? { cam: LINEUP.clone().addScaledVector(tangentAt(LINEUP, 0), 2.3 / R).normalize(), ch: 1.1, look: LINEUP.clone().addScaledVector(tangentAt(LINEUP, 0), -0.4 / R).normalize(), lh: 0.25 } : ZVIEWS[window.harbourView||q.get('z')] || ZVIEWS.lake
+      window.frameCounter++; const camL = zv_.cam.clone().normalize().multiplyScalar(R + Math.max(height(zv_.cam), -0.1) + zv_.ch), lookL = zv_.look.clone().normalize().multiplyScalar(R + height(zv_.look) + zv_.lh)
       camera.position.copy(camL.applyMatrix4(g.matrixWorld)); camera.up.copy(zv_.cam.clone().normalize().transformDirection(g.matrixWorld)); look.copy(lookL.applyMatrix4(g.matrixWorld)); camera.lookAt(look)
     } else if (VIEW.mode === 'detail') {
       const c = B0.c.clone(); const lookL = bl(B0, DETAIL.look[0], DETAIL.look[1]).multiplyScalar(R + 0.15), camL = bl(B0, DETAIL.cam[0], DETAIL.cam[1]).multiplyScalar(R + 1.25)
@@ -1672,7 +1804,7 @@ function Planet() {
   return <group rotation={[0.35, 0, 0]}><group ref={el => planetRef.current = el}>
     <OutdoorPin />{peak.site && <peak.site.default/>}
     <Ground onDown={onDown} /><Suspense fallback={null}><PathLazy /><StreamLazy /></Suspense>{k >= 2 && <Vegetation />}
-    <OutdoorScenery>{k >= 2 && HOUSES.map((n, i) => i === 0 ? <HomeHouse key={i} n={n} /> : CATALOG_HOUSES[i] ? null : <House key={i} n={n} i={i} />)}
+    <OutdoorScenery>{k >= 2 && HOUSES.map((n, i) => i === 0 ? <HomeHouse key={i} n={n} /> : CATALOG_HOUSES[i] || (coastD && (i===7||i===8)) ? null : <House key={i} n={n} i={i} />)}
     {k >= 2 && !OLD_WORLD && <Suspense fallback={null}><SquareLazy DM={DM} /></Suspense>}
     {k >= 2 && OLD_WORLD && MILLS.map((n, i) => <Windmill key={i} n={n} i={i} />)}{k >= 2 && !OLD_WORLD && <Cull n={MEADOW_MILL} d={16}><Suspense fallback={null}><MeadowMillLazy /></Suspense></Cull>}
     {k >= 2 && LAMPS.map((n, i) => <Lamp key={i} n={n} i={i} />)}
@@ -1685,7 +1817,7 @@ function Planet() {
     {woodland && k>=3 && <Cull n={Zc.forest} d={17}><Suspense fallback={null}>
       <ForestFloor grove={WILD.byId.treeCamphor} spots={WILD.forestSpots}/>
     </Suspense></Cull>}{!OLD_WORLD && <DeferredShore />}
-    {k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}
+    {!coastD && k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}
     {k >= 3 && OLD_WORLD && MILL_FIELD.map((n, i) => <Windmill key={'mf' + i} n={n} i={i + 2} />)}
     </OutdoorScenery>
     {k >= 3 && !OLD_WORLD && <Cull n={MEADOW_C} d={16}><Suspense fallback={null}><MeadowGrassLazy P={P} open={WILD?.meadowOpen || []} /><MeadowLifeLazy P={P} /></Suspense></Cull>}

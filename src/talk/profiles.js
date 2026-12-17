@@ -1,7 +1,20 @@
+import {option} from '../world/coastReview.js'
 // Villager profiles (keyed by the villager's internal name in villagers.js) + the line builder for the dialogue box.
 // Lines mix: a greeting by time of day, a weather remark, something about her recent activity, something from
  // their role / personality / favourite thing, and a line that matches their current routine stage when known.
 export const PROFILES = {
+  ...(option==='D' ? {
+    nagi: {
+      name:'Nagi',role:'tackle maker',mood:'patient',fav:'a neatly coiled line',
+      lines:{any:['Kenta brought me this little float. See the tooth marks?', 'I can tell which net is Gonta’s with my eyes closed.'],
+        tackleShop:['Give the spool a turn. Hear how quietly it runs?', 'Mina taught me that knot. I told her I already knew it.']},
+    },
+    mio: {
+      name:'Mio',role:'fishmonger',mood:'warm',fav:'prawns grilled over charcoal',
+      lines:{any:['Oharu gets first pick for the square. I keep the prawns for you.', 'When the boats come in, the gulls always tell me first.'],
+        fishShop:['These silver ones came in just after sunrise.', 'I’ll wrap that in a leaf for the walk home.']},
+    },
+  }:{}),
   'fisherman': {
     name: 'Gonta', role: 'fisherman', mood: 'gruff', fav: 'the first catch of the morning',
     lines: {

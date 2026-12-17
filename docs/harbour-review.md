@@ -1,0 +1,103 @@
+# Harbour and lighthouse review
+
+This branch preview is opt-in. Use `?coast=D&enter&nosave&t=day&view=zone&z=coastwide` for the full layout. Change `z` to `headland`, `wharf` or `review`, or use `t=dusk` and `t=night` to inspect the lamp. Omit the zone camera for play. The released layout remains the default.
+
+## Coastal layout
+
+The two landing edges taper to ground height. Leave the plank ends bare. Keep the fishing boats moored off the market side and both entrances open. The footbridge has a shallow bend between the two fixed landings. End the rails at the deck edges and keep the first mooring piles clear of the crossing. The train has its own trestle.
+
+- [Layout and paths](../src/world/harbourPlan.js) supplies the deck and collision coordinates, clear walking routes, bench, plantings and skerries. The player and villagers share deck heights.
+- [Timber](../src/world/coastalWood.js) uses the existing pier palette and follows the sphere. [Shoreline](../src/world/coastReview.js) eases the west lawn into the natural coast.
+- [Sea](../src/world/harbourWater.js) supplies a continuous wave field for the two water caps. The shallows use a sandy colour gradient. The wakes, reflections and light path are shader approximations. The lantern and water use the same clock and angular rate.
+- [Keeper grounds](../src/world/Headland.jsx) batches the existing prop recipes. Both benches follow their local shoreline with about half a world unit to the water. They use the shared seat actions. The six harbour trees use puffy and rounded fir variants. The signal light activates at dusk. Keep the lighthouse model in review until approved.
+- [Harbour](../src/world/HarbourDraft.jsx) reuses the lake hull and house styles. The outer counter is a wet-market display with three ice trays. Preview the asset alone in `/propstudio.html?id=market-day-catch&her=0&spin=0&yaw=.38`. Keep the striped gear stall free of the lantern frame. [Villager routines](../src/npc/routines.js) give Mina and the dock boy distinct browsing and shore stops while keeping the fish delivery schedule.
+
+## Shoreline and market revision
+
+The review disables the old sea foam beads across the full coast and removes garden fences and stepping stones from both lawns. The paths in the layout still serve as clearance probes. [GraniteCoast](../src/world/GraniteCoast.jsx) draws small groups of pale granite below the lawn. The approved B and C sprays blend continuously on exposed granite and along the traced sea edge. [Tide timing](../src/world/harbourTide.js) follows the saved day phase with two cycles per day. Dawn and dusk give low spray, noon and midnight give high spray. A small visual swell moves the rendered surface while navigation and collision boundaries stay fixed. Six staggered groups keep the wash intermittent. Skip sandy entries and the boat channel. The water shader adds a darkened submerged edge and broken wash. Use the `tidal` camera to review the waterline, or `catch` to check the outer fish counter. This branch keeps the proposed granite, spray, counter and fish crates behind the review switch.
+
+## Phase 5 architecture draft
+
+These exterior variants are for review in the D layout. They keep all three existing wall footprints, the two counters, both deck entrances and the sightline from the benches. No new ground props are needed.
+
+- **5A** — [Harbour house styles](../src/props/houses/harbour.js) reuse the terracotta lantern cottage for the keeper and the flower-box cottage for the fisher. The keeper shares the tower’s teal trim. The fisher’s net and cork floats face the west landing.
+- **5B** — The storehouse reuses the mill cottage frame with its gable turned towards the quay. Loading doors, a brass latch on each leaf, a warm high window and two shuttered side hatches replace the residential entrance and chimney. These are visual details only.
+- **5C** — The [gear counter](../src/props/items/market.js) takes its canopy and dimensions from Oharu’s stall. Small coils, floats, thread spools and folded netting replace the duplicate catch. The village still uses Oharu’s original fish stock. The indigo counter retains its ice trays and weighing scale.
+- **5D** — Lifebuoys, painted paddles, anchor signs and amber wall lanterns are baked into the corresponding building or stall. No new light sources or individual prop draw calls are introduced.
+
+Use the cameras `headland`, `keeperHome`, `fisher`, `cargo`, `tackle`, `marketFront` and `wharf` for the views. To inspect individual assets use the prop studio with IDs `house-harbour-keeper`, `house-harbour-fisher`, `house-harbour-store` and `market-harbour-supplies`. The buildings keep the existing harbour preview's three solid passes plus a shared glow pass per building.
+
+## Coastal railway and work yards
+
+The D preview moves the entire train loop inland. [The rail profile](../src/world/railway.js) keeps a level section at each station. The extra room tapers at the lake outlet and around the village platform to protect the dry path and river crossing. Sleeper spacing, carriage offsets, station locations and trestle endpoints follow this profile. The footbridge, village path and bench coordinates stay fixed.
+
+The west yard has a drying net with floats and mooring line. The east yard has a cargo pallet, crates, barrel and folded net. Their footprints are in the shared coast blocker list. The supply counter carries two suspended rods. A local material effect warms the goods under both awnings at dusk without adding point lights. Review with `z=coastwide`, `z=dockside`, `z=drying` or `z=freight` and compare `t=day` and `t=night`.
+
+## Verification
+
+Run `node --test tests/unit/harbour-preview.test.mjs tests/unit/harbour-architecture.test.mjs` for the paths, bench return and coast profile. Use `?coast=D&footprints&enter&nosave` for the movement audit. Check both directions on foot, step from the grass onto each quay, sit and stand at the bench, and inspect the dusk sweep in motion before release.
+
+## Market net yard
+
+The second rack reuses the west drying net at 85% scale. It sits on grass behind the striped gear stall, toward the freight pallet, clear of the bridge approach. Leave the working strip on its quay side free. Check the close view with `z=netyard` and the approach with `z=marketYard`.
+
+## Phases 6 and 7 — main wharf, fishing market and fleet
+
+Open `?coast=D&enter&nosave&t=day&view=zone&z=fleet` for the completed harbour layout. Use `t=night` for an identical view after dark. The fleet now loads with the D layout. The base world and the lake retain their original assets.
+
+- **Boats** — Use `z=cutter` for the teal wheelhouse boat and `z=launch` for the open vermilion boat. Both use the lake skiff hull with different scales, paint and fittings. The boat ends of the ropes follow heave, roll and pitch. The pole ends stay on the quay. Use `z=channel` for the markers.
+- **Wharf** — Use `z=baskets` for the catch, `z=pots` for the traps, `z=porter` or `z=cartside` for the cart and `z=goods` for the unloading area. The baskets take the folded net’s spot. The net still appears on the gear counter and in the small boat. Use `z=cargo` for the hanging sign and `z=dockside` for the pennants.
+- **Checks** — Run `node --test tests/unit/harbour-*.test.mjs`. The marine tests sample the actual prop footprints, both boat envelopes and the moving line endpoints. Run the full-day movement audit again before release.
+
+### Platform and water
+
+The market and keeper platforms share a weathered timber palette. Each plank has fasteners and short streaks of grain. The visible piles carry metal collars, bound rope and crossed timber supports. Two lower boarding treads occupy the opening between moorings. They are scenery and do not allow water entry or sailing. The transition at each bridge landing uses the same surface function for rendering and walking. Inspect with `z=approach`, `z=timber` and `z=braces`.
+
+The wheelhouse panes use one mesh and the dusk factor shared with the market. A vertex shader moves the pennants below the cord. Both channel markers share their positions with the sea shader, which approximates expanding ripples, hull colours and the cabin reflection without a second scene pass. The handcart and traps stay in the freight area. The baskets leave a walkable strip round the outer corner.
+
+## Phase 8 review · railway and coastal connectivity
+
+Open `?coast=D&enter&nosave&t=day&view=zone&z=inlet` for the two crossings. Use `westJoint` and `eastJoint` to inspect the landings. The shallow footbridge meets the widened deck shoulders at boards 4 and 37. The approach stays level, with the same worn planks, fasteners and rope-bound piles on each side. Keep the path between the rails free of props.
+
+Use `railShore` to inspect the bank below the railway. The seabed tint stops at the water, grass fades into a narrow sandy lip and three pairs of pale granite rocks sit offshore. The existing rail alignment stays in place.
+
+[Harbour swell](../src/world/harbourSwell.js) advances one wave clock per frame. The sea, bay, two boats and buoys sample a travelling crest at their own positions. Hulls roll less than the markers. At selected crests the wash reaches its impact frame at age 0.53, with softer spray on the sheltered inlet rocks. Check `fleet` and `tidal` at dawn and noon under clear skies and rain. Weather and tide affect speed, amplitude and spray without restarting the waves.
+
+### 8A and 8E · review build
+
+The two rail ribbons face upward along the D loop. The train still follows the same profile, gauge, stops and timing. Across the river, the planks and handrails follow short chords between sampled track positions. Continuous timber beams and three bays of side bracing sit between stepped stone abutments. Inspect with `z=inlet&trainAt=1.58` and `z=railShore`.
+
+One shielded cap light sits on each inland footbridge end post. Both use the market dusk value and shade only the merged timber mesh. The sea-facing rail remains low and clear. Compare `z=westJoint` and `z=eastJoint` with `t=day` and `t=night`. No path or collision change.
+
+### 8B through 8D · review build
+
+At the river mouth, [the water shader](../src/world/waterLook.js) blends the river ribbon and harbour cap through the same patch of green and turquoise water. Their ripples share planet coordinates and the swell clock. The downstream current spreads into the bay, slows near the banks and meets the incoming swell. Irregular glints fade beneath the trestle. The river mesh follows the bay displacement only at the mouth. Inspect the join at `z=inlet` and `z=railShore`. The museum lake keeps its own shader.
+
+[Coastal walks](../src/world/coastWalk.js) supplies the curves for ground colour and route tests. Follow the worn ground from the west platform to the cottages, lighthouse and overlook. The market has separate short approaches from the planks to the storehouse and net yard. These paths add no collision surfaces or new villager schedules.
+
+Low flowering shrubs and sprouts use the existing garden batch on both railway approaches. Keep the river view, track and access to the drying yard clear. Use `z=keeperWalk`, `z=quayWalk` and `z=coastwide` to review the two sides.
+
+### Release scope
+
+The branch keeps the original world as the default until world integration. Before changing that default, reconcile the existing arrivals, lighthouse dig site, market slot, rail stops, shoreline and harbour coordinates with the new layout. Villager schedules are separate.
+
+## Phase 9 village life
+
+Use `?coast=D&enter&nosave&view=zone&z=coastwide` with the clock running. For inspection, add `&phase=1.45` for evening or `&phase=0.35` for daytime. A fixed phase holds the itinerary while the characters and water keep moving. Walkers still need time to reach a new stop after jumping the clock.
+
+| Phase | Behaviour to review |
+| --- | --- |
+| 9A | One itinerary per existing walker. Travellers enter through the market gate and use opposite sides of the wooden footbridge. |
+| 9B | Gonta pulls in a line, unloads the catch, works at the drying rack and fishes from the outer end. |
+| 9C | Oharu receives the basket, tends the fish counter, then leaves for her village stall. The couple can share food, tend the net or sit together. The existing delivery takes priority every third evening. |
+| 9D | Mina practises knots, studies the lighthouse and scans the coast with her spyglass. On selected clear nights she stays out to watch the stars. |
+| 9E | Kenta carries a crate between stops, balances, pretends to steer, looks for shells and skips a pebble. Mina shows him a knot and watches his throw. |
+| 9F | Nagi runs the tackle shop and Mio tends the seafood counter. Daikichi and Shizuka keep their village square schedules. Jiro alternates between a west-side and east-side fishing trip with a lake day in between. |
+| 9G | Sea phase, breezes, rain and the passing train affect the routines. Heavy rain sends the harbour crew to shelter outside protected work windows. |
+| 9H | Check arrival, interruptions, seat priority and the handoff clock. The player keeps a claimed seat. Paired actions wait for both walkers. |
+
+The shared controller and character rigs remain in charge of walking, facial movement, sitting and hand contact. The harbour layer is in `src/npc/harbourLife.js`, `src/animation/harbourWork.js` and `src/characters/villagers/HarbourTools.jsx`. Long trips use a brisk cadence of at least 0.15 world units per second. Local movements retain each villager's normal pace. Oharu still lives by the harbour and carries the catch to her town stall. Mio and Nagi were approved on 17 December 2026. Both share the existing adult rigs, with separate model configurations, faces, work clothes, shop dialogue and customer greetings.
+
+The tackle shop opens first and closes last. Mio takes over the ice trays while Oharu works from the customer side. The shops close in heavy rain. Both sellers use the rear of the market as their off-duty exit. Jiro leaves from his lake pier, follows the road to the lighthouse, and uses the footbridge for the east platform. For a fixed-clock test use `&phase=-.31` on save days divisible by four for the lighthouse, or days with remainder two for the wharf. At the default day speed the first trip ends before the knot lesson and the second ends before Gonta resumes fishing. On wet days Jiro stays by the lake.
+
+Run `node --test tests/unit/harbour-life.test.mjs` for six days of scheduled work positions, guest conflicts, bridge journeys, weather and interruptions. With the game served locally, run `npm run audit:footprints -- --harbour --days 1` to include the registered world obstacles and sample live movement. This accelerated audit jumps between periods. It cannot prove that every scene plays out over six uninterrupted days.
