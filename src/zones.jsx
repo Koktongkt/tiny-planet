@@ -1,3 +1,5 @@
+import { forestEdge } from './world/forestGround.js'
+import { woodland } from './world/forestLayout.js'
 import {draft as coastD} from './world/harbourPlan.js'
 import {reach} from './world/coastReview.js'
 // Biomes / zones for the bigger planet: lake + dock, cliff + waterfall, rice terraces, train loop,
@@ -59,7 +61,14 @@ const cRock = C('#a8a294'), cPaddy = C('#a6dcc0'), cRiser = C('#8fb86a'), cFores
 // the ground under the meadow's tall grass (world/meadowLayout.js FIELD_R 0.45): its sage-gold, so the gaps read as field
 const cMeadowField = C('#a3c264')
 export function zoneColour(n, col, groundHeight) {
-  let a = angTo(n, 'forest'); if (a < ZONES.forest.r + 0.05) col.lerp(OLD_WORLD ? cForest : cForestA, 0.55 * Math.min(1, (ZONES.forest.r + 0.05 - a) / 0.08))
+  let a = angTo(n, 'forest')
+  if (woodland) {
+    const edge = forestEdge(n,R)
+    if (edge < 1.28) {
+      const glade = THREE.MathUtils.smoothstep(angTo(n,'giant')*R,.92,2.05)
+      col.lerp(cForestA,(.18+.5*glade)*(1-THREE.MathUtils.smoothstep(edge,.68,1.28)))
+    }
+  } else if (a < ZONES.forest.r + 0.05) col.lerp(OLD_WORLD ? cForest : cForestA, 0.55 * Math.min(1, (ZONES.forest.r + 0.05 - a) / 0.08))
   a = angTo(n, 'meadow'); if (a < ZONES.meadow.r) col.lerp(cMeadow, 0.35 * (1 - a / ZONES.meadow.r))
   if (!OLD_WORLD) { a = angTo(n, 'meadow'); if (a < FIELD_R) col.lerp(cMeadowField, 0.75 * Math.min(1, (FIELD_R - a) / 0.08)) }
   // look A: grass runs right up to the carved banks, so the sandy ring round the lake and bay is legacy-only
@@ -445,7 +454,7 @@ function Camphors() {
   const mats = useMemo(() => ({ cr: windify(toon('#ffffff'), 0.04, -0.3), fe: windify(toon('#ffffff'), 3) }), [])
   // house-style camphors at the same spots (the old crown layout above still runs: it keeps the shared rnd stream)
   const camphors = useMemo(() => visibleCamphors.map(t => ({ ...place(t.n, -0.03, t.spin), s: t.s })), [])
-  return <>{TREES_OLD ? <><Instanced items={trunks} geo={geos.tr} mat={ZM.trunk} /><Instanced items={crowns} geo={geos.cr} mat={mats.cr} isOcc /></> : <TreeSet id="treeCamphor" items={camphors} minCluster={1} />}{VEG_OLD && <Instanced items={ferns} geo={geos.fe} mat={mats.fe} />}</>
+  return <>{TREES_OLD ? <><Instanced items={trunks} geo={geos.tr} mat={ZM.trunk} /><Instanced items={crowns} geo={geos.cr} mat={mats.cr} isOcc /></> : woodland ? null : <TreeSet id="treeCamphor" items={camphors} minCluster={1} />}{VEG_OLD && <Instanced items={ferns} geo={geos.fe} mat={mats.fe} />}</>
 }
 
 // same shapes, one draw: flat-coloured parts that share a material and have no ink hull
@@ -453,6 +462,8 @@ function fuse(src, parts) {
   const geos = parts.map(([x, y, z, rx, ry, rz]) => { const g = src.clone(); g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)).setPosition(x, y, z)); return g })
   const m = mergeGeometries(geos); geos.forEach(g => g.dispose()); return m
 }
+const ForestSettlement = lazy(()=>import('./KeeperAssets.jsx').then(m=>({default:m.ForestSettlement})))
+const SacredCamphor = lazy(()=>import('./KeeperAssets.jsx').then(m=>({default:m.SacredCamphor})))
 function GiantTree() {
   const c = Zc.giant
   const trunk = useMemo(() => new THREE.LatheGeometry([[0.0, 0], [0.78, 0], [0.55, 0.25], [0.4, 0.8], [0.37, 1.6], [0.42, 2.3], [0.32, 2.85], [0.0, 3.0]].map(([x, y]) => new THREE.Vector2(x, y)), 18), [])
@@ -466,11 +477,17 @@ function GiantTree() {
       {TREES_OLD && <mesh geometry={trunk} material={ZM.trunk}><Outlines thickness={0.02} color={INK} /></mesh>}
       {TREES_OLD && [0, 1, 2, 3, 4, 5].map(k => <mesh key={k} position={[Math.cos(k * 1.05) * 0.55, 0.08, Math.sin(k * 1.05) * 0.55]} rotation={[Math.sin(k * 1.05) * 1.1, 0, -Math.cos(k * 1.05) * 1.1]} material={ZM.trunk}><capsuleGeometry args={[0.1, 0.5, 4, 8]} /></mesh>)}
       {TREES_OLD && [0, 1, 2, 3, 4].map(k => <mesh key={'b' + k} position={[Math.cos(k * 1.26) * 0.55, 2.55, Math.sin(k * 1.26) * 0.55]} rotation={[Math.sin(k * 1.26) * 0.9, 0, -Math.cos(k * 1.26) * 0.9]} material={ZM.trunk}><cylinderGeometry args={[0.07, 0.13, 1.3, 7]} /></mesh>)}
+      {!woodland && <>
       <mesh position={[0, 1.15, 0]} rotation={[Math.PI / 2, 0, 0]} material={ZM.rope}><torusGeometry args={[0.43, 0.055, 8, 32]} /><Outlines thickness={0.008} color={INK} /></mesh>
       <mesh geometry={paper} material={ZM.paper} />
       <mesh geometry={torii} material={ZM.red} />
       <mesh position={[0, 0.72, 1.25]} material={ZM.red}><boxGeometry args={[0.85, 0.06, 0.07]} /><Outlines thickness={0.006} color={INK} /></mesh>
+      </>}
     </Surface>
+    {woodland && <Cull n={Zc.forest} d={17}><Suspense fallback={null}><ForestSettlement/></Suspense></Cull>}
+    {woodland && <Cull n={c} d={15}><Surface n={c}><Suspense fallback={null}>
+      <SacredCamphor/>
+    </Suspense></Surface></Cull>}
     {TREES_OLD ? <Instanced items={crowns} geo={crGeo} mat={crMat} isOcc /> : <TreeSet id="treeGiant" items={giant} minCluster={1} />}
   </>
 }

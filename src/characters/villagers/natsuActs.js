@@ -1,3 +1,4 @@
+import {snackPose} from './forestSnack.js'
 // A short response to Momo's actual gesture. Times are seconds after his cue.
 export const reactionLength = { help: 1.65, hop: 2.15, discover: 2.6 }
 export function siblingCue(fid, k, fumble) {
@@ -17,6 +18,9 @@ function gesture(t, start, peak, hold, end) {
 
 export function natsuActs(L, B, st) {
   const action = st.sisterAct
+  const eating=action==='family' && st.move<.15 && st.act==='look'
+  snackPose(L,B,eating,st.forestTime)
+  if (action==='family')return
   if (!action || st.move > .3 || st.act === 'chat' || st.act === 'wave') return
   const t = st.sisterTime
   let dip = 0
@@ -40,7 +44,13 @@ export function natsuActs(L, B, st) {
     B.ftR.rotation.x += .43 * toes
     return
   }
-  if (action === 'help') {
+  if (action === 'flowers') {
+    dip = gesture(t,0,.9,3.2,4.3)
+    B.head.rotation.x += .27*dip
+    B.upR.rotation.x -= (.42+.15*Math.sin(4*t))*dip
+    B.foR.rotation.x -= .36*dip
+    L.gy -= .63*dip
+  } else if (action === 'help') {
     const reach = gesture(t, 0, .28, .62, 1.1)
     dip = .58 * reach
     B.upR.rotation.x -= .95 * reach

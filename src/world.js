@@ -1,3 +1,4 @@
+import { forestRelief } from './world/forestGround.js'
 import {reach,reshape} from './world/coastReview.js'
 import {trailHeight} from './world/keeperTrail.js'
 import * as THREE from 'three'
@@ -56,7 +57,12 @@ function land(x, y, z) {
   d = x * T.meadow.x + y * T.meadow.y + z * T.meadow.z
   if (d > T.meadow.c) h += sst(ZN.meadow.r + 0.2, ZN.meadow.r * 0.4, Math.acos(Math.min(1, d))) * 0.38 * (0.5 + 0.5 * Math.sin(x * 15 + 1) * Math.sin(z * 13 + y * 9))
   d = x * T.giant.x + y * T.giant.y + z * T.giant.z
-  if (d > T.giant.c) h += 0.85 * sst(ZN.giant.r * 2.6, ZN.giant.r * 0.3, Math.acos(Math.min(1, d)))
+  if (d > T.giant.c) {
+    // Level in the tree's local frame, compensating for planetary curvature.
+    // Ease the outer edge into the existing slope before the next region.
+    const mix = sst(T.giant.c, Math.cos(1.48/R), d)
+    h += ((R+.58)/d - R - h) * mix
+  }
   d = x * T.lake.x + y * T.lake.y + z * T.lake.z
   if (d > T.lake.c) h -= lakeDip(Math.acos(Math.min(1, d)))
   return h
@@ -246,7 +252,7 @@ export const LAKE_W = W.LAKE_W, HARB_W = W.HARB_W, CLIFF_H = W.CLIFF_H
 const ang = (n, z) => Math.acos(Math.min(1, Math.max(-1, (n.x * z.x + n.y * z.y + n.z * z.z) / Math.hypot(n.x, n.y, n.z))))
 export const zoneAng = ang
 export const naturalHeight = W.height
-export const height = OLD_WORLD ? W.height : (n) => trailHeight(n,W.height(n))
+export const height = OLD_WORLD ? W.height : (n) => trailHeight(n,W.height(n)) + forestRelief(n,R)
 export function around(c, d, b) { c = c.clone().normalize(); const e1 = new THREE.Vector3(0, 1, 0).cross(c); if (e1.lengthSq() < 1e-6) e1.set(1, 0, 0); e1.normalize(); const e2 = new THREE.Vector3().crossVectors(c, e1); return c.multiplyScalar(Math.cos(d)).addScaledVector(e1, Math.sin(d) * Math.cos(b)).addScaledVector(e2, Math.sin(d) * Math.sin(b)).normalize() }
 export const zv = (z) => new THREE.Vector3(z.x, z.y, z.z)
 let s = 7

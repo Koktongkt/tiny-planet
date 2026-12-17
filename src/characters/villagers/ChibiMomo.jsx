@@ -1,3 +1,4 @@
+import {riceCake} from './forestSnack.js'
 // Momo, the 'toddler' (tiny explorer who loves acorns), in the Cozy Chibi look. Approved by KT: drawn in the game for the toddler walker (App.jsx).
 //   ?view=charstudio&dev=chibi-drafts&char=momo        (&acorn: the acorn in his hand, as on the cast sheet)
 // Golden reference: docs/characters/ref/momo-golden-turnaround.png. Her template (shared face, rig, overalls painter,
@@ -225,6 +226,7 @@ function ladybug() {
 function attachLook(root) {
   const made = []
   const add = (bone, group, shift = 0) => { if (!bone) { group.traverse(o => { if (o.isMesh) o.geometry.dispose() }); return } group.position.y += shift; bone.add(group); made.push(group) }
+  add(root.getObjectByName('foR'),riceCake(batch,BALL,S))
   const chest = root.getObjectByName('chest')
   add(chest, collar(), -(chest?.userData.rest.y ?? 0))
   add(root.getObjectByName('foR'), acorn())

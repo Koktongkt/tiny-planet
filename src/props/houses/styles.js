@@ -184,6 +184,21 @@ export const HOUSE_STYLES = {
   },
 }
 
+// Keep the approved cottage intact for the square and inherit its shingle,
+// door, flower-box window and chimney recipes at the eastern forest road.
+const teal = HOUSE_STYLES['teal-flowerbox']
+HOUSE_STYLES['acorn-cottage'] = {
+  ...teal, id:'acorn-cottage',name:'Natsu and Momo’s acorn cottage',
+  body:{...teal.body,h:.55},
+  colors:{...teal.colors,roof:'#518472',roof2:'#689682',roof3:'#487868',roofEdge:'#3d6754',door:'#aa5433',curtain:'#ffc16a'},
+  extras:[
+    ...teal.extras.filter(e=>e.type==='bushes'||e.type==='flowers'),
+    {type:'wallPlanter',u:.17,y:.136,w:.21},
+    {type:'dormer',slope:1,x:.15,w:.20,h:.135,rise:.093,down:.255,arch:true},
+    {type:'acornEaves'}
+  ]
+}
+
 export const houseStyle = (s) => (typeof s === 'string' ? HOUSE_STYLES[s] : s)
 
 // the body's measures + the canonical roof frame (ridge along x: A along the ridge, S across it)

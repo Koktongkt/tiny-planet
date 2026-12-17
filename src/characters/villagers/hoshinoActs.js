@@ -21,6 +21,14 @@ export function startGesture(L, g) { L.fid = g; L.fu = 0; L.fidPrev = g; L.fidN 
 export function hoshinoActs(L, B, st, dt) {
   const FID = L.P.fidgets, idleOk = (st.move || 0) < 0.2
   L.book = 0
+  if(st.forestAct==='remedy' && idleOk && st.act==='look'){
+    L.fid=null
+    const nod=Math.max(0,Math.sin((st.forestTime%10-2)*1.5))
+    B.chest.rotation.x+=.18*nod
+    B.head.rotation.x+=.15*nod
+    B.foR.rotation.x-=.42*nod
+    return
+  }
   // Use the normal gesture envelope. Only advance after arrival, between gestures.
   const study=idleOk && st.act==='look' ? st.study : null
   if(L.study!==study){

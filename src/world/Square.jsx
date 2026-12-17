@@ -1,3 +1,4 @@
+import { woodland } from './forestLayout.js'
 import { enableOutdoorShadows } from './outdoorLight.js'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -98,10 +99,10 @@ function MarketProps() {
 const CATALOG_LIT = new Set(['market-general-store', 'market-fuku-seed-stall', 'market-shizuka-tea-house', 'market-oharu-fish-stall', 'market-red-bakery-stall', 'market-teal-bakery-stall', 'market-soup-cart', 'market-indigo-kiosk', 'market-lantern-string', 'market-streetlamp'])
 function spinToWell(s) { const q0 = place(s.n, 0, 0).q, z = new THREE.Vector3(0, 0, 1).applyQuaternion(q0), x = new THREE.Vector3(1, 0, 0).applyQuaternion(q0); return Math.atan2(s.fwd.dot(x), s.fwd.dot(z)) }
 
-// the square's built cottages (village-house catalog props), doors to the well
+// Share the catalog builder, shadows and smoke with the eastern forest cottage.
 function Cottages() {
-  const objs = useMemo(() => Object.entries(CATALOG_HOUSES).map(([i, style]) => {
-    const p = place(HOUSES[+i], 0, houseSpin(+i)), g = buildHouse(style, { scale: HOME_S })
+  const objs = useMemo(() => Object.entries(cottages).map(([i, style]) => {
+    const p = place(HOUSES[+i], 0, houseSpin(+i)), g = buildHouse(style, { scale: cottageScale(i) })
     g.position.copy(p.pos); g.quaternion.copy(p.q); g.userData.square = style
     return enableOutdoorShadows(g)
   }), [])
@@ -136,9 +137,10 @@ function SlotMarkers() {
   </group>)
 }
 
-// chimney smoke for the cottages that have a chimney (the same drifting puffs as the other houses: riverProps Smoke)
-const CHIMNEYS = Object.entries(CATALOG_HOUSES).map(([i, style]) => { const ct = houseChimneyTop(style); if (!ct) return null
-  const p = place(HOUSES[+i], 0, houseSpin(+i)); return { top: p.pos.clone().add(new THREE.Vector3(...ct).multiplyScalar(HOME_S).applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
+const cottages = woodland ? {...CATALOG_HOUSES,9:'acorn-cottage'} : CATALOG_HOUSES
+const cottageScale = i => +i===9 ? 1.08 : HOME_S
+const CHIMNEYS = Object.entries(cottages).map(([i, style]) => { const ct = houseChimneyTop(style); if (!ct) return null
+  const p = place(HOUSES[+i], 0, houseSpin(+i)); return { top: p.pos.clone().add(new THREE.Vector3(...ct).multiplyScalar(cottageScale(i)).applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
 
 function StudioGarden(){
  const {garden, flags}=useMemo(()=>{

@@ -1,4 +1,8 @@
-import React from 'react'
+import React, { useMemo } from 'react'
+import { forestLandmarks } from './world/forestLandmarks.js'
+import { fragments } from './world/forestLayout.js'
+import { lookoutRuins } from './world/lookoutRuins.js'
+import { forestRuins, settlementStones } from './world/forestRuins.js'
 import * as THREE from 'three'
 import { toon } from './common.jsx'
 import { mkOutline } from './props/kit.js'
@@ -181,3 +185,44 @@ export function KeeperOffering(){return <group>
     <Solid geo={ball} at={[.045+x*1.4,.132,k*.003]} scale={[.0075,.006,.0075]} color={c}/>
   </group>)}
 </group>}
+
+// One braided sacred rope, with the Peak shrine's folded paper and wave seal.
+// Geometry is shared across frames. Keep the front approach open.
+const braid = [-1,1].map(side=>{
+  const points=Array.from({length:192},(_,i)=>{
+    const a=i*Math.PI/96, r=.48+side*.022*Math.cos(24*a)
+    return new THREE.Vector3(r*Math.sin(a)-.016,1.28-.078*Math.cos(2*a)+side*.022*Math.sin(24*a),r*Math.cos(a))
+  })
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points,true),192,.035,6,true)
+})
+export function ForestSettlement(){
+  const ruins=useMemo(()=>lookoutRuins(null,engravedDisc(),fragments),[])
+  const walls=useMemo(settlementStones,[])
+  const landmarks=useMemo(forestLandmarks,[])
+  return <>
+    <mesh geometry={ruins.body} material={cut}/>
+    {ruins.ink.map(({geometry,position},i)=><mesh key={i} geometry={geometry} position={position} material={ink}/>)}
+    <Solid geo={walls}/>
+    <Solid geo={landmarks.body}/>
+    <mesh geometry={landmarks.carvings}><meshBasicMaterial vertexColors/></mesh>
+  </>
+}
+
+export function SacredCamphor() {
+  const stones=useMemo(forestRuins,[])
+  return <group>
+    <Solid geo={stones.masonry}/>
+    <mesh geometry={stones.details} material={cut}/>
+    {braid.map((g,i)=><Solid key={i} geo={g} color={i?'#dcb672':'#b98c50'}/>)}
+    {Array.from({length:8},(_,i)=>{
+      const a=(i+.5)*Math.PI/4
+      return <group key={i} position={[-.016,1.27-.078*Math.cos(2*a),0]} rotation={[0,a,0]}>
+        <Solid geo={streamer} at={[0,0,.505]} scale={[5.3,6.8,5]} rot={[-.16,0,0]} color="#fff8df"/>
+      </group>
+    })}
+    {[0,Math.PI].map(a=><group key={a} rotation={[0,a,0]} position={[-.016,1.202,0]}>
+      <Solid geo={drum} at={[0,0,.534]} scale={[.109,.02,.109]} rot={[Math.PI/2,0,0]} color="#876238"/>
+      <mesh geometry={emblem} position={[0,0,.561]} scale={1.5} material={cut}/>
+    </group>)}
+  </group>
+}

@@ -1,3 +1,4 @@
+import {snackPose} from './forestSnack.js'
 // Momo's own motion, posed on top of the shared life layer (life.js runs first; these add to the same bones). His feel
 // (KT): a playful, curious little boy who loves acorns. Studio: ?view=charstudio&dev=chibi-drafts&char=momo&life,
 // window.__momoDo('toss'), window.__momoGreet(), ?act=nap for the nap.
@@ -52,6 +53,16 @@ function props(L, B) {
 /** run after lifeStep: his fidgets, the greeting, the walk, the nap and the acorn */
 export function momoActs(L, B, st, dt) {
   const FID = L.P.fidgets, mv = st.move || 0, free = !st.act || st.act === 'play' || st.greeting, idleOk = mv < 0.2 && free, Pr = props(L, B)
+  const forest=idleOk && st.forestAct
+  if(forest && forest!==L.forest){
+    const first={acorn:'inspect',apprentice:'poke',gift:'greet',bug:'bug'}[forest]
+    if(forest==='gift')L.greetKind='show'
+    if(first)startGesture(L,first)
+  }
+  L.forest=forest
+  // Keep his running and hopping fidgets away from water, logs and carvings.
+  const careful=forest==='snack'||forest==='shelter'||forest==='reach'||forest==='balance'||forest==='copy'
+  if(careful && !st.greeting)L.fid=null
   // The pointing part of his discovery is safe beside the rope. Keep hops on open ground.
   if(st.lakeActivity==='fossilVisit' && idleOk){
     if(!L.atDig || L.fid==='hops' || L.fid==='airplane')startGesture(L,'bug')
@@ -205,6 +216,30 @@ export function momoActs(L, B, st, dt) {
       L.mood = 'excited'; L.blush = Math.max(L.blush, e); L.squint = Math.max(L.squint, 0.1)
     }
   }
+  if(careful && !fid){
+    const t=st.forestTime%7
+    const w=win(t,0,.6,2.5,3.3)
+    if(forest==='snack'||forest==='shelter'){
+      B.head.rotation.y+=.26*Math.sin(t)*w
+    }else if(forest==='balance'){
+      const sway=.13*Math.sin(4*t)*w
+      B.upL.rotation.z-=1.32*w
+      B.upR.rotation.z+=1.32*w
+      B.head.rotation.z-=sway
+      B.chest.rotation.z+=sway
+      B.thR.rotation.x-=.52*w
+      B.shRn.rotation.x+=.76*w
+    }else if(forest==='reach'){
+      const reach=win(t,0,.37,.6,1.2)
+      squat(B,.52*reach)
+      B.upR.rotation.x-=reach
+      B.head.rotation.y+=.53*win(t,.64,1.2,1.74,2.43)
+    }else{
+      B.head.rotation.x-=.21*w
+      B.upR.rotation.x-=(1.5+.24*Math.cos(4*t))*w
+      B.upR.rotation.z+=.32*Math.sin(4*t)*w
+    }
+  }
   // the loop / hop displacement and turn: the rig never resets the root's yaw, x or z, so apply only the change
   B.root.rotation.y += spinTo - (L.spinA || 0); L.spinA = spinTo
   B.root.position.x += offX - (L.offXA || 0); L.offXA = offX
@@ -238,7 +273,8 @@ export function momoActs(L, B, st, dt) {
   B.root.rotation.z += rollZ - (L.rollA || 0); L.rollA = rollZ
   // the acorn in his hand grows in and out (it lives in his overalls pocket); ?acorn keeps it out for the review shots
   L.acornS = approach(L.acornS ?? 0, Math.max(acorn, L.keepAcorn ? 1 : 0), 10, dt)
-  if (Pr.hand) { const s = L.acornS; Pr.hand.visible = s > 0.02; Pr.hand.scale.setScalar(1.6 * Math.max(0.01, s)) }
+  snackPose(L,B,forest==='snack' && !st.greeting,st.forestTime)
+  if (Pr.hand) { const s = forest==='snack'?0:L.acornS; Pr.hand.visible = s > 0.02; Pr.hand.scale.setScalar(1.6 * Math.max(0.01, s)) }
   if (Pr.bug) { Pr.bug.visible = !!bug && !L.atDig; if (bug) { Pr.bug.position.set(B.root.position.x + bug[0], 0.003, B.root.position.z + bug[1]); Pr.bug.rotation.y = Math.PI / 2 + 0.3 * Math.sin(L.fu * 8); Pr.bug.scale.setScalar(2.0 * Math.max(0.01, bug[2])) } }
   if (Pr.fly) { Pr.fly.visible = !!fly; if (fly) { Pr.fly.position.set(fly[0], fly[1], fly[2]); Pr.fly.rotation.set(fly[3], fly[3] * 0.6, 0) } }
 }

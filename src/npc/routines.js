@@ -1,3 +1,4 @@
+import {installForestDays} from './forestDays.js'
 import {merchants} from './harbourLife.js'
 import {draft as harbourPreview,east as marketDock,west as keeperDock,stalls as harbourStalls} from '../world/harbourPlan.js'
 import {reach as reviewCoast} from '../world/coastReview.js'
@@ -306,6 +307,7 @@ export function buildNewWalkers({ chibiCook = false, pilotDock = false } = {}) {
     W.push({key:'yui',cfg:{...bs,name:'Yui'},mode:'anchor',familyChild:true,plan:yuiPlan})
     W.push(family[0])
   }
+  installForestDays(W)
   if(harbourPreview)for(const {key,work,door,rig,height} of merchants){
     W.push({key,cfg:{name:key,zone:'harbour'},mode:'anchor',vendor:[key,rig,height,''],
       plan:{morning:work,day:work,evening:work,night:door}})

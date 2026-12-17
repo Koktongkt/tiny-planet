@@ -1,3 +1,4 @@
+import {riceCake} from './forestSnack.js'
 // Natsu, Momo's big sister (the 'big sister' walker), in the Cozy Chibi look.
 //   ?view=charstudio&dev=chibi-drafts&char=natsu        (&cast=natsu: her, Hana, Natsu and Momo side by side)
 // Golden reference: docs/characters/ref/natsu-golden-turnaround.png. Her template (shared face and rig) with Hana's kid body, so she stands Hana's height (KT). Brown bob with a full soft fringe, a yellow
@@ -283,6 +284,7 @@ function maryJane(d) {
 function attachLook(root) {
   const made = []
   const add = (bone, group, shift = 0) => { if (!bone) { group.traverse(o => { if (o.isMesh) o.geometry.dispose() }); return } group.position.y += shift; bone.add(group); made.push(group) }
+  add(root.getObjectByName('foR'),riceCake(batch,BALL,S))
   const hips = root.getObjectByName('hips'), chest = root.getObjectByName('chest')
   const dr = dress(); dr.name = 'natsuDress'; add(hips, dr, S.hipY - (hips?.userData.rest.y ?? S.hipY))
   add(chest, neckFrill(), -(chest?.userData.rest.y ?? 0))

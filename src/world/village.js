@@ -4,6 +4,7 @@ import {reach} from './coastReview.js'
 // Pure data (positions on the unit sphere); every consumer imports from here.
 import * as THREE from 'three'
 import { R, place, BRIDGES, waterAt, onBridge, pathDir, dir, around, zv, DIG_SITE_POS, MUSEUM_DOOR } from '../world.js'
+import { forestPoint } from './forestGround.js'
 import { OLD_WORLD } from './flag.js'
 import * as LEGACY from './legacy.js'
 import { region, HOME_DIR, TRAIN_STOP_LONS } from './regions.js'
@@ -43,7 +44,11 @@ export const VILLAGE = W.VILLAGE
 // Surface point: VILLAGE_POS.clone().multiplyScalar(R + height(VILLAGE_POS)); world space: .applyMatrix4(planetRef.current.matrixWorld)
 export const VILLAGE_POS = VILLAGE
 export const MILLS = W.MILLS
-export const HOUSES = W.HOUSES
+// The old centres still seed the shared scatter pass. Roofs, doorways,
+// chimneys and live collision all follow the new edge of the wood.
+export const SCATTER_HOUSES = W.HOUSES
+export const HOUSES = OLD_WORLD ? W.HOUSES : W.HOUSES.map((n,i) =>
+  i===9 ? forestPoint(4.36,.82,R) : i===10 ? forestPoint(.7,-.7,R) : n)
 // the market square's houses are village-house catalog props (props/houses), drawn by world/Square.jsx instead of the
 // procedural House; every other house keeps its old look and its old spin (i * 1.3)
 export const CATALOG_HOUSES = OLD_WORLD ? {} : { 1: 'teal-flowerbox', 2: 'aframe-sage-laundry', 3: SLOTS.teal.style, 4: SLOTS.terracotta.style, 11: SLOTS.dustyrose.style, 12: SLOTS.aframe1.style, 5: SLOTS.aframe2.style, 6: SLOTS.aframe3.style }
@@ -56,7 +61,8 @@ function towardPavement(n) {
   }
   return nearest.projectOnPlane(n).normalize()
 }
-const SPINS = HOUSES.map((n, i) => !OLD_WORLD && (i === 1 || i === 2) ? _spinTo(n, towardPavement(n)) : i > 2 && CATALOG_HOUSES[i] ? _spinTo(n, Object.values(SLOTS).find(s=>s.style===CATALOG_HOUSES[i])?.fwd || towardWell(n)) : i * 1.3)
+const SPINS = HOUSES.map((n, i) => !OLD_WORLD && (i===9 || i===10)
+  ? _spinTo(n,(i===9?pathDir(286*Math.PI/250):forestPoint(1.12,-1.92,R)).projectOnPlane(n).normalize()) : !OLD_WORLD && (i === 1 || i === 2) ? _spinTo(n, towardPavement(n)) : i > 2 && CATALOG_HOUSES[i] ? _spinTo(n, Object.values(SLOTS).find(s=>s.style===CATALOG_HOUSES[i])?.fwd || towardWell(n)) : i * 1.3)
 /** the spin place() takes for house i (its front door, local +z, faces the well for the square's houses) */
 export const houseSpin = (i) => SPINS[i] ?? i * 1.3
 export const HB = (i) => place(HOUSES[i], 0, houseSpin(i))
