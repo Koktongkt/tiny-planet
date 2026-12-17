@@ -1,3 +1,4 @@
+import {meadowRelief} from './world/meadowRelief.js'
 import { forestRelief } from './world/forestGround.js'
 import {shapeHarbourTerrain} from './world/harbourTerrain.js'
 import {trailHeight} from './world/keeperTrail.js'
@@ -25,7 +26,7 @@ const TERR_STEP = 0.135, TERR_HILL = 0.54, LAKE_FLOOR = -0.55, HARB_FLOOR = -0.6
 const LAKE_DIP = 0.22 // the ramp sags around the lake so its shore sits just above LAKE_W (see lakeDip)
 const latRamp = (lat) => RAMP_H * sst(SEA_LAT, Math.PI / 2, lat)
 const sp = (z, lim) => ({ x: z.x, y: z.y, z: z.z, r: z.r, c: Math.cos(lim) }) // a term's centre + the cosine of its reach
-const T = { peak: sp(ZN.peak, ZN.peak.r * PEAK_W), meadow: sp(ZN.meadow, ZN.meadow.r + 0.2), giant: sp(ZN.giant, ZN.giant.r * 2.6), cliff: sp(ZN.cliff, ZN.cliff.r + 0.04),
+const T = { peak: sp(ZN.peak, ZN.peak.r * PEAK_W), giant: sp(ZN.giant, ZN.giant.r * 2.6), cliff: sp(ZN.cliff, ZN.cliff.r + 0.04),
   terraces: sp(ZN.terraces, ZN.terraces.r + 0.05), lake: sp(ZN.lake, 0.58), harbour: sp(ZN.harbour, ZN.harbour.r * 1.3) }
 const TERR_BASE = latRamp(ZN.terraces.lat) + 0.04 // the steps sit level on the ramp at the terraces' centre
 // Local east/north coordinates in units of the farm radius, ordered downhill to uphill.
@@ -47,15 +48,13 @@ const farmTrailCurve = new THREE.CatmullRomCurve3([
 export const FARM_TRAIL = farmTrailCurve.getPoints(72)
 const farmExtent = Math.cos(.38)
 const lakeDip = (a) => LAKE_DIP * sst(0.58, 0.35, a)
-// rolling ground before any flattening: noise (calmer on the Peak and along the coast), ramp, dome, meadow bumps, giant hill
+// rolling ground before any flattening: noise (calmer on the Peak and along the coast), ramp, dome, giant hill
 function land(x, y, z) {
   const lat = Math.asin(Math.max(-1, Math.min(1, y)))
   let calm = 0.45 + 0.55 * sst(SEA_LAT, SEA_LAT + 0.3, lat), h = 0
   let d = x * T.peak.x + y * T.peak.y + z * T.peak.z
   if (d > T.peak.c) { const a = Math.acos(Math.min(1, d)), k = sst(ZN.peak.r * PEAK_W, 0, a); h += PEAK_H * k; calm *= 1 - 0.85 * k }
   h += calm * NOISE_K * (0.29 * Math.sin(2.7 * x + 1.3) * Math.sin(3.1 * y + 0.4) * Math.sin(2.3 * z + 2.1) + 0.08 * Math.sin(7 * x + 5 * z)) + latRamp(lat)
-  d = x * T.meadow.x + y * T.meadow.y + z * T.meadow.z
-  if (d > T.meadow.c) h += sst(ZN.meadow.r + 0.2, ZN.meadow.r * 0.4, Math.acos(Math.min(1, d))) * 0.38 * (0.5 + 0.5 * Math.sin(x * 15 + 1) * Math.sin(z * 13 + y * 9))
   d = x * T.giant.x + y * T.giant.y + z * T.giant.z
   if (d > T.giant.c) {
     // Level in the tree's local frame, compensating for planetary curvature.
@@ -252,7 +251,10 @@ export const LAKE_W = W.LAKE_W, HARB_W = W.HARB_W, CLIFF_H = W.CLIFF_H
 const ang = (n, z) => Math.acos(Math.min(1, Math.max(-1, (n.x * z.x + n.y * z.y + n.z * z.z) / Math.hypot(n.x, n.y, n.z))))
 export const zoneAng = ang
 export const naturalHeight = W.height
-export const height = OLD_WORLD ? W.height : (n) => trailHeight(n,W.height(n)) + forestRelief(n,R)
+export const height = OLD_WORLD ? W.height : (n) => {
+  const base=trailHeight(n,W.height(n)) + forestRelief(n,R)
+  return base+meadowRelief(n,R,base)
+}
 export function around(c, d, b) { c = c.clone().normalize(); const e1 = new THREE.Vector3(0, 1, 0).cross(c); if (e1.lengthSq() < 1e-6) e1.set(1, 0, 0); e1.normalize(); const e2 = new THREE.Vector3().crossVectors(c, e1); return c.multiplyScalar(Math.cos(d)).addScaledVector(e1, Math.sin(d) * Math.cos(b)).addScaledVector(e2, Math.sin(d) * Math.sin(b)).normalize() }
 export const zv = (z) => new THREE.Vector3(z.x, z.y, z.z)
 let s = 7

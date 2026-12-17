@@ -4,7 +4,7 @@ import {wearDistance} from './coastWalk.js'
 // Spec: docs/superpowers/specs/2026-11-25-ground-water-look-design.md
 import * as THREE from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { R, ZONES, zv } from '../world.js'
+import { R, ZONES, zv, pathDir, distToCurve } from '../world.js'
 import { OLD_WORLD } from './flag.js'
 import { visualGround, shoreDist, inCove, WATER_DROP } from './shore.js'
 import { keeperRockiness } from './keeperLayout.js'
@@ -39,18 +39,25 @@ export const bankIsSoil = (w, cove) => !cove && w < 0.035 && w > -0.05
 // 0.05 world units. The decision is per edge (shared by both its triangles), so the result has no T-junctions.
 // sd: signed shore distance per vertex, carried through the passes (computed once per vertex)
 // Closely sample the stepped fields as well, so a coarse grass triangle cannot cut across a flooded tread.
+const meadowCentre = zv(ZONES.meadow)
 const terraceCentre = zv(ZONES.terraces)
 const terraceLimit = Math.cos(ZONES.terraces.r + .025)
 // Equivalent chord threshold for unit vectors, avoiding an acos for every candidate edge.
 const minEdgeSquared = 4 * Math.sin(.05 / (2 * R)) ** 2
 function refine([g, sd]) {
   const p = g.attributes.position, idx = g.index.array, P = Array.from(p.array), mids = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), SD = Array.from(sd)
+  // An endpoint is shared by several edges. Sample the road once per vertex.
+  const trailAt = new Uint8Array(p.count)
   const mid = (i, j) => {
     const key = i < j ? i * 4194304 + j : j * 4194304 + i; if (mids.has(key)) return mids.get(key)
     let m = -1
     a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, j)
     const onFarm = !OLD_WORLD && a.dot(terraceCentre) > terraceLimit
-    const trail = wearDistance(a) < .56
+    if (!trailAt[i]) {
+      const meadowPath = !OLD_WORLD && a.dot(meadowCentre) > .71 && distToCurve(a, pathDir, 420) * R < .40
+      trailAt[i] = meadowPath || wearDistance(a) < .56 ? 2 : 1
+    }
+    const trail = trailAt[i] === 2
     if ((trail || onFarm || Math.min(Math.abs(SD[i]), Math.abs(SD[j])) < 0.9) && a.distanceToSquared(b) > minEdgeSquared) { const c = a.add(b).normalize(), d = shoreDist(c); if (trail || onFarm || Math.abs(d) < 0.6) { m = P.length / 3; P.push(c.x, c.y, c.z); SD.push(d) } }
     mids.set(key, m); return m
   }

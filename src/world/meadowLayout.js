@@ -1,3 +1,4 @@
+import { FIELD_RADIUS, fieldDistance } from './meadowRelief.js'
 // The meadow (KT, Dec 2026): a sea of tall sage-and-gold grass round the meadow's centre, one Dutch windmill on the rise
 // north of the road facing the sea breeze, and a mown footpath across the field. Pure layout data (no React): App uses
 // it at load for blockers and the scatter filters; world/MeadowField.jsx draws the grass and the mill.
@@ -13,8 +14,8 @@ export const meadowAt = (d, b) => MEADOW_C.clone().multiplyScalar(Math.cos(d)).a
 export const WIND_DIR = NORTH.clone()
 export const WIND_SIDE = MEADOW_C.clone().cross(WIND_DIR).normalize()
 
-export const FIELD_R = 0.65 // the tall grass, in radians from the centre (6.8 world units; KT's pick, Dec 2026)
-export const TREE_CLEAR_R = 0.48 // no trees inside this; the groves further out stand in the grass as islands
+export const FIELD_R = FIELD_RADIUS // outer limit in radians, adjusted near the railway and reserved land
+export const TREE_CLEAR_R = .69 // no trees inside this; the groves further out stand in the grass as islands
 export const GRASS_H = 0.18 // the grass's height in world units: thigh-high on her (she is 0.43)
 export const ROAD_VERGE = 0.3 // world units each side of the road kept short
 // one windmill on the rise (props/items/windmill.js windmillDutch)
@@ -43,7 +44,7 @@ export const nearTrail = (n, w) => TRAIL.some(p => p.angleTo(n) < w / R)
 /** in the open heart of the field, where no tree stands */
 export const inTreeClear = (n) => n.angleTo(MEADOW_C) < TREE_CLEAR_R || n.angleTo(MILL_HOME.n)*R < 1.42 || n.angleTo(KITE_STAKE)*R < .74
 /** inside the field's circle (pad widens or narrows it, in radians) */
-export const inField = (n, pad = 0) => n.angleTo(MEADOW_C) < FIELD_R + pad
+export const inField = (n, pad = 0) => fieldDistance(n,n.angleTo(MEADOW_C)) < FIELD_R + pad
 /** under the tall grass: anywhere inside the field (its road verges and thinning rim included). No small plants here. */
 export const underGrass = (n) => inField(n)
 

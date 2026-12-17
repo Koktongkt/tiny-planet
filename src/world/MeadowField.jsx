@@ -1,3 +1,4 @@
+import {fieldDistance} from './meadowRelief.js'
 import {buildHouse} from '../props/houses/buildHouse.js'
 import {enableOutdoorShadows} from './outdoorLight.js'
 import '../props/items/market.js'
@@ -5,7 +6,7 @@ import {MillTable} from '../art/chibi/MillProps.jsx'
 import {WellRig} from './WellRig.jsx'
 import {millBucket} from './wellBucket.js'
 // The meadow's sea of tall grass and its windmill (KT, Dec 2026; layout in world/meadowLayout.js). A lazy chunk.
-// The grass is cheap on purpose: about 4,700 upright cards (two triangles each, one draw call) that turn about their own
+// The grass is cheap on purpose: about 17,700 upright cards (two triangles each, one draw call) that turn about their own
 // up to face the camera. The fragment shader draws each card's grass: a soft mass and tapered round-tipped blades,
 // sage at the root to gold at the tips, toon-lit, with the warm ink edge (fading out with distance). The shared wind
 // clock bends every card the same way (the sea breeze, uphill), a brighter band rolls across the field on each gust,
@@ -39,9 +40,10 @@ function field(open = []) {
   const rng = mulberry32(20261211), items = []
   for (let i = 0, N = Math.round(7000 * (FIELD_R / 0.45) ** 2); i < N; i++) { // same density at any radius
     const d = Math.sqrt(rng()) * FIELD_R, b = rng() * Math.PI * 2, n = meadowAt(d, b)
-    const edge = THREE.MathUtils.smoothstep(d, FIELD_R * 0.84, FIELD_R) // thins and shortens toward the rim
+    const boundary=fieldDistance(n,d)
+    const edge = THREE.MathUtils.smoothstep(boundary, FIELD_R * 0.84, FIELD_R) // thins and shortens toward the rim
     const s = (0.8 + rng() * 0.35) * (1 - 0.45 * edge), keep = rng(), shade = 0.9 + rng() * 0.12
-    if (keep < edge * 0.85) continue
+    if (boundary>=FIELD_R || keep < edge * 0.85) continue
     if (distToCurve(n, pathDir, 400) < ROAD_VERGE / R) continue // the road keeps short verges
     if (nearTrail(n, 0.15)) continue
     if (MILL.angleTo(n) < 0.7 / R) continue
