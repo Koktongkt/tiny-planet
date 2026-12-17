@@ -5,7 +5,8 @@ import {fieldDistance} from './meadowRelief.js'
 import {buildHouse} from '../props/houses/buildHouse.js'
 import {enableOutdoorShadows} from './outdoorLight.js'
 import '../props/items/market.js'
-import {MillTable} from '../art/chibi/MillProps.jsx'
+import {sailCloth, axleVolume} from './millCanvas.js'
+import {MillTable, buildYardEquipment} from '../art/chibi/MillProps.jsx'
 import {WellRig} from './WellRig.jsx'
 import {millBucket} from './wellBucket.js'
 // The meadow's sea of tall grass and its windmill (KT, Dec 2026; layout in world/meadowLayout.js). A lazy chunk.
@@ -19,11 +20,11 @@ import * as THREE from 'three'
 import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { R, place, pathDir, distToCurve, height } from '../world.js'
-import { RAMP, PAL, makeProp, CATALOG } from '../props/kit.js'
+import { RAMP, PAL, makeProp, CATALOG, compose } from '../props/kit.js'
 import { dutchHub } from '../props/items/windmill.js'
 import { wind } from './wind.js'
 import { mulberry32 } from './scatter.js'
-import { lookoutGrassScale, MILL_HOME,MILL_WELL,MILL_TABLE,millYard, meadowAt, WIND_DIR, WIND_SIDE, FIELD_R, GRASS_H, ROAD_VERGE, MILL, millFrame, nearTrail, MILL_BENCH, HOLLOWS, HOLLOW_R, KITE_STAKE } from './meadowLayout.js'
+import { MILL_WALK, MILL_EQUIPMENT, lookoutGrassScale, MILL_HOME,MILL_WELL,MILL_TABLE, meadowAt, WIND_DIR, WIND_SIDE, FIELD_R, GRASS_H, ROAD_VERGE, MILL, millFrame, nearTrail, MILL_BENCH, HOLLOWS, HOLLOW_R, KITE_STAKE } from './meadowLayout.js'
 
 const HOME_S = 1.25 // prop room units -> world units (her true size)
 // [root, middle, tips]: KT's pick, sage and gold
@@ -36,7 +37,8 @@ const ASPECT = 2.2 // a card is ASPECT times as wide as it is tall
 function field(open = []) {
   // the mill bench's patch, the hollows she lies in, the kite's stake
   open = [...open,
-    ...[[1.84,2.94],[2.28,2.79],[2.57,2.13],[2.91,1.91],[3.3,1.91],[3.62,2.1],[3.92,2.25],[4.23,2.41],[4.59,2.39]].map(([x,y])=>({n:millYard(x,y).n,r:.17,mown:.26})),
+    ...MILL_EQUIPMENT.map(({n,r,hw,hd}) => ({n, r:(r ? r*R : Math.hypot(hw,hd))-.05, mown:.23})),
+    ...MILL_WALK.map(n=>({n,r:.17,mown:.26})),
     {n:MILL_TABLE.n,r:.43,mown:.32},{n:MILL_HOME.n,r:.84,mown:.34},{n:MILL_WELL.n,r:.44,mown:.27},
     {n:MILL_HOME.n.clone().addScaledVector(MILL_HOME.fwd,.93/R).normalize(),r:.39,mown:.34},
     { n: MILL_BENCH.n, r: 0.3, mown: 0.35 }, ...HOLLOWS.map(n => ({ n, r: HOLLOW_R - 0.1, mown: 0.22 })), { n: KITE_STAKE, r: 0.12, mown: 0.35 }]
@@ -204,11 +206,11 @@ export default function MeadowGrass({ P, open }) {
 }
 
 /** the windmill on the rise: the baked body and its sails, turning slowly into the breeze */
-export function MeadowMill() {
+export function MeadowMill({player, home}) {
   const sail = useRef(), speed = useRef(.47)
   const parts = useMemo(() => {
     const o = CATALOG.windmillDutch.opts, hub = dutchHub(o)
-    return { frame: millFrame(MILL), body: makeProp('windmillDutch', { sails: false }), sails: makeProp('windmillSails', { ...o.sail, pal: CATALOG.windmillDutch.pal }), hub, s: o.s }
+    return { cloth: sailCloth(o.sail), frame: millFrame(MILL), body: makeProp('windmillDutch', { sails: false }), sails: makeProp('windmillSails', { ...o.sail, pal: CATALOG.windmillDutch.pal }), hub, s: o.s }
   }, [])
   const along=parts.frame.pos.dot(WIND_DIR), across=parts.frame.pos.dot(WIND_SIDE)
   useFrame((_,dt)=>{
@@ -216,21 +218,46 @@ export function MeadowMill() {
     const gust=meadowGust(along,across,t)
     const step = Math.min(dt, .1)
     speed.current = sailSpeed(speed.current, gust, Math.max(T.dusk, T.night) * (1 - (T.rain || 0)), step)
-    if (sail.current) sail.current.rotation.z -= step * speed.current
+    parts.cloth.update(t,gust)
+    if (!sail.current) return
+    const rotor = sail.current.rotation
+    const before = Math.floor(-rotor.z / Math.PI)
+    rotor.z -= step * speed.current
+    // One sound per half-turn, so the cadence follows the actual axle.
+    if (Math.floor(-rotor.z / Math.PI) !== before && player && !home?.inside && !home?.alt && !window.__museum?.inside) {
+      const vol = axleVolume(player.n.angleTo(MILL) * R)
+      if (vol > 0) window.__tpAudio?.fx?.('mill_axle', {vol, rate:.83+.29*speed.current})
+    }
   })
   const { frame, body, sails, hub, s } = parts
   return <><MillYard/><group position={frame.pos} quaternion={frame.q} scale={HOME_S}>
     <primitive object={body} />
-    <group position={[0, hub.y * s, hub.z * s]} rotation={[-hub.tilt, 0, 0]} scale={s}><group ref={sail}><primitive object={sails} /></group></group>
+    <group position={[0, hub.y * s, hub.z * s]} rotation={[-hub.tilt, 0, 0]} scale={s}><group ref={sail}>
+      <primitive object={sails} />
+      <mesh geometry={parts.cloth.geo}><meshToonMaterial color="#eed9ac" side={THREE.DoubleSide} gradientMap={RAMP}/></mesh>
+    </group></group>
   </group></>
 }
 function yardFrame({n,fwd},lift) {
   return {position:n.clone().multiplyScalar(R+height(n)+lift), quaternion:new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(n.clone().cross(fwd).normalize(),n,fwd))}
 }
 function MillYard(){
+  const equipment=useMemo(()=>{
+    const group = enableOutdoorShadows(buildYardEquipment(MILL_EQUIPMENT, yardFrame))
+    // One merged contact-shadow layer following the curvature of each footprint.
+    group.add(compose(k=>{
+      for(const site of [...MILL_EQUIPMENT,MILL_TABLE]) {
+        const {position, quaternion}=yardFrame(site,.008)
+        const local=new THREE.Matrix4().makeRotationFromQuaternion(quaternion).setPosition(position)
+        const w=site.hw ?? site.r*R, d=site.hd ?? site.r*R
+        k.within(local,()=>k.shadow(w*2.95,d*3.1))
+      }
+    }))
+    return group
+  },[])
   const home=useMemo(()=>enableOutdoorShadows(buildHouse('mill-cottage',{scale:HOME_S})),[])
   const well=useMemo(()=>enableOutdoorShadows(makeProp('market-well',{movingBucket:true})),[])
-  return <><group {...yardFrame(MILL_TABLE,.005)}><MillTable/></group>
+  return <><primitive object={equipment}/><group {...yardFrame(MILL_TABLE,.005)}><MillTable/></group>
     <group {...yardFrame(MILL_HOME,-.033)}><primitive object={home}/></group>
     <group {...yardFrame(MILL_WELL,.005)} scale={.6*HOME_S}><primitive object={well}/><WellRig state={millBucket}/></group></>
 }

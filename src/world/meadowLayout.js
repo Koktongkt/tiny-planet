@@ -25,11 +25,35 @@ export function millYard(east,north,turn=0){
   const n=meadowAt(Math.hypot(east,north)/R,Math.atan2(east,north))
   return {n,fwd:WIND_DIR.clone().negate().projectOnPlane(n).normalize().applyAxisAngle(n,turn)}
 }
-export const MILL_HOME=millYard(5.15,3.15,.32), MILL_WELL=millYard(4.38,1.73,.14), MILL_TABLE=millYard(2.24,2.33,-.14)
+export const MILL_HOME=millYard(5.15,3.15,.32), MILL_WELL=millYard(4.38,1.73,.14), MILL_TABLE={...millYard(2.24,2.33,-.14),hw:.38,hd:.14,what:'millTable'}
+export const MILL_WALK = [[1.84,2.94],[2.28,2.79],[2.57,2.13],[2.91,1.91],[3.3,1.91],[3.62,2.1],[3.92,2.25],[4.23,2.41],[4.59,2.39]].map(([x,y]) => millYard(x,y).n)
+// A fork in the compacted earth to the doorstep and workshop.
+MILL_WALK.push(...[[.68,.92],[.49,.95],[.26,.939],[.02,.9],[-.19,.79],[-.22,.636],[.86,.78],[.945,.59]].map(([x,z])=>besideHome(x,z).n))
+export function yardWear(n) {
+  if (n.dot(MILL) < .965) return 0
+  let nearest = 0
+  for(const p of MILL_WALK) nearest=Math.max(nearest,p.dot(n))
+  const distance = R * Math.sqrt(Math.max(0,2-2*nearest))
+  return .94 * (1 - THREE.MathUtils.smoothstep(distance, .092, .343))
+}
+// Measure the workshop from the cottage frame so the posts, rack and
+// collision stay together on the curved hill. Offsets are world units.
+function besideHome(x,z){
+  const {n,fwd}=MILL_HOME
+  const up=n.clone().addScaledVector(n.clone().cross(fwd),x/(R+height(n))).addScaledVector(fwd,z/(R+height(n))).normalize()
+  return {n:up, fwd:fwd.clone().projectOnPlane(up).normalize()}
+}
+export const MILL_EQUIPMENT = [
+  { ...besideHome(.96,.18), hw:.365, hd:.277, what:'flourRack' },
+  { ...besideHome(.85,-.51), hw:.18, hd:.24, what:'grainCart' },
+  { ...besideHome(1.43,.238), hw:.115, hd:.145, what:'millstone' },
+  { ...besideHome(1.24,-.34), r:.122/R, what:'grainBarrel' },
+]
 export const MILL_YARD_BLOCKERS=[
-  {...MILL_TABLE,hw:.38,hd:.14,what:'millTable'},
+  MILL_TABLE,
   {...MILL_HOME,hw:.71,hd:.54,what:'millCottage'},
-  {n:MILL_WELL.n,r:.45/R,what:'millWell'}
+  {n:MILL_WELL.n,r:.45/R,what:'millWell'},
+  ...MILL_EQUIPMENT
 ]
 export const MILL_R = 0.62 // its blocker: the thatch skirt's reach, in world units
 // a mill's frame: up the normal, sails (+z) facing into the breeze (toward the sea)

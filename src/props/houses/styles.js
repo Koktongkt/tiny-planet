@@ -39,11 +39,11 @@ export const HOUSE_STYLES = {
   'mill-cottage': {
     id:'mill-cottage',name:'Genji and Suzu’s windmill cottage',archetype:'cottage',
     body:{w:.92,d:.70,h:.48,plinth:.07,rise:.42,ridge:'x'},
-    colors:{wall:'#ffe3aa',timber:'#875232',timberDark:'#613e2c',roof:'#586682',roof2:'#71819b',roof3:'#606d8b',roofEdge:'#444d6c',door:'#a95232',doorLine:'#723c2a',shutter:'#869746',curtain:'#ffcf68',f1:'#ffd44e',f2:'#fff2bd'},
+    colors:{wall:'#ffe3aa',timber:'#875232',timberDark:'#613e2c',roof:'#586682',roof2:'#71819b',roof3:'#606d8b',roofEdge:'#444d6c',door:'#a95232',doorLine:'#723c2a',shutter:'#869746',curtain:'#ffcf68',f1:'#ff9990',f2:'#fff2bd'},
     roof:{type:'gable',rows:5,tile:.145},timber:{frame:true,gable:true,posts:[{face:'front',u:.032}]},
     door:{face:'front',u:-.18,w:.24,h:.225,shape:'arch',planks:4,window:true,steps:2},
     windows:[{face:'front',u:.24,y:.26,shape:'square',w:.205,h:.18,curtains:true,shutters:true,box:true},{face:'right',u:0,y:.265,shape:'round',r:.091},{face:'left',u:0,y:.25,shape:'square',w:.19,h:.16,curtains:true}],
-    chimney:{x:-.31,z:-.09,above:.14,smoke:true},extras:[{type:'weathervane',x:.31}],shadow:[1.15,.89]
+    chimney:{x:-.31,z:-.09,above:.14,smoke:true},extras:[{type:'weathervane',x:.31},{type:'lantern',u:-.357,y:.304},{type:'millWorkshop'}],shadow:[1.15,.89]
   },
   // KT-approved first house: village-houses-hiproof-variations.jpg #1 / studio/teal-house-studio-*.jpg
   'teal-flowerbox': {
