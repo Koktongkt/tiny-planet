@@ -1,3 +1,4 @@
+import { floorPockets } from './forestPockets.js'
 import { forestEdge } from './forestGround.js'
 import { nearWalk, settlementBlocks, logBlocks, woodland } from './forestLayout.js'
 import { OLD_WORLD } from './flag.js'
@@ -40,7 +41,12 @@ export default function VegLayer({ W }) {
     },
     regions: REGIONS.map(g => { const z = region(g.id); return { id: g.id, c: new THREE.Vector3(z.x, z.y, z.z).normalize(), r: g.r } }),
     verge: { pick: (rng) => vergePick(rng, W.vergeOK), ok: W.vergeOK },
-    grove: W.grove,
+    grove: W.grove, pockets: W.grove ? floorPockets(W.grove,W.forestSpots) : [],
+    understory: (n,shrub)=> woodland && forestEdge(n,R)<1.02 && !nearWalk(n,shrub ? .49 : .32)
+      && !waterAt(n) && distToCurve(n,pathDir,180)*R>.43
+      && !W.HOUSES.some(h=>h.distanceTo(n)*R<1.04)
+      && !settlementBlocks.some(b=>n.distanceTo(b.n)<b.r+(shrub ? .19 : .06)/R)
+      && !logBlocks.some(b=>n.distanceTo(b.n)<b.r+.1/R),
     woodClear: (n,shrub)=> woodland && forestEdge(n,R)<1.03 && !nearWalk(n,shrub ? .44 : .26)
       && !settlementBlocks.some(b=>n.distanceTo(b.n)<b.r+(shrub ? .18 : .04)/R)
       && !logBlocks.some(b=>n.distanceTo(b.n)<b.r+.04/R),

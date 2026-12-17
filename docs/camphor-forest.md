@@ -63,3 +63,15 @@ The approved direction is a timber workshop with no logo. House 10 sits at (0.70
 The `woodlandApothecary` recipe in `src/world/apothecary.js` uses the grove's `buildCamphor` recipe. Extra branches run over the shingles and wrap around the right window. The projecting left workbench holds the copper still, receiver, mortar, remedies and drying herbs. The solid surfaces, ink and light meshes total 14,915 triangles in three draws in isolation. Keep the front edge of the foundation and the stair risers below the sloping ground. The moss banks and fern clumps sample the local ground height. Keep the central stair approach and the workbench stop clear when extending the planting. The exterior is static except for the existing chimney smoke.
 
 The main wall, workshop, steps and camphor roots use the shared blocker list. The supplemental footprints are in `src/world/apothecarySite.js`. After world generation, move only gathering positions that overlap the cottage clearance. Preserve the original spot IDs, respawn records and seeded scatter. The measured layout moved five items. Recheck the kitchen stop, door and shared evening meeting after changing the footprint.
+
+## Phase 7 · Medicinal garden and camphor canopy
+
+KT selected B for the garden ink. Use one merged warm brown hull at .0047 for selected details. The garden drops the hull at 4.2 units and switches to the simplified planting at 6.5. The garden uses the shared vegBush asset in low groups with a woodland palette. Keep the door, herb sorting stop and gift stop open. Check the approach from the lower loop as well as from the kitchen side.
+
+Only the woodland camphors use the wider crown option. Their trunks, root collars, positions and blocker radii stay fixed. The shrine tree and rooftop tree retain their original recipes. The new plants use a separate seed after the existing vegetation passes. Short vines and shallow roots use the existing forest ground meshes. Check sightlines from both trails and the Planting Stones after changes.
+
+### Forest floor
+
+The two trails and the final grove supply the planting positions in `src/world/forestPockets.js`. Keep this pass independent of the world seed. The same positions feed the mossy pebbles, exposed earth and smaller groups of the shared fern asset. The stones are low, walkable surface details like the old paving. They share the existing timber and ink meshes. The earth uses the ground colour batch. Phones keep two ferns per group and desktop can show three.
+
+Run `node --test tests/unit/forest-layout.test.mjs tests/unit/forest-days.test.mjs` and the live footprint audit. Inspect both sides of the lower trail and the uphill turn for exposed stone undersides and fern overlap. Keep the Rain Basin, the engraved faces of the Planting Stones, gathering spots and both house entrances clear.

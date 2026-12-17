@@ -44,12 +44,12 @@ const pick = (rng, weights) => { let t = rng() * weights.reduce((a, [, w]) => a 
 export function buildVeg(env) {
   const rng = mulberry32(env.seed), sets = new Map(), _c = new THREE.Color()
   const dirR = () => { const u = rng() * 2 - 1, t = rng() * Math.PI * 2, r = Math.sqrt(1 - u * u); return new THREE.Vector3(r * Math.cos(t), u, r * Math.sin(t)) }
-  const add = (id, n, preset, rngSource = rng) => {
+  const add = (id, n, preset, rngSource = rng, scale = 1) => {
     const vs = variantsOf(id), variant = env.touch ? 0 : Math.floor(rngSource() * vs.length), key = id + '|' + variant
     let set = sets.get(key); if (!set) sets.set(key, set = { id, variant, opts: vs[variant], kind: PLANT_KIND[id], petals: id === 'vegFlower', sway: SWAY[id], items: [] })
     const s = 0.8 + rngSource() * 0.45, yaw = rngSource() * Math.PI * 2, b = 0.92 + rngSource() * 0.16
     const c = id === 'vegFlower' ? new THREE.Color(pick(rngSource, preset.flowers)) : _c.setScalar(b).clone()
-    set.items.push({ ...env.place(n, LIFT[id] || 0, yaw), s, c })
+    set.items.push({ ...env.place(n, LIFT[id] || 0, yaw), s: s*scale, c })
   }
   const plantOf = (preset) => pick(rng, Object.entries(preset.mix))
   const ok = (n) => env.clear(n) && !(env.solid && env.solid(n)) // every lawn plant, not just its patch centre
@@ -101,6 +101,29 @@ export function buildVeg(env) {
         const n = env.around(tree.n,(.32+rngWood()*.19)/env.R,a+i*.54)
         if (env.verge.ok(n)) add('vegFern',n,PRESETS.forest,rngWood)
       }
+    }
+  }
+  // Use the existing instanced plants in low arcs at the base of the camphors.
+  // This separate pass leaves all previous variants and positions untouched.
+  if(env.grove && env.understory){
+    const leaves=mulberry32(171216)
+    for(const tree of env.grove){
+      const a=leaves()*2*Math.PI
+      for(let i=0;i<7;i++){
+        const shrub=i===0||i===3
+        const n=env.around(tree.n,(shrub ? .32 : .42+.14*leaves())/env.R,a+i*.46)
+        if(!env.understory(n,shrub))continue
+        add(shrub?'vegBush':i%2?'vegFern':'vegTallGrass',n,PRESETS.forest,leaves,shrub?1.24:1.14)
+      }
+    }
+  }
+  // Small fern fans at the uphill rim of the stones. Keep the same seed
+  // and the same anchor points on phones, skipping only the third frond.
+  const fronds=mulberry32(9428)
+  for(const {n,a,size} of env.pockets || []){
+    for(let j=0;j<(env.touch?2:3);j++){
+      const base=env.around(n,(size+.028+j*.016)/env.R,a+1.7+j*.82)
+      if(env.understory(base,false))add('vegFern',base,PRESETS.forest,fronds,[.81,.64,.55][j])
     }
   }
   return [...sets.values()]

@@ -1,7 +1,7 @@
 // Woodland-only ground cover. All distances are world units, projected back
 // onto the planet so leaves and half-buried wood follow the lower banks.
 import { Vector3, BufferGeometry, Float32BufferAttribute } from 'three'
-import { R, height, around, zv, ZONES } from '../world.js'
+import { R, height, around, zv, ZONES, place } from '../world.js'
 import { courses, woodAt, timber, nearWalk } from './forestLayout.js'
 import { forestEdge } from './forestGround.js'
 import { stoneGeometry } from './keeperStone.js'
@@ -48,7 +48,33 @@ function limb(tri,path,radii,cut=false){
   }
 }
 
-export function forestWood(){
+// Irregular, mostly buried stone with a moss cap on one shoulder.
+// Follow the ground separately at each vertex on the curved banks.
+function mossStone(tri,n,size,a,rnd){
+  const edges=ring(8,t=>{
+    const d=size*(.84+.19*rnd())*(.88+.12*Math.cos(2*t))
+    return {t,d,b:t+a}
+  })
+  const belt=(scale,lift)=>edges.map(({d,b,t})=>
+    point(around(n,scale*d/R,b),size*(lift+.045*Math.sin(t+.6))).toArray())
+  const foot=belt(1,-.18),rim=belt(.91,.17),top=belt(.64,.29)
+  const peak=point(n,size*.32).toArray()
+  const stone=['#978877','#a79983','#918372','#ad9c82']
+  for(let i=0;i<8;i++){
+    const j=(i+1)%8,c=stone[i%4]
+    tri(foot[i],foot[j],rim[i],'#756859')
+    tri(rim[i],foot[j],rim[j],'#756859')
+    tri(rim[i],rim[j],top[i],c)
+    tri(top[i],rim[j],top[j],c)
+    tri(top[i],top[j],peak,'#b2a18a')
+  }
+  const moss=point(around(n,size*.29/R,a+Math.PI),size*.39).toArray()
+  const skirt=edges.map(({d,b,t})=>point(around(n,d*(.56-.33*Math.cos(t))/R,b),
+    size*(.25+.135*Math.cos(t)+.04*Math.sin(3*t))).toArray())
+  for(let i=0;i<8;i++)tri(moss,skirt[i],skirt[(i+1)%8],green[i%3])
+}
+
+export function forestWood(grove=[],pockets=[]){
   return stoneGeometry(tri=>{
     const random=mulberry32(1034)
     for(const {a,b,r} of timber){
@@ -72,6 +98,21 @@ export function forestWood(){
       limb(tri,[path[2],fork],[r*.38,r*.25],true)
       const twig=around(a,.21/R,2.1)
       limb(tri,[point(twig,.008),point(around(twig,.18/R,.7),.018),point(around(twig,.29/R,1),-.01)],[.018,.013,.005])
+    }
+    // Shallow tapering root tips stay within the understory, off both trails.
+    for(const {n,spin,s} of grove){
+      if(s<1.02)continue
+      for(const angle of [spin,spin+2.31]){
+        const run=[0,.19,.31,.44,.54].map((d,i)=>around(n,d/R,angle+.16*Math.sin(i*1.5)))
+        if(run.some(p=>nearWalk(p,.29)||forestEdge(p,R)>1.04))continue
+        limb(tri,run.map((p,i)=>point(p,[.104,.032,.017,.006,-.018][i])),[.072,.051,.038,.024,.008])
+      }
+    }
+    const rocks=mulberry32(20269)
+    for(const {n,a,size} of pockets){
+      mossStone(tri,n,size,a,rocks)
+      mossStone(tri,around(n,size*1.22/R,a+.22),size*.54,a+.7,rocks)
+      if(rocks()>.48)mossStone(tri,around(n,size*1.17/R,a-1.11),size*.37,a-1.5,rocks)
     }
     // Old wall crossings. Heights trace the top of the surviving courses.
     for(const line of [
@@ -101,6 +142,30 @@ export function forestLitter(grove){
         leaf(point(n,.012),u,n.clone().cross(u),.023+.029*rnd(),litter[i%5])
       }
     }
+    // New trailing sprigs use the same folded leaves as the ruin ivy.
+    // Hang only on mature trees, with a clear gap over head height.
+    for(const [i,{n,s,spin}] of grove.entries()){
+      if(i%3===1||s<1.04)continue
+      const tree=place(n,-.02,spin)
+      const sweep=new Vector3(1,0,0).applyQuaternion(tree.q)
+      const across=sweep.clone().cross(n)
+      const start=tree.pos.addScaledVector(n,1.34*s).addScaledVector(sweep,.56*s)
+      let previous=start
+      for(let j=1;j<=12;j++){
+        const sign=j%2?1:-1,t=j/12
+        const p=start.clone().addScaledVector(n,-.57*t)
+          .addScaledVector(sweep,.063*Math.sin(4*t))
+        const a=previous.clone().addScaledVector(sweep,.005).toArray()
+        const b=p.clone().addScaledVector(sweep,.005).toArray()
+        tri(previous.toArray(),a,b,green[0])
+        tri(previous.toArray(),b,p.toArray(),green[0])
+        const dir=sweep.clone().multiplyScalar(sign).addScaledVector(n,-.65)
+        const width=across.clone().addScaledVector(n,.55)
+        const size=.055-.021*t
+        leaf(p.clone().addScaledVector(dir,size*.87),dir,width,size,green[(i+j)%3])
+        previous=p
+      }
+    }
     // Stagger paired leaves down the outer face of the taller stones.
     for(const [x,y,w,d,h,a] of courses){
       if(h<.085)continue
@@ -117,7 +182,7 @@ export function forestLitter(grove){
 }
 
 // Irregular feathered soil patches and sun flecks, each in one vertex-alpha batch.
-export function groundPaint(grove,sun){
+export function groundPaint(grove,sun,pockets=[]){
   const rnd=mulberry32(sun?871:491),positions=[],colors=[]
   const add=(p,alpha)=>{positions.push(...p);colors.push(1,1,1,alpha)}
   for(const {n} of grove){
@@ -125,11 +190,27 @@ export function groundPaint(grove,sun){
     for(let i=0;i<(sun?9:3);i++){
       const c=around(n,(sun ? .32+rnd()*.54:rnd()*.31)/R,sweep+2*rnd())
       if(forestEdge(c,R)>1.04 || nearWalk(c,sun ? .12:.33) || c.angleTo(zv(ZONES.giant))*R<1.52)continue
-      const radius=sun ? .046+rnd()*.125:.18+rnd()*.24
+      const radius=sun ? .046+rnd()*.125:.28+rnd()*.32
       const center=point(c,sun ? .019:.009).toArray()
       const rim=ring(10,a=>point(around(c,radius*(.71+.26*Math.sin(2*a)+.26*rnd())/R,a+sweep),sun ? .017:.007).toArray())
       const strength=.51+rnd()*.48
       for(let j=0;j<10;j++){add(center,strength);add(rim[j],0);add(rim[(j+1)%10],0)}
+    }
+  }
+  if(!sun){
+    const soil=mulberry32(41850)
+    for(const {n,a,size} of pockets){
+      // Uneven warm centres feather into the existing cooler root shadows.
+      const shape=ring(14,t=>({b:a+t,d:(.29+size)*(.59+.26*soil()+.19*Math.cos(2*t)+.09*Math.sin(3*t))}))
+      const band=(u)=>shape.map(({b,d})=>point(around(n,d*u/R,b),.013).toArray())
+      const inner=band(.54),outer=band(1),center=point(n,.014).toArray()
+      const earth=(p,opacity)=>{positions.push(...p);colors.push(1.5,1.26,.86,opacity)}
+      for(let i=0;i<14;i++){
+        const j=(i+1)%14
+        earth(center,1);earth(inner[i],.86);earth(inner[j],.86)
+        earth(inner[i],.86);earth(outer[i],0);earth(outer[j],0)
+        earth(inner[i],.86);earth(outer[j],0);earth(inner[j],.86)
+      }
     }
   }
   const g=new BufferGeometry()

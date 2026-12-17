@@ -1,3 +1,4 @@
+import { floorPockets } from './forestPockets.js'
 import React,{useMemo,useRef} from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
@@ -12,11 +13,12 @@ const shelf=()=>.008
 const painted=toon('#ffffff',{vertexColors:true,side:THREE.DoubleSide})
 const decal={transparent:true,depthWrite:false,vertexColors:true,side:THREE.DoubleSide}
 
-export default function ForestFloor({grove}){
+export default function ForestFloor({grove,spots}){
+  const pockets=floorPockets(grove,spots)
   const sun=useRef(),soil=useRef()
-  const wood=useMemo(forestWood,[])
+  const wood=useMemo(()=>forestWood(grove,pockets),[grove,pockets])
   const leaves=useMemo(()=>forestLitter(grove),[grove])
-  const earth=useMemo(()=>groundPaint(grove,false),[grove])
+  const earth=useMemo(()=>groundPaint(grove,false,pockets),[grove,pockets])
   const light=useMemo(()=>groundPaint(grove,true),[grove])
   useFrame(()=>{
     const strength=T.day*(T.sunShadowScale??1)

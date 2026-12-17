@@ -78,13 +78,14 @@ function rootedTrunk(k,o,h,r) {
 }
 
 export function buildCamphor(k,o) {
-  const h=1.03,w=.64,r=.125
+  // Only the woodland set spreads sideways. Keep the original trunk and roots.
+  const h=1.03,w=.64,r=.125, spread=o.grove?1.28:1
   rootedTrunk(k,o,h,r)
   const pads=[[-.59,.15,.02,.52],[.50,.19,.04,.56],[.02,.26,.33,.47],[0,.65,-.11,.66]]
   pads.forEach(([x,y,z,s],i)=>{
-    const tip=[x*w,h+y*w,z*w]
+    const tip=[x*w*spread,h+y*w,z*w*spread]
     branch(k,o,[[.01,h*.68,-.013],[tip[0]*.49,h*.88,tip[2]*.46],tip],[r*.50,r*.33,r*.12])
-    cushion(k,o,tip,w*s,w*s*.77,w*s*.9,CAMPHOR[i===3?2:i%2])
+    cushion(k,o,tip,w*s*spread,w*s*.77,w*s*.9*spread,CAMPHOR[i===3?2:i%2])
   })
   for(const [x,y,z,r,c] of [[-.38,1.05,.18,.175,0],[-.044,1.06,.30,.19,1],[.32,1.105,.17,.157,0]]) {
     puff(k,o,[x,y,z],[r,r*.89,r*.85],CAMPHOR[c])

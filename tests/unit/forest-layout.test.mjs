@@ -166,3 +166,27 @@ test('the original rain basin and three planting tablets share the outdoor block
     g.dispose()
   }
 })
+
+test('moss pockets leave the loop, gathering points and forest meetings open', async () => {
+  const {floorPockets}=await import('../../src/world/forestPockets.js')
+  const {forestRounds,umePlan,momoPlan}=await import('../../src/npc/forestDays.js')
+  const stops=[forestRounds,umePlan,momoPlan].flatMap(plan=>Object.values(plan).flat())
+  const grove=groveTrees([],HOUSES)
+  const first=floorPockets(grove)
+  assert.ok(first.length>=10)
+  const spots=[{n:first[0].n,stand:first[1].n}]
+  const sites=floorPockets(grove,spots)
+  assert.deepEqual(sites,floorPockets([...grove],spots))
+  assert.ok(sites.length>=10)
+  for(const {n,size} of sites){
+    assert.ok(!nearWalk(n,.53))
+    assert.ok(size*.39<.065)
+    for(const stop of stops)assert.ok(n.distanceTo(stop.n)*R>=.45)
+    for(const p of [spots[0].n,spots[0].stand])assert.ok(n.distanceTo(p)*R>=.4)
+  }
+  for(const geo of [forestWood(grove,sites),groundPaint(grove,false,sites)]){
+    assert.ok(geo.attributes.position.array.every(Number.isFinite))
+    assert.ok(geo.attributes.color.array.every(Number.isFinite))
+    geo.dispose()
+  }
+})

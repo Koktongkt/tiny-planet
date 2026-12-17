@@ -2,7 +2,7 @@ import { HOUSES, houseSpin, onHouse } from './village.js'
 import { R, height, place } from '../world.js'
 import { buildCamphor } from '../art/trees/evergreens.js'
 import { BufferGeometry, Float32BufferAttribute, OctahedronGeometry, IcosahedronGeometry, Matrix4, Vector3, CatmullRomCurve3, TubeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, BoxGeometry } from 'three'
-import { defineProp } from '../props/kit.js'
+import { defineProp, mkOutline } from '../props/kit.js'
 
 const bark='#783f28', honey='#b96c3d', copper='#c97a42', gold='#f4b952'
 function tube(k,points,r,c,out=false,end=1,steps=6){
@@ -274,4 +274,121 @@ defineProp('woodlandApothecary',{size:[1.72,1.81,1.08],pal:{bark:'#a96e46'},tags
   roof(k)
   workshop(k)
   camphor(k)
+})
+
+// Soft planting in the pockets between the cottage and the lower loop.
+// Each stand has its own form. Keep the work stop and both door approaches open.
+defineProp('medicinalGarden',{size:[4.6,2,2.8],tags:['structure'],opts:{outlineMaterial:mkOutline(.0047,'#4a3a35')}},(k,{far})=>{
+  const base=place(HOUSES[10],-.02,houseSpin(10))
+  // The outer bank extends well past the cottage tangent. Solve the local
+  // elevation on the sphere, then resample the hill at the projected point.
+  const floor=(x,z)=>{
+    const offset=new Vector3(x,0,z).applyQuaternion(base.q)
+    let r=base.pos.length()
+    for(let pass=0;pass<2;pass++){
+      const n=base.n.clone().multiplyScalar(r).add(offset).normalize()
+      r=Math.sqrt((R+height(n))**2-x*x-z*z)
+    }
+    return r-base.pos.length()
+  }
+  const banks=[
+    [-.685,-.56,.22],[-.75,-.37,.21],[-.86,-.15,.2],[-1.01,.09,.22],
+    [-1.16,.26,.19],[-1.21,.47,.165],[-1.08,.64,.145],[-.93,.77,.124],
+    [-.758,.806,.105],[-.629,.9,.109],[-.493,.976,.091],[-.354,.999,.062],
+    [.79,-.61,.212],[.848,-.51,.188],[.838,-.32,.196],[.887,-.102,.165],
+    [.883,.141,.186],[.925,.334,.151],[.885,.479,.123],[.818,.618,.092],
+    [.399,.71,.096],[.34,.82,.059],[-.21,.82,.076],[-.176,.956,.052],
+    [.54,-.689,.185],[.35,-.787,.155],[.154,-.71,.207],[-.087,-.653,.197]
+  ]
+  // Use a single ink hull for the largest leaves and the edges of the banks.
+  // Smaller leaflets and blooms use vertex shading alone.
+  const pad=(x,y,z,w,h,d,c,out=true)=>{
+    k.add(new SphereGeometry(1,far?5:w>.32?8:6,far||w<.05?2:w>.32?4:3),[x,y,z],c,{scale:[w,h,d],out:out&&!far,shade:.29,hi:.22})
+  }
+  const leaf=(x,y,z,s,a,c,outline)=>{
+    // Broad rounded tip, with the centre ridge standing proud of both edges.
+    const g=new BufferGeometry()
+    g.setAttribute('position',new Float32BufferAttribute([
+      0,0,0,-.29,.43,.38,-.25,.47,.76,0,.37,1,.25,.47,.76,.29,.43,.38,0,.61,.57
+    ],3))
+    g.setIndex([0,1,6,1,2,6,2,3,6,3,4,6,4,5,6,5,0,6])
+    g.computeVertexNormals()
+    k.add(g,[x,y,z],c,{scale:s,rot:[0,a,0],shade:.32,hi:.24,out:false})
+    if(outline){
+      // An open leaf has no back surface for the inverted hull. Add its dark underside.
+      g.setIndex([0,6,1,1,6,2,2,6,3,3,6,4,4,6,5,5,6,0])
+      g.computeVertexNormals()
+      k.add(g,[x,y,z],'#43653b',{scale:s*1.04,rot:[0,a,0],out:true})
+    }
+  }
+  // Approved yard bush, turned along the contour and slightly flattened.
+  // Keep these soft pockets low enough to see the mortar over the leaves.
+  const pockets=[
+    [-.72,-.43,1.64,.65],[-.45,-.65,1.51,.22],[.35,-.68,1.72,-.08],
+    [.65,-.53,1.46,-.63],[.81,-.215,1.36,-1.16],[-.94,.065,1.35,1.21],
+    [-1.09,.346,1.07,.81],[.861,.18,1.15,-.95],
+    [-1.97,-.415,1.56,-.7],[-1.784,-.72,1.83,1.12],[-1.624,-1.05,1.26,.56],
+    [1.944,.276,1.59,1.22],[1.835,-.51,1.62,.21],[1.875,-.172,1.23,-1.36],
+    [1.046,-1.47,1.8,.95],[.967,-1.085,1.35,-1.07]
+  ]
+  if(!far)for(const [x,z,s,yaw] of pockets){
+    const outer=Math.hypot(x,z)>1.28
+    const m=new Matrix4().makeRotationY(yaw).scale(new Vector3(s*1.17,s*(outer ? .92 : .83),s))
+    m.setPosition(x,floor(x,z)-.008,z)
+    k.use('vegBush',m,{tier:outer?1:2,shadow:false,pal:{a:'#81ac49',b:'#a1c45a',c:'#719840'}})
+  }
+  // Low lateral limbs from the three camphors framing the roof.
+  for(const line of [
+    [[-2.12,.71,-.62],[-1.79,.77,-.61],[-1.46,1.07,-.69],[-.97,1.26,-.78]],
+    [[.3,1.05,-1.14],[.65,1.12,-1.12],[1.04,1.33,-1.18],[1.49,1.46,-1.15]],
+    [[2.13,.91,.49],[1.75,.99,.31],[1.48,1.24,.12],[1.16,1.36,-.08]]
+  ]){
+    tube(k,line,.079,'#a96c44',!far,.32,far?4:7)
+    for(let j=0;j<3;j++){
+      const [x,y,z]=line[j+1], w=[.39,.472,.36][j]
+      pad(x,y+.255,z,w*1.27,w*.8,w,'#729851')
+      if(!far){
+        pad(x-.15,y+.18,z+.18,w*.73,w*.63,w*.66,'#87aa57',false)
+        pad(x+.17,y+.25,z+.18,w*.79,w*.74,w*.67,'#92b462',false)
+      }
+    }
+  }
+  for(const [i,[x,z,s]] of banks.entries()){
+    const y=floor(x,z),a=i*2.4
+    moss(k,x,y-.005,z,s*1.25,s*.46,s*1.18,i%2?'#57783b':'#759144')
+    if(far)continue
+    for(let j=0;j<7;j++){
+      const u=a+j*2.4
+      leaf(x,y+s*(.18+.056*j),z,s*(1.23-.067*j),u,['#588844','#76a147','#96bc58','#aec95b'][j%4],j===1||j===4)
+    }
+    if(s>.18&&i%2===0)fern(k,x,y+.02,z-.04,s*1.34,a)
+    if(s<.17){
+      for(const sign of [-1,1]){
+        const u=x+sign*s*.78,v=z+.48*s
+        rosette(k,u,floor(u,v),v,s*.76,a,5)
+      }
+    }
+    if(i%4===1||i===10||i===20){
+      for(const j of [-1,0,1]){
+        const u=x+j*s*.36,v=z+s*.34,h=s*(1.48-.34*j*j),ground=floor(u,v)
+        bar(k,[u,ground+h/2,v],[.006,h,.006],'#587a39')
+        pad(u,ground+h,v,.015,.027,.015,'#9268ad',j===0)
+        pad(u,ground+h+.025,v,.012,.018,.012,'#c695da',false)
+        leaf(u,ground+.44*h,v,.055,a+j,'#8aa446',false)
+      }
+    }else if(i%3!==0){
+      for(const j of [-1,0,1])bloom(k,x+j*s*.42,y+s*(.96-j*j*.21),z+s*.52,.014+s*.085)
+    }
+  }
+  if(far)return
+  // Flat, walkable stone faces set into the moss and the worn approach.
+  for(const [x,z,w,d] of [[.05,.697,.128,.069],[-.019,.84,.093,.052],[.137,.943,.084,.047],
+    [-.94,.52,.115,.099],[.64,.59,.105,.088],[-.28,.593,.103,.081],[.917,.04,.08,.056]]){
+    const y=floor(x,z),edge=Math.abs(x)>.2,h=edge ? .043 : .022
+    k.add(new CylinderGeometry(.82,1,1,7),[x,y-.004,z],edge?'#95836a':'#b79d79',{rot:[0,x*7,0],scale:[w,2.3*h,d],out:true,shade:.31})
+    if(edge){
+      moss(k,x-.017,y+h*.85,z,w*.94,.026,d*.87,'#90a943')
+      rosette(k,x+.04,y+h,z+.03,.063,2,6)
+    }
+  }
 })
