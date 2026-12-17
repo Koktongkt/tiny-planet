@@ -2,7 +2,7 @@
 // navigation mesh alone, and use the same curves as the route checks.
 import {CatmullRomCurve3,Vector3} from 'three'
 import {R,dir} from '../world.js'
-import {draft,west,east,keeperPath} from './harbourPlan.js'
+import {west,east,keeperPath} from './harbourPlan.js'
 import {railPoint} from './railway.js'
 
 const curve=points=>new CatmullRomCurve3(points).getSpacedPoints(14).map(p=>p.normalize())
@@ -20,7 +20,7 @@ const lines=walks.flatMap(row=>row.slice(1).map((b,i)=>{
 }))
 const scratch=new Vector3()
 export function wearDistance(n){
- if(!draft || n.x<.44 || n.y>-.51 || n.y<-.82 || Math.abs(n.z)<.12)return Infinity
+ if(n.x<.44 || n.y>-.51 || n.y<-.82 || Math.abs(n.z)<.12)return Infinity
  let best=Infinity
  for(const {a,delta,inv} of lines){
    if(n.dot(a)<.995)continue

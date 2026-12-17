@@ -37,6 +37,7 @@ test('dig sites: dry, walkable, clear of props, at their keeper site', () => {
     // the bridge footings: the far bank, world-path.test.mjs)
     // The outdoor field station sits on the path side of the bank, outside the hall.
     if(i===5) assert.ok(n.angleTo(fieldPoint(2,-.23))*R<.001)
+    else if (i===3) assert.ok(n.angleTo(LIGHTHOUSE)*R > .402, "outside the lighthouse base")
     else assert.ok(n.angleTo(c) <= rg.r + (i === 4 ? 0.08 : 0.05), `site ${i} ${(n.angleTo(c) / rg.r).toFixed(2)} r from ${s.region}`)
     for (let j = 0; j < i; j++) assert.ok(DIG_SITE_POS(j).angleTo(n) * R > 2, `sites ${j} and ${i} together`)
   }

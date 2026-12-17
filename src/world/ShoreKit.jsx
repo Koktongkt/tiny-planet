@@ -12,6 +12,6 @@ export default function ShoreKit() {
   const body = useMemo(() => new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: RAMP, emissive: new THREE.Color('#3a2418'), emissiveIntensity: 0.12 }), [])
   const hull = useMemo(() => mkOutline(0.011, PAL.ink), [])
   useEffect(() => { window.__shoreReady = true }, []) // perf script and screenshots wait for this
-  // only sectors near the camera draw while walking (beads are tiny further out); every sector shows in planet view
+  // only sectors near the camera draw while walking; every sector shows in planet view
   return <group>{chunks.map((c, i) => <Cull key={i} n={c.n} d={14}><mesh geometry={c.body} material={body} /><mesh geometry={c.hull} material={hull} /></Cull>)}</group>
 }

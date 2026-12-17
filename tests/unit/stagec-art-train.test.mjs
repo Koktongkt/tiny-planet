@@ -43,11 +43,14 @@ test('station: few draw calls, small tris, every stop on its platform facing the
   for (const st of root.children) assert.equal(st.children.length, 2, '2 draw calls per station (body+ink+boards, glow)')
   assert.ok(root.userData.tris <= 600, `station ${root.userData.tris}`)
 })
-test('the train runs on the coast ring: TRAIN_LAT at the stops, eased round the Harbour bay', () => {
+test('the train runs on the coast ring: level at both stops, eased round the Harbour bay', () => {
   assert.equal(TRAIN_LAT, COAST_LAT); assert.equal(TRAIN_LAT, -0.62)
-  for (const s of TRAIN_STOPS) assert.equal(railLat(s.lon), TRAIN_LAT, `${s.id} stop on TRAIN_LAT`)
-  let far = 0; for (let i = 0; i < 2000; i++) { const lon = i / 2000 * TAU; if (railLat(lon) !== TRAIN_LAT) far++; assert.ok(Math.abs(railLat(lon) - TRAIN_LAT) <= 0.1 + 1e-12) }
-  assert.ok(far < 2000 * 0.12, 'the detour is local (the bay head)')
+  for (const s of TRAIN_STOPS) {
+    const lat = railLat(s.lon)
+    assert.ok(Math.abs(lat - (s.id === "village" ? -.595 : -.548)) < 1e-8)
+    for (const d of [-.05,.05]) assert.equal(railLat(s.lon+d),lat)
+  }
+  for (let i=0;i<2000;i++) assert.ok(Math.abs(railLat(i/2000*TAU)-TRAIN_LAT) <= .115001)
   // carriages keep their spacing round the detour: a point 0.44 behind along the ring is ~0.44 away (a chord: <= the arc)
   for (let i = 0; i < 400; i++) { const lon = i / 400 * TAU + 0.003, b = railBehind(lon, 0.44); assert.ok(b < lon); const d = railDir(lon).angleTo(railDir(b)) * R; assert.ok(d > 0.42 && d <= 0.4401, `spacing ${d.toFixed(3)} at ${lon.toFixed(2)}`) }
   assert.ok(Math.abs(railBehind(10, 0) - 10) < 1e-9); assert.ok(RAIL_LEN > TAU * R * Math.cos(TRAIN_LAT))

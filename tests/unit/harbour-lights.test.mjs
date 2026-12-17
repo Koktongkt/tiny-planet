@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import './_dom-stub.mjs'
 
-globalThis.location={search:'?coast=D'}
 const {coastalWood}=await import('../../src/world/coastalWood.js')
 const {crossing,firstBoard,lastBoard}=await import('../../src/world/harbourPlan.js')
 const {R}=await import('../../src/world.js')

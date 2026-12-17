@@ -37,7 +37,10 @@ test('six dig sites with the outdoor museum dig on the rise opposite the dock', 
       assert.ok(s.lat>by.museum.lat && dist(s,by.museum)>.18 && dist(s,by.museum)<.20)
       const shore=dist(s,by.lake)-by.lake.r
       assert.ok(shore>.17 && shore<.19)
-    }else assert.ok(dist(s,by[s.region])<by[s.region].r+(i===2||i===3 ? .05 : 0),`site ${i}`)
+    }else if(i===3){
+      assert.equal(s.region,'harbour')
+      assert.ok(dist(s,{lat:-.833,lon:1.227}) < .05, 'on the lighthouse headland')
+    }else assert.ok(dist(s,by[s.region])<by[s.region].r+(i===2 ? .05 : 0),`site ${i}`)
   })
 })
 test('region() returns the Z shape', () => {

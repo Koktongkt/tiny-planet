@@ -8,7 +8,7 @@ import {followWave} from './harbourSwell.js'
 import {fishingBoat,ties,channelMarker,cabinPanes} from './fishingFleet.js'
 import {hangingSign,pennants} from './wharfGoods.js'
 import {WATER_DROP} from './shoreSetting.js'
-import {beaconDraft} from './beaconDraft.js'
+import {lighthouse} from './lighthouse.js'
 import {cottages,stalls,beacon,east,boats,markers,coastPosts} from './harbourPlan.js'
 import {buildHouse} from '../props/houses/buildHouse.js'
 import {harbourStyles} from '../props/houses/harbour.js'
@@ -83,10 +83,10 @@ function Moored({at,i}){
    </instancedMesh>
    <group ref={g}><primitive object={hull}/>{i===1&&<CabinLight/>}</group></Frame>
 }
-export default function HarbourDraft(){
+export default function HarbourScene(){
  const assets=useMemo(()=>[
    ...harbourStyles.map((style,i)=>buildHouse(i===2?{...style,id:'harbour-store-marine',extras:style.extras.filter(o=>o.part!=='sign')}:style,{scale:i===2?1.01:1.04})),
-   marketAsset('market-harbour-supplies',.72),marketAsset('market-day-catch',.83),beaconDraft()
+   marketAsset('market-harbour-supplies',.72),marketAsset('market-day-catch',.83),lighthouse()
  ],[])
  useFrame(()=>{underAwning.value=MathUtils.smoothstep(T.night+.8*T.dusk,.2,.93)})
  const sign=useMemo(()=>compose(hangingSign),[])

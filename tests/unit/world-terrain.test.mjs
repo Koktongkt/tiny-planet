@@ -28,8 +28,8 @@ test('Keeper’s Peak meets the waterfall cliff at the upper shelf', () => {
   assert.ok(cliff - height(unit(region('terraces'))) > .7)
 })
 test('sea floor below the surface', () => {
-  for (let i = 0; i < 4000; i++) { const n = randDir(); if (Math.asin(n.y) < SEA_LAT - 0.08) assert.ok(height(n) < SEA_W - 0.12, `shallow at ${JSON.stringify(n)}`) }
-  for (let lon = 0; lon < Math.PI * 2; lon += 0.05) assert.ok(height(dir(SEA_LAT - 0.081, lon)) < SEA_W - 0.12, `shallow at lon ${lon}`)
+  for (let i = 0; i < 4000; i++) { const n = randDir(); if (Math.asin(n.y) < SEA_LAT - (Math.atan2(n.x,n.z) > .79 && Math.atan2(n.x,n.z) < 2.56 ? .20 : .08)) assert.ok(height(n) < SEA_W - 0.12, `shallow at ${JSON.stringify(n)}`) }
+  for (let lon = 0; lon < Math.PI * 2; lon += 0.05) assert.ok(height(dir(SEA_LAT - (lon > .79 && lon < 2.56 ? .201 : .081), lon)) < SEA_W - 0.12, `shallow at lon ${lon}`)
 })
 test('shallows exist', () => {
   let ok = 0, all = 0

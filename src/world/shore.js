@@ -108,7 +108,7 @@ export const COVES = (() => {
   return COVE_LONS.map(lon => { const t = dir(SEA_LAT, lon); let best = null, bd = 9; for (const p of sea) { const d = p.n.angleTo(t); if (d < bd) { bd = d; best = p } } return best })
     .filter(p => p && Math.abs(railOff(p.n)) * R >= 0.6).slice(0, 5).map(p => ({ n: p.n.clone(), r: COVE_R }))
 })()
-export const inCove = (n) => COVES.some(c => c.n.angleTo(n) < c.r)
+export const inCove = (n, padding = 0) => COVES.some(c => c.n.angleTo(n) < c.r + padding / R)
 
 // ---- signed distance to the nearest shoreline point: exact within MAXD world units (all callers need: the fine band
 // < 0.9, bank colours < 0.3, water shading < 0.6); beyond that ±1, signed by whether the point is under water ----

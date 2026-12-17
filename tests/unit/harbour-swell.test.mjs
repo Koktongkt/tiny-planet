@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Object3D,Vector4} from 'three'
 import {advanceSea,crestSlot,followWave,phaseAt,swell,washAge,waveHeight,wavePeriod} from '../../src/world/harbourSwell.js'
-globalThis.location={search:'?coast=D'}
 const {R,height,SEA_W}=await import('../../src/world.js')
 const {markers,boats,skerries,crossing,firstBoard,lastBoard,east,west,half,deckLevel}=await import('../../src/world/harbourPlan.js')
 const {railOff}=await import('../../src/world/railway.js')

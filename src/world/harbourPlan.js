@@ -1,7 +1,6 @@
 import {CatmullRomCurve3,Vector3} from 'three'
 import {dir,R,height} from '../world.js'
-import {option} from './coastReview.js'
-export const draft=option==='D'
+import {OLD_WORLD} from './flag.js'
 const south=(lat,lon)=>dir(lat-.1,lon).projectOnPlane(dir(lat,lon)).normalize()
 const site=(lat,lon,angle,hw,hd)=>{const n=dir(lat,lon),fwd=south(lat,lon).applyAxisAngle(n,angle)
 return {n,fwd,hw,hd}}
@@ -68,7 +67,7 @@ export function apronHeight(x,t){
  return east.level+(foot+.004-east.level)*t
 }
 export function deckLevel(n,pad=.045){
- if(!draft||n.dot(center)<.91)return null
+ if(OLD_WORLD||n.dot(center)<.91)return null
  for(const d of [west,east]){
   const r=R/n.dot(d.n),z=n.dot(d.fwd)*r,x=n.dot(d.side)*r
   const lip=shoulders[d===west?0:1]
@@ -99,7 +98,7 @@ for(const d of [east,west]){
 // Connect the landward openings, keeping walkers on the inside of both rows of piles.
 export const harbourPath=[west.at(.32,-.755),west.at(.32),...crossing.map(p=>p.n),east.at(.135),east.at(.135,1.80)]
 export function shoreRoute(a,b){
- if(!draft)return null
+ if(OLD_WORLD)return null
  const left=n=>n.angleTo(west.n)*R<.97, right=n=>n.angleTo(east.n)*R<1.94
  const reverse=right(a)&&left(b)
  if(!(left(a)&&right(b))&&!reverse)return null
