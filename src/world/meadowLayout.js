@@ -1,3 +1,4 @@
+import { lookoutSeatN } from './peakLayout.js'
 import { FIELD_RADIUS, fieldDistance } from './meadowRelief.js'
 // The meadow (KT, Dec 2026): a sea of tall sage-and-gold grass round the meadow's centre, one Dutch windmill on the rise
 // north of the road facing the sea breeze, and a mown footpath across the field. Pure layout data (no React): App uses
@@ -57,3 +58,16 @@ export const HOLLOWS = [[0.3, -0.6], [0.38, 2.2], [0.4, 3.2]].map(([d, b]) => me
 export const HOLLOW_R = 0.28 // world units of flattened grass
 /** the kite's stake, on the rise east of the mill; the breeze carries the kite uphill (north) from here */
 export const KITE_STAKE = millYard(5.79,1.28).n
+
+// Slightly shorter grass in the view from the lookout. Feather both sides and
+// ends so this still looks like continuous meadow from the road.
+const acrossView = lookoutSeatN.clone().cross(MILL).normalize()
+const alongView = acrossView.clone().cross(lookoutSeatN)
+const viewLength = lookoutSeatN.angleTo(MILL) * R
+export function lookoutGrassScale(n) {
+  const side = Math.abs(n.dot(acrossView)) * R
+  if (side >= 1.55) return 1
+  const d = R * Math.atan2(n.dot(alongView), n.dot(lookoutSeatN))
+  const end = Math.min(d + .6, viewLength - d)
+  return 1 - .16 * THREE.MathUtils.smoothstep(end, 0, .85) * (1 - THREE.MathUtils.smoothstep(side, .52, 1.55))
+}

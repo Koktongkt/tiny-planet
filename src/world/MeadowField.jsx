@@ -22,7 +22,7 @@ import { RAMP, PAL, makeProp, CATALOG } from '../props/kit.js'
 import { dutchHub } from '../props/items/windmill.js'
 import { wind } from './wind.js'
 import { mulberry32 } from './scatter.js'
-import { MILL_HOME,MILL_WELL,MILL_TABLE,millYard, meadowAt, WIND_DIR, WIND_SIDE, FIELD_R, GRASS_H, ROAD_VERGE, MILL, millFrame, nearTrail, MILL_BENCH, HOLLOWS, HOLLOW_R, KITE_STAKE } from './meadowLayout.js'
+import { lookoutGrassScale, MILL_HOME,MILL_WELL,MILL_TABLE,millYard, meadowAt, WIND_DIR, WIND_SIDE, FIELD_R, GRASS_H, ROAD_VERGE, MILL, millFrame, nearTrail, MILL_BENCH, HOLLOWS, HOLLOW_R, KITE_STAKE } from './meadowLayout.js'
 
 const HOME_S = 1.25 // prop room units -> world units (her true size)
 // [root, middle, tips]: KT's pick, sage and gold
@@ -55,7 +55,7 @@ function field(open = []) {
     const x=R*d*Math.sin(b), y=R*d*Math.cos(b)
     const patch=Math.sin(x*1.36+y*.52)*Math.cos(y*1.9-x*.44)
     const family=cut===1 && edge<.4 ? meadowBloom(x,y,(shade-.9)/.12) : -1
-    items.push({ family, ...place(n, -0.01, 0), s: s * cut * GRASS_H * (.91+.18*patch), c: new THREE.Color(.91+.16*patch,1,.96-.06*patch).multiplyScalar(shade) })
+    items.push({ family, ...place(n, -0.01, 0), s: s * cut * lookoutGrassScale(n) * GRASS_H * (.91+.18*patch), c: new THREE.Color(.91+.16*patch,1,.96-.06*patch).multiplyScalar(shade) })
   }
   return items
 }

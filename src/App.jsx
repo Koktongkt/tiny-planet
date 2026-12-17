@@ -328,7 +328,7 @@ const FZ = { k: 0, side: 1 }, FZ_ACTS = { water: 0.7, net: 0.6 } // tool-camera 
 // meadow camera shots (world/MeadowLife.jsx and the mill bench set window.__camShot to one of these, null to let go):
 // the camera eases from the follow view to a point `back` behind her (negative: in front) and `up` above her, looking
 // at a point `ahead` of her and `lookUp` above her ('w' is the camera heading, swung behind her by __camBehind)
-const SHOTS = { bench: { back: -1.1, side: 1.25, up: 0.42, ahead: 0, lookUp: 0.24 }, kite: { back: 3.6, up: 1.0, ahead: 1.5, lookUp: 1.15, fov: 48 }, lie: { back: -0.9, up: 1.8, side: 0.35, ahead: 0, lookUp: 0.05 }, sky: { back: 0.4, up: 0.34, ahead: 3, lookUp: 0.2 } } // (fov 30: framed to keep her and the kite / the sky in shot)
+const SHOTS = { lookout: { back: 1.85, side: .56, up: 1.1, ahead: 1.8, lookUp: .04 }, bench: { back: -1.1, side: 1.25, up: 0.42, ahead: 0, lookUp: 0.24 }, kite: { back: 3.6, up: 1.0, ahead: 1.5, lookUp: 1.15, fov: 48 }, lie: { back: -0.9, up: 1.8, side: 0.35, ahead: 0, lookUp: 0.05 }, sky: { back: 0.4, up: 0.34, ahead: 3, lookUp: 0.2 } } // (fov 30: framed to keep her and the kite / the sky in shot)
 const SKY = { k: 0, shot: SHOTS.bench, hold: 0, fov0: 0 } // fov: a wider lens for that shot (the kite and her both in view)
 const SmokeLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Smoke }))) // r7-ship: lazy (startup budget)
 
@@ -1716,7 +1716,7 @@ function Rig() {
       if (FZ.k > 0.001) { _s.crossVectors(P.wUp, CAMH.w); goal.addScaledVector(_s, FZ.side * 1.8 * cz * FZ.k).addScaledVector(CAMH.w, 1.6 * cz * FZ.k).addScaledVector(P.wUp, -0.25 * cz * FZ.k) }
       if (goal.length() < R + 0.6) goal.setLength(R + 0.6)
       if (window.__camShot === 'bench' && !P.marketSeat) window.__camShot = null // she got up from the mill bench
-      const shotOn = SHOTS[window.__camShot]; if (shotOn) SKY.shot = shotOn
+      const shotOn = window.__camShot === 'bench' && P.marketSeat?.n === peak.site?.lookoutSeat?.n ? SHOTS.lookout : SHOTS[window.__camShot]; if (shotOn) SKY.shot = shotOn
       SKY.k += ((shotOn ? 1 : 0) - SKY.k) * Math.min(1, dt * 1.1)
       if (SKY.k < 0.001) SKY.fov0 = camera.fov
       { const fw = SKY.shot.fov ? SKY.fov0 + (SKY.shot.fov - SKY.fov0) * SKY.k * SKY.k * (3 - 2 * SKY.k) : SKY.fov0; if (SKY.fov0 && Math.abs(camera.fov - fw) > 0.01) { camera.fov = fw; camera.updateProjectionMatrix() } }
