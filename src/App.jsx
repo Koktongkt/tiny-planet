@@ -187,7 +187,7 @@ const _wx = new THREE.Vector3(), _wy = new THREE.Vector3(), _wz = new THREE.Vect
 let WORN = null
 function wornAt(v) {
   if (!WORN) { WORN = []; const pts = []; for (let i = 0; i < 600; i++) pts.push(pathDir(i / 600 * Math.PI * 2).normalize())
-    HOUSES.forEach((h, i) => { if(woodland && i===10){ WORN.push([onHouse(10,.066,.54),woodAt(1.12,-1.92),.193]); return } if (i > 2 && CATALOG_HOUSES[i]) return; const a = onHouse(i, 0, 0.42); let best = pts[0]; for (const p of pts) if (p.distanceTo(a) < best.distanceTo(a)) best = p; if (best.angleTo(a) * R < 2.2) WORN.push([a, best]) })
+    HOUSES.forEach((h, i) => { if(woodland && i===10){ WORN.push([onHouse(10,.066,.54),woodAt(1.12,-1.92),.193]); return } if (i > 2 && CATALOG_HOUSES[i]) return; const a = woodland && i===9 ? onHouse(9,-.13,.49) : onHouse(i, 0, 0.42); let best = pts[0]; for (const p of pts) if (p.distanceTo(a) < best.distanceTo(a)) best = p; if (best.angleTo(a) * R < 2.2) WORN.push([a, best]) })
     if (!OLD_WORLD) WORN.push([SLOTS.gate.n, SLOTS.bus.n])
   }
   let w = 0; const nz = 0.75 + 0.25 * Math.sin(v.x * 140 + v.y * 60) * Math.sin(v.z * 120)
@@ -311,12 +311,15 @@ const houseVariant = (i) => { const k = `${i % 3}|${i % 2}|${i % 4}`; let g = HG
 const HM = { shell: paint(toon('#ffffff', { vertexColors: true }), 0.1, true, 6), detail: paint(toon('#ffffff', { vertexColors: true }), 0.12, false, 9) }
 const HOUSE_LIFT = -0.02
 function Moss() { // moss cushions on the tile rows (follow the roof slope) and at the wall foot
-  const items = useMemo(() => { const a = []; HOUSES.forEach((hn, i) => { if (i === 0 || (woodland && i===10) || CATALOG_HOUSES[i]) return; const w = 0.55 + (i % 3) * 0.1, tall = i % 2 ? 0.55 : 0.45, half = 0.335, ridge = tall + 0.31, eave = tall - 0.015, ang = Math.atan2(ridge - eave, half), p = place(hn, HOUSE_LIFT, houseSpin(i))
-    ;[[-0.3, 0.72, 1], [0.22, 0.86, 1], [0.05, 0.62, -1], [-0.18, 0.9, -1]].forEach(([x, u, sd], k) => { if ((i + k) % 3 === 2) return; const pos = p.pos.clone().add(new THREE.Vector3(x * w, ridge - (ridge - eave) * u + 0.03 + k * 0.002, sd * half * u).applyQuaternion(p.q)); a.push({ pos, q: p.q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(sd * ang, 0, 0))).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rnd() * 6, 0))), s: 0.6 + rnd() * 0.5, c: C('#7fae5f').lerp(CC('#a8c86a'), rnd()) }) }) }); return a }, [])
+  const items = useMemo(() => { const a = []; HOUSES.forEach((hn, i) => { if (i === 0 || (woodland && i===10) || CATALOG_HOUSES[i]) return; const start=a.length, w = 0.55 + (i % 3) * 0.1, tall = i % 2 ? 0.55 : 0.45, half = 0.335, ridge = tall + 0.31, eave = tall - 0.015, ang = Math.atan2(ridge - eave, half), p = place(hn, HOUSE_LIFT, houseSpin(i))
+    ;[[-0.3, 0.72, 1], [0.22, 0.86, 1], [0.05, 0.62, -1], [-0.18, 0.9, -1]].forEach(([x, u, sd], k) => { if ((i + k) % 3 === 2) return; const pos = p.pos.clone().add(new THREE.Vector3(x * w, ridge - (ridge - eave) * u + 0.03 + k * 0.002, sd * half * u).applyQuaternion(p.q)); a.push({ pos, q: p.q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(sd * ang, 0, 0))).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rnd() * 6, 0))), s: 0.6 + rnd() * 0.5, c: C('#7fae5f').lerp(CC('#a8c86a'), rnd()) }) })
+    // The catalog roof carries moss. Preserve the shared random sequence.
+    if(woodland && i===9)a.length=start
+  }); return a }, [])
   const geo = useMemo(() => { const g = new THREE.IcosahedronGeometry(0.06, 1); g.scale(1, 0.3, 0.8); return g }, [])
   return <Instanced items={items} geo={geo} mat={useMemo(() => toon('#ffffff'), [])} />
 }
-const CHIMNEYS = HOUSES.map((hn, i) => { if (CATALOG_HOUSES[i]) return null /* the square's cottages smoke in world/Square.jsx */; const p = place(hn, HOUSE_LIFT, houseSpin(i)), c = i === 0 ? new THREE.Vector3(...CHIMNEY_TOP) : woodland && i===10 ? new THREE.Vector3(-.424,.92,-.173) : houseVariant(i).chimney; return { top: p.pos.clone().add(c.clone().applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
+const CHIMNEYS = HOUSES.map((hn, i) => { if (CATALOG_HOUSES[i] || (woodland && i===9)) return null /* the square's cottages smoke in world/Square.jsx */; const p = place(hn, HOUSE_LIFT, houseSpin(i)), c = i === 0 ? new THREE.Vector3(...CHIMNEY_TOP) : woodland && i===10 ? new THREE.Vector3(-.424,.92,-.173) : houseVariant(i).chimney; return { top: p.pos.clone().add(c.clone().applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
 const FZ = { k: 0, side: 1 }, FZ_ACTS = { water: 0.7, net: 0.6 } // tool-camera blend (see the follow camera)
 // meadow camera shots (world/MeadowLife.jsx and the mill bench set window.__camShot to one of these, null to let go):
 // the camera eases from the follow view to a point `back` behind her (negative: in front) and `up` above her, looking
@@ -509,7 +512,9 @@ if (woodland) {
   addBlockers('camphorRoot',rootBlocks)
 }
 if(woodland)addBlockers('apothecary',cottageWings)
-addBlockers('house', HOUSES.map((n, i) => ({ n, r: woodland && i===10 ? .49/R : i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })))
+addBlockers('house', HOUSES.map((n, i) => woodland && i===9
+  ? {n,fwd:onHouse(9,0,1),hw:.46,hd:.415}
+  : ({ n, r: woodland && i===10 ? .49/R : i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })))
 addBlockers('homeYard', yardColliders(false).slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })))
 // the meadow's one windmill (the old mill sites, MILLS and MILL_FIELD, stay as placement data only: they still steer
 // the scatter filters, so the shared rnd() sequence is unchanged, but nothing stands there now)
@@ -617,8 +622,8 @@ const APOTHECARY_OCC = new THREE.BoxGeometry(1.33,.64,.65).translate(0,.32,0)
 function House({ n, i, spin = houseSpin(i) }) {
   const hg = houseVariant(i)
   return <Surface n={n} lift={HOUSE_LIFT} spin={spin}>
-    {woodland && (i===10 || i===9) && <Suspense fallback={null}><ForestHomes i={i} /></Suspense>}
-    {woodland && i===10 ? <mesh geometry={APOTHECARY_OCC} visible={false} ref={occ} /> : <>
+    {woodland && i===10 && <Suspense fallback={null}><ForestHomes /></Suspense>}
+    {woodland && i===9 ? null : woodland && i===10 ? <mesh geometry={APOTHECARY_OCC} visible={false} ref={occ} /> : <>
     <mesh geometry={hg.shell} material={HM.shell} ref={occ}><Outlines thickness={0.02} color={INK} /></mesh>
     <mesh geometry={hg.detail} material={HM.detail} />
     <mesh geometry={hg.glass} material={MAT.win} /></>}
@@ -774,7 +779,7 @@ function Walker({ w, i }) {
     st.sisterAct = L.reaction?.kind
     if (L.reaction) st.sisterTime = t - L.reaction.at
     const invited = !OLD_WORLD && lakeStops[npc.key] && lakeGuest(G.s.day,per,T.rain>.08 || /rain|drizzle|storm/.test(WEATHER.kind))===npc.key
-    const forest=w.forestRound && forestSlot(npc.key,G.s.day,per,rot.a,T.rain>.08 || /rain|drizzle|storm/.test(WEATHER.kind))
+    const forest=woodland && (w.forestRound || w.follow==='toddler') && forestSlot(npc.key,G.s.day,per,rot.a,T.rain>.08 || /rain|drizzle|storm/.test(WEATHER.kind))
     const insects=forest===insectStop
     let forestStage=null
     st.forestHidden=false
@@ -825,14 +830,18 @@ function Walker({ w, i }) {
       if (!L.fol) { L.fol = true; L.cur = (npc.n || w.n).clone().normalize(); L.curF.copy(w.tan); L.route = null; L.rTo = null }
       const going = !!lead?.trip && !!lead.n, home = _tw.copy(w.n).addScaledVector(w.tan, Math.sin(L.pc + i) * w.range / R).normalize()
       if(woodland && lead?.st.forestHidden && L.cur.angleTo(w.n)*R<.04 && !talking)st.forestHidden=true
-      const browseSpot = going && brother && lead.st.move < .2 && (lead.stage==='fossilVisit' && lead.n.angleTo(lakeStops.toddler.n)*R<.05 ? sisterSpot : SISTER_STOPS[lead.visitHost])
+      const browseSpot = forest?.n || going && brother && lead.st.move < .2 && (lead.stage==='fossilVisit' && lead.n.angleTo(lakeStops.toddler.n)*R<.05 ? sisterSpot : SISTER_STOPS[lead.visitHost])
       const target = browseSpot || (going ? lead.n : woodland ? w.n : home)
       if (browseSpot !== L.lastBrowseSpot || !L.rTo || L.rTo.angleTo(target) * R > 0.25) { L.lastBrowseSpot = browseSpot; L.rTo = target.clone(); L.route = routeVillager(L.cur, L.rTo) }
       while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift()
       const goal = L.route[0], left = L.cur.angleTo(target) * R, stopAt = going && !browseSpot ? 0.34 : 0.012, d = L.cur.angleTo(goal) * R
       if (left > stopAt && d > 0.004 && !talking && !greetHold) { const dv = _wx.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, routeSpeed(st, .27, going && left > .65 ? 'brisk' : 'walk') * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)) }
       else if (going) { act = 'look'
-        if(!talking && !greetHold && !L.reaction && lead.st.forestAct){
+        if(forest && !talking && !greetHold && !L.reaction){
+          forestStage=forestAction(npc,NPCS,forest.stage)
+          st.sisterAct=forestStage==='flowers' || forestStage==='family' ? forestStage : forestStage==='carving'?'discover':'think'
+          st.sisterTime=(st.forestTime||0)%7
+        } else if(!talking && !greetHold && !L.reaction && lead.st.forestAct){
           const elapsed=lead.st.forestTime
           if(lead.st.forestAct==='reach' && elapsed<1.65){st.sisterAct='help';st.sisterTime=elapsed}
           if(['story','copy','apprentice','nap'].includes(lead.st.forestAct)){st.sisterAct='think';st.sisterTime=elapsed%10}
@@ -845,7 +854,7 @@ function Walker({ w, i }) {
           st.sisterAct = host === 'baker' ? 'bread' : host === 'grandma' ? 'seedlings' : 'noodles'
           st.sisterTime = browseTime
         }
-        L.face.copy(stall ? stall.n : lead.n).sub(L.cur); L.face.addScaledVector(L.cur, -L.face.dot(L.cur)); if (L.face.lengthSq() > 1e-12) L.curF.lerp(L.face.normalize(), Math.min(1, dt * 3)) } // keeping an eye on him
+        L.face.copy(forest?.at || (stall ? stall.n : lead.n)).sub(L.cur); L.face.addScaledVector(L.cur, -L.face.dot(L.cur)); if (L.face.lengthSq() > 1e-12) L.curF.lerp(L.face.normalize(), Math.min(1, dt * 3)) } // keeping an eye on him
       else if(woodland)mv=0
       else L.fol = false // home: back to pacing next frame
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF)
@@ -869,7 +878,7 @@ function Walker({ w, i }) {
       mv = spd > 0 ? ss(0.12, 0.35, Math.abs(c)) : 0
       if (working) act = wk.act; else if (w.carry && mv > 0.2) act = 'carry'
     } else if (w.mode === 'anchor') { // walk to this period's spot, then do the activity there
-      const visiting = w.marketVisit && (!(w.farm || w.singleTeaBreak) || L.tripDay!==G.s.day) && !OLD_WORLD && per === 'day' && (MOMO_TRIP && w.key === 'toddler' || G.s.day % (w.visitEvery ?? 3) === (w.visitOn ?? 0))
+      const visiting = w.marketVisit && forest?.stage!=='shelter' && (!(w.farm || w.singleTeaBreak) || L.tripDay!==G.s.day) && !OLD_WORLD && per === 'day' && (MOMO_TRIP && w.key === 'toddler' || G.s.day % (w.visitEvery ?? 3) === (w.visitOn ?? 0))
       npc.trip = !!visiting || (w.resident && npc.key==='toddler' && per!=='night')
       const repairDue=w.repairRound && per==='day' && G.s.day%4===2 && L.repairDay!==G.s.day
       const farmDay = w.farmDay ? farmClock(rot.a).day : 0

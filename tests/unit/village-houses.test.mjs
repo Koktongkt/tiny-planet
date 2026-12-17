@@ -48,3 +48,11 @@ test('every house style builds as one light baked prop (3 draw calls, under the 
   const { buildTealHouse } = await import('../../src/props/items/tealHouse.js') // the named draft builder still works
   assert.equal(buildTealHouse().userData.houseStyle, 'teal-flowerbox')
 })
+
+test('the siblings inherit the approved cottage and leave its village colours intact',()=>{
+  const base=HOUSE_STYLES['teal-flowerbox'], forest=HOUSE_STYLES['acorn-cottage']
+  for(const key of ['roof','timber','door','windows','chimney'])assert.equal(forest[key],base[key])
+  assert.equal(base.colors.roof,'#4f938b')
+  assert.ok(forest.extras.some(e=>e.type==='acornEaves'))
+  assert.ok(!base.extras.some(e=>e.type==='acornEaves'))
+})

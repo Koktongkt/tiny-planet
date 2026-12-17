@@ -1,3 +1,4 @@
+import {snackPose} from './forestSnack.js'
 // Momo's own motion, posed on top of the shared life layer (life.js runs first; these add to the same bones). His feel
 // (KT): a playful, curious little boy who loves acorns. Studio: ?view=charstudio&dev=chibi-drafts&char=momo&life,
 // window.__momoDo('toss'), window.__momoGreet(), ?act=nap for the nap.
@@ -60,7 +61,7 @@ export function momoActs(L, B, st, dt) {
   }
   L.forest=forest
   // Keep his running and hopping fidgets away from water, logs and carvings.
-  const careful=forest==='reach'||forest==='balance'||forest==='copy'
+  const careful=forest==='snack'||forest==='shelter'||forest==='reach'||forest==='balance'||forest==='copy'
   if(careful && !st.greeting)L.fid=null
   // The pointing part of his discovery is safe beside the rope. Keep hops on open ground.
   if(st.lakeActivity==='fossilVisit' && idleOk){
@@ -218,7 +219,9 @@ export function momoActs(L, B, st, dt) {
   if(careful && !fid){
     const t=st.forestTime%7
     const w=win(t,0,.6,2.5,3.3)
-    if(forest==='balance'){
+    if(forest==='snack'||forest==='shelter'){
+      B.head.rotation.y+=.26*Math.sin(t)*w
+    }else if(forest==='balance'){
       const sway=.13*Math.sin(4*t)*w
       B.upL.rotation.z-=1.32*w
       B.upR.rotation.z+=1.32*w
@@ -270,7 +273,8 @@ export function momoActs(L, B, st, dt) {
   B.root.rotation.z += rollZ - (L.rollA || 0); L.rollA = rollZ
   // the acorn in his hand grows in and out (it lives in his overalls pocket); ?acorn keeps it out for the review shots
   L.acornS = approach(L.acornS ?? 0, Math.max(acorn, L.keepAcorn ? 1 : 0), 10, dt)
-  if (Pr.hand) { const s = L.acornS; Pr.hand.visible = s > 0.02; Pr.hand.scale.setScalar(1.6 * Math.max(0.01, s)) }
+  snackPose(L,B,forest==='snack' && !st.greeting,st.forestTime)
+  if (Pr.hand) { const s = forest==='snack'?0:L.acornS; Pr.hand.visible = s > 0.02; Pr.hand.scale.setScalar(1.6 * Math.max(0.01, s)) }
   if (Pr.bug) { Pr.bug.visible = !!bug && !L.atDig; if (bug) { Pr.bug.position.set(B.root.position.x + bug[0], 0.003, B.root.position.z + bug[1]); Pr.bug.rotation.y = Math.PI / 2 + 0.3 * Math.sin(L.fu * 8); Pr.bug.scale.setScalar(2.0 * Math.max(0.01, bug[2])) } }
   if (Pr.fly) { Pr.fly.visible = !!fly; if (fly) { Pr.fly.position.set(fly[0], fly[1], fly[2]); Pr.fly.rotation.set(fly[3], fly[3] * 0.6, 0) } }
 }

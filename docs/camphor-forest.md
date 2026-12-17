@@ -75,3 +75,14 @@ Only the woodland camphors use the wider crown option. Their trunks, root collar
 The two trails and the final grove supply the planting positions in `src/world/forestPockets.js`. Keep this pass independent of the world seed. The same positions feed the mossy pebbles, exposed earth and smaller groups of the shared fern asset. The stones are low, walkable surface details like the old paving. They share the existing timber and ink meshes. The earth uses the ground colour batch. Phones keep two ferns per group and desktop can show three.
 
 Run `node --test tests/unit/forest-layout.test.mjs tests/unit/forest-days.test.mjs` and the live footprint audit. Inspect both sides of the lower trail and the uphill turn for exposed stone undersides and fern overlap. Keep the Rain Basin, the engraved faces of the Planting Stones, gathering spots and both house entrances clear.
+
+## Resident refinement · approved option B
+
+KT selected B with woodland green tiles and a warm red-brown door. House 9 uses the approved teal-flowerbox catalog design at the eastern forest road. The acorn-cottage style inherits its door, timber, scalloped roof pattern, windows and chimney. The taller front wall fits a bracketed rain canopy with no posts in the walk line. The two acorns flank the steps. The lazy village renderer places the house at 1.08 scale. Use a doorway-aligned box with half-width .46 and half-depth .415 and preserve the random sequence when skipping the old procedural roof moss. The original village style remains unchanged.
+
+- On dry mornings Natsu checks the planter independently until phase 5.05. She has a separate viewing spot on the paving during Ume's carving story. Otherwise she follows Momo as before.
+- Ume waters the right herb bed on her morning round and mixes a vial at the workbench during her day round. The cane stays in her left hand. On day 5 of each six-day cycle Hoshino visits between .38 and 1.03 radians for a remedy. His inscription and tea visits keep their original days.
+- On day 1 of each three-day cycle the children meet Ume for early evening tea until 1.67 radians, before the gift window. The children have separate hand-held rice cakes. These are visual gestures with no inventory change.
+- Rain overrides the forest meetings and children's market trip. The children return to separate places under their roof. Ume stays at the workshop. At night the original household return rules take over.
+
+Check the children's destinations in the footprint audit, the full schedule in forest-days.test.mjs, and the props as the characters arrive, talk and walk away. For a live schedule check use the current day as well as the sun angle. A fixed lighting preset alone does not advance the saved day.

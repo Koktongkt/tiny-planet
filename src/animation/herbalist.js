@@ -18,10 +18,24 @@ export function herbalist(cane,S){
     k.pill([.029,.006],[0,.028,0],'cream',{out:false})
     k.pill([.024,.002],[0,.031,0],'#a56129',{out:false})
   })
-  cane.add(sprig,cup)
+  const can=compose(k=>{
+    k.pill([.034,.052],[0,-.018,0],'#639888',{seg:10})
+    k.ring(.025,.004,[0,.01,0],'#db9b51',{rot:[0,Math.PI/2,0],out:false})
+    k.stick([.008,.068],[0,-.009,.05],'#669487',{rot:[1.18,0,0],out:false})
+    k.ball([.014,.014,.009],[0,.004,.082],'#d6af61',{lo:true,out:false})
+  })
+  const drops=compose(k=>{
+    for(let j=0;j<4;j++)k.ball([.004,.008,.004],[.008*Math.sin(j*4),-j*.019,0],'#a0e3ef',{lo:true,out:false})
+  })
+  const vial=compose(k=>{
+    k.pill([.02,.047],[0,.008,0],'#b36439',{seg:10})
+    k.pill([.012,.017],[0,.037,0],'#f1bc75',{seg:8,out:false})
+    k.pill([.021,.018],[0,.007,0],'cream',{seg:10,out:false})
+  })
+  cane.add(sprig,cup,can,vial,drops)
   const hand=S.hdR.clone().sub(S.elR),target=new Vector3()
   return (B,st)=>{
-    sprig.visible=cup.visible=false
+    sprig.visible=cup.visible=can.visible=vial.visible=drops.visible=false
     const a=st.forestAct
     if(!a || st.move>.15 || st.act!=='look')return
     const t=st.forestTime%10, w=st.actW
@@ -43,6 +57,27 @@ export function herbalist(cane,S){
         z+=.069*bend+.061*lift
         break
       }
+      case 'water':
+        c.x+=.48*hold
+        h.x+=.31*hold
+        x+=.038*sweep*lift
+        z+=.113*hold
+        y-=.028*hold
+        break
+      case 'mix': case 'dispense':
+        c.x+=.22*hold
+        h.x+=.25*hold
+        x+=(a==='mix'?.032*sweep:-.04)*lift
+        y+=(a==='mix'?.07+.018*Math.cos(2.8*t):.04)*hold
+        z+=.102*hold
+        break
+      case 'serve':
+        drink=hold
+        c.x+=.21*hold
+        z+=.103*hold
+        x-=.052*lift
+        y+=.041*hold
+        break
       case 'tea':
         drink=hold
         x-=.048*lift
@@ -84,15 +119,22 @@ export function herbalist(cane,S){
     B.upR.rotation.set(-.25,0,.18)
     B.foR.rotation.set(-1,0,-.42)
     reachHand(B,S,'R',target)
-    if(leaf || drink){
-      const prop=leaf?sprig:cup
+    const prop=leaf?sprig:drink?cup:a==='water'?can:a==='mix'||a==='dispense'?vial:null
+    if(prop && hold){
       prop.visible=true
-      prop.scale.setScalar(leaf||drink)
+      prop.scale.setScalar(leaf||drink||hold)
       B.foR.localToWorld(target.copy(hand))
       prop.position.copy(cane.worldToLocal(target))
       prop.position.z+=.018
       prop.position.y+=.015*lift
-      prop.rotation.x=leaf?.21:-.53*lift
+      prop.rotation.x=leaf?.21:a==='tea'?-.53*lift:a==='water'?.81*lift:a==='mix'?.42*sweep*lift:0
+      if(prop===can && lift>.55){
+        drops.visible=true
+        can.localToWorld(target.set(0,.004,.084))
+        drops.position.copy(cane.worldToLocal(target))
+        drops.position.y-=.011+(t* .12)%.019
+        drops.scale.setScalar(lift)
+      }
     }
   }
 }

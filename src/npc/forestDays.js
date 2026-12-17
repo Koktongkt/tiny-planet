@@ -22,9 +22,23 @@ const log=child(woodAt(3,-1.47),timber[2].a,'balance',14)
 const water=child(woodAt(.58,-2.19),basin.n,'reach',17)
 const home=stop(door,onHouse(10,0,0),'inside')
 const bed=stop(childDoor,onHouse(9,0,0),'inside')
+const door9=(x,z)=>onHouse(9,x,z)
+const yard=(x,z)=>onHouse(10,x,z)
+const waterBed=stop(yard(.56,.84),yard(.4,.71),'water',20)
+const mix=stop(porch,yard(-.39,.37),'mix',20)
+const teaGuest=child(yard(-.08,1.1),door,'snack',24)
+const serve=stop(door,teaGuest.n,'serve')
+const collect=stop(yard(.09,1.07),door,'remedy')
+const dispense=stop(door,collect.n,'dispense')
+const shelter=child(door9(-.1,.64),door9(.12,.63),'shelter',25)
+const flowers=stop(door9(.18,.65),door9(.17,.37),'flowers')
+const carving=stop(woodAt(-3.64,-1.16),planting.n,'carving')
+const family=stop(yard(.29,1.04),door,'family')
+const coveredPorch=stop(door9(.21,.68),shelter.n,'shelter')
+export const sisterRounds=[flowers,carving,family,coveredPorch]
 export const umePlan={
-  morning:[stop(door,giant,'stretch',9),pick,brush,stop(herbs,giant,'relief',13),sort,tea],
-  day:[pick,brush,trace,stop(listening,giant,'rest',25),sort,tea],
+  morning:[stop(door,giant,'stretch',9),waterBed,pick,brush,stop(herbs,giant,'relief',13),sort,tea],
+  day:[pick,brush,trace,stop(listening,giant,'rest',25),sort,mix,tea],
   evening:[bow,stop(listening,giant,'rest',26),sort,tea], night:home
 }
 export const momoPlan={
@@ -40,11 +54,11 @@ const notes={...stop(woodAt(.62,-2.11),basin.n,'fieldNotes'),study:'inscription'
 const consult=stop(low,notes.n,'compare')
 const bug=child(woodAt(2.88,-1.32),timber[2].a,'bug')
 export const insectStop=stop(woodAt(3.29,-1.41),bug.n,'watchInsects',35)
-const rain=[sort,tea]
+const rain=[sort,mix,tea]
 export const forestRounds={
-  'old lady':[tea,teach,consult,tale,bow,accept,home],
-  toddler:[bed,lesson,story,bug,gift,bed],
-  scholar:[notes], 'cap boy':[insectStop]
+  'old lady':[tea,teach,consult,tale,bow,accept,serve,dispense,home],
+  toddler:[bed,lesson,story,bug,gift,teaGuest,shelter,bed],
+  scholar:[notes,collect], 'cap boy':[insectStop]
 }
 export function installForestDays(walkers){
   if(!woodland)return
@@ -58,21 +72,26 @@ export function installForestDays(walkers){
 // A four-day insect visit and a six-day field visit. Day two avoids the
 // scholar's every-third-day tea visit. The siblings keep market and lake days.
 export function forestSlot(key,day,per,angle,wet){
-  if(!forestRounds[key])return null
+  const sister=key==='big sister'
+  if(!sister && !forestRounds[key])return null
   const a=((angle%(2*Math.PI))+2*Math.PI)%(2*Math.PI)
   const elder=key==='old lady', kid=key==='toddler'
   if(per==='night')return elder && !wet && day%5===3 && a<2.13 ? bow : null
-  if(wet)return elder ? rain : kid ? acorn : null
+  if(wet)return elder ? rain : kid ? shelter : sister ? coveredPorch : null
+  if(sister && per==='morning' && a<5.05)return flowers
   if(per==='morning' && a>5.05 && a<5.36)return elder?teach:kid?lesson:null
+  if(per==='evening' && day%3===1 && a<=1.67)
+    return elder?serve:kid?teaGuest:sister?family:null
   if(per==='evening' && a>1.67)return elder?accept:kid?gift:null
   if(per!=='day')return null
+  if(day%6===5 && a>.38 && a<1.03)return elder?dispense:key==='scholar'?collect:null
   if(day%6===2 && a>.46 && a<.75)return elder?consult:key==='scholar'?notes:null
-  if(day%2===0 && day%6!==4 && a<.37)return elder?tale:kid?story:null
+  if(day%2===0 && day%6!==4 && a<.37)return elder?tale:kid?story:sister?carving:null
   if(day%4===0 && day%6!==4 && a>.85 && a<1.21)return kid?bug:key==='cap boy'?insectStop:null
   return null
 }
 export function forestAction(npc,actors,stage){
-  const partner={pat:'toddler',teach:'toddler',story:'toddler',gift:'old lady',copy:'old lady',apprentice:'old lady',compare:'scholar'}[stage]
+  const partner={family:'old lady',dispense:'scholar',remedy:'old lady',serve:'toddler',snack:'old lady',pat:'toddler',teach:'toddler',story:'toddler',gift:'old lady',copy:'old lady',apprentice:'old lady',compare:'scholar'}[stage]
   if(!partner)return stage
   const other=actors.find(o=>o.key===partner)
   return other?.ready && !other.w.talking && other.st.move<.15 && other.n && npc.n &&

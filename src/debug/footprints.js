@@ -1,3 +1,4 @@
+import {sisterRounds} from '../npc/forestDays.js'
 // ?footprints audits (loaded only with ?footprints; App.jsx records the footsteps). Rules: docs/blocking-framework.md.
 //   __footprintAudit()  the recorded footsteps against the blocker list: hits (steps inside a blocker), pushes (steps
 //                       the push-out had to correct: a routine walking through something), uses (usable blockers)
@@ -37,7 +38,7 @@ export function installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, r
       const normal=w.plan ? [w.plan.day].flat()[0] : {n:pathDir(w.t0).normalize()}
       rounds.push(['lakeside',[normal,lakeStops[key]]])
     }
-    if(!OLD_WORLD && w.follow==='toddler')rounds.push(['sister',[{n:w.n},{n:sisterSpot}]])
+    if(!OLD_WORLD && w.follow==='toddler')rounds.push(['sister',[{n:w.n},{n:sisterSpot},...(w.range===0?sisterRounds:[])]])
     if (w.marketVisit) rounds.push(['marketVisit', w.marketVisit])
     if (w.repairRound) rounds.push(['repairRound', w.repairRound])
     if (w.farmDay) for (let d = 0; d < 4; d++) for (const per of ['morning', 'day', 'evening', 'night']) rounds.push([`farm day ${d} ${per}`, [w.farmDay(d, per)].flat()])

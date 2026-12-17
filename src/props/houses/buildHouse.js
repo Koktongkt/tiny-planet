@@ -223,6 +223,22 @@ function chimney(c) {
 
 // ---------- extras: pluggable dressing, each (ctx, entry) in house room units ----------
 export const EXTRAS = {
+  acornEaves({k,D,top}) {
+    // Brackets carry a light extension above the rain stops, without posts in the walk.
+    for(const side of [-1,1]){
+      const x=side*.349
+      beam(k,[x,top-.27,D/2],[x,top-.133,.547],.027,'timber')
+      bx(k,[.032,.032,.37],[x,top-.12,.486],'timberDark')
+    }
+    for(let j=0;j<3;j++)bx(k,[.87,.024,.113],[0,top-.069-j*.011,.444+j*.087],['roof3','roof','roof2'][j],{rot:[.14,0,0]})
+    bx(k,[.89,.029,.036],[0,top-.114,.666],'roofEdge')
+    for(const [x,y] of [[-.315,.057],[.322,.046]]){
+      dot(k,[.039,.048,.039],[x,y,.367],'wood',{lo:LO,out:true})
+      dot(k,[.045,.026,.045],[x,y+.031,.367],'timberDark',{lo:LO})
+      beam(k,[x,y+.051,.367],[x+.012,y+.074,.367],.01,'timber')
+    }
+    for(let i=-2;i<=2;i++)k.cone([.029,.047],[i*.096,top-.144,.669],['#e68163','#f6c868','#8bc4bb','#f6c868','#e68163'][i+2],{n:5,rot:[PI,0,0],out:false})
+  },
   // a flower box under a window (used inside a window's frame: local +z out of the wall)
   flowerBox(c, { w = 0.26, y = -0.13 } = {}) { const { k } = c
     k.box([w, 0.06, 0.07], [0, y, 0.045], 'box', { r: 0.01, seg: 1, hi: 0.1 }); bx(k, [w + 0.01, 0.012, 0.075], [0, y + 0.034, 0.045], 'timberDark')

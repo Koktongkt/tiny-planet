@@ -24,7 +24,7 @@ test('forest visits never double book the lake, market or tea',()=>{
       const slot=key=>forestSlot(key,d,'day',a,false)
       if(d%2 || d%6===4)assert.equal(slot('toddler'),null)
       if(d%3===0)assert.equal(slot('scholar'),null)
-      if(slot('scholar'))assert.equal(slot('old lady').stage,'compare')
+      if(slot('scholar'))assert.equal(slot('old lady').stage,{fieldNotes:'compare',remedy:'dispense'}[slot('scholar').stage])
       if(slot('cap boy'))assert.equal(slot('toddler').stage,'bug')
       for(const key of ['scholar','cap boy'])assert.equal(forestSlot(key,d,'day',a,true),null)
     }
@@ -69,4 +69,54 @@ test('the steps and workbench leave room for Ume and displaced forage',()=>{
     }
     assert.deepEqual(run(),run())
   }finally{clearBlockers()}
+})
+
+test('morning chores and the shared trail have distinct destinations',()=>{
+  assert.ok(umePlan.morning.some(s=>s.stage==='water'))
+  assert.ok(umePlan.day.some(s=>s.stage==='mix'))
+  const sister=forestSlot('big sister',0,'morning',4.7,false)
+  assert.equal(sister.stage,'flowers')
+  assert.equal(forestSlot('big sister',0,'morning',5.2,false),null)
+  const carving=forestSlot('big sister',0,'day',.16,false)
+  assert.equal(carving.stage,'carving')
+  for(const key of ['old lady','toddler']){
+    assert.ok(carving.n.angleTo(forestSlot(key,0,'day',.16,false).n)*R>.3)
+  }
+})
+
+test('remedy collection and family tea avoid regular outings and rain',()=>{
+  for(let d=0;d<60;d++){
+    const slot=(key,period,a,wet=false)=>forestSlot(key,d,period,a,wet)?.stage
+    if(d%6===5){
+      assert.equal(slot('old lady','day',.61),'dispense')
+      assert.equal(slot('scholar','day',.61),'remedy')
+      assert.equal(slot('scholar','day',.61,true),undefined)
+    }
+    if(d%2 || d%6===4)assert.equal(slot('big sister','day',.16),undefined)
+    if(d%3===1){
+      assert.equal(slot('old lady','evening',1.45),'serve')
+      assert.equal(slot('toddler','evening',1.45),'snack')
+      assert.equal(slot('big sister','evening',1.45),'family')
+      assert.equal(slot('toddler','evening',1.76),'gift')
+    }
+    for(const key of ['toddler','big sister']){
+      assert.equal(slot(key,'evening',1.45,true),'shelter')
+      assert.equal(slot(key,'night',2.3,true),undefined)
+    }
+  }
+})
+
+test('a remedy or snack waits for its partner and pauses during dialogue',()=>{
+  for(const [key,partner,d,period,a] of [
+    ['scholar','old lady',5,'day',.6],['old lady','scholar',5,'day',.6],
+    ['toddler','old lady',1,'evening',1.45],['big sister','old lady',1,'evening',1.45],
+    ['old lady','toddler',1,'evening',1.45]
+  ]){
+    const spot=forestSlot(key,d,period,a,false)
+    const other={key:partner,n:forestSlot(partner,d,period,a,false).n,ready:true,st:{move:0},w:{}}
+    assert.equal(forestAction(spot,[],spot.stage),null)
+    assert.equal(forestAction(spot,[other],spot.stage),spot.stage)
+    other.w.talking=true
+    assert.equal(forestAction(spot,[other],spot.stage),null)
+  }
 })
