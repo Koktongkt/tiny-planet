@@ -1,5 +1,5 @@
 import { lookoutSeatN } from './peakLayout.js'
-import { FIELD_RADIUS, fieldDistance } from './meadowRelief.js'
+import { FIELD_RADIUS, fieldDistance, COMPASS_X, COMPASS_Y } from './meadowRelief.js'
 // The meadow (KT, Dec 2026): a sea of tall sage-and-gold grass round the meadow's centre, one Dutch windmill on the rise
 // north of the road facing the sea breeze, and a mown footpath across the field. Pure layout data (no React): App uses
 // it at load for blockers and the scatter filters; world/MeadowField.jsx draws the grass and the mill.
@@ -133,7 +133,8 @@ export const underGrass = (n) => inField(n)
 
 export const MILL_BENCH_BOX = { hw: 0.29, hd: 0.12 } // its blocker (the prop's footprint, as the square's benches)
 /** soft hollows pressed into the grass, where she can lie down and watch the sky */
-export const HOLLOWS = [[0.3, -0.6], [0.38, 2.2], [0.4, 3.2]].map(([d, b]) => meadowAt(d, b))
+export const RIDGE_REST=millYard(-4.08,3.34).n
+export const HOLLOWS = [meadowAt(.3,-.6), RIDGE_REST, meadowAt(.4,3.2)]
 export const HOLLOW_R = 0.28 // world units of flattened grass
 /** the kite's stake, on the rise east of the mill; the breeze carries the kite uphill (north) from here */
 export const KITE_STAKE = millYard(5.79,1.28).n
@@ -150,3 +151,19 @@ export function lookoutGrassScale(n) {
   const end = Math.min(d + .6, viewLength - d)
   return 1 - .16 * THREE.MathUtils.smoothstep(end, 0, .85) * (1 - THREE.MathUtils.smoothstep(side, .52, 1.55))
 }
+
+// The compass occupies the former south-eastern hollow. Local +z points at the mill, so
+// the broken pillars frame it without crossing either view corridor.
+export const WIND_COMPASS=millYard(COMPASS_X,COMPASS_Y)
+WIND_COMPASS.fwd=MILL.clone().projectOnPlane(WIND_COMPASS.n).normalize()
+export const RIDGE_TREE=millYard(-5.23,4.06,-.58)
+export const KITE_MAT=millYard(6.25,1.26,-.39)
+export function compassSite(x,z){
+  const {n,fwd}=WIND_COMPASS
+  const up=n.clone().multiplyScalar(R+height(n)).addScaledVector(n.clone().cross(fwd),x).addScaledVector(fwd,z).normalize()
+  return {n:up,fwd:fwd.clone().projectOnPlane(up).normalize()}
+}
+export const WIND_PILLARS=[[-.82,.33,1.73,'spire'],[.82,.24,1.14,'court']].map(([x,z,scale,kind],i)=>({
+  ...compassSite(x,z),scale,kind,s:i?1:-1,angle:i?-.35:.23,r:.205*scale/R,what:'windPillar'
+}))
+export const DESTINATION_BLOCKERS=[...WIND_PILLARS,{n:RIDGE_TREE.n,r:.198/R,what:'ridgeTree'}]

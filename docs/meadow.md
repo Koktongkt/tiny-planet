@@ -35,3 +35,21 @@ Suzu walks via the corner beside the round well before watering KITCHEN_BED. In 
 The sandy road keeps its existing surface. MILL_APPROACH and the short well spur tint the terrain through yardWear, which takes the strongest wear at each junction. MEADOW_PATHS supplies the mown routes to the kite stake, western rise, hollow and Keeper descent. The western trail ends above the old cart for the future Sunset Ridge pass. Ground tint, mowing and the road stone filter use the same samples. Remove stones only after their seeded placement.
 
 COUNTRYSIDE in meadowLayout.js places two signs, two groups of rolled bales and a disused handcart. The frames feed countryside.js and the shared meadow blockers. The handcart is separate from the millers’ working carts. Leave the meadow unfenced. Short grass trails retain 34% of blade height at the centre. Steep camera angles tip the grass cards so they remain visible from overhead. Preserve all three resting hollows. Keep the path from the lookout clear and leave the main field open. Check with node --test tests/unit/meadow-countryside.test.mjs, the mill tests and the live footprint audit. Compare the approach from the road, the western rise and the seated lookout view.
+
+## Wildflower Valley, Kite Hill, Sunset Ridge and the Forgotten Field (Phases 6–7 approved)
+
+Keep FIELD_R at .82 radians. The valley follows the southern hollow and the raised kite stake keeps the original fly prompt. Leave the middle open. The former second resting hollow now holds the Forgotten Field. Preserve all three rest IDs, with hollow-1 at RIDGE_REST near the edge of the lone tree’s canopy. Keep the old cart and rolled bales in place.
+
+Sunset Ridge gives the player a place to lie down at golden hour. The ridge tree uses shared puff foliage on a curved, forked trunk with exposed roots. Only this tree grows inside the seeded tree exclusion. The bronze bell and red streamer swing in gusts and the bell chimes nearby.
+
+The Forgotten Field sits on a low knoll at east 3.34, north −2.37. Share COMPASS_X and COMPASS_Y between terrain and placement. The Wind Compass faces MILL along local positive Z. Keep the sightline between the two broken Keeper shafts clear and let grass grow through the broken outer ring. The descent from Keeper’s Peak needs no special planting exclusions. DESTINATION_BLOCKERS covers both shafts and the ridge trunk.
+
+Run node --test tests/unit/meadow-destinations.test.mjs, the meadow and mill suites and the footprint audit. Check the mill from .38 above the compass and .54 above the lookout slab. The equal-area grid estimates clearance around meadow blockers with a .12 margin. It excludes the outer tree belt and unrelated scenery. Check the overhead view separately for perceived openness. Test lying down and getting up under the ridge tree.
+
+## Wind Awakening, resting and weather (Stages E–F and Phase 8)
+
+The compass uses the standard proximity prompt. Awaken plays the relic cue and sends an eight-second ripple through grass and flowers. The spiral glows on gusts even without interaction. No save flag or reward is involved. The kite uses meadowGust for lift, banking and bow flutter. The ridge bell uses the same wind clock, with a 17-second minimum interval and a 2.65-unit outdoor listening radius. Keep the shared tree material and ink together when the bough moves.
+
+Each hollow uses the same player rest pose. The camera eases from the reclining pose into a higher view after dark. Get up and movement cancel rest. Keep automatic idle and villager timings independent of the player's explicit rest.
+
+meadowWeather.js derives dawn and evening from the signed solar phase. meadowAir.js draws ten low mist ribbons and 62 drifting petals and seeds in a single transparent batch. Rain suppresses mist and airborne litter, bends vegetation and darkens grass. Wet tips retain dew. The compass and moonlit tips add no lights. Check tests/unit/meadow-weather.test.mjs, then try the compass, all three hollows and kite launch, loop and reel in regular play.

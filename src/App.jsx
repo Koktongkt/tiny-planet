@@ -143,7 +143,7 @@ import { SHORE_FINE } from './world/shoreSetting.js'
 import { region, REGIONS, OPEN_PLOTS } from './world/regions.js'
 import { TREES_OLD } from './world/treeFlag.js'
 import { millSite, nearHutTrail } from './world/millLayout.js'
-import { inField, inTreeClear, underGrass, meadowAt, MEADOW_C, COUNTRYSIDE, MILL_YARD_BLOCKERS, MILL_BENCH, MILL_BENCH_BOX, KITE_STAKE, MILL as MEADOW_MILL, MILL_R as MEADOW_MILL_R } from './world/meadowLayout.js'
+import { inField, inTreeClear, underGrass, meadowAt, MEADOW_C, DESTINATION_BLOCKERS, COUNTRYSIDE, MILL_YARD_BLOCKERS, MILL_BENCH, MILL_BENCH_BOX, KITE_STAKE, MILL as MEADOW_MILL, MILL_R as MEADOW_MILL_R } from './world/meadowLayout.js'
 import { thinWorldPlantings } from './world/scatter.js'
 import { buildTrees } from './world/treeLayer.js'
 import { placeSpots } from './game/spotLayout.js'
@@ -169,6 +169,7 @@ function Clock() {
     wind.time.value += dt; T.h += dt * 24 / DAY_SEC
     if (!fixed) rot.a += dt * Math.PI * 2 / DAY_SEC // round6: one in-game day per real hour (?daylen=<sec> to override)
     const p = rot.a, e = Math.cos(p)
+    T.phase = p
     if (!GAMEON) applyWeather(T, p)
     if (!fixed) { G.s.clock.a = rot.a; newDay(dayFromPhase(rot.a)) }
     const normal = VIEW.mode === 'zone' ? (ZVIEWS[window.harbourView||q.get('z')] || ZVIEWS.lake).look : P.n
@@ -328,8 +329,8 @@ const FZ = { k: 0, side: 1 }, FZ_ACTS = { water: 0.7, net: 0.6 } // tool-camera 
 // meadow camera shots (world/MeadowLife.jsx and the mill bench set window.__camShot to one of these, null to let go):
 // the camera eases from the follow view to a point `back` behind her (negative: in front) and `up` above her, looking
 // at a point `ahead` of her and `lookUp` above her ('w' is the camera heading, swung behind her by __camBehind)
-const SHOTS = { lookout: { back: 1.85, side: .56, up: 1.1, ahead: 1.8, lookUp: .04 }, bench: { back: -1.1, side: 1.25, up: 0.42, ahead: 0, lookUp: 0.24 }, kite: { back: 3.6, up: 1.0, ahead: 1.5, lookUp: 1.15, fov: 48 }, lie: { back: -0.9, up: 1.8, side: 0.35, ahead: 0, lookUp: 0.05 }, sky: { back: 0.4, up: 0.34, ahead: 3, lookUp: 0.2 } } // (fov 30: framed to keep her and the kite / the sky in shot)
-const SKY = { k: 0, shot: SHOTS.bench, hold: 0, fov0: 0 } // fov: a wider lens for that shot (the kite and her both in view)
+const SHOTS = { lookout: { back: 1.85, side: .56, up: 1.1, ahead: 1.8, lookUp: .04 }, bench: { back: -1.1, side: 1.25, up: 0.42, ahead: 0, lookUp: 0.24 }, kite: { back: 3.6, up: 1.0, ahead: 1.5, lookUp: 1.15, fov: 48 }, lie: { back: -0.9, up: 1.8, side: 0.35, ahead: 0, lookUp: 0.05 }, sky: { back: 0.4, up: 0.38, side: 0, ahead: 3, lookUp: 0.55 } } // (fov 30: framed to keep her and the kite / the sky in shot)
+const SKY = { tilt:0, rest:{}, k: 0, shot: SHOTS.bench, hold: 0, fov0: 0 } // fov: a wider lens for that shot (the kite and her both in view)
 const SmokeLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Smoke }))) // r7-ship: lazy (startup budget)
 
 function Butterflies() {
@@ -531,7 +532,7 @@ export async function loadPeak(){
   peak.site=await import('./KeeperLookout.jsx')
   addBlockers("lookout",peak.site.lookoutBlocks)
 }
-if (!OLD_WORLD) addBlockers('meadow', [{ n: MILL_BENCH.n, fwd: MILL_BENCH.fwd, ...MILL_BENCH_BOX, what: 'millBench', usable:true }, { n: KITE_STAKE, r: 0.07 / R, what: 'kiteStake' }, ...MILL_YARD_BLOCKERS, ...COUNTRYSIDE]) // the mill bench (she sits on it: World.jsx seats) and the kite's stake
+if (!OLD_WORLD) addBlockers('meadow', [{ n: MILL_BENCH.n, fwd: MILL_BENCH.fwd, ...MILL_BENCH_BOX, what: 'millBench', usable:true }, { n: KITE_STAKE, r: 0.07 / R, what: 'kiteStake' }, ...MILL_YARD_BLOCKERS, ...COUNTRYSIDE, ...DESTINATION_BLOCKERS]) // the mill bench (she sits on it: World.jsx seats) and the kite's stake
 addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: t.id === 'treeCamphor' ? .16*t.s/R : (0.03 + 0.02 * t.s) * K, what: t.id })))
 if(!OLD_WORLD) addBlockers('coast',[...coastGarden.map(({id,...b})=>({...b,what:id})),...skerries.map(({n,r})=>({n,r})),...coastPosts,...coastHouses,...coastStalls,{n:coastLight.n,r:.402/R}])
 addBlockers('zone', ZONE_COLLIDERS.filter(c => (OLD_WORLD || !MILL_FIELD.includes(c.n)) && !(woodland && CAMPHORS.some(t=>t.n===c.n))).map(c => ({ ...c, usable: c.n === Zc.lake || c.n === Zc.harbour /* the dock and the quays stand over them */, what: c.n === Zc.lake ? 'lake' : c.n === Zc.harbour ? 'harbour' : c.n === Zc.cliff ? 'cliff' : c.n === Zc.giant ? 'giantTree' : c.n === millSite ? 'mill' : HARBOUR_HOUSES.includes(c.n) ? 'harbourHouse' : MILL_FIELD.includes(c.n) ? 'millField' : CAMPHORS.some(k => k.n === c.n) ? 'camphor' : 'ruinColumn' })))
@@ -1717,6 +1718,14 @@ function Rig() {
       if (goal.length() < R + 0.6) goal.setLength(R + 0.6)
       if (window.__camShot === 'bench' && !P.marketSeat) window.__camShot = null // she got up from the mill bench
       const shotOn = window.__camShot === 'bench' && P.marketSeat?.n === peak.site?.lookoutSeat?.n ? SHOTS.lookout : SHOTS[window.__camShot]; if (shotOn) SKY.shot = shotOn
+      if (shotOn === SHOTS.lie || shotOn === SHOTS.sky) {
+        // Ease the tilt from the reclining pose into the evening sky.
+        SKY.tilt = shotOn === SHOTS.lie ? 0 : Math.min(1, SKY.tilt + dt * .54)
+        const u = ss(0,1,SKY.tilt)
+        for(const key in SHOTS.sky) SKY.rest[key]=SHOTS.lie[key]+(SHOTS.sky[key]-SHOTS.lie[key])*u
+        SKY.rest.lookUp += u * (.57*T.night + .18*T.dusk)
+        SKY.shot=SKY.rest
+      }
       SKY.k += ((shotOn ? 1 : 0) - SKY.k) * Math.min(1, dt * 1.1)
       if (SKY.k < 0.001) SKY.fov0 = camera.fov
       { const fw = SKY.shot.fov ? SKY.fov0 + (SKY.shot.fov - SKY.fov0) * SKY.k * SKY.k * (3 - 2 * SKY.k) : SKY.fov0; if (SKY.fov0 && Math.abs(camera.fov - fw) > 0.01) { camera.fov = fw; camera.updateProjectionMatrix() } }
@@ -1819,7 +1828,7 @@ function Planet() {
     {OLD_WORLD && k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}
     {k >= 3 && OLD_WORLD && MILL_FIELD.map((n, i) => <Windmill key={'mf' + i} n={n} i={i + 2} />)}
     </OutdoorScenery>
-    {k >= 3 && !OLD_WORLD && <Cull n={MEADOW_C} d={16}><Suspense fallback={null}><MeadowGrassLazy P={P} open={WILD?.meadowOpen || []} /><MeadowLifeLazy P={P} /></Suspense></Cull>}
+    {k >= 3 && !OLD_WORLD && <Cull n={MEADOW_C} d={16}><Suspense fallback={null}><MeadowGrassLazy P={P} home={HOME} open={WILD?.meadowOpen || []} /><MeadowLifeLazy P={P} /></Suspense></Cull>}
     <Traveller /><HomeLayer />{k >= 4 && <Details />}
     {k >= 4 && <Fireflies />}{k >= 4 && <Suspense fallback={null}><RiverStonesLazy colliders={COLLIDERS} houses={HOUSES} touch={TOUCH} /></Suspense>}
     {k >= 4 && GAMEON && <GameSlot />}

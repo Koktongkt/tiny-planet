@@ -27,7 +27,9 @@ export function fieldDistance(n, d) {
 }
 
 // East, north, half-width, half-depth and rise in world units.
+export const COMPASS_X=3.34, COMPASS_Y=-2.37
 const hills = [
+  [-.18,-3.74,2.69,1.63,-.132], [-5.23,4.06,1.86,1.65,.24],
   [3.52, 3.15, 3.95, 3.27, .62], [5.5, 1.32, 2.4, 2.35, .24],
   [-3.9, 2, 3.3, 3.55, .39], [-.9, .3, 2.95, 2.65, -.16],
   [-2.9, -3.8, 3.9, 2.4, .25], [3.4, -3.5, 3.4, 2.7, .18],
@@ -35,6 +37,8 @@ const hills = [
 export function meadowRelief(n, R, base) {
   const dot = centre.dot(n)
   if (dot <= reliefCos) return 0
+  // Ambient audio samples height with plain coordinates, including at the ridge.
+  if (!n.isVector3) n = new Vector3(n.x, n.y, n.z)
   const d = Math.acos(Math.min(1, dot)), edge = fieldDistance(n, d)
   if (edge >= reliefLimit) return 0
   const k = d < 1e-6 ? R : R * d / Math.sin(d)
@@ -52,5 +56,10 @@ export function meadowRelief(n, R, base) {
   const bed = MathUtils.smoothstep(1.12-garden,0,.74)
   const level = Math.max(MathUtils.smoothstep(2.36-apron,0,1.58), bed)
   h += (.93 - base - h) * level
+  // Local crests leave the homestead terrace and road alone.
+  const kite=((x-5.86)/1.12)**2+((y-1.23)/.81)**2
+  if(kite<1) h+=.115*(1-kite)**2
+  const ring=Math.hypot(x-COMPASS_X,y-COMPASS_Y)
+  if(ring<2.07) h+=(.57-base-h)*(1-MathUtils.smoothstep(ring,.95,2.07))
   return h * MathUtils.smoothstep(reliefLimit - edge, 0, .16 - .12 * bed)
 }

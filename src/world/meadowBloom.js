@@ -1,6 +1,12 @@
 // Local meadow coordinates. Centres and radii stay fixed across saves and quality levels.
 const colonies = [
   // east, north, width, depth, family
+  // Interleaved sweeps around the southern hollow. Leave the middle open.
+  [-1.15,-3.95,1.32,.45,0],[-1.05,-3.32,1.55,.44,5],
+  [.58,-3.62,1.26,.55,2],[1.44,-4.03,1.12,.44,3],
+  [.31,-4.68,1.2,.47,0],[-.66,-4.61,.72,.38,1],
+  [-.12,-2.83,1.4,.49,3],[1.73,-3.02,1.12,.47,1],
+  [-5.65,3.63,.69,.36,0],[-4.94,4.55,.71,.34,2],
   [1.07,3.54,.42,.37,0], [1.79,4.21,.27,.46,1], [2.74,4.03,.32,.41,2],
   [4.08,3.94,.44,.32,0], [5.74,2.46,.55,.24,3],
   [-1.3,-1.85,1.12,.5,0], [1.85,-1.25,1.12,.68,1], [2.85,-.82,.62,.48,0],
@@ -14,7 +20,7 @@ export function meadowBloom(x,y,roll){
   const a=x+.17*Math.sin(4*y+2*x), b=y+.19*Math.sin(3*x-y)
   for(const [cx,cy,w,h,id] of colonies){
     const q=((a-cx)/w)**2+((b-cy)/h)**2
-    if(q<1 && roll<.79*(1-q)) return id
+    if(q<1 && roll<(y< -2.55 && Math.abs(x)<2.65 ? .95*(1-q*q) : .79*(1-q))) return id
   }
   return -1
 }
