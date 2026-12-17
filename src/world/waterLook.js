@@ -1,4 +1,4 @@
-import {draft} from './harbourPlan.js'
+import {OLD_WORLD} from './flag.js'
 import {waveUniforms,waterNoise,waveField,seaVars,seaColour,seaLight,coastUniforms} from './harbourWater.js'
 // The shared water look (look A): turquoise shallows to deep blue by distance from shore (attribute aShore, world
 // units), slow ripple rings on still water, drifting crests on the river; dusk and night tints as before. Plus the
@@ -17,7 +17,7 @@ export function bakeShore(geo, toWorldDir) {
     const n=toWorldDir(v.fromBufferAttribute(p,i))
     const dist=-shoreDist(n)
     // In the inlet the nearest sample may be on the river's bank, facing inland.
-    const bay=draft && n.y<-.51 && n.x>.35 && height(n)<SEA_W
+    const bay=!OLD_WORLD && n.y<-.51 && n.x>.35 && height(n)<SEA_W
     a[i]=Math.min(.9,Math.max(0,bay?Math.abs(dist):dist))
   }
   geo.setAttribute('aShore', new THREE.BufferAttribute(a, 1)); return geo
@@ -27,9 +27,9 @@ const C3 = (h) => new THREE.Color(h)
 // centre: the water body's middle (unit vector); ripple rings are laid out in its tangent plane so they stay round
 export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) } = {}) {
   const c = centre.clone().normalize(), e1 = new THREE.Vector3(0, 1, 0).cross(c); if (e1.lengthSq() < 1e-6) e1.set(1, 0, 0); e1.normalize(); const e2 = new THREE.Vector3().crossVectors(c, e1)
-  const outlet=draft && (flow || c.distanceToSquared(zv(ZONES.harbour))<1e-8)
+  const outlet=!OLD_WORLD && (flow || c.distanceToSquared(zv(ZONES.harbour))<1e-8)
   const riverMouth=outlet && flow
-  const coast=draft && !flow && (c.y<-.999 || c.distanceToSquared(zv(ZONES.harbour))<1e-8)
+  const coast=!OLD_WORLD && !flow && (c.y<-.999 || c.distanceToSquared(zv(ZONES.harbour))<1e-8)
   const lake = c.distanceToSquared(zv(ZONES.lake)) < 1e-8
   const relic = zv(ZONES.ruins).multiplyScalar(R)
   const pool = WATERFALL && c.distanceToSquared(WATERFALL.foot) < 1e-8

@@ -1,7 +1,5 @@
 import { forestEdge } from './world/forestGround.js'
 import { woodland } from './world/forestLayout.js'
-import {draft as coastD} from './world/harbourPlan.js'
-import {reach} from './world/coastReview.js'
 // Biomes / zones for the bigger planet: lake + dock, cliff + waterfall, rice terraces, train loop,
 // harbour, mossy ruins, camphor forest, giant tree hill, meadow flowers.
 // The reworked planet places its props from world/zoneLayout.js and runs the train on world/railway.js's coast ring
@@ -74,7 +72,7 @@ export function zoneColour(n, col, groundHeight) {
   // look A: grass runs right up to the carved banks, so the sandy ring round the lake and bay is legacy-only
   for (const k of ['lake', 'harbour']) {
     // The angular water cap extends past the carved edge. Do not tint dry grass.
-    if (coastD && k === 'harbour' && groundHeight >= HARB_W) continue
+    if (!OLD_WORLD && k === 'harbour' && groundHeight >= HARB_W) continue
     a = angTo(n, k); const r = ZONES[k].r; if (a < r * 1.3) { if (a < r * 1.02) col.lerp(cBed, 0.8); else if (OLD_WORLD) col.lerp(cSand, Math.min(1, (r * 1.3 - a) / (r * 0.2)) * 0.85) } }
   a = angTo(n, 'terraces'); if (OLD_WORLD && a < ZONES.terraces.r) { const f = (1.05 * Math.max(0, 1 - a / ZONES.terraces.r)) / 0.15; col.copy((f - Math.floor(f)) > 0.8 ? cRiser : cPaddy).lerp(CC('#c8e8a0'), 0.25 * Math.sin(n.x * 90) ** 2) }
   a = angTo(n, 'ruins'); if (a < ZONES.ruins.r) col.lerp(cRuin, 0.4)
@@ -88,7 +86,7 @@ export const rockify = (n, nrm, col) => { if (angTo(n, 'cliff') < ZONES.cliff.r 
 const _w = new THREE.Vector3()
 export function Cull({ n, d = 14, children }) {
   const g = useRef(), camera = useThree(s => s.camera), c = useMemo(() => n.clone().normalize().multiplyScalar(R), [])
-  useFrame(() => { if (!g.current || !planetRef.current) return; if (VIEW.mode === 'orbit' || (coastD && VIEW.mode === 'zone' && window.harbourView==='context')) { g.current.visible = true; return } _w.copy(c).applyMatrix4(planetRef.current.matrixWorld); g.current.visible = camera.position.distanceTo(_w) < d })
+  useFrame(() => { if (!g.current || !planetRef.current) return; if (VIEW.mode === 'orbit' || (!OLD_WORLD && VIEW.mode === 'zone' && window.harbourView==='context')) { g.current.visible = true; return } _w.copy(c).applyMatrix4(planetRef.current.matrixWorld); g.current.visible = camera.position.distanceTo(_w) < d })
   return <group ref={g}>{children}</group>
 }
 // absolute-radius frame on the sphere
@@ -156,12 +154,12 @@ function Boat({ n, fwd, level, i = 0 }) {
 }
 function Dock({ c, zr, b, level, len = 1.3 }) {
   const shore = around(c, zr * 1.06, b), f = toward(shore, c)
-  return <Frame n={shore} fwd={f} rad={R + level + 0.12}><group scale={[reach && level===HARB_W ? 1.92 : 1,1,1]}>
+  return <Frame n={shore} fwd={f} rad={R + level + 0.12}>
     {Array.from({ length: 12 }, (_, k) => <mesh key={k} position={[0, 0, k * len / 12 - 0.05]} rotation={[0, (k % 3 - 1) * 0.03, 0]} material={ZM.plank}><boxGeometry args={[0.34, 0.025, len / 12 * 0.86]} /><Outlines thickness={0.006} color={INK} /></mesh>)}
     {[0.15, 0.6, 1.05].flatMap(z => [-1, 1].map(s => <mesh key={z + '' + s} position={[s * 0.16, -0.2, z]} material={ZM.post}><cylinderGeometry args={[0.022, 0.025, 0.5, 6]} /></mesh>))}
     <mesh position={[0.15, 0.06, len - 0.12]} material={ZM.barrel}><cylinderGeometry args={[0.05, 0.05, 0.1, 10]} /></mesh>
     <mesh position={[-0.13, 0.25, len - 0.1]} material={ZM.post}><cylinderGeometry args={[0.012, 0.014, 0.5, 5]} /></mesh>
-    <mesh position={[-0.13, 0.46, len - 0.1]} material={ZM.lantern}><boxGeometry args={[0.05, 0.06, 0.05]} /></mesh></group>
+    <mesh position={[-0.13, 0.46, len - 0.1]} material={ZM.lantern}><boxGeometry args={[0.05, 0.06, 0.05]} /></mesh>
   </Frame>
 }
 
@@ -173,11 +171,11 @@ function SeaL({ L }) {
   const mat = useMemo(() => OLD_WORLD ? waterMaterial('#2f86b0', '#7fd0d8') : L.shoreWater({ flow: false, centre: new THREE.Vector3(0, -1, 0) }), []), g = useRef(), camera = useThree(s => s.camera)
   const q = useMemo(() => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, -1, 0)), [])
   const edge = Math.PI / 2 + SEA_LAT + 0.02 // angle from the south pole to the cap's rim
-  const geo = useMemo(() => { const sg = new THREE.SphereGeometry(R + SEA_W - WATER_DROP, coastD ? 192 : 96, OLD_WORLD ? 12 : coastD ? 56 : 40, 0, Math.PI * 2, 0, edge); sg.applyQuaternion(q); return OLD_WORLD ? sg : L.bakeShore(sg, (v) => v.clone().normalize()) }, [])
+  const geo = useMemo(() => { const sg = new THREE.SphereGeometry(R + SEA_W - WATER_DROP, 192, OLD_WORLD ? 12 : 56, 0, Math.PI * 2, 0, edge); sg.applyQuaternion(q); return OLD_WORLD ? sg : L.bakeShore(sg, (v) => v.clone().normalize()) }, [])
   useFrame(() => { mat.uniforms.uN.value = T.night; mat.uniforms.uD.value = T.dusk
     if(mat.uniforms.uRain)mat.uniforms.uRain.value=T.rain||0
     if (!g.current || !planetRef.current) return
-    if (VIEW.mode === 'orbit' || (coastD && VIEW.mode === 'zone' && window.harbourView==='context')) { g.current.visible = true; return }
+    if (VIEW.mode === 'orbit' || (!OLD_WORLD && VIEW.mode === 'zone' && window.harbourView==='context')) { g.current.visible = true; return }
     _w.copy(camera.position); planetRef.current.worldToLocal(_w); g.current.visible = Math.asin(_w.y / _w.length()) < SEA_LAT + 0.9 })
   return <mesh ref={g} geometry={geo} material={mat} />
 }
@@ -273,7 +271,7 @@ const _tn = new THREE.Vector3(), _ts = new THREE.Vector3(), _tu = new THREE.Vect
 const ringPos = (lon, lift = TRAIN_LIFT) => railDir(lon).multiplyScalar(R + railHeight(lon) + lift)
 const _rt = (lon) => { const t = railTangent(lon); return new THREE.Vector3(t.x, t.y, t.z) }
 function Train() {
-  const rails = useMemo(() => { const mk = (off) => { const pos = [], idx = []; const N = 900; for (let i = 0; i <= N; i++) { const lon = (i / N) * Math.PI * 2; for (const s of [-1, 1]) { const n = railPoint(lon, off + s * (coastD ? -0.011 : 0.008)); pos.push(...n.multiplyScalar(R + railHeight(lon) + 0.05).toArray()) } if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2) } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g }; return [mk(-0.07), mk(0.07)] }, [])
+  const rails = useMemo(() => { const mk = (off) => { const pos = [], idx = []; const N = 900; for (let i = 0; i <= N; i++) { const lon = (i / N) * Math.PI * 2; for (const s of [-1, 1]) { const n = railPoint(lon, off + s * (-0.011)); pos.push(...n.multiplyScalar(R + railHeight(lon) + 0.05).toArray()) } if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2) } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g }; return [mk(-0.07), mk(0.07)] }, [])
   const sleepers = useMemo(() => { const a = [], L = OLD_WORLD ? 2 * Math.PI * R * Math.cos(TRAIN_LAT) : RAIL_LEN, N = Math.floor(L / 0.13); for (let i = 0; i < N; i++) {
     const lon = OLD_WORLD ? (i / N) * Math.PI * 2 : lonAtArc(i / N * L), n = railDir(lon), pos = OLD_WORLD ? place(n, 0.025, 0).pos : n.clone().multiplyScalar(R + railHeight(lon) + 0.025)
     const f = OLD_WORLD ? toward(n, new THREE.Vector3(Math.cos(lon), 0, -Math.sin(lon))) : _rt(lon); a.push({ pos, q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(n, f), n, f)), s: 1 }) } return a }, [])
@@ -326,12 +324,13 @@ function Trestle() {
       out.push(new THREE.BoxGeometry(w, h, a.distanceTo(b) + .006).applyMatrix4(m))
     }
     const anchor = (lon, off, rise) => railPoint(lon, off).multiplyScalar(R + deckHeight(lon) + rise)
-    for (let i = 0, N = Math.ceil(L / 0.11); i <= N; i++) { const lon = T.lon0 + span * i / N; if (coastD) {
-        if (i < N) link(planks, anchor(lon, 0, .004), anchor(lon + span / N, 0, .004), .53, .022)
-      } else put(planks, 0.5, 0.022, 0.095, lon, 0, deckHeight(lon) + 0.005) } // deck planks across
+    for (let i = 0, N = Math.ceil(L / .11); i < N; i++) {
+      const lon = T.lon0 + span * i / N
+      link(planks, anchor(lon, 0, .004), anchor(lon + span / N, 0, .004), .53, .022)
+    }
     const B = Math.max(2, Math.round(L / 0.34))
     for (let i = 0; i <= B; i++) { const lon = T.lon0 + span * i / B, dh = deckHeight(lon)
-      if (coastD && (i === 1 || i === B - 1)) {
+      if (i === 1 || i === B - 1) {
         // Stagger the joints and step the lowest course into the bank.
         put(stone, .62, .055, .23, lon, 0, dh - .083)
         for (const x of [-.15, .15]) put(stone, .295, .102, .20, lon, x, dh - .164)
@@ -343,8 +342,7 @@ function Trestle() {
       const lo = Math.max(foot(-0.22), foot(0.22)) + 0.04, hb = dh - 0.07 - lo // X brace between the outer posts
       if (hb > 0.12) for (const sg of [-1, 1]) put(timber, Math.hypot(0.44, hb), 0.025, 0.025, lon, 0, lo + hb / 2, sg * Math.atan2(hb, 0.44))
       for (const off of [-0.27, 0.27]) put(timber, 0.03, 0.15, 0.03, lon, off, dh + 0.085) } // hand-rail posts
-    for (let i = 0; i < B; i++) { const a = T.lon0 + span * i / B, b = T.lon0 + span * (i + 1) / B, c = (a + b) / 2 // hand rails, post to post
-      if (coastD) {
+    for (let i = 0; i < B; i++) { const a = T.lon0 + span * i / B, b = T.lon0 + span * (i + 1) / B // hand rails, post to post
         for (const sign of [-1, 1]) {
           const edge = sign * .27
           link(planks, anchor(a, edge, .16), anchor(b, edge, .16), .036, .03)
@@ -356,7 +354,7 @@ function Trestle() {
             }
           }
         }
-      } else for (const off of [-0.27, 0.27]) put(planks, 0.035, 0.025, 0, c, off, deckHeight(c) + 0.16, 0, railPoint(a, off).angleTo(railPoint(b, off)) * R + 0.03) }
+    }
     const mg = (list) => { const g = mergeGeometries(list); list.forEach(x => x.dispose()); g.computeBoundingSphere(); return g }
     return { planks: mg(planks), timber: mg(timber), stone: stone.length ? mg(stone) : null }
   }, [])
@@ -391,17 +389,12 @@ function OldHarbour() {
 // the reworked bay (world/zoneLayout.js): piers from the east (by the fishers) and west shores out into the bay, boats
 // moored off the long pier, cargo on its quay, the lighthouse on the west headland at the mouth, open to the sea
 const GraniteCoast=lazy(()=>import('./world/GraniteCoast.jsx').then(m=>({default:m.GraniteCoast})))
-const HarbourDraft=lazy(()=>import('./world/HarbourDraft.jsx'))
+const HarbourScene=lazy(()=>import('./world/HarbourScene.jsx'))
 function BayHarbour() {
   const z = ZONES.harbour, c = Zc.harbour
   return <>
     <WaterCap c={c} r={z.r * 1.1} level={HARB_W} deep="#2f86b0" shallow="#7fd0d8" />
-    {coastD ? <Suspense fallback={null}><HarbourDraft/></Suspense> : <>
-    {ZL.PIERS.map((p, k) => <Dock key={k} c={c} zr={z.r} b={p.b} level={HARB_W} len={p.len} />)}
-    {ZL.BOATS.map((b, k) => <Boat key={k} i={k} n={b.n} fwd={b.fwd} level={HARB_W} />)}
-    <Lighthouse n={ZL.LIGHTHOUSE} />
-    {ZL.CRATES.map((n, k) => <Cargo key={k} k={k} n={n} />)}
-    </> }
+    <Suspense fallback={null}><HarbourScene/></Suspense>
   </>
 }
 const Harbour = OLD_WORLD ? OldHarbour : BayHarbour
@@ -511,7 +504,7 @@ export function Zones() {
     <Cull n={Zc.terraces} d={16}>{OLD_WORLD ? <Terraces /> : <Suspense fallback={null}><RiceFarmLazy /></Suspense>}</Cull>
     <Train />
     {TRESTLE && <Cull n={railDir(TRESTLE.lonC)} d={16}><Trestle /></Cull>}
-    {!OLD_WORLD && coastD && <Suspense fallback={null}><GraniteCoast/></Suspense>}
+    {!OLD_WORLD && <Suspense fallback={null}><GraniteCoast/></Suspense>}
     <Cull n={Zc.harbour} d={16}><Harbour /></Cull>
     <Cull n={Zc.ruins} d={OLD_WORLD ? 14 : 18}><Ruins /></Cull>{/* (new: the drowned ruins read from across the lake) */}
     {MUSEUM_DOOR && <Cull n={MUSEUM_DOOR} d={16}><Suspense fallback={null}><MuseumDoor /></Suspense></Cull>}

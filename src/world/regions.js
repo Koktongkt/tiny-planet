@@ -50,7 +50,7 @@ export const DIG_SITES = [
   site(0, 'peak', 0.6, byId.cliff.lat, byId.cliff.lon), // Peak stone circle, offset toward the cliff
   { ...site(1, 'giant', 0.8, byId.forest.lat, byId.forest.lon), retired: true }, // reserve save key and seeded scatter gap
   { i: 2, region: 'ruins', lat: -0.13, lon: 0.46 }, // lake ruins shore: the dry west bank, 0.125 rad from the ruins centre
-  { i: 3, region: 'harbour', lat: -0.7470, lon: 1.3305 }, // lighthouse base: beside the lighthouse (zoneLayout.js LIGHTHOUSE -0.775, 1.32), bay side
+  { i: 3, region: "harbour", lat: -.872, lon: 1.195 }, // clear of the lighthouse foundation, beside the headland trail
   // Footings of BRIDGES[0]: a placeholder inside the village (toward the lake). The real spot depends on the path and
   // river geometry, so world.js computes it: DIG_SITE_POS(4), on the village bank beside the first bridge's deck.
   site(4, 'village', 0.7, byId.lake.lat, byId.lake.lon),

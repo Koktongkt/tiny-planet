@@ -4,8 +4,7 @@ import { woodland, woodAt, groveTrees, nearWalk, logBlocks, foundationBlocks, se
 import {anglerRoute,onLakePier,coastPace,harbourKeys,harbourRoute,harbourStop,availableSeat,quayActivity,stops as quay} from './npc/harbourLife.js'
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
-import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,draft as coastD,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
-import {reach as coastReach} from './world/coastReview.js'
+import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
 import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
 import {fragmentBlocks} from './world/lakeField.js'
 import {peak,outsideGrove} from './world/peakLayout.js'
@@ -324,7 +323,7 @@ function Moss() { // moss cushions on the tile rows (follow the roof slope) and 
   const geo = useMemo(() => { const g = new THREE.IcosahedronGeometry(0.06, 1); g.scale(1, 0.3, 0.8); return g }, [])
   return <Instanced items={items} geo={geo} mat={useMemo(() => toon('#ffffff'), [])} />
 }
-const CHIMNEYS = HOUSES.map((hn, i) => { if (CATALOG_HOUSES[i] || (woodland && i===9) || (coastD && (i===7||i===8))) return null /* the square's cottages smoke in world/Square.jsx */; const p = place(hn, HOUSE_LIFT, houseSpin(i)), c = i === 0 ? new THREE.Vector3(...CHIMNEY_TOP) : woodland && i===10 ? new THREE.Vector3(-.424,.92,-.173) : houseVariant(i).chimney; return { top: p.pos.clone().add(c.clone().applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
+const CHIMNEYS = HOUSES.map((hn, i) => { if (CATALOG_HOUSES[i] || (woodland && i===9) || (!OLD_WORLD && (i===7||i===8))) return null /* the square's cottages smoke in world/Square.jsx */; const p = place(hn, HOUSE_LIFT, houseSpin(i)), c = i === 0 ? new THREE.Vector3(...CHIMNEY_TOP) : woodland && i===10 ? new THREE.Vector3(-.424,.92,-.173) : houseVariant(i).chimney; return { top: p.pos.clone().add(c.clone().applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
 const FZ = { k: 0, side: 1 }, FZ_ACTS = { water: 0.7, net: 0.6 } // tool-camera blend (see the follow camera)
 // meadow camera shots (world/MeadowLife.jsx and the mill bench set window.__camShot to one of these, null to let go):
 // the camera eases from the follow view to a point `back` behind her (negative: in front) and `up` above her, looking
@@ -452,8 +451,8 @@ const WILD = TREES_OLD ? null : (() => {
     const moved = besideKeeperTrail(tree.n, .6)
     if (moved !== tree.n && !busy(moved) && !underWater(moved)) tree.n.copy(moved)
   }
-  const yardTreesClear = coastD ? coastGarden.filter(o => o.id === 'harbour-drying-rack' || o.id.startsWith('quay-')) : []
-  const farmTrees = wild.filter(tree => !yardTreesClear.some(rack => tree.n.angleTo(rack.n)*R < rack.hw + .32) && !(coastD && tree.n.y < Math.sin(-.643) && tree.n.angleTo(Zc.harbour)<.502) && !(coastReach && tree.n.y<Math.sin(-.755) && tree.n.angleTo(Zc.harbour)<.34) && outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n))
+  const yardTreesClear = !OLD_WORLD ? coastGarden.filter(o => o.id === 'harbour-drying-rack' || o.id.startsWith('quay-')) : []
+  const farmTrees = wild.filter(tree => !yardTreesClear.some(rack => tree.n.angleTo(rack.n)*R < rack.hw + .32) && !(!OLD_WORLD && tree.n.y < Math.sin(-.643) && tree.n.angleTo(Zc.harbour)<.502) && outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n))
   for (const tree of farmTrees) {
     if (!villageBridgeBlend(tree.n) || distToCurve(tree.n, pathDir, 600) * R > .68) continue
     const bridge = BRIDGES[0]
@@ -505,7 +504,7 @@ const WILD = TREES_OLD ? null : (() => {
       byId.treePuffy.push(tree)
     }
   }
-  if(coastD) for(const tree of coastTrees){farmTrees.push(tree);byId[tree.id].push(tree)}
+  if(!OLD_WORLD) for(const tree of coastTrees){farmTrees.push(tree);byId[tree.id].push(tree)}
   return { wild: farmTrees, byId, forestSpots: woodland ? spots : [], fernAnchors: trees.wild.filter(tree => outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n) && !inMeadowHeart(tree.n)),
     // the meadow grass: room round the island groves' trunks (gathering spots stay tucked in the tall grass; KT: clearings looked too bare)
     meadowOpen: OLD_WORLD ? null : [...farmTrees.filter(t => inMeadowField(t.n, 0.06)).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K * R + 0.12, mown: 0.4 }))] }
@@ -534,7 +533,7 @@ export async function loadPeak(){
 }
 if (!OLD_WORLD) addBlockers('meadow', [{ n: MILL_BENCH.n, fwd: MILL_BENCH.fwd, ...MILL_BENCH_BOX, what: 'millBench', usable:true }, { n: KITE_STAKE, r: 0.07 / R, what: 'kiteStake' }, ...MILL_YARD_BLOCKERS]) // the mill bench (she sits on it: World.jsx seats) and the kite's stake
 addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: t.id === 'treeCamphor' ? .16*t.s/R : (0.03 + 0.02 * t.s) * K, what: t.id })))
-if(coastD) addBlockers('coast',[...coastGarden.map(({id,...b})=>({...b,what:id})),...skerries.map(({n,r})=>({n,r})),...coastPosts,...coastHouses,...coastStalls,{n:coastLight.n,r:.402/R}])
+if(!OLD_WORLD) addBlockers('coast',[...coastGarden.map(({id,...b})=>({...b,what:id})),...skerries.map(({n,r})=>({n,r})),...coastPosts,...coastHouses,...coastStalls,{n:coastLight.n,r:.402/R}])
 addBlockers('zone', ZONE_COLLIDERS.filter(c => (OLD_WORLD || !MILL_FIELD.includes(c.n)) && !(woodland && CAMPHORS.some(t=>t.n===c.n))).map(c => ({ ...c, usable: c.n === Zc.lake || c.n === Zc.harbour /* the dock and the quays stand over them */, what: c.n === Zc.lake ? 'lake' : c.n === Zc.harbour ? 'harbour' : c.n === Zc.cliff ? 'cliff' : c.n === Zc.giant ? 'giantTree' : c.n === millSite ? 'mill' : HARBOUR_HOUSES.includes(c.n) ? 'harbourHouse' : MILL_FIELD.includes(c.n) ? 'millField' : CAMPHORS.some(k => k.n === c.n) ? 'camphor' : 'ruinColumn' })))
 if (!OLD_WORLD) addBlockers('lakeFragment',fragmentBlocks)
 if (!OLD_WORLD) addBlockers('museum', museumBlocks.map(c => ({ ...c, what:'museum' })))
@@ -742,7 +741,7 @@ const _c0 = new THREE.Vector3(), _tw = new THREE.Vector3()
 const _wqYui=new THREE.Quaternion()
 const BREAK_SEAT = OLD_WORLD ? null : bench2Seat(0)
 function Walker({ w, i }) {
-  const coastal=coastD && harbourKeys.has(w.key)
+  const coastal=!OLD_WORLD && harbourKeys.has(w.key)
   const member = w.vendor || (roster && roster.get(w.key || w.cfg.name))
   const pilot = pilotNames && pilotNames[w.cfg.name]
   useEffect(()=>{w.loadMill?.()},[w])
@@ -1399,7 +1398,7 @@ function stepPlayer(dt) {
   for (const c of COLLIDERS) { if ((c.what==="harbour" && deckLevel(P.n)!==null) || c.r === undefined || (pass && c.n === Zc.cliff)) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
   if (!OLD_WORLD && (crossesHut(_prevN,P.n,PLAYER_RADIUS) || crossesMarketFence(_prevN,P.n))) { P.n.copy(_prevN); P.target=null }
   if (resolveFence(_prevN, P.n, HOME.gatePassable, PLAYER_RADIUS) && P.target) P.target = null
-  if(coastD && COLLIDERS.some(o=>o.kind==="coast" && o.hw!==undefined && blockerDepth(o,P.n,.03)>0)) P.n.copy(_prevN)
+  if(!OLD_WORLD && COLLIDERS.some(o=>o.kind==="coast" && o.hw!==undefined && blockerDepth(o,P.n,.03)>0)) P.n.copy(_prevN)
   if (!NOWATER && entersWater(_prevN,P.n)) { P.n.copy(_prevN); P.target=null; P.move=0; P.gs=0 }
   if (!KF && !OLD_WORLD && KEEPER_SUMMIT.dot(P.n) > .6) loadKeeperFloor() // fetch and bake on the way up, before it is needed
   if (nearKeeper(P.n)) { // the peak's rock faces: slide along them; only the carved steps climb to the shrine
@@ -1408,7 +1407,7 @@ function stepPlayer(dt) {
   }
   P.moveTrolley?.(P,_prevN)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()
-  if(coastD && (deckLevel(_prevN)!==null||deckLevel(P.n)!==null)) P.h+=height(_prevN)-height(P.n)
+  if(!OLD_WORLD && (deckLevel(_prevN)!==null||deckLevel(P.n)!==null)) P.h+=height(_prevN)-height(P.n)
   settleHeight(P, floorLift(P.n), dt)
   // step cycle from her real ground speed after collisions (gait.js): pushing into a wall or fence, she stops stepping;
   // a slow push gives shorter, fewer steps. On the bicycle the pedals keep following distance, as before.
@@ -1422,7 +1421,7 @@ const _pf = new THREE.Vector3()
 // r7: the body faces where she actually moves (velocity), not the control heading P.fwd: S walks her toward the camera
 // instead of moonwalking; turning in place (A/D, stick) still turns her. Smooth turn: ~10/s angular blend on the tangent plane.
 const _fv = new THREE.Vector3(), _fp = new THREE.Vector3(), _fq = new THREE.Vector3()
-if(coastD && q.has('footprints')) window.__harbourCheck=()=>{
+if(!OLD_WORLD && q.has('footprints')) window.__harbourCheck=()=>{
  const start=P.n.clone(),face=P.fwd.clone(),saved={h:P.h,vy:P.vy,gs:P.gs},checks=[]
  for(const path of [harbourPath,harbourPath.slice().reverse()]){
   const a=path[0], b=path.at(-1),route=[a,...routeVillager(a,b)]
@@ -1804,7 +1803,7 @@ function Planet() {
   return <group rotation={[0.35, 0, 0]}><group ref={el => planetRef.current = el}>
     <OutdoorPin />{peak.site && <peak.site.default/>}
     <Ground onDown={onDown} /><Suspense fallback={null}><PathLazy /><StreamLazy /></Suspense>{k >= 2 && <Vegetation />}
-    <OutdoorScenery>{k >= 2 && HOUSES.map((n, i) => i === 0 ? <HomeHouse key={i} n={n} /> : CATALOG_HOUSES[i] || (coastD && (i===7||i===8)) ? null : <House key={i} n={n} i={i} />)}
+    <OutdoorScenery>{k >= 2 && HOUSES.map((n, i) => i === 0 ? <HomeHouse key={i} n={n} /> : CATALOG_HOUSES[i] || (!OLD_WORLD && (i===7||i===8)) ? null : <House key={i} n={n} i={i} />)}
     {k >= 2 && !OLD_WORLD && <Suspense fallback={null}><SquareLazy DM={DM} /></Suspense>}
     {k >= 2 && OLD_WORLD && MILLS.map((n, i) => <Windmill key={i} n={n} i={i} />)}{k >= 2 && !OLD_WORLD && <Cull n={MEADOW_MILL} d={16}><Suspense fallback={null}><MeadowMillLazy /></Suspense></Cull>}
     {k >= 2 && LAMPS.map((n, i) => <Lamp key={i} n={n} i={i} />)}
@@ -1817,7 +1816,7 @@ function Planet() {
     {woodland && k>=3 && <Cull n={Zc.forest} d={17}><Suspense fallback={null}>
       <ForestFloor grove={WILD.byId.treeCamphor} spots={WILD.forestSpots}/>
     </Suspense></Cull>}{!OLD_WORLD && <DeferredShore />}
-    {!coastD && k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}
+    {OLD_WORLD && k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}
     {k >= 3 && OLD_WORLD && MILL_FIELD.map((n, i) => <Windmill key={'mf' + i} n={n} i={i + 2} />)}
     </OutdoorScenery>
     {k >= 3 && !OLD_WORLD && <Cull n={MEADOW_C} d={16}><Suspense fallback={null}><MeadowGrassLazy P={P} open={WILD?.meadowOpen || []} /><MeadowLifeLazy P={P} /></Suspense></Cull>}

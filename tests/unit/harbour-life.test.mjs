@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-globalThis.location={search:'?coast=D'}
 const {R,ZONES,zv}=await import('../../src/world.js')
 const {coastPosts,coastGarden,skerries,coastTrees,beacon,cottages,stalls}=await import('../../src/world/harbourPlan.js')
 const {addBlockers,depth,BLOCKERS}=await import('../../src/world/blockers.js')

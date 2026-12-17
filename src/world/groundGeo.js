@@ -1,5 +1,4 @@
 import {wearDistance} from './coastWalk.js'
-import {option as coastReview} from './coastReview.js'
 // The planet's ground mesh (look A, "clay diorama"): one welded icosphere so light rolls smoothly over the hills, painted
 // in her yard's warm greens; rock (the cliff faces) keeps flat facets. Pure: App.jsx passes the colour rules it owns.
 // Spec: docs/superpowers/specs/2026-11-25-ground-water-look-design.md
@@ -51,7 +50,7 @@ function refine([g, sd]) {
     let m = -1
     a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, j)
     const onFarm = !OLD_WORLD && a.dot(terraceCentre) > terraceLimit
-    const trail = coastReview === 'D' && wearDistance(a) < .56
+    const trail = wearDistance(a) < .56
     if ((trail || onFarm || Math.min(Math.abs(SD[i]), Math.abs(SD[j])) < 0.9) && a.distanceToSquared(b) > minEdgeSquared) { const c = a.add(b).normalize(), d = shoreDist(c); if (trail || onFarm || Math.abs(d) < 0.6) { m = P.length / 3; P.push(c.x, c.y, c.z); SD.push(d) } }
     mids.set(key, m); return m
   }
@@ -85,17 +84,17 @@ export function buildGround({ fine = false, paint, isRock, rockPaint } = {}) {
     n.fromBufferAttribute(p, i).normalize(); const vg = visualGround(n); paint(n, c, vg)
     const w = sd[i], cove = w < 0.7 && inCove(n), off = bankOffset(w, cove)
     // Blend the exposed inlet bank over multiple vertices to avoid a sawtooth soil line.
-    if (coastReview === 'D' && !cove && n.y > -.68 && n.y < -.45 && n.x > .68 && Math.abs(n.z) < .26 && Math.abs(w) < .17) {
+    if (!cove && n.y > -.68 && n.y < -.45 && n.x > .68 && Math.abs(n.z) < .26 && Math.abs(w) < .17) {
       c.lerp(SAND, .64 * ss(.125, -.012, w)).lerp(SOIL, .42 * ss(.065, -.02, w))
     } else if (bankIsSoil(w, cove)) { const t = ss(-0.03, 0.03, w), k = keeperRockiness(n); c.copy(SOIL_LO).lerp(SOIL, t); if (k > 0) c.lerp(_stone.copy(STONE_LO).lerp(STONE, t), k) }
     else if (!cove && w > 0.03 && w < 0.1) c.lerp(SUN, 0.25 * (1 - Math.abs(w - 0.06) / 0.04)) // the lip catches the light
     else if (cove && w < 0.25 && w > -0.3) c.lerp(SAND, ss(0.25, 0.05, w) * 0.9)
-    if(coastReview==='D' && n.y<-.69 && n.x>.47 && Math.abs(w)<.29){
+    if(n.y<-.69 && n.x>.47 && Math.abs(w)<.29){
       const lon=Math.atan2(n.x,n.z)
       const beach=Math.max(ss(.113,.043,Math.abs(lon-1.027)),ss(.078,.028,Math.abs(lon-2.156)))
       c.lerp(SAND,beach*ss(.28,.035,w)*.87)
     }
-    if (coastReview === 'D' && w > .04) {
+    if (w > .04) {
       const d = wearDistance(n)
       if (d < .26) {
         const grain = Math.sin(n.x*185+n.z*88)*Math.sin(n.y*196-n.z*94)

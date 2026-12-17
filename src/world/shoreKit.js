@@ -1,18 +1,17 @@
-import {draft as harbourDraft} from './harbourPlan.js'
-// The shore kit (look A): along every shoreline a rounded grass lip, puffy foam beads at the waterline and a thin ink
+// The shore kit (look A): along every shoreline a rounded grass lip and a thin ink
 // waterline; with the carved banks off (?shore=coarse), a soil ribbon from the lip down into the water instead.
 // Built from SHORE_RUNS; kept clear of bridge decks, piers, the lake dock and jump stones; no lip or soil in the coves.
 // chunkKit() merges everything into vertex-coloured sector chunks (one body + one outline each) so off-screen sectors
 // are culled. Pure (node-testable). Spec: docs/superpowers/specs/2026-11-25-ground-water-look-design.md
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { R, ZONES, zv, around, villageBridgeBlend, onBridgeDeck, JUMPS } from '../world.js'
+import { R, ZONES, zv, around, onBridgeDeck, JUMPS } from '../world.js'
 import { mulberry32 } from './scatter.js'
 import { PIERS, LAKE_DOCK_B } from './zoneLayout.js'
 import { SHORE_RUNS, inCove, visualGround, WATER_DROP } from './shore.js'
 import { bankOffset, grassColour } from './groundGeo.js'
 
-const COL = { lip: new THREE.Color('#9fd457'), soil: new THREE.Color('#c88650'), bead: new THREE.Color('#fffaf0'), ink: new THREE.Color('#5a3626') }
+const COL = { lip: new THREE.Color('#9fd457'), soil: new THREE.Color('#c88650'), ink: new THREE.Color('#5a3626') }
 
 // structures the kit keeps clear of: [a, b, radius] segments (a point is a zero-length segment)
 export const KEEP_CLEAR = (() => {
@@ -86,7 +85,7 @@ function addRiverShelves(points, lips, rng) {
 const TURF = new THREE.Color('#80974e'), EARTH = new THREE.Color('#ab8159')
 
 export function buildShoreKit({ fine = true } = {}) {
-  const lips = [], soils = [], inks = [], beads = []
+  const lips = [], soils = [], inks = []
   const LIP_W = fine ? 0.06 : 0.035
   const shelfRng = mulberry32(78511)
   for (const run of SHORE_RUNS) {
@@ -97,32 +96,19 @@ export function buildShoreKit({ fine = true } = {}) {
     }
     const water = (p) => p.level - WATER_DROP
     // lip (and soil, coarse) — not in coves, not on structures, not along the harbour quays
-    for (const s of stretches(run, p => !rockyBank(p) && !inCove(p.n) && !p.harbour && clear(step(p, LIP_W)))) {
+    for (const s of stretches(run, p => !rockyBank(p) && !inCove(p.n, LIP_W + .031) && !p.harbour && clear(step(p, LIP_W)))) {
       const g = halfTube(s.map(p => { const n = step(p, LIP_W); return n.multiplyScalar(surf(n, LIP_W) - 0.018) }), 0.03) // sunk: reads as the ground's rounded edge
       lips.push(tint(g, (n, c) => grassColour(n, c).lerp(COL.lip, 0.3)))
       if (!fine) soils.push(band(s.map(p => { const n = step(p, 0.03); return n.multiplyScalar(surf(n, 0.03)) }), s.map(p => { const n = step(p, -0.01); return n.multiplyScalar(R + water(p) - 0.03) })))
     }
     // ink waterline — everywhere the water meets land, the rocky reach under Keeper's Peak included
     for (const s of stretches(run, p => clear(p.n))) inks.push(band(s.map(p => step(p, 0.012).multiplyScalar(R + water(p) + 0.004)), s.map(p => step(p, -0.006).multiplyScalar(R + water(p) + 0.004)), run.kind === 'river'))
-    if (harbourDraft || run.kind === 'river' || run.kind === 'pool' || run.kind === 'lake') continue
-    // foam beads: one every ~0.09 along the waterline, seeded sizes, flattened
-    let acc = 0, k = 0
-    for (let i = 0; i < run.pts.length; i++) {
-      const p = run.pts[i]; if (i) acc += p.n.angleTo(run.pts[i - 1].n) * R
-      if (acc < 0.09) continue; acc = 0
-      const n = step(p, -0.02); if (!clear(n)) continue
-      const r = 0.036 + 0.02 * (0.5 + 0.5 * Math.sin(k++ * 2.39 + i)), g = BEAD.clone()
-      if (villageBridgeBlend(n) > .1 && Math.sin(i * .8) < villageBridgeBlend(n) * .91) { g.dispose(); continue }
-      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n)
-      g.applyMatrix4(new THREE.Matrix4().compose(n.clone().multiplyScalar(R + water(p) + r * 0.15), q, new THREE.Vector3(r, r * 0.6, r))); beads.push(g)
-    }
   }
   const merge = (a, c) => a.length ? paint(mergeGeometries(a), COL[c]) : null
-  return { lip: lips.length ? mergeGeometries(lips) : null, soil: fine ? null : merge(soils, 'soil'), beads: merge(beads, 'bead'), ink: merge(inks, 'ink') }
+  return { lip: lips.length ? mergeGeometries(lips) : null, soil: fine ? null : merge(soils, 'soil'), ink: merge(inks, 'ink') }
 }
-const BEAD = (() => { const g = new THREE.SphereGeometry(1, 6, 4); g.deleteAttribute('uv'); return g })()
 
-// merge the parts into sector chunks: body = every part (vertex colours), hull = lip + beads + soil (ink outline);
+// merge the parts into sector chunks: body = every part (vertex colours), hull = lip + soil (ink outline);
 // n = the chunk's middle (unit direction), for distance culling
 export function chunkKit(kit, cell = 4.5) {
   const buckets = new Map(), put = (g, hull) => {

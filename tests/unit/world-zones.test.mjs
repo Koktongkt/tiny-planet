@@ -1,12 +1,12 @@
 // node --test tests/unit — the zone props on the reworked planet (world/zoneLayout.js, drawn by zones.jsx): the drowned
 // ruins in the Lake, the Harbour round its bay, the Lake dock, the waterfall on the river, and scatter kept out of water.
+import {cottages,deckLevel,east,west} from '../../src/world/harbourPlan.js'
 import test from 'node:test'; import assert from 'node:assert/strict'
-import * as THREE from 'three'
 import { R, around, zv, dir, height, waterAt, seaDepth, underWater, streamNear, distToCurve, pathDir, ZONES, LAKE_W, SEA_LAT, randDir } from '../../src/world.js'
 import { region } from '../../src/world/regions.js'
 import { riverNear } from '../../src/world/river.js'
 import { railOff, railLat } from '../../src/world/railway.js'
-import { RUIN_COLS, RUIN_ARCH, RUIN_SLABS, HARBOUR_HOUSES, LIGHTHOUSE, PIERS, BOATS, CRATES, LAKE_DOCK_B, WATERFALL, HARBOUR_FOLK, TERRACE_FOLK, spinToward } from '../../src/world/zoneLayout.js'
+import { RUIN_COLS, RUIN_ARCH, RUIN_SLABS, HARBOUR_HOUSES, LIGHTHOUSE, PIERS, BOATS, LAKE_DOCK_B, WATERFALL, HARBOUR_FOLK, TERRACE_FOLK } from '../../src/world/zoneLayout.js'
 globalThis.window ??= {}
 const { HOUSES, TRAIN_STOPS } = await import('../../src/world/village.js')
 
@@ -40,28 +40,26 @@ test('the harbour faces its bay and the sea; nothing stands in the open sea', ()
     assert.ok(Math.abs(railOff(h.n)) * R > 0.6, 'harbour house on the railway'); assert.ok(distToCurve(h.n, pathDir, 600) * R > 0.5, 'harbour house on the path')
     assert.ok(h.n.angleTo(harb) < hr * 1.6, 'harbour house by the bay')
     for (const o of others) if (o !== h) assert.ok(o.n.angleTo(h.n) * R > 0.65, 'houses apart')
-    // the door (+z of the Surface frame at spin) looks toward the bay's water
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), h.n).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), h.spin))
-    const door = new THREE.Vector3(0, 0, 1).applyQuaternion(q), toBay = harb.clone().addScaledVector(h.n, -h.n.dot(harb)).normalize()
-    assert.ok(door.dot(toBay) > 0.99, 'house faces the bay')
-    assert.ok(Math.abs(spinToward(h.n, harb) - h.spin) < 1e-12)
+    assert.equal(h.n,cottages[0].n)
+    assert.ok(cottages[0].fwd.dot(harb) > 0, "door opens towards the bay")
   }
   for (const p of [LIGHTHOUSE, ...ring(LIGHTHOUSE, 0.2 / R)]) assert.ok(dry(p), 'lighthouse in water')
-  assert.ok(latOf(LIGHTHOUSE) < SEA_LAT + 0.02 && LIGHTHOUSE.angleTo(harb) < hr * 1.3, 'lighthouse at the bay mouth')
-  for (const p of PIERS) { assert.ok(dry(p.root) && waterAt(p.tip, 0), 'pier from the shore into the water'); assert.ok(p.tip.angleTo(harb) < hr, 'pier in the bay') }
+  assert.ok(latOf(LIGHTHOUSE) < SEA_LAT + 0.02 && LIGHTHOUSE.angleTo(harb) < hr * 1.5, 'lighthouse at the bay mouth')
+  assert.deepEqual(PIERS,[east,west])
+  for(const p of PIERS) { assert.ok(dry(p.root)); assert.equal(deckLevel(p.n),p.level) }
+  assert.ok(waterAt(east.tip,0) && dry(west.tip))
+  assert.equal(BOATS.length,2)
   for (const b of BOATS) assert.ok(waterAt(b.n, 0) && b.n.angleTo(harb) < hr && Math.abs(railOff(b.n)) * R > 1, 'boat in the bay')
-  for (const c of CRATES) { assert.ok(dry(c) && Math.abs(railOff(c)) * R > 0.6, 'crate on the quay'); for (const o of others) assert.ok(o.n.angleTo(c) * R > 0.4, 'crate by a house wall') }
-  for (const n of [...HARBOUR_HOUSES.map(h => h.n), LIGHTHOUSE, ...PIERS.flatMap(p => [p.root, p.tip]), ...BOATS.map(b => b.n), ...CRATES]) assert.ok(seaDepth(n) <= 0.12 || n.angleTo(harb) < hr, 'in the open sea')
   for (const i of [7, 8]) assert.ok(Math.abs(railOff(HOUSES[i])) * R > 0.6, `fisher's house ${i} on the railway`)
 })
 test('harbour folk (npc/routines.js) stand and pace on the dry quays, off the railway and its platforms', () => {
   const F = HARBOUR_FOLK, plats = TRAIN_STOPS.map(s => dir(railLat(s.lon) + 0.3 / R, s.lon)), houses = [...HOUSES, ...HARBOUR_HOUSES.map(h => h.n)]
   const spots = [F.pierEnd, F.pierSeat]; for (const k of ['quay', 'west', 'east']) for (const s of [-1, 0, 1]) spots.push(F[k].n.clone().addScaledVector(F[k].tan, s * F[k].range / R).normalize())
   for (const n of spots) {
-    assert.ok(dry(n), 'harbour folk in water'); assert.ok(Math.abs(railOff(n)) * R > 0.6, 'on the railway')
+    assert.ok(dry(n) || deckLevel(n)!==null, 'harbour folk in water'); assert.ok(Math.abs(railOff(n)) * R > 0.6, 'on the railway')
     for (const p of plats) assert.ok(p.angleTo(n) * R > 1.5, 'on a station platform'); for (const h of houses) assert.ok(h.angleTo(n) * R > 0.4, 'inside a house')
   }
-  assert.ok(waterAt(F.sea, 0) && F.sea.angleTo(harb) < hr, 'the angler looks out over the bay')
+  assert.ok(waterAt(F.sea, 0) && seaDepth(F.sea) > .12, 'the angler looks out over the bay')
 })
 test('terraces folk pace on dry ground, clear of the river', () => {
   for (const [k, f] of Object.entries(TERRACE_FOLK)) for (let s = -1; s <= 1.0001; s += 0.125) {

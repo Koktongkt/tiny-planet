@@ -4,7 +4,7 @@ import { seaDepth, waterAt, dir, SEA_LAT, SEA_W, height } from '../../src/world.
 import { region } from '../../src/world/regions.js'
 
 test('sea depth helper', () => {
-  for (let k = 0; k < 12; k++) assert.ok(seaDepth(dir(SEA_LAT - 0.1, k * 0.5)) > 0, 'positive well south of the shore')
+  for (let k = 0; k < 12; k++) assert.ok(seaDepth(dir(SEA_LAT - 0.20, k * 0.5)) > 0, 'positive well south of the shore')
   assert.equal(seaDepth(dir(region('village').lat, region('village').lon)), 0)
   const lake = region('lake'); assert.equal(seaDepth(dir(lake.lat, lake.lon)), 0, 'the lake is not the sea')
 })

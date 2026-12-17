@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {compose} from '../props/kit.js'
 const red='#cf4836', ink='#344c58',sea='#278688',gold='#e4a143',cream='#fff3d9',rock='#aba49b'
-export function beaconDraft(){return compose(k=>{
+export function lighthouse(){return compose(k=>{
  const disk=(r,y,h,c,o)=>k.pill([r,h],[0,y,0],c,o)
  const repeat=(count,fn)=>{for(let i=0;i<count;i++)k.within(new T.Matrix4().makeRotationY(i*2*Math.PI/count),()=>fn(i))}
  disk(.385,-.036,.226,rock)

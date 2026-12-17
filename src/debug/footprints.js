@@ -6,7 +6,6 @@ import {sisterRounds} from '../npc/forestDays.js'
 //   __footprints()      the raw traces, per villager
 import {anglerRoute,onLakePier,harbourKeys,harbourRoute,harbourStop} from '../npc/harbourLife.js'
 import {periodAt} from '../talk/state.js'
-import {draft} from '../world/harbourPlan.js'
 import {crossesMarketFence} from '../world/square.js'
 import {entersWater} from '../world/playerWater.js'
 import {navRoute} from '../world/blockers.js'
@@ -38,7 +37,7 @@ export function installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, r
   for (const w of NEW_WALKERS) {
     const key = w.key || w.cfg.name, rounds = []
     if (w.forestRound) rounds.push(["forest",w.forestRound])
-    if(draft && harbourKeys.has(key)){
+    if(!OLD_WORLD && harbourKeys.has(key)){
       // Check each distinct journey once against the actual registered world.
       const seen=new Set()
       for(let day=0;day<6;day++){

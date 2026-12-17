@@ -314,4 +314,4 @@ KT selected B with closer-fitting sleeve and trouser cuffs as the default player
 
 ### Harbour sellers approved 17 December 2026
 
-Keep the [approved seller models](../../src/characters/villagers/HarbourSellers.jsx) in the [harbour review](../harbour-review.md). Mio runs the seafood counter with an auburn side bun, yellow hair clip and teal apron. Nagi runs the tackle shop with a rust-orange cap, teal shirt and dark overalls. They use the Sachi and Tetsuo movement profiles respectively. Keep their independent faces, outfits, dialogue keys and schedules when integrating the harbour into the main world.
+Keep the [approved seller models](../../src/characters/villagers/HarbourSellers.jsx) in the [harbour](../harbour.md). Mio runs the seafood counter with an auburn side bun, yellow hair clip and teal apron. Nagi runs the tackle shop with a rust-orange cap, teal shirt and dark overalls. They use the Sachi and Tetsuo movement profiles respectively. Keep their independent faces, outfits, dialogue keys and schedules.

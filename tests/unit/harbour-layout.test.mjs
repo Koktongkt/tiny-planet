@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-globalThis.location={search:'?coast=D'}
 const {height,R,dir,SEA_W}=await import('../../src/world.js')
 const {east,west,harbourPath,keeperPath,coastPosts,coastGarden,skerries,coastTrees,beacon,cottages,stalls,boats,overlook,harbourLift}=await import('../../src/world/harbourPlan.js')
 const {addBlockers,depth,BLOCKERS}=await import('../../src/world/blockers.js')
@@ -63,9 +62,9 @@ test('market bench is on dry land and reachable from the side of the fish counte
   leaveMarketSeat(p)
   assert.ok(p.n.equals(entry))
 })
-test('the review keeps both lawns open and omits static sea beads',async()=>{
+test('the harbour keeps both lawns open and omits static sea beads',async()=>{
   const {buildShoreKit}=await import('../../src/world/shoreKit.js')
-  assert.equal(buildShoreKit().beads,null)
+  assert.equal('beads' in buildShoreKit(),false)
   assert.equal(coastGarden.filter(o=>o.id==='market-bench').length,2)
   assert.ok(coastGarden.every(o=>!['rocks','fence','market-lantern-string','stepStone'].includes(o.id)))
   assert.ok(skerries.every(o=>height(o.n)<SEA_W))

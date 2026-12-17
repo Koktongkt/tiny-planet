@@ -2,7 +2,6 @@ import './_dom-stub.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Box3} from 'three'
-globalThis.location={search:'?coast=D'}
 const {R,height,SEA_W}=await import('../../src/world.js')
 const {fishingBoat}=await import('../../src/world/fishingFleet.js')
 const {compose,makeProp}=await import('../../src/props/kit.js')

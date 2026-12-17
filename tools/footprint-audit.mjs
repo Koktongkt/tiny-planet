@@ -20,7 +20,6 @@ const browser = await chromium.launch({ executablePath: exe, args: ['--use-gl=an
 const page = await browser.newPage({ viewport: { width: 480, height: 320 } })
 page.on('pageerror', e => console.log('page error:', e.message))
 const shot = new URL('?enter&nosave&t=day&footprints&npcSpeed=40&fastboot', BASE)
-if (process.argv.includes('--harbour')) shot.searchParams.set('coast','D')
 if (process.argv.includes('--villager-pilot')) shot.searchParams.set('villagerPilot','1')
 const batch = process.argv.includes('--villager-batch')
 const stage = Number(arg('--batch-number',3))

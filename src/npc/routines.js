@@ -1,7 +1,6 @@
 import {installForestDays} from './forestDays.js'
 import {merchants} from './harbourLife.js'
-import {draft as harbourPreview,east as marketDock,west as keeperDock,stalls as harbourStalls} from '../world/harbourPlan.js'
-import {reach as reviewCoast} from '../world/coastReview.js'
+import {east as marketDock,west as keeperDock,stalls as harbourStalls} from '../world/harbourPlan.js'
 import {fieldPlan} from '../world/lakeField.js'
 import {yuiPlan} from './yuiFamily.js'
 import {teaVisitDays} from './teaHost.js'
@@ -202,9 +201,8 @@ export function buildNewWalkers({ chibiCook = false, pilotDock = false } = {}) {
   if(HF){
     const [gonta,oharu]=W.slice(-2)
     // Two dry standing places by the pier, clear of the house and the harbour collider.
-    const shoreward=sea.clone().projectOnPlane(pierEnd).normalize().negate()
-    const quay=harbourPreview ? marketDock.at(.71,.30) : reviewCoast ? dir(-.765,1.902) : pierEnd.clone().addScaledVector(shoreward.clone().applyAxisAngle(pierEnd,4.73),.84/R).normalize()
-    const dockGuest=harbourPreview ? marketDock.at(.71,.04) : reviewCoast ? dir(-.787,1.895) : quay.clone().addScaledVector(shoreward.applyAxisAngle(pierEnd,3.78),.245/R).normalize()
+    const quay=marketDock.at(.71,.30)
+    const dockGuest=marketDock.at(.71,.04)
     const stall=SLOTS.oharu, counter=slotPoint(stall,-.08,.44), delivery=slotPoint(stall,.165,.44)
     const work=A(counter,stall.n,'sell',{stage:'fishCounter'})
     const close=A(counter,stall.n,'sell',{stage:'fishCounter',dur:12})
@@ -218,7 +216,7 @@ export function buildNewWalkers({ chibiCook = false, pilotDock = false } = {}) {
     gonta.eveningDelivery=[meet(delivery,counter),gonta.plan.evening[0]]
     oharu.quietEvening=[close,home]
   }
-  if(harbourPreview){
+  if(!OLD_WORLD){
     // Stagger browsing and shore stops. The two approach the stalls from the open deck.
     const fish=A(marketDock.at(-.55,.16),harbourStalls[0].n,'look',{dur:18})
     const catchTray=A(marketDock.at(.54,.17),harbourStalls[1].n,'look',{dur:14})
@@ -308,7 +306,7 @@ export function buildNewWalkers({ chibiCook = false, pilotDock = false } = {}) {
     W.push(family[0])
   }
   installForestDays(W)
-  if(harbourPreview)for(const {key,work,door,rig,height} of merchants){
+  if(!OLD_WORLD)for(const {key,work,door,rig,height} of merchants){
     W.push({key,cfg:{name:key,zone:'harbour'},mode:'anchor',vendor:[key,rig,height,''],
       plan:{morning:work,day:work,evening:work,night:door}})
   }
