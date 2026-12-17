@@ -24,7 +24,7 @@ import { RAMP, PAL, makeProp, CATALOG, compose } from '../props/kit.js'
 import { dutchHub } from '../props/items/windmill.js'
 import { wind } from './wind.js'
 import { mulberry32 } from './scatter.js'
-import { MILL_WALK, MILL_EQUIPMENT, lookoutGrassScale, MILL_HOME,MILL_WELL,MILL_TABLE, meadowAt, WIND_DIR, WIND_SIDE, FIELD_R, GRASS_H, ROAD_VERGE, MILL, millFrame, nearTrail, MILL_BENCH, HOLLOWS, HOLLOW_R, KITE_STAKE } from './meadowLayout.js'
+import { cottageGrass, MILL_WALK, MILL_EQUIPMENT, lookoutGrassScale, MILL_HOME,MILL_WELL,MILL_TABLE, meadowAt, WIND_DIR, WIND_SIDE, FIELD_R, GRASS_H, ROAD_VERGE, MILL, millFrame, nearTrail, MILL_BENCH, HOLLOWS, HOLLOW_R, KITE_STAKE } from './meadowLayout.js'
 
 const HOME_S = 1.25 // prop room units -> world units (her true size)
 // [root, middle, tips]: KT's pick, sage and gold
@@ -39,7 +39,7 @@ function field(open = []) {
   open = [...open,
     ...MILL_EQUIPMENT.map(({n,r,hw,hd}) => ({n, r:(r ? r*R : Math.hypot(hw,hd))-.05, mown:.23})),
     ...MILL_WALK.map(n=>({n,r:.17,mown:.26})),
-    {n:MILL_TABLE.n,r:.43,mown:.32},{n:MILL_HOME.n,r:.84,mown:.34},{n:MILL_WELL.n,r:.44,mown:.27},
+    {n:MILL_TABLE.n,r:.43,mown:.32},{n:MILL_WELL.n,r:.44,mown:.27},
     {n:MILL_HOME.n.clone().addScaledVector(MILL_HOME.fwd,.93/R).normalize(),r:.39,mown:.34},
     { n: MILL_BENCH.n, r: 0.3, mown: 0.35 }, ...HOLLOWS.map(n => ({ n, r: HOLLOW_R - 0.1, mown: 0.22 })), { n: KITE_STAKE, r: 0.12, mown: 0.35 }]
   const rng = mulberry32(20261211), items = []
@@ -52,7 +52,7 @@ function field(open = []) {
     if (distToCurve(n, pathDir, 400) < ROAD_VERGE / R) continue // the road keeps short verges
     if (nearTrail(n, 0.15)) continue
     if (MILL.angleTo(n) < 0.7 / R) continue
-    let cut = 1
+    let cut = cottageGrass(n)
     for (const o of open) { const e = n.angleTo(o.n) * R - o.r; if (e > o.mown + 0.1) continue; if (e < 0.1) { cut = 0; break } cut = Math.min(cut, 0.28 + 0.72 * THREE.MathUtils.smoothstep(e, 0.1, o.mown + 0.1)) }
     if (!cut) continue
     const x=R*d*Math.sin(b), y=R*d*Math.cos(b)

@@ -122,7 +122,7 @@ export function millPose(child, S) {
       bend(0.035 + 0.08 * press + 0.045 * inspect)
       tilt(0.085 + 0.03 * press, -0.09 * inspect, 0.14 * inspect)
       hand('L', -0.018, 0.253, 0.112)
-      hand('R', 0.06 + 0.025 * inspect, 0.343 - 0.059 * press - 0.011 * inspect, 0.125)
+      hand('R', 0.06 + 0.025 * inspect, 0.343 - 0.038 * press - 0.011 * inspect, 0.125)
     } else if (a === 'nose') {
       const laugh = hold(t, child ? 4.36 : 4.88, child ? 4.95 : 5.46, 5.75, 6.65),
         chuckle = laugh * sin((t - (child ? 0 : 0.32)) * 8)

@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import { R, ZONES, zv, around, height, pathDir, distToCurve } from '../../src/world.js'
-import {MILL, MILL_R, MILL_TABLE, MILL_YARD_BLOCKERS, MILL_EQUIPMENT, MILL_BENCH, MILL_BENCH_BOX, MILL_WALK, MEADOW_C, yardWear} from '../../src/world/meadowLayout.js'
+import {MILL_HOME, cottageGrass, MILL, MILL_R, MILL_TABLE, MILL_YARD_BLOCKERS, MILL_EQUIPMENT, MILL_BENCH, MILL_BENCH_BOX, MILL_WALK, MEADOW_C, yardWear} from '../../src/world/meadowLayout.js'
 import {BLOCKERS,addBlockers,depth,legBlocked,navRoute,clearPaceLine,reach} from '../../src/world/blockers.js'
 import {rounds} from '../../src/npc/millFamily.js'
 import {axleVolume,sailCloth} from '../../src/world/millCanvas.js'
@@ -71,4 +71,21 @@ test('the only flour rack is sheltered by the cottage and clear of the porch',()
   const z=n.dot(home.fwd)*radius
   assert.ok(x-hw>.56 && x+hw<1.39)
   assert.ok(z-hd>-.16 && z+hd<.53)
+})
+
+test('the cottage has a narrow grass verge at the sides and rear',()=>{
+  const {n,fwd}=MILL_HOME
+  const right=n.clone().cross(fwd)
+  const cut=(x,z)=>cottageGrass(n.clone().multiplyScalar(R+height(n)).addScaledVector(right,x).addScaledVector(fwd,z).normalize())
+  assert.equal(cut(.58,0),0)
+  assert.equal(cut(0,-.45),0)
+  for(const h of [cut(.68,0),cut(-.68,0),cut(0,-.56)])assert.ok(h>.42 && h<1)
+  assert.equal(cut(0,-.72),1)
+})
+
+test('the delivery cart parks beside the packing bench without overlapping its working edge',()=>{
+  const cart=MILL_EQUIPMENT.find(b=>b.what==='grainCart')
+  const offset=cart.n.dot(MILL_TABLE.n.clone().cross(MILL_TABLE.fwd))*R
+  assert.ok(offset>MILL_TABLE.hw+Math.hypot(cart.hw,cart.hd) && offset<.9)
+  for (const actor of rounds.day[0].slice(1)) assert.ok(actor.n.angleTo(cart.n)*R>.45)
 })

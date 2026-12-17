@@ -49,40 +49,69 @@ function sack(x=0,y=0,z=0,k=1){
   for(const [g] of parts)g.scale(k,k,k).translate(x,y,z)
   return parts
 }
-function deliveryCart() {
-  const cart = [box(0, 0.127, 0.37, 0.28, 0.034, 0.29, wood)]
-  for (const i of [-1, 1]) {
-    cart.push(
-      box(0.09 * i, 0.207, 0.193, 0.02, 0.02, 0.26, dark),
-      box(0.135 * i, 0.17, 0.37, 0.018, 0.09, 0.29, wood),
-      ...sack(i * 0.065, 0.139, 0.37, 0.94),
-      [new CylinderGeometry(0.088, 0.088, 0.03, 14).rotateZ(Math.PI / 2).translate(0.16 * i, 0.088, 0.37), dark],
-    )
+// Keep the handle ends at the existing two-hand grip. Both parked and
+// delivery carts use the same body, load and iron-bound wheels.
+function deliveryCart(wheels) {
+  const cart = [box(0,.127,.37,.28,.034,.29,dark)]
+  for(let j=0;j<5;j++)cart.push(box(0,.14,.257+j*.056,.264,.01,.054,j%2?wood:'#bc824b'))
+  for(const s of [-1,1]){
+    cart.push(box(.098*s,.216,.193,.02,.02,.26,dark),
+      box(.098*s,.216,.101,.024,.024,.076,'#d39a5c'),
+      ...sack(s*.065,.145,.37,.93),
+      box(0,.162,.37+s*.135,.263,.039,.016,wood))
+    for(const z of [.25,.49]){
+      cart.push(box(.133*s,.177,z,.022,.117,.021,dark),
+        [new CylinderGeometry(.007,.007,.009,8).rotateZ(Math.PI/2).translate(.145*s,.207,z),gold,false])
+    }
+    for(const y of [.163,.208])cart.push(box(.129*s,y,.37,.016,.036,.282,wood))
+    wheels.push([new TorusGeometry(.078,.01,6,20).rotateY(Math.PI/2).translate(.162*s,0,0),'#504138'],
+      [new TorusGeometry(.069,.009,5,20).rotateY(Math.PI/2).translate(.162*s,0,0),'#c6884d'],
+      [new CylinderGeometry(.025,.025,.039,12).rotateZ(Math.PI/2).translate(.16*s,0,0),dark],
+      [new CylinderGeometry(.012,.012,.01,10).rotateZ(Math.PI/2).translate(.181*s,0,0),gold,false])
+    for(let j=0;j<4;j++)wheels.push([new BoxGeometry(.012,.135,.011).rotateX(j*Math.PI/4).translate(.162*s,0,0),'#bd8046',false])
   }
   return cart
 }
 
+// Keep the top at .19 and leave the back edge clear for the scoop and stamp.
+// Dress the customer-facing side and use the space under the counter.
+function packingBench(){
+  const parts=[box(0,.163,0,.59,.027,.27,dark)]
+  for(let i=0;i<4;i++)parts.push(box(0,.182,(i-1.5)*.07,.61,.016,.068,i%2?'#b67643':'#c68951'))
+  for(const x of [-.245,.245]){
+    for(const z of [-.092,.092])parts.push(box(x,.078,z,.053,.156,.053,dark),box(x,.021,z,.058,.032,.058,'#583c2e'))
+    parts.push(box(x,.05,0,.046,.028,.237,wood))
+  }
+  parts.push(box(0,.034,0,.491,.018,.192,wood))
+  for(const x of [-.115,.115]){
+    parts.push(box(x,.128,.09,.224,.048,.063,dark),box(x,.129,.126,.211,.039,.014,'#bd7944'),
+      [new CylinderGeometry(.011,.011,.014,9).rotateX(Math.PI/2).translate(x,.13,.14),gold])
+  }
+  for(let i=0;i<3;i++)parts.push(box(-.117,.051+.016*i,.014,.144,.014,.146,i%2?'#b87253':linen))
+  for(const x of [.046,.147]){
+    parts.push(drum(x,.064,.033,.044,.041,wood),hoop(x,.08,.033,.043,.004,dark))
+  }
+  // Stamping pad, delivery ledger with red binding, ink pot and brass pen.
+  parts.push(box(-.123,.196,-.102,.135,.012,.092,linen),
+    box(-.134,.195,.059,.155,.009,.109,'#853e29'),box(-.134,.204,.059,.147,.011,.1,'#fff0ca'),
+    box(-.134,.211,.059,.004,.002,.102,'#b37548'),
+    drum(-.251,.205,.029,.019,.031,'#394b52'),hoop(-.251,.222,.029,.014,.004,gold),
+    [new CylinderGeometry(.003,.003,.081,6).rotateZ(.34).translate(-.262,.254,.029),gold,false])
+  for(let i=0;i<4;i++) for(const x of [-.169,-.098])parts.push(box(x,.211,.033+.017*i,.046-.006*(i%2),.002,.003,'#936645'))
+  // A bound flour measure, twine spool and a sheaf kept at the end.
+  parts.push(drum(.142,.219,-.005,.069,.054,dark,.052),hoop(.142,.243,-.005,.068,.005,'#d6a569'),
+    oval(.142,.246,-.005,.063,.016,.063,flour),...sack(.25,.19,.006,.718),
+    drum(-.009,.211,.087,.027,.043,linen),drum(-.009,.234,.087,.031,.005,wood),
+    drum(-.009,.24,.087,.009,.01,dark),drum(.342,.081,.03,.043,.157,wood),
+    ...wheat(.342,.126,.03,.84))
+  for(const y of [.029,.142])parts.push(hoop(.342,y,.03,.043,.005,dark))
+  // A full sack sits under the counter lip, inside the collision footprint.
+  parts.push(...sack(-.324,.002,.073,.813))
+  return parts
+}
+
 export function MillTable() {
-  const table = useMemo(() => {
-    const parts = [
-      box(0, 0.171, 0, 0.6, 0.038, 0.28, wood),
-      drum(0.105, 0.219, 0.03, 0.079, 0.054, dark, 0.053),
-      oval(0.105, 0.246, 0.03, 0.073, 0.016, 0.073, flour),
-      ...sack(0.219, 0.19, 0.012, 0.78),
-      box(-0.123, 0.199, -0.094, 0.135, 0.018, 0.09, linen),
-      ...sack(-0.275, 0.003, 0.145, 1.13),
-    ]
-    for (const x of [-0.245, 0.245]) for (const z of [-0.092, 0.092]) parts.push(box(x, 0.078, z, 0.053, 0.156, 0.053, dark))
-    for (let i = -3; i <= 3; i++) {
-      const x = 0.342 + i * 0.008
-      parts.push(
-        drum(x, 0.122, 0.042, 0.004, 0.235, gold),
-        oval(x, 0.24 + 0.019 * Math.sin(i), 0.042, 0.009, 0.037, 0.009, gold),
-      )
-    }
-    parts.push(drum(0.342, 0.09, 0.042, 0.046, 0.154, wood))
-    return batch(parts)
-  }, [])
+  const table = useMemo(() => batch(packingBench()), [])
   return <primitive object={table} />
 }
 
@@ -129,7 +158,9 @@ function equipment(child, held) {
       )
     } else {
       add('sack', sack(0, 0, 0, 1.13))
-      add('cart', deliveryCart())
+      const wheels=[]
+      const cart=add('cart', deliveryCart(wheels))
+      add('axle',wheels,cart).position.set(0,.088,.37)
     }
   }
   return root
@@ -150,6 +181,10 @@ export function Tools({ held, child, st }) {
         (lift && (key === 'sack' || (key === 'small' && (child ? t >= 4 : t < 4)))) ||
         (key === 'butterfly' && a === 'chase')
       if (!o.visible) continue
+      if (key === 'cart') {
+        // Travel is accumulated after navigation so the wheels stop at the baker.
+        o.children.at(-1).rotation.x = (st.travel || 0) / .088
+      }
       if (key === 'pin') {
         const sails = o.children.at(-1)
         if (a === 'wind') sails.rotation.z = -pinwheelAngle(t)
@@ -230,14 +265,14 @@ function flourRack(){
   return parts
 }
 function grainCart(){
-  const parts=deliveryCart()
-  for(const [g] of parts)g.rotateY(Math.PI).translate(0,0,.289)
-  parts.push(...wheat(.004,.148,-.024),box(0,.17,.052,.26,.052,.014,wood))
-  for (const x of [-.09,.09]) parts.push(box(x,.208,.185,.026,.026,.088,'#be864d'))
-  for(const s of [-1,1]){
-    parts.push([new CylinderGeometry(.033,.033,.012,12).rotateZ(Math.PI/2).translate(s*.174,.088,-.081),gold],
-      box(.09*s,.095,.061,.019,.194,.019,dark))
-  }
+  const wheels=[]
+  const parts=deliveryCart(wheels)
+  for(const [g] of wheels)g.translate(0,.088,.37)
+  parts.push(...wheels)
+  // Turn the parked sacks out towards the path. Leave the handles facing
+  // the workbench and support the cart on its two parking feet.
+  for(const [g] of parts)g.translate(0,0,-.289)
+  for(const x of [-.098,.098])parts.push(box(x,.104,-.06,.018,.208,.018,dark))
   return parts
 }
 function grainBarrel(){
