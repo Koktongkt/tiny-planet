@@ -24,7 +24,9 @@ import { RAMP, PAL, makeProp, CATALOG, compose } from '../props/kit.js'
 import { dutchHub } from '../props/items/windmill.js'
 import { wind } from './wind.js'
 import { mulberry32 } from './scatter.js'
-import { cottageGrass, MILL_WALK, MILL_EQUIPMENT, lookoutGrassScale, MILL_HOME,MILL_WELL,MILL_TABLE, meadowAt, WIND_DIR, WIND_SIDE, FIELD_R, GRASS_H, ROAD_VERGE, MILL, millFrame, nearTrail, MILL_BENCH, HOLLOWS, HOLLOW_R, KITE_STAKE } from './meadowLayout.js'
+import {homestead,washing} from './millHomestead.js'
+import { countryside } from './countryside.js'
+import { COUNTRYSIDE, HOMESTEAD, LAUNDRY, cottageGrass, MILL_WALK, MILL_EQUIPMENT, lookoutGrassScale, MILL_HOME,MILL_WELL,MILL_TABLE, meadowAt, WIND_DIR, WIND_SIDE, FIELD_R, GRASS_H, ROAD_VERGE, MILL, millFrame, pathGrass, MILL_BENCH, HOLLOWS, HOLLOW_R, KITE_STAKE } from './meadowLayout.js'
 
 const HOME_S = 1.25 // prop room units -> world units (her true size)
 // [root, middle, tips]: KT's pick, sage and gold
@@ -37,11 +39,13 @@ const ASPECT = 2.2 // a card is ASPECT times as wide as it is tall
 function field(open = []) {
   // the mill bench's patch, the hollows she lies in, the kite's stake
   open = [...open,
+    ...COUNTRYSIDE.map(({n,hw})=>({n,r:hw ? .12:-.05,mown:.19})),
+    ...HOMESTEAD.filter(s=>s!==LAUNDRY).map(({n,hw,hd,r})=>({n,r:(hw?Math.hypot(hw,hd):r*R)-.076,mown:.13})),
     ...MILL_EQUIPMENT.map(({n,r,hw,hd}) => ({n, r:(r ? r*R : Math.hypot(hw,hd))-.05, mown:.23})),
-    ...MILL_WALK.map(n=>({n,r:.17,mown:.26})),
-    {n:MILL_TABLE.n,r:.43,mown:.32},{n:MILL_WELL.n,r:.44,mown:.27},
+    ...MILL_WALK.map(n=>({n,r:.055,mown:.18})),
+    {n:MILL_TABLE.n,r:.31,mown:.22},{n:MILL_WELL.n,r:.365,mown:.2},
     {n:MILL_HOME.n.clone().addScaledVector(MILL_HOME.fwd,.93/R).normalize(),r:.39,mown:.34},
-    { n: MILL_BENCH.n, r: 0.3, mown: 0.35 }, ...HOLLOWS.map(n => ({ n, r: HOLLOW_R - 0.1, mown: 0.22 })), { n: KITE_STAKE, r: 0.12, mown: 0.35 }]
+    { n: MILL_BENCH.n, r: 0.21, mown: 0.22 }, ...HOLLOWS.map(n => ({ n, r: HOLLOW_R - 0.1, mown: 0.22 })), { n: KITE_STAKE, r: 0.015, mown: 0.19 }]
   const rng = mulberry32(20261211), items = []
   for (let i = 0, N = Math.round(7000 * (FIELD_R / 0.45) ** 2); i < N; i++) { // same density at any radius
     const d = Math.sqrt(rng()) * FIELD_R, b = rng() * Math.PI * 2, n = meadowAt(d, b)
@@ -50,9 +54,8 @@ function field(open = []) {
     const s = (0.8 + rng() * 0.35) * (1 - 0.45 * edge), keep = rng(), shade = 0.9 + rng() * 0.12
     if (boundary>=FIELD_R || keep < edge * 0.85) continue
     if (distToCurve(n, pathDir, 400) < ROAD_VERGE / R) continue // the road keeps short verges
-    if (nearTrail(n, 0.15)) continue
     if (MILL.angleTo(n) < 0.7 / R) continue
-    let cut = cottageGrass(n)
+    let cut = Math.min(cottageGrass(n),pathGrass(n))
     for (const o of open) { const e = n.angleTo(o.n) * R - o.r; if (e > o.mown + 0.1) continue; if (e < 0.1) { cut = 0; break } cut = Math.min(cut, 0.28 + 0.72 * THREE.MathUtils.smoothstep(e, 0.1, o.mown + 0.1)) }
     if (!cut) continue
     const x=R*d*Math.sin(b), y=R*d*Math.cos(b)
@@ -70,9 +73,15 @@ const VERT = `
   float mg_s2 = dot(mg_im[0], mg_im[0]);
   vec3 mg_lc = transpose(mg_im) * (uCam - mg_wp.xyz) / mg_s2;
   vec2 mg_tc = normalize(mg_lc.xz + vec2(1e-5));
+  // At steep camera angles, upright cards project to hairlines. Lean
+  // the tips away from the camera and vary azimuth to break radial rings.
+  float mg_top = smoothstep(.68, .995, normalize(mg_lc).y);
+  float mg_twist = mg_top * sin(dot(mg_wp.xyz,vec3(43.1,71.7,99.3))) * .88;
+  float mg_c=cos(mg_twist), mg_s=sin(mg_twist);
+  mg_tc=mat2(mg_c,mg_s,-mg_s,mg_c)*mg_tc;
   vec3 mg_right = vec3(mg_tc.y, 0., -mg_tc.x);
   float mg_h = position.y, mg_bend = mg_h * mg_h;
-  transformed = mg_right * position.x * ${ASPECT.toFixed(2)} + vec3(0., mg_h, 0.);
+  transformed = mg_right * position.x * ${ASPECT.toFixed(2)} + vec3(-mg_tc.x*.61*mg_top, 1.-.18*mg_top, -mg_tc.y*.61*mg_top) * mg_h;
   vec3 mg_n = normalize(mg_wp.xyz);
   float mg_along = dot(mg_wp.xyz, uWind), mg_across = dot(mg_wp.xyz, uSide);
   float mg_ph = mg_along * .94 - uTime * 1.18 + sin(mg_across * 0.55 + uTime * 0.13) * 1.1;
@@ -241,11 +250,23 @@ export function MeadowMill({player, home}) {
 function yardFrame({n,fwd},lift) {
   return {position:n.clone().multiplyScalar(R+height(n)+lift), quaternion:new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(n.clone().cross(fwd).normalize(),n,fwd))}
 }
+function WashingLine(){
+  const cloth=useMemo(washing,[])
+  const line=useMemo(()=>yardFrame(LAUNDRY,.493),[])
+  useFrame(()=>{
+    const t=wind.time.value
+    const gust=meadowGust(line.position.dot(WIND_DIR),line.position.dot(WIND_SIDE),t)
+    cloth.rotation.x=(.125+.062*Math.sin(3.7*t)+.035*Math.sin(1.92*t))*(.4+gust)
+  })
+  return <group {...line}><primitive object={cloth}/></group>
+}
 function MillYard(){
   const equipment=useMemo(()=>{
     const group = enableOutdoorShadows(buildYardEquipment(MILL_EQUIPMENT, yardFrame))
-    // One merged contact-shadow layer following the curvature of each footprint.
+    group.add(enableOutdoorShadows(compose(k=>countryside(k,yardFrame))))
+    // Batch the garden dressing and contact shadows in the same yard frames.
     group.add(compose(k=>{
+      homestead(k,yardFrame)
       for(const site of [...MILL_EQUIPMENT,MILL_TABLE]) {
         const {position, quaternion}=yardFrame(site,.008)
         const local=new THREE.Matrix4().makeRotationFromQuaternion(quaternion).setPosition(position)
@@ -257,7 +278,7 @@ function MillYard(){
   },[])
   const home=useMemo(()=>enableOutdoorShadows(buildHouse('mill-cottage',{scale:HOME_S})),[])
   const well=useMemo(()=>enableOutdoorShadows(makeProp('market-well',{movingBucket:true})),[])
-  return <><primitive object={equipment}/><group {...yardFrame(MILL_TABLE,.005)}><MillTable/></group>
+  return <><WashingLine/><primitive object={equipment}/><group {...yardFrame(MILL_TABLE,.005)}><MillTable/></group>
     <group {...yardFrame(MILL_HOME,-.033)}><primitive object={home}/></group>
     <group {...yardFrame(MILL_WELL,.005)} scale={.6*HOME_S}><primitive object={well}/><WellRig state={millBucket}/></group></>
 }

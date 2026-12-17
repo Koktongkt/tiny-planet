@@ -1,3 +1,4 @@
+import {yardWear, pathGrass, inField} from './world/meadowLayout.js'
 import { woodland, turns, walks } from './world/forestLayout.js'
 import { KeeperCourt, KeeperWaterline } from './KeeperCourt.jsx'
 import { outsideKeeperRocks } from './world/keeperLayout.js'
@@ -42,6 +43,7 @@ export function RiverStones({ colliders: COLLIDERS, houses: HOUSES, touch: TOUCH
     const clustered = st.filter(({ p }, index) => {
       if (!outsideKeeperRocks(p.n)) return false
       if (!OLD_WORLD && index < trailStoneCount && Math.sin(p.n.x*120 + p.n.z*80) < .68) return false
+      if (!OLD_WORLD && index < trailStoneCount && inField(p.n) && (yardWear(p.n) > .1 || pathGrass(p.n) < .9)) return false
       if (!OLD_WORLD && index >= trailStoneCount && index < bankStoneEnd && sparseBank(p.n) && Math.sin(p.n.x*157 + p.n.y*113 + p.n.z*89) < .7) return false
       const weight = villageBridgeBlend(p.n)
       const pocket = Math.sin(93 * p.n.x + 71 * p.n.y)

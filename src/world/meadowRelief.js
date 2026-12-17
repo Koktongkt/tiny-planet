@@ -46,6 +46,11 @@ export function meadowRelief(n, R, base) {
   }
   // Keep the family yard level, then blend the surrounding slope into the field.
   const apron = Math.hypot(Math.max(0, Math.abs(x - 3.57) - 1.65), Math.max(0, Math.abs(y - 2.72) - .58))
-  h += (.93 - base - h) * MathUtils.smoothstep(2.36 - apron, 0, 1.58)
-  return h * MathUtils.smoothstep(reliefLimit - edge, 0, .16)
+  // A small terrace under the rear laundry line and the two kitchen beds.
+  // Feather only the outer slope, keeping the existing yard level.
+  const garden = Math.hypot(Math.max(0,Math.abs(x-5.97)-.76), Math.max(0,Math.abs(y-3.53)-.72))
+  const bed = MathUtils.smoothstep(1.12-garden,0,.74)
+  const level = Math.max(MathUtils.smoothstep(2.36-apron,0,1.58), bed)
+  h += (.93 - base - h) * level
+  return h * MathUtils.smoothstep(reliefLimit - edge, 0, .16 - .12 * bed)
 }

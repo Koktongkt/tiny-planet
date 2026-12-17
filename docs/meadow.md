@@ -23,3 +23,15 @@ Run `node --test tests/unit/mill-*.test.mjs tests/unit/meadow-*.test.mjs` and th
 The approved cottage has a blue slate lean-to, honey timber, stone footings and flowering window box. Use the same gathered linen wheat sack in MillProps for the rack, table, carts, handoff and carry poses. The smaller bakery decoration is independent. Keep the sack origin at the centre of its flat base and the tie at 0.139 before scaling.
 
 The packing bench is separate from the evening seat. Its top is 0.19 above the table origin. Keep the back edge free for Suzu’s stamp and Genji’s scoop. Review at 0.66 seconds for the dip, 1.21 for the press and 2.42 for the pour. The parked and moving carts use the same body and wheels. The moving axle rotates by distance travelled divided by the wheel radius. Check the handoff at 4 seconds and the shoulder carry at 6 seconds before changing the sack or grips.
+
+## Miller’s Homestead (Phase 4 approved)
+
+The kitchen beds, tools, laundry line, firewood and tea stump use the HOMESTEAD placements in meadowLayout.js. millHomestead.js batches the stationary pieces, with the washing pivoted at the rope and driven by the meadow gust clock. The garden terrace in meadowRelief.js supports the same terrain for feet and scenery. Keep the rear slope and meadow open. The existing well and its bucket are unchanged.
+
+Suzu walks via the corner beside the round well before watering KITCHEN_BED. In millFamily.js preserve the approach from the fill stop and the shared clock. The drops in MillProps follow the spout only while sprinkling. The evening seat uses the same MILL_BENCH as the player prompt, with the original seat height and two reserved family offsets. The player takes priority. Check garden access, occupancy and return to standing with the mill tests and the three-day footprint audit.
+
+## Countryside paths and details (Phase 5 approved)
+
+The sandy road keeps its existing surface. MILL_APPROACH and the short well spur tint the terrain through yardWear, which takes the strongest wear at each junction. MEADOW_PATHS supplies the mown routes to the kite stake, western rise, hollow and Keeper descent. The western trail ends above the old cart for the future Sunset Ridge pass. Ground tint, mowing and the road stone filter use the same samples. Remove stones only after their seeded placement.
+
+COUNTRYSIDE in meadowLayout.js places two signs, two groups of rolled bales and a disused handcart. The frames feed countryside.js and the shared meadow blockers. The handcart is separate from the millers’ working carts. Leave the meadow unfenced. Short grass trails retain 34% of blade height at the centre. Steep camera angles tip the grass cards so they remain visible from overhead. Preserve all three resting hollows. Keep the path from the lookout clear and leave the main field open. Check with node --test tests/unit/meadow-countryside.test.mjs, the mill tests and the live footprint audit. Compare the approach from the road, the western rise and the seated lookout view.

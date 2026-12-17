@@ -1,7 +1,7 @@
 import { millBucket, pullBucket } from '../world/wellBucket.js'
 import { SLOTS, entranceRoad } from '../world/square.js'
 import { R, pathDir } from '../world.js'
-import { MILL, MILL_BENCH, MILL_TABLE, MILL_HOME, MILL_WELL, millYard } from '../world/meadowLayout.js'
+import { MILL, MILL_BENCH, MILL_TABLE, MILL_HOME, MILL_WELL, KITCHEN_BED, WATERING_STOP, millYard } from '../world/meadowLayout.js'
 const point = (x, y) => millYard(x, y).n
 function offset({ n, fwd }, x, z) {
   return n
@@ -35,7 +35,7 @@ const water = [
   stop(offset(MILL_WELL, 0.55, 0.2), MILL_WELL.n, 'draw'),
   stop(offset(MILL_WELL, 0.56, -0.23), MILL_WELL.n, 'fill', 'can'),
 ]
-const garden = [6, breeze, stop(offset(MILL_HOME, 0.3, 0.69), offset(MILL_HOME, 0.3, 0.47), 'sprinkle', 'can')]
+const garden = [6, breeze, stop(WATERING_STOP, KITCHEN_BED.n, 'sprinkle', 'can')]
 const day = [
   pack,
   [7, ...pair('nose')],
@@ -60,7 +60,12 @@ export const rounds = {
   rain: [[Infinity, ...porch('shelter')]],
 }
 let road
+// The fill stop is inside the navigation square enclosing the round well.
+// Walk around the garden-side corner before heading down the front path.
+const gardenTurn = offset(MILL_WELL, .32, -.635)
 function millRoute(from, to, local) {
+  if (to === WATERING_STOP && from.angleTo(water[2].n)*R < .12)
+    return [...local(from, gardenTurn), ...local(gardenTurn, to)]
   if (from.angleTo(to) * R < 4) return local(from, to)
   road ??= [point(2.55, 1.26), ...Array.from({ length: 36 }, (_, i) => pathDir(4.7 + i * 0.04)), entranceRoad, SLOTS.gate.n]
   const nearest = (n) => road.reduce((k, v, i) => (v.distanceToSquared(n) < road[k].distanceToSquared(n) ? i : k), 0)

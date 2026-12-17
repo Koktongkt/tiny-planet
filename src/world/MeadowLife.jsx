@@ -328,7 +328,7 @@ function Critters({ P }) {
 
 // ---------- the mill bench ----------
 function MillBench() {
-  const o = useMemo(() => { const b = makeProp('market-bench'), n = MILL_BENCH.n.clone().normalize(), f = MILL_BENCH.fwd.clone().projectOnPlane(n).normalize(), s = new THREE.Vector3().crossVectors(n, f)
+  const o = useMemo(() => { const b = makeProp('market-bench',{mill:true,pal:{honey:'#b77844',light:'#cc9258',peg:'#e6b359',rail:'#945834'}}), n = MILL_BENCH.n.clone().normalize(), f = MILL_BENCH.fwd.clone().projectOnPlane(n).normalize(), s = new THREE.Vector3().crossVectors(n, f)
     b.position.copy(posOf(n)); b.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(s, n, f)); return b }, [])
   return <primitive object={o} />
 }

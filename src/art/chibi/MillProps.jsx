@@ -165,6 +165,33 @@ function equipment(child, held) {
   }
   return root
 }
+// Keep the drops anchored to the moving spout. The destination is measured
+// in Suzu's ground frame, so the water falls towards the bed as the can tips.
+function Watering({root,st}){
+  const drops=useRef()
+  const tip=useMemo(()=>new Vector3(),[])
+  const transform=useMemo(()=>new Matrix4(),[])
+  useFrame(()=>{
+    const water=drops.current, t=st.millTime||0
+    water.visible=st.act==='sprinkle' && st.millCarry==='can' && t>.24 && t<5.8
+    if(!water.visible)return
+    const can=root.parent?.parent?.getObjectByName('can')
+    if(!can?.visible){water.visible=false;return}
+    root.worldToLocal(can.localToWorld(tip.set(0,-.024,.107)))
+    for(let i=0;i<10;i++){
+      const u=(t*2.35+i/10)%1
+      const x=tip.x+(.088*Math.sin(t*2.9)+.029*Math.sin(17*i)-tip.x)*u
+      const y=tip.y+(.085-tip.y)*u*u+.056*u*(1-u)
+      const z=tip.z+(.343+.023*Math.cos(i*3)-tip.z)*u
+      transform.makeTranslation(x,y,z)
+      water.setMatrixAt(i,transform)
+    }
+    water.instanceMatrix.needsUpdate=true
+  })
+  return <instancedMesh ref={drops} args={[null,null,10]} frustumCulled={false}>
+    <sphereGeometry args={[.0053,5,4]}/><meshBasicMaterial color="#bfe9ed"/>
+  </instancedMesh>
+}
 export function Tools({ held, child, st }) {
   const ref = useRef()
   const contact = useMemo(() => new Vector3(), [])
@@ -227,6 +254,7 @@ export function Tools({ held, child, st }) {
   return (
     <group ref={ref} name={held ? 'mill-grip' : 'mill-cargo'}>
       <primitive object={root} />
+      {child && !held && <Watering root={root} st={st}/>}
     </group>
   )
 }
