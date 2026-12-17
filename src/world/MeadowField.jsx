@@ -1,4 +1,5 @@
-import {meadowBloom,bloomColours,bloomShape,meadowGust} from './meadowBloom.js'
+import { T } from "../common.jsx"
+import {meadowBloom,bloomColours,bloomShape,meadowGust,sailSpeed} from './meadowBloom.js'
 import {SU} from '../art/season/hooks.js'
 import {fieldDistance} from './meadowRelief.js'
 import {buildHouse} from '../props/houses/buildHouse.js'
@@ -204,7 +205,7 @@ export default function MeadowGrass({ P, open }) {
 
 /** the windmill on the rise: the baked body and its sails, turning slowly into the breeze */
 export function MeadowMill() {
-  const sail = useRef()
+  const sail = useRef(), speed = useRef(.47)
   const parts = useMemo(() => {
     const o = CATALOG.windmillDutch.opts, hub = dutchHub(o)
     return { frame: millFrame(MILL), body: makeProp('windmillDutch', { sails: false }), sails: makeProp('windmillSails', { ...o.sail, pal: CATALOG.windmillDutch.pal }), hub, s: o.s }
@@ -213,7 +214,9 @@ export function MeadowMill() {
   useFrame((_,dt)=>{
     const t=wind.time.value
     const gust=meadowGust(along,across,t)
-    if(sail.current)sail.current.rotation.z-=Math.min(dt,.1)*(.47+.29*gust)
+    const step = Math.min(dt, .1)
+    speed.current = sailSpeed(speed.current, gust, Math.max(T.dusk, T.night) * (1 - (T.rain || 0)), step)
+    if (sail.current) sail.current.rotation.z -= step * speed.current
   })
   const { frame, body, sails, hub, s } = parts
   return <><MillYard/><group position={frame.pos} quaternion={frame.q} scale={HOME_S}>

@@ -42,3 +42,9 @@ export function meadowGust(along, across, time) {
   const phase = along * .94 - time * 1.18 + Math.sin(across * .55 + time * .13) * 1.1
   return (.5 + .5 * Math.sin(phase)) ** 5
 }
+
+// The wheel has inertia. A calm evening slows it gradually, even at lower frame rates.
+export function sailSpeed(speed, gust, evening, dt) {
+  const target = (.47 + .29 * gust) * (1 - .36 * evening)
+  return speed + (target - speed) * -Math.expm1(-dt / .46)
+}

@@ -22,3 +22,12 @@ test('windmill gust rises and subsides without reversing the sail direction', ()
   assert.ok(values.every(x => x >= 0 && x <= 1))
   assert.ok(Math.min(...values) < .01 && Math.max(...values) > .99)
 })
+
+import { sailSpeed } from '../../src/world/meadowBloom.js'
+test('a gust accelerates the sails gradually and a quiet dusk slows them at any frame rate', () => {
+  const v = sailSpeed(.47, 1, 0, .1)
+  assert.ok(v > .47 && v < .76)
+  const after = fps => Array.from({length:fps}).reduce(s => sailSpeed(s, 0, 1, 1/fps), v)
+  assert.ok(after(30) < .47 && after(30) > 0)
+  assert.ok(Math.abs(after(30)-after(60)) < 1e-10)
+})
