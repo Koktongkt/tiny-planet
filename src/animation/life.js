@@ -149,7 +149,7 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   if (L.sit > 0.95 && L.lieRoll < 0) L.lieRoll = P.can.lie && L.rnd() < P.lieChance ? 1 : 0
   const dry = (T.rain || 0) < 0.05 && (T.wet || 0) < 0.3
   const lieWant = restNow ? L.sit > 0.6 : sitWant && dry && !inside && ((L.lieRoll === 1 && L.idle > P.lieAfter) || (typeof window !== 'undefined' && window.__herLie))
-  L.lie = approach(L.lie, lieWant ? 1 : 0, lieWant ? 0.7 : 5, dt)
+  L.lie = approach(L.lie, lieWant ? 1 : 0, lieWant ? (restNow ? .84 : .7) : 5, dt)
   if (L.lie > 0.001) { const z = L.lie * L.lie * (3 - 2 * L.lie)
     B.hips.rotation.x -= 1.32 * z; B.thL.rotation.x += 1.32 * z; B.thR.rotation.x += 1.32 * z; B.root.position.y += P.lieLift * z; B.chest.rotation.x -= 0.1 * z
     B.upL.rotation.z -= 0.55 * z; B.upR.rotation.z += 0.55 * z; B.upL.rotation.x -= 0.2 * z; B.upR.rotation.x -= 0.2 * z

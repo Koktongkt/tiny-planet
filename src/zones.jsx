@@ -21,7 +21,8 @@ import { WATER_DROP } from './world/shoreSetting.js'
 import { useLook } from './world/useLook.js' // water drawn lower than its gameplay level (look A banks; 0 in the old world)
 import { railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
 import { millSite } from './world/millLayout.js'
-import { FIELD_R } from './world/meadowLayout.js'
+import {fieldDistance} from './world/meadowRelief.js'
+import { FIELD_R, yardWear } from './world/meadowLayout.js'
 import * as ZL from './world/zoneLayout.js'
 
 const Zc = Object.fromEntries(Object.entries(ZONES).map(([k, z]) => [k, zv(z)]))
@@ -57,6 +58,7 @@ export const ZONE_COLLIDERS = [
 const cForestA = C('#5f9c4a') // look A: the forest floor, warmer
 const cRock = C('#a8a294'), cPaddy = C('#a6dcc0'), cRiser = C('#8fb86a'), cForest = C('#4f8f52'), cMeadow = C('#c4e08a'), cSand = C('#e6d4a6'), cRuin = C('#9fb08a'), cBed = C('#7fb8b0')
 // the ground under the meadow's tall grass (world/meadowLayout.js FIELD_R 0.45): its sage-gold, so the gaps read as field
+const cMillPath = C("#d7af77")
 const cMeadowField = C('#a3c264')
 export function zoneColour(n, col, groundHeight) {
   let a = angTo(n, 'forest')
@@ -68,7 +70,8 @@ export function zoneColour(n, col, groundHeight) {
     }
   } else if (a < ZONES.forest.r + 0.05) col.lerp(OLD_WORLD ? cForest : cForestA, 0.55 * Math.min(1, (ZONES.forest.r + 0.05 - a) / 0.08))
   a = angTo(n, 'meadow'); if (a < ZONES.meadow.r) col.lerp(cMeadow, 0.35 * (1 - a / ZONES.meadow.r))
-  if (!OLD_WORLD) { a = angTo(n, 'meadow'); if (a < FIELD_R) col.lerp(cMeadowField, 0.75 * Math.min(1, (FIELD_R - a) / 0.08)) }
+  if (!OLD_WORLD) { a = fieldDistance(n,angTo(n, 'meadow')); if (a < FIELD_R) col.lerp(cMeadowField, 0.75 * Math.min(1, (FIELD_R - a) / 0.08)) }
+  if (!OLD_WORLD) col.lerp(cMillPath, yardWear(n))
   // look A: grass runs right up to the carved banks, so the sandy ring round the lake and bay is legacy-only
   for (const k of ['lake', 'harbour']) {
     // The angular water cap extends past the carved edge. Do not tint dry grass.

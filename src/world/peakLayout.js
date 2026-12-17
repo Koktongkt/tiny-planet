@@ -20,3 +20,4 @@ export function track(d,s=0){
  return n.addScaledVector(cross,s/R).normalize()
 }
 export const bend=d=>.38*Math.sin(1.28*d)-.26*Math.sin(.64*d)
+export const lookoutSeatN = track(3.91, .815)

@@ -16,13 +16,15 @@ import { R, height, place, pathDir, distToCurve } from '../world.js'
 import { T, toon, glow, planetRef } from '../common.jsx'
 import { makeProp } from '../props/kit.js'
 import '../props/items/marketBench.js'
+import { meadowGust } from './meadowBloom.js'
+import { awakening, awaken, pulseDuration } from './meadowWeather.js'
 import { wind } from './wind.js'
 import { mulberry32 } from './scatter.js'
 import { ACT, startAct } from '../act.js'
 import { NEAR } from '../game/near.js'
 import { available, toast } from '../game/store.js'
 import { atPlanet } from '../game/prompt/anchors.js'
-import { MEADOW_C, FIELD_R, GRASS_H, ROAD_VERGE, WIND_DIR, WIND_SIDE, MILL_BENCH, HOLLOWS, KITE_STAKE, inField } from './meadowLayout.js'
+import { WIND_COMPASS, MEADOW_C, FIELD_R, GRASS_H, ROAD_VERGE, WIND_DIR, WIND_SIDE, MILL_BENCH, HOLLOWS, RIDGE_REST, KITE_STAKE, inField } from './meadowLayout.js'
 
 const INK = '#4a3a35'
 const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
@@ -98,13 +100,17 @@ const KITE_GEO = (() => { // a diamond sail in four panels with cross spars, fac
   const tri = (a, b, c, hex) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...b], 3)); return vcol(g, hex) }
   const top = [0, KH * 0.62, 0], bot = [0, -KH * 0.38 - KH * 0.62, 0], l = [-KW, 0, 0], r = [KW, 0, 0], mid = [0, 0, 0.01]
   const spar = (a, b) => { const v = new THREE.Vector3(...b).sub(new THREE.Vector3(...a)), g = new THREE.CylinderGeometry(0.004, 0.004, v.length(), 5); g.rotateZ(Math.atan2(-v.x, v.y)); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.012); return vcol(g, '#8a5a3c') }
-  return merge([tri(top, l, mid, '#f59ab0'), tri(top, mid, r, '#ffd36e'), tri(l, bot, mid, '#ffd36e'), tri(mid, bot, r, '#f59ab0'), spar(top, bot), spar(l, r)])
+  const badge = [-.017,.017].flatMap(z=>[
+    tri([0,.062,z],[-.05,0,z],[.05,0,z],'#f7b73e'),
+    tri([-.05,0,z],[0,-.077,z],[.05,0,z],'#f7b73e')
+  ])
+  return merge([...badge,tri(top, l, mid, '#d95137'), tri(top, mid, r, '#ffebba'), tri(l, bot, mid, '#ffebba'), tri(mid, bot, r, '#36988f'), spar(top, bot), spar(l, r),spar(top,bot).translate(0,0,-.024),spar(l,r).translate(0,0,-.024)])
 })()
 const KITE_INK = (() => { // the ink edge: a thin frame round the diamond (both faces), so the sail shows from behind too
   const D = (s) => [[0, KH * 0.62 * s], [-KW * s, 0], [0, -KH * s], [KW * s, 0]], o = D(1.1), i = D(0.97), p = []
   for (let k = 0; k < 4; k++) { const a = o[k], b = o[(k + 1) % 4], c = i[(k + 1) % 4], d = i[k]; p.push(a[0], a[1], 0, b[0], b[1], 0, c[0], c[1], 0, a[0], a[1], 0, c[0], c[1], 0, d[0], d[1], 0) }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return g })()
-const BOW_GEO = (() => { const g = new THREE.ConeGeometry(0.018, 0.03, 4); g.rotateZ(Math.PI / 2); const h = g.clone(); h.rotateZ(Math.PI); return merge([vcol(g, '#d9503f'), vcol(h, '#d9503f')]) })()
+const BOW_GEO = (() => { const g = new THREE.ConeGeometry(0.018, 0.03, 4); g.rotateZ(Math.PI / 2); const h = g.clone(); h.rotateZ(Math.PI); return merge([vcol(g, '#d9503f'), vcol(h, '#388c83')]) })()
 const STAKE_GEO = (() => { const g = new THREE.CylinderGeometry(0.012, 0.015, 0.3, 6); g.translate(0, 0.15, 0); const k = new THREE.SphereGeometry(0.02, 8, 6); k.translate(0, 0.3, 0); return merge([vcol(g, '#a8744c'), vcol(k, '#8a5a3c')]) })()
 const KITE = { on: false, L: 0, Lt: 0, el: 0.75, az: 0, azV: 0, loop: -1, low: false, hand: new THREE.Vector3(), pos: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), face: new THREE.Vector3() }
 const _hz = new THREE.Vector3()
@@ -116,9 +122,9 @@ function stopKite() { if (!KITE.on) return; KITE.on = false; KITE.loop = -1; win
   if (ACT.kind === 'kite') { const e = (performance.now() - ACT.t0) / 1000; ACT.dur = e + 0.45; ACT.lock = 0 } }
 function Kite({ P }) {
   const kite = useRef(), ink = useRef(), bows = useRef(), line = useRef(), stake = useRef()
-  const mats = useMemo(() => ({ body: VC(), ink: new THREE.MeshBasicMaterial({ color: INK, side: THREE.DoubleSide }), line: new THREE.LineBasicMaterial({ color: INK }) }), [])
+  const mats = useMemo(() => ({ body: VC(), sail:toon('#ffffff',{vertexColors:true,emissive:'#5b422c',emissiveIntensity:.24}), ink: new THREE.MeshBasicMaterial({ color: INK, side: THREE.DoubleSide }), line: new THREE.LineBasicMaterial({ color: INK }) }), [])
   const lineGeo = useMemo(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(16 * 3), 3)); return g }, [])
-  const rest = useMemo(() => { const p = place(KITE_STAKE, 0, 0.7); const pos = p.pos.clone().addScaledVector(KITE_STAKE, 0.17), q = p.q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.35, 0, 0.15))); return { stake: p, pos, q } }, [])
+  const rest = useMemo(() => { const p = place(KITE_STAKE, 0, 0.7); const pos = p.pos.clone().addScaledVector(KITE_STAKE, 0.205), q = p.q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.35, 0, 0.15))); return { stake: p, pos, q } }, [])
   const tail = useMemo(() => [...Array(4)].map(() => new THREE.Vector3()), [])
   useEffect(() => {
     const f = (ctx) => {
@@ -156,7 +162,7 @@ function Kite({ P }) {
     const pull = KITE.on ? -KITE.vel.dot(toKite) / KITE_WALK / 0.88 : 0, lat = KITE.on ? KITE.vel.dot(_c.crossVectors(up, toKite)) / KITE_WALK / 0.88 : 0
     // the breeze: the same travelling gust band that rolls across the grass lifts the kite higher as it passes
     const along = KITE.hand.dot(WIND_DIR), across = KITE.hand.dot(WIND_SIDE), tw = wind.time.value
-    const band = Math.pow(0.5 + 0.5 * Math.sin(along * 1.15 - tw * 1.25 + Math.sin(across * 0.55 + tw * 0.13) * 1.1), 10)
+    const band = meadowGust(along,across,tw)
     if (KITE.on) {
       if (pull > 0.2) KITE.Lt = Math.min(KITE_MAX, KITE.Lt + pull * dt * 0.9) // backing away lets the line run out
       const elT = Math.max(0.02, 0.62 + 0.18 * band + 0.32 * Math.max(0, pull) - 0.75 * Math.max(0, -pull) - 0.3 * Math.abs(KITE.az))
@@ -174,7 +180,7 @@ function Kite({ P }) {
       return
     }
     // where the kite sits: the line's length out at its elevation, swung across the wind by az, wobbling in the breeze
-    const el = KITE.el + 0.04 * Math.sin(t * 0.9), sway = Math.sin(t * 0.7) * 0.12 + Math.sin(t * 1.9) * 0.05, az = KITE.az + sway * 0.4
+    const el = KITE.el + 0.04 * Math.sin(t * 0.9), sway = Math.sin(t * 0.7) * 0.12 + Math.sin(tw * 1.9) * (.05+.07*band), az = KITE.az + sway * 0.4
     const hz = _hz.copy(down).multiplyScalar(Math.cos(az)).addScaledVector(side, Math.sin(az))
     KITE.pos.copy(KITE.hand).addScaledVector(up, Math.sin(el) * KITE.L).addScaledVector(hz, Math.cos(el) * KITE.L)
     const gH = R + height(_s.copy(KITE.pos).normalize()) + GRASS_H * 0.6; if (KITE.pos.length() < gH) KITE.pos.setLength(gH) // rests on the grass, never in the ground
@@ -192,15 +198,15 @@ function Kite({ P }) {
     // the tail: four bows trailing downwind and below the kite, snaking
     const bw = bows.current; let prev = KITE.pos
     _q.copy(k.quaternion)
-    for (let i = 0; i < 4; i++) { const p = tail[i]; p.copy(prev).addScaledVector(up, -0.075).addScaledVector(hz, 0.035).addScaledVector(side, Math.sin(t * 3 - i * 0.9) * 0.03 - KITE.azV * 0.02); prev = p
-      _o.position.copy(p); _o.quaternion.copy(_q); _o.rotateZ(Math.sin(t * 3 - i) * 0.5); _o.scale.setScalar(1); _o.updateMatrix(); bw.setMatrixAt(i, _o.matrix) }
+    for (let i = 0; i < 4; i++) { const p = tail[i]; p.copy(prev).addScaledVector(up, -.075+.018*band).addScaledVector(hz, .035+.022*band).addScaledVector(side, Math.sin(tw * 4 - i * 0.9) * (.022+.021*band) - KITE.azV * 0.02); prev = p
+      _o.position.copy(p); _o.quaternion.copy(_q); _o.rotateZ(Math.sin(tw * 4 - i) * (.42+.38*band)); _o.scale.setScalar(1); _o.updateMatrix(); bw.setMatrixAt(i, _o.matrix) }
     bw.count = 4; bw.instanceMatrix.needsUpdate = true
     // she turns to keep facing it
     if (KITE.on) KITE.face.copy(KITE.pos).sub(posOf(P.n, 0, _s)).projectOnPlane(P.n).normalize()
   })
   return <>
     <group ref={stake} position={rest.stake.pos} quaternion={rest.stake.q}><mesh geometry={STAKE_GEO} material={mats.body} /><mesh geometry={STAKE_GEO} material={HULL} scale={[1.25, 1.02, 1.25]} /></group>
-    <group ref={kite}><mesh geometry={KITE_GEO} material={mats.body} /><mesh geometry={KITE_INK} material={mats.ink} /></group>
+    <group ref={kite}><mesh geometry={KITE_GEO} material={mats.sail} /><mesh geometry={KITE_INK} material={mats.ink} /></group>
     <instancedMesh ref={bows} args={[BOW_GEO, mats.body, 4]} frustumCulled={false} />
     <line ref={line} geometry={lineGeo} material={mats.line} frustumCulled={false} visible={false} />
   </>
@@ -217,8 +223,18 @@ function useHollows(P) {
         consider({ kind: 'ext', id: 'hollow-up', icon: 'leaf', verb: 'Get up', name: '', at: atPlanet(herLocal(P, _c), 0.3), act: getUp }, 0, 1)
         return
       }
+      const seal=posOf(WIND_COMPASS.n,.025,_s)
+      const distance=pp.distanceTo(seal)
+      if(distance<.68 && !ACT.kind && P.h<.05 && wind.time.value-awakening.start>=pulseDuration){
+        consider({kind:'ext',id:'wind-awaken',icon:'leaf',verb:'Awaken',name:'the Wind Compass',
+          at:atPlanet(seal.clone(),.16),act:()=>{
+            if(!awaken(wind.time.value))return
+            P.target=null
+            window.__tpAudio?.fx?.('relic',{vol:.34,rate:.86})
+          }},distance,.68)
+      }
       HOLLOWS.forEach((h, i) => { const hp = posOf(h, 0, _s), d = pp.distanceTo(hp); if (d > 0.55 || (P.h || 0) > 0.05) return
-        consider({ kind: 'ext', id: 'hollow-' + i, icon: 'leaf', verb: 'Lie down', name: 'in the grass', at: atPlanet(hp, 0.18),
+        consider({ kind: 'ext', id: 'hollow-' + i, icon: 'leaf', verb: 'Lie down', name: h===RIDGE_REST ? 'on Sunset Ridge' : 'in the grass', at: atPlanet(hp, 0.18),
           act: () => { P.target = null; P.n.copy(h); const f2 = WIND_DIR.clone().negate().projectOnPlane(h).normalize(); P.fwd.copy(f2); if (P.face) P.face.copy(f2); P.move = 0
             REST.on = true; REST.i = i; window.__herRest = 'lie'; window.__camBehind?.(); window.__camShot = 'lie' } }, d, 0.55) })
     }
@@ -328,7 +344,7 @@ function Critters({ P }) {
 
 // ---------- the mill bench ----------
 function MillBench() {
-  const o = useMemo(() => { const b = makeProp('market-bench'), n = MILL_BENCH.n.clone().normalize(), f = MILL_BENCH.fwd.clone().projectOnPlane(n).normalize(), s = new THREE.Vector3().crossVectors(n, f)
+  const o = useMemo(() => { const b = makeProp('market-bench',{mill:true,pal:{honey:'#b77844',light:'#cc9258',peg:'#e6b359',rail:'#945834'}}), n = MILL_BENCH.n.clone().normalize(), f = MILL_BENCH.fwd.clone().projectOnPlane(n).normalize(), s = new THREE.Vector3().crossVectors(n, f)
     b.position.copy(posOf(n)); b.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(s, n, f)); return b }, [])
   return <primitive object={o} />
 }

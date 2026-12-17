@@ -27,6 +27,13 @@ const steps = (kind) => (x, sr, s) => {
 const N = { C5: 72, E5: 76, F5: 77, G5: 79, A5: 81, B5: 83, C6: 84, D6: 86, E6: 88, F6: 89, G6: 91, A6: 93, C7: 96, E7: 100 }
 // name: [seconds, level, recipe(x, sr, seed)]
 export const DEF = {
+  // Slow bearing rub, then a soft wooden knock as the load settles.
+  mill_axle: [.72,.09,(x,sr)=>{
+    noise(x,sr,0,.54,.75,'bp',297,164,7,{att:.09,dk:3,am:[28,.36],grit:.35,seed:25})
+    noise(x,sr,.105,.35,.24,'bp',570,328,9,{att:.04,dk:3,seed:64})
+    partial(x,sr,173,.19,.052,{at:.34,att:.006})
+    partial(x,sr,329,.075,.031,{at:.34,att:.006})
+  }],
   // A low struck stone, then an answering open fifth and four glassy notes.
   keeper_resonance: [3,.28,(x,sr)=>{
     noise(x,sr,0,.064,.18,'bp',1180,700,1,{att:.002,dk:6,seed:37})

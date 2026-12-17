@@ -4,7 +4,7 @@ import React from 'react'
 import * as T from 'three'
 import {R,height,wind} from './world.js'
 import {descentGeometry} from './world/keeperDescent.js'
-import {track,bend,coords,forward} from './world/peakLayout.js'
+import {track,bend,coords,forward,lookoutSeatN} from './world/peakLayout.js'
 import {ledge} from './world/cliffLedge.js'
 import {mulberry32} from './world/scatter.js'
 import {courtFloor} from './world/courtFloor.js'
@@ -190,7 +190,7 @@ function summit(n){
  const ray=new T.Raycaster(pos(n,4),n.clone().negate())
  return ray.intersectObjects(rocks,false)[0]?.point.length() ?? pos(n).length()
 }
-const seatN=track(3.91,.815)
+const seatN=lookoutSeatN
 export const lookoutSeat={n:seatN,bench:seatN,top:summit(seatN)-pos(seatN).length(),approach:track(3.18,.35),
  fwd:track(7.4,.28).projectOnPlane(seatN).normalize(),label:'the lookout slab'}
 export const lookoutBlocks=[[2.56,2.16,.77],[3.26,2.09,.93],[3.90,1.99,.65],[3.42,.89,.37],[2.48,-4.02,.27],

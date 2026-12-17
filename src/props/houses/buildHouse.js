@@ -223,6 +223,72 @@ function chimney(c) {
 
 // ---------- extras: pluggable dressing, each (ctx, entry) in house room units ----------
 export const EXTRAS = {
+  millWorkshop(c) {
+    const { k, W } = c, start = W/2, end = start + .61
+    // The lean-to uses the cottage's own shingle profile and colours.
+    const pitch = .315, L = .607
+    const shed = { ...c, L, st:{...c.st,roof:{...c.st.roof,rows:5,tile:.11}},
+      kickAt:z=>kickAt(z,L-.03,c.ch.kick) }
+    slope(shed, mat(start+.093,.579,.147,PI/2).multiply(rotXm(pitch)),()=>.53,{constant:true,barge:true})
+    bx(k,[.108,.043,.49],[start+.042,.581,.147],'roofEdge',{rot:[0,0,-pitch]})
+    for (const z of [-.065,.352]) {
+      beam(k,[start,.59,z],[end+.047,.382,z],.042,'#804221',{out:true})
+      for (const x of [start+.018,end]) {
+        const high = x===end ? .4 : .59
+        bx(k,[.045,high+.052,.046],[x,(high-.052)/2,z],'#a4572b',{out:true})
+        beam(k,[x,high-.159,z],[x+(x===end?-.12:.115),high+(x===end?.025:-.061),z],.029,'#a4572b')
+      }
+    }
+    for(let j=0;j<5;j++) bx(k,[.579,.082,.032],[start+.306,.02+.083*j,-.06],j%2?'#ab6131':'#ba733e')
+    // Fill the wedge beneath the rafters with vertical planks.
+    for(let i=0;i<9;i++){
+      const h=.196-i*.021
+      bx(k,[.065,h,.032],[start+.037+i*.066,.39+h/2,-.06],i%2?'#ab6131':'#ba733e')
+    }
+    for(const z of [.012,.276]) bx(k,[.038,.39,.033],[end,.188,z],'#a4572b')
+    for(const y of [.08,.315]) bx(k,[.037,.042,.425],[end,y,.141],'#804221')
+    bx(k,[.656,.093,.452],[start+.305,-.032,.142],'#804221')
+    // The little seat and pair of mugs fit under the existing window box.
+    bx(k,[.205,.021,.088],[.169,.078,.408],'#a4572b',{out:true})
+    for(const x of [.098,.24]) bx(k,[.026,.075,.063],[x,.042,.408],'#804221')
+    for(const [x,col] of [[.125,'#ffedbc'],[.214,'#c36c48']]){
+      cy(k,[.022,.04],[x,.108,.408],col)
+      cy(k,[.018,.002],[x,.128,.408],'#804221')
+      k.add(ring(.012,.0038),[x+.021,.11,.408],col,{out:false})
+    }
+    for(const x of [.316,.373]){
+      cy(k,[.024,.073],[x,.049,.404],'#805035')
+      cy(k,[.027,.012],[x,.086,.404],'#a4572b')
+      cy(k,[.021,.002],[x,.093,.404],'#804221')
+      dot(k,[.025,.022,.04],[x,.029,.424],'#71422e',{lo:LO})
+    }
+    // Individual warm limestone blocks and a low return along the end wall.
+    for(const [x,w] of [[-.43,.115],[-.334,.067],[.018,.13],[.146,.115],[.278,.135],[.414,.118]]){
+      k.box([w,.077,.064],[x,.043,.374],x<0||x>.2?'#c2b394':'#d6c6a7',{r:.011,seg:1,out:false})
+    }
+    for(let i=0;i<5;i++)k.box([.121,.092,.054],[.534+.124*i,-.029,.362],i%2?'#c1af90':'#dac5a3',{r:.01,seg:1,out:false})
+    // Clusters of pink and buttercream flowers in the existing window box.
+    for(let i=0;i<5;i++){
+      const x=.122+.058*i,y=.266+.017*Math.sin(2.4*i)
+      for(let j=0;j<5;j++){
+        const a=j*PI*2/5
+        dot(k,[.014,.014,.011],[x+.016*Math.sin(a),y+.016*Math.cos(a),.444],['#fff0bf','#f79c92','#ffd66a','#fff1ce','#f98f87'][i])
+      }
+      dot(k,[.011,.01,.009],[x,y,.455],'#efae38')
+    }
+    // Ivy on the corner, with small moss patches following the stone footings.
+    let last = [-.457,.018,.379]
+    for(let i=0;i<10;i++){
+      const x=-.45+.019*Math.sin(i*1.23), y=.055+i*.047, side=i%2?1:-1
+      const p=[x,y,.379]
+      beam(k,last,p,.009,'#64742f')
+      dot(k,[.032,.044,.015],[x+.024*side,y-.012,.392],i%3?'leaf':'leaf2',{lo:LO,rot:[0,0,side*.74]})
+      dot(k,[.024,.034,.014],[x-.02*side,y-.026,.41],i%2?'#76953c':'#9cb54c',{lo:LO,rot:[0,0,-side*.66]})
+      last=p
+    }
+    for(const x of [-.46,-.414,-.353,.01,.048,.421,.466,1.055])
+      dot(k,[.039,.02+.009*Math.sin(x*47),.032],[x,.032,.378],'#91a647',{lo:LO})
+  },
   acornEaves({k,D,top}) {
     // Brackets carry a light extension above the rain stops, without posts in the walk.
     for(const side of [-1,1]){

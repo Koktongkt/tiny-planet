@@ -103,3 +103,7 @@ KT's three recordings (a gentle three-woof take and two 'happy dog panting' take
 
 ## Mochi's voice (`mochi.js`, `mochi/mochi.mp3`)
 KT's four cat recordings (two single meows, a 'playful cat meowing' take with one bright meow and a run of soft mews and trills, and five seconds of purring) are cut by `tools/mochisounds.py` into one 76 KB mono sprite: three meows (one per 1.1 s slot), six soft mews (one per 0.6 s slot; onset found at load as for Pip) and a 2.5 s purr loop with a 120 ms equal-power seam. The mews are ~12 dB below the meows in the recording, so each group is normalised on its own and `MOCHI_SPRITE` sets their levels. The purr loop starts silent once decoded and `hooks.js` turns it up from `CAT.purr`. She lives indoors, so she is silent while you're outside. Rebuild: `python3 tools/mochisounds.py MEOW_1.mp3 MEOW_2.mp3 PLAYFUL.mp3 PURR.mp3`.
+
+### Windmill axle
+
+The meadow mill calls the `mill_axle` recipe once per half rotation. The shared Sounds slider and mute control apply. The nearby player hears a filtered wooden rub and a soft knock. Pitch follows wheel speed. Position and indoor checks live with the axle in `src/world/MeadowField.jsx`.
