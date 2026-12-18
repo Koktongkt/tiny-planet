@@ -53,3 +53,23 @@ The compass uses the standard proximity prompt. Awaken plays the relic cue and s
 Each hollow uses the same player rest pose. The camera eases from the reclining pose into a higher view after dark. Get up and movement cancel rest. Keep automatic idle and villager timings independent of the player's explicit rest.
 
 meadowWeather.js derives dawn and evening from the signed solar phase. meadowAir.js draws ten low mist ribbons and 62 drifting petals and seeds in a single transparent batch. Rain suppresses mist and airborne litter, bends vegetation and darkens grass. Wet tips retain dew. The compass and moonlit tips add no lights. Check tests/unit/meadow-weather.test.mjs, then try the compass, all three hollows and kite launch, loop and reel in regular play.
+
+## Cloud Sheep and actor spacing (Phase 9A–9F)
+
+The selected flock uses four copies of one soft-blush model. There are no names or alternate breeds. Grazing uses a short head dip and chewing in the existing grass. The player can pet, hand-feed, brush for daily wool and sit with the flock. Pip can greet, play, guide a stray and rest beside a sheep. The nap requires room for his snout as well as the fleece.
+
+Regular play and the [review build](../studios/CloudSheep.md) use the same flock, daily wool IDs and [actor spacing rules](blocking-framework.md#moving-characters).
+
+## Wildlife and company • 9G–10D
+
+- meadowWildlife.js and meadowMotion.js own the five small animals, their shared model templates, articulated parts, contact shadows and ground footprints. A bird in flight leaves the ground collision set. The passenger lands relative to the sheep's animated coat.
+- wildlife.js coordinates the five encounters with sheep reservations, Pip's follow controller, weather and the clock. Rain cancels outdoor encounters. At night look by the Wind Compass. A visitor cannot borrow a sheep already in use.
+- meadowCompany.js supplies the mill family and visiting parties. One party is active at a time. During free play they borrow the existing walkers, then return to their previous positions. The family outing pairs Yui with Sachi. The siblings share a visit. The player can join grain scattering, sheep brushing, watching Momo and sitting with Ishi. Brushing uses the normal daily wool limit.
+
+## Phase 11 • Regular play
+
+[World](../src/game/World.jsx) loads [CloudFlock](../src/meadow/CloudFlock.jsx) as a separate chunk. Its [runtime modules](../src/meadow/) register care prompts, drive Pip and reserve villagers for one outing at a time. Far sheep retain routes, grazing schedules and collision footprints while skipping pose and slope work. Small animals leave the collision set outside the active area. Grass bends around grounded animals and gusts affect the windmill sails.
+
+The studio config enables a camera for selecting scenes. Normal builds ignore flockCam. The family visit looks for a clear pair of spots around the sheep before setting off. Check Sachi's footing when a second sheep grazes nearby.
+
+Run PW_CHROMIUM=/path/to/chromium node studios/testWildlife.mjs for the deterministic browser checks. They step the animal controller and stage each destination. They do not simulate every walking route from the village or measure device frame rate. Use the existing checkFlock.mjs and testVisits.mjs for sheep motion, player care and Pip.

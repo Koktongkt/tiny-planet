@@ -1,3 +1,5 @@
+import {useGroundBody} from './useGroundBody.js'
+import {bodyRadius} from './blockers.js'
 import React,{useRef,useMemo} from 'react'
 import * as THREE from 'three'
 import {useFrame} from '@react-three/fiber'
@@ -120,15 +122,17 @@ function Ripple({wet=false,delay=0}){
  </mesh>
 }
 function DrinkingBird({bank,pond,offset}){
+ const ground=useGroundBody(bodyRadius.bird)
  const bird=useMemo(makeBirdRig,[])
  useFrame(()=>{
    const t=wind.time.value,k=(t+99-offset*4)%99
    const visit=birdMorning(G.s.day,periodAt(rot.a),T.rain||0)
    bird.root.visible=visit&&k<27
-   if(!bird.root.visible)return
+   if(!bird.root.visible){ground(bird.root,false);return}
    const air=Math.max(0,1-k/2,(k-25)/2)
    const drink=air?0:Math.max(0,Math.cos(k*1.85+offset))
    bird.root.position.set(offset*.19+.34*air,.012+air*1.18-.025*drink,-air*.95+.024*drink)
+   ground(bird.root,bird.root.position.y<.16)
    bird.root.rotation.set(.82*drink,k>25?Math.PI:0,0)
    bird.root.scale.setScalar(.86-offset*.08)
    bird.perch.visible=!air;bird.flight.visible=!!air

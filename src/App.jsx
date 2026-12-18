@@ -19,7 +19,7 @@ import {farmRoute} from './npc/farmRoute.js'
 import {bankLift as paddyBankLift} from './world/paddyInspections.js'
 import {farmClock, noteWork, noteThresh, noteBale, cartBales} from './world/riceCycle.js'
 import {crossesHut, hutNormal, hutSeatTop, hutPoint, hutForward, hutSide} from './world/farmHut.js'
-import { BLOCKERS, addBlockers, navRoute, usedBy, pushOut, nearCache, nearList, insideBlocker, clearPaceLine, depth as blockerDepth } from './world/blockers.js'
+import { actors, bodyRadius, BLOCKERS, addBlockers, navRoute, usedBy, pushOut, nearCache, nearList, insideBlocker, clearPaceLine, depth as blockerDepth } from './world/blockers.js'
 import { applyTo as applyWeather } from './systems/weather.js'
 import { lightAnchor, outdoorSun, sunState } from './world/outdoorLight.js'
 import { outdoorFrameComplete } from './home/exitFrame.js'
@@ -750,7 +750,7 @@ function Walker({ w, i }) {
   const camera = useThree(s => s.camera)
   const L = useMemo(() => ({ clk: 0, pc: 0, cur: null, curF: new THREE.Vector3(), face: new THREE.Vector3() }), [])
   const npc = useMemo(() => { const c = { key: w.key || w.cfg.name, w, obj: null, st, ready: false, h: member ? member[2] : pilot ? ({Ren:.589,Mina:.530,Sota:.448,Jiro:.568,Shizuka:.623,Ume:.483})[pilot] : w.key==='genji'?.58:w.loadMill?.45:chibiBaker(w) ? 0.446 /* her head top in the game */ : chibiScholar(w) ? 0.425 * HOSHINO_SCALE /* his head top at scale 1 (studio cast: 0.98x hers) */ : chibiCook(w) ? 0.55 : 0.4 * (w.cfg.body?.H ?? 1) * (chibiGrandma(w) ? 1.2 : 1) }; NPCS.push(c); return c }, [])
-  useEffect(() => () => { const k = NPCS.indexOf(npc); if (k >= 0) NPCS.splice(k, 1) }, [])
+  useEffect(() => () => { actors.remove(npc); const k = NPCS.indexOf(npc); if (k >= 0) NPCS.splice(k, 1) }, [])
   useFrame((_, rawDt) => {
     if(w.loadMill&&!w.mill)return
     // touch: past SLEEP_DIST, skip this whole step and replay the gap on wake (see npc/sleep.js)
@@ -795,7 +795,10 @@ function Walker({ w, i }) {
     let forestStage=null
     st.forestHidden=false
     st.lakeActivity=null
-    if (w.mode === 'path' && L.brk) { // Mr. Tanabe's break: off his round to the square's second bench, sit a while, then back to where he left it
+    const trip=window.meadowLife?.company.move(npc,dt,routeVillager,talking||greetHold)
+    if(trip){
+      n=_wn.copy(trip.n);fwd=_wf.copy(trip.fwd);act=trip.act;mv=trip.moving?1:0
+    }else if (w.mode === 'path' && L.brk) { // Mr. Tanabe's break: off his round to the square's second bench, sit a while, then back to where he left it
       if(L.brk.lake && !(L.brk.visit===insectStop ? insects : invited) && L.brk.ph!=='back'){
         L.brk.ph='back'
         L.route=null
@@ -1053,13 +1056,20 @@ function Walker({ w, i }) {
     if (L.leaving?.size) for (const b of L.leaving) if (blockerDepth(b, n) <= 0) { L.leaving.delete(b); L.skip.delete(b) }
     const nearB = nearList(L.near ||= nearCache(), n)
     if (FOOT) { const b = insideBlocker(n, { list: nearB, skip: L.skip, who: 'villager' }); if (b) footPush(npc, b, blockerDepth(b, n), act, per) }
-    if (pushOut(n, { list: nearB, skip: L.skip, who: 'villager' }) && L.cur && (w.mode === 'anchor' || L.brk || L.fol)) L.cur.copy(n)
+    if (pushOut(n, { list: nearB, skip: L.skip, who: 'villager' }) && !trip && L.cur && (w.mode === 'anchor' || L.brk || L.fol)) L.cur.copy(n)
     if (KF && npc.n && nearKeeper(n) && w.mode === 'anchor' && n.distanceToSquared(npc.n) < (.2 / R) ** 2) {
       const foot = KF.keeperLift(npc.n)
       if (KF.keeperBlocked(npc.n, n, foot)) {
         n.copy(KF.keeperSlide(npc.n, n, foot) || npc.n)
         if (L.cur) L.cur.copy(n)
       }
+    }
+    if(st.forestHidden || st.millHidden || st.quayHidden || !ready)actors.remove(npc)
+    else if(actors.place(npc,n,npc.h<.46?bodyRadius.child:bodyRadius.villager,
+        p=>!insideBlocker(p,{list:nearB,skip:L.skip,who:'villager'}) &&
+          !(KF && npc.n && nearKeeper(p) && KF.keeperBlocked(npc.n,p,KF.keeperLift(npc.n))))){
+      if(!trip && L.cur && (w.mode==='anchor'||L.brk||L.fol))L.cur.copy(n)
+      if(npc.n && npc.n.distanceToSquared(n)<1e-12)mv=0
     }
     if (FOOT) footStep(npc, n, act, per, L.skip)
     const travelled = npc.n ? npc.n.distanceTo(n)*R : 0
@@ -1273,7 +1283,7 @@ function Walker({ w, i }) {
       _f.copy(g.position).applyMatrix4(planetRef.current.matrixWorld); _c0.setFromMatrixPosition(planetRef.current.matrixWorld)
       const up = _wy.copy(_f).sub(_c0).normalize(), toCam = _wz.copy(camera.position).sub(_f).normalize()
       g.visible = up.dot(toCam) > (TOUCH && VIEW.mode === 'orbit' ? 0.5 : -0.05) && (VIEW.mode === 'orbit' || /* mobile orbit: skip the few-px villagers along the limb */ camera.position.distanceTo(_f) < (TOUCH ? 7 : 10) /* polish-ship: tighter villager range to fit village budget */) } else g.visible = true
-    if(st.millHidden || st.forestHidden || st.quayHidden){g.visible=false;npc.ready=false}
+    if(st.millHidden || st.forestHidden || st.quayHidden){g.visible=false;npc.ready=false;actors.remove(npc)}
     }
     L.placed = true
   })
@@ -1354,10 +1364,11 @@ function stepPlayer(dt) {
   stepCamHeading(dt)
   // camera-relative movement: WASD / arrows / the stick are screen directions; she turns toward the way she walks
   const mi = moveIntent(KEYS, PAD)
+  if(mi.mag||P.target)P.cancelCloud?.()
   if (P.marketSeat) {
     if (P.n.angleTo(P.marketSeat.n)*R > .08) P.marketSeat=null
     else if (mi.mag || P.target) leaveMarketSeat(P)
-    else { P.move=0; P.vy=0; P.h=0; P.gs=0; P.v=0; return }
+    else { actors.place(P,P.n,bodyRadius.player); P.move=0; P.vy=0; P.h=0; P.gs=0; P.v=0; return }
   }
   let f = 0, turn = 0
   const KM = window.__kiteMove // world/MeadowLife.jsx while the kite is up: { face (toward the kite, planet-local), speed }
@@ -1406,6 +1417,11 @@ function stepPlayer(dt) {
     if (!KF) { loadKeeperFloor(); if (KEEPER_SUMMIT.dot(P.n) > KEEPER_SUMMIT.dot(_prevN)) P.n.copy(_prevN) }
     else if (KF.keeperBlocked(_prevN, P.n, P.h)) { const s = KF.keeperSlide(_prevN, P.n, P.h); if (s) P.n.copy(s); else { P.n.copy(_prevN); P.target = null } }
   }
+  actors.place(P,P.n,bodyRadius.player,p=>
+    !insideBlocker(p,{who:'player'}) && (NOWATER||!entersWater(_prevN,p)) &&
+    (OLD_WORLD||(!crossesHut(_prevN,p,PLAYER_RADIUS)&&!crossesMarketFence(_prevN,p))) &&
+    !resolveFence(_prevN,p,HOME.gatePassable,PLAYER_RADIUS) &&
+    !(KF&&nearKeeper(p)&&KF.keeperBlocked(_prevN,p,P.h)),!!P.target)
   P.moveTrolley?.(P,_prevN)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()
   if(!OLD_WORLD && (deckLevel(_prevN)!==null||deckLevel(P.n)!==null)) P.h+=height(_prevN)-height(P.n)
@@ -1467,10 +1483,12 @@ function faceInside(dt, obj) { const hp = HOME.hp; if (!hp) return
   if (want !== null) { let d = want - FI.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); FI.yaw += d * Math.min(1, dt * 10) }
   HOME.faceYaw = FI.yaw; obj.quaternion.setFromAxisAngle(_Y, FI.yaw) }
 function Traveller() {
+  useEffect(()=>()=>{actors.remove(P)},[])
   const ref = useRef(), [bake, setBake] = useState(BOOT.bakePlayer); useEffect(() => onBoot('bakePlayer', () => setBake(true)), [])
   const [gw, setGw] = useState(!!GM.W); useEffect(() => onBoot('game', () => setGw(true)), []) // gw: re-render once the game chunk is in, so the lantern and bike mount even if it lands after her bake
   function updateTraveller(_, dt) {
     dt = Math.min(dt, 0.05); HOME.playerObj = ref.current
+    if(HOME.inside||HOME.alt)actors.remove(P)
     if (HOME.inside) { HOME.stepInside(dt, KEYS, P, ref.current); faceInside(dt, ref.current) } // inside her house
     else if (HOME.alt) HOME.alt(dt, KEYS, P, ref.current) // Stage C museum interior (lazy) moves her
     else { stepPlayer(dt)
@@ -1493,6 +1511,7 @@ function Traveller() {
     PST.furniture = HOME.inside ? HOME.pose : null
     if(P.rowing){ PST.air=0; PST.seatSurface=.045 }
     PST.cartGrips=P.rowing?.grips ?? (P.moveTrolley ? P.cartGrips : null)
+    PST.meadowPose=P.marketSeat?.pose
     tickAct(PST)
     if (P.moveTrolley && !HOME.inside && !HOME.alt) { PST.act='pushCart'; PST.ownAct=true; PST.actW=1 }
     if ((P.marketSeat || P.rowing) && !HOME.inside && !HOME.alt) { PST.act='sit'; PST.ownAct=true; PST.actW=1 }

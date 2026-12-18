@@ -8,7 +8,7 @@ import {toast} from '../game/store.js'
 import {atObj} from '../game/prompt/anchors.js'
 import {R} from '../world.js'
 import {studioFacing,studioSpot,SLOTS} from './square.js'
-import {navRoute,usedBy,pushOut,nearCache,nearList,auditSpots} from './blockers.js'
+import {actors,bodyRadius,insideBlocker,navRoute,usedBy,pushOut,nearCache,nearList,auditSpots} from './blockers.js'
 import {pondBank} from './bakeryPondSite.js'
 import {poseOnGround} from './gatePose.js'
 import {CALICO} from '../pets/calicoState.js'
@@ -39,7 +39,7 @@ export function MarketCalico(){
     notice(dogN){if(cat.mode==='out'||cat.mode==='watch'||cat.mode==='back'){cat.mode='alert';cat.alertN=dogN;cat.wait=3}},
     // he's coming: run home to the rail
     spook(){if(cat.mode==='out'||cat.mode==='watch'||cat.mode==='back'||cat.mode==='alert'){cat.mode='flee';cat.fled=true;cat.path=pathTo(cat.n,landing)}}}),[])
-  useEffect(()=>()=>{CALICO.ready=false},[])
+  useEffect(()=>()=>{actors.remove(cat);CALICO.ready=false},[])
   useEffect(()=>{
     function offer(consider,pp){
       if(HOME.inside||HOME.alt||HOME.busy||HOME.P?.moveTrolley||cat.mode.startsWith('hop')||cat.mode==='flee'||cat.mode==='alert'||cat.petTime>0||!root.current)return
@@ -119,6 +119,8 @@ export function MarketCalico(){
       }
     }
     pet.hideGroundShadow=cat.lift>.001
+    if(cat.lift>.17)actors.remove(cat)
+    else actors.place(cat,cat.n,bodyRadius.cat,p=>!insideBlocker(p,{who:'pet',skip:cat.skip}))
     poseOnGround(root.current,cat.n,cat.f,.009+cat.lift)
   },-1)
   return <group ref={root} name="market-calico"><Quadruped cfg={calico} st={pet}/></group>

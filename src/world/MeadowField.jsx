@@ -120,7 +120,15 @@ const VERT = `
   mg_disp -= mg_n * (mg_L - sqrt(max(mg_L * mg_L - mg_D * mg_D, 0.)));
   transformed += transpose(mg_im) * mg_disp / mg_s2;
   vCard = vec3(uv, fract(sin(dot(mg_wp.xyz, vec3(12.9898, 78.233, 37.719))) * 43758.5453));
-  vGust = mg_band * mg_h;`
+
+  float room=1.;
+  for(int j=0;j<9;j++){
+    vec3 delta = uFlock[j] - mg_wp.xyz;
+    float d2 = dot(delta,delta);
+    if(d2 < .1296) room = min(room,smoothstep(j<4 ? .14 : .135,j<4 ? .36 : .316,sqrt(d2)));
+  }
+  transformed.y*=mix(.06,1.,room);
+        vGust = mg_band * mg_h;`
 // Fragment: the card's grass as a little signed-distance drawing in card units (height 1, width ASPECT): a low soft mass
 // and thirteen tapered blades with round tips (no spiky blades), each a slightly different shade.
 const FRAG = `
@@ -145,11 +153,11 @@ const FRAG = `
       if (bd < e) { e = bd; mg_shadeB = 0.84 + 0.28 * mg_hash(f + 23.); } }
     dBlade = e; dAll = min(d, e);
   }`
-const HEAD = `uniform float uTime; uniform vec4 uSky; uniform vec4 uPulse; uniform vec3 uWind; uniform vec3 uSide; uniform vec4 uTrail[${TRAIL_N}]; uniform vec3 uHerVel; uniform vec3 uCam;\nvarying float vGust; varying float vPush; varying vec3 vCard;\n`
+const HEAD = `uniform float uTime; uniform vec4 uSky; uniform vec4 uPulse; uniform vec3 uWind; uniform vec3 uSide; uniform vec4 uTrail[${TRAIL_N}]; uniform vec3 uHerVel; uniform vec3 uCam; uniform vec3 uFlock[9];\nvarying float vGust; varying float vPush; varying vec3 vCard;\n`
 // her trail: uTrail[0] is where she is now, the rest where she was (xyz planet space, w its age in seconds)
 const STEP = 0.09, OLD = 9
 const TRAIL = Array.from({ length: TRAIL_N }, () => new THREE.Vector4(0, 0, 0, OLD))
-const U = { uTime: wind.time, uSky:{value:new THREE.Vector4()}, uPulse:{value:new THREE.Vector4(sealPos.x,sealPos.y,sealPos.z,-1)}, uWind: { value: WIND_DIR }, uSide: { value: WIND_SIDE }, uTrail: { value: TRAIL }, uHerVel: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() } }
+const U = { uFlock: {value: window.flockGrass=Array.from({length:9},()=>new THREE.Vector3())}, uTime: wind.time, uSky:{value:new THREE.Vector4()}, uPulse:{value:new THREE.Vector4(sealPos.x,sealPos.y,sealPos.z,-1)}, uWind: { value: WIND_DIR }, uSide: { value: WIND_SIDE }, uTrail: { value: TRAIL }, uHerVel: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() } }
 const glslColor = (h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(3)}, ${c.g.toFixed(3)}, ${c.b.toFixed(3)})` }
 
 function grassMaterial() {
@@ -269,7 +277,7 @@ export function MeadowMill({player, home}) {
     if (!sail.current) return
     const rotor = sail.current.rotation
     const before = Math.floor(-rotor.z / Math.PI)
-    rotor.z -= step * speed.current
+    rotor.z -= step * speed.current * (1+1.65*(window.meadowLife?.gust||0))
     // One sound per half-turn, so the cadence follows the actual axle.
     if (Math.floor(-rotor.z / Math.PI) !== before && player && !home?.inside && !home?.alt && !window.__museum?.inside) {
       const vol = axleVolume(player.n.angleTo(MILL) * R)

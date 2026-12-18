@@ -1,3 +1,4 @@
+import {roomActors} from '../physics/actorSpace.js'
 // Her house, inside: the door transition, the interior camera (an elevated look into the cut-away room, like a
 // diorama), her interior movement, the lights, and crafted decor placed indoors. The furniture lives in interior.jsx.
 // The room is built in planet-local space at the planet's centre. While she is inside, the camera only renders
@@ -67,7 +68,7 @@ HOME.enter = async () => {
 HOME.exit = async () => {
   if (HOME.busy || !HOME.inside || fading()) return; if (HOME.cancelIdle) HOME.cancelIdle(); HOME.busy = true; startAct('door'); await new Promise(r => setTimeout(r, 300)); HOME.doorOpen = 1
   await irisClose(); clearWalk()
-  const P = HOME.P; HOME.inside = false
+  const P = HOME.P; HOME.inside = false; roomActors.clear()
   if (P && HOME.outN) { P.n.copy(HOME.outN); const f = HOME.outN.clone().sub(HOME.homeN); P.fwd.copy(f.addScaledVector(P.n, -f.dot(P.n)).normalize()); /* she faces straight out from the door; camFront puts the camera in front of her looking back at the house: a front view of her and her cottage */ P.target = null; P.h = 0; P.vy = 0; if (HOME.camFront) HOME.camFront() /* the camera lands in front of her, looking at her */ }
   const outside = new Promise(resolve => { HOME.exitFrame = { resolve, culled: false } })
   HOME.onExit && HOME.onExit()
@@ -117,6 +118,7 @@ HOME.stepInside = (dt, KEYS, P, obj) => {
   const eMul = window.__energyMul ? window.__energyMul() : 1 // Stage E: low energy slows her indoors too; the bicycle cannot be ridden inside
   P.gs = f === 0 && (HOME.busy || G.ui.panel || actLocked()) ? 0 : speedEase(P.gs || 0, f, dt) // gait.js: sets off a little slower than she stops
   const x0 = hp.x, z0 = hp.z, sp = P.gs * (run ? 0.81 : 0.52) / ROOM.S * 1.15 * dt * eMul; hp.x += Math.sin(hp.yaw) * sp; hp.z += Math.cos(hp.yaw) * sp; resolve(hp, 0.09) // polish: ~22% slower indoors
+  roomActors.floor(hp,.102,p=>freeAt(p.x,p.z,.09),!!hp.target)
   const mw = f ? Math.max(0.35, Math.abs(f)) : 0; easeMovement(P, mw, dt); P.h = 0; P.vy = 0
   // step cycle from how far she really went (after the push-out from walls and furniture), as outdoors: no sliding feet,
   // no stepping on the spot against the table; indoors she walks a little slower, so her steps are a little shorter

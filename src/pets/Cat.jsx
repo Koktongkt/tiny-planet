@@ -1,3 +1,4 @@
+import {roomActors} from '../physics/actorSpace.js'
 // Mochi, the house cat. Lives indoors only. A small state machine picks cat things to do (nap in the sunbeam or on
 // the bed, groom, stretch + yawn, chase the yarn ball, sit on the windowsill, knead the quilt, wander), comes over
 // to rub against her ankles when she's near, purrs with hearts when petted (E), and sometimes just ignores her.
@@ -307,6 +308,8 @@ export function Cat() {
     apply(dt)
   })
   function apply(dt) {
+    if(c.y>.14)roomActors.remove(c)
+    else roomActors.floor(c,.085,p=>freeAt(p.x,p.z,.04))
     root.current.position.set(c.x, c.y, c.z); root.current.rotation.set(0, c.yaw, c.wob || 0)
     // yarn ball rolls with friction and bounces off walls / furniture
     const b = c.ball

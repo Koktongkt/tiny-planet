@@ -1,3 +1,4 @@
+import {actors,bodyRadius,insideBlocker} from '../world/blockers.js'
 import {dockSeat,dockCompanion} from '../world/lakeRide.js'
 import {dockRest} from '../world/lakeEvents.js'
 import {peak} from '../world/peakLayout.js'
@@ -127,6 +128,7 @@ function bowlN() { if (BOWLD.n || !HOME.homeN) return BOWLD.n
   BOWLD.away = tan(BOWLD.n, BOWLD.eat.clone().sub(BOWLD.n), new THREE.Vector3()); return BOWLD.n }
 if (typeof window !== 'undefined') window.__dogBowl = BOWLD
 export function Dog() {
+  useEffect(()=>()=>{actors.remove(DOG)},[])
   const st = useMemo(() => newPet(), []), root = useRef(), rig = useRef(), stickW = useRef(), stickM = useRef(), crit = useRef(), bub = useRef(), puff = useRef(), drops = useRef(), hearts = useRef(), dugRefs = useRef([]), bowlR = useRef()
   const D = DOG
   const yard = useMemo(() => ({
@@ -200,6 +202,7 @@ export function Dog() {
     const porch = D.state === 'yardSide' && D.t > 3 && angTo(D.n, yard.side) * R < .09
     const canVisit = !D.forced && !D.photo && !BOWLD.full && D.stick.mode === 'none' && !HOME.iris && (!HOME.fade || visit.active)
     if (stepVisit(visit, dt, HOME.inside, porch, canVisit && (visit.active || !HOME.busy), visitPreview)) {
+      actors.remove(D)
       st.frozen = true
       return
     }
@@ -216,6 +219,7 @@ export function Dog() {
     const seat = D.forced || (inYard(D.n) && !inYard(P.n)) || IN_DOGHOUSE.has(D.state) ? null : rideSeat(!!(bk && bk.RIDE.mounted), window.__bikeArt && window.__bikeArt.bike)
     if (seat) {
       if (!D.onBike) { D.onBike = 1; D.hop = 0; D.route = null; D.stick.mode = 'none'; D.critter.on = false; if (stickW.current) stickW.current.visible = false; if (stickM.current) stickM.current.visible = false; if (crit.current) crit.current.visible = false }
+      actors.remove(D)
       D.state = 'onBike'; D.breath = 0; D.speed = 0; st.speed = sitInCrate(g, D.t); st.run = 0; st.ride = 1
       placeAtSeat(root.current, seat, undefined, SEAT_LIFT)
       if (rig.current) rig.current.scale.setScalar(RIDE_SCALE)
@@ -269,9 +273,13 @@ export function Dog() {
     const site=peak.site
     const perch=P.marketSeat?.n===dockSeat.n && dockRest(G.s.day,T.rain||0) ? dockCompanion :
       site && P.marketSeat?.n===site.lookoutSeat.n && site.mayRest() ? site.companion : null
-    const restingTogether=perch && !HOME.inside && !D.forced &&
+    const flockCue=P.cloudDog?.(D,g,dt,intent==='follow'&&!HOME.inside&&!TALK.open)
+    const restingTogether=flockCue || perch && !HOME.inside && !D.forced &&
       ['follow','sit','lie','catchup','potter','pant'].includes(S)
-    if(restingTogether){
+    if(flockCue){
+      target=flockCue.target;face=flockCue.face;spd=flockCue.speed;arrive=.018;still=true
+      if(!target)D.speed=0
+    }else if(restingTogether){
       target=perch.n;arrive=.065;spd=dHer>1?1.55:.72
       if(D.n.angleTo(target)*R<.08){
         face=perch.at;target=null;still=true
@@ -434,7 +442,7 @@ export function Dog() {
       if (dSlot > 0.12 || herMoving) { target = slot; spd = dHer > 2.2 ? 2.7 : dHer > 1.0 ? 1.7 : herMoving ? 1.2 : 0.6; arrive = 0.09 }
       if (!herMoving && dHer < 0.8 && inYard(D.n) === inYard(P.n) && sameSide(D.n, P.n) && !dogBlocked(D.n, 0)) { D.idleT += dt; if (D.idleT > 0.9) go('sit', 999) } else D.idleT = 0
       // side-quests
-      const sheep = HOME.GAME?.sheep; if (sheep && D.barkCD < 0) for (const sh of sheep) if (angTo(D.n, sh.n) * R < 1.2) { D.barkCD = 18; D.sheep = sh; go('bark', 2.6); break }
+      const sheep = HOME.GAME?.sheep; if (!P.cloudDog && sheep && D.barkCD < 0) for (const sh of sheep) if (angTo(D.n, sh.n) * R < 1.2) { D.barkCD = 18; D.sheep = sh; go('bark', 2.6); break }
       const lake = ZONES.lake, lc = _x.set(lake.x, lake.y, lake.z), toLake = angTo(D.n, lc)
       if (D.state === 'follow' && D.splashCD < 0 && toLake < lake.r * 1.6 && dHer < 1.5) { D.splashCD = 25; D.splashT = lakeEdge(lc); go('splash', 4.5) }
       if (D.state === 'follow' && D.splashCD < 0 && sGap < 0.35 && sGap > 0 && dHer < 1.2 && !D.route && sameSide(P.n, D.n)) { if (Math.random() < 0.5) { D.splashCD = 30; D.splashT = riverEdge(); go('splash', 3.5) } else D.splashCD = 12 }
@@ -556,6 +564,11 @@ export function Dog() {
       }
     } else peakFloor(D.n)
     if (dHer > 7 && !HOME.inside && D.state !== 'wait' && !YARD_STATES.has(D.state) && inYard(D.n) === inYard(P.n)) { D.n.copy(P.n).addScaledVector(P.fwd, -1.2 / R).normalize(); if (inYard(D.n) !== inYard(P.n) || dogBlocked(D.n, -0.1) || !sameSide(D.n, P.n)) D.n.copy(P.n).addScaledVector(P.fwd, -0.3 / R).normalize(); if (inYard(D.n) !== inYard(P.n)) D.n.copy(P.n); D.route = null; tan(D.n, _a.copy(P.n).sub(D.n), D.f) } // lost? catch up off-screen
+    if(actors.place(D,D.n,bodyRadius.dog,p=>
+      (crossing||!dogBlocked(p)) && !insideBlocker(p,{who:'pet'}) &&
+      !resolveFence(_prev,p,HOME.gatePassable,DOG_RADIUS))){
+      D.speed=Math.min(D.speed,D.n.distanceTo(_prev)*R/Math.max(dt,.001))
+    }
     tan(D.n, D.f, D.f)
     D.kh = peakLift(D.n) // on the peak's rock and carved treads, not the ground under them
     if (D.speed > 0.05 && Math.random() < dt * 0.3 && !wet) puff.current?.emit(1, 0.1, 0.12, [0, 0.005, -0.055])

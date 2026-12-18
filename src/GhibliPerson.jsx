@@ -852,7 +852,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
       else if (a === 'carry') { for (const [k, sd] of [['L', -1], ['R', 1]]) { mix(B['up' + k], 'x', -0.55); mix(B['up' + k], 'z', sd * -0.12); mix(B['fo' + k], 'x', -1.2) } mix(B.chest, 'x', -0.06) }
     }
     if (st.batch) st.idleLayer?.(B,st)
-    st.workPose?.(B,st) // after the body action, before hand targets and prop alignment
+    st.workPose?.(B,st);if(st.meadowMoment)window.meadowLife?.gesture(B,st,S) // after the body action, before hand targets and prop alignment
     if (cfg.ext?.life) cfg.ext.life(B, st, dt, t, R_, prev.current, state) // chibi her: procedural life layer (lazy chunk)
     if(st.batch)st.motionDriver?.pose(B,S,st)
     if(st.batch)st.actionPose?.(B,S)
@@ -871,7 +871,9 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     if (R_.bag) { R_.bag.rotation.x = spring(sp.bag, 0.2 * m - bobVel * 5, 18, 3, dt); R_.bag.rotation.z = spring(sp.bagZ, -s * 0.35 * m, 15, 2.5, dt) }
     st.secondary?.dress(R_)
     if (cfg.ext?.post) cfg.ext.post(R_, st, dt, t)
+    if(st.act==='sit')st.meadowPose?.(B,t,st.actW)
     if (st.cartGrips) holdCartGrips(B,S,st.cartGrips)
+    if(st.act==="cloudCare")st.cloudReach?.(B,S,st.actW)
     // Both rig families finish here, after custom poses, prop grips and post hooks.
     st.motionDriver?.finishWalk(B,st)
     prev.current.blinkT -= dt; const bl = prev.current.blinkT < 0.12 ? 0.12 : 1; if (prev.current.blinkT < 0) prev.current.blinkT = 2.5 + Math.random() * 2.5
