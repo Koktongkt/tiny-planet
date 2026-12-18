@@ -204,6 +204,7 @@ function ChibiFace({ st, lod }) {
       gx = .15 * Math.sin(action.time * 3.1)
       gy = -.18
     }
+    if(st.rootRest)open*=Math.min(1,Math.max(0,4*(.83-Math.sin(st.t*.48))))
     if (forced && FACES.includes(forced)) { cell = CELL[forced]; gx = gy = squint = 0; blush = 1; open = forced === 'blink' || forced === 'sleepy' ? 0 : 1; lashT = forced === 'sleepy' ? 1 : 0; bigT = forced === 'excited' ? 1.05 : 1
       o.A = o.B = cell; o.mix = 1; o.lash = lashT; o.big = bigT }
     if (cell !== o.B) { if (o.mix >= 0.5) o.A = o.B; o.B = cell; o.mix = 0 }

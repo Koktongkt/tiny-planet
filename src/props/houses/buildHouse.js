@@ -31,7 +31,7 @@ const slabG = (w0, w1, len, t, kick, Lr, z0) => cache(`slab${w0.toFixed(3)}|${w1
   const g = new THREE.BoxGeometry(1, t, len, 1, 1, 3), p = g.attributes.position
   for (let i = 0; i < p.count; i++) { const f = (p.getZ(i) + len / 2) / len, z = z0 + f * len; p.setX(i, p.getX(i) * Math.max(0.002, w0 + (w1 - w0) * f)); p.setY(i, p.getY(i) + t / 2 + kickAt(z, Lr, kick)); p.setZ(i, z) }
   g.computeVertexNormals(); return g })
-const tileG = (profile) => cache('tile' + profile, () => { const s = new THREE.Shape()
+export const tileG = (profile) => cache('tile' + profile, () => { const s = new THREE.Shape()
   if (profile === 'rounded-corner') {
     s.moveTo(-0.5, 0); s.lineTo(0.5, 0); s.lineTo(0.5, 0.87); s.lineTo(0.46, 0.96); s.lineTo(0.36, 1)
     s.lineTo(-0.36, 1); s.lineTo(-0.46, 0.96); s.lineTo(-0.5, 0.87); s.closePath()

@@ -7,7 +7,7 @@ export const MARKET_SEATED_FORWARD = .032
 // Keep the player's standing point so leaving a bench returns her to clear ground.
 export function takeMarketSeat(player, seat) {
   if (player.marketSeat || !actors.available(seat.n,bodyRadius.player,player)) return
-  player.marketSeat = { n: seat.n, bench: seat.bench, top: seat.top, entry: player.n.clone() }
+  player.marketSeat = { forest:seat.forest, companion:seat.companion, pose:seat.pose, n: seat.n, bench: seat.bench, top: seat.top, entry: player.n.clone() }
   player.n.copy(seat.n)
   player.fwd.copy(seat.fwd).projectOnPlane(seat.n).normalize()
   player.face.copy(player.fwd)

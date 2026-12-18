@@ -9,6 +9,7 @@
 //    net, have a look, and let it go
 // Prompts go through game/near.js (World.jsx's proximity loop). Every visual is instanced or a single mesh; nothing
 // casts shadows; no lights (the glows are basic materials).
+import { BUTTERFLY_SPAN as BF_SPAN } from '../butterflies.js'
 import * as THREE from 'three'
 import React, { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
@@ -248,7 +249,7 @@ function useHollows(P) {
 const CR_N = 4
 // sizes in world units (she is 0.43 tall). KT: the first ones (0.13 long, 0.17 across) were far too big; hidden in the
 // grass is fine, they show when they hop or settle on the grass tops
-const HOP_LEN = 0.045, BF_SPAN = 0.06 // a grasshopper's body length; a butterfly's wingspan (the village butterflies are ~0.07)
+const HOP_LEN = 0.045
 // the grasshopper, modelled at body length 1 (+z forward, feet at y 0): long body, big head and eyes, folded wings,
 // the big angled hind legs, thin front legs and long swept-back antennae. Ink hulls on the chunky parts only.
 const ell = (x, y, z, rx, ry, rz, hex, rot) => { const g = new THREE.SphereGeometry(1, 12, 9); g.scale(rx, ry, rz); if (rot) g.rotateX(rot); g.translate(x, y, z); return vcol(g, hex) }
@@ -272,7 +273,7 @@ const HOP = (() => {
   }
   return { cel: merge(cel), ink: merge(ink) } })()
 // a butterfly's wing pair half (the other side is mirrored), at wingspan 1, plus its little dark body
-const WING_GEO = (() => { const g = new THREE.CircleGeometry(0.26, 12); g.scale(1, 1.25, 1); g.translate(0.25, 0.06, 0); g.rotateX(-Math.PI / 2); const h = new THREE.CircleGeometry(0.17, 10); h.translate(0.17, -0.19, 0); h.rotateX(-Math.PI / 2)
+const WING_GEO = (() => { const g = new THREE.CircleGeometry(0.235, 12); g.scale(1, 1.06, 1); g.translate(0.265, 0.05, 0); g.rotateX(-Math.PI / 2); const h = new THREE.CircleGeometry(0.127, 10); h.translate(0.15, -0.145, 0); h.rotateX(-Math.PI / 2)
   return merge([vcol(g, '#f6c8b0'), vcol(h, '#ffd36e')]) })()
 const BF_BODY = merge([ell(0, 0.01, 0, 0.035, 0.035, 0.26, '#5a4038'), rod([0.02, 0.02, 0.22], [0.1, 0.06, 0.42], 0.008, '#5a4038'), rod([-0.02, 0.02, 0.22], [-0.1, 0.06, 0.42], 0.008, '#5a4038')])
 const CRIT = Array.from({ length: CR_N }, () => ({ kind: null, s: 'off', t: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), n: new THREE.Vector3(), dir: new THREE.Vector3(), hops: 0, pos: new THREE.Vector3(), h: 0 }))

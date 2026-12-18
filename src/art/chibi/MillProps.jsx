@@ -1,3 +1,4 @@
+import { BUTTERFLY_SPAN } from '../../butterflies.js'
 import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Vector3, BoxGeometry, CylinderGeometry, SphereGeometry, Group, TorusGeometry, Matrix4 } from 'three'
@@ -154,7 +155,7 @@ function equipment(child, held) {
     if (child) {
       add(
         'butterfly',
-        [-1, 1].map((i) => oval(i * 0.016, 0, 0, 0.015, 0.006, 0.023, gold)),
+        [-1, 1].map((i) => oval(i * BUTTERFLY_SPAN / 4, 0, 0, BUTTERFLY_SPAN / 4, 0.005, 0.018, gold)),
       )
     } else {
       add('sack', sack(0, 0, 0, 1.13))

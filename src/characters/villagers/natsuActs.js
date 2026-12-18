@@ -50,6 +50,14 @@ export function natsuActs(L, B, st) {
     B.upR.rotation.x -= (.42+.15*Math.sin(4*t))*dip
     B.foR.rotation.x -= .36*dip
     L.gy -= .63*dip
+  } else if (action === 'dust') {
+    const reach=gesture(t,.3,1,2.7,3.5)
+    dip=.54*reach
+    B.head.rotation.x+=.21*reach
+    B.upR.rotation.x-=reach*(1.12+.16*Math.sin(9*t))
+    B.foR.rotation.x-=reach*.37
+    B.foR.rotation.z+=reach*.22*Math.sin(9*t)
+    L.gy-=.52*reach
   } else if (action === 'help') {
     const reach = gesture(t, 0, .28, .62, 1.1)
     dip = .58 * reach

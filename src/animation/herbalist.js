@@ -32,10 +32,16 @@ export function herbalist(cane,S){
     k.pill([.012,.017],[0,.037,0],'#f1bc75',{seg:8,out:false})
     k.pill([.021,.018],[0,.007,0],'cream',{seg:10,out:false})
   })
-  cane.add(sprig,cup,can,vial,drops)
+  const lens=compose(k=>{
+    k.stick([.005,.05],[0,.015,0],'#8b502a')
+    k.ring(.035,.004,[0,.073,0],'#e5ad58',{out:false})
+    k.ball([.029,.029,.002],[0,.073,0],'#a1d6cd',{out:false})
+    k.ball([.004,.012,.002],[-.017,.08,.003],'cream',{out:false})
+  })
+  cane.add(lens,sprig,cup,can,vial,drops)
   const hand=S.hdR.clone().sub(S.elR),target=new Vector3()
   return (B,st)=>{
-    sprig.visible=cup.visible=can.visible=vial.visible=drops.visible=false
+    lens.visible=sprig.visible=cup.visible=can.visible=vial.visible=drops.visible=false
     const a=st.forestAct
     if(!a || st.move>.15 || st.act!=='look')return
     const t=st.forestTime%10, w=st.actW
@@ -57,6 +63,15 @@ export function herbalist(cane,S){
         z+=.069*bend+.061*lift
         break
       }
+      case 'lens':
+        c.x+=.63*hold;h.x+=.31*hold
+        y-=.05*hold;z+=.125*hold;x+=.029*sweep*lift
+        break
+      case 'dry':
+        leaf=hold
+        h.x-=.12*lift
+        y+=.126*lift;z+=.118*hold;x+=.043*sweep*lift
+        break
       case 'water':
         c.x+=.48*hold
         h.x+=.31*hold
@@ -119,7 +134,7 @@ export function herbalist(cane,S){
     B.upR.rotation.set(-.25,0,.18)
     B.foR.rotation.set(-1,0,-.42)
     reachHand(B,S,'R',target)
-    const prop=leaf?sprig:drink?cup:a==='water'?can:a==='mix'||a==='dispense'?vial:null
+    const prop=a==='lens'?lens:leaf?sprig:drink?cup:a==='water'?can:a==='mix'||a==='dispense'?vial:null
     if(prop && hold){
       prop.visible=true
       prop.scale.setScalar(leaf||drink||hold)
@@ -127,7 +142,7 @@ export function herbalist(cane,S){
       prop.position.copy(cane.worldToLocal(target))
       prop.position.z+=.018
       prop.position.y+=.015*lift
-      prop.rotation.x=leaf?.21:a==='tea'?-.53*lift:a==='water'?.81*lift:a==='mix'?.42*sweep*lift:0
+      prop.rotation.x=prop===lens?.84*hold:leaf?.21:a==='tea'?-.53*lift:a==='water'?.81*lift:a==='mix'?.42*sweep*lift:0
       if(prop===can && lift>.55){
         drops.visible=true
         can.localToWorld(target.set(0,.004,.084))

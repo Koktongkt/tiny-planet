@@ -61,7 +61,7 @@ export function Instanced(props) {
       list.forEach(it => { rad = Math.max(rad, c.angleTo(_n.copy(it.pos).normalize())); top = Math.max(top, it.pos.length() + ext * it.s) })
       // tall instances stay visible past the ground horizon: widen by the extra angle their tops can be seen over it
       const lift = Math.acos(Math.min(1, R / Math.max(R, top)))
-      return { list, hc: { c, rad: rad + lift + 0.03 } } }).filter(Boolean)
+      return { list, hc: { foliage: !!props.foliage, c, rad: rad + lift + 0.03 } } }).filter(Boolean)
   }, [items])
   // orbit view: the whole set in ~12 coarse clusters with its cheapest geometry (the fine 42-way clusters cost a
   // draw call each, and from orbit everything is a few px anyway). Swapped in/out by HorizonCull.

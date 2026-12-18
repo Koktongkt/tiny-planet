@@ -271,12 +271,14 @@ export function Dog() {
     let kennel = false, kennelLift = 0
     const activityDone = () => chooseYard(intent === 'stay')
     const site=peak.site
-    const perch=P.marketSeat?.n===dockSeat.n && dockRest(G.s.day,T.rain||0) ? dockCompanion :
+    const perch=P.marketSeat?.companion && intent==='follow' && G.s.day%3!==0 && (T.rain||0)<.15 ? P.marketSeat.companion : P.marketSeat?.n===dockSeat.n && dockRest(G.s.day,T.rain||0) ? dockCompanion :
       site && P.marketSeat?.n===site.lookoutSeat.n && site.mayRest() ? site.companion : null
     const flockCue=P.cloudDog?.(D,g,dt,intent==='follow'&&!HOME.inside&&!TALK.open)
     const restingTogether=flockCue || perch && !HOME.inside && !D.forced &&
       ['follow','sit','lie','catchup','potter','pant'].includes(S)
-    if(flockCue){
+    if(P.forestChase && intent==='follow' && S==='follow' && dHer<1.4 && !flockCue){
+      face=P.forestChase;still=true;g.headTilt=.33;g.headPitch=-.21;g.tailWag=.75
+    }else if(flockCue){
       target=flockCue.target;face=flockCue.face;spd=flockCue.speed;arrive=.018;still=true
       if(!target)D.speed=0
     }else if(restingTogether){

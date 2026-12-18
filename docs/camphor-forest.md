@@ -60,13 +60,13 @@ Run the forest day tests alongside the layout tests. Check the registered forest
 
 The approved direction is a timber workshop with no logo. House 10 sits at (0.70, −0.70) in the forest tangent plane and faces (1.12, −1.92). This gives the workshop direct access to the lower walk and leaves the uphill route to the sacred camphor open. Keep house 9 at its eastern road location. The final approach uses the worn-ground pass in `App.jsx`.
 
-The `woodlandApothecary` recipe in `src/world/apothecary.js` uses the grove's `buildCamphor` recipe. Extra branches run over the shingles and wrap around the right window. The projecting left workbench holds the copper still, receiver, mortar, remedies and drying herbs. The solid surfaces, ink and light meshes total 14,915 triangles in three draws in isolation. Keep the front edge of the foundation and the stair risers below the sloping ground. The moss banks and fern clumps sample the local ground height. Keep the central stair approach and the workbench stop clear when extending the planting. The exterior is static except for the existing chimney smoke.
+The `woodlandApothecary` recipe in `src/world/apothecary.js` uses the grove's `buildCamphor` recipe. Extra branches run over the shingles and wrap around the right window. The projecting left workbench holds the copper still, receiver, mortar, remedies and drying herbs. The solid surfaces, ink and light meshes total 14,982 triangles in three draws in isolation. Keep the front edge of the foundation and the stair risers below the sloping ground. The moss banks and fern clumps sample the local ground height. Keep the central stair approach and the workbench stop clear when extending the planting. The exterior is static except for the existing chimney smoke.
 
 The main wall, workshop, steps and camphor roots use the shared blocker list. The supplemental footprints are in `src/world/apothecarySite.js`. After world generation, move only gathering positions that overlap the cottage clearance. Preserve the original spot IDs, respawn records and seeded scatter. The measured layout moved five items. Recheck the kitchen stop, door and shared evening meeting after changing the footprint.
 
 ## Phase 7 · Medicinal garden and camphor canopy
 
-KT selected B for the garden ink. Use one merged warm brown hull at .0047 for selected details. The garden drops the hull at 4.2 units and switches to the simplified planting at 6.5. The garden uses the shared vegBush asset in low groups with a woodland palette. Keep the door, herb sorting stop and gift stop open. Check the approach from the lower loop as well as from the kitchen side.
+KT approved House C and Garden D on 18 December 2026. Keep the pale plaster, timber frame, terracotta scalloped shingles, warm windows and rooted camphor. The front beds use rounded five-petal flowers, single lavender spikes and selective leaf outlines. Keep the rear planting simple to reserve detail for the entrance. Use one merged warm brown hull at .00425 for selected details. The close garden uses 14,732 triangles in two draws. At 4.2 units it drops the hull and switches to 5,210 triangles in one draw. At 6.5 it uses 402 triangles in one draw. Run `node --test tests/unit/apothecary-budget.test.mjs` when changing either recipe. The garden uses the shared vegBush asset in low groups with a woodland palette. Keep the door, herb sorting stop and gift stop open. Check the approach from the lower loop as well as from the kitchen side.
 
 Only the woodland camphors use the wider crown option. Their trunks, root collars, positions and blocker radii stay fixed. The shrine tree and rooftop tree retain their original recipes. The new plants use a separate seed after the existing vegetation passes. Short vines and shallow roots use the existing forest ground meshes. Check sightlines from both trails and the Planting Stones after changes.
 
@@ -86,3 +86,46 @@ KT selected B with woodland green tiles and a warm red-brown door. House 9 uses 
 - Rain overrides the forest meetings and children's market trip. The children return to separate places under their roof. Ume stays at the workshop. At night the original household return rules take over.
 
 Check the children's destinations in the footprint audit, the full schedule in forest-days.test.mjs, and the props as the characters arrive, talk and walk away. For a live schedule check use the current day as well as the sun angle. A fixed lighting preset alone does not advance the saved day.
+
+## Phase 8A · Woodland wildlife
+
+The forest shares its rabbit and bird models and gestures with Windmill Meadow. Each species has two sites. The birds use a low bough with a 17-second tree window in each 22-second cycle. Approaching their feeding spot calls them back up. Rabbits graze, turn and hop between two clear points. Keep the meadow grass slots exclusive to the meadow.
+
+The approved squirrel is B with the plume tail. Measure its full silhouette against both meadow animals. The rendered model has a separate acorn, expressive head, torso, feet and plume. A single visitor comes down in stages, scans twice, sniffs, picks up the nut and leaves. A close approach during descent turns it around on the bark. On the ground it pivots, bounds back and climbs. Give it 34–52 seconds of cover between visits at a site. `forestWildlife.js` chooses sites from the final camphor positions and registers the endpoints for the footprint audit. The shared routes and blockers determine which short foraging runs are clear.
+
+`BUTTERFLY_SPAN` in `src/butterflies.js` sets open wingspan across the outdoor world. Two light butterflies use the garden beds outside Ume’s house in dry daylight. Their wings share one instanced draw. The meadow net retains its existing interaction distances.
+
+## Phase 8B · Leaves and passing breezes
+
+`forestAir.js` times a maximum of one new falling leaf in view at once. The shared wind clock carries a seven-second breeze across the woodland each 26 seconds. `forestWind` drives matching displacement for tree and plant surfaces and ink. Leave the normal shared weather wind running between gusts.
+
+Check `node --test tests/unit/forest-life.test.mjs tests/unit/forest-squirrel.test.mjs`, both forest performance views and the footprint audit. Review a full feeding visit, interrupt the descent and feeding, and check perches on both sides of the trail.
+
+In follow view near the forest, `ForestVisibility` in `src/App.jsx` uses `src/world/forestVisibility.js` to skip off-screen vegetation within each static batch. Preserve the shared instance order for all detail levels, colours and ink. Restore every instance when leaving the area or changing views. The detail distance uses the batch's physical bounding sphere, keeping the larger horizon allowance for occlusion checks. Recheck camera turns with `node --test tests/unit/forest-visibility.test.mjs`.
+
+## Phase 8D · A quiet forest at night
+
+Phase 8C was skipped. The apothecary warms its own window material after dusk. Other buildings keep the shared material. Four small colonies of turquoise mushrooms grow near timber and masonry. The garden and two woodland pockets share a firefly batch. The Keeper mist and motes keep their existing day cycle. A gold pulse picks out the seals and a cooler light follows the reliefs.
+
+`world/forestNight.js` uses two instanced meshes and a fixed point buffer. No per-firefly light or shadow map is needed. Try the forest at night, walk from the workbench to the old basin and follow the trail uphill. The pale blue wave is reserved for selected clear nights.
+
+## Phase 8E · Stops and the workbench
+
+- Sit on the front left root or any of the three mossy logs. The standard seat controller restores the approach on standing. The root adds a wider camera, canopy gaze, a slow blink and an extra drifting leaf. Pip can settle beside the root while following.
+- Trace the Planting Stones, look into the Rain Basin or crouch by the glowing caps after dark. These are repeatable observations with no reward or timer.
+- Gather Moonleaf from the silver leaves, Lavender from the purple bank and Sunpetal from the white flowers. Each bed regrows at the normal daily reset. The permanent foliage remains as ground cover.
+- Ume leaves a note at her outdoor bench on alternating days. The requested herb rotates. Reading the note is optional. Leaving one matching item records the delivery in the saved daily pickup map. Ume mixes it in a free work interval. A pending delivery survives a reload or sunrise and prevents another handoff until she finishes. No recipe or quest slot is needed.
+
+## Phase 8F · Small encounters and visitors
+
+The shared timer in `world/forestMoments.js` picks at most one special encounter from the currently eligible list. A change of conditions ends it. Quiet time varies from 38 to 86 seconds. Ordinary animal behaviour continues. A seated player may attract a rabbit or see a squirrel watching from a tree. Near the herbs, remain still for a butterfly. Listen for an answering bird, or watch for a second squirrel at the acorn. Pip can track the escape.
+
+After dark, watch for fireflies clustering at a flower, a moving light between the western stones and tree, a sequence across the three carvings, golden trails along the roots or a wave on the water. No timed prompt announces them.
+
+Use `npc/forestDays.js` for itinerary changes. Natsu brushes off Momo after his beetle discovery and Sota shows him his find. Hoshino follows the study at the basin with a kneeling notebook visit to the relief. Hana visits the flowers and Ishi rests near the tree on separate rotations. Ume's lens, drying sprig and remedy vial use her existing hand solver. Their shared stops yield to weather, conversation and the regular market and lake visits.
+
+## Phase 8G · Final checks
+
+Leaving the grove ends the active encounter and releases the animal's target. The quiet interval resumes on return. Keep the encounter choices in a reusable array and clear it before each eligibility pass.
+
+For a phone check, approach the root from the open lawn, sit, then move to stand. Check the camera returns to follow mode. Try both sides of the workbench, gather a herb and revisit after sunrise. At night check the basin, seal and garden from walking height. On a rainy day check that animal visits stop and Ume has shelter. Phase 8C stays out of this release.

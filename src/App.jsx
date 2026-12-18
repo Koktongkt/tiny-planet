@@ -1,4 +1,5 @@
 import {cottageWings} from './world/apothecarySite.js'
+import {pendingRemedy} from './world/forestStops.js'
 import {forestSlot,forestAction,insectStop} from './npc/forestDays.js'
 import { woodland, woodAt, groveTrees, nearWalk, logBlocks, foundationBlocks, settlementBlocks, rootBlocks } from './world/forestLayout.js'
 import {fraction,anglerRoute,onLakePier,coastPace,harbourKeys,harbourRoute,harbourStop,availableSeat,quayActivity,stops as quay} from './npc/harbourLife.js'
@@ -133,7 +134,7 @@ import { dayFromPhase } from './save/schema.js'
 import { PRESET, fixed, rot, ROT_A0, DAY_SEC } from './time/clock.js'
 import { fxPasses, nightFromPhase } from './fx.js'
 import { paceFrame, stampActive } from './framePace.js'
-import { butterflyAngle, butterflyFrame } from './butterflies.js'
+import { butterflyAngle, butterflyFrame, BUTTERFLY_SPAN } from './butterflies.js'
 import { VILLAGE, MILLS, HOUSES, SCATTER_HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, CATALOG_HOUSES, houseSpin } from './world/village.js'
 import {entersWater} from './world/playerWater.js'
 import {openPondInGround} from './world/bakeryPondSite.js'
@@ -330,7 +331,7 @@ const FZ = { k: 0, side: 1 }, FZ_ACTS = { water: 0.7, net: 0.6 } // tool-camera 
 // meadow camera shots (world/MeadowLife.jsx and the mill bench set window.__camShot to one of these, null to let go):
 // the camera eases from the follow view to a point `back` behind her (negative: in front) and `up` above her, looking
 // at a point `ahead` of her and `lookUp` above her ('w' is the camera heading, swung behind her by __camBehind)
-const SHOTS = { sail: {back:2.75,up:2.37,ahead:.8,lookUp:.08,fov:43}, lookout: { back: 1.85, side: .56, up: 1.1, ahead: 1.8, lookUp: .04 }, bench: { back: -1.1, side: 1.25, up: 0.42, ahead: 0, lookUp: 0.24 }, kite: { back: 3.6, up: 1.0, ahead: 1.5, lookUp: 1.15, fov: 48 }, lie: { back: -0.9, up: 1.8, side: 0.35, ahead: 0, lookUp: 0.05 }, sky: { back: 0.4, up: 0.38, side: 0, ahead: 3, lookUp: 0.55 } } // (fov 30: framed to keep her and the kite / the sky in shot)
+const SHOTS = { root:{back:-1.42,side:.58,up:.68,ahead:0,lookUp:.38,fov:42}, sail: {back:2.75,up:2.37,ahead:.8,lookUp:.08,fov:43}, lookout: { back: 1.85, side: .56, up: 1.1, ahead: 1.8, lookUp: .04 }, bench: { back: -1.1, side: 1.25, up: 0.42, ahead: 0, lookUp: 0.24 }, kite: { back: 3.6, up: 1.0, ahead: 1.5, lookUp: 1.15, fov: 48 }, lie: { back: -0.9, up: 1.8, side: 0.35, ahead: 0, lookUp: 0.05 }, sky: { back: 0.4, up: 0.38, side: 0, ahead: 3, lookUp: 0.55 } } // (fov 30: framed to keep her and the kite / the sky in shot)
 const SKY = { tilt:0, rest:{}, k: 0, shot: SHOTS.bench, hold: 0, fov0: 0 } // fov: a wider lens for that shot (the kite and her both in view)
 const SmokeLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Smoke }))) // r7-ship: lazy (startup budget)
 
@@ -354,7 +355,7 @@ function Butterflies() {
     stat.updates++; stat.resting = false; stat.resumed = waking; stat.list = refs.current // her life layer looks at / dodges these
     bs.forEach((b, i) => { const g = refs.current[i]; if (!g) return; const a = butterflyAngle(t, b.ph); const n = _wn.copy(b.base).applyAxisAngle(b.ax, Math.sin(a) * 0.08).applyAxisAngle(b.base, a * 0.6).normalize(); const n2 = _wf.copy(b.base).applyAxisAngle(b.ax, Math.sin(a + 0.02) * 0.08).applyAxisAngle(b.base, (a + 0.02) * 0.6).normalize(); const f = n2.sub(n).normalize(); g.position.copy(n).multiplyScalar(R + height(n) + 0.22 + Math.sin(t * 2 + i) * 0.06); g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, f), n, f)); const fl = Math.sin(t * 16 + i) * 0.9; g.children[0].rotation.z = 0.2 + fl; g.children[1].rotation.z = -0.2 - fl })
   })
-  return <group ref={root} visible={false}>{bs.map((b, i) => <group key={i} ref={el => refs.current[i] = el} scale={0.8}>{[1, -1].map(s => <group key={s}><mesh position={[s * 0.022, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} material={b.m}><circleGeometry args={[0.024, 8]} /></mesh></group>)}</group>)}</group>
+  return <group ref={root} visible={false}>{bs.map((b, i) => <group key={i} ref={el => refs.current[i] = el} scale={BUTTERFLY_SPAN / .092}>{[1, -1].map(s => <group key={s}><mesh position={[s * 0.022, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} material={b.m}><circleGeometry args={[0.024, 8]} /></mesh></group>)}</group>)}</group>
 }
 
 function Seeds() {
@@ -791,7 +792,8 @@ function Walker({ w, i }) {
     st.sisterAct = L.reaction?.kind
     if (L.reaction) st.sisterTime = t - L.reaction.at
     const invited = !OLD_WORLD && lakeStops[npc.key] && lakeGuest(G.s.day,per,T.rain>.08 || /rain|drizzle|storm/.test(WEATHER.kind))===npc.key
-    const forest=woodland && (w.forestRound || w.follow==='toddler') && forestSlot(npc.key,G.s.day,per,rot.a,T.rain>.08 || /rain|drizzle|storm/.test(WEATHER.kind))
+    const forest=woodland && (w.forestRound || w.follow==='toddler') && forestSlot(npc.key,G.s.day,per,rot.a,T.rain>.08 || /rain|drizzle|storm/.test(WEATHER.kind),
+      npc.key==='old lady' && pendingRemedy(G.s.taken))
     const insects=forest===insectStop
     let forestStage=null
     st.forestHidden=false
@@ -854,7 +856,7 @@ function Walker({ w, i }) {
       else if (going) { act = 'look'
         if(forest && !talking && !greetHold && !L.reaction){
           forestStage=forestAction(npc,NPCS,forest.stage)
-          st.sisterAct=forestStage==='flowers' || forestStage==='family' ? forestStage : forestStage==='carving'?'discover':'think'
+          st.sisterAct=forestStage==='dust'?'dust':forestStage==='flowers' || forestStage==='family' ? forestStage : forestStage==='carving'?'discover':'think'
           st.sisterTime=(st.forestTime||0)%7
         } else if(!talking && !greetHold && !L.reaction && lead.st.forestAct){
           const elapsed=lead.st.forestTime
@@ -1247,9 +1249,11 @@ function Walker({ w, i }) {
     }
     if (act && STATIC_ACTS.has(act) && !(w.mode === 'anchor' && act === 'sweep')) mv = 0
     if(w.farm) st.farmTime = act && act===st.act ? (st.farmTime||0)+dt : 0
+    if(insects && st.lakeActivity==='watchInsects' && act==='look')forestStage=forestAction(npc,NPCS,'showInsect')
     if(!act || talking || greetHold || act==='wave')forestStage=null
     st.forestTime=forestStage && st.forestAct===forestStage ? st.forestTime+dt : 0
     st.forestAct=forestStage
+    if(forestStage==='mix' && st.forestTime>6 && pendingRemedy(G.s.taken))G.s.taken['ume-mixed']=G.s.taken['ume-bench']
     if (st.batch) blendAction(st, act, dt)
     else {
       if (act) st.act = act
@@ -1534,6 +1538,10 @@ function Traveller() {
     if(P.sailing&&P.harbour.seated){PST.air=0;PST.seatSurface=.045}
     if(P.rowing){ PST.air=0; PST.seatSurface=.045 }
     PST.cartGrips=P.rowing?.grips ?? (P.moveTrolley ? P.cartGrips : null)
+    PST.wingVisit=P.wingVisit
+    PST.wingHand=P.wingHand??=new THREE.Vector3()
+    PST.wingFrame=planetRef.current
+    PST.rootRest=P.marketSeat?.forest==='root'
     PST.meadowPose=P.marketSeat?.pose
     tickAct(PST)
     if (P.moveTrolley && !HOME.inside && !HOME.alt) { PST.act='pushCart'; PST.ownAct=true; PST.actW=1 }
@@ -1758,7 +1766,7 @@ function Rig() {
       FZ.k += (fzT - FZ.k) * Math.min(1, dt * (fzT && fzT < 1 ? 3 : 1.6))
       if (FZ.k > 0.001) { _s.crossVectors(P.wUp, CAMH.w); goal.addScaledVector(_s, FZ.side * 1.8 * cz * FZ.k).addScaledVector(CAMH.w, 1.6 * cz * FZ.k).addScaledVector(P.wUp, -0.25 * cz * FZ.k) }
       if (goal.length() < R + 0.6) goal.setLength(R + 0.6)
-      if (window.__camShot === 'bench' && !P.marketSeat) window.__camShot = null // she got up from the mill bench
+      if ((window.__camShot === 'bench'||window.__camShot==='root') && !P.marketSeat) window.__camShot = null // she got up from the mill bench
       const shotOn = P.sailing ? SHOTS.sail : window.__camShot === 'bench' && P.marketSeat?.n === peak.site?.lookoutSeat?.n ? SHOTS.lookout : SHOTS[window.__camShot]; if (shotOn) SKY.shot = shotOn
       if (shotOn === SHOTS.lie || shotOn === SHOTS.sky) {
         // Ease the tilt from the reclining pose into the evening sky.
@@ -1865,7 +1873,7 @@ function Planet() {
     {VIEW.mode === 'lineup' && <Suspense fallback={null}><LineupLazy /></Suspense>}
     <OutdoorScenery><DeferredZones />
     {woodland && k>=3 && <Cull n={Zc.forest} d={17}><Suspense fallback={null}>
-      <ForestFloor grove={WILD.byId.treeCamphor} spots={WILD.forestSpots}/>
+      <ForestFloor player={P} grove={WILD.byId.treeCamphor} spots={WILD.forestSpots}/>
     </Suspense></Cull>}{!OLD_WORLD && <DeferredShore />}
     {OLD_WORLD && k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}
     {k >= 3 && OLD_WORLD && MILL_FIELD.map((n, i) => <Windmill key={'mf' + i} n={n} i={i + 2} />)}
@@ -1888,6 +1896,29 @@ function Stats() {
 const LOD_D = +(q.get('lodd') || (TOUCH ? 5 : 7)) // distant plant clusters can switch to simpler geometry once the detail is too small to resolve
 const LOD_D2 = +(q.get('lodd2') || (TOUCH ? 17 : 28)) // third tier: a few px, only the silhouette lump matters
 import { behindGlobe } from './world/planetOcclusion.js'
+import {plantFilter} from './world/forestVisibility.js'
+function ForestVisibility(){
+  const plants=useMemo(plantFilter,[]),active=useRef(false)
+  useFrame(({camera})=>{
+    const grove=woodland&&VIEW.mode==='follow'&&P.n.distanceToSquared(Zc.forest)<.33
+    if(!grove&&!active.current)return
+    active.current=grove
+    let parent=null
+    for(const batch of HCL){
+      if(!batch.foliage||batch.orbit||!batch.mesh.parent)continue
+      if(grove){
+        if(!batch.mesh.layers.mask&&!batch.lo?.layers.mask&&!batch.lo2?.layers.mask)continue
+        if(parent!==batch.mesh.parent){
+          parent=batch.mesh.parent
+          parent.updateWorldMatrix(true,false)
+          plants.begin(camera,parent.matrixWorld)
+        }
+      }
+      plants.filter(batch,R-1,!grove)
+    }
+  })
+  return null
+}
 function HorizonCull() {
   const occluded = useMemo(() => new WeakSet(), [])
   const camera = useThree(s => s.camera), gl = useThree(s => s.gl), n = useRef(0), list = useRef(null), hulls = useRef(null), _w = useMemo(() => new THREE.Vector3(), []), _p = useMemo(() => new THREE.Vector3(), []), _o = useMemo(() => new THREE.Vector3(), []), _tc = useMemo(() => new THREE.Vector3(), []), _m = useMemo(() => new THREE.Matrix3(), [])
@@ -1900,7 +1931,8 @@ function HorizonCull() {
     _o.setFromMatrixPosition(pl.matrixWorld); const camD = camera.position.distanceTo(_o)
     const lim = -Math.min(0.42, 4.5 / camD) // looser when close
     _tc.copy(camera.position).sub(_o).normalize()
-    const tight = !!roster && !TOUCH && !OLD_WORLD && VIEW.mode === 'follow'
+    const inGrove = woodland && VIEW.mode === 'follow' && P.n.distanceToSquared(Zc.forest) < .33
+    const tight = !!roster && (!TOUCH || inGrove) && !OLD_WORLD && VIEW.mode === 'follow'
     const core = R - 1 // below the sea bed, with slack for the four-frame culling interval
     const orbitPropRadiusPx = TOUCH ? 1 : 2
     const subK = VIEW.mode === 'orbit' ? gl.domElement.clientHeight / (2 * orbitPropRadiusPx * Math.tan(camera.fov * Math.PI / 360)) : 0
@@ -1934,7 +1966,11 @@ function HorizonCull() {
       if (h.orbit) { if (hide || VIEW.mode !== 'orbit') h.mesh.layers.disable(0); else h.mesh.layers.enable(0); continue }
       if (VIEW.mode === 'orbit') { h.mesh.layers.disable(0); h.lo && h.lo.layers.disable(0); h.lo2 && h.lo2.layers.disable(0); hullMirror(h); continue }
       // LOD: cluster whose nearest edge is farther than LOD_D from the camera draws its low-poly twin
-      const dd = h.lo ? _w.copy(_p).multiplyScalar(R).add(_o).distanceTo(camera.position) - h.rad * R : 0
+      // The horizon allowance includes canopy height above the globe. It is not
+      // the physical extent of the batch. Use its measured sphere for forest LOD.
+      const sphere = inGrove && h.mesh.boundingSphere
+      const dd = sphere ? _w.copy(sphere.center).applyMatrix4(h.mesh.matrixWorld).distanceTo(camera.position)
+        - sphere.radius * h.mesh.matrixWorld.getMaxScaleOnAxis() : h.lo ? _w.copy(_p).multiplyScalar(R).add(_o).distanceTo(camera.position) - h.rad * R : 0
       const far = !!h.lo && (VIEW.mode === 'orbit' || dd > LOD_D), far2 = far && !!h.lo2 && (VIEW.mode === 'orbit' || dd > LOD_D2)
       if (hide || far) h.mesh.layers.disable(0); else h.mesh.layers.enable(0)
       if (h.lo) { if (hide || !far || far2) h.lo.layers.disable(0); else h.lo.layers.enable(0) }
@@ -2199,7 +2235,7 @@ export default function App() {
   return <>
     <Canvas shadows events={worldEvents} frameloop={TOUCH ? 'never' : (live && !hidden ? 'always' : 'never')} dpr={dpr} camera={{ position: [0, 5.8 * WS, 30 * WS], fov: 36, far: 400 }} gl={{ antialias: FX.antialias }} onCreated={({ camera, gl }) => { camera.lookAt(0, 1, 0); gl.debug.checkShaderErrors = !!import.meta.env.DEV }} style={{ position: 'fixed', inset: 0, cursor: 'pointer' }}>
       {ADAPT && live && <PerformanceMonitor factor={1} flipflops={3} onChange={({ factor }) => setDpr(Math.min(devicePixelRatio || 1, Math.round((1 + (DPR_MAX - 1) * factor) * 20) / 20))} />}
-      <Boot onLive={() => setLive(true)} /><Clock /><TalkSlot /><Stats /><HorizonCull /><Drag /><Rig /><Keys /><TouchCam /><Sky /><Lights /><Planet /><Clouds /><Birds />
+      <Boot onLive={() => setLive(true)} /><Clock /><TalkSlot /><Stats /><HorizonCull /><Drag /><Rig /><ForestVisibility /><Keys /><TouchCam /><Sky /><Lights /><Planet /><Clouds /><Birds />
       <WorldFx />
     </Canvas>
     <div className="tp-title">

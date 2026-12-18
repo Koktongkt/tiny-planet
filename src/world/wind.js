@@ -14,3 +14,7 @@ export function advanceBreeze(dt,kind,rain){
 }
 // Planet-local positions, limited to the two headlands.
 export const coastGain=pos=>`(1.+(.22+uCoast*.96-.5)*(1.-smoothstep(3.1,5.1,distance(${pos}.xyz,vec3(7.39,-7.31,-.29)))))`
+
+// Planet-local centre and strength of a passing woodland breeze.
+export const forestWind={value:[0,0,0,0]}
+export const forestGain=pos=>`(uForest.w*(1.-smoothstep(1.2,3.2,distance(${pos}.xyz,uForest.xyz))))`

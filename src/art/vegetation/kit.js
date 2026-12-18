@@ -9,7 +9,7 @@
 // outline sways with its plant.
 import * as THREE from 'three'
 import { Builder, CATALOG, RAMP, PAL } from '../../props/kit.js'
-import { wind } from '../../world/wind.js'
+import { wind,forestGain,forestWind } from '../../world/wind.js'
 import './recipes.js'
 
 export const PLANT_PALETTE = {
@@ -56,7 +56,7 @@ export const windGLSL = (sway) => `
   #endif
   float ww = max(position.y, 0.);
   float gust=uBank.w*(1.-smoothstep(3.75,4.15,distance(wp.xyz,uBank.xyz)));
-  float wg = sin(uTime*1.6 + wp.x*0.9 + wp.z*0.7) * 0.6 + sin(uTime*3.1 + wp.y*1.7) * 0.4 + gust*(1.5+.38*sin(wp.y*5.+uTime*4.));
+  float wg = ${forestGain('wp')} * 1.35 + sin(uTime*1.6 + wp.x*0.9 + wp.z*0.7) * 0.6 + sin(uTime*3.1 + wp.y*1.7) * 0.4 + gust*(1.5+.38*sin(wp.y*5.+uTime*4.));
   transformed.x += ww*ww*${sway.toFixed(3)}*wg; transformed.z += ww*ww*${sway.toFixed(3)}*0.6*cos(uTime*1.3 + wp.x);`
 
 // The props' toon look (same ramp and warm emissive as src/props/kit.js MAT) + wind. With petals, the instance colour
@@ -66,7 +66,8 @@ export function plantMaterial(sway = 1, petals = false, kind = 'grass') {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = wind.time
     sh.uniforms.uBank = wind.bank
-    sh.vertexShader = 'uniform vec4 uBank; uniform float uTime;\n' + (petals ? 'attribute float petalTint;\n' : '') + sh.vertexShader
+    sh.uniforms.uForest=forestWind
+    sh.vertexShader = 'uniform vec4 uBank,uForest; uniform float uTime;\n' + (petals ? 'attribute float petalTint;\n' : '') + sh.vertexShader
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + windGLSL(sway))
     if (petals) sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
       #if defined(USE_COLOR) && defined(USE_INSTANCING_COLOR)
@@ -81,8 +82,8 @@ export function plantMaterial(sway = 1, petals = false, kind = 'grass') {
 // Instance scale must stay uniform: the hull pushes out along mat3(instanceMatrix) * normal.
 export function plantOutline(sway = 1, kind = 'grass', t = 0.0075, c = PAL.ink) {
   const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4,
-    uniforms: { uT: { value: t }, uCol: { value: new THREE.Color(c) }, uTime: wind.time, uBank:wind.bank },
-    vertexShader: `uniform vec4 uBank; uniform float uT; uniform float uTime;
+    uniforms: { uT: { value: t }, uCol: { value: new THREE.Color(c) }, uTime: wind.time, uBank:wind.bank,uForest:forestWind },
+    vertexShader: `uniform vec4 uBank,uForest; uniform float uT; uniform float uTime;
       void main() {
         vec3 transformed = position;
         ${windGLSL(sway)}

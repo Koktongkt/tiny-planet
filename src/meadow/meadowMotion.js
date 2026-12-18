@@ -58,7 +58,7 @@ export function step(a,t,dt,walking,tilt,food,hidden){
  a.run=T.MathUtils.damp(a.run||0,walking?1:0,18,dt)
  const leap=a.run*max(0,sin(PI*(phase%1)))
  const nip=fly||walking||tilt?0:food?.78+.21*sin(15*t):max(0,sin(cycle*1.22))**4
- const lift=(a.perched?0:air)*1000+leap*(rabbit?45:16)
+ const lift=(a.perched||a.forest?0:air)*1000+leap*(rabbit?45:16)
  b.ground.visible=!flying
  b.ground.scale.setScalar(1-.22*leap)
  for(const s of sides)b['eye'+s].scale.y=1-.93*blink
@@ -89,6 +89,7 @@ export function step(a,t,dt,walking,tilt,food,hidden){
      b['tail'+s].rotation.x=.41+.15*sin(cycle*6)
    }
  }
+ if(a.forest)return
  const grass=window.flockGrass?.[4+i]
  if(grass){if(flying||hidden)grass.set(0,0,0);else grass.copy(model.position)}
 }
