@@ -1,5 +1,6 @@
 // Applied after the cast's life layer. Keep all changes in the existing
 // skeleton and leave carried items to their own grip/hand-off controllers.
+import {beaconLevel} from '../world/harbourWater.js'
 import {MathUtils} from 'three'
 const ramp=MathUtils.smoothstep
 const pulse=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d))
@@ -21,9 +22,31 @@ export function harbourPose(B,st,S){
  const tug=first+second, swing=Math.sin(t*4.6)*hold
  const {head,chest,upR,upL,foL,foR}=B
  switch(job){
+ case 'sunsetGonta':case 'sunsetOharu':{
+   const first=job==='sunsetGonta'
+   const elapsed=st.quayTime-(first?0:1.25)
+   const glance=pulse(elapsed,1.2,2.45,4.85,6.6)*w
+   head.rotation.y+=(first?1:-1)*glance*.49
+   head.rotation.z+=(first?-.07:.11)*glance
+   head.rotation.x+=pulse(elapsed,2.7,3.18,3.31,3.92)*w*.13
+   break
+ }
+ case 'seaCast':{
+   const glance=pulse(st.quayTime-(st.companionAt??-20),.32,1.06,2.36,3.42)*w
+   head.rotation.x+=.19*glance
+   head.rotation.y+=.38*glance
+   break
+ }
  case 'fishShop':case 'tackleShop':{
+   const shooTime=st.quayTime-(st.shooAt??-20)
+   const shoo=pulse(shooTime,0,.44,1.09,1.75)*w
+   head.rotation.x+=.22*shoo
+   upR.rotation.x-=1.33*shoo
+   foR.rotation.x-=.85*shoo
+   foR.rotation.z+=shoo*(.18+.33*Math.sin(shooTime*8))
+
    const hello=pulse(st.shopGreeting??10,0,.45,1.15,2)*w
-   const work=hold*(1-hello)
+   const work=hold*(1-hello)*(1-shoo)
    const fish=job==='fishShop'
    head.rotation.x+=.13*work+.14*hello
    head.rotation.z+=(fish?.1:-.065)*hello
@@ -103,11 +126,24 @@ export function harbourPose(B,st,S){
    foR.rotation.z-=.52*hold
    head.rotation.y+=.35*Math.sin(t*1.12)*hold
    break
- case 'breeze':case 'stars':case 'beacon':case 'watchTrain':
-   head.rotation.x-=(job==='beacon'?.24:.085)*hold
+ case 'beacon':{
+   const look=pulse(st.quayTime%39,1,2.5,6,7.9)*w*beaconLevel.value
+   head.rotation.x-=.29*look
+   head.rotation.y+=.13*Math.sin(st.quayTime*.37)*look
+   chest.rotation.x-=.07*look
+   break
+ }
+ case 'breeze':case 'stars':case 'watchTrain':
+   head.rotation.x-=.085*hold
    head.rotation.y+=.12*Math.sin(t*1.1)*hold
    chest.rotation.x-=.08*hold
    head.rotation.z+=.095*hold
+   if(job==='breeze'&&st.seaGust){
+     const lean=hold*ramp(st.seaGust,.31,.86)
+     chest.rotation.x+=.095*lean
+     head.rotation.z-=.12*lean
+     upR.rotation.z-=.18*lean
+   }
    if(st.quayWind)chest.rotation.z+=.075*swing
    break
  case 'shrug':case 'tease':case 'admireShell':case 'learn':case 'remind':case 'watchSkip':case 'browse':

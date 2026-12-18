@@ -1,3 +1,4 @@
+import {coastalTint} from './coastLight.js'
 import React,{useMemo,useRef} from 'react'
 import * as T from 'three'
 import {useFrame} from '@react-three/fiber'
@@ -131,5 +132,7 @@ export function GraniteCoast(){
    advanceSea(swell,Math.min(dt,.05),rot.a,kind,light.rain)
  },-1)
  const outcrops=useMemo(granite,[])
+ const tint=useMemo(()=>coastalTint(outcrops),[outcrops])
+ useFrame(()=>tint(light))
  return <><primitive object={outcrops}/><Spray/></>
 }

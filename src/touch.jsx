@@ -31,7 +31,7 @@ const SMOOTH_S = 0.04 // direction smoothing time constant (s): ~120 ms to settl
 const SLOP = 8 // px the finger must travel before this counts as a stick drag (and not a tap-to-walk)
 export const FLOAT = { id: null } // pointerId the stick owns: the orbit camera ignores that finger's drag
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
-function Stick() {
+export function Stick({label='Move: touch and drag on the left side, push to the rim to run'}) {
   const base = useRef(), knob = useRef(), arc = useRef()
   useEffect(() => {
     const el = base.current, kn = knob.current, ar = arc.current
@@ -108,7 +108,7 @@ function Stick() {
       clearTimeout(S.rel); cancelAnimationFrame(S.raf); if (S.id != null) { S.id = FLOAT.id = null; zero() }
     }
   }, [])
-  return <div className="tp-stick" ref={base} aria-label="Move: touch and drag on the left side, push to the rim to run" role="application">
+  return <div className="tp-stick" ref={base} aria-label={label} role="application">
     <div className="tps-disc" />
     <svg className="tps-arc" ref={arc} viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49.25" /><circle cx="50" cy="50" r="49.25" /><circle cx="50" cy="50" r="49.25" /></svg>
     <div className="tps-knob" ref={knob}><i /></div>

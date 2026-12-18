@@ -2,6 +2,7 @@ import {cottageWings} from './world/apothecarySite.js'
 import {forestSlot,forestAction,insectStop} from './npc/forestDays.js'
 import { woodland, woodAt, groveTrees, nearWalk, logBlocks, foundationBlocks, settlementBlocks, rootBlocks } from './world/forestLayout.js'
 import {anglerRoute,onLakePier,coastPace,harbourKeys,harbourRoute,harbourStop,availableSeat,quayActivity,stops as quay} from './npc/harbourLife.js'
+import {advanceBreeze,coastalWind} from './world/wind.js'
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
 import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
@@ -166,7 +167,7 @@ const _v = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3
 function Clock() {
   useFrame((_, dt) => {
     dt = Math.min(dt, 0.05)
-    wind.time.value += dt; T.h += dt * 24 / DAY_SEC
+    wind.time.value += dt; advanceBreeze(dt,WEATHER.kind,T.rain||0); T.h += dt * 24 / DAY_SEC
     if (!fixed) rot.a += dt * Math.PI * 2 / DAY_SEC // round6: one in-game day per real hour (?daylen=<sec> to override)
     const p = rot.a, e = Math.cos(p)
     T.phase = p
@@ -1208,6 +1209,7 @@ function Walker({ w, i }) {
       npc.quayBench=arrived?dockStop.bench:null
       st.quayHidden=arrived && dockStop.indoors && !talking
       st.quayWind=WEATHER.kind==='breezy'
+      st.seaGust=w.key==='sailor girl'?coastalWind.value:0
       if(active && dockStop.stage==='train' && st.quayJob)fwd.copy(dockStop.at).projectOnPlane(n).normalize()
       if(st.quayJob==='lunch')act='eat'
     }

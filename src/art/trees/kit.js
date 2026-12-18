@@ -4,7 +4,7 @@
 //   const { body, outline } = treeGeo('treePuffy', tier)   // tier 0 close, 1 medium, 2 far (outline null at tier 2)
 import * as THREE from 'three'
 import { Builder, CATALOG, RAMP, mkOutline } from '../../props/kit.js'
-import { wind } from '../../world/wind.js'
+import { wind,coastGain,coastalWind } from '../../world/wind.js'
 import { TREE_IDS } from './recipes.js'
 export { TREE_IDS }
 
@@ -37,6 +37,7 @@ export const treeWindGLSL = (sway, base) => `
     vec4 twp = vec4(0.);
   #endif
   float tw = max(position.y - ${base.toFixed(3)}, 0.) * leafMask;
+  tw *= sqrt(${coastGain('twp')});
   float tg = sin(uTime*1.1 + twp.x*0.7 + twp.z*0.5) * 0.6 + sin(uTime*2.3 + twp.y*1.3) * 0.4;
   transformed.x += tw*tw*${sway.toFixed(4)}*tg; transformed.z += tw*tw*${sway.toFixed(4)}*0.6*cos(uTime*0.9 + twp.x);`
 
@@ -46,7 +47,8 @@ export function treeMaterial(id) {
   const mat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: RAMP, emissive: new THREE.Color('#3a2418'), emissiveIntensity: 0.18 })
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = wind.time
-    sh.vertexShader = 'uniform float uTime;\nattribute float leafMask;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + treeWindGLSL(sway, base))
+    sh.uniforms.uCoast=coastalWind
+    sh.vertexShader = 'uniform float uTime,uCoast;\nattribute float leafMask;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + treeWindGLSL(sway, base))
   }
   mat.customProgramCacheKey = () => `tree-${kind}-${sway}-${base}`
   return mat
@@ -55,6 +57,8 @@ export function treeMaterial(id) {
 export function treeOutline(id) {
   const kind = TREE_KIND[id], sway = swayOf(id), base = baseOf(id)
   const mat = mkOutline(undefined, undefined, { wind: treeWindGLSL(sway, base), time: wind.time })
+  mat.uniforms.uCoast=coastalWind
+  mat.vertexShader='uniform float uCoast;\n'+mat.vertexShader
   mat.customProgramCacheKey = () => `treeOutline-${kind}-${sway}-${base}`
   return mat
 }

@@ -285,14 +285,16 @@ const ramp = new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 255, 255, 255,
 export const toonRamp = new THREE.DataTexture(ramp, 3, 1, THREE.RGBAFormat)
 toonRamp.minFilter = toonRamp.magFilter = THREE.NearestFilter; toonRamp.needsUpdate = true
 export { wind } from './world/wind.js'
-import { wind } from './world/wind.js'
+import { wind,coastGain,coastalWind } from './world/wind.js'
 // add wind sway to a toon material via onBeforeCompile (instanced, sway weighted by local y)
 export function windify(mat, amp = 0.15, base = 0) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = wind.time
-    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.uniforms.uCoast = coastalWind
+    sh.vertexShader = 'uniform float uTime,uCoast;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec4 wp = instanceMatrix * vec4(0.,0.,0.,1.);
       float w = max(position.y - ${base.toFixed(2)}, 0.);
+      w *= sqrt(${coastGain('wp')});
       float g = sin(uTime*1.6 + wp.x*0.9 + wp.z*0.7) * 0.6 + sin(uTime*3.1 + wp.y*1.7)*0.4;
       transformed.x += w*w*${amp.toFixed(3)}*g; transformed.z += w*w*${amp.toFixed(3)}*0.6*cos(uTime*1.3+wp.x);`)
   }

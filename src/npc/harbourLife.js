@@ -233,10 +233,21 @@ export function quayActivity(npc,stop,people,now,active){
      other.st.quayTime=0
    }
  }
+ // The later arrival starts one exchange. An occupied bench, rain or chat
+ // cancels it without introducing a second seat reservation or a new route.
+ if(job==='rest' && (stop===s.coupleA||stop===s.coupleB)){
+   const partner=stop===s.coupleA?s.coupleB:s.coupleA
+   if(people.some(o=>o!==npc && o.quayReady===partner && o.ready && !o.w.talking))
+     job=stop===s.coupleA?'sunsetGonta':'sunsetOharu'
+ }
  if(job==='train'){
    if(trainNear())st.trainUntil=now+2.5
    job=now<st.trainUntil?(npc.key==='dock boy'?'waveTrain':'watchTrain'):null
  }
- if(st.quayJob!==job){st.quayStart=now;st.quayJob=job;st.release=null}
+ if(st.quayJob!==job){
+   st.quayStart=now;st.quayJob=job;st.release=null
+   st.shooAt=st.companionAt=undefined
+   st.gullVisit=false
+ }
  st.quayTime=job?now-st.quayStart:0
 }
