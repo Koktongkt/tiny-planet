@@ -5,9 +5,9 @@ import {NEAR} from '../src/game/near.js'
 import {actors,bodyRadius} from '../src/world/blockers.js'
 import {ACT} from '../src/act.js'
 import {millYard} from '../src/world/meadowLayout.js'
-import {makeFlock} from './cloudFlock.js'
-import {meadowVisits} from './meadowVisits.js'
-import {gap,offset,sideOf} from './animalVisits.js'
+import {makeFlock} from '../src/meadow/cloudFlock.js'
+import {meadowVisits} from '../src/meadow/meadowVisits.js'
+import {gap,offset,sideOf} from '../src/meadow/animalVisits.js'
 import {leaveMarketSeat} from '../src/world/marketSeat.js'
 function check(ok,key){if(!ok)throw Error(key)}
 export function verify(){

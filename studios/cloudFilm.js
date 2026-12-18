@@ -1,6 +1,6 @@
 import * as T from 'three'
-import {cloudSheep} from './cloudSheep.js'
-import {bindSheep,duration} from './cloudMotion.js'
+import {cloudSheep} from '../src/meadow/cloudSheep.js'
+import {bindSheep,duration} from '../src/meadow/cloudMotion.js'
 const gl=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
 gl.setSize(800,500)
 document.body.append(gl.domElement)

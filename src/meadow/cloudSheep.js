@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {Builder,MAT,mkOutline,SHADOW} from '../src/props/kit.js'
+import {Builder,MAT,mkOutline,SHADOW} from '../props/kit.js'
 
 // Model in thousandths of a world unit. Front is +Z.
 const wool='#fff9f6', face='#ffd6ad', brown='#512d26'

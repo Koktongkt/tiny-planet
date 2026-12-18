@@ -152,7 +152,9 @@ function Kite({ P }) {
     const t = clock.elapsedTime
     // her hand: the spool in her fist (world space from her rig), back into planet space
     const pg = planetRef.current
-    if (window.__herKiteOn && pg) KITE.hand.copy(window.__herKiteHand).applyMatrix4(_m.copy(pg.matrixWorld).invert())
+    const child=!KITE.on&&window.meadowLife?.company.current?.kite
+    if(child){KITE.hand.copy(child).multiplyScalar(R+height(child)+.22);KITE.az=.24*Math.sin(t*2)}
+    else if (window.__herKiteOn && pg) KITE.hand.copy(window.__herKiteHand).applyMatrix4(_m.copy(pg.matrixWorld).invert())
     else herLocal(P, KITE.hand).addScaledVector(_n.copy(P.n).normalize(), 0.24)
     const up = _n.copy(KITE.hand).normalize(), down = _a.copy(WIND_DIR).projectOnPlane(up).normalize(), side = _b.crossVectors(up, down)
     // how she moves against the kite: away pulls (+), toward slackens (-); across swoops it sideways
@@ -172,7 +174,7 @@ function Kite({ P }) {
       if (KITE.loop >= 0) { KITE.loop += dt / 1.5; if (KITE.loop >= 1) KITE.loop = -1 }
       window.__kitePull = Math.max(-1, Math.min(1, pull)); window.__kiteLoop = KITE.loop >= 0 ? Math.sin(Math.PI * KITE.loop) : 0
     }
-    KITE.L += (Math.max(0, KITE.on ? KITE.Lt : 0) - KITE.L) * Math.min(1, dt * (KITE.on ? 0.7 : 1.6))
+    KITE.L += (Math.max(0, KITE.on ? KITE.Lt : child ? 1.46 : 0) - KITE.L) * Math.min(1, dt * (KITE.on ? 0.7 : 1.6))
     const flying = KITE.L > 0.08
     stake.current.visible = true
     if (!flying) { // resting against its stake

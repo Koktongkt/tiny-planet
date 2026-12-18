@@ -1,16 +1,17 @@
-import {actors,bodyRadius,insideBlocker} from '../src/world/blockers.js'
+import {wildlife} from './wildlife.js'
+import {actors,bodyRadius,insideBlocker} from '../world/blockers.js'
 import {meadowVisits} from './meadowVisits.js'
 import React,{useMemo,useEffect} from 'react'
 import {useFrame} from '@react-three/fiber'
 import {Vector3,Matrix4} from 'three'
-import {R,height} from '../src/world.js'
-import {wind} from '../src/world/wind.js'
-import {meadowGust} from '../src/world/meadowBloom.js'
-import {millYard,WIND_DIR,WIND_SIDE} from '../src/world/meadowLayout.js'
-import {rot} from '../src/time/clock.js'
-import {T} from '../src/common.jsx'
-import {WEATHER} from '../src/talk/state.js'
-import {available} from '../src/game/store.js'
+import {R,height} from '../world.js'
+import {wind} from '../world/wind.js'
+import {meadowGust} from '../world/meadowBloom.js'
+import {millYard,WIND_DIR,WIND_SIDE} from '../world/meadowLayout.js'
+import {rot} from '../time/clock.js'
+import {T} from '../common.jsx'
+import {WEATHER} from '../talk/state.js'
+import {available} from '../game/store.js'
 import {cloudSheep} from './cloudSheep.js'
 import {bindSheep} from './cloudMotion.js'
 import {makeFlock} from './cloudFlock.js'
@@ -21,7 +22,7 @@ function slope(n,d,r){
   const b=height(probe.copy(n).addScaledVector(d,-r/R).normalize())
   return (a-b)/(2*r)
 }
-const review=new URLSearchParams(location.search).has('flockCam')
+const review=import.meta.env.VITE_FLOCK_REVIEW==='1' && new URLSearchParams(location.search).has('flockCam')
 export default function CloudFlock({sheep,game}){
   const sim=useMemo(()=>{
     const tick=makeFlock(sheep)
@@ -38,11 +39,13 @@ export default function CloudFlock({sheep,game}){
     return {tick,poses,models,clock:0,stand:millYard(-3.55,.18).n}
   },[sheep])
   const visits=useMemo(()=>meadowVisits(game,sheep,sim),[game,sheep,sim])
+  const life=useMemo(()=>wildlife(visits,review,sim.models),[visits,sim])
   useEffect(()=>{
+    life.init()
     if(review)window.cloudReview={visits,sim,game}
     const cleanup=visits.init()
-    return ()=>{cleanup();for(const s of sheep)actors.remove(s)}
-  },[visits,sim,game])
+    return ()=>{life.dispose();cleanup();for(const s of sheep)actors.remove(s)}
+  },[life,visits,sim,game])
   useFrame(({camera,gl},delta)=>{
     if(review){
       camera.fov=32
@@ -60,6 +63,10 @@ export default function CloudFlock({sheep,game}){
       actors.place(s,s.n,bodyRadius.sheep,p=>!insideBlocker(p,{who:'pet',grow:.16}))
       s.pos.copy(s.n).multiplyScalar(R+height(s.n)+.002)
       model.position.copy(s.pos)
+      // Keep footprints and routes current outside the visible meadow.
+      model.visible=review||!game.P||s.n.distanceToSquared(game.P.n)<(6.5/R)**2
+      window.flockGrass?.[i].copy(s.pos)
+      if(!model.visible)continue
       side.crossVectors(s.n,s.f)
       up.copy(s.n).addScaledVector(side,-slope(s.n,side,.059)).addScaledVector(s.f,-slope(s.n,s.f,.083)).normalize()
       forward.copy(s.f).projectOnPlane(up).normalize()
@@ -67,12 +74,13 @@ export default function CloudFlock({sheep,game}){
       const gust=meadowGust(s.pos.dot(WIND_DIR),s.pos.dot(WIND_SIDE),wind.time.value)
       sim.poses[i](s.action,s.action==='sleep'?Math.min(s.elapsed,2.5):s.elapsed,sim.clock,s.travel,s.speed,weather==='storm'?1:.12+.82*gust,!available(s.id))
       visits.animate(s,model)
-      window.flockGrass?.[i].copy(s.pos)
+      life.company.care(s,model)
     }
+    life.update(dt,hour,rain)
     if(review&&window.snapFlock){
       window.snapFlock=false
       queueMicrotask(()=>window.saveFlock(gl.domElement.toDataURL()))
     }
   },-1)
-  return sim.models.map((o,i)=><primitive key={i} object={o}/>)
+  return <><primitive object={life.group}/>{sim.models.map((o,i)=><primitive key={i} object={o}/>)}</>
 }

@@ -1,4 +1,4 @@
-import {actors,bodyRadius} from '../src/world/blockers.js'
+import {actors,bodyRadius} from '../world/blockers.js'
 import {clear,gap,offset,sideOf,awake,dogPath,smooth} from './animalVisits.js'
 
 const eligible=new Set(['follow','sit','lie','potter','pant','catchup'])

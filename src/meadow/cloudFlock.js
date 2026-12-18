@@ -1,7 +1,7 @@
 import {Vector3,MathUtils} from 'three'
-import {R} from '../src/world.js'
-import {millYard,pathGrass,inField} from '../src/world/meadowLayout.js'
-import {navRoute,blockersNear,pushOut,nearCache,nearList,insideBlocker,legBlocked} from '../src/world/blockers.js'
+import {R} from '../world.js'
+import {millYard,pathGrass,inField} from '../world/meadowLayout.js'
+import {navRoute,blockersNear,pushOut,nearCache,nearList,insideBlocker,legBlocked} from '../world/blockers.js'
 import {duration} from './cloudMotion.js'
 
 // Small biases only. All four can graze, rest, explore and play.

@@ -1,4 +1,4 @@
-import {actors,bodyRadius,insideBlocker as sheepBlocker} from '../world/blockers.js'
+import {actors,bodyRadius} from '../world/blockers.js'
 import {clearCottageForage} from '../world/apothecarySite.js'
 import {woodland} from '../world/forestLayout.js'
 import {overlook,marketBench} from '../world/harbourPlan.js'
@@ -211,29 +211,7 @@ function Reward({ br }) {
   </group>
 }
 
-// sheep that wander the meadow and can be shorn once a day
-function Sheep({ i, sheep }) {
-  useEffect(()=>()=>{actors.remove(sheep[i])},[sheep,i])
-  const g = useRef(), wool = useRef(), legs = useRef()
-  useFrame((_, dt) => {
-    const s = sheep[i], meadow = GAME.Zc.meadow; dt = Math.min(dt, 0.05); s.t += dt
-    if (Math.sin(s.t * 0.4 + i * 2) > 0.1 && !s.held) { s.n.addScaledVector(s.f, 0.12 / R * dt).normalize(); s.f.applyAxisAngle(s.n, Math.sin(s.t * 0.7 + i) * dt * 0.8); if (s.n.angleTo(meadow) > ZONES.meadow.r * 0.8) s.f.lerp(meadow.clone().sub(s.n), dt * 2) ; s.walk = 1 } else s.walk = 0
-    actors.place(s,s.n,bodyRadius.smallSheep,p=>!sheepBlocker(p,{who:"pet"}))
-    s.f.addScaledVector(s.n, -s.f.dot(s.n)).normalize()
-    const side = _sx.crossVectors(s.n, s.f)
-    g.current.quaternion.setFromRotationMatrix(_sm.makeBasis(side, s.n, s.f)); g.current.position.copy(posOf(s.n)); s.pos = g.current.position
-    const shorn = !available(s.id); wool.current.scale.setScalar(shorn ? 0.72 : 1)
-    legs.current.children.forEach((l, k) => { l.rotation.x = Math.sin(s.t * 9 + k * Math.PI) * 0.4 * s.walk })
-    g.current.visible = !G.hideFar || true
-  })
-  return <group ref={g}>
-    <group ref={wool}>{[[0, 0.1, 0, 0.075], [0.04, 0.12, 0.03, 0.05], [-0.04, 0.12, 0.02, 0.05], [0.03, 0.11, -0.04, 0.05], [-0.03, 0.12, -0.04, 0.05], [0, 0.15, 0, 0.05]].map(([x, y, z, r], k) => <Mx key={k} geo={GE.sph} mat={m('wool', '#fffaf0')} scale={r} position={[x, y, z]} hull={1.08} />)}</group>
-    <Mx geo={GE.sph} mat={m('sheephead', '#3a2e2a')} scale={[0.03, 0.035, 0.038]} position={[0, 0.12, 0.08]} /><Mx geo={GE.sph} mat={m('sheephead', '#3a2e2a')} scale={[0.012, 0.02, 0.008]} position={[0.03, 0.135, 0.07]} rotation={[0, 0, -0.8]} /><Mx geo={GE.sph} mat={m('sheephead', '#3a2e2a')} scale={[0.012, 0.02, 0.008]} position={[-0.03, 0.135, 0.07]} rotation={[0, 0, 0.8]} />
-    <mesh geometry={GE.sph} material={m('eyew', '#fffaf0')} scale={0.006} position={[0.012, 0.13, 0.112]} /><mesh geometry={GE.sph} material={m('eyew', '#fffaf0')} scale={0.006} position={[-0.012, 0.13, 0.112]} />
-    <group ref={legs}>{[[0.035, 0.04], [-0.035, 0.04], [0.035, -0.04], [-0.035, -0.04]].map(([x, z], k) => <group key={k} position={[x, 0.06, z]}><Mx geo={GE.cyl} mat={m('sheephead', '#3a2e2a')} scale={[0.008, 0.06, 0.008]} position={[0, -0.03, 0]} /></group>)}</group>
-  </group>
-}
-
+const CloudFlock = lazy(() => import('../meadow/CloudFlock.jsx'))
 
 // polish: sparkle burst for her actions (gather pop, catch, craft, place). One instanced mesh of 16 little stars,
 // only visible for ~0.9 s after an action, so it costs one draw call while it shows and nothing otherwise.
@@ -327,7 +305,7 @@ export function GameWorld() {
         const d = _pp.distanceTo(sp.standPos); consider({ kind: 'spot', spot: sp, id: sp.id, at: atPlanet(sp.water ? sp.standPos : sp.pos, sp.water ? 0.05 : sp.item === 'firefly' ? 0.18 : 0.1), obj: sp.water ? null : g }, d, sp.water ? 0.75 : sp.item === 'firefly' ? 0.5 : 0.42)
       }
     }
-    for (const s of sheep) if (available(s.id)) consider({ kind: 'spot', spot: { ...s, pos: s.pos.clone(), standPos: s.pos.clone(), stand: s.n.clone() }, id: s.id, at: atPlanet(s.pos, 0.3) }, _pp.distanceTo(s.pos), 0.45)
+    // CloudFlock registers the animal prompts through NEAR.
     consider({ kind: 'bench', id: 'bench', at: atPlanet(L.bench.pos, 0.45) }, _pp.distanceTo(L.bench.pos), 0.5)
     if (G.s.unlocked.bridge && !G.s.chest) { const cp = posOf(L.bridge.chest); consider({ kind: 'chest', id: 'chest', at: atPlanet(cp, 0.35) }, _pp.distanceTo(cp), 0.45) }
     for (const p of G.s.placed) if (!G.ui.place && !p.in) { const dp = posOf(new THREE.Vector3(...p.n)); consider({ kind: 'decor', id: 'decor' + p.uid, uid: p.uid, item: p.item, at: atPlanet(dp, 0.25) }, _pp.distanceTo(dp), 0.35) }
@@ -414,7 +392,7 @@ export function GameWorld() {
       onPointerDown={e => { if (!refs.current[sp.id]?.visible) return; e.stopPropagation(); onTap(e.nativeEvent || e, () => GAME.actions.tapSpot(sp)) }}>{(sp.forage === undefined || sp.forage < (FORAGE_N[sp.item] || 0)) && <MergedProp item={sp.item} s={sp.s} />}</group>)}
     <group ref={el => { if (el) refs.current.__wsp = el }} visible={false}>{[...Array(8)].map((_, i) => <mesh key={i} geometry={GE.ico} material={i % 2 ? G_FLY : G_SPARK} />)}</group>
     <group ref={el => { if (el) refs.current.__burst = el }} visible={false}>{[...Array(7)].map((_, i) => <mesh key={i} geometry={GE.ico} material={i % 2 ? G_FLY : G_SPARK} />)}</group>
-    {sheep.map((s, i) => <Sheep key={i} i={i} sheep={sheep} />)}
+    <Suspense fallback={null}><CloudFlock game={GAME} sheep={sheep}/></Suspense>
     <Bench b={L.bench} /><Sparkles />
     {G.s.placed.filter(p => !p.in).map(p => <SurfaceGroup key={p.uid} n={new THREE.Vector3(...p.n)} spin={p.rot}><Decor item={p.item} /></SurfaceGroup>)}
     <group ref={el => { if (el) refs.current.__ghost = el }} visible={false}><GhostDecor /></group>

@@ -1,6 +1,6 @@
 import {Vector3,MathUtils} from 'three'
-import {R} from '../src/world.js'
-import {insideBlocker,legBlocked,navRoute} from '../src/world/blockers.js'
+import {R} from '../world.js'
+import {insideBlocker,legBlocked,navRoute} from '../world/blockers.js'
 export const gap=(a,b)=>a.distanceTo(b)*R
 export const offset=(n,dir,d)=>n.clone().addScaledVector(dir.clone().projectOnPlane(n).normalize(),d/R).normalize()
 export const sideOf=(n,f)=>new Vector3().crossVectors(n,f).normalize()

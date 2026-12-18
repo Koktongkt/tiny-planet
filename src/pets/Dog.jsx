@@ -273,9 +273,13 @@ export function Dog() {
     const site=peak.site
     const perch=P.marketSeat?.n===dockSeat.n && dockRest(G.s.day,T.rain||0) ? dockCompanion :
       site && P.marketSeat?.n===site.lookoutSeat.n && site.mayRest() ? site.companion : null
-    const restingTogether=perch && !HOME.inside && !D.forced &&
+    const flockCue=P.cloudDog?.(D,g,dt,intent==='follow'&&!HOME.inside&&!TALK.open)
+    const restingTogether=flockCue || perch && !HOME.inside && !D.forced &&
       ['follow','sit','lie','catchup','potter','pant'].includes(S)
-    if(restingTogether){
+    if(flockCue){
+      target=flockCue.target;face=flockCue.face;spd=flockCue.speed;arrive=.018;still=true
+      if(!target)D.speed=0
+    }else if(restingTogether){
       target=perch.n;arrive=.065;spd=dHer>1?1.55:.72
       if(D.n.angleTo(target)*R<.08){
         face=perch.at;target=null;still=true
@@ -438,7 +442,7 @@ export function Dog() {
       if (dSlot > 0.12 || herMoving) { target = slot; spd = dHer > 2.2 ? 2.7 : dHer > 1.0 ? 1.7 : herMoving ? 1.2 : 0.6; arrive = 0.09 }
       if (!herMoving && dHer < 0.8 && inYard(D.n) === inYard(P.n) && sameSide(D.n, P.n) && !dogBlocked(D.n, 0)) { D.idleT += dt; if (D.idleT > 0.9) go('sit', 999) } else D.idleT = 0
       // side-quests
-      const sheep = HOME.GAME?.sheep; if (sheep && D.barkCD < 0) for (const sh of sheep) if (angTo(D.n, sh.n) * R < 1.2) { D.barkCD = 18; D.sheep = sh; go('bark', 2.6); break }
+      const sheep = HOME.GAME?.sheep; if (!P.cloudDog && sheep && D.barkCD < 0) for (const sh of sheep) if (angTo(D.n, sh.n) * R < 1.2) { D.barkCD = 18; D.sheep = sh; go('bark', 2.6); break }
       const lake = ZONES.lake, lc = _x.set(lake.x, lake.y, lake.z), toLake = angTo(D.n, lc)
       if (D.state === 'follow' && D.splashCD < 0 && toLake < lake.r * 1.6 && dHer < 1.5) { D.splashCD = 25; D.splashT = lakeEdge(lc); go('splash', 4.5) }
       if (D.state === 'follow' && D.splashCD < 0 && sGap < 0.35 && sGap > 0 && dHer < 1.2 && !D.route && sameSide(P.n, D.n)) { if (Math.random() < 0.5) { D.splashCD = 30; D.splashT = riverEdge(); go('splash', 3.5) } else D.splashCD = 12 }

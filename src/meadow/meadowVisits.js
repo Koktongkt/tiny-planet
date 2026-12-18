@@ -1,12 +1,12 @@
 import {Vector3} from 'three'
-import {ACT,POSES,startAct} from '../src/act.js'
-import {G,available,add,markTaken,toast} from '../src/game/store.js'
-import {NEAR} from '../src/game/near.js'
-import {atPlanet} from '../src/game/prompt/anchors.js'
-import {TALK} from '../src/talk/state.js'
-import {inField,pathGrass,RIDGE_TREE} from '../src/world/meadowLayout.js'
-import {takeMarketSeat,leaveMarketSeat} from '../src/world/marketSeat.js'
-import {legBlocked} from '../src/world/blockers.js'
+import {ACT,POSES,startAct} from '../act.js'
+import {G,available,add,markTaken,toast} from '../game/store.js'
+import {NEAR} from '../game/near.js'
+import {atPlanet} from '../game/prompt/anchors.js'
+import {TALK} from '../talk/state.js'
+import {inField,pathGrass,RIDGE_TREE} from '../world/meadowLayout.js'
+import {takeMarketSeat,leaveMarketSeat} from '../world/marketSeat.js'
+import {legBlocked} from '../world/blockers.js'
 import {gap,offset,sideOf,clear,turn,reservations,awake,smooth} from './animalVisits.js'
 import {sitInGrass,playerPose,reachCare,careAnimation,hideProps,careProps} from './cloudCare.js'
 import {pipVisits} from './pipVisits.js'
@@ -77,6 +77,7 @@ export function meadowVisits(game,flock,sim){
       consider({kind:'ext',id:'care-stop',verb:'Stop',icon:'hand',at:atPlanet(job.s.pos,.37),act:()=>cancel()},0,1)
       return
     }
+    if(api.join?.({consider,P,pp}))return
     const ground=canSit(P)
     let found=false
     for(const s of flock){
@@ -166,13 +167,19 @@ export function meadowVisits(game,flock,sim){
   }
   function init(){
     NEAR.add(offer)
+    POSES.meadowWatch=(B,mix,st,t)=>{
+      mix(B.head,'x',.23+.044*Math.sin(3*t))
+      mix(B.head,'z',.12*Math.sin(1.7*t))
+      mix(B.chest,'x',.14)
+      mix(B.foR,'x',-.55)
+    }
     POSES.cloudCare=(B,mix,st,t,w)=>{
       playerPose(B,mix,st,t,w)
       st.cloudReach=reach
     }
     function reach(B,S,w){reachCare(job,B,S,w)}
     return ()=>{
-      NEAR.delete(offer);delete POSES.cloudCare
+      NEAR.delete(offer);delete POSES.cloudCare;delete POSES.meadowWatch
       cancel();pip.stop()
       if(player){delete player.cancelCloud;delete player.cloudDog}
     }
@@ -180,7 +187,7 @@ export function meadowVisits(game,flock,sim){
   function update(dt,hour,rain){
     if(!game.P)return
     if(player!==game.P){
-      player=game.P;player.cancelCloud=()=>cancel();player.cloudDog=pip.update
+      player=game.P;player.cancelCloud=()=>cancel();player.cloudDog=(...args)=>api.curious?.(...args)||pip.update(...args)
     }
     clock+=dt
     if(job)updateCare(dt)

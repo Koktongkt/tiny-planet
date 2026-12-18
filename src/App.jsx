@@ -795,7 +795,10 @@ function Walker({ w, i }) {
     let forestStage=null
     st.forestHidden=false
     st.lakeActivity=null
-    if (w.mode === 'path' && L.brk) { // Mr. Tanabe's break: off his round to the square's second bench, sit a while, then back to where he left it
+    const trip=window.meadowLife?.company.move(npc,dt,routeVillager,talking||greetHold)
+    if(trip){
+      n=_wn.copy(trip.n);fwd=_wf.copy(trip.fwd);act=trip.act;mv=trip.moving?1:0
+    }else if (w.mode === 'path' && L.brk) { // Mr. Tanabe's break: off his round to the square's second bench, sit a while, then back to where he left it
       if(L.brk.lake && !(L.brk.visit===insectStop ? insects : invited) && L.brk.ph!=='back'){
         L.brk.ph='back'
         L.route=null
@@ -1053,7 +1056,7 @@ function Walker({ w, i }) {
     if (L.leaving?.size) for (const b of L.leaving) if (blockerDepth(b, n) <= 0) { L.leaving.delete(b); L.skip.delete(b) }
     const nearB = nearList(L.near ||= nearCache(), n)
     if (FOOT) { const b = insideBlocker(n, { list: nearB, skip: L.skip, who: 'villager' }); if (b) footPush(npc, b, blockerDepth(b, n), act, per) }
-    if (pushOut(n, { list: nearB, skip: L.skip, who: 'villager' }) && L.cur && (w.mode === 'anchor' || L.brk || L.fol)) L.cur.copy(n)
+    if (pushOut(n, { list: nearB, skip: L.skip, who: 'villager' }) && !trip && L.cur && (w.mode === 'anchor' || L.brk || L.fol)) L.cur.copy(n)
     if (KF && npc.n && nearKeeper(n) && w.mode === 'anchor' && n.distanceToSquared(npc.n) < (.2 / R) ** 2) {
       const foot = KF.keeperLift(npc.n)
       if (KF.keeperBlocked(npc.n, n, foot)) {
@@ -1065,7 +1068,7 @@ function Walker({ w, i }) {
     else if(actors.place(npc,n,npc.h<.46?bodyRadius.child:bodyRadius.villager,
         p=>!insideBlocker(p,{list:nearB,skip:L.skip,who:'villager'}) &&
           !(KF && npc.n && nearKeeper(p) && KF.keeperBlocked(npc.n,p,KF.keeperLift(npc.n))))){
-      if(L.cur && (w.mode==='anchor'||L.brk||L.fol))L.cur.copy(n)
+      if(!trip && L.cur && (w.mode==='anchor'||L.brk||L.fol))L.cur.copy(n)
       if(npc.n && npc.n.distanceToSquared(n)<1e-12)mv=0
     }
     if (FOOT) footStep(npc, n, act, per, L.skip)
@@ -1361,6 +1364,7 @@ function stepPlayer(dt) {
   stepCamHeading(dt)
   // camera-relative movement: WASD / arrows / the stick are screen directions; she turns toward the way she walks
   const mi = moveIntent(KEYS, PAD)
+  if(mi.mag||P.target)P.cancelCloud?.()
   if (P.marketSeat) {
     if (P.n.angleTo(P.marketSeat.n)*R > .08) P.marketSeat=null
     else if (mi.mag || P.target) leaveMarketSeat(P)
@@ -1507,6 +1511,7 @@ function Traveller() {
     PST.furniture = HOME.inside ? HOME.pose : null
     if(P.rowing){ PST.air=0; PST.seatSurface=.045 }
     PST.cartGrips=P.rowing?.grips ?? (P.moveTrolley ? P.cartGrips : null)
+    PST.meadowPose=P.marketSeat?.pose
     tickAct(PST)
     if (P.moveTrolley && !HOME.inside && !HOME.alt) { PST.act='pushCart'; PST.ownAct=true; PST.actW=1 }
     if ((P.marketSeat || P.rowing) && !HOME.inside && !HOME.alt) { PST.act='sit'; PST.ownAct=true; PST.actW=1 }

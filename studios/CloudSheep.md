@@ -1,6 +1,6 @@
 # Windmill Meadow • Cloud Sheep review
 
-The approved Phase 9A model has peach blush blended into the face. The four unnamed sheep share this geometry and the same action set. This is an isolated Phase 9B–9F review. Default builds still use the existing sheep.
+The approved Phase 9A model has peach blush blended into the face. The four unnamed sheep share this geometry and the same action set. The studio and regular play share the same models and behaviours in src/meadow.
 
 ## Review
 
@@ -11,7 +11,7 @@ npx vite build --config studios/flock.config.js
 npx vite preview --config studios/flock.config.js
 ```
 
-Open the preview URL with `/?enter&out&nosave&phase=-0.61&fastboot&touch=0&flockCam` for the meadow camera. Omit flockCam for free play. The review build substitutes the flock at the existing sheep mount, retaining the wool IDs and position references. It presses down grass around the sheep through the meadow shader.
+Open the preview URL with `/?enter&out&nosave&phase=-0.61&fastboot&touch=0&flockCam` for the meadow camera. Omit flockCam for free play. Both builds retain the original wool IDs and position references. It presses down grass around the sheep through the meadow shader.
 
 Run `node studios/checkFlock.mjs` for a deterministic 20-minute simulation with meadow blockers. Run the normal footprint audit separately for villagers. For individual motion controls, launch Vite and open `/studios/cloudPlayback.html`. Its daylight floor isolates the poses. Weather buttons drive the controller, with no sky or audio simulation.
 
@@ -38,3 +38,11 @@ Run `node studios/testVisits.mjs` using the project's Playwright Chromium instal
 ## Spacing follow-up
 
 The regular build uses the new world collision service. The meadow review build additionally mounts the detailed Cloud Sheep and the 9E and 9F interactions. Pip's sleep target is 0.37 world units from the sheep, with a second clearance check before lowering his body. If no spot fits he skips the visit. The first sheep joining a seated player aims for 0.365 units. The browser tests check player, Pip and sheep clearance throughout the encounters.
+
+## Meadow scenes • 9G through 10D
+
+The review now includes the two rabbits and three songbirds. See docs/meadow.md for the simulation checks. The normal review URL runs the free-play schedule. For camera tests add flockCam and use window.meadowLife.show('passenger') in the browser console. Other wildlife keys are rabbits, pip, zoom, gust and moon. For the last one set window.__setPhase(3.06) first. The company keys are the exports in studios/meadowCompany.js. In camera mode the cast is staged directly so a reviewer can skip the trip across the island.
+
+Player controls in free play appear within 0.63 units once a scene is active. Look for Scatter grain near Suzu, Watch Momo near his sheep, Sit with Ishi on Sunset Ridge or Help brush near Genji's sheep. The brush requires wool still available for the day. Moving away cancels care. Start a fresh no-save session to repeat daily rewards.
+
+For the family visit, Sachi and Yui choose a clear pair of positions around the same sheep. If any other sheep or actor occupies either spot, the pair rotates around the sheep together. A fully crowded visit is skipped. The wildlife test includes both the original collision and a blocked first choice. The rabbits use a chestnut coat and cream markings for contrast in the sunlit field.

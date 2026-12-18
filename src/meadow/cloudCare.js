@@ -1,6 +1,6 @@
-import {Builder,MAT,mkOutline} from '../src/props/kit.js'
+import {Builder,MAT,mkOutline} from '../props/kit.js'
 import {Group,Mesh,Vector3,Quaternion} from 'three'
-import {reachHand} from '../src/art/chibi/cartGrip.js'
+import {reachHand} from '../art/chibi/cartGrip.js'
 import {smooth} from './animalVisits.js'
 const ink=mkOutline(.001)
 function prop(draw){
