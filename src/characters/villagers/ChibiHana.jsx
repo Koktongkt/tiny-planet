@@ -1,5 +1,6 @@
 // Hana, the flower-picking 'basket girl' (Cozy Chibi). In the game for the 'basket girl' walker (App.jsx, lazy chunk);
 // studio: ?view=charstudio&dev=chibi-drafts&char=hana
+import { BUTTERFLY_SPAN } from '../../butterflies.js'
 import * as THREE from 'three'
 import React, { useLayoutEffect, useRef } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -284,7 +285,7 @@ function groundFlower() { // studio stand-in for the flower she sniffs (in the g
 function butterfly() { // the one she tries to catch: two round wings hinged on a little body (children[0] / [1] flap)
   const wingM = cel('#9fd3f0').clone(); wingM.side = THREE.DoubleSide
   const spot = cel('#f7f2e4').clone(); spot.side = THREE.DoubleSide
-  const g = new THREE.Group(); g.name = 'hanaButterfly'; g.visible = false
+  const g = new THREE.Group(); g.name = 'hanaButterfly'; g.visible = false; g.scale.setScalar(BUTTERFLY_SPAN / .062)
   for (const sd of [1, -1]) { const hinge = new THREE.Group()
     const w = new THREE.Mesh(new THREE.CircleGeometry(.016, 10), wingM); w.position.set(sd * .015, 0, 0); w.rotation.x = -Math.PI / 2; w.scale.set(1, 1.25, 1)
     const d = new THREE.Mesh(new THREE.CircleGeometry(.0055, 8), spot); d.position.set(sd * .017, .0005, -.003); d.rotation.x = -Math.PI / 2

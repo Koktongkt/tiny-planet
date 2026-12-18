@@ -871,6 +871,13 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     if (R_.bag) { R_.bag.rotation.x = spring(sp.bag, 0.2 * m - bobVel * 5, 18, 3, dt); R_.bag.rotation.z = spring(sp.bagZ, -s * 0.35 * m, 15, 2.5, dt) }
     st.secondary?.dress(R_)
     if (cfg.ext?.post) cfg.ext.post(R_, st, dt, t)
+    if(st.wingVisit && !st.act && st.wingFrame){
+      const lift=st.wingVisit
+      B.head.rotation.x+=.21*lift;B.head.rotation.y+=.28*lift
+      B.upR.rotation.x-=.84*lift;B.foR.rotation.x-=.99*lift
+      B.foR.localToWorld(st.wingHand.subVectors(S.hdR,S.elR))
+      st.wingFrame.worldToLocal(st.wingHand)
+    }
     if(st.act==='sit')st.meadowPose?.(B,t,st.actW)
     if (st.cartGrips) holdCartGrips(B,S,st.cartGrips)
     if(st.act==="cloudCare")st.cloudReach?.(B,S,st.actW)

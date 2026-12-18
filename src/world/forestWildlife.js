@@ -1,0 +1,291 @@
+import {Group,Vector3,Matrix4,Quaternion,MathUtils,CylinderGeometry,Mesh,MeshToonMaterial} from 'three'
+import {rootSeat} from './forestStops.js'
+import {R,around,height,place} from '../world.js'
+import {auditSpots,actors,navRoute,legBlocked,pushOut,insideBlocker} from './blockers.js'
+import {woodAt,nearWalk} from './forestLayout.js'
+import {forestSquirrel} from './forestSquirrel.js'
+import {critter,step,walk,frame} from '../meadow/meadowMotion.js'
+import {gap,turn,offset,clear} from '../meadow/animalVisits.js'
+import {RAMP} from '../props/kit.js'
+
+const {sin,cos,PI,min,max}=Math
+const pet={who:'pet'},squirrelPad={...pet,pad:.05},rabbitPad={...pet,pad:.077},room={...pet,grow:.08}
+const smooth=x=>MathUtils.smoothstep(x,0,1)
+const at=(n,h=0)=>n.clone().multiplyScalar(R+height(n)+h)
+// Reserve a short unobstructed return to the same trunk. Never cross a trail.
+export function forestSite(tree){
+  const {n,s}=tree
+  for(let i=0;i<12;i++){
+    const a=tree.spin+i*2.4
+    const base=around(n,(.16*s+.09)/R,a),end=around(n,(.16*s+.66)/R,a)
+    if(nearWalk(end,.16)||insideBlocker(end,room)||legBlocked(base,end,room))continue
+    const route=navRoute(base,end,pet)
+    if(route.length>1)continue
+    const dir=end.clone().projectOnPlane(n).normalize()
+    const up=at(n),perch=up.clone().addScaledVector(n,.79*s).addScaledVector(dir,.43*s)
+    return {tree,base,end,dir,perch}
+  }
+}
+export function squirrelVisit(site){
+  const animal=forestSquirrel(),{root,forage,nut}=animal
+  const group=new Group(),food=nut.clone(),shadow=root.getObjectByName('ground')
+  group.add(root,food)
+  food.scale.copy(root.scale)
+  const {base,end,dir,tree}=site
+  const footing=place(end,.014)
+  food.quaternion.copy(footing.q)
+  food.position.copy(footing.pos).addScaledVector(dir,.046)
+  const n=base.clone(),face=dir.clone(),m=new Matrix4(),side=new Vector3(),q=new Quaternion()
+  const origin=at(tree.n),normal=tree.n,bark=new Vector3(),along=new Vector3()
+  let state='hidden',age=0,wait=4,level=1,distance=0,stride=0,holding=false,run=0,stop=0
+  function enter(next){state=next;age=0}
+  function update(dt,t,player){
+    dt=min(dt,.06)
+    const range=gap(player,n)
+    age+=dt
+    if(state==='hidden'){
+      group.visible=false
+      wait-=dt
+      if(wait>0||range<1.05||range>3.35)return
+      enter('descend')
+      holding=false;level=1;distance=0;face.copy(dir);stop=0
+    }
+    group.visible=true
+    if(range<.79&&!['escape','climb','turn','reverse'].includes(state))enter(level>0?'reverse':'turn')
+    const before=distance,was=level
+    switch(state){
+      case 'reverse':
+        if(age>.14)enter('climb')
+        break
+      case 'descend':
+        if(age<.43||age>.79)level=max(0,level-dt*1.18)
+        if(!level)enter('watch')
+        break
+      case 'watch':
+        if(age>.78)enter('bound')
+        break
+      case 'bound':
+        distance=min(stop ? .57 : .27,distance+dt*1.06)
+        if(distance>=.57)enter('sniff')
+        else if(!stop&&distance>=.27){stop=1;enter('watch')}
+        break
+      case 'sniff':
+        if(age>.57){holding=true;enter('eat')}
+        break
+      case 'eat':
+        if(age>4.4)enter('turn')
+        break
+      case 'turn':
+        face.copy(dir).applyAxisAngle(normal,PI*smooth(age/.145))
+        if(age>=.145)enter('escape')
+        break
+      case 'escape':
+        distance=max(0,distance-1.8*dt)
+        if(distance===0)enter('climb')
+        break
+      case 'climb':
+        level=min(1,level+dt*1.6)
+        if(level===1){enter('hidden');wait=34+18*(.5+.5*sin(t));group.visible=false}
+        break
+    }
+    const travelled=Math.abs(before-distance)+Math.abs(was-level)*tree.s
+    stride+=travelled*36
+    run=MathUtils.damp(run,travelled>0||level>0||state==='sniff'?1:0,23,dt)
+    n.copy(base).lerp(end,distance/.57).normalize()
+    if(!level)pushOut(n,squirrelPad)
+    frame(root,n,face,.002+run*.024*max(0,sin(stride)))
+    if(level){
+      const f=level*1.26*tree.s,blend=smooth(level/.15)
+      along.copy(normal).multiplyScalar(state==='climb'?1:-1)
+      if(state==='reverse')along.applyAxisAngle(dir,PI*smooth(age/.14))
+      q.setFromRotationMatrix(m.makeBasis(side.crossVectors(dir,along),dir,along))
+      root.quaternion.slerp(q,blend)
+      root.position.lerp(bark.copy(origin).addScaledVector(normal,f).addScaledVector(dir,(.16-.055*level)*tree.s+.009),blend)
+    }
+    shadow.visible=!level
+    forage(state==='eat'?age:t,stride,run,state==='watch'||range<1.15?1:0,holding)
+    if(state==='sniff')root.getObjectByName('head').rotation.x+=.47*smooth(age/.38)
+    food.visible=!holding
+  }
+  return {group,update,get state(){return state},n,site}
+}
+
+const forkGeo=new CylinderGeometry(.017,.044,1,7)
+const forkMat=new MeshToonMaterial({color:'#a46b45',gradientMap:RAMP})
+function perchFork(parent,site){
+  const {tree,perch}=site
+  const a=at(tree.n,.64*tree.s),b=perch.clone().addScaledVector(tree.n,.001*tree.s).addScaledVector(site.dir,.065*tree.s)
+  const fork=new Mesh(forkGeo,forkMat)
+  fork.position.lerpVectors(a,b,.5)
+  fork.quaternion.setFromUnitVectors(new Vector3(0,1,0),b.clone().sub(a).normalize())
+  fork.scale.set(tree.s,a.distanceTo(b),tree.s)
+  parent.add(fork)
+}
+function callBird(reply){
+  const bus=globalThis.__tpAudio,ctx=bus?.ctx
+  if(!bus?.sfx||ctx?.state!=='running')return
+  const voice=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime
+  voice.frequency.setValueAtTime(reply?2260:1760,t)
+  voice.frequency.exponentialRampToValueAtTime(reply?1510:2470,t+.14)
+  gain.gain.setValueAtTime(.0001,t)
+  gain.gain.exponentialRampToValueAtTime(.018,t+.024)
+  gain.gain.exponentialRampToValueAtTime(.0001,t+.17)
+  voice.connect(gain).connect(bus.sfx);voice.start(t);voice.stop(t+.18)
+}
+function meadowVisitor(group,site,i){
+  const a=critter(group,i,0,0),{base,end,perch,dir,tree}=site
+  a.forest=true
+  a.n.copy(end);a.f.copy(dir)
+  const ground=at(end,.004)
+  if(!a.rabbit)perchFork(group,site)
+  let elapsed=i*3.1,up=1,headingHome=false,wait=2,route=[]
+  function hide(){a.model.visible=false;actors.remove(a)}
+  let visiting=false
+  function update(dt,player,friend,singing){
+    if(a.rabbit && visiting!==friend){
+      visiting=friend;wait=0
+      route=navRoute(a.n,friend||end,pet)
+    }
+    if(gap(player,tree.n)>3.15 && !visiting && (!a.rabbit||gap(player,a.n)>3.15)){hide();return}
+    elapsed+=dt
+    a.model.visible=true
+    if(a.rabbit){
+      wait-=dt
+      if(!visiting&&wait<=0&&!route.length){
+        headingHome=!headingHome
+        route=navRoute(a.n,headingHome?base:end,pet)
+      }
+      const walking=route.length>0&&walk(a,route[0],dt,.41)
+      if(!walking&&route.length){route.shift();wait=2.5+1.7*cos(elapsed)}
+      if(visiting&&!route.length)turn(a.n,a.f,player,dt)
+      pushOut(a.n,rabbitPad)
+      step(a,elapsed,dt,walking,!walking&&wait<1,!walking&&wait>1,false)
+    }else{
+      // 17 seconds singing on the bough, two short flights and a pecking stop.
+      const target=singing||elapsed%22<17||gap(player,end)<.92?1:0
+      const old=up
+      up=MathUtils.clamp(up+Math.sign(target-up)*dt*1.45,0,1)
+      a.perched=up===1
+      a.air=up>0 ? .02 : 0
+      a.n.copy(end)
+      if(up!==old)turn(a.n,a.f,target?tree.n:dir,dt*3)
+      step(a,elapsed,dt,false,.4*sin(elapsed*3),!up,false)
+      if(up){
+        const u=smooth(up)
+        a.model.position.lerpVectors(ground,perch,u).addScaledVector(tree.n,.17*sin(PI*u))
+        a.model.position.addScaledVector(dir,.16*sin(PI*u))
+        if(a.perched)a.model.rotateY(.73*sin(elapsed*.96))
+      }
+    }
+  }
+  return {update,hide,a,site}
+}
+const stops=[]
+auditSpots('pet','Camphor wildlife',stops)
+auditSpots('pet','Pip at the camphor root',[rootSeat.companion.n])
+export function forestWildlife(grove){
+  const group=new Group(),free=new Set(grove)
+  function pick(x,y){
+    const target=woodAt(x,y)
+    for(const tree of [...free].sort((a,b)=>gap(a.n,target)-gap(b.n,target))){
+      const site=forestSite(tree)
+      if(site){free.delete(tree);return site}
+    }
+  }
+  const hosts=[[.7,-2.4],[-3.2,1.5],[-2.5,-1.6],[2,-1.2]].map(([x,y])=>pick(x,y))
+  const visitors=hosts.map((s,i)=>s&&meadowVisitor(group,s,i)).filter(Boolean)
+  const sites=[pick(-1.6,-.7),pick(1.1,-.6),pick(-3.9,-1.3)].filter(Boolean)
+  stops.splice(0,stops.length,...[...sites,...hosts.filter(Boolean)].flatMap(s=>[s.base,s.end]))
+  let visit=null,guest=null,reply=null,current=null,host=null,dest=null,note=-1
+  const temp=new Vector3(),look=new Vector3()
+  function closest(player,rabbit){
+    let best,dist=rabbit?4.25:3.08
+    for(const v of visitors){
+      const d=gap(v.site.tree.n,player)
+      if(v.a.rabbit===rabbit && d<dist){best=v;dist=d}
+    }
+    return best
+  }
+  function choices(list,n,seated){
+    if(closest(n,false))list.push('chirp')
+    if(seated && closest(n,true))list.push('friend')
+    if(visit?.state==='eat')list.push('duel')
+    if(seated==='root'&&sites.length&&(!visit||visit.state==='hidden'))list.push('watch')
+  }
+  function encounter(event,n,dt,t){
+    if(guest)guest.root.visible=false
+    if(reply)reply.model.visible=false
+    if(current!==event){
+      current=event;note=-1;host=dest=null
+      if(event?.name==='friend'){
+        host=closest(n,true)
+        if(host)for(let i=0;i<9;i++){
+          const target=offset(n,temp.copy(host.a.n).projectOnPlane(n).applyAxisAngle(n,i*2.4),.37)
+          if(clear(target,.09)){dest=target;break}
+        }
+      }
+      if(event?.name==='chirp')host=closest(n,false)
+    }
+    if(!event)return
+    const {name,u}=event
+    if(name==='chirp'&&host){
+      reply??=critter(group,4,0,0)
+      reply.forest=true;reply.model.visible=true;reply.n.copy(host.site.base)
+      const {dir,perch,tree}=host.site
+      reply.f.copy(dir);reply.air=.02;reply.perched=u>.14&&u<.86
+      const fly=1-smooth(min(u,1-u)/.14)
+      step(reply,t,dt,false,0,false,false)
+      reply.model.position.copy(perch).addScaledVector(dir,-.135*tree.s).addScaledVector(tree.n,-.042*tree.s+.69*fly)
+      reply.model.scale.setScalar(host.a.model.scale.x*smooth(min(u,1-u)/.05))
+      const beat=Math.floor(u*8)
+      if(beat>=2&&beat<7&&host.a.perched){
+        if(beat!==note){callBird(beat%2);note=beat}
+        const b=beat%2?reply.nodes:host.a.nodes
+        b.bill.rotation.x=-.53*max(0,sin(PI*(u*8-beat)))
+        b.chin.rotation.x=-b.bill.rotation.x
+      }
+    }
+    if(name!=='watch'&&name!=='duel')return
+    const site=name==='duel'?visit?.site:sites.reduce((a,b)=>gap(a.tree.n,n)<gap(b.tree.n,n)?a:b)
+    if(!site)return
+    guest??=forestSquirrel()
+    const obj=guest.root,{tree,dir,base,end}=site
+    obj.visible=true
+    obj.scale.setScalar(.00081*smooth(min(u,1-u)/.09))
+    const watching=name==='watch'
+    obj.getObjectByName('ground').visible=!watching
+    if(watching){
+      frame(obj,tree.n,look.copy(n),tree.s*(.84+.27*(1-smooth(min(u,1-u)*5))))
+      obj.position.addScaledVector(look.projectOnPlane(tree.n).normalize(),.16*tree.s)
+      guest.forage(t,0,0,1,false)
+    }else{
+      const progress=smooth(min(u/.34,(1-u)/.26))
+      temp.copy(base).lerp(end,progress*.7).normalize()
+      look.copy(dir).applyAxisAngle(tree.n,PI*smooth((u-.68)/.08))
+      const run=progress<1?1:0
+      frame(obj,temp,look,.003+.023*run*max(0,sin(31*u)))
+      guest.forage(t,31*u,run,1,false)
+    }
+  }
+  function hide(){
+    group.visible=false
+    current=host=dest=null
+    visitors.forEach(a=>a.hide())
+  }
+  function update(dt,t,player,event,seated){
+    group.visible=true
+    for(const a of visitors)a.update(dt,player,a===host&&dest,a===host&&event?.name==='chirp')
+    encounter(event,player,dt,t)
+    if(!visit||(visit.state==='hidden'&&gap(player,visit.site.tree.n)>3.5)){
+      const near=sites.find(s=>gap(player,s.tree.n)<3.2)
+      if(near&&near!==visit?.site){
+        if(visit)group.remove(visit.group)
+        visit=squirrelVisit(near);visit.group.visible=false;group.add(visit.group)
+      }
+    }
+    if(event?.name!=='watch')visit?.update(dt,t,player)
+    if(event?.name==='chirp'&&host&&host.a.perched)host.a.model.rotateY(PI)
+    if(seated==='root'&&visit?.state==='hidden')visit.group.visible=false
+  }
+  return {group,update,hide,choices,sites,hosts,get visit(){return visit}}
+}

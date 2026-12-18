@@ -108,6 +108,11 @@ export function gripSetup(name, cfg, level) {
           B.head.rotation.x+=.17*(.5+.5*Math.sin(t*1.22))
         }
       }
+      if(name==='Sota'){
+        const offer=st.forestAct==='showInsect'?Math.max(0,Math.sin(st.forestTime*.87))**2:0
+        item.position.set(at[0]*(1-.46*offer),at[1]-.042*offer,at[2]+.063*offer)
+        B.chest.rotation.x+=.24*offer
+      }
       if(name==='Sota' && st.lakeActivity==='watchInsects' && st.act==='look'){
         B.head.rotation.y+=Math.sin(st.t*2.13)*.26
         B.head.rotation.x+=.07+.1*Math.cos(st.t*1.47)

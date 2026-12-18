@@ -31,6 +31,8 @@ export function hoshinoActs(L, B, st, dt) {
   }
   // Use the normal gesture envelope. Only advance after arrival, between gestures.
   const study=idleOk && st.act==='look' ? st.study : null
+  if(st.forestAct==='fieldNotes' && study==='carving' && !L.sketching)startGesture(L,'notebook')
+  L.sketching=st.forestAct==='fieldNotes' && study==='carving'
   if(L.study!==study){
     L.study=study
     L.studyIndex=0
@@ -95,6 +97,14 @@ export function hoshinoActs(L, B, st, dt) {
     const take = bump(sst(0, 0.16, k), 1), stow = bump(sst(0.84, 1, k), 1)
     B.upL.rotation.x += 0.5 * (take + stow); B.foL.rotation.x += 0.6 * (take + stow); B.upL.rotation.z += 0.2 * (take + stow); B.chest.rotation.y += 0.08 * (take + stow)
     L.book = sst(0.07, 0.13, k) * (1 - sst(0.88, 0.94, k)); L.mood = 'focus'
+    if(L.sketching){
+      B.root.position.y-=.05*L.book
+      for(const k of ['L','R']){
+        B['th'+k].rotation.x-=1.08*L.book
+        B['sh'+k+'n'].rotation.x+=1.74*L.book
+        B['ft'+k].rotation.x-=.66*L.book
+      }
+    }
     const w = L.book // his arms are short: bring the book in to his middle and the pencil hand over it
     if(st.batch?.third){
       B.upL.rotation.z += .29*w

@@ -38,6 +38,9 @@ function props(L, B) {
 /** run after lifeStep: her fidgets, the greeting, the happy walk, the basket and the flower props */
 export function hanaActs(L, B, st, dt) {
   const FID = L.P.fidgets, mv = st.move || 0, idleOk = mv < 0.2, Pr = props(L, B)
+  const admire=idleOk && st.forestAct==='admire'
+  if(admire && !L.gardenVisit)startGesture(L,'sniff')
+  L.gardenVisit=admire
   // the day's flower in her hat goes at night (a fresh one tomorrow); the basket is rolled each morning
   const night = T.night > 0.6
   if (night) L.hatFlower = 0

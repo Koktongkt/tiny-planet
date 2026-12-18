@@ -1,3 +1,4 @@
+import {BUTTERFLY_SPAN} from '../butterflies.js'
 import * as T from 'three'
 import {R,height} from '../world.js'
 import {actors} from '../world/blockers.js'
@@ -115,8 +116,8 @@ export function wildlife(v,review,models){
      const o=wings[i];o.visible=c?.name==='butterfly'&&c.time>2
      if(o.visible){
        const n=c.stops['basket girl'].at
-       o.position.copy(n).multiplyScalar(R+height(n)+.31+.09*sin(t*3)).addScaledVector(WIND_SIDE,.13*sin(t*2)+(i?1:-1)*.014)
-       o.scale.set(.025,.032,.006);o.rotation.set(t*.63,(i?1:-1)*sin(22*t),t)
+       o.position.copy(n).multiplyScalar(R+height(n)+.31+.09*sin(t*3)).addScaledVector(WIND_SIDE,.13*sin(t*2)+(i?1:-1)*BUTTERFLY_SPAN*.25)
+       o.scale.set(BUTTERFLY_SPAN*.25,BUTTERFLY_SPAN*.27,.003);o.rotation.set(t*.63,(i?1:-1)*sin(22*t),t)
      }
    }
  }

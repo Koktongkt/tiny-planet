@@ -1,6 +1,9 @@
 // Items (ids, names, categories). Pure data (no three.js) so the UI can use it too. This file sits in the startup chunk
 // (the save, toasts and pets use it), so recipes, spawns and the Stage B item labels live in lazy files: recipes.js, itemsB.js.
 export const ITEMS = {
+  moonleaf: { name: 'Moonleaf', cat: 'forest', desc: 'Soft silver leaves from Ume’s garden.' },
+  lavender: { name: 'Lavender', cat: 'forest', desc: 'A fragrant purple spike.' },
+  sunpetal: { name: 'Sunpetal', cat: 'forest', desc: 'White petals with a golden heart.' },
   wood: { name: 'Wood', cat: 'forest', desc: 'Fallen branches from the forest floor.' },
   pinecone: { name: 'Pinecone', cat: 'forest', desc: 'Smells of resin and rain.' },
   mushroom: { name: 'Mushroom', cat: 'forest', desc: 'A plump red-capped mushroom.' },

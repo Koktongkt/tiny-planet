@@ -92,6 +92,16 @@ function teaSip(B, mix, st, u) {
 export function herAct(a, B, mix, st, t, w) {
   const at = st.actT || 0, dur = st.actDur || 1, k = Math.min(1, at / dur)
   st.actMood = null
+  if (a === 'pluck' || a === 'woodStudy') {
+    if(a==='pluck')kneel(B,mix,w,.94)
+    else crouch(B,mix,w,.79)
+    const reach=Math.sin(Math.PI*k)
+    arm(B,mix,'R',-.42-.35*reach,.11,-.23-.34*k)
+    arm(B,mix,'L',-.49,.13,-.51)
+    mix(B.head,'x',.24+.09*reach)
+    st.actMood='calm'
+    return true
+  }
   if (a === 'sit' && st.teaSip != null) { teaSip(B, mix, st, st.teaSip); return true }
   if (a === 'kite') { kitePose(B, mix, st, t, w, st.life); return true } // the meadow kite (meadowTools.js)
   if (a === 'net') { netPose(B, mix, st, k, w, st.life); return true } // catching a critter in the meadow

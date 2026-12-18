@@ -581,7 +581,7 @@ function payRespects(B,st,L){
 }
 function smokeStep(L, st, dt) {
   const K = st.ishi; if (!K || !K.smoke || !L) return
-  const quiet=st.act==='remember'||st.courtRest
+  const quiet=st.act==='remember'||st.courtRest||st.forestAct==='contemplate'
   if(K.cane) K.cane.visible=!quiet
   if (K.pipe) K.pipe.visible = !st.teaGuest && !quiet
   if (st.teaGuest || quiet) { K.smoke.mesh.visible = false; return }
@@ -673,6 +673,11 @@ export const ISHI = {
       const aw = st.act ? Math.min(1, st.actW ?? 1) : 0; restArms(B, st, 1 - aw)
       talkGestures(L, st)
       if (!LIFE_OFF) { lifeStep(L, B, st, dt, t, R_, state.camera); if(st.act==='remember') payRespects(B,st,L)
+        else if(st.forestAct==='contemplate'){
+          B.head.rotation.x-=.24+.07*Math.sin(t*.71)
+          B.chest.rotation.x-=.08
+          for(const k of ['L','R'])B['sh'+k+'n'].rotation.x-=.89
+        }
         else if (!st.teaGuest && !st.courtRest) ishiActs(L, B, st, dt) }
       if (st.teaGuest) drinkTea(B,st) },
     post: (R_, st, dt, t) => { if (!LIFE_OFF) { lifePost(st.life, R_, st, dt, t); smokeStep(st.life, st, dt) } },

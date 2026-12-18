@@ -168,3 +168,6 @@ export function meadowModel(type){
  if(!cache.has(type))cache.set(type,type==='rabbit'||type==='alert'?rabbit(type==='rabbit'):bird(type==='flight',type==='song'))
  return cache.get(type).clone()
 }
+
+// Forest animals share meadow units, facial details and rigid mesh batching.
+export {group, oval, line, eye, finish, ink, part}
