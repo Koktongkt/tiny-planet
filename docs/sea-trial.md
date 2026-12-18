@@ -14,6 +14,6 @@ Register future platforms in docks with a stable id, name, dry landing normal, m
 
 The trial repeats a short 109 second fishing run after an initial 11 second wait. Gonta reverses out, crosses the buoy line, sets floats offshore, retrieves them and returns. He waits if the skiff obstructs the route. Choose Gonta from the pier to watch the boat. Move the skiff clear if he is waiting.
 
-For regular play, reserve the cabin boat only on selected clear days during Gonta’s second daytime fishing block (43–61 percent of daytime). Walk Gonta to the cabin boat, hide his shore actor only after boarding, restore him at the pier on return, then resume the sorting stop. Skip departure if the route or return window is unavailable. Protect lunch, evening net repair and the shared bench. Persist the player’s last completed dock and distinguish sea travel from the existing lake ride. Move the live reflections, ropes and player camera with the boat. These integrations are pending review.
+Regular play uses the same helm and separate dispatch timing described in [the harbour guide](harbour.md). The player's last completed berth and Gonta's departure day persist. The sea remains a bounded chart around the harbour and sanctuary.
 
-Run node --test tests/unit/sea-helm.test.mjs tests/unit/harbour-passage.test.mjs before changing the docks.
+Run `node --test tests/unit/sea-helm.test.mjs tests/unit/sea-ride.test.mjs tests/unit/harbour-passage.test.mjs` before changing the docks.

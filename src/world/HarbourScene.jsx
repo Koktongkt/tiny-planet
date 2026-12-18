@@ -13,13 +13,16 @@ import {followWave} from './harbourSwell.js'
 import {fishingBoat,ties,channelMarker,cabinPanes} from './fishingFleet.js'
 import {hangingSign,pennants} from './wharfGoods.js'
 import {WATER_DROP} from './shoreSetting.js'
-import {beaconPower} from './harbourWater.js'
+import {seaRide,heading} from './seaRide.js'
+import {normal} from './seaHelm.js'
+import {G,emit} from '../game/store.js'
+import {beaconPower,liveHull} from './harbourWater.js'
 import {lighthouse} from './lighthouse.js'
 import {cottages,stalls,beacon,east,boats,markers,coastPosts} from './harbourPlan.js'
 import {buildHouse} from '../props/houses/buildHouse.js'
 import {harbourStyles} from '../props/houses/harbour.js'
 import {T} from '../common.jsx'
-import {MathUtils} from 'three'
+import {MathUtils,Matrix4,Vector3,Object3D,DoubleSide} from 'three'
 import {makeProp,MAT,compose,GLOW} from '../props/kit.js'
 import '../props/items/market.js'
 // A single dusk uniform controls local pools on the two counters. No scene lights.
@@ -77,23 +80,71 @@ function CabinLight(){
  useFrame(()=>{panes.children[0].material.emissiveIntensity=.87*underAwning.value})
  return <primitive object={panes}/>
 }
-function Moored({at,i}){
- const lines=useRef()
+function Vessel({at,i,ride}){
+ const lines=useRef(),base=useRef(),wake=useRef(),floats=useRef()
+ const state=useMemo(()=>({basis:new Matrix4(),obj:new Object3D(),foam:[],last:new Vector3(),amount:0}),[])
  const update=useMemo(()=>ties(at,(i?[3,1]:[0,1]).map(j=>coastPosts[j].n),water,R+east.level+.09,i===1),[at,i])
  const hull=useMemo(()=>fishingBoat(i===1),[i]),g=useRef()
  const tint=useMemo(()=>coastalTint(hull),[hull])
- useFrame(()=>{
-     tint(T)
-     followWave(g.current,at.n,at.fwd,at.side,i?.61:.83)
-     update(lines.current,g.current)
+ useFrame((_,dt)=>{
+   const boat=i?ride.g:ride.p
+   const n=liveHull[i].copy(normal(boat.x,boat.z)),f=heading(boat,n),x=n.clone().cross(f)
+   base.current.position.copy(n).multiplyScalar(water)
+   base.current.quaternion.setFromRotationMatrix(state.basis.makeBasis(x,n,f))
+   tint(T)
+   followWave(g.current,n,f,x,i?.61:.83)
+   g.current.rotation.x-=.055*boat.v
+   g.current.rotation.z+=(boat.yaw||0)*boat.v*.135
+   lines.current.visible=i?!ride.fishing:boat.dock.id==='market'&&!boat.stern&&['ashore','boarded'].includes(boat.mode)
+   if(lines.current.visible)update(lines.current,g.current)
+   const {obj,foam,last}=state
+   if(last.distanceTo(n)*water>.055){
+     last.copy(n)
+     if(Math.abs(boat.v)>.055)for(const sign of [-1,1]){
+       foam.push({n:n.clone().addScaledVector(f,boat.v>0?-.032:.032).addScaledVector(x,sign*.014).normalize(),d:x.clone().multiplyScalar(sign*.017),age:0})
+     }
+   }
+   while(foam.length>96||foam[0]?.age>1.8)foam.shift()
+   foam.forEach((o,j)=>{
+     o.age+=Math.min(dt,.1)
+     o.n.addScaledVector(o.d,Math.min(dt,.1)).normalize()
+     obj.position.copy(o.n).multiplyScalar(water+.014)
+     obj.scale.setScalar(.046*(1-o.age/1.91))
+     obj.updateMatrix()
+     wake.current.setMatrixAt(j,obj.matrix)
+   })
+   wake.current.count=foam.length
+   if(foam.length)wake.current.instanceMatrix.needsUpdate=true
+   if(i){
+     state.amount=MathUtils.clamp(state.amount+(boat.label==='Fishing'?1:-1)*dt*.55,0,1)
+     floats.current.visible=state.amount>.01
+     floats.current.scale.setScalar(Math.max(.001,state.amount))
+   }
  })
- return <Frame {...at} rad={water}>
+ return <>
+  <instancedMesh ref={wake} args={[null,null,96]} frustumCulled={false}>
+    <sphereGeometry args={[1,6,4]}/><meshBasicMaterial color="#d0fff8" transparent opacity={.43} depthWrite={false} side={DoubleSide}/>
+  </instancedMesh>
+  <group ref={base}>
+   {i===1&&<group ref={floats}>{Array.from({length:7},(_,j)=><mesh key={j} position={[.12+.14*j,.014,-.41-.077*j]}>
+     <sphereGeometry args={[.034,8,6]}/><meshToonMaterial color={j%2?'#fff1c9':'#f18239'}/>
+   </mesh>)}</group>}
    <instancedMesh ref={lines} args={[null,null,12]} frustumCulled={false}>
      <cylinderGeometry args={[.007,.007,1,6]}/><meshToonMaterial color="#e7bf80"/>
    </instancedMesh>
-   <group ref={g}><primitive object={hull}/>{i===1&&<CabinLight/>}</group></Frame>
+   <group ref={g}><primitive object={hull}/>{i===1&&<CabinLight/>}</group></group></>
 }
 export default function HarbourScene(){
+ const ride=useMemo(()=>seaRide(G.s,emit),[])
+ React.useEffect(()=>{
+   const player=window.__player
+   player.harbour=ride
+   return ()=>{if(player.harbour===ride){player.harbour=null;player.sailing=false}}
+ },[ride])
+ useFrame((_,dt)=>{
+   const player=window.__player
+   if(!player.sailing&&ride.fishing)ride.step(player,Math.min(dt,.1),0,0)
+ })
  const flock=useMemo(harbourFlock,[])
  const ruin=useMemo(tideSanctuary,[])
  useFrame(({camera},dt)=>flock.step(dt,window.__player?.n,T.night+.55*T.dusk,T.rain||0,camera.position))
@@ -124,6 +175,6 @@ export default function HarbourScene(){
    {markers.map((at,i)=><Marker key={i} at={at} index={i}/>)}
    <Frame {...cottages[2]}><primitive object={sign} position={[.348,.35,.449]} scale={.79}/></Frame>
    <Frame {...stalls[0]} rad={R+east.level}><Bunting/></Frame>
- {boats.map((at,i)=><Moored key={i} at={at} i={i}/>)}
+ {boats.map((at,i)=><Vessel ride={ride} key={i} at={at} i={i}/>)}
  </>
 }

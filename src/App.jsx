@@ -1,7 +1,7 @@
 import {cottageWings} from './world/apothecarySite.js'
 import {forestSlot,forestAction,insectStop} from './npc/forestDays.js'
 import { woodland, woodAt, groveTrees, nearWalk, logBlocks, foundationBlocks, settlementBlocks, rootBlocks } from './world/forestLayout.js'
-import {anglerRoute,onLakePier,coastPace,harbourKeys,harbourRoute,harbourStop,availableSeat,quayActivity,stops as quay} from './npc/harbourLife.js'
+import {fraction,anglerRoute,onLakePier,coastPace,harbourKeys,harbourRoute,harbourStop,availableSeat,quayActivity,stops as quay} from './npc/harbourLife.js'
 import {advanceBreeze,coastalWind} from './world/wind.js'
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
@@ -330,7 +330,7 @@ const FZ = { k: 0, side: 1 }, FZ_ACTS = { water: 0.7, net: 0.6 } // tool-camera 
 // meadow camera shots (world/MeadowLife.jsx and the mill bench set window.__camShot to one of these, null to let go):
 // the camera eases from the follow view to a point `back` behind her (negative: in front) and `up` above her, looking
 // at a point `ahead` of her and `lookUp` above her ('w' is the camera heading, swung behind her by __camBehind)
-const SHOTS = { lookout: { back: 1.85, side: .56, up: 1.1, ahead: 1.8, lookUp: .04 }, bench: { back: -1.1, side: 1.25, up: 0.42, ahead: 0, lookUp: 0.24 }, kite: { back: 3.6, up: 1.0, ahead: 1.5, lookUp: 1.15, fov: 48 }, lie: { back: -0.9, up: 1.8, side: 0.35, ahead: 0, lookUp: 0.05 }, sky: { back: 0.4, up: 0.38, side: 0, ahead: 3, lookUp: 0.55 } } // (fov 30: framed to keep her and the kite / the sky in shot)
+const SHOTS = { sail: {back:2.75,up:2.37,ahead:.8,lookUp:.08,fov:43}, lookout: { back: 1.85, side: .56, up: 1.1, ahead: 1.8, lookUp: .04 }, bench: { back: -1.1, side: 1.25, up: 0.42, ahead: 0, lookUp: 0.24 }, kite: { back: 3.6, up: 1.0, ahead: 1.5, lookUp: 1.15, fov: 48 }, lie: { back: -0.9, up: 1.8, side: 0.35, ahead: 0, lookUp: 0.05 }, sky: { back: 0.4, up: 0.38, side: 0, ahead: 3, lookUp: 0.55 } } // (fov 30: framed to keep her and the kite / the sky in shot)
 const SKY = { tilt:0, rest:{}, k: 0, shot: SHOTS.bench, hold: 0, fov0: 0 } // fov: a wider lens for that shot (the kite and her both in view)
 const SmokeLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Smoke }))) // r7-ship: lazy (startup budget)
 
@@ -902,6 +902,12 @@ function Walker({ w, i }) {
         // The save rolls over at sunrise, partway through the morning.
         const visitDay=per==='morning' && !fixed?dayFromPhase(rot.a+.42):G.s.day
         dockStop=availableSeat(harbourStop(w.key,per,visitDay,rot.a,Math.max(T.rain||0,WEATHER.kind==='storm'?1:WEATHER.kind==='drizzle'?.4:0)),P)
+        if(w.key==='fisherman'&&P.harbour){
+          const f=fraction(rot.a,per)
+          const eligible=per==='day'&&f>=.43&&f<.5&&visitDay%2===0&&G.s.lastSeaTrip!==visitDay&&
+            (T.rain||0)<.08&&!/drizzle|storm|rain/.test(WEATHER.kind)&&(.61-f)*DAY_SEC*(Math.PI*2+1.25-5.6)/(2*Math.PI)>114
+          if(eligible||P.harbour.fishing)dockStop=quay.depart
+        }
         if(talking || greetHold)dockStop=L.outing??null
         L.outing=dockStop
         if(dockStop?.exchange && st.exchangeDone===G.s.day+'-'+per)
@@ -1207,7 +1213,11 @@ function Walker({ w, i }) {
         st.shopGreeting=t-(L.welcome??-10)
       }
       npc.quayBench=arrived?dockStop.bench:null
-      st.quayHidden=arrived && dockStop.indoors && !talking
+      if(active&&dockStop===quay.depart&&P.harbour&&!P.harbour.fishing&&G.s.lastSeaTrip!==G.s.day){
+        P.harbour.sendGonta()
+        G.s.lastSeaTrip=G.s.day
+      }
+      st.quayHidden=(arrived && dockStop.indoors && !talking)||(w.key==='fisherman'&&!!P.harbour?.fishing)
       st.quayWind=WEATHER.kind==='breezy'
       st.seaGust=w.key==='sailor girl'?coastalWind.value:0
       if(active && dockStop.stage==='train' && st.quayJob)fwd.copy(dockStop.at).projectOnPlane(n).normalize()
@@ -1350,7 +1360,10 @@ function stepCamHeading(dt) {
   // `input` is a finger / mouse steering the camera (CAM.look), never the walking stick: holding the stick used to count as camera input and held the follow off on phones
   const off = window.__game?.G?.s?.settings?.camFollow === false || VIEW.mode !== 'follow'
   const turn = lazyFollow(FOL, { moving: P.move > 0.3, input, gap: signedAngle(CAMH.fwd, P.fwd, P.n), off }, dt)
-  if (turn) CAMH.fwd.applyAxisAngle(P.n, turn)
+  if(P.sailing&&!input){
+    const gap=signedAngle(CAMH.fwd,P.fwd,P.n)
+    CAMH.fwd.applyAxisAngle(P.n,Math.sign(gap)*Math.min(1.1*dt,Math.abs(gap)*(1-Math.exp(-3.1*dt))))
+  }else if (turn) CAMH.fwd.applyAxisAngle(P.n, turn)
   if (window.__camShot === 'kite') CAMH.fwd.lerp(P.fwd, Math.min(1, dt * 1.2)).projectOnPlane(P.n).normalize() // flying the kite: the camera keeps looking out past her at it (she always faces it)
   CAMH.right.crossVectors(CAMH.fwd, P.n).normalize()
 }
@@ -1366,6 +1379,13 @@ function stepPlayer(dt) {
   stepCamHeading(dt)
   // camera-relative movement: WASD / arrows / the stick are screen directions; she turns toward the way she walks
   const mi = moveIntent(KEYS, PAD)
+  if(P.sailing){
+    const locked=gameBlocksKeys()||actLocked()||VIEW.mode!=='follow'
+    const throttle=PAD.active?PAD.y:mi.y,steer=PAD.active?PAD.x:mi.x
+    P.harbour.step(P,dt,locked||Math.abs(throttle)<.1?0:throttle,locked||Math.abs(steer)<.09?0:steer)
+    actors.remove(P)
+    return
+  }
   if(mi.mag||P.target)P.cancelCloud?.()
   if (P.marketSeat) {
     if (P.n.angleTo(P.marketSeat.n)*R > .08) P.marketSeat=null
@@ -1494,7 +1514,7 @@ function Traveller() {
     if (HOME.inside) { HOME.stepInside(dt, KEYS, P, ref.current); faceInside(dt, ref.current) } // inside her house
     else if (HOME.alt) HOME.alt(dt, KEYS, P, ref.current) // Stage C museum interior (lazy) moves her
     else { stepPlayer(dt)
-    faceStep(dt); if(P.moveTrolley || P.rowing) P.face.copy(P.fwd)
+    faceStep(dt); if(P.moveTrolley || P.rowing || P.sailing) P.face.copy(P.fwd)
     const side = _wx.crossVectors(P.n, P.face)
     ref.current.quaternion.setFromRotationMatrix(_wm.makeBasis(side, P.n, P.face))
     const rootHeight = P.marketSeat ? MARKET_SEATED_ROOT + ((P.marketSeat.top ?? MARKET_SEAT_TOP)-MARKET_SEAT_TOP) : .005 + P.h
@@ -1511,12 +1531,13 @@ function Traveller() {
     if (ride?.riding) PST.seatSurface = ride.seatTop - ride.seat
     PST.air = HOME.inside || HOME.alt ? 0 : Math.max(0, P.h - floorLift(P.n)) // lets her contact shadow stay on the ground mid-jump
     PST.furniture = HOME.inside ? HOME.pose : null
+    if(P.sailing&&P.harbour.seated){PST.air=0;PST.seatSurface=.045}
     if(P.rowing){ PST.air=0; PST.seatSurface=.045 }
     PST.cartGrips=P.rowing?.grips ?? (P.moveTrolley ? P.cartGrips : null)
     PST.meadowPose=P.marketSeat?.pose
     tickAct(PST)
     if (P.moveTrolley && !HOME.inside && !HOME.alt) { PST.act='pushCart'; PST.ownAct=true; PST.actW=1 }
-    if ((P.marketSeat || P.rowing) && !HOME.inside && !HOME.alt) { PST.act='sit'; PST.ownAct=true; PST.actW=1 }
+    if ((P.marketSeat || P.rowing || (P.sailing&&P.harbour.seated)) && !HOME.inside && !HOME.alt) { PST.act='sit'; PST.ownAct=true; PST.actW=1 }
     // at the tea house: a cup poured by Shizuka, drunk sitting (art/chibi/acts.js 'sit' with st.teaSip)
     // game time (dt), not the wall clock, so a slow frame never skips the sip
     if (TEA.sip) TEA.sip.t += dt
@@ -1738,7 +1759,7 @@ function Rig() {
       if (FZ.k > 0.001) { _s.crossVectors(P.wUp, CAMH.w); goal.addScaledVector(_s, FZ.side * 1.8 * cz * FZ.k).addScaledVector(CAMH.w, 1.6 * cz * FZ.k).addScaledVector(P.wUp, -0.25 * cz * FZ.k) }
       if (goal.length() < R + 0.6) goal.setLength(R + 0.6)
       if (window.__camShot === 'bench' && !P.marketSeat) window.__camShot = null // she got up from the mill bench
-      const shotOn = window.__camShot === 'bench' && P.marketSeat?.n === peak.site?.lookoutSeat?.n ? SHOTS.lookout : SHOTS[window.__camShot]; if (shotOn) SKY.shot = shotOn
+      const shotOn = P.sailing ? SHOTS.sail : window.__camShot === 'bench' && P.marketSeat?.n === peak.site?.lookoutSeat?.n ? SHOTS.lookout : SHOTS[window.__camShot]; if (shotOn) SKY.shot = shotOn
       if (shotOn === SHOTS.lie || shotOn === SHOTS.sky) {
         // Ease the tilt from the reclining pose into the evening sky.
         SKY.tilt = shotOn === SHOTS.lie ? 0 : Math.min(1, SKY.tilt + dt * .54)

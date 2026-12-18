@@ -34,6 +34,7 @@ const [watchSkip,skipTogether]=[stop(w(.36,-.18),sea,'watchSkip'),stop(w(.51,.16
 
 export const stops={
  give,receive,mend,soloMend:stop(mend.n,net,'mendNet'),hold,lunch,offer,lesson,tryKnot,admire,show,remind,listen,tease,shrug,teach,learn,watchSkip,skipTogether,
+ depart:stop(e(1.17,-.245),boats[1].n,'embark'),
  moor:stop(e(1.295,-.28),e(1.53,-.28),'moor'),
  unload:stop(e(.78,-.27),boats[1].n,'unload'),
  sort:stop(e(1.39,.11),e(1.39,.43),'sort'),

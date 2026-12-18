@@ -3,6 +3,7 @@ import {coastalWind} from './wind.js'
 import {waveAxis,swell,wavePeriod} from './harbourSwell.js'
 import {Vector4} from 'three'
 import {beacon,boats,stalls,east,west,skerries,markers} from './harbourPlan.js'
+export const liveHull=boats.map(b=>b.n.clone())
 export const sweepRate=.37
 // One light curve for the lantern, beam, water and Mina's glance.
 export function beaconPower(night,dusk){
@@ -18,7 +19,7 @@ export const coastUniforms=()=>({
  ...waveUniforms(),uRain:{value:0},uCoast:{value:coastalWind},uTower:{value:beacon.n},uForward:{value:beacon.fwd},
  uEast:{value:east.n},uWest:{value:west.n},uAxis:{value:east.fwd},
  uFloatA:{value:markers[0].n},uFloatB:{value:markers[1].n},
- uBoatA:{value:boats[0].n},uBoatB:{value:boats[1].n}
+ uBoatA:{value:liveHull[0]},uBoatB:{value:liveHull[1]}
 })
 export const waveField=`
  uniform vec4 uSwell;

@@ -72,10 +72,10 @@ function safePath(leg){
  for(let i=0;i<=32;i++)if(!clear(leg.pose(i/32)))return false
  return true
 }
-export function voyage(){
+export function voyage(repeat=true){
  const p={...xy(docks[0].at,0),mode:'ashore',dock:docks[0],v:0,yaw:0,elapsed:0}
- let trip=-11,leg,delay=0
- const g=fishingPose(trip)
+ let trip=repeat?-11:null,leg,delay=0
+ const g=fishingPose(trip??-1)
  function dockingLeg(d){
    const stern=cos(p.h-d.angle)<0
    const to=xy(d.at,d.angle+(stern?Math.PI:0))
@@ -106,6 +106,7 @@ export function voyage(){
  }
  function step(dt,throttle,steer){
   p.elapsed+=dt
+  if(trip!==null){
   const target=fishingPose(trip+dt)
   const reserved=leg&&['launch','dock'].includes(p.mode)&&(dist(target,p.dock.gate)<1.04||dist(target,p.dock.at)<1.04)
   const crossing=reserved||gap(target,p)<1.04&&gap(target,p)<gap(g,p)
@@ -116,6 +117,8 @@ export function voyage(){
     const next=fishingPose(trip)
     g.v=gap(g,next)/dt*(trip>0&&trip<9?-1:1)
     Object.assign(g,next)
+  }
+  if(!repeat&&trip>=109)trip=null
   }
   if(p.mode==='ashore'||p.mode==='boarded')return
   if(p.mode!=='helm'){
@@ -164,7 +167,7 @@ export function voyage(){
     p.v=0;p.yaw=0
   }else Object.assign(p,next)
  }
- return {p,g,nearby,action,tick(dt,t=0,s=0){
+ return {p,g,nearby,action,get fishing(){return trip!==null},depart(){if(trip===null)trip=0},tick(dt,t=0,s=0){
    while(dt>1e-8){const chunk=Math.min(dt,1/60);step(chunk,t,s);dt-=chunk}
  }}
 }
