@@ -122,7 +122,7 @@ export function Cat() {
     else if (!c.ball.held && c.state === 'followYarn') next()
     // she sat down to read / made tea / started cooking: Mochi often comes to join in
     if (doing !== c.lastDoing) { c.lastDoing = doing
-      if (JOIN[doing] && !c.forced && !c.ball.held && !(c.bowl > 0) && JOINABLE.has(c.state) && (doing === 'sleep' || (doing === 'read' && dHer < 1) || Math.random() < .75)) go('join', 90, { where: doing, settled: false, leaveT: 0 }) }
+      if (JOIN[doing] && !c.forced && !c.ball.held && !(c.bowl > 0) && JOINABLE.has(c.state) && (doing === 'sleep' || Math.random() < (doing === 'read' ? .25 : .75))) go('join', 90, { where: doing, settled: false, leaveT: 0 }) }
     // hungry and the bowl is empty: come and ask (and lead her to the bowl)
     if (c.hunger > 240 && c.askCD < 0 && !(c.bowl > 0) && !c.forced && dHer < 1.8 && !doing && ['wander', 'groom', 'sitnear', 'bat', 'aloof', 'sill', 'follow'].includes(c.state)) {
       c.asks = (c.asks || 0) + 1; c.askCD = c.asks >= 3 ? 200 : 75; go('ask', 40, { loops: 0, subT: 0, told: false }) }

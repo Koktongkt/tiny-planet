@@ -1,3 +1,4 @@
+import {shelter} from '../world/wildlifeWeather.js'
 import {useGroundBody} from './useGroundBody.js'
 import {bodyRadius} from './blockers.js'
 import React,{useMemo} from 'react'
@@ -56,7 +57,7 @@ function Swimmer({male}){
  useFrame((_,dt)=>{
    const t=wind.time.value,p=duckPass(t,G.s.day,sun.day,sun.rain||0)
    const g=group.current
-   g.visible=p<1
+   g.visible=p<1&&!shelter(sun)
    if(!g.visible){ground(g,false);motion.offset=0;return}
    const u=p*6.28, x=1.48-3*p+(male?-.2:.19)
    const z=.235*Math.sin(u-.48)+(male?-.102:.1)

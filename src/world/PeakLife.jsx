@@ -1,3 +1,4 @@
+import {shelter} from '../world/wildlifeWeather.js'
 import {useGroundBody} from './useGroundBody.js'
 import {bodyRadius} from './blockers.js'
 import React,{useRef,useMemo} from 'react'
@@ -126,7 +127,7 @@ function DrinkingBird({bank,pond,offset}){
  const bird=useMemo(makeBirdRig,[])
  useFrame(()=>{
    const t=wind.time.value,k=(t+99-offset*4)%99
-   const visit=birdMorning(G.s.day,periodAt(rot.a),T.rain||0)
+   const visit=!shelter(T) && birdMorning(G.s.day,periodAt(rot.a),T.rain||0)
    bird.root.visible=visit&&k<27
    if(!bird.root.visible){ground(bird.root,false);return}
    const air=Math.max(0,1-k/2,(k-25)/2)

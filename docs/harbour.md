@@ -111,3 +111,9 @@ The [helm and dock registry](../src/world/seaHelm.js) are shared by the [trial](
 See [harbour wildlife and lighting](harbour-gulls.md) for gull routes, the sanctuary, gestures, wind and the beacon. At low tide two small crabs can emerge on the lighthouse rocks in dry daylight. The [crab controller](../src/world/tideCrabs.js) samples the actual rock mesh once, then interpolates across the surface. Existing blue waves remain a separate night effect.
 
 Run `node --test tests/unit/harbour-*.test.mjs tests/unit/sea-*.test.mjs` to check paths, vessel interactions, transfers, the crab habitat and the shoreline.
+
+## Walking on the waterfront
+
+Pip uses the same deck level as the player. The sea boundary follows the terrain height around the planet, with dry exceptions for the mapped wharves and connecting bridge. Travel by boat suspends Pip's ground movement and collision registration. He returns at a free point near the player at the arrival dock.
+
+At the lake, `walkDeck.js` measures the pier in its local frame. Keep the planks, outboard posts, bench, tackle and mooring aligned when changing its width. The boardwalk extends through the lake blocker only inside the playable strip. Test both sides of Jiro's approach, a sideways step off the pier and a boat return.

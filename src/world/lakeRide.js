@@ -1,17 +1,16 @@
 import {wingBlocks} from './museumSite.js'
 import {Vector3} from 'three'
-import {R,ZONES,zv,around,height,LAKE_W} from '../world.js'
-import {LAKE_DOCK_B} from './zoneLayout.js'
+import {R,ZONES,zv,height,LAKE_W} from '../world.js'
+import {landing,forward,pierLift} from './walkDeck.js'
 import {WATER_DROP} from './shoreSetting.js'
 
 export const lake=zv(ZONES.lake), ruins=zv(ZONES.ruins)
-export const landing=around(lake,ZONES.lake.r*1.06,LAKE_DOCK_B)
-export const forward=lake.clone().projectOnPlane(landing).normalize()
+export {landing,forward}
 const side=landing.clone().cross(forward)
 export const waterRadius=R+LAKE_W-WATER_DROP
-export const berth=landing.clone().multiplyScalar(waterRadius).addScaledVector(forward,.91).addScaledVector(side,.56).normalize()
+export const berth=landing.clone().multiplyScalar(waterRadius).addScaledVector(forward,.91).addScaledVector(side,.70).normalize()
 // Side-facing bench leaves the pier tip clear for the resident angler.
-const seatPos=landing.clone().multiplyScalar(R+LAKE_W+.246).addScaledVector(forward,.327).addScaledVector(side,-.133)
+const seatPos=landing.clone().multiplyScalar(R+LAKE_W+.246).addScaledVector(forward,.327).addScaledVector(side,-.247)
 const seatN=seatPos.clone().normalize()
 export const dockSeat={n:seatN,bench:seatN,top:seatPos.length()-R-height(seatN),
   fwd:side.clone().negate(),approach:landing,label:'the fishing pier'}
@@ -43,7 +42,7 @@ export function board(p,animate=false){
     moving:false, castOff:animate?0:1, power:0, phase:0,
     leave(){
       p.n.copy(entry);p.fwd.copy(facing);p.face.copy(facing)
-      p.target=null;p.h=p.vy=p.gs=p.move=0;p.rowing=null
+      p.target=null;p.h=pierLift(entry);p.vy=p.gs=p.move=0;p.rowing=null
     },
     step(dt,input){
       this.moving=false

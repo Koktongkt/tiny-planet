@@ -8,7 +8,7 @@ import { buildPuffCrown } from '../art/trees/puffCrown.js'
 import { treeMaterial, treeOutline } from '../art/trees/kit.js'
 import { patchSeason } from '../art/season/patch.js'
 import { lookoutRuins } from './lookoutRuins.js'
-import { enableOutdoorShadows } from './outdoorLight.js'
+import { enableOutdoorShadows,softRamp } from './outdoorLight.js'
 import { RIDGE_TREE, KITE_MAT, WIND_COMPASS, WIND_PILLARS, compassSite } from './meadowLayout.js'
 
 const cube=new T.BoxGeometry()
@@ -149,7 +149,11 @@ function ridgeTree(){
   })
   const {body,outline}=k.geos(),id='treePuffy'
   const group=new T.Group()
-  group.add(new T.Mesh(body,patchSeason(treeMaterial(id),'leaf',{masked:true})),new T.Mesh(outline,treeOutline(id)))
+  const canopy=new T.Mesh(body,patchSeason(treeMaterial(id),'leaf',{masked:true}))
+  // The crown sways over a static shadow map. Avoid crawling self-shadow bands.
+  canopy.material.gradientMap=softRamp
+  canopy.userData.castOnly=true
+  group.add(canopy,new T.Mesh(outline,treeOutline(id)))
   // A small bronze wind bell on a faded red cord beneath the long branch.
   const ornament=compose(b=>{
     const x=.487,z=.128

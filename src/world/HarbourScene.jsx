@@ -1,3 +1,4 @@
+import {shelter} from '../world/wildlifeWeather.js'
 import {coastalTint} from './coastLight.js'
 import {coastalWind} from './wind.js'
 import {harbourCloth} from './harbourCloth.js'
@@ -147,7 +148,7 @@ export default function HarbourScene(){
  })
  const flock=useMemo(harbourFlock,[])
  const ruin=useMemo(tideSanctuary,[])
- useFrame(({camera},dt)=>flock.step(dt,window.__player?.n,T.night+.55*T.dusk,T.rain||0,camera.position))
+ useFrame(({camera},dt)=>flock.step(dt,window.__player?.n,T.night+.55*T.dusk,shelter(T)?1:0,camera.position))
  const assets=useMemo(()=>[
    ...harbourStyles.map((style,i)=>buildHouse(i===2?{...style,id:'harbour-store-marine',extras:style.extras.filter(o=>o.part!=='sign')}:style,{scale:i===2?1.01:1.04})),
    marketAsset('market-harbour-supplies',.72),marketAsset('market-day-catch',.83),lighthouse()

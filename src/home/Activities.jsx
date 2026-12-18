@@ -104,32 +104,40 @@ Object.assign(POSES, {
   read(B, mix, st, t, w) {
     const p = st.furniture
     if (!p?.kind) return
-    const flip = Math.abs(Math.sin(Math.PI * p.page))
+    const flip = p.book ? Math.abs(Math.sin(Math.PI * p.page)) : 0
     const hold = p.book
-    B.root.position.y -= .035 * w * p.sit
     mix(B.head, 'x', .31 * hold + Math.sin(t * .7) * .035)
     mix(B.chest, 'x', .24 * Math.sin(Math.PI * p.sit) + .09 * hold - .07 * p.sit)
     for (const k of SIDES) {
       const sd = k === 'L' ? -1 : 1
       const turn = k === 'R' ? flip : 0
-      mix(B['th' + k], 'x', -1.5 * p.sit)
-      mix(B['sh' + k + 'n'], 'x', 1.4 * p.sit + .09 * sd * p.cross)
-      mix(B['sh' + k + 'n'], 'z', sd * .24 * p.cross)
+      mix(B['th' + k], 'x', -1.57 * p.sit)
+      mix(B['sh' + k + 'n'], 'x', 1.37 * p.sit)
+      mix(B['sh' + k + 'n'], 'z', 0)
       mix(B['up' + k], 'x', -.36 - .65 * hold - .15 * turn)
       mix(B['up' + k], 'z', sd * (.10 - .38 * hold - .21 * turn))
       mix(B['up' + k], 'y', -.28 * sd * hold)
       mix(B['fo' + k], 'x', -.66 - .44 * hold - .24 * turn)
     }
   },
+  tableSit(B, mix, st, t, w) {
+    const p = st.furniture
+    if (p?.kind !== 'tableSit') return
+    POSES.read(B, mix, st, t, w)
+    if (p.reach) POSES.tea(B, (bone, axis, angle) => {
+      mix(bone, axis, THREE.MathUtils.lerp(bone.rotation[axis], angle, p.reach))
+    }, st)
+  },
   tea(B, mix, st) {
     const p = st.furniture
     if (!p?.kind) return
-    mix(B.chest, 'x', .21 * p.pour + .07 * p.blow)
-    mix(B.head, 'x', .18 + .15 * p.pour + .12 * p.blow - .26 * p.sip)
+    const pour = p.pour ?? 0
+    mix(B.chest, 'x', .21 * pour + .07 * p.blow)
+    mix(B.head, 'x', .18 + .15 * pour + .12 * p.blow - .26 * p.sip)
     for (const k of SIDES) {
       const right = k === 'R'
       const sd = right ? 1 : -1
-      mix(B['up' + k], 'x', -.62 - (right ? .42 : .12) * p.pour - .44 * p.lift - (right ? .8 : .5) * p.sip)
+      mix(B['up' + k], 'x', -.62 - (right ? .42 : .12) * pour - .44 * p.lift - (right ? .8 : .5) * p.sip)
       mix(B['up' + k], 'y', right ? -.3 * p.lift - 1.2 * p.sip : .4 * (p.lift + p.sip))
       mix(B['up' + k], 'z', sd * (-.08 - .42 * p.lift - (right ? .3 : .1) * p.sip))
       mix(B['fo' + k], 'x', -.81 - .59 * p.lift + sd * .2 * p.sip)
@@ -240,10 +248,11 @@ const morningA = (a) => { const P2 = Math.PI * 2; let k = Math.ceil((a + 1.2 + 0
 function skipTime(toMorning) { const rot = window.__rot; if (!rot) return; const a0 = rot.a, a1 = toMorning ? morningA(a0) : a0 + 2 / 24 * Math.PI * 2; rot.a = a1; T.h += (a1 - a0) / (Math.PI * 2) * 24; newDay(Math.max(0, Math.floor((a1 + Math.PI / 2) / (Math.PI * 2)))) }
 const bedCamera = { p: [BED.x - .97, 1.32, BED.z + .27], l: [BED.x, .22, BED.z] }
 const bedAnchor = { ...BED, side: BED_SIDE }
-const chairAnchor = { x: STOOL.x + STOOL_DIR[0] * .02, z: STOOL.z + STOOL_DIR[1] * .02, h: STOOL.h, yaw: STOOL.face }
+const chairAnchor = { x: STOOL.x + STOOL_DIR[0] * .056, z: STOOL.z + STOOL_DIR[1] * .056, h: STOOL.h + .004, yaw: STOOL.face }
 const bathAnchor = { x: TUB.x, z: TUB.z + .02, yaw: -.5 }
 const teaAnchor = { x: TABLE.x, z: TABLE.z - .31, yaw: 0 }
 function releaseSeat() {
+  if (HOME.pose?.drinking) return
   const resume = A.resume
   A.resume = null
   resume?.()
@@ -256,7 +265,7 @@ async function furniture(kind, anchor, stand, options, middle) {
   HOME.busy = true
   A.doing = kind
   placeAt(stand[0], stand[1], options.standYaw ?? anchor.yaw)
-  startAct(kind, { dur: Infinity, ease: .32 })
+  startAct(kind, { dur: Infinity, ease: kind === 'bath' ? .001 : .32 })
   const p = HOME.pose = furniturePose(kind, anchor, ACT.t0 / 1000, options)
   p.sample = sampleFurniture
   sampleFurniture(p, p.start)
@@ -327,6 +336,18 @@ function bath() {
     await wait(4700)
     toast('Warm and rosy-cheeked.', 'leaf', 2000)
   })
+}
+function sitAtTable(seat) {
+  const { x, z, yaw } = HOME.hp
+  if (Math.hypot(x - seat.x, z - seat.z) > .31) return
+  // Keep the actual clear floor position for standing back up.
+  return furniture('tableSit', seat, [x, z], { free: true, standYaw: yaw })
+}
+function drinkTea() {
+  const p = HOME.pose
+  if (!A.resume || p?.kind !== 'tableSit' || p.drinking) return
+  p.drinkAt = performance.now() / 1000
+  sampleFurniture(p, p.drinkAt)
 }
 function tea() {
   return furniture('tea', teaAnchor, [TABLE.x, TABLE.z - .32], {}, async () => {
@@ -427,6 +448,10 @@ const along = (pl, d) => { const c = Math.cos(pl.yaw), s = Math.sin(pl.yaw); ret
 const WIN = SPOTS.window, WIN_AT = polar(-112, ROOM.A)
 const pouf = (id, pl) => spot(id, [[pl.x, pl.z + 0.2], [pl.x + Math.sign(pl.x) * 0.2, pl.z + 0.1]], [pl.x, pl.z + 1], 'perch', 60,
   { face: Math.atan2(Math.sign(pl.x) * 0.35, 1), seat: { x: pl.x, z: pl.z, y: 0.015, seatTop: .103 } })
+const tableSeats = ['poufL', 'poufR'].map(id => {
+  const { x, z } = LAYOUT[id]
+  return { id, x, z, h: .103, yaw: Math.atan2(TABLE.x - x, TABLE.z - z) }
+})
 const IDLE_SPOTS = [
   pouf('poufL', LAYOUT.poufL), pouf('poufR', LAYOUT.poufR),
   spot('flowers', [PLANTS[2].stand, toward(PLANTS[2].x, PLANTS[2].z, 0.34)], [PLANTS[2].x, PLANTS[2].z], 'smell', 3.2),
@@ -501,7 +526,7 @@ for (const k in LAMPS) {
 // the kitchen window (back wall, facing the camera; the sunny side window is edge-on to it): she draws them from the sink
 const CURT = { stand: firstFreeOr([local(LAYOUT.counter, -0.12, 0.36), local(LAYOUT.counter, -0.18, 0.4)]), pl: LAYOUT.kitchenWindow, w: 0.36, h: 0.4 }
 CURT.face = LAYOUT.counter.yaw + Math.PI
-const WOOD = LAYOUT.firewood, STOVE_STAND = firstFreeOr([along(STOVE, 0.45), along(STOVE, 0.55)])
+const WOOD = LAYOUT.firewood, STOVE_STAND = firstFreeOr([local(STOVE, .226, .245), local(STOVE, .20, .29), along(WOOD, .34)])
 async function lampSwitch(which) {
   if (!await begin('lamp', 1.15, 'pick')) return
   A.which = which
@@ -518,12 +543,18 @@ async function curtains() {
   await wait(1500); end()
 }
 function approachStove(stack = false) {
-  return goThen(STOVE_STAND, faceTo(STOVE_STAND, WOOD.x, WOOD.z), () => stoveLog(stack))
+  if (HOME.busy || A.doing) return
+  HOME.cancelIdle()
+  const route = { status: 'walking' }
+  if (!HOME.walkTo(...STOVE_STAND, route)) return
+  A.doing = 'walk'
+  A.walk = { route, entry: {yaw:faceTo(STOVE_STAND,WOOD.x,WOOD.z)}, action:()=>stoveLog(stack) }
 }
 async function stoveLog(stack = false) {
+  const {x,z} = HOME.hp
+  if (Math.hypot(x-STOVE_STAND[0],z-STOVE_STAND[1]) > .08) return
   if (!await begin(stack ? 'pick' : 'log', stack ? 1.4 : 3, 'pick')) return
-  placeAt(STOVE_STAND[0], STOVE_STAND[1], faceTo(STOVE_STAND, WOOD.x, WOOD.z))
-  const [x, z] = STOVE_STAND
+  HOME.hp.yaw = faceTo([x,z], WOOD.x, WOOD.z)
   pose({ x, z, yaw: HOME.hp.yaw, cam: false, rate: 12 })
   if (stack) {
     A.stack = true
@@ -598,18 +629,13 @@ function stepThings(dt) {
     p.last = HOME.lampK[k]
     for (const m of p.glow) m.material.color.setScalar(0.28 + 0.72 * HOME.lampK[k]); for (const s2 of p.halo) s2.m.material.opacity = s2.o * HOME.lampK[k] }
   if ((A.doing === 'log' || A.stack) && HOME.pose) {
-    const start = faceTo(STOVE_STAND, WOOD.x, WOOD.z)
-    const delta = STOVE.yaw + Math.PI - start
     const task = HOME.pose
-    const reach = ease(elapsed, 0, .53) * (1 - ease(elapsed, .76, 1.36))
-    const lean = A.stack ? 0 : ease(elapsed, 1.35, 1.93) * (1 - ease(elapsed, 2.39, 3))
-    const [sx, sz] = STOVE_STAND
-    task.x = sx + reach * (WOOD.x + Math.sin(WOOD.yaw) * .24 - sx) + lean * (STOVE_FIRE[0] + Math.sin(STOVE.yaw) * .17 - sx)
-    task.z = sz + reach * (WOOD.z + Math.cos(WOOD.yaw) * .24 - sz) + lean * (STOVE_FIRE[1] + Math.cos(STOVE.yaw) * .17 - sz)
+    const start = Math.atan2(WOOD.x-task.x,WOOD.z-task.z)
+    const delta = Math.atan2(STOVE_FIRE[0]-task.x,STOVE_FIRE[1]-task.z) - start
     task.yaw = hp.yaw = start + Math.atan2(Math.sin(delta), Math.cos(delta)) * (A.stack ? 0 : turnToFire(elapsed))
   }
 }
-if (typeof window !== 'undefined') Object.assign(window.__homeAct, { lamp: lampSwitch, curtains, log: stoveLog, pickUpBall, toss: tossBall, spotsC: { LAMPS, CURT, STOVE_STAND, hearth: SPOTS.hearth } })
+if (typeof window !== 'undefined') Object.assign(window.__homeAct, { lamp: lampSwitch, curtains, log: approachStove, pickUpBall, toss: tossBall, spotsC: { LAMPS, CURT, STOVE_STAND, hearth: SPOTS.hearth } })
 // Leave the yarn ball inside when stepping outside.
 const dropBall = () => { const b = CAT.ball; if (b.held) { b.held = false; b.x = HOME.hp.x; b.z = HOME.hp.z; b.vx = b.vz = 0 } }
 
@@ -627,7 +653,9 @@ function openFurniture(mode, stand, face) {
 if (!HOME.actHooked) { HOME.actHooked = true
   HOME.near.push((consider) => {
     if (HOME.inside && A.resume) {
-      consider({ kind: 'ext', inside: true, id: 'furniture-up', icon: 'leaf', verb: 'Get up', act: releaseSeat }, 0, 1)
+      if (HOME.pose?.drinking) return
+      const alt = HOME.pose?.kind === 'tableSit' ? { verb: 'Drink tea', icon: 'teacup', key: 'F', act: drinkTea } : null
+      consider({ kind: 'ext', inside: true, id: 'furniture-up', icon: 'leaf', verb: 'Get up', alt, act: releaseSeat }, 0, 1)
       return
     }
     if (!HOME.inside || HOME.busy || A.doing) return
@@ -643,6 +671,10 @@ if (!HOME.actHooked) { HOME.actHooked = true
       extra: { verb: 'Rest', icon: 'leaf', key: 'G', act: () => GO.sleep(null) }, name: 'till morning', chip: true, alt: { verb: 'Nap', icon: 'sun', key: 'F', act: () => GO.sleep(false) }, act: () => GO.sleep(true) }, Math.min(...BED_PROMPTS.map(([x, z]) => d(x, z))), .255)
     const r = dish(); consider({ kind: 'ext', inside: true, id: 'stove' + r.id, at: atRoom(COOK.stand[0], COOK.stand[1], 0.75), icon: r.makes, verb: 'Cook', name: ITEMS[r.makes].name, chip: true, alt: { verb: 'Other dish', icon: 'rotate', key: 'F', act: () => { A.dish++; emit() } }, act: GO.cook }, d(COOK.stand[0], COOK.stand[1]), 0.22)
     consider({ kind: 'ext', inside: true, id: 'tub', at: atRoom(BATH_STAND[0], BATH_STAND[1], 0.6), icon: 'water', verb: 'Take', name: 'a bath', act: GO.bath }, d(BATH_STAND[0], BATH_STAND[1]), 0.3)
+    for (const seat of tableSeats) {
+      consider({ kind: 'ext', inside: true, id: seat.id, at: atRoom(seat.x, seat.z, .34),
+        icon: 'leaf', verb: 'Sit', name: 'at the table', act: () => sitAtTable(seat) }, d(seat.x, seat.z), .31)
+    }
     consider({ kind: 'ext', inside: true, id: 'tea', at: atRoom(TABLE.x, TABLE.z, 0.55), icon: 'teacup', verb: 'Make', name: 'tea', act: GO.tea }, d(TABLE.x, TABLE.z - 0.32), 0.2)
     if (d(...dressing) < .225 && clearFloorLine(hp.x, hp.z, ...dressing, .085)) {
       const open = mode => openFurniture(mode, dressing, wardrobe.yaw + (mode === 'decor' ? 0 : Math.PI))
@@ -664,7 +696,7 @@ if (!HOME.actHooked) { HOME.actHooked = true
         act: () => goThen(l.stand, l.face, () => lampSwitch(k)) }, dist, range)
     }
     consider({ kind: 'ext', inside: true, id: 'curtains', at: atRoom(CURT.pl.x * 0.95, CURT.pl.z * 0.95, 0.9), icon: h.curtains ? 'moon' : 'sun', verb: h.curtains ? 'Close' : 'Open', name: 'the curtains', act: () => goThen(CURT.stand, CURT.face, curtains) }, d(CURT.stand[0], CURT.stand[1]), 0.24)
-    consider({ kind: 'ext', inside: true, id: 'stove-log', at: atRoom(STOVE_FIRE[0], STOVE_FIRE[1], 0.5), icon: 'leaf', verb: 'Add a log', name: 'to the stove', act: () => approachStove(), alt: { verb: 'Tidy', name: 'the woodpile', key: 'F', icon: 'wood', act: () => approachStove(true) } }, d(STOVE_STAND[0], STOVE_STAND[1]), 0.24)
+    consider({ kind: 'ext', inside: true, id: 'stove-log', at: atRoom(WOOD.x, WOOD.z, .33), icon: 'leaf', verb: 'Add a log', name: 'to the stove', act: () => approachStove(), alt: { verb: 'Tidy', name: 'the woodpile', key: 'F', icon: 'wood', act: () => approachStove(true) } }, d(WOOD.x, WOOD.z), .40)
     if (ballAtRest(b) && d(b.x, b.z) < 0.3) {
       const stand = ballStand(b, hp)
       if (stand) consider({ kind: 'ext', inside: true, id: 'yarn', at: atRoom(b.x, b.z, 0.25), icon: 'hand', verb: 'Pick up', name: 'the yarn ball', act: () => goThen(stand, faceTo(stand, b.x, b.z), pickUpBall) }, d(b.x, b.z), 0.3)
@@ -678,7 +710,7 @@ if (!HOME.actHooked) { HOME.actHooked = true
 // a book in her hands, quilt over her in bed
 const _w = new THREE.Vector3(), _l = new THREE.Vector3()
 function Dynamic() {
-  const pot = useRef(), cup = useRef(), kib = useRef(), book = useRef(), page = useRef(), ripple = useRef(), water = useRef(), logM = useRef()
+  const pot = useRef(), leftCup = useRef(), rightCup = useRef(), kib = useRef(), book = useRef(), page = useRef(), ripple = useRef(), water = useRef(), logM = useRef()
   const gl = useThree(s => s.gl), size = useThree(s => s.size), camera = useThree(s => s.camera)
   const fx = useMemo(() => (FX = mkFx()), [])
   const grp = useRef()
@@ -735,6 +767,9 @@ function Dynamic() {
     if (ps?.pour && Math.random() < dt * 6) fx.steam.emit(TABLE.x + 0.08, TABLE.h + 0.05, TABLE.z - 0.04, 1, { spread: 0.02, up: 0.08, size: 0.05, life: 1.2 })
     if (ps?.closed > .85 && Math.random() < dt * 1.3) fx.z.emit(BED_HEAD[0], 0.36, BED_HEAD[1], 1, { spread: 0.02, up: 0.07, vx: 0.05, size: 0.06, life: 2.2 })
     if (A.doing === 'read' && Math.random() < dt * 0.5) fx.spark.emit(STOOL.x, 0.42, STOOL.z, 1, { spread: 0.15, up: 0.05, size: 0.03, life: 1.6 })
+    const seated = ps?.kind === 'tableSit'
+    const side = seated ? Math.sign(ps.x - TABLE.x) : 1
+    const cup = side < 0 ? leftCup : rightCup
     if (ps?.lift && Math.random() < dt * 5) { const c = cup.current.position; fx.steam.emit(c.x, c.y + .03, c.z, 1, { spread: .01, up: .06, size: .04, life: 1 }) }
     water.current.position.y = TUB.h + .002 + .006 * (ps?.soak ?? 0) + Math.sin(now * 1.3) * .001
     const wave = ps?.ripple ?? 0
@@ -749,16 +784,19 @@ function Dynamic() {
     pot.current.rotation.z = -.9 * pk
     pot.current.position.y = TABLE.h + .04 * pk
     const o = HOME.playerObj
-    cup.current.position.set(TABLE.x + .08, TABLE.h, TABLE.z - .06)
-    cup.current.rotation.x = -.31 * (ps?.sip ?? 0)
+    const yaw = seated ? ps.yaw : 0
+    // Each place setting stays by its cushion, clear of the vase and lantern.
+    cup.current.position.set(TABLE.x + side * .157, TABLE.h, TABLE.z - .042)
+    cup.current.rotation.set(-.31 * (ps?.sip ?? 0), yaw, 0, 'YXZ')
     if (ps?.lift && o) {
       if (hands.current.owner !== o) hands.current = { owner: o }
       const hand = hands.current.right ??= o.getObjectByName('right-hand')
       if (hand) {
         toRoom(hand, 0, 0, 0, _l)
-        _l.x = TABLE.x
-        _l.y -= .015
-        _l.z += .012
+        // Centre the cup between her hands in her own facing direction.
+        const x = seated ? ps.x : TABLE.x, z = seated ? ps.z : teaAnchor.z
+        const depth = (_l.x - x) * Math.sin(yaw) + (_l.z - z) * Math.cos(yaw) + .012
+        _l.set(x + depth * Math.sin(yaw), _l.y - .015, z + depth * Math.cos(yaw))
       } else toRoom(o, 0, .267 + .041 * ps.sip, .119 - .026 * ps.sip, _l)
       cup.current.position.lerp(_l, ps.lift)
     }
@@ -791,7 +829,7 @@ function Dynamic() {
     </mesh>
     <mesh ref={water} position={[TUB.x, 0.25, TUB.z]} rotation={[-Math.PI / 2, 0, 0]} material={WATER} scale={TUB.r - .021}><circleGeometry args={[1, 28]} /></mesh>
     <group ref={pot} position={[TABLE.x - 0.08, TABLE.h, TABLE.z + 0.06]}><O geo={GEO.sph} mat={tm('#8cc084')} position={[0, 0.04, 0]} scale={[0.045, 0.038, 0.045]} out={OUT.fine} /><O geo={GEO.cone} mat={tm('#8cc084')} position={[0.05, 0.05, 0]} scale={[0.012, 0.045, 0.012]} rotation={[0, 0, -1.0]} out={null} /><O geo={GEO.sph} mat={tm(W.dark)} position={[0, 0.08, 0]} scale={0.012} out={null} /><O geo={GEO.tor} mat={tm(W.dark)} position={[-0.045, 0.045, 0]} scale={[0.022, 0.022, 0.02]} out={null} /></group>
-    <group ref={cup} position={[TABLE.x + 0.08, TABLE.h, TABLE.z - 0.06]}><O geo={GEO.cyl} mat={tm('#fffaf0')} position={[0, 0.018, 0]} scale={[0.017, 0.034, 0.017]} out={OUT.fine} /><mesh geometry={GEO.circ} material={tm('#c98a4a')} position={[0, 0.034, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={0.014} /></group>
+    {[-1, 1].map(side => <group key={side} ref={side < 0 ? leftCup : rightCup} position={[TABLE.x + side * .157, TABLE.h, TABLE.z - .042]}><O geo={GEO.cyl} mat={tm('#fffaf0')} position={[0, 0.018, 0]} scale={[0.017, 0.034, 0.017]} out={OUT.fine} /><mesh geometry={GEO.circ} material={tm('#c98a4a')} position={[0, 0.034, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={0.014} /></group>)}
     <group position={[COOK.x, COOK.y, COOK.z]}>
       <O geo={GEO.cyl} mat={tm(W.orange)} position={[0, 0.038, 0]} scale={[0.058, 0.076, 0.058]} out={OUT.fine} />
       {[-1, 1].map(s => <O key={s} geo={GEO.box} mat={tm('#d9722a')} position={[s * 0.066, 0.06, 0]} scale={[0.018, 0.012, 0.03]} out={null} />)}

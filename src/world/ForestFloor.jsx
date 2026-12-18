@@ -1,3 +1,4 @@
+import {shelter} from '../world/wildlifeWeather.js'
 import {forestNight} from './forestNight.js'
 import {moments} from './forestMoments.js'
 import {registerForest} from './forestActions.js'
@@ -43,7 +44,7 @@ export default function ForestFloor({grove,spots,player}){
     const near=player?.n&&player.n.distanceTo(groveCentre)<.9
     const t=wind.time.value,rain=T.rain||0,day=G.s.day
     air.group.visible=dusk.group.visible=!!near
-    const awake=near&&T.night<.6&&rain<.4
+    const awake=near&&T.night<.6&&!shelter(T)
     const choices=options.current
     choices.length=0
     let event

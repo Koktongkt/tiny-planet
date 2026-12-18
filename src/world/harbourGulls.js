@@ -190,7 +190,7 @@ export function harbourFlock(){
  let stop=0,next=1,untilFlock=52,launch=-1,round=0
  function step(delta,player,night,rain,camera){
    root.worldToLocal(localCamera.copy(camera))
-   root.visible=birds.some(b=>localCamera.distanceToSquared(b.root.position)<81)
+   root.visible=rain<=.08 && birds.some(b=>localCamera.distanceToSquared(b.root.position)<81)
    if(!root.visible)return
    const dt=Math.min(delta,.1),dusk=night>.42||rain>.55
    if(!dusk)untilFlock-=dt

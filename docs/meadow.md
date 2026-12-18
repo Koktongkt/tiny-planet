@@ -73,3 +73,9 @@ Regular play and the [review build](../studios/CloudSheep.md) use the same flock
 The studio config enables a camera for selecting scenes. Normal builds ignore flockCam. The family visit looks for a clear pair of spots around the sheep before setting off. Check Sachi's footing when a second sheep grazes nearby.
 
 Run PW_CHROMIUM=/path/to/chromium node studios/testWildlife.mjs for the deterministic browser checks. They step the animal controller and stage each destination. They do not simulate every walking route from the village or measure device frame rate. Use the existing checkFlock.mjs and testVisits.mjs for sheep motion, player care and Pip.
+
+## December playtest changes
+
+The six flower families in `meadowPlants.js` use instanced stems and folded petals. Shorter winter stems retain their heads. Low cover and three-dimensional blades share the same wind and foot trail. The three rest spots have short growth and the road stays clear. Sunset Ridge's tree casts a shadow without receiving its own moving shadow pattern.
+
+The weather check in `wildlifeWeather.js` uses current precipitation. Meadow wildlife releases encounters and collision reservations during rain. Check both the onset of rain and the return to clear weather. The roof, feeder, sky, harbour, lake, lookout and forest also use this check.

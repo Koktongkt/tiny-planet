@@ -1,4 +1,7 @@
-import {actors,bodyRadius,insideBlocker} from '../world/blockers.js'
+import {shelter} from '../world/wildlifeWeather.js'
+import {deckLevel} from '../world/harbourPlan.js'
+import {overSea,pierLevel} from '../world/walkDeck.js'
+import {actors,bodyRadius,insideBlocker,depth} from '../world/blockers.js'
 import {dockSeat,dockCompanion} from '../world/lakeRide.js'
 import {dockRest} from '../world/lakeEvents.js'
 import {peak} from '../world/peakLayout.js'
@@ -47,9 +50,12 @@ const _t = new THREE.Vector3(), _a = new THREE.Vector3(), _s = new THREE.Vector3
 const tan = (n, v, out) => out.copy(v).addScaledVector(n, -n.dot(v)).normalize()
 // nearby colliders: the planet has hundreds (every tree), so the dog keeps a short list around itself, refreshed at
 // ~5 Hz or when it has moved, instead of scanning them all twice per frame
+function onDeck(c,n){
+  return (c.what==='harbour' && deckLevel(n)!==null) || (c.what==='lake' && pierLevel(n)!==null)
+}
 const NEAR = [], _nc = new THREE.Vector3(); let nearT = 0
 function nearColliders(n, dt) { nearT -= dt; if (nearT > 0 && n.dot(_nc) > Math.cos(0.08)) return NEAR
-  nearT = 0.2; _nc.copy(n); NEAR.length = 0; for (const c of HOME.colliders) if (angTo(n, c.n) < c.r + 0.25) NEAR.push(c); return NEAR }
+  nearT = 0.2; _nc.copy(n); NEAR.length = 0; for (const c of HOME.colliders) if ((c.r !== undefined || c.kind==="lookout") && angTo(n, c.n) < (c.r ?? 0) + 0.25) NEAR.push(c); return NEAR }
 const FETCHING = new Set(['fetchRun', 'fetchBack'])
 const CAT_STATES = new Set(['catSpot', 'catChase', 'catBay'])
 // his voice (audio/pip.js via ambient.js): 'woof' is soft and low, 'bark' bright and happy. No-op until audio has started.
@@ -63,7 +69,17 @@ const FRIENDS = {
 const FORCE_VISIT = q.has('dogvisit') // debug: ?dogvisit visits whenever one of them is near
 const FORCE_CAT = q.has('dogcat') // debug: ?dogcat always chases Kinako the moment she is about and he is near her
 const angTo = (a, b) => Math.acos(Math.min(1, Math.max(-1, a.dot(b) / (a.length() * b.length()))))
-const surf = (n, out) => out.copy(n).multiplyScalar(R + Math.max(height(n), LAKE_W - 0.07))
+const surf = (n, out) => out.copy(n).multiplyScalar(R + (deckLevel(n) ?? pierLevel(n) ?? Math.max(height(n), LAKE_W - 0.07)))
+function rejoin(d,p) {
+  const side = p.n.clone().cross(p.fwd).normalize()
+  for (const [back,across] of [[.31,0],[.05,.32],[.05,-.32],[-.29,0],[0,0]]) {
+    d.n.copy(p.n).addScaledVector(p.fwd,-back/R).addScaledVector(side,across/R).normalize()
+    if (!dogBlocked(d.n) && !insideBlocker(d.n,{who:'pet',grow:.055}) && inYard(d.n)===inYard(p.n)) break
+  }
+  d.f.copy(p.fwd)
+  d.speed=0
+  d.route=null
+}
 const atPip = (out) => atPlanet(surf(DOG.n, out), 0.36)(out)
 const DIG = ['acorn', 'stone', 'coin', 'shell', 'pinecone', 'clay', 'shard']
 export const DOG = { n: new THREE.Vector3(0, 1, 0), f: new THREE.Vector3(1, 0, 0), speed: 0, state: 'follow', t: 0, dur: 0, mood: 0.6, side: 1, idleT: 0, barkCD: 4, splashCD: 0, name: 'Pip',
@@ -102,7 +118,7 @@ function fetchOffered(P) { const D = DOG; if (FETCH_DBG) return true
   return playful && T.h - D.lastFetchH >= FETCH_COOLDOWN_H && stickArea(P.n) && !onBridgeDeck(P.n) }
 // water he can't go into (he still wades the edges): river away from the decks, deep lake / harbour
 const _sn = { d: 9, half: 0, t: 0, side: 1 }
-function dogBlocked(n, edge = 0.1) { const s = streamNear(n, _sn); if (s.d < s.half - edge && !onBridgeDeck(n, 0.02)) return true
+function dogBlocked(n, edge = 0.1) { if(deckLevel(n)!==null || pierLevel(n)!==null)return false; if(overSea(n))return true; const s = streamNear(n, _sn); if (s.d < s.half - edge && !onBridgeDeck(n, 0.02)) return true
   if (zoneAng(n, ZONES.lake) < ZONES.lake.r * 1.2 && height(n) < LAKE_W - 0.09) return true
   if (zoneAng(n, ZONES.harbour) < ZONES.harbour.r * 1.2 && height(n) < HARB_W - 0.09) return true; return false }
 const _sn2 = { d: 9, half: 0, t: 0, side: 1 }, _sn3 = { d: 9, half: 0, t: 0, side: 1 }
@@ -151,7 +167,9 @@ export function Dog() {
   const wakeFor = (state, dur) => { D.afterYard = { state, dur }; go('yardExit', 999) }
   useMemo(() => {
     HOME.onExit = () => {
+      const together=visit.active
       finishVisit(visit)
+      if(together && HOME.P){rejoin(D,HOME.P); go("follow",0); return}
       if (D.forced) return
       // The iris is closed here. Vary his location without a visible teleport;
       // do not teleport him across a gate if he was left outside the yard.
@@ -199,8 +217,23 @@ export function Dog() {
     try { (gl.compileAsync ? gl.compileAsync(proxy, camera, scene) : Promise.resolve(gl.compile(proxy, camera, scene))).catch(() => {}) } catch {} }, [])
   useFrame((_, dt) => {
     dt = Math.min(dt, 0.05); const P = HOME.P; if (!P || !D.init) { if (!D.init && HOME.outN && HOME.P) { D.init = false } return }
+    if(P.sailing || P.rowing){
+      actors.remove(D)
+      root.current.visible=stickW.current.visible=crit.current.visible=false
+      D.critter.on=false
+      D.stick.mode='none'
+      D.aboard=true
+      st.frozen=true
+      return
+    }
+    if(D.aboard){
+      D.aboard=false
+      rejoin(D,P)
+      go('follow',0)
+    }
+    root.current.visible=true
     const porch = D.state === 'yardSide' && D.t > 3 && angTo(D.n, yard.side) * R < .09
-    const canVisit = !D.forced && !D.photo && !BOWLD.full && D.stick.mode === 'none' && !HOME.iris && (!HOME.fade || visit.active)
+    const canVisit = !D.forced && !D.photo && !BOWLD.full && D.stick.mode === 'none' && (visit.active || (!HOME.iris && !HOME.fade))
     if (stepVisit(visit, dt, HOME.inside, porch, canVisit && (visit.active || !HOME.busy), visitPreview)) {
       actors.remove(D)
       st.frozen = true
@@ -504,6 +537,7 @@ export function Dog() {
     if (FORCE === 'chase' && D.forced && !D.critter.on) startChase()
     // ---------- critter (butterfly / ground bird) ----------
     const c = D.critter
+    if(c.kind==='bird' && shelter(T)) c.on=false
     if (c.on) { c.t += dt; const k = c.kind === 'fly'
       if (!k && c.up === 0 && angTo(D.n, c.n) * R < 0.45) c.up = 0.001
       if (k || c.up > 0) { c.d.applyAxisAngle(c.n, Math.sin(c.t * 2.3) * dt * 2); tan(c.n, c.d, c.d); c.n.addScaledVector(c.d, (k ? 1.9 : 2.6) / R * dt).normalize(); if (c.up > 0) c.up += dt } else if (c.t % 0.8 < dt) c.n.addScaledVector(c.d, 0.05 / R).normalize()
@@ -533,7 +567,9 @@ export function Dog() {
     let moveSpd = 0; const CL = nearColliders(D.n, dt)
     if (target) { const d = angTo(D.n, target) * R
       if (d > arrive) { const want = tan(D.n, _a.copy(target).sub(D.n), _a)
-        for (const cl of CL) { const ca = angTo(D.n, cl.n); if (ca > cl.r + 0.09 || d / R < ca - cl.r) continue // (no need to steer round a thing farther off than the goal)
+        for (const cl of CL) {
+          if (cl.r===undefined || onDeck(cl,D.n) || onDeck(cl,target)) continue
+          const ca = angTo(D.n, cl.n); if (ca > cl.r + 0.09 || d / R < ca - cl.r) continue // (no need to steer round a thing farther off than the goal)
           const away = tan(D.n, _y.copy(D.n).sub(cl.n), _y), toward = -want.dot(away); if (toward <= 0 && ca > cl.r + 0.02) continue
           const w = 1.6 * (1 - Math.max(0, ca - cl.r) / 0.09); const lat = _x.copy(want).addScaledVector(away, toward); if (lat.lengthSq() < 1e-6) lat.crossVectors(D.n, away); lat.normalize(); want.addScaledVector(lat, w).addScaledVector(away, w * 0.5).normalize() }
         moveSpd = Math.min(spd, 0.6 + d * 2.5); const turn = Math.atan2(_x.crossVectors(D.f, want).dot(D.n), D.f.dot(want)), near = d < 0.3, mr = (moveSpd > 2 ? 5 : 4) * (near ? 2.5 : 1) * dt
@@ -547,7 +583,7 @@ export function Dog() {
     // safety: if he ever ends up in deep river water (outside a crossing), paddle him out to his own bank
     if (!crossing && !D.forced && dogBlocked(D.n, 0.1) && !onBridgeDeck(D.n, 0.02)) { const q2 = streamNear(D.n, _sn2); if (q2.d < q2.half) streamAcross(D.n, q2.side, 0.7 * dt, D.n) }
     if (jumpX) { const r = D.route, k = Math.min(1, Math.max(0, 1 - angTo(D.n, r.B) * R / Math.max(0.1, r.d0))); g.hop = Math.sin(k * Math.PI) * 0.12 * (r.d0 > 0.3 ? 1 : 0.6); g.stretch = k > 0.2 && k < 0.8 ? 0.8 : 0; D.speed = Math.max(D.speed, 1.6) }
-    for (const cl of CL) { const a = angTo(D.n, cl.n); if (a < cl.r) { const dd = tan(cl.n, D.n, _y); D.n.copy(cl.n).multiplyScalar(Math.cos(cl.r)).addScaledVector(dd, Math.sin(cl.r)).normalize() } }
+    for (const cl of CL) { if (cl.r===undefined || onDeck(cl,D.n)) continue; const a = angTo(D.n, cl.n); if (a < cl.r) { const dd = tan(cl.n, D.n, _y); D.n.copy(cl.n).multiplyScalar(Math.cos(cl.r)).addScaledVector(dd, Math.sin(cl.r)).normalize() } }
     if (dHer < 0.18 && !HOME.inside && !crossing) D.n.addScaledVector(tan(D.n, _a.copy(D.n).sub(P.n), _a), 0.4 / R * dt).normalize()
     if (resolveFence(_prev, D.n, HOME.gatePassable, DOG_RADIUS)) D.speed *= 0.65
     if (nearPeak(D.n) || nearPeak(_prev)) { // the peak's rock faces: slide along them, as she does; only the carved steps climb
@@ -566,8 +602,13 @@ export function Dog() {
       }
     } else peakFloor(D.n)
     if (dHer > 7 && !HOME.inside && D.state !== 'wait' && !YARD_STATES.has(D.state) && inYard(D.n) === inYard(P.n)) { D.n.copy(P.n).addScaledVector(P.fwd, -1.2 / R).normalize(); if (inYard(D.n) !== inYard(P.n) || dogBlocked(D.n, -0.1) || !sameSide(D.n, P.n)) D.n.copy(P.n).addScaledVector(P.fwd, -0.3 / R).normalize(); if (inYard(D.n) !== inYard(P.n)) D.n.copy(P.n); D.route = null; tan(D.n, _a.copy(P.n).sub(D.n), D.f) } // lost? catch up off-screen
+    if (overSea(D.n) || CL.some(b=>b.kind==='lookout' && depth(b,D.n,.035)>0)) {
+      if (D.n.distanceTo(_prev)*R > .5) rejoin(D,P)
+      else D.n.copy(_prev)
+      D.speed=0
+    }
     if(actors.place(D,D.n,bodyRadius.dog,p=>
-      (crossing||!dogBlocked(p)) && !insideBlocker(p,{who:'pet'}) &&
+      !overSea(p) && (crossing||!dogBlocked(p)) && !insideBlocker(p,{who:'pet'}) &&
       !resolveFence(_prev,p,HOME.gatePassable,DOG_RADIUS))){
       D.speed=Math.min(D.speed,D.n.distanceTo(_prev)*R/Math.max(dt,.001))
     }

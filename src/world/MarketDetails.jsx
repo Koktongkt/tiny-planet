@@ -1,3 +1,4 @@
+import {shelter} from '../world/wildlifeWeather.js'
 import {WellRig} from './WellRig.jsx'
 import {BakeryPond} from './BakeryPond.jsx'
 import {MarketGarden} from './MarketGarden.jsx'
@@ -48,14 +49,14 @@ function Feeder() {
   const perch=useMemo(()=>makeProp('market-feeder',{shadow:false}),[])
   useFrame((_,dt)=>{
     const visit=rig.visit, before=visit.phase
-    stepRoofVisit(visit,dt,T.night<.45 && (T.rain||0)<.55)
+    stepRoofVisit(visit,dt,T.night<.45 && !shelter(T))
     if(before!==visit.phase){
       if(visit.phase==='perched') visit.duration=45+Math.random()*25
       if(visit.phase==='away') visit.duration=95+Math.random()*65
     }
     const p=roofPose(visit)
-    rig.root.visible=p.visible
-    if(!p.visible)return
+    rig.root.visible=p.visible&&!shelter(T)
+    if(!rig.root.visible)return
     rig.root.position.set(.08+(p.x-ROOF_PERCH[0])*.48,.34+(p.y-ROOF_PERCH[1])*.65,.27+(p.z-ROOF_PERCH[2])*.48)
     rig.root.scale.setScalar(.78)
     rig.root.rotation.set(p.pitch,p.yaw,p.roll,'YXZ')
