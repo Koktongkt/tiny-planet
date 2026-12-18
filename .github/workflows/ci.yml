@@ -2,7 +2,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, ci/verify-overnight-dec18]
   # 03:17 Singapore time. Full regression on main, or on any selected ref via Run workflow.
   schedule:
     - cron: '17 19 * * *'
@@ -47,7 +47,7 @@ jobs:
 
   essential-smoke:
     name: Essential smoke (${{ matrix.project }})
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -75,7 +75,7 @@ jobs:
 
   critical-render:
     name: Critical performance (${{ matrix.device }}.${{ matrix.view }})
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -106,7 +106,7 @@ jobs:
 
   full-smoke:
     name: Full smoke (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.total }})
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/ci/verify-overnight-dec18'
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -147,7 +147,7 @@ jobs:
 
   full-render:
     name: Full performance (${{ matrix.device }})
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/ci/verify-overnight-dec18'
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 60
