@@ -1,0 +1,40 @@
+# Windmill Meadow • Cloud Sheep review
+
+The approved Phase 9A model has peach blush blended into the face. The four unnamed sheep share this geometry and the same action set. This is an isolated Phase 9B–9F review. Default builds still use the existing sheep.
+
+## Review
+
+Run these from the project root.
+
+```sh
+npx vite build --config studios/flock.config.js
+npx vite preview --config studios/flock.config.js
+```
+
+Open the preview URL with `/?enter&out&nosave&phase=-0.61&fastboot&touch=0&flockCam` for the meadow camera. Omit flockCam for free play. The review build substitutes the flock at the existing sheep mount, retaining the wool IDs and position references. It presses down grass around the sheep through the meadow shader.
+
+Run `node studios/checkFlock.mjs` for a deterministic 20-minute simulation with meadow blockers. Run the normal footprint audit separately for villagers. For individual motion controls, launch Vite and open `/studios/cloudPlayback.html`. Its daylight floor isolates the poses. Weather buttons drive the controller, with no sky or audio simulation.
+
+## Implementation
+
+- 9B and 9D live in cloudFlock.js. Each sheep has small preference weights, local navigation and a shared day rhythm. Morning and afternoon favour grazing. The ridge tree provides a gathering area in midday sun, rain and darkness. Movement takes time, so late arrivals may still be approaching after the others settle.
+- 9C uses the cloudSheep.js hierarchy and cloudMotion.js pose function. Geometry is shared between models. Grazing dips the head into existing meadow grass, then alternates small jaw movements while chewing. No grass is spawned or removed. Bleating is a visual gesture only.
+- CloudFlock.jsx applies terrain alignment, gusts, weather, world time and wool state. The camera and capture helpers only run for flockCam.
+
+## 9E • Player care
+
+In free play, approach an awake sheep and face it. Tap the prompt or use E to pet, F to offer a handful of grass or G to brush. The sheep takes a short step and turns before the gesture starts. Move or choose Stop to cancel. Completed brushes use the existing once-per-sheep daily wool record. Hand feeding costs no inventory. Ordinary grazing keeps the short neck and uses the meadow grass already present.
+
+On clear grass, use the Sit prompt. Beside a sheep this is T, or G once its wool has been collected. With no nearby sheep it is E. Stand with E or move. A companion can settle first, followed by grazers. Try midday beneath the ridge tree and the hour before sunset. Rain disperses these visits. Familiarity affects the flock's chance of approaching during this session and resets on reload.
+
+## 9F • Pip
+
+When free to follow, Pip can sniff, greet, peek around a sheep, play bow, run, copy a hop, react to a bleat, guide a stray or lie beside the flock. Pip can also join a seated player, watch a feed or ask for the free hand during petting. These are contextual encounters. Space, active commands and cooldowns affect which ones start.
+
+The owner of each visit reserves its sheep in animalVisits.js. meadowVisits.js manages the interaction prompts and game clock, cloudCare.js drives contact and tools, and pipVisits.js supplies movement cues to Pip's existing controller. The hooks in flock.config.js are review-only and assert that the source snippets still match.
+
+Run `node studios/testVisits.mjs` using the project's Playwright Chromium installation. PW_CHROMIUM optionally points to a local browser. The isolated checks drive interaction handlers and simulated motion with a throwaway save. They do not measure touch ergonomics or render speed. Check those on a physical phone before production integration.
+
+## Spacing follow-up
+
+The regular build uses the new world collision service. The meadow review build additionally mounts the detailed Cloud Sheep and the 9E and 9F interactions. Pip's sleep target is 0.37 world units from the sheep, with a second clearance check before lowering his body. If no spot fits he skips the visit. The first sheep joining a seated player aims for 0.365 units. The browser tests check player, Pip and sheep clearance throughout the encounters.

@@ -1,3 +1,5 @@
+import {useGroundBody} from './useGroundBody.js'
+import {bodyRadius} from './blockers.js'
 import BankLife from './BankLife.jsx'
 import LakeDucks from './LakeDucks.jsx'
 import React,{useMemo,useRef} from 'react'
@@ -20,14 +22,16 @@ const shoal=around(lake,.192,4.17)
 
 
 function BankBird(){
+  const ground=useGroundBody(bodyRadius.bird)
   const bird=useMemo(makeBirdRig,[])
   useFrame(()=>{
     const t=wind.time.value,k=birdTime(t,G.s.day)
     const air=Math.max(0,(2-k)/2,(k-17)/2)
     bird.root.visible=k<19 && birdMorning(G.s.day,periodAt(rot.a),T.rain||0)
-    if(!bird.root.visible)return
+    if(!bird.root.visible){ground(bird.root,false);return}
     const drink=k>2 && k<17 ? Math.max(0,Math.sin((k-2)*Math.PI*.4))**4 : 0
     bird.root.position.set((k<2?-.5:.5)*air,.007+air*air*.97-.015*drink,air*.9)
+    ground(bird.root,bird.root.position.y<.16)
     bird.root.rotation.set(drink*.71,k<2?Math.PI*(1-air):Math.sin(t)*.12,0)
     bird.perch.visible=air===0
     bird.flight.visible=air>0

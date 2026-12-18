@@ -70,3 +70,13 @@ obstacle pair). All fixed:
 - Routes only knew about the market's stalls and tables. They now know every blocker (trees, houses, the hut deck,
   windmills, rocks...), so the farm wife's cart run and the farmers' yard hops go round the hut instead of across it.
 - Kinako the calico only routed round the market. She now uses the same router and push-out.
+
+## Moving characters
+
+For actors that share ground, use `actors` and `bodyRadius` from `src/world/blockers.js`. Keep using the static route and scenery checks above. After those checks, call `actors.place(owner, normal, radius, valid, automatic)` with a stable owner. Pass the accepted position back to the movement controller before measuring stride or rendering. The optional `valid` callback rejects a sidestep into a wall, water or an inaccessible surface. Use manual mode for direct input. Automatic movers try passing on either side. The store keeps a copy of the last accepted position so scratch vectors can be reused.
+
+A body holds its space during idle, sitting and sleep. Test a proposed seat or resting point with `actors.available(normal, radius, owner)` and allow extra room for head movement and arrival tolerance. Remove the owner when hidden, carried, airborne above contact height or unmounted. Grounded wildlife in a Basis or Frame can use `useGroundBody`. The house uses `roomActors.floor` in its own coordinates. The stationary museum host shares a position with the museum layout.
+
+The solver checks the full movement segment. Discontinuous relocations larger than 1.5 world units check the destination only. These circular footprints address body movement. Individual sleeves, ears and other animated details still need visual checks.
+
+Run `node --test tests/unit/actor-space.test.mjs` for contact, passing, occupied seats and crowd tests. The villager footprint audit checks scenery separately.

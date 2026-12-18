@@ -53,3 +53,11 @@ The compass uses the standard proximity prompt. Awaken plays the relic cue and s
 Each hollow uses the same player rest pose. The camera eases from the reclining pose into a higher view after dark. Get up and movement cancel rest. Keep automatic idle and villager timings independent of the player's explicit rest.
 
 meadowWeather.js derives dawn and evening from the signed solar phase. meadowAir.js draws ten low mist ribbons and 62 drifting petals and seeds in a single transparent batch. Rain suppresses mist and airborne litter, bends vegetation and darkens grass. Wet tips retain dew. The compass and moonlit tips add no lights. Check tests/unit/meadow-weather.test.mjs, then try the compass, all three hollows and kite launch, loop and reel in regular play.
+
+## Cloud Sheep and actor spacing (Phase 9A–9F)
+
+The selected flock uses four copies of one soft-blush model. There are no names or alternate breeds. Grazing uses a short head dip and chewing in the existing grass. The player can pet, hand-feed, brush for daily wool and sit with the flock. Pip can greet, play, guide a stray and rest beside a sheep. The nap requires room for his snout as well as the fleece.
+
+The [review build](../studios/CloudSheep.md) contains the detailed flock and interactions. Regular play still uses the existing sheep. Both builds use the [shared actor spacing rules](blocking-framework.md#moving-characters). Run `node studios/checkFlock.mjs` and `node studios/testVisits.mjs` alongside the movement checks before promoting the flock to regular play.
+
+Remaining meadow work covers other wildlife (9G), rare events (9H), interaction and performance checks (9I), additional villager routines (10) and final integration and optimization (11).

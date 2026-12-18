@@ -1,3 +1,4 @@
+import {roomActors} from '../physics/actorSpace.js'
 import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { HOME, clearFloorLine, freeAt, resolve } from '../home/state.js'
@@ -39,6 +40,7 @@ export default function HousePip() {
   useFrame((_, delta) => {
     st.frozen = !HOME.inside || !visit.active
     if (st.frozen) {
+      roomActors.remove(dog)
       group.current.visible = false
       dog.arrived = false
       return
@@ -116,6 +118,7 @@ export default function HousePip() {
       }
     }
     resolve(dog,.085)
+    roomActors.floor(dog,.109,p=>free(p.x,p.z))
     group.current.position.set(dog.x,0,dog.z)
     group.current.rotation.y = dog.yaw
   })

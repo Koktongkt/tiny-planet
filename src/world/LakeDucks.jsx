@@ -1,3 +1,5 @@
+import {useGroundBody} from './useGroundBody.js'
+import {bodyRadius} from './blockers.js'
 import React,{useMemo} from 'react'
 import * as T from 'three'
 import {lake,waterRadius} from './lakeRide.js'
@@ -40,6 +42,7 @@ const wakes=[-1,1].map(s=>new T.TubeGeometry(new T.CatmullRomCurve3([
  new T.Vector3(.166*s,.005,-.22),new T.Vector3(.22*s,.004,-.31)]),14,.003,4,false))
 
 function Swimmer({male}){
+ const ground=useGroundBody(bodyRadius.duck)
  const bird=useMemo(()=>{
    const obj=duck(male)
    for(const part of obj.children){
@@ -54,7 +57,7 @@ function Swimmer({male}){
    const t=wind.time.value,p=duckPass(t,G.s.day,sun.day,sun.rain||0)
    const g=group.current
    g.visible=p<1
-   if(!g.visible){motion.offset=0;return}
+   if(!g.visible){ground(g,false);motion.offset=0;return}
    const u=p*6.28, x=1.48-3*p+(male?-.2:.19)
    const z=.235*Math.sin(u-.48)+(male?-.102:.1)
    const boat=window.__player
@@ -70,6 +73,7 @@ function Swimmer({male}){
    const heading=Math.atan2(-.094,.046*Math.cos(u-.48)+(motion.offset-old)/Math.max(.001,dt))
    motion.yaw=p<.02?heading:T.MathUtils.damp(motion.yaw,heading,6,dt)
    g.position.set(x,Math.sqrt(waterRadius**2-x*x-depth*depth)-waterRadius,depth)
+   ground(g,true)
    g.rotation.set(depth/waterRadius,motion.yaw,-x/waterRadius,'ZXY')
    bird.position.y=.004*Math.sin(t*3+(male?0:2))
    bird.rotation.z=.045*Math.sin(2.1*t)

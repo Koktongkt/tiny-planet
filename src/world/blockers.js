@@ -1,3 +1,4 @@
+import {makeActorSpace} from '../physics/actorSpace.js'
 import {deckLevel} from './harbourPlan.js'
 // Blockers: the one list of solid things in the outdoor world (houses, trees, windmills, stalls, tables, fences, the
 // hut deck, the lake and the bay...). The rules for using it are in docs/blocking-framework.md; read them before you
@@ -147,3 +148,8 @@ export const AUDIT_SPOTS = []
 export const auditSpots = (who, name, spots) => AUDIT_SPOTS.push({ who, name, spots })
 
 if (typeof window !== 'undefined') window.__blockers = { BLOCKERS, AUDIT_SPOTS, depth, insideBlocker, pushOut, navRoute, legBlocked, usedBy, clearPaceLine }
+
+// Live footprints share the world collision service. Their positions change
+// every tick, so they never enter the static route cache or the seat skip set.
+export {bodyRadius} from '../physics/actorSpace.js'
+export const actors=makeActorSpace(R,true)

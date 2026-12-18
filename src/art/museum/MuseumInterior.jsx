@@ -12,7 +12,7 @@ import { kit, combine } from '../train/kit.js'
 import { hallGeometry, buildTank } from './hall.js'
 import { relicsInto, chalkOutline } from './relics.js'
 import { plaqueTexture, plaquesGeometry } from './plaques.js'
-import { SLOTS, TANK, DESK } from './layout.js'
+import { SLOTS, TANK, DESK, PROFESSOR } from './layout.js'
 import { Hoshino } from './Hoshino.jsx'
 import { ITEMS } from '../../game/items.js'
 import { FISH_TEXT } from '../../game/itemsC.js'
@@ -59,7 +59,7 @@ export function MuseumInterior({ donated = {}, onInspect, layer = 0, touch = fal
     {['minnow', ...fish].map((id, k) => <School key={id} id={id} k={k} touch={touch} />)}
     <mesh geometry={tank.water} material={M.water} renderOrder={2} />
     <mesh geometry={tank.glass} material={M.glass} renderOrder={3} />
-    {hoshino && <Hoshino position={[DESK.x + DESK.w / 2 + 0.14, 0, DESK.z + 0.06]} rotation={[0, -0.35, 0]} />}
+    {hoshino && <Hoshino position={[PROFESSOR.x, 0, PROFESSOR.z]} rotation={[0, -0.35, 0]} />}
     {onInspect && SLOTS.map(s => <mesh key={s.id} geometry={hitGeo} material={hit} position={[s.x, 0.2, s.z]} onClick={(e) => { e.stopPropagation(); onInspect(s.id) }} />)}
     {highlight && (() => { const s = SLOTS.find(x => x.id === highlight); return s ? <pointLight position={[s.x, 0.9, s.z + 0.2]} color="#ffd79a" intensity={0.6} distance={0.9} decay={1.5} /> : null })()}
   </group>

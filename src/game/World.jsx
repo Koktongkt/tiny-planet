@@ -1,3 +1,4 @@
+import {actors,bodyRadius,insideBlocker as sheepBlocker} from '../world/blockers.js'
 import {clearCottageForage} from '../world/apothecarySite.js'
 import {woodland} from '../world/forestLayout.js'
 import {overlook,marketBench} from '../world/harbourPlan.js'
@@ -212,10 +213,12 @@ function Reward({ br }) {
 
 // sheep that wander the meadow and can be shorn once a day
 function Sheep({ i, sheep }) {
+  useEffect(()=>()=>{actors.remove(sheep[i])},[sheep,i])
   const g = useRef(), wool = useRef(), legs = useRef()
   useFrame((_, dt) => {
     const s = sheep[i], meadow = GAME.Zc.meadow; dt = Math.min(dt, 0.05); s.t += dt
     if (Math.sin(s.t * 0.4 + i * 2) > 0.1 && !s.held) { s.n.addScaledVector(s.f, 0.12 / R * dt).normalize(); s.f.applyAxisAngle(s.n, Math.sin(s.t * 0.7 + i) * dt * 0.8); if (s.n.angleTo(meadow) > ZONES.meadow.r * 0.8) s.f.lerp(meadow.clone().sub(s.n), dt * 2) ; s.walk = 1 } else s.walk = 0
+    actors.place(s,s.n,bodyRadius.smallSheep,p=>!sheepBlocker(p,{who:"pet"}))
     s.f.addScaledVector(s.n, -s.f.dot(s.n)).normalize()
     const side = _sx.crossVectors(s.n, s.f)
     g.current.quaternion.setFromRotationMatrix(_sm.makeBasis(side, s.n, s.f)); g.current.position.copy(posOf(s.n)); s.pos = g.current.position
@@ -370,7 +373,7 @@ export function GameWorld() {
       // a tea stool: close by and turned toward it (not just anywhere round the parasol), and not taken by a guest
       const reach = tea ? TEA_REACH : seat.n===lookoutSeat?.n ? .48 : .34
       const dist = tea ? P.n.distanceTo(seat.n)*R : _pp.distanceTo(seat.pos)
-      if (!seated && (dist >= reach || P.marketSeat || P.h > .04 || window.__bike?.shown?.() || window.__scRide?.riding)) continue
+      if (!seated && (dist >= reach || !actors.available(seat.n,bodyRadius.player,P) || P.marketSeat || P.h > .04 || window.__bike?.shown?.() || window.__scRide?.riding)) continue
       const cos = tea && !seated ? facingCos(at) : null
       if (tea && !seated && ((cos ?? 1) < TEA_FACING || !playerMaySit(seat.stool))) continue
       if (seated) cands.length = 0
