@@ -48,3 +48,7 @@ measures the correct camera distance. Keep the stone fill shared.
 ## Meadow view
 
 Whispering Lookout uses the approved elevated rear view B. It shares the bench entry and exit transition, with the camera 1.85 units behind, 0.56 to the side and 1.1 above the player. Only this slab uses that framing. Grass between the seat and windmill is up to 16% shorter with a gradual falloff, leaving the rest of the field unchanged.
+
+## Slab collision
+
+The slab entries in `KeeperLookout.jsx` provide oriented half-extents for the shared blocker list. Use the same turn as the stone mesh. Only the suspended lintel course has free space underneath. Test the low wall ends, both sides of the hidden stone, the lookout seat and the return path with Pip following.

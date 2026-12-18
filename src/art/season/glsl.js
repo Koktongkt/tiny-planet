@@ -17,7 +17,7 @@ export const S_FRAG_HEAD = `uniform vec4 uSeason; uniform float uSnow, uWet, uSD
 float sH(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float sN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(sH(i), sH(i+vec3(1,0,0)), f.x), mix(sH(i+vec3(0,1,0)), sH(i+vec3(1,1,0)), f.x), f.y), mix(mix(sH(i+vec3(0,0,1)), sH(i+vec3(1,0,1)), f.x), mix(sH(i+vec3(0,1,1)), sH(i+vec3(1,1,1)), f.x), f.y), f.z); }
 float sLum(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
-vec3 sSat(vec3 c, float s){ return mix(vec3(sLum(c)), c, s); }
+vec3 sSat(vec3 c, float s){ return clamp(mix(vec3(sLum(c)), c, s), 0., 1.); }
 // greens: spring fresh + light, summer deep + lush, autumn gold/straw, winter pale dry
 vec3 sGreen(vec3 c){ float l = sLum(c);
   vec3 sp = sSat(c * vec3(1.06, 1.08, .82), 1.) + vec3(.04, .04, 0.);

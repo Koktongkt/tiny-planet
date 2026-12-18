@@ -195,10 +195,16 @@ export const lookoutSeat={n:seatN,bench:seatN,top:summit(seatN)-pos(seatN).lengt
  fwd:track(7.4,.28).projectOnPlane(seatN).normalize(),label:'the lookout slab'}
 export const lookoutBlocks=[[2.56,2.16,.77],[3.26,2.09,.93],[3.90,1.99,.65],[3.42,.89,.37],[2.48,-4.02,.27],
  ...lanterns.map(([d,s])=>[d,s,.099]),
- ...[...layout,...returnWall].filter((a,i)=>i!==19&&!a[7]&&i!==29).flatMap(([d,s,w,l,,,turn])=>{
-   const delta=Math.max(0,w-l)*.75,r=.86*Math.min(w,l)
-   return (delta>.13?[-delta,delta]:[0]).map(k=>[d+k*Math.cos(turn),s-k*Math.sin(turn),r])
- })].map(([d,s,r])=>({n:track(d,s),r:r/R,what:'lookout'}))
+ ].map(([d,s,r])=>({n:track(d,s),r:r/R,what:'lookout'}))
+// Cover the entire rotated footprint, including narrow ends and the hidden stone.
+// Leave the unsupported overhead lintel open underneath.
+for(const [d,s,w,l,,base,turn,free] of [...layout,...returnWall]){
+ if(free && base>.45)continue
+ const n=track(d,s)
+ const axis=track(d+.02,s).projectOnPlane(n).normalize()
+ const fwd=axis.clone().multiplyScalar(Math.cos(turn)).addScaledVector(axis.clone().cross(n),Math.sin(turn))
+ lookoutBlocks.push({n,fwd,hd:w,hw:l,what:'slab'})
+}
 // Trace the rock lip and let the water fall free between levels.
 const stream=[]
 for(let i=0;i<=40;i++){

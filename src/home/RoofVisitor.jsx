@@ -1,3 +1,4 @@
+import {shelter} from '../world/wildlifeWeather.js'
 // Independent little visitor: the nest remains baked into the yard, while the bird
 // uses a folded-wing mesh when perched and a separately articulated pair in flight.
 import * as THREE from 'three'
@@ -28,12 +29,11 @@ export function makeBirdRig(){
 export function RoofVisitor({ homeN }) {
   const rig=useMemo(makeBirdRig,[])
   useFrame((_,dt)=>{
-    const rain=typeof T.rain==='number'?T.rain:T.kind==='rain'?1:0
-    const daylight=T.night<0.45 && rain<0.55
+    const daylight=T.night<0.45 && !shelter(T)
     const chirp=stepRoofVisit(rig.visit,dt,daylight)
     const p=roofPose(rig.visit)
-    rig.root.visible=p.visible
-    if(!p.visible)return
+    rig.root.visible=p.visible&&!shelter(T)
+    if(!rig.root.visible)return
     rig.root.position.set(p.x*HOME_S,p.y*HOME_S,p.z*HOME_S)
     rig.root.rotation.set(p.pitch,p.yaw,p.roll,'YXZ')
     rig.perch.visible=!p.flying;rig.flight.visible=p.flying

@@ -1,3 +1,4 @@
+import {halfWidth} from './walkDeck.js'
 import {weatherStone} from './keeperPatina.js'
 import * as T from 'three'
 import {compose} from '../props/kit.js'
@@ -12,14 +13,14 @@ export function pier(){
   return compose(k=>{
     for(let i=0;i<14;i++){
       const z=i*.099-.07
-      box(k,[.49,.038,.096],[0,-.006,z],[gold,'#bf803f','#c58a50'][i%3])
-      for(const s of [-1,1])post(k,.007,.005,[s*.17,.014,z],brown)
+      box(k,[halfWidth*2,.038,.096],[0,-.006,z],[gold,'#bf803f','#c58a50'][i%3])
+      for(const s of [-1,1])post(k,.007,.005,[s*.30,.014,z],brown)
       k.add(new T.CircleGeometry(1,6),[.06*Math.sin(i),.014,z+.026],brown,{rot:[-Math.PI/2,0,0],scale:[.085,.002,1],out:false})
     }
     for(const s of [-1,1]){
-      box(k,[.065,.088,1.36],[s*.18,-.063,.58],brown)
+      box(k,[.065,.088,1.36],[s*.30,-.063,.58],brown)
       for(const z of [.055,.62,1.2]){
-        const x=s*.224
+        const x=s*(halfWidth-.023)
         post(k,.045,.58,[x,-.14,z],oak)
         post(k,.039,.005,[x,.152,z],rope)
         for(let i=0;i<3;i++)k.add(new T.TorusGeometry(.047,.008,5,12),[x,.06+i*.016,z],rope,{rot:[Math.PI/2,0,0],out:false})
@@ -28,28 +29,28 @@ export function pier(){
     }
     // Low two-plank bench facing away from the moored boat.
     for(const z of [.215,.439]){
-      box(k,[.114,.099,.034],[-.133,.062,z],brown)
+      box(k,[.114,.099,.034],[-.247,.062,z],brown)
     }
-    for(const x of [-.17,-.096])box(k,[.071,.028,.304],[x,.112,.327],gold)
+    for(const x of [-.284,-.21])box(k,[.071,.028,.304],[x,.112,.327],gold)
     // Lacquered tackle chest with brass latch, woven creel and two floats.
-    box(k,[.13,.072,.177],[.145,.05,.392],'#325e5a')
-    box(k,[.14,.024,.184],[.145,.096,.392],'#52847b')
-    box(k,[.012,.034,.038],[.076,.083,.392],'brass')
-    for(const z of [.344,.44])box(k,[.016,.025,.014],[.145,.12,z],brown)
-    box(k,[.017,.014,.11],[.145,.136,.392],oak)
-    const rim=(r,y,c)=>k.add(new T.TorusGeometry(r,.006,5,12),[-.149,y,.791],c,{rot:[Math.PI/2,0,0]})
-    post(k,.066,.105,[-.149,.067,.791],'#c88d48')
+    box(k,[.13,.072,.177],[.26,.05,.392],'#325e5a')
+    box(k,[.14,.024,.184],[.26,.096,.392],'#52847b')
+    box(k,[.012,.034,.038],[.191,.083,.392],'brass')
+    for(const z of [.344,.44])box(k,[.016,.025,.014],[.26,.12,z],brown)
+    box(k,[.017,.014,.11],[.26,.136,.392],oak)
+    const rim=(r,y,c)=>k.add(new T.TorusGeometry(r,.006,5,12),[-.26,y,.791],c,{rot:[Math.PI/2,0,0]})
+    post(k,.066,.105,[-.26,.067,.791],'#c88d48')
     for(let i=0;i<6;i++)rim(.067,.025+i*.018,i%2?rope:gold)
-    post(k,.061,.006,[-.149,.12,.791],brown)
-    for(const [x,z,c] of [[-.17,.78,'#cc5436'],[-.13,.804,'cream']]){
+    post(k,.061,.006,[-.26,.12,.791],brown)
+    for(const [x,z,c] of [[-.28,.78,'#cc5436'],[-.24,.804,'cream']]){
       post(k,.003,.076,[x,.148,z],oak)
       k.add(new T.SphereGeometry(.015,8,6),[x,.142,z],c,{scale:[1,1.35,1]})
     }
-    post(k,.027,.53,[-.224,.345,1.2],brown)
-    box(k,[.048,.041,.28],[-.224,.56,1.28],oak)
-    post(k,.008,.07,[-.224,.51,1.375],brown)
-    post(k,.053,.108,[-.224,.422,1.375],'#ffdb85')
-    for(const y of [.36,.48])post(k,.064,.02,[-.224,y,1.375],brown)
+    post(k,.027,.53,[-(halfWidth-.023),.345,1.2],brown)
+    box(k,[.048,.041,.28],[-(halfWidth-.023),.56,1.28],oak)
+    post(k,.008,.07,[-(halfWidth-.023),.51,1.375],brown)
+    post(k,.053,.108,[-(halfWidth-.023),.422,1.375],'#ffdb85')
+    for(const y of [.36,.48])post(k,.064,.02,[-(halfWidth-.023),y,1.375],brown)
   })
 }
 

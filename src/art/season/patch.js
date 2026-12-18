@@ -19,7 +19,14 @@ function inject(sh, o) {
   // the head goes right before main(): it uses vNormal, which the toon shader declares further down
   let f = (o.cap ? '#define S_CAP\n' : '') + sh.fragmentShader
   f = f.replace('void main() {', S_FRAG_HEAD + `void main() {\n  float sSnowF = 0., sWetF = ${o.wet ? 'uWet' : '0.'};`)
-  const col = (S_FRAG_COLOR[o.kind] || '') + (o.wet ? S_WET_COLOR : '')
+  let col = S_FRAG_COLOR[o.kind] || ''
+  // Instanced flowers have a single body containing foliage and petals.
+  if(o.kind==='flower' && sh.vertexShader.includes('attribute float petalTint;')){
+    sh.vertexShader='varying float vPetal;\n'+sh.vertexShader.replace('#include <project_vertex>', 'vPetal=petalTint;\n#include <project_vertex>')
+    f='varying float vPetal;\n'+f
+    col='if(vPetal>.5){'+col+'}\n'
+  }
+  if(o.wet)col+=S_WET_COLOR
   f = f.replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.masked ? `vec3 sBase = diffuseColor.rgb;\n${col}diffuseColor.rgb = mix(sBase, diffuseColor.rgb, vLeafMask);\n` : col))
   if (o.masked) f = 'varying float vLeafMask;\n' + f
   if (o.wet) f = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n' + S_WET_SHEEN)

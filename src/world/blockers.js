@@ -1,4 +1,5 @@
 import {makeActorSpace} from '../physics/actorSpace.js'
+import {pierLevel} from './walkDeck.js'
 import {deckLevel} from './harbourPlan.js'
 // Blockers: the one list of solid things in the outdoor world (houses, trees, windmills, stalls, tables, fences, the
 // hut deck, the lake and the bay...). The rules for using it are in docs/blocking-framework.md; read them before you
@@ -43,6 +44,7 @@ const stops = (b, who) => !b.who || !who || b.who.includes(who)
 
 /** how far (world units) p is inside the blocker; <= 0 means outside. grow widens the blocker */
 export function depth(b, p, grow = 0) {
+  if(b.what==='lake' && pierLevel(p)!==null)return -1
   if(b.what==='harbour' && deckLevel(p)!==null)return -1
   if (!isBox(b)) return (b.r - p.angleTo(b.n)) * R + grow
   const far = p.angleTo(b.n) * R - reach(b) - grow // (the flat box test alone would also match the far side of the planet)

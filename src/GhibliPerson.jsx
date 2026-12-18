@@ -857,7 +857,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     if(st.batch)st.motionDriver?.pose(B,S,st)
     if(st.batch)st.actionPose?.(B,S)
     st.quayPose?.(B,st,S)
-    if (st.seatSurface != null && ['sit', 'read', 'perch', 'ride_sit'].includes(st.act)) {
+    if (st.seatSurface != null && ['sit', 'read', 'tableSit', 'perch', 'ride_sit'].includes(st.act)) {
       const contactY = S.hipY - S.lr[0]
       const seatedY = st.seatSurface / (S.H * scale) - contactY
       B.root.position.y += (seatedY - B.root.position.y) * aw

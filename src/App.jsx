@@ -136,6 +136,7 @@ import { fxPasses, nightFromPhase } from './fx.js'
 import { paceFrame, stampActive } from './framePace.js'
 import { butterflyAngle, butterflyFrame, BUTTERFLY_SPAN } from './butterflies.js'
 import { VILLAGE, MILLS, HOUSES, SCATTER_HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, CATALOG_HOUSES, houseSpin } from './world/village.js'
+import {pierLevel,pierLift} from './world/walkDeck.js'
 import {entersWater} from './world/playerWater.js'
 import {openPondInGround} from './world/bakeryPondSite.js'
 import { SQUARE_C, SQUARE_R, MARKET_LANDSCAPE_R, SLOTS, inSquare, squareEdge, marketObstacles, slotColliders, slotPoint, onSlot, studioSpot, spot as squareSpot } from './world/square.js'
@@ -273,7 +274,7 @@ const RiverStonesLazy = lazy(() => import('./riverProps.jsx').then(m => ({ defau
 let KF = null, kfLoading = false
 const nearKeeper = (n) => !OLD_WORLD && KEEPER_SUMMIT.dot(n) > .76
 function loadKeeperFloor() { if (KF || kfLoading || OLD_WORLD) return; kfLoading = true; import('./world/keeperFloor.js').then(m => { m.keeperGrid(); addBlockers('keeperCourt', m.keeperColliders()); KF = m }) }
-const floorLift = (n) => harbourLift(n) + museumLift(n) + bridgeLift(n) + ropeLift(n) + (KF ? KF.keeperLift(n) : 0)
+const floorLift = (n) => pierLift(n) + harbourLift(n) + museumLift(n) + bridgeLift(n) + ropeLift(n) + (KF ? KF.keeperLift(n) : 0)
 
 const DM = { plank: paint(toon('#b07a4f'), 0.18, true, 12), rail: toon('#8a5a3c'), cloth: ['#ffffff', '#f59ab0', '#8fc3e8', '#ffd36e'].map(c => toon(c, { side: THREE.DoubleSide })), rope: toon('#e8dcc0'), red: toon('#d9534f'), soil: paint(toon('#8a6248'), 0.2, true, 14), cabbage: toon('#8fcf6a'), carrot: toon('#ef8a3c'), fence: toon('#f3e6cc'), stone: paint(toon('#c9c0b2'), 0.15, true, 15), moss: toon('#7fae5f'), cat: toon('#f2a65a'), catW: toon('#fff4e6'), dark: toon('#3a2e2a'), sign: toon('#ffd36e'), curtains: ['#f59ab0', '#8fc3e8', '#fff1c9', '#b8e0a8'].map(c => toon(c)), smoke: toon('#f4f1ee', { transparent: true, opacity: 0.85 }), wing: ['#ffd36e', '#ffffff', '#f59ab0', '#a8d8ff'].map(c => toon(c, { side: THREE.DoubleSide })) }
 
@@ -1433,10 +1434,10 @@ function stepPlayer(dt) {
   const mul = window.__moveMul ? window.__moveMul() : (P.spd || 1) // Stage E: energy, swift and the bicycle (walking itself stays free)
   P.n.addScaledVector(KM ? _strafe.projectOnPlane(P.n).normalize() : P.fwd, P.gs * (P.moveTrolley ? .68 : run ? 1.51 : .88) * mul / R * dt).normalize() // round6: outdoor stroll another ~10% slower (0.975/1.68 -> 0.88/1.51)
   const pass = ropePass(P.n)
-  for (const c of COLLIDERS) { if ((c.what==="harbour" && deckLevel(P.n)!==null) || c.r === undefined || (pass && c.n === Zc.cliff)) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
+  for (const c of COLLIDERS) { if ((c.what==="lake" && pierLevel(P.n)!==null) || (c.what==="harbour" && deckLevel(P.n)!==null) || c.r === undefined || (pass && c.n === Zc.cliff)) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
   if (!OLD_WORLD && (crossesHut(_prevN,P.n,PLAYER_RADIUS) || crossesMarketFence(_prevN,P.n))) { P.n.copy(_prevN); P.target=null }
   if (resolveFence(_prevN, P.n, HOME.gatePassable, PLAYER_RADIUS) && P.target) P.target = null
-  if(!OLD_WORLD && COLLIDERS.some(o=>o.kind==="coast" && o.hw!==undefined && blockerDepth(o,P.n,.03)>0)) P.n.copy(_prevN)
+  if(!OLD_WORLD && COLLIDERS.some(o=>(o.kind==="coast" || o.kind==="lookout") && o.hw!==undefined && blockerDepth(o,P.n,.03)>0)) P.n.copy(_prevN)
   if (!NOWATER && entersWater(_prevN,P.n)) { P.n.copy(_prevN); P.target=null; P.move=0; P.gs=0 }
   if (!KF && !OLD_WORLD && KEEPER_SUMMIT.dot(P.n) > .6) loadKeeperFloor() // fetch and bake on the way up, before it is needed
   if (nearKeeper(P.n)) { // the peak's rock faces: slide along them; only the carved steps climb to the shrine
@@ -1450,7 +1451,7 @@ function stepPlayer(dt) {
     !(KF&&nearKeeper(p)&&KF.keeperBlocked(_prevN,p,P.h)),!!P.target)
   P.moveTrolley?.(P,_prevN)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()
-  if(!OLD_WORLD && (deckLevel(_prevN)!==null||deckLevel(P.n)!==null)) P.h+=height(_prevN)-height(P.n)
+  if(!OLD_WORLD && (deckLevel(_prevN)!==null||deckLevel(P.n)!==null||pierLevel(_prevN)!==null||pierLevel(P.n)!==null)) P.h+=height(_prevN)-height(P.n)
   settleHeight(P, floorLift(P.n), dt)
   // step cycle from her real ground speed after collisions (gait.js): pushing into a wall or fence, she stops stepping;
   // a slow push gives shorter, fewer steps. On the bicycle the pedals keep following distance, as before.

@@ -26,24 +26,6 @@ export function meadowBloom(x,y,roll){
 }
 // Daisy, cornflower, buttercup, cosmos, poppy, salvia.
 export const bloomColours=['#fff9dc','#719beb','#ffca36','#f695b5','#f36d52','#ac87df']
-export const bloomShape = `
-  vec2 p = vec2((vCard.x-.5)*.32,vCard.y-.84);
-  float a = atan(p.y,p.x+.00001);
-  float count = vFamily<.5 ? 10. : vFamily<1.5 ? 12. : vFamily<2.5 ? 5. : vFamily<3.5 ? 8. : 4.;
-  float radius = vFamily<1.5 ? .113 : vFamily<2.5 ? .093 : .133;
-  float head = length(p*vec2(1.,1.13))-radius*(.86+.14*cos(count*a+vCard.z*4.));
-  if(vFamily>4.5){
-    float row = clamp(floor((p.y+.21)/.061),0.,4.);
-    head = length(vec2(abs(p.x)-.033+.005*row,p.y+.18-.061*row))-.05+.003*row;
-  }
-  float stem=max(abs(p.x)-.012,p.y);
-  float edge=min(head,stem);
-  if(edge>0.)discard;
-  if(head>0.) diffuseColor.rgb=vec3(.18,.42,.09);
-  else if(vFamily<4.5 && length(p)<.043) diffuseColor.rgb=(vFamily>3.5 || abs(vFamily-1.)<.1)?vec3(.16,.074,.06):vec3(1.,.51,.032);
-  if(edge>-.008 && head<0.) diffuseColor.rgb*=.63;
-`
-
 // Evaluate the grass shader's moving band at the mill. The sail speed peaks
 // as the visible crest reaches the mill, even after a pause or a slow frame.
 export function meadowGust(along, across, time) {

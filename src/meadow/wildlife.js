@@ -124,10 +124,10 @@ export function wildlife(v,review,models){
  function update(dt,hour,rain){
    if(!v.player)return
    t+=dt
-   const active=review||inField(v.player.n,.24)
+   const active=!rain && (review||inField(v.player.n,.24))
    group.visible=active
    cast.tick(dt,hour,rain||!active)
-   if(!active){if(event)end();if(api.lastActive)for(const a of animals)actors.remove(a);api.lastActive=false;return}
+   if(!active){api.gust=0;if(event)end();if(api.lastActive)for(const a of animals)actors.remove(a);api.lastActive=false;return}
    api.lastActive=true
    const night=hour<6||hour>=19
    if(!review&&!event&&!rain&&t>=next&&gap(v.player.n,night?WIND_COMPASS.n:animals[0].home)<4.5){

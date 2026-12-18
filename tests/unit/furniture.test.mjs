@@ -9,7 +9,7 @@ const make = (kind, opts) => furniturePose(kind, anchor, 0, opts)
 for (const kind of Object.keys(timing)) {
   test(kind + ' stays finite during long holds and fully releases the camera and body', () => {
     const p = make(kind)
-    assert.equal(sampleFurniture(p, 0).k, 0)
+    assert.equal(sampleFurniture(p, 0).k, kind === "bath" ? 1 : 0)
     assert.equal(sampleFurniture(p, 7200).k, 1)
     p.release = 7200
     for (let i = 0; i <= 90; i++) {
@@ -58,10 +58,12 @@ test('tea waits for the recipe and returns the cup after sipping', () => {
   assert.equal(sampleFurniture(p, 303.4).lift, 0)
 })
 
-test('bath clears the rim both ways and displaces water only inside', () => {
+test('bath starts seated and clears the rim on exit and displaces water only inside', () => {
   const p = make('bath')
   p.release = 7
-  for (const t of [.64, 7 + timing.bath.exit - .64]) {
+  assert.equal(sampleFurniture(p, 0).soak, 1)
+  assert.equal(p.step, 0)
+  for (const t of [7 + timing.bath.exit - .64]) {
     sampleFurniture(p, t)
     assert.ok(p.height > .21 && p.k > .3 && p.k < .8)
     assert.equal(p.soak, 0)
@@ -148,4 +150,27 @@ test('tidying closes the last step to the hem and releases the standing position
   assert.deepEqual([p.x, p.z, p.k], [-.307, .075, 1])
   sampleFurniture(p, p.release + timing.tidy.exit)
   assert.ok(p.k < 1e-8 && p.reach === 0 && p.rumple === 0)
+})
+
+test('a sip keeps her seated on either cushion and can be repeated without getting up', () => {
+  for (const sign of [-1, 1]) {
+    const seat = { x: sign * .34, z: .1, h: .103, yaw: Math.atan2(-sign * .34, -.04) }
+    const p = furniturePose('tableSit', seat, 0, { free: true })
+    sampleFurniture(p, 5)
+    assert.equal(p.drinking, false)
+    const contact = () => [p.x, p.y, p.z, p.yaw, p.seatTop, p.sit, p.k, p.book]
+    const seated = contact()
+    for (const start of [6, 55]) {
+      p.drinkAt = start
+      sampleFurniture(p, start + 1.8)
+      assert.deepEqual([p.drinking, p.lift, p.sip], [true, 1, 1])
+      assert.deepEqual(contact(), seated)
+      sampleFurniture(p, start + timing.tea.exit + .01)
+      assert.deepEqual([p.drinking, p.lift, p.sip, p.reach], [false, 0, 0, 0])
+      assert.deepEqual(contact(), seated)
+    }
+    p.release = 61
+    sampleFurniture(p, 62)
+    assert.equal(p.k, 0)
+  }
 })

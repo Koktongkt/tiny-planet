@@ -26,6 +26,7 @@ function Lick({st}) {
 }
 const mat = [-.26, 1.05]
 const places = { sleep: [.165, .70], read: [-.76,.565], tea: [-.45,-.23], log: [-.46,-.53] }
+const stops = [mat, places.read, places.tea, places.sleep, [.27,.32], [-.18,.12]]
 const companions = [HOME.hp, CAT]
 const clear = (x,z,a,b) => clearFloorLine(x,z,a,b,.085)
 const free = (x,z) => freeAt(x,z,.09)
@@ -46,7 +47,7 @@ export default function HousePip() {
       return
     }
     if (!dog.arrived) {
-      Object.assign(dog, { x: 0, z: doorstep[1], yaw: Math.PI, nav: newNav(), arrived: true, target: mat, linger: 0, rest: 0 })
+      Object.assign(dog, { x: 0, z: doorstep[1], yaw: Math.PI, nav: newNav(), arrived: true, follow: 0, decide: 3, target: mat, linger: 0, rest: 0 })
       Object.assign(st.p, POSE0)
     }
     // Walk across the threshold as the door opens, and back through it on departure.
@@ -64,7 +65,23 @@ export default function HousePip() {
     else if (spot) {
       dog.target = spot
       dog.linger = kind === 'log' ? 18 : 6
-    } else if ((dog.linger -= dt) <= 0) dog.target = mat
+    } else if ((dog.linger -= dt) <= 0) {
+      dog.decide -= dt
+      if (dog.decide <= 0) {
+        const roll = Math.random()
+        dog.follow = roll < .28 ? 3 + Math.random()*4 : 0
+        dog.decide = dog.follow || (roll < .57 ? 8 : 4) + Math.random()*4
+        if (!dog.follow) {
+          const choices = stops.filter(([x,z]) => free(x,z) && Math.hypot(x-dog.x,z-dog.z) > .24)
+          dog.target = choices[Math.floor(Math.random()*choices.length)] || mat
+        }
+      }
+      if (dog.follow > 0) {
+        dog.follow -= dt
+        const x = hp.x - .33*Math.sin(hp.yaw), z = hp.z - .33*Math.cos(hp.yaw)
+        if (free(x,z) && Math.hypot(x-dog.target[0],z-dog.target[1]) > .12) dog.target = [x,z]
+      }
+    }
     const [x,z] = dog.target
     const step = pair?.dogReady ? still : navStep(dog.nav,dog,x,z,{dt, free, clear, pace:.48, r:pair ? .018 : .045})
     if (visit.leaving && step.arrived) {
@@ -95,7 +112,7 @@ export default function HousePip() {
     } else {
       dog.rest += dt
       const calm = !kind || kind === 'sleep' || kind === 'read'
-      const down = calm && dog.rest > 1.2 && (!!kind || d >= .53)
+      const down = calm && dog.follow <= 0 && dog.rest > 1.2 && (!!kind || d >= .33)
       g.sit = down ? 0 : 1
       g.lie = down ? 1 : 0
       g.eyes = down && dog.rest > 2.2 ? .05 : 1

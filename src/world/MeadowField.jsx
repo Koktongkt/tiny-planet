@@ -1,5 +1,6 @@
 import { T } from "../common.jsx"
-import {meadowBloom,bloomColours,bloomShape,meadowGust,sailSpeed} from './meadowBloom.js'
+import {meadowBloom,bloomColours,meadowGust,sailSpeed} from './meadowBloom.js'
+import {meadowPlant} from './meadowPlants.js'
 import {SU} from '../art/season/hooks.js'
 import {fieldDistance} from './meadowRelief.js'
 import {buildHouse} from '../props/houses/buildHouse.js'
@@ -10,7 +11,7 @@ import {MillTable, buildYardEquipment} from '../art/chibi/MillProps.jsx'
 import {WellRig} from './WellRig.jsx'
 import {millBucket} from './wellBucket.js'
 // The meadow's sea of tall grass and its windmill (KT, Dec 2026; layout in world/meadowLayout.js). A lazy chunk.
-// The grass is cheap on purpose: about 17,700 upright cards (two triangles each, one draw call) that turn about their own
+// Folded blades and flower heads grow above low cover. The underlayer uses cards that turn about their own
 // up to face the camera. The fragment shader draws each card's grass: a soft mass and tapered round-tipped blades,
 // sage at the root to gold at the tips, toon-lit, with the warm ink edge (fading out with distance). The shared wind
 // clock bends every card the same way (the sea breeze, uphill), a brighter band rolls across the field on each gust,
@@ -54,33 +55,35 @@ function field(open = []) {
     ...MILL_WALK.map(n=>({n,r:.055,mown:.18})),
     {n:MILL_TABLE.n,r:.31,mown:.22},{n:MILL_WELL.n,r:.365,mown:.2},
     {n:MILL_HOME.n.clone().addScaledVector(MILL_HOME.fwd,.93/R).normalize(),r:.39,mown:.34},
-    { n: MILL_BENCH.n, r: 0.21, mown: 0.22 }, ...HOLLOWS.map(n => ({ n, r: HOLLOW_R - 0.1, mown: 0.22 })), { n: KITE_STAKE, r: 0.015, mown: 0.19 }]
+    { n: MILL_BENCH.n, r: 0.21, mown: 0.22 }, ...HOLLOWS.map(n => ({ n, r: HOLLOW_R - 0.1, mown: 0.22, low:true })), { n: KITE_STAKE, r: 0.015, mown: 0.19 }]
   const rng = mulberry32(20261211), items = []
-  for (let i = 0, N = Math.round(7000 * (FIELD_R / 0.45) ** 2); i < N; i++) { // same density at any radius
+  for (let i = 0, N = Math.round(8200 * (FIELD_R / 0.45) ** 2); i < N; i++) { // same density at any radius
     const d = Math.sqrt(rng()) * FIELD_R, b = rng() * Math.PI * 2, n = meadowAt(d, b)
     const boundary=fieldDistance(n,d)
     const edge = THREE.MathUtils.smoothstep(boundary, FIELD_R * 0.84, FIELD_R) // thins and shortens toward the rim
     const s = (0.8 + rng() * 0.35) * (1 - 0.45 * edge), keep = rng(), shade = 0.9 + rng() * 0.12
-    if (boundary>=FIELD_R || keep < edge * 0.85) continue
+    if (boundary>=FIELD_R || keep < edge * 0.6) continue
     if (distToCurve(n, pathDir, 400) < ROAD_VERGE / R) continue // the road keeps short verges
     if (MILL.angleTo(n) < 0.7 / R) continue
     let cut = Math.min(cottageGrass(n),pathGrass(n))
-    for (const o of open) { const e = n.angleTo(o.n) * R - o.r; if (e > o.mown + 0.1) continue; if (e < 0.1) { cut = 0; break } cut = Math.min(cut, 0.28 + 0.72 * THREE.MathUtils.smoothstep(e, 0.1, o.mown + 0.1)) }
+    for (const o of open) { const e = n.angleTo(o.n) * R - o.r; if (e > o.mown + 0.1) continue; if (e < .035) { if(o.low){cut=Math.min(cut,.27);continue} cut = 0; break } cut = Math.min(cut, 0.28 + 0.72 * THREE.MathUtils.smoothstep(e, 0.1, o.mown + 0.1)) }
     if (!cut) continue
     const x=R*d*Math.sin(b), y=R*d*Math.cos(b)
     const patch=Math.sin(x*1.36+y*.52)*Math.cos(y*1.9-x*.44)
     const family=cut===1 && edge<.4 ? meadowBloom(x,y,(shade-.9)/.12) : -1
     const gold=Math.max(0,1-((x-5.79)**2+(y-1.28)**2)/2,1-((x+5.23)**2+(y-4.06)**2)/3)
-    items.push({ family,flowerScale:y< -2.45 && Math.abs(x)<2.8 ? 1.09+.12*Math.sin(23*x+18*y):1, ...place(n, -0.01, 0), s: s * cut * lookoutGrassScale(n) * GRASS_H * (.91+.18*patch), c: new THREE.Color(.91+.16*patch+.39*gold,1,.96-.06*patch-.21*gold).multiplyScalar(shade) })
+    items.push({ family,flowerScale:y< -2.45 && Math.abs(x)<2.8 ? 1.09+.12*Math.sin(23*x+18*y):1, ...place(n, -0.01, 0), s: Math.max(.02,s * cut * lookoutGrassScale(n) * GRASS_H * (.91+.18*patch)), c: new THREE.Color(.91+.16*patch+.39*gold,1,.96-.06*patch-.21*gold).multiplyScalar(shade) })
   }
   return items
 }
 
 const TRAIL_N = 8 // her trail points (see U below)
-const VERT = `
+const ROOT = `
   vec4 mg_wp = instanceMatrix * vec4(0., 0., 0., 1.);
   mat3 mg_im = mat3(instanceMatrix);
   float mg_s2 = dot(mg_im[0], mg_im[0]);
+`
+const CARD = `
   vec3 mg_lc = transpose(mg_im) * (uCam - mg_wp.xyz) / mg_s2;
   vec2 mg_tc = normalize(mg_lc.xz + vec2(1e-5));
   // At steep camera angles, upright cards project to hairlines. Lean
@@ -91,7 +94,9 @@ const VERT = `
   mg_tc=mat2(mg_c,mg_s,-mg_s,mg_c)*mg_tc;
   vec3 mg_right = vec3(mg_tc.y, 0., -mg_tc.x);
   float mg_h = position.y, mg_bend = mg_h * mg_h;
-  transformed = mg_right * position.x * ${ASPECT.toFixed(2)} + vec3(-mg_tc.x*.61*mg_top, 1.-.18*mg_top, -mg_tc.y*.61*mg_top) * mg_h;
+  transformed = mg_right * max(1.,.12/sqrt(mg_s2)) * position.x * ${ASPECT.toFixed(2)} + vec3(-mg_tc.x*.61*mg_top, .77-.16*mg_top, -mg_tc.y*.61*mg_top) * mg_h;
+`
+const BEND = `
   vec3 mg_n = normalize(mg_wp.xyz);
   float mg_along = dot(mg_wp.xyz, uWind), mg_across = dot(mg_wp.xyz, uSide);
   float mg_ph = mg_along * .94 - uTime * 1.18 + sin(mg_across * 0.55 + uTime * 0.13) * 1.1;
@@ -129,6 +134,7 @@ const VERT = `
   }
   transformed.y*=mix(.06,1.,room);
         vGust = mg_band * mg_h;`
+const VERT=ROOT+CARD+BEND
 // Fragment: the card's grass as a little signed-distance drawing in card units (height 1, width ASPECT): a low soft mass
 // and thirteen tapered blades with round tips (no spiky blades), each a slightly different shade.
 const FRAG = `
@@ -193,27 +199,39 @@ function grassMaterial() {
 
 /** the tall grass. P: the player (P.n her unit normal, P.h her height off the ground), for the grass to part round her. */
 const _p = new THREE.Vector3(), _last = new THREE.Vector3(), _prev = new THREE.Vector3(), _v = new THREE.Vector3()
+// Share wind, flock and player response with the undergrowth. These vertices
+// stay in the plant's local frame when the camera rotates.
+const plantBend = ROOT +
+  '  float mg_h=position.y, mg_bend=mg_h*mg_h; transformed=position; transformed.xz *= max(1.,.125/sqrt(mg_s2));\n' +
+  BEND
 function wildflowers(items) {
-  const flowers=items.filter(it=>it.family>=0)
-  // Restrict the transparent margin to the widest petals. Reuse the grass bend and trail.
-  const geo=new THREE.PlaneGeometry(.32/ASPECT,1).translate(0,.5,0)
-  geo.setAttribute('family',new THREE.InstancedBufferAttribute(Float32Array.from(flowers,it=>it.family),1))
-  const mat=new THREE.MeshToonMaterial({gradientMap:RAMP,side:THREE.DoubleSide})
+  const group=new THREE.Group(), o=new THREE.Object3D()
+  const mat=new THREE.MeshToonMaterial({gradientMap:RAMP,side:THREE.DoubleSide,vertexColors:true})
   mat.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,U,{uSeason:SU.uSeason})
-    sh.vertexShader=HEAD+'attribute float family; varying float vFamily; uniform vec4 uSeason;\n'+sh.vertexShader
-      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);')
-      .replace('#include <begin_vertex>', 'vec3 transformed; vFamily=family;\n'+VERT+'\ntransformed*=clamp(uSeason.x+uSeason.y+uSeason.z,0.,1.);')
-    sh.fragmentShader=HEAD+'varying float vFamily;\n'+sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n'+bloomShape)
+    sh.vertexShader=HEAD+'uniform vec4 uSeason;\n'+sh.vertexShader
+      .replace('#include <begin_vertex>', 'vec3 transformed;\n'+plantBend+'\ntransformed *= 1.-.19*uSeason.w;')
+    sh.fragmentShader=HEAD+sh.fragmentShader.replace('#include <color_fragment>',
+      '#include <color_fragment>\n diffuseColor.rgb *= .94+.13*vGust;')
   }
-  mat.customProgramCacheKey=()=>'meadowBlossoms'
-  const mesh=new THREE.InstancedMesh(geo,mat,flowers.length), o=new THREE.Object3D()
-  const colours=bloomColours.map(c=>new THREE.Color(c))
-  flowers.forEach((it,i)=>{
-    o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.setScalar((.19+it.s*.55)*it.flowerScale)
-    o.updateMatrix(); mesh.setMatrixAt(i,o.matrix); mesh.setColorAt(i,colours[it.family])
-  })
-  return mesh
+  mat.customProgramCacheKey=()=>'meadowFoldedPlants'
+  for(let family=-1;family<bloomColours.length;family++){
+    const plants=family<0?items.filter((it,i)=>i%3===0 || it.s<.09):items.filter(it=>it.family===family)
+    if(!plants.length)continue
+    const mesh=new THREE.InstancedMesh(meadowPlant(family),mat,plants.length)
+    plants.forEach((it,i)=>{
+      o.position.copy(it.pos)
+      o.quaternion.copy(it.q)
+      o.rotateY(i*2.39996)
+      o.scale.setScalar(family<0?it.s*1.12:(.19+it.s*.55)*it.flowerScale)
+      o.updateMatrix()
+      mesh.setMatrixAt(i,o.matrix)
+    })
+    mesh.computeBoundingSphere()
+    mesh.boundingSphere.radius+=.45
+    group.add(mesh)
+  }
+  return group
 }
 
 export default function MeadowGrass({ P, open, home }) {

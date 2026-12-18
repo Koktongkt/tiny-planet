@@ -1,3 +1,4 @@
+import {shelter} from '../world/wildlifeWeather.js'
 import {wildlife} from './wildlife.js'
 import {actors,bodyRadius,insideBlocker} from '../world/blockers.js'
 import {meadowVisits} from './meadowVisits.js'
@@ -55,7 +56,7 @@ export default function CloudFlock({sheep,game}){
     const dt=Math.min(.05,delta)
     sim.clock+=dt
     const weather=WEATHER.kind
-    const hour=(12+rot.a*12/Math.PI+24)%24,rain=T.rain>.08||/rain|storm|drizzle/.test(weather)
+    const hour=(12+rot.a*12/Math.PI+24)%24,rain=shelter(T)
     visits.update(dt,hour,rain)
     sim.tick(dt,hour,rain,/cloud/.test(weather),game.P?.n)
     for(let i=0;i<sheep.length;i++){

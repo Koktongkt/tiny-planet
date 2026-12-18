@@ -8,8 +8,9 @@ const blend = (a, b, k) => a + (b - a) * k
 export const timing = {
   tidy: { enter: 1.95, exit: .6 },
   sleep: { enter: 3, exit: 2.4 },
+  tableSit: { enter: 1, exit: 1 },
   read: { enter: 1, exit: 1 },
-  bath: { enter: 1.65, exit: 1.65 },
+  bath: { enter: 0, exit: 1.65 },
   tea: { enter: 1.8, exit: 3.4 },
 }
 
@@ -73,27 +74,39 @@ export function sampleFurniture(p, now) {
     p.z = p.edgeZ ?? a.z
     p.y = -.021 * p.reach
     p.camera = .68 * ease(t, 0, .85) * ease(left, 0, .6)
-  } else if (p.kind === 'read') {
+  } else if (p.kind === 'read' || p.kind === 'tableSit') {
     p.sit = ease(t, .06, .78) * ease(left, 0, .75)
     p.y = a.h - .085 + .012 * Math.sin(p.sit * Math.PI)
     p.seatTop = a.h
     p.book = p.free ? 0 : ease(t, .65, 1.15) * ease(left, .6, 1)
     p.page = ease(t, 2.25, 2.95) + ease(t, 4.55, 5.25)
-    p.cross = ease(t, 1, 1.65) * ease(left, .7, 1)
+    p.cross = 0
+    if (p.kind === 'tableSit') {
+      const elapsed = now - (p.drinkAt ?? Infinity)
+      const remaining = timing.tea.exit - elapsed
+      p.drinking = elapsed >= 0 && remaining > 0
+      p.reach = ease(elapsed, 0, .32) * ease(remaining, 0, .36)
+      sampleCup(p, elapsed, remaining)
+    }
   } else if (p.kind === 'bath') {
-    const u = Math.min(t, left)
-    // Lift at the rim, cross only while clear, then settle into the water.
+    // Start already settled. Retain the rim clearance on the way out.
+    const u = left
     p.k = ease(u, .16, 1.04)
     p.height = .224 * ease(u, 0, .55) - .194 * ease(u, .94, 1.65)
     p.sit = ease(u, .78, 1.52)
-    p.step = Math.sin(Math.PI * ease(u, .05, 1.12))
+    p.step = back ? Math.sin(Math.PI * ease(u, .05, 1.12)) : 0
     p.soak = ease(u, .98, 1.6)
-    p.ripple = back ? ease(out, .05, .65) : ease(t, 1, 1.65)
+    p.ripple = back ? ease(out, .05, .65) : 1
   } else {
-    p.lift = ease(out, 0, .68) * ease(left, .1, .74)
-    p.sip = ease(out, 1.18, 1.67) * ease(left, .85, 1.35)
-    p.blow = Math.sin(Math.PI * ease(out, .68, 1.2))
+    sampleCup(p, out, left)
     p.pour = ease(t, .15, .65) * (1 - ease(t, 1.18, 1.75))
   }
   return p
+}
+
+// Both tea actions share the same lift, cool, sip and return.
+function sampleCup(p, out, left) {
+  p.lift = ease(out, 0, .68) * ease(left, .1, .74)
+  p.sip = ease(out, 1.18, 1.67) * ease(left, .85, 1.35)
+  p.blow = Math.sin(Math.PI * ease(out, .68, 1.2))
 }

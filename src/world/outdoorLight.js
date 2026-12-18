@@ -58,7 +58,7 @@ export function pinnedSun(out, normal) {
 }
 // The same three tones as the world's toon ramp, with each band edge eased over ~3 degrees of sun so the slow
 // time-of-day sweep fades a facet across rather than popping it.
-const softRamp = (() => {
+export const softRamp = (() => {
   const n = 256, data = new Uint8Array(n * 4), ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
   for (let i = 0; i < n; i++) {
     const c = (i + .5) / n, v = 90 + 85 * ss(1 / 3 - .012, 1 / 3 + .012, c) + 80 * ss(2 / 3 - .012, 2 / 3 + .012, c)

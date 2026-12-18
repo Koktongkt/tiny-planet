@@ -19,11 +19,14 @@ KT approved Phase 8 for merge with the three wardrobe palettes, bedside storage,
 | Desk | Toggle lamp | Write | |
 | Nightstand | Toggle lamp | Drawer | |
 | Table | Make tea | | |
+| Either round-table cushion | Sit at the table | | |
+| Seated at the table | Get up | Drink tea | |
 | Bath | Take a bath | | |
 
 From the foot of the bed she walks around to the nearer reachable side. She sits facing out, swings her legs onto the bed and returns to the same side when she gets up. A new movement input cancels the approach.
 
 Rest and Sit hold until Get up. Normal time continues. Only Sleep and Nap skip time.
+At either cushion she faces the table and returns to her approach point. Drink tea is a repeatable barley tea sip. It leaves inventory untouched and returns to the seated controls after the cup is down. Make tea remains the separate recipe action.
 
 ## Quilt
 
@@ -49,13 +52,13 @@ The [household timings](../src/home/household.js) link the gesture and prop. Kee
 | Water | [Watering](../src/art/chibi/watering.js) uses the indoor soil target to set the droplet trajectory. The can and droplets share camera layers. Separate foliage pivots at soil level. The day stamp is written once the stream reaches the pot. |
 | Curtains | The pair of pleated panels shares one opening fraction with the window sunlight. Closed panels stay still. |
 | Lamp | The brass button depresses at the switch event and the light fades to the saved setting. Check both the desk and the nightstand. |
-| Firewood | The wood stove starts cold. Add a log is available all day. F tidies the pile without lighting it. The fuel timer begins when the log clears the opening and lasts three minutes of play. Sleep and Nap clear it, Rest does not. |
+| Firewood | Walk to the shared reach point beside the pile and turn in place. Cancel an interrupted route. The solid flame layers start cold. Add a log is available all day. F tidies the pile without lighting it. The fuel timer begins when the log clears the opening and lasts three minutes of play. Sleep and Nap clear it, Rest does not. |
 
 ## Phase 6 companionship
 
-[Mochi](../src/pets/Cat.jsx) uses the existing join state to approach the bed. She waits for leg clearance, jumps up, curls against the quilt and can remain asleep afterwards. A meal, petting or a held ball takes priority. During reading she uses the armrest and jumps down when the player gets up. The bowl, ankle rub and kitchen behaviours remain available.
+[Mochi](../src/pets/Cat.jsx) uses the existing join state to approach the bed. She waits for leg clearance, jumps up, curls against the quilt and can remain asleep afterwards. A meal, petting or a held ball takes priority. Once per eligible Sit or Read action she has a 25% chance to join on the armrest and jumps down when the player gets up. The bowl, ankle rub and kitchen behaviours remain available.
 
-[Pip’s yard controller](../src/pets/Dog.jsx) owns the decision to enter. [Visit timing](../src/pets/houseVisit.js) gives him a 35% chance once per eligible porch stop after three seconds. Play in the garden, feeding, fetch, gate waiting and sleep in his kennel stay outside. During a visit the yard controller pauses at the porch. [Indoor navigation](../src/pets/HousePip.jsx) uses [the same rig settings](../src/pets/dogConfig.js) and floor navigation as Mochi. Pip can settle by the bed, armchair, table or stove. After 35–50 seconds he heads back to the door. There is a ten-second fallback for a blocked route. Leaving the room ends the visit. The next visit requires a new porch stop and 150 seconds outside.
+[Pip’s yard controller](../src/pets/Dog.jsx) owns the decision to enter. [Visit timing](../src/pets/houseVisit.js) gives him a 35% chance once per eligible porch stop after three seconds. Play in the garden, feeding, fetch, gate waiting and sleep in his kennel stay outside. During a visit the yard controller pauses at the porch. [Indoor navigation](../src/pets/HousePip.jsx) uses [the same rig settings](../src/pets/dogConfig.js) and floor navigation as Mochi. Pip can settle by the bed, armchair, table or stove. After 35–50 seconds he heads back to the door. There is a ten-second fallback for a blocked route. Between activities Pip chooses a floor spot, naps or follows briefly. If the player leaves during the visit he rejoins her outside before the iris opens. The next visit requires a new porch stop and 150 seconds outside.
 
 On 45% of visits, the pets can meet once near the rug. They both have to reach their marks before Pip gives two licks. Mochi taps his nose and Pip hops into a play bow. Meals, a held toy, a player action or walking between them ends the exchange. Sleeping and busy pets keep their routines. Use `?enter&fastboot&nosave&dogyard=visit` to select a visit and a playful mood for review. Availability and path checks still apply. Keep the player clear of the rug.
 
@@ -81,7 +84,7 @@ Run `node --test tests/unit/furniture.test.mjs tests/unit/household.test.mjs tes
 - Check the bed entry, legs, head contact, quilt clearance and wake sequence from both camera orientations. Repeat Get up after resting. Check the day stays unchanged during a short Rest.
 - Sit and get up, then read through both page turns. Check movement returns after each action.
 - Try barley tea with no ingredients and herbal tea through the recipe panel. Only a completed recipe should consume ingredients.
-- Check bath entry, water level, partition visibility and exit. Walk outside and return to check lights and room effects.
+- Check the bath starts directly in the seated soak, then check water level, partition visibility and exit. Walk outside and return to check lights and room effects.
 
 - Check manual and auto-cook with enough ingredients for two servings. Verify exactly two deductions and two rewards. Water all three pots, reverse both lamp switches and the curtains, then test the stove by day and at dusk.
 - Try Tidy at a cold stove, then Add a log. Check that light appears only on insertion, stays inside the arch apart from the floor light, and fades to zero. Nap and check that no flame, floor glow or chimney smoke remains.

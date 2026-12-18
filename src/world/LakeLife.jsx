@@ -1,3 +1,4 @@
+import {shelter} from '../world/wildlifeWeather.js'
 import {useGroundBody} from './useGroundBody.js'
 import {bodyRadius} from './blockers.js'
 import BankLife from './BankLife.jsx'
@@ -27,7 +28,7 @@ function BankBird(){
   useFrame(()=>{
     const t=wind.time.value,k=birdTime(t,G.s.day)
     const air=Math.max(0,(2-k)/2,(k-17)/2)
-    bird.root.visible=k<19 && birdMorning(G.s.day,periodAt(rot.a),T.rain||0)
+    bird.root.visible=k<19 && !shelter(T) && birdMorning(G.s.day,periodAt(rot.a),T.rain||0)
     if(!bird.root.visible){ground(bird.root,false);return}
     const drink=k>2 && k<17 ? Math.max(0,Math.sin((k-2)*Math.PI*.4))**4 : 0
     bird.root.position.set((k<2?-.5:.5)*air,.007+air*air*.97-.015*drink,air*.9)
