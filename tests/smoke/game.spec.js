@@ -49,17 +49,21 @@ test('gathers an item into the bag', { tag: '@quick' }, async ({ page }) => {
 
 test('crafts at the bench', async ({ page }) => {
   test.setTimeout(480_000) // the 240 s default died at 4.1 min; boot alone is about 3 min
-  const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=home&give=all')
+  const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=home&give=flower:5,reed:1')
   await page.evaluate(() => { const P = window.__player; P.n.copy(window.__game.L.bench.n); P.target = null; window.__snap = 1 })
   await page.waitForFunction(() => window.__game.G.near?.kind === 'bench', null, { timeout: 30_000 })
   await page.waitForFunction(() => window.__scReady, null, { timeout: 60_000 }) // the journal book (Stage C chunk) draws Recipes
   await page.keyboard.press('e'); await expect(page.locator('.jb-veil')).toBeVisible()
   await expect(page.locator('.jb-bk.on[data-id="recipes"]')).toBeVisible()
-  await page.locator('.jb-st[data-sub="decor"]').click() // give=all: tools are owned already, decor is craftable
-  await page.locator('.jb-rc:has(.jb-rdy)').first().click() // a recipe she has everything for
+  await page.locator('.jb-st[data-sub="decor"]').click()
+  await page.locator('.jb-rc[data-pick="wreath"]:has(.jb-rdy)').click()
   const btn = page.locator('[data-act="craft"]:not([disabled])'); await expect(btn).toBeVisible()
   await btn.click()
-  await page.waitForFunction(() => window.__game.G.s.crafted === 1 && !window.__game.G.ui.crafting, null, { timeout: 20_000 })
+  // Crafting completes on a timer even when software GL delays the next frame.
+  await page.waitForFunction(() => {
+    const { s, ui } = window.__game.G
+    return s.crafted === 1 && s.inv.wreath === 1 && !ui.crafting
+  }, null, { timeout: 90_000, polling: 250 })
   w.check()
 })
 
