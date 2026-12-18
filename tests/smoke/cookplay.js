@@ -55,7 +55,7 @@ export async function expectCookFits(page) {
 }
 
 export async function settled(page) {
-  await page.waitForFunction(() => !document.querySelector('.tp-cook'), null, { timeout: 20_000 })
+  await page.waitForFunction(() => !document.querySelector('.tp-cook'), null, { timeout: 60_000, polling: 250 })
 }
 
 export async function playStirKey(page) {

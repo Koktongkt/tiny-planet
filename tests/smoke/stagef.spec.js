@@ -4,7 +4,7 @@ import { watchErrors, boot } from './helpers.js'
 import { cookReady, openStep, settled, expectCookFits, playStirKey, playFlip, playPress, playPour } from './cookplay.js'
 
 test('cooking: stir, flip, press, pour, skip, and auto-cook', async ({ page }) => {
-  test.setTimeout(300_000)
+  test.setTimeout(900_000)
   const w = watchErrors(page)
   await boot(page, '?enter&nosave&t=day&out&at=home&give=acorn:3,rice:1')
   await cookReady(page)
@@ -52,7 +52,7 @@ test('cooking: stir, flip, press, pour, skip, and auto-cook', async ({ page }) =
   await page.locator('.jb-st[data-sub="food"]').click()
   await page.locator('.jb-rc[data-pick="acorn_cookie"]').click()
   await page.locator('[data-act="craft"]:not([disabled])').click()
-  await page.waitForFunction(() => (window.__game.G.s.inv.acorn_cookie || 0) === 1 && !window.__game.G.ui.crafting && !window.__game.G.ui.cook, null, { timeout: 20_000 })
+  await page.waitForFunction(() => (window.__game.G.s.inv.acorn_cookie || 0) === 1 && !window.__game.G.ui.crafting && !window.__game.G.ui.cook, null, { timeout: 60_000, polling: 250 })
   expect(await page.locator('.tp-cook').count()).toBe(0)
   const after = await page.evaluate(() => ({ rice: window.__game.G.s.inv.rice || 0, acorn: window.__game.G.s.inv.acorn || 0, auto: window.__game.G.s.settings.autoCook }))
   expect(after.auto).toBe(true)

@@ -127,6 +127,7 @@ const GM = { W: null, U: null }
 import { newDay, G } from './game/store.js'
 import { railDir, TRESTLE } from './world/railway.js'
 import { Zones, zoneBusy, zoneWet, ZONE_COLLIDERS, CAMPHORS, zoneColour, rockify, rockAt, HARBOUR_HOUSES, HARBOUR_SPINS, MILL_FIELD, Zc, LAKE_DOCK_B, Cull } from './zones.jsx'
+import { orbitDetail } from './world/orbitDetail.js'
 import { hullMirror, inkFadeEntry, cullCharacterInk } from './hull.js'
 import { VEG_OLD } from './world/vegFlag.js'
 import { inkRim, INK_K, INK, T, ss, C, CC, toon, glowMats, glow, MAT, VIEW, setViewMode, subscribeView, OCC, occ, RC, planetRef, Instanced, HCL, PU, NOISE_GLSL, paint, Basis, Surface, q } from './common.jsx'
@@ -1921,19 +1922,31 @@ function ForestVisibility(){
   return null
 }
 function HorizonCull() {
+  const inkEntries = useMemo(() => new WeakMap(), [])
+  const detail = useMemo(orbitDetail, [])
+  const last = useRef({})
+  useEffect(() => detail.restore, [detail])
   const occluded = useMemo(() => new WeakSet(), [])
   const camera = useThree(s => s.camera), gl = useThree(s => s.gl), n = useRef(0), list = useRef(null), hulls = useRef(null), _w = useMemo(() => new THREE.Vector3(), []), _p = useMemo(() => new THREE.Vector3(), []), _o = useMemo(() => new THREE.Vector3(), []), _tc = useMemo(() => new THREE.Vector3(), []), _m = useMemo(() => new THREE.Matrix3(), [])
   useFrame(() => {
     // Rig runs after this pass. Refresh once its outdoor snap has landed.
     const exit = HOME.exitFrame
     const refresh = exit && !exit.culled && camera.layers.mask === 1
-    const pl = planetRef.current; if (!pl || (n.current++ % 4 && !refresh)) return
-    if (!list.current || n.current % 240 === 1) { list.current = []; pl.traverse(o => { if ((o.isMesh || o.isPoints) && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry && o !== pl) list.current.push(o) }) }
+    const orbit = VIEW.mode === 'orbit'
+    const switched = last.current.orbit !== orbit
+    if (switched && !orbit) detail.restore()
+    const pl = planetRef.current; if (!pl || (n.current++ % 4 && !refresh && !switched)) return
+    // Revisit lazy scenery and new villagers promptly even on slow renderers.
+    const stages = Object.keys(BOOT.done).length
+    const rebuild = switched || last.current.stages !== stages || n.current % 240 === 1
+    last.current.orbit = orbit
+    last.current.stages = stages
+    if (!list.current || rebuild) { list.current = []; pl.traverse(o => { if ((o.isMesh || o.isPoints) && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry && o !== pl) list.current.push(o) }) }
     _o.setFromMatrixPosition(pl.matrixWorld); const camD = camera.position.distanceTo(_o)
     const lim = -Math.min(0.42, 4.5 / camD) // looser when close
     _tc.copy(camera.position).sub(_o).normalize()
     const inGrove = woodland && VIEW.mode === 'follow' && P.n.distanceToSquared(Zc.forest) < .33
-    const tight = !!roster && (!TOUCH || inGrove) && !OLD_WORLD && VIEW.mode === 'follow'
+    const tight = !OLD_WORLD && (orbit || (!!roster && (!TOUCH || inGrove) && VIEW.mode === 'follow'))
     const core = R - 1 // below the sea bed, with slack for the four-frame culling interval
     const orbitPropRadiusPx = TOUCH ? 1 : 2
     const subK = VIEW.mode === 'orbit' ? gl.domElement.clientHeight / (2 * orbitPropRadiusPx * Math.tan(camera.fov * Math.PI / 360)) : 0
@@ -1951,6 +1964,7 @@ function HorizonCull() {
           continue
         }
       }
+      if (orbit) detail.reduce(o)
       if (r < R * 0.6) continue // skip big/central stuff (planet, sky)
       let sub = false
       if (subK) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); sub = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() * subK < camera.position.distanceTo(_p) } // skip tiny details in the orbit view
@@ -1970,16 +1984,30 @@ function HorizonCull() {
       // The horizon allowance includes canopy height above the globe. It is not
       // the physical extent of the batch. Use its measured sphere for forest LOD.
       const sphere = inGrove && h.mesh.boundingSphere
-      const dd = sphere ? _w.copy(sphere.center).applyMatrix4(h.mesh.matrixWorld).distanceTo(camera.position)
+      const dd = inGrove && h.nearest != null ? h.nearest : sphere ? _w.copy(sphere.center).applyMatrix4(h.mesh.matrixWorld).distanceTo(camera.position)
         - sphere.radius * h.mesh.matrixWorld.getMaxScaleOnAxis() : h.lo ? _w.copy(_p).multiplyScalar(R).add(_o).distanceTo(camera.position) - h.rad * R : 0
-      const far = !!h.lo && (VIEW.mode === 'orbit' || dd > LOD_D), far2 = far && !!h.lo2 && (VIEW.mode === 'orbit' || dd > LOD_D2)
+      // Small ground plants share a broad cluster. Pick its tier by the closest
+      // visible plant, rather than a sphere that also encloses the opposite slope.
+      const nearLimit = inGrove && h.foliage && !h.mesh.castShadow ? LOD_D * .78 : LOD_D
+      const far = !!h.lo && (VIEW.mode === 'orbit' || dd > nearLimit), far2 = far && !!h.lo2 && (VIEW.mode === 'orbit' || dd > LOD_D2)
       if (hide || far) h.mesh.layers.disable(0); else h.mesh.layers.enable(0)
       if (h.lo) { if (hide || !far || far2) h.lo.layers.disable(0); else h.lo.layers.enable(0) }
       if (h.lo2) { if (hide || !far2) h.lo2.layers.disable(0); else h.lo2.layers.enable(0) }
       hullMirror(h)
     }
     // ink hulls: thin out by projected line width (material.visible, so object.visible/layers owned by other code are untouched) and drop once under ~0.5px (fade, not pop)
-    if (!hulls.current || n.current % 240 === 1) { hulls.current = []; pl.parent.parent.traverse(o => { const e = inkFadeEntry(o); if (e) hulls.current.push(e) }) }
+    if (!hulls.current || rebuild) {
+      hulls.current = []
+      pl.parent.parent.traverse(o => {
+        const entry = inkFadeEntry(o)
+        if (!entry) return
+        // Rebuilding while faded must not become the new full line weight.
+        const prior = inkEntries.get(o)
+        if (!entry.shared && prior?.cur === entry.base) entry.base = prior.base
+        inkEntries.set(o, entry)
+        hulls.current.push(entry)
+      })
+    }
     const pxK = gl.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)); INK_K.value = pxK
     for (const h of hulls.current) { if (h.shared) { cullCharacterInk(h, h.base * pxK / Math.max(0.01, _w.setFromMatrixPosition(h.p.matrixWorld).distanceTo(camera.position))); continue }
       const u = h.o.material.uniforms.thickness

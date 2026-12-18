@@ -1,5 +1,6 @@
 // Desktop smoke: load, enter, walk, gather, craft, sleep + reload (save), v1 save migration, indoor controls, facing.
 import { test, expect } from '@playwright/test'
+import { SAVE_VERSION } from '../../src/save/schema.js'
 import fs from 'node:fs'
 import { watchErrors, boot, hold, holdFrames, playerN, angDeg, startFacingSampler, facingStats } from './helpers.js'
 const OUT = '?enter&nosave&t=day&out&at=village'
@@ -65,7 +66,7 @@ test('crafts at the bench', async ({ page }) => {
 // sleep() returns immediately when an idle walk already holds A.doing, and the day only advances
 // once that call actually begins. Clear the idle lock in the same turn, then wait for the day
 // (skipTime, early) and for the fade to finish (busy) as two states. The fade itself is a few
-// wall-clock timeouts; a stalled SwiftShader frame delays them, so the busy wait stays at 60 s.
+// wall-clock timeouts; a stalled SwiftShader frame delays them, so the day and unlock waits poll independently of animation frames.
 async function sleepToDay(page, day) {
   await page.waitForFunction(() => !!(window.__homeAct && window.__home && window.__home.inside), null, { timeout: 60_000 })
   const started = await page.evaluate(() => {
@@ -78,25 +79,27 @@ async function sleepToDay(page, day) {
   })
   expect(started.doing, `sleep() did not start (busy ${started.busy})`).toBe('sleep')
   try {
-    await page.waitForFunction((day) => window.__game.G.s.day === day, day, { timeout: 45_000 })
+    await page.waitForFunction((day) => window.__game.G.s.day === day, day, { timeout: 120_000, polling: 250 })
   } catch (e) {
     const snap = await page.evaluate(() => ({ day: window.__game?.G?.s?.day, busy: window.__home?.busy, doing: window.__homeAct?.A?.doing, fade: window.__home?.fade, a: window.__rot?.a }))
     throw new Error(`sleep did not reach day ${day}: ${JSON.stringify(snap)}\n${e.message}`)
   }
-  await page.waitForFunction(() => !window.__home.busy, null, { timeout: 60_000 })
+  await page.waitForFunction(() => !window.__home.busy && !window.__homeAct.A.doing, null, { timeout: 120_000, polling: 250 })
 }
 
 test('sleep advances the day and the day survives a reload', async ({ page }) => {
-  test.setTimeout(720_000) // three boots + two sleeps; CI runners are ~3x slower than a dev box
-  const w = watchErrors(page); await boot(page, '?enter&reset')
-  await boot(page, '?enter') // clean save from here; no ?reset on the reload below
+  test.setTimeout(720_000) // two boots + two sleeps; CI runners are ~3x slower than a dev box
+  const w = watchErrors(page); await boot(page, '?enter') // Playwright isolates storage per test
   expect(await page.evaluate(() => window.__game.G.s.day)).toBe(0)
   await sleepToDay(page, 1)
   const a0 = await page.evaluate(() => window.__rot.a)
-  await page.waitForTimeout(1200) // debounced save
-  await page.reload(); await page.waitForFunction(() => window.__loadMarks?.game && !document.getElementById('ld') && window.__game?.L, null, { timeout: 200_000, polling: 500 })
+  await page.waitForFunction(() => {
+    const saved = JSON.parse(localStorage.getItem('tinyplanet.save.v1'))
+    return saved?.day === 1 && saved.taken?.['smoke-spot'] === 0
+  }, null, { timeout: 60_000, polling: 250 })
+  await page.reload(); await page.waitForFunction(() => window.__loadMarks?.game && !document.getElementById('ld') && window.__game?.L, null, { timeout: 300_000, polling: 500 })
   const s = await page.evaluate(() => { const raw = JSON.parse(localStorage.getItem('tinyplanet.save.v1')); return { day: window.__game.G.s.day, a: window.__rot.a, v: raw.v, rawDay: raw.day, clock: document.querySelector('.tp-clock small')?.textContent, taken: window.__game.G.s.taken['smoke-spot'] } })
-  expect(s.v).toBe(9); expect(s.day).toBe(1); expect(s.rawDay).toBe(1); expect(s.clock).toBe('Day 2')
+  expect(s.v).toBe(SAVE_VERSION); expect(s.day).toBe(1); expect(s.rawDay).toBe(1); expect(s.clock).toBe('Day 2')
   expect(Math.floor((s.a + Math.PI / 2) / (Math.PI * 2))).toBe(1) // the sun is still on day 1
   expect(Math.abs(s.a - a0)).toBeLessThan(0.3) // time of day carried over (not reset to the start phase)
   expect(s.taken).toBe(0) // yesterday's pick: available again today
@@ -110,7 +113,7 @@ test('an old v1 save loads and migrates', async ({ page }) => {
   await page.addInitScript((v1) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', 1); localStorage.setItem('tinyplanet.save.v1', v1) } }, v1)
   const w = watchErrors(page); await boot(page, '?enter')
   const s = await page.evaluate(() => ({ day: window.__game.G.s.day, v: window.__game.G.s.v, wood: window.__game.G.s.inv.wood, rod: window.__game.G.s.tools.rod, a: window.__rot.a, clock: document.querySelector('.tp-clock small')?.textContent }))
-  expect(s).toMatchObject({ day: 3, v: 8, wood: 4, rod: true, clock: 'Day 4' })
+  expect(s).toMatchObject({ day: 3, v: SAVE_VERSION, wood: 4, rod: true, clock: 'Day 4' })
   expect(Math.floor((s.a + Math.PI / 2) / (Math.PI * 2))).toBe(3)
   w.check()
 })

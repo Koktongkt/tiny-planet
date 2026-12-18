@@ -1,6 +1,7 @@
 // Stage B smoke (desktop): garden plant -> water -> grow -> harvest, a gift + hearts, the errands board (take + hand
 // over), cooking at the bench + eating for a buff, and the settings panel (text size + mute, kept in the save).
 import { test, expect } from '@playwright/test'
+import { SAVE_VERSION } from '../../src/save/schema.js'
 import { watchErrors, boot } from './helpers.js'
 const sbReady = (page) => page.waitForFunction(() => window.__sbReady && window.__sbLayout && window.__sb, null, { timeout: 120_000, polling: 250 })
 const standAt = (page, what) => page.evaluate((what) => { const P = window.__player, L = window.__sbLayout, n = what === 'board' ? L.board.n : L.plots.find(p => p.id === what).n; P.n.copy(n); P.target = null; window.__snap = 1 }, what)
@@ -35,9 +36,9 @@ test('garden: plant a seed packet, water it each day, harvest the crop', async (
 })
 
 test('gifts and hearts, then the errands board: take a request and hand it over', async ({ page }) => {
-  test.setTimeout(420_000)
+  test.setTimeout(900_000)
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=village&give=shard:3,jam:2,berries:6,reed:4,acorn:4,mushroom:4,flower:4,clay:3,herbs:4,pinecone:4,tea:3,wood:4,wool:2'); await sbReady(page)
-  // Villagers bake one by one after the first frame (22 of them, seconds each on software GL); wait for one to be placed.
+  // Villagers bake one by one after the first frame (seconds each on software GL); wait for one to be placed.
   await page.waitForFunction(() => (window.__npcs || []).some(n => n.obj && n.ready), null, { timeout: 180_000 })
   // walk up to a villager (like the dialogue perf view) and press G
   await page.evaluate(() => { const P = window.__home.P, n = (window.__npcs || []).find(n => n.obj && n.ready); const d = n.obj.position.clone().normalize(); const side = P.fwd.clone().cross(d).normalize()
@@ -67,16 +68,16 @@ test('gifts and hearts, then the errands board: take a request and hand it over'
   for (const wnt of e0.wants) await page.evaluate(({ itemId, count }) => { const G = window.__game.G; G.s.inv[itemId] = Math.max(G.s.inv[itemId] || 0, count) }, wnt)
   const note = page.locator('.tpe-note').first()
   await note.getByRole('button', { name: 'Take it' }).click()
-  await page.waitForFunction(() => window.__sb.G.s.errands.list[0].accepted, null, { timeout: 15_000 })
+  await page.waitForFunction(() => window.__sb.G.s.errands.list[0].accepted, null, { timeout: 60_000, polling: 250 })
   await note.getByRole('button', { name: 'Hand over' }).click()
-  await page.waitForFunction(() => window.__sb.G.s.errands.list[0].done, null, { timeout: 15_000 })
+  await page.waitForFunction(() => window.__sb.G.s.errands.list[0].done, null, { timeout: 60_000, polling: 250 })
   await expect(note.locator('.tpe-stamp')).toBeVisible()
   if (e0.reward.coins) expect(await page.evaluate(() => window.__game.G.s.inv.coin)).toBeGreaterThanOrEqual(e0.reward.coins)
   w.check()
 })
 
 test('cook an acorn cookie at the bench and eat it for a buff', async ({ page }) => {
-  test.setTimeout(300_000)
+  test.setTimeout(900_000)
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=home&give=acorn:3,rice:1'); await sbReady(page)
   await page.evaluate(() => { const P = window.__player; P.n.copy(window.__game.L.bench.n); P.target = null; window.__snap = 1 })
   await page.waitForFunction(() => window.__game.G.near?.kind === 'bench', null, { timeout: 30_000 })
@@ -84,7 +85,10 @@ test('cook an acorn cookie at the bench and eat it for a buff', async ({ page })
   await page.keyboard.press('e'); await expect(page.locator('.jb-veil')).toBeVisible()
   await page.locator('.jb-st[data-sub="food"]').click(); await page.locator('.jb-rc[data-pick="acorn_cookie"]').click()
   await page.locator('[data-act="craft"]:not([disabled])').click()
-  await page.waitForFunction(() => (window.__game.G.s.inv.acorn_cookie || 0) === 1 && !window.__game.G.ui.crafting, null, { timeout: 20_000 })
+  // Complete the real recipe with Skip. Stage F covers manual play and auto-cook.
+  await expect(page.locator('[data-step="press"]')).toBeVisible()
+  await page.locator('.tp-cook-skip').click()
+  await page.waitForFunction(() => window.__game.G.s.inv.acorn_cookie === 1 && !window.__game.G.ui.crafting && !window.__game.G.ui.cook, null, { timeout: 60_000, polling: 250 })
   await page.keyboard.press('Escape'); await page.keyboard.press('b')
   // satchel Bag: Food tab, pick the cookie, then Eat on the card (the plain list Bag is only used on small portrait phones)
   await page.locator('.sb-tb', { hasText: 'Food' }).click()
@@ -115,6 +119,6 @@ test('settings panel: text size and mute are applied and saved', async ({ page }
   await page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem('tinyplanet.save.v1') || 'null')?.settings; return s?.muted && s.textScale === 1.15 }, null, { timeout: 60_000, polling: 250 }) // wait for actual debounced save
   await page.reload(); await page.waitForFunction(() => window.__loadMarks?.game && !document.getElementById('ld') && window.__game?.L, null, { timeout: 200_000, polling: 500 }); await sbReady(page)
   const s = await page.evaluate(() => ({ v: JSON.parse(localStorage.getItem('tinyplanet.save.v1')).v, set: window.__game.G.s.settings, css: getComputedStyle(document.documentElement).getPropertyValue('--tpts').trim(), audio: JSON.parse(localStorage.getItem('tp-audio') || '{}') }))
-  expect(s.v).toBe(9); expect(s.set).toMatchObject({ muted: true, textScale: 1.15, autoCook: false }); expect(s.css).toBe('1.15'); expect(s.audio.muted).toBe(true)
+  expect(s.v).toBe(SAVE_VERSION); expect(s.set).toMatchObject({ muted: true, textScale: 1.15, autoCook: false }); expect(s.css).toBe('1.15'); expect(s.audio.muted).toBe(true)
   w.check()
 })

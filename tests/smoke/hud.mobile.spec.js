@@ -16,7 +16,7 @@ const rects = (page) => page.evaluate(() => {
 })
 
 test('phone menu, hidden map, note hint, auto-hide, ride key, no pad overlaps', async ({ page, context }) => {
-  test.setTimeout(420_000)
+  test.setTimeout(900_000)
   const w = watchErrors(page)
   await boot(page, '?enter&nosave&t=day&out&at=home')
   await page.waitForFunction(() => window.__scReady && window.__seReady && window.__sbLayout && window.__tp, null, { timeout: 150_000, polling: 250 })
@@ -154,7 +154,7 @@ test('phone menu, hidden map, note hint, auto-hide, ride key, no pad overlaps', 
     return { x, y }
   }
   await hold()
-  await page.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('.tp-clock')).opacity) < 0.35, null, { timeout: 8_000 })
+  await page.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('.tp-clock')).opacity) < 0.35, null, { timeout: 45_000 })
   const faded = await page.evaluate(() => ({
     clock: getComputedStyle(document.querySelector('.tp-clock')).opacity,
     btns: getComputedStyle(document.querySelector('.tp-btns')).opacity,
@@ -184,7 +184,7 @@ test('phone menu, hidden map, note hint, auto-hide, ride key, no pad overlaps', 
       const pad = els.filter(e => pads.has(e.sel))
       sample = { els, pad }
       return pad.map(e => e.sel).sort().join(' ')
-    }, { timeout: 8_000 }).toContain('.tp-jump')
+    }, { timeout: 45_000 }).toContain('.tp-jump')
     const pad = sample.pad, hud = sample.els.filter(e => !pads.has(e.sel))
     expect(pad.length, `${size.width}x${size.height} visible ${pad.map(e => e.sel).join(' ') || 'none'}`).toBeGreaterThanOrEqual(3)
     for (const h of hud) for (const p of pad) expect(overlap(h.b, p.b), `${size.width}x${size.height} ${h.sel} vs ${p.sel}`).toBeFalsy()

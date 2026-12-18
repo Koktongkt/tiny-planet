@@ -9,6 +9,6 @@ export function TreeSet({ id, items, minCluster = 1, village = false, grove = fa
   const close = TOUCH ? 1 : 0, g = (t) => treeGeo(id, t, grove ? {grove} : {}), mat = useMemo(() => treeMaterial(id), [id])
   const hm = useMemo(() => treeOutline(id), [id])
   if (village) return <Instanced shadows items={items} geo={g(close).body} mat={mat} hull={{ geo: g(close).outline, mat: hm }} minCluster={Infinity} isOcc />
-  return <Instanced shadows items={items} geo={g(close).body} lo={g(Math.min(2, close + 1)).body} lo2={g(2).body}
+  return <Instanced shadows foliage={grove} items={items} geo={g(close).body} lo={g(Math.min(2, close + 1)).body} lo2={g(2).body}
     orbitGeo={treeGeo(id, 2, { orbit: true, ...(grove ? {grove} : {}) }).body} mat={mat} hull={{ geo: g(close).outline, mat: hm }} isOcc minCluster={minCluster} coarseClusters />
 }
