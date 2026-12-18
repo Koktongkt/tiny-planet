@@ -34,6 +34,7 @@ const [watchSkip,skipTogether]=[stop(w(.36,-.18),sea,'watchSkip'),stop(w(.51,.16
 
 export const stops={
  give,receive,mend,soloMend:stop(mend.n,net,'mendNet'),hold,lunch,offer,lesson,tryKnot,admire,show,remind,listen,tease,shrug,teach,learn,watchSkip,skipTogether,
+ depart:stop(e(1.17,-.245),boats[1].n,'embark'),
  moor:stop(e(1.295,-.28),e(1.53,-.28),'moor'),
  unload:stop(e(.78,-.27),boats[1].n,'unload'),
  sort:stop(e(1.39,.11),e(1.39,.43),'sort'),
@@ -233,10 +234,21 @@ export function quayActivity(npc,stop,people,now,active){
      other.st.quayTime=0
    }
  }
+ // The later arrival starts one exchange. An occupied bench, rain or chat
+ // cancels it without introducing a second seat reservation or a new route.
+ if(job==='rest' && (stop===s.coupleA||stop===s.coupleB)){
+   const partner=stop===s.coupleA?s.coupleB:s.coupleA
+   if(people.some(o=>o!==npc && o.quayReady===partner && o.ready && !o.w.talking))
+     job=stop===s.coupleA?'sunsetGonta':'sunsetOharu'
+ }
  if(job==='train'){
    if(trainNear())st.trainUntil=now+2.5
    job=now<st.trainUntil?(npc.key==='dock boy'?'waveTrain':'watchTrain'):null
  }
- if(st.quayJob!==job){st.quayStart=now;st.quayJob=job;st.release=null}
+ if(st.quayJob!==job){
+   st.quayStart=now;st.quayJob=job;st.release=null
+   st.shooAt=st.companionAt=undefined
+   st.gullVisit=false
+ }
  st.quayTime=job?now-st.quayStart:0
 }

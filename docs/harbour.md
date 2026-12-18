@@ -101,3 +101,13 @@ The shared controller and character rigs remain in charge of walking, facial mov
 The tackle shop opens first and closes last. Mio takes over the ice trays while Oharu works from the customer side. The shops close in heavy rain. Both sellers use the rear of the market as their off-duty exit. Jiro leaves from his lake pier, follows the road to the lighthouse, and uses the footbridge for the east platform. For a fixed-clock test use `&phase=-.31` on save days divisible by four for the lighthouse, or days with remainder two for the wharf. At the default day speed the first trip ends before the knot lesson and the second ends before Gonta resumes fishing. On wet days Jiro stays by the lake.
 
 Run `node --test tests/unit/harbour-life.test.mjs` for six days of scheduled work positions, guest conflicts, bridge journeys, weather and interruptions. With the game served locally, run `npm run audit:footprints -- --harbour --days 1` to include the registered world obstacles and sample live movement. This accelerated audit jumps between periods. It cannot prove that every scene plays out over six uninterrupted days.
+
+## Phase 10 • Sailing and shore life
+
+Board the striped skiff from the market platform with the regular interaction prompt. Cast off, then steer with the walking stick on mobile or WASD and arrows on desktop. Release to coast. Hold back to slow through neutral and reverse. At either platform, approach slowly alongside the landing until Dock appears. Only the two registered landings accept a transfer. A reload returns the skiff to its last completed berth.
+
+The [helm and dock registry](../src/world/seaHelm.js) are shared by the [trial](sea-trial.md) and [regular play](../src/world/seaRide.js). The trial uses a repeating trip for review. Regular play sends Gonta to the cabin boat on alternate clear days during his second fishing block. He must reach the landing before the trip can start. His land actor stays hidden while away. The boat yields to the skiff, sets its floats and comes back through the buoy channel.
+
+See [harbour wildlife and lighting](harbour-gulls.md) for gull routes, the sanctuary, gestures, wind and the beacon. At low tide two small crabs can emerge on the lighthouse rocks in dry daylight. The [crab controller](../src/world/tideCrabs.js) samples the actual rock mesh once, then interpolates across the surface. Existing blue waves remain a separate night effect.
+
+Run `node --test tests/unit/harbour-*.test.mjs tests/unit/sea-*.test.mjs` to check paths, vessel interactions, transfers, the crab habitat and the shoreline.

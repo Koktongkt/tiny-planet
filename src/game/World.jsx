@@ -363,6 +363,11 @@ export function GameWorld() {
       }, seated ? 0 : dist, reach)
       if (seated) break
     }
+    if(P.sailing)cands.length=0
+    if(!inside&&P.harbour&&!window.__bike?.RIDE?.mounted&&!window.__kiteMove&&!window.__act?.kind&&!window.__scRide?.riding){
+      const boat=P.harbour.prompt(P,msg=>toast(msg,'leaf'))
+      if(boat)consider(boat,.01,1)
+    }
     for (const c of cands) c.cos = facingCos(c.o.at) // in-range only: prefer what she faces, the current target holds
     const pick = pickTarget(cands, G.near && G.near.id), best = pick ? pick.o : null
     if (best) best.weight = promptWeight(best)

@@ -1,3 +1,4 @@
+import {coastalWind,wind} from './wind.js'
 import * as T from 'three'
 import {compose} from '../props/kit.js'
 import {block,rod,cylinder,frame,shape,tub} from '../props/items/market.js'
@@ -122,6 +123,7 @@ export function ties(at,piles,waterRadius,dockRadius,large){
         const t=l/6
         b.lerpVectors(start,fixed[j],t)
         b.y-=.048*4*t*(1-t)
+        b.x+=.014*coastalWind.value*Math.sin(2.1*wind.time.value-j-t)*4*t*(1-t)
         delta.subVectors(b,a)
         part.scale.set(1,delta.length()+.002,1)
         part.quaternion.setFromUnitVectors(up,delta.normalize())

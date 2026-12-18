@@ -1,15 +1,25 @@
 // Both the polar sea and bay cap evaluate the same planet-space wave field.
+import {coastalWind} from './wind.js'
 import {waveAxis,swell,wavePeriod} from './harbourSwell.js'
 import {Vector4} from 'three'
-import {beacon,boats,east,west,skerries,markers} from './harbourPlan.js'
+import {beacon,boats,stalls,east,west,skerries,markers} from './harbourPlan.js'
+export const liveHull=boats.map(b=>b.n.clone())
 export const sweepRate=.37
+// One light curve for the lantern, beam, water and Mina's glance.
+export function beaconPower(night,dusk){
+ const twilight=night>0?.72+.28*night:.72*dusk
+ const x=Math.max(0,Math.min(1,(twilight-.24)/.66))
+ return x*x*(3-2*x)
+}
+export const beaconLevel={value:0}
 export const waveUniforms=()=>({uSwell:{value:swell},uWaveAxis:{value:waveAxis}})
 export const coastUniforms=()=>({
+ uLantern:beaconLevel,uFish:{value:stalls[1].n},uSupply:{value:stalls[0].n},
  uLedges:{value:skerries.map(({n,s})=>new Vector4(n.x*10.4,n.y*10.4,n.z*10.4,1/s))},
- ...waveUniforms(),uRain:{value:0},uTower:{value:beacon.n},uForward:{value:beacon.fwd},
+ ...waveUniforms(),uRain:{value:0},uCoast:{value:coastalWind},uTower:{value:beacon.n},uForward:{value:beacon.fwd},
  uEast:{value:east.n},uWest:{value:west.n},uAxis:{value:east.fwd},
  uFloatA:{value:markers[0].n},uFloatB:{value:markers[1].n},
- uBoatA:{value:boats[0].n},uBoatB:{value:boats[1].n}
+ uBoatA:{value:liveHull[0]},uBoatB:{value:liveHull[1]}
 })
 export const waveField=`
  uniform vec4 uSwell;
@@ -32,7 +42,8 @@ export const waterNoise=`
 export const seaVars=`
  ${waveField}
  varying vec3 vLocal,vEye;
- uniform float uRain;
+ uniform float uRain,uCoast,uLantern;
+ uniform vec3 uFish,uSupply;
  uniform vec4 uLedges[${skerries.length}];
  uniform vec3 uTower,uForward,uEast,uWest,uAxis,uBoatA,uBoatB,uFloatA,uFloatB;
  vec2 quay(vec3 n,vec3 axis,vec3 p){
@@ -120,16 +131,37 @@ export const seaColour=`
  bay=mix(bay,vec3(.15,.21,.20),.43*shadow);
  bay=mix(bay,mix(vec3(.95,.73,.47),vec3(.69,.18,.09),smoothstep(-.3,.3,wave.y)),.27*house);
  bay+=vec3(.035,.065,.075)*ripple;
- bay=mix(bay,vec3(.9,1.,.98),clamp(surf*.69*intensity+wakes*.22*intensity+glint*(.48-.42*uRain),.0,.84));
+ float caps=blend*smoothstep(.36,.9,uCoast)*smoothstep(.79,.98,lift)*smoothstep(.58,.81,chop+.12*riffle);
+ bay=mix(bay,vec3(.9,1.,.98),clamp(caps*.48+surf*.69*intensity+wakes*.22*intensity+glint*(.48-.42*uRain),.0,.84));
  bay=mix(bay,vec3(.49,.53,.54),uRain*.29);
  c=mix(mix(c,bay,.68),bay,blend);`
 export const seaLight=`
+ // Fractured ribbons narrow towards the horizon. Break the reflection
+ // with the same crests that move the boats, even across the bay seam.
+ float clearWater=blend*(1.-.83*uRain);
+ float gold=uD*(1.-uN);
+ float sparkle=smoothstep(.32,.83,.47*riffle+.32*small+.21*chop);
+ float trailWidth=abs(dot(eye,tx)+.23*dot(eye,tz)+.24*ripple);
+ float ribbon=(1.-smoothstep(.025,.32,trailWidth))*(.06+.64*sparkle)*clearWater;
+ c+=vec3(1.,.49,.13)*gold*(ribbon+.18*clearWater*(hullT+hullS+surf+glint));
+ c+=vec3(.52,.74,1.)*uN*ribbon*.53;
+ if(uLantern>.001 && blend>.001){
+   vec3 counter=loc-.62*offsetEye;
+   vec2 shopA=quay(uFish,uAxis,counter)+.09*wave;
+   vec2 shopB=quay(uSupply,uAxis,counter)+.09*wave;
+   float shop=1.-smoothstep(.16,.72,min(length(shopA*vec2(.49,1.)),length(shopB*vec2(.49,1.))));
+   c+=vec3(1.,.51,.17)*shop*uLantern*(.041+.25*sparkle);
+   // A quiet blue bloom for a few seconds every few minutes on clear nights.
+   float tideBeat=mod(uTime,173.);
+   float bloom=smoothstep(48.,52.,tideBeat)*(1.-smoothstep(56.,61.,tideBeat));
+   c+=vec3(.04,.66,1.)*bloom*smoothstep(.86,1.,uN)*clearWater*smoothstep(.57,.83,small)*(surf+.55*wakes);
+ }
  vec2 cabin=quay(uBoatB,uAxis,loc-10.4*uBoatB-.46*offsetEye)+.08*wave;
  float amber=1.-smoothstep(.04,.31,length(cabin*vec2(1.,1.42)));
- c+=vec3(1.,.51,.14)*amber*(.075+.051*ripple)*clamp(uN+.63*uD,0.,1.);
+ c+=vec3(1.,.51,.14)*amber*(.082+.051*ripple+.16*sparkle)*uLantern;
  float a=uTime*${sweepRate};
  float along=dot(p,vec2(sin(a),cos(a)));
  float off=dot(p,vec2(cos(a),-sin(a)))+.062*ripple;
  float shaft=1.-smoothstep(.02,.10+.112*max(along,0.),abs(off));
  c+=vec3(1.,.67,.26)*shaft*smoothstep(.5,1.45,along)*(1.-smoothstep(3.4,6.7,along))*
-   clamp(uN+.67*uD,0.,1.)*(.16+.073*ripple+.22*glint)*blend;`
+   uLantern*(.12+.06*ripple+.16*glint+.19*sparkle)*blend;`
