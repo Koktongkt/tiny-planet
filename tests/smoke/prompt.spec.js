@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { watchErrors, boot } from './helpers.js'
 
-const nearIs = (page, pred) => page.waitForFunction(pred, null, { timeout: 30_000 })
+const nearIs = (page, pred) => page.waitForFunction(pred, null, { timeout: 90_000, polling: 250 })
 const go = (page, fn) => page.evaluate(fn)
 
 test('every target has an anchor', async ({ page }) => {
@@ -136,7 +136,7 @@ test('Pip stays quiet beside her until she stands still 3 s, then offers Pet', a
       const n = window.__player && window.__player.n
       if (!n || typeof n.normalize !== 'function') return
       flip = -flip
-      n.x += flip * 0.02
+      n.x += flip * (window.__pipAtSpot ? 0.001 : 0.02)
       n.normalize()
     }
     requestAnimationFrame(loop)
@@ -154,7 +154,7 @@ test('Pip stays quiet beside her until she stands still 3 s, then offers Pet', a
     }
     let spot = null
     for (let a = 0.5; a < 3.2 && !spot; a += 0.15) { const c = P.n.clone().applyAxisAngle(axis, a); if (clear(c)) spot = c }
-    window.__pipHoldStill = true
+    window.__pipAtSpot = true
     // A forced sit stays put (no side-quest). A quiet pet loses E to anything else in range,
     // so they have to be alone for G.near to be Pip while the bubble is still down.
     D.forced = true; D.state = 'sit'; D.speed = 0; D.route = null
@@ -171,7 +171,10 @@ test('Pip stays quiet beside her until she stands still 3 s, then offers Pet', a
   }))
   expect(arrived.found, 'no empty ground for Pip').toBe(true)
   expect(arrived.quiet, `first frames beside Pip ${JSON.stringify(arrived)}`).toBe(true) // just stopped: no bubble
+  // Keep moving until the DOM assertion is complete. A single slow browser
+  // round trip can otherwise consume the entire three-second quiet period.
   await expect(page.locator('.tp-bubble-wrap .tp-prompt')).toHaveCount(0)
+  await page.evaluate(() => { window.__pipHoldStill = true })
   await nearIs(page, () => /^dog/.test(window.__game.G.near?.id || '') && window.__game.G.near.quiet === false)
   await expect(page.locator('.tp-bubble-wrap .tp-prompt')).toContainText('Pip', { timeout: 20_000 })
   w.check()

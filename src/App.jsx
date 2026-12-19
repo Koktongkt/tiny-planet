@@ -1946,7 +1946,8 @@ function HorizonCull() {
     const lim = -Math.min(0.42, 4.5 / camD) // looser when close
     _tc.copy(camera.position).sub(_o).normalize()
     const inGrove = woodland && VIEW.mode === 'follow' && P.n.distanceToSquared(Zc.forest) < .33
-    const tight = !OLD_WORLD && (orbit || (!!roster && (!TOUCH || inGrove) && VIEW.mode === 'follow'))
+    // Both device tiers can reject meshes completely hidden behind the planet.
+    const tight = !OLD_WORLD && (orbit || (!!roster && VIEW.mode === 'follow'))
     const core = R - 1 // below the sea bed, with slack for the four-frame culling interval
     const orbitPropRadiusPx = TOUCH ? 1 : 2
     const subK = VIEW.mode === 'orbit' ? gl.domElement.clientHeight / (2 * orbitPropRadiusPx * Math.tan(camera.fov * Math.PI / 360)) : 0
