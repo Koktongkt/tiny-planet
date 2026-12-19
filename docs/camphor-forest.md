@@ -129,3 +129,7 @@ Use `npc/forestDays.js` for itinerary changes. Natsu brushes off Momo after his 
 Leaving the grove ends the active encounter and releases the animal's target. The quiet interval resumes on return. Keep the encounter choices in a reusable array and clear it before each eligibility pass.
 
 For a phone check, approach the root from the open lawn, sit, then move to stand. Check the camera returns to follow mode. Try both sides of the workbench, gather a herb and revisit after sunrise. At night check the basin, seal and garden from walking height. On a rainy day check that animal visits stop and Ume has shelter. Phase 8C stays out of this release.
+
+### Camera visibility
+
+Camphor batches filter trees against the camera with extra room for cast shadows. Keep instance transforms, colours and outlines in the same order when the camera turns. Select the batch detail tier using the nearest visible plant.

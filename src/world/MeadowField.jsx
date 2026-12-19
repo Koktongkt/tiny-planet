@@ -1,6 +1,6 @@
-import { T } from "../common.jsx"
+import { T, VIEW } from "../common.jsx"
 import {meadowBloom,bloomColours,meadowGust,sailSpeed} from './meadowBloom.js'
-import {meadowPlant} from './meadowPlants.js'
+import {meadowPlant, meadowCrown} from './meadowPlants.js'
 import {SU} from '../art/season/hooks.js'
 import {fieldDistance} from './meadowRelief.js'
 import {buildHouse} from '../props/houses/buildHouse.js'
@@ -229,6 +229,10 @@ function wildflowers(items) {
     })
     mesh.computeBoundingSphere()
     mesh.boundingSphere.radius+=.45
+    // At planet scale the underlying grass cards still cover every tuft.
+    // Keep the flowers as small coloured crowns rather than drawing every fold.
+    mesh.userData.close = mesh.geometry
+    mesh.userData.far = family < 0 ? null : meadowCrown(family)
     group.add(mesh)
   }
   return group
@@ -264,6 +268,14 @@ export default function MeadowGrass({ P, open, home }) {
     }
     const breeze=meadowGust(sealPos.dot(WIND_DIR),sealPos.dot(WIND_SIDE),t)
     destinations.engraving.emissiveIntensity=.025+.23*breeze+(age<8?1.12*Math.sin(Math.PI*age/8):0)
+    const orbit = VIEW.mode === 'orbit'
+    if (blooms.userData.orbit !== orbit) {
+      blooms.userData.orbit = orbit
+      for (const m of blooms.children) {
+        m.visible = !orbit || !!m.userData.far
+        m.geometry = orbit && m.userData.far ? m.userData.far : m.userData.close
+      }
+    }
     U.uCam.value.copy(camera.position); ref.current.worldToLocal(U.uCam.value)
     // her trail: the live point follows her (off the grass while she is in the air); a new point every STEP units
     const live = TRAIL[0], dt = Math.min(delta, 0.1)

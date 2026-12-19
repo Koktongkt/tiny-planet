@@ -61,3 +61,17 @@ export function meadowPlant(family){
   g.computeVertexNormals()
   return g
 }
+
+// A small tilted flower cup for the orbit view. Same colour, height and sway.
+export function meadowCrown(family){
+  const g=new BufferGeometry(), pos=[], col=[], c=new Color(bloomColours[family])
+  const point=a=>[.15*Math.cos(a),.89+.1*Math.sin(a),.15*Math.sin(a)]
+  for(let i=0;i<5;i++){
+    pos.push(0,.79,0,...point(i*2*Math.PI/5),...point((i+1)*2*Math.PI/5))
+    for(let j=0;j<3;j++)col.push(c.r,c.g,c.b)
+  }
+  g.setAttribute('position',new Float32BufferAttribute(pos,3))
+  g.setAttribute('color',new Float32BufferAttribute(col,3))
+  g.computeVertexNormals()
+  return g
+}

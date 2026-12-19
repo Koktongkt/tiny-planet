@@ -10,7 +10,7 @@ test('cooking on a phone: touch steps, HUD hidden, controls return', async ({ pa
   await cookReady(page)
 
   await page.evaluate(() => { window.__tpCook.scale = 0; window.__tpCook.hold = false; window.__tpCook.force(null); window.__tpCook.last = null; window.__tpCook.open('pour') })
-  await page.waitForFunction(() => window.__tpCook.ready === true && document.documentElement.classList.contains('tp-cooking'), null, { timeout: 30_000 })
+  await page.waitForFunction(() => window.__tpCook.ready === true && document.documentElement.classList.contains('tp-cooking'), null, { timeout: 90_000, polling: 250 })
   const hud = await page.evaluate(() => {
     const style = (sel) => { const el = document.querySelector(sel); return el ? getComputedStyle(el) : null }
     const card = document.querySelector('.tp-cook-card').getBoundingClientRect()

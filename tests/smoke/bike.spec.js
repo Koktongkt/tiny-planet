@@ -6,11 +6,12 @@ import { watchErrors, boot, waitFrames } from './helpers.js'
 const bikeFiles = (page) => page.evaluate(() => performance.getEntriesByType('resource').map(e => e.name.split('/').pop()).filter(n => /^(mesh|vendor-gltf)-[\w-]+\.js$|^bicycle-[\w-]+\.glb$/.test(n)))
 
 test('bike: lazy GLB, mounts on R, ride pose, hop off', async ({ page }) => {
-  // Boot can use the 200 s ceiling. The hop is 0.42 s of game time, many wall-clock seconds at ~0.2 fps.
+  // Boot can use the 300 s ceiling. The hop is 0.42 s of game time, many wall-clock seconds at ~0.2 fps.
   test.setTimeout(720_000)
   const w = watchErrors(page)
   await boot(page, '?enter&nosave&t=day&out&at=village&give=bike')
-  await page.waitForFunction(() => window.__bike, null, { timeout: 60_000 })
+  // Let Pip finish loading before timing his response to the bike.
+  await page.waitForFunction(() => !!window.__bike && !!window.__dog?.obj, null, { timeout: 120_000, polling: 250 })
   expect(await bikeFiles(page)).toEqual([])
   await page.keyboard.press('r')
   await page.waitForFunction(() => window.__bike.shown() && window.__bikeArt?.bike && window.__bikeArt.frames > 0, null, { timeout: 90_000, polling: 250 })

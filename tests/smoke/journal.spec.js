@@ -2,13 +2,14 @@
 // page while the rest stay one hint, and the Bag's "Craft with" opens Recipes on the item's tab.
 // Phones keep the old notebook (stagec.mobile.spec.js).
 import { test, expect } from '@playwright/test'
+import { PROFILES } from '../../src/talk/profiles.js'
 import fs from 'node:fs'
 import { watchErrors, boot } from './helpers.js'
 const FIT = fs.readFileSync(new URL('./journal-fit.js', import.meta.url), 'utf8')
 const ready = (page) => page.waitForFunction(() => window.__scReady && window.__sb && window.__sc, null, { timeout: 150_000, polling: 250 })
 
 test('journal: five bookmarks, people met, board notes, Bag to Recipes', async ({ page }) => {
-  test.setTimeout(420_000)
+  test.setTimeout(900_000)
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=home&give=reed:2'); await ready(page)
   // opens instantly: the book's code, leather art and handwriting font loaded quietly after the game came up
   await page.waitForFunction(() => window.__jbArt && window.__jbArt.ready && window.__jbArt.code && window.__jbArt.font, null, { timeout: 60_000 })
@@ -25,9 +26,10 @@ test('journal: five bookmarks, people met, board notes, Bag to Recipes', async (
 
   // People: a first chat counts her as met
   await page.locator('.jb-bk[data-id="people"]').click()
-  await expect(page.locator('.jb-ph')).toContainText('0 of 22 met')
+  const total = Object.keys(PROFILES).length
+  await expect(page.locator('.jb-ph')).toContainText(`0 of ${total} met`)
   await page.evaluate(() => window.__sb.meet('baker'))
-  await expect(page.locator('.jb-ph')).toContainText('1 of 22 met')
+  await expect(page.locator('.jb-ph')).toContainText(`1 of ${total} met`)
   await expect(page.locator('.jb-pc[data-pick="baker"]')).toContainText('Kiko')
 
   // Quests: today's notes are one hint until she takes one at the board

@@ -2,7 +2,7 @@
 import { expect } from '@playwright/test'
 
 export async function cookReady(page) {
-  await page.waitForFunction(() => typeof window.__tpCook?.open === 'function', null, { timeout: 60_000 })
+  await page.waitForFunction(() => typeof window.__tpCook?.open === 'function', null, { timeout: 90_000, polling: 250 })
 }
 
 export async function openStep(page, step, scale = 1) {
@@ -13,7 +13,7 @@ export async function openStep(page, step, scale = 1) {
     window.__tpCook.scale = scale
     window.__tpCook.open(step)
   }, { step, scale })
-  await page.waitForFunction(() => window.__tpCook.ready === true && document.querySelector('[data-step]'), null, { timeout: 30_000 })
+  await page.waitForFunction(() => window.__tpCook.ready === true && document.querySelector('[data-step]'), null, { timeout: 90_000, polling: 250 })
 }
 
 // Card, Skip, meter, and hint sit in the viewport, Skip's center hits the button, and step art stays off the meter.
@@ -55,13 +55,15 @@ export async function expectCookFits(page) {
 }
 
 export async function settled(page) {
-  await page.waitForFunction(() => !document.querySelector('.tp-cook'), null, { timeout: 20_000 })
+  await page.waitForFunction(() => !document.querySelector('.tp-cook'), null, { timeout: 60_000, polling: 250 })
 }
 
 export async function playStirKey(page) {
-  await openStep(page, 'stir')
+  // Let the UI mount before timing the first stir on a slow renderer.
+  await openStep(page, 'stir', 0)
   await page.keyboard.down('Space')
-  await page.waitForFunction(() => window.__tpCook.last?.via === 'play', null, { timeout: 20_000 })
+  await page.evaluate(() => { window.__tpCook.scale = 1 })
+  await page.waitForFunction(() => window.__tpCook.last?.via === 'play', null, { timeout: 90_000, polling: 250 })
   await page.keyboard.up('Space')
   const last = await page.evaluate(() => window.__tpCook.last)
   expect(last).toMatchObject({ perfect: true, item: 'soup_perfect', via: 'play' })

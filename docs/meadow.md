@@ -79,3 +79,7 @@ Run PW_CHROMIUM=/path/to/chromium node studios/testWildlife.mjs for the determin
 The six flower families in `meadowPlants.js` use instanced stems and folded petals. Shorter winter stems retain their heads. Low cover and three-dimensional blades share the same wind and foot trail. The three rest spots have short growth and the road stays clear. Sunset Ridge's tree casts a shadow without receiving its own moving shadow pattern.
 
 The weather check in `wildlifeWeather.js` uses current precipitation. Meadow wildlife releases encounters and collision reservations during rain. Check both the onset of rain and the return to clear weather. The roof, feeder, sky, harbour, lake, lookout and forest also use this check.
+
+### Orbit rendering
+
+Keep full folded grass and flowers in walking views. At planet scale the grass cards remain, and each flower uses a five-triangle crown with its original instance transform and wind. Returning from orbit restores the close meshes.
