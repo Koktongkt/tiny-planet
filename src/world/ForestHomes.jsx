@@ -4,6 +4,7 @@ import {GLOW,makeProp} from '../props/kit.js'
 import {useMemo,useEffect} from 'react'
 import {LOD} from 'three'
 import './apothecary.js'
+import {withCamFade} from './cameraFade.js'
 
 function HerbGarden(){
   const garden=useMemo(()=>{
@@ -20,8 +21,10 @@ function HerbGarden(){
 
 export default function ForestHomes() {
   const house=useMemo(()=>{
-    const obj=makeProp('woodlandApothecary'),warm=GLOW.clone()
+    const obj=makeProp('woodlandApothecary'),warm=withCamFade(GLOW.clone())
     obj.traverse(m=>{if(m.material===GLOW)m.material=warm})
+    // The roof and the rooted camphors dither out between the follow camera and her, like the grove (cameraFade.js).
+    obj.traverse(m=>{if(m.isMesh&&m.renderOrder>=0&&m.material!==warm)m.material=withCamFade(m.material)})
     return {obj,warm}
   },[])
   useEffect(()=>()=>house.warm.dispose(),[house])

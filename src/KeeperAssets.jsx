@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, useRef, useLayoutEffect } from 'react'
 import { forestLandmarks } from './world/forestLandmarks.js'
 import { fragments } from './world/forestLayout.js'
 import { lookoutRuins } from './world/lookoutRuins.js'
@@ -6,6 +6,7 @@ import { forestRuins, settlementStones } from './world/forestRuins.js'
 import * as THREE from 'three'
 import { toon } from './common.jsx'
 import { mkOutline } from './props/kit.js'
+import { withCamFade } from './world/cameraFade.js'
 import { column, plinth } from './world/keeperStone.js'
 
 const ink=mkOutline(), cut=toon('#ffffff',{vertexColors:true,side:THREE.DoubleSide}), finishes=new Map()
@@ -209,8 +210,11 @@ export function ForestSettlement(){
 }
 
 export function SacredCamphor() {
-  const stones=useMemo(forestRuins,[])
-  return <group>
+  const stones=useMemo(forestRuins,[]), root=useRef()
+  // The giant's trunk dithers out between the follow camera and her (cameraFade.js): the rope, streamers and seals go
+  // with it. Copies of the shared Keeper materials, so the Peak keeps the originals.
+  useLayoutEffect(()=>{root.current.traverse(m=>{if(m.isMesh)m.material=withCamFade(m.material)})})
+  return <group ref={root}>
     <Solid geo={stones.masonry}/>
     <mesh geometry={stones.details} material={cut}/>
     {braid.map((g,i)=><Solid key={i} geo={g} color={i?'#dcb672':'#b98c50'}/>)}

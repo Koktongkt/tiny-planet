@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import { Builder, CATALOG, RAMP, mkOutline } from '../../props/kit.js'
 import { wind,forestGain,forestWind,coastGain,coastalWind } from '../../world/wind.js'
 import { TREE_IDS } from './recipes.js'
+import { injectCamFade } from '../../world/cameraFade.js'
 export { TREE_IDS }
 
 const HOME_S = 1.25 // room units -> world units (her house scale)
@@ -50,8 +51,9 @@ export function treeMaterial(id) {
     sh.uniforms.uForest=forestWind
     sh.uniforms.uCoast=coastalWind
     sh.vertexShader = 'uniform vec4 uForest; uniform float uTime,uCoast;\nattribute float leafMask;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + treeWindGLSL(sway, base))
+    injectCamFade(sh) // see-through for the follow camera (world/cameraFade.js)
   }
-  mat.customProgramCacheKey = () => `tree-${kind}-${sway}-${base}`
+  mat.customProgramCacheKey = () => `tree-${kind}-${sway}-${base}-fade`
   return mat
 }
 // Same pen as the village props, with the body material's crown wind.
@@ -61,6 +63,7 @@ export function treeOutline(id) {
   mat.uniforms.uForest=forestWind
   mat.uniforms.uCoast=coastalWind
   mat.vertexShader='uniform vec4 uForest; uniform float uCoast;\n'+mat.vertexShader
-  mat.customProgramCacheKey = () => `treeOutline-${kind}-${sway}-${base}`
+  mat.onBeforeCompile = injectCamFade
+  mat.customProgramCacheKey = () => `treeOutline-${kind}-${sway}-${base}-fade`
   return mat
 }

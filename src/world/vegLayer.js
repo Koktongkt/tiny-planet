@@ -126,5 +126,7 @@ export function buildVeg(env) {
       if(env.understory(base,false))add('vegFern',base,PRESETS.forest,fronds,[.81,.64,.55][j])
     }
   }
+  // The forest's eye-level clumps (forestDensity.js): own seed, after every approved pass.
+  if (env.dense) { const study = mulberry32(20261223); for (const p of env.dense) add(p.id, p.n, PRESETS.forest, study, p.s) }
   return [...sets.values()]
 }

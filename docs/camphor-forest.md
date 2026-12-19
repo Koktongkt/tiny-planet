@@ -133,3 +133,31 @@ For a phone check, approach the root from the open lawn, sit, then move to stand
 ### Camera visibility
 
 Camphor batches filter trees against the camera with extra room for cast shadows. Keep instance transforms, colours and outlines in the same order when the camera turns. Select the batch detail tier using the nearest visible plant.
+
+The grove no longer pushes the follow camera up (19 December 2026). Before, every crown was a camera blocker, so inside the forest the camera rose to between 40° and 86° and looked almost straight down. Now trees, the apothecary with its rooted camphors and the giant with its rope, streamers and seals dither out between the camera and her (`src/world/cameraFade.js`, see [the follow camera](world-asset-framework.md#the-follow-camera)). The camera holds its normal angle of about 31–37°. The apothecary's invisible camera box was removed, and its walking blockers are unchanged. The children's acorn cottage is an ordinary house and still tips the camera over its roof.
+
+## Denser forest · approved option C (19 December 2026)
+
+KT reviewed a three-step ladder (A understory, B plus saplings, edge trees and canopy fillers, C plus vines and ivy) and chose C, with fewer vines and without losing the look. It is now the default forest. Each layer uses its own seed and runs after the approved passes.
+
+- **Understory** (`denseUnderstory`, seed 20261219): about 600 eye-level clumps of existing plants (bushes, ferns, tall grass), drawn by the vegetation layer (`vegLayer.js`, `env.dense`), plus a deeper moss floor tint (`zones.jsx`).
+- **Trees** (`denseTrees`, seed 20261220): 13 narrow-crown camphor saplings and 17 edge camphors just outside the painted oval (more than 4.2 units from the railway). The edge trees join the grove's own camphor set, and the saplings get their own culled set. Every new trunk is a `tree` blocker (`App.jsx`, `DENSE_TREES`).
+- **Canopy fillers** (`canopyFillers`, seed 20261221): 22 crown-only camphor puffs above the walks.
+- **Climbers** (`dressing`, seed 20261222; meshes in `src/art/trees/climbers.js`): trunk ivy and hanging vines on about 60% of the camphors each. Vines were trimmed from 7 strands on 75% of trees to 5 strands on 60% (4 on touch), with leaves spaced wider.
+- Placement lives in `src/world/forestDensity.js`. `src/world/ForestDensity.jsx` loads lazily once the forest is near (`Cull d=17`).
+
+### How C was made lighter
+
+- The study's leaves were 36-triangle spheres. Leaves are now a 12-triangle lens (`LEAF`). Per tree, ivy went from about 6,100 triangles to 1,680 and vines from about 4,400 to 1,060.
+- Three distance tiers (half the leaves at the middle tier, a quarter at the far one, a bit bigger to keep coverage). Ink hulls draw only at the close tier.
+- Climber, filler and sapling batches use foliage culling inside the grove (`foliage`, `forestVisibility.js`), and only the filler crowns cast shadows.
+- Leaves take the evergreen season patch through `leafMask`, sway with the shared wind (stronger lower on a vine, via `hang`) and dither out with the camera fade.
+
+### Numbers
+
+- Walking views at 2× DPR: 290–360 draw calls and 1.35–1.77M triangles (study C was 2.1–3.0M; the forest before this change was 1.10–1.43M). Two views are slightly over the 1.67M cap, but the budget view passes.
+- `npm run perf:budget`: desktop.forest 356 calls / 1,457k triangles (cap 500 / 1,670k), mobile.forest 199 / 633k (cap 350 / 1,000k). The startup chunk is 156.5 KB gz.
+- Footprint audit: no live hits and no pushes over 0.03. Only the known usable spots are used.
+- Tests: `tests/unit/forest-density.test.mjs` checks seeds, clearances, the vine and ivy shares and the per-tier triangle budgets.
+
+If it ever needs to be lighter, trim the understory ferns first, then the vines' share.
