@@ -1,6 +1,5 @@
 import { forestEdge } from './world/forestGround.js'
 import { woodland } from './world/forestLayout.js'
-import { DENSE } from './world/forestDenseFlag.js'
 // Biomes / zones for the bigger planet: lake + dock, cliff + waterfall, rice terraces, train loop,
 // harbour, mossy ruins, camphor forest, giant tree hill, meadow flowers.
 // The reworked planet places its props from world/zoneLayout.js and runs the train on world/railway.js's coast ring
@@ -57,7 +56,7 @@ export const ZONE_COLLIDERS = [
 ]
 // zone ground colours (applied in Ground vertex colours)
 const cForestA = C('#5f9c4a') // look A: the forest floor, warmer
-const cForestDeep = C('#4a7e3c') // review study (?dense): moss under a closed canopy
+const cForestDeep = C('#4a7e3c') // moss under the closed canopy (the dense forest, KT 19 Dec 2026)
 const cRock = C('#a8a294'), cPaddy = C('#a6dcc0'), cRiser = C('#8fb86a'), cForest = C('#4f8f52'), cMeadow = C('#c4e08a'), cSand = C('#e6d4a6'), cRuin = C('#9fb08a'), cBed = C('#7fb8b0')
 // the ground under the meadow's tall grass (world/meadowLayout.js FIELD_R 0.45): its sage-gold, so the gaps read as field
 const cMillPath = C("#d7af77")
@@ -69,7 +68,7 @@ export function zoneColour(n, col, groundHeight) {
     if (edge < 1.28) {
       const glade = THREE.MathUtils.smoothstep(angTo(n,'giant')*R,.92,2.05)
       col.lerp(cForestA,(.18+.5*glade)*(1-THREE.MathUtils.smoothstep(edge,.68,1.28)))
-      if (DENSE) col.lerp(cForestDeep,.62*glade*(1-THREE.MathUtils.smoothstep(edge,.55,1.05))) // review study: a deeper moss floor under the canopy
+      col.lerp(cForestDeep,.62*glade*(1-THREE.MathUtils.smoothstep(edge,.55,1.05))) // a deeper moss floor under the canopy
     }
   } else if (a < ZONES.forest.r + 0.05) col.lerp(OLD_WORLD ? cForest : cForestA, 0.55 * Math.min(1, (ZONES.forest.r + 0.05 - a) / 0.08))
   a = angTo(n, 'meadow'); if (a < ZONES.meadow.r) col.lerp(cMeadow, 0.35 * (1 - a / ZONES.meadow.r))

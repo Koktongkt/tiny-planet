@@ -5,7 +5,7 @@ import { woodland, woodAt, groveTrees, nearWalk, logBlocks, foundationBlocks, se
 import {fraction,anglerRoute,onLakePier,coastPace,harbourKeys,harbourRoute,harbourStop,availableSeat,quayActivity,stops as quay} from './npc/harbourLife.js'
 import {advanceBreeze,coastalWind} from './world/wind.js'
 import { setCamFade, FADE } from './world/cameraFade.js'
-import { DENSE } from './world/forestDenseFlag.js'
+import { denseTrees } from './world/forestDensity.js'
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
 import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
@@ -159,7 +159,7 @@ import { crossesMarketFence } from './world/square.js'
 import { resolveFence } from './home/fenceWorld.js'
 import { PLAYER_RADIUS } from './home/fence.js'
 const ForestHomes = lazy(() => import('./world/ForestHomes.jsx'))
-const ForestDensityLazy = lazy(() => import('./world/ForestDensity.jsx')) // review study (?dense=b|c)
+const ForestDensityLazy = lazy(() => import('./world/ForestDensity.jsx')) // the forest's dense layers: saplings, canopy fillers, ivy, vines
 const HomeExteriorLazy = lazy(() => import('./home/Exterior.jsx')) // her chibi cottage + yard + crop garden (one baked mesh)
 import { Sky, Lights, Clouds, Birds, Fireflies } from './world/sky.jsx'
 import {marketPartner} from './npc/marketCompany.js'
@@ -541,6 +541,11 @@ export async function loadPeak(){
 }
 if (!OLD_WORLD) addBlockers('meadow', [{ n: MILL_BENCH.n, fwd: MILL_BENCH.fwd, ...MILL_BENCH_BOX, what: 'millBench', usable:true }, { n: KITE_STAKE, r: 0.07 / R, what: 'kiteStake' }, ...MILL_YARD_BLOCKERS, ...COUNTRYSIDE, ...DESTINATION_BLOCKERS]) // the mill bench (she sits on it: World.jsx seats) and the kite's stake
 addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: t.id === 'treeCamphor' ? .16*t.s/R : (0.03 + 0.02 * t.s) * K, what: t.id })))
+// The forest's second tree layer (forestDensity.js, own seed, after the grove): saplings between the big trees and an
+// edge ring just past the painted oval. Solid like the grove; the edge ring draws in the grove's own tree set.
+const DENSE_TREES = woodland ? denseTrees(WILD.byId.treeCamphor, WILD.forestSpots) : []
+addBlockers('tree', DENSE_TREES.map(t => ({ n: t.n, r: .16 * t.s / R, what: 'treeCamphor' })))
+const EDGE_TREES = DENSE_TREES.filter(t => t.role === 'edge'), SAPLINGS = DENSE_TREES.filter(t => t.role === 'sapling')
 if(!OLD_WORLD) addBlockers('coast',[...coastGarden.map(({id,...b})=>({...b,what:id})),...skerries.map(({n,r})=>({n,r})),...coastPosts,...coastHouses,...coastStalls,{n:coastLight.n,r:.402/R}])
 addBlockers('zone', ZONE_COLLIDERS.filter(c => (OLD_WORLD || !MILL_FIELD.includes(c.n)) && !(woodland && CAMPHORS.some(t=>t.n===c.n))).map(c => ({ ...c, usable: c.n === Zc.lake || c.n === Zc.harbour /* the dock and the quays stand over them */, what: c.n === Zc.lake ? 'lake' : c.n === Zc.harbour ? 'harbour' : c.n === Zc.cliff ? 'cliff' : c.n === Zc.giant ? 'giantTree' : c.n === millSite ? 'mill' : HARBOUR_HOUSES.includes(c.n) ? 'harbourHouse' : MILL_FIELD.includes(c.n) ? 'millField' : CAMPHORS.some(k => k.n === c.n) ? 'camphor' : 'ruinColumn' })))
 if (!OLD_WORLD) addBlockers('lakeFragment',fragmentBlocks)
@@ -607,6 +612,7 @@ for (const [id, trees] of Object.entries(WILD?.byId ?? {})) {
     const items = !OLD_WORLD && tree.n.angleTo(SQUARE_C) * R < MARKET_LANDSCAPE_R + .8 ? village : wild
     items.push({ ...place(tree.n, -.02, tree.spin), s: tree.s })
   }
+  if (id === 'treeCamphor') for (const tree of EDGE_TREES) wild.push({ ...place(tree.n, -.02, tree.spin), s: tree.s })
   if (wild.length) TREE_SETS.push({ id, items: wild, village: false })
   if (village.length) TREE_SETS.push({ id, items: village, village: true })
 }
@@ -1880,8 +1886,8 @@ function Planet() {
     <OutdoorScenery><DeferredZones />
     {woodland && k>=3 && <Cull n={Zc.forest} d={17}><Suspense fallback={null}>
       <ForestFloor player={P} grove={WILD.byId.treeCamphor} spots={WILD.forestSpots}/>
-    </Suspense></Cull>}{woodland && k>=3 && DENSE >= 2 && <Cull n={Zc.forest} d={17}><Suspense fallback={null}>
-      <ForestDensityLazy grove={WILD.byId.treeCamphor} spots={WILD.forestSpots}/>
+    </Suspense></Cull>}{woodland && k>=3 && <Cull n={Zc.forest} d={17}><Suspense fallback={null}>
+      <ForestDensityLazy big={[...WILD.byId.treeCamphor, ...EDGE_TREES]} saplings={SAPLINGS}/>
     </Suspense></Cull>}{!OLD_WORLD && <DeferredShore />}
     {OLD_WORLD && k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}
     {k >= 3 && OLD_WORLD && MILL_FIELD.map((n, i) => <Windmill key={'mf' + i} n={n} i={i + 2} />)}

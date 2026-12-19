@@ -1,10 +1,11 @@
-// Review study: what the camphor forest gains at each density step (?dense=a|b|c, forestDenseFlag.js). Pure placement,
-// each layer on its own seed, after every approved pass, so nothing already in the forest moves.
-//   A  eye-level understory from the existing plants (bushes, tall grass, ferns) and a deeper moss floor
-//   B  A + camphor saplings between the big trees, a closed edge ring, crown-only canopy fillers overhead
-//   C  B + hanging vines from the crowns and ivy climbing the trunks (new pieces, ForestDensity.jsx)
+// The camphor forest's dense layers (KT chose step C of the density study, 19 December 2026). Pure placement, each
+// layer on its own seed, after every approved pass, so nothing already in the forest moves:
+//   understory  eye-level clumps of the existing plants (bushes, tall grass, ferns), drawn by the vegetation layer
+//   trees       camphor saplings between the big trees and an edge ring just past the painted oval (blockers in App)
+//   fillers     crown-only puffs in the gaps between neighbouring crowns
+//   dressing    which big trunks carry ivy and hanging vines (ForestDensity.jsx draws all three)
 // Clearances follow forestPockets.js and groveTrees: paths, road, doors, gathering spots, villager stops, ruins, logs
-// and the giant's clearing stay open. Study only: the new trunks are not blockers yet.
+// and the giant's clearing stay open.
 import { R, waterAt, pathDir, distToCurve, ZONES, zv } from '../world.js'
 import { forestEdge, forestPoint } from './forestGround.js'
 import { nearWalk, foundationBlocks, logBlocks, settlementBlocks, rootBlocks } from './forestLayout.js'
@@ -28,7 +29,7 @@ function clear(n, o, spots) {
     && spots.every(p => far(n, p.n, o.spot) && (!p.stand || far(n, p.stand, o.spot)))
 }
 
-// A: plants for the vegetation layer, [{ id, n, s }]
+// understory for the vegetation layer, [{ id, n, s }]
 export function denseUnderstory(grove, spots) {
   const rng = mulberry32(20261219), out = []
   const o = { walk: .33, giant: 1.3, road: .45, house: 1.04, stop: .35, ruin: .08, spot: .36 }
@@ -48,7 +49,7 @@ export function denseUnderstory(grove, spots) {
   return out
 }
 
-// B: extra camphors, [{ n, s, spin, role: 'sapling' | 'edge' }]
+// extra camphors, [{ n, s, spin, role: 'sapling' | 'edge' }]
 export function denseTrees(grove, spots) {
   const rng = mulberry32(20261220), out = []
   const trunks = () => [...grove, ...out]
@@ -70,7 +71,7 @@ export function denseTrees(grove, spots) {
   return out
 }
 
-// B: crown-only puffs in the gaps between neighbouring crowns, [{ n, s, lift, spin }]
+// crown-only puffs in the gaps between neighbouring crowns, [{ n, s, lift, spin }]
 export function canopyFillers(trees) {
   const rng = mulberry32(20261221), out = []
   const big = trees.filter(t => t.role !== 'sapling')
@@ -85,8 +86,8 @@ export function canopyFillers(trees) {
   return out
 }
 
-// C: which trunks carry ivy and vines (seeded picks over the big trees)
+// which big trunks carry ivy and vines (seeded picks; vines trimmed to about three trees in five)
 export function dressing(trees) {
   const rng = mulberry32(20261222)
-  return trees.filter(t => t.role !== 'sapling').map(t => ({ ...t, ivy: rng() < .6, vine: rng() < .75 }))
+  return trees.filter(t => t.role !== 'sapling').map(t => ({ ...t, ivy: rng() < .6, vine: rng() < .6 }))
 }
