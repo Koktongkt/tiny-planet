@@ -4,6 +4,7 @@ import {forestSlot,forestAction,insectStop} from './npc/forestDays.js'
 import { woodland, woodAt, groveTrees, nearWalk, logBlocks, foundationBlocks, settlementBlocks, rootBlocks } from './world/forestLayout.js'
 import {fraction,anglerRoute,onLakePier,coastPace,harbourKeys,harbourRoute,harbourStop,availableSeat,quayActivity,stops as quay} from './npc/harbourLife.js'
 import {advanceBreeze,coastalWind} from './world/wind.js'
+import { setCamFade, FADE } from './world/cameraFade.js'
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
 import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
@@ -631,12 +632,11 @@ const SPILL = (() => { const c = document.createElement('canvas'); c.width = c.h
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
   return new THREE.MeshBasicMaterial({ map: t, color: '#ffb35c', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 }) })()
 const SPILL_GEO = new THREE.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2)
-const APOTHECARY_OCC = new THREE.BoxGeometry(1.33,.64,.65).translate(0,.32,0)
 function House({ n, i, spin = houseSpin(i) }) {
   const hg = houseVariant(i)
   return <Surface n={n} lift={HOUSE_LIFT} spin={spin}>
     {woodland && i===10 && <Suspense fallback={null}><ForestHomes /></Suspense>}
-    {woodland && i===9 ? null : woodland && i===10 ? <mesh geometry={APOTHECARY_OCC} visible={false} ref={occ} /> : <>
+    {woodland && (i===9 || i===10) ? null /* 9: Square.jsx; 10: the apothecary dithers for the camera instead of blocking it (cameraFade.js) */ : <>
     <mesh geometry={hg.shell} material={HM.shell} ref={occ}><Outlines thickness={0.02} color={INK} /></mesh>
     <mesh geometry={hg.detail} material={HM.detail} />
     <mesh geometry={hg.glass} material={MAT.win} /></>}
@@ -1724,6 +1724,7 @@ const entranceView = (distance, ch) => ({...ZVIEWS.square, cam:squareSpot(distan
 const raisedEntrance = entranceView(5.9,6.5)
 const highEntrance = entranceView(4.65,8.6)
 const gateRight = new THREE.Vector3().crossVectors(gate.n, gate.fwd).normalize()
+const _fz = new THREE.Vector3()
 function Rig() {
   const entry = useRef({ previous: null, armed: false, remaining: 0 })
   const camera = useThree(s => s.camera)
@@ -1737,6 +1738,7 @@ function Rig() {
     if (g.rotation.y !== spin.a) { g.rotation.y = spin.a; g.updateMatrixWorld() } else g.updateWorldMatrix(true, false)
     P.wPos.copy(P.n).multiplyScalar(R + height(P.n) + P.h).applyMatrix4(g.matrixWorld)
     P.wUp.copy(P.n).transformDirection(g.matrixWorld); P.wFwd.copy(P.fwd).transformDirection(g.matrixWorld); CAMH.w.copy(CAMH.fwd.lengthSq() > 0.5 ? CAMH.fwd : P.fwd).transformDirection(g.matrixWorld)
+    setCamFade(_fz.copy(P.wPos).addScaledVector(P.wUp, FADE.focusUp), (VIEW.mode === 'follow' || VIEW.mode === 'hero') && !HOME.inside) // trees between the camera and her dither out (they no longer push the camera up)
     if (HOME.camera(camera, g, dt)) { entry.current.previous = null; entry.current.remaining = 0; entry.current.armed = false; return } // interior camera while she's inside
     const blend = HOME.exitFrame ? 1 : (window.__snap || VIEW.mode === 'detail') ? 1 - Math.exp(-dt * 60) : cameraEase(dt, 2.2, zoomActive(CAM.zoomAt, performance.now())) // responsive zoom, gentle follow
     if (!OLD_WORLD && VIEW.mode === 'follow') {
@@ -1888,8 +1890,8 @@ function Planet() {
 }
 
 function Stats() {
-  const gl = useThree(s => s.gl), scene = useThree(s => s.scene)
-  useEffect(() => { gl.info.autoReset = false; window.__scene = scene }, [])
+  const gl = useThree(s => s.gl), scene = useThree(s => s.scene), camera = useThree(s => s.camera)
+  useEffect(() => { gl.info.autoReset = false; window.__scene = scene; window.__camera = camera }, [])
   useFrame(() => { window.__calls = gl.info.render.calls; window.__tris = gl.info.render.triangles; gl.info.reset() }, -100)
   return null
 }

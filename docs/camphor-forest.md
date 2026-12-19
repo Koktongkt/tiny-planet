@@ -133,3 +133,5 @@ For a phone check, approach the root from the open lawn, sit, then move to stand
 ### Camera visibility
 
 Camphor batches filter trees against the camera with extra room for cast shadows. Keep instance transforms, colours and outlines in the same order when the camera turns. Select the batch detail tier using the nearest visible plant.
+
+The grove no longer pushes the follow camera up (19 December 2026). Before, every crown was a camera blocker, so inside the forest the camera rose to between 40° and 86° and looked almost straight down. Now trees, the apothecary with its rooted camphors and the giant with its rope, streamers and seals dither out between the camera and her (`src/world/cameraFade.js`, see [the follow camera](world-asset-framework.md#the-follow-camera)). The camera holds its normal angle of about 31–37°. The apothecary's invisible camera box was removed, and its walking blockers are unchanged. The children's acorn cottage is an ordinary house and still tips the camera over its roof.

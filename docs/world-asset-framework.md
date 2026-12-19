@@ -42,6 +42,20 @@ vehicle, zone piece or anything else that sits on the planet. Each step links to
 - Then run `tests/smoke/footprints.spec.js`. If any villager spot, walk or pace line now crosses it, fix the
   layout, not the blocker.
 
+### The follow camera
+
+- **Houses and walls block the camera:** register the shell (or an invisible stand-in shape) with `ref={occ}`
+  (`src/common.jsx` `OCC`). The camera pulls in front of it, or tips up to look over a roof.
+- **Trees and tree-like props don't block it: they dither out.** If crowns counted as walls, the camera would tip
+  straight down whenever she walked under them, which in the forest is nearly always. `src/world/cameraFade.js`
+  dithers any fragment near the line from the camera to her chest, plus anything right at the lens, so the camera
+  keeps its normal angle. Tree bodies and ink hulls get it in `src/art/trees/kit.js`. For a big prop that stands among
+  trees (the apothecary and its rooted camphors, the giant's rope and seals), swap in `withCamFade(material)`. That
+  makes cached copies, so never patch the shared kit materials. The fade is on in the follow and hero views and off
+  indoors, in orbit and in zone shots. Shadows don't change.
+- Tune the radii in `FADE` (world units) and check with `node --test tests/unit/camera-fade.test.mjs`. Then walk
+  under the canopy at `?enter&nosave&t=day&out&at=forest` and turn the camera all the way round.
+
 ## 4. Light, shadows, wind and seasons
 
 - **Shadows** (`docs/outdoor-lighting.md`): put outdoor pieces under `<OutdoorScenery>`. It sets solid meshes to
