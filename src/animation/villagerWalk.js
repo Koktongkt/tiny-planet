@@ -12,6 +12,8 @@ const styles = {
   Hana: { pace: 2.64, step: 0.56, lift: 0.142, support: 0.52, sink: 0.023, sway: 0.047, arm: 0.5, lean: 0.052 },
   Oharu: { pace: 2, step: 0.54, lift: 0.083, support: 0.57, sink: 0.018, sway: 0.026, arm: 0.27, lean: 0.03 },
   Gonta: { pace: 1.9, step: 0.62, lift: 0.11, support: 0.58, sink: 0.04, sway: 0.052, arm: 0.34, lean: 0.064 },
+  Mio: { pace: 2.28, step: .55, lift: .104, support: .55, sink: .019, sway: .032, arm: .35, lean: .03 },
+  Nagi: { pace: 1.92, step: .645, lift: .094, support: .58, sink: .024, sway: .036, arm: .30, lean: .042 },
   Tetsuo: { pace: 2.08, step: 0.68, lift: 0.107, support: 0.56, sink: 0.033, sway: 0.039, arm: 0.42, lean: 0.052 },
   Sachi: { pace: 2.14, step: 0.57, lift: 0.096, support: 0.56, sink: 0.018, sway: 0.03, arm: 0.32, lean: 0.033 },
   Genji: { pace: 1.98, step: 0.63, lift: 0.102, support: 0.57, sink: 0.034, sway: 0.044, arm: 0.37, lean: 0.047 },

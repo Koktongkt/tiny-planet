@@ -117,3 +117,49 @@ Run `node --test tests/unit/harbour-*.test.mjs tests/unit/sea-*.test.mjs` to che
 Pip uses the same deck level as the player. The sea boundary follows the terrain height around the planet, with dry exceptions for the mapped wharves and connecting bridge. Travel by boat suspends Pip's ground movement and collision registration. He returns at a free point near the player at the arrival dock.
 
 At the lake, `walkDeck.js` measures the pier in its local frame. Keep the planks, outboard posts, bench, tackle and mooring aligned when changing its width. The boardwalk extends through the lake blocker only inside the playable strip. Test both sides of Jiro's approach, a sideways step off the pier and a boat return.
+
+### Seller animation review, phases 1–3
+
+Mio and Nagi use [merchant entries](../src/npc/harbourLife.js) with their own [cast profiles](../src/characters/villagers/cast.js), shared travel and secondary motion. The [seller layer](../src/animation/sellerMotion.js) times gaze and arm contact together. The original fallback uses an eight-second sweep for Mio and a 9.6-second two-handed cycle for Nagi. During live shop work the phase 4–6 action sampler below supplies the pose. Greetings, conversations and Mio’s gull response interrupt contact.
+
+If a counter changes, check the rear boards in [market props](../src/props/items/market.js) at the installed scales of 0.83 for seafood and 0.72 for tackle. Inspect palms from behind, then check the eyes and greeting from the aisle. Use `?enter&nosave&out&t=day&view=zone&z=watch&npc=mio&wa=.89&wh=.87&wd=1.32` and repeat with `npc=nagi`. Run `node --test tests/unit/seller-motion.test.mjs tests/unit/fitted-routes.test.mjs tests/unit/live-motion.test.mjs tests/unit/walk-personality.test.mjs`.
+
+### Harbour sellers, phases 4–6 (review draft)
+
+Keep the approved seller geometry and adaptive ink. The [shop routine](../src/npc/shopRoutine.js) picks a task when the previous one ends. Schedules still belong to [harbour life](../src/npc/harbourLife.js). [Arm and head poses](../src/animation/shopActions.js) and [counter stock](../src/characters/villagers/CounterStock.jsx) sample the same progress. The rear working stock is separate from the baked customer display. Hand positions come from the live forearm bones. On leaving work the goods return to the stall.
+
+| Seller | Signature actions | Other behaviours |
+| --- | --- | --- |
+| Mio | Present a fish, arrange fish and prawns, scatter ice, weigh on the sliding pan, wipe the counter, call to passers-by, protect the catch from a gull | Wave, point out stock, look to sea, hold the apron, check the catch and pack up |
+| Nagi | Flex a rod, wind line, tie a knot, polish a reel, sort floats, examine a float, adjust his beanie | Nod, demonstrate gear, lean on the counter, secure his cap, shelter tackle and close |
+
+The existing market gull triggers the shoo. A customer arrival returns the held item before the welcome, pointing gesture and demonstration. The nearest counter handles the player. Neighbours can turn to each other when both are free. Talking and travelling release the seller pose. Use the original closing times, including early closure in heavy rain.
+
+| Visitor | Window as a fraction of the period | Stop |
+| --- | --- | --- |
+| Oharu | Morning, following the handoff and before her village shift | Existing fish counter |
+| Gonta | Day 0.31–0.34, after net work and before his stretch | Tackle |
+| Jiro | Day 0.39–0.45 on his east fishing days, weather permitting | Tackle on the return to the lake |
+| Gonta | Day 0.65–0.71, after the sailing window | Seafood |
+
+Check the schedule, interruptions and walking routes with `node --test tests/unit/harbour-life.test.mjs tests/unit/harbour-sellers.test.mjs tests/unit/seller-motion.test.mjs` and the live footprint audit. Review the working items from behind the counters. The awnings and front displays obscure parts of the hands from the customer side.
+
+### Stall-side visits and shared events (6B and 7A–7G)
+
+[The harbour scheduler](../src/npc/harbourEvents.js) uses simulation seconds. One seller can leave at a time. The walker uses the regular harbour route and starts the break timer only on arrival. Allow 13–20 seconds for a visit, with one greeting for a passing player or walker. A customer, conversation, occupied landing, rain, sailing or closing time ends the visit. Mio waits for Oharu to finish her morning work. The shared controller handles walking and the seller pose handles the stationary gesture.
+
+| Phase | Trigger and behaviour |
+| --- | --- |
+| 7A | A gust lifts the awnings, cork line and nets, raises spray and prompts the flock and sellers to react. |
+| 7B | Two fish breach in sequence. Each disturbs the surface at takeoff and landing. |
+| 7C | The gull reserves the market visit. A clear landing and an available Mio let it hop up to the stall and get shooed away. |
+| 7D | On selected evenings a seller pauses by the stall while the light changes and birds settle. |
+| 7E | A low-tide crab crosses the boards. Nagi bends forward and the crab retreats if approached. |
+| 7F | Leaves and petals drift past the moorings. |
+| 7G | A night window aligned with the blue swell adds glowing fish trails and rings at the moorings and gate. |
+
+Only one event runs at a time. A customer has priority over ambient gestures. Reuse [the harbour effects pool](../src/world/harbourMoments.js) for transient details and keep bird landings in [the flock controller](../src/world/harbourGulls.js). Test the six-day schedule, interruptions, tide windows and both return paths in the harbour life suite.
+
+### Seller motion integration (Phase 8, 19 December 2026)
+
+KT approved the outdoor gestures and seven harbour events. Keep the approved shapes, silhouettes, shared adaptive B outlines and hand targets. The harbour gust envelope feeds the shared secondary motion driver. Mio’s hair, apron and sleeves respond at full profile strength. Nagi’s beanie stays attached to the hair and his profile uses 75% strength. Reduced motion scales the response to a quarter and conversations suppress it. Check walking, braking, gust and return to rest in `/travelstudio.html?secondary&group=8` beside Oharu. Run the [live motion tests](../tests/unit/live-motion.test.mjs) alongside the harbour suite.

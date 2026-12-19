@@ -22,7 +22,7 @@ Start with the [six-phase guide](six-phase-guide.md) for every player or village
 
 The [player](../../src/characters/player/ChibiHer.jsx) uses approved B with fitted cuffs. See the [player turnaround and satchel](ref/her-turnaround-satchel.jpg) and [player fit](../../src/art/chibi/playerFit.js).
 
-The 24 villagers are grouped by fitting review. Linked names open individual sheets. For other characters, check the [main cast](ref/chibi-sheet-main-cast.jpg), [villager sheet](ref/chibi-sheet-villagers.jpg), [height lineup](ref/cast-lineup-heights.jpg) and [reference archive](ref/). The archive also contains earlier experiments.
+The 26 villagers are grouped by fitting review. Linked names open individual sheets. For other characters, check the [main cast](ref/chibi-sheet-main-cast.jpg), [villager sheet](ref/chibi-sheet-villagers.jpg), [height lineup](ref/cast-lineup-heights.jpg) and [reference archive](ref/). The archive also contains earlier experiments.
 
 | Review | Villagers |
 | --- | --- |
@@ -30,6 +30,7 @@ The 24 villagers are grouped by fitting review. Linked names open individual she
 | Batch 1 | Aiko, Kenta, [Natsu](ref/natsu-golden-turnaround.png), [Momo](ref/momo-golden-turnaround.png), Yui, Hana |
 | Batch 2 | Oharu, Gonta, [Tetsuo](ref/tetsuo-golden-turnaround.png), [Sachi](ref/sachi-golden-turnaround.png), Genji, Suzu |
 | Batch 3 | Kiko, [Daikichi](ref/daikichi-golden-turnaround.png), [Tanabe](ref/tanabe-golden-turnaround.png), [Professor Hoshino](ref/hoshino-golden-turnaround.jpg), Grandma Fuku, [Grandpa Ishi](ref/ishi-character-sheet.png) |
+| Harbour | [Mio and Nagi](../../src/characters/villagers/HarbourSellers.jsx) use [merchant entries](../../src/npc/harbourLife.js) |
 
 Use the [batch definitions](../../src/art/chibi/batches.js) for game keys, heights and occupied arms. Pilot gait choices live in [approvedWalk](../../src/animation/villagerWalk.js). Reuse the shared walk solver for villagers and retain the player's controller for player actions.
 

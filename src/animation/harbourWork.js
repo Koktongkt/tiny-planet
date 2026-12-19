@@ -1,3 +1,4 @@
+import {sellerPose} from './sellerMotion.js'
 // Applied after the cast's life layer. Keep all changes in the existing
 // skeleton and leave carried items to their own grip/hand-off controllers.
 import {beaconLevel} from '../world/harbourWater.js'
@@ -37,28 +38,9 @@ export function harbourPose(B,st,S){
    head.rotation.y+=.38*glance
    break
  }
- case 'fishShop':case 'tackleShop':{
-   const shooTime=st.quayTime-(st.shooAt??-20)
-   const shoo=pulse(shooTime,0,.44,1.09,1.75)*w
-   head.rotation.x+=.22*shoo
-   upR.rotation.x-=1.33*shoo
-   foR.rotation.x-=.85*shoo
-   foR.rotation.z+=shoo*(.18+.33*Math.sin(shooTime*8))
-
-   const hello=pulse(st.shopGreeting??10,0,.45,1.15,2)*w
-   const work=hold*(1-hello)*(1-shoo)
-   const fish=job==='fishShop'
-   head.rotation.x+=.13*work+.14*hello
-   head.rotation.z+=(fish?.1:-.065)*hello
-   chest.rotation.x+=.14*work
-   upR.rotation.x-=work*(1.15+.18*swing)+1.48*hello
-   foR.rotation.x-=work*.38+hello*.91
-   foR.rotation.z+=hello*.43*Math.sin((st.shopGreeting??0)*7)
-   upR.rotation.y+=(fish?.52:.12)*swing
-   upL.rotation.x-=work*(fish?.45:1)
-   foL.rotation.x-=work*(fish?.26:.62+.23*tug)
+ case 'marketSide':case 'fishShop':case 'tackleShop':
+   sellerPose(B,st,S,job==='fishShop'||st.motionDriver?.name==='Mio')
    break
- }
 
  case 'moor':case 'mendNet':case 'holdNet':case 'teach':case 'knot':case 'knotLesson':case 'tryKnot':{
    const pull=job==='moor', knot=job.toLowerCase().includes('knot')
@@ -146,10 +128,11 @@ export function harbourPose(B,st,S){
    }
    if(st.quayWind)chest.rotation.z+=.075*swing
    break
- case 'shrug':case 'tease':case 'admireShell':case 'learn':case 'remind':case 'watchSkip':case 'browse':
+ case 'shrug':case 'tease':case 'admireShell':case 'learn':case 'remind':case 'watchSkip':case 'inspectCatch':case 'browse':
    head.rotation.z+=.19*hold
    head.rotation.x+=.23*tug
    chest.rotation.x+=.09*tug
+   if(job==='inspectCatch'||job==='browse'){upL.rotation.x-=.85*first;foL.rotation.x-=1.05*first;head.rotation.y+=.22*second}
    if(job==='shrug'||job==='remind'){upR.rotation.x-=.68*hold;foR.rotation.x-=1.16*hold}
    break
  }

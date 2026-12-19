@@ -34,6 +34,7 @@ const profiles = {
 export const silhouettes = Object.fromEntries(Object.entries(profiles).flatMap(([key,names])=>names.map(name=>[name,key])))
 const palms = { small:1.24,olderChild:1.21,youth:1.22,slender:1.23,medium:1.22,sturdy:1.23,elder:1.2 }
 export function fitArms(name,body,profile=silhouettes[name]) {
+  if(name==='Mio'||name==='Nagi')return body // Custom sleeves and palms
   // These rigs have sculpted hands or articulated fingers on top of the base mesh.
   if (['Ishi','Fuku','Genji','Suzu'].includes(name)) return body
   const [upper,elbow,wrist] = body.armR ?? [1,1,1]
