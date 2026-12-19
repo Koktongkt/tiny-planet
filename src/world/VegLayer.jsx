@@ -15,6 +15,8 @@ import { Instanced } from '../common.jsx'
 import { plantGeo, plantMaterial, plantOutline } from '../art/vegetation/kit.js'
 import { thinWorldPlantings } from './scatter.js'
 import { buildVeg } from './vegLayer.js'
+import { DENSE } from './forestDenseFlag.js'
+import { denseUnderstory } from './forestDensity.js'
 
 export const LAWN = 0.33 // the lawn's amount: 1 = as many plants as the old lawn tufts (a third: perf, Nov 2026)
 const SEED = 20261129
@@ -42,7 +44,7 @@ export default function VegLayer({ W }) {
     },
     regions: REGIONS.map(g => { const z = region(g.id); return { id: g.id, c: new THREE.Vector3(z.x, z.y, z.z).normalize(), r: g.r } }),
     verge: { pick: (rng) => vergePick(rng, W.vergeOK), ok: W.vergeOK },
-    grove: W.grove, pockets: W.grove ? floorPockets(W.grove,W.forestSpots) : [],
+    grove: W.grove, pockets: W.grove ? floorPockets(W.grove,W.forestSpots) : [], dense: DENSE && W.grove ? denseUnderstory(W.grove, W.forestSpots || []) : null,
     understory: (n,shrub)=> woodland && forestEdge(n,R)<1.02 && !nearWalk(n,shrub ? .49 : .32)
       && !waterAt(n) && distToCurve(n,pathDir,180)*R>.43
       && !W.HOUSES.some(h=>h.distanceTo(n)*R<1.04)

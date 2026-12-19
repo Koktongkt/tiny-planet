@@ -135,3 +135,13 @@ For a phone check, approach the root from the open lawn, sit, then move to stand
 Camphor batches filter trees against the camera with extra room for cast shadows. Keep instance transforms, colours and outlines in the same order when the camera turns. Select the batch detail tier using the nearest visible plant.
 
 The grove no longer pushes the follow camera up (19 December 2026). Before, every crown was a camera blocker, so inside the forest the camera rose to between 40° and 86° and looked almost straight down. Now trees, the apothecary with its rooted camphors and the giant with its rope, streamers and seals dither out between the camera and her (`src/world/cameraFade.js`, see [the follow camera](world-asset-framework.md#the-follow-camera)). The camera holds its normal angle of about 31–37°. The apothecary's invisible camera box was removed, and its walking blockers are unchanged. The children's acorn cottage is an ordinary house and still tips the camera over its roof.
+
+## Density study · awaiting KT (19 December 2026)
+
+Review only. The study is off unless the URL has `?dense=a|b|c`, and nothing in the default game changes. Each layer uses its own seed and runs after the approved passes. Placement is in `src/world/forestDensity.js` and the B/C pieces are in `src/world/ForestDensity.jsx`.
+
+- A adds about 600 eye-level clumps of existing plants (bushes, ferns, tall grass) and a deeper moss floor tint (`zones.jsx`).
+- B is A plus 13 narrow-crown camphor saplings, 17 edge camphors just outside the painted oval (more than 4.2 units from the railway) and 22 crown-only canopy fillers.
+- C is B plus hanging vines and trunk ivy, both sampled from the camphor mesh.
+
+Before shipping a pick, register the new trunks as blockers, run the footprint audit and perf budget, and give C a lighter leaf: it measured 2.1–3.0M triangles per view against the 1.67M forest cap. Record KT's choice here.

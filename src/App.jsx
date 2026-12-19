@@ -5,6 +5,7 @@ import { woodland, woodAt, groveTrees, nearWalk, logBlocks, foundationBlocks, se
 import {fraction,anglerRoute,onLakePier,coastPace,harbourKeys,harbourRoute,harbourStop,availableSeat,quayActivity,stops as quay} from './npc/harbourLife.js'
 import {advanceBreeze,coastalWind} from './world/wind.js'
 import { setCamFade, FADE } from './world/cameraFade.js'
+import { DENSE } from './world/forestDenseFlag.js'
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
 import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
@@ -158,6 +159,7 @@ import { crossesMarketFence } from './world/square.js'
 import { resolveFence } from './home/fenceWorld.js'
 import { PLAYER_RADIUS } from './home/fence.js'
 const ForestHomes = lazy(() => import('./world/ForestHomes.jsx'))
+const ForestDensityLazy = lazy(() => import('./world/ForestDensity.jsx')) // review study (?dense=b|c)
 const HomeExteriorLazy = lazy(() => import('./home/Exterior.jsx')) // her chibi cottage + yard + crop garden (one baked mesh)
 import { Sky, Lights, Clouds, Birds, Fireflies } from './world/sky.jsx'
 import {marketPartner} from './npc/marketCompany.js'
@@ -1878,6 +1880,8 @@ function Planet() {
     <OutdoorScenery><DeferredZones />
     {woodland && k>=3 && <Cull n={Zc.forest} d={17}><Suspense fallback={null}>
       <ForestFloor player={P} grove={WILD.byId.treeCamphor} spots={WILD.forestSpots}/>
+    </Suspense></Cull>}{woodland && k>=3 && DENSE >= 2 && <Cull n={Zc.forest} d={17}><Suspense fallback={null}>
+      <ForestDensityLazy grove={WILD.byId.treeCamphor} spots={WILD.forestSpots}/>
     </Suspense></Cull>}{!OLD_WORLD && <DeferredShore />}
     {OLD_WORLD && k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}
     {k >= 3 && OLD_WORLD && MILL_FIELD.map((n, i) => <Windmill key={'mf' + i} n={n} i={i + 2} />)}
