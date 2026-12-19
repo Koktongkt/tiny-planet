@@ -908,9 +908,10 @@ defineProp('market-day-catch', {name:'Day catch',size:[1.06,1.01,.61],tags:TAGS}
   for(let i=-4;i<=4;i++) block(k,[.094,.164,.021],[i*.098,.112,.229],i%3?EDGE:'#bc8146')
   for(const y of [.032,.193])block(k,[.93,.036,.49],[0,y,.017],DARK)
   block(k,[.978,.037,.554],[0,.219,.035],'#b4ced1')
+  if(quayside)block(k,[.4,.034,.19],[0,.262,-.261],WOOD)
   for(const x of [-.31,0,.31]){
     const colour=x<0?'#6388a5':x>0?'#5c9998':'#e48468'
-    k.within(frame(x,.288,.115,0).multiply(new THREE.Matrix4().makeRotationX(.302)),()=>{
+    k.within(frame(x,quayside?.258:.288,.115,0).multiply(new THREE.Matrix4().makeRotationX(quayside?.145:.302)),()=>{
       tub(k,0,0,0,.301,.377,.067,true)
       block(k,[.26,.029,.33],[0,.043,0],'#c5e1eb',PLAIN)
       for(let i=0;i<24;i++){
@@ -934,11 +935,11 @@ defineProp('market-day-catch', {name:'Day catch',size:[1.06,1.01,.61],tags:TAGS}
   for(const [r,z,c] of [[.091,-.094,brass],[.078,-.083,CREAM]])
     k.pill([r,.016],[.266,.441,z],c,{rot:[Math.PI/2,0,0]})
   for(let j=-4;j<=4;j++)block(k,[.006,.014,.005],[.266+.057*Math.sin(.49*j),.441+.057*Math.cos(.49*j),-.072],DARK,{rot:[0,0,-.49*j],out:false})
-  rod(k,[.266,.441,-.069],[.243,.485,-.069],.007,RED)
+  if(!quayside)rod(k,[.266,.441,-.069],[.243,.485,-.069],.007,RED)
   k.pill([.125,.034],[.266,.554,-.158],'#b5c6c7',{taper:.28})
-  tub(k,-.189,.231,-.163,.406,.156,.118)
-  fish(k,-.242,.36,-.155,.83,'#89adbb',.05)
-  fish(k,-.118,.363,-.137,.64,'#d88e71',-.3)
+  tub(k,quayside?-.27:-.189,.231,-.163,quayside?.295:.406,.156,quayside?.082:.118)
+  fish(k,quayside?-.321:-.242,quayside?.326:.36,-.155,quayside?.64:.83,'#89adbb',.05)
+  fish(k,quayside?-.218:-.118,quayside?.325:.363,-.137,quayside?.51:.64,'#d88e71',-.3)
 })
 defineProp('market-dock-crates',{name:'Landing crates',size:[.29,.23,.235],tags:TAGS},k=>{
   tub(k,0,0,0,.276,.219,.101)
@@ -974,6 +975,7 @@ defineProp('market-net',{name:'Folded seine',size:[.32,.14,.23],tags:TAGS},k=>{
 
 // The harbour uses Oharu's timber counter and canopy. Only its stock changes.
 function gearStock(k,y,staffed){
+  if(staffed)block(k,[.45,.034,.28],[0,.307,-.384],WOOD)
   // Two suspended cane rods, fastened clear of the walking aisle.
   for(const x of [-.3,.3])rod(k,[x,staffed?.94:.77,.34],[x,staffed?.735:.52,.34],.009,DARK)
   for(let j=0;j<2;j++){

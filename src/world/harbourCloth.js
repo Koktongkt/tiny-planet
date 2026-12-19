@@ -34,6 +34,10 @@ export function harbourCloth(group,type,racks=[]){
        }
      }else if(type==='fish'){
        if(point.z>.14&&point.y>.71)w=.043*smooth(.87-point.y,0,.14)
+     }else if(type==='gear'&&Math.abs(point.z-.259)<.026&&Math.abs(x)<.38&&
+       Math.abs(point.y-(.864+.0021*(x/.071)**2))<.04){
+       // The cork line is tied to the uprights at both ends.
+       w=.025*(1-smooth(Math.abs(x),.12,.35))
      }else if(point.y>.85&&Math.abs(point.z)>.288){
        w=.034*smooth(.964-point.y,0,.072)
      }

@@ -2,7 +2,7 @@
 
 [Framework index](../README.md) · [Character directory](README.md) · [Player animation reference](chibi-animation-guide.md) · [Villager phases](villager-animation.md)
 
-The player and 24 villagers use the same [motion controller](../../src/animation/controller.js) and [spring integrator](../../src/physics/springs.js). Input, routing and character-specific responses stay separate. This refactor preserves the approved motion from [main before the move](https://github.com/Koktongkt/tiny-planet/tree/3c519d9b62c19bd7418e2655a384402d1db8b051).
+The player and 26 villagers use the same [motion controller](../../src/animation/controller.js) and [spring integrator](../../src/physics/springs.js). Input, routing and character-specific responses stay separate. This refactor preserves the approved motion from [main before the move](https://github.com/Koktongkt/tiny-planet/tree/3c519d9b62c19bd7418e2655a384402d1db8b051).
 
 ## Choose the owner
 
@@ -40,7 +40,7 @@ The walk review approved the fitted cadence and removal of the extra running and
 - Use `routeSpeed` for destination travel, visits and following. World step length includes the final rig depth. A walking villager advances by the actual distance after collision resolution. The path and pacing modes retain their time-of-day multipliers. A mill run and catching up to an escort are explicit speed choices.
 - Count an ordinary timed visit from arrival with `timedStop`. Family, tea, coordinated deliveries, mill and farm contact sequences retain their own clocks. Hold the pacing clock during a greeting and turn gradually through the slow end of the route.
 - Apply the shared foot solver before hand targets, carry and work actions. A sack, watering can or cart can occupy the arms during a walk. Preserve the final seat height and cart grips. The player keeps her own acceleration, turn response and knee smoothing.
-- Use `blendAction` for the 18 BatchMember rigs. Release a social pose as the next walk begins. Allow a seated villager to stand before leaving. Discard stale tool contacts immediately. Queue a personal greeting until the feet settle. Conversation, active work, a live handoff and a held object take priority over optional idle cues.
+- Use `blendAction` for the 18 original BatchMember rigs and both harbour sellers. Release a social pose as the next walk begins. Allow a seated villager to stand before leaving. Discard stale tool contacts immediately. Queue a personal greeting until the feet settle. Conversation, active work, a live handoff and a held object take priority over optional idle cues.
 - Fitted villagers use the travel layer for stopping and turning. Keep personal gestures, task timing, face and hair responses. Avoid adding a second start impulse, run detector, knee correction or head turn in the life layer.
 
 Run `node --test tests/unit/{fitted-routes,approved-motion,shared-motion,live-motion}.test.mjs` in Bash. In the game check a walking greeting, a bench departure, a slow stop, a mill carry and a handcart turn. Review an entire route when changing travel speed. Changing a schedule can affect how often a visit fits into one period.

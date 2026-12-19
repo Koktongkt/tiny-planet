@@ -332,13 +332,13 @@ function BlouseStraps() {
     {suspenders.map((geo,i)=><Piece key={i} geo={geo} color="#815536" position={[0,0,.002]} outline={false}/>)}
   </group>
 }
-function Apron({hipsY, secondarySet, colors={}, shell=skirtShell, panel=apron, folds=pleatShadows}) {
+function Apron({hipsY, secondarySet, children, bowScale=1, beltScale=[1,1,.96], sash=belt, bowZ=-(waistR+.015), colors={}, shell=skirtShell, panel=apron, folds=pleatShadows}) {
   return <group position={[0,-hipsY,0]}>
     <Piece geo={shell} color={colors.dress ?? '#714d36'}/>
     {folds.map((geo,i)=><Piece key={i} geo={geo} color={colors.pleat ?? '#674831'} outline={false}/>)}
-    <group ref={secondarySet?.('apron')} position-y={waist}><Piece position-y={-waist} geo={panel} color={colors.apron ?? '#ab724b'}/></group>
-    <Piece geo={belt} color={colors.belt ?? '#915e3d'} scale={[1,1,.96]}/>
-    <group position={[0,waist+.004,-(waistR+.015)]}>
+    <group ref={secondarySet?.('apron')} position-y={waist}><Piece position-y={-waist} geo={panel} color={colors.apron ?? '#ab724b'}/>{children}</group>
+    <Piece geo={sash} color={colors.belt ?? '#915e3d'} scale={beltScale}/>
+    <group scale={bowScale} position={[0,waist+.004,bowZ]}>
       {[-1,1].map(side=><Piece key={side} color={colors.loop ?? '#a66d46'} position={[side*.010,0,0]}
         scale={[.012,.007,.004]} rotation={[0,0,side*.44]} outline={false}/>)}
       <Piece color={colors.knot ?? '#89593a'} scale={[.005,.006,.005]} outline={false}/>

@@ -25,8 +25,8 @@ const [remind,listen]=pair(e(-.66,-.15),e(-.66,.17),'remind','listen')
 const supply=stop(e(-.56,1.29),stalls[0].n,'tackleShop')
 const seafood=stop(e(.68,1.206),stalls[1].n,'fishShop')
 export const merchants=[
- {key:'nagi',rig:'Tetsuo',height:.578,work:supply,door:home(e(-.123,1.715),2)},
- {key:'mio',rig:'Sachi',height:.57,work:seafood,door:home(e(.567,1.82),2)}
+ {key:'nagi',rig:'Nagi',height:.578,work:supply,door:home(e(-.123,1.715),2)},
+ {key:'mio',rig:'Mio',height:.57,work:seafood,door:home(e(.567,1.82),2)}
 ]
 const [tease,shrug]=pair(e(.46,.17),e(.43,-.165),'tease','shrug')
 const [teach,learn]=pair(e(-1.55,1.20),e(-1.56,.81),'teach','learn')
@@ -42,6 +42,7 @@ export const stops={
  snack:stop(e(1.20,-.13),sea,'snack',{act:'eat'}),
  stretch:stop(e(.13,-.16),sea,'stretch',{act:'stretch'}),
  horizon:stop(e(1.63,.075),sea,'horizon'),
+ inspect:stop(e(.71,.30),stalls[1].n,'inspectCatch'),
  counter:stop(e(.71,.30),stalls[1].n,'fishCounter',{act:'sell',harbour:true}),
  rinse:stop(e(1.26,.96),e(1.20,1.22),'wipe'),
  fix:stop(e(-1.56,1.2),net,'mendNet'),
@@ -87,6 +88,7 @@ export function harbourStop(key,per,day,a,rain){
    // Reserve the west boards before the knot lesson and the east tip
    // between Gonta's two casts. Leave a buffer for the walk off the pier.
    if(day%4===0 && f>=.015 && f<.225)return s.westCast
+   if(day%4===2 && f>=.39 && f<.45)return s.gear
    if(day%4===2 && f>=.145 && f<.39)return s.eastCast
    return null
  }
@@ -112,6 +114,9 @@ export function harbourStop(key,per,day,a,rain){
    return f<.25?s.kHome:f<.30?s.fetch:f<.355?s.deliver:f<.56?s.balance:f<.78?s.steer:s.train
  }
  if(per==='day'){
+   // The delivery, Mina's visit and Jiro's return occupy different windows.
+   if(g && f>=.31 && f<.34)return s.gear
+   if(g && f>=.65 && f<.71)return s.inspect
    if(g)return f<.12?s.fish:f<.20?s.teach:f<.31?s.soloMend:f<.36?s.stretch:f<.43?s.snack:f<.61?s.fish:f<.72?s.sort:tideHigh(a)?s.moor:s.horizon
    if(m)return f<.11?(day%4===0?s.lookout:s.knots):f<.20?s.learn:f<.265?s.gear:f<.36?s.lesson:f<.49?s.sit:f<.56?s.admire:f<.64?s.watchSkip:f<.80?s.breeze:f<.87?s.remind:s.lookout
    return f<.11?s.fetch:f<.20?s.deliver:f<.265?s.train:f<.36?s.tryKnot:f<.49?(tideHigh(a)?s.train:s.shell):f<.56?s.show:f<.64?s.skipTogether:f<.8?s.steer:f<.87?s.listen:s.train

@@ -7,9 +7,9 @@ import {cast} from '../../src/characters/villagers/cast.js'
 import {installIdle} from '../../src/animation/idle.js'
 import {liveMotion} from '../../src/animation/live.js'
 
-const names=[...Object.keys(approvedWalk), ...batches.flat().map(row=>row[1])]
+const names=['Mio','Nagi',...Object.keys(approvedWalk), ...batches.flat().map(row=>row[1])]
 test('both rig loaders have exactly one profile per villager',()=>{
-  assert.equal(names.length,24)
+  assert.equal(names.length,26)
   assert.deepEqual(Object.keys(cast).sort(),[...names].sort())
 })
 
@@ -45,4 +45,28 @@ for(const name of names)test(name+' responds at a pause and yields to contact',(
   for(const flag of ['cartGrips','familyLink','holdBale','fishAction','sisterAct']){
     assert.equal(nod(false,{[flag]:true}),0)
   }
+})
+
+for(const name of ['Mio','Nagi'])test(name+' shares the gust envelope, settles and keeps the grip fixed',()=>{
+  function sample(reduced,talking=false){
+    const driver=liveMotion(name,reduced)
+    const st={act:'look',move:0,phase:0,t:0,actW:1,seaGust:1,shop:{action:'gust',u:.5}}
+    const n=new Vector3(0,1,0),f=new Vector3(0,0,1)
+    const rig={hair:new Bone(),leftSleeve:new Bone(),rightSleeve:new Bone(),apron:new Bone(),foR:new Bone()}
+    function step(){
+      for(let i=0;i<120;i++)driver.step(st,1/60,n,f,true,true,talking,false,'clear')
+      rig.hair.rotation.set(0,0,0)
+      driver.secondary.dress(rig)
+      assert.equal(rig.foR.rotation.x,0)
+      return [rig.hair.rotation.z,rig.leftSleeve.rotation.x,rig.rightSleeve.rotation.x,rig.apron.rotation.x]
+    }
+    const gust=step()
+    st.seaGust=0
+    assert.ok(step().every(v=>Math.abs(v)<.001))
+    return gust
+  }
+  const normal=sample(false)
+  assert.ok(normal.every(v=>Math.abs(v)>.001))
+  assert.deepEqual(sample(true),normal.map(v=>v*.25))
+  assert.ok(sample(false,true).every(v=>v===0))
 })

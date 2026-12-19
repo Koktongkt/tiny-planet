@@ -1,3 +1,5 @@
+import React from 'react'
+import Seller from '../src/characters/villagers/HarbourSellers.jsx'
 import { Character } from '../src/GhibliPerson.jsx'
 import { ChibiNatsu as Natsu } from '../src/characters/villagers/ChibiNatsu.jsx'
 import { ChibiMomo as Momo } from '../src/characters/villagers/ChibiMomo.jsx'
@@ -14,5 +16,7 @@ import { ChibiHoshino as Hoshino } from '../src/characters/villagers/ChibiHoshin
 import { ChibiFuku as Fuku } from '../src/characters/villagers/ChibiFuku.jsx'
 import { ChibiIshi as Ishi } from '../src/characters/villagers/ChibiIshi.jsx'
 
-export const models = {Aiko:Character,Kenta:Character,Natsu,Momo,Hana,Yui,Tetsuo,Sachi,Genji,Suzu,Oharu,Gonta,Kiko,Daikichi,Tanabe,Hoshino,Fuku,Ishi}
+const Mio=props=>React.createElement(Seller,{...props,fish:true})
+const Nagi=props=>React.createElement(Seller,{...props,fish:false})
+export const models = {Mio,Nagi,Aiko:Character,Kenta:Character,Natsu,Momo,Hana,Yui,Tetsuo,Sachi,Genji,Suzu,Oharu,Gonta,Kiko,Daikichi,Tanabe,Hoshino,Fuku,Ishi}
 export const scales = {Aiko:.8,Kenta:.8,Oharu:1.002,Tetsuo:1.05,Sachi:1.10,Kiko:.8}

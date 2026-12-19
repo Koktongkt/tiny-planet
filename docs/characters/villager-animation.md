@@ -56,6 +56,8 @@ Gain applies to the live response and secondary studio comparison. Work timing h
 | Mina | Scans the horizon | look, stretch | 75% |
 | Sota | Quick curious double take | look, stretch | 100% |
 | Jiro | Follows the fishing line | look, fish | 50% |
+| Mio | Watches the market aisle | look | 100% |
+| Nagi | Looks out at the boats | look | 75% |
 | Shizuka | Acknowledges her guest | teaIdle | 75% |
 | Ume | Slow cane-supported nod | look | 75% |
 | Aiko | Watchful turn toward the quay | look | 75% |
@@ -79,7 +81,7 @@ Gain applies to the live response and secondary studio comparison. Work timing h
 
 ## Verify before merging
 
-1. Add the model to the [studio roster](../../studios/castModels.js) and a group in [travel.jsx](../../studios/travel.jsx). Run `npm run dev` and open `/travelstudio.html?secondary&group=0`. Select groups 0 through 7. Compare the original upper row against the lower row at normal and quarter speed. Check the stop, breeze and return to rest.
+1. Add the model to the [studio roster](../../studios/castModels.js) and a group in [travel.jsx](../../studios/travel.jsx). Run `npm run dev` and open `/travelstudio.html?secondary&group=0`. Select groups 0 through 8. Compare the original upper row against the lower row at normal and quarter speed. Check the stop, breeze and return to rest.
 2. Use [the six-person review procedure](travel-study.md) for detailed gait, seat, work and handoff comparisons. In the game check the villager at their actual post, on a route and during an interruption. Inspect a phone and desktop. A studio plane cannot validate world placement.
 3. Run `npm run lint`, `npm run test:unit`, `npm run build`, `npm run perf:budget -- --startup-only` and `npm run test:smoke -- --grep @quick`. With the preview server running, use `BASE_URL=http://localhost:4173/ npm run audit:footprints -- --villager-batch`. Follow [CI guidance](../ci-architecture.md) for release limits.
 4. [Reference tests](../../tests/unit/approved-motion.test.mjs) hash 180 rounded samples per reviewed character for gait, idle, springs and work clocks. [Live tests](../../tests/unit/live-motion.test.mjs) check both rosters, interruptions and reduced motion. A hash mismatch calls for a comparison against the checkpoint. Only change an expected value after a deliberate animation review.

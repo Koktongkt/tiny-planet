@@ -1,3 +1,7 @@
+import {harbourMoments} from './harbourMoments.js'
+import {NPCS} from '../talk/state.js'
+import {harbourEvents} from '../npc/harbourEvents.js'
+import CounterStock from '../characters/villagers/CounterStock.jsx'
 import {shelter} from '../world/wildlifeWeather.js'
 import {coastalTint} from './coastLight.js'
 import {coastalWind} from './wind.js'
@@ -146,7 +150,10 @@ export default function HarbourScene(){
    const player=window.__player
    if(!player.sailing&&ride.fishing)ride.step(player,Math.min(dt,.1),0,0)
  })
- const flock=useMemo(harbourFlock,[])
+ const moments=useMemo(harbourMoments,[])
+ const quiet=useMemo(()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches,[])
+ useFrame(({camera})=>moments.step(harbourEvents.event,harbourEvents.age,window.__player?.n,NPCS,quiet,camera.position))
+ const flock=useMemo(()=>harbourFlock(harbourEvents),[])
  const ruin=useMemo(tideSanctuary,[])
  useFrame(({camera},dt)=>flock.step(dt,window.__player?.n,T.night+.55*T.dusk,shelter(T)?1:0,camera.position))
  const assets=useMemo(()=>[
@@ -168,9 +175,10 @@ export default function HarbourScene(){
  const sign=useMemo(()=>compose(hangingSign),[])
  const decks=useMemo(()=>coastalWood(underAwning),[])
  return <>
- {[...cottages,...stalls,beacon].map((p,i)=><Frame key={i} {...p} rad={i===3||i===4?R+east.level:undefined}><primitive object={assets[i]} scale={i===5?.91:assets[i].scale}/></Frame>)}
+ {[...cottages,...stalls,beacon].map((p,i)=><Frame key={i} {...p} rad={i===3||i===4?R+east.level:undefined}><primitive object={assets[i]} scale={i===5?.91:assets[i].scale}/>{(i===3||i===4)&&<CounterStock sea={i===4}/>}</Frame>)}
  <primitive object={decks}/>
  <primitive object={flock.root}/>
+ <primitive object={moments.root}/>
  <Frame {...sanctuary} rad={water}><primitive object={ruin}/></Frame>
  <Headland/>
    {markers.map((at,i)=><Marker key={i} at={at} index={i}/>)}

@@ -5,7 +5,7 @@ import {R} from '../world.js'
 export const walkAccents=Object.freeze({
   Aiko:'A',Ren:'A',Ume:'A',
   Yui:'B',Kenta:'B',Mina:'B',Jiro:'B',Tanabe:'B',Hoshino:'B',
-  Tetsuo:'B',Sachi:'B',Gonta:'B',Genji:'B',Kiko:'B',Shizuka:'B',Fuku:'B',
+  Mio:'B',Nagi:'B',Tetsuo:'B',Sachi:'B',Gonta:'B',Genji:'B',Kiko:'B',Shizuka:'B',Fuku:'B',
   Sota:'C',Suzu:'C',
   Hana:'B',Daikichi:'C',Natsu:'B',Momo:'C',Oharu:'B',Ishi:'B',
 })
@@ -153,6 +153,10 @@ function contextualGesture(name,B,st,k,t,sign){
    gaze(h,r,sign,-10,1,2,cue);h.x+=r*5*nod
    if(!st.catchProp?.visible)B.upL.rotation.x*=1-.05*k
    if(!st.gRod?.visible&&!st.catchProp?.visible)c.z+=r*Math.cos(st.phase-.55);break
+ case 'Mio':
+   gaze(h,r,sign,-11,2,3,cue);h.x+=r*4*nod;break
+ case 'Nagi':
+   gaze(h,r,sign,-8,-3,1,trail);c.y-=r*1.5*trail;break
  case 'Tetsuo': // take in the fields
    gaze(h,r,sign,-14,-1.8,-1,beat(t,.5,1.65,2.38,3.54));c.y-=r*2*trail
    h.x+=r*2*beat(t,1.92,2.5,2.65,3.15);break
