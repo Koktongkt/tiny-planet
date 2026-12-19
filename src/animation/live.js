@@ -24,6 +24,7 @@ function slope(v,n,axis){
 export function liveMotion(name,reduced){
   const profile=cast[name], gain=profile.strength*(reduced?.25:1)
   const accent=walkingPersonality(name,reduced) || silent
+  const seller=name==='Mio'||name==='Nagi'
   const drive=secondaryMotion(name)
   const motion={pitch:0,roll:0,cloth:0,settle:0}
   const rig=response(name,motion)
@@ -59,7 +60,10 @@ export function liveMotion(name,reduced){
       const breeze=(weather==='breezy'?.9:weather==='storm'?.65:.28)*
         Math.max(0,Math.sin(.73*time+1.1))**4*Math.sin(2.4*time)
       const active=full&&!busy&&!carrying
-      const sample=drive(Math.min(dt,.08),-Math.cos(2*st.phase)*m,st.brake,turn,breeze,land)
+      // Keep the shared gait and spring response. Only the harbour pulse
+      // replaces the ambient wind, without adding a second body or hand pose.
+      const gust=seller?(st.seaGust??0):0
+      const sample=drive(Math.min(dt,.08),-Math.cos(2*st.phase)*m,st.brake,turn,breeze*(1-gust)+gust,land)
       land=0
       const k=active?gain:0
       motion.pitch=sample.pitch*k

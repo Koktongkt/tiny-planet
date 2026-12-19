@@ -1,3 +1,4 @@
+import {makeHarbourEvents} from '../npc/harbourEvents.js'
 import {Group,Matrix4,Vector3,MathUtils,Mesh,RingGeometry,MeshBasicMaterial,DoubleSide,PlaneGeometry} from 'three'
 import {sanctuary,turret} from './tideSanctuary.js'
 import {coastalWind,wind} from './wind.js'
@@ -56,7 +57,7 @@ function harbourBird(index){
  shadow.rotation.x=-Math.PI/2
  root.add(bird,ring,shadow)
  const home=coastPosts[index].n.clone()
- let trail=null,pad=null,duration=flight
+ let trail=null,pad=null,duration=flight,retry=false,returnPost=false
  const direction=new Vector3()
  function choose(route,player){
    if(route?.points&&route.points.some(n=>occupied(n,player,.48)))return false
@@ -98,7 +99,7 @@ function harbourBird(index){
        const mio=activeWorker('fishShop')?.st
        if(mio && mio.shopGreeting>2 && mio.quayTime-(mio.shooAt??-100)>75){
          mio.shooAt=mio.quayTime
-         wait=4.44
+         wait=4.44;returnPost=true
        }
      }
      if(arc===0&&(near(player)||occupied(b,player,.38)||time>wait||dusk||assemble))start('out')
@@ -121,6 +122,11 @@ function harbourBird(index){
      start('water')
      visit++
      wait=swimTime[index]+2*Math.cos(visit*2.7+index)
+     if(returnPost&&choose(null,player)){
+       start('back')
+       retry=visit%3===1
+     }
+     returnPost=false
    }
    const crossing=state==='out'||state==='back'
    const group=state==='flock'
@@ -181,10 +187,10 @@ function harbourBird(index){
    pose(clock,spread,flap,sleep,preen,duck)
  }
  step(0,null,false,false)
- return {root,step,start,choose,get perch(){return pad===railPad?"rail":pad===ruinPad?"turret":null},get visitingWest(){return (trail===lighthouse||pad===fishingPosts[1])&&state!=='water'&&state!=='solo'&&state!=='flock'},get state(){return state},get ready(){return state==='water'&&time>=wait}}
+ return {root,step,start,choose,get perch(){return pad===railPad?"rail":pad===ruinPad?"turret":null},get visitingWest(){return (trail===lighthouse||pad===fishingPosts[1])&&state!=='water'&&state!=='solo'&&state!=='flock'},get state(){return state},get retry(){return retry},clearRetry(){retry=false},get ready(){return state==='water'&&time>=wait}}
 }
 
-export function harbourFlock(){
+export function harbourFlock(harbourEvents=makeHarbourEvents()){
  const localCamera=new Vector3(),root=new Group(),birds=[0,1,2].map(harbourBird)
  for(const bird of birds)root.add(bird.root)
  let stop=0,next=1,untilFlock=52,launch=-1,round=0
@@ -192,9 +198,9 @@ export function harbourFlock(){
    root.worldToLocal(localCamera.copy(camera))
    root.visible=rain<=.08 && birds.some(b=>localCamera.distanceToSquared(b.root.position)<81)
    if(!root.visible)return
-   const dt=Math.min(delta,.1),dusk=night>.42||rain>.55
+   const dt=Math.min(delta,.1),dusk=night>.42||rain>.55||harbourEvents.event==='sunset'
    if(!dusk)untilFlock-=dt
-   const assemble=!dusk&&untilFlock<=0
+   const assemble=!dusk&&(untilFlock<=0||harbourEvents.event==='gust')
    if(assemble&&launch<0&&birds.every(b=>b.state==='water'))launch=0
    if(launch>=0){
      for(let i=0;i<3;i++)if(launch>=followDelay[i]&&birds[i].state==='water')birds[i].start('flock')
@@ -212,12 +218,23 @@ export function harbourFlock(){
          const angler=activeWorker('seaCast')
          const visit=angler && angler.st.quayTime>3 && !angler.st.gullVisit &&
            fishingPosts.find(site=>site.pad.distanceTo(angler.n)*R<1.05 && !occupied(site.pad,player,.38))
-         const destination=visit||stops[stop%stops.length]
+         const destination=visit||(b.retry?market:stops[stop%stops.length])
+         if(destination===market){
+           const mio=activeWorker('fishShop')?.st
+           if(mio?.shop?.guest||harbourEvents.event||wind.time.value<(harbourEvents.gullAfter??0)){
+             stop++;b.clearRetry();continue
+           }
+         }
          if(untilFlock<(destination?.duration??flight)+5)continue
          if((destination===lighthouse||destination===fishingPosts[1])&&birds.some(other=>other.state==='solo'))continue
          if(visit)angler.st.gullVisit=true
          else stop++
          if(!b.choose(destination,player))continue
+         if(destination===market){
+           harbourEvents.begin('gull',wind.time.value)
+           harbourEvents.gullAfter=wind.time.value+82
+           b.clearRetry()
+         }
          b.start('back')
          next=(next+1)%3
          break
@@ -225,6 +242,9 @@ export function harbourFlock(){
        if(i!==next&&untilFlock>circuitTime[i]&&
           !birds.some(other=>other.visitingWest)&&!(stops[stop%stops.length]===lighthouse&&birds[next].ready))b.start('solo')
      }
+   }
+   if(harbourEvents.event==='sunset'){
+     for(const bird of birds)if(bird.state==='water'&&bird.choose(null,player))bird.start('back')
    }
    for(const bird of birds)bird.step(dt,player,dusk,assemble)
  }

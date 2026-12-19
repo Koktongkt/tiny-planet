@@ -1,3 +1,4 @@
+import {merchants} from '../src/npc/harbourLife.js'
 import {previewMotion} from './secondary.js'
 import TravelTerrain,{pathHeight} from './TravelTerrain.jsx'
 import {Vector3} from 'three'
@@ -35,7 +36,7 @@ const farm=params.has('farm')
 const groups=[
   ['Ren','Momo','Shizuka'],['Tetsuo','Sachi','Ume'],['Mina','Sota','Jiro'],
   ['Aiko','Kenta','Natsu'],['Yui','Hana','Oharu'],['Gonta','Genji','Suzu'],
-  ['Kiko','Daikichi','Tanabe'],['Hoshino','Fuku','Ishi'],
+  ['Kiko','Daikichi','Tanabe'],['Hoshino','Fuku','Ishi'],['Mio','Nagi','Oharu'],
 ]
 const groupIndex=Number(params.get('group')??(farm?1:0))
 const cast=secondary?(groups[groupIndex]||groups[0]):terrain?(farm?['Tetsuo','Sachi','Shizuka']:['Ren','Momo','Ume']):paired?['Sachi & Yui','Tetsuo & Yui']:work?['Tetsuo','Sachi','Shizuka']:actions?(farm?['Ren','Momo','Tetsuo']:['Shizuka','Sachi','Ume']):farm?['Tetsuo','Sachi','Ume']:['Ren','Momo','Shizuka']
@@ -119,7 +120,8 @@ function Walker({name,x,refined}){
   },[ground])
   const preview=useMemo(()=>secondary?previewMotion(name,refined):null,[name,refined])
   const Model=models[name]
-  const member=batches.flat().find(row=>row[1]===name)
+  const merchant=merchants.find(m=>m.rig===name)
+  const member=merchant?[merchant.key,name,merchant.height,'']:batches.flat().find(row=>row[1]===name)
   const st=useMemo(()=>({force:true,seed:0,t:0,move:0,phase:0,actW:0,wave:0,look:0,
     workPose:work&&refined?workPose:null,lessMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,
     idleLayer:idle&&refined?idleLayer(name,matchMedia('(prefers-reduced-motion: reduce)').matches):null,

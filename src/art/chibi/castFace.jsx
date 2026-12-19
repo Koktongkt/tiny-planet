@@ -53,7 +53,15 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
       g.restore(); return
     }
     const brow = () => { for (const sd of [-1, 1]) { g.beginPath(); const bx = 0.0029 * FT; g.moveTo(X(sd * (0.0192 - bx + eDx - (bw?.extra ?? 0))), Y(by - 0.0012 + (name === 'focus' ? -0.0004 : 0))); g.quadraticCurveTo(X(sd * (0.0261 - bx + eDx)), Y(by + arc), X(sd * (0.0328 - bx + eDx + (bw?.extra ?? 0))), Y(by - 0.0010)); g.stroke() } }
-    if (kind === 'hoshino') {
+    if (bw?.straight) {
+      g.fillStyle=BROW
+      for (const side of [-1,1]) {
+        const x=X(side*(EYE.x+eDx)), y=Y(by)
+        g.beginPath()
+        g.roundRect(x-.012*s,y-.0035*s,.024*s,.007*s,.0025*s)
+        g.fill()
+      }
+    } else if (kind === 'hoshino') {
       const y = by + 0.0022
       g.fillStyle = bw?.color ?? '#342921'
       for (const side of [-1, 1]) {
@@ -136,7 +144,12 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
       shade.addColorStop(1, 'rgba(205,132,108,.55)')
       g.fillStyle = shade; g.beginPath(); el(0, 0, 1, 1); g.fill(); g.restore()
     } else if (!gonta && kind !== 'sota' && kind !== 'daikichi' && kind !== 'tetsuo' && kind !== 'genji' && kind !== 'jiro') { // gonta: a 3D knob nose (his hair mesh); daikichi: a 3D nose
-      if (button) { const nx = X(0), ny = Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10 - nDy)
+      if (kind==='nagi') {
+        g.fillStyle='#e9793b'
+        g.beginPath()
+        el(X(0),Y(-.024+FDY-nDy),.0032*s,.0024*s)
+        g.fill()
+      } else if (button) { const nx = X(0), ny = Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10 - nDy)
         g.fillStyle = 'rgba(240,160,132,.45)'; g.beginPath(); el(nx, ny, 0.0033 * s, 0.0021 * s); g.fill()
         g.strokeStyle = 'rgba(214,126,102,.55)'; g.lineWidth = 0.0007 * s; g.beginPath(); el(nx + 0.0003 * s, ny - 0.0002 * s, 0.0029 * s, 0.0018 * s, 0.25 * Math.PI, 0.90 * Math.PI); g.stroke()
       } else { g.fillStyle = 'rgba(232,148,128,.9)'; g.beginPath(); el(X(0), Y(-0.0238 + FDY + 0.0005 * FT - 0.0026 * F10 - nDy), 0.0017 * s, 0.0011 * s); g.fill() }
@@ -184,7 +197,7 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
         g.moveTo(X(-.0074*mW),Y(my+.0014))
         g.bezierCurveTo(X(-.005*mW),Y(my-.0028),X(.005*mW),Y(my-.0028),X(.0074*mW),Y(my+.0014))
       }
-      else if (kind === 'ren') {
+      else if (kind === 'ren' || kind === 'nagi') {
         g.moveTo(X(-.0074*mW), Y(my+.0028))
         g.bezierCurveTo(X(-.0048*mW), Y(my-.0037), X(.0048*mW), Y(my-.0037), X(.0074*mW), Y(my+.0028))
       }
@@ -215,7 +228,7 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
 // outside of the eye (0 = the template), GL (featOff.glint): size of the white highlight dot (1 = the template),
 // LG (featOff.linerGap): draw the liner as a separate thick stroke with round ends, lifted off the eye by this many eye
 // heights (0 = the template, a stroke centred on the eye edge)
-const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, EDY = 0, HL2 = 0, LD = 0, GL = 1, LG = 0, iris = IRIS, eyeHeight = 1, linerWing = false, glintY = .36, blushColor = '#f4928c', softDoubleLid = false, miller = false, irisWidth = .78, irisHeight = .97, lowerLid, outerWhite, eyeInset = 0, linerScale = 1, closedLid = .45, surface = 0) =>
+const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, EDY = 0, HL2 = 0, LD = 0, GL = 1, LG = 0, iris = IRIS, eyeHeight = 1, linerWing = false, glintY = .36, blushColor = '#f4928c', softDoubleLid = false, miller = false, irisWidth = .78, irisHeight = .97, lowerLid, outerWhite, eyeInset = 0, linerScale = 1, closedLid = .45, surface = 0, relaxedLid = false) =>
  `uniform sampler2D map; uniform float uCellA, uCellB, uMix, uOpen, uSquint, uBlush, uBig, uLash, uArc; uniform vec2 uGaze; uniform vec3 uLight, uAmb; varying vec2 vUv;
   vec4 cellTex(float k, vec2 u){ vec2 cl = vec2(mod(k, 2.), floor(k*.5)); return texture2D(map, vec2((cl.x + u.x)*.5, (1. - cl.y + u.y)*.5)); }
   float cov(float d){ return clamp(.5 - d/max(fwidth(d), 1e-7), 0., 1.); }
@@ -277,6 +290,10 @@ ${HL2 ? `      over(e, vec3(1.), ${f5(HL2)}*aI*cov(length(p - I0 - vec2(-.34*IR.
       float foldY=sqrt(max(0.,1.-contour.x*contour.x))*depth+rise+.23;
       float foldWeight=sin(3.14159*foldT);
       over(e, ${lin('#86543d')}, .80*foldWeight*cov(abs(lid.y-foldY)-.031*foldWeight));` : ''}
+      ${relaxedLid ? `// A shallow upper arc clips the iris as the eyelid closes.
+      float nx=d.x/Rs.x, edge=d.y-Rs.y*(.56-.18*nx*nx);
+      e *= cov(edge);
+      over(e, ${lin('#382016')}, cov(abs(edge)-.0014)*cov(abs(d.x)-Rs.x*1.02));` : ''}
       e *= k;
     }
     if (k < 1.) {
@@ -404,7 +421,7 @@ const faceMat = (kind, fy1, fy0, bl, dy, off, atlas) => new THREE.ShaderMaterial
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
   fragmentShader: faceFS(fy1, fy0, bl, dy, off?.eyeDx ?? 0, off?.eyeDy ?? 0, off?.hl2 ?? 0, off?.linerDown ?? 0, off?.glint ?? 1, off?.linerGap ?? 0,
     off?.iris ?? ((kind === 'sachi' || kind === 'shizuka') ? {edge:'#352014',top:'#352116',mid:'#654428',glow:'#926737',pupil:'#302015'} : IRIS),
-    off?.eyeHeight ?? ((kind === 'sachi' || kind === 'shizuka') ? 1.08 : 1), off?.linerWing, off?.glintY, off?.blushColor, off?.softDoubleLid, kind==='genji',off?.irisWidth,off?.irisHeight,off?.lowerLid,off?.outerWhite,off?.eyeInset,off?.linerScale,off?.closedLid,off?.surface) })
+    off?.eyeHeight ?? ((kind === 'sachi' || kind === 'shizuka') ? 1.08 : 1), off?.linerWing, off?.glintY, off?.blushColor, off?.softDoubleLid, kind==='genji',off?.irisWidth,off?.irisHeight,off?.lowerLid,off?.outerWhite,off?.eyeInset,off?.linerScale,off?.closedLid,off?.surface,off?.relaxedLid) })
 
 /** Face component factory. kind: 'fuku' | 'hoshino' | 'ishi'. shape: { headS, cheek } when the head differs from the template. glasses: hex or falsy.
  *  wire: options for wireGlassesGeo (Hoshino's thin wire spectacles, replaces the plain rims). defaultSquint: 0..1 added to the life squint (crinkled lids). */

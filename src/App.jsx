@@ -1,3 +1,5 @@
+import {harbourEvents,outside,outsideAction} from './npc/harbourEvents.js'
+import {atShop,shopPeriod,shopStep} from './npc/shopRoutine.js'
 import {cottageWings} from './world/apothecarySite.js'
 import {pendingRemedy} from './world/forestStops.js'
 import {forestSlot,forestAction,insectStop} from './npc/forestDays.js'
@@ -176,6 +178,11 @@ function Clock() {
     T.phase = p
     if (!GAMEON) applyWeather(T, p)
     if (!fixed) { G.s.clock.a = rot.a; newDay(dayFromPhase(rot.a)) }
+    if(!OLD_WORLD){
+      const period=periodAt(p)
+      harbourEvents.tick(wind.time.value,G.s.day,period,fraction(p,period),p,T.rain>.08||/rain|drizzle|storm/.test(WEATHER.kind),NPCS,HOME.inside?null:P.n,P.sailing)
+      if(harbourEvents.event==='gust')coastalWind.value=Math.max(coastalWind.value,.3+harbourEvents.gain*.91)
+    }
     const normal = VIEW.mode === 'zone' ? (ZVIEWS[window.harbourView||q.get('z')] || ZVIEWS.lake).look : P.n
     lightAnchor.copy(normal).normalize()
     if (HOME.inside || VIEW.mode === 'orbit' || !planetRef.current) sunState.local = false
@@ -906,6 +913,7 @@ function Walker({ w, i }) {
         // The save rolls over at sunrise, partway through the morning.
         const visitDay=per==='morning' && !fixed?dayFromPhase(rot.a+.42):G.s.day
         dockStop=availableSeat(harbourStop(w.key,per,visitDay,rot.a,Math.max(T.rain||0,WEATHER.kind==='storm'?1:WEATHER.kind==='drizzle'?.4:0)),P)
+        if(w.vendor&&dockStop&&!dockStop.indoors&&harbourEvents.visit?.key===w.key)dockStop=outside[w.key]
         if(w.key==='fisherman'&&P.harbour){
           const f=fraction(rot.a,per)
           const eligible=per==='day'&&f>=.43&&f<.5&&visitDay%2===0&&G.s.lastSeaTrip!==visitDay&&
@@ -1209,12 +1217,34 @@ function Walker({ w, i }) {
       }
       st.quayPose=harbourPose
       quayActivity(npc,dockStop,NPCS,t,active)
-      if(w.vendor && active){
-        const customer=!HOME.inside && P.n && P.n.distanceToSquared(n)<(1.06/R)**2 ||
-          NPCS.some(o=>o!==npc && o.ready && o.n && !o.w.vendor && o.n.distanceToSquared(n)<(1.04/R)**2 && o.st.move<.12)
-        if(customer&&!L.customer)L.welcome=t
-        L.customer=customer
-        st.shopGreeting=t-(L.welcome??-10)
+      if(w.vendor&&dockStop)st.shopClosed=!!dockStop.indoors
+      if(w.vendor&&active&&dockStop===outside[w.key]&&harbourEvents.visit?.key===w.key){
+        L.shop=null
+        const passing=(!HOME.inside&&P.n&&P.n.distanceToSquared(n)<(1.28/R)**2)||
+          NPCS.some(o=>o!==npc&&o.ready&&o.n&&o.st.move>.12&&o.n.distanceToSquared(n)<(1.24/R)**2)
+        st.shop=outsideAction(harbourEvents.visit,t,passing)
+      }else if(w.vendor && active && dockStop===w.plan.day){
+        const visitor=NPCS.find(o=>o!==npc && o.ready && o.quayReady && !o.w.vendor &&
+          !o.w.talking && o.st.move<.12 && o.quayReady.at===dockStop.at)
+        const player=!HOME.inside && atShop(dockStop,w.key==='mio'?quay.supply:quay.seafood,P.n,1.16/R)
+        const guest=player?'player':visitor?.key??null
+        const peer=NPCS.find(o=>o!==npc && o.w.vendor && o.quayReady===o.w.plan.day)
+        const weather=(T.rain>.08||WEATHER.kind==='drizzle')?'rain':WEATHER.kind==='breezy'?'gust':null
+        st.shop=shopStep(L.shop??={},w.key,t,shopPeriod(w.key,per,fraction(rot.a,per)),G.s.day,
+          guest,weather,peer&&!peer.st.shop?.guest,st.quayTime-(st.shooAt??-100))
+        st.shopGreeting=guest?t-st.shop.arrival:100
+        const {event,age}=harbourEvents
+        if(!guest&&event==='sunset'&&age<25)st.shop={action:'sunset',u:age/25}
+        if(!guest&&event==='gull'&&w.key==='mio'&&st.quayTime-st.shooAt>1.9&&st.quayTime-st.shooAt<5.9)st.shop={action:'watch',u:(st.quayTime-st.shooAt-1.9)/4}
+      }else if(w.vendor){
+        st.shop=L.shop=null
+        st.shopGreeting=100
+      }
+      if(w.vendor&&st.shop&&!st.shop.guest){
+        const {event,age}=harbourEvents
+        if(event==='gust')st.shop={action:'gust',u:age/6}
+        if(event==='fish'&&age>.54&&age<3.85)st.shop={action:'listen',u:(age-.54)/3.31}
+        if(event==='crab'&&w.key==='nagi'&&age>2&&age<8)st.shop={action:'crab',u:(age-2)/6}
       }
       npc.quayBench=arrived?dockStop.bench:null
       if(active&&dockStop===quay.depart&&P.harbour&&!P.harbour.fishing&&G.s.lastSeaTrip!==G.s.day){
@@ -1223,7 +1253,8 @@ function Walker({ w, i }) {
       }
       st.quayHidden=(arrived && dockStop.indoors && !talking)||(w.key==='fisherman'&&!!P.harbour?.fishing)
       st.quayWind=WEATHER.kind==='breezy'
-      st.seaGust=w.key==='sailor girl'?coastalWind.value:0
+      st.seaGust=w.key==='sailor girl'?coastalWind.value:
+        w.vendor&&harbourEvents.event==='gust'&&!st.quayHidden?harbourEvents.gain:0
       if(active && dockStop.stage==='train' && st.quayJob)fwd.copy(dockStop.at).projectOnPlane(n).normalize()
       if(st.quayJob==='lunch')act='eat'
     }

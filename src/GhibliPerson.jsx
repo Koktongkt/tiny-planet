@@ -67,7 +67,8 @@ const PAINT = `
       float bib = front * aa(uO.w - ax) * aa(uZ.x + .018 - y);
       float strapF = front * aa(y - uZ.x - .002) * aa(.0085 - abs(ax - uO.w + .001));
       float u = (y - uY.x) / max(uY.y - uY.x, .01);
-      float strapB = back * aa(y - uY.x) * aa(.0085 - abs(ax - mix(.004, .034, clamp(u, 0., 1.))));
+      float strapX = mix(uZ.y > 2.5 ? -.042 : .004, .034, clamp(u, 0., 1.)); // crossed overalls start on the opposite hip
+      float strapB = back * aa(y - uY.x) * aa(.0085 - abs(ax - abs(strapX)));
       torso = mix(torso, uBottom, max(bib, max(strapF, strapB)));
       float pocket = front * aa(.015 - ax) * aa(y - uZ.x + .025) * aa(uZ.x - .002 - y) * aa(z - .02);
       torso = mix(torso, uBottom*.84, pocket);
@@ -411,7 +412,7 @@ function bodyMat(cfg, S) {
     uY: { value: new THREE.Vector4(hemY, S.neckY, o.shoeY ?? 0.03, o.bare ? (o.legHem ?? S.knY + 0.01) : -1) },
     uArm: { value: new THREE.Vector4(S.shR.x, S.shR.y, S.shR.z, S.armA) }, // openJacket sleeve seams: shoulder joint, arm angle
     uArm2: { value: new THREE.Vector4(S.shR.distanceTo(S.wrR), S.ar[0], S.ar[2], 0) }, // arm length to the wrist, radius at shoulder and wrist
-    uO: { value: new THREE.Vector4(TY[o.type] ?? 7, o.long ? 1 : 0, o.bare ? 1 : 0, (o.type === 'overalls' || o.type === 'pinafore') ? o.bibW ?? 0.031 : o.type === 'openJacket' || o.type === 'uniform' ? S.wrR.y : o.apronW ?? 0.04) }, uZ: { value: new THREE.Vector4(S.chestY + 0.01 + (o.bibDrop ?? 0), o.backPockets ? 2 : o.buttons === false ? 1 : 0, S.hipY, o.seams ? 1 : 0) },
+    uO: { value: new THREE.Vector4(TY[o.type] ?? 7, o.long ? 1 : 0, o.bare ? 1 : 0, (o.type === 'overalls' || o.type === 'pinafore') ? o.bibW ?? 0.031 : o.type === 'openJacket' || o.type === 'uniform' ? S.wrR.y : o.apronW ?? 0.04) }, uZ: { value: new THREE.Vector4(S.chestY + 0.01 + (o.bibDrop ?? 0), o.backPockets ? (o.crossedStraps ? 3 : 2) : o.buttons === false ? 1 : 0, S.hipY, o.seams ? 1 : 0) },
     uJC: { value: new THREE.Vector4(...(o.skinEll ? o.skinEll.slice(0, 3) : [0, 0, 0]), o.faceFlat ? S.headR.y * 2.6 : 0) }, uFF: { value: new THREE.Vector4(S.headC.x, S.headC.y, S.headC.z, o.faceFlat ?? 0) }, uJR: { value: new THREE.Vector4(...(o.skinEll ? o.skinEll.slice(3, 6) : [1, 1, 1]), o.skinEll ? 1 : 0) } }, vertexShader: VS, fragmentShader: FS }) // skinEll [cx, cy, cz, rx, ry, rz] (opt-in)
   if (dressy) m.uniforms.uBottom.value.copy(m.uniforms.uTop.value) // skirt in dress colour
   if (dressy && o.legs) m.uniforms.uBottom.value.set(o.legs)
@@ -602,6 +603,7 @@ function bake(S, RES = 72) {
     const dh = Math.min(p.distanceTo(S.hdL), p.distanceTo(S.hdR))
     // handMask (opt-in): the skin region's size round each hand (defaults to foot); long hands need it larger or the fingertips paint as sleeve
     reg.set([rA, rF, rL, 1 - THREE.MathUtils.smoothstep(dh, 0.016 * (S.b.handMask ?? S.b.foot ?? 1), 0.024 * (S.b.handMask ?? S.b.foot ?? 1))], i * 4)
+    if (S.b.jawAO != null && p.y > S.shY + .025 && p.z > .022) ao[i] = Math.max(ao[i], S.b.jawAO)
     if (S.b.armAO != null && rA > 0.5) ao[i] = Math.max(ao[i], S.b.armAO) // armAO (opt-in): arms raised clear of the body do not carry the rest pose's body shadow on their inner side
   }
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aAO', new THREE.BufferAttribute(ao, 1)); g.setAttribute('aReg', new THREE.BufferAttribute(reg, 4))

@@ -161,3 +161,73 @@ test('Jiro alternates open platforms, preserves his lake routine and avoids rain
    assert.ok(n.distanceTo(to)<1e-8)
  }
 })
+
+const {merchants,fraction}=await import('../../src/npc/harbourLife.js')
+const {outside,makeHarbourEvents,outsideAction}=await import('../../src/npc/harbourEvents.js')
+const sellers=()=>merchants.map(({key,work})=>({key,ready:true,st:{move:0},quayReady:work,n:work.n}))
+test('market side visits have a dry clear route in both directions',()=>{
+ for(const {key,work} of merchants){
+   const side=outside[key]
+   for(const [from,to] of [[work,side],[side,work]]){
+     const skip=new Set([...usedBy(from.n),...usedBy(to.n)])
+     const opts={skip,who:'villager'}
+     let n=from.n
+     for(const p of harbourRoute(n,to.n,(a,b)=>navRoute(a,b,opts))){
+       assert.ok(!entersWater(n,p),key)
+       assert.ok(!legBlocked(n,p,opts),key)
+       n=p
+     }
+     assert.ok(n.distanceTo(to.n)*R<.01)
+   }
+ }
+})
+test('six market days keep outdoor stops clear of the scheduled crew',()=>{
+ const seen=new Set()
+ for(let day=0;day<6;day++){
+   const clock=makeHarbourEvents(),people=sellers()
+   for(let t=0;t<3600;t++){
+     const a=4.3+t*Math.PI/1800,period=periodAt(a)
+     const crewStops=crew.slice(0,4).concat('angler').map(key=>harbourStop(key,period,day,a,0)).filter(s=>s&&!s.indoors)
+     const others=crewStops.map(stop=>({n:stop.n,ready:true,st:{},quayReady:stop}))
+     clock.tick(t,day,period,fraction(a,period),a,false,people.concat(others),null)
+     const v=clock.visit
+     for(const p of people){
+       const dest=v?.key===p.key&&t-v.start>=7?outside[p.key]:harbourStop(p.key,period,day,a,0)
+       p.n=dest.n;p.quayReady=dest
+       if(dest===outside[p.key]){
+         seen.add(p.key)
+         for(const stop of crewStops)assert.ok(stop.n.distanceTo(p.n)*R>.29)
+       }
+     }
+     assert.ok(people.filter(p=>p.quayReady===outside[p.key]).length<2)
+   }
+ }
+ assert.deepEqual([...seen].sort(),['mio','nagi'])
+})
+test('rain, customers and occupied landings interrupt visits, waves play once',()=>{
+ for(const reason of ['rain','player','occupied','guest']){
+   const clock=makeHarbourEvents(),people=sellers()
+   const tick=t=>clock.tick(t,1,'day',.5,0,t>22&&reason==='rain',people,t>22&&reason==='player'?outside.mio.n:null)
+   tick(14);tick(22)
+   assert.equal(clock.visit.key,'mio')
+   if(reason==='occupied')people.push({n:outside.mio.n,st:{},ready:true})
+   if(reason==='guest')people.find(p=>p.key==='mio').st.shop={guest:'player'}
+   tick(23)
+   assert.equal(clock.visit,null)
+ }
+ const v={key:'mio',arrived:20,stay:19,variant:0}
+ assert.equal(outsideAction(v,21,true).action,'welcome')
+ assert.equal(outsideAction(v,24,true).action,'air')
+})
+test('a single harbour event owns the stage and respects tide and night windows',()=>{
+ const clock=makeHarbourEvents(),people=sellers()
+ clock.tick(14,0,'day',0,1.21,false,people,null)
+ assert.equal(clock.event,'crab')
+ assert.equal(clock.begin('gull',14),false)
+ clock.tick(15,0,'day',0,0,false,people,null)
+ assert.equal(clock.event,null)
+ clock.tick(49,0,'night',0,3,false,people,null)
+ assert.equal(clock.event,'moon')
+ clock.tick(50,0,'night',0,3,true,people,null)
+ assert.equal(clock.event,null)
+})
