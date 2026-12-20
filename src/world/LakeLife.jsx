@@ -3,6 +3,7 @@ import {shelter} from '../world/wildlifeWeather.js'
 import {useGroundBody} from './useGroundBody.js'
 import {bodyRadius} from './blockers.js'
 import BankLife from './BankLife.jsx'
+import {newBrood} from './duckRoutine.js'
 import LakeDucks from './LakeDucks.jsx'
 import React,{useMemo,useRef} from 'react'
 import * as THREE from 'three'
@@ -81,5 +82,6 @@ function Skip(){
 }
 
 export default function LakeLife(){
-  return <><BankBird/><Skip/><BankLife/><LakeDucks/></>
+  const brood=useMemo(newBrood,[])
+  return <><BankBird/><Skip/><LakeDucks brood={brood}/><BankLife brood={brood}/></>
 }

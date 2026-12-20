@@ -1,3 +1,4 @@
+import SkippingStone from './SkippingStone.jsx'
 import {rushes} from './lakeGarden.js'
 import {bankSeat,dipPhase} from './lakeBank.js'
 import {rot} from '../time/clock.js'
@@ -18,7 +19,7 @@ import {KeeperMist,KeeperMotes} from '../KeeperCourt.jsx'
 import {engravedDisc} from '../KeeperAssets.jsx'
 import {SHORE_RUNS} from './shore.js'
 import {bank,pier,skiff,paddle,keeperRing} from './lakeProps.js'
-import {echo,board,landing,forward,waterRadius,berth,ruins,lake} from './lakeRide.js'
+import {atSeal,echo,board,landing,forward,waterRadius,berth,ruins,lake} from './lakeRide.js'
 
 const floor=(x,z)=>.042-(x*x+z*z)/(2*waterRadius)
 const axis=new THREE.Vector3(),direction=new THREE.Vector3(),basis=new THREE.Matrix4()
@@ -30,8 +31,8 @@ function Relics(){
   const last=useRef(-100),inside=useRef(false)
   const seal=useMemo(engravedDisc,[]), glow=useRef(), ripple=useRef()
   useFrame(()=>{
-    const p=window.__player, near=p?.rowing&&p.n.dot(ruins)>Math.cos(1.9/R)
-    if(near && !inside.current && wind.time.value-last.current>9){
+    const p=window.__player, near=p&&atSeal(p)
+    if(near && ((!inside.current && wind.time.value-last.current>9)||p.rowing.inspected>last.current)){
       last.current=wind.time.value
       window.__tpAudio?.fx?.('keeper_resonance')
     }
@@ -162,7 +163,7 @@ function Rowboat(){
     if(rowing)rowing.grips=grips
     const power=rowing?.power??0
     const stroke=rowing ? .51*power*Math.sin(rowing.phase) : 0
-    const swing=rowing ? stroke+1.62*(1-rowing.castOff) : 1.62
+    const swing=rowing ? stroke+1.62*Math.max(1-rowing.castOff,rowing.fold) : 1.62
     left.current.rotation.y=swing;right.current.rotation.y=-swing
     const dip=rowing ? (.16*(1-power)+.21*power*Math.cos(rowing.phase)) : .32
     left.current.rotation.z=-.34+dip;right.current.rotation.z=.34-dip
@@ -179,6 +180,6 @@ export default function Lakeside(){
   return <>
     <primitive object={shore}/>
     <Frame n={landing} fwd={forward} rad={R+LAKE_W+.12}><primitive object={dock}/></Frame>
-    <BankLife/><Rowboat/><Relics/><LakeLife/>
+    <BankLife/><Rowboat/><Relics/><LakeLife/><SkippingStone/>
   </>
 }

@@ -19,8 +19,8 @@ const route=[
 ]
 // The front and rear pairs pivot around their own wing roots. Both wings
 // of a pair are mirrored locally, so the thorax stays steady in a hover.
-export function flightPose(o,t,day,index,watching){
- const p=watching?.5+.31*Math.sin(t*.4+index):cycle(t,day,92,23,index*3+7)
+export function flightPose(o,t,day,index,watching,visit=null){
+ const p=visit??(watching?.5+.31*Math.sin(t*.4+index):cycle(t,day,index?117:92,23,index?49:7))
  const a=p*23
  let i=1
  while(i<route.length-1&&a>route[i][0])i++

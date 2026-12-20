@@ -1,4 +1,4 @@
-import {junior,satellite,padTop} from './shoreWildlife.js'
+import {changeCove,junior,satellite,padTop} from './shoreWildlife.js'
 import {useGroundBody} from './useGroundBody.js'
 import React,{useMemo,useLayoutEffect} from 'react'
 import * as T from 'three'
@@ -241,20 +241,27 @@ export default function PondNeighbours({brood}){
   if(o.pip)pointOnLake(fishWatch.pondAt,o.pip===1?o.fx:o.tx,o.pip===1?padZ:o.tz)
   frogPose(animals[0],o,time,o.fx,padTop+.144*o.arc,padZ,o.frogYaw,.053)
   turtlePose(animals[1],o,time,.074,.082)
-  junior(young,time,sky,brood)
-  young.tuck=T.MathUtils.damp(young.tuck||0,o.tuck,4,o.dt)
+  animals[1].root.position.y-=.18*o.dive
+  const age=brood.gather
+  const visiting=changeCove(young,age>2&&age<22,o.dt)
+  junior(young,time,sky,brood,visiting,window.__player)
   turtlePose(animals[2],young,time+.87,.047,.054)
+  animals[2].root.position.y-=young.depth*.32
+  animals[2].root.scale.multiplyScalar(1-young.depth)
   const r=rings.current.children
   ripple(r[0],o.fx,padZ,(o.hopAge-.9)/.95,.145)
   ripple(r[1],o.tx,o.tz,(time-o.swim-1.46)/.9,.17)
   ripple(r[2],o.tx,o.tz,o.water>.65?(time*1.6)%1:0,.12)
-  ripple(r[3],young.tx,young.tz,young.water>.6?(time*1.87)%1:0,.084)
+  ripple(r[3],young.tx,young.tz,young.water>.6&&!young.depth?(time*1.87)%1:0,.084)
   for(let i=0;i<2;i++){
     const a=others[i],f=animals[i+3]
-    satellite(a,i,time,sky,window.__player)
+    const guest=changeCove(a,age>1+i*2&&age<19+i*2,o.dt)
+    satellite(a,i,time,sky,window.__player,guest)
     frogPose(f,a,time+i+.73,a.x,a.y,a.z,a.yaw,i?.045:.048)
-    ground[i](f.root,a.dest===2||a.from===2&&a.hopAge<.89)
-    ripple(r[4+i],a.x,a.z,a.dest!==2?(a.hopAge-.87)/.9:0,.124)
+    f.root.position.y-=a.depth*.44
+    f.root.scale.multiplyScalar(1-a.depth)
+    ground[i](f.root,!a.depth&&(a.dest===2||a.from===2&&a.hopAge<.89))
+    ripple(r[4+i],a.x,a.z,!a.depth&&a.dest!==2?(a.hopAge-.87)/.9:0,.124)
   }
  })
  return <group>

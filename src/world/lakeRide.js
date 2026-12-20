@@ -19,7 +19,17 @@ export const dockCompanion={n:landing.clone().addScaledVector(forward,-.015).add
 export const echo={value:-10}
 // Push off beyond the outer post before extending the blades.
 const launch=landing.clone().multiplyScalar(waterRadius).addScaledVector(forward,1.15).addScaledVector(side,.94).normalize()
-const candidate=new Vector3(), heading=new Vector3()
+const candidate=new Vector3(), heading=new Vector3(),cross=new Vector3()
+export const atSeal=p=>!!p.rowing && p.n.dot(ruins)>Math.cos(1.9/R)
+export const atRest=p=>p.rowing?.castOff===1 && p.rowing.speed===0 && !p.target
+export function canInspect(p,time){
+  return atSeal(p)&&atRest(p)&&time-p.rowing.inspected>=9
+}
+export function inspect(p,time){
+  if(!canInspect(p,time))return false
+  p.rowing.inspected=time
+  return true
+}
 
 const museumClearance=wingBlocks.map(b=>({n:b.n,limit:Math.cos(b.r+.72/waterRadius)}))
 
@@ -39,12 +49,12 @@ export function board(p,animate=false){
   p.move=p.gs=p.vy=0
   p.h=waterRadius-R-height(p.n)+.09
   p.rowing={
-    moving:false, castOff:animate?0:1, power:0, phase:0,
+    speed:0, idle:0, fold:0, inspected:-Infinity, moving:false, castOff:animate?0:1, power:0, phase:0,
     leave(){
       p.n.copy(entry);p.fwd.copy(facing);p.face.copy(facing)
       p.target=null;p.h=pierLift(entry);p.vy=p.gs=p.move=0;p.rowing=null
     },
-    step(dt,input){
+    step(dt,input,pressure=1){
       this.moving=false
       if(this.castOff<1){
         this.castOff=Math.min(1,this.castOff+dt/.65)
@@ -55,19 +65,39 @@ export function board(p,animate=false){
         return
       }
       if(input)p.target=null
-      if(input||p.target){
-        heading.copy(input||p.target).projectOnPlane(p.n)
-        if(heading.lengthSq()<1e-6){p.target=null;return}
-        heading.normalize()
-        candidate.copy(p.n).addScaledVector(heading,dt*.76/waterRadius).normalize()
+      const target=p.target
+      const gap=target?p.n.angleTo(target)*waterRadius:Infinity
+      let drive=0
+      if(input||target){
+        heading.copy(input||target).projectOnPlane(p.n)
+        if(heading.lengthSq()<1e-10||gap<.028){
+          p.target=null
+          this.speed=0
+        }else{
+          heading.normalize()
+          const turn=Math.atan2(cross.crossVectors(p.fwd,heading).dot(p.n),p.fwd.dot(heading))
+          p.fwd.applyAxisAngle(p.n,turn*(1-Math.exp(-9*dt)))
+          drive=Math.max(0,p.fwd.dot(heading))*Math.min(1,pressure,gap*5)
+        }
+      }
+      // Feather the oars on release. The hull coasts briefly, then comes to rest.
+      this.speed+=(drive*.76-this.speed)*(1-Math.exp(-(drive?9:4.7)*dt))
+      if(this.speed<.006&&!drive)this.speed=0
+      if(this.speed){
+        candidate.copy(p.n).addScaledVector(p.fwd,Math.min(gap,dt*this.speed)/waterRadius).normalize()
         if(navigable(candidate)){
           p.n.copy(candidate)
-          p.fwd.copy(heading).projectOnPlane(p.n).normalize()
           this.moving=true
-        }else p.target=null
+        }else{
+          this.speed=drive=0
+          p.target=null
+        }
       }
+      p.fwd.projectOnPlane(p.n).normalize()
+      this.idle=this.moving||input||p.target?0:this.idle+dt
+      this.fold+=((this.idle>1?.72:0)-this.fold)*(1-Math.exp(-dt*4))
       p.h=waterRadius-R-height(p.n)+.09
-      this.power+=((this.moving?1:0)-this.power)*(1-Math.exp(-8*dt))
+      this.power+=(drive-this.power)*(1-Math.exp(-8*dt))
       this.phase+=dt*3.85*this.power
       p.vy=p.gs=p.move=0
     }

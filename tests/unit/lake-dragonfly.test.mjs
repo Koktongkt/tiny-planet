@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {flightPose} from '../../src/world/dragonflyFlight.js'
+import {bankPads} from '../../src/world/lakeMargin.js'
 import {LILY_PADS} from '../../src/world/waterLook.js'
 
 test('each dragonfly settles on its lily pad or blossom, before lifting off',()=>{
  for(const index of [0,1]){
-   const pad=LILY_PADS[index?2:5],start=72-index*3
+   const pad=index?bankPads[15]:LILY_PADS[5],start=index?55:72
    const o={}
    for(let j=0;j<23*60;j++){
      const age=j/60
@@ -34,7 +35,7 @@ test('the two pairs beat out of phase and vary independently of sampling frequen
 
 test('short direct dashes alternate with stationary hovers and rapid wingbeats',()=>{
  for(const index of [0,1]){
-   const pose=a=>flightPose({},72-index*3+a,1,index,false)
+   const pose=a=>flightPose({},(index?55:72)+a,1,index,false)
    const left=pose(8.9),wait=pose(9.33),middle=pose(9.44),right=pose(9.55)
    assert.equal(wait.x,left.x)
    assert.equal(wait.z,left.z)
@@ -50,4 +51,14 @@ test('short direct dashes alternate with stationary hovers and rapid wingbeats',
      assert.ok(n>=12&&n<=14)
    }
  }
+})
+
+test('the two flights have separate windows and can each fly solo',()=>{
+ const observed=new Set()
+ for(let t=0;t<400;t++){
+   const active=i=>Number(flightPose({},t,2,i,false).scale>.5)
+   observed.add(active(0)+2*active(1))
+ }
+ assert.equal(observed.size,4)
+ assert.ok(LILY_PADS[5].n.angleTo(bankPads[15].n)>.32)
 })

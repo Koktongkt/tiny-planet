@@ -1490,10 +1490,11 @@ function stepPlayer(dt) {
   if (gameBlocksKeys() && G.ui.panel) go = 0
   if (actLocked()) { go = 0; turn = 0; P.target = null } // polish: she stands still during an action
   if (f || turn) P.target = null
-  if (turn) P.fwd.applyAxisAngle(P.n, turn * Math.min(1, dt * 10)) // ease toward the wanted way (camera-relative)
+  if (turn && !P.rowing) P.fwd.applyAxisAngle(P.n, turn * Math.min(1, dt * 10)) // ease toward the wanted way (camera-relative)
   if (KM) P.fwd.lerp(_cx.copy(KM.face).projectOnPlane(P.n).normalize(), Math.min(1, dt * 6)).normalize()
   if (P.rowing) {
-    if (!gameBlocksKeys() && !actLocked()) P.rowing.step(dt, mi.mag ? _dir : null)
+    actors.remove(P)
+    if (!gameBlocksKeys() && !actLocked() && !G.ui.fish) P.rowing.step(dt, mi.mag ? _dir : null,mi.mag||1)
     return
   }
   if (P.target) {
@@ -1617,7 +1618,7 @@ function Traveller() {
     PST.furniture = HOME.inside ? HOME.pose : null
     if(P.sailing&&P.harbour.seated){PST.air=0;PST.seatSurface=.045}
     if(P.rowing){ PST.air=0; PST.seatSurface=.045 }
-    PST.cartGrips=P.rowing?.grips ?? (P.moveTrolley ? P.cartGrips : null)
+    PST.cartGrips=(G.ui.fish ? null : P.rowing?.grips) ?? (P.moveTrolley ? P.cartGrips : null)
     PST.wingVisit=P.wingVisit
     PST.wingHand=P.wingHand??=new THREE.Vector3()
     PST.wingFrame=planetRef.current

@@ -20,7 +20,7 @@ export function garden(k){
   const rand=mulberry32(36491)
   const stone=new T.DodecahedronGeometry(1)
   for(const [i,[x,z,w]] of ledges.entries()){
-    k.within(frame(atWater(x,z),waterRadius-.014,i*.68),()=>shoreStone(k,stone,w,i%2===1,i<2))
+    k.within(frame(atWater(x,z),waterRadius-.014,i*.68),()=>shoreStone(k,stone,w,i===2||i%2===1,i<3))
   }
   // Screen the railway on either side of the approach. Leave the centre
   // open for the reclining pose, and both ends of the bank accessible.

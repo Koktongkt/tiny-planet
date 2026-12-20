@@ -14,7 +14,7 @@ export function pointOnLake(out,x,z){
 }
 export function newBrood(){
   return {birds:family.map(()=>({})),active:false,visit:-Infinity,last:-Infinity,
-    near:0,alarm:0,flight:0,sx:0,sz:0,side:0,watch:0,wasSeated:false}
+    gatherDay:-1,gather:-1,near:0,alarm:0,flight:0,sx:0,sz:0,side:0,watch:0,wasSeated:false}
 }
 
 // One clock for the whole brood. A quiet arrival on the bank can bring forward
@@ -23,11 +23,15 @@ export function updateBrood(b,t,day,sky,p){
   const dt=M.clamp(t-b.last,0,.1)
   b.last=t
   const seated=p?.marketSeat?.n===bankSeat.n
+  const resting=p?.rowing?.idle>3 && p.n.dot(centre)>Math.cos(1.85/R)
   const wet=shelter(sky)
   const normal=duckPass(t,day,sky.day,sky.rain||0)
   const trip=(t+day*13+160)%197
   const allowed=!wet&&sky.day>=.35&&day%4!==3
   if(!allowed)b.visit=-Infinity
+  const specialDay=day%16===6
+  const clear=allowed&&sky.day>.52&&(sky.wet||0)<.5&&seated
+  if(!clear||b.gatherDay!==day||t-b.visit>=26)b.gather=-1
   if((!seated||b.onBank)&&allowed&&trip>=74&&trip<93&&t-b.visit>64){
     bankTrip(b,trip-74,t)
     if(p?.rowing&&centre.dot(p.n)>.92){
@@ -41,7 +45,18 @@ export function updateBrood(b,t,day,sky,p){
     return
   }
   b.onBank=false
-  if(allowed&&seated&&!b.wasSeated&&normal===1&&t-b.visit>100)b.visit=t
+  // An ordinary rest only sometimes draws the ducks. A special visit uses
+  // their normal pass, so a second flock cannot appear in the same lane.
+  const invite=seated&&!b.wasSeated&&(day%3===1||specialDay)
+  if(allowed&&(invite||(resting&&!b.wasResting))&&normal===1&&t-b.visit>100){
+    b.visit=t
+    if(clear&&specialDay&&b.gatherDay!==day){
+      b.gatherDay=day
+      b.gather=0
+    }
+  }
+  if(b.gather>=0)b.gather=t-b.visit
+  b.wasResting=resting
   const stood=b.wasSeated&&!seated
   b.wasSeated=seated
   const since=t-b.visit
@@ -117,6 +132,13 @@ export function updateBrood(b,t,day,sky,p){
     o.glance+=calm*(-check*1.38+pause*.38-preen*1.74)+b.watch*.54
     const notice=calm*pulse(a-i*.55,3.3,4.2,6.2,7.5)*(1-b.watch)
     o.glance+=notice*1.07
+    // A resting boat draws the chicks' attention without relaxing hull clearance.
+    if(resting&&i>0){
+      const curiosity=pulse(a-.46*i,5,6,8,9)*(1-ease(gap,1.6,2.6))
+      const angle=Math.atan2(px-ox,pz-depth)-o.yaw
+      o.glance+=curiosity*M.clamp(Math.atan2(Math.sin(angle),Math.cos(angle)),-1.05,1.05)
+      o.tilt+=.28*curiosity
+    }
     o.tilt+=notice*.31
     o.nod-=notice*.12
     o.nod+=.39*dive+.52*preen+.26*pause-.17*check

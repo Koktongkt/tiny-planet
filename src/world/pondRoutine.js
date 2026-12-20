@@ -25,7 +25,7 @@ export function updatePond(o,t,sky,p,dog,b){
   if(seated)o.visit=t
   if((o.rest&&!rest)||(local&&!rest&&(p.move>.48||p.gs>.52||p.h>.09)&&Math.hypot(px-1,pz-1)<.87))o.alarm=t
   o.rest=rest
-  const visit=rest?(t-o.visit)%26:99
+  const visit=rest?t-o.visit:99
   const shy=1-ease(t-o.alarm,.55,2.1)
   const wet=shelter(sky),night=sky.day<.27
   const pass=b.active?b.age:99
@@ -47,12 +47,14 @@ export function updatePond(o,t,sky,p,dog,b){
   o.frogYaw=turn(o.frogYaw,h<.91?(o.pad?1.57:-1.57):target,dt)
   // The rock is outside the oar lane. Slide down, paddle a small loop, then climb.
   if(t-o.swim>16&&!night&&!wet&&!shy&&!b.active&&
-    ((visit>3&&visit<3.3)||(!rest&&t%27<.35)))o.swim=t
+    ((visit>3&&visit<3.3&&Math.floor(o.visit/14)%2===1)||t%27<.35))o.swim=t
   const a=t-o.swim
   const u=ease(a,.45,2.72),v=ease(a,3.25,5.98)
   o.tx=rockX-.305*(u-v)
   o.tz=rockZ-.163*pulse(a,.62,2.95,3.47,5.7)-.066*Math.sin(v*Math.PI)
   o.water=pulse(a,1.28,1.94,4.38,5.05)
+  // On longer swims the adult dips below the surface independently of the pad frog.
+  o.dive=Number.isFinite(o.swim)&&Math.floor(o.swim/27)%2===0?pulse(a,1.96,2.5,3.66,4.3):0
   o.stroke=Math.sin(a*10)*o.water
   o.splash=pulse(a,1.34,1.52,1.7,2.45)
   o.tuck=M.damp(o.tuck||0,Math.max(shy,night||wet?1:0,ducks?.65*pulse(pass,3,4,4.55,5.3):0)*(1-o.water),5,dt)

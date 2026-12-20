@@ -1,5 +1,5 @@
 import PondNeighbours from "./PondNeighbours.jsx"
-import {newBrood,updateBrood,pointOnLake} from './duckRoutine.js'
+import {updateBrood,pointOnLake} from './duckRoutine.js'
 import {useGroundBody} from './useGroundBody.js'
 import {bodyRadius} from './blockers.js'
 import React,{useMemo} from 'react'
@@ -12,7 +12,7 @@ import {useFrame} from '@react-three/fiber'
 import {centre,facing,family} from './duckFamily.js'
 import {wind} from './wind.js'
 import {G} from '../game/store.js'
-import {fishWatch} from './lakeBank.js'
+import {fishWatch,pebble} from './lakeBank.js'
 
 // Shape the down, bill and feathers once, then batch them with the prop kit.
 function sculpt(width,height,shape){
@@ -217,11 +217,11 @@ function Swimmer({bird,index,wake,brood}){
    </mesh>
  </group>
 }
-export default function LakeDucks(){
- const brood=useMemo(newBrood,[])
+export default function LakeDucks({brood}){
  useFrame(()=>{
    updateBrood(brood,wind.time.value,G.s.day,sun,window.__player)
    fishWatch.ducks=brood.watch
+   pebble.busy=brood.active&&brood.birds.some(b=>b.x>.74&&b.x<1.94&&b.z>-.34)
    if(brood.watch>0)pointOnLake(fishWatch.duckAt,brood.birds[0].x,brood.birds[0].z)
  })
  const flock=useMemo(()=>{
@@ -232,7 +232,7 @@ export default function LakeDucks(){
  React.useLayoutEffect(()=>{
    const owned=new Set(wake)
    for(const bird of flock)for(const section of bird.children)for(const mesh of section.children){owned.add(mesh.geometry);owned.add(mesh.material)}
-   return ()=>{fishWatch.ducks=0;for(const item of owned)item.dispose()}
+   return ()=>{pebble.busy=false;fishWatch.ducks=0;for(const item of owned)item.dispose()}
  },[flock,wake])
  return <Frame n={centre} fwd={facing} rad={waterRadius}>
    <PondNeighbours brood={brood}/>

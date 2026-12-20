@@ -139,4 +139,28 @@ On a separate daytime outing between passes, the three chicks climb onto the gra
 
 ### Dragonfly review
 
-The teal dragonfly rests on the plain pad. The blue one settles in the pink blossom, lifting its abdomen above the petals. Keep both small, with four translucent wings, gold wing marks, a striped tail and glossy eyes. The review variant reduces head size by 10% and alternates 0.18–0.24 second dashes with stationary hovers. The forewings and hindwings beat at 12.6–13.15 Hz with different phases and ease open as the feet touch down. The head can look around while the body stays still. Both follow the existing day, weather, boat and insect-watching rules. The model owns its outline, membranes, shadow material and geometry. Keep the shared prop material and shadow texture alive. See `dragonflyFlight.js`, `dragonflyModel.js` and `lake-dragonfly.test.mjs`.
+The teal dragonfly rests on the plain pad. The blue one settles in the pink blossom, lifting its abdomen above the petals. Keep both small, with four translucent wings, gold wing marks, a striped tail and glossy eyes. The approved variant reduces head size by 10% and alternates 0.18–0.24 second dashes with stationary hovers. The forewings and hindwings beat at 12.6–13.15 Hz with different phases and ease open as the feet touch down. The head can look around while the body stays still. Both respect daylight, weather and boat clearances. Only the teal one responds to insect watching. The model owns its outline, membranes, shadow material and geometry. Keep the shared prop material and shadow texture alive. See `dragonflyFlight.js`, `dragonflyModel.js` and `lake-dragonfly.test.mjs`.
+
+## Phase 8 • Rowing and lake activities
+
+Use **Row boat** at the landing. The stick controls stroke strength. Keyboard and tap steering share the same projected heading. Release the controls to coast, stop and bring the oars in. All travel, including the coast, checks the same museum, pier, bank and ruin clearances. Tap travel brakes before its target. **Return to dock** retains the saved entry position.
+
+At rest, the wave seal offers an inspection between the protected ring and the outer resonance radius. The carving answers with the existing sound and light sequence. Allow nine seconds between inspections. Within casting distance of an available lake fishing spot, use the existing rod and catch interface. The same spot ID, tool check and catch limit apply from shore and boat.
+
+Sit on the grassy bank in dry weather to **Skip a stone**. The two seats share one throw at a time. Each throw has three successively smaller impacts, timed from the wind clock. Hold throws while ducks occupy the lane. The button belongs to the lake chunk and is removed with it.
+
+## Phase 9 • Shared visits
+
+Keep the original lake guest slots, interruptions, weather and daily limits. When Ren joins the player he sketches from the grass. Sota puts his bug box away and can throw a single pebble during the middle of his stay. The other sitter follows the throw. The glade fireflies gather by the bank on quiet fourth evenings or with Ren, reusing the same eleven sprites. The other glade appearances retain their schedule.
+
+Resting near the swimming lane for three seconds can bring forward a family encounter. The same cooldown, shelter and quiet days apply. The chicks glance toward the skiff in turn without changing the hull exclusion zone.
+
+## Phase 10 • Checks
+
+Run the lake unit tests including lake-activities, lake-family, lake-visits and lake-ride. The mobile lake-activities smoke test covers the seat, touch actions, skiff, inspection prompt, fishing prompt and dock return. Follow the shared memory checklist and compare the startup report with the previous approved build. Validate the bank and seal in daylight and the glow at dusk. A Chromium touch profile does not measure physical iPhone memory or frame pacing.
+
+### Independent wildlife and the rare gathering
+
+The grassy seat overlooks one frog and the adult turtle. The other two frogs live in separate lily coves at bearings 1.51 and 3.08. The juvenile has a separate mossy ledge at .64 and its own 37-second swim and retreat response. The adult sometimes dives under the surface. The teal dragonfly keeps its plain pad on a 92-second cycle. The blue one uses the pink flower in the 2.56 cove on a 117-second cycle.
+
+On day 6 of each 16-day cycle, sitting on the grassy bank in dry daylight can start a special encounter during a quiet interval between duck passes. It uses the existing family cooldown. The outer frogs and juvenile change coves out of sight and the two dragonflies arrive at different times. They disperse by 26 seconds or when the player leaves or conditions change. This uses the live lake encounter state and adds no save fields. Ordinary visits retain the quiet days, shore outings and boat clearance checks.

@@ -7,6 +7,7 @@ export const lawn=around(lake,.397,4.52)
 export const fishWatch={look:0,pond:0,pondAt:lake.clone(),ducks:0,duckAt:lake.clone(),lastJump:-Infinity,get alert(){return wind.time.value-this.lastJump<.62},n:around(lake,.372,4.404),at:around(lake,.192,4.17)}
 // The guest sits back on the slope, with feet extended instead of hanging down.
 function sitOnSlope(B,t,w){
+  toss(B,w,true)
   for(const side of ['L','R']){
     const leg=B['sh'+side+'n'].rotation
     leg.x+=(.43-leg.x)*w
@@ -21,6 +22,7 @@ export const restingAtLake=p=>p.marketSeat?.n===edge || p.lakeLawn===lawn
 // same clock as the shins, including when the player pauses the game.
 export const dipPhase=(side,time)=>(time/2.65+.5*side)%1
 function dipFeet(B,t,w){
+  toss(B,w,false)
   for(let i=0;i<2;i++){
     const s=i?'R':'L', phase=dipPhase(i,wind.time.value)
     const lift=.5-.5*Math.cos(phase*Math.PI*2)
@@ -50,4 +52,40 @@ export function riseFromBank(p){
   p.lakeLawn=null
   window.__herRest=null
   window.__camShot=null
+}
+
+// A single pebble, shared between the two seats. The first splash is the
+// end of the throw, then the stone loses height and speed at each contact.
+export const impacts=[.72,1.04,1.27]
+export const pebble={start:-Infinity,guest:false,busy:false}
+export function skipStone(time,guest=false){
+  if(pebble.busy||time-pebble.start<2.5)return false
+  pebble.start=time
+  pebble.guest=guest
+  return true
+}
+export function skipPoint(out,a){
+  const i=a<impacts[0]?0:a<impacts[1]?1:2
+  const begin=i?impacts[i-1]:.31
+  const u=Math.max(0,Math.min(1,(a-begin)/(impacts[i]-begin)))
+  const d=i===0?.09+.49*u:i===1?.58+.322*u:.902+.196*u
+  out.z=d
+  out.x=-.1-.16*d
+  out.y=(i===0?(.216+(pebble.guest?.04:0))*(1-u):0)+4*u*(1-u)*(i===0?.11:i===1?.088:.043)
+  return out
+}
+function toss(B,w,guest){
+  const a=wind.time.value-pebble.start
+  if(a<0||a>1.9)return
+  const follow=Math.min(1,a*3,(1.9-a)*2)
+  B.head.rotation.x+=w*follow*.16
+  if(guest!==pebble.guest){
+    B.head.rotation.y+=w*follow*(guest?-.31:.31)
+    return
+  }
+  const draw=Math.sin(Math.PI*Math.min(1,a/.31))
+  const release=Math.sin(Math.PI*Math.max(0,Math.min(1,(a-.18)/.55)))
+  B.upR.rotation.x+=w*(.65*draw-1.2*release)
+  B.upR.rotation.z-=w*(.55*draw+.29*release)
+  B.foR.rotation.x-=w*.58*draw
 }

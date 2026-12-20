@@ -106,7 +106,7 @@ test('a shore trip keeps the mother afloat and brings all three chicks back from
     assert.ok(!b.active)
   }
 })
-test('adult and juvenile bask together but paddle independently outside the rowing lane',()=>{
+test('adult and juvenile bask in separate coves and paddle independently outside the rowing lane',()=>{
   const b=newBrood(),o=newPond(),y=newPond(),phases=new Set()
   for(let j=0;j<2100;j++){
     const t=j/20
@@ -134,5 +134,43 @@ test('a player can approach the shore outing by boat without crossing the brood'
         if(!bird.land)assert.ok(waterAt(n))
       }
     }
+  }
+})
+
+import {changeCove,littleRock,guestRoutes} from '../../src/world/shoreWildlife.js'
+test('outer wildlife lives far from the seat and only switches coves out of sight',()=>{
+  const homes=[littleRock,...routes.map(path=>path[0])].map(q=>atWater(q.x,q.z))
+  for(const n of homes){
+    assert.ok(bankSeat.n.angleTo(n)*waterRadius>4)
+    for(const other of homes)if(other!==n)assert.ok(n.angleTo(other)*waterRadius>2)
+  }
+  for(const path of guestRoutes)assert.ok(path.slice(0,2).every(v=>waterAt(atWater(v.x,v.z))))
+  const o=newPond()
+  for(const want of [true,false]){
+    for(let i=0;i<40;i++){
+      const last=o.visiting??false
+      if(changeCove(o,want,.05)!==last)assert.equal(o.depth,1)
+    }
+    assert.equal(o.visiting,want)
+    assert.equal(o.depth,0)
+  }
+})
+
+test('special gathering needs a dry daytime seat, ends on departure and cannot replay that day',()=>{
+  for(let day=0;day<64;day++){
+    const b=newBrood(),time=400-((day*13+160)%197)+60
+    updateBrood(b,time,day,sky,guest)
+    assert.equal(b.gather===0,day%16===6)
+    updateBrood(b,time+8,day,sky,guest)
+    if(day%16===6)assert.ok(b.gather===8&&b.active&&b.birds.length===4)
+    updateBrood(b,time+9,day,sky,null)
+    assert.equal(b.gather,-1)
+    updateBrood(b,time+197,day,sky,guest)
+    assert.equal(b.gather,-1)
+  }
+  for(const weather of [{rain:.2},{day:.1},{wet:.81}]){
+    const b=newBrood()
+    updateBrood(b,60,6,{...sky,...weather},guest)
+    assert.equal(b.gather,-1)
   }
 })

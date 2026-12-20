@@ -1,3 +1,4 @@
+import {wind} from '../world.js'
 import {actors,bodyRadius} from '../world/blockers.js'
 import {clearCottageForage} from '../world/apothecarySite.js'
 import {woodland} from '../world/forestLayout.js'
@@ -12,7 +13,7 @@ import { OLD_WORLD } from '../world/flag.js'
 import { SLOTS } from '../world/square.js'
 import { advanceBucket, millBucket, wellBucket, pullBucket, BUCKET_TRAVEL } from '../world/wellBucket.js'
 import {bankSeat,lawn,lieOnBank,riseFromBank} from '../world/lakeBank.js'
-import {dockSeat} from '../world/lakeRide.js'
+import {dockSeat,atRest,canInspect,inspect,ruins,waterRadius} from '../world/lakeRide.js'
 import { takeMarketSeat, leaveMarketSeat } from '../world/marketSeat.js'
 import { MILL_WELL, MILL_BENCH } from '../world/meadowLayout.js'
 import { NEAR } from './near.js'
@@ -378,6 +379,21 @@ export function GameWorld() {
       }, seated ? 0 : dist, reach)
       if (seated) break
     }
+    if(P.rowing){
+      cands.length=0
+      if(canInspect(P,wind.time.value)){
+        consider({kind:'ext',id:'lake-inspect',verb:'Inspect',name:'the wave seal',icon:'water',
+          at:atPlanet(ruins.clone().multiplyScalar(waterRadius),.24),
+          act:()=>{
+            if(inspect(P,wind.time.value))toast('A carved wave points toward Keeper’s Peak. The stones hum in reply.','water',3900)
+          }},0,1)
+      }else if(atRest(P)){
+        for(const sp of L.spots)if(sp.item==='fish'&&sp.zone==='lake'&&available(sp.id)){
+          const d=sp.pos.distanceTo(_pp)
+          if(d<1.16)consider({kind:'spot',spot:sp,id:sp.id,at:atPlanet(sp.pos,.06)},d,1.16)
+        }
+      }
+    }
     if(P.sailing)cands.length=0
     if(!inside&&P.harbour&&!window.__bike?.RIDE?.mounted&&!window.__kiteMove&&!window.__act?.kind&&!window.__scRide?.riding){
       const boat=P.harbour.prompt(P,msg=>toast(msg,'leaf'))
@@ -395,7 +411,7 @@ export function GameWorld() {
     const lt = best && best.weight === 'light' && best.obj && !G.ui.panel ? best : null
     setOutline(lt, now, !!(lt && H && H.playerObj && covers(camera, H.playerObj, best.at)))
     const ws = refs.current.__wsp, wsp = best && best.kind === 'spot' && best.spot.water && !G.ui.panel ? best.spot : null
-    if (ws) { ws.visible = !!wsp; if (wsp) { const p = place(wsp.stand, 0.02, 0); ws.position.copy(wsp.standPos); ws.quaternion.copy(p.q)
+    if (ws) { ws.visible = !!wsp; if (wsp) { const p = place(wsp.stand, 0.02, 0); ws.position.copy(P.rowing?wsp.pos:wsp.standPos); ws.quaternion.copy(p.q)
       ws.children.forEach((c, i) => { const a = i / ws.children.length * 6.283 + now * 0.5; c.position.set(Math.cos(a) * 0.16, 0.02 + Math.sin(now * 2 + i) * 0.015, Math.sin(a) * 0.16); c.scale.setScalar(0.014 + 0.006 * Math.sin(now * 3 + i)) }) } }
     if (bu) { const ids = Object.keys(anim.current); bu.visible = ids.length > 0
       if (ids.length) { const g = refs.current[ids[0]], a = anim.current[ids[0]]; let k = Math.max(0, (performance.now() - a.t0) / 700); if (freezePick != null) k = freezePick

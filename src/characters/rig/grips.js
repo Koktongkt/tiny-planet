@@ -96,7 +96,8 @@ export function gripSetup(name, cfg, level) {
         item.rotation.set(-1.64*w,.12*Math.sin(t*1.1)*w,angle*(1-w))
         item.position.set(at[0]+.023*w,at[1]+.210*w,at[2]+.071*w)
       }
-      const drawing=sketch && st.lakeActivity==='sketch' && st.act==='look' && st.move<.12
+      const sharing=st.lakeActivity==='bankRest' && st.act==='sit'
+      const drawing=sketch && st.move<.12 && ((st.lakeActivity==='sketch' && st.act==='look')||sharing)
       if(sketch){
         st.secondary?.basket(item,at[1])
         pad.visible=drawing
@@ -109,6 +110,9 @@ export function gripSetup(name, cfg, level) {
         }
       }
       if(name==='Sota'){
+        // Free both hands for the seated throw, then restore the bug box.
+        item.visible=!sharing
+        if(sharing)return
         const offer=st.forestAct==='showInsect'?Math.max(0,Math.sin(st.forestTime*.87))**2:0
         item.position.set(at[0]*(1-.46*offer),at[1]-.042*offer,at[2]+.063*offer)
         B.chest.rotation.x+=.24*offer

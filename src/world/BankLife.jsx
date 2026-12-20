@@ -1,22 +1,28 @@
-import React,{useMemo,useRef} from 'react'
+import React,{useMemo,useRef,useEffect} from 'react'
 import * as THREE from 'three'
 import {useFrame} from '@react-three/fiber'
-import {around,R,wind} from '../world.js'
+import {around,R,wind,height} from '../world.js'
 import {T} from '../common.jsx'
 import {Frame} from '../zones.jsx'
 import {NPCS} from '../talk/state.js'
 import {G} from '../game/store.js'
+import {bankSeat,restingAtLake} from './lakeBank.js'
 import {lake,waterRadius} from './lakeRide.js'
 import {cycle,envelope,lakeGust,swarm} from './lakeEvents.js'
 import {SHADOW} from '../props/kit.js'
 import {dragonflyModel} from './dragonflyModel.js'
 import {flightPose} from './dragonflyFlight.js'
+import {bankPads} from './lakeMargin.js'
 import {LILY_PADS} from './waterLook.js'
 
 const glade=around(lake,.327,3.72)
 const water=around(lake,.256,4.63)
 const canopy=around(lake,.295,1.43)
 
+// Reuse the glade lights during quiet evening visits, with the same rain gate.
+const front=lake.clone().projectOnPlane(glade).normalize()
+const lightsAt=bankSeat.n.clone().multiplyScalar(waterRadius).addScaledVector(bankSeat.fwd,.52)
+const bankOffset=new THREE.Vector3(lightsAt.dot(glade.clone().cross(front)),lightsAt.dot(glade)-R-height(glade),lightsAt.dot(front))
 function Fireflies(){
   const ref=useRef()
   const halo=useMemo(()=>{
@@ -27,14 +33,23 @@ function Fireflies(){
     ctx.fillStyle=g;ctx.fillRect(0,0,96,96)
     return new THREE.CanvasTexture(c)
   },[])
-  useFrame(()=>{
+  useEffect(()=>()=>halo.dispose(),[halo])
+  const close=useRef(0)
+  useFrame((_,dt)=>{
     const t=wind.time.value,group=ref.current
-    const strength=swarm(t,G.s.day,T.dusk,T.night,T.rain||0)
+    const guest=NPCS.some(n=>n.key==='tall teen'&&n.st.lakeActivity==='bankRest')
+    const watching=guest||(window.__player&&restingAtLake(window.__player)&&G.s.day%4===0)
+    close.current=THREE.MathUtils.damp(close.current,watching?1:0,1.4,dt)
+    const rain=T.rain||0
+    const strength=Math.max(swarm(t,G.s.day,T.dusk,T.night,rain),
+      close.current*Math.max(T.dusk,T.night*.52)*Math.max(0,1-10*rain))
     group.visible=strength>.015
     if(!group.visible)return
     group.children.forEach((dot,i)=>{
       const a=i*2.4+t*(.25+i*.009),pulse=.5+.5*Math.cos(t*2.1+i*7)
       dot.position.set(.65*Math.cos(a),.25+.16*Math.sin(a*1.7+i),.22*Math.cos(a*1.25))
+      dot.position.addScaledVector(bankOffset,close.current)
+      dot.position.y+=1.6*close.current*(1-close.current)
       dot.scale.setScalar(.07+.105*pulse)
       dot.material.opacity=Math.min(1,strength*1.3)*(.42+.58*pulse)
     })
@@ -44,7 +59,17 @@ function Fireflies(){
   </group></Frame>
 }
 
-function Dragonfly({pad,index}){
+function Dragonfly({pad,index,brood}){
+ const site=useRef()
+ const guestPad=bankPads[index?35:31]
+ const offset=useMemo(()=>{
+   const f=lake.clone().projectOnPlane(pad.n).normalize()
+   const v=guestPad.n.clone().multiplyScalar(waterRadius)
+   const local=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(pad.n.clone().cross(f),pad.n,f)).invert()
+   const forward=lake.clone().projectOnPlane(guestPad.n).normalize()
+   return {position:v.addScaledVector(pad.n,-waterRadius).applyQuaternion(local),
+     rotation:local.multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(guestPad.n.clone().cross(forward),guestPad.n,forward)))}
+ },[pad,guestPad])
  const shadow=useRef()
  const shade=useMemo(()=>SHADOW.clone(),[])
  const insect=useMemo(()=>dragonflyModel(index),[index])
@@ -60,9 +85,18 @@ function Dragonfly({pad,index}){
  },[root,outline,shade])
  useFrame(()=>{
    const t=wind.time.value
-   const watching=NPCS.some(n=>n.st.lakeActivity==='watchInsects')
-   const nearBoat=window.__player?.rowing && window.__player.n.dot(pad.n)>Math.cos(.76/R)
-   const o=flightPose(pose,t,G.s.day,index,watching)
+   const age=brood.gather-1-index*2
+   const visiting=age>=0&&age<21
+   if(visiting){
+     site.current.position.copy(offset.position)
+     site.current.quaternion.copy(offset.rotation)
+   }else{
+     site.current.position.set(0,0,0)
+     site.current.quaternion.identity()
+   }
+   const watching=!index&&NPCS.some(n=>n.st.lakeActivity==='watchInsects')
+   const nearBoat=window.__player?.rowing && window.__player.n.dot(visiting?guestPad.n:pad.n)>Math.cos(.76/R)
+   const o=flightPose(pose,t,G.s.day,index,watching,visiting?age/21:null)
    root.visible=o.scale>0 && T.day>.46 && (T.rain||0)<.1 && (T.wet||0)<.82 && !nearBoat
    shadow.current.visible=root.visible&&o.contact>.01
    if(shadow.current.visible){
@@ -81,10 +115,12 @@ function Dragonfly({pad,index}){
    }
  })
  return <Frame n={pad.n} fwd={lake} rad={waterRadius}>
+    <group ref={site}>
    <mesh ref={shadow} visible={false} rotation-x={-Math.PI/2} material={shade}>
      <planeGeometry args={[.068,.064]}/>
    </mesh>
    <primitive object={root} dispose={null}/>
+    </group>
  </Frame>
 }
 
@@ -134,6 +170,6 @@ function BankWeather(){
  </>
 }
 
-export default function BankLife(){
- return <><Fireflies/><BankWeather/>{[5,2].map((i,index)=>LILY_PADS[i] && <Dragonfly key={i} pad={LILY_PADS[i]} index={index}/>)}</>
+export default function BankLife({brood}){
+ return <><Fireflies/><BankWeather/>{[LILY_PADS[5],bankPads[15]].map((pad,index)=>pad && <Dragonfly key={index} pad={pad} index={index} brood={brood}/>)}</>
 }
