@@ -1,9 +1,10 @@
 // Run the same script against both production builds in fresh browser contexts.
 // The GL probe counts allocated buffer stores less explicit deletes. Texture,
 // render-target, driver and deferred reclamation costs are outside its scope.
-import { chromium, devices } from 'playwright'
+import { mobilePage } from './memory-browser.mjs'
+import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 
 function installBufferProbe() {
   if (window !== top) return
@@ -138,51 +139,50 @@ function visit(id) {
   return window.__pace.renders
 }
 
-const [base = 'http://127.0.0.1:4173/', out = 'screenshots/regions'] = process.argv.slice(2)
-const laps = Number(process.env.MEMORY_LAPS || 2), frames = Number(process.env.REGION_FRAMES || 12)
-assert.ok(Number.isInteger(laps) && laps > 0 && Number.isInteger(frames) && frames > 0)
-mkdirSync(out, { recursive: true })
-const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined,
-  args: ['--enable-precise-memory-info', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'] })
-try {
-  const page = await browser.newPage({ ...devices['iPhone 13'] })
-  const cdp = await page.context().newCDPSession(page)
-  const errors = [], samples = []
-  let navigations = 0
-  page.on('pageerror', e => { console.error('Page error', e.stack); errors.push(e.message) })
-  page.on('crash', () => errors.push('crash'))
-  page.on('framenavigated', f => { if (f === page.mainFrame()) navigations++ })
-  page.setDefaultTimeout(600000)
-  await page.addInitScript(installBufferProbe)
-  await page.goto(new URL('?enter&nosave&t=day&memory', base).href, { waitUntil: 'domcontentloaded' })
-  await page.waitForFunction(() => window.__loadMarks?.villagers && window.__home.inside && !document.getElementById('ld'))
-  async function sample(name, inside = false) {
-    await cdp.send('HeapProfiler.collectGarbage')
-    const row = await page.evaluate(readSample, name)
-    samples.push(row)
-    console.log(JSON.stringify({ name, frame: row.frame, ms: row.ms, heapMiB: row.heapMiB, ...row.gl }))
-    writeFileSync(out + '/samples.json', JSON.stringify(samples, null, 2))
-    assert.equal(row.inside, inside)
-    assert.ok(!row.busy && row.calls > 0 && row.triangles > 0)
-    assert.equal(row.villagers, 26)
-    assert.equal(row.baked, 26)
-    assert.ok(!row.gl.lost && row.gl.liveBytes > 0 && row.gl.untracked === 0)
-    assert.equal(row.gl.liveBytes, row.gl.allocatedBytes - row.gl.freedBytes)
-    assert.equal(navigations, 1)
-    assert.deepEqual(errors, [])
-  }
-  await sample('room', true)
-  await page.evaluate(() => window.__home.exit())
-  for (let lap = 1; lap <= laps; lap++) {
-    for (const region of ['village', 'meadow', 'forest', 'harbour', 'home']) {
-      const start = await page.evaluate(visit, region)
-      await page.waitForFunction(end => window.__pace.renders >= end, start + frames)
-      await sample(region + '-' + lap)
-      if (lap === 1) await page.screenshot({ path: out + '/' + region + '.png', scale: 'css' })
+export async function regions(base, out, { laps = 2, frames = 12, visuals = false, referenceDir } = {}) {
+  assert.ok(Number.isInteger(laps) && laps > 0 && Number.isInteger(frames) && frames > 0)
+  if (visuals) assert.ok(laps >= 2, 'Visual comparisons require two visits')
+  await mobilePage(out, async (page, check) => {
+    const samples = []
+    const cdp = await page.context().newCDPSession(page)
+    await page.addInitScript(installBufferProbe)
+    await page.goto(new URL('?enter&nosave&t=day&memory' + (visuals ? '&q=fixed' : ''), base).href, { waitUntil: 'domcontentloaded' })
+    await page.waitForFunction(() => window.__loadMarks?.villagers && window.__home.inside && !document.getElementById('ld'))
+    async function sample(name, inside = false) {
+      await cdp.send('HeapProfiler.collectGarbage')
+      const row = await page.evaluate(readSample, name)
+      samples.push(row)
+      console.log(JSON.stringify({ name, frame: row.frame, ms: row.ms, heapMiB: row.heapMiB, ...row.gl }))
+      writeFileSync(out + '/samples.json', JSON.stringify(samples, null, 2))
+      assert.equal(row.inside, inside)
+      assert.ok(!row.busy && row.calls > 0 && row.triangles > 0)
+      assert.equal(row.villagers, 26)
+      assert.equal(row.baked, 26)
+      assert.ok(!row.gl.lost && row.gl.liveBytes > 0 && row.gl.untracked === 0)
+      assert.equal(row.gl.liveBytes, row.gl.allocatedBytes - row.gl.freedBytes)
+      await check(name)
     }
-  }
-  await page.evaluate(() => { window.__snap = false; return window.__home.enter() })
-  await sample('returned', true)
-} finally {
-  await browser.close()
+    const visual = visuals && (await import('./memory-visual.mjs')).createVisualCheck(page, out, { referenceDir })
+    await sample('room', true)
+    await page.evaluate(() => window.__home.exit())
+    for (let lap = 1; lap <= laps; lap++) {
+      for (const region of ['village', 'meadow', 'forest', 'harbour', 'home']) {
+        const start = await page.evaluate(visit, region)
+        await page.waitForFunction(end => window.__pace.renders >= end, start + frames)
+        await sample(region + '-' + lap)
+        if (visual && (region === 'home' || region === 'village')) {
+          if (lap === 1) await visual.capture(region)
+          if (lap === laps) await visual.compare(region)
+        }
+        if (lap === 1) await page.screenshot({ path: out + '/' + region + '.png', scale: 'css' })
+      }
+    }
+    await page.evaluate(() => { window.__snap = false; return window.__home.enter() })
+    await sample('returned', true)
+  })
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [base = 'http://127.0.0.1:4173/', out = 'screenshots/regions'] = process.argv.slice(2)
+  await regions(base, out, { laps: Number(process.env.MEMORY_LAPS || 2), frames: Number(process.env.REGION_FRAMES || 12) })
 }

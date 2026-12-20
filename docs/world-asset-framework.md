@@ -72,6 +72,13 @@ vehicle, zone piece or anything else that sits on the planet. Each step links to
 
 ## 5. Stay inside the budget
 
+- **Follow the [memory framework](memory-framework.md).** Borrow shared templates from the
+  [prop kit](../src/props/kit.js). Give each placement its own transform and clone before changing vertices.
+  Keep each cache key specific to the geometry and finish. Release private buffers on teardown and leave borrowed
+  ones to their owner.
+- **Plan for revisits.** Only register finished geometry with independent static attributes for
+  [buffer release](../src/memory/visual.js). Keep the full CPU data for the first visible frame.
+  A hidden asset must retain its blocker, interaction points and any running simulation.
 - **Startup:** the entry chunk stays at or under 180 KB gz (CI fails over 200). Load new systems and art lazily
   (`React.lazy` / `import()`, idle slots in `src/boot.js`). Check with `npm run perf:budget -- --startup-only`.
 - **Per asset:** a house is 3 draw calls and at most 15k triangles (tested). A plant type is 2 draws (1 far). A
@@ -89,6 +96,9 @@ vehicle, zone piece or anything else that sits on the planet. Each step links to
   `?phase=<rad>`, `?view=orbit`, and on touch (`?touch=1`, a phone viewport).
 - Run `npm run lint`, `npm run test:unit`, `npm run build`, `npm run perf:budget -- --startup-only` and the smoke
   test `npm run test:smoke -- --grep @quick`.
+- For memory changes, follow the [repository checks](../AGENTS.md#checks-before-you-finish). Use `regions`
+  for repeat visits and `journey` for camera, lighting and travel changes. Compare the same viewpoint on return.
+  Check first-frame detail, outlines, shadows and interaction prompts.
 - **Taste calls go to KT.** For anything about the look, colour, shape or motion, show KT side-by-side images
   (reference or previous, then new). Where it's a matter of taste, offer a small ladder of options. Commit only what
   KT picks.

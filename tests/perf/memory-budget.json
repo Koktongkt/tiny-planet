@@ -1,0 +1,33 @@
+{
+  "limits": {
+    "startupMiB": 400,
+    "gameplayMiB": 500,
+    "peakMiB": 600,
+    "sceneMiB": 260,
+    "castMiB": 78,
+    "glPeakMiB": 160,
+    "heapGrowthMiB": 8,
+    "geometryGrowthMiB": 1,
+    "wardrobeGrowth": 0
+  },
+  "villagers": 26,
+  "milestoneC": {
+    "commit": "952ba9bf0ddcb6db142917f4ccc29e1d73b86f61",
+    "startup": {
+      "startupMiB": 336.97, "revealMiB": 284.12, "exitMiB": 357.37,
+      "settledMiB": 397.95, "sceneMiB": 250.86, "castMiB": 73.52
+    },
+    "journey": {
+      "startupMiB": 280.94, "retainedReadyMiB": 279.16, "revealMiB": 300.50,
+      "exitMiB": 407.56, "settledMiB": 397.64, "sceneMiB": 250.86, "castMiB": 73.52
+    },
+    "regions": {
+      "roomMiB": 378.90, "returnedMiB": 385.27, "sceneMiB": 250.86,
+      "castMiB": 73.52, "glPeakMiB": 137.10, "glUploadedMiB": 239.05,
+      "glFreedMiB": 101.95, "releases": 309
+    },
+    "lifecycle": {
+      "lap1MiB": 402.39, "lap2MiB": 402.47, "lap3MiB": 402.54, "sceneMiB": 251.34, "wardrobeGrowth": 0
+    }
+  }
+}

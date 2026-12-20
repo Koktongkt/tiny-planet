@@ -18,6 +18,12 @@ Start with the [six-phase guide](six-phase-guide.md) for every player or village
 | 5. Animation | Stride, expression, idle, work overrides and occupied hands | [Animation guide](chibi-animation-guide.md) · [Gait profiles](../../src/animation/villagerWalk.js) · [Actions](../../src/characters/player/acts.js) |
 | 6. Integration | Follow camera, routes, collision and desktop and touch performance | [Game registration](../../src/App.jsx) · [Routines](../../src/npc/routines.js) · [Blocking](../blocking-framework.md) · [CI](../ci-architecture.md) |
 
+Follow the [memory framework](../memory-framework.md) for every new rig, outfit or animal. Use the
+[costume builders](../../src/characters/rig/costume.js) and [wildlife templates](../../src/memory/wildlife.js)
+to share immutable parts. Keep each character's pose and expression independent. When replacing an outfit,
+detach the old [attachment references](../../src/characters/rig/lifetime.js) and release only its private resources.
+Keep schedules, collisions and conversations independent of whether a model is visible.
+
 ## Cast and reference sheets
 
 The [player](../../src/characters/player/ChibiHer.jsx) uses approved B with fitted cuffs. See the [player turnaround and satchel](ref/her-turnaround-satchel.jpg) and [player fit](../../src/art/chibi/playerFit.js).
@@ -46,5 +52,7 @@ Run `npm ci` in a fresh checkout, then `npm run dev`. Append one of these paths 
 
 - [ ] Compare the approved baseline and proposal at equal scale, light and pose. Include front, three-quarter, profile and rear views.
 - [ ] Check a full stride, hand and prop contact, seated or work poses, and the actual follow camera.
+- [ ] For memory changes, run the `lifecycle` suite for repeated outfit swaps and `regions` for return visits.
+  Check the first visible frame for missing hair, clothing or props and confirm that the actor resumes the correct action.
 - [ ] Show the comparison to KT. Record the selected version, reference, exceptions and remaining checks using the [decision table](six-phase-guide.md#record-each-decision).
 - [ ] Follow the [repository checks](../../AGENTS.md#checks-before-you-finish). Track design approval, merge and deployment separately.

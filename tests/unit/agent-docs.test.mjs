@@ -33,12 +33,29 @@ test('platform entry points lead to the shared framework index and project rules
   assert.ok(read('docs/characters/README.md').includes('](six-phase-guide.md)'))
 })
 
-test('relative links in the framework and character directories resolve', () => {
-  for (const file of ['docs/README.md', 'docs/characters/README.md']) {
-    const base = new URL('../../' + file, import.meta.url)
-    for (const [, path] of read(file).matchAll(/\]\(([^)\s]+)\)/g)) {
-      const target = new URL(path, base)
-      if (target.protocol === 'file:') assert.ok(fs.existsSync(target), file + ' has a broken link to ' + path)
+const memoryGuides = ['AGENTS.md', 'docs/README.md', 'docs/world-asset-framework.md', 'docs/characters/README.md', 'docs/ci-architecture.md']
+function linksFrom(file) {
+  const base = new URL('../../' + file, import.meta.url)
+  return [...read(file).matchAll(/\]\(([^)\s]+)\)/g)].map(([, path]) => new URL(path, base))
+}
+
+test('project, builder and CI guides lead to the shared memory rules', () => {
+  const guide = new URL('../../docs/memory-framework.md', import.meta.url)
+  for (const file of memoryGuides) {
+    assert.ok(linksFrom(file).some(url => url.pathname === guide.pathname), file + ' must link to docs/memory-framework.md')
+  }
+})
+
+test('the framework index links the active memory runner', () => {
+  const runner = JSON.parse(read('package.json')).scripts['perf:memory']?.match(/tests\/perf\/[\w-]+\.mjs/)?.[0]
+  assert.ok(runner, 'perf:memory must identify the memory runner')
+  assert.ok(read('docs/README.md').includes('](../' + runner + ')'), 'Link the current memory runner from the index')
+})
+
+test('relative links in the framework index, memory rules and builder guides resolve', () => {
+  for (const file of [...memoryGuides, 'docs/memory-framework.md']) {
+    for (const target of linksFrom(file)) {
+      if (target.protocol === 'file:') assert.ok(fs.existsSync(target), file + ' has a broken link to ' + target.pathname)
     }
   }
 })

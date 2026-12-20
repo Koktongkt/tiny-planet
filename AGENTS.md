@@ -65,8 +65,12 @@ Use the `chibi-character` skill (`.claude/skills/chibi-character/SKILL.md`): her
 
 ## Performance
 
-For ownership, cleanup, startup scheduling and mobile measurements, see [the memory framework](docs/memory-framework.md).
+Follow the [memory framework](docs/memory-framework.md) when adding or changing assets, characters, effects or loading.
 
+- Reuse shared builders and immutable resources. Give each new cache or graphics allocation an owner and a cleanup
+  path. Release borrowed resources through their owner. Keep mutable pose and gameplay state separate.
+- Preserve full visual quality, animation timing, interactions and simulation when managing memory. Investigate a
+  regression before changing anything that players see. Never cut detail, delay gameplay or loosen checks to pass.
 - The startup chunk stays at or under 180 KB gz (CI fails over 200). New systems load lazily (`React.lazy`,
   `import()`, idle slots in `src/boot.js`).
 - Draw-call and triangle caps per view are in `tests/perf/budget.json`. Don't grow the `overrides`; raising a cap
@@ -82,5 +86,11 @@ unit test. Old saves must still load.
 
 `npm run lint`, `npm run test:unit`, `npm run build`, `npm run perf:budget -- --startup-only`, and the smoke tests
 for what you touched (`npm run test:smoke -- --grep @quick` at least). See `docs/ci-architecture.md` for what CI runs.
+
+For changes that affect memory, serve the production build with `npx vite preview --port 4173 --strictPort`.
+Run `npm run perf:memory -- http://localhost:4173/ --suite startup` and the relevant suites from the
+[memory framework](docs/memory-framework.md). Report changes against the baseline and distinguish browser
+measurements from real iPhone checks in Safari and the Home Screen app.
+
 Look at the change in the game (`?out&at=<place>`, `?t=day|dusk|night`, `?view=orbit`, touch with `?touch=1`).
 Update the docs your change touches, in the same change.
