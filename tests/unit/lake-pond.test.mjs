@@ -1,3 +1,4 @@
+import {museumBlocks} from '../../src/world/museumSite.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {newPond,updatePond,pads,padZ,rockX,rockZ} from '../../src/world/pondRoutine.js'
@@ -112,6 +113,8 @@ test('adult and juvenile bask in separate coves and paddle independently outside
     const t=j/20
     updatePond(o,t,sky,null,null,b);junior(y,t,sky,b)
     assert.ok(!navigable(atWater(y.tx,y.tz)))
+    const n=atWater(y.tx,y.tz)
+    assert.ok(museumBlocks.every(w=>(n.angleTo(w.n)-w.r)*waterRadius>.26))
     assert.ok(Math.hypot(y.tx-o.tx,y.tz-o.tz)>.19)
     phases.add(Number(y.water>.5)+2*Number(o.water>.5))
   }

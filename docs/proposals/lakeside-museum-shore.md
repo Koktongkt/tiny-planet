@@ -161,6 +161,6 @@ Run the lake unit tests including lake-activities, lake-family, lake-visits and 
 
 ### Independent wildlife and the rare gathering
 
-The grassy seat overlooks one frog and the adult turtle. The other two frogs live in separate lily coves at bearings 1.51 and 3.08. The juvenile has a separate mossy ledge at .64 and its own 37-second swim and retreat response. The adult sometimes dives under the surface. The teal dragonfly keeps its plain pad on a 92-second cycle. The blue one uses the pink flower in the 2.56 cove on a 117-second cycle.
+The grassy seat overlooks one frog and the adult turtle. The other two frogs live in separate lily coves at bearings 1.51 and 3.08. The juvenile has a separate mossy ledge at .79 and its own 37-second swim and retreat response. The adult sometimes dives under the surface. The teal dragonfly keeps its plain pad on a 92-second cycle. The blue one uses the pink flower in the 2.56 cove on a 117-second cycle.
 
 On day 6 of each 16-day cycle, sitting on the grassy bank in dry daylight can start a special encounter during a quiet interval between duck passes. It uses the existing family cooldown. The outer frogs and juvenile change coves out of sight and the two dragonflies arrive at different times. They disperse by 26 seconds or when the player leaves or conditions change. This uses the live lake encounter state and adds no save fields. Ordinary visits retain the quiet days, shore outings and boat clearance checks.

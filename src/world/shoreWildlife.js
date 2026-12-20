@@ -15,7 +15,7 @@ export const rockX=1.506,rockZ=1.04
 const local=n=>({x:side.dot(n)*r,z:facing.dot(n)*r})
 const shore=(bearing,offset)=>local(around(lake,margin(bearing)+offset/R,bearing))
 export const guestRock={x:1.727,z:.976}
-export const littleRock=shore(.64,-.155)
+export const littleRock=shore(.79,-.155)
 export const ledges=[
  [rockX,rockZ,.177],[guestRock.x,guestRock.z,.123],[littleRock.x,littleRock.z,.123],
  [1.55,1.173,.102],[1.685,1.117,.088],[1.82,1.036,.071],[1.39,1.164,.065]
@@ -66,12 +66,12 @@ export function junior(o,t,sky,b,visiting=false,p=null){
  o.last=t
  if(!close&&(!visiting||!b.active)&&!shelter(sky)&&sky.day>.32&&t%37<.4&&t-o.swim>25)o.swim=t
  const a=t-o.swim,u=ease(a,.4,2.65),v=ease(a,3.1,5.8)
- o.tx=rock.x-(visiting?.154:.087)*(u-v)+.037*Math.sin(v*Math.PI)
+ o.tx=rock.x-(visiting?.154:-.042)*(u-v)+.037*Math.sin(v*Math.PI)
  o.tz=rock.z+(visiting?-.218:.162)*(u-v)
  o.water=pulse(a,1.07,1.79,4.44,5.16)
  o.splash=pulse(a,1.22,1.44,1.65,2.2)
  o.stroke=o.water*Math.sin(a*13)
- o.turtleYaw=(visiting?-2.56:-.47)-3.14*ease(a,2.25,3.8)-3.14*ease(a,5.74,7.33)+.12*Math.sin(t)
+ o.turtleYaw=(visiting?-2.56:.25)-3.14*ease(a,2.25,3.8)-3.14*ease(a,5.74,7.33)+.12*Math.sin(t)
  o.turtleLook=.4+.35*Math.sin(t*1.4)
 }
 // A short independent daytime outing between swimming passes. Each chick
