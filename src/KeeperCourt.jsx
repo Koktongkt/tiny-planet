@@ -14,8 +14,9 @@ import { Instanced } from './common.jsx'
 import { R } from './world.js'
 import { trailNormal } from './world/keeperTrail.js'
 import { pinSunlight } from './world/outdoorLight.js'
-import { plantGeo, plantMaterial, plantOutline, PLANT_KIND, PLANT_PALETTE } from './art/vegetation/kit.js'
+import { plantGeo, worldPlantMaterials, PLANT_KIND, PLANT_PALETTE } from './art/vegetation/kit.js'
 import { VARIANTS, SWAY } from './world/vegLayer.js'
+import { keeperParticles } from './world/keeperParticles.js'
 
 const CAST_ONLY={castOnly:true}
 const inkLines=new THREE.MeshBasicMaterial({color:PAL.ink,side:THREE.DoubleSide})
@@ -53,13 +54,12 @@ function vergeSets(plants){
   })
   return [...sets.values()]
 }
-const MATS=new Map(),mat=(key,f)=>{if(!MATS.has(key))MATS.set(key,f());return MATS.get(key)}
 function KeeperVerge({plants}){
   const sets=useMemo(()=>vergeSets(plants),[plants])
   return <>{sets.map(s=>{
     const g=t=>plantGeo(s.id,t,s.opts)
-    const m=mat(`b${s.sway}|${s.petals}|${s.kind}`,()=>plantMaterial(s.sway,s.petals,s.kind))
-    const hull={geo:g(0).outline,mat:mat(`o${s.sway}|${s.kind}`,()=>plantOutline(s.sway,s.kind))}
+    const {body:m,outline}=worldPlantMaterials(s.sway,s.petals,s.kind)
+    const hull={geo:g(0).outline,mat:outline}
     return <Instanced key={s.id+s.variant} items={s.items} geo={g(0).body} lo={g(1).body} lo2={g(2).body} mat={m} hull={hull} minCluster={1}/>
   })}</>
 }
@@ -77,72 +77,14 @@ function pathStones(floorY){
     })
   })
 }
-// Motes of light drifting up round the shrine: faint by day, brighter from dusk.
-const MOTES=36
-export function KeeperMotes({floorY,overWater=false}){
-  const {geo,mat}=useMemo(()=>{
-    const rng=mulberry32(9001),pos=[],seed=[]
-    for(let i=0;i<MOTES;i++){
-      const a=rng()*Math.PI*2,r=.15+.65*Math.sqrt(rng()),x=Math.cos(a)*r,z=-.1+Math.sin(a)*r*.9
-      pos.push(x,floorY(x,z)+(overWater ? .06:.02),z);seed.push(rng())
-    }
-    const geo=new THREE.BufferGeometry()
-    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('seed',new THREE.Float32BufferAttribute(seed,1))
-    const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-      uniforms:{uTime:{value:0},uGlow:{value:.4},uRise:{value:overWater ? 1.26:.75}},
-      vertexShader:`attribute float seed; uniform float uTime,uRise; varying float vA;
-        void main(){ float t=fract(uTime*(.05+.04*seed)+seed); vec3 p=position;
-          p.y+=t*uRise; p.x+=.05*sin(uTime*.7+seed*40.); p.z+=.05*cos(uTime*.6+seed*23.);
-          vA=smoothstep(0.,.2,t)*(1.-smoothstep(.65,1.,t))*(.6+.4*sin(uTime*2.+seed*60.));
-          vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=(7.+5.*seed)*(4./-mv.z); }`,
-      fragmentShader:`uniform float uGlow; varying float vA;
-        void main(){ float d=length(gl_PointCoord-.5); float a=smoothstep(.5,.0,d); gl_FragColor=vec4(vec3(1.,.93,.72)*a*vA*uGlow,1.); }`})
-    return {geo,mat}
-  },[floorY,overWater])
-  useFrame((_,dt)=>{mat.uniforms.uTime.value+=dt;mat.uniforms.uGlow.value=(overWater ? .55:.35)+.65*(1-PU.uDay.value)})
-  return <points geometry={geo} material={mat} frustumCulled={false}/>
+function KeeperParticles({kind,floorY,overWater=false}){
+  const points=useMemo(()=>keeperParticles(kind,floorY,overWater),[kind,floorY,overWater])
+  React.useLayoutEffect(()=>points.dispose,[points])
+  useFrame((state,dt)=>points.step(dt,state,T,PU.uDay.value))
+  return <primitive object={points.object}/>
 }
-// Low ground mist (draft): soft puffs hugging the court's rim and spilling a little over its edge.
-// Faint by day, thickest at dawn and dusk, a cool haze by night. Puffs drift slowly round the rim and breathe.
-const MIST=46
-export function KeeperMist({floorY,overWater=false}){
-  const {geo,mat}=useMemo(()=>{
-    const rng=mulberry32(4207),pos=[],seed=[],size=[]
-    for(let i=0;i<MIST;i++){
-      const spill=i>=MIST*.65, a=rng()*Math.PI*2
-      // the court is roughly an ellipse ±1 across, ±.85 deep; keep clear of the shrine's face and the gate's mouth
-      const r=spill?1.08+.22*rng():.72+.28*rng(), x=Math.cos(a)*r, z=Math.sin(a)*r*.88
-      const rx=Math.cos(a)*Math.min(r,.95), rz=Math.sin(a)*Math.min(r,.95)*.88
-      // The outer wisps spill off dry ledges, but skim the curved surface at the lake.
-      const y=overWater ? floorY(x,z)+.035+.055*rng() : floorY(rx,rz)+(spill?-.06-.22*rng():.03+.05*rng())
-      pos.push(x,y,z);seed.push(rng());size.push(spill?.55+.35*rng():.32+.3*rng())
-    }
-    const geo=new THREE.BufferGeometry()
-    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3))
-    geo.setAttribute('seed',new THREE.Float32BufferAttribute(seed,1));geo.setAttribute('size',new THREE.Float32BufferAttribute(size,1))
-    const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
-      uniforms:{uTime:{value:0},uAmt:{value:.5},uScale:{value:400},uCol:{value:new THREE.Color('#f2f4f1')}},
-      vertexShader:`attribute float seed; attribute float size; uniform float uTime; uniform float uScale; varying float vS; varying float vA;
-        void main(){ vec3 p=position; float a=uTime*.025*(seed-.5);
-          p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz; p.y+=.02*sin(uTime*.3+seed*30.);
-          vS=seed; vA=.75+.25*sin(uTime*.2+seed*17.);
-          vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=size*uScale/-mv.z; }`,
-      fragmentShader:`uniform float uAmt; uniform float uTime; uniform vec3 uCol; varying float vS; varying float vA;
-        float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-        float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-        void main(){ vec2 c=gl_PointCoord-.5; c.y*=1.6; float d=length(c);
-          float w=n(c*3.+vS*20.+uTime*.05)*.6+n(c*7.-vS*9.)*.4;
-          float a=smoothstep(.5,.05,d+.18*(w-.5))*uAmt*vA*.34;
-          if(a<.004) discard; gl_FragColor=vec4(uCol,a); }`})
-    return {geo,mat}
-  },[floorY,overWater])
-  const day=new THREE.Color('#f2f4f1'),dusk=new THREE.Color('#f6dfcf'),night=new THREE.Color('#9fb2c6')
-  useFrame((st,dt)=>{const u=mat.uniforms;u.uTime.value+=dt
-    u.uScale.value=st.size.height*st.camera.projectionMatrix.elements[5]*.5
-    u.uAmt.value=(overWater ? .46:.35)+.75*T.dusk+.25*T.night
-    u.uCol.value.copy(day).lerp(night,T.night*.8).lerp(dusk,T.dusk*.7)})
-  return <points geometry={geo} material={mat} frustumCulled={false} renderOrder={3}/>
-}
+export function KeeperMotes(props){return <KeeperParticles {...props} kind="motes"/>}
+export function KeeperMist(props){return <KeeperParticles {...props} kind="mist"/>}
 // The lanterns light from dusk to morning, lit as the market's paper lanterns are: the glowing windows, a soft warm
 // halo round the firebox (the kit's additive halo), a warm spill on the ground round the lantern's foot (as the
 // square's baked lamp spill on its sand), and a softer warm point light just in front that catches the props nearby.

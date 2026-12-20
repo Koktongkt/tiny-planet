@@ -2,6 +2,7 @@
 // axis and animated on the GPU. Pale, slightly warm-lit streaks (they catch the sky colour and a little sun), never grey
 // sheets. Count follows __T.rain (instanceCount), and in winter the rain hands over to Drift's snow.
 import * as THREE from 'three'
+import { effectData } from '../../memory/effects.js'
 import { SU } from '../season/hooks.js'
 import { anchorer } from '../season/drift.js'
 export const rainCount = touch => touch ? 330 : 1100
@@ -25,13 +26,21 @@ void main(){
 }`
 const FS = `varying vec2 vQ; varying float vA; varying vec3 vC;
 void main(){ float a = (1. - abs(vQ.x)) * smoothstep(0., .25, vQ.y) * (1. - smoothstep(.6, 1., vQ.y)); gl_FragColor = vec4(vC, vA * a); }`
+function rainSeeds(count) {
+  const seeds = new Float32Array(count * 4)
+  let s = 777
+  for (let i = 0; i < seeds.length; i++) seeds[i] = (s = (s * 16807) % 2147483647) / 2147483647
+  return seeds
+}
 /** createRain({ count, box }) -> { object, material, update(anchor, camera, renderer) } */
 export function createRain({ count = rainCount(false), box = [9, 6, 9] } = {}) {
   const g = new THREE.InstancedBufferGeometry()
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)) // unused, keeps three happy
   g.setAttribute('aQ', new THREE.BufferAttribute(new Float32Array([-1, 0, 1, 0, 1, 1, -1, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3])
-  const seeds = new Float32Array(count * 4); let s = 777; const r = () => (s = (s * 16807) % 2147483647) / 2147483647
-  for (let i = 0; i < count; i++) seeds.set([r(), r(), r(), r()], i * 4)
+  // Streak positions come from a deterministic stream. Each mount owns
+  // its own visibility, placement, instance count and GPU attribute.
+  const seeds = count === rainCount(true) || count === rainCount(false)
+    ? effectData('rain:' + count, () => rainSeeds(count)) : rainSeeds(count)
   g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 4)); g.instanceCount = 0
   const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     uniforms: { uTime: SU.uTime, uRain: SU.uRain, uSky: SU.uSky, uSunV: SU.uSunV, uSnowW: { value: 0 }, uBox: { value: new THREE.Vector3(...box) }, uOff: { value: new THREE.Vector3() } } })

@@ -25,6 +25,10 @@ export function wildlife(v,review,models){
  function dispose(){
    end();cast.finish();delete v.curious;delete v.join
    for(const a of animals)actors.remove(a)
+   // Only the event particles belong to this mount. The two butterfly
+   // wings share geometry and material, and the meadow animals borrow art.
+   bits.dispose();bits.geometry.dispose();bits.material.dispose()
+   wing.geometry.dispose();wing.material.dispose()
    if(window.meadowLife===api)delete window.meadowLife
  }
  function end(){

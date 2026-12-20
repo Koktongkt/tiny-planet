@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import React, { useLayoutEffect, useRef, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeAccessory } from '../rig/costume.js'
 import { Character, CEL_U, cel, mkOutline, spec, sdf } from '../../GhibliPerson.jsx'
 import { makeFace, MIDFACE } from '../../art/chibi/castFace.jsx'
 import { part, tagAW, mergeHair, makeHairMat, makeHairInk } from '../../art/chibi/castHair.js'
@@ -53,10 +54,9 @@ function tint(g, hex) {
   g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g
 }
 function merge(parts) {
-  const g = mergeGeometries(parts.map(p => {
-    const n = p.index ? p.toNonIndexed() : p
-    n.deleteAttribute('uv'); return n
-  })); g.computeBoundingSphere(); return g
+  const g = mergeAccessory(parts)
+  g.computeBoundingSphere()
+  return g
 }
 const clothMat = cel('#ffffff').clone()
 clothMat.uniforms = { ...clothMat.uniforms, ...CEL_U }

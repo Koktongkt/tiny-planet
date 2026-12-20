@@ -2,8 +2,10 @@
 
 Milestone A covers the baseline, shared ownership and startup scheduling.
 Milestone B covers sharing immutable data (phase 3) and releasing resources when
-their owners finish using them (phase 4). The playable world stays resident.
-Both milestones keep the lighting, resolution, art detail and gameplay rules intact.
+their owners finish using them (phase 4). Milestone C manages the graphics
+resources used during play (phases 5–8). The simulation and full-detail model
+data remain available. These policies never change lighting, resolution, art
+detail or gameplay rules.
 
 ## Ownership
 
@@ -66,11 +68,69 @@ resources with the component or operation that created them.
   warm-up timers on teardown and release the temporary render target.
 - [Harbour batches](../src/world/harbourResources.js) release their own geometry,
   cloth, particles and instance buffers. Keep borrowed kit materials and fire
-  quads alive. [Postprocessing](../src/fx.js) detaches old pass listeners before
-  disposal so surviving effects remain usable.
+  quads alive. The [world renderer](../src/memory/renderWorld.js) owns its
+  postprocessing passes and disposes them with the scene.
 - [Photo capture](../src/ui/photo/capture.js) settles a superseded or cancelled
   shutter request, frees temporary canvas backing stores after encoding and
   revokes the download URL. Saved album entries remain user-owned.
+
+## Memory during play
+
+### Phase 5 · Regions
+
+[Regions](../src/memory/regions.js) overlap so crossing a boundary never reloads
+the world. Home, village, agriculture, mountain, meadow, forest, lakeside and
+harbour use four states. Position determines the active areas. Direction, speed,
+destination, camera, train travel and sailing can prepare other areas ahead.
+Distant areas keep hidden buffers twice as long as dormant areas. A different
+threshold on the way back prevents churn at a boundary.
+
+[Residency](../src/memory/residency.js) checks all current users of each
+[registered geometry](../src/memory/visual.js) after visibility updates.
+Tag a stationary parent with `userData.memoryRegion` or a moving villager with
+`userData.memoryActor`. Call `visualGeometry` on the finished geometry.
+Only opt in independently owned static attributes. Visible users, instanced
+meshes, unscoped users and borrowed attributes veto retirement. The manager
+does not change visibility. It skips camera overviews, active photos and door
+transitions. [Orbit indices](../src/world/orbitDetail.js) expire separately,
+leaving the close mesh's attributes intact.
+
+### Phase 6 · People and wildlife
+
+Track a villager at their current position. Keep schedules, navigation,
+collisions, quests, relationships, interactions and saves independent from
+graphics storage. [Costumes](../src/characters/rig/costume.js) share immutable
+data when possible. Keep pose and expression data private. The
+[millers](../src/characters/villagers/millPose.js) store the changing parts of
+their aprons separately. [Wildlife templates](../src/memory/wildlife.js)
+share geometry across matching animals, each with its own animated pivots.
+The world releases the templates at teardown. Each pet keeps its own rig.
+
+### Phase 7 · Rendering and effects
+
+The world uses one multisampled half-float scene target and composites directly
+to the screen. The current colour effects do not read depth. Revisit this
+assumption before adding a depth-reading effect or another full-screen pass.
+Preserve the layout-based scene sizing and the existing shadow map. Reuse
+touch day and night shaders and shrink unused bloom targets at dawn.
+[Effect data](../src/memory/effects.js) shares immutable patterns. Each
+[mist and mote site](../src/world/keeperParticles.js) sets its own uniforms
+before every draw. Keep site-specific water, wind and weather state separate.
+
+### Phase 8 · Adaptive scheduling
+
+[Pressure policy](../src/memory/pressure.js) uses soft thresholds for tracked
+geometry uploads only (64 MiB on touch, 192 MiB on desktop). They are scheduling
+choices, not estimates of the browser's limit. Builders register `memory.onTrim`
+handlers for scratch storage and expired caches. These run in that order before
+the first retirement pass and periodically thereafter. Backgrounding also
+trims caches. Resume resets timers so time away cannot trigger mass eviction.
+
+The manager releases only eligible hidden graphics buffers, in bounded batches.
+Original CPU arrays stay available for immediate upload on a real draw. When
+there is headroom, prepare previously released attributes ahead of a visit.
+Slow frames or pressure pause this optional work. Repeated trips can trade
+lower retained memory for additional uploads. Check frame pacing on hardware.
 
 ## Startup sequence
 
@@ -116,7 +176,9 @@ npm run build
 npx vite preview --port 4173
 # In a second terminal
 node tests/perf/mobile-memory.mjs http://127.0.0.1:4173/ screenshots/memory
+node tests/perf/region-memory.mjs http://127.0.0.1:4173/ screenshots/regions
 node tests/perf/memory-lifecycle.mjs http://127.0.0.1:4173/ screenshots/lifecycle
+node --test tests/unit/{residency,actor-resources,wildlife-memory,render-memory,effect-memory,bake-cache}.test.mjs
 node --test tests/unit/memory.test.mjs tests/unit/exit-frame.test.mjs
 node --test tests/unit/{painted-batch,vegetation-memory,character-memory,world-fx-lifetime,photo-lifecycle}.test.mjs
 npm run test:smoke -- --grep '@quick|touch garden releases'
@@ -130,6 +192,14 @@ wind. Check real iPhone Safari and Home Screen cold launches separately, includi
 immediate Continue, walking, rapid exits, re-entry and a longer traversal. Browser
 emulation cannot determine iOS process limits or reproduce the phone's GPU accounting.
 
+With `?memory`, inspect `window.__residencySnapshot()` for region states, policy,
+estimated bytes, releases and completed warm-ups. The [region test](../tests/perf/region-memory.mjs)
+independently tracks WebGL buffer allocations, overwrites and explicit deletes.
+It uses automatic entry, exits the cottage, visits five waypoints twice, then
+re-enters. It places the player directly and waits for rendered frames at each
+waypoint. Compare matching checkpoints with all 26 villagers prepared.
+Use `REGION_FRAMES` and `MEMORY_LAPS` to extend the run.
+
 The [lifecycle test](../tests/perf/memory-lifecycle.mjs) starts indoors after
 automatic entry with a fresh temporary save. Each lap changes outfits three
 times, takes and removes a test photo, exits, visits the meadow and forest,
@@ -140,6 +210,63 @@ checkpoints in `summary.json` and inspect `samples.json` for individual steps.
 Use `MEMORY_LAPS=4` for a longer run. When reproducing the older build's known
 wardrobe leak, set `MEMORY_BASELINE=1` to record its texture deltas without
 failing the wardrobe assertion. Geometry and heap checks still run.
+
+## Milestone C measurements
+
+The baseline is Milestone B on main (`fb5dfe7`). Both production builds ran
+in fresh Chromium contexts with an iPhone 13 touch profile, daytime lighting
+and SwiftShader. All figures below are MiB. They describe separate counters
+with overlapping coverage. Never add them to estimate total memory.
+
+### Two laps of the island
+
+The region test collects garbage before each sample. Both runs completed
+one page navigation with all 26 models, no page errors and no WebGL context
+loss. The first indoor frame sampled in each run had 167 draw calls and
+941,181 triangles. Compare the same rows only.
+
+| Measurement | B | C |
+| --- | ---: | ---: |
+| Page heap indoors before exiting | 418.33 | 378.90 |
+| Page heap after returning indoors | 425.53 | 385.27 |
+| Villager geometry before exiting | 80.30 | 73.52 |
+| Scene geometry including villagers before exiting | 261.18 | 250.86 |
+| WebGL buffers before exiting | 103.25 | 103.22 |
+| WebGL buffers after returning indoors | 158.41 | 137.10 |
+| Peak live WebGL buffers over both laps | 158.41 | 137.10 |
+
+C trimmed 17.48 MiB of builder scratch. The region manager released
+309 hidden geometry uploads, including 86 for moving actors. The trade-off
+was more upload work on revisits. Across both laps WebGL allocated
+239.05 MiB cumulatively and freed 101.95 MiB on C, compared with
+158.41 MiB allocated and zero explicit frees on B. These cumulative
+numbers include repeat uploads and are separate from the live totals.
+Slow software-rendered frames paused speculative uploads in this run.
+Actual phone timing will change how long hidden buffers stay resident.
+
+The probe counts stores on the world context through `bufferData` and
+`deleteBuffer`. It excludes textures, render targets, driver overhead and
+the time the GPU takes to release memory. These results do not measure iOS
+process memory, frame pacing or a safe limit for Safari.
+
+### Repeated play
+
+Compare the first three indoor checkpoints of the B verification below with
+the three C checkpoints after garbage collection. Each lap ends with the
+player in denim, ashore and out of photo mode, with all 26 villagers present.
+
+| Retained at home | B | C |
+| --- | ---: | ---: |
+| Page heap after lap 1 | 440.57 | 402.39 |
+| Page heap after lap 2 | 442.61 | 402.47 |
+| Page heap after lap 3 | 441.94 | 402.54 |
+| Scene geometry on each return | 261.99 | 251.34 |
+
+Nine outfit changes produced zero net texture growth in their own checks.
+Across the entire C route the renderer still picked up two textures and ten
+programs between laps one and three. Its geometry count varied from 786 to
+833 at home as buffers were released and uploaded. The 0.15 MiB increase in
+retained heap is a short-run observation. Test longer sessions on the phone.
 
 ## Milestone B measurements
 

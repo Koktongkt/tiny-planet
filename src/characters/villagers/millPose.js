@@ -22,23 +22,46 @@ export function seatedPoint(x, y, z, S, child) {
   return [x * (1 + 0.055 * lap * front), y + dy, z + dz]
 }
 
-export function drape(meshes, S, child, root) {
+export function drape(meshes, S, child, root, patterns) {
   const grip = root.getObjectByName('mill-grip')
-  const panels = meshes.map(({ geometry: g }) => {
+  const panels = meshes.map(({ geometry: g }, panel) => {
     const pos = g.attributes.position,
       normal = g.attributes.normal
-    const rest = pos.array.slice(),
-      restN = normal.array.slice()
-    for (let i = 0; i < pos.count; i++) pos.setXYZ(i, ...seatedPoint(pos.getX(i), pos.getY(i), pos.getZ(i), S, child))
+    // wearCloth expands the immutable sewing pattern to get flat normals.
+    // Reuse that pattern for the standing pose and bend each vertex once.
+    const pattern = patterns?.[panel].geometry
+    const order = pattern?.index?.array
+    const rest = pattern ? pattern.attributes.position.array : pos.array.slice()
+    const restN = pattern ? pattern.attributes.normal.array : normal.array.slice()
+    const seated = new Float32Array(rest.length)
+    for (let i = 0; i < rest.length; i += 3) seated.set(seatedPoint(rest[i], rest[i + 1], rest[i + 2], S, child), i)
+    for (let v = 0; v < pos.count; v++) {
+      const i = order ? 3 * order[v] : 3 * v
+      pos.setXYZ(v, seated[i], seated[i + 1], seated[i + 2])
+    }
     g.computeVertexNormals()
-    const seated = pos.array.slice(),
-      seatedN = normal.array.slice()
-    pos.array.set(rest)
-    normal.array.set(restN)
+    // A flat triangle has one normal repeated on its three corners.
+    const stride = g.index ? 1 : 3
+    const seatedN = new Float32Array(normal.array.length / stride)
+    for (let v = 0; v < pos.count; v++) {
+      const i = order ? 3 * order[v] : 3 * v
+      if (v % stride === 0) {
+        const n = 3 * v / stride
+        seatedN[n] = normal.getX(v)
+        seatedN[n + 1] = normal.getY(v)
+        seatedN[n + 2] = normal.getZ(v)
+      }
+      pos.setXYZ(v, rest[i], rest[i + 1], rest[i + 2])
+      normal.setXYZ(v, restN[i], restN[i + 1], restN[i + 2])
+    }
     return (amount) => {
-      for (let i = 0; i < rest.length; i++) {
-        pos.array[i] = rest[i] + amount * (seated[i] - rest[i])
-        normal.array[i] = restN[i] + amount * (seatedN[i] - restN[i])
+      for (let v = 0; v < pos.count; v++) {
+        const i = order ? 3 * order[v] : 3 * v
+        const n = 3 * Math.floor(v / stride)
+        for (let c = 0; c < 3; c++) {
+          pos.array[3 * v + c] = rest[i + c] + amount * (seated[i + c] - rest[i + c])
+          normal.array[3 * v + c] = restN[i + c] + amount * (seatedN[n + c] - restN[i + c])
+        }
       }
       pos.needsUpdate = normal.needsUpdate = true
     }

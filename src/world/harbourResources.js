@@ -1,3 +1,4 @@
+import { wildlifeGeometry } from '../memory/wildlife.js'
 import { FIRE_MAT } from '../props/kit.js'
 
 // Fiber leaves <primitive> objects to their owner. Only pass fresh compose()
@@ -10,8 +11,8 @@ export function ownHarbourModels(batches, privateResources = []) {
   // original here. orbitDetail listens for disposal of that original.
   for (const root of batches) {
     root.traverse(node => {
-      // Fire quads are the kit’s cached geometry even in a fresh batch.
-      if (node.isMesh && node.material !== FIRE_MAT) resources.add(node.geometry)
+      // Market events and rocks borrow the same crab art. The kit owns fire quads.
+      if (node.isMesh && node.material !== FIRE_MAT && !wildlifeGeometry(node.geometry)) resources.add(node.geometry)
     })
   }
   return () => {

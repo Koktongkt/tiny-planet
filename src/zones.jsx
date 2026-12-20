@@ -89,10 +89,10 @@ export const rockify = (n, nrm, col) => { if (angTo(n, 'cliff') < ZONES.cliff.r 
 
 // ---------- distance culling ----------
 const _w = new THREE.Vector3()
-export function Cull({ n, d = 14, children }) {
+export function Cull({ n, d = 14, area, children }) {
   const g = useRef(), camera = useThree(s => s.camera), c = useMemo(() => n.clone().normalize().multiplyScalar(R), [])
   useFrame(() => { if (!g.current || !planetRef.current) return; if (VIEW.mode === 'orbit' || (!OLD_WORLD && VIEW.mode === 'zone' && window.harbourView==='context')) { g.current.visible = true; return } _w.copy(c).applyMatrix4(planetRef.current.matrixWorld); g.current.visible = camera.position.distanceTo(_w) < d })
-  return <group ref={g}>{children}</group>
+  return <group ref={g} userData={{ memoryRegion: area }}>{children}</group>
 }
 // absolute-radius frame on the sphere
 export function Frame({ n, fwd, rad, children }) {
@@ -176,7 +176,7 @@ function SeaL({ L }) {
   const mat = useMemo(() => OLD_WORLD ? waterMaterial('#2f86b0', '#7fd0d8') : L.shoreWater({ flow: false, centre: new THREE.Vector3(0, -1, 0) }), []), g = useRef(), camera = useThree(s => s.camera)
   const q = useMemo(() => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, -1, 0)), [])
   const edge = Math.PI / 2 + SEA_LAT + 0.02 // angle from the south pole to the cap's rim
-  const geo = useMemo(() => { const sg = new THREE.SphereGeometry(R + SEA_W - WATER_DROP, 192, OLD_WORLD ? 12 : 56, 0, Math.PI * 2, 0, edge); sg.applyQuaternion(q); return OLD_WORLD ? sg : L.bakeShore(sg, (v) => v.clone().normalize()) }, [])
+  const geo = useMemo(() => { const sg = new THREE.SphereGeometry(R + SEA_W - WATER_DROP, 192, OLD_WORLD ? 12 : 56, 0, Math.PI * 2, 0, edge); sg.applyQuaternion(q); return OLD_WORLD ? sg : L.bakeShore(sg) }, [])
   useFrame(() => { mat.uniforms.uN.value = T.night; mat.uniforms.uD.value = T.dusk
     if(mat.uniforms.uRain)mat.uniforms.uRain.value=T.rain||0
     if (!g.current || !planetRef.current) return
@@ -482,8 +482,8 @@ function GiantTree() {
       <mesh position={[0, 0.72, 1.25]} material={ZM.red}><boxGeometry args={[0.85, 0.06, 0.07]} /><Outlines thickness={0.006} color={INK} /></mesh>
       </>}
     </Surface>
-    {woodland && <Cull n={Zc.forest} d={17}><Suspense fallback={null}><ForestSettlement/></Suspense></Cull>}
-    {woodland && <Cull n={c} d={15}><Surface n={c}><Suspense fallback={null}>
+    {woodland && <Cull area="forest" n={Zc.forest} d={17}><Suspense fallback={null}><ForestSettlement/></Suspense></Cull>}
+    {woodland && <Cull area="forest" n={c} d={15}><Surface n={c}><Suspense fallback={null}>
       <SacredCamphor/>
     </Suspense></Surface></Cull>}
     {TREES_OLD ? <Instanced items={crowns} geo={crGeo} mat={crMat} isOcc /> : <TreeSet id="treeGiant" items={giant} minCluster={1} />}
@@ -504,17 +504,17 @@ function MeadowFlowers() {
 export function Zones() {
   return <>
     {!OLD_WORLD && <Sea />}
-    <Cull n={Zc.lake} d={16}><Lake /></Cull>
-    <Cull n={Zc.cliff} d={16}><Waterfall /></Cull>
-    <Cull n={Zc.terraces} d={16}>{OLD_WORLD ? <Terraces /> : <Suspense fallback={null}><RiceFarmLazy /></Suspense>}</Cull>
+    <Cull area="lakeside" n={Zc.lake} d={16}><Lake /></Cull>
+    <Cull area="mountain" n={Zc.cliff} d={16}><Waterfall /></Cull>
+    <Cull area="agriculture" n={Zc.terraces} d={16}>{OLD_WORLD ? <Terraces /> : <Suspense fallback={null}><RiceFarmLazy /></Suspense>}</Cull>
     <Train />
     {TRESTLE && <Cull n={railDir(TRESTLE.lonC)} d={16}><Trestle /></Cull>}
     {!OLD_WORLD && <Suspense fallback={null}><GraniteCoast/></Suspense>}
-    <Cull n={Zc.harbour} d={16}><Harbour /></Cull>
-    <Cull n={Zc.ruins} d={OLD_WORLD ? 14 : 18}><Ruins /></Cull>{/* (new: the drowned ruins read from across the lake) */}
-    {MUSEUM_DOOR && <Cull n={MUSEUM_DOOR} d={16}><Suspense fallback={null}><MuseumDoor /></Suspense></Cull>}
-    <Cull n={Zc.forest} d={18}><Camphors /></Cull>
+    <Cull area="harbour" n={Zc.harbour} d={16}><Harbour /></Cull>
+    <Cull area="lakeside" n={Zc.ruins} d={OLD_WORLD ? 14 : 18}><Ruins /></Cull>{/* (new: the drowned ruins read from across the lake) */}
+    {MUSEUM_DOOR && <Cull area="lakeside" n={MUSEUM_DOOR} d={16}><Suspense fallback={null}><MuseumDoor /></Suspense></Cull>}
+    <Cull area="forest" n={Zc.forest} d={18}><Camphors /></Cull>
     <GiantTree />
-    <Cull n={Zc.meadow} d={16}><MeadowFlowers /></Cull>
+    <Cull area="meadow" n={Zc.meadow} d={16}><MeadowFlowers /></Cull>
   </>
 }

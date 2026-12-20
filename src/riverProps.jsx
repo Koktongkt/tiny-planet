@@ -203,7 +203,7 @@ export function Stream() { return OLD_WORLD ? <LegacyStream /> : <ShapedStream /
 // look A river: the shared water look with flow marks, shallows by its banks (src/world/waterLook.js)
 function ShapedStream() { const L = useLook(); return L ? <ShapedStreamL L={L} /> : null }
 function ShapedStreamL({ L: { bakeShore, shoreWater } }) {
-  const g = useMemo(() => bakeShore(ribbon(streamDir, (t) => streamHalf(t), -0.012 - WATER_DROP, 1200, null, [[-1], [-0.6], [0], [0.6], [1]]), (v) => v.clone().normalize()), [])
+  const g = useMemo(() => bakeShore(ribbon(streamDir, (t) => streamHalf(t), -0.012 - WATER_DROP, 1200, null, [[-1], [-0.6], [0], [0.6], [1]])), [])
   const m = useMemo(() => shoreWater({ flow: true }), [])
   useFrame(() => { m.uniforms.uN.value = T.night; m.uniforms.uD.value = T.dusk })
   return <><mesh geometry={g} material={m} /><KeeperWaterline water={g} /></>

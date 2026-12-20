@@ -6,9 +6,8 @@
 // trousers with thick turn-ups, brown boots and a small brown satchel at his left hip on a strap over his right shoulder.
 // About Gonta's height (CAST_SCALE.tanabe).
 import * as THREE from 'three'
-import { accessoryBall } from '../rig/costume.js'
+import { accessoryBall, mergeAccessory } from '../rig/costume.js'
 import React, { useLayoutEffect, useRef } from 'react'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Character, M, Merge, cel, spec } from '../../GhibliPerson.jsx'
 import { CHEEK, MIDFACE, makeFace, makeHeadSDF } from '../../art/chibi/castFace.jsx'
@@ -120,7 +119,8 @@ function hairGeo() {
   }
   const ink = P.map((g, k) => fineInk.has(k) ? 0.35 : softInk.has(k) ? 0.55 : 1)
   P.forEach((g, k) => g.setAttribute('aInk', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(ink[k]), 1)))
-  const g = mergeGeometries(P.map(g => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g })); narrowX(g); tagAW(g, () => [0, 0]); g.computeBoundingSphere(); return g
+  const g = mergeAccessory(P.map(piece => tagAW(piece, () => [0, 0])))
+  narrowX(g); g.computeBoundingSphere(); return g
 }
 const HAIR_OFF = new Float32Array(12)
 const HAIR_GEO = hairGeo()
@@ -225,17 +225,17 @@ export const TANABE = {
 
 // his props in the right-side hand (as Hoshino's notebook, a small vertex-coloured mesh on the forearm bone), scaled from nothing while they
 // are out (tanabeActs: L.watch, L.post): a gold pocket watch, and a bundle of letters from the satchel
-const tinted = (g, hex) => { g.deleteAttribute('uv'); const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g.index ? g.toNonIndexed() : g }
+const tinted = (g, hex) => { g.deleteAttribute('uv'); const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g }
 function watchGeo() { // the dial faces +y (the palm's up)
   const cas = new THREE.CylinderGeometry(0.0095, 0.0095, 0.0040, 20), face = new THREE.CylinderGeometry(0.0078, 0.0078, 0.0008, 20).translate(0, 0.0022, 0)
   const hand1 = new THREE.BoxGeometry(0.0009, 0.0006, 0.0058).translate(0, 0.0028, -0.0025), hand2 = new THREE.BoxGeometry(0.0038, 0.0006, 0.0009).translate(0.0017, 0.0028, 0)
   const crown = new THREE.CylinderGeometry(0.0018, 0.0018, 0.0030, 8).rotateX(Math.PI / 2).translate(0, 0, -0.0108), ring = new THREE.TorusGeometry(0.0024, 0.0007, 6, 12).translate(0, 0, -0.0140)
-  return mergeGeometries([tinted(cas, GOLD), tinted(face, '#fbf6e8'), tinted(hand1, '#3a2a20'), tinted(hand2, '#3a2a20'), tinted(crown, GOLD), tinted(ring, GOLD)])
+  return mergeAccessory([tinted(cas, GOLD), tinted(face, '#fbf6e8'), tinted(hand1, '#3a2a20'), tinted(hand2, '#3a2a20'), tinted(crown, GOLD), tinted(ring, GOLD)])
 }
 function lettersGeo() { // three envelopes fanned a little, lying in the palm (flat on y)
   const env = (x, z, r, hex) => tinted(new THREE.BoxGeometry(0.034, 0.0016, 0.022).rotateY(r).translate(x, 0, z), hex)
   const flap = (x, z, r, y) => tinted(new THREE.BoxGeometry(0.030, 0.0006, 0.0016).rotateY(r).translate(x, y, z - 0.004), '#c9b79a')
-  return mergeGeometries([env(-0.003, 0.002, 0.10, '#efe4cf'), env(0, 0, 0, '#f7f0e2'), flap(0, 0, 0, 0.0011), env(0.003, -0.002, -0.12, '#e9dcc4'), flap(0.003, -0.002, -0.12, -0.0011),
+  return mergeAccessory([env(-0.003, 0.002, 0.10, '#efe4cf'), env(0, 0, 0, '#f7f0e2'), flap(0, 0, 0, 0.0011), env(0.003, -0.002, -0.12, '#e9dcc4'), flap(0.003, -0.002, -0.12, -0.0011),
     tinted(new THREE.BoxGeometry(0.006, 0.0006, 0.007).translate(0.010, 0.0011, 0.004), '#c0473f')]) // a red stamp
 }
 const propMat = (() => { const m = cel('#ffffff').clone(); m.vertexColors = true; m.defines = { KIND: 1 }; return m })()

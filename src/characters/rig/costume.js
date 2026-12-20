@@ -1,10 +1,26 @@
 import { BufferAttribute, BufferGeometry, Color, Group, Mesh, SphereGeometry } from 'three'
 import { mergeStaticParts } from '../../memory/staticBatch.js'
 import { memory } from '../../memory/index.js'
+import { visualGeometry } from '../../memory/visual.js'
 
 // Clone before sculpting. Mesh transforms alone leave the shared ball intact.
-export function accessoryBall() {
-  return memory.resources.acquire(memory.world, 'character:ball:20:14', () => new SphereGeometry(1, 20, 14))
+export function accessoryBall(width = 20, height = 14) {
+  return memory.resources.acquire(memory.world, `character:ball:${width}:${height}`, () => new SphereGeometry(1, width, height))
+}
+
+// For rigid pieces that previously expanded every index before merging.
+// Borrow the already-computed per-vertex normals. Keep the previous orbit
+// cutoff even if the compact batch falls below the vertex-count threshold.
+export function mergeAccessory(parts) {
+  const merged = mergeStaticParts(parts.map(source => {
+    const part = new BufferGeometry().setIndex(source.index)
+    for (const [name, attr] of Object.entries(source.attributes)) {
+      if (name !== 'uv') part.setAttribute(name, attr)
+    }
+    return part
+  }))
+  if (merged.index) merged.userData.flatVertexCount = merged.index.count
+  return visualGeometry(merged)
 }
 
 // The source parts are already in attachment space. Borrow their vertices for
@@ -25,7 +41,15 @@ export function costumeBatch(entries, material, ink) {
     colors.push(part().setAttribute('color', rgb))
     if (outlined) lines.push(part())
   }
-  group.add(new Mesh(mergeStaticParts(colors), material))
-  if (lines.length) group.add(new Mesh(mergeStaticParts(lines), ink))
+  const body = visualGeometry(mergeStaticParts(colors))
+  group.add(new Mesh(body, material))
+  if (lines.length) {
+    // An all-ink pair has one lifetime. Keep the same geometry for both
+    // draws, as on the body. Tailoring expands indexed pieces before editing.
+    // A partial hull or a mutable flat panel still needs its own buffers.
+    const outline = body.index && lines.length === colors.length
+      ? body : visualGeometry(mergeStaticParts(lines))
+    group.add(new Mesh(outline, ink))
+  }
   return group
 }

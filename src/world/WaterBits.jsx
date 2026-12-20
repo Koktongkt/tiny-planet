@@ -21,7 +21,7 @@ function ShapedWaterCapL({ L, c, r, level, segs = [72, 14] }) {
   const { shoreWater, bakeShore } = L
   const mat = useMemo(() => shoreWater({ flow: false, centre: c }), [])
   const geo = useMemo(() => { const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.clone().normalize())
-    const g = new THREE.SphereGeometry(R + level - WATER_DROP, segs[0], segs[1], 0, Math.PI * 2, 0, r); g.applyQuaternion(q); return bakeShore(g, (v) => v.clone().normalize()) }, [])
+    const g = new THREE.SphereGeometry(R + level - WATER_DROP, segs[0], segs[1], 0, Math.PI * 2, 0, r); g.applyQuaternion(q); return bakeShore(g) }, [])
   useFrame(() => {
     const u=mat.uniforms
     u.uN.value=T.night

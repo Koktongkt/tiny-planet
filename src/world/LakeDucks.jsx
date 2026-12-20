@@ -53,6 +53,14 @@ function Swimmer({male}){
    return obj
  },[male])
  const group=React.useRef(),wake=useMemo(()=>new T.MeshBasicMaterial({color:'#fff8db',transparent:true,depthWrite:false}),[])
+ React.useLayoutEffect(()=>{
+   // Swimmers own their baked forms and animated fade materials. Save the
+   // originals before any orbit substitution. Both ducks borrow the wakes.
+   const resources=new Set()
+   for(const mesh of bird.children){resources.add(mesh.geometry);resources.add(mesh.material)}
+   return ()=>{for(const item of resources)item.dispose()}
+ },[bird])
+ React.useLayoutEffect(()=>()=>wake.dispose(),[wake])
  const motion=useMemo(()=>({offset:0,yaw:0}),[])
  useFrame((_,dt)=>{
    const t=wind.time.value,p=duckPass(t,G.s.day,sun.day,sun.rain||0)

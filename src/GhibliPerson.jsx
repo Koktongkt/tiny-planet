@@ -8,6 +8,7 @@ import * as THREE from 'three'
 import React, { useMemo, useRef, useLayoutEffect } from 'react'
 import { useFrame, createPortal } from '@react-three/fiber'
 import { memory } from './memory/index.js'
+import { visualGeometry } from './memory/visual.js'
 import { createLods } from './characters/rig/lifetime.js'
 import { staticPart, mergeStaticParts } from './memory/staticBatch.js'
 import { MarchingCubes } from 'three/examples/jsm/objects/MarchingCubes.js'
@@ -547,9 +548,13 @@ function bonesOf(S) {
 }
 const segD = (p, a, b) => { _t.subVectors(p, a); _u.subVectors(b, a); const h = Math.min(1, Math.max(0, _t.dot(_u) / _u.lengthSq())); return _t.addScaledVector(_u, -h).length() }
 export const BAKE = { ms: 0, count: 0 }
-const geoCache = new Map()
 function bake(S, RES = 72) {
-  const key = S.key + RES; if (geoCache.has(key)) return geoCache.get(key)
+  // The finished mesh is immutable and world-owned. A wardrobe change only
+  // replaces the instance's skeleton and material. Keep the bake until exit.
+  const key = 'character:body:' + RES + ':' + S.key
+  return memory.resources.acquire(memory.world, key, () => bakeBody(S, RES), body => body.geo.dispose())
+}
+function bakeBody(S, RES) {
   const t0 = performance.now()
   const half = Math.max(S.top + 0.02, 0.2) / 2 + 0.012, CY = half - 0.01, size = half
   // A bake is synchronous and copies its vertices out below. Reuse only
@@ -575,8 +580,9 @@ function bake(S, RES = 72) {
   for (let i = 0; i < n; i++) { pos[i * 3] = mc.positionArray[i * 3] * size; pos[i * 3 + 1] = mc.positionArray[i * 3 + 1] * size + CY; pos[i * 3 + 2] = mc.positionArray[i * 3 + 2] * size }
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g = mergeVertices(g, 1e-6)
   const P = g.attributes.position, cnt = P.count, nor = new Float32Array(cnt * 3), ao = new Float32Array(cnt), reg = new Float32Array(cnt * 4)
-  const si = new Uint16Array(cnt * 4), sw = new Float32Array(cnt * 4), e = 0.0008, q = new THREE.Vector3(), nn = new THREE.Vector3()
   const BONES = bonesOf(S), wb = BONES.map((b, i) => [i, b]).filter(([, b]) => b[3])
+  const BoneIndex = BONES.length <= 256 ? Uint8Array : Uint16Array
+  const si = new BoneIndex(cnt * 4), sw = new Float32Array(cnt * 4), e = 0.0008, q = new THREE.Vector3(), nn = new THREE.Vector3()
   for (let i = 0; i < cnt; i++) {
     p.fromBufferAttribute(P, i)
     // a mid-face swell (S.mf) shapes the silhouette only: normals and AO come from the head without it, so the face
@@ -616,11 +622,11 @@ function bake(S, RES = 72) {
     if (S.b.armAO != null && rA > 0.5) ao[i] = Math.max(ao[i], S.b.armAO) // armAO (opt-in): arms raised clear of the body do not carry the rest pose's body shadow on their inner side
   }
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aAO', new THREE.BufferAttribute(ao, 1)); g.setAttribute('aReg', new THREE.BufferAttribute(reg, 4))
-  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4))
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4))
   g.boundingSphere = new THREE.Sphere(V3(0, CY, 0), size * 1.8)
   if (!shared) dispose(mc)
   BAKE.ms += performance.now() - t0; BAKE.count++; if (typeof window !== 'undefined') window.__bake = BAKE
-  const out = { geo: g, BONES }; geoCache.set(key, out); return out
+  return { geo: visualGeometry(g), BONES }
 }
 function rig(S, mat, res, cullBody) {
   const { geo, BONES } = bake(S, res), bones = {}, list = []
@@ -703,14 +709,19 @@ export function Merge({ children }) {
     const walk = (o, hk = 0) => { if (o !== g && o.userData.live) return; if (o.userData.hair) hk = 1
       if (o.isMesh && o.visible) { const mat = o.material; let kind = mat === outlineMat ? 'line' : mat.isMeshBasicMaterial ? 'basic' : mat.uniforms?.uColor && !mat.defines?.BODY ? 'cel' : null
         if (kind) {
-          const keep = staticPart(o.geometry, memory.preparingCast)
+          const keep = staticPart(o.geometry, true)
           if (kind !== 'line') { const c = kind === 'cel' ? mat.uniforms.uColor.value : mat.color, n = keep.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); keep.setAttribute('color', new THREE.BufferAttribute(a, 3)) }
           if (kind === 'cel') keep.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(keep.attributes.position.count).fill(hk), 1)) // 1 = hair (strands + sheen)
           keep.applyMatrix4(rel(o)); buckets[kind].push(keep); hidden.push(o); o.visible = false } }
       o.children.forEach(c => walk(c, hk)) }
     walk(g)
     const made = []
-    for (const [k, mat] of [['cel', celVC], ['basic', basicVC], ['line', outlineMat]]) if (buckets[k].length) { const mm = new THREE.Mesh(mergeStaticParts(buckets[k]), mat); g.add(mm); made.push(mm) }
+    for (const [k, mat] of [['cel', celVC], ['basic', basicVC], ['line', outlineMat]]) if (buckets[k].length) {
+      const geo = mergeStaticParts(buckets[k])
+      if (geo.index && !memory.preparingCast) geo.userData.flatVertexCount = geo.index.count
+      const mm = new THREE.Mesh(visualGeometry(geo), mat)
+      g.add(mm); made.push(mm)
+    }
     return () => { made.forEach(m => { g.remove(m); m.geometry.dispose() }); hidden.forEach(o => { o.visible = true }) }
   }, [])
   return <group ref={root}>{children}</group>

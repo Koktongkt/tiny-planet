@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {R,height} from '../world.js'
-import {meadowModel} from './meadowWildlife.js'
+import {meadowModel,spreadWing} from './meadowWildlife.js'
 import {millYard,WIND_DIR,WIND_SIDE} from '../world/meadowLayout.js'
 import {actors,insideBlocker,legBlocked} from '../world/blockers.js'
 import {gap,turn,smooth} from './animalVisits.js'
@@ -21,9 +21,8 @@ export function critter(group,i,x,y){
  const rabbit=i<2,model=meadowModel(rabbit?(i?'alert':'rabbit'):'bird')
  const nodes={}
  if(!rabbit){
-   const flight=meadowModel('flight')
    for(const s of sides){
-     const wing=flight.getObjectByName('wing'+s)
+     const wing=spreadWing(s)
      wing.name='spread'+s
      model.getObjectByName('body').add(wing)
    }

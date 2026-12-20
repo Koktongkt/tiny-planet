@@ -1,3 +1,4 @@
+import {memory} from '../memory/index.js'
 import {makeHarbourEvents} from '../npc/harbourEvents.js'
 import {Group,Matrix4,Vector3,MathUtils,Mesh,RingGeometry,MeshBasicMaterial,DoubleSide,PlaneGeometry} from 'three'
 import {sanctuary,turret} from './tideSanctuary.js'
@@ -14,8 +15,6 @@ const smooth=MathUtils.smoothstep
 const top=R+east.level+.148
 const sea=R+SEA_W-WATER_DROP
 const flight=4.2
-const shadowPlane=new PlaneGeometry(.17,.19)
-const ripple=new RingGeometry(.95,1,36)
 // Separate lanes keep swimmers clear of moorings. Only one bird can claim a post.
 const lane=[.04,.74,1.44]
 const perchTime=[18,8,11], swimTime=[7,17,6], circuitTime=[8,10,12]
@@ -51,6 +50,8 @@ function occupied(n,player,radius){
 function harbourBird(index){
  const {root:bird,pose}=makeGull()
  const root=new Group()
+ const ripple=memory.resources.acquire(memory.world,'gull:ripple',()=>new RingGeometry(.95,1,36))
+ const shadowPlane=memory.resources.acquire(memory.world,'gull:shadow',()=>new PlaneGeometry(.17,.19))
  const ring=new Mesh(ripple,new MeshBasicMaterial({color:0xdffff9,transparent:true,depthWrite:false,side:DoubleSide}))
  ring.rotation.x=-Math.PI/2
  const shadow=new Mesh(shadowPlane,SHADOW)

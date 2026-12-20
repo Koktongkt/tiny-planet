@@ -159,6 +159,9 @@ HOME.camera = (camera, g, dt) => {
   if (!HOME.inside) { if (fov0 != null) { camera.fov = fov0; fov0 = null; camera.updateProjectionMatrix(); camera.layers.set(0) } return HOME.camOverride ? HOME.camOverride(camera, g) : false }
   if (VIEW.mode !== 'follow') setViewMode('follow')
   if (fov0 == null) { fov0 = camera.fov; camera.fov = 46; camera.updateProjectionMatrix(); camera.layers.set(LAYER) }
+  // The touch loop can advance after the room module loads but before
+  // its group commits. Preserve the last camera until its transform exists.
+  if (!HOME.roomObj) return true
   const hp = HOME.hp, z = Math.max(ZMIN, zoomRef(CAM.zoom)), wide = Math.min(1, Math.max(0, (z - 1.6) / 0.8)) // wide: centre on the whole room
   const dc = Math.hypot(CAT.x - hp.x, CAT.z - hp.z), w = dc < 0.9 ? 0.4 * (1 - dc / 0.9) : 0, fx = hp.x + (CAT.x - hp.x) * w, fz = hp.z + (CAT.z - hp.z) * w
   const nearDoor = Math.min(1, Math.max(0, (hp.z - 0.55) / 0.65)) // by the front rim the door wall would hide her: look down more steeply
@@ -269,7 +272,11 @@ const TapPin = () => <SproutPin read={roomGoal} size={PIN_ROOM} />
 export function Room() {
   const ref = useRef(), scene = useThree(s => s.scene), camera = useThree(s => s.camera), n = useRef(0)
   window.__cam3 = camera
-  useEffect(() => { HOME.roomObj = ref.current }, [])
+  React.useLayoutEffect(() => {
+    const room = ref.current
+    HOME.roomObj = room
+    return () => { if (HOME.roomObj === room) HOME.roomObj = null }
+  }, [])
   useFrame(() => {
     const g = ref.current; g.visible = HOME.inside
     if (!HOME.inside) { n.current = 0; return } // outdoors: nothing to tag (this used to walk the whole scene graph every second)
@@ -283,7 +290,7 @@ export function Room() {
     }
   })
   const onDown = (e) => { if (!HOME.inside) return; e.stopPropagation(); const l = ref.current.worldToLocal(e.point.clone()); onTap(e.nativeEvent || e, () => { if (HOME.busy || actLocked()) return; if (HOME.cancelIdle) HOME.cancelIdle(); WK.replans = 0; walkTo(l.x, l.z) }) } // a clean click / tap walks (round the furniture); a drag orbits
-  return <group ref={ref} visible={HOME.inside} scale={ROOM.S}>
+  return <group ref={ref} userData={{ memoryRegion: 'home' }} visible={HOME.inside} scale={ROOM.S}>
     <Backdrop /><Floor onDown={onDown} /><Windows /><Sunbeam /><DoorWay /><Smoke /><WindowLight /><Lamp /><NightGlow /><TapPin />
     <Merge><Shell /></Merge><Bedding placement={LAYOUT.bed} /><Alcove /><BathWalls />
     <React.Suspense fallback={null}><Activities /><BootMark name="activities" /></React.Suspense>

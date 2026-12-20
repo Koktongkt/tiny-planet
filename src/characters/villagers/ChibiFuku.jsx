@@ -7,6 +7,7 @@ import {makeGuestCup, teaSip} from '../../art/chibi/TeaGuest.jsx'
 import * as THREE from 'three'
 import React, { useLayoutEffect, useRef } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeAccessory } from '../rig/costume.js'
 import { Character, cel, spec, mkOutline, coreSDF } from '../../GhibliPerson.jsx'
 import { FUKU_MOTION } from '../motion.js'
 import { makeLife, lifeStep, lifePost } from '../../animation/life.js'
@@ -247,7 +248,7 @@ function FukuHair({ set }) {
 }
 
 const paint = (g, hex) => {
-  const col = new THREE.Color(hex), src = g.index ? g.toNonIndexed() : g
+  const col = new THREE.Color(hex), src = g
   const a = new Float32Array(src.attributes.position.count * 3)
   for (let i = 0; i < a.length; i += 3) { a[i] = col.r; a[i + 1] = col.g; a[i + 2] = col.b }
   src.setAttribute('color', new THREE.BufferAttribute(a, 3)); return src
@@ -255,7 +256,7 @@ const paint = (g, hex) => {
 
 const vcMat = (() => { const m = cel('#ffffff').clone(); m.vertexColors = true; m.defines = { KIND: 1 }; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; return m })()
 // parts keep their own smooth normals (computed before merging) so the ink hull has no cracks along seams
-const merged = (parts) => mergeGeometries(parts.map(p => { p = p.index ? p.toNonIndexed() : p; if (p.attributes.uv) p.deleteAttribute('uv'); return p }))
+const merged = mergeAccessory
 const inkMat = mkOutline(false)
 
 // --- body helpers in world (spec) units; every piece is converted to its bone's local frame ---
@@ -430,10 +431,10 @@ function attachLook(root, fitted, study=0) {
   // only the closed volumes get ink (a hull on an open sheet would paint its whole back).
   const pin = pincushionParts([0.044, S.bellyY - 0.034 - hy, front + 0.008], 1.42), arms = armsParts(S, cy, fitted, study)
   add(hips, merged([...apronParts(S, hy), ...hemParts(S, hy, HEM_Y(S)), ...pin]))
-  add(hips, merged(pin.slice(0, 2).map(g => g.clone())), inkMat)
+  add(hips, merged(pin.slice(0, 2)), inkMat)
   const stat = [...arms.L.stat, ...arms.R.stat]
   add(chest, merged([...(study ? wrapCollar(S,cy) : collarGeo(S, cy)), ...stat]))
-  add(chest, merged(stat.map(g => g.clone())), inkMat)
+  add(chest, merged(stat), inkMat)
   // moving pieces: a pivot group at the shoulder holds the upper sleeve; a pivot at the elbow (inside it) the forearm
   const rig = {}, V = (a) => new THREE.Vector3(...a)
   const shifted = (parts, o) => merged(parts.map(g => { g = g.clone(); g.translate(-o[0], -o[1], -o[2]); return g }))

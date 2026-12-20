@@ -14,7 +14,7 @@ import { HOSHINO_MOTION } from '../motion.js'
 import { makeLife, lifeStep, lifePost } from '../../animation/life.js'
 import { makeFace } from '../../art/chibi/castFace.jsx'
 import { part, tagAW, sm, mergeHair, makeHairMat, makeHairInk } from '../../art/chibi/castHair.js'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeAccessory } from '../rig/costume.js'
 import { q } from '../../common.jsx'
 
 const TOUCH = typeof window !== 'undefined' && matchMedia('(pointer: coarse)').matches
@@ -220,17 +220,17 @@ export const HOSHINO = {
 
 // his pocket notebook (left hand) and pencil (right hand): one small vertex-coloured mesh on each forearm bone, scaled
 // from nothing while he takes it out of his jacket (L.book). Drawn only while it is out.
-const tinted = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g.index ? g.toNonIndexed() : g }
+const tinted = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g }
 const box = (w, h, d, x, y, z, hex) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return tinted(g, hex) }
 function bookGeo() {
   const parts = [box(0.030, 0.0035, 0.040, 0, 0, 0, '#7d3b2e'), box(0.027, 0.0018, 0.037, 0, 0.0025, 0, '#f6efdf'),
     box(0.020, 0.0006, 0.0012, -0.002, 0.0035, -0.008, '#8a7a68'), box(0.016, 0.0006, 0.0012, -0.004, 0.0035, -0.002, '#8a7a68'), box(0.018, 0.0006, 0.0012, -0.003, 0.0035, 0.004, '#8a7a68'),
     box(0.0025, 0.0010, 0.040, 0.0158, 0.0022, 0, '#c99a3e')]
-  return mergeGeometries(parts.map(g => { g.deleteAttribute('uv'); return g }))
+  return mergeAccessory(parts)
 }
 function pencilGeo() {
   const body = new THREE.CylinderGeometry(0.0017, 0.0017, 0.030, 6); const tip = new THREE.ConeGeometry(0.0017, 0.005, 6); tip.translate(0, 0.0175, 0)
-  return mergeGeometries([tinted(body, '#e2b13f'), tinted(tip, '#3b2f22')].map(g => { g.deleteAttribute('uv'); return g }))
+  return mergeAccessory([tinted(body, '#e2b13f'), tinted(tip, '#3b2f22')])
 }
 const propMat = (() => { const m = cel('#ffffff').clone(); m.vertexColors = true; m.defines = { KIND: 1 }; return m })()
 // Keep the notebook supported on the left palm. Aim the pencil at a moving

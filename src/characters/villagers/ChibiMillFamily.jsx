@@ -9,6 +9,7 @@ import { NATSU, batch } from './ChibiNatsu.jsx'
 import { TETSUO, sweptLock, clothPatch } from './ChibiFarmers.jsx'
 import { drape, millPose, millWaist, millHem } from './millPose.js'
 import { Tools } from '../../art/chibi/MillProps.jsx'
+import { visualGeometry } from '../../memory/visual.js'
 const { sin: sin, cos: cos, PI: PI } = Math,
   turn = 2 * PI,
   cream = '#ffedcf',
@@ -789,8 +790,9 @@ function wearCloth(t, e, n) {
   return e.children.map(({ geometry: a, material: l }) => {
     let h = a.attributes.position
     if (!a.hasAttribute('skinIndex')) {
-      let d = new THREE.Uint16BufferAttribute(new Uint16Array(h.count * 4), 4),
-        p = new THREE.Float32BufferAttribute(new Float32Array(h.count * 4), 4)
+      const BoneIndex = i.skeleton.bones.length <= 256 ? Uint8Array : Uint16Array
+      let d = new THREE.BufferAttribute(new BoneIndex(h.count * 4), 4),
+        p = new THREE.BufferAttribute(new Float32Array(h.count * 4), 4)
       for (let g = 0; g < h.count; g++) {
         let _ = sm(n.hipY, n.bellyY + 0.014, h.getY(g))
         ;(d.setXYZW(g, o, s, 0, 0), p.setXYZW(g, _, 1 - _, 0, 0))
@@ -798,7 +800,7 @@ function wearCloth(t, e, n) {
       ;(a.setAttribute('skinIndex', d), a.setAttribute('skinWeight', p))
     }
     // The seated pose recomputes per-triangle normals on a private copy.
-    let f = new THREE.SkinnedMesh(a.index ? a.toNonIndexed() : a.clone(), l)
+    let f = new THREE.SkinnedMesh(visualGeometry(a.index ? a.toNonIndexed() : a.clone()), l)
     return (f.bind(i.skeleton, i.bindMatrix), i.parent.add(f), f)
   })
 }
@@ -871,7 +873,7 @@ function miller(child) {
     useFrame((_, dt) => motion.current?.(st, dt))
     React.useLayoutEffect(() => {
       const clothes = wearCloth(root.current, cloth, S)
-      motion.current = drape(clothes, S, child, root.current)
+      motion.current = drape(clothes, S, child, root.current, cloth.children)
       const copies = feet.map((foot, i) => {
         const g = foot.clone()
         root.current.getObjectByName(i ? 'ftR' : 'ftL').add(g)

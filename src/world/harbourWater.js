@@ -1,5 +1,6 @@
 // Both the polar sea and bay cap evaluate the same planet-space wave field.
 import {coastalWind} from './wind.js'
+import { effectData } from '../memory/effects.js'
 import {waveAxis,swell,wavePeriod} from './harbourSwell.js'
 import {Vector4} from 'three'
 import {beacon,boats,stalls,east,west,skerries,markers} from './harbourPlan.js'
@@ -15,7 +16,7 @@ export const beaconLevel={value:0}
 export const waveUniforms=()=>({uSwell:{value:swell},uWaveAxis:{value:waveAxis}})
 export const coastUniforms=()=>({
  uLantern:beaconLevel,uFish:{value:stalls[1].n},uSupply:{value:stalls[0].n},
- uLedges:{value:skerries.map(({n,s})=>new Vector4(n.x*10.4,n.y*10.4,n.z*10.4,1/s))},
+ uLedges:{value:effectData('coast:ledges',()=>skerries.map(({n,s})=>new Vector4(n.x*10.4,n.y*10.4,n.z*10.4,1/s)))},
  ...waveUniforms(),uRain:{value:0},uCoast:{value:coastalWind},uTower:{value:beacon.n},uForward:{value:beacon.fwd},
  uEast:{value:east.n},uWest:{value:west.n},uAxis:{value:east.fwd},
  uFloatA:{value:markers[0].n},uFloatB:{value:markers[1].n},

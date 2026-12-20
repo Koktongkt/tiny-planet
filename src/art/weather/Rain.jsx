@@ -7,7 +7,8 @@ import { defaultAnchor } from '../season/anchor.js'
 export function Rain({ get, count, box }) {
   const r = useMemo(() => createRain({ count: count ?? rainCount(isTouchTier()), box }), [])
   useEffect(() => () => { r.object.geometry.dispose(); r.material.dispose() }, [])
-  useFrame((s, dt) => { tickWeather(s.camera, dt); r.update(get ? get() : defaultAnchor(), s.camera, s.gl) })
+  const anchor = useMemo(() => ({}), [])
+  useFrame((s, dt) => { tickWeather(s.camera, dt); r.update(get ? get() : defaultAnchor(anchor), s.camera, s.gl) })
   return <primitive object={r.object} />
 }
 export default Rain

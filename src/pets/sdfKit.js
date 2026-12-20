@@ -1,6 +1,7 @@
 // Small kit for the chibi pets' smooth parts (round 10): soft-blended shapes described as signed distance functions,
 // turned into one smooth mesh each, and the pets' fur shader with a coat pattern spliced in. Used by Pip's head and body.
 import * as THREE from 'three'
+import { memory } from '../memory/index.js'
 import { fur, CEL_U } from '../GhibliPerson.jsx'
 
 export const ell = (x, y, z, c, r) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2]; return (Math.sqrt(a * a + b * b + d * d) - 1) * Math.min(r[0], r[1], r[2]) }
@@ -55,8 +56,10 @@ export function patchFur(key, hex, { glsl = '', decl = '', uniforms = {}, vertex
 // onto the head from the front and lifted off it a hair. mat() makes one material per pet instance (its own uCell).
 export function faceDecal(sdf, { X0, X1, Y0, Y1, paint, lift = 0.012, NX = 48, NY = 34 }) {
   const hit = hitOf(sdf), grad = gradOf(sdf)
-  let atlas = null
-  const tex = () => { if (atlas) return atlas
+  // A species shares one painted atlas, including the indoor and outdoor
+  // versions of Pip. Expression uniforms still belong to each rig.
+  const key = Symbol('pet face')
+  const tex = () => memory.resources.acquire(memory.world, key, () => {
     const CW = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 384 : 512
     const CH = Math.round(CW * (Y1 - Y0) / (X1 - X0)), c = document.createElement('canvas'); c.width = CW * 2; c.height = CH * 2; const x = c.getContext('2d')
     for (let i = 0; i < 4; i++) { const cx = i % 2, cy = i >> 1 // cell (col, row): col = mouth shut, row = eyes shut
@@ -64,7 +67,11 @@ export function faceDecal(sdf, { X0, X1, Y0, Y1, paint, lift = 0.012, NX = 48, N
       x.setTransform(CW / (X1 - X0), 0, 0, -CH / (Y1 - Y0), cx * CW - X0 * CW / (X1 - X0), cy * CH + Y1 * CH / (Y1 - Y0))
       paint(x, cy === 0, cx === 0); x.restore() }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter
-    return (atlas = t) }
+    return t
+  }, texture => {
+    texture.dispose()
+    texture.image.width = texture.image.height = 0
+  })
   const mat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
     uniforms: { map: { value: tex() }, uCell: { value: 0 }, uLight: CEL_U.uLight, uAmb: CEL_U.uAmb },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,

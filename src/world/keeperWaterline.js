@@ -12,8 +12,8 @@ export function rockWaterline(rock,water) {
   function triangles(g,visit){
     const p=g.attributes.position,index=g.index,vs=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()]
     for(let i=0;i<(index?.count??p.count);i+=3){
-      vs.forEach((v,j)=>v.fromBufferAttribute(p,index?index.getX(i+j):i+j))
-      visit(vs,new THREE.Box3().setFromPoints(vs))
+      for(let j=0;j<3;j++)vs[j].fromBufferAttribute(p,index?index.getX(i+j):i+j)
+      visit(vs,bounds.setFromPoints(vs))
     }
   }
   rock.computeBoundingBox()
@@ -22,32 +22,42 @@ export function rockWaterline(rock,water) {
     const face=new THREE.Triangle(...v.map(p=>p.clone()))
     cells(box,key=>{if(!grid.has(key))grid.set(key,[]);grid.get(key).push(face)})
   })
-  const plane=new THREE.Plane()
+  // Intersections are emitted as numbers before advancing. Reuse a single
+  // clipping workspace for the thousands of triangles along this river.
+  const plane=new THREE.Plane(), candidates=new Set()
+  const add=face=>candidates.add(face), gather=key=>grid.get(key)?.forEach(add)
+  const a=new THREE.Vector3(),b=new THREE.Vector3(),ba=new THREE.Vector3(),bb=new THREE.Vector3()
+  const start=new THREE.Vector3(),end=new THREE.Vector3(),up=new THREE.Vector3(),side=new THREE.Vector3()
+  const corner=new THREE.Vector3(),axes=['x','y','z']
+  function emit(v,sign){
+    corner.copy(v).addScaledVector(side,sign)
+    segments.push(corner.x,corner.y,corner.z)
+  }
   triangles(rock,(v,box)=>{
-    const candidates=new Set()
-    cells(bounds.copy(box),key=>grid.get(key)?.forEach(f=>candidates.add(f)))
+    candidates.clear()
+    cells(box,gather)
     for(const face of candidates){
       face.getPlane(plane)
-      const hits=[]
+      let hits=0
       for(let j=0;j<3;j++){
-        const a=v[j],b=v[(j+1)%3],da=plane.distanceToPoint(a),db=plane.distanceToPoint(b)
-        if((da>0)!==(db>0)) hits.push(a.clone().lerp(b,da/(da-db)))
+        const p=v[j],q=v[(j+1)%3],da=plane.distanceToPoint(p),db=plane.distanceToPoint(q)
+        if((da>0)!==(db>0)) (hits++===0?a:b).copy(p).lerp(q,da/(da-db))
       }
-      if(hits.length!==2)continue
-      const [a,b]=hits,ba=face.getBarycoord(a,new THREE.Vector3()),bb=face.getBarycoord(b,new THREE.Vector3())
-      if(!ba||!bb)continue
+      if(hits!==2||!face.getBarycoord(a,ba)||!face.getBarycoord(b,bb))continue
       let lo=0,hi=1
-      for(const k of ['x','y','z']){
+      for(const k of axes){
         if(ba[k]<0&&bb[k]<0){hi=-1;break}
         if(ba[k]<0)lo=Math.max(lo,ba[k]/(ba[k]-bb[k]))
         if(bb[k]<0)hi=Math.min(hi,ba[k]/(ba[k]-bb[k]))
       }
       if(lo>=hi)continue
-      const start=a.clone().lerp(b,lo),end=a.clone().lerp(b,hi)
-      const up=start.clone().normalize(),side=end.clone().sub(start).cross(up).normalize().multiplyScalar(.006)
+      start.copy(a).lerp(b,lo)
+      end.copy(a).lerp(b,hi)
+      up.copy(start).normalize()
+      side.copy(end).sub(start).cross(up).normalize().multiplyScalar(.006)
       start.addScaledVector(up,.004);end.addScaledVector(up,.004)
-      const corners=[start.clone().sub(side),start.clone().add(side),end.clone().add(side),end.clone().sub(side)]
-      for(const j of [0,1,2,0,2,3])segments.push(...corners[j].toArray())
+      emit(start,-1);emit(start,1);emit(end,1)
+      emit(start,-1);emit(end,1);emit(end,-1)
     }
   })
   const result=new THREE.BufferGeometry()

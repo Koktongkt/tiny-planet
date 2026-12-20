@@ -12,7 +12,7 @@ export function Puddles({ spots, get }) {
     { n: studioSpot(.45, 1.75), r: .20 }, { n: studioSpot(-.65, -.93), r: .16 },
     { n: studioSpot(.35, -2.13), r: .22 },
   ])]), [spots])
-  useEffect(() => () => { p.object.geometry.dispose(); p.material.dispose() }, [p])
+  useEffect(() => () => { p.object.dispose(); p.object.geometry.dispose(); p.material.dispose() }, [p])
   useFrame((s, dt) => { tickWeather(s.camera, dt); if (get) { const o = get() || {}; if (o.wet != null) SU.uWet.value = o.wet; if (o.rain != null) SU.uRain.value = o.rain } p.update() })
   return <primitive object={p.object} />
 }
