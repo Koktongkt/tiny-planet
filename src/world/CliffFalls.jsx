@@ -1,3 +1,4 @@
+import {waterInk} from './waterPalette.js'
 import { waterfallRocks } from './waterfallRocks.js'
 // Local axes at the lip: x across the cliff, y up, z downstream.
 import React, { useMemo } from 'react'
@@ -38,8 +39,8 @@ const falling=`
   float ridges=.5+.5*sin(43.*x+1.7*sin(18.*x+v.y*1.8));
   float pulse=.5+.5*sin(12.*v.y-clock*3.8+8.*x+sin(21.*x));
   float streak=smoothstep(.58,.94,ridges)*smoothstep(.22,.78,pulse);
-  vec3 col=mix(vec3(.11,.53,.48),vec3(.80,.94,.87),.18+.77*streak+.05*v.y);
-  col=mix(col,vec3(.83,.95,.88),smoothstep(.61,1.,v.y)*(.45+.55*pulse)*.64);
+  vec3 col=mix(mix(${waterInk.mid},${waterInk.shoal},smoothstep(.0,.42,v.y)),${waterInk.light},.065+.82*streak+.10*v.y);
+  col=mix(col,${waterInk.foam},smoothstep(.61,1.,v.y)*(.45+.55*pulse)*.64);
   float alpha=.89+.1*streak;`
 const impact=`
   vec2 p=(v-.5)*2.;
@@ -51,7 +52,7 @@ const impact=`
   float r=length(offset*vec2(1.,.86))+.032*sin(6.*a-clock)+churn*.35;
   float arcs=pow(max(0.,cos(27.*r-clock*3.)),7.)*smoothstep(.28,.46,r)*(1.-smoothstep(.58,.93,r))*smoothstep(-.68,.55,sin(4.*a+8.*r-clock*.55));
   float alpha=clamp(froth*(.55+.45*lace)+arcs*.78,0.,.97);if(alpha<.018)discard;
-  vec3 col=mix(vec3(.40,.77,.71),vec3(.94,.98,.92),.33+.67*lace);`
+  vec3 col=mix(mix(${waterInk.shoal},${waterInk.light},.43),${waterInk.foam},.33+.67*lace);`
 export default function CliffFalls(){
   const art=useMemo(()=>{
     const side=W.lip.clone().cross(W.fwd).normalize()

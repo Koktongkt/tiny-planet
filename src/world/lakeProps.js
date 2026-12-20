@@ -1,3 +1,5 @@
+import {garden} from './lakeGarden.js'
+import {bankSeat,guestBank,fishWatch} from './lakeBank.js'
 import {halfWidth} from './walkDeck.js'
 import {weatherStone} from './keeperPatina.js'
 import * as T from 'three'
@@ -99,6 +101,7 @@ export function paddle(){
 export function bank(runs){
   const rand=mulberry32(4387)
   return compose(k=>{
+    garden(k)
     const rock=new T.DodecahedronGeometry(1)
     const up=new T.Vector3(1,1,1)
     for(const run of runs.filter(r=>r.kind==='lake')){
@@ -106,7 +109,7 @@ export function bank(runs){
         const p=run.pts[i]
         if(p.n.angleTo(landing)*R<.89||p.n.angleTo(ruins)*R<.94)continue
         const size=.72+rand()*.64, rocky=rand()>.62
-        if(!rocky)continue
+        if(!rocky||[bankSeat,guestBank,fishWatch].some(s=>s.n.angleTo(p.n)*R<.34))continue
         for(let j=-1;j<=1;j++){
           const pt=run.pts[i+j], n=pt.n.clone().addScaledVector(pt.out,-(.02+rand()*.047)/R).normalize()
           const {q}=place(n,0,rand()*6)
@@ -135,6 +138,14 @@ export function keeperRing(){
       k.add(geo,pos,color,{rot})
     }
     const radius=.641, step=Math.PI/7
+    // Two small trailing sprigs on existing joints, clear of the wave seal.
+    for(const [x,y,count] of [[-.352,1.153,9],[-.395,1.123,5],[.558,.805,6]]){
+      for(let i=0;i<count;i++){
+        const sign=i%2?1:-1
+        k.add(new T.IcosahedronGeometry(1,0),[x+sign*.014+.012*Math.sin(i*.7),y-.023*i,.126],
+          ['#628344','#889948','#9eaf60'][i%3],{scale:[.016,.029,.009],rot:[.1,0,.68*sign],out:false})
+      }
+    }
     const xy=(r,a)=>[r*Math.cos(a),r*Math.sin(a)]
     for(let i=0;i<12;i++){
       const a=1.29+i*step+.026,b=a+step-.052

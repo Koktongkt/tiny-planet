@@ -8,7 +8,9 @@ import {NPCS} from '../talk/state.js'
 import {G} from '../game/store.js'
 import {lake,waterRadius} from './lakeRide.js'
 import {cycle,envelope,lakeGust,swarm} from './lakeEvents.js'
-import {compose} from '../props/kit.js'
+import {SHADOW} from '../props/kit.js'
+import {dragonflyModel} from './dragonflyModel.js'
+import {flightPose} from './dragonflyFlight.js'
 import {LILY_PADS} from './waterLook.js'
 
 const glade=around(lake,.327,3.72)
@@ -43,33 +45,47 @@ function Fireflies(){
 }
 
 function Dragonfly({pad,index}){
- const ref=useRef(),wings=useRef()
- const bug=useMemo(()=>compose(k=>{
-   k.add(new THREE.CylinderGeometry(.006,.003,.085,6),[0,0,-.018],index?'#3466aa':'#248078',{rot:[Math.PI/2,0,0],out:false})
-   k.add(new THREE.IcosahedronGeometry(.012,1),[0,0,.024],'#345b56',{out:false})
- }),[index])
- const wing=useMemo(()=>compose(k=>{
-   for(const s of [-1,1])for(const f of [-1,1])k.add(new THREE.IcosahedronGeometry(1,1),[s*.034,.004,.009+f*.013],'#cde9dd',
-     {scale:[.038,.002,.009],rot:[0,-f*s*.21,0],out:false})
- }),[])
+ const shadow=useRef()
+ const shade=useMemo(()=>SHADOW.clone(),[])
+ const insect=useMemo(()=>dragonflyModel(index),[index])
+ const {root,head,tail,wings,outline,pose}=insect
+ React.useLayoutEffect(()=>()=>{
+   const owned=new Set([outline,shade])
+   root.traverse(m=>{
+     if(!m.isMesh)return
+     owned.add(m.geometry)
+     if(m.material.transparent)owned.add(m.material)
+   })
+   for(const resource of owned)resource.dispose()
+ },[root,outline,shade])
  useFrame(()=>{
    const t=wind.time.value
    const watching=NPCS.some(n=>n.st.lakeActivity==='watchInsects')
-   const p=watching ? .5+.31*Math.sin(t*.4+index) : cycle(t,G.s.day,92,23,index*3+7)
    const nearBoat=window.__player?.rowing && window.__player.n.dot(pad.n)>Math.cos(.76/R)
-   const g=ref.current
-   g.visible=p<1 && T.day>.46 && (T.rain||0)<.1 && (T.wet||0)<.82 && !nearBoat
-   if(!g.visible)return
-   const flight=THREE.MathUtils.smoothstep(Math.abs(p-.55),.07,.18)
-   const a=t*1.45+index*3
-   g.position.set(.042+.19*flight*Math.sin(a),.029+flight*(.154+.031*Math.sin(t*4)),.13*flight*Math.sin(a*1.75))
-   g.rotation.y=.5+flight*Math.sin(a*1.63)
-   g.scale.setScalar(envelope(p))
-   wings.current.rotation.z=flight*.39*Math.sin(t*42)
+   const o=flightPose(pose,t,G.s.day,index,watching)
+   root.visible=o.scale>0 && T.day>.46 && (T.rain||0)<.1 && (T.wet||0)<.82 && !nearBoat
+   shadow.current.visible=root.visible&&o.contact>.01
+   if(shadow.current.visible){
+     shadow.current.position.set(o.x,.02145,o.z)
+     shade.opacity=o.contact*.68
+   }
+   if(!root.visible)return
+   root.position.set(o.x,o.y,o.z)
+   root.rotation.set(o.pitch,o.yaw,o.roll,'YXZ')
+   root.scale.setScalar(o.scale)
+   head.rotation.set(.05*Math.sin(t*4),o.head,o.tilt,'YXZ')
+   tail.rotation.x=o.tail
+   for(let i=0;i<4;i++){
+     const sign=i%2?1:-1,rear=i>=2
+     wings[i].rotation.set(0,sign*(rear?.34+o.sweep:-.27+o.sweep),sign*(rear?o.rear:o.front),'YXZ')
+   }
  })
- return <Frame n={pad.n} fwd={lake} rad={waterRadius}><group ref={ref}>
-   <primitive object={bug}/><primitive ref={wings} object={wing}/>
- </group></Frame>
+ return <Frame n={pad.n} fwd={lake} rad={waterRadius}>
+   <mesh ref={shadow} visible={false} rotation-x={-Math.PI/2} material={shade}>
+     <planeGeometry args={[.068,.064]}/>
+   </mesh>
+   <primitive object={root} dispose={null}/>
+ </Frame>
 }
 
 function BankWeather(){

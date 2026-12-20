@@ -38,7 +38,7 @@ export function placeSpots(Zc, village, blocked, showcaseFrom) {
       const c = zc(zone), r = zr(zone); let pn, stand, lift = 0
       const wetZ = zone === 'lake' || zone === 'harbour'
       if (mode === 'water' && !OLD_WORLD) { const w = waterSpot(c, r, rr() * 6.283); if (!w) continue; pn = w.pn; stand = w.stand }
-      else if (zone === 'ruins' && !OLD_WORLD) pn = around(c, r * (1.15 + rr() * 0.6), rr() * 6.283) // the drowned ruins: on their shore
+      else if (zone === 'ruins' && !OLD_WORLD) pn=around(Zc.lake,ZONES.lake.r+.026+rr()*.047,2.69+rr()*.9)
       else if (mode === 'shore' || (wetZ && mode !== 'water')) pn = around(c, r * (1.03 + rr() * 0.11), rr() * 6.283)
       else if (mode === 'water') { const b = rr() * 6.283; pn = around(c, r * 0.86, b); stand = around(c, r * 1.04, b) }
       else if (mode === 'edge') pn = around(c, r * (0.88 + rr() * 0.12), rr() * 6.283)

@@ -1,3 +1,5 @@
+import {rushes} from './lakeGarden.js'
+import {bankSeat,dipPhase} from './lakeBank.js'
 import {rot} from '../time/clock.js'
 import {goldenHour} from './lookoutEvents.js'
 import {answerDay} from './lakeEvents.js'
@@ -72,6 +74,55 @@ function Relics(){
   </>
 }
 
+// Shore details
+// The roots stay fixed. Both the painted reeds and their ink move with the
+// shared wind clock, without individual stalk updates.
+function BankLife(){
+  const plants=useMemo(()=>{
+    const root=rushes()
+    for(const m of root.children){
+      const mat=m.material=m.material.clone()
+      mat.onBeforeCompile=shader=>{
+        shader.uniforms.lakeTime=wind.time
+        const marker=m.userData.outline?'vec3 transformed = position;':'#include <begin_vertex>'
+        shader.vertexShader='uniform float lakeTime;\n'+shader.vertexShader.replace(marker,marker+`
+          float stem=max(0.,length(position)-${waterRadius.toFixed(4)});
+          float bend=sin(lakeTime*1.74+position.x*3.+position.z*2.)+.36*sin(lakeTime*3.1+position.z);
+          transformed+=cross(normalize(position),vec3(.3,1.,.25))*stem*stem*.59*bend;
+        `)
+      }
+      mat.customProgramCacheKey=()=>m.userData.outline?'reedInk':'reedBody'
+      if(m.userData.outline)mat.uniforms.uT.value=.003
+    }
+    return root
+  },[])
+  useEffect(()=>{
+    const owned=plants.children.map(m=>[m.geometry,m.material]).flat()
+    return ()=>owned.forEach(resource=>resource.dispose())
+  },[plants])
+  const rings=useRef()
+  useFrame(()=>{
+    const group=rings.current
+    group.visible=window.__player?.marketSeat?.n===bankSeat.n
+    if(!group.visible)return
+    for(let i=0;i<2;i++){
+      const ring=group.children[i],p=dipPhase(i,wind.time.value)
+      ring.visible=p<.46
+      ring.scale.setScalar(.024+.28*p)
+      ring.material.opacity=.78*Math.max(0,1-p/.46)
+    }
+  })
+  return <>
+    <primitive object={plants}/>
+    <Frame n={bankSeat.n} fwd={bankSeat.fwd} rad={waterRadius}>
+      <group ref={rings} visible={false}>
+        {[-1,1].map(s=><mesh key={s} rotation-x={-Math.PI/2} position={[s*.049,.006,.158]}>
+          <ringGeometry args={[.94,1,32]}/><meshBasicMaterial color="#fffbe3" transparent depthWrite={false}/>
+        </mesh>)}
+      </group>
+    </Frame>
+  </>
+}
 function Rowboat(){
   const boat=useRef(),left=useRef(),right=useRef(),action=useRef()
   const grips=useMemo(()=>({L:new THREE.Object3D(),R:new THREE.Object3D()}),[])
@@ -128,6 +179,6 @@ export default function Lakeside(){
   return <>
     <primitive object={shore}/>
     <Frame n={landing} fwd={forward} rad={R+LAKE_W+.12}><primitive object={dock}/></Frame>
-    <Rowboat/><Relics/><LakeLife/>
+    <BankLife/><Rowboat/><Relics/><LakeLife/>
   </>
 }

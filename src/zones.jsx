@@ -91,7 +91,7 @@ export const rockify = (n, nrm, col) => { if (angTo(n, 'cliff') < ZONES.cliff.r 
 const _w = new THREE.Vector3()
 export function Cull({ n, d = 14, area, children }) {
   const g = useRef(), camera = useThree(s => s.camera), c = useMemo(() => n.clone().normalize().multiplyScalar(R), [])
-  useFrame(() => { if (!g.current || !planetRef.current) return; if (VIEW.mode === 'orbit' || (!OLD_WORLD && VIEW.mode === 'zone' && window.harbourView==='context')) { g.current.visible = true; return } _w.copy(c).applyMatrix4(planetRef.current.matrixWorld); g.current.visible = camera.position.distanceTo(_w) < d })
+  useFrame(() => { if (!g.current || !planetRef.current) return; if (VIEW.mode === 'orbit' || (!OLD_WORLD && VIEW.mode === 'zone' && (window.harbourView==='context'||window.harbourView==='wide'||(!window.harbourView&&lakeOverview)))) { g.current.visible = true; return } _w.copy(c).applyMatrix4(planetRef.current.matrixWorld); g.current.visible = camera.position.distanceTo(_w) < d })
   return <group ref={g} userData={{ memoryRegion: area }}>{children}</group>
 }
 // absolute-radius frame on the sphere
@@ -180,7 +180,7 @@ function SeaL({ L }) {
   useFrame(() => { mat.uniforms.uN.value = T.night; mat.uniforms.uD.value = T.dusk
     if(mat.uniforms.uRain)mat.uniforms.uRain.value=T.rain||0
     if (!g.current || !planetRef.current) return
-    if (VIEW.mode === 'orbit' || (!OLD_WORLD && VIEW.mode === 'zone' && window.harbourView==='context')) { g.current.visible = true; return }
+    if (VIEW.mode === 'orbit' || (!OLD_WORLD && VIEW.mode === 'zone' && (window.harbourView==='context'||window.harbourView==='wide'||(!window.harbourView&&lakeOverview)))) { g.current.visible = true; return }
     _w.copy(camera.position); planetRef.current.worldToLocal(_w); g.current.visible = Math.asin(_w.y / _w.length()) < SEA_LAT + 0.9 })
   return <mesh ref={g} geometry={geo} material={mat} />
 }
@@ -269,6 +269,7 @@ function FieldProps({c,z}) {
 }
 
 const TRAIN_SPEED = 0.05, TRAIN_LIFT = 0.055
+const lakeOverview = new URLSearchParams(location.search).get('z')==='wide'
 const trainAt = new URLSearchParams(location.search).get('trainAt')
 const _tn = new THREE.Vector3(), _ts = new THREE.Vector3(), _tu = new THREE.Vector3(), _tm = new THREE.Matrix4()
 // the ring (world/railway.js): today's constant latitude under ?world=old; the coast ring round the Harbour bay and over

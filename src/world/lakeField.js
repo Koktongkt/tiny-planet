@@ -9,7 +9,7 @@ export const shoreFragments=[
   ['court',3.49,.326,1.19,-.43],
   ['spire',4.74,.347,1.04,2.17],
 ].map(([kind,b,d,scale,angle],i)=>{
-  const n=around(lake,d,b)
+  const n=around(lake,d+ZONES.lake.r-.30,b)
   return {kind,n,scale,angle,axis:lake,level:R+height(n),s:i===0?-1:1}
 })
 export const fragmentBlocks=shoreFragments.map(({n,scale,kind})=>({

@@ -74,3 +74,69 @@ Review the ring with `?enter&out&nosave&view=zone&z=lake-stone&phase=1.57&weathe
 The cottage supplies the player’s furniture pose indoors. The skiff supplies the seat height and two oar targets while rowing. The trolley keeps its own hand targets. Pip’s dock rest is limited to outdoor follow states. The lake uses the current main branch’s save schema and introduces no migration.
 
 Run the mobile launch and return check with `npm run test:smoke -- --project=mobile --grep 'launch from the pier'`. The test taps both boat buttons and uses the shared movement input between them. Check all dig prompts, the existing museum donation flow and the relic journal with `npm run test:smoke -- --project=desktop --grep 'ruins: dig'`. Phase 5 interior design remains deferred.
+
+## Lake expansion, December 20
+
+KT selected B. The lake now has a .365 radian radius and an inset museum bank. The west dig, visitor viewpoints and finds belong to the dry shore. The intact gameplay boundary around the broken ring now admits a complete rowing circuit at 1.71 units. The coast and railway stay fixed.
+For wildlife later, KT approved one warm ivory mother with three small yellow ducklings.
+
+Use `?enter&out&nosave&t=day&view=zone&z=wide` and switch z to pier, hall and row for comparison. The last view is a fixed camera over water.
+
+## Phase 2 water review
+
+The lake uses the existing shore distance and an additional radial gradient for deep water. Only the two river openings blend into the channel. The two crossings and their downstream tangents are derived from the river curve at material creation. The search brackets assume station .52 is inside the lake. Recheck the opening width and station after any river or basin change. The material uses the Keeper ring's tangent frame for an approximate reflection and contact ripples. Weather attenuates the highlights. No extra scene pass, texture or per-frame geometry is required. Compare wide, hall, pier, row and lake-gravel under the same daylight.
+
+The sea is the colour reference. Keep the mountain stream lighter over visible gravel, the falls aerated, and the lake calmer with a jade centre. Ocean swells and breaking foam stay on the coast. Shared linear colour values live in `src/world/waterPalette.js`. The lake and river evaluate their joining current in planet coordinates. Keep rain, gameplay and time-of-day inputs independent of the palette.
+
+## Phase 3 review
+
+The lake outlet bridge spans the natural channel. Keep the outlet clear of jump narrows. The road continues to the house platform, crosses the bay on the existing timber walkway and leaves through the market apron. The railway trestle remains rail-only. The road and harbour share the deck coordinates in `world/harbourSpan.js`. The detour uses local speed compensation so landmark parameters elsewhere remain stable.
+
+The stone ring, seal, steps, collision boundary and rowing clearance retain their original dimensions. Two trailing sprigs grow on the joints. The lake shader draws submerged paving, fallen shafts and wave engravings in the ring's tangent frame. They respond to the existing chime and moon event without extra scene passes or lights.
+
+## Phase 4 • Living shoreline
+
+Nine pockets of white and pink lilies, cattails, swaying reeds, mossy stones and meadow flowers frame a clearing on the south bank. Preserve the open view to the ring and the rowing lane. The trees use the existing trunk blockers.
+
+At the water, sitting triggers alternating foot kicks and two timed ripple sources. On the grass, lying down uses the meadow rest pose. Movement or the matching action ends either rest. In dry weather, following Pip can sniff the bank and watch the fish. Ren or Sota can share the bank if the player is resting when their scheduled lake visit starts and the guest spot is free. The visitor resumes the same route afterward.
+
+## Phase 5 • Duck family and bank refinements
+
+The current visual draft follows the illustrated ivory mother and three yellow chicks. The broad heads have tucked chins, paired swept crown feathers, curved cheek patches, and small orange bills with raised corners. A scalloped bib and three overlapping wing feathers break up each body. The second chick briefly smiles as the mother looks back. All three chicks briefly close their eyes as they shake. Keep these expressions on the existing encounter clock. The softer shading is local to the birds. Each head pivots independently of the torso. Glances, tilts, nods and buoyancy use the existing wind clock. All three chicks share geometry and materials with separate transforms. Keep the boat avoidance and weather rules unchanged.
+
+Each cove mixes five low rounded leaf fans with two taller pointed tufts and sparse cattails. Keep the original flowering shrubs on either side of the resting spot and leave the centre open toward the railway. The resting pose lies nearly parallel to the railway with a clear view over the water.
+
+The daylight pass now features an ivory mother and three smaller yellow ducklings. They follow the same bend at staggered distances, with individual paddling and short wakes. Keep the existing daylight, weather and day restrictions. The three chicks share one baked model and fade materials. The lane is separated from the fish jump and gives the boat space to pass.
+
+The inland bend of the market path has five groups of low shrubs and scattered flowers. They share the headland batch and the vegetation recipes. Keep the gaps beside the river, rail line and sandy path. Placement uses fixed local offsets and leaves the world seed alone.
+
+## Phase 6 • Duck family routines
+
+The live family shares a single 32-second encounter clock in `world/duckRoutine.js`. The clock uses the existing daylight passes and skips wet weather and quiet days. It chooses between a route farther out and one along the lilies. A seated player can bring forward an encounter during a quiet interval. A cooldown prevents repeated sitting from restarting it.
+
+- **6A–6B** — The mother leads three separate swimmers. On selected passes the last chick lingers by a pad, then paddles faster to regain its place.
+- **6C–6D** — The birds tip forward to feed in turn. The mother slows and looks back. The family rests by the lilies, preens and sometimes shakes water off together.
+- **6E–6F** — A quiet seated player draws the family closer early in a pass. Following Pip faces the mother from his usual spot, tilts his head and wags, then resumes watching fish.
+- **6G–6H** — Moving quickly near the brood or getting up makes it pull away. A boat steers the line aside as a group with a second clearance check for turns. The family rests closer together for longer under cloud cover. It shelters in wet weather.
+
+The flock owns the shared body and head meshes and their materials. Each bird has independent transforms, a wake material and a local ripple. No new save fields, timers, lights or scene passes are needed. Verify the route, pauses, interactions, weather and crossing clearance with the lake family unit tests. Use the lake bank smoke test to check the seat and lawn prompts.
+
+## Phase 7 • Frog and turtle review
+
+Keep the approved darker leaf green and rounded frog head. The turtle's cream chin is a feathered colour on the face mesh. Both use the duck family's local shading and warm outline. The frog pads share the lake’s existing lily batch. The lake owns the rigs and disposes their geometry and materials on unmount.
+
+The review places both animals in the shallows by the grassy seat. The frog crouches, springs between pads and crouches on landing. It finishes a jump before retreating. The turtle basks, slides into the water, paddles a short circuit and climbs back. It tucks in on a sudden approach, at night or in rain. Passing ducks glance across in sequence. The frog follows the line while the turtle pauses and peeks out again.
+
+The seat and lawn trigger a quiet visit. The seated player and accompanying Pip first watch the frog and then the turtle. Pip must reach his usual bank spot to join in. He returns to watching the ducks or fish when the visit ends. No additional action prompt or save field is required. Check paths and interruptions in `tests/unit/lake-pond.test.mjs` alongside the lake family tests.
+
+### Shoreline review
+
+Three frogs share the approved round head, with independent poses and three leaf-green tints. The middle frog stays near the seat for the player and Pip. The other two hop between unflowered pads in separate coves and occasionally visit dry grass. All six pads are drawn by the lake's lily batch. Keep the top at .021 above the water and show the impact in the frog's crouch and outward ripple so the pad remains visible.
+
+The adult turtle and smaller juvenile share a rig with independent swim clocks. The large ledges use broad, rounded stone shoulders with a scalloped moss cap. Smaller faceted stones continue to the bank using the garden palette. The resting surfaces are outside the oar lane.
+
+On a separate daytime outing between passes, the three chicks climb onto the grass in staggered order, peck, turn and waddle back. Their feet and wakes follow the height of the bank. The mother waits in the shallows. A seated encounter takes priority before the outing begins. Rain, darkness and quiet days still suppress visits. See `shoreWildlife.js` and `tests/unit/lake-pond.test.mjs`.
+
+### Dragonfly review
+
+The teal dragonfly rests on the plain pad. The blue one settles in the pink blossom, lifting its abdomen above the petals. Keep both small, with four translucent wings, gold wing marks, a striped tail and glossy eyes. The review variant reduces head size by 10% and alternates 0.18–0.24 second dashes with stationary hovers. The forewings and hindwings beat at 12.6–13.15 Hz with different phases and ease open as the feet touch down. The head can look around while the body stays still. Both follow the existing day, weather, boat and insect-watching rules. The model owns its outline, membranes, shadow material and geometry. Keep the shared prop material and shadow texture alive. See `dragonflyFlight.js`, `dragonflyModel.js` and `lake-dragonfly.test.mjs`.

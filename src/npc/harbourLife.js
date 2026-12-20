@@ -144,8 +144,8 @@ export function availableSeat(stop,player){
 }
 
 // Split inter-district travel into short local navigation legs. Use the
-// village entrance, the main road's two river crossings and the footbridge.
-const road=[SLOTS.gate.n,entranceRoad,...Array.from({length:80},(_,i)=>pathDir(-.15+i*.024)),dir(-.60,1.325),dir(-.675,1.334),harbourPath[0]]
+// village entrance, the village and outlet bridges, then the house platform.
+const road=[SLOTS.gate.n,entranceRoad,...Array.from({length:76},(_,i)=>pathDir(-.15+i*.024)),pathDir(1.666),pathDir(1.688),pathDir(1.71),pathDir(1.73),west.at(-.94),west.root,west.at(.32),harbourPath[0]]
 const westGate=harbourPath[0],eastGate=e(.135,.035)
 const onEast=n=>n.z<-.13 && n.x>.39 && n.y<-.43
 const village=n=>n.z>.65 && n.y>-.42
