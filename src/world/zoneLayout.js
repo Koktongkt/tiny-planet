@@ -19,7 +19,7 @@ export function spinToward(n, look) {
 }
 
 // ---- the Lake: the dock on the east shore (by the path, between the museum and the outlet), boat out from it ----
-export const LAKE_DOCK_B = OLD_WORLD ? -.25 : -.49 // bearing from the lake centre (around(): 0 east, pi/2 north)
+export const LAKE_DOCK_B = OLD_WORLD ? -.25 : -.24 // bearing from the lake centre (around(): 0 east, pi/2 north)
 
 // ---- the drowned ruins: columns and an arch rising from the lakebed in the Lake's west half, their tops above the
 // water (`above` world units, today's column heights), slabs awash at the surface ----

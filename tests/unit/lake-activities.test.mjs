@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {lake,ruins,board,forward,landing,atRest,inspect,navigable,waterRadius} from '../../src/world/lakeRide.js'
+import {lake,ruins,launch,board,forward,landing,atRest,inspect,navigable,waterRadius} from '../../src/world/lakeRide.js'
 import {pebble,skipStone,skipPoint,impacts,bankSeat,guestBank} from '../../src/world/lakeBank.js'
 import {newBrood,pointOnLake,updateBrood} from '../../src/world/duckRoutine.js'
 import {R,height} from '../../src/world.js'
@@ -40,6 +40,8 @@ test('tap targets stop without oscillating and inspection requires a stationary 
   assert.equal(inspect(p,12),true)
   assert.equal(inspect(p,19),false)
   assert.equal(inspect(p,21),true)
+  assert.equal(o.leave(),false)
+  p.n.copy(launch)
   o.leave()
   assert.equal(inspect(p,34),false)
 })

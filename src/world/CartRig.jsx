@@ -6,7 +6,7 @@
 import React, {useMemo, useRef} from 'react'
 import * as THREE from 'three'
 import {useFrame} from '@react-three/fiber'
-import {R, height} from '../world.js'
+import {R, height, bridgeLift} from '../world.js'
 import {buildCart, CART_PUSH_HEIGHT, CART_PARKED} from './FarmCart.js'
 import {tiltForGrip} from './trolley.js'
 import {CART_REACH} from './farmYard.js'
@@ -35,7 +35,7 @@ export default function CartRig({st}) {
       c.quaternion.slerp(IDENT, k)
       // keep the wheels on the ground (her own feet set her height)
       c.updateWorldMatrix(true, false); _p.setFromMatrixPosition(c.matrixWorld); planet.worldToLocal(_p)
-      const lift = R + height(_d.copy(_p).normalize()) - _p.length()
+      const lift = R + height(_d.copy(_p).normalize()) + bridgeLift(_d) - _p.length()
       c.position.y += Math.max(-.05, Math.min(.05, lift)) * Math.min(1, dt * 12)
     } else {
       if (mode === 'left' && c.parent === a) planet.attach(c)

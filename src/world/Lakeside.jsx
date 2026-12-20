@@ -12,14 +12,14 @@ import React,{useMemo,useRef,useEffect} from 'react'
 import * as THREE from 'three'
 import {useFrame} from '@react-three/fiber'
 import {R,LAKE_W,wind} from '../world.js'
-import {T,VIEW,toon} from '../common.jsx'
+import {T,toon} from '../common.jsx'
 import {G} from '../game/store.js'
 import {Frame} from '../zones.jsx'
 import {KeeperMist,KeeperMotes} from '../KeeperCourt.jsx'
 import {engravedDisc} from '../KeeperAssets.jsx'
 import {SHORE_RUNS} from './shore.js'
 import {bank,pier,skiff,paddle,keeperRing} from './lakeProps.js'
-import {atSeal,echo,board,landing,forward,waterRadius,berth,ruins,lake} from './lakeRide.js'
+import {atSeal,echo,oarPose,landing,forward,waterRadius,berth,ruins,lake} from './lakeRide.js'
 
 const floor=(x,z)=>.042-(x*x+z*z)/(2*waterRadius)
 const axis=new THREE.Vector3(),direction=new THREE.Vector3(),basis=new THREE.Matrix4()
@@ -125,48 +125,27 @@ function BankLife(){
   </>
 }
 function Rowboat(){
-  const boat=useRef(),left=useRef(),right=useRef(),action=useRef()
+  const boat=useRef(),left=useRef(),right=useRef(),pose=useMemo(()=>({}),[])
   const grips=useMemo(()=>({L:new THREE.Object3D(),R:new THREE.Object3D()}),[])
   const hull=useMemo(skiff,[]),oars=useMemo(()=>[paddle(),paddle()],[])
-  useEffect(()=>{
-    const button=document.createElement('button')
-    action.current=button
-    button.style.cssText='position:fixed;bottom:calc(105px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#fff4d7;color:#573d27;border:2px solid #805d39;border-radius:24px;padding:11px 20px;font:bold 16px system-ui;z-index:45;touch-action:manipulation'
-    button.hidden=true
-    button.onpointerdown=e=>e.stopPropagation()
-    button.onclick=()=>{
-      const p=window.__player
-      if(button.hidden||!p)return
-      if(p.rowing)p.rowing.leave()
-      else if(p.n.angleTo(landing)*R<.68)board(p,true)
-    }
-    document.body.appendChild(button)
-    return ()=>{button.remove();window.__player?.rowing?.leave()}
-  },[])
+  useEffect(()=>()=>window.__player?.rowing?.leave(true),[])
   useFrame(()=>{
-    const p=window.__player,button=action.current
-    if(!p||!button)return
+    const p=window.__player
+    if(!p)return
     if(p.rowing&&p.n.dot(lake)<Math.cos(.32)){
       // A fast travel already moved her. Do not send her back to the landing.
       p.rowing=null;p.h=0
     }
     const rowing=p.rowing
-    button.hidden=VIEW.mode!=='follow'||!!G.ui?.panel||!!G.ui?.lock||!!G.ui?.cook||!!G.ui?.fish||(!rowing&&(
-      p.n.dot(landing)<Math.cos(.68/R)||p.marketSeat||p.moveTrolley||window.__bike?.RIDE?.mounted||window.__kiteMove||window.__act?.kind))
-    const label=rowing?'Return to dock':'Row boat'
-    if(button.textContent!==label)button.textContent=label
     const n=rowing?p.n:berth,t=wind.time.value
     direction.copy(rowing?p.fwd:forward).projectOnPlane(n).normalize()
     boat.current.position.copy(n).multiplyScalar(waterRadius+(rowing?0:.007*Math.sin(t*2)))
     boat.current.quaternion.setFromRotationMatrix(basis.makeBasis(axis.crossVectors(n,direction),n,direction))
     // Local X is mirrored on the port oar. Use the live handle transforms for both arms.
     if(rowing)rowing.grips=grips
-    const power=rowing?.power??0
-    const stroke=rowing ? .51*power*Math.sin(rowing.phase) : 0
-    const swing=rowing ? stroke+1.62*Math.max(1-rowing.castOff,rowing.fold) : 1.62
-    left.current.rotation.y=swing;right.current.rotation.y=-swing
-    const dip=rowing ? (.16*(1-power)+.21*power*Math.cos(rowing.phase)) : .32
-    left.current.rotation.z=-.34+dip;right.current.rotation.z=.34-dip
+    const {swing,dip}=oarPose(pose,rowing)
+    left.current.rotation.set(0,swing,-dip)
+    right.current.rotation.set(0,-swing,dip)
   })
   return <group ref={boat}>
     <primitive object={hull}/>

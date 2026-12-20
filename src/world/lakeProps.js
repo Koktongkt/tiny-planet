@@ -92,8 +92,8 @@ export function skiffHull(k,paint=[brown,oak,gold],seats=true){
 }
 export function paddle(){
   return compose(k=>{
-    box(k,[.515,.016,.016],[.133,0,0],oak)
-    box(k,[.14,.018,.065],[.404,0,0],gold)
+    box(k,[.444,.016,.016],[.098,0,0],oak)
+    box(k,[.12,.018,.065],[.334,0,0],gold)
   })
 }
 

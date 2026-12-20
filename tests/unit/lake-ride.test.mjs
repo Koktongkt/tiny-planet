@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {R,around,height,waterAt,BRIDGES,deckHeight,bridgeLift,LANDING_TREAD} from '../../src/world.js'
-import {lake,ruins,landing,forward,berth,board,navigable,waterRadius} from '../../src/world/lakeRide.js'
+import {lake,ruins,landing,forward,berth,launch,board,navigable,waterRadius} from '../../src/world/lakeRide.js'
 
 test('the skiff leaves dry ground, floats at a constant seat level and returns to its entry point',()=>{
   const player={n:landing.clone(),fwd:forward.clone(),face:forward.clone(),target:lake}
@@ -14,6 +14,9 @@ test('the skiff leaves dry ground, floats at a constant seat level and returns t
     assert.ok(Math.abs(R+height(player.n)+player.h-waterRadius-.09)<1e-6)
   }
   assert.ok(player.n.distanceTo(berth)*R>2)
+  assert.equal(player.rowing.leave(),false)
+  assert.ok(player.rowing)
+  player.n.copy(launch)
   player.rowing.leave()
   assert.ok(player.n.equals(landing))
   assert.equal(player.rowing,null)
@@ -99,11 +102,12 @@ test('the skiff clears the museum foundation with both oars extended',async()=>{
   assert.ok(navigable(at(.91)))
 })
 
-test('the inland excavation leaves the former bank open to the skiff',async()=>{
+test('the relocated pier reserves its footprint, leaving the water beyond its tip open',async()=>{
   const {museumPoint,fossilBlocks}=await import('../../src/world/museumSite.js')
   const n=museumPoint(-1.84,-.177)
   const toward=lake.clone().projectOnPlane(n).normalize()
-  assert.ok(navigable(n.clone().addScaledVector(toward,1.12/waterRadius).normalize()))
+  assert.ok(!navigable(n.clone().addScaledVector(toward,1.12/waterRadius).normalize()))
+  assert.ok(navigable(n.clone().addScaledVector(toward,2.22/waterRadius).normalize()))
   for(const b of fossilBlocks)assert.ok(b.n.angleTo(lake)>.30+b.r+.72/waterRadius)
 })
 

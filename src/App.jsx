@@ -1,3 +1,5 @@
+import {fieldRoute} from './npc/fieldRoute.js'
+import {cartTraffic} from './npc/traffic.js'
 import {harbourEvents,outside,outsideAction} from './npc/harbourEvents.js'
 import {atShop,shopPeriod,shopStep} from './npc/shopRoutine.js'
 import {cottageWings} from './world/apothecarySite.js'
@@ -42,7 +44,7 @@ import { Canvas, useFrame, useThree, advance, _roots, events } from '@react-thre
 import { Outlines, PerformanceMonitor } from '@react-three/drei'
 import { EffectComposer, Vignette, Noise } from '@react-three/postprocessing'
 import { BlendFunction } from 'postprocessing'
-import { R, K, WS, DENS, FARM_TRAIL, villageBridgeBlend, height, rnd, dir, place, randDir, pathRate, pathDir, streamDir, distToCurve, toonRamp, wind, windify, ZONES, zv, around, LAKE_W, BRIDGES, BL, bridgeLift, onBridge, onBridgeDeck, JUMPS, streamNear, streamHalf, seaDepth, RIVER_HALF, JUMP_HALF, streamDist, underWater } from './world.js'
+import { R, K, WS, DENS, FARM_TRAIL, villageBridgeBlend, height, rnd, dir, place, randDir, pathRate, pathDir, streamDir, distToCurve, toonRamp, wind, windify, ZONES, zv, around, LAKE_W, BRIDGES, BL, guideBridge, bridgeLift, onBridge, onBridgeDeck, JUMPS, streamNear, streamHalf, seaDepth, RIVER_HALF, JUMP_HALF, streamDist, underWater } from './world.js'
 import { PEOPLE } from './peopleData.js'
 const PersonLazy = lazy(() => import('./people.jsx').then(m => ({ default: m.Person })))
 import { GhibliPerson, Character } from './GhibliPerson.jsx'
@@ -1054,7 +1056,8 @@ function Walker({ w, i }) {
             const skip=new Set([...usedBy(L.cur,{who:'villager'}),...usedBy(pl.n,{who:'villager'})])
             L.route=(w.dock?anglerRoute:harbourRoute)(L.cur,pl.n,(a,b)=>navRoute(a,b,{who:'villager',skip}))
             L.wasCoast=!!dockStop || (L.wasCoast && L.cur.distanceToSquared(pl.n)>(1/R)**2)
-          } else if(w.mill)L.route=w.mill.route(L.cur,pl.n,routeVillager)
+          } else if(!OLD_WORLD && npc.key==='scholar')L.route=fieldRoute(L.cur,pl.n,routeVillager)
+          else if(w.mill)L.route=w.mill.route(L.cur,pl.n,routeVillager)
           else L.route = w.familyChild && !(pl.escort && L.cur.distanceToSquared(pl.n)<(1.2/R)**2) ? farmRoute(L.cur,pl.n,routeVillager) : routeVillager(L.cur, pl.n) }
         while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift()
         goal = L.route[0] }
@@ -1096,7 +1099,7 @@ function Walker({ w, i }) {
     } else L.sisterFacing = null
     // greet each other in passing: two villagers walking within ~0.4 units wave once (cooldown), cheap O(22) scan at ~2 Hz
     if (!talking && ready) { L.gT = (L.gT || 0) - dt; L.gCD = (L.gCD || 0) - dt
-      if (full && L.gT <= 0 && L.gCD <= 0 && st.move > 0.3 && (L.scan = (L.scan || 0) - dt) <= 0) { L.scan = 0.5; for (const o of NPCS) { if (o === npc || !o.ready || !o.n || npc.childStop?.parent===o || o.childStop?.parent===npc) continue; if (o.n.angleTo(n) * R < 0.42 && (o.st.move > 0.3 || o.stage)) { L.gT = 1.6; L.gCD = 22 + (i % 5) * 3; o.greetAt = t; break } } }
+      if (full && L.gT <= 0 && L.gCD <= 0 && st.move > 0.3 && (L.scan = (L.scan || 0) - dt) <= 0) { L.scan = 0.5; for (const o of NPCS) { if (st.cart==='push' || o.st.cart==='push' || o === npc || !o.ready || !o.n || npc.childStop?.parent===o || o.childStop?.parent===npc) continue; if (o.n.angleTo(n) * R < 0.42 && (o.st.move > 0.3 || o.stage)) { L.gT = 1.6; L.gCD = 22 + (i % 5) * 3; o.greetAt = t; break } } }
       const passing = (npc.greetAt && t - npc.greetAt < 1.4 && !act) || L.gT > 0
       if (passing && chibiPostman(w)) { if (!L.bowed && act !== 'sit') { L.bowed = true; st.greetN = (st.greetN || 0) + 1 } if (act !== 'sit') act = 'look'; mv = 0 } // he bows (tanabeActs) rather than waves
       else if (passing && !w.mill && !st.quayCrate && !(coastal && st.fetching) && act !== 'sit' && !(w.farm && (st.cart === 'push' || st.holdBale))) { act = 'wave'; mv = 0 } // hands full (the cart, a bale): no wave
@@ -1129,10 +1132,28 @@ function Walker({ w, i }) {
         if (L.cur) L.cur.copy(n)
       }
     }
+    const validStep=p=>!insideBlocker(p,{list:nearB,skip:L.skip,who:'villager'}) &&
+      !(npc.n && (entersWater(npc.n,p)||crossesMarketFence(npc.n,p))) &&
+      !(KF && npc.n && nearKeeper(p) && KF.keeperBlocked(npc.n,p,KF.keeperLift(npc.n)))
+    // Path and pace walkers compute an absolute position from their clock.
+    // Hold that clock while yielding, then walk back to the interrupted leg.
+    const timed=!L.brk && !L.fol && (w.mode==='path'||w.mode==='pace')
+    if(timed && L.rejoin && npc.n && !trip){
+      const gap=n.distanceTo(npc.n)*R
+      if(gap>.02 && gap<1.5){
+        n.lerp(npc.n,1-Math.min(1,.33*dt/gap)).normalize()
+        L.clk=previousClock;L.pc=previousPace
+      }else L.rejoin=false
+    }
+    if(ready && npc.n && mv && !trip && !talking && !greetHold && (timed||L.cur) &&
+        cartTraffic(npc,n,fwd,NPCS,validStep,dt)){
+      if(timed){L.rejoin=true;L.clk=previousClock;L.pc=previousPace}
+      else L.cur.copy(n)
+      if(n.distanceToSquared(npc.n)<1e-12)mv=0
+    }
     if(st.forestHidden || st.millHidden || st.quayHidden || !ready)actors.remove(npc)
     else if(actors.place(npc,n,npc.h<.46?bodyRadius.child:bodyRadius.villager,
-        p=>!insideBlocker(p,{list:nearB,skip:L.skip,who:'villager'}) &&
-          !(KF && npc.n && nearKeeper(p) && KF.keeperBlocked(npc.n,p,KF.keeperLift(npc.n))))){
+        validStep)){
       if(!trip && L.cur && (w.mode==='anchor'||L.brk||L.fol))L.cur.copy(n)
       if(npc.n && npc.n.distanceToSquared(n)<1e-12)mv=0
     }
@@ -1518,6 +1539,7 @@ function stepPlayer(dt) {
   if (!OLD_WORLD && (crossesHut(_prevN,P.n,PLAYER_RADIUS) || crossesMarketFence(_prevN,P.n))) { P.n.copy(_prevN); P.target=null }
   if (resolveFence(_prevN, P.n, HOME.gatePassable, PLAYER_RADIUS) && P.target) P.target = null
   if(!OLD_WORLD && COLLIDERS.some(o=>(o.kind==="coast" || o.kind==="lookout") && o.hw!==undefined && blockerDepth(o,P.n,.03)>0)) P.n.copy(_prevN)
+  guideBridge(P.n)
   if (!NOWATER && entersWater(_prevN,P.n)) { P.n.copy(_prevN); P.target=null; P.move=0; P.gs=0 }
   if (!KF && !OLD_WORLD && KEEPER_SUMMIT.dot(P.n) > .6) loadKeeperFloor() // fetch and bake on the way up, before it is needed
   if (nearKeeper(P.n)) { // the peak's rock faces: slide along them; only the carved steps climb to the shrine
@@ -1531,7 +1553,7 @@ function stepPlayer(dt) {
     !(KF&&nearKeeper(p)&&KF.keeperBlocked(_prevN,p,P.h)),!!P.target)
   P.moveTrolley?.(P,_prevN)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()
-  if(!OLD_WORLD && (deckLevel(_prevN)!==null||deckLevel(P.n)!==null||pierLevel(_prevN)!==null||pierLevel(P.n)!==null)) P.h+=height(_prevN)-height(P.n)
+  if(!OLD_WORLD && (onBridgeDeck(_prevN)||onBridgeDeck(P.n)||deckLevel(_prevN)!==null||deckLevel(P.n)!==null||pierLevel(_prevN)!==null||pierLevel(P.n)!==null)) P.h+=height(_prevN)-height(P.n)
   settleHeight(P, floorLift(P.n), dt)
   // step cycle from her real ground speed after collisions (gait.js): pushing into a wall or fence, she stops stepping;
   // a slow push gives shorter, fewer steps. On the bicycle the pedals keep following distance, as before.

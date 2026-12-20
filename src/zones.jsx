@@ -77,7 +77,7 @@ export function zoneColour(n, col, groundHeight) {
   // look A: grass runs right up to the carved banks, so the sandy ring round the lake and bay is legacy-only
   for (const k of ['lake', 'harbour']) {
     // The angular water cap extends past the carved edge. Do not tint dry grass.
-    if (!OLD_WORLD && k === 'harbour' && groundHeight >= HARB_W) continue
+    if (!OLD_WORLD && groundHeight >= (k === 'harbour' ? HARB_W : LAKE_W)) continue
     a = angTo(n, k); const r = ZONES[k].r; if (a < r * 1.3) { if (a < r * 1.02) col.lerp(cBed, 0.8); else if (OLD_WORLD) col.lerp(cSand, Math.min(1, (r * 1.3 - a) / (r * 0.2)) * 0.85) } }
   a = angTo(n, 'terraces'); if (OLD_WORLD && a < ZONES.terraces.r) { const f = (1.05 * Math.max(0, 1 - a / ZONES.terraces.r)) / 0.15; col.copy((f - Math.floor(f)) > 0.8 ? cRiser : cPaddy).lerp(CC('#c8e8a0'), 0.25 * Math.sin(n.x * 90) ** 2) }
   a = angTo(n, 'ruins'); if (a < ZONES.ruins.r) col.lerp(cRuin, 0.4)

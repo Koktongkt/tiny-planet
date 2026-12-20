@@ -380,6 +380,16 @@ export function landingHeight(b, end, step) {
   const ground = (R + height(n)) * n.dot(b.c) - (R + height(b.c))
   return THREE.MathUtils.lerp(ground + .014, deckHeight(b, b.L / 2) + .01, (2 - step) / 3)
 }
+// Limit sideways drift at the rails without cancelling movement along the span.
+export function guideBridge(n){
+  for(const b of BRIDGES){
+    if(b.halfWidth<=.13 || n.dot(b.c)<.99)continue
+    const z=Math.abs(n.dot(b.tan))*R, x=n.dot(b.side)*R
+    if(z>b.L/2+LANDING_TREAD || Math.abs(x)>b.halfWidth+.06)continue
+    const limit=b.halfWidth-.072+.12*Math.max(0,z-b.L/2)/LANDING_TREAD
+    if(Math.abs(x)>limit)n.addScaledVector(b.side,(Math.sign(x)*limit-x)/R).normalize()
+  }
+}
 export function bridgeLift(n) {
   for (const b of BRIDGES) {
     const along = (n.dot(b.tan) - b.c.dot(b.tan)) * R, across = n.dot(b.side) * R, half = (b.L || BL) / 2

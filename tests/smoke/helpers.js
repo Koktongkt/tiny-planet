@@ -111,3 +111,13 @@ export async function facingStats(page, skip = 20) {
   const a = tail.filter(s => s.vl > vm * 0.4).map(s => s.ang).sort((x, y) => x - y)
   return { n: a.length, med: a.length ? a[a.length >> 1] : null, p90: a.length ? a[Math.floor(a.length * 0.9)] : null }
 }
+
+// Follow-camera bubbles move with the camera. Tap their visible centre
+// without waiting for two identical frames on a software renderer.
+export async function tapWorldBubble(page,name){
+  const button=page.getByRole('button',{name,exact:true})
+  await expect(button).toBeVisible()
+  const box=await button.boundingBox()
+  expect(box).toBeTruthy()
+  await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)
+}

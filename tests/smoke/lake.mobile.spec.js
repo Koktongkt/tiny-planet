@@ -1,7 +1,7 @@
 // Keep the lake's oar targets and the cottage's furniture poses independent.
 import { test, expect } from '@playwright/test'
-import { boot, watchErrors, playerN } from './helpers.js'
-import { landing, forward } from '../../src/world/lakeRide.js'
+import { boot, watchErrors, playerN, tapWorldBubble } from './helpers.js'
+import { landing, launch, forward } from '../../src/world/lakeRide.js'
 
 test('touch: launch from the pier, use both oars and return to the same bank', async ({ page }) => {
   test.setTimeout(420_000)
@@ -15,10 +15,10 @@ test('touch: launch from the pier, use both oars and return to the same bank', a
     p.target = null
     window.__camBehind()
   }, [landing.toArray(), forward.toArray()])
-  const board = page.getByRole('button', { name: 'Row boat', exact: true })
+  const board = page.getByRole('button', { name: 'Board the rowboat', exact: true })
   await expect(board).toBeVisible()
   const bank = await playerN(page)
-  await board.tap()
+  await tapWorldBubble(page,'Board the rowboat')
   await page.waitForFunction(() => window.__player.rowing?.castOff === 1, null, { timeout: 120_000 })
   const start = await playerN(page)
   await page.keyboard.down('w')
@@ -32,7 +32,8 @@ test('touch: launch from the pier, use both oars and return to the same bank', a
   } finally {
     await page.keyboard.up('w')
   }
-  await page.getByRole('button', { name: 'Return to dock', exact: true }).tap()
+  await page.evaluate(n=>{const p=window.__player;p.n.fromArray(n);p.rowing.speed=0;p.target=null},launch.toArray())
+  await tapWorldBubble(page,'Alight at the pier')
   await expect(board).toBeVisible()
   expect(await page.evaluate(() => !!window.__player.rowing)).toBe(false)
   const end = await playerN(page)
