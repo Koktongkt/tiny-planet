@@ -44,17 +44,26 @@ test('stage B on touch: settings panel, garden prompt, no overlaps', async ({ pa
 })
 
 
-// Normal Start (not a debug outdoor view): no scheduled dog/villager/system
-// mount after reveal, and the first joystick gesture is immediately accepted.
+// Normal mobile Start keeps its room and gameplay gates. Character meshes
+// are queued after reveal and the first joystick gesture still works.
 test('first indoor movement after Start', { tag: '@quick' }, async ({ page, context }) => {
   const errors = watchErrors(page)
   await page.goto('?nosave&t=day')
   await page.waitForSelector('#go.on', { timeout: 200_000 })
   const marks = await page.evaluate(() => window.__loadMarks)
-  for (const name of ['dog', 'villagers', 'veg', 'systems', 'panelsB', 'panelsC', 'worldB', 'season', 'train']) {
+  for (const name of ['dog', 'roomCommitted', 'roomTagged', 'roomFrame', 'criticalIdle', 'ground', 'shore', 'edgeveg', 'veg', 'systems', 'panelsB', 'panelsC', 'worldB', 'season', 'train']) {
     expect(marks[name], name).toBeDefined()
     expect(marks[name]).toBeLessThanOrEqual(marks.ready)
   }
+  expect(Object.keys(marks).filter(k => k.startsWith('villager-'))).toEqual([])
+  expect(marks.villagers).toBeUndefined()
+  expect(await page.evaluate(() => {
+    let playerMeshes = 0
+    window.__home.playerObj.traverseVisible(o => {
+      if (o.isMesh && o.layers.test(window.__cam3.layers)) playerMeshes++
+    })
+    return playerMeshes
+  })).toBeGreaterThan(0)
   await expect(page.locator('#ld.live')).toBeVisible()
   await expect(page.locator('#go')).toHaveAccessibleName('Start the game')
   await expect(page.locator('#wait')).toBeHidden()

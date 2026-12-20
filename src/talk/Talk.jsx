@@ -73,7 +73,7 @@ export function Talk({ P }) {
     if (HOME.inside !== TALK.lastInside) { if (TALK.lastInside && !HOME.inside) noteActivity('indoors'); TALK.lastInside = HOME.inside }
     if (n.current++ % 3) return place()
     let best = null, bd = NEAR
-    if (VIEW.mode === 'follow' && !HOME.inside && !HOME.alt && !modal()) for (const c of NPCS) { if (!c.obj || !c.obj.visible || !c.ready) continue; c.obj.getWorldPosition(_w); const d = _w.distanceTo(P.wPos); if (d < bd) { bd = d; best = c } }
+    if (VIEW.mode === 'follow' && !HOME.inside && !HOME.alt && !modal()) for (const c of NPCS) { if (!c.obj || !c.obj.visible || !c.ready || c.pendingModel) continue; c.obj.getWorldPosition(_w); const d = _w.distanceTo(P.wPos); if (d < bd) { bd = d; best = c } }
     if (TALK.open && (HOME.inside || HOME.alt || VIEW.mode !== 'follow')) close()
     TALK.nearD = bd; if (best !== TALK.near) { TALK.near = best; bump() }
     place()

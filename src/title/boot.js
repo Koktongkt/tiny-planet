@@ -227,24 +227,62 @@ function stage(k, value) {
 function pauseCoveredGame() {
   dispatchEvent(new Event('tp:title-live'));
 }
+function releaseGarden() {
+  if (!frame.isConnected) return
+  const garden = scene
+  scene = null
+  try {
+    garden?.dispose()
+  } catch { /* A lost context must never block entry. */ }
+  frame.remove()
+  // The local renderer uses this parent canvas, which outlives the iframe.
+  host.fx.width = host.fx.height = 0
+  if (garden) performance.mark('tp:garden-released')
+}
 function enter() {
   if (!done || leaving) return;
   leaving = true;
   const quick = frozen || auto || !scene;
   if (!quick) scene.enter();
-  // Resume behind the opaque transition, before the room becomes visible.
-  const resume = () => dispatchEvent(new Event('tp:title-exit'));
-  if (quick) resume();
-  else setTimeout(resume, 2300);
+  const touch = q.get('touch') === '1' || (q.get('touch') !== '0' &&
+    (matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches)))
+  const releaseFirst = touch && !!scene
+  let resumed = false
+  function resume() {
+    if (resumed) return
+    resumed = true
+    ld.removeEventListener('transitionstart', covered)
+    ld.removeEventListener('animationend', covered)
+    if (releaseFirst) releaseGarden()
+    dispatchEvent(new Event('tp:title-exit'))
+  }
+  // At the start of the fade the homeLight iris normally covers all four
+  // corners. A centred CSS circle reaches the corners at 100/sqrt(2)%.
+  // Trust actual CSS progress, not a timer that can outrun a delayed paint.
+  function covered(e) {
+    if (e.target !== ld) return
+    if (e.type === 'animationend' && e.animationName === 'homeLight') return resume()
+    if (e.propertyName !== 'opacity' || e.pseudoElement) return
+    const circle = getComputedStyle(ld, '::after').clipPath.match(/^circle\(([\d.]+)%/)
+    if (circle && Number(circle[1]) >= 100 * Math.SQRT1_2) resume()
+  }
+  if (releaseFirst) {
+    // Reduced motion crossfades the actual garden. Keep it until teardown.
+    if (!quick) {
+      ld.addEventListener('transitionstart', covered)
+      ld.addEventListener('animationend', covered)
+    }
+  } else if (quick) resume()
+  else setTimeout(resume, 2300)
   button.disabled = true;
   ld.classList.toggle('quick', quick);
   ld.classList.add('out');
   setTimeout(() => {
     removeEventListener('keydown', key, true);
     if (resizeRain) removeEventListener('resize', resizeRain);
-    try {
-      scene?.dispose();
-    } catch {/* A lost context must never block entry. */}
+    // Also covers missing/cancelled transition events and reduced motion.
+    releaseGarden()
+    resume()
     ld.remove();
     document.getElementById('root').inert = false;
     window.__loader = null;
@@ -277,7 +315,10 @@ const host = window.__loader = {
   get interactive() { return !!scene; },
   float(active) { ld.classList.toggle('garden-float', active); },
   connect(api) {
-    if (leaving) return;
+    if (leaving) {
+      try { api.dispose() } catch { /* Late local fallback during entry. */ }
+      return
+    }
     scene = api;
     scene.start();
     // Let the transparent garden composite over the sky behind the black cover.

@@ -1,6 +1,8 @@
 // Boot sequencing + progress reporting to the inline loader in index.html (window.__loader).
 // Stages: js -> fonts -> world -> bake -> shaders -> frame -> ready. Each is reported when it really completes.
 import { useEffect, useState } from 'react'
+import { memory } from './memory/index.js'
+import { takeJob } from './memory/scheduler.js'
 export const BOOT = { done: {}, bakePlayer: false, marks: {} }
 const subs = {}
 const t0 = performance.timeOrigin ? 0 : performance.now()
@@ -8,6 +10,7 @@ export function bootStage(name, p = 1) {
   window.__loader && window.__loader.stage(name, p)
   if (p >= 1 && !BOOT.done[name]) {
     BOOT.done[name] = true; BOOT.marks[name] = Math.round(performance.now() - t0); window.__loadMarks = BOOT.marks
+    memory.stage(name, BOOT.marks[name])
     if (name === 'bakePlayer') BOOT.bakePlayer = true
     ;(subs[name] || []).splice(0).forEach(f => f())
   }
@@ -32,8 +35,8 @@ export function fastBootOn(search = '') {
   const v = q.get('fastboot')
   return v !== '0' && v !== 'false' && v !== 'off'
 }
-// Indoor title gate. The default list is the one the loader has waited on since the villager bakes moved
-// behind it: every name, including 'villagers'. ?fastboot drops only that name.
+// Both mobile indoor startup and explicit fastboot wait for every critical
+// stage. Only the model mounts move to the other side of the reveal.
 export function indoorReadyStages({ fastboot = false, oldWorld = false, vegOld = false, gameOn = true } = {}) {
   const stages = ['criticalIdle', 'edgeveg', 'dog', 'villagers', ...(!oldWorld ? ['ground', 'shore'] : []), ...(!vegOld ? ['veg'] : []), ...(gameOn ? ['game', 'talk', 'systems', 'panelsB', 'panelsC', 'worldB', 'season', 'train'] : [])]
   return fastboot ? stages.filter(n => n !== 'villagers') : stages
@@ -51,6 +54,16 @@ export function withFastBoot(qs) {
   if (!indoor || q.has('fastboot')) return prefixed
   return (prefixed.length > 1 ? prefixed + '&' : '?') + 'fastboot'
 }
+// The renderer supplies a live distance function only for staged phone starts.
+let distance, exiting, urgent = false
+export function prepareNearbyFirst(rank, isExiting) {
+  distance = rank
+  exiting = isExiting
+}
+export function prioritizeExit() {
+  urgent = !!distance && !BOOT.done.villagers
+  return urgent
+}
 // Villagers bake one at a time in idle slots after the first frame (lowest prio first).
 const Q = []; let running = false
 const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 250 }) : setTimeout(f, 16))
@@ -60,21 +73,23 @@ function pump() {
     if (!Q.length || Q[0].prio >= 0) bootStage('criticalIdle', 1)
     if (!Q.length) {
       running = false
+      urgent = false
       bootStage('villagers', 1)
       return
     }
     const search = typeof location !== 'undefined' ? location.search : ''
     const loaderUp = typeof document !== 'undefined' && !!document.getElementById('ld')
-    if (deferVillagerBakes({ fastboot: fastBootOn(search), loaderUp, nextPrio: Q[0].prio })) {
+    if (deferVillagerBakes({ fastboot: !!distance || fastBootOn(search), loaderUp, nextPrio: Q[0].prio })) {
       running = false
       afterReveal(() => pump())
       return
     }
-    const job = Q.shift(); job.go()
+    const job = takeJob(Q, distance)
+    job.go()
     // During a covered startup the committed subtree is our readiness
     // signal. Yield to input without waiting for a hidden paint and idle slot.
     const next = () => {
-      if (job.mark && window.__loader?.loading && window.__loader.interactive) setTimeout(step, 0)
+      if ((urgent && exiting()) || (job.mark && window.__loader?.loading && window.__loader.interactive)) setTimeout(step, 0)
       else requestAnimationFrame(() => idle(step))
     }
     if (job.mark) onBoot(job.mark, next); else next()

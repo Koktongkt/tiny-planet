@@ -27,7 +27,9 @@ import { SproutPin, PIN_ROOM } from './pin.jsx'
 import { moveIntent, screenYaw, turnStep, walkFactor, clampInYaw, ZMIN, zoomRef, cameraEase, zoomActive } from '../camInput.js'
 import { G, emit, toast } from '../game/store.js'
 import { CAT } from '../pets/catState.js'
-import { BootMark } from '../boot.js'
+import { BOOT, BootMark, bootStage, prioritizeExit } from '../boot.js'
+import { NPCS } from '../talk/state.js'
+import { visibleWalkersReady } from './exitFrame.js'
 const Cat = React.lazy(() => import('../pets/Cat.jsx').then(m => ({ default: m.Cat })))
 // round7: home activities (sleep, cook, bath, tea, read, water plants, feed the pets) + the refined interior clutter: own chunk
 const Activities = React.lazy(() => import('./Activities.jsx'))
@@ -66,11 +68,16 @@ HOME.enter = async () => {
   await irisOpen()
 }
 HOME.exit = async () => {
-  if (HOME.busy || !HOME.inside || fading()) return; if (HOME.cancelIdle) HOME.cancelIdle(); HOME.busy = true; startAct('door'); await new Promise(r => setTimeout(r, 300)); HOME.doorOpen = 1
+  if (HOME.busy || !HOME.inside || fading()) return
+  if (HOME.cancelIdle) HOME.cancelIdle()
+  HOME.busy = true
+  // Use the door gesture and closing iris to finish nearby models first.
+  const walkersReady = prioritizeExit() ? () => visibleWalkersReady(HOME.cam, NPCS, BOOT.done) : null
+  startAct('door'); await new Promise(r => setTimeout(r, 300)); HOME.doorOpen = 1
   await irisClose(); clearWalk()
   const P = HOME.P; HOME.inside = false; roomActors.clear()
   if (P && HOME.outN) { P.n.copy(HOME.outN); const f = HOME.outN.clone().sub(HOME.homeN); P.fwd.copy(f.addScaledVector(P.n, -f.dot(P.n)).normalize()); /* she faces straight out from the door; camFront puts the camera in front of her looking back at the house: a front view of her and her cottage */ P.target = null; P.h = 0; P.vy = 0; if (HOME.camFront) HOME.camFront() /* the camera lands in front of her, looking at her */ }
-  const outside = new Promise(resolve => { HOME.exitFrame = { resolve, culled: false } })
+  const outside = new Promise(resolve => { HOME.exitFrame = { resolve, culled: false, walkersReady } })
   HOME.onExit && HOME.onExit()
   setTimeout(() => { HOME.doorOpen = 0 }, 300)
   await outside
@@ -266,9 +273,13 @@ export function Room() {
   useFrame(() => {
     const g = ref.current; g.visible = HOME.inside
     if (!HOME.inside) { n.current = 0; return } // outdoors: nothing to tag (this used to walk the whole scene graph every second)
-    if (n.current++ % 90 === 0) { // layer 5 = what the interior camera renders: the room, her, and the lights
+    // The very first tick can precede player, cat and prop mounts. The
+    // title must not reveal a partial room for the next 90 frames.
+    const committed = BOOT.done.roomCommitted && !BOOT.done.roomTagged && HOME.playerObj
+    if (n.current++ % 90 === 0 || committed) { // layer 5 = what the interior camera renders: the room, her, and the lights
       g.traverse(o => o.layers.enable(LAYER)); scene.traverse(o => { if (o.isLight) o.layers.enable(LAYER) })
       if (HOME.playerObj) HOME.playerObj.traverse(o => o.layers.enable(LAYER))
+      if (committed) bootStage('roomTagged')
     }
   })
   const onDown = (e) => { if (!HOME.inside) return; e.stopPropagation(); const l = ref.current.worldToLocal(e.point.clone()); onTap(e.nativeEvent || e, () => { if (HOME.busy || actLocked()) return; if (HOME.cancelIdle) HOME.cancelIdle(); WK.replans = 0; walkTo(l.x, l.z) }) } // a clean click / tap walks (round the furniture); a drag orbits

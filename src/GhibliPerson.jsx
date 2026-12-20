@@ -6,8 +6,9 @@ import {holdCartGrips} from './art/chibi/cartGrip.js'
 // rest-pose position + smooth region weights (crisp fwidth-AA edges). Rigid hair/hats/clothes/props ride on bones.
 import * as THREE from 'three'
 import React, { useMemo, useRef, useLayoutEffect } from 'react'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { useFrame, createPortal } from '@react-three/fiber'
+import { memory } from './memory/index.js'
+import { staticPart, mergeStaticParts } from './memory/staticBatch.js'
 import { MarchingCubes } from 'three/examples/jsm/objects/MarchingCubes.js'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { T, C, CC } from './common.jsx'
@@ -550,7 +551,14 @@ function bake(S, RES = 72) {
   const key = S.key + RES; if (geoCache.has(key)) return geoCache.get(key)
   const t0 = performance.now()
   const half = Math.max(S.top + 0.02, 0.2) / 2 + 0.012, CY = half - 0.01, size = half
-  const mc = new MarchingCubes(RES, new THREE.MeshBasicMaterial(), false, false, 90000); mc.isolation = 0
+  // A bake is synchronous and copies its vertices out below. Reuse only
+  // the common mobile workspaces, never the resulting skinned meshes.
+  const create = () => new MarchingCubes(RES, new THREE.MeshBasicMaterial(), false, false, 90000)
+  const dispose = m => { m.geometry.dispose(); m.material.dispose() }
+  const shared = (RES === 36 || RES === 40) && memory.scratch('marching-' + RES, create, dispose)
+  const mc = shared || create()
+  if (shared) mc.reset()
+  mc.isolation = 0
   const p = new THREE.Vector3(), st = 4, cell = 2 * size / RES, band = st * cell * 1.9
   const toW = (i) => (i - RES / 2) / (RES / 2) * size
   // narrow band: coarse samples every 4 cells, exact SDF only near the surface
@@ -609,7 +617,7 @@ function bake(S, RES = 72) {
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aAO', new THREE.BufferAttribute(ao, 1)); g.setAttribute('aReg', new THREE.BufferAttribute(reg, 4))
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4))
   g.boundingSphere = new THREE.Sphere(V3(0, CY, 0), size * 1.8)
-  mc.geometry.dispose()
+  if (!shared) dispose(mc)
   BAKE.ms += performance.now() - t0; BAKE.count++; if (typeof window !== 'undefined') window.__bake = BAKE
   const out = { geo: g, BONES }; geoCache.set(key, out); return out
 }
@@ -688,14 +696,15 @@ export function Merge({ children }) {
     const rel = (o) => { _m4.identity(); const m = new THREE.Matrix4(); for (let x = o; x && x !== g; x = x.parent) { x.updateMatrix(); m.premultiply(x.matrix) } return m }
     const walk = (o, hk = 0) => { if (o !== g && o.userData.live) return; if (o.userData.hair) hk = 1
       if (o.isMesh && o.visible) { const mat = o.material; let kind = mat === outlineMat ? 'line' : mat.isMeshBasicMaterial ? 'basic' : mat.uniforms?.uColor && !mat.defines?.BODY ? 'cel' : null
-        if (kind) { let geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); const keep = new THREE.BufferGeometry(); keep.setAttribute('position', geo.attributes.position); keep.setAttribute('normal', geo.attributes.normal)
+        if (kind) {
+          const keep = staticPart(o.geometry, memory.preparingCast)
           if (kind !== 'line') { const c = kind === 'cel' ? mat.uniforms.uColor.value : mat.color, n = keep.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); keep.setAttribute('color', new THREE.BufferAttribute(a, 3)) }
           if (kind === 'cel') keep.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(keep.attributes.position.count).fill(hk), 1)) // 1 = hair (strands + sheen)
           keep.applyMatrix4(rel(o)); buckets[kind].push(keep); hidden.push(o); o.visible = false } }
       o.children.forEach(c => walk(c, hk)) }
     walk(g)
     const made = []
-    for (const [k, mat] of [['cel', celVC], ['basic', basicVC], ['line', outlineMat]]) if (buckets[k].length) { const mm = new THREE.Mesh(mergeGeometries(buckets[k]), mat); g.add(mm); made.push(mm) }
+    for (const [k, mat] of [['cel', celVC], ['basic', basicVC], ['line', outlineMat]]) if (buckets[k].length) { const mm = new THREE.Mesh(mergeStaticParts(buckets[k]), mat); g.add(mm); made.push(mm) }
     return () => { made.forEach(m => { g.remove(m); m.geometry.dispose() }); hidden.forEach(o => { o.visible = true }) }
   }, [])
   return <group ref={root}>{children}</group>

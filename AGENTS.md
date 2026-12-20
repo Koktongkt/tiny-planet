@@ -65,6 +65,8 @@ Use the `chibi-character` skill (`.claude/skills/chibi-character/SKILL.md`): her
 
 ## Performance
 
+For ownership, cleanup, startup scheduling and mobile measurements, see [the memory framework](docs/memory-framework.md).
+
 - The startup chunk stays at or under 180 KB gz (CI fails over 200). New systems load lazily (`React.lazy`,
   `import()`, idle slots in `src/boot.js`).
 - Draw-call and triangle caps per view are in `tests/perf/budget.json`. Don't grow the `overrides`; raising a cap
