@@ -1,9 +1,9 @@
 // Foot wear is baked into the existing ground colours. Leave the deck and
 // navigation mesh alone, and use the same curves as the route checks.
 import {CatmullRomCurve3,Vector3} from 'three'
-import {R,dir} from '../world.js'
+import {R,dir,around,distToCurve,pathDir,streamNear,waterAt} from '../world.js'
 import {west,east,keeperPath} from './harbourPlan.js'
-import {railPoint} from './railway.js'
+import {railPoint,railOff} from './railway.js'
 
 const curve=points=>new CatmullRomCurve3(points).getSpacedPoints(14).map(p=>p.normalize())
 export const walks=[
@@ -40,3 +40,32 @@ export const verge=[
  const fwd=dir(-.8,lon).projectOnPlane(n).normalize().applyAxisAngle(n,i*1.79+j)
  return {n,fwd,id:j?'sprout':'flowerBush',s:j?1.12+.24*s:s,flowers:i%3===1?3:0}
 }))
+
+// Small crescent-shaped drifts in the grass inside the market bend.
+// Fixed offsets keep the rest of the world's planting sequence unchanged.
+export const marketBank=[]
+for(const [i,[lat,lon,size]] of [
+ [-.313,1.332,1.23],[-.278,1.425,.88],[-.356,1.451,1.18],
+ [-.39,1.535,.85],[-.434,1.607,1.09],[-.331,1.52,0],[-.249,1.35,0],
+ [-.308,1.386,0],[-.456,1.666,0],[-.285,1.49,0]
+].entries()){
+ const centre=dir(lat,lon)
+ const plant=(x,z,s,id,petal)=>{
+   const n=around(centre,Math.hypot(x,z)/R,Math.atan2(z,x)+i*2.37)
+   const r=(id==='vegBush'?.17:.037)*s
+   const near=streamNear(n)
+   if(near.d<near.half+r+.14 || railOff(n)*R<r+.34 || distToCurve(n,pathDir,1800)*R<.32+r || waterAt(n))return
+   const fwd=dir(-.8,lon).projectOnPlane(n).normalize().applyAxisAngle(n,i+z*12)
+   marketBank.push({n,fwd,s,id,petal})
+ }
+ if(size){
+   plant(0,0,size,'vegBush')
+   plant(.18,.05,size*.71,'vegBush')
+   if(i%2===0)plant(-.135,.094,size*.55,'vegBush')
+ }
+ for(let j=0;j<5+i%4;j++){
+   const a=j*2.4,r=(size?.19:.014)+.023*j
+   plant(r*Math.cos(a),r*Math.sin(a),.83+.4*Math.sin(j*23+i)**2,'vegFlower',
+     ['#fff8df','#ffe084','#fffaf0','#edb4c8','#e0c4f5'][(i+j)%5])
+ }
+}

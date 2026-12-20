@@ -1,6 +1,7 @@
 import {ownHarbourModels} from './harbourResources.js'
 import {harbourCloth} from './harbourCloth.js'
-import {verge} from './coastWalk.js'
+import '../art/vegetation/recipes.js'
+import {verge,marketBank} from './coastWalk.js'
 import React,{useRef,useMemo} from 'react'
 import * as THREE from 'three'
 import {useFrame} from '@react-three/fiber'
@@ -24,6 +25,9 @@ function grounds(){
   }
   for(const item of verge){
    put(item,height(item.n)-.009,{flowers:item.flowers,pal:{f1:'#e9d795',f2:'#fff4de',f3:'#d8d9ab'}})
+  }
+  for(const item of marketBank){
+   put(item,height(item.n)-.004,{tier:1,pal:item.petal?{petal:item.petal}:{a:'#84ae55',b:'#a1bf60',c:'#6f9e51'}})
   }
   for(const item of coastGarden){
    const pal=item.id==='flowerBush'?{f1:'#9ebcff',f2:'#ccaee1',f3:'#fff4de'}:{}

@@ -1,3 +1,4 @@
+import {west,east} from './world/harbourPlan.js'
 import {yardWear, pathGrass, inField} from './world/meadowLayout.js'
 import { woodland, turns, walks } from './world/forestLayout.js'
 import { KeeperCourt, KeeperWaterline } from './KeeperCourt.jsx'
@@ -102,6 +103,11 @@ function ribbon(f, width, lift, N = 500, skip, cross = [[-1], [1]], liftFn, colo
         ? 1-THREE.MathUtils.smoothstep(Math.min(Math.abs(t-turns[0]),Math.abs(t-turns[1])),.009,.017) : 0
       const surfaceU = u<0 ? u*(1-farmMouth) : u*(1-opening)
       pos.push(...d.multiplyScalar(R + height(d) + (skip && skip(d) ? coveredTrailLift(d, u, t, n) : liftFn ? liftFn(u, t, n) : lift)).toArray()); uv.push(surfaceU * 0.5 + 0.5, t * 20); if (hasC) { const c = colourFn ? colourFn(n, surfaceU, t, cc[j]) : cc[j]; col.push(c.r, c.g, c.b) } })
+    // Stop beneath each landing. The existing timber span carries the route across the bay.
+    if (!OLD_WORLD && f === pathDir && n.y < Math.sin(-.63)) {
+      const dock=n.z>0?west:east
+      if (n.dot(dock.fwd)*R > dock.start*n.dot(dock.n)) continue
+    }
     if (i < N) for (let j = 0; j < M - 1; j++) { const k = i * M + j; idx.push(k, k + 1, k + M, k + 1, k + M + 1, k + M) }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (hasC) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g
@@ -205,7 +211,7 @@ function ShapedStream() { const L = useLook(); return L ? <ShapedStreamL L={L} /
 function ShapedStreamL({ L: { bakeShore, shoreWater } }) {
   const g = useMemo(() => bakeShore(ribbon(streamDir, (t) => streamHalf(t), -0.012 - WATER_DROP, 1200, null, [[-1], [-0.6], [0], [0.6], [1]])), [])
   const m = useMemo(() => shoreWater({ flow: true }), [])
-  useFrame(() => { m.uniforms.uN.value = T.night; m.uniforms.uD.value = T.dusk })
+  useFrame(() => { m.uniforms.uN.value = T.night; m.uniforms.uD.value = T.dusk; m.uniforms.uRain.value = T.rain || 0 })
   return <><mesh geometry={g} material={m} /><KeeperWaterline water={g} /></>
 }
 

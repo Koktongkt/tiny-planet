@@ -1,7 +1,9 @@
+import {entersWater} from "../../src/world/playerWater.js"
 // node --test tests/unit — the reworked planet's sandy path: one closed loop linking the regions, bridged where it
 // crosses the open river
 import test from 'node:test'; import assert from 'node:assert/strict'
-import { dir, R, height, pathDir, BRIDGES, waterAt, SEA_LAT, SEA_W, DIG_SITE_POS } from '../../src/world.js'
+import {deckLevel,harbourLift,west,east} from "../../src/world/harbourPlan.js"
+import { JUMPS,pathRate,streamHalf,dir, R, height, pathDir, BRIDGES, waterAt, SEA_LAT, SEA_W, DIG_SITE_POS } from '../../src/world.js'
 import { region, HOME_DIR, OPEN_PLOTS } from '../../src/world/regions.js'
 import { riverNear, riverHalf } from '../../src/world/river.js'
 
@@ -13,8 +15,8 @@ const N = 1000, SAMPLES = Array.from({ length: N }, (_, i) => pathDir(i / N * TA
 const nearest = (z) => Math.min(...SAMPLES.map(p => angle(p, unit(z))))
 const onSomeBridge = (p) => BRIDGES.some(b => angle(p, b.c) * R < b.L)
 
-test('at least two bridges', () => {
-  assert.ok(BRIDGES.length >= 2, `${BRIDGES.length} bridges`)
+test('only the village and outlet need dedicated river bridges', () => {
+  assert.ok(BRIDGES.length === 2, `${BRIDGES.length} bridges`)
   for (const b of BRIDGES) {
     assert.ok(b.L >= 0.8 && b.L < 3, `span ${b.L}`)
     assert.ok(b.t >= 0 && b.t < TAU, 'path parameter')
@@ -24,25 +26,47 @@ test('at least two bridges', () => {
   }
 })
 
+test('outlet bridge spans a full channel and both pavements reach the boardwalk', () => {
+  const b=BRIDGES[1]
+  assert.ok(b.L>1.15 && streamHalf(b.st)>.43)
+  assert.ok(JUMPS.every(j=>j.t<b.st))
+  const coast=Array.from({length:1501},(_,i)=>pathDir(1.66+.54*i/1500))
+  for(const dock of [west,east])assert.ok(Math.min(...coast.map(n=>n.angleTo(dock.root)*R))<.28)
+  for(const n of coast)if(waterAt(n))assert.ok(deckLevel(n,.09)!==null)
+  for(let i=1500;i<2200;i++){
+    const a=pathDir(i*.001), b=pathDir((i+1)*.001)
+    assert.ok(!entersWater(a,b) && !entersWater(b,a), "walkable in both directions at "+i)
+  }
+})
+
 test('every bridge sits on the river', () => {
   for (const b of BRIDGES) { const q = riverNear(b.c); assert.ok(q.d < riverHalf(q.u), `bridge ${q.d.toFixed(2)} from the river centre`) }
 })
 
 test('path is dry except on bridges', () => {
-  for (const p of SAMPLES) if (!onSomeBridge(p)) assert.equal(waterAt(p), false, `wet path at lat ${latOf(p).toFixed(3)} lon ${Math.atan2(p.x, p.z).toFixed(3)}`)
+  for (const p of SAMPLES) if (!onSomeBridge(p) && deckLevel(p)===null) assert.equal(waterAt(p), false, `wet path at lat ${latOf(p).toFixed(3)} lon ${Math.atan2(p.x, p.z).toFixed(3)}`)
 })
 
 test('path never enters the sea', () => {
-  // (the outlet valley's floor near the lake-to-harbour bridges is at sea level, but it is the river's valley, not the sea)
-  for (const p of SAMPLES) { assert.ok(latOf(p) > SEA_LAT + 0.1, 'south of the shore'); if (latOf(p) < SEA_LAT + 0.3) assert.ok(height(p) > SEA_W - 0.05, 'below sea level by the coast') }
+  // The boardwalk crosses the bay above sea level.
+  for (const p of SAMPLES) { if(deckLevel(p)!==null){assert.ok(deckLevel(p)>SEA_W);continue} assert.ok(latOf(p) > SEA_LAT + 0.1, 'south of the shore'); if (latOf(p) < SEA_LAT + 0.3) assert.ok(height(p) > SEA_W - 0.05, 'below sea level by the coast') }
 })
 
 test('a smooth closed loop', () => {
   assert.ok(pathDir(0).distanceTo(pathDir(TAU)) < 1e-9 && pathDir(1).distanceTo(pathDir(1 + TAU)) < 1e-9 && pathDir(1).distanceTo(pathDir(1 - TAU)) < 1e-9, 'periodic')
-  const step = SAMPLES.map((p, i) => angle(p, SAMPLES[(i + 1) % N]) * R), mean = step.reduce((a, b) => a + b) / N
-  assert.ok(Math.max(...step) < mean * 1.15 && Math.min(...step) > mean * 0.85, 'even pace in t')
-  for (let i = 0; i < N; i++) { const a = SAMPLES[i], b = SAMPLES[(i + 1) % N], c = SAMPLES[(i + 2) % N]
-    assert.ok(b.clone().sub(a).normalize().angleTo(c.clone().sub(b).normalize()) < 0.12, `kink at ${i}`) }
+  // Sample at walking cadence, compensating for the longer harbour detour.
+  const dt=TAU/6000, pace=angle(pathDir(0),pathDir(dt))
+  let previous
+  for(let t=0;t<TAU;t+=dt){
+    const p=pathDir(t), q=pathDir(t+dt)
+    if(pathRate(t)===pathRate(t+dt)){
+      const stride=angle(p,q)*pathRate(t)/pace
+      assert.ok(stride<1.15 && stride>.85,'even walking pace')
+    }
+    const tangent=q.sub(p).normalize()
+    if(previous)assert.ok(previous.angleTo(tangent)<.12,'kink at '+t)
+    previous=tangent
+  }
 })
 
 test('path links the regions', () => {
@@ -62,9 +86,9 @@ test('path stays walkable and off the cliff and the open water', () => {
   const cliff = r => angle(r, unit(region('cliff')))
   for (let i = 0; i < N; i++) { const p = SAMPLES[i], q = SAMPLES[(i + 1) % N]
     assert.ok(cliff(p) > region('cliff').r + 0.05, 'off the cliff mesa and the waterfall')
-    for (const id of ['lake', 'harbour']) assert.ok(angle(p, unit(region(id))) > region(id).r, `out of the ${id}`)
+    for (const id of deckLevel(p)===null?['lake','harbour']:['lake']) assert.ok(angle(p, unit(region(id))) > region(id).r, `out of the ${id}`)
     if (onSomeBridge(p)) continue
-    const s = Math.abs(height(q) - height(p)) / (angle(p, q) * R); assert.ok(s < 1.1, `rise/run ${s.toFixed(2)} at ${i}`) }
+    const s = Math.abs(height(q)+harbourLift(q) - height(p)-harbourLift(p)) / (angle(p, q) * R); assert.ok(s < 1.1, `rise/run ${s.toFixed(2)} at ${i}`) }
 })
 
 test('BRIDGES[0] is the village crossing, and the bridge-footings dig site is beside it', () => {

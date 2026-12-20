@@ -1,3 +1,4 @@
+import {buildHarbourSpan} from './world/harbourSpan.js'
 import {meadowRelief} from './world/meadowRelief.js'
 import { forestRelief } from './world/forestGround.js'
 import {shapeHarbourTerrain} from './world/harbourTerrain.js'
@@ -15,6 +16,11 @@ export { SEA_LAT, SEA_W }
 // The layout (zones, terrain, curves) comes from one source. The reworked layout replaces NEW piece by piece in later
 // tasks (what it doesn't override is still today's), and ?world=old (dev only) keeps selecting the frozen legacy module.
 const ZN = Object.fromEntries(['lake', 'cliff', 'terraces', 'harbour', 'ruins', 'forest', 'giant', 'meadow', 'mills', 'peak', 'museum', 'village'].map(id => [id, region(id)]))
+
+// Reserve a dry apron for the museum even where the larger basin would cross it.
+const museumBank = ZN.museum
+const lakeSetback = ZN.lake.r + .056 - Math.acos(
+  ZN.lake.x* museumBank.x + ZN.lake.y* museumBank.y + ZN.lake.z* museumBank.z)
 
 // ---- the slope terrain: Keepers' Peak at the north pole, village and fields across the middle, sea at the south cap ----
 // A closed-form sum of cheap terms (height() runs for every terrain vertex, every placement and the player each frame).
@@ -177,10 +183,13 @@ function slopeHeight(n) {
   if (d > T.lake.c) {
     const distance = Math.acos(Math.min(1, d))
     // A raised apron keeps the downhill bank above the water until the outlet cuts through.
-    h = Math.max(h, LEGACY.LAKE_W + .075 - .36 * sst(.39, .53, distance))
-    if (distance < .36) {
+    h = Math.max(h, LEGACY.LAKE_W + .075 - .36 * sst(zl.r+.09, zl.r+.23, distance))
+    if (distance < zl.r+.06) {
       const b = Math.atan2(y - d * zl.y, x * zl.z - z * zl.x)
-      const edge = zl.r + .012 * Math.sin(4*b + .4) + .007 * Math.sin(7*b)
+      const bankDot = x*museumBank.x + y*museumBank.y + z*museumBank.z
+      const setback = bankDot > Math.cos(.17)
+        ? lakeSetback * sst(.17,.025,Math.acos(Math.min(1,bankDot))) : 0
+      const edge = zl.r - setback + .012 * Math.sin(4*b + .4) + .007 * Math.sin(7*b)
       const basin = LAKE_FLOOR + .46 * sst(edge - .055, edge + .016, distance)
       h += (basin - h) * sst(edge + .04, edge, distance)
     }
@@ -242,7 +251,32 @@ const loopPath = (() => {
     while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ARC[m] <= s) lo = m; else hi = m }
     return raw(((lo + (s - ARC[lo]) / Math.max(1e-12, ARC[hi] - ARC[lo])) / M) * N, new THREE.Vector3()) }
 })()
-const NEW = { ...LEGACY, ZONES: Object.fromEntries(Object.entries(ZN).filter(([id]) => id !== 'village')), TRAIN_LAT: COAST_TRAIN_LAT, height: slopeHeight, streamDir: (t) => RIVER.riverDir(t / TAU), pathDir: loopPath }
+export const dir = (lat, lon) => new THREE.Vector3(Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon))
+export const harbourSpan=buildHarbourSpan(R,dir)
+// Keep authored landmark parameters elsewhere on the island. Replace only the
+// outlet bend, following the same planks used by the harbour collision surface.
+const coastStart=1.66, coastEnd=2.20
+const coastalPath=(()=>{
+  const {west,east,crossing}=harbourSpan
+  const curve=new THREE.CatmullRomCurve3([
+    loopPath(coastStart),loopPath(1.666),loopPath(1.69),dir(-.534,1.299),dir(-.578,1.35),
+    west.at(-.96),west.at(-.72,.085),crossing[3].n,
+    ...crossing.filter((_,i)=>i%5===0 && i>=5).map(b=>b.n),
+    east.at(-1.13,.09),east.at(-1.32,.29),east.at(-1.57,.34),
+    dir(-.552,1.884),dir(-.448,1.751),dir(-.36,1.614),dir(-.287,1.586),
+    loopPath(2.12),loopPath(2.17),loopPath(coastEnd)
+  ])
+  curve.arcLengthDivisions=1200
+  const speed=curve.getLength()/(coastEnd-coastStart)
+  const rate=loopPath(0).angleTo(loopPath(.001))*1000/speed
+  const local=t=>(((t%TAU)+TAU)%TAU-coastStart)/(coastEnd-coastStart)
+  return {
+    at(t){const u=local(t);return u>=0 && u<=1 ? curve.getPointAt(u).normalize():loopPath(t)},
+    rate(t){const u=local(t);return u>=0 && u<=1 ? rate:1}
+  }
+})()
+export const pathRate=t=>OLD_WORLD?1:coastalPath.rate(t)
+const NEW = { ...LEGACY, ZONES: Object.fromEntries(Object.entries(ZN).filter(([id]) => id !== 'village')), TRAIN_LAT: COAST_TRAIN_LAT, height: slopeHeight, streamDir: (t) => RIVER.riverDir(t / TAU), pathDir: coastalPath.at }
 const W = OLD_WORLD ? LEGACY : NEW
 // biome / zone centres (lat, lon, angular radius)
 export const ZONES = W.ZONES
@@ -259,7 +293,6 @@ export function around(c, d, b) { c = c.clone().normalize(); const e1 = new THRE
 export const zv = (z) => new THREE.Vector3(z.x, z.y, z.z)
 let s = 7
 export const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647
-export const dir = (lat, lon) => new THREE.Vector3(Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon))
 const UP = new THREE.Vector3(0, 1, 0)
 export function place(n, lift = 0, spin = 0) {
   n = n.clone().normalize()
@@ -306,7 +339,7 @@ export function windify(mat, amp = 0.15, base = 0) {
 // Legacy (?world=old): the stream is a closed loop given as latitude = f(longitude): streamDir(t) = dir(lat(t), t), so
 // "which side" and "how far" are cheap. The reworked planet's river is an open curve (world/river.js) from the Peak spring
 // to the sea; the stream* functions below keep their signatures over it, with t = u * 2pi along the river.
-// Width varies: ~0.92 wide in general (too far to jump), pinched at the bridges and at a few narrow, marked jump spots
+// Width varies: ~0.92 wide in general (too far to jump), pinched at a few narrow, marked jump spots
 // (~0.3 wide).
 const latOfN = (n) => Math.asin(Math.max(-1, Math.min(1, n.y)))
 export const streamLat = (t) => latOfN(streamDir(t))
@@ -325,6 +358,7 @@ else { const PN = 1500, RN = 900, P = [], Q = [], _q = { d: 9, u: 0, half: 0, si
     n1.crossVectors(a, b)
     for (let j = 0; j < RN; j++) { const c = Q[j], d = Q[j + 1]; if (c.dot(a) < Math.cos(0.05)) continue
       n2.crossVectors(c, d); x.crossVectors(n1, n2); if (x.lengthSq() < 1e-20) continue; x.normalize(); if (x.dot(a) < 0) x.negate()
+      if (x.y < Math.sin(-.60)) continue // the harbour has its own boardwalk
       if (!within(x, a, b, n1) || !within(x, c, d, n2) || BRIDGES.some(o => o.c.angleTo(x) * R < 0.5)) continue // (a crossing at a shared vertex counts once)
       const t = (i + a.angleTo(x) / a.angleTo(b)) / PN * TAU % TAU, cc = x.clone(), tan = pathDir(t + 0.001).sub(pathDir(t - 0.001)).projectOnPlane(cc).normalize()
       BRIDGES.push({ c: cc, tan, side: new THREE.Vector3().crossVectors(cc, tan).normalize(), t, st: (j + c.angleTo(x) / c.angleTo(d)) / RN * TAU }) } } }
@@ -382,6 +416,7 @@ if (OLD_WORLD) { for (let k = 0; k < 14 && JUMPS.length < 4; k++) { const t = ((
     if (ang(n, ZONES.harbour) < ZONES.harbour.r * 1.6 || ang(n, ZONES.lake) < ZONES.lake.r * 1.6 || ang(n, ZONES.forest) < ZONES.forest.r * 0.8) continue
     const tan = streamDir(t + 0.004).normalize().sub(n).normalize(); JUMPS.push({ t, c: n, tan, side: new THREE.Vector3().crossVectors(tan, n).normalize() }) } }
 else { for (let k = 0; k < 60 && JUMPS.length < 4; k++) { const t = ((k * 0.618034) % 1) * TAU; const n = streamDir(t).normalize()
+    if (t >= BRIDGES[1].st) continue // keep the entire outlet open down to the bay
     if (t / TAU >= .12 && t / TAU <= .35) continue // the open mill reach between the falls and village bridge
     if (BRIDGES.some(b => alongW(b.st, t) < 2.0) || JUMPS.some(j => alongW(j.t, t) < 2.5)) continue
     if (ang(n, ZONES.harbour) < ZONES.harbour.r * 1.6 || ang(n, ZONES.lake) < ZONES.lake.r * 1.6 || ang(n, ZONES.forest) < ZONES.forest.r * 0.8) continue
@@ -394,13 +429,12 @@ function loopHalf(t) { let h = RIVER_HALF
   for (const b of BRIDGES) h -= (RIVER_HALF - BRIDGE_HALF) * gauss(_wrap(t - b.t), 0.07)
   for (const j of JUMPS) h = Math.min(h, RIVER_HALF - (RIVER_HALF - JUMP_HALF) * gauss(_wrap(t - j.t), 0.03))
   return h * (1 + 0.06 * Math.sin(t * 13)) }
-// the open river: riverHalf(u) pinched at the bridges and jumps over the same world-unit widths as the loop had
+// the open river: riverHalf(u) pinched only at jumps over the same world-unit widths as the loop had
 function openHalf(t) {
   const u = t / TAU
   if (u >= .14 && u <= .34) return RIVER_HALF
   const base = RIVER.riverHalf(u); let h = base
-  // The village footbridge spans the natural channel. The two coastal crossings keep their narrows.
-  for (let i = 1; i < BRIDGES.length; i++) h -= Math.max(0, base - BRIDGE_HALF) * gauss(alongW(t, BRIDGES[i].st), 0.64)
+  // All footbridges span the natural channel.
   for (const j of JUMPS) h = Math.min(h, base - Math.max(0, base - JUMP_HALF) * gauss(alongW(t, j.t), 0.27))
   const naturalWidth = h * (1 + 0.06 * Math.sin(u * RL * 1.4))
   if (u <= .115 || u >= .365) return naturalWidth

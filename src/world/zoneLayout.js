@@ -19,7 +19,7 @@ export function spinToward(n, look) {
 }
 
 // ---- the Lake: the dock on the east shore (by the path, between the museum and the outlet), boat out from it ----
-export const LAKE_DOCK_B = -0.25 // bearing from the lake centre (around(): 0 east, pi/2 north)
+export const LAKE_DOCK_B = OLD_WORLD ? -.25 : -.49 // bearing from the lake centre (around(): 0 east, pi/2 north)
 
 // ---- the drowned ruins: columns and an arch rising from the lakebed in the Lake's west half, their tops above the
 // water (`above` world units, today's column heights), slabs awash at the surface ----
@@ -30,7 +30,7 @@ export const RUIN_ARCH = (() => { const n = around(RC, 0.15 / R, 2.4), base = he
 export const RUIN_SLABS = (() => { const a = []; for (let i = 0; i < 60 && a.length < 18; i++) { const n = around(RC, Math.sqrt(rnd()) * 0.8 / R, rnd() * 6.283); if (height(n) > LAKE_W - 0.08 || RUIN_COLS.some(c => c.n.angleTo(n) * R < 0.2)) continue; a.push({ n, top: LAKE_W + 0.01 + rnd() * 0.025, spin: rnd() * 6, s: 0.8 + rnd() * 0.6 }) } return a })()
 // the ruins visitor (npc/routines.js; new world): the ruins are drowned, so they watch them from the dry west shore,
 // beside the lake ruins dig site (world/regions.js DIG_SITES[2])
-export const RUIN_WATCH = { stand: around(RC, 0.13, 3.6), day: around(RC, 0.142, 3.72) }
+export const RUIN_WATCH = !OLD_WORLD ? {stand:around(zv(ZONES.lake),ZONES.lake.r+.043,3.28),day:around(zv(ZONES.lake),ZONES.lake.r+.046,3.59)} : { stand: around(RC, 0.13, 3.6), day: around(RC, 0.142, 3.72) }
 
 // ---- the Harbour: a bay straddling the coast, open to the sea in the south; the railway eases round its head ----
 export const HARBOUR_HOUSES = [{n:cottages[0].n,spin:0}]

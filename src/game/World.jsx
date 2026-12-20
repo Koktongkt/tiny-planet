@@ -1,3 +1,4 @@
+import {wind} from '../world.js'
 import {actors,bodyRadius} from '../world/blockers.js'
 import {clearCottageForage} from '../world/apothecarySite.js'
 import {woodland} from '../world/forestLayout.js'
@@ -11,7 +12,8 @@ import { benchSeat, bench2Seat, BENCH, BENCH2 } from '../npc/routines.js'
 import { OLD_WORLD } from '../world/flag.js'
 import { SLOTS } from '../world/square.js'
 import { advanceBucket, millBucket, wellBucket, pullBucket, BUCKET_TRAVEL } from '../world/wellBucket.js'
-import {dockSeat} from '../world/lakeRide.js'
+import {bankSeat,lawn,lieOnBank,riseFromBank} from '../world/lakeBank.js'
+import {dockSeat,atRest,canInspect,inspect,ruins,waterRadius} from '../world/lakeRide.js'
 import { takeMarketSeat, leaveMarketSeat } from '../world/marketSeat.js'
 import { MILL_WELL, MILL_BENCH } from '../world/meadowLayout.js'
 import { NEAR } from './near.js'
@@ -239,11 +241,12 @@ const _sp = new THREE.Vector3(), _sa = new THREE.Vector3(), _sb = new THREE.Vect
 const wells=[{n:SLOTS.well.n,bucket:wellBucket,id:'well'},{n:MILL_WELL.n,bucket:millBucket,id:'mill-well'}].map(w=>({...w,pos:posOf(w.n)}))
 const lookoutSeat=peak.site?.lookoutSeat
 import {forestSeats} from '../world/forestStops.js'
+const lawnPos=posOf(lawn)
 const marketSeats = [
   ...forestSeats,
   ...(!OLD_WORLD?[{n:overlook.n,bench:overlook.n,fwd:overlook.fwd,label:'the lighthouse bench'},{n:marketBench.n,bench:marketBench.n,fwd:marketBench.fwd,label:'the harbour bench'}]:[]),
   { n: benchSeat(0), bench: BENCH.n, fwd: BENCH.fwd }, { n: bench2Seat(.17), bench: BENCH2.n, fwd: BENCH2.fwd }, ...(OLD_WORLD ? [] : [hutSeats[2], ...teaSeats.map((s, k) => ({ ...s, stool: k })), { n: MILL_BENCH.n, bench: MILL_BENCH.n, fwd: MILL_BENCH.fwd, label: 'the mill bench' }]),
-  ...(lookoutSeat ? [lookoutSeat] : []), ...(OLD_WORLD ? [] : [dockSeat])
+  ...(lookoutSeat ? [lookoutSeat] : []), ...(OLD_WORLD ? [] : [dockSeat,bankSeat])
 ].map(seat => ({ ...seat, pos: posOf(seat.stool != null ? seat.n : seat.approach ?? seat.n) })) // a tea stool's prompt sits on the stool itself
 const _host = new THREE.Vector3(), TEA_REACH = .42, TEA_FACING = .3
 export function GameWorld() {
@@ -346,6 +349,17 @@ export function GameWorld() {
     setPlayerStool(P.marketSeat ? teaSeats.findIndex(s => s.n.distanceToSquared(P.marketSeat.n) < 1e-12) : -1)
     // Shizuka, for the tea stools: which way she faces decides between sitting down and talking to her
     const host = NPCS.find(o => o.key === 'yukata lady'), hostCos = host?.obj?.visible ? facingCos(out => host.obj.getWorldPosition(out)) : null
+    if(P.lakeLawn && (inside || P.move>.05 || P.target || P.marketSeat || P.n.distanceToSquared(lawn)>(.09/R)**2 || window.__act?.kind))riseFromBank(P)
+    if(!OLD_WORLD && !inside && !P.marketSeat && !P.rowing && !P.moveTrolley && !window.__bike?.shown?.() && !window.__kiteMove && !window.__act?.kind){
+      const d=P.n.distanceTo(lawn)*R
+      if(P.lakeLawn){
+        cands.length=0
+        consider({kind:'ext',id:'lake-lawn-up',icon:'leaf',verb:'Get up',name:'',at:atPlanet(lawnPos,.24),act:()=>riseFromBank(P)},0,1)
+      }else if(d<.4 && P.h<.045 && actors.available(lawn,bodyRadius.player,P)){
+        consider({kind:'ext',id:'lake-lawn',icon:'leaf',verb:'Lie down',name:'by the lake',at:atPlanet(lawnPos,.15),
+          act:()=>{if(actors.available(lawn,bodyRadius.player,P))lieOnBank(P)}},d,.4)
+      }
+    }
     if (!inside && !P.rowing) for (const [i,seat] of marketSeats.entries()) {
       const seated = P.marketSeat?.n === seat.n
       if(!seated && !OLD_WORLD && NPCS.some(o=>o.quayBench===seat.n))continue
@@ -353,7 +367,7 @@ export function GameWorld() {
       // a tea stool: close by and turned toward it (not just anywhere round the parasol), and not taken by a guest
       const reach = tea ? TEA_REACH : seat.n===lookoutSeat?.n ? .48 : .34
       const dist = tea ? P.n.distanceTo(seat.n)*R : _pp.distanceTo(seat.pos)
-      if (!seated && (dist >= reach || !actors.available(seat.n,bodyRadius.player,P) || P.marketSeat || P.h > .04 || window.__bike?.shown?.() || window.__scRide?.riding)) continue
+      if (!seated && (dist >= reach || window.__herRest || !actors.available(seat.n,bodyRadius.player,P) || P.marketSeat || P.h > .04 || window.__bike?.shown?.() || window.__scRide?.riding)) continue
       const cos = tea && !seated ? facingCos(at) : null
       if (tea && !seated && ((cos ?? 1) < TEA_FACING || !playerMaySit(seat.stool))) continue
       if (seated) cands.length = 0
@@ -361,9 +375,24 @@ export function GameWorld() {
       const alt = seated && tea && !TEA.order && !TEA.sip ? { verb: 'Drink tea', icon: 'teacup', act: () => orderTea() } : null
       consider({ kind:'ext', id:'square-seat-'+i+(seated?'-up':'')+(alt?'-tea':''), seatPriority: tea && (seated || hostCos == null || cos >= hostCos), icon:'leaf', alt,
         verb:seated?'Stand up':'Sit on', name:seated?'':seat.label ? seat.label : seat.approach?'the hut bench':'the market bench', at,
-        act:() => { if (seated) { leaveMarketSeat(P); window.__camShot = null; return } takeMarketSeat(P,seat); if(seat.forest==='root' && P.marketSeat)window.__camShot='root'; if (seat.n===marketBench.n || seat.n===overlook.n || seat.label === 'the mill bench' || seat.n===lookoutSeat?.n) { window.__camBehind?.(); window.__camShot = 'bench' } } // the mill bench: look out over the field with her
+        act:() => { if (seated) { leaveMarketSeat(P); window.__camShot = null; return } takeMarketSeat(P,seat); if(seat.forest==='root' && P.marketSeat)window.__camShot='root'; if (seat.n===bankSeat.n || seat.n===marketBench.n || seat.n===overlook.n || seat.label === 'the mill bench' || seat.n===lookoutSeat?.n) { window.__camBehind?.(); window.__camShot = 'bench' } } // the mill bench: look out over the field with her
       }, seated ? 0 : dist, reach)
       if (seated) break
+    }
+    if(P.rowing){
+      cands.length=0
+      if(canInspect(P,wind.time.value)){
+        consider({kind:'ext',id:'lake-inspect',verb:'Inspect',name:'the wave seal',icon:'water',
+          at:atPlanet(ruins.clone().multiplyScalar(waterRadius),.24),
+          act:()=>{
+            if(inspect(P,wind.time.value))toast('A carved wave points toward Keeper’s Peak. The stones hum in reply.','water',3900)
+          }},0,1)
+      }else if(atRest(P)){
+        for(const sp of L.spots)if(sp.item==='fish'&&sp.zone==='lake'&&available(sp.id)){
+          const d=sp.pos.distanceTo(_pp)
+          if(d<1.16)consider({kind:'spot',spot:sp,id:sp.id,at:atPlanet(sp.pos,.06)},d,1.16)
+        }
+      }
     }
     if(P.sailing)cands.length=0
     if(!inside&&P.harbour&&!window.__bike?.RIDE?.mounted&&!window.__kiteMove&&!window.__act?.kind&&!window.__scRide?.riding){
@@ -382,7 +411,7 @@ export function GameWorld() {
     const lt = best && best.weight === 'light' && best.obj && !G.ui.panel ? best : null
     setOutline(lt, now, !!(lt && H && H.playerObj && covers(camera, H.playerObj, best.at)))
     const ws = refs.current.__wsp, wsp = best && best.kind === 'spot' && best.spot.water && !G.ui.panel ? best.spot : null
-    if (ws) { ws.visible = !!wsp; if (wsp) { const p = place(wsp.stand, 0.02, 0); ws.position.copy(wsp.standPos); ws.quaternion.copy(p.q)
+    if (ws) { ws.visible = !!wsp; if (wsp) { const p = place(wsp.stand, 0.02, 0); ws.position.copy(P.rowing?wsp.pos:wsp.standPos); ws.quaternion.copy(p.q)
       ws.children.forEach((c, i) => { const a = i / ws.children.length * 6.283 + now * 0.5; c.position.set(Math.cos(a) * 0.16, 0.02 + Math.sin(now * 2 + i) * 0.015, Math.sin(a) * 0.16); c.scale.setScalar(0.014 + 0.006 * Math.sin(now * 3 + i)) }) } }
     if (bu) { const ids = Object.keys(anim.current); bu.visible = ids.length > 0
       if (ids.length) { const g = refs.current[ids[0]], a = anim.current[ids[0]]; let k = Math.max(0, (performance.now() - a.t0) / 700); if (freezePick != null) k = freezePick

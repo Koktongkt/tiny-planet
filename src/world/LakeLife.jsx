@@ -1,7 +1,9 @@
+import {fishWatch} from './lakeBank.js'
 import {shelter} from '../world/wildlifeWeather.js'
 import {useGroundBody} from './useGroundBody.js'
 import {bodyRadius} from './blockers.js'
 import BankLife from './BankLife.jsx'
+import {newBrood} from './duckRoutine.js'
 import LakeDucks from './LakeDucks.jsx'
 import React,{useMemo,useRef} from 'react'
 import * as THREE from 'three'
@@ -19,7 +21,7 @@ import {lake,waterRadius} from './lakeRide.js'
 import {compose} from '../props/kit.js'
 
 const perch=around(lake,.315,4.43)
-const shoal=around(lake,.192,4.17)
+const shoal=fishWatch.at
 
 
 function BankBird(){
@@ -58,6 +60,7 @@ function Skip(){
     const boat=window.__player
     if(boat?.rowing && boat.n.dot(shoal)>Math.cos(.86/R))active.current=false
     fish.visible=active.current && t<.7
+    if(fish.visible)fishWatch.lastJump=wind.time.value
     if(fish.visible){
       const u=t/.7
       fish.position.set(.52*(u-.5),jumpHeight(u)-.014,0)
@@ -79,5 +82,6 @@ function Skip(){
 }
 
 export default function LakeLife(){
-  return <><BankBird/><Skip/><BankLife/><LakeDucks/></>
+  const brood=useMemo(newBrood,[])
+  return <><BankBird/><Skip/><LakeDucks brood={brood}/><BankLife brood={brood}/></>
 }

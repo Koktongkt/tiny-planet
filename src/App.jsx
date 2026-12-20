@@ -11,6 +11,7 @@ import { denseTrees } from './world/forestDensity.js'
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
 import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
+import {guestBank,restingAtLake} from './world/lakeBank.js'
 import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
 import {fragmentBlocks} from './world/lakeField.js'
 import {peak,outsideGrove} from './world/peakLayout.js'
@@ -41,7 +42,7 @@ import { Canvas, useFrame, useThree, advance, _roots, events } from '@react-thre
 import { Outlines, PerformanceMonitor } from '@react-three/drei'
 import { EffectComposer, Vignette, Noise } from '@react-three/postprocessing'
 import { BlendFunction } from 'postprocessing'
-import { R, K, WS, DENS, FARM_TRAIL, villageBridgeBlend, height, rnd, dir, place, randDir, pathDir, streamDir, distToCurve, toonRamp, wind, windify, ZONES, zv, around, LAKE_W, BRIDGES, BL, bridgeLift, onBridge, onBridgeDeck, JUMPS, streamNear, streamHalf, seaDepth, RIVER_HALF, JUMP_HALF, streamDist, underWater } from './world.js'
+import { R, K, WS, DENS, FARM_TRAIL, villageBridgeBlend, height, rnd, dir, place, randDir, pathRate, pathDir, streamDir, distToCurve, toonRamp, wind, windify, ZONES, zv, around, LAKE_W, BRIDGES, BL, bridgeLift, onBridge, onBridgeDeck, JUMPS, streamNear, streamHalf, seaDepth, RIVER_HALF, JUMP_HALF, streamDist, underWater } from './world.js'
 import { PEOPLE } from './peopleData.js'
 const PersonLazy = lazy(() => import('./people.jsx').then(m => ({ default: m.Person })))
 import { GhibliPerson, Character } from './GhibliPerson.jsx'
@@ -507,13 +508,14 @@ const WILD = TREES_OLD ? null : (() => {
   // the widest walker's line (their offsets reach 0.05 either side of it), keeping to the side they stood on.
   const LOOP = Array.from({ length: 1440 }, (_, k) => pathDir(k / 1440 * Math.PI * 2).normalize())
   for (const tree of farmTrees) {
-    const need = (0.03 + 0.02 * tree.s) * K * R + 0.05 + 0.08
+    const coast = !OLD_WORLD && tree.n.y < -.36 && tree.n.x>.69
+    const need = coast ? .54 : (0.03 + 0.02 * tree.s) * K * R + 0.05 + 0.08
     let near = LOOP[0]; for (const p of LOOP) if (p.distanceToSquared(tree.n) < near.distanceToSquared(tree.n)) near = p
     if (near.angleTo(tree.n) * R >= need) continue
     const away = tree.n.clone().sub(near).projectOnPlane(near); if (away.lengthSq() < 1e-12) continue
     for (const side of [1, -1]) {
       const moved = near.clone().addScaledVector(away.normalize(), side * need / R).normalize()
-      if (outsideMarket(moved) && !busy(moved) && !underWater(moved) && !onBridge(moved)) { tree.n.copy(moved); break }
+      if (outsideMarket(moved) && !busy(moved) && !underWater(moved) && !onBridge(moved) && (!coast || distToCurve(moved,pathDir,1440)*R>.46)) { tree.n.copy(moved); break }
     }
   }
   for (let i = farmTrees.length - 1; i >= 0; i--) if (inMeadowHeart(farmTrees[i].n)) farmTrees.splice(i, 1) // after placement: nothing else moves
@@ -536,7 +538,7 @@ const WILD = TREES_OLD ? null : (() => {
   }
   // Add the lake groups after seeded placement. They share the wild tree trunk blockers.
   if (!OLD_WORLD) {
-    const shore = [[1.34,.398,.66],[1.49,.379,.51],[1.65,.44,.83],[2.3,.39,.69],[2.48,.414,.8],[2.68,.366,.67],[2.88,.395,.89],[3.12,.38,.81],[3.28,.39,.55],[3.98,.349,.57],[4.15,.368,.7],[5.09,.375,.49],[5.25,.35,.68]]
+    const shore = [[1.34,.398,.66],[1.49,.379,.51],[1.65,.44,.83],[2.3,.39,.69],[2.48,.414,.8],[2.68,.366,.67],[2.88,.395,.89],[3.12,.38,.81],[3.28,.39,.55],[3.98,.349,.57],[4.15,.368,.99],[4.98,.404,.9],[5.09,.375,.49],[5.25,.35,.68]]
     const saplings = shore.map(([b,d,s]) => ({ n: around(Zc.lake,d,b), s }))
     saplings.push({n:museumPoint(-2.64,-.33),s:.51})
     for (const {n,s} of saplings) {
@@ -862,7 +864,7 @@ function Walker({ w, i }) {
       if (B_.ph !== 'stop' && (talking || greetHold)) mv = 0 // stopped on the way (a chat, a bow): wait where he is
       else if (B_.ph !== 'stop' && d > 0.012) { const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, routeSpeed(st, .3) * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)); mv = d > 0.12 ? 1 : 0.5 }
       else if (B_.ph === 'go') { B_.ph = 'stop'; L.cur.copy(B_.seat); L.route = null }
-      else if (B_.ph === 'stop') { mv = 0; if(B_.lake && !talking && !greetHold)st.lakeActivity=B_.visit.stage; act = B_.visit ? 'look' : 'sit'; bench = B_.visit ? null : SLOTS.bench2.n; npc.visitHost=B_.visit?.host; if (!talking) B_.left -= dt; L.face.copy(B_.visit?.at ?? BENCH2_FRONT).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)); if (B_.left <= 0) { B_.ph = 'back'; L.route = null } }
+      else if (B_.ph === 'stop') { mv = 0; if(B_.lake && !talking && !greetHold)st.lakeActivity=B_.visit.stage; act = B_.visit && B_.visit!==guestBank ? 'look' : 'sit'; bench = B_.visit===guestBank ? guestBank.n : B_.visit ? null : SLOTS.bench2.n; npc.visitHost=B_.visit?.host; if (!talking) B_.left -= dt; L.face.copy(B_.visit?.at ?? BENCH2_FRONT).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)); if (B_.left <= 0) { B_.ph = 'back'; L.route = null } }
       else L.brk = null // back on his round: the path step takes over next frame
       if (talking) mv = 0
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.rate = 1
@@ -871,13 +873,16 @@ function Walker({ w, i }) {
       const spd = talking || inPause || greetHold ? 0 : (w.speeds?.[per] ?? 1); L.clk += dt * spd * (L.pilotRate ?? 1); if (st.pathPause) act=st.pathPause(inPause,pz?.act); else if (inPause) act = pz.act
       const a = w.t0 + L.clk * w.sp; n = pathDir(a).normalize(); const n2 = pathDir(a + 0.01 * Math.sign(w.sp)).normalize()
       // Match the chosen speed to the current path tangent, including bends.
-      if (st.pilot) L.pilotRate = st.pilot.speed * .01 / Math.max(.00001, n2.distanceTo(n)*R*Math.abs(w.sp))
+      if (!st.pilot) L.pilotRate = pathRate(a)
+      else L.pilotRate = st.pilot.speed * .01 / Math.max(.00001, n2.distanceTo(n)*R*Math.abs(w.sp))
       fwd = n2.sub(n).normalize(); n.addScaledVector(_wx.crossVectors(n, fwd), w.off / R).normalize()
       mv = spd > 0 ? Math.min(1, 0.55 + 0.45 * spd) : 0; st.rate = spd
       // Like the postman, freeze the loop clock and walk back to the exact departure point.
       if((invited || insects) && ready && !talking && !greetHold && !inPause && L.lakeDay!==G.s.day){
-        const visit=insects ? insectStop : lakeStops[npc.key]
-        if(n.angleTo(visit.n)*R<(insects ? 9 : approachRange[npc.key])){
+        // Only divert the scheduled lake visitor. Reserve the other side for Pip.
+        const join=!insects && restingAtLake(P) && actors.available(guestBank.n,bodyRadius.villager,npc)
+        const visit=insects ? insectStop : join ? guestBank : lakeStops[npc.key]
+        if(n.angleTo(insects ? visit.n : lakeStops[npc.key].n)*R<(insects ? 9 : approachRange[npc.key])){
           L.lakeDay=G.s.day
           L.brk={ph:'go',lake:true,visit,seat:visit.n,left:visit.dur,from:n.clone()}
           L.cur=n.clone();L.curF.copy(fwd);L.route=null
@@ -1343,7 +1348,7 @@ function Walker({ w, i }) {
     if (st.batch) personalGreeting(st, L.greetT > 0 && !talking && (!act || act === 'look'), greetStarted)
     else if (greetStarted) st.greetN = (st.greetN || 0) + 1
     const lakePier=w.dock && (!coastal || onLakePier(n))
-    st.motionDriver?.step(st,dt,n,fwd,full,!!(lakePier||bench||(coastal && deckLevel(n)!==null)||bankLift||bridgeLift(n)||nearKeeper(n)),talking,socialBusy,WEATHER.kind)
+    st.motionDriver?.step(st,dt,n,fwd,full,!!(lakePier||bench||(deckLevel(n)!==null)||bankLift||bridgeLift(n)||nearKeeper(n)),talking,socialBusy,WEATHER.kind)
     if(st.stepIdle){
       const near=!HOME.inside && !HOME.alt && P.n && n.distanceToSquared(P.n)<(.95/R)**2
       st.stepIdle(dt,!ready || !full || !!st.quayJob || talking || socialBusy || greetHold || L.greetT>0 || travelled>.0001,near || (w.teaHost && L.teaHost?.guestSeated),npc.stage,per==='day'||per==='morning')
@@ -1366,8 +1371,9 @@ function Walker({ w, i }) {
       point.copy(npc.childStop.waterPoint).sub(g.position).applyQuaternion(_wqYui.copy(g.quaternion).invert())
     }
     if(bench && bench===peak.site?.guestSeat)g.position.lerp(_tw.copy(bench).multiplyScalar(R+height(bench)+.005),st.actW)
+    st.meadowPose = bench===guestBank.n ? guestBank.pose : null
     st.seatSurface = bench && act === 'sit'
-      ? (R + height(bench) + (st.courtRest ? peak.site.courtSeat.top : bench===hutNormal ? hutSeatTop : st.teaGuest ? teaGuestSeat.top : MARKET_SEAT_TOP)) / n.dot(bench) - g.position.length()
+      ? (R + height(bench) + (bench===guestBank.n ? .008 : st.courtRest ? peak.site.courtSeat.top : bench===hutNormal ? hutSeatTop : st.teaGuest ? teaGuestSeat.top : MARKET_SEAT_TOP)) / n.dot(bench) - g.position.length()
       : st.batch && st.act === 'sit' ? st.seatSurface : null
     if (planetRef.current) { // cull by distance (close views) and by horizon (anything on the planet's far side)
       _f.copy(g.position).applyMatrix4(planetRef.current.matrixWorld); _c0.setFromMatrixPosition(planetRef.current.matrixWorld)
@@ -1484,10 +1490,11 @@ function stepPlayer(dt) {
   if (gameBlocksKeys() && G.ui.panel) go = 0
   if (actLocked()) { go = 0; turn = 0; P.target = null } // polish: she stands still during an action
   if (f || turn) P.target = null
-  if (turn) P.fwd.applyAxisAngle(P.n, turn * Math.min(1, dt * 10)) // ease toward the wanted way (camera-relative)
+  if (turn && !P.rowing) P.fwd.applyAxisAngle(P.n, turn * Math.min(1, dt * 10)) // ease toward the wanted way (camera-relative)
   if (KM) P.fwd.lerp(_cx.copy(KM.face).projectOnPlane(P.n).normalize(), Math.min(1, dt * 6)).normalize()
   if (P.rowing) {
-    if (!gameBlocksKeys() && !actLocked()) P.rowing.step(dt, mi.mag ? _dir : null)
+    actors.remove(P)
+    if (!gameBlocksKeys() && !actLocked() && !G.ui.fish) P.rowing.step(dt, mi.mag ? _dir : null,mi.mag||1)
     return
   }
   if (P.target) {
@@ -1611,7 +1618,7 @@ function Traveller() {
     PST.furniture = HOME.inside ? HOME.pose : null
     if(P.sailing&&P.harbour.seated){PST.air=0;PST.seatSurface=.045}
     if(P.rowing){ PST.air=0; PST.seatSurface=.045 }
-    PST.cartGrips=P.rowing?.grips ?? (P.moveTrolley ? P.cartGrips : null)
+    PST.cartGrips=(G.ui.fish ? null : P.rowing?.grips) ?? (P.moveTrolley ? P.cartGrips : null)
     PST.wingVisit=P.wingVisit
     PST.wingHand=P.wingHand??=new THREE.Vector3()
     PST.wingFrame=planetRef.current
@@ -1749,6 +1756,10 @@ const NEW_VIEWS = () => { const rg = (id) => zv(region(id)), HB_LOOK = around(rg
     'lake-terraces': {cam:around(BRIDGES[0].c,.185,.70),ch:1.68,look:BRIDGES[0].c,lh:.12},
     'lake-stone': {cam:rg('ruins').clone().lerp(rg('lake'),1.43).normalize(),ch:1.69,look:rg('ruins'),lh:.95},
     'lake-outlet': {cam:around(BRIDGES[1].c,.21,2.73),ch:1.25,look:BRIDGES[1].c,lh:.14},
+    'wide': {cam:dir(-.49,.70),ch:20.1,look:dir(-.32,.70),lh:.15},
+    'pier': {cam:around(rg('lake'),ZONES.lake.r+.132,LAKE_DOCK_B-.14),ch:1.89,look:rg('lake'),lh:.63},
+    'row': {cam:around(rg('lake'),.233,-.62),ch:1.27,look:rg('ruins'),lh:1.08},
+    'hall': {cam:dir(.04,1.043),ch:3.7,look:rg('lake'),lh:.42},
     'lake-landing': {cam:around(rg('lake'),.52,-.69),ch:3.85,look:rg('lake'),lh:.42},
     'lake-boat': {cam:around(rg('lake'),.46,-.44),ch:1.8,look:around(rg('lake'),.19,-.22),lh:.5},
     'lake-gravel': {cam:around(rg('lake'),.324,-.52),ch:1.36,look:around(rg('lake'),.247,-.35),lh:.36},

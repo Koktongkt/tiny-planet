@@ -2,6 +2,7 @@ import {shelter} from '../world/wildlifeWeather.js'
 import {deckLevel} from '../world/harbourPlan.js'
 import {overSea,pierLevel} from '../world/walkDeck.js'
 import {actors,bodyRadius,insideBlocker,depth} from '../world/blockers.js'
+import {fishWatch,restingAtLake} from '../world/lakeBank.js'
 import {dockSeat,dockCompanion} from '../world/lakeRide.js'
 import {dockRest} from '../world/lakeEvents.js'
 import {peak} from '../world/peakLayout.js'
@@ -304,7 +305,7 @@ export function Dog() {
     let kennel = false, kennelLift = 0
     const activityDone = () => chooseYard(intent === 'stay')
     const site=peak.site
-    const perch=P.marketSeat?.companion && intent==='follow' && G.s.day%3!==0 && (T.rain||0)<.15 ? P.marketSeat.companion : P.marketSeat?.n===dockSeat.n && dockRest(G.s.day,T.rain||0) ? dockCompanion :
+    const perch=restingAtLake(P) && intent==='follow' && (T.rain||0)<.15 ? fishWatch : P.marketSeat?.companion && intent==='follow' && G.s.day%3!==0 && (T.rain||0)<.15 ? P.marketSeat.companion : P.marketSeat?.n===dockSeat.n && dockRest(G.s.day,T.rain||0) ? dockCompanion :
       site && P.marketSeat?.n===site.lookoutSeat.n && site.mayRest() ? site.companion : null
     const flockCue=P.cloudDog?.(D,g,dt,intent==='follow'&&!HOME.inside&&!TALK.open)
     const restingTogether=flockCue || perch && !HOME.inside && !D.forced &&
@@ -318,7 +319,20 @@ export function Dog() {
       target=perch.n;arrive=.065;spd=dHer>1?1.55:.72
       if(D.n.angleTo(target)*R<.08){
         face=perch.at;target=null;still=true
-        g.lie=1;g.tailWag=.18;g.headPitch=.08;g.eyes=perch===dockCompanion ? .85 : .3
+        if(perch===fishWatch&&fishWatch.pond){
+          face=fishWatch.pondAt;g.sit=1;g.sniff=0;g.eyes=1
+          g.headPitch=.19;g.headTilt=(fishWatch.pond===1?.37:-.28)*Math.sin(D.t*3.5)
+          g.tailWag=.9;g.earBack=-.18
+        }else if(perch===fishWatch&&fishWatch.ducks>.08){
+          face=fishWatch.duckAt
+          g.sit=1;g.sniff=0;g.eyes=1
+          g.headPitch=.08;g.headTilt=.38*Math.sin(D.t*2.14)*fishWatch.ducks
+          g.tailWag=.4+.55*fishWatch.ducks;g.earBack=-.22
+        }else if(perch===fishWatch){
+          const sniff=fishWatch.alert ? 0 : THREE.MathUtils.smoothstep(Math.sin(D.t*.82),.45,.95)
+          g.sniff=sniff;g.sit=1-sniff;g.headYaw=.23*Math.sin(D.t*2.4)
+          g.headPitch=fishWatch.alert ? -.17 : .14;g.headTilt=.16*Math.sin(D.t*1.25);g.tailWag=fishWatch.alert ? 1 : .46;g.eyes=1
+        }else{g.lie=1;g.tailWag=.18;g.headPitch=.08;g.eyes=perch===dockCompanion ? .85 : .3}
       }
     } else if (S === 'yardSide') {
       // Stay on the doghouse side of the entrance; then come with her if she walks away.

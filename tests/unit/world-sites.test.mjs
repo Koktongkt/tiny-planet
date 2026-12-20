@@ -37,6 +37,7 @@ test('dig sites: dry, walkable, clear of props, at their keeper site', () => {
     // the bridge footings: the far bank, world-path.test.mjs)
     // The outdoor field station sits on the path side of the bank, outside the hall.
     if(i===5) assert.ok(n.angleTo(fieldPoint(2,-.23))*R<.001)
+    else if (i===2) assert.ok(ring(n,.52/R,24).some(waterAt) && n.angleTo(Zc.ruins)*R>2.5,'dry bank within reach of water, separate from the ring')
     else if (i===3) assert.ok(n.angleTo(LIGHTHOUSE)*R > .402, "outside the lighthouse base")
     else assert.ok(n.angleTo(c) <= rg.r + (i === 4 ? 0.08 : 0.05), `site ${i} ${(n.angleTo(c) / rg.r).toFixed(2)} r from ${s.region}`)
     for (let j = 0; j < i; j++) assert.ok(DIG_SITE_POS(j).angleTo(n) * R > 2, `sites ${j} and ${i} together`)
@@ -92,7 +93,7 @@ test('the ruins visitor watches the drowned ruins from the shore', () => {
     for (const p of [n, ...ring(n, 0.12 / R)]) assert.ok(dry(p), `${k} in water`)
     for (const col of COLL) assert.ok(n.angleTo(col.n) > col.r, `${k} inside a collider`)
     assert.ok(ring(n, 0.6 / R, 16).some(p => waterAt(p)), `${k} not on the shore`)
-    assert.ok(n.angleTo(Zc.ruins) < 0.15, `${k} far from the ruins`)
+    assert.ok(n.angleTo(Zc.ruins) < n.angleTo(Zc.lake) && n.angleTo(Zc.ruins)*R < 3.7, `${k} must face the ring from its side of the lake`)
     assert.ok(n.angleTo(DIG_SITE_POS(2)) * R > 0.8, `${k} on the dig site`)
   }
 })

@@ -1,3 +1,4 @@
+import {waterInk} from './waterPalette.js'
 // Both the polar sea and bay cap evaluate the same planet-space wave field.
 import {coastalWind} from './wind.js'
 import { effectData } from '../memory/effects.js'
@@ -87,11 +88,11 @@ export const seaColour=`
  vec3 surface=normalize(normal-uSwell.y*sin(theta)*(uWaveAxis-normal*dot(normal,uWaveAxis))/10.4+(.031+.044*intensity)*(tx*wave.y+tz*(ripple+.44*(heave-.5))));
  float grazing=pow(1.-clamp(dot(surface,eye),.0,1.),3.);
  vec3 reflected=reflect(-eye,surface);
- vec3 sky=mix(vec3(.24,.51,.66),vec3(.80,.91,.94),smoothstep(.38,.89,heave+.18*chop));
- vec3 deep=vec3(.019,.164,.264);
- vec3 mid=vec3(.032,.342,.404);
- vec3 sand=vec3(.50,.68,.53)+.09*(heave-.5);
- vec3 bay=mix(sand,vec3(.119,.536,.508),smoothstep(.0,.27,shore));
+ vec3 sky=mix(${waterInk.sky},${waterInk.light},smoothstep(.38,.89,heave+.18*chop));
+ vec3 deep=${waterInk.deep};
+ vec3 mid=${waterInk.mid};
+ vec3 sand=${waterInk.sand}+.09*(heave-.5);
+ vec3 bay=mix(sand,${waterInk.shoal},smoothstep(.0,.27,shore));
  bay=mix(bay,mid,smoothstep(.14,.72,shore));
  bay=mix(bay,deep,smoothstep(.47,1.04,shore+.095*(heave-.5)));
  bay=mix(bay,sky,.048+.44*grazing+.05*ripple);
@@ -133,7 +134,7 @@ export const seaColour=`
  bay=mix(bay,mix(vec3(.95,.73,.47),vec3(.69,.18,.09),smoothstep(-.3,.3,wave.y)),.27*house);
  bay+=vec3(.035,.065,.075)*ripple;
  float caps=blend*smoothstep(.36,.9,uCoast)*smoothstep(.79,.98,lift)*smoothstep(.58,.81,chop+.12*riffle);
- bay=mix(bay,vec3(.9,1.,.98),clamp(caps*.48+surf*.69*intensity+wakes*.22*intensity+glint*(.48-.42*uRain),.0,.84));
+ bay=mix(bay,${waterInk.foam},clamp(caps*.48+surf*.69*intensity+wakes*.22*intensity+glint*(.48-.42*uRain),.0,.84));
  bay=mix(bay,vec3(.49,.53,.54),uRain*.29);
  c=mix(mix(c,bay,.68),bay,blend);`
 export const seaLight=`

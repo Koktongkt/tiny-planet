@@ -1,3 +1,4 @@
+import { waterAt, zv, around } from '../../src/world.js'
 // node --test tests/unit — region registry invariants (layout of the reworked planet).
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { REGIONS, region, OPEN_PLOTS, SEA_LAT, DIG_SITES } from '../../src/world/regions.js'
@@ -11,6 +12,13 @@ test('regions do not overlap', () => {
   for (let i = 0; i < REGIONS.length; i++) for (let j = i + 1; j < REGIONS.length; j++) {
     const a = REGIONS[i], b = REGIONS[j]
     if (EXEMPT.has(a.id + '|' + b.id) || EXEMPT.has(b.id + '|' + a.id)) continue
+    // The museum's rear gallery overhangs the cove. Test its landward footprint on the carved bank.
+    if (a.id==='lake' && b.id==='museum') {
+      const centre=zv(region('museum'))
+      assert.ok(!waterAt(centre))
+      for(let k=0;k<32;k++) assert.ok(!waterAt(around(centre,.025,k*Math.PI/16)))
+      continue
+    }
     assert.ok(dist(a, b) >= a.r + b.r, `${a.id} overlaps ${b.id}`)
   }
 })
@@ -36,11 +44,15 @@ test('six dig sites with the outdoor museum dig on the rise opposite the dock', 
       assert.equal(s.region,'museum')
       assert.ok(s.lat>by.museum.lat && dist(s,by.museum)>.18 && dist(s,by.museum)<.20)
       const shore=dist(s,by.lake)-by.lake.r
-      assert.ok(shore>.17 && shore<.19)
+      assert.ok(shore>.075 && shore<.095)
+     }else if(i===2){
+      assert.equal(s.region,'ruins')
+      const gap=dist(s,by.lake)-by.lake.r
+      assert.ok(gap>.02 && gap<.045 && s.lon<by.ruins.lon)
     }else if(i===3){
       assert.equal(s.region,'harbour')
       assert.ok(dist(s,{lat:-.833,lon:1.227}) < .05, 'on the lighthouse headland')
-    }else assert.ok(dist(s,by[s.region])<by[s.region].r+(i===2 ? .05 : 0),`site ${i}`)
+    }else assert.ok(dist(s,by[s.region])<by[s.region].r,`site ${i}`)
   })
 })
 test('region() returns the Z shape', () => {

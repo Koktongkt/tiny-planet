@@ -1,3 +1,6 @@
+import SkippingStone from './SkippingStone.jsx'
+import {rushes} from './lakeGarden.js'
+import {bankSeat,dipPhase} from './lakeBank.js'
 import {rot} from '../time/clock.js'
 import {goldenHour} from './lookoutEvents.js'
 import {answerDay} from './lakeEvents.js'
@@ -16,7 +19,7 @@ import {KeeperMist,KeeperMotes} from '../KeeperCourt.jsx'
 import {engravedDisc} from '../KeeperAssets.jsx'
 import {SHORE_RUNS} from './shore.js'
 import {bank,pier,skiff,paddle,keeperRing} from './lakeProps.js'
-import {echo,board,landing,forward,waterRadius,berth,ruins,lake} from './lakeRide.js'
+import {atSeal,echo,board,landing,forward,waterRadius,berth,ruins,lake} from './lakeRide.js'
 
 const floor=(x,z)=>.042-(x*x+z*z)/(2*waterRadius)
 const axis=new THREE.Vector3(),direction=new THREE.Vector3(),basis=new THREE.Matrix4()
@@ -28,8 +31,8 @@ function Relics(){
   const last=useRef(-100),inside=useRef(false)
   const seal=useMemo(engravedDisc,[]), glow=useRef(), ripple=useRef()
   useFrame(()=>{
-    const p=window.__player, near=p?.rowing&&p.n.dot(ruins)>Math.cos(1.9/R)
-    if(near && !inside.current && wind.time.value-last.current>9){
+    const p=window.__player, near=p&&atSeal(p)
+    if(near && ((!inside.current && wind.time.value-last.current>9)||p.rowing.inspected>last.current)){
       last.current=wind.time.value
       window.__tpAudio?.fx?.('keeper_resonance')
     }
@@ -72,6 +75,55 @@ function Relics(){
   </>
 }
 
+// Shore details
+// The roots stay fixed. Both the painted reeds and their ink move with the
+// shared wind clock, without individual stalk updates.
+function BankLife(){
+  const plants=useMemo(()=>{
+    const root=rushes()
+    for(const m of root.children){
+      const mat=m.material=m.material.clone()
+      mat.onBeforeCompile=shader=>{
+        shader.uniforms.lakeTime=wind.time
+        const marker=m.userData.outline?'vec3 transformed = position;':'#include <begin_vertex>'
+        shader.vertexShader='uniform float lakeTime;\n'+shader.vertexShader.replace(marker,marker+`
+          float stem=max(0.,length(position)-${waterRadius.toFixed(4)});
+          float bend=sin(lakeTime*1.74+position.x*3.+position.z*2.)+.36*sin(lakeTime*3.1+position.z);
+          transformed+=cross(normalize(position),vec3(.3,1.,.25))*stem*stem*.59*bend;
+        `)
+      }
+      mat.customProgramCacheKey=()=>m.userData.outline?'reedInk':'reedBody'
+      if(m.userData.outline)mat.uniforms.uT.value=.003
+    }
+    return root
+  },[])
+  useEffect(()=>{
+    const owned=plants.children.map(m=>[m.geometry,m.material]).flat()
+    return ()=>owned.forEach(resource=>resource.dispose())
+  },[plants])
+  const rings=useRef()
+  useFrame(()=>{
+    const group=rings.current
+    group.visible=window.__player?.marketSeat?.n===bankSeat.n
+    if(!group.visible)return
+    for(let i=0;i<2;i++){
+      const ring=group.children[i],p=dipPhase(i,wind.time.value)
+      ring.visible=p<.46
+      ring.scale.setScalar(.024+.28*p)
+      ring.material.opacity=.78*Math.max(0,1-p/.46)
+    }
+  })
+  return <>
+    <primitive object={plants}/>
+    <Frame n={bankSeat.n} fwd={bankSeat.fwd} rad={waterRadius}>
+      <group ref={rings} visible={false}>
+        {[-1,1].map(s=><mesh key={s} rotation-x={-Math.PI/2} position={[s*.049,.006,.158]}>
+          <ringGeometry args={[.94,1,32]}/><meshBasicMaterial color="#fffbe3" transparent depthWrite={false}/>
+        </mesh>)}
+      </group>
+    </Frame>
+  </>
+}
 function Rowboat(){
   const boat=useRef(),left=useRef(),right=useRef(),action=useRef()
   const grips=useMemo(()=>({L:new THREE.Object3D(),R:new THREE.Object3D()}),[])
@@ -111,7 +163,7 @@ function Rowboat(){
     if(rowing)rowing.grips=grips
     const power=rowing?.power??0
     const stroke=rowing ? .51*power*Math.sin(rowing.phase) : 0
-    const swing=rowing ? stroke+1.62*(1-rowing.castOff) : 1.62
+    const swing=rowing ? stroke+1.62*Math.max(1-rowing.castOff,rowing.fold) : 1.62
     left.current.rotation.y=swing;right.current.rotation.y=-swing
     const dip=rowing ? (.16*(1-power)+.21*power*Math.cos(rowing.phase)) : .32
     left.current.rotation.z=-.34+dip;right.current.rotation.z=.34-dip
@@ -128,6 +180,6 @@ export default function Lakeside(){
   return <>
     <primitive object={shore}/>
     <Frame n={landing} fwd={forward} rad={R+LAKE_W+.12}><primitive object={dock}/></Frame>
-    <Rowboat/><Relics/><LakeLife/>
+    <BankLife/><Rowboat/><Relics/><LakeLife/><SkippingStone/>
   </>
 }

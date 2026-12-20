@@ -1,3 +1,5 @@
+import {frogPads} from "./shoreWildlife.js"
+import {bankPads} from './lakeMargin.js'
 // Look A water caps (lake, pool, harbour) and the lake's lily pads, split out of zones.jsx so they load after startup.
 import React, { useMemo } from 'react'
 import * as THREE from 'three'
@@ -46,16 +48,16 @@ function ShapedWaterCapL({ L, c, r, level, segs = [72, 14] }) {
 export function LilyPads() { const L = useLook(); return L ? <LilyPadsL pads={L.LILY_PADS} /> : null }
 function LilyPadsL({ pads }) {
   const geo = useMemo(() => { const parts = []
-    for (const p of pads) { const pl = place(p.n, 0, p.spin), m = new THREE.Matrix4().compose(p.n.clone().multiplyScalar(R + LAKE_W - WATER_DROP + 0.012), pl.q, new THREE.Vector3(1, 1, 1))
-      const pad = new THREE.CylinderGeometry(p.s, p.s, 0.018, 18, 1, false, 0.35, Math.PI * 2 - 0.5); pad.deleteAttribute('uv'); parts.push([pad.applyMatrix4(m), '#5fae3e'])
+    for (const p of [...pads,...bankPads,...frogPads]) { const pl = place(p.n, 0, p.spin), m = new THREE.Matrix4().compose(p.n.clone().multiplyScalar(R + LAKE_W - WATER_DROP + 0.012), pl.q, new THREE.Vector3(1, 1, 1))
+      const pad = new THREE.CylinderGeometry(p.s, p.s, 0.018, 18, 1, false, 0.35, Math.PI * 2 - 0.5); pad.deleteAttribute('uv'); parts.push([pad.applyMatrix4(m), p.white?'#80b956':'#63a857'])
       if (p.flower) {
-        for(let i=0;i<6;i++){
+        for(let i=0;i<10;i++){
           const petal=new THREE.SphereGeometry(1,6,4)
           petal.deleteAttribute('uv')
-          petal.scale(.016,.011,.032).rotateX(-.55).translate(0,.031,.021).rotateY(i*Math.PI/3)
-          parts.push([petal.applyMatrix4(m),i%2?'#ffc9d0':'#f993aa'])
+          petal.scale(.017,.012,.038).rotateX(i<5?-.39:-.89).translate(0,.031,.021).rotateY((i%5)*Math.PI*.4+(i<5?0:.63))
+          parts.push([petal.applyMatrix4(m),p.white?(i<5?'#fffce8':'#fff3cc'):(i<5?'#ffd1de':'#ffa8c5')])
         }
-        const heart=new THREE.SphereGeometry(.014,6,4).translate(0,.038,0)
+        const heart=new THREE.SphereGeometry(.016,7,5).translate(0,.049,0)
         heart.deleteAttribute('uv')
         parts.push([heart.applyMatrix4(m),'#ffcf55'])
       } }

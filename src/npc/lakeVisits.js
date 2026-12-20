@@ -6,9 +6,9 @@ import {teaVisitDays} from './teaHost.js'
 const lake=zv(ZONES.lake)
 const stop=(n,at,stage,dur,act='look')=>({n,at,stage,dur,act})
 export const stops={
-  'tall teen':stop(around(lake,.342,4.49),zv(ZONES.ruins),'sketch',39),
-  'cap boy':stop(around(lake,.326,5.21),around(lake,.23,5.18),'watchInsects',22),
-  grandpa:stop(around(lake,.375,3.36),shoreFragments[1].n,'compareCarving',35),
+  'tall teen':stop(around(lake,ZONES.lake.r+.042,4.88),zv(ZONES.ruins),'sketch',39),
+  'cap boy':stop(around(lake,ZONES.lake.r+.035,5.23),around(lake,.23,5.18),'watchInsects',22),
+  grandpa:stop(around(lake,ZONES.lake.r+.075,3.42),shoreFragments[1].n,'compareCarving',35),
   toddler:stop(museumPoint(2.52,-.138),fossilBed,'fossilVisit',30,'play'),
 }
 // Ren's west-bank viewpoint is 4.59 units from the closest part of the main loop.

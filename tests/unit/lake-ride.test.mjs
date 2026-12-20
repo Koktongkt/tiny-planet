@@ -106,3 +106,10 @@ test('the inland excavation leaves the former bank open to the skiff',async()=>{
   assert.ok(navigable(n.clone().addScaledVector(toward,1.12/waterRadius).normalize()))
   for(const b of fossilBlocks)assert.ok(b.n.angleTo(lake)>.30+b.r+.72/waterRadius)
 })
+
+test('a full rowing circuit fits between the ring and the banks',()=>{
+  for(let i=0;i<360;i++){
+    const n=around(ruins,1.71/R,i*Math.PI/180)
+    assert.ok(navigable(n)&&waterAt(n), 'heading '+i)
+  }
+})

@@ -40,3 +40,39 @@ test('fishing spots float on the drawn water', () => {
   assert.ok(spots.length >= 6)
   for (const s of spots) { const lvl = s.zone === 'lake' ? LAKE_W : HARB_W; assert.ok(Math.abs(s.pos.length() - (R + lvl - WATER_DROP)) < 0.02, `${s.id} ${(s.pos.length() - R - lvl + WATER_DROP).toFixed(3)} off the surface`) }
 })
+
+test('the lake reflection uses the same tangent frame as the Keeper ring', () => {
+  const lake = zv(ZONES.lake), ring = zv(ZONES.ruins)
+  const material = shoreWater({centre:lake})
+  const u = material.uniforms
+  assert.ok(u.uRingUp.value.angleTo(ring)<1e-6)
+  assert.ok(u.uRingFace.value.angleTo(lake.clone().projectOnPlane(ring))<1e-6)
+  assert.ok(Math.abs(u.uRingUp.value.dot(u.uRingFace.value))<1e-6)
+  assert.equal(u.uRain.value,0)
+  material.dispose()
+})
+
+test('the river and lake agree on both shoreline crossings and have independent weather inputs', () => {
+  const centre=zv(ZONES.lake)
+  const river=shoreWater({flow:true}),lake=shoreWater({centre})
+  const coast=shoreWater({centre:zv(ZONES.harbour)})
+  try {
+    for(const name of ['uInlet','uExit']){
+      const n=lake.uniforms[name].value
+      assert.ok(Math.abs(n.angleTo(centre)-ZONES.lake.r)<.00002)
+      assert.ok(n.equals(river.uniforms[name].value))
+      assert.equal(coast.uniforms[name],undefined)
+    }
+    for(const [position,axis,sign] of [['uInlet','uInDir',1],['uExit','uOutDir',-1]]){
+      const n=lake.uniforms[position].value, dir=lake.uniforms[axis].value
+      assert.ok(Math.abs(dir.dot(n))<1e-6)
+      assert.ok(dir.dot(centre)*sign>0)
+      assert.ok(dir.equals(river.uniforms[axis].value))
+    }
+    assert.ok(lake.uniforms.uInlet.value.y>centre.y)
+    assert.ok(lake.uniforms.uExit.value.y<centre.y)
+    assert.equal(river.uniforms.uTime,lake.uniforms.uTime)
+    assert.notEqual(river.uniforms.uRain,lake.uniforms.uRain)
+    assert.equal(lake.uniforms.uSwell,undefined)
+  } finally { for(const m of [river,lake,coast])m.dispose() }
+})
