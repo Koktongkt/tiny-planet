@@ -120,10 +120,13 @@ export async function tapWorldBubble(page,name){
   // Teleporting to the pier can move the bubble hundreds of pixels in a
   // frame. Allow its idle bob, but wait for the camera pan to settle.
   await expect.poll(()=>button.evaluate(async el=>{
+    // A clamped bubble can pause at the screen edge mid-pan.
+    const {x,y}=window.__prompt.pt
     const a=el.getBoundingClientRect()
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
     const b=el.getBoundingClientRect()
-    return Math.hypot(a.x-b.x,a.y-b.y)<5 &&
+    const pt=window.__prompt.pt
+    return Math.hypot(x-pt.x,y-pt.y)<5 && Math.hypot(a.x-b.x,a.y-b.y)<5 &&
       el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
   }),{timeout:120_000}).toBe(true)
   const box=await button.boundingBox()
