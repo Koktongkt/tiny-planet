@@ -117,6 +117,15 @@ export async function facingStats(page, skip = 20) {
 export async function tapWorldBubble(page,name){
   const button=page.getByRole('button',{name,exact:true})
   await expect(button).toBeVisible()
+  // Teleporting to the pier can move the bubble hundreds of pixels in a
+  // frame. Allow its idle bob, but wait for the camera pan to settle.
+  await expect.poll(()=>button.evaluate(async el=>{
+    const a=el.getBoundingClientRect()
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+    const b=el.getBoundingClientRect()
+    return Math.hypot(a.x-b.x,a.y-b.y)<5 &&
+      el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
+  }),{timeout:120_000}).toBe(true)
   const box=await button.boundingBox()
   expect(box).toBeTruthy()
   await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)
