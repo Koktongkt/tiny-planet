@@ -6,9 +6,9 @@ import {holdCartGrips} from './art/chibi/cartGrip.js'
 // rest-pose position + smooth region weights (crisp fwidth-AA edges). Rigid hair/hats/clothes/props ride on bones.
 import * as THREE from 'three'
 import React, { useMemo, useRef, useLayoutEffect } from 'react'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { useFrame, createPortal } from '@react-three/fiber'
 import { memory } from './memory/index.js'
+import { staticPart, mergeStaticParts } from './memory/staticBatch.js'
 import { MarchingCubes } from 'three/examples/jsm/objects/MarchingCubes.js'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { T, C, CC } from './common.jsx'
@@ -696,14 +696,15 @@ export function Merge({ children }) {
     const rel = (o) => { _m4.identity(); const m = new THREE.Matrix4(); for (let x = o; x && x !== g; x = x.parent) { x.updateMatrix(); m.premultiply(x.matrix) } return m }
     const walk = (o, hk = 0) => { if (o !== g && o.userData.live) return; if (o.userData.hair) hk = 1
       if (o.isMesh && o.visible) { const mat = o.material; let kind = mat === outlineMat ? 'line' : mat.isMeshBasicMaterial ? 'basic' : mat.uniforms?.uColor && !mat.defines?.BODY ? 'cel' : null
-        if (kind) { let geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); const keep = new THREE.BufferGeometry(); keep.setAttribute('position', geo.attributes.position); keep.setAttribute('normal', geo.attributes.normal)
+        if (kind) {
+          const keep = staticPart(o.geometry, memory.preparingCast)
           if (kind !== 'line') { const c = kind === 'cel' ? mat.uniforms.uColor.value : mat.color, n = keep.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); keep.setAttribute('color', new THREE.BufferAttribute(a, 3)) }
           if (kind === 'cel') keep.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(keep.attributes.position.count).fill(hk), 1)) // 1 = hair (strands + sheen)
           keep.applyMatrix4(rel(o)); buckets[kind].push(keep); hidden.push(o); o.visible = false } }
       o.children.forEach(c => walk(c, hk)) }
     walk(g)
     const made = []
-    for (const [k, mat] of [['cel', celVC], ['basic', basicVC], ['line', outlineMat]]) if (buckets[k].length) { const mm = new THREE.Mesh(mergeGeometries(buckets[k]), mat); g.add(mm); made.push(mm) }
+    for (const [k, mat] of [['cel', celVC], ['basic', basicVC], ['line', outlineMat]]) if (buckets[k].length) { const mm = new THREE.Mesh(mergeStaticParts(buckets[k]), mat); g.add(mm); made.push(mm) }
     return () => { made.forEach(m => { g.remove(m); m.geometry.dispose() }); hidden.forEach(o => { o.visible = true }) }
   }, [])
   return <group ref={root}>{children}</group>

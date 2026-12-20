@@ -1,12 +1,12 @@
-// ?fastboot is a test-only opt-in. With no flag the indoor title still waits for every
-// villager bake, the same gate PR #97 put behind the loader.
+// ?fastboot is a test-only override. The default desktop indoor gate waits for every
+// villager bake. The staged touch policy is covered by memory.test.mjs.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fastBootOn, indoorReadyStages, deferVillagerBakes, withFastBoot } from '../../src/boot.js'
 
 const FULL = ['criticalIdle', 'edgeveg', 'dog', 'villagers', 'ground', 'shore', 'veg', 'game', 'talk', 'systems', 'panelsB', 'panelsC', 'worldB', 'season', 'train']
 
-test('with no fastboot flag the indoor reveal gate is unchanged', () => {
+test('with no fastboot flag the desktop indoor reveal gate is unchanged', () => {
   assert.equal(fastBootOn(''), false)
   assert.equal(fastBootOn('?enter&nosave&t=day'), false)
   assert.equal(fastBootOn('?fastboot=0'), false)

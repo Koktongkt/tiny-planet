@@ -10,6 +10,7 @@ export function createMemoryManager() {
   let monitor, baking = false
   return {
     resources,
+    get preparingCast() { return baking },
     start(options) {
       const policy = startupPolicy(options)
       baking = policy.mobile

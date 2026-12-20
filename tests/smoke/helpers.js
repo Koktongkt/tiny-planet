@@ -11,8 +11,8 @@ export function watchErrors(page) {
 }
 // load a game URL and wait for the first scene frame, the loader gone and the game layer up
 export async function boot(page, qs = '?enter&nosave&t=day') {
-  // Indoor starts wait for every villager bake before the title lifts. ?fastboot reveals first and
-  // bakes those villagers after. Outdoor and placed views are unchanged, and the perf harness does not use this helper.
+  // Request the same fastboot path on desktop and touch. The default touch startup
+  // and the memory benchmark use page.goto directly so they exercise the real gate.
   await page.goto(withFastBoot(qs))
   // 300 s ceiling. The old 200 s limit fired before the first frame on a slow runner.
   await page.waitForFunction(() => window.__loadMarks?.frame && window.__loadMarks?.game && !document.getElementById('ld') && window.__home?.playerObj && window.__game?.L, null, { timeout: 300_000, polling: 500 })

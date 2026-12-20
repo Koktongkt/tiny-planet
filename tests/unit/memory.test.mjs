@@ -5,7 +5,8 @@ import { createMonitor } from '../../src/memory/monitor.js'
 import { createMemoryManager } from '../../src/memory/index.js'
 import { startupPolicy, takeJob } from '../../src/memory/scheduler.js'
 import { MarchingCubes } from 'three/examples/jsm/objects/MarchingCubes.js'
-import { MeshBasicMaterial } from 'three'
+import { MeshBasicMaterial, SphereGeometry, BoxGeometry, Matrix4, BufferAttribute } from 'three'
+import { staticPart, mergeStaticParts } from '../../src/memory/staticBatch.js'
 
 const phone = { touch: true, inside: true, oldWorld: false, query: new URLSearchParams() }
 test('indoor touch policy respects debug overrides, desktop and outdoor starts', () => {
@@ -75,4 +76,24 @@ test('reusing the marching cubes workspace preserves every generated vertex', ()
     assert.deepEqual(second, sample(fresh, .6))
     assert.deepEqual(first, sample(shared, .3))
   }
+})
+
+test('compact static batches preserve the exact expanded triangle stream and source data', () => {
+  const sphere = new SphereGeometry(.4, 32, 16)
+  const flat = new BoxGeometry().toNonIndexed()
+  const original = sphere.attributes.position.array.slice()
+  const build = compact => mergeStaticParts([sphere, flat, sphere].map((source,i) => {
+    const part = staticPart(source, compact)
+    const n = part.attributes.position.count
+    part.setAttribute('color', new BufferAttribute(new Float32Array(n * 3).fill(.4 * i), 3))
+    part.setAttribute('aKind', new BufferAttribute(new Float32Array(n).fill(i % 2), 1))
+    return part.applyMatrix4(new Matrix4().makeRotationY(.5*i).multiply(new Matrix4().makeScale(.6,1,1.5)))
+  }))
+  const old = build(false), compact = build(true), expanded = compact.toNonIndexed()
+  assert.ok(compact.attributes.position.count < old.attributes.position.count)
+  for (const name of Object.keys(old.attributes)) {
+    assert.deepEqual(expanded.attributes[name].array, old.attributes[name].array, name)
+  }
+  assert.deepEqual(sphere.attributes.position.array, original)
+  assert.equal(flat.index, null)
 })
