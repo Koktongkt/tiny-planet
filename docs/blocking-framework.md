@@ -80,3 +80,11 @@ A body holds its space during idle, sitting and sleep. Test a proposed seat or r
 The solver checks the full movement segment. Discontinuous relocations larger than 1.5 world units check the destination only. These circular footprints address body movement. Individual sleeves, ears and other animated details still need visual checks.
 
 Run `node --test tests/unit/actor-space.test.mjs` for contact, passing, occupied seats and crowd tests. The villager footprint audit checks scenery separately.
+
+### Lake crossings and cart traffic
+
+Keep the pier, Jiro's route, mooring and fishing spots aligned with `LAKE_DOCK_B`. Check both bridge rails with diagonal input. Boarding uses the shared action bubble on the deck while facing the boat. Alighting requires returning to the berth with a free landing spot.
+
+Hoshino uses `src/npc/fieldRoute.js` for the bank and village bridge. The plan audit checks each directed pair of field stops, including skipped shifts, against water and scenery. A circular lake's bounding square can contain both endpoints, so ordinary obstacle routing alone can miss the crossing.
+
+`src/npc/traffic.js` gives Sachi's loaded cart room ahead of the handles. Walkers check the verge on both sides before stepping aside. Keep the shared actor collision check after the avoidance step. Run `node --test tests/unit/lake-traffic.test.mjs tests/unit/actor-space.test.mjs`, both lake mobile smoke tests and the live footprint audit when changing this behaviour.

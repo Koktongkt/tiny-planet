@@ -36,7 +36,10 @@ export function makeActorSpace(scale=1, sphere=false) {
     // Large discontinuities are warps (doors, stage changes, debug placement).
     const warp=length>1.5*inv
     const hit=blocked(owner,warp?p:prev,p,r)
-    if(!hit){prev.copy(p);return false}
+    if(!hit){
+      if(body.passing && (bodies.get(body.passing.owner)!==body.passing || prev.distanceToSquared(body.passing.at)>((r+body.passing.r+.10)*inv)**2))body.passing=null
+      prev.copy(p);return false
+    }
     const radius=(r+hit.r+.001)*inv
     const overlap=warp||prev.distanceTo(hit.at)<(r+hit.r)*inv-1e-9
     normal.subVectors(overlap?p:prev,hit.at)
@@ -46,7 +49,9 @@ export function makeActorSpace(scale=1, sphere=false) {
     normal.normalize()
     side.crossVectors(axis,normal).normalize()
     const along=delta.subVectors(p,prev).dot(side)
-    const sign=along<0?-1:1
+    // Keep sliding around the same side across frames. Following a moving
+    // waypoint can otherwise reverse the tangent at each head-on contact.
+    const sign=auto && body.passing===hit ? body.sign : along<0?-1:1
     const slide=auto?Math.max(Math.abs(along),Math.min(.035*inv,length*.82)):Math.abs(along)
     const choices=overlap?64:auto?3:2
     for(let i=0;i<choices;i++){
@@ -74,6 +79,7 @@ export function makeActorSpace(scale=1, sphere=false) {
       }
       if(sphere)candidate.normalize()
       if(blocked(owner,overlap?candidate:prev,candidate,r)||valid&&!valid(candidate))continue
+      if(auto && !overlap && i<2){body.passing=hit;body.sign=i?-sign:sign}
       p.copy(candidate);prev.copy(p);return true
     }
     if(warp)prev.copy(p)

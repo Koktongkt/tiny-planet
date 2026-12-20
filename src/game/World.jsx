@@ -13,7 +13,7 @@ import { OLD_WORLD } from '../world/flag.js'
 import { SLOTS } from '../world/square.js'
 import { advanceBucket, millBucket, wellBucket, pullBucket, BUCKET_TRAVEL } from '../world/wellBucket.js'
 import {bankSeat,lawn,lieOnBank,riseFromBank} from '../world/lakeBank.js'
-import {dockSeat,atRest,canInspect,inspect,ruins,waterRadius} from '../world/lakeRide.js'
+import {board,canBoard,canLand,boatAnchor,pierAnchor,dockSeat,atRest,canInspect,inspect,ruins,waterRadius} from '../world/lakeRide.js'
 import { takeMarketSeat, leaveMarketSeat } from '../world/marketSeat.js'
 import { MILL_WELL, MILL_BENCH } from '../world/meadowLayout.js'
 import { NEAR } from './near.js'
@@ -119,7 +119,7 @@ function Prop({ item, s = 1 }) {
     case 'pinecone': return <group scale={s}><Mx geo={GE.cone} mat={t('pine', '#a8744c')} scale={[0.032, 0.07, 0.032]} position={[0, 0.035, 0]} rotation={[Math.PI, 0, 0]} /><Mx geo={GE.sph} mat={t('pine', '#a8744c')} scale={0.03} position={[0, 0.06, 0]} /></group>
     case 'mushroom': return <group scale={s}><Mx geo={GE.cyl} mat={t('stem', '#fbf3e4')} scale={[0.018, 0.06, 0.018]} position={[0, 0.03, 0]} /><Mx geo={GE.cap} mat={t('mush', '#d9564a')} scale={[0.05, 0.04, 0.05]} position={[0, 0.058, 0]} />{[[0.02, 0.085, 0.018], [-0.022, 0.08, 0.008], [0.004, 0.096, -0.016]].map((p, i) => <mesh key={i} geometry={GE.sph} material={t('dots', '#fffaf0')} scale={0.008} position={p} />)}<Mx geo={GE.cap} mat={t('mush', '#d9564a')} scale={[0.028, 0.024, 0.028]} position={[0.05, 0.03, 0.02]} /><mesh geometry={GE.cyl} material={t('stem', '#fbf3e4')} scale={[0.01, 0.03, 0.01]} position={[0.05, 0.015, 0.02]} /></group>
     case 'acorn': return <group scale={s}><Mx geo={GE.sph} mat={t('acorn', '#c98a4a')} scale={[0.026, 0.032, 0.026]} position={[0, 0.03, 0]} /><Mx geo={GE.cap} mat={t('acap', '#7a5236')} scale={[0.029, 0.02, 0.029]} position={[0, 0.045, 0]} /><Mx geo={GE.sph} mat={t('acorn', '#c98a4a')} scale={[0.02, 0.025, 0.02]} position={[0.04, 0.022, 0.01]} rotation={[0, 0, 1.2]} /></group>
-    case 'moss': case 'glowmoss': { const gm = item === 'glowmoss'; return <group scale={s}><Mx geo={GE.ico} mat={gm ? G_GLOW : t('mossm', '#6f9e4f')} scale={[0.07, 0.035, 0.06]} position={[0, 0.012, 0]} hull={gm ? 0 : 1.1} /><Mx geo={GE.ico} mat={gm ? G_GLOW : t('mossl', '#8fbf6a')} scale={[0.04, 0.03, 0.04]} position={[0.04, 0.02, 0.02]} hull={gm ? 0 : 1.1} /><Mx geo={GE.ico} mat={t('rock', '#b8b0a4')} scale={[0.05, 0.03, 0.04]} position={[-0.04, 0.01, -0.03]} /></group> }
+    case 'moss': case 'glowmoss': { const gm = item === 'glowmoss'; return <group scale={s}><Mx geo={GE.ico} mat={gm ? G_MOSS : t('mossm', '#6f9e4f')} scale={[0.07, 0.035, 0.06]} position={[0, 0.012, 0]} hull={gm ? 0 : 1.1} /><Mx geo={GE.ico} mat={gm ? G_MOSS : t('mossl', '#8fbf6a')} scale={[0.04, 0.03, 0.04]} position={[0.04, 0.02, 0.02]} hull={gm ? 0 : 1.1} /><Mx geo={GE.ico} mat={t('rock', '#b8b0a4')} scale={[0.05, 0.03, 0.04]} position={[-0.04, 0.01, -0.03]} /></group> }
     case 'flower': return <group scale={s}>{[[0, 0], [0.03, 0.02], [-0.025, 0.025], [0.01, -0.03]].map(([x, z], i) => <group key={i} position={[x, 0, z]}><mesh geometry={GE.cyl} material={t('stemg', '#5a8a44')} scale={[0.004, 0.09, 0.004]} position={[0, 0.045, 0]} /><Mx geo={GE.ico} mat={t('fl' + i, ['#f59ab0', '#ffd36e', '#c9b3ff', '#fffaf0'][i])} scale={[0.022, 0.012, 0.022]} position={[0, 0.092, 0]} /></group>)}</group>
     case 'herbs': return <group scale={s}>{[0, 1, 2, 3, 4].map(i => <Mx key={i} geo={GE.sph} mat={t('herb', '#8fbf6a')} scale={[0.012, 0.045, 0.02]} position={[Math.cos(i * 1.3) * 0.02, 0.04, Math.sin(i * 1.3) * 0.02]} rotation={[Math.sin(i) * 0.5, i, Math.cos(i) * 0.5]} />)}</group>
     case 'berries': return <group scale={s}><Mx geo={GE.ico} mat={t('bush', '#5f8f4a')} scale={[0.08, 0.06, 0.07]} position={[0, 0.05, 0]} />{[[0.05, 0.07, 0.04], [-0.04, 0.08, 0.05], [0.02, 0.1, -0.05], [-0.05, 0.05, -0.02], [0.06, 0.04, -0.02]].map((p, i) => <Mx key={i} geo={GE.sph} mat={t('berry', '#c94a6a')} scale={0.014} position={p} hull={1.2} />)}</group>
@@ -141,6 +141,8 @@ function Prop({ item, s = 1 }) {
     default: return FORAGE_SET.has(item) ? <Suspense fallback={null}><ForageProp item={item} s={s} /></Suspense> : null
   }
 }
+// Field moss keeps its shading even at night. The crafted lamp still uses the lamp glow.
+const G_MOSS = new THREE.MeshToonMaterial({color:'#77ad55',emissive:'#8fc761',emissiveIntensity:.42})
 const G_GLOW = glow('#b8ff7a'), G_CRYS = new THREE.MeshToonMaterial({ color: '#b8d4ff', emissive: '#6a7ad0', emissiveIntensity: 0.4 }), G_WATER = new THREE.MeshBasicMaterial({ color: '#9fe6f0' }), G_SPARK = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })
 // each gather prop was ~6-14 draws (a mesh plus an ink hull per part). Bake once per item into one vertex-coloured
 // body + one hull (same triangles, colours and transforms). Glow and glass return null and stay as <Prop>.
@@ -379,9 +381,21 @@ export function GameWorld() {
       }, seated ? 0 : dist, reach)
       if (seated) break
     }
+    if(!OLD_WORLD && !inside && !P.marketSeat && !P.sailing && !P.moveTrolley &&
+       !window.__bike?.shown?.() && !window.__kiteMove && !window.__act?.kind && canBoard(P)){
+      // The bench approach is the landing itself and otherwise scores zero.
+      cands.length=0
+      consider({kind:'ext',id:'lake-board',seatPriority:true,verb:'Board',name:'the rowboat',icon:'water',
+        at:atPlanet(boatAnchor,.18),act:()=>{if(canBoard(P))board(P,true)}},.01,1)
+    }
     if(P.rowing){
       cands.length=0
-      if(canInspect(P,wind.time.value)){
+      if(canLand(P) && actors.available(P.rowing.entry,bodyRadius.player,P)){
+        consider({kind:'ext',id:'lake-land',seatPriority:true,verb:'Alight',name:'at the pier',icon:'water',
+          at:atPlanet(pierAnchor,.18),act:()=>{
+            if(canLand(P)&&actors.available(P.rowing.entry,bodyRadius.player,P))P.rowing.leave()
+          }},0,1)
+      }else if(canInspect(P,wind.time.value)){
         consider({kind:'ext',id:'lake-inspect',verb:'Inspect',name:'the wave seal',icon:'water',
           at:atPlanet(ruins.clone().multiplyScalar(waterRadius),.24),
           act:()=>{

@@ -1,3 +1,4 @@
+import {fieldRoute} from '../npc/fieldRoute.js'
 import {sisterRounds} from '../npc/forestDays.js'
 // ?footprints audits (loaded only with ?footprints; App.jsx records the footsteps). Rules: docs/blocking-framework.md.
 //   __footprintAudit()  the recorded footsteps against the blocker list: hits (steps inside a blocker), pushes (steps
@@ -64,6 +65,21 @@ export function installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, r
             }
           }
           prev=st
+        }
+      }
+    }
+    if(!OLD_WORLD && key==='scholar'){
+      const shifts=Object.values(w.plan).flat()
+      for(const start of shifts)for(const stop of shifts){
+        if(start===stop)continue
+        let n=start.n
+        for(const next of fieldRoute(n,stop.n,routeVillager)){
+          const hit=legBlocked(n,next,{who})
+          if(hit||entersWater(n,next)){
+            out.badLegs.push({villager:key,round:'field',from:start.stage,to:stop.stage,blocker:hit?tag(hit):'water',at:id(n)})
+            break
+          }
+          n=next
         }
       }
     }

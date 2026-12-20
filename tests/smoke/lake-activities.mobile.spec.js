@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test'
-import {boot,watchErrors} from './helpers.js'
+import {boot,watchErrors,tapWorldBubble} from './helpers.js'
 import {bankSeat} from '../../src/world/lakeBank.js'
-import {landing,forward,ruins,lake,navigable,waterRadius} from '../../src/world/lakeRide.js'
+import {landing,launch,forward,ruins,lake,navigable,waterRadius} from '../../src/world/lakeRide.js'
 
 test('lake touch actions cover the bank, skiff, seal, fish and return',async({page})=>{
   test.setTimeout(560000)
@@ -28,11 +28,12 @@ test('lake touch actions cover the bank, skiff, seal, fish and return',async({pa
   await page.evaluate(()=>window.__game.G.near.act())
   await expect.poll(()=>page.evaluate(()=>!!window.__player.marketSeat)).toBe(false)
   await place(landing)
-  await button('Row boat').tap({timeout:60000})
+  await tapWorldBubble(page,'Board the rowboat')
   await expect.poll(()=>page.evaluate(()=>window.__player.rowing?.castOff),{timeout:90000}).toBe(1)
   const approach=lake.clone().projectOnPlane(ruins).normalize()
   await place(ruins.clone().multiplyScalar(waterRadius).addScaledVector(approach,1.8).normalize())
   await expect.poll(near).toBe('lake-inspect')
+  await expect(button('Alight at the pier')).toHaveCount(0)
   await page.evaluate(()=>window.__game.G.near.act())
   expect(await page.evaluate(()=>Number.isFinite(window.__player.rowing.inspected))).toBe(true)
   const spots=await page.evaluate(()=>window.__layout.spots.filter(s=>s.item==='fish'&&s.zone==='lake').map(s=>s.n.toArray()))
@@ -45,7 +46,9 @@ test('lake touch actions cover the bank, skiff, seal, fish and return',async({pa
   await expect.poll(()=>page.evaluate(()=>window.__game.G.ui.fish?.spot)).toMatch(/^fish-lake-/)
   await page.keyboard.press('Escape')
   await expect.poll(()=>page.evaluate(()=>window.__game.G.ui.fish)).toBeNull()
-  await button('Return to dock').tap({timeout:60000})
+  await place(launch)
+  await expect.poll(near).toBe('lake-land')
+  await tapWorldBubble(page,'Alight at the pier')
   expect(await page.evaluate(()=>window.__player.rowing)).toBeNull()
   errors.check()
 })

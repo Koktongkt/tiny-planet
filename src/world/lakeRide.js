@@ -1,7 +1,7 @@
 import {wingBlocks} from './museumSite.js'
 import {Vector3} from 'three'
 import {R,ZONES,zv,height,LAKE_W} from '../world.js'
-import {landing,forward,pierLift} from './walkDeck.js'
+import {landing,forward,pierLift,pierLevel} from './walkDeck.js'
 import {WATER_DROP} from './shoreSetting.js'
 
 export const lake=zv(ZONES.lake), ruins=zv(ZONES.ruins)
@@ -18,7 +18,7 @@ export const dockSeat={n:seatN,bench:seatN,top:seatPos.length()-R-height(seatN),
 export const dockCompanion={n:landing.clone().addScaledVector(forward,-.015).addScaledVector(side,-.029).normalize(),at:lake}
 export const echo={value:-10}
 // Push off beyond the outer post before extending the blades.
-const launch=landing.clone().multiplyScalar(waterRadius).addScaledVector(forward,1.15).addScaledVector(side,.94).normalize()
+export const launch=landing.clone().multiplyScalar(waterRadius).addScaledVector(forward,1.15).addScaledVector(side,.94).normalize()
 const candidate=new Vector3(), heading=new Vector3(),cross=new Vector3()
 export const atSeal=p=>!!p.rowing && p.n.dot(ruins)>Math.cos(1.9/R)
 export const atRest=p=>p.rowing?.castOff===1 && p.rowing.speed===0 && !p.target
@@ -40,6 +40,27 @@ export function navigable(n){
   return Math.abs(n.dot(side))*waterRadius>.90 || n.dot(forward)*waterRadius>1.97
 }
 
+export const pierAnchor=landing.clone().multiplyScalar(R+LAKE_W+.133).addScaledVector(forward,.84).addScaledVector(side,.27)
+export const boatAnchor=berth.clone().multiplyScalar(waterRadius)
+const aim=new Vector3()
+export function canBoard(p){
+  if(p.rowing || pierLevel(p.n)===null || p.n.distanceTo(berth)*R>1.21 ||
+     Math.abs(p.h-pierLift(p.n))>.05)return false
+  return aim.copy(berth).projectOnPlane(p.n).normalize().dot(p.face)>.54
+}
+export function canLand(p){
+  return p.rowing?.castOff===1 && p.n.distanceTo(berth)*waterRadius<.56
+}
+// Local +Z is the bow. Increasing yaw sweeps both blades aft.
+// Clear the surface on recovery and while folding alongside the hull.
+export function oarPose(out,row){
+  const fold=row?Math.max(1-row.castOff,row.fold):1
+  const power=row?Math.min(1,row.power*3)*(1-fold):0
+  out.swing=1.62*fold+.49*power*Math.sin(row?.phase||0)
+  out.dip=.17-.13*fold+power*(.24+.26*Math.cos(row?.phase||0))
+  return out
+}
+
 export function board(p,animate=false){
   const entry=p.n.clone(), facing=p.fwd.clone()
   p.n.copy(animate?berth:launch)
@@ -50,9 +71,12 @@ export function board(p,animate=false){
   p.h=waterRadius-R-height(p.n)+.09
   p.rowing={
     speed:0, idle:0, fold:0, inspected:-Infinity, moving:false, castOff:animate?0:1, power:0, phase:0,
-    leave(){
+    entry,
+    leave(force=false){
+      if(!force&&!canLand(p))return false
       p.n.copy(entry);p.fwd.copy(facing);p.face.copy(facing)
       p.target=null;p.h=pierLift(entry);p.vy=p.gs=p.move=0;p.rowing=null
+      return true
     },
     step(dt,input,pressure=1){
       this.moving=false

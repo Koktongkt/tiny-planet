@@ -15,7 +15,6 @@ const frame=(n,h,spin=0)=>{
   const f=lake.clone().projectOnPlane(n).normalize().applyAxisAngle(n,spin)
   return new T.Matrix4().makeBasis(n.clone().cross(f),n,f).setPosition(n.clone().multiplyScalar(h))
 }
-export const branches=[[4.15,.368,1],[4.98,.404,-1],[2.88,.395,1]]
 export function garden(k){
   const rand=mulberry32(36491)
   const stone=new T.DodecahedronGeometry(1)
@@ -49,24 +48,7 @@ export function garden(k){
       k.use(i%3?'vegFlower':'vegGrass',m,{tier:1,shadow:false,pal:{petal:['#fff9dd','#ffcfdf','#ffdc79','#e0c5f7'][i%4]}})
     }
   }
-  // The branches grow from shore tree trunks, above head height.
-  for(const [b,d,sign] of branches){
-    const n=around(lake,d,b)
-    k.within(frame(n,R+height(n)),()=>{
-      const v=(x,y,z)=>new T.Vector3(sign*x,y,z)
-      const limb=(pts,r)=>k.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts),9,r,7),[0,0,0],'#94613f')
-      limb([v(0,.31,0),v(.13,.55,.15),v(.36,.69,.33),v(.65,.74,.53)],.042)
-      limb([v(.3,.66,.29),v(.33,.8,.54),v(.29,.85,.72)],.023)
-      for(const [x,y,z,r] of [[.25,.88,.42,.34],[.3,.87,.72,.25],[.54,.92,.46,.32],[.76,.82,.59,.24],[.62,.84,.72,.18]]){
-        k.ball([r,r*.78,r],[x*sign,y,z],rand()>.48?'#91bc55':'#a9ca5c',{lo:[12,9]})
-      }
-      for(let i=0;i<5;i++){
-        const x=(.31+i*.128)*sign,z=.824+rand()*.07
-        for(let j=0;j<3+i%3;j++)k.ball([.031,.06,.022],[x+.022*Math.sin(j*3),.805-j*.062,z],
-          j%2?'#88af47':'#acc85e',{rot:[.19,0,.55*Math.cos(j*3)],lo:[6,5],out:false})
-      }
-    })
-  }
+
 }
 export function rushes(){
   const rand=mulberry32(9051)

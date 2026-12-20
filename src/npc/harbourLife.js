@@ -168,7 +168,7 @@ export function onLakePier(n){
    Math.abs(n.dot(lakeSide))*R<.17
 }
 const lakeSide=landing.clone().cross(dockForward)
-const lakeRoad=[landing,...road.slice(71)]
+const lakeRoad=[landing,...road.slice(68)]
 export function anglerRoute(from,to,nav){
  const back=onLakePier(to)
  const i=nearest(lakeRoad,from)
