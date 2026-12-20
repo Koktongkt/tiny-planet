@@ -115,7 +115,7 @@ const SISTER_STOPS = {
 const MOMO_TRIP = q.has('momoTrip') // debug: Momo spends every day period in the square (his sister follows)
 const TANABE_BREAK = q.has('tanabeBreak') // debug: the postman goes for his bench break at once, wherever he is
 import { CAST_SCALE } from './art/chibi/castScale.js' // how big each villager is drawn (KT)
-import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, indoorReadyStages, fastBootOn } from './boot.js'
+import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, indoorReadyStages, fastBootOn, prepareNearbyFirst } from './boot.js'
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase, zoomRef, zoomActive, cameraInput } from './camInput.js'
 import { speedEase } from './animation/playerGait.js'
@@ -148,6 +148,24 @@ import { SQUARE_C, SQUARE_R, MARKET_LANDSCAPE_R, SLOTS, inSquare, squareEdge, ma
 import { OLD_WORLD } from './world/flag.js'
 import { useLook } from './world/useLook.js'
 import { SHORE_FINE } from './world/shoreSetting.js'
+import { memory } from './memory/index.js'
+
+const startup = memory.start({ touch: TOUCH, inside: HOME.inside, oldWorld: OLD_WORLD, query: q })
+if (q.has('memory')) window.__memorySnapshot = memory.snapshot
+if (startup.mobile) prepareNearbyFirst(i => {
+  const npc = NPCS.find(c => c.i === i)
+  const target = HOME.inside ? HOME.outN : P.n
+  if (!npc?.n || !target) return Infinity
+  // Give models in camera range first choice on a fast exit.
+  const visible = !HOME.inside && npc.obj?.visible
+  return (visible ? 0 : 5) + npc.n.distanceToSquared(target)
+}, () => {
+  // Accelerate only the approach to the door and the models that can hold
+  // its iris closed. Distant bakes stay paced even on a slow GPU.
+  if (!HOME.busy) return false
+  if (!HOME.inside) return HOME.exitFrame?.walkersReady?.() === false
+  return HOME.outN && NPCS.some(c => c.pendingModel && c.n && c.n.distanceToSquared(HOME.outN) < (3 / R) ** 2)
+})
 import { region, REGIONS, OPEN_PLOTS } from './world/regions.js'
 import { TREES_OLD } from './world/treeFlag.js'
 import { millSite, nearHutTrail } from './world/millLayout.js'
@@ -243,7 +261,9 @@ function ShapedGround() {
   const [orbit, setOrbit] = useState(VIEW.mode === 'orbit')
   useEffect(() => subscribeView(mode => setOrbit(mode === 'orbit')), [])
   const build = (fine) => { const g = L.buildGround({ fine, paint: groundPaint(L.grassColour), isRock: rockAt, rockPaint: rockify }); if(peak.site)peak.site.carvePond(g); const chunks = L.chunkGround(g, fine && !TOUCH && !!pilotNames); g.dispose(); return chunks }
-  const coarse = useMemo(() => L && build(false), [L])
+  // The covered touch start already waits for the final ground. Only desktop
+  // orbit needs the temporary coarse mesh once fine banks are ready.
+  const coarse = useMemo(() => L && !(startup.mobile && SHORE_FINE) ? build(false) : null, [L])
   const fine = useMemo(() => L && SHORE_FINE && idle ? build(true) : null, [L, idle])
   const chunks = orbit && !TOUCH ? coarse : fine || coarse
   useEffect(() => () => coarse?.forEach(g => g.dispose()), [coarse])
@@ -765,13 +785,18 @@ function Walker({ w, i }) {
   const member = w.vendor || (roster && roster.get(w.key || w.cfg.name))
   const pilot = pilotNames && pilotNames[w.cfg.name]
   useEffect(()=>{w.loadMill?.()},[w])
-  const ready = useIdleSlot(i, `villager-${i}`), ref = useRef(), st = useMemo(() => ({ contextual:true, cullBody: !!pilotNames, phase: w.key==='genji'?0:rnd()*6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
+  const modelMark = `villager-${i}`
+  const modelReady = useIdleSlot(i, modelMark), ref = useRef(), st = useMemo(() => ({ contextual:true, cullBody: !!pilotNames, phase: w.key==='genji'?0:rnd()*6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
   const camera = useThree(s => s.camera)
   const L = useMemo(() => ({ clk: 0, pc: 0, cur: null, curF: new THREE.Vector3(), face: new THREE.Vector3() }), [])
-  const npc = useMemo(() => { const c = { key: w.key || w.cfg.name, w, obj: null, st, ready: false, h: member ? member[2] : pilot ? ({Ren:.589,Mina:.530,Sota:.448,Jiro:.568,Shizuka:.623,Ume:.483})[pilot] : w.key==='genji'?.58:w.loadMill?.45:chibiBaker(w) ? 0.446 /* her head top in the game */ : chibiScholar(w) ? 0.425 * HOSHINO_SCALE /* his head top at scale 1 (studio cast: 0.98x hers) */ : chibiCook(w) ? 0.55 : 0.4 * (w.cfg.body?.H ?? 1) * (chibiGrandma(w) ? 1.2 : 1) }; NPCS.push(c); return c }, [])
+  const npc = useMemo(() => { const c = { i, key: w.key || w.cfg.name, w, obj: null, st, ready: false, h: member ? member[2] : pilot ? ({Ren:.589,Mina:.530,Sota:.448,Jiro:.568,Shizuka:.623,Ume:.483})[pilot] : w.key==='genji'?.58:w.loadMill?.45:chibiBaker(w) ? 0.446 /* her head top in the game */ : chibiScholar(w) ? 0.425 * HOSHINO_SCALE /* his head top at scale 1 (studio cast: 0.98x hers) */ : chibiCook(w) ? 0.55 : 0.4 * (w.cfg.body?.H ?? 1) * (chibiGrandma(w) ? 1.2 : 1) }; NPCS.push(c); return c }, [])
   useEffect(() => () => { actors.remove(npc); const k = NPCS.indexOf(npc); if (k >= 0) NPCS.splice(k, 1) }, [])
   useFrame((_, rawDt) => {
     if(w.loadMill&&!w.mill)return
+    // The routine can advance before its visual model mounts. Player-facing
+    // interaction still requires a committed model.
+    const ready = modelReady || (startup.mobile && BOOT.done.ready)
+    npc.pendingModel = startup.mobile && !BOOT.done[modelMark]
     // touch: past SLEEP_DIST, skip this whole step and replay the gap on wake (see npc/sleep.js)
     const frameDt = Math.min(rawDt, 0.05)
     let dist = 0
@@ -964,7 +989,7 @@ function Walker({ w, i }) {
         }
        } else if(w.mill){
         pl=w.mill.stop(w.mill,st,L.cur,per,G.s.day,dt,talking||greetHold,/rain|drizzle|storm/.test(WEATHER.kind),P.marketSeat?.bench===MILL_BENCH.n,NPCS)
-      } else if (Array.isArray(pe) && st.pilot) {
+      } else if (Array.isArray(pe) && (st.pilot || (startup.mobile && (member || pilot)))) {
         const previous = L.itinerary === pe && pe[L.slot]
         const arrived = previous && !talking && !greetHold && !L.lakeStay &&
           L.cur && L.cur.angleTo(previous.n)*R < (previous.drift || .02)
@@ -1344,8 +1369,8 @@ function Walker({ w, i }) {
     }
     L.placed = true
   })
-  const model = ready && (w.vendor ? <Seller st={st} fish={w.key==='mio'} touch={TOUCH}/> : CHIBI && q.has('pathDrafts') && pathDrafts[w.cfg.name] ? <PathVillagerLazy id={pathDrafts[w.cfg.name]} equipped st={st} res={TOUCH?40:56} scale={w.cfg.name==='tall teen'?.97:.9}/> : CHIBI && q.has('lakesideDrafts') && ['angler','mother'].includes(w.cfg.name) ? <LakesideLazy angler={w.cfg.name==='angler'} equipped st={st} res={TOUCH?40:52} scale={.96}/> : w.loadMill ? <MillFamilyLazy child={w.key==='miller girl'} st={st} res={TOUCH?44:60}/> : w.familyChild ? <YuiLazy st={st} res={TOUCH?40:52}/> : CHIBI && w.farm ? (w.key === 'farmer' ? <TetsuoLazy st={st} scale={1.05} res={TOUCH?40:52}/> : <SachiLazy st={st} scale={1.10} res={TOUCH?40:52}/>) : CHIBI && w.cfg.name === 'fishwife' ? <OharuLazy st={st} scale={1.002} res={TOUCH ? 40 : 52}/> : CHIBI && w.cfg.name === 'yukata lady' ? <ShizukaLazy st={st} scale={CAST_SCALE.shizuka} res={TOUCH ? 40 : 52} /> : chibiGrandma(w) ? <ChibiFuku st={st} scale={CAST_SCALE.fuku} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiPostman(w) ? <ChibiTanabe st={st} scale={CAST_SCALE.tanabe} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={CAST_SCALE.hana} res={TOUCH ? 36 : 44} /> : CHIBI && w.cfg.name === 'big sister' ? <ChibiNatsu st={st} scale={CAST_SCALE.natsu} res={TOUCH ? 36 : 44} /> : chibiToddler(w) ? <ChibiMomo st={st} scale={CAST_SCALE.momo} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={CAST_SCALE.ishi} /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />)
-  return <group ref={ref}>{ready && <Suspense fallback={null}>{pilot ? <PilotLazy name={pilot} st={st} touch={TOUCH}/> : member ? <BatchLazy member={member} st={st} touch={TOUCH}>{model}</BatchLazy> : model}{CHIBI && w.farm && w.key !== "farmer" && <CartRigLazy st={st}/>} {coastal && !w.vendor && !w.dock && <HarbourTools st={st} kid={w.key==='dock boy'}/>}<BootMark name={`villager-${i}`} /></Suspense>}</group>
+  const model = modelReady && (w.vendor ? <Seller st={st} fish={w.key==='mio'} touch={TOUCH}/> : CHIBI && q.has('pathDrafts') && pathDrafts[w.cfg.name] ? <PathVillagerLazy id={pathDrafts[w.cfg.name]} equipped st={st} res={TOUCH?40:56} scale={w.cfg.name==='tall teen'?.97:.9}/> : CHIBI && q.has('lakesideDrafts') && ['angler','mother'].includes(w.cfg.name) ? <LakesideLazy angler={w.cfg.name==='angler'} equipped st={st} res={TOUCH?40:52} scale={.96}/> : w.loadMill ? <MillFamilyLazy child={w.key==='miller girl'} st={st} res={TOUCH?44:60}/> : w.familyChild ? <YuiLazy st={st} res={TOUCH?40:52}/> : CHIBI && w.farm ? (w.key === 'farmer' ? <TetsuoLazy st={st} scale={1.05} res={TOUCH?40:52}/> : <SachiLazy st={st} scale={1.10} res={TOUCH?40:52}/>) : CHIBI && w.cfg.name === 'fishwife' ? <OharuLazy st={st} scale={1.002} res={TOUCH ? 40 : 52}/> : CHIBI && w.cfg.name === 'yukata lady' ? <ShizukaLazy st={st} scale={CAST_SCALE.shizuka} res={TOUCH ? 40 : 52} /> : chibiGrandma(w) ? <ChibiFuku st={st} scale={CAST_SCALE.fuku} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiPostman(w) ? <ChibiTanabe st={st} scale={CAST_SCALE.tanabe} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={CAST_SCALE.hana} res={TOUCH ? 36 : 44} /> : CHIBI && w.cfg.name === 'big sister' ? <ChibiNatsu st={st} scale={CAST_SCALE.natsu} res={TOUCH ? 36 : 44} /> : chibiToddler(w) ? <ChibiMomo st={st} scale={CAST_SCALE.momo} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={CAST_SCALE.ishi} /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />)
+  return <group ref={ref}>{modelReady && <Suspense fallback={null}>{pilot ? <PilotLazy name={pilot} st={st} touch={TOUCH}/> : member ? <BatchLazy member={member} st={st} touch={TOUCH}>{model}</BatchLazy> : model}{CHIBI && w.farm && w.key !== "farmer" && <CartRigLazy st={st}/>} {coastal && !w.vendor && !w.dock && <HarbourTools st={st} kid={w.key==='dock boy'}/>}<BootMark name={modelMark} /></Suspense>}</group>
 }
 const Seller=lazy(()=>import('./characters/villagers/HarbourSellers.jsx'))
 const HarbourTools=lazy(()=>import('./characters/villagers/HarbourTools.jsx'))
@@ -2134,7 +2159,12 @@ function Boot({ onLive, player = true }) {
     //    without it, programs compile inside the sliced warm-up renders below, so the cost is spread over many tasks
     const parallel = gl.extensions.has('KHR_parallel_shader_compile')
     const compileOn = (list, async) => { const prev = gl.getRenderTarget(); gl.setRenderTarget(rt); try { const proxy = { traverse: f => list.forEach(f), traverseVisible: () => {} }; return async ? gl.compileAsync(proxy, camera, scene) : gl.compile(proxy, camera, scene) } finally { gl.setRenderTarget(prev) } }
-    if (parallel) { try { await compileOn(reps, true) } catch (err) {} }
+    if (parallel) {
+      // Limit simultaneous driver work while the interactive garden is live.
+      for (let i = 0; i < reps.length && !dead; i += startup.compileBatch) {
+        try { await compileOn(reps.slice(i, i + startup.compileBatch), true) } catch { /* Warm pass below retries. */ }
+      }
+    }
     // Upload geometry into a small offscreen buffer with the same texture
     // format. Avoid clearing and resolving the full viewport for every batch.
     const scratch = new THREE.WebGLRenderTarget(4, 4, {
@@ -2175,6 +2205,10 @@ function Boot({ onLive, player = true }) {
   })(); return () => { dead = true } }, [])
   const first = useRef(false)
   useFrame(() => {
+    // Priority 100 runs after the compositor. A React commit alone does not
+    // ensure that late room objects have joined the indoor camera layer.
+    if (BOOT.done.roomTagged && !BOOT.done.roomFrame && HOME.inside &&
+        camera.layers.mask === (1 << 5) && gl.info.render.calls) bootStage('roomFrame')
     if (!live.current || first.current) return
     first.current = true
     requestAnimationFrame(async () => {
@@ -2183,8 +2217,12 @@ function Boot({ onLive, player = true }) {
       // Finish queued geometry and lazy game setup behind the opaque title. Each
       // villager slot now waits for its actual lazy subtree to commit.
       if (startingInside) {
-        const stages = indoorReadyStages({ fastboot: fastBootOn(location.search), oldWorld: OLD_WORLD, vegOld: VEG_OLD, gameOn: GAMEON })
+        const stages = indoorReadyStages({ fastboot: startup.mobile || fastBootOn(location.search), oldWorld: OLD_WORLD, vegOld: VEG_OLD, gameOn: GAMEON })
         await Promise.all(stages.map(name => new Promise(r => onBoot(name, r))))
+        if (startup.mobile) {
+          bootStage('roomCommitted')
+          await new Promise(r => onBoot('roomFrame', r))
+        }
       }
       await nextPaint(); await nextPaint()
       bootStage('ready', 1)

@@ -8,6 +8,7 @@ import * as THREE from 'three'
 import React, { useMemo, useRef, useLayoutEffect } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { useFrame, createPortal } from '@react-three/fiber'
+import { memory } from './memory/index.js'
 import { MarchingCubes } from 'three/examples/jsm/objects/MarchingCubes.js'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { T, C, CC } from './common.jsx'
@@ -550,7 +551,14 @@ function bake(S, RES = 72) {
   const key = S.key + RES; if (geoCache.has(key)) return geoCache.get(key)
   const t0 = performance.now()
   const half = Math.max(S.top + 0.02, 0.2) / 2 + 0.012, CY = half - 0.01, size = half
-  const mc = new MarchingCubes(RES, new THREE.MeshBasicMaterial(), false, false, 90000); mc.isolation = 0
+  // A bake is synchronous and copies its vertices out below. Reuse only
+  // the common mobile workspaces, never the resulting skinned meshes.
+  const create = () => new MarchingCubes(RES, new THREE.MeshBasicMaterial(), false, false, 90000)
+  const dispose = m => { m.geometry.dispose(); m.material.dispose() }
+  const shared = (RES === 36 || RES === 40) && memory.scratch('marching-' + RES, create, dispose)
+  const mc = shared || create()
+  if (shared) mc.reset()
+  mc.isolation = 0
   const p = new THREE.Vector3(), st = 4, cell = 2 * size / RES, band = st * cell * 1.9
   const toW = (i) => (i - RES / 2) / (RES / 2) * size
   // narrow band: coarse samples every 4 cells, exact SDF only near the surface
@@ -609,7 +617,7 @@ function bake(S, RES = 72) {
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aAO', new THREE.BufferAttribute(ao, 1)); g.setAttribute('aReg', new THREE.BufferAttribute(reg, 4))
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4))
   g.boundingSphere = new THREE.Sphere(V3(0, CY, 0), size * 1.8)
-  mc.geometry.dispose()
+  if (!shared) dispose(mc)
   BAKE.ms += performance.now() - t0; BAKE.count++; if (typeof window !== 'undefined') window.__bake = BAKE
   const out = { geo: g, BONES }; geoCache.set(key, out); return out
 }

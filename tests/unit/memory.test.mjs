@@ -1,0 +1,78 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createRegistry } from '../../src/memory/registry.js'
+import { createMonitor } from '../../src/memory/monitor.js'
+import { createMemoryManager } from '../../src/memory/index.js'
+import { startupPolicy, takeJob } from '../../src/memory/scheduler.js'
+import { MarchingCubes } from 'three/examples/jsm/objects/MarchingCubes.js'
+import { MeshBasicMaterial } from 'three'
+
+const phone = { touch: true, inside: true, oldWorld: false, query: new URLSearchParams() }
+test('indoor touch policy respects debug overrides, desktop and outdoor starts', () => {
+  assert.equal(startupPolicy(phone).mobile, true)
+  for (const override of [{ touch: false }, { inside: false }, { oldWorld: true },
+    { query: new URLSearchParams('fastboot=0') }, { query: new URLSearchParams('fastboot') }]) {
+    assert.equal(startupPolicy({ ...phone, ...override }).mobile, false)
+  }
+})
+test('critical work first, then closest queued villager using current positions', () => {
+  const queue = [-2,-1,0,1,2,3].map(prio => ({ prio }))
+  const distances = [4,2,2,1]
+  const next = () => takeJob(queue, i => distances[i]).prio
+  assert.deepEqual([next(),next(),next(),next()], [-2,-1,3,1])
+  distances[0] = .1
+  assert.deepEqual([next(),next()], [0,2])
+})
+test('shared resource outlives an owner and is disposed exactly once', () => {
+  const cache = createRegistry()
+  let disposed = 0
+  const make = () => ({ dispose() { disposed++ } })
+  const a = cache.acquire('first', 'key', make)
+  assert.equal(cache.acquire('first', 'key', make), a)
+  assert.equal(cache.acquire('second', 'key', make), a)
+  cache.releaseOwner('first')
+  assert.equal(disposed, 0)
+  cache.release('second', 'key')
+  cache.release('second', 'key')
+  assert.equal(disposed, 1)
+  assert.equal(cache.size, 0)
+  assert.throws(() => cache.acquire('first', 'broken', () => { throw Error('build') }))
+  assert.equal(cache.size, 0)
+})
+test('scratch expires after the final villager and cannot be retained by a later bake', () => {
+  const manager = createMemoryManager()
+  manager.start({ ...phone, query: new URLSearchParams('memory') })
+  let releases = 0
+  const get = () => manager.scratch('test', () => ({}), () => releases++)
+  const a = get()
+  manager.stage('ready', 1)
+  assert.equal(a, get())
+  manager.stage('villagers', 2)
+  assert.equal(get(), null)
+  assert.equal(releases, 1)
+  assert.deepEqual(manager.snapshot().map(row => row.resources), [1, 0])
+})
+test('monitor reports missing heap counters honestly and retains only bounded snapshots', () => {
+  const m = createMonitor(() => undefined, 2)
+  for (const k of ['js','ready','villagers']) m.record(k, 10, 0)
+  m.snapshot()[0].stage = 'changed'
+  assert.deepEqual(m.snapshot().map(row => [row.stage,row.heapBytes]), [['ready',null],['villagers',null]])
+})
+test('reusing the marching cubes workspace preserves every generated vertex', () => {
+  for (const res of [36,40]) {
+    const create = () => new MarchingCubes(res, new MeshBasicMaterial(), false, false, 90000)
+    const sample = (mc, x) => {
+      mc.reset()
+      mc.addBall(x,.4,.5,1,8)
+      mc.update()
+      assert.ok(mc.count > 0)
+      return mc.positionArray.slice(0, mc.count * 3)
+    }
+    const shared = create(), fresh = create()
+    const first = sample(shared, .3)
+    const second = sample(shared, .6)
+    assert.notDeepEqual(first, second)
+    assert.deepEqual(second, sample(fresh, .6))
+    assert.deepEqual(first, sample(shared, .3))
+  }
+})
