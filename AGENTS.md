@@ -12,7 +12,14 @@ anything but the import. Notes for one person only belong in their own user memo
 
 ## Shared frameworks
 
-Use the [framework index](docs/README.md) to find the guides for all systems a change touches. For characters, start with the [character directory](docs/characters/README.md). When adding, moving or replacing a shared framework, update its index entry, implementation links and verification steps in the same change. Keep one authoritative guide per topic. Platform files only point here and to the index.
+Use the [framework index](docs/README.md) to find the guides for all systems a change touches.
+For characters, start with the [character directory](docs/characters/README.md).
+For every feature that loads, creates, retains or releases resources, follow the
+[A–D memory checklist](docs/memory-framework.md#memory-checklist) before implementation and at review.
+This applies across development tools and build targets, including desktop, mobile web and installed apps.
+
+When adding, moving or replacing a shared framework, update its index entry, implementation links and verification
+steps in the same change. Keep one authoritative guide per topic. Platform files only point here and to the index.
 
 ## Taste calls go to KT
 
@@ -64,8 +71,6 @@ Use the `chibi-character` skill (`.claude/skills/chibi-character/SKILL.md`): her
 22 draw calls per character, and motion follows `docs/characters/chibi-animation-guide.md`.
 
 ## Performance
-
-Follow the [memory framework](docs/memory-framework.md) when adding or changing assets, characters, effects or loading.
 
 - Reuse shared builders and immutable resources. Give each new cache or graphics allocation an owner and a cleanup
   path. Release borrowed resources through their owner. Keep mutable pose and gameplay state separate.

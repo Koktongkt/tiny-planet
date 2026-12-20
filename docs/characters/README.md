@@ -18,7 +18,7 @@ Start with the [six-phase guide](six-phase-guide.md) for every player or village
 | 5. Animation | Stride, expression, idle, work overrides and occupied hands | [Animation guide](chibi-animation-guide.md) · [Gait profiles](../../src/animation/villagerWalk.js) · [Actions](../../src/characters/player/acts.js) |
 | 6. Integration | Follow camera, routes, collision and desktop and touch performance | [Game registration](../../src/App.jsx) · [Routines](../../src/npc/routines.js) · [Blocking](../blocking-framework.md) · [CI](../ci-architecture.md) |
 
-Follow the [memory framework](../memory-framework.md) for every new rig, outfit or animal. Use the
+Follow the [A–D memory checklist](../memory-framework.md#memory-checklist) for every new rig, outfit or animal. Use the
 [costume builders](../../src/characters/rig/costume.js) and [wildlife templates](../../src/memory/wildlife.js)
 to share immutable parts. Keep each character's pose and expression independent. When replacing an outfit,
 detach the old [attachment references](../../src/characters/rig/lifetime.js) and release only its private resources.

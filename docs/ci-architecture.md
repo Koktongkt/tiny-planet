@@ -31,7 +31,7 @@ Nightly CI is scheduled at 03:17 Singapore time (19:17 UTC); actual start may be
 
 ## Mobile memory checks
 
-The [memory framework](memory-framework.md) defines the budgets, reference measurements and physical iPhone checks. Each suite uses a separate Chromium process with the same `ci-build` artifact. The existing render and gameplay checks run independently. A memory failure leaves the other jobs running.
+The [A–D memory checklist](memory-framework.md#memory-checklist) links to the budgets, reference measurements and physical iPhone checks. Each suite uses a separate Chromium process with the same `ci-build` artifact. The existing render and gameplay checks run independently. A memory failure leaves the other jobs running.
 
 | Suite | What it checks |
 | --- | --- |

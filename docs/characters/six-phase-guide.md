@@ -4,6 +4,8 @@ Start here for a new villager or an existing cast member. Use the [locked player
 
 ## Establish the baseline
 
+Use the [A–D memory checklist](../memory-framework.md#memory-checklist) alongside these phases. Capture the baseline before changing a rig, outfit or prop and compare it again during integration.
+
 Record the game key, display name, reference sheet, last approved revision, target standing height, silhouette profile, dominant hand, work props and seated activities. For a new character, select the nearest existing silhouette and ask for a height decision with the first lineup. For a migration, capture the current model before editing. Use identical lighting, frame, scale, expression and pose for comparisons. Review any intended size change in the lineup as well as in close-up. Keep a separate baseline when changing a shared helper.
 
 ## 1. Identity, proportions and stance

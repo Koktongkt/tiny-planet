@@ -1,12 +1,27 @@
 # Mobile startup and shared memory management
 
-Milestone A covers the baseline, shared ownership and startup scheduling.
-Milestone B covers sharing immutable data (phase 3) and releasing resources when
-their owners finish using them (phase 4). Milestone C manages the graphics
-resources used during play (phases 5–8). The simulation and full-detail model
-data remain available. Milestone D checks changes against the same production
-build that powers the browser tests (phase 9) and makes these rules part of
-the shared builder guides (phase 10). The checks run outside the game.
+[Shared frameworks](README.md) · [Project instructions](../AGENTS.md)
+
+## Memory checklist
+
+Apply this checklist to new features and changes on every target. Preserve the
+approved artwork, animation timing, controls, simulation and saves. If a budget
+fails, trace the allocation or lifetime responsible. Keep quality and limits intact.
+
+| Milestone | Phases | What to do |
+| --- | --- | --- |
+| **A** | 0–2 | Record a baseline with a repeatable save and route. Assign each resource an [owner](#ownership). Stage [startup](#startup-sequence) and reveal each view only when its first frame is ready. |
+| **B** | 3–4 | Reuse [shared builders and immutable data](#sharing-geometry-and-materials). Keep poses and other mutable state private. [Release resources](#releasing-resources) when the last owner finishes. |
+| **C** | 5–8 | Manage [regions, characters, wildlife and effects](#memory-during-play) together. Trim scratch data and expired caches first. Retire only eligible hidden graphics buffers. Keep full detail available and gameplay running. |
+| **D** | 9–10 | Run the [production checks](#regression-checks), compare memory and matched views, and test interactions on return. Record the device, results and any untested cases. [Update the shared guides](#adding-or-changing-content) when rules change. |
+
+For a new outfit, for example, share its immutable geometry, keep the pose on
+the wearer and release private attachments on replacement. Run `startup` and
+`lifecycle` and compare the original outfit after switching back.
+
+The [browser budgets](#budgets-and-comparisons) apply to the measured web
+profile. On other targets use the same scenarios and the target's profiler.
+Report [device checks](#device-validation) separately from emulation.
 
 ## Ownership
 
@@ -159,7 +174,7 @@ lower retained memory for additional uploads. Check frame pacing on hardware.
    villagers and waits for a freshly composed, culled frame and its GPU fence.
    A hidden villager across the planet cannot hold the door closed.
 
-## Phase 9 · Regression checks
+## Regression checks
 
 The [memory runner](../tests/perf/memory-check.mjs) exercises the production
 game with Chromium, SwiftShader and an iPhone 13 touch profile. Each suite
@@ -256,7 +271,7 @@ Aim for a total footprint below 1 GiB where device profiling is available.
 Heap, scene and graphics counters overlap and must never be summed. The
 browser cannot confirm this goal or the operating system's termination limit.
 
-## Phase 10 · Adding or changing content
+## Adding or changing content
 
 Start at the [framework index](README.md). Follow the
 [builder guide](world-asset-framework.md) and [character guide](characters/README.md).

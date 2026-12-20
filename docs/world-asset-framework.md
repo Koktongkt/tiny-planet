@@ -72,7 +72,7 @@ vehicle, zone piece or anything else that sits on the planet. Each step links to
 
 ## 5. Stay inside the budget
 
-- **Follow the [memory framework](memory-framework.md).** Borrow shared templates from the
+- **Follow the [A–D memory checklist](memory-framework.md#memory-checklist).** Borrow shared templates from the
   [prop kit](../src/props/kit.js). Give each placement its own transform and clone before changing vertices.
   Keep each cache key specific to the geometry and finish. Release private buffers on teardown and leave borrowed
   ones to their owner.

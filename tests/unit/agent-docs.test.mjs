@@ -29,20 +29,43 @@ test('platform entry points lead to the shared framework index and project rules
       assert.ok(body.includes('](' + prefix + path + ')') || body.includes('@' + path), file + ' must point to ' + path)
     }
   }
+  assert.match(read('.cursor/rules/tiny-planet.mdc'), /^alwaysApply: true$/m)
   assert.ok(read('docs/README.md').includes('](characters/README.md)'))
   assert.ok(read('docs/characters/README.md').includes('](six-phase-guide.md)'))
 })
 
-const memoryGuides = ['AGENTS.md', 'docs/README.md', 'docs/world-asset-framework.md', 'docs/characters/README.md', 'docs/ci-architecture.md']
+const memoryGuides = [
+  'AGENTS.md', 'docs/README.md', 'docs/world-asset-framework.md', 'docs/characters/README.md',
+  'docs/characters/six-phase-guide.md', 'docs/ci-architecture.md',
+]
 function linksFrom(file) {
   const base = new URL('../../' + file, import.meta.url)
   return [...read(file).matchAll(/\]\(([^)\s]+)\)/g)].map(([, path]) => new URL(path, base))
 }
 
-test('project, builder and CI guides lead to the shared memory rules', () => {
-  const guide = new URL('../../docs/memory-framework.md', import.meta.url)
-  for (const file of memoryGuides) {
-    assert.ok(linksFrom(file).some(url => url.pathname === guide.pathname), file + ' must link to docs/memory-framework.md')
+test('project, builder and CI guides point to the same A–D checklist', () => {
+  const target = new URL('../../docs/memory-framework.md#memory-checklist', import.meta.url)
+  for (const file of ['README.md', ...memoryGuides]) {
+    assert.ok(linksFrom(file).some(url => url.href === target.href), file + ' must link to the shared memory checklist')
+  }
+})
+
+test('the memory checklist covers all phases and its section links resolve', () => {
+  const file = 'docs/memory-framework.md'
+  const guide = read(file)
+  const checklist = guide.split('## Memory checklist\n')[1]?.split('\n## ')[0]
+  assert.ok(checklist, 'Missing memory checklist')
+  const rows = [...checklist.matchAll(/^\| \*\*([A-D])\*\* \| (\d+–\d+) \| (.+) \|$/gm)]
+  assert.deepEqual(rows.map(([, name, phases]) => [name, phases]), [
+    ['A', '0–2'], ['B', '3–4'], ['C', '5–8'], ['D', '9–10'],
+  ])
+  for (const [, name, , action] of rows) assert.match(action, /\]\(#/, 'Link milestone ' + name + ' to its guidance')
+  const headings = new Set([...guide.matchAll(/^##+ (.+)$/gm)].map(([, title]) => '#' + title.toLowerCase().replaceAll(' ', '-')))
+  const path = new URL('../../' + file, import.meta.url).pathname
+  for (const source of [file, ...memoryGuides]) {
+    for (const link of linksFrom(source)) {
+      if (link.pathname === path && link.hash) assert.ok(headings.has(link.hash), source + ' points to missing ' + link.hash)
+    }
   }
 })
 
