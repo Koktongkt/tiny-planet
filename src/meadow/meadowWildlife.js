@@ -1,4 +1,6 @@
 // Windmill Meadow • 9G model studies. +Z forward, feet at y=0. Dimensions in thousandths.
+import {wildlifeTemplate} from '../memory/wildlife.js'
+import {visualGeometry} from '../memory/visual.js'
 import * as T from 'three'
 import {MAT,mkOutline,SHADOW} from '../props/kit.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -38,7 +40,7 @@ function line(g,pts,r,color){
  part(g,geo,false)
  for(const p of [pts[0],pts.at(-1)])oval(g,p,[r,r,r],color,null,false,8)
 }
-function finish(root,outline,width,depth){
+function batch(root,outline){
  // Bake rigid surfaces together. Preserve only the pivots needed for later posing.
  const children=[];root.traverse(o=>{if(o.isGroup)children.push(o)})
  for(const g of children){
@@ -50,9 +52,16 @@ function finish(root,outline,width,depth){
    if(m.userData.edge)edges.push(m.geometry)
    g.remove(m)
   }
-  g.add(new T.Mesh(mergeGeometries(ms.map(m=>m.geometry)),MAT))
-  if(edges.length)g.add(new T.Mesh(mergeGeometries(edges),outline))
+  const body=visualGeometry(mergeGeometries(ms.map(m=>m.geometry)))
+  g.add(new T.Mesh(body,MAT))
+  // The entire rigid part may carry ink. Keep the same triangle stream
+  // for both draws, but preserve omissions such as toes and cheeks.
+  if(edges.length)g.add(new T.Mesh(edges.length===ms.length?body:visualGeometry(mergeGeometries(edges)),outline))
  }
+ return root
+}
+function finish(root,outline,width,depth){
+ batch(root,outline)
  root.scale.setScalar(.001)
  const shadow=new T.Mesh(new T.PlaneGeometry(width,depth).rotateX(-pi/2),SHADOW)
  shadow.position.y=.55;shadow.name='ground';root.add(shadow)
@@ -81,8 +90,9 @@ function ear(g,s,folded){
    const b=h-(z>0?1.8*inside:0)
    return [w+s*bend*.30,d-b*Math.sin(a),bend+b*Math.cos(a)]
  },true,28)
+ return ear
 }
-function rabbit(folded=true){
+function rabbit(){
  const root=group(null,'Meadow rabbit'),body=group(root,'body',0,46,-6)
  oval(body,[0,0,0],[42,43,45],(x,y,z)=>C(honey).lerp(C(ivory),z>0?1-smooth(rad(x/.66,(y+.13)/.84),.97,1.025):0),
  (x,y,z)=>[x*(1-.22*y),y,z*(1-.14*y)+.16*y],true,28)
@@ -110,7 +120,7 @@ function rabbit(folded=true){
    return c.lerp(C('#ef906e'),z>0?.72*(1-smooth(blush,.68,1.16)):0)
  },(x,y,z)=>[x*(1-.145*y),y,z*(1-.095*y)+.039*Math.max(0,z)*Math.exp(-((y+.43)**2)/.08)],true,44)
  for(const s of [-1,1]){
-   ear(head,s,folded&&s===1)
+   ear(head,s,false)
    eye(head,s,23.1,-6.7,42.95,5.25,7.15,.39)
  }
  oval(head,[0,-12.1,48.5],[2.65,1.69,1.4],'#995139',(x,y,z)=>[x*(1+.46*y),y,z],false)
@@ -119,7 +129,7 @@ function rabbit(folded=true){
  head.rotation.set(-.035,0,-.06)
  return finish(root,ink,159,179)
 }
-function bird(open=false,sing=false){
+function bird(){
  const root=group(null,'Meadow songbird'),body=group(root,'body',0,39,0)
  const shape=(x,y,z)=>[x*(1-.14*y),y,z*(1-.10*y)+.095*y]
  oval(body,[0,0,0],[31.8,33.6,31.4],(x,y,z)=>{
@@ -140,33 +150,60 @@ function bird(open=false,sing=false){
    tail.rotation.x=.41;tail.rotation.y=-s*.19
    oval(tail,[0,0,-9],[5,3.5,15],s>0?'#a86540':'#bd7946')
    const w=group(body,'wing'+s,s*24,1,1)
-   if(open){
-     w.rotation.z=s*.83;w.rotation.y=-s*.22
-     for(let i=0;i<4;i++){
-       const f=group(w,'primary'+s+i,0,0,0);f.rotation.z=-s*(.27+i*.225)
-       oval(f,[s*(18-i*1.9),0,0],[23-i*2.1,4.75,3.5],(x)=>C('#c27a42').lerp(C('#ffe1a1'),1-smooth(Math.abs(x*s-.29),.19,.26)))
-     }
-     oval(w,[s*7,-2,2],[13,9,5.4],'#b96b3a')
-   }else{
-     w.rotation.y=s*.32;w.rotation.x=-.17
-     oval(w,[s*5,-4,-8],[6.35,12.3,19.7],(x,y,z)=>{
-       const u=y-.29*z+.088*Math.cos(z*10)
-       return C('#b86d40').lerp(C('#ffe1a1'),(1-smooth(Math.abs(u+.07),.18,.29))*smooth(z,-.91,-.33)).lerp(C('#935234'),1-smooth(u,-.76,-.16))
-     },(x,y,z)=>[x,y*(1+.20*z)+.17*z,z],true,44)
-   }
+   w.rotation.y=s*.32;w.rotation.x=-.17
+   oval(w,[s*5,-4,-8],[6.35,12.3,19.7],(x,y,z)=>{
+     const u=y-.29*z+.088*Math.cos(z*10)
+     return C('#b86d40').lerp(C('#ffe1a1'),(1-smooth(Math.abs(u+.07),.18,.29))*smooth(z,-.91,-.33)).lerp(C('#935234'),1-smooth(u,-.76,-.16))
+   },(x,y,z)=>[x,y*(1+.20*z)+.17*z,z],true,44)
  }
  for(const s of [-1,1]){
    const beak=group(body,s===1?'bill':'chin',0,4.3,30.3)
-   beak.rotation.x=s*(sing?-.44:.038)
+   beak.rotation.x=s*.038
    oval(beak,[0,s*.7,2.6],[4,1.75,4.4],s===1?'#ad6332':'#764124',(x,y,z)=>[x*(1-.52*z),y*(1-.5*z),z],true,16)
  }
- if(sing)body.rotation.x=-.22
  return finish(root,fine,104,107)
 }
-const cache=new Map()
+// Both bird poses use the same torso, bill, eyes and feet. Ordinary
+// critters attach just these two extra pivots for their flight animation.
+export function spreadWing(s){
+ return wildlifeTemplate('wing:'+s,keep=>{
+   const w=group(null,'wing'+s,s*24,1,1)
+   w.rotation.z=s*.83;w.rotation.y=-s*.22
+   for(let i=0;i<4;i++){
+     const f=group(w,'primary'+s+i,0,0,0);f.rotation.z=-s*(.27+i*.225)
+     oval(f,[s*(18-i*1.9),0,0],[23-i*2.1,4.75,3.5],(x)=>C('#c27a42').lerp(C('#ffe1a1'),1-smooth(Math.abs(x*s-.29),.19,.26)))
+   }
+   oval(w,[s*7,-2,2],[13,9,5.4],'#b96b3a')
+   return keep(batch(w,fine),fine)
+ }).clone()
+}
+
+// Preserve the child order (and therefore the original paint order) when
+// attaching an alternate part. Only the variant's own pivot is modified.
+function replacePart(model,part){
+ const pivot=model.getObjectByName(part.name)
+ pivot.quaternion.copy(part.quaternion)
+ pivot.clear().add(...part.children)
+}
 export function meadowModel(type){
- if(!cache.has(type))cache.set(type,type==='rabbit'||type==='alert'?rabbit(type==='rabbit'):bird(type==='flight',type==='song'))
- return cache.get(type).clone()
+ if(type==='rabbit'||type==='alert'){
+   const alert=wildlifeTemplate('rabbit:alert',keep=>keep(rabbit(),ink))
+   if(type==='alert')return alert.clone()
+   return wildlifeTemplate('rabbit:folded',keep=>{
+     const model=alert.clone()
+     replacePart(model,batch(ear(null,1,true),ink))
+     return keep(model)
+   }).clone()
+ }
+ const model=wildlifeTemplate('songbird',keep=>keep(bird(),fine)).clone()
+ if(type==='flight'){
+   for(const s of [-1,1])replacePart(model,spreadWing(s))
+ }else if(type==='song'){
+   model.getObjectByName('body').rotation.set(-.22,0,0)
+   model.getObjectByName('bill').rotation.set(-.44,0,0)
+   model.getObjectByName('chin').rotation.set(.44,0,0)
+ }
+ return model
 }
 
 // Forest animals share meadow units, facial details and rigid mesh batching.

@@ -7,13 +7,13 @@
 // parts use plain boxes, 4-sided pyramids, 10-sided cylinders and coarse spheres; tiles and small trim skip the outline
 // hull (the slab under them carries it). Target 12-15k triangles per house (tests/unit/village-houses.test.mjs).
 import * as THREE from 'three'
-import { defineProp, makeProp, CATALOG } from '../kit.js'
+import { bakeShape, defineProp, makeProp, CATALOG } from '../kit.js'
 import '../items/house.js' // bush
 import { HOUSE_STYLES, houseStyle, houseDims, roofY } from './styles.js'
 
 const PI = Math.PI
 const LO = [6, 4], LO3 = [5, 3] // moss / leaf balls, then flowers: tiny, so a coarse sphere reads the same
-const G = new Map(), cache = (k, f) => { if (!G.has(k)) G.set(k, f()); return G.get(k) }
+const cache = (k, f) => bakeShape('house:' + k, f)
 const BOX = new THREE.BoxGeometry(1, 1, 1)
 const cyl = (n = 10) => cache('cyl' + n, () => new THREE.CylinderGeometry(1, 1, 1, n))
 const ring = (r, t) => cache(`ring${r}|${t}`, () => new THREE.TorusGeometry(r, t, 4, 10))
@@ -31,12 +31,20 @@ const slabG = (w0, w1, len, t, kick, Lr, z0) => cache(`slab${w0.toFixed(3)}|${w1
   const g = new THREE.BoxGeometry(1, t, len, 1, 1, 3), p = g.attributes.position
   for (let i = 0; i < p.count; i++) { const f = (p.getZ(i) + len / 2) / len, z = z0 + f * len; p.setX(i, p.getX(i) * Math.max(0.002, w0 + (w1 - w0) * f)); p.setY(i, p.getY(i) + t / 2 + kickAt(z, Lr, kick)); p.setZ(i, z) }
   g.computeVertexNormals(); return g })
-export const tileG = (profile) => cache('tile' + profile, () => { const s = new THREE.Shape()
+// The apothecary keeps its shingle directly. It must outlive scratch trims.
+const shingles = new Map()
+export function tileG(profile) {
+  if (shingles.has(profile)) return shingles.get(profile)
+  const s = new THREE.Shape()
   if (profile === 'rounded-corner') {
     s.moveTo(-0.5, 0); s.lineTo(0.5, 0); s.lineTo(0.5, 0.87); s.lineTo(0.46, 0.96); s.lineTo(0.36, 1)
     s.lineTo(-0.36, 1); s.lineTo(-0.46, 0.96); s.lineTo(-0.5, 0.87); s.closePath()
   } else if (profile) { s.moveTo(-0.5, 0); s.lineTo(0.5, 0); s.lineTo(0.5, 0.6); s.lineTo(0.32, 0.9); s.lineTo(0, 1); s.lineTo(-0.32, 0.9); s.lineTo(-0.5, 0.6); s.lineTo(-0.5, 0) } else { s.moveTo(-0.5, 0); s.lineTo(0.5, 0); s.lineTo(0.5, 1); s.lineTo(-0.5, 1); s.lineTo(-0.5, 0) }
-  const g = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, 0.5, -0.5); g.computeVertexNormals(); return g })
+  const g = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false })
+  g.rotateX(Math.PI / 2); g.translate(0, 0.5, -0.5); g.computeVertexNormals()
+  shingles.set(profile, g)
+  return g
+}
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
 const mat = (x, y, z, yaw = 0) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), yaw), V(1, 1, 1))
 const rotXm = (a) => new THREE.Matrix4().makeRotationX(a)

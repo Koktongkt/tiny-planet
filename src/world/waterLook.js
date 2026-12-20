@@ -1,4 +1,5 @@
 import {OLD_WORLD} from './flag.js'
+import { effectData } from '../memory/effects.js'
 import {waveUniforms,waterNoise,waveField,seaVars,seaColour,seaLight,coastUniforms} from './harbourWater.js'
 // The shared water look (look A): turquoise shallows to deep blue by distance from shore (attribute aShore, world
 // units), slow ripple rings on still water, drifting crests on the river; dusk and night tints as before. Plus the
@@ -9,9 +10,27 @@ import { RUIN_COLS, LAKE_DOCK_B, WATERFALL } from './zoneLayout.js'
 import { echo, landing, forward, berth, waterRadius } from './lakeRide.js'
 import { shoreDist } from './shore.js'
 
+// The lake, harbour and waterfall use the same grid. Keep the GPU
+// attributes separate so a cap can unmount safely. Validate the actual
+// index and UV data because a pole or a partial sphere changes the layout.
+function shareCapGrid(g) {
+  if (g.type !== 'SphereGeometry' || g.parameters.widthSegments !== 96 ||
+      g.parameters.heightSegments !== 24 || !g.index || !g.attributes.uv) return
+  const first = effectData('water:96x24', () => ({ index: g.index.array, uv: g.attributes.uv.array }))
+  for (const [attribute, data] of [[g.index, first.index], [g.attributes.uv, first.uv]]) {
+    const a = attribute.array
+    if (a === data || a.length !== data.length || a.constructor !== data.constructor) continue
+    let i = 0
+    while (i < a.length && Object.is(a[i], data[i])) i++
+    if (i === a.length) attribute.array = data
+  }
+}
+
+const normalise = v => v.normalize()
 // aShore = -shoreDist (how far out from the shore), clamped to 0..0.9; toWorldDir(v) maps a local vertex to its unit
 // direction on the planet
-export function bakeShore(geo, toWorldDir) {
+export function bakeShore(geo, toWorldDir = normalise) {
+  shareCapGrid(geo)
   const p = geo.attributes.position, a = new Float32Array(p.count), v = new THREE.Vector3()
   for (let i = 0; i < p.count; i++) {
     const n=toWorldDir(v.fromBufferAttribute(p,i))
@@ -23,7 +42,12 @@ export function bakeShore(geo, toWorldDir) {
   geo.setAttribute('aShore', new THREE.BufferAttribute(a, 1)); return geo
 }
 
-const C3 = (h) => new THREE.Color(h)
+// Only the base pigments are common. Reflection axes, weather inputs and
+// boat uniforms are updated independently by each water surface.
+const waterPalette = () => ({
+  uSh: { value: new THREE.Color('#86e2dc') }, uMid: { value: new THREE.Color('#4fb6e2') },
+  uDeep: { value: new THREE.Color('#2f8fd0') },
+})
 // centre: the water body's middle (unit vector); ripple rings are laid out in its tangent plane so they stay round
 export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) } = {}) {
   const c = centre.clone().normalize(), e1 = new THREE.Vector3(0, 1, 0).cross(c); if (e1.lengthSq() < 1e-6) e1.set(1, 0, 0); e1.normalize(); const e2 = new THREE.Vector3().crossVectors(c, e1)
@@ -40,7 +64,7 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
     uBoat:{value:berth.clone().multiplyScalar(waterRadius)},uHeading:{value:forward.clone()}
   } : {}
   return new THREE.ShaderMaterial({
-    uniforms: { ...(coast ? coastUniforms() : riverMouth ? waveUniforms() : {}), ...mirrors, uEcho:echo, uRelic:{value:new THREE.Vector2(relic.dot(e1),relic.dot(e2))}, uE1: { value: e1 }, uE2: { value: e2 }, uTime: wind.time, uN: { value: 0 }, uD: { value: 0 }, uSh: { value: C3('#86e2dc') }, uMid: { value: C3('#4fb6e2') }, uDeep: { value: C3('#2f8fd0') } },
+    uniforms: { ...(coast ? coastUniforms() : riverMouth ? waveUniforms() : {}), ...mirrors, uEcho:echo, uRelic:{value:new THREE.Vector2(relic.dot(e1),relic.dot(e2))}, uE1: { value: e1 }, uE2: { value: e2 }, uTime: wind.time, uN: { value: 0 }, uD: { value: 0 }, ...effectData('water:palette', waterPalette) },
     polygonOffset: flow, polygonOffsetFactor: flow ? -3 : 0,
     vertexShader: `${outlet?'varying vec3 vEstuary;':''}
       ${lake || coast ? 'varying vec3 vLocal,vEye;' : ''}

@@ -3,6 +3,7 @@
 // During a change-over each particle picks its season by hash against the uSeason weights, so the mix cross-fades.
 // In winter, __T.rain turns into heavier snowfall (Rain.jsx fades out by the same weight).
 import * as THREE from 'three'
+import { effectData } from '../../memory/effects.js'
 import { SU } from './hooks.js'
 // share of the pool that is lit as fireflies at full night (was .7; the daytime pollen motes, .35, are gone): a calm sprinkle
 export const FIREFLY_DENS = 0.3
@@ -57,14 +58,25 @@ void main(){
   if (a < .02) discard;
   gl_FragColor = vec4(vCol.rgb, vCol.a * a);
 }`
-/** createDrift({ count, box: [w,h,d] }) -> { object: THREE.Points, update(anchor, camera, renderer) } */
-export function createDrift({ count = 700, box = [8, 5, 8] } = {}) {
-  const g = new THREE.BufferGeometry(), seeds = new Float32Array(count * 4)
+function driftSeeds(count) {
+  const seeds = new Float32Array(count * 4)
   let s = 12345; const r = () => (s = (s * 16807) % 2147483647) / 2147483647
-  for (let i = 0; i < count; i++) seeds.set([r(), r(), r(), (i + 0.5) / count], i * 4)
+  for (let i = 0; i < count; i++) {
+    const k = i * 4
+    seeds[k] = r(); seeds[k + 1] = r(); seeds[k + 2] = r(); seeds[k + 3] = (i + 0.5) / count
+  }
   // hash order shuffled so the season split is spatially even
   for (let i = count - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = seeds[i * 4 + 3]; seeds[i * 4 + 3] = seeds[j * 4 + 3]; seeds[j * 4 + 3] = t }
-  g.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 4)); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3))
+  return seeds
+}
+/** createDrift({ count, box: [w,h,d] }) -> { object: THREE.Points, update(anchor, camera, renderer) } */
+export function createDrift({ count = 700, box = [8, 5, 8] } = {}) {
+  const g = new THREE.BufferGeometry()
+  const seeds = count === 350 || count === 700
+    ? effectData('drift:' + count, () => driftSeeds(count)) : driftSeeds(count)
+  g.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 4))
+  // Three needs a position count for Points. The shader itself reads aSeed.
+  g.setAttribute('position', new THREE.BufferAttribute(new Uint8Array(count * 3), 3))
   const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false,
     uniforms: { uTime: SU.uTime, uSeason: SU.uSeason, uRain: SU.uRain, uNight: SU.uNight, uSDay: SU.uSDay, uPx: { value: 800 }, uDens: { value: 1 }, uBox: { value: new THREE.Vector3(...box) }, uOff: { value: new THREE.Vector3() } } })
   const o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = 3

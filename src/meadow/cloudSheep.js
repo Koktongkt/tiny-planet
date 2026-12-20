@@ -1,3 +1,5 @@
+import {wildlifeTemplate} from '../memory/wildlife.js'
+import {shareOutlineBuffers} from '../art/vegetation/shared.js'
 import * as T from 'three'
 import {Builder,MAT,mkOutline,SHADOW} from '../props/kit.js'
 
@@ -66,12 +68,10 @@ function fleece(){
   return g
 }
 // Bake once, then clone the articulated hierarchy with shared geometry.
-let template
 export function cloudSheep(){
-  template ??= build()
-  return template.clone()
+  return wildlifeTemplate('sheep',build).clone()
 }
-function build(){
+function build(keep){
   const group=new T.Group(), torso=new T.Group(), skull=new T.Group()
   group.add(torso)
   torso.name='torso'
@@ -97,6 +97,7 @@ function build(){
       geo.translate(-x,-y,-z).scale(.001,.001,.001)
       node.add(new T.Mesh(geo,geo===body?MAT:ink))
     }
+    if(outline)shareOutlineBuffers(body,outline)
     node.position.set(x/1000,y/1000,z/1000)
     parent.add(node)
     return node
@@ -192,5 +193,5 @@ function build(){
   const shadow=new T.Mesh(new T.PlaneGeometry(.41,.46).rotateX(-Math.PI/2),SHADOW)
   shadow.position.y=.003
   group.add(shadow)
-  return group
+  return keep(group,ink,call.material)
 }

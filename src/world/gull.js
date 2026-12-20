@@ -1,3 +1,4 @@
+import {wildlifeTemplate} from '../memory/wildlife.js'
 import * as T from 'three'
 import {compose,mkOutline} from '../props/kit.js'
 
@@ -12,7 +13,7 @@ function part(build){
  for(const mesh of group.children)if(mesh.userData.outline)mesh.material=outline
  return group
 }
-function model(){
+function model(keep){
  const body=part((k,b)=>{
 b([.53,.445,.74],[0,h,-.07],white,[.08,0,0])
 for(let s of [-1,1]){
@@ -77,11 +78,11 @@ for(let s of [-1,1]){
  })
  head.add(open,closed)
  head.scale.setScalar(1.05)
+ for(const part of [body,feet,folded,...wings,head])keep(part,outline)
  return {body,feet,folded,wings,head}
 }
-let template
 export function makeGull(){
- template??=model()
+ const template=wildlifeTemplate('gull',model)
  const root=new T.Group(),torso=new T.Group(),head=template.head.clone(),feet=template.feet.clone(),folded=template.folded.clone()
  const wings=template.wings.map((mesh,i)=>{
    const pivot=new T.Group(),side=2*i-1

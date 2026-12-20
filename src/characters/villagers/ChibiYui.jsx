@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef } from 'react'
 import * as THREE from 'three'
+import { accessoryBall } from '../rig/costume.js'
 import { Character, spec } from '../../GhibliPerson.jsx'
 import { NATSU, batch, skirtSurface, sock } from './ChibiNatsu.jsx'
 import { makeHeadSDF, makeFace } from '../../art/chibi/castFace.jsx'
@@ -28,7 +29,7 @@ const headDistance=makeHeadSDF(baseBody)
 const S = spec(body)
 const face = makeFace({kind:'yui', shape:body, fy0:-.068, eyeS:1.09, blush:.85,
   featOff:{blushColor:'#f49e73',eyeDx:.0009, eyeDy:.0021, browDy:.003, brow:{color:'#714124'}, mouth:.0068, mouthW:1.62, nose:.0042, button:true, glint:.65, hl2:.36, linerWing:true, softDoubleLid:true, linerDown:.10, iris:{edge:"#442c23",top:"#50321f",mid:"#94653b",glow:"#bd9259",pupil:"#312018"}}})
-const sphere = new THREE.SphereGeometry(1, 24, 16)
+const sphere = accessoryBall(24, 16)
 function oval(x,y,z,w,h,d,tilt=0) {
   return sphere.clone().scale(w,h,d).rotateZ(tilt).translate(x,y,z)
 }

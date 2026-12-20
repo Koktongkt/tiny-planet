@@ -90,30 +90,57 @@ export function mkOutline(t = 0.0075, c = PAL.ink, { wind = '', time } = {}) {
 export const OUTLINE = mkOutline()
 
 // ---------- soft primitives (unit-ish, cached; parts scale/position them) ----------
-// Static source shapes are independent from the finished baked templates.
-// Hold them for this game world and release their unique buffers once.
-const newAssets = () => ({ shapes: new Map(), templates: new Map() })
+// Builder.add copies its inputs synchronously. Only these private sources can
+// be discarded while the world is live. Templates and the two quads are
+// borrowed directly by meshes, including compositions outside the cache.
+const newAssets = () => ({ shapes: new Map(), recipes: new Map(), templates: new Map() })
 const previews = newAssets()
-function releaseAssets({ shapes, templates }) {
+function trimShapes(shapes) {
+  let bytes = 0
+  for (const g of shapes.values()) {
+    // The constructors below each own their index and attribute arrays.
+    bytes += g.index?.array.byteLength ?? 0
+    for (const key in g.attributes) bytes += g.attributes[key].array.byteLength
+    g.dispose()
+  }
+  shapes.clear()
+  return bytes
+}
+function worldAssets() {
+  const data = newAssets()
+  memory.onTrim('props:shapes', phase => phase === 'scratch' ? trimShapes(data.shapes) : 0)
+  return data
+}
+function releaseAssets({ shapes, recipes, templates, shadow, fire }) {
+  trimShapes(shapes)
+  recipes.clear()
   // Several copies of a prop can point at the same shadow and fire quad.
-  const owned = new Set(shapes.values())
+  const owned = new Set()
+  if (shadow) owned.add(shadow)
+  if (fire) owned.add(fire)
   for (const group of templates.values()) {
     for (const m of group.children) if (m.isMesh) owned.add(m.geometry)
   }
   for (const g of owned) g.dispose()
-  shapes.clear()
   templates.clear()
 }
 function assets() {
   return memory.active
-    ? memory.resources.acquire(memory.world, 'props:assets', newAssets, releaseAssets)
+    ? memory.resources.acquire(memory.world, 'props:assets', worldAssets, releaseAssets)
     : previews
 }
-const cache = (k, f) => {
-  const { shapes } = assets()
-  if (!shapes.has(k)) shapes.set(k, f())
+// Keep the first recipe even after trimming. Some established keys round
+// dimensions, so the next caller can supply a slightly different shape.
+function cache(k, create) {
+  const { shapes, recipes } = assets()
+  if (!shapes.has(k)) {
+    const build = recipes.get(k) ?? create
+    shapes.set(k, build())
+    if (memory.active) recipes.set(k, build)
+  }
   return shapes.get(k)
 }
+export { cache as bakeShape }
 // a "pill can": cylinder whose top and bottom edges are rounded by bevel b (as a fraction of the height)
 function pillGeo(b = 0.25, seg = 24) {
   return cache('pill' + b + seg, () => { const p = [], n = 6, r = 1, h = 1, bb = Math.min(b, 0.5) * h, br = Math.min(bb, r * 0.5)
@@ -123,18 +150,35 @@ function pillGeo(b = 0.25, seg = 24) {
     p.push(new THREE.Vector2(0, h / 2)); const g = new THREE.LatheGeometry(p, seg); g.computeVertexNormals(); return g })
 }
 // a rounded box of size s with edge radius r (true radius, not scaled): built per size so the corners stay round
-function rbox(s, r, seg = 3) { const k = `rbx${s.map(x => x.toFixed(3))}|${r.toFixed(3)}|${seg}`; return cache(k, () => { const rr = Math.min(r, ...s.map(x => x / 2 - 1e-3)); return new RoundedBoxGeometry(s[0], s[1], s[2], seg, rr) }) }
-const shadowGeo = () => cache('shadow', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2))
+function rbox(s, r, seg = 3) {
+  const [w, h, d] = s, k = `rbx${s.map(x => x.toFixed(3))}|${r.toFixed(3)}|${seg}`
+  return cache(k, () => new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3)))
+}
+const shadowGeo = () => assets().shadow ??= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
 // lo: false = 20x14, true = 12x8, [w, h] = that many segments (a per-item middle step)
-const sph = (lo) => Array.isArray(lo) ? cache('sph' + lo.join('x'), () => new THREE.SphereGeometry(1, lo[0], lo[1])) : lo ? cache('sphLo', () => new THREE.SphereGeometry(1, 12, 8)) : cache('sph', () => new THREE.SphereGeometry(1, 20, 14))
+function sph(lo) {
+  if (!Array.isArray(lo)) return lo ? cache('sphLo', () => new THREE.SphereGeometry(1, 12, 8)) : cache('sph', () => new THREE.SphereGeometry(1, 20, 14))
+  const [w, h] = lo
+  return cache('sph' + lo.join('x'), () => new THREE.SphereGeometry(1, w, h))
+}
 const half = () => cache('half', () => new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2))
 const tor = (t = 0.3) => cache('tor' + t, () => new THREE.TorusGeometry(1, t, 10, 28))
 const cone = (n = 16) => cache('cone' + n, () => new THREE.ConeGeometry(1, 1, n))
 const capGeo = (r, h) => cache(`cap${r.toFixed(4)},${h.toFixed(4)}`, () => new THREE.CapsuleGeometry(r, Math.max(1e-3, h - 2 * r), 5, 12))
 // puffy cushion: a rounded box whose top and bottom bulge out
-function puffGeo(s, bulge) { return cache(`puff${s.map(x => x.toFixed(3))}|${bulge}`, () => { const g = new RoundedBoxGeometry(s[0], s[1], s[2], 4, Math.min(s[1] * 0.48, s[0] / 2, s[2] / 2)), p = g.attributes.position, v = new THREE.Vector3()
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const u = 1 - Math.min(1, (v.x / (s[0] / 2)) ** 2), w = 1 - Math.min(1, (v.z / (s[2] / 2)) ** 2); p.setY(i, v.y * (1 + bulge * u * w)) }
-  g.computeVertexNormals(); return g }) }
+function puffGeo(s, bulge) {
+  const [x, y, z] = s
+  return cache(`puff${s.map(v => v.toFixed(3))}|${bulge}`, () => {
+    const g = new RoundedBoxGeometry(x, y, z, 4, Math.min(y * 0.48, x / 2, z / 2)), p = g.attributes.position, v = new THREE.Vector3()
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i)
+      const u = 1 - Math.min(1, (v.x / (x / 2)) ** 2), w = 1 - Math.min(1, (v.z / (z / 2)) ** 2)
+      p.setY(i, v.y * (1 + bulge * u * w))
+    }
+    g.computeVertexNormals()
+    return g
+  })
+}
 // a flat arch outline (rect + half circle), extruded with a soft bevel: doors, headboards, mirrors
 function archGeo(w, hr, d, bevel) { return cache(`arch${w},${hr},${d},${bevel}`, () => { const s = new THREE.Shape(), r = w / 2; s.moveTo(-r, 0); s.lineTo(r, 0); s.lineTo(r, hr); s.absarc(0, hr, r, 0, Math.PI, false); s.lineTo(-r, 0)
   const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 20 }); g.translate(0, 0, -d / 2); g.computeVertexNormals(); return g }) }
@@ -171,7 +215,7 @@ export const FIRE_MAT = new THREE.ShaderMaterial({ transparent: true, depthWrite
       gl_FragColor = vec4(c, a);
       #include <colorspace_fragment>
     }` })
-const fireGeo = () => cache('fire', () => new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0))
+const fireGeo = () => assets().fire ??= new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0)
 const tickFire = () => { FIRE_T.value = performance.now() / 1000 }
 
 // ---------- the builder ----------
@@ -195,16 +239,18 @@ class Builder {
     const keepUV = !!o.pattern, geo = g.index ? g.toNonIndexed() : g.clone(); for (const a of Object.keys(geo.attributes)) if (a !== 'position' && a !== 'normal' && !(keepUV && a === 'uv')) geo.deleteAttribute(a)
     if (!geo.attributes.normal) geo.computeVertexNormals()
     if (keepUV) { const uv = geo.attributes.uv; if (!uv) throw new Error('pattern part needs uvs'); const t = o.tile ?? 6; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * t, uv.getY(i) * t) }
-    geo.computeBoundingBox(); const bb = geo.boundingBox, p = geo.attributes.position, ts = new Float32Array(p.count)
-    for (let i = 0; i < p.count; i++) ts[i] = (p.getY(i) - bb.min.y) / Math.max(1e-6, bb.max.y - bb.min.y)
+    // The unused red channel keeps each original, Float32-rounded height
+    // through shaping and transforms. Painting then replaces it in place.
+    geo.computeBoundingBox(); const bb = geo.boundingBox, p = geo.attributes.position, cols = new Float32Array(p.count * 3)
+    for (let i = 0; i < p.count; i++) cols[3 * i] = (p.getY(i) - bb.min.y) / Math.max(1e-6, bb.max.y - bb.min.y)
     // chibi shaping in the part's own space: belly (bulges out at mid height), taper (+ wider at the top, - at the bottom)
     if (o.belly || o.taper) { const cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2
-      for (let i = 0; i < p.count; i++) { const t = ts[i], f = (1 + (o.taper || 0) * (t - 0.5) * 2) * (1 + (o.belly || 0) * Math.sin(Math.PI * Math.min(1, Math.max(0, t)))); p.setX(i, cx + (p.getX(i) - cx) * f); p.setZ(i, cz + (p.getZ(i) - cz) * f) } }
+      for (let i = 0; i < p.count; i++) { const t = cols[3 * i], f = (1 + (o.taper || 0) * (t - 0.5) * 2) * (1 + (o.belly || 0) * Math.sin(Math.PI * Math.min(1, Math.max(0, t)))); p.setX(i, cx + (p.getX(i) - cx) * f); p.setZ(i, cz + (p.getZ(i) - cz) * f) } }
     _e.set(...(o.rot || [0, 0, 0]), o.order || 'XYZ'); _q.setFromEuler(_e); const s = o.scale ?? 1; _s.set(...(Array.isArray(s) ? s : [s, s, s]))
     geo.applyMatrix4(_m.compose(_v.set(...pos), _q, _s)); if (this.xf) geo.applyMatrix4(this.xf)
     // painted colour: a touch darker toward the part's own base (soft occlusion) and a creamy sheen where it faces up
-    const c = o.tint ? new THREE.Color(1, 1, 1) : this.c(name), sh = o.shade ?? 0.14, hi = o.glow ? 0 : (o.hi ?? 0.16), n = geo.attributes.normal, cols = new Float32Array(p.count * 3)
-    for (let i = 0; i < p.count; i++) { const k = 1 - sh * (1 - ts[i]) ** 1.5, up = Math.max(0, Math.min(1, (n.getY(i) - 0.45) / 0.5)), h = hi * up * up
+    const c = o.tint ? new THREE.Color(1, 1, 1) : this.c(name), sh = o.shade ?? 0.14, hi = o.glow ? 0 : (o.hi ?? 0.16), n = geo.attributes.normal
+    for (let i = 0; i < p.count; i++) { const k = 1 - sh * (1 - cols[3 * i]) ** 1.5, up = Math.max(0, Math.min(1, (n.getY(i) - 0.45) / 0.5)), h = hi * up * up
       // the sheen brightens toward a warm cream but never to white (white tops would trip the bloom pass and haze the room)
       const m = 1 + h * 1.1
       // tinted parts (instance-coloured petals) stay neutral grey-white so the instance colour shows true
@@ -250,8 +296,18 @@ class Builder {
   // for instancing: the merged toon body (+ petalTint: 1 on parts added with tint; leafMask: 1 on parts added with leaf,
   // which take the season tint and the crown wind) and the outline hull (or null)
   geos() {
-    const body = mergeGeometries(this.parts.map(p => { const g = p.geo.clone(), n = g.attributes.position.count; g.setAttribute('petalTint', new THREE.BufferAttribute(new Float32Array(n).fill(p.tint ? 1 : 0), 1)); g.setAttribute('leafMask', new THREE.BufferAttribute(new Float32Array(n).fill(p.leaf ? 1 : 0), 1)); return g }))
-    const outl = this.parts.filter(p => p.out).map(p => { const g = new THREE.BufferGeometry(); g.setAttribute('position', p.geo.attributes.position.clone()); g.setAttribute('normal', p.geo.attributes.normal.clone()); g.setAttribute('leafMask', new THREE.BufferAttribute(new Float32Array(p.geo.attributes.position.count).fill(p.leaf ? 1 : 0), 1)); return g }) // the hull sways with its leaves
+    // mergeGeometries copies all attributes. Borrow these arrays temporarily
+    // for both passes, including the matching wind mask, without cloning them.
+    const outl = []
+    const body = mergeGeometries(this.parts.map(p => {
+      const g = new THREE.BufferGeometry(), { position, normal } = p.geo.attributes
+      const mask = new THREE.BufferAttribute(new Float32Array(position.count).fill(p.leaf ? 1 : 0), 1)
+      g.attributes = { ...p.geo.attributes }
+      g.setAttribute('petalTint', new THREE.BufferAttribute(new Float32Array(position.count).fill(p.tint ? 1 : 0), 1))
+      g.setAttribute('leafMask', mask)
+      if (p.out) outl.push(new THREE.BufferGeometry().setAttribute('position', position).setAttribute('normal', normal).setAttribute('leafMask', mask))
+      return g
+    }))
     // welded: Builder parts are non-indexed, and merging shared vertices makes each plant ~6x lighter on the GPU
     return { body: mergeVertices(body), outline: outl.length ? mergeVertices(mergeGeometries(outl)) : null }
   }

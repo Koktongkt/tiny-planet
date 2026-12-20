@@ -1,3 +1,4 @@
+import {wildlifeTemplate} from '../memory/wildlife.js'
 import {Group,Vector3,Matrix4,Raycaster,MathUtils} from 'three'
 import {compose,mkOutline} from '../props/kit.js'
 import {skerries,beacon} from './harbourPlan.js'
@@ -7,13 +8,15 @@ import {WATER_DROP} from './shoreSetting.js'
 const {sin,cos}=Math, smooth=MathUtils.smoothstep
 const ink=mkOutline(.0011,'#633b33')
 const shell='#ec643e',tip='#ffad61',dark='#482f32'
-function part(draw){
- const group=compose(draw)
- for(const mesh of group.children)if(mesh.userData.outline)mesh.material=ink
- return group
+function part(id,draw){
+ return wildlifeTemplate('crab:'+id,keep=>{
+   const group=compose(draw)
+   for(const mesh of group.children)if(mesh.userData.outline)mesh.material=ink
+   return keep(group,ink)
+ }).clone()
 }
 export function shoreCrab(){
- const root=new Group(),body=part(k=>{
+ const root=new Group(),body=part('body',k=>{
    k.ball([.054,.034,.039],[0,.039,0],shell)
    k.ball([.043,.018,.021],[0,.029,.021],'#ffcf91')
    for(const s of [-1,1]){
@@ -26,7 +29,7 @@ export function shoreCrab(){
  root.add(body)
  const claws=[],legs=[]
  for(const s of [-1,1]){
-   const claw=part(k=>{
+   const claw=part('claw'+s,k=>{
      k.ball([.024,.009,.009],[s*.013,-.006,.002],shell,{rot:[0,0,s*.4]})
      k.ball([.019,.017,.016],[s*.036,.007,.008],shell)
      for(const j of [-1,1])k.ball([.007,.013,.01],[s*.036+j*.009,.021,.009],tip,{rot:[0,0,-j*.33]})
@@ -34,7 +37,7 @@ export function shoreCrab(){
    claw.position.set(s*.04,.034,.022)
    body.add(claw)
    claws.push(claw)
-   const feet=part(k=>{
+   const feet=part('feet'+s,k=>{
      for(const j of [-1,0,1]){
        k.ball([.022,.006,.007],[s*.05,.023,j*.018],shell,{rot:[0,0,s*.28]})
        k.ball([.006,.017,.006],[s*.072,.014,j*.022],tip,{rot:[0,0,s*.44]})

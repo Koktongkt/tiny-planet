@@ -39,7 +39,7 @@ import React, { useMemo, useRef, useEffect, useState, lazy, Suspense } from 'rea
 import './ui/hud.css'
 import { Canvas, useFrame, useThree, advance, _roots, events } from '@react-three/fiber'
 import { Outlines, PerformanceMonitor } from '@react-three/drei'
-import { EffectComposer, Bloom, Vignette, Noise, HueSaturation, BrightnessContrast } from '@react-three/postprocessing'
+import { EffectComposer, Vignette, Noise } from '@react-three/postprocessing'
 import { BlendFunction } from 'postprocessing'
 import { R, K, WS, DENS, FARM_TRAIL, villageBridgeBlend, height, rnd, dir, place, randDir, pathDir, streamDir, distToCurve, toonRamp, wind, windify, ZONES, zv, around, LAKE_W, BRIDGES, BL, bridgeLift, onBridge, onBridgeDeck, JUMPS, streamNear, streamHalf, seaDepth, RIVER_HALF, JUMP_HALF, streamDist, underWater } from './world.js'
 import { PEOPLE } from './peopleData.js'
@@ -137,7 +137,9 @@ import { VEG_OLD } from './world/vegFlag.js'
 import { inkRim, INK_K, INK, T, ss, C, CC, toon, glowMats, glow, MAT, VIEW, setViewMode, subscribeView, OCC, occ, RC, planetRef, Instanced, HCL, PU, NOISE_GLSL, paint, Basis, Surface, q } from './common.jsx'
 import { dayFromPhase } from './save/schema.js'
 import { PRESET, fixed, rot, ROT_A0, DAY_SEC } from './time/clock.js'
-import { fxPasses, nightFromPhase, retireComposition } from './fx.js'
+import { fxPasses, nightFromPhase } from './fx.js'
+import { createWorldPost } from './memory/renderWorld.js'
+import { createResidency } from './memory/residency.js'
 import { paceFrame, stampActive } from './framePace.js'
 import { butterflyAngle, butterflyFrame, BUTTERFLY_SPAN } from './butterflies.js'
 import { VILLAGE, MILLS, HOUSES, SCATTER_HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, CATALOG_HOUSES, houseSpin } from './world/village.js'
@@ -691,7 +693,7 @@ function HomeHouse({ n }) {
   return <Surface n={n} lift={HOUSE_LIFT} spin={0}>
     <mesh geometry={HOME_OCC_GEO} ref={occ} visible={false} />
     <mesh geometry={SPILL_GEO} material={SPILL} position={[0, 0.05, 0]} renderOrder={1} />
-    <Suspense fallback={null}><HomeExteriorLazy homeN={n} onHouse={onHouse} lift={HOUSE_LIFT} /></Suspense>
+    <Suspense fallback={null}><group userData={{ memoryRegion: 'home' }}><HomeExteriorLazy homeN={n} onHouse={onHouse} lift={HOUSE_LIFT} /></group></Suspense>
   </Surface>
 }
 function Lamp({ n, i = 0 }) {
@@ -1376,7 +1378,7 @@ function Walker({ w, i }) {
     L.placed = true
   })
   const model = modelReady && (w.vendor ? <Seller st={st} fish={w.key==='mio'} touch={TOUCH}/> : CHIBI && q.has('pathDrafts') && pathDrafts[w.cfg.name] ? <PathVillagerLazy id={pathDrafts[w.cfg.name]} equipped st={st} res={TOUCH?40:56} scale={w.cfg.name==='tall teen'?.97:.9}/> : CHIBI && q.has('lakesideDrafts') && ['angler','mother'].includes(w.cfg.name) ? <LakesideLazy angler={w.cfg.name==='angler'} equipped st={st} res={TOUCH?40:52} scale={.96}/> : w.loadMill ? <MillFamilyLazy child={w.key==='miller girl'} st={st} res={TOUCH?44:60}/> : w.familyChild ? <YuiLazy st={st} res={TOUCH?40:52}/> : CHIBI && w.farm ? (w.key === 'farmer' ? <TetsuoLazy st={st} scale={1.05} res={TOUCH?40:52}/> : <SachiLazy st={st} scale={1.10} res={TOUCH?40:52}/>) : CHIBI && w.cfg.name === 'fishwife' ? <OharuLazy st={st} scale={1.002} res={TOUCH ? 40 : 52}/> : CHIBI && w.cfg.name === 'yukata lady' ? <ShizukaLazy st={st} scale={CAST_SCALE.shizuka} res={TOUCH ? 40 : 52} /> : chibiGrandma(w) ? <ChibiFuku st={st} scale={CAST_SCALE.fuku} res={TOUCH ? 40 : 52} /> : chibiFisher(w) ? <ChibiGonta st={st} scale={GONTA_SCALE} res={TOUCH ? 36 : 44} /> : chibiPostman(w) ? <ChibiTanabe st={st} scale={CAST_SCALE.tanabe} res={TOUCH ? 36 : 44} /> : chibiBaker(w) ? <ChibiKikoLazy st={st} scale={0.8} res={TOUCH ? 36 : 44} /* x BAKER_SIZE inside: a little taller than her, shorter than Gonta (KT) */ /> : chibiBasket(w) ? <ChibiHana st={st} scale={CAST_SCALE.hana} res={TOUCH ? 36 : 44} /> : CHIBI && w.cfg.name === 'big sister' ? <ChibiNatsu st={st} scale={CAST_SCALE.natsu} res={TOUCH ? 36 : 44} /> : chibiToddler(w) ? <ChibiMomo st={st} scale={CAST_SCALE.momo} res={TOUCH ? 36 : 44} /> : chibiCook(w) ? <ChibiDaikichi st={st} scale={DAIKICHI_SCALE} res={TOUCH ? 36 : 44} /> : chibiScholar(w) ? <ChibiHoshino st={st} scale={HOSHINO_SCALE} res={TOUCH ? 40 : 52} /> : CHIBI && npc.key === 'grandpa' ? <ChibiIshi st={st} res={TOUCH ? 36 : 44} scale={CAST_SCALE.ishi} /> : NEWCHAR ? <Character cfg={w.cfg} st={st} res={TOUCH ? 36 : 44} /* ship trim (was 40/48) */ scale={0.8} /> : <PersonLazy cfg={w.cfg} st={st} seed={i} />)
-  return <group ref={ref}>{modelReady && <Suspense fallback={null}>{pilot ? <PilotLazy name={pilot} st={st} touch={TOUCH}/> : member ? <BatchLazy member={member} st={st} touch={TOUCH}>{model}</BatchLazy> : model}{CHIBI && w.farm && w.key !== "farmer" && <CartRigLazy st={st}/>} {coastal && !w.vendor && !w.dock && <HarbourTools st={st} kid={w.key==='dock boy'}/>}<BootMark name={modelMark} /></Suspense>}</group>
+  return <group ref={ref} userData={{ memoryActor: true }}>{modelReady && <Suspense fallback={null}>{pilot ? <PilotLazy name={pilot} st={st} touch={TOUCH}/> : member ? <BatchLazy member={member} st={st} touch={TOUCH}>{model}</BatchLazy> : model}{CHIBI && w.farm && w.key !== "farmer" && <CartRigLazy st={st}/>} {coastal && !w.vendor && !w.dock && <HarbourTools st={st} kid={w.key==='dock boy'}/>}<BootMark name={modelMark} /></Suspense>}</group>
 }
 const Seller=lazy(()=>import('./characters/villagers/HarbourSellers.jsx'))
 const HarbourTools=lazy(()=>import('./characters/villagers/HarbourTools.jsx'))
@@ -1934,11 +1936,11 @@ function Planet() {
     })
   }
   return <group rotation={[0.35, 0, 0]}><group ref={el => planetRef.current = el}>
-    <OutdoorPin />{peak.site && <peak.site.default/>}
+    <OutdoorPin />{peak.site && <group userData={{ memoryRegion: 'mountain' }}><peak.site.default/></group>}
     <Ground onDown={onDown} /><Suspense fallback={null}><PathLazy /><StreamLazy /></Suspense>{k >= 2 && <Vegetation />}
     <OutdoorScenery>{k >= 2 && HOUSES.map((n, i) => i === 0 ? <HomeHouse key={i} n={n} /> : CATALOG_HOUSES[i] || (!OLD_WORLD && (i===7||i===8)) ? null : <House key={i} n={n} i={i} />)}
-    {k >= 2 && !OLD_WORLD && <Suspense fallback={null}><SquareLazy DM={DM} /></Suspense>}
-    {k >= 2 && OLD_WORLD && MILLS.map((n, i) => <Windmill key={i} n={n} i={i} />)}{k >= 2 && !OLD_WORLD && <Cull n={MEADOW_MILL} d={16}><Suspense fallback={null}><MeadowMillLazy player={P} home={HOME} /></Suspense></Cull>}
+    {k >= 2 && !OLD_WORLD && <Suspense fallback={null}><group userData={{ memoryRegion: 'village' }}><SquareLazy DM={DM} /></group></Suspense>}
+    {k >= 2 && OLD_WORLD && MILLS.map((n, i) => <Windmill key={i} n={n} i={i} />)}{k >= 2 && !OLD_WORLD && <Cull area="meadow" n={MEADOW_MILL} d={16}><Suspense fallback={null}><MeadowMillLazy player={P} home={HOME} /></Suspense></Cull>}
     {k >= 2 && LAMPS.map((n, i) => <Lamp key={i} n={n} i={i} />)}
     </OutdoorScenery>
     {k >= 3 && !q.has('novill') && (NEWCHAR ? NEW_WALKERS : WALKERS).map((w, i) => <Walker key={i} w={w} i={i} />)}
@@ -1946,15 +1948,15 @@ function Planet() {
     {k >= 3 && CHIBI && <Suspense fallback={null}><Basis n={COOK.stove} fwd={COOK.fwd} lift={0.005}><group scale={DAIKICHI_SCALE}><CookStove get={() => NPCS.find(c => c.w.cfg.name === 'cook')?.st.life} /></group></Basis></Suspense>}
     {VIEW.mode === 'lineup' && <Suspense fallback={null}><LineupLazy /></Suspense>}
     <OutdoorScenery><DeferredZones />
-    {woodland && k>=3 && <Cull n={Zc.forest} d={17}><Suspense fallback={null}>
+    {woodland && k>=3 && <Cull area="forest" n={Zc.forest} d={17}><Suspense fallback={null}>
       <ForestFloor player={P} grove={WILD.byId.treeCamphor} spots={WILD.forestSpots}/>
-    </Suspense></Cull>}{woodland && k>=3 && <Cull n={Zc.forest} d={17}><Suspense fallback={null}>
+    </Suspense></Cull>}{woodland && k>=3 && <Cull area="forest" n={Zc.forest} d={17}><Suspense fallback={null}>
       <ForestDensityLazy big={[...WILD.byId.treeCamphor, ...EDGE_TREES]} saplings={SAPLINGS}/>
     </Suspense></Cull>}{!OLD_WORLD && <DeferredShore />}
     {OLD_WORLD && k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}
     {k >= 3 && OLD_WORLD && MILL_FIELD.map((n, i) => <Windmill key={'mf' + i} n={n} i={i + 2} />)}
     </OutdoorScenery>
-    {k >= 3 && !OLD_WORLD && <Cull n={MEADOW_C} d={16}><Suspense fallback={null}><MeadowGrassLazy P={P} home={HOME} open={WILD?.meadowOpen || []} /><MeadowLifeLazy P={P} /></Suspense></Cull>}
+    {k >= 3 && !OLD_WORLD && <Cull area="meadow" n={MEADOW_C} d={16}><Suspense fallback={null}><MeadowGrassLazy P={P} home={HOME} open={WILD?.meadowOpen || []} /><MeadowLifeLazy P={P} /></Suspense></Cull>}
     <Traveller /><HomeLayer />{k >= 4 && <Details />}
     {k >= 4 && <Fireflies />}{k >= 4 && <Suspense fallback={null}><RiverStonesLazy colliders={COLLIDERS} houses={HOUSES} touch={TOUCH} /></Suspense>}
     {k >= 4 && GAMEON && <GameSlot />}
@@ -2009,7 +2011,15 @@ function HorizonCull() {
   const inkEntries = useMemo(() => new WeakMap(), [])
   const detail = useMemo(orbitDetail, [])
   const last = useRef({})
-  useEffect(() => detail.restore, [detail])
+  useEffect(() => {
+    const unregister = memory.onTrim(detail, (phase, now) =>
+      phase === 'expired' ? detail.trim(now, TOUCH ? 12000 : 60000) : 0)
+    return () => {
+      unregister()
+      detail.restore()
+      detail.trim(performance.now(), 0)
+    }
+  }, [detail])
   const occluded = useMemo(() => new WeakSet(), [])
   const camera = useThree(s => s.camera), gl = useThree(s => s.gl), n = useRef(0), list = useRef(null), hulls = useRef(null), _w = useMemo(() => new THREE.Vector3(), []), _p = useMemo(() => new THREE.Vector3(), []), _o = useMemo(() => new THREE.Vector3(), []), _tc = useMemo(() => new THREE.Vector3(), []), _m = useMemo(() => new THREE.Matrix3(), [])
   useFrame(() => {
@@ -2200,7 +2210,7 @@ function Boot({ onLive, player = true }) {
     // A traversal per small group is expensive. Yield between groups without
     // waiting for a GPU paint of a buffer that will never appear on screen.
     const sliceMs = window.__loader?.interactive ? (TOUCH ? 8 : 12) : 30
-    const batchSize = parallel ? 40 : 24
+    const batchSize = TOUCH ? (parallel ? 28 : 16) : (parallel ? 40 : 24)
     try {
       for (let i = 0; i < all.length && !dead;) {
         const t0 = performance.now()
@@ -2214,7 +2224,7 @@ function Boot({ onLive, player = true }) {
     } finally { scratch.dispose() }
     window.__programs = reps.length
     // effect passes (bloom/noise/vignette) compile on their first composer render: do that off-screen-behind-the-loader now
-    if (COMPOSER.current && !dead) { try { COMPOSER.current.render(0) } catch (err) {} await nextPaint() }
+    if (COMPOSER.current && !dead) { try { COMPOSER.current.render(0, false) } catch (err) {} await nextPaint() }
     bootStage('shaders', 1)
     if (q.get('bootpause') === 'shaders') return // screenshot aid: hold the real loader state before the first frame
     live.current = true; onLive()
@@ -2255,7 +2265,18 @@ const DPR_MAX = TOUCH ? 1.25 : 1.5, ADAPT = q.get('q') !== 'fixed'
 const FX = fxPasses({ touch: TOUCH, fx: q.get('fx'), night: nightFromPhase(rot.a) })
 const marketView = ZVIEWS[q.get('z')]?.look
 function WorldFx() {
-  React.useLayoutEffect(() => retireComposition(COMPOSER.current))
+  const gl = useThree(s => s.gl), scene = useThree(s => s.scene), camera = useThree(s => s.camera)
+  const size = useThree(s => s.size)
+  React.useLayoutEffect(() => {
+    const post = createWorldPost(gl, scene, camera, FX)
+    COMPOSER.current = post
+    return () => {
+      if (COMPOSER.current === post) COMPOSER.current = null
+      post.dispose()
+    }
+  }, [gl, scene, camera])
+  useEffect(() => { COMPOSER.current?.resize() }, [size])
+  useFrame((_, dt) => COMPOSER.current?.render(dt), 1)
   // Priority 2 follows EffectComposer (1) on desktop and touch.
   useFrame(({ gl, camera }) => {
     const exit = HOME.exitFrame
@@ -2265,33 +2286,55 @@ function WorldFx() {
     HOME.exitFrame = null
     exit.resolve()
   }, 2)
-  const slim = TOUCH && q.get('fx') !== 'full'
-  const [night, setNight] = useState(() => nightFromPhase(rot.a))
-  const cur = useRef(night), grade = useRef({ k: 0 }), hs = useRef(), bc = useRef(), nz = useRef(), vg = useRef(), bloom = useRef()
+  const grade = useRef({ k: 0 })
   useFrame((_, dt) => {
     // indoors: a warm storybook grade (a little more colour and contrast, no film grain, a softer vignette), eased in and out at the door
     const g = grade.current; g.k += ((HOME.inside ? 1 : 0) - g.k) * Math.min(1, dt * 4)
-    if (hs.current) hs.current.saturation = 0.1 * g.k
-    if (bc.current) { bc.current.contrast = 0.07 * g.k; bc.current.brightness = -0.02 * g.k }
     // Use the phone's clean grade in the market, with a soft transition on the way in.
     const viewed = VIEW.mode === 'zone' ? marketView : VIEW.mode === 'follow' && !HOME.inside ? P.n : null
     const market = !TOUCH && !OLD_WORLD && viewed
       ? 1 - ss(MARKET_LANDSCAPE_R, MARKET_LANDSCAPE_R + 1, viewed.angleTo(SQUARE_C) * R)
       : 0
-    const isNight = T.night > 0.5
-    if (nz.current) nz.current.blendMode.opacity.value = 0.12 * (1 - g.k) * (1 - market)
-    if (bloom.current) bloom.current.intensity = 0.9 * (isNight ? 1 : 1 - market)
-    if (vg.current) vg.current.darkness = 0.55 - 0.2 * g.k
-    if (!slim) return
-    if (isNight !== cur.current) { cur.current = isNight; setNight(isNight) }
+    COMPOSER.current?.grade(g.k, market, T.night > 0.5)
   })
-  return <EffectComposer ref={c => { COMPOSER.current = c }} multisampling={FX.multisampling}>
-    {(!slim || night) && <Bloom ref={bloom} intensity={0.9} luminanceThreshold={0.93} luminanceSmoothing={0.2} mipmapBlur />}
-    {FX.noise && <Noise ref={nz} opacity={0.12} blendFunction={BlendFunction.SOFT_LIGHT} />}
-    <HueSaturation ref={hs} saturation={0} />
-    <BrightnessContrast ref={bc} brightness={0} contrast={0} />
-    <Vignette ref={vg} offset={0.3} darkness={0.55} />
-  </EffectComposer>
+  return null
+}
+
+// Run after the walker, camera and region visibility callbacks and before
+// the compositor. Only managed geometry is considered, never the game state.
+function WorldMemory() {
+  const manager = useRef(), scene = useThree(s => s.scene)
+  const input = useMemo(() => ({}), [])
+  useEffect(() => {
+    const runtime = createResidency(scene, memory, TOUCH)
+    manager.current = runtime
+    const visible = () => runtime.visibility(document.hidden, performance.now())
+    document.addEventListener('visibilitychange', visible)
+    if (q.has('memory')) window.__residencySnapshot = runtime.snapshot
+    return () => {
+      document.removeEventListener('visibilitychange', visible)
+      if (window.__residencySnapshot === runtime.snapshot) delete window.__residencySnapshot
+      manager.current = null
+      runtime.dispose()
+    }
+  }, [scene])
+  useFrame(({ camera }, dt) => {
+    if (!BOOT.done.villagers || !BOOT.done.ready || !planetRef.current) return
+    const ride = window.__scRide
+    input.camera = camera
+    input.planet = planetRef.current
+    input.position = (HOME.inside && HOME.outN) || P.n
+    input.heading = P.face
+    input.speed = HOME.inside ? 0 : P.move
+    input.target = HOME.inside ? null : P.target
+    input.trainTo = ride?.riding ? ride.to : null
+    input.sailing = P.sailing
+    input.overview = VIEW.mode !== 'follow'
+    input.lock = HOME.busy || HOME.iris || HOME.exitFrame || window.__sc?.PH?.on
+    manager.current?.update(performance.now(), dt, input)
+  }, .5)
+  useFrame(() => manager.current?.afterFrame(), 1.5)
+  return null
 }
 function useHidden() { const [h, setH] = useState(typeof document !== 'undefined' && document.hidden); useEffect(() => { const f = () => setH(document.hidden); document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f) }, []); return h }
 // Touch only. The canvas stays on frameloop "never" (switching it resets the three clock) and this
@@ -2374,6 +2417,7 @@ export default function App() {
     <Canvas shadows events={worldEvents} frameloop={TOUCH ? 'never' : (live && !hidden ? 'always' : 'never')} dpr={dpr} camera={{ position: [0, 5.8 * WS, 30 * WS], fov: 36, far: 400 }} gl={{ antialias: FX.antialias }} onCreated={({ camera, gl }) => { camera.lookAt(0, 1, 0); gl.debug.checkShaderErrors = !!import.meta.env.DEV }} style={{ position: 'fixed', inset: 0, cursor: 'pointer' }}>
       {ADAPT && live && <PerformanceMonitor factor={1} flipflops={3} onChange={({ factor }) => setDpr(Math.min(devicePixelRatio || 1, Math.round((1 + (DPR_MAX - 1) * factor) * 20) / 20))} />}
       <Boot onLive={() => setLive(true)} /><Clock /><TalkSlot /><Stats /><HorizonCull /><Drag /><Rig /><ForestVisibility /><Keys /><TouchCam /><Sky /><Lights /><Planet /><Clouds /><Birds />
+      {!OLD_WORLD && <WorldMemory />}
       <WorldFx />
     </Canvas>
     <div className="tp-title">

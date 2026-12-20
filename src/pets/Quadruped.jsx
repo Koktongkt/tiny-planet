@@ -38,6 +38,14 @@ export function Quadruped({ cfg, st, headAccessory }) {
   // r7-ship trim: tiny face/fur details (eye shines, brows, tufts, whiskers, inner ears...) are a few px past ~1.7 units:
   // hide them there (each is its own draw call). Collected once by world size.
   const lodRoot = useRef(), lod = useRef(null)
+  React.useLayoutEffect(() => () => {
+    // A studio or a replaced indoor rig must not keep its mesh tree alive.
+    const all = window.__petLod, entry = lod.current
+    if (!entry) return
+    const index = all?.indexOf(entry)
+    if (index >= 0) all.splice(index, 1)
+    lod.current = null
+  }, [])
   useFrame((S3, dt) => {
     if (st.frozen) return
     lodStep(lodRoot.current, lod, S3.camera, !!st.ride) // off-screen (cat while she's outdoors, dog waiting by the door while she's in). st.ride holds the far LOD so the crate does not turn the tiny face meshes back on.

@@ -47,6 +47,7 @@ const inGrass = (n) => inField(n, -0.02) && distToCurve(n, pathDir, 400) >= ROAD
 const TW_N = 32, TW_GEO = (() => { const g = new THREE.OctahedronGeometry(1, 0); g.scale(0.7, 1.4, 0.7); return g })()
 function Twinkles({ P }) {
   const ref = useRef(), mat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#fff3b0', transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }), [])
+  React.useLayoutEffect(() => () => mat.dispose(), [mat])
   useFrame(({ clock }) => {
     const m = ref.current, L = window.__game?.L; if (!m) return
     if (!L || !P) { m.count = 0; return }
@@ -75,6 +76,7 @@ const FF_GEO = new THREE.SphereGeometry(1, 8, 6)
 function Fireflies() {
   const core = useRef(), halo = useRef()
   const mats = useMemo(() => ({ core: glow('#f2ff8a'), halo: new THREE.MeshBasicMaterial({ color: '#e8ff9a', transparent: true, opacity: 0.22, depthWrite: false, toneMapped: false }) }), [])
+  React.useLayoutEffect(() => () => mats.halo.dispose(), [mats])
   useFrame(({ clock }) => {
     const c = core.current, h = halo.current; if (!c || !h) return
     const on = sst(0.3, 0.65, Math.max(T.night, T.dusk * 0.6)); if (on < 0.01) { c.visible = h.visible = false; return }
@@ -285,8 +287,13 @@ function launch(c, P, away) { // a hop (or flight) away from her
   c.to.copy(n).addScaledVector(a, len).normalize(); if (!inField(c.to, -0.03)) c.to.copy(n).addScaledVector(a, -len).normalize()
   c.t = 0; c.s = 'move'
 }
+const wingSides = [1, -1]
 function Critters({ P }) {
   const hop = useRef(), hopInk = useRef(), wings = useRef(), bodies = useRef(), mats = useMemo(() => ({ body: VC(), wing: toon('#ffffff', { vertexColors: true, side: THREE.DoubleSide }) }), [])
+  React.useLayoutEffect(() => () => {
+    mats.body.dispose()
+    mats.wing.dispose()
+  }, [mats])
   useEffect(() => {
     const f = ({ consider, pp, night }) => {
       if (night) return
@@ -330,9 +337,9 @@ function Critters({ P }) {
       frame(c.n, c.dir); _o.position.copy(c.pos); _o.quaternion.setFromRotationMatrix(_m)
       if (isH) { if (c.s === 'move') _o.rotateX(-0.5 * Math.cos(Math.PI * Math.min(1, c.t / dur))) // nose up as it springs, down as it lands
         _o.scale.setScalar(HOP_LEN); _o.updateMatrix(); hm.setMatrixAt(hk, _o.matrix); hopInk.current.setMatrixAt(hk, _o.matrix); hk++ }
-      else { const flap = c.s === 'rest' ? 0.3 + 0.5 * Math.max(0, Math.sin(t * 1.3)) : 0.2 + 1.1 * Math.abs(Math.sin(t * 14 + c.from.x * 50)); const base = _o.quaternion.clone()
+      else { const flap = c.s === 'rest' ? 0.3 + 0.5 * Math.max(0, Math.sin(t * 1.3)) : 0.2 + 1.1 * Math.abs(Math.sin(t * 14 + c.from.x * 50)); const base = _q.copy(_o.quaternion)
         _o.scale.setScalar(BF_SPAN); _o.updateMatrix(); bodies.current.setMatrixAt(bk++, _o.matrix)
-        for (const sd of [1, -1]) { _o.quaternion.copy(base); _o.rotateZ(sd * flap); _o.scale.set(sd * BF_SPAN, BF_SPAN, BF_SPAN); _o.updateMatrix(); wm.setMatrixAt(wk++, _o.matrix) } }
+        for (const sd of wingSides) { _o.quaternion.copy(base); _o.rotateZ(sd * flap); _o.scale.set(sd * BF_SPAN, BF_SPAN, BF_SPAN); _o.updateMatrix(); wm.setMatrixAt(wk++, _o.matrix) } }
     }
     hm.count = hopInk.current.count = hk; wm.count = wk; bodies.current.count = bk
     hm.instanceMatrix.needsUpdate = hopInk.current.instanceMatrix.needsUpdate = wm.instanceMatrix.needsUpdate = bodies.current.instanceMatrix.needsUpdate = true

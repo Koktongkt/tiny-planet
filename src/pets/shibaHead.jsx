@@ -92,6 +92,7 @@ function Part({ geo = GEO.sph, mat, out = OUT.pet, pos, scl, rot }) {
 }
 export function ShibaHead({ c, M, set }) {
   const hr = c.head, fm = useMemo(FACE.mat, []), hm = headMat(c.col.main, c.col.cream, c.col.innerEar)
+  React.useLayoutEffect(() => () => fm.dispose(), [fm])
   return <group scale={hr}>
     <Part geo={headGeo} mat={hm} />
     <mesh ref={set('face')} geometry={FACE.geo} material={fm} renderOrder={2} />

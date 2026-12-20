@@ -100,6 +100,7 @@ const WHISK = [-1, 1].flatMap(s => [0, 1].map(k => { const x = s * 0.98, y = -0.
 
 export function CatHead({ c, M, set }) {
   const hr = c.head, fm = useMemo(FACE.mat, []), hm = headMat(c)
+  React.useLayoutEffect(() => () => fm.dispose(), [fm])
   return <group scale={hr}>
     <mesh geometry={headGeo} material={hm} /><mesh geometry={headGeo} material={OUT.pet} />
     <mesh ref={set('face')} geometry={FACE.geo} material={fm} renderOrder={2} />

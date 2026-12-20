@@ -4,6 +4,7 @@ import { WarmSteam } from '../../world/WarmSteam.jsx'
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { accessoryBall } from '../rig/costume.js'
 import { createPortal } from '@react-three/fiber'
 import { Character, M, Merge, cel, spec } from '../../GhibliPerson.jsx'
 import { CHEEK, MIDFACE, makeFace, makeHeadSDF } from '../../art/chibi/castFace.jsx'
@@ -35,7 +36,7 @@ function surface(a, y, lift = 0) {
   r += lift
   return [r * Math.sin(a), y, r * Math.cos(a)]
 }
-const ball = new THREE.SphereGeometry(1, 24, 16)
+const ball = accessoryBall(24, 16)
 function Oval({ color, ...props }) {
   return <M geo={ball} mat={cel(color)} {...props} />
 }

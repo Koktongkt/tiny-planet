@@ -1,6 +1,7 @@
 // Shared chibi hair helpers (one cel mesh + one ink hull, aW springs). Lazy.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { visualGeometry } from '../../memory/visual.js'
 import { CEL_U, mkOutline } from '../../GhibliPerson.jsx'
 
 export const HOFF = `attribute vec2 aW; uniform vec3 uOff[4];
@@ -22,7 +23,7 @@ export function part(geo, [x, y, z], [sx, sy, sz], [rx, ry, rz] = [0, 0, 0], ski
 export const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 
 export function mergeHair(parts) {
-  const g = mergeGeometries(parts); g.computeBoundingSphere(); return g
+  const g = mergeGeometries(parts); g.computeBoundingSphere(); return visualGeometry(g)
 }
 
 export function makeHairInk(uOff) {

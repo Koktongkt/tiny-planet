@@ -1,3 +1,4 @@
+import { visualGeometry } from './visual.js'
 import { BufferAttribute, StaticDrawUsage } from 'three'
 
 // Only for a newly merged, fully painted static batch, before its first upload.
@@ -55,5 +56,5 @@ export function indexPaintedBatch(g) {
   // Orbit eligibility uses the original vertex count even after compaction.
   g.userData.flatVertexCount = count
   g.setIndex(new BufferAttribute(index, 1))
-  return g
+  return visualGeometry(g)
 }

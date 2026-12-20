@@ -1,4 +1,5 @@
 import { trimBatch } from './trimBatch.js'
+import { visualGeometry } from '../../memory/visual.js'
 import { LatheGeometry, Vector2, SphereGeometry, CatmullRomCurve3, TubeGeometry, Vector3 } from 'three'
 import { spec } from '../../GhibliPerson.jsx'
 import { batch } from '../../art/chibi/wardrobe.js'
@@ -35,13 +36,20 @@ function band(x, y, z, w, d, h, fold = 0) {
 function reshape(bone, warp) {
   for (const g of bone.children) {
     if (!g.isGroup || !g.children[0]?.geometry?.attributes.color) continue
+    const expanded = new Map()
     for (const mesh of g.children) {
       if (!mesh.isMesh) continue
       // This warp recomputes flat, per-triangle normals. Expand just these
       // deforming pieces before the first edit, keeping rigid pieces indexed.
       if (mesh.geometry.index) {
         const indexed = mesh.geometry
+        // A complete ink hull follows the same deformation as its colour pass.
+        if (expanded.has(indexed)) {
+          mesh.geometry = expanded.get(indexed)
+          continue
+        }
         mesh.geometry = indexed.toNonIndexed()
+        expanded.set(indexed, mesh.geometry)
         indexed.dispose()
       }
       const v = mesh.geometry.attributes.position
@@ -52,6 +60,7 @@ function reshape(bone, warp) {
       v.needsUpdate = true
       mesh.geometry.computeVertexNormals()
       mesh.geometry.computeBoundingSphere()
+      visualGeometry(mesh.geometry)
     }
   }
 }

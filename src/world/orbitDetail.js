@@ -36,11 +36,24 @@ export function orbitGeometry(source, cell) {
 
 export function orbitDetail() {
   const cache = new WeakMap(), active = new Map()
-  function restore() {
+  const parked = new Set()
+  let restored = -Infinity
+  function restore(now = performance.now()) {
+    if (active.size) restored = now
     for (const [mesh, { source, far }] of active) {
       if (mesh.geometry === far) mesh.geometry = source
     }
+    for (const pair of active.values()) parked.add(pair)
     active.clear()
+  }
+  function trim(now, retain) {
+    if (active.size || now - restored < retain) return 0
+    let bytes = 0
+    for (const pair of parked) {
+      bytes += pair.far.index.array.byteLength
+      pair.drop()
+    }
+    return bytes
   }
   function reduce(mesh) {
     const source = mesh.geometry
@@ -53,16 +66,24 @@ export function orbitDetail() {
       const far = orbitGeometry(source, .038 / scale)
       pair = { source, far }
       cache.set(source, pair)
-      if (far !== source) source.addEventListener('dispose', function cleanup() {
-        source.removeEventListener('dispose', cleanup)
-        cache.delete(source)
-        far.dispose()
-      })
+      if (far !== source) {
+        pair.drop = () => {
+          source.removeEventListener('dispose', pair.drop)
+          cache.delete(source)
+          parked.delete(pair)
+          // Only the orbit index belongs to this geometry. Never invalidate
+          // the close mesh's still-bound vertex attributes when it expires.
+          far.attributes = {}
+          far.dispose()
+        }
+        source.addEventListener('dispose', pair.drop)
+      }
     }
     if (pair.far !== source) {
+      parked.delete(pair)
       active.set(mesh, pair)
       mesh.geometry = pair.far
     }
   }
-  return { restore, reduce }
+  return { restore, reduce, trim }
 }

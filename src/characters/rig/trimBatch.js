@@ -1,5 +1,6 @@
-import { SkinnedMesh, Uint16BufferAttribute, Float32BufferAttribute } from 'three'
+import { SkinnedMesh, BufferAttribute } from 'three'
 import { mergeStaticParts } from '../../memory/staticBatch.js'
+import { visualGeometry } from '../../memory/visual.js'
 
 // All tailoring accents use one vertex-colour material. Bake their rigid
 // attachment into the existing skeleton, keeping each cuff on its own leg.
@@ -8,6 +9,7 @@ export function trimBatch(parts) {
   let body = rig
   while (body && !body.isSkinnedMesh) body = body.parent
   if (!body) throw Error('Missing tailoring skeleton')
+  const BoneIndex = body.skeleton.bones.length <= 256 ? Uint8Array : Uint16Array
   const material = parts[0].children[0].material
   const geometries = parts.map(part => {
     const bone = part.parent
@@ -18,17 +20,19 @@ export function trimBatch(parts) {
     const rest = bone.userData.rest
     g.translate(rest.x + part.position.x, rest.y + part.position.y, rest.z + part.position.z)
     const count = g.attributes.position.count
-    const indices = new Uint16Array(count * 4)
-    const weights = new Float32Array(count * 4)
+    const indices = new BoneIndex(count * 4)
+    // Rigid trims use exactly 0 or 1 for each weight. Leave them unnormalised
+    // so both the shader and getVertexPosition read the same numbers.
+    const weights = new Uint8Array(count * 4)
     for (let i=0; i<count; i++) {
       indices[i*4] = index
       weights[i*4] = 1
     }
-    g.setAttribute('skinIndex', new Uint16BufferAttribute(indices, 4))
-    g.setAttribute('skinWeight', new Float32BufferAttribute(weights, 4))
+    g.setAttribute('skinIndex', new BufferAttribute(indices, 4))
+    g.setAttribute('skinWeight', new BufferAttribute(weights, 4))
     return g
   })
-  const batch = new SkinnedMesh(mergeStaticParts(geometries), material)
+  const batch = new SkinnedMesh(visualGeometry(mergeStaticParts(geometries)), material)
   batch.name = 'Fitted trims'
   batch.bind(body.skeleton, body.bindMatrix)
   batch.frustumCulled = body.frustumCulled
