@@ -5,7 +5,8 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { RAMP, mkOutline } from '../../props/kit.js'
-import { treeGeo, treeMaterial, treeOutline } from './kit.js'
+import { treeGeo, worldTreeMaterials } from './kit.js'
+import { memory } from '../../memory/index.js'
 import { wind } from '../../world/wind.js'
 import { injectCamFade } from '../../world/cameraFade.js'
 import { mulberry32 } from '../../world/scatter.js'
@@ -14,7 +15,11 @@ import { mulberry32 } from '../../world/scatter.js'
 export function crownOnly(geo) {
   const lm = geo.attributes.leafMask, idx = geo.index.array, keep = []
   for (let i = 0; i < idx.length; i += 3) if (lm.getX(idx[i]) > .5 && lm.getX(idx[i + 1]) > .5 && lm.getX(idx[i + 2]) > .5) keep.push(idx[i], idx[i + 1], idx[i + 2])
-  const g = geo.clone(); g.setIndex(keep); g.computeBoundingSphere(); return g
+  // The world owns the crown and the source tree for the same lifetime.
+  // Only the triangle selection changes. Bounds still use the entire tree.
+  const g = new THREE.BufferGeometry()
+  for (const [name, attr] of Object.entries(geo.attributes)) g.setAttribute(name, attr)
+  g.setIndex(keep); g.computeBoundingSphere(); return g
 }
 
 // the camphor's triangles in tree space, as { c: centroid, n: normal, a: area, leaf }
@@ -119,15 +124,24 @@ function climbOutline() {
   m.onBeforeCompile = injectCamFade; m.customProgramCacheKey = () => 'climbOutline-fade'; return m
 }
 
-const ONCE = {}
-export function buildClimbers(close, touch = false) { // shared across remounts (Cull): geometry and materials are built once
-  if (ONCE[close]) return ONCE[close]
-  const ivy = ivyLeaves(close, touch ? 100 : 140), strands = vineStrands(touch ? 4 : 5)
-  const crown = (t) => crownOnly(treeGeo('treeCamphor', Math.min(2, t), { grove: true }).body)
-  return (ONCE[close] = {
-    ivy: TIERS.map(t => ivyGeo(ivy, t)), vine: TIERS.map((t, k) => vineGeo(strands, t, k)),
-    crown: [close, close + 1, 2].map(crown), crownInk: crownOnly(treeGeo('treeCamphor', close, { grove: true }).outline),
-    mats: { crown: treeMaterial('treeCamphor'), crownInk: treeOutline('treeCamphor'), climb: climbMaterial(), climbInk: climbOutline() },
-  })
+function disposeClimbers({ ivy, vine, crown, crownInk, mats }) {
+  for (const g of new Set([...ivy, ...vine, ...crown, crownInk])) g.dispose()
+  // Crown materials belong to the shared tree palette.
+  mats.climb.dispose()
+  mats.climbInk.dispose()
 }
 
+export function buildClimbers(close, touch = false) {
+  return memory.resources.acquire(memory.world, `tree:climbers:${close}|${touch}`, () => {
+    const ivy = ivyLeaves(close, touch ? 100 : 140), strands = vineStrands(touch ? 4 : 5)
+    const tree = tier => treeGeo('treeCamphor', tier, { grove: true })
+    const far = crownOnly(tree(2).body)
+    const { body, outline } = worldTreeMaterials('treeCamphor')
+    return {
+      ivy: TIERS.map(t => ivyGeo(ivy, t)), vine: TIERS.map((t, k) => vineGeo(strands, t, k)),
+      crown: [crownOnly(tree(close).body), close === 1 ? far : crownOnly(tree(1).body), far],
+      crownInk: crownOnly(tree(close).outline),
+      mats: { crown: body, crownInk: outline, climb: climbMaterial(), climbInk: climbOutline() },
+    }
+  }, disposeClimbers)
+}

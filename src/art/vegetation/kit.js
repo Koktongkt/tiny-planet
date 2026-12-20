@@ -1,6 +1,6 @@
 // Outdoor plant kit in the house-area style, for THREE.InstancedMesh. The shapes are the catalog recipes in
 // ./recipes.js (built with the chibi prop builder, so they match the yard props); this file turns them into world-unit
-// geometry per detail tier and supplies the matching instanced materials. Standalone: not wired into the world yet.
+// geometry per detail tier and supplies the matching instanced materials.
 //
 //   const { body, outline } = bushGeo(tier, opts)   // tier 0 close, 1 medium, 2 far (outline is null at tier 2)
 //   new THREE.InstancedMesh(body, plantMaterial(sway), n) + new THREE.InstancedMesh(outline, plantOutline(sway), n)
@@ -8,6 +8,8 @@
 // Two draws per plant type up close (body + ink outline), one at tier 2. Both materials use the same wind, so the
 // outline sways with its plant.
 import * as THREE from 'three'
+import { memory } from '../../memory/index.js'
+import { shareOutlineBuffers, disposePair } from './shared.js'
 import { Builder, CATALOG, RAMP, PAL } from '../../props/kit.js'
 import { wind,forestGain,forestWind } from '../../world/wind.js'
 import './recipes.js'
@@ -24,11 +26,9 @@ const SCALE = new THREE.Matrix4().makeScale(HOME_S, HOME_S, HOME_S)
 // not 'leaf': the leaf kind turns a third of tree crowns into spring sakura, which made the kit's bright bushes white.
 export const PLANT_KIND = { vegGrass: 'grass', vegTallGrass: 'grass', vegFern: 'grass', vegBush: 'grass', vegFlowerBush: 'grass', vegFlower: 'flower' }
 // Shared and memoised per id + tier + opts: callers must not dispose the result.
-const CACHE = new Map()
 export function plantGeo(id, tier = 0, opts = {}) {
-  const key = `${id}|${tier}|${JSON.stringify(opts)}`
-  if (!CACHE.has(key)) CACHE.set(key, plant(id, tier, opts))
-  return CACHE.get(key)
+  const key = `${id}|${JSON.stringify({ ...CATALOG[id].opts, ...opts, tier })}`
+  return memory.resources.acquire(memory.world, 'plant:geometry:' + key, () => plant(id, tier, opts), disposePair)
 }
 function plant(id, tier, opts) {
   const d = CATALOG[id], k = new Builder({ ...d.pal }, { lo: tier > 0 })
@@ -37,6 +37,7 @@ function plant(id, tier, opts) {
   body.applyMatrix4(SCALE); body.computeBoundingSphere()
   if (tier === 2 || !outline) { outline?.dispose(); return { body, outline: null } }
   outline.applyMatrix4(SCALE); outline.computeBoundingSphere()
+  shareOutlineBuffers(body, outline)
   return { body, outline }
 }
 export const grassGeo = (tier = 0, opts = {}) => plantGeo('vegGrass', tier, opts)
@@ -101,4 +102,12 @@ export function plantOutline(sway = 1, kind = 'grass', t = 0.0075, c = PAL.ink) 
     fragmentShader: 'uniform vec3 uCol; void main(){ gl_FragColor = vec4(uCol,1.);\n#include <colorspace_fragment>\n}' })
   mat.customProgramCacheKey = () => `plantOutline-${kind}-${sway}`
   return mat
+}
+
+// Only the finite palette of default world plant batches uses this cache.
+export function worldPlantMaterials(sway, petals, kind) {
+  const key = `plant:material:${kind}|${sway}|${petals}`
+  return memory.resources.acquire(memory.world, key, () => ({
+    body: plantMaterial(sway, petals, kind), outline: plantOutline(sway, kind),
+  }), disposePair)
 }

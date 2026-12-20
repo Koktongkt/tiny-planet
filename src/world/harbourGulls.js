@@ -187,7 +187,7 @@ function harbourBird(index){
    pose(clock,spread,flap,sleep,preen,duck)
  }
  step(0,null,false,false)
- return {root,step,start,choose,get perch(){return pad===railPad?"rail":pad===ruinPad?"turret":null},get visitingWest(){return (trail===lighthouse||pad===fishingPosts[1])&&state!=='water'&&state!=='solo'&&state!=='flock'},get state(){return state},get retry(){return retry},clearRetry(){retry=false},get ready(){return state==='water'&&time>=wait}}
+ return {root,step,rippleMaterial:ring.material,start,choose,get perch(){return pad===railPad?"rail":pad===ruinPad?"turret":null},get visitingWest(){return (trail===lighthouse||pad===fishingPosts[1])&&state!=='water'&&state!=='solo'&&state!=='flock'},get state(){return state},get retry(){return retry},clearRetry(){retry=false},get ready(){return state==='water'&&time>=wait}}
 }
 
 export function harbourFlock(harbourEvents=makeHarbourEvents()){
@@ -248,5 +248,5 @@ export function harbourFlock(harbourEvents=makeHarbourEvents()){
    }
    for(const bird of birds)bird.step(dt,player,dusk,assemble)
  }
- return {root,step,birds}
+ return {root,step,birds,rippleMaterials:birds.map(b=>b.rippleMaterial)}
 }

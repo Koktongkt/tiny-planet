@@ -4,6 +4,7 @@ import {FishProp,catchHands} from '../../art/chibi/CatchBasket.jsx'
 import React, { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { accessoryBall } from '../rig/costume.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, M, Merge, cel, spec } from '../../GhibliPerson.jsx'
 import { MIDFACE, makeFace, makeHeadSDF } from '../../art/chibi/castFace.jsx'
@@ -33,7 +34,7 @@ const HEAD = { headS: HEAD_S, lumps: [UPPER], chin: MUZZLE, cheek: JOWL, midface
 const GONTA_STUBBLE = { top: [-0.0475, -0.0520, -0.0370], color: '#9c7349', flat: true }
 const skin = '#f3bf98', hair = '#694329', hairHi = '#80563a', tan = '#c69a66', rib = '#a77a4b', pom = '#6c4427'
 const yellow = '#f4bc43'
-const ball = new THREE.SphereGeometry(1, 20, 14)
+const ball = accessoryBall()
 const lathe = points => new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), 48)
 // raincoat body (chest-bone frame, y 0 = 0.217 up the body): a bell from a narrow neck and sloping shoulders out to a wide hem
 const coat = lathe([[0, -.097], [.103, -.097], [.108, -.093], [.104, -.065], [.094, -.025], [.082, .016], [.070, .046], [.054, .066], [.034, .080], [.026, .086], [0, .086]])

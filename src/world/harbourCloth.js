@@ -9,7 +9,7 @@ const shift=`
  float flutter=uClothTime*2.1-5.*coastalFlex.w;
  transformed+=coastalFlex.xyz*uClothGust*(sin(flutter)+.36*sin(flutter*1.91));
 `
-export function harbourCloth(group,type,racks=[]){
+export function harbourCloth(group,type,racks=[],owned=[]){
  const point=new Vector3(),local=new Vector3(),axis=new Vector3()
  for(const mesh of group.children){
    const ink=mesh.userData.outline
@@ -46,15 +46,22 @@ export function harbourCloth(group,type,racks=[]){
      flex.set([axis.x*w,axis.y*w,axis.z*w,x],4*i)
    }
    if(!active)continue
-   if(type!=='net')mesh.geometry=geom.clone()
+   if(type!=='net'){
+     mesh.geometry=geom.clone()
+     owned.push(mesh.geometry)
+   }
    mesh.geometry.setAttribute('coastalFlex',new BufferAttribute(flex,4))
    const uniforms={uClothTime:wind.time,uClothGust:coastalWind}
    if(ink){
      const m=mesh.material=mesh.material.clone()
+     owned.push(m)
      Object.assign(m.uniforms,uniforms)
      m.vertexShader=declarations+m.vertexShader.replace('// @season-scale',shift+'\n// @season-scale')
    }else{
-     if(mesh.material===MAT)mesh.material=MAT.clone()
+     if(mesh.material===MAT){
+       mesh.material=MAT.clone()
+       owned.push(mesh.material)
+     }
      const m=mesh.material,prior=m.onBeforeCompile,key=m.customProgramCacheKey()
      m.onBeforeCompile=(shader,renderer)=>{
        prior.call(m,shader,renderer)

@@ -1,3 +1,4 @@
+import { memory } from '../../memory/index.js'
 import { configureInk } from './outlineStudy.js'
 // One surface treatment for the studio cast. Inputs are linear colour and object-space units.
 // Keep the approved eye opening, lash path, iris size, expression and feature coordinates.
@@ -48,8 +49,8 @@ const sheen = `
 
 export function applySurface(root, amount, scale, inkControls) {
   if (!amount) return () => {}
-  const originals = new Map(),
-    copies = new Map()
+  const originals = new Map(), copies = new Map(), privateInk = []
+  const owner = Symbol('character finish')
   function visit(node, role) {
     role = node.userData.surfaceRole || role
     const source = node.material
@@ -59,23 +60,30 @@ export function applySurface(root, amount, scale, inkControls) {
       const kind = node.isSkinnedMesh ? 'body' : role
       const key = source.uuid + kind
       if (!copies.has(key)) {
-        const mat = source.clone()
         if (ink) {
+          const mat = source.clone()
           if (inkControls) configureInk(mat, kind, inkControls)
           const width = { body: 0.00265, hair: 0.00188, cloth: 0.00178, prop: 0.00146 }[kind]
           mat.uniforms.uT.value += amount * (width / scale - mat.uniforms.uT.value)
           mat.uniforms.uCol.value.lerp(mat.uniforms.uCol.value.clone().set('#452c26'), amount)
+          privateInk.push(mat)
+          copies.set(key, mat)
         } else {
-          // Share live light and outfit uniforms. No new mesh or draw pass.
-          mat.uniforms = source.uniforms
-          mat.defines = { ...source.defines, SURFACE: amount.toFixed(2) }
-          if (kind === 'hair') mat.defines.HEAD_PARTS = 1
-          if (kind === 'prop') mat.defines.HELD_ITEM = 1
-          mat.fragmentShader = source.fragmentShader
-            .replace('// chibi-lighting', lighting)
-            .replace('// chibi-sheen', sheen)
+          // Only the same source, role and finish can reuse a cel variant.
+          // Per-character adaptive ink and pose uniforms stay private.
+          const finish = amount.toFixed(2)
+          copies.set(key, memory.resources.acquire(owner, 'surface:' + key + ':' + finish, () => {
+            const mat = source.clone()
+            mat.uniforms = source.uniforms
+            mat.defines = { ...source.defines, SURFACE: finish }
+            if (kind === 'hair') mat.defines.HEAD_PARTS = 1
+            if (kind === 'prop') mat.defines.HELD_ITEM = 1
+            mat.fragmentShader = source.fragmentShader
+              .replace('// chibi-lighting', lighting)
+              .replace('// chibi-sheen', sheen)
+            return mat
+          }))
         }
-        copies.set(key, mat)
       }
       originals.set(node, source)
       node.material = copies.get(key)
@@ -87,6 +95,7 @@ export function applySurface(root, amount, scale, inkControls) {
     originals.forEach((mat, mesh) => {
       mesh.material = mat
     })
-    copies.forEach((mat) => mat.dispose())
+    privateInk.forEach(mat => mat.dispose())
+    memory.resources.releaseOwner(owner)
   }
 }

@@ -23,7 +23,7 @@ import { riverDir, riverLeft, RIVER_LEN } from './river.js'
 import { visualGround } from './shore.js'
 import { bankOffset, grassColour } from './groundGeo.js'
 import { ridgeHut } from './ridgeHut.js'
-import { plantGeo, plantMaterial, plantOutline, PLANT_KIND, PLANT_PALETTE } from '../art/vegetation/kit.js'
+import { plantGeo, worldPlantMaterials, PLANT_KIND, PLANT_PALETTE } from '../art/vegetation/kit.js'
 import { SWAY } from './vegLayer.js'
 
 const bankOutline = mkOutline(.006, INK)
@@ -540,8 +540,9 @@ function PaddyRipples({outlets}) {
 function FieldPlants({id,items}){
   const art=useMemo(()=>{
     const kind=PLANT_KIND[id], sway=SWAY[id], close=plantGeo(id,0)
+    const {body:mat,outline}=worldPlantMaterials(sway,id==='vegFlower',kind)
     return {geo:close.body,lo:plantGeo(id,1).body,lo2:plantGeo(id,2).body,
-      mat:plantMaterial(sway,id==='vegFlower',kind),hull:{geo:close.outline,mat:plantOutline(sway,kind)}}
+      mat,hull:{geo:close.outline,mat:outline}}
   },[id])
   return <Instanced items={items} {...art} minCluster={1}/>
 }

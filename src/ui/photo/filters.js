@@ -3,6 +3,8 @@
 // FILTERS[id] = { label, sub, css: { brightness, contrast, saturate, sepia, grayscale, hue }, layers: Layer[] }
 // Layer = { kind: 'tint', color, mode, alpha } | { kind: 'vignette', alpha } | { kind: 'grain', alpha } | { kind: 'leak', color, alpha }
 // mode is a CSS mix-blend-mode that is also a canvas globalCompositeOperation: 'soft-light' | 'multiply' | 'screen' | 'overlay'.
+import { photoCanvas } from './capture.js'
+
 export const FILTER_IDS = ['none', 'sunny', 'sepia', 'ink', 'pastel', 'twilight', 'film']
 export const FILTERS = {
   none: { label: 'Natural', sub: 'just as it is', css: {}, layers: [] },
@@ -59,29 +61,36 @@ function drawLayers(x, w, h, layers) {
  */
 export function gradeCanvas(src, id = 'none', opts = {}) {
   const F = FILTERS[id] || FILTERS.none, sw = src.width, sh = src.height, k = opts.maxW && sw > opts.maxW ? opts.maxW / sw : 1
-  const w = Math.round(sw * k), h = Math.round(sh * k), c = document.createElement('canvas'); c.width = w; c.height = h
-  const x = c.getContext('2d', { willReadFrequently: false }), css = filterCss(id)
-  if (css !== 'none' && typeof x.filter === 'string') { x.filter = css; x.drawImage(src, 0, 0, w, h); x.filter = 'none' }
-  else { x.drawImage(src, 0, 0, w, h); if (css !== 'none') { const m = filterMatrix(id), d = x.getImageData(0, 0, w, h), p = d.data
-    for (let i = 0; i < p.length; i += 4) { const r = p[i] / 255, g = p[i + 1] / 255, b = p[i + 2] / 255
-      p[i] = 255 * (m[0] * r + m[1] * g + m[2] * b + m[3]); p[i + 1] = 255 * (m[4] * r + m[5] * g + m[6] * b + m[7]); p[i + 2] = 255 * (m[8] * r + m[9] * g + m[10] * b + m[11]) }
-    x.putImageData(d, 0, 0) } }
-  drawLayers(x, w, h, F.layers)
-  return opts.frame ? paperFrame(c, opts.caption) : c
+  const w = Math.round(sw * k), h = Math.round(sh * k)
+  return photoCanvas(w, h, c => {
+    const x = c.getContext('2d', { willReadFrequently: false }), css = filterCss(id)
+    if (css !== 'none' && typeof x.filter === 'string') { x.filter = css; x.drawImage(src, 0, 0, w, h); x.filter = 'none' }
+    else { x.drawImage(src, 0, 0, w, h); if (css !== 'none') { const m = filterMatrix(id), d = x.getImageData(0, 0, w, h), p = d.data
+      for (let i = 0; i < p.length; i += 4) { const r = p[i] / 255, g = p[i + 1] / 255, b = p[i + 2] / 255
+        p[i] = 255 * (m[0] * r + m[1] * g + m[2] * b + m[3]); p[i + 1] = 255 * (m[4] * r + m[5] * g + m[6] * b + m[7]); p[i + 2] = 255 * (m[8] * r + m[9] * g + m[10] * b + m[11]) }
+      x.putImageData(d, 0, 0) } }
+    drawLayers(x, w, h, F.layers)
+    return opts.frame ? paperFrame(c, opts.caption) : c
+  })
 }
 // a soft paper mat with a handwritten caption (TPSerif), like a photo tucked into a journal
 function paperFrame(img, caption = '') {
-  const w = img.width, h = img.height, m = Math.round(Math.min(w, h) * 0.045), bot = Math.round(m * (caption ? 2.6 : 1)), c = document.createElement('canvas')
-  c.width = w + m * 2; c.height = h + m + bot; const x = c.getContext('2d')
-  const g = x.createLinearGradient(0, 0, 0, c.height); g.addColorStop(0, '#fbf4e4'); g.addColorStop(1, '#efe2c4'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height)
-  x.drawImage(img, m, m); x.strokeStyle = 'rgba(59,47,34,.55)'; x.lineWidth = Math.max(1.5, m * 0.06); x.strokeRect(m, m, w, h)
-  if (caption) { x.fillStyle = '#3b2f22'; x.font = `italic 500 ${Math.round(bot * 0.42)}px TPSerif, "Cormorant Garamond", Georgia, serif`; x.textBaseline = 'middle'; x.fillText(caption, m * 1.2, h + m + bot / 2) }
-  return c
+  const w = img.width, h = img.height, m = Math.round(Math.min(w, h) * 0.045), bot = Math.round(m * (caption ? 2.6 : 1))
+  return photoCanvas(w + m * 2, h + m + bot, c => {
+    const x = c.getContext('2d')
+    const g = x.createLinearGradient(0, 0, 0, c.height); g.addColorStop(0, '#fbf4e4'); g.addColorStop(1, '#efe2c4'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height)
+    x.drawImage(img, m, m); x.strokeStyle = 'rgba(59,47,34,.55)'; x.lineWidth = Math.max(1.5, m * 0.06); x.strokeRect(m, m, w, h)
+    if (caption) { x.fillStyle = '#3b2f22'; x.font = `italic 500 ${Math.round(bot * 0.42)}px TPSerif, "Cormorant Garamond", Georgia, serif`; x.textBaseline = 'middle'; x.fillText(caption, m * 1.2, h + m + bot / 2) }
+    return c
+  })
 }
 /** small JPEG for the journal Photos tab (Codor stores ≤ 12): data URL, longest side maxW px */
 export function photoThumb(canvas, maxW = 320, quality = 0.72) {
-  const k = Math.min(1, maxW / Math.max(canvas.width, canvas.height)), c = document.createElement('canvas'); c.width = Math.round(canvas.width * k); c.height = Math.round(canvas.height * k)
-  c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return thumbUrl(c, quality)
+  const k = Math.min(1, maxW / Math.max(canvas.width, canvas.height))
+  return photoCanvas(Math.round(canvas.width * k), Math.round(canvas.height * k), c => {
+    c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height)
+    return thumbUrl(c, quality)
+  })
 }
 /** WebP is ~30% smaller than JPEG at the same quality (more photos fit in storage); browsers that cannot encode it
  *  (Safari answers with a PNG) get JPEG */

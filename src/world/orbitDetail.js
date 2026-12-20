@@ -45,7 +45,7 @@ export function orbitDetail() {
   function reduce(mesh) {
     const source = mesh.geometry
     if (active.get(mesh)?.far === source || mesh.isSkinnedMesh || mesh.isInstancedMesh ||
-        !mesh.isMesh || mesh.morphTargetInfluences || !source || source.attributes.position?.count < 2000) return
+        !mesh.isMesh || mesh.morphTargetInfluences || !source || (source.userData.flatVertexCount ?? source.attributes.position?.count) < 2000) return
     let pair = cache.get(source)
     if (!pair) {
       const scale = mesh.matrixWorld.getMaxScaleOnAxis()

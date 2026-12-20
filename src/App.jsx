@@ -137,7 +137,7 @@ import { VEG_OLD } from './world/vegFlag.js'
 import { inkRim, INK_K, INK, T, ss, C, CC, toon, glowMats, glow, MAT, VIEW, setViewMode, subscribeView, OCC, occ, RC, planetRef, Instanced, HCL, PU, NOISE_GLSL, paint, Basis, Surface, q } from './common.jsx'
 import { dayFromPhase } from './save/schema.js'
 import { PRESET, fixed, rot, ROT_A0, DAY_SEC } from './time/clock.js'
-import { fxPasses, nightFromPhase } from './fx.js'
+import { fxPasses, nightFromPhase, retireComposition } from './fx.js'
 import { paceFrame, stampActive } from './framePace.js'
 import { butterflyAngle, butterflyFrame, BUTTERFLY_SPAN } from './butterflies.js'
 import { VILLAGE, MILLS, HOUSES, SCATTER_HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, CATALOG_HOUSES, houseSpin } from './world/village.js'
@@ -150,8 +150,14 @@ import { useLook } from './world/useLook.js'
 import { SHORE_FINE } from './world/shoreSetting.js'
 import { memory } from './memory/index.js'
 
-const startup = memory.start({ touch: TOUCH, inside: HOME.inside, oldWorld: OLD_WORLD, query: q })
-if (q.has('memory')) window.__memorySnapshot = memory.snapshot
+const startupOptions = { touch: TOUCH, inside: HOME.inside, oldWorld: OLD_WORLD, query: q }
+function beginWorld() {
+  const policy = memory.start(startupOptions)
+  if (BOOT.done.villagers) memory.stage('villagers', BOOT.marks.villagers)
+  if (q.has('memory')) window.__memorySnapshot = memory.snapshot
+  return policy
+}
+const startup = beginWorld()
 if (startup.mobile) prepareNearbyFirst(i => {
   const npc = NPCS.find(c => c.i === i)
   const target = HOME.inside ? HOME.outN : P.n
@@ -211,7 +217,7 @@ function Clock() {
     else if (VIEW.mode === 'orbit' || !planetRef.current) T.sun.set(-.48 * e + .9 * Math.sin(p), e, .61 * e).normalize()
     else outdoorSun(T.sun, p, planetRef.current, lightAnchor)
     T.day = ss(-0.15, 0.45, e); T.night = 1 - ss(-0.35, 0.05, e); T.dusk = Math.max(0, 1 - Math.abs(e - 0.05) / 0.4); PU.uDay.value = T.day
-    document.documentElement.style.setProperty('--ink', T.night > 0.5 ? '#f3e6c8' : '#5a4636'); for (const m of glowMats) m.color.copy(m.userData.base).multiplyScalar(0.25 + T.night * 5 + T.dusk * 1.6)
+    document.documentElement.style.setProperty('--ink', T.night > 0.5 ? '#f3e6c8' : '#5a4636'); for (const m of glowMats.values()) m.color.copy(m.userData.base).multiplyScalar(0.25 + T.night * 5 + T.dusk * 1.6)
     HM.shell.emissive.setRGB(0.07, 0.045, 0.025).multiplyScalar(T.night); SPILL.opacity = (0.3 * T.night + 0.06 * T.dusk) * (VIEW.mode === 'orbit' ? 0.4 : 1); SPILL.visible = SPILL.opacity > 0.004 // night: lamplit walls and window light on the grass
   })
   return null
@@ -1957,7 +1963,17 @@ function Planet() {
 
 function Stats() {
   const gl = useThree(s => s.gl), scene = useThree(s => s.scene), camera = useThree(s => s.camera)
-  useEffect(() => { gl.info.autoReset = false; window.__scene = scene; window.__camera = camera }, [])
+  useEffect(() => {
+    const autoReset = gl.info.autoReset
+    gl.info.autoReset = false
+    window.__scene = scene
+    window.__camera = camera
+    return () => {
+      gl.info.autoReset = autoReset
+      if (window.__scene === scene) delete window.__scene
+      if (window.__camera === camera) delete window.__camera
+    }
+  }, [gl, scene, camera])
   useFrame(() => { window.__calls = gl.info.render.calls; window.__tris = gl.info.render.triangles; gl.info.reset() }, -100)
   return null
 }
@@ -2239,6 +2255,7 @@ const DPR_MAX = TOUCH ? 1.25 : 1.5, ADAPT = q.get('q') !== 'fixed'
 const FX = fxPasses({ touch: TOUCH, fx: q.get('fx'), night: nightFromPhase(rot.a) })
 const marketView = ZVIEWS[q.get('z')]?.look
 function WorldFx() {
+  React.useLayoutEffect(() => retireComposition(COMPOSER.current))
   // Priority 2 follows EffectComposer (1) on desktop and touch.
   useFrame(({ gl, camera }) => {
     const exit = HOME.exitFrame
@@ -2334,6 +2351,16 @@ const worldEvents = (store) => {
   return manager
 }
 export default function App() {
+  // Only the game root owns world assets. Doors and backgrounding keep them.
+  React.useLayoutEffect(() => {
+    if (!memory.active) beginWorld()
+    return () => {
+      OCC.length = 0
+      for (const m of glowMats.values()) m.dispose()
+      memory.disposeWorld()
+      if (window.__memorySnapshot === memory.snapshot) delete window.__memorySnapshot
+    }
+  }, [])
   const [live, setLive] = useState(false), hidden = useHidden()
   const [dpr, setDpr] = useState(Math.min(DPR_MAX, typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1))
   if (VIEW.mode === 'charstudio') return <>

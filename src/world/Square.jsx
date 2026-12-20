@@ -1,7 +1,7 @@
 import { woodland } from './forestLayout.js'
 import { enableOutdoorShadows } from './outdoorLight.js'
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { mergeStaticParts } from '../memory/staticBatch.js'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { place } from '../world.js'
@@ -143,7 +143,7 @@ const CHIMNEYS = Object.entries(cottages).map(([i, style]) => { const ct = house
   const p = place(HOUSES[+i], 0, houseSpin(+i)); return { top: p.pos.clone().add(new THREE.Vector3(...ct).multiplyScalar(cottageScale(i)).applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
 
 function StudioGarden(){
- const {garden, flags}=useMemo(()=>{
+ const {garden, flags, materials}=useMemo(()=>{
  const flags=[]
  const group=new THREE.Group()
  // Keep batches small enough for the play camera to cull scenery outside the frame.
@@ -157,7 +157,7 @@ function StudioGarden(){
  mesh.updateMatrixWorld(true)
  for (const child of mesh.children) {
    if (id === 'puffTree' && child.userData.outline) child.material = matureTreeInk
-   const geo = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone()
+   const geo = child.geometry.clone()
    geo.applyMatrix4(child.matrixWorld)
    const key = [Math.floor(x / 2), Math.floor(z / 2), child.material.uuid, child.renderOrder, Object.keys(geo.attributes).sort().join(',')].join(':')
    if (!batches.has(key)) batches.set(key, { material: child.material, order: child.renderOrder, geos: [] })
@@ -166,7 +166,8 @@ function StudioGarden(){
  }
  // Give the batches a village-local origin for culling and outline fading.
  for (const {material, order, geos} of batches.values()) {
-   const geometry = mergeGeometries(geos)
+   const geometry = mergeStaticParts(geos)
+   if (geometry.index) geometry.userData.flatVertexCount = geometry.index.count
    geometry.computeBoundingSphere()
    const origin = geometry.boundingSphere.center.clone()
    geometry.translate(-origin.x, -origin.y, -origin.z)
@@ -177,23 +178,37 @@ function StudioGarden(){
    geos.forEach(g => g.dispose())
  }
  const vertex=(x,z,h)=>place(studioSpot(x,z),h).pos
+ const brown=new THREE.MeshStandardMaterial({color:'#936846'})
+ const poles=new THREE.CylinderGeometry(.022,.029,1.23,8)
+ const cloth=['#ce7859','#edca76','#61a39f','#ead8ae','#ca90a3'].map(color=>new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}))
  for(const [x,z,X,Z] of [[-1.84,-1.37,.07,-2.13],[1.64,-1.99,2.94,-1.04]]){
  const at=t=>vertex(x+(X-x)*t,z+(Z-z)*t,1.23-.13*4*t*(1-t))
- const brown=new THREE.MeshStandardMaterial({color:'#936846'})
- for(const [a,b] of [[x,z],[X,Z]]){
- const p=place(studioSpot(a,b),.615)
- const pole=new THREE.Mesh(new THREE.CylinderGeometry(.022,.029,1.23,8),brown)
- pole.position.copy(p.pos);pole.quaternion.copy(p.q);group.add(pole)
+ // Keep a culling volume for each string. The pennants still bend individually.
+ const support=new THREE.InstancedMesh(poles,brown,2)
+ const transform=new THREE.Matrix4(), unit=new THREE.Vector3(1,1,1)
+ for(const [i,[a,b]] of [[x,z],[X,Z]].entries()){
+   const p=place(studioSpot(a,b),.615)
+   support.setMatrixAt(i,transform.compose(p.pos,p.q,unit))
  }
+ group.add(support)
  group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({length:17},(_,i)=>at(i/16))),16,.009,5,false),brown))
  for(let i=0;i<7;i++){
  const t=.10+i*.133,tip=at(t);tip.addScaledVector(tip.clone().normalize(),-.16)
  const geo=new THREE.BufferGeometry().setFromPoints([at(t-.045),at(t+.045),tip]);geo.computeVertexNormals()
  flags.push({position:geo.attributes.position, tip, tangent:studioFacing(x,z,0), phase:t*4+x})
- group.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:['#ce7859','#edca76','#61a39f','#ead8ae','#ca90a3'][i%5],side:THREE.DoubleSide})))
+ group.add(new THREE.Mesh(geo,cloth[i%cloth.length]))
  }
  }
- return {garden:enableOutdoorShadows(group),flags}},[])
+ return {garden:enableOutdoorShadows(group),flags,materials:[brown,...cloth]}},[])
+ useEffect(()=>{
+   // The baked geometry is ours. The kit owns its toon and ink finishes.
+   const owned=new Set(materials)
+   for(const mesh of garden.children){
+     owned.add(mesh.geometry)
+     if(mesh.isInstancedMesh)owned.add(mesh)
+   }
+   return ()=>{for(const resource of owned)resource.dispose()}
+ },[garden,materials])
  useFrame(({clock})=>{
    const time=clock.elapsedTime
    for(const {position,tip,tangent,phase} of flags){

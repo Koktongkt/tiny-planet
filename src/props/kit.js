@@ -11,6 +11,8 @@
 //   const group = makeProp('pouf', { pal: { body: '#8fc3e8' } })   // THREE.Group, cached per id + options
 //   <Prop id="pouf" position={[x, 0, z]} />                          // React wrapper (props/Prop.jsx)
 import * as THREE from 'three'
+import { memory } from '../memory/index.js'
+import { indexPaintedBatch } from '../memory/paintedBatch.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
@@ -88,8 +90,30 @@ export function mkOutline(t = 0.0075, c = PAL.ink, { wind = '', time } = {}) {
 export const OUTLINE = mkOutline()
 
 // ---------- soft primitives (unit-ish, cached; parts scale/position them) ----------
-const G = new Map()
-const cache = (k, f) => { if (!G.has(k)) G.set(k, f()); return G.get(k) }
+// Static source shapes are independent from the finished baked templates.
+// Hold them for this game world and release their unique buffers once.
+const newAssets = () => ({ shapes: new Map(), templates: new Map() })
+const previews = newAssets()
+function releaseAssets({ shapes, templates }) {
+  // Several copies of a prop can point at the same shadow and fire quad.
+  const owned = new Set(shapes.values())
+  for (const group of templates.values()) {
+    for (const m of group.children) if (m.isMesh) owned.add(m.geometry)
+  }
+  for (const g of owned) g.dispose()
+  shapes.clear()
+  templates.clear()
+}
+function assets() {
+  return memory.active
+    ? memory.resources.acquire(memory.world, 'props:assets', newAssets, releaseAssets)
+    : previews
+}
+const cache = (k, f) => {
+  const { shapes } = assets()
+  if (!shapes.has(k)) shapes.set(k, f())
+  return shapes.get(k)
+}
 // a "pill can": cylinder whose top and bottom edges are rounded by bevel b (as a fraction of the height)
 function pillGeo(b = 0.25, seg = 24) {
   return cache('pill' + b + seg, () => { const p = [], n = 6, r = 1, h = 1, bb = Math.min(b, 0.5) * h, br = Math.min(bb, r * 0.5)
@@ -233,12 +257,23 @@ class Builder {
   }
   bake(size, o = {}) {
     const g = new THREE.Group()
+    const batch = parts => {
+      const merged = mergeGeometries(parts)
+      return memory.active ? indexPaintedBatch(merged) : merged
+    }
     if (o.shadow !== false && size) { const sm = new THREE.Mesh(shadowGeo(), SHADOW); sm.scale.set(size[0] * 1.25 + 0.04, 1, size[2] * 1.25 + 0.04); sm.position.y = 0.003; sm.renderOrder = -1; g.add(sm) }
-    if (this.parts.length) g.add(new THREE.Mesh(mergeGeometries(this.parts.map(p => p.geo)), MAT))
-    for (const [k, list] of Object.entries(this.pattern)) g.add(new THREE.Mesh(mergeGeometries(list.map(p => p.geo)), PATTERNS[k]))
-    const outl = [...this.parts, ...Object.values(this.pattern).flat()].filter(p => p.out).map(p => { const c = p.geo.clone(); if (c.attributes.uv) c.deleteAttribute('uv'); return c })
-    if (outl.length) { const om = new THREE.Mesh(mergeGeometries(outl), o.outlineMaterial ?? OUTLINE); om.userData.outline = true; g.add(om) }
-    if (this.glow.length) g.add(new THREE.Mesh(mergeGeometries(this.glow.map(p => p.geo)), GLOW))
+    if (this.parts.length) g.add(new THREE.Mesh(batch(this.parts.map(p => p.geo)), MAT))
+    for (const [k, list] of Object.entries(this.pattern)) g.add(new THREE.Mesh(batch(list.map(p => p.geo)), PATTERNS[k]))
+    // The merge copies its inputs. Borrow the painted attributes without
+    // cloning a second complete set just to strip the textile UVs.
+    const outl = [...this.parts, ...Object.values(this.pattern).flat()].filter(p => p.out).map(({geo}) => {
+      if (!geo.attributes.uv) return geo
+      const part = new THREE.BufferGeometry()
+      for (const name of ['position', 'normal', 'color']) part.setAttribute(name, geo.attributes[name])
+      return part
+    })
+    if (outl.length) { const om = new THREE.Mesh(batch(outl), o.outlineMaterial ?? OUTLINE); om.userData.outline = true; g.add(om) }
+    if (this.glow.length) g.add(new THREE.Mesh(batch(this.glow.map(p => p.geo)), GLOW))
     for (const f of this.fires) for (const ry of f.cross ? [0, Math.PI / 2] : [0]) { const m = new THREE.Mesh(fireGeo(), FIRE_MAT); m.position.set(...f.pos); m.scale.set(f.w, f.h, 1); m.rotation.y = ry; m.renderOrder = 4; m.onBeforeRender = tickFire; g.add(m) }
     for (const h of this.halos) { const sp = new THREE.Sprite(haloMat(h.color)); sp.position.set(...h.pos); sp.scale.setScalar(h.r * 2); sp.renderOrder = 5; if (h.flicker) { sp.userData.r = h.r; sp.onBeforeRender = flicker } g.add(sp) }
     if (this.shadows.length) { const sm = new THREE.Mesh(mergeGeometries(this.shadows), SHADOW); sm.renderOrder = -1; g.add(sm) }
@@ -251,10 +286,10 @@ class Builder {
 export { Builder }
 export const CATALOG = {} // id -> { id, name, size: [w, h, d], footprint, pal, build, tags }
 export function defineProp(id, meta, build) { CATALOG[id] = { id, name: meta.name || id, size: meta.size || [0.3, 0.3, 0.3], pal: meta.pal || {}, tags: meta.tags || [], opts: meta.opts || {}, build }; return CATALOG[id] }
-const made = new Map()
 // a baked THREE.Group for an item; geometry is shared between copies with the same id + options
 export function makeProp(id, o = {}) {
   const def = CATALOG[id]; if (!def) throw new Error('unknown prop ' + id)
+  const made = assets().templates
   const key = id + JSON.stringify(o)
   if (!made.has(key)) { const k = new Builder({ ...def.pal, ...(o.pal || {}) }); def.build(k, { ...def.opts, ...o }); made.set(key, k.bake(def.size, { ...(def.tags.includes('wall') || def.tags.includes('structure') ? { shadow: false } : {}), ...def.opts, ...o })) }
   const src = made.get(key), g = new THREE.Group(); src.children.forEach(m => { const c = m.clone(); c.onBeforeRender = m.onBeforeRender; g.add(c) }); g.userData.prop = id; return g

@@ -37,6 +37,13 @@ function reshape(bone, warp) {
     if (!g.isGroup || !g.children[0]?.geometry?.attributes.color) continue
     for (const mesh of g.children) {
       if (!mesh.isMesh) continue
+      // This warp recomputes flat, per-triangle normals. Expand just these
+      // deforming pieces before the first edit, keeping rigid pieces indexed.
+      if (mesh.geometry.index) {
+        const indexed = mesh.geometry
+        mesh.geometry = indexed.toNonIndexed()
+        indexed.dispose()
+      }
       const v = mesh.geometry.attributes.position
       for (let i = 0; i < v.count; i++) {
         const [x, y, z] = warp(v.getX(i), v.getY(i), v.getZ(i))

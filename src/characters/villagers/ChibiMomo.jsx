@@ -4,6 +4,7 @@ import {riceCake} from './forestSnack.js'
 // Golden reference: docs/characters/ref/momo-golden-turnaround.png. Her template (shared face, rig, overalls painter,
 // rolled sleeves and cuffs) with his own palette, an acorn-cap beanie and short messy dark hair. Shorter than Hana.
 import * as THREE from 'three'
+import { accessoryBall, costumeBatch } from '../rig/costume.js'
 import React, { useLayoutEffect, useRef, useMemo } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, cel, M, Merge, mkOutline, spec } from '../../GhibliPerson.jsx'
@@ -18,7 +19,7 @@ import { q } from '../../common.jsx'
 const SKIN = '#f8cba6', HAIR = '#3a2519', HAIR_HI = '#5a3a28'
 const SHIRT = '#f6cd4f', OLIVE = '#6f8a3c', OLIVE_LT = '#a9bd6c', BOOT = '#8a5129'
 const CAP = '#a8672f', CAP_RIM = '#b8773a', CAP_LINE = '#87501f', STEM = '#7d4824', BUTTON = '#c88d3c'
-const BALL = new THREE.SphereGeometry(1, 20, 14)
+const BALL = accessoryBall()
 const OFF = new Float32Array(12)
 // face, pass 2 (KT: trace his face shape). Measured on the sheet's front view against the eye spacing E (centre to
 // centre): face width 2.05 E at the eyes, 1.92 E at the mouth, 1.35 E at 0.64 E below the eyes; chin 0.75 E below the eye
@@ -149,7 +150,7 @@ const SLEEVE_GEO = (() => {
   const body = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 28)
   const band = [[0.0232, -0.0478], [0.0288, -0.0482], [0.0306, -0.0474], [0.0312, -0.0458], [0.0312, -0.0372], [0.0307, -0.0356], [0.0292, -0.0348], [0.0240, -0.0346]]
   const roll = new THREE.LatheGeometry(band.map(([r, y]) => new THREE.Vector2(r, y)), 28)
-  const g = mergeGeometries([body.toNonIndexed(), roll.toNonIndexed()]); g.computeBoundingSphere(); return g })()
+  const g = mergeGeometries([body, roll]); g.computeBoundingSphere(); return g })()
 // pass 3 (KT: thinner in width, not in height): pass 1's band height back, standing out only a little past the leg
 const CUFF_GEO = (() => { const pr = [[0, -0.0115], [0.0250, -0.0117], [0.0260, -0.0113], [0.0266, -0.0100], [0.0268, -0.0075], [0.0268, 0.0072], [0.0266, 0.0096], [0.0260, 0.0106], [0.0248, 0.0108], [0.02, 0.0108], [0, 0.0106]]
   const g = new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 28); g.deleteAttribute('uv'); g.computeBoundingSphere(); return g })()
@@ -181,20 +182,7 @@ const S = spec(MOMO.body)
 const ink = mkOutline(false)
 const vmat = cel('#ffffff').clone()
 vmat.vertexColors = true; vmat.defines = { KIND: 1 }
-function colored(g, c) {
-  const geo = g.index ? g.toNonIndexed() : g.clone(), col = new THREE.Color(c)
-  geo.deleteAttribute('uv')
-  const a = new Float32Array(geo.attributes.position.count * 3)
-  for (let i = 0; i < a.length; i += 3) a.set([col.r, col.g, col.b], i)
-  geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo
-}
-function batch(entries) { // one vertex-coloured cel mesh + one ink hull
-  const group = new THREE.Group(), colors = [], lines = []
-  for (const [g, c, outlined = true] of entries) { const p = colored(g, c); colors.push(p); if (outlined) lines.push(p.clone().deleteAttribute('color')) }
-  group.add(new THREE.Mesh(mergeGeometries(colors), vmat))
-  if (lines.length) group.add(new THREE.Mesh(mergeGeometries(lines), ink))
-  colors.forEach(g => g.dispose()); lines.forEach(g => g.dispose()); return group
-}
+const batch = entries => costumeBatch(entries, vmat, ink)
 // shirt collar (sheet): two flat pointed flaps lying on the chest either side of the neck, plus a band round the back
 function collar() {
   const y = S.neckY - .0110, z = .0530

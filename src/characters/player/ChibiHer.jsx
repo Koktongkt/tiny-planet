@@ -180,6 +180,7 @@ const faceGeo = (() => { const NX = 30, NY = 22, pos = [], uv = [], ok = [], idx
 
 function ChibiFace({ st, lod }) {
   const mat = useMemo(faceMat, []), s = useRef({ A: 0, B: 0, mix: 1, mo: 1, lash: 0, big: 1, idle: 0, blinkT: 2 })
+  useLayoutEffect(() => () => mat.dispose(), [mat])
   useFrame(({ clock }, dt) => { dt = Math.min(dt, 0.05); const o = s.current, U = mat.uniforms, L = st.life
     const forced = (typeof window !== 'undefined' && window.__chibiFace) || q.get('face')
     let mood, open
@@ -321,7 +322,7 @@ const SLEEVE_GEO = (() => {
   // pass 11 (KT): a flat folded band (straight face, softly rounded edges), not a round donut
   const band = [[0.0236, -0.0522], [0.0292, -0.0526], [0.0312, -0.0518], [0.0318, -0.0502], [0.0318, -0.0418], [0.0313, -0.0402], [0.0298, -0.0394], [0.0246, -0.0392]]
   const roll = new THREE.LatheGeometry(band.map(([r, y]) => new THREE.Vector2(r * (fit ? .875 : 1), y)), 28)
-  const g = mergeGeometries([body.toNonIndexed(), roll.toNonIndexed()]); g.computeBoundingSphere(); return g })()
+  const g = mergeGeometries([body, roll]); g.computeBoundingSphere(); return g })()
 // rolled jeans cuffs: a tall flat band, a little wider than the leg (the base cuff is a round donut)
 const CUFF_GEO = (() => { const pr = [[0, -0.0125], [0.0255, -0.0127], [0.0281, -0.0121], [0.0292, -0.0104], [0.0295, -0.0075], [0.0295, 0.0072], [0.0291, 0.0098], [0.0279, 0.0113], [0.0252, 0.0118], [0.02, 0.0118], [0, 0.0116]]
   const g = new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r * (fit ? .8 : 1), y)), 28); g.deleteAttribute('uv'); g.computeBoundingSphere(); return g })()

@@ -1,8 +1,9 @@
 # Mobile startup and shared memory management
 
-Milestone A covers the baseline, shared ownership and startup scheduling. The playable
-world stays resident. Changing the distance at which scenery unloads, reducing geometry,
-changing lighting and lowering render resolution are outside this milestone.
+Milestone A covers the baseline, shared ownership and startup scheduling.
+Milestone B covers sharing immutable data (phase 3) and releasing resources when
+their owners finish using them (phase 4). The playable world stays resident.
+Both milestones keep the lighting, resolution, art detail and gameplay rules intact.
 
 ## Ownership
 
@@ -28,6 +29,48 @@ preserves colors and hair flags. A mixed batch gives flat parts sequential indic
 The merged mesh owns its arrays. Do not weld seams or share transformed arrays
 between instances. The unit test expands the result and checks every attribute
 against the original triangle stream.
+
+## Sharing geometry and materials
+
+- The [prop kit](../src/props/kit.js) keeps one template per recipe and options
+  in the world. Give each placement its own transform. For newly merged, static
+  painted geometry, [indexPaintedBatch](../src/memory/paintedBatch.js) replaces
+  duplicate vertices with indices only when storage shrinks. Every float in all
+  attributes must match bit for bit. The original draw order, hard edges, UVs,
+  colours, triangle count and [orbit cutoff](../src/world/orbitDetail.js) survive.
+  Dynamic, grouped, morphing and already indexed inputs are ineligible.
+- [Trees and plants](../src/art/vegetation/shared.js) can share individual
+  identical attributes between the colour and outline geometries. Keep both
+  objects together for their entire lifetime. Wind, seasonal masks and ink
+  remain part of the material choice. Keep separate variants when they differ.
+- [Village pennant poles](../src/world/Square.jsx) use one instanced draw per
+  string. The flags still deform independently. Clock-driven glows share by base
+  colour. Keep water materials with different currents, centres or boat uniforms
+  separate. Reuse kit finishes for wood, stone and printed fabric.
+- [Character batches](../src/characters/rig/costume.js) borrow unchanged parts
+  and own the merged result. Clone before sculpting. Expand a piece before a
+  warp that recomputes per-face normals. [Cel finishes](../src/art/chibi/surface.js)
+  share by source material, role and finish. Rig pose, adaptive ink, faces and
+  skeletons have their own lifetimes.
+
+## Releasing resources
+
+The root calls `memory.disposeWorld()` on teardown. Entering a house, hiding
+the tab and switching cameras keep world assets alive. Release short-lived
+resources with the component or operation that created them.
+
+- A replacement rig frees its predecessor's bone texture. Detach old
+  [costume references](../src/characters/rig/lifetime.js) when a portal closes.
+- [Season patches](../src/art/season/patch.js) retain a material classification
+  instead of a mesh hierarchy. Restore the previous shader on disposal, cancel
+  warm-up timers on teardown and release the temporary render target.
+- [Harbour batches](../src/world/harbourResources.js) release their own geometry,
+  cloth, particles and instance buffers. Keep borrowed kit materials and fire
+  quads alive. [Postprocessing](../src/fx.js) detaches old pass listeners before
+  disposal so surviving effects remain usable.
+- [Photo capture](../src/ui/photo/capture.js) settles a superseded or cancelled
+  shutter request, frees temporary canvas backing stores after encoding and
+  revokes the download URL. Saved album entries remain user-owned.
 
 ## Startup sequence
 
@@ -73,7 +116,9 @@ npm run build
 npx vite preview --port 4173
 # In a second terminal
 node tests/perf/mobile-memory.mjs http://127.0.0.1:4173/ screenshots/memory
+node tests/perf/memory-lifecycle.mjs http://127.0.0.1:4173/ screenshots/lifecycle
 node --test tests/unit/memory.test.mjs tests/unit/exit-frame.test.mjs
+node --test tests/unit/{painted-batch,vegetation-memory,character-memory,world-fx-lifetime,photo-lifecycle}.test.mjs
 npm run test:smoke -- --grep '@quick|touch garden releases'
 ```
 
@@ -84,6 +129,77 @@ settled outdoor captures as well as the title, allowing for moving pets, light a
 wind. Check real iPhone Safari and Home Screen cold launches separately, including
 immediate Continue, walking, rapid exits, re-entry and a longer traversal. Browser
 emulation cannot determine iOS process limits or reproduce the phone's GPU accounting.
+
+The [lifecycle test](../tests/perf/memory-lifecycle.mjs) starts indoors after
+automatic entry with a fresh temporary save. Each lap changes outfits three
+times, takes and removes a test photo, exits, visits the meadow and forest,
+boards the skiff, casts off, docks and returns home. The harness places the
+player and advances the production boat controller in fixed steps. It forces
+collection only at the final indoor checkpoint of each lap. Compare equivalent
+checkpoints in `summary.json` and inspect `samples.json` for individual steps.
+Use `MEMORY_LAPS=4` for a longer run. When reproducing the older build's known
+wardrobe leak, set `MEMORY_BASELINE=1` to record its texture deltas without
+failing the wardrobe assertion. Geometry and heap checks still run.
+
+## Milestone B measurements
+
+The paired production runs used Milestone A on main (`3f76fdc`) as the baseline,
+Chromium's iPhone 13 touch profile and SwiftShader. All sizes are MiB. The
+normal startup comparison used the same save and daytime setting, one Continue
+tap, and automatic garbage collection. Timing and collection vary between runs.
+
+| Page JavaScript heap | A | B | Saved |
+| --- | ---: | ---: | ---: |
+| Highest sampled startup stage through reveal | 645 | 422 | 223 |
+| Continue enabled at 100% | 585 | 402 | 183 |
+| First room sample after title removal | 596 | 305 | 291 |
+| Outside with all 26 villagers prepared | 872 | 460 | 412 |
+| First re-entry | 829 | 438 | 391 |
+| First repeat exit | 830 | 442 | 388 |
+| Second re-entry | 835 | 442 | 393 |
+| Second repeat exit | 833 | 443 | 390 |
+
+At the first exit A had 17 prepared villagers and B had 19. The table uses
+the next fully loaded outdoor checkpoint. Both room reveals had 167 draw calls
+and 941,181 triangles. The heap values exclude other processes, workers and GPU
+allocations. These measurements establish neither an iOS budget nor a change
+in transition smoothness.
+
+| Distinct scene buffers with 26 villagers | A | B | Saved |
+| --- | ---: | ---: | ---: |
+| Villagers | 158.00 | 80.30 | 77.70 |
+| Whole scene including villagers | 609.44 | 261.18 | 348.26 |
+
+Count each backing store once across index, attribute and instance data. These
+figures overlap the page heap. Keep the rows and the two tables separate.
+
+The repeated-play comparison used a second pair of fresh contexts. All three
+laps ended indoors in denim, ashore and out of photo mode with 26 villagers.
+
+| After collection at home | A | B |
+| --- | ---: | ---: |
+| Heap after lap 1 | 831.68 | 440.66 |
+| Heap after lap 2 | 833.46 | 441.51 |
+| Heap after lap 3 | 833.96 | 441.83 |
+| Scene buffer storage on every return | 610.25 | 261.99 |
+
+Nine wardrobe changes added nine renderer textures on A and zero on B. This
+counts the difference immediately before and after each group of changes.
+Across the wider route, B's renderer still uploaded one more texture and five
+more programs between laps one and three. The 1.17 MiB heap increase over
+those laps is a short-run observation. Check longer sessions separately.
+
+A four-lap verification after the final plant and lighting teardown changes
+retained 440.57, 442.61, 441.94 and 442.88 MiB at home. Scene buffers stayed
+at 261.99 MiB and all 12 outfit changes had zero net texture growth. Overall
+texture counts were 26, 28, 28 and 28. Renderer geometry counts rose from
+874 to 893 and program counts from 234 to 245. These counts include first
+use of assets along the route. A longer run is needed to establish a plateau.
+
+Isolated SwiftShader renders of a cottage, Fuku's seed stall, a harbour loading
+stage, a potted plant, a gingham bed, a Keeper column fixture and the pier
+were identical for the full, colour-only and ink-only passes. The 21 comparisons
+cover these fixtures. Live scenes include moving pets, people and foliage.
 
 ## Milestone A measurements
 

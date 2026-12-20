@@ -6,6 +6,7 @@
 // trousers with thick turn-ups, brown boots and a small brown satchel at his left hip on a strap over his right shoulder.
 // About Gonta's height (CAST_SCALE.tanabe).
 import * as THREE from 'three'
+import { accessoryBall } from '../rig/costume.js'
 import React, { useLayoutEffect, useRef } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -41,7 +42,7 @@ const Face = makeFace({ kind: 'tanabe', shape: HEAD, eyeS: 1.06, blush: 0.9,
   featOff: { mouth: 0.0035, mouthW: 0.9, eyeDy: 0.0025, browDy: -0.0030 /* eyes and brows a touch higher (KT, pass 11) */, brow: { width: 0.0050, color: '#3a2519' } } })
 
 // ---------- hair and ears: one mesh on the shared hair shader + one ink hull ----------
-const ball = new THREE.SphereGeometry(1, 20, 14)
+const ball = accessoryBall()
 const fine = new THREE.SphereGeometry(1, 36, 26)
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _down = new THREE.Vector3(0, -1, 0)
 function piece(P, pos, rot, scl, skin = 0, parent = null, geo = ball) {

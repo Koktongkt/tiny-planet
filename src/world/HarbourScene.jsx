@@ -1,3 +1,4 @@
+import {ownHarbourModels} from './harbourResources.js'
 import {harbourMoments} from './harbourMoments.js'
 import {NPCS} from '../talk/state.js'
 import {harbourEvents} from '../npc/harbourEvents.js'
@@ -32,8 +33,9 @@ import {makeProp,MAT,compose,GLOW} from '../props/kit.js'
 import '../props/items/market.js'
 // A single dusk uniform controls local pools on the two counters. No scene lights.
 const underAwning={value:0}
-function marketAsset(id,scale){
+function marketAsset(id,scale,owned){
  const shade=MAT.clone()
+ owned.push(shade)
  shade.onBeforeCompile=shader=>{
   shader.uniforms.uAwning=underAwning
   shader.vertexShader='varying vec3 vStall;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvStall=position;')
@@ -46,11 +48,12 @@ function marketAsset(id,scale){
  const g=makeProp(id,{lit:true,quayside:true})
  g.children.find(c=>c.material===MAT).material=shade
  g.scale.setScalar(scale)
- return harbourCloth(g,id==='market-day-catch'?'fish':'gear')
+ return harbourCloth(g,id==='market-day-catch'?'fish':'gear',[],owned)
 }
 const water=R+SEA_W-WATER_DROP
 function Marker({at,index}){
  const model=useMemo(()=>channelMarker(index?'#288682':'#d6533f'),[index])
+ React.useLayoutEffect(()=>ownHarbourModels([model]),[model])
  useFrame(()=>followWave(model,at.n,at.fwd,at.side,1.85))
  return <Frame {...at} rad={water}><primitive object={model}/></Frame>
 }
@@ -72,6 +75,7 @@ function Bunting(){
    group.children[0].material=material
    return group
  },[])
+ React.useLayoutEffect(()=>ownHarbourModels([cloth],[cloth.children[0].material]),[cloth])
  return <primitive object={cloth} position-y={.134} scale={.72}/>
 }
 function CabinLight(){
@@ -82,6 +86,7 @@ function CabinLight(){
    group.children[0].material=m
    return group
  },[])
+ React.useLayoutEffect(()=>ownHarbourModels([panes],[panes.children[0].material]),[panes])
  useFrame(()=>{panes.children[0].material.emissiveIntensity=.87*underAwning.value})
  return <primitive object={panes}/>
 }
@@ -91,6 +96,7 @@ function Vessel({at,i,ride}){
  const update=useMemo(()=>ties(at,(i?[3,1]:[0,1]).map(j=>coastPosts[j].n),water,R+east.level+.09,i===1),[at,i])
  const hull=useMemo(()=>fishingBoat(i===1),[i]),g=useRef()
  const tint=useMemo(()=>coastalTint(hull),[hull])
+ React.useLayoutEffect(()=>ownHarbourModels([hull],[hull.children[0].material]),[hull])
  useFrame((_,dt)=>{
    const boat=i?ride.g:ride.p
    const n=liveHull[i].copy(normal(boat.x,boat.z)),f=heading(boat,n),x=n.clone().cross(f)
@@ -156,10 +162,14 @@ export default function HarbourScene(){
  const flock=useMemo(()=>harbourFlock(harbourEvents),[])
  const ruin=useMemo(tideSanctuary,[])
  useFrame(({camera},dt)=>flock.step(dt,window.__player?.n,T.night+.55*T.dusk,shelter(T)?1:0,camera.position))
- const assets=useMemo(()=>[
-   ...harbourStyles.map((style,i)=>buildHouse(i===2?{...style,id:'harbour-store-marine',extras:style.extras.filter(o=>o.part!=='sign')}:style,{scale:i===2?1.01:1.04})),
-   marketAsset('market-harbour-supplies',.72),marketAsset('market-day-catch',.83),lighthouse()
- ],[])
+ const {assets,clothResources}=useMemo(()=>{
+   const clothResources=[]
+   const assets=[
+     ...harbourStyles.map((style,i)=>buildHouse(i===2?{...style,id:'harbour-store-marine',extras:style.extras.filter(o=>o.part!=='sign')}:style,{scale:i===2?1.01:1.04})),
+     marketAsset('market-harbour-supplies',.72,clothResources),marketAsset('market-day-catch',.83,clothResources),lighthouse()
+   ]
+   return {assets,clothResources}
+ },[])
  // Never tint the shared material used by other props.
  const lantern=useMemo(()=>{
    const glass=assets[5].children.find(mesh=>mesh.material===GLOW||mesh.material?.userData.beaconGlass)
@@ -174,6 +184,12 @@ export default function HarbourScene(){
  })
  const sign=useMemo(()=>compose(hangingSign),[])
  const decks=useMemo(()=>coastalWood(underAwning),[])
+ // Houses and stalls use cached props. Only the lighthouse (last asset),
+ // deck, sign, sanctuary and event meshes are fresh batches.
+ React.useLayoutEffect(()=>ownHarbourModels(
+   [assets[5],decks,sign,ruin,moments.root],
+   [lantern,decks.children[0].material,...clothResources,...moments.particles,...flock.rippleMaterials]
+ ),[assets,decks,sign,ruin,moments,lantern,flock,clothResources])
  return <>
  {[...cottages,...stalls,beacon].map((p,i)=><Frame key={i} {...p} rad={i===3||i===4?R+east.level:undefined}><primitive object={assets[i]} scale={i===5?.91:assets[i].scale}/>{(i===3||i===4)&&<CounterStock sea={i===4}/>}</Frame>)}
  <primitive object={decks}/>

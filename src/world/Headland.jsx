@@ -1,3 +1,4 @@
+import {ownHarbourModels} from './harbourResources.js'
 import {harbourCloth} from './harbourCloth.js'
 import {verge} from './coastWalk.js'
 import React,{useRef,useMemo} from 'react'
@@ -30,7 +31,9 @@ function grounds(){
   }
 
  })
- return harbourCloth(model,'net',racks)
+ const privateMaterials=[]
+ harbourCloth(model,'net',racks,privateMaterials)
+ return {garden:model,privateMaterials}
 }
 
 function Light(){
@@ -71,6 +74,7 @@ function Light(){
  </Frame>
 }
 export default function Headland(){
- const garden=useMemo(grounds,[])
+ const {garden,privateMaterials}=useMemo(grounds,[])
+ React.useLayoutEffect(()=>ownHarbourModels([garden],privateMaterials),[garden,privateMaterials])
  return <><primitive object={garden}/><Light/></>
 }

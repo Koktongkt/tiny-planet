@@ -1,3 +1,4 @@
+import {ownHarbourModels} from './harbourResources.js'
 import {rockCrabs} from './tideCrabs.js'
 import {coastalTint} from './coastLight.js'
 import React,{useMemo,useRef} from 'react'
@@ -94,6 +95,7 @@ export function GraniteCoast(){
  const outcrops=useMemo(granite,[])
  const tint=useMemo(()=>coastalTint(outcrops),[outcrops])
  const crabs=useMemo(()=>rockCrabs(outcrops),[outcrops])
+ React.useLayoutEffect(()=>ownHarbourModels([outcrops,crabs.root],[outcrops.children[0].material]),[outcrops,crabs])
  useFrame(()=>{tint(light);crabs.step(swell.x,rot.a,light.rain||0,light.night)})
  return <><primitive object={outcrops}/><primitive object={crabs.root}/><Spray/></>
 }

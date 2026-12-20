@@ -797,7 +797,8 @@ function wearCloth(t, e, n) {
       }
       ;(a.setAttribute('skinIndex', d), a.setAttribute('skinWeight', p))
     }
-    let f = new THREE.SkinnedMesh(a.clone(), l)
+    // The seated pose recomputes per-triangle normals on a private copy.
+    let f = new THREE.SkinnedMesh(a.index ? a.toNonIndexed() : a.clone(), l)
     return (f.bind(i.skeleton, i.bindMatrix), i.parent.add(f), f)
   })
 }
