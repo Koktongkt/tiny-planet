@@ -6,13 +6,16 @@ import { startupPolicy } from './scheduler.js'
 // configure an indoor start, so they never retain a scratch pool.
 export function createMemoryManager() {
   const resources = createRegistry()
+  const world = Symbol('world')
   const cast = Symbol('initial character preparation')
-  let monitor, baking = false
+  let monitor, baking = false, active = false
   return {
-    resources,
+    resources, world,
+    get active() { return active },
     get preparingCast() { return baking },
     start(options) {
       const policy = startupPolicy(options)
+      active = true
       baking = policy.mobile
       if (options.query.has('memory')) monitor = createMonitor(() => performance.memory)
       return policy
@@ -26,6 +29,12 @@ export function createMemoryManager() {
         resources.releaseOwner(cast)
       }
       monitor?.record(name, ms, resources.size)
+    },
+    disposeWorld() {
+      active = baking = false
+      resources.releaseOwner(cast)
+      resources.releaseOwner(world)
+      monitor = undefined
     },
     snapshot() { return monitor?.snapshot() || [] }
   }

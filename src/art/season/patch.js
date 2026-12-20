@@ -89,7 +89,7 @@ export function classify(o) {
   return null
 }
 /**
- * seasonizeScene(root, { gl, camera, cap, wet, only }) -> Promise<{ patched: [{kind, meshes}], rescan(), restore() }>
+ * seasonizeScene(root, { gl, camera, cap, wet, only }) -> Promise<{ patched: Record<string, number>, rescan(), restore() }>
  * Finds the ground / grass / foliage / flowers / roofs / rocks in `root` (by their existing shader keys) and patches
  * their materials IN PLACE (so React / Instanced LOD twins keep their references). With gl.compileAsync the new
  * programs are first warmed on throw-away clones off the main thread (KHR_parallel_shader_compile), so the swap never
@@ -97,18 +97,49 @@ export function classify(o) {
  * programs are already cached, so it costs a traversal, not a compile.
  */
 export async function seasonizeScene(root, { gl, camera, cap, wet = true, only } = {}) {
-  const done = new Map() // material -> kind
-  const collect = () => { const groups = new Map()
-    root.traverse(o => { if (!o.isMesh) return; const c = classify(o); if (!c || (only && !only.includes(c.kind))) return
-      let e = groups.get(o.material); if (!e) groups.set(o.material, e = { opts: { ...c, wet: c.wet && wet, ...(cap === undefined ? {} : { cap }) }, meshes: [] }); e.meshes.push(o) })
-    return groups }
-  const apply = (groups) => { for (const [mat, e] of groups) { mat.dispose(); patchFor(mat, e.opts); done.set(mat, e) } } // dispose: drop the old program
+  // Track only the patched materials. A retained mesh keeps its parent
+  // hierarchy, instance arrays and geometry alive after a zone unmount.
+  const done = new Map()
+  function forget({ target: mat }) {
+    mat.removeEventListener('dispose', forget)
+    unpatch(mat)
+    done.delete(mat)
+  }
+  const collect = () => {
+    const groups = new Map()
+    const detached = new Set(done.keys())
+    root.traverse(o => {
+      if (!o.isMesh) return
+      if (Array.isArray(o.material)) {
+        for (const mat of o.material) detached.delete(mat)
+        return
+      }
+      if (done.has(o.material)) { detached.delete(o.material); return }
+      if (groups.has(o.material)) return
+      const c = classify(o)
+      if (!c || (only && !only.includes(c.kind))) return
+      groups.set(o.material, { opts: { ...c, wet: c.wet && wet, ...(cap === undefined ? {} : { cap }) }, source: o })
+    })
+    // Invisible LODs are still attached. Release the patched shader only
+    // when the final mesh using that material has left the scene.
+    for (const mat of detached) mat.dispose()
+    return groups
+  }
+  const apply = groups => {
+    for (const [mat, e] of groups) {
+      mat.dispose() // drop the old program
+      patchFor(mat, e.opts)
+      done.set(mat, e.opts.kind)
+      mat.addEventListener('dispose', forget)
+    }
+  }
+  let cancelWarmup
   const groups = collect()
   if (gl && gl.compileAsync && camera && groups.size) {
     const tmp = new THREE.Scene(), clones = []
     for (const [mat, e] of groups) {
       const m2 = mat.clone(); m2.onBeforeCompile = mat.onBeforeCompile; m2.customProgramCacheKey = mat.customProgramCacheKey; patchFor(m2, e.opts); clones.push(m2)
-      const src = e.meshes[0], px = src.isInstancedMesh ? new THREE.InstancedMesh(src.geometry, m2, 1) : new THREE.Mesh(src.geometry, m2)
+      const src = e.source, px = src.isInstancedMesh ? new THREE.InstancedMesh(src.geometry, m2, 1) : new THREE.Mesh(src.geometry, m2)
       if (src.isInstancedMesh && src.instanceColor) px.instanceColor = src.instanceColor
       px.frustumCulled = false; tmp.add(px)
     }
@@ -121,11 +152,20 @@ export async function seasonizeScene(root, { gl, camera, cap, wet = true, only }
     try { await job } catch (err) { /* compile-on-render fallback */ }
     if (rt) rt.dispose()
     apply(groups)
-    setTimeout(() => clones.forEach(m => m.dispose()), 1500) // after the real materials have picked the cached programs up
+    // Give live draws time to pick up the programs. Early teardown cancels
+    // the timeout and releases this private set exactly once.
+    const release = () => {
+      for (const m of clones) m.dispose()
+      clones.length = 0
+      cancelWarmup = undefined
+    }
+    const timer = setTimeout(release, 1500)
+    cancelWarmup = () => { clearTimeout(timer); release() }
   } else apply(groups)
+  groups.clear()
   return {
-    get patched() { const k = {}; for (const e of done.values()) k[e.opts.kind] = (k[e.opts.kind] || 0) + 1; return k },
+    get patched() { const k = {}; for (const kind of done.values()) k[kind] = (k[kind] || 0) + 1; return k },
     rescan() { const g = collect(); apply(g); return g.size },
-    restore() { for (const mat of done.keys()) { mat.dispose(); unpatch(mat) } done.clear() },
+    restore() { cancelWarmup?.(); for (const mat of done.keys()) mat.dispose() },
   }
 }

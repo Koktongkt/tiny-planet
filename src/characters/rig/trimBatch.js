@@ -1,5 +1,5 @@
 import { SkinnedMesh, Uint16BufferAttribute, Float32BufferAttribute } from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeStaticParts } from '../../memory/staticBatch.js'
 
 // All tailoring accents use one vertex-colour material. Bake their rigid
 // attachment into the existing skeleton, keeping each cuff on its own leg.
@@ -28,7 +28,7 @@ export function trimBatch(parts) {
     g.setAttribute('skinWeight', new Float32BufferAttribute(weights, 4))
     return g
   })
-  const batch = new SkinnedMesh(mergeGeometries(geometries), material)
+  const batch = new SkinnedMesh(mergeStaticParts(geometries), material)
   batch.name = 'Fitted trims'
   batch.bind(body.skeleton, body.bindMatrix)
   batch.frustumCulled = body.frustumCulled

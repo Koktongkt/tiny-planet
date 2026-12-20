@@ -143,5 +143,5 @@ export function harbourMoments(){
      if(pool.visible)pool.instanceMatrix.needsUpdate=pool.instanceColor.needsUpdate=true
    }
  }
- return {root,step}
+ return {root,step,particles:[drops,drops.material,rings,rings.material]}
 }

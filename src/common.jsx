@@ -16,8 +16,17 @@ export const C = (h) => new THREE.Color(h)
 // cached read-only colours for per-frame lerp targets (C() allocates; these must never be mutated)
 const _cc = new Map(); export const CC = (h) => { let c = _cc.get(h); if (!c) _cc.set(h, c = new THREE.Color(h)); return c }
 export const toon = (c, o = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: toonRamp, ...o })
-export const glowMats = []
-export const glow = (c) => { const m = new THREE.MeshBasicMaterial({ color: c, toneMapped: false }); m.userData.base = C(c); glowMats.push(m); return m }
+// These fixed palette entries are also held by module constants (MAT, trains,
+// fireflies). Retain their identities across a remount and release GPU state
+// with the world. A handheld lantern rerender must not add another entry.
+export const glowMats = new Map()
+export const glow = c => {
+  if (glowMats.has(c)) return glowMats.get(c)
+  const m = new THREE.MeshBasicMaterial({ color: c, toneMapped: false })
+  m.userData.base = C(c)
+  glowMats.set(c, m)
+  return m
+}
 export const MAT = { wall: toon('#fbf3e4'), wall2: toon('#f2e2c4'), roofs: ['#d9655b', '#5f8fc4', '#e8a24a', '#c97b9a'].map(c => toon(c)), wood: toon('#8a5a3c'), stone: toon('#cfc3b0'), white: toon('#fffaf0'), win: glow('#ffcf6e'), lamp: glow('#ffd27a'), sail: toon('#f6ead2') }
 export const VIEW = { mode: ['orbit', 'detail', 'lineup', 'zone', 'hero', 'charstudio'].includes(q.get('view')) ? q.get('view') : 'follow' }
 export function setViewMode(m) { if (VIEW.mode === m) return; VIEW.mode = m; emitView(m) }

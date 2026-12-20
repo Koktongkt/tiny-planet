@@ -8,6 +8,7 @@ import * as THREE from 'three'
 import React, { useMemo, useRef, useLayoutEffect } from 'react'
 import { useFrame, createPortal } from '@react-three/fiber'
 import { memory } from './memory/index.js'
+import { createLods } from './characters/rig/lifetime.js'
 import { staticPart, mergeStaticParts } from './memory/staticBatch.js'
 import { MarchingCubes } from 'three/examples/jsm/objects/MarchingCubes.js'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -636,7 +637,12 @@ function rig(S, mat, res, cullBody) {
   // The body and its ink share a bound. Props keep independent bounds.
   mesh.frustumCulled = line.frustumCulled = !!cullBody
   if (cullBody) mesh.boundingSphere = line.boundingSphere = new THREE.Sphere(V3(0, .22, 0), .55)
-  return { mesh, line, bones }
+  // The two primitives share one private skeleton and borrow the baked
+  // body. Keep the original ink reference even if applySurface replaces it.
+  return { mesh, line, bones, dispose() {
+    skel.dispose()
+    if (ink !== outlineBody) ink.dispose()
+  } }
 }
 
 // ---------- rigid pieces (shared geometry) ----------
@@ -767,7 +773,8 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
   const S = useMemo(() => spec(st.batch ? st.batch.fit(cfg.body) : cfg.body), [cfg,st.batch]), W = useMemo(() => ({ ...AGE[cfg.age ?? 'kid'], ...cfg.walk }), [cfg])
   const R = useMemo(() => rig(S, bodyMat(cfg, S), res, st.cullBody), [S, cfg, res, st.cullBody])
   const r = useRef({}), set = (k) => (el) => { if (el) { el.userData.live = true; if (k === 'hair') el.userData.surfaceRole = 'hair' } r.current[k] = el }
-  const lods = useRef([]), lod = (lv) => (el) => { if (el && !lods.current.some(x => x[0] === el)) lods.current.push([el, lv]) }
+  useLayoutEffect(() => () => R.dispose(), [R])
+  const lods = useMemo(createLods, []), lod = lods.ref
   const sp = useMemo(() => ({ headX: SP(), headY: SP(), chestY: SP(), hairX: SP(), hairZ: SP(), bobL: SP(), bobR: SP(), scarf: SP(), scarfZ: SP(), bag: SP(), bagZ: SP(), foL: SP(), foR: SP() }), [])
   const prev = useRef({ bob: 0, blinkT: 2 + Math.random() * 2, seed: st.seed ?? Math.random() * 10 })
   const hold = cfg.hold || {}
@@ -775,7 +782,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     dt = Math.min(dt, 0.05); const R_ = r.current, B = R.bones; updateLight(state.clock.elapsedTime)
     R.mesh.getWorldPosition(_wp); const dist = state.camera.position.distanceTo(_wp) / Math.max(S.H * scale, 0.5)
     const level = dist > 16 ? 2 : dist > 7 ? 1 : 0
-    if (level !== prev.current.level) { prev.current.level = level; for (const [o, lv] of lods.current) o.visible = level < lv }
+    lods.update(level)
     if (R_.shadow) { const air = Math.max(0, st.air || 0) / (S.H * scale), k = 1 / (1 + air * 7); R_.shadow.visible = level < 2 && !(SEATED.has(st.act) && (st.actW ?? 1) > 0.3); /* seated on a bench / chair: no shadow on the grass below */ R_.shadow.position.y = 0.002 - air; R_.shadow.scale.setScalar(k) }
     if (level === 2 && !st.force) return // far: skip the per-frame posing work too
     const m = st.move, i = 1 - m, p = st.phase, s = Math.sin(p), c = Math.cos(p), t = (st.t ?? 0) + prev.current.seed, hc = S.hc

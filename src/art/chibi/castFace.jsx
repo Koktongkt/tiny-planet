@@ -442,6 +442,12 @@ export function makeFace({ kind, glasses: glassC, wire = null, defaultSquint = 0
       return faceMat(kind, fy1, fy0, bl, featDy, st.finishEyes ? st.finishEyes(featOff) : featOff, atlas)
     }, [])
     const stubM = useMemo(() => stubble && stubbleMat(stubble), [])
+    // Expressions are per instance. The atlas and accessory meshes belong
+    // to the face definition and may still be in use by another rig.
+    React.useLayoutEffect(() => () => {
+      mat.dispose()
+      if (stubM) stubM.dispose()
+    }, [mat, stubM])
     const s = useRef({ A: 0, B: 0, mix: 1, mo: 1, lash: 0, big: 1, idle: 0, blinkT: 2 })
     useFrame(({ clock }, dt) => { dt = Math.min(dt, 0.05); const o = s.current, U = mat.uniforms, L = st.life
       const forced = (typeof window !== 'undefined' && window.__chibiFace) || q.get('face')

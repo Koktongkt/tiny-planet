@@ -12,7 +12,7 @@ import React, { useMemo } from 'react'
 import { R, K, ZONES, zv, waterAt, onBridge, distToCurve, place, around, villageBridgeBlend, pathDir, streamDir, streamHalf } from '../world.js'
 import { REGIONS, region } from './regions.js'
 import { Instanced } from '../common.jsx'
-import { plantGeo, plantMaterial, plantOutline } from '../art/vegetation/kit.js'
+import { plantGeo, worldPlantMaterials } from '../art/vegetation/kit.js'
 import { thinWorldPlantings } from './scatter.js'
 import { buildVeg } from './vegLayer.js'
 import { denseUnderstory } from './forestDensity.js'
@@ -28,8 +28,6 @@ function vergePick(rng, ok) {
   const n = c.clone().addScaledVector(_s, off).normalize()
   return ok(n) ? n : null
 }
-const MATS = new Map()
-const mat = (key, f) => { if (!MATS.has(key)) MATS.set(key, f()); return MATS.get(key) }
 const GROUND_COVER = new Set(['vegGrass', 'vegTallGrass', 'vegFern', 'vegFlower'])
 
 export default function VegLayer({ W }) {
@@ -65,8 +63,9 @@ export default function VegLayer({ W }) {
   }), [])
   const close = W.TOUCH ? 1 : 0 // phones: one detail step coarser everywhere (as the old lawn)
   return <>{sets.map(s => {
-    const g = (t) => plantGeo(s.id, t, s.opts), m = mat(`b${s.sway}|${s.petals}|${s.kind}`, () => plantMaterial(s.sway, s.petals, s.kind))
-    const hull = { geo: g(close).outline, mat: mat(`o${s.sway}|${s.kind}`, () => plantOutline(s.sway, s.kind)) }
+    const g = (t) => plantGeo(s.id, t, s.opts)
+    const { body: m, outline } = worldPlantMaterials(s.sway, s.petals, s.kind)
+    const hull = { geo: g(close).outline, mat: outline }
     const orbitStride = !W.TOUCH && GROUND_COVER.has(s.id) ? 3 : undefined
     return <Instanced foliage key={s.id + s.variant} items={s.items} geo={g(close).body} lo={g(Math.min(2, close + 1)).body} lo2={g(2).body} mat={m} hull={hull} minCluster={1} orbitStride={orbitStride} />
   })}</>

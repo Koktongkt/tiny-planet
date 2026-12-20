@@ -1,0 +1,113 @@
+import './_dom-stub.mjs'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh, SphereGeometry } from 'three'
+import { memory } from '../../src/memory/index.js'
+import { indexPaintedBatch } from '../../src/memory/paintedBatch.js'
+import { orbitDetail } from '../../src/world/orbitDetail.js'
+import { makeProp, MAT } from '../../src/props/kit.js'
+import '../../src/props/items/home.js'
+import '../../src/props/items/market.js'
+import { buildHouse } from '../../src/props/houses/buildHouse.js'
+import { tideSanctuary } from '../../src/world/tideSanctuary.js'
+import { coastalWood } from '../../src/world/coastalWood.js'
+
+const start = () => memory.start({ touch: true, inside: true, oldWorld: false, query: new URLSearchParams() })
+const expanded = g => g.index ? g.toNonIndexed() : g
+const bytes = g => Object.values(g.attributes).reduce((n,a) => n + a.array.byteLength, g.index?.array.byteLength || 0)
+function sameStream(a, b) {
+  const old = expanded(a), next = expanded(b)
+  assert.deepEqual(Object.keys(next.attributes).sort(), Object.keys(old.attributes).sort())
+  for (const [key, attr] of Object.entries(old.attributes)) {
+    const after = next.attributes[key]
+    assert.equal(after.itemSize, attr.itemSize)
+    assert.equal(after.normalized, attr.normalized)
+    assert.deepEqual(after.array, attr.array, key)
+  }
+}
+
+test('painted geometry preserves UVs, hard edges, vertex colours, ink and patterns', () => {
+  const models = () => [makeProp('bed'), makeProp('market-fuku-seed-stall', {lit:true}),
+    makeProp('market-day-catch', {quayside:true}), buildHouse('teal-flowerbox'), tideSanctuary()]
+  const original = models()
+  start()
+  try {
+    models().forEach((group, i) => {
+      let before = 0, after = 0
+      assert.equal(group.children.length, original[i].children.length)
+      group.children.forEach((part, j) => {
+        const ref = original[i].children[j]
+        assert.equal(part.material, ref.material)
+        if (!part.isMesh) return
+        sameStream(ref.geometry, part.geometry)
+        before += bytes(ref.geometry)
+        after += bytes(part.geometry)
+      })
+      assert.ok(after < before)
+    })
+  } finally { memory.disposeWorld() }
+})
+
+test('the harbour pier retains its timber, ink, lamps and culling bounds', () => {
+  const original = coastalWood({ value: 0 })
+  start()
+  try {
+    const current = coastalWood({ value: 0 })
+    assert.equal(current.children.length, original.children.length)
+    current.children.forEach((mesh, i) => {
+      const prior = original.children[i]
+      assert.equal(mesh.userData.outline, prior.userData.outline)
+      assert.equal(mesh.material.type, prior.material.type)
+      sameStream(prior.geometry, mesh.geometry)
+      prior.geometry.computeBoundingSphere()
+      mesh.geometry.computeBoundingSphere()
+      assert.deepEqual(mesh.geometry.boundingSphere, prior.geometry.boundingSphere)
+    })
+  } finally { memory.disposeWorld() }
+})
+
+test('packing preserves one-bit differences, uses large indices and skips dynamic geometry', () => {
+  const count = 66000, positions = new Float32Array(count * 6)
+  for (let i = 0; i < count; i++) positions[3*i] = positions[3*(i+count)] = i
+  positions[1] = -0
+  positions[4] = 2 ** -149
+  const source = new BufferGeometry().setAttribute('position', new BufferAttribute(positions, 3))
+  const g = indexPaintedBatch(source.clone())
+  assert.ok(g.index.array instanceof Uint32Array)
+  assert.equal(g.attributes.position.count, count + 2)
+  sameStream(source, g)
+  source.attributes.position.setUsage(DynamicDrawUsage)
+  assert.equal(indexPaintedBatch(source).index, null)
+})
+
+test('the orbit pass sees the same surface and restores the compact close mesh', () => {
+  const full = new SphereGeometry(.14, 40, 30).toNonIndexed()
+  const compact = indexPaintedBatch(full.clone())
+  assert.ok(compact.attributes.position.count < 2000)
+  const detail = orbitDetail(), a = new Mesh(full), b = new Mesh(compact)
+  detail.reduce(a)
+  detail.reduce(b)
+  assert.notEqual(b.geometry, compact)
+  sameStream(a.geometry, b.geometry)
+  detail.restore()
+  assert.equal(b.geometry, compact)
+})
+
+test('cached copies share only compatible geometry until the world is torn down', () => {
+  start()
+  const a = makeProp('bed'), b = makeProp('bed'), c = makeProp('bed', {pal:{quilt:'#8fc3e8'}})
+  const mesh = g => g.children.find(m => m.material === MAT)
+  assert.notEqual(mesh(a), mesh(b))
+  assert.equal(mesh(a).geometry, mesh(b).geometry)
+  assert.notEqual(mesh(a).geometry, mesh(c).geometry)
+  let freed = 0
+  mesh(a).geometry.addEventListener('dispose', () => freed++)
+  memory.stage('villagers', 1)
+  assert.equal(freed, 0)
+  memory.disposeWorld()
+  memory.disposeWorld()
+  assert.equal(freed, 1)
+  start()
+  assert.notEqual(mesh(makeProp('bed')).geometry, mesh(a).geometry)
+  memory.disposeWorld()
+})

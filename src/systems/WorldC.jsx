@@ -10,6 +10,7 @@ import { OLD_WORLD } from '../world/flag.js'
 import { G, setPanel, subscribe } from '../game/store.js'
 import { TRAIN_STOPS } from '../world/village.js'
 import { SC, PH, RIDE } from './liveC.js'
+import { cancelCapture, readCapture } from '../ui/photo/capture.js'
 import { HOME } from '../home/state.js'
 import { atPlanet } from '../game/prompt/anchors.js'
 import { BootMark, bootStage, onBoot, BOOT } from '../boot.js'
@@ -28,11 +29,8 @@ let LC = null, hooked = false
 // capture: mounted only while photo mode is on, so the extra frame callback costs nothing otherwise
 function Capture() {
   const gl = useThree(s => s.gl)
-  useFrame(() => {
-    const p = PH.pending; if (!p) return; PH.pending = null
-    const src = gl.domElement, cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height
-    cv.getContext('2d').drawImage(src, 0, 0); p.res(cv) // raw frame; Studio's gradeCanvas bakes the filter look
-  }, 2) // after EffectComposer (priority 1) in the same task, so the drawing buffer still holds the frame
+  useEffect(() => () => cancelCapture(PH), [])
+  useFrame(() => readCapture(PH, gl.domElement), 2) // after EffectComposer (priority 1) in the same task, so the drawing buffer still holds the frame
   return null
 }
 // re-renders only when photo mode toggles

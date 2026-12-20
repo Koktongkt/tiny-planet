@@ -3,6 +3,8 @@
 // wind. Wind and season tint act only where leafMask is 1 (crown puffs); bark and fruit stay put and keep their colour.
 //   const { body, outline } = treeGeo('treePuffy', tier)   // tier 0 close, 1 medium, 2 far (outline null at tier 2)
 import * as THREE from 'three'
+import { memory } from '../../memory/index.js'
+import { shareOutlineBuffers, disposePair } from '../vegetation/shared.js'
 import { Builder, CATALOG, RAMP, mkOutline } from '../../props/kit.js'
 import { wind,forestGain,forestWind,coastGain,coastalWind } from '../../world/wind.js'
 import { TREE_IDS } from './recipes.js'
@@ -17,18 +19,19 @@ export const TREE_KIND = { treePuffy: 'leaf', treeSakura: 'sakura', treeMaple: '
 const SWAY = { treeGiant: 0.012 }, BASE = { treeGiant: 2.4, treeCamphor: 0.9 }
 const swayOf = (id) => SWAY[id] ?? 0.05, baseOf = (id) => BASE[id] ?? 0.45
 
-const CACHE = new Map()
 // shared and memoised per id + tier + opts: do not dispose
 export function treeGeo(id, tier = 0, opts = {}) {
   const key = `${id}|${tier}|${JSON.stringify(opts)}`
-  if (!CACHE.has(key)) {
+  return memory.resources.acquire(memory.world, 'tree:geometry:' + key, () => {
     const d = CATALOG[id], k = new Builder({ ...d.pal })
     d.build(k, { ...d.opts, ...opts, tier })
     const { body, outline } = k.geos()
     body.applyMatrix4(SCALE); body.computeBoundingSphere()
-    if (tier === 2 || !outline) { outline?.dispose(); CACHE.set(key, { body, outline: null }) } else { outline.applyMatrix4(SCALE); outline.computeBoundingSphere(); CACHE.set(key, { body, outline }) }
-  }
-  return CACHE.get(key)
+    if (tier === 2 || !outline) { outline?.dispose(); return { body, outline: null } }
+    outline.applyMatrix4(SCALE); outline.computeBoundingSphere()
+    shareOutlineBuffers(body, outline)
+    return { body, outline }
+  }, disposePair)
 }
 
 export const treeWindGLSL = (sway, base) => `
@@ -66,4 +69,13 @@ export function treeOutline(id) {
   mat.onBeforeCompile = injectCamFade
   mat.customProgramCacheKey = () => `treeOutline-${kind}-${sway}-${base}-fade`
   return mat
+}
+
+// A world instance has no local shader overrides. Season, wind profile and
+// camera fade match across all trees with this key, including the canopy fills.
+export function worldTreeMaterials(id) {
+  const key = `tree:material:${TREE_KIND[id]}|${swayOf(id)}|${baseOf(id)}`
+  return memory.resources.acquire(memory.world, key, () => ({
+    body: treeMaterial(id), outline: treeOutline(id),
+  }), disposePair)
 }

@@ -1,7 +1,9 @@
 // Hana, the flower-picking 'basket girl' (Cozy Chibi). In the game for the 'basket girl' walker (App.jsx, lazy chunk);
 // studio: ?view=charstudio&dev=chibi-drafts&char=hana
+import { memory } from '../../memory/index.js'
 import { BUTTERFLY_SPAN } from '../../butterflies.js'
 import * as THREE from 'three'
+import { accessoryBall, costumeBatch } from '../rig/costume.js'
 import React, { useLayoutEffect, useRef } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, cel, M, Merge, mkOutline, spec } from '../../GhibliPerson.jsx'
@@ -13,7 +15,7 @@ import { hanaActs } from './hanaActs.js'
 import { q } from '../../common.jsx'
 
 const SKIN = '#f8cdaa', PINK = '#ec8290', CREAM = '#fff0d9', CORAL = '#df6667', STRAW = '#efc477', RIBBON = '#c75355', COLLAR = '#fffaf1'
-const BALL = new THREE.SphereGeometry(1, 20, 14)
+const BALL = accessoryBall()
 const OFF = new Float32Array(12)
 const Face = makeFace({ kind: 'hana', eyeS: 1.18, blush: 0.93, featOff: { eyeDx: .0020, mouthW: 1.32, mouthH: 1.45 } })
 const hairMat = makeHairMat(SKIN, PINK, '#f9a1a0', OFF, [.75, .49, .47])
@@ -152,23 +154,7 @@ const S = spec(HANA.body)
 const ink = mkOutline(false)
 const mat = cel('#ffffff').clone()
 mat.vertexColors = true; mat.defines = { KIND: 1 }
-function colored(g, c) {
-  const geo = g.index ? g.toNonIndexed() : g.clone(), col = new THREE.Color(c)
-  geo.deleteAttribute('uv')
-  const a = new Float32Array(geo.attributes.position.count * 3)
-  for (let i = 0; i < a.length; i += 3) a.set([col.r,col.g,col.b],i)
-  geo.setAttribute('color',new THREE.BufferAttribute(a,3)); return geo
-}
-function batch(entries) {
-  const group = new THREE.Group(), colors = [], lines = []
-  for (const [g,c,outlined = true] of entries) {
-    const p = colored(g,c); colors.push(p)
-    if (outlined) lines.push(p.clone().deleteAttribute('color'))
-  }
-  group.add(new THREE.Mesh(mergeGeometries(colors),mat))
-  if (lines.length) group.add(new THREE.Mesh(mergeGeometries(lines),ink))
-  colors.forEach(g=>g.dispose()); lines.forEach(g=>g.dispose()); return group
-}
+const batch = entries => costumeBatch(entries, mat, ink)
 const oval = (x,y,z,rx,ry,rz,rot=0) => BALL.clone().scale(rx,ry,rz).rotateZ(rot).translate(x,y,z)
 const skirtTop = S.bellyY + .005, skirtBottom = S.knY - .012
 function skirtPoint(a,t,offset=0) {
@@ -283,8 +269,12 @@ function groundFlower() { // studio stand-in for the flower she sniffs (in the g
   const g = batch(e); g.name = 'hanaGroundFlower'; g.position.set(0, 0, .062); g.visible = false; return g
 }
 function butterfly() { // the one she tries to catch: two round wings hinged on a little body (children[0] / [1] flap)
-  const wingM = cel('#9fd3f0').clone(); wingM.side = THREE.DoubleSide
-  const spot = cel('#f7f2e4').clone(); spot.side = THREE.DoubleSide
+  const doubleSided = tint => memory.resources.acquire(memory.world, 'hana:butterfly:' + tint, () => {
+    const mat = cel(tint).clone()
+    mat.side = THREE.DoubleSide
+    return mat
+  })
+  const wingM = doubleSided('#9fd3f0'), spot = doubleSided('#f7f2e4')
   const g = new THREE.Group(); g.name = 'hanaButterfly'; g.visible = false; g.scale.setScalar(BUTTERFLY_SPAN / .062)
   for (const sd of [1, -1]) { const hinge = new THREE.Group()
     const w = new THREE.Mesh(new THREE.CircleGeometry(.016, 10), wingM); w.position.set(sd * .015, 0, 0); w.rotation.x = -Math.PI / 2; w.scale.set(1, 1.25, 1)
@@ -295,7 +285,7 @@ function butterfly() { // the one she tries to catch: two round wings hinged on 
 }
 function attachLook(root,refine) {
   const made=[]
-  const add=(bone,group,shift=0)=>{if(!bone){group.traverse(o=>{if(o.isMesh)o.geometry.dispose()});return} group.position.y+=shift;bone.add(group);made.push(group)}
+  const add=(bone,group,shift=0)=>{if(!bone){group.traverse(o=>{if(o.isMesh && o.geometry !== BALL)o.geometry.dispose()});return} group.position.y+=shift;bone.add(group);made.push(group)}
   const hips=root.getObjectByName('hips'),chest=root.getObjectByName('chest')
   const dr=dress(); dr.name='hanaDress'; add(hips,dr, S.hipY-(hips?.userData.rest.y??S.hipY))
   add(chest,collar(), -(chest?.userData.rest.y??0))
@@ -308,7 +298,7 @@ function attachLook(root,refine) {
     add(root.getObjectByName('sh'+k+'n'),sock(d))
     add(root.getObjectByName('ft'+k),maryJane(d))
   }
-  return ()=>made.forEach(g=>{g.removeFromParent();g.traverse(o=>{if(o.isMesh)o.geometry.dispose()})})
+  return ()=>made.forEach(g=>{g.removeFromParent();g.traverse(o=>{if(o.isMesh && o.geometry !== BALL)o.geometry.dispose()})})
 }
 
 const shape={cheek:[0,-.027,.014,.048,.0305,.035,.016],midface:MIDFACE}

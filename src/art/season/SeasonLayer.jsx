@@ -9,15 +9,22 @@ import { tickWeather } from './hooks.js'
 import { Drift } from './Drift.jsx'
 import { Rain } from '../weather/Rain.jsx'
 import { Puddles } from '../weather/Puddles.jsx'
-const idle = (f) => (typeof requestIdleCallback !== 'undefined' ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 200))
+function idle(f) {
+  if (typeof requestIdleCallback === 'function' && typeof cancelIdleCallback === 'function') {
+    const job = requestIdleCallback(f, { timeout: 1500 })
+    return () => cancelIdleCallback(job)
+  }
+  const timer = setTimeout(f, 200)
+  return () => clearTimeout(timer)
+}
 export function SeasonLayer({ cap, wet = true, only, drift = true, rain = true, puddles = true, spots, get, onReady }) {
   const scene = useThree(s => s.scene), gl = useThree(s => s.gl), camera = useThree(s => s.camera)
   const [ready, setReady] = useState(false)
   useEffect(() => { let r = null, dead = false
     let iv = 0
-    idle(() => { if (dead) return; seasonizeScene(scene, { gl, camera, cap, wet, only }).then(x => { if (dead) { x.restore(); return } r = x; setReady(true); onReady && onReady(x.patched)
+    const cancelIdle = idle(() => { if (dead) return; seasonizeScene(scene, { gl, camera, cap, wet, only }).then(x => { if (dead) { x.restore(); return } r = x; setReady(true); onReady && onReady(x.patched)
       iv = setInterval(() => r.rescan(), 2000) }) }) // zones behind <Cull> remount with fresh materials
-    return () => { dead = true; clearInterval(iv); if (r) r.restore() } }, [])
+    return () => { dead = true; cancelIdle(); clearInterval(iv); if (r) r.restore() } }, [])
   useFrame((s, dt) => { tickWeather(s.camera, dt) })
   return ready ? <>{drift && <Drift get={get} />}{rain && <Rain get={get} />}{puddles && <Puddles spots={spots} />}</> : null
 }

@@ -4,6 +4,7 @@ import {riceCake} from './forestSnack.js'
 // Golden reference: docs/characters/ref/natsu-golden-turnaround.png. Her template (shared face and rig) with Hana's kid body, so she stands Hana's height (KT). Brown bob with a full soft fringe, a yellow
 // puff-sleeved dress gathered under the chest with a ruffled neckline, white crew socks, dark-brown Mary Janes.
 import * as THREE from 'three'
+import { accessoryBall, costumeBatch } from '../rig/costume.js'
 import React, { useLayoutEffect, useRef } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, cel, mkOutline, spec } from '../../GhibliPerson.jsx'
@@ -18,7 +19,7 @@ import { q } from '../../common.jsx'
 // palette (sheet): warm brown hair, sunny yellow dress with a deeper yellow for stitching, white socks, dark-brown shoes
 const SKIN = '#f9d0ae', HAIR = '#633a22', HAIR_HI = '#855334'
 const YELLOW = '#f6bb35', YELLOW_DK = '#e2a12a', SOCK = '#fbf6ec', SHOE = '#7a4426'
-const BALL = new THREE.SphereGeometry(1, 20, 14)
+const BALL = accessoryBall()
 const OFF = new Float32Array(12)
 // face, pass 2 (KT: trace the front view; her face is a little longer, the mouth lower under the eyes; smaller eyes).
 // Measured on the sheet's front view against the eye spacing E (centre to centre): eyes 0.48 E tall, 0.45 E wide;
@@ -218,20 +219,7 @@ const S = spec(NATSU.body)
 const ink = mkOutline(false)
 const mat = cel('#ffffff').clone()
 mat.vertexColors = true; mat.defines = { KIND: 1 }
-function colored(g, c) {
-  const geo = g.index ? g.toNonIndexed() : g.clone(), col = new THREE.Color(c)
-  if (geo.attributes.uv) geo.deleteAttribute('uv')
-  const a = new Float32Array(geo.attributes.position.count * 3)
-  for (let i = 0; i < a.length; i += 3) a.set([col.r, col.g, col.b], i)
-  geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo
-}
-export function batch(entries) { // one vertex-coloured cel mesh + one ink hull
-  const group = new THREE.Group(), colors = [], lines = []
-  for (const [g, c, outlined = true] of entries) { const p = colored(g, c); colors.push(p); if (outlined) lines.push(p.clone().deleteAttribute('color')) }
-  group.add(new THREE.Mesh(mergeGeometries(colors), mat))
-  if (lines.length) group.add(new THREE.Mesh(mergeGeometries(lines), ink))
-  colors.forEach(g => g.dispose()); lines.forEach(g => g.dispose()); return group
-}
+export const batch = entries => costumeBatch(entries, mat, ink)
 
 // ---------- skirt (sheet): gathered just under the chest, a full A-line with soft folds to the knee, a stitched hem
 const skirtTop = S.bellyY + .006, skirtBottom = S.knY + .010 // the hem just above the knee (sheet: legs show between hem and socks)

@@ -28,11 +28,11 @@ function make(parts, ink, geo, hex, { p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1
   if (bulge) { const a = g.attributes.position; g.computeBoundingBox(); const bb = g.boundingBox // soft pillowy faces (front and back)
     for (let i = 0; i < a.count; i++) { const u = a.getX(i) / bb.max.x, v = a.getY(i) / bb.max.y, f = Math.max(0, 1 - u * u) * Math.max(0, 1 - v * v); a.setZ(i, a.getZ(i) + Math.sign(a.getZ(i)) * bulge * f) } }
   g.scale(...s); g.rotateX(r[0]); g.rotateY(r[1]); g.rotateZ(r[2]); g.translate(...p); g.computeVertexNormals()
-  const n = g.toNonIndexed(), cnt = n.attributes.position.count, col = new Float32Array(cnt * 3); _c.set(hex)
+  const cnt = g.attributes.position.count, col = new Float32Array(cnt * 3); _c.set(hex)
   for (let i = 0; i < cnt; i++) col.set([_c.r, _c.g, _c.b], i * 3)
-  n.setAttribute('color', new THREE.BufferAttribute(col, 3)); n.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(cnt), 1))
-  parts.push(n)
-  if (outline) { const o = new THREE.BufferGeometry(); o.setAttribute('position', n.attributes.position); o.setAttribute('normal', n.attributes.normal); ink.push(o) }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(cnt), 1))
+  parts.push(g)
+  if (outline) { const o = new THREE.BufferGeometry(); o.setIndex(g.index); o.setAttribute('position', g.attributes.position); o.setAttribute('normal', g.attributes.normal); ink.push(o) }
 }
 // dashed stitch along a polyline (points on a surface facing +z unless rot given)
 function dashes(parts, ink, pts, { z = 0, len = 0.045, gap = 0.032, w = 0.013, hex = BAG_PAL.stitch, rotY = 0 } = {}) {
@@ -95,7 +95,7 @@ export function buildSatchel(P = BAG_PAL) {
   const tot = bands.reduce((a, b) => a + b[1], 0); let x0 = -tot / 2
   for (const [hex, w] of bands) { make(parts, ink, cyl, hex, { p: [x0 + w / 2, ry, rz], s: [RR, w, RR], r: [0, 0, Math.PI / 2] }); x0 += w }
   const rollInk = new THREE.CylinderGeometry(RR * 0.99, RR * 0.99, tot * 0.99, 18, 1); rollInk.rotateZ(Math.PI / 2); rollInk.translate(0, ry, rz)
-  { const n = rollInk.toNonIndexed(), o = new THREE.BufferGeometry(); o.setAttribute('position', n.attributes.position); o.setAttribute('normal', n.attributes.normal); ink.push(o) }
+  ink.push(rollInk.deleteAttribute('uv'))
   for (const a of [-0.5, 0.25, 1.0, 1.75, 2.5, 3.6, 4.6]) make(parts, ink, box, P.plaidY, { p: [0, ry + Math.sin(a) * RR * 1.0, rz + Math.cos(a) * RR * 1.0], s: [tot * 0.995, 0.03, 0.012], r: [-a, 0, 0] })
   for (const sd of [-1, 1]) { const end = new THREE.TorusGeometry(RR * 0.55, 0.018, 6, 16); end.rotateY(Math.PI / 2)
     make(parts, ink, end, P.plaidDk, { p: [sd * tot / 2, ry, rz] }) }

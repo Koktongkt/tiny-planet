@@ -297,8 +297,8 @@ function head(kid, drop=0) {
       light = new T.Color('#453027')
     const tone = new T.Color()
     const shell = h[0][0]
-    for (let i = 0; i < shell.index.count; i++) {
-      const j = shell.index.getX(i)
+    // The shell is the first indexed part of the hair batch.
+    for (let j = 0; j < shell.attributes.position.count; j++) {
       const a = ((j % 128) * 2 * Math.PI) / 128
       const y = shell.attributes.position.getY(j) * 1000
       const w = Math.cos(16 * a + 0.55 * Math.sin(y * 0.03))
@@ -307,7 +307,7 @@ function head(kid, drop=0) {
         .copy(base)
         .lerp(shade, amount * Math.pow((1 - w) * 0.5, 7) * 0.73)
         .lerp(light, amount * Math.pow((1 + w) * 0.5, 2) * 0.38)
-      color.setXYZ(i, tone.r, tone.g, tone.b)
+      color.setXYZ(j, tone.r, tone.g, tone.b)
     }
   }
   return group
