@@ -1,11 +1,27 @@
 # Mobile startup and shared memory management
 
-Milestone A covers the baseline, shared ownership and startup scheduling.
-Milestone B covers sharing immutable data (phase 3) and releasing resources when
-their owners finish using them (phase 4). Milestone C manages the graphics
-resources used during play (phases 5–8). The simulation and full-detail model
-data remain available. These policies never change lighting, resolution, art
-detail or gameplay rules.
+[Shared frameworks](README.md) · [Project instructions](../AGENTS.md)
+
+## Memory checklist
+
+Apply this checklist to new features and changes on every target. Preserve the
+approved artwork, animation timing, controls, simulation and saves. If a budget
+fails, trace the allocation or lifetime responsible. Keep quality and limits intact.
+
+| Milestone | Phases | What to do |
+| --- | --- | --- |
+| **A** | 0–2 | Record a baseline with a repeatable save and route. Assign each resource an [owner](#ownership). Stage [startup](#startup-sequence) and reveal each view only when its first frame is ready. |
+| **B** | 3–4 | Reuse [shared builders and immutable data](#sharing-geometry-and-materials). Keep poses and other mutable state private. [Release resources](#releasing-resources) when the last owner finishes. |
+| **C** | 5–8 | Manage [regions, characters, wildlife and effects](#memory-during-play) together. Trim scratch data and expired caches first. Retire only eligible hidden graphics buffers. Keep full detail available and gameplay running. |
+| **D** | 9–10 | Run the [production checks](#regression-checks), compare memory and matched views, and test interactions on return. Record the device, results and any untested cases. [Update the shared guides](#adding-or-changing-content) when rules change. |
+
+For a new outfit, for example, share its immutable geometry, keep the pose on
+the wearer and release private attachments on replacement. Run `startup` and
+`lifecycle` and compare the original outfit after switching back.
+
+The [browser budgets](#budgets-and-comparisons) apply to the measured web
+profile. On other targets use the same scenarios and the target's profiler.
+Report [device checks](#device-validation) separately from emulation.
 
 ## Ownership
 
@@ -158,6 +174,112 @@ lower retained memory for additional uploads. Check frame pacing on hardware.
    villagers and waits for a freshly composed, culled frame and its GPU fence.
    A hidden villager across the planet cannot hold the door closed.
 
+## Regression checks
+
+The [memory runner](../tests/perf/memory-check.mjs) exercises the production
+game with Chromium, SwiftShader and an iPhone 13 touch profile. Each suite
+opens a fresh browser and disposable save. Use a local preview. The
+[CI guide](ci-architecture.md) covers the job matrix and artifacts.
+
+```sh
+npm run build
+npx vite preview --port 4173 --strictPort
+# In another terminal
+npm run perf:memory -- http://localhost:4173/ --suite startup
+npm run perf:memory -- http://localhost:4173/ --suite journey
+npm run perf:memory -- http://localhost:4173/ --suite regions
+npm run perf:memory -- http://localhost:4173/ --suite lifecycle
+```
+
+| Run | Checks |
+| --- | --- |
+| Every PR, main push and overnight run | `startup` waits for the real Continue button, taps once, verifies the title release, room reveal and first exit, then checks the fully prepared outdoor world. |
+| Overnight and manual | `journey` repeats startup, enters and exits twice more, samples eleven island views, turns the camera, enters orbit, resumes follow, rides the bike, boards and exits the train, changes the weather and time, crosses a seasonal boundary and tests pause and resume. |
+| Overnight and manual | `regions` tracks WebGL storage while revisiting five areas. It compares two village and cottage views with the same camera, lighting and fixed pixel ratio. |
+| Overnight and manual | `lifecycle` compares four indoor returns after twelve wardrobe changes, four photos and four skiff trips. Increase `--laps` for a longer soak. |
+
+The [journey](../tests/perf/memory-journey.mjs) uses the real movement and
+travel controllers. It places the player at waypoints and advances the
+train schedule to avoid waiting for a full route. It respects the current
+summer-only setting. The visibility simulation sends browser events and checks
+that rendering pauses, caches trim and controls resume. It cannot suspend the
+iOS process. [Browser checks](../tests/perf/memory-browser.mjs) fail on page
+errors, a second navigation, a lost world context or an incomplete frame.
+During an early exit they watch for on-screen villagers still waiting for
+models. At settled checkpoints all 26 villagers must have a rig, geometry
+and material. Inspect individual costume parts and brief transitions on the phone.
+
+### Budgets and comparisons
+
+The [limits and C measurements](../tests/perf/memory-budget.json) and
+[evaluation](../tests/perf/memory-policy.mjs) are separate from runtime memory
+management. No budget changes the game. The existing [render limits](../tests/perf/budget.json)
+still check draw calls, triangles and startup gzip independently.
+
+| Counter | Limit | How to interpret it |
+| --- | ---: | --- |
+| Page heap at Continue | 400 MiB | Read at 100% before forced collection. The startup job taps immediately. The longer journey also records the retained value and captures the title and room. |
+| Gameplay heap | 500 MiB | Highest sampled gameplay checkpoint, including the initial room reveal and first exit. |
+| Sampled peak heap | 600 MiB | Maximum across boot marks, checkpoints and a 250 ms page sampler. Long frames can hide short spikes. |
+| Scene and villager geometry | 260 and 78 MiB | Compare with C's roughly 251 and 74 MiB. Villagers are part of the scene total. |
+| Live WebGL buffer peak | 160 MiB | C measured 137.10 MiB over two laps. Cumulative uploads are reported separately. |
+| Retained heap and geometry spread | 8 and 1 MiB | Compare the largest and smallest equivalent indoor returns. The first return includes the full route. |
+| Extra wardrobe textures | 0 | Each group of three changes returns to the initial outfit. |
+
+Compare like-for-like rows in `memory-results/<suite>/summary.md` and
+`summary.json`. The default changes use the recorded C measurements.
+A dash indicates no matching historical number. Use `--baseline <path>`
+with a passing summary from the same suite for a previous-run comparison.
+This changes the reported differences only. Keep evidence outside the next
+output directory. The legacy measurement commands below are diagnostic
+and do not change CI thresholds.
+
+### Visual review
+
+[Visual checks](../tests/perf/memory-visual.mjs) read the finished game canvas
+before the browser discards it, excluding the HUD. Inspect the before, after
+and red difference images in the region artifacts. Compare the player, roof,
+market stalls, vegetation, shadows and ink edges. Local movement is expected.
+The two visits must match camera and lens matrices, heading, position, time,
+season and weather. The check also measures the player area separately.
+Run with `--reference-dir <older-regions-output>` for an additional
+comparison to another build's actual captures.
+
+The checked-in [cottage reference](../tests/perf/visual/home.json) captures
+tile colours and roof edge contrast so a persistent change on both visits can
+still fail. Review the full images before accepting an intentional art change.
+The runner writes a separate candidate and never updates the reference. A
+passing comparison cannot prove every animation or lighting condition is identical.
+
+### Device validation
+
+For each release candidate record the commit, iPhone model, iOS version,
+launch mode and observations. Repeat separately in Safari and the installed app.
+
+1. Close the game, launch with an existing save and tap Continue immediately.
+   Repeat with a short pause at 100%. Check for a reload, missing controls
+   or a blank frame.
+2. Move immediately, leave the house, re-enter and exit again. Check the
+   first visible outdoor frame and note any pause, missing model or pop-in.
+3. Rotate, use orbit and travel across the island. Try a conversation,
+   gathering, the bicycle, train and skiff. Revisit the same areas, including
+   during lighting changes. Look for missing effects and unexpected resets.
+4. Background and resume during an extended session. Check progress, controls
+   and the ability to save and reload. Record any termination separately.
+
+Aim for a total footprint below 1 GiB where device profiling is available.
+Heap, scene and graphics counters overlap and must never be summed. The
+browser cannot confirm this goal or the operating system's termination limit.
+
+## Adding or changing content
+
+Start at the [framework index](README.md). Follow the
+[builder guide](world-asset-framework.md) and [character guide](characters/README.md).
+Reuse shared constructors, identify the owner of every allocation and test
+cleanup when switching away and returning. Add representative coverage for
+new resource types. If a check fails, locate the retained data or visual
+change and fix its cause. Preserve the artwork, movement rules and simulation.
+
 ## Measurement and verification
 
 Use `?memory` on a test build and call `window.__memorySnapshot()` for the last
@@ -210,6 +332,27 @@ checkpoints in `summary.json` and inspect `samples.json` for individual steps.
 Use `MEMORY_LAPS=4` for a longer run. When reproducing the older build's known
 wardrobe leak, set `MEMORY_BASELINE=1` to record its texture deltas without
 failing the wardrobe assertion. Geometry and heap checks still run.
+
+## Milestone D verification
+
+The checks use the unchanged Milestone C production game at `952ba9b`.
+The new startup and journey references were recorded in separate cold
+Chromium 158 sessions with SwiftShader and an iPhone 13 touch profile.
+The page heap at Continue was 336.97 MiB for the immediate tap and
+280.94 MiB for the journey. Both readings precede any forced collection.
+The journey also samples after collection and takes screenshots before
+the tap and exit. Compare future runs to the same suite. The difference
+between these runs reflects scheduling and collection variability.
+
+Across two region laps the peak tracked WebGL buffers were 136.02 MiB.
+The village and cottage comparisons flagged 1.76% and 1.05% of pixels
+respectively as changed. Both passed with the player visible. Four
+returns home measured 401.13, 401.89, 402.17 and 402.91 MiB after
+collection. Backing storage for the scene stayed at 251.34 MiB. The
+renderer picked up one texture and five programs between the first two
+returns. Counts held steady on the next two. Each group of three outfit
+changes had zero net texture growth. These observations cover a short
+test and do not establish long-term stability on iOS.
 
 ## Milestone C measurements
 

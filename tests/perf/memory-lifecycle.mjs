@@ -1,12 +1,12 @@
 // Run against a production build from a fresh Chromium context. The retained
 // comparison is at the same indoor checkpoint after a warm-up lap. Collection
 // is confined to this harness. Heap samples exclude GPU and worker memory.
-import { chromium, devices } from 'playwright'
+import { mobilePage } from './memory-browser.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 
-export async function lifecycle(page, out, laps = 3) {
+export async function lifecycle(page, out, laps = 3, check, baseline = false) {
   assert.ok(Number.isInteger(laps) && laps >= 2)
   mkdirSync(out, { recursive: true })
   const cdp = await page.context().newCDPSession(page)
@@ -38,6 +38,7 @@ export async function lifecycle(page, out, laps = 3) {
     rows.push({ ...row, collect })
     console.log(JSON.stringify(row))
     save('samples.json', rows)
+    if (check) await check(name)
     return row
   }
   const frames = count => page.evaluate(async n => {
@@ -145,13 +146,13 @@ export async function lifecycle(page, out, laps = 3) {
     }
   }
   const summary = { laps, delta, wardrobeTextureDeltas, checkpoints, maxSampledHeapMiB: Math.max(...rows.map(r => r.heapMiB)) }
-  save('summary.json', summary)
+  save(check ? 'lifecycle.json' : 'summary.json', summary)
   console.log(JSON.stringify(summary))
   assert.equal(first.villagers, last.villagers)
   // An earlier build can be measured with the same route, even if it still
   // leaks a texture with every outfit. Keep all other checks on for both.
   assert.equal(wardrobeTextureDeltas.length, laps, 'Missing renderer texture counts')
-  if (process.env.MEMORY_BASELINE !== '1') {
+  if (!baseline) {
     assert.ok(wardrobeTextureDeltas.slice(1).every(n => n <= 0),
       'Wardrobe retained textures after warm-up: ' + wardrobeTextureDeltas.join(', '))
   }
@@ -159,24 +160,15 @@ export async function lifecycle(page, out, laps = 3) {
   assert.ok(delta.heapMiB < 32 && delta.geometryBytes < 2 * 1048576, 'Growth after warm-up: ' + JSON.stringify(delta))
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [base = 'http://127.0.0.1:4190/', out = 'screenshots/lifecycle'] = process.argv.slice(2)
-  const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined,
-    args: ['--enable-precise-memory-info', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'] })
-  try {
-    const page = await browser.newPage({ ...devices['iPhone 13'] })
-    const errors = []
-    let navigations = 0
-    page.on('pageerror', e => errors.push(e.message))
-    page.on('crash', () => errors.push('crash'))
-    page.on('framenavigated', f => { if (f === page.mainFrame()) navigations++ })
-    page.setDefaultTimeout(600000)
+export async function repeatPlay(base, out, { laps = 3, baseline = false, suite = false } = {}) {
+  await mobilePage(out, async (page, check) => {
     await page.goto(new URL('?enter&nosave&t=day', base).href, { waitUntil: 'domcontentloaded' })
     await page.waitForFunction(() => window.__loadMarks?.villagers && !document.getElementById('ld') && window.__home.inside)
-    await lifecycle(page, out, Number(process.env.MEMORY_LAPS || 3))
-    assert.equal(navigations, 1)
-    assert.deepEqual(errors, [])
-  } finally {
-    await browser.close()
-  }
+    await lifecycle(page, out, laps, suite ? check : null, baseline)
+  })
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [base = 'http://127.0.0.1:4190/', out = 'screenshots/lifecycle'] = process.argv.slice(2)
+  await repeatPlay(base, out, { laps: Number(process.env.MEMORY_LAPS || 3), baseline: process.env.MEMORY_BASELINE === '1' })
 }

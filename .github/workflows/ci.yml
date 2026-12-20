@@ -104,6 +104,46 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  mobile-memory:
+    name: Mobile memory (${{ matrix.suite }})
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.suite == 'startup' && 30 || 60 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: >-
+          ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+          && '["startup","journey","regions","lifecycle"]' || '["startup"]') }}
+    env:
+      RESULTS: memory-results/${{ matrix.suite }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/browser-check
+      - name: Measure mobile memory and check gameplay
+        # Leave time to publish partial evidence if the browser hangs.
+        timeout-minutes: ${{ matrix.suite == 'startup' && 20 || 50 }}
+        run: npm run perf:memory -- http://localhost:4173/ --suite ${{ matrix.suite }} --out "$RESULTS"
+      - name: Publish memory summary
+        if: always()
+        run: |
+          if [ -s "$RESULTS/summary.md" ]; then
+            cat "$RESULTS/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ ! -s "$RESULTS/summary.md" ] || [ ! -s "$RESULTS/summary.json" ]; then
+            echo "Incomplete memory report in $RESULTS. Check the job log and any partial results." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: memory-${{ matrix.suite }}-${{ github.run_number }}.${{ github.run_attempt }}-${{ github.sha }}
+          path: |
+            ${{ env.RESULTS }}/
+            preview.log
+          if-no-files-found: warn
+          retention-days: 30
+
   full-smoke:
     name: Full smoke (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.total }})
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

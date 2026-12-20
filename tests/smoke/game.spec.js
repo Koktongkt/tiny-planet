@@ -42,7 +42,8 @@ test('gathers an item into the bag', { tag: '@quick' }, async ({ page }) => {
   const id = await page.evaluate(() => { const sp = window.__game.L.spots.find(s => s.id.startsWith('mushroom-show')); const P = window.__player; P.n.copy(sp.stand); P.target = null; window.__snap = 1; return sp.id })
   await page.waitForFunction((id) => window.__game.G.near?.id === id, id, { timeout: 30_000 })
   await page.keyboard.press('e')
-  await page.waitForFunction(() => (window.__game.G.s.inv.mushroom || 0) > 0, null, { timeout: 20_000 })
+  // The gather timer updates inventory independently of the next WebGL frame.
+  await page.waitForFunction(() => (window.__game.G.s.inv.mushroom || 0) > 0, null, { polling: 250, timeout: 60_000 })
   expect(await page.evaluate((id) => window.__game.G.s.taken[id], id)).toBe(0) // taken today, back tomorrow
   w.check()
 })
