@@ -54,7 +54,7 @@ test('each heap and geometry budget accepts equality and independently rejects e
   run.samples[0].heapMiB = 400
   run.samples[3].heapMiB = 500
   run.health.checks[1].peakBytes = 600 * MB
-  run.marks.geometry.sceneBytes = 260 * MB
+  run.marks.geometry.sceneBytes = 265 * MB // the scene limit (raised from 260 for the north wood, 21 Dec 2026)
   run.marks.geometry.castBytes = 78 * MB
   assert.ok(assess(run).passed)
   for (const [obj, key, expected] of [

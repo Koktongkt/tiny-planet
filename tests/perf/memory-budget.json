@@ -1,9 +1,10 @@
 {
+  "_notes": "21 Dec 2026 (KT, owner): sceneMiB raised 260 -> 265 for the north wood (docs/camphor-forest.md). The startup suite measured 259.0 MiB before it and 261.6 MiB with it, after the forest soil and sun decals were indexed (0.66 MiB saved). Do not grow it again without the owner's OK.",
   "limits": {
     "startupMiB": 400,
     "gameplayMiB": 500,
     "peakMiB": 600,
-    "sceneMiB": 260,
+    "sceneMiB": 265,
     "castMiB": 78,
     "glPeakMiB": 160,
     "heapGrowthMiB": 8,

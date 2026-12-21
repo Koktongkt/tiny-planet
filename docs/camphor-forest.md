@@ -234,11 +234,10 @@ before-and-after checks.
   4.5–4.8M. With the wood off, the same spots measure 0.9–3.7M; from its edges you see across both woods.
 - The startup chunk is 171.4 KB gz. The trees and logs must exist at startup because they are solid. Everything else
   computes in the lazy forest layers.
-- Memory (`perf:memory --suite startup`, iPhone 13 emulation): scene geometry is 261.6 MiB against the 260 MiB
-  limit. The baseline build is 259.0, so the wood adds 2.6 MiB after the soil and sun decals were indexed
-  (`indexPaintedBatch`, which saves 0.66 MiB with the same pixels). Gameplay heap is 489 of 500 MiB. **Open: KT to
-  choose** between raising the scene limit, rebuilding the litter as an instanced leaf batch (about 1 MiB, one more
-  draw), or a lighter floor in the new wood only. The desktop forest view sits at its triangle cap, with the same
-  options.
+- Memory (`perf:memory --suite startup`, iPhone 13 emulation): scene geometry is 261.6 MiB. The baseline build is
+  259.0, so the wood adds 2.6 MiB after the soil and sun decals were indexed (`indexPaintedBatch`, which saves
+  0.66 MiB with the same pixels). Gameplay heap is 489 of 500 MiB. KT raised the scene limit from 260 to 265 MiB for
+  the wood (21 December 2026, `tests/perf/memory-budget.json`). The desktop forest view sits exactly at its
+  1,670k triangle cap with no headroom: trim before adding more here.
 - Not tested yet: real iPhone (Safari and the Home Screen app), the `journey`, `regions` and `lifecycle` memory
   suites, villager routines that use the new paths (none do yet), and a full rain day in the new wood.
