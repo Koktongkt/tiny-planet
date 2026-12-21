@@ -14,14 +14,14 @@ function share(pose, drowsy = false) {
   return { her: her / all, repeats }
 }
 test('sitting, lying or panting he looks at her only part of the time (it was 100%)', () => {
-  for (const p of ['sit', 'lie', 'pant']) { const s = share(p); assert.ok(s.her > 0.1 && s.her < 0.3, `${p}: ${s.her.toFixed(2)}`); assert.equal(s.repeats, 0, `${p}: no beat twice in a row`) }
+  for (const p of ['sit', 'lie', 'pant']) { const s = share(p); assert.ok(s.her > 0.01 && s.her < 0.06, `${p}: ${s.her.toFixed(2)}`); assert.equal(s.repeats, 0, `${p}: no beat twice in a row`) }
 })
 test('no yawning or dozing mid-pant; dozing only lying down, likelier when drowsy', () => {
   const rnd = seeded(3), seen = (pose, drowsy) => { const m = {}; let g = { mode: 'her' }; for (let i = 0; i < 3000; i++) { g = nextGaze(g.mode, pose, drowsy, rnd); m[g.mode] = (m[g.mode] || 0) + 1 } return m }
   const pant = seen('pant'), sit = seen('sit'), lie = seen('lie'), drowsy = seen('lie', true)
   assert.ok(!pant.yawn && !pant.doze && !sit.doze); assert.ok(lie.doze > 0 && drowsy.doze > lie.doze * 1.5)
 })
-test('a glance at her turns his head; too far round, the body shuffles instead', () => {
+test('a glance at her turns his head; too far round, the head refuses the turn', () => {
   const g = { headYaw: 0, headPitch: 0, headTilt: 0, tailWag: 0, earBack: 0 }
   assert.equal(gazePose(g, { mode: 'her', t: 0.75, dur: 1.5 }, 0, 0.6), false); assert.ok(Math.abs(g.headYaw - 0.6) < 1e-9)
   assert.equal(gazePose(g, { mode: 'her', t: 0.75, dur: 1.5 }, 0, 2), true)

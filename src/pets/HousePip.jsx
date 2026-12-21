@@ -1,3 +1,5 @@
+import { idleAttention } from './gaze.js'
+import { leaveGround, drivePip } from './pipMotion.js'
 import {roomActors} from '../physics/actorSpace.js'
 import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
@@ -41,6 +43,7 @@ export default function HousePip() {
   useFrame((_, delta) => {
     st.frozen = !HOME.inside || !visit.active
     if (st.frozen) {
+      leaveGround(st,dog)
       roomActors.remove(dog)
       group.current.visible = false
       dog.arrived = false
@@ -69,7 +72,7 @@ export default function HousePip() {
       dog.decide -= dt
       if (dog.decide <= 0) {
         const roll = Math.random()
-        dog.follow = roll < .28 ? 3 + Math.random()*4 : 0
+        dog.follow = roll < .14 ? 3 + Math.random()*4 : 0
         dog.decide = dog.follow || (roll < .57 ? 8 : 4) + Math.random()*4
         if (!dog.follow) {
           const choices = stops.filter(([x,z]) => free(x,z) && Math.hypot(x-dog.x,z-dog.z) > .24)
@@ -83,6 +86,7 @@ export default function HousePip() {
       }
     }
     const [x,z] = dog.target
+    const beforeTurn=dog.yaw
     const step = pair?.dogReady ? still : navStep(dog.nav,dog,x,z,{dt, free, clear, pace:.48, r:pair ? .018 : .045})
     if (visit.leaving && step.arrived) {
       finishVisit(visit)
@@ -93,6 +97,7 @@ export default function HousePip() {
     Object.assign(g, POSE0)
     const walking = step.move > 0
     st.speed = walking ? step.move * step.speed : 0
+    if (walking || pair) dog.gz=null
     if (walking) {
       dog.rest = 0
       dog.x += Math.sin(dog.yaw) * st.speed * dt
@@ -117,15 +122,19 @@ export default function HousePip() {
       g.lie = down ? 1 : 0
       g.eyes = down && dog.rest > 2.2 ? .05 : 1
       g.headPitch = down ? .25 : -.12
-      const curious = kind === 'feed' || kind === 'cook' || (!kind && d < .53)
+      const curious = (kind === 'feed' || kind === 'cook') && dog.rest<1.6
       g.headTilt = curious ? .32 : 0
       g.tailWag = curious ? .9 : down ? .04 : .29
       g.tailSpeed = curious ? 9 : 3
-      if (!down) {
+      if (curious) {
         const look = HOME.pose?.anchor || hp
         dog.yaw += angle(Math.atan2(look.x-dog.x, look.z-dog.z)-dog.yaw) * Math.min(1,dt*5)
-      }
+      } else if (!down) {
+        const bearing=angle(Math.atan2(hp.x-dog.x,hp.z-dog.z)-dog.yaw)
+        idleAttention(dog,g,'sit',dog.rest,dt,bearing)
+      } else dog.gz=null
     }
+    drivePip(st,angle(dog.yaw-beforeTurn),dt)
     for (const other of companions) {
       if (other.y > .04) continue
       const dx = dog.x-other.x, dz = dog.z-other.z, gap = Math.hypot(dx,dz)
@@ -139,5 +148,5 @@ export default function HousePip() {
     group.current.position.set(dog.x,0,dog.z)
     group.current.rotation.y = dog.yaw
   })
-  return <group name="Pip indoors" ref={group} visible={false} scale={.82}><Quadruped cfg={DOG_CFG} st={st} headAccessory={<Lick st={st} />}/></group>
+  return <group name="Pip indoors" ref={group} visible={false} scale={.82}><Quadruped pipRest cfg={DOG_CFG} st={st} headAccessory={<Lick st={st} />}/></group>
 }
