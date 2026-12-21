@@ -239,5 +239,10 @@ before-and-after checks.
   0.66 MiB with the same pixels). Gameplay heap is 489 of 500 MiB. KT raised the scene limit from 260 to 265 MiB for
   the wood (21 December 2026, `tests/perf/memory-budget.json`). The desktop forest view sits exactly at its
   1,670k triangle cap with no headroom: trim before adding more here.
+- Heap in the same suite varies a lot between runs on SwiftShader. `main` before the wood: gameplay 462–497 MiB and
+  startup 340–381 MiB, all passing. With the wood (after merging `main`): gameplay 469–517 and startup 294–450, and
+  3 of 8 runs went over a 400/500 limit. The north wood's startup placement allocates about 4 MiB of short-lived
+  garbage in 17 ms. Its floor, plants and stones build in the lazy forest layers. Watch this check in CI. Its
+  scratch allocations and the lazy layers' build timing are the first places to trim.
 - Not tested yet: real iPhone (Safari and the Home Screen app), the `journey`, `regions` and `lifecycle` memory
   suites, villager routines that use the new paths (none do yet), and a full rain day in the new wood.
