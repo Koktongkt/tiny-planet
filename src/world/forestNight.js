@@ -1,5 +1,5 @@
 import {Group,Vector3,InstancedMesh,MeshBasicMaterial,SphereGeometry,Object3D,Color,Points,BufferGeometry,BufferAttribute,ShaderMaterial,AdditiveBlending} from 'three'
-import {northFireflies} from './northWood.js'
+import {northFireflies,at as nAt} from './northWood.js'
 import {place,R} from '../world.js'
 import {caps,beds,giantFrame} from './forestStops.js'
 import {basin,planting,landmarkAxis,woodAt} from './forestLayout.js'
@@ -13,6 +13,7 @@ const poolDisc=pool.pos.clone().addScaledVector(pool.n,.707).addScaledVector(lan
 const spirals=[-1,0,1].map(k=>stone.pos.clone().addScaledVector(east,k*.313)
   .addScaledVector(stone.n,k?.48:1.092).addScaledVector(front,k?.107:.129))
 const groups=[...beds.map(b=>place(b.n)),place(woodAt(-2.31,-1.42)),place(woodAt(1.86,.21)),...northFireflies.map(n=>place(n))] // the last: the north wood
+const flanks=northFireflies.length?[[-6.4,4.2],[4.85,5.3],[-4,8.9],[2.8,7.4]].map(v=>place(nAt(...v))):[]
 const gold=new Color('#ffcc54'),mint=new Color('#61ffdb'),blue=new Color('#84cfff')
 const jewels=caps.map(n=>place(n))
 const seals=[1,-1].map(s=>local(giantFrame,-.016,1.202,.565*s))
@@ -61,12 +62,12 @@ export function forestNight(){
   lights.frustumCulled=false;group.add(lights)
   let count=0
   function dot(point,tint,r,a){
-    if(a<=0)return
+    if(a<=0||count>=288)return
     xyz.setXYZ(count,point.x,point.y,point.z)
     rgb.setXYZ(count,tint.r*a,tint.g*a,tint.b*a)
     radius.setX(count++,r)
   }
-  function update(t,n,night,rain,event){
+  function update(t,n,night,rain,event,day=0){
     const close=b=>b.n.distanceToSquared(n)<(4.6/R)**2
     moon.visible=close(groups[0])
     mushrooms.visible=jewels.some(close)
@@ -79,10 +80,14 @@ export function forestNight(){
     const u=event?.u||0,e=event?.name,fade=sin(u*PI)
     for(const tip of tips)dot(tip,mint,.16,.32*glow)
     groups.forEach((b,i)=>{
+      if(i>=5&&flanks.length){
+        const k=(day+2*(i-5))%6
+        b=flanks[k]||b
+      }
       if(!close(b)||rain>.45)return
       const gather=e==='flowers'&&i===1?fade:0
       for(let j=0;j<(i<3?5:3);j++){
-        const a=t*.72+i*7+j*2.4,r=(i<3?.23:.38)*(1-.81*gather)
+        const a=t*(.64+i*.027)+i*7+j*2.4,r=(i<3?.23:.38)*(1-.81*gather)
         p.set(r*sin(a),.25+.11*cos(2*a)+.06*sin(a*.63),r*cos(a*.83)).applyQuaternion(b.q).add(b.pos)
         dot(p,gold,.091,glow*(.53+.48*sin(a*3.24))*(i<3?1:max(0,sin(t*.17+i))))
       }
@@ -121,6 +126,14 @@ export function forestNight(){
       if(e==='basin')for(let j=-14;j<=14;j++)for(const sign of [-1,1]){
         p.set(j*.014,.24,sign*.032+.031*sin(j*.39)).applyQuaternion(pool.q).add(pool.pos)
         dot(p,blue,.066,glow*fade)
+      }
+    }
+    if(e==='fireflies'||e==='sleep'){
+      const frame=place(n)
+      for(let i=0;i<16;i++){
+        const a=i*2.4+t*.38,r=.53+i*.054
+        p.set(r*cos(a),.17+.12*sin(i+2*t)+(e==='sleep'?.66*(1-u):0),r*sin(a)).applyQuaternion(frame.q).add(frame.pos)
+        dot(p,e==='sleep'?mint:gold,.09,fade*glow*(.55+.45*sin(i+t*3)))
       }
     }
     if(e==='wander'){

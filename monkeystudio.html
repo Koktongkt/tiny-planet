@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>Camphor Forest • Monkey studies</title>
+<style>body{margin:0;background:linear-gradient(#edeeda,#faf3e3 70%);color:#573c32;font:600 2.2vw system-ui}canvas{display:block}footer{position:absolute;bottom:6%;width:100%;display:flex}span{width:50%;text-align:center}</style>
+<footer><span>B　·　Capuchin</span><span>D　·　Silver</span></footer>
+<script type="module">
+import * as T from 'three'
+import {forestMonkey} from './src/world/forestMonkey.js'
+const scene=new T.Scene(),renderer=new T.WebGLRenderer({antialias:true,alpha:true})
+document.body.append(renderer.domElement)
+const camera=new T.OrthographicCamera(-.34,.34,.34*innerHeight/innerWidth,-.34*innerHeight/innerWidth,.05,10)
+renderer.setSize(innerWidth,innerHeight)
+camera.position.set(0,.64,3.9)
+camera.lookAt(0,.102,0)
+const sun=new T.DirectionalLight(0xfff1d9,2.12)
+sun.position.set(-2,5,4)
+scene.add(sun,new T.HemisphereLight(0xfffbf6,0xffd5be,1.43))
+const pair=['capuchin','silver'].map(forestMonkey)
+pair.forEach(({root},i)=>{scene.add(root);root.position.x=i?.157:-.18})
+window.draw=(a=0,t=0)=>{pair.forEach(({root,pose},i)=>{pose(t);root.rotation.y=a+(i?-.13:-.07)});renderer.render(scene,camera)}
+window.draw()
+</script>
