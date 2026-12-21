@@ -227,7 +227,8 @@ export function monkeyFamily(trees=[],life=null,director=null){
         const next=a.route[0],before=a.travel
         const running=!rare&&(a.dash||(a.i===1&&a.slot%3===1)||(a.ascending&&a.cd>0))
         const ok=walk(a,next,dt,rare?.21:running?.52:.3+a.i*.015)
-        pushOut(a.n,pet)
+        // A tree correction can move the final step back into a resting neighbour.
+        if(pushOut(a.n,pet))actors.place(a,a.n,a.r,clear)
         moving=a.travel>before
         if(!ok){
           if(gap(a.n,next)<.034)a.route.shift()

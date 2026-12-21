@@ -154,3 +154,21 @@ test('market guests enter and leave via the gate and the main road',async()=>{
     }
   }
 })
+
+test('a tree correction on the west loop still leaves room for the resting neighbour',async()=>{
+  const {rhythm}=await import('../../src/world/forestRhythm.js')
+  const life=forestWildlife(grove,trees),family=monkeyFamily(trees,life,rhythm(3))
+  const [a,,b]=family.monkeys
+  const player={n:b.points[2].clone(),move:0}
+  const ledger={},sky={night:0,rain:0}
+  let shared=0
+  for(let i=0;i<2500;i++){
+    family.update(.05,player,6,sky,'day',true,ledger)
+    if(!a.active||!b.active||a.bark||b.bark)continue
+    const distance=a.n.distanceTo(b.n)*R
+    if(distance<.35)shared++
+    assert.ok(distance>=a.r+b.r-.00001)
+  }
+  family.hide()
+  assert.ok(shared>0)
+})
