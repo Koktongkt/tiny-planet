@@ -1,3 +1,4 @@
+import {useWater} from './WaterInteractions.jsx'
 import { fishJumpWeather } from '../animals/encounters.js'
 import {fishWatch} from './lakeBank.js'
 import {shelter} from '../world/wildlifeWeather.js'
@@ -53,10 +54,11 @@ function Skip(){
       k.add(new THREE.OctahedronGeometry(.005),[.045,.008,.017*s],'#322f37')
     }
   }),[])
-  const wave=useRef(),active=useRef(false),prev=useRef(-1)
+  const water=useWater(),impact=useMemo(()=>new THREE.Vector3(),[]),active=useRef(false),prev=useRef(-1)
   useFrame(()=>{
     const t=fishTime(wind.time.value,G.s.day)
     if(t<prev.current || prev.current<0)active.current=fishJumpWeather(T)
+    const last=prev.current
     prev.current=t
     const boat=window.__player
     if(boat?.rowing && boat.n.dot(shoal)>Math.cos(.86/R))active.current=false
@@ -67,18 +69,14 @@ function Skip(){
       fish.position.set(.52*(u-.5),jumpHeight(u)-.014,0)
       fish.rotation.z=Math.atan2(.84*(1-2*u),.52)
     }
-    const p=(t-.68)/1.42
-    wave.current.visible=active.current && p>=0 && p<1
-    if(wave.current.visible){
-      wave.current.scale.setScalar(.04+.36*p)
-      wave.current.material.opacity=.62*(1-p)
+    if(active.current&&last>=0&&(t<last||last<.68&&t>=.68)){
+      const exit=t<last
+      impact.crossVectors(shoal,lake).normalize().multiplyScalar(exit?-.25:.25).addScaledVector(shoal,waterRadius).normalize()
+      water.impact(impact,wind.time.value,exit?.2:.4,.74,exit?.9:1.42,exit?.04:.095)
     }
   })
   return <Frame n={shoal} fwd={lake} rad={waterRadius}>
     <primitive object={fish}/>
-    <mesh ref={wave} rotation-x={-Math.PI/2} position={[.25,.009,0]}>
-      <ringGeometry args={[.955,1,36]}/><meshBasicMaterial color="#fff4d2" transparent depthWrite={false}/>
-    </mesh>
   </Frame>
 }
 

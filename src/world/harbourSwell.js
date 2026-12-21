@@ -20,6 +20,14 @@ export function advanceSea(state,dt,phase,kind,rain=0){
 }
 export const phaseAt=(n,time)=>time*tau/wavePeriod-n.dot(waveAxis)
 export const waveHeight=(n,state)=>state.z+state.y*Math.cos(phaseAt(n,state.x))
+// The largest clear-weather amplitude is .013. Only rougher water
+// adds heave. Keep the extra lift below the shallowest hull's draft.
+export function vesselHeave(n,state,cabin=false){
+ const u=Math.min(1,Math.max(0,(state.y-.016)/.01))
+ if(!u)return 0
+ const phase=phaseAt(n,state.x)-(cabin?.32:.18)
+ return u*u*(3-2*u)*(cabin?.008:.011)*Math.cos(phase)
+}
 export function followWave(obj,n,forward,side,response){
  const gradient=Math.sin(phaseAt(n,swell.x))*swell.y*response/10.4
  obj.position.y=waveHeight(n,swell)
@@ -35,3 +43,33 @@ export function crestSlot(n,slot,slots){
  return {offset:(period+.53-time)%period,period}
 }
 export const washAge=(time,site)=>((time+site.offset)%site.period+site.period)%site.period
+
+// Sample once as the rising face reaches the exposed shoulder. A wave
+// travelling with the hull can linger or recross it during a turn.
+export function hullSpray(cabin=false){
+ const contact=new Vector3()
+ let previous,used=-Infinity
+ return (water,n,f,side,state,t)=>{
+   const phase=phaseAt(n,state.x)
+   const cycle=Math.floor((phase+1.45)/tau)
+   const crossed=cycle===previous+1
+   previous=cycle
+   if(!crossed||cycle<=used||phase+1.45-cycle*tau>.85)return
+   used=cycle
+   const energy=Math.min(1,Math.max(0,(state.y-.013)/.013))
+   // Stable per wave and vessel, independent of render cadence.
+   const seed=cycle*12.9898+(cabin?41.7:3.2)
+   const roll=Math.abs(Math.sin(seed)*43758.5453)%1
+   if(energy<=0||roll>.12+.72*energy)return
+   const jitter=Math.sin(seed*2.17)
+   const strength=(.24+.76*energy)*(.85+.15*jitter)
+   const across=side.dot(waveAxis),along=f.dot(waveAxis)
+   const sign=across>0?-1:1
+   const offset=.27*Math.abs(along)/Math.max(.001,Math.hypot(across,along))+.038*jitter
+   const beam=.211-.075*(offset/.30)**2
+   contact.copy(n).addScaledVector(f,(along>0?-1:1)*offset*(cabin?1.2:1)/water.radius)
+     .addScaledVector(side,sign*beam*(cabin?1.23:1)/water.radius).normalize()
+   const r=water.sweep(contact,f,sign,t,.085+.09*strength,.68*strength,.65,.04,.035+.095*strength,2+Math.round(5*strength))
+   if(r)r.fan=true
+ }
+}

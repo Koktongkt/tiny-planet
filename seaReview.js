@@ -4,9 +4,9 @@ import {createRoot} from 'react-dom/client'
 import {Stick,PAD,TOUCH} from './src/touch.jsx'
 import './src/ui/glass/glass.css'
 import * as T from 'three'
-import {voyage,docks,normal,project} from './src/world/seaHelm.js'
+import {voyage,docks,normal,project,heading} from './src/world/seaHelm.js'
 import {east,markers,beacon,skerries,stalls,cottages} from './src/world/harbourPlan.js'
-import {R,height} from './src/world.js'
+import {R,height,SEA_LAT,dir} from './src/world.js'
 import {tideSanctuary,sanctuary} from './src/world/tideSanctuary.js'
 import {lighthouse} from './src/world/lighthouse.js'
 import {fishingBoat,channelMarker,cabinPanes} from './src/world/fishingFleet.js'
@@ -38,7 +38,7 @@ skerries.forEach(({n,s},i)=>place(new T.Mesh(new T.DodecahedronGeometry(s),new T
 const buoys=markers.map((a,i)=>fixed(channelMarker(i?'#288682':'#d6533f'),a,sea))
 const land=new T.PlaneGeometry(1,1,190,98),pos=land.attributes.position,colors=[]
 for(let i=0;i<pos.count;i++){
- const n=normal(pos.getX(i)*22,1.5-pos.getY(i)*11),h=height(n)
+ const n=normal(pos.getX(i)*36,10-pos.getY(i)*32),h=height(n)
  const c=new T.Color(h<-.10?0xcabc90:h<-.02?0xb2c872:0x89b760)
  colors.push(c.r,c.g,c.b);n.multiplyScalar(R+h-.012);pos.setXYZ(i,n.x,n.y,n.z)
 }
@@ -62,7 +62,7 @@ const fleet=[false,true].map(big=>{
 })
 const temp=new T.Object3D()
 function boat(b,j,dt){
- const {base,hull,trails,foam,big}=fleet[j],n=normal(b.x,b.z),f=east.fwd.clone().multiplyScalar(cos(b.h)).addScaledVector(east.side,sin(b.h)).projectOnPlane(n).normalize(),x=n.clone().cross(f)
+ const {base,hull,trails,foam,big}=fleet[j],n=normal(b.x,b.z),f=heading(b,n),x=n.clone().cross(f)
  place(base,n,f,sea)
  followWave(hull,n,f,x,big?.68:.88)
  hull.rotation.z+=(b.yaw||0)*b.v*.135;hull.rotation.x-=.055*b.v
@@ -123,20 +123,24 @@ function follow(dt){
  const change=atan2(sin(target-yaw),cos(target-yaw))
  const rate=wide||p.mode==='boarded'||p.mode==='launch'?1.32:3.1
  yaw+=Math.sign(change)*Math.min(1.05*dt,Math.abs(change)*(1-Math.exp(-dt*rate)))
- const f=east.fwd.clone().multiplyScalar(cos(yaw)).addScaledVector(east.side,sin(yaw)).projectOnPlane(n).normalize()
+ const f=heading({h:yaw},n)
  const size=Math.max(1,Math.min(1.75,1/camera.aspect))
  const q=init?1-Math.exp(-dt*(wide||p.mode==='boarded'||p.mode==='launch'?1.65:5)):1;init=true
  eye.lerp(n.clone().multiplyScalar(sea+(watching?1.86:overview?7.8:shore?4.1:2.44)*size).addScaledVector(f,-(watching?3.85:overview?2.6:shore?5:2.75)*size),q)
  focus.lerp(n.clone().multiplyScalar(sea+.08).addScaledVector(f,wide?0:.84),q)
  camera.position.copy(eye);camera.up.copy(n);camera.lookAt(focus)
 }
+const coast=Array.from({length:180},(_,i)=>project(dir(SEA_LAT-.04,i*pi/90)))
 const ctx=$('chart').getContext('2d')
 function chart(){
  const c=ctx;c.setTransform(1,0,0,1,0,0);c.fillStyle='#1c5360';c.fillRect(0,0,340,340)
- c.translate(170,170);c.scale(17,17);c.translate(2,-4.4)
+ const zoom=Math.min(17,154/Math.max(1,Math.abs(p.x+2),Math.abs(p.z-4.4)))
+ c.translate(170,170);c.scale(zoom,zoom);c.translate(2,-4.4)
  function dot(x,z,r,col){c.fillStyle=col;c.beginPath();c.arc(x,z,r,0,2*pi);c.fill()}
- c.strokeStyle='#599099';c.lineWidth=.06;c.beginPath();c.arc(-2,4.4,8.8,0,pi*2);c.stroke()
- c.fillStyle='#86aa79';c.fillRect(-12,-6,20,4.5);c.fillRect(-12,-3,8.43,5.64);c.fillRect(-.53,-3,10,4.88)
+ c.fillStyle='#86aa79';c.beginPath();c.rect(-40,-40,80,80)
+ c.moveTo(...coast[0])
+ for(const point of coast)c.lineTo(...point)
+ c.closePath();c.fill('evenodd')
  for(const k of skerries)dot(...project(k.n),k.s,'#b6beac')
  for(const d of docks)dot(...d.at,.34,'#ffe29a')
  dot(...project(sanctuary.n),.75,'#dacab1');dot(...project(sanctuary.n),.44,'#1c5360')

@@ -1,5 +1,7 @@
 # Harbour and lighthouse
 
+See [Water interactions](water-interactions.md) for shared vessel wakes, gull splashes and buoy response.
+
 The approved harbour loads in normal play. Use `?enter&nosave&t=day&view=zone&z=coastwide` for the full layout. Change `z` to `headland`, `wharf` or `review`, or use `t=dusk` and `t=night` to inspect the lamp. Omit the zone camera for play.
 
 ## Coastal layout
@@ -163,3 +165,11 @@ Only one event runs at a time. A customer has priority over ambient gestures. Re
 ### Seller motion integration (Phase 8, 19 December 2026)
 
 KT approved the outdoor gestures and seven harbour events. Keep the approved shapes, silhouettes, shared adaptive B outlines and hand targets. The harbour gust envelope feeds the shared secondary motion driver. Mio’s hair, apron and sleeves respond at full profile strength. Nagi’s beanie stays attached to the hair and his profile uses 75% strength. Reduced motion scales the response to a quarter and conversations suppress it. Check walking, braking, gust and return to rest in `/travelstudio.html?secondary&group=8` beside Oharu. Run the [live motion tests](../tests/unit/live-motion.test.mjs) alongside the harbour suite.
+
+The inner helm target is 0.55 units per second, with 1.04 offshore. Straight cast-off assistance leaves more room when the fishing boat is nearby. An empty slip is navigable. The deck footprint, posts, bridge, buoys, shallows and live cabin boat still constrain the route. Passing alongside the cabin boat uses its heading and lateral clearance. See the sea helm tests for occupied and vacant approaches.
+
+## Open sea
+
+The player can cross the southern ocean and follow the coast around the planet. Only the fish market and lighthouse allow docking. The [helm](../src/world/seaHelm.js) keeps the authored approach coordinates near the piers. Beyond the channel it advances along the water sphere and transports the bow direction across each step, including over the south pole. The outer chart extends by arc length. Use `normal`, `project` and `heading` for positions and orientations. Do not calculate offshore distances by subtracting chart coordinates.
+
+Use the same sea cap and bay boundary as [the water meshes](../src/zones.jsx). Test the hull against actual depth and spherical obstacle distances. The pier and scenery can leave view while the skiff and shared wake stay visible. Keep the boat, seat, reflection and wake in the same frame. Check a full circuit, a pole crossing, reverse off the far shoal and docking at both platforms with the [sea tests](../tests/unit/sea-helm.test.mjs).

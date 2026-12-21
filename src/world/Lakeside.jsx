@@ -1,3 +1,4 @@
+import WaterInteractions,{useTrail,useWater} from './WaterInteractions.jsx'
 import SkippingStone from './SkippingStone.jsx'
 import {rushes} from './lakeGarden.js'
 import {bankSeat,dipPhase} from './lakeBank.js'
@@ -19,7 +20,7 @@ import {KeeperMist,KeeperMotes} from '../KeeperCourt.jsx'
 import {engravedDisc} from '../KeeperAssets.jsx'
 import {SHORE_RUNS} from './shore.js'
 import {bank,pier,skiff,paddle,keeperRing} from './lakeProps.js'
-import {atSeal,echo,oarPose,landing,forward,waterRadius,berth,ruins,lake} from './lakeRide.js'
+import {rowboatScale,atSeal,echo,oarPose,landing,forward,waterRadius,berth,ruins,lake} from './lakeRide.js'
 
 const floor=(x,z)=>.042-(x*x+z*z)/(2*waterRadius)
 const axis=new THREE.Vector3(),direction=new THREE.Vector3(),basis=new THREE.Matrix4()
@@ -125,6 +126,8 @@ function BankLife(){
   </>
 }
 function Rowboat(){
+  const water=useWater(),trail=useTrail(.17*rowboatScale,.39*rowboatScale,2.35,.45*rowboatScale)
+  const blades=useMemo(()=>[0,1].map(()=>({point:new THREE.Vector3(),wet:false,entry:0})),[])
   const boat=useRef(),left=useRef(),right=useRef(),pose=useMemo(()=>({}),[])
   const grips=useMemo(()=>({L:new THREE.Object3D(),R:new THREE.Object3D()}),[])
   const hull=useMemo(skiff,[]),oars=useMemo(()=>[paddle(),paddle()],[])
@@ -146,8 +149,42 @@ function Rowboat(){
     const {swing,dip}=oarPose(pose,rowing)
     left.current.rotation.set(0,swing,-dip)
     right.current.rotation.set(0,-swing,dip)
+    if(!!rowing!==trail.wet){
+      trail.wet=!!rowing
+      trail.boarded=t
+      water.impact(n,t,.62*rowboatScale,.62,1.5)
+    }
+    const age=t-(trail.boarded??-10)
+    const pulse=rowing?rowing.power*Math.cos(rowing.phase):0
+    const turn=trail.forward.dot(axis)
+    trail.bank=THREE.MathUtils.damp(trail.bank||0,THREE.MathUtils.clamp(turn/Math.max(.001,t-trail.last)*.022,-.038,.038),6,Math.min(.1,Math.max(0,t-trail.last)))
+    trail.forward.copy(direction)
+    boat.current.position.addScaledVector(n,.003*Math.sin(t*2.2)-.004*pulse+
+      (rowing?-1:1)*.019*Math.sin(age*9)*Math.exp(-age*2.8))
+    boat.current.rotateX(.012*pulse)
+    boat.current.rotateZ(trail.bank)
+    water.move(trail,n,direction,t,rowing?1:0)
+    boat.current.updateMatrix()
+    for(let i=0;i<2;i++){
+      const oar=i?right.current:left.current,blade=blades[i],v=blade.point
+      oar.updateMatrix()
+      v.set(.386,0,0).applyMatrix4(oar.matrix).applyMatrix4(boat.current.matrix)
+      const wet=!!rowing&&v.lengthSq()<waterRadius**2
+      if(wet!==blade.wet&&rowing){
+        const side=i?-1:1
+        v.normalize()
+        if(wet){
+          blade.entry=t
+          water.sweep(v,direction,side,t,.14*rowboatScale,.82,.72,.058,.044*rowing.power,4)
+        }else{
+          const effort=Math.min(1,(t-blade.entry)*3)
+          water.sweep(v,direction,side,t,.215*rowboatScale,.84*effort,1.27,.098,.029*effort,2)
+        }
+      }
+      blade.wet=wet
+    }
   })
-  return <group ref={boat}>
+  return <group ref={boat} scale={[rowboatScale,1,rowboatScale]}>
     <primitive object={hull}/>
     <group ref={left} position={[.163,.182,.063]}><primitive object={grips.R} position={[-.102,0,0]}/><primitive object={oars[0]}/></group>
     <group ref={right} position={[-.163,.182,.063]} scale={[-1,1,1]}><primitive object={grips.L} position={[-.102,0,0]}/><primitive object={oars[1]}/></group>
@@ -159,6 +196,8 @@ export default function Lakeside(){
   return <>
     <primitive object={shore}/>
     <Frame n={landing} fwd={forward} rad={R+LAKE_W+.12}><primitive object={dock}/></Frame>
-    <BankLife/><Rowboat/><Relics/><LakeLife/><SkippingStone/>
+    <WaterInteractions radius={waterRadius}>
+      <BankLife/><Rowboat/><Relics/><LakeLife/><SkippingStone/>
+    </WaterInteractions>
   </>
 }

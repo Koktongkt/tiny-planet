@@ -83,6 +83,16 @@ function harbourBird(index){
  function near(player){
    return pad?.fishing?occupied(home,player,.36):!pad&&occupied(home,player,trail?.44:.55)
  }
+ // A fast climb blends into the existing circuit. Keep flying while
+ // a hull covers the landing, including when the helm stops there.
+ let alert=0
+ function avoid(hulls,dt){
+   const close=hulls&&(offshore.distanceToSquared(hulls[0])<(.94/R)**2||
+     offshore.distanceToSquared(hulls[1])<(.97/R)**2)
+   if(close&&state==='water')start('solo')
+   if(close&&state==='solo'&&time+dt>=circuitTime[index])time-=circuitTime[index]
+   alert=MathUtils.clamp(alert+(close?2.6:-.85)*dt,0,1)
+ }
  function step(dt,player,dusk,assemble){
    time+=dt
    clock+=dt
@@ -129,6 +139,7 @@ function harbourBird(index){
        retry=visit%3===1
      }
      returnPost=false
+     if(state==='water'&&alert>0)start('solo')
    }
    const crossing=state==='out'||state==='back'
    const group=state==='flock'
@@ -152,6 +163,8 @@ function harbourBird(index){
        .addScaledVector(east.fwd,drift*Math.sin(arc)*(group||index!==1?1:-1)).normalize()
      height=sea+wave-.029+lift*(group?.68+.11*(index===1):.41+.19*index)
    }
+   const evade=looping?alert:state==='out'?alert*smooth(p,.65,1):0
+   if(evade>0)height=Math.max(height,sea+wave-.029+.83*evade)
    root.position.copy(normal).multiplyScalar(height)
    let target=0
    if(looping){
@@ -169,7 +182,7 @@ function harbourBird(index){
    forward.copy(east.side).negate().projectOnPlane(normal).normalize().applyAxisAngle(normal,turn)
    side.crossVectors(normal,forward)
    root.quaternion.setFromRotationMatrix(basis.makeBasis(side,normal,forward))
-   const spread=smooth(lift,0,looping?.12:.22)
+   const spread=smooth(Math.max(evade,lift),0,looping?.12:.22)
    const beats=1-.9*smooth(lift,.53,.9)
    const flap=spread*(beats*.78*Math.sin((16+index*.73)*clock)-.12)
    const localTime=(time+index*5+6)%(16+index)
@@ -189,18 +202,19 @@ function harbourBird(index){
    pose(clock,spread,flap,sleep,preen,duck)
  }
  step(0,null,false,false)
- return {root,step,rippleMaterial:ring.material,start,choose,get perch(){return pad===railPad?"rail":pad===ruinPad?"turret":null},get visitingWest(){return (trail===lighthouse||pad===fishingPosts[1])&&state!=='water'&&state!=='solo'&&state!=='flock'},get state(){return state},get retry(){return retry},clearRetry(){retry=false},get ready(){return state==='water'&&time>=wait}}
+ return {root,step,avoid,rippleMaterial:ring.material,start,choose,get perch(){return pad===railPad?"rail":pad===ruinPad?"turret":null},get visitingWest(){return (trail===lighthouse||pad===fishingPosts[1])&&state!=='water'&&state!=='solo'&&state!=='flock'},get state(){return state},get retry(){return retry},clearRetry(){retry=false},get ready(){return state==='water'&&time>=wait}}
 }
 
 export function harbourFlock(harbourEvents=makeHarbourEvents()){
  const localCamera=new Vector3(),root=new Group(),birds=[0,1,2].map(harbourBird)
  for(const bird of birds)root.add(bird.root)
  let stop=0,next=1,untilFlock=52,launch=-1,round=0
- function step(delta,player,night,rain,camera){
+ function step(delta,player,night,rain,camera,hulls){
    root.worldToLocal(localCamera.copy(camera))
    root.visible=gullWeather(rain) && birds.some(b=>localCamera.distanceToSquared(b.root.position)<81)
    if(!root.visible)return
    const dt=Math.min(delta,.1),dusk=night>.42||rain>.55||harbourEvents.event==='sunset'
+   for(const bird of birds)bird.avoid(hulls,dt)
    if(!dusk)untilFlock-=dt
    const assemble=!dusk&&(untilFlock<=0||harbourEvents.event==='gust')
    if(assemble&&launch<0&&birds.every(b=>b.state==='water'))launch=0

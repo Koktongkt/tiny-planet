@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Object3D,Vector4} from 'three'
-import {advanceSea,crestSlot,followWave,phaseAt,swell,washAge,waveHeight,wavePeriod} from '../../src/world/harbourSwell.js'
+import {advanceSea,crestSlot,followWave,vesselHeave,phaseAt,swell,washAge,waveHeight,wavePeriod} from '../../src/world/harbourSwell.js'
 const {R,height,SEA_W}=await import('../../src/world.js')
 const {markers,boats,skerries,crossing,firstBoard,lastBoard,east,west,half,deckLevel}=await import('../../src/world/harbourPlan.js')
 const {railOff}=await import('../../src/world/railway.js')
@@ -69,6 +69,19 @@ test('both bridge thresholds are flush and walkable across their full width',()=
        assert.ok(next!==null && Math.abs(next-h)<.004)
        h=next
      }
+   }
+ }
+})
+
+test('vessel heave is calm in clear weather and bounded on rough crests and troughs',()=>{
+ const high=steady(0,'clear'),storm=steady(0,'storm',1)
+ for(const {n} of boats){
+   const crest=storm.x-phaseAt(n,storm.x)*wavePeriod/(2*Math.PI)
+   for(const sign of [1,-1]){
+     high.x=storm.x=crest+(sign===1?0:wavePeriod*.5)
+     assert.equal(vesselHeave(n,high),0)
+     const light=sign*vesselHeave(n,storm),heavy=sign*vesselHeave(n,storm,true)
+     assert.ok(heavy>.007&&heavy<light&&light<.012)
    }
  }
 })

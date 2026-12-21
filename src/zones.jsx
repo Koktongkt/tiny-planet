@@ -93,7 +93,7 @@ const _w = new THREE.Vector3()
 // also: more centres (any one within d keeps it drawn), e.g. the north wood beside the forest
 export function Cull({ n, d = 14, area, also, children }) {
   const g = useRef(), camera = useThree(s => s.camera), c = useMemo(() => n.clone().normalize().multiplyScalar(R), []), cs = useMemo(() => (also || []).map(p => p.clone().normalize().multiplyScalar(R)), [])
-  useFrame(() => { if (!g.current || !planetRef.current) return; if (VIEW.mode === 'orbit' || (!OLD_WORLD && VIEW.mode === 'zone' && (window.harbourView==='context'||window.harbourView==='wide'||(!window.harbourView&&lakeOverview)))) { g.current.visible = true; return } _w.copy(c).applyMatrix4(planetRef.current.matrixWorld); let on = camera.position.distanceTo(_w) < d; for (let i = 0; !on && i < cs.length; i++) on = camera.position.distanceTo(_w.copy(cs[i]).applyMatrix4(planetRef.current.matrixWorld)) < d; g.current.visible = on })
+  useFrame(() => { if (!g.current || !planetRef.current) return; if ((area==='harbour' && window.__player?.sailing) || VIEW.mode === 'orbit' || (!OLD_WORLD && VIEW.mode === 'zone' && (window.harbourView==='context'||window.harbourView==='wide'||(!window.harbourView&&lakeOverview)))) { g.current.visible = true; return } _w.copy(c).applyMatrix4(planetRef.current.matrixWorld); let on = camera.position.distanceTo(_w) < d; for (let i = 0; !on && i < cs.length; i++) on = camera.position.distanceTo(_w.copy(cs[i]).applyMatrix4(planetRef.current.matrixWorld)) < d; g.current.visible = on })
   return <group ref={g} userData={{ memoryRegion: area }}>{children}</group>
 }
 // absolute-radius frame on the sphere

@@ -1,3 +1,4 @@
+import {useTrail,useWater} from './WaterInteractions.jsx'
 import {styleAnimalHull} from '../animals/ink.js'
 import {changeCove,junior,satellite,padTop} from './shoreWildlife.js'
 import {useGroundBody} from './useGroundBody.js'
@@ -10,6 +11,7 @@ import {T as sky} from '../common.jsx'
 import {wind} from './wind.js'
 import {fishWatch} from './lakeBank.js'
 import {waterRadius as R} from './lakeRide.js'
+import {side,facing} from './duckFamily.js'
 import {pointOnLake} from './duckRoutine.js'
 import {pads,padZ,rockX,rockZ,newPond,updatePond} from './pondRoutine.js'
 
@@ -170,14 +172,6 @@ function place(g,x,z,y,yaw){
  g.position.set(x,Math.sqrt(R*R-x*x-z*z)-R+y,z)
  g.rotation.set(z/R,yaw,-x/R,'ZXY')
 }
-function ripple(mesh,x,z,u,size){
- mesh.visible=u>0&&u<1
- if(!mesh.visible)return
- place(mesh,x,z,.006,0)
- mesh.rotateX(-Math.PI/2)
- mesh.scale.setScalar(size*(.52+u))
- mesh.material.opacity=.64*(1-u)
-}
 // Share immutable meshes. Each animal has its own transforms and clock.
 function sibling(original,tone){
  const root=original.root.clone(),copy={root}
@@ -223,7 +217,38 @@ export default function PondNeighbours({brood}){
    const animals=[f,t,sibling(t),sibling(f,'1.33,1.11,.8'),sibling(f,'.7,.91,1.26')]
    return {animals,o:newPond(),young:newPond(),others:[0,1].map(()=>({...newPond(),yaw:Math.PI}))}
  },[])
- const rings=React.useRef()
+ const water=useWater(),adult=useTrail(.082,.11,2,.17),small=useTrail(.055,.077,1.7,.12)
+ const normal=useMemo(()=>new T.Vector3(),[])
+ const hopDirection=useMemo(()=>new T.Vector3(),[])
+ function land(a,x,z,age,size,wet){
+   if(wet&&age>=0&&a.lastImpactAge<0){
+     const yaw=a===o?a.frogYaw:a.yaw
+     // The leading wave travels in the direction of the jump. The pad
+     // screens the centre, leaving a weaker disturbance on the other side.
+     hopDirection.copy(facing).multiplyScalar(-Math.cos(yaw)).addScaledVector(side,-Math.sin(yaw))
+     water.sweep(pointOnLake(normal,x,z),hopDirection,1,wind.time.value,size,.85,1.12,.045,.049)
+   }
+   a.lastImpactAge=age
+ }
+ function swim(a,trail,time,wet){
+   const n=pointOnLake(normal,a.tx,a.tz)
+   if(wet){
+     const f=trail.forward.copy(facing).multiplyScalar(Math.cos(a.turtleYaw)).addScaledVector(side,Math.sin(a.turtleYaw))
+     water.move(trail,n,f,time,.74)
+     if(!trail.wet)water.sweep(n,f,1,time,trail.width*2.75,.66,1.14,.04,.025)
+     // Alternate on the two half-strokes of the actual flipper animation.
+     const sign=Math.sign(a.stroke)
+     if(trail.wet&&sign&&trail.stroke&&sign!==trail.stroke){
+       n.addScaledVector(trail.tip.side,sign*trail.width/R).normalize()
+       water.sweep(n,f,sign,time,trail.width*1.58,.43,.89,trail.width*.75)
+     }
+     if(sign)trail.stroke=sign
+   }else if(trail.wet){
+     water.sweep(n,trail.forward,-1,time,trail.width*2.6,.49,1.21,.036)
+     trail.stroke=0
+   }
+   trail.wet=wet
+ }
  const ground=[useGroundBody(.048),useGroundBody(.048)]
  useLayoutEffect(()=>()=>{
    fishWatch.pond=fishWatch.look=0
@@ -248,11 +273,9 @@ export default function PondNeighbours({brood}){
   turtlePose(animals[2],young,time+.87,.047,.054)
   animals[2].root.position.y-=young.depth*.32
   animals[2].root.scale.multiplyScalar(1-young.depth)
-  const r=rings.current.children
-  ripple(r[0],o.fx,padZ,(o.hopAge-.9)/.95,.145)
-  ripple(r[1],o.tx,o.tz,(time-o.swim-1.46)/.9,.17)
-  ripple(r[2],o.tx,o.tz,o.water>.65?(time*1.6)%1:0,.12)
-  ripple(r[3],young.tx,young.tz,young.water>.6&&!young.depth?(time*1.87)%1:0,.084)
+  land(o,o.fx,padZ,o.hopAge-.9,.216,true)
+  swim(o,adult,time,o.water>.65&&!(o.dive>.5))
+  swim(young,small,time,young.water>.6&&!young.depth)
   for(let i=0;i<2;i++){
     const a=others[i],f=animals[i+3]
     const guest=changeCove(a,age>1+i*2&&age<19+i*2,o.dt)
@@ -261,13 +284,10 @@ export default function PondNeighbours({brood}){
     f.root.position.y-=a.depth*.44
     f.root.scale.multiplyScalar(1-a.depth)
     ground[i](f.root,!a.depth&&(a.dest===2||a.from===2&&a.hopAge<.89))
-    ripple(r[4+i],a.x,a.z,!a.depth&&a.dest!==2?(a.hopAge-.87)/.9:0,.124)
+    land(a,a.x,a.z,a.hopAge-.87,.184,!a.depth&&a.dest!==2)
   }
  })
  return <group>
   {animals.map((a,i)=><primitive key={i} object={a.root} dispose={null}/>)}
-  <group ref={rings}>{[0,1,2,3,4,5].map(i=><mesh key={i} visible={false}>
-   <ringGeometry args={[.978,1,48]}/><meshBasicMaterial color="#fff8d8" transparent depthWrite={false}/>
-  </mesh>)}</group>
  </group>
 }

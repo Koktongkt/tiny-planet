@@ -1,3 +1,4 @@
+import {useTrail,useWater} from './WaterInteractions.jsx'
 import {styleAnimalHull} from '../animals/ink.js'
 import PondNeighbours from "./PondNeighbours.jsx"
 import {updateBrood,pointOnLake} from './duckRoutine.js'
@@ -10,7 +11,7 @@ import {Frame} from '../zones.jsx'
 import {compose} from '../props/kit.js'
 import {T as sun} from '../common.jsx'
 import {useFrame} from '@react-three/fiber'
-import {centre,facing,family} from './duckFamily.js'
+import {centre,facing,family,side} from './duckFamily.js'
 import {wind} from './wind.js'
 import {G} from '../game/store.js'
 import {fishWatch,pebble} from './lakeBank.js'
@@ -148,21 +149,18 @@ function duck(mother){
  }
  return obj
 }
-const wakes=[-1,1].map(s=>new T.TubeGeometry(new T.CatmullRomCurve3([
- new T.Vector3(.07*s,.006,.044),new T.Vector3(.1*s,.006,-.08),
- new T.Vector3(.166*s,.005,-.22),new T.Vector3(.205*s,.002,-.29)]),14,.0024,4,false))
-
-function Swimmer({bird,index,wake,brood}){
+function Swimmer({bird,index,brood}){
  const {size}=family[index]
  const eyes=useMemo(()=>bird.getObjectByName('open'),[bird])
  const smile=useMemo(()=>bird.getObjectByName('smile'),[bird])
  const ground=useGroundBody(bodyRadius.duck*size)
- const group=React.useRef(),ring=React.useRef()
+ const group=React.useRef()
+ const water=useWater(),trail=useTrail(.088*size,.116*size,1.84,.143*size)
  const feet=React.useRef()
  useFrame(()=>{
    const g=group.current
    g.visible=brood.active
-   if(!g.visible){ground(g,false);return}
+   if(!g.visible){ground(g,false);trail.wet=false;return}
    const {x,z,yaw,nod,glance,tilt,roll,bob,pitch,wake:strength,ring:splash}=brood.birds[index]
    g.position.set(x,Math.sqrt(waterRadius**2-x*x-z*z)-waterRadius,z)
    ground(g,true)
@@ -188,14 +186,22 @@ function Swimmer({bird,index,wake,brood}){
      if(part.userData.outline)part.material.uniforms.fade.value=fade
      else part.material.opacity=fade
    }
-   wake.opacity=.58*fade*strength
-   const ripple=ring.current
-   ripple.visible=splash>.01
-   if(ripple.visible){
-     const phase=(brood.age*1.7+index*.31)%1
-     ripple.scale.setScalar(.12+.21*phase)
-     ripple.material.opacity=.76*splash*(1-phase)*fade
+   const t=wind.time.value,n=pointOnLake(trail.temp,x,z)
+   const wet=land<.35
+   if(wet){
+     const f=trail.forward.copy(facing).multiplyScalar(Math.cos(yaw)).addScaledVector(side,Math.sin(yaw))
+     water.move(trail,n,f,t,fade*strength)
+     if(!trail.wet&&land>0)water.impact(n,t,.24*size,.65,1,.038)
+     if(t>trail.beat&&fade>.25){
+       trail.beat=t+.55+.053*index+.075*Math.sin(t*5+index)
+       const sign=trail.foot=-(trail.foot||(index%2?1:-1))
+       n.addScaledVector(f,(splash>.4?.14:-.075)*size/waterRadius)
+        .addScaledVector(trail.tip.side,sign*.064*size/waterRadius).normalize()
+       water.sweep(n,f,sign,t,(splash>.4?.22:.15)*size,
+         (.25+.31*trail.tip.power+.23*splash)*fade,1.04,.088*size)
+     }
    }
+   trail.wet=wet
  })
  return <group ref={group} scale={size} visible={false}>
    <primitive object={bird} dispose={null}/>
@@ -211,10 +217,6 @@ function Swimmer({bird,index,wake,brood}){
        </mesh>
      </group>)}
    </group>}
-   {wakes.map((g,i)=><mesh key={i} geometry={g} material={wake} dispose={null}/>)}
-   <mesh ref={ring} rotation-x={-Math.PI/2} position={[0,.008,.025]}>
-     <ringGeometry args={[.974,1,32]}/><meshBasicMaterial color="#fff7dd" transparent depthWrite={false}/>
-   </mesh>
  </group>
 }
 export default function LakeDucks({brood}){
@@ -228,14 +230,13 @@ export default function LakeDucks({brood}){
    const chick=duck(false)
    return [duck(true),chick,chick.clone(),chick.clone()]
  },[])
- const wake=useMemo(()=>family.map(()=>new T.MeshBasicMaterial({color:'#fff8db',transparent:true,depthWrite:false})),[])
  React.useLayoutEffect(()=>{
-   const owned=new Set(wake)
+   const owned=new Set()
    for(const bird of flock)for(const section of bird.children)for(const mesh of section.children){owned.add(mesh.geometry);owned.add(mesh.material)}
    return ()=>{pebble.busy=false;fishWatch.ducks=0;for(const item of owned)item.dispose()}
- },[flock,wake])
+ },[flock])
  return <Frame n={centre} fwd={facing} rad={waterRadius}>
    <PondNeighbours brood={brood}/>
-   {flock.map((bird,index)=><Swimmer key={index} bird={bird} index={index} wake={wake[index]} brood={brood}/>)}
+   {flock.map((bird,index)=><Swimmer key={index} bird={bird} index={index} brood={brood}/>)}
  </Frame>
 }

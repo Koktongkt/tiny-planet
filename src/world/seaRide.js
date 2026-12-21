@@ -1,14 +1,12 @@
 // Runtime adapter for the same helm used by sea.html. Never replace the lake ride.
 import {Vector3} from 'three'
 import {R,SEA_W,height} from '../world.js'
-import {east,harbourLift} from './harbourPlan.js'
-import {swell,waveHeight} from './harbourSwell.js'
+import {harbourLift} from './harbourPlan.js'
+import {swell,waveHeight,vesselHeave} from './harbourSwell.js'
 import {WATER_DROP} from './shoreSetting.js'
-import {docks,normal,voyage} from './seaHelm.js'
+import {docks,normal,voyage,heading} from './seaHelm.js'
 export const waterline=R+SEA_W-WATER_DROP
-export function heading(b,n){
- return east.fwd.clone().multiplyScalar(Math.cos(b.h)).addScaledVector(east.side,Math.sin(b.h)).projectOnPlane(n).normalize()
-}
+export {heading}
 export function seaRide(save,changed){
  const sim=voyage(false),{p,g}=sim
  const berth=docks.find(d=>d.id===save.seaDock)||docks[0]
@@ -20,7 +18,7 @@ export function seaRide(save,changed){
    const end=on?target.clone().addScaledVector(heading(p,target),-.259/waterline).normalize():target
    const from=player.n.clone(),start=height(from)+player.h
    const finish=on?waterline-R+.11:height(end)+harbourLift(end)
-   transfer={start,finish,from,end,on,time:0}
+   transfer={start,finish,from,end,on,target,time:0}
    player.sailing=true
    player.target=null
    player.move=player.gs=player.vy=player.v=0
@@ -62,13 +60,14 @@ export function seaRide(save,changed){
      const a=transfer
      const t=Math.min(1,(a.time+=dt)/.84),u=t*t*(3-2*t)
      player.n.lerpVectors(a.from,a.end,u).normalize()
-     player.h=a.start+(a.finish-a.start)*u+.097*Math.sin(Math.PI*t)-height(player.n)
+     const lift=a.on?waveHeight(a.target,swell)+vesselHeave(a.target,swell):0
+     player.h=a.start+(a.finish+lift-a.start)*u+.097*Math.sin(Math.PI*t)-height(player.n)
      player.fwd.subVectors(a.end,a.from).projectOnPlane(player.n).normalize()
      if(t===1){player.sailing=a.on;transfer=null}
      return
    }
    const n=normal(p.x,p.z),f=heading(p,n)
-   seat.copy(n).multiplyScalar(waterline+.11+waveHeight(n,swell)).addScaledVector(f,-.259)
+   seat.copy(n).multiplyScalar(waterline+.11+waveHeight(n,swell)+vesselHeave(n,swell)).addScaledVector(f,-.259)
    player.n.copy(seat).normalize()
    player.fwd.copy(f).projectOnPlane(player.n).normalize()
    player.h=seat.length()-R-height(player.n)

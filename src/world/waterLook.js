@@ -8,7 +8,7 @@ import {waveUniforms,waterNoise,waveField,seaVars,seaColour,seaLight,coastUnifor
 import * as THREE from 'three'
 import { height,SEA_W,R, ZONES, zv, around, wind, waterAt } from '../world.js'
 import { RUIN_COLS, LAKE_DOCK_B, WATERFALL } from './zoneLayout.js'
-import { echo, landing, forward, berth, waterRadius } from './lakeRide.js'
+import { rowboatScale, echo, landing, forward, berth, waterRadius } from './lakeRide.js'
 import { riverDir } from './river.js'
 import { shoreDist } from './shore.js'
 
@@ -322,7 +322,7 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
         c+=vec3(.15,.21,.18)*smoothstep(.82,1.,ripples)*(1.-smoothstep(.19,.57,rippleD))*calm;
         vec2 pier=mirrorUV(uLanding,uPierAxis,.15,wave);
         float timber=1.-smoothstep(.0,.033,max(abs(pier.x)-.235,abs(pier.y-.57)-.67));
-        vec2 boat=mirrorUV(uBoat,uHeading,.073,wave);
+        vec2 boat=mirrorUV(uBoat,uHeading,.073,wave)/${rowboatScale.toFixed(4)};
         float hull=1.-smoothstep(.86,1.1,length(boat*vec2(5.3,2.52)));
         c=mix(c,vec3(.112,.071,.041),max(timber,hull)*(.41+.09*wave.x));
         // Sparse, short glints scattered within independently phased patches.

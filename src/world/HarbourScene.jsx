@@ -1,3 +1,4 @@
+import WaterInteractions,{useTrail,useWater} from './WaterInteractions.jsx'
 import {ownHarbourModels} from './harbourResources.js'
 import {harbourMoments} from './harbourMoments.js'
 import {NPCS} from '../talk/state.js'
@@ -13,22 +14,22 @@ import Headland from './Headland.jsx'
 import React,{useMemo,useRef} from 'react'
 import {useFrame} from '@react-three/fiber'
 import {R,wind,SEA_W} from '../world.js'
-import {Frame} from '../zones.jsx'
+import {Frame,Cull} from '../zones.jsx'
 import {coastalWood} from './coastalWood.js'
-import {followWave} from './harbourSwell.js'
+import {swell,waveHeight,followWave,vesselHeave,hullSpray} from './harbourSwell.js'
 import {fishingBoat,ties,channelMarker,cabinPanes} from './fishingFleet.js'
 import {hangingSign,pennants} from './wharfGoods.js'
 import {WATER_DROP} from './shoreSetting.js'
 import {seaRide,heading} from './seaRide.js'
 import {normal} from './seaHelm.js'
 import {G,emit} from '../game/store.js'
-import {beaconPower,liveHull} from './harbourWater.js'
+import {beaconPower,liveHull,liveBow} from './harbourWater.js'
 import {lighthouse} from './lighthouse.js'
 import {cottages,stalls,beacon,east,boats,markers,coastPosts} from './harbourPlan.js'
 import {buildHouse} from '../props/houses/buildHouse.js'
 import {harbourStyles} from '../props/houses/harbour.js'
 import {T} from '../common.jsx'
-import {MathUtils,Matrix4,Vector3,Object3D,DoubleSide} from 'three'
+import {MathUtils,Matrix4,Vector3} from 'three'
 import {makeProp,MAT,compose,GLOW} from '../props/kit.js'
 import '../props/items/market.js'
 // A single dusk uniform controls local pools on the two counters. No scene lights.
@@ -51,10 +52,32 @@ function marketAsset(id,scale,owned){
  return harbourCloth(g,id==='market-day-catch'?'fish':'gear',[],owned)
 }
 const water=R+SEA_W-WATER_DROP
+const seaLevel=n=>waveHeight(n,swell)
+function GullContacts({flock}){
+ const wash=useWater()
+ const contact=useMemo(()=>flock.birds.map(()=>({wet:null,n:new Vector3()})),[flock])
+ useFrame(()=>{
+   for(let i=0;i<contact.length;i++){
+     const bird=flock.birds[i],a=contact[i]
+     if(!flock.root.visible){a.wet=null;continue}
+     const wet=bird.state==='water'
+     if(a.wet!==null&&a.wet!==wet){
+       a.n.copy(bird.root.position).normalize()
+       wash.impact(a.n,wind.time.value,wet?.29:.21,.68,1.16,wet?.059:.046)
+     }
+     a.wet=wet
+   }
+ })
+ return null
+}
 function Marker({at,index}){
+ const wash=useWater()
  const model=useMemo(()=>channelMarker(index?'#288682':'#d6533f'),[index])
  React.useLayoutEffect(()=>ownHarbourModels([model]),[model])
- useFrame(()=>followWave(model,at.n,at.fwd,at.side,1.85))
+ useFrame(()=>{
+   followWave(model,at.n,at.fwd,at.side,1.85)
+   model.position.y+=wash.lift(at.n,wind.time.value)
+ })
  return <Frame {...at} rad={water}><primitive object={model}/></Frame>
 }
 function Bunting(){
@@ -91,41 +114,39 @@ function CabinLight(){
  return <primitive object={panes}/>
 }
 function Vessel({at,i,ride}){
- const lines=useRef(),base=useRef(),wake=useRef(),floats=useRef()
- const state=useMemo(()=>({basis:new Matrix4(),obj:new Object3D(),foam:[],last:new Vector3(),amount:0}),[])
+ const lines=useRef(),base=useRef(),floats=useRef()
+ const spray=useMemo(()=>hullSpray(i===1),[i])
+ const wash=useWater(),trail=useTrail(i?.202:.179,.408,3.1,.72)
+ const state=useMemo(()=>({basis:new Matrix4(),side:new Vector3(),amount:0}),[])
  const update=useMemo(()=>ties(at,(i?[3,1]:[0,1]).map(j=>coastPosts[j].n),water,R+east.level+.09,i===1),[at,i])
  const hull=useMemo(()=>fishingBoat(i===1),[i]),g=useRef()
  const tint=useMemo(()=>coastalTint(hull),[hull])
  React.useLayoutEffect(()=>ownHarbourModels([hull],[hull.children[0].material]),[hull])
  useFrame((_,dt)=>{
    const boat=i?ride.g:ride.p
-   const n=liveHull[i].copy(normal(boat.x,boat.z)),f=heading(boat,n),x=n.clone().cross(f)
+   const n=normal(boat.x,boat.z,liveHull[i]),f=heading(boat,n,liveBow[i]),x=state.side.crossVectors(n,f)
    base.current.position.copy(n).multiplyScalar(water)
    base.current.quaternion.setFromRotationMatrix(state.basis.makeBasis(x,n,f))
    tint(T)
    followWave(g.current,n,f,x,i?.61:.83)
+   g.current.position.y+=vesselHeave(n,swell,i===1)
    g.current.rotation.x-=.055*boat.v
    g.current.rotation.z+=(boat.yaw||0)*boat.v*.135
    lines.current.visible=i?!ride.fishing:boat.dock.id==='market'&&!boat.stern&&['ashore','boarded'].includes(boat.mode)
    if(lines.current.visible)update(lines.current,g.current)
-   const {obj,foam,last}=state
-   if(last.distanceTo(n)*water>.055){
-     last.copy(n)
-     if(Math.abs(boat.v)>.055)for(const sign of [-1,1]){
-       foam.push({n:n.clone().addScaledVector(f,boat.v>0?-.032:.032).addScaledVector(x,sign*.014).normalize(),d:x.clone().multiplyScalar(sign*.017),age:0})
-     }
+   const t=wind.time.value
+   if(Math.abs(boat.v)>.01)trail.reverse=boat.v<0
+   trail.forward.copy(f).multiplyScalar(trail.reverse?-1:1)
+   wash.move(trail,n,trail.forward,t)
+   spray(wash,n,f,x,swell,t)
+   if(trail.tip.power>.16&&t>trail.beat){
+     trail.beat=t+.19+.035*Math.sin(t*8)
+     const stern=trail.temp.copy(n).addScaledVector(trail.forward,-.38/water)
+     stern.addScaledVector(x,.069*Math.sin(t*18)/water).normalize()
+     const side=trail.foamSide=-(trail.foamSide||1)
+     wash.sweep(stern,trail.forward,side,t,.154+.026*Math.sin(t*7),.69*trail.tip.power,1.33,.255)
    }
-   while(foam.length>96||foam[0]?.age>1.8)foam.shift()
-   foam.forEach((o,j)=>{
-     o.age+=Math.min(dt,.1)
-     o.n.addScaledVector(o.d,Math.min(dt,.1)).normalize()
-     obj.position.copy(o.n).multiplyScalar(water+.014)
-     obj.scale.setScalar(.046*(1-o.age/1.91))
-     obj.updateMatrix()
-     wake.current.setMatrixAt(j,obj.matrix)
-   })
-   wake.current.count=foam.length
-   if(foam.length)wake.current.instanceMatrix.needsUpdate=true
+   if(Math.abs(boat.v)<.02)g.current.position.y+=wash.lift(n,t,trail)
    if(i){
      state.amount=MathUtils.clamp(state.amount+(boat.label==='Fishing'?1:-1)*dt*.55,0,1)
      floats.current.visible=state.amount>.01
@@ -133,9 +154,6 @@ function Vessel({at,i,ride}){
    }
  })
  return <>
-  <instancedMesh ref={wake} args={[null,null,96]} frustumCulled={false}>
-    <sphereGeometry args={[1,6,4]}/><meshBasicMaterial color="#d0fff8" transparent opacity={.43} depthWrite={false} side={DoubleSide}/>
-  </instancedMesh>
   <group ref={base}>
    {i===1&&<group ref={floats}>{Array.from({length:7},(_,j)=><mesh key={j} position={[.12+.14*j,.014,-.41-.077*j]}>
      <sphereGeometry args={[.034,8,6]}/><meshToonMaterial color={j%2?'#fff1c9':'#f18239'}/>
@@ -161,7 +179,7 @@ export default function HarbourScene(){
  useFrame(({camera})=>moments.step(harbourEvents.event,harbourEvents.age,window.__player?.n,NPCS,quiet,camera.position))
  const flock=useMemo(()=>harbourFlock(harbourEvents),[])
  const ruin=useMemo(tideSanctuary,[])
- useFrame(({camera},dt)=>flock.step(dt,window.__player?.n,T.night+.55*T.dusk,shelter(T)?1:0,camera.position))
+ useFrame(({camera},dt)=>flock.step(dt,window.__player?.n,T.night+.55*T.dusk,shelter(T)?1:0,camera.position,liveHull))
  const {assets,clothResources}=useMemo(()=>{
    const clothResources=[]
    const assets=[
@@ -191,15 +209,20 @@ export default function HarbourScene(){
    [lantern,decks.children[0].material,...clothResources,...moments.particles,...flock.rippleMaterials]
  ),[assets,decks,sign,ruin,moments,lantern,flock,clothResources])
  return <>
+ <Cull n={east.n} d={16}>
  {[...cottages,...stalls,beacon].map((p,i)=><Frame key={i} {...p} rad={i===3||i===4?R+east.level:undefined}><primitive object={assets[i]} scale={i===5?.91:assets[i].scale}/>{(i===3||i===4)&&<CounterStock sea={i===4}/>}</Frame>)}
  <primitive object={decks}/>
  <primitive object={flock.root}/>
  <primitive object={moments.root}/>
  <Frame {...sanctuary} rad={water}><primitive object={ruin}/></Frame>
  <Headland/>
+ </Cull>
+ <WaterInteractions radius={water} level={seaLevel}>
+   <GullContacts flock={flock}/>
    {markers.map((at,i)=><Marker key={i} at={at} index={i}/>)}
    <Frame {...cottages[2]}><primitive object={sign} position={[.348,.35,.449]} scale={.79}/></Frame>
    <Frame {...stalls[0]} rad={R+east.level}><Bunting/></Frame>
  {boats.map((at,i)=><Vessel ride={ride} key={i} at={at} i={i}/>)}
+ </WaterInteractions>
  </>
 }
