@@ -6,6 +6,7 @@
 import * as THREE from 'three'
 import React, { useMemo } from 'react'
 import { fur, CEL_U } from '../GhibliPerson.jsx'
+import { animateFace, earMotion, movingSurface } from './pipExpression.js'
 import { OUT, GEO } from '../home/kit.jsx'
 import { ell, smin, sstep, gradOf, hitOf, starMesh, faceDecal, paintEye } from './sdfKit.js'
 
@@ -90,11 +91,17 @@ const FACE = faceDecal(sdf, { X0, X1, Y0, Y1, paint })
 function Part({ geo = GEO.sph, mat, out = OUT.petHead, pos, scl, rot }) {
   return <group position={pos} rotation={rot}><group scale={scl}><mesh geometry={geo} material={mat} />{out && <mesh geometry={geo} material={out} />}</group></group>
 }
-export function ShibaHead({ c, M, set }) {
-  const hr = c.head, fm = useMemo(FACE.mat, []), hm = headMat(c.col.main, c.col.cream, c.col.innerEar)
+export function ShibaHead({ c, M, set, expression }) {
+  const hr = c.head, hm = headMat(c.col.main, c.col.cream, c.col.innerEar)
+  const fm = useMemo(() => expression ? animateFace(FACE.mat(),expression.face) : FACE.mat(), [expression])
+  const coat = useMemo(() => expression ? movingSurface(hm,expression.ears,earMotion) : hm, [hm,expression])
+  const ink = useMemo(() => expression ? movingSurface(OUT.petHead,expression.ears,earMotion,true) : OUT.petHead, [expression])
+  React.useLayoutEffect(() => () => {
+    if (expression) { coat.dispose(); ink.dispose() }
+  }, [coat,ink,expression])
   React.useLayoutEffect(() => () => fm.dispose(), [fm])
   return <group scale={hr}>
-    <Part geo={headGeo} mat={hm} />
+    <Part geo={headGeo} mat={coat} out={ink} />
     <mesh ref={set('face')} geometry={FACE.geo} material={fm} renderOrder={2} />
     <group position={NOSE}><mesh geometry={GEO.sph} material={M.nose} scale={[0.135, 0.085, 0.06]} />
       <mesh geometry={GEO.sph} material={M.shine} position={[-0.04, 0.035, 0.045]} scale={[0.035, 0.02, 0.012]} /></group>

@@ -23,7 +23,7 @@ const residents = [
     routine: 'pets/Dog.jsx', look: 'Shiba mask, curled tail and cream paws', behaviour: 'Follow, sniff, fetch and shake',
     interaction: 'Pet, ride, visit Mochi and watch lake life', space: 'Yard routes and outdoor actor', radius: 'dog',
     conditions: 'Water shake and dry lake visits', test: 'pet-follow',
-    related: ['pets/shibaBody.jsx','pets/dogConfig.js','pets/HousePip.jsx','pets/houseVisit.js','pets/petRide.js','meadow/pipVisits.js','title/animateTitle.js','title/scene.jsx'] },
+    related: ['pets/shibaBody.jsx','pets/pipRest.js','pets/pipMotion.js','pets/gaze.js','pets/gait.js','pets/pipExpression.js','pets/dogConfig.js','pets/HousePip.jsx','pets/houseVisit.js','pets/petRide.js','meadow/pipVisits.js','title/animateTitle.js','title/scene.jsx'] },
   { ...pets, id: 'mochi', name: 'Mochi', habitat: 'Cottage and title garden', model: 'pets/catHead.jsx',
     routine: 'pets/Cat.jsx', look: 'Dark mask, whiskers and striped tail', behaviour: 'Groom, nap, knead and play with yarn',
     interaction: 'Pet, feed and greet Pip', space: 'Indoor furniture routes', conditions: 'Day and night idle weights',

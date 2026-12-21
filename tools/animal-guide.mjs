@@ -45,7 +45,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (process.argv.includes('--test')) {
     // Every new family's own test joins the targeted run automatically.
     const checks = new Set(['agent-docs', 'animal-contracts', 'animal-ink', 'chibi-outline-study',
-      'pet-gait', 'pet-motor', 'pet-prompt', 'pet-ride', 'house-visit', 'dog-yard',
+      'pip-expression', 'pip-rest', 'pip-motion', 'pip-voice', 'pet-gait', 'pet-motor', 'pet-prompt', 'pet-ride', 'house-visit', 'dog-yard',
       'lookout-events', 'lake-visits', 'lake-traffic', 'forest-life', 'wildlife-memory',
       ...catalogue.map(a => a.test)])
     const args = ['--test', ...Array.from(checks, id => 'tests/unit/' + id + '.test.mjs')]

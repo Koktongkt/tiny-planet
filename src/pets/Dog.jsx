@@ -42,7 +42,8 @@ import { atPlanet } from '../game/prompt/anchors.js'
 import { STILL } from '../game/prompt/still.js'
 import { newRest, petOffer, petLeft } from './petPrompt.js'
 import { CALICO, calicoAbout } from './calicoState.js'
-import { nextGaze, gazePose } from './gaze.js'
+import { leaveGround, drivePip, scent, dig, rub, shake, greet, fuss } from './pipMotion.js'
+import { idleAttention } from './gaze.js'
 const DREST = newRest() // Pip's bubble: offered after 3 s standing still beside him, then rests 10 min
 import { Bubble, Puffs, Hearts, burst } from './fx.jsx'
 
@@ -128,6 +129,7 @@ const _sn2 = { d: 9, half: 0, t: 0, side: 1 }, _sn3 = { d: 9, half: 0, t: 0, sid
 // same river side? (the open river doesn't split the planet: world.js streamSides compares sides only across water)
 const sameSide = (a, b) => streamSides(a, b).same
 const pickW = (w) => { let s = 0; for (const k in w) s += w[k]; if (s <= 0) return null; let r = Math.random() * s; for (const k in w) { r -= w[k]; if (r <= 0) return k } return null }
+const beforeTurn = new THREE.Vector3()
 const _ga = new THREE.Vector3(), _gb = new THREE.Vector3(), _prev = new THREE.Vector3(), _f0 = new THREE.Vector3()
 // Keeper's Peak: he stands on the same rock floor as her and is stopped by the same faces (world/keeperFloor.js,
 // the module she fetches near the peak; whichever of them gets there first loads it, and its baked grid is shared)
@@ -225,6 +227,7 @@ export function Dog() {
       root.current.visible=stickW.current.visible=crit.current.visible=false
       D.critter.on=false
       D.stick.mode='none'
+      leaveGround(st,D)
       D.aboard=true
       st.frozen=true
       return
@@ -239,21 +242,25 @@ export function Dog() {
     const canVisit = !D.forced && !D.photo && !BOWLD.full && D.stick.mode === 'none' && (visit.active || (!HOME.iris && !HOME.fade))
     if (stepVisit(visit, dt, HOME.inside, porch, canVisit && (visit.active || !HOME.busy), visitPreview)) {
       actors.remove(D)
+      leaveGround(st,D)
       st.frozen = true
       return
     }
+    st.frozen = false
     st.ride = 0 // far pet LOD unless the crate branch below says otherwise (no extra face-mesh draw calls)
     D.t += dt; D.barkCD -= dt; D.catCD -= dt; D.nudgeCD -= dt; D.visitCD -= dt; D.splashCD -= dt; D.petCD -= dt; D.mood = Math.max(0.25, D.mood - dt * 0.004); D.clock = (D.clock || 0) + dt; D.decT -= dt; D.routeT -= dt
     D.playWin -= dt; D.playRoll -= dt; if (D.playRoll < 0) { D.playRoll = 40 + Math.random() * 30; if (Math.random() < 0.4) D.playWin = 30 + Math.random() * 20 } // playful moods come and go
     D.ex = Math.max(0, D.ex + (D.speed > 1.8 ? dt : -dt * 0.25)) // exertion -> panting
     const g = st.goal; Object.assign(g, POSE0); bub.current.visible = false
-    if (D.photo) { D.breath = 0; D.photo(st, D); D.speed = 0; root.current.position.copy(surf(D.n, _a)); root.current.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(D.n, D.f), D.n, D.f)); return } // Stage C photo mode: brain frozen, pose held
+    st.skipRest = !!D.photo || D.state === 'roll'
+    if (D.photo) { leaveGround(st,D); D.breath = 0; D.photo(st, D); D.speed = 0; root.current.position.copy(surf(D.n, _a)); root.current.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(D.n, D.f), D.n, D.f)); return } // Stage C photo mode: brain frozen, pose held
     D.obj = root.current
     // bicycle crate: the GLB pet_seat, and only while she is actually mounted (same RIDE flag PlayerBike draws).
     // Placeholder bikes and a GLB that has not loaded yet have no empty, so he keeps following on the ground.
     const bk = window.__bike
     const seat = D.forced || (inYard(D.n) && !inYard(P.n)) || IN_DOGHOUSE.has(D.state) ? null : rideSeat(!!(bk && bk.RIDE.mounted), window.__bikeArt && window.__bikeArt.bike)
     if (seat) {
+      leaveGround(st,D)
       if (!D.onBike) { D.onBike = 1; D.hop = 0; D.route = null; D.stick.mode = 'none'; D.critter.on = false; if (stickW.current) stickW.current.visible = false; if (stickM.current) stickM.current.visible = false; if (crit.current) crit.current.visible = false }
       actors.remove(D)
       D.state = 'onBike'; D.breath = 0; D.speed = 0; st.speed = sitInCrate(g, D.t); st.run = 0; st.ride = 1
@@ -271,6 +278,7 @@ export function Dog() {
       return
     }
     if (rig.current && rig.current.scale.x !== DOG_CFG.s) rig.current.scale.setScalar(DOG_CFG.s)
+    beforeTurn.copy(D.f)
     const dHer = angTo(D.n, P.n) * R, herMoving = P.move > 0.2, herStill = (D.stillT = herMoving ? 0 : D.stillT + dt), sN = streamNear(D.n, _sn3), sGap = sN.d - sN.half, wet = height(D.n) < LAKE_W - 0.03 || (sGap < -0.02 && !onBridgeDeck(D.n))
     if (wet) D.wetT += dt; else if (D.wetT > 0.6 && !FETCHING.has(D.state) && D.state !== 'splash' && D.state !== 'shake' && D.state !== 'wait' && D.state !== 'toDoor') { D.wasWet = true; D.wetT = 0; go('shake', 1.1) } else if (!wet) D.wetT = 0
     g.tailUp = 0.6 + 0.6 * D.mood; g.tailWag = 0.25 + 0.75 * D.mood; g.tailSpeed = 8 + 8 * D.mood; g.tongue = D.speed > 1 || D.ex > 1.2 ? 1 : 0.4 * D.mood; g.mouth = g.tongue * 0.25; if (D.ex > 1.2 && D.speed < 0.6) { g.pant = Math.min(1, D.ex / 3); g.mouth = 0.55 }
@@ -389,24 +397,26 @@ export function Dog() {
     }
     if (S === 'toDoor') { target = HOME.outN; spd = 1.4; if (angTo(D.n, HOME.outN) * R < 0.1) go('wait', 999) }
     else if (S === 'wait') { if (!HOME.inside && !D.forced) go('greet', 1.4); face = _t.copy(HOME.homeN); const long = D.t > 8; g.sit = long ? 0 : 1; g.lie = long ? 1 : 0; g.headPitch = long ? 0.25 : -0.15; g.tailWag = 0.12; g.tailUp = 0.2; g.tongue = 0; g.mouth = 0; g.earBack = long ? 0.35 : 0; if (Math.sin(D.t * 0.7) > 0.95) { g.headTilt = 0.4; g.earBack = -0.2 } }
-    else if (S === 'greet') { if (D.woofC < 0) { D.woofC = 0; voice('bark') } face = P.n; g.hop = Math.abs(Math.sin(D.t * 9)) * 0.06; g.tailWag = 1.4; g.tailSpeed = 20; g.tongue = 1; g.mouth = 0.5; g.headPitch = -0.3; if (D.t > D.dur) go('follow', 0) }
-    else if (S === 'fetchRun') { if (s.mode === 'fly' || s.mode === 'ground') { target = s.mode === 'fly' ? s.b : s.n; spd = 3.0; arrive = 0.06; g.earBack = 0.5; if (s.mode === 'ground' && angTo(D.n, s.n) * R < 0.07) { s.mode = 'mouth'; go('fetchBack', 15) } } else go('follow', 0) }
-    else if (S === 'fetchBack') { target = P.n; spd = 2.4; arrive = 0.3; g.tailWag = 1.2; g.tailSpeed = 18; g.tongue = 0; g.mouth = 0
-      if (dHer < 0.28) { s.mode = 'ground'; s.n.copy(D.n).addScaledVector(D.f, 0.06 / R).normalize(); if (D.throws >= 3) D.lastFetchH = T.h; go('sitWait', 6); D.mood = Math.min(1, D.mood + 0.2); burst(hearts.current, 2) } }
-    else if (S === 'sitWait') { if (D.woofC < 0) { D.woofC = 0; if (D.throws < 3) voice('woof', { delay: 0.5 }) } face = P.n; g.sit = 1; g.tailWag = 1.3; g.tailSpeed = 18; g.headPitch = -0.25; g.headTilt = Math.sin(D.t * 1.3) * 0.3; if (D.ex > 1.2) { g.pant = 1; g.mouth = 0.7; g.tongue = 1 } if (dHer > 0.9 || D.t > D.dur) { D.lastFetchH = T.h; D.throws = 0; go('follow', 0) } }
+    else if (S === 'greet') { if (D.woofC < 0) { D.woofC = 0; voice('bark') } face = P.n; greet(g,D.t); g.tailWag = 1.4; g.tailSpeed = 20; g.tongue = 1; g.mouth = 0.5; g.headPitch = -0.3; if (D.t > D.dur) go('follow', 0) }
+    else if (S === 'fetchRun') { if (s.mode === 'fly' || s.mode === 'ground') { target = s.mode === 'fly' ? s.b : s.n; const gap = angTo(D.n,target)*R
+        spd = Math.min(3,.35+gap*3); arrive = .1
+        g.sniff = Math.max(0,1-gap*2.5); g.earBack = 0.5; if (s.mode === 'ground' && gap < .14) { s.mode = 'mouth'; go('fetchBack', 15) } } else go('follow', 0) }
+    else if (S === 'fetchBack') { target = P.n; spd = 2.4; arrive = .26; g.sniff = Math.max(0,.7-D.t*3,1.2-dHer*2); g.tailWag = 1.2; g.tailSpeed = 18; g.tongue = 0; g.mouth = 0
+      if (dHer < .32) { s.mode = 'ground'; s.n.copy(D.n).addScaledVector(D.f, 0.06 / R).normalize(); if (D.throws >= 3) D.lastFetchH = T.h; go('sitWait', 6); D.mood = Math.min(1, D.mood + 0.2); burst(hearts.current, 2) } }
+    else if (S === 'sitWait') { if (D.woofC < 0) { D.woofC = 0; if (D.throws < 3) voice('woof', { delay: 0.5 }) } if (D.t<1.4) face=P.n; g.sit = 1; g.tailWag = 1.3; g.tailSpeed = 18; g.headPitch = -0.25; g.headTilt = Math.sin(D.t * 1.3) * 0.3; if (D.ex > 1.2) { g.pant = 1; g.mouth = 0.7; g.tongue = 1 } if (D.t>=1.4) idleGaze('sit'); if (dHer > 0.9 || D.t > D.dur) { D.lastFetchH = T.h; D.throws = 0; go('follow', 0) } }
     else if (S === 'eat') { const bn = BOWLD.eat
       if (!bn) go('follow', 0); else if (angTo(D.n, bn) * R > (D.ate ? 0.14 : 0.05) || !BOWLD.full) { target = bn; // once he's tucked in, small shuffles don't stop him eating
          spd = D.t < 3 ? 2.2 : 1.2; arrive = 0.03; g.tailWag = 1.3; g.tailSpeed = 18; if (!BOWLD.full) { face = BOWLD.n; g.sit = 1; g.headTilt = 0.35; target = null } }
       else { face = BOWLD.n; still = true; const chomp = Math.sin(D.t * 12); g.crouch = 0.35; g.sniff = 1; g.headPitch = 0.3 + chomp * 0.08; g.mouth = Math.max(0, chomp) * 0.5; g.tongue = 0; g.tailWag = 1.2; g.tailSpeed = 16; g.eyes = 0.6
         D.ate = (D.ate || 0) + dt; if (D.ate > 5) { D.ate = 0; BOWLD.full = 0; toast(`${D.name} wolfs it down and licks his nose. ♥`, 'hand', 2600); burst(hearts.current, 3); D.mood = Math.min(1, D.mood + 0.2); go('sit', 999) } }
       if (D.t > D.dur) { BOWLD.full = 0; go('follow', 0) } }
-    else if (S === 'sniff') { g.sniff = 1; g.headYaw = Math.sin(D.t * 2.3) * 0.35; g.tailWag = 0.5; g.earBack = -0.2; g.mouth = 0; g.tongue = 0; if (D.t % 0.6 < dt) puff.current?.emit(1, 0.15, 0.1, [0, 0.01, 0.1]); if (D.t > D.dur && !D.forced) go('follow', 0) }
-    else if (S === 'dig') { g.crouch = 0.6; g.sniff = 0.6; const a = Math.sin(D.t * 16); g.pawL = Math.max(0, a) * 0.6; g.pawR = Math.max(0, -a) * 0.6; g.tailWag = 1; g.tailSpeed = 14; g.tailUp = 1
-      if (D.t % 0.12 < dt) puff.current?.emit(2, 0.6, 0.3, [0, 0.015, 0.085])
-      if (D.t > D.dur && !D.forced) { if (Math.random() < 0.4 || D.forceFind) { const item = DIG[Math.floor(Math.random() * DIG.length)], it = { id: Date.now() + '' + Math.random(), item, n: D.n.clone().addScaledVector(D.f, 0.1 / R).normalize() }; D.dug = [...D.dug.filter(x => !x.taken).slice(-2), it]; G.s.seen[item] = G.s.seen[item]; toast(`${D.name} dug up something — a ${ITEMS[item].name}!`, item, 3200) } go('follow', 0) }
+    else if (S === 'sniff') { scent(g,D.t); g.tailWag = 0.5; g.earBack = -0.2; g.mouth = 0; g.tongue = 0; if (D.t % 0.6 < dt) puff.current?.emit(1, 0.15, 0.1, [0, 0.01, 0.1]); if (D.t > D.dur && !D.forced) go('follow', 0) }
+    else if (S === 'dig') { const scraping = dig(g,D.t); g.tailWag = 1; g.tailSpeed = 14; g.tailUp = 1
+      if (scraping && D.t % 0.12 < dt) puff.current?.emit(2, 0.6, 0.3, [0, 0.015, 0.085])
+      if (D.t > D.dur && !D.forced) { if (Math.random() < 0.4 || D.forceFind) { const item = DIG[Math.floor(Math.random() * DIG.length)], it = { id: Date.now() + '' + Math.random(), item, n: D.n.clone().addScaledVector(D.f, 0.1 / R).normalize() }; D.dug = [...D.dug.filter(x => !x.taken).slice(-2), it]; toast(`${D.name} dug up something — a ${ITEMS[item].name}!`, item, 3200) } go('follow', 0) }
       if (D.forced && D.t > 2.5 && !D.dug.length) { const it = { id: 'f', item: 'coin', n: D.n.clone().addScaledVector(D.f, 0.1 / R).normalize() }; D.dug = [it] } }
-    else if (S === 'roll') { const k = D.forced ? (D.t % 3.2) / 3.2 : D.t / Math.max(1, D.dur); g.roll = k > 0.15 && k < 0.85 ? 1 : 0; g.lie = 1; g.tongue = 1; g.mouth = 0.6; g.eyes = 0.4; g.bodyYaw = Math.sin(D.t * 4) * 0.25 * g.roll; g.tailWag = 0.8; if (D.t > D.dur && !D.forced) go('shake', 0.9) }
-    else if (S === 'shake') { g.bodyYaw = Math.sin(D.t * 40) * 0.25; g.headTilt = Math.sin(D.t * 40) * 0.5; g.eyes = 0.2; if (D.t % 0.1 < dt && D.wasWet) drops.current?.emit(3, 0.55, 0.7, [0, 0.085, 0]); if (D.t > D.dur) { D.wasWet = false; go('follow', 0) } }
+    else if (S === 'roll') { const k = D.forced ? (D.t % 3.2) / 3.2 : D.t / Math.max(1, D.dur); rub(g,k); g.tongue = 1; g.mouth = .6; g.eyes = .4; g.tailWag = 0.8; if (D.t > D.dur && !D.forced) go('shake', 0.9) }
+    else if (S === 'shake') { shake(g,D.t,D.dur); g.eyes = 0.2; if (D.t % 0.1 < dt && D.wasWet) drops.current?.emit(3, 0.55, 0.7, [0, 0.085, 0]); if (D.t > D.dur) { D.wasWet = false; go('follow', 0) } }
     else if (S === 'bark') { const sh = D.sheep; if (sh) face = sh.n; const k = (D.t * 2.2) % 1, cyc = Math.floor(D.t * 2.2); if (cyc !== D.woofC) { D.woofC = cyc; if (cyc === 0 || Math.random() < 0.6) voice('bark') } const woof = k < 0.25; g.mouth = woof ? 1 : 0.1; g.tongue = 0; g.headPitch = woof ? -0.35 : 0; g.hop = woof ? 0.025 : 0; g.earBack = woof ? -0.3 : 0; g.tailWag = 1; g.tailSpeed = 16; g.crouch = 0.3; bub.current.visible = woof || k < 0.5
       if (D.t > D.dur && !D.forced) { bub.current.visible = false; go('follow', 0) } }
     else if (S === 'splash') { const lake = ZONES.lake, lc = _x.set(lake.x, lake.y, lake.z)
@@ -422,7 +432,7 @@ export function Dog() {
       g.sniff = D.t % 3 < 1.8 ? 1 : 0; g.headTilt = D.t % 3 >= 1.8 ? 0.35 : 0; g.tailWag = 0.5; g.tongue = 0; g.mouth = 0; if (D.t % 0.7 < dt && g.sniff) puff.current?.emit(1, 0.12, 0.1, [0, 0.01, 0.1])
       if (!D.forced && (dHer > 1.7 || D.t > D.dur)) go('catchup', 0) }
     else if (S === 'catchup') { target = P.n; spd = 2.6; arrive = 0.5; g.earBack = 0.4; g.tailWag = 1.1; g.tailSpeed = 16; g.tongue = 1; g.mouth = 0.5; if (dHer < 0.65 && !D.forced) go(D.ex > 1.2 ? 'pant' : 'follow', 4.5) }
-    else if (S === 'pant') { g.sit = 1; g.pant = 1; g.tongue = 1; g.mouth = 0.75; g.headPitch = -0.15; g.tailWag = 0.6; g.eyes = 0.8; face = idleGaze('pant'); if (!D.forced && (D.t > D.dur || (herMoving && dHer > 0.6))) { D.ex = 0; go('follow', 0) } }
+    else if (S === 'pant') { g.sit = 1; g.pant = 1; g.tongue = 1; g.mouth = 0.75; g.headPitch = -0.15; g.tailWag = 0.6; g.eyes = 0.8; idleGaze('pant'); if (!D.forced && (D.t > D.dur || (herMoving && dHer > 1.15))) { D.ex = 0; go('follow', 0) } }
     else if (S === 'explore') { // off on his own for a bit, then back
       if (D.sub === 0) { target = D.exT; spd = 1.25; arrive = 0.12; g.tailWag = 0.8; if (angTo(D.n, D.exT) * R < 0.14 || D.t > 9) { D.sub = 1; D.t2 = 0 } }
       else { D.t2 += dt; g.sniff = 1; g.headYaw = Math.sin(D.t * 2.2) * 0.4; g.tongue = 0; g.mouth = 0; if (D.t2 % 0.6 < dt) puff.current?.emit(1, 0.12, 0.1, [0, 0.01, 0.1]); if (D.t2 > 3.2) D.sub = 2 }
@@ -432,23 +442,23 @@ export function Dog() {
       const side = _s.crossVectors(P.n, P.fwd), spot = _t.copy(P.n).addScaledVector(side, 0.26 / R).addScaledVector(P.fwd, 0.05 / R).normalize()
       if (angTo(D.n, spot) * R > 0.08 && D.t < 6) { target = spot; spd = 1.2; arrive = 0.06 } else { face = TALK.open?.obj ? _gb.copy(TALK.open.obj.position).normalize() : P.n; g.sit = 1; g.headTilt = Math.sin(D.t * 0.9) > 0.6 ? 0.4 : 0; g.tailWag = 0.4; g.earBack = Math.sin(D.t * 0.9) > 0.6 ? -0.25 : 0 }
       if (!TALK.open && !D.forced) go('follow', 0) }
-    else if (S === 'petted') { face = P.n; g.sit = 1; g.eyes = 0.15; g.headPitch = -0.4; g.headTilt = Math.sin(D.t * 2) * 0.35; g.tailWag = 1.5; g.tailSpeed = 20; g.tongue = 1; g.mouth = 0.6; g.earBack = 0.5; if (D.t > D.dur) go('sit', 999) }
+    else if (S === 'petted') { if (D.t<.48) face=P.n; g.sit=1; fuss(g,D.t); g.tongue = 1; g.mouth = 0.6; g.earBack = 0.5; if (D.t > D.dur) go('sit', 999) }
     else if (S === 'sit' || S === 'lie') { g.sit = S === 'sit' ? 1 : 0; g.lie = S === 'lie' ? 1 : 0; g.tailWag = 0.35 + 0.6 * D.mood; if (D.ex > 1.2) { g.pant = 1; g.tongue = 1; g.mouth = 0.7 }
-      face = idleGaze(S, D.t > 25)
-      if (herMoving && dHer > 0.45 && !D.forced) go(S === 'lie' && D.t > 4 ? 'stretchUp' : 'follow', 0.85); if (D.t > 7 && S === 'sit' && !D.forced && D.ex < 1) go('lie', 999) ; D.idleT += dt
+      idleGaze(S)
+      if ((herMoving && dHer > .92 || dHer > 1.65) && !D.forced) go(S === 'lie' && D.t > 4 ? 'stretchUp' : 'follow', 0.85); if (D.t > 7 && S === 'sit' && !D.forced && D.ex < 1) go('lie', 999); D.idleT = 0
       // she has been standing about a long while: a polite "woof?" to ask what's next (now and then, not every time)
       if (D.state === S && !D.forced && herStill > 35 && D.nudgeCD < 0 && dHer < 1.6) { D.nudgeCD = 100 + Math.random() * 80; if (Math.random() < 0.6) go('nudge', 2.4) } }
     else if (S === 'stretchUp') { // getting up after lying a while: a long play-bow stretch with a half yawn, then off after her
-      const k = Math.min(1, D.t / D.dur); g.stretch = Math.sin(Math.PI * k) * 1.1; g.tailUp = 1.2; g.tailWag = 0.6; g.mouth = Math.max(0, Math.sin(Math.PI * k * 1.4)) * 0.7; g.eyes = 1 - 0.6 * g.mouth; g.earBack = 0.3 * g.mouth
+      const k = Math.min(1, D.t / D.dur); g.stretch = Math.sin(Math.PI * k**.8)**.72 * 1.1; g.tailUp = 1.2; g.tailWag = 0.6; g.mouth = Math.max(0, Math.sin(Math.PI * k * 1.4)) * 0.7; g.eyes = 1 - 0.6 * g.mouth; g.earBack = 0.3 * g.mouth
       if (D.t > D.dur) go('follow', 0) }
     else if (S === 'nudge') { face = P.n; g.sit = 1; g.headTilt = 0.4; g.earBack = -0.3; g.tailWag = 1; g.tailSpeed = 14; g.headPitch = -0.25
       if (D.t > 0.6 && D.woofC < 0) { D.woofC = 0; voice('woof') } if (D.t > 0.6 && D.t < 0.85) { g.mouth = 0.8; g.headPitch = -0.4 }
-      if (D.t > D.dur || (herMoving && dHer > 0.45)) go(herMoving ? 'follow' : 'sit', 999) }
+      if (D.t > D.dur || (herMoving && dHer > .45)) go(herMoving ? 'follow' : 'sit', 999) }
     else if (S === 'potter') { // she's stopped for a while: he ambles about close by, nose down, and settles somewhere new
       if (D.sub === 0) { target = D.ptT; spd = 0.55; arrive = 0.06; g.tailWag = 0.6; if (angTo(D.n, D.ptT) * R < 0.08 || D.t > 6) { D.sub = 1; D.t2 = 0 } }
-      else { D.t2 += dt; g.sniff = 1; g.headYaw = Math.sin(D.t * 2.6) * 0.3; g.tailWag = 0.7; g.mouth = 0; g.tongue = 0; if (D.t2 % 0.6 < dt) puff.current?.emit(1, 0.12, 0.1, [0, 0.01, 0.1])
+      else { D.t2 += dt; scent(g,D.t2); g.tailWag = 0.7; g.mouth = 0; g.tongue = 0; if (D.t2 % 0.6 < dt) puff.current?.emit(1, 0.12, 0.1, [0, 0.01, 0.1])
         if (D.t2 > 1.6 + D.seed * 0.3) { if (D.ptN-- > 0 && pickPotter()) D.sub = 0; else go(Math.random() < 0.5 ? 'lie' : 'sit', 999) } }
-      if (!D.forced && (herMoving && dHer > 0.6)) go('follow', 0) }
+      if (!D.forced && (herMoving && dHer > 1.15)) go('follow', 0) }
     else if (S === 'zoomies') { // a sudden burst of joy: a couple of tearing laps round her, ears pinned, then flop and pant
       const side = _s.crossVectors(P.n, P.fwd), rel = _a.copy(D.n).sub(P.n), ang = Math.atan2(rel.dot(side), rel.dot(P.fwd)) + D.zDir * 0.75
       target = _t.copy(P.n).addScaledVector(P.fwd, Math.cos(ang) * 0.75 / R).addScaledVector(side, Math.sin(ang) * 0.75 / R).normalize()
@@ -490,8 +500,17 @@ export function Dog() {
       const slot = _t.copy(P.n).addScaledVector(P.fwd, -0.36 / R).addScaledVector(side, D.side * 0.24 / R).normalize()
       if (inYard(slot) !== inYard(P.n) || !sameSide(slot, P.n) || dogBlocked(slot, -0.08)) slot.copy(P.n) // her back is to the water: just come to her
       const dSlot = angTo(D.n, slot) * R
-      if (dSlot > 0.12 || herMoving) { target = slot; spd = dHer > 2.2 ? 2.7 : dHer > 1.0 ? 1.7 : herMoving ? 1.2 : 0.6; arrive = 0.09 }
-      if (!herMoving && dHer < 0.8 && inYard(D.n) === inYard(P.n) && sameSide(D.n, P.n) && !dogBlocked(D.n, 0)) { D.idleT += dt; if (D.idleT > 0.9) go('sit', 999) } else D.idleT = 0
+      const nearby = !herMoving && dHer > .25 && dHer < .85 && !D.route &&
+        inYard(D.n) === inYard(P.n) && sameSide(D.n,P.n) && !dogBlocked(D.n,0)
+      if (!nearby && (dSlot > 0.12 || herMoving)) { target = slot; spd = dHer > 2.2 ? 2.7 : dHer > 1.0 ? 1.7 : herMoving ? 1.2 : 0.6; arrive = 0.09 }
+      if (nearby) {
+        D.idleT += dt
+        // Ease out of a direct approach before planting his haunches.
+        const toward = tan(D.n,_ga.copy(P.n).sub(D.n),_ga)
+        const yaw = Math.atan2(_x.crossVectors(D.f,toward).dot(D.n),D.f.dot(toward))
+        if (Math.abs(yaw)<1.15 && D.speed<.32) D.f.applyAxisAngle(D.n,-(Math.sign(yaw)||D.side)*dt*1.9)
+        if (D.idleT>.9) { D.idleT=0; go('sit',999) }
+      } else D.idleT=0
       // side-quests
       const sheep = HOME.GAME?.sheep; if (!P.cloudDog && sheep && D.barkCD < 0) for (const sh of sheep) if (angTo(D.n, sh.n) * R < 1.2) { D.barkCD = 18; D.sheep = sh; go('bark', 2.6); break }
       const lake = ZONES.lake, lc = _x.set(lake.x, lake.y, lake.z), toLake = angTo(D.n, lc)
@@ -499,20 +518,15 @@ export function Dog() {
       if (D.state === 'follow' && D.splashCD < 0 && sGap < 0.35 && sGap > 0 && dHer < 1.2 && !D.route && sameSide(P.n, D.n)) { if (Math.random() < 0.5) { D.splashCD = 30; D.splashT = riverEdge(); go('splash', 3.5) } else D.splashCD = 12 }
       if (D.state === 'follow' && D.decT < 0) chooseQuest(herMoving)
     }
-    if (!restingTogether && (D.state === 'sit' || D.state === 'lie') && !D.forced && D.t > 2.5 && D.decT < 0) chooseQuest(false)
+    if (!restingTogether && (D.state === 'sit' || D.state === 'lie') && !D.forced && D.t > 2.5 && D.gz?.mode !== 'doze' && D.decT < 0) chooseQuest(false)
     if (intent === 'follow' && TALK.open && D.state !== 'talkSit' && !FETCHING.has(D.state) && D.state !== 'wait' && D.state !== 'toDoor' && dHer < 3.5 && !D.forced) go('talkSit', 999)
-    // sitting / lying / panting: his body settles at a lazy angle to her, his head does the looking (pets/gaze.js)
-    function idleGaze(pose, drowsy) {
-      const want = tan(D.n, _ga.copy(P.n).sub(D.n), _ga)
-      const fresh = !D.gz || D.clock - D.gzClock > 0.2; D.gzClock = D.clock // (sit -> lie -> pant keep the same spot and angle)
-      if (fresh) { // just settled: turn part-way toward her, rarely square on
-        D.gz = { mode: 'her', t: 0, dur: 1.2 + Math.random(), yaw: 0, pitch: 0 }
-        const off = Math.random() < 0.75 ? (Math.random() < 0.5 ? -1 : 1) * (0.55 + Math.random() * 0.9) : 0
-        D.gzAt = (D.gzAt || new THREE.Vector3()).copy(D.n).addScaledVector(want.applyAxisAngle(D.n, off), 0.3 / R).normalize() }
-      const gz = D.gz; gz.t += dt; if (gz.t > gz.dur) { D.gz = nextGaze(gz.mode, pose, drowsy); return D.gzAt }
-      tan(D.n, _ga.copy(P.n).sub(D.n), want); const herYaw = Math.atan2(_x.crossVectors(D.f, want).dot(D.n), D.f.dot(want))
-      if (gazePose(g, gz, D.t, herYaw)) D.gzAt.copy(D.n).addScaledVector(want.applyAxisAngle(D.n, -Math.sign(herYaw) * 0.5), 0.3 / R).normalize() // shuffle round, still a little off-square
-      return D.gzAt }
+    function idleGaze(pose) {
+      if (D.clock-D.gzClock>.2) D.gz=null
+      D.gzClock=D.clock
+      const toward=tan(D.n,_ga.copy(P.n).sub(D.n),_ga)
+      const yaw=Math.atan2(_x.crossVectors(D.f,toward).dot(D.n),D.f.dot(toward))
+      idleAttention(D,g,pose,D.t,dt,yaw)
+    }
     function pickPotter() { for (let i = 0; i < 8; i++) { const a = Math.random() * 6.283, r = 0.35 + Math.random() * 0.4, n = _t.copy(D.n).addScaledVector(D.f, Math.cos(a) * r / R).addScaledVector(_s.crossVectors(D.n, D.f), Math.sin(a) * r / R).normalize()
         if (angTo(n, P.n) * R < 1.3 && angTo(n, P.n) * R > 0.2 && !dogBlocked(n, -0.15) && sameSide(n, P.n) && inYard(n) === inYard(P.n) && !HOME.colliders.some(c => angTo(n, c.n) < c.r + 0.03)) { D.ptT = (D.ptT || new THREE.Vector3()).copy(n); D.sub = 0; return true } } return false }
     function friend(key) { if (!key) return null; for (const c of NPCS) if (c.key === key && c.ready && c.n && c.obj && c.obj.visible !== false) return c; return null }
@@ -537,7 +551,7 @@ export function Dog() {
     if (!restingTogether && (D.state === 'follow' || D.state === 'sit' || D.state === 'lie' || D.state === 'pant' || D.state === 'potter')) catCheck()
     // weighted random side-quests with per-kind cooldowns, so it never settles into a loop
     function chooseQuest(moving) { D.decT = 1.1 + Math.random() * 0.8; if (Math.random() > (moving ? 0.16 : 0.24)) return
-      const now = D.clock, cd = D.cd, W = moving ? { trail: 1.1, chase: 0.7, dawdle: 0.55, explore: 0.3, dig: 0.2, roll: 0, potter: 0, zoomies: 0 } : { dig: 0.9, trail: 0.7, roll: 0.55, chase: 0.6, explore: 0.5, dawdle: 0, potter: 1.0, zoomies: D.mood > 0.7 && !inYard(D.n) ? 0.2 : 0 }
+      const now = D.clock, cd = D.cd, W = moving ? { trail: 1.1, chase: 0.7, dawdle: 0.55, explore: 0.3, dig: 0.2, roll: 0, potter: 0, zoomies: 0 } : { dig: 0.9, trail: 0.7, roll: 0.55, chase: 0.6, explore: 0.5, dawdle: 0, potter: 2.4, zoomies: D.mood > 0.7 && !inYard(D.n) ? 0.2 : 0 }
       for (const k in W) if ((cd[k] ?? -1) > now) W[k] = 0; if (D.lastQ) W[D.lastQ] *= 0.3
       const k = pickW(W); if (!k) return; D.lastQ = k; cd[k] = now + ({ trail: 14, chase: 20, dawdle: 35, explore: 60, dig: 18, roll: 40, potter: 12, zoomies: 180 }[k]) * (0.7 + Math.random() * 0.6)
       if (k === 'trail') { D.seed = Math.random() * 6; go('trail', 3 + Math.random() * 3) } else if (k === 'chase') startChase(); else if (k === 'dawdle') go('dawdle', 7)
@@ -636,14 +650,15 @@ export function Dog() {
     { const s2 = D.state; D.breath = g.tongue < 0.3 ? 0 : Math.max(g.pant || 0, D.speed > 1.7 ? 0.55 : 0, s2 === 'greet' || s2 === 'petted' || s2 === 'sitWait' ? 0.35 : 0, s2 === 'zoomies' ? 0.7 : 0) }
     // ---------- gait + placement ----------
     st.speed = D.speed / DOG_CFG.s; st.run = D.speed > 1.9 ? 1 : 0; st.phase += dt * D.speed / (DOG_CFG.stride * DOG_CFG.s) * (st.run ? 1.1 : 1.5)
+    drivePip(st, Math.atan2(_x.crossVectors(beforeTurn,D.f).dot(D.n),beforeTurn.dot(D.f)), dt)
     const bnow = bowlN(); if (bnow && bowlR.current) { bowlR.current.position.copy(surf(bnow, _ga)); bowlR.current.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(bnow, BOWLD.away), bnow, BOWLD.away)); bowlR.current.children[0].visible = !!BOWLD.full; bowlR.current.visible = !HOME.inside }
     root.current.position.copy(surf(D.n, _a)).addScaledVector(D.n, bridgeLift(D.n) + peakLift(D.n) + kennelLift); root.current.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(D.n, D.f), D.n, D.f))
   })
   return <>
     <group ref={root}>
-      <group ref={rig} scale={DOG_CFG.s}><Quadruped cfg={DOG_CFG} st={st} /></group>
+      <group ref={rig} scale={DOG_CFG.s}><Quadruped pipRest cfg={DOG_CFG} st={st}
+        headAccessory={<group ref={stickM} position={[0,-.025,.077]} visible={false}><Stick /></group>} /></group>
       {PetsDemo && <Suspense fallback={null}><PetsDemo /></Suspense>}
-      <group ref={stickM} position={[0, 0.095, 0.134]} rotation={[0, Math.PI / 2, 0]} visible={false}><Stick /></group>
       <group position={[0.04, 0.23, 0.06]}><Bubble bref={bub} scale={0.68} /></group>
       <Puffs pref={puff} color="#b08a5e" n={14} /><Puffs pref={drops} color="#bfe8f5" n={16} />
       <Hearts gref={hearts} y={0.17} size={0.09} />
