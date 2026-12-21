@@ -17,6 +17,11 @@ function gesture(t, start, peak, hold, end) {
 }
 
 export function natsuActs(L, B, st) {
+  if(st.woodCue?.name==='copycat'){
+    const u=st.woodCue.u,w=Math.sin(Math.PI*u)
+    B.head.rotation.y+=.34*w*(1-2*ease((u-.31)/.19))
+    B.head.rotation.x+=.19*w;B.upL.rotation.x-=.52*w;B.foL.rotation.x-=.3*w
+  }
   const action = st.sisterAct
   const eating=action==='family' && st.move<.15 && st.act==='look'
   snackPose(L,B,eating,st.forestTime)

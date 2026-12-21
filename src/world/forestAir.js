@@ -29,6 +29,7 @@ export function forestAir(grove,north=[]){
     wings.setColorAt(i,new Color(i<2?'#ffc460':'#fff1bd'))
   }
   for(let i=4;i<10;i++)wings.setColorAt(i,new Color(i<6?'#fff197':'#ffb475'))
+  const contact=new Vector3()
   const gold=new Color('#ffdc55')
   function update(t,player,night,rain,event,actor,day=0){
     const force=forestBreeze(t)*(.72+coastalWind.value*.4)
@@ -54,6 +55,17 @@ export function forestAir(grove,north=[]){
       o.rotateY(age*2+i);o.rotateX(.72+sin(4*age)*.6);o.rotateZ(.56*cos(age*2))
       o.scale.set(.018,.036,.012).multiplyScalar(Math.min(1,u*10,(1-u)*14))
       o.updateMatrix();leaves.setMatrixAt(count++,o.matrix)
+    }
+    if(event?.name==='wind'){
+      const center=event.monkey?.n||event.anchor,u=event.u
+      for(let j=0;j<2;j++){
+        const v=Math.max(0,Math.min(1,u*1.25-j*.24))
+        o.position.copy(center).multiplyScalar(R+height(center)+.56-.47*v+.06*sin(v*9))
+          .addScaledVector(actor.fwd,.22).addScaledVector(drift.crossVectors(center,actor.fwd),1.65*v-.82)
+        o.quaternion.setFromUnitVectors(axis,center);o.rotateY(12*v);o.rotateX(.75)
+        o.scale.set(.016,.033,.01).multiplyScalar(sin(PI*v))
+        o.updateMatrix();leaves.setMatrixAt(count++,o.matrix)
+      }
     }
     if(event?.name==='golden'){
       const u=event.u
@@ -98,12 +110,21 @@ export function forestAir(grove,north=[]){
       const trail=event.name==='trail',u=event.u
       const h=event.name==='basket'?.35:event.name==='sneeze'?.15:.23
       const n=event.wing,f=event.monkey?.f||actor.fwd
+      const land=event.anchor?.isObject3D?Math.max(0,Math.min(1,(u-.15)*5,(.72-u)*7)):0
+      if(land){
+        const node=event.anchor
+        contact.set(0,event.name==='basket'?.022:0,0)
+        node.localToWorld(contact);group.worldToLocal(contact)
+        contact.addScaledVector(n,event.name==='basket'?.011:.008)
+      }
       for(let j=0;j<(trail?3:1);j++){
         const v=u-j*.074,fade=Math.max(0,Math.min(1,v*6,(1-u)*6))
         for(const s of [-1,1]){
           o.position.copy(n).multiplyScalar(R+height(n)+h+.061*sin(t*4+j)+.17*(1-fade))
             .addScaledVector(f,trail?.22+v*1.55:.16+.04*cos(7*v))
             .addScaledVector(drift.crossVectors(n,f),.115*sin(8*v+j))
+          if(land)o.position.lerp(contact,land)
+          if(trail)o.position.addScaledVector(drift,(j-1)*.48*v*v)
           o.quaternion.setFromUnitVectors(axis,n);o.rotateY(t+j);o.rotateZ(s*(.65+.55*sin(t*17+j)))
           o.translateX(s*BUTTERFLY_SPAN*.24);o.rotateX(-PI/2)
           o.scale.setScalar(BUTTERFLY_SPAN*.26*fade)

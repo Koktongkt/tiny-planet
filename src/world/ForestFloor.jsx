@@ -57,7 +57,7 @@ export default function ForestFloor({grove,spots,player,north:wood}){
   },[family,player,director])
   const air=useMemo(()=>forestAir(grove,north?.trees),[grove,north])
   const dusk=useMemo(forestNight,[])
-  const wet=useRef(false)
+  const wet=useRef(false),after=useRef(0)
   const still=useRef(0),options=useRef([])
   useEffect(registerForest,[])
   useEffect(()=>()=>{life.hide();air.dispose();dusk.dispose()},[life,air,dusk])
@@ -66,9 +66,9 @@ export default function ForestFloor({grove,spots,player,north:wood}){
     const t=wind.time.value,rain=T.rain||0,day=G.s.day
     air.group.visible=dusk.group.visible=!!near
     // WEATHER is a whole-day forecast. The clock supplies actual showers.
-    const kind=WEATHER.kind==='drizzle'||WEATHER.kind==='storm'?WEATHER.kind:T.kind
+    const kind=['drizzle','storm','cloudy','breezy'].includes(WEATHER.kind)?WEATHER.kind:T.kind
     const sky={rain,night:T.night,kind},period=periodAt(rot.a)
-    const weather=forestWeather(sky),awake=near&&weather!=='quiet'&&period!=='night'
+    const weather=period==='night'&&kind!=='storm'?'sleep':forestWeather(sky),awake=near&&weather!=='quiet'
     const dry=awake&&weather==='dry'
     const choices=options.current
     choices.length=0
@@ -80,12 +80,14 @@ export default function ForestFloor({grove,spots,player,north:wood}){
       family.update(dt,player,day,sky,period,free,G.s.taken)
       const pip=family.takePip()
       if(wet.current&&dry&&!family.gathering){
+        after.current=1
         const a=family.monkeys.find(m=>m.active&&m.rest&&!m.cd&&!m.social)
-        if(a){family.partnerCue(a,'shake',null,2);a.social=false}
+        if(a){family.partnerCue(a,'inspect',null,3.6);a.social=false}
       }
+      after.current=dry?Math.max(0,after.current-dt/1.7):0
       wet.current=rain>.08||weather==='shelter'
       still.current=free?still.current+dt:0
-      if(T.night>.62&&rain<.3){
+      if(awake&&T.night>.62&&rain<.3){
         if(within(planting.n,2.2))choices.push('memory','wander')
         if(within(groveCentre,2.6))choices.push('roots','wander','sleep','golden')
         if(day%3===1&&within(basin.n,2.1))choices.push('basin')
@@ -95,7 +97,7 @@ export default function ForestFloor({grove,spots,player,north:wood}){
         if(still.current>4&&!seated&&within(beds[1].n,1.7)&&T.night<.2&&rain<.1)choices.push('hand')
         life.choices(choices,n,seated)
       }
-      const eligible=!family.gathering&&!TALK.open&&!G.ui.panel&&!ACT.kind&&!player.rowing&&!player.sailing&&
+      const eligible=awake&&!family.gathering&&!TALK.open&&!G.ui.panel&&!ACT.kind&&!player.rowing&&!player.sailing&&
         (dry||T.night>.62&&rain<.3)
       if(director.live&&director.live.daylight!==dry)director.finish()
       event=director.tick(Math.min(.1,dt),eligible,kind=>offers(kind,{family,life,day,period,player,
@@ -103,7 +105,7 @@ export default function ForestFloor({grove,spots,player,north:wood}){
       if(event)event.daylight=dry
       dusk.update(t,n,T.night,rain,event,day)
       air.update(t,n,T.night,dry?rain:Math.max(.25,rain),event,player,day)
-      if(awake)life.update(Math.min(dt,.06),t,n,event,seated,day,weather,period)
+      if(awake)life.update(Math.min(dt,.06),t,n,event,seated,day,weather,period,after.current)
     }else {
       family.hide()
       // Cancel the encounter on exit. Keep its quiet interval paused outside.

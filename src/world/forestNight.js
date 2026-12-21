@@ -78,7 +78,8 @@ export function forestNight(){
     if(!lights.visible)return
     count=0
     const u=event?.u||0,e=event?.name,fade=sin(u*PI)
-    for(const tip of tips)dot(tip,mint,.16,.32*glow)
+    const sleep=e==='sleep'?fade:0,breath=.55+.45*sin(t*1.6)
+    for(const tip of tips)dot(tip,mint,.16,.32*glow*(1+sleep*(breath-.5)))
     groups.forEach((b,i)=>{
       if(i>=5&&flanks.length){
         const k=(day+2*(i-5))%6
@@ -89,7 +90,7 @@ export function forestNight(){
       for(let j=0;j<(i<3?5:3);j++){
         const a=t*(.64+i*.027)+i*7+j*2.4,r=(i<3?.23:.38)*(1-.81*gather)
         p.set(r*sin(a),.25+.11*cos(2*a)+.06*sin(a*.63),r*cos(a*.83)).applyQuaternion(b.q).add(b.pos)
-        dot(p,gold,.091,glow*(.53+.48*sin(a*3.24))*(i<3?1:max(0,sin(t*.17+i))))
+        dot(p,gold,.091,glow*((1-sleep)*(.53+.48*sin(a*3.24))*(i<3?1:max(0,sin(t*.17+i)))+sleep*breath))
       }
     })
     if(close(giantFrame)){
@@ -107,7 +108,7 @@ export function forestNight(){
           if(f<0||f>1)continue
           const r=.54+f*(length-.54)
           p.set(r*sin(a),.06+.38*(1-f)**2+.038*sin(3*t+j),r*cos(a)).applyQuaternion(giantFrame.q).add(giantFrame.pos)
-          dot(p,gold,e==='roots'?.12:.065,glow*sin(PI*f)*(e==='roots'?1:.36))
+          dot(p,e==='roots'?mint:gold,e==='roots'?.12:.065,glow*sin(PI*f)*(e==='roots'?1:.36))
         }
       }
     }
@@ -133,7 +134,7 @@ export function forestNight(){
       for(let i=0;i<16;i++){
         const a=i*2.4+t*.38,r=.53+i*.054
         p.set(r*cos(a),.17+.12*sin(i+2*t)+(e==='sleep'?.66*(1-u):0),r*sin(a)).applyQuaternion(frame.q).add(frame.pos)
-        dot(p,e==='sleep'?mint:gold,.09,fade*glow*(.55+.45*sin(i+t*3)))
+        dot(p,e==='sleep'?mint:gold,.09,fade*glow*(e==='sleep'?breath:.55+.45*sin(i+t*3)))
       }
     }
     if(e==='wander'){

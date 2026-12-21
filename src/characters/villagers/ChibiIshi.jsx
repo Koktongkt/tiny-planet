@@ -674,7 +674,12 @@ export const ISHI = {
       talkGestures(L, st)
       if (!LIFE_OFF) { lifeStep(L, B, st, dt, t, R_, state.camera); if(st.act==='remember') payRespects(B,st,L)
         else if(st.forestAct==='contemplate'){
-          B.head.rotation.x-=.24+.07*Math.sin(t*.71)
+          const cue=st.woodCue
+          if(cue?.name==='elderRabbit'||cue?.name==='meditate'){
+            const w=Math.sin(Math.PI*cue.u)
+            B.head.rotation.x+=(cue.name==='elderRabbit'?.34:.18)*w
+            B.chest.rotation.x+=.09*w;B.foR.rotation.x-=.24*w
+          }else B.head.rotation.x-=.24+.07*Math.sin(t*.71)
           B.chest.rotation.x-=.08
           for(const k of ['L','R'])B['sh'+k+'n'].rotation.x-=.89
         }

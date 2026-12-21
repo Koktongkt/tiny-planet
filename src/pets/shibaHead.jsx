@@ -103,7 +103,7 @@ export function ShibaHead({ c, M, set, expression }) {
   return <group scale={hr}>
     <Part geo={headGeo} mat={coat} out={ink} />
     <mesh ref={set('face')} geometry={FACE.geo} material={fm} renderOrder={2} />
-    <group position={NOSE}><mesh geometry={GEO.sph} material={M.nose} scale={[0.135, 0.085, 0.06]} />
+    <group name="pipNose" position={NOSE}><mesh geometry={GEO.sph} material={M.nose} scale={[0.135, 0.085, 0.06]} />
       <mesh geometry={GEO.sph} material={M.shine} position={[-0.04, 0.035, 0.045]} scale={[0.035, 0.02, 0.012]} /></group>
   </group>
 }

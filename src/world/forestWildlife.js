@@ -1,5 +1,5 @@
 import {Group,Vector3,Matrix4,Quaternion,MathUtils,CylinderGeometry,Mesh,MeshToonMaterial} from 'three'
-import {at as nAt,nearNorthWalk} from './northWood.js'
+import {at as nAt,nearNorthWalk,northWalks} from './northWood.js'
 import {rootSeat} from './forestStops.js'
 import {R,around,height,place} from '../world.js'
 import {auditSpots,actors,navRoute,legBlocked,pushOut,insideBlocker} from './blockers.js'
@@ -40,10 +40,11 @@ export function squirrelVisit(site,delay=4,animal=forestSquirrel()){
   const origin=at(tree.n),normal=tree.n,bark=new Vector3(),along=new Vector3()
   let state='hidden',age=0,wait=delay,level=1,distance=0,stride=0,holding=false,run=0,stop=0
   function enter(next){state=next;age=0}
-  function update(dt,t,player){
+  function update(dt,t,player,event){
     dt=min(dt,.06)
     const range=gap(player,n)
-    age+=dt
+    const drop=event?.name==='fallingAcorn'&&event.actors.includes(visit)
+    if(!drop)age+=dt
     if(state==='hidden'){
       group.visible=false
       wait-=dt
@@ -54,7 +55,7 @@ export function squirrelVisit(site,delay=4,animal=forestSquirrel()){
     group.visible=true
     if(range<.79&&!['escape','climb','turn','reverse'].includes(state))enter(level>0?'reverse':'turn')
     const before=distance,was=level
-    switch(state){
+    if(!drop||range<.79)switch(state){
       case 'reverse':
         if(age>.14)enter('climb')
         break
@@ -109,9 +110,22 @@ export function squirrelVisit(site,delay=4,animal=forestSquirrel()){
     shadow.visible=!level
     forage(state==='eat'?age:t,stride,run,state==='watch'||range<1.15?1:0,holding)
     if(state==='sniff')root.getObjectByName('head').rotation.x+=.47*smooth(age/.38)
+    food.position.copy(footing.pos).addScaledVector(dir,.046)
+    if(drop){
+      const u=event.u
+      const h=u<.48?.77*(1-(u/.48)**2):.09*max(0,sin((u-.48)*21))*(1-u)
+      food.position.addScaledVector(end,h)
+      root.getObjectByName('head').rotation.x-=.55*min(1,h*3)
+    }
+    if(visit.listening||visit.noticed){
+      const head=root.getObjectByName('head')
+      head.rotation.y=visit.noticed?.36:-.29
+      head.rotation.x-=.22
+    }
     food.visible=!holding
   }
-  return {group,update,hide(){group.visible=false;actors.remove(animal)},get state(){return state},n,site}
+  const visit={group,update,hide(){group.visible=false;actors.remove(animal)},get state(){return state},n,site}
+  return visit
 }
 
 const forkGeo=new CylinderGeometry(.017,.044,1,7)
@@ -159,6 +173,7 @@ function meadowVisitor(group,homes,i,seed){
     else h.patch=browsePatch(h,seed)
   }
   a.n.copy(site.end);a.f.copy(site.dir)
+  a.regular=homes.filter(h=>h.outing==null).length
   let elapsed=seed*3.1,up=1,wait=2+seed*.41,route=[],visiting=false
   let flight=0,next=null,stay=28+seed*3,assigned=-1
   const arc=new Vector3()
@@ -166,7 +181,8 @@ function meadowVisitor(group,homes,i,seed){
   function update(dt,player,friend,singing,day,shelter,period){
     // Different repeat lengths break the every-other-day shuffle. An
     // observer never sees a visitor change territory at a clock boundary.
-    const wanted=(day+Math.floor(day/(seed+2))+seed*2)%homes.length
+    const excursion=homes.findIndex(h=>h.outing===day%12)
+    const wanted=excursion>=0?excursion:(day+Math.floor(day/(seed+2))+seed*2)%a.regular
     if(!next&&!friend&&(!singing||shelter)&&(assigned<0||!a.model.visible||gap(player,a.n)>3.55)){
       if(assigned!==day&&index!==wanted){
         index=wanted;site=homes[index];route=[];up=1;wait=2;slot=0
@@ -206,7 +222,7 @@ function meadowVisitor(group,homes,i,seed){
       step(a,elapsed,dt,walking,!walking&&wait<1,!walking&&wait>1,false)
     }else{
       stay-=dt
-      if(!next&&!singing&&up===1&&stay<=0&&site.neighbour){
+      if(!next&&!singing&&period!=='evening'&&up===1&&stay<=0&&site.neighbour){
         next=site.neighbour;flight=0
         a.f.copy(next.perch).sub(site.perch).projectOnPlane(a.n).normalize()
       }
@@ -225,7 +241,7 @@ function meadowVisitor(group,homes,i,seed){
       }
       const {end,tree,dir,ground,perch}=site
       const cycle=22+(seed-2)*.83
-      const target=singing||elapsed%cycle<cycle-5||gap(player,end)<.92?1:0
+      const target=singing||period==='evening'||elapsed%cycle<cycle-5||gap(player,end)<.92?1:0
       const old=up
       up=MathUtils.clamp(up+Math.sign(target-up)*dt*1.45,0,1)
       a.perched=up===1
@@ -279,6 +295,18 @@ export function forestWildlife(grove,north=[]){
         pool.delete(tree);h.neighbour=b;b.neighbour=h;homes.push(b);break
       }
     }
+    // The same northern rabbit occasionally browses the eastern verge
+    // and shrine path, even when neither villager takes their outing.
+    if(i===4)for(const [lane,u,outing] of [[2,.62,1],[0,.86,5]]){
+      const center=northWalks[lane].getPointAt(u).normalize()
+      let patch
+      for(let j=0;j<16&&!patch;j++){
+        const base=around(center,.86/R,j*2.4),end=around(center,.51/R,j*2.4)
+        if(!clear(base,.12)||!clear(end,.12)||nearNorthWalk(end,.15)||legBlocked(base,end,room))continue
+        patch={tree:s.tree,base,end,dir:end.clone().projectOnPlane(base).normalize(),outing}
+      }
+      if(patch)homes.push(patch)
+    }
     return meadowVisitor(group,homes,kinds[i],i)
   }).filter(Boolean)
   if(wild.size)sites.push(...[[4.7,5.5],[-6.6,3.5],[.7,10]].map(v=>pick(...v,wild,nAt)).filter(Boolean))
@@ -294,7 +322,7 @@ export function forestWildlife(grove,north=[]){
     let best,dist=rabbit?1.65:3.08
     for(const v of visitors){
       const d=gap(rabbit?v.a.n:v.site.tree.n,player)
-      if(!v.flying&&v.a.rabbit===rabbit && d<dist){best=v;dist=d}
+      if(v.a.model.visible&&!v.flying&&v.a.rabbit===rabbit&&(rabbit||v.a.perched)&&d<dist){best=v;dist=d}
     }
     return best
   }
@@ -312,7 +340,9 @@ export function forestWildlife(grove,north=[]){
       if(event?.name==='friend'){
         host=closest(n,true)
         if(host)for(let i=0;i<9;i++){
-          const target=offset(n,temp.copy(host.a.n).projectOnPlane(n).applyAxisAngle(n,i*2.4),.37)
+          temp.copy(host.a.n).projectOnPlane(n)
+          if(temp.lengthSq()<1e-10)temp.copy(host.site.dir)
+          const target=offset(n,temp.applyAxisAngle(n,i*2.4),.37)
           if(clear(target,.12)&&actors.available(target,host.a.r,host.a)){dest=target;break}
         }
       }
@@ -382,13 +412,34 @@ export function forestWildlife(grove,north=[]){
     if(visit){visit.hide();group.remove(visit.group)}
     visit=null
   }
-  function update(dt,t,player,event,seated,day=0,weather,period){
+  function update(dt,t,player,event,seated,day=0,weather,period,after=0){
     group.visible=true
     const singing=event?.name==='chirp'||event?.name==='chorus'
-    const shelter=weather==='shelter'
+    const shelter=weather==='shelter'||weather==='sleep'
     for(const v of visitors){
       const call=event?.name==='call'&&event.actors.includes(v.a)
       v.update(dt,player,v===host&&dest,shelter||call||v===host&&singing,day,shelter,period)
+      const a=v.a,b=a.nodes
+      if(!a.rabbit)b['wing-1'].rotation.z=b.wing1.rotation.z=0
+      if(a.model.visible&&!v.flying){
+        if(weather==='sleep'){
+          b.body.rotation.x=.23;b.body.position.y=a.rabbit?36:33
+          if(a.rabbit)b.head.rotation.set(.48,0,.16)
+          else {b.bill.rotation.x=b.chin.rotation.x=0}
+          b['eye-1'].scale.y=b.eye1.scale.y=.064
+        }else if(after>0&&!a.rabbit){
+          const shake=sin((1-after)*PI)*sin(after*34)
+          b.body.rotation.z+=.29*shake
+          b['wing-1'].rotation.z=-.25*shake;b.wing1.rotation.z=.25*shake
+        }else if(event?.name==='wind'&&event.actors.includes(a)){
+          const brace=sin(event.u*PI)**2
+          b.body.rotation.x+=.17*brace
+          if(a.rabbit)b['ear-1'].rotation.x+=.37*brace
+        }else if(a.watch&&a.rabbit){
+          b.head.rotation.x=event?.name==='sniff'?.33:-.16
+          b.head.rotation.z=.14*sin(t*2)
+        }
+      }
       if(call){
         const beat=Math.floor(event.u*8)
         if(event.actors[beat%event.actors.length]===v.a){
@@ -410,7 +461,8 @@ export function forestWildlife(grove,north=[]){
     for(let i=0;i<sites.length;i++){
       const range=gap(player,sites[i].tree.n)
       if(range>3.2||range<1.25)continue
-      if(readyAt[i]<0)readyAt[i]=t+2+((day*7+i*13)%19)
+      if(readyAt[i]<0)readyAt[i]=t+(period==='morning'?1:2)+((day*7+i*13)%19)
+      if(after>.95)readyAt[i]=min(readyAt[i],t+1+i*.3)
       if(readyAt[i]<=t&&(best<0||readyAt[i]<readyAt[best]))best=i
     }
     if(!visit&&best>=0&&event?.name!=='watch'){
@@ -420,12 +472,12 @@ export function forestWildlife(grove,north=[]){
       group.add(visit.group)
     }
     if(visit&&event?.name!=='watch'){
-      visit.update(dt,t,player)
+      visit.update(dt,t,player,event)
       if(visit.state==='hidden'){
         visit.hide();group.remove(visit.group);visit=null
       }
     }
     if(singing&&host&&host.a.perched)host.a.model.rotateY(PI)
   }
-  return {group,update,hide,choices,sites,hosts,visitors,get visit(){return visit}}
+  return {group,update,hide,choices,closest,sites,hosts,visitors,get visit(){return visit}}
 }
