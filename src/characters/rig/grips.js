@@ -122,6 +122,15 @@ export function gripSetup(name, cfg, level) {
         B.head.rotation.x+=.07+.1*Math.cos(st.t*1.47)
       }
       forestPose?.(B, st)
+      const cue=st.woodCue
+      if(cue&&((name==='Ume'&&cue.name==='notice')||(name==='Sota'&&['rabbitStudy','insects'].includes(cue.name)))){
+        const w=Math.sin(Math.PI*cue.u)**2
+        B.chest.rotation.x+=(name==='Ume'?.15:.28)*w
+        B.head.rotation.x+=(cue.name==='insects'?-.16:.22)*w
+        B.head.rotation.z+=.12*w
+        if(name==='Sota')B.thL.rotation.x-=.21*w
+        else B.foL.rotation.x-=.37*w
+      }
       if (name === "Ume"  && level === 1) {
         const pitch = Math.asin((st.tipZ || 0) / .191)
         item.rotation.x = pitch

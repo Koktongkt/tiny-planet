@@ -154,13 +154,18 @@ export function hanaActs(L, B, st, dt) {
     if (L.mood === 'happy') L.blush = Math.max(L.blush, 0.45 * mv)
   }
   // the basket: hangs from her left hand; the arm stays bent a little and swings less, the basket stays level
-  const bw = L.basketW = (L.basketW ?? 0) + ((L.basket ? 1 : 0) - (L.basketW ?? 0)) * Math.min(1, dt * 6)
+  const bw = L.basketW = (L.basketW ?? 0) + ((L.basket||admire ? 1 : 0) - (L.basketW ?? 0)) * Math.min(1, dt * 6)
   if (bw > 0.01) {
     const busyL = fid === 'twirl' || fid === 'greet' || fid === 'bounce' ? envelope(L.fu, d, 0.3) : 0, hw = bw * (1 - busyL) // her own two-armed moves take the arm back
     B.upL.rotation.x += (-0.12 - B.upL.rotation.x) * 0.6 * hw; B.upL.rotation.z += (0.05 - B.upL.rotation.z) * 0.6 * hw; B.foL.rotation.x += (-0.55 - B.foL.rotation.x) * 0.8 * hw
   }
   if (Pr.basket) {
-    Pr.basket.visible = L.basket
+    Pr.basket.visible = L.basket||admire
+    st.flowerBasket=Pr.basket
+    if(st.woodCue?.name==='basket'){
+      const w=Math.sin(Math.PI*st.woodCue.u)**2
+      B.head.rotation.x+=.25*w;B.head.rotation.y+=.27*w;B.foL.rotation.x-=.28*w
+    }
     // keep it hanging level: undo the arm chain's tilt (and a soft swing from her walk)
     const rx = B.root.rotation.x + B.hips.rotation.x + B.chest.rotation.x + B.upL.rotation.x + B.foL.rotation.x
     const rz = B.root.rotation.z + B.hips.rotation.z + B.chest.rotation.z + B.upL.rotation.z + B.foL.rotation.z

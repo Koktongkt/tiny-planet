@@ -338,7 +338,7 @@ because the ordinary sweep precedes their northern window.
   scheduled Silver story or evening reunion can consume a day's visit.
 - During drizzle birds stay up, rabbits make for cover and at most one
   capuchin rests by its trunk. Actual rain stops outings. When the weather
-  clears one nearby resting monkey can shake itself dry. The garden, root,
+  clears a resting monkey can inspect a wet leaf and birds shake out their wings. The garden, root,
   pool and northern paths share the same night event budget. The golden
   leaf, drifting lights and butterfly trail use existing batches.
 - [Timing and interruption tests](../tests/unit/forest-rhythm.test.mjs)
@@ -346,3 +346,22 @@ because the ordinary sweep precedes their northern window.
   Run the forest render budgets on both devices, startup memory comparison,
   footprint audit and quick gameplay checks. Seasonal behaviour (5F) remains
   deferred. The encounter timer does not read the season.
+
+### R1–R8 verification
+
+Run `node --test tests/unit/forest*.test.mjs tests/unit/monkey*.test.mjs tests/unit/north-days.test.mjs`.
+[Encounter tests](../tests/unit/forest-completion.test.mjs) stage individual opportunities
+through the normal selector and interrupt them. Separate route tests use the
+forest layout and the daily stops. A staged opportunity measures behaviour
+and cleanup. Use the timing tests to check frequency.
+
+| Area | What to check |
+| --- | --- |
+| R1 | The northern rabbit visits the eastern verge and shrine path on separate days. One capuchin occasionally explores a southern resting place. |
+| R2 | Ume observes a squirrel, Momo imitates a capuchin under Natsu’s supervision, Sota studies insects or a rabbit, Hana attracts a butterfly, Hoshino sketches and Ishi watches a rabbit. Leaving clears the cue. |
+| R3 | Four levels of familiarity affect approaches and replies. Pip follows two scent points with the usual movement controller. Commands take priority. |
+| R4 | Dawn stretches, cloudy pauses, shelter, storm withdrawal, drying wings, evening returns and sleep depend on local conditions. |
+| R5 | A chase uses clear ground. Bird replies, a rabbit visit, a falling acorn, butterfly contact and a gust use the same quiet interval. |
+| R6 | One Silver can climb away, rest at the roots, receive grooming, sit with Pip, leave a pale leaf, meditate with Ishi or join the 35-day reunion. |
+| R7 | Check the sequential carvings, mint light, root pulse, drifting lights and golden leaves with the event active and after cancellation. |
+| R8 | Compare head holds, ear movement, paw contact and tail follow-through on both rigs. Run both forest budgets, the live footprint audit, mobile memory and quick browser tests. |

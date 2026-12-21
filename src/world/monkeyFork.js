@@ -9,7 +9,7 @@ import {branchRoute} from './monkeyBranches.js'
 const wood=new CylinderGeometry(1,1,1,8)
 const bark=new MeshToonMaterial({color:'#a46b45',gradientMap:RAMP})
 const up=new Vector3(0,1,0)
-export function monkeyFork(parent,climb){
+export function monkeyFork(parent,climb,observer=false){
   const {base,tree}=climb
   const x=base.clone().sub(tree.n).projectOnPlane(base).normalize()
   const z=x.clone().cross(base).normalize()
@@ -31,8 +31,10 @@ export function monkeyFork(parent,climb){
   }
   const trunk=world(-base.angleTo(tree.n)*R,-.032,0)
   limb(trunk,world(.24,-.032,0),.032)
+  if(!observer){
   limb(trunk,world(-.04,-.024,.32),.029)
   limb(world(-.04,-.024,.32),world(.27,-.024,.32),.024)
+  }
   const route=branchRoute(),pos=new Vector3(),direction=new Vector3(),right=new Vector3(),matrix=new Matrix4()
   let jump=null
   function cancel(){
@@ -68,7 +70,25 @@ export function monkeyFork(parent,climb){
     root.quaternion.setFromRotationMatrix(matrix.makeBasis(right.crossVectors(base,direction),base,direction))
     model.move(clock,{mode,phase,distance,reach:90,extension:Math.sin(Math.PI*phase)})
   }
-  return {pose,cancel}
+  function watch(a,player,u,dt){
+    const {model,clock}=a
+    const h=.72*tree.s*ease(u/.27)
+    const out=ease((u-.27)/.11)-ease((u-.76)/.11)
+    const away=ease((u-.86)/.14)
+    const root=model.root
+    root.position.copy(source).addScaledVector(base,h+.71*tree.s*away).addScaledVector(x,.16*out)
+    direction.copy(player).projectOnPlane(base).normalize()
+    if(u<.27||u>.87){
+      direction.copy(x).negate()
+      model.move(clock,{mode:'climb',distance:1000*(h+.71*tree.s*away),reach:138})
+    }else{
+      a.f.lerp(direction,Math.min(1,dt*6)).normalize()
+      direction.copy(a.f).projectOnPlane(base).normalize()
+      model.activity(clock,'listen',(u-.27)/.6,4)
+    }
+    root.quaternion.setFromRotationMatrix(matrix.makeBasis(right.crossVectors(base,direction),base,direction))
+  }
+  return {pose,cancel,watch}
 }
 function ease(t){
   const u=Math.max(0,Math.min(1,t))

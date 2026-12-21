@@ -1,5 +1,5 @@
 // Seated forest studies. +Z faces forward, soles at y=0, units in thousandths.
-import {BufferGeometry, CatmullRomCurve3, TubeGeometry, Vector3, Color, BufferAttribute} from 'three'
+import {MathUtils, BufferGeometry, CatmullRomCurve3, TubeGeometry, Vector3, Color, BufferAttribute} from 'three'
 import {wildlifeTemplate} from '../memory/wildlife.js'
 import {group, oval, eye, finish, ink, headInk, part, line} from '../meadow/meadowWildlife.js'
 import {monkeyActivities} from './monkeyActivities.js'
@@ -149,6 +149,11 @@ function build(silver){
   for(const sign of [-1,0,1]){
     oval(leaf,[sign*7,6,0],[5,sign?9:13,2],'#e39539',(x,y,z)=>[x+sign*y,y,z],false,10)
   }
+  if(silver){
+    const pale=group(root,'moonleaf')
+    oval(pale,[0,0,0],[11,21,2],'#d4f7dd',(x,y,z)=>[x*(1-.35*y),y,z+.45*y*y],false,14)
+    line(pale,[[0,-22,2],[0,-3,2.3],[0,15,2]],1,'#79af89')
+  }
   return finish(root,ink,210,175)
 }
 
@@ -171,10 +176,18 @@ export function forestMonkey(kind){
     acts.expression(t)
     const breath=Math.sin(2.5*t)
     body.position.y=49+breath
-    head.rotation.set(-.08+.018*breath,.14*Math.sin(1.4*t),silver?.066+.035*breath:-.16+.06*breath)
+    // Short saccades with a long fixation. The torso follows only the
+    // larger glance. Keep breathing independent from where the animal looks.
+    const beat=t/(silver?8.4:6.7),phase=beat%1
+    const glance=Math.sin(2.4*Math.floor(beat)+.8)*.18*
+      (MathUtils.smoothstep(phase,.18,.21)-MathUtils.smoothstep(phase,.42,.49))
+    body.rotation.y=glance*.23
+    head.rotation.set(-.055+.009*breath,glance,silver?.025:-.035)
+    tail.rotation.z=0
     tail.rotation.y=silver?.035*Math.sin(t):.17*Math.sin(2*t)
     tail.rotation.x=silver?0:.06*breath
-    for(const e of eyes)e.scale.y=.05+.95*Math.min(1,Math.abs((t+(silver?.4:0))%3.6-2)/.1)
+    const blink=Math.min(Math.abs(phase-.18),Math.abs(phase-.79))*6.7
+    for(const e of eyes)e.scale.y=.055+.945*MathUtils.smoothstep(blink,0,.092)
   }
   pose(0)
   function activity(t,action,progress,personality=0){

@@ -122,7 +122,7 @@ test('rabbits do not shift ranges in lockstep or jump patches while watched',()=
     pairs.add([west.homes.indexOf(west.site),north.homes.indexOf(north.site)].join(','))
     assert.equal(south.site,south.homes[0])
   }
-  assert.equal(pairs.size,4)
+  assert.equal(pairs.size,6) // Four regular combinations plus the east and shrine excursions.
   const here=north.site,observer=here.end.clone()
   life.update(.04,18,observer,null,null,17)
   life.update(.04,19,observer,null,null,18)

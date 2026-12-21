@@ -31,7 +31,14 @@ export function hoshinoActs(L, B, st, dt) {
   }
   // Use the normal gesture envelope. Only advance after arrival, between gestures.
   const study=idleOk && st.act==='look' ? st.study : null
-  if(st.forestAct==='fieldNotes' && study==='carving' && !L.sketching)startGesture(L,'notebook')
+  const wildlife=st.woodCue?.name==='sketch'
+  if(wildlife&&!L.wildlife)startGesture(L,'notebook')
+  L.wildlife=wildlife
+  if(wildlife){
+    const glance=Math.sin(st.woodCue.u*Math.PI*3)**4
+    B.head.rotation.x-=.19*glance;B.foR.rotation.z+=.08*Math.sin(st.woodCue.u*50)*(1-glance)
+  }
+  if(!wildlife&&st.forestAct==='fieldNotes' && study==='carving' && !L.sketching)startGesture(L,'notebook')
   L.sketching=st.forestAct==='fieldNotes' && study==='carving'
   if(L.study!==study){
     L.study=study

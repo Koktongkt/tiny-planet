@@ -19,8 +19,9 @@ export function remember(taken,i,day){
   }
 }
 export function forestWeather(sky){
-  if(sky.night>=.6||/storm|^rain/.test(sky.kind))return 'quiet'
-  if(sky.kind==='drizzle'&&sky.rain<.5)return 'shelter'
+  if(sky.kind==='storm')return 'quiet'
+  if(sky.night>=.6)return 'sleep'
+  if(sky.kind==='drizzle'||sky.kind==='rain'||sky.rain>.08)return 'shelter'
   return forestAwake(sky)?'dry':'quiet'
 }
 
