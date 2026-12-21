@@ -5,6 +5,7 @@
 // tapered spiral tube: a cream curl with an orange swirl winding into it. Concept: docs/characters/ref/pets-chibi-concept.jpg.
 import * as THREE from 'three'
 import React from 'react'
+import { movingSurface, tailMotion } from './pipExpression.js'
 import { OUT } from '../home/kit.jsx'
 import { ell, smin, starMesh, patchFur } from './sdfKit.js'
 
@@ -69,13 +70,13 @@ export const legOut = (cut) => legOutC[cut] || (legOutC[cut] = (() => { const m 
   m.fragmentShader = 'varying float vY;\n' + m.fragmentShader.replace('void main(){', `void main(){ if (vY > ${cut.toFixed(3)}) discard;`)
   return m })())
 
-export function DogBody({ c, M, set, legs }) {
+export function DogBody({ c, M, set, legs, skin }) {
   const [bw, bh, bl] = c.body, L = c.legH + bh * 0.2, tm = torsoMat(c)
   const cut = () => -(bh * (-ROOT.y + ROOT.r[1] - 0.35 - 0.08)) / L // just above the bottom of the torso's leg root, in leg units
   return <>
     <group ref={set('torso')} scale={[bw, bh, bl]}><mesh geometry={torsoGeo} material={tm} /><mesh geometry={torsoGeo} material={OUT.pet} /></group>
     {legs.map(([k, sx, fz]) => <group key={k} ref={set('leg' + k)} position={[sx * bw * (fz > 0 ? 0.5 : 0.54), -bh * 0.35, fz * bl * (fz > 0 ? 0.52 : 0.5)]}>
-      <group scale={[c.legR * (fz > 0 ? 1 : 1.08), L, c.legR * (fz > 0 ? 1 : 1.08)]}><mesh geometry={legGeo} material={legMat(c, fz > 0 ? 0 : 1, sx)} /><mesh geometry={legGeo} material={legOut(cut())} /></group>
+      <group scale={[c.legR * (fz > 0 ? 1 : 1.08), L, c.legR * (fz > 0 ? 1 : 1.08)]}><mesh geometry={skin ? (fz > 0 ? skin.front : skin.hind) : legGeo} material={legMat(c, fz > 0 ? 0 : 1, sx)} /><mesh geometry={skin ? (fz > 0 ? skin.front : skin.hind) : legGeo} material={legOut(cut())} /></group>
     </group>)}
   </>
 }
@@ -104,7 +105,12 @@ const TAIL_GLSL = `vec2 q = vec2(-vO.z, vO.y - 1.); float rad = length(q), th = 
   base = mix(uCream, uMain, band*inside); base = mix(base, base*.45, line*inside*.8);`
 const tailMat = (c) => patchFur('pipTail', '#ffffff', { glsl: TAIL_GLSL, decl: 'uniform vec3 uCream; uniform vec3 uMain;', 
   uniforms: { uCream: { value: new THREE.Color(c.col.cream) }, uMain: { value: new THREE.Color(c.col.main) } } })
-export function ShibaTail({ c }) {
+export function ShibaTail({ c, expression }) {
   const s = c.tail.ring, m = tailMat(c)
-  return <group rotation={[0.1, 0, 0]} scale={s}><mesh geometry={tailGeo} material={m} /><mesh geometry={tailGeo} material={OUT.pet} /></group>
+  const coat = React.useMemo(() => expression ? movingSurface(m,expression.tail,tailMotion) : m, [m,expression])
+  const ink = React.useMemo(() => expression ? movingSurface(OUT.pet,expression.tail,tailMotion,true) : OUT.pet, [expression])
+  React.useLayoutEffect(() => () => {
+    if (expression) { coat.dispose(); ink.dispose() }
+  }, [coat,ink,expression])
+  return <group rotation={[0.1, 0, 0]} scale={s}><mesh geometry={tailGeo} material={coat} /><mesh geometry={tailGeo} material={ink} /></group>
 }

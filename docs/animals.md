@@ -33,6 +33,36 @@ Use [the catalogue](../src/animals/catalogue.js) for discovery and [the shared p
 
 Use [petOutline](../src/animals/ink.js) once per shared body or head material. It uses the [human adaptive shader](../src/art/chibi/outlineStudy.js). At grazing edges the approved B preset adds 25% on the body and 20% on the head, with a 2.35× compensation cap. Use CSS height from the active renderer, independent of pixel ratio. If cloning a leg hull, preserve the render callback and upper-leg cut. Painted details and toy outlines stay separate.
 
+#### Pip rest study · phases 1–4 · approved 21 December 2026
+
+The outdoor dog and indoor visitor opt into [Pip’s rest pose](../src/pets/pipRest.js) on the shared quadruped. Keep the existing routines in charge of where he goes, his gaze and when to wake. The title sequence has its own choreography. Photo poses, rolls and rides retain their own controls. The cats use the original leg geometry.
+
+Each participating rig owns two bendable copies of the leg geometry, one per pair, released on unmount. The coat and ink share the bent surface. The solver aligns each rounded sole with the local ground during rest. A staggered reach leads into the chin drop. A long nap adds a small shift onto one hip and a brief double paw twitch. Waking while still lying raises the head first. Existing movement or stretch goals can interrupt immediately.
+
+The [expression controller](../src/pets/pipExpression.js) owns independent ear springs, eyelid and jaw targets, and the lag between the tail root and tip. Drive sleep from the routine, never a blink or yawn. Keep the chest, neck and tail on one respiratory phase. The coat and ink use identical vertex bends in rest coordinates. Each rig releases its private materials. Keep the painted atlas, head and tail geometry shared. These layers do not choose who Pip looks at.
+
+Run the [expression tests](../tests/unit/pip-expression.test.mjs), the [rest tests](../tests/unit/pip-rest.test.mjs) and the kennel smoke test. Inspect the transition from sitting and standing, the paw contact at full rest and the return to following. Review the indoor mat, yard bed and open ground from both the front and side.
+
+#### Pip movement and attention · phases 5–9 · approved 21 December 2026
+
+The outdoor and indoor controllers share [motion inputs](../src/pets/pipMotion.js) and [idle attention](../src/pets/gaze.js). Keep them on simulation time across desktop, mobile web and installed apps. No new textures, models, listeners or timers are needed.
+
+| Phase | What to preserve |
+| --- | --- |
+| 5 · Posture | Shift weight over the haunches and adjust a forepaw while sitting. Let the rest controller own the fold and chin when lying down. |
+| 6 · Travel | Supply local speed, signed turn and elapsed seconds to the [gait solver](../src/pets/gait.js). Substep fast strides. Keep route selection, gate crossings and collisions in the game controllers. |
+| 7 · Play | Sweep the nose between scent samples, pause digging between bursts, ease onto the back, then let the head lead the shake. |
+| 8 · Interaction | Greet with a diminishing bounce, lean into a stroke and ease back out. The stick follows the muzzle. Pickup and delivery must trigger before the stopping radius. |
+| 9 · Independence | No obligatory player glance on settling. Sample a reachable bearing once for 0.72–1.10 seconds, with 9–14 idle seconds between starts. A nearby step need not end a rest. Direct greetings, games, food and story cues keep their own intent. |
+
+Run [motion checks](../tests/unit/pip-motion.test.mjs) and the animal suite. Compare the same village stop with the previous build. Check a nearby pass, departure, a sniff stop, a turn with the stick, a return to rest and a visit indoors. The measured glance share counts deliberate check-ins only. A scan may pass across the player.
+
+#### Pip integration · phase 10
+
+KT approved the village comparison, independent walk, play and interaction clips on 21 December 2026. Keep the same motion and attention rules on every platform. The outdoor and indoor rigs hand off through the existing visit state. When entering a visit, boat, bicycle crate or photo pose, release the previous ground gait and cached gaze. Preserve the glance cooldown. Rebuild foot targets from the rig on the next stride. Never transfer a held stick, active turn or braking impulse between rigs.
+
+For regression checks, run `npm run test:animals` and the kennel and mobile smoke tests. Verify return to standing after a visit or ride, the first step out of rest and the absence of a compulsory player glance. Check both Safari and the installed app on a physical phone when available. Browser emulation cannot establish the device memory limit.
+
 ### Wildlife and local effects
 
 The [meadow models](../src/meadow/meadowWildlife.js) author in thousandths with +Y up and +Z forward. The sheep and squirrel builders apply their own final scale. For example, the [squirrel](../src/world/forestSquirrel.js) borrows small mammal ink and clones a [world template](../src/memory/wildlife.js). Its acorn pose and trunk escape stay private. Supply private materials to the template owner once. Leave common toon and shadow materials with the prop kit.

@@ -10,7 +10,9 @@ import { useFrame } from '@react-three/fiber'
 import { cel, OUT, GEO } from '../home/kit.jsx'
 import { fur, SHADOW } from '../GhibliPerson.jsx'
 import { ShibaHead } from './shibaHead.jsx'
-import { DogBody, ShibaTail } from './shibaBody.jsx'
+import { newExpression, express, followThrough } from './pipExpression.js'
+import { newRestPose, stepRest, poseRest } from './pipRest.js'
+import { DogBody, ShibaTail, legGeo } from './shibaBody.jsx'
 import { CatHead } from './catHead.jsx'
 import { CatBody, CatTail } from './catBody.jsx'
 import { newFeet, stepFeet, legAngles, bodyFromFeet, spring } from './gait.js'
@@ -29,7 +31,14 @@ const spr0 = () => ({ x: 0, v: 0 })
 function Part({ geo = GEO.sph, mat, out = OUT.pet, pos, scl, rot, children, gref }) {
   return <group ref={gref} position={pos} rotation={rot}><group scale={scl}><mesh geometry={geo} material={mat} />{out && <mesh geometry={geo} material={out} />}</group>{children}</group>
 }
-export function Quadruped({ cfg, st, headAccessory }) {
+export function Quadruped({ cfg, st, headAccessory, pipRest = false }) {
+  const rest = useMemo(() => pipRest ? newRestPose() : null, [pipRest])
+  const expression = useMemo(() => pipRest ? newExpression() : null, [pipRest])
+  const skin = useMemo(() => pipRest ? { front:legGeo.clone(), hind:legGeo.clone() } : null, [pipRest])
+  React.useEffect(() => () => {
+    skin?.front.dispose()
+    skin?.hind.dispose()
+  }, [skin])
   const c = cfg, [bw, bh, bl] = c.body, hr = c.head, M = useMemo(() => Object.fromEntries(Object.entries(c.col).map(([k, v]) => [k, FURRY.has(k) ? fur(v) : cel(v)])), [c])
   const r = useRef({}), set = (k) => (el) => { r.current[k] = el }
   const legs = useMemo(() => [['FL', 1, 1, 0], ['FR', -1, 1, Math.PI], ['RL', 1, -1, Math.PI], ['RR', -1, -1, 0]], [])
@@ -50,22 +59,41 @@ export function Quadruped({ cfg, st, headAccessory }) {
     if (st.frozen) return
     lodStep(lodRoot.current, lod, S3.camera, !!st.ride) // off-screen (cat while she's outdoors, dog waiting by the door while she's in). st.ride holds the far LOD so the crate does not turn the tiny face meshes back on.
     dt = Math.min(dt, 0.05) * (st.ts ?? 1); st.t += dt; const p = st.p, g = st.goal, R_ = r.current, t = st.t; st.R = R_ // st.ts: studio slow-motion; st.R: studio reads paw positions
-    // st.loco (opt-in; the Motion Studio for now): planted-feet gait, body dynamics, per-pose springs. Without it the
+    // st.loco (opt-in; Pip and Motion Studio): planted-feet gait, body dynamics, per-pose springs. Without it the
     // rig is exactly as before. The brain then also feeds st.w (yaw rate), st.a (forward accel) and st.look (head lead).
     const LC = st.loco && c.loco ? c.loco : null, ps = st.ps || (st.ps = {})
+    if (rest && !rest.down && g.lie) rest.fromSit = p.sit
     for (const k in g) { const sk = LC && LC.springs[k]; if (sk) p[k] = spring(ps[k] || (ps[k] = { x: p[k], v: 0 }), g[k], sk[0], sk[1], dt); else { const kk = K[k] ?? 7; p[k] += (g[k] - p[k]) * Math.min(1, dt * kk) } }
+    if (rest) {
+      const active = rest.down || g.lie
+      const bypass = st.ride || st.skipRest
+      stepRest(rest, g, st.speed, dt, bypass)
+      if (active && !g.roll && !bypass) {
+        p.lie = rest.fold
+        if (g.lie) p.sit = rest.fromSit*(1-rest.fold)
+        else if (g.sit) p.sit = Math.min(p.sit,1-rest.fold)
+      }
+    }
+    if (rest && LC && ps.sit && ps.sit.x !== p.sit) {
+      ps.sit.x = p.sit
+      ps.sit.v = 0
+    }
     // blink + ear twitches
     st.blink -= dt; if (st.blink < 0) st.blink = 2.5 + Math.random() * 3.5
     const blink = st.blink < 0.12 ? 0.1 : 1
     if (Math.random() < dt * 0.35) st.twL = 1; if (Math.random() < dt * 0.3) st.twR = 1
     st.twL = Math.max(0, st.twL - dt * 5); st.twR = Math.max(0, st.twR - dt * 5)
+    if (expression) express(expression, st, rest, dt)
     // gait: walk = diagonal pairs, run = bound (front pair / rear pair)
     const sp = st.speed, amp = LC ? 0 : Math.min(1, sp / (c.stride * 3)), run = st.run, ph = st.phase
     const sit = p.sit, lie = Math.max(p.lie, p.curl), roll = p.roll
     let lo = null
     if (LC) {
       const hips = st.hips || (st.hips = legs.map(([k]) => [R_['leg' + k].position.x, R_['leg' + k].position.z])), Lr = c.legH + bh * 0.2, w = st.w || 0
-      const f = st.feet || (st.feet = newFeet(hips)); stepFeet(f, hips, c.gait, { v: sp, w, dt })
+      const f = st.feet || (st.feet = newFeet(hips))
+      // Resolve short stance windows on long frames even at a gallop.
+      const steps = Math.max(1,Math.ceil(dt*Math.max(sp,Math.abs(w)*.05)/.032))
+      for (let i=0;i<steps;i++) stepFeet(f,hips,c.gait,{v:sp,w,dt:dt/steps})
       const bf = bodyFromFeet(f.legs, hips, Lr), S = st.spr || (st.spr = { y: spr0(), p: spr0(), r: spr0(), lean: spr0(), acc: spr0(), tail: spr0() })
       spring(S.y, bf.y - Lr, 400, 0.7, dt); spring(S.p, bf.pitch, 400, 0.7, dt); spring(S.r, bf.roll * 0.5, 400, 0.7, dt)
       const cl = (x, m) => Math.max(-m, Math.min(m, x))
@@ -78,7 +106,7 @@ export function Quadruped({ cfg, st, headAccessory }) {
     const B = R_.body
     B.position.set(0, baseY * (1 - 0.5 * lie - 0.34 * p.crouch - 0.12 * p.stretch - 0.22 * sit) + bob + p.hop * c.s * 0.7 - roll * bh * 0.25 + (lo ? lo.wL * lo.S.y.x : 0), -sit * bl * 0.25)
     B.rotation.set(pitch, p.bodyYaw, roll * 2.6 + Math.sin(t * 9) * 0.05 * p.crouch * (1 - roll) + rollB)
-    const br = 1 + Math.sin(t * (lie > 0.5 ? 2.2 : 3 + 11 * p.pant)) * (0.025 + 0.03 * p.pant) + Math.sin(t * 60) * 0.012 * p.purr // breathing (+ purr buzz, quick panting breaths)
+    const br = 1 + (expression ? expression.air : Math.sin(t * (lie > 0.5 ? 2.2 : 3 + 11 * p.pant))) * (0.025 + 0.03 * p.pant) + Math.sin(t * 60) * 0.012 * p.purr // breathing (+ purr buzz, quick panting breaths)
     R_.torso.scale.set(bw * br, bh * br * (1 - 0.1 * lie), bl * (1 + 0.08 * p.stretch))
     for (const [k, sx, fz, off] of legs) {
       const L = R_['leg' + k]; if (!L) continue
@@ -89,7 +117,7 @@ export function Quadruped({ cfg, st, headAccessory }) {
       let rz = sx * (0.06 + roll * 0.5 + Math.sin(t * 7 + sx) * 0.25 * roll), sy = front ? 1 + 0.2 * sit - 0.25 * lie : 1 - 0.35 * sit - 0.3 * lie
       if (lo) { // aim the column at its planted / swinging paw from where the hip actually is
         const i = LI[k], h = lo.hips[i], hipY = B.position.y - bh * 0.35 * Math.cos(pitch) - h[1] * Math.sin(pitch) + h[0] * Math.sin(rollB)
-        const a = legAngles(lo.f.legs[i], h, lo.Lr, hipY); rx += lo.wL * a.rx; rz += lo.wL * (a.rz - rollB); sy *= 1 + lo.wL * (a.len - 1) }
+        const a = legAngles(lo.f.legs[i], h, lo.Lr, hipY); rx += lo.wL * a.rx; rz += lo.wL * (a.rz - rollB); sy *= 1 + lo.wL * (Math.min(1.22,a.len) - 1) }
       L.rotation.set(rx, 0, rz); L.scale.y = sy
     }
     const H = R_.head
@@ -122,6 +150,20 @@ export function Quadruped({ cfg, st, headAccessory }) {
       s.rotation.z = Math.sin(t * 1.1 + i) * 0.04; if (species === 'cat') s.rotation.x += Math.sin(t * 1.3 - i * 0.55) * 0.09 * (1 - lie) }
     if (R_.curl) { // Shiba: the curled ring sways with the wag, sinks a little when low-spirited
       R_.curl.rotation.set(-0.35 * (1 - Math.min(1, p.tailUp)) + 0.35 * lie, lo ? lo.S.tail.x * 0.6 : 0, Math.sin(t * wf) * wag * 0.22 + p.curl * 0.3); R_.curl.position.x = Math.sin(t * wf) * wag * 0.006 }
+    if (rest) {
+      H.position.x = 0
+      if (LC && roll>0) {
+        // Keep his back on the grass. Tuck the neck and rest on the cheek
+        // so the oversized ears don't have to support the whole body.
+        B.position.y += .026*roll
+        H.position.y -= .062*roll
+        H.position.x = .039*roll
+        H.rotation.x -= .29*roll
+        H.rotation.z -= .91*roll
+      }
+      poseRest(rest, R_, c, skin, legGeo, LC && !st.ride && !st.skipRest ? p : null)
+    }
+    if (expression) followThrough(expression, R_, rest, p)
     if (R_.hearts) R_.hearts.visible = false
     if (R_.shadow) { R_.shadow.visible = !st.ride && !st.hideGroundShadow; const k = 1 / (1 + p.hop * 9); R_.shadow.scale.set(k * (1 + 0.25 * lie), 1, k) }
   })
@@ -130,13 +172,13 @@ export function Quadruped({ cfg, st, headAccessory }) {
   return <group ref={lodRoot}>
     <group ref={set('shadow')} visible={!st.hideGroundShadow}><mesh geometry={SHADOW.geo} material={SHADOW.mat} scale={[bw * 3.2, 1, bl * 2.7]} position={[0, 0.002, 0]} renderOrder={1} /></group>
     <group ref={set('body')}>
-      {species === 'dog' ? <DogBody c={c} M={M} set={set} legs={legs} /> : <CatBody c={c} M={M} set={set} legs={legs} />}
+      {species === 'dog' ? <DogBody skin={skin} c={c} M={M} set={set} legs={legs} /> : <CatBody c={c} M={M} set={set} legs={legs} />}
       {species === 'dog'
-        ? <group position={[0, bh * (c.tail.up ?? 0.62), -bl * (c.tail.back ?? 0.78)]}><group ref={set('curl')}><ShibaTail c={c} M={M} /></group></group>
+        ? <group position={[0, bh * (c.tail.up ?? 0.62), -bl * (c.tail.back ?? 0.78)]}><group ref={set('curl')}><ShibaTail expression={expression} c={c} M={M} /></group></group>
         : <group position={[0, bh * (c.tail.up ?? 0.25), -bl * (c.tail.back ?? 0.95)]}>{tailChain(0)}{c.tail.tube && <CatTail c={c} R={r} />}</group>}
       <group position={[0, bh * (c.headUp ?? 0.42), bl * (c.headFwd ?? 0.88)]}><group ref={set('head')}>
         {headAccessory}
-        {species === 'dog' ? <ShibaHead c={c} M={M} set={set} /> : <CatHead c={c} M={M} set={set} />}
+        {species === 'dog' ? <ShibaHead expression={expression} c={c} M={M} set={set} /> : <CatHead c={c} M={M} set={set} />}
       </group></group>
     </group>
   </group>
