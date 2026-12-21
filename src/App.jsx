@@ -4,6 +4,7 @@ import {harbourEvents,outside,outsideAction} from './npc/harbourEvents.js'
 import {atShop,shopPeriod,shopStep} from './npc/shopRoutine.js'
 import {cottageWings} from './world/apothecarySite.js'
 import {pendingRemedy} from './world/forestStops.js'
+import {northSlot,northernRoute,marketReturn,passedRoadSample} from './npc/northDays.js'
 import {forestSlot,forestAction,insectStop} from './npc/forestDays.js'
 import { woodland, woodAt, groveTrees, nearWalk, logBlocks, foundationBlocks, settlementBlocks, rootBlocks } from './world/forestLayout.js'
 import {fraction,anglerRoute,onLakePier,coastPace,harbourKeys,harbourRoute,harbourStop,availableSeat,quayActivity,stops as quay} from './npc/harbourLife.js'
@@ -458,9 +459,11 @@ const MARKET_SCENERY_COLLIDERS = MARKET_OBSTACLES.scenery.flatMap(o => {
 })
 // a villager's way from one spot to the next, round every blocker near the line (world/blockers.js). The blockers the
 // goal itself stands in (a bench seat, a stool, the dock) are the ones being used: walked into, not round.
-function routeVillager(from, to, skip = usedBy(to, { who: 'villager' })) {
+function routeVillager(from, to, skip = usedBy(to, { who: 'villager' }), returning=false) {
   const coastPath=shoreRoute(from,to); if(coastPath)return coastPath
   const route = (a, b) => navRoute(a, b, { skip, who: 'villager' })
+  const walk=northernRoute(from,to,route) || (returning&&marketReturn(from,to,route))
+  if(walk)return walk
   return peak.site && (nearKeeper(from) || nearKeeper(to)) ? peak.site.descentRoute(from, to, route) : route(from, to)
 }
 const OLD_COLLIDERS = [...SCATTER_HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...[...TREES, ...FIRS].map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...MARKET_SCENERY_COLLIDERS, ...(OLD_WORLD ? [] : slotColliders())]
@@ -845,7 +848,13 @@ function Walker({ w, i }) {
     const PD = window.__dog, dogHold = !!(PD && PD.visitKey === npc.key && PD.state === 'visitGreet' && PD.n)
     const play=npc.playCue
     const playing=play && t<play.until && !talking && !play.other.w.talking && npc.n && play.other.n && npc.n.distanceToSquared(play.other.n)<(.60/R)**2
-    const greetHold = (playing || L.greetT > 0 || L.gT > 0 || (npc.greetAt && t - npc.greetAt < 1.4) || dogHold)
+    // A succession of passing villagers at the market gate must not keep
+    // extending a visitor's wave for the entire walk to the forest.
+    const incoming=npc.greetAt && t-npc.greetAt<1.4
+    if(!L.forestOuting)L.forestWave=null
+    else if(incoming&&(L.forestWave==null||npc.greetAt-L.forestWave>=8))L.forestWave=npc.greetAt
+    const replyWave=incoming&&(!L.forestOuting||t-L.forestWave<1.4)
+    const greetHold = (playing || L.greetT > 0 || L.gT > 0 || replyWave || dogHold)
     const brother = CHIBI && w.follow ? NPCS.find(o => o.key === w.follow) : null
     const nearby = brother?.ready && brother.n && npc.n && npc.n.distanceToSquared(brother.n) < (1.55 / R) ** 2
     const event = nearby && brother.st.siblingEvent
@@ -857,9 +866,10 @@ function Walker({ w, i }) {
     st.sisterAct = L.reaction?.kind
     if (L.reaction) st.sisterTime = t - L.reaction.at
     const invited = !OLD_WORLD && lakeStops[npc.key] && lakeGuest(G.s.day,per,T.rain>.08 || /rain|drizzle|storm/.test(WEATHER.kind))===npc.key
-    const forest=woodland && (w.forestRound || w.follow==='toddler') && forestSlot(npc.key,G.s.day,per,rot.a,T.rain>.08 || /rain|drizzle|storm/.test(WEATHER.kind),
-      npc.key==='old lady' && pendingRemedy(G.s.taken))
-    const insects=forest===insectStop
+    const wetForest=T.rain>.08 || /rain|drizzle|storm/.test(WEATHER.kind)
+    const forest=woodland && (w.forestRound || w.follow==='toddler') && (forestSlot(npc.key,G.s.day,per,rot.a,wetForest,
+      npc.key==='old lady' && pendingRemedy(G.s.taken)) || northSlot(npc.key,G.s.day,per,rot.a,wetForest))
+    const insects=forest?.stage==='watchInsects'
     let forestStage=null
     st.forestHidden=false
     st.lakeActivity=null
@@ -867,7 +877,7 @@ function Walker({ w, i }) {
     if(trip){
       n=_wn.copy(trip.n);fwd=_wf.copy(trip.fwd);act=trip.act;mv=trip.moving?1:0
     }else if (w.mode === 'path' && L.brk) { // Mr. Tanabe's break: off his round to the square's second bench, sit a while, then back to where he left it
-      if(L.brk.lake && !(L.brk.visit===insectStop ? insects : invited) && L.brk.ph!=='back'){
+      if(L.brk.lake && !(L.brk.visit!==lakeStops[npc.key] && L.brk.visit?.stage==='watchInsects' ? L.brk.visit===forest : invited) && L.brk.ph!=='back'){
         L.brk.ph='back'
         L.route=null
       }
@@ -894,7 +904,7 @@ function Walker({ w, i }) {
       if((invited || insects) && ready && !talking && !greetHold && !inPause && L.lakeDay!==G.s.day){
         // Only divert the scheduled lake visitor. Reserve the other side for Pip.
         const join=!insects && restingAtLake(P) && actors.available(guestBank.n,bodyRadius.villager,npc)
-        const visit=insects ? insectStop : join ? guestBank : lakeStops[npc.key]
+        const visit=insects ? forest : join ? guestBank : lakeStops[npc.key]
         if(n.angleTo(insects ? visit.n : lakeStops[npc.key].n)*R<(insects ? 9 : approachRange[npc.key])){
           L.lakeDay=G.s.day
           L.brk={ph:'go',lake:true,visit,seat:visit.n,left:visit.dur,from:n.clone()}
@@ -1056,7 +1066,10 @@ function Walker({ w, i }) {
       goalN = pl.n
       let goal = pl.n
       if (NEWCHAR) { // round the baker's tables: waypoints worked out once per new spot (npc/route.js)
-        if (L.rTo !== pl.n) { L.rTo = pl.n
+        if (L.rTo !== pl.n) {
+          const returning=L.forestOuting&&!forest
+          L.forestOuting=(forest===pl && (npc.key==='grandpa'||npc.key==='basket girl')) || (returning&&L.cur.angleTo(pl.n)*R>6)
+          L.rTo = pl.n
           L.commuting=coastal && w.fishRoute && L.cur.distanceToSquared(pl.n)>(9/R)**2
           if (w.farm) { // a chore in a paddy is reached (and left) along its lane, from the bund at the lane's end
             const exit = L.wade && L.cur.angleTo(L.wade.n) * R < .05 ? L.wade.entry : null
@@ -1068,9 +1081,10 @@ function Walker({ w, i }) {
             L.route=(w.dock?anglerRoute:harbourRoute)(L.cur,pl.n,(a,b)=>navRoute(a,b,{who:'villager',skip}))
             L.wasCoast=!!dockStop || (L.wasCoast && L.cur.distanceToSquared(pl.n)>(1/R)**2)
           } else if(!OLD_WORLD && npc.key==='scholar')L.route=fieldRoute(L.cur,pl.n,routeVillager)
+          else if(returning)L.route=routeVillager(L.cur,pl.n,undefined,true)
           else if(w.mill)L.route=w.mill.route(L.cur,pl.n,routeVillager)
           else L.route = w.familyChild && !(pl.escort && L.cur.distanceToSquared(pl.n)<(1.2/R)**2) ? farmRoute(L.cur,pl.n,routeVillager) : routeVillager(L.cur, pl.n) }
-        while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift()
+        while (L.route.length > 1 && (L.cur.angleTo(L.route[0]) * R < 0.02 || passedRoadSample(L.cur,L.route))) L.route.shift()
         goal = L.route[0] }
       // drift (sweeping, pottering): sway about the spot once there; the walk to it still goes round things
       if (pl.drift && (!NEWCHAR || (L.route.length === 1 && L.cur.angleTo(pl.n) * R < pl.drift + 0.3))) goal = _tw.copy(pl.n).addScaledVector(tangentAt(pl.n, 0), Math.sin(t * 0.25 + i) * pl.drift / R).normalize()
@@ -1111,7 +1125,7 @@ function Walker({ w, i }) {
     // greet each other in passing: two villagers walking within ~0.4 units wave once (cooldown), cheap O(22) scan at ~2 Hz
     if (!talking && ready) { L.gT = (L.gT || 0) - dt; L.gCD = (L.gCD || 0) - dt
       if (full && L.gT <= 0 && L.gCD <= 0 && st.move > 0.3 && (L.scan = (L.scan || 0) - dt) <= 0) { L.scan = 0.5; for (const o of NPCS) { if (st.cart==='push' || o.st.cart==='push' || o === npc || !o.ready || !o.n || npc.childStop?.parent===o || o.childStop?.parent===npc) continue; if (o.n.angleTo(n) * R < 0.42 && (o.st.move > 0.3 || o.stage)) { L.gT = 1.6; L.gCD = 22 + (i % 5) * 3; o.greetAt = t; break } } }
-      const passing = (npc.greetAt && t - npc.greetAt < 1.4 && !act) || L.gT > 0
+      const passing = (replyWave && !act) || L.gT > 0
       if (passing && chibiPostman(w)) { if (!L.bowed && act !== 'sit') { L.bowed = true; st.greetN = (st.greetN || 0) + 1 } if (act !== 'sit') act = 'look'; mv = 0 } // he bows (tanabeActs) rather than waves
       else if (passing && !w.mill && !st.quayCrate && !(coastal && st.fetching) && act !== 'sit' && !(w.farm && (st.cart === 'push' || st.holdBale))) { act = 'wave'; mv = 0 } // hands full (the cart, a bale): no wave
       if (!passing) L.bowed = false }
@@ -1360,8 +1374,14 @@ function Walker({ w, i }) {
     }
     if (act && STATIC_ACTS.has(act) && !(w.mode === 'anchor' && act === 'sweep')) mv = 0
     if(w.farm) st.farmTime = act && act===st.act ? (st.farmTime||0)+dt : 0
-    if(insects && st.lakeActivity==='watchInsects' && act==='look')forestStage=forestAction(npc,NPCS,'showInsect')
+    if(forest===insectStop && st.lakeActivity==='watchInsects' && act==='look')forestStage=forestAction(npc,NPCS,'showInsect')
+    else if(insects&&st.lakeActivity==='watchInsects'&&act==='look')forestStage='watchInsects'
     if(!act || talking || greetHold || act==='wave')forestStage=null
+    if(forestStage&&st.woodCue&&!mv&&!dogHold){
+      const cue=st.woodCue
+      if(cue.target&&act!=='sit')fwd.copy(L.curF.lerp(L.face.copy(cue.target).projectOnPlane(n).normalize(),Math.min(1,dt*5)))
+      if(cue.name==='copycat'&&cue.u>.28){st.sisterAct='discover';st.sisterTime=(cue.u-.28)*5}
+    }
     st.forestTime=forestStage && st.forestAct===forestStage ? st.forestTime+dt : 0
     st.forestAct=forestStage
     if(forestStage==='mix' && st.forestTime>6 && pendingRemedy(G.s.taken))G.s.taken['ume-mixed']=G.s.taken['ume-bench']

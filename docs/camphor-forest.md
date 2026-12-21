@@ -89,7 +89,7 @@ Check the children's destinations in the footprint audit, the full schedule in f
 
 ## Phase 8A · Woodland wildlife
 
-The forest shares its rabbit and bird models and gestures with Windmill Meadow. Each species has two sites. The birds use a low bough with a 17-second tree window in each 22-second cycle. Approaching their feeding spot calls them back up. Rabbits graze, turn and hop between two clear points. Keep the meadow grass slots exclusive to the meadow.
+The forest shares its rabbit and bird models and gestures with Windmill Meadow. Each species has two original sites and a northern resident with changing foraging grounds. The birds use a low bough with a 17-second tree window in each 22-second cycle. Approaching their feeding spot calls them back up. Rabbits graze, turn and hop between two clear points. Keep the meadow grass slots exclusive to the meadow.
 
 The approved squirrel is B with the plume tail. Measure its full silhouette against both meadow animals. The rendered model has a separate acorn, expressive head, torso, feet and plume. A single visitor comes down in stages, scans twice, sniffs, picks up the nut and leaves. A close approach during descent turns it around on the bark. On the ground it pivots, bounds back and climbs. Give it 34–52 seconds of cover between visits at a site. `forestWildlife.js` chooses sites from the final camphor positions and registers the endpoints for the footprint audit. The shared routes and blockers determine which short foraging runs are clear.
 
@@ -118,7 +118,7 @@ Phase 8C was skipped. The apothecary warms its own window material after dusk. O
 
 ## Phase 8F · Small encounters and visitors
 
-The shared timer in `world/forestMoments.js` picks at most one special encounter from the currently eligible list. A change of conditions ends it. Quiet time varies from 38 to 86 seconds. Ordinary animal behaviour continues. A seated player may attract a rabbit or see a squirrel watching from a tree. Near the herbs, remain still for a butterfly. Listen for an answering bird, or watch for a second squirrel at the acorn. Pip can track the escape.
+The shared timer in `world/forestRhythm.js` picks at most one eligible encounter. A change of conditions ends it. Quiet time varies from 90 to 160 seconds. Ordinary animal behaviour continues. A seated player may attract a rabbit or see a squirrel watching from a tree. Near the herbs, remain still for a butterfly. Listen for an answering bird, or watch for a second squirrel at the acorn. Pip can track the escape.
 
 After dark, watch for fireflies clustering at a flower, a moving light between the western stones and tree, a sequence across the three carvings, golden trails along the roots or a wave on the water. No timed prompt announces them.
 
@@ -245,4 +245,104 @@ before-and-after checks.
   garbage in 17 ms. Its floor, plants and stones build in the lazy forest layers. Watch this check in CI. Its
   scratch allocations and the lazy layers' build timing are the first places to trim.
 - Not tested yet: real iPhone (Safari and the Home Screen app), the `journey`, `regions` and `lifecycle` memory
-  suites, villager routines that use the new paths (none do yet), and a full rain day in the new wood.
+  suites, villager routines that use the new paths at the time of that review, and a full rain day in the new wood.
+
+## Northern monkeys · movement and encounter review
+
+The approved capuchin and silver faces live in `src/world/forestMonkey.js`.
+Keep the seated geometry and travel pivots private to each clone. The world owns
+the template, baked mesh buffers and approved small mammal ink. The rigs load
+through ForestFloor. Models are acquired only near a dry, eligible visit.
+
+- `monkeyMotion.js` and `monkeyBranches.js` handle travel poses and the branch course.
+  Open `/monkeytrail.html` for the two gait studies and branch reservations. The
+  branch leap and two-hand hang are studies with measured limbs and branch anchors.
+  Live capuchins now also use measured forks on their own trees when clear.
+- `monkeyActivities.js` owns smiles, open mouths, blinks, prop poses and personality
+  cycles. Review `/monkeydays.html` alongside the original seat in `/monkeystudio.html`.
+- `monkeyFamily.js` assigns two capuchins to each loop. The one silver visitor
+  uses the upper lane on days 4 modulo 7. Day 18 modulo 35 is a possible evening
+  gathering. Check the meeting at the upper lane before dark. Rain, night and
+  leaving the area release the ground actors. Paired routines share a quiet timer.
+- `forestActions.js` offers a wave and an optional persimmon when facing a resting
+  monkey. Only the explicit fruit action spends one item. Pip's response in
+  `Dog.jsx` yields to directed actions, occupied seats and existing flock cues.
+
+Exercise `tests/unit/forest-monkey.test.mjs` and `tests/unit/monkey-family.test.mjs`.
+Check the logged northern walk positions with the footprint audit. In a no-save
+game, test prompt cancellation, Pip, a rain transition and a return visit. Check
+normal and gathering views separately when measuring memory and rendering.
+
+## Northern paths and independent sightings · phases 1–3
+
+The seeded layout stays unchanged. The three curves in `northWood.js` are the
+source for travel and clearances. `northDays.js` samples a curve from its road
+entrance to a visitor's stop. Local legs go through the ordinary villager router. Hana and Ishi follow the main road for long trips. A reply at the market gate cannot be extended by each new passerby.
+Keep new outing destinations out of the tree generator's input. The plan audit
+includes these points under Northern paths. With northwood=0 there are no outings.
+
+- Each rabbit has its own patch of checked browse points. Each songbird can
+  move between clear perches. Habitat changes use separate repeat lengths and
+  wait until the visitor is out of sight. Three rabbits and three songbirds
+  share the forest, including the old grove. The short seated encounter only
+  invites a rabbit within 1.65 units.
+- One squirrel model serves eight candidate trees. Each tree has an independent
+  delay and cooldown. The optional guest is still reserved for brief encounters.
+  The second butterfly rotates between five glades and the garden. The two
+  northern firefly groups change location with the day. Both reuse existing
+  batch capacity. Neither requires a new light or a save migration.
+- The four capuchins have separate starting points by period and day. A
+  normal climb may continue onto the two limbs of a measured fork in
+  `monkeyFork.js`. Both limbs belong to the same trunk. Check the clearance
+  envelope, reserve both ends during a leap and cancel on exit. Escape climbs
+  and the sole silver visitor stay on the trunk. No tree-to-tree shortcuts.
+- Dry afternoons use the six-day rotation below, with zero-based day indices.
+  Existing forest events and workshop deliveries have priority. A booking
+  gives the villager time to walk there, never a teleport or guaranteed sighting.
+
+| Day modulo 6 | Possible visits |
+| --- | --- |
+| 0 | Momo and Natsu use separate stops on the east loop, then investigate the log. |
+| 1 | Sota can leave the road to watch insects. Hoshino records the upper lane later. |
+| 2 | Existing activities only. |
+| 3 | Ume gathers on the west loop, then inspects the moss. |
+| 4 | Hana visits the west approach. |
+| 5 | Ishi sits quietly near the shrine clearing. |
+
+Run `node --test tests/unit/north-days.test.mjs` for the calendar, alternate
+habitats, flight, branch return and rain cleanup. The standard footprint sweep
+samples daylight at 0.35 radians. Also check the new outings at 0.51 and 0.75
+in a no-save game. Verify actual arrivals, including the siblings' separation,
+because the ordinary sweep precedes their northern window.
+
+## Camphor Forest encounter review · milestones A–G
+
+- [ForestFloor](../src/world/ForestFloor.jsx) owns one [timer](../src/world/forestRhythm.js)
+  for the original grove and the northern paths. The first opportunity takes
+  35–70 seconds of eligible time. A missed opportunity waits another 22–41
+  seconds. Each roll leaves 75% empty, 15% local, 7% cross-species or social
+  and 3% special. These are opportunities, not quotas. The same event cannot
+  play twice in succession. Participants rest for four minutes from the start.
+  Leaving cancels an encounter and pauses the quiet interval. Explicit waves,
+  feeding, flight to safety and the calendar reunion are separate.
+- [Encounter choices](../src/world/forestSocial.js) read the current actors.
+  A capuchin may watch a rabbit, imitate foraging or carry a bird, while
+  the others continue their walks. Rabbits dash within their own patches.
+  The morning chorus uses the visiting reply bird. Social cues do not extend
+  a villager's stay or take over Pip during a command. An observer can miss
+  the whole encounter.
+- Each capuchin remembers positive visits on separate days using the existing
+  save ledger. The trickster recognises the player after two visits and the
+  shy one after five. The others take three. Closer approaches still require
+  a clear route. The silver visitor has no familiarity ladder. Only one
+  scheduled Silver story or evening reunion can consume a day's visit.
+- During drizzle birds stay up, rabbits make for cover and at most one
+  capuchin rests by its trunk. Actual rain stops outings. When the weather
+  clears one nearby resting monkey can shake itself dry. The garden, root,
+  pool and northern paths share the same night event budget. The golden
+  leaf, drifting lights and butterfly trail use existing batches.
+- [Timing and interruption tests](../tests/unit/forest-rhythm.test.mjs)
+  include thirty simulated hours with actors continuously available.
+  Run the forest render budgets on both devices, startup memory comparison,
+  footprint audit and quick gameplay checks. Seasonal behaviour (5F) remains
+  deferred. The encounter timer does not read the season.

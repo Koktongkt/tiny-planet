@@ -1,3 +1,4 @@
+import {registerMonkeyPrompts} from './monkeyPrompts.js'
 import {ACT,POSES,startAct} from '../act.js'
 import {G,add,count,take,toast,available,markTaken} from '../game/store.js'
 import {ITEMS} from '../game/items.js'
@@ -70,3 +71,5 @@ export function registerForest(){
   NEAR.add(offer)
   return ()=>{NEAR.delete(offer);delete POSES.woodTrace;delete POSES.woodStudy;delete POSES.pluck}
 }
+
+export const monkeyPrompts=family=>registerMonkeyPrompts(family,atPlanet)

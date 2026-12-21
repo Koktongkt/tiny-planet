@@ -1,0 +1,174 @@
+import './_dom-stub.mjs'
+import {R,around} from '../../src/world.js'
+import {HOUSES} from '../../src/world/village.js'
+import {groveTrees} from '../../src/world/forestLayout.js'
+import {denseTrees} from '../../src/world/forestDensity.js'
+import {northTrees,uvOf,northLogBlocks} from '../../src/world/northWood.js'
+import {addBlockers,navRoute,insideBlocker} from '../../src/world/blockers.js'
+import {forestWildlife} from '../../src/world/forestWildlife.js'
+import {monkeyFamily} from '../../src/world/monkeyFamily.js'
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {northSlot,northernRoute,passedRoadSample} from '../../src/npc/northDays.js'
+import {forestSlot} from '../../src/npc/forestDays.js'
+import {lakeGuest} from '../../src/npc/lakeVisits.js'
+
+const grove=groveTrees([],HOUSES),dense=denseTrees(grove,[]),trees=northTrees([...grove,...dense],{spots:[],solid:[]})
+addBlockers('tree',[...grove,...dense,...trees].map(t=>({n:t.n,r:.16*t.s/R})))
+addBlockers('camphorLog',northLogBlocks)
+
+test('the north outings keep other bookings, separate the siblings and respect rain',()=>{
+  const keys=['toddler','big sister','old lady','basket girl','cap boy','scholar','grandpa']
+  const seen=new Set()
+  for(let day=0;day<60;day++)for(const angle of [.11,.5,.73,1.08]){
+    const outing=key=>northSlot(key,day,'day',angle,false)
+    for(const key of keys){
+      assert.equal(northSlot(key,day,'day',angle,true),null)
+      assert.equal(northSlot(key,day,'night',angle,false),null)
+      const visit=outing(key)
+      if(!visit)continue
+      seen.add(key)
+      assert.notEqual(lakeGuest(day,'day',false),key)
+      assert.equal(forestSlot(key,day,'day',angle,false),null)
+      const [u,v]=uvOf(visit.n)
+      assert.ok(v>2)
+      if(key==='old lady')assert.ok(u<0)
+      if(key==='toddler'){
+        assert.ok(u>0)
+        const distance=visit.n.angleTo(outing('big sister').n)*R
+        assert.ok(distance>.3&&distance<1.1)
+      }
+      const route=northernRoute(grove[0].n,visit.n,(a,b)=>navRoute(a,b,{who:'villager'}))
+      assert.ok(route.at(-1).distanceTo(visit.n)<1e-8)
+      assert.ok(route.every(n=>!insideBlocker(n,{who:'villager'})))
+    }
+  }
+  assert.deepEqual(seen,new Set(keys))
+})
+test('three rabbits and three birds vary their ranges without cloning on day changes',()=>{
+  const life=forestWildlife(grove,trees)
+  assert.equal(life.visitors.length,6)
+  assert.ok(life.sites.length>=8)
+  const models=life.visitors.map(v=>v.a.model)
+  const far=grove[0].n.clone().negate()
+  life.update(.04,0,far,null,null,0)
+  const hosts=life.visitors.map(v=>v.site)
+  life.update(.04,0,far,null,null,1)
+  assert.ok(life.visitors.filter((v,i)=>v.site!==hosts[i]).length>=4)
+  for(const [i,v] of life.visitors.entries()){
+    assert.equal(v.a.model,models[i])
+    if(v.a.rabbit)assert.ok(v.site.patch.length>=4)
+    else assert.ok(v.site.neighbour)
+  }
+  const bird=life.visitors[5],home=bird.site
+  const player=around(home.tree.n,1/R,0)
+  let flying=false
+  for(let j=0;j<1100;j++){
+    life.update(.05,j*.05,player,null,null,1)
+    flying||=bird.flying
+  }
+  assert.ok(flying&&bird.site!==home)
+  life.hide()
+})
+test('resident capuchins reach measured forks, return and release on rain',()=>{
+  const life=forestWildlife(grove,trees)
+  const f=monkeyFamily(trees,life)
+  const reserved=[...life.sites,...life.visitors.flatMap(v=>v.homes)]
+  for(const m of f.monkeys){
+    assert.ok(!reserved.some(h=>h.tree===m.climb.tree))
+    if(m.i!==4)assert.ok(m.climb.fork)
+  }
+  const a=f.monkeys[0],player={n:a.climb.point}
+  const sky={rain:0,night:0}
+  f.update(.04,player,1,sky,'day',false)
+  const modes=new Set(),move=a.model.move
+  a.model.move=(t,opts)=>{modes.add(opts.mode);move(t,opts)}
+  for(let i=0;i<750;i++){
+    f.update(.04,player,1,sky,'day',false)
+    assert.ok(a.model.root.position.toArray().every(Number.isFinite))
+  }
+  for(const mode of ['climb','jump','balance','hang'])assert.ok(modes.has(mode),[mode,...modes].join(' '))
+  f.update(.04,player,1,{rain:1},'day',false)
+  assert.ok(f.monkeys.every(a=>!a.active))
+  f.hide()
+})
+
+test('a seated observer does not summon distant rabbits and a squirrel reuses its rig',()=>{
+  const life=forestWildlife(grove,trees)
+  const site=life.sites[3],n=around(site.tree.n,1.8/R,0)
+  const events=[]
+  life.choices(events,n,'log')
+  assert.ok(!events.includes('friend'))
+  let first=null
+  for(let j=0;j<600;j++){
+    life.update(.05,j*.05,n,null,null,0)
+    if(life.visit){first=life.visit.group.children[0];break}
+  }
+  assert.ok(first)
+  life.hide()
+  assert.equal(life.visit,null)
+  const east=around(life.sites[5].tree.n,1.8/R,0)
+  for(let j=0;j<600&&!life.visit;j++)life.update(.05,60+j*.05,east,null,null,0)
+  assert.equal(life.visit.group.children[0],first)
+  life.hide()
+})
+
+test('rabbits do not shift ranges in lockstep or jump patches while watched',()=>{
+  const life=forestWildlife(grove,trees)
+  const [south,west,north]=life.visitors.filter(v=>v.a.rabbit)
+  const far=grove[0].n.clone().negate(),pairs=new Set()
+  for(let day=0;day<18;day++){
+    life.update(.04,day,far,null,null,day)
+    pairs.add([west.homes.indexOf(west.site),north.homes.indexOf(north.site)].join(','))
+    assert.equal(south.site,south.homes[0])
+  }
+  assert.equal(pairs.size,4)
+  const here=north.site,observer=here.end.clone()
+  life.update(.04,18,observer,null,null,17)
+  life.update(.04,19,observer,null,null,18)
+  assert.equal(north.site,here)
+  life.hide()
+})
+
+test('market guests enter and leave via the gate and the main road',async()=>{
+  const {spot,entranceRoad,SLOTS,crossesMarketFence}=await import('../../src/world/square.js')
+  const {entersWater}=await import('../../src/world/playerWater.js')
+  const square=spot(.99,1.6)
+  const local=(a,b)=>navRoute(a,b,{who:'villager'})
+  for(const [key,d] of [['basket girl',4],['grandpa',5]]){
+    const target=northSlot(key,d,'day',.54,false).n
+    for(const [a,b] of [[square,target],[target.clone(),square]]){
+      const path=northernRoute(a,b,local)
+      assert.ok(path.some(n=>n.distanceTo(entranceRoad)<1e-5))
+      const index=path.findIndex((n,i)=>i>0&&passedRoadSample(n,path.slice(i)))
+      assert.ok(index>0)
+      assert.ok(!passedRoadSample(path[index],[path[index]]))
+      assert.ok(path.some(n=>n.distanceTo(SLOTS.gate.n)<1e-5))
+      let from=a
+      for(const end of path){
+        assert.ok(!crossesMarketFence(from,end))
+        assert.ok(!entersWater(from,end))
+        from=end
+      }
+      assert.ok(from.distanceTo(b)<1e-5)
+    }
+  }
+})
+
+test('a tree correction on the west loop still leaves room for the resting neighbour',async()=>{
+  const {rhythm}=await import('../../src/world/forestRhythm.js')
+  const life=forestWildlife(grove,trees),family=monkeyFamily(trees,life,rhythm(3))
+  const [a,,b]=family.monkeys
+  const player={n:b.points[2].clone(),move:0}
+  const ledger={},sky={night:0,rain:0}
+  let shared=0
+  for(let i=0;i<2500;i++){
+    family.update(.05,player,6,sky,'day',true,ledger)
+    if(!a.active||!b.active||a.bark||b.bark)continue
+    const distance=a.n.distanceTo(b.n)*R
+    if(distance<.35)shared++
+    assert.ok(distance>=a.r+b.r-.00001)
+  }
+  family.hide()
+  assert.ok(shared>0)
+})

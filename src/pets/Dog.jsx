@@ -320,8 +320,18 @@ export function Dog() {
     const flockCue=P.cloudDog?.(D,g,dt,intent==='follow'&&!HOME.inside&&!TALK.open)
     const restingTogether=flockCue || perch && !HOME.inside && !D.forced &&
       ['follow','sit','lie','catchup','potter','pant'].includes(S)
-    if(P.forestChase && intent==='follow' && S==='follow' && dHer<1.4 && !flockCue){
-      face=P.forestChase;still=true;g.headTilt=.33;g.headPitch=-.21;g.tailWag=.75
+    const monkey=!flockCue&&!perch&&!D.forced&&intent==='follow'&&S==='follow'&&dHer<1.4&&!HOME.inside&&!TALK.open&&P.monkeyDog?.(D.n)
+    if(monkey){
+      face=monkey.n;still=true;D.speed=0
+      g.headTilt=.24*Math.sin(monkey.clock*3)
+      g.tailWag=monkey.i===4?.27:.78
+      if(monkey.i===4)g.sit=1
+      else if(monkey.action==='bow')g.crouch=.47*Math.sin(Math.PI*monkey.u)**2
+      else if(monkey.action==='sneeze'){
+        const snap=Math.exp(-((monkey.u-.65)**2)*240)
+        g.headPitch=-.21+.67*snap;g.eyes=1-snap;g.hop=.016*snap
+      }else if(['sniff','scent','forage'].includes(monkey.action))g.sniff=1
+      else if(monkey.action==='tree'){g.headTilt=.33;g.headPitch=-.21}
     }else if(flockCue){
       target=flockCue.target;face=flockCue.face;spd=flockCue.speed;arrive=.018;still=true
       if(!target)D.speed=0

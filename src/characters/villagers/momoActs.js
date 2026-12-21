@@ -273,6 +273,11 @@ export function momoActs(L, B, st, dt) {
   B.root.rotation.z += rollZ - (L.rollA || 0); L.rollA = rollZ
   // the acorn in his hand grows in and out (it lives in his overalls pocket); ?acorn keeps it out for the review shots
   L.acornS = approach(L.acornS ?? 0, Math.max(acorn, L.keepAcorn ? 1 : 0), 10, dt)
+  if(st.woodCue?.name==='copycat'){
+    const u=st.woodCue.u,w=Math.sin(Math.PI*Math.max(0,(u-.26)/.74))
+    B.upR.rotation.x-=1.45*w;B.upR.rotation.z+=.38*w*Math.sin(u*24)
+    B.head.rotation.z+=.26*w*Math.cos(u*24)
+  }
   snackPose(L,B,forest==='snack' && !st.greeting,st.forestTime)
   if (Pr.hand) { const s = forest==='snack'?0:L.acornS; Pr.hand.visible = s > 0.02; Pr.hand.scale.setScalar(1.6 * Math.max(0.01, s)) }
   if (Pr.bug) { Pr.bug.visible = !!bug && !L.atDig; if (bug) { Pr.bug.position.set(B.root.position.x + bug[0], 0.003, B.root.position.z + bug[1]); Pr.bug.rotation.y = Math.PI / 2 + 0.3 * Math.sin(L.fu * 8); Pr.bug.scale.setScalar(2.0 * Math.max(0.01, bug[2])) } }
