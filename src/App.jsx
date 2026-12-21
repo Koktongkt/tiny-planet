@@ -10,6 +10,7 @@ import {fraction,anglerRoute,onLakePier,coastPace,harbourKeys,harbourRoute,harbo
 import {advanceBreeze,coastalWind} from './world/wind.js'
 import { setCamFade, FADE } from './world/cameraFade.js'
 import { denseTrees } from './world/forestDensity.js'
+import { northTrees, northUnderstory, WHY } from './world/northWood.js' // MOCK-UP ?northwood
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
 import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
@@ -584,7 +585,11 @@ addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n:
 // edge ring just past the painted oval. Solid like the grove; the edge ring draws in the grove's own tree set.
 const DENSE_TREES = woodland ? denseTrees(WILD.byId.treeCamphor, WILD.forestSpots) : []
 addBlockers('tree', DENSE_TREES.map(t => ({ n: t.n, r: .16 * t.s / R, what: 'treeCamphor' })))
-const EDGE_TREES = DENSE_TREES.filter(t => t.role === 'edge'), SAPLINGS = DENSE_TREES.filter(t => t.role === 'sapling')
+const NORTH_TREES = woodland ? northTrees([...WILD.wild, ...DENSE_TREES]) : [] // MOCK-UP ?northwood
+addBlockers('tree', NORTH_TREES.map(t => ({ n: t.n, r: .16 * t.s / R, what: 'treeCamphor' })))
+const NORTH_UNDER = northUnderstory(NORTH_TREES)
+if (NORTH_TREES.length && typeof window !== 'undefined') window.__northWood = { why: WHY, trees: NORTH_TREES.length, big: NORTH_TREES.filter(t => t.role === 'edge').length, under: NORTH_UNDER.length }
+const EDGE_TREES = [...DENSE_TREES, ...NORTH_TREES].filter(t => t.role === 'edge'), SAPLINGS = [...DENSE_TREES, ...NORTH_TREES].filter(t => t.role === 'sapling')
 if(!OLD_WORLD) addBlockers('coast',[...coastGarden.map(({id,...b})=>({...b,what:id})),...skerries.map(({n,r})=>({n,r})),...coastPosts,...coastHouses,...coastStalls,{n:coastLight.n,r:.402/R}])
 addBlockers('zone', ZONE_COLLIDERS.filter(c => (OLD_WORLD || !MILL_FIELD.includes(c.n)) && !(woodland && CAMPHORS.some(t=>t.n===c.n))).map(c => ({ ...c, usable: c.n === Zc.lake || c.n === Zc.harbour /* the dock and the quays stand over them */, what: c.n === Zc.lake ? 'lake' : c.n === Zc.harbour ? 'harbour' : c.n === Zc.cliff ? 'cliff' : c.n === Zc.giant ? 'giantTree' : c.n === millSite ? 'mill' : HARBOUR_HOUSES.includes(c.n) ? 'harbourHouse' : MILL_FIELD.includes(c.n) ? 'millField' : CAMPHORS.some(k => k.n === c.n) ? 'camphor' : 'ruinColumn' })))
 if (!OLD_WORLD) addBlockers('lakeFragment',fragmentBlocks)
@@ -672,7 +677,7 @@ const VegLayerLazy = lazy(() => import('./world/VegLayer.jsx'))
 const vegClear = (() => { const beds = gardenBedNs(HOUSES[0], height); return (n) => !zoneWet(n) && !nearHutTrail(n, 0.2) /* the farm's hut trail */ && !onBridge(n) && !underWater(n) && streamDist(n) >= 0.05 * K && distToCurve(n, pathDir, 90) >= 0.045 * K
   && outsideHomeYard(n) && !beds.some(b => b.angleTo(n) < 0.2 / R) && !inSquare(n, -0.05) /* grass creeps back in over the square's fade band */ && !onSlot(n, 0.12) /* nothing through the stalls' floors */ })()
 const vegSolid = (n) => HOUSES.some(h => h.distanceTo(n) < 0.085 * K) || MILLS.some(m => m.distanceTo(n) < 0.07 * K) || zoneBusy(n) || EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) // inside a house, mill or zone prop
-function VegLayer() { const ok = useIdleSlot(-1, 'veg'); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ grove: WILD?.byId.treeCamphor, forestSpots: WILD?.forestSpots, TREES: TREES_OLD ? TREES : WILD.fernAnchors, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, outsideHomeYard, outsideMarket, outsideMeadowGrass, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="veg" /></Suspense> : null }
+function VegLayer() { const ok = useIdleSlot(-1, 'veg'); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ grove: WILD?.byId.treeCamphor, forestSpots: WILD?.forestSpots, northUnder: NORTH_UNDER, TREES: TREES_OLD ? TREES : WILD.fernAnchors, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, outsideHomeYard, outsideMarket, outsideMeadowGrass, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="veg" /></Suspense> : null }
 // warm window light spilling onto the grass around each cottage at night: one additive decal per house, no real light
 const SPILL = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 18, 64, 64, 64)
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128)

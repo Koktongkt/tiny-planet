@@ -1,4 +1,5 @@
 import { forestEdge } from './world/forestGround.js'
+import { northEdge } from './world/northWood.js' // MOCK-UP ?northwood
 import { woodland } from './world/forestLayout.js'
 // Biomes / zones for the bigger planet: lake + dock, cliff + waterfall, rice terraces, train loop,
 // harbour, mossy ruins, camphor forest, giant tree hill, meadow flowers.
@@ -64,7 +65,7 @@ const cMeadowField = C('#a3c264')
 export function zoneColour(n, col, groundHeight) {
   let a = angTo(n, 'forest')
   if (woodland) {
-    const edge = forestEdge(n,R)
+    const edge = Math.min(forestEdge(n,R), northEdge(n))
     if (edge < 1.28) {
       const glade = THREE.MathUtils.smoothstep(angTo(n,'giant')*R,.92,2.05)
       col.lerp(cForestA,(.18+.5*glade)*(1-THREE.MathUtils.smoothstep(edge,.68,1.28)))

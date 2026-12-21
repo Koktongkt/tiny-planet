@@ -41,7 +41,7 @@ export default function VegLayer({ W }) {
     },
     regions: REGIONS.map(g => { const z = region(g.id); return { id: g.id, c: new THREE.Vector3(z.x, z.y, z.z).normalize(), r: g.r } }),
     verge: { pick: (rng) => vergePick(rng, W.vergeOK), ok: W.vergeOK },
-    grove: W.grove, pockets: W.grove ? floorPockets(W.grove,W.forestSpots) : [], dense: W.grove ? denseUnderstory(W.grove, W.forestSpots || []) : null,
+    grove: W.grove, pockets: W.grove ? floorPockets(W.grove,W.forestSpots) : [], dense: W.grove ? [...denseUnderstory(W.grove, W.forestSpots || []), ...(W.northUnder || [])] : null,
     understory: (n,shrub)=> woodland && forestEdge(n,R)<1.02 && !nearWalk(n,shrub ? .49 : .32)
       && !waterAt(n) && distToCurve(n,pathDir,180)*R>.43
       && !W.HOUSES.some(h=>h.distanceTo(n)*R<1.04)

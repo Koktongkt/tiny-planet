@@ -161,3 +161,16 @@ KT reviewed a three-step ladder (A understory, B plus saplings, edge trees and c
 - Tests: `tests/unit/forest-density.test.mjs` checks seeds, clearances, the vine and ivy shares and the per-tier triangle budgets.
 
 If it ever needs to be lighter, trim the understory ferns first, then the vines' share.
+
+## North lawn expansion · review mock-up (21 December 2026, not approved)
+
+A throwaway ladder for KT, off unless the URL asks for it: `?northwood=1|2|3` grows the forest 3, 6 or 9 units up the
+north lawn toward Keepers' Peak (`src/world/northWood.js`). Each step contains the one before it. The new camphors join
+the grove's tree set, so they get the same crowns, ivy, vines, fillers and camera fade. They are `tree` blockers, with
+undergrowth appended to the dense understory and the deep moss floor extended (`zones.jsx`). Every step keeps an open
+glade from the sacred camphor to the shrine gate. Seeds 20261230 and 20261231 run after every approved pass.
+
+The mock-up has not had the footprint audit, a villager-route check or the forest performance views. Its rough
+walking-view triangles grew by about 4–10% at step 1 and 10–45% at steps 2–3, and it adds 1.2 KB gz to the startup
+chunk because it is imported up front. Once KT picks a step, rebuild that step properly (lazy-loaded, audited and
+inside the budget) and replace this section with the outcome. If no step is picked, remove the mock-up.
