@@ -109,3 +109,26 @@ test('birds settle on the turret and lighthouse rail and return to the bay',()=>
    assert.deepEqual(returned,landed)
  }
 })
+
+test('swimming gulls clear either hull, wait for open water and settle again',()=>{
+ for(const hull of [0,1])for(const hz of [15,60]){
+   const flock=harbourFlock(),camera=east.n.clone().multiplyScalar(R)
+   const bird=flock.birds[1],hulls=boats.map(b=>b.n.clone())
+   const tick=()=>flock.step(1/hz,null,.6,0,camera,hulls)
+   tick()
+   assert.equal(bird.state,'water')
+   for(let i=0;i<hz;i++){
+     hulls[hull]=east.at(.74-1.04*(1-i/hz),-1.89)
+     tick()
+     if(i/hz>.6)assert.ok(bird.root.position.length()>rad+.65)
+   }
+   for(let i=0;i<hz*11;i++){
+     tick()
+     assert.equal(bird.state,'solo')
+     assert.ok(bird.root.position.length()>rad+.65)
+   }
+   hulls[hull]=boats[hull].n
+   for(let i=0;i<hz*11;i++)tick()
+   assert.equal(bird.state,'water')
+ }
+})

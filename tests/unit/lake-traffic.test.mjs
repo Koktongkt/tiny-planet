@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {Vector3} from 'three'
+import {Object3D,Vector3} from 'three'
 import {BRIDGES,R,guideBridge,height,bridgeLift,deckHeight} from '../../src/world.js'
-import {landing,forward,board,canBoard,canLand,launch,lake,oarPose} from '../../src/world/lakeRide.js'
+import {rowboatScale,waterRadius,landing,forward,board,canBoard,canLand,launch,lake,oarPose} from '../../src/world/lakeRide.js'
 import {pierLift} from '../../src/world/walkDeck.js'
 import {fieldPlan} from '../../src/world/lakeField.js'
 import {fieldRoute} from '../../src/npc/fieldRoute.js'
@@ -42,6 +42,24 @@ test('the blades sweep aft below water, then forward above water',()=>{
   const bladeY=t=>.182-.394*Math.sin(at(t).dip)
   assert.ok(at(.1).swing>at(-.1).swing && bladeY(0)<-.04)
   assert.ok(at(Math.PI+.1).swing<at(Math.PI-.1).swing && bladeY(Math.PI)>.09)
+})
+test('the compact skiff keeps mirrored blade contact and the original seat height',()=>{
+  const hull=new Object3D(),blade=new Object3D()
+  hull.scale.set(rowboatScale,1,rowboatScale)
+  hull.position.y=waterRadius
+  hull.add(blade)
+  assert.ok(Math.abs(hull.localToWorld(new Vector3(0,.135,0)).length()-waterRadius-.135)<1e-6)
+  for(const side of [-1,1]){
+    blade.position.set(side*.163,.182,.063)
+    blade.scale.x=side
+    for(const phase of [0,Math.PI]){
+      const {swing,dip}=oarPose({},{castOff:1,fold:0,phase,power:1})
+      blade.rotation.set(0,side*swing,-side*dip)
+      const tip=blade.localToWorld(new Vector3(.386,0,0))
+      assert.ok(side*tip.x>.30&&side*tip.x<.46)
+      assert.ok(phase===0?tip.length()<waterRadius-.035:tip.length()>waterRadius+.09)
+    }
+  }
 })
 test('all twelve directed Hoshino shift changes stay dry, including skipped periods',()=>{
   const stops=Object.values(fieldPlan())

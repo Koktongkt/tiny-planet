@@ -5,6 +5,7 @@ import { effectData } from '../memory/effects.js'
 import {waveAxis,swell,wavePeriod} from './harbourSwell.js'
 import {Vector4} from 'three'
 import {beacon,boats,stalls,east,west,skerries,markers} from './harbourPlan.js'
+export const liveBow=boats.map(b=>b.fwd.clone())
 export const liveHull=boats.map(b=>b.n.clone())
 export const sweepRate=.37
 // One light curve for the lantern, beam, water and Mina's glance.
@@ -21,6 +22,7 @@ export const coastUniforms=()=>({
  ...waveUniforms(),uRain:{value:0},uCoast:{value:coastalWind},uTower:{value:beacon.n},uForward:{value:beacon.fwd},
  uEast:{value:east.n},uWest:{value:west.n},uAxis:{value:east.fwd},
  uFloatA:{value:markers[0].n},uFloatB:{value:markers[1].n},
+ uBowA:{value:liveBow[0]},uBowB:{value:liveBow[1]},
  uBoatA:{value:liveHull[0]},uBoatB:{value:liveHull[1]}
 })
 export const waveField=`
@@ -47,7 +49,7 @@ export const seaVars=`
  uniform float uRain,uCoast,uLantern;
  uniform vec3 uFish,uSupply;
  uniform vec4 uLedges[${skerries.length}];
- uniform vec3 uTower,uForward,uEast,uWest,uAxis,uBoatA,uBoatB,uFloatA,uFloatB;
+ uniform vec3 uTower,uForward,uEast,uWest,uAxis,uBowA,uBowB,uBoatA,uBoatB,uFloatA,uFloatB;
  vec2 quay(vec3 n,vec3 axis,vec3 p){
    return vec2(dot(p,cross(n,axis)),dot(p,axis));
  }
@@ -58,8 +60,8 @@ export const seaVars=`
    float band=1.-smoothstep(.003,.019,abs(radial-.077-.18*cycle));
    return band*(1.-cycle)*(.67+.29*chop);
  }
- float wake(vec3 b,vec3 p,float clock){
-   vec2 v=quay(b,uAxis,p-b*10.4);
+ float wake(vec3 b,vec3 bow,vec3 p,float clock){
+   vec2 v=quay(b,bow,p-b*10.4);
    float r=length(v*vec2(1.35,.73))+.031*noiseSea(11.*v+clock*.43);
    return (.67+.33*cos(clock))*smoothstep(.24,.69,noiseSea(v*6.-uSwell.x*.39))*(1.-smoothstep(.27,.51,r))*smoothstep(.19,.25,r)*pow(.5+.5*cos(r*64.-clock*2.8),5.);
  }`
@@ -115,12 +117,12 @@ export const seaColour=`
  float rim=sqrt(shelf)+.116*ripple;
  bay*=.68+.32*smoothstep(.78,1.52,rim);
  surf+=(1.-smoothstep(.018,.145,abs(rim-.97-.19*swellSet)))*smoothstep(.23,.67,small)*(.16+.49*swellSet);
- float wakes=wake(uBoatA,loc,crestPhase(uBoatA))+wake(uBoatB,loc,crestPhase(uBoatB));
+ float wakes=wake(uBoatA,uBowA,loc,crestPhase(uBoatA))+wake(uBoatB,uBowB,loc,crestPhase(uBoatB));
  wakes+=buoyRing(uFloatA,loc,ripple)+buoyRing(uFloatB,loc,ripple);
  // Short, broken hull reflections in tangent space, using the existing wave field.
  vec3 offsetEye=eye/max(.48,dot(eye,normal));
- vec2 trawl=quay(uBoatB,uAxis,loc-10.4*uBoatB-.18*offsetEye)+.074*wave;
- vec2 skiff=quay(uBoatA,uAxis,loc-10.4*uBoatA-.13*offsetEye)+.064*wave;
+ vec2 trawl=quay(uBoatB,uBowB,loc-10.4*uBoatB-.18*offsetEye)+.074*wave;
+ vec2 skiff=quay(uBoatA,uBowA,loc-10.4*uBoatA-.13*offsetEye)+.064*wave;
  float hullT=1.-smoothstep(.76,1.12,length(trawl/vec2(.25,.55)));
  float hullS=1.-smoothstep(.74,1.09,length(skiff/vec2(.205,.43)));
  bay=mix(bay,vec3(.015,.257,.224),hullT*(.31+.18*ripple));
@@ -158,7 +160,7 @@ export const seaLight=`
    float bloom=smoothstep(48.,52.,tideBeat)*(1.-smoothstep(56.,61.,tideBeat));
    c+=vec3(.04,.66,1.)*bloom*smoothstep(.86,1.,uN)*clearWater*smoothstep(.57,.83,small)*(surf+.55*wakes);
  }
- vec2 cabin=quay(uBoatB,uAxis,loc-10.4*uBoatB-.46*offsetEye)+.08*wave;
+ vec2 cabin=quay(uBoatB,uBowB,loc-10.4*uBoatB-.46*offsetEye)+.08*wave;
  float amber=1.-smoothstep(.04,.31,length(cabin*vec2(1.,1.42)));
  c+=vec3(1.,.51,.14)*amber*(.082+.051*ripple+.16*sparkle)*uLantern;
  float a=uTime*${sweepRate};

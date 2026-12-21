@@ -1,7 +1,9 @@
 import './_dom-stub.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {voyage,clear,fishingPose,docks} from '../../src/world/seaHelm.js'
+import {voyage,clear,fishingPose,docks,normal,project,heading} from '../../src/world/seaHelm.js'
+import {dir} from '../../src/world.js'
+import {waterline} from '../../src/world/seaRide.js'
 function launch(){
  const v=voyage()
  assert.ok(v.action()&&v.action())
@@ -109,4 +111,90 @@ test('a moving approach carries momentum, while a distant skiff cannot be reeled
  v.tick(.001)
  assert.ok(Math.abs(((p.x-x)*Math.sin(h)+(p.z-z)*Math.cos(h))/.001+.1)<.004)
  assert.ok(Math.abs((p.h-h)/.001-.12)<.005)
+})
+
+test('full throttle keeps a slow harbour approach and exceeds rowing speed offshore',()=>{
+ const v=voyage(false)
+ Object.assign(v.p,{x:-2.2,z:1.4,h:0,mode:'helm'})
+ v.tick(3,1)
+ assert.ok(v.p.v>.53&&v.p.v<=.55)
+ Object.assign(v.p,{x:-2.5,z:2.8,h:0,v:0})
+ v.tick(5,1)
+ assert.ok(v.p.v>1.035&&v.p.v<=1.04)
+})
+
+test('a vacant fishing berth lets the skiff pass straight through, a live boat blocks it',()=>{
+ for(const away of [false,true]){
+   const v=voyage(false)
+   if(away){v.depart();v.tick(30)}
+   Object.assign(v.p,{mode:'helm',x:docks[0].at[0],z:-.225,h:0})
+   v.tick(4.25,1)
+   if(away){
+     assert.ok(v.p.z>1.6)
+     assert.equal(v.p.block,'')
+   }else{
+     assert.equal(v.p.block,'Give Gonta room')
+     assert.ok(v.p.z<0)
+   }
+ }
+ assert.ok(!clear({x:-.59,z:.9,h:0}))
+})
+test('parallel hulls can pass without an invisible circular fence across the lane',()=>{
+ const v=voyage(false)
+ Object.assign(v.p,{mode:'helm',x:-1.62,z:-.23,h:0})
+ v.tick(4,1)
+ assert.ok(v.p.z>1.5)
+})
+test('cast-off assistance follows a straighter course past an empty slip and misses the buoy',()=>{
+ const v=voyage(false)
+ v.depart();v.tick(30)
+ assert.ok(v.action()&&v.action())
+ v.tick(3);v.tick(3,1)
+ assert.ok(v.p.x> -1.85&&v.p.z>.9)
+ v.tick(4,1)
+ assert.ok(v.p.z>3)
+})
+
+test('the entire sea chart round-trips and the helm crosses the pole without flipping',()=>{
+ for(let lon=-Math.PI;lon<Math.PI;lon+=.1){
+   for(const lat of [-.83,-1.05,-1.27,-Math.PI/2]){
+     const n=dir(lat,lon),[x,z]=project(n)
+     assert.ok(normal(x,z).distanceTo(n)<1e-10)
+   }
+ }
+ const v=voyage(false),p=v.p
+ Object.assign(p,{mode:'helm',x:0,z:5.2,h:0,v:1.04})
+ let closest=1,prev=normal(p.x,p.z),last=heading(p,prev)
+ for(let i=0;i<480;i++){
+   v.tick(1/60,1)
+   const n=normal(p.x,p.z),f=heading(p,n)
+   closest=Math.min(closest,n.y)
+   assert.ok(n.distanceTo(prev)*waterline*60>1.039&&n.distanceTo(prev)*waterline*60<1.041)
+   assert.ok(f.dot(last)>.9999&&Math.abs(f.dot(n))<1e-10)
+   prev=n;last=f
+ }
+ assert.ok(closest<-.999999&&p.z>16)
+ v.tick(6,1)
+ assert.ok(p.block&&p.v===0)
+ const stop=p.z
+ v.tick(3,-1)
+ assert.ok(!p.block&&p.z<stop-.3)
+})
+
+test('a continuous full-throttle circuit visits all longitudes at different frame rates',()=>{
+ const angle=.264,speed=1.04,rate=-speed/(waterline*Math.tan(angle))
+ const duration=2*Math.PI*waterline*Math.sin(angle)/speed
+ const start=dir(-Math.PI/2+angle,1.883),[x,z]=project(start)
+ for(const hz of [15,60,120]){
+   const v=voyage(false),p=v.p,visited=new Set()
+   Object.assign(p,{mode:'helm',x,z,h:Math.PI/2,v:speed,yaw:rate})
+   for(let i=0;i<hz*duration;i++){
+     v.tick(Math.min(1/hz,duration-i/hz),1,-rate/(1.27-.52*speed))
+     assert.equal(p.block,'')
+     const n=normal(p.x,p.z)
+     visited.add(Math.floor(Math.atan2(n.x,n.z)*12/Math.PI))
+   }
+   assert.ok(visited.size>=24)
+   assert.ok(normal(p.x,p.z).distanceTo(start)*waterline<.03)
+ }
 })

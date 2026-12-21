@@ -2,9 +2,41 @@
 // A berth owns its dry stop, approach, heading and low-speed line in/out.
 import {east,west,skerries,markers,boats,crossing} from './harbourPlan.js'
 import {sanctuary} from './tideSanctuary.js'
-import {height,R} from '../world.js'
-export const project=n=>[n.dot(east.side)*R/n.dot(east.n),n.dot(east.fwd)*R/n.dot(east.n)]
-export const normal=(x,z)=>east.at(z,x)
+import {height,R,SEA_LAT,SEA_W,ZONES,zv} from '../world.js'
+import {WATER_DROP} from './shoreSetting.js'
+import {Vector3} from 'three'
+// Keep the authored pier coordinates. Extend the chart by arc length
+// beyond the last marker so it stays finite across the far coast.
+const radius=R+SEA_W-WATER_DROP
+const bay=zv(ZONES.harbour),bayEdge=Math.cos(ZONES.harbour.r*1.1),seaEdge=Math.sin(SEA_LAT+.02)
+const join=8.5,edge=Math.atan(join/R),scale=R+join*join/R
+function chart(n,out){
+ const x=n.dot(east.side),z=n.dot(east.fwd),d=n.dot(east.n)
+ const r=Math.hypot(x,z)
+ const k=r*R<=join*d?R/d:(join+scale*(Math.atan2(r,d)-edge))/r
+ out.x=x*k;out.z=z*k
+ return out
+}
+export function project(n){
+ const {x,z}=chart(n,{})
+ return [x,z]
+}
+export function normal(x,z,out=new Vector3()){
+ const r=Math.hypot(x,z)
+ if(r<=join)return out.copy(east.n).multiplyScalar(R).addScaledVector(east.side,x).addScaledVector(east.fwd,z).normalize()
+ const a=edge+(r-join)/scale,k=Math.sin(a)/r
+ return out.copy(east.n).multiplyScalar(Math.cos(a)).addScaledVector(east.side,x*k).addScaledVector(east.fwd,z*k)
+}
+// Parallel transport along the short arc from a to b. No longitude
+// or north vector is needed at the pole.
+function transport(v,a,b){
+ const k=-v.dot(b)/(1+a.dot(b))
+ return v.addScaledVector(a,k).addScaledVector(b,k)
+}
+export function heading(b,n,out=new Vector3()){
+ out.copy(east.fwd).multiplyScalar(Math.cos(b.h)).addScaledVector(east.side,Math.sin(b.h))
+ return transport(out,east.n,n)
+}
 const westPoint=x=>project(west.at(.42,x))
 export const docks=[
  {id:'market',name:'Fish market',dry:east.at(-.225,-.31),at:project(boats[0].n),gate:[-1.32,-.122],angle:0,exit:-.89},
@@ -12,6 +44,7 @@ export const docks=[
 ]
 export const fishingPier=project(boats[1].n)
 export const obstacles=[...skerries.map(p=>[...project(p.n),p.s*1.5]),...markers.map(p=>[...project(p.n),.10]),[...project(sanctuary.n),.84],...crossing.map(p=>[...project(p.n),.264])]
+const limits=obstacles.map(([x,z,r])=>({n:normal(x,z),dot:Math.cos((r+.25)/radius)}))
 const {hypot,sin,cos,abs,atan2}=Math
 const angle=a=>atan2(sin(a),cos(a))
 const ease=t=>t*t*(3-2*t)
@@ -19,16 +52,32 @@ const curve=(a,b,t)=>a+(b-a)*t
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 const dist=(a,[x,z])=>hypot(a.x-x,a.z-z)
 const xy=([x,z],h)=>({x,z,h})
+// Round the corners of the actual deck footprint, leaving the open water
+// beside each landing navigable. Each hull sample carries its own radius.
+function hitsDeck(d,x,z){
+ const dx=Math.max(d.minX-x,0,x-d.maxX),dz=Math.max(d.start-z,0,z-d.finish)
+ return dx*dx+dz*dz<.26**2
+}
+// A moored boat needs less room alongside than end-on. Project both
+// hulls onto the cabin boat's side axis before applying the bow buffer.
+function blocksPassage(p,g){
+ if(gap(p,g)>=1.04)return false
+ const across=abs((p.x-g.x)*cos(g.h)-(p.z-g.z)*sin(g.h))
+ return across<.59+.24*abs(sin(p.h-g.h))
+}
 // The player hull is a capsule. Sample both ends during turns as well as translations.
+const centre=new Vector3(),bow=new Vector3(),probe=new Vector3(),sample={}
 export function clear(p){
+ normal(p.x,p.z,centre)
+ heading(p,centre,bow)
  for(const l of [-.223,0,.223]){
-  const x=p.x+l*sin(p.h),z=p.z+l*cos(p.h)
-  if(hypot(x+2,z-4.4)>8.8||z< -1.5)return false
-  if(x>-.80&&x<1.8&&z> -1.45&&z<2.09)return false
-  const n=normal(x,z)
-  if(n.dot(west.side)*R/n.dot(west.n)<.67&&n.dot(west.side)*R/n.dot(west.n)>-.71&&Math.abs(n.dot(west.fwd)*R/n.dot(west.n))<.99)return false
-  if(height(n)>-.266)return false
-  for(const [a,b,r] of obstacles)if(hypot(x-a,z-b)<r+.25)return false
+  probe.copy(centre).addScaledVector(bow,l/radius).normalize()
+  const {x,z}=chart(probe,sample)
+  if((probe.y>seaEdge&&probe.dot(bay)<bayEdge)||height(probe)>-.266)return false
+  if(hitsDeck(east,x,z))return false
+  const dot=probe.dot(west.n)
+  if(dot>.98&&hitsDeck(west,probe.dot(west.side)*R/dot,probe.dot(west.fwd)*R/dot))return false
+  for(const limit of limits)if(probe.dot(limit.n)>limit.dot)return false
  }
  return true
 }
@@ -36,8 +85,8 @@ export function clear(p){
 // Keyframes specify seconds, x, z and unwrapped bow angle. No passenger model.
 const route=[
  [0,...fishingPier,-Math.PI],[5,-1.55,1.32,-4.12],[10,-2.16,1.57,-5.66],
- [15,-2.33,2.48,-.04],[23,-2.46,4.54,-.29],[30,-3.47,5.2,-1.37],
- [36,-4.63,5.02,-1.85],[44,-5.55,4.56,-2.18],[49,-5.79,4.27,-2.51],
+ [15,-2.33,2.48,-.04],[23,-2.46,4.54,-.29],[30,-3.47,4.9,-1.37],
+ [36,-4.63,4.62,-1.85],[44,-5.55,4.56,-2.18],[49,-5.79,4.27,-2.51],
  [63,-5.88,4.2,-2.95],[69,-5.57,3.99,-4.52],[77,-4.05,4.14,-4.76],
  [85,-2.64,3.68,-4.00],[91,-2.38,2.57,-3.34],[97,-2.12,1.55,-3.72],
  [103,-1.49,1.08,-4.32],[109,...fishingPier,-Math.PI]
@@ -73,6 +122,7 @@ function safePath(leg){
  return true
 }
 export function voyage(repeat=true){
+ const next={},origin=new Vector3(),dest=new Vector3(),fwd=new Vector3(),side=new Vector3()
  const p={...xy(docks[0].at,0),mode:'ashore',dock:docks[0],v:0,yaw:0,elapsed:0}
  let trip=repeat?-11:null,leg,delay=0
  const g=fishingPose(trip??-1)
@@ -91,7 +141,8 @@ export function voyage(repeat=true){
    if(p.mode==='boarded'){
      const d=p.dock
      if(dist(g,d.gate)<1.04)return false
-     leg=manoeuvre({...p},xy(d.gate,d.exit+(p.stern?Math.PI:0)),true)
+     p.exit=d===docks[0]&&dist(g,fishingPier)>1.35?-.43:d.exit
+     leg=manoeuvre({...p},xy(d.gate,p.exit+(p.stern?Math.PI:0)),true)
      if(!safePath(leg))return false
      p.mode='launch';p.block='';delay=0
      return true
@@ -144,12 +195,12 @@ export function voyage(repeat=true){
     const direction=p.stern?-1:1
     if((abs(steer)>.09&&(abs(p.v)>.015||abs(throttle)>.1))||throttle*direction<-.1||p.z>1.72)p.departing=false
     else if(p.v*direction>0){
-      const goal=p.dock.exit*(1-ease(Math.min(1,Math.max(0,(p.z+.03)/1.05))))
+      const goal=p.exit*(1-ease(Math.min(1,Math.max(0,(p.z+.03)/1.05))))
       steer=direction*Math.max(-1,Math.min(1,angle(p.h-goal-(p.stern?Math.PI:0))*2.5))
     }
   }
   const harbour=p.z<2.65&&p.x> -4.5&&p.x<1.2
-  const vmax=harbour?.47:.96
+  const vmax=harbour?.55:1.04
   const opposing=p.v*throttle<0
   if(opposing&&abs(p.v)<.022){delay=.26;p.v=0}
   delay=Math.max(0,delay-dt)
@@ -160,10 +211,31 @@ export function voyage(repeat=true){
   p.yaw+=(turn-p.yaw)*(1-Math.exp(-dt*4.2))
   const h=p.h+dt*p.yaw
   const advance=p.v*dt, swing=.143*Math.sign(p.v)*dt*p.yaw
-  const next={x:p.x+advance*sin(h)-swing*cos(h),z:p.z+advance*cos(h)+swing*sin(h),h}
+  if(!advance&&!p.yaw){p.block='';return}
+  next.h=h
+  // Preserve the dock manoeuvres and ease into surface-distance steering
+  // through the channel. Offshore a steady helm follows a great circle.
+  const blend=ease(Math.min(1,Math.max(0,(hypot(p.x,p.z)-3.6)/1.4)))
+  if(blend>0){
+    normal(p.x,p.z,origin)
+    heading(next,origin,fwd)
+    side.crossVectors(origin,fwd)
+    dest.copy(origin).addScaledVector(fwd,advance/radius).addScaledVector(side,-swing/radius).normalize()
+    chart(dest,next)
+    transport(fwd,origin,dest)
+    transport(fwd,dest,east.n)
+    next.h=atan2(fwd.dot(east.side),fwd.dot(east.fwd))
+  }
+  if(blend<1){
+    const x=p.x+advance*sin(h)-swing*cos(h),z=p.z+advance*cos(h)+swing*sin(h)
+    next.x=blend?curve(x,next.x,blend):x
+    next.z=blend?curve(z,next.z,blend):z
+    next.h=h+blend*angle(next.h-h)
+  }
   p.block=''
-  if(!clear(next)||gap(next,g)<1.04&&gap(next,g)<gap(p,g)){
-    p.block=gap(next,g)<1.04?'Give Gonta room':'Shallows · steer away'
+  const blocked=blocksPassage(next,g)&&(!blocksPassage(p,g)||gap(next,g)<gap(p,g))
+  if(!clear(next)||blocked){
+    p.block=blocked?'Give Gonta room':'Shallows · steer away'
     p.v=0;p.yaw=0
   }else Object.assign(p,next)
  }

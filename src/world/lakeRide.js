@@ -7,6 +7,8 @@ import {WATER_DROP} from './shoreSetting.js'
 export const lake=zv(ZONES.lake), ruins=zv(ZONES.ruins)
 export {landing,forward}
 const side=landing.clone().cross(forward)
+// Plan dimensions only. Preserve the seat height and vertical blade travel.
+export const rowboatScale=.8
 export const waterRadius=R+LAKE_W-WATER_DROP
 export const berth=landing.clone().multiplyScalar(waterRadius).addScaledVector(forward,.91).addScaledVector(side,.70).normalize()
 // Side-facing bench leaves the pier tip clear for the resident angler.
@@ -91,7 +93,7 @@ export function board(p,animate=false){
       if(input)p.target=null
       const target=p.target
       const gap=target?p.n.angleTo(target)*waterRadius:Infinity
-      let drive=0
+      let drive=0,slip=0
       if(input||target){
         heading.copy(input||target).projectOnPlane(p.n)
         if(heading.lengthSq()<1e-10||gap<.028){
@@ -100,15 +102,22 @@ export function board(p,animate=false){
         }else{
           heading.normalize()
           const turn=Math.atan2(cross.crossVectors(p.fwd,heading).dot(p.n),p.fwd.dot(heading))
+          // Carry a little of the previous heading through a powered turn.
+          slip=-.11*Math.sin(turn)*this.speed
           p.fwd.applyAxisAngle(p.n,turn*(1-Math.exp(-9*dt)))
           drive=Math.max(0,p.fwd.dot(heading))*Math.min(1,pressure,gap*5)
         }
       }
       // Feather the oars on release. The hull coasts briefly, then comes to rest.
-      this.speed+=(drive*.76-this.speed)*(1-Math.exp(-(drive?9:4.7)*dt))
+      // The blade drives the hull hardest during the submerged sweep.
+      // Keep the average pace and release drag of the analog controller.
+      const stroke=1+.074*drive*this.power*Math.cos(this.phase)
+      this.speed+=(drive*.76*stroke-this.speed)*(1-Math.exp(-(drive?9:4.7)*dt))
       if(this.speed<.006&&!drive)this.speed=0
       if(this.speed){
-        candidate.copy(p.n).addScaledVector(p.fwd,Math.min(gap,dt*this.speed)/waterRadius).normalize()
+        const stride=Math.min(gap,dt*this.speed)/waterRadius
+        candidate.copy(p.n).addScaledVector(p.fwd,stride)
+          .addScaledVector(cross.crossVectors(p.n,p.fwd),slip*stride).normalize()
         if(navigable(candidate)){
           p.n.copy(candidate)
           this.moving=true

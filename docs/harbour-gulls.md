@@ -4,11 +4,11 @@ The approved gull uses a 5% larger head, two crown feathers, orange feet, cream 
 
 HarbourScene starts one gull on a post, one on the water and one in flight. Their individual preferences are long perches, longer swims and extended solo flights. Only one bird at a time uses or approaches either platform. It can perch on a market-side post or land for short hops by the fish counter, tackle counter or west lighthouse deck. The gulls have no blockers. They check for nearby villagers and the player, avoid occupied landings, and lift off when approached. During daylight the middle bird occasionally leads a loose V with staggered takeoffs and landings. Dusk and heavy rain suppress new excursions.
 
-## Future sea navigation
+## Sea navigation
 
 The sanctuary is located at east.at(6.66, -4.65), facing the bay. Its centre is about 2.99 world units from the nearest drawn coastline. Leave the water between the two channel markers clear. The small decorative arches do not admit boats. Use the footprint of the entire structure including the submerged steps. Reserve at least 0.80 world units from the centre plus the moving hull envelope.
 
-The sample route in tests/unit/harbour-passage.test.mjs casts off one boat at a time, shifts it sideways from the berth with its long axis parallel to the dock, then takes it to the channel. The route passes between the buoys before joining a circuit around the structure. The tests measure horizontal footprints, including a 0.04 allowance around the larger boat's half diagonal during turns. The circuit is a 1.56-unit radius in the local tangent plane. Future helm controls should also check the swept hull during steering, draft over the shallow berth shelf at low tide, other vessels, and release of the mooring ropes. Neither a sea pilot nor sea collision handling is enabled by this placement.
+The sample route in tests/unit/harbour-passage.test.mjs casts off one boat at a time, shifts it sideways from the berth with its long axis parallel to the dock, then takes it to the channel. The route passes between the buoys before joining a circuit around the structure. The tests measure horizontal footprints, including a 0.04 allowance around the larger boat's half diagonal during turns. The circuit is a 1.56-unit radius in the local tangent plane. Future helm controls should also check the swept hull during steering, draft over the shallow berth shelf at low tide, other vessels, and release of the mooring ropes. The live helm checks the hull against the sanctuary, land, piers and other vessels.
 
 ## Keeper gate and lighthouse
 
@@ -31,3 +31,5 @@ Keep the existing stops and avoid extra actors. At the end of a market hop Mio c
 The original tower geometry and paint stay unchanged. Only its own glass material warms. The beam and the sea use the same clock, rotation rate and light level. The existing sleeping behaviour settles the gulls at dusk. The sea shader reuses the swell and ripple field for the broken amber and silver paths, counter and cabin reflections and brief blue surf on clear nights. No boat controls or new colliders are introduced.
 
 Run node --test tests/unit/harbour-evening.test.mjs tests/unit/harbour-passage.test.mjs for the interactions, lamp curve, landings and shipping clearance.
+
+Swimming gulls watch both live hulls, including the fishing boat. A nearby hull triggers a climb into the bird's own circuit. Keep the landing clear until the hull leaves, even at dusk. The shared water contact emits the takeoff splash. Check both hulls in the harbour passage tests.
