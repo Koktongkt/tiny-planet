@@ -1,5 +1,5 @@
 import { forestEdge } from './world/forestGround.js'
-import { northEdge } from './world/northWood.js' // MOCK-UP ?northwood
+import { northEdge } from './world/northWood.js'
 import { woodland } from './world/forestLayout.js'
 // Biomes / zones for the bigger planet: lake + dock, cliff + waterfall, rice terraces, train loop,
 // harbour, mossy ruins, camphor forest, giant tree hill, meadow flowers.
@@ -90,9 +90,10 @@ export const rockify = (n, nrm, col) => { if (angTo(n, 'cliff') < ZONES.cliff.r 
 
 // ---------- distance culling ----------
 const _w = new THREE.Vector3()
-export function Cull({ n, d = 14, area, children }) {
-  const g = useRef(), camera = useThree(s => s.camera), c = useMemo(() => n.clone().normalize().multiplyScalar(R), [])
-  useFrame(() => { if (!g.current || !planetRef.current) return; if (VIEW.mode === 'orbit' || (!OLD_WORLD && VIEW.mode === 'zone' && (window.harbourView==='context'||window.harbourView==='wide'||(!window.harbourView&&lakeOverview)))) { g.current.visible = true; return } _w.copy(c).applyMatrix4(planetRef.current.matrixWorld); g.current.visible = camera.position.distanceTo(_w) < d })
+// also: more centres (any one within d keeps it drawn), e.g. the north wood beside the forest
+export function Cull({ n, d = 14, area, also, children }) {
+  const g = useRef(), camera = useThree(s => s.camera), c = useMemo(() => n.clone().normalize().multiplyScalar(R), []), cs = useMemo(() => (also || []).map(p => p.clone().normalize().multiplyScalar(R)), [])
+  useFrame(() => { if (!g.current || !planetRef.current) return; if (VIEW.mode === 'orbit' || (!OLD_WORLD && VIEW.mode === 'zone' && (window.harbourView==='context'||window.harbourView==='wide'||(!window.harbourView&&lakeOverview)))) { g.current.visible = true; return } _w.copy(c).applyMatrix4(planetRef.current.matrixWorld); let on = camera.position.distanceTo(_w) < d; for (let i = 0; !on && i < cs.length; i++) on = camera.position.distanceTo(_w.copy(cs[i]).applyMatrix4(planetRef.current.matrixWorld)) < d; g.current.visible = on })
   return <group ref={g} userData={{ memoryRegion: area }}>{children}</group>
 }
 // absolute-radius frame on the sphere

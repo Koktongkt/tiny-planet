@@ -1,4 +1,5 @@
 import {Group,Vector3,Matrix4,Quaternion,MathUtils,CylinderGeometry,Mesh,MeshToonMaterial} from 'three'
+import {at as nAt} from './northWood.js'
 import {rootSeat} from './forestStops.js'
 import {R,around,height,place} from '../world.js'
 import {auditSpots,actors,navRoute,legBlocked,pushOut,insideBlocker} from './blockers.js'
@@ -183,18 +184,21 @@ function meadowVisitor(group,site,i){
 const stops=[]
 auditSpots('pet','Camphor wildlife',stops)
 auditSpots('pet','Pip at the camphor root',[rootSeat.companion.n])
-export function forestWildlife(grove){
-  const group=new Group(),free=new Set(grove)
-  function pick(x,y){
-    const target=woodAt(x,y)
-    for(const tree of [...free].sort((a,b)=>gap(a.n,target)-gap(b.n,target))){
+// north: the north wood's camphors. They get their own rabbit, bird and squirrel trees after the forest's own.
+export function forestWildlife(grove,north=[]){
+  const group=new Group(),free=new Set(grove),wild=new Set(north.filter(t=>t.role!=='sapling'))
+  function pick(x,y,pool=free,spot=woodAt){
+    const target=spot(x,y)
+    for(const tree of [...pool].sort((a,b)=>gap(a.n,target)-gap(b.n,target))){
       const site=forestSite(tree)
-      if(site){free.delete(tree);return site}
+      if(site){pool.delete(tree);return site}
     }
   }
   const hosts=[[.7,-2.4],[-3.2,1.5],[-2.5,-1.6],[2,-1.2]].map(([x,y])=>pick(x,y))
-  const visitors=hosts.map((s,i)=>s&&meadowVisitor(group,s,i)).filter(Boolean)
-  const sites=[pick(-1.6,-.7),pick(1.1,-.6),pick(-3.9,-1.3)].filter(Boolean)
+  if(wild.size)hosts.push(...[[-4.6,6.6],[2.6,6.8]].map(([x,y])=>pick(x,y,wild,nAt)))
+  const kinds=[0,1,2,3,0,2] // the critter per host: 0 and 1 rabbits, 2 and 3 birds; the north wood gets one of each
+  const visitors=hosts.map((s,i)=>s&&meadowVisitor(group,s,kinds[i])).filter(Boolean)
+  const sites=[pick(-1.6,-.7),pick(1.1,-.6),pick(-3.9,-1.3),...(wild.size?[pick(-3.4,9.2,wild,nAt),pick(.6,5.6,wild,nAt)]:[])].filter(Boolean)
   stops.splice(0,stops.length,...[...sites,...hosts.filter(Boolean)].flatMap(s=>[s.base,s.end]))
   let visit=null,guest=null,reply=null,current=null,host=null,dest=null,note=-1
   const temp=new Vector3(),look=new Vector3()

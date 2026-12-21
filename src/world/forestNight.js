@@ -1,4 +1,5 @@
 import {Group,Vector3,InstancedMesh,MeshBasicMaterial,SphereGeometry,Object3D,Color,Points,BufferGeometry,BufferAttribute,ShaderMaterial,AdditiveBlending} from 'three'
+import {northFireflies} from './northWood.js'
 import {place,R} from '../world.js'
 import {caps,beds,giantFrame} from './forestStops.js'
 import {basin,planting,landmarkAxis,woodAt} from './forestLayout.js'
@@ -11,7 +12,7 @@ const pool=place(basin.n)
 const poolDisc=pool.pos.clone().addScaledVector(pool.n,.707).addScaledVector(landmarkAxis(pool.n).negate().cross(pool.n),-.229)
 const spirals=[-1,0,1].map(k=>stone.pos.clone().addScaledVector(east,k*.313)
   .addScaledVector(stone.n,k?.48:1.092).addScaledVector(front,k?.107:.129))
-const groups=[...beds.map(b=>place(b.n)),place(woodAt(-2.31,-1.42)),place(woodAt(1.86,.21))]
+const groups=[...beds.map(b=>place(b.n)),place(woodAt(-2.31,-1.42)),place(woodAt(1.86,.21)),...northFireflies.map(n=>place(n))] // the last: the north wood
 const gold=new Color('#ffcc54'),mint=new Color('#61ffdb'),blue=new Color('#84cfff')
 const jewels=caps.map(n=>place(n))
 const seals=[1,-1].map(s=>local(giantFrame,-.016,1.202,.565*s))
@@ -24,7 +25,7 @@ function batch(group,n){
 }
 export function forestNight(){
   const group=new Group(),o=new Object3D(),p=new Vector3(),c=new Color()
-  const mushrooms=batch(group,36),moon=batch(group,9)
+  const mushrooms=batch(group,9*caps.length),moon=batch(group,9)
   const tips=[]
   function shape(mesh,i,site,x,y,z,w,h,d,col,a=0){
     o.position.copy(local(site,x,y,z));o.quaternion.copy(site.q);o.rotateY(a)

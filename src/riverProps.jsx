@@ -1,6 +1,7 @@
 import {west,east} from './world/harbourPlan.js'
 import {yardWear, pathGrass, inField} from './world/meadowLayout.js'
 import { woodland, turns, walks } from './world/forestLayout.js'
+import { northWalks } from './world/northWood.js'
 import { KeeperCourt, KeeperWaterline } from './KeeperCourt.jsx'
 import { outsideKeeperRocks } from './world/keeperLayout.js'
 // round6 (lazy chunk): trail edge stones, river-bank pebbles, stepping stones + marker stakes at the jump spots
@@ -169,8 +170,20 @@ export function trailGeometry() {
     for(let k=0;k<uv.count;k++) uv.setY(k,uv.getY(k)*(i?3:15)/(40*Math.PI))
     return g
   })
-  const merged=mergeGeometries([path,...branches])
-  for (const g of [path,...branches]) g.dispose()
+  // The north wood's lane and loops (world/northWood.js): the same sand, ends tucked under the road and the lane.
+  const tau=2*Math.PI
+  const north = northWalks.map(curve=>{
+    const length=curve.getLength()*R,steps=Math.ceil(length/.09)
+    const at=t=>curve.getPoint(Math.min(1,t/tau))
+    const width=t=>.15*(1+.04*Math.sin(5*t+1))
+    const lift=(u,t)=>.009+.003*(1-u*u)-.005*(1-THREE.MathUtils.smoothstep(Math.min(t,tau-t),0,.22))
+    const g=ribbon(at,width,0,steps,null,PATH_X,lift,sandColour)
+    const uv=g.attributes.uv
+    for(let k=0;k<uv.count;k++) uv.setY(k,uv.getY(k)*Math.max(1,Math.round(length/.9))/(40*Math.PI))
+    return g
+  })
+  const merged=mergeGeometries([path,...branches,...north])
+  for (const g of [path,...branches,...north]) g.dispose()
   return merged
 }
 export function Path() {

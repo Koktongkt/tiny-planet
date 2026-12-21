@@ -1,4 +1,6 @@
 import {forestAwake} from '../animals/encounters.js'
+import {memory} from '../memory/index.js'
+import {indexPaintedBatch} from '../memory/paintedBatch.js'
 import {forestNight} from './forestNight.js'
 import {moments} from './forestMoments.js'
 import {registerForest} from './forestActions.js'
@@ -20,28 +22,33 @@ import { zv, ZONES } from '../world.js'
 import { OUTLINE } from '../props/kit.js'
 import { KeeperMist, KeeperMotes } from '../KeeperCourt.jsx'
 import { forestWood, forestLitter, groundPaint } from './forestFloor.js'
+import { northPockets, northTimber, nearNorthWood } from './northWood.js'
 
 const groveCentre=zv(ZONES.giant)
 const shelf=()=>.008
 const painted=toon('#ffffff',{vertexColors:true,side:THREE.DoubleSide})
+const shared=g=>memory.active?indexPaintedBatch(g):g
 const decal={transparent:true,depthWrite:false,vertexColors:true,side:THREE.DoubleSide}
 
-export default function ForestFloor({grove,spots,player}){
+// north: the north wood ({ trees, ctx }, App.jsx). Its floor, stones and logs join the same batches after the forest's.
+export default function ForestFloor({grove,spots,player,north:wood}){
   const pockets=floorPockets(grove,spots)
+  const north=useMemo(()=>wood&&{trees:wood.trees,pockets:northPockets(wood.trees,wood.ctx),logs:northTimber},[wood])
   const sun=useRef(),soil=useRef()
-  const wood=useMemo(()=>forestWood(grove,pockets),[grove,pockets])
-  const leaves=useMemo(()=>forestLitter(grove),[grove])
-  const earth=useMemo(()=>groundPaint(grove,false,pockets),[grove,pockets])
-  const light=useMemo(()=>groundPaint(grove,true),[grove])
-  const life=useMemo(()=>forestWildlife(grove),[grove])
-  const air=useMemo(()=>forestAir(grove),[grove])
+  const timber=useMemo(()=>forestWood(grove,pockets,north),[grove,pockets,north])
+  const leaves=useMemo(()=>forestLitter(grove,north),[grove,north])
+  // The soil and sun decals are flat painted batches: share identical corners (memory-framework.md), same pixels.
+  const earth=useMemo(()=>shared(groundPaint(grove,false,pockets,north)),[grove,pockets,north])
+  const light=useMemo(()=>shared(groundPaint(grove,true,[],north)),[grove,north])
+  const life=useMemo(()=>forestWildlife(grove,north?.trees),[grove,north])
+  const air=useMemo(()=>forestAir(grove,north?.trees),[grove,north])
   const dusk=useMemo(forestNight,[])
   const choose=useMemo(moments,[])
   const still=useRef(0),options=useRef([])
   useEffect(registerForest,[])
   useEffect(()=>()=>{life.hide();air.dispose();dusk.dispose()},[life,air,dusk])
   useFrame((_,dt)=>{
-    const near=player?.n&&player.n.distanceTo(groveCentre)<.9
+    const near=player?.n&&(player.n.distanceTo(groveCentre)<.9||nearNorthWood(player.n))
     const t=wind.time.value,rain=T.rain||0,day=G.s.day
     air.group.visible=dusk.group.visible=!!near
     const awake=near&&forestAwake(T)
@@ -89,8 +96,8 @@ export default function ForestFloor({grove,spots,player}){
     <mesh geometry={light} renderOrder={2}>
       <meshBasicMaterial ref={sun} {...decal} color="#fff1a8" blending={THREE.AdditiveBlending}/>
     </mesh>
-    <mesh geometry={wood} material={painted}/>
-    <mesh geometry={wood} material={OUTLINE}/>
+    <mesh geometry={timber} material={painted}/>
+    <mesh geometry={timber} material={OUTLINE}/>
     <mesh geometry={leaves} material={painted}/>
     <Surface n={groveCentre}>
       <group scale={1.24}>

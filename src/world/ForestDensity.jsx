@@ -12,15 +12,18 @@ import { Instanced } from '../common.jsx'
 import { TOUCH } from '../touch.jsx'
 import { TreeSet } from './TreeSet.jsx'
 import { canopyFillers, dressing } from './forestDensity.js'
+import { northFillers } from './northWood.js'
 import { buildClimbers } from '../art/trees/climbers.js'
 
-export default function ForestDensity({ big, saplings }) {
+// north: the north wood's big trees (already at the end of big); their fillers come in a second pass, so today's stay put
+export default function ForestDensity({ big, saplings, north = [] }) {
   const close = TOUCH ? 1 : 0
   const S = useMemo(() => {
     const asTree = t => ({ ...place(t.n, -.02, t.spin), s: t.s }), dressed = dressing(big)
     return {
       ...buildClimbers(close, TOUCH), saplings: saplings.map(asTree),
-      fill: canopyFillers(big).map(f => ({ ...place(f.n, f.lift, f.spin), s: f.s })),
+      fill: (() => { const fresh = new Set(north), old = big.filter(t => !fresh.has(t)), first = canopyFillers(old)
+        return [...first, ...northFillers(old, north, first)].map(f => ({ ...place(f.n, f.lift, f.spin), s: f.s })) })(),
       ivyAt: dressed.filter(t => t.ivy).map(asTree), vineAt: dressed.filter(t => t.vine).map(asTree),
     }
   }, [])

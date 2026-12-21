@@ -162,15 +162,83 @@ KT reviewed a three-step ladder (A understory, B plus saplings, edge trees and c
 
 If it ever needs to be lighter, trim the understory ferns first, then the vines' share.
 
-## North lawn expansion · review mock-up (21 December 2026, not approved)
+## The north wood · approved step 3 with both flanks (21 December 2026)
 
-A throwaway ladder for KT, off unless the URL asks for it: `?northwood=1|2|3` grows the forest 3, 6 or 9 units up the
-north lawn toward Keepers' Peak (`src/world/northWood.js`). Each step contains the one before it. The new camphors join
-the grove's tree set, so they get the same crowns, ivy, vines, fillers and camera fade. They are `tree` blockers, with
-undergrowth appended to the dense understory and the deep moss floor extended (`zones.jsx`). Every step keeps an open
-glade from the sacred camphor to the shrine gate. Seeds 20261230 and 20261231 run after every approved pass.
+KT reviewed a three-step ladder for growing the forest up the north lawn (3, 6 or 9 units past the oval) and chose
+step 3, to the foot of Keepers' Peak. KT also asked for the two flanks to be covered: the west side around the main
+road, and the east side around the children's cottage. The expansion holds camphors only, has the forest's own
+dressing, and has new paths. For the paths, KT chose option B (a shrine lane and a west loop) plus a matching east
+loop behind the Hidden Court. Everything lives in `src/world/northWood.js`. `?northwood=0` turns it off for
+before-and-after checks.
 
-The mock-up has not had the footprint audit, a villager-route check or the forest performance views. Its rough
-walking-view triangles grew by about 4–10% at step 1 and 10–45% at steps 2–3, and it adds 1.2 KB gz to the startup
-chunk because it is imported up front. Once KT picks a step, rebuild that step properly (lazy-loaded, audited and
-inside the budget) and replace this section with the outcome. If no step is picked, remove the mock-up.
+### Ground
+
+- The ground is three shapes on the forest's tangent plane. The step 3 lobe is centred 1.2 units west of the forest
+  centre, 7.25 units wide each side and 11.2 deep from north 2. The west flank is 1.8 × 2.8 around (−6.6, 2.2). The
+  east flank is 1.5 × 2.3 around (5.4, 1.6). `northEdge` paints the deep moss floor (`zones.jsx`). `inNorthGround`
+  is the part outside today's oval, where the new layers grow.
+- The east flank wraps the children's cottage, front lawn included. KT was shown the cottage hidden from the
+  road and said "fill it" (21 December 2026). Only the door-to-road walk (0.7 for trunks) and the usual 1.05 house
+  clearance stay open.
+- The wood reaches about 13 units from the forest centre, past where `forestPoint` is defined. `northWood.js` maps
+  its coordinates by surface distance (`at`, `uvOf`).
+- Camphor only. After the seeded world scatter, `App.jsx` drops every other wild tree on the new ground or within
+  0.6 of a new path. No `rnd()` call changes. The ferns that `edgeveg.jsx` and `vegLayer.js` grow at old trunk feet
+  stay, because filtering their input would shift their seeded sequences. They read as undergrowth.
+
+### Paths
+
+- **Shrine lane.** It leaves the road north of the sacred camphor and passes between the two old trunks at the
+  forest's north edge (about 0.13 units each side of the sand). It climbs the glade on the sightline from the giant
+  to the shrine gate and ends in a small clearing under the shrine court's back wall. It can't meet the Keeper
+  steps, which climb from the cliff side.
+- **West loop.** It leaves the lane at the knot (−2.05, 5.4), swings through the west half past a fallen log, and
+  rejoins the road outside the west edge ring.
+- **East loop.** It leaves the same knot and runs behind the Hidden Court, just outside the lookout's own grove. It
+  passes a second log and comes out on the road across from the children's door.
+- All three are drawn with the trail sand in the same merged ribbon (`riverProps.jsx`), with the ends tucked under
+  the road and the lane. `nearNorthWalk` keeps everything off them. Trunks stay 0.62 away (saplings 0.5), plants
+  0.24 to 0.33, and stones 0.53. The lawn tufts, edge plants and every vegetation set are filtered off the paths
+  after generation.
+
+### Trees and dressing (own seeds 20261230–20261240, after every approved pass)
+
+- Camphors and saplings (`northTrees`): big trunks at least 0.88 apart and 0.75 from any older trunk. They keep 2.18
+  from the giant and 1.05 from houses, leave the children's door-to-road walk open, and stay off the lookout grove,
+  the Keeper steps, steep ground (slope over 0.33), the paths and the road. The open glade keeps trunks 1.35 from
+  the giant-to-shrine line. The big trees join the grove's camphor set. Every trunk is a `tree` blocker.
+- Ivy and vines follow `dressing`, appended after the forest's trees so the old picks are unchanged. Canopy fillers
+  come in a second pass (`northFillers`) that never moves an existing filler.
+- Undergrowth: eye-level clumps on a 0.43 grid (the forest's grid is 0.36). The open ground clears less, so this
+  matches the forest's 8 clumps per square unit. Also fern fans at each stone, and low arcs of plants at each
+  trunk's foot. All of it goes in through the dense list.
+- Floor (`forestFloor.js`): litter, sun flecks, soil patches, root tips, mossy stones and two fallen logs, appended to
+  the forest's own batches. `tests/unit/north-wood.test.mjs` checks that today's geometry is an unchanged prefix.
+- The logs (west (−4.05, 7.75)–(−4.8, 7.9), east (2.2, 6.3)–(2.95, 6.08)) are solid and sittable, like the three
+  forest logs. A glowing mushroom colony sits at the outer end of each log and joins "Admire the glowing mushrooms".
+  Two firefly pockets light the shrine clearing and the knot.
+- Wildlife adds a rabbit (west) and a bird (east) host, and two squirrel trees, after the forest's own. Near the new
+  wood the falling leaves come from its trees and the breeze crosses it. The forest's floor, night and wildlife
+  layers wake near either wood. `Cull` and the follow-view foliage culling now also count the north wood's centre.
+
+### Checks and numbers (21 December 2026)
+
+- `node --test tests/unit/north-wood.test.mjs` checks the seeds, the clearances and both flanks. It also checks that
+  the approved floor geometry is an unchanged prefix of each batch and that today's canopy fillers stay put.
+  `forest-evening.test.mjs` now expects six seats and six mushroom colonies.
+- Footprint audit: no live hits and no pushes over 0.03. Only the known usable seats are used.
+- `npm run perf:budget` against the same build with `?northwood=0`. desktop.forest went from 328 calls / 1,252k
+  triangles to 362 / 1,670k, exactly the 1,670k cap. mobile.forest is unchanged at 205 / 655k. desktop.village and
+  mobile.village fail with or without the wood (2,616k and 1,854k): an existing issue. Walking views inside the new
+  wood, 24-frame medians at 1× DPR: lane gate 2.0M, knot 2.3M, loops 2.8–2.9M, shrine clearing 4.1M, flanks
+  4.5–4.8M. With the wood off, the same spots measure 0.9–3.7M; from its edges you see across both woods.
+- The startup chunk is 171.4 KB gz. The trees and logs must exist at startup because they are solid. Everything else
+  computes in the lazy forest layers.
+- Memory (`perf:memory --suite startup`, iPhone 13 emulation): scene geometry is 261.6 MiB against the 260 MiB
+  limit. The baseline build is 259.0, so the wood adds 2.6 MiB after the soil and sun decals were indexed
+  (`indexPaintedBatch`, which saves 0.66 MiB with the same pixels). Gameplay heap is 489 of 500 MiB. **Open: KT to
+  choose** between raising the scene limit, rebuilding the litter as an instanced leaf batch (about 1 MiB, one more
+  draw), or a lighter floor in the new wood only. The desktop forest view sits at its triangle cap, with the same
+  options.
+- Not tested yet: real iPhone (Safari and the Home Screen app), the `journey`, `regions` and `lifecycle` memory
+  suites, villager routines that use the new paths (none do yet), and a full rain day in the new wood.

@@ -1,4 +1,5 @@
 import {Vector3} from 'three'
+import { northTimber, northCaps } from './northWood.js'
 import {place,zv,ZONES} from '../world.js'
 import {onHouse} from './village.js'
 import {woodAt,timber,woodland} from './forestLayout.js'
@@ -21,13 +22,13 @@ const n=shelfPoint(.84*Math.sin(bearing),.84*Math.cos(bearing))
 const fwd=new Vector3(.72,0,.69).applyQuaternion(giantFrame.q).projectOnPlane(n).normalize()
 export const rootSeat={n,bench:n,fwd,top:.19,label:'the camphor root',forest:'root',pose:rootPose,
   companion:{n:shelfPoint(-.215,.994),at:n}}
-export const forestSeats=woodland?[rootSeat,...timber.map(({a,b,r})=>{
+export const forestSeats=woodland?[rootSeat,...[...timber,...northTimber].map(({a,b,r})=>{
   const n=a.clone().lerp(b,.5).normalize()
   const fwd=a.clone().cross(b).normalize()
   if(fwd.dot(giantFrame.n)<0)fwd.negate()
   return {n,fwd,bench:n,top:r*1.62,label:'the fallen log',forest:'log',pose:seatPose}
 })]:[]
-export const caps=[woodAt(2.83,-1.68),woodAt(-4.57,-1.47),woodAt(-1.49,-2.41),woodAt(2.27,.49)]
+export const caps=[woodAt(2.83,-1.68),woodAt(-4.57,-1.47),woodAt(-1.49,-2.41),woodAt(2.27,.49),...northCaps] // the last two: the north wood's logs
 export const beds=[['moonleaf',-.94,.9],['lavender',-.629,.94],['sunpetal',.556,.57]]
   .map(([id,x,z])=>({id,n:onHouse(10,x,z)}))
 export const counter=onHouse(10,-.405,.515)

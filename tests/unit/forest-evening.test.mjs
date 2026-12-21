@@ -15,7 +15,7 @@ test('night effects share one bounded point buffer with no lights, including all
   const night=forestNight()
   assert.equal(night.group.children.length,3)
   const [caps,moon,lights]=night.group.children
-  assert.equal(caps.count,36)
+  assert.equal(caps.count,54) // nine per colony: four in the forest, two by the north wood's logs
   assert.ok(!night.group.children.some(o=>o.isLight))
   for(const [name,n] of [['basin',basin.n],['memory',planting.n],['wander',planting.n],['flowers',beds[1].n],['roots',giantFrame.n]]){
     for(let i=0;i<60;i++){
@@ -38,8 +38,8 @@ test('forest encounters cancel when a condition fails, then wait before another 
   assert.equal(next(30,['friend'],0),null)
   assert.equal(next(60,['friend'],0).name,'friend')
 })
-test('one root and three logs preserve a safe exit and tangent seat direction',()=>{
-  assert.equal(forestSeats.length,4)
+test('one root and five logs (three in the forest, two in the north wood) preserve a safe exit and tangent seat direction',()=>{
+  assert.equal(forestSeats.length,6)
   for(const seat of forestSeats){
     const start=around(seat.n,.3/R,1)
     const player={n:start.clone(),fwd:start.clone(),face:start.clone()}

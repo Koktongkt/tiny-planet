@@ -1,4 +1,5 @@
 import {CircleGeometry,Color,DoubleSide,Group,InstancedMesh,MeshBasicMaterial,Object3D,Vector3} from 'three'
+import {at as nAt,inNorthGround} from './northWood.js'
 import {R,height,place} from '../world.js'
 import {BUTTERFLY_SPAN,butterfliesAwake} from '../butterflies.js'
 import {onHouse} from './village.js'
@@ -12,7 +13,9 @@ export function forestBreeze(t){
   return phase<1?sin(PI*phase)**2:0
 }
 const leafColors=['#9baf50','#aa903f','#cda553','#819748']
-export function forestAir(grove){
+// north: the north wood's camphors. Near them the leaves fall from those trees and the breeze crosses that wood.
+export function forestAir(grove,north=[]){
+  const tall=north.filter(t=>t.role!=='sapling')
   const group=new Group(),o=new Object3D(),drift=new Vector3(),axis=new Vector3(0,1,0)
   const leaves=new InstancedMesh(new CircleGeometry(1,7),new MeshBasicMaterial({side:DoubleSide}),4)
   const wings=new InstancedMesh(new CircleGeometry(1,10),new MeshBasicMaterial({side:DoubleSide}),4)
@@ -26,13 +29,15 @@ export function forestAir(grove){
   }
   function update(t,player,night,rain,event,actor){
     const force=forestBreeze(t)*(.72+coastalWind.value*.4)
-    if(force)woodAt(-4.8+8.8*(t%26)/7,-.62).multiplyScalar(R).toArray(gust)
+    const inNorth=tall.length&&inNorthGround(player,1.25)
+    if(force)(inNorth?nAt(-7.4+12*(t%26)/7,7.2):woodAt(-4.8+8.8*(t%26)/7,-.62)).multiplyScalar(R).toArray(gust)
+    const trees=inNorth?tall:grove
     gust[3]=force
     let count=0
-    for(let i=0;i<4&&grove.length;i++){
+    for(let i=0;i<4&&trees.length;i++){
       const cycle=t+i*5,age=cycle%20
       if(age>4.5)continue
-      const tree=grove[(Math.floor(cycle/20)*7+i*11)%grove.length]
+      const tree=trees[(Math.floor(cycle/20)*7+i*11)%trees.length]
       if(tree.n.distanceTo(player)*R>4.8)continue
       const u=age/4.5,bearing=tree.spin+i
       const n=drift.copy(tree.n).addScaledVector(o.position.set(cos(bearing),.12,sin(bearing)),(.46+u*.32)/R)

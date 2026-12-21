@@ -10,7 +10,7 @@ import {fraction,anglerRoute,onLakePier,coastPace,harbourKeys,harbourRoute,harbo
 import {advanceBreeze,coastalWind} from './world/wind.js'
 import { setCamFade, FADE } from './world/cameraFade.js'
 import { denseTrees } from './world/forestDensity.js'
-import { northTrees, northUnderstory, WHY } from './world/northWood.js' // MOCK-UP ?northwood
+import { northWood, northTrees, northLogBlocks, inNorthGround, nearNorthWalk, nearNorthWood, NORTH_CENTRE } from './world/northWood.js'
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
 import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
@@ -530,7 +530,8 @@ const WILD = TREES_OLD ? null : (() => {
     for (let i=farmTrees.length-1;i>=0;i--) {
       const n=farmTrees[i].n
       if (n.angleTo(Zc.giant)*R<2.18 || cottages.some(h=>h.angleTo(n)*R<1)
-        || nearWalk(n,.52) || grove.some(t=>t.n.distanceToSquared(n)<(.72/R)**2)) farmTrees.splice(i,1)
+        || nearWalk(n,.52) || grove.some(t=>t.n.distanceToSquared(n)<(.72/R)**2)
+        || inNorthGround(n,1.05) || nearNorthWalk(n,.6)) farmTrees.splice(i,1) // the north wood is camphor only
     }
   }
   const kept = new Set(farmTrees)
@@ -585,11 +586,16 @@ addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n:
 // edge ring just past the painted oval. Solid like the grove; the edge ring draws in the grove's own tree set.
 const DENSE_TREES = woodland ? denseTrees(WILD.byId.treeCamphor, WILD.forestSpots) : []
 addBlockers('tree', DENSE_TREES.map(t => ({ n: t.n, r: .16 * t.s / R, what: 'treeCamphor' })))
-const NORTH_TREES = woodland ? northTrees([...WILD.wild, ...DENSE_TREES]) : [] // MOCK-UP ?northwood
+// The north wood (world/northWood.js, own seeds, after both forest layers): camphors and saplings up the north lawn
+// and over the two flanks, and its two fallen logs. Solid like the grove; the big trees draw in the grove's tree set.
+const NORTH_CTX = northWood ? { spots: WILD.forestSpots, solid: BLOCKERS.filter(b => b.kind !== 'tree') } : null
+const NORTH_TREES = northWood ? northTrees([...WILD.wild, ...DENSE_TREES], NORTH_CTX) : []
 addBlockers('tree', NORTH_TREES.map(t => ({ n: t.n, r: .16 * t.s / R, what: 'treeCamphor' })))
-const NORTH_UNDER = northUnderstory(NORTH_TREES)
-if (NORTH_TREES.length && typeof window !== 'undefined') window.__northWood = { why: WHY, trees: NORTH_TREES.length, big: NORTH_TREES.filter(t => t.role === 'edge').length, under: NORTH_UNDER.length }
+addBlockers('camphorLog', northLogBlocks)
+const NORTH_BIG = NORTH_TREES.filter(t => t.role === 'edge')
+const NORTH_CULL = northWood ? [NORTH_CENTRE] : undefined
 const EDGE_TREES = [...DENSE_TREES, ...NORTH_TREES].filter(t => t.role === 'edge'), SAPLINGS = [...DENSE_TREES, ...NORTH_TREES].filter(t => t.role === 'sapling')
+const NORTH = northWood ? { trees: NORTH_TREES, anchors: [...NORTH_TREES, ...DENSE_TREES, ...WILD.wild], ctx: NORTH_CTX } : null
 if(!OLD_WORLD) addBlockers('coast',[...coastGarden.map(({id,...b})=>({...b,what:id})),...skerries.map(({n,r})=>({n,r})),...coastPosts,...coastHouses,...coastStalls,{n:coastLight.n,r:.402/R}])
 addBlockers('zone', ZONE_COLLIDERS.filter(c => (OLD_WORLD || !MILL_FIELD.includes(c.n)) && !(woodland && CAMPHORS.some(t=>t.n===c.n))).map(c => ({ ...c, usable: c.n === Zc.lake || c.n === Zc.harbour /* the dock and the quays stand over them */, what: c.n === Zc.lake ? 'lake' : c.n === Zc.harbour ? 'harbour' : c.n === Zc.cliff ? 'cliff' : c.n === Zc.giant ? 'giantTree' : c.n === millSite ? 'mill' : HARBOUR_HOUSES.includes(c.n) ? 'harbourHouse' : MILL_FIELD.includes(c.n) ? 'millField' : CAMPHORS.some(k => k.n === c.n) ? 'camphor' : 'ruinColumn' })))
 if (!OLD_WORLD) addBlockers('lakeFragment',fragmentBlocks)
@@ -616,7 +622,7 @@ function Vegetation() {
       if (rnd() < 0.45) { const fcol = fc[i % 4]; for (let j = 0; j < 4 + rnd() * 6; j++) { const n = c.clone().add(_t.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(sp)).normalize(); if (underWater(n)) continue; flowers.push({ ...place(n, 0.045), s: 0.6 + rnd() * 0.5, c: fcol }) } }
     }
     // stage-b: no lawn tufts / flowers under the garden beds (hidden there anyway; filtered after generation so the seeded layout elsewhere is unchanged)
-    const beds = gardenBedNs(HOUSES[0], height), clear = ({ n }) => outsideHomeYard(n) && outsideMarket(n) && !beds.some(b => b.angleTo(n) < 0.2 / R)
+    const beds = gardenBedNs(HOUSES[0], height), clear = ({ n }) => outsideHomeYard(n) && outsideMarket(n) && !beds.some(b => b.angleTo(n) < 0.2 / R) && !nearNorthWalk(n, .22)
     return { grass: grass.filter(clear), flowers: flowers.filter(clear) }
   }, [])
   const geos = useMemo(() => {
@@ -677,7 +683,7 @@ const VegLayerLazy = lazy(() => import('./world/VegLayer.jsx'))
 const vegClear = (() => { const beds = gardenBedNs(HOUSES[0], height); return (n) => !zoneWet(n) && !nearHutTrail(n, 0.2) /* the farm's hut trail */ && !onBridge(n) && !underWater(n) && streamDist(n) >= 0.05 * K && distToCurve(n, pathDir, 90) >= 0.045 * K
   && outsideHomeYard(n) && !beds.some(b => b.angleTo(n) < 0.2 / R) && !inSquare(n, -0.05) /* grass creeps back in over the square's fade band */ && !onSlot(n, 0.12) /* nothing through the stalls' floors */ })()
 const vegSolid = (n) => HOUSES.some(h => h.distanceTo(n) < 0.085 * K) || MILLS.some(m => m.distanceTo(n) < 0.07 * K) || zoneBusy(n) || EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) // inside a house, mill or zone prop
-function VegLayer() { const ok = useIdleSlot(-1, 'veg'); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ grove: WILD?.byId.treeCamphor, forestSpots: WILD?.forestSpots, northUnder: NORTH_UNDER, TREES: TREES_OLD ? TREES : WILD.fernAnchors, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, outsideHomeYard, outsideMarket, outsideMeadowGrass, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="veg" /></Suspense> : null }
+function VegLayer() { const ok = useIdleSlot(-1, 'veg'); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ grove: WILD?.byId.treeCamphor, forestSpots: WILD?.forestSpots, north: NORTH, TREES: TREES_OLD ? TREES : WILD.fernAnchors, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, outsideHomeYard, outsideMarket, outsideMeadowGrass, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="veg" /></Suspense> : null }
 // warm window light spilling onto the grass around each cottage at night: one additive decal per house, no real light
 const SPILL = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 18, 64, 64, 64)
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128)
@@ -1986,10 +1992,10 @@ function Planet() {
     {k >= 3 && CHIBI && <Suspense fallback={null}><Basis n={COOK.stove} fwd={COOK.fwd} lift={0.005}><group scale={DAIKICHI_SCALE}><CookStove get={() => NPCS.find(c => c.w.cfg.name === 'cook')?.st.life} /></group></Basis></Suspense>}
     {VIEW.mode === 'lineup' && <Suspense fallback={null}><LineupLazy /></Suspense>}
     <OutdoorScenery><DeferredZones />
-    {woodland && k>=3 && <Cull area="forest" n={Zc.forest} d={17}><Suspense fallback={null}>
-      <ForestFloor player={P} grove={WILD.byId.treeCamphor} spots={WILD.forestSpots}/>
-    </Suspense></Cull>}{woodland && k>=3 && <Cull area="forest" n={Zc.forest} d={17}><Suspense fallback={null}>
-      <ForestDensityLazy big={[...WILD.byId.treeCamphor, ...EDGE_TREES]} saplings={SAPLINGS}/>
+    {woodland && k>=3 && <Cull area="forest" n={Zc.forest} also={NORTH_CULL} d={17}><Suspense fallback={null}>
+      <ForestFloor player={P} grove={WILD.byId.treeCamphor} spots={WILD.forestSpots} north={NORTH}/>
+    </Suspense></Cull>}{woodland && k>=3 && <Cull area="forest" n={Zc.forest} also={NORTH_CULL} d={17}><Suspense fallback={null}>
+      <ForestDensityLazy big={[...WILD.byId.treeCamphor, ...EDGE_TREES]} saplings={SAPLINGS} north={NORTH_BIG}/>
     </Suspense></Cull>}{!OLD_WORLD && <DeferredShore />}
     {OLD_WORLD && k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}
     {k >= 3 && OLD_WORLD && MILL_FIELD.map((n, i) => <Windmill key={'mf' + i} n={n} i={i + 2} />)}
@@ -2026,7 +2032,7 @@ import {plantFilter} from './world/forestVisibility.js'
 function ForestVisibility(){
   const plants=useMemo(plantFilter,[]),active=useRef(false)
   useFrame(({camera})=>{
-    const grove=woodland&&VIEW.mode==='follow'&&P.n.distanceToSquared(Zc.forest)<.33
+    const grove=woodland&&VIEW.mode==='follow'&&(P.n.distanceToSquared(Zc.forest)<.33||nearNorthWood(P.n))
     if(!grove&&!active.current)return
     active.current=grove
     let parent=null

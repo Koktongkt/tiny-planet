@@ -1,8 +1,9 @@
 // Woodland-only ground cover. All distances are world units, projected back
 // onto the planet so leaves and half-buried wood follow the lower banks.
 import { Vector3, BufferGeometry, Float32BufferAttribute } from 'three'
-import { R, height, around, zv, ZONES, place } from '../world.js'
+import { R, height, around, zv, ZONES, place, pathDir, distToCurve } from '../world.js'
 import { courses, woodAt, timber, nearWalk } from './forestLayout.js'
+import { northEdge, nearNorthWalk } from './northWood.js'
 import { forestEdge } from './forestGround.js'
 import { stoneGeometry } from './keeperStone.js'
 import { mulberry32 } from './scatter.js'
@@ -74,10 +75,11 @@ function mossStone(tri,n,size,a,rnd){
   for(let i=0;i<8;i++)tri(moss,skirt[i],skirt[(i+1)%8],green[i%3])
 }
 
-export function forestWood(grove=[],pockets=[]){
-  return stoneGeometry(tri=>{
-    const random=mulberry32(1034)
-    for(const {a,b,r} of timber){
+// The north wood (northWood.js) passes { trees, pockets, logs, skip(n,d) }: its own wood, litter and soil, drawn after
+// the forest's into the same batches with new seeds, so the approved forest floor is unchanged.
+const northSkip=(n,d)=>northEdge(n)>1.04||nearNorthWalk(n,d)||nearWalk(n,d)||distToCurve(n,pathDir,300)*R<d+.17
+function logs(tri,list,random){
+    for(const {a,b,r} of list){
       const path=Array.from({length:6},(_,i)=>point(a.clone().lerp(b,i/5).normalize(),r*(.65+.09*Math.sin(i))))
       limb(tri,path,[1,.98,1.01,.89,.88,.79].map(k=>r*k),true)
       // Soft, overlapping moss cushions wrap the damp upper bark. The
@@ -99,21 +101,30 @@ export function forestWood(grove=[],pockets=[]){
       const twig=around(a,.21/R,2.1)
       limb(tri,[point(twig,.008),point(around(twig,.18/R,.7),.018),point(around(twig,.29/R,1),-.01)],[.018,.013,.005])
     }
-    // Shallow tapering root tips stay within the understory, off both trails.
-    for(const {n,spin,s} of grove){
+}
+// Shallow tapering root tips stay within the understory, off both trails.
+function rootTips(tri,trees,off){
+    for(const {n,spin,s} of trees){
       if(s<1.02)continue
       for(const angle of [spin,spin+2.31]){
         const run=[0,.19,.31,.44,.54].map((d,i)=>around(n,d/R,angle+.16*Math.sin(i*1.5)))
-        if(run.some(p=>nearWalk(p,.29)||forestEdge(p,R)>1.04))continue
+        if(run.some(p=>off(p,.29)))continue
         limb(tri,run.map((p,i)=>point(p,[.104,.032,.017,.006,-.018][i])),[.072,.051,.038,.024,.008])
       }
     }
-    const rocks=mulberry32(20269)
+}
+function stones(tri,pockets,rocks){
     for(const {n,a,size} of pockets){
       mossStone(tri,n,size,a,rocks)
       mossStone(tri,around(n,size*1.22/R,a+.22),size*.54,a+.7,rocks)
       if(rocks()>.48)mossStone(tri,around(n,size*1.17/R,a-1.11),size*.37,a-1.5,rocks)
     }
+}
+export function forestWood(grove=[],pockets=[],north=null){
+  return stoneGeometry(tri=>{
+    logs(tri,timber,mulberry32(1034))
+    rootTips(tri,grove,(p,d)=>nearWalk(p,d)||forestEdge(p,R)>1.04)
+    stones(tri,pockets,mulberry32(20269))
     // Old wall crossings. Heights trace the top of the surviving courses.
     for(const line of [
       [[-4.22,-1.23,.09],[-4.11,-1.51,.045],[-4.08,-1.89,.064],[-4.02,-1.97,.19],[-3.89,-2.04,.19],[-3.80,-2.1,.055],[-3.67,-2.13,-.025]],
@@ -122,10 +133,14 @@ export function forestWood(grove=[],pockets=[]){
     ]){
       limb(tri,line.map(([x,y,h])=>point(woodAt(x,y),h)),line.map((_,i)=>.071-.061*i/(line.length-1)))
     }
+    if(!north)return
+    logs(tri,north.logs,mulberry32(20261235))
+    rootTips(tri,north.trees,northSkip)
+    stones(tri,north.pockets,mulberry32(20261236))
   })
 }
 
-export function forestLitter(grove){
+export function forestLitter(grove,north=null){
   const rnd=mulberry32(4521)
   return stoneGeometry(tri=>{
     const leaf=(p,axis,side,s,col)=>{
@@ -133,18 +148,19 @@ export function forestLitter(grove){
       const outline=ring(6,a=>p.clone().addScaledVector(axis,Math.cos(a)*s).addScaledVector(side,Math.sin(a)*s*.49).toArray())
       for(let i=0;i<6;i++)tri(mid,outline[i],outline[(i+1)%6],col)
     }
-    for(const tree of grove){
+    const fall=(trees,rnd,off)=>{for(const tree of trees){
       const sweep=tau*rnd()
       for(let i=0;i<18;i++){
         const n=around(tree.n,(.21+.49*rnd())/R,sweep+2.4*rnd())
-        if(forestEdge(n,R)>1.03||nearWalk(n,.165))continue
+        if(off(n))continue
         const u=around(n,.01,tau*rnd()).projectOnPlane(n).normalize()
         leaf(point(n,.012),u,n.clone().cross(u),.023+.029*rnd(),litter[i%5])
       }
-    }
+    }}
+    fall(grove,rnd,n=>forestEdge(n,R)>1.03||nearWalk(n,.165))
     // New trailing sprigs use the same folded leaves as the ruin ivy.
     // Hang only on mature trees, with a clear gap over head height.
-    for(const [i,{n,s,spin}] of grove.entries()){
+    const sprigs=trees=>{for(const [i,{n,s,spin}] of trees.entries()){
       if(i%3===1||s<1.04)continue
       const tree=place(n,-.02,spin)
       const sweep=new Vector3(1,0,0).applyQuaternion(tree.q)
@@ -165,7 +181,8 @@ export function forestLitter(grove){
         leaf(p.clone().addScaledVector(dir,size*.87),dir,width,size,green[(i+j)%3])
         previous=p
       }
-    }
+    }}
+    sprigs(grove)
     // Stagger paired leaves down the outer face of the taller stones.
     for(const [x,y,w,d,h,a] of courses){
       if(h<.085)continue
@@ -178,27 +195,31 @@ export function forestLitter(grove){
         leaf(p,edge.clone().multiplyScalar(sign).addScaledVector(n,-.33),t<.34?side:n,.032+.018*rnd(),green[i%3])
       }
     }
+    if(!north)return
+    const big=north.trees.filter(t=>t.role!=='sapling')
+    fall(big,mulberry32(20261237),n=>northSkip(n,.165))
+    sprigs(big)
   })
 }
 
 // Irregular feathered soil patches and sun flecks, each in one vertex-alpha batch.
-export function groundPaint(grove,sun,pockets=[]){
-  const rnd=mulberry32(sun?871:491),positions=[],colors=[]
+export function groundPaint(grove,sun,pockets=[],north=null){
+  const positions=[],colors=[]
   const add=(p,alpha)=>{positions.push(...p);colors.push(1,1,1,alpha)}
-  for(const {n} of grove){
+  const patches=(trees,rnd,off)=>{for(const {n} of trees){
     const sweep=rnd()*tau
     for(let i=0;i<(sun?9:3);i++){
       const c=around(n,(sun ? .32+rnd()*.54:rnd()*.31)/R,sweep+2*rnd())
-      if(forestEdge(c,R)>1.04 || nearWalk(c,sun ? .12:.33) || c.angleTo(zv(ZONES.giant))*R<1.52)continue
+      if(off(c))continue
       const radius=sun ? .046+rnd()*.125:.28+rnd()*.32
       const center=point(c,sun ? .019:.009).toArray()
       const rim=ring(10,a=>point(around(c,radius*(.71+.26*Math.sin(2*a)+.26*rnd())/R,a+sweep),sun ? .017:.007).toArray())
       const strength=.51+rnd()*.48
       for(let j=0;j<10;j++){add(center,strength);add(rim[j],0);add(rim[(j+1)%10],0)}
     }
-  }
-  if(!sun){
-    const soil=mulberry32(41850)
+  }}
+  patches(grove,mulberry32(sun?871:491),c=>forestEdge(c,R)>1.04 || nearWalk(c,sun ? .12:.33) || c.angleTo(zv(ZONES.giant))*R<1.52)
+  const soilPatches=(pockets,soil)=>{
     for(const {n,a,size} of pockets){
       // Uneven warm centres feather into the existing cooler root shadows.
       const shape=ring(14,t=>({b:a+t,d:(.29+size)*(.59+.26*soil()+.19*Math.cos(2*t)+.09*Math.sin(3*t))}))
@@ -212,6 +233,11 @@ export function groundPaint(grove,sun,pockets=[]){
         earth(inner[i],.86);earth(outer[j],0);earth(inner[j],.86)
       }
     }
+  }
+  if(!sun)soilPatches(pockets,mulberry32(41850))
+  if(north){
+    patches(north.trees.filter(t=>t.role!=='sapling'),mulberry32(sun?20261238:20261239),c=>northSkip(c,sun ? .12:.33))
+    if(!sun)soilPatches(north.pockets,mulberry32(20261240))
   }
   const g=new BufferGeometry()
   g.setAttribute('position',new Float32BufferAttribute(positions,3))
