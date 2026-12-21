@@ -1,3 +1,5 @@
+import { hopperLength as HOP_LEN } from '../animals/profiles.js'
+import { insectHeight } from '../animals/encounters.js'
 // Things to do in the meadow (KT, Dec 2026; layout in world/meadowLayout.js). A lazy chunk beside the grass:
 //  - twinkles over the meadow's gathering spots, so what grows hidden in the tall grass can be found from across the field
 //  - fireflies drifting over the grass at dusk and night, more of them on calm nights (the shared wind clock)
@@ -251,7 +253,7 @@ function useHollows(P) {
 const CR_N = 4
 // sizes in world units (she is 0.43 tall). KT: the first ones (0.13 long, 0.17 across) were far too big; hidden in the
 // grass is fine, they show when they hop or settle on the grass tops
-const HOP_LEN = 0.045
+
 // the grasshopper, modelled at body length 1 (+z forward, feet at y 0): long body, big head and eyes, folded wings,
 // the big angled hind legs, thin front legs and long swept-back antennae. Ink hulls on the chunky parts only.
 const ell = (x, y, z, rx, ry, rz, hex, rot) => { const g = new THREE.SphereGeometry(1, 12, 9); g.scale(rx, ry, rz); if (rot) g.rotateX(rot); g.translate(x, y, z); return vcol(g, hex) }
@@ -327,7 +329,7 @@ function Critters({ P }) {
       const isH = c.kind === 'hopper', dur = isH ? 0.42 : 2.2
       if (c.s === 'move') {
         const k = Math.min(1, c.t / dur); c.n.copy(c.from).lerp(c.to, k).normalize()
-        c.h = isH ? Math.sin(Math.PI * k) * 0.13 + GRASS_H * 0.85 * k * (c.hops <= 1 ? 1 : 0) : GRASS_H + 0.08 + Math.sin(Math.PI * k) * 0.25 + Math.sin(c.t * 5) * 0.03
+        c.h = insectHeight(isH, k, c.t, GRASS_H, c.hops)
         if (k >= 1) { c.hops--; if (c.hops > 0) launch(c, P, false); else if (c.free) { c.s = 'gone'; c.t = 0 } else { c.s = 'rest'; c.t = 0; c.h = GRASS_H * (isH ? 0.85 : 1.05) } }
       } else if (c.s === 'rest') { if (c.t > 7) { c.free = true; c.hops = isH ? 3 : 1; launch(c, P, true) } }
       else if (c.s === 'caught') { if (c.t > 1.5) c.s = 'held' }

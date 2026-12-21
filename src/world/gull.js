@@ -1,10 +1,11 @@
+import {animalOutline} from '../animals/ink.js'
 import {wildlifeTemplate} from '../memory/wildlife.js'
 import * as T from 'three'
 import {compose,mkOutline} from '../props/kit.js'
 
 // Approved phase 10A proportions. Keep the artwork in model space and scale the entire rig.
 const white='#fff9ef',ink='#44312c',orange='#ffa13a',h=.585
-const outline=mkOutline(.00125, '#4a3a35')
+const outline=animalOutline('gull',mkOutline)
 function part(build){
  const group=compose(k=>{
  const b=(r,p,c,rot=[0,0,0],out=true)=>k.ball(r,p,c,{rot,out,lo:[12,9]})

@@ -64,6 +64,7 @@ const legMat = (c, hind, side) => patchFur(`pipLeg${hind}${side}`, c.col.cream, 
 // the legs' ink outline stops just inside the body, so there's no ring where leg meets torso; only the silhouette below
 const legOutC = {}
 export const legOut = (cut) => legOutC[cut] || (legOutC[cut] = (() => { const m = OUT.pet.clone()
+  m.onBeforeRender = OUT.pet.onBeforeRender
   m.vertexShader = m.vertexShader.replace('void main(){', 'varying float vY; void main(){ vY = position.y;')
   m.fragmentShader = 'varying float vY;\n' + m.fragmentShader.replace('void main(){', `void main(){ if (vY > ${cut.toFixed(3)}) discard;`)
   return m })())

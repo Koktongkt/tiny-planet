@@ -113,6 +113,8 @@ leaving the close mesh's attributes intact.
 
 ### Phase 6 · People and wildlife
 
+For species and ownership details, see the [animal framework](animals.md) and [animal directory](animal-directory.md).
+
 Track a villager at their current position. Keep schedules, navigation,
 collisions, quests, relationships, interactions and saves independent from
 graphics storage. [Costumes](../src/characters/rig/costume.js) share immutable

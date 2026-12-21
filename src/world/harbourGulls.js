@@ -1,3 +1,4 @@
+import { gullWeather } from '../animals/encounters.js'
 import {memory} from '../memory/index.js'
 import {makeHarbourEvents} from '../npc/harbourEvents.js'
 import {Group,Matrix4,Vector3,MathUtils,Mesh,RingGeometry,MeshBasicMaterial,DoubleSide,PlaneGeometry} from 'three'
@@ -197,7 +198,7 @@ export function harbourFlock(harbourEvents=makeHarbourEvents()){
  let stop=0,next=1,untilFlock=52,launch=-1,round=0
  function step(delta,player,night,rain,camera){
    root.worldToLocal(localCamera.copy(camera))
-   root.visible=rain<=.08 && birds.some(b=>localCamera.distanceToSquared(b.root.position)<81)
+   root.visible=gullWeather(rain) && birds.some(b=>localCamera.distanceToSquared(b.root.position)<81)
    if(!root.visible)return
    const dt=Math.min(delta,.1),dusk=night>.42||rain>.55||harbourEvents.event==='sunset'
    if(!dusk)untilFlock-=dt

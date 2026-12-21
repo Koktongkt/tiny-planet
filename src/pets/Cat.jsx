@@ -325,6 +325,6 @@ export function Cat() {
   }
   return <>
     <group ref={root}><group scale={CAT_SCALE}><Quadruped cfg={CAT_CFG} st={st} /></group><Hearts gref={hearts} y={0.14} size={0.085} /></group>
-    <group ref={ball}><mesh geometry={GEO.sph} material={cel('#c97b9a')} scale={0.03} /><mesh geometry={GEO.sph} material={OUT.pet} scale={0.03} />{[0, 1, 2].map(i => <mesh key={i} geometry={GEO.tor} material={cel('#e8a0bb')} scale={[0.029, 0.029, 0.02]} rotation={[i * 1.1, i * 0.7, 0]} />)}</group>
+    <group ref={ball}><mesh geometry={GEO.sph} material={cel('#c97b9a')} scale={0.03} /><mesh geometry={GEO.sph} material={OUT.petProp} scale={0.03} />{[0, 1, 2].map(i => <mesh key={i} geometry={GEO.tor} material={cel('#e8a0bb')} scale={[0.029, 0.029, 0.02]} rotation={[i * 1.1, i * 0.7, 0]} />)}</group>
   </>
 }

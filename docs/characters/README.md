@@ -2,6 +2,8 @@
 
 [All shared frameworks](../README.md) · [Project instructions](../../AGENTS.md)
 
+For pets and wildlife, start with the [animal framework](../animals.md).
+
 Start with [shared player and villager movement](shared-motion.md) for the code map, physics and frame order.
 
 For villager movement follow the [eight villager animation phases](villager-animation.md) and the [cast profiles](../../src/characters/villagers/cast.js).

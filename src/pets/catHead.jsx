@@ -102,7 +102,7 @@ export function CatHead({ c, M, set }) {
   const hr = c.head, fm = useMemo(FACE.mat, []), hm = headMat(c)
   React.useLayoutEffect(() => () => fm.dispose(), [fm])
   return <group scale={hr}>
-    <mesh geometry={headGeo} material={hm} /><mesh geometry={headGeo} material={OUT.pet} />
+    <mesh geometry={headGeo} material={hm} /><mesh geometry={headGeo} material={OUT.petHead} />
     <mesh ref={set('face')} geometry={FACE.geo} material={fm} renderOrder={2} />
     <group position={NOSE}><mesh geometry={GEO.sph} material={M.nose} scale={[0.075, 0.05, 0.04]} /></group>
     {c.whiskers && WHISK.map(({ s, k, p }) => <mesh key={s + '' + k} geometry={GEO.box} material={M.dark} position={[p[0] + s * 0.08, p[1] - 0.02, p[2]]} rotation={[0, s * 0.25, -s * (0.14 + 0.1 * k)]} scale={[0.24, 0.032, 0.032]} />)}

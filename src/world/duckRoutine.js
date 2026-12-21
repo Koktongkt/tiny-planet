@@ -1,3 +1,4 @@
+import { duckDay, gatheringDay } from '../animals/encounters.js'
 import {bankTrip} from "./shoreWildlife.js"
 import {MathUtils as M} from 'three'
 import {family,centre,side,facing,duckPose} from './duckFamily.js'
@@ -27,9 +28,9 @@ export function updateBrood(b,t,day,sky,p){
   const wet=shelter(sky)
   const normal=duckPass(t,day,sky.day,sky.rain||0)
   const trip=(t+day*13+160)%197
-  const allowed=!wet&&sky.day>=.35&&day%4!==3
+  const allowed=duckDay(day,sky.day,wet)
   if(!allowed)b.visit=-Infinity
-  const specialDay=day%16===6
+  const specialDay=gatheringDay(day)
   const clear=allowed&&sky.day>.52&&(sky.wet||0)<.5&&seated
   if(!clear||b.gatherDay!==day||t-b.visit>=26)b.gather=-1
   if((!seated||b.onBank)&&allowed&&trip>=74&&trip<93&&t-b.visit>64){

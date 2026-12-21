@@ -1,3 +1,4 @@
+import {styleAnimalHull} from '../animals/ink.js'
 import PondNeighbours from "./PondNeighbours.jsx"
 import {updateBrood,pointOnLake} from './duckRoutine.js'
 import {useGroundBody} from './useGroundBody.js'
@@ -140,8 +141,7 @@ function duck(mother){
      }
    }else{
      mesh.renderOrder=1
-     mat.uniforms.uT.value=mother?.00245:.00185
-     mat.uniforms.uCol.value.set(mother?'#805331':'#8c4a1a')
+     styleAnimalHull(mat,mother?'duck':'duckling')
      mat.uniforms.fade={value:1}
      mat.fragmentShader='uniform float fade; '+mat.fragmentShader.replace('vec4(uCol,1.)','vec4(uCol,fade)')
    }

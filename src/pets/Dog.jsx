@@ -649,7 +649,7 @@ export function Dog() {
     <group ref={stickW} visible={false}><Stick /></group>
     <group ref={crit} visible={false} scale={1.15}>
       <group>{[1, -1].map(s => <group key={s}><mesh position={[s * 0.022, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} material={WING}><circleGeometry args={[0.024, 10]} /></mesh></group>)}</group>
-      <group><mesh geometry={GEO.sph} material={cel('#8a6a5a')} scale={[0.018, 0.016, 0.026]} position={[0, 0.02, 0]} /><mesh geometry={GEO.sph} material={OUT.pet} scale={[0.018, 0.016, 0.026]} position={[0, 0.02, 0]} />{[1, -1].map(s => <group key={s} position={[0, 0.025, 0]}><mesh position={[s * 0.02, 0, 0]} material={cel('#6a4a3a')} scale={[0.03, 0.004, 0.018]} geometry={GEO.sph} /></group>)}</group>
+      <group><mesh geometry={GEO.sph} material={cel('#8a6a5a')} scale={[0.018, 0.016, 0.026]} position={[0, 0.02, 0]} /><mesh geometry={GEO.sph} material={OUT.petProp} scale={[0.018, 0.016, 0.026]} position={[0, 0.02, 0]} />{[1, -1].map(s => <group key={s} position={[0, 0.025, 0]}><mesh position={[s * 0.02, 0, 0]} material={cel('#6a4a3a')} scale={[0.03, 0.004, 0.018]} geometry={GEO.sph} /></group>)}</group>
     </group>
     <DugItems />
     {/* the kibble she puts in his bowl (the bowl is the yard's, by his dog house): shown while it is full */}
@@ -658,7 +658,7 @@ export function Dog() {
   </>
 }
 const WING = new THREE.MeshToonMaterial({ color: '#ffd36e', side: THREE.DoubleSide })
-function Stick() { return <group><mesh geometry={GEO.cyl} material={cel('#a8744c')} scale={[0.009, 0.2, 0.009]} rotation={[0, 0, Math.PI / 2]} /><mesh geometry={GEO.cyl} material={OUT.pet} scale={[0.009, 0.2, 0.009]} rotation={[0, 0, Math.PI / 2]} /><mesh geometry={GEO.cyl} material={cel('#8a5a3c')} scale={[0.006, 0.05, 0.006]} position={[0.04, 0.015, 0]} rotation={[0, 0, 0.6]} /></group> }
+function Stick() { return <group><mesh geometry={GEO.cyl} material={cel('#a8744c')} scale={[0.009, 0.2, 0.009]} rotation={[0, 0, Math.PI / 2]} /><mesh geometry={GEO.cyl} material={OUT.petProp} scale={[0.009, 0.2, 0.009]} rotation={[0, 0, Math.PI / 2]} /><mesh geometry={GEO.cyl} material={cel('#8a5a3c')} scale={[0.006, 0.05, 0.006]} position={[0.04, 0.015, 0]} rotation={[0, 0, 0.6]} /></group> }
 const DUGC = { acorn: '#c98a4a', stone: '#b8b0a4', coin: '#e8b84a', shell: '#f6c8b0', pinecone: '#a8744c', clay: '#b8aca0', shard: '#e8dcc8' }
 function DugItems() {
   const refs = useRef([]), _p = useMemo(() => new THREE.Vector3(), [])
@@ -666,7 +666,7 @@ function DugItems() {
     g.position.copy(surf(it.n, _p)); g.quaternion.setFromUnitVectors(_y.set(0, 1, 0), it.n); const item = g.children[1]; item.position.y = 0.04 + Math.sin(performance.now() / 300) * 0.01; item.rotation.y = performance.now() / 700; item.children[0].material = cel(DUGC[it.item] || '#e8b84a') } })
   return [0, 1, 2].map(i => <group key={i} ref={el => refs.current[i] = el} visible={false}>
     <mesh geometry={GEO.half} material={cel('#8a6248')} scale={[0.07, 0.025, 0.06]} />
-    <group><mesh geometry={GEO.sph} scale={[0.024, 0.02, 0.024]} /><mesh geometry={GEO.sph} material={OUT.pet} scale={[0.024, 0.02, 0.024]} /></group>
+    <group><mesh geometry={GEO.sph} scale={[0.024, 0.02, 0.024]} /><mesh geometry={GEO.sph} material={OUT.petProp} scale={[0.024, 0.02, 0.024]} /></group>
     <mesh geometry={GEO.tor} material={SPARK} rotation={[-Math.PI / 2, 0, 0]} scale={[0.06, 0.06, 0.01]} position={[0, 0.01, 0]} />
   </group>)
 }

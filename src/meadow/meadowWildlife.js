@@ -1,3 +1,4 @@
+import {animalOutline} from '../animals/ink.js'
 // Windmill Meadow • 9G model studies. +Z forward, feet at y=0. Dimensions in thousandths.
 import {wildlifeTemplate} from '../memory/wildlife.js'
 import {visualGeometry} from '../memory/visual.js'
@@ -6,7 +7,7 @@ import {MAT,mkOutline,SHADOW} from '../props/kit.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 const pi=Math.PI, C=h=>new T.Color(h), V=(...v)=>new T.Vector3(...v)
 const ivory='#fff4e3', honey='#bc705b', coffee='#4d2c21'
-const ink=mkOutline(.00105,'#674337'),fine=mkOutline(.00066,'#624033')
+const ink=animalOutline('smallMammal',mkOutline),fine=animalOutline('songbird',mkOutline)
 const rad=(a,b)=>Math.hypot(a,b)
 const smooth=(v,a,b)=>T.MathUtils.smoothstep(v,a,b)
 function group(parent,name,x=0,y=0,z=0){

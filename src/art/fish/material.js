@@ -1,3 +1,4 @@
+import { animalInk } from '../../animals/profiles.js'
 // Shared fish materials (art-c): one MeshToonMaterial for every species (pattern painted in the fragment shader from
 // per-vertex attributes, so one material + one geometry per species = instanceable) and a matching inverted-hull ink.
 // Gentle swim wiggle in the vertex shader (uSwim 0..1, per-instance phase from the instance position) — 0 JS per frame.
@@ -57,7 +58,7 @@ export function fishInkMaterial(thick = 0.004) {
   const k = Math.round(thick * 1e5); if (INKS.has(k)) return INKS.get(k)
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide,
-    uniforms: { uInkT: { value: thick }, uInk: { value: new THREE.Color('#4a3a35') }, ...FISH_U },
+    uniforms: { uInkT: { value: thick }, uInk: { value: new THREE.Color(animalInk) }, ...FISH_U },
     vertexShader: `uniform float uInkT, uTime, uSwim; attribute vec4 aFP;
       void main() { vec3 transformed = position;${WIGGLE}
         vec4 wp = vec4(transformed, 1.); vec3 n = normal;

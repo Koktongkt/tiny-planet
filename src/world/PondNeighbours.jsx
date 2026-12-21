@@ -1,3 +1,4 @@
+import {styleAnimalHull} from '../animals/ink.js'
 import {changeCove,junior,satellite,padTop} from './shoreWildlife.js'
 import {useGroundBody} from './useGroundBody.js'
 import React,{useMemo,useLayoutEffect} from 'react'
@@ -155,8 +156,7 @@ function rig(turtle){
  for(const g of [...Object.values(parts),obj])for(const m of g.children){
   const mat=m.material=m.material.clone()
   if(m.userData.outline){
-   mat.uniforms.uT.value=turtle?.00162:.00128
-   mat.uniforms.uCol.value.set('#594328')
+   styleAnimalHull(mat,turtle?'turtle':'frog')
   }else mat.onBeforeCompile=shader=>{
    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
      outgoingLight=mix(outgoingLight,diffuseColor.rgb*vec3(.98,.905,.825),.57);

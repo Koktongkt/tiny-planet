@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef} from 'react'
 import {useFrame} from '@react-three/fiber'
 import {Quadruped,newPet,POSE0} from '../pets/Quadruped.jsx'
-import {CAT_CFG} from '../pets/catConfig.js'
+import { CALICO_CFG } from '../pets/calicoConfig.js'
 import {HOME} from '../home/state.js'
 import {startAct} from '../act.js'
 import {toast} from '../game/store.js'
@@ -13,9 +13,6 @@ import {pondBank} from './bakeryPondSite.js'
 import {poseOnGround} from './gatePose.js'
 import {CALICO} from '../pets/calicoState.js'
 
-const calico={...CAT_CFG,coat:'calico',body:[.058,.044,.09],head:.064,legH:.055,
-  tail:{...CAT_CFG.tail,seg:.015,r:.019},
-  col:{...CAT_CFG.col,main:'#f7ead5',belly:'#fff3df',stripe:'#c57a43',dark:'#494047',sock:'#fff3df'}}
 const perch=studioSpot(.89,2.798), alongRail=studioFacing(.89,2.798,-.385-Math.PI/2)
 const landing=studioSpot(.89,2.35), railHeight=.235*.78*1.25+.022
 const visits=[
@@ -123,5 +120,5 @@ export function MarketCalico(){
     else actors.place(cat,cat.n,bodyRadius.cat,p=>!insideBlocker(p,{who:'pet',skip:cat.skip}))
     poseOnGround(root.current,cat.n,cat.f,.009+cat.lift)
   },-1)
-  return <group ref={root} name="market-calico"><Quadruped cfg={calico} st={pet}/></group>
+  return <group ref={root} name="market-calico"><Quadruped cfg={CALICO_CFG} st={pet}/></group>
 }

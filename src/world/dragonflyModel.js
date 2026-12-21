@@ -1,3 +1,4 @@
+import { animalOutline } from '../animals/ink.js'
 import * as T from 'three'
 import {compose,mkOutline} from '../props/kit.js'
 
@@ -75,7 +76,7 @@ export function dragonflyModel(index){
    egg(k,[0,0,-.060],[.0028,.0027,.004],deep,false)
  })
  tail.position.z=-.012
- const outline=mkOutline(.00087,'#544039')
+ const outline=animalOutline('dragonfly',mkOutline)
  for(const g of [head,body])for(const m of g.children)if(m.userData.outline)m.material=outline
  const root=new T.Group(),wings=[]
  root.add(head,body,tail)

@@ -36,7 +36,7 @@ test('platform entry points lead to the shared framework index and project rules
 
 const memoryGuides = [
   'AGENTS.md', 'docs/README.md', 'docs/world-asset-framework.md', 'docs/characters/README.md',
-  'docs/characters/six-phase-guide.md', 'docs/ci-architecture.md',
+  'docs/characters/six-phase-guide.md', 'docs/ci-architecture.md', 'docs/animals.md',
 ]
 function linksFrom(file) {
   const base = new URL('../../' + file, import.meta.url)
@@ -81,4 +81,16 @@ test('relative links in the framework index, memory rules and builder guides res
       if (target.protocol === 'file:') assert.ok(fs.existsSync(target), file + ' has a broken link to ' + target.pathname)
     }
   }
+})
+
+test('every editor can discover the ten animal phases and generated roster', () => {
+  for (const file of ['README.md', 'AGENTS.md', 'docs/README.md', 'docs/characters/README.md']) {
+    assert.ok(linksFrom(file).some(url => url.pathname.endsWith('/docs/animals.md')), file)
+  }
+  for (const file of ['docs/README.md', 'docs/animals.md']) {
+    assert.ok(linksFrom(file).some(url => url.pathname.endsWith('/docs/animal-directory.md')), file)
+  }
+  const phases = [...read('docs/animals.md').matchAll(/^\| (\d+)\. /gm)].map(match => Number(match[1]))
+  assert.deepEqual(phases, [1,2,3,4,5,6,7,8,9,10])
+  for (const link of linksFrom('docs/animal-directory.md')) assert.ok(fs.existsSync(link), link.pathname)
 })

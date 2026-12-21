@@ -1,3 +1,4 @@
+import {animalOutline} from '../animals/ink.js'
 import {wildlifeTemplate} from '../memory/wildlife.js'
 import {shareOutlineBuffers} from '../art/vegetation/shared.js'
 import * as T from 'three'
@@ -77,7 +78,7 @@ function build(keep){
   torso.name='torso'
   skull.name='head'
   torso.add(skull)
-  const ink=mkOutline(.0013,'#4a3a35')
+  const ink=animalOutline('sheep',mkOutline)
   const parts={}
   let start=0
   function finish(name){

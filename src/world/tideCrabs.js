@@ -1,3 +1,4 @@
+import {animalOutline} from '../animals/ink.js'
 import {wildlifeTemplate} from '../memory/wildlife.js'
 import {Group,Vector3,Matrix4,Raycaster,MathUtils} from 'three'
 import {compose,mkOutline} from '../props/kit.js'
@@ -6,7 +7,7 @@ import {R,SEA_W} from '../world.js'
 import {WATER_DROP} from './shoreSetting.js'
 
 const {sin,cos}=Math, smooth=MathUtils.smoothstep
-const ink=mkOutline(.0011,'#633b33')
+const ink=animalOutline('crab',mkOutline)
 const shell='#ec643e',tip='#ffad61',dark='#482f32'
 function part(id,draw){
  return wildlifeTemplate('crab:'+id,keep=>{

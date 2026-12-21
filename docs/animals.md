@@ -1,0 +1,75 @@
+# Pets and wildlife
+
+[Animal directory](animal-directory.md) · [Framework index](README.md) · [Character directory](characters/README.md) · [Project instructions](../AGENTS.md)
+
+Use this guide when adding or revising an animal, its habitat or an interaction. The [directory](animal-directory.md) covers pets, wildlife, ambient animals, title visitors, encounter variants and every catchable fish. A row represents a family or role, so three ducklings can share one record and still have separate poses. Props, food, shells and recorded ambient calls are outside this roster.
+
+## Where to start
+
+Codex uses the root project instructions. Claude Code imports those instructions. Gemini, Cursor and GitHub Copilot point to the same instructions and framework index. In any other editor, open the root instructions and the index from the current checkout. All use this guide. Follow the same rules on desktop, mobile web and installed apps. Check the [A–D memory checklist](memory-framework.md#memory-checklist) before starting and before release.
+
+Use [the catalogue](../src/animals/catalogue.js) for discovery and [the shared profiles](../src/animals/profiles.js) for runtime dimensions, colours and contact radii. Keep the catalogue in tooling and tests. Import only the specific runtime data or function a scene needs. This keeps descriptions, model dependencies and the full fishing table out of unrelated bundles.
+
+## The ten phases
+
+| Phase | What to do | Verify |
+| --- | --- | --- |
+| 1. Register | Give the animal a stable ID, name, habitat, implementation links, owner and check in the catalogue. Reuse the same ID across locations when the rig is shared. | Regenerate the directory. Check the new row and links. |
+| 2. Model | Match a reference at gameplay scale. Define the origin, forward axis and feet, perch or waterline. Share immutable geometry and keep articulation pivots private. | Check front, profile and rear views and contact with the ground or water. |
+| 3. Finish | Reuse a profile for a matching scale. Preserve coat masks, eyes, whiskers, feather tips, glow and translucent membranes. | Compare the same pose close up, at follow distance and wide. Check joins and shadows. |
+| 4. Animate | Let the family rig own transforms. Use seconds for time and the family’s travel units for stride. Keep independent offsets for ears, tails, breathing, wingbeats and paddling. | Compare poses at several times and frame rates. Check takeoff, landing and return to idle. |
+| 5. Schedule | Keep the existing routine, seed, priorities, cooldowns and personality. Put mutable state on the animal or its existing family controller. | Observe a normal cycle, an interruption and recovery. Check that one actor cannot reset another. |
+| 6. Interact | Retain existing input prompts, proximity, facing, occupied slots and reactions. Ambient sightings stay passive. | Check the player, Pip, villagers and other wildlife. Check cancellation, repeat visits and leaving the area. |
+| 7. Navigate | Use the [blocking framework](blocking-framework.md) for solid ground. Preserve habitat lanes, pads, perches, shore landings and boat clearance. | Check feet and shadows through landing and lift. Run the footprint audit for changed routes or layouts. |
+| 8. Apply conditions | Read [shared encounter rules](../src/animals/encounters.js) and the habitat clock. Keep special tides, seasons, weather transitions and rare visits local to their owners. | Test both sides of each threshold, including drizzle, dawn, dusk, wet ground and the end of a visit. |
+| 9. Manage resources | Follow [wildlife ownership](memory-framework.md#memory-checklist). Reuse art and release resources through their owner. Keep timers and routes alive as required by the existing simulation. | Compare call and triangle counts, run memory checks and return to previously visited regions. |
+| 10. Review | Record each approved visual change here. Link the implementation, supporting code and test from the catalogue. | Run the checks below and review the matching scenes. Distinguish emulation from physical device testing. |
+
+## Extension points
+
+### Companions
+
+[Pip](../src/pets/dogConfig.js), [Mochi](../src/pets/catConfig.js) and [Kinako](../src/pets/calicoConfig.js) supply separate configurations to [Quadruped](../src/pets/Quadruped.jsx). A routine writes goals and the rig blends poses. Keep the [yard](../src/pets/dogYard.js), [indoor routes](../src/pets/catNav.js), [house visits](../src/pets/houseVisit.js) and [market rail](../src/world/MarketCalico.jsx) under their current controllers. The title and photo studios may supply poses without starting another gameplay routine.
+
+Use [petOutline](../src/animals/ink.js) once per shared body or head material. It uses the [human adaptive shader](../src/art/chibi/outlineStudy.js). At grazing edges the approved B preset adds 25% on the body and 20% on the head, with a 2.35× compensation cap. Use CSS height from the active renderer, independent of pixel ratio. If cloning a leg hull, preserve the render callback and upper-leg cut. Painted details and toy outlines stay separate.
+
+### Wildlife and local effects
+
+The [meadow models](../src/meadow/meadowWildlife.js) author in thousandths with +Y up and +Z forward. The sheep and squirrel builders apply their own final scale. For example, the [squirrel](../src/world/forestSquirrel.js) borrows small mammal ink and clones a [world template](../src/memory/wildlife.js). Its acorn pose and trunk escape stay private. Supply private materials to the template owner once. Leave common toon and shadow materials with the prop kit.
+
+For a new rigid hull, use the existing factory, for example `animalOutline('gull', mkOutline)`. For an existing private material use `styleAnimalHull(mat, 'duckling')` after cloning. Preserve the independent fade and the [brood clock](../src/world/duckRoutine.js). The [duck pose](../src/world/duckFamily.js) uses offsets in the lake tangent plane. Only the grounded part of a shore outing uses [ground contact](../src/world/useGroundBody.js). The adult and junior turtles and the frog colonies keep separate routes.
+
+Use the original visibility rule for each habitat. For instance, rain sends sheep to shelter, suppresses forest visits and can increase frog croaking. Dragonfly flight also depends on residual wetness. Reserve the special lake gathering for the existing day and seating conditions. Preserve the distinction between ambient glows and [night collection spots](../src/game/recipes.js). Keep the title butterflies and Pip's chase targets on their existing clocks.
+
+### Fish
+
+The [species table](../src/game/fishTable.js) supplies IDs, catch sizes in centimetres, habitats, seasons, weather and weights. Add matching [art](../src/art/fish/art.js) and [labels](../src/game/itemsC.js) with that ID. The directory reads these directly. Fish are length one, nose +X. The [swim material](../src/art/fish/material.js) moves the body and masked hull together. Preserve the high and low detail caches and [museum instances](../src/art/museum/MuseumInterior.jsx). Pond silhouettes and the lake jump have separate routes and never add catch records.
+
+## Checks
+
+Run from the repository root. The commands work from any editor with the project dependencies installed.
+
+```sh
+node tools/animal-guide.mjs
+npm run test:animals
+npm run lint
+npm run test:unit
+npm run build
+npm run perf:budget -- --startup-only
+npm run test:smoke -- --grep @quick
+```
+
+The [directory check](../tests/unit/animal-contracts.test.mjs) compares the generated file with the catalogue, checks implementation links, verifies weather transitions and checks both geometry levels of every fish. The regular unit suite also covers [template reuse](../tests/unit/wildlife-memory.test.mjs), [actor spacing](../tests/unit/actor-space.test.mjs), [lake visits](../tests/unit/lake-family.test.mjs) and [wildlife behaviour](../tests/unit/forest-life.test.mjs). Follow the [production checks](memory-framework.md#regression-checks) for startup and regional revisits.
+
+With the development server running, use the following views.
+
+| View | Check |
+| --- | --- |
+| `/petstudio.html?lineup` | Player, Pip, Mochi, rabbit and songbird at gameplay scale. Add `&wide` for distance or `&cats` for Kinako. |
+| `/petstudio.html?one&pet=kinako&yaw=.63` | Substitute `pip` or `mochi`. Add `&pose=sit`, `&pose=lie` or `&closed` to inspect the face and legs. |
+| `/preview.html?m=fish` and `/preview.html?m=school&fish=koi` | Species silhouettes, markings and instance motion. |
+| `/?out&at=lake&t=day` | Compare ordinary visits and boat avoidance. Repeat at the meadow, forest and harbour. Include dusk, night, touch and orbit views. |
+
+## Approved decisions
+
+On 21 December 2026 KT selected **B, medium**, from the pet comparison against `9a99efd`. The base width is 0.0019 world units with warm brown `#4a3a35`. The alternatives were 0.0016 and 0.0022. The migration uses `fe112d6` as the gameplay baseline. Preserve existing wildlife widths and colour variations, size differences, face paint, silhouettes, schedules, rewards and interactions. The approval applies to companion outlines. Future visual changes follow the [review rules](../AGENTS.md).

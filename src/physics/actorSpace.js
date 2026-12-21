@@ -1,8 +1,9 @@
+import { footprints } from '../animals/profiles.js'
 import {Vector3} from 'three'
 
 // The same footprint is used for walking and for choosing social destinations.
 // Space is measured in world units, also when the stored positions are unit normals.
-export const bodyRadius = Object.freeze({player:.107,villager:.113,child:.092,dog:.142,cat:.102,sheep:.168,smallSheep:.128,bird:.044,duck:.081})
+export const bodyRadius = Object.freeze({player:.107,villager:.113,child:.092,...footprints})
 export function makeActorSpace(scale=1, sphere=false) {
   const bodies=new Map(), inv=1/scale
   const delta=new Vector3(), rel=new Vector3(), normal=new Vector3(), side=new Vector3(), candidate=new Vector3()

@@ -1,3 +1,4 @@
+import { petOutline } from '../animals/ink.js'
 // Tiny toolkit for the interior + pets: the characters' cel shader (so pets match her), the toon materials of the
 // world, and a view-space inverted-hull outline that works on any mesh.
 import * as THREE from 'three'
@@ -12,7 +13,7 @@ const mkOut = (t, c = '#3b2621') => new THREE.ShaderMaterial({ side: THREE.BackS
   vertexShader: OUT_VS, fragmentShader: `uniform vec3 uCol; void main(){ gl_FragColor = vec4(uCol,1.);
     #include <colorspace_fragment>
   }` })
-export const OUT = { pet: mkOut(0.0036), room: mkOut(0.006, '#4a3a35'), fine: mkOut(0.0028, '#4a3a35') }
+export const OUT = { petProp: mkOut(.0036), pet: petOutline(mkOut), petHead: petOutline(mkOut, 'head'), room: mkOut(0.006, '#4a3a35'), fine: mkOut(0.0028, '#4a3a35') }
 const tc = new Map()
 export const tm = (c, painted = 0) => { const k = c + painted; if (!tc.has(k)) tc.set(k, painted ? paint(toon(c), painted, false, 7) : toon(c)); return tc.get(k) }
 // mesh + outline

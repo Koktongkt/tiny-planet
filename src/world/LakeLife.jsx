@@ -1,3 +1,4 @@
+import { fishJumpWeather } from '../animals/encounters.js'
 import {fishWatch} from './lakeBank.js'
 import {shelter} from '../world/wildlifeWeather.js'
 import {useGroundBody} from './useGroundBody.js'
@@ -55,7 +56,7 @@ function Skip(){
   const wave=useRef(),active=useRef(false),prev=useRef(-1)
   useFrame(()=>{
     const t=fishTime(wind.time.value,G.s.day)
-    if(t<prev.current || prev.current<0)active.current=T.day>.4 && (T.rain||0)<.5
+    if(t<prev.current || prev.current<0)active.current=fishJumpWeather(T)
     prev.current=t
     const boat=window.__player
     if(boat?.rowing && boat.n.dot(shoal)>Math.cos(.86/R))active.current=false

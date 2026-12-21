@@ -87,7 +87,7 @@ function paint(x, eyesOpen, mouthOpen) {
 }
 const FACE = faceDecal(sdf, { X0, X1, Y0, Y1, paint })
 
-function Part({ geo = GEO.sph, mat, out = OUT.pet, pos, scl, rot }) {
+function Part({ geo = GEO.sph, mat, out = OUT.petHead, pos, scl, rot }) {
   return <group position={pos} rotation={rot}><group scale={scl}><mesh geometry={geo} material={mat} />{out && <mesh geometry={geo} material={out} />}</group></group>
 }
 export function ShibaHead({ c, M, set }) {

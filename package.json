@@ -9,6 +9,7 @@
     "preview": "vite preview --port 4190",
     "lint": "eslint .",
     "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:animals": "node tools/animal-guide.mjs --test",
     "test:smoke": "playwright test",
     "perf:budget": "node tests/perf/budget.mjs",
     "perf:memory": "node tests/perf/memory-check.mjs",

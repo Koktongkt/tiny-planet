@@ -5,7 +5,7 @@ export function goldenHour(phase,rain){
  const sunset=Math.sin(phase)>0 ? clamp(1-Math.abs(Math.cos(phase)-.115)/.31) : 0
  return sunset*sunset*(3-2*sunset)*(1-clamp(rain))
 }
-export const birdMorning=(day,period,rain)=>period==='morning' && day%2===0 && rain<.1
+export { birdMorning } from '../animals/encounters.js'
 export const moonSpring=(day,night,rain)=>day%3===1 ? night*(1-clamp(rain)) : 0
 // Only one guest can occupy the shelf. Daytime market and tea visits are unchanged.
 export function lookoutVisitor(day,period,rain){

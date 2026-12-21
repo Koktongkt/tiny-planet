@@ -1,3 +1,4 @@
+import { dragonflyWeather } from '../animals/encounters.js'
 import React,{useMemo,useRef,useEffect} from 'react'
 import * as THREE from 'three'
 import {useFrame} from '@react-three/fiber'
@@ -97,7 +98,7 @@ function Dragonfly({pad,index,brood}){
    const watching=!index&&NPCS.some(n=>n.st.lakeActivity==='watchInsects')
    const nearBoat=window.__player?.rowing && window.__player.n.dot(visiting?guestPad.n:pad.n)>Math.cos(.76/R)
    const o=flightPose(pose,t,G.s.day,index,watching,visiting?age/21:null)
-   root.visible=o.scale>0 && T.day>.46 && (T.rain||0)<.1 && (T.wet||0)<.82 && !nearBoat
+   root.visible=o.scale>0 && dragonflyWeather(T) && !nearBoat
    shadow.current.visible=root.visible&&o.contact>.01
    if(shadow.current.visible){
      shadow.current.position.set(o.x,.02145,o.z)

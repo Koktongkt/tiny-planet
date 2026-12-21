@@ -1,3 +1,4 @@
+import { roofDaylight } from '../animals/encounters.js'
 import {shelter} from '../world/wildlifeWeather.js'
 import {WellRig} from './WellRig.jsx'
 import {BakeryPond} from './BakeryPond.jsx'
@@ -49,7 +50,7 @@ function Feeder() {
   const perch=useMemo(()=>makeProp('market-feeder',{shadow:false}),[])
   useFrame((_,dt)=>{
     const visit=rig.visit, before=visit.phase
-    stepRoofVisit(visit,dt,T.night<.45 && !shelter(T))
+    stepRoofVisit(visit,dt,roofDaylight(T))
     if(before!==visit.phase){
       if(visit.phase==='perched') visit.duration=45+Math.random()*25
       if(visit.phase==='away') visit.duration=95+Math.random()*65

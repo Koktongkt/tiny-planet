@@ -14,6 +14,7 @@ anything but the import. Notes for one person only belong in their own user memo
 
 Use the [framework index](docs/README.md) to find the guides for all systems a change touches.
 For characters, start with the [character directory](docs/characters/README.md).
+For pets and wildlife, follow the [animal framework](docs/animals.md) for models, ink, movement and review.
 For every feature that loads, creates, retains or releases resources, follow the
 [A–D memory checklist](docs/memory-framework.md#memory-checklist) before implementation and at review.
 This applies across development tools and build targets, including desktop, mobile web and installed apps.
