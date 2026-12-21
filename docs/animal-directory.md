@@ -13,19 +13,19 @@ Widths use world units before camera adjustment. Special materials keep their ow
 | Pip | Title garden, yard, cottage and outdoors | Shiba mask, curled tail and cream paws | #4a3a35 × 0.0019 | [shibaHead.jsx](../src/pets/shibaHead.jsx) · [Quadruped.jsx](../src/pets/Quadruped.jsx) |
 | Mochi | Cottage and title garden | Dark mask, whiskers and striped tail | #4a3a35 × 0.0019 | [catHead.jsx](../src/pets/catHead.jsx) · [Quadruped.jsx](../src/pets/Quadruped.jsx) |
 | Kinako | Market and bakery pond | Calico patches and longer body | #4a3a35 × 0.0019 | [catHead.jsx](../src/pets/catHead.jsx) · [Quadruped.jsx](../src/pets/Quadruped.jsx) |
-| Cloud sheep | Windmill Meadow | Soft fleece and cropped coat | #4a3a35 × 0.0013 | [cloudSheep.js](../src/meadow/cloudSheep.js) · [cloudMotion.js](../src/meadow/cloudMotion.js) |
-| Rabbits | Meadow and forest | Folded or alert ear | #674337 × 0.00105 | [meadowWildlife.js](../src/meadow/meadowWildlife.js) · [meadowMotion.js](../src/meadow/meadowMotion.js) |
-| Songbirds | Meadow and forest | Folded, singing and spread-wing variants | #624033 × 0.00066 | [meadowWildlife.js](../src/meadow/meadowWildlife.js) · [meadowMotion.js](../src/meadow/meadowMotion.js) |
-| Squirrels | Camphor Forest | Swept tail and acorn | #674337 × 0.00105 | [forestSquirrel.js](../src/world/forestSquirrel.js) |
-| Visiting birds | Title, roof, feeder, lookout and lake | Folded wings and articulated flight | prop | [RoofVisitor.jsx](../src/home/RoofVisitor.jsx) · [roofVisit.js](../src/home/roofVisit.js) |
-| Ground bird | Outdoor chase | Tiny brown body and two wings | prop | [Dog.jsx](../src/pets/Dog.jsx) |
+| Cloud sheep | Windmill Meadow | Soft fleece and cropped coat | #4a3a35 × 0.0019 | [cloudSheep.js](../src/meadow/cloudSheep.js) · [cloudMotion.js](../src/meadow/cloudMotion.js) |
+| Rabbits | Meadow and forest | Folded or alert ear | #4a3a35 × 0.001475 | [meadowWildlife.js](../src/meadow/meadowWildlife.js) · [meadowMotion.js](../src/meadow/meadowMotion.js) |
+| Songbirds | Meadow and forest | Folded, singing and spread-wing variants | #4a3a35 × 0.00092 | [meadowWildlife.js](../src/meadow/meadowWildlife.js) · [meadowMotion.js](../src/meadow/meadowMotion.js) |
+| Squirrels | Camphor Forest | Swept tail and acorn | #4a3a35 × 0.001475 | [forestSquirrel.js](../src/world/forestSquirrel.js) |
+| Visiting birds | Title, roof, feeder, lookout and lake | Folded wings and articulated flight | #4a3a35 × 0.00092 | [RoofVisitor.jsx](../src/home/RoofVisitor.jsx) · [roofVisit.js](../src/home/roofVisit.js) |
+| Ground bird | Outdoor chase | Tiny brown body and two wings | #4a3a35 × 0.00092 | [Dog.jsx](../src/pets/Dog.jsx) |
 | Sky flocks | Open sky | Paired dark wings | silhouette | [sky.jsx](../src/world/sky.jsx) |
-| Seagulls | Harbour, lighthouse and sanctuary | White body, orange bill and dark tips | #4a3a35 × 0.00125 | [gull.js](../src/world/gull.js) |
-| Tide crabs | Lighthouse rocks | Coral shell and tipped claws | #633b33 × 0.0011 | [tideCrabs.js](../src/world/tideCrabs.js) |
-| Mother duck | Lake and bank | Cream down and layered feathers | #805331 × 0.00245 | [LakeDucks.jsx](../src/world/LakeDucks.jsx) · [duckFamily.js](../src/world/duckFamily.js) |
-| Ducklings | Lake and bank | Three smaller golden chicks | #8c4a1a × 0.00185 | [LakeDucks.jsx](../src/world/LakeDucks.jsx) · [duckFamily.js](../src/world/duckFamily.js) |
-| Frogs | Lake pads and satellite coves | Green cheeks and throat | #594328 × 0.00128 | [PondNeighbours.jsx](../src/world/PondNeighbours.jsx) · [shoreWildlife.js](../src/world/shoreWildlife.js) |
-| Turtles | Lake rock ledges | Adult and junior shells | #594328 × 0.00162 | [PondNeighbours.jsx](../src/world/PondNeighbours.jsx) · [shoreWildlife.js](../src/world/shoreWildlife.js) |
+| Seagulls | Harbour, lighthouse and sanctuary | White body, orange bill and dark tips | #4a3a35 × 0.00145 | [gull.js](../src/world/gull.js) |
+| Tide crabs | Lighthouse rocks | Coral shell and tipped claws | #4a3a35 × 0.0011 | [tideCrabs.js](../src/world/tideCrabs.js) |
+| Mother duck | Lake and bank | Cream down and layered feathers | #4a3a35 × 0.0017 | [LakeDucks.jsx](../src/world/LakeDucks.jsx) · [duckFamily.js](../src/world/duckFamily.js) |
+| Ducklings | Lake and bank | Three smaller golden chicks | #4a3a35 × 0.00118 | [LakeDucks.jsx](../src/world/LakeDucks.jsx) · [duckFamily.js](../src/world/duckFamily.js) |
+| Frogs | Lake pads and satellite coves | Green cheeks and throat | #4a3a35 × 0.00128 | [PondNeighbours.jsx](../src/world/PondNeighbours.jsx) · [shoreWildlife.js](../src/world/shoreWildlife.js) |
+| Turtles | Lake rock ledges | Adult and junior shells | #4a3a35 × 0.00162 | [PondNeighbours.jsx](../src/world/PondNeighbours.jsx) · [shoreWildlife.js](../src/world/shoreWildlife.js) |
 | Dragonflies | Lake flowers and pads | Jade and blue, paired translucent wings | #544039 × 0.00087 | [dragonflyModel.js](../src/world/dragonflyModel.js) · [dragonflyFlight.js](../src/world/dragonflyFlight.js) |
 | Grasshoppers | Tall meadow grass | Folded wings and angled hind legs at 0.045 units | modelled | [MeadowLife.jsx](../src/world/MeadowLife.jsx) · [encounters.js](../src/animals/encounters.js) |
 | Butterflies | Title garden, outdoors, forest and meadow | Field span 0.056 units | wing | [MeadowLife.jsx](../src/world/MeadowLife.jsx) · [encounters.js](../src/animals/encounters.js) |

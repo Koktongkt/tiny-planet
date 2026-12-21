@@ -4,6 +4,9 @@ import assert from 'node:assert/strict'
 import { memory } from '../../src/memory/index.js'
 import { visualRecord } from '../../src/memory/visual.js'
 import { meadowModel, spreadWing } from '../../src/meadow/meadowWildlife.js'
+import { forestSquirrel } from '../../src/world/forestSquirrel.js'
+import { cloudSheep } from '../../src/meadow/cloudSheep.js'
+import { hulls } from '../../src/animals/profiles.js'
 import { makeGull } from '../../src/world/gull.js'
 import { shoreCrab } from '../../src/world/tideCrabs.js'
 import { ownHarbourModels } from '../../src/world/harbourResources.js'
@@ -12,6 +15,30 @@ import { MAT, SHADOW } from '../../src/props/kit.js'
 const meshes = (root, name) => root.getObjectByName(name).children.filter(n => n.isMesh)
 const part = (root, name) => meshes(root, name)[0].geometry
 const start = () => memory.start({ touch: true, inside: true, query: new URLSearchParams() })
+
+test('rigid wildlife uses adaptive ink on the actual model variants', () => {
+  start()
+  try {
+    const models = [
+      ['smallMammal', meadowModel('rabbit')], ['smallMammal', meadowModel('alert')],
+      ['smallMammal', forestSquirrel().root], ['sheep', cloudSheep()],
+      ['songbird', meadowModel('song')], ['songbird', meadowModel('flight')],
+      ['gull', makeGull().root], ['crab', shoreCrab().root],
+    ]
+    for (const [kind, model] of models) {
+      const gains = new Set()
+      model.traverse(mesh => {
+        const u = mesh.material?.uniforms
+        if (!u?.uT) return
+        assert.equal(u.uT.value, hulls[kind].width, kind)
+        assert.equal(u.uInkStudy.value.y, 1, kind)
+        gains.add(u.uInkGain.value)
+      })
+      assert.ok(gains.has(1), kind)
+      if (['smallMammal', 'sheep', 'gull'].includes(kind)) assert.ok(gains.has(.8), kind)
+    }
+  } finally { memory.disposeWorld() }
+})
 
 test('rabbit variants share only matching art and keep the original ink omissions', () => {
   start()

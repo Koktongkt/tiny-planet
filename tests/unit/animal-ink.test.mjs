@@ -21,7 +21,7 @@ test('pets share adaptive human ink but keep separate head and body weights', ()
     assert.ok(material.vertexShader.includes('target = mix(' + pixels))
     assert.ok(material.vertexShader.includes('min(2.35, floorScale)'))
     assert.equal(u.uCol.value.getHexString(), '4a3a35')
-    assert.ok(material.vertexShader.endsWith('weight*sil;'))
+    assert.ok(material.vertexShader.includes('weight*sil*'))
   }
 })
 
@@ -30,11 +30,23 @@ test('animal styles preserve private fades and scale down for small wildlife', (
     const material = animalOutline(kind, make)
     assert.equal(material.uniforms.uCol.value.getHexString(), colour.slice(1))
     assert.equal(material.uniforms.uT.value, width)
+    if (kind === 'dragonfly') assert.equal(material.uniforms.uInkStudy, undefined)
+    else {
+      for (const height of [844, 390]) {
+        material.onBeforeRender({getSize: v => v.set(640, height)})
+        assert.deepEqual(material.uniforms.uInkStudy.value.toArray(), [.25,1,height])
+      }
+    }
   }
   const duck = animalOutline('duck', make)
   const chick = duck.clone()
   chick.uniforms.fade = { value: .4 }
-  assert.equal(styleAnimalHull(chick, 'duckling'), chick)
+  assert.equal(styleAnimalHull(chick, 'duckling', 'head'), chick)
+  chick.onBeforeRender({getSize: v => v.set(360, 720)})
+  assert.equal(chick.uniforms.uInkStudy.value.z, 720)
+  assert.equal(chick.uniforms.uInkGain.value, .8)
+  assert.equal(duck.uniforms.uInkGain.value, 1)
+  assert.equal(chick.vertexShader.match(/uniform vec3 uInkStudy/g).length, 1)
   assert.equal(chick.uniforms.fade.value, .4)
   assert.ok(chick.uniforms.uT.value < duck.uniforms.uT.value)
   assert.ok(hulls.songbird.width < hulls.smallMammal.width)

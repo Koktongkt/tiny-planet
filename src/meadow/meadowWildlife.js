@@ -8,6 +8,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 const pi=Math.PI, C=h=>new T.Color(h), V=(...v)=>new T.Vector3(...v)
 const ivory='#fff4e3', honey='#bc705b', coffee='#4d2c21'
 const ink=animalOutline('smallMammal',mkOutline),fine=animalOutline('songbird',mkOutline)
+const headInk=animalOutline('smallMammal',mkOutline,'head')
 const rad=(a,b)=>Math.hypot(a,b)
 const smooth=(v,a,b)=>T.MathUtils.smoothstep(v,a,b)
 function group(parent,name,x=0,y=0,z=0){
@@ -57,7 +58,8 @@ function batch(root,outline){
   g.add(new T.Mesh(body,MAT))
   // The entire rigid part may carry ink. Keep the same triangle stream
   // for both draws, but preserve omissions such as toes and cheeks.
-  if(edges.length)g.add(new T.Mesh(edges.length===ms.length?body:visualGeometry(mergeGeometries(edges)),outline))
+  const stroke=outline===ink && (g.name==='head'||g.name.startsWith('ear')) ? headInk : outline
+  if(edges.length)g.add(new T.Mesh(edges.length===ms.length?body:visualGeometry(mergeGeometries(edges)),stroke))
  }
  return root
 }
@@ -188,7 +190,7 @@ function replacePart(model,part){
 }
 export function meadowModel(type){
  if(type==='rabbit'||type==='alert'){
-   const alert=wildlifeTemplate('rabbit:alert',keep=>keep(rabbit(),ink))
+   const alert=wildlifeTemplate('rabbit:alert',keep=>keep(rabbit(),ink,headInk))
    if(type==='alert')return alert.clone()
    return wildlifeTemplate('rabbit:folded',keep=>{
      const model=alert.clone()
@@ -208,4 +210,4 @@ export function meadowModel(type){
 }
 
 // Forest animals share meadow units, facial details and rigid mesh batching.
-export {group, oval, line, eye, finish, ink, part}
+export {group, oval, line, eye, finish, ink, headInk, part}

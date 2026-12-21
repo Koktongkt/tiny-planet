@@ -78,7 +78,7 @@ function build(keep){
   torso.name='torso'
   skull.name='head'
   torso.add(skull)
-  const ink=animalOutline('sheep',mkOutline)
+  const ink=animalOutline('sheep',mkOutline),headInk=animalOutline('sheep',mkOutline,'head')
   const parts={}
   let start=0
   function finish(name){
@@ -96,7 +96,7 @@ function build(keep){
       if(!geo)continue
       if(local)geo.applyMatrix4(head.clone().invert())
       geo.translate(-x,-y,-z).scale(.001,.001,.001)
-      node.add(new T.Mesh(geo,geo===body?MAT:ink))
+      node.add(new T.Mesh(geo,geo===body?MAT:parent===skull?headInk:ink))
     }
     if(outline)shareOutlineBuffers(body,outline)
     node.position.set(x/1000,y/1000,z/1000)
@@ -194,5 +194,5 @@ function build(keep){
   const shadow=new T.Mesh(new T.PlaneGeometry(.41,.46).rotateX(-Math.PI/2),SHADOW)
   shadow.position.y=.003
   group.add(shadow)
-  return keep(group,ink,call.material)
+  return keep(group,ink,headInk,call.material)
 }

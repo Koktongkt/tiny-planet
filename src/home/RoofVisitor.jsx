@@ -13,6 +13,10 @@ import { makeProp } from '../props/index.js'
 import '../props/items/exterior.js'
 import { newRoofVisit, stepRoofVisit, roofPose } from './roofVisit.js'
 
+import { animalOutline } from '../animals/ink.js'
+import { mkOutline } from '../props/kit.js'
+
+const visitorInk = animalOutline('songbird', mkOutline)
 export function makeBirdRig(){
     const root=new THREE.Group(), perch=makeProp('roofBird'), flight=makeProp('roofBird',{flight:true})
     root.scale.setScalar(HOME_S); root.add(perch,flight)
@@ -23,6 +27,7 @@ export function makeBirdRig(){
       flight.add(pivot)
       return pivot
     })
+    root.traverse(mesh=>{ if(mesh.userData.outline) mesh.material=visitorInk })
     root.visible=false
     return {root,perch,flight,wings,visit:newRoofVisit()}
   }

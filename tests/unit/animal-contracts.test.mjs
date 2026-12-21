@@ -45,13 +45,13 @@ test('the directory covers resident roles and each catch, with working sources a
   assert.equal(read('docs/animal-directory.md'), animalDirectory(), 'Run node tools/animal-guide.mjs')
 })
 
-test('B changes companions while wildlife retains the approved palette, dimensions and contact sizes', () => {
-  assert.deepEqual(Object.fromEntries(Object.entries(hulls).map(([id,h]) => [id, [h.width, h.colour]])), {
-    pet:[.0019,'#4a3a35'], sheep:[.0013,'#4a3a35'], smallMammal:[.00105,'#674337'],
-    songbird:[.00066,'#624033'], gull:[.00125,'#4a3a35'], crab:[.0011,'#633b33'],
-    duck:[.00245,'#805331'], duckling:[.00185,'#8c4a1a'], turtle:[.00162,'#594328'],
-    frog:[.00128,'#594328'], dragonfly:[.00087,'#544039'],
+test('B pets and Option 1 wildlife use scale-specific warm ink and unchanged contacts', () => {
+  assert.deepEqual(Object.fromEntries(Object.entries(hulls).map(([id,h]) => [id, h.width])), {
+    pet:.0019, sheep:.0019, smallMammal:.001475, songbird:.00092, gull:.00145,
+    crab:.0011, duck:.0017, duckling:.00118, turtle:.00162, frog:.00128, dragonfly:.00087,
   })
+  for (const [id,h] of Object.entries(hulls)) assert.equal(h.colour, id==='dragonfly'?'#544039':'#4a3a35')
+  for (const id of ['visitor','chaseBird','songbird']) assert.equal(catalogue.find(a => a.id===id).hull, hulls.songbird)
   assert.deepEqual(footprints, {dog:.142,cat:.102,sheep:.168,smallSheep:.128,bird:.044,duck:.081})
   for (const [name, value] of Object.entries(footprints)) assert.equal(bodyRadius[name], value)
   assert.equal(butterflySpan, .056)

@@ -1,7 +1,7 @@
 // Camphor woodland study B. +Z faces forward, paws and acorn move together.
 import {wildlifeTemplate} from '../memory/wildlife.js'
 import {BufferGeometry, Float32BufferAttribute, Color, MathUtils} from 'three'
-import {group, oval, line, eye, finish, ink, part} from '../meadow/meadowWildlife.js'
+import {group, oval, line, eye, finish, ink, headInk, part} from '../meadow/meadowWildlife.js'
 
 const russet='#c46b37',cream='#ffe4ba',brown='#613427'
 const {sin,cos,PI}=Math
@@ -92,7 +92,7 @@ function build(){
   return root
 }
 export function forestSquirrel(){
-  const root=wildlifeTemplate('squirrel',keep=>keep(build(),ink)).clone()
+  const root=wildlifeTemplate('squirrel',keep=>keep(build(),ink,headInk)).clone()
   const [head,tail,paws,left,right]=['head','plume','paws','eye-1','eye1'].map(name=>root.getObjectByName(name))
   function pose(t){
     const nibble=smooth(t%6,.6,1.1)*(1-smooth(t%6,3,3.6)),bite=sin(t*17)*nibble

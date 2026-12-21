@@ -156,7 +156,7 @@ function rig(turtle){
  for(const g of [...Object.values(parts),obj])for(const m of g.children){
   const mat=m.material=m.material.clone()
   if(m.userData.outline){
-   styleAnimalHull(mat,turtle?'turtle':'frog')
+   styleAnimalHull(mat,turtle?'turtle':'frog',g===parts.head?'head':'body')
   }else mat.onBeforeCompile=shader=>{
    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
      outgoingLight=mix(outgoingLight,diffuseColor.rgb*vec3(.98,.905,.825),.57);

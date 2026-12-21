@@ -6,12 +6,13 @@ import {compose,mkOutline} from '../props/kit.js'
 // Approved phase 10A proportions. Keep the artwork in model space and scale the entire rig.
 const white='#fff9ef',ink='#44312c',orange='#ffa13a',h=.585
 const outline=animalOutline('gull',mkOutline)
-function part(build){
+const headInk=animalOutline('gull',mkOutline,'head')
+function part(build,stroke=outline){
  const group=compose(k=>{
  const b=(r,p,c,rot=[0,0,0],out=true)=>k.ball(r,p,c,{rot,out,lo:[12,9]})
  build(k,b)
  })
- for(const mesh of group.children)if(mesh.userData.outline)mesh.material=outline
+ for(const mesh of group.children)if(mesh.userData.outline)mesh.material=stroke
  return group
 }
 function model(keep){
@@ -62,7 +63,7 @@ for(let s of [-1,1]){
  b([.122,.045,.127],[0,-.083,.54],orange)
  b([.133,.075,.153],[0,-.043,.552],'#ffcc47')
  b([.069,.052,.064],[0,-.059,.658],'#ff8936',undefined,false)
- })
+ },headInk)
  const open=part((k,b)=>{
  for(const s of [-1,1]){
 
@@ -79,7 +80,7 @@ for(let s of [-1,1]){
  })
  head.add(open,closed)
  head.scale.setScalar(1.05)
- for(const part of [body,feet,folded,...wings,head])keep(part,outline)
+ for(const part of [body,feet,folded,...wings,head])keep(part,outline,headInk)
  return {body,feet,folded,wings,head}
 }
 export function makeGull(){

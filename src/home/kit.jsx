@@ -1,4 +1,4 @@
-import { petOutline } from '../animals/ink.js'
+import { animalVertex, petOutline } from '../animals/ink.js'
 // Tiny toolkit for the interior + pets: the characters' cel shader (so pets match her), the toon materials of the
 // world, and a view-space inverted-hull outline that works on any mesh.
 import * as THREE from 'three'
@@ -7,10 +7,8 @@ import { cel } from '../GhibliPerson.jsx'
 import { OUTLINE, SHADOW, GLOW } from '../props/kit.js'
 import { toon, paint } from '../common.jsx'
 export { cel }
-const OUT_VS = `uniform float uT; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vec3 n = normalize(normalMatrix*normal);
-  float sil = .5 + .85*length(n.xy); mv.xyz += n*uT*sil*(0.6 + 0.4*clamp(-mv.z*.35,0.,2.)); gl_Position = projectionMatrix*mv; }`
 const mkOut = (t, c = '#3b2621') => new THREE.ShaderMaterial({ side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4, uniforms: { uT: { value: t }, uCol: { value: new THREE.Color(c) } },
-  vertexShader: OUT_VS, fragmentShader: `uniform vec3 uCol; void main(){ gl_FragColor = vec4(uCol,1.);
+  vertexShader: animalVertex, fragmentShader: `uniform vec3 uCol; void main(){ gl_FragColor = vec4(uCol,1.);
     #include <colorspace_fragment>
   }` })
 export const OUT = { petProp: mkOut(.0036), pet: petOutline(mkOut), petHead: petOutline(mkOut, 'head'), room: mkOut(0.006, '#4a3a35'), fine: mkOut(0.0028, '#4a3a35') }
@@ -49,7 +47,7 @@ export function Merge({ children }) {
     root.traverse(o => {
       if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.merged) return
       const m = o.material; if (Array.isArray(m) || (m.transparent && m !== SHADOW) || m === GLOW || m.userData.painted || o.morphTargetInfluences) return
-      const plain = (m.isMeshToonMaterial || m.isMeshBasicMaterial) && m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile; if (!plain && m !== OUTLINE && !(m.isShaderMaterial && m.vertexShader === OUT_VS)) return
+      const plain = (m.isMeshToonMaterial || m.isMeshBasicMaterial) && m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile; if (!plain && m !== OUTLINE && !(m.isShaderMaterial && m.vertexShader === animalVertex)) return
       let v = true; for (let x = o; x && x !== root; x = x.parent) if (!x.visible) { v = false; break } if (!v) return
       const g = o.geometry, key = m.uuid + '|' + (g.index ? 'i' : 'n') + '|' + Object.keys(g.attributes).sort().join(',')
       if (!groups.has(key)) groups.set(key, { m, list: [] }); groups.get(key).list.push(o)

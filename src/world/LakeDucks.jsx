@@ -141,7 +141,7 @@ function duck(mother){
      }
    }else{
      mesh.renderOrder=1
-     styleAnimalHull(mat,mother?'duck':'duckling')
+     styleAnimalHull(mat,mother?'duck':'duckling',section===head?'head':'body')
      mat.uniforms.fade={value:1}
      mat.fragmentShader='uniform float fade; '+mat.fragmentShader.replace('vec4(uCol,1.)','vec4(uCol,fade)')
    }
