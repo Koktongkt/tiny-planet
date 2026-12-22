@@ -3,7 +3,7 @@ import React, {useMemo} from 'react'
 import {useFrame} from '@react-three/fiber'
 import {frame} from '../beefarm/layout.js'
 import {TOUCH} from '../touch.jsx'
-import {Mitsuki, Hina} from '../characters/villagers/BeeFamily.jsx'
+import {Mitsuki, Koharu} from '../characters/villagers/BeeFamily.jsx'
 
 const actor=seed=>({seed,phase:0,t:0,dist:0,move:0,contextual:true,actW:0})
 export default function BeeFamilyReview(){
@@ -13,6 +13,6 @@ export default function BeeFamilyReview(){
   useFrame((_,dt)=>{mother.t+=dt;girl.t+=dt})
   return <>
     <group matrix={left} matrixAutoUpdate={false}><Mitsuki st={mother} touch={TOUCH}/></group>
-    <group matrix={right} matrixAutoUpdate={false}><Hina st={girl} touch={TOUCH}/></group>
+    <group matrix={right} matrixAutoUpdate={false}><Koharu st={girl} touch={TOUCH}/></group>
   </>
 }

@@ -7,7 +7,7 @@ import {cast} from '../../src/characters/villagers/cast.js'
 import {installIdle} from '../../src/animation/idle.js'
 import {liveMotion} from '../../src/animation/live.js'
 
-const names=['Mitsuki','Hina','Masaru','Mio','Nagi',...Object.keys(approvedWalk), ...batches.flat().map(row=>row[1])]
+const names=['Mitsuki','Koharu','Masaru','Mio','Nagi',...Object.keys(approvedWalk), ...batches.flat().map(row=>row[1])]
 test('both rig loaders have exactly one profile per villager',()=>{
   assert.equal(names.length,29)
   assert.deepEqual(Object.keys(cast).sort(),[...names].sort())

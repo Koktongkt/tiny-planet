@@ -26,7 +26,7 @@ export function migrationRoster(value) {
 // Use the pilot taper at quarter strength within the existing cuff clearance.
 // Older children use Yui's compact palm and working adults keep room for tools.
 const profiles = {
-  small: ['Momo','Hina'], olderChild: ['Yui','Hana','Suzu','Kenta'],
+  small: ['Momo','Koharu'], olderChild: ['Yui','Hana','Suzu','Kenta'],
   youth: ['Natsu'], slender: ['Aiko','Tanabe','Hoshino'],
   medium: ['Mitsuki','Tetsuo','Sachi','Oharu','Kiko'], sturdy: ['Gonta','Genji','Daikichi'],
   elder: ['Fuku','Ishi'],

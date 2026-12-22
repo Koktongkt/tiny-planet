@@ -4,7 +4,7 @@ import {R} from '../world.js'
 // Reviewed upper-body variants. Independent of the approved gait selections.
 export const walkAccents=Object.freeze({
   Aiko:'A',Ren:'A',Ume:'A',
-  Hina:'B',Mitsuki:'B',Yui:'B',Kenta:'B',Mina:'B',Jiro:'B',Tanabe:'B',Hoshino:'B',
+  Koharu:'B',Mitsuki:'B',Yui:'B',Kenta:'B',Mina:'B',Jiro:'B',Tanabe:'B',Hoshino:'B',
   Masaru:'B',Mio:'B',Nagi:'B',Tetsuo:'B',Sachi:'B',Gonta:'B',Genji:'B',Kiko:'B',Shizuka:'B',Fuku:'B',
   Sota:'C',Suzu:'C',
   Hana:'B',Daikichi:'C',Natsu:'B',Momo:'C',Oharu:'B',Ishi:'B',
@@ -153,7 +153,7 @@ function contextualGesture(name,B,st,k,t,sign){
    gaze(h,r,sign,-10,1,2,cue);h.x+=r*5*nod
    if(!st.catchProp?.visible)B.upL.rotation.x*=1-.05*k
    if(!st.gRod?.visible&&!st.catchProp?.visible)c.z+=r*Math.cos(st.phase-.55);break
- case 'Hina':
+ case 'Koharu':
    gaze(h,r,sign,-12,-7,3,cue);h.x-=r*3*trail;break
  case 'Mitsuki':
    gaze(h,r,sign,-8,5,2,cue);h.x+=r*2*nod;break

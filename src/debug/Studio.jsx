@@ -24,7 +24,7 @@ const SpritePerson = lazy(() => import('../SpritePerson.jsx').then(m => ({ defau
 const SPRITE = q.get('char') === 'sprite'
 const ChibiHer = lazy(() => import('../art/chibi/ChibiHer.jsx').then(m => ({ default: m.ChibiHer })))
 const ChibiVillagerDraft = lazy(() => import('../art/chibi/ChibiVillagers.jsx').then(m => ({ default: m.ChibiVillager })))
-const family = { mitsuki:'Mitsuki', hina:'Hina' }[q.get('char')]
+const family = { mitsuki:'Mitsuki', koharu:'Koharu' }[q.get('char')]
 const FamilyModel = family && lazy(() => import('../characters/villagers/BeeFamily.jsx').then(m => ({default:m[family]})))
 const CHIBI = q.get('chibi') !== '0' && !SPRITE
 const NEWCHAR = !q.has('oldchar')

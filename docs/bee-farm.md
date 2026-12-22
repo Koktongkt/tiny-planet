@@ -82,13 +82,13 @@ about 11,500 triangles.
 
 ## Family model review
 
-Mitsuki and Hina use the [shared villager rig](characters/README.md) and [bee farm wardrobe](../src/characters/villagers/BeeFamily.jsx).
-The approved standing heights are 0.575 including Mitsuki’s hat and 0.371 including Hina’s hair.
-Mitsuki’s crown and curved brim share a seat over the swept fringe. Hina uses one blended cheek and chin contour. Her body height carries the child scale so the shared adaptive B outlines keep the same proportions as other children.
+Mitsuki and Koharu use the [shared villager rig](characters/README.md) and [bee farm wardrobe](../src/characters/villagers/BeeFamily.jsx).
+The approved standing heights are 0.575 including Mitsuki’s hat and 0.371 including Koharu’s hair.
+Mitsuki’s hemispherical crown and curved brim share a seat over the side-swept fringe. Both faces use a shorter profile. Koharu uses one blended cheek and chin contour, a lower head seat and an upright shoulder line. Her body height carries the child scale so the shared adaptive B outlines keep the same proportions as other children.
 Keep those heights through fitting passes. The matching daisies, right shoulder braid, apron pocket and left hip bee bag follow the two approved concept sheets.
 
 - Open `?out&enter&nosave&at=bee-family&t=day` to stage the pair near the hives for inspection.
-- Open `?view=charstudio&char=mitsuki&angle=front&ly=.29&zoom=.76&still` or `?view=charstudio&char=hina&angle=front&ly=.19&still`.
+- Open `?view=charstudio&char=mitsuki&angle=front&ly=.29&zoom=.76&still` or `?view=charstudio&char=koharu&angle=front&ly=.19&still`.
   Change the angle to `three`, `side` or `back`, or add `&pose=walk`.
 
 These review poses have no daily routes, dialogue or save entries. Each actor owns its pose state.

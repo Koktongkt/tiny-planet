@@ -16,7 +16,7 @@ export const cast={
   Kenta:profile(1,[16,.45,.96,.72],[1.75,.39,-.18,-.14,.11],'look play','play','Bobs toward the water'),
   Natsu:profile(.75,[13,.64,.63,.67],[2.1,.37,.14,.055,.03],'look','','Checks on her brother'),
   Momo:profile(1,[16,.38,1.05,.6],[1.6,.54,-.24,.18,.07,1.2,.105],'look play','play','Looks up before playing'),
-  Hina:profile(1,[15,.46,.85,.78],[2,-.33,-.2,.12,.07],"look","","Follows a bee"),
+  Koharu:profile(1,[15,.46,.85,.78],[2,-.33,-.2,.12,.07],"look","","Follows a bee"),
   Mitsuki:profile(.75,[11,.61,.55,.54],[3,.32,.18,-.055,.08],"look","","Checks the hive"),
   Yui:profile(1,[15,.45,.89,.77],[2,-.31,.23,.12,.08],'look','yuiRipple','Studies the ripples'),
   Hana:profile(.75,[12,.65,.65,.73],[2.5,.21,.24,-.09,.12],'look','','Checks the basket contents'),

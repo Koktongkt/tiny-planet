@@ -13,20 +13,22 @@ const honey='#efa638', sage='#788650', cream='#fff1d4', brown='#603c22', skin='#
 const sides=[-1,1]
 const sphere=accessoryBall(14,10)
 function Oval(props){return <Piece geo={sphere} {...props}/>}
+// Keep the nose, lips and chin on the same shorter profile as the facial paint.
+const compactProfile=MIDFACE.map(([y,z,...detail])=>[y+.003,z,...detail])
 const adult={...SACHI.body,skirt:'short',head:1.52,hand:1.24,shX:1.21,armR:[1.15,1.21,1.22],thumbDetail:1,armA:.54,foot:1.19,
-  headS:[1.02,1,1], cheek:[0,-.025,.012,.052,.03,.036,.016,.009],
-  chin:[-.04,.014,.034,.016,.031,.012],midface:MIDFACE,headUp:.007}
+  headS:[.97,.94,.98], cheek:[0,-.022,.014,.049,.028,.036,.015,.008],
+  chin:[-.036,.017,.033,.016,.03,.012],midface:compactProfile,headUp:.002}
 // Put her stature in the child body like Natsu and Yui. The common surface
 // finish compensates external rig scale, which would thicken her ink.
-const child={...NATSU.body,H:.64,head:1.76,leg:.94,torso:1,arm:1.13,hand:1.24,armA:.59,shX:1.28,armR:[1.14,1.26,1.31],girth:1.16,bellyZ:.93,
-  thumbDetail:1,legX:1.07,legR:1.14,legRs:[1.35,1.17,1.04],foot:1.24,headUp:.012,headS:[1.02,1,1],
+const child={...NATSU.body,H:.696,head:1.76,hunch:-.115,shDrop:-.005,leg:.94,torso:1,arm:1.13,hand:1.24,armA:.59,shX:1.28,armR:[1.14,1.26,1.31],girth:1.16,bellyZ:.93,
+  thumbDetail:1,legX:1.07,legR:1.14,legRs:[1.35,1.17,1.04],foot:1.24,headUp:-.002,headS:[1,.915,1],
   // A single broad lower arc. Don't combine Natsu's separate cheek pads with this jaw.
-  cheek:[0,-.024,.014,.052,.031,.036,.015,.01],lumps:[],midface:MIDFACE,
-  chin:[-.04,.017,.034,.016,.029,.012],headInkScale:.5}
+  cheek:[0,-.021,.015,.051,.028,.035,.016,.008],lumps:[],midface:compactProfile,
+  chin:[-.036,.017,.034,.015,.029,.012],headInkScale:.5}
 function face(shape,kid){
-  return makeFace({kind:kid?'suzu':'sachi',shape,eyeS:1.055,blush:.81,
-    featOff:{eyeDx:.0013,eyeDy:.001,browDy:.002,brow:{color:brown,width:.0033},
-      mouthW:1.2,mouthH:1.48,mouth:.0046,nose:.0023,glint:.78,blushColor:'#fb9275'}})
+  return makeFace({kind:kid?'suzu':'sachi',shape,eyeS:1.075,blush:.82,featDy:-.001,
+    featOff:{eyeDx:.0013,eyeDy:.001,browDy:kid ? .002 : .004,brow:{color:brown,width:.0033},
+      mouthW:1.2,mouthH:1.48,mouth:.0037,nose:.002,glint:.78,blushColor:'#fb9275'}})
 }
 function Daisy(){
   return <>
@@ -39,15 +41,19 @@ function Daisy(){
 // The crown and brim meet on one circular seat around the hair cap.
 const brim=lathe([[.057,-.001],[.074,-.001],[.085,-.002],[.096,-.005],
   [.1,-.006],[.102,-.004],[.101,-.002],[.098,-.001],[.086,.003],[.074,.005],[.057,.005]])
-const ribbon=lathe([[.075,.003],[.076,.006],[.074,.02],[.073,.022],[.071,.022],[.071,.004]])
-const crown=lathe([[.073,0],[.074,.007],[.072,.021],[.069,.031],[.063,.041],
-  [.055,.049],[.045,.055],[.033,.059],[.018,.062],[0,.063]])
+// Sample a hemisphere: the ribbon follows the same radius just above the brim.
+const crownR=.061
+const crown=lathe(Array.from({length:21},(_,i)=>{
+  const a=i*Math.PI/40
+  return [crownR*Math.cos(a),crownR*Math.sin(a)]
+}))
+const ribbon=lathe([.002,.004,.016,.018].map(y=>[Math.sqrt(crownR**2-y**2)+.001,y]))
 function Hat(){
-  return <group position={[0,.033,-.004]} rotation={[-.33,0,.045]}>
-    <Piece geo={brim} scale={[.966,1,.966]} color="#f3b344"/>
+  return <group position={[0,.035,-.009]} rotation={[-.285,0,.074]}>
+    <Piece geo={brim} color="#f3b344"/>
     <Piece geo={crown} color="#f7b948"/>
     <Piece geo={ribbon} color={sage} outline={false}/>
-    <group position={[-.044,.021,.065]} rotation-y={-.58} scale={1.32}><Daisy/></group>
+    <group position={[-.041,.017,.047]} rotation-y={-.64} scale={1.22}><Daisy/></group>
   </group>
 }
 // Interleaved lobes turn around the shoulder and taper towards the tie.
@@ -68,18 +74,18 @@ function Braid(){
   </>
 }
 function hairFor(shape,kid){
-  const shell=helmetGeo({headSDF:makeHeadSDF(shape),locks:[],RH:[.073,.073,.069],HC:[0,.003,-.004],
-    baseY:a=>.035-.044*sm(.59,1.27,a)-.04*sm(1.41,2.65,a),grooves:false,tuck:.65,fl:.008,flBack:.012,hang:.96,pole:1,lip:.001})
-  const fringe=kid ? [-1,0,1].map(i=>sweptLock([[0,.067,.012],[i*.014,.053,.043],[i*.027,.034,.056-Math.abs(i)*.005],[i*.034,.019+Math.abs(i)*.001,.058-Math.abs(i)*.009]],.021,.011,t=>Math.sin(Math.PI*t)**.44))
-    :[sweptLock([[.039,.044,.025],[.024,.041,.053],[-.006,.038,.058],[-.039,.025,.049],[-.066,.012,.02]],.017,.01),
-      sweptLock([[.019,.05,.03],[.044,.03,.043],[.06,.005,.025],[.061,-.013,.011]],.014,.009)]
+  const shell=helmetGeo({headSDF:makeHeadSDF(shape),locks:[],RH:kid ? [.069,.062,.066] : [.069,.064,.065],HC:[0,.003,-.004],
+    baseY:a=>.035-.044*sm(.59,1.27,a)-.035*sm(1.41,2.65,a),grooves:false,tuck:.65,fl:.008,flBack:.012,hang:.96,pole:1,lip:.001})
+  const fringe=kid ? [-1,0,1].map(i=>sweptLock([[0,.049,.017],[i*.014,.043,.04],[i*.027,.034,.056-Math.abs(i)*.005],[i*.034,.019+Math.abs(i)*.001,.058-Math.abs(i)*.009]],.021,.011,t=>sm(0,.57,t)*Math.sin(Math.PI*t)**.44))
+    :[sweptLock([[.037,.042,.029],[.022,.038,.052],[.002,.031,.06],[-.026,.031,.055],[-.049,.012,.043],[-.064,.002,.02]],.013,.008,t=>Math.sin(Math.PI*t)**.63),
+      sweptLock([[.022,.043,.034],[.04,.029,.047],[.054,.012,.032],[.061,-.013,.011]],.013,.009)]
   // Both temple locks follow the round of the cheek and tuck in by the ear.
   const temples=sides.map(d=>sweptLock([[d*.044,.031,.034],[d*.054,.014,.033],
-    [d*.055,-.012,.031],[d*.053,-.029,.03],[d*.05,-.037,.028]],
+    [d*.053,-.012,.031],[d*.051,-.026,.03],[d*.048,-.036,.028]],
     kid ? .008 : .009,.012,t=>Math.sin(Math.PI*t)**.42))
   return function Hair({set}){
     return <group ref={set('hair')}><Merge>
-      <Ears skin={skin} spread={.064}/>
+      <Ears skin={skin} spread={kid ? .063 : .061}/>
       <group userData={{hair:true}}>
         <Piece geo={shell} color={brown}/>
         {fringe.map((geo,i)=><Piece key={i} geo={geo} color={brown} outline={false}/>)}
@@ -87,13 +93,13 @@ function hairFor(shape,kid){
         {sides.map((d,i)=><group key={d}>
           {kid && <Oval color={brown} position={[d*.03,.031,.051]} scale={[.018,.015,.012]} rotation-y={d*.54} outline={false}/>}
           <Piece geo={temples[i]} color={brown}/>
-          {kid && <group position={[d*.066,-.025,-.026]} rotation-z={-d*.42}>
+          {kid && <group position={[d*.064,-.021,-.026]} rotation-z={-d*.42}>
             <Oval color={sage} scale={[.012,.018,.02]}/>
             <Oval color={brown} position-x={d*.022} scale={[.025,.024,.024]}/>
             <Oval color={brown} position={[d*.032,-.006,.002]} scale={[.016,.017,.017]}/>
           </group>}
         </group>)}
-        {!kid && <Oval position={[0,.039,.039]} scale={[.047,.015,.019]} color={brown} outline={false}/>}
+        {!kid && <Oval position={[0,.04,.039]} scale={[.043,.013,.018]} color={brown} outline={false}/>}
         {!kid && <group position-y={.003}><Braid/></group>}
       </group>
       {kid?<group position={[.045,.031,.053]} rotation-y={.55} scale={1.23}><Daisy/></group>:<Hat/>}
@@ -196,9 +202,9 @@ function makeMember(name,body,kid){
     ext:{Face:face(body,kid),Hair:hairFor(body,kid),Sleeve,Boot:boots(kid?sage:brown),...(kid?{Coat:BeeBag,cuffGeo:shorts}:{HipCloth:Pinafore,Coat:Collar})}}
   return function Member({st,touch}){
     return <BatchMember member={member} st={st} touch={touch}>
-      <Character cfg={cfg} st={st} res={touch?40:60} scale={kid ? 1 : .966}/>
+      <Character cfg={cfg} st={st} res={touch?40:60} scale={kid ? 1 : .995}/>
     </BatchMember>
   }
 }
 export const Mitsuki=makeMember('Mitsuki',adult,false)
-export const Hina=makeMember('Hina',child,true)
+export const Koharu=makeMember('Koharu',child,true)
