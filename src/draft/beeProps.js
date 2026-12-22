@@ -9,7 +9,7 @@ const PI = Math.PI
 export const INK = mkOutline(.0034, '#4a3a35'), HOUSE_INK = mkOutline(.0048, '#4a3a35')
 const OAK = '#a56b41', LIGHT = '#cf9a5f', PALE = '#e2b67c', DARK = '#6f4630', HOLE = '#4b2f24', CREAM = '#fff0cf', BRASS = '#dca347'
 const STRAW = ['#e9bd62', '#f3cf7d', '#dcab4e'], BIND = '#b87f3a', HONEY = '#eda12c', TEAL = '#6fa597', ROSE = '#dc8e86', SAGE = '#9cb179', BLUE = '#7f9fbe', GOLD = '#efbf55'
-const N = { out: false }, FINE = { lo: [7, 5], out: false }
+const LITE = { lo: [8, 5] }, N = { out: false }, FINE = { lo: [7, 5], out: false }
 const M = (x, y, z, yaw = 0, pitch = 0, roll = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(pitch, yaw, roll, 'YXZ')).setPosition(x, y, z)
 const at = (m, s) => m.scale(new THREE.Vector3(s, s, s))
 const tag = { tags: ['outdoor', 'garden'], opts: { outlineMaterial: INK } }
@@ -19,9 +19,18 @@ const grain = (k, x, y, z, w, seed, c = OAK) => { for (let i = 0; i < 3; i++) { 
 export function flowerDot(k, x, y, z, r, c, eye = '#ffd873') { for (let i = 0; i < 5; i++) { const a = i * PI * .4; k.ball([r * .52, r * .52, r * .22], [x + Math.sin(a) * r * .66, y + Math.cos(a) * r * .66, z], c, FINE) } k.ball([r * .36, r * .36, r * .26], [x, y, z + r * .1], eye, FINE) }
 export function bee(k, m, s = 1) {
   k.within(at(m, s), () => {
-    k.ball([.0125, .0122, .0172], [0, 0, 0], '#ffc83d', { lo: [10, 7] }); for (const [z, r] of [[.0052, .0122], [-.0045, .0126]]) k.ball([r, r, .0034], [0, 0, z], '#5a3a26', { lo: [10, 5], out: false })
-    k.ball([.0092, .009, .008], [0, .001, .0165], '#6b4630', { lo: [8, 6], out: false }); for (const sx of [-1, 1]) { k.ball([.0125, .0024, .0082], [sx * .0125, .0128, -.001], '#fffaf0', { lo: [8, 5], rot: [0, 0, sx * .55], out: false }) } })
+    k.ball([.0125, .0122, .0172], [0, 0, 0], '#ffc83d', { lo: [8, 6] }); for (const [z, r] of [[.0052, .0122], [-.0045, .0126]]) k.ball([r, r, .0034], [0, 0, z], '#5a3a26', { lo: [10, 5], out: false })
+    k.ball([.0092, .009, .008], [0, .001, .0165], '#6b4630', { lo: [6, 4], out: false }); for (const sx of [-1, 1]) { k.ball([.0125, .0024, .0082], [sx * .0125, .0128, -.001], '#fffaf0', { lo: [6, 4], rot: [0, 0, sx * .55], out: false }) } })
 }
+/** a small painted emblem: 0 flower, 1 sun, 2 heart, 3 bee, 4 leaf sprig, 5 moon, 6 drop */
+export function motif(k, q, x, y, z, m, s = 1) { k.within(at(M(x, y, z), s), () => {
+  if (q === 0) flowerDot(k, 0, 0, 0, .024, m)
+  else if (q === 1) { k.ball([.017, .017, .004], [0, 0, 0], m, FINE); for (let j = 0; j < 8; j++) k.box([.005, .013, .004], [Math.sin(j * PI / 4) * .028, Math.cos(j * PI / 4) * .028, 0], m, { rot: [0, 0, -j * PI / 4], r: 0, seg: 1, ...N }) }
+  else if (q === 2) { for (const s of [-1, 1]) k.ball([.0155, .0155, .004], [s * .0105, .008, 0], m, FINE); k.box([.0225, .0225, .0045], [0, -.003, 0], m, { rot: [0, 0, PI / 4], r: .003, seg: 1, ...N }) }
+  else if (q === 3) { k.ball([.026, .017, .005], [0, -.004, 0], GOLD, FINE); for (const s of [-.008, .008]) k.ball([.004, .0165, .0056], [s, -.004, 0], '#5a3a26', FINE); for (const s of [-1, 1]) k.ball([.01, .014, .004], [s * .009, .018, 0], '#fffaf0', { ...FINE, rot: [0, 0, -s * .5] }) }
+  else if (q === 4) { k.box([.005, .05, .004], [0, 0, 0], m, { r: 0, seg: 1, ...N }); for (const [s, h] of [[-1, -.012], [1, -.003], [-1, .008], [1, .017]]) k.ball([.0125, .0062, .004], [s * .011, h, 0], m, { ...FINE, rot: [0, 0, s * .5] }) }
+  else if (q === 5) { k.add(new THREE.TorusGeometry(.016, .006, 4, 10, PI * 1.25), [0, 0, 0], m, { rot: [0, 0, PI * .87], ...N }); k.ball([.004, .004, .003], [.016, .012, 0], m, FINE) }
+  else { k.ball([.014, .015, .004], [0, -.006, 0], HONEY, FINE); k.cone([.011, .024], [0, .012, 0], HONEY, { n: 6, ...N }) } }) }
 /** a hive bench: three planks on splayed legs with a stretcher */
 function stool(k, w = .27, d = .23, h = .1) {
   for (let i = -1; i <= 1; i++) { block(k, [w, .02, d / 3 - .004], [0, h, i * d / 3], i ? LIGHT : PALE, { r: .005 }); grain(k, 0, h, i * d / 3 + d / 6 + .0005, w, i + 2) }
@@ -54,29 +63,38 @@ function shingleRoof(k, w, d, rise, y, cols, rows = 3, n = 4) { // small gable r
 }
 const AMBER = ['#d98a3d', '#e6a052', '#c97a33', '#9c5a2a'], TERRA = ['#d4733d', '#e2895a', '#bf612f', '#9c4d29'], GREEN = ['#5f9384', '#73a596', '#528576', '#3f6b60']
 
-const jar = (k, x, y, z, s = 1) => { k.pill([.022 * s, .043 * s], [x, y + .0215 * s, z], HONEY, { bevel: .25, seg: 12, hi: .4 }); k.pill([.0235 * s, .011 * s], [x, y + .048 * s, z], CREAM, { bevel: .3, seg: 12, ...N }); k.box([.022 * s, .017 * s, .003], [x, y + .022 * s, z + .0215 * s], '#fff7e4', { r: .001, seg: 1, ...N }) }
+const jar = (k, x, y, z, s = 1, c = HONEY) => { cylinder(k, [.0225 * s, .043 * s], [x, y + .0215 * s, z], c, { hi: .4, out: true }); cylinder(k, [.0245 * s, .012 * s], [x, y + .048 * s, z], CREAM); k.add(new THREE.BoxGeometry(), [x, y + .022 * s, z + .0222 * s], '#fff7e4', { scale: [.022 * s, .017 * s, .002], ...N }) }
 
 // ---- ground hives ----
 defineProp('bee-hive-skep', { name: 'Straw skep', size: [.32, .4, .28], ...tag }, k => {
   stool(k); k.within(M(0, .108, 0), () => skep(k)); block(k, [.085, .009, .05], [0, .113, .135], PALE, { r: .003 })
   bee(k, M(.128, .31, .07, .8, .1, .1)); bee(k, M(-.02, .128, .152, 2.5), .85)
 })
-function boxHive(k, c, c2, roof, emblem, boxes = 2) {
-  const w = .194, d = .176; let y = .112
-  for (let b = 0; b < boxes; b++) { const h = b === boxes - 1 ? .068 : .088, z = d / 2
-    block(k, [w - b * .006, h, d - b * .006], [0, y + h / 2, 0], b % 2 ? c2 : c, { r: .007 })
-    for (const j of [-1, 1]) k.box([w - .012, .0024, .002], [0, y + h * (.5 + j * .18), z + .0004 - b * .003], b % 2 ? c : DARK, { r: 0, seg: 1, ...N, hi: 0 })
-    for (const s of [-1, 1]) for (let j = 0; j < 4; j++) if ((j + b) % 2) k.box([.011, h / 4.3, .0035], [s * (w / 2 - .009 - b * .003), y + h * (j + .5) / 4, z + .0006 - b * .003], PALE, { r: 0, seg: 1, ...N })
-    if (b) k.pill([.011, .046], [0, y + h * .52, z - .001], OAK, { rot: [0, 0, PI / 2], seg: 8, ...N })
-    y += h; block(k, [w + .012, .0095, d + .012], [0, y, 0], OAK, { r: .003, ...N }); y += .004 }
-  k.box([.082, .017, .006], [0, .125, d / 2 + .001], HOLE, { r: .004, seg: 1, ...N }); block(k, [.13, .009, .05], [0, .113, d / 2 + .02], PALE, { r: .003 })
-  k.add(new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-w / 2 + .004, 0), new THREE.Vector2(w / 2 - .004, 0), new THREE.Vector2(0, .05)]), { depth: d - .01, bevelEnabled: false }).translate(0, 0, -d / 2 + .005), [0, y, 0], c, { ...N })
-  shingleRoof(k, w + .066, d + .062, .068, y - .012, roof); emblem?.(k, .112 + .054, d / 2 + .004)
-}
-defineProp('bee-hive-box', { name: 'Painted box hive', size: [.3, .42, .28], ...tag, opts: { ...tag.opts, tone: 0 } }, (k, o) => {
-  stool(k, .28, .24); const T = [[TEAL, CREAM, TERRA], [GOLD, CREAM, GREEN], [ROSE, CREAM, AMBER]][o.tone]
-  boxHive(k, T[0], T[1], T[2], (k, y, z) => flowerDot(k, 0, y + .01, z, .021, o.tone === 1 ? ROSE : '#fff6e2'))
-  bee(k, M(.142, .3, .09, .9, 0, .15)); bee(k, M(-.045, .131, .13, 2.7), .85)
+// painted hives: one family, six kinds. boxes = tiers, twin = two doors under one long roof, lid = a sloping plank lid held by a stone
+export const HIVE_KINDS = [
+  { name: 'Classic', c: TEAL, c2: CREAM, roof: TERRA, boxes: 2, motif: 0 }, { name: 'Little', c: GOLD, c2: CREAM, roof: GREEN, boxes: 1, motif: 1 },
+  { name: 'Rosy', c: ROSE, c2: CREAM, roof: AMBER, boxes: 2, motif: 2 }, { name: 'Tall', c: SAGE, c2: CREAM, roof: TERRA, boxes: 3, motif: 4 },
+  { name: 'Stone-top', c: BLUE, c2: CREAM, boxes: 2, motif: 3, lid: true }, { name: 'Twin', c: '#b7a0cf', c2: CREAM, roof: GREEN, boxes: 1, motif: 0, twin: true },
+]
+defineProp('bee-hive-box', { name: 'Painted hive', size: [.32, .42, .28], ...tag, opts: { ...tag.opts, kind: 0 } }, (k, o) => {
+  const H = HIVE_KINDS[o.kind], w = H.twin ? .34 : .194, d = .176, legs = H.boxes === 3 ? .07 : H.boxes === 1 ? .12 : .1, m = H.c === CREAM ? ROSE : '#fff6e2'; let y = legs + .012
+  stool(k, w + .084, .24, legs)
+  for (let b = 0; b < H.boxes; b++) { const h = b === 0 ? .092 : .064, z = d / 2 - b * .003, c = b % 2 ? H.c2 : H.c
+    block(k, [w - b * .006, h, d - b * .006], [0, y + h / 2, 0], c, { r: .007 })
+    for (const j of [-1, 1]) k.add(new THREE.BoxGeometry(), [0, y + h * (.5 + j * .2), z + .0006], b % 2 ? H.c : DARK, { scale: [w - .014, .0022, .002], ...N, hi: 0 })
+    for (const s of [-1, 1]) for (let j = 0; j < 4; j++) if ((j + b) % 2) k.add(new THREE.BoxGeometry(), [s * (w / 2 - .009 - b * .003), y + h * (j + .5) / 4, z + .001], PALE, { scale: [.011, h / 4.3, .0035], ...N })
+    if (b) cylinder(k, [.0095, .044], [0, y + h * .52, z], OAK, { rot: [0, 0, PI / 2] })
+    y += h; block(k, [w + .012, .009, d + .012], [0, y, 0], OAK, { r: .003, ...N }); y += .004 }
+  const y0 = legs + .012
+  for (const x of H.twin ? [-.083, .083] : [0]) { k.add(new THREE.BoxGeometry(), [x, y0 + .014, d / 2 + .001], HOLE, { scale: [.078, .015, .006], ...N }); motif(k, H.motif, x, y0 + .058, d / 2 + .003, m, .82) }
+  block(k, [w * .68, .009, .05], [0, y0 + .002, d / 2 + .02], PALE, { r: .003 })
+  if (H.twin) for (const s of [0]) k.add(new THREE.BoxGeometry(), [s, y0 + .046, d / 2 + .001], PALE, { scale: [.014, .09, .005], ...N })
+  if (H.lid) { k.within(M(0, y + .016, 0, 0, .13), () => { for (let i = -1; i <= 1; i++) block(k, [(w + .07) / 3 - .003, .016, d + .075], [i * (w + .07) / 3, 0, 0], i ? '#b9774a' : '#cb8a58', { r: .004 }); for (const z of [-.07, .07]) block(k, [w + .05, .012, .02], [0, .012, z], OAK, { r: .003, ...N }) })
+    k.ball([.05, .03, .042], [.022, y + .048, -.012], '#cbbcaa', { lo: [9, 6], hi: .25 }); k.ball([.026, .009, .024], [.03, y + .074, -.016], '#97bd48', { ...FINE, hi: .3 }) }
+  else { const tri = (W, D) => new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-W / 2, 0), new THREE.Vector2(W / 2, 0), new THREE.Vector2(0, .05)]), { depth: D, bevelEnabled: false }).translate(0, 0, -D / 2)
+    if (H.twin) k.within(M(0, 0, 0, PI / 2), () => { k.add(tri(d - .008, w - .01), [0, y, 0], H.c, N); shingleRoof(k, d + .07, w + .062, .066, y - .012, H.roof, 3, 7) })
+    else { k.add(tri(w - .008, d - .01), [0, y, 0], H.c, N); shingleRoof(k, w + .066, d + .062, .068, y - .012, H.roof) } }
+  bee(k, M(w / 2 + .05, y0 + .06 + .055 * H.boxes, .1, .9, 0, .15)); bee(k, M(-.045, y0 + .02, .13, 2.7), .85)
 })
 defineProp('bee-hive-log', { name: 'Hollow-log hive', size: [.3, .42, .28], ...tag }, k => {
   const bark = new THREE.LatheGeometry([[.118, 0], [.112, .03], [.101, .1], [.099, .17], [.104, .245], [.09, .25], [.0, .25]].map(p => new THREE.Vector2(...p)), 16)
@@ -115,16 +133,16 @@ defineProp('bee-tree-box', { name: 'Trunk hive house', size: [.24, .32, .2], tag
 })
 defineProp('bee-tree-wild', { name: 'Wild honey nest', size: [.22, .3, .2], tags: tag.tags, opts: { ...tag.opts, shadow: false } }, k => { // hangs from a bough
   const L = [[.034, 0], [.06, -.026], [.079, -.056], [.089, -.09], [.086, -.125], [.072, -.158], [.05, -.186]]
-  k.ball([.055, .02, .045], [0, .006, 0], '#c08a4c', { lo: [10, 6] })
-  L.forEach(([r, y], i) => { k.add(new THREE.TorusGeometry(r * .8, .0205, 8, 22), [0, y, 0], ['#e0a44c', '#ecba66', '#d59640'][i % 3], { rot: [PI / 2 + .05 * Math.sin(i * 2), 0, 0], scale: [1, .94, 1.05], hi: .3, shade: .2 }); k.ball([r * .84, .02, r * .8], [0, y, 0], '#c98c3b', FINE) })
+  k.ball([.055, .02, .045], [0, .006, 0], '#c08a4c', { lo: [9, 5] })
+  L.forEach(([r, y], i) => { k.add(new THREE.TorusGeometry(r * .8, .0205, 6, 16), [0, y, 0], ['#e0a44c', '#ecba66', '#d59640'][i % 3], { rot: [PI / 2 + .05 * Math.sin(i * 2), 0, 0], scale: [1, .94, 1.05], hi: .3, shade: .2 }); k.ball([r * .84, .02, r * .8], [0, y, 0], '#c98c3b', FINE) })
   k.within(M(.012, -.1, .083, .1, -.04), () => { for (const [x, y] of [[0, 0], [1, 0], [-1, 0], [.5, .87], [-.5, .87], [.5, -.87], [-.5, -.87]]) { const s = .0165; k.add(new THREE.CylinderGeometry(1, 1, 1, 6), [x * s * 1.72, y * s * 1.72, .002], '#f6d58a', { scale: [s, .012, s], rot: [PI / 2, 0, 0], ...N }); k.add(new THREE.CylinderGeometry(1, 1, 1, 6), [x * s * 1.72, y * s * 1.72, .006], x || y ? HONEY : HOLE, { scale: [s * .72, .009, s * .72], rot: [PI / 2, 0, 0], ...N }) } })
-  for (const [x, z, l] of [[-.018, .03, .05], [.02, .012, .032], [.002, -.02, .04]]) { k.stick([.0085, l], [x, -.2 - l * .4, z], HONEY, { hi: .45 }); k.ball([.0125, .015, .0125], [x, -.2 - l * .85, z], '#f6b23c', { lo: [9, 7], hi: .5 }) }
+  for (const [x, z, l] of [[-.018, .03, .05], [.02, .012, .032], [.002, -.02, .04]]) { cylinder(k, [.0085, l], [x, -.2 - l * .4, z], HONEY, { hi: .45, out: true }); k.ball([.0125, .015, .0125], [x, -.2 - l * .85, z], '#f6b23c', { lo: [9, 7], hi: .5 }) }
   bee(k, M(.11, -.07, .075, .9, 0, .12), .95); bee(k, M(-.115, -.13, .055, -.7, .1, -.1), .9)
 })
 defineProp('bee-ladder', { name: 'Orchard ladder', size: [.24, .62, .1], tags: tag.tags, opts: { ...tag.opts, shadow: false, h: .6 } }, (k, o) => { // upright; lean it at placement
   const h = o.h, n = Math.round(h / .1); const X = y => .092 - .036 * y / h
   for (const s of [-1, 1]) { rod(k, [s * X(0), 0, 0], [s * X(h), h, 0], .023, LIGHT, true); for (let i = 0; i < 6; i++) k.add(new THREE.BoxGeometry(), [s * (X(h * (i + .5) / 6) + .004 * Math.sin(i * 2)), h * (i + .5) / 6, .0122], OAK, { scale: [.0024, .04 + .02 * Math.sin(i * 3), .0016], ...N }) }
-  for (let i = 0; i < n; i++) { const y = .055 + i * (h - .09) / (n - 1); k.stick([.0098, X(y) * 2 + .034], [0, y, .004], i % 2 ? PALE : LIGHT, { rot: [0, 0, PI / 2], hi: .25 }); for (const s of [-1, 1]) for (const j of [-1, 1]) k.add(new THREE.BoxGeometry(), [s * X(y), y, .0138], BIND, { scale: [.0052, .031, .004], rot: [0, 0, j * .72], ...N }) }
+  for (let i = 0; i < n; i++) { const y = .055 + i * (h - .09) / (n - 1); cylinder(k, [.0098, X(y) * 2 + .034], [0, y, .004], i % 2 ? PALE : LIGHT, { rot: [0, 0, PI / 2], hi: .25, out: true }); for (const s of [-1, 1]) for (const j of [-1, 1]) k.add(new THREE.BoxGeometry(), [s * X(y), y, .0138], BIND, { scale: [.0052, .031, .004], rot: [0, 0, j * .72], ...N }) }
 })
 
 defineProp('bee-signpost', { name: 'Bee farm sign', size: [.3, .5, .1], ...tag }, k => {
@@ -144,6 +162,10 @@ defineProp('honey-table', { name: 'Honey table', size: [.42, .26, .24], ...tag }
   k.box([.1, .022, .1], [.12, .172, 0], CREAM, { r: .006, seg: 1, ...N }); const g = new THREE.CylinderGeometry(1, 1, 1, 6); for (const [x, z] of [[0, 0], [1, 0], [-1, 0], [.5, .87], [-.5, .87], [.5, -.87], [-.5, -.87]]) { k.add(g, [.12 + x * .029, .19, z * .029], '#f6d58a', { scale: [.0168, .018, .0168], ...N }); k.add(g, [.12 + x * .029, .1935, z * .029], HONEY, { scale: [.0118, .015, .0118], ...N, hi: .4 }) }
   bee(k, M(.17, .235, .03, 2.2, 0, .1), .9)
 })
+defineProp('bee-lavender', { name: 'Lavender', size: [.12, .16, .12], ...tag, opts: { ...tag.opts, shadow: false } }, k => { // the forest garden's lavender spikes, as a clump
+  const sp = new THREE.SphereGeometry(1, 6, 4); k.ball([.034, .024, .034], [0, .016, 0], '#7fa257', { lo: [7, 4] })
+  for (let i = 0; i < 6; i++) { const a = i * 2.4, q = i ? .024 : 0, h = .088 + .018 * Math.sin(i * 2.2), X = Math.sin(a) * q * 1.5, Z = Math.cos(a) * q * 1.5; rod(k, [Math.sin(a) * q * .6, .015, Math.cos(a) * q * .6], [X, h, Z], .0042, '#6b8f45'); k.add(sp, [X * 1.1, h + .018, Z * 1.1], i % 2 ? '#a98fd6' : '#c3a6e8', { scale: [.0115, .029, .0115], shade: .4, hi: .25 }) }
+})
 // ---- bee houses ----
 EXTRAS.hexWindow = (c, { face = 'front', u = 0, y = .27, r = .07 }) => c.k.within(c.face(face, u, c.B + y, .008), () => { const g = new THREE.CylinderGeometry(1, 1, 1, 6), rot = [PI / 2, 0, 0]
   c.k.add(g, [0, 0, .006], 'timber', { scale: [r * 1.3, .03, r * 1.3], rot }); c.k.add(g, [0, 0, .0135], 'pane', { scale: [r, .02, r], rot, ...N, hi: 0 }); for (let i = 0; i < 3; i++) c.k.add(new THREE.BoxGeometry(), [0, 0, .025], 'timberDark', { scale: [.007, r * 1.72, .005], rot: [0, 0, i * PI / 3], ...N }) })
@@ -155,7 +177,9 @@ EXTRAS.honeyLean = (c) => { // a lean-to on the right with a shelf of skeps and 
   for (const z of [-.24, .24]) { block(k, [.036, y0 + .01, .036], [x0 + w, (y0 + .01) / 2, z], 'timber', { r: .006 }); rod(k, [x0 + w, y0 - .1, z], [x0 + w - .1, y0 + .015, z], .02, k.pal.timberDark) }
   for (let i = 0; i < 5; i++) block(k, [w, .064, .018], [x0 + w / 2, .05 + i * .068, -.25], i % 2 ? LIGHT : PALE, { r: .003, ...N })
   for (let i = -1; i <= 1; i++) block(k, [w - .03, .018, .1], [x0 + w / 2, .1, -.03 + i * .104], i ? LIGHT : PALE, { r: .004 }); for (const x of [.05, w - .06]) for (const z of [-.12, .1]) block(k, [.03, .1, .03], [x0 + x, .05, z], 'timberDark', { r: .003, ...N })
-  for (const [x, s] of [[.125, .82], [.32, .86]]) k.within(at(M(x0 + x, .108, -.055), s), () => skep(k, .1, .17, 7)); jar(k, x0 + .08, .109, .09); jar(k, x0 + .14, .109, .078); jar(k, x0 + .235, .109, .095, 1.1); jar(k, x0 + .37, .109, .084)
+  block(k, [w - .05, .014, .085], [x0 + w / 2, .258, -.195], PALE, { r: .003 }); for (const [i, x] of [.07, .135, .2, .29, .355, .41].entries()) jar(k, x0 + x, .265, -.19, i % 3 ? 1 : 1.15, ['#eda12c', '#f4b94a', '#d9822a'][i % 3])
+  jar(k, x0 + .07, .109, .08, 1.2); jar(k, x0 + .135, .109, .055, 1.2, '#f4b94a')
+  k.within(M(x0 + .31, .11, .0, -.12), () => { for (const z of [-1, 1]) block(k, [.19, .07, .012], [0, .035, z * .075], LIGHT, { r: .003 }); for (const x of [-1, 1]) block(k, [.012, .07, .15], [x * .09, .035, 0], OAK, { r: .003 }); for (let i = -2; i <= 2; i++) { k.add(new THREE.BoxGeometry(), [i * .031, .045, 0], i % 2 ? '#f0b548' : '#e6a033', { scale: [.017, .062, .13], ...N }); k.add(new THREE.BoxGeometry(), [i * .031, .081, 0], PALE, { scale: [.02, .011, .148], ...N }) } })
 }
 const BEE = { archetype: 'cottage', timber: { frame: true, gable: true, posts: [] } }
 registerHouseStyle({ ...BEE, id: 'bee-cottage', name: 'Honey cottage', body: { w: .78, d: .64, h: .44, plinth: .06, rise: .4, ridge: 'x' },
