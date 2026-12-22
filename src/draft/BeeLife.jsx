@@ -8,7 +8,7 @@ import { T } from '../common.jsx'
 import { makeProp } from '../props/kit.js'
 import { mulberry32 } from '../world/scatter.js'
 import { ARCH_LAMPS, LANTERN_GLASS, LANTERN_DROP } from './beeProps.js'
-import { HOUSE, HIVES, TREES, ARCH, pt } from './orchardLayout.js'
+import { HOUSE, HIVES, TREES, GROVE_NESTS, ARCH, pt } from './orchardLayout.js'
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), ss = THREE.MathUtils.smoothstep
 export const eveningGlow = () => ss(T.night + .8 * T.dusk, .35, .93)
@@ -63,11 +63,11 @@ function Bees() { // three to a hive or nest: out over the flowers and back to t
   const { bees, geo } = useMemo(() => { const parts = makeProp('bee-one').children.filter(m => m.isMesh), bees = [], r = mulberry32(3131)
     const from = (x, y, h, dx, dy, n) => { const c = pt(x, y), e = pt(x + dx, y + dy).sub(c).normalize(), s = c.clone().cross(e); for (let i = 0; i < n; i++) bees.push({ base: c.clone().multiplyScalar(R + height(c)), n: c, e, s, h, ph: r() * 40, sp: .5 + r() * .35, far: .28 + r() * .4, w: .16 + r() * .24, up: .1 + r() * .2, k: 1.05 + r() * .25 }) }
     for (const h of HIVES) from(h.x + .17, h.y - .06, .2, 1, -.3, 4)
-    for (const t of TREES) if (t.nest) from(t.x + t.nest[0] * 1.2, t.y + t.nest[1] * 1.2, .5, t.nest[0], t.nest[1], 3)
+    for (const t of [...TREES, ...GROVE_NESTS]) if (t.nest) from(t.x + t.nest[0] * 1.2, t.y + t.nest[1] * 1.2, .5, t.nest[0], t.nest[1], 3)
     return { bees, geo: { body: parts[0], ink: parts.find(m => m.userData.outline) } } }, [])
   const at = (b, t, out) => { const a = t * b.sp + b.ph, go = .5 - .5 * Math.cos(a); return out.copy(b.base).addScaledVector(b.e, b.far * go).addScaledVector(b.s, b.w * Math.sin(a * 2) * go + .012 * Math.sin(t * 9 + b.ph)).addScaledVector(b.n, b.h + b.up * Math.sin(a) * go + .012 * Math.sin(t * 13 + b.ph)) }
   useFrame(({ clock }) => { const m = body.current, l = ink.current; if (!m) return; const awake = 1 - Math.max(ss(T.night + .8 * T.dusk, .2, .6), T.rain || 0); m.visible = l.visible = awake > .03; if (!m.visible) return
-    const t = clock.elapsedTime
+    const t = clock.elapsedTime; m.count = l.count = bees.length - (window.__fewer ? GROVE_NESTS.length * 3 : 0)
     bees.forEach((b, i) => { at(b, t, _p); at(b, t + .06, _q); _f.copy(_q).sub(_p).addScaledVector(b.n, -_f.dot(b.n)).normalize(); _x.crossVectors(b.n, _f).normalize(); _f.crossVectors(_x, b.n); const s = 1.25 * b.k * awake
       _m.makeBasis(_x, b.n, _f).scale(_q.set(s, s, s)).setPosition(_p); m.setMatrixAt(i, _m); l.setMatrixAt(i, _m) })
     m.instanceMatrix.needsUpdate = l.instanceMatrix.needsUpdate = true })

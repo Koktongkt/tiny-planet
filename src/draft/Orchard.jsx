@@ -12,7 +12,7 @@ import { Instanced } from '../common.jsx'
 import { plantGeo, worldPlantMaterials } from '../art/vegetation/kit.js'
 import { TreeSet } from '../world/TreeSet.jsx'
 import { enableOutdoorShadows } from '../world/outdoorLight.js'
-import { pt, TREES, HIVES, BENCH, CRATE, HOUSE, ARCH, trailAt } from './orchardLayout.js'
+import { pt, TREES, GROVE_NESTS, HIVES, BENCH, CRATE, HOUSE, ARCH, trailAt } from './orchardLayout.js'
 
 const S = 1.25
 BEES.baked = false
@@ -37,7 +37,9 @@ const put = (id, m, o) => { const g = makeProp(id, o); g.matrixAutoUpdate = fals
 function hivesAndHouse() {
   const g = new THREE.Group(); g.add(put('house-bee-cottage', frame(HOUSE.x, HOUSE.y, HOUSE.x + .1, HOUSE.y - 1, S, .012)))
   HIVES.forEach(({ x, y, k }, i) => g.add(put('bee-hive-box', frame(x, y, x + 1, y - .42 + (i - 1) * .22), { kind: k })))
-  for (const t of TREES) if (t.nest) { const [dx, dy] = t.nest; g.add(put('bee-tree-wild', T3(frame(t.x + dx, t.y + dy, t.x + dx * 3, t.y + dy * 3), 0, .4 + .16 * (t.s - .74), 0, 0, 0, .78 + .5 * (t.s - .74)))) }
+  const nest = (t, to) => { const [dx, dy] = t.nest, low = t.id === 'treePersimmon' ? 0 : .045; to.add(put('bee-tree-wild', T3(frame(t.x + dx, t.y + dy, t.x + dx * 3, t.y + dy * 3), 0, .4 - low + .16 * (t.s - .74), 0, 0, 0, .78 + .5 * (t.s - .74)))) }
+  for (const t of TREES) if (t.nest) nest(t, g)
+  const grove = new THREE.Group(); for (const t of GROVE_NESTS) nest(t, grove); g.add(grove); window.__hive = (v) => { window.__fewer = v === 'fewer'; grove.visible = !window.__fewer }
   return enableOutdoorShadows(g)
 }
 function dressing() {

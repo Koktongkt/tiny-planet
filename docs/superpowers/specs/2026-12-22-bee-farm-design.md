@@ -7,8 +7,10 @@ A small, busy place between her house and the Windy Meadow that gives her a reas
 the hard edge between lawn and tall grass into a walk: house, rose arch, flower sea, nest trees, open meadow.
 
 ## The look (KT's picks, 22 Dec 2026)
-- Honey cottage with a jar shelf. Three classic painted hives: teal, gold, rose. Wild honey nests in four persimmon
-  trees, three with ladders. The bench faces the hives.
+- Honey cottage with a jar shelf. Three classic painted hives: teal, gold, rose. Wild honey nests in eight trees:
+  five persimmons (three with ladders), the blossom tree, and two trees of the grove that already stands there, so the
+  farm is busier with only one more trunk (KT asked for more nests, not crowded; six or eight is still KT's pick).
+  The bench faces the hives.
 - Flower sea: the meadow's own six flowers growing from the short lawn, thickest at the hives, low in front of the hive
   doors and round the bench. No tall meadow grass on the farm, and no farm flowers out in the meadow.
 - The lone bell tree stands alone: the six trees round it move behind the cottage.
@@ -18,7 +20,7 @@ the hard edge between lawn and tall grass into a walk: house, rose arch, flower 
 ## What she does there
 | Each day | How it works |
 |---|---|
-| Shake a tree | Three of the four trees are ready each morning; a different one rests each day. A shake drops 2 persimmons that roll in the grass, and she picks them up. |
+| Shake a tree | Three of the five persimmon trees are ready each morning, in turn. A shake drops 2 persimmons that roll in the grass, and she picks them up. |
 | Collect honey | One hive fills each day, in turn. She takes 1 jar. Honey keeps: a hive she missed is still full later. While it rains the bees stay in and the hives wait. |
 | Leave a jar | A jar left on the honey table becomes 3 coins the next morning. One jar at a time. |
 
@@ -50,14 +52,14 @@ when the farm is added; old saves breaking.
 
 ## Build notes
 - **Layout data** in `src/beefarm/layout.js`, centred on plot B. Keep the plot in `OPEN_PLOTS` so every seeded placement
-  stays the same; give it a name and update the comment. Move the grove after generation, as the draft does.
+  stays the same; give it a name and update the comment. Move the grove after generation, as the draft does. Nests in the grove follow those trees' real positions.
 - **Props** in `src/props/items/beefarm.js`; the cottage style goes in `src/props/houses/styles.js`. Remove `src/draft/`,
   the `?orchard` switch and the unused hives and houses.
 - **Flowers** reuse the meadow's plant shapes and shader from a shared factory, in their own mesh with simple crowns far away.
 - **Solid things:** cottage, hives, trees, table, bench (`usable`) and arch posts go in the blocker list in the same
   change. Ladders share their tree's blocker. The trail and the arch opening stay clear.
 - **Daily state** needs no new save fields. It uses the existing `taken` record (spot id to day):
-  `farm-tree-0..3`, `farm-hive-0..2`, and `farm-table`, which is removed when the coins are collected.
+  `farm-tree-0..4`, `farm-hive-0..2`, and `farm-table`, which is removed when the coins are collected.
   A hive is ready when its latest fill day is after the day it was last taken.
 - **Light:** no new lights. Glow follows the market lanterns' dusk curve.
 - **Speed:** measured in the draft, about 0.4 million extra triangles near the cottage. Target: under 0.25 million and 35

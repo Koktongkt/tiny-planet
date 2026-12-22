@@ -32,8 +32,11 @@ export const TREES = [
   { id: 'treePersimmon', x: -.72, y: -.7, s: .84, r: .6, nest: [.29, -.1], ladder: [.12, .42, .52, .92] },
   { id: 'treePersimmon', x: 1.98, y: -2.04, s: .8, r: 2.9, nest: [-.25, .12] },
   { id: 'treePersimmon', x: 2.5, y: -.1, s: .84, r: 1.3, nest: [-.27, -.14], ladder: [-.38, .2, .52, .92] },
-  { id: 'treeSakura', x: 3.62, y: -.6, s: .74, r: .8 },
+  { id: 'treePersimmon', x: 3.02, y: -2.3, s: .64, r: 3.6, nest: [-.05, .24] }, // beside the arch, on the path side
+  { id: 'treeSakura', x: 3.62, y: -.6, s: .74, r: .8, nest: [-.2, -.17] },
 ]
+// nests hung in the two nearest trees of the grove that already stands there, so the farm gets busier without more trunks
+export const GROVE_NESTS = [{ x: 2.07, y: .93, s: .7, nest: [-.12, -.22] }, { x: 2.87, y: .84, s: .8, nest: [-.04, -.27] }]
 export const HOUSE = { x: .32, y: 1.22 }
 export const HIVES = [{ x: .2, y: -.72, k: 0 }, { x: -.02, y: -1.2, k: 1 }, { x: .2, y: -1.68, k: 2 }] // an arc facing the bench and the way in
 export const BENCH = { x: 1.3, y: -1.14 }, CRATE = { x: 1.34, y: .56 } // the bench stands clear of the branches, looking straight at the hives
