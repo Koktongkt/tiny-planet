@@ -20,14 +20,14 @@ const adult={...SACHI.body,skirt:'short',head:1.52,hand:1.24,shX:1.21,armR:[1.15
   chin:[-.036,.017,.033,.016,.03,.012],midface:compactProfile,headUp:.002}
 // Put her stature in the child body like Natsu and Yui. The common surface
 // finish compensates external rig scale, which would thicken her ink.
-const child={...NATSU.body,H:.746,head:1.57,hunch:.105,shDrop:-.008,leg:.94,torso:1,arm:1.13,hand:1.24,armA:.59,shX:1.28,armR:[1.14,1.26,1.31],girth:1.16,bellyZ:.99,
-  thumbDetail:1,legX:1.07,legR:1.14,legRs:[1.35,1.17,1.04],foot:1.24,headUp:-.011,headS:[1,.915,1],
+const child={...NATSU.body,H:.696,head:1.76,hunch:-.115,shDrop:-.005,leg:.94,torso:1,arm:1.13,hand:1.24,armA:.59,shX:1.28,armR:[1.14,1.26,1.31],girth:1.16,bellyZ:.93,
+  thumbDetail:1,legX:1.07,legR:1.14,legRs:[1.35,1.17,1.04],foot:1.24,headUp:-.002,headS:[1,.915,1],
   // A single broad lower arc. Don't combine Natsu's separate cheek pads with this jaw.
   cheek:[0,-.021,.015,.051,.028,.035,.016,.008],lumps:[],midface:compactProfile,
   chin:[-.036,.017,.034,.015,.029,.012],headInkScale:.5}
 function face(shape,kid){
-  return makeFace({kind:kid?'suzu':'sachi',shape,eyeS:kid ? .975 : 1.075,blush:.82,featDy:-.001,
-    featOff:{eyeDx:kid ? .0005 : .0013,eyeDy:kid ? .004 : .001,browDy:kid ? .002 : .004,brow:{color:brown,width:.0033},
+  return makeFace({kind:kid?'suzu':'sachi',shape,eyeS:1.075,blush:.82,featDy:-.001,
+    featOff:{eyeDx:.0013,eyeDy:.001,browDy:kid ? .002 : .004,brow:{color:brown,width:.0033},
       mouthW:1.2,mouthH:1.48,mouth:.0037,nose:.002,glint:.78,blushColor:'#fb9275'}})
 }
 function Daisy(){
@@ -75,13 +75,13 @@ function Braid(){
 }
 function hairFor(shape,kid){
   const shell=helmetGeo({headSDF:makeHeadSDF(shape),locks:[],RH:kid ? [.069,.062,.066] : [.069,.064,.065],HC:[0,.003,-.004],
-    // Turn the lower edge behind the ear and under the skull towards the nape.
-    baseY:a=>.035-.044*sm(.59,1.27,a)-(kid ? .035*sm(1.41,2.65,a) : .044*sm(1.46,2.09,a)),
-    grooves:false,tuck:.65,fl:.008,flBack:.012,hang:kid ? .96 : .84,pole:1,lip:.001})
+    // Lower the cap at Mitsuki’s left temple so the part lies flat above the side lock.
+    baseY:(a,az)=>.035-.044*sm(.59,1.27,a)-(kid ? 0 : .017*sm(.36,.91,az)*(1-sm(.91,1.32,az)))-(kid ? .035*sm(1.41,2.65,a) : .044*sm(1.46,2.09,a)),
+    grooves:false,tuck:kid ? .65 : 0,fl:.008,flBack:.012,hang:kid ? .96 : .84,pole:1,lip:.001})
   const fringe=kid ? [-1,0,1].map(i=>sweptLock([[0,.049,.017],[i*.014,.043,.04],[i*.027,.034,.056-Math.abs(i)*.005],[i*.034,.019+Math.abs(i)*.001,.058-Math.abs(i)*.009]],.021,.011,t=>sm(0,.57,t)*Math.sin(Math.PI*t)**.44))
     // Two arcs meet at a shared part above the right brow.
     :[sweptLock([[.026,.043,.033],[.018,.035,.052],[-.004,.031,.059],[-.031,.027,.054],[-.051,.011,.039],[-.062,.001,.022]],.011,.008,t=>Math.sin(Math.PI*t)**.62),
-      sweptLock([[.026,.043,.033],[.03,.033,.05],[.045,.017,.044],[.055,.005,.03],[.06,-.014,.013]],.012,.008)]
+      sweptLock([[.026,.043,.033],[.032,.03,.047],[.045,.017,.039],[.055,.005,.03],[.06,-.014,.013]],.009,.006)]
   // Leave the braid clear and extend the opposite lock along the jaw.
   const temples=sides.map(d=>sweptLock([kid ? [d*.044,.031,.034] : [d*.044,.026,.023],[d*.054,.014,.033],
     [d*.053,-.012,.031],[d*.051,-.026,.03],
@@ -92,7 +92,6 @@ function hairFor(shape,kid){
       <Ears skin={skin} spread={kid ? .063 : .061}/>
       <group userData={{hair:true}}>
         <Piece geo={shell} color={brown}/>
-        {!kid && <Oval position={[.041,.033,.038]} scale={[.019,.016,.015]} color={brown} outline={false}/>}
         {fringe.map((geo,i)=><Piece key={i} geo={geo} color={!kid && i===0 ? '#69402a' : brown} outline={false}/>)}
         {kid && <Oval position={[0,.031,.056]} scale={[.019,.015,.011]} color={brown} outline={false}/>}
         {sides.map((d,i)=><group key={d}>
