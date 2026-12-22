@@ -108,7 +108,7 @@ function walkTo(gx, gz, action = null) {
 HOME.walkTo = (x, z, action) => { WK.replans = 0; return walkTo(x, z, action) }
 // ---------- her movement inside: camera-relative (keyboard and stick), like outdoors; the drag orbits the camera ----------
 HOME.inYaw = 0
-HOME.stepInside = (dt, KEYS, P, obj) => {
+HOME.stepInside = (dt, KEYS, P, obj, footLimit=0) => {
   HOME.P = P; HOME.playerObj = obj; const hp = HOME.hp
   let f = 0, turn = 0
   if (CAM.yaw) { HOME.inYaw = clampInYaw(HOME.inYaw - CAM.yaw); CAM.yaw = 0 }
@@ -126,10 +126,13 @@ HOME.stepInside = (dt, KEYS, P, obj) => {
   P.gs = f === 0 && (HOME.busy || G.ui.panel || actLocked()) ? 0 : speedEase(P.gs || 0, f, dt) // gait.js: sets off a little slower than she stops
   const x0 = hp.x, z0 = hp.z, sp = P.gs * (run ? 0.81 : 0.52) / ROOM.S * 1.15 * dt * eMul; hp.x += Math.sin(hp.yaw) * sp; hp.z += Math.cos(hp.yaw) * sp; resolve(hp, 0.09) // polish: ~22% slower indoors
   roomActors.floor(hp,.102,p=>freeAt(p.x,p.z,.09),!!hp.target)
-  const mw = f ? Math.max(0.35, Math.abs(f)) : 0; easeMovement(P, mw, dt); P.h = 0; P.vy = 0
+  const distance = Math.hypot(hp.x - x0, hp.z - z0) * ROOM.S
+  const mw = f ? Math.max(0.35, Math.abs(f)) : 0
+  easeMovement(P, footLimit && distance<1e-7 ? 0 : mw, dt)
+  P.h = 0; P.vy = 0
   // step cycle from how far she really went (after the push-out from walls and furniture), as outdoors: no sliding feet,
   // no stepping on the spot against the table; indoors she walks a little slower, so her steps are a little shorter
-  advanceMotion(P, Math.hypot(hp.x - x0, hp.z - z0) * ROOM.S, dt)
+  advanceMotion(P, distance, dt, null, 1, false, false, footLimit)
   // stuck on a tapped walk (the cat, a moved prop, a corner the grid missed): no progress for 0.7 s -> plan again from
   // here, once; still stuck -> stop and let the sprout go, rather than push into it
   if (hp.target && WK.goal && !HOME.busy && !G.ui.panel && !actLocked()) { const left = Math.hypot(WK.goal.x - hp.x, WK.goal.z - hp.z)

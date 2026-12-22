@@ -123,7 +123,8 @@ import { CAST_SCALE } from './art/chibi/castScale.js' // how big each villager i
 import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, indoorReadyStages, fastBootOn, prepareNearbyFirst } from './boot.js'
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase, zoomRef, zoomActive, cameraInput } from './camInput.js'
-import { speedEase } from './animation/playerGait.js'
+import { terrainSupport } from './physics/support.js'
+import { footVelocity, JOG, speedEase } from './animation/playerGait.js'
 import { advanceMotion, easeMovement, routeSpeed, timedStop, blendAction, paceTurn, releasesOnWalk, personalGreeting } from './animation/controller.js'
 import { settleHeight } from './physics/ground.js'
 import { ROOM } from './home/state.js'
@@ -1518,6 +1519,7 @@ HOME.camFront = () => { CAMH.fwd.copy(P.fwd).negate() }
 // the camera swings round behind her, looking the way she faces (the meadow's bench, kite and hollows)
 if (typeof window !== 'undefined') { window.__camBehind = () => { CAMH.fwd.copy(P.fwd) } }
 function stepPlayer(dt) {
+  if (HOME.exitFrame || P.sailing || P.rowing || P.marketSeat || !P.gs) P.footSpeed=0
   if (HOME.exitFrame) return
   stepCamHeading(dt)
   // camera-relative movement: WASD / arrows / the stick are screen directions; she turns toward the way she walks
@@ -1565,13 +1567,20 @@ function stepPlayer(dt) {
       P.fwd.lerp(tg.multiplyScalar(go),Math.min(1,dt*8)).normalize()
     }
   }
-  // weight: the travel speed eases in a little slower than it eases out (gait.js speedEase); an action or a panel stops her dead
-  P.gs = go === 0 && (actLocked() || (gameBlocksKeys() && G.ui.panel)) ? 0 : speedEase(P.gs || 0, go, dt)
-  const mw = Math.abs(go) > 0 ? Math.max(0.35, Math.min(1, Math.abs(go))) : 0
-  easeMovement(P, mw, dt)
+  const onFoot = CHIBI && !KM && !P.moveTrolley && !window.__bike?.RIDE?.mounted && footLimit
+  const locked = !go && (actLocked() || (gameBlocksKeys() && G.ui.panel))
+  const speed = P.moveTrolley ? .68 : run ? 1.51 : .88
+  if (onFoot) {
+    P.footSpeed = locked ? 0 : footVelocity(P.footSpeed || 0,go,run,dt,footLimit)
+    P.gs = P.footSpeed / (run ? footLimit : .88)
+  } else {
+    P.footSpeed = 0
+    P.gs = locked ? 0 : speedEase(P.gs || 0,go,dt)
+    easeMovement(P,go ? Math.max(.35,Math.min(1,Math.abs(go))) : 0,dt)
+  }
   _prevN.copy(P.n)
   const mul = window.__moveMul ? window.__moveMul() : (P.spd || 1) // Stage E: energy, swift and the bicycle (walking itself stays free)
-  P.n.addScaledVector(KM ? _strafe.projectOnPlane(P.n).normalize() : P.fwd, P.gs * (P.moveTrolley ? .68 : run ? 1.51 : .88) * mul / R * dt).normalize() // round6: outdoor stroll another ~10% slower (0.975/1.68 -> 0.88/1.51)
+  P.n.addScaledVector(KM ? _strafe.projectOnPlane(P.n).normalize() : P.fwd, (onFoot ? P.footSpeed : P.gs * speed) * mul / R * dt).normalize()
   const pass = ropePass(P.n)
   for (const c of COLLIDERS) { if ((c.what==="lake" && pierLevel(P.n)!==null) || (c.what==="harbour" && deckLevel(P.n)!==null) || c.r === undefined || (pass && c.n === Zc.cliff)) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
   if (!OLD_WORLD && (crossesHut(_prevN,P.n,PLAYER_RADIUS) || crossesMarketFence(_prevN,P.n))) { P.n.copy(_prevN); P.target=null }
@@ -1596,9 +1605,20 @@ function stepPlayer(dt) {
   // step cycle from her real ground speed after collisions (gait.js): pushing into a wall or fence, she stops stepping;
   // a slow push gives shorter, fewer steps. On the bicycle the pedals keep following distance, as before.
   const dist = _prevN.distanceTo(P.n) * R, sg = P.gs < 0 || (KM && _strafe.dot(P.fwd) < -0.3) ? -1 : 1 // backing away from the kite: steps run backwards
-  advanceMotion(P, dist, dt, null, sg, window.__bike?.RIDE?.mounted, run)
+  advanceMotion(P, dist, dt, null, sg, window.__bike?.RIDE?.mounted, run, onFoot)
+  if (onFoot) {
+    if (dist<1e-7) P.footSpeed=0
+    easeMovement(P, dist>1e-7 ? Math.min(1,dist/Math.max(.0001,dt*.55)) : 0, dt)
+  }
 }
 const PM = { tunic: toon('#5f8fc4'), skin: toon('#f8d9bf'), hat: toon('#e9c46a'), band: toon('#d9655b'), cape: toon('#d9655b', { side: THREE.DoubleSide }), boot: toon('#6b4a3a'), eye: toon('#2e2420'), cheek: toon('#f4a3a0'), bag: toon('#b98a5a') }
+const footLimit = JOG
+const sampleN=new THREE.Vector3(), footSide=new THREE.Vector3()
+const footGround=terrainSupport((z,x)=>{
+  if (!z && !x) return footGround.base
+  sampleN.copy(P.n).addScaledVector(P.face,z/R).addScaledVector(footSide,x/R).normalize()
+  return height(sampleN)+floorLift(sampleN)
+},{x:.89,y:.89,z:.89})
 const PST = { phase: 0, move: 0, t: 0, turn: 0, dist: 0 }
 const _pp = new THREE.Vector3()
 const _pf = new THREE.Vector3()
@@ -1606,7 +1626,7 @@ const _pf = new THREE.Vector3()
 // instead of moonwalking; turning in place (A/D, stick) still turns her. Smooth turn: ~10/s angular blend on the tangent plane.
 const _fv = new THREE.Vector3(), _fp = new THREE.Vector3(), _fq = new THREE.Vector3()
 if(!OLD_WORLD && q.has('footprints')) window.__harbourCheck=()=>{
- const start=P.n.clone(),face=P.fwd.clone(),saved={h:P.h,vy:P.vy,gs:P.gs},checks=[]
+ const start=P.n.clone(),face=P.fwd.clone(),saved={h:P.h,vy:P.vy,gs:P.gs,footSpeed:P.footSpeed},checks=[]
  for(const path of [harbourPath,harbourPath.slice().reverse()]){
   const a=path[0], b=path.at(-1),route=[a,...routeVillager(a,b)]
   let blocked=0,wet=0,pushes=0,steps=0,worst=0
@@ -1655,8 +1675,8 @@ function Traveller() {
   const [gw, setGw] = useState(!!GM.W); useEffect(() => onBoot('game', () => setGw(true)), []) // gw: re-render once the game chunk is in, so the lantern and bike mount even if it lands after her bake
   function updateTraveller(_, dt) {
     dt = Math.min(dt, 0.05); HOME.playerObj = ref.current
-    if(HOME.inside||HOME.alt)actors.remove(P)
-    if (HOME.inside) { HOME.stepInside(dt, KEYS, P, ref.current); faceInside(dt, ref.current) } // inside her house
+    if(HOME.inside||HOME.alt){ actors.remove(P); P.footSpeed=0 }
+    if (HOME.inside) { HOME.stepInside(dt, KEYS, P, ref.current, footLimit); faceInside(dt, ref.current) } // inside her house
     else if (HOME.alt) HOME.alt(dt, KEYS, P, ref.current) // Stage C museum interior (lazy) moves her
     else { stepPlayer(dt)
     faceStep(dt); if(P.moveTrolley || P.rowing || P.sailing) P.face.copy(P.fwd)
@@ -1695,6 +1715,15 @@ function Traveller() {
     PST.teaSip = TEA.sip ? TEA.sip.t : null
     PST.phase = P.phase; PST.move = P.move; PST.t = wind.time.value
     PST.stepK = HOME.alt ? undefined : P.stepK; PST.runK = HOME.alt ? undefined : P.runK // gait.js: stride from her real speed (the museum keeps the old walk)
+    const free = footLimit && !HOME.alt && !P.marketSeat && !P.rowing && !P.sailing &&
+      !P.moveTrolley && !window.__kiteMove && !window.__bike?.RIDE?.mounted
+    PST.footFrame = free ? ref.current : null
+    PST.stepLength = P.stepLength
+    PST.footGround = free && !HOME.inside ? footGround : null
+    if (PST.footGround && P.stepK>.01) {
+      footGround.base=height(P.n)+P.h
+      footSide.crossVectors(P.n,P.face)
+    }
     PST.carryYarn = HOME.inside && CAT.ball.held
     if (_pp.lengthSq() > 0) PST.dist += Math.min(_pp.distanceTo(ref.current.position), 0.2); _pp.copy(ref.current.position)
     // turn rate (lean into turns, head-led turns). Inside, her body yaw is FI.yaw (P.fwd never moves in there, so this used
