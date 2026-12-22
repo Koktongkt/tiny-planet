@@ -50,6 +50,12 @@ const GATHER = {
   scoop(B, mix, w, k, at) { const r = sst(0, 0.32, k), l = sst(0.45, 0.72, k), sh = l > 0.6 ? Math.sin(at * 22) * 0.18 * (1 - sst(0.85, 1, k)) : 0
     kneel(B, mix, w, 1 - 0.3 * l); arm(B, mix, 'R', lerp(-1.25 * r, -0.95, l), lerp(-0.25, -0.32, l), lerp(-0.15, -1.1, l)); arm(B, mix, 'L', lerp(-1.25 * r, -0.95, l), lerp(-0.25, -0.32, l), lerp(-0.15, -1.1, l))
     B.foL.rotation.y += sh * w; B.foR.rotation.y -= sh * w; mix(B.head, 'x', lerp(0.4, 0.12, l)); return l > 0.3 ? 'wow' : null },
+  // a fruit tree: both palms on the trunk at chest height, feet planted, rocking it to and fro with her whole body (in time with
+  // the tree: beefarm/rhythm.js), then a look up to see what falls
+  shake(B, mix, w, k, at) { const g = sst(0, 0.28, at), u = at - 0.3, on = sst(0, 0.18, u) * (1 - sst(0.85, 1.05, u)), r = Math.sin(u * 2.6 * 2 * Math.PI) * on, up = sst(1.0, 1.25, at)
+    mix(B.root, 'x', 0.1 * g + 0.07 * r); mix(B.chest, 'x', 0.08 * g + 0.07 * r - 0.08 * up); mix(B.thL, 'x', -0.3 * g); mix(B.shLn, 'x', 0.32 * g); mix(B.thR, 'x', 0.16 * g); mix(B.shRn, 'x', 0.12 * g)
+    const x = lerp(-1.42 * g - 0.08 * r, -0.7, up), f = lerp(-0.22 * g + 0.2 * r, -0.9, up); arm(B, mix, 'R', x, -0.1 * g, f); arm(B, mix, 'L', x, -0.1 * g, f)
+    mix(B.head, 'x', lerp(0.1, -0.34, up)); return up > 0.4 ? 'wow' : on > 0.4 ? 'strain' : null },
   // crystals / shards: kneel, steady it with one hand, three taps with the other, then hold it up to admire
   chip(B, mix, w, k, at) { const tapK = sst(0.15, 0.25, k) * (1 - sst(0.58, 0.66, k)), tap = Math.max(0, Math.sin(at * 16)), up = sst(0.66, 0.85, k)
     kneel(B, mix, w, 1 - 0.5 * up); arm(B, mix, 'L', lerp(-1.25, -1.25, up), lerp(-0.1, -0.25, up), lerp(-0.3, -1.25, up))

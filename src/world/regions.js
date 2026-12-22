@@ -32,7 +32,8 @@ const byId = Object.fromEntries(REGIONS.map(r => [r.id, r]))
 
 export const region = (id) => { const r = byId[id]; if (!r) throw new Error('unknown region ' + id); return Z(r.lat, r.lon, r.r) }
 
-// Flat-ish, empty ground reserved for later placement.
+// Two plots of level ground that every seeded layer keeps clear of. [0] is still free for a later region; [1] holds the bee farm
+// (src/beefarm, docs/bee-farm.md). Keep both here and out of REGIONS: moving either would reshuffle the planet's trees.
 export const OPEN_PLOTS = [{ lat: 0.00, lon: 3.60, r: 0.15 }, { lat: 0.55, lon: 5.60, r: 0.15 }]
 // Her house (HOUSES[0]), west edge of the village, near the river. Not a region.
 export const HOME_DIR = { lat: 0.42, lon: 0.05 }

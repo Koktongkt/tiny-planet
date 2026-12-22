@@ -68,6 +68,8 @@ export const DEF = {
   catch_legend: [2.7, 0.45, (x, sr) => { DEF.catch_rare[2](x, sr); partial(x, sr, mtof(41), 0.4, 1.4, { at: 0.6 }); [N.G6, N.A6, N.C7, N.F6 + 12, N.A6 + 12].forEach((m, i) => chime(x, sr, m, 1.2 + i * 0.1, 0.16, 0.8)); for (const m of [N.F5, N.C6, N.A6]) chime(x, sr, m, 1.7, 0.25, 1) }],
   slip: [0.8, 0.26, (x, sr) => { tone(x, sr, mtof(79), mtof(77), 0, 0.22, 0.4, { type: 'tri', dk: 3 }); tone(x, sr, mtof(74), mtof(72) * 0.985, 0.22, 0.5, 0.4, { type: 'tri', dk: 4 }) }],
   pick: [0.5, 0.26, (x, sr) => { noise(x, sr, 0, 0.11, 0.5, 'bp', 3200, 2600, 1, { grit: 0.7, am: [40, 0.6] }); tone(x, sr, 600, 1150, 0.05, 0.055, 0.6, { dk: 3 }); chime(x, sr, N.E6, 0.1, 0.25, 0.3) }],
+  // the bee farm: leaves and fruit shaken in time with her push (beefarm/rhythm.js SHAKE.hz), then a last patter of leaves
+  tree_rustle: [1.9, 0.24, (x, sr) => { for (let i = 0; i < 5; i++) noise(x, sr, 0.02 + i * 0.19, 0.2, 0.75 - i * 0.07, 'bp', 2500 + 300 * (i % 2), 1700, 0.8, { grit: 0.55, att: 0.05, dk: 3 }); noise(x, sr, 0.95, 0.85, 0.28, 'bp', 3000, 2000, 0.9, { grit: 0.85, att: 0.1, dk: 2.4 }) }],
   bag: [0.16, 0.22, (x, sr) => { tone(x, sr, 200, 480, 0, 0.06, 0.8, { dk: 4 }); noise(x, sr, 0.01, 0.06, 0.3, 'lp', 900, 700, 0.7) }],
   dig: [0.62, 0.32, (x, sr) => { for (const at of [0, 0.3]) { noise(x, sr, at, 0.16, 0.8, 'bp', 1300, 900, 1, { grit: 0.9, att: 0.02, dk: 3, seed: at * 10 + 1 }); partial(x, sr, 85, 0.7, 0.07, { at: at + 0.02 }); noise(x, sr, at + 0.03, 0.08, 0.4, 'lp', 500, 400, 0.7) } }],
   relic: [2.1, 0.36, (x, sr) => { [76, 80, 83, 87, 92].forEach((m, i) => chime(x, sr, m, i * 0.1, 0.45, 1.4)); pluck(x, sr, 52, 0.42, 0.35, 1.2); noise(x, sr, 0.4, 1.4, 0.05, 'hp', 7000, 5000, 0.7, { am: [7, 0.7], att: 0.3, dk: 3 }) }],

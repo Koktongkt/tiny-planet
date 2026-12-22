@@ -24,6 +24,7 @@ export const RESTORE = {
   pine_tea: 20,
   jam: 22,
   acorn_cookie: 28,
+  honey_persimmon: 30,
   onigiri: 32,
   grilledfish: 34,
   soup: 36,

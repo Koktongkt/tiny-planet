@@ -14,6 +14,7 @@ import { renderCook, COOK_SFX } from '../../src/game/cook/sfx.js'
 const FOOD_COOK = {
   onigiri: 'press', soup: 'stir', jam: 'stir', grilledfish: 'flip', teacup: 'pour',
   acorn_cookie: 'press', pine_tea: 'pour', jam_sky: 'stir', soup_veg: 'stir',
+  honey_persimmon: 'stir',
 }
 
 test('every Food recipe names a step; a future Food recipe stirs', () => {

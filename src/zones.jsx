@@ -23,6 +23,7 @@ import { useLook } from './world/useLook.js' // water drawn lower than its gamep
 import { railStudy, railDraft, seedRailOff, railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
 import { millSite } from './world/millLayout.js'
 import {fieldDistance} from './world/meadowRelief.js'
+import { tint as beeFarmTint } from './beefarm/layout.js'
 import { FIELD_R, yardWear } from './world/meadowLayout.js'
 import * as ZL from './world/zoneLayout.js'
 
@@ -75,6 +76,7 @@ export function zoneColour(n, col, groundHeight) {
   a = angTo(n, 'meadow'); if (a < ZONES.meadow.r) col.lerp(cMeadow, 0.35 * (1 - a / ZONES.meadow.r))
   if (!OLD_WORLD) { a = fieldDistance(n,angTo(n, 'meadow')); if (a < FIELD_R) col.lerp(cMeadowField, 0.75 * Math.min(1, (FIELD_R - a) / 0.08)) }
   if (!OLD_WORLD) col.lerp(cMillPath, yardWear(n))
+  beeFarmTint(n, col)
   // look A: grass runs right up to the carved banks, so the sandy ring round the lake and bay is legacy-only
   for (const k of ['lake', 'harbour']) {
     // The angular water cap extends past the carved edge. Do not tint dry grass.
@@ -282,7 +284,7 @@ const _rt = (lon) => { const t = railTangent(lon); return new THREE.Vector3(t.x,
 const SurveyCars = import.meta.env.DEV ? lazy(()=>import('./art/train/TrainSkin.jsx')) : null
 function SurveyHalts(){
   const boards=useMemo(()=>[5.86,.61,1.95,2.70,4.51].flatMap(lon=>{
-    const n=railPoint(lon,lon===2.70 ? -.31 : .31),f=_rt(lon).projectOnPlane(n).normalize()
+    const n=railPoint(lon,(lon===2.70 || lon===4.51) ? -.31 : .31),f=_rt(lon).projectOnPlane(n).normalize()
     const side=n.clone().cross(f), q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side,n,f))
     const centre=n.clone().multiplyScalar(R+railHeight(lon)+.015)
     return Array.from({length:16},(_,i)=>({pos:centre.clone().addScaledVector(f,(i-7.5)*.08),q,s:1}))

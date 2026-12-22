@@ -7,6 +7,7 @@ Self-contained and lazy. It adds **nothing to the startup chunk** except `arm.js
 | `arm.js` (in index) | ~0.1 KB | at boot; waits for the first `pointerdown` / `keydown` |
 | `ambient` (runtime, engine, zones, sfx, hooks, dsp) | ~12.4 KB | on the first gesture |
 | `player` (score, instruments, player) | ~7.4 KB | 3 s later (only if Music > 0) |
+| `bees` (in `ambient`) | ~0.6 KB | the bee farm's hum: six soft wing tones, live only within earshot (`zones.js` `bees`, `beefarm/rhythm.js`) |
 | `chip` | ~1.5 KB | only with `chip: true` (the SettingsPanel replaces it in the game) |
 
 The house and outdoor scenes load and loop “Sunlit Hearthside Tales” and “Sunlit Valley Stroll,” respectively. Both recordings use the existing music bus and are level-matched to the procedural pieces they replace. “Lamplight” and “Little Planet Waltz” play if their recordings fail to load. Ambience and effects are synthesised (see ASSETS.md).
