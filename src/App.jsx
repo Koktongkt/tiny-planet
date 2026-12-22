@@ -148,6 +148,8 @@ import { fxPasses, nightFromPhase } from './fx.js'
 import { createWorldPost } from './memory/renderWorld.js'
 import { createResidency } from './memory/residency.js'
 import { paceFrame, stampActive } from './framePace.js'
+import {ButterflyWings,flap,wings} from './ButterflyWings.jsx'
+import {lookoutSeatN as playerLookout} from './world/peakLayout.js'
 import { butterflyAngle, butterflyFrame, BUTTERFLY_SPAN } from './butterflies.js'
 import { VILLAGE, MILLS, HOUSES, SCATTER_HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, CATALOG_HOUSES, houseSpin } from './world/village.js'
 import {pierLevel,pierLift} from './world/walkDeck.js'
@@ -322,7 +324,7 @@ const nearKeeper = (n) => !OLD_WORLD && KEEPER_SUMMIT.dot(n) > .76
 function loadKeeperFloor() { if (KF || kfLoading || OLD_WORLD) return; kfLoading = true; import('./world/keeperFloor.js').then(m => { m.keeperGrid(); addBlockers('keeperCourt', m.keeperColliders()); KF = m }) }
 const floorLift = (n) => pierLift(n) + harbourLift(n) + museumLift(n) + bridgeLift(n) + ropeLift(n) + (KF ? KF.keeperLift(n) : 0)
 
-const DM = { plank: paint(toon('#b07a4f'), 0.18, true, 12), rail: toon('#8a5a3c'), cloth: ['#ffffff', '#f59ab0', '#8fc3e8', '#ffd36e'].map(c => toon(c, { side: THREE.DoubleSide })), rope: toon('#e8dcc0'), red: toon('#d9534f'), soil: paint(toon('#8a6248'), 0.2, true, 14), cabbage: toon('#8fcf6a'), carrot: toon('#ef8a3c'), fence: toon('#f3e6cc'), stone: paint(toon('#c9c0b2'), 0.15, true, 15), moss: toon('#7fae5f'), cat: toon('#f2a65a'), catW: toon('#fff4e6'), dark: toon('#3a2e2a'), sign: toon('#ffd36e'), curtains: ['#f59ab0', '#8fc3e8', '#fff1c9', '#b8e0a8'].map(c => toon(c)), smoke: toon('#f4f1ee', { transparent: true, opacity: 0.85 }), wing: ['#ffd36e', '#ffffff', '#f59ab0', '#a8d8ff'].map(c => toon(c, { side: THREE.DoubleSide })) }
+const DM = { plank: paint(toon('#b07a4f'), 0.18, true, 12), rail: toon('#8a5a3c'), cloth: ['#ffffff', '#f59ab0', '#8fc3e8', '#ffd36e'].map(c => toon(c, { side: THREE.DoubleSide })), rope: toon('#e8dcc0'), red: toon('#d9534f'), soil: paint(toon('#8a6248'), 0.2, true, 14), cabbage: toon('#8fcf6a'), carrot: toon('#ef8a3c'), fence: toon('#f3e6cc'), stone: paint(toon('#c9c0b2'), 0.15, true, 15), moss: toon('#7fae5f'), cat: toon('#f2a65a'), catW: toon('#fff4e6'), dark: toon('#3a2e2a'), sign: toon('#ffd36e'), curtains: ['#f59ab0', '#8fc3e8', '#fff1c9', '#b8e0a8'].map(c => toon(c)), smoke: toon('#f4f1ee', { transparent: true, opacity: 0.85 }), wing: wings }
 
 // ship trim: Bridge + Laundry moved to the riverProps lazy chunk (App-only helpers passed as props)
 const BridgeLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Bridge }))), LaundryLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Laundry })))
@@ -400,9 +402,9 @@ function Butterflies() {
     const t = wind.time.value
     const stat = window.__bfly || (window.__bfly = { updates: 0, resting: false })
     stat.updates++; stat.resting = false; stat.resumed = waking; stat.list = refs.current // her life layer looks at / dodges these
-    bs.forEach((b, i) => { const g = refs.current[i]; if (!g) return; const a = butterflyAngle(t, b.ph); const n = _wn.copy(b.base).applyAxisAngle(b.ax, Math.sin(a) * 0.08).applyAxisAngle(b.base, a * 0.6).normalize(); const n2 = _wf.copy(b.base).applyAxisAngle(b.ax, Math.sin(a + 0.02) * 0.08).applyAxisAngle(b.base, (a + 0.02) * 0.6).normalize(); const f = n2.sub(n).normalize(); g.position.copy(n).multiplyScalar(R + height(n) + 0.22 + Math.sin(t * 2 + i) * 0.06); g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, f), n, f)); const fl = Math.sin(t * 16 + i) * 0.9; g.children[0].rotation.z = 0.2 + fl; g.children[1].rotation.z = -0.2 - fl })
+    bs.forEach((b, i) => { const g = refs.current[i]; if (!g) return; const a = butterflyAngle(t, b.ph); const n = _wn.copy(b.base).applyAxisAngle(b.ax, Math.sin(a) * 0.08).applyAxisAngle(b.base, a * 0.6).normalize(); const n2 = _wf.copy(b.base).applyAxisAngle(b.ax, Math.sin(a + 0.02) * 0.08).applyAxisAngle(b.base, (a + 0.02) * 0.6).normalize(); const f = n2.sub(n).normalize(); g.position.copy(n).multiplyScalar(R + height(n) + 0.22 + Math.sin(t * 2 + i) * 0.06); g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, f), n, f)); flap(g,t,i) })
   })
-  return <group ref={root} visible={false}>{bs.map((b, i) => <group key={i} ref={el => refs.current[i] = el} scale={BUTTERFLY_SPAN / .092}>{[1, -1].map(s => <group key={s}><mesh position={[s * 0.022, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} material={b.m}><circleGeometry args={[0.024, 8]} /></mesh></group>)}</group>)}</group>
+  return <group ref={root} visible={false}>{bs.map((b, i) => <group key={i} ref={el => refs.current[i] = el} scale={BUTTERFLY_SPAN / .092}><ButterflyWings material={b.m}/></group>)}</group>
 }
 
 function Seeds() {
@@ -1633,7 +1635,20 @@ function safePlay(){
   }
   return true
 }
-const PST = { playful:true,safePlay,phase: 0, move: 0, t: 0, turn: 0, dist: 0 }
+function idleSite(){
+  const n=P.n
+  if(OLD_WORLD||P.target||P.vy||onBridgeDeck(n)||ropeLift(n)>.005||onSlot(n,.16)||nearHutTrail(n,.19))return 'blocked'
+  if(n.distanceTo(playerLookout)*R<1.18)return 'ridge'
+  if(n.distanceTo(coastLight.n)*R<1.55)return 'beacon'
+  if(n.distanceTo(KEEPER_SUMMIT)*R<1.45)return 'peak'
+  if(inSquare(n))return 'square'
+  if(deckLevel(n)!==null||n.angleTo(Zc.harbour)<.235)return 'quay'
+  if(pierLevel(n)!==null||Math.abs(n.angleTo(Zc.lake)-ZONES.lake.r)<.065)return 'ducks'
+  if(n.angleTo(Zc.forest)<ZONES.forest.r)return 'canopy'
+  if(inMeadowField(n)&&underGrass(n)&&distToCurve(n,pathDir,140)>.036*K&&!busy(n))return 'grass'
+  return null
+}
+const PST = { idleSite,playful:true,safePlay,phase: 0, move: 0, t: 0, turn: 0, dist: 0 }
 const _pp = new THREE.Vector3()
 const _pf = new THREE.Vector3()
 // r7: the body faces where she actually moves (velocity), not the control heading P.fwd: S walks her toward the camera

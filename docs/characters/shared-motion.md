@@ -39,6 +39,12 @@ Keep the two progressively shorter braking steps and release immediately on stee
 
 Run `node --test tests/unit/player-play.test.mjs` and inspect stops, immediate reversals and both satchel gestures from the front and side.
 
+### Approved player idles and contextual rests F4–F7
+
+[Player idles](../../src/animation/playerIdle.js) retains 12 refined and nine new gestures. Exclude heel rock, tiptoes and deep breath from the player pools. [Idle visitors](../../src/characters/player/IdleVisitors.jsx) use the roaming butterfly's [wings](../../src/ButterflyWings.jsx), span and flap clock.
+
+Nine location cues and seven weather reactions share the idle timer. Check meadow clearance and dry ground before reclining. Player input and occupied actions take priority. Run `node --test tests/unit/player-idle.test.mjs` and inspect the transition from sitting to reclining, rain protection, and the grass reach in the world.
+
 ## Dependencies and checks
 
 Production modules live in `src/`. Preview scenes in `studios/` import production modules. Old import paths forward to the new modules to preserve existing tools and studies. Edit the implementation at the destination. Keep character loading lazy and avoid a combined module that imports every model.

@@ -1,3 +1,4 @@
+import {IdleVisitors} from './IdleVisitors.jsx'
 import {PlayerStrap,sling} from './PlayerStrap.jsx'
 import {opportunity, animatePlay, playAccessories} from '../../animation/playerPlay.js'
 import {playerFlow, followThrough} from '../../animation/playerFlow.js'
@@ -17,7 +18,7 @@ import { Character, TRAVELLER, CEL_U, cel, mkOutline } from '../../GhibliPerson.
 import { buildSatchel } from '../../art/chibi/satchel.js'
 import { helmetGeo as sharedHelmet } from '../../art/chibi/castHair.js'
 import { herAct } from './acts.js'
-import { HER_MOTION } from '../motion.js'
+import { playerIdles } from '../../animation/playerIdle.js'
 import { fishPhase, fishPose, fishPost, makeFishing } from '../../art/chibi/fishing.js'
 import { waterPhase, waterPose, waterPost, makeWatering } from '../../art/chibi/watering.js'
 import { makeMeadowTools, meadowToolsPost } from '../../art/chibi/meadowTools.js'
@@ -365,7 +366,7 @@ function HandR() { return <><primitive object={fishKit().rod} /><primitive objec
 function FishWorld() { const scene = useThree(s => s.scene)
   React.useEffect(() => { const f = fishKit(), w = waterKit(); scene.add(f.line, f.bob, w.drops, puffs().mesh); return () => { scene.remove(f.line, f.bob, w.drops, puffs().mesh) } }, [scene]); return null }
 const LIFE_OFF = q.has('still') && !q.has('life')
-export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: HER_MOTION, // how she behaves: src/art/chibi/motion.js
+export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: playerIdles, // how she behaves: src/art/chibi/motion.js
   // pass 3: proportions from the concept front view (head : torso : legs ~ 42 : 36 : 22): a slightly smaller head over a
   // taller soft barrel torso, thick straight trouser legs, chunky round boots, short arms hanging close to the body
   // pass 4 arms (measured on the concept front): longer soft forearm ~70% of the puff-sleeve width, rounder mitten hands,
@@ -398,12 +399,18 @@ export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: 
     if (R_.bag) R_.bag.visible = !(st.furniture?.tuck > .55)
     if (!LIFE_OFF) {
       lifePost(st.life, R_, st, dt, t)
+      if(st.life.fid==="scarf" && R_.scarf){const k=st.life.fu/st.life.P.fidgets.scarf, w=Math.sin(Math.PI*k)**2*(REDUCED?.35:1);R_.scarf.rotation.z+=.22*w*Math.sin(k*10);R_.scarf.rotation.x-=.17*w}
       if(st.life.play) playAccessories(R_,st.life,st.life.play,REDUCED?.35:1)
       followThrough(R_,st.life?.flow,st.life?.hairOff || HAIR_OFF)
     }
+    if(R_.scarf && (st.life?.fid==='windy'||st.life?.fid==='ridge')){
+      const u=st.life.fu,k=Math.sin(Math.PI*u/st.life.P.fidgets[st.life.fid])**2*(REDUCED?.35:1)
+      R_.scarf.rotation.z-=k*(.24+.1*Math.sin(u*8))
+      R_.scarf.rotation.x-=k*(.23+.17*Math.cos(u*11))
+    }
     if(R_.bag && R_.ribbon && st.life?.B){
       const motion=R_.bag.userData
-      ;(motion.follow ??= sling(R_.bag))(R_,st.life.B,st,st.life.play,dt,REDUCED?.35:1)
+      ;(motion.follow ??= sling(R_.bag))(R_,st.life.B,st,st.life.gripping ? st.life.idleGrip : st.life.play,dt,REDUCED?.35:1)
     }
     const L = st.life; if (L && L.B) { fishPost(fishKit(), L.B, L.F, L, t, dt, L.B.root.parent); waterPost(waterKit(), L.B, L, dt, L.B.root.parent); teaCupPost(teaCup(), L.B, st, L.B.root.parent); meadowToolsPost(meadowKit(), L.B, st, L, L.B.root.parent); dustPost(L, dt) } }, // ?still in the studio: no life layer (matched before/after stills); add &life to keep it
     act: herAct, HandR, Face: ChibiFace, Hair: ChibiHair, sleeveGeo: SLEEVE_GEO, cuffGeo: CUFF_GEO, tailGeo: TAIL_GEO, tails: [-0.3, 0.24], tailX: 0.3, knot: [0, -0.023, 0.014, 1.6], ring: [1.22, 1.2, 1.2], bag: [-0.02, -0.024, 0.043, 1.3], strap: [0.82, 0.1, -0.02, 0.6, 0, 0.012, 2.4], strapC: '#8a4e2c', Bag: ChibiSatchel } }
@@ -440,5 +447,5 @@ export function ChibiHer({ st }) {
   useFrame(state=>{ink.value.z=state.size.height},-1)
   useFrame((_, dt) => { const o = g.current; if (!o) return; const k = st.act === 'ride_bike' ? RIDE_S : 1, s = o.scale.x
     if (Math.abs(k - s) > 1e-4) o.scale.setScalar(s + (k - s) * Math.min(1, Math.min(dt, 0.05) * 8)) })
-  return <group ref={g}><Character cfg={dressed} st={st} res={80} /><FishWorld /></group>
+  return <group ref={g}><Character cfg={dressed} st={st} res={80} /><FishWorld /><IdleVisitors st={st}/></group>
 }

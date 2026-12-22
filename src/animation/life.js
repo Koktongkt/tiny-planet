@@ -63,15 +63,23 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   // ---- idle fidgets: look around, stretch, rock on the heels, fix the satchel ----
   let fidLookX = 0
   if (L.fid && ((fitted && m > .05) || m > 0.2 || busy || ride)) L.fid = null
+  if(P.chooseContext && (st.talking || st.titlePose || st.act || st.furniture?.k>.01 ||
+      (!indoors()&&(st.blockPlay||st.intent>.05||st.bridge||st.air>.002)) ||
+      (L.fid==='cloudRest' && (T.rain>.05 || T.wet>.3)))) L.fid=null
   const rainy = (T.rain || 0) > 0.3
   // ---- energy: tired below ~35 (stronger toward 0), hungry at or below LOW; a jump up means she just ate ----
   const en = energyNow(); if (L.en >= 0 && en - L.en >= 8) L.yumU = 0; L.en = en
   L.tired = approach(L.tired, clamp((P.tiredBelow - en) / (P.tiredBelow - 5), 0, 1), 1.5, dt); L.hungry = en <= (P.hungryAt ?? ENERGY_LOW_DEFAULT) ? 1 : 0
-  if (!L.play?.id && !L.fid && !st.idleTime && !(fitted && st.talking) && L.idle > P.fidgetAfter && L.lie < 0.2) { L.fidN -= dt; if (L.fidN <= 0) { const inn = indoors(), seated = L.sit > 0.5 || rest, set = (WIN_ && WIN_.__herFids) || (seated ? P.sets.seated : L.hungry ? P.sets.hungry : rainy && !inn ? P.sets.rain : T.night > 0.6 ? P.sets.night : inn ? (WIN_.__herNearStove ? P.sets.stove : P.sets.indoor) : P.sets.day); let f = set[Math.floor(L.rnd() * set.length)]; if (f === L.fidPrev) f = set[(set.indexOf(f) + 1) % set.length]; L.fid = f; L.fidPrev = f; L.fu = 0; L.fidN = between(L.rnd, P.fidgetEvery) } }
+  if (!L.play?.id && !L.fid && !st.idleTime && !(fitted && st.talking) && L.idle > P.fidgetAfter && L.lie < 0.2) { L.fidN -= dt; if (L.fidN <= 0) { const inn = indoors(), seated = L.sit > 0.5 || rest, set = (WIN_ && WIN_.__herFids) || (seated ? P.sets.seated : L.hungry ? P.sets.hungry : rainy && !inn ? P.sets.rain : T.night > 0.6 ? P.sets.night : inn ? (WIN_.__herNearStove ? P.sets.stove : P.sets.indoor) : P.sets.day); let f = (!WIN_?.__herFids && P.chooseContext?.(st,L,T,inn)) || set[Math.floor(L.rnd() * set.length)]; if (f === L.fidPrev) f = set[(set.indexOf(f) + 1) % set.length]; L.fid = f; L.fidPrev = f; L.fu = 0; L.fidN = between(L.rnd, P.fidgetEvery) } }
+  L.gripping=false
   L.yawn = 0; L.bagKick = 0; L.fsq = 0; L.shut = 0; let fidLookY = 0
   if (L.fid) {
     const d = FID[L.fid], u0 = L.fu; L.fu += dt; const u = L.fu, e = envelope(u, d, 0.45) * idleK * MOT, k = u / d
-    if (L.fid === 'look') { const y = Math.sin(k * Math.PI * 2) * 0.6 * e; B.head.rotation.y += y; B.chest.rotation.y += y * 0.25; fidLookX = Math.sign(Math.cos(k * Math.PI * 2 - Math.PI / 2)) * 0.9 * e
+    if(P.playerPose && !st.originalIdle && (L.sit<.05 || L.fid==="cloudRest")){
+      P.playerPose(B,L,k,idleK*MOT)
+      fidLookX=L.idleX;fidLookY=L.idleY
+    }
+    else if (L.fid === 'look') { const y = Math.sin(k * Math.PI * 2) * 0.6 * e; B.head.rotation.y += y; B.chest.rotation.y += y * 0.25; fidLookX = Math.sign(Math.cos(k * Math.PI * 2 - Math.PI / 2)) * 0.9 * e
       if (u0 < d * 0.5 && u >= d * 0.5) triggerBlink(L.blink) }
     else if (L.fid === 'stretch') { // a gentle reach: arms forward and a little out (clear of the side buns), small lean back, head barely pitched (the face stays put on the head)
       B.upL.rotation.x -= 1.55 * e; B.upR.rotation.x -= 1.55 * e; B.upL.rotation.z -= 0.55 * e; B.upR.rotation.z += 0.55 * e; B.foL.rotation.x -= 0.15 * e; B.foR.rotation.x -= 0.15 * e
@@ -136,9 +144,10 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
     if (u >= d) L.fid = null
   }
   // ---- sit down on the grass after a long idle (stands back up quickly once she moves) ----
-  const inside = indoors(), sitWant = P.can.sit && L.idle > P.sitAfter && (inside ? !!WIN_.__herOnRug : !rainy) && !busy && !ride && !(WIN_ && WIN_.__herNoSit) // indoors: only on the big round rug
+  const clouds=L.fid==='cloudRest', cloudTime=clouds?L.fu/FID.cloudRest:0
+  const inside = indoors(), sitWant = (!P.chooseContext || inside || !st.idleSite) && P.can.sit && L.idle > P.sitAfter && (inside ? !!WIN_.__herOnRug : !rainy) && !busy && !ride && !(WIN_ && WIN_.__herNoSit) // indoors: only on the big round rug
   const restNow = !!(WIN_ && WIN_.__herRest === 'lie') && m < 0.05 && !busy && !ride // the game asked her to lie down (the meadow's hollows): sit, then lie back, straight away
-  L.sit = approach(L.sit, sitWant || restNow ? 1 : 0, sitWant || restNow ? 1.3 : 6, dt)
+  L.sit = clouds ? sst(.02,.22,cloudTime)*(1-sst(.8,1,cloudTime)) : approach(L.sit, sitWant || restNow ? 1 : 0, sitWant || restNow ? 1.3 : 6, dt)
   if(st.titlePose){L.sit=1;B.head.rotation.x+=.16;B.head.rotation.z-=.11;B.chest.rotation.x+=.115;B.upL.rotation.z+=.9;B.upR.rotation.z-=.9;B.upL.rotation.x-=.87;B.upR.rotation.x-=.87;B.foL.rotation.x-=.34;B.foR.rotation.x-=.34;B.head.rotation.y+=.18}
   if (L.sit > 0.001) { const k = L.sit * L.sit * (3 - 2 * L.sit), z = k
     B.root.position.y -= 0.088 * z; B.root.rotation.x -= 0.06 * z; B.chest.rotation.x += 0.1 * z
@@ -149,7 +158,7 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   if (L.sit > 0.95 && L.lieRoll < 0) L.lieRoll = P.can.lie && L.rnd() < P.lieChance ? 1 : 0
   const dry = (T.rain || 0) < 0.05 && (T.wet || 0) < 0.3
   const lieWant = restNow ? L.sit > 0.6 : sitWant && dry && !inside && ((L.lieRoll === 1 && L.idle > P.lieAfter) || (typeof window !== 'undefined' && window.__herLie))
-  L.lie = approach(L.lie, lieWant ? 1 : 0, lieWant ? (restNow ? .84 : .7) : 5, dt)
+  L.lie = clouds ? sst(.25,.43,cloudTime)*(1-sst(.67,.8,cloudTime)) : approach(L.lie, lieWant ? 1 : 0, lieWant ? (restNow ? .84 : .7) : 5, dt)
   if (L.lie > 0.001) { const z = L.lie * L.lie * (3 - 2 * L.lie)
     B.hips.rotation.x -= 1.32 * z; B.thL.rotation.x += 1.32 * z; B.thR.rotation.x += 1.32 * z; B.root.position.y += P.lieLift * z; B.chest.rotation.x -= 0.1 * z
     B.upL.rotation.z -= 0.55 * z; B.upR.rotation.z += 0.55 * z; B.upL.rotation.x -= 0.2 * z; B.upR.rotation.x -= 0.2 * z
