@@ -1,8 +1,13 @@
+import {extend} from '@react-three/fiber'
+import {MeshBasicMaterial,TorusGeometry} from 'three'
 import React,{useMemo} from 'react'
 import {Vector3, Matrix4, BufferGeometry, BufferAttribute, Color, CatmullRomCurve3, DoubleSide, DynamicDrawUsage} from 'three'
 import {boundedSpring} from '../../physics/springs.js'
 import {BAG_S} from '../../art/chibi/satchel.js'
 import {reach} from '../../animation/playerPlay.js'
+// Register the JSX constructors in the game as well as the standalone studio.
+extend({MeshBasicMaterial,TorusGeometry})
+
 
 const N=48, cols=6
 const smooth=x=>{const u=Math.min(1,Math.max(0,x));return u*u*(3-2*u)}

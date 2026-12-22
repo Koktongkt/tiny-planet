@@ -1,9 +1,14 @@
+import {extend} from '@react-three/fiber'
+import {OctahedronGeometry,CylinderGeometry,DodecahedronGeometry,MeshBasicMaterial,MeshLambertMaterial} from 'three'
 import React,{useRef,useMemo} from 'react'
 import {useFrame} from '@react-three/fiber'
 import {Vector3} from 'three'
 import {ButterflyWings,flap} from '../../ButterflyWings.jsx'
 import {BUTTERFLY_SPAN} from '../../butterflies.js'
 import {ease} from '../../animation/playerIdle.js'
+// Register the JSX constructors in the game as well as the standalone studio.
+extend({OctahedronGeometry,CylinderGeometry,DodecahedronGeometry,MeshBasicMaterial,MeshLambertMaterial})
+
 
 export function IdleVisitors({st}){
  const root=useRef(),bug=useRef(),leaf=useRef(),rock=useRef()
