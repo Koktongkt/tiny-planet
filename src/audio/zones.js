@@ -4,6 +4,7 @@ import { ZONES, R, height, streamNear, SEA_LAT } from '../world.js'
 import { region } from '../world/regions.js'
 import { OLD_WORLD } from '../world/flag.js'
 import { T, VIEW } from '../common.jsx'
+import { beesAwake, humAt } from '../beefarm/rhythm.js'
 import { VILLAGE_POS as VILLAGE, TRAIN } from '../world/village.js'
 const c = (x) => x < 0 ? 0 : x > 1 ? 1 : x
 const ang = (n, z) => Math.acos(Math.max(-1, Math.min(1, n.x * z.x + n.y * z.y + n.z * z.z)))
@@ -18,7 +19,7 @@ export function defaultListener() {
   const house = !!(H && H.inside), museum = !!(M && M.inside), loc = house ? 'house' : museum ? 'museum' : R && R.riding ? 'train' : 'outdoor'
   return { n, mode: VIEW.mode, inside: house || museum, loc, night: T.night, season: T.season }
 }
-/** zone weights 0..1: river, lake (lake + harbour sea), forest, village, meadow, hill, peak (Keepers' Peak), sea (the
+/** zone weights 0..1: bees (the bee farm's hum), river, lake (lake + harbour sea), forest, village, meadow, hill, peak (Keepers' Peak), sea (the
  *  southern shore), night */
 export function zonesAt(L) {
   const n = L.n, len = Math.hypot(n.x, n.y, n.z) || 1, u = { x: n.x / len, y: n.y / len, z: n.z / len }
@@ -35,7 +36,8 @@ export function zonesAt(L) {
   const rain = L.rain ?? (typeof T.rain === 'number' ? T.rain : T.kind === 'rain' ? 1 : 0)
   // Stage C train: distance to the nearest car (TRAIN.cars, zones.jsx), speed from liveC's TS, riding from liveC's RIDE
   const tr = trainNear(u, L)
-  return { market: OLD_WORLD ? 0 : near(u, VILLAGE, 2.5 / R, 1.7), river, lake, forest, village, meadow, hill, peak, sea, night: c(L.night ?? T.night), rain: c(rain), ...tr }
+  const bees = OLD_WORLD ? 0 : humAt(u) * beesAwake({ night: L.night ?? T.night, dusk: L.dusk ?? T.dusk, rain: c(rain) })
+  return { bees, market: OLD_WORLD ? 0 : near(u, VILLAGE, 2.5 / R, 1.7), river, lake, forest, village, meadow, hill, peak, sea, night: c(L.night ?? T.night), rain: c(rain), ...tr }
 }
 /** {train 0..1 (1 within ~0.6 units, fading over 4), trainSpeed 0..1, riding} — L.train / L.trainSpeed / L.riding override */
 export function trainNear(u, L = {}) {

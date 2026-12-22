@@ -51,7 +51,7 @@ function fixture(suite = 'startup') {
 
 test('each heap and geometry budget accepts equality and independently rejects excess', () => {
   const run = fixture()
-  run.samples[0].heapMiB = 400
+  run.samples[0].heapMiB = 430 // the loading limit (raised from 400 with the bee farm, 22 Dec 2026)
   run.samples[3].heapMiB = 500
   run.health.checks[1].peakBytes = 600 * MB
   run.marks.geometry.sceneBytes = 265 * MB // the scene limit (raised from 260 for the north wood, 21 Dec 2026)
@@ -130,7 +130,7 @@ test('trend comparisons and command line options cannot override budgets or sile
   const r = assess(run)
   assert.deepEqual(r.delta, { startupMiB: -11 })
   assert.equal(r.passed, false)
-  assert.match(markdown({ ...r, suite: run.suite }), /startupMiB .*400 .* -11.00/)
+  assert.match(markdown({ ...r, suite: run.suite }), /startupMiB .*430 .* -11.00/)
   assert.equal(options([]).suite, 'startup')
   assert.equal(options(['--suite', 'lifecycle', '--laps', '6']).laps, 6)
   for (const args of [['--suite', 'foo'], ['--laps', '5'], ['--suite', 'lifecycle', '--laps', '2'],

@@ -17,6 +17,7 @@ export const RECIPES = [
   // Stage B: a recipe for every item that had no use yet (pinecone, acorn, fluff, wool, coin, shard, crystal) + the crops
   { id: 'acorn_cookie', cat: 'Food', makes: 'acorn_cookie', needs: [['acorn', 3], ['rice', 1]], cook: 'press' },
   { id: 'pine_tea', cat: 'Food', makes: 'pine_tea', needs: [['pinecone', 2], ['water', 1]], cook: 'pour' },
+  { id: 'honey_persimmon', cat: 'Food', makes: 'honey_persimmon', needs: [['persimmon', 2], ['honey', 1]], cook: 'stir' }, // the bee farm
   { id: 'jam_sky', cat: 'Food', makes: 'jam', needs: [['skyberry', 2]], cook: 'stir' },
   { id: 'soup_veg', cat: 'Food', makes: 'soup', needs: [['turnip', 1], ['carrot', 1], ['water', 1]], cook: 'stir' },
   { id: 'seedpack', cat: 'Garden', makes: 'seedpack', needs: [['fluff', 2], ['coin', 1]] },

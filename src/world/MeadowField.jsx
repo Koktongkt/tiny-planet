@@ -25,6 +25,7 @@ import { RAMP, PAL, makeProp, CATALOG, compose } from '../props/kit.js'
 import { dutchHub } from '../props/items/windmill.js'
 import { wind } from './wind.js'
 import { mulberry32 } from './scatter.js'
+import { meadowEdge } from '../beefarm/planting.js'
 import {homestead,washing} from './millHomestead.js'
 import { countryside } from './countryside.js'
 import { meadowDestinations } from './meadowDestinations.js'
@@ -74,6 +75,7 @@ function field(open = []) {
     const gold=Math.max(0,1-((x-5.79)**2+(y-1.28)**2)/2,1-((x+5.23)**2+(y-4.06)**2)/3)
     items.push({ family,flowerScale:y< -2.45 && Math.abs(x)<2.8 ? 1.09+.12*Math.sin(23*x+18*y):1, ...place(n, -0.01, 0), s: Math.max(.02,s * cut * lookoutGrassScale(n) * GRASS_H * (.91+.18*patch)), c: new THREE.Color(.91+.16*patch+.39*gold,1,.96-.06*patch-.21*gold).multiplyScalar(shade) })
   }
+  items.push(...meadowEdge()) // where the field thins out beside the bee farm
   return items
 }
 
@@ -204,7 +206,10 @@ const _p = new THREE.Vector3(), _last = new THREE.Vector3(), _prev = new THREE.V
 const plantBend = ROOT +
   '  float mg_h=position.y, mg_bend=mg_h*mg_h; transformed=position; transformed.xz *= max(1.,.125/sqrt(mg_s2));\n' +
   BEND
-function wildflowers(items) {
+/** the meadow's folded flowers as one mesh per family. under: which plants also get a folded grass tuft.
+ *  The bee farm draws its own set and the tufts of the field's eastern edge (planting.js), so its plants never stretch these bounds;
+ *  they share this module's wind, dusk and footstep uniforms, which the always-mounted field keeps up to date. */
+export function wildflowers(items, under = items.filter(it => !it.edge)) {
   const group=new THREE.Group(), o=new THREE.Object3D()
   const mat=new THREE.MeshToonMaterial({gradientMap:RAMP,side:THREE.DoubleSide,vertexColors:true})
   mat.onBeforeCompile=sh=>{
@@ -216,7 +221,7 @@ function wildflowers(items) {
   }
   mat.customProgramCacheKey=()=>'meadowFoldedPlants'
   for(let family=-1;family<bloomColours.length;family++){
-    const plants=family<0?items.filter((it,i)=>i%3===0 || it.s<.09):items.filter(it=>it.family===family)
+    const plants=family<0?under.filter((it,i)=>i%3===0 || it.s<.09):items.filter(it=>it.family===family)
     if(!plants.length)continue
     const mesh=new THREE.InstancedMesh(meadowPlant(family),mat,plants.length)
     plants.forEach((it,i)=>{
@@ -236,6 +241,13 @@ function wildflowers(items) {
     group.add(mesh)
   }
   return group
+}
+
+/** far away (or from orbit) a flower is only a small coloured crown */
+export function showCrowns(blooms, far) {
+  if (blooms.userData.far === far) return
+  blooms.userData.far = far
+  for (const m of blooms.children) { m.visible = !far || !!m.userData.far; m.geometry = far && m.userData.far ? m.userData.far : m.userData.close }
 }
 
 export default function MeadowGrass({ P, open, home }) {
@@ -269,13 +281,7 @@ export default function MeadowGrass({ P, open, home }) {
     const breeze=meadowGust(sealPos.dot(WIND_DIR),sealPos.dot(WIND_SIDE),t)
     destinations.engraving.emissiveIntensity=.025+.23*breeze+(age<8?1.12*Math.sin(Math.PI*age/8):0)
     const orbit = VIEW.mode === 'orbit'
-    if (blooms.userData.orbit !== orbit) {
-      blooms.userData.orbit = orbit
-      for (const m of blooms.children) {
-        m.visible = !orbit || !!m.userData.far
-        m.geometry = orbit && m.userData.far ? m.userData.far : m.userData.close
-      }
-    }
+    showCrowns(blooms, orbit)
     U.uCam.value.copy(camera.position); ref.current.worldToLocal(U.uCam.value)
     // her trail: the live point follows her (off the grass while she is in the air); a new point every STEP units
     const live = TRAIL[0], dt = Math.min(delta, 0.1)

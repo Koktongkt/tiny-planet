@@ -1,0 +1,81 @@
+# Bee farm
+
+A small farm on the level ground between her house and Windmill Meadow (open plot B, `OPEN_PLOTS[1]`). It turns the hard edge between
+lawn and tall grass into a walk: her gate, rose arch, flower sea, nest trees, open meadow. KT approved the look on 22 December 2026.
+[Design](superpowers/specs/2026-12-22-bee-farm-design.md) · [Build plan](superpowers/plans/2026-12-22-bee-farm.md)
+
+## Where things live
+
+| File | What it holds |
+| --- | --- |
+| [layout.js](../src/beefarm/layout.js) | Every position, the trail, ground colour, blockers and the scatter filters. Pure data, loaded at startup |
+| [planting.js](../src/beefarm/planting.js) | The flower sea, the lawn tufts and the thinning edge of the meadow's grass, from one seed |
+| [BeeFarm.jsx](../src/beefarm/BeeFarm.jsx) | The scene: baked props, trees, plants and flowers. A lazy chunk with its own culling |
+| [BeeLife.jsx](../src/beefarm/BeeLife.jsx) | Evening glow, fireflies and flying bees |
+| [rhythm.js](../src/beefarm/rhythm.js) | When bees are out, how loud they hum and how a shaken tree leans. Pure, shared by picture, sound and pose |
+| [TreeShake.jsx](../src/beefarm/TreeShake.jsx) | The shake prompt, the leaning tree and the falling leaves |
+| [work.js](../src/beefarm/work.js) | The daily rules: tries, chances, which hive is ready, the honey table. Pure |
+| [FarmWork.jsx](../src/beefarm/FarmWork.jsx) | Shows today's fruit, jars and coins, and offers their prompts |
+| [bees.js](../src/audio/bees.js) | The synthesised hum |
+| [beefarm.js](../src/props/items/beefarm.js) · [honeyCottage.js](../src/props/houses/honeyCottage.js) | The props and the cottage's house style |
+
+Positions are world units in the plot's own frame: x east toward her house, y north uphill. Use `pt(x, y)` for a point and
+`frame(x, y, fx, fy)` for a placed prop facing `(fx, fy)`. Review a prop alone at `/propstudio.html?id=bee-hive-box`,
+`bee-tree-wild`, `bee-arch` or `house-honey-cottage`.
+
+## KT's choices
+
+- **Hives:** three, one classic shape, in teal, gold and rose. No other shapes.
+- **Nests:** the wild honey nest only, in eight trees: five persimmons, the blossom tree and two trees of the grove that already stood
+  here. Three persimmons stand in an even row along the main path. None stands beside the arch.
+- **Flowers:** the flower sea, in the meadow's own six flowers, growing from the short lawn all round the hives. Keep them low in front
+  of the hive doors and round the bench. Don't collect them into tidy borders. No tall meadow grass on the farm, and no farm flowers
+  out in the meadow.
+- **Shrubs, tufts and leaves:** only the approved vegetation (`vegBush`, `vegFlowerBush`, `vegGrass`, `vegTallGrass`) with its ink, and the
+  camphor forest's ivy leaf on the arch. The old mossy rocks are filtered off the farm.
+- **Entrance:** the rose arch alone, without fences. **Bench:** faces the hives, clear of the branches.
+- **The lone meadow tree stands alone.** Keep everything at least 2.3 units from it.
+- **Evening:** warm panes, lantern glass, halos and ground pools on the market lanterns' dusk curve. No lights. Bees go in at dusk and in rain.
+
+## Living details (stage 2)
+
+- **Hum:** full within 0.8 units of a hive, silent beyond 3.5, and a little over half as loud at a nest. It follows the same dusk and rain
+  rule as the bees (`beesAwake`), drops while someone talks, and its voices stop when nobody can hear them. Loudness is `HUM_LEVEL`.
+- **Shaking:** at any of the five persimmons. She steps in, rocks the trunk with both palms, then looks up (`shake` in
+  [acts.js](../src/characters/player/acts.js), 1.9 seconds). The tree's instance leans about its foot in time with her, and leaves drift down.
+  The nests stay still, and the crown keeps its fruit. Change the timing in `SHAKE`; her pose uses the same beat.
+- **Bench:** she sits facing the hives with the lookout camera behind her shoulder.
+- Don't film these by running the clock backwards: the shared wind blows up and every tree leaves the screen.
+
+## Daily work (stage 3)
+
+- **Persimmons come by chance** (KT, 22 December 2026: only a few tries per tree each day, so they never pile up). Each of the five trees
+  gives `TRIES` = 3 shakes a day, and each has a `FRUIT_CHANCE` = 1 in 4 chance of one persimmon: under four a day on average if she shakes
+  everything. The prompt counts the tries left. Then the tree rests until morning.
+- A result is fixed for its day, tree and try, so reloading never rerolls it. Fruit waits in the grass until she picks it up and is
+  cleared overnight. Only picking up costs energy; an empty shake is free. *Lucky* can add one, as for any gathering.
+- **Honey:** one hive fills each day, in turn, and shows a jar on its bench. A missed jar keeps, but a hive never holds two. In rain the bees
+  are home and she is asked to come back.
+- **Honey table:** one jar left today is `JAR_COINS` = 3 coins from tomorrow, waiting as long as she likes.
+- **Honey** is liked by most and loved by Kiko, and Kiko or Fuku may ask for a jar on the errands board from day 3. Two persimmons and a jar make
+  a **honey persimmon** (stirred; 30 energy and the Cozy effect).
+- Everything is stored in the save's `taken` record: `farm-tree-<tree>-<try>`, `farm-fruit-<tree>-<try>`, `farm-hive-<hive>`, `farm-table`.
+- Keep loose persimmons off the ground as decoration: they read as fruit she can pick up.
+
+## Rules for changing it
+
+- Keep the plot in `OPEN_PLOTS` and out of `REGIONS`. Every seeded layer steers round it, so moving it would reshuffle the planet's trees.
+- `moveGrove` and the `inFarm` / `plantClear` filters run after generation. Don't add `rnd()` calls.
+- Add solid things to `FARM_BLOCKERS` in the same change. The trail keeps at least her body radius plus 0.05 clear.
+- The flowers share [MeadowField](../src/world/MeadowField.jsx)'s wind, dusk and footstep uniforms, which its always-mounted field updates.
+  They draw as small crowns beyond 9 units and from orbit. The farm also draws the grass tufts of the field's eastern edge.
+
+## Checks
+
+`node --test tests/unit/bee-farm-*.test.mjs`, then the [footprint audit](blocking-framework.md#the-checks) after moving anything solid.
+Look at it by day, dusk and night, from orbit, and walking in from her gate.
+
+Measured on 22 December 2026 against main with the software renderer: about +0.02M triangles at her home, +0.27M at the arch, +0.30M in the
+bee yard, and nothing worth counting (+0.002M) from the village, where the farm is behind the camera. Keep it that way: any mesh whose
+bounds stretch out of the farm, or that sets `frustumCulled={false}`, is drawn from the village too. The arch is the heaviest prop at
+about 11,500 triangles.

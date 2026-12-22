@@ -2,7 +2,8 @@
 // Imported with crafting so the bag knows the names once the game chunk is up. Not in the startup chunk.
 import { ITEMS } from './items.js'
 import './itemsB.js'
-export const COOKED_IDS = ['onigiri', 'soup', 'jam', 'teacup', 'grilledfish', 'acorn_cookie', 'pine_tea']
+import './itemsHoney.js'
+export const COOKED_IDS = ['onigiri', 'soup', 'jam', 'teacup', 'grilledfish', 'acorn_cookie', 'pine_tea', 'honey_persimmon']
 export const PERFECT_IDS = COOKED_IDS.map(id => id + '_perfect')
 for (const id of COOKED_IDS) {
   const b = ITEMS[id]

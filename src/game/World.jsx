@@ -243,11 +243,14 @@ const _sp = new THREE.Vector3(), _sa = new THREE.Vector3(), _sb = new THREE.Vect
 const wells=[{n:SLOTS.well.n,bucket:wellBucket,id:'well'},{n:MILL_WELL.n,bucket:millBucket,id:'mill-well'}].map(w=>({...w,pos:posOf(w.n)}))
 const lookoutSeat=peak.site?.lookoutSeat
 import {forestSeats} from '../world/forestStops.js'
+import { BENCH as FARM_BENCH, facing as farmFacing, pt as farmPt } from '../beefarm/layout.js'
+// the bee farm's bench (docs/bee-farm.md): she looks over the hives
+const farmBench = { n: farmPt(FARM_BENCH.x, FARM_BENCH.y), fwd: farmFacing(FARM_BENCH.x, FARM_BENCH.y, FARM_BENCH.fx, FARM_BENCH.fy) }
 const lawnPos=posOf(lawn)
 const marketSeats = [
   ...forestSeats,
   ...(!OLD_WORLD?[{n:overlook.n,bench:overlook.n,fwd:overlook.fwd,label:'the lighthouse bench'},{n:marketBench.n,bench:marketBench.n,fwd:marketBench.fwd,label:'the harbour bench'}]:[]),
-  { n: benchSeat(0), bench: BENCH.n, fwd: BENCH.fwd }, { n: bench2Seat(.17), bench: BENCH2.n, fwd: BENCH2.fwd }, ...(OLD_WORLD ? [] : [hutSeats[2], ...teaSeats.map((s, k) => ({ ...s, stool: k })), { n: MILL_BENCH.n, bench: MILL_BENCH.n, fwd: MILL_BENCH.fwd, label: 'the mill bench' }]),
+  { n: benchSeat(0), bench: BENCH.n, fwd: BENCH.fwd }, { n: bench2Seat(.17), bench: BENCH2.n, fwd: BENCH2.fwd }, ...(OLD_WORLD ? [] : [hutSeats[2], ...teaSeats.map((s, k) => ({ ...s, stool: k })), { n: MILL_BENCH.n, bench: MILL_BENCH.n, fwd: MILL_BENCH.fwd, label: 'the mill bench' }, { ...farmBench, bench: farmBench.n, label: 'the bee yard bench' }]),
   ...(lookoutSeat ? [lookoutSeat] : []), ...(OLD_WORLD ? [] : [dockSeat,bankSeat])
 ].map(seat => ({ ...seat, pos: posOf(seat.stool != null ? seat.n : seat.approach ?? seat.n) })) // a tea stool's prompt sits on the stool itself
 const _host = new THREE.Vector3(), TEA_REACH = .42, TEA_FACING = .3
@@ -377,7 +380,8 @@ export function GameWorld() {
       const alt = seated && tea && !TEA.order && !TEA.sip ? { verb: 'Drink tea', icon: 'teacup', act: () => orderTea() } : null
       consider({ kind:'ext', id:'square-seat-'+i+(seated?'-up':'')+(alt?'-tea':''), seatPriority: tea && (seated || hostCos == null || cos >= hostCos), icon:'leaf', alt,
         verb:seated?'Stand up':'Sit on', name:seated?'':seat.label ? seat.label : seat.approach?'the hut bench':'the market bench', at,
-        act:() => { if (seated) { leaveMarketSeat(P); window.__camShot = null; return } takeMarketSeat(P,seat); if(seat.forest==='root' && P.marketSeat)window.__camShot='root'; if (seat.n===bankSeat.n || seat.n===marketBench.n || seat.n===overlook.n || seat.label === 'the mill bench' || seat.n===lookoutSeat?.n) { window.__camBehind?.(); window.__camShot = 'bench' } } // the mill bench: look out over the field with her
+        act:() => { if (seated) { leaveMarketSeat(P); window.__camShot = null; return } takeMarketSeat(P,seat); if(seat.forest==='root' && P.marketSeat)window.__camShot='root'; if (seat.n === farmBench.n && P.marketSeat) { window.__camBehind?.(); window.__camShot = 'lookout' } // over her shoulder, at the hives
+          if (seat.n===bankSeat.n || seat.n===marketBench.n || seat.n===overlook.n || seat.label === 'the mill bench' || seat.n===lookoutSeat?.n) { window.__camBehind?.(); window.__camShot = 'bench' } } // the mill bench: look out over the field with her
       }, seated ? 0 : dist, reach)
       if (seated) break
     }
