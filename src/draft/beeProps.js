@@ -9,7 +9,7 @@ const PI = Math.PI
 export const INK = mkOutline(.0034, '#4a3a35'), HOUSE_INK = mkOutline(.0048, '#4a3a35')
 const OAK = '#a56b41', LIGHT = '#cf9a5f', PALE = '#e2b67c', DARK = '#6f4630', HOLE = '#4b2f24', CREAM = '#fff0cf', BRASS = '#dca347'
 const STRAW = ['#e9bd62', '#f3cf7d', '#dcab4e'], BIND = '#b87f3a', HONEY = '#eda12c', TEAL = '#6fa597', ROSE = '#dc8e86', SAGE = '#9cb179', BLUE = '#7f9fbe', GOLD = '#efbf55'
-const LITE = { lo: [8, 5] }, N = { out: false }, FINE = { lo: [7, 5], out: false }
+const N = { out: false }, FINE = { lo: [7, 5], out: false }
 const M = (x, y, z, yaw = 0, pitch = 0, roll = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(pitch, yaw, roll, 'YXZ')).setPosition(x, y, z)
 const at = (m, s) => m.scale(new THREE.Vector3(s, s, s))
 const tag = { tags: ['outdoor', 'garden'], opts: { outlineMaterial: INK } }
@@ -22,15 +22,6 @@ export function bee(k, m, s = 1) {
     k.ball([.0125, .0122, .0172], [0, 0, 0], '#ffc83d', { lo: [8, 6] }); for (const [z, r] of [[.0052, .0122], [-.0045, .0126]]) k.ball([r, r, .0034], [0, 0, z], '#5a3a26', { lo: [10, 5], out: false })
     k.ball([.0092, .009, .008], [0, .001, .0165], '#6b4630', { lo: [6, 4], out: false }); for (const sx of [-1, 1]) { k.ball([.0125, .0024, .0082], [sx * .0125, .0128, -.001], '#fffaf0', { lo: [6, 4], rot: [0, 0, sx * .55], out: false }) } })
 }
-/** a small painted emblem: 0 flower, 1 sun, 2 heart, 3 bee, 4 leaf sprig, 5 moon, 6 drop */
-export function motif(k, q, x, y, z, m, s = 1) { k.within(at(M(x, y, z), s), () => {
-  if (q === 0) flowerDot(k, 0, 0, 0, .024, m)
-  else if (q === 1) { k.ball([.017, .017, .004], [0, 0, 0], m, FINE); for (let j = 0; j < 8; j++) k.box([.005, .013, .004], [Math.sin(j * PI / 4) * .028, Math.cos(j * PI / 4) * .028, 0], m, { rot: [0, 0, -j * PI / 4], r: 0, seg: 1, ...N }) }
-  else if (q === 2) { for (const s of [-1, 1]) k.ball([.0155, .0155, .004], [s * .0105, .008, 0], m, FINE); k.box([.0225, .0225, .0045], [0, -.003, 0], m, { rot: [0, 0, PI / 4], r: .003, seg: 1, ...N }) }
-  else if (q === 3) { k.ball([.026, .017, .005], [0, -.004, 0], GOLD, FINE); for (const s of [-.008, .008]) k.ball([.004, .0165, .0056], [s, -.004, 0], '#5a3a26', FINE); for (const s of [-1, 1]) k.ball([.01, .014, .004], [s * .009, .018, 0], '#fffaf0', { ...FINE, rot: [0, 0, -s * .5] }) }
-  else if (q === 4) { k.box([.005, .05, .004], [0, 0, 0], m, { r: 0, seg: 1, ...N }); for (const [s, h] of [[-1, -.012], [1, -.003], [-1, .008], [1, .017]]) k.ball([.0125, .0062, .004], [s * .011, h, 0], m, { ...FINE, rot: [0, 0, s * .5] }) }
-  else if (q === 5) { k.add(new THREE.TorusGeometry(.016, .006, 4, 10, PI * 1.25), [0, 0, 0], m, { rot: [0, 0, PI * .87], ...N }); k.ball([.004, .004, .003], [.016, .012, 0], m, FINE) }
-  else { k.ball([.014, .015, .004], [0, -.006, 0], HONEY, FINE); k.cone([.011, .024], [0, .012, 0], HONEY, { n: 6, ...N }) } }) }
 /** a hive bench: three planks on splayed legs with a stretcher */
 function stool(k, w = .27, d = .23, h = .1) {
   for (let i = -1; i <= 1; i++) { block(k, [w, .02, d / 3 - .004], [0, h, i * d / 3], i ? LIGHT : PALE, { r: .005 }); grain(k, 0, h, i * d / 3 + d / 6 + .0005, w, i + 2) }
@@ -70,31 +61,22 @@ defineProp('bee-hive-skep', { name: 'Straw skep', size: [.32, .4, .28], ...tag }
   stool(k); k.within(M(0, .108, 0), () => skep(k)); block(k, [.085, .009, .05], [0, .113, .135], PALE, { r: .003 })
   bee(k, M(.128, .31, .07, .8, .1, .1)); bee(k, M(-.02, .128, .152, 2.5), .85)
 })
-// painted hives: one family, six kinds. boxes = tiers, twin = two doors under one long roof, lid = a sloping plank lid held by a stone
-export const HIVE_KINDS = [
-  { name: 'Classic', c: TEAL, c2: CREAM, roof: TERRA, boxes: 2, motif: 0 }, { name: 'Little', c: GOLD, c2: CREAM, roof: GREEN, boxes: 1, motif: 1 },
-  { name: 'Rosy', c: ROSE, c2: CREAM, roof: AMBER, boxes: 2, motif: 2 }, { name: 'Tall', c: SAGE, c2: CREAM, roof: TERRA, boxes: 3, motif: 4 },
-  { name: 'Stone-top', c: BLUE, c2: CREAM, boxes: 2, motif: 3, lid: true }, { name: 'Twin', c: '#b7a0cf', c2: CREAM, roof: GREEN, boxes: 1, motif: 0, twin: true },
-]
+// painted hives: KT's classic shape in the three original colour pairs
+export const HIVE_KINDS = [{ c: TEAL, c2: CREAM, roof: TERRA, petal: '#fff6e2' }, { c: GOLD, c2: CREAM, roof: GREEN, petal: ROSE }, { c: ROSE, c2: CREAM, roof: AMBER, petal: '#fff6e2' }]
 defineProp('bee-hive-box', { name: 'Painted hive', size: [.32, .42, .28], ...tag, opts: { ...tag.opts, kind: 0 } }, (k, o) => {
-  const H = HIVE_KINDS[o.kind], w = H.twin ? .34 : .194, d = .176, legs = H.boxes === 3 ? .07 : H.boxes === 1 ? .12 : .1, m = H.c === CREAM ? ROSE : '#fff6e2'; let y = legs + .012
-  stool(k, w + .084, .24, legs)
-  for (let b = 0; b < H.boxes; b++) { const h = b === 0 ? .092 : .064, z = d / 2 - b * .003, c = b % 2 ? H.c2 : H.c
-    block(k, [w - b * .006, h, d - b * .006], [0, y + h / 2, 0], c, { r: .007 })
-    for (const j of [-1, 1]) k.add(new THREE.BoxGeometry(), [0, y + h * (.5 + j * .2), z + .0006], b % 2 ? H.c : DARK, { scale: [w - .014, .0022, .002], ...N, hi: 0 })
+  const H = HIVE_KINDS[o.kind], w = .194, d = .176, y0 = .112; let y = y0
+  stool(k, .278, .24)
+  for (let b = 0; b < 2; b++) { const h = b ? .068 : .092, z = d / 2 - b * .003
+    block(k, [w - b * .006, h, d - b * .006], [0, y + h / 2, 0], b ? H.c2 : H.c, { r: .007 })
+    for (const j of [-1, 1]) k.add(new THREE.BoxGeometry(), [0, y + h * (.5 + j * .2), z + .0006], b ? H.c : DARK, { scale: [w - .014, .0022, .002], ...N, hi: 0 })
     for (const s of [-1, 1]) for (let j = 0; j < 4; j++) if ((j + b) % 2) k.add(new THREE.BoxGeometry(), [s * (w / 2 - .009 - b * .003), y + h * (j + .5) / 4, z + .001], PALE, { scale: [.011, h / 4.3, .0035], ...N })
     if (b) cylinder(k, [.0095, .044], [0, y + h * .52, z], OAK, { rot: [0, 0, PI / 2] })
     y += h; block(k, [w + .012, .009, d + .012], [0, y, 0], OAK, { r: .003, ...N }); y += .004 }
-  const y0 = legs + .012
-  for (const x of H.twin ? [-.083, .083] : [0]) { k.add(new THREE.BoxGeometry(), [x, y0 + .014, d / 2 + .001], HOLE, { scale: [.078, .015, .006], ...N }); motif(k, H.motif, x, y0 + .058, d / 2 + .003, m, .82) }
-  block(k, [w * .68, .009, .05], [0, y0 + .002, d / 2 + .02], PALE, { r: .003 })
-  if (H.twin) for (const s of [0]) k.add(new THREE.BoxGeometry(), [s, y0 + .046, d / 2 + .001], PALE, { scale: [.014, .09, .005], ...N })
-  if (H.lid) { k.within(M(0, y + .016, 0, 0, .13), () => { for (let i = -1; i <= 1; i++) block(k, [(w + .07) / 3 - .003, .016, d + .075], [i * (w + .07) / 3, 0, 0], i ? '#b9774a' : '#cb8a58', { r: .004 }); for (const z of [-.07, .07]) block(k, [w + .05, .012, .02], [0, .012, z], OAK, { r: .003, ...N }) })
-    k.ball([.05, .03, .042], [.022, y + .048, -.012], '#cbbcaa', { lo: [9, 6], hi: .25 }); k.ball([.026, .009, .024], [.03, y + .074, -.016], '#97bd48', { ...FINE, hi: .3 }) }
-  else { const tri = (W, D) => new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-W / 2, 0), new THREE.Vector2(W / 2, 0), new THREE.Vector2(0, .05)]), { depth: D, bevelEnabled: false }).translate(0, 0, -D / 2)
-    if (H.twin) k.within(M(0, 0, 0, PI / 2), () => { k.add(tri(d - .008, w - .01), [0, y, 0], H.c, N); shingleRoof(k, d + .07, w + .062, .066, y - .012, H.roof, 3, 7) })
-    else { k.add(tri(w - .008, d - .01), [0, y, 0], H.c, N); shingleRoof(k, w + .066, d + .062, .068, y - .012, H.roof) } }
-  bee(k, M(w / 2 + .05, y0 + .06 + .055 * H.boxes, .1, .9, 0, .15)); bee(k, M(-.045, y0 + .02, .13, 2.7), .85)
+  k.add(new THREE.BoxGeometry(), [0, y0 + .014, d / 2 + .001], HOLE, { scale: [.078, .015, .006], ...N }); flowerDot(k, 0, y0 + .06, d / 2 + .004, .021, H.petal)
+  block(k, [.13, .009, .05], [0, y0 + .002, d / 2 + .02], PALE, { r: .003 })
+  k.add(new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-w / 2 + .004, 0), new THREE.Vector2(w / 2 - .004, 0), new THREE.Vector2(0, .05)]), { depth: d - .01, bevelEnabled: false }).translate(0, 0, -d / 2 + .005), [0, y, 0], H.c, N)
+  shingleRoof(k, w + .066, d + .062, .068, y - .012, H.roof)
+  bee(k, M(w / 2 + .05, y0 + .17, .1, .9, 0, .15)); bee(k, M(-.045, y0 + .02, .13, 2.7), .85)
 })
 defineProp('bee-hive-log', { name: 'Hollow-log hive', size: [.3, .42, .28], ...tag }, k => {
   const bark = new THREE.LatheGeometry([[.118, 0], [.112, .03], [.101, .1], [.099, .17], [.104, .245], [.09, .25], [.0, .25]].map(p => new THREE.Vector2(...p)), 16)
