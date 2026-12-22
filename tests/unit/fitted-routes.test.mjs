@@ -13,9 +13,9 @@ test('original A/B selections and fitted walk settings match ce89103',()=>{
     '22097072b2fb90d3071e654450fee79f9c42ed13398be2efde3f31fb1432b07c')
 })
 
-test('all 26 fitted rigs walk at the intended cadence at 30, 60 and 120 Hz',()=>{
-  const roster=['Mio','Nagi',...Object.keys(approvedWalk),...batches.flat().map(row=>row[1])]
-  assert.equal(roster.length,26)
+test('all 27 fitted rigs walk at the intended cadence at 30, 60 and 120 Hz',()=>{
+  const roster=['Masaru','Mio','Nagi',...Object.keys(approvedWalk),...batches.flat().map(row=>row[1])]
+  assert.equal(roster.length,27)
   assert.deepEqual(new Set(roster),new Set(Object.keys(cast)))
   for(const name of roster){
     const profile=walkProfile(name,approvedWalk[name]==='A'?.5:1)
@@ -88,7 +88,7 @@ test('queue a personal greeting until stopped, cancel if interrupted',()=>{
 })
 
 test('approved 24-villager walk and personality settings stay intact',()=>{
-  const settings=Object.keys(cast).filter(name=>name!=='Mio'&&name!=='Nagi').sort().map(name=>[
+  const settings=Object.keys(cast).filter(name=>name!=='Mio'&&name!=='Nagi'&&name!=='Masaru').sort().map(name=>[
     name,walkProfile(name,approvedWalk[name]==='A'?.5:1),cast[name],
   ])
   assert.equal(createHash('sha256').update(JSON.stringify(settings)).digest('hex'),

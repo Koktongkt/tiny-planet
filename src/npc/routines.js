@@ -260,7 +260,7 @@ export function buildNewWalkers({ chibiCook = false, pilotDock = false } = {}) {
       W.push({cfg,key:cfg.name,mode:'anchor',farm:true,homeRow:survey.n,farmDay:days(i),
         repairRound:i?null:[survey,A(scarecrowWorkSpot,scarecrowSite,'repairScarecrow',{dur:7,stage:'repairScarecrow'})],
         marketVisit:i?[teaBreak,browse(SLOTS.kiko,-.12,.82,'baker',13),browse(SLOTS.fuku,-.22,.90,'grandma',14),
-          browse(SLOTS.daikichi,-.24,.94,'cook',13),browse(SLOTS.oharu,.06,.85,'fishwife',14)]:null,
+          browse(SLOTS.daikichi,-.24,.94,'cook',13),browse(SLOTS.store,.12,.72,'masaru',15),browse(SLOTS.oharu,.06,.85,'fishwife',14)]:null,
         ...teaVisitDays['farm wife'],plan:i ? {
           morning:[bund(2,.70),water(gaugeSpot(1)),rice(2,-.16,-.30,0),rice(1,.16,.42,ROWS[3]),survey,cut(2,-.25),bund(1,2.55),water(gateSpot(2,-1))],
           day:[rice(3,-.16,.20,-.32),cut(1,.30),water(gateSpot(3)),bund(0,1.95),rice(0,.16,-.35,0),survey,bund(3,-2.3),rest],
@@ -299,7 +299,7 @@ export function buildNewWalkers({ chibiCook = false, pilotDock = false } = {}) {
   // ones Hana, Tanabe, Ishikawa and Hoshino use, at other times of day or a step along.
   const S1 = sqSpot(0.95, 1.55)
   const squareTrip = [browse(SLOTS.kiko, -.27, .87, 'baker', 20), A(S1, SQ, 'play', { dur: 22, stage: 'play' }), browse(SLOTS.fuku, .28, .96, 'grandma', 20),
-    browse(SLOTS.daikichi, -.33, 1.0, 'cook', 20), A(S1, SQ, 'play', { dur: 16, stage: 'play' })]
+    browse(SLOTS.daikichi, -.33, 1.0, 'cook', 20), browse(SLOTS.store,-.11,.74,'masaru',14), A(S1, SQ, 'play', { dur: 16, stage: 'play' })]
   W.push({ cfg: td, key: td.name, mode: 'anchor', marketVisit: squareTrip, visitEvery: 2, visitOn: 1, plan: { morning: [A(play1, Zc.giant, 'play', { dur: 14, stage: 'play' }), A(play2, Zc.giant, 'play', { dur: 12, stage: 'play' })], day: [A(play2, Zc.giant, 'play', { dur: 14, stage: 'play' }), A(napN, Zc.giant, 'nap', { dur: 24, stage: 'nap' })], evening: [A(play1, Zc.giant, 'play', { dur: 12, stage: 'play' }), A(napN, Zc.giant, 'eat', { dur: 12, stage: 'eat' })], night: A(napN, Zc.giant, 'nap', { stage: 'nap' }) } })
   if(!OLD_WORLD && chibiCook){
     W.push({key:'yui',cfg:{...bs,name:'Yui'},mode:'anchor',familyChild:true,plan:yuiPlan})
