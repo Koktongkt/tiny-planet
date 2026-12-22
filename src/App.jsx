@@ -187,7 +187,7 @@ import { thinWorldPlantings } from './world/scatter.js'
 import { buildTrees } from './world/treeLayer.js'
 import { placeSpots } from './game/spotLayout.js'
 import { TreeSet } from './world/TreeSet.jsx'
-import { DRAFT, moveGrove } from './draft/orchardLayout.js'
+import { DRAFT, C as BEE_FARM, moveGrove } from './draft/orchardLayout.js'
 import { YARD, CHIMNEY_TOP, yardColliders } from './home/yard.js'
 import { crossesMarketFence } from './world/square.js'
 import { resolveFence } from './home/fenceWorld.js'
@@ -2031,7 +2031,7 @@ function Planet() {
     {OLD_WORLD && k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}
     {k >= 3 && OLD_WORLD && MILL_FIELD.map((n, i) => <Windmill key={'mf' + i} n={n} i={i + 2} />)}
     </OutdoorScenery>
-    {k >= 3 && !OLD_WORLD && <Cull area="meadow" n={MEADOW_C} d={16}><Suspense fallback={null}><MeadowGrassLazy P={P} home={HOME} open={WILD?.meadowOpen || []} /><MeadowLifeLazy P={P} /></Suspense></Cull>}
+    {k >= 3 && !OLD_WORLD && <Cull area="meadow" n={MEADOW_C} d={16} also={DRAFT ? [BEE_FARM] : undefined /* draft: its flowers share the meadow's mesh, so keep them drawn from her gate */}><Suspense fallback={null}><MeadowGrassLazy P={P} home={HOME} open={WILD?.meadowOpen || []} /><MeadowLifeLazy P={P} /></Suspense></Cull>}
     <Traveller /><HomeLayer />{k >= 4 && <Details />}
     {k >= 4 && <Fireflies />}{k >= 4 && <Suspense fallback={null}><RiverStonesLazy colliders={COLLIDERS} houses={HOUSES} touch={TOUCH} /></Suspense>}
     {k >= 4 && GAMEON && <GameSlot />}

@@ -1,9 +1,8 @@
-// THROWAWAY DRAFT (?orchard=a|b|c): the bee farm on plot B. a = wild islands, b = loose drifts, c = flower sea.
+// DRAFT (?orchard=1): the bee farm on plot B. KT chose the flower sea (C) on 22 Dec 2026; the rest is still under review.
 import * as THREE from 'three'
 import { R, dir } from '../world.js'
 import { OPEN_PLOTS } from '../world/regions.js'
 export const DRAFT = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('orchard') : null
-export const LOOK = ['a', 'b', 'c'].includes(DRAFT) ? DRAFT : 'b'
 const B = OPEN_PLOTS[1]
 export const C = dir(B.lat, B.lon)
 const N = new THREE.Vector3(0, 1, 0).projectOnPlane(C).normalize(), E = new THREE.Vector3(Math.cos(B.lon), 0, -Math.sin(B.lon))
@@ -51,17 +50,12 @@ export const room = (x, y) => {
   return Math.min(k, ss(Math.min(h, lean), .02, .14), ss(door, 0, .16))
 }
 const n2 = (x, y) => .5 * Math.sin(x * 1.9 + 1.3 * Math.sin(y * 1.1 + .6)) + .35 * Math.sin(y * 2.7 - x * .9 + 2.1) + .15 * Math.sin(x * 5.3 + y * 4.1)
-const ISLANDS = [[-.02, -1.2, .74, .98], [-.78, -1.9, .5, .42], [-.74, -.62, .42, .36], [.55, -2.1, .72, .2], [1.98, -1.98, .62, .36], [2.5, -.12, .62, .34], [3.55, -.72, .42, .34], [3.05, -2.0, .46, .22], [-.42, 1.1, .24, .55], [.86, .66, .36, .14], [1.95, .66, .3, .24]]
-/** where the bee garden grows, 0..1, for each draft */
+/** where the flower sea grows, 0..1: the whole bee yard, both sides of the trail and up to the cottage. It fades out just past
+ *  the nest trees, so the open meadow keeps only its own sparse flowers. */
 export function bloom(x, y) {
   const n = n2(x, y)
-  if (LOOK === 'a') { let k = 0; for (const [u, v, a, b] of ISLANDS) k = Math.max(k, 1 - ss(Math.hypot((x - u) / a, (y - v) / b) + .2 * n, .72, 1.12)); return k }
-  const east = LOOK === 'b' ? 2.6 : 4.15, side = trailAt2(x) - y // side > 0: the bee yard's side of the trail
-  const inX = (1 - ss(x + .28 * n, east - .7, east)) * ss(x, -3.6, -2.6), south = ss(y, -2.75, -2.35)
-  if (LOOK === 'b') return inX * south * Math.max(ss(side + .12 * n, .02, .2), 1 - ss(-side + .2 * n, .3, .72), 1 - ss(x + .3 * n, -.95, -.2))
-  return inX * south * (1 - ss(y + .25 * n + .32 * Math.max(0, x - 1.4), 1.15, 1.95))
+  return (1 - ss(x + .28 * n, 3.45, 4.15)) * ss(x + .16 * n, -1.62, -1.0) * ss(y, -2.75, -2.35) * (1 - ss(y + .25 * n + .32 * Math.max(0, x - 1.4), 1.15, 1.95))
 }
-const trailAt2 = (x) => { let b = P[0]; for (const p of P) if (Math.abs(p.x - x) < Math.abs(b.x - x)) b = p; return b.z }
 // the six trees that crowd the lone bell tree step back behind the honey cottage; nothing else on the planet moves
 const LONE = [-3.2, 1.13], GROVE = [[.2, 2.32], [.74, 2.48], [1.26, 2.28], [.42, 3.0], [1.02, 3.06], [1.8, 2.72]]
 export function moveGrove(trees) {

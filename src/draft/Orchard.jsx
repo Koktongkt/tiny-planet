@@ -53,11 +53,11 @@ function dressing() {
 }
 // soft green leaves at the flowers' feet (the approved lawn tuft, without its ink so the blooms stay the picture)
 function Leaves() {
-  const [items, geo, mat] = useMemo(() => [orchardGrass().filter((it, i) => it.bare && i % 5 < 3).map((it, i) => ({ pos: it.pos, q: it.q, s: .75 + (i % 7) * .09, c: new THREE.Color().setScalar(.9 + (i % 4) * .05) })), plantGeo('vegTallGrass', 1, {}).body, worldPlantMaterials(1.4, false, 'grass').body], [])
+  const [items, geo, mat] = useMemo(() => [orchardGrass().filter((it, i) => it.bare && i % 5 < 3).map((it, i) => ({ pos: it.pos, q: it.q, s: .75 + (i % 7) * .09, c: new THREE.Color().setScalar(.9 + (i % 4) * .05) })), plantGeo('vegTallGrass', 2, {}).body, worldPlantMaterials(1.4, false, 'grass').body], [])
   return <Instanced items={items} geo={geo} mat={mat} minCluster={Infinity} />
 }
 export default function OrchardDraft() {
   const obj = useMemo(() => { const g = enableOutdoorShadows(dressing()); g.add(hivesAndHouse()); return g }, [])
   const sets = useMemo(() => Object.entries(TREES.reduce((o, t) => { (o[t.id] ||= []).push({ ...place(pt(t.x, t.y), -.02, t.r), s: t.s }); return o }, {})), [])
-  return <><primitive object={obj} />{sets.map(([id, items]) => <TreeSet key={id} id={id} items={items} village />)}<Leaves /></>
+  return <group userData={{ farm: true }}><primitive object={obj} />{sets.map(([id, items]) => <TreeSet key={id} id={id} items={items} village />)}<Leaves /></group>
 }

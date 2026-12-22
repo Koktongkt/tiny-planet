@@ -4,9 +4,8 @@
 import * as THREE from 'three'
 import { place, R, distToCurve, pathDir } from '../world.js'
 import { mulberry32 } from '../world/scatter.js'
-import { DRAFT, LOOK, HIVES, pt, wild, room, bloom } from './orchardLayout.js'
-// share of spots in flower, spots per square unit
-const MIX = { a: [.6, 210], b: [.4, 190], c: [.66, 215] }[LOOK]
+import { DRAFT, HIVES, pt, wild, room, bloom } from './orchardLayout.js'
+const SHARE = .66, SPOTS = 215 // share of spots in flower, spots per square unit
 // daisy, cornflower, buttercup, cosmos, poppy, salvia: how common each is, then its own drift pattern
 const LEAD = [.36, .1, .2, .12, -.12, .32], WAVE = [[1.7, .9, 0], [2.3, 2.1, 1.7], [2.9, 1.3, 3.1], [1.9, 2.7, 4.4], [3.3, 2.2, 5.2], [1.5, 1.9, 2.4]]
 const TALL = [1, .95, .84, 1.02, .95, 1.16]
@@ -14,12 +13,12 @@ let made
 export const orchardGrass = () => made ??= DRAFT ? build(.18) : [] // .18: meadowLayout GRASS_H
 function build(GRASS_H) {
   const rng = mulberry32(20261222), out = [], X0 = -3.7, W = 8, Y0 = -2.6, H = 4.8
-  for (let i = 0, N = Math.round(W * H * MIX[1]); i < N; i++) {
+  for (let i = 0, N = Math.round(W * H * SPOTS); i < N; i++) {
     const x = X0 + rng() * W, y = Y0 + rng() * H, keep = rng(), a = rng(), shade = .9 + rng() * .12, f = rng(), mix = [rng(), rng(), rng(), rng(), rng(), rng()]
     const w = wild(x, y), g = bloom(x, y), d = Math.max(w * .85, g); if (d < .04 || keep > d * 1.05) continue
     const k = room(x, y); if (k < .1) continue
     const n = pt(x, y); if (distToCurve(n, pathDir, 400) * R < .24) continue
-    const share = THREE.MathUtils.lerp(.12, MIX[0], g) * (k > .45 ? 1 : .35)
+    const share = THREE.MathUtils.lerp(.03, SHARE, g) * (k > .45 ? 1 : .35)
     let halo = 0; for (const h of HIVES) halo = Math.max(halo, 1 - THREE.MathUtils.smoothstep(Math.hypot(x - h.x - .08, y - h.y), .3, .62)) // thickest round the hives
     let family = -1
     if (f < share + halo * .3 * (k > .3 ? 1 : 0)) { let top = -9; for (let j = 0; j < 6; j++) { const [p, q, o] = WAVE[j], v = LEAD[j] + .34 * Math.sin(x * p + 1.2 * Math.sin(y * q * .6 + o) + o) + .24 * Math.sin(y * q - x * .7 + o * 2) + .5 * mix[j]; if (v > top) { top = v; family = j } } }
