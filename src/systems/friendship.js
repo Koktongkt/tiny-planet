@@ -2,7 +2,7 @@
 // npcId = talk/profiles.js key. Preferences follow each villager's profile (role, favourite thing).
 export const MAX_HEARTS = 5
 export const GAIN = { love: 1, like: 0.5, neutral: 0.25, dislike: -0.25 }
-const ALL_LIKE = ['jam', 'acorn_cookie', 'skyberry', 'teacup', 'flower'] // most people are happy with something sweet or pretty
+const ALL_LIKE = ['honey', 'honey_persimmon', 'jam', 'acorn_cookie', 'skyberry', 'teacup', 'flower'] // most people are happy with something sweet or pretty
 export const PREFS = {
   fisherman: { love: ['onigiri', 'grilledfish'], like: ['fish', 'driftwood', 'pine_tea'], dislike: ['flower', 'fluff'] },
   fishwife: { love: ['grilledfish', 'fish'], like: ['shell', 'soup'], dislike: ['moss'] },
@@ -12,7 +12,7 @@ export const PREFS = {
   'farm wife': { love: ['seedpack', 'flower'], like: ['carrot', 'herbs'], dislike: ['stone'] },
   grandma: { love: ['teacup', 'wool_scarf'], like: ['wool', 'pine_tea'], dislike: ['fish'] },
   grandpa: { love: ['wool_scarf', 'pine_tea'], like: ['teacup', 'wood'], dislike: ['jam'] },
-  baker: { love: ['berries', 'acorn_cookie'], like: ['rice', 'jam'], dislike: ['clay'] },
+  baker: { love: ['berries', 'acorn_cookie', 'honey'], like: ['rice', 'jam'], dislike: ['clay'] },
   scholar: { love: ['shard', 'shard_charm'], like: ['coin', 'crystal'], dislike: ['fish'] },
   'miller girl': { love: ['rice', 'fluff_pillow'], like: ['fluff', 'flower'], dislike: ['mushroom'] },
   'big sister': { love: ['acorn', 'acorn_cookie'], like: ['pinecone', 'berries'], dislike: ['clay'] },

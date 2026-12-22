@@ -8,7 +8,7 @@ test('the first perfect cook is kept, and cooking it again does not move the day
   assert.equal(notePerfect(s, 'soup_perfect', 3), true)
   assert.equal(notePerfect(s, 'soup_perfect', 9), false)
   assert.equal(s.journal.perfect.soup_perfect, 3)
-  assert.equal(COOK_COUNT, 7)
+  assert.equal(COOK_COUNT, 8)
 })
 
 test('eating does not clear a stitch, and an old save migrates with an empty row', () => {
@@ -21,5 +21,5 @@ test('eating does not clear a stitch, and an old save migrates with an empty row
   assert.equal(stitchRow(old).filter(Boolean).length, 0)
   notePerfect(old, 'onigiri_perfect', 4)
   assert.equal(stitchRow(old).filter(Boolean).length, 1)
-  assert.equal(stitchRow(old).length, 7)
+  assert.equal(stitchRow(old).length, 8)
 })

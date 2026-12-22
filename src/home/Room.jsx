@@ -121,6 +121,7 @@ HOME.stepInside = (dt, KEYS, P, obj, footLimit=0) => {
     if (hp.target) { let dd = Math.atan2(hp.target.x - hp.x, hp.target.z - hp.z) - hp.yaw; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); hp.yaw += dd * Math.min(1, dt * 10); f = Math.abs(dd) < 1.2 ? 1 : 0.2 }
   }
   if (HOME.busy || (G.ui.panel) || actLocked()) f = turn = 0
+  P.playIntent = Math.abs(f)
   const run = KEYS.shift || (PAD.active && PAD.run)
   const eMul = window.__energyMul ? window.__energyMul() : 1 // Stage E: low energy slows her indoors too; the bicycle cannot be ridden inside
   P.gs = f === 0 && (HOME.busy || G.ui.panel || actLocked()) ? 0 : speedEase(P.gs || 0, f, dt) // gait.js: sets off a little slower than she stops

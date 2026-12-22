@@ -10,7 +10,7 @@ export const BUFFS = {
 // food -> [buff, in-game minutes]
 export const FOOD = {
   acorn_cookie: ['swift', 180], onigiri: ['swift', 120], grilledfish: ['swift', 120],
-  pine_tea: ['cozy', 180], teacup: ['cozy', 120], soup: ['cozy', 150],
+  honey_persimmon: ['cozy', 180], pine_tea: ['cozy', 180], teacup: ['cozy', 120], soup: ['cozy', 150],
   jam: ['lucky', 150], skyberry: ['lucky', 120],
 }
 const foodKey = (id) => (typeof id === 'string' && id.endsWith('_perfect') ? id.slice(0, -8) : id)

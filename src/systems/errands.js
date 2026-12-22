@@ -19,6 +19,8 @@ const LATER = [ // from day 2 on: crops and crafted things
   ['farmer', [['carrot', 2]], { itemId: 'skyseed', hearts: 1 }],
   ['baker', [['skyberry', 2]], { coins: 5, hearts: 1 }],
   ['grandpa', [['pine_tea', 1]], { coins: 3, hearts: 1 }],
+  ['baker', [['honey', 1]], { coins: 4, hearts: 1 }], // from the bee farm
+  ['grandma', [['honey', 1]], { coins: 4, hearts: 1 }],
 ]
 const hash = (x) => { x = Math.imul(x ^ 0x9e3779b9, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); return (x ^ (x >>> 16)) >>> 0 }
 // A villager who already likes the plain dish. At most one perfect note, and not on day 0.
