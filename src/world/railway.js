@@ -16,21 +16,33 @@ const dsst = (a, b, x) => { const t = (x - a) / (b - a); return t <= 0 || t >= 1
 // Both stations, the trestle, sleepers and rolling stock sample this profile.
 // Keep both stops on level stretches and taper the setback by the lake outlet.
 // Phase 2 is a no-save, development-only alignment study.
-export const railDraft = !!import.meta.env?.DEV && !OLD_WORLD && typeof location !== 'undefined'
-  && ['railDraft','nosave','enter'].every(k=>new URLSearchParams(location.search).has(k))
+const review = !!import.meta.env?.DEV && !OLD_WORLD && typeof location !== 'undefined'
+  && ['nosave','enter'].every(k=>new URLSearchParams(location.search).has(k))
   && new URLSearchParams(location.search).get('view')==='zone'
+
+export const railDraft = review && new URLSearchParams(location.search).has('railDraft')
+export const railStudy = review && (railDraft || new URLSearchParams(location.search).has('railBefore'))
+if(railStudy){
+  const shots={
+    forest:[2.79,-.85,-2.66,1.57,.39,0,.23,45],
+    meadow:[4.51,-1.24,-1.98,.74,.48,0,.29,43],
+    ride:[2.87,1.34,-.098,.456,-.9,0,.265,61],
+    field:[4.58,1.7,3.42,1.88,.52,0,.12,47],
+    village:[5.94,-.8,-1.86,.85,.65,0,.32,46],
+    lake:[.69,-.8,-1.93,1.08,.62,0,.24,43],
+    coast:[3.72,-1.8,1.71,1.02,.45,0,.18,46],
+    bridge:[1.57,-.7,-2.05,1.1,.55,0,.12,48],
+  }
+  const id=new URLSearchParams(location.search).get('shot')
+  window.railSurvey=Object.hasOwn(shots,id)?shots[id]:shots.forest
+}
 
 function profile(lon,ease,study=railDraft){
   const w=wrap(lon)
-  if(study && w>2.04 && w<5.55){
-    // Broad flat crowns keep the approach to both rural halts straight.
-    const arc=(a,b,c,d)=>ease(a,b,w)-ease(c,d,w)
-    if(w>2.49) return (ease===sst?.072:0) + .409*arc(2.04,2.59,2.89,3.59)
-      + .315*arc(3.64,4.36,4.68,5.53)
-    return (ease===sst?.095:0) - .023*ease(2.24,2.49,w) + .409*ease(2.04,2.59,w)
-  }
+  const inland=study ? .409*(ease(2.04,2.59,w)-ease(2.89,3.59,w))
+    + .315*(ease(3.64,4.36,w)-ease(4.68,5.53,w)) : 0
   // Taper the inland shift beside the south edge of the village square.
-  return -.045*(ease(5.55,5.86,w)-ease(6.11,6.28,w))
+  return inland -.045*(ease(5.55,5.86,w)-ease(6.11,6.28,w))
          + (ease===sst ? .072 : 0) + .023*(ease(.82,.99,w)-ease(2.24,2.49,w))
          - .036*(ease(.48,.77,w)-ease(.82,.972,w))
          - .070*(ease(.99,1.168,w)-ease(1.333,1.50,w))

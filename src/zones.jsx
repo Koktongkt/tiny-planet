@@ -20,7 +20,7 @@ import { TRAIN } from './world/village.js'
 import { OLD_WORLD } from './world/flag.js'
 import { WATER_DROP } from './world/shoreSetting.js'
 import { useLook } from './world/useLook.js' // water drawn lower than its gameplay level (look A banks; 0 in the old world)
-import { railDraft, seedRailOff, railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
+import { railStudy, railDraft, seedRailOff, railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
 import { millSite } from './world/millLayout.js'
 import {fieldDistance} from './world/meadowRelief.js'
 import { FIELD_R, yardWear } from './world/meadowLayout.js'
@@ -279,9 +279,10 @@ const _tn = new THREE.Vector3(), _ts = new THREE.Vector3(), _tu = new THREE.Vect
 const ringPos = (lon, lift = TRAIN_LIFT) => railDir(lon).multiplyScalar(R + railHeight(lon) + lift)
 const _rt = (lon) => { const t = railTangent(lon); return new THREE.Vector3(t.x, t.y, t.z) }
 // Five temporary boarding pads. No interactions or timetable changes.
+const SurveyCars = import.meta.env.DEV ? lazy(()=>import('./art/train/TrainSkin.jsx')) : null
 function SurveyHalts(){
   const boards=useMemo(()=>[5.86,.61,1.95,2.70,4.51].flatMap(lon=>{
-    const n=railPoint(lon,.31),f=_rt(lon).projectOnPlane(n).normalize()
+    const n=railPoint(lon,lon===2.70 ? -.31 : .31),f=_rt(lon).projectOnPlane(n).normalize()
     const side=n.clone().cross(f), q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side,n,f))
     const centre=n.clone().multiplyScalar(R+railHeight(lon)+.015)
     return Array.from({length:16},(_,i)=>({pos:centre.clone().addScaledVector(f,(i-7.5)*.08),q,s:1}))
@@ -297,7 +298,7 @@ function Train() {
   const cars = useRef([]), puffs = useRef()
   const o = useMemo(() => new THREE.Object3D(), [])
   useFrame(() => {
-    const t = wind.time.value, lon0 = window.railSurvey?.[0] ?? (trainAt != null ? +trainAt : TRAIN.fn ? TRAIN.fn(t) : t * TRAIN_SPEED); TRAIN.cars = cars.current
+    const t = wind.time.value, lon0 = railStudy && window.railSurvey ? window.railSurvey[0] : (trainAt != null ? +trainAt : TRAIN.fn ? TRAIN.fn(t) : t * TRAIN_SPEED); TRAIN.cars = cars.current
     cars.current.forEach((g, k) => { if (!g) return; const lon = railBehind(lon0, k * 0.44); const p = ringPos(lon), p2 = ringPos(lon + 0.01); const n = _tn.copy(p).normalize(), f = p2.sub(p).normalize(); g.position.copy(p); g.quaternion.setFromRotationMatrix(_tm.makeBasis(_ts.crossVectors(n, f), n, f)); g.position.addScaledVector(n, Math.abs(Math.sin(t * 12 + k)) * 0.004) })
     const eng = cars.current[0]; if (eng) { const up = _tu.copy(eng.position).normalize(); for (let k = 0; k < 8; k++) { const u = (t * 0.6 + k / 8) % 1; o.position.set(0, 0.26 + u * 0.5, 0.12 - u * 0.5).applyQuaternion(eng.quaternion).add(eng.position); o.scale.setScalar((0.03 + u * 0.09) * Math.min(1, u * 6) * (1 - u) ** 0.5); o.updateMatrix(); puffs.current.setMatrixAt(k, o.matrix) } puffs.current.instanceMatrix.needsUpdate = true }
   })
@@ -523,6 +524,7 @@ export function Zones() {
     <Cull area="agriculture" n={Zc.terraces} d={16}>{OLD_WORLD ? <Terraces /> : <Suspense fallback={null}><RiceFarmLazy /></Suspense>}</Cull>
     <Train />
     {railDraft && <SurveyHalts />}
+    {railStudy && SurveyCars && <Suspense fallback={null}><SurveyCars /></Suspense>}
     {TRESTLE && <Cull n={railDir(TRESTLE.lonC)} d={16}><Trestle /></Cull>}
     {!OLD_WORLD && <Suspense fallback={null}><GraniteCoast/></Suspense>}
     <Cull area="harbour" n={Zc.harbour} d={16}><Harbour /></Cull>
