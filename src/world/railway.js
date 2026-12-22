@@ -1,3 +1,4 @@
+import { gradeLine, halts, circuit } from './railReview.js'
 // The coast railway (Stage C train): a ring round the planet at TRAIN_LAT, just above the shore. On the reworked planet
 // it eases north round the head of the Harbour bay (no rails over open harbour water) and crosses the river once, on a
 // plank trestle over its outlet valley; everywhere else it runs on the ground. Pure (no React): zones.jsx draws the
@@ -24,6 +25,7 @@ export const railDraft = review && new URLSearchParams(location.search).has('rai
 export const railStudy = review && (railDraft || new URLSearchParams(location.search).has('railBefore'))
 if(railStudy){
   const shots={
+    loop:[5.86,-.65,-2.85,1.85,.59,0,.16,47],
     forest:[2.79,-.85,-2.66,1.57,.39,0,.23,45],
     meadow:[4.51,-1.24,-1.98,.74,.48,0,.29,43],
     ride:[2.87,1.34,.106,.465,-.9,.86,.26,64],
@@ -102,9 +104,10 @@ export const TRESTLE = OLD_WORLD ? null : (() => {
 /** is `lon` on the trestle? */
 export const onTrestle = (lon) => { if (!TRESTLE) return false; const w = wrap(lon); return w > TRESTLE.lon0 && w < TRESTLE.lon1 }
 /** the trestle deck's height at `lon` (inside the span) */
-export const deckHeight = (lon) => { const T = TRESTLE, k = (wrap(lon) - T.lon0) / (T.lon1 - T.lon0); return T.h0 + (T.h1 - T.h0) * k }
+const rawDeck = (lon) => { const T = TRESTLE, k = (wrap(lon) - T.lon0) / (T.lon1 - T.lon0); return T.h0 + (T.h1 - T.h0) * k }
 /** height (above R) the rails sit on at `lon`: the ground, or the trestle deck */
-export const railHeight = (lon) => onTrestle(lon) ? deckHeight(lon) : height(railDir(lon))
+export const deckHeight = lon=>engineered ? engineered(lon) : rawDeck(lon)
+export const railHeight = (lon) => engineered ? engineered(lon) : onTrestle(lon) ? rawDeck(lon) : height(railDir(lon))
 
 // arc length round the ring (world units at radius R), so carriages keep their spacing on the detour
 const AN = 4096, ARC = new Float64Array(AN + 1)
@@ -128,3 +131,26 @@ export function railBehind(lon, d) {
   if (dl < -1e-6) dl += TAU // wrapped past lon 0
   return lon - Math.max(0, dl)
 }
+
+// Grading and service are confined to the alignment preview.
+const engineered = railDraft && (()=>{
+  const step=RAIL_LEN/AN
+  const samples=Float64Array.from({length:AN},(_,i)=>{
+    const l=lonAtArc(step*i)
+    return onTrestle(l)?rawDeck(l):Math.max(...[-.12,0,.12].map(x=>height(railPoint(l,x))))
+  })
+  // Flatten the boarding area at each stop before smoothing the transitions.
+  for(const stop of halts){
+    const centre=Math.round(arcAt(stop.lon)/step), radius=Math.ceil(.72/step)
+    let high=-Infinity
+    for(let j=centre-radius;j<=centre+radius;j++)high=Math.max(high,samples[j],height(railPoint(lonAtArc(j*step),stop.side*.47)))
+    samples.fill(high,centre-radius,centre+radius+1)
+  }
+  const profile=gradeLine(samples,step)
+  return lon=>{
+    const f=arcAt(wrap(lon))/step, i=Math.floor(f)
+    return profile[i%AN]+(profile[(i+1)%AN]-profile[i%AN])*(f-i)
+  }
+})()
+export const railTour=railDraft ? circuit(halts.map(h=>arcAt(h.lon)+1.32),RAIL_LEN) : null
+export const tourActive=railDraft && new URLSearchParams(location.search).get('shot')==='loop'

@@ -20,6 +20,7 @@ import { TRAIN } from './world/village.js'
 import { OLD_WORLD } from './world/flag.js'
 import { WATER_DROP } from './world/shoreSetting.js'
 import { useLook } from './world/useLook.js' // water drawn lower than its gameplay level (look A banks; 0 in the old world)
+import { halts } from './world/railReview.js'
 import { railStudy, railDraft, seedRailOff, railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
 import { millSite } from './world/millLayout.js'
 import {fieldDistance} from './world/meadowRelief.js'
@@ -283,14 +284,54 @@ const _rt = (lon) => { const t = railTangent(lon); return new THREE.Vector3(t.x,
 // Five temporary boarding pads. No interactions or timetable changes.
 const SurveyCars = import.meta.env.DEV ? lazy(()=>import('./art/train/TrainSkin.jsx')) : null
 function SurveyHalts(){
-  const boards=useMemo(()=>[5.86,.61,1.95,2.70,4.51].flatMap(lon=>{
-    const n=railPoint(lon,(lon===2.70 || lon===4.51) ? -.31 : .31),f=_rt(lon).projectOnPlane(n).normalize()
-    const side=n.clone().cross(f), q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side,n,f))
-    const centre=n.clone().multiplyScalar(R+railHeight(lon)+.015)
-    return Array.from({length:16},(_,i)=>({pos:centre.clone().addScaledVector(f,(i-7.5)*.08),q,s:1}))
-  }),[])
-  const geo=useMemo(()=>new THREE.BoxGeometry(.34,.14,.078),[])
-  return <Instanced items={boards} geo={geo} mat={ZM.plank} />
+  const geometry=useMemo(()=>{
+    const wood=[], pos=[], idx=[]
+    function board(lon,x,y,w,h,d){
+      const n=railPoint(lon,x), f=_rt(lon).projectOnPlane(n).normalize()
+      const frame=new THREE.Matrix4().makeBasis(n.clone().cross(f),n,f)
+      const g=new THREE.BoxGeometry(w,h,d)
+      wood.push(g.applyMatrix4(frame.setPosition(n.multiplyScalar(R+y))))
+    }
+    for(const {lon,side,access,length} of halts){
+      const at=railBehind(lon,-access), top=railHeight(lon)+.095
+      for(let j=0;j<16;j++){
+        const l=railBehind(lon,(j-7.5)*.08)
+        board(l,side*.31,top-.093,.34,.186,.078)
+      }
+      // Short timber approaches, descending from the raised platform.
+      const end=height(railPoint(at,side*(.48+length)))+.014
+      const count=Math.ceil(length/.085)
+      for(let j=0;j<count;j++){
+        const t=(j+.5)/count
+        board(at,side*(.48+length*t),top+(end-top)*t-.033,length/count-.002,.066,.27)
+      }
+    }
+    const crossings=[1.35558,1.83759,...halts.filter(h=>h.side<0).map(h=>railBehind(h.lon,-h.access))]
+    for(const lon of crossings)for(let j=-2;j<=2;j++){
+      const l=railBehind(lon,j*.066)
+      for(const x of [-.215,0,.215]) board(l,x,railHeight(l)+.026,x===0?.105:.258,.041,.063)
+    }
+    // Ballast shoulders run down to the actual bank and stop at the bridge.
+    let prev=false
+    for(let i=0;i<=1800;i++){
+      const l=lonAtArc(i*RAIL_LEN/1800)
+      if(onTrestle(l)){prev=false;continue}
+      const base=pos.length/3
+      for(const x of [-.23,-.125,.125,.23]){
+        const n=railPoint(l,x), h=Math.abs(x)>.2?height(n)-.016:railHeight(l)+.018
+        pos.push(...n.multiplyScalar(R+h).toArray())
+      }
+      if(prev)for(let k=base;k<base+3;k++)idx.push(k-4,k,k-3,k-3,k,k+1)
+      prev=true
+    }
+    const bed=new THREE.BufferGeometry()
+    bed.setAttribute('position',new THREE.Float32BufferAttribute(pos,3))
+    bed.setIndex(idx); bed.computeVertexNormals()
+    const deck=mergeGeometries(wood)
+    wood.forEach(g=>g.dispose())
+    return {deck,bed}
+  },[])
+  return <><mesh geometry={geometry.deck} material={ZM.plank}/><mesh geometry={geometry.bed} material={ZM.stone}/></>
 }
 function Train() {
   const rails = useMemo(() => { const mk = (off) => { const pos = [], idx = []; const N = 900; for (let i = 0; i <= N; i++) { const lon = (i / N) * Math.PI * 2; for (const s of [-1, 1]) { const n = railPoint(lon, off + s * (-0.011)); pos.push(...n.multiplyScalar(R + railHeight(lon) + 0.05).toArray()) } if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2) } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g }; return [mk(-0.07), mk(0.07)] }, [])
@@ -299,10 +340,14 @@ function Train() {
     const f = OLD_WORLD ? toward(n, new THREE.Vector3(Math.cos(lon), 0, -Math.sin(lon))) : _rt(lon); a.push({ pos, q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(n, f), n, f)), s: 1 }) } return a }, [])
   const cars = useRef([]), puffs = useRef()
   const o = useMemo(() => new THREE.Object3D(), [])
-  useFrame(() => {
-    const t = wind.time.value, lon0 = railStudy && window.railSurvey ? window.railSurvey[0] : (trainAt != null ? +trainAt : TRAIN.fn ? TRAIN.fn(t) : t * TRAIN_SPEED); TRAIN.cars = cars.current
-    cars.current.forEach((g, k) => { if (!g) return; const lon = railBehind(lon0, k * 0.44); const p = ringPos(lon), p2 = ringPos(lon + 0.01); const n = _tn.copy(p).normalize(), f = p2.sub(p).normalize(); g.position.copy(p); g.quaternion.setFromRotationMatrix(_tm.makeBasis(_ts.crossVectors(n, f), n, f)); g.position.addScaledVector(n, Math.abs(Math.sin(t * 12 + k)) * 0.004) })
+  function pose(t,lon0){
+    TRAIN.cars = cars.current
+    cars.current.forEach((g, k) => { if (!g) return; const lon = railBehind(lon0, k * 0.44); const p = ringPos(lon), p2 = ringPos(lon + 0.01); const n = _tn.copy(p).normalize(), f = p2.sub(p).normalize(); g.position.copy(p); g.quaternion.setFromRotationMatrix(_tm.makeBasis(_ts.crossVectors(n, f), n, f)); g.position.addScaledVector(n, railDraft ? 0 : Math.abs(Math.sin(t * 12 + k)) * 0.004) })
     const eng = cars.current[0]; if (eng) { const up = _tu.copy(eng.position).normalize(); for (let k = 0; k < 8; k++) { const u = (t * 0.6 + k / 8) % 1; o.position.set(0, 0.26 + u * 0.5, 0.12 - u * 0.5).applyQuaternion(eng.quaternion).add(eng.position); o.scale.setScalar((0.03 + u * 0.09) * Math.min(1, u * 6) * (1 - u) ** 0.5); o.updateMatrix(); puffs.current.setMatrixAt(k, o.matrix) } puffs.current.instanceMatrix.needsUpdate = true }
+  }
+  useFrame(() => {
+    const t = wind.time.value, lon0 = railStudy && window.railSurvey ? window.railSurvey[0] : (trainAt != null ? +trainAt : TRAIN.fn ? TRAIN.fn(t) : t * TRAIN_SPEED)
+    pose(t,lon0)
   })
   return <>
     {rails.map((g, i) => <mesh key={i} geometry={g} material={ZM.rail} />)}

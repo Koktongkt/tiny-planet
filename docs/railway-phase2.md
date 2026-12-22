@@ -1,11 +1,12 @@
-# Railway alignment study · Phase 2
+# Railway route review · Phase 3
 
 This development preview includes the bee farm from 707c74d. Run `npm run dev` and open
-`/?enter&nosave&t=day&view=zone&railDraft&shot=forest`.
+`/?enter&nosave&t=day&view=zone&railDraft&shot=loop`.
 Replace `railDraft` with `railBefore` for the coastal route. The camera uses the same local offsets relative to the engine on either line.
 
 | shot | Review |
 | --- | --- |
+| loop | Automatic circuit with five preview stops |
 | forest | Lower camphor grove, looking across the train |
 | ride | Forward view from the observation car |
 | meadow | Seaward side of the grass boundary |
@@ -37,4 +38,12 @@ The 63.9-unit hybrid at eeacdc4 crossed the flower field. The revised 60.6-unit 
 
 The original left-side woodland pad met a camphor and a Keeper column. The opposite side cleared both. Screened the 1.3 × 0.35 footprints at 0.05-unit intervals and checked 4,800 segments with a 0.18-unit half-width against registered static blockers. The river uses the existing bridge deck. These checks exclude moving actors, canopy overhang, boarding clearance and walking access.
 
-The five pads are scenery. Leave timetable, boarding and saves unchanged. Review the village foundations and the steep bank east of the river before engineering the grade. A tunnel would need a separate terrain and sightline study. Do not merge the preview as a playable route.
+The five pads are scenery. Keep the review isolated from the saved game.
+
+## Phase 3 route review
+
+Open the development link above to follow the train. Use a fixed shot for close inspection. The moving review is restricted to the draft and runs on the scene clock. It takes 83.16 seconds for one lap of 60.64 world units with 1.3 seconds at each stop. Speed and dwell are compressed for review. The locomotive travels 1.32 units beyond the pad centre so the last car stops beside it.
+
+The terrain sampler takes the higher ground under both shoulders, holds the station sites level and bounds the gradient around the entire loop including its seam. The bridge uses this same elevation. A 0.26-unit smoothing radius softens vertical transitions. Check the grade on the east bank with the bridge camera. Across 18,000 intervals the steepest sampled slope was 6.5% with about 0.13 units of maximum fill over ground outside the bridge. No natural rock cover remains above rail height on the woodland arc. Keep the canopy open below the trees instead of building an artificial mound over the Keeper site.
+
+Two timber crossings mark intersections with the walking route near the harbour, at longitudes 1.35558 and 1.83759. Two more connect across the rails at the forest and meadow pads. Each pad has a short timber approach to the ground. These are draft locations. Pedestrian routing, full trails, moving gates, train collision handling, fares and passenger boarding still need gameplay integration. Normal play retains its original timetable. The grade and circuit checks are in tests/unit/rail-review.test.mjs.
