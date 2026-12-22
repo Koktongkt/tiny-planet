@@ -206,9 +206,10 @@ const _p = new THREE.Vector3(), _last = new THREE.Vector3(), _prev = new THREE.V
 const plantBend = ROOT +
   '  float mg_h=position.y, mg_bend=mg_h*mg_h; transformed=position; transformed.xz *= max(1.,.125/sqrt(mg_s2));\n' +
   BEND
-/** the meadow's folded flowers as one mesh per family. The bee farm plants the same ones (undergrowth: false = no grass under them);
+/** the meadow's folded flowers as one mesh per family. under: which plants also get a folded grass tuft.
+ *  The bee farm draws its own set and the tufts of the field's eastern edge (planting.js), so its plants never stretch these bounds;
  *  they share this module's wind, dusk and footstep uniforms, which the always-mounted field keeps up to date. */
-export function wildflowers(items, undergrowth = true) {
+export function wildflowers(items, under = items.filter(it => !it.edge)) {
   const group=new THREE.Group(), o=new THREE.Object3D()
   const mat=new THREE.MeshToonMaterial({gradientMap:RAMP,side:THREE.DoubleSide,vertexColors:true})
   mat.onBeforeCompile=sh=>{
@@ -220,7 +221,7 @@ export function wildflowers(items, undergrowth = true) {
   }
   mat.customProgramCacheKey=()=>'meadowFoldedPlants'
   for(let family=-1;family<bloomColours.length;family++){
-    const plants=family<0?undergrowth?items.filter((it,i)=>i%3===0 || it.s<.09):[]:items.filter(it=>it.family===family)
+    const plants=family<0?under.filter((it,i)=>i%3===0 || it.s<.09):items.filter(it=>it.family===family)
     if(!plants.length)continue
     const mesh=new THREE.InstancedMesh(meadowPlant(family),mat,plants.length)
     plants.forEach((it,i)=>{

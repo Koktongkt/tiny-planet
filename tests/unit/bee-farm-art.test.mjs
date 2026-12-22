@@ -8,7 +8,7 @@ import { R, pathDir, distToCurve } from '../../src/world.js'
 import { makeProp } from '../../src/props/kit.js'
 import '../../src/props/items/exterior.js'
 import '../../src/props/houses/honeyCottage.js'
-import { FARM_BLOCKERS, SHRUBS, pt, xy, room } from '../../src/beefarm/layout.js'
+import { FARM_BLOCKERS, HIVES, NESTS, SHRUBS, pt, xy, room } from '../../src/beefarm/layout.js'
 import { farmFlowers, farmTufts, meadowEdge } from '../../src/beefarm/planting.js'
 
 const src = (p) => fs.readFileSync(new URL('../../src/' + p, import.meta.url), 'utf8')
@@ -25,6 +25,15 @@ test('flowers stand on open lawn, off the trail, the path and everything solid',
 test('no farm flowers out in the meadow, no tall grass on the farm', () => {
   for (const f of farmFlowers()) assert.ok(xy(f.pos.clone().normalize())[0] > -2.6)
   for (const g of meadowEdge()) if (g.family < 0) assert.ok(xy(g.pos.clone().normalize())[0] < -.9)
+})
+test('the meadow keeps its own bounds: it only gets grass from the farm', () => {
+  assert.ok(meadowEdge().every(g => g.family < 0 && g.edge))
+  assert.match(src('world/MeadowField.jsx'), /under = items\.filter\(it => !it\.edge\)/)
+})
+test('bees and fireflies stay inside the sphere they are culled by', () => {
+  const m = /new THREE\.Sphere\(pt\(([\d.]+), (-?[\d.]+)\)\.multiplyScalar\(R \+ 1\), ([\d.]+)\)/.exec(src('beefarm/BeeLife.jsx')), c = pt(+m[1], +m[2]).multiplyScalar(R + 1)
+  for (const s of [...HIVES, ...NESTS]) assert.ok(pt(s.x, s.y).multiplyScalar(R + 1).distanceTo(c) + .95 < +m[3], `${s.x},${s.y}`) // a bee strays up to .68 out, .4 aside
+  for (const [x, y] of [[-1.1, -2.2], [3.1, -2.2], [-1.1, .9], [3.1, .9]]) assert.ok(pt(x, y).multiplyScalar(R + 1).distanceTo(c) + .4 < +m[3])
 })
 test('shrubs and tufts are the approved vegetation kit, clear of solid things', () => {
   const ok = new Set(['vegBush', 'vegFlowerBush', 'vegGrass', 'vegTallGrass'])

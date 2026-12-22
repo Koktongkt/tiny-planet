@@ -15,7 +15,7 @@ import { plantGeo, worldPlantMaterials } from '../art/vegetation/kit.js'
 import { SWAY } from '../world/vegLayer.js'
 import { TreeSet } from '../world/TreeSet.jsx'
 import { wildflowers, showCrowns } from '../world/MeadowField.jsx'
-import { farmFlowers, farmTufts } from './planting.js'
+import { farmFlowers, farmTufts, meadowEdge } from './planting.js'
 import { BeeLife } from './BeeLife.jsx'
 import { ARCH, BASKET, BENCH, FARM_C, HIVES, HOUSE, NESTS, SHRUBS, TABLE, TREES, frame, pt, trailAt } from './layout.js'
 
@@ -55,7 +55,7 @@ function Plants() {
 
 const CENTRE = FARM_C.clone().multiplyScalar(R), _c = new THREE.Vector3(), FAR = [8.2, 9] // back to full flowers inside, crowns outside
 function Flowers() {
-  const blooms = useMemo(() => wildflowers(farmFlowers(), false), [])
+  const blooms = useMemo(() => wildflowers(farmFlowers(), meadowEdge()), [])
   useEffect(() => () => blooms.traverse(m => { if (m.isInstancedMesh) { m.userData.close.dispose(); m.userData.far?.dispose(); m.material.dispose(); m.dispose() } }), [blooms])
   useFrame(({ camera }) => { const d = blooms.worldToLocal(_c.copy(camera.position)).distanceTo(CENTRE); showCrowns(blooms, VIEW.mode === 'orbit' || d > (blooms.userData.far ? FAR[0] : FAR[1])) })
   return <primitive object={blooms} />

@@ -38,12 +38,14 @@ Positions are world units in the plot's own frame: x east toward her house, y no
 - `moveGrove` and the `inFarm` / `plantClear` filters run after generation. Don't add `rnd()` calls.
 - Add solid things to `FARM_BLOCKERS` in the same change. The trail keeps at least her body radius plus 0.05 clear.
 - The flowers share [MeadowField](../src/world/MeadowField.jsx)'s wind, dusk and footstep uniforms, which its always-mounted field updates.
-  They draw as small crowns beyond 9 units and from orbit.
+  They draw as small crowns beyond 9 units and from orbit. The farm also draws the grass tufts of the field's eastern edge.
 
 ## Checks
 
 `node --test tests/unit/bee-farm-*.test.mjs`, then the [footprint audit](blocking-framework.md#the-checks) after moving anything solid.
 Look at it by day, dusk and night, from orbit, and walking in from her gate.
 
-Measured on 22 December 2026 against main, follow camera, villagers off, software renderer: +0.07M triangles at her home, +0.27M at the
-arch and +0.30M in the bee yard, with about 39 more draws at the farm. The arch is the heaviest prop at about 11,500 triangles.
+Measured on 22 December 2026 against main with the software renderer: about +0.02M triangles at her home, +0.27M at the arch, +0.30M in the
+bee yard, and nothing worth counting (+0.002M) from the village, where the farm is behind the camera. Keep it that way: any mesh whose
+bounds stretch out of the farm, or that sets `frustumCulled={false}`, is drawn from the village too. The arch is the heaviest prop at
+about 11,500 triangles.

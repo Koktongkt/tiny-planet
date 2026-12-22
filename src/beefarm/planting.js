@@ -14,9 +14,10 @@ const TALL = [1, .95, .84, 1.02, .95, 1.16]
 const short = (x, y) => HIVES.some(h => x > h.x && x < h.x + .5 && Math.abs(y - h.y) < .24) || Math.hypot(x - BENCH.x, y - BENCH.y) < .5
 let made
 const all = () => made ??= OLD_WORLD ? [] : build(.18) // .18: meadowLayout GRASS_H
-/** the thinning edge of the meadow's tall grass, with the odd meadow flower */
-export const meadowEdge = () => all().filter(it => !it.bare)
-/** the farm's flowers: { family (meadowPlants), pos, q, s, flowerScale } */
+/** the thinning edge of the meadow's tall grass (world/MeadowField.jsx draws it with the field) */
+export const meadowEdge = () => all().filter(it => it.family < 0).map(it => ({ ...it, edge: true }))
+/** the farm's flowers: { family (meadowPlants), pos, q, s, flowerScale }. None stand in the meadow's edge: KT wants the meadow to keep
+ *  only its own, and strays there stretched the flower meshes until they were drawn from the village. */
 export const farmFlowers = () => all().filter(it => it.bare)
 /** approved lawn tufts (vegGrass / vegTallGrass) among the flowers, one to about every eight */
 export const farmTufts = () => farmFlowers().filter((_, i) => i % 8 === 2).map((it, i) => ({ id: i % 5 === 1 ? 'vegTallGrass' : 'vegGrass', pos: it.pos, q: it.q, s: .85 + (i % 7) * .07, c: new THREE.Color().setScalar(.92 + (i % 4) * .04) }))

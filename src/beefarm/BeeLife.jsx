@@ -11,6 +11,9 @@ import { ARCH_LAMPS, LANTERN_GLASS, LANTERN_DROP } from '../props/items/beefarm.
 import { HOUSE, HIVES, NESTS, ARCH, frame, pt } from './layout.js'
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), ss = THREE.MathUtils.smoothstep
+// bees and fireflies roam inside this sphere, so they are skipped when the whole farm is out of view
+const ROAM = new THREE.Sphere(pt(1.1, -.4).multiplyScalar(R + 1), 3.9)
+const bound = (m) => { if (m) m.boundingSphere = ROAM.clone() }
 const eveningGlow = () => ss(T.night + .8 * T.dusk, .35, .93)
 const HEX = new THREE.CircleGeometry(1, 6), ROUND = new THREE.CircleGeometry(1, 14), QUAD = new THREE.PlaneGeometry(1, 1), BOX = new THREE.BoxGeometry(1, 1, 1)
 
@@ -31,7 +34,7 @@ function Glow() {
     spot(home, V(.175, .31, .4), .42); spot(home, V(-.15, .305, .4), .24); spot(home, V(-.46, .32, 0), .42)
     for (const [x, y, z] of ARCH_LAMPS) { add(BOX, arch, V(x, y - LANTERN_DROP, z), V(...LANTERN_GLASS).multiplyScalar(1.03)); spot(arch, V(x, y - LANTERN_DROP, z), .44) }
     const shelf = V(.39 + .27, .4, .2); add(BOX, home, V(shelf.x, shelf.y - LANTERN_DROP, shelf.z), V(...LANTERN_GLASS).multiplyScalar(1.03)); spot(home, V(shelf.x, shelf.y - LANTERN_DROP, shelf.z), .5)
-    const lamp = makeProp('bee-lantern'); lamp.matrixAutoUpdate = false; lamp.matrix.copy(home).multiply(new THREE.Matrix4().makeTranslation(shelf.x, shelf.y, shelf.z)); 
+    const lamp = makeProp('bee-lantern'); lamp.matrixAutoUpdate = false; lamp.matrix.copy(home).multiply(new THREE.Matrix4().makeTranslation(shelf.x, shelf.y, shelf.z))
     // soft pools of light on the grass, following the hill
     for (const [x, y, r] of [[.5, .5, .62], [.08, .52, .5], [-.62, 1.2, .5], [1.32, .85, .72], [ARCH.x, ARCH.y, .85]]) {
       const geo = new THREE.PlaneGeometry(2, 2, 6, 6), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const n = pt(x + p.getX(i) * r, y + p.getY(i) * r); n.multiplyScalar(R + height(n) + .012); p.setXYZ(i, n.x, n.y, n.z) }
@@ -49,13 +52,14 @@ function Fireflies() { // the meadow's fireflies, a small group of their own ove
   const { flies, mats } = useMemo(() => { const r = mulberry32(77120), flies = []
     for (let i = 0; i < N; i++) { const x = -1.1 + r() * 4.2, y = -2.2 + r() * 3.1, n = pt(x, y), e = pt(x + .1, y).sub(n).normalize(), u = pt(x, y + .1).sub(n).normalize(); flies.push({ base: n.clone().multiplyScalar(R + height(n)), n, e, u, ph: r() * 100, sp: .6 + r() * .8, h: .2 + r() * .42 }) }
     return { flies, mats: { core: new THREE.MeshBasicMaterial({ color: '#f2ff8a', toneMapped: false }), halo: new THREE.MeshBasicMaterial({ color: '#e8ff9a', transparent: true, opacity: .22, depthWrite: false, toneMapped: false }) } } }, [])
+  useEffect(() => { bound(core.current); bound(halo.current); return () => { mats.core.dispose(); mats.halo.dispose() } }, [mats])
   useFrame(({ clock }) => { const c = core.current, h = halo.current, on = ss(Math.max(T.night, T.dusk * .6), .3, .65) * (1 - (T.rain || 0)); if (!c) return; c.visible = h.visible = on > .01; if (!c.visible) return
     const t = clock.elapsedTime; let k = 0
     for (const f of flies) { const u = t * .22 * f.sp + f.ph, b = Math.max(0, Math.sin(t * 1.25 * f.sp + f.ph * 7)) ** 2 * on; if (b < .02) continue
       _o.position.copy(f.base).addScaledVector(f.e, Math.sin(u) * .3).addScaledVector(f.u, Math.cos(u * .8) * .26).addScaledVector(f.n, f.h + .08 * Math.sin(u * 1.7)); _o.quaternion.identity()
       _o.scale.setScalar(.012 * b); _o.updateMatrix(); c.setMatrixAt(k, _o.matrix); _o.scale.setScalar(.046 * b); _o.updateMatrix(); h.setMatrixAt(k++, _o.matrix) }
     c.count = h.count = k; c.instanceMatrix.needsUpdate = h.instanceMatrix.needsUpdate = true })
-  return <><instancedMesh ref={core} args={[FF, mats.core, N]} frustumCulled={false} /><instancedMesh ref={halo} args={[FF, mats.halo, N]} frustumCulled={false} renderOrder={4} /></>
+  return <><instancedMesh ref={core} args={[FF, mats.core, N]} /><instancedMesh ref={halo} args={[FF, mats.halo, N]} renderOrder={4} /></>
 }
 
 const _m = new THREE.Matrix4(), _x = V(0, 0, 0), _f = V(0, 0, 0), _q = V(0, 0, 0)
@@ -67,11 +71,12 @@ function Bees() { // three to a hive or nest: out over the flowers and back to t
     for (const t of NESTS) from(t.x + t.dx * .2, t.y + t.dy * .2, .5, t.dx, t.dy, 3)
     return { bees, geo: { body: parts[0], ink: parts.find(m => m.userData.outline) } } }, [])
   const at = (b, t, out) => { const a = t * b.sp + b.ph, go = .5 - .5 * Math.cos(a); return out.copy(b.base).addScaledVector(b.e, b.far * go).addScaledVector(b.s, b.w * Math.sin(a * 2) * go + .012 * Math.sin(t * 9 + b.ph)).addScaledVector(b.n, b.h + b.up * Math.sin(a) * go + .012 * Math.sin(t * 13 + b.ph)) }
+  useEffect(() => { bound(body.current); bound(ink.current) }, [])
   useFrame(({ clock }) => { const m = body.current, l = ink.current; if (!m) return; const awake = 1 - Math.max(ss(T.night + .8 * T.dusk, .2, .6), T.rain || 0); m.visible = l.visible = awake > .03; if (!m.visible) return
     const t = clock.elapsedTime
     bees.forEach((b, i) => { at(b, t, _p); at(b, t + .06, _q); _f.copy(_q).sub(_p).addScaledVector(b.n, -_f.dot(b.n)).normalize(); _x.crossVectors(b.n, _f).normalize(); _f.crossVectors(_x, b.n); const s = 1.25 * b.k * awake
       _m.makeBasis(_x, b.n, _f).scale(_q.set(s, s, s)).setPosition(_p); m.setMatrixAt(i, _m); l.setMatrixAt(i, _m) })
     m.instanceMatrix.needsUpdate = l.instanceMatrix.needsUpdate = true })
-  return <><instancedMesh ref={body} args={[geo.body.geometry, geo.body.material, bees.length]} frustumCulled={false} /><instancedMesh ref={ink} args={[geo.ink.geometry, geo.ink.material, bees.length]} frustumCulled={false} /></>
+  return <><instancedMesh ref={body} args={[geo.body.geometry, geo.body.material, bees.length]} /><instancedMesh ref={ink} args={[geo.ink.geometry, geo.ink.material, bees.length]} /></>
 }
 export function BeeLife() { return <><Glow /><Fireflies /><Bees /></> }
