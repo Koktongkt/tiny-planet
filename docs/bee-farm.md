@@ -12,6 +12,9 @@ lawn and tall grass into a walk: her gate, rose arch, flower sea, nest trees, op
 | [planting.js](../src/beefarm/planting.js) | The flower sea, the lawn tufts and the thinning edge of the meadow's grass, from one seed |
 | [BeeFarm.jsx](../src/beefarm/BeeFarm.jsx) | The scene: baked props, trees, plants and flowers. A lazy chunk with its own culling |
 | [BeeLife.jsx](../src/beefarm/BeeLife.jsx) | Evening glow, fireflies and flying bees |
+| [rhythm.js](../src/beefarm/rhythm.js) | When bees are out, how loud they hum and how a shaken tree leans. Pure, shared by picture, sound and pose |
+| [TreeShake.jsx](../src/beefarm/TreeShake.jsx) | The shake prompt, the leaning tree and the falling leaves |
+| [bees.js](../src/audio/bees.js) | The synthesised hum |
 | [beefarm.js](../src/props/items/beefarm.js) · [honeyCottage.js](../src/props/houses/honeyCottage.js) | The props and the cottage's house style |
 
 Positions are world units in the plot's own frame: x east toward her house, y north uphill. Use `pt(x, y)` for a point and
@@ -31,6 +34,16 @@ Positions are world units in the plot's own frame: x east toward her house, y no
 - **Entrance:** the rose arch alone, without fences. **Bench:** faces the hives, clear of the branches.
 - **The lone meadow tree stands alone.** Keep everything at least 2.3 units from it.
 - **Evening:** warm panes, lantern glass, halos and ground pools on the market lanterns' dusk curve. No lights. Bees go in at dusk and in rain.
+
+## Living details (stage 2)
+
+- **Hum:** full within 0.8 units of a hive, silent beyond 3.5, and a little over half as loud at a nest. It follows the same dusk and rain
+  rule as the bees (`beesAwake`), drops while someone talks, and its voices stop when nobody can hear them. Loudness is `HUM_LEVEL`.
+- **Shaking:** at any of the five persimmons. She steps in, rocks the trunk with both palms, then looks up (`shake` in
+  [acts.js](../src/characters/player/acts.js), 1.9 seconds). The tree's instance leans about its foot in time with her, and leaves drift down.
+  The nests stay still, and the crown keeps its fruit. Change the timing in `SHAKE`; her pose uses the same beat.
+- **Bench:** she sits facing the hives with the lookout camera behind her shoulder.
+- Don't film these by running the clock backwards: the shared wind blows up and every tree leaves the screen.
 
 ## Rules for changing it
 

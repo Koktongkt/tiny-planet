@@ -8,6 +8,7 @@ import { T } from '../common.jsx'
 import { makeProp } from '../props/kit.js'
 import { mulberry32 } from '../world/scatter.js'
 import { ARCH_LAMPS, LANTERN_GLASS, LANTERN_DROP } from '../props/items/beefarm.js'
+import { beesAwake } from './rhythm.js'
 import { HOUSE, HIVES, NESTS, ARCH, frame, pt } from './layout.js'
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), ss = THREE.MathUtils.smoothstep
@@ -72,7 +73,7 @@ function Bees() { // three to a hive or nest: out over the flowers and back to t
     return { bees, geo: { body: parts[0], ink: parts.find(m => m.userData.outline) } } }, [])
   const at = (b, t, out) => { const a = t * b.sp + b.ph, go = .5 - .5 * Math.cos(a); return out.copy(b.base).addScaledVector(b.e, b.far * go).addScaledVector(b.s, b.w * Math.sin(a * 2) * go + .012 * Math.sin(t * 9 + b.ph)).addScaledVector(b.n, b.h + b.up * Math.sin(a) * go + .012 * Math.sin(t * 13 + b.ph)) }
   useEffect(() => { bound(body.current); bound(ink.current) }, [])
-  useFrame(({ clock }) => { const m = body.current, l = ink.current; if (!m) return; const awake = 1 - Math.max(ss(T.night + .8 * T.dusk, .2, .6), T.rain || 0); m.visible = l.visible = awake > .03; if (!m.visible) return
+  useFrame(({ clock }) => { const m = body.current, l = ink.current; if (!m) return; const awake = beesAwake(T); m.visible = l.visible = awake > .03; if (!m.visible) return
     const t = clock.elapsedTime
     bees.forEach((b, i) => { at(b, t, _p); at(b, t + .06, _q); _f.copy(_q).sub(_p).addScaledVector(b.n, -_f.dot(b.n)).normalize(); _x.crossVectors(b.n, _f).normalize(); _f.crossVectors(_x, b.n); const s = 1.25 * b.k * awake
       _m.makeBasis(_x, b.n, _f).scale(_q.set(s, s, s)).setPosition(_p); m.setMatrixAt(i, _m); l.setMatrixAt(i, _m) })

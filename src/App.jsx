@@ -1919,7 +1919,7 @@ function Rig() {
       FZ.k += (fzT - FZ.k) * Math.min(1, dt * (fzT && fzT < 1 ? 3 : 1.6))
       if (FZ.k > 0.001) { _s.crossVectors(P.wUp, CAMH.w); goal.addScaledVector(_s, FZ.side * 1.8 * cz * FZ.k).addScaledVector(CAMH.w, 1.6 * cz * FZ.k).addScaledVector(P.wUp, -0.25 * cz * FZ.k) }
       if (goal.length() < R + 0.6) goal.setLength(R + 0.6)
-      if ((window.__camShot === 'bench'||window.__camShot==='root') && !P.marketSeat) window.__camShot = null // she got up from the mill bench
+      if ((window.__camShot === 'bench'||window.__camShot==='root'||window.__camShot==='lookout') && !P.marketSeat) window.__camShot = null // she got up from the mill bench
       const shotOn = P.sailing ? SHOTS.sail : window.__camShot === 'bench' && P.marketSeat?.n === peak.site?.lookoutSeat?.n ? SHOTS.lookout : SHOTS[window.__camShot]; if (shotOn) SKY.shot = shotOn
       if (shotOn === SHOTS.lie || shotOn === SHOTS.sky) {
         // Ease the tilt from the reclining pose into the evening sky.

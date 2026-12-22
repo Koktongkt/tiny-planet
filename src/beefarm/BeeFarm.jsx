@@ -1,7 +1,7 @@
 // The bee farm between her house and the meadow (docs/bee-farm.md). Layout: ./layout.js. Planting: ./planting.js. Evening glow, fireflies and
 // bees: ./BeeLife.jsx. A lazy chunk under its own <Cull> and <OutdoorScenery> in App.jsx.
 import * as THREE from 'three'
-import React, { useEffect, useMemo } from 'react'
+import React, { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { R, place } from '../world.js'
 import { Instanced, VIEW, occ } from '../common.jsx'
@@ -17,6 +17,7 @@ import { TreeSet } from '../world/TreeSet.jsx'
 import { wildflowers, showCrowns } from '../world/MeadowField.jsx'
 import { farmFlowers, farmTufts, meadowEdge } from './planting.js'
 import { BeeLife } from './BeeLife.jsx'
+import { TreeShake } from './TreeShake.jsx'
 import { ARCH, BASKET, BENCH, FARM_C, HIVES, HOUSE, NESTS, SHRUBS, TABLE, TREES, frame, pt, trailAt } from './layout.js'
 
 const S = 1.25
@@ -63,8 +64,9 @@ function Flowers() {
 
 const SETS = Object.entries(TREES.reduce((o, t) => { (o[t.id] ||= []).push({ ...place(pt(t.x, t.y), -.02, t.r), s: t.s }); return o }, {}))
 export default function BeeFarm() {
+  const trees = useRef()
   const { yard, ground, cottage } = useMemo(() => ({ yard: yardArt(), ground: groundArt(), cottage: at('house-honey-cottage', frame(HOUSE.x, HOUSE.y, HOUSE.fx, HOUSE.fy, S, .012)) }), [])
   useEffect(() => { occ(cottage.children.find(m => m.isMesh && m.material.type !== 'MeshBasicMaterial')) }, [cottage]) // the follow camera pulls in past its walls
   useEffect(() => { ground.traverse(m => { m.castShadow = false }) }, [ground]) // after <OutdoorScenery> has switched its children on
-  return <><primitive object={yard} /><primitive object={ground} /><primitive object={cottage} />{SETS.map(([id, items]) => <TreeSet key={id} id={id} items={items} />)}<Plants /><Flowers /><BeeLife /></>
+  return <><primitive object={yard} /><primitive object={ground} /><primitive object={cottage} /><group ref={trees}>{SETS.map(([id, items]) => <TreeSet key={id} id={id} items={items} />)}</group><TreeShake trees={trees} /><Plants /><Flowers /><BeeLife /></>
 }
