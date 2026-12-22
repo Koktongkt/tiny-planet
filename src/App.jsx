@@ -124,6 +124,7 @@ import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, indoorReadyS
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase, zoomRef, zoomActive, cameraInput } from './camInput.js'
 import { terrainSupport } from './physics/support.js'
+import { brakeSpeed } from './animation/playerPlay.js'
 import { footVelocity, JOG, speedEase } from './animation/playerGait.js'
 import { advanceMotion, easeMovement, routeSpeed, timedStop, blendAction, paceTurn, releasesOnWalk, personalGreeting } from './animation/controller.js'
 import { settleHeight } from './physics/ground.js'
@@ -1569,9 +1570,11 @@ function stepPlayer(dt) {
   }
   const onFoot = CHIBI && !KM && !P.moveTrolley && !window.__bike?.RIDE?.mounted && footLimit
   const locked = !go && (actLocked() || (gameBlocksKeys() && G.ui.panel))
+  P.playIntent=Math.abs(go)
   const speed = P.moveTrolley ? .68 : run ? 1.51 : .88
   if (onFoot) {
-    P.footSpeed = locked ? 0 : footVelocity(P.footSpeed || 0,go,run,dt,footLimit)
+    const brake=PST.life?.play
+    P.footSpeed = locked ? 0 : !go && brake?.id==='skid' && P.footSpeed>0 ? brakeSpeed(brake,dt) : footVelocity(P.footSpeed || 0,go,run,dt,footLimit)
     P.gs = P.footSpeed / (run ? footLimit : .88)
   } else {
     P.footSpeed = 0
@@ -1619,7 +1622,18 @@ const footGround=terrainSupport((z,x)=>{
   sampleN.copy(P.n).addScaledVector(P.face,z/R).addScaledVector(footSide,x/R).normalize()
   return height(sampleN)+floorLift(sampleN)
 },{x:.89,y:.89,z:.89})
-const PST = { phase: 0, move: 0, t: 0, turn: 0, dist: 0 }
+const probe=new THREE.Vector3()
+function safePlay(){
+  if(nearKeeper(P.n)||onBridgeDeck(P.n)||P.h>.015||P.vy||P.target)return false
+  const h=height(P.n)+P.h
+  for(const offset of [0,.13,-.13]){
+    probe.copy(P.n).addScaledVector(P.fwd,.26/R).addScaledVector(footSide,offset/R).normalize()
+    if(insideBlocker(probe,{who:'player'})||entersWater(P.n,probe)||onBridgeDeck(probe)||
+       Math.abs(height(probe)+floorLift(probe)-h)>.044)return false
+  }
+  return true
+}
+const PST = { playful:true,safePlay,phase: 0, move: 0, t: 0, turn: 0, dist: 0 }
 const _pp = new THREE.Vector3()
 const _pf = new THREE.Vector3()
 // r7: the body faces where she actually moves (velocity), not the control heading P.fwd: S walks her toward the camera
@@ -1717,9 +1731,23 @@ function Traveller() {
     PST.stepK = HOME.alt ? undefined : P.stepK; PST.runK = HOME.alt ? undefined : P.runK // gait.js: stride from her real speed (the museum keeps the old walk)
     const free = footLimit && !HOME.alt && !P.marketSeat && !P.rowing && !P.sailing &&
       !P.moveTrolley && !window.__kiteMove && !window.__bike?.RIDE?.mounted
+    PST.blockPlay=!free||HOME.inside||gameBlocksKeys()||actLocked()
+    PST.intent=P.playIntent||0
+    if(!PST.blockPlay){
+      PST.bridge=onBridgeDeck(P.n)||ropeLift(P.n)>.005
+      PST.uneven=nearKeeper(P.n)
+      PST.openGrass=inMeadowField(P.n)
+      PST.fine=T.rain<.3 && T.night<.5
+      PST.surface=T.rain>.1?'wet':PST.openGrass?'grass':'dirt'
+      PST.gust=WEATHER.kind==='breezy'
+      const dog=window.__dog?.n
+      PST.pipBehind=!!(dog && dog.dot(P.n)>.96 && dog.dot(P.face)<0)
+      PST.lookSide=PST.pipBehind&&dog.dot(footSide)<0?-1:1
+    }
     PST.footFrame = free ? ref.current : null
     PST.stepLength = P.stepLength
     PST.groundSpeed = P.v
+    PST.travelSpeed=P.footSpeed
     PST.footGround = free && !HOME.inside ? footGround : null
     if (PST.footGround && P.stepK>.01) {
       footGround.base=height(P.n)+P.h

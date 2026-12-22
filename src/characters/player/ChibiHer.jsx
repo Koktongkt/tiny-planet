@@ -1,3 +1,5 @@
+import {PlayerStrap,sling} from './PlayerStrap.jsx'
+import {opportunity, animatePlay, playAccessories} from '../../animation/playerPlay.js'
 import {playerFlow, followThrough} from '../../animation/playerFlow.js'
 import {makePlayerContact} from '../../animation/playerContact.js'
 // "Cozy Chibi" her (concept B, approved by KT): the same soft-body rig as every villager (GhibliPerson Character,
@@ -312,7 +314,7 @@ const SATCHEL_INK = mkOutline(false)
 // [x, y, z, yaw]: in the bag group (her left hip); the front turns out and forward as on the sheet
 const BAG_AT = [0.016, -0.05, 0.016, 0.4]
 function ChibiSatchel() {
-  if (!satchel) { satchel = buildSatchel()
+  if (!satchel) { satchel = buildSatchel(undefined,true)
     satchelMat = vcMat() }
   return <group userData={{surfaceRole:"prop"}} position={BAG_AT.slice(0, 3)} rotation={[0, BAG_AT[3], 0]}><mesh geometry={satchel.cel} material={satchelMat} /><mesh geometry={satchel.line} material={SATCHEL_INK} /></group>
 }
@@ -338,10 +340,22 @@ let FISH = null
 const fishKit = () => FISH || (FISH = makeFishing(vcMat(), mkOutline(false)), typeof window !== 'undefined' && (window.__herFishKit = FISH), FISH)
 let WATER = null, PUFFS = null
 const puffs = () => PUFFS || (PUFFS = makePuffs())
-const _fw = new THREE.Vector3(), _fq = new THREE.Quaternion(), _fs = new THREE.Vector3()
+const _sole = new THREE.Vector3(), _fw = new THREE.Vector3(), _fq = new THREE.Quaternion(), _fs = new THREE.Vector3()
 // skid dust at the front heel while she slides (world units scale with her)
 function dustPost(L, dt) { const D = puffs(), B = L.B
-  if (L.dust) { L.dustT = (L.dustT || 0) - dt; if (L.dustT <= 0) { L.dustT = 0.045; B.ftL.getWorldPosition(_fw); B.root.getWorldScale(_fs); D.emit(_fw, 2, 0.012 * _fs.y) } }
+  if (L.dust) {
+    L.dustT=(L.dustT||0)-dt
+    if(L.dustT<=0){
+      L.dustT=.045
+      B['ft'+(L.dustSide||'L')].getWorldPosition(_fw)
+      B.root.getWorldScale(_fs)
+      if(L.play){
+        B.root.parent.getWorldQuaternion(_fq)
+        _fw.add(_sole.set(0,-.025,-.038).multiplyScalar(_fs.y).applyQuaternion(_fq))
+      }
+      D.emit(_fw,2,(L.play?.015:.012)*_fs.y,L.play?2.7:1,L.playSurface)
+    }
+  }
   B.root.parent.getWorldQuaternion(_fq); D.step(dt, _fq) }
 const waterKit = () => WATER || (WATER = makeWatering(vcMat(), mkOutline(false)))
 let CUP = null, MEADOW = null
@@ -371,8 +385,10 @@ export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: 
   ext: { life: (B, st, dt, t, R_, mem, state) => { const L = mem.life || (mem.life = makeLife(Math.random, CHIBI.motion)); st.life = L; L.B = B; L.R = R_; if (typeof window !== 'undefined') window.__herLife = L
     const P = window.__herProf, t0 = P ? performance.now() : 0
     if (!LIFE_OFF) lifeStep(L, B, st, dt, t, R_, state.camera)
+    L.play=st.playful&&!LIFE_OFF?(mem.play ??= opportunity())(st,L,dt):null
     L.flow = (mem.flow ??= playerFlow())(B,st,L,dt,REDUCED ? .35 : 1)
     if (st.footFrame || mem.contact) (mem.contact ??= makePlayerContact())(B, st, L)
+    if(st.playful&&!LIFE_OFF)animatePlay(B,L,L.play,REDUCED?.35:1)
     // Keep the waving palm outside the bob at the top of the arc.
     if (fit && st.act === "wave") B.upR.rotation.z -= .74 * (st.actW ?? 1)
     L.F = fishPhase(st); fishPose(L.F, B, st, dt, t, L); waterPose(waterPhase(st), B, st, dt, t, L)
@@ -382,7 +398,12 @@ export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: 
     if (R_.bag) R_.bag.visible = !(st.furniture?.tuck > .55)
     if (!LIFE_OFF) {
       lifePost(st.life, R_, st, dt, t)
+      if(st.life.play) playAccessories(R_,st.life,st.life.play,REDUCED?.35:1)
       followThrough(R_,st.life?.flow,st.life?.hairOff || HAIR_OFF)
+    }
+    if(R_.bag && R_.ribbon && st.life?.B){
+      const motion=R_.bag.userData
+      ;(motion.follow ??= sling(R_.bag))(R_,st.life.B,st,st.life.play,dt,REDUCED?.35:1)
     }
     const L = st.life; if (L && L.B) { fishPost(fishKit(), L.B, L.F, L, t, dt, L.B.root.parent); waterPost(waterKit(), L.B, L, dt, L.B.root.parent); teaCupPost(teaCup(), L.B, st, L.B.root.parent); meadowToolsPost(meadowKit(), L.B, st, L, L.B.root.parent); dustPost(L, dt) } }, // ?still in the studio: no life layer (matched before/after stills); add &life to keep it
     act: herAct, HandR, Face: ChibiFace, Hair: ChibiHair, sleeveGeo: SLEEVE_GEO, cuffGeo: CUFF_GEO, tailGeo: TAIL_GEO, tails: [-0.3, 0.24], tailX: 0.3, knot: [0, -0.023, 0.014, 1.6], ring: [1.22, 1.2, 1.2], bag: [-0.02, -0.024, 0.043, 1.3], strap: [0.82, 0.1, -0.02, 0.6, 0, 0.012, 2.4], strapC: '#8a4e2c', Bag: ChibiSatchel } }
@@ -391,7 +412,7 @@ export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: 
 const player = !fit ? CHIBI : {
   ...CHIBI, body:playerBody(CHIBI.body), scarf:'#ca4931',
   outfit:{...CHIBI.outfit,separateSleeves:true,top:'#f5dfbd',bottom:'#4067a0',cuffs:'#7899c6',shoe:'#784526',button:'#f6b934'},
-  ext:{...CHIBI.ext, knot:[0,-.023,.031,1.44],tailX:.06,tails:[-.39,.39],
+  ext:{...CHIBI.ext, Strap:PlayerStrap, knot:[0,-.023,.031,1.44],tailX:.06,tails:[-.39,.39],
     ring:[1.42,1.56,1.44],strap:[.715,.105,-.023,.599,.003,.012,2.4],
     bag:[-.026,-.024,.047,1.36]},
 }

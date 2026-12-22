@@ -33,6 +33,12 @@ Keep the relaxed jog at 1.25 units/s and the walk at 0.88. [Player flow](../../s
 
 Run `node --test tests/unit/player-{contact,flow}.test.mjs` and compare a walk into a jog, a sharp turn, a stop and an immediate restart. The approved A/B milestone baseline remains at `70bf9a1`.
 
+### Approved player gestures F1–F3 (22 December 2026)
+
+Keep the two progressively shorter braking steps and release immediately on steering. [Player gestures](../../src/animation/playerPlay.js) respect occupied hands and action priority. Keep the satchel at the front hip so the arm can swing freely. During adjustment and holding, use the moving bag as the grip reference. The [front strap](../../src/characters/player/PlayerStrap.jsx) follows the brass ring as the bag swings. Leave out the near-fall, hands-behind-back walk, balancing walk and long-run recovery.
+
+Run `node --test tests/unit/player-play.test.mjs` and inspect stops, immediate reversals and both satchel gestures from the front and side.
+
 ## Dependencies and checks
 
 Production modules live in `src/`. Preview scenes in `studios/` import production modules. Old import paths forward to the new modules to preserve existing tools and studies. Edit the implementation at the destination. Keep character loading lazy and avoid a combined module that imports every model.

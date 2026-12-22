@@ -67,7 +67,7 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   // ---- energy: tired below ~35 (stronger toward 0), hungry at or below LOW; a jump up means she just ate ----
   const en = energyNow(); if (L.en >= 0 && en - L.en >= 8) L.yumU = 0; L.en = en
   L.tired = approach(L.tired, clamp((P.tiredBelow - en) / (P.tiredBelow - 5), 0, 1), 1.5, dt); L.hungry = en <= (P.hungryAt ?? ENERGY_LOW_DEFAULT) ? 1 : 0
-  if (!L.fid && !st.idleTime && !(fitted && st.talking) && L.idle > P.fidgetAfter && L.lie < 0.2) { L.fidN -= dt; if (L.fidN <= 0) { const inn = indoors(), seated = L.sit > 0.5 || rest, set = (WIN_ && WIN_.__herFids) || (seated ? P.sets.seated : L.hungry ? P.sets.hungry : rainy && !inn ? P.sets.rain : T.night > 0.6 ? P.sets.night : inn ? (WIN_.__herNearStove ? P.sets.stove : P.sets.indoor) : P.sets.day); let f = set[Math.floor(L.rnd() * set.length)]; if (f === L.fidPrev) f = set[(set.indexOf(f) + 1) % set.length]; L.fid = f; L.fidPrev = f; L.fu = 0; L.fidN = between(L.rnd, P.fidgetEvery) } }
+  if (!L.play?.id && !L.fid && !st.idleTime && !(fitted && st.talking) && L.idle > P.fidgetAfter && L.lie < 0.2) { L.fidN -= dt; if (L.fidN <= 0) { const inn = indoors(), seated = L.sit > 0.5 || rest, set = (WIN_ && WIN_.__herFids) || (seated ? P.sets.seated : L.hungry ? P.sets.hungry : rainy && !inn ? P.sets.rain : T.night > 0.6 ? P.sets.night : inn ? (WIN_.__herNearStove ? P.sets.stove : P.sets.indoor) : P.sets.day); let f = set[Math.floor(L.rnd() * set.length)]; if (f === L.fidPrev) f = set[(set.indexOf(f) + 1) % set.length]; L.fid = f; L.fidPrev = f; L.fu = 0; L.fidN = between(L.rnd, P.fidgetEvery) } }
   L.yawn = 0; L.bagKick = 0; L.fsq = 0; L.shut = 0; let fidLookY = 0
   if (L.fid) {
     const d = FID[L.fid], u0 = L.fu; L.fu += dt; const u = L.fu, e = envelope(u, d, 0.45) * idleK * MOT, k = u / d
@@ -157,7 +157,7 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   // ---- a happy skip now and then on a long walk (fine weather, daytime) ----
   const walking = m > 0.5 && L.run < 0.3 && !busy && !ride
   L.walkT = walking ? L.walkT + dt : 0
-  if (P.can.skip && walking && !rainy && T.night < 0.5 && L.mood === 'happy') { L.skipN -= dt; if (L.skipN <= 0) { L.skipU = 0; L.skipN = between(L.rnd, P.skipEvery) } }
+  if (!st.playful && P.can.skip && walking && !rainy && T.night < 0.5 && L.mood === 'happy') { L.skipN -= dt; if (L.skipN <= 0) { L.skipU = 0; L.skipN = between(L.rnd, P.skipEvery) } }
   if (!walking) L.skipU = 9
   L.skipU += dt; const ske = envelope(L.skipU, 2.2, 0.35) * MOT; L.skip = ske
   if (ske > 0) { const hop = Math.max(0, Math.sin(st.phase * 2)); B.root.position.y += 0.014 * ske * hop * hop; B.upL.rotation.x *= 1 + 0.7 * ske; B.upR.rotation.x *= 1 + 0.7 * ske
@@ -166,7 +166,7 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   // 1 slide: plants her heels and leans way back, front foot out, back foot dragging, arms flung up, dust at her heels
   // 2 teeter: tips forward onto her toes, arms windmilling  3 catch: upright with a little bounce
   L.runT = m > 0.7 && L.run > 0.6 ? (L.runT || 0) + dt : Math.max(0, (L.runT || 0) - dt * 3)
-  if (P.can.skid && dm < -2.2 && L.runT > P.skidAfterRun && L.skidU > SKID_D) { L.runT = 0; if (L.rnd() < P.skidChance) { L.skidU = 0; L.skidSd = L.rnd() < 0.5 ? -1 : 1 } }
+  if (!st.playful && P.can.skid && dm < -2.2 && L.runT > P.skidAfterRun && L.skidU > SKID_D) { L.runT = 0; if (L.rnd() < P.skidChance) { L.skidU = 0; L.skidSd = L.rnd() < 0.5 ? -1 : 1 } }
   if (L.skidU < SKID_D && L.skidU > 0.15 && dm > 1.5) L.skidU = SKID_D // she set off again (speed rising): drop it
   L.skidU += dt; const su = L.skidU, on = su < SKID_D ? sst(0, 0.06, su) * (1 - sst(SKID_D - 0.2, SKID_D, su)) * MOT : 0
   L.skid = on; L.dust = su < 0.42 && on > 0.3 ? 1 : 0

@@ -1,4 +1,5 @@
 import {Vector3, Quaternion, Euler} from 'three'
+import {remaining} from './playerPlay.js'
 import {contact} from './villagerWalk.js'
 import {requiredDrop} from '../physics/support.js'
 
@@ -16,7 +17,10 @@ export function makePlayerContact(){
   return (B,st,L)=>{
     const frame=st.footFrame
     const flow=L.flow
-    const m=Math.max(st.stepK || 0,(flow?.closing || 0)*.41)
+    const stop=L.play?.id==='skid'?L.play:null
+    const time=stop?.time||0
+    const settle=stop?Math.min(1,Math.max(0,(.83-time)/.27)):0
+    const m=Math.max(settle*.5,st.stepK || 0,(flow?.closing || 0)*.41)
     if(!frame || !st.stepLength || m<.015 || st.act || st.air>.002 || L.skid || L.skip || st.furniture?.k>.001){
       for(const f of feet) f.locked=false
       return
@@ -54,9 +58,25 @@ export function makePlayerContact(){
       }
       f.locked=u<support
       f.z=f.target.z-.004
+      // Lead foot lands first. Follow with a shorter, lower closing step.
+      // Once planted, subtract the actual coasting distance from the target.
+      let roll=0,blend=0
+      if(settle){
+        const first=left===(stop.side<0)
+        const u=Math.min(1,Math.max(0,first?time/.205:(time-.205)/.325))
+        const lift=Math.sin(Math.PI*u)**2
+        const from=first?-.036:-.045,to=first?.006+remaining(stop,Math.max(time,.205))/scale:-.004
+        blend=Math.min(1,time/.065)*settle
+        const z=from+(to-from)*u*u*(3-2*u)
+        f.z+=(z-f.z)*blend
+        f.y+=((first?.031:.019)*lift-f.y)*blend
+        f.target.z=f.z+.004
+        f.locked=false
+        roll=first?-.19*Math.sin(Math.PI*u):.29*(1-u)
+      }
       const floor=ground ? clamp(ground.height(f.target.z,x),.022) : 0
       const push=Math.sin(tau*swing)*Math.max(0,1-2*swing)
-      f.pitch=.65*push*m
+      f.pitch=.65*push*m*(1-blend)+roll*blend
       f.roll=0
       if(ground && Math.abs(floor)>.0001){
         f.pitch+=clamp(ground.pitch(f.target.z,x),.26)
@@ -77,6 +97,11 @@ export function makePlayerContact(){
       B.hips.position.x+=flow.shift*strength
       B.hips.rotation.y+=.075*Math.sin(st.phase)*flow.weight*strength
       B.root.position.y-=flow.sink*strength
+    }
+    if(settle){
+      const compression=Math.exp(-(((time-.235)/.075)**2))+.65*Math.exp(-(((time-.55)/.09)**2))
+      B.root.position.y-=.005*compression
+      B.hips.position.x+=stop.side*.006*Math.sin(time*10)*settle
     }
     B.hips.scale.lerp(local.setScalar(1),strength)
     hips.copy(B.hips.quaternion).invert()
