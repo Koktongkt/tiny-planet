@@ -9,7 +9,8 @@ the hard edge between lawn and tall grass into a walk: house, rose arch, flower 
 ## The look (KT's picks, 22 Dec 2026)
 - Honey cottage with a jar shelf. Three classic painted hives: teal, gold, rose. Wild honey nests in eight trees:
   five persimmons (three with ladders), the blossom tree, and two trees of the grove that already stands there, so the
-  farm is busier with only one more trunk (KT asked for more nests, not crowded; six or eight is still KT's pick).
+  farm is busier with only one more trunk (KT picked eight). Three persimmons stand in an even row
+  along the main path, and none stands beside the arch.
   The bench faces the hives.
 - Flower sea: the meadow's own six flowers growing from the short lawn, thickest at the hives, low in front of the hive
   doors and round the bench. No tall meadow grass on the farm, and no farm flowers out in the meadow.

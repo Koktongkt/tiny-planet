@@ -32,7 +32,7 @@ export const TREES = [
   { id: 'treePersimmon', x: -.72, y: -.7, s: .84, r: .6, nest: [.29, -.1], ladder: [.12, .42, .52, .92] },
   { id: 'treePersimmon', x: 1.98, y: -2.04, s: .8, r: 2.9, nest: [-.25, .12] },
   { id: 'treePersimmon', x: 2.5, y: -.1, s: .84, r: 1.3, nest: [-.27, -.14], ladder: [-.38, .2, .52, .92] },
-  { id: 'treePersimmon', x: 3.02, y: -2.3, s: .64, r: 3.6, nest: [-.05, .24] }, // beside the arch, on the path side
+  { id: 'treePersimmon', x: .66, y: -2.08, s: .66, r: 3.6, nest: [.1, .23] }, // on the path side, midway between the honey tree and the bench tree
   { id: 'treeSakura', x: 3.62, y: -.6, s: .74, r: .8, nest: [-.2, -.17] },
 ]
 // nests hung in the two nearest trees of the grove that already stands there, so the farm gets busier without more trunks
