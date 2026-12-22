@@ -315,3 +315,7 @@ KT selected B with closer-fitting sleeve and trouser cuffs as the default player
 ### Harbour sellers approved 17 December 2026
 
 Keep the [approved seller models](../../src/characters/villagers/HarbourSellers.jsx) in the [harbour](../harbour.md). Mio runs the seafood counter with an auburn updo, yellow hair clip and teal apron. Nagi runs the tackle shop with a rust-orange cap, teal shirt and dark overalls. Both use dedicated cast profiles, the shared BatchMember adaptive B ink pass and their own sculpted hands. Keep the fitted beanie with the hair and preserve Nagi’s chin line. Keep their independent faces, outfits, dialogue keys and schedules.
+
+### Masaru · General store · Pass 8 approved 22 December 2026
+
+Use [Masaru](../../src/characters/villagers/Masaru.jsx) and review him at /masaru.html in the development server. Preserve the narrow temples, rounded lower cheeks, fuller swept hair, fitted sash, solid brown eyes, tapered brows and wide frames. The pencil rests above his ear and the red notebook sits in the apron pocket. This approval covers the static studio model only. Keep the studio independent of the live cast until movement and shop routines are integrated.
