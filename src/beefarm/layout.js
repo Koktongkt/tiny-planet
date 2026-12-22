@@ -8,11 +8,14 @@ const B = OPEN_PLOTS[1]
 export const FARM_C = dir(B.lat, B.lon)
 const N = new THREE.Vector3(0, 1, 0).projectOnPlane(FARM_C).normalize(), E = new THREE.Vector3(Math.cos(B.lon), 0, -Math.sin(B.lon))
 // x east (toward her house), y north (uphill), world units
-export const pt = (x, y) => { const d = Math.hypot(x, y) / R; return d < 1e-6 ? FARM_C.clone() : FARM_C.clone().multiplyScalar(Math.cos(d)).addScaledVector(E.clone().multiplyScalar(x).addScaledVector(N, y).normalize(), Math.sin(d)).normalize() }
+// These run for thousands of plants while the world loads, so they reuse scratch and flat arrays (docs/memory-framework.md).
+const _d = new THREE.Vector3(), dist = (x, y) => Math.sqrt(x * x + y * y)
+export const pt = (x, y) => { const d = Math.hypot(x, y) / R; return d < 1e-6 ? FARM_C.clone() : FARM_C.clone().multiplyScalar(Math.cos(d)).addScaledVector(_d.copy(E).multiplyScalar(x).addScaledVector(N, y).normalize(), Math.sin(d)).normalize() }
 export const xy = (n) => { const d = n.angleTo(FARM_C) * R, x = n.dot(E), y = n.dot(N), l = Math.hypot(x, y) || 1; return [d * x / l, d * y / l] }
 export const TRAIL = [[4.75, -3.05], [4.2, -2.35], [3.4, -1.65], [2.5, -1.0], [1.5, -.5], [.5, -.18], [-.5, 0], [-1.5, .18], [-2.4, .33], [-3.2, .45], [-3.85, .78]]
-const curve = new THREE.CatmullRomCurve3(TRAIL.map(([x, y]) => new THREE.Vector3(x, 0, y))), P = curve.getSpacedPoints(120)
-export const trailDist = (x, y) => { let b = 1e9; for (const p of P) b = Math.min(b, (p.x - x) ** 2 + (p.z - y) ** 2); return Math.sqrt(b) }
+const curve = new THREE.CatmullRomCurve3(TRAIL.map(([x, y]) => new THREE.Vector3(x, 0, y))), flat = (points) => Float64Array.from(points.flatMap(p => [p.x, p.z])), P = flat(curve.getSpacedPoints(120))
+const nearest = (a, x, y) => { let b = 1e9; for (let i = 0; i < a.length; i += 2) { const u = a[i] - x, v = a[i + 1] - y, d = u * u + v * v; if (d < b) b = d } return Math.sqrt(b) }
+export const trailDist = (x, y) => nearest(P, x, y)
 export const trailAt = (u) => { const p = curve.getPointAt(u), t = curve.getTangentAt(u); return { x: p.x, y: p.z, tx: t.x, ty: t.z } }
 /** unit tangent at (x, y) pointing toward (fx, fy) */
 export const facing = (x, y, fx, fy) => { const n = pt(x, y); return pt(fx, fy).sub(n).projectOnPlane(n).normalize() }
@@ -65,14 +68,14 @@ export const SHRUBS = [
 
 const archPost = (side) => [ARCH.x + side * ARCH_HALF * ARCH.ty, ARCH.y - side * ARCH_HALF * ARCH.tx]
 // Bare feet round solid things: [x, y, bare radius, radius where the planting is back to full height]. The hives stand IN the flowers.
-const FEET = [...TREES.map(t => [t.x, t.y, .1, .2]), ...LANDINGS.flat().map(([x, y]) => [x, y, .05, .13]), ...SHRUBS.map(b => [b.x, b.y, .13 * b.s, .15 * b.s + .06]), ...HIVES.map(h => [h.x, h.y, .16, .22]), [BENCH.x, BENCH.y - .16, .13, .22], [BENCH.x, BENCH.y + .16, .13, .22], [TABLE.x, TABLE.y, .26, .4], [...archPost(1), .06, .12], [...archPost(-1), .06, .12], [BASKET.x, BASKET.y, .13, .22]]
+const FEET = Float64Array.from([...TREES.map(t => [t.x, t.y, .1, .2]), ...LANDINGS.flat().map(([x, y]) => [x, y, .05, .13]), ...SHRUBS.map(b => [b.x, b.y, .13 * b.s, .15 * b.s + .06]), ...HIVES.map(h => [h.x, h.y, .16, .22]), [BENCH.x, BENCH.y - .16, .13, .22], [BENCH.x, BENCH.y + .16, .13, .22], [TABLE.x, TABLE.y, .26, .4], [...archPost(1), .06, .12], [...archPost(-1), .06, .12], [BASKET.x, BASKET.y, .13, .22]].flat())
 // a trodden way from the trail, past the front of each hive, to the bench
-const walk = new THREE.CatmullRomCurve3([[.98, -.34], [.86, -.7], [.88, -1.12], [.86, -1.45]].map(([x, y]) => new THREE.Vector3(x, 0, y))).getSpacedPoints(40)
-const walkDist = (x, y) => { let b = 9; for (const p of walk) b = Math.min(b, Math.hypot(p.x - x, p.z - y)); return b }
+const walk = flat(new THREE.CatmullRomCurve3([[.98, -.34], [.86, -.7], [.88, -1.12], [.86, -1.45]].map(([x, y]) => new THREE.Vector3(x, 0, y))).getSpacedPoints(40))
+const walkDist = (x, y) => Math.min(9, nearest(walk, x, y))
 /** how tall plants may stand here (0 bare .. 1): paths are trodden with a ragged edge, the cottage and its door stay clear */
 export const room = (x, y) => {
   const rag = .05 * Math.sin(x * 9 + y * 4) + .04 * Math.sin(y * 13 - x * 5)
-  let k = Math.min(ss(trailDist(x, y) + rag, .14, .34), ss(walkDist(x, y) + rag, .08, .24)); for (const [u, v, r0, r1] of FEET) k = Math.min(k, ss(Math.hypot(x - u, y - v), r0, r1))
+  let k = Math.min(ss(trailDist(x, y) + rag, .14, .34), ss(walkDist(x, y) + rag, .08, .24)); for (let i = 0; i < FEET.length; i += 4) { const d = dist(x - FEET[i], y - FEET[i + 1]); if (d < FEET[i + 3]) k = Math.min(k, ss(d, FEET[i + 2], FEET[i + 3])) }
   const h = Math.max(Math.abs(x - HOUSE.x) - .56, Math.abs(y - HOUSE.y) - .47), lean = Math.max(Math.abs(x - 1.08) - .36, Math.abs(y - 1.2) - .42), door = Math.max(Math.abs(x - .14) - .2, Math.abs(y - .45) - .4)
   return Math.min(k, ss(Math.min(h, lean), .02, .14), ss(door, 0, .16))
 }

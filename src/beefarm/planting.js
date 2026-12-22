@@ -22,9 +22,9 @@ export const farmFlowers = () => all().filter(it => it.bare)
 /** approved lawn tufts (vegGrass / vegTallGrass) among the flowers, one to about every eight */
 export const farmTufts = () => farmFlowers().filter((_, i) => i % 8 === 2).map((it, i) => ({ id: i % 5 === 1 ? 'vegTallGrass' : 'vegGrass', pos: it.pos, q: it.q, s: .85 + (i % 7) * .07, c: new THREE.Color().setScalar(.92 + (i % 4) * .04) }))
 function build(GRASS_H) {
-  const rng = mulberry32(20261222), out = [], X0 = -3.7, W = 8, Y0 = -2.6, H = 4.8
+  const rng = mulberry32(20261222), out = [], mix = new Float64Array(6), X0 = -3.7, W = 8, Y0 = -2.6, H = 4.8
   for (let i = 0, N = Math.round(W * H * SPOTS); i < N; i++) {
-    const x = X0 + rng() * W, y = Y0 + rng() * H, keep = rng(), a = rng(), shade = .9 + rng() * .12, f = rng(), mix = [rng(), rng(), rng(), rng(), rng(), rng()]
+    const x = X0 + rng() * W, y = Y0 + rng() * H, keep = rng(), a = rng(), shade = .9 + rng() * .12, f = rng(); for (let j = 0; j < 6; j++) mix[j] = rng()
     const w = wild(x, y), g = bloom(x, y), d = Math.max(w * .85, g); if (d < .04 || keep > d * 1.05) continue
     const k = room(x, y); if (k < .1) continue
     const n = pt(x, y); if (distToCurve(n, pathDir, 400) * R < .24) continue
