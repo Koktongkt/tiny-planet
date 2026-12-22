@@ -6,7 +6,7 @@ import { woodland } from './world/forestLayout.js'
 // The reworked planet places its props from world/zoneLayout.js and runs the train on world/railway.js's coast ring
 // (with its river trestle); ?world=old keeps the placement below verbatim.
 import * as THREE from 'three'
-import React, { useMemo, useRef, lazy, Suspense } from 'react'
+import React, { useEffect, useState, useMemo, useRef, lazy, Suspense } from 'react'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Outlines } from '@react-three/drei'
@@ -21,7 +21,7 @@ import { OLD_WORLD } from './world/flag.js'
 import { WATER_DROP } from './world/shoreSetting.js'
 import { useLook } from './world/useLook.js' // water drawn lower than its gameplay level (look A banks; 0 in the old world)
 import { halts } from './world/railReview.js'
-import { railStudy, railDraft, seedRailOff, railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
+import { railEngineering, railStudy, railDraft, seedRailOff, railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
 import { millSite } from './world/millLayout.js'
 import {fieldDistance} from './world/meadowRelief.js'
 import { tint as beeFarmTint } from './beefarm/layout.js'
@@ -284,6 +284,16 @@ const _rt = (lon) => { const t = railTangent(lon); return new THREE.Vector3(t.x,
 // Five temporary boarding pads. No interactions or timetable changes.
 const SurveyCars = import.meta.env.DEV ? lazy(()=>import('./art/train/TrainSkin.jsx')) : null
 function SurveyHalts(){
+  const [details,setDetails]=useState(null)
+  useEffect(()=>{
+    if(!import.meta.env.DEV || !railEngineering)return
+    let active=true
+    import('./world/railEngineering.js').then(({buildDetails})=>{
+      if(active)setDetails(buildDetails())
+    })
+    return ()=>{active=false}
+  },[])
+  useEffect(()=>()=>details?.dispose(),[details])
   const geometry=useMemo(()=>{
     const wood=[], pos=[], idx=[]
     function board(lon,x,y,w,h,d){
@@ -307,7 +317,7 @@ function SurveyHalts(){
       }
     }
     const crossings=[1.35558,1.83759,...halts.filter(h=>h.side<0).map(h=>railBehind(h.lon,-h.access))]
-    for(const lon of crossings)for(let j=-2;j<=2;j++){
+    if(!railEngineering)for(const lon of crossings)for(let j=-2;j<=2;j++){
       const l=railBehind(lon,j*.066)
       for(const x of [-.215,0,.215]) board(l,x,railHeight(l)+.026,x===0?.105:.258,.041,.063)
     }
@@ -331,7 +341,7 @@ function SurveyHalts(){
     wood.forEach(g=>g.dispose())
     return {deck,bed}
   },[])
-  return <><mesh geometry={geometry.deck} material={ZM.plank}/><mesh geometry={geometry.bed} material={ZM.stone}/></>
+  return <>{details && <primitive object={details}/>}<mesh geometry={geometry.deck} material={ZM.plank}/><mesh geometry={geometry.bed} material={ZM.stone}/></>
 }
 function Train() {
   const rails = useMemo(() => { const mk = (off) => { const pos = [], idx = []; const N = 900; for (let i = 0; i <= N; i++) { const lon = (i / N) * Math.PI * 2; for (const s of [-1, 1]) { const n = railPoint(lon, off + s * (-0.011)); pos.push(...n.multiplyScalar(R + railHeight(lon) + 0.05).toArray()) } if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2) } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g }; return [mk(-0.07), mk(0.07)] }, [])

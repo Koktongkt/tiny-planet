@@ -22,6 +22,7 @@ const review = !!import.meta.env?.DEV && !OLD_WORLD && typeof location !== 'unde
   && new URLSearchParams(location.search).get('view')==='zone'
 
 export const railDraft = review && new URLSearchParams(location.search).has('railDraft')
+export const railEngineering = railDraft && new URLSearchParams(location.search).has('engineering')
 export const railStudy = review && (railDraft || new URLSearchParams(location.search).has('railBefore'))
 if(railStudy){
   const shots={
@@ -56,8 +57,16 @@ function profile(lon,ease,study=railDraft){
          - .070*(ease(.99,1.168,w)-ease(1.333,1.50,w))
          + .020*(ease(1.333,1.50,w)-ease(1.76,2.025,w))
 }
-export const railLat = OLD_WORLD ? () => TRAIN_LAT : lon=>TRAIN_LAT+profile(lon,sst)
-const railSlope = OLD_WORLD ? () => 0 : lon=>profile(lon,dsst)
+// Blend each transition over a short, symmetric window. Apply the same
+// weights to the derivative so bogie headings follow the eased centreline.
+function alignment(lon,ease){
+  if(!railEngineering) return profile(lon,ease)
+  let sum=0
+  for(let i=-3;i<=3;i++)sum+=(4-Math.abs(i))*profile(lon+i*.004,ease)
+  return sum/16
+}
+export const railLat = OLD_WORLD ? () => TRAIN_LAT : lon=>TRAIN_LAT+alignment(lon,sst)
+const railSlope = OLD_WORLD ? () => 0 : lon=>alignment(lon,dsst)
 /** unit vector of the rail centre line at `lon` */
 export const railDir = (lon) => dir(railLat(lon), lon)
 /** unit tangent of the ring at `lon`, eastward (the train's direction of travel) */
@@ -147,7 +156,7 @@ const engineered = railDraft && (()=>{
     for(let j=centre-radius;j<=centre+radius;j++)high=Math.max(high,samples[j],height(railPoint(lonAtArc(j*step),stop.side*.47)))
     samples.fill(high,centre-radius,centre+radius+1)
   }
-  const profile=gradeLine(samples,step)
+  const profile=gradeLine(samples,step,railEngineering ? .055 : .065)
   return lon=>{
     const f=arcAt(wrap(lon))/step, i=Math.floor(f)
     return profile[i%AN]+(profile[(i+1)%AN]-profile[i%AN])*(f-i)
