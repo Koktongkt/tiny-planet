@@ -25,6 +25,7 @@ import { RAMP, PAL, makeProp, CATALOG, compose } from '../props/kit.js'
 import { dutchHub } from '../props/items/windmill.js'
 import { wind } from './wind.js'
 import { mulberry32 } from './scatter.js'
+import { orchardGrass } from '../draft/meadowEdge.js'
 import {homestead,washing} from './millHomestead.js'
 import { countryside } from './countryside.js'
 import { meadowDestinations } from './meadowDestinations.js'
@@ -74,6 +75,7 @@ function field(open = []) {
     const gold=Math.max(0,1-((x-5.79)**2+(y-1.28)**2)/2,1-((x+5.23)**2+(y-4.06)**2)/3)
     items.push({ family,flowerScale:y< -2.45 && Math.abs(x)<2.8 ? 1.09+.12*Math.sin(23*x+18*y):1, ...place(n, -0.01, 0), s: Math.max(.02,s * cut * lookoutGrassScale(n) * GRASS_H * (.91+.18*patch)), c: new THREE.Color(.91+.16*patch+.39*gold,1,.96-.06*patch-.21*gold).multiplyScalar(shade) })
   }
+  items.push(...orchardGrass(GRASS_H))
   return items
 }
 

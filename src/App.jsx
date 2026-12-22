@@ -1988,6 +1988,7 @@ function useSlices() {
 // that tap (a tap on a forage spot or plot walks her too, but the thing itself is the marker there)
 const outGoal = () => { const P = window.__player, n = TAP.out; if (!n || HOME.inside || !P || P.target !== n) return null; if (outGoal.n !== n) { outGoal.n = n; outGoal.v = { p: n.clone().multiplyScalar(R + height(n)), up: n } } return outGoal.v }
 const OutdoorPin = () => <SproutPin read={outGoal} size={PIN_PLANET} />
+const OrchardDraft = lazy(() => import('./draft/Orchard.jsx'))
 function Planet() {
   const k = useSlices()
   const onDown = (e) => {
@@ -2011,6 +2012,7 @@ function Planet() {
     {k >= 3 && NEWCHAR && <Bench />}{k >= 3 && NEWCHAR && <BakeryTables />}
     {k >= 3 && CHIBI && <Suspense fallback={null}><Basis n={COOK.stove} fwd={COOK.fwd} lift={0.005}><group scale={DAIKICHI_SCALE}><CookStove get={() => NPCS.find(c => c.w.cfg.name === 'cook')?.st.life} /></group></Basis></Suspense>}
     {VIEW.mode === 'lineup' && <Suspense fallback={null}><LineupLazy /></Suspense>}
+    <OutdoorScenery>{k >= 3 && q.get('orchard') && <Suspense fallback={null}><OrchardDraft /></Suspense>}</OutdoorScenery>
     <OutdoorScenery><DeferredZones />
     {woodland && k>=3 && <Cull area="forest" n={Zc.forest} also={NORTH_CULL} d={17}><Suspense fallback={null}>
       <ForestFloor player={P} grove={WILD.byId.treeCamphor} spots={WILD.forestSpots} north={NORTH}/>
