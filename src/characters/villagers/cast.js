@@ -20,6 +20,7 @@ export const cast={
   Hana:profile(.75,[12,.65,.65,.73],[2.5,.21,.24,-.09,.12],'look','','Checks the basket contents'),
   Oharu:profile(.75,[10,.72,.52,.83],[3.2,-.24,.08,.07,.09],'look sell','sell','Small reassuring nod'),
   Gonta:profile(.75,[10,.65,.72,.43],[3.1,.34,.14,-.035,.04],'look fish','fish','Checks the float'),
+  Masaru:profile(.86,[11,.68,.60,.55],[3.2,.42,.04,-.06,.12],'look','ledger pencil','Checks the shopfront'),
   Mio:profile(1,[14,.49,.79,.84],[2.6,-.31,.06,-.09,.07],'look','','Watches the market aisle'),
   Nagi:profile(.75,[11,.67,.52,.46],[3.6,.34,-.08,.04,.03],'look','','Looks out at the boats'),
   Tetsuo:profile(.75,[11,.50,.75,.55],[3.4,.43,-.08,.025,.04,1.7,.06],'look','hoe','Surveys the field'),

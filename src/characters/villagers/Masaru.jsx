@@ -1,4 +1,6 @@
 import React from 'react'
+import BatchMember from '../rig/BatchMember.jsx'
+import {masaruLife,masaruContact} from '../../animation/masaru.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import * as THREE from 'three'
 import {Character, Merge, spec} from '../../GhibliPerson.jsx'
@@ -68,7 +70,8 @@ const temples=sides.map(d=>sweptLock([[d*.054,.019,.036],[d*.06,.009,.029],
   [d*.062,-.003,.021],[d*.056,-.022,.019]],.0048,.005))
 const pencil=new THREE.CylinderGeometry(.0035,.0035,.044,6)
 const point=new THREE.ConeGeometry(.0035,.008,6)
-function Hair({set}){
+function Hair({set,secondary}){
+  const Grip=secondary?Merge:React.Fragment
   return <group ref={set('hair')}><Merge>
     <Ears skin={skin} spread={.0595}/>
     <group userData={{hair:true}}>
@@ -77,11 +80,11 @@ function Hair({set}){
     </group>
     {whiskers.map((geo,i)=><Piece key={'lip'+i} geo={geo} color="#70412b" outline={false}/>)}
     {temples.map((geo,i)=><Piece key={'side'+i} geo={geo} color="#a58c75" outline={false}/>)}
-    <group position={[.077,-.005,.009]} rotation={[-.87,0,-.44]}>
+    <group ref={secondary ? set("pencil") : undefined} position={[.077,-.005,.009]} rotation={[-.87,0,-.44]}><Grip>
       <Piece geo={pencil} color={gold}/>
       <Piece geo={point} position-y={.026} color="#ffd9a2" outline={false}/>
       <Piece color="#382a22" position-y={.0295} scale={.0016} outline={false}/>
-    </group>
+    </Grip></group>
   </Merge></group>
 }
 const S=spec(body), waist=S.bellyY+.01
@@ -134,17 +137,22 @@ const tails=sides.map(d=>{
 const book=new RoundedBoxGeometry(.028,.036,.005,2,.002)
 const pocket=new RoundedBoxGeometry(.04,.034,.005,2,.0024)
 const seam=new RoundedBoxGeometry(.04,.003,.004,2,.001)
-function Apron({hipsY}){
+function Apron({hipsY,secondarySet}){
+  const Part=secondarySet?Merge:React.Fragment
   return <group position={[0,waist-hipsY,.006]}>
+    <group ref={secondarySet?.("apron")}><Part>
     <Piece geo={cloth} color={teal} scale-z={.78}/>
     <Piece geo={hem} color="#29493f" scale-z={.78} outline={false}/>
-    <Piece geo={tie} color={rust} scale={[.968,1,.87]}/>
-    {tails.map((geo,i)=><Piece key={i} geo={geo} color={i?'#d15a31':'#b94727'}/>)}
-    <Piece geo={knot} color="#dc6337" position={[0,-.005,.070]} rotation-z={-.2}/>
-    <Piece geo={crease} color="#e87542" position={[-.005,-.004,.075]} rotation-z={-.25} outline={false}/>
     <group position={[-.044,-.051,.063]} rotation-y={-.43}>
-      <Piece geo={book} color="#c8432a" rotation-z={.11} position-y={.011}/>
-      <Piece geo={book} color="#ffdda1" rotation-z={.11} position={[0,.012,.0002]} scale={[.89,1,.72]} outline={false}/>
+      <group ref={secondarySet?.("notebook")} position-y={.011} rotation-z={.11}>
+        <Part>
+          <Piece geo={book} color="#c8432a" position-z={-.001}/>
+          <Piece geo={book} color="#ffdda1" scale={[.94,.96,.77]} position-z={.001} outline={false}/>
+        </Part>
+        <group ref={secondarySet?.("cover")} position={[-.014,0,.003]}>
+          <Piece geo={book} color="#c8432a" scale={[1,1,.24]} position-x={.014} outline={false}/>
+        </group>
+      </group>
       <Piece geo={pocket} color="#41685a" position-z={.004} outline={false}/>
       <Piece geo={seam} color="#527869" position={[0,.015,.006]} outline={false}/>
     </group>
@@ -153,6 +161,13 @@ function Apron({hipsY}){
         <Piece position-y={.0063} scale={[.0046,.0055,.0018]} color={gold} outline={false}/>
       </group>)}
     </group>
+    </Part></group>
+    <Piece geo={tie} color={rust} scale={[.968,1,.87]}/>
+    <group ref={secondarySet?.("sashEnds")}><Part>
+    {tails.map((geo,i)=><Piece key={i} geo={geo} color={i?'#d15a31':'#b94727'}/>)}
+    </Part></group>
+    <Piece geo={knot} color="#dc6337" position={[0,-.005,.070]} rotation-z={-.2}/>
+    <Piece geo={crease} color="#e87542" position={[-.005,-.004,.075]} rotation-z={-.25} outline={false}/>
   </group>
 }
 function Sleeve(){
@@ -170,6 +185,11 @@ function Boot(){
 const cfg={name:'Masaru',age:'adult',walk:{idle:'still'},body,hair:{style:'chibi',c:hair},
   outfit:{type:'shirt',skin,top:shirt,bottom:'#453932',shoe:'#884827',shoeY:.045,sleeve:'short',separateSleeves:true},
   ext:{Hair,Face,Coat,HipCloth:Apron,Sleeve,Boot}}
+const member=['general store','Masaru',.59,'']
+const moving={...cfg,ext:{...cfg.ext,life:masaruLife,post:(refs,st)=>masaruContact(refs,st,S)}}
 export default function Masaru({st,touch}){
+  if(st.contextual)return <BatchMember member={member} st={st} touch={touch}>
+    <Character cfg={moving} st={st} res={touch?40:56}/>
+  </BatchMember>
   return <Character cfg={cfg} st={st} res={touch?40:56}/>
 }

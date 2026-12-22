@@ -254,7 +254,7 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
 // LG (featOff.linerGap): draw the liner as a separate thick stroke with round ends, lifted off the eye by this many eye
 // heights (0 = the template, a stroke centred on the eye edge)
 const faceFS = (FY1 = FY1_DEF, FY0 = FY0_DEF, BL = BLUSH, DY = 0, EDX = 0, EDY = 0, HL2 = 0, LD = 0, GL = 1, LG = 0, iris = IRIS, eyeHeight = 1, linerWing = false, glintY = .36, blushColor = '#f4928c', softDoubleLid = false, miller = false, irisWidth = .78, irisHeight = .97, lowerLid, outerWhite, eyeInset = 0, linerScale = 1, closedLid = .45, surface = 0, relaxedLid = false, solidEye = false) =>
- `uniform sampler2D map; uniform float uCellA, uCellB, uMix, uOpen, uSquint, uBlush, uBig, uLash, uArc; uniform vec2 uGaze; uniform vec3 uLight, uAmb; varying vec2 vUv;
+ `uniform sampler2D map; uniform float uBrow, uCellA, uCellB, uMix, uOpen, uSquint, uBlush, uBig, uLash, uArc; uniform vec2 uGaze; uniform vec3 uLight, uAmb; varying vec2 vUv;
   vec4 cellTex(float k, vec2 u){ vec2 cl = vec2(mod(k, 2.), floor(k*.5)); return texture2D(map, vec2((cl.x + u.x)*.5, (1. - cl.y + u.y)*.5)); }
   float cov(float d){ return clamp(.5 - d/max(fwidth(d), 1e-7), 0., 1.); }
   float cap(float t){ t = 1. - clamp(t, 0., 1.); return sqrt(1. - t*t); } // a round stroke end
@@ -342,6 +342,7 @@ ${HL2 ? `      over(e, vec3(1.), ${f5(HL2)}*aI*cov(length(p - I0 - vec2(-.34*IR.
       float a = (rr < .62 ? mix(.9, .8, rr/.62) : mix(.8, 0., clamp((rr - .62)/.38, 0., 1.)))*cov(eSD(B, vec2(${f5(BL.r)}, ${f5(BL.r * 0.86)})));
       ${surface ? `a = mix(a, .82*(1.-smoothstep(.04,1.17,length(B/vec2(${f5(BL.r)},${f5(BL.r*.88)})))), ${f5(surface)});` : ''}
       over(c, ${lin(blushColor)}, clamp(a*uBlush, 0., .97)); }
+    ${solidEye ? `if(p.y>.0005) u.y-=uBrow*(p.x>0.?1.:.32)/${f5(FY1-FY0)};` : ''}
     vec4 t = mix(cellTex(uCellA, u), cellTex(uCellB, u), uMix); over(c, t.a > 0. ? t.rgb : vec3(0.), t.a);
     eye(c, p, -1.); eye(c, p, 1.);
     if (c.a < .01) discard;
@@ -449,7 +450,7 @@ export function wireGlassesGeo({ r = 0.0152, offsetX = 0, wire = '#b5843e', ink 
 const wireMat = () => { const m = cel('#ffffff').clone(); m.uniforms = { ...m.uniforms, ...CEL_U, uColor: { value: new THREE.Color(1, 1, 1) } }; m.vertexColors = true; return m }
 
 const faceMat = (kind, fy1, fy0, bl, dy, off, atlas) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
-  uniforms: { map: { value: atlas }, uCellA: { value: 0 }, uCellB: { value: 0 }, uMix: { value: 1 }, uOpen: { value: kind==='ume' ? 0 : 1 }, uSquint: { value: 0 },
+  uniforms: { map: { value: atlas }, uBrow: {value:0}, uCellA: { value: 0 }, uCellB: { value: 0 }, uMix: { value: 1 }, uOpen: { value: kind==='ume' ? 0 : 1 }, uSquint: { value: 0 },
     uBlush: { value: 1 }, uBig: { value: 1 }, uLash: { value: 0 }, uArc: { value: kind==='ume' ? 1 : 0 }, uGaze: { value: new THREE.Vector2() }, uLight: CEL_U.uLight, uAmb: CEL_U.uAmb },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
   fragmentShader: faceFS(fy1, fy0, bl, dy, off?.eyeDx ?? 0, off?.eyeDy ?? 0, off?.hl2 ?? 0, off?.linerDown ?? 0, off?.glint ?? 1, off?.linerGap ?? 0,
@@ -512,7 +513,12 @@ export function makeFace({ kind, glasses: glassC, wire = null, defaultSquint = 0
       // Ume’s smiling lids are part of her design, independent of mouth or mood.
       if(kind==='ume'){arc=1;open=0;lashT=o.lash=0;bigT=o.big=1}
       if (cell !== o.B) { if (o.mix >= 0.5) o.A = o.B; o.B = cell; o.mix = 0 }
-      o.mix = approach(o.mix, 1, 9, dt); o.lash = approach(o.lash, lashT, 6, dt); o.big = approach(o.big, bigT, 8, dt)
+      o.mix = approach(o.mix, 1, 9, dt); o.lash = approach(o.lash, lashT, 6, dt)
+      if(kind==='masaru'){
+        U.uBrow.value=approach(U.uBrow.value,L?.brow||0,14,dt)
+        bigT+=.19*(L?.wide||0)
+      }
+      o.big = approach(o.big, bigT, 8, dt)
       U.uCellA.value = o.A; U.uCellB.value = o.B; U.uMix.value = o.mix; U.uOpen.value = open * restOpen; U.uLash.value = o.lash; U.uBig.value = o.big * eyeS; U.uArc.value = arc
       U.uGaze.value.set(gx, gy); U.uSquint.value = squint; U.uBlush.value = blushU })
     return <group ref={lod(2)}><mesh geometry={geo} material={mat} renderOrder={2} />

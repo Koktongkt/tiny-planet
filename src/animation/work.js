@@ -55,7 +55,7 @@ export function workPose(B,st){
 // Keep the simulation clock raw. Both the rig and its props sample that clock.
 const approved={Tetsuo:['hoe',1],Sachi:['plant',.75],Shizuka:['teaPour',.75]}
 export function installWork(st,name,reduced){
-  if(st.contextual&&(name==='Mio'||name==='Nagi')){
+  if(st.contextual&&(name==='Mio'||name==='Nagi'||name==='Masaru')){
     st.lessMotion=reduced
     return ()=>{delete st.lessMotion}
   }

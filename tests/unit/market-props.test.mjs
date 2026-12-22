@@ -38,3 +38,14 @@ test('the General Store serving bay is open through to its back wall', () => {
   const [hit] = centreOfOpening.intersectObject(store)
   assert.ok(hit && hit.point.z < -0.2, 'the serving bay should be clear above the counter')
 })
+
+test('the same general store supports a keeper and counter stock by day and night',()=>{
+  for(const lit of [true,false])for(const working of [true,false]){
+    const store=makeProp('market-general-store',{lit,working})
+    store.updateMatrixWorld(true)
+    const top=(x,z)=>new Raycaster(new Vector3(x,.41,z),new Vector3(0,-1,0)).intersectObject(store.children.find(m=>m.material.isMeshToonMaterial))[0].point.y
+    assert.ok(Math.abs(top(0,.226)-(.305-.199/.95))<.001)
+    assert.ok(Math.abs(top(.21,.436)-.305)<.001)
+    assert.ok(working?Math.abs(top(0,.362)-.305)<.001:top(0,.362)>.38)
+  }
+})

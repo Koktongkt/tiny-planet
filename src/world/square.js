@@ -1,3 +1,4 @@
+import {STORE_SCALE} from './storeFit.js'
 import {blocks} from '../home/fence.js'
 import studio from './studioLayout.json' with { type: 'json' }
 // The village market square: a tiled plaza in the open meadow west of her cottage, well back from the river, between the
@@ -39,7 +40,7 @@ export const SLOTS = {
   daikichi: { d: 2.30, b: 0.1, r: 0.75, kind: 'stall', scale: .86, prop: 'market-soup-cart', foot: [-0.5, 0.71, -0.41, 1.0] }, // his clay stove and spot out front
   kiko: { d: 2.59, b: 1.75, r: 0.8, kind: 'stall', scale: .81, prop: 'market-red-bakery-stall', foot: [-0.56, 0.91, -0.43, 1.0] }, // includes the bread sign on the right
   fuku: { d: 2.43, b: 3.05, r: 0.85, kind: 'stall', scale: .81, prop: 'market-fuku-seed-stall', foot: [-0.85, 0.64, -0.45, 0.56] },
-  store: { d: 2.48, b: 4.61, r: 0.9, kind: 'stall', scale: .76, prop: 'market-general-store', foot: [-0.84, 0.87, -0.5, 0.6] },
+  store: { d: 2.48, b: 4.61, r: 0.9, kind: 'stall', scale: STORE_SCALE, prop: 'market-general-store', foot: [-0.84, 0.87, -0.5, 0.6] },
   kiosk: { d: 2.30, b: 3.89, r: 0.5, kind: 'stall', scale: .95, prop: 'market-indigo-kiosk', foot: [-0.44, 0.44, -0.4, 0.49] },
   tea: { d: 4.0, b: 5.4, r: 1.0, kind: 'building', prop: 'market-shizuka-tea-house', foot: [-0.93, 0.83, -0.52, 0.94] }, // a front with its parasol and tea table
   // the outer ring: the three A-frame houses side by side on the west, the cottages round the south

@@ -48,6 +48,7 @@ export function response(name,motion){
       if(r.cap)r.cap.rotation.set(.13*pitch,0,.14*roll)
       if(r.knot)r.knot.rotation.set(.69*cloth,.34+.51*roll,.22*pitch)
       if(r.apron)r.apron.rotation.set(-.105*Math.abs(cloth),0,.008*roll)
+      if(r.sashEnds)r.sashEnds.rotation.set(-.19*Math.abs(cloth),0,.16*roll)
       if(name!=='Shizuka'){
         if(r.leftSleeve)r.leftSleeve.rotation.x=.033*cloth
         if(r.rightSleeve)r.rightSleeve.rotation.x=.029*cloth

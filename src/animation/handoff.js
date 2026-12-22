@@ -4,6 +4,7 @@ import { reachHand } from '../art/chibi/cartGrip.js'
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
 const pulse=(t,a,b,c,d)=>smooth((t-a)/(b-a))*smooth((d-t)/(d-c))
 const exchanges={
+  note:{transfer:1.75,childGives:false},
   seed:{transfer:1.8,childGives:false},
   straw:{transfer:2.3,childGives:true},
 }
@@ -18,7 +19,7 @@ export function handoffPoint(out,kind,t,parent,child,soil){
   const {transfer,childGives}=exchanges[kind]
   const mix=smooth((t-transfer+.14)/.28)
   out.copy(parent).lerp(child,childGives?1-mix:mix)
-  if(!childGives)out.lerp(soil,smooth((t-3.65)/.25))
+  if(kind==='seed')out.lerp(soil,smooth((t-3.65)/.25))
   return out
 }
 
@@ -33,7 +34,7 @@ export function createHandoff(kind){
     const giver=child===childGives
     const arrive=giver?-.97:-.68
     const reach=pulse(u,arrive-.54,-.18,.16,giver?.88:.67)
-    const amount=st.actW*st.accent*(st.lessMotion?.25:1)
+    const amount=st.actW*st.accent*(kind==='note'?.38:1)*(st.lessMotion?.25:1)
     const watch=pulse(u,-1.42,-.53,.22,.94)
     const reply=pulse(u,.36,.74,.8,1.18)
     B.head.rotation.x+=amount*(child?.28*watch-.12*reply:.085*watch+.16*reply)
@@ -63,7 +64,9 @@ export function createHandoff(kind){
       const side=child?'R':'L'
       palm.copy(S['hd'+side]).sub(S['el'+side])
       B['fo'+side].localToWorld(palm)
-      reachHand(B,S,side,palm.lerp(contact,(reach+planting)*st.actW))
+      palm.lerp(contact,(reach+planting)*st.actW)
+      reachHand(B,S,side,palm)
+      if(kind==='note')reachHand(B,S,side,palm)
     }
   }
 }
