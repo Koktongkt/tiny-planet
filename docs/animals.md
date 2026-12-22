@@ -33,6 +33,10 @@ Use [the catalogue](../src/animals/catalogue.js) for discovery and [the shared p
 
 Use [petOutline](../src/animals/ink.js) once per shared body or head material. It uses the [human adaptive shader](../src/art/chibi/outlineStudy.js). At grazing edges the approved B preset adds 25% on the body and 20% on the head, with a 2.35× compensation cap. Use CSS height from the active renderer, independent of pixel ratio. If cloning a leg hull, preserve the render callback and upper-leg cut. Painted details and toy outlines stay separate.
 
+#### Approved Pip running revision · 22 December 2026
+
+Pip opts into distance-based cadence in [gait](../src/pets/gait.js) through [his profile](../src/pets/dogConfig.js). The reviewed pass peaks near 0.98 units/s and 4.4 cycles/s. Retain navigation speed, the slow walk, a bounded swing and the paw-driven torso motion in [Quadruped](../src/pets/Quadruped.jsx). Other pets retain their profiles. Check trot, gallop, fetch sprint and settling at 30, 60 and 120 fps with `node --test tests/unit/pip-run.test.mjs`.
+
 #### Pip rest study · phases 1–4 · approved 21 December 2026
 
 The outdoor dog and indoor visitor opt into [Pip’s rest pose](../src/pets/pipRest.js) on the shared quadruped. Keep the existing routines in charge of where he goes, his gaze and when to wake. The title sequence has its own choreography. Photo poses, rolls and rides retain their own controls. The cats use the original leg geometry.

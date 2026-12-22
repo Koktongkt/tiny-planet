@@ -123,7 +123,9 @@ import { CAST_SCALE } from './art/chibi/castScale.js' // how big each villager i
 import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, indoorReadyStages, fastBootOn, prepareNearbyFirst } from './boot.js'
 import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase, zoomRef, zoomActive, cameraInput } from './camInput.js'
-import { speedEase } from './animation/playerGait.js'
+import { terrainSupport } from './physics/support.js'
+import { brakeSpeed } from './animation/playerPlay.js'
+import { footVelocity, JOG, speedEase } from './animation/playerGait.js'
 import { advanceMotion, easeMovement, routeSpeed, timedStop, blendAction, paceTurn, releasesOnWalk, personalGreeting } from './animation/controller.js'
 import { settleHeight } from './physics/ground.js'
 import { ROOM } from './home/state.js'
@@ -146,6 +148,8 @@ import { fxPasses, nightFromPhase } from './fx.js'
 import { createWorldPost } from './memory/renderWorld.js'
 import { createResidency } from './memory/residency.js'
 import { paceFrame, stampActive } from './framePace.js'
+import {ButterflyWings,flap,wings} from './ButterflyWings.jsx'
+import {lookoutSeatN as playerLookout} from './world/peakLayout.js'
 import { butterflyAngle, butterflyFrame, BUTTERFLY_SPAN } from './butterflies.js'
 import { VILLAGE, MILLS, HOUSES, SCATTER_HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, CATALOG_HOUSES, houseSpin } from './world/village.js'
 import {pierLevel,pierLift} from './world/walkDeck.js'
@@ -187,7 +191,7 @@ import { thinWorldPlantings } from './world/scatter.js'
 import { buildTrees } from './world/treeLayer.js'
 import { placeSpots } from './game/spotLayout.js'
 import { TreeSet } from './world/TreeSet.jsx'
-import { FARM_C, FARM_BLOCKERS, moveGrove, plantClear } from './beefarm/layout.js'
+import { FARM_C, FARM_BLOCKERS, moveGrove, plantClear, inFarm } from './beefarm/layout.js'
 import { YARD, CHIMNEY_TOP, yardColliders } from './home/yard.js'
 import { crossesMarketFence } from './world/square.js'
 import { resolveFence } from './home/fenceWorld.js'
@@ -321,7 +325,7 @@ const nearKeeper = (n) => !OLD_WORLD && KEEPER_SUMMIT.dot(n) > .76
 function loadKeeperFloor() { if (KF || kfLoading || OLD_WORLD) return; kfLoading = true; import('./world/keeperFloor.js').then(m => { m.keeperGrid(); addBlockers('keeperCourt', m.keeperColliders()); KF = m }) }
 const floorLift = (n) => pierLift(n) + harbourLift(n) + museumLift(n) + bridgeLift(n) + ropeLift(n) + (KF ? KF.keeperLift(n) : 0)
 
-const DM = { plank: paint(toon('#b07a4f'), 0.18, true, 12), rail: toon('#8a5a3c'), cloth: ['#ffffff', '#f59ab0', '#8fc3e8', '#ffd36e'].map(c => toon(c, { side: THREE.DoubleSide })), rope: toon('#e8dcc0'), red: toon('#d9534f'), soil: paint(toon('#8a6248'), 0.2, true, 14), cabbage: toon('#8fcf6a'), carrot: toon('#ef8a3c'), fence: toon('#f3e6cc'), stone: paint(toon('#c9c0b2'), 0.15, true, 15), moss: toon('#7fae5f'), cat: toon('#f2a65a'), catW: toon('#fff4e6'), dark: toon('#3a2e2a'), sign: toon('#ffd36e'), curtains: ['#f59ab0', '#8fc3e8', '#fff1c9', '#b8e0a8'].map(c => toon(c)), smoke: toon('#f4f1ee', { transparent: true, opacity: 0.85 }), wing: ['#ffd36e', '#ffffff', '#f59ab0', '#a8d8ff'].map(c => toon(c, { side: THREE.DoubleSide })) }
+const DM = { plank: paint(toon('#b07a4f'), 0.18, true, 12), rail: toon('#8a5a3c'), cloth: ['#ffffff', '#f59ab0', '#8fc3e8', '#ffd36e'].map(c => toon(c, { side: THREE.DoubleSide })), rope: toon('#e8dcc0'), red: toon('#d9534f'), soil: paint(toon('#8a6248'), 0.2, true, 14), cabbage: toon('#8fcf6a'), carrot: toon('#ef8a3c'), fence: toon('#f3e6cc'), stone: paint(toon('#c9c0b2'), 0.15, true, 15), moss: toon('#7fae5f'), cat: toon('#f2a65a'), catW: toon('#fff4e6'), dark: toon('#3a2e2a'), sign: toon('#ffd36e'), curtains: ['#f59ab0', '#8fc3e8', '#fff1c9', '#b8e0a8'].map(c => toon(c)), smoke: toon('#f4f1ee', { transparent: true, opacity: 0.85 }), wing: wings }
 
 // ship trim: Bridge + Laundry moved to the riverProps lazy chunk (App-only helpers passed as props)
 const BridgeLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Bridge }))), LaundryLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Laundry })))
@@ -399,9 +403,9 @@ function Butterflies() {
     const t = wind.time.value
     const stat = window.__bfly || (window.__bfly = { updates: 0, resting: false })
     stat.updates++; stat.resting = false; stat.resumed = waking; stat.list = refs.current // her life layer looks at / dodges these
-    bs.forEach((b, i) => { const g = refs.current[i]; if (!g) return; const a = butterflyAngle(t, b.ph); const n = _wn.copy(b.base).applyAxisAngle(b.ax, Math.sin(a) * 0.08).applyAxisAngle(b.base, a * 0.6).normalize(); const n2 = _wf.copy(b.base).applyAxisAngle(b.ax, Math.sin(a + 0.02) * 0.08).applyAxisAngle(b.base, (a + 0.02) * 0.6).normalize(); const f = n2.sub(n).normalize(); g.position.copy(n).multiplyScalar(R + height(n) + 0.22 + Math.sin(t * 2 + i) * 0.06); g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, f), n, f)); const fl = Math.sin(t * 16 + i) * 0.9; g.children[0].rotation.z = 0.2 + fl; g.children[1].rotation.z = -0.2 - fl })
+    bs.forEach((b, i) => { const g = refs.current[i]; if (!g) return; const a = butterflyAngle(t, b.ph); const n = _wn.copy(b.base).applyAxisAngle(b.ax, Math.sin(a) * 0.08).applyAxisAngle(b.base, a * 0.6).normalize(); const n2 = _wf.copy(b.base).applyAxisAngle(b.ax, Math.sin(a + 0.02) * 0.08).applyAxisAngle(b.base, (a + 0.02) * 0.6).normalize(); const f = n2.sub(n).normalize(); g.position.copy(n).multiplyScalar(R + height(n) + 0.22 + Math.sin(t * 2 + i) * 0.06); g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, f), n, f)); flap(g,t,i) })
   })
-  return <group ref={root} visible={false}>{bs.map((b, i) => <group key={i} ref={el => refs.current[i] = el} scale={BUTTERFLY_SPAN / .092}>{[1, -1].map(s => <group key={s}><mesh position={[s * 0.022, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} material={b.m}><circleGeometry args={[0.024, 8]} /></mesh></group>)}</group>)}</group>
+  return <group ref={root} visible={false}>{bs.map((b, i) => <group key={i} ref={el => refs.current[i] = el} scale={BUTTERFLY_SPAN / .092}><ButterflyWings material={b.m}/></group>)}</group>
 }
 
 function Seeds() {
@@ -1524,6 +1528,7 @@ HOME.camFront = () => { CAMH.fwd.copy(P.fwd).negate() }
 // the camera swings round behind her, looking the way she faces (the meadow's bench, kite and hollows)
 if (typeof window !== 'undefined') { window.__camBehind = () => { CAMH.fwd.copy(P.fwd) } }
 function stepPlayer(dt) {
+  if (HOME.exitFrame || P.sailing || P.rowing || P.marketSeat || !P.gs) P.footSpeed=0
   if (HOME.exitFrame) return
   stepCamHeading(dt)
   // camera-relative movement: WASD / arrows / the stick are screen directions; she turns toward the way she walks
@@ -1571,13 +1576,22 @@ function stepPlayer(dt) {
       P.fwd.lerp(tg.multiplyScalar(go),Math.min(1,dt*8)).normalize()
     }
   }
-  // weight: the travel speed eases in a little slower than it eases out (gait.js speedEase); an action or a panel stops her dead
-  P.gs = go === 0 && (actLocked() || (gameBlocksKeys() && G.ui.panel)) ? 0 : speedEase(P.gs || 0, go, dt)
-  const mw = Math.abs(go) > 0 ? Math.max(0.35, Math.min(1, Math.abs(go))) : 0
-  easeMovement(P, mw, dt)
+  const onFoot = CHIBI && !KM && !P.moveTrolley && !window.__bike?.RIDE?.mounted && footLimit
+  const locked = !go && (actLocked() || (gameBlocksKeys() && G.ui.panel))
+  P.playIntent=Math.abs(go)
+  const speed = P.moveTrolley ? .68 : run ? 1.51 : .88
+  if (onFoot) {
+    const brake=PST.life?.play
+    P.footSpeed = locked ? 0 : !go && brake?.id==='skid' && P.footSpeed>0 ? brakeSpeed(brake,dt) : footVelocity(P.footSpeed || 0,go,run,dt,footLimit)
+    P.gs = P.footSpeed / (run ? footLimit : .88)
+  } else {
+    P.footSpeed = 0
+    P.gs = locked ? 0 : speedEase(P.gs || 0,go,dt)
+    easeMovement(P,go ? Math.max(.35,Math.min(1,Math.abs(go))) : 0,dt)
+  }
   _prevN.copy(P.n)
   const mul = window.__moveMul ? window.__moveMul() : (P.spd || 1) // Stage E: energy, swift and the bicycle (walking itself stays free)
-  P.n.addScaledVector(KM ? _strafe.projectOnPlane(P.n).normalize() : P.fwd, P.gs * (P.moveTrolley ? .68 : run ? 1.51 : .88) * mul / R * dt).normalize() // round6: outdoor stroll another ~10% slower (0.975/1.68 -> 0.88/1.51)
+  P.n.addScaledVector(KM ? _strafe.projectOnPlane(P.n).normalize() : P.fwd, (onFoot ? P.footSpeed : P.gs * speed) * mul / R * dt).normalize()
   const pass = ropePass(P.n)
   for (const c of COLLIDERS) { if ((c.what==="lake" && pierLevel(P.n)!==null) || (c.what==="harbour" && deckLevel(P.n)!==null) || c.r === undefined || (pass && c.n === Zc.cliff)) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
   if (!OLD_WORLD && (crossesHut(_prevN,P.n,PLAYER_RADIUS) || crossesMarketFence(_prevN,P.n))) { P.n.copy(_prevN); P.target=null }
@@ -1602,17 +1616,90 @@ function stepPlayer(dt) {
   // step cycle from her real ground speed after collisions (gait.js): pushing into a wall or fence, she stops stepping;
   // a slow push gives shorter, fewer steps. On the bicycle the pedals keep following distance, as before.
   const dist = _prevN.distanceTo(P.n) * R, sg = P.gs < 0 || (KM && _strafe.dot(P.fwd) < -0.3) ? -1 : 1 // backing away from the kite: steps run backwards
-  advanceMotion(P, dist, dt, null, sg, window.__bike?.RIDE?.mounted, run)
+  advanceMotion(P, dist, dt, null, sg, window.__bike?.RIDE?.mounted, run, onFoot)
+  if (onFoot) {
+    if (dist<1e-7) P.footSpeed=0
+    easeMovement(P, dist>1e-7 ? Math.min(1,dist/Math.max(.0001,dt*.55)) : 0, dt)
+  }
 }
 const PM = { tunic: toon('#5f8fc4'), skin: toon('#f8d9bf'), hat: toon('#e9c46a'), band: toon('#d9655b'), cape: toon('#d9655b', { side: THREE.DoubleSide }), boot: toon('#6b4a3a'), eye: toon('#2e2420'), cheek: toon('#f4a3a0'), bag: toon('#b98a5a') }
-const PST = { phase: 0, move: 0, t: 0, turn: 0, dist: 0 }
+const footLimit = JOG
+const sampleN=new THREE.Vector3(), footSide=new THREE.Vector3()
+const footGround=terrainSupport((z,x)=>{
+  if (!z && !x) return footGround.base
+  sampleN.copy(P.n).addScaledVector(P.face,z/R).addScaledVector(footSide,x/R).normalize()
+  return height(sampleN)+floorLift(sampleN)
+},{x:.89,y:.89,z:.89})
+const probe=new THREE.Vector3()
+function safePlay(){
+  if(inFarm(P.n)||nearKeeper(P.n)||onBridgeDeck(P.n)||P.h>.015||P.vy||P.target)return false
+  const h=height(P.n)+P.h
+  for(const offset of [0,.13,-.13]){
+    probe.copy(P.n).addScaledVector(P.fwd,.26/R).addScaledVector(footSide,offset/R).normalize()
+    if(insideBlocker(probe,{who:'player'})||entersWater(P.n,probe)||onBridgeDeck(probe)||
+       Math.abs(height(probe)+floorLift(probe)-h)>.044)return false
+  }
+  return true
+}
+function idleSite(){
+  const n=P.n
+  if(OLD_WORLD||P.target||P.vy||onBridgeDeck(n)||ropeLift(n)>.005||onSlot(n,.16)||nearHutTrail(n,.19))return 'blocked'
+  if(n.distanceTo(playerLookout)*R<1.18)return 'ridge'
+  if(n.distanceTo(coastLight.n)*R<1.55)return 'beacon'
+  if(n.distanceTo(KEEPER_SUMMIT)*R<1.45)return 'peak'
+  if(inSquare(n))return 'square'
+  if(deckLevel(n)!==null||n.angleTo(Zc.harbour)<.235)return 'quay'
+  if(pierLevel(n)!==null||Math.abs(n.angleTo(Zc.lake)-ZONES.lake.r)<.065)return 'ducks'
+  if(n.angleTo(Zc.forest)<ZONES.forest.r)return 'canopy'
+  if(!inFarm(n)&&inMeadowField(n)&&underGrass(n)&&distToCurve(n,pathDir,140)>.036*K&&!busy(n))return 'grass'
+  return null
+}
+const socialRight=new THREE.Vector3()
+function socialCue(L,T){
+  if(OLD_WORLD||HOME.inside||P.target||P.vy||PST.uneven||PST.bridge||onSlot(P.n,.12))return null
+  socialRight.crossVectors(P.n,P.face).normalize()
+  let closest=.95,friend=null
+  for(const npc of NPCS){
+    if(!npc.ready||!npc.n||npc.st.talking||!npc.obj?.visible)continue
+    const d=npc.n.distanceTo(P.n)*R
+    if(d<closest&&(npc.st.act==='wave'||(npc.st.move>.3&&d<.53&&npc.n.dot(P.face)>0))){
+      closest=d;friend=npc
+    }
+  }
+  if(friend){
+    L.socialSide=friend.n.dot(socialRight)<0?-1:1
+    L.socialPartner=friend
+    if(friend.st.act==='wave')return 'reply'
+    if(safePlay())return 'yieldStep'
+  }
+  const dog=window.__dog
+  if(!dog?.n||dog.visitKey&&dog.state==='visitGreet'||dog.n.distanceTo(P.n)*R>.95)return null
+  const distance=dog.n.distanceTo(P.n)*R
+  L.socialSide=dog.n.dot(socialRight)<0?-1:1
+  L.socialPartner=dog
+  if(dog.state==='lie'||dog.state==='sitWait'||dog.state==='sit'){
+    if(distance<.58&&L.idle>4&&T.rain<.05&&(T.wet||0)<.3&&idleSite()==='grass'&&safePlay())return 'sitPip'
+    return 'curious'
+  }
+  if(!['potter','follow','greet','pant'].includes(dog.state))return null
+  if(dog.speed>1.2&&Math.abs(dog.f.dot(socialRight))>.55)return 'dashPast'
+  if(dog.n.dot(P.face)<0&&dog.speed>.17)return 'catchUp'
+  if(distance<.42&&dog.speed<.3)return dog.state==='potter'?'curious':'helloPip'
+  return null
+}
+function partnerGone(id){
+  const other=PST.life?.socialPartner
+  if(!other?.n||other.ready===false||other.n.distanceTo(P.n)*R>(id==='dashPast'?2.1:1.22))return true
+  return id==='sitPip'&&(other.speed>.18||other.n.distanceTo(P.n)*R>.67)
+}
+const PST = { socialCue,partnerGone,idleSite,playful:true,safePlay,phase: 0, move: 0, t: 0, turn: 0, dist: 0 }
 const _pp = new THREE.Vector3()
 const _pf = new THREE.Vector3()
 // r7: the body faces where she actually moves (velocity), not the control heading P.fwd: S walks her toward the camera
 // instead of moonwalking; turning in place (A/D, stick) still turns her. Smooth turn: ~10/s angular blend on the tangent plane.
 const _fv = new THREE.Vector3(), _fp = new THREE.Vector3(), _fq = new THREE.Vector3()
 if(!OLD_WORLD && q.has('footprints')) window.__harbourCheck=()=>{
- const start=P.n.clone(),face=P.fwd.clone(),saved={h:P.h,vy:P.vy,gs:P.gs},checks=[]
+ const start=P.n.clone(),face=P.fwd.clone(),saved={h:P.h,vy:P.vy,gs:P.gs,footSpeed:P.footSpeed},checks=[]
  for(const path of [harbourPath,harbourPath.slice().reverse()]){
   const a=path[0], b=path.at(-1),route=[a,...routeVillager(a,b)]
   let blocked=0,wet=0,pushes=0,steps=0,worst=0
@@ -1661,8 +1748,8 @@ function Traveller() {
   const [gw, setGw] = useState(!!GM.W); useEffect(() => onBoot('game', () => setGw(true)), []) // gw: re-render once the game chunk is in, so the lantern and bike mount even if it lands after her bake
   function updateTraveller(_, dt) {
     dt = Math.min(dt, 0.05); HOME.playerObj = ref.current
-    if(HOME.inside||HOME.alt)actors.remove(P)
-    if (HOME.inside) { HOME.stepInside(dt, KEYS, P, ref.current); faceInside(dt, ref.current) } // inside her house
+    if(HOME.inside||HOME.alt){ actors.remove(P); P.footSpeed=0 }
+    if (HOME.inside) { HOME.stepInside(dt, KEYS, P, ref.current, footLimit); faceInside(dt, ref.current) } // inside her house
     else if (HOME.alt) HOME.alt(dt, KEYS, P, ref.current) // Stage C museum interior (lazy) moves her
     else { stepPlayer(dt)
     faceStep(dt); if(P.moveTrolley || P.rowing || P.sailing) P.face.copy(P.fwd)
@@ -1701,6 +1788,32 @@ function Traveller() {
     PST.teaSip = TEA.sip ? TEA.sip.t : null
     PST.phase = P.phase; PST.move = P.move; PST.t = wind.time.value
     PST.stepK = HOME.alt ? undefined : P.stepK; PST.runK = HOME.alt ? undefined : P.runK // gait.js: stride from her real speed (the museum keeps the old walk)
+    const free = footLimit && !HOME.alt && !P.marketSeat && !P.rowing && !P.sailing &&
+      !P.moveTrolley && !window.__kiteMove && !window.__bike?.RIDE?.mounted
+    PST.blockPlay=!free||HOME.inside||gameBlocksKeys()||actLocked()
+    PST.intent=free ? P.playIntent||0 : 0
+    if(PST.blockPlay){
+      PST.bridge=PST.uneven=PST.openGrass=PST.gust=PST.pipBehind=false
+    }else{
+      PST.bridge=onBridgeDeck(P.n)||ropeLift(P.n)>.005
+      PST.uneven=nearKeeper(P.n)
+      PST.openGrass=inMeadowField(P.n)&&!inFarm(P.n)
+      PST.fine=T.rain<.3 && T.night<.5
+      PST.surface=T.rain>.1?'wet':PST.openGrass?'grass':'dirt'
+      PST.gust=WEATHER.kind==='breezy'
+      const dog=window.__dog?.n
+      PST.pipBehind=!!(dog && dog.dot(P.n)>.96 && dog.dot(P.face)<0)
+      PST.lookSide=PST.pipBehind&&dog.dot(footSide)<0?-1:1
+    }
+    PST.footFrame = free ? ref.current : null
+    PST.stepLength = P.stepLength
+    PST.groundSpeed = P.v
+    PST.travelSpeed=P.footSpeed
+    PST.footGround = free && !HOME.inside ? footGround : null
+    if (PST.footGround && P.stepK>.01) {
+      footGround.base=height(P.n)+P.h
+      footSide.crossVectors(P.n,P.face)
+    }
     PST.carryYarn = HOME.inside && CAT.ball.held
     if (_pp.lengthSq() > 0) PST.dist += Math.min(_pp.distanceTo(ref.current.position), 0.2); _pp.copy(ref.current.position)
     // turn rate (lean into turns, head-led turns). Inside, her body yaw is FI.yaw (P.fwd never moves in there, so this used

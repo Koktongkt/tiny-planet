@@ -44,7 +44,7 @@ function dashes(parts, ink, pts, { z = 0, len = 0.045, gap = 0.032, w = 0.013, h
 }
 
 export const BAG_S = 0.079 // pass 11 / 12 (KT): a little smaller each time
-export function buildSatchel(P = BAG_PAL) {
+export function buildSatchel(P = BAG_PAL, anchors=false) {
   const parts = [], ink = []
   const sph = new THREE.SphereGeometry(1, 12, 9), cyl = new THREE.CylinderGeometry(1, 1, 1, 18, 1), box = new THREE.BoxGeometry(1, 1, 1)
   const BW = 1, BH = 0.86, BD = 0.44, top = BH / 2, front = BD / 2
@@ -68,6 +68,10 @@ export function buildSatchel(P = BAG_PAL) {
     const ring = new THREE.TorusGeometry(0.08, 0.019, 4, 4); ring.rotateZ(Math.PI / 4)
     make(parts, ink, ring, P.gold, { p: [sx, fb + 0.06, front + 0.115], s: [1, 0.95, 1.4] })
     make(parts, ink, box, P.goldDk, { p: [sx, fb + 0.06, front + 0.118], s: [0.018, 0.1, 0.02] })
+  }
+  if(anchors) for(const sx of [-.443,.443]){
+    make(parts,ink,softBox(.11,.17,.11,.024),P.dark,{p:[sx,.364,0]})
+    make(parts,ink,new THREE.TorusGeometry(.069,.016,5,12),P.gold,{p:[sx,.47,0],outline:true})
   }
   // top handle with its tabs
   const arch = new THREE.TorusGeometry(0.2, 0.045, 8, 18, Math.PI)

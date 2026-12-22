@@ -23,3 +23,27 @@ export function speedEase(cur, want, dt) {
   const up = Math.abs(want) > Math.abs(cur) && cur * want >= 0
   return cur + (want - cur) * Math.min(1, dt * (up ? EASE_UP : EASE_DOWN))
 }
+
+// On-foot input only. Ease actual velocity through walk/run changes, including
+// releasing the run button mid-stride. Never change the bicycle's gear ratio.
+export const JOG = 1.25
+export function footVelocity(current, input, running, dt, limit = JOG) {
+  const target = input * (running ? limit : WALK_V)
+  const gain = current*target >= 0 && Math.abs(target)>Math.abs(current) ? 6 : 13
+  const next = target + (current-target)*Math.exp(-gain*dt)
+  return target === 0 && Math.abs(next)<.008 ? 0 : next
+}
+export function footCycle(st, distance, dt, direction, limit) {
+  const v = dt>0 && distance<.15 ? distance/dt : 0
+  const blend = Math.min(1,Math.max(0,(v-1)/(limit-1)))
+  const rate = v<=WALK_V ? stepRate(v) :
+    Math.min(12,WALK_RATE + (v-WALK_V)*(9.1+(limit-JOG)*4-WALK_RATE)/(limit-WALK_V))
+  // Phase stops immediately at a blocker. Only the pose fades to rest.
+  if (v>0) {
+    st.stepLength = Math.PI*v/rate
+    st.phase += direction*Math.PI*distance/st.stepLength
+  }
+  const weight = 1-Math.exp(-22*dt)
+  st.stepK = (st.stepK || 0) + (strideK(v)-(st.stepK || 0))*weight
+  st.runK = blend
+}

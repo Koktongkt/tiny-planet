@@ -1,9 +1,9 @@
 // Pure movement controller for both input-driven and routed characters.
 // Pass distance in world units AFTER collision resolution, and dt in seconds.
 // A fitted rig provides a fixed stride. The player varies stride with speed.
-import {stepRate, strideK, runK, WALK_RATE, WALK_V, RUN_RATE, RUN_V} from './playerGait.js'
+import {footCycle, stepRate, strideK, runK, WALK_RATE, WALK_V, RUN_RATE, RUN_V} from './playerGait.js'
 
-export function advanceMotion(st, distance, dt, gait = null, direction = 1, riding = false, run = false) {
+export function advanceMotion(st, distance, dt, gait = null, direction = 1, riding = false, run = false, footLimit = 0) {
   if (gait) {
     // Ignore placement corrections larger than a real step.
     const delta = distance < .1 ? distance : 0
@@ -19,6 +19,8 @@ export function advanceMotion(st, distance, dt, gait = null, direction = 1, ridi
     st.phase += direction * distance * (run ? RUN_RATE / RUN_V : WALK_RATE / WALK_V)
     st.stepK = 1
     st.runK = undefined
+  } else if (footLimit) {
+    footCycle(st, distance, dt, direction, footLimit)
   } else {
     st.phase += direction * stepRate(st.v) * dt
     st.stepK = strideK(st.v)
