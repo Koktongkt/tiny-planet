@@ -62,7 +62,7 @@ export const SHRUBS = [
 
 const archPost = (side) => [ARCH.x + side * ARCH_HALF * ARCH.ty, ARCH.y - side * ARCH_HALF * ARCH.tx]
 // Bare feet round solid things: [x, y, bare radius, radius where the planting is back to full height]. The hives stand IN the flowers.
-const FEET = [...TREES.map(t => [t.x, t.y, .1, .2]), ...HIVES.map(h => [h.x, h.y, .16, .22]), [BENCH.x, BENCH.y - .16, .13, .22], [BENCH.x, BENCH.y + .16, .13, .22], [TABLE.x, TABLE.y, .26, .4], [...archPost(1), .06, .12], [...archPost(-1), .06, .12], [BASKET.x, BASKET.y, .13, .22]]
+const FEET = [...TREES.map(t => [t.x, t.y, .1, .2]), ...SHRUBS.map(b => [b.x, b.y, .13 * b.s, .15 * b.s + .06]), ...HIVES.map(h => [h.x, h.y, .16, .22]), [BENCH.x, BENCH.y - .16, .13, .22], [BENCH.x, BENCH.y + .16, .13, .22], [TABLE.x, TABLE.y, .26, .4], [...archPost(1), .06, .12], [...archPost(-1), .06, .12], [BASKET.x, BASKET.y, .13, .22]]
 // a trodden way from the trail, past the front of each hive, to the bench
 const walk = new THREE.CatmullRomCurve3([[.98, -.34], [.86, -.7], [.88, -1.12], [.86, -1.45]].map(([x, y]) => new THREE.Vector3(x, 0, y))).getSpacedPoints(40)
 const walkDist = (x, y) => { let b = 9; for (const p of walk) b = Math.min(b, Math.hypot(p.x - x, p.z - y)); return b }

@@ -38,6 +38,7 @@ test('bees and fireflies stay inside the sphere they are culled by', () => {
 test('shrubs and tufts are the approved vegetation kit, clear of solid things', () => {
   const ok = new Set(['vegBush', 'vegFlowerBush', 'vegGrass', 'vegTallGrass'])
   for (const p of [...SHRUBS, ...farmTufts()]) assert.ok(ok.has(p.id), p.id)
+  for (const f of farmFlowers()) { const [x, y] = xy(f.pos.clone().normalize()); for (const b of SHRUBS) assert.ok(Math.hypot(b.x - x, b.y - y) > .12 * b.s, 'a flower grows through a shrub') }
   for (const s of SHRUBS) { const hit = insideBlocker(pt(s.x, s.y), { list: BLOCKERS }); assert.equal(hit, null, `${s.id} ${s.x},${s.y} in ${hit?.what}`) }
 })
 test('the farm art stays out of the startup chunk', () => {
