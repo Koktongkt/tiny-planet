@@ -44,6 +44,9 @@ export const TREES = [
   { id: 'treePersimmon', x: .66, y: -2.08, s: .66, r: 3.6, nest: [.1, .23] },
   { id: 'treeSakura', x: 3.62, y: -.6, s: .74, r: .8, nest: [-.2, -.17] },
 ]
+// where a shaken persimmon comes to rest: three spots round each fruit tree (world units), on open grass and in reach
+const ring = (t, angles) => angles.map(a => [t.x + (.27 + .05 * t.s) * Math.cos(a), t.y + (.27 + .05 * t.s) * Math.sin(a)])
+export const LANDINGS = [[1.6, 5.6, 4.4], [2.4, 5.0, 1.7], [1.6, 3.6, 5.2], [1.8, 4.6, 5.6], [.5, 3.0, 4.6]].map((angles, i) => ring(TREES[i], angles))
 // every nest: the trees above and the two nearest trees of the grove that already stood here (world/treeLayer.js places those)
 export const NESTS = [...TREES, { x: 2.07, y: .93, s: .7, nest: [-.12, -.22] }, { x: 2.87, y: .84, s: .8, nest: [-.04, -.27] }]
   .map(t => ({ x: t.x + t.nest[0], y: t.y + t.nest[1], dx: t.nest[0], dy: t.nest[1], up: .4 - (t.id === 'treePersimmon' ? 0 : .045) + .16 * (t.s - .74), s: .78 + .5 * (t.s - .74) }))
@@ -62,7 +65,7 @@ export const SHRUBS = [
 
 const archPost = (side) => [ARCH.x + side * ARCH_HALF * ARCH.ty, ARCH.y - side * ARCH_HALF * ARCH.tx]
 // Bare feet round solid things: [x, y, bare radius, radius where the planting is back to full height]. The hives stand IN the flowers.
-const FEET = [...TREES.map(t => [t.x, t.y, .1, .2]), ...SHRUBS.map(b => [b.x, b.y, .13 * b.s, .15 * b.s + .06]), ...HIVES.map(h => [h.x, h.y, .16, .22]), [BENCH.x, BENCH.y - .16, .13, .22], [BENCH.x, BENCH.y + .16, .13, .22], [TABLE.x, TABLE.y, .26, .4], [...archPost(1), .06, .12], [...archPost(-1), .06, .12], [BASKET.x, BASKET.y, .13, .22]]
+const FEET = [...TREES.map(t => [t.x, t.y, .1, .2]), ...LANDINGS.flat().map(([x, y]) => [x, y, .05, .13]), ...SHRUBS.map(b => [b.x, b.y, .13 * b.s, .15 * b.s + .06]), ...HIVES.map(h => [h.x, h.y, .16, .22]), [BENCH.x, BENCH.y - .16, .13, .22], [BENCH.x, BENCH.y + .16, .13, .22], [TABLE.x, TABLE.y, .26, .4], [...archPost(1), .06, .12], [...archPost(-1), .06, .12], [BASKET.x, BASKET.y, .13, .22]]
 // a trodden way from the trail, past the front of each hive, to the bench
 const walk = new THREE.CatmullRomCurve3([[.98, -.34], [.86, -.7], [.88, -1.12], [.86, -1.45]].map(([x, y]) => new THREE.Vector3(x, 0, y))).getSpacedPoints(40)
 const walkDist = (x, y) => { let b = 9; for (const p of walk) b = Math.min(b, Math.hypot(p.x - x, p.z - y)); return b }

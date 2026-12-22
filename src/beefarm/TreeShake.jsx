@@ -1,4 +1,5 @@
-// Shaking the bee farm's persimmons: her prompt at each trunk, the tree rocking with her push, and a few leaves drifting down.
+// Shaking the bee farm's persimmons: her prompt at each trunk, the tree rocking with her push, and a few leaves drifting down. What a
+// try gives is decided in ./work.js; ./FarmWork.jsx drops the fruit.
 // The trees are ordinary clustered instances (world/TreeSet.jsx), so a shake leans that one instance about its foot in every tier.
 import * as THREE from 'three'
 import React, { useEffect, useMemo, useRef } from 'react'
@@ -9,11 +10,13 @@ import { LEAF } from '../art/trees/climbers.js'
 import { ACT, startAct } from '../act.js'
 import { GESTURE_DUR } from '../game/actItems.js'
 import { NEAR } from '../game/near.js'
-import { G } from '../game/store.js'
+import { G, emit, toast } from '../game/store.js'
 import { TALK } from '../talk/state.js'
 import { atPlanet } from '../game/prompt/anchors.js'
 import { TREES, pt } from './layout.js'
 import { SHAKE, treeLean } from './rhythm.js'
+import { shake, triesLeft } from './work.js'
+import { dropFruit } from './FarmWork.jsx'
 
 const REACH = .37, N = 18, FALL = 2.6 // world units; leaves; seconds
 export const FRUIT_TREES = TREES.filter(t => t.id === 'treePersimmon').map((t, i) => { const n = pt(t.x, t.y); return { ...t, i, n, pos: n.clone().multiplyScalar(R + height(n)) } })
@@ -21,17 +24,21 @@ const HOLD = (t) => (.0875 * t.s + .092) / R // where she stands with her palms 
 const now = { tree: null, P: null, from: new THREE.Vector3(), t0: 0, axis: new THREE.Vector3(), leans: null } // one tree at a time
 const GREENS = ['#7fae4b', '#94bf5a', '#6b9b40', '#b3c65f'].map(c => new THREE.Color(c))
 
-/** she takes hold of tree i and shakes it */
+/** she takes hold of tree i and shakes it, using up one of today's tries */
 export function shakeTree(P, i) {
+  const got = shake(G.s.taken, i, G.s.day); if (!got) return
   const t = FRUIT_TREES[i], f = t.n.clone().sub(P.n).projectOnPlane(P.n).normalize()
   P.target = null; P.fwd.copy(f); P.face?.copy(f); P.move = 0
   Object.assign(now, { tree: t, P, t0: performance.now(), leans: null }); now.from.copy(P.n); now.axis.copy(t.n).cross(f).normalize() // it leans away from her first
   startAct('pick', { item: 'farm_tree', dur: GESTURE_DUR.shake, sound: false })
   window.__tpAudio?.fx?.('tree_rustle', { delay: SHAKE.grip })
+  if (got.fruit) dropFruit(i, got.k)
+  if (!got.left) setTimeout(() => toast('This tree needs a rest until tomorrow.', 'leaf'), 1900)
+  emit()
 }
 function offer({ P, consider }) {
   if (ACT.kind || P.marketSeat || P.h > .04 || P.rowing || P.sailing || P.moveTrolley || TALK.open || G.ui.lock || window.__bike?.shown?.() || window.__scRide?.riding) return
-  for (const t of FRUIT_TREES) { const d = P.n.distanceTo(t.n) * R; if (d < REACH) consider({ kind: 'ext', id: 'farm-tree-' + t.i, icon: 'persimmon', verb: 'Shake', name: 'the persimmon tree', at: atPlanet(t.pos, .34), act: () => shakeTree(P, t.i) }, d, REACH) }
+  for (const t of FRUIT_TREES) { const d = P.n.distanceTo(t.n) * R; const left = d < REACH ? triesLeft(G.s.taken, t.i, G.s.day) : 0; if (left) consider({ kind: 'ext', id: 'farm-tree-' + t.i, icon: 'persimmon', verb: 'Shake', name: `the persimmon tree · ${left} left`, at: atPlanet(t.pos, .34), act: () => shakeTree(P, t.i) }, d, REACH) }
 }
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _o = new THREE.Object3D()

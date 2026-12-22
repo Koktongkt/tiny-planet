@@ -113,3 +113,8 @@ defineProp('fruit-basket', { name: 'Persimmon basket', size: [.22, .16, .22], ..
 })
 // the yard's stepping stone (items/exterior.js) with half the sides: there are fifteen of them along the trail
 defineProp('farm-step-stone', { name: 'Trail stone', size: [.2, .02, .17], tags: ['outdoor', 'path'], pal: { stone: '#e5cdc4' }, opts: { r: .1, shadow: false } }, (k, o) => k.pill([o.r, .022], [0, .004, 0], 'stone', { bevel: .45, seg: 12, scale: [o.r, .022, o.r * .84], hi: .12 }))
+// the day's work: a jar waiting at a full hive or left on the table, and the coins it sold for
+defineProp('honey-jar', { name: 'Jar of honey', size: [.05, .06, .05], ...tag, opts: { ...tag.opts, shadow: false } }, k => jar(k, 0, 0, 0, 1.15))
+defineProp('honey-coins', { name: 'Honey coins', size: [.07, .03, .06], ...tag, opts: { ...tag.opts, shadow: false } }, k => {
+  for (const [x, y, z, a] of [[0, .004, 0, .1], [.031, .004, .012, -.2], [.014, .013, .008, .25]]) { cylinder(k, [.017, .008], [x, y, z], '#e8b84a', { out: true, hi: .4 }); k.add(new THREE.BoxGeometry(), [x, y + .0044, z], '#c9963a', { scale: [.009, .0012, .009], rot: [0, a, 0], ...N }) }
+})

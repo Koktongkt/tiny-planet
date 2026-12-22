@@ -18,6 +18,7 @@ import { wildflowers, showCrowns } from '../world/MeadowField.jsx'
 import { farmFlowers, farmTufts, meadowEdge } from './planting.js'
 import { BeeLife } from './BeeLife.jsx'
 import { TreeShake } from './TreeShake.jsx'
+import { FarmWork } from './FarmWork.jsx'
 import { ARCH, BASKET, BENCH, FARM_C, HIVES, HOUSE, NESTS, SHRUBS, TABLE, TREES, frame, pt, trailAt } from './layout.js'
 
 const S = 1.25
@@ -37,7 +38,6 @@ const yardArt = () => compose(k => {
 // Flat things on the grass: they have their own soft contact shadows, so they stay out of the sun's shadow pass.
 const groundArt = () => compose(k => {
   const use = (id, at, o = {}) => k.use(id, at, o)
-  for (const [i, [x, y]] of [[1.72, -.28], [0, -1.98], [-.3, -1.98], [1.86, -.3], [1.72, -1.86]].entries()) use('fallen-persimmon', frame(x, y, 0, 0), { i })
   // the yard's own stepping stones, leading from her house
   for (let i = 0; i < 15; i++) { const u = .02 + .43 * (i / 14) ** 1.12, p = trailAt(u), o = i % 2 ? .035 : -.035; use('farm-step-stone', frame(p.x - p.ty * o, p.y + p.tx * o, p.x + Math.sin(i * 2), p.y + 1, S - .02 * i), { r: .1 }) }
 })
@@ -68,5 +68,5 @@ export default function BeeFarm() {
   const { yard, ground, cottage } = useMemo(() => ({ yard: yardArt(), ground: groundArt(), cottage: at('house-honey-cottage', frame(HOUSE.x, HOUSE.y, HOUSE.fx, HOUSE.fy, S, .012)) }), [])
   useEffect(() => { occ(cottage.children.find(m => m.isMesh && m.material.type !== 'MeshBasicMaterial')) }, [cottage]) // the follow camera pulls in past its walls
   useEffect(() => { ground.traverse(m => { m.castShadow = false }) }, [ground]) // after <OutdoorScenery> has switched its children on
-  return <><primitive object={yard} /><primitive object={ground} /><primitive object={cottage} /><group ref={trees}>{SETS.map(([id, items]) => <TreeSet key={id} id={id} items={items} />)}</group><TreeShake trees={trees} /><Plants /><Flowers /><BeeLife /></>
+  return <><primitive object={yard} /><primitive object={ground} /><primitive object={cottage} /><group ref={trees}>{SETS.map(([id, items]) => <TreeSet key={id} id={id} items={items} />)}</group><TreeShake trees={trees} /><FarmWork /><Plants /><Flowers /><BeeLife /></>
 }

@@ -14,6 +14,8 @@ lawn and tall grass into a walk: her gate, rose arch, flower sea, nest trees, op
 | [BeeLife.jsx](../src/beefarm/BeeLife.jsx) | Evening glow, fireflies and flying bees |
 | [rhythm.js](../src/beefarm/rhythm.js) | When bees are out, how loud they hum and how a shaken tree leans. Pure, shared by picture, sound and pose |
 | [TreeShake.jsx](../src/beefarm/TreeShake.jsx) | The shake prompt, the leaning tree and the falling leaves |
+| [work.js](../src/beefarm/work.js) | The daily rules: tries, chances, which hive is ready, the honey table. Pure |
+| [FarmWork.jsx](../src/beefarm/FarmWork.jsx) | Shows today's fruit, jars and coins, and offers their prompts |
 | [bees.js](../src/audio/bees.js) | The synthesised hum |
 | [beefarm.js](../src/props/items/beefarm.js) · [honeyCottage.js](../src/props/houses/honeyCottage.js) | The props and the cottage's house style |
 
@@ -44,6 +46,21 @@ Positions are world units in the plot's own frame: x east toward her house, y no
   The nests stay still, and the crown keeps its fruit. Change the timing in `SHAKE`; her pose uses the same beat.
 - **Bench:** she sits facing the hives with the lookout camera behind her shoulder.
 - Don't film these by running the clock backwards: the shared wind blows up and every tree leaves the screen.
+
+## Daily work (stage 3)
+
+- **Persimmons come by chance** (KT, 22 December 2026: only a few tries per tree each day, so they never pile up). Each of the five trees
+  gives `TRIES` = 3 shakes a day, and each has a `FRUIT_CHANCE` = 1 in 4 chance of one persimmon: under four a day on average if she shakes
+  everything. The prompt counts the tries left. Then the tree rests until morning.
+- A result is fixed for its day, tree and try, so reloading never rerolls it. Fruit waits in the grass until she picks it up and is
+  cleared overnight. Only picking up costs energy; an empty shake is free. *Lucky* can add one, as for any gathering.
+- **Honey:** one hive fills each day, in turn, and shows a jar on its bench. A missed jar keeps, but a hive never holds two. In rain the bees
+  are home and she is asked to come back.
+- **Honey table:** one jar left today is `JAR_COINS` = 3 coins from tomorrow, waiting as long as she likes.
+- **Honey** is liked by most and loved by Kiko, and Kiko or Fuku may ask for a jar on the errands board from day 3. Two persimmons and a jar make
+  a **honey persimmon** (stirred; 30 energy and the Cozy effect).
+- Everything is stored in the save's `taken` record: `farm-tree-<tree>-<try>`, `farm-fruit-<tree>-<try>`, `farm-hive-<hive>`, `farm-table`.
+- Keep loose persimmons off the ground as decoration: they read as fruit she can pick up.
 
 ## Rules for changing it
 

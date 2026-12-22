@@ -10,6 +10,7 @@ export const ITEM_GESTURE = {
   crystal: 'chip', shard: 'chip',
   firefly: 'catch', fluff: 'catch',
   wool: 'wool',
+  honey: 'bush', // both hands at the hive's lid
   farm_tree: 'shake', // not an item: a persimmon tree on the bee farm (beefarm/TreeShake.jsx)
 }
 // seconds she is busy (movement locked); the item still lands in the bag at ~1 s

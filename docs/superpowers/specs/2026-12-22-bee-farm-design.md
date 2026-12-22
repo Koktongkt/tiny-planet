@@ -21,13 +21,13 @@ the hard edge between lawn and tall grass into a walk: house, rose arch, flower 
 ## What she does there
 | Each day | How it works |
 |---|---|
-| Shake a tree | Three of the five persimmon trees are ready each morning, in turn. A shake drops 2 persimmons that roll in the grass, and she picks them up. |
+| Shake a tree | Each of the five persimmon trees gives three tries a day. Each try has a 1 in 4 chance of dropping one persimmon, which she picks up from the grass. (KT changed this from a sure two per tree, so fruit does not pile up.) |
 | Collect honey | One hive fills each day, in turn. She takes 1 jar. Honey keeps: a hive she missed is still full later. While it rains the bees stay in and the hives wait. |
 | Leave a jar | A jar left on the honey table becomes 3 coins the next morning. One jar at a time. |
 
 - One new item, **honey**: a gift most villagers like and Kiko loves, and used in errands.
 - One new recipe, **honey persimmon** (2 persimmons, 1 honey), cooked at her stove, with the Cozy effect.
-- Shaking and collecting cost the same energy as gathering. *Lucky* can add one extra persimmon.
+- Picking up fruit and collecting honey cost the same energy as gathering. A shake is free. *Lucky* can add one extra persimmon.
 - Nothing is lost by skipping a day.
 
 ## Living details
@@ -60,7 +60,7 @@ when the farm is added; old saves breaking.
 - **Solid things:** cottage, hives, trees, table, bench (`usable`) and arch posts go in the blocker list in the same
   change. Ladders share their tree's blocker. The trail and the arch opening stay clear.
 - **Daily state** needs no new save fields. It uses the existing `taken` record (spot id to day):
-  `farm-tree-0..4`, `farm-hive-0..2`, and `farm-table`, which is removed when the coins are collected.
+  `farm-tree-<tree>-<try>`, `farm-fruit-<tree>-<try>`, `farm-hive-0..2`, and `farm-table`, which is removed when the coins are collected.
   A hive is ready when its latest fill day is after the day it was last taken.
 - **Light:** no new lights. Glow follows the market lanterns' dusk curve.
 - **Speed:** measured in the draft, about 0.4 million extra triangles near the cottage. Target: under 0.25 million and 35
@@ -78,5 +78,5 @@ Lint, unit tests, build, startup budget, quick smoke tests, footprint audit, `pe
 `startup` and `regions` suites, and a real iPhone check by KT.
 
 ## Calls made here, for KT to change
-Two persimmons a shake; one jar a day; 3 coins a jar; the honey persimmon recipe; Kiko loves honey; nests and ladders as
+The 1 in 4 chance and three tries; one jar a day; 3 coins a jar; the honey persimmon recipe; Kiko loves honey; nests and ladders as
 scenery first; nobody lives in the cottage yet.
