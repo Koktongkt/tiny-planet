@@ -320,15 +320,18 @@ class Builder {
     if (o.shadow !== false && size) { const sm = new THREE.Mesh(shadowGeo(), SHADOW); sm.scale.set(size[0] * 1.25 + 0.04, 1, size[2] * 1.25 + 0.04); sm.position.y = 0.003; sm.renderOrder = -1; g.add(sm) }
     if (this.parts.length) g.add(new THREE.Mesh(batch(this.parts.map(p => p.geo)), MAT))
     for (const [k, list] of Object.entries(this.pattern)) g.add(new THREE.Mesh(batch(list.map(p => p.geo)), PATTERNS[k]))
-    // The merge copies its inputs. Borrow the painted attributes without
-    // cloning a second complete set just to strip the textile UVs.
+    // Default ink uses a uniform colour. Keep painted RGB for custom shaders
+    // only, and let the merge copy the borrowed attributes without textile UVs.
+    const ink = o.outlineMaterial ?? OUTLINE
     const outl = [...this.parts, ...Object.values(this.pattern).flat()].filter(p => p.out).map(({geo}) => {
-      if (!geo.attributes.uv) return geo
+      if (ink !== OUTLINE && !geo.attributes.uv) return geo
       const part = new THREE.BufferGeometry()
-      for (const name of ['position', 'normal', 'color']) part.setAttribute(name, geo.attributes[name])
+      part.setAttribute('position', geo.attributes.position)
+      part.setAttribute('normal', geo.attributes.normal)
+      if (ink !== OUTLINE) part.setAttribute('color', geo.attributes.color)
       return part
     })
-    if (outl.length) { const om = new THREE.Mesh(batch(outl), o.outlineMaterial ?? OUTLINE); om.userData.outline = true; g.add(om) }
+    if (outl.length) { const om = new THREE.Mesh(batch(outl), ink); om.userData.outline = true; g.add(om) }
     if (this.glow.length) g.add(new THREE.Mesh(batch(this.glow.map(p => p.geo)), GLOW))
     for (const f of this.fires) for (const ry of f.cross ? [0, Math.PI / 2] : [0]) { const m = new THREE.Mesh(fireGeo(), FIRE_MAT); m.position.set(...f.pos); m.scale.set(f.w, f.h, 1); m.rotation.y = ry; m.renderOrder = 4; m.onBeforeRender = tickFire; g.add(m) }
     for (const h of this.halos) { const sp = new THREE.Sprite(haloMat(h.color)); sp.position.set(...h.pos); sp.scale.setScalar(h.r * 2); sp.renderOrder = 5; if (h.flicker) { sp.userData.r = h.r; sp.onBeforeRender = flicker } g.add(sp) }
