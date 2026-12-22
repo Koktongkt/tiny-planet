@@ -11,8 +11,8 @@ export function makeStoreDay(day){
   add(570+visit,40+shift,'front')
   add(697+lunch,32,'daikichi')
   add(729+lunch,46,day%3?'bench':'front')
-  add(845-shift,45-shift,day%2?'kiko':'board')
-  add(957+visit,35,day%2?'board':'kiko')
+  add(845-shift,45-shift,day%4===2?'fuku':day%2?'kiko':'board')
+  add(957+visit,35,day%4===3?'tea':day%2?'board':'kiko')
   add(1062+lunch,outdoorMinutes-list.reduce((sum,b)=>sum+b.end-b.start,0),'watch')
   add(CLOSE,57,day%2?'watch':'bench')
   add(CLOSE+57,39,'board')
@@ -21,7 +21,7 @@ export function makeStoreDay(day){
 }
 // Net distance to cover before the window ends, after allowing for the
 // outbound aisle. Consecutive lunch stops share a single return journey.
-const returnDistance={sweep:1,front:.65,bench:1,board:3,kiko:3.4,watch:.65}
+const returnDistance={tea:2.1,fuku:4.05,sweep:1,front:.65,bench:1,board:3,kiko:3.4,watch:.65}
 export function duty(list,m,wet=false,minutesPerUnit=0){
   if(m<OPEN&&m>=OPEN-30)return 'arrival'
   if(m<OPEN||m>=RETIRE)return 'sleep'
@@ -63,11 +63,11 @@ export function keeperTasks(random=Math.random){
 // including which hand owns a tool, and release it even if they stay nearby.
 export function attention(){
   let ready=true,left=0,away=0
-  return (dt,near)=>{
+  return (dt,near,talking=false)=>{
     away=near?0:away+dt
     if(away>4)ready=true
     if(near&&ready){left=2.4;ready=false}
-    left=Math.max(0,left-dt)
+    left=talking?0:Math.max(0,left-dt)
     return left?Math.min(1,left/.4,(2.4-left)/.38):0
   }
 }

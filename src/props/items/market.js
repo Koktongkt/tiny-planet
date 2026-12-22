@@ -1,4 +1,4 @@
-import {STORE_SCALE,STORE_TOP,STORE_BACK,STORE_FRONT,storeFloor} from '../../world/storeFit.js'
+import {storeTop,STORE_BACK,STORE_FRONT,storeFloor} from '../../world/storeFit.js'
 import {HOME_S} from '../../home/yard.js'
 import { TEA_STOOLS, TEA_STOOL_TOP } from '../../world/teaFurniture.js'
 // Village market assets. Front is +Z and the base is y = 0, in the prop kit's room units.
@@ -463,12 +463,12 @@ function stall(k, config, lit) {
     counterBoards = [WOOD, '#9a6840'],
   } = config
   const small = goods === 'kiosk', cart = goods === 'soup'
-  const counterY = cart ? 0.312 : 0.278, shelfZ = d / 2 + 0.071
+  const counterY = goods==='general'?storeTop(HOME_S)-.027:cart ? 0.312 : 0.278, shelfZ = d / 2 + 0.071
   const base = cart || goods === 'gear' || goods === 'fish' || goods === 'seed' ? 0.006 : 0.047
   if (base > 0.01) stoneBase(k, w, d + 0.11, base)
   const general=goods==='general'
   if(general){
-    const floor=storeFloor(HOME_S*STORE_SCALE)
+    const floor=storeFloor()
     block(k,[.99,base,.195],[0,base/2,.478],STONE)
     block(k,[w-.04,floor-base,d],[0,(floor+base)/2,0],WOOD)
     block(k,[w-.04,counterY-base,.026],[0,(counterY+base)/2,.299],DARK)
@@ -481,7 +481,7 @@ function stall(k, config, lit) {
       counterBoards[i % 3 ? 0 : 1], { r: 0.002, out: false })
   }
   block(k, [w, 0.042, d + 0.075], [0, base + 0.023, 0.036], WOOD)
-  if(general)block(k,[w+.055,.054,STORE_FRONT-STORE_BACK],[0,STORE_TOP-.027,(STORE_FRONT+STORE_BACK)/2],EDGE)
+  if(general)block(k,[w+.055,.054,STORE_FRONT-STORE_BACK],[0,counterY,(STORE_FRONT+STORE_BACK)/2],EDGE)
   else block(k, [w + 0.055, 0.053, d + 0.222], [0, counterY, 0.076], EDGE)
   const upper = eave - counterY
   if (!config.staffed) block(k, [w - 0.059, upper, 0.047], [0, counterY + upper / 2, -d / 2 + 0.031], BACK)
@@ -862,9 +862,9 @@ for (const spec of STALLS) {
 }
 defineProp('well-bucket', {name:'Wooden well bucket', size:[.22,.44,.22], tags:TAGS}, buildBucket)
 defineProp('market-well', { name: 'Market Square Well', size: [1.18, 1.01, 1.18], tags: TAGS, opts: { garden: true } }, marketWell)
-defineProp('market-general-store', { name: 'General Store', size: [1.48, 1.05, 1.03], tags: LIGHT_TAGS, opts: { lit: false } },
+defineProp('market-general-store', { name: 'General Store', size: [1.48, 1.19, 1.03], tags: LIGHT_TAGS, opts: { lit: false } },
   (k, { lit, working=false }) => stall(k, {
-    working, w: 1.104, d: 0.59, eave: 0.851, rise: 0.151, goods: 'general',
+    working, w: 1.104, d: 0.59, eave: 0.991, rise: 0.151, goods: 'general',
     tiles: STORE_TILES, ridgeCaps: false, counterBoards: ['#bd864c', '#c48d53'],
   }, lit))
 defineProp('market-shizuka-tea-house', { name: "Shizuka's Tea House", size: [1.47, 1.06, 1.29], tags: LIGHT_TAGS, opts: { lit: false } },

@@ -3,6 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Raycaster, Vector3 } from 'three'
 import { CATALOG, GLOW, makeProp } from '../../src/props/kit.js'
+import {HOME_S} from '../../src/home/yard.js'
+import {storeTop,STORE_FLOOR,STORE_STAFF_Z} from '../../src/world/storeFit.js'
 import { MARKET_IDS } from '../../src/props/items/market.js'
 
 const LIT_IDS = new Set([
@@ -43,9 +45,9 @@ test('the same general store supports a keeper and counter stock by day and nigh
   for(const lit of [true,false])for(const working of [true,false]){
     const store=makeProp('market-general-store',{lit,working})
     store.updateMatrixWorld(true)
-    const top=(x,z)=>new Raycaster(new Vector3(x,.41,z),new Vector3(0,-1,0)).intersectObject(store.children.find(m=>m.material.isMeshToonMaterial))[0].point.y
-    assert.ok(Math.abs(top(0,.226)-(.305-.199/.95))<.001)
-    assert.ok(Math.abs(top(.21,.436)-.305)<.001)
-    assert.ok(working?Math.abs(top(0,.362)-.305)<.001:top(0,.362)>.38)
+    const top=(x,z)=>new Raycaster(new Vector3(x,.49,z),new Vector3(0,-1,0)).intersectObject(store.children.find(m=>m.material.isMeshToonMaterial))[0].point.y
+    assert.ok(Math.abs(top(0,STORE_STAFF_Z)-STORE_FLOOR)<.001)
+    assert.ok(Math.abs(top(.21,.436)-storeTop(HOME_S))<.001)
+    assert.ok(working?Math.abs(top(0,.362)-storeTop(HOME_S))<.001:top(0,.362)>storeTop(HOME_S)+.075)
   }
 })

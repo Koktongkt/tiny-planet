@@ -89,3 +89,45 @@ export function makeStation(){
   }
   return {station,parts,name:'',t:0,yaw:0,dispose}
 }
+
+// A visit borrows just one prop for both hands. Build each only on first use.
+// Materials belong to the market kit, merged geometries belong to this host.
+export function visitProps(){
+  const group=new Group(),pool=new Map()
+  const recipes={
+    bread(k){
+      k.ball([.054,.026,.032],[0,0,0],'#c67936')
+      for(const x of [-.025,0,.025])k.ball([.006,.004,.018],[x,.023-Math.abs(x)*.16,0],'#fed696',{out:false})
+    },
+    tea(k){
+      k.pill([.023,.041],[0,0,0],'#a0c8b7')
+      k.pill([.024,.005],[0,.02,0],'paper')
+      k.pill([.021,.003],[0,.022,0],'#898b41')
+    },
+    noodles(k){
+      k.ball([.051,.033,.051],[0,0,0],'#ae4439')
+      k.pill([.051,.009],[0,.012,0],'paper')
+      k.pill([.045,.007],[0,.018,0],'#e6af61')
+      for(const x of [-.012,.006,.018])k.ball([.009,.005,.008],[x,.023,x*.6],'#638143')
+    },
+    seeds(k){
+      k.box([.06,.073,.013],[0,0,0],'paper')
+      k.box([.06,.016,.015],[0,.03,0],'#d59752')
+      for(const d of [-1,1])k.ball([.008,.015,.003],[d*.009,0,.008],'#749758',{rot:[0,0,-d*.6]})
+    }
+  }
+  let current=null
+  return {group,show(kind){
+    if(current)current.visible=false
+    if(!recipes[kind])return current=null
+    if(!pool.has(kind)){
+      const obj=compose(recipes[kind])
+      group.add(obj);pool.set(kind,obj)
+    }
+    current=pool.get(kind);current.visible=true
+    return current
+  },dispose(){
+    group.traverse(o=>{if(o.isMesh)o.geometry.dispose()})
+    pool.clear()
+  }}
+}

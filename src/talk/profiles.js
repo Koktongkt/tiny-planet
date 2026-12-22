@@ -2,6 +2,22 @@
 // Lines mix: a greeting by time of day, a weather remark, something about her recent activity, something from
  // their role / personality / favourite thing, and a line that matches their current routine stage when known.
 export const PROFILES = {
+  masaru:{
+    name:'Masaru',role:'general store keeper',mood:'warm',fav:'a freshly sharpened pencil',
+    lines:{
+      any:['Take your time. I put the good things where little hands can reach them.',
+        'Kiko brings the bread over warm. I always have to count it twice.',
+        'My pencil? Oh. Behind my ear again.'],
+      counter:['See the little leaf on this jar? Fuku drew that for me.'],
+      ledger:['Let me mark my place. There. Now you have my full attention.'],
+      wrap:['A little extra string makes it easier to carry home.'],
+      sweep:['Mind the dust! I’m almost done with this patch.'],
+      stock:['The red lids go on the left. Otherwise I spend all morning looking for them.'],
+      break:['Come sit a while. You can hear the whole square from here.'],
+      stroll:['I was just stretching my legs. How’s your day going?'],
+      closing:['One last sum and I can put the books away.']
+    }
+  },
     nagi: {
       name:'Nagi',role:'tackle maker',mood:'patient',fav:'a neatly coiled line',
       lines:{any:['Kenta brought me this little float. See the tooth marks?', 'I can tell which net is Gonta’s with my eyes closed.'],
@@ -348,7 +364,8 @@ export function buildLines(key, ctx) {
   const act = activityLine(ctx.recent, p); if (act && Math.random() < 0.85) pages.push(act)
   // routine-stage line when the walker has one (hoe, knead, sell, nap…)
   const stage = ctx.stage && L[ctx.stage] ? pick(L[ctx.stage]) : null
-  if (stage && Math.random() < 0.9) pages.push(stage)
+  if(stage&&key==='masaru')pages.unshift(stage)
+  else if (stage && Math.random() < 0.9) pages.push(stage)
   const own = pick(pool(L, ctx.period, 'any')); pages.push(own)
   // a second personal line for richer chats
   if (Math.random() < 0.7) {

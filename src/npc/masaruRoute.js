@@ -11,9 +11,10 @@ function spot(s,x,z,face=s.fwd){
 const store=SLOTS.store
 const visit=(s,z)=>spot(s,0,z,s.fwd.clone().negate())
 export const stops={
-  counter:spot(store,0,.163),aisle:spot(store,.16,.035),door:spot(store,.64,.035),
+  counter:spot(store,0,.151),aisle:spot(store,.16,.035),door:spot(store,.64,.035),
   sweep:spot(store,-.26,.72),front:spot(store,.13,.69),watch:spot(store,.39,.91),
   bench:spot(SLOTS.bench2,0,.032),daikichi:visit(SLOTS.daikichi,.84),
+  tea:spot(SLOTS.tea,.43,1.14,SLOTS.tea.fwd.clone().negate()),fuku:visit(SLOTS.fuku,1.09),
   kiko:visit(SLOTS.kiko,.83),board:visit(SLOTS.board,.55),home:visit(SLOTS.aframe3,.88)
 }
 const radius=bodyRadius.villager

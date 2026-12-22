@@ -1,7 +1,7 @@
 import {stepKeeper,customerPose} from '../src/animation/storeActor.js'
 import {HOME_S} from '../src/home/yard.js'
-import {STORE_SCALE,storeFloor,STORE_STAFF_Z} from '../src/world/storeFit.js'
-import {makeStation} from '../src/props/items/masaru.js'
+import {storeFit,storeFloor,STORE_STAFF_Z} from '../src/world/storeFit.js'
+import {makeStation,visitProps} from '../src/props/items/masaru.js'
 import {jobs,ledgerStart,beginWork} from '../src/animation/storeWork.js'
 import React,{useLayoutEffect,useMemo,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -17,7 +17,7 @@ import '../src/props/items/market.js'
 import '../src/props/items/marketBench.js'
 import {MARKET_SEAT_TOP} from '../src/world/marketSeat.js'
 const q=new URLSearchParams(location.search),manual=q.has('manual')
-const scale=HOME_S*STORE_SCALE,floor=storeFloor(scale)*scale
+const scale=storeFit(HOME_S),floor=storeFloor(scale)*scale
 const clips={walk:7.5,breeze:3,...duration,...jobs}
 const actor=()=>({contextual:true,manualClips:true,phase:0,t:0,move:0,seed:0,actW:0,accent:1})
 const select=document.querySelector('select')
@@ -34,6 +34,9 @@ function Review(){
  const ground=useRef(),me=useRef(),visitor=useRef(),bench=useRef(),note=useRef(),meet=useRef()
  const [st,guest]=useMemo(()=>[actor(),actor()],[])
  const shop=useMemo(makeStation,[])
+ const visits=useMemo(visitProps,[])
+ const sample=useMemo(()=>{const obj=shop.parts.goods.clone();obj.visible=false;return obj},[shop])
+ useLayoutEffect(()=>()=>visits.dispose(),[visits])
  useLayoutEffect(()=>()=>shop.dispose(),[shop])
  const store=useMemo(()=>makeProp('market-general-store'),[])
  const counter=useMemo(()=>makeProp('market-general-store',{working:true}),[])
@@ -134,6 +137,20 @@ function Review(){
    let handle,last
    if(manual){
      window.clips=clips
+     window.companyFrame=(kind,t,draw=false)=>{
+       st.company={kind,t}
+       st.visitProp=visits.show(kind)
+       st.pip=kind==='pip'?t:0
+       st.sampleTime=t
+       st.extra=kind==='extra'
+       sample.visible=st.extra||kind==='show'
+       st.sample=sample.visible?sample:null
+       st.service=0
+       st.doze=kind==='doze'
+       const row=tick(st.doze?'sleepy':'look',t,.05,draw)
+       const prop=st.visitProp||st.sample
+       return [...row,prop?.position.y??0,prop?.rotation.x??0]
+     }
      window.frame=(name,t,dt,capture=true)=>{
        const values=tick(name,t,dt,capture||t===0||t>=clips[name]||Math.abs(t-clips[name]/2)<dt/2)
        return [values,capture?gl.domElement.toDataURL('image/jpeg',.94):'',gl.info.render.calls]
@@ -148,13 +165,15 @@ function Review(){
      }
      handle=requestAnimationFrame(loop)
    }
-   return ()=>{cancelAnimationFrame(handle);delete window.frame}
- },[scene,camera,size,advance,gl,st,guest,shop,store,counter])
+   return ()=>{cancelAnimationFrame(handle);delete window.frame;delete window.companyFrame}
+ },[scene,camera,size,advance,gl,st,guest,shop,store,counter,visits,sample])
  return <>
    <color attach="background" args={['#f7e2bb']}/>
    <hemisphereLight intensity={1.85} color="#fff0d7" groundColor="#eab58e"/>
    <directionalLight position={[3,5,4]} intensity={1.9}/>
    <primitive object={shop.station}/>
+   <primitive object={visits.group}/>
+   <primitive object={sample}/>
    <primitive object={counter} position={[0,-floor,-STORE_STAFF_Z*scale]} scale={scale}/>
    <primitive object={store} position={[-.38,0,-.76]} scale={1.24}/>
    <group ref={ground}>

@@ -49,6 +49,22 @@ try{
       assert.deepEqual(errors,[])
       console.log(mode,name,r.length,'samples passed')
     }
+    for(const kind of ['bread','noodles','tea','seeds','produce','curiosity','pip','show','extra','doze']){
+      const rows=await page.evaluate(kind=>{
+        const end=kind==='pip'?92:kind==='doze'?58:['show','extra'].includes(kind)?68:112
+        return Array.from({length:end+1},(_,i)=>window.companyFrame(kind,i/20,i===32))
+      },kind)
+      assert.ok(rows.flat().every(Number.isFinite),kind)
+      const span=i=>Math.max(...rows.map(r=>r[i]))-Math.min(...rows.map(r=>r[i]))
+      if(['bread','noodles','tea','seeds'].includes(kind))assert.ok(span(29)>.05&&span(4)>.1,kind)
+      if(kind==='tea')assert.ok(span(30)>.4)
+      if(kind==='pip')assert.ok(span(20)>.5&&span(3)>.3)
+      if(kind==='show'||kind==='extra')assert.ok(span(29)>.02&&span(5)>.1)
+      if(kind==='doze')assert.ok(span(10)>.9&&span(15)>.9)
+      if(kind==='produce'||kind==='curiosity')assert.ok(span(0)>.2)
+      assert.deepEqual(errors,[])
+      console.log(mode,kind,rows.length,'samples passed')
+    }
     await page.close()
   }
 }finally{await browser.close()}

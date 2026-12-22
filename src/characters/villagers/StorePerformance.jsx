@@ -5,7 +5,7 @@ import {Vector3} from 'three'
 import {makeStation} from '../../props/items/masaru.js'
 import {jobs,beginWork} from '../../animation/storeWork.js'
 import {stepKeeper,customerPose} from '../../animation/storeActor.js'
-import {STORE_STAFF_Z,STORE_SCALE,storeFloor} from '../../world/storeFit.js'
+import {STORE_STAFF_Z,storeFit,storeFloor} from '../../world/storeFit.js'
 import {TOUCH} from '../../touch.jsx'
 import Masaru from './Masaru.jsx'
 import Seller from './HarbourSellers.jsx'
@@ -34,7 +34,7 @@ export default function StorePerformance({name,scale}){
     }
     clock.current=t+dt>=jobs[name]?0:t+dt
   },-2)
-  const fit=HOME_S*STORE_SCALE, floor=storeFloor(fit)*fit
+  const fit=storeFit(HOME_S), floor=storeFloor(fit)*fit
   return <group position={[0,storeFloor(fit)*scale,STORE_STAFF_Z*scale]} scale={scale/fit}>
     <primitive object={shop.station}/>
     <group ref={keeper}><Masaru st={st} touch={TOUCH}/></group>

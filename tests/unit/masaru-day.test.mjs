@@ -5,6 +5,7 @@ import {shopWalker,stops} from '../../src/npc/masaruRoute.js'
 import {actors,addBlockers,bodyRadius,insideBlocker} from '../../src/world/blockers.js'
 import {slotColliders,marketObstacles} from '../../src/world/square.js'
 import {R} from '../../src/world.js'
+import {KEEPER_SCALE} from '../../src/world/storeFit.js'
 
 const {fixtures,scenery}=marketObstacles()
 addBlockers('marketBox',[...fixtures,...scenery],{who:['villager']})
@@ -95,7 +96,7 @@ test('11G close once, vary evening destination and head home',()=>{
 })
 test('35 percent outdoors including the walk back at the fitted brisk pace',()=>{
   // Measure crossing the physical side wall rather than counting the activity label.
-  const speed=.101*.96*1.04*.54*1.96*.76*1.15
+  const speed=.101*.96*1.04*.54*1.96*KEEPER_SCALE*1.15
   for(const day of [0,1,2,3]){
     const w=shopWalker(),plan=makeStoreDay(day),seen=new Set()
     let outside=0

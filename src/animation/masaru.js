@@ -123,9 +123,33 @@ export function masaruLife(B,st,dt,time,refs,mem){
   if(c.book){h.x+=.035*c.book;b.x+=.025*c.book}
   if(a==='sit')h.y+=.23*weight*Math.sin(t*1.8)
   if(st.shop)shopPose(B,st)
+  if(st.doze&&a==='sleepy'){
+    const drop=beat(t,1.32,2.28,2.43,2.68)*(1-st.service)
+    h.x+=.65*drop;b.x+=.28*drop;f.open*=1-drop
+    f.wide=beat(t,2.52,2.68,2.78,2.92)
+  }
   if(st.service){
     h.x+=st.service*(.12*Math.sin(st.serviceTime*4)-.11)
     f.arc=st.service;f.gy*=1-st.service
+  }
+  if(st.company){
+    const {kind,t:u}=st.company
+    const w=beat(u,0,.6,4.9,5.6)*k
+    const nod=beat(u,.6,1.3,1.55,2.15)+.6*beat(u,3.1,3.6,3.8,4.25)
+    f.arc=w*beat(u,1.5,2.1,4.3,5)
+    if(kind==='bread'){b.x+=.21*nod;h.x+=.14*nod;h.z-=.1*w}
+    if(kind==='noodles'){b.z+=.055*w*Math.sin(4*u);h.x+=.13*w*Math.sin(8*u);f.arc=w}
+    if(kind==='tea'){b.x+=.32*nod;h.x+=.16*nod;h.z+=.08*w}
+    if(kind==='seeds'){h.z-=.13*w;h.x+=.17*nod;f.gy=-.6*w}
+    if(kind==='produce'){h.y+=.21*w*Math.sin(3*u);h.x+=.23*w;f.gy=-w}
+    if(kind==='curiosity'){h.x+=.26*w;h.z+=.12*w;f.gy=-w}
+  }
+  if(st.pip){
+    const u=st.pip,w=beat(u,0,.7,3.9,4.6)
+    h.x+=.32*w;b.x+=.48*w;f.arc=w
+    B.root.position.y-=.014*w
+    for(const leg of [B.thL,B.thR])leg.rotation.x-=.61*w
+    for(const shin of [B.shLn,B.shRn])shin.rotation.x+=1.03*w
   }
   st.masaruBones=B
 }
@@ -253,5 +277,35 @@ export function masaruContact(r,st,S){
     }
   }
   if(st.shop)shopContact(B,S,st,aim)
+  if(st.pip){
+    const u=st.pip
+    target.set(.018+.015*Math.sin(7*u),.186+.009*Math.cos(9*u),.162)
+    root.localToWorld(target)
+    aim(B,S,'R',target,beat(u,.45,1.35,3.74,4.45))
+  }
+  if(st.visitProp&&st.company){
+    const {kind,t:u}=st.company,obj=st.visitProp
+    const up=beat(u,.15,1.21,4.36,5.42)
+    const sip=kind==='tea'?beat(u,2.16,2.89,3.26,3.97):0
+    const height=kind==='seeds'?.245:kind==='tea'?.235:.219
+    obj.position.set(0,.15+up*(height-.15)+.059*sip,.109+.017*up-.016*sip)
+    obj.rotation.x=-.46*sip
+    obj.scale.setScalar(Math.max(.001,beat(u,.14,.66,4.92,5.44)))
+    const width=kind==='tea'?.021:kind==='seeds'?.029:.045
+    for(const side of ['L','R']){
+      obj.localToWorld(target.set(side==='L'?-width:width,-.007,0))
+      aim(B,S,side,target,up)
+    }
+  }
+  if(st.sample){
+    const u=st.sampleTime,lift=beat(u,.44,1.27,2.1,2.96)
+    const jar=st.sample
+    const offer=st.extra?step(u,.56,2.88):0
+    jar.position.set(-.11+.049*lift+.035*offer,.225+(st.extra?.028:.064)*lift-.005*offer,.114+.026*lift+.037*offer)
+    jar.rotation.y=.32*lift*Math.sin(3*u)
+    jar.scale.setScalar(st.extra?.78:1)
+    jar.localToWorld(target.set(0,0,-.021))
+    aim(B,S,'L',target,beat(u,0,.44,2.96,3.4))
+  }
 }
 export const passNote=createHandoff('note')

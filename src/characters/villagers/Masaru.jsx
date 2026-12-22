@@ -1,4 +1,5 @@
 import React from 'react'
+import {MASARU_HEIGHT} from '../../world/storeFit.js'
 import BatchMember from '../rig/BatchMember.jsx'
 import {masaruLife,masaruContact} from '../../animation/masaru.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -185,7 +186,7 @@ function Boot(){
 const cfg={name:'Masaru',age:'adult',walk:{idle:'still'},body,hair:{style:'chibi',c:hair},
   outfit:{type:'shirt',skin,top:shirt,bottom:'#453932',shoe:'#884827',shoeY:.045,sleeve:'short',separateSleeves:true},
   ext:{Hair,Face,Coat,HipCloth:Apron,Sleeve,Boot}}
-const member=['general store','Masaru',.59,'']
+const member=['masaru','Masaru',MASARU_HEIGHT,'']
 const moving={...cfg,ext:{...cfg.ext,life:masaruLife,post:(refs,st)=>masaruContact(refs,st,S)}}
 export default function Masaru({st,touch}){
   if(st.contextual)return <BatchMember member={member} st={st} touch={touch}>
