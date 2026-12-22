@@ -1719,6 +1719,7 @@ function Traveller() {
       !P.moveTrolley && !window.__kiteMove && !window.__bike?.RIDE?.mounted
     PST.footFrame = free ? ref.current : null
     PST.stepLength = P.stepLength
+    PST.groundSpeed = P.v
     PST.footGround = free && !HOME.inside ? footGround : null
     if (PST.footGround && P.stepK>.01) {
       footGround.base=height(P.n)+P.h

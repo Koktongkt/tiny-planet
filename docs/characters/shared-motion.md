@@ -27,6 +27,12 @@ The player, 26 live villagers and Masaru in review use the same [motion controll
 4. Preserve ownership of equipment, seated contact and grips. The life layer controls her eyes, personal fidgets, turn reactions and hair impulses. The villager adapter owns contextual actions and terrain. Never install a second villager adapter on the player.
 5. For damped motion use Hz for life springs and radians/s for bounded cloth. Both step at up to 1/120 second. The base skeleton retains its per-frame stiffness and drag. Player gravity uses the selected world floor. NPC feet use sampled support. Leave collisions and input decisions in their existing owners.
 
+### Approved Refined C (22 December 2026)
+
+Keep the relaxed jog at 1.25 units/s and the walk at 0.88. [Player flow](../../src/animation/playerFlow.js) uses the shared springs for weight transfer, arm swing, head balance, turns, braking and secondary motion. Apply it after life motion and before contact, with accessory follow-through after the base springs. Keep the contact solver in charge of supporting boots. Skips, skids and occupied actions retain their authored poses.
+
+Run `node --test tests/unit/player-{contact,flow}.test.mjs` and compare a walk into a jog, a sharp turn, a stop and an immediate restart. The approved A/B milestone baseline remains at `70bf9a1`.
+
 ## Dependencies and checks
 
 Production modules live in `src/`. Preview scenes in `studios/` import production modules. Old import paths forward to the new modules to preserve existing tools and studies. Edit the implementation at the destination. Keep character loading lazy and avoid a combined module that imports every model.

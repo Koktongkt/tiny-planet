@@ -15,7 +15,8 @@ export function makePlayerContact(){
   const e = new Euler(), hips = new Quaternion(), hipPos = new Vector3()
   return (B,st,L)=>{
     const frame=st.footFrame
-    const m=st.stepK || 0
+    const flow=L.flow
+    const m=Math.max(st.stepK || 0,(flow?.closing || 0)*.41)
     if(!frame || !st.stepLength || m<.015 || st.act || st.air>.002 || L.skid || L.skip || st.furniture?.k>.001){
       for(const f of feet) f.locked=false
       return
@@ -36,6 +37,11 @@ export function makePlayerContact(){
       const edge=step*support
       const swing=Math.max(0,(u-support)/(1-support))
       if(swing>0) f.z=-edge*Math.cos(Math.PI*swing)-Math.min(.026,step*.23)*Math.sin(tau*swing)
+      if(flow && swing>0){
+        // Shorten the free leg through a pivot. Bring it under the hip on release.
+        f.z*=1-.34*Math.abs(flow.turn)-.49*flow.closing
+        f.y+=(.013*flow.closing+.008*Math.abs(flow.turn))*Math.sin(Math.PI*swing)
+      }
       const x=B['th'+f.side].position.x
       f.target.set(x,0,f.z+.004)
       if(u<support){
@@ -67,6 +73,11 @@ export function makePlayerContact(){
     B.hips.rotation.x*=1-strength
     B.hips.rotation.z*=1-strength
     B.hips.rotation.y*=1-strength
+    if(flow){
+      B.hips.position.x+=flow.shift*strength
+      B.hips.rotation.y+=.075*Math.sin(st.phase)*flow.weight*strength
+      B.root.position.y-=flow.sink*strength
+    }
     B.hips.scale.lerp(local.setScalar(1),strength)
     hips.copy(B.hips.quaternion).invert()
     for(const f of feet){

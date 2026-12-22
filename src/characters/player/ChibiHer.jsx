@@ -1,3 +1,4 @@
+import {playerFlow, followThrough} from '../../animation/playerFlow.js'
 import {makePlayerContact} from '../../animation/playerContact.js'
 // "Cozy Chibi" her (concept B, approved by KT): the same soft-body rig as every villager (GhibliPerson Character,
 // same bones, poses, props, bike IK), re-proportioned to ~2.5 heads, with a painted face decal (4 expressions in one
@@ -20,7 +21,7 @@ import { waterPhase, waterPose, waterPost, makeWatering } from '../../art/chibi/
 import { makeMeadowTools, meadowToolsPost } from '../../art/chibi/meadowTools.js'
 import { makeTeaCup, teaCupPost } from '../../art/chibi/teaCup.js'
 import { makePuffs } from '../../art/chibi/puffs.js'
-import { makeLife, lifeStep, lifePost, HAIR_OFF, EXCITED_ACTS } from '../../animation/life.js'
+import { makeLife, lifeStep, lifePost, REDUCED, HAIR_OFF, EXCITED_ACTS } from '../../animation/life.js'
 import { approach } from '../../animation/lifeCore.js'
 import { T, q } from '../../common.jsx'
 
@@ -370,7 +371,8 @@ export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: 
   ext: { life: (B, st, dt, t, R_, mem, state) => { const L = mem.life || (mem.life = makeLife(Math.random, CHIBI.motion)); st.life = L; L.B = B; L.R = R_; if (typeof window !== 'undefined') window.__herLife = L
     const P = window.__herProf, t0 = P ? performance.now() : 0
     if (!LIFE_OFF) lifeStep(L, B, st, dt, t, R_, state.camera)
-    if (st.footFrame) (mem.contact ??= makePlayerContact())(B, st, L)
+    L.flow = (mem.flow ??= playerFlow())(B,st,L,dt,REDUCED ? .35 : 1)
+    if (st.footFrame || mem.contact) (mem.contact ??= makePlayerContact())(B, st, L)
     // Keep the waving palm outside the bob at the top of the arc.
     if (fit && st.act === "wave") B.upR.rotation.z -= .74 * (st.actW ?? 1)
     L.F = fishPhase(st); fishPose(L.F, B, st, dt, t, L); waterPose(waterPhase(st), B, st, dt, t, L)
@@ -378,7 +380,11 @@ export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: 
   post: (R_, st, dt, t) => {
     // Once the quilt reaches the satchel, keep its brass hardware under the fabric.
     if (R_.bag) R_.bag.visible = !(st.furniture?.tuck > .55)
-    if (!LIFE_OFF) lifePost(st.life, R_, st, dt, t); const L = st.life; if (L && L.B) { fishPost(fishKit(), L.B, L.F, L, t, dt, L.B.root.parent); waterPost(waterKit(), L.B, L, dt, L.B.root.parent); teaCupPost(teaCup(), L.B, st, L.B.root.parent); meadowToolsPost(meadowKit(), L.B, st, L, L.B.root.parent); dustPost(L, dt) } }, // ?still in the studio: no life layer (matched before/after stills); add &life to keep it
+    if (!LIFE_OFF) {
+      lifePost(st.life, R_, st, dt, t)
+      followThrough(R_,st.life?.flow,st.life?.hairOff || HAIR_OFF)
+    }
+    const L = st.life; if (L && L.B) { fishPost(fishKit(), L.B, L.F, L, t, dt, L.B.root.parent); waterPost(waterKit(), L.B, L, dt, L.B.root.parent); teaCupPost(teaCup(), L.B, st, L.B.root.parent); meadowToolsPost(meadowKit(), L.B, st, L, L.B.root.parent); dustPost(L, dt) } }, // ?still in the studio: no life layer (matched before/after stills); add &life to keep it
     act: herAct, HandR, Face: ChibiFace, Hair: ChibiHair, sleeveGeo: SLEEVE_GEO, cuffGeo: CUFF_GEO, tailGeo: TAIL_GEO, tails: [-0.3, 0.24], tailX: 0.3, knot: [0, -0.023, 0.014, 1.6], ring: [1.22, 1.2, 1.2], bag: [-0.02, -0.024, 0.043, 1.3], strap: [0.82, 0.1, -0.02, 0.6, 0, 0.012, 2.4], strapC: '#8a4e2c', Bag: ChibiSatchel } }
 // on the bike the big chibi head would dwarf the frame: she eases down to RIDE_S while riding (the ride pose works in her
 // local space, so the seat, the pedal IK and the bars still line up at any scale)
