@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bee Farm · Motion study</title>
+<style>
+@font-face{font-family:Fredoka;src:url(/node_modules/@fontsource/fredoka/files/fredoka-latin-500-normal.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#f7f4e9;color:#29493f;font:15px system-ui,sans-serif}main{max-width:1060px;margin:auto;padding:clamp(12px,3vw,30px)}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font:clamp(25px,4vw,38px) Fredoka,sans-serif;margin:3px 0 12px}small{font:bold 11px system-ui;letter-spacing:2px;color:#917039}button,select{font:16px Fredoka,sans-serif;cursor:pointer;border:1px solid #deddd0;border-radius:15px;padding:10px 12px;background:#fffef7;color:inherit;max-width:100%;min-width:0}
+button[aria-pressed=true],#play{background:#295745;color:white;border-color:#295745}button:hover,select:hover{border-color:#a98c45}#clip{flex:1;background:#ffdc89;border-color:#ecc476}#stage{position:relative;height:clamp(310px,56vh,590px);border-radius:24px;overflow:hidden;background:linear-gradient(#f3e8ca,#fff4dc);margin:12px 0;border:1px solid #e6ddc4;touch-action:none;cursor:grab}
+#root{height:100%}#badge{position:absolute;left:14px;top:14px;background:#fffcf1df;border-radius:12px;padding:7px 11px;font:14px Fredoka,sans-serif;pointer-events:none}#timeline{height:5px;background:#d8d8c2;border-radius:9px;overflow:hidden;margin-bottom:12px}#bar{height:100%;background:#d99536;width:0}
+#play{min-width:82px}p{margin:12px 0;line-height:1.5}nav{justify-content:flex-start;flex-wrap:wrap}#view{margin-left:auto}#note{max-width:75ch}#loading{position:absolute;inset:44% 0 auto;text-align:center;font:22px Fredoka,sans-serif}
+@media(max-width:600px){#stage{height:45dvh;min-height:255px}button,select{padding:9px 8px;font-size:15px}#clip{font-size:16px}#view{margin-left:0}header select{width:116px}nav{gap:6px}h1{font-size:24px}p{font-size:14px}}
+</style></head><body><main>
+<header><div><small>TINY PLANET &nbsp; / &nbsp; A</small><h1>Bee Farm · Motion</h1></div><select id="who" aria-label="Character"><option>Both</option><option>Mitsuki</option><option>Koharu</option></select></header>
+<div class="line"><button id="prev" aria-label="Previous animation">‹</button><select id="clip" aria-label="Animation"></select><button id="next" aria-label="Next animation">›</button></div>
+<div id="stage"><div id="root"></div><div id="loading">Preparing the farm…</div><div id="badge">Mitsuki &amp; Koharu</div></div>
+<div id="timeline"><div id="bar"></div></div>
+<nav><button id="play">Pause</button><button id="reset">Replay</button><select id="speed" aria-label="Speed"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option></select>
+<select id="view" aria-label="Camera"><option value="0">Front</option><option value=".65">¾ view</option><option value="1.57">Side</option><option value="-1.57">Other side</option><option value="3.14">Back</option></select>
+<button id="zoom" aria-pressed="false">Closer</button></nav>
+<p id="note"></p><small>DRAG TO ROTATE &nbsp; · &nbsp; SPACE TO PAUSE</small>
+</main><script type="module" src="/studios/beeMotion.jsx"></script></body></html>

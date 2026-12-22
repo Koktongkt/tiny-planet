@@ -78,8 +78,9 @@ export function makeWalk(S, profile, scale) {
     },
     pose(B,st,occupied = '') {
       const m = st.move, phase = st.phase/tau - .25, s = Math.sin(st.phase)
-      contact(left,phase,p.support,length,leg*p.lift)
-      contact(right,phase+.5,p.support,length,leg*p.lift)
+      const lift=leg*p.lift*(1+(st.liftBoost??0))
+      contact(left,phase,p.support,length,lift)
+      contact(right,phase+.5,p.support,length,lift)
       const reach = Math.max(left.z**2,right.z**2) * m*m
       const drop = st.travelLayer ? st.travelLayer.support(left,right,leg,st) : leg - Math.sqrt(leg*leg-reach) + m*leg*p.sink*(.5+.5*Math.cos(2*st.phase-3.6))
       B.root.position.y = -drop

@@ -93,3 +93,14 @@ Keep those heights through fitting passes. The matching daisies, right shoulder 
 
 These review poses have no daily routes, dialogue or save entries. Each actor owns its pose state.
 The lazy model module shares immutable clothing and hair shapes. The shared rig owns merged buffers and surface cleanup.
+
+### Milestone A · family movement review
+
+Open [bee-motion.html](../bee-motion.html) through Vite. The [studio](../studios/beeMotion.jsx) drives the same two fitted game rigs on marked walking surfaces. Use the character selector for solo views, drag to orbit and slow the label transfer to ¼ speed. The side seating comparison splits the bench into two fixtures for visibility. The farm staging link above runs stationary contextual idles.
+
+- Phases 1–3 use the existing cast entries, fitted stride and travel controller. [stepBee](../src/animation/beeMotion.js) accepts resolved distance and a tangent frame. The shoulder and knee accents follow measured speed. Never advance an actor twice when attaching a live route.
+- Phases 4–6 use the shared idle cooldown, seated contact height, greeting and listener cues. The studio forces a single idle for repeatable review. The label grip follows the fitted palm and the shared work clock at 0, 1, 2.7 and 4 seconds.
+- Phase 7 uses the note handoff with one label and a common anchor. The adult stands at +0.132, the child at −0.132 in the studio frame. Keep their palms 0.034 apart at 1.75 seconds. Movement, speech or separation invalidates contact. The 14% grade fixture uses the same support solver as live ground.
+- Phase 8 uses the existing spring response plus independent pigtail lag. Live pivots stay outside static merges. The bag and strap share the lower attachment displacement. All moving state is per actor. The studio, labels and test benches stay out of normal gameplay.
+
+Run `node --test tests/unit/bee-family-motion.test.mjs` alongside the shared motion tests. These are movement and contact studies. Daily routing, new harvesting behaviour and family encounters are outside this pass.

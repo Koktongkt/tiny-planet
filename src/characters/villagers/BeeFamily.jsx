@@ -1,4 +1,5 @@
 import React from 'react'
+import {familyAction, familyDress, familyLife} from '../../animation/beeMotion.js'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Character, Merge, spec } from '../../GhibliPerson.jsx'
@@ -48,12 +49,14 @@ const crown=lathe(Array.from({length:21},(_,i)=>{
   return [crownR*Math.cos(a),crownR*Math.sin(a)]
 }))
 const ribbon=lathe([.002,.004,.016,.018].map(y=>[Math.sqrt(crownR**2-y**2)+.001,y]))
-function Hat(){
+function Hat({set}){
   return <group position={[0,.035,-.009]} rotation={[-.285,0,.074]}>
+    <group ref={set('farmHat')}><Merge>
     <Piece geo={brim} color="#f3b344"/>
     <Piece geo={crown} color="#f7b948"/>
     <Piece geo={ribbon} color={sage} outline={false}/>
     <group position={[-.041,.017,.047]} rotation-y={-.64} scale={1.22}><Daisy/></group>
+    </Merge></group>
   </group>
 }
 // Interleaved lobes turn around the shoulder and taper towards the tie.
@@ -99,14 +102,18 @@ function hairFor(shape,kid){
           <Piece geo={temples[i]} color={brown}/>
           {kid && <group position={[d*.064,-.021,-.026]} rotation-z={-d*.42}>
             <Oval color={sage} scale={[.012,.018,.02]}/>
+            <group ref={set(d<0?'tuftL':'tuftR')}><Merge><group userData={{hair:true}}>
             <Oval color={brown} position-x={d*.022} scale={[.025,.024,.024]}/>
             <Oval color={brown} position={[d*.032,-.006,.002]} scale={[.016,.017,.017]}/>
+            </group></Merge></group>
           </group>}
         </group>)}
         {!kid && <Oval position={[0,-.021,-.033]} scale={[.052,.033,.033]} color={brown}/>}
-        {!kid && <group position-y={.003}><Braid/></group>}
+        {!kid && <group ref={set('braid')} position={[-.057,-.039,-.002]}>
+          <Merge><group position={[.057,.042,.002]} userData={{hair:true}}><Braid/></group></Merge>
+        </group>}
       </group>
-      {kid?<group position={[.045,.031,.053]} rotation-y={.55} scale={1.23}><Daisy/></group>:<Hat/>}
+      {kid?<group position={[.045,.031,.053]} rotation-y={.55} scale={1.23}><Daisy/></group>:<Hat set={set}/>}
     </Merge></group>
   }
 }
@@ -143,13 +150,15 @@ function flare(panel){
 const dress=flare(false), panel=flare(true)
 const pocket=new RoundedBoxGeometry(.077,.045,.012,3,.006)
 const cell=new THREE.CylinderGeometry(.008,.008,.003,6)
-function Pinafore(props){
-  return <Apron {...props} shell={dress} panel={panel} folds={[]} bowScale={[1.94,1.63,.78]} bowZ={-.066} colors={{dress:sage,apron:honey,belt:honey,loop:honey,knot:'#d89028',tail:honey}}>
+function Pinafore({secondarySet,hipsY}){
+  return <group ref={secondarySet?.('farmDress')} position-y={waist-hipsY}><Merge>
+    <Apron hipsY={waist} secondarySet={secondarySet} shell={dress} panel={panel} folds={[]} bowScale={[1.94,1.63,.78]} bowZ={-.066} colors={{dress:sage,apron:honey,belt:honey,loop:honey,knot:'#d89028',tail:honey}}>
     <group position={[0,-.061,.082]} rotation-x={-.115}>
       <Piece geo={pocket} color="#cf862c" outline={false}/>
       {[[0,.008],[-.0075,-.005],[.0075,-.005]].map(([x,y],i)=><Piece key={i} geo={cell} position={[x,y,.007]} rotation-x={Math.PI/2} color="#ffcd55" outline={false}/>)}
     </group>
-  </Apron>
+    </Apron>
+  </Merge></group>
 }
 const strap=side=>{
   const x=side===1 ? .04 : .055
@@ -161,11 +170,16 @@ const straps=[strap(1),strap(-1),
   sweptLock([[.043,.167,-.042],[.052,.154,-.039],[.067,.15,-.026],
     [.075,.15,0],[.069,.15,.036],[.048,.15,.062]],.009,.004,()=>1)]
 const kidSpec=spec(child)
-function BeeBag(){
+function BeeBag({set}){
   return <group position-y={-(kidSpec.bellyY+kidSpec.chestY)/2}>
     <Buttons body={child}/>
-    {straps.map((geo,i)=><Piece key={i} geo={geo} color={brown} outline={false}/>)}
-    <group position={[.048,.149,.066]} rotation={[0,.45,.19]} scale={1.28}>
+    <group ref={set('bagStrap')} position={[-.03,.265,0]}><Merge>
+      <group position={[.03,-.265,0]}>
+        {straps.map((geo,i)=><Piece key={i} geo={geo} color={brown} outline={false}/>)}
+      </group>
+    </Merge></group>
+    <group ref={set('farmBag')} position={[.048,.164,.066]}><Merge>
+    <group position-y={-.015} rotation={[0,.45,.19]} scale={1.28}>
       {sides.map(d=><group key={d}>
         <Oval position={[-.033,d*.01,.003]} scale={[.015,.01,.006]} color={cream} rotation-z={-d*.4}/>
         <Oval position={[d*.01,.012,.017]} scale={.003} color="#442721" outline={false}/>
@@ -176,6 +190,7 @@ function BeeBag(){
       <Oval position-y={-.002} color={brown} scale={[.032,.007,.021]} outline={false}/>
       <Oval position-y={-.021} color={brown} scale={[.024,.008,.013]} outline={false}/>
     </group>
+    </Merge></group>
   </group>
 }
 function Sleeve(){
@@ -203,7 +218,7 @@ function makeMember(name,body,kid){
   const cfg={name,age:kid?'kid':'adult',walk:{idle:'still'},body,hair:{style:'chibi',c:brown},
     outfit:{type:'overalls',top:cream,bottom:honey,skin,shoe:kid?sage:brown,shoeY:.049,
       sleeve:'short',separateSleeves:true,bare:true,legHem:kid ? .083 : .065,bibW:.038,backPockets:true,crossedStraps:true,button:'#ffcf59',cuffs:kid?'#ffbf53':null},
-    ext:{Face:face(body,kid),Hair:hairFor(body,kid),Sleeve,Boot:boots(kid?sage:brown),...(kid?{Coat:BeeBag,cuffGeo:shorts}:{HipCloth:Pinafore,Coat:Collar})}}
+    ext:{act:familyAction(kid),life:familyLife(kid),post:familyDress,Face:face(body,kid),Hair:hairFor(body,kid),Sleeve,Boot:boots(kid?sage:brown),...(kid?{Coat:BeeBag,cuffGeo:shorts}:{HipCloth:Pinafore,Coat:Collar})}}
   return function Member({st,touch}){
     return <BatchMember member={member} st={st} touch={touch}>
       <Character cfg={cfg} st={st} res={touch?40:60} scale={kid ? 1 : .995}/>

@@ -25,7 +25,7 @@ export function handoffPoint(out,kind,t,parent,child,soil){
 
 // Both actors share one meeting point. Resolve in world space so unequal rig
 // scales and the rotation of the entire pair cannot separate the grips.
-export function createHandoff(kind){
+export function createHandoff(kind,passes=kind==='note'?2:1){
   const {transfer,childGives}=exchanges[kind]
   const contact=new Vector3(),palm=new Vector3()
   return function pose(B,S,st,child,anchor,bed){
@@ -65,8 +65,7 @@ export function createHandoff(kind){
       palm.copy(S['hd'+side]).sub(S['el'+side])
       B['fo'+side].localToWorld(palm)
       palm.lerp(contact,(reach+planting)*st.actW)
-      reachHand(B,S,side,palm)
-      if(kind==='note')reachHand(B,S,side,palm)
+      for(let i=0;i<passes;i++)reachHand(B,S,side,palm)
     }
   }
 }

@@ -1,6 +1,8 @@
 // Seconds in the existing action clock. Retiming stays inside each contact
 // window so authored holds, props, events and end times stay synchronised.
 const jobs={
+  labelCheck:{duration:4,repeat:false,windows:[[0,1,.35],[1,2.7,-.22],[2.7,4,.26]],
+    accents:[[.25,1.3,2.1,.13,.08,.02],[2.1,2.65,3.4,.08,-.08,-.02]]},
   hoe:{duration:2.6, repeat:true, windows:[
     [0,.94,-.30],[.94,1.404,-.68],[1.404,2.24,.38],[2.24,2.6,.25]
   ], accents:[
@@ -53,7 +55,7 @@ export function workPose(B,st){
 }
 
 // Keep the simulation clock raw. Both the rig and its props sample that clock.
-const approved={Tetsuo:['hoe',1],Sachi:['plant',.75],Shizuka:['teaPour',.75]}
+const approved={Mitsuki:['labelCheck',.75],Koharu:['labelCheck',.75],Tetsuo:['hoe',1],Sachi:['plant',.75],Shizuka:['teaPour',.75]}
 export function installWork(st,name,reduced){
   if(st.contextual&&(name==='Mio'||name==='Nagi'||name==='Masaru')){
     st.lessMotion=reduced
