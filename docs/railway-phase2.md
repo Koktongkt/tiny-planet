@@ -13,6 +13,7 @@ Replace `railDraft` with `railBefore` for the coastal route. The camera uses the
 | field | Train from the meadow slope |
 | village | Outer edge of the square |
 | lake | Southern lake bank |
+| netYard | West drying rack and the curve out of Lakeside |
 | bridge | River outlet trestle |
 | coast | Return to open water between woodland and meadow |
 
@@ -47,3 +48,7 @@ Open the development link above to follow the train. Use a fixed shot for close 
 The terrain sampler takes the higher ground under both shoulders, holds the station sites level and bounds the gradient around the entire loop including its seam. The bridge uses this same elevation. A 0.26-unit smoothing radius softens vertical transitions. Check the grade on the east bank with the bridge camera. Across 18,000 intervals the steepest sampled slope was 6.5% with about 0.13 units of maximum fill over ground outside the bridge. No natural rock cover remains above rail height on the woodland arc. Keep the canopy open below the trees instead of building an artificial mound over the Keeper site.
 
 Two timber crossings mark intersections with the walking route near the harbour, at longitudes 1.35558 and 1.83759. Two more connect across the rails at the forest and meadow pads. Each pad has a short timber approach to the ground. These are draft locations. Pedestrian routing, full trails, moving gates, train collision handling, fares and passenger boarding still need gameplay integration. Normal play retains its original timetable. The grade and circuit checks are in tests/unit/rail-review.test.mjs.
+
+### West net yard
+
+The full-size rack on the lake side now faces the open strip along the bend. Sampling its footprint at 0.01-unit intervals gives approximately 0.64 units from the closest corner to the draft track centre, up from 0.29. A line 0.44 units in front of the rack leaves 0.22 units between the walker centre and the rack edge. The market-side net remains at its existing location for the mending routines.

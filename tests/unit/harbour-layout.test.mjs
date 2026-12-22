@@ -258,3 +258,11 @@ test('the stream and inlet share an estuary shader without changing the museum l
     m.dispose()
   }
 })
+
+test('the west drying rack has a dry working strip along its full face',()=>{
+  const rack=coastGarden.find(o=>o.id==='harbour-drying-rack' && o.n.angleTo(west.n)<o.n.angleTo(east.n))
+  const side=rack.n.clone().cross(rack.fwd)
+  const at=x=>rack.n.clone().multiplyScalar(R).addScaledVector(rack.fwd,.44).addScaledVector(side,x).normalize()
+  walk([at(-rack.hw),at(rack.hw)],.12)
+  walk([at(rack.hw),at(-rack.hw)],.12)
+})
