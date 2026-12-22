@@ -2,7 +2,7 @@
 
 [Framework index](../README.md) · [Character directory](README.md) · [Player animation reference](chibi-animation-guide.md) · [Villager phases](villager-animation.md)
 
-The player and 26 villagers use the same [motion controller](../../src/animation/controller.js) and [spring integrator](../../src/physics/springs.js). Input, routing and character-specific responses stay separate. This refactor preserves the approved motion from [main before the move](https://github.com/Koktongkt/tiny-planet/tree/3c519d9b62c19bd7418e2655a384402d1db8b051).
+The player, 26 live villagers and Masaru in review use the same [motion controller](../../src/animation/controller.js) and [spring integrator](../../src/physics/springs.js). Input, routing and character-specific responses stay separate. This refactor preserves the approved motion from [main before the move](https://github.com/Koktongkt/tiny-planet/tree/3c519d9b62c19bd7418e2655a384402d1db8b051).
 
 ## Choose the owner
 

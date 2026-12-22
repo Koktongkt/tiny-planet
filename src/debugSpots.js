@@ -6,6 +6,13 @@ export function debugSpots({ q, NPCS, P, squareSpot, SLOTS, SQ, CAMH, BREAK_SEAT
           if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)); if (b.max.y < 1.5) t = Math.max(t, b.max.y) })
         return +t.toFixed(3) }
       return { her: window.__heroG?.current ? top(window.__heroG.current) : null, ...Object.fromEntries(NPCS.filter(c => c.obj && c.ready).map(c => [c.w.cfg.name, top(c.obj)])) } }
+    if(at==='store'){
+      const {n,fwd}=SLOTS.store
+      const side=fwd.clone().applyAxisAngle(n,.28)
+      P.n.copy(n).addScaledVector(side,1.06/R).normalize()
+      P.fwd.copy(n).addScaledVector(P.n,-n.dot(P.n)).normalize()
+      CAMH.fwd.copy(P.fwd)
+    }
     if (at === 'market-gate') {
       P.n.copy(squareSpot(1.15, SLOTS.gate.b))
       P.fwd.copy(SQ).addScaledVector(P.n, -SQ.dot(P.n)).normalize()

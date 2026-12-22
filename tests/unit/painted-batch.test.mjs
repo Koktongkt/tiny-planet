@@ -5,7 +5,7 @@ import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh, SphereGeometry
 import { memory } from '../../src/memory/index.js'
 import { indexPaintedBatch } from '../../src/memory/paintedBatch.js'
 import { orbitDetail } from '../../src/world/orbitDetail.js'
-import { makeProp, MAT } from '../../src/props/kit.js'
+import { makeProp, MAT, OUTLINE } from '../../src/props/kit.js'
 import '../../src/props/items/home.js'
 import '../../src/props/items/market.js'
 import { buildHouse } from '../../src/props/houses/buildHouse.js'
@@ -110,4 +110,19 @@ test('cached copies share only compatible geometry until the world is torn down'
   start()
   assert.notEqual(mesh(makeProp('bed')).geometry, mesh(a).geometry)
   memory.disposeWorld()
+})
+
+test('uniform store ink preserves every position and normal without storing unused colour', () => {
+  start()
+  try {
+    const store = makeProp('market-general-store', {working:true})
+    const custom = makeProp('market-general-store', {working:true, outlineMaterial:OUTLINE.clone()})
+    const hull = group => group.children.find(m => m.userData.outline).geometry
+    const painted = expanded(hull(custom))
+    assert.ok(painted.attributes.color)
+    assert.ok(store.children.find(m => m.material === MAT).geometry.attributes.color)
+    assert.ok(bytes(hull(store)) < bytes(hull(custom)))
+    painted.deleteAttribute('color')
+    sameStream(painted, hull(store))
+  } finally { memory.disposeWorld() }
 })

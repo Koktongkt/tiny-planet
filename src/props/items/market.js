@@ -1,3 +1,5 @@
+import {storeTop,STORE_BACK,STORE_FRONT,storeFloor} from '../../world/storeFit.js'
+import {HOME_S} from '../../home/yard.js'
 import { TEA_STOOLS, TEA_STOOL_TOP } from '../../world/teaFurniture.js'
 // Village market assets. Front is +Z and the base is y = 0, in the prop kit's room units.
 import * as THREE from 'three'
@@ -461,10 +463,17 @@ function stall(k, config, lit) {
     counterBoards = [WOOD, '#9a6840'],
   } = config
   const small = goods === 'kiosk', cart = goods === 'soup'
-  const counterY = cart ? 0.312 : 0.278, shelfZ = d / 2 + 0.071
+  const counterY = goods==='general'?storeTop(HOME_S)-.027:cart ? 0.312 : 0.278, shelfZ = d / 2 + 0.071
   const base = cart || goods === 'gear' || goods === 'fish' || goods === 'seed' ? 0.006 : 0.047
   if (base > 0.01) stoneBase(k, w, d + 0.11, base)
-  block(k, [w - 0.04, counterY - base, d], [0, (counterY + base) / 2, 0.015], DARK)
+  const general=goods==='general'
+  if(general){
+    const floor=storeFloor()
+    block(k,[.99,base,.195],[0,base/2,.478],STONE)
+    block(k,[w-.04,floor-base,d],[0,(floor+base)/2,0],WOOD)
+    block(k,[w-.04,counterY-base,.026],[0,(counterY+base)/2,.299],DARK)
+    block(k,[w-.04,counterY-floor,.038],[0,(counterY+floor)/2,-.26],BACK)
+  }else block(k, [w - 0.04, counterY - base, d], [0, (counterY + base) / 2, 0.015], DARK)
   const plankCount = Math.round(w / 0.073)
   for (let i = 0; i < plankCount; i++) {
     const x = ((i + 0.5) / plankCount - 0.5) * (w - 0.06)
@@ -472,12 +481,13 @@ function stall(k, config, lit) {
       counterBoards[i % 3 ? 0 : 1], { r: 0.002, out: false })
   }
   block(k, [w, 0.042, d + 0.075], [0, base + 0.023, 0.036], WOOD)
-  block(k, [w + 0.055, 0.053, d + 0.222], [0, counterY, 0.076], EDGE)
+  if(general)block(k,[w+.055,.054,STORE_FRONT-STORE_BACK],[0,counterY,(STORE_FRONT+STORE_BACK)/2],EDGE)
+  else block(k, [w + 0.055, 0.053, d + 0.222], [0, counterY, 0.076], EDGE)
   const upper = eave - counterY
   if (!config.staffed) block(k, [w - 0.059, upper, 0.047], [0, counterY + upper / 2, -d / 2 + 0.031], BACK)
   for (const side of [-1, 1]) {
     const x = side * (w / 2 - 0.033)
-    block(k, [0.047, upper - 0.035, d - 0.077], [x, counterY + upper / 2, -0.01], WALL)
+    if(!general||side<0)block(k, [0.047, upper - 0.035, d - 0.077], [x, counterY + upper / 2, -0.01], WALL)
     for (const edge of [-1, 1]) {
       block(k, [0.06, eave - base, 0.065], [x, (eave + base) / 2, edge * (d / 2 - 0.01)], WOOD)
       block(k, [0.068, 0.047, 0.072], [x, base + 0.024, edge * (d / 2 - 0.01)], EDGE, { out: false })
@@ -495,7 +505,7 @@ function stall(k, config, lit) {
   const y = counterY + 0.027
   switch (goods) {
     case 'general':
-      storeStock(k, w, d, eave, y, shelfZ, lit)
+      storeStock(k, w, d, eave, y, shelfZ, lit, config.working)
       break
     case 'seed':
       seedStock(k, y, shelfZ)
@@ -645,9 +655,9 @@ function storeBag(k, x, y, z, h, color) {
   block(k, [0.049, 0.02, 0.005], [x, y + h * 0.54, z + 0.034], CREAM, PLAIN)
 }
 
-function storeStock(k, w, d, eave, y, shelfZ, lit) {
+function storeStock(k, w, d, eave, y, shelfZ, lit, working) {
   const front = d / 2
-  const back = -front + 0.34
+  const back = -.162
   for (const row of [0.398, 0.504]) {
     block(k, [w - 0.21, 0.025, 0.17], [0, row, back], EDGE)
   }
@@ -674,10 +684,29 @@ function storeStock(k, w, d, eave, y, shelfZ, lit) {
     block(k, [0.006, 0.013, 0.006], [x, y + 0.074, z], OLIVE, PLAIN)
   }
   for (const [i, color] of ['#708e84', '#cb9655', '#bc7664'].entries()) {
-    storeJar(k, -0.11 + i * 0.085, y, shelfZ - 0.012, 0.111 - i * 0.014, color)
+    storeJar(k, -.095+i*.083,.629,back+.014,.078-i*.01,color)
   }
   for (const [i, color] of [CREAM, '#bb8b68', '#a3ac8c'].entries()) {
     block(k, [0.155 - i * 0.016, 0.027, 0.103], [0.335, y + 0.013 + i * 0.026, shelfZ - 0.016], color)
+  }
+
+  // A permanent wrapping station and a shelf of corked jars. Only loose
+  // pieces being animated are omitted from the baked counter.
+  block(k,[.32,.021,.12],[0,.618,back],EDGE)
+  for(const x of [-.142,.142])block(k,[.014,.09,.084],[x,.562,back],WOOD)
+  block(k,[.24,.02,.115],[.279,.618,back+.012],EDGE)
+  for(const x of [.201,.326]){
+    block(k,[.097,.055,.074],[x,.651,back+.035],'#e2b885')
+    block(k,[.012,.056,.077],[x,.651,back+.035],RED,PLAIN)
+    block(k,[.1,.008,.078],[x,.651,back+.035],CREAM,PLAIN)
+  }
+  cylinder(k,[.024,.048],[.447,y+.024,.39],RED)
+  for(const dy of [.005,.044])cylinder(k,[.029,.008],[.447,y+dy,.39],WOOD)
+  if(!working){
+    block(k,[.24,.024,.085],[0,y+.012,.362],WOOD)
+    for(const [i,c] of [TEAL,GOLD,RED].entries())storeJar(k,(i-1)*.073,y+.024,.362,.067,c)
+    block(k,[.106,.046,.078],[.177,y+.023,.368],'#e3b881')
+    block(k,[.01,.048,.081],[.177,y+.023,.368],RED,PLAIN)
   }
 
   // The shallow awning sits above the same open serving bay as the other market stalls.
@@ -691,10 +720,11 @@ function storeStock(k, w, d, eave, y, shelfZ, lit) {
   }
   rod(k, [w / 2 - 0.022, eave - 0.133, front], [w / 2 - 0.022, eave - 0.133, front + 0.088], 0.016, DARK, true)
   paperLantern(k, w / 2 - 0.022, eave - 0.226, front + 0.088, 0.98, lit)
-  window(k, w / 2 - 0.004, 0.529, 0.016, PI / 2, lit)
+  // Leave the right bay open for the keeper.
+  block(k,[.125,.05,.33],[w/2+.046,.025,.02],WOOD)
   window(k, -w / 2 + 0.004, 0.529, 0.016, -PI / 2, lit)
   planter(k, -w / 2 - 0.036, 0, front - 0.002, 0.073, true)
-  barrel(k, w / 2 + 0.069, 0, -0.138, 0.071, 0.133)
+  barrel(k, w / 2 + 0.069, 0, -0.267, 0.071, 0.133)
 }
 
 const WELL_BLUE = ['#4b6696', '#5874a6', '#536d9e']
@@ -832,9 +862,9 @@ for (const spec of STALLS) {
 }
 defineProp('well-bucket', {name:'Wooden well bucket', size:[.22,.44,.22], tags:TAGS}, buildBucket)
 defineProp('market-well', { name: 'Market Square Well', size: [1.18, 1.01, 1.18], tags: TAGS, opts: { garden: true } }, marketWell)
-defineProp('market-general-store', { name: 'General Store', size: [1.48, 1.05, 1.03], tags: LIGHT_TAGS, opts: { lit: false } },
-  (k, { lit }) => stall(k, {
-    w: 1.104, d: 0.59, eave: 0.851, rise: 0.151, goods: 'general',
+defineProp('market-general-store', { name: 'General Store', size: [1.48, 1.19, 1.03], tags: LIGHT_TAGS, opts: { lit: false } },
+  (k, { lit, working=false }) => stall(k, {
+    working, w: 1.104, d: 0.59, eave: 0.991, rise: 0.151, goods: 'general',
     tiles: STORE_TILES, ridgeCaps: false, counterBoards: ['#bd864c', '#c48d53'],
   }, lit))
 defineProp('market-shizuka-tea-house', { name: "Shizuka's Tea House", size: [1.47, 1.06, 1.29], tags: LIGHT_TAGS, opts: { lit: false } },

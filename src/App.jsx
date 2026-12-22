@@ -1385,6 +1385,13 @@ function Walker({ w, i }) {
     st.forestTime=forestStage && st.forestAct===forestStage ? st.forestTime+dt : 0
     st.forestAct=forestStage
     if(forestStage==='mix' && st.forestTime>6 && pendingRemedy(G.s.taken))G.s.taken['ume-mixed']=G.s.taken['ume-bench']
+    const keeper=npc.keeperCue
+    if(keeper&&!socialBusy&&!talking&&!greetHold&&travelled<.0001&&
+       (npc.availableForChat||act==='teaIdle')){
+      socialBusy=true
+      fwd.copy(L.curF.lerp(L.face.copy(keeper.n).projectOnPlane(n).normalize(),Math.min(1,dt*5)))
+      act=w.teaHost?'teaWelcome':keeper.t<2.5?'chat':keeper.kind==='curiosity'?'play':'look'
+    }
     if (st.batch) blendAction(st, act, dt)
     else {
       if (act) st.act = act

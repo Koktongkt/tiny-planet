@@ -2,7 +2,7 @@ import { woodland } from './forestLayout.js'
 import { enableOutdoorShadows } from './outdoorLight.js'
 import * as THREE from 'three'
 import { mergeStaticParts } from '../memory/staticBatch.js'
-import { useEffect, useMemo, useRef } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { place } from '../world.js'
 import { q, paint, occ, T } from '../common.jsx'
@@ -53,11 +53,15 @@ function Tiles({ items, raised = false }) {
 
 // the market's stalls, tea house, well, lantern gate, lamps and dressing (props/items/market.js), each facing the well,
 // at her house scale. The ones with lanterns swap to their lit build (an extra glowing mesh) from dusk until morning.
+const review=q.get('masaru')
+const previewStore=['opening','restock','straighten','inventory','wrap','serve','delivery','closing'].includes(review)
+const StoreDay=lazy(()=>import('../characters/villagers/StoreDay.jsx'))
+const StorePerformance=lazy(()=>import('../characters/villagers/StorePerformance.jsx'))
 const MARKET = Object.values(SLOTS).filter(s => s.prop)
 // one prop build per id; a prop used more than once (the street lamps, the flower barrels) is drawn as instances: one
 // instanced mesh per baked part, so four lamps cost what one does
 function propGroup(id, lit, slots) {
-  const g = makeProp(id, { lit, movingBucket: id === 'market-well' }), m = new THREE.Matrix4(), out = new THREE.Group()
+  const g = makeProp(id, { lit, ...(id===SLOTS.store.prop?{working:true}:{}), movingBucket: id === 'market-well' }), m = new THREE.Matrix4(), out = new THREE.Group()
   const at = slots.map(s => { const p = place(s.n, 0.012, s.d ? spinToWell(s) : 0); return new THREE.Matrix4().compose(p.pos, p.q, new THREE.Vector3().setScalar(HOME_S * (s.scale ?? 1))) })
   if (slots.length === 1) { at[0].decompose(g.position, g.quaternion, g.scale); return g }
   g.updateMatrixWorld(true)
@@ -94,7 +98,14 @@ function MarketProps() {
   useFrame(() => { const on = T.night + T.dusk * 0.8 > 0.35; if (on === lamps.current) return; lamps.current = on
     for (const o of objs) if (o.lit) { o.lit.visible = on; o.day.visible = !on } })
   useEffect(() => { for (const { day } of objs) { let main = null; day.traverse(o => { if (!main && o.isMesh && o.material.type !== 'MeshBasicMaterial') main = o }); if (main) occ(main) } }, [objs])
-  return objs.map((o, k) => <group key={k}><primitive object={o.day} />{o.lit && <primitive object={o.lit} />}</group>)
+  return objs.map((o,k)=><group key={k}>
+    <primitive object={o.day}/>{o.lit&&<primitive object={o.lit}/>}
+    {!previewStore&&o.day.userData.prop===SLOTS.store.prop&&<Suspense fallback={null}><StoreDay store={o.day}/></Suspense>}
+    {previewStore&&o.day.userData.prop===SLOTS.store.prop&&
+      <group position={o.day.position} quaternion={o.day.quaternion}>
+        <Suspense fallback={null}><StorePerformance name={review} scale={o.day.scale.x}/></Suspense>
+      </group>}
+  </group>)
 }
 const CATALOG_LIT = new Set(['market-general-store', 'market-fuku-seed-stall', 'market-shizuka-tea-house', 'market-oharu-fish-stall', 'market-red-bakery-stall', 'market-teal-bakery-stall', 'market-soup-cart', 'market-indigo-kiosk', 'market-lantern-string', 'market-streetlamp'])
 function spinToWell(s) { const q0 = place(s.n, 0, 0).q, z = new THREE.Vector3(0, 0, 1).applyQuaternion(q0), x = new THREE.Vector3(1, 0, 0).applyQuaternion(q0); return Math.atan2(s.fwd.dot(x), s.fwd.dot(z)) }

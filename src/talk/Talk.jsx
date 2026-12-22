@@ -31,7 +31,7 @@ function open(npc) {
 // Stage B gifts: G near a villager or the Gift button in the dialogue opens Studio's GiftPicker (systems/Panels.jsx)
 function gift(npc) { if (!npc || !window.__sb) return; close(); window.__sb.openGift(npc.key) }
 // after a gift she answers in the dialogue box (one page)
-if (typeof window !== 'undefined') window.__sbSay = (key, r) => { const npc = NPCS.find(c => c.key === key); if (!npc) return
+if (typeof window !== 'undefined') window.__sbSay = (key, r) => { const npc = TALK.keeper?.key===key?TALK.keeper:NPCS.find(c => c.key === key); if (!npc) return
   const p = PROFILES[key] || {}, say = { love: `Oh! For me? I love this!`, like: `How thoughtful. Thank you!`, neutral: `Oh… thank you, I suppose.`, dislike: `Hmm. That's… not really for me.` }[r.kind]
   TALK.open = npc; TALK.lines = { name: p.name || 'Villager', role: p.role || '', pages: [say] }; TALK.page = 0; npc.w.talking = true; setHideStick(true); bump() }
 function advance() { if (!TALK.open) return; if (TALK.page < TALK.lines.pages.length - 1) { TALK.page++; bump() } else close() }
@@ -74,6 +74,12 @@ export function Talk({ P }) {
     if (n.current++ % 3) return place()
     let best = null, bd = NEAR
     if (VIEW.mode === 'follow' && !HOME.inside && !HOME.alt && !modal()) for (const c of NPCS) { if (!c.obj || !c.obj.visible || !c.ready || c.pendingModel) continue; c.obj.getWorldPosition(_w); const d = _w.distanceTo(P.wPos); if (d < bd) { bd = d; best = c } }
+    // The keeper can be behind the counter. Use the serving edge for reach
+    // and the character's actual head for the shared dialogue overlay.
+    if(VIEW.mode==='follow'&&!HOME.inside&&!HOME.alt&&!modal()&&TALK.keeper?.ready){
+      const d=TALK.keeper.distance(P)
+      if(d<bd){best=TALK.keeper;bd=d}
+    }
     if (TALK.open && (HOME.inside || HOME.alt || VIEW.mode !== 'follow')) close()
     TALK.nearD = bd; if (best !== TALK.near) { TALK.near = best; bump() }
     place()

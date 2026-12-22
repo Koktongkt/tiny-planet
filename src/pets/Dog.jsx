@@ -68,6 +68,7 @@ const voice = (kind, o) => { const A = typeof window !== 'undefined' && window._
 // his two favourite villagers: now and then, when she's near one of them, he trots over to say hello (and they turn to
 // him: App.jsx holds them while DOG.state is 'visitGreet' for their key)
 const FRIENDS = {
+  masaru:{name:'Masaru',lines:['Pip noses the apron pocket. Masaru shows him the pencil.','Masaru crouches down for Pip. His tail goes into a blur.']},
   grandma: { name: 'Grandma Fuku', lines: ['Grandma Fuku bends down to scratch behind Pip\'s ears.', 'Pip trots over to Grandma Fuku, tail a blur. She tells him he\'s a good boy.', 'Grandma Fuku lets Pip sniff her knitting bag. Gently.'] },
   grandpa: { name: 'Grandpa Ishi', lines: ['Grandpa Ishi gives Pip a gruff pat. "Hmph. Good dog."', 'Pip pays Grandpa Ishi a visit. Ishi pretends not to be pleased.', 'Grandpa Ishi tells Pip a story. Pip listens to all of it.'] },
 }
@@ -534,7 +535,7 @@ export function Dog() {
     }
     function pickPotter() { for (let i = 0; i < 8; i++) { const a = Math.random() * 6.283, r = 0.35 + Math.random() * 0.4, n = _t.copy(D.n).addScaledVector(D.f, Math.cos(a) * r / R).addScaledVector(_s.crossVectors(D.n, D.f), Math.sin(a) * r / R).normalize()
         if (angTo(n, P.n) * R < 1.3 && angTo(n, P.n) * R > 0.2 && !dogBlocked(n, -0.15) && sameSide(n, P.n) && inYard(n) === inYard(P.n) && !HOME.colliders.some(c => angTo(n, c.n) < c.r + 0.03)) { D.ptT = (D.ptT || new THREE.Vector3()).copy(n); D.sub = 0; return true } } return false }
-    function friend(key) { if (!key) return null; for (const c of NPCS) if (c.key === key && c.ready && c.n && c.obj && c.obj.visible !== false) return c; return null }
+    function friend(key) { if(key==='masaru')return TALK.keeper?.pipReady?TALK.keeper:null; if (!key) return null; for (const c of NPCS) if (c.key === key && c.ready && c.n && c.obj && c.obj.visible !== false) return c; return null }
     // Grandma Fuku and Grandpa Ishi: when she is near one of them, a roll every ~12 s; each is visited at most every few minutes
     function visitCheck() {
       if (D.visitCD > 0 || D.forced || TALK.open || inYard(D.n) || HOME.inside || dHer > 2.5) return

@@ -5,7 +5,7 @@ import {R} from '../world.js'
 export const walkAccents=Object.freeze({
   Aiko:'A',Ren:'A',Ume:'A',
   Yui:'B',Kenta:'B',Mina:'B',Jiro:'B',Tanabe:'B',Hoshino:'B',
-  Mio:'B',Nagi:'B',Tetsuo:'B',Sachi:'B',Gonta:'B',Genji:'B',Kiko:'B',Shizuka:'B',Fuku:'B',
+  Masaru:'B',Mio:'B',Nagi:'B',Tetsuo:'B',Sachi:'B',Gonta:'B',Genji:'B',Kiko:'B',Shizuka:'B',Fuku:'B',
   Sota:'C',Suzu:'C',
   Hana:'B',Daikichi:'C',Natsu:'B',Momo:'C',Oharu:'B',Ishi:'B',
 })
@@ -153,6 +153,8 @@ function contextualGesture(name,B,st,k,t,sign){
    gaze(h,r,sign,-10,1,2,cue);h.x+=r*5*nod
    if(!st.catchProp?.visible)B.upL.rotation.x*=1-.05*k
    if(!st.gRod?.visible&&!st.catchProp?.visible)c.z+=r*Math.cos(st.phase-.55);break
+ case 'Masaru':
+   gaze(h,r,sign,-9,4,2,cue);h.x+=r*4*nod;c.z+=r*.6*step;break
  case 'Mio':
    gaze(h,r,sign,-11,2,3,cue);h.x+=r*4*nod;break
  case 'Nagi':
