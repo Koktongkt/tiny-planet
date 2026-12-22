@@ -1,6 +1,6 @@
 # Bee farm on open plot B: design
 
-Status: draft for KT's approval. The look is the draft at `?orchard=1` on `claude/blissful-turing-ub5u94`.
+Status: approved by KT on 22 Dec 2026. Built in the order below; the living guide is `docs/bee-farm.md`.
 
 ## Intent
 A small, busy place between her house and the Windy Meadow that gives her a reason to stop by every day, and that turns
@@ -64,7 +64,8 @@ when the farm is added; old saves breaking.
   A hive is ready when its latest fill day is after the day it was last taken.
 - **Light:** no new lights. Glow follows the market lanterns' dusk curve.
 - **Speed:** measured in the draft, about 0.4 million extra triangles near the cottage. Target: under 0.25 million and 35
-  draw calls, through lighter far versions and culling, not by removing flowers up close. The `home` view stays within
+  draw calls, through lighter far versions and culling, not by removing flowers up close. (Stage 1 measured 0.27 to 0.30 million and
+  about 39 at the farm, and 0.07 million at her home.) The `home` view stays within
   its present cap. The startup chunk stays under 180 KB.
 
 ## Order of work

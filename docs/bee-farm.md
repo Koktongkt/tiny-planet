@@ -1,0 +1,49 @@
+# Bee farm
+
+A small farm on the level ground between her house and Windmill Meadow (open plot B, `OPEN_PLOTS[1]`). It turns the hard edge between
+lawn and tall grass into a walk: her gate, rose arch, flower sea, nest trees, open meadow. KT approved the look on 22 December 2026.
+[Design](superpowers/specs/2026-12-22-bee-farm-design.md) · [Build plan](superpowers/plans/2026-12-22-bee-farm.md)
+
+## Where things live
+
+| File | What it holds |
+| --- | --- |
+| [layout.js](../src/beefarm/layout.js) | Every position, the trail, ground colour, blockers and the scatter filters. Pure data, loaded at startup |
+| [planting.js](../src/beefarm/planting.js) | The flower sea, the lawn tufts and the thinning edge of the meadow's grass, from one seed |
+| [BeeFarm.jsx](../src/beefarm/BeeFarm.jsx) | The scene: baked props, trees, plants and flowers. A lazy chunk with its own culling |
+| [BeeLife.jsx](../src/beefarm/BeeLife.jsx) | Evening glow, fireflies and flying bees |
+| [beefarm.js](../src/props/items/beefarm.js) · [honeyCottage.js](../src/props/houses/honeyCottage.js) | The props and the cottage's house style |
+
+Positions are world units in the plot's own frame: x east toward her house, y north uphill. Use `pt(x, y)` for a point and
+`frame(x, y, fx, fy)` for a placed prop facing `(fx, fy)`. Review a prop alone at `/propstudio.html?id=bee-hive-box`,
+`bee-tree-wild`, `bee-arch` or `house-honey-cottage`.
+
+## KT's choices
+
+- **Hives:** three, one classic shape, in teal, gold and rose. No other shapes.
+- **Nests:** the wild honey nest only, in eight trees: five persimmons, the blossom tree and two trees of the grove that already stood
+  here. Three persimmons stand in an even row along the main path. None stands beside the arch.
+- **Flowers:** the flower sea, in the meadow's own six flowers, growing from the short lawn all round the hives. Keep them low in front
+  of the hive doors and round the bench. Don't collect them into tidy borders. No tall meadow grass on the farm, and no farm flowers
+  out in the meadow.
+- **Shrubs, tufts and leaves:** only the approved vegetation (`vegBush`, `vegFlowerBush`, `vegGrass`, `vegTallGrass`) with its ink, and the
+  camphor forest's ivy leaf on the arch. The old mossy rocks are filtered off the farm.
+- **Entrance:** the rose arch alone, without fences. **Bench:** faces the hives, clear of the branches.
+- **The lone meadow tree stands alone.** Keep everything at least 2.3 units from it.
+- **Evening:** warm panes, lantern glass, halos and ground pools on the market lanterns' dusk curve. No lights. Bees go in at dusk and in rain.
+
+## Rules for changing it
+
+- Keep the plot in `OPEN_PLOTS` and out of `REGIONS`. Every seeded layer steers round it, so moving it would reshuffle the planet's trees.
+- `moveGrove` and the `inFarm` / `plantClear` filters run after generation. Don't add `rnd()` calls.
+- Add solid things to `FARM_BLOCKERS` in the same change. The trail keeps at least her body radius plus 0.05 clear.
+- The flowers share [MeadowField](../src/world/MeadowField.jsx)'s wind, dusk and footstep uniforms, which its always-mounted field updates.
+  They draw as small crowns beyond 9 units and from orbit.
+
+## Checks
+
+`node --test tests/unit/bee-farm-*.test.mjs`, then the [footprint audit](blocking-framework.md#the-checks) after moving anything solid.
+Look at it by day, dusk and night, from orbit, and walking in from her gate.
+
+Measured on 22 December 2026 against main, follow camera, villagers off, software renderer: +0.07M triangles at her home, +0.27M at the
+arch and +0.30M in the bee yard, with about 39 more draws at the farm. The arch is the heaviest prop at about 11,500 triangles.

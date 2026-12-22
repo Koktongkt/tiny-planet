@@ -23,17 +23,22 @@ const S = 1.25
 // inside a placed frame: move by (0, y, 0) room units, lean forward by rx, scale by s
 const within = (m, y, rx = 0, s = 1) => m.clone().multiply(new THREE.Matrix4().makeRotationX(rx).setPosition(0, y, 0).scale(new THREE.Vector3(s, s, s)))
 
-// Everything that never moves, baked into one toon mesh, one ink hull and one contact-shadow mesh.
-const still = () => compose(k => {
+// Everything that stands and never moves, baked into one toon mesh, one ink hull and one contact-shadow mesh.
+const yardArt = () => compose(k => {
   const use = (id, at, o = {}) => k.use(id, at, o)
   HIVES.forEach(h => use('bee-hive-box', frame(h.x, h.y, h.x + 1, h.y + h.turn), { kind: h.kind }))
   for (const t of NESTS) use('bee-tree-wild', within(frame(t.x, t.y, t.x + t.dx * 2, t.y + t.dy * 2), t.up, 0, t.s))
   for (const t of TREES) if (t.ladder) { const [dx, dy, h, s] = t.ladder, m = frame(t.x + dx, t.y + dy, t.x + dx * .1, t.y + dy * .1); k.within(m, () => k.shadow(.26, .16)); use('bee-ladder', within(m, 0, .3, s), { h }) }
   use('honey-table', frame(TABLE.x, TABLE.y, TABLE.fx, TABLE.fy)); use('fruit-basket', frame(BASKET.x, BASKET.y, 1, -2))
   use('bee-arch', frame(ARCH.x, ARCH.y, ARCH.x - ARCH.tx, ARCH.y - ARCH.ty))
+  use('market-bench', frame(BENCH.x, BENCH.y, BENCH.fx, BENCH.fy))
+})
+// Flat things on the grass: they have their own soft contact shadows, so they stay out of the sun's shadow pass.
+const groundArt = () => compose(k => {
+  const use = (id, at, o = {}) => k.use(id, at, o)
   for (const [i, [x, y]] of [[1.72, -.28], [0, -1.98], [-.3, -1.98], [1.86, -.3], [1.72, -1.86]].entries()) use('fallen-persimmon', frame(x, y, 0, 0), { i })
   // the yard's own stepping stones, leading from her house
-  for (let i = 0; i < 15; i++) { const u = .02 + .43 * (i / 14) ** 1.12, p = trailAt(u), o = i % 2 ? .035 : -.035; use('stepStone', frame(p.x - p.ty * o, p.y + p.tx * o, p.x + Math.sin(i * 2), p.y + 1, S - .02 * i), { r: .1 }) }
+  for (let i = 0; i < 15; i++) { const u = .02 + .43 * (i / 14) ** 1.12, p = trailAt(u), o = i % 2 ? .035 : -.035; use('farm-step-stone', frame(p.x - p.ty * o, p.y + p.tx * o, p.x + Math.sin(i * 2), p.y + 1, S - .02 * i), { r: .1 }) }
 })
 const at = (id, m, o) => { const g = makeProp(id, o); g.matrixAutoUpdate = false; g.matrix.copy(m); return g }
 
@@ -58,7 +63,8 @@ function Flowers() {
 
 const SETS = Object.entries(TREES.reduce((o, t) => { (o[t.id] ||= []).push({ ...place(pt(t.x, t.y), -.02, t.r), s: t.s }); return o }, {}))
 export default function BeeFarm() {
-  const { yard, cottage, bench } = useMemo(() => ({ yard: still(), cottage: at('house-honey-cottage', frame(HOUSE.x, HOUSE.y, HOUSE.fx, HOUSE.fy, S, .012)), bench: at('market-bench', frame(BENCH.x, BENCH.y, BENCH.fx, BENCH.fy)) }), [])
+  const { yard, ground, cottage } = useMemo(() => ({ yard: yardArt(), ground: groundArt(), cottage: at('house-honey-cottage', frame(HOUSE.x, HOUSE.y, HOUSE.fx, HOUSE.fy, S, .012)) }), [])
   useEffect(() => { occ(cottage.children.find(m => m.isMesh && m.material.type !== 'MeshBasicMaterial')) }, [cottage]) // the follow camera pulls in past its walls
-  return <><primitive object={yard} /><primitive object={cottage} /><primitive object={bench} />{SETS.map(([id, items]) => <TreeSet key={id} id={id} items={items} />)}<Plants /><Flowers /><BeeLife /></>
+  useEffect(() => { ground.traverse(m => { m.castShadow = false }) }, [ground]) // after <OutdoorScenery> has switched its children on
+  return <><primitive object={yard} /><primitive object={ground} /><primitive object={cottage} />{SETS.map(([id, items]) => <TreeSet key={id} id={id} items={items} />)}<Plants /><Flowers /><BeeLife /></>
 }

@@ -16,6 +16,7 @@ Start with the [project instructions](../AGENTS.md). Find the task below, then o
 | Check outdoor physics, collision and path clearance | [Blocking framework](blocking-framework.md) | [Blockers](../src/world/blockers.js) · [Moving actors](../src/physics/actorSpace.js) · [Actor tests](../tests/unit/actor-space.test.mjs) · [Routing](../src/npc/route.js) · [Footprint checks](../tests/smoke/footprints.spec.js) |
 | Build and place scenery | [World assets](world-asset-framework.md) · [Asset policy](../ASSETS.md) | [World](../src/world/) · [Props](../src/props/) |
 | Keep the follow camera clear of scenery | [The follow camera](world-asset-framework.md#the-follow-camera) | [Camera fade](../src/world/cameraFade.js) · [Camera rig](../src/App.jsx) · [Tests](../tests/unit/camera-fade.test.mjs) |
+| Work on the bee farm | [Bee farm](bee-farm.md) | [Layout](../src/beefarm/layout.js) · [Scene](../src/beefarm/BeeFarm.jsx) · [Tests](../tests/unit/bee-farm-layout.test.mjs) |
 | Work on Windmill Meadow | [Meadow guide](meadow.md) | [Flock and wildlife](../src/meadow/) · [Grass](../src/world/MeadowField.jsx) · [Scene checks](../studios/checkWildlife.js) |
 | Add wakes, splashes or water contact | [Water interactions](water-interactions.md) | [Trail history](../src/world/waterTrail.js) · [Regional batch](../src/world/WaterInteractions.jsx) · [Checks](../tests/unit/water-trail.test.mjs) |
 | Work on the harbour | [Harbour and lighthouse](harbour.md) | [Layout](../src/world/harbourPlan.js) · [Scene](../src/world/HarbourScene.jsx) |

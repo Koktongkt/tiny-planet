@@ -18,8 +18,8 @@ const all = () => made ??= OLD_WORLD ? [] : build(.18) // .18: meadowLayout GRAS
 export const meadowEdge = () => all().filter(it => !it.bare)
 /** the farm's flowers: { family (meadowPlants), pos, q, s, flowerScale } */
 export const farmFlowers = () => all().filter(it => it.bare)
-/** approved lawn tufts (vegGrass / vegTallGrass) among the flowers, one to about every five */
-export const farmTufts = () => farmFlowers().filter((_, i) => i % 5 === 2).map((it, i) => ({ id: i % 3 === 1 ? 'vegTallGrass' : 'vegGrass', pos: it.pos, q: it.q, s: .85 + (i % 7) * .07, c: new THREE.Color().setScalar(.92 + (i % 4) * .04) }))
+/** approved lawn tufts (vegGrass / vegTallGrass) among the flowers, one to about every eight */
+export const farmTufts = () => farmFlowers().filter((_, i) => i % 8 === 2).map((it, i) => ({ id: i % 5 === 1 ? 'vegTallGrass' : 'vegGrass', pos: it.pos, q: it.q, s: .85 + (i % 7) * .07, c: new THREE.Color().setScalar(.92 + (i % 4) * .04) }))
 function build(GRASS_H) {
   const rng = mulberry32(20261222), out = [], X0 = -3.7, W = 8, Y0 = -2.6, H = 4.8
   for (let i = 0, N = Math.round(W * H * SPOTS); i < N; i++) {

@@ -54,7 +54,7 @@ defineProp('bee-hive-box', { name: 'Painted hive', size: [.32, .42, .28], ...tag
 defineProp('bee-tree-wild', { name: 'Wild honey nest', size: [.22, .3, .2], tags: tag.tags, opts: { ...tag.opts, shadow: false } }, k => { // hangs from a bough
   const L = [[.034, 0], [.06, -.026], [.079, -.056], [.089, -.09], [.086, -.125], [.072, -.158], [.05, -.186]]
   k.ball([.055, .02, .045], [0, .006, 0], '#c08a4c', { lo: [9, 5] })
-  L.forEach(([r, y], i) => { k.add(new THREE.TorusGeometry(r * .8, .0205, 5, 14), [0, y, 0], ['#e0a44c', '#ecba66', '#d59640'][i % 3], { rot: [PI / 2 + .05 * Math.sin(i * 2), 0, 0], scale: [1, .94, 1.05], hi: .3, shade: .2 }); k.ball([r * .84, .02, r * .8], [0, y, 0], '#c98c3b', FINE) })
+  L.forEach(([r, y], i) => { k.add(new THREE.TorusGeometry(r * .8, .0205, 5, 11), [0, y, 0], ['#e0a44c', '#ecba66', '#d59640'][i % 3], { rot: [PI / 2 + .05 * Math.sin(i * 2), 0, 0], scale: [1, .94, 1.05], hi: .3, shade: .2 }); k.ball([r * .84, .02, r * .8], [0, y, 0], '#c98c3b', FINE) })
   k.within(M(.012, -.1, .083, .1, -.04), () => { for (const [x, y] of [[0, 0], [1, 0], [-1, 0], [.5, .87], [-.5, .87], [.5, -.87], [-.5, -.87]]) { const s = .0165; k.add(new THREE.CylinderGeometry(1, 1, 1, 6), [x * s * 1.72, y * s * 1.72, .002], '#f6d58a', { scale: [s, .012, s], rot: [PI / 2, 0, 0], ...N }); k.add(new THREE.CylinderGeometry(1, 1, 1, 6), [x * s * 1.72, y * s * 1.72, .006], x || y ? HONEY : HOLE, { scale: [s * .72, .009, s * .72], rot: [PI / 2, 0, 0], ...N }) } })
   for (const [x, z, l] of [[-.018, .03, .05], [.02, .012, .032], [.002, -.02, .04]]) { cylinder(k, [.0085, l], [x, -.2 - l * .4, z], HONEY, { hi: .45, out: true }); k.ball([.0125, .015, .0125], [x, -.2 - l * .85, z], '#f6b23c', { lo: [7, 5], hi: .5 }) }
 })
@@ -111,3 +111,5 @@ defineProp('fruit-basket', { name: 'Persimmon basket', size: [.22, .16, .22], ..
   k.add(new THREE.TorusGeometry(.107, .011, 6, 18), [0, .094, 0], '#a87340', { rot: [PI / 2, 0, 0] })
   for (let i = 0; i < 8; i++) { const a = i * 2.4, r = i ? .058 : 0; persimmon(k, Math.sin(a) * r, .1 + (i ? 0 : .026), Math.cos(a) * r, .034, i) }
 })
+// the yard's stepping stone (items/exterior.js) with half the sides: there are fifteen of them along the trail
+defineProp('farm-step-stone', { name: 'Trail stone', size: [.2, .02, .17], tags: ['outdoor', 'path'], pal: { stone: '#e5cdc4' }, opts: { r: .1, shadow: false } }, (k, o) => k.pill([o.r, .022], [0, .004, 0], 'stone', { bevel: .45, seg: 12, scale: [o.r, .022, o.r * .84], hi: .12 }))
