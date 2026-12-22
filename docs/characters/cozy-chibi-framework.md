@@ -318,7 +318,7 @@ Keep the [approved seller models](../../src/characters/villagers/HarbourSellers.
 
 ### Masaru · General store · Pass 8 approved 22 December 2026
 
-Use [Masaru](../../src/characters/villagers/Masaru.jsx) and review him at /masaru.html in the development server. Preserve the narrow temples, rounded lower cheeks, fuller swept hair, fitted sash, solid brown eyes, tapered brows and wide frames. The pencil rests above his ear and the red notebook sits in the apron pocket. This approval covers the static studio model only. Keep the studio independent of the live cast until movement and shop routines are integrated.
+Use [Masaru](../../src/characters/villagers/Masaru.jsx) and review him at /masaru.html in the development server. Preserve the narrow temples, rounded lower cheeks, fuller swept hair, fitted sash, solid brown eyes, tapered brows and wide frames. The pencil rests above his ear and the red notebook sits in the apron pocket. The studio still presents the approved model independently of the village schedule.
 
 #### Masaru motion review · A and B
 
@@ -332,7 +332,7 @@ Run `node --test tests/unit/masaru.test.mjs` for the cues, cooldown and transfer
 
 The [pencil pose](../../src/animation/masaru.js) uses one notebook and one pencil. Each stroke starts on the page. Its world-space target and the rigid offset from graphite to palm determine the arm target. The elbow follows through the same hand solver as the other contact actions. Both travel arcs last about 1.5 seconds. Two lines include a lift and a return to the left margin. The pencil search, ordinary ledger, inventory and closing share that motion.
 
-Choose any of the following actions in the development review scene. All counter actions run in the general store itself. Only sweeping takes place outside. Use `/?enter&nosave&out&at=store&masaru=restock` to review the actual village placement. Replace `restock` with another counter action to loop it. Normal play uses the stocked store without a scheduled actor. The [square](../../src/world/Square.jsx) owns the day and night meshes. Its preview mounts the [keeper and equipment](../../src/characters/villagers/StorePerformance.jsx) once, at the store slot's final scale. The stock and exchange are visual props. Daily schedules, actual transactions and persistent inventory are outside this review.
+Choose any of the following actions in the development review scene. All counter actions run in the general store itself. Only sweeping takes place outside. Use `/?enter&nosave&out&at=store&masaru=restock` to review the actual village placement. Replace `restock` with another counter action to loop it. Omit the action parameter to see the scheduled keeper. The [square](../../src/world/Square.jsx) owns the day and night meshes. Its preview mounts the [keeper and equipment](../../src/characters/villagers/StorePerformance.jsx) once, at the store slot's final scale. The stock and exchange are visual props. Daily schedules, actual transactions and persistent inventory are outside this review.
 
 | Scene | Action |
 | --- | --- |
@@ -347,3 +347,11 @@ Choose any of the following actions in the development review scene. All counter
 | closing | Turn the sign to the moon, clear the centre and finish the accounts |
 
 [Work poses](../../src/animation/storeWork.js) use the shared travel and hand solvers. Each [station](../../src/props/items/masaru.js) owns its moving parts. Keep the station in the same coordinate space as the actors. [Store dimensions](../../src/world/storeFit.js) separate the working scale from the final village scale. Keep the shelf, the raised floor and the counter in the market asset. Movable stock replaces the baked centre stock when working. The customer takes ownership only after the slide along the wood. To verify, run `node --test tests/unit/masaru.test.mjs tests/unit/store-work.test.mjs` and the browser check above. It samples each scene at 20 Hz, including the end pose, and checks grip distance, both writing joints, tip alignment and the return of the tools.
+
+#### Masaru’s day · D review
+
+The [store controller](../../src/characters/villagers/StoreDay.jsx) uses the shared character, movement and contact layers. The [schedule](../../src/npc/masaruDay.js) allocates 273 of 780 working minutes to outdoor activities on dry days from 06:00 to 19:00. He sets out at 05:30 and retires at 21:00. The evening walk is separate. Each visit allows time to walk back. Weather and other actors can change the observed split.
+
+The [route](../../src/npc/masaruRoute.js) takes him through the right side of the store. The stall remains solid for everyone else. Outside he uses village navigation, fences and shared actor spacing. If the bench is taken he spends that break at the storefront. Rain sends him back under cover. A visitor at the counter pauses the work clock for a greeting. Hands, notebook and pencil resume from the same point. The staged Nagi exchange is still a review clip.
+
+Run `node --test tests/unit/masaru-day.test.mjs` for the schedule, timing, routes, weather, seating and interruption checks. To see the morning sweep in the game, open `/?enter&nosave&out&at=store&phase=-1.2&camd=.44`. Remove `phase` for the normal clock.

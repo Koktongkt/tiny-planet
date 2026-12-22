@@ -123,6 +123,10 @@ export function masaruLife(B,st,dt,time,refs,mem){
   if(c.book){h.x+=.035*c.book;b.x+=.025*c.book}
   if(a==='sit')h.y+=.23*weight*Math.sin(t*1.8)
   if(st.shop)shopPose(B,st)
+  if(st.service){
+    h.x+=st.service*(.12*Math.sin(st.serviceTime*4)-.11)
+    f.arc=st.service;f.gy*=1-st.service
+  }
   st.masaruBones=B
 }
 

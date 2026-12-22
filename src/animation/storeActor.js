@@ -1,5 +1,5 @@
 import {MathUtils,Vector3} from 'three'
-import {beat} from './masaru.js'
+import {beat,duration} from './masaru.js'
 import {storeTravel,shopClock,ledgerStart,jobs,receiveItem,serveItem} from './storeWork.js'
 
 const up=new Vector3(0,1,0),forward=new Vector3()
@@ -14,7 +14,8 @@ export function stepKeeper(st,root,shop,t,dt){
   st.act=name in ledgerStart?'ledger':delivery?'carry':name
   st.t=t
   st.actionTime=shopClock(name,t)
-  st.actW=name==='straighten'||(name in ledgerStart&&travel>-.125)?0:beat(t,0,.46,jobs[name]-.52,jobs[name])
+  const end=jobs[name]??duration[name]
+  st.actW=name==='straighten'||(name in ledgerStart&&travel>-.125)?0:beat(t,0,.46,end-.52,end)
   st.seatSurface=null
   st.pilot.advance(st,ds,dt)
   forward.set(Math.sin(shop.yaw),0,Math.cos(shop.yaw))

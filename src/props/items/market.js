@@ -487,7 +487,7 @@ function stall(k, config, lit) {
   if (!config.staffed) block(k, [w - 0.059, upper, 0.047], [0, counterY + upper / 2, -d / 2 + 0.031], BACK)
   for (const side of [-1, 1]) {
     const x = side * (w / 2 - 0.033)
-    block(k, [0.047, upper - 0.035, d - 0.077], [x, counterY + upper / 2, -0.01], WALL)
+    if(!general||side<0)block(k, [0.047, upper - 0.035, d - 0.077], [x, counterY + upper / 2, -0.01], WALL)
     for (const edge of [-1, 1]) {
       block(k, [0.06, eave - base, 0.065], [x, (eave + base) / 2, edge * (d / 2 - 0.01)], WOOD)
       block(k, [0.068, 0.047, 0.072], [x, base + 0.024, edge * (d / 2 - 0.01)], EDGE, { out: false })
@@ -720,10 +720,11 @@ function storeStock(k, w, d, eave, y, shelfZ, lit, working) {
   }
   rod(k, [w / 2 - 0.022, eave - 0.133, front], [w / 2 - 0.022, eave - 0.133, front + 0.088], 0.016, DARK, true)
   paperLantern(k, w / 2 - 0.022, eave - 0.226, front + 0.088, 0.98, lit)
-  window(k, w / 2 - 0.004, 0.529, 0.016, PI / 2, lit)
+  // Leave the right bay open for the keeper.
+  block(k,[.125,.05,.33],[w/2+.046,.025,.02],WOOD)
   window(k, -w / 2 + 0.004, 0.529, 0.016, -PI / 2, lit)
   planter(k, -w / 2 - 0.036, 0, front - 0.002, 0.073, true)
-  barrel(k, w / 2 + 0.069, 0, -0.138, 0.071, 0.133)
+  barrel(k, w / 2 + 0.069, 0, -0.267, 0.071, 0.133)
 }
 
 const WELL_BLUE = ['#4b6696', '#5874a6', '#536d9e']

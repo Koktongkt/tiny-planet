@@ -55,12 +55,13 @@ function Tiles({ items, raised = false }) {
 // at her house scale. The ones with lanterns swap to their lit build (an extra glowing mesh) from dusk until morning.
 const review=q.get('masaru')
 const previewStore=['opening','restock','straighten','inventory','wrap','serve','delivery','closing'].includes(review)
+const StoreDay=lazy(()=>import('../characters/villagers/StoreDay.jsx'))
 const StorePerformance=lazy(()=>import('../characters/villagers/StorePerformance.jsx'))
 const MARKET = Object.values(SLOTS).filter(s => s.prop)
 // one prop build per id; a prop used more than once (the street lamps, the flower barrels) is drawn as instances: one
 // instanced mesh per baked part, so four lamps cost what one does
 function propGroup(id, lit, slots) {
-  const g = makeProp(id, { lit, ...(previewStore&&id===SLOTS.store.prop?{working:true}:{}), movingBucket: id === 'market-well' }), m = new THREE.Matrix4(), out = new THREE.Group()
+  const g = makeProp(id, { lit, ...(id===SLOTS.store.prop?{working:true}:{}), movingBucket: id === 'market-well' }), m = new THREE.Matrix4(), out = new THREE.Group()
   const at = slots.map(s => { const p = place(s.n, 0.012, s.d ? spinToWell(s) : 0); return new THREE.Matrix4().compose(p.pos, p.q, new THREE.Vector3().setScalar(HOME_S * (s.scale ?? 1))) })
   if (slots.length === 1) { at[0].decompose(g.position, g.quaternion, g.scale); return g }
   g.updateMatrixWorld(true)
@@ -99,6 +100,7 @@ function MarketProps() {
   useEffect(() => { for (const { day } of objs) { let main = null; day.traverse(o => { if (!main && o.isMesh && o.material.type !== 'MeshBasicMaterial') main = o }); if (main) occ(main) } }, [objs])
   return objs.map((o,k)=><group key={k}>
     <primitive object={o.day}/>{o.lit&&<primitive object={o.lit}/>}
+    {!previewStore&&o.day.userData.prop===SLOTS.store.prop&&<Suspense fallback={null}><StoreDay store={o.day}/></Suspense>}
     {previewStore&&o.day.userData.prop===SLOTS.store.prop&&
       <group position={o.day.position} quaternion={o.day.quaternion}>
         <Suspense fallback={null}><StorePerformance name={review} scale={o.day.scale.x}/></Suspense>
