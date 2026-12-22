@@ -75,7 +75,7 @@ function field(open = []) {
     const gold=Math.max(0,1-((x-5.79)**2+(y-1.28)**2)/2,1-((x+5.23)**2+(y-4.06)**2)/3)
     items.push({ family,flowerScale:y< -2.45 && Math.abs(x)<2.8 ? 1.09+.12*Math.sin(23*x+18*y):1, ...place(n, -0.01, 0), s: Math.max(.02,s * cut * lookoutGrassScale(n) * GRASS_H * (.91+.18*patch)), c: new THREE.Color(.91+.16*patch+.39*gold,1,.96-.06*patch-.21*gold).multiplyScalar(shade) })
   }
-  items.push(...orchardGrass(GRASS_H))
+  items.push(...orchardGrass())
   return items
 }
 
@@ -218,7 +218,7 @@ function wildflowers(items) {
   }
   mat.customProgramCacheKey=()=>'meadowFoldedPlants'
   for(let family=-1;family<bloomColours.length;family++){
-    const plants=family<0?items.filter((it,i)=>i%3===0 || it.s<.09):items.filter(it=>it.family===family)
+    const plants=family<0?items.filter((it,i)=>!it.bare && (i%3===0 || it.s<.09)):items.filter(it=>it.family===family)
     if(!plants.length)continue
     const mesh=new THREE.InstancedMesh(meadowPlant(family),mat,plants.length)
     plants.forEach((it,i)=>{
@@ -246,12 +246,12 @@ export default function MeadowGrass({ P, open, home }) {
   const air=useMemo(meadowAir,[])
   const lastBell=useRef(-Infinity)
   const [mesh, blooms] = useMemo(() => {
-    const items = field(open)
+    const all = field(open), items = all.filter(it => !it.bare) // bare: a flower on open lawn, with no meadow grass under it (draft)
     const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), grassMaterial(), items.length), o = new THREE.Object3D()
     items.forEach((it, i) => { o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.setScalar(it.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, it.c) })
     m.computeBoundingSphere(); m.boundingSphere.radius += 0.4
     m.castShadow = m.receiveShadow = false
-    return [m,wildflowers(items)]
+    return [m,wildflowers(all)]
   }, [])
   useFrame(({ camera }, delta) => {
     if (!ref.current) return

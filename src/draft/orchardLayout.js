@@ -1,8 +1,9 @@
-// THROWAWAY DRAFT (?orchard=a|b): plot B orchard layout. Not for commit.
+// THROWAWAY DRAFT (?orchard=a|b|c): the bee farm on plot B. a = wild islands, b = loose drifts, c = flower sea.
 import * as THREE from 'three'
 import { R, dir } from '../world.js'
 import { OPEN_PLOTS } from '../world/regions.js'
 export const DRAFT = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('orchard') : null
+export const LOOK = ['a', 'b', 'c'].includes(DRAFT) ? DRAFT : 'b'
 const B = OPEN_PLOTS[1]
 export const C = dir(B.lat, B.lon)
 const N = new THREE.Vector3(0, 1, 0).projectOnPlane(C).normalize(), E = new THREE.Vector3(Math.cos(B.lon), 0, -Math.sin(B.lon))
@@ -15,8 +16,8 @@ export const trailDist = (x, y) => { let b = 1e9; for (const p of P) b = Math.mi
 export const trailAt = (u) => { const p = curve.getPointAt(u), t = curve.getTangentAt(u); return { x: p.x, y: p.z, tx: t.x, ty: t.z } }
 const ss = THREE.MathUtils.smoothstep
 const wob = (x, y) => .32 * Math.sin(y * 2.1 + 1) + .2 * Math.sin(y * 4.7 + x * 1.3)
-/** 1 in the meadow, easing to 0 just past the middle of the orchard */
-export const wild = (x, y) => (1 - ss(x + wob(x, y), -2.1, -.55)) * (1 - ss(Math.abs(y - .1), 2.0, 3.3))
+/** 1 in the meadow, ending before the nest trees: no meadow grass on the bee farm */
+export const wild = (x, y) => (1 - ss(x + .7 * wob(x, y), -2.25, -1.35)) * (1 - ss(Math.abs(y - .1), 2.0, 3.3))
 export const near = (n) => n.dot(C) > .82
 /** ground tint: worn earth by her gate easing into the mown meadow track; field colour easing across the orchard */
 const cEarth = new THREE.Color('#d7af77'), cField = new THREE.Color('#a3c264')
@@ -36,21 +37,31 @@ export const TREES = [
 ]
 export const HOUSE = { x: .32, y: 1.22 }
 export const HIVES = [{ x: .2, y: -.72, k: 0 }, { x: -.02, y: -1.2, k: 1 }, { x: .2, y: -1.68, k: 2 }] // an arc facing the bench and the way in
-// Flower borders: ribbons along a line of [x, y, half-width]. One long border runs from her gate, under the bench tree, along
-// the path side of the bee yard, and up round both nest trees. `back` = which side the tall lavender stands (+1 left of travel).
-export const BEDS = [
-  { back: 1, start: 0, pts: [[3.8, -2.42, .1], [3.25, -1.98, .15], [2.65, -1.72, .16], [2.0, -2.05, .25], [1.3, -2.2, .17], [.6, -2.2, .16], [-.1, -2.2, .18], [-.74, -1.9, .27], [-1.02, -1.3, .2], [-.76, -.7, .26], [-.3, -.36, .12]] },
-  { back: 1, start: 2, low: true, pts: [[.06, -2.0, .07], [-.24, -1.62, .1], [-.34, -1.2, .11], [-.24, -.8, .1], [.06, -.42, .07]] }, // low crescent hugging the backs of the hives
-  { back: -1, start: 1, pts: [[4.0, -1.42, .09], [3.55, -.72, .2], [3.05, -.52, .14], [2.52, -.16, .26], [2.0, -.06, .15], [1.62, .04, .08]] }, // the far side of the trail, under the sakura and the ladder tree
-  { back: 1, start: 3, pts: [[1.0, .7, .07], [.8, .7, .11], [.52, .73, .09]] }, { back: 1, start: 0, pts: [[-.27, .8, .08], [-.36, 1.2, .13], [-.3, 1.62, .08]] }, // the cottage's own beds
-].map(b => { const c = new THREE.CatmullRomCurve3(b.pts.map(([x, y, w]) => new THREE.Vector3(x, w, y)), false, 'centripetal'), len = c.getLength(), n = Math.ceil(len / .05), at = []
-  for (let i = 0; i <= n; i++) { const p = c.getPointAt(i / n), t = c.getTangentAt(i / n), l = Math.hypot(t.x, t.z); at.push({ x: p.x, y: p.z, w: Math.max(.03, p.y) * Math.min(1, .35 + Math.min(i, n - i) * .16), nx: -t.z / l, ny: t.x / l, s: i / n * len }) }
-  return { ...b, len, at } })
-const bedGap = (x, y) => { let k = 9; for (const b of BEDS) for (const p of b.at) k = Math.min(k, Math.hypot(p.x - x, p.y - y) - p.w); return k }
 export const BENCH = { x: 1.42, y: -1.64 }, CRATE = { x: 1.34, y: .56 }, SIGN = { x: 3.42, y: -1.2 }
-const SOLID = [...TREES.map(t => ({ ...t, r: .2 })), ...HIVES.map(h => ({ ...h, r: .22 })), { ...HOUSE, r: .62 }, { x: 1.0, y: 1.2, r: .4 }, { ...BENCH, r: .32 }, { ...CRATE, r: .26 }, { ...SIGN, r: .1 }]
-/** how much grass may stand here (0 bare .. 1) */
-export const room = (x, y) => { let k = ss(trailDist(x, y), .13, .36); for (const s of SOLID) k = Math.min(k, ss(Math.hypot(x - s.x, y - s.y), s.r * .75, s.r + .22)); return k < .1 ? k : bedGap(x, y) < .03 ? 0 : k }
+// Bare feet round solid things: [x, y, bare radius, radius where the planting is back to full height]. The hives stand IN the flowers.
+const FEET = [...TREES.map(t => [t.x, t.y, .1, .2]), ...HIVES.map(h => [h.x, h.y, .16, .22]), [BENCH.x, BENCH.y, .24, .36], [CRATE.x, CRATE.y, .2, .36], [SIGN.x, SIGN.y, .05, .12], [1.0, .32, .14, .24]]
+// a trodden way from the trail, past the front of each hive, to the bench
+const walk = new THREE.CatmullRomCurve3([[1.16, -.38], [1.0, -.74], [.93, -1.2], [.98, -1.58], [1.14, -1.66]].map(([x, y]) => new THREE.Vector3(x, 0, y))).getSpacedPoints(40)
+const walkDist = (x, y) => { let b = 9; for (const p of walk) b = Math.min(b, Math.hypot(p.x - x, p.z - y)); return b }
+/** how tall plants may stand here (0 bare .. 1): paths are trodden with a ragged edge, the cottage and its door stay clear */
+export const room = (x, y) => {
+  const rag = .05 * Math.sin(x * 9 + y * 4) + .04 * Math.sin(y * 13 - x * 5)
+  let k = Math.min(ss(trailDist(x, y) + rag, .14, .34), ss(walkDist(x, y) + rag, .08, .24)); for (const [u, v, r0, r1] of FEET) k = Math.min(k, ss(Math.hypot(x - u, y - v), r0, r1))
+  const h = Math.max(Math.abs(x - HOUSE.x) - .56, Math.abs(y - HOUSE.y) - .47), lean = Math.max(Math.abs(x - 1.08) - .36, Math.abs(y - 1.2) - .42), door = Math.max(Math.abs(x - .14) - .2, Math.abs(y - .45) - .4)
+  return Math.min(k, ss(Math.min(h, lean), .02, .14), ss(door, 0, .16))
+}
+const n2 = (x, y) => .5 * Math.sin(x * 1.9 + 1.3 * Math.sin(y * 1.1 + .6)) + .35 * Math.sin(y * 2.7 - x * .9 + 2.1) + .15 * Math.sin(x * 5.3 + y * 4.1)
+const ISLANDS = [[-.02, -1.2, .74, .98], [-.78, -1.9, .5, .42], [-.74, -.62, .42, .36], [.55, -2.1, .72, .2], [1.98, -1.98, .62, .36], [2.5, -.12, .62, .34], [3.55, -.72, .42, .34], [3.05, -2.0, .46, .22], [-.42, 1.1, .24, .55], [.86, .66, .36, .14], [1.95, .66, .3, .24]]
+/** where the bee garden grows, 0..1, for each draft */
+export function bloom(x, y) {
+  const n = n2(x, y)
+  if (LOOK === 'a') { let k = 0; for (const [u, v, a, b] of ISLANDS) k = Math.max(k, 1 - ss(Math.hypot((x - u) / a, (y - v) / b) + .2 * n, .72, 1.12)); return k }
+  const east = LOOK === 'b' ? 2.6 : 4.15, side = trailAt2(x) - y // side > 0: the bee yard's side of the trail
+  const inX = (1 - ss(x + .28 * n, east - .7, east)) * ss(x, -3.6, -2.6), south = ss(y, -2.75, -2.35)
+  if (LOOK === 'b') return inX * south * Math.max(ss(side + .12 * n, .02, .2), 1 - ss(-side + .2 * n, .3, .72), 1 - ss(x + .3 * n, -.95, -.2))
+  return inX * south * (1 - ss(y + .25 * n + .32 * Math.max(0, x - 1.4), 1.15, 1.95))
+}
+const trailAt2 = (x) => { let b = P[0]; for (const p of P) if (Math.abs(p.x - x) < Math.abs(b.x - x)) b = p; return b.z }
 // the six trees that crowd the lone bell tree step back behind the honey cottage; nothing else on the planet moves
 const LONE = [-3.2, 1.13], GROVE = [[.2, 2.32], [.74, 2.48], [1.26, 2.28], [.42, 3.0], [1.02, 3.06], [1.8, 2.72]]
 export function moveGrove(trees) {
