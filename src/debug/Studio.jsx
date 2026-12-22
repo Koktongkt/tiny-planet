@@ -24,6 +24,8 @@ const SpritePerson = lazy(() => import('../SpritePerson.jsx').then(m => ({ defau
 const SPRITE = q.get('char') === 'sprite'
 const ChibiHer = lazy(() => import('../art/chibi/ChibiHer.jsx').then(m => ({ default: m.ChibiHer })))
 const ChibiVillagerDraft = lazy(() => import('../art/chibi/ChibiVillagers.jsx').then(m => ({ default: m.ChibiVillager })))
+const family = { mitsuki:'Mitsuki', hina:'Hina' }[q.get('char')]
+const FamilyModel = family && lazy(() => import('../characters/villagers/BeeFamily.jsx').then(m => ({default:m[family]})))
 const CHIBI = q.get('chibi') !== '0' && !SPRITE
 const NEWCHAR = !q.has('oldchar')
 const DRAFTS = draftsEnabled(location.search)
@@ -112,7 +114,8 @@ function Studio() {
     <mesh material={bg}><sphereGeometry args={[30, 32, 16]} /></mesh>
     <directionalLight position={[3, 4, 3.5]} intensity={2.4} color="#fff3dc" /><hemisphereLight args={['#cfe6ff', '#e8d8b8', 0.9]} />
     <mesh rotation={[-Math.PI / 2, 0, 0]} material={useMemo(() => toon('#efe6d2'), [])}><circleGeometry args={[1.6, 48]} /></mesh>
-    {!CAST && (compare ? (SPRITE ? [[-0.25, 'new'], [0.25, 'sprite']] : [[-0.25, 'old'], [0.25, 'new']]) : [[0, q.has('old') ? 'old' : SPRITE ? 'sprite' : 'new']]).map(([x, k]) => <group key={k} position={[x, 0.001, 0]}>
+    {FamilyModel && !CAST && <Suspense fallback={null}><FamilyModel st={stNew} /></Suspense>}
+    {!FamilyModel && !CAST && (compare ? (SPRITE ? [[-0.25, 'new'], [0.25, 'sprite']] : [[-0.25, 'old'], [0.25, 'new']]) : [[0, q.has('old') ? 'old' : SPRITE ? 'sprite' : 'new']]).map(([x, k]) => <group key={k} position={[x, 0.001, 0]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]}><circleGeometry args={[0.09, 32]} /><meshBasicMaterial color="#000" transparent opacity={0.12} depthWrite={false} /></mesh>
       {TABLE && k !== 'old' && <StudioTable />}
       {k === 'old' && CHIBI ? <GhibliPerson st={stOld} /> : k === 'old' ? (NEWCHAR ? <Suspense fallback={null}><GhibliPersonV1 st={stOld} /></Suspense> : <Person cfg={PEOPLE[0]} st={stOld} />) : k === 'sprite' ? <Suspense fallback={null}><SpritePerson st={stNew} /></Suspense> : CHIBI && draftId ? <Suspense fallback={null}><ChibiVillagerDraft name={draftId} st={stNew} scale={1} res={72} />{faceBuilderPreviewId && <FaceBuilderReady />}</Suspense> : CHIBI ? <Suspense fallback={null}><ChibiHer st={stNew} />{faceBuilderPreviewId && <FaceBuilderReady />}</Suspense> : <GhibliPerson st={stNew} />}

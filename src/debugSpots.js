@@ -1,3 +1,4 @@
+import {pt as farmPoint, facing as farmFacing} from './beefarm/layout.js'
 // Camera and inspection helpers for explicit ?at= review links.
 export function debugSpots({ q, NPCS, P, squareSpot, SLOTS, SQ, CAMH, BREAK_SEAT, BENCH2_FRONT, around, R, CHAT_B, CHAT_A, COOK, SPOTS, BAKERY_TABLES, OVEN, STALL, spotBlocked, OLD_COLLIDERS, HOUSES, distToCurve, pathDir, sqSpot, THREE, tableSpot, NEW_WALKERS, hutPoint }) {
     const at = q.get('at')
@@ -6,6 +7,11 @@ export function debugSpots({ q, NPCS, P, squareSpot, SLOTS, SQ, CAMH, BREAK_SEAT
           if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)); if (b.max.y < 1.5) t = Math.max(t, b.max.y) })
         return +t.toFixed(3) }
       return { her: window.__heroG?.current ? top(window.__heroG.current) : null, ...Object.fromEntries(NPCS.filter(c => c.obj && c.ready).map(c => [c.w.cfg.name, top(c.obj)])) } }
+    if(at==='bee-family'){
+      P.n.copy(farmPoint(.79,-1.6))
+      P.fwd.copy(farmFacing(.79,-1.6,.68,-.63))
+      CAMH.fwd.copy(P.fwd)
+    }
     if(at==='store'){
       const {n,fwd}=SLOTS.store
       const side=fwd.clone().applyAxisAngle(n,.28)

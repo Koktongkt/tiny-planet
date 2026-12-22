@@ -25,7 +25,7 @@ test('only reviewed accents are enabled and reduced motion bypasses all',()=>{
   assert.deepEqual(Object.keys(walkAccents).sort(),Object.keys(cast).sort())
   assert.deepEqual(walkAccents,{
     Hana:'B',Daikichi:'C',Natsu:'B',Momo:'C',Oharu:'B',Ishi:'B',
-    Yui:'B',Kenta:'B',Sota:'C',Aiko:'A',Mina:'B',Jiro:'B',Ren:'A',Tanabe:'B',
+    Hina:'B',Mitsuki:'B',Yui:'B',Kenta:'B',Sota:'C',Aiko:'A',Mina:'B',Jiro:'B',Ren:'A',Tanabe:'B',
     Hoshino:'B',Masaru:'B',Mio:'B',Nagi:'B',Tetsuo:'B',Sachi:'B',Gonta:'B',Genji:'B',Suzu:'C',Kiko:'B',
     Shizuka:'B',Fuku:'B',Ume:'A',
   })

@@ -8,6 +8,8 @@ const styles = {
   Kenta: { pace: 2.73, step: 0.61, lift: 0.15, support: 0.52, sink: 0.026, sway: 0.05, arm: 0.53, lean: 0.066 },
   Natsu: { pace: 2.44, step: 0.6, lift: 0.12, support: 0.54, sink: 0.016, sway: 0.032, arm: 0.39, lean: 0.036 },
   Momo: { pace: 3.05, step: 0.51, lift: 0.17, support: 0.52, sink: 0.038, sway: 0.063, arm: 0.59, lean: 0.08 },
+  Hina: { pace: 2.63, step: .51, lift: .14, support: .54, sink: .02, sway: .04, arm: .46, lean: .042 },
+  Mitsuki: { pace: 2.08, step: .56, lift: .096, support: .57, sink: .02, sway: .03, arm: .33, lean: .03 },
   Yui: { pace: 2.55, step: 0.55, lift: 0.134, support: 0.53, sink: 0.02, sway: 0.038, arm: 0.45, lean: 0.048 },
   Hana: { pace: 2.64, step: 0.56, lift: 0.142, support: 0.52, sink: 0.023, sway: 0.047, arm: 0.5, lean: 0.052 },
   Oharu: { pace: 2, step: 0.54, lift: 0.083, support: 0.57, sink: 0.018, sway: 0.026, arm: 0.27, lean: 0.03 },

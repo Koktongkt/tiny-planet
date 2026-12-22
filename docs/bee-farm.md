@@ -79,3 +79,17 @@ Measured on 22 December 2026 against main with the software renderer: about +0.0
 bee yard, and nothing worth counting (+0.002M) from the village, where the farm is behind the camera. Keep it that way: any mesh whose
 bounds stretch out of the farm, or that sets `frustumCulled={false}`, is drawn from the village too. The arch is the heaviest prop at
 about 11,500 triangles.
+
+## Family model review
+
+Mitsuki and Hina use the [shared villager rig](characters/README.md) and [bee farm wardrobe](../src/characters/villagers/BeeFamily.jsx).
+The approved standing heights are 0.575 including Mitsuki’s hat and 0.371 including Hina’s hair.
+Mitsuki’s crown and curved brim share a seat over the swept fringe. Hina uses one blended cheek and chin contour. Her body height carries the child scale so the shared adaptive B outlines keep the same proportions as other children.
+Keep those heights through fitting passes. The matching daisies, right shoulder braid, apron pocket and left hip bee bag follow the two approved concept sheets.
+
+- Open `?out&enter&nosave&at=bee-family&t=day` to stage the pair near the hives for inspection.
+- Open `?view=charstudio&char=mitsuki&angle=front&ly=.29&zoom=.76&still` or `?view=charstudio&char=hina&angle=front&ly=.19&still`.
+  Change the angle to `three`, `side` or `back`, or add `&pose=walk`.
+
+These review poses have no daily routes, dialogue or save entries. Each actor owns its pose state.
+The lazy model module shares immutable clothing and hair shapes. The shared rig owns merged buffers and surface cleanup.

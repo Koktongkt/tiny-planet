@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import React, { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { R, place } from '../world.js'
-import { Instanced, VIEW, occ } from '../common.jsx'
+import { Instanced, VIEW, occ, q } from '../common.jsx'
 import { TOUCH } from '../touch.jsx'
 import { compose, makeProp } from '../props/kit.js'
 import '../props/items/exterior.js'
@@ -21,6 +21,7 @@ import { TreeShake } from './TreeShake.jsx'
 import { FarmWork } from './FarmWork.jsx'
 import { ARCH, BASKET, BENCH, FARM_C, HIVES, HOUSE, NESTS, SHRUBS, TABLE, TREES, frame, pt, trailAt } from './layout.js'
 
+const FamilyReview = q.get('at') === 'bee-family' && React.lazy(() => import('../debug/BeeFamilyReview.jsx'))
 const S = 1.25
 // inside a placed frame: move by (0, y, 0) room units, lean forward by rx, scale by s
 const within = (m, y, rx = 0, s = 1) => m.clone().multiply(new THREE.Matrix4().makeRotationX(rx).setPosition(0, y, 0).scale(new THREE.Vector3(s, s, s)))
@@ -68,5 +69,7 @@ export default function BeeFarm() {
   const { yard, ground, cottage } = useMemo(() => ({ yard: yardArt(), ground: groundArt(), cottage: at('house-honey-cottage', frame(HOUSE.x, HOUSE.y, HOUSE.fx, HOUSE.fy, S, .012)) }), [])
   useEffect(() => { occ(cottage.children.find(m => m.isMesh && m.material.type !== 'MeshBasicMaterial')) }, [cottage]) // the follow camera pulls in past its walls
   useEffect(() => { ground.traverse(m => { m.castShadow = false }) }, [ground]) // after <OutdoorScenery> has switched its children on
-  return <><primitive object={yard} /><primitive object={ground} /><primitive object={cottage} /><group ref={trees}>{SETS.map(([id, items]) => <TreeSet key={id} id={id} items={items} />)}</group><TreeShake trees={trees} /><FarmWork /><Plants /><Flowers /><BeeLife /></>
+  return <>
+    {FamilyReview && <React.Suspense fallback={null}><FamilyReview /></React.Suspense>}
+    <primitive object={yard} /><primitive object={ground} /><primitive object={cottage} /><group ref={trees}>{SETS.map(([id, items]) => <TreeSet key={id} id={id} items={items} />)}</group><TreeShake trees={trees} /><FarmWork /><Plants /><Flowers /><BeeLife /></>
 }
