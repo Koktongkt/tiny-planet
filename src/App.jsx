@@ -187,7 +187,7 @@ import { thinWorldPlantings } from './world/scatter.js'
 import { buildTrees } from './world/treeLayer.js'
 import { placeSpots } from './game/spotLayout.js'
 import { TreeSet } from './world/TreeSet.jsx'
-import { DRAFT, C as BEE_FARM, moveGrove } from './draft/orchardLayout.js'
+import { FARM_C, FARM_BLOCKERS, moveGrove, plantClear } from './beefarm/layout.js'
 import { YARD, CHIMNEY_TOP, yardColliders } from './home/yard.js'
 import { crossesMarketFence } from './world/square.js'
 import { resolveFence } from './home/fenceWorld.js'
@@ -562,7 +562,10 @@ const WILD = TREES_OLD ? null : (() => {
     // the meadow grass: room round the island groves' trunks (gathering spots stay tucked in the tall grass; KT: clearings looked too bare)
     meadowOpen: OLD_WORLD ? null : [...farmTrees.filter(t => inMeadowField(t.n, 0.06)).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K * R + 0.12, mown: 0.4 }))] }
 })()
-if (DRAFT && WILD) moveGrove(WILD.wild) // draft only (?orchard): the grove round the lone meadow tree moves behind the honey cottage
+// The bee farm (src/beefarm): the trees round the lone meadow tree step back behind the honey cottage. After every seeded
+// layer is placed, and the ferns keep the old spots as anchors (filtered below), so nothing else on the planet moves.
+const OLD_GROVE = (() => { if (!WILD) return []; WILD.fernAnchors = WILD.fernAnchors.map(t => ({ ...t, n: t.n.clone() })); return moveGrove(WILD.wild) })()
+const outsideBeeFarm = (n) => plantClear(n) && !OLD_GROVE.some(g => g.angleTo(n) < .5 / R)
 // Every solid thing outdoors, in the one blocker list (world/blockers.js, rules: docs/blocking-framework.md). The player,
 // the villagers and the animals all collide with it. Circles stop everyone; the market's boxes are the villagers' and
 // pets' exact outlines of what the player already meets as circles.
@@ -586,6 +589,7 @@ export async function loadPeak(){
   addBlockers("lookout",peak.site.lookoutBlocks)
 }
 if (!OLD_WORLD) addBlockers('meadow', [{ n: MILL_BENCH.n, fwd: MILL_BENCH.fwd, ...MILL_BENCH_BOX, what: 'millBench', usable:true }, { n: KITE_STAKE, r: 0.07 / R, what: 'kiteStake' }, ...MILL_YARD_BLOCKERS, ...COUNTRYSIDE, ...DESTINATION_BLOCKERS]) // the mill bench (she sits on it: World.jsx seats) and the kite's stake
+addBlockers('beeFarm', FARM_BLOCKERS)
 addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: t.id === 'treeCamphor' ? .16*t.s/R : (0.03 + 0.02 * t.s) * K, what: t.id })))
 // The forest's second tree layer (forestDensity.js, own seed, after the grove): saplings between the big trees and an
 // edge ring just past the painted oval. Solid like the grove; the edge ring draws in the grove's own tree set.
@@ -688,7 +692,7 @@ const VegLayerLazy = lazy(() => import('./world/VegLayer.jsx'))
 const vegClear = (() => { const beds = gardenBedNs(HOUSES[0], height); return (n) => !zoneWet(n) && !nearHutTrail(n, 0.2) /* the farm's hut trail */ && !onBridge(n) && !underWater(n) && streamDist(n) >= 0.05 * K && distToCurve(n, pathDir, 90) >= 0.045 * K
   && outsideHomeYard(n) && !beds.some(b => b.angleTo(n) < 0.2 / R) && !inSquare(n, -0.05) /* grass creeps back in over the square's fade band */ && !onSlot(n, 0.12) /* nothing through the stalls' floors */ })()
 const vegSolid = (n) => HOUSES.some(h => h.distanceTo(n) < 0.085 * K) || MILLS.some(m => m.distanceTo(n) < 0.07 * K) || zoneBusy(n) || EXTRA_BUSY.some(e => e.distanceTo(n) < 0.05 * K) // inside a house, mill or zone prop
-function VegLayer() { const ok = useIdleSlot(-1, 'veg'); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ grove: WILD?.byId.treeCamphor, forestSpots: WILD?.forestSpots, north: NORTH, TREES: TREES_OLD ? TREES : WILD.fernAnchors, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, outsideHomeYard, outsideMarket, outsideMeadowGrass, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="veg" /></Suspense> : null }
+function VegLayer() { const ok = useIdleSlot(-1, 'veg'); return ok ? <Suspense fallback={null}><VegLayerLazy W={{ grove: WILD?.byId.treeCamphor, forestSpots: WILD?.forestSpots, north: NORTH, TREES: TREES_OLD ? TREES : WILD.fernAnchors, FIRS: TREES_OLD ? FIRS : [], HOUSES, onHouse, vergeOK, outsideHomeYard, outsideMarket, outsideMeadowGrass, outsideBeeFarm, busy, clear: vegClear, solid: vegSolid, DENS, TOUCH, catalog: CATALOG_HOUSES }} /><BootMark name="veg" /></Suspense> : null }
 // warm window light spilling onto the grass around each cottage at night: one additive decal per house, no real light
 const SPILL = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 18, 64, 64, 64)
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128)
@@ -1997,7 +2001,8 @@ function useSlices() {
 // that tap (a tap on a forage spot or plot walks her too, but the thing itself is the marker there)
 const outGoal = () => { const P = window.__player, n = TAP.out; if (!n || HOME.inside || !P || P.target !== n) return null; if (outGoal.n !== n) { outGoal.n = n; outGoal.v = { p: n.clone().multiplyScalar(R + height(n)), up: n } } return outGoal.v }
 const OutdoorPin = () => <SproutPin read={outGoal} size={PIN_PLANET} />
-const OrchardDraft = lazy(() => import('./draft/Orchard.jsx'))
+// the bee farm between her house and the meadow (docs/bee-farm.md): a lazy chunk with its own culling
+const BeeFarm = lazy(() => import('./beefarm/BeeFarm.jsx'))
 function Planet() {
   const k = useSlices()
   const onDown = (e) => {
@@ -2021,7 +2026,7 @@ function Planet() {
     {k >= 3 && NEWCHAR && <Bench />}{k >= 3 && NEWCHAR && <BakeryTables />}
     {k >= 3 && CHIBI && <Suspense fallback={null}><Basis n={COOK.stove} fwd={COOK.fwd} lift={0.005}><group scale={DAIKICHI_SCALE}><CookStove get={() => NPCS.find(c => c.w.cfg.name === 'cook')?.st.life} /></group></Basis></Suspense>}
     {VIEW.mode === 'lineup' && <Suspense fallback={null}><LineupLazy /></Suspense>}
-    <OutdoorScenery>{k >= 3 && q.get('orchard') && <Suspense fallback={null}><OrchardDraft /></Suspense>}</OutdoorScenery>
+    {k >= 3 && !OLD_WORLD && <Cull area="meadow" n={FARM_C} d={13}><OutdoorScenery><Suspense fallback={null}><BeeFarm /></Suspense></OutdoorScenery></Cull>}
     <OutdoorScenery><DeferredZones />
     {woodland && k>=3 && <Cull area="forest" n={Zc.forest} also={NORTH_CULL} d={17}><Suspense fallback={null}>
       <ForestFloor player={P} grove={WILD.byId.treeCamphor} spots={WILD.forestSpots} north={NORTH}/>
@@ -2031,7 +2036,7 @@ function Planet() {
     {OLD_WORLD && k >= 3 && HARBOUR_HOUSES.map((n, i) => <Cull key={'hh' + i} n={n} d={16}><House n={n} i={i + 3} spin={HARBOUR_SPINS[i]} /></Cull>)}
     {k >= 3 && OLD_WORLD && MILL_FIELD.map((n, i) => <Windmill key={'mf' + i} n={n} i={i + 2} />)}
     </OutdoorScenery>
-    {k >= 3 && !OLD_WORLD && <Cull area="meadow" n={MEADOW_C} d={16} also={DRAFT ? [BEE_FARM] : undefined /* draft: its flowers share the meadow's mesh, so keep them drawn from her gate */}><Suspense fallback={null}><MeadowGrassLazy P={P} home={HOME} open={WILD?.meadowOpen || []} /><MeadowLifeLazy P={P} /></Suspense></Cull>}
+    {k >= 3 && !OLD_WORLD && <Cull area="meadow" n={MEADOW_C} d={16}><Suspense fallback={null}><MeadowGrassLazy P={P} home={HOME} open={WILD?.meadowOpen || []} /><MeadowLifeLazy P={P} /></Suspense></Cull>}
     <Traveller /><HomeLayer />{k >= 4 && <Details />}
     {k >= 4 && <Fireflies />}{k >= 4 && <Suspense fallback={null}><RiverStonesLazy colliders={COLLIDERS} houses={HOUSES} touch={TOUCH} /></Suspense>}
     {k >= 4 && GAMEON && <GameSlot />}

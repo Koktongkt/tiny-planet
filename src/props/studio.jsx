@@ -12,6 +12,7 @@ import './items/marketBench.js'
 import './items/windmill.js'
 import './houses/buildHouse.js' // village house styles: ?id=house-<style id>
 import './houses/harbour.js'
+import './houses/honeyCottage.js'
 import '../art/vegetation/recipes.js'
 import '../art/trees/recipes.js'
 import { Prop } from './Prop.jsx'

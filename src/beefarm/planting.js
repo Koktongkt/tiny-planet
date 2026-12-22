@@ -1,10 +1,11 @@
-// THROWAWAY DRAFT: the approved meadow grass and its six flowers, planted through the bee farm the way they grow in the field.
-// On the farm only the flowers come in, straight out of the short lawn; the tall grass stays in the meadow. Families gather in
-// loose overlapping drifts, daisies and salvia leading.
+// What grows on the bee farm (pure data, own seed). The flower sea is the meadow's own six flowers standing straight out of the short
+// lawn, in loose overlapping drifts led by daisies and salvia and thickest round the hives. The tall meadow grass stops at the farm's
+// west edge; that edge is returned too, and world/MeadowField.jsx draws it with the rest of the field.
 import * as THREE from 'three'
 import { place, R, distToCurve, pathDir } from '../world.js'
 import { mulberry32 } from '../world/scatter.js'
-import { DRAFT, HIVES, BENCH, pt, wild, room, bloom } from './orchardLayout.js'
+import { OLD_WORLD } from '../world/flag.js'
+import { HIVES, BENCH, pt, wild, room, bloom } from './layout.js'
 const SHARE = .66, SPOTS = 215 // share of spots in flower, spots per square unit
 // daisy, cornflower, buttercup, cosmos, poppy, salvia: how common each is, then its own drift pattern
 const LEAD = [.36, .1, .2, .12, -.12, .32], WAVE = [[1.7, .9, 0], [2.3, 2.1, 1.7], [2.9, 1.3, 3.1], [1.9, 2.7, 4.4], [3.3, 2.2, 5.2], [1.5, 1.9, 2.4]]
@@ -12,7 +13,13 @@ const TALL = [1, .95, .84, 1.02, .95, 1.16]
 // no tall salvia right in front of a hive door or the bench
 const short = (x, y) => HIVES.some(h => x > h.x && x < h.x + .5 && Math.abs(y - h.y) < .24) || Math.hypot(x - BENCH.x, y - BENCH.y) < .5
 let made
-export const orchardGrass = () => made ??= DRAFT ? build(.18) : [] // .18: meadowLayout GRASS_H
+const all = () => made ??= OLD_WORLD ? [] : build(.18) // .18: meadowLayout GRASS_H
+/** the thinning edge of the meadow's tall grass, with the odd meadow flower */
+export const meadowEdge = () => all().filter(it => !it.bare)
+/** the farm's flowers: { family (meadowPlants), pos, q, s, flowerScale } */
+export const farmFlowers = () => all().filter(it => it.bare)
+/** approved lawn tufts (vegGrass / vegTallGrass) among the flowers, one to about every five */
+export const farmTufts = () => farmFlowers().filter((_, i) => i % 5 === 2).map((it, i) => ({ id: i % 3 === 1 ? 'vegTallGrass' : 'vegGrass', pos: it.pos, q: it.q, s: .85 + (i % 7) * .07, c: new THREE.Color().setScalar(.92 + (i % 4) * .04) }))
 function build(GRASS_H) {
   const rng = mulberry32(20261222), out = [], X0 = -3.7, W = 8, Y0 = -2.6, H = 4.8
   for (let i = 0, N = Math.round(W * H * SPOTS); i < N; i++) {
@@ -26,7 +33,7 @@ function build(GRASS_H) {
     if (f < share + halo * .3 * (k > .3 ? 1 : 0)) { let top = -9; for (let j = 0; j < 6; j++) { const [p, q, o] = WAVE[j], v = LEAD[j] + .34 * Math.sin(x * p + 1.2 * Math.sin(y * q * .6 + o) + o) + .24 * Math.sin(y * q - x * .7 + o * 2) + .5 * mix[j]; if (j === 5 && short(x, y)) continue; if (v > top) { top = v; family = j } } }
     const lawn = w < .35 || g > w; if (family < 0 && lawn && w < rng()) continue // no tall grass on the farm; it thins out at the meadow's edge
     // plants just in front of a hive stay lower, so its door and the bees' landing board show
-let front = 1; for (const h of HIVES) { const u = x - h.x, v = Math.abs(y - h.y); if (u > .06 && u < .62 && v < .27) front = Math.min(front, .46 + .4 * THREE.MathUtils.smoothstep(u, .3, .62)) }
+    let front = 1; for (const h of HIVES) { const u = x - h.x, v = Math.abs(y - h.y); if (u > .06 && u < .62 && v < .27) front = Math.min(front, .46 + .4 * THREE.MathUtils.smoothstep(u, .3, .62)) }
     // and all round the bench, so it reads as a place to sit
     front = Math.min(front, .45 + .55 * THREE.MathUtils.smoothstep(Math.hypot((x - BENCH.x) * 1.1, (y - BENCH.y) * .72), .24, .56))
     const green = THREE.MathUtils.smoothstep(x, -1.6, 2.4)

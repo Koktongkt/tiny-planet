@@ -23,7 +23,7 @@ import { useLook } from './world/useLook.js' // water drawn lower than its gamep
 import { railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
 import { millSite } from './world/millLayout.js'
 import {fieldDistance} from './world/meadowRelief.js'
-import { tint as orchardTint } from './draft/orchardLayout.js'
+import { tint as beeFarmTint } from './beefarm/layout.js'
 import { FIELD_R, yardWear } from './world/meadowLayout.js'
 import * as ZL from './world/zoneLayout.js'
 
@@ -76,7 +76,7 @@ export function zoneColour(n, col, groundHeight) {
   a = angTo(n, 'meadow'); if (a < ZONES.meadow.r) col.lerp(cMeadow, 0.35 * (1 - a / ZONES.meadow.r))
   if (!OLD_WORLD) { a = fieldDistance(n,angTo(n, 'meadow')); if (a < FIELD_R) col.lerp(cMeadowField, 0.75 * Math.min(1, (FIELD_R - a) / 0.08)) }
   if (!OLD_WORLD) col.lerp(cMillPath, yardWear(n))
-  orchardTint(n, col)
+  beeFarmTint(n, col)
   // look A: grass runs right up to the carved banks, so the sandy ring round the lake and bay is legacy-only
   for (const k of ['lake', 'harbour']) {
     // The angular water cap extends past the carved edge. Do not tint dry grass.
