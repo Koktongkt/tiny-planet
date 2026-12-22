@@ -73,7 +73,8 @@ function createDay(store){
     const ds=talking||pip?0:walk.step(dest,dt,speed)
     const {n,face,at}=walk
     if(q.has('storeAudit'))window.__storeAudit={m,want,at,job:shop.name,t,wet,ds,service:st.service}
-    keeper.obj=root
+    // A shelf reach or a box lift must not move the player's tap target.
+    keeper.obj=base
     keeper.ready=!!at||!walk.inside
     keeper.stage=shopStage(at,shop.name)
     if(at!==last){
