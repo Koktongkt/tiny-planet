@@ -3,6 +3,7 @@
 // west edge; that edge is returned too, and world/MeadowField.jsx draws it with the rest of the field.
 import * as THREE from 'three'
 import { place, R, distToCurve, pathDir } from '../world.js'
+import { memory } from '../memory/index.js'
 import { mulberry32 } from '../world/scatter.js'
 import { OLD_WORLD } from '../world/flag.js'
 import { HIVES, BENCH, pt, wild, room, bloom } from './layout.js'
@@ -14,6 +15,8 @@ const TALL = [1, .95, .84, 1.02, .95, 1.16]
 const short = (x, y) => HIVES.some(h => x > h.x && x < h.x + .5 && Math.abs(y - h.y) < .24) || Math.hypot(x - BENCH.x, y - BENCH.y) < .5
 let made
 const all = () => made ??= OLD_WORLD ? [] : build(.18) // .18: meadowLayout GRASS_H
+// The meshes copy what they need, so the list is scratch: it goes at the next trim. The seed rebuilds the same one if the farm remounts.
+memory.onTrim('bee farm:planting', phase => { if (phase !== 'scratch' || !made) return 0; const bytes = made.length * 400; made = undefined; return bytes }) // about 400 bytes a plant
 /** the thinning edge of the meadow's tall grass (world/MeadowField.jsx draws it with the field) */
 export const meadowEdge = () => all().filter(it => it.family < 0).map(it => ({ ...it, edge: true }))
 /** the farm's flowers: { family (meadowPlants), pos, q, s, flowerScale }. None stand in the meadow's edge: KT wants the meadow to keep

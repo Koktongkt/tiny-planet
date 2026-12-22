@@ -32,3 +32,9 @@ test('scatter filters only act on the farm', () => {
   assert.ok(inFarm(pt(.6, -1.1))); assert.ok(!inFarm(pt(-3.2, 1.1))); assert.ok(!inFarm(HOUSES[0])); assert.ok(!inFarm(FARM_C.clone().negate()))
   assert.ok(!plantClear(pt(...Object.values(trailAt(.4)).slice(0, 2)))); assert.ok(plantClear(HOUSES[0])); assert.ok(room(1.6, -.95) > 0)
 })
+test('the planting list is scratch: a trim drops it and the seed grows the same flowers again', async () => {
+  const { memory } = await import('../../src/memory/index.js'), { farmFlowers } = await import('../../src/beefarm/planting.js')
+  const key = () => farmFlowers().map(f => [f.family, f.s, f.flowerScale, ...f.pos.toArray(), ...f.q.toArray()].join()).join('|')
+  const before = key(), first = farmFlowers()[0]; assert.ok(memory.trim('scratch', 0) > 0); assert.equal(memory.trim('scratch', 0), 0)
+  assert.equal(key(), before); assert.notEqual(farmFlowers()[0], first)
+})
