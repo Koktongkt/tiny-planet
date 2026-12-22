@@ -5,17 +5,19 @@ import { R, height, place } from '../world.js'
 import { compose, makeProp } from '../props/kit.js'
 import '../props/items/exterior.js'
 import '../props/items/marketBench.js'
-import './beeProps.js'
+import { BEES } from './beeProps.js'
+import { BeeLife } from './BeeLife.jsx'
 import { orchardGrass } from './meadowEdge.js'
 import { Instanced } from '../common.jsx'
 import { plantGeo, worldPlantMaterials } from '../art/vegetation/kit.js'
 import { TreeSet } from '../world/TreeSet.jsx'
 import { enableOutdoorShadows } from '../world/outdoorLight.js'
-import { pt, TREES, HIVES, BENCH, CRATE, HOUSE, SIGN, trailAt } from './orchardLayout.js'
+import { pt, TREES, HIVES, BENCH, CRATE, HOUSE, ARCH, trailAt } from './orchardLayout.js'
 
 const S = 1.25
+BEES.baked = false
 // ground frame at (x, y), local +z facing toward (fx, fy)
-function frame(x, y, fx, fy, s = S, sink = .004) {
+export function frame(x, y, fx, fy, s = S, sink = .004) {
   const n = pt(x, y), f = pt(fx, fy).sub(n).projectOnPlane(n).normalize(), r = n.clone().cross(f)
   return new THREE.Matrix4().makeBasis(r, n, f).scale(new THREE.Vector3(s, s, s)).setPosition(n.clone().multiplyScalar(R + height(n) - sink))
 }
@@ -42,13 +44,13 @@ function dressing() {
   return compose(k => {
     k.use('market-bench', frame(BENCH.x, BENCH.y, .05, -1.15), {})
     for (const t of TREES) if (t.ladder) { const [dx, dy, h, sc] = t.ladder, m = frame(t.x + dx, t.y + dy, t.x + dx * .1, t.y + dy * .1); k.within(m, () => k.shadow(.26, .16)); k.use('bee-ladder', T3(m, 0, 0, 0, 0, .3, sc), { h }) }
-    k.use('honey-table', frame(CRATE.x, CRATE.y, CRATE.x - .25, CRATE.y - 1), {}); k.use('bee-signpost', frame(SIGN.x, SIGN.y, SIGN.x + .8, SIGN.y - 1, 1.35), {})
+    k.use('honey-table', frame(CRATE.x, CRATE.y, CRATE.x - .25, CRATE.y - 1), {})
     k.within(frame(.98, .36, 1, -2), () => { k.shadow(.3, .3); basket(k) })
     for (const [i, [x, y]] of [[1.72, -.28], [.0, -1.98], [-.3, -1.98], [1.86, -.3], [1.72, -1.86]].entries()) k.within(frame(x, y, 0, 0), () => { k.shadow(.075, .075); fruit(k, 0, .024, 0, .034, i) })
-    // her side: the yard's own stepping stones and short fence runs, spacing out as they leave the house
+    // her side: the yard's own stepping stones, spacing out as they leave the house
     for (let i = 0; i < 15; i++) { const u = .02 + .43 * (i / 14) ** 1.12, p = trailAt(u), o = (i % 2 ? .035 : -.035); k.use('stepStone', frame(p.x - p.ty * o, p.y + p.tx * o, p.x + Math.sin(i * 2), p.y + 1, 1.25 - .02 * i), { r: .1 }) }
-    for (const [x0, y0, x1, y1] of [[3.78, -2.72, 3.22, -2.2], [3.22, -2.2, 2.62, -1.78], [4.42, -1.72, 3.92, -1.32]]) { const m = frame((x0 + x1) / 2, (y0 + y1) / 2, (x0 + x1) / 2 + (y1 - y0), (y0 + y1) / 2 - (x1 - x0)); k.use('fence', m, { len: Math.hypot(x1 - x0, y1 - y0) / S, every: .24 }) }
-    for (const [x, y, s] of [[4.05, -2.78, 1], [4.62, -1.98, .9], [-.3, .84, .85], [1.0, .74, .7]]) k.use('flowerBush', frame(x, y, x, y - 1, S * s), { flowers: 4 })
+    k.use('bee-arch', frame(ARCH.x, ARCH.y, ARCH.x - ARCH.tx, ARCH.y - ARCH.ty), {})
+    for (const [x, y, s] of [[4.16, -1.66, .9], [3.28, -2.36, .9], [-.3, .84, .85], [1.0, .74, .7]]) k.use('flowerBush', frame(x, y, x, y - 1, S * s), { flowers: 4 })
   })
 }
 // soft green leaves at the flowers' feet (the approved lawn tuft, without its ink so the blooms stay the picture)
@@ -59,5 +61,5 @@ function Leaves() {
 export default function OrchardDraft() {
   const obj = useMemo(() => { const g = enableOutdoorShadows(dressing()); g.add(hivesAndHouse()); return g }, [])
   const sets = useMemo(() => Object.entries(TREES.reduce((o, t) => { (o[t.id] ||= []).push({ ...place(pt(t.x, t.y), -.02, t.r), s: t.s }); return o }, {})), [])
-  return <group userData={{ farm: true }}><primitive object={obj} />{sets.map(([id, items]) => <TreeSet key={id} id={id} items={items} village />)}<Leaves /></group>
+  return <group userData={{ farm: true }}><primitive object={obj} />{sets.map(([id, items]) => <TreeSet key={id} id={id} items={items} village />)}<Leaves /><BeeLife frame={frame} /></group>
 }

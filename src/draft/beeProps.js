@@ -17,7 +17,9 @@ const tag = { tags: ['outdoor', 'garden'], opts: { outlineMaterial: INK } }
 // ---- shared details ----
 const grain = (k, x, y, z, w, seed, c = OAK) => { for (let i = 0; i < 3; i++) { const a = seed * 3.7 + i * 2.1; k.add(new THREE.BoxGeometry(), [x + w * .3 * Math.sin(a), y + .0045 * (i - 1) * 1.6, z], c, { scale: [w * (.18 + .1 * Math.cos(a)), .0022, .002], ...N }) } }
 export function flowerDot(k, x, y, z, r, c, eye = '#ffd873') { for (let i = 0; i < 5; i++) { const a = i * PI * .4; k.ball([r * .52, r * .52, r * .22], [x + Math.sin(a) * r * .66, y + Math.cos(a) * r * .66, z], c, FINE) } k.ball([r * .36, r * .36, r * .26], [x, y, z + r * .1], eye, FINE) }
+export const BEES = { baked: true } // the farm flies its own bees (BeeLife.jsx); the studio keeps them baked on
 export function bee(k, m, s = 1) {
+  if (!BEES.baked && !k.beeOnly) return
   k.within(at(m, s), () => {
     k.ball([.0125, .0122, .0172], [0, 0, 0], '#ffc83d', { lo: [8, 6] }); for (const [z, r] of [[.0052, .0122], [-.0045, .0126]]) k.ball([r, r, .0034], [0, 0, z], '#5a3a26', { lo: [10, 5], out: false })
     k.ball([.0092, .009, .008], [0, .001, .0165], '#6b4630', { lo: [6, 4], out: false }); for (const sx of [-1, 1]) { k.ball([.0125, .0024, .0082], [sx * .0125, .0128, -.001], '#fffaf0', { lo: [6, 4], rot: [0, 0, sx * .55], out: false }) } })
@@ -127,17 +129,32 @@ defineProp('bee-ladder', { name: 'Orchard ladder', size: [.24, .62, .1], tags: t
   for (let i = 0; i < n; i++) { const y = .055 + i * (h - .09) / (n - 1); cylinder(k, [.0098, X(y) * 2 + .034], [0, y, .004], i % 2 ? PALE : LIGHT, { rot: [0, 0, PI / 2], hi: .25, out: true }); for (const s of [-1, 1]) for (const j of [-1, 1]) k.add(new THREE.BoxGeometry(), [s * X(y), y, .0138], BIND, { scale: [.0052, .031, .004], rot: [0, 0, j * .72], ...N }) }
 })
 
-defineProp('bee-signpost', { name: 'Bee farm sign', size: [.3, .5, .1], ...tag }, k => {
-  block(k, [.034, .46, .034], [-.1, .23, 0], OAK, { r: .005 }); k.box([.046, .014, .046], [-.1, .465, 0], PALE, { r: .004, seg: 1 }); rod(k, [-.115, .42, 0], [.13, .42, 0], .02, OAK, true); rod(k, [-.1, .34, 0], [-.03, .415, 0], .014, DARK)
-  for (const x of [-.02, .09]) rope(k, [x, .415, 0], [x, .37, 0], .005)
-  const g = new THREE.CylinderGeometry(1, 1, 1, 6); k.add(g, [.035, .3, 0], OAK, { scale: [.092, .024, .092], rot: [PI / 2, 0, 0] })
-  for (const z of [-1, 1]) k.within(M(.035, .3, 0, z > 0 ? 0 : PI), () => { k.add(g, [0, 0, .0125], CREAM, { scale: [.076, .006, .076], rot: [PI / 2, 0, 0], ...N }); k.ball([.034, .025, .008], [0, -.008, .017], GOLD, FINE); for (const x of [-.011, .009]) k.ball([.005, .0245, .0088], [x, -.008, .0175], '#5a3a26', FINE); for (const x of [-1, 1]) k.ball([.014, .021, .005], [x * .013, .025, .017], '#d5e6e6', { ...FINE, rot: [0, 0, -x * .5] }) })
-  k.leaves([-.07, 0, .03], 5, .06, '#7fa94a', N)
-})
-defineProp('bee-flower-bed', { name: 'Bee garden bed', size: [.52, .1, .3], ...tag }, k => {
-  k.box([.47, .06, .25], [0, .035, 0], '#7a5438', { r: .012, seg: 1, ...N }); for (let j = -1; j <= 1; j++) k.ball([.225, .018, .026], [0, .064, j * .078], '#8b6243', { lo: [10, 6], ...N })
-  for (const z of [-1, 1]) { block(k, [.52, .066, .024], [0, .036, z * .137], LIGHT, { r: .005 }); grain(k, 0, .036, z * .137 + z * .0125, .5, z + 3) } for (const x of [-1, 1]) block(k, [.024, .066, .25], [x * .248, .036, 0], PALE, { r: .005 })
-  for (const x of [-1, 1]) for (const z of [-1, 1]) block(k, [.034, .092, .034], [x * .248, .045, z * .137], OAK, { r: .005 })
+defineProp('bee-one', { name: 'Honey bee', size: [.05, .04, .05], ...tag, opts: { ...tag.opts, shadow: false } }, k => { k.beeOnly = true; bee(k, M(0, 0, 0)) })
+// a little honey lantern: hangs from its top ring; the glass lights up at dusk (BeeLife.jsx)
+export const LANTERN_GLASS = [.044, .052, .044], LANTERN_DROP = .062
+function lantern(k, x, y, z) { k.within(M(x, y, z), () => { k.add(new THREE.TorusGeometry(.011, .003, 4, 10), [0, -.008, 0], '#4b4038', N); k.add(new THREE.ConeGeometry(.044, .026, 4).rotateY(PI / 4), [0, -.026, 0], '#5a4c42', {})
+  k.add(new THREE.BoxGeometry(), [0, -LANTERN_DROP, 0], '#f6cf83', { scale: LANTERN_GLASS, hi: .3, shade: 0 }); for (const a of [-1, 1]) for (const b of [-1, 1]) k.add(new THREE.BoxGeometry(), [a * .0225, -LANTERN_DROP, b * .0225], '#4b4038', { scale: [.006, .056, .006], ...N }); block(k, [.056, .01, .056], [0, -.092, 0], '#5a4c42', { r: .002, ...N }) }) }
+defineProp('bee-lantern', { name: 'Honey lantern', size: [.08, .11, .08], ...tag, opts: { ...tag.opts, shadow: false } }, k => lantern(k, 0, 0, 0))
+export const ARCH_LAMPS = [[-.235, .665, .0], [.235, .665, .0]]
+defineProp('bee-arch', { name: 'Bee farm arch', size: [.92, .96, .2], ...tag }, k => { // rough posts, a bent double beam, the hanging bee sign, climbing roses and two lanterns
+  const top = x => .74 + .105 * (1 - (x / .47) ** 2), W = .37
+  for (const s of [-1, 1]) {
+    k.stick([.029, .76], [s * W, .375, 0], OAK, { taper: -.12, shade: .25 }); for (let i = 0; i < 5; i++) k.add(new THREE.BoxGeometry(), [s * W + .012 * Math.sin(i * 2.4), .13 + i * .125, .0275], i % 2 ? DARK : LIGHT, { scale: [.0034, .06 + .02 * Math.sin(i * 3), .003], ...N })
+    rod(k, [s * W, .56, 0], [s * (W - .13), top(W - .13) - .012, 0], .021, OAK, true)
+    for (const [x, z, r, c] of [[-.035, .03, .042, '#d7c3bd'], [.036, .02, .036, '#c8b2ab'], [.0, -.036, .04, '#dccdc0']]) k.ball([r, r * .62, r * .9], [s * W + x, r * .3, z], c, { lo: [8, 6], hi: .22 })
+  }
+  for (const z of [-.026, .026]) for (let i = 0; i < 10; i++) { const x0 = -.47 + i * .094, x1 = x0 + .094; rod(k, [x0 - .003, top(x0), z], [x1 + .003, top(x1), z], .03, i % 3 === 1 ? LIGHT : '#b67a4b', true) }
+  for (let i = 0; i < 7; i++) { const x = -.36 + i * .12; block(k, [.026, .018, .115], [x, top(x) + .021, 0], PALE, { r: .004, rot: [0, 0, -Math.atan(.21 * x / .22)] }) }
+  // the bee sign on two ropes
+  for (const x of [-.052, .052]) rope(k, [x, top(x) - .012, 0], [x, .735, 0], .0055)
+  const g = new THREE.CylinderGeometry(1, 1, 1, 6); k.add(g, [0, .662, 0], OAK, { scale: [.094, .026, .094], rot: [PI / 2, 0, 0] })
+  for (const z of [-1, 1]) k.within(M(0, .662, 0, z > 0 ? 0 : PI), () => { k.add(g, [0, 0, .0135], CREAM, { scale: [.077, .006, .077], rot: [PI / 2, 0, 0], ...N }); k.ball([.035, .025, .008], [0, -.008, .018], GOLD, FINE); for (const x of [-.011, .009]) k.ball([.005, .0245, .0088], [x, -.008, .0185], '#5a3a26', FINE); for (const x of [-1, 1]) k.ball([.014, .021, .005], [x * .013, .025, .018], '#d5e6e6', { ...FINE, rot: [0, 0, -x * .5] }) })
+  for (const [x, y, z] of ARCH_LAMPS) { rod(k, [x, top(x) - .01, z], [x, y - .004, z], .006, '#4b4038'); lantern(k, x, y, z) }
+  // roses climb both posts and meet along the beam
+  const rose = (x, y, z, i) => flowerDot(k, x, y, z, .021 + .004 * Math.sin(i * 2), ['#f7a8c0', '#fff6e6', '#f9c3d2'][i % 3])
+  const leafy = (x, y, z, i, s = 1) => k.ball([.034 * s, .021 * s, .024 * s], [x, y, z], ['#7fa94a', '#6b9440', '#94bb57'][i % 3], { lo: [6, 4], rot: [.4 * Math.sin(i), i, .5 * Math.cos(i * 1.7)], hi: .25, out: i % 2 === 0 })
+  for (const s of [-1, 1]) for (let i = 0; i < 27; i++) { const a = i * 1.35 + (s > 0 ? 1 : 0), y = .03 + i * .0262, r = .036 + .008 * Math.sin(i * 2); leafy(s * W + Math.sin(a) * r, y, Math.cos(a) * r, i, 1.18 - i * .009); if (i % 5 === 1) { rose(s * W + Math.sin(a) * r * 1.2, y + .012, .046, i) } if (i % 6 === 3) k.within(M(s * W, y + .02, -.046, PI), () => rose(0, 0, 0, i)) }
+  for (let i = 0; i < 25; i++) { const x = -.432 + i * .036, y = top(x) + .03 + .01 * Math.sin(i * 2.7); if (Math.abs(x) < .1 && i % 2) continue; leafy(x, y, .03 * Math.sin(i * 2.1), i + 3, 1.05); if (i % 3 === 0) { rose(x + .012, y + .008, .047, i); k.within(M(x, y + .006, -.047, PI), () => rose(0, 0, 0, i + 1)) } }
 })
 defineProp('honey-table', { name: 'Honey table', size: [.42, .26, .24], ...tag }, k => {
   stool(k, .4, .22, .15); jar(k, -.13, .16, .02, 1.15); jar(k, -.07, .16, -.04, 1.15); jar(k, -.01, .16, .03, 1.15)

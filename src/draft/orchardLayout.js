@@ -36,11 +36,12 @@ export const TREES = [
 ]
 export const HOUSE = { x: .32, y: 1.22 }
 export const HIVES = [{ x: .2, y: -.72, k: 0 }, { x: -.02, y: -1.2, k: 1 }, { x: .2, y: -1.68, k: 2 }] // an arc facing the bench and the way in
-export const BENCH = { x: 1.42, y: -1.64 }, CRATE = { x: 1.34, y: .56 }, SIGN = { x: 3.42, y: -1.2 }
+export const BENCH = { x: 1.3, y: -1.14 }, CRATE = { x: 1.34, y: .56 } // the bench stands clear of the branches, looking straight at the hives
+export const ARCH = { x: 3.7, y: -1.93, tx: -.776, ty: .631 } // over the trail where the flowers begin, facing her house
 // Bare feet round solid things: [x, y, bare radius, radius where the planting is back to full height]. The hives stand IN the flowers.
-const FEET = [...TREES.map(t => [t.x, t.y, .1, .2]), ...HIVES.map(h => [h.x, h.y, .16, .22]), [BENCH.x, BENCH.y, .24, .36], [CRATE.x, CRATE.y, .2, .36], [SIGN.x, SIGN.y, .05, .12], [1.0, .32, .14, .24]]
+const FEET = [...TREES.map(t => [t.x, t.y, .1, .2]), ...HIVES.map(h => [h.x, h.y, .16, .22]), [BENCH.x, BENCH.y - .16, .13, .22], [BENCH.x, BENCH.y + .16, .13, .22], [CRATE.x, CRATE.y, .2, .36], [ARCH.x + .463 * ARCH.ty, ARCH.y - .463 * ARCH.tx, .06, .12], [ARCH.x - .463 * ARCH.ty, ARCH.y + .463 * ARCH.tx, .06, .12], [1.0, .32, .14, .24]]
 // a trodden way from the trail, past the front of each hive, to the bench
-const walk = new THREE.CatmullRomCurve3([[1.16, -.38], [1.0, -.74], [.93, -1.2], [.98, -1.58], [1.14, -1.66]].map(([x, y]) => new THREE.Vector3(x, 0, y))).getSpacedPoints(40)
+const walk = new THREE.CatmullRomCurve3([[.98, -.34], [.86, -.7], [.88, -1.12], [.86, -1.45]].map(([x, y]) => new THREE.Vector3(x, 0, y))).getSpacedPoints(40)
 const walkDist = (x, y) => { let b = 9; for (const p of walk) b = Math.min(b, Math.hypot(p.x - x, p.z - y)); return b }
 /** how tall plants may stand here (0 bare .. 1): paths are trodden with a ragged edge, the cottage and its door stay clear */
 export const room = (x, y) => {
