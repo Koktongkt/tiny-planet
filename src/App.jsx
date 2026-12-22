@@ -1648,7 +1648,45 @@ function idleSite(){
   if(inMeadowField(n)&&underGrass(n)&&distToCurve(n,pathDir,140)>.036*K&&!busy(n))return 'grass'
   return null
 }
-const PST = { idleSite,playful:true,safePlay,phase: 0, move: 0, t: 0, turn: 0, dist: 0 }
+const socialRight=new THREE.Vector3()
+function socialCue(L,T){
+  if(OLD_WORLD||HOME.inside||P.target||P.vy||PST.uneven||PST.bridge||onSlot(P.n,.12))return null
+  socialRight.crossVectors(P.n,P.face).normalize()
+  let closest=.95,friend=null
+  for(const npc of NPCS){
+    if(!npc.ready||!npc.n||npc.st.talking||!npc.obj?.visible)continue
+    const d=npc.n.distanceTo(P.n)*R
+    if(d<closest&&(npc.st.act==='wave'||(npc.st.move>.3&&d<.53&&npc.n.dot(P.face)>0))){
+      closest=d;friend=npc
+    }
+  }
+  if(friend){
+    L.socialSide=friend.n.dot(socialRight)<0?-1:1
+    L.socialPartner=friend
+    if(friend.st.act==='wave')return 'reply'
+    if(safePlay())return 'yieldStep'
+  }
+  const dog=window.__dog
+  if(!dog?.n||dog.visitKey&&dog.state==='visitGreet'||dog.n.distanceTo(P.n)*R>.95)return null
+  const distance=dog.n.distanceTo(P.n)*R
+  L.socialSide=dog.n.dot(socialRight)<0?-1:1
+  L.socialPartner=dog
+  if(dog.state==='lie'||dog.state==='sitWait'||dog.state==='sit'){
+    if(distance<.58&&L.idle>4&&T.rain<.05&&(T.wet||0)<.3&&idleSite()==='grass'&&safePlay())return 'sitPip'
+    return 'curious'
+  }
+  if(!['potter','follow','greet','pant'].includes(dog.state))return null
+  if(dog.speed>1.2&&Math.abs(dog.f.dot(socialRight))>.55)return 'dashPast'
+  if(dog.n.dot(P.face)<0&&dog.speed>.17)return 'catchUp'
+  if(distance<.42&&dog.speed<.3)return dog.state==='potter'?'curious':'helloPip'
+  return null
+}
+function partnerGone(id){
+  const other=PST.life?.socialPartner
+  if(!other?.n||other.ready===false||other.n.distanceTo(P.n)*R>(id==='dashPast'?2.1:1.22))return true
+  return id==='sitPip'&&(other.speed>.18||other.n.distanceTo(P.n)*R>.67)
+}
+const PST = { socialCue,partnerGone,idleSite,playful:true,safePlay,phase: 0, move: 0, t: 0, turn: 0, dist: 0 }
 const _pp = new THREE.Vector3()
 const _pf = new THREE.Vector3()
 // r7: the body faces where she actually moves (velocity), not the control heading P.fwd: S walks her toward the camera

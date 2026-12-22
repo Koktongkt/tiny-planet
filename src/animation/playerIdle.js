@@ -1,3 +1,4 @@
+import {socialClips,observe,releaseIdle} from './playerSocial.js'
 import {reach} from './playerPlay.js'
 import {HER_MOTION,motionProfile} from '../characters/motion.js'
 
@@ -19,7 +20,7 @@ export const clips=[
 const sets=Object.fromEntries(Object.entries(HER_MOTION.sets).map(([key,list])=>[key,list.filter(id=>id!=='rock'&&id!=='tiptoe')]))
 const simple=['hair','dust','boot','dream','dance','scarf']
 export const playerIdles=motionProfile(HER_MOTION,{
- playerPose:pose,chooseContext, fidgets:Object.fromEntries(clips.map(([id,,d])=>[id,d])),
+ observe,releaseIdle,playerPose:pose,chooseContext, fidgets:Object.fromEntries([...clips,...socialClips].map(([id,,d])=>[id,d])),
  sets:{...sets,day:[...sets.day,...simple,'butterfly','leaf','shadow'],indoor:[...sets.indoor,...simple],
  night:[...sets.night,'dream'],rain:[...sets.rain,'scarf']}
 })
@@ -41,6 +42,53 @@ function pose(B,L,k,gain){
  h.y*=1-.85*e
  L.idleX=L.idleY=0
  switch(id){
+ case 'catchUp':
+ case 'helloPip':
+ case 'curious':
+ case 'sitPip':
+ case 'dashPast':
+ case 'reply':
+ case 'yieldStep':{
+   const s=L.socialSide||-1,turn=s*e
+   L.idleX=turn*.8
+   if(id==='catchUp'){
+     h.y+=.78*turn-.3*s*second;c.y+=.4*s*late;h.x+=.26*late
+     h.z-=.13*turn;L.fsq=.68*second;L.idleY=-.72*late
+     a.x+=.22*late;b.x-=.26*late
+   }else if(id==='helloPip'){
+     const dip=late*(.85+.15*Math.sin(13*k))
+     c.x+=.34*dip;c.y+=.34*turn;h.y+=.38*turn;h.x-=.06*dip
+     B.root.position.y-=.014*dip
+     B.thL.rotation.x-=.47*dip;B.thR.rotation.x-=.42*dip
+     B.shLn.rotation.x+=.88*dip;B.shRn.rotation.x+=.76*dip
+     B.ftL.rotation.x-=.41*dip;B.ftR.rotation.x-=.34*dip
+     reach(B,s<0?'L':'R',s*.119,-.012+.016*wave,.056,dip)
+     L.fsq=.76*second;L.idleY=-late
+   }else if(id==='curious'){
+     h.y+=.5*turn;h.x+=.23*e;h.z+=s*(.29*first-.14*second)
+     c.z+=.084*s*first;L.idleY=-.85*e;L.fsq=.43*second
+   }else if(id==='sitPip'){
+     h.y+=s*(.61*first+.47*second);h.x+=.17*first-.15*late+.26*second
+     c.y+=.16*turn;h.z-=.11*turn;L.fsq=.64*late;L.idleY=-.65*first
+     a.z+=.3*e;b.z-=.28*e
+   }else if(id==='dashPast'){
+     const pan=turn*(1-2*ease((k-.31)/.34))
+     L.idleX=pan;h.y+=.73*pan;h.x+=.22*e;c.y+=.32*pan
+     c.x-=.085*first;a.z-=.37*first;b.z+=.4*first;L.fsq=.67*second
+   }else if(id==='reply'){
+     const w=gain*band(k,.18,.37,.73,.94),swing=Math.sin((k-.29)*pi*9)*w
+     h.y+=.51*turn;c.y+=.23*turn;h.x+=.12*first;h.z-=.14*turn
+     a.z-=1.48*w+.12*swing;l.z-=.62*w+.41*swing;a.x-=.56*w;L.fsq=.72*late
+   }else{
+     const away=-s*late,step=gain*(band(k,.12,.22,.25,.36)+band(k,.7,.8,.83,.95))
+     h.y+=.56*turn*(1-2*ease((k-.32)/.38));c.y+=.38*turn
+     B.hips.position.x+=.024*away;c.z-=.15*away
+     const leg=s<0?'R':'L'
+     B['th'+leg].rotation.z+=.3*away;B['sh'+leg+'n'].rotation.x+=.74*step
+     B['th'+leg].rotation.x-=.41*step
+     h.x+=.14*second;a.x-=.28*e;r.x-=.65*late
+   }
+   break}
  case 'cloudRest':
    h.y+=.26*wave;h.x-=.1*late;L.idleY=.65*e
    a.z-=.29*late;b.z+=.29*late;L.fsq=.35*second;break

@@ -49,7 +49,7 @@ export function opportunity(rng=Math.random){
  return (s,L,dt)=>{
    const speed=s.groundSpeed??s.v??0
    rest=Math.max(0,rest-dt);wait=Math.max(0,wait-dt)
-   const busy=!s.footFrame||s.act||s.air>.002||s.fishing||s.furniture?.k>.001||s.carryYarn||s.greeting||s.meadowMoment||s.blockPlay||L.waveU<1.9||L.dodgeU<.7
+   const busy=!s.footFrame||s.talking||s.cartGrips||s.collision||L.ww>.05||s.act||s.air>.002||s.fishing||s.furniture?.k>.001||s.carryYarn||s.greeting||s.meadowMoment||s.blockPlay||L.waveU<1.9||L.dodgeU<.7
    const preview=s.audition
    if(preview && preview.serial!==serial){
      serial=preview.serial;cue.id='';run=walk=previous=0

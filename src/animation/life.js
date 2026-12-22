@@ -62,21 +62,25 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   B.hips.position.x += 0.004 * ws * idleK; B.hips.rotation.z += 0.03 * ws * idleK; B.chest.rotation.z -= 0.035 * ws * idleK; B.head.rotation.z += 0.02 * ws * idleK
   // ---- idle fidgets: look around, stretch, rock on the heels, fix the satchel ----
   let fidLookX = 0
-  if (L.fid && ((fitted && m > .05) || m > 0.2 || busy || ride)) L.fid = null
-  if(P.chooseContext && (st.talking || st.titlePose || st.act || st.furniture?.k>.01 ||
-      (!indoors()&&(st.blockPlay||st.intent>.05||st.bridge||st.air>.002)) ||
+  if(P.observe){
+    P.observe(st,L,dt,T)
+    P.releaseIdle(st,L,dt)
+  }
+  if (L.fid && !P.observe && ((fitted && m > .05) || m > 0.2 || busy || ride)) L.fid = null
+  if(P.chooseContext && (st.talking || st.titlePose || st.fishing || st.carryYarn || st.cartGrips || st.greeting || st.meadowMoment || L.play?.id || L.dodgeU<.7 || L.waveU<1.9 || L.ww>.05 || busy || ride || st.act || st.furniture?.k>.01 ||
+      (!indoors()&&(st.blockPlay||st.bridge||st.air>.002)) ||
       (L.fid==='cloudRest' && (T.rain>.05 || T.wet>.3)))) L.fid=null
   const rainy = (T.rain || 0) > 0.3
   // ---- energy: tired below ~35 (stronger toward 0), hungry at or below LOW; a jump up means she just ate ----
   const en = energyNow(); if (L.en >= 0 && en - L.en >= 8) L.yumU = 0; L.en = en
   L.tired = approach(L.tired, clamp((P.tiredBelow - en) / (P.tiredBelow - 5), 0, 1), 1.5, dt); L.hungry = en <= (P.hungryAt ?? ENERGY_LOW_DEFAULT) ? 1 : 0
-  if (!L.play?.id && !L.fid && !st.idleTime && !(fitted && st.talking) && L.idle > P.fidgetAfter && L.lie < 0.2) { L.fidN -= dt; if (L.fidN <= 0) { const inn = indoors(), seated = L.sit > 0.5 || rest, set = (WIN_ && WIN_.__herFids) || (seated ? P.sets.seated : L.hungry ? P.sets.hungry : rainy && !inn ? P.sets.rain : T.night > 0.6 ? P.sets.night : inn ? (WIN_.__herNearStove ? P.sets.stove : P.sets.indoor) : P.sets.day); let f = (!WIN_?.__herFids && P.chooseContext?.(st,L,T,inn)) || set[Math.floor(L.rnd() * set.length)]; if (f === L.fidPrev) f = set[(set.indexOf(f) + 1) % set.length]; L.fid = f; L.fidPrev = f; L.fu = 0; L.fidN = between(L.rnd, P.fidgetEvery) } }
+  if ((!P.observe || !(st.intent>.05 || Math.abs(st.turn)>.45 || L.ww>.05 || st.carryYarn || st.fishing || st.greeting || st.cartGrips || st.meadowMoment || st.act || st.talking || st.titlePose || (!indoors()&&st.blockPlay) || L.waveU<1.9 || L.dodgeU<.7)) && !L.play?.id && !L.fid && !st.idleTime && !(fitted && st.talking) && L.idle > P.fidgetAfter && L.lie < 0.2) { L.fidN -= dt; if (L.fidN <= 0) { const inn = indoors(), seated = L.sit > 0.5 || rest, set = (WIN_ && WIN_.__herFids) || (seated ? P.sets.seated : L.hungry ? P.sets.hungry : rainy && !inn ? P.sets.rain : T.night > 0.6 ? P.sets.night : inn ? (WIN_.__herNearStove ? P.sets.stove : P.sets.indoor) : P.sets.day); let f = (!WIN_?.__herFids && P.chooseContext?.(st,L,T,inn)) || set[Math.floor(L.rnd() * set.length)]; if (f === L.fidPrev) f = set[(set.indexOf(f) + 1) % set.length]; L.fid = f; L.fidPrev = f; L.fu = 0; L.fidN = between(L.rnd, P.fidgetEvery) } }
   L.gripping=false
   L.yawn = 0; L.bagKick = 0; L.fsq = 0; L.shut = 0; let fidLookY = 0
   if (L.fid) {
     const d = FID[L.fid], u0 = L.fu; L.fu += dt; const u = L.fu, e = envelope(u, d, 0.45) * idleK * MOT, k = u / d
-    if(P.playerPose && !st.originalIdle && (L.sit<.05 || L.fid==="cloudRest")){
-      P.playerPose(B,L,k,idleK*MOT)
+    if(P.playerPose && !st.originalIdle && (L.sit<.05 || L.fid==="cloudRest" || L.fid==="sitPip")){
+      P.playerPose(B,L,k,idleK*MOT*(L.release??1))
       fidLookX=L.idleX;fidLookY=L.idleY
     }
     else if (L.fid === 'look') { const y = Math.sin(k * Math.PI * 2) * 0.6 * e; B.head.rotation.y += y; B.chest.rotation.y += y * 0.25; fidLookX = Math.sign(Math.cos(k * Math.PI * 2 - Math.PI / 2)) * 0.9 * e
@@ -144,10 +148,10 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
     if (u >= d) L.fid = null
   }
   // ---- sit down on the grass after a long idle (stands back up quickly once she moves) ----
-  const clouds=L.fid==='cloudRest', cloudTime=clouds?L.fu/FID.cloudRest:0
+  const clouds=L.fid==='cloudRest', companion=L.fid==='sitPip', cloudTime=(clouds||companion)?L.fu/FID[L.fid]:0
   const inside = indoors(), sitWant = (!P.chooseContext || inside || !st.idleSite) && P.can.sit && L.idle > P.sitAfter && (inside ? !!WIN_.__herOnRug : !rainy) && !busy && !ride && !(WIN_ && WIN_.__herNoSit) // indoors: only on the big round rug
   const restNow = !!(WIN_ && WIN_.__herRest === 'lie') && m < 0.05 && !busy && !ride // the game asked her to lie down (the meadow's hollows): sit, then lie back, straight away
-  L.sit = clouds ? sst(.02,.22,cloudTime)*(1-sst(.8,1,cloudTime)) : approach(L.sit, sitWant || restNow ? 1 : 0, sitWant || restNow ? 1.3 : 6, dt)
+  L.sit = (clouds||companion) && L.release==null ? sst(.02,.22,cloudTime)*(1-sst(.8,1,cloudTime)) : approach(L.sit, sitWant || restNow ? 1 : 0, sitWant || restNow ? 1.3 : 6, dt)
   if(st.titlePose){L.sit=1;B.head.rotation.x+=.16;B.head.rotation.z-=.11;B.chest.rotation.x+=.115;B.upL.rotation.z+=.9;B.upR.rotation.z-=.9;B.upL.rotation.x-=.87;B.upR.rotation.x-=.87;B.foL.rotation.x-=.34;B.foR.rotation.x-=.34;B.head.rotation.y+=.18}
   if (L.sit > 0.001) { const k = L.sit * L.sit * (3 - 2 * L.sit), z = k
     B.root.position.y -= 0.088 * z; B.root.rotation.x -= 0.06 * z; B.chest.rotation.x += 0.1 * z
@@ -158,7 +162,7 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   if (L.sit > 0.95 && L.lieRoll < 0) L.lieRoll = P.can.lie && L.rnd() < P.lieChance ? 1 : 0
   const dry = (T.rain || 0) < 0.05 && (T.wet || 0) < 0.3
   const lieWant = restNow ? L.sit > 0.6 : sitWant && dry && !inside && ((L.lieRoll === 1 && L.idle > P.lieAfter) || (typeof window !== 'undefined' && window.__herLie))
-  L.lie = clouds ? sst(.25,.43,cloudTime)*(1-sst(.67,.8,cloudTime)) : approach(L.lie, lieWant ? 1 : 0, lieWant ? (restNow ? .84 : .7) : 5, dt)
+  L.lie = clouds && L.release==null ? sst(.25,.43,cloudTime)*(1-sst(.67,.8,cloudTime)) : approach(L.lie, lieWant ? 1 : 0, lieWant ? (restNow ? .84 : .7) : 5, dt)
   if (L.lie > 0.001) { const z = L.lie * L.lie * (3 - 2 * L.lie)
     B.hips.rotation.x -= 1.32 * z; B.thL.rotation.x += 1.32 * z; B.thR.rotation.x += 1.32 * z; B.root.position.y += P.lieLift * z; B.chest.rotation.x -= 0.1 * z
     B.upL.rotation.z -= 0.55 * z; B.upR.rotation.z += 0.55 * z; B.upL.rotation.x -= 0.2 * z; B.upR.rotation.x -= 0.2 * z
@@ -250,7 +254,7 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
       if (L.bf) { best = 4; L.bfK = bb / hh } }
     // wave at a villager who comes close (not too often)
     L.waveCD -= 0.33
-    if ((!fitted || (!st.act && m < .05 && !st.talking)) && !st.idleTime && P.can.wave && best === 1 && L.near > 0.3 && L.waveCD <= 0 && !busy && !ride && !L.fid && L.sit < 0.1 && m < 0.85) { L.waveU = 0; L.waveCD = between(L.rnd, P.waveEvery) }
+    if ((!fitted || (!st.act && m < .05 && !st.talking)) && !st.idleTime && !st.socialCue && P.can.wave && best === 1 && L.near > 0.3 && L.waveCD <= 0 && !busy && !ride && !L.fid && L.sit < 0.1 && m < 0.85) { L.waveU = 0; L.waveCD = between(L.rnd, P.waveEvery) }
     L.tk = best || (L.camT > 0 ? 3 : 0) }
   if (L.tk === 4 && L.bf) { L.bf.getWorldPosition(L.tgt); if (P.can.dodge && L.bfK < 0.95 && L.dodgeU > 1.2) { L.dodgeU = 0; head.parent.worldToLocal(_v.copy(L.tgt)); L.dodgeSd = _v.x - head.position.x > 0 ? 1 : -1; triggerBlink(L.blink) } }
   if (L.camT > 0) L.camT -= dt

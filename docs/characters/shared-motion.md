@@ -45,6 +45,12 @@ Run `node --test tests/unit/player-play.test.mjs` and inspect stops, immediate r
 
 Nine location cues and seven weather reactions share the idle timer. Check meadow clearance and dry ground before reclining. Player input and occupied actions take priority. Run `node --test tests/unit/player-idle.test.mjs` and inspect the transition from sitting to reclining, rain protection, and the grass reach in the world.
 
+### Approved F8–F9 social gestures and priorities
+
+[Player social reactions](../../src/animation/playerSocial.js) sample Pip and nearby villagers without steering them. Keep input, occupied hands, travel, foot contact and recovery ahead of optional reactions. A movement interruption fades the pose over 0.18 seconds. A tool gets immediate ownership. Use a 24–36 second social cooldown and skip consecutive repeats. A passing villager prompts a step in place without changing the player's collision centre.
+
+Run `node --test tests/unit/player-social.test.mjs`. Check the five Pip encounters, wave reply and yielding, including a walk interrupt and a watering conflict.
+
 ## Dependencies and checks
 
 Production modules live in `src/`. Preview scenes in `studios/` import production modules. Old import paths forward to the new modules to preserve existing tools and studies. Edit the implementation at the destination. Keep character loading lazy and avoid a combined module that imports every model.
