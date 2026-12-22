@@ -15,8 +15,20 @@ const dsst = (a, b, x) => { const t = (x - a) / (b - a); return t <= 0 || t >= 1
 
 // Both stations, the trestle, sleepers and rolling stock sample this profile.
 // Keep both stops on level stretches and taper the setback by the lake outlet.
-function profile(lon,ease){
+// Phase 2 is a no-save, development-only alignment study.
+export const railDraft = !!import.meta.env?.DEV && !OLD_WORLD && typeof location !== 'undefined'
+  && ['railDraft','nosave','enter'].every(k=>new URLSearchParams(location.search).has(k))
+  && new URLSearchParams(location.search).get('view')==='zone'
+
+function profile(lon,ease,study=railDraft){
   const w=wrap(lon)
+  if(study && w>2.04 && w<5.55){
+    // Broad flat crowns keep the approach to both rural halts straight.
+    const arc=(a,b,c,d)=>ease(a,b,w)-ease(c,d,w)
+    if(w>2.49) return (ease===sst?.072:0) + .409*arc(2.04,2.59,2.89,3.59)
+      + .315*arc(3.64,4.36,4.68,5.53)
+    return (ease===sst?.095:0) - .023*ease(2.24,2.49,w) + .409*ease(2.04,2.59,w)
+  }
   // Taper the inland shift beside the south edge of the village square.
   return -.045*(ease(5.55,5.86,w)-ease(6.11,6.28,w))
          + (ease===sst ? .072 : 0) + .023*(ease(.82,.99,w)-ease(2.24,2.49,w))
@@ -41,6 +53,12 @@ export function railPoint(lon, off) {
   return n.set(n.x + sx * off / R, n.y + sy * off / R, n.z + sz * off / R).normalize()
 }
 /** signed angular offset (rad) of n from the rail centre line, across the track (+ north); exact under ?world=old */
+// Seeded scenery must sample the original exclusion belt even in preview mode.
+export function seedRailOff(n) {
+  if (!railDraft) return railOff(n)
+  const lon=Math.atan2(n.x,n.z), lat=Math.asin(n.y/Math.hypot(n.x,n.y,n.z))
+  return (lat-TRAIN_LAT-profile(lon,sst,false))/Math.hypot(1,profile(lon,dsst,false)/Math.cos(lat))
+}
 export function railOff(n) {
   const L = Math.sqrt(n.x * n.x + n.y * n.y + n.z * n.z), lat = Math.asin(Math.max(-1, Math.min(1, n.y / L))), lon = Math.atan2(n.x, n.z), d = lat - railLat(lon) // (zones.jsx latOf, exactly)
   if (OLD_WORLD) return d

@@ -20,7 +20,7 @@ import { TRAIN } from './world/village.js'
 import { OLD_WORLD } from './world/flag.js'
 import { WATER_DROP } from './world/shoreSetting.js'
 import { useLook } from './world/useLook.js' // water drawn lower than its gameplay level (look A banks; 0 in the old world)
-import { railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
+import { railDraft, seedRailOff, railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
 import { millSite } from './world/millLayout.js'
 import {fieldDistance} from './world/meadowRelief.js'
 import { FIELD_R, yardWear } from './world/meadowLayout.js'
@@ -46,10 +46,10 @@ const visibleCamphors = TREES_OLD ? CAMPHORS : thinWorldPlantings(CAMPHORS)
 
 export function zoneBusy(n) {
   return angTo(n, 'lake') < ZONES.lake.r * 1.2 || angTo(n, 'harbour') < ZONES.harbour.r * 1.15 || angTo(n, 'cliff') < ZONES.cliff.r + 0.035 || angTo(n, 'terraces') < ZONES.terraces.r + 0.02 ||
-    angTo(n, 'ruins') < ZONES.ruins.r || angTo(n, 'mills') < ZONES.mills.r + 0.03 || angTo(n, 'meadow') < ZONES.meadow.r * 0.75 || angTo(n, 'giant') < 1.6 / R || Math.abs(railOff(n)) < 0.3 / R || MILL_FIELD.some(m => m.angleTo(n) < 0.45 / R) || HARBOUR_HOUSES.some(h => h.angleTo(n) < 0.6 / R) || CAMPHORS.some(c => c.n.angleTo(n) < 0.35 / R) || underWater(n)
+    angTo(n, 'ruins') < ZONES.ruins.r || angTo(n, 'mills') < ZONES.mills.r + 0.03 || angTo(n, 'meadow') < ZONES.meadow.r * 0.75 || angTo(n, 'giant') < 1.6 / R || Math.abs(seedRailOff(n)) < 0.3 / R || MILL_FIELD.some(m => m.angleTo(n) < 0.45 / R) || HARBOUR_HOUSES.some(h => h.angleTo(n) < 0.6 / R) || CAMPHORS.some(c => c.n.angleTo(n) < 0.35 / R) || underWater(n)
 }
 // (zoneBusy / zoneWet also keep scatter out of the sea and the other water on the reworked planet: world.js underWater)
-export function zoneWet(n) { return angTo(n, 'lake') < ZONES.lake.r * 1.1 || angTo(n, 'harbour') < ZONES.harbour.r * 1.08 || angTo(n, 'terraces') < ZONES.terraces.r || Math.abs(railOff(n)) < 0.18 / R || angTo(n, 'ruins') < 0.7 / R || underWater(n) }
+export function zoneWet(n) { return angTo(n, 'lake') < ZONES.lake.r * 1.1 || angTo(n, 'harbour') < ZONES.harbour.r * 1.08 || angTo(n, 'terraces') < ZONES.terraces.r || Math.abs(seedRailOff(n)) < 0.18 / R || angTo(n, 'ruins') < 0.7 / R || underWater(n) }
 export const ZONE_COLLIDERS = [
   ...(OLD_WORLD ? [] : [{n:millSite,r:.39/R}]),
   { n: Zc.lake, r: ZONES.lake.r * 0.98 }, { n: Zc.harbour, r: ZONES.harbour.r * 0.98 }, { n: Zc.cliff, r: ZONES.cliff.r + 0.012 }, { n: Zc.giant, r: 0.62 / R },
@@ -278,6 +278,17 @@ const _tn = new THREE.Vector3(), _ts = new THREE.Vector3(), _tu = new THREE.Vect
 // the river trestle otherwise. Rails, sleepers and carriages sit on railHeight (the ground, or the trestle deck).
 const ringPos = (lon, lift = TRAIN_LIFT) => railDir(lon).multiplyScalar(R + railHeight(lon) + lift)
 const _rt = (lon) => { const t = railTangent(lon); return new THREE.Vector3(t.x, t.y, t.z) }
+// Five temporary boarding pads. No interactions or timetable changes.
+function SurveyHalts(){
+  const boards=useMemo(()=>[5.86,.61,1.95,2.70,4.51].flatMap(lon=>{
+    const n=railPoint(lon,.31),f=_rt(lon).projectOnPlane(n).normalize()
+    const side=n.clone().cross(f), q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side,n,f))
+    const centre=n.clone().multiplyScalar(R+railHeight(lon)+.015)
+    return Array.from({length:16},(_,i)=>({pos:centre.clone().addScaledVector(f,(i-7.5)*.08),q,s:1}))
+  }),[])
+  const geo=useMemo(()=>new THREE.BoxGeometry(.34,.14,.078),[])
+  return <Instanced items={boards} geo={geo} mat={ZM.plank} />
+}
 function Train() {
   const rails = useMemo(() => { const mk = (off) => { const pos = [], idx = []; const N = 900; for (let i = 0; i <= N; i++) { const lon = (i / N) * Math.PI * 2; for (const s of [-1, 1]) { const n = railPoint(lon, off + s * (-0.011)); pos.push(...n.multiplyScalar(R + railHeight(lon) + 0.05).toArray()) } if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2) } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g }; return [mk(-0.07), mk(0.07)] }, [])
   const sleepers = useMemo(() => { const a = [], L = OLD_WORLD ? 2 * Math.PI * R * Math.cos(TRAIN_LAT) : RAIL_LEN, N = Math.floor(L / 0.13); for (let i = 0; i < N; i++) {
@@ -286,7 +297,7 @@ function Train() {
   const cars = useRef([]), puffs = useRef()
   const o = useMemo(() => new THREE.Object3D(), [])
   useFrame(() => {
-    const t = wind.time.value, lon0 = trainAt != null ? +trainAt : TRAIN.fn ? TRAIN.fn(t) : t * TRAIN_SPEED; TRAIN.cars = cars.current
+    const t = wind.time.value, lon0 = window.railSurvey?.[0] ?? (trainAt != null ? +trainAt : TRAIN.fn ? TRAIN.fn(t) : t * TRAIN_SPEED); TRAIN.cars = cars.current
     cars.current.forEach((g, k) => { if (!g) return; const lon = railBehind(lon0, k * 0.44); const p = ringPos(lon), p2 = ringPos(lon + 0.01); const n = _tn.copy(p).normalize(), f = p2.sub(p).normalize(); g.position.copy(p); g.quaternion.setFromRotationMatrix(_tm.makeBasis(_ts.crossVectors(n, f), n, f)); g.position.addScaledVector(n, Math.abs(Math.sin(t * 12 + k)) * 0.004) })
     const eng = cars.current[0]; if (eng) { const up = _tu.copy(eng.position).normalize(); for (let k = 0; k < 8; k++) { const u = (t * 0.6 + k / 8) % 1; o.position.set(0, 0.26 + u * 0.5, 0.12 - u * 0.5).applyQuaternion(eng.quaternion).add(eng.position); o.scale.setScalar((0.03 + u * 0.09) * Math.min(1, u * 6) * (1 - u) ** 0.5); o.updateMatrix(); puffs.current.setMatrixAt(k, o.matrix) } puffs.current.instanceMatrix.needsUpdate = true }
   })
@@ -511,6 +522,7 @@ export function Zones() {
     <Cull area="mountain" n={Zc.cliff} d={16}><Waterfall /></Cull>
     <Cull area="agriculture" n={Zc.terraces} d={16}>{OLD_WORLD ? <Terraces /> : <Suspense fallback={null}><RiceFarmLazy /></Suspense>}</Cull>
     <Train />
+    {railDraft && <SurveyHalts />}
     {TRESTLE && <Cull n={railDir(TRESTLE.lonC)} d={16}><Trestle /></Cull>}
     {!OLD_WORLD && <Suspense fallback={null}><GraniteCoast/></Suspense>}
     <Cull area="harbour" n={Zc.harbour} d={16}><Harbour /></Cull>

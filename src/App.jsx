@@ -134,7 +134,7 @@ import { CAT } from './pets/catState.js'
 let ropeLift = () => 0, ropePass = () => false, gameBlocksKeys = () => false
 const GM = { W: null, U: null }
 import { newDay, G } from './game/store.js'
-import { railDir, TRESTLE } from './world/railway.js'
+import { railDraft, railOff, railDir, railPoint, railBehind, railHeight, TRESTLE } from './world/railway.js'
 import { Zones, zoneBusy, zoneWet, ZONE_COLLIDERS, CAMPHORS, zoneColour, rockify, rockAt, HARBOUR_HOUSES, HARBOUR_SPINS, MILL_FIELD, Zc, LAKE_DOCK_B, Cull } from './zones.jsx'
 import { orbitDetail } from './world/orbitDetail.js'
 import { hullMirror, inkFadeEntry, cullCharacterInk } from './hull.js'
@@ -557,6 +557,12 @@ const WILD = TREES_OLD ? null : (() => {
     }
   }
   if(!OLD_WORLD) for(const tree of coastTrees){farmTrees.push(tree);byId[tree.id].push(tree)}
+  if (railDraft) {
+    // Omit trees inside the temporary right-of-way after seeded placement.
+    for(const list of [farmTrees,...Object.values(byId)]) {
+      for(let i=list.length-1;i>=0;i--) if(Math.abs(railOff(list[i].n))*R<.46) list.splice(i,1)
+    }
+  }
   return { wild: farmTrees, byId, forestSpots: woodland ? spots : [], fernAnchors: trees.wild.filter(tree => outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n) && !inMeadowHeart(tree.n)),
     // the meadow grass: room round the island groves' trunks (gathering spots stay tucked in the tall grass; KT: clearings looked too bare)
     meadowOpen: OLD_WORLD ? null : [...farmTrees.filter(t => inMeadowField(t.n, 0.06)).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K * R + 0.12, mown: 0.4 }))] }
@@ -587,7 +593,7 @@ if (!OLD_WORLD) addBlockers('meadow', [{ n: MILL_BENCH.n, fwd: MILL_BENCH.fwd, .
 addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: t.id === 'treeCamphor' ? .16*t.s/R : (0.03 + 0.02 * t.s) * K, what: t.id })))
 // The forest's second tree layer (forestDensity.js, own seed, after the grove): saplings between the big trees and an
 // edge ring just past the painted oval. Solid like the grove; the edge ring draws in the grove's own tree set.
-const DENSE_TREES = woodland ? denseTrees(WILD.byId.treeCamphor, WILD.forestSpots) : []
+const DENSE_TREES = woodland ? denseTrees(WILD.byId.treeCamphor, WILD.forestSpots).filter(t=>!railDraft || Math.abs(railOff(t.n))*R>.46) : []
 addBlockers('tree', DENSE_TREES.map(t => ({ n: t.n, r: .16 * t.s / R, what: 'treeCamphor' })))
 // The north wood (world/northWood.js, own seeds, after both forest layers): camphors and saplings up the north lawn
 // and over the two flanks, and its two fallen logs. Solid like the grove; the big trees draw in the grove's tree set.
@@ -1882,6 +1888,18 @@ function Rig() {
     P.wPos.copy(P.n).multiplyScalar(R + height(P.n) + P.h).applyMatrix4(g.matrixWorld)
     P.wUp.copy(P.n).transformDirection(g.matrixWorld); P.wFwd.copy(P.fwd).transformDirection(g.matrixWorld); CAMH.w.copy(CAMH.fwd.lengthSq() > 0.5 ? CAMH.fwd : P.fwd).transformDirection(g.matrixWorld)
     setCamFade(_fz.copy(P.wPos).addScaledVector(P.wUp, FADE.focusUp), (VIEW.mode === 'follow' || VIEW.mode === 'hero') && !HOME.inside) // trees between the camera and her dither out (they no longer push the camera up)
+    if (VIEW.mode==='zone' && window.railSurvey) {
+      const [lon,back,offset,lift,target,side,aim,fov]=window.railSurvey
+      const at=railBehind(lon,back), to=railBehind(lon,target)
+      const n=railPoint(at,offset), m=railPoint(to,side)
+      camera.up.copy(n).transformDirection(g.matrixWorld)
+      camera.position.copy(n).multiplyScalar(R+railHeight(at)+lift).applyMatrix4(g.matrixWorld)
+      camera.lookAt(m.multiplyScalar(R+railHeight(to)+aim).applyMatrix4(g.matrixWorld))
+      camera.fov=fov
+      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld()
+      return
+    }
     if (HOME.camera(camera, g, dt)) { entry.current.previous = null; entry.current.remaining = 0; entry.current.armed = false; return } // interior camera while she's inside
     const blend = HOME.exitFrame ? 1 : (window.__snap || VIEW.mode === 'detail') ? 1 - Math.exp(-dt * 60) : cameraEase(dt, 2.2, zoomActive(CAM.zoomAt, performance.now())) // responsive zoom, gentle follow
     if (!OLD_WORLD && VIEW.mode === 'follow') {

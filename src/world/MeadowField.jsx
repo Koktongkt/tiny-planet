@@ -2,6 +2,7 @@ import { T, VIEW } from "../common.jsx"
 import {meadowBloom,bloomColours,meadowGust,sailSpeed} from './meadowBloom.js'
 import {meadowPlant, meadowCrown} from './meadowPlants.js'
 import {SU} from '../art/season/hooks.js'
+import {railDraft,railOff} from './railway.js'
 import {fieldDistance} from './meadowRelief.js'
 import {buildHouse} from '../props/houses/buildHouse.js'
 import {enableOutdoorShadows} from './outdoorLight.js'
@@ -67,6 +68,7 @@ function field(open = []) {
     if (MILL.angleTo(n) < 0.7 / R) continue
     let cut = Math.min(cottageGrass(n),pathGrass(n))
     for (const o of open) { const e = n.angleTo(o.n) * R - o.r; if (e > o.mown + 0.1) continue; if (e < .035) { if(o.low){cut=Math.min(cut,.27);continue} cut = 0; break } cut = Math.min(cut, 0.28 + 0.72 * THREE.MathUtils.smoothstep(e, 0.1, o.mown + 0.1)) }
+    if(railDraft) cut=Math.min(cut,THREE.MathUtils.smoothstep(Math.abs(railOff(n))*R,.23,.48))
     if (!cut) continue
     const x=R*d*Math.sin(b), y=R*d*Math.cos(b)
     const patch=Math.sin(x*1.36+y*.52)*Math.cos(y*1.9-x*.44)
