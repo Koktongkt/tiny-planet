@@ -130,7 +130,9 @@ The foundation is isolated for review. No production pickup replacement, save re
 
 Run `node --test tests/unit/world-collections.test.mjs`, then the [project checks](../AGENTS.md). Run `npm run dev` and open [collectionstudio.html](../collectionstudio.html) at the server root. Select each of the eight items, pause, rotate and scrub through contact, carry, stow and recovery. The left side reconstructs the pickup trajectory without effects. The right side follows the player rig. Current art includes the existing jar proxy for honey. Both views share the clock. The studio forces nosave before importing game state and owns its own scene, temporary vectors and controller. It borrows prop resources. Changing selection must leave storage and the live layout untouched.
 
-Review status: contact study pending KT review. No final visual choice recorded.
+KT approved the gentle pickup study on 23 December 2026. The right side uses item-led gaze, a 160 ms anticipation, planted boots, per-item wrist and carry offsets, a 42% longer action and a berry cluster detached from the bush. The left side retains the earlier gaze study. During playback compare real time. Pause to compare normalized poses. The right-hand jar remains a proxy until B. This approval covers the studio only.
+
+The revised studio passed all 15 collection tests, lint and all eight grip and deposit checks. Maximum sampled grip error was 0.00237 and bag error 0.01674. The lowest boot vertex stayed above the floor at five samples per item, including contact and hold. Recheck on real terrain during placement.
 
 With the dev server running, run `node tools/check-collection-studio.mjs` to measure all eight fixtures with Chromium. An optional URL selects another dev port or the bundled study. The check asserts less than 0.01 world units between the object centre grip and source, and less than 0.025 to the bag opening at deposit. These are studio tolerances. Inspect both hands, angle and clipping visually before accepting any new pose.
 

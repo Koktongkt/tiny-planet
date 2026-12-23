@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tiny Planet · Gathering study</title>
+<title>Tiny Planet · Gentler pickups</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f8f4e9;color:#403b31;font:16px system-ui}main{max-width:1040px;margin:auto;padding:3vh 4vw}h1{font:normal clamp(26px,4vw,40px) Georgia;margin:6px 0 16px}small{letter-spacing:2px;font-weight:650;color:#55705b}section{background:linear-gradient(#e0ece2,#eaf0d9 68%,#c2d69c);height:clamp(270px,54vh,580px);border-radius:24px;position:relative;overflow:hidden}nav,footer{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}button,select{border:1px solid #d9d4c6;font:inherit;background:#fffdf8;color:inherit;border-radius:14px;padding:10px 15px}button{cursor:pointer}button:first-child{background:#345a49;color:white}input{accent-color:#345a49;flex:1;min-width:110px}output{font-variant-numeric:tabular-nums;font-size:14px}p{line-height:1.5;font-size:14px}label{position:absolute;top:15px;left:0;width:50%;text-align:center;pointer-events:none;font-weight:600;font-size:14px}label:last-child{left:50%}nav{justify-content:space-between}footer{margin-bottom:4px}strong{color:#45624b}select{max-width:100%}
 </style></head><body><main>
 <small>TINY PLANET &nbsp; / &nbsp; COLLECTIONS &nbsp; A</small>
-<nav><h1>Gathering study</h1><select aria-label="Collectible"></select></nav>
-<section><div id="scene" style="height:100%"></div><label>Current timing</label><label>Hand contact</label></section>
-<footer><button id="play">Pause</button><button id="grip">Contact</button><button id="turn">Rotate</button><input aria-label="Action time" type="range" min="0" max="1000" value="0"><output>Preparing rig…</output></footer>
-<p id="details"></p><p>Timing study with existing models. The left side reconstructs the world pickup curve. Honey uses a jar proxy and its separate farm timer. The right side tests palm and satchel anchors. No save is loaded or written.</p>
+<nav><h1>Gentler pickups</h1><select aria-label="Collectible"></select></nav>
+<section><div id="scene" style="height:100%"></div><label>Previous pickup</label><label>Gentler pickup</label></section>
+<footer><button id="play">Pause</button><button id="grip">Contact</button><button id="lift">Hold</button><button id="turn">Rotate</button><select id="speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option></select><input aria-label="Action time" type="range" min="0" max="1000" value="0"><output>Preparing rig…</output></footer>
+<p id="details"></p><p>Play to compare the pace. Pause or drag to compare poses at the same percentage. Try Rotate for a side view. The jar represents honey.</p>
 </main><script type="module">
 history.replaceState(null,'',location.pathname+'?nosave')
 import('./studios/collection.jsx')
