@@ -36,8 +36,10 @@ export function footVelocity(current, input, running, dt, limit = JOG) {
 export function footCycle(st, distance, dt, direction, limit) {
   const v = dt>0 && distance<.15 ? distance/dt : 0
   const blend = Math.min(1,Math.max(0,(v-1)/(limit-1)))
-  const rate = v<=WALK_V ? stepRate(v) :
-    Math.min(12,WALK_RATE + (v-WALK_V)*(9.1+(limit-JOG)*4-WALK_RATE)/(limit-WALK_V))
+  // A slope takes more, shorter steps for the same ground speed.
+  const hill = 1 + .55*Math.min(.5,Math.abs(st.grade || 0))
+  const rate = Math.min(12,hill*(v<=WALK_V ? stepRate(v) :
+    WALK_RATE + (v-WALK_V)*(9.1+(limit-JOG)*4-WALK_RATE)/(limit-WALK_V)))
   // Phase stops immediately at a blocker. Only the pose fades to rest.
   if (v>0) {
     st.stepLength = Math.PI*v/rate

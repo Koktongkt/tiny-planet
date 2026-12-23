@@ -1780,6 +1780,7 @@ function stepPlayer(dt) {
   // step cycle from her real ground speed after collisions (gait.js): pushing into a wall or fence, she stops stepping;
   // a slow push gives shorter, fewer steps. On the bicycle the pedals keep following distance, as before.
   const dist = _prevN.distanceTo(P.n) * R, sg = P.gs < 0 || (KM && _strafe.dot(P.fwd) < -0.3) ? -1 : 1 // backing away from the kite: steps run backwards
+  P.grade = PST.grade
   advanceMotion(P, dist, dt, null, sg, window.__bike?.RIDE?.mounted, run, onFoot)
   if (onFoot) {
     if (dist<1e-7) P.footSpeed=0

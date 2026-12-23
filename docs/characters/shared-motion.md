@@ -16,6 +16,7 @@ The player, 26 live villagers and Masaru in review use the same [motion controll
 | Turning, setting off and stopping | [Pivot](../../src/animation/pivot.js) |
 | Making way and bumps | [Make way](../../src/npc/makeWay.js) and [bump](../../src/animation/bump.js) |
 | Wind and rain on people | [Weather](../../src/animation/weather.js) |
+| Her slopes, jumps and landings | [Footing](../../src/animation/footing.js) |
 | Who a villager looks at | [Notice](../../src/animation/notice.js) |
 | Distance, cadence and pose | [Controller](../../src/animation/controller.js), [player gait](../../src/animation/playerGait.js), [villager walk](../../src/animation/villagerWalk.js) and [base skeleton](../../src/GhibliPerson.jsx) |
 | Gaze, breathing, expression and follow-through | [Life layer](../../src/animation/life.js), [villager adapter](../../src/animation/live.js) and [secondary motion](../../src/animation/secondary.js) |
@@ -115,6 +116,17 @@ Run `node --test tests/unit/make-way.test.mjs`. In the game, jog into a stallhol
 - `st.sights` marks the live game. The studios have none, so their approved breeze and poses stay unchanged.
 
 Run `node --test tests/unit/people-weather.test.mjs`. Her scarf and hair on a breezy day still need a look in the game.
+
+### Her slopes, jumps and landings (approved B, 23 December 2026)
+
+[Footing](../../src/animation/footing.js) poses her on uneven ground and in the air. It changes posture only. Speed, jump height, collisions and input stay with the controller.
+
+- KT compared .6, 1 and 1.4 times the angles and picked **1**. She leans into a climb, sits back on a descent and keeps her gaze level. `st.grade` makes `footCycle` take up to 27% more, shorter steps for the same ground speed.
+- `lean` runs before the contact solver, so both boots stay on the slope. `pose` runs after it for the air and the landing. A landing while walking sinks through the solver. A standing one bends the knees itself.
+- Drops under .05 units are kerbs and do nothing. A full jump is about .26 units and the landing is over in .42 seconds. Reduced motion scales everything to 40%.
+- Left out: a hand on a wall. Houses and trees block her with circles that don't match the visible surface, so the hand sinks in or floats. It needs surface shapes first.
+
+Run `node --test tests/unit/player-footing.test.mjs`. In the game, climb the meadow, walk back down, and jump standing and at a jog.
 
 ### Approved baseline, 16 December 2026
 

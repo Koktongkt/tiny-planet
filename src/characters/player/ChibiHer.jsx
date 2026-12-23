@@ -1,6 +1,7 @@
 import {IdleVisitors} from './IdleVisitors.jsx'
 import {PlayerStrap,sling} from './PlayerStrap.jsx'
 import {opportunity, animatePlay, playAccessories} from '../../animation/playerPlay.js'
+import {makeFooting} from '../../animation/footing.js'
 import {makeBump} from '../../animation/bump.js'
 import {calm,feelWind,makeWeather} from '../../animation/weather.js'
 import {playerFlow, followThrough} from '../../animation/playerFlow.js'
@@ -393,11 +394,15 @@ export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: 
     if (!LIFE_OFF) lifeStep(L, B, st, dt, t, R_, state.camera)
     L.play=st.playful&&!LIFE_OFF?(mem.play ??= opportunity())(st,L,dt):null
     L.flow = (mem.flow ??= playerFlow())(B,st,L,dt,REDUCED ? .35 : 1)
+    const footing = mem.footing ??= makeFooting(REDUCED)
+    footing.step(st, dt)
+    if (!LIFE_OFF && !st.cartGrips) footing.lean(B, st, L.flow)
     if (st.footFrame || mem.contact) (mem.contact ??= makePlayerContact())(B, st, L)
     if(st.playful&&!LIFE_OFF)animatePlay(B,L,L.play,REDUCED?.35:1)
     const bump = mem.bump ??= makeBump(REDUCED)
     bump.step(st, dt); st.collision = bump.age < .6
     if (!LIFE_OFF && !st.cartGrips) bump.pose(B, !st.act && !st.carryYarn)
+    if (!LIFE_OFF && !st.cartGrips) footing.pose(B, st, L, !!st.footFrame && st.stepK > .3)
     if (bump.surprise > .3) L.mood = 'excited'
     if (st.wind && !LIFE_OFF) { const W = mem.weather ??= makeWeather('her', REDUCED); W.step(st, dt, air, 0); if (!st.act && !st.fishing) W.pose(B, false) }
     // Keep the waving palm outside the bob at the top of the arc.
