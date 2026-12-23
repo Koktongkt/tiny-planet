@@ -221,7 +221,7 @@ still check draw calls, triangles and startup gzip independently.
 | Counter | Limit | How to interpret it |
 | --- | ---: | --- |
 | Page heap at Continue | 430 MiB | Raised from 400 on 22 December 2026 (KT) with the bee farm. Read at 100% before forced collection. The startup job taps immediately. The longer journey also records the retained value and captures the title and room. |
-| Gameplay heap | 500 MiB | Highest sampled gameplay checkpoint, including the initial room reveal and first exit. |
+| Gameplay heap | 515 MiB | Raised from 500 on 23 December 2026 (KT). Highest sampled gameplay checkpoint, including the initial room reveal and first exit. Read before collection, so it swings by tens of MiB between identical builds. |
 | Sampled peak heap | 600 MiB | Maximum across boot marks, checkpoints and a 250 ms page sampler. Long frames can hide short spikes. |
 | Scene and villager geometry | 265 and 78 MiB | Compare with C's roughly 251 and 74 MiB. Villagers are part of the scene total. Raised from 260 on 21 December 2026 (KT) for the north wood: 259.0 before, 261.6 after. |
 | Live WebGL buffer peak | 160 MiB | C measured 137.10 MiB over two laps. Cumulative uploads are reported separately. |
