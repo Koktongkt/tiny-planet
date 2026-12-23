@@ -155,6 +155,6 @@ export function mixFor(L, Z) {
     river: out * Z.river, bubbles: out * Z.river * 0.9, lake: out * Math.max(Z.lake, Z.sea || 0),
     muffle: inside ? 0.12 : 1,
     // Stage C train: proximity (orbit = distant toy, indoors = faint), speed 0..1, riding = she's aboard (closer, louder)
-    train: (Z.riding ? 1 : (Z.train || 0)) * (orbit ? 0.3 : inside ? 0.25 : 1), trainSpeed: Z.trainSpeed || 0, riding: Z.riding ? 1 : 0,
+    train: (Z.riding ? 1 : (Z.train || 0)) * (orbit ? 0.3 : inside ? 0.25 : 1), trainSpeed: Z.trainSpeed || 0, ...(Z.rail?{rail:Z.rail}:{}), riding: Z.riding ? 1 : 0,
   }
 }

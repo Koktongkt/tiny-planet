@@ -1,3 +1,5 @@
+import {passenger,railTour} from '../world/railway.js'
+import {railwayMix} from '../world/railLife.js'
 // Where is she, acoustically? Reads existing world data (src/world.js) + globals the game already exposes
 // (window.__player, window.__home, T/VIEW from common.jsx, VILLAGE_POS from world/village.js).
 import { ZONES, R, height, streamNear, SEA_LAT } from '../world.js'
@@ -16,7 +18,7 @@ export function defaultListener() {
   let n = P && P.n ? P.n : _n
   if (H && H.inside && L && L.homeN) n = L.homeN
   // where she is, for the score: her house (HOME.inside), the museum hall (museumC MU.inside), aboard the train, or out
-  const house = !!(H && H.inside), museum = !!(M && M.inside), loc = house ? 'house' : museum ? 'museum' : R && R.riding ? 'train' : 'outdoor'
+  const house = !!(H && H.inside), museum = !!(M && M.inside), loc = house ? 'house' : museum ? 'museum' : (passenger.current?.mode==='riding'||R?.riding) ? 'train' : 'outdoor'
   return { n, mode: VIEW.mode, inside: house || museum, loc, night: T.night, season: T.season }
 }
 /** zone weights 0..1: bees (the bee farm's hum), river, lake (lake + harbour sea), forest, village, meadow, hill, peak (Keepers' Peak), sea (the
@@ -44,6 +46,7 @@ export function trainNear(u, L = {}) {
   const w = typeof window !== 'undefined' ? window : {}, cars = L.cars || (TRAIN.cars || []), RIDE = w.__scRide, TS = w.__sc && w.__sc.TS
   let d = Infinity
   for (const g of cars) { if (!g || !g.position) continue; const p = g.position, l = Math.hypot(p.x, p.y, p.z) || 1; d = Math.min(d, ang(u, { x: p.x / l, y: p.y / l, z: p.z / l }) * R) }
-  const riding = L.riding ?? !!(RIDE && RIDE.riding)
-  return { train: L.train ?? (riding ? 1 : c(1 - Math.max(0, d - 0.6) / 4) ** 1.5), trainSpeed: c(L.trainSpeed ?? (TS && typeof TS.speed === 'number' ? TS.speed : 0)), riding }
+  const j=passenger.current
+  const riding = L.riding ?? (j?j.mode==='riding':!!RIDE?.riding)
+  return { train: L.train ?? (riding ? 1 : c(1 - Math.max(0, d - 0.6) / 4) ** 1.5), trainSpeed: c(L.trainSpeed ?? (TS && typeof TS.speed === 'number' ? TS.speed : 0)), riding, ...(j?railwayMix(railTour,j.time,L.night??T.night):{}) }
 }

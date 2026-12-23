@@ -810,6 +810,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     B.chest.scale.set(1, 1 + br * 0.008 * i, 1)
     const hx = spring(sp.headX, -0.16 * m - bobVel * 0.9 + 0.05 * i - hc * 0.3, 70, 9, dt), hy = spring(sp.headY, -(st.turn || 0) * 0.22 - cy * 0.6 + (st.look || 0) + look * i, 50, 8, dt)
     B.head.rotation.set(hx, hy, (idle === 'contra' ? 0.08 : swayI) * i + Math.sin(t * 0.8) * 0.03 * i)
+    if(st.railNod)B.head.rotation.x+=st.railNod*.21
     const tap = idle === 'tap' ? Math.max(0, Math.sin(t * 7)) * 0.25 * i : 0
     for (const [k, sg] of [['L', -1], ['R', 1]]) {
       const sw = sg * s, th = B['th' + k], sn = B['sh' + k + 'n'], ft = B['ft' + k], relaxed = k === 'R' && idle === 'contra' ? 1 : 0

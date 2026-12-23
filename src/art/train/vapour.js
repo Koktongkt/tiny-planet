@@ -77,7 +77,7 @@ function put(mesh,i,o,opacity,seed,age,contrast=0){
 
 // Reconstruct each emission at its source along the track. Steam is then
 // carried by its initial velocity, buoyancy and wind, independently of the cab.
-export function steam(mesh,o,cars,t,speed,acceleration,light,history){
+export function steam(mesh,o,cars,t,speed,acceleration,light,history,rain=0){
   const engine=cars[0]
   // Cache the birth pose until a slot is recycled. Seeking in either direction
   // re-evaluates only the emissions whose birth cycle changed.
@@ -119,13 +119,13 @@ export function steam(mesh,o,cars,t,speed,acceleration,light,history){
     const release=clamp(Math.abs(a)*1.32)*clamp(1-.8*v)
     if(!exhaust && release<.025)continue
     const pulse=.78+.22*Math.cos(2*d/(.043*engine.scale.y))
-    const sway=.046*Math.sin(birth*3+age*2)+.023*Math.sin(seed)
+    const sway=clamp(rain)*u*.24+.046*Math.sin(birth*3+age*2)+.023*Math.sin(seed)
     const fade=clamp(u*24)*Math.pow(1-u,1.5)
     let opacity
     if(exhaust){
-      const width=(.104+.43*u+.17*u*u)*(.92+.2*Math.sin(seed)+.23*effort)
+      const width=(1+clamp(rain)*u*.22)*(.104+.43*u+.17*u*u)*(.92+.2*Math.sin(seed)+.23*effort)
       o.scale.set(width*(1+.38*boost),width*1.26*(1+.26*boost),1)
-      const rise=(.53+.47*effort*pulse)*(1-Math.exp(-age*1.4))+.13*age
+      const rise=(1-.26*clamp(rain))*(.53+.47*effort*pulse)*(1-Math.exp(-age*1.4))+.13*age
       o.position.set(u*(.115+sway*2),.365*engine.scale.y+rise,.107*engine.scale.z+.16*v*(1-Math.exp(-age*5))-.11*age+u*sway)
       opacity=(.24+.33*effort)*pulse*fade*(1+boost*(.65+.62*u))
     }else{

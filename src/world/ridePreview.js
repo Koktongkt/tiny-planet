@@ -17,7 +17,8 @@ const platforms=halts.map(({lon,side,access})=>{
   const wait=railPoint(railBehind(lon,-side*sign*.26),side*.354)
   const f=new Vector3().copy(railTangent(lon))
   const outward=railPoint(lon,side*.4).projectOnPlane(railPoint(lon,0)).normalize()
-  return {wait,f,outward,sign}
+  const companion=railPoint(railBehind(lon,-side*sign*.49),side*.41)
+  return {wait,companion,f,outward,sign}
 })
 
 export function createPreview(start){
@@ -25,6 +26,7 @@ export function createPreview(start){
   const right=new Vector3(),basis=new Matrix4()
   const view=new Array(8)
   const tick=j.advance
+  j.companion=()=>platforms[j.station].companion
   j.near=false
   j.advance=dt=>{tick(dt);j.refresh?.()}
   j.doors=car=>slideDoors(car,halts[j.stop]?.side??0,j.door)

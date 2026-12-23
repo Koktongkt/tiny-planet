@@ -85,6 +85,7 @@ export function openStations(){
         k.ball(.005,[cx,.521,-.066],'brass',{lo:true,out:false})
         slab(-.229,.575,-.101,.015,.013,.078,'iron')
         k.pill([.029,.054],[-.229,.522,-.081],'glow',{seg:10,glow:true,out:false})
+        k.halo([-.229,.522,-.066],.169,'#ffb250')
         k.cone([.04,.033],[-.229,.565,-.081],shade,{n:10})
         k.pill([.028,.011],[-.229,.49,-.081],'iron',{seg:10})
         // Tie the timetable into the rear uprights and frame the front fascia.
@@ -98,8 +99,10 @@ export function openStations(){
       })
     })
   })
+  // The lantern bloom has no solid surface and must never catch a ground ray.
+  for(const mesh of group.children)if(mesh.isSprite)mesh.raycast=()=>{}
   group.dispose=()=>{
-    for(const mesh of group.children)mesh.geometry.dispose()
+    for(const mesh of group.children)if(!mesh.isSprite)mesh.geometry.dispose()
   }
   return group
 }

@@ -273,7 +273,7 @@ Meadow respectively. The live game and the existing loop shot keep their own
 timetables. No save migration is needed.
 
 16. Pick a destination near the coach 2 door. The preview holds each stop
-    for seven seconds. The door slides open only on the platform side.
+    for eight seconds. The door slides open only on the platform side.
     Boarding checks the fare and the remaining door time before charging.
     The first ride is free and later rides cost one coin.
 17. The player fades out in place over 0.22 seconds and stays hidden on board.
@@ -285,3 +285,29 @@ timetables. No save migration is needed.
 
 Run `node --test tests/unit/passenger.test.mjs tests/unit/heritage.test.mjs`
 for journey, fare, door and model checks.
+
+## Milestone G — living railway review (19–21)
+
+Use the Milestone F URL with `&station=2` for Harbour. Replace `t=day` with
+`t=night` and use `&station=1` for Lakeside. Tap once to start the audio.
+All five stops hold for eight seconds in this preview. The doors take 0.52 s
+each way. The last boarding needs 0.22 s of clear time. This leaves just
+over 6.7 s to board. The departure whistle starts 1.45 s before motion.
+
+19. The ambient bus samples the train's actual wheel clock and listener
+    distance. Wheel clacks, steam beats and braking follow speed. A two-note
+    chime marks arrival. A latch sounds as coach 2 opens and closes.
+    The softer night whistle has one call.
+20. Oharu at Harbour and Hoshino at Lakeside are staged visitors using their
+    existing rigs. The first pass demonstrates the reactions. Later greetings
+    run once in three laps, independently of the gull's five-lap cycle.
+    The gull takes flight by day and briefly wakes at night. Pip uses his
+    existing travel state and rejoins beside the player on the platform.
+21. Station lamp halos scale at dusk, coach lights retain their approved
+    falloff, and rain widens the steam plume and reduces its rise without
+    adding particles. The lantern glow is excluded from clearance rays.
+
+The staging is for the no-save review only. Replace the two preview visitors
+with scheduled visits from the live cast during integration. Keep the actor
+footprints and platform waiting points clear and avoid spawning duplicates.
+Test with `node --test tests/unit/rail*.test.mjs tests/unit/passenger.test.mjs`.

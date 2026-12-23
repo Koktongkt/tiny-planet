@@ -186,6 +186,7 @@ export function buildDetails(){
   }
   const stops=railTerrain ? openStations() : null
   if(stops)group.add(stops)
+  if(stops)group.userData.lamps=stops.children.filter(o=>o.isSprite)
   group.userData.bedMaterial=ballastMaterial()
   group.dispose=()=>{
     if(stops){group.remove(stops);stops.dispose()}

@@ -24,7 +24,7 @@ import { OLD_WORLD } from './world/flag.js'
 import { WATER_DROP } from './world/shoreSetting.js'
 import { useLook } from './world/useLook.js' // water drawn lower than its gameplay level (look A banks; 0 in the old world)
 import { halts } from './world/railReview.js'
-import { passenger,exhaustHistory,railTour,tourActive,halfGauge, axlePose, useLongD, reviewScale, bridgeEdge, railTerrain, bodyScale, padOffset, vergeHeight, railEngineering, railStudy, railDraft, seedRailOff, railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
+import { travelActive,passenger,exhaustHistory,railTour,tourActive,halfGauge, axlePose, useLongD, reviewScale, bridgeEdge, railTerrain, bodyScale, padOffset, vergeHeight, railEngineering, railStudy, railDraft, seedRailOff, railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
 import { millSite } from './world/millLayout.js'
 import {fieldDistance} from './world/meadowRelief.js'
 import { tint as beeFarmTint } from './beefarm/layout.js'
@@ -285,9 +285,16 @@ const _tn = new THREE.Vector3(), _ts = new THREE.Vector3(), _tu = new THREE.Vect
 const ringPos = (lon, lift = TRAIN_LIFT) => railDir(lon).multiplyScalar(R + railHeight(lon) + lift)
 const _rt = (lon) => { const t = railTangent(lon); return new THREE.Vector3(t.x, t.y, t.z) }
 // Five temporary boarding pads. No interactions or timetable changes.
+const PlatformLife=travelActive?lazy(()=>import('./art/train/PlatformLife.jsx')):null
 const SurveyCars = import.meta.env.DEV ? lazy(()=>import('./art/train/TrainSkin.jsx')) : null
 function SurveyHalts(){
   const [details,setDetails]=useState(null)
+  useFrame(()=>{
+    const lamps=details?.userData.lamps
+    if(!lamps)return
+    const glow=Math.min(1,T.night+.48*T.dusk)
+    for(const lamp of lamps){lamp.visible=glow>.02;lamp.scale.setScalar(.338*glow)}
+  })
   useEffect(()=>{
     if(!import.meta.env.DEV || !railEngineering)return
     let active=true
@@ -382,7 +389,7 @@ function Train() {
       const speed=(after-before)/.13,acceleration=(before+after-2*distance)/(.065**2)
       drive(cars.current,distance,speed,acceleration,T.night+.32*T.dusk)
       passenger.current?.doors(cars.current[2])
-      steam(puffs.current,o,cars.current,t,speed,acceleration,Math.min(1,T.night+.32*T.dusk),exhaustHistory)
+      steam(puffs.current,o,cars.current,t,speed,acceleration,Math.min(1,T.night+.32*T.dusk),exhaustHistory,T.rain||0)
       return
     }
     const eng = cars.current[0]; if (eng) { const up = _tu.copy(eng.position).normalize(); for (let k = 0; k < 8; k++) { const u = (t * 0.6 + k / 8) % 1; o.position.set(0, (railTerrain?.375*size-.005:.26) + u * 0.5, (railTerrain?.107*length:.12) - u * 0.5).applyQuaternion(eng.quaternion).add(eng.position); o.scale.setScalar((0.03 + u * 0.09) * Math.min(1, u * 6) * (1 - u) ** 0.5); o.updateMatrix(); puffs.current.setMatrixAt(k, o.matrix) } puffs.current.instanceMatrix.needsUpdate = true }
@@ -641,6 +648,7 @@ export function Zones() {
     <Cull area="mountain" n={Zc.cliff} d={16}><Waterfall /></Cull>
     <Cull area="agriculture" n={Zc.terraces} d={16}>{OLD_WORLD ? <Terraces /> : <Suspense fallback={null}><RiceFarmLazy /></Suspense>}</Cull>
     <Train />
+    {PlatformLife && <Suspense fallback={null}><PlatformLife/></Suspense>}
     {railDraft && <SurveyHalts />}
     {railStudy && SurveyCars && <Suspense fallback={null}><SurveyCars heritage={railTerrain} wheelAspect={reviewScale.size/reviewScale.length} upperScale={bodyScale} /></Suspense>}
     {TRESTLE && <Cull n={railDir(TRESTLE.lonC)} d={16}><Trestle /></Cull>}

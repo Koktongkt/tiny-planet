@@ -1,8 +1,12 @@
+import {armAudio} from '../../audio/arm.js'
 import React,{useEffect,useState} from 'react'
 import {createPreview} from '../../world/ridePreview.js'
 import {halts} from '../../world/railReview.js'
 import {passenger,railTour} from '../../world/railway.js'
 import {count} from '../../game/store.js'
+
+// Zone reviews do not mount GameUI, which normally arms the shared audio engine.
+if(typeof window!=='undefined')armAudio({chip:false})
 
 const button={border:'1px solid #c49154',font:'bold 15px system-ui',borderRadius:24,padding:'11px 17px',background:'#ffdf94',color:'#382819',cursor:'pointer',minHeight:44}
 const names=halts.map(h=>h.name)

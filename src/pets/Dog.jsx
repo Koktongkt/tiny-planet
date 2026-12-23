@@ -1,3 +1,4 @@
+import {passenger} from '../world/railway.js'
 import {stationLevel} from '../world/stationFloor.js'
 import {forestPose} from './forestPip.js'
 import {shelter} from '../world/wildlifeWeather.js'
@@ -226,7 +227,8 @@ export function Dog() {
     try { (gl.compileAsync ? gl.compileAsync(proxy, camera, scene) : Promise.resolve(gl.compile(proxy, camera, scene))).catch(() => {}) } catch {} }, [])
   useFrame((_, dt) => {
     dt = Math.min(dt, 0.05); const P = HOME.P; if (!P || !D.init) { if (!D.init && HOME.outN && HOME.P) { D.init = false } return }
-    if(P.sailing || P.rowing){
+    const train=passenger.current
+    if(P.sailing || P.rowing || (train && train.mode!=='platform')){
       actors.remove(D)
       root.current.visible=stickW.current.visible=crit.current.visible=false
       D.critter.on=false
@@ -239,6 +241,10 @@ export function Dog() {
     if(D.aboard){
       D.aboard=false
       rejoin(D,P)
+      if(train?.arrived){
+        const landing=train.companion()
+        if(stationLevel(landing)!==null && actors.available(landing,bodyRadius.dog,D))D.n.copy(landing)
+      }
       go('follow',0)
     }
     root.current.visible=true

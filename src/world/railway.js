@@ -1,3 +1,4 @@
+import {dwellSeconds} from './railLife.js'
 import {service} from './railMotion.js'
 import {Vector3,Matrix4} from 'three'
 import { gradeLine, halts, circuit } from './railReview.js'
@@ -192,7 +193,7 @@ function routeSpeed(s){
 function timetable(){
   const lead=(railTerrain ? 2*.44-.137 : 1.32)*reviewScale.length
   const stops=halts.map(h=>(arcAt(h.lon)+lead)%RAIL_LEN)
-  return useLongD ? service(stops,RAIL_LEN,s=>routeSpeed(s%RAIL_LEN),travelActive?7:2.45) : circuit(stops,RAIL_LEN)
+  return useLongD ? service(stops,RAIL_LEN,s=>routeSpeed(s%RAIL_LEN),travelActive?dwellSeconds:2.45) : circuit(stops,RAIL_LEN)
 }
 export const railTour=railDraft ? timetable() : null
 export const tourActive=travelActive || railDraft && new URLSearchParams(location.search).get('shot')==='loop'
