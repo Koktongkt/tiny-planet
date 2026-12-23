@@ -188,12 +188,12 @@ const SP=new THREE.SphereGeometry(1,9,7)
 function spray(k,c,r,seed){const rng=mulberry32(seed);for(let i=0;i<4;i++){const a=i*2.2+seed
   k.add(SP,[c.x+cos(a)*r*(i?.75:0),c.y+(rng()-.3)*r*.5,c.z+sin(a)*r*(i?.75:0)],LEAVES[i%3],{scale:[r*(i?.72:1),r*(i?.55:.7),r*(i?.68:.92)],leaf:true,hi:.25,shade:.22})}}
 // Tree frame: +x toward the neighbour. style 1..3 = how much there is to climb. Returns the walkable curves.
-export function boughs(style,seed=1,reach=.62){
+export function boughs(style,seed=1,reach=.62,clear=false){
   const k=new Builder({bark:'#b6825c'}),out=[],r=mulberry32(seed*97)
   const j=()=> (r()-.5)*.05
   out.push(limb(k,[V(.02,.60,0),V(.17,.665,.015),V(reach*.55,.70,.045+j()),V(reach*.84,.705,.02),V(reach,.735,-.015)],.047,.021))
   spray(k,V(reach+.05,.722,-.03),.066,seed)
-  limb(k,[V(reach*.66,.70,.03),V(reach*.78,.672,-.07),V(reach*.86,.655,-.16)],.019,.008,{collar:1.2,steps:7,sides:6});spray(k,V(reach*.88,.645,-.18),.055,seed+3)
+  if(!clear)limb(k,[V(reach*.66,.70,.03),V(reach*.78,.672,-.07),V(reach*.86,.655,-.16)],.019,.008,{collar:1.2,steps:7,sides:6});if(!clear)spray(k,V(reach*.88,.645,-.18),.055,seed+3)
   if(style>1){
     out.push(limb(k,[V(-.01,.74,0),V(-.12,.80,.10),V(-.24,.835,.25),V(-.29,.875,.42)],.042,.017));spray(k,V(-.30,.862,.475),.066,seed+1)
   }
@@ -209,7 +209,7 @@ export function flex(mesh,dip){ // bend grows with the square of the distance fr
     p.needsUpdate=true}
   mesh.dip=dip
 }
-const sag=x=>(max(0,x-.16)/.5)**2
+export const sag=x=>(max(0,x-.16)/.5)**2
 export function boughMesh(k){
   const {body,outline}=k.geos(),m=worldTreeMaterials('treeCamphor'),g=new THREE.Group()
   body.computeBoundingSphere();const a=new THREE.Mesh(body,m.body),b=new THREE.Mesh(outline,m.outline)
