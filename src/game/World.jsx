@@ -112,7 +112,7 @@ const GE = (() => {
 const FORAGE_N = {}, FORAGE_SET = new Set(FORAGE.map(f => f.id)); let forageKey = ''
 function forageTick(onChange) { const k = T.season ? T.season + ((T.wet || 0) * 10 | 0) : ''; if (k === forageKey) return; forageKey = k; if (onChange) setTimeout(onChange, 0)
   for (const id in FORAGE_N) FORAGE_N[id] = 0; if (k) for (const [, id, n] of forageSpawns(T.season, T.wet || 0)) FORAGE_N[id] = n }
-function Prop({ item, s = 1 }) {
+export function Prop({ item, s = 1 }) {
   const t = (k, c) => m(k, c)
   switch (item) {
     case 'wood': return <group scale={s}><Mx geo={GE.cyl} mat={t('wood', '#a8744c')} scale={[0.028, 0.16, 0.028]} position={[0, 0.03, 0]} rotation={[0, 0, Math.PI / 2 - 0.15]} /><Mx geo={GE.cyl} mat={t('wood2', '#8a5a3c')} scale={[0.024, 0.13, 0.024]} position={[0.01, 0.07, 0.02]} rotation={[0.3, 0.6, Math.PI / 2 + 0.1]} /><Mx geo={GE.sph} mat={t('leaf', '#9cc46a')} scale={[0.02, 0.012, 0.03]} position={[0.05, 0.1, 0.03]} /></group>

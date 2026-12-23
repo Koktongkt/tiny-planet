@@ -95,3 +95,41 @@ Occasional Jiro reactions, rainy leaps, Pip watching, distant birds, large wakes
 ## Preservation and release
 
 Preserve quantities, perfect dishes, tools, bike, bridge, placements, friendship, errands, fish logs and donations. Never infer species from historical catch totals. Preserve old generic fish as usable stock. Retain approved running, walking and idle motion. Use shared materials, merged or instanced scenery, lazy hand props, small icons, explicit cleanup and no eager catalogue at boot. Follow the shared memory A–D, character, animal, blocking and world art guides. Compare production views, interaction, memory and performance across desktop, mobile web and installed apps before release.
+
+## Milestone A implementation
+
+The foundation is isolated for review. No production pickup replacement, save rewrite, new art, changes to weather, or change to the player's approved poses. The only edit to the game renderer is to export its existing prop component for the studio. Keep the catalogue out of boot. The gallery runs from the dev server only.
+
+### A1 • Audit
+
+[Generated inventory, sources, recipes and fish](collection-audit.md). Regenerate with `node tools/collection-audit.mjs > docs/collection-audit.md`. See [generator](../tools/collection-audit.mjs).
+
+| Integration | Current behaviour and hazards |
+| --- | --- |
+| [Standard spots](../src/game/spotLayout.js) and [interaction loop](../src/game/World.jsx) | Seeds 4242 and 9173. Standard IDs encode item, zone and index. Preserve order, day stamps and five forest showcase IDs. Plant availability uses day, darkness, season and wetness. Rod gates fishing, can gates the spring. Only the ordinary pickup curve uses the 280 ms delay, 700 ms flight and 980 ms award. It starts the UI fly effect separately. |
+| [Farm](../src/beefarm/FarmWork.jsx) and [trees](../src/beefarm/TreeShake.jsx) | Separate state for shaken fruit, settled pickups, hive readiness, rain and next-day table sales. Farm pickup awards after 900 ms if its claim succeeds. Keep tree rhythm separate. |
+| [Forest beds](../src/world/forestActions.js) and [sheep](../src/meadow/meadowVisits.js) | Ume's three bed IDs also serve her workbench. Bed pickups pay on activation. Sheep brushing owns its slot, completion, reaction and cancellation. Never run a second wool award. |
+| [Garden and village](../src/systems/live.js) | Plant, water, harvest, starter packets, return gifts, errands, buffs and delayed Lucky bonus are external to standard pickups. Tools and bridge unlock cannot be gifted. [Monkey feeding](../src/world/monkeyPrompts.js) uses persimmon. [Railway](../src/world/ridePreview.js) spends old coins. |
+| [Craft](../src/game/craft.js) and [home](../src/home/Activities.jsx) | Known recipes check discovery, while crafting checks quantity and ownership. Tea accepts herbs or tea in combination. Stove has a separate tea action. Grilled fish is marked stove-only in the book. Alternative jam and soup share outputs. Perfect food has separate IDs. Preserve auto-cook, missing ingredients and cancellation behaviour. |
+| [Collections](../src/systems/liveC.js) | Six daily dig sites, journal, Hoshino donations and catch log. Standard lake and harbour only. No river spots for ayu or char. With [summer fixed](../src/systems/seasonMode.js), only cicada shell and sunflower use the seasonal spawner. Persimmon also has its orchard. Lake Lord and flounder are out of season. Check these gates before promising full completion. |
+| [Storage](../src/game/items.js) | Tools are flags, bridgekit is an unlock, four decor IDs are placeable. Being a keepsake does not automatically grant placement. The drawer allowlist is captured before lazy registrations. Preserve placed UIDs, inside flag, orientation and coordinates. |
+
+### A2 • Catalogue
+
+[Catalogue](../src/collections/catalogue.js) joins lazy labels, spawns, crops, special sources, item uses, loved gifts, recipes and catch awards by stable ID. Keep the existing domain tables authoritative. Update special sources here when an independent actor changes. The generated report checks the known tables, not the number of collision-free runtime spots. Treat ID and display name separately. Use the species list for journal discovery and the inventory table for spending.
+
+### A3 • Motion and transaction
+
+[Contact clock](../src/collections/contact.js) follows the existing gesture duration. Sample elapsed seconds into a reusable frame. Scrubbing is reversible. Create a separate pickupAttempt for a real attempt and pass confirmed contact and arrival flags to step. A missed contact window fails closed. Cancel on interruption, scene change, loss of ownership or disposal. The caller must revalidate the spot and own the single transaction for stock, day, journal, hint, sound, bonus and feedback. Do not keep the old award timer when an adapter goes live.
+
+[Grip solver](../src/collections/grip.js) uses the shared arm solver after the action and before rendering, with world-space source, optional carry and bag targets. Use one solver per actor. It returns the maximum palm error and writes the held centre into caller-owned scratch space. Supply a reachable stand and validate contact before committing. Sample both palms for heavy props. The reference fixtures are elevated to explore reach. Ground alignment, independent berry/plant parts, tool contact, bag flap motion and full route integration remain for B–D.
+
+### A4 • Saves and review
+
+[Read-only import](../src/collections/save.js) clones before applying the existing migrations through v9. Derived stack information has no persisted fields. Unknown IDs keep their count. A generic fish remains one usable unit. A catch log is historical, and koi, sea bream and Lake Lord may already have separate stacks. Never rebuild stock from catch history or grant a second donation. Future persisted fields require the next numbered migration and round-trip tests.
+
+Run `node --test tests/unit/world-collections.test.mjs`, then the [project checks](../AGENTS.md). Run `npm run dev` and open [collectionstudio.html](../collectionstudio.html) at the server root. Select each of the eight items, pause, rotate and scrub through contact, carry, stow and recovery. The left side reconstructs the pickup trajectory without effects. The right side follows the player rig. Current art includes the existing jar proxy for honey. Both views share the clock. The studio forces nosave before importing game state and owns its own scene, temporary vectors and controller. It borrows prop resources. Changing selection must leave storage and the live layout untouched.
+
+Review status: contact study pending KT review. No final visual choice recorded.
+
+With the dev server running, run `node tools/check-collection-studio.mjs` to measure all eight fixtures with Chromium. An optional URL selects another dev port or the bundled study. The check asserts less than 0.01 world units between the object centre grip and source, and less than 0.025 to the bag opening at deposit. These are studio tolerances. Inspect both hands, angle and clipping visually before accepting any new pose.

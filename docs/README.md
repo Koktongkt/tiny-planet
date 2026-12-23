@@ -4,6 +4,7 @@ Start with the [project instructions](../AGENTS.md). Find the task below, then o
 
 | Task | Guide | Implementation or evidence |
 | --- | --- | --- |
+| World collections and gathering | [Design and integration](world-collections.md) · [Generated audit](collection-audit.md) | [Catalogue](../src/collections/catalogue.js) · [Timing](../src/collections/contact.js) · [Grip](../src/collections/grip.js) · [Save import](../src/collections/save.js) · [Studio](../collectionstudio.html) · [Tests](../tests/unit/world-collections.test.mjs) |
 | Manage memory on every target | [A–D memory checklist](memory-framework.md#memory-checklist) | [Manager](../src/memory/index.js) · [Scheduler](../src/memory/scheduler.js) · [Static geometry](../src/memory/paintedBatch.js) · [Residency](../src/memory/residency.js) |
 | Check mobile memory and visual regressions | [Memory checks](memory-framework.md#regression-checks) · [CI](ci-architecture.md) | [Runner](../tests/perf/memory-check.mjs) · [Limits](../tests/perf/memory-budget.json) · [Startup](../tests/perf/mobile-memory.mjs) · [Journey](../tests/perf/memory-journey.mjs) · [Visual comparison](../tests/perf/memory-visual.mjs) · [Region visits](../tests/perf/region-memory.mjs) · [Repeated play](../tests/perf/memory-lifecycle.mjs) |
 | Change loading or Start | [Title art and behaviour](../ART_DIRECTION.md#loading-screen) | [Boot](../src/title/boot.js) · [Garden](../src/title/animateTitle.js) · [Smoke test](../tests/smoke/loader.spec.js) |

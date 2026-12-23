@@ -85,3 +85,32 @@ test('misses, dropped contact window, cancellation and failed storage never awar
     a.step(samplePickup(p,2),true,mode!=='no bag')
   }
 })
+
+import { Group, Vector3 } from 'three'
+import { makeGrip } from '../../src/collections/grip.js'
+
+test('two-handed attachment tracks a turned actor and reports unreachable targets',()=>{
+  const parent=new Group(), B={root:new Group()}, S={}
+  parent.position.set(4,1,-6)
+  parent.rotation.set(.3,1,.25)
+  parent.add(B.root)
+  for (const side of ['R','L']){
+    const up=B['up'+side]=new Group(), fo=B['fo'+side]=new Group()
+    B.root.add(up)
+    up.position.x=side==='R'?.045:-.045
+    up.add(fo)
+    fo.position.y=-.08
+    S['el'+side]=new Vector3(0,-.08,0)
+    S['hd'+side]=new Vector3(0,-.16,0)
+  }
+  const solve=makeGrip(),plan=planPickup('wood'),out=new Vector3()
+  const point=parent.localToWorld(new Vector3(0,-.10,.075))
+  const bag=parent.localToWorld(new Vector3(.01,-.10,.062))
+  const contact=samplePickup(plan,plan.duration*plan.contact)
+  assert.ok(solve(B,S,plan,contact,point,bag,.045,out)<.001)
+  assert.ok(out.distanceTo(point)<.001)
+  const storage=samplePickup(plan,plan.duration*plan.deposit)
+  assert.ok(solve(B,S,plan,storage,point,bag,.045,out)<.001)
+  assert.ok(out.distanceTo(bag)<.001)
+  assert.ok(solve(B,S,plan,contact,new Vector3(90,0,0),bag,.045,out)>1)
+})
