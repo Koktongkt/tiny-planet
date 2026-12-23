@@ -13,6 +13,11 @@ The player, 26 live villagers and Masaru in review use the same [motion controll
 | Personal timing, fidgets, rare gestures and reactions | [Personality profiles](../../src/characters/motion.js) and [villager responses](../../src/characters/villagers/cast.js) |
 | Villager models and job-specific poses | [Villagers](../../src/characters/villagers/) |
 | Fitting, occupied hands and rig loading | [Pilot](../../src/characters/rig/Pilot.jsx), [BatchMember](../../src/characters/rig/BatchMember.jsx) and [grips](../../src/characters/rig/grips.js) |
+| Turning, setting off and stopping | [Pivot](../../src/animation/pivot.js) |
+| Making way and bumps | [Make way](../../src/npc/makeWay.js) and [bump](../../src/animation/bump.js) |
+| Wind and rain on people | [Weather](../../src/animation/weather.js) |
+| Her slopes, jumps and landings | [Footing](../../src/animation/footing.js) |
+| Who a villager looks at | [Notice](../../src/animation/notice.js) |
 | Distance, cadence and pose | [Controller](../../src/animation/controller.js), [player gait](../../src/animation/playerGait.js), [villager walk](../../src/animation/villagerWalk.js) and [base skeleton](../../src/GhibliPerson.jsx) |
 | Gaze, breathing, expression and follow-through | [Life layer](../../src/animation/life.js), [villager adapter](../../src/animation/live.js) and [secondary motion](../../src/animation/secondary.js) |
 | Physical response | [Springs](../../src/physics/springs.js), [vertical motion](../../src/physics/ground.js) and [foot support](../../src/physics/support.js) |
@@ -68,6 +73,60 @@ The walk review approved the fitted cadence and removal of the extra running and
 - Fitted villagers use the travel layer for stopping and turning. Keep personal gestures, task timing, face and hair responses. Avoid adding a second start impulse, run detector, knee correction or head turn in the life layer.
 
 Run `node --test tests/unit/{fitted-routes,approved-motion,shared-motion,live-motion}.test.mjs` in Bash. In the game check a walking greeting, a bench departure, a slow stop, a mill carry and a handcart turn. Review an entire route when changing travel speed. Changing a schedule can affect how often a visit fits into one period.
+
+### Turning, setting off and stopping (approved B, 23 December 2026)
+
+[Pivot](../../src/animation/pivot.js) owns how a routed villager changes facing and speed. The [Walker](../../src/App.jsx) still decides the route and the wanted facing each frame, then turns `L.heading.facing` toward it. Assign `fwd` freely in a routine. Never write the group's rotation directly, or the villager snaps.
+
+- KT compared 150, 220 and 300 degrees a second and picked **220**. The rate scales with each villager's pace, from 75% to 125%, so elders turn slower and children faster.
+- The head leads a turn, then the shoulders, then the feet. A planted foot keeps its heading while the body turns over it. The other lifts and lands ahead. Steps apply to standing poses only, never while seated.
+- Speed builds over one step and eases out within most of one. A chat or wave lets the current step finish. A villager facing more than about 100 degrees away turns before walking.
+- New work and sitting wait until the villager is within 0.7 radians of the wanted facing. Placement jumps over 0.15 units and hidden villagers take the new facing at once.
+
+Run `node --test tests/unit/pivot.test.mjs`. In the game, start a chat from behind a path walker and watch a farmer leave a finished row. Before this change 90 seconds of play held 52 single-frame turns over 20 degrees. It should hold none.
+
+### Noticing her (approved B, 23 December 2026)
+
+[Notice](../../src/animation/notice.js) decides who a villager looks at. The [Walker](../../src/App.jsx) only supplies `st.sights` (her, and Pip at a run) and `st.friend` (whoever they are waving to). The villager adapter runs it, and every [cast face](../../src/art/chibi/castFace.jsx) reads `st.regard` for the eyes, so it adds no draw calls.
+
+- The eyes land first, the head follows about 0.13 seconds later, and free shoulders share a little. KT compared a head share of .35, .6 and .85 and picked **.6**. The eyes cover what is left.
+- Each row in `people` sets range, hold, head size, the wait before looking again, nod, smile and wide eyes. Momo stares, Gonta barely turns, Shizuka and Ume incline their heads. Ume's eyes stay closed. A missing name uses the calm default.
+- Nobody sees behind them. A chat keeps eye contact, a wave goes to the neighbour, and other looks end and wait. Leaving and returning earns another look.
+- Pours, hoe strokes, handoffs, family scenes, personal fidgets and greetings keep the head. Other tasks get a shorter, smaller glance. Reduced motion scales the head to 40%.
+
+Run `node --test tests/unit/notice.test.mjs`. In the game, walk past a stall, stop beside it, then leave and come back.
+
+### Sharing space and bumps (approved A, 23 December 2026)
+
+Walkers make way before they touch. The rules live with the [moving actors](../blocking-framework.md#making-way). When she does walk into someone, `bumpInto` in [App](../../src/App.jsx) sets `st.bump` on both people and [bump](../../src/animation/bump.js) poses them.
+
+- KT compared sizes of .6, 1 and 1.4 and picked the **light .6**. A jog gives the full force and a walk about half. A brush, a slide along someone or a push slower than 0.45 units a second does nothing.
+- Both rock on their feet. The villager looks surprised, turns to her and nods. She rebounds 3 to 6 cm and keeps facing them. The rebound passes through every collision check. Another bump needs 1.5 seconds.
+- Seated villagers move half as much. Cart grips, family links and fish handoffs keep their pose. Free arms lift a little. Occupied arms stay in the grip. Reduced motion scales the sway to 35%.
+
+Run `node --test tests/unit/make-way.test.mjs`. In the game, jog into a stallholder, then walk along their side.
+
+### Weather (approved B, 23 December 2026)
+
+[Weather](../../src/animation/weather.js) turns the world's wind and rain into posture. `feelWind` samples the meadow's own gust band (`meadowGust`, `WIND_DIR`) at a person's position, scaled by the shared `coastalWind`, and returns it in their frame: `along` pushes from behind, `across` toward +X. The villager adapter and [her model](../../src/characters/player/ChibiHer.jsx) both read it. Don't add a private gust timer.
+
+- KT compared .6, 1 and 1.4 times the posture angles and picked **1**. They cover the lean into the wind and the rain hunch. Cloth and hair keep their existing springs and limits.
+- At the first drops each person glances up within about three seconds, then hunches and squints. Walkers go up to 25% faster, or 12% for walks under 1.7 steps a second. Path walkers skip their pauses above .25 rain.
+- `inRain` lists who stays dry: Mina's parasol, counters, seats and shelter stops. Add new covered actions there. Occupied arms stay in the grip. Reduced motion scales the posture to 30%.
+- `st.sights` marks the live game. The studios have none, so their approved breeze and poses stay unchanged.
+
+Run `node --test tests/unit/people-weather.test.mjs`. Her scarf and hair on a breezy day still need a look in the game.
+
+### Her slopes, jumps and landings (approved B, 23 December 2026)
+
+[Footing](../../src/animation/footing.js) poses her on uneven ground and in the air. It changes posture only. Speed, jump height, collisions and input stay with the controller.
+
+- KT compared .6, 1 and 1.4 times the angles and picked **1**. She leans into a climb, sits back on a descent and keeps her gaze level. `st.grade` makes `footCycle` take up to 27% more, shorter steps for the same ground speed.
+- `lean` runs before the contact solver, so both boots stay on the slope. `pose` runs after it for the air and the landing. A landing while walking sinks through the solver. A standing one bends the knees itself.
+- Drops under .05 units are kerbs and do nothing. A full jump is about .26 units and the landing is over in .42 seconds. Reduced motion scales everything to 40%.
+- Left out: a hand on a wall. Houses and trees block her with circles that don't match the visible surface, so the hand sinks in or floats. It needs surface shapes first.
+
+Run `node --test tests/unit/player-footing.test.mjs`. In the game, climb the meadow, walk back down, and jump standing and at a jog.
 
 ### Approved baseline, 16 December 2026
 

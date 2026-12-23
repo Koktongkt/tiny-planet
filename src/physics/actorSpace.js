@@ -37,6 +37,7 @@ export function makeActorSpace(scale=1, sphere=false) {
     // Large discontinuities are warps (doors, stage changes, debug placement).
     const warp=length>1.5*inv
     const hit=blocked(owner,warp?p:prev,p,r)
+    body.touch=hit&&!warp?hit.owner:null
     if(!hit){
       if(body.passing && (bodies.get(body.passing.owner)!==body.passing || prev.distanceToSquared(body.passing.at)>((r+body.passing.r+.10)*inv)**2))body.passing=null
       prev.copy(p);return false
@@ -93,7 +94,7 @@ export function makeActorSpace(scale=1, sphere=false) {
     owner.x=point.x;owner.z=point.z
     return changed
   }
-  return {place,floor,remove:owner=>bodies.delete(owner),clear:()=>bodies.clear(),
+  return {place,floor,touched:owner=>bodies.get(owner)?.touch??null,remove:owner=>bodies.delete(owner),clear:()=>bodies.clear(),
     available:(p,r,owner)=>!blocked(owner,p,p,r)}
 }
 export const roomActors=makeActorSpace()

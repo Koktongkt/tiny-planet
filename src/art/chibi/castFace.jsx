@@ -493,9 +493,12 @@ export function makeFace({ kind, glasses: glassC, wire = null, defaultSquint = 0
       const shut = st.act === 'nap' || (L && L.idle > 25 && !(L.lie > 0.3)), moT = mood === 'sleepy' ? (shut ? 0 : 0.42) : mood === 'tired' ? 0.66 : 1
       o.mo = approach(o.mo, moT, moT < o.mo ? 1.6 : 6, dt)
       let cell = CELL[mood] ?? 0, gx = L ? L.gx : 0, gy = L ? L.gy : 0, squint = (L ? L.squint : 0) + defaultSquint, blushU = (L ? 1 + 0.32 * L.blush * (0.75 + 0.25 * Math.sin(clock.elapsedTime * 2.6)) : 1) * blush
+      const seen = st.regard // attention (animation/notice.js): the eyes go to whoever they noticed
+      if (seen?.w > .001) { gx += (seen.x - gx) * seen.w; gy += (seen.y - gy) * seen.w; squint += seen.smile * seen.w }
+      if (seen?.wince) squint += seen.wince // rain or a headwind in the face
       if (L && L.fsq) squint = Math.max(squint, 0.4 * L.fsq)
       open = Math.min(open, 1) * o.mo
-      let lashT = mood === 'sleepy' ? 1 : 0, bigT = mood === 'excited' ? 1.05 : 1, arc = L ? L.arc || 0 : 0
+      let lashT = mood === 'sleepy' ? 1 : 0, bigT = (mood === 'excited' ? 1.05 : 1) + (seen ? .06 * seen.wide * seen.w + .07 * (seen.oh || 0) : 0), arc = L ? L.arc || 0 : 0
       if(kind==='suzu'||kind==='genji'){
         const t=st.millTime||0,child=kind==='suzu'
         const smile=(start,len)=>Math.sin(Math.PI*Math.max(0,Math.min(1,(t-start)/len)))**2
@@ -505,6 +508,7 @@ export function makeFace({ kind, glasses: glassC, wire = null, defaultSquint = 0
       }
       if(kind==='shizuka' && st.act==='teaLaugh') arc=Math.sin(Math.PI*Math.min(1,(st.teaTime||0)/2.6))**2
       if(kind==='shizuka' && st.act==='teaWelcome' && st.teaTime<1.2) cell=CELL.excited
+      if (seen?.oh > .35 && kind !== 'ume') cell = CELL.excited // a bump: a small "oh!"
       if (arc > 0) open = Math.min(open, 1 - arc)
       if (forced && FACES.includes(forced)) { cell = CELL[forced]; gx = gy = squint = 0; blushU = blush; open = forced === 'blink' || forced === 'sleepy' ? 0 : 1; lashT = forced === 'sleepy' ? 1 : 0; bigT = forced === 'excited' ? 1.05 : 1
         if (forced !== 'blink' && forced !== 'sleepy') squint = defaultSquint

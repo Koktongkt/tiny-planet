@@ -1,4 +1,7 @@
 import {walkingPersonality} from './walkPersonality.js'
+import {makeNotice} from './notice.js'
+import {makeBump} from './bump.js'
+import {calm,feelWind,makeWeather,wince} from './weather.js'
 import {motionMemory,sampleMotion,walkingAction} from './controller.js'
 import {Vector3} from 'three'
 import {cast} from '../characters/villagers/cast.js'
@@ -26,6 +29,7 @@ export function liveMotion(name,reduced){
   const accent=walkingPersonality(name,reduced) || silent
   const seller=name==='Mio'||name==='Nagi'
   const drive=secondaryMotion(name)
+  const notice=makeNotice(name,reduced),bump=makeBump(reduced),weather=makeWeather(name,reduced),air=calm()
   const motion={pitch:0,roll:0,cloth:0,settle:0}
   const rig=response(name,motion)
   const scratch=new Vector3(),right=new Vector3(),prev=new Vector3(),scale=new Vector3(1,1,1)
@@ -36,7 +40,7 @@ export function liveMotion(name,reduced){
   const travel=travelController(name,ground,reduced)
   return {
     name,travel,secondary:rig,
-    step(st,dt,n,fwd,full,flat,talking,social,weather){
+    step(st,dt,n,fwd,full,flat,talking,social,sky){
       const a=st.act,m=st.move
       sampleMotion(frame,st,dt)
       if(a!=="play")peak=land=0
@@ -57,13 +61,17 @@ export function liveMotion(name,reduced){
       const carrying=st.millCarry||walkingAction(a)
       const busy=talking||st.cartGrips||st.holdBale||st.familyLink||st.sisterAct||st.fishAction||handsBusy.has(a)
       const time=st.t||0
-      const breeze=(weather==='breezy'?.9:weather==='storm'?.65:.28)*
+      // In the world everyone shares the grass's gust. Cloth trails away from it.
+      const live=!!st.sights
+      if(live){feelWind(air,n,fwd,right);st.wind=air}
+      const breeze=live?-air.along:(sky==='breezy'?.9:sky==='storm'?.65:.28)*
         Math.max(0,Math.sin(.73*time+1.1))**4*Math.sin(2.4*time)
+      const cross=live?air.across:breeze
       const active=full&&!busy&&!carrying
       // Keep the shared gait and spring response. Only the harbour pulse
       // replaces the ambient wind, without adding a second body or hand pose.
       const gust=seller?(st.seaGust??0):0
-      const sample=drive(Math.min(dt,.08),-Math.cos(2*st.phase)*m,st.brake,turn,breeze*(1-gust)+gust,land)
+      const sample=drive(Math.min(dt,.08),-Math.cos(2*st.phase)*m,st.brake,turn,breeze*(1-gust)+gust,land,cross*(1-gust)+gust)
       land=0
       const k=active?gain:0
       motion.pitch=sample.pitch*k
@@ -71,16 +79,28 @@ export function liveMotion(name,reduced){
       motion.cloth=sample.cloth*k
       motion.settle=sample.settle*k
       accent.step(st,dt,full&&!busy&&!social,n,right)
+      bump.step(st,dt)
+      st.startled=bump.age<1.7
+      notice.step(st,dt,n,fwd,full)
+      st.regard=notice.regard
+      st.regard.oh=bump.surprise
+      weather.step(st,dt,air,st.sights?.rain||0,st.stage)
+      st.regard.wince=live?wince(weather.hunch,air):0
       this.active=active
       this.social=social
     },
-    finishWalk(B,st){accent.pose(B,st)},
+    finishWalk(B,st,S){accent.pose(B,st);if(S)st.pivot?.pose(B,S);notice.pose(B)},
     pose(B,S,st){
       if(!ready){
         B.root.parent.getWorldScale(scale)
         ground.stance=Math.abs(S.hpL.x)
         ready=true
       }
+      if(!st.cartGrips){st.pivot?.look(B,st.turnGap,reduced?.25:1);notice.shoulders(B,st)}
+      const free=!st.batch?.occupied&&!st.millCarry&&(!st.act||approaches.has(st.act)||st.act==='look')
+      if(st.sights&&!st.familyLink&&!st.fishAction)weather.pose(B,free&&!st.cartGrips)
+      if(!st.cartGrips&&!st.familyLink&&!st.fishAction)
+        bump.pose(B,free,!st.act||st.act==='look'?1:st.act==='sit'?.5:.85)
       if(!this.active)return
       const a=st.act,age=frame.age
       if(!a){

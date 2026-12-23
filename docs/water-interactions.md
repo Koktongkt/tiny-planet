@@ -30,3 +30,13 @@ The compact boat adds four small droplets when a blade enters and two on release
 [Harbour swell](../src/world/harbourSwell.js) supplies extra vessel heave only above .016 wave amplitude. The player boat and [seat](../src/world/seaRide.js) use the same sample. The cabin boat responds more gently. Keep the unmodified sea surface for the wake and buoys. The [helm](../src/world/seaHelm.js) limits forward speed to 1.04 world units per second offshore and .55 in the harbour. Verify with the sea and harbour unit tests and compare calm water with high-tide storm swell.
 
 Each vessel owns one `hullSpray` sampler. The rising wave face can throw a short outward fan at the exposed side of the hull. The weather and tide amplitude controls the likelihood, height and droplet count. Clear water through .013 stays quiet. Each wave has a repeatable variation per vessel, so turning through the same crest cannot retrigger the spray. One fan and its foam share one existing event slot. Check the harbour in clear weather and high storm swell, including moored boats and turns.
+
+## Damp footprints (approved B, 23 December 2026)
+
+[Footprints](../src/world/Footprints.jsx) leaves prints on the path and the market square while the ground is wet: hers, nearby villagers' and Pip's paws. [Footfall](../src/world/footfall.js) finds each step from the walk cycle the rig already runs, so a new gait needs no extra events.
+
+- KT compared strengths of .4, .65 and .9 and picked **.65**. `printStrength` scales it with the drying ground and fades it in a downpour.
+- One instanced mesh of 144 prints, one draw call. It is hidden in dry weather, indoors and in orbit. The shader ages each print over 17 seconds and the CPU writes one instance per step.
+- `printable` limits prints to the path and the square, off bridges. Villagers and Pip count within 4.5 units of her.
+
+Run `node --test tests/unit/footprints.test.mjs`. In the game, walk the path just after a shower. The first rain day in a new world is day 3, with the rain ending at 14:00.

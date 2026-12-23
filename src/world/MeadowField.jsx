@@ -3,6 +3,9 @@ import {meadowBloom,bloomColours,meadowGust,sailSpeed} from './meadowBloom.js'
 import {meadowPlant, meadowCrown} from './meadowPlants.js'
 import {SU} from '../art/season/hooks.js'
 import {fieldDistance} from './meadowRelief.js'
+import {inField} from './meadowLayout.js'
+import {fillWalkers} from './footfall.js'
+import {NPCS} from '../talk/state.js'
 import {buildHouse} from '../props/houses/buildHouse.js'
 import {enableOutdoorShadows} from './outdoorLight.js'
 import '../props/items/market.js'
@@ -80,6 +83,7 @@ function field(open = []) {
 }
 
 const TRAIL_N = 8 // her trail points (see U below)
+const WALK_N = 4 // villagers and Pip in the grass near her
 const ROOT = `
   vec4 mg_wp = instanceMatrix * vec4(0., 0., 0., 1.);
   mat3 mg_im = mat3(instanceMatrix);
@@ -118,8 +122,16 @@ const BEND = `
     float k = (1. - smoothstep(0.04, 0.24, dl)) * exp(-tp.w * 2.2) * cos(tp.w * 5.5);
     if (abs(k) > abs(mg_pw)) { mg_pw = k; mg_pd = dl > 1e-4 ? dh / dl : vec3(0.); }
   }
+  // villagers and Pip part it too. The loop ends at once when none of them are in the grass
+  float mg_her = 1.;
+  for (int i = 0; i < ${WALK_N}; i++) {
+    if (float(i) >= uWalkN) break;
+    vec3 dh = mg_wp.xyz - uWalk[i].xyz; dh -= mg_n * dot(dh, mg_n); float dl = length(dh);
+    float k = uWalk[i].w * (1. - smoothstep(0.04, 0.22, dl));
+    if (k > abs(mg_pw)) { mg_pw = k; mg_her = 0.; mg_pd = dl > 1e-4 ? dh / dl : vec3(0.); }
+  }
   // pushed outward, a little forward with her stride (only while bent, not on the rebound), and pressed down
-  mg_disp += (mg_pd * 0.6 + uHerVel * 0.35 * max(mg_pw, 0.)) * mg_pw * mg_H * mg_bend;
+  mg_disp += (mg_pd * 0.6 + uHerVel * 0.35 * mg_her * max(mg_pw, 0.)) * mg_pw * mg_H * mg_bend;
   vPush = max(mg_pw, 0.) * mg_h;
   // a bent blade keeps its length: it leans over (capped well short of flat) and its tip comes down to match
   float mg_L = mg_H * mg_h, mg_D = length(mg_disp), mg_cap = 0.7 * mg_L;
@@ -161,11 +173,16 @@ const FRAG = `
       if (bd < e) { e = bd; mg_shadeB = 0.84 + 0.28 * mg_hash(f + 23.); } }
     dBlade = e; dAll = min(d, e);
   }`
-const HEAD = `uniform float uTime; uniform vec4 uSky; uniform vec4 uPulse; uniform vec3 uWind; uniform vec3 uSide; uniform vec4 uTrail[${TRAIL_N}]; uniform vec3 uHerVel; uniform vec3 uCam; uniform vec3 uFlock[9];\nvarying float vGust; varying float vPush; varying vec3 vCard;\n`
+const HEAD = `uniform float uTime; uniform vec4 uSky; uniform vec4 uPulse; uniform vec3 uWind; uniform vec3 uSide; uniform vec4 uTrail[${TRAIL_N}]; uniform vec4 uWalk[${WALK_N}]; uniform float uWalkN; uniform vec3 uHerVel; uniform vec3 uCam; uniform vec3 uFlock[9];\nvarying float vGust; varying float vPush; varying vec3 vCard;\n`
 // her trail: uTrail[0] is where she is now, the rest where she was (xyz planet space, w its age in seconds)
 const STEP = 0.09, OLD = 9
 const TRAIL = Array.from({ length: TRAIL_N }, () => new THREE.Vector4(0, 0, 0, OLD))
-const U = { uFlock: {value: window.flockGrass=Array.from({length:9},()=>new THREE.Vector3())}, uTime: wind.time, uSky:{value:new THREE.Vector4()}, uPulse:{value:new THREE.Vector4(sealPos.x,sealPos.y,sealPos.z,-1)}, uWind: { value: WIND_DIR }, uSide: { value: WIND_SIDE }, uTrail: { value: TRAIL }, uHerVel: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() } }
+const WALK = Array.from({ length: WALK_N }, () => new THREE.Vector4()), COMPANY = []
+const inGrass = o => inField(o.n) && !o.st?.millHidden
+// the point trails a little behind a moving walker, so the parting closes after them
+const standAt = (slot, o) => { _w.copy(o.n); if (o.velocity) _w.addScaledVector(o.velocity, -.1 / R); _w.normalize().multiplyScalar(R + height(_w)); slot.set(_w.x, _w.y, _w.z, o.st ? 1 : .8) }
+const _w = new THREE.Vector3()
+const U = { uWalk: { value: WALK }, uWalkN: { value: 0 }, uFlock: {value: window.flockGrass=Array.from({length:9},()=>new THREE.Vector3())}, uTime: wind.time, uSky:{value:new THREE.Vector4()}, uPulse:{value:new THREE.Vector4(sealPos.x,sealPos.y,sealPos.z,-1)}, uWind: { value: WIND_DIR }, uSide: { value: WIND_SIDE }, uTrail: { value: TRAIL }, uHerVel: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() } }
 const glslColor = (h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(3)}, ${c.g.toFixed(3)}, ${c.b.toFixed(3)})` }
 
 function grassMaterial() {
@@ -289,6 +306,10 @@ export default function MeadowGrass({ P, open, home }) {
     for (let i = 1; i < TRAIL_N; i++) TRAIL[i].w = Math.min(OLD, TRAIL[i].w + dt)
     if (_last.distanceTo(_p) > STEP) { for (let i = TRAIL_N - 1; i > 1; i--) TRAIL[i].copy(TRAIL[i - 1]); TRAIL[1].set(_last.x, _last.y, _last.z, 0); _last.copy(_p) }
     live.set(_p.x, _p.y, _p.z, (P.h || 0) > 0.12 ? OLD : 0)
+    COMPANY.length = 0
+    if (!orbit) for (const o of NPCS) if (o.ready && o.obj?.visible) COMPANY.push(o)
+    if (!orbit && window.__dog?.n && window.__dog.state !== 'onBike') COMPANY.push(window.__dog)
+    U.uWalkN.value = fillWalkers(WALK, P.n, COMPANY, 6 / R, standAt, inGrass)
     // her stride direction, smoothed (planet space, world units per second, capped)
     _v.copy(_p).sub(_prev).divideScalar(Math.max(dt, 1e-3)); if (_v.length() > 3) _v.setLength(3); _prev.copy(_p)
     U.uHerVel.value.lerp(_v.multiplyScalar(0.25), 1 - Math.exp(-dt * 6))
