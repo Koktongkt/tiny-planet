@@ -29,7 +29,7 @@ export function chooseClimbTrees(trees, { avoid = new Set(), most = 4 } = {}) {
   const open = (p, skip, room) => all.every(({ t, o }) => skip.includes(t) || o.distanceToSquared(p) > (t.role === 'sapling' ? .34 + room : trunkR(t) + room) ** 2)
   for (let i = 0; i < picks.length; i++) for (let j = i + 1; j < picks.length; j++) {
     const a = picks[i], b = picks[j], d = a.o.distanceTo(b.o)
-    if (d < 1.25 || d > 1.95 || Math.abs(a.o.length() - b.o.length()) > .2) continue
+    if (d < 1.36 || d > 1.95 || Math.abs(a.o.length() - b.o.length()) > .2) continue
     const mid = a.o.clone().add(b.o).normalize(), seen = gapTo(north, mid); if (seen > 1.7) continue
     let ok = true; const p = V(), n = V(), bough = (d - GAP) / 2
     for (let k = 1; k < 12 && ok; k++) {
@@ -62,7 +62,7 @@ function makeLane(tree, curve, id, high) {
   const length = curve.getLength() * tree.s, lane = { id, tree, high, length, dip: 0, vel: 0, load: 0, dir: pts[N].clone().sub(pts[8]).projectOnPlane(tree.n).normalize() }
   // the nearest a monkey's ears, or a hanging body, may come to the trunk
   const first = room => { for (let i = 0; i <= N; i++) if (away[i] > trunkR(tree) + room) return i / N; return .6 }
-  lane.sit = first(.125); lane.stand = first(.09); lane.hang = first(.13)
+  lane.sit = first(high ? .15 : .115); lane.stand = first(.09); lane.hang = first(.13)
   /** the bough at u, `lift` radii above its centre (negative: below) */
   lane.at = (u, lift, out) => { const f = max(0, min(1, u)) * N, i = min(N - 1, f | 0), k = f - i
     out.lerpVectors(pts[i], pts[i + 1], k)

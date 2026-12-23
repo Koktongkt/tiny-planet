@@ -1,9 +1,9 @@
-// Seated forest studies. +Z faces forward, soles at y=0, units in thousandths.
-import {MathUtils, BufferGeometry, CatmullRomCurve3, TubeGeometry, Vector3, Color, BufferAttribute} from 'three'
+// The monkeys' faces, coats and tails, on the pivots of the agile rig (monkeyRig.js). +Z faces forward, units in
+// thousandths. The body's centre is the root's origin once the rig has posed it.
+import {BufferGeometry, CatmullRomCurve3, TubeGeometry, Vector3, Color, BufferAttribute} from 'three'
 import {wildlifeTemplate} from '../memory/wildlife.js'
 import {group, oval, eye, finish, ink, headInk, part, line} from '../meadow/meadowWildlife.js'
-import {monkeyActivities} from './monkeyActivities.js'
-import {monkeyMotion} from './monkeyMotion.js'
+import {monkeyRig} from './monkeyRig.js'
 import {forestAwake} from '../animals/encounters.js'
 
 function tailTube(parent,points,r,c){
@@ -78,15 +78,13 @@ function build(silver){
   const root=group(null,'forestMonkey'),body=group(root,'body',0,49,0)
   oval(body,[0,0,0],[44,49,39],fur,(x,y,z)=>[x*(1-.14*y),y,z],true,24)
   oval(body,[0,-6,20],[27,36,24],cream,null,false,22)
-  const tail=group(root,'tail',0,20,-19)
-  if(silver)tailTube(tail,[[0,0,0],[56,6,-6],[79,7,27],[77,1,67],[50,-6,88],[12,-8,98],[-33,-8,95]],12,'#96858a')
-  else tailTube(tail,[[0,0,0],[59,4,-19],[114,23,-10],[146,63,2],[135,94,8],[105,92,12],[98,71,12],[112,60,12],[121,68,12]],7.5,fur)
+  // Silver's tail wraps round when Silver sits
+  if(silver)tailTube(group(root,'tail',0,20,-19),[[0,0,0],[56,6,-6],[79,7,27],[77,1,67],[50,-6,88],[12,-8,98],[-33,-8,95]],12,'#96858a')
   const travel=group(root,'travel')
   const brush=group(travel,'brush')
   tailTube(brush,silver?[[0,0,0],[0,6,-39],[6,18,-82],[9,44,-123],[6,48,-159],[0,36,-178]]:
     [[0,0,0],[0,11,-38],[0,45,-75],[0,85,-91],[0,97,-119],[0,81,-141],[0,59,-131],[0,62,-115]],
     silver?11:7.5,silver?'#96858a':fur)
-  const seat=group(root,'seat')
   const head=group(body,'head',0,105,4)
   oval(head,[0,0,0],[81,68,65],fur,(x,y,z)=>[x*(1-.11*y),y,z],true,40)
   faceMask(head,face,silver)
@@ -122,11 +120,6 @@ function build(silver){
       }
       oval(group(travel,end+s),[0,0,0],hand?[13,12,14]:[15,13,17],cream,null,true,14)
     }
-    oval(seat,[s*37,25,8],[24,23,26],fur)
-    oval(seat,[s*36,20,37],[20,20,16],cream,null,true,20)
-    const arm=group(body,'arm'+s,s*32,18,12)
-    oval(arm,[0,-12,11],[13,27,14],fur,(x,y,z)=>[x+.34*s*y,y,z-.5*y])
-    oval(arm,[-s*7,-19,33],[12.5,12.5,12],cream)
   }
   for(let i=0;i<2;i++){
     const dir=silver?-1:1
@@ -157,44 +150,11 @@ function build(silver){
   return finish(root,ink,210,175)
 }
 
+/** { root, set(pose, dt, t), reset() }: share the art, own the pivots and the pose */
 export function forestMonkey(kind){
   if(!['silver','capuchin'].includes(kind))throw new Error('Unknown monkey coat')
   const silver=kind==='silver'
-  const root=wildlifeTemplate('monkey:'+kind,keep=>keep(build(silver),ink,headInk)).clone()
-  const get=name=>root.getObjectByName(name)
-  const head=get('head'),body=get('body'),tail=get('tail'),eyes=[get('eye1'),get('eye-1')]
-  const travel=monkeyMotion(get,silver)
-  const acts=monkeyActivities(get,silver)
-  function move(t,opts){
-    acts.reset()
-    travel(t,opts)
-    acts.expression(t,opts?.mode)
-  }
-  function pose(t){
-    travel.rest()
-    acts.reset()
-    acts.expression(t)
-    const breath=Math.sin(2.5*t)
-    body.position.y=49+breath
-    // Short saccades with a long fixation. The torso follows only the
-    // larger glance. Keep breathing independent from where the animal looks.
-    const beat=t/(silver?8.4:6.7),phase=beat%1
-    const glance=Math.sin(2.4*Math.floor(beat)+.8)*.18*
-      (MathUtils.smoothstep(phase,.18,.21)-MathUtils.smoothstep(phase,.42,.49))
-    body.rotation.y=glance*.23
-    head.rotation.set(-.055+.009*breath,glance,silver?.025:-.035)
-    tail.rotation.z=0
-    tail.rotation.y=silver?.035*Math.sin(t):.17*Math.sin(2*t)
-    tail.rotation.x=silver?0:.06*breath
-    const blink=Math.min(Math.abs(phase-.18),Math.abs(phase-.79))*6.7
-    for(const e of eyes)e.scale.y=.055+.945*MathUtils.smoothstep(blink,0,.092)
-  }
-  pose(0)
-  function activity(t,action,progress,personality=0){
-    pose(t)
-    acts.perform(t,action,progress,personality)
-  }
-  return {root,pose,move,activity}
+  return {...monkeyRig(wildlifeTemplate('monkey:'+kind,keep=>keep(build(silver),ink,headInk)).clone(),silver),silver}
 }
 
 // A single silver slot per forest. A weather change can hide it, never reroll it.
