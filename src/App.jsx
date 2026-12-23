@@ -831,19 +831,22 @@ const _c0 = new THREE.Vector3(), _tw = new THREE.Vector3()
 const _wqYui=new THREE.Quaternion()
 const BREAK_SEAT = OLD_WORLD ? null : bench2Seat(0)
 // Shared by every walker. The Traveller refreshes it once a frame.
-const SIGHTS = { her: null, pip: null }
+const SIGHTS = { her: null, pip: null, rain: 0 }
 // Everyone a walker makes way for, refreshed with the sights. She counts with her own velocity.
 const COMPANY = [], HER = { n: null, velocity: new THREE.Vector3() }, _sideways = new THREE.Vector3(), _base = new THREE.Vector3()
+// Rain quickens a walk by up to a quarter, half that for the slow walkers.
+const hurry = pace => 1 + Math.min(1, SIGHTS.rain * 1.4) * (pace < 1.7 ? .12 : .25)
 // Ease a walker's speed along a route: turn first, round corners gently, slow into the last mark.
 const _way = new THREE.Vector3()
 function setPace(L, npc, goal, hold, left, speed, dt) {
   const cadence = npc.st.pilot?.pace, H = L.heading
-  let want = hold ? 0 : arrival(left, speed, cadence)
+  let want = hold ? 0 : arrival(left, speed, cadence) * hurry(cadence)
   if (want && H) { _way.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)); want *= aligned(headingGap(H.facing, _way, L.cur)) }
   return easePace(L, want, dt, cadence)
 }
 // Path and pace walkers move on a clock. L.wayGap is how far off that line they face.
 function clockPace(L, npc, speed, dt) {
+  speed *= hurry(npc.st.pilot?.pace)
   return easePace(L, L.heading ? speed * aligned(L.wayGap || 0) : speed, dt, npc.st.pilot?.pace)
 }
 function Walker({ w, i }) {
@@ -935,7 +938,7 @@ function Walker({ w, i }) {
       if (talking) mv = 0
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.rate = 1
     } else if (w.mode === 'path') {
-      const pz = w.pause, inPause = pz && ((t + i * 7.1) % pz.every) < pz.len
+      const pz = w.pause, inPause = pz && SIGHTS.rain < .25 && ((t + i * 7.1) % pz.every) < pz.len
       const spd = clockPace(L, npc, talking || inPause || greetHold ? 0 : (w.speeds?.[per] ?? 1), dt); L.clk += dt * spd * (L.pilotRate ?? 1); if (st.pathPause) act=st.pathPause(inPause,pz?.act); else if (inPause) act = pz.act; if (spd > 0) act = null
       const a = w.t0 + L.clk * w.sp; n = pathDir(a).normalize(); const n2 = pathDir(a + 0.01 * Math.sign(w.sp)).normalize()
       // Match the chosen speed to the current path tangent, including bends.
@@ -1523,7 +1526,7 @@ function Walker({ w, i }) {
       socialBusy=!!(cue.wave||cue.nod)
     }
     // What they may notice (animation/notice.js, lazy): her, Pip at a run, and whoever they are waving to.
-    st.sights = SIGHTS; st.tall = npc.h
+    st.sights = SIGHTS; st.tall = npc.h; st.stage = npc.stage
     const friend = L.gT > 0 ? L.greeted : replyWave ? npc.greeter : null
     st.friend = friend?.n && friend.n.distanceToSquared(n) < (1 / R) ** 2 ? friend.n : null
     // The route and the routines above choose where to face. Turn there on foot.
@@ -1909,6 +1912,8 @@ function Traveller() {
   const [gw, setGw] = useState(!!GM.W); useEffect(() => onBoot('game', () => setGw(true)), []) // gw: re-render once the game chunk is in, so the lantern and bike mount even if it lands after her bake
   function updateTraveller(_, dt) {
     SIGHTS.her = HOME.inside || HOME.alt || P.sailing || passenger.current ? null : P.n
+    SIGHTS.rain = T.rain || 0
+    PST.outAt = SIGHTS.her; PST.outFace = P.face
     COMPANY.length = 0
     for (const o of NPCS) if (o.ready && o.n && o.st.cart !== 'push' && !o.st.quayHidden && !o.st.forestHidden && !o.st.millHidden) COMPANY.push(o)
     HER.n = SIGHTS.her; HER.velocity.copy(P.fwd).multiplyScalar(P.footSpeed || 0)

@@ -6,9 +6,10 @@ export function secondaryMotion(name){
   const pitch=spring(rate,damping,1),roll=spring(rate*.85,damping,1)
   const cloth=spring(rate*.76,damping,1),settle=spring(rate*1.1,damping,1)
   const out={}
-  return (dt,step,brake,turn,breeze,impact)=>{
+  // cross is the sideways share of a real wind. The studios pass one breeze for both.
+  return (dt,step,brake,turn,breeze,impact,cross=breeze)=>{
     out.pitch=pitch(weight*(.48*step+brake+impact)+.24*wind*breeze,dt)
-    out.roll=roll(weight*turn+wind*.55*breeze,dt)
+    out.roll=roll(weight*turn+wind*.55*cross,dt)
     out.cloth=cloth(wind*breeze+weight*(turn+.6*step+.6*brake),dt)
     out.settle=settle(weight*(impact+.72*brake+.24*step),dt)
     return out

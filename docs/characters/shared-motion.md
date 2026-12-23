@@ -15,6 +15,7 @@ The player, 26 live villagers and Masaru in review use the same [motion controll
 | Fitting, occupied hands and rig loading | [Pilot](../../src/characters/rig/Pilot.jsx), [BatchMember](../../src/characters/rig/BatchMember.jsx) and [grips](../../src/characters/rig/grips.js) |
 | Turning, setting off and stopping | [Pivot](../../src/animation/pivot.js) |
 | Making way and bumps | [Make way](../../src/npc/makeWay.js) and [bump](../../src/animation/bump.js) |
+| Wind and rain on people | [Weather](../../src/animation/weather.js) |
 | Who a villager looks at | [Notice](../../src/animation/notice.js) |
 | Distance, cadence and pose | [Controller](../../src/animation/controller.js), [player gait](../../src/animation/playerGait.js), [villager walk](../../src/animation/villagerWalk.js) and [base skeleton](../../src/GhibliPerson.jsx) |
 | Gaze, breathing, expression and follow-through | [Life layer](../../src/animation/life.js), [villager adapter](../../src/animation/live.js) and [secondary motion](../../src/animation/secondary.js) |
@@ -103,6 +104,17 @@ Walkers make way before they touch. The rules live with the [moving actors](../b
 - Seated villagers move half as much. Cart grips, family links and fish handoffs keep their pose. Free arms lift a little. Occupied arms stay in the grip. Reduced motion scales the sway to 35%.
 
 Run `node --test tests/unit/make-way.test.mjs`. In the game, jog into a stallholder, then walk along their side.
+
+### Weather (approved B, 23 December 2026)
+
+[Weather](../../src/animation/weather.js) turns the world's wind and rain into posture. `feelWind` samples the meadow's own gust band (`meadowGust`, `WIND_DIR`) at a person's position, scaled by the shared `coastalWind`, and returns it in their frame: `along` pushes from behind, `across` toward +X. The villager adapter and [her model](../../src/characters/player/ChibiHer.jsx) both read it. Don't add a private gust timer.
+
+- KT compared .6, 1 and 1.4 times the posture angles and picked **1**. They cover the lean into the wind and the rain hunch. Cloth and hair keep their existing springs and limits.
+- At the first drops each person glances up within about three seconds, then hunches and squints. Walkers go up to 25% faster, or 12% for walks under 1.7 steps a second. Path walkers skip their pauses above .25 rain.
+- `inRain` lists who stays dry: Mina's parasol, counters, seats and shelter stops. Add new covered actions there. Occupied arms stay in the grip. Reduced motion scales the posture to 30%.
+- `st.sights` marks the live game. The studios have none, so their approved breeze and poses stay unchanged.
+
+Run `node --test tests/unit/people-weather.test.mjs`. Her scarf and hair on a breezy day still need a look in the game.
 
 ### Approved baseline, 16 December 2026
 
