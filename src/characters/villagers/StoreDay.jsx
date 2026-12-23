@@ -18,6 +18,7 @@ import {duration} from '../../animation/masaru.js'
 import {stepKeeper} from '../../animation/storeActor.js'
 import {attention,duty,keeperTasks,makeStoreDay,minuteAt} from '../../npc/masaruDay.js'
 import {shopWalker} from '../../npc/masaruRoute.js'
+import {makeLocal} from '../../npc/neighbours.js'
 import {TOUCH} from '../../touch.jsx'
 import Masaru from './Masaru.jsx'
 
@@ -44,14 +45,16 @@ function createDay(store){
   const keeper={key:'masaru',w:{talking:false},st,n:walk.n,h:MASARU_HEIGHT,
     distance:p=>talkDistance(walk.at||(!walk.inside&&'path'),walk.n,p)}
   let showing=0,showLater=false,extra=false,wasTalking=false
-  const facing=new Vector3()
+  const facing=new Vector3(),behind=new Vector3(0,0,1).applyQuaternion(store.quaternion),world={n:walk.n,quaternion:null}
+  const local=makeLocal(keeper)
+  walk.connect(keeper)
   let day,plan,choose,last,queued,count=0,now=0,t=0,end=0,rest=0,sleeping=false
   function stride(ds,dt){
     stock.visible=true
     st.act=null;st.actW=0;st.t=now;st.seatSurface=null
     st.pilot.advance(st,ds,dt)
     st.stepIdle(dt,false,false,null,true)
-    st.motionDriver.step(st,dt,walk.n,walk.face,true,true,false,false,WEATHER.kind)
+    st.motionDriver.step(st,dt,walk.n,keeper.facing,true,true,false,false,WEATHER.kind)
   }
   function frame(base,root,dt){
     const m=minuteAt(rot.a),wet=T.rain>.08||/rain|storm|drizzle/.test(WEATHER.kind)
@@ -62,7 +65,7 @@ function createDay(store){
     const want=duty(plan,m,wet,1440/(DAY_SEC*speed))
     const talking=keeper.w.talking
     if(!talking&&want==='sleep'&&(sleeping||last===undefined||walk.at==='home')){
-      friends.release();keeper.ready=keeper.pipReady=false;sample.visible=false;sleeping=true;base.visible=false;stock.visible=true;walk.dispose();return
+      local.leave();friends.release();keeper.ready=keeper.pipReady=false;sample.visible=false;sleeping=true;base.visible=false;stock.visible=true;walk.dispose();return
     }
     if(want==='arrival'&&last===undefined)walk.step('home',0,0)
     sleeping=false;base.visible=true
@@ -88,7 +91,6 @@ function createDay(store){
       base.position.copy(counter);base.quaternion.copy(store.quaternion)
     }else{
       base.position.copy(n).multiplyScalar(R+height(n)+.012)
-      base.quaternion.setFromRotationMatrix(mat.makeBasis(side.crossVectors(n,face).normalize(),n,face))
       if(walk.inside)base.position.addScaledVector(n,storeFloor()*scale*(1-MathUtils.smoothstep(n.distanceTo(SLOTS.store.n)*R,.375,.51)))
     }
     const player=HOME.inside||HOME.alt?null:window.__player
@@ -108,8 +110,15 @@ function createDay(store){
     if(other&&at!=='counter'&&at!=='bench'){
       facing.copy(other).projectOnPlane(n).normalize()
       face.lerp(facing,Math.min(1,dt*7)).normalize()
-      base.quaternion.setFromRotationMatrix(mat.makeBasis(side.crossVectors(n,face).normalize(),n,face))
     }
+    // The shared layers: turning on his feet, noticing, weather, bumps. A
+    // visit, Pip or his own welcome keeps the pose (st.scene).
+    local.join()
+    const behindCounter=at==='counter'
+    const heading=local.update(dt,behindCounter?behind:face,{talking,stage:keeper.stage,indoors:walk.inside,own:behindCounter,
+      seated:at==='bench'||behindCounter,scene:!!(cue||pip||st.service>.05&&!talking)})
+    if(!behindCounter)base.quaternion.setFromRotationMatrix(mat.makeBasis(side.crossVectors(n,heading).normalize(),n,heading))
+    world.quaternion=base.quaternion
     if(talking&&!wasTalking&&at==='counter')showLater=true
     wasTalking=talking
     st.service=talking?1:welcome
@@ -160,7 +169,7 @@ function createDay(store){
     st.doze=shop.name==='sleepy'&&at==='counter'
     const advance=paused||showing?0:dt
     t+=advance
-    stepKeeper(st,root,shop,Math.min(t,end),advance)
+    stepKeeper(st,root,shop,Math.min(t,end),advance,world)
     if(shop.name==='sit'){
       st.seatSurface=(MARKET_SEAT_TOP-.012)/KEEPER_SCALE
       st.actW=Math.min(1,t/.6)
@@ -168,6 +177,7 @@ function createDay(store){
     }
   }
   return {frame,keeper,st,shop,stock,sample,parcel,visits,counter,dispose(){
+    local.leave()
     friends.release()
     if(TALK.keeper===keeper)TALK.keeper=null
     if(TALK.near===keeper)TALK.near=null

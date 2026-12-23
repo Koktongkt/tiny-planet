@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {journey} from '../../src/world/passenger.js'
 import {service} from '../../src/world/railMotion.js'
+import {aboard} from '../../src/world/railway.js'
 const tour=service([56,8,20,30,46],60,()=>1,7)
 function start(i,rides=0,coins=1){
   const account={rides:()=>rides,coins:()=>coins,pay:c=>{coins-=c;rides++}}
@@ -71,4 +72,9 @@ test('passenger fades in place in under a quarter-second in each direction',()=>
   j.advance(.12)
   assert.equal(j.visibility,1)
   assert.ok(j.arrived)
+})
+test('the running rail service only counts as aboard once she leaves the platform',()=>{
+  assert.equal(aboard(null),false)
+  assert.equal(aboard({live:true,mode:'platform'}),false)
+  for(const mode of ['boarding','riding','alighting'])assert.equal(aboard({live:true,mode}),true)
 })

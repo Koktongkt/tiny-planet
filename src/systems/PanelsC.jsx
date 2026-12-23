@@ -4,6 +4,7 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { G, emit, count } from '../game/store.js'
+import { VIEW, subscribeView } from '../common.jsx'
 import { ITEMS } from '../game/items.js'
 import { Icon } from '../game/icons.jsx'
 import { FISH_TEXT } from '../game/itemsC.js'
@@ -61,10 +62,14 @@ function Ride() {
   return <Suspense fallback={null}><RideOverlay from={RIDE.from} to={RIDE.to} progress={RIDE.progress} cost={RIDE.cost} dwelling={!!at} canAlight={!!at} onAlight={() => SC.alight(at)} /></Suspense>
 }
 function Tutorial() {
+  // Planet view folds the letter to its slip, so it does not cover the planet. The saved open / folded choice is untouched and
+  // comes back with walking; opening the slip while in planet view shows it for that visit.
+  const [orbit, setOrbit] = useState(VIEW.mode === 'orbit'), [again, setAgain] = useState(false)
+  useEffect(() => subscribeView(m => { setOrbit(m === 'orbit'); setAgain(false) }), [])
   if (!SC.tutorialVisible() || G.ui.panel || PH.on || RIDE.riding) return null
-  const t = G.s.tutorial, open = t.open ?? !TOUCH // saved; desktop opens the letter, phone keeps it in the Menu
+  const t = G.s.tutorial, open = (t.open ?? !TOUCH) && (!orbit || again) // saved; desktop opens the letter, phone keeps it in the Menu
   if (TOUCH && !open) return null
-  return <div className="tpc-tut"><TutorialNote steps={withProgress(t.done)} touch={TOUCH} open={open} onToggle={SC.tutorialFold} onDismiss={() => SC.tutorial(false)} signer={TUTORIAL_SIGNER.name} /></div>
+  return <div className="tpc-tut"><TutorialNote steps={withProgress(t.done)} touch={TOUCH} open={open} onToggle={(o) => { if (orbit) { setAgain(o); if (o) SC.tutorialFold(true) } else SC.tutorialFold(o) }} onDismiss={() => SC.tutorial(false)} signer={TUTORIAL_SIGNER.name} /></div>
 }
 // Studio's catch card after a landed fish (G.ui.panel = 'catch' keeps the game keys off while it's up)
 function Catch() {

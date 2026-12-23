@@ -90,6 +90,7 @@ Run `node --test tests/unit/actor-space.test.mjs` for contact, passing, occupied
 - Path and pace walkers keep a sideways offset (`L.aside`) from their clock. `catchUp` limits their return to 1.6 times their walk and holds the clock when they fall 0.5 units behind. Never let the clock run ahead of a blocked walker, or they sprint.
 - Two movers stuck together for 0.7 seconds: the earlier one in the cast waits and the other walks round.
 - `actors.touched(owner)` names whoever stopped the latest step.
+- Masaru and the bee family own their paths, so `steer` does all of this on the path itself. See [how they join](characters/shared-motion.md#masaru-mitsuki-and-koharu-23-december-2026).
 
 Over about 95 seconds of play, contacts fell from 19 to 1 and path walkers' top speed from 20 to 0.37 units a second. Run `node --test tests/unit/make-way.test.mjs tests/unit/actor-space.test.mjs` and the live footprint audit after a change.
 

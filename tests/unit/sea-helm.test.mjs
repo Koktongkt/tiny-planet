@@ -198,3 +198,34 @@ test('a continuous full-throttle circuit visits all longitudes at different fram
    assert.ok(normal(p.x,p.z).distanceTo(start)*waterline<.03)
  }
 })
+
+// KT, 23 December 2026: coming home between the buoy and Gonta's moored boat, the skiff froze for good.
+const helm=(x,z,h)=>{const v=voyage(false);Object.assign(v.p,{mode:'helm',x,z,h});return v}
+test('no helm position between the buoy and the moored boat is a trap',()=>{
+ for(const [x,z,h] of [[-.82,2.21,2.43],[-.9,1.94,2.76],[-.83,2.2,2.51],[-.82,2.21,2.48],[-.77,1.95,3.9],[-1.05,1.75,4.7],[-1.2,1.75,1.57]]){
+   assert.ok(clear({x,z,h}),[x,z,h].join())
+   let best=0
+   for(const t of [1,-1])for(const s of [-1,0,1]){
+     const v=helm(x,z,h)
+     for(let i=0;i<360;i++){v.tick(1/60,t,s);assert.ok(clear(v.p));best=Math.max(best,Math.hypot(v.p.x-x,v.p.z-z))}
+   }
+   assert.ok(best>.6,[x,z,h,best].join())
+ }
+})
+test('the visible gap between the buoy and the moored boat can be sailed in and out of',()=>{
+ const v=helm(-2.3,1.83,Math.PI/2)
+ v.tick(5,1)
+ assert.ok(v.p.x> -1.15,JSON.stringify(v.p))
+ v.tick(8,-1)
+ assert.ok(v.p.x< -2,JSON.stringify(v.p))
+})
+test('a touch keeps the helm: the bow swings round under power, and slides along a glancing buoy',()=>{
+ const v=helm(docks[0].at[0],-.23,0)
+ v.tick(3,1);assert.equal(v.p.block,'Give Gonta room')
+ const {h}=v.p;v.tick(3,1,1)
+ assert.ok(Math.abs(v.p.h-h)>.35,String(v.p.h))
+ const g=helm(-1.08,2.95,Math.PI)
+ g.depart();g.tick(30);Object.assign(g.p,{x:-1.08,z:2.95,h:Math.PI,v:0,yaw:0})
+ g.tick(5,1)
+ assert.ok(g.p.z<1.7,JSON.stringify(g.p))
+})

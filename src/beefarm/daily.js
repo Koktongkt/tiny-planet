@@ -7,6 +7,9 @@ import {Vector3} from 'three'
 import {R} from '../world.js'
 import {actors,auditSpots,bodyRadius,nearCache,nearList,insideBlocker,usedBy,navRoute,pushOut} from '../world/blockers.js'
 import {routeSpeed} from '../animation/controller.js'
+import {easePace} from '../animation/pivot.js'
+import {steer} from '../npc/makeWay.js'
+import {COMPANY,hurry} from '../npc/neighbours.js'
 import {signatures,signatureSpeed} from '../animation/beeSignatures.js'
 import {periodAt} from '../talk/state.js'
 import {pt,facing,BENCH,HIVES,TABLE} from './layout.js'
@@ -112,8 +115,12 @@ export function dailyWalker(kid,record={}){
     face.applyAxisAngle(n,Math.min(angle,dt*(kid?5:3.6))*(next.dot(n)<0?-1:1)).projectOnPlane(n).normalize()
     return angle
   }
-  function move(dest,length){
+  // self: the person walking, once they are connected to the others (npc/neighbours.js).
+  let self=null
+  const easing={},round=(a,b,extra)=>navRoute(a,b,{who:'villager',extra})
+  function move(dest,length,step=0){
     next.copy(n).lerp(dest,Math.min(1,length/Math.max(.00001,n.distanceTo(dest)*R))).normalize()
+    if(step&&self&&path.length)steer(self,next,path,length/step,COMPANY,valid,step,round)
     pushOut(next,opts)
     if(!valid(next))return 0
     actors.place(n,next,radius,valid)
@@ -183,7 +190,8 @@ export function dailyWalker(kid,record={}){
       const angle=turn(target,dt)
       const left=n.distanceTo(target)*R
       const speed=routeSpeed(s,.32,trip||returning?'brisk':'walk')*(kid?1.08:.94)
-      const d=angle>.72?0:move(target,Math.min(left,dt*speed*Math.min(1,.32+left*10)))
+      const cadence=s.pilot?.pace,pace=self?easePace(easing,angle>.72?0:hurry(cadence),dt,cadence):1
+      const d=angle>.72?0:move(target,Math.min(left,dt*speed*pace*Math.min(1,.32+left*10)),dt)
       if(n.distanceTo(target)*R<.004){
         if(target.distanceToSquared(entrance)<1e-12){inSquare=trip;returning=false}
         path.shift()
@@ -217,7 +225,7 @@ export function dailyWalker(kid,record={}){
     }else if(time>(seated(goal.id)||goal.id==='C10'?.1:1.6+((index*7+lap*3+i*2)%5)))advance()
     return 0
   }
-  return {n,face,tick,leave,
+  return {n,face,tick,leave,connect(person){self=person},
     get free(){return !trip&&!returning&&!meeting&&!seated(goal.id)&&['walk','settle','rest'].includes(mode)},
     get joined(){return !!meeting},
     join(mark){meeting=mark;plan()},

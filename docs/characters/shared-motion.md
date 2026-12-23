@@ -2,7 +2,7 @@
 
 [Framework index](../README.md) · [Character directory](README.md) · [Player animation reference](chibi-animation-guide.md) · [Villager phases](villager-animation.md)
 
-The player, 26 live villagers and Masaru in review use the same [motion controller](../../src/animation/controller.js) and [spring integrator](../../src/physics/springs.js). Input, routing and character-specific responses stay separate. This refactor preserves the approved motion from [main before the move](https://github.com/Koktongkt/tiny-planet/tree/3c519d9b62c19bd7418e2655a384402d1db8b051).
+The player, the 26 routine villagers, Masaru, Mitsuki and Koharu use the same [motion controller](../../src/animation/controller.js) and [spring integrator](../../src/physics/springs.js). Input, routing and character-specific responses stay separate. This refactor preserves the approved motion from [main before the move](https://github.com/Koktongkt/tiny-planet/tree/3c519d9b62c19bd7418e2655a384402d1db8b051).
 
 ## Choose the owner
 
@@ -17,6 +17,7 @@ The player, 26 live villagers and Masaru in review use the same [motion controll
 | Making way and bumps | [Make way](../../src/npc/makeWay.js) and [bump](../../src/animation/bump.js) |
 | Wind and rain on people | [Weather](../../src/animation/weather.js) |
 | Her slopes, jumps and landings | [Footing](../../src/animation/footing.js) |
+| Joining people who have their own walker | [Neighbours](../../src/npc/neighbours.js) |
 | Who a villager looks at | [Notice](../../src/animation/notice.js) |
 | Distance, cadence and pose | [Controller](../../src/animation/controller.js), [player gait](../../src/animation/playerGait.js), [villager walk](../../src/animation/villagerWalk.js) and [base skeleton](../../src/GhibliPerson.jsx) |
 | Gaze, breathing, expression and follow-through | [Life layer](../../src/animation/life.js), [villager adapter](../../src/animation/live.js) and [secondary motion](../../src/animation/secondary.js) |
@@ -94,7 +95,22 @@ Run `node --test tests/unit/pivot.test.mjs`. In the game, start a chat from behi
 - Nobody sees behind them. A chat keeps eye contact, a wave goes to the neighbour, and other looks end and wait. Leaving and returning earns another look.
 - Pours, hoe strokes, handoffs, family scenes, personal fidgets and greetings keep the head. Other tasks get a shorter, smaller glance. Reduced motion scales the head to 40%.
 
+- `SIGHTS.her` is empty indoors, at sea and on the train. Use `aboard()` for the train: the rail service itself runs all day. Check in ordinary play, because `?view=zone` never starts that service and hid this mistake once.
+
 Run `node --test tests/unit/notice.test.mjs`. In the game, walk past a stall, stop beside it, then leave and come back.
+
+### Masaru, Mitsuki and Koharu (23 December 2026)
+
+The Walker in App drives the 26 people in `NPCS`. These three keep their own walkers, day plans and authored scenes, and join the same layers through [neighbours](../../src/npc/neighbours.js). They use the strengths KT picked for everyone.
+
+- `makeLocal(member)` returns `join`, `leave` and `update`. Call `update` once a frame, after the walk and before the rig steps. It sets `st.sights`, the facing, velocity and pivot. Call `leave` when they go to bed, go indoors or unmount.
+- `COMPANY` is everyone a walker makes way for. `gather` rebuilds it each frame from `NPCS`, the joined locals and her. The body store knows a local by the position vector, so `personAt` finds the person after a bump.
+- `connect(person)` on `shopWalker` and `dailyWalker` turns on `steer` (making way), easing in and out, and the rain pace. Without it a walker behaves as before, which the unit tests and studios use.
+- `scene: true` marks an authored moment: a farm signature, a paired moment, a shop visit, Pip or Masaru's own welcome. It keeps the head, and the wind, rain and bump poses fade out over about 0.3 seconds. Hair still feels the gust.
+- Behind his counter Masaru counts as indoors: no rain, no prints, and nobody steers round him.
+- A walker must face the way out before the first step. When Masaru waited for a turn that only started with a step, he never left the shop.
+
+Run `node --test tests/unit/neighbours.test.mjs`. In the game, follow Masaru at 11:40 and the family on their farm round.
 
 ### Sharing space and bumps (approved A, 23 December 2026)
 

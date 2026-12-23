@@ -12,3 +12,26 @@ html.tp-touch .mm-touch.mm-idle{opacity:1}
 html.tp-touch:has(.tp-stick.on) .mm-wrap{opacity:.28;transition:opacity .22s ease}
 html.tp-touch:has(.tp-stick.on) .mm-map{pointer-events:none}
 @media (orientation:landscape) and (max-height:500px){.mm-touch{left:calc(env(safe-area-inset-left,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 52px)} .mm-touch .mm-map{width:150px;height:66px}} /* under the title, above the stick */
+/* the map is a button: tap to enlarge */
+.mm-open{display:block;padding:0;border:0;background:none;border-radius:50%;cursor:zoom-in;pointer-events:auto}
+.mm-open:focus-visible{outline:3px solid #4ea0ff;outline-offset:7px}
+.mm-veil{position:fixed;inset:0;z-index:39;background:rgba(24,18,20,.42);animation:mm-in .2s ease-out}
+.mm-wrap.mm-wrap.mm-wrap.mm-big,html.tp-touch .mm-wrap.mm-touch.mm-big{left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);z-index:40;opacity:1;transition:none;animation:mm-in .2s ease-out}
+html .mm-wrap.mm-touch.mm-big.mm-big .mm-map,html .mm-wrap.mm-big.mm-big .mm-map.mm-map{width:min(82vmin,560px);height:min(82vmin,560px);transform:none;opacity:1;transition:none}
+.mm-big .mm-open{cursor:zoom-out}
+html .mm-wrap.mm-big .mm-n{font-size:20px;top:10px}
+html .mm-wrap.mm-big.mm-big .mm-btn{right:6px;top:6px;width:44px;height:44px;font-size:20px;transform:none}
+@keyframes mm-in{from{opacity:0}}
+/* planet view: place names over the planet */
+.pn{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden;font-family:Fredoka,sans-serif}
+.pn>*{position:absolute;left:0;top:0;opacity:0;transition:opacity .3s ease;will-change:transform}
+.pn>.on{opacity:1}
+.pn>b{padding:0 4px 1px;font-size:17px;font-weight:600;line-height:1.2;white-space:nowrap;color:#4a3a35;-webkit-text-stroke:4px rgba(255,248,228,.92);paint-order:stroke fill;stroke-linejoin:round}
+.pn>.pn-home{color:#b8483c}
+.pn>.pn-water{color:#2f6484}
+.pn-you svg{display:block;width:34px;height:44px;filter:drop-shadow(0 3px 4px rgba(20,10,4,.4));animation:pn-bob 1.8s ease-in-out infinite}
+.pn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@keyframes pn-bob{50%{transform:translateY(-5px)}}
+html.tp-touch .pn>b{font-size:14px;-webkit-text-stroke-width:3px}
+html:has(.sb-veil,.tpx-veil,.tp-veil,.jb-veil) .pn,html.tp-photo .pn{display:none}
+@media (prefers-reduced-motion:reduce){.pn-you svg,.mm-veil,.mm-wrap.mm-big{animation:none}}

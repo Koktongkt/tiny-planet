@@ -128,6 +128,7 @@ import { terrainSupport } from './physics/support.js'
 import { brakeSpeed } from './animation/playerPlay.js'
 import { footVelocity, JOG, speedEase } from './animation/playerGait.js'
 import { bumped } from './animation/bump.js'
+import { COMPANY, gather, HER, hurry, personAt, SIGHTS } from './npc/neighbours.js'
 import { catchUp, makeWay, occupied, standing } from './npc/makeWay.js'
 import { aligned, arrival, easePace, headingGap, makePivot, turnToward } from './animation/pivot.js'
 import { advanceMotion, easeMovement, routeSpeed, timedStop, blendAction, paceTurn, releasesOnWalk, personalGreeting } from './animation/controller.js'
@@ -139,10 +140,10 @@ import { CAT } from './pets/catState.js'
 // Gather & Craft is fetched after the first frame; until then these are inert stubs.
 let ropeLift = () => 0, ropePass = () => false, gameBlocksKeys = () => false
 const GM = { W: null, U: null }
-import { newDay, G } from './game/store.js'
+import { newDay, G, toast } from './game/store.js'
 import {visitIndex,railVisit,visitRoute} from './npc/railVisits.js'
 import {platformLife} from './world/railLife.js'
-import { liveRail,passenger,travelActive,gradeGround, railTerrain, railTour, tourActive, lonAtArc, railStudy, railDraft, railOff, railDir, railPoint, railBehind, railHeight, TRESTLE } from './world/railway.js'
+import { aboard,liveRail,passenger,travelActive,gradeGround, railTerrain, railTour, tourActive, lonAtArc, railStudy, railDraft, railOff, railDir, railPoint, railBehind, railHeight, TRESTLE } from './world/railway.js'
 import { Zones, zoneBusy, zoneWet, ZONE_COLLIDERS, CAMPHORS, zoneColour, rockify, rockAt, HARBOUR_HOUSES, HARBOUR_SPINS, MILL_FIELD, Zc, LAKE_DOCK_B, Cull } from './zones.jsx'
 import { orbitDetail } from './world/orbitDetail.js'
 import { hullMirror, inkFadeEntry, cullCharacterInk } from './hull.js'
@@ -831,12 +832,7 @@ const NPC_SPEED = Math.max(1, +q.get('npcSpeed') || 1) // debug: villagers live 
 const _c0 = new THREE.Vector3(), _tw = new THREE.Vector3()
 const _wqYui=new THREE.Quaternion()
 const BREAK_SEAT = OLD_WORLD ? null : bench2Seat(0)
-// Shared by every walker. The Traveller refreshes it once a frame.
-const SIGHTS = { her: null, pip: null, rain: 0 }
-// Everyone a walker makes way for, refreshed with the sights. She counts with her own velocity.
-const COMPANY = [], HER = { n: null, velocity: new THREE.Vector3() }, _sideways = new THREE.Vector3(), _base = new THREE.Vector3()
-// Rain quickens a walk by up to a quarter, half that for the slow walkers.
-const hurry = pace => 1 + Math.min(1, SIGHTS.rain * 1.4) * (pace < 1.7 ? .12 : .25)
+const _sideways = new THREE.Vector3(), _base = new THREE.Vector3()
 // Ease a walker's speed along a route: turn first, round corners gently, slow into the last mark.
 const _way = new THREE.Vector3()
 function setPace(L, npc, goal, hold, left, speed, dt) {
@@ -1628,7 +1624,7 @@ _setupHome()
 TALK.onOpen = () => { for (const k in KEYS) KEYS[k] = false; P.target = null } // she stops while talking
 function Keys() {
   useEffect(() => {
-    const d = e => { const k = e.key.toLowerCase(); if (gameBlocksKeys()) { if (k === ' ') e.preventDefault(); return } KEYS[k] = true; if (k === ' ' && Math.abs(P.h - floorLift(P.n)) < 0.003) P.vy = 1.9; if (k === 'v') setViewMode(VIEW.mode === 'follow' ? 'orbit' : 'follow'); if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault() }
+    const d = e => { const k = e.key.toLowerCase(); if (gameBlocksKeys()) { if (k === ' ') e.preventDefault(); return } KEYS[k] = true; if (k === ' ' && Math.abs(P.h - floorLift(P.n)) < 0.003) P.vy = 1.9; if (k === 'v') { if (HOME.inside || HOME.alt) toast('Step outside to see the whole planet', 'leaf'); else setViewMode(VIEW.mode === 'follow' ? 'orbit' : 'follow') } if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault() }
     const u = e => { KEYS[e.key.toLowerCase()] = false }
     addEventListener('keydown', d); addEventListener('keyup', u); return () => { removeEventListener('keydown', d); removeEventListener('keyup', u) }
   }, [])
@@ -1767,7 +1763,7 @@ function stepPlayer(dt) {
     (OLD_WORLD||(!crossesHut(_prevN,p,PLAYER_RADIUS)&&!crossesMarketFence(_prevN,p))) &&
     !resolveFence(_prevN,p,HOME.gatePassable,PLAYER_RADIUS) &&
     !(KF&&nearKeeper(p)&&KF.keeperBlocked(_prevN,p,P.h)),!!P.target)
-  if (onFoot) bumpInto(actors.touched(P), dt)
+  if (onFoot) bumpInto(personAt(actors.touched(P)), dt)
   P.moveTrolley?.(P,_prevN)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()
   if(!OLD_WORLD && (onBridgeDeck(_prevN)||onBridgeDeck(P.n)||deckLevel(_prevN)!==null||deckLevel(P.n)!==null||pierLevel(_prevN)!==null||pierLevel(P.n)!==null)) P.h+=height(_prevN)-height(P.n)
@@ -1913,13 +1909,11 @@ function Traveller() {
   const ref = useRef(), [bake, setBake] = useState(BOOT.bakePlayer); useEffect(() => onBoot('bakePlayer', () => setBake(true)), [])
   const [gw, setGw] = useState(!!GM.W); useEffect(() => onBoot('game', () => setGw(true)), []) // gw: re-render once the game chunk is in, so the lantern and bike mount even if it lands after her bake
   function updateTraveller(_, dt) {
-    SIGHTS.her = HOME.inside || HOME.alt || P.sailing || passenger.current ? null : P.n
+    SIGHTS.her = HOME.inside || HOME.alt || P.sailing || aboard() ? null : P.n
     SIGHTS.rain = T.rain || 0
     PST.outAt = SIGHTS.her; PST.outFace = P.face
-    COMPANY.length = 0
-    for (const o of NPCS) if (o.ready && o.n && o.st.cart !== 'push' && !o.st.quayHidden && !o.st.forestHidden && !o.st.millHidden) COMPANY.push(o)
     HER.n = SIGHTS.her; HER.velocity.copy(P.fwd).multiplyScalar(P.footSpeed || 0)
-    if (HER.n) COMPANY.push(HER)
+    gather(NPCS)
     SIGHTS.pip = window.__dog?.n && window.__dog.speed > .9 ? window.__dog.n : null
     dt = Math.min(dt, 0.05); HOME.playerObj = ref.current
     if(HOME.inside||HOME.alt){ actors.remove(P); P.footSpeed=0 }
@@ -2169,7 +2163,13 @@ function Rig() {
   useFrame((_, dt) => {
     dt = Math.min(dt, 0.05)
     const g = planetRef.current; if (!g) return
-    if (VIEW.mode === 'orbit') { if (!window.__drag) { spin.v *= 0.95; if (!fixed) spin.a -= dt * 0.04 } spin.a += spin.v * dt } else spin.v = 0
+    // planet view opens on her side of the planet: turn her to the front while the camera pulls out, unless the player drags first
+    const E = entry.current, walking = VIEW.mode === 'follow'
+    if (E.walked && VIEW.mode === 'orbit') E.face = 1.6
+    E.walked = walking
+    if (walking || window.__drag) E.face = 0
+    if (E.face > 0) { E.face -= dt; const gap = -Math.atan2(P.n.x, P.n.z) - spin.a; spin.a += Math.atan2(Math.sin(gap), Math.cos(gap)) * (1 - Math.exp(-dt * 3.5)) }
+    else if (VIEW.mode === 'orbit') { if (!window.__drag) { spin.v *= 0.95; if (!fixed) spin.a -= dt * 0.04 } spin.a += spin.v * dt } else spin.v = 0
     // Walk the whole planet only when it turns (orbit view). Otherwise refresh just its own matrix; the
     // renderer updates the moving children before drawing.
     if (g.rotation.y !== spin.a) { g.rotation.y = spin.a; g.updateMatrixWorld() } else g.updateWorldMatrix(true, false)

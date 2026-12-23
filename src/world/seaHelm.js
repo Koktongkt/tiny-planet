@@ -58,12 +58,13 @@ function hitsDeck(d,x,z){
  const dx=Math.max(d.minX-x,0,x-d.maxX),dz=Math.max(d.start-z,0,z-d.finish)
  return dx*dx+dz*dz<.26**2
 }
-// A moored boat needs less room alongside than end-on. Project both
-// hulls onto the cabin boat's side axis before applying the bow buffer.
+// A moored boat needs less room alongside than end-on, and less room off
+// its bow when the skiff lies across it. Project both hulls onto the cabin
+// boat's two axes: a plain circle closed the visible gap to the buoy.
 function blocksPassage(p,g){
  if(gap(p,g)>=1.04)return false
- const across=abs((p.x-g.x)*cos(g.h)-(p.z-g.z)*sin(g.h))
- return across<.59+.24*abs(sin(p.h-g.h))
+ const x=p.x-g.x,z=p.z-g.z,turned=abs(sin(p.h-g.h))
+ return abs(x*cos(g.h)-z*sin(g.h))<.59+.24*turned&&abs(x*sin(g.h)+z*cos(g.h))<1.04-.22*turned
 }
 // The player hull is a capsule. Sample both ends during turns as well as translations.
 const centre=new Vector3(),bow=new Vector3(),probe=new Vector3(),sample={}
@@ -123,7 +124,8 @@ function safePath(leg){
 }
 export function voyage(repeat=true){
  const next={},origin=new Vector3(),dest=new Vector3(),fwd=new Vector3(),side=new Vector3()
- const p={...xy(docks[0].at,0),mode:'ashore',dock:docks[0],v:0,yaw:0,elapsed:0}
+ const p={...xy(docks[0].at,0),mode:'ashore',dock:docks[0],v:0,yaw:0,elapsed:0,touch:0}
+ const slide={}
  let trip=repeat?-11:null,leg,delay=0
  const g=fishingPose(trip??-1)
  function dockingLeg(d){
@@ -154,6 +156,26 @@ export function voyage(repeat=true){
    leg=dockingLeg(d)
    p.mode='dock'
    return true
+ }
+ // Why the skiff may not take pose q ('' when it may).
+ function refuse(q){
+  if(blocksPassage(q,g)&&(!blocksPassage(p,g)||gap(q,g)<gap(p,g)))return 'Give Gonta room'
+  return clear(q)?'':'Shallows · steer away'
+ }
+ // A touch must never freeze the helm. Fend the hull off by the few
+ // millimetres it overlaps, keeping the turn if it can and the heading if
+ // it can't. Returns the closest free pose to q, or null in a dead stop.
+ function fend(q){
+  const reach=hypot(q.x-p.x,q.z-p.z)+.46*abs(q.h-p.h)+.0015
+  const course=atan2(q.x-p.x,q.z-p.z)
+  for(const h of [q.h,p.h]){
+   for(const r of [.5,1,1.5])for(const a of [1.57,-1.57,2.36,-2.36,Math.PI]){
+    slide.x=q.x+r*reach*sin(course+a);slide.z=q.z+r*reach*cos(course+a);slide.h=h
+    if(!refuse(slide))return slide
+   }
+   if(h===p.h)break
+  }
+  return null
  }
  function step(dt,throttle,steer){
   p.elapsed+=dt
@@ -207,7 +229,10 @@ export function voyage(repeat=true){
   const goal=opposing||delay>0?0:throttle*(throttle<0?.32:vmax)
   p.v+=(goal-p.v)*(1-Math.exp(-dt*(opposing?3.7:!throttle?(harbour?2.7:1.47):1.28)))
   if(!throttle&&abs(p.v)<.009)p.v=0
-  const turn=-steer*Math.min(1,abs(p.v)*4.6)*Math.sign(p.v)*(1.27-.52*abs(p.v))
+  // Held against something, the oar still throws water past the rudder.
+  p.touch=Math.max(0,p.touch-dt)
+  const flow=p.touch&&abs(p.v)<.12?.12*throttle:p.v
+  const turn=-steer*Math.min(1,abs(flow)*4.6)*Math.sign(flow)*(1.27-.52*abs(flow))
   p.yaw+=(turn-p.yaw)*(1-Math.exp(-dt*4.2))
   const h=p.h+dt*p.yaw
   const advance=p.v*dt, swing=.143*Math.sign(p.v)*dt*p.yaw
@@ -233,11 +258,17 @@ export function voyage(repeat=true){
     next.h=h+blend*angle(next.h-h)
   }
   p.block=''
-  const blocked=blocksPassage(next,g)&&(!blocksPassage(p,g)||gap(next,g)<gap(p,g))
-  if(!clear(next)||blocked){
-    p.block=blocked?'Give Gonta room':'Shallows · steer away'
-    p.v=0;p.yaw=0
-  }else Object.assign(p,next)
+  const why=refuse(next)
+  if(!why){Object.assign(p,next);return}
+  p.touch=.6
+  const to=fend(next)
+  if(!to){p.block=why;p.v=p.yaw=0;return}
+  // Keep only the speed actually made good along the bow.
+  const made=((to.x-p.x)*sin(p.h)+(to.z-p.z)*cos(p.h))/dt*Math.sign(p.v)
+  p.v=made>.012?Math.sign(p.v)*Math.min(abs(p.v),made):0
+  if(!p.v)p.block=why
+  if(to.h===p.h)p.yaw=0
+  p.x=to.x;p.z=to.z;p.h=to.h
  }
  return {p,g,nearby,action,get fishing(){return trip!==null},depart(){if(trip===null)trip=0},tick(dt,t=0,s=0){
    while(dt>1e-8){const chunk=Math.min(dt,1/60);step(chunk,t,s);dt-=chunk}

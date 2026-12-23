@@ -6,6 +6,7 @@ import {fieldDistance} from './meadowRelief.js'
 import {inField} from './meadowLayout.js'
 import {fillWalkers} from './footfall.js'
 import {NPCS} from '../talk/state.js'
+import {LOCALS} from '../npc/neighbours.js'
 import {buildHouse} from '../props/houses/buildHouse.js'
 import {enableOutdoorShadows} from './outdoorLight.js'
 import '../props/items/market.js'
@@ -260,8 +261,10 @@ export function wildflowers(items, under = items.filter(it => !it.edge)) {
   return group
 }
 
-/** far away (or from orbit) a flower is only a small coloured crown */
-export function showCrowns(blooms, far) {
+/** One rule for the meadow and the bee farm: folded flowers in every walking view, small coloured crowns only in planet view.
+ *  Crowns seen at walking height read as flat confetti (KT, 23 December 2026), so there is no distance switch. */
+export function flowerDetail(blooms) {
+  const far = VIEW.mode === 'orbit'
   if (blooms.userData.far === far) return
   blooms.userData.far = far
   for (const m of blooms.children) { m.visible = !far || !!m.userData.far; m.geometry = far && m.userData.far ? m.userData.far : m.userData.close }
@@ -298,7 +301,7 @@ export default function MeadowGrass({ P, open, home }) {
     const breeze=meadowGust(sealPos.dot(WIND_DIR),sealPos.dot(WIND_SIDE),t)
     destinations.engraving.emissiveIntensity=.025+.23*breeze+(age<8?1.12*Math.sin(Math.PI*age/8):0)
     const orbit = VIEW.mode === 'orbit'
-    showCrowns(blooms, orbit)
+    flowerDetail(blooms)
     U.uCam.value.copy(camera.position); ref.current.worldToLocal(U.uCam.value)
     // her trail: the live point follows her (off the grass while she is in the air); a new point every STEP units
     const live = TRAIL[0], dt = Math.min(delta, 0.1)
@@ -307,7 +310,7 @@ export default function MeadowGrass({ P, open, home }) {
     if (_last.distanceTo(_p) > STEP) { for (let i = TRAIL_N - 1; i > 1; i--) TRAIL[i].copy(TRAIL[i - 1]); TRAIL[1].set(_last.x, _last.y, _last.z, 0); _last.copy(_p) }
     live.set(_p.x, _p.y, _p.z, (P.h || 0) > 0.12 ? OLD : 0)
     COMPANY.length = 0
-    if (!orbit) for (const o of NPCS) if (o.ready && o.obj?.visible) COMPANY.push(o)
+    if (!orbit) { for (const o of NPCS) if (o.ready && o.obj?.visible) COMPANY.push(o); for (const o of LOCALS) if (o.ready && o.obj?.visible) COMPANY.push(o) }
     if (!orbit && window.__dog?.n && window.__dog.state !== 'onBike') COMPANY.push(window.__dog)
     U.uWalkN.value = fillWalkers(WALK, P.n, COMPANY, 6 / R, standAt, inGrass)
     // her stride direction, smoothed (planet space, world units per second, capped)
