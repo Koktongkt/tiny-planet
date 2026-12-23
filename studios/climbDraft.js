@@ -144,8 +144,8 @@ function leaf(g,p,yaw,pitch,roll,s,c,h){
   for(const [x,y] of HEART){const e=V(x,y+.1,0).applyQuaternion(q).normalize();g.v(at(x,y,-.06*Math.abs(x)),e.addScaledVector(n,.55).normalize(),y<-1?light:c,1,h)}
   for(let i=0;i<6;i++){const a=r+i,d=r+(i+1)%6;g.i.push(f,a,d,b,d,a)}
 }
-export function vineSheet(o,under,seed=5102){
-  const rng=mulberry32(seed),g=new Sheet(),stem=C('#5f7441'),greens=['#4f8c49','#5d9a4d','#6fa853','#82b45b'].map(C)
+export function vineSheet(o,under,seed=5102,cut={}){
+  const rng=mulberry32(seed),g=cut.g||new Sheet(),put=cut.blade||leaf,stem=C('#5f7441'),greens=['#4f8c49','#5d9a4d','#6fa853','#82b45b'].map(C)
   const pool=under.filter(t=>t.p.y>.98&&t.p.y<1.55&&Math.hypot(t.p.x,t.p.z)>.3),anchors=[]
   const pick=()=>{let t=rng()*pool.reduce((s,x)=>s+x.area,0);for(const x of pool)if((t-=x.area)<=0)return x.p;return pool[0].p}
   for(let i=0;i<900&&anchors.length<o.hang;i++){const p=pick();if(anchors.every(a=>a.distanceTo(p)>(o.hang>8?.26:.34)))anchors.push(p.clone())}
@@ -153,10 +153,10 @@ export function vineSheet(o,under,seed=5102){
     const bend=V(rng()-.5,0,rng()-.5).multiplyScalar(.2),curl=V(rng()-.5,0,rng()-.5).normalize().multiplyScalar(.035)
     const pts=Array.from({length:8},(_,i)=>{const u=i/7;return a.clone().add(V(bend.x*sin(u*2.6)*.6+curl.x*u**4,-L*(u-.045*u**6)+.03,bend.z*u*u+curl.z*u**4))})
     const hang=q=>max(0,(a.y-q.y)/.9),curve=new THREE.CatmullRomCurve3(pts)
-    g.tube(o.lean?pts.filter((_,i)=>i%2===1||i===0):pts,u=>lerp(.0085,.003,u),stem,hang,3)
-    for(let k=0;k<(o.lean?2:3);k++)leaf(g,a.clone().add(V(cos(k*2.1+seedYaw)*.03,-.012,sin(k*2.1+seedYaw)*.03)),PI/2-(k*2.1+seedYaw),-.75,0,.052,greens[k%2],0)
+    g.tube(o.lean||o.plain?pts.filter((_,i)=>i%2===1||i===0):pts,u=>lerp(.0085,.003,u),stem,hang,3)
+    for(let k=0;k<(o.lean?2:3);k++)put(g,a.clone().add(V(cos(k*2.1+seedYaw)*.03,-.012,sin(k*2.1+seedYaw)*.03)),PI/2-(k*2.1+seedYaw),-.75,0,.052,greens[k%2],0)
     let d=.035,k=0;while(d<L-.006){const u=d/L,p=curve.getPointAt(min(1,u)),s=lerp(.052,.024,u**.8)*(o.lean?1.08:1)*(.88+rng()*.24),yaw=seedYaw+k*2.5
-      const pair=!o.lean&&u<.62?2:1;for(let j=0;j<pair;j++)leaf(g,p,yaw+j*PI,-.62-.2*rng(),(rng()-.5)*.5,s,greens[min(3,Math.floor(u*2.4+rng()*1.6))],hang(p))
+      const pair=!o.lean&&!o.plain&&u<.62?2:1;for(let j=0;j<pair;j++)put(g,p,yaw+j*PI,-.62-.2*rng(),(rng()-.5)*.5,s,greens[min(3,Math.floor(u*2.4+rng()*1.6))],hang(p))
       d+=o.gap*lerp(.9,1.15,u);k++}
   }
   anchors.forEach((a,i)=>strand(a,.3+.5*rng()+(i%3===0?.2:0),rng()*6))
@@ -167,10 +167,33 @@ export function vineSheet(o,under,seed=5102){
     // both ends are tied, so the middle sways most
     const curve=new THREE.CatmullRomCurve3(pts),hang=q=>max(0,(lerp(a.y,b.y,.5)-q.y)/1.1)
     g.tube(pts,.0085,stem,hang,3);const n=Math.round(curve.getLength()/o.gap)
-    for(let k=1;k<n;k++){const u=k/n,p=curve.getPointAt(u),mid=1-Math.abs(2*u-1);leaf(g,p,k*2.4,-.35-.3*rng(),(rng()-.5)*.5,.037+.011*(1-mid)+.007*rng(),greens[k%4],hang(p))}
+    for(let k=1;k<n;k++){const u=k/n,p=curve.getPointAt(u),mid=1-Math.abs(2*u-1);put(g,p,k*2.4,-.35-.3*rng(),(rng()-.5)*.5,.037+.011*(1-mid)+.007*rng(),greens[k%4],hang(p))}
     strand(curve.getPointAt(.46).add(V(0,-.03,0)),.17+.1*rng(),1)
   }
   return g
+}
+
+// ---- cheaper vines: one thin blade per leaf, inked inside its own edge by the shader, so there is no second ink hull ----
+export const BLADE={1:{base:'A',ring:6,size:1.06,gap:1},2:{base:'A',ring:4,size:1.3,gap:1.2,plain:1}}
+const KITE=[[0,-1.3],[.64,-.12],[0,.42],[-.64,-.12]]
+export function bladeVines(kind,under){
+  const b=BLADE[kind],g=new Sheet(),rim=[],ring=b.ring===6?HEART:KITE,N=ring.length
+  const blade=(sheet,p,yaw,pitch,roll,s0,c,h)=>{const s=s0*b.size,q=new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch,yaw,roll,'YXZ')),n=V(0,0,1).applyQuaternion(q)
+    const at=(x,y,z)=>V(x*s,(y-.35)*s,z*s).applyQuaternion(q).add(p),light=c.clone().lerp(YOUNG[1],.24),f=sheet.v(at(0,-.12,.13),n,c.clone().lerp(YOUNG[1],.05),1,h);rim[f]=.44*s
+    const r=sheet.p.length/3;for(const [x,y] of ring){const v=sheet.v(at(x,y,0),V(x*.5,y*.35,1).normalize().applyQuaternion(q),y<-1?light:c,1,h);rim[v]=0}
+    for(let i=0;i<N;i++)sheet.i.push(f,r+i,r+(i+1)%N)}
+  const sheet=vineSheet({...VINE[b.base],gap:VINE[b.base].gap*b.gap,plain:b.plain},under,5102,{g,blade}),geo=sheet.geo()
+  geo.setAttribute('rim',new THREE.Float32BufferAttribute(Array.from({length:sheet.p.length/3},(_,i)=>rim[i]??1),1));return {geo:()=>geo,tris:sheet.tris}
+}
+export function bladeMaterial(src){
+  const m=src.clone(),before=src.onBeforeCompile;m.side=THREE.DoubleSide
+  m.onBeforeCompile=(sh,r)=>{before.call(src,sh,r)
+    sh.vertexShader='attribute float rim;varying float vRim;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vRim=rim;')
+    sh.fragmentShader='varying float vRim;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
+      { float wide=.0042*(.65+.35*clamp(length(vViewPosition)*.35,0.,2.)),aa=max(fwidth(vRim),1e-5);
+        outgoingLight=mix(outgoingLight,vec3(.0685,.0423,.0356),1.-smoothstep(wide-aa*.6,wide+aa*.6,vRim)); }
+      #include <opaque_fragment>`)}
+  m.customProgramCacheKey=()=>'tree-ever-climb-fade-blade2';return m
 }
 
 // ================= climbing trees =================

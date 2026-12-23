@@ -16,12 +16,16 @@ export function agile(parent){
   const body=get('body'),head=get('head'),brush=get('brush'),travel=get('travel'),seated=[get('seat'),get('tail'),get('arm1'),get('arm-1')],ears=[get('ear1'),get('ear-1')]
   const limbs=[-1,1].flatMap(s=>['hand','foot'].map(e=>({s,hand:e==='hand',paw:get(e+s),a:get(e+'upper'+s),b:get(e+'lower'+s)})))
   get('ground').visible=false
+  const mouth=get('mouth'),smile=get('smile'),eyes=[get('eye-1'),get('eye1')],fruit=get('persimmon'),maple=get('maple')
+  function mood(P,t,inv){const o=cl(P.open||0);smile.visible=o<.3;mouth.visible=!smile.visible;mouth.scale.set(.83+.17*o,.48+.52*o,1);mouth.position.set(0,-27-2*o,67-1.6*o)
+    const blink=min(1,Math.abs((t+(P.seed||0))%2.9-1.4)/.08);for(const e of eyes)e.scale.y=max(.07,min(blink,1-(P.shut||0)))
+    for(const [m,v] of [[fruit,P.fruit],[maple,P.leaf]]){m.visible=!!v;if(v){m.position.copy(v.at.clone().sub(S.p).applyQuaternion(inv).divideScalar(MM));m.rotation.set(...(v.rot||[0,0,0]));m.scale.setScalar(v.s??1)}}}
   const S={p:V(0,0,0),q:new THREE.Quaternion(),h:new THREE.Quaternion(),hand:[V(0,0,0),V(0,0,0)],foot:[V(0,0,0),V(0,0,0)],tail:V(0,0,0),tv:V(0,0,0),v:V(0,0,0),fresh:true,squash:0}
   const bone=(m,a,b)=>{const d=b.clone().sub(a);m.position.lerpVectors(a,b,.5);m.scale.y=d.length()*.5+5;m.quaternion.setFromUnitVectors(Y,d.normalize())}
   // two-bone reach: elbows and knees bend toward the pole
-  const reach=(o,start,goal,[l1,l2],pole)=>{const d=goal.clone().sub(start),L=d.length(),D=min(L,(l1+l2)*1.06),dir=d.divideScalar(L||1),end=start.clone().addScaledVector(dir,D)
+  const reach=(o,start,goal,[m1,m2],pole)=>{const d=goal.clone().sub(start),L=d.length(),tuck=o.hand?min(1,max(.58,L*.6/m1)):1,l1=m1*tuck,l2=m2*tuck,D=min(L,(l1+l2)*1.06),dir=d.divideScalar(L||1),end=start.clone().addScaledVector(dir,D)
     const c=(l1*l1+D*D-l2*l2)/(2*D||1),h=sqrt(max(0,l1*l1-c*c)),j=start.clone().addScaledVector(dir,min(c,l1)).addScaledVector(pole.clone().addScaledVector(dir,-pole.dot(dir)).normalize(),h)
-    bone(o.a,start,j);bone(o.b,j,end);o.paw.position.copy(end)}
+    bone(o.a,start,j);bone(o.b,j,end);if(!o.hand)o.a.scale.x=o.a.scale.z=1.32;o.paw.position.copy(end)}
   function set(P,dt,t){ // P: {p,q,look,up,hand:[],foot:[],plant:[hl,hr,fl,fr],tail,snap}
     travel.visible=true;for(const o of seated)o.visible=false
     const was=S.p.clone(),k=(r)=>S.fresh||P.snap?1:1-exp(-r*dt)
@@ -36,32 +40,24 @@ export function agile(parent){
     S.squash=lerp(S.squash,P.squash||0,k(24));body.scale.set(1+.5*S.squash,1-S.squash,1+.5*S.squash)
     for(const o of limbs){const i=o.s<0?0:1,store=(o.hand?S.hand:S.foot)[i],goal=(o.hand?P.hand:P.foot)[i],planted=P.plant?.[(o.hand?0:2)+i]
       if(planted)store.lerp(goal,k(70));else store.lerp(goal,k(26))
-      reach(o,o.hand?V(o.s*30,25,6):V(o.s*21,-27,2),local(store),o.hand?ARM:LEG,o.hand?V(o.s*.55,-.5,-.75):V(o.s*.7,.25,.9))}
+      reach(o,o.hand?V(o.s*30,25,6):V(o.s*21,-27,2),local(store),o.hand?ARM:LEG,o.hand?V(o.s*.42,-.85,-.5):V(o.s*.7,.25,.9))}
     // tail: a sprung tip that trails the body and hangs with gravity
     const rootT=V(0,-18,-28),base=rootT.clone().multiplyScalar(MM).applyQuaternion(S.q).add(S.p),len=.125
     if(P.tail){S.tail.copy(P.tail);S.tv.set(0,0,0)}
-    else {const rest=base.clone().add(V(0,.35,-1).normalize().multiplyScalar(len).applyQuaternion(S.q)).addScaledVector(P.lookUp,-.02)
+    else {const rest=base.clone().add((P.tailDir?V(...P.tailDir):V(0,.35,-1)).normalize().multiplyScalar(len).applyQuaternion(S.q)).addScaledVector(P.lookUp,-.02)
       if(S.fresh)S.tail.copy(rest);S.tv.addScaledVector(rest.sub(S.tail),150*dt).multiplyScalar(exp(-9*dt));S.tail.addScaledVector(S.tv,dt);const d=S.tail.clone().sub(base);S.tail.copy(base).addScaledVector(d.normalize(),len)}
     brush.position.copy(rootT);brush.quaternion.setFromUnitVectors(BACK,S.tail.clone().sub(base).applyQuaternion(inv).normalize())
+    mood(P,t,inv)
     for(let i=0;i<2;i++)ears[i].rotation.z=(i?1:-1)*(.08*sin(t*9)+min(.3,S.v.length()*.12))
     S.fresh=false
   }
-  function sit(pos,fwd,up,t,action,u,i){root.position.copy(pos);root.quaternion.copy(face(fwd,up));body.scale.setScalar(1);head.quaternion.identity();model.activity(t,action,cl(u),i);S.fresh=true}
+  function sit(pos,fwd,up,t,action,u,i){root.position.copy(pos);root.quaternion.copy(face(fwd,up));body.scale.setScalar(1);head.quaternion.identity();model.activity(t,action,cl(u),i);S.fresh=true;for(const o of limbs)o.a.scale.x=o.a.scale.z=1}
   return {set,sit,S,model}
 }
 
-export function troop(pair,climbMat,climbInk,wood=bark().wood){
-  const g=new THREE.Group(),{a,b}=pair,mk=(t,o)=>{const n=t.o.clone().normalize(),x=o.o.clone().sub(t.o).projectOnPlane(n).normalize(),z=x.clone().cross(n).normalize(),f=new THREE.Group()
-    f.position.copy(t.o);f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,n,z));f.scale.setScalar(t.s);g.add(f);f.updateMatrix();return f}
-  const span=a.o.distanceTo(b.o),FA=mk(a,b),FB=mk(b,a),BA=boughs(2,3,(span-.44)/2/a.s,true),BB=boughs(2,5,(span-.44)/2/b.s,true),ma=boughMesh(BA.k),mb=boughMesh(BB.k);FA.add(ma);FB.add(mb)
-  const n=a.o.clone().add(b.o).normalize(),x=b.o.clone().sub(a.o).projectOnPlane(n).normalize(),side=pair.side.clone().projectOnPlane(n).normalize()
-  const lane=(F,m,c)=>{const L=c.getLength()*F.scale.x;return {L,at:(u,h=0)=>{const q=c.getPointAt(cl(u)),r=lerp(.047,.021,cl(u)**.85);if(q.x>0)q.y-=(m.dip||0)*sag(q.x);q.y+=r*h;return q.applyMatrix4(F.matrix)}}}
-  const A=lane(FA,ma,BA.curves[0]),B=lane(FB,mb,BB.curves[0]),B2=lane(FB,mb,BB.curves[1])
-  // the vine
-  const hook=A.at(.97).add(B.at(.97)).multiplyScalar(.5).addScaledVector(n,.62),VL=.74,vg=swingVine(VL).geo,vine=new THREE.Group();for(const m of [climbMat,climbInk]){const q=new THREE.Mesh(vg,m);q.frustumCulled=false;vine.add(q)}g.add(vine)
-  const vineAt=th=>{const down=n.clone().multiplyScalar(-cos(th)).addScaledVector(x,sin(th));vine.position.copy(hook);vine.quaternion.setFromRotationMatrix(basis.makeBasis(x.clone().multiplyScalar(cos(th)).addScaledVector(n,sin(th)),down.clone().negate(),x.clone().cross(n)));return down}
-  const cast=Array.from({length:6},()=>agile(g))
-
+const planar=(o,X,Yy,Z,r,u,f)=>o.clone().addScaledVector(r,X*MM).addScaledVector(u,Yy*MM).addScaledVector(f,Z*MM)
+/** Every move takes a surface or a lane and a time, and returns one pose. The same moves serve boughs, bark and ground. */
+export function moveSet({n,x,side,wood}){
   // ---- reusable moves ----
   const off=(p,q,X,Yy,Z)=>p.clone().add(V(X,Yy,Z).multiplyScalar(MM).applyQuaternion(q))
   // hand over hand under a bough: the body pendulums from each grip and twists into the next reach
@@ -74,11 +70,11 @@ export function troop(pair,climbMat,climbInk,wood=bark().wood){
     return {p,q,look:dir,lookUp:n,hand,plant,foot:[off(p,q,-24,-74+12*kick,18-46*kick+10*s),off(p,q,24,-70+12*kick,24-46*kick-10*s)]}
   }
   // bounding along the top: hands catch, back arches, feet land past the hands
-  function bound(l,from,to,time,speed=.78){
-    const total=Math.abs(to-from)*l.L,dirn=Math.sign(to-from),st=.17,d=min(total,time*speed),ph=d/st,pos=dd=>l.at(from+dirn*cl(dd/total)*total/l.L,.96),here=pos(d),ahead=pos(min(total,d+.03)),dir=(d<total-.03?ahead.clone().sub(here):here.clone().sub(pos(d-.03))).normalize()
-    const c=ph%1,p=here.clone().addScaledVector(n,.055+.017*sin(2*PI*(c-.12))),pitch=1.12+.34*sin(2*PI*(c+.1)),r=n.clone().cross(dir).normalize(),q=face(dir,n).premultiply(new THREE.Quaternion().setFromAxisAngle(r,pitch))
-    const planted=(phase,lead,i)=>{const e=ph+phase,j=floor(e),w=e-j,hold=.42,s=(j-phase)*st+lead,on=pos(max(0,min(total,s+hold*st))),nx=pos(max(0,min(total,s+hold*st+st)));const m=w<hold?0:ease((w-hold)/(1-hold));return {v:on.lerp(nx,m).addScaledVector(n,.045*sin(PI*m)).addScaledVector(r,(i?1:-1)*.017),on:w<hold}}
-    const h=[planted(0,.05,0),planted(.92,.05,1)],f=[planted(.5,.0,0),planted(.42,.0,1)]
+  function bound(l,from,to,time,speed=.78,{st=.17,hold=.42,phases=[0,.92,.5,.42],pitch:lean=1.12,flex:arch=.34,lift=.045,bob=.017,high=.055,wide=.017}={}){
+    const total=Math.abs(to-from)*l.L,dirn=Math.sign(to-from),d=min(total,time*speed),ph=d/st,pos=dd=>l.at(from+dirn*cl(dd/total)*total/l.L,.96),here=pos(d),ahead=pos(min(total,d+.03)),dir=(d<total-.03?ahead.clone().sub(here):here.clone().sub(pos(d-.03))).normalize()
+    const c=ph%1,p=here.clone().addScaledVector(n,high+bob*sin(2*PI*(c-.12))),pitch=lean+arch*sin(2*PI*(c+.1)),r=n.clone().cross(dir).normalize(),q=face(dir,n).premultiply(new THREE.Quaternion().setFromAxisAngle(r,pitch))
+    const planted=(phase,lead,i)=>{const e=ph+phase,j=floor(e),w=e-j,s=(j-phase)*st+lead,on=pos(max(0,min(total,s+hold*st))),nx=pos(max(0,min(total,s+hold*st+st)));const m=w<hold?0:ease((w-hold)/(1-hold));return {v:on.lerp(nx,m).addScaledVector(n,lift*sin(PI*m)).addScaledVector(r,(i?1:-1)*wide),on:w<hold}}
+    const h=[planted(phases[0],.05,0),planted(phases[1],.05,1)],f=[planted(phases[2],.0,0),planted(phases[3],.0,1)]
     return {p,q,look:dir,lookUp:n,hand:h.map(o=>o.v),foot:f.map(o=>o.v),plant:[h[0].on,h[1].on,f[0].on,f[1].on],squash:-.05*sin(2*PI*c),done:d>=total}
   }
   // a free leap: spring, stretch, tuck, reach for the landing
@@ -96,6 +92,22 @@ export function troop(pair,climbMat,climbInk,wood=bark().wood){
     const limb=(odd,s,lift)=>{const mine=(j+odd)%2,base=y0+(mine?j+1:j)*step+lift,mv=mine?-step+2*step*m:0;const h=at(base+(mine?mv-step+step:0),s*.21);return h.p.addScaledVector(h.n,.008+(mine?.03*sin(PI*m):0))}
     return {p,q,look:up.clone().multiplyScalar(.55).addScaledVector(c.n,-.6).addScaledVector(up.clone().cross(c.n),.5*sin(time*2.1)),lookUp:up.clone().addScaledVector(c.n,.5),hand:[limb(0,-1.9,.125),limb(1,1.9,.125)],foot:[limb(1,-1.35,-.07),limb(0,1.35,-.07)],plant:[(j%2)===0,(j%2)===1,(j%2)===1,(j%2)===0].map(o=>o),done:e>=tot}
   }
+  return {off,swingUnder,bound,leap,crouch,scramble}
+}
+
+export function troop(pair,climbMat,climbInk,wood=bark().wood){
+  const g=new THREE.Group(),{a,b}=pair,mk=(t,o)=>{const n=t.o.clone().normalize(),x=o.o.clone().sub(t.o).projectOnPlane(n).normalize(),z=x.clone().cross(n).normalize(),f=new THREE.Group()
+    f.position.copy(t.o);f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,n,z));f.scale.setScalar(t.s);g.add(f);f.updateMatrix();return f}
+  const span=a.o.distanceTo(b.o),FA=mk(a,b),FB=mk(b,a),BA=boughs(2,3,(span-.44)/2/a.s,true),BB=boughs(2,5,(span-.44)/2/b.s,true),ma=boughMesh(BA.k),mb=boughMesh(BB.k);FA.add(ma);FB.add(mb)
+  const n=a.o.clone().add(b.o).normalize(),x=b.o.clone().sub(a.o).projectOnPlane(n).normalize(),side=pair.side.clone().projectOnPlane(n).normalize()
+  const lane=(F,m,c)=>{const L=c.getLength()*F.scale.x;return {L,at:(u,h=0)=>{const q=c.getPointAt(cl(u)),r=lerp(.047,.021,cl(u)**.85);if(q.x>0)q.y-=(m.dip||0)*sag(q.x);q.y+=r*h;return q.applyMatrix4(F.matrix)}}}
+  const A=lane(FA,ma,BA.curves[0]),B=lane(FB,mb,BB.curves[0]),B2=lane(FB,mb,BB.curves[1])
+  // the vine
+  const hook=A.at(.97).add(B.at(.97)).multiplyScalar(.5).addScaledVector(n,.62),VL=.74,vg=swingVine(VL).geo,vine=new THREE.Group();for(const m of [climbMat,climbInk]){const q=new THREE.Mesh(vg,m);q.frustumCulled=false;vine.add(q)}g.add(vine)
+  const vineAt=th=>{const down=n.clone().multiplyScalar(-cos(th)).addScaledVector(x,sin(th));vine.position.copy(hook);vine.quaternion.setFromRotationMatrix(basis.makeBasis(x.clone().multiplyScalar(cos(th)).addScaledVector(n,sin(th)),down.clone().negate(),x.clone().cross(n)));return down}
+  const cast=Array.from({length:6},()=>agile(g))
+
+  const {off,swingUnder,bound,leap,crouch,scramble}=moveSet({n,x,side,wood})
   // ---- the run ----
   const inward=x.clone(),W=4.6,T={brach:.3,launch:1.62,catch:1.86,free:3.18,land:3.50}
   const Bdir=x,hip=(d,th)=>hook.clone().addScaledVector(d,.52+.135)
@@ -133,3 +145,40 @@ export function troop(pair,climbMat,climbInk,wood=bark().wood){
   function at(t){if(t<=clock)return;if(clock<0){clock=0;tick(0,1/60)}while(clock<t-1e-6){const dt=min(1/60,t-clock);clock+=dt;tick(clock,dt)}}
   return {g,at,total:7}
 }
+
+// ================= the same body on the ground =================
+// spot: {o,f} a point and a facing. Every action returns a pose for the agile rig, u seconds in.
+export function groundActs(n){
+  const frame=({o,f})=>{const fw=f.clone().projectOnPlane(n).normalize(),r=n.clone().cross(fw);return {fw,r,W:(X,Yy,Z)=>planar(o,X,Yy,Z,r,n,fw),q:(lean=0,yaw=0,roll=0)=>face(fw,n).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lean,yaw,roll,'YXZ'))),dir:(yaw,pitch=0)=>fw.clone().applyAxisAngle(n,yaw).addScaledVector(n,pitch)}}
+  // quick glances with long holds, never a slow pan
+  const glance=(u,k,seed=0)=>{const i=floor(u*k+seed),a=w=>sin(w*12.99+seed*7)*.75,w=cl(((u*k+seed)%1)/.14);return lerp(a(i-1),a(i),ease(w))}
+  const seat=(F,u,{y=47,z=0,x=0,lean=.05,yaw=0,roll=0,hands,look,feet,open=0,shut=0,squash=0,...rest}={})=>({tailDir:[.95,.42+.12*sin(u*2.3),-.3+.25*sin(u*1.7)],p:F.W(x,y+1.3*sin(u*2.6),z),q:F.q(lean,yaw,roll),look:look||F.dir(0),lookUp:n,open,shut,squash,
+    hand:(hands||[[-24,24,46],[24,24,46]]).map(h=>F.W(...h)),foot:(feet||[[-36,13,40],[36,13,40]]).map(h=>F.W(...h)),plant:[0,0,1,1],...rest})
+  const pop=(u,a,b,k=.12)=>ease((u-a)/k)*ease((b-u)/k)
+  return {
+    frame,seat,
+    forage(s,u,seed=0){const F=frame(s),cyc=u%1.7,rake=cyc<1.05,w=u*4.6,a=w%1,b=(w+.5)%1,h=q=>[lerp(94,56,ease(q/.6))+(q>.6?lerp(0,38,ease((q-.6)/.4)):0),q>.6?26*sin(PI*(q-.6)/.4):0],[z1,y1]=h(a),[z2,y2]=h(b),nib=pop(cyc,1.08,1.66,.1)
+      const mouthAt=[14,92,62],mix=(g,k)=>g.map((v,i)=>lerp(v,mouthAt[i],k))
+      return seat(F,u,{y:44+7*nib,z:-8+8*nib,lean:.82-.62*nib,yaw:rake?.13*sin(w*PI):0,look:F.dir(rake?.16*sin(w*PI):glance(u,2.2,seed),rake?-1.15:.02),hands:[rake?[-18,13+y1,z1]:[-30,13,60],mix([18,13+(rake?y2:0),rake?z2:70],nib)],plant:[!rake,0,1,1],open:nib*(.35+.4*Math.abs(sin(u*26)))})},
+    eat(s,u,seed=0){const F=frame(s),cyc=u%1.9,bite=pop(cyc,.1,1.15,.12),nib=bite*Math.abs(sin(u*21)),hy=lerp(48,88,bite),hz=lerp(62,72,bite),turnK=u*2.4+sin(u*5)
+      return seat(F,u,{lean:.12+.08*bite,roll:.05*sin(u*1.7),look:F.dir((1-bite)*glance(u,1.6,seed),-.18*bite-.05*nib),hands:[[-17,hy+2*sin(u*21),hz],[17,hy-2*sin(u*21),hz]],feet:[[-34,13+7*(1-bite)*max(0,sin(u*6)),42],[34,13,42]],open:bite*(.25+.6*Math.abs(cos(u*21))),fruit:{at:F.W(0,hy+3,hz+9),rot:[turnK,0,.4],s:1-.1*(u%5.7)/5.7},seed})},
+    scratch(s,u){const F=frame(s),k=pop(u%2.3,.08,2.1,.16),j=sin(u*46)
+      return seat(F,u,{x:-9*k,y:46,lean:.1,yaw:.22*k,roll:-.34*k,look:F.dir(.55*k,.1),shut:.9*k,open:.35*k,hands:[[-46,13,22],[30,40,46]],feet:[[-38,13,36],[lerp(36,90,k)+4*j*k,lerp(13,94,k)+9*j*k,lerp(40,44,k)+7*j*k]],plant:[1,0,1,0]})},
+    lookout(s,u,seed=0){const F=frame(s),up=pop(u,.12,2.05,.13),bounce=exp(-7*max(0,u-.2))*sin(20*max(0,u-.2)),g=glance(u,2.4,seed)
+      return seat(F,u,{y:lerp(45,84+7*bounce,up),z:4*up,lean:lerp(.3,-.02,up),yaw:.35*g*up,look:F.dir(g*1.25*up,.12*up),hands:[[-34-6*up,lerp(24,70,up),lerp(46,20,up)],[lerp(24,62,up),lerp(24,lerp(66,152,ease((u-.45)*6)),up),lerp(46,lerp(20,78,ease((u-.45)*6)),up)]],feet:[[lerp(-36,-20,up),13,lerp(40,4,up)],[lerp(36,20,up),13,lerp(40,4,up)]],squash:-.06*bounce*up+.1*pop(u,0,.14,.06),open:.5*pop(u,.5,1,.1)})},
+    wave(s,u){const F=frame(s),up=pop(u,.08,2.05,.12),hop=max(0,sin(u*7.2))**2*up*(u<1.4?1:0),w=sin(u*15)
+      return seat(F,u,{y:lerp(46,82,up)+26*hop,lean:-.04*up,roll:-.13*up+.05*w*up,look:F.dir(0,.12),hands:[[-52,58+22*hop,18],[lerp(30,124,up)+20*w*up,lerp(30,168-7*Math.abs(w),up)+18*hop,20]],feet:[[-20,13+22*hop,4],[20,13+22*hop,6]],plant:[0,0,hop<.05,hop<.05],open:.95*up,squash:.09*(up*(1-hop)*Math.abs(sin(u*7.2))<.05?1:0)*up})},
+    stretch(s,u){const F=frame(s),k=ease(u/.45)*ease((2.3-u)/.3),a=ease((u-.9)/.35) // a long cat stretch, then a shake
+      const sh=pop(u,1.65,2.15,.08)*sin(u*48);return seat(F,u,{y:lerp(47,50,k),z:-14*k,lean:lerp(.05,1.2,k*(1-a)),roll:.16*sh,look:F.dir(.2*sh,lerp(0,.55,k*(1-a))),hands:[[-26,13+30*a,lerp(46,112,k*(1-a))],[26,13+30*a,lerp(46,112,k*(1-a))]],feet:[[-24,13,-20*k+20],[24,13,-20*k+20]],plant:[1,1,1,1],open:pop(u,.35,1.15,.15),shut:pop(u,.3,1.25,.15),squash:-.09*k*(1-a)})},
+    nap(s,u){const F=frame(s),k=ease(u/.6),br=sin(u*2.1);return seat(F,u,{y:lerp(47,39,k)+1.6*br,z:-6,lean:lerp(.05,.92,k),roll:.2*k,look:F.dir(.35*k,-.25*k),shut:k,hands:[[-16,16,88],[20,16,82]],feet:[[-32,13,18],[34,13,24]],plant:[1,1,1,1],squash:.05*k+.02*br,tail:k>.5?F.W(104,14+2*br,18):undefined,tailDir:[1,-.1,.2]})},
+    // a forward roll: tucked tight, hands to the ears
+    roll(s,u,len=.3,T=.52){const F=frame(s),k=cl(u/T),a=2*PI*ease(k),r=F.r,q=new THREE.Quaternion().setFromAxisAngle(r,a).multiply(face(F.fw,n)),p=F.W(0,54+16*sin(PI*k),len*1000*k)
+      const L=(X,Yy,Z)=>p.clone().add(V(X,Yy,Z).multiplyScalar(MM).applyQuaternion(q));return {p,q,look:F.fw.clone().applyAxisAngle(r,a),lookUp:n.clone().applyAxisAngle(r,a),hand:[L(-34,34,48),L(34,34,48)],foot:[L(-26,-18,54),L(26,-18,54)],squash:.12*sin(PI*k),shut:.8,free:true}},
+    groom(s,u,seed=0){const F=frame(s),w=u*3.3+seed,a=w%1,b=(w+.5)%1,pk=q=>[8*sin(q*2*PI),q<.5?0:16*sin(PI*(q-.5)*2),q<.5?0:-20*sin(PI*(q-.5)*2)],A=pk(a),B=pk(b),nib=pop(u%2.6,2.05,2.5,.1)
+      return seat(F,u,{lean:.26,yaw:.06*sin(w*3),look:F.dir(.12*sin(w*2),-.2),hands:[[-22+A[0],72+A[1],84+A[2]],[lerp(22+B[0],8,nib),lerp(64+B[1],92,nib),lerp(84+B[2],66,nib)]],open:.5*nib})},
+  }
+}
+/** Straight test lane on the ground. */
+export const groundLane=(o,f,L,n)=>({L,at:u=>o.clone().addScaledVector(f,cl(u)*L).addScaledVector(n,.0125)})
+export const WALK={st:.135,hold:.6,phases:[0,.5,.47,.97],pitch:1.0,flex:.045,lift:.022,bob:.004,high:.063,wide:.024}
+export const DASH={st:.235,hold:.36,phases:[0,.9,.5,.41],pitch:1.08,flex:.34,lift:.055,bob:.026,high:.076,wide:.023}

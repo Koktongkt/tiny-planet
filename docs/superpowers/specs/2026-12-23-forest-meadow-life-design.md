@@ -1,7 +1,7 @@
 # Camphor climbers, tree-living monkeys and a spread-out meadow (design)
 
-Status: waiting for KT's OK. Nothing here is in the game yet. Drafts: `studios/climbDraft.js`, `studios/monkeyDraft.js`
-(review only, removed when the real versions land).
+Status: waiting for KT's OK. Nothing here is in the game yet. Drafts: `studios/climbDraft.js`, `studios/monkeyDraft.js`,
+`studios/groundScenes.js` (review only, removed when the real versions land).
 
 ## Intent
 KT wants both places to feel alive wherever you wander. The forest's ivy read as stuck-on tiles, the monkeys lived on
@@ -11,11 +11,11 @@ the ground and used plank-like branches for a few seconds, and all five meadow a
 | Part | Pick |
 | --- | --- |
 | Ivy | B, joined to the tree (step 2): hugs the bark, woody stems, warm greens, mossy bark, leaves creeping over the roots |
-| Vines | A, light: paired leaves that taper, a leafy top, one loop per tree |
+| Vines | A's look, redesigned to cost less: thin blades with the ink drawn inside the leaf edge. Default is version 1 (same shape); KT to confirm |
 | Climbing trees | B, two levels (KT did not object to this default) |
 | Tree to tree | Yes, between neighbouring climbing trees. This replaces "no tree-to-tree shortcuts" in `docs/camphor-forest.md` |
 | Landing | The bough stays fixed at the trunk. Only the tip gives, a little |
-| Motion | More nimble arms and bodies |
+| Motion | The agile tree movement is approved. The same body and energy now also drive every ground move and action |
 | Troop | Two more capuchins: six in all, plus Silver on Silver's usual days |
 | Meadow | Five rabbits and six birds, spread as on the draft map |
 
@@ -28,10 +28,12 @@ the ground and used plank-like branches for a few seconds, and all five meadow a
 
 ## Forest climbers
 - Replace the ivy and vine builders in `src/art/trees/climbers.js`. Keep the seeds that choose which trees carry them.
-- Ivy carries its own ink line, so its separate outline pass goes. Vines keep theirs.
-- Per tree up close, today's ivy and vines draw 5,484 triangles with ink. The drafts draw about 7,700. The desktop
-  forest view is exactly at its cap, so medium and far tiers get simpler (fewer leaves, no moss, no ink) until the view
-  is at or under today's total. If that cannot be done without a visible change up close, stop and show KT.
+- Neither needs a separate outline pass any more: ivy carries its own ink line, and the vine shader darkens the edge of
+  each leaf (`rim`, the distance to the edge, in world units). That also saves the outline draws.
+- Per tree up close, today's ivy and vines draw 5,484 triangles with ink. The new ones draw 4,946 with vine version 1
+  (4,344 with version 2). The boughs still have to fit: the desktop forest view is exactly at its cap, so medium and
+  far tiers get simpler until the view is at or under today's total. If that cannot be done without a visible change up
+  close, stop and show KT.
 
 ## Climbing trees
 - Up to eight big camphors by the northern paths, picked by a pure function after every approved placement pass. No tree
@@ -48,6 +50,11 @@ the ground and used plank-like branches for a few seconds, and all five meadow a
   landing. Planted hands and feet stay exactly where they land. Faces, coats and size are unchanged.
 - **Moves:** hand over hand, bounding, leaping (a tuck, then reaching for the landing), vine swing (a pendulum pumped
   by the legs), trunk scramble in bursts, tail-hang, crouch and settle. The seated actions stay as they are.
+- **On the ground, same body:** walking, dashing, rolling and pouncing use the same planted gait as the boughs. Every
+  existing action moves onto the agile rig (forage, eat, scratch, groom, look, listen, wave, copycat, stretch, yawn,
+  nap, peek, tail, leaf, inspect, acorn, catch, mischief, bow, companion, contemplate and the rest), with quick glances
+  and long holds instead of slow pans. Any seated action can also play on a bough. The old seated parts are retired, so
+  nothing pops between ground and tree. Silver uses the same rig at a slower, heavier tempo.
 - **Time:** about 70% of a dry day in the trees, 30% foraging below. Rain and night keep their present rules.
 - **Independence:** six temperaments. The current four keep theirs. The new two are a *daredevil* (long leaps, chases)
   and a *dawdler* (long naps, tail-hangs, follows late). No two share a phase, and at most two join one chase.
@@ -80,4 +87,4 @@ New sounds, new rewards or journal entries, changes to the forest's own rabbits,
 - Before and after pictures at the same spots, by day, dusk and in orbit. Not tested: a real iPhone.
 
 ## My calls, easy to change
-Eight climbing trees, the 70/30 split, the two new temperaments, patch width, and the persimmon call.
+Eight climbing trees, vine version 1, Silver's slower tempo, the 70/30 split, the two new temperaments, patch width, and the persimmon call.
