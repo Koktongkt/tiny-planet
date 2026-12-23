@@ -125,6 +125,7 @@ export default function ForestFloor({grove,spots,player,north:wood}){
   return <>
     <primitive object={dusk.group}/>
     <primitive object={life.group}/>
+    <primitive object={life.perches} dispose={null}/>
     <primitive object={family.group} dispose={null}/>
     <primitive object={air.group}/>
     <mesh geometry={earth} renderOrder={1}><meshBasicMaterial ref={soil} {...decal}/></mesh>

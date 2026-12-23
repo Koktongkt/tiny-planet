@@ -68,4 +68,17 @@ export function buildBoughs(specs) {
   ink.onBeforeCompile = injectCamFade; ink.customProgramCacheKey = () => 'boughOutline-fade'
   return { body: merge(bodies), outline: merge(inks), mats: { body, ink }, dip: dip.value }
 }
+/** The songbirds' perches: slim boughs in planet space, each through its own perch point, merged into one body and one
+ *  ink mesh in the trees' own materials. list: [{ root, perch, tip, n, seed }] */
+export function perchGeos(list) {
+  const k = new Builder({ bark: '#b6825c' })
+  for (const { root, perch, tip, n, seed } of list) {
+    const bow = root.clone().lerp(perch, .5).addScaledVector(n, .035)
+    limb(k, new THREE.CatmullRomCurve3([root, bow, perch, tip]), .04, .015); spray(k, tip.clone().addScaledVector(tip.clone().sub(perch).normalize(), .035), .042, seed)
+  }
+  const geos = k.geos()
+  // the trees' wind reads heights in tree space, so nothing here may answer it
+  for (const g of [geos.body, geos.outline]) g.attributes.leafMask.array.fill(0)
+  return geos
+}
 export const disposeBoughs = ({ body, outline, mats }) => { body.dispose(); outline.dispose(); mats.body.dispose(); mats.ink.dispose() }

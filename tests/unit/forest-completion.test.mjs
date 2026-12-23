@@ -311,7 +311,8 @@ for(const name of ['chirp','chorus','friend','watch','duel','hand'])test('cleari
     assert.ok(wings.count>=2)
     assert.ok(n.clone().fromArray(wings.instanceMatrix.array,12).distanceTo(player.wingHand)<.05)
   }else {
-    assert.ok(wildlife.group.children.at(-1).visible)
+    const residents=wildlife.visitors.map(v=>v.a.model)
+    assert.ok(wildlife.group.children.some(o=>o.visible&&!residents.includes(o)),'the staged squirrel is out')
     finite(wildlife.group)
   }
   choices.length=0

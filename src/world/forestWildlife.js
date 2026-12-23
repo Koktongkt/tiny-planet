@@ -1,4 +1,4 @@
-import {Group,Vector3,Matrix4,Quaternion,MathUtils,CylinderGeometry,Mesh,MeshToonMaterial} from 'three'
+import {Group,Vector3,Matrix4,Quaternion,MathUtils,Mesh} from 'three'
 import {at as nAt,nearNorthWalk,northWalks} from './northWood.js'
 import {rootSeat} from './forestStops.js'
 import {R,around,height,place} from '../world.js'
@@ -7,7 +7,9 @@ import {woodAt,nearWalk} from './forestLayout.js'
 import {forestSquirrel} from './forestSquirrel.js'
 import {critter,step,walk,frame} from '../meadow/meadowMotion.js'
 import {gap,turn,offset,clear} from '../meadow/animalVisits.js'
-import {RAMP} from '../props/kit.js'
+import {memory} from '../memory/index.js'
+import {perchGeos} from '../art/trees/boughs.js'
+import {worldTreeMaterials} from '../art/trees/kit.js'
 
 const {sin,cos,PI,min,max}=Math
 const pet={who:'pet'},squirrelPad={...pet,pad:.05},rabbitPad={...pet,pad:.077},room={...pet,grow:.08}
@@ -128,16 +130,16 @@ export function squirrelVisit(site,delay=4,animal=forestSquirrel()){
   return visit
 }
 
-const forkGeo=new CylinderGeometry(.017,.044,1,7)
-const forkMat=new MeshToonMaterial({color:'#a46b45',gradientMap:RAMP})
-function perchFork(parent,site){
-  const {tree,perch}=site
-  const a=at(tree.n,.64*tree.s),b=perch.clone().addScaledVector(tree.n,.001*tree.s).addScaledVector(site.dir,.065*tree.s)
-  const fork=new Mesh(forkGeo,forkMat)
-  fork.position.lerpVectors(a,b,.5)
-  fork.quaternion.setFromUnitVectors(new Vector3(0,1,0),b.clone().sub(a).normalize())
-  fork.scale.set(tree.s,a.distanceTo(b),tree.s)
-  parent.add(fork)
+// Every songbird's perch grows out of its trunk like the climbing trees' boughs. The birds sit where they always did.
+const forks=[]
+function perchFork(site){
+  const {tree,perch}=site,n=tree.n.clone().normalize()
+  forks.push({n,perch:perch.clone().addScaledVector(n,-.016),root:at(tree.n,.6*tree.s),tip:perch.clone().addScaledVector(site.dir,.075*tree.s),seed:forks.length+1})
+}
+function growForks(parent){
+  const {body,outline}=memory.resources.acquire(memory.world,'forest:perches',()=>perchGeos(forks),g=>{g.body.dispose();g.outline.dispose()})
+  const mats=worldTreeMaterials('treeCamphor'),wood=new Mesh(body,mats.body),ink=new Mesh(outline,mats.outline)
+  wood.name='perches';ink.name='perchInk';parent.add(wood,ink)
 }
 function callBird(reply){
   const bus=globalThis.__tpAudio,ctx=bus?.ctx
@@ -169,7 +171,7 @@ function meadowVisitor(group,homes,i,seed){
   const bird=!a.rabbit
   for(const h of homes){
     h.ground=at(h.end,.004)
-    if(bird)perchFork(group,h)
+    if(bird)perchFork(h)
     else h.patch=browsePatch(h,seed)
   }
   a.n.copy(site.end);a.f.copy(site.dir)
@@ -264,6 +266,7 @@ auditSpots('pet','Camphor wildlife',stops)
 auditSpots('pet','Pip at the camphor root',[rootSeat.companion.n])
 // north: the north wood's camphors. They get their own rabbit, bird and squirrel trees after the forest's own.
 export function forestWildlife(grove,north=[]){
+  forks.length=0
   const group=new Group(),free=new Set(grove),wild=new Set(north.filter(t=>t.role!=='sapling'))
   function pick(x,y,pool=free,spot=woodAt){
     const target=spot(x,y)
@@ -309,6 +312,7 @@ export function forestWildlife(grove,north=[]){
     }
     return meadowVisitor(group,homes,kinds[i],i)
   }).filter(Boolean)
+  const perches=new Group();if(forks.length)growForks(perches) // branches stay when the animals shelter
   if(wild.size)sites.push(...[[4.7,5.5],[-6.6,3.5],[.7,10]].map(v=>pick(...v,wild,nAt)).filter(Boolean))
   const patches=visitors.flatMap(v=>v.homes)
   stops.splice(0,stops.length,...[...sites,...patches].flatMap(s=>s.patch||[s.base,s.end]))
@@ -479,5 +483,5 @@ export function forestWildlife(grove,north=[]){
     }
     if(singing&&host&&host.a.perched)host.a.model.rotateY(PI)
   }
-  return {group,update,hide,choices,closest,sites,hosts,visitors,get visit(){return visit}}
+  return {group,perches,update,hide,choices,closest,sites,hosts,visitors,get visit(){return visit}}
 }

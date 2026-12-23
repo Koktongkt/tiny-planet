@@ -30,7 +30,7 @@ export function chooseClimbTrees(trees, { avoid = new Set(), most = 4 } = {}) {
   for (let i = 0; i < picks.length; i++) for (let j = i + 1; j < picks.length; j++) {
     const a = picks[i], b = picks[j], d = a.o.distanceTo(b.o)
     if (d < 1.36 || d > 1.95 || Math.abs(a.o.length() - b.o.length()) > .2) continue
-    const mid = a.o.clone().add(b.o).normalize(), seen = gapTo(north, mid); if (seen > 1.7) continue
+    const mid = a.o.clone().add(b.o).normalize(); if (gapTo(north, mid) > 1.9) continue
     let ok = true; const p = V(), n = V(), bough = (d - GAP) / 2
     for (let k = 1; k < 12 && ok; k++) {
       p.lerpVectors(a.o, b.o, k / 12); n.copy(p).normalize(); const s = d * k / 12
@@ -41,13 +41,22 @@ export function chooseClimbTrees(trees, { avoid = new Set(), most = 4 } = {}) {
     if (!ok) continue
     const sides = [[a, b], [b, a]].map(([t, o]) => { const up = t.o.clone().normalize(), x = o.o.clone().sub(t.o).projectOnPlane(up).normalize(), z = x.clone().cross(up)
       return [1, -1].map(s => ({ s, room: roomAt(t, x, z, s) })).filter(q => q.room > 0).sort((q, r) => r.room - q.room)[0]?.s ?? 0 })
-    found.push({ a: a.t, b: b.t, mid, sides, score: seen + Math.abs(d - 1.65) - .5 * sides.filter(Boolean).length })
+    found.push({ a: a.t, b: b.t, mid, sides, score: Math.abs(d - 1.65) - .3 * sides.filter(Boolean).length - 3 * view(a, b) })
   }
   function roomAt(t, x, z, s) { let room = 9
     for (const u of [.5, 1]) { const p = t.o.clone().addScaledVector(x, -.29 * u * t.t.s).addScaledVector(z, .42 * u * s * t.t.s), n = p.clone().normalize()
       if (!open(p, [t.t], .2) || insideBlocker(n, { list: solid, grow: .1 }) || gapTo(walks, n) < .2) return 0
       for (const q of all) if (q.t !== t.t) room = min(room, q.o.distanceTo(p)) }
     return room }
+  // how much of the paths nearby has a clear sight of the swing, past other trunks and the saplings' crowns
+  function view(a, b) {
+    const eye = V(), to = a.o.clone().add(b.o).multiplyScalar(.5), up = to.clone().normalize(), line = V(), q = V(); to.addScaledVector(up, .7); let near = 0, clear = 0
+    for (const w of walks) { const d = w.distanceTo(up) * R; if (d > 3 || d < .7) continue
+      near++; eye.copy(w).multiplyScalar(a.o.length() + .6); line.subVectors(to, eye); const len = line.length(); line.divideScalar(len)
+      if (all.every(({ t, o }) => { if (t === a.t || t === b.t) return true; q.subVectors(o, eye); const along = q.dot(line); if (along < .25 || along > len) return true
+        q.addScaledVector(line, -along); q.addScaledVector(up, -q.dot(up)); return q.length() > (t.role === 'sapling' ? .3 : trunkR(t) + .06) })) clear++ }
+    return near ? Math.min(1, clear / near * 1.5) * Math.min(1, near / 25) : 0
+  }
   found.sort((p, q) => p.score - q.score); const out = []
   for (const f of found) if (out.length < most && out.every(o => o.a !== f.a && o.b !== f.b && o.a !== f.b && o.b !== f.a && o.mid.angleTo(f.mid) * R > 1.7)) out.push(f)
   return out

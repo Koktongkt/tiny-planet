@@ -60,7 +60,7 @@ export function canopyLife(can,pose){
   function climbTo(A,lane){
     const at=lane.high?Math.atan2(lane.dir.dot(lane.tree.z),lane.dir.dot(lane.tree.x)):0,near=[at+.95,at-.95].sort((x,y)=>abs(wrap(x-A.ang))-abs(wrap(y-A.ang)))[0]
     // turn round the trunk low down, below every bough, then go straight up
-    return [{k:'bark',y:MOUNT+.03,ang:A.ang+wrap(near-A.ang)},{k:'bark',y:lane.high?.54:.47,ang:A.ang+wrap(near-A.ang)}]
+    return [{k:'bark',y:MOUNT+.03,ang:A.ang+wrap(near-A.ang)},{k:'bark',y:lane.high?.5:.46,ang:A.ang+wrap(near-A.ang)}]
   }
   /** clear ground round a tree where it can be climbed: the family checks reach and collisions */
   function spots(tree){
@@ -91,7 +91,7 @@ export function canopyLife(can,pose){
     else settle(a)
   }
   // step onto the bark beside this bough, down below the boughs, round, and up beside the other
-  function relevel(A,from,to){const at=from.high?Math.atan2(from.dir.dot(from.tree.z),from.dir.dot(from.tree.x)):0,go=at+.95*(sin(at)>=0&&from.high?1:-1);A.ang=wrap(go);A.y=from.high?.54:.47;return [{k:'bark',y:.3,ang:A.ang},...climbTo(A,to)]}
+  function relevel(A,from,to){const at=from.high?Math.atan2(from.dir.dot(from.tree.z),from.dir.dot(from.tree.x)):0,go=at+.95*(sin(at)>=0&&from.high?1:-1);A.ang=wrap(go);A.y=from.high?.5:.46;return [{k:'bark',y:.3,ang:A.ang},...climbTo(A,to)]}
   const inward=(A,l)=>A.u>l.stand?[{k:'go',u:l.stand}]:[]
   function cross(a,u,under=false,chase=false){
     const A=a.air,l=A.lane,v=l.tree.vine,to=l.tree.other.main;if(!reg.claimVine(a,v))return false
