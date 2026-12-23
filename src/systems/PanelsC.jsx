@@ -19,6 +19,7 @@ import './panelsC.css'
 const TutorialNote = lazy(() => import('../ui/tutorial/TutorialNote.jsx'))
 const CatchCard = lazy(() => import('../ui/fish/CatchCard.jsx'))
 const PhotoMode = lazy(() => import('../ui/photo/PhotoMode.jsx'))
+const TravelHUD=lazy(()=>import('../art/train/TravelHUD.jsx'))
 const RideOverlay = lazy(() => import('../ui/ride/RideOverlay.jsx'))
 registerFishIcons() // species icons for the journal (Studio, art/fish/icons.jsx)
 const close = () => { G.ui.panel = null; emit() }
@@ -74,6 +75,6 @@ function Catch() {
 }
 export function StageCPanels() {
   const p = G.ui.panel
-  return <Suspense fallback={null}>{p === 'journal' && <Journal />}{p === 'donate' && <Donate />}<Photo /><Ride /><Tutorial /><Catch /></Suspense>
+  return <Suspense fallback={null}>{p === 'journal' && <Journal />}{p === 'donate' && <Donate />}<Photo />{SC.service ? <TravelHUD service={SC.service}/> : <Ride />}<Tutorial /><Catch /></Suspense>
 }
 export default StageCPanels

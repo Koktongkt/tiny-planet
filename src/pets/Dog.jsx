@@ -1,3 +1,5 @@
+import {passenger} from '../world/railway.js'
+import {stationLevel} from '../world/stationFloor.js'
 import {forestPose} from './forestPip.js'
 import {shelter} from '../world/wildlifeWeather.js'
 import {deckLevel} from '../world/harbourPlan.js'
@@ -75,7 +77,7 @@ const FRIENDS = {
 const FORCE_VISIT = q.has('dogvisit') // debug: ?dogvisit visits whenever one of them is near
 const FORCE_CAT = q.has('dogcat') // debug: ?dogcat always chases Kinako the moment she is about and he is near her
 const angTo = (a, b) => Math.acos(Math.min(1, Math.max(-1, a.dot(b) / (a.length() * b.length()))))
-const surf = (n, out) => out.copy(n).multiplyScalar(R + (deckLevel(n) ?? pierLevel(n) ?? Math.max(height(n), LAKE_W - 0.07)))
+const surf = (n, out) => out.copy(n).multiplyScalar(R + (stationLevel(n) ?? deckLevel(n) ?? pierLevel(n) ?? Math.max(height(n), LAKE_W - 0.07)))
 function rejoin(d,p) {
   const side = p.n.clone().cross(p.fwd).normalize()
   for (const [back,across] of [[.31,0],[.05,.32],[.05,-.32],[-.29,0],[0,0]]) {
@@ -226,7 +228,8 @@ export function Dog() {
   useFrame((_, dt) => {
     D.farmOpen=false
     dt = Math.min(dt, 0.05); const P = HOME.P; if (!P || !D.init) { if (!D.init && HOME.outN && HOME.P) { D.init = false } return }
-    if(P.sailing || P.rowing){
+    const train=passenger.current
+    if(P.sailing || P.rowing || (train && train.mode!=='platform')){
       actors.remove(D)
       root.current.visible=stickW.current.visible=crit.current.visible=false
       D.critter.on=false
@@ -239,6 +242,10 @@ export function Dog() {
     if(D.aboard){
       D.aboard=false
       rejoin(D,P)
+      if(train?.arrived){
+        const landing=train.companion()
+        if(stationLevel(landing)!==null && actors.available(landing,bodyRadius.dog,D))D.n.copy(landing)
+      }
       go('follow',0)
     }
     root.current.visible=true

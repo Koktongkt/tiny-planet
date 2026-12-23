@@ -91,3 +91,20 @@ export function dressing(trees) {
   const rng = mulberry32(20261222)
   return trees.filter(t => t.role !== 'sapling').map(t => ({ ...t, ivy: rng() < .6, vine: rng() < .6 }))
 }
+
+// Only the railway preview calls this. Move affected camphors before blocker
+// registration and keep the original tree records shared by each render list.
+export function setBackGrove(grove,trees,spots,offset,point){
+  const limits={walk:.58,giant:2.18,road:.6,house:1.05,stop:.55,ruin:.35,spot:.48,edge:1.25}
+  for(const tree of grove){
+    if(Math.abs(offset(tree.n))*R>=.56)continue
+    const l=Math.atan2(tree.n.x,tree.n.z)
+    for(const dx of [0,.052,-.052,.095,-.095]){
+      const n=point(l+dx,.74)
+      if(Math.abs(offset(n))*R<.62 || !clear(n,limits,spots))continue
+      if(trees.some(t=>t!==tree&&!far(n,t.n,.72)))continue
+      tree.n.copy(n)
+      break
+    }
+  }
+}

@@ -2,7 +2,7 @@ import {useMemo,useRef,useLayoutEffect} from 'react'
 import {useFrame} from '@react-three/fiber'
 import * as THREE from 'three'
 import {Basis,T} from '../common.jsx'
-import {compose} from '../props/kit.js'
+import {composeStatic as compose} from '../props/kit.js'
 import {pondBank,pondForward,pondOpening,shoreShape} from './bakeryPondSite.js'
 
 const moonlitWater = new THREE.Color(.085, .105, .18)

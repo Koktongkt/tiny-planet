@@ -1,3 +1,4 @@
+import {stationLevel} from './world/stationFloor.js'
 import {fieldRoute} from './npc/fieldRoute.js'
 import {cartTraffic} from './npc/traffic.js'
 import {harbourEvents,outside,outsideAction} from './npc/harbourEvents.js'
@@ -10,7 +11,7 @@ import { woodland, woodAt, groveTrees, nearWalk, logBlocks, foundationBlocks, se
 import {fraction,anglerRoute,onLakePier,coastPace,harbourKeys,harbourRoute,harbourStop,availableSeat,quayActivity,stops as quay} from './npc/harbourLife.js'
 import {advanceBreeze,coastalWind} from './world/wind.js'
 import { setCamFade, FADE } from './world/cameraFade.js'
-import { denseTrees } from './world/forestDensity.js'
+import { denseTrees, setBackGrove } from './world/forestDensity.js'
 import { northWood, northTrees, northLogBlocks, inNorthGround, nearNorthWalk, nearNorthWood, NORTH_CENTRE } from './world/northWood.js'
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
@@ -136,7 +137,9 @@ import { CAT } from './pets/catState.js'
 let ropeLift = () => 0, ropePass = () => false, gameBlocksKeys = () => false
 const GM = { W: null, U: null }
 import { newDay, G } from './game/store.js'
-import { railDir, TRESTLE } from './world/railway.js'
+import {visitIndex,railVisit,visitRoute} from './npc/railVisits.js'
+import {platformLife} from './world/railLife.js'
+import { liveRail,passenger,travelActive,gradeGround, railTerrain, railTour, tourActive, lonAtArc, railStudy, railDraft, railOff, railDir, railPoint, railBehind, railHeight, TRESTLE } from './world/railway.js'
 import { Zones, zoneBusy, zoneWet, ZONE_COLLIDERS, CAMPHORS, zoneColour, rockify, rockAt, HARBOUR_HOUSES, HARBOUR_SPINS, MILL_FIELD, Zc, LAKE_DOCK_B, Cull } from './zones.jsx'
 import { orbitDetail } from './world/orbitDetail.js'
 import { hullMirror, inkFadeEntry, cullCharacterInk } from './hull.js'
@@ -211,6 +214,7 @@ const _v = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3
 function Clock() {
   useFrame((_, dt) => {
     dt = Math.min(dt, 0.05)
+    passenger.current?.advance(dt)
     wind.time.value += dt; advanceBreeze(dt,WEATHER.kind,T.rain||0); T.h += dt * 24 / DAY_SEC
     if (!fixed) rot.a += dt * Math.PI * 2 / DAY_SEC // round6: one in-game day per real hour (?daylen=<sec> to override)
     const p = rot.a, e = Math.cos(p)
@@ -278,7 +282,7 @@ function ShapedGround() {
   const L = useLook(), idle = useIdleSlot(-2)
   const [orbit, setOrbit] = useState(VIEW.mode === 'orbit')
   useEffect(() => subscribeView(mode => setOrbit(mode === 'orbit')), [])
-  const build = (fine) => { const g = L.buildGround({ fine, paint: groundPaint(L.grassColour), isRock: rockAt, rockPaint: rockify }); if(peak.site)peak.site.carvePond(g); const chunks = L.chunkGround(g, fine && !TOUCH && !!pilotNames); g.dispose(); return chunks }
+  const build = (fine) => { const g = L.buildGround({ fine, paint: groundPaint(L.grassColour), isRock: rockAt, rockPaint: rockify }); if(peak.site)peak.site.carvePond(g); if(railTerrain)gradeGround(g,new THREE.Vector3()); const chunks = L.chunkGround(g, fine && !TOUCH && !!pilotNames); g.dispose(); return chunks }
   // The covered touch start already waits for the final ground. Only desktop
   // orbit needs the temporary coarse mesh once fine banks are ready.
   const coarse = useMemo(() => L && !(startup.mobile && SHORE_FINE) ? build(false) : null, [L])
@@ -323,7 +327,7 @@ const RiverStonesLazy = lazy(() => import('./riverProps.jsx').then(m => ({ defau
 let KF = null, kfLoading = false
 const nearKeeper = (n) => !OLD_WORLD && KEEPER_SUMMIT.dot(n) > .76
 function loadKeeperFloor() { if (KF || kfLoading || OLD_WORLD) return; kfLoading = true; import('./world/keeperFloor.js').then(m => { m.keeperGrid(); addBlockers('keeperCourt', m.keeperColliders()); KF = m }) }
-const floorLift = (n) => pierLift(n) + harbourLift(n) + museumLift(n) + bridgeLift(n) + ropeLift(n) + (KF ? KF.keeperLift(n) : 0)
+const floorLift = (n, platform=stationLevel(n)) => platform!==null ? platform-height(n) : pierLift(n) + harbourLift(n) + museumLift(n) + bridgeLift(n) + ropeLift(n) + (KF ? KF.keeperLift(n) : 0)
 
 const DM = { plank: paint(toon('#b07a4f'), 0.18, true, 12), rail: toon('#8a5a3c'), cloth: ['#ffffff', '#f59ab0', '#8fc3e8', '#ffd36e'].map(c => toon(c, { side: THREE.DoubleSide })), rope: toon('#e8dcc0'), red: toon('#d9534f'), soil: paint(toon('#8a6248'), 0.2, true, 14), cabbage: toon('#8fcf6a'), carrot: toon('#ef8a3c'), fence: toon('#f3e6cc'), stone: paint(toon('#c9c0b2'), 0.15, true, 15), moss: toon('#7fae5f'), cat: toon('#f2a65a'), catW: toon('#fff4e6'), dark: toon('#3a2e2a'), sign: toon('#ffd36e'), curtains: ['#f59ab0', '#8fc3e8', '#fff1c9', '#b8e0a8'].map(c => toon(c)), smoke: toon('#f4f1ee', { transparent: true, opacity: 0.85 }), wing: wings }
 
@@ -562,6 +566,13 @@ const WILD = TREES_OLD ? null : (() => {
     }
   }
   if(!OLD_WORLD) for(const tree of coastTrees){farmTrees.push(tree);byId[tree.id].push(tree)}
+  if (railDraft) {
+    if(railTerrain && woodland)setBackGrove(grove,farmTrees,spots,railOff,railPoint)
+    // Keep unresolved conflicts outside the development preview.
+    for(const list of [farmTrees,...Object.values(byId)]) {
+      for(let i=list.length-1;i>=0;i--) if(Math.abs(railOff(list[i].n))*R<(railTerrain ? .56 : .46)) list.splice(i,1)
+    }
+  }
   return { wild: farmTrees, byId, forestSpots: woodland ? spots : [], fernAnchors: trees.wild.filter(tree => outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n) && !inMeadowHeart(tree.n)),
     // the meadow grass: room round the island groves' trunks (gathering spots stay tucked in the tall grass; KT: clearings looked too bare)
     meadowOpen: OLD_WORLD ? null : [...farmTrees.filter(t => inMeadowField(t.n, 0.06)).map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K * R + 0.12, mown: 0.4 }))] }
@@ -597,7 +608,7 @@ addBlockers('beeFarm', FARM_BLOCKERS)
 addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: t.id === 'treeCamphor' ? .16*t.s/R : (0.03 + 0.02 * t.s) * K, what: t.id })))
 // The forest's second tree layer (forestDensity.js, own seed, after the grove): saplings between the big trees and an
 // edge ring just past the painted oval. Solid like the grove; the edge ring draws in the grove's own tree set.
-const DENSE_TREES = woodland ? denseTrees(WILD.byId.treeCamphor, WILD.forestSpots) : []
+const DENSE_TREES = woodland ? denseTrees(WILD.byId.treeCamphor, WILD.forestSpots).filter(t=>!railDraft || Math.abs(railOff(t.n))*R>(railTerrain ? .56 : .46)) : []
 addBlockers('tree', DENSE_TREES.map(t => ({ n: t.n, r: .16 * t.s / R, what: 'treeCamphor' })))
 // The north wood (world/northWood.js, own seeds, after both forest layers): camphors and saplings up the north lawn
 // and over the two flanks, and its two fallen logs. Solid like the grove; the big trees draw in the grove's tree set.
@@ -1077,6 +1088,12 @@ function Walker({ w, i }) {
           st.counterPoint.multiplyScalar(R+height(pl.n)+harbourLift(pl.n)+.205)
         }
       }
+      if(liveRail && (w.key==='fishwife'||w.key==='scholar') && !pl.partner && !pl.exchange && !pl.host){
+        const wet=T.rain>.08||/rain|drizzle|storm/.test(WEATHER.kind)
+        const day=per==='morning'&&!fixed?dayFromPhase(rot.a+.42):G.s.day
+        const index=visitIndex(w.key,pl.stage,per,day,fraction(rot.a,per),wet)
+        if(index>=0 && (!talking&&!greetHold || L.railStop))pl=railVisit(index)
+      }
       if (w.teaVisit && !pl.teaSeat) guestGone(npc.key)
       if (COOK_STOP && chibiCook(w)) pl = [pe].flat().find(x => x.stage === COOK_STOP) || pl // debug: ?cookStop=cook|tout|stroll holds that stop
       if (!L.cur) { L.cur = (visiting && w.homeRow ? w.homeRow : pl.n).clone().normalize(); L.curF.copy(pl.at).sub(L.cur) }
@@ -1089,8 +1106,10 @@ function Walker({ w, i }) {
         if (L.rTo !== pl.n) {
           const returning=L.forestOuting&&!forest
           L.forestOuting=(forest===pl && (npc.key==='grandpa'||npc.key==='basket girl')) || (returning&&L.cur.angleTo(pl.n)*R>6)
+          const previousVisit=L.railStop
+          L.railStop=pl.stage==='railVisit'?pl:null
           L.rTo = pl.n
-          L.commuting=coastal && w.fishRoute && L.cur.distanceToSquared(pl.n)>(9/R)**2
+          L.commuting=coastal && (L.railStop!=null || w.fishRoute && L.cur.distanceToSquared(pl.n)>(9/R)**2)
           if (w.farm) { // a chore in a paddy is reached (and left) along its lane, from the bund at the lane's end
             const exit = L.wade && L.cur.angleTo(L.wade.n) * R < .05 ? L.wade.entry : null
             const yardHop = pl.yard && !exit && L.cur.angleTo(hutNormal) * R < 1.3 // across the hut's yard: straight there
@@ -1098,9 +1117,9 @@ function Walker({ w, i }) {
             L.wade = pl.entry ? pl : null
           } else if(coastal && (dockStop || L.wasCoast || w.fishRoute)){
             const skip=new Set([...usedBy(L.cur,{who:'villager'}),...usedBy(pl.n,{who:'villager'})])
-            L.route=(w.dock?anglerRoute:harbourRoute)(L.cur,pl.n,(a,b)=>navRoute(a,b,{who:'villager',skip}))
+            L.route=visitRoute(L.cur,pl,previousVisit,(x,y)=>(w.dock?anglerRoute:harbourRoute)(x,y,(a,b)=>navRoute(a,b,{who:'villager',skip})))
             L.wasCoast=!!dockStop || (L.wasCoast && L.cur.distanceToSquared(pl.n)>(1/R)**2)
-          } else if(!OLD_WORLD && npc.key==='scholar')L.route=fieldRoute(L.cur,pl.n,routeVillager)
+          } else if(!OLD_WORLD && npc.key==='scholar')L.route=visitRoute(L.cur,pl,previousVisit,(x,y)=>fieldRoute(x,y,routeVillager))
           else if(returning)L.route=routeVillager(L.cur,pl.n,undefined,true)
           else if(w.mill)L.route=w.mill.route(L.cur,pl.n,routeVillager)
           else L.route = w.familyChild && !(pl.escort && L.cur.distanceToSquared(pl.n)<(1.2/R)**2) ? farmRoute(L.cur,pl.n,routeVillager) : routeVillager(L.cur, pl.n) }
@@ -1418,6 +1437,14 @@ function Walker({ w, i }) {
       fwd.copy(L.curF.lerp(L.face.copy(guest.n).projectOnPlane(n).normalize(),Math.min(1,dt*5)))
       act=guest.t<1.85?'look':'chat'
     }
+    st.railNod=0
+    if(npc.stage==='railVisit' && L.railStop && passenger.current?.live && !socialBusy &&
+      !talking && !greetHold && act==='look' && travelled<.0001 && n.distanceToSquared(L.railStop.n)<(.025/R)**2){
+      const cue=platformLife(railTour,passenger.current.time,L.railStop.index,T.night,L.railCue??={})
+      if(cue.wave>.25)act='wave'
+      st.railNod=cue.nod
+      socialBusy=!!(cue.wave||cue.nod)
+    }
     if (st.batch) blendAction(st, act, dt)
     else {
       if (act) st.act = act
@@ -1433,7 +1460,8 @@ function Walker({ w, i }) {
     if (st.batch) personalGreeting(st, L.greetT > 0 && !talking && (!act || act === 'look'), greetStarted)
     else if (greetStarted) st.greetN = (st.greetN || 0) + 1
     const lakePier=w.dock && (!coastal || onLakePier(n))
-    st.motionDriver?.step(st,dt,n,fwd,full,!!(lakePier||bench||(deckLevel(n)!==null)||bankLift||bridgeLift(n)||nearKeeper(n)),talking,socialBusy,WEATHER.kind)
+    const platform=stationLevel(n)
+    st.motionDriver?.step(st,dt,n,fwd,full,!!(platform!==null||lakePier||bench||(deckLevel(n)!==null)||bankLift||bridgeLift(n)||nearKeeper(n)),talking,socialBusy,WEATHER.kind)
     if(st.stepIdle){
       const near=!HOME.inside && !HOME.alt && P.n && n.distanceToSquared(P.n)<(.95/R)**2
       st.stepIdle(dt,!ready || !full || !!st.quayJob || talking || socialBusy || greetHold || L.greetT>0 || travelled>.0001,near || (w.teaHost && L.teaHost?.guestSeated),npc.stage,per==='day'||per==='morning')
@@ -1444,7 +1472,7 @@ function Walker({ w, i }) {
     // The centre of the sand ribbon is raised .014 above terrain. Bridge
     // steps replace that surface instead of stacking on top of it.
     const trail = (pilot || member) && w.mode === 'path' && !OLD_WORLD ? .011 : 0
-    g.position.copy(n).multiplyScalar(lakePier ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + Math.max(trail,bridgeLift(n),harbourLift(n)) + (KF ? KF.keeperLift(n) : 0) + (act==='remember' ? .035 : L.bankLift||0))
+    g.position.copy(n).multiplyScalar(platform!==null ? R+platform+.005 : lakePier ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + Math.max(trail,bridgeLift(n),harbourLift(n)) + (KF ? KF.keeperLift(n) : 0) + (act==='remember' ? .035 : L.bankLift||0))
     if (w.deck && lakePier) {
       const up = w.deck.up
       _wx.crossVectors(up, fwd).normalize()
@@ -1628,7 +1656,13 @@ function stepPlayer(dt) {
   P.moveTrolley?.(P,_prevN)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()
   if(!OLD_WORLD && (onBridgeDeck(_prevN)||onBridgeDeck(P.n)||deckLevel(_prevN)!==null||deckLevel(P.n)!==null||pierLevel(_prevN)!==null||pierLevel(P.n)!==null)) P.h+=height(_prevN)-height(P.n)
-  settleHeight(P, floorLift(P.n), dt)
+  const platform=stationLevel(P.n)
+  if(platform!==null || stationLevel(_prevN)!==null){
+    // Follow descending treads immediately while grounded. Preserve jumping.
+    if(P.vy===0)P.h=floorLift(P.n,platform)
+    else P.h+=height(_prevN)-height(P.n)
+  }
+  settleHeight(P, floorLift(P.n,platform), dt)
   // step cycle from her real ground speed after collisions (gait.js): pushing into a wall or fence, she stops stepping;
   // a slow push gives shorter, fewer steps. On the bicycle the pedals keep following distance, as before.
   const dist = _prevN.distanceTo(P.n) * R, sg = P.gs < 0 || (KM && _strafe.dot(P.fwd) < -0.3) ? -1 : 1 // backing away from the kite: steps run backwards
@@ -1767,6 +1801,7 @@ function Traveller() {
     if(HOME.inside||HOME.alt){ actors.remove(P); P.footSpeed=0 }
     if (HOME.inside) { HOME.stepInside(dt, KEYS, P, ref.current, footLimit); faceInside(dt, ref.current) } // inside her house
     else if (HOME.alt) HOME.alt(dt, KEYS, P, ref.current) // Stage C museum interior (lazy) moves her
+    else if(passenger.current?.place(P,ref.current)){actors.remove(P)}
     else { stepPlayer(dt)
     faceStep(dt); if(P.moveTrolley || P.rowing || P.sailing) P.face.copy(P.fwd)
     const side = _wx.crossVectors(P.n, P.face)
@@ -1782,7 +1817,7 @@ function Traveller() {
       PST.seatSurface = (HOME.pose.seatTop - HOME.pose.y) * ROOM.S
     }
     const ride = window.__scRide
-    if (ride?.riding) PST.seatSurface = ride.seatTop - ride.seat
+    if (ride?.riding && !passenger.current) PST.seatSurface = ride.seatTop - ride.seat
     PST.air = HOME.inside || HOME.alt ? 0 : Math.max(0, P.h - floorLift(P.n)) // lets her contact shadow stay on the ground mid-jump
     PST.furniture = HOME.inside ? HOME.pose : null
     if(P.sailing&&P.harbour.seated){PST.air=0;PST.seatSurface=.045}
@@ -2017,6 +2052,28 @@ function Rig() {
     P.wPos.copy(P.n).multiplyScalar(R + height(P.n) + P.h).applyMatrix4(g.matrixWorld)
     P.wUp.copy(P.n).transformDirection(g.matrixWorld); P.wFwd.copy(P.fwd).transformDirection(g.matrixWorld); CAMH.w.copy(CAMH.fwd.lengthSq() > 0.5 ? CAMH.fwd : P.fwd).transformDirection(g.matrixWorld)
     setCamFade(_fz.copy(P.wPos).addScaledVector(P.wUp, FADE.focusUp), (VIEW.mode === 'follow' || VIEW.mode === 'hero') && !HOME.inside) // trees between the camera and her dither out (they no longer push the camera up)
+    const trainCamera=passenger.current?.live && passenger.current.mode!=='platform'
+    if (trainCamera || (railStudy && window.railSurvey)) {
+      if(!trainCamera && tourActive){
+        window.railSurvey[0]=lonAtArc(railTour.position(wind.time.value))
+      }
+      const [lon,back,offset,lift,target,side,aim,fov]=passenger.current?.camera()??window.railSurvey
+      const at=railBehind(lon,back), to=railBehind(lon,target)
+      const n=railPoint(at,offset), m=railPoint(to,side)
+      camera.up.copy(n).transformDirection(g.matrixWorld)
+      camera.position.copy(n).multiplyScalar(R+railHeight(at)+lift).applyMatrix4(g.matrixWorld)
+      camera.lookAt(m.multiplyScalar(R+railHeight(to)+aim).applyMatrix4(g.matrixWorld))
+      if(trainCamera)entry.current.trainFov??=camera.fov
+      camera.fov=fov
+      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld()
+      return
+    }
+    if(entry.current.trainFov!=null){
+      camera.fov=entry.current.trainFov
+      entry.current.trainFov=null
+      camera.updateProjectionMatrix()
+    }
     if (HOME.camera(camera, g, dt)) { entry.current.previous = null; entry.current.remaining = 0; entry.current.armed = false; return } // interior camera while she's inside
     const blend = HOME.exitFrame ? 1 : (window.__snap || VIEW.mode === 'detail') ? 1 - Math.exp(-dt * 60) : cameraEase(dt, 2.2, zoomActive(CAM.zoomAt, performance.now())) // responsive zoom, gentle follow
     if (!OLD_WORLD && VIEW.mode === 'follow') {
@@ -2194,16 +2251,20 @@ const LOD_D = +(q.get('lodd') || (TOUCH ? 5 : 7)) // distant plant clusters can 
 const LOD_D2 = +(q.get('lodd2') || (TOUCH ? 17 : 28)) // third tier: a few px, only the silhouette lump matters
 import { behindGlobe } from './world/planetOcclusion.js'
 import {plantFilter} from './world/forestVisibility.js'
-function ForestVisibility(){
+function PlantVisibility(){
   const plants=useMemo(plantFilter,[]),active=useRef(false)
   useFrame(({camera})=>{
     const grove=woodland&&VIEW.mode==='follow'&&(P.n.distanceToSquared(Zc.forest)<.33||nearNorthWood(P.n))
-    if(!grove&&!active.current)return
-    active.current=grove
+    // The rail verge shares broad grass and shrub batches with the rest of
+    // the landscape. Cull their hidden instances after the ride camera moves.
+    const trackside=liveRail&&!TOUCH&&VIEW.mode==='follow'
+    if(!grove&&!trackside&&!active.current)return
+    active.current=grove||trackside
     let parent=null
     for(const batch of HCL){
       if(!batch.foliage||batch.orbit||!batch.mesh.parent)continue
-      if(grove){
+      const filter=grove||(trackside&&!batch.mesh.castShadow)
+      if(filter){
         if(!batch.mesh.layers.mask&&!batch.lo?.layers.mask&&!batch.lo2?.layers.mask)continue
         if(parent!==batch.mesh.parent){
           parent=batch.mesh.parent
@@ -2211,7 +2272,7 @@ function ForestVisibility(){
           plants.begin(camera,parent.matrixWorld)
         }
       }
-      plants.filter(batch,R-1,!grove)
+      plants.filter(batch,R-1,!filter)
     }
   })
   return null
@@ -2602,6 +2663,7 @@ const worldEvents = (store) => {
   }
   return manager
 }
+const TravelHUD=travelActive?lazy(()=>import('./art/train/TravelHUD.jsx')):null
 export default function App() {
   // Only the game root owns world assets. Doors and backgrounding keep them.
   React.useLayoutEffect(() => {
@@ -2625,7 +2687,7 @@ export default function App() {
   return <>
     <Canvas shadows events={worldEvents} frameloop={TOUCH ? 'never' : (live && !hidden ? 'always' : 'never')} dpr={dpr} camera={{ position: [0, 5.8 * WS, 30 * WS], fov: 36, far: 400 }} gl={{ antialias: FX.antialias }} onCreated={({ camera, gl }) => { camera.lookAt(0, 1, 0); gl.debug.checkShaderErrors = !!import.meta.env.DEV }} style={{ position: 'fixed', inset: 0, cursor: 'pointer' }}>
       {ADAPT && live && <PerformanceMonitor factor={1} flipflops={3} onChange={({ factor }) => setDpr(Math.min(devicePixelRatio || 1, Math.round((1 + (DPR_MAX - 1) * factor) * 20) / 20))} />}
-      <Boot onLive={() => setLive(true)} /><Clock /><TalkSlot /><Stats /><HorizonCull /><Drag /><Rig /><ForestVisibility /><Keys /><TouchCam /><Sky /><Lights /><Planet /><Clouds /><Birds />
+      <Boot onLive={() => setLive(true)} /><Clock /><TalkSlot /><Stats /><HorizonCull /><Drag /><Rig /><PlantVisibility /><Keys /><TouchCam /><Sky /><Lights /><Planet /><Clouds /><Birds />
       {!OLD_WORLD && <WorldMemory />}
       <WorldFx />
     </Canvas>
@@ -2638,5 +2700,6 @@ export default function App() {
     {live && <Suspense fallback={null}><MinimapLazy /></Suspense>}{/* r7: minimap (src/minimap, lazy) */}
     <TalkSlot ui />
     <HomeOverlay />
+    {live && TravelHUD && <Suspense fallback={null}><TravelHUD /></Suspense>}
   </>
 }

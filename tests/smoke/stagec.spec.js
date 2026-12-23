@@ -1,5 +1,5 @@
 // Stage C smoke (desktop): seasons/weather hooks + save migration, the calmer fishing reel with species, photo mode (free cam,
-// hidden HUD, capture into the journal album), a train ride between the two stations (free, then 1 coin), ruins dig +
+// hidden HUD, capture into the journal album), a ride across the five-stop line (free, then 1 coin), ruins dig +
 // museum donation + journal, and the first-day tutorial note.
 import { test, expect } from '@playwright/test'
 import { SAVE_VERSION } from '../../src/save/schema.js'
@@ -65,28 +65,41 @@ test('fishing: wait, bite, reel with the net, species logged; photo mode capture
   w.check()
 })
 
-test('train: board at the village stop (free), ride, alight at the forest stop; the next ride costs a coin', async ({ page }) => {
-  test.setTimeout(420_000)
+test('@quick train: board coach two through the action prompt, pass two stops, alight at the forest and check fare', async ({ page }) => {
+  test.setTimeout(540_000)
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=home'); await scReady(page)
-  // shift the schedule so the train is dwelling at the village stop now, then stand on its platform
-  await stand(page, () => { const sc = window.__sc, now = sc.t(); sc.toff = 0
-    for (let k = 0; k < sc.SCH.period; k += 0.25) { const s = sc.Tr.trainState(sc.SCH, now + k); if (s.stop === 'village' && s.dwellLeft > 7) { sc.toff = k; break } }
-    const P = window.__player; P.n.copy(sc.platformN('village')); P.target = null; window.__snap = 1 })
+  await stand(page, () => {
+    const sc=window.__sc, P=window.__player
+    P.n.copy(sc.platformN('village')); P.target=null; P.vy=0; window.__snap=1
+    sc.service.time=sc.SCH.legs[0].start+.7
+  })
   await page.waitForFunction(() => /^station:village:ready/.test(window.__game.G.near?.id || ''), null, { timeout: 60_000, polling: 250 })
   await expect(page.locator('.tp-prompt')).toContainText('first ride free')
   await page.keyboard.press('e')
-  await page.waitForFunction(() => window.__scRide.riding && window.__game.G.ui.lock === 'ride', null, { timeout: 30_000 })
-  await expect(page.locator('.rd-card')).toBeVisible()
-  // fast-forward to just before the forest stop
-  await page.evaluate(() => { const sc = window.__sc, l = sc.SCH.legs[0]; sc.toff = (l.t0 + l.dwell + l.run - 0.3) - sc.t() })
+  const dest=page.getByRole('combobox',{name:'Destination'})
+  await expect(dest).toBeVisible()
+  await expect(dest.locator('option')).toHaveCount(4)
+  await dest.selectOption({label:'Camphor Forest'})
+  await page.getByRole('button',{name:'Board train'}).click()
+  await page.waitForFunction(()=>window.__sc.service.mode==='riding' && window.__scRide.riding && window.__game.G.ui.lock==='ride')
+  await expect(page.locator('#rail-travel')).toContainText('Camphor Forest')
+  for(const index of [1,2]){
+    await page.evaluate(i=>{const s=window.__sc;s.service.time=s.SCH.legs[i].start+.6},index)
+    await page.waitForFunction(i=>window.__sc.service.leg===i&&window.__sc.service.canExit,index)
+    await expect(page.getByRole('button',{name:'Alight here'})).toBeVisible()
+  }
+  await page.evaluate(()=>{const s=window.__sc;s.service.time=s.SCH.legs[3].start+s.SCH.dwell-1.46})
   await page.waitForFunction(() => !window.__scRide.riding && !window.__game.G.ui.lock, null, { timeout: 90_000, polling: 250 })
-  const end = await page.evaluate(() => { const P = window.__player, n = window.__sc.platformN('forest'); return { d: P.n.distanceTo(n), rides: window.__game.G.s.train.rides } })
-  expect(end.d).toBeLessThan(0.01); expect(end.rides).toBe(1)
-  // the train still dwells here: the ride back now costs 1 coin, and she has none
-  const p2 = await page.evaluate(() => window.__sc.stationPrompt('forest'))
-  expect(p2.verb).toBe('Board the train to'); expect(p2.name).toContain('1 coin')
-  expect(await page.evaluate(() => window.__sc.board('forest'))).toBe(false)
-  expect(await page.evaluate(() => window.__scRide.riding)).toBe(false)
+  const end = await page.evaluate(() => { const P = window.__player, n = window.__sc.platformN('forest'); return { d: P.n.distanceTo(n), rides: window.__game.G.s.train.rides, visible:window.__home.playerObj.visible } })
+  expect(end.d).toBeLessThan(.01); expect(end.rides).toBe(1);expect(end.visible).toBe(true)
+  const fare=await page.evaluate(()=>{
+    const sc=window.__sc,j=sc.service
+    j.time=sc.SCH.legs[3].start+9;j.advance(0)
+    j.time=sc.SCH.legs[3].start+sc.SCH.period+1;j.advance(0)
+    const open=j.open('forest')
+    return {open,price:j.cost,boarded:sc.board('forest'),riding:sc.RIDE.riding}
+  })
+  expect(fare).toEqual({open:true,price:1,boarded:false,riding:false})
   w.check()
 })
 

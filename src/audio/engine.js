@@ -1,3 +1,4 @@
+import {railwayCues} from '../world/railLife.js'
 // Ambient audio graph: pure WebAudio, works on a live AudioContext or an OfflineAudioContext (previews / tests).
 // Ambient layers are procedural (filtered noise, oscillators, LFOs). The score feeds the music bus separately.
 // Nothing here runs per frame: ambient.js calls setMix() + schedule() at ~10 Hz; the audio thread does the rest.
@@ -160,8 +161,8 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
     }
   }
   /** set the layer mix (0..1 each); ramps over `tc` seconds so 10 Hz updates sound continuous */
-  function setMix(mx, tc = 0.35) {
-    const t = ctx.currentTime; Object.assign(S.mix, mx); const m = S.mix
+  function setMix(mx, tc = 0.35, t = ctx.currentTime) {
+    Object.assign(S.mix, mx); const m = S.mix
     wind.gain.setTargetAtTime(0.9 * m.wind, t, tc); windLP && windLP.Q.setTargetAtTime(0.5 + m.windTone * 1.2, t, tc)
     river.gain.setTargetAtTime(0.28 * m.river, t, tc); lake.gain.setTargetAtTime(0.35 * m.lake, t, tc)
     insects.gain.setTargetAtTime(0.6 * m.insects, t, tc * 3); birds.gain.setTargetAtTime(2.5 * m.birds, t, tc * 3); bubbles.gain.setTargetAtTime(0.5 * m.bubbles, t, tc)
@@ -172,8 +173,36 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
     muffle.frequency.setTargetAtTime(500 + 17500 * m.muffle * m.muffle, t, tc)
     // train: bus = proximity (riding = close), rumble/roll follow speed; edges of speed fire the whistle + brake once
     const sp = m.trainSpeed || 0, tr = Math.min(1, (m.train || 0) * (1 + 0.6 * (m.riding || 0)))
-    train.gain.setTargetAtTime(0.9 * tr, t, tc * 2); tRumble.gain.setTargetAtTime(0.25 + 0.55 * sp, t, tc); tRoll.gain.setTargetAtTime(0.12 * sp * sp, t, tc)
+    train.gain.setTargetAtTime(0.9 * tr * (m.rail ? 1-.2*m.rail.night : 1), t, tc * 2); tRumble.gain.setTargetAtTime(0.25 + 0.55 * sp, t, tc); tRoll.gain.setTargetAtTime(0.12 * sp * sp, t, tc)
     const pv = S.trainV
+    if(m.rail){
+      const quiet=1-.38*m.rail.night
+      const cues=railwayCues(S.previousRail,m.rail)
+      S.previousRail=m.rail
+      if(tr>.02){
+        if(pv>.31 && sp<=.31)brake(t+.02,.086*quiet)
+        for(const cue of cues){
+          if(cue==='depart')whistle(t+.02,.056*quiet,m.rail.night>.5?[[0,.63]]:[[0,.36],[.49,.74]])
+          if(cue==='chuff' && sp>.04){
+            burst(train,t,'bandpass',560+240*sp,.76,.19,.135*quiet,0,.018)
+            voice(train,t,108,54,.125,.048*quiet,0)
+          }
+          if(cue==='open'||cue==='close'){
+            const latch=cue==='open'?t+.04:t+.42
+            burst(train,t,'bandpass',1120,.95,.48,.062*quiet,.12,.063)
+            voice(train,latch,318,127,.13,.076*quiet,.12,'triangle')
+            if(cue==='open'){
+              for(const [offset,hz] of [[.08,1046.5],[.37,784]]){
+                voice(train,t+offset,hz,hz*.998,1.34,.034*quiet,-.12)
+                voice(train,t+offset,2.01*hz,2*hz,.53,.009*quiet,-.12)
+              }
+            }
+          }
+        }
+      }
+      S.trainV=sp
+      return
+    }
     if (pv <= 0.02 && sp > 0.02) S.trainEv.push({ k: 'depart', t: t + 0.05 })
     if (pv >= 0.6 && sp < 0.6 && sp < pv) S.trainEv.push({ k: 'arrive', t: t + 0.05 })
     if (pv >= 0.3 && sp < 0.3 && sp < pv) S.trainEv.push({ k: 'brake', t: t + 0.05 })

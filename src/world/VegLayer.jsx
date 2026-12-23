@@ -1,3 +1,6 @@
+import { railVerge } from './railVerge.js'
+import { railTerrain, railOff } from './railway.js'
+
 import { floorPockets } from './forestPockets.js'
 import { forestEdge } from './forestGround.js'
 import { nearWalk, settlementBlocks, logBlocks, woodland } from './forestLayout.js'
@@ -38,6 +41,7 @@ export default function VegLayer({ W }) {
   // Filter every placement source after generation so the seeded layout outside the gardens stays fixed.
   const doors = useMemo(()=>OLD_WORLD ? [] : [9,10].map(i=>W.onHouse(i,0,.52)),[])
   const sets = useMemo(() => buildVeg({
+    railPlants: railTerrain ? railVerge() : null,
     seed: SEED, touch: W.TOUCH, dens: W.DENS, LAWN, K, R, place, around, busy: W.busy, clear: W.clear,
     lakeBank: !OLD_WORLD && {
       c: zv(ZONES.lake),
@@ -57,7 +61,7 @@ export default function VegLayer({ W }) {
     trees: [...W.TREES, ...W.FIRS].map(t => t.n),
     houses: W.HOUSES.map((n, i) => ({ n, wall: (x, z) => W.onHouse(i, x, z), own: i === 0 || !!W.catalog?.[i] /* the square's catalog cottages bring their own bushes */ })), solid: W.solid,
   }).map(set => {
-    const items = set.items.filter(({ n }) => !nearNorthWalk(n,.24) && deckLevel(n,-.14)===null && W.outsideHomeYard(n) && W.outsideMarket(n) && outsideKeeperRocks(n) && (!W.outsideMeadowGrass || W.outsideMeadowGrass(n)) && (!W.outsideBeeFarm || W.outsideBeeFarm(n)))
+    const items = set.items.filter(({ n }) => (!railTerrain || Math.abs(railOff(n))*R>(GROUND_COVER.has(set.id) ? .28 : .45)) && !nearNorthWalk(n,.24) && deckLevel(n,-.14)===null && W.outsideHomeYard(n) && W.outsideMarket(n) && outsideKeeperRocks(n) && (!W.outsideMeadowGrass || W.outsideMeadowGrass(n)) && (!W.outsideBeeFarm || W.outsideBeeFarm(n)))
     const spaced = items.filter(({ n }) => {
       const blend = villageBridgeBlend(n)
       return !blend || Math.sin(n.x * 61 - n.y * 36) > blend * 1.55 - 1

@@ -126,3 +126,20 @@ test('uniform store ink preserves every position and normal without storing unus
     sameStream(painted, hull(store))
   } finally { memory.disposeWorld() }
 })
+
+test('permanently paired station ink shares body buffers while omitting uninked parts',async()=>{
+  const {compose,composeStatic}=await import('../../src/props/kit.js')
+  const recipe=k=>{
+    for(let i=0;i<6;i++)k.box([.1,.2,.3],[i*.2,0,0],'#be7321',{out:i%2===0})
+  }
+  start()
+  try {
+    const reference=compose(recipe),pair=composeStatic(recipe)
+    const [body,ink]=pair.children.map(m=>m.geometry)
+    assert.equal(body.attributes.position,ink.attributes.position)
+    assert.equal(body.attributes.normal,ink.attributes.normal)
+    assert.ok(ink.index.count<body.index.count)
+    sameStream(reference.children[0].geometry,body)
+    sameStream(reference.children[1].geometry,ink)
+  } finally { memory.disposeWorld() }
+})
