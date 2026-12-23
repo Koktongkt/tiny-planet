@@ -168,6 +168,8 @@ KT approved the outdoor gestures and seven harbour events. Keep the approved sha
 
 The inner helm target is 0.55 units per second, with 1.04 offshore. Straight cast-off assistance leaves more room when the fishing boat is nearby. An empty slip is navigable. The deck footprint, posts, bridge, buoys, shallows and live cabin boat still constrain the route. Passing alongside the cabin boat uses its heading and lateral clearance. See the sea helm tests for occupied and vacant approaches.
 
+A touch never freezes the helm (KT, 23 December 2026: the skiff stuck fast between the buoy and Gonta's boat). `fend` moves the hull off by the small overlap and keeps the turn where it can, and throttle against an obstacle still swings the bow. The cabin boat's clearance is measured along both of its axes, so the gap between its bow and the buoy is as wide as it looks. After moving a buoy, berth or rock, check that no position is a trap with the test of that name.
+
 ## Open sea
 
 The player can cross the southern ocean and follow the coast around the planet. Only the fish market and lighthouse allow docking. The [helm](../src/world/seaHelm.js) keeps the authored approach coordinates near the piers. Beyond the channel it advances along the water sphere and transports the bow direction across each step, including over the south pole. The outer chart extends by arc length. Use `normal`, `project` and `heading` for positions and orientations. Do not calculate offshore distances by subtracting chart coordinates.
