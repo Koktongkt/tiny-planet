@@ -7,7 +7,7 @@ export function debugSpots({ q, NPCS, P, squareSpot, SLOTS, SQ, CAMH, BREAK_SEAT
           if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)); if (b.max.y < 1.5) t = Math.max(t, b.max.y) })
         return +t.toFixed(3) }
       return { her: window.__heroG?.current ? top(window.__heroG.current) : null, ...Object.fromEntries(NPCS.filter(c => c.obj && c.ready).map(c => [c.w.cfg.name, top(c.obj)])) } }
-    if(at==='bee-family'){
+    if(at==='bee-family'||at==='bee-day'){
       P.n.copy(farmPoint(.79,-1.6))
       P.fwd.copy(farmFacing(.79,-1.6,.68,-.63))
       CAMH.fwd.copy(P.fwd)

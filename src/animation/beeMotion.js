@@ -111,6 +111,7 @@ export function familyLife(kid){
       prev.pass??=createHandoff('note',8)
       prev.pass(B,S,st,kid,st.labelPair.anchor)
     }
+    st.honeyPose?.(B,S)
     // Palm coordinates follow the fitted skeleton even with a rotated parent.
     if(st.act==='passLabel'||st.act==='labelCheck'){
       const side=st.act==='passLabel'&&!kid?'L':'R'

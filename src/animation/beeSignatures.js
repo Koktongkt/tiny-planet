@@ -44,7 +44,7 @@ export function makeSignature(id,refs){
     s.signature=api
     s.act=seated?'sit':travel?null:'beeTask'
     s.actT=t
-    s.actW=s.act?1:0
+    s.actW=s.act?(s.entry??1):0
     s.greeting=true
     s.life=life
     life.mood='happy'
@@ -255,14 +255,15 @@ export function makeSignature(id,refs){
         break
       }
       case 'C10':{
-        B.root.position.y-=S.hipY-S.lr[0]-.003
-        c.x-=.22;h.x-=.27+.08*Math.sin(t*2);h.y+=.51*Math.sin(t*.9)
+        const sit=s.entry??1
+        B.root.position.y-=(S.hipY-S.lr[0]-.003)*sit
+        c.x-=.22*sit;h.x-=(.27+.08*Math.sin(t*2))*sit;h.y+=.51*Math.sin(t*.9)*sit
         for(const side of sides){
           const sign=side==='L'?-1:1
-          B['th'+side].rotation.set(-1.6,0,sign*.23)
-          B['sh'+side+'n'].rotation.x=.17
-          B['ft'+side].rotation.x=.46+.13*Math.sin(t*2+sign)
-          B['up'+side].rotation.x+=1.08
+          B['th'+side].rotation.set(-1.6*sit,0,sign*.23*sit)
+          B['sh'+side+'n'].rotation.x=.17*sit
+          B['ft'+side].rotation.x=(.46+.13*Math.sin(t*2+sign))*sit
+          B['up'+side].rotation.x+=1.08*sit
           B['fo'+side].rotation.x+=.3
         }
         break

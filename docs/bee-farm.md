@@ -125,3 +125,27 @@ Open [bee-signatures.html](../bee-signatures.html) in Vite. Select a clip to loo
 [Signature actions](../src/animation/beeSignatures.js) use seconds. Create a fresh action per actor and supply the corresponding scene nodes. Call step once per frame with resolved travel distance. It calls stepBee internally. Use signatureSpeed for desired speed only. The normal controller still owns stride and secondary motion. The hand positions drive the jar in B2 and the flower in C9. In B5 the fixture drives the cloth and jar, so omit the matching static jar with the working option. Clear the signature, greeting flag and fixture ownership on exit before handing the actor back to a schedule.
 
 Run `node --test tests/unit/bee-signatures.test.mjs` for all 18 clips. Visually review contact and framing on the fitted rigs after costume changes.
+
+### Milestone D · daily family routines
+
+Open `?out&enter&nosave&at=bee-day&t=day` for live movement. The older `at=bee-family` link still poses both characters for model inspection. Normal gameplay loads the family within 8.5 world units of the farm centre and releases both rigs beyond ten. Re-entering after release starts the current time block at the cottage. Their positions are local to the visit.
+
+[Daily routes](../src/beefarm/daily.js) use the existing clock periods, splitting day into midday and afternoon. Each walker has a separate clock, path and dwell time. The two schedules share a bench through actor occupancy. They leave it from the front. A player blocking a doorway delays only the affected walker. Rain above 0.12 or night sends both back along navigable routes. The evening round ends at home.
+
+| Period | Mitsuki | Koharu |
+| --- | --- | --- |
+| Morning | Inspect hives, tend flowers, listen, examine honey | Examine flowers, follow bees, adjust bag, skip |
+| Midday | Arrange jars, tend flowers, inspect and listen | Chase butterflies, reach for fruit, explore the beds, sit and skip |
+| Afternoon | Rest, steady hat in a breeze or call, return to the beds | Watch clouds, skip, visit the trees and flowers |
+| Evening | Call, finish the table, go home | Offer a flower, adjust bag, swing boots, go home |
+
+[Residents](../src/beefarm/Residents.jsx) supplies prop anchors and sends measured movement through the shared character controller once per frame. The display jar and flower are cosmetic. The routines do not consume fruit, collect honey, change coins or assign dialogue. B7 and C9 are standalone gestures. Run `node --test tests/unit/bee-daily.test.mjs` to check time blocks, travel, shared space, weather and player priority.
+
+#### Occasional village trips
+
+[Visit rules](../src/beefarm/visits.js) use zero-based save days. Starting on the second day, Mitsuki delivers every third day and Koharu visits every sixth day, overlapping Momo's existing market days. They leave after separate tasks and take the public market entrance in both directions. A session-local day stamp prevents repeats after distance unloading. Reloading the game resets these stamps.
+
+- Mitsuki carries a four-jar basket with both hands, sets it on the general store counter and bows. Masaru acknowledges it when free. The basket stays on the counter for the rest of the day and does not affect inventory or sales.
+- Koharu spends up to 32 seconds at the square. She waves and hops if Momo is close, visible across a clear path, awake and free. Momo uses his existing acorn toss. Their shared play cue yields to player talk, other interactions, rain and departure. Neither child changes the other's itinerary.
+- Run `node --test tests/unit/bee-visits.test.mjs` to simulate the trips with market fixtures and verify interruptions and return routes.
+- After the main errand, each resident rolls once for a free stop at Kiko, Fuku, Daikichi or Oharu. Skip occupied spots, including those claimed en route. No tea stop. A separate roll permits one brief greeting with an available visitor on the walk to a stall or back to the gate. Existing pairs, work, play and dialogue take priority. Release the cue on departure or interruption and resume the route. Keep both residents registered in the shared actor space outdoors.

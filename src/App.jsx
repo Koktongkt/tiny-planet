@@ -1259,7 +1259,7 @@ function Walker({ w, i }) {
       }else if(st.atCounter){
         const customer=marketPartner(npc,NPCS,(.68/R)**2)
         const player=P.n && !HOME.inside && !HOME.alt && P.n.distanceToSquared(n)<(.62/R)**2
-        const visitor=talking?'player':customer?.key || (player?'player':null)
+        const visitor=talking?'player':customer?.key || (player?'player':npc.beeGuest?'beeGuest':null)
         const state=L.fishCounter??={}
         const previous=state.act
         st.fishAction=stallAction(state,dt,visitor)
@@ -1401,6 +1401,12 @@ function Walker({ w, i }) {
       socialBusy=true
       fwd.copy(L.curF.lerp(L.face.copy(keeper.n).projectOnPlane(n).normalize(),Math.min(1,dt*5)))
       act=w.teaHost?'teaWelcome':keeper.t<2.5?'chat':keeper.kind==='curiosity'?'play':'look'
+    }
+    const guest=npc.beeGuest
+    if(guest&&npc.availableForChat&&!socialBusy&&!keeper&&!TALK.open){
+      socialBusy=true
+      fwd.copy(L.curF.lerp(L.face.copy(guest.n).projectOnPlane(n).normalize(),Math.min(1,dt*5)))
+      act=guest.t<1.85?'look':'chat'
     }
     if (st.batch) blendAction(st, act, dt)
     else {

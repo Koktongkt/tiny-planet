@@ -40,6 +40,8 @@ function build(GRASS_H) {
     let front = 1; for (const h of HIVES) { const u = x - h.x, v = Math.abs(y - h.y); if (u > .06 && u < .62 && v < .27) front = Math.min(front, .46 + .4 * THREE.MathUtils.smoothstep(u, .3, .62)) }
     // and all round the bench, so it reads as a place to sit
     front = Math.min(front, .45 + .55 * THREE.MathUtils.smoothstep(Math.hypot((x - BENCH.x) * 1.1, (y - BENCH.y) * .72), .24, .56))
+    // A low patch at the edge of the flower beds where Koharu can sit.
+    front = Math.min(front, .19 + .81 * THREE.MathUtils.smoothstep(Math.hypot(x - 2.62,y + 1.48), .22, .46))
     const green = THREE.MathUtils.smoothstep(x, -1.6, 2.4)
     out.push({ family, bare: family >= 0 && w < .4, flowerScale: (family < 0 ? 1 : TALL[family]) * (.62 + .56 * Math.sqrt(a)) * front * (.7 + .3 * k), ...place(n, -.01, 0),
       s: family >= 0 && w < .4 ? .15 * (.8 + a * .4) : (.8 + a * .35) * (.4 + .6 * w) * k * GRASS_H, c: new THREE.Color(1 - .12 * green, 1, .93 - .1 * green).multiplyScalar(shade) })

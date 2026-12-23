@@ -1,0 +1,139 @@
+import React,{useEffect,useMemo} from 'react'
+import {useFrame,createPortal} from '@react-three/fiber'
+import {Group,Matrix4,Vector3} from 'three'
+import {R,height} from '../world.js'
+import {T} from '../common.jsx'
+import {TOUCH} from '../touch.jsx'
+import {G} from '../game/store.js'
+import {wind} from '../world/wind.js'
+import {honeyDelivery} from './delivery.js'
+import {NPCS,TALK,WEATHER} from '../talk/state.js'
+import {MARKET_SEAT_TOP} from '../world/marketSeat.js'
+import {makeProp} from '../props/kit.js'
+import '../art/vegetation/recipes.js'
+import '../props/items/beefarm.js'
+import {ButterflyWings,flap,wings} from '../ButterflyWings.jsx'
+import {Mitsuki,Koharu} from '../characters/villagers/BeeFamily.jsx'
+import {stepBee,ease} from '../animation/beeMotion.js'
+import {makeSignature,signatures} from '../animation/beeSignatures.js'
+import {dailyWalker} from './daily.js'
+import {HOME_S,frame,HIVES,TABLE} from './layout.js'
+
+// Retain the day stamps when the models unload while visiting another region.
+const records=[{},{}]
+function resident(kid){
+  const record=records[Number(kid)]
+  const walk=dailyWalker(kid,record),obj=new Group()
+  const st={obj,seed:kid?3:1,contextual:true,phase:0,move:0,t:0,travel:0,actW:0}
+  const refs={visitor:new Group(),flower:makeProp('vegFlower',{pal:{petal:'#ff9785'}}),bloom:new Group()}
+  const {visitor,flower,bloom}=refs
+  const bee=makeProp('honey-bee'),props=new Group()
+  visitor.add(bee)
+  flower.add(bloom);bloom.position.y=.062
+  flower.scale.setScalar(kid?1.12:1.5)
+  obj.add(visitor,flower)
+  if(kid){
+    refs.fruit=new Group()
+    refs.fruit.position.set(.15,.44,.15)
+    refs.wings=new Group()
+    visitor.add(refs.wings)
+    obj.add(refs.fruit)
+  }else{
+    const h=HIVES[0]
+    const hive=refs.hive=new Group(),table=new Group()
+    frame(h.x,h.y,h.x+1,h.y+h.turn).decompose(hive.position,hive.quaternion,hive.scale)
+    frame(TABLE.x,TABLE.y,TABLE.fx,TABLE.fy).decompose(table.position,table.quaternion,table.scale)
+    refs.jar=makeProp('honey-jar')
+    refs.cloth=new Group()
+    refs.display=makeProp('honey-jar')
+    table.add(refs.display,refs.cloth)
+    obj.add(refs.jar)
+    props.add(hive,table)
+  }
+  const delivery=kid?null:honeyDelivery(props)
+  const sky={people:NPCS}
+  const clips={},basis=new Matrix4(),side=new Vector3()
+  function update(dt){
+    sky.phase=T.phase;sky.rain=T.rain;sky.kind=WEATHER.kind
+    sky.day=G.s.day;sky.now=wind.time.value;sky.busy=!!TALK.open
+    const d=walk.tick(st,dt,sky)
+    const {n,face,id,time:t,mode}=walk
+    obj.visible=mode!=='inside'
+    const action=mode==='perform'&&!walk.trip?id:''
+    if(!kid&&TALK.keeper){
+      const keeper=TALK.keeper
+      if(id==='delivery'&&mode==='perform')keeper.honeyVisit={n,t}
+      else if(keeper.honeyVisit?.n===n)delete keeper.honeyVisit
+    }
+    if(!kid){
+      refs.jar.visible=action==='B2'
+      refs.cloth.visible=action==='B5'
+      const pull=action==='B5'?ease((t-.55)/1.1)*(1-ease((t-4.1)/.9)):0
+      refs.display.position.set(-.01-.03*pull,.16+.009*Math.sin(Math.PI*pull),.03+.065*pull)
+      refs.cloth.position.set(.077+.038*Math.sin(t*5),.164,.087+.005*Math.sin(t*4))
+    }
+    if(!obj.visible){delivery?.(st,walk);return}
+    obj.position.copy(n).multiplyScalar(R+height(n))
+    obj.quaternion.setFromRotationMatrix(basis.makeBasis(side.crossVectors(n,face),n,face))
+    delivery?.(st,walk)
+    visitor.visible=['C1','C3','C8','B8'].includes(action)
+    if(visitor.visible){
+      const chase=id==='C3'
+      bee.visible=!chase
+      if(kid)refs.wings.visible=chase
+      if(chase)flap(refs.wings,t)
+      if(id==='C8')visitor.position.set(-.29+.29*ease(t/1.22)+.42*ease((t-1.6)/1.1),.32+.038*Math.sin(t*5),.134)
+      else if(id==='B8')visitor.position.set(.32*Math.sin(t*1.64),.22+.075*Math.sin(t*2.7),.215)
+      else visitor.position.set(.08*Math.sin(t*2.3),.3+.062*Math.sin(t*3.45),.225+.2*ease((t-3.6)/1.4))
+      visitor.rotation.y=t*1.6
+    }
+    flower.visible=['B3','C2','C9'].includes(action)
+    if(flower.visible&&id!=='C9'){
+      flower.position.set(kid?.058:.087,0,kid?.094:.119)
+      flower.rotation.z=.16*Math.sin(t*5)*ease(t-1)
+    }
+    st.seatSurface=action==='C7'||action==='B8'?MARKET_SEAT_TOP*HOME_S-.004:null
+    if(action){
+      const clip=clips[id]??=makeSignature(id,id==='B5'?{...refs,jar:refs.display}:refs)
+      st.entry=ease(Math.min(t,signatures[id][1]-t)/.48)
+      clip.step(st,t,dt,d,false,n)
+    }else{
+      st.entry=1;st.greeting=false;st.signature=null;st.life=null
+      st.act=mode==='walk'?null:'look';st.actW=st.act?1:0;st.actT=t
+      if(mode==='conversation'){
+        st.act=t<1&&kid?'wave':t<1.85?'chat':'look'
+        st.greeting=true
+      }
+      if(mode==='playing'){
+        // A wave, then two short jumps in response to Momo's play animation.
+        st.act=t<1.1||t>=3.5?'wave':'hop'
+        st.actT=st.act==='wave'?t:(t-1.1)%1.2
+        st.greeting=true
+      }
+      st.t+=dt
+      stepBee(st,dt,d,n,face,{weather:WEATHER.kind})
+    }
+  }
+  return {st,walk,refs,props,update}
+}
+function Local({kid=false}){
+  const a=useMemo(()=>resident(kid),[kid])
+  const {st,refs,props,walk}=a
+  useEffect(()=>()=>{walk.dispose()
+    if(TALK.keeper?.honeyVisit?.n===walk.n)delete TALK.keeper.honeyVisit
+  },[walk])
+  useFrame((_,dt)=>{
+    if(!st.pilot)return
+    a.update(Math.min(dt,.05))
+  },-2)
+  const Model=kid?Koharu:Mitsuki
+  return <>
+    <primitive object={props}/>
+    <primitive object={st.obj}><Model st={st} touch={TOUCH}/></primitive>
+    {kid?createPortal(<ButterflyWings material={wings[2]}/>,refs.wings):
+      createPortal(<mesh><boxGeometry args={[.056,.006,.034]}/><meshToonMaterial color="#ffedd6"/></mesh>,refs.cloth)}
+  </>
+}
+export default function Residents(){
+  return <><Local/><Local kid/></>
+}
