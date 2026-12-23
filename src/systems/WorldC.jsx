@@ -8,7 +8,7 @@ import { R, height, around, DIG_SITE_POS, MUSEUM_DOOR } from '../world.js'
 import { ACTIVE_DIG_SITES } from '../world/regions.js'
 import { OLD_WORLD } from '../world/flag.js'
 import { G, setPanel, subscribe } from '../game/store.js'
-import { TRAIN_STOPS } from '../world/village.js'
+
 import { SC, PH, RIDE } from './liveC.js'
 import { cancelCapture, readCapture } from '../ui/photo/capture.js'
 import { HOME } from '../home/state.js'
@@ -17,7 +17,7 @@ import { BootMark, bootStage, onBoot, BOOT } from '../boot.js'
 const posOf = (n, lift = 0) => n.clone().normalize().multiplyScalar(R + height(n) + lift)
 export function layoutStageC(GAME) {
   const ruins = GAME.Zc && GAME.Zc.ruins
-  const stations = TRAIN_STOPS.map(s => { const n = SC.platformN(s.id); return { id: s.id, n, pos: posOf(n) } })
+  const stations = SC.stations.map(s => { const n = SC.platformN(s.id); return { id: s.id, n, pos: posOf(n) } })
   // reworked planet: one dig spot per keeper site (world/regions.js ACTIVE_DIG_SITES order) and the museum door on its region,
   // facing the path; ?world=old keeps the five stones and the door round the ruins
   const at = (n, i) => ({ ...(i === undefined ? {} : { i }), n, pos: posOf(n) })
@@ -61,11 +61,11 @@ export function StageCWorld({ GAME }) {
     GAME.H.near.push((consider, pp) => {
       if (MUM.m && MUM.m.MU.inside) { MUM.m.nearInside(consider, SC); return }
       if (!LC || GAME.H.inside || G.ui.lock) return
-      for (const st of LC.stations) { const d = pp.distanceTo(st.pos); if (d < 0.7) { const o = SC.stationPrompt(st.id); consider({ kind: 'ext', id: 'station:' + st.id + ':' + (o.ready ? 'ready' : o.name), at: atPlanet(st.pos, 0.7), ...o }, d, 0.7) } }
+      for (const st of LC.stations) { const d = pp.distanceTo(st.pos); if (d < 0.7 && (!SC.service || SC.service.at(st.id))) { const o = SC.stationPrompt(st.id); consider({ kind: 'ext', id: 'station:' + st.id + ':' + (o.ready ? 'ready' : o.name), at: atPlanet(st.pos, 0.7), ...o }, d, 0.7) } }
       for (const dg of LC.digs) { const d = pp.distanceTo(dg.pos); if (d < 0.3 && SC.C.canDig(G.s.dig, dg.i, G.s.day)) consider({ kind: 'ext', id: 'dig' + dg.i, at: atPlanet(dg.pos, 0.12), icon: 'shard', verb: 'Dig at', name: !OLD_WORLD && dg.i===5 ? 'the fossil bed' : 'the old stones', act: () => SC.digAt(dg.i) }, d, 0.3) }
       if (LC.museum) { const d = pp.distanceTo(LC.museum.pos); if (d < 0.5) consider({ kind: 'ext', id: 'museum', at: atPlanet(LC.museum.pos, 0.9), icon: 'book', verb: 'Visit', name: 'the ruins museum', act: visit }, d, 0.5) }
     })
   }, [])
-  return <><PhotoCapture /><RidePin />{terrainReady && <Suspense fallback={null}><SeasonLayer wet={false} only={SEASON_SURFACES} onReady={() => bootStage('season', 1)} /></Suspense>}<Suspense fallback={null}><TrainC riding={RIDE.riding} /><BootMark name="train" /></Suspense>{MUM.visited && <Suspense fallback={null}><MuseumHall /></Suspense>}</>
+  return <><PhotoCapture /><RidePin />{terrainReady && <Suspense fallback={null}><SeasonLayer wet={false} only={SEASON_SURFACES} onReady={() => bootStage('season', 1)} /></Suspense>}<Suspense fallback={null}>{!SC.service && <TrainC riding={RIDE.riding} />}<BootMark name="train" /></Suspense>{MUM.visited && <Suspense fallback={null}><MuseumHall /></Suspense>}</>
 }
 export default StageCWorld

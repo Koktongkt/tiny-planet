@@ -137,7 +137,9 @@ import { CAT } from './pets/catState.js'
 let ropeLift = () => 0, ropePass = () => false, gameBlocksKeys = () => false
 const GM = { W: null, U: null }
 import { newDay, G } from './game/store.js'
-import { passenger,travelActive,gradeGround, railTerrain, railTour, tourActive, lonAtArc, railStudy, railDraft, railOff, railDir, railPoint, railBehind, railHeight, TRESTLE } from './world/railway.js'
+import {visitIndex,railVisit,visitRoute} from './npc/railVisits.js'
+import {platformLife} from './world/railLife.js'
+import { liveRail,passenger,travelActive,gradeGround, railTerrain, railTour, tourActive, lonAtArc, railStudy, railDraft, railOff, railDir, railPoint, railBehind, railHeight, TRESTLE } from './world/railway.js'
 import { Zones, zoneBusy, zoneWet, ZONE_COLLIDERS, CAMPHORS, zoneColour, rockify, rockAt, HARBOUR_HOUSES, HARBOUR_SPINS, MILL_FIELD, Zc, LAKE_DOCK_B, Cull } from './zones.jsx'
 import { orbitDetail } from './world/orbitDetail.js'
 import { hullMirror, inkFadeEntry, cullCharacterInk } from './hull.js'
@@ -1086,6 +1088,12 @@ function Walker({ w, i }) {
           st.counterPoint.multiplyScalar(R+height(pl.n)+harbourLift(pl.n)+.205)
         }
       }
+      if(liveRail && (w.key==='fishwife'||w.key==='scholar') && !pl.partner && !pl.exchange && !pl.host){
+        const wet=T.rain>.08||/rain|drizzle|storm/.test(WEATHER.kind)
+        const day=per==='morning'&&!fixed?dayFromPhase(rot.a+.42):G.s.day
+        const index=visitIndex(w.key,pl.stage,per,day,fraction(rot.a,per),wet)
+        if(index>=0 && (!talking&&!greetHold || L.railStop))pl=railVisit(index)
+      }
       if (w.teaVisit && !pl.teaSeat) guestGone(npc.key)
       if (COOK_STOP && chibiCook(w)) pl = [pe].flat().find(x => x.stage === COOK_STOP) || pl // debug: ?cookStop=cook|tout|stroll holds that stop
       if (!L.cur) { L.cur = (visiting && w.homeRow ? w.homeRow : pl.n).clone().normalize(); L.curF.copy(pl.at).sub(L.cur) }
@@ -1098,6 +1106,8 @@ function Walker({ w, i }) {
         if (L.rTo !== pl.n) {
           const returning=L.forestOuting&&!forest
           L.forestOuting=(forest===pl && (npc.key==='grandpa'||npc.key==='basket girl')) || (returning&&L.cur.angleTo(pl.n)*R>6)
+          const previousVisit=L.railStop
+          L.railStop=pl.stage==='railVisit'?pl:null
           L.rTo = pl.n
           L.commuting=coastal && w.fishRoute && L.cur.distanceToSquared(pl.n)>(9/R)**2
           if (w.farm) { // a chore in a paddy is reached (and left) along its lane, from the bund at the lane's end
@@ -1107,9 +1117,9 @@ function Walker({ w, i }) {
             L.wade = pl.entry ? pl : null
           } else if(coastal && (dockStop || L.wasCoast || w.fishRoute)){
             const skip=new Set([...usedBy(L.cur,{who:'villager'}),...usedBy(pl.n,{who:'villager'})])
-            L.route=(w.dock?anglerRoute:harbourRoute)(L.cur,pl.n,(a,b)=>navRoute(a,b,{who:'villager',skip}))
+            L.route=visitRoute(L.cur,pl,previousVisit,(x,y)=>(w.dock?anglerRoute:harbourRoute)(x,y,(a,b)=>navRoute(a,b,{who:'villager',skip})))
             L.wasCoast=!!dockStop || (L.wasCoast && L.cur.distanceToSquared(pl.n)>(1/R)**2)
-          } else if(!OLD_WORLD && npc.key==='scholar')L.route=fieldRoute(L.cur,pl.n,routeVillager)
+          } else if(!OLD_WORLD && npc.key==='scholar')L.route=visitRoute(L.cur,pl,previousVisit,(x,y)=>fieldRoute(x,y,routeVillager))
           else if(returning)L.route=routeVillager(L.cur,pl.n,undefined,true)
           else if(w.mill)L.route=w.mill.route(L.cur,pl.n,routeVillager)
           else L.route = w.familyChild && !(pl.escort && L.cur.distanceToSquared(pl.n)<(1.2/R)**2) ? farmRoute(L.cur,pl.n,routeVillager) : routeVillager(L.cur, pl.n) }
@@ -1426,6 +1436,14 @@ function Walker({ w, i }) {
       socialBusy=true
       fwd.copy(L.curF.lerp(L.face.copy(guest.n).projectOnPlane(n).normalize(),Math.min(1,dt*5)))
       act=guest.t<1.85?'look':'chat'
+    }
+    st.railNod=0
+    if(npc.stage==='railVisit' && L.railStop && passenger.current?.live && !socialBusy &&
+      !talking && !greetHold && act==='look' && travelled<.0001 && n.distanceToSquared(L.railStop.n)<(.025/R)**2){
+      const cue=platformLife(railTour,passenger.current.time,L.railStop.index,T.night,L.railCue??={})
+      if(cue.wave>.25)act='wave'
+      st.railNod=cue.nod
+      socialBusy=!!(cue.wave||cue.nod)
     }
     if (st.batch) blendAction(st, act, dt)
     else {
@@ -1799,7 +1817,7 @@ function Traveller() {
       PST.seatSurface = (HOME.pose.seatTop - HOME.pose.y) * ROOM.S
     }
     const ride = window.__scRide
-    if (ride?.riding) PST.seatSurface = ride.seatTop - ride.seat
+    if (ride?.riding && !passenger.current) PST.seatSurface = ride.seatTop - ride.seat
     PST.air = HOME.inside || HOME.alt ? 0 : Math.max(0, P.h - floorLift(P.n)) // lets her contact shadow stay on the ground mid-jump
     PST.furniture = HOME.inside ? HOME.pose : null
     if(P.sailing&&P.harbour.seated){PST.air=0;PST.seatSurface=.045}
@@ -2034,8 +2052,9 @@ function Rig() {
     P.wPos.copy(P.n).multiplyScalar(R + height(P.n) + P.h).applyMatrix4(g.matrixWorld)
     P.wUp.copy(P.n).transformDirection(g.matrixWorld); P.wFwd.copy(P.fwd).transformDirection(g.matrixWorld); CAMH.w.copy(CAMH.fwd.lengthSq() > 0.5 ? CAMH.fwd : P.fwd).transformDirection(g.matrixWorld)
     setCamFade(_fz.copy(P.wPos).addScaledVector(P.wUp, FADE.focusUp), (VIEW.mode === 'follow' || VIEW.mode === 'hero') && !HOME.inside) // trees between the camera and her dither out (they no longer push the camera up)
-    if (railStudy && window.railSurvey) {
-      if(tourActive){
+    const trainCamera=passenger.current?.live && passenger.current.mode!=='platform'
+    if (trainCamera || (railStudy && window.railSurvey)) {
+      if(!trainCamera && tourActive){
         window.railSurvey[0]=lonAtArc(railTour.position(wind.time.value))
       }
       const [lon,back,offset,lift,target,side,aim,fov]=passenger.current?.camera()??window.railSurvey
@@ -2044,10 +2063,16 @@ function Rig() {
       camera.up.copy(n).transformDirection(g.matrixWorld)
       camera.position.copy(n).multiplyScalar(R+railHeight(at)+lift).applyMatrix4(g.matrixWorld)
       camera.lookAt(m.multiplyScalar(R+railHeight(to)+aim).applyMatrix4(g.matrixWorld))
+      if(trainCamera)entry.current.trainFov??=camera.fov
       camera.fov=fov
       camera.updateProjectionMatrix()
       camera.updateMatrixWorld()
       return
+    }
+    if(entry.current.trainFov!=null){
+      camera.fov=entry.current.trainFov
+      entry.current.trainFov=null
+      camera.updateProjectionMatrix()
     }
     if (HOME.camera(camera, g, dt)) { entry.current.previous = null; entry.current.remaining = 0; entry.current.armed = false; return } // interior camera while she's inside
     const blend = HOME.exitFrame ? 1 : (window.__snap || VIEW.mode === 'detail') ? 1 - Math.exp(-dt * 60) : cameraEase(dt, 2.2, zoomActive(CAM.zoomAt, performance.now())) // responsive zoom, gentle follow

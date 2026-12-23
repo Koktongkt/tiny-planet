@@ -9,7 +9,7 @@ import {T} from '../../common.jsx'
 import {R} from '../../world.js'
 import {stationLevel} from '../../world/stationFloor.js'
 import {halts} from '../../world/railReview.js'
-import {railPoint,railBehind,railTangent,railHeight,railTour,passenger} from '../../world/railway.js'
+import {travelActive,railPoint,railBehind,railTangent,railHeight,railTour,passenger} from '../../world/railway.js'
 import {platformLife} from '../../world/railLife.js'
 
 function frame(lon,offset,along,top){
@@ -29,16 +29,17 @@ function Watcher({index}){
   },[index])
   const {sign,actor,roof,bird,state}=scene
   useEffect(()=>{
+    if(!travelActive)return
     actors.place(scene,actor.position.clone().normalize(),bodyRadius.villager)
     return ()=>actors.remove(scene)
   },[scene,actor])
   useFrame(()=>{
     const j=passenger.current
-    if(!j || !pivot.current)return
+    if(!j)return
     const t=j.time, a=platformLife(railTour,t,index,T.night,scene.reaction)
     state.t=t
     state.actW=a.wave
-    pivot.current.rotation.y=sign*(1.6-.78*a.turn)
+    if(pivot.current)pivot.current.rotation.y=sign*(1.6-.78*a.turn)
     state.look=-sign*(a.turn*.39+a.nod*.21)
     state.railNod=a.nod
     bird.pose(t,a.spread,a.flap,a.sleep,0,a.duck)
@@ -47,9 +48,9 @@ function Watcher({index}){
     bird.root.visible=a.flight<1
   },-1)
   return <group>
-    <group {...actor}><group ref={pivot}>
+    {travelActive && <group {...actor}><group ref={pivot}>
       {index===2?<Oharu basket={false} st={state} scale={.82}/>:<Hoshino st={state} scale={.8}/>}
-    </group></group>
+    </group></group>}
     <group {...roof}><primitive object={bird.root}/></group>
   </group>
 }

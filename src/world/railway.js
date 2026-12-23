@@ -17,20 +17,21 @@ const wrap = (lon) => ((lon % TAU) + TAU) % TAU
 const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const dsst = (a, b, x) => { const t = (x - a) / (b - a); return t <= 0 || t >= 1 ? 0 : 6 * t * (1 - t) / (b - a) }
 
-// Both stations, the trestle, sleepers and rolling stock sample this profile.
-// Keep both stops on level stretches and taper the setback by the lake outlet.
-// Phase 2 is a no-save, development-only alignment study.
+// The browser uses the finished five-stop line. Keep the original alignment
+// available for the old world and standalone art tools without a browser.
 const review = !!import.meta.env?.DEV && !OLD_WORLD && typeof location !== 'undefined'
   && ['nosave','enter'].every(k=>new URLSearchParams(location.search).has(k))
   && new URLSearchParams(location.search).get('view')==='zone'
 
-export const railDraft = review && new URLSearchParams(location.search).has('railDraft')
-export const railEngineering = railDraft && new URLSearchParams(location.search).has('engineering')
-export const railTerrain = railEngineering && new URLSearchParams(location.search).has('terrain')
+const params=typeof location==='undefined'?null:new URLSearchParams(location.search)
+export const liveRail=!!params && !OLD_WORLD && !(review && (params.has('railDraft')||params.has('railBefore')))
+export const railDraft = liveRail || review && params.has('railDraft')
+export const railEngineering = liveRail || railDraft && new URLSearchParams(location.search).has('engineering')
+export const railTerrain = liveRail || railEngineering && new URLSearchParams(location.search).has('terrain')
 // D retains its stack height. The earlier size studies remain available by query.
 export const sizeOptions = [0,1,2,3].map(i=>({size:1+i*.2,width:1+i*.04,length:1+i*.2}))
 export const longD = {size:1.6,width:1.30,length:1.92}
-const step=railTerrain ? new URLSearchParams(location.search).get('sizeStep') : '0'
+const step=liveRail ? null : railTerrain ? new URLSearchParams(location.search).get('sizeStep') : '0'
 export const reviewScale = step===null ? longD : sizeOptions[Number(step)] ?? longD
 export const useLongD = reviewScale===longD
 export const halfGauge = useLongD ? .071*longD.width : .07
@@ -38,7 +39,7 @@ export const padOffset = useLongD ? .408 : railTerrain ? .358 : .31
 export const bridgeEdge = useLongD ? .352 : railTerrain ? .282 : .27
 export const crossingOffset = useLongD ? .39 : .31
 export const bodyScale = railTerrain ? 1.20 : 1
-export const railStudy = review && (railDraft || new URLSearchParams(location.search).has('railBefore'))
+export const railStudy = !liveRail && review && (railDraft || new URLSearchParams(location.search).has('railBefore'))
 if(railStudy){
   const shots={
     loop:[5.86,-.65,-2.85,1.85,.59,0,.16,47],
@@ -158,7 +159,7 @@ export function railBehind(lon, d) {
   return lon - Math.max(0, dl)
 }
 
-// Grading and service are confined to the alignment preview.
+// Graded track profile shared by the train, station decks and terrain.
 const engineered = railDraft && (()=>{
   const step=RAIL_LEN/AN
   const samples=Float64Array.from({length:AN},(_,i)=>{
@@ -180,7 +181,7 @@ const engineered = railDraft && (()=>{
     return profile[i%AN]+(profile[(i+1)%AN]-profile[i%AN])*(f-i)
   }
 })()
-export const travelActive=useLongD && new URLSearchParams(location.search).get('shot')==='travel'
+export const travelActive=!liveRail && useLongD && new URLSearchParams(location.search).get('shot')==='travel'
 export const passenger={current:null}
 function routeSpeed(s){
   // Sample both ends of the chord so the locomotive brakes before the bend.
@@ -193,10 +194,10 @@ function routeSpeed(s){
 function timetable(){
   const lead=(railTerrain ? 2*.44-.137 : 1.32)*reviewScale.length
   const stops=halts.map(h=>(arcAt(h.lon)+lead)%RAIL_LEN)
-  return useLongD ? service(stops,RAIL_LEN,s=>routeSpeed(s%RAIL_LEN),travelActive?dwellSeconds:2.45) : circuit(stops,RAIL_LEN)
+  return useLongD ? service(stops,RAIL_LEN,s=>routeSpeed(s%RAIL_LEN),(liveRail||travelActive)?dwellSeconds:2.45) : circuit(stops,RAIL_LEN)
 }
 export const railTour=railDraft ? timetable() : null
-export const tourActive=travelActive || railDraft && new URLSearchParams(location.search).get('shot')==='loop'
+export const tourActive=liveRail || travelActive || railDraft && new URLSearchParams(location.search).get('shot')==='loop'
 
 // Tie the surface, loose chips and planted slopes to one section. Leave
 // bridge footings and the naturally steep village wall exposed.

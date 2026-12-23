@@ -24,7 +24,7 @@ import { OLD_WORLD } from './world/flag.js'
 import { WATER_DROP } from './world/shoreSetting.js'
 import { useLook } from './world/useLook.js' // water drawn lower than its gameplay level (look A banks; 0 in the old world)
 import { halts } from './world/railReview.js'
-import { travelActive,passenger,exhaustHistory,railTour,tourActive,halfGauge, axlePose, useLongD, reviewScale, bridgeEdge, railTerrain, bodyScale, padOffset, vergeHeight, railEngineering, railStudy, railDraft, seedRailOff, railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
+import { liveRail,travelActive,passenger,exhaustHistory,railTour,tourActive,halfGauge, axlePose, useLongD, reviewScale, bridgeEdge, railTerrain, bodyScale, padOffset, vergeHeight, railEngineering, railStudy, railDraft, seedRailOff, railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
 import { millSite } from './world/millLayout.js'
 import {fieldDistance} from './world/meadowRelief.js'
 import { tint as beeFarmTint } from './beefarm/layout.js'
@@ -285,8 +285,8 @@ const _tn = new THREE.Vector3(), _ts = new THREE.Vector3(), _tu = new THREE.Vect
 const ringPos = (lon, lift = TRAIN_LIFT) => railDir(lon).multiplyScalar(R + railHeight(lon) + lift)
 const _rt = (lon) => { const t = railTangent(lon); return new THREE.Vector3(t.x, t.y, t.z) }
 // Five temporary boarding pads. No interactions or timetable changes.
-const PlatformLife=travelActive?lazy(()=>import('./art/train/PlatformLife.jsx')):null
-const SurveyCars = import.meta.env.DEV ? lazy(()=>import('./art/train/TrainSkin.jsx')) : null
+const PlatformLife=liveRail||travelActive?lazy(()=>import('./art/train/PlatformLife.jsx')):null
+const SurveyCars = railStudy || liveRail ? lazy(()=>import('./art/train/TrainSkin.jsx')) : null
 function SurveyHalts(){
   const [details,setDetails]=useState(null)
   useFrame(()=>{
@@ -296,7 +296,7 @@ function SurveyHalts(){
     for(const lamp of lamps){lamp.visible=glow>.02;lamp.scale.setScalar(.338*glow)}
   })
   useEffect(()=>{
-    if(!import.meta.env.DEV || !railEngineering)return
+    if(!railEngineering)return
     let active=true
     import('./world/railEngineering.js').then(({buildDetails})=>{
       if(active)setDetails(buildDetails())
@@ -382,7 +382,7 @@ function Train() {
       if(useLongD)return axlePose(lon,k===0,g.position,g.quaternion)
       const p = ringPos(lon), p2 = ringPos(lon + 0.01); const n = _tn.copy(p).normalize(), f = p2.sub(p).normalize(); g.position.copy(p); g.quaternion.setFromRotationMatrix(_tm.makeBasis(_ts.crossVectors(n, f), n, f)); g.position.addScaledVector(n, railDraft ? .005*(size-1) : Math.abs(Math.sin(t * 12 + k)) * 0.004) })
     if(useLongD){
-      const running=tourActive && railStudy
+      const running=tourActive
       const distance=running ? railTour.travel(t) : 0
       const before=running ? railTour.travel(t-.065) : 0
       const after=running ? railTour.travel(t+.065) : 0
@@ -395,12 +395,13 @@ function Train() {
     const eng = cars.current[0]; if (eng) { const up = _tu.copy(eng.position).normalize(); for (let k = 0; k < 8; k++) { const u = (t * 0.6 + k / 8) % 1; o.position.set(0, (railTerrain?.375*size-.005:.26) + u * 0.5, (railTerrain?.107*length:.12) - u * 0.5).applyQuaternion(eng.quaternion).add(eng.position); o.scale.setScalar((0.03 + u * 0.09) * Math.min(1, u * 6) * (1 - u) ** 0.5); o.updateMatrix(); puffs.current.setMatrixAt(k, o.matrix) } puffs.current.instanceMatrix.needsUpdate = true }
   }
   useFrame(() => {
-    const t = passenger.current?.time ?? wind.time.value, lon0 = tourActive ? lonAtArc(railTour.position(t)) : railStudy && window.railSurvey ? window.railSurvey[0] : (trainAt != null ? +trainAt : TRAIN.fn ? TRAIN.fn(t) : t * TRAIN_SPEED)
+    const t = passenger.current?.time ?? wind.time.value, lon0 = liveRail && trainAt!=null ? +trainAt : tourActive ? lonAtArc(railTour.position(t)) : railStudy && window.railSurvey ? window.railSurvey[0] : (trainAt != null ? +trainAt : TRAIN.fn ? TRAIN.fn(t) : t * TRAIN_SPEED)
     pose(t,lon0)
   })
   return <>
     {rails.map((g, i) => <mesh key={i} geometry={g} material={ZM.rail} />)}
     <Instanced items={sleepers} geo={useMemo(() => new THREE.BoxGeometry(2*halfGauge+.08, 0.02, 0.05), [])} mat={ZM.sleeper} />
+    {liveRail ? [0,1,2,3,4].map(k=><group key={k} ref={el=>cars.current[k]=el}/>) : <>
     <group ref={el => cars.current[0] = el}>
       <group scale={[bodyScale,bodyScale,1]} position={[0,.07*(1-bodyScale),0]}>
       <mesh position={[0, 0.12, 0.04]} rotation={[Math.PI / 2, 0, 0]} material={ZM.eng}><cylinderGeometry args={[0.07, 0.07, 0.26, 16]} /><Outlines thickness={0.006} color={INK} /></mesh>
@@ -420,6 +421,7 @@ function Train() {
       {[-1, 1].flatMap(s => [-0.11, 0, 0.11].map(z => <mesh key={s + '' + z} position={[s * 0.0855, 0.15, z]} rotation={[0, s * Math.PI / 2, 0]} material={ZM.win}><planeGeometry args={[0.07, 0.055]} /></mesh>))}
       {[-0.12, 0.12].flatMap(z => [-1, 1].map(s => <mesh key={z + '' + s} position={[s * 0.07, 0.04, z]} rotation={[0, 0, Math.PI / 2]} material={ZM.black}><cylinderGeometry args={[0.03, 0.03, 0.015, 10]} /></mesh>))}
     </group>)}
+    </>}
     <instancedMesh ref={puffs} args={[useMemo(() => useLongD ? new THREE.PlaneGeometry() : new THREE.IcosahedronGeometry(1, 1), []), useMemo(()=>useLongD ? vapourMaterial() : ZM.smoke,[]), useLongD ? effectCapacity : 8]} frustumCulled={!useLongD} />
   </>
 }
@@ -650,7 +652,7 @@ export function Zones() {
     <Train />
     {PlatformLife && <Suspense fallback={null}><PlatformLife/></Suspense>}
     {railDraft && <SurveyHalts />}
-    {railStudy && SurveyCars && <Suspense fallback={null}><SurveyCars heritage={railTerrain} wheelAspect={reviewScale.size/reviewScale.length} upperScale={bodyScale} /></Suspense>}
+    {SurveyCars && <Suspense fallback={null}><SurveyCars heritage={railTerrain} wheelAspect={reviewScale.size/reviewScale.length} upperScale={bodyScale} /></Suspense>}
     {TRESTLE && <Cull n={railDir(TRESTLE.lonC)} d={16}><Trestle /></Cull>}
     {!OLD_WORLD && <Suspense fallback={null}><GraniteCoast/></Suspense>}
     <Cull area="harbour" n={Zc.harbour} d={16}><Harbour /></Cull>

@@ -20,7 +20,9 @@ import { T } from '../common.jsx'
 import { HOME } from '../home/state.js'
 import { CAM } from '../touch.jsx'
 import { wind, R, dir, height } from '../world.js'
-import { railLat } from '../world/railway.js'
+import {stations,startService} from './railService.js'
+import {platformPosition,stopIds} from '../world/ridePreview.js'
+import { railLat,liveRail,railTour } from '../world/railway.js'
 import { SB } from './live.js'
 // the new relics' bag icons (Studio): loaded on first use — once she owns a relic (save or a dig); journal / museum register their own
 let relicIcons = null
@@ -35,22 +37,25 @@ const tickWeather = () => { W.applyTo(T, rotA()) }
 tickWeather()
 
 // ---------- train ----------
-export const SCH = Tr.buildSchedule(TRAIN_STOPS), TS = { lon: 0, stop: null }
-TRAIN.fn = (t) => Tr.trainState(SCH, t + SC.toff, TS).lon // toff: test / debug time shift
-export const STOP_NAME = { village: 'Lakeside (village)', forest: 'Forest Edge (ruins)' }
+export const SCH = liveRail ? railTour : Tr.buildSchedule(TRAIN_STOPS), TS = { lon: 0, stop: null }
+if(!liveRail)TRAIN.fn = (t) => Tr.trainState(SCH, t + SC.toff, TS).lon // toff: test / debug time shift
+export const STOP_NAME = liveRail?Object.fromEntries(stations.map(s=>[s.id,s.name])):{ village: 'Lakeside (village)', forest: 'Forest Edge (ruins)' }
 // platform: a step north of the rails (toward the lake / ruins paths), beside the coast ring (world/railway.js)
-export const platformN = (id) => { const s = TRAIN_STOPS.find(x => x.id === id); return dir(railLat(s.lon) + 0.3 / R, s.lon) }
+export const platformN = (id) => { if(liveRail)return platformPosition(id); const s = TRAIN_STOPS.find(x => x.id === id); return dir(railLat(s.lon) + 0.3 / R, s.lon) }
 export const RIDE = { riding: false, from: null, to: null, progress: 0, cost: 0, car: 3, seat: 0.09, seatTop: .128, seatZ: -.012, pin: null } // car/seat: TrainC sets Studio's RIDE_SEAT
 window.__scRide = RIDE
+const service=liveRail?startService(RIDE,TS):null
 const nextArrival = (id) => { const t = wind.time.value + SC.toff; for (let k = 0; k < SCH.period; k += 0.5) { if (Tr.trainState(SCH, t + k, _ns).stop === id) return k } return SCH.period }
 const _ns = {}
 export function stationPrompt(id) {
+  if(service)return service.prompt(id)
   const here = TS.stop === id && !RIDE.riding, to = TRAIN_STOPS.find(s => s.id !== id).id
   if (!here) { const k = Math.ceil(nextArrival(id)); return { icon: 'unknown', verb: 'Station:', name: `${STOP_NAME[id]} — next train in ${k > 60 ? Math.floor(k / 60) + 'm ' + (k % 60) + 's' : k + 's'}`, act: () => toast(`Next train in about ${k} s. Wait on the platform.`, 'unknown'), ready: false } }
   const f = Tr.fare(S().train.rides, count('coin'))
   return { icon: 'coin', verb: 'Board the train to', name: `${STOP_NAME[to]} (${f.cost ? '1 coin' : 'first ride free'})`, act: () => board(id), ready: true }
 }
 export function board(id) {
+  if(service)return id===stopIds[service.station] && service.board()
   if (RIDE.riding || TS.stop !== id) return false
   const f = Tr.fare(S().train.rides, count('coin'))
   if (!f.ok) { toast('A ride costs 1 coin. Errands on the village board pay in coins.', 'coin', 3400); return false }
@@ -71,6 +76,7 @@ export function pinRide(obj) {
 }
 // at = the stop she steps off at (default the destination; the overlay's Alight button uses the stop the train is dwelling at)
 export function alight(at = RIDE.to) {
+  if(service)return at===TS.stop && service.exit()
   if (!RIDE.riding || !at) return; const P = window.__player; RIDE.pin = null; G.ui.lock = null
   if (P) { P.n.copy(platformN(at)); P.h = 0; P.target = null }
   toast(`${STOP_NAME[at]}. Mind the step!`, 'leaf', 3000); Object.assign(RIDE, { riding: false, from: null, to: null, progress: 0, cost: 0 }); emit()
@@ -226,7 +232,7 @@ DAY_HOOKS.push(() => tut('sleep'))
 
 // ---------- boot ----------
 setInterval(tickWeather, 100); setInterval(tickTutorial, 500)
-export const SC = { itemName: nm, toff: 0, t: () => wind.time.value, W, F, Tr, C, Tu, Ph, SCH, TS, RIDE, PH, TUT, ctxNow, rollFor, onCatch, journal, removePhoto, donatable, donate, digAt, stationPrompt, board, alight, platformN, photo, setPhoto, capture, shutter, tutorial, tutorialFold, tutorialSteps, tutorialVisible, height }
+export const SC = { service, stations:liveRail?stations:TRAIN_STOPS, itemName: nm, toff: 0, t: () => wind.time.value, W, F, Tr, C, Tu, Ph, SCH, TS, RIDE, PH, TUT, ctxNow, rollFor, onCatch, journal, removePhoto, donatable, donate, digAt, stationPrompt, board, alight, platformN, photo, setPhoto, capture, shutter, tutorial, tutorialFold, tutorialSteps, tutorialVisible, height }
 window.__sc = SC
 emit()
 // a save that already holds one of the new relics gets their icons straight away

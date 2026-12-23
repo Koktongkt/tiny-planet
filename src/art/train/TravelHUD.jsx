@@ -2,16 +2,17 @@ import {armAudio} from '../../audio/arm.js'
 import React,{useEffect,useState} from 'react'
 import {createPreview} from '../../world/ridePreview.js'
 import {halts} from '../../world/railReview.js'
-import {passenger,railTour} from '../../world/railway.js'
+import {passenger,railTour,travelActive} from '../../world/railway.js'
 import {count} from '../../game/store.js'
 
 // Zone reviews do not mount GameUI, which normally arms the shared audio engine.
-if(typeof window!=='undefined')armAudio({chip:false})
+if(travelActive)armAudio({chip:false})
 
 const button={border:'1px solid #c49154',font:'bold 15px system-ui',borderRadius:24,padding:'11px 17px',background:'#ffdf94',color:'#382819',cursor:'pointer',minHeight:44}
 const names=halts.map(h=>h.name)
-export default function TravelHUD(){
+export default function TravelHUD({service}){
   const [j]=useState(()=>{
+    if(service)return service
     const i=Number(new URLSearchParams(location.search).get('station')??1)
     return createPreview(Number.isInteger(i)&&halts[i]?i:1)
   })
@@ -20,12 +21,14 @@ export default function TravelHUD(){
     passenger.current=j
     let key=''
     j.refresh=()=>{
-      const value=[j.mode,j.station,j.destination,j.near,j.stop,j.leg,j.arrived,j.canBoard,j.canExit,Math.floor(j.progress*100),Math.ceil(j.remaining)].join('/')
+      if(j.live && !j.menu && j.mode==='platform' && key==='hidden')return
+      const value=j.live && !j.menu && j.mode==='platform'?'hidden':[j.mode,j.menu,j.station,j.destination,j.near,j.stop,j.leg,j.arrived,j.canBoard,j.canExit,Math.floor(j.progress*100),Math.ceil(j.remaining)].join('/')
       if(key!==value){key=value;render(x=>x+1)}
     }
     j.refresh()
-    return ()=>{passenger.current=null;j.refresh=null;j.dispose()}
+    return ()=>{j.refresh=null;if(!j.live){passenger.current=null;j.dispose()}}
   },[j])
+  if(j.live && j.mode==='platform' && !j.menu)return null
   const next=(j.leg+1)%names.length
   const station=names[j.station]
   const onBoard=j.mode==='riding'
@@ -42,6 +45,7 @@ export default function TravelHUD(){
         {onBoard && j.stop<0 && <div style={{background:'#ffffff38',height:3,marginTop:6}}><div style={{background:'#efbd6c',width:Math.round(100*j.progress)+'%',height:3}}/></div>}
       </div>
       {j.mode==='platform'&&!j.arrived&&j.near&&<>
+        {j.live && <button aria-label="Close timetable" style={{...button,padding:'6px 12px'}} onClick={j.close}>×</button>}
         <select aria-label="Destination" style={{...button,background:'#fff2d0',fontSize:14,padding:'8px 10px'}} value={j.destination} onChange={e=>{j.select(Number(e.target.value));j.refresh()}}>
           {railTour.legs.slice(1).map((_,i)=>{const k=(j.station+i+1)%names.length;return <option key={k} value={k}>{names[k]}</option>})}
         </select>

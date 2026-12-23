@@ -21,6 +21,11 @@ const platforms=halts.map(({lon,side,access})=>{
   return {wait,companion,f,outward,sign}
 })
 
+export const stopIds=['village','lake','harbour','forest','meadow']
+export const platformPosition=id=>platforms[stopIds.indexOf(id)]?.wait.clone()
+export function atPlatform(n,index){
+  return !!n && !!platforms[index] && n.distanceToSquared(platforms[index].wait)*R*R<.43**2 && stationLevel(n)!==null
+}
 export function createPreview(start){
   const j=journey(railTour,start,wallet)
   const right=new Vector3(),basis=new Matrix4()
@@ -39,7 +44,7 @@ export function createPreview(start){
     const leaving=j.mode==='alighting'
     fade.apply(obj,j.visibility)
     if(j.mode==='platform' && j.initialised && !j.landing){
-      j.near=stationLevel(P.n)!==null && P.n.distanceToSquared(wait)*R*R<.43**2
+      if(!j.live || j.menu)j.near=atPlatform(P.n,j.station)
       return false
     }
     j.landing=leaving
