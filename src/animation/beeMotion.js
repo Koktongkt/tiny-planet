@@ -81,6 +81,7 @@ export function familyAction(kid){
 
 export function familyLife(kid){
   return (B,st,dt,t,r,prev,state,S)=>{
+    if(st.pairOffset){B.root.position.z=0;st.pairOffset=false}
     if(st.signature){st.signature.pose(B,S,st,r);return}
     const m=st.move,fast=st.fast||0
     if(m>.001&&!st.act){
@@ -140,6 +141,8 @@ export function familyDress(r,st,dt){
     r.farmDress.rotation.set(-.05*Math.abs(cloth)-.14*seated,.055*step,.038*roll)
     r.apron.rotation.x-=.09*seated
   }else if(r.tuftL){
+    if(r.daisy){r.daisy.rotation.z=0;r.daisy.position.y=.031}
+    if(r.pollen)r.pollen.visible=false
     r.lagL??=boundedSpring(15,.49,.55)
     r.lagR??=boundedSpring(18,.54,.55)
     const bounce=.44*pitch+.3*impact

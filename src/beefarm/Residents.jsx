@@ -16,6 +16,8 @@ import {ButterflyWings,flap,wings} from '../ButterflyWings.jsx'
 import {Mitsuki,Koharu} from '../characters/villagers/BeeFamily.jsx'
 import {stepBee,ease} from '../animation/beeMotion.js'
 import {makeSignature,signatures} from '../animation/beeSignatures.js'
+import {pairedMotion} from '../animation/beeTogether.js'
+import {familyClock} from './together.js'
 import {dailyWalker} from './daily.js'
 import {HOME_S,frame,HIVES,TABLE} from './layout.js'
 
@@ -53,7 +55,8 @@ function resident(kid){
   const delivery=kid?null:honeyDelivery(props)
   const sky={people:NPCS}
   const clips={},basis=new Matrix4(),side=new Vector3()
-  function update(dt){
+  function update(dt,moment,step){
+
     sky.phase=T.phase;sky.rain=T.rain;sky.kind=WEATHER.kind
     sky.day=G.s.day;sky.now=wind.time.value;sky.busy=!!TALK.open
     const d=walk.tick(st,dt,sky)
@@ -78,6 +81,7 @@ function resident(kid){
     delivery?.(st,walk)
     visitor.visible=['C1','C3','C8','B8'].includes(action)
     if(visitor.visible){
+      visitor.scale.setScalar(1)
       const chase=id==='C3'
       bee.visible=!chase
       if(kid)refs.wings.visible=chase
@@ -88,12 +92,13 @@ function resident(kid){
       visitor.rotation.y=t*1.6
     }
     flower.visible=['B3','C2','C9'].includes(action)
+    if(flower.visible)flower.scale.setScalar(kid?1.12:1.5)
     if(flower.visible&&id!=='C9'){
       flower.position.set(kid?.058:.087,0,kid?.094:.119)
       flower.rotation.z=.16*Math.sin(t*5)*ease(t-1)
     }
-    st.seatSurface=action==='C7'||action==='B8'?MARKET_SEAT_TOP*HOME_S-.004:null
-    if(action){
+    st.seatSurface=moment?.id==='E6'||action==='C7'||action==='B8'?MARKET_SEAT_TOP*HOME_S-.004:null
+    if(moment){step(st,dt,moment.dist[Number(kid)],n,face)}else if(action){
       const clip=clips[id]??=makeSignature(id,id==='B5'?{...refs,jar:refs.display}:refs)
       st.entry=ease(Math.min(t,signatures[id][1]-t)/.48)
       clip.step(st,t,dt,d,false,n)
@@ -116,16 +121,11 @@ function resident(kid){
   }
   return {st,walk,refs,props,update}
 }
-function Local({kid=false}){
-  const a=useMemo(()=>resident(kid),[kid])
+function Local({a,kid=false}){
   const {st,refs,props,walk}=a
   useEffect(()=>()=>{walk.dispose()
     if(TALK.keeper?.honeyVisit?.n===walk.n)delete TALK.keeper.honeyVisit
   },[walk])
-  useFrame((_,dt)=>{
-    if(!st.pilot)return
-    a.update(Math.min(dt,.05))
-  },-2)
   const Model=kid?Koharu:Mitsuki
   return <>
     <primitive object={props}/>
@@ -135,5 +135,34 @@ function Local({kid=false}){
   </>
 }
 export default function Residents(){
-  return <><Local/><Local kid/></>
+  const family=useMemo(()=>{
+    const mother=resident(false),child=resident(true),light=new Group()
+    const motion=pairedMotion(mother,child,light)
+    const clock=familyClock([mother.walk,child.walk],records[0])
+    return {mother,child,light,motion,clock,sky:{},start:[new Vector3(),new Vector3()],dist:[0,0]}
+  },[])
+  const {mother,child,light,motion,clock,sky,start,dist}=family
+  useFrame((_,delta)=>{
+    if(!mother.st.pilot||!child.st.pilot)return
+    const dt=Math.min(delta,.05)
+    sky.phase=T.phase;sky.rain=T.rain;sky.day=G.s.day;sky.busy=!!TALK.open
+    start[0].copy(mother.walk.n);start[1].copy(child.walk.n)
+    const moment=clock.tick(dt,sky)
+    if(moment){
+      dist[0]=start[0].distanceTo(mother.walk.n)*R
+      dist[1]=start[1].distanceTo(child.walk.n)*R
+      moment.dist=dist
+    }
+    motion.sync(moment)
+    mother.update(dt,moment,motion.steps[0])
+    child.update(dt,moment,motion.steps[1])
+    motion.prepare(moment)
+  },-2)
+  return <>
+    <Local a={mother}/><Local a={child} kid/>
+    <primitive object={light}>
+      <mesh><sphereGeometry args={[.009,8,6]}/><meshBasicMaterial color="#ffffa1" toneMapped={false}/></mesh>
+      <mesh><sphereGeometry args={[.024,8,6]}/><meshBasicMaterial color="#f1ff88" transparent opacity={.24} depthWrite={false}/></mesh>
+    </primitive>
+  </>
 }

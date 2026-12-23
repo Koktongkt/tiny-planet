@@ -113,8 +113,16 @@ function hairFor(shape,kid){
           <Merge><group position={[.057,.042,.002]} userData={{hair:true}}><Braid/></group></Merge>
         </group>}
       </group>
-      {kid?<group position={[.045,.031,.053]} rotation-y={.55} scale={1.23}><Daisy/></group>:<Hat set={set}/>}
-    </Merge></group>
+      {!kid&&<Hat set={set}/>}
+    </Merge>
+    {kid&&<>
+      <group ref={set('daisy')} position={[.045,.031,.053]} rotation-y={.55} scale={1.23}><Merge><Daisy/></Merge></group>
+      <group ref={set('pollen')} visible={false} position={[.035,-.021,.058]} rotation-y={.54}>
+        <Merge>{[[0,0],[.007,.004],[-.006,.003],[.004,-.005]].map(([x,y],i)=>
+          <Oval key={i} position={[x,y,.002]} scale={.0032} color="#ffbf27" outline={false}/>)}</Merge>
+      </group>
+    </>}
+    </group>
   }
 }
 const collar=sides.map(d=>clothPatch(spec(adult),[[d*.018-.001,.254],[d*.018+.001,.254],[d*.015+.013,.274],[d*.015-.013,.274]],0,1,.004))
