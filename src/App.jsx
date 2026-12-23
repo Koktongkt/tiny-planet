@@ -846,6 +846,7 @@ function Walker({ w, i }) {
     const t = wind.time.value; st.t = t; npc.obj = ref.current; npc.ready = ready
     const per = periodAt(rot.a), talking = !!w.talking
     npc.visitHost=null
+    npc.farmOpen=false
     let bankLift = 0
     const previousClock = L.clk, previousPace = L.pc
     st.runK = 0
@@ -1004,7 +1005,16 @@ function Walker({ w, i }) {
         if(dockStop?.exchange && st.exchangeDone===G.s.day+'-'+per)
           dockStop=w.key==='fisherman'?quay.sort:quay.counter
       }
-      const pe = dockStop || (coastal && w.key==='fishwife' && per==='morning' ? w.plan.day : null) || (deliveryEvening && w.eveningDelivery ? w.eveningDelivery : !deliveryEvening && per==='evening' && w.quietEvening ? w.quietEvening : repairDue ? w.repairRound : visiting ? w.marketVisit : forest || (w.farmDay ? w.farmDay(farmDay, per) : w.plan[per])); let pl = pe
+      // Optional bee garden detours use this walker's real route and pause the daily itinerary.
+      if(npc.key==='grandma'||npc.key==='farm wife'||npc.key==='toddler'){
+        npc.farmOpen=!!L.cur&&ready&&!OLD_WORLD&&per==='day'&&!visiting&&!forest&&!invited&&
+          !wetForest&&!L.lakeStay&&!dogHold&&!talking&&
+          (!greetHold||(playing&&play===st.koharuGame))&&!st.cart&&!st.holdBale&&
+          !st.teaGuest&&!st.basket&&!npc.keeperCue&&!npc.familyCue&&
+          !(w.farm&&NPCS.some(p=>p.childStop?.escort&&p.childStop.parent===npc))
+      }
+      const garden=npc.farmOpen&&npc.farmInvite
+      const pe = garden || dockStop || (coastal && w.key==='fishwife' && per==='morning' ? w.plan.day : null) || (deliveryEvening && w.eveningDelivery ? w.eveningDelivery : !deliveryEvening && per==='evening' && w.quietEvening ? w.quietEvening : repairDue ? w.repairRound : visiting ? w.marketVisit : forest || (w.farmDay ? w.farmDay(farmDay, per) : w.plan[per])); let pl = pe
       if(peak.site)pl=peak.site.courtStop(w.key,per,G.s.day,pl,st)
       if(w.familyChild)pl=familyStop(L.family??={},NPCS,per,G.s.day,t)
       if (w.farmDay) st.basket = false // the back basket is only worn for the cut (farmDays withBasket)

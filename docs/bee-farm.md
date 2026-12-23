@@ -155,3 +155,18 @@ Open `?out&enter&nosave&at=bee-day&t=day` for live movement. The older `at=bee-f
 [together.js](../src/beefarm/together.js) selects at most one shared outing per save day while the farm is active. The twelve-day cycle includes four independent days. The other eight opportunities cover a flower handoff, daisy adjustment, hive lesson, handholding, hug, bench rest, pollen wipe and dusk fireflies. Loading the area again does not retry a shared encounter during the same session.
 
 Both walkers must be free. Use the regular navigator and actor space for the two approaches, then start one clock after both have turned at their marks. Bench seats have separate approaches. Rain, player dialogue, blocked movement, timeout or a period change releases both walkers. [beeTogether.js](../src/animation/beeTogether.js) supplies paired poses to the regular motion drivers. Keep shared props in a common world frame and use the fitted daisy and cheek references for contact. Run `node --test tests/unit/bee-together.test.mjs` for the eight routes and interruption cases.
+
+### Selected F and G encounters
+
+- [Farm company](../src/beefarm/company.js) offers one optional stop to the original villager walker. On zero-based days 0, 6 and 8 of the twelve-day cycle, Fuku inspects flowers, Momo plays with Koharu, or Sachi visits the garden. Market, forest, lake, family, work and player commitments take priority. A blocked approach can time out. An interruption or area unload releases the guest.
+- On other eligible days nearby Pip can sniff an offered hand (F6), receive three strokes (F7), or chase Koharu in a separate lane and sit down beside her (F8). Use his existing navigation, nose transform and shared actor space. He remains free to respond to the player.
+- [Rare moments](../src/beefarm/together.js) use three of the empty windows every 24 days. G6 follows the fitted hat, G9 uses two separate bench approaches and G10 fades up 48 extra instanced fireflies during the dusk window. All require dry weather and both characters to be free.
+- Run `node --test tests/unit/bee-company.test.mjs` to exercise pair coordination, guest release and spacing with simulated guest movement.
+
+### H · Player interaction and lifetime
+
+Mitsuki and Koharu use the same proximity bubble, dialogue pages, journal and daily gift rules as the other villagers. Their IDs are `mitsuki` and `koharu`. The first meeting and gift history use the existing friendship records. No migration is needed. Conversation topics follow their activity, including honey delivery and Pip's visit.
+
+The area owns both rigs. Register them through `registerLocal` while mounted and mark them unavailable indoors. The shared talk picker checks local residents alongside the permanent cast. They stay out of the startup bake queue. On unload, release the local registration, partner cues and collision bodies. The player's conversation or gift picker pauses the selected walker's progress and preserves the saved heading, workplace and delivery stamp. Other characters can continue their routines.
+
+Check `?enter&nosave&t=day&out&at=bee-day` with the shared interaction prompt. Run `node --test tests/unit/bee*.test.mjs` and `npm run test:smoke -- --project=desktop -g 'both outdoor bee'`. Include the startup memory and gameplay checks from the shared memory guide.

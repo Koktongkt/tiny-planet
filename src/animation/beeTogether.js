@@ -11,7 +11,7 @@ export function pairedMotion(mother,child,light){
   const flower=child.refs.flower,bee=child.refs.visitor
   const point=new Vector3(),other=new Vector3(),grip=new Vector3(),tip=new Vector3()
   const local=(obj,x,y,z)=>obj.localToWorld(point.set(x,y,z))
-  let t,id,weight,hair
+  let t,id,weight,hair,hat
   function sync(moment){
     if(!moment)return
     t=moment.t;id=moment.id
@@ -42,9 +42,20 @@ export function pairedMotion(mother,child,light){
       bee.rotation.y=t*2
       bee.scale.setScalar(weight)
     }
-    if(id==='E9'){
+    if(id==='G6'&&hat){
+      const away=1-beat(t,.18,1.73,4.85,6.68)
+      bee.visible=true;bee.children[0].visible=true;child.refs.wings.visible=false
+      bee.position.copy(local(hat,.057,.011,.072))
+      kid.worldToLocal(bee.position)
+      bee.position.x+=away*(t<3?-.32:.35)
+      bee.position.y+=away*(.084+.031*Math.sin(t*8))
+      bee.position.z+=away*.15
+      bee.rotation.y=.62+away*t
+      bee.scale.setScalar(weight)
+    }
+    if(id==='E9'||id==='G10'){
       light.visible=true
-      light.position.copy(local(kid,-.22+.24*Math.sin(1.15*t),.36+.12*Math.cos(1.6*t)+.24*ramp(t,4,6),.21))
+      light.position.copy(local(kid,-.22+.24*Math.sin(1.15*t),.36+.12*Math.cos(1.6*t)+.24*ramp(t,id==='G10'?9:4,id==='G10'?11:6),.21))
       light.scale.setScalar(weight*(1+.25*Math.sin(8*t)))
     }
   }
@@ -53,6 +64,7 @@ export function pairedMotion(mother,child,light){
     const obj=small?kid:mom
     function pose(B,S,st,r){
       if(small)hair=r
+      else hat=r.farmHat
       if(id==='E1'||id==='E5')st.pairOffset=true
       const h=B.head.rotation,c=B.chest.rotation
       function hand(side,target,k=1){
@@ -145,7 +157,34 @@ export function pairedMotion(mother,child,light){
           hand('R',local(obj,.046,small?.174:.197,.079),weight)
           break
         }
-        case 'E9':{
+        case 'G6':{
+          const notice=beat(t,1.2,2.05,5,6.48)
+          if(small){
+            h.x-=.53*notice;h.y-=.26*notice
+            c.x-=.11*notice
+            hand('R',local(kid,.093,.295,.134),beat(t,1.86,2.56,4.8,5.54))
+          }else{
+            h.y+=.53*beat(t,2.37,3.2,5.1,6.2)
+            h.z-=.11*notice
+            hand('L',local(mom,-.121,.396,.09),beat(t,3.2,3.9,5.3,6.4))
+          }
+          break
+        }
+        case 'G9':{
+          const sleep=beat(t,1.26,3.8,9.55,11.67)
+          // The child sits to the mother's left in the bench's local frame.
+          if(small){
+            c.z-=.39*sleep;h.z-=.28*sleep
+            h.x+=.18*sleep+.12*beat(t,.54,1.12,1.42,1.87)
+            c.x+=.023*Math.sin(t*2.8)*sleep
+            hand('R',local(obj,.075,.174,.078),weight)
+          }else{
+            c.z+=.045*sleep;h.y-=.42*sleep;h.x+=.15*sleep
+            hand('L',local(kid,.084,.227,-.064),beat(t,2.22,4,9.74,11.18))
+          }
+          break
+        }
+        case 'G10':case 'E9':{
           obj.worldToLocal(point.copy(light.position))
           h.y+=Math.atan2(point.x,point.z)*.72*weight
           h.x-=Math.atan2(point.y-(small?.27:.39),.28)*.76*weight
@@ -168,12 +207,16 @@ export function pairedMotion(mother,child,light){
     }}
     return (st,dt,d,n,face)=>{
       st.t+=dt;st.greeting=true;st.signature=api;st.life=life
-      st.act=id==='E6'?'sit':d>0?null:'beeTask'
+      st.act=id==='E6'||id==='G9'?'sit':d>0?null:'beeTask'
       st.actW=weight;st.actT=t
       life.mood=id==='E1'||id==='E5'?'excited':'happy'
       life.squint=id==='E5'||small&&['E2','E7'].includes(id)?beat(t,1.67,2.09,3.12,3.67):0
       life.blush=life.squint
       life.open=1-beat(t,3.62,3.7,3.79,3.88)
+      if(id==='G9'&&small){
+        life.open*=1-beat(t,1.27,2.4,9.93,10.82)
+        life.squint=1-life.open;life.mood='happy'
+      }
       stepBee(st,dt,d,n,face,{social:true})
     }
   }

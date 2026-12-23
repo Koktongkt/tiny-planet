@@ -50,7 +50,7 @@ for(const [i,name] of ['mitsuki','koharu'].entries()){
 }
 const bench=pt(BENCH.x,BENCH.y)
 const approach=pt(BENCH.x-.255,BENCH.y)
-const seated=id=>id==='C7'||id==='B8'||id==='E6'
+const seated=id=>id==='C7'||id==='B8'||id==='E6'||id==='G9'
 const travelling=id=>['C1','C3','C5'].includes(id)
 export function dailyWalker(kid,record={}){
   const i=Number(kid),radius=kid?bodyRadius.child:bodyRadius.villager
@@ -123,6 +123,16 @@ export function dailyWalker(kid,record={}){
   }
   function tick(s,dt,sky){
     day=sky.day;people=sky.people;now=sky.now
+    // Release a social partner immediately, but keep the current waypoint,
+    // work clock and delivery state until the player's interaction finishes.
+    if(sky.paused){
+      if(mode==='playing'){play.stop();set('rest')}
+      if(mode==='conversation'){
+        market.release()
+        set(resume.mode);time=resume.time;resume=null
+      }
+      return 0
+    }
     const p=farmPeriod(sky)
     windy=sky.kind==='breezy'||sky.wind>.65
     // Keep the door clear if the player has stopped there. Retry on the next
@@ -211,6 +221,6 @@ export function dailyWalker(kid,record={}){
     get free(){return !trip&&!returning&&!meeting&&!seated(goal.id)&&['walk','settle','rest'].includes(mode)},
     get joined(){return !!meeting},
     join(mark){meeting=mark;plan()},
-    stride:move,
+    stride:move,turn,
     dispose:()=>{play.stop();market.release();actors.remove(n)},get trip(){return trip},get delivered(){return day!=null&&record.delivered===day},get mode(){return mode},get id(){return goal.id},get time(){return time}}
 }

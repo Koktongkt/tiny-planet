@@ -9,7 +9,7 @@ import { G, subscribe } from '../game/store.js'
 import { HOME } from '../home/state.js'
 import { TOUCH, setHideStick } from '../touch.jsx'
 import { emitNear } from '../signals.js'
-import { NPCS, TALK, weatherFor, noteActivity, recentActivity, periodAt, talkWins } from './state.js'
+import { NPCS, TALK, talkActor, weatherFor, noteActivity, recentActivity, periodAt, talkWins } from './state.js'
 import { Bubble } from '../game/prompt/WorldPrompt.jsx'
 import { placeBubble } from '../game/prompt/logic.js'
 import { placeDialogue } from './placement.js'
@@ -18,6 +18,7 @@ import { buildLines, PROFILES } from './profiles.js'
 import { HeartsBadge } from '../ui/gifts/Hearts.jsx'
 import './talk.css'
 
+const rosters=[NPCS,TALK.locals]
 const NEAR = 0.62, _w = new THREE.Vector3(), _h = new THREE.Vector3(), _up = new THREE.Vector3(), _q = new THREE.Quaternion()
 const modal = () => !!(G.ui.panel || G.ui.place || G.ui.fish || G.ui.crafting)
 function close() { if (!TALK.open) return; TALK.open.w.talking = false; TALK.open = null; TALK.lines = null; setHideStick(false); bump() }
@@ -31,7 +32,7 @@ function open(npc) {
 // Stage B gifts: G near a villager or the Gift button in the dialogue opens Studio's GiftPicker (systems/Panels.jsx)
 function gift(npc) { if (!npc || !window.__sb) return; close(); window.__sb.openGift(npc.key) }
 // after a gift she answers in the dialogue box (one page)
-if (typeof window !== 'undefined') window.__sbSay = (key, r) => { const npc = TALK.keeper?.key===key?TALK.keeper:NPCS.find(c => c.key === key); if (!npc) return
+if (typeof window !== 'undefined') window.__sbSay = (key, r) => { const npc = talkActor(key); if (!npc) return
   const p = PROFILES[key] || {}, say = { love: `Oh! For me? I love this!`, like: `How thoughtful. Thank you!`, neutral: `Oh… thank you, I suppose.`, dislike: `Hmm. That's… not really for me.` }[r.kind]
   TALK.open = npc; TALK.lines = { name: p.name || 'Villager', role: p.role || '', pages: [say] }; TALK.page = 0; npc.w.talking = true; setHideStick(true); bump() }
 function advance() { if (!TALK.open) return; if (TALK.page < TALK.lines.pages.length - 1) { TALK.page++; bump() } else close() }
@@ -43,6 +44,7 @@ function useTalk() { const [, f] = useState(0); useEffect(() => { const g = () =
 export function Talk({ P }) {
   const camera = useThree(s => s.camera), size = useThree(s => s.size), n = useRef(0)
   useEffect(() => {
+    TALK.dismiss=close
     const key = (e) => {
       if (TALK.open) {
         // Keep keyboard access to the card without leaking Space to the game's jump handler.
@@ -67,13 +69,13 @@ export function Talk({ P }) {
       else if ((m = /^(?:New: |\+\d+ )(.+?)!?$/.exec(x))) noteActivity(/fish/i.test(m[1]) ? 'fish' : 'gather', m[1].toLowerCase())
       else if (/purrs|Mochi|opens one eye/.test(x)) noteActivity('cat')
       else if (/Pip|fetch|stick/i.test(x)) noteActivity('dog') } })
-    return () => { removeEventListener('keydown', key, true); un() }
+    return () => { TALK.dismiss=null; removeEventListener('keydown', key, true); un() }
   }, [])
   useFrame(() => {
     if (HOME.inside !== TALK.lastInside) { if (TALK.lastInside && !HOME.inside) noteActivity('indoors'); TALK.lastInside = HOME.inside }
     if (n.current++ % 3) return place()
     let best = null, bd = NEAR
-    if (VIEW.mode === 'follow' && !HOME.inside && !HOME.alt && !modal()) for (const c of NPCS) { if (!c.obj || !c.obj.visible || !c.ready || c.pendingModel) continue; c.obj.getWorldPosition(_w); const d = _w.distanceTo(P.wPos); if (d < bd) { bd = d; best = c } }
+    if (VIEW.mode === 'follow' && !HOME.inside && !HOME.alt && !modal()) for (const roster of rosters) for (const c of roster) { if (!c.obj || !c.obj.visible || !c.ready || c.pendingModel) continue; c.obj.getWorldPosition(_w); const d = _w.distanceTo(P.wPos); if (d < bd) { bd = d; best = c } }
     // The keeper can be behind the counter. Use the serving edge for reach
     // and the character's actual head for the shared dialogue overlay.
     if(VIEW.mode==='follow'&&!HOME.inside&&!HOME.alt&&!modal()&&TALK.keeper?.ready){

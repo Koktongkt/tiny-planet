@@ -4,6 +4,8 @@ export const MAX_HEARTS = 5
 export const GAIN = { love: 1, like: 0.5, neutral: 0.25, dislike: -0.25 }
 const ALL_LIKE = ['honey', 'honey_persimmon', 'jam', 'acorn_cookie', 'skyberry', 'teacup', 'flower'] // most people are happy with something sweet or pretty
 export const PREFS = {
+  mitsuki: { love: ['seedpack', 'flower'], like: ['jam', 'herbs'], dislike: ['fish'] },
+  koharu: { love: ['acorn_cookie', 'fluff'], like: ['flower', 'acorn'], dislike: ['clay'] },
   fisherman: { love: ['onigiri', 'grilledfish'], like: ['fish', 'driftwood', 'pine_tea'], dislike: ['flower', 'fluff'] },
   fishwife: { love: ['grilledfish', 'fish'], like: ['shell', 'soup'], dislike: ['moss'] },
   'sailor girl': { love: ['shell', 'crystal_lamp'], like: ['chime', 'driftwood'], dislike: ['mushroom'] },

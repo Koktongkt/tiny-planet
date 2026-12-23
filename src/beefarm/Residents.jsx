@@ -7,7 +7,7 @@ import {TOUCH} from '../touch.jsx'
 import {G} from '../game/store.js'
 import {wind} from '../world/wind.js'
 import {honeyDelivery} from './delivery.js'
-import {NPCS,TALK,WEATHER} from '../talk/state.js'
+import {NPCS,TALK,WEATHER,registerLocal} from '../talk/state.js'
 import {MARKET_SEAT_TOP} from '../world/marketSeat.js'
 import {makeProp} from '../props/kit.js'
 import '../art/vegetation/recipes.js'
@@ -17,16 +17,28 @@ import {Mitsuki,Koharu} from '../characters/villagers/BeeFamily.jsx'
 import {stepBee,ease} from '../animation/beeMotion.js'
 import {makeSignature,signatures} from '../animation/beeSignatures.js'
 import {pairedMotion} from '../animation/beeTogether.js'
+import {gathering} from './gathering.js'
+import {farmCompany} from './company.js'
+import {companyMotion} from '../animation/beeCompany.js'
 import {familyClock} from './together.js'
 import {dailyWalker} from './daily.js'
 import {HOME_S,frame,HIVES,TABLE} from './layout.js'
 
 // Retain the day stamps when the models unload while visiting another region.
 const records=[{},{}]
+const topics={
+  B1:'hive',B6:'hive',B2:'honey',B5:'honey',B3:'flowers',B8:'bench',
+  C1:'bee',C2:'flowers',C3:'flowers',C7:'bench',C8:'bee',C9:'flowers',
+  F6:'pip',F7:'pip',F8:'pip',G6:'bee',G9:'bench',delivery:'delivery'
+}
 function resident(kid){
   const record=records[Number(kid)]
   const walk=dailyWalker(kid,record),obj=new Group()
   const st={obj,seed:kid?3:1,contextual:true,phase:0,move:0,t:0,travel:0,actW:0}
+  const key=kid?'koharu':'mitsuki'
+  const npc={key,st,obj,n:walk.n,h:kid?.371:.575,ready:false,w:{talking:false}}
+  const gaze=new Vector3(),front=new Vector3()
+  let chatTime=0
   const refs={visitor:new Group(),flower:makeProp('vegFlower',{pal:{petal:'#ff9785'}}),bloom:new Group()}
   const {visitor,flower,bloom}=refs
   const bee=makeProp('honey-bee'),props=new Group()
@@ -54,18 +66,23 @@ function resident(kid){
   }
   const delivery=kid?null:honeyDelivery(props)
   const sky={people:NPCS}
+  const social=companyMotion()
   const clips={},basis=new Matrix4(),side=new Vector3()
-  function update(dt,moment,step){
+  function update(dt,moment,step,visit,travel){
 
     sky.phase=T.phase;sky.rain=T.rain;sky.kind=WEATHER.kind
-    sky.day=G.s.day;sky.now=wind.time.value;sky.busy=!!TALK.open
+    sky.day=G.s.day;sky.now=wind.time.value;sky.busy=!!TALK.open||G.ui.panel==='gift'
+    const talking=npc.w.talking||(G.ui.panel==='gift'&&G.ui.gift===key)
+    sky.paused=st.talking=talking
     const d=walk.tick(st,dt,sky)
     const {n,face,id,time:t,mode}=walk
-    obj.visible=mode!=='inside'
-    const action=mode==='perform'&&!walk.trip?id:''
+    npc.ready=obj.visible=mode!=='inside'
+    if(!talking)npc.stage=topics[id]||(walk.trip?'market':undefined)
+    const seated=mode==='perform'&&(id==='B8'||id==='C7')
+    const action=!talking&&mode==='perform'&&!walk.trip?id:''
     if(!kid&&TALK.keeper){
       const keeper=TALK.keeper
-      if(id==='delivery'&&mode==='perform')keeper.honeyVisit={n,t}
+      if(!talking&&id==='delivery'&&mode==='perform')keeper.honeyVisit={n,t}
       else if(keeper.honeyVisit?.n===n)delete keeper.honeyVisit
     }
     if(!kid){
@@ -77,7 +94,16 @@ function resident(kid){
     }
     if(!obj.visible){delivery?.(st,walk);return}
     obj.position.copy(n).multiplyScalar(R+height(n))
-    obj.quaternion.setFromRotationMatrix(basis.makeBasis(side.crossVectors(n,face),n,face))
+    // Face the player independently of the saved route heading.
+    const player=window.__player?.n
+    if(talking&&!seated&&player){
+      if(!chatTime)front.copy(face)
+      gaze.copy(player).projectOnPlane(n).normalize()
+      const angle=front.angleTo(gaze)
+      front.applyAxisAngle(n,Math.min(angle,dt*4)*(side.crossVectors(front,gaze).dot(n)<0?-1:1))
+    }else front.copy(face)
+    chatTime=talking?chatTime+dt:0
+    obj.quaternion.setFromRotationMatrix(basis.makeBasis(side.crossVectors(n,front),n,front))
     delivery?.(st,walk)
     visitor.visible=['C1','C3','C8','B8'].includes(action)
     if(visitor.visible){
@@ -97,8 +123,14 @@ function resident(kid){
       flower.position.set(kid?.058:.087,0,kid?.094:.119)
       flower.rotation.z=.16*Math.sin(t*5)*ease(t-1)
     }
-    st.seatSurface=moment?.id==='E6'||action==='C7'||action==='B8'?MARKET_SEAT_TOP*HOME_S-.004:null
-    if(moment){step(st,dt,moment.dist[Number(kid)],n,face)}else if(action){
+    st.seatSurface=moment?.id==='E6'||moment?.id==='G9'||seated?MARKET_SEAT_TOP*HOME_S-.004:null
+    if(talking){
+      st.entry=1;st.signature=null;st.life=null;st.greeting=false
+      st.act=seated?'sit':'chat';st.actW=1;st.actT=chatTime;st.t+=dt
+      stepBee(st,dt,0,n,front,{social:true})
+    }else if(visit?.index===Number(kid)){
+      social(st,dt,travel,n,face,visit)
+    }else if(moment){step(st,dt,travel,n,face)}else if(action){
       const clip=clips[id]??=makeSignature(id,id==='B5'?{...refs,jar:refs.display}:refs)
       st.entry=ease(Math.min(t,signatures[id][1]-t)/.48)
       clip.step(st,t,dt,d,false,n)
@@ -119,10 +151,11 @@ function resident(kid){
       stepBee(st,dt,d,n,face,{weather:WEATHER.kind})
     }
   }
-  return {st,walk,refs,props,update}
+  return {st,walk,refs,props,update,npc}
 }
 function Local({a,kid=false}){
   const {st,refs,props,walk}=a
+  useEffect(()=>registerLocal(a.npc),[a])
   useEffect(()=>()=>{walk.dispose()
     if(TALK.keeper?.honeyVisit?.n===walk.n)delete TALK.keeper.honeyVisit
   },[walk])
@@ -138,24 +171,28 @@ export default function Residents(){
   const family=useMemo(()=>{
     const mother=resident(false),child=resident(true),light=new Group()
     const motion=pairedMotion(mother,child,light)
-    const clock=familyClock([mother.walk,child.walk],records[0])
-    return {mother,child,light,motion,clock,sky:{},start:[new Vector3(),new Vector3()],dist:[0,0]}
+    const pair=[mother.walk,child.walk]
+    const clock=familyClock(pair,records[0]),company=farmCompany(pair,records[0])
+    return {mother,child,light,motion,clock,company,sky:{},start:[new Vector3(),new Vector3()],dist:[0,0]}
   },[])
-  const {mother,child,light,motion,clock,sky,start,dist}=family
+  const {mother,child,light,motion,clock,company,sky,start,dist}=family
+  useEffect(()=>()=>{company.stop();gathering.amount=0},[company])
   useFrame((_,delta)=>{
     if(!mother.st.pilot||!child.st.pilot)return
     const dt=Math.min(delta,.05)
-    sky.phase=T.phase;sky.rain=T.rain;sky.day=G.s.day;sky.busy=!!TALK.open
+    sky.kind=WEATHER.kind;sky.dusk=T.dusk;sky.phase=T.phase;sky.rain=T.rain;sky.day=G.s.day;sky.busy=!!TALK.open||G.ui.panel==='gift'
     start[0].copy(mother.walk.n);start[1].copy(child.walk.n)
     const moment=clock.tick(dt,sky)
-    if(moment){
+    sky.now=wind.time.value
+    const visit=clock.active?null:company.tick(dt,sky,NPCS,window.__dog)
+    if(moment||visit){
       dist[0]=start[0].distanceTo(mother.walk.n)*R
       dist[1]=start[1].distanceTo(child.walk.n)*R
-      moment.dist=dist
     }
+    gathering.amount=moment?.id==='G10'?ease(Math.min(moment.t/2,(moment.spec.length-moment.t)/2)):0
     motion.sync(moment)
-    mother.update(dt,moment,motion.steps[0])
-    child.update(dt,moment,motion.steps[1])
+    mother.update(dt,moment,motion.steps[0],visit,dist[0])
+    child.update(dt,moment,motion.steps[1],visit,dist[1])
     motion.prepare(moment)
   },-2)
   return <>
