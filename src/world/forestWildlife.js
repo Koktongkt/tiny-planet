@@ -390,7 +390,7 @@ export function forestWildlife(grove,north=[]){
     if(name!=='watch'&&name!=='duel')return
     const site=name==='duel'?visit?.site:sites.reduce((a,b)=>gap(a.tree.n,n)<gap(b.tree.n,n)?a:b)
     if(!site)return
-    guest??=forestSquirrel()
+    if(!guest){guest=forestSquirrel();group.add(guest.root)}
     const obj=guest.root,{tree,dir,base,end}=site
     obj.visible=true
     obj.scale.setScalar(.00081*smooth(min(u,1-u)/.09))
