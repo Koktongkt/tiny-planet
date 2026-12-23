@@ -2251,16 +2251,20 @@ const LOD_D = +(q.get('lodd') || (TOUCH ? 5 : 7)) // distant plant clusters can 
 const LOD_D2 = +(q.get('lodd2') || (TOUCH ? 17 : 28)) // third tier: a few px, only the silhouette lump matters
 import { behindGlobe } from './world/planetOcclusion.js'
 import {plantFilter} from './world/forestVisibility.js'
-function ForestVisibility(){
+function PlantVisibility(){
   const plants=useMemo(plantFilter,[]),active=useRef(false)
   useFrame(({camera})=>{
     const grove=woodland&&VIEW.mode==='follow'&&(P.n.distanceToSquared(Zc.forest)<.33||nearNorthWood(P.n))
-    if(!grove&&!active.current)return
-    active.current=grove
+    // The rail verge shares broad grass and shrub batches with the rest of
+    // the landscape. Cull their hidden instances after the ride camera moves.
+    const trackside=liveRail&&!TOUCH&&VIEW.mode==='follow'
+    if(!grove&&!trackside&&!active.current)return
+    active.current=grove||trackside
     let parent=null
     for(const batch of HCL){
       if(!batch.foliage||batch.orbit||!batch.mesh.parent)continue
-      if(grove){
+      const filter=grove||(trackside&&!batch.mesh.castShadow)
+      if(filter){
         if(!batch.mesh.layers.mask&&!batch.lo?.layers.mask&&!batch.lo2?.layers.mask)continue
         if(parent!==batch.mesh.parent){
           parent=batch.mesh.parent
@@ -2268,7 +2272,7 @@ function ForestVisibility(){
           plants.begin(camera,parent.matrixWorld)
         }
       }
-      plants.filter(batch,R-1,!grove)
+      plants.filter(batch,R-1,!filter)
     }
   })
   return null
@@ -2683,7 +2687,7 @@ export default function App() {
   return <>
     <Canvas shadows events={worldEvents} frameloop={TOUCH ? 'never' : (live && !hidden ? 'always' : 'never')} dpr={dpr} camera={{ position: [0, 5.8 * WS, 30 * WS], fov: 36, far: 400 }} gl={{ antialias: FX.antialias }} onCreated={({ camera, gl }) => { camera.lookAt(0, 1, 0); gl.debug.checkShaderErrors = !!import.meta.env.DEV }} style={{ position: 'fixed', inset: 0, cursor: 'pointer' }}>
       {ADAPT && live && <PerformanceMonitor factor={1} flipflops={3} onChange={({ factor }) => setDpr(Math.min(devicePixelRatio || 1, Math.round((1 + (DPR_MAX - 1) * factor) * 20) / 20))} />}
-      <Boot onLive={() => setLive(true)} /><Clock /><TalkSlot /><Stats /><HorizonCull /><Drag /><Rig /><ForestVisibility /><Keys /><TouchCam /><Sky /><Lights /><Planet /><Clouds /><Birds />
+      <Boot onLive={() => setLive(true)} /><Clock /><TalkSlot /><Stats /><HorizonCull /><Drag /><Rig /><PlantVisibility /><Keys /><TouchCam /><Sky /><Lights /><Planet /><Clouds /><Birds />
       {!OLD_WORLD && <WorldMemory />}
       <WorldFx />
     </Canvas>
