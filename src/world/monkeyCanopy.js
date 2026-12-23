@@ -122,7 +122,10 @@ export function canopyLife(can,pose){
   /** a wave from the bough, in answer to hers */
   function wave(a){const A=a.air;if(!A?.name)return false;A.steps.length=0;A.t=0;A.name=null;A.steps.push({k:'act',name:'wave',len:2.6});return true}
   /** she holds up a persimmon: finish the move in hand, then come down */
-  function call(a){const A=a.air;if(!A?.name||['nap'].includes(A.name))return false;A.left=0;A.steps.length=0;A.t=0;A.name=null;A.called=true;down(a);return A.steps.some(s=>s.k==='gone')}
+  function call(a){
+    const A=a.air,l=A?.lane;if(!A?.name||A.name==='nap'||!reg.clear(a,l,0,A.u)||l.tree.climber||!spots(l.tree).some(s=>a.canLand(s.n)))return false
+    A.left=0;A.steps.length=0;A.t=0;A.name=null;A.called=true;down(a);return true
+  }
   function leave(a){reg.leave(a);const i=life.flyers.indexOf(a);if(i>=0)life.flyers.splice(i,1);a.air=null}
 
   // ---- one frame ----

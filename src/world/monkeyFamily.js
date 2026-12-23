@@ -20,8 +20,8 @@ auditSpots('pet','Northern monkey walks',stops)
 const duration={eat:5.5,nap:11,look:4,listen:5,groom:5.5,contemplate:9,wave:2.6,stretch:4,yawn:3.4,scratch:4,forage:5.5,tail:4,leaf:5.4,peek:3.6,copycat:3.6,lookout:3.6,roll:1.1}
 export const gatheringDay=day=>day%35===18
 /** trees: where refuge trunks and climbing trees may be. camphors: every trunk nearby, for clearances. aloft: false keeps
- *  everyone on the ground (the staged ground scenes in the tests) */
-export function monkeyFamily(trees=[],life=null,director=null,{camphors=trees,aloft=true}={}){
+ *  everyone on the ground (the staged ground scenes in the tests). places: how many may sit at the gathering */
+export function monkeyFamily(trees=[],life=null,director=null,{camphors=trees,aloft=true,places=7}={}){
   const occupied=new Set(life?.sites.map(s=>s.tree))
   if(life)for(const v of life.visitors)for(const h of v.homes)occupied.add(h.tree)
   const group=new Group(),silver=monkeyRoster()
@@ -86,7 +86,7 @@ export function monkeyFamily(trees=[],life=null,director=null,{camphors=trees,al
     }
     // two more at the ends of the horseshoe, when there is room
     if(meeting.length===5)for(const [at,width] of [[.862,.05],[.945,-.62],[.9,.66],[.95,.6]]){
-      if(meeting.length===7)break
+      if(meeting.length>=places)break
       const center=lane.getPointAt(at).normalize(),q=offset(center,sideOf(center,lane.getTangentAt(at)),width)
       if(clear(q,.135)&&meeting.every(m=>gap(q,m)>.29))meeting.push(q)
     }
@@ -299,7 +299,7 @@ export function monkeyFamily(trees=[],life=null,director=null,{camphors=trees,al
         if(nearby)home=nearby
       }
       const dusk=!rare&&!outing&&period==='evening'&&a.climb&&!gather
-      const target=sheltered||dusk?a.climb.base:gather?meeting[a.i]:home
+      const target=sheltered||dusk?a.climb.base:gather&&meeting[a.i]||home // no room for the newest two: they carry on nearby
       if(a.active&&a.guardian!==guardian){
         if(gap(a.n,player.n)>3.2)stop(a)
         else a.guardian=guardian

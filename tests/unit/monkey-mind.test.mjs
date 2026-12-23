@@ -6,7 +6,7 @@ import { HOUSES } from '../../src/world/village.js'
 import { R, height } from '../../src/world.js'
 import { groveTrees } from '../../src/world/forestLayout.js'
 import { denseTrees } from '../../src/world/forestDensity.js'
-import { northTrees, northLogBlocks } from '../../src/world/northWood.js'
+import { northTrees, northLogBlocks, northWalks } from '../../src/world/northWood.js'
 import { addBlockers, actors } from '../../src/world/blockers.js'
 import { forestWildlife } from '../../src/world/forestWildlife.js'
 import { monkeyFamily } from '../../src/world/monkeyFamily.js'
@@ -90,4 +90,21 @@ test('feet stay on the ground on every path', () => {
   for (let i = 0; i < 1500; i++) { f.update(.05, { n: a.points[3], move: 0 }, 1, dry, 'day', false); if (!a.active || a.bark) continue
     const h = a.pos.length() - R - height(a.n); assert.ok(h > .02 && h < .14, `body ${h.toFixed(3)} above the ground in ${a.action}`) }
   f.dispose()
+})
+test('the 35-day gathering works with or without room for the two newest, from the trees or the ground', () => {
+  for (const crowded of [false, true]) { const f = make(), lane = northWalks[0], taken = {}, player = { n: lane.getPointAt(.9).normalize(), move: 0 }
+    // she fills the ends of the horseshoe, or the troop is already up in its trees
+    if (!crowded) for (let i = 0; i < 400; i++) f.update(.05, player, 18, dry, 'day', false, taken)
+    let met = 0; for (let i = 0; i < 700; i++) { f.update(.05, player, 18, dry, 'evening', false, taken); if (f.gathering) met = Math.max(met, f.monkeys.filter(m => m.active && !m.air).length) }
+    assert.ok(met >= 4, `${met} came`); assert.equal(taken['silver-visit'], 18); f.dispose() }
+  const few = monkeyFamily(trees, life, null, { camphors, places: 5 }), player = { n: northWalks[0].getPointAt(.9).normalize(), move: 0 }
+  for (let i = 0; i < 700; i++) few.update(.05, player, 18, dry, 'evening', false, {})
+  assert.ok(few.monkeys.every(m => m.pos.toArray().every(Number.isFinite))); few.dispose()
+})
+test('fruit offered while the way down is blocked is not taken, and is not remembered', () => {
+  const f = make(), [player] = places(f); let a, tries = 0
+  for (let i = 0; i < 6000 && tries < 3; i++) { f.update(.05, player, 1, dry, 'day', false, {}); a = f.monkeys.find(m => m.i !== 4 && m.air?.name && m.air.name !== 'nap' && !m.cd); if (!a) continue
+    const tree = a.air.lane.tree, had = tree.climber; tree.climber = 'somebody'; const left = a.air.left; tries++
+    assert.equal(f.greet(a, true), false); assert.ok(!a.air.called && a.air.left === left); tree.climber = had }
+  assert.ok(tries > 0); f.dispose()
 })
