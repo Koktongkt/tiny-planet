@@ -11,11 +11,11 @@ the ground and used plank-like branches for a few seconds, and all five meadow a
 | Part | Pick |
 | --- | --- |
 | Ivy | B, joined to the tree (step 2): hugs the bark, woody stems, warm greens, mossy bark, leaves creeping over the roots |
-| Vines | A's look, redesigned to cost less: thin blades with the ink drawn inside the leaf edge. Default is version 1 (same shape); KT to confirm |
+| Vines | A's look, redesigned to cost less: thin blades with the ink drawn inside the leaf edge. Version 1, the same shape as A |
 | Climbing trees | B, two levels (KT did not object to this default) |
 | Tree to tree | Yes, between neighbouring climbing trees. This replaces "no tree-to-tree shortcuts" in `docs/camphor-forest.md` |
 | Landing | The bough stays fixed at the trunk. Only the tip gives, a little |
-| Motion | The agile tree movement is approved. The same body and energy now also drive every ground move and action |
+| Motion | The agile tree movement is approved. The same body and energy now also drive every ground move and action. The first draft was too fast; tempo is with KT |
 | Troop | Two more capuchins: six in all, plus Silver on Silver's usual days |
 | Meadow | Five rabbits and six birds, spread as on the draft map |
 
@@ -54,7 +54,10 @@ the ground and used plank-like branches for a few seconds, and all five meadow a
   existing action moves onto the agile rig (forage, eat, scratch, groom, look, listen, wave, copycat, stretch, yawn,
   nap, peek, tail, leaf, inspect, acorn, catch, mischief, bow, companion, contemplate and the rest), with quick glances
   and long holds instead of slow pans. Any seated action can also play on a bough. The old seated parts are retired, so
-  nothing pops between ground and tree. Silver uses the same rig at a slower, heavier tempo.
+  nothing pops between ground and tree. On all fours the hind legs are the longer pair and paws land centred under the
+  shoulders and hips; the long arms are only for hanging and swinging. Silver uses the same rig at a slower, heavier tempo.
+- **Tempo:** proposed as calm (55% of the first draft's speed) for everyday actions, and lively (75%) for dashing, play
+  and the trees. Each monkey varies a little round that.
 - **Time:** about 70% of a dry day in the trees, 30% foraging below. Rain and night keep their present rules.
 - **Independence:** six temperaments. The current four keep theirs. The new two are a *daredevil* (long leaps, chases)
   and a *dawdler* (long naps, tail-hangs, follows late). No two share a phase, and at most two join one chase.
@@ -87,4 +90,4 @@ New sounds, new rewards or journal entries, changes to the forest's own rabbits,
 - Before and after pictures at the same spots, by day, dusk and in orbit. Not tested: a real iPhone.
 
 ## My calls, easy to change
-Eight climbing trees, vine version 1, Silver's slower tempo, the 70/30 split, the two new temperaments, patch width, and the persimmon call.
+Eight climbing trees, Silver's slower tempo, the 70/30 split, the two new temperaments, patch width, and the persimmon call.

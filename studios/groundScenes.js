@@ -1,25 +1,25 @@
 // Review draft only: "now" beside "new" for each ground action.
-const ACTS=[['Walk',2.6],['Dash',1.7],['Forage',3.4],['Eat',3.8],['Scratch',2.3],['Look out',2.2],['Wave',2.1],['Stretch',2.4],['Nap',2.4]]
+const ACTS=[['Walk',4],['Dash',2.6],['Forage',4.4],['Eat',4.4],['Scratch',3.8],['Look out',3.9],['Wave',3.9],['Stretch',4.2],['Nap',2.6]]
 export const starts=ACTS.map((_,i)=>ACTS.slice(0,i).reduce((s,a)=>s+a[1],0)),total=ACTS.reduce((s,a)=>s+a[1],0),names=ACTS.map(a=>a[0]),lengths=ACTS.map(a=>a[1])
+// now, then the new set at two tempos (1 = the speed of the last clip)
+const TEMPO=[.55,.75]
 export function cmp({M,FM,TH,V,sc,w,H}){
-  const n=V(0,1,0),ground=new TH.Mesh(new TH.CircleGeometry(6,60).rotateX(-Math.PI/2),new TH.MeshToonMaterial({color:'#8fbf62'}));sc.add(ground)
-  const old=FM.forestMonkey('capuchin');sc.add(old.root);const A=M.agile(sc),acts=M.groundActs(n),mv=M.moveSet({n,x:V(1,0,0),side:V(0,0,1),wood:[]})
-  const dots=new TH.InstancedMesh(new TH.CircleGeometry(.012,8).rotateX(-Math.PI/2),new TH.MeshBasicMaterial({color:'#7bab52'}),240),m=new TH.Matrix4();for(let i=0;i<240;i++)dots.setMatrixAt(i,m.makeTranslation(Math.sin(i*7.1)*2.4,.002,Math.cos(i*3.7)*1.1));sc.add(dots)
-  const shade=[0,1].map(()=>{const s=new TH.Mesh(new TH.CircleGeometry(.075,24).rotateX(-Math.PI/2),new TH.MeshBasicMaterial({color:'#3d5a2b',transparent:true,opacity:.3}));sc.add(s);return s})
-  const cam=[0,1].map(()=>new TH.PerspectiveCamera(30,(w/2)/H,.02,20));let clock=0,last=-1
+  const n=V(0,1,0),X=V(1,0,0),ground=new TH.Mesh(new TH.CircleGeometry(14,60).rotateX(-Math.PI/2),new TH.MeshToonMaterial({color:'#8fbf62'}));sc.add(ground)
+  const old=FM.forestMonkey('capuchin');sc.add(old.root);const cast=TEMPO.map(()=>M.agile(sc)),acts=M.groundActs(n),mv=M.moveSet({n,x:X,side:V(0,0,1),wood:[]})
+  const dots=new TH.InstancedMesh(new TH.CircleGeometry(.012,8).rotateX(-Math.PI/2),new TH.MeshBasicMaterial({color:'#7bab52'}),900),m=new TH.Matrix4();for(let i=0;i<900;i++)dots.setMatrixAt(i,m.makeTranslation(-7+14*((i*.618)%1),.002,Math.cos(i*3.7)*.9));sc.add(dots)
+  const shade=[0,1,2].map(()=>{const s=new TH.Mesh(new TH.CircleGeometry(.075,24).rotateX(-Math.PI/2),new TH.MeshBasicMaterial({color:'#3d5a2b',transparent:true,opacity:.3}));sc.add(s);return s})
+  const base=[-5,0,5],cam=base.map(()=>new TH.PerspectiveCamera(30,(w/3)/H,.02,20));let clock=0,last=-1
   const oldName={Forage:'forage',Eat:'eat',Scratch:'scratch','Look out':'look',Wave:'wave',Stretch:'stretch',Nap:'nap'}
   function tick(t,dt){
-    let i=ACTS.length-1;while(i&&t<starts[i])i--;const u=t-starts[i],[name,len]=ACTS[i];if(i!==last){last=i;A.S.fresh=true}
-    const move=name==='Walk'||name==='Dash',yaw=.5,f=move?V(1,0,0):V(Math.sin(yaw),0,Math.cos(yaw)),ox=-3
-    const speed=name==='Walk'?.3:.52,d=u*speed;old.root.position.set(ox+(move?d-.35:0),.002,0);old.root.quaternion.setFromUnitVectors(V(0,0,1),f)
-    if(move)old.move(t,{mode:name==='Walk'?'walk':'run',distance:d*1000});else old.activity(t,oldName[name],Math.min(.99,u/len),1)
-    const o=V(3,0,0);let nx=3
-    if(move){const sp=name==='Walk'?.36:1.02,lane=M.groundLane(V(3-.35,0,0),f,4,n),P=mv.bound(lane,0,1,u+.4,sp,name==='Walk'?M.WALK:M.DASH);if(name==='Walk')P.look=f.clone().applyAxisAngle(n,.5*Math.sin(u*2.4));A.set(P,dt,t);nx=A.S.p.x}
-    else {const s={o,f};A.set({Forage:acts.forage,Eat:acts.eat,Scratch:acts.scratch,'Look out':acts.lookout,Wave:acts.wave,Stretch:acts.stretch,Nap:acts.nap}[name](s,u),dt,t)}
-    const cx=[move?old.root.position.x:-3,move?nx:3];shade[0].position.set(cx[0],.003,0);shade[1].position.set(cx[1],.003,0)
-    cam.forEach((c,k)=>{c.position.set(cx[k]+.05,.26,.78);c.lookAt(cx[k],.108,0)})
+    let i=ACTS.length-1;while(i&&t<starts[i])i--;const u=t-starts[i],[name,len]=ACTS[i];if(i!==last){last=i;for(const a of cast)a.S.fresh=true}
+    const move=name==='Walk'||name==='Dash',yaw=.5,f=move?X:V(Math.sin(yaw),0,Math.cos(yaw)),speed=name==='Walk'?.3:.52,cx=[...base]
+    old.root.position.set(base[0]+(move?u*speed-.5:0),.002,0);old.root.quaternion.setFromUnitVectors(V(0,0,1),f);if(move)cx[0]=old.root.position.x
+    if(move)old.move(t,{mode:name==='Walk'?'walk':'run',distance:u*speed*1000});else old.activity(t,oldName[name],Math.min(.99,u/len),1)
+    cast.forEach((A,k)=>{const v=u*TEMPO[k],o=V(base[k+1],0,0);if(move){const P=mv.bound(M.groundLane(V(base[k+1]-.7,0,0),X,4,n),0,1,v+.4,name==='Walk'?.4:1.0,name==='Walk'?M.WALK:M.DASH);if(name==='Walk')P.look=X.clone().applyAxisAngle(n,.4*Math.sin(v*2));A.set(P,dt,t);cx[k+1]=A.S.p.x}
+      else A.set({Forage:acts.forage,Eat:acts.eat,Scratch:acts.scratch,'Look out':acts.lookout,Wave:acts.wave,Stretch:acts.stretch,Nap:acts.nap}[name]({o,f},v),dt,t)})
+    cam.forEach((c,k)=>{shade[k].position.set(cx[k],.003,0);c.position.set(cx[k]+.04,.25,.8);c.lookAt(cx[k],.108,0)})
   }
-  return {at(t){while(clock<t-1e-6){const dt=Math.min(1/60,t-clock);clock+=dt;tick(clock,dt)}if(last<0)tick(0,1/60);return [[cam[0],0,0,w/2,H],[cam[1],w/2,0,w/2,H]]}}
+  return {at(t){if(last<0)tick(0,1/60);while(clock<t-1e-6){const dt=Math.min(1/60,t-clock);clock+=dt;tick(clock,dt)}return cam.map((c,k)=>[c,Math.round(k*w/3),0,Math.round(w/3),H])}}
 }
 
 // One monkey from the path to the bough while three others carry on around him. Every pose comes from the same rig.

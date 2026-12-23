@@ -6,7 +6,7 @@ import {forestMonkey} from '../src/world/forestMonkey.js'
 const {sin,cos,PI,min,max,sqrt,exp,floor}=Math
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,cl=x=>min(1,max(0,x)),ease=x=>{x=cl(x);return x*x*(3-2*x)}
 const MM=.001,Y=V(0,1,0),BACK=V(0,0,-1)
-const ARM=[76,76],LEG=[50,50]
+const ARM=[76,76],LEG=[56,56],FORE=[50,50]
 const basis=new THREE.Matrix4()
 const face=(fwd,up)=>{const u=up.clone().normalize(),f=fwd.clone().projectOnPlane(u).normalize();return new THREE.Quaternion().setFromRotationMatrix(basis.makeBasis(u.clone().cross(f),u,f))}
 
@@ -23,7 +23,7 @@ export function agile(parent){
   const S={p:V(0,0,0),q:new THREE.Quaternion(),h:new THREE.Quaternion(),hand:[V(0,0,0),V(0,0,0)],foot:[V(0,0,0),V(0,0,0)],tail:V(0,0,0),tv:V(0,0,0),v:V(0,0,0),fresh:true,squash:0}
   const bone=(m,a,b)=>{const d=b.clone().sub(a);m.position.lerpVectors(a,b,.5);m.scale.y=d.length()*.5+5;m.quaternion.setFromUnitVectors(Y,d.normalize())}
   // two-bone reach: elbows and knees bend toward the pole
-  const reach=(o,start,goal,[m1,m2],pole)=>{const d=goal.clone().sub(start),L=d.length(),tuck=o.hand?min(1,max(.58,L*.6/m1)):1,l1=m1*tuck,l2=m2*tuck,D=min(L,(l1+l2)*1.06),dir=d.divideScalar(L||1),end=start.clone().addScaledVector(dir,D)
+  const reach=(o,start,goal,[m1,m2],pole,fours)=>{const d=goal.clone().sub(start),L=d.length(),tuck=fours?min(1,max(.45,L*.555/m1)):o.hand?min(1,max(.58,L*.6/m1)):1,l1=m1*tuck,l2=m2*tuck,D=min(L,(l1+l2)*1.06),dir=d.divideScalar(L||1),end=start.clone().addScaledVector(dir,D)
     const c=(l1*l1+D*D-l2*l2)/(2*D||1),h=sqrt(max(0,l1*l1-c*c)),j=start.clone().addScaledVector(dir,min(c,l1)).addScaledVector(pole.clone().addScaledVector(dir,-pole.dot(dir)).normalize(),h)
     bone(o.a,start,j);bone(o.b,j,end);if(!o.hand)o.a.scale.x=o.a.scale.z=1.32;o.paw.position.copy(end)}
   function set(P,dt,t){ // P: {p,q,look,up,hand:[],foot:[],plant:[hl,hr,fl,fr],tail,snap}
@@ -40,7 +40,7 @@ export function agile(parent){
     S.squash=lerp(S.squash,P.squash||0,k(24));body.scale.set(1+.5*S.squash,1-S.squash,1+.5*S.squash)
     for(const o of limbs){const i=o.s<0?0:1,store=(o.hand?S.hand:S.foot)[i],goal=(o.hand?P.hand:P.foot)[i],planted=P.plant?.[(o.hand?0:2)+i]
       if(planted)store.lerp(goal,k(70));else store.lerp(goal,k(26))
-      reach(o,o.hand?V(o.s*30,25,6):V(o.s*21,-27,2),local(store),o.hand?ARM:LEG,o.hand?V(o.s*.42,-.85,-.5):V(o.s*.7,.25,.9))}
+      reach(o,o.hand?V(o.s*30,25,6):V(o.s*21,-27,2),local(store),o.hand?(P.fours?FORE:ARM):LEG,P.fours?(o.hand?V(o.s*.25,-1,.1):V(o.s*.3,.9,.45)):o.hand?V(o.s*.42,-.85,-.5):V(o.s*.7,.25,.9),P.fours)}
     // tail: a sprung tip that trails the body and hangs with gravity
     const rootT=V(0,-18,-28),base=rootT.clone().multiplyScalar(MM).applyQuaternion(S.q).add(S.p),len=.125
     if(P.tail){S.tail.copy(P.tail);S.tv.set(0,0,0)}
@@ -74,8 +74,8 @@ export function moveSet({n,x,side,wood}){
     const total=Math.abs(to-from)*l.L,dirn=Math.sign(to-from),d=min(total,time*speed),ph=d/st,pos=dd=>l.at(from+dirn*cl(dd/total)*total/l.L,.96),here=pos(d),ahead=pos(min(total,d+.03)),dir=(d<total-.03?ahead.clone().sub(here):here.clone().sub(pos(d-.03))).normalize()
     const c=ph%1,p=here.clone().addScaledVector(n,high+bob*sin(2*PI*(c-.12))),pitch=lean+arch*sin(2*PI*(c+.1)),r=n.clone().cross(dir).normalize(),q=face(dir,n).premultiply(new THREE.Quaternion().setFromAxisAngle(r,pitch))
     const planted=(phase,lead,i)=>{const e=ph+phase,j=floor(e),w=e-j,s=(j-phase)*st+lead,on=pos(max(0,min(total,s+hold*st))),nx=pos(max(0,min(total,s+hold*st+st)));const m=w<hold?0:ease((w-hold)/(1-hold));return {v:on.lerp(nx,m).addScaledVector(n,lift*sin(PI*m)).addScaledVector(r,(i?1:-1)*wide),on:w<hold}}
-    const h=[planted(phases[0],.05,0),planted(phases[1],.05,1)],f=[planted(phases[2],.0,0),planted(phases[3],.0,1)]
-    return {p,q,look:dir,lookUp:n,hand:h.map(o=>o.v),foot:f.map(o=>o.v),plant:[h[0].on,h[1].on,f[0].on,f[1].on],squash:-.05*sin(2*PI*c),done:d>=total}
+    const half=hold*st/2,h=[planted(phases[0],.034-half,0),planted(phases[1],.034-half,1)],f=[planted(phases[2],-.034-half,0),planted(phases[3],-.034-half,1)]
+    return {p,q,look:dir,lookUp:n,hand:h.map(o=>o.v),foot:f.map(o=>o.v),plant:[h[0].on,h[1].on,f[0].on,f[1].on],squash:-.05*sin(2*PI*c),fours:true,done:d>=total}
   }
   // a free leap: spring, stretch, tuck, reach for the landing
   function leap(p0,p1,h,u,dir,{lat=0}={}){
@@ -180,5 +180,5 @@ export function groundActs(n){
 }
 /** Straight test lane on the ground. */
 export const groundLane=(o,f,L,n)=>({L,at:u=>o.clone().addScaledVector(f,cl(u)*L).addScaledVector(n,.0125)})
-export const WALK={st:.135,hold:.6,phases:[0,.5,.47,.97],pitch:1.0,flex:.045,lift:.022,bob:.004,high:.063,wide:.024}
-export const DASH={st:.235,hold:.36,phases:[0,.9,.5,.41],pitch:1.08,flex:.34,lift:.055,bob:.026,high:.076,wide:.023}
+export const WALK={st:.15,hold:.6,phases:[0,.5,.47,.97],pitch:1.02,flex:.03,lift:.022,bob:.003,high:.078,wide:.026}
+export const DASH={st:.23,hold:.36,phases:[0,.9,.5,.41],pitch:1.05,flex:.24,lift:.045,bob:.018,high:.086,wide:.025}
