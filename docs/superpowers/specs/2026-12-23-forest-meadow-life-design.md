@@ -49,7 +49,7 @@ the ground and used plank-like branches for a few seconds, and all five meadow a
 - **Rig:** two-bone arms and legs with real elbows and knees, a sprung tail, ears that follow, and a slight squash on
   landing. Planted hands and feet stay exactly where they land. Faces, coats and size are unchanged.
 - **Moves:** hand over hand, bounding, leaping (a tuck, then reaching for the landing), vine swing (a pendulum pumped
-  by the legs), trunk scramble in bursts, tail-hang, crouch and settle. The seated actions stay as they are.
+  by the legs), trunk scramble in bursts, tail-hang, crouch and settle.
 - **On the ground, same body:** walking, dashing, rolling and pouncing use the same planted gait as the boughs. Every
   existing action moves onto the agile rig (forage, eat, scratch, groom, look, listen, wave, copycat, stretch, yawn,
   nap, peek, tail, leaf, inspect, acorn, catch, mischief, bow, companion, contemplate and the rest), with quick glances
