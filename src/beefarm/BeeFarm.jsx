@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import React, { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { R, place } from '../world.js'
-import { Instanced, VIEW, occ, q } from '../common.jsx'
+import { Instanced, occ, q } from '../common.jsx'
 import { TOUCH } from '../touch.jsx'
 import { composeStatic as compose, makeProp } from '../props/kit.js'
 import '../props/items/exterior.js'
@@ -14,7 +14,7 @@ import '../props/houses/honeyCottage.js'
 import { plantGeo, worldPlantMaterials } from '../art/vegetation/kit.js'
 import { SWAY } from '../world/vegLayer.js'
 import { TreeSet } from '../world/TreeSet.jsx'
-import { wildflowers, showCrowns } from '../world/MeadowField.jsx'
+import { wildflowers, flowerDetail } from '../world/MeadowField.jsx'
 import { farmFlowers, farmTufts, meadowEdge } from './planting.js'
 import { BeeLife } from './BeeLife.jsx'
 import { TreeShake } from './TreeShake.jsx'
@@ -69,11 +69,11 @@ function Plants() {
     return <Instanced key={id} foliage items={items} geo={g(close).body} lo={g(Math.min(2, close + 1)).body} lo2={g(2).body} mat={m.body} hull={{ geo: g(close).outline, mat: m.outline }} minCluster={1} coarseClusters /> })
 }
 
-const CENTRE = FARM_C.clone().multiplyScalar(R), _c = new THREE.Vector3(), FAR = [8.2, 9] // back to full flowers inside, crowns outside
+// The meadow's flowers under the meadow's rule: every petal while she walks, however far off, and small crowns only from orbit.
 function Flowers() {
   const blooms = useMemo(() => wildflowers(farmFlowers(), meadowEdge()), [])
   useEffect(() => () => blooms.traverse(m => { if (m.isInstancedMesh) { m.userData.close.dispose(); m.userData.far?.dispose(); m.material.dispose(); m.dispose() } }), [blooms])
-  useFrame(({ camera }) => { const d = blooms.worldToLocal(_c.copy(camera.position)).distanceTo(CENTRE); showCrowns(blooms, VIEW.mode === 'orbit' || d > (blooms.userData.far ? FAR[0] : FAR[1])) })
+  useFrame(() => flowerDetail(blooms))
   return <primitive object={blooms} />
 }
 

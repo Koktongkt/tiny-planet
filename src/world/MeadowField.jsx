@@ -261,8 +261,10 @@ export function wildflowers(items, under = items.filter(it => !it.edge)) {
   return group
 }
 
-/** far away (or from orbit) a flower is only a small coloured crown */
-export function showCrowns(blooms, far) {
+/** One rule for the meadow and the bee farm: folded flowers in every walking view, small coloured crowns only in planet view.
+ *  Crowns seen at walking height read as flat confetti (KT, 23 December 2026), so there is no distance switch. */
+export function flowerDetail(blooms) {
+  const far = VIEW.mode === 'orbit'
   if (blooms.userData.far === far) return
   blooms.userData.far = far
   for (const m of blooms.children) { m.visible = !far || !!m.userData.far; m.geometry = far && m.userData.far ? m.userData.far : m.userData.close }
@@ -299,7 +301,7 @@ export default function MeadowGrass({ P, open, home }) {
     const breeze=meadowGust(sealPos.dot(WIND_DIR),sealPos.dot(WIND_SIDE),t)
     destinations.engraving.emissiveIntensity=.025+.23*breeze+(age<8?1.12*Math.sin(Math.PI*age/8):0)
     const orbit = VIEW.mode === 'orbit'
-    showCrowns(blooms, orbit)
+    flowerDetail(blooms)
     U.uCam.value.copy(camera.position); ref.current.worldToLocal(U.uCam.value)
     // her trail: the live point follows her (off the grass while she is in the air); a new point every STEP units
     const live = TRAIL[0], dt = Math.min(delta, 0.1)
