@@ -22,10 +22,34 @@ The player, 26 live villagers and Masaru in review use the same [motion controll
 ## Frame order
 
 1. Resolve player input or NPC travel and world collision first. Pass the final distance in world units and elapsed seconds to `advanceMotion`. Both [home](../../src/home/Room.jsx) and [outdoor](../../src/App.jsx) movement use this entry point. The museum retains its own controller.
-2. Input-driven travel uses filtered speed. At 0.88 units/s her walk advances 7.4 radians/s. At 1.51 her run advances 10 radians/s. Reverse travel keeps its sign. The bicycle advances by pedal distance. Fitted walkers use their measured stride and reject large placement corrections.
+2. Approved C (22 December 2026) uses post-collision distance for the on-foot cycle. Walking at 0.88 units/s advances 7.4 radians/s and the relaxed jog at 1.25 advances 9.1 radians/s. Use [player contact](../../src/animation/playerContact.js) after life motion for supporting boots, with terrain samples outdoors. Seated and tool actions, jumps, skips and skids keep their own poses. Check with node --test tests/unit/player-contact.test.mjs. Reverse travel keeps its sign. The bicycle advances by pedal distance. Fitted walkers use their measured stride and reject large placement corrections.
 3. Use `sampleMotion` once per layer per update. Keep memory per character and layer. Mixing the life layer and the villager adapter's previous speed would erase the braking signal. Her skid and lean use signed acceleration. Villagers use a bounded braking weight.
 4. Preserve ownership of equipment, seated contact and grips. The life layer controls her eyes, personal fidgets, turn reactions and hair impulses. The villager adapter owns contextual actions and terrain. Never install a second villager adapter on the player.
 5. For damped motion use Hz for life springs and radians/s for bounded cloth. Both step at up to 1/120 second. The base skeleton retains its per-frame stiffness and drag. Player gravity uses the selected world floor. NPC feet use sampled support. Leave collisions and input decisions in their existing owners.
+
+### Approved Refined C (22 December 2026)
+
+Keep the relaxed jog at 1.25 units/s and the walk at 0.88. [Player flow](../../src/animation/playerFlow.js) uses the shared springs for weight transfer, arm swing, head balance, turns, braking and secondary motion. Apply it after life motion and before contact, with accessory follow-through after the base springs. Keep the contact solver in charge of supporting boots. Skips, skids and occupied actions retain their authored poses.
+
+Run `node --test tests/unit/player-{contact,flow}.test.mjs` and compare a walk into a jog, a sharp turn, a stop and an immediate restart. The approved A/B milestone baseline remains at `70bf9a1`.
+
+### Approved player gestures F1–F3 (22 December 2026)
+
+Keep the two progressively shorter braking steps and release immediately on steering. [Player gestures](../../src/animation/playerPlay.js) respect occupied hands and action priority. Keep the satchel at the front hip so the arm can swing freely. During adjustment and holding, use the moving bag as the grip reference. The [front strap](../../src/characters/player/PlayerStrap.jsx) follows the brass ring as the bag swings. Leave out the near-fall, hands-behind-back walk, balancing walk and long-run recovery.
+
+Run `node --test tests/unit/player-play.test.mjs` and inspect stops, immediate reversals and both satchel gestures from the front and side.
+
+### Approved player idles and contextual rests F4–F7
+
+[Player idles](../../src/animation/playerIdle.js) retains 12 refined and nine new gestures. Exclude heel rock, tiptoes and deep breath from the player pools. [Idle visitors](../../src/characters/player/IdleVisitors.jsx) use the roaming butterfly's [wings](../../src/ButterflyWings.jsx), span and flap clock.
+
+Nine location cues and seven weather reactions share the idle timer. Check meadow clearance and dry ground before reclining. Player input and occupied actions take priority. Run `node --test tests/unit/player-idle.test.mjs` and inspect the transition from sitting to reclining, rain protection, and the grass reach in the world.
+
+### Approved F8–F9 social gestures and priorities
+
+[Player social reactions](../../src/animation/playerSocial.js) sample Pip and nearby villagers without steering them. Keep input, occupied hands, travel, foot contact and recovery ahead of optional reactions. A movement interruption fades the pose over 0.18 seconds. A tool gets immediate ownership. Use a 24–36 second social cooldown and skip consecutive repeats. A passing villager prompts a step in place without changing the player's collision centre.
+
+Run `node --test tests/unit/player-social.test.mjs`. Check the five Pip encounters, wave reply and yielding, including a walk interrupt and a watering conflict.
 
 ## Dependencies and checks
 

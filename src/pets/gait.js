@@ -20,6 +20,18 @@ const rot = (x, z, a) => { const c = Math.cos(a), s = Math.sin(a); return [x * c
 export function gaitMix(g, v) {
   const k1 = ss(g.walkTo * 0.75, g.walkTo * 1.25, v), k2 = ss(g.trotTo, g.runAt, v), W = GAITS.walk, T = GAITS.trot, R = GAITS[g.run || 'gallop']
   const off = [0, 1, 2, 3].map(i => lerp(lerp(W.off[i], T.off[i], k1), R.off[i], k2))
+  if (g.pipRun && v > .22) {
+    // Longer ground travel per plant, then shorter contact time as he
+    // accelerates. Cap the reach, not the speed of his navigation.
+    const blend = ss(.22,.6,v)
+    const cadence = 3.45 + .98 * v
+    const span = Math.min(.081,v*.46/cadence)
+    const oldStride = g.strideMin + (g.strideMax-g.strideMin)*ss(0,g.runAt*1.4,v)
+    // Interpolate toward the next occurrence of the forepaw beat across wrap.
+    off[1] += k2
+    return {off,duty:lerp(lerp(W.duty,T.duty,k1),span*cadence/v,blend),
+      stride:lerp(oldStride,span,blend),k1,k2}
+  }
   return { off, duty: lerp(lerp(W.duty, T.duty, k1), R.duty, k2), stride: g.strideMin + (g.strideMax - g.strideMin) * ss(0, g.runAt * 1.4, v), k1, k2 }
 }
 
@@ -31,6 +43,11 @@ const SWING_T = 0.18, SETTLE_T = 0.2, TURN_R = 0.05 // idle swing time, settle-s
 export function stepFeet(f, hips, g, { v, w, dt }) {
   dt = Math.min(dt, 0.05)
   const mix = gaitMix(g, v), drive = Math.max(v, Math.abs(w) * TURN_R), moving = drive > 1e-3
+  if(g.pipRun && f.mix && moving){
+    // Avoid jumping a touchdown when changing gait in one short acceleration.
+    const limit = dt * Math.min(1.65,drive*5)
+    for(let i=0;i<4;i++)mix.off[i]=f.mix.off[i]+clamp(mix.off[i]-f.mix.off[i],-limit,limit)
+  }
   f.mix = mix; f.freq = moving ? drive * mix.duty / mix.stride : 0; f.ph += f.freq * dt
   f.idle = moving ? 0 : f.idle + dt
   const Tst = f.freq > 0 ? mix.duty / f.freq : 0, lift = g.lift * (1 + 0.6 * mix.k2) // runs reach higher
@@ -42,7 +59,13 @@ export function stepFeet(f, hips, g, { v, w, dt }) {
       // carried by the body's motion: rotate by the yaw step, then slide back by the forward step (stays put in the world)
       const [x, z] = rot(leg.x, leg.z, w * dt); leg.x = x; leg.z = z - v * dt; leg.y = 0
       const far = Math.hypot(leg.x - hx, leg.z - hz) > g.reach
-      if ((moving && u >= mix.duty && !wrapped) || far) { leg.stance = false; leg.u0 = u >= mix.duty ? u : Math.min(u, 0.999); leg.s = 0; leg.lx = leg.x; leg.lz = leg.z; leg.settle = false }
+      if ((moving && u >= mix.duty && !wrapped) || far) {
+        if(g.pipRun && leg.z<hz){
+          // The last time step may include part of the swing.
+          leg.z=Math.max(leg.z,hz-Math.min(g.reach-.004,mix.stride*.5+.004))
+        }
+        leg.stance = false; leg.u0 = u >= mix.duty ? u : Math.min(u, 0.999); leg.s = 0; leg.lx = leg.x; leg.lz = leg.z; leg.settle = false
+      }
     } else {
       // touchdown point: centred on the hip over the coming stance (half the stance's travel ahead, half its turn back)
       const [tx0, tz0] = rot(hx, hz, -w * Tst / 2), tx = tx0, tz = tz0 + v * Tst / 2
@@ -50,7 +73,15 @@ export function stepFeet(f, hips, g, { v, w, dt }) {
       else leg.s = Math.min(1, leg.s + dt / (leg.settle ? SETTLE_T : SWING_T))
       const e = leg.s * leg.s * (3 - 2 * leg.s)
       leg.x = leg.lx + (tx - leg.lx) * e; leg.z = leg.lz + (tz - leg.lz) * e; leg.y = lift * Math.sin(Math.PI * leg.s) * (leg.settle ? 0.5 : 1)
-      if ((moving && wrapped && !leg.settle) || (leg.s >= 1 && (!moving || leg.settle))) { leg.stance = true; leg.settle = false; leg.x = tx; leg.z = tz; leg.y = 0 }
+      if(g.pipRun && moving && !leg.settle){
+        // Sweep back into contact and spend less time at full tuck.
+        const a=leg.s, arc=Math.sin(Math.PI*a), weight=ss(.22,.62,v)
+        leg.z-=.008*weight*Math.sin(Math.PI*2*a)
+        leg.y*=1+weight*(.22*arc-.42)
+      }
+      if ((moving && wrapped && !leg.settle) || (leg.s >= 1 && (!moving || leg.settle))) { leg.stance = true; leg.settle = false; leg.x = tx; leg.z = tz; leg.y = 0
+        if(g.pipRun && moving && wrapped)leg.z-=Math.min(v*dt,u*mix.stride/mix.duty)
+      }
     }
     leg.u = u
   })

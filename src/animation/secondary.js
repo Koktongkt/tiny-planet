@@ -18,6 +18,7 @@ export function secondaryMotion(name){
 // Pose offsets are shared by the studio and the live drivers.
 export function response(name,motion){
   return {
+    motion,
     body(B){
       B.chest.rotation.x+=motion.settle*.19
       B.head.rotation.x-=motion.settle*.10

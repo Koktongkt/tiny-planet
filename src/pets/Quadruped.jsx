@@ -92,7 +92,7 @@ export function Quadruped({ cfg, st, headAccessory, pipRest = false }) {
       const hips = st.hips || (st.hips = legs.map(([k]) => [R_['leg' + k].position.x, R_['leg' + k].position.z])), Lr = c.legH + bh * 0.2, w = st.w || 0
       const f = st.feet || (st.feet = newFeet(hips))
       // Resolve short stance windows on long frames even at a gallop.
-      const steps = Math.max(1,Math.ceil(dt*Math.max(sp,Math.abs(w)*.05)/.032))
+      const steps = Math.max(1,c.gait.pipRun && sp>.22?Math.ceil(dt*120):1,Math.ceil(dt*Math.max(sp,Math.abs(w)*.05)/.032))
       for (let i=0;i<steps;i++) stepFeet(f,hips,c.gait,{v:sp,w,dt:dt/steps})
       const bf = bodyFromFeet(f.legs, hips, Lr), S = st.spr || (st.spr = { y: spr0(), p: spr0(), r: spr0(), lean: spr0(), acc: spr0(), tail: spr0() })
       spring(S.y, bf.y - Lr, 400, 0.7, dt); spring(S.p, bf.pitch, 400, 0.7, dt); spring(S.r, bf.roll * 0.5, 400, 0.7, dt)
@@ -100,11 +100,17 @@ export function Quadruped({ cfg, st, headAccessory, pipRest = false }) {
       spring(S.lean, cl(-LC.lean * sp * w, 0.15), 120, 0.6, dt); spring(S.acc, cl(-LC.brake * (st.a || 0), 0.14), 120, 0.6, dt); spring(S.tail, cl(-w * 0.25, 0.6), 60, 0.5, dt)
       lo = { f, hips, Lr, S, wL: 1 - Math.min(1, Math.max(sit, lie, roll)) }
     }
+    // Couple the short flight to the paw clock, with the hind push
+    // lifting the nose before the forepaws take the load.
+    const weight = lo && c.gait.pipRun ? lo.wL*Math.min(1,Math.max(0,(sp-.36)/.42)) : 0
+    const beat = weight ? lo.f.ph*2*Math.PI : 0
+    const flight = weight ? lo.f.mix.k2*weight : 0
+    const rise = weight ? -.0032 - (.0035+.001*flight)*Math.cos(2*beat-2.15) : 0
     const bob = Math.abs(Math.sin(ph)) * amp * (0.006 + 0.016 * run) * c.s * (c.spring || 1)
-    const pitch = -0.72 * sit + 0.38 * p.stretch + 0.12 * p.crouch - Math.sin(ph) * 0.12 * run * amp + (lo ? lo.wL * (lo.S.p.x + lo.S.acc.x) : 0)
-    const rollB = lo ? lo.wL * (lo.S.r.x + lo.S.lean.x) : 0
+    const pitch = -0.72 * sit + 0.38 * p.stretch + 0.12 * p.crouch - Math.sin(ph) * 0.12 * run * amp + (lo ? lo.wL * (lo.S.p.x*(1-.55*weight) + lo.S.acc.x - .09*flight*Math.sin(beat-.38)) : 0)
+    const rollB = lo ? lo.wL * (lo.S.r.x*(1-.55*weight) + lo.S.lean.x) : 0
     const B = R_.body
-    B.position.set(0, baseY * (1 - 0.5 * lie - 0.34 * p.crouch - 0.12 * p.stretch - 0.22 * sit) + bob + p.hop * c.s * 0.7 - roll * bh * 0.25 + (lo ? lo.wL * lo.S.y.x : 0), -sit * bl * 0.25)
+    B.position.set(0, baseY * (1 - 0.5 * lie - 0.34 * p.crouch - 0.12 * p.stretch - 0.22 * sit) + bob + p.hop * c.s * 0.7 - roll * bh * 0.25 + (lo ? lo.wL * (lo.S.y.x*(1-.65*weight)+rise) : 0), -sit * bl * 0.25)
     B.rotation.set(pitch, p.bodyYaw, roll * 2.6 + Math.sin(t * 9) * 0.05 * p.crouch * (1 - roll) + rollB)
     const br = 1 + (expression ? expression.air : Math.sin(t * (lie > 0.5 ? 2.2 : 3 + 11 * p.pant))) * (0.025 + 0.03 * p.pant) + Math.sin(t * 60) * 0.012 * p.purr // breathing (+ purr buzz, quick panting breaths)
     R_.torso.scale.set(bw * br, bh * br * (1 - 0.1 * lie), bl * (1 + 0.08 * p.stretch))

@@ -226,6 +226,7 @@ export function Dog() {
     const proxy = { traverse: f => { gs.forEach(g => g.traverse(f)); lights.forEach(f) }, traverseVisible: f => proxy.traverse(f) }
     try { (gl.compileAsync ? gl.compileAsync(proxy, camera, scene) : Promise.resolve(gl.compile(proxy, camera, scene))).catch(() => {}) } catch {} }, [])
   useFrame((_, dt) => {
+    D.farmOpen=false
     dt = Math.min(dt, 0.05); const P = HOME.P; if (!P || !D.init) { if (!D.init && HOME.outN && HOME.P) { D.init = false } return }
     const train=passenger.current
     if(P.sailing || P.rowing || (train && train.mode!=='platform')){
@@ -328,10 +329,27 @@ export function Dog() {
     const perch=restingAtLake(P) && intent==='follow' && (T.rain||0)<.15 ? fishWatch : P.marketSeat?.companion && intent==='follow' && G.s.day%3!==0 && (T.rain||0)<.15 ? P.marketSeat.companion : P.marketSeat?.n===dockSeat.n && dockRest(G.s.day,T.rain||0) ? dockCompanion :
       site && P.marketSeat?.n===site.lookoutSeat.n && site.mayRest() ? site.companion : null
     const flockCue=P.cloudDog?.(D,g,dt,intent==='follow'&&!HOME.inside&&!TALK.open)
-    const restingTogether=flockCue || perch && !HOME.inside && !D.forced &&
+    let restingTogether=flockCue || perch && !HOME.inside && !D.forced &&
       ['follow','sit','lie','catchup','potter','pant'].includes(S)
     const monkey=!flockCue&&!perch&&!D.forced&&intent==='follow'&&S==='follow'&&dHer<1.4&&!HOME.inside&&!TALK.open&&P.monkeyDog?.(D.n,forestNose.current??=rig.current?.getObjectByName('pipNose'))
-    if(monkey){
+    D.farmOpen=!restingTogether&&!monkey&&!D.forced&&!HOME.inside&&!TALK.open&&
+      intent==='follow'&&dHer<2.4&&D.mood>.25&&!D.route&&
+      (S==='follow'||S==='potter'||S==='sit')&&!wet
+    const garden=D.farmOpen&&D.farmInvite
+    if(garden){
+      restingTogether=true
+      garden.nose=forestNose.current??=rig.current?.getObjectByName('pipNose')
+      const play=garden.id==='F8',t=garden.t
+      if(D.n.distanceTo(garden.target)*R>.021){
+        target=garden.target;arrive=.017;spd=Math.min(play?.54:.4,D.n.distanceTo(target)*R*3)
+      }else{
+        face=garden.face;still=true;D.speed=0
+        g.sit=play&&t>4.55||garden.id==='F7'?1:0
+        if(garden.id==='F6'&&t>.8)g.sniff=.48+.24*Math.sin(t*8)
+        if(play&&t>0&&t<1.3)g.crouch=Math.sin(t*Math.PI/1.3)*.82
+      }
+      g.tailWag=1.25;g.tailSpeed=16
+    }else if(monkey){
       target=forestPose(monkey,g)
       if(target){still=false;face=null;arrive=.07;spd=.42}
       else {face=monkey.n;still=true;D.speed=0}

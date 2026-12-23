@@ -141,6 +141,7 @@ export function masaruLife(B,st,dt,time,refs,mem){
     if(kind==='noodles'){b.z+=.055*w*Math.sin(4*u);h.x+=.13*w*Math.sin(8*u);f.arc=w}
     if(kind==='tea'){b.x+=.32*nod;h.x+=.16*nod;h.z+=.08*w}
     if(kind==='seeds'){h.z-=.13*w;h.x+=.17*nod;f.gy=-.6*w}
+    if(kind==='honey'){h.y-=.21*w;h.x+=.19*nod;f.gy=-.6*w}
     if(kind==='produce'){h.y+=.21*w*Math.sin(3*u);h.x+=.23*w;f.gy=-w}
     if(kind==='curiosity'){h.x+=.26*w;h.z+=.12*w;f.gy=-w}
   }

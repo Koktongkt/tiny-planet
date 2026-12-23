@@ -48,7 +48,7 @@ test('adaptive hull preserves authored per-vertex and fringe masks',()=>{
 
 test('arm fit keeps grip centres, bespoke hands, lower body and head settings',async ()=>{
   const {fitArms,silhouettes}=await import('../../src/art/chibi/batches.js')
-  assert.equal(Object.keys(silhouettes).length,18)
+  assert.equal(Object.keys(silhouettes).length,20)
   const base={arm:1.32,armR:[1.14,1.3,1.4],leg:1.1,hand:1.12,foot:1.18,head:1.2,armA:.22,handL:1.14}
   for(const [,name] of batches.flat()){
     const refit=fitArms(name,base)

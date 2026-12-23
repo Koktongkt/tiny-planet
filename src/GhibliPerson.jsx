@@ -883,7 +883,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     }
     if (st.batch) st.idleLayer?.(B,st)
     st.workPose?.(B,st);if(st.meadowMoment)window.meadowLife?.gesture(B,st,S) // after the body action, before hand targets and prop alignment
-    if (cfg.ext?.life) cfg.ext.life(B, st, dt, t, R_, prev.current, state) // chibi her: procedural life layer (lazy chunk)
+    if (cfg.ext?.life) cfg.ext.life(B, st, dt, t, R_, prev.current, state, S) // chibi her: procedural life layer (lazy chunk)
     if(st.batch)st.motionDriver?.pose(B,S,st)
     if(st.batch)st.actionPose?.(B,S)
     st.quayPose?.(B,st,S)
@@ -940,16 +940,17 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
       </>, B['fo' + k])}
     </React.Fragment> })}
     {createPortal(<Merge>
-      {X.Coat && <X.Coat />}
+      {X.Coat && <X.Coat set={set} />}
       {cfg.scarf && <><M geo={G.scarfRing} mat={cel(cfg.scarf)} position={[0, S.neckY + 0.01 - chestY + (X.scarfY ?? 0), 0.004 + 0.02 * S.hc]} rotation={[0.12, 0, 0]} scale={X.ring ?? 1} />
         <group position={[X.knot?.[0] ?? 0.012, S.neckY + 0.008 - chestY + (X.scarfY ?? 0) + (X.knot?.[1] ?? 0), 0.036 + 0.02 * S.hc + (X.knot?.[2] ?? 0)]} scale={X.knot?.[3] ?? 1}><M geo={G.scarfKnot} mat={cel(cfg.scarf)} />
           <group ref={set('scarf')}>{(X.tails ?? [-0.4, 0.35]).map(a => <M key={a} geo={X.tailGeo ?? G.scarfTail} mat={cel(cfg.scarf)} rotation={[X.tailX ?? 0.2, 0, a]} position={[0, -0.004, 0.004]} />)}</group></group></>}
       {o.type === 'sailor' && <group position={[0, S.neckY - 0.03 - chestY, S.chest[1].z * 0.95]}><M geo={G.scarfKnot} mat={cel(o.acc ?? '#d9455b')} scale={0.6} /><group ref={set('scarf')}>{[-0.3, 0.3].map(a => <M key={a} geo={G.scarfTail} mat={cel(o.acc ?? '#d9455b')} rotation={[0.15, 0, a]} scale={0.7} />)}</group></group>}
       {(o.type === 'overalls' || o.type === 'pinafore') && [-1, 1].map(x => <M key={x} geo={G.tiny} mat={cel(o.button ?? '#f2d27a')} position={[x * ((o.bibW ?? 0.031) - (o.type === 'pinafore' ? 0.008 : 0)), S.chestY + (o.type === 'pinafore' ? -0.006 : 0.012) + (o.bibDrop ?? 0) - chestY, S.chest[1].z * 0.93 + S.chest[0].z]} outline={false} />)}
       {cfg.satchel && !X.strap && <mesh position={[0, S.chestY - 0.01 - chestY, -0.002]} rotation={[0.05, 0, -0.72]} material={cel('#8a5a3c')}><torusGeometry args={[S.chest[1].x * 1.26, 0.0035, 6, 40]} /></mesh>}
-      {cfg.satchel && X.strap && <group position={[X.strap[5] ?? 0, S.chestY - 0.01 - chestY + X.strap[2], X.strap[4] ?? 0]} rotation={[0, 0, X.strap[0]]}>{/* ext.strap [tilt, radius, y, depth, z, x]: a cross-body loop over the shoulder down to the bag */}
+      {cfg.satchel && X.strap && !X.Strap && <group position={[X.strap[5] ?? 0, S.chestY - 0.01 - chestY + X.strap[2], X.strap[4] ?? 0]} rotation={[0, 0, X.strap[0]]}>{/* ext.strap [tilt, radius, y, depth, z, x]: a cross-body loop over the shoulder down to the bag */}
         <mesh rotation={[0, Math.PI / 2, 0]} scale={[X.strap[3], 1, X.strap[6] ?? 1]} material={cel(X.strapC ?? '#8a5a3c')}><torusGeometry args={[X.strap[1], 0.0045, 6, 40]} /></mesh></group>}
     </Merge>, B.chest)}
+    {cfg.satchel && X.Strap && createPortal(<X.Strap set={set} legacy={st.reviewBag}/>, B.chest)}
     {X.HipCloth && createPortal(<Merge><X.HipCloth secondarySet={st.secondary?set:undefined} hipsY={hipsY} /></Merge>, B.hips)}
     {cfg.satchel && createPortal(<group ref={lod(1)}><group ref={set('bag')} position={[S.belly[1].x + (X.bag?.[0] ?? 0), S.bellyY + 0.03 - hipsY + (X.bag?.[1] ?? 0), -0.006 + (X.bag?.[2] ?? 0)]}>{X.Bag ? <X.Bag /> : <M geo={X.bagGeo ?? G.bag} mat={cel(X.bagC ?? '#c08d58')} position={[0.006, -0.03, 0]} scale={X.bag?.[3] ?? 1} />}</group></group>, B.hips)}
     {createPortal(<group position={headLocal} scale={1.17 * hd}>{X.Face ? <X.Face st={st} lod={lod} /> : <group ref={lod(2)}><Merge>
