@@ -5,7 +5,7 @@ import {mulberry32} from './scatter.js'
 // followed by ten more waves on the same day is still one positive visit.
 export function familiarity(taken,i){
   if(!taken||i===4)return 0
-  const need=[3,2,3,5][i]
+  const need=[3,2,3,5,0,2,4][i]
   let visits=0
   while(visits<need+2&&taken['cap-'+i+'-'+visits]!=null)visits++
   return visits===0?0:visits<need?1:visits<=need+1?2:3

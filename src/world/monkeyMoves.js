@@ -54,6 +54,18 @@ export function leap(P,p0,p1,h,u,dir,n){
   P.look.copy(dir);P.up.copy(n);P.squash=-.1*s*(1-t);P.face.copy(dir)
   return P
 }
+/** remember a pose, and pass from it into whatever pose has just been written: between bough, bark and ground. The body
+ *  bows out along `out` on the way, so it goes round corners instead of through them. */
+export function snapshot(P,S={p:V(),q:new Quaternion(),look:V(),hand:[V(),V()],foot:[V(),V()]}){
+  S.p.copy(P.p);S.q.copy(P.q);S.look.copy(P.look);for(const i of [0,1]){S.hand[i].copy(P.hand[i]);S.foot[i].copy(P.foot[i])}return S
+}
+export function pass(P,S,k,n,lift,out,bow){
+  k=min(1,max(0,k));const m=ease(k),arc=sin(PI*k);e.copy(n).multiplyScalar(lift*arc).addScaledVector(out,bow*arc)
+  P.p.lerpVectors(S.p,P.p,m).add(e);q.copy(P.q);P.q.copy(S.q).slerp(q,m);P.look.lerpVectors(S.look,P.look,m)
+  // let go, reach, take hold
+  for(const i of [0,1]){const h=ease(k*1.5-.5*i*.4),f=ease(k*1.5-.35);P.hand[i].lerpVectors(S.hand[i],P.hand[i],h).add(e);P.foot[i].lerpVectors(S.foot[i],P.foot[i],f).add(e)}
+  P.plant[0]=P.plant[1]=P.plant[2]=P.plant[3]=false;P.squash=-.06*arc;return P
+}
 /** hands and feet down, folding by k: before a leap and after a landing */
 export function crouch(P,surface,dir,n,k){
   clearPose(P);surface(0,0,a);P.p.copy(a).addScaledVector(n,.064-.014*k);pitch(P,dir,n,.62+.3*k)
@@ -94,35 +106,51 @@ export function onVine(P,v,sign,held){
   P.look.copy(v.x).multiplyScalar(sign);P.up.copy(v.n);P.squash=-.05*Math.abs(k);P.face.copy(P.look);P.ground.copy(P.p);P.firm=90
   return P
 }
-/** Up or down the bark. y: tree-space height of the body, climbed: tree units climbed so far (drives the limbs). */
+/** Over the bark. y: tree-space height, ang: bearing, climbed: distance so far (drives the limbs), dy and da: the way it
+ *  is going, as a unit vector up and round the trunk. Diagonal pairs reach in turn and hold still in between. */
 export const RUNG=.085,MOUNT=.215 // a climb starts above the flared roots
-export function scramble(P,can,tree,y,ang,climbed,down=false){
-  clearPose(P);const s=climbed/RUNG,j=floor(s),w=s-j,m=ease(w*1.35),sway=.055*sin(PI*s)
+export function scramble(P,can,tree,y,ang,climbed,dy=1,da=0){
+  clearPose(P);const s=climbed/RUNG,j=floor(s),w=s-j,m=ease(w*1.35),sway=.055*sin(PI*s),surge=(m-w)*RUNG
+  y+=surge*dy;ang+=surge*da/.155
   can.trunk(tree,y,ang+sway,a,b);P.p.copy(a).addScaledVector(b,CLEAR+.006*sin(PI*w))
   c.copy(tree.n).addScaledVector(b,-tree.n.dot(b)).normalize() // up along the bark
   d.copy(c).applyAxisAngle(b,-sway*3.2);e.copy(b).negate();facing(e,d,P.q)
   for(let i=0;i<4;i++){
-    // diagonal pairs: left hand with right foot, then the other two
     const hand=i<2,right=i%2,moving=((j+(hand?right:1-right))%2)===0,sgn=right?1:-1
-    const reach=(hand?.13:-.07)+(moving?-RUNG/2+RUNG*m:RUNG/2-RUNG*m)*(down?-1:1)
-    const out=hand?P.hand[i]:P.foot[i-2]
-    can.trunk(tree,y+reach,ang-sgn*(hand?.42:.3),out,b);out.addScaledVector(b,.012+(moving?.026*sin(PI*m):0))
+    const along=moving?-RUNG/2+RUNG*m:RUNG/2-RUNG*m,out=hand?P.hand[i]:P.foot[i-2]
+    can.trunk(tree,y+(hand?.13:-.07)+along*dy,ang-sgn*(hand?.42:.3)+along*da/.155,out,b);out.addScaledVector(b,.012+(moving?.026*sin(PI*m):0))
     P.plant[i]=!moving
   }
   can.trunk(tree,y,ang,a,b);P.up.copy(tree.n).addScaledVector(b,.5).normalize()
-  P.look.copy(c).multiplyScalar(down?-.35:.55).addScaledVector(b,-.55).addScaledVector(r.crossVectors(c,b),.45*sin(s*.8))
-  P.face.copy(P.look);P.ground.copy(P.p)
+  P.look.copy(c).multiplyScalar(dy<-.3?-.35:.55).addScaledVector(b,-.55).addScaledVector(r.crossVectors(c,b),.45*sin(s*.8)-.5*da)
+  P.face.copy(P.look);P.ground.copy(P.p);P.firm=60
+  return P
+}
+/** from sitting on a bough to hanging under it, round its outer side (k 0 to 1), or back up again (1 to 0) */
+export function flip(P,lane,u,k,out){
+  clearPose(P);const n=lane.tree.n,ang=PI*k;lane.at(u,0,a)
+  b.copy(n).multiplyScalar(cos(ang)).addScaledVector(out,sin(ang)) // from the bough to the body
+  P.p.copy(a).addScaledVector(b,lerp(.075,.186,ease(k))+.03*sin(ang))
+  // upright at both ends, leaning back against the arms on the way round
+  c.copy(n).addScaledVector(b,-.9*sin(ang)).normalize();d.copy(out).multiplyScalar(-1).addScaledVector(lane.dir,.35+.5*k);facing(k<.12?out:d,c,P.q)
+  const wide=.034;for(const i of [0,1])P.hand[i].copy(a).addScaledVector(lane.dir,(i?1:-1)*wide).addScaledVector(b,.03)
+  P.plant[0]=P.plant[1]=k>.08;put(P.foot[0],P,-24,-62,30);put(P.foot[1],P,24,-70,22)
+  P.look.copy(lane.dir).addScaledVector(out,.4);P.up.copy(n);P.face.copy(lane.dir);P.ground.copy(P.p);P.firm=50
   return P
 }
 /** Head down from the tail, swaying, batting at nothing much. Faces `out`, a level direction away from the trunk. */
-export function tailHang(P,lane,u,t,out){
-  clearPose(P);const n=lane.tree.n;lane.at(u,-.2,a);const sw=.3*sin(t*2)+.06*sin(t*4.6)
+export function tailHang(P,lane,u,t,out,k=1){
+  clearPose(P);const n=lane.tree.n;lane.at(u,-.2,a);const sw=(.3*sin(t*2)+.06*sin(t*4.6))*k
   d.copy(n).multiplyScalar(-cos(sw)).addScaledVector(lane.dir,sin(sw)).normalize()
-  P.p.copy(a).addScaledVector(d,.155);b.copy(out).addScaledVector(lane.dir,.3*sin(t));facing(b,d,P.q)
+  P.p.copy(a).addScaledVector(d,lerp(.186,.155,ease(k)))
+  // from hanging by the hands it lets go and rolls over, head down
+  const over=(1-ease(k))*PI;c.copy(d).multiplyScalar(cos(over)).addScaledVector(lane.dir,sin(over)).normalize()
+  b.copy(out).addScaledVector(lane.dir,.3*sin(t));facing(b,c,P.q)
   const bat=max(0,sin(t*2+.6))**3
   put(P.hand[0],P,-46-22*bat,96-20*bat,30+44*bat);put(P.hand[1],P,44,104,24+20*sin(t*2-.7))
   put(P.foot[0],P,-30,-62,34);put(P.foot[1],P,28,-70,24+10*sin(t*3.7))
-  P.tail=e.copy(a);P.look.copy(out).addScaledVector(lane.dir,.5*sw);P.up.copy(d);P.face.copy(out);P.ground.copy(P.p)
+  if(k<1)for(const i of [0,1]){r.copy(a).addScaledVector(lane.dir,(i?1:-1)*.034);P.hand[i].lerp(r,1-ease(k*1.6))}
+  P.tail=e.copy(a);P.look.copy(out).addScaledVector(lane.dir,.5*sw);P.up.copy(c);P.face.copy(out);P.ground.copy(P.p)
   return P
 }
 /** a forward roll: tucked tight, half a body length along */
