@@ -7,6 +7,16 @@ import { RAMP } from '../props/kit.js'
 import { halts } from './railReview.js'
 import { railPoint, railHeight, railTangent, railBehind, railSpan, RAIL_LEN, lonAtArc, TRESTLE, onTrestle } from './railway.js'
 
+// One precomputed tile for nine bays. The irregular outer edge reveals
+// the underlying terrain without a transparent second layer.
+function ballastMaterial(){
+  const map=new T.TextureLoader().load(new URL('../assets/ballast.webp',import.meta.url).href)
+  map.colorSpace=T.SRGBColorSpace
+  map.wrapT=T.RepeatWrapping
+  map.anisotropy=4
+  return new T.MeshToonMaterial({map,gradientMap:RAMP,alphaTest:.48})
+}
+
 export function buildDetails(){
   const group=new T.Group(), boxes=[], gravel=[], masonry=[]
   const mat=new T.MeshToonMaterial({gradientMap:RAMP})
@@ -47,12 +57,12 @@ export function buildDetails(){
         block(l,s*.186,-.016,.059,.023,pitch-.002,'#d0d2d1')
       }
       // Use the same sloping shoulder as the draft roadbed.
-      for(let j=0;j<8;j++){
-        const a=lonAtArc((i+random())*pitch), x=.115+random()*.091
+      for(let j=0;j<7;j++){
+        const a=lonAtArc((i+random())*pitch), x=.116+random()*.089
         const t=Math.max(0,(x-.125)/.105)
         const dh=height(railPoint(a,s*.23))-railHeight(a)
-        const r=.006+.009*random()
-        place(a,s*x,.018+t*(dh-.034),r,r*.47,r*1.15,hues[Math.floor(random()*5)],random()*.32,gravel)
+        const r=.006+.007*random()
+        place(a,s*x,.018+t*(dh-.034),r,r*.58,r*1.19,hues[Math.floor(random()*5)],random()*.32,gravel)
       }
     }
   }
@@ -115,7 +125,10 @@ export function buildDetails(){
     mesh.receiveShadow=true
     group.add(mesh)
   }
+  group.userData.bedMaterial=ballastMaterial()
   group.dispose=()=>{
+    group.userData.bedMaterial.map.dispose()
+    group.userData.bedMaterial.dispose()
     for(const mesh of group.children){mesh.geometry.dispose();mesh.dispose()}
     mat.dispose()
   }

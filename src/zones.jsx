@@ -322,12 +322,20 @@ function SurveyHalts(){
       for(const x of [-.215,0,.215]) board(l,x,railHeight(l)+.026,x===0?.105:.258,.041,.063)
     }
     // Ballast shoulders run down to the actual bank and stop at the bridge.
+    const uv=[], ties=Math.floor(RAIL_LEN/.13)
     let prev=false
     for(let i=0;i<=1800;i++){
       const l=lonAtArc(i*RAIL_LEN/1800)
       if(onTrestle(l)){prev=false;continue}
       const base=pos.length/3
-      for(const x of [-.23,-.125,.125,.23]){
+      const phase=2*Math.PI*i/1800
+      for(const offset of [-.23,-.125,.125,.23]){
+        let x=offset
+        if(railEngineering){
+          if(Math.abs(x)>.2)x+=.008*Math.sin(phase*127+x*17)+.006*Math.sin(phase*384+x*29)
+          const turns=TRESTLE && i<1800 && l<TRESTLE.lon0 ? 1 : 0
+          uv.push((offset+.23)/.46,(i/1800+turns)*ties/9)
+        }
         const n=railPoint(l,x), h=Math.abs(x)>.2?height(n)-.016:railHeight(l)+.018
         pos.push(...n.multiplyScalar(R+h).toArray())
       }
@@ -336,12 +344,13 @@ function SurveyHalts(){
     }
     const bed=new THREE.BufferGeometry()
     bed.setAttribute('position',new THREE.Float32BufferAttribute(pos,3))
+    if(railEngineering)bed.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))
     bed.setIndex(idx); bed.computeVertexNormals()
     const deck=mergeGeometries(wood)
     wood.forEach(g=>g.dispose())
     return {deck,bed}
   },[])
-  return <>{details && <primitive object={details}/>}<mesh geometry={geometry.deck} material={ZM.plank}/><mesh geometry={geometry.bed} material={ZM.stone}/></>
+  return <>{details && <primitive object={details}/>}<mesh geometry={geometry.deck} material={ZM.plank}/><mesh geometry={geometry.bed} material={details?.userData.bedMaterial ?? ZM.stone}/></>
 }
 function Train() {
   const rails = useMemo(() => { const mk = (off) => { const pos = [], idx = []; const N = 900; for (let i = 0; i <= N; i++) { const lon = (i / N) * Math.PI * 2; for (const s of [-1, 1]) { const n = railPoint(lon, off + s * (-0.011)); pos.push(...n.multiplyScalar(R + railHeight(lon) + 0.05).toArray()) } if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2) } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g }; return [mk(-0.07), mk(0.07)] }, [])
