@@ -17,8 +17,9 @@ export function frame(obj,n,f,lift=0){
  aim.copy(f).projectOnPlane(n).normalize()
  obj.quaternion.setFromRotationMatrix(basis.makeBasis(side.crossVectors(n,aim),n,aim))
 }
-export function critter(group,i,x,y){
- const rabbit=i<2,model=meadowModel(rabbit?(i?'alert':'rabbit'):'bird')
+// kind: 0 and 1 are rabbits (one folded ear, or both up), 2 and over are songbirds. id: its own clock, by default the kind
+export function critter(group,kind,x,y,id=kind){
+ const i=id,rabbit=kind<2,model=meadowModel(rabbit?(kind?'alert':'rabbit'):'bird')
  const nodes={}
  if(!rabbit){
    for(const s of sides){
@@ -30,9 +31,10 @@ export function critter(group,i,x,y){
  model.traverse(o=>{if(o.name)nodes[o.name]=o})
  group.add(model)
  const {n,fwd}=millYard(x,y,i%2?.68:-.58)
- return {i,rabbit,model,nodes,n,f:fwd,home:n.clone(),goal:n.clone(),travel:0,wait:i*.53+1,air:0,r:rabbit?.077:.049}
+ return {i,kind,rabbit,model,nodes,n,f:fwd,home:n.clone(),goal:n.clone(),travel:0,wait:i*.53+1,air:0,r:rabbit?.077:.049}
 }
 const clear=p=>!insideBlocker(p,{who:'pet',grow:.077})
+export function level(a){a.f.addScaledVector(a.n,-a.f.dot(a.n));if(a.f.lengthSq()<1e-6)a.f.set(a.n.y,a.n.z,a.n.x).cross(a.n);a.f.normalize()}
 export function walk(a,dest,dt,pace){
  const d=gap(a.n,dest)
  if(d<.014)return false
@@ -44,12 +46,13 @@ export function walk(a,dest,dt,pace){
  actors.place(a,aim,a.r,clear)
  const step=gap(a.n,aim)
  a.n.copy(aim);a.travel+=step
+ level(a) // the ground curves: keep facing along it on a long walk
  return step>stride*.05
 }
 export function step(a,t,dt,walking,tilt,food,hidden){
  const {nodes:b,n,f,model,rabbit,air,i}=a
  const flying=air>.012,fly=flying&&!a.perched,body=b.body
- if(flying)actors.remove(a)
+ if(flying||a.lift>0)actors.remove(a)
  else actors.place(a,n,a.r,clear)
  frame(model,n,f,.003)
  const cycle=(t+i*1.67),blink=max(0,1-Math.abs((cycle%3.84)-1.3)*11)
@@ -68,10 +71,20 @@ export function step(a,t,dt,walking,tilt,food,hidden){
    b.puff.rotation.z=.23*sin(cycle*6)
    for(const s of sides){
      const ear=b['ear'+s],foot=b['foot'+s]
-     ear.rotation.x=(i||s<0?-.09:.06)-leap*.6+.31*max(0,cos(cycle*2+s))**14*sin(18*t)
+     ear.rotation.x=(a.kind||s<0?-.09:.06)-leap*.6+.31*max(0,cos(cycle*2+s))**14*sin(18*t)
      foot.position.y=10+lift
      foot.rotation.x=.58*leap
      b['paw'+s].rotation.x=-.92-.27*leap+.16*nip*sin(15*t)
+   }
+   // resting: sunk into the grass with the ears laid back. Washing: up on the haunches, paws over the face.
+   a.calm=T.MathUtils.damp(a.calm||0,!walking&&a.mood==='rest'?1:0,5,dt);a.wash=T.MathUtils.damp(a.wash||0,!walking&&a.mood==='wash'?1:0,7,dt)
+   if(a.calm>.01){
+     const breath=sin(cycle*1.6);body.position.y-=a.calm*(13-1.2*breath);body.rotation.x*=1-a.calm;b.head.rotation.x=T.MathUtils.lerp(b.head.rotation.x,.2,a.calm);b.head.rotation.y*=1-a.calm
+     for(const s of sides){b['ear'+s].rotation.x-=.85*a.calm;b['eye'+s].scale.y*=1-.9*a.calm}
+   }
+   if(a.wash>.01){
+     const rub=sin(t*11);body.rotation.x-=.34*a.wash;body.position.y+=5*a.wash;b.head.rotation.x+=(.3+.1*rub)*a.wash;b.head.rotation.z+=.16*sin(t*2.3)*a.wash
+     for(const s of sides)b['paw'+s].rotation.x-=(.95+.25*rub*s)*a.wash
    }
  }else{
    const trill=fly||nip>.1?0:max(0,sin(cycle*1.7))**6
@@ -89,6 +102,6 @@ export function step(a,t,dt,walking,tilt,food,hidden){
    }
  }
  if(a.forest)return
- const grass=window.flockGrass?.[4+i]
+ const grass=a.slot===undefined?null:window.flockGrass?.[a.slot]
  if(grass){if(flying||hidden)grass.set(0,0,0);else grass.copy(model.position)}
 }
