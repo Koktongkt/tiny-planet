@@ -6,12 +6,17 @@ import {WIND_COMPASS,WIND_DIR,WIND_SIDE,inField} from '../world/meadowLayout.js'
 import {gap,turn,offset,dogPath,smooth} from './animalVisits.js'
 import {company,gesture} from './meadowCompany.js'
 import {point,shift,critter,step,walk} from './meadowMotion.js'
+import {MEADOW_HOMES,nearest} from './meadowHomes.js'
+import {makeHabit,rabbitHabit,birdHabit,flyTo,fly} from './meadowHabits.js'
 const {sin,cos,PI,min,max}=Math
 const tmp=new T.Object3D(),axis=new T.Vector3()
 const ramp=(t,d)=>smooth(t,0,d)
 export function wildlife(v,review,models){
  const group=new T.Group(),cast=company(v,review)
- const animals=[[-1.54,-.65],[-1.19,-.49],[-1.34,-.79],[-1.05,-.77],[-1.53,-.38]].map(([x,y],i)=>critter(group,i,x,y))
+ // five rabbits and six songbirds, each at home in its own part of the meadow
+ const animals=MEADOW_HOMES.map((home,i)=>{const a=critter(group,home.kind==='rabbit'?i%2:2,...home.at,i);makeHabit(a,home);return a})
+ const [bold]=animals,rabbits=animals.filter(a=>a.rabbit),birds=animals.filter(a=>!a.rabbit)
+ const reachable=[],GRASS=[4,5,6,7,8]
  const bits=new T.InstancedMesh(new T.SphereGeometry(1,7,5),new T.MeshBasicMaterial(),84)
  bits.frustumCulled=false;group.add(bits)
  const wing=new T.Mesh(new T.SphereGeometry(1,10,8),new T.MeshBasicMaterial({color:0xffb435}))
@@ -40,19 +45,34 @@ export function wildlife(v,review,models){
    const e={name,time:0,dur:8}
    if(name==='passenger'){
      const s=v.flock.find(o=>o.action==='rest'&&!o.visit)||v.flock.find(o=>!o.visit&&!o.partner&&!o.held&&!o.route.length)
-     if(!s||!v.slots.reserve(s,'passenger'))return
-     if(s.action!=='rest')v.drive.play(s,'sit');e.s=s;e.from=animals[2].n.clone();e.dur=11
+     // whichever songbird is close by takes the ride
+     const rider=s&&(nearest(birds,false,s.n,4,a=>!a.flight)||review&&birds[2])
+     if(!rider||!v.slots.reserve(s,'passenger'))return
+     if(s.action!=='rest')v.drive.play(s,'sit');e.s=s;e.rider=rider;e.lift=rider.lift;e.from=rider.n.clone();e.dur=11
      e.back=shift(s.n,.48,-.32)
    }else if(name==='moon')e.dur=20
    else if(name==='zoom'){
-     e.origin=animals[0].n.clone()
-     for(const a of animals.slice(0,2))a.goal.copy(a.n)
+     // a chase needs two rabbits that are already together
+     const pair=closePair()
+     if(!pair)return
+     e.pair=pair;e.origin=pair[0].n.clone()
+     for(const a of pair){a.goal.copy(a.n);a.route.length=0;a.mood='graze'}
+   }else if(name==='pip'){
+     e.who=window.__dog?.n&&nearest(rabbits,true,window.__dog.n,1.2)||bold
+     e.who.route.length=0
    }
    event=e
  }
+ function closePair(){
+   let best=null,least=1.3
+   for(const a of rabbits)for(const b of rabbits)if(a.i<b.i&&(review||gap(a.n,v.player.n)<4.5)){const d=gap(a.n,b.n);if(d<least){least=d;best=[a,b]}}
+   return best
+ }
  function curious(D,g,dt,free){
    if(!free||D.forced||v.pip.current||v.job||D.onBike||!D.n||!v.player||v.player.move>.52||D.route)return
-   const a=animals[0],d=gap(D.n,a.n)
+   const a=event?.who||nearest(rabbits,true,D.n,1.05)
+   if(!a)return
+   const d=gap(D.n,a.n)
    if(!review&&!event&&d<1.05&&t>curiosity&&gap(v.player.n,D.n)<2){start('pip');curiosity=t+70}
    if(event?.name!=='pip'||d>1.45)return
    if(!event.path)event.path=dogPath(D.n,offset(a.n,D.n,.31),v.flock,v.player)
@@ -70,7 +90,9 @@ export function wildlife(v,review,models){
  function show(name){
    if(!review)return
    end();cast.finish();v.pip.stop()
-   for(const a of animals){actors.remove(a);a.f.copy(WIND_DIR).negate().projectOnPlane(a.home).normalize().applyAxisAngle(a.home,a.i%2?.54:-.43);a.n.copy(a.home);a.goal.copy(a.n);a.air=0;a.perched=false;a.run=0;a.wait=4}
+   for(const a of animals){actors.remove(a);a.f.copy(WIND_DIR).negate().projectOnPlane(a.home).normalize().applyAxisAngle(a.home,a.i%2?.54:-.43);a.n.copy(a.home);a.goal.copy(a.n);a.air=a.lift=a.away=0;a.flight=a.guest=null;a.route.length=0;a.perched=false;a.run=0;a.mood='graze';a.left=4}
+   // the studio stages its scenes round the bold rabbit, so a friend is over for the chase
+   if(name==='zoom'||name==='pip'||name==='rabbits'){const b=rabbits[1];b.n.copy(shift(bold.home,.35,.11));b.goal.copy(b.n)}
    focus=point(-1.34,-.6)
    if(['passenger','zoom','moon','gust','pip'].includes(name))start(name)
    else cast.begin(name)
@@ -83,14 +105,14 @@ export function wildlife(v,review,models){
    if(name==='brush'&&c?.s)c.s.f.copy(WIND_DIR).negate().projectOnPlane(c.s.n).normalize()
    if(name==='momo'&&c?.s)c.s.f.copy(WIND_SIDE).projectOnPlane(c.s.n).normalize()
    if(name==='pip'){
-     animals[0].f.copy(WIND_SIDE).projectOnPlane(animals[0].n).normalize()
-     animals[1].n.copy(shift(animals[0].n,-.46,.32));animals[1].goal.copy(animals[1].n)
+     bold.f.copy(WIND_SIDE).projectOnPlane(bold.n).normalize()
+     rabbits[1].n.copy(shift(bold.n,-.46,.32));rabbits[1].goal.copy(rabbits[1].n)
    }
    if(name==='moon')focus=WIND_COMPASS.n
    if(name==='pip'&&window.__dog?.n){
      window.__dog.state='follow';window.__dog.route=null;window.__dog.forced=false
-     window.__dog.n.copy(shift(animals[0].n,.47,0))
-     focus=shift(animals[0].n,.16,0)
+     window.__dog.n.copy(shift(bold.n,.47,0))
+     focus=shift(bold.n,.16,0)
    }
    if(name==='rabbits')focus=point(-1.34,-.65)
    if(name==='grain')focus=shift(focus,0,-.22)
@@ -131,78 +153,87 @@ export function wildlife(v,review,models){
    const active=!rain && (review||inField(v.player.n,.24))
    group.visible=active
    cast.tick(dt,hour,rain||!active)
-   if(!active){api.gust=0;if(event)end();if(api.lastActive)for(const a of animals)actors.remove(a);api.lastActive=false;return}
+   if(!active){api.gust=0;if(event)end();if(api.lastActive)for(const a of animals){actors.remove(a);a.slot=undefined}api.lastActive=false;return}
    api.lastActive=true
    const night=hour<6||hour>=19
-   if(!review&&!event&&!rain&&t>=next&&gap(v.player.n,night?WIND_COMPASS.n:animals[0].home)<4.5){
+   if(!review&&!event&&!rain&&t>=next&&(night?gap(v.player.n,WIND_COMPASS.n)<4.5:animals.some(a=>gap(v.player.n,a.n)<4.5))){
      next=t+38+13*sin(t)
-     start(hour<6||hour>=19?'moon':['passenger','zoom','gust'][sequence++%3])
+     // the next moment in turn that somebody nearby can take part in
+     if(night)start('moon');else for(let k=0;k<3&&!event;k++)start(['passenger','zoom','gust'][sequence++%3])
    }
    if(event&&((event.time+=dt)>event.dur||rain&&!review))end()
    const name=event?.name,u=event?.time||0,c=cast.current
    api.gust=name==='gust'?ramp(u,1)*ramp(8-u,2):0
    effects(c,name,u)
+   // the five grounded animals nearest to her part the grass (MeadowField.jsx keeps five places for them)
+   reachable.length=0
+   for(const a of animals){a.slot=undefined;a.range=gap(a.n,v.player.n);if(a.range<5.5&&a.air<.01&&!a.perched)reachable.push(a)}
+   reachable.sort((x,y)=>x.range-y.range)
+   for(const k of GRASS){const a=reachable[k-4];if(a)a.slot=k;else window.flockGrass?.[k]?.set(0,0,0)}
    for(const a of animals){
-     const {i,n,f,rabbit}=a
-     const player=v.player.n,d=gap(player,n)
-     let tilt=0,food=false,walking=false,hide=false,flight=0
-     a.perched=false
-     if(name==='passenger'&&i===2){
+     const {i,n,f,rabbit}=a,player=v.player.n,d=a.range
+     // out of sight each keeps its place and its plans
+     if(!review&&d>7){if(a.model.visible){a.model.visible=false;actors.remove(a)}continue}
+     let tilt=0,food=false,walking=false,hide=false
+     if(name==='passenger'&&a===event.rider){
        const {s,from,back}=event
        if(s.action==='sit'){s.elapsed=u;if(u>=1.3)v.drive.play(s,'rest')}
        const land=ramp(u-1,2.5),leave=ramp(u-8,2.6),ride=land-leave
        n.copy(from).lerp(s.n,land).lerp(back,leave).normalize()
-       a.air=ride*.237+.34*sin(PI*ride)
-       a.perched=ride>.996&&!!models
+       // it may set off from its lookout on the hay
+       a.flight=null;a.lift=land>0?0:event.lift;a.left=3;a.goal.copy(n);a.air=land>0?ride*.237+.34*sin(PI*ride)+event.lift*(1-land):0
+       a.riding=ride>.996&&!!models;a.perched=a.riding||a.lift>0
        f.copy(s.f).applyAxisAngle(n,-.63)
        tilt=sin(t*3)
-     }else if(name==='pip'&&!i&&window.__dog?.n){
-       turn(n,f,window.__dog.n,dt);tilt=-sin(u*2.8-.6)
-     }else if(name==='zoom'&&rabbit){
-       const phase=max(0,u-i*.53)
+     }else if(name==='pip'&&a===event.who&&window.__dog?.n){
+       a.mood='watch';turn(n,f,window.__dog.n,dt);tilt=-sin(u*2.8-.6)
+     }else if(name==='zoom'&&event.pair.includes(a)){
+       const phase=max(0,u-event.pair.indexOf(a)*.53)
+       a.mood='graze'
        if(phase>0){
          const p=phase*2.3
          a.goal.copy(event.origin).addScaledVector(WIND_SIDE,(phase<5.6?.57*sin(p):.19+(phase-5.6)*.54)/R).addScaledVector(WIND_DIR,(phase<5.6?.31*(1-cos(p)):.12+(phase-5.6)*.38)/R).normalize()
          walking=walk(a,a.goal,dt,1.24);hide=phase>6.3
        }
-     }else if(!rabbit&&c?.name==='grain'&&c.time>6){
-       const leader=c.stops['miller girl'].n
-       a.goal.copy(leader).addScaledVector(WIND_DIR,-(.21+(i%2)*.11)/R).addScaledVector(WIND_SIDE,(-.15*(i-2)-.07)/R).normalize()
-       a.air=T.MathUtils.damp(a.air,0,9,dt)
-       if(gap(n,a.goal)>.035)walking=walk(a,a.goal,dt,.29)
-       else {turn(n,f,leader,dt);tilt=.65*sin(4*t+i)}
-     }else if(!rabbit&&(name==='gust'||rain||d<.29||(c?.name==='grain'&&c.time>0))){
-       const grain=c?.name==='grain'&&c.time>0
-       if(grain){
-         a.goal.copy(c.stops['miller girl'].n).addScaledVector(WIND_DIR,(-.31-.09*(i%2))/R).addScaledVector(WIND_SIDE,(i-3)*.15/R).normalize()
-         food=true;if(gap(a.goal,n)<.05)turn(n,f,c.stops['miller girl'].n,dt)
-       }else if(a.air<.01)a.goal.copy(n).addScaledVector(WIND_DIR,.077).addScaledVector(WIND_SIDE,(i-3)*.044).normalize()
-       const dist=gap(n,a.goal)
-       if(dist>.025){
-         flight=grain?min(.34,dist*1.9):.49+.09*sin(4*t+i)
-         turn(n,f,a.goal,dt*2)
-         if(a.air>.13||dist<.09)n.lerp(a.goal,min(1,dt*1.35/dist)).normalize()
-       }else if(!grain)flight=.41+.07*sin(t*3+i)
-       a.air=T.MathUtils.damp(a.air,flight,9,dt)
-     }else if(!rabbit&&a.air>.012&&gap(n,a.home)>.024){
-       turn(n,f,a.home,dt*1.6)
-       n.lerp(a.home,min(1,dt*.85/gap(n,a.home))).normalize()
-       a.air=T.MathUtils.damp(a.air,min(.39,gap(n,a.home)*1.7+.04),8,dt)
-       a.goal.copy(a.home)
+     }else if(!rabbit&&c?.name==='grain'&&c.time>0&&(a.fed===c||gap(n,c.stops['miller girl'].n)<4)){
+       // birds within reach come down for the grain, then follow her a little way
+       const leader=c.stops['miller girl'].n,k=birds.indexOf(a);a.riding=false
+       if(a.fed!==c){a.fed=c;a.gusted=false;flyTo(a,shift(leader,(k-2.5)*.14,-.31-.09*(k%2)))}
+       if(a.flight){fly(a,dt)}
+       else if(c.time>6){
+         a.goal.copy(leader).addScaledVector(WIND_DIR,-(.21+(k%2)*.11)/R).addScaledVector(WIND_SIDE,(-.15*(k-2)-.07)/R).normalize()
+         if(gap(n,a.goal)>.035)walking=walk(a,a.goal,dt,.29);else{turn(n,f,leader,dt);tilt=.65*sin(4*t+i)}
+       }else{food=true;turn(n,f,leader,dt)}
+       a.left=2+k*.6
+     }else if(!rabbit&&name==='gust'){
+       // the wind lifts them off their feet for a while
+       const flight=(.41+.09*sin(t*3+i))*ramp(8-u,1.4)*ramp(u-.2*(i-5)*.5,.8)
+       if(!a.gusted){a.gusted=true;a.flight=null;a.base=n.clone();a.base0=a.lift;a.perched=false;a.lift=0;actors.remove(a)}
+       n.copy(a.base).addScaledVector(WIND_DIR,.02*ramp(u,2)*ramp(8-u,2.4)).addScaledVector(WIND_SIDE,.014*sin(t*1.3+i)*ramp(u,1)*ramp(8-u,1.6)).normalize()
+       a.air=max(.013,flight+a.base0*(1-ramp(u,1))+a.base0*ramp(u-6.6,1.4))
      }else{
-       a.air=T.MathUtils.damp(a.air,0,8,dt)
-       if(rabbit&&c?.name==='discover')a.goal.copy(a.home)
-       else if(d<.42&&rabbit)a.goal.copy(n).addScaledVector(axis.copy(n).sub(player).normalize(),.058).normalize()
-       else if((a.wait-=dt)<0){
-         a.wait=3.7+1.6*sin(t+i)
-         a.goal.copy(a.home).addScaledVector(WIND_SIDE,.032*cos(t+i)).addScaledVector(WIND_DIR,.027*sin(t*2+i)).normalize()
+       // however the gust ended, each is back where it stood, on the hay or in the grass
+       if(a.gusted){a.gusted=false;n.copy(a.base);a.lift=a.base0;a.perched=a.lift>0;a.air=0}
+       a.riding=false
+       if(a.fed&&a.fed!==c)a.fed=null
+       if(rabbit){
+         a.air=0
+         // the siblings watch whichever rabbit lives by their spot: it stays at home for them
+         if(a===bold&&c?.name==='discover'){a.route.length=0;a.mood='graze';a.left=2;if(gap(n,a.home)>.05)walking=walk(a,a.home,dt,.45)}
+         else walking=rabbitHabit(a,player,animals,dt)
+         food=!walking&&a.mood==='graze'&&sin(t*.9+i*2)>-.25
+         if(!walking&&(a.mood==='watch'||d<.85&&a.mood!=='rest')){if(d<1.6)turn(n,f,player,dt);tilt=.69*sin(t*2+i)}
+       }else{
+         if(a.flight)fly(a,dt)
+         else{
+           if(a.air>.012&&!a.perched)a.air=T.MathUtils.damp(a.air,0,8,dt)
+           walking=birdHabit(a,player,animals,dt)
+           if(!walking&&d<.85){turn(n,f,player,dt);tilt=.69*sin(t*2)}
+         }
        }
-       if(gap(n,a.goal)>.025)walking=walk(a,a.goal,dt,rabbit?.45:.21)
-       if(!walking&&d<.85){turn(n,f,player,dt);tilt=.69*sin(t*2)}
-       if(!walking&&rabbit&&i===1)food=sin(t)>.2
      }
      step(a,t,dt,walking,tilt,food,hide)
-     if(a.perched){
+     if(a.riding){
        // Follow the animated coat, including compression, terrain pitch and breathing.
        const sheep=models[event.s.i],coat=sheep.getObjectByName('coat')
        crest.set(0,.15,-.012)
@@ -210,9 +241,8 @@ export function wildlife(v,review,models){
          o.updateMatrix();crest.applyMatrix4(o.matrix)
        }
        a.model.position.copy(crest)
-     }
-     if(!review&&gap(n,player)>5.5)a.model.visible=false
-     else a.model.visible=true
+     }else if(a.lift>0&&!a.flight){actors.remove(a);a.model.position.addScaledVector(n,a.lift)} // on its lookout
+     a.model.visible=review||d<=5.5
    }
  }
  return api

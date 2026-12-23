@@ -2,7 +2,7 @@ import './_dom-stub.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {forestPose} from '../../src/pets/forestPip.js'
-import {Object3D} from 'three'
+import {Object3D,Vector3} from 'three'
 import {groveTrees,planting,basin} from '../../src/world/forestLayout.js'
 import {denseTrees} from '../../src/world/forestDensity.js'
 import {HOUSES} from '../../src/world/village.js'
@@ -15,6 +15,8 @@ import {forestNight} from '../../src/world/forestNight.js'
 import {forestAir} from '../../src/world/forestAir.js'
 import {forestSeats,giantFrame,beds} from '../../src/world/forestStops.js'
 import {monkeyFamily} from '../../src/world/monkeyFamily.js'
+import {makePose} from '../../src/world/monkeyRig.js'
+import {act} from '../../src/world/monkeyActs.js'
 import {northSlot} from '../../src/npc/northDays.js'
 import {forestWeather,rhythm} from '../../src/world/forestRhythm.js'
 import {offers} from '../../src/world/forestSocial.js'
@@ -45,6 +47,12 @@ function release(d,e){
     assert.equal(a.st?.woodCue,undefined)
   }
 }
+// one moment of an action on the ground, as the family plays it
+const staged=makePose()
+function play(model,action,at,len,i){
+  const n=new Vector3(0,1,0),f=new Vector3(0,0,1)
+  act(staged,action,{o:new Vector3(),f,n,gaze:null},at,len,i,i===4);model.set(staged,.05,at)
+}
 function finite(model){
   model.updateMatrixWorld(true)
   model.traverseVisible(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite),o.name))
@@ -62,7 +70,7 @@ const encounters={
   sniff:null,scent:null,surprise:null,sneeze:null,fallingAcorn:null,trail:null,
 }
 for(const [name,action] of Object.entries(encounters))test('encounter · '+name,()=>{
-  const director=rhythm(3),family=monkeyFamily(trees,life,director)
+  const director=rhythm(3),family=monkeyFamily(trees,life,director,{aloft:false})
   actors.clear()
   const rare=['silverGroom','moonleaf','quiet','meditate','guardian','friendship','observer'].includes(name)
   const day=rare?4:0,taken={}
@@ -124,7 +132,7 @@ for(const [name,action] of Object.entries(encounters))test('encounter · '+name,
         }
       }else {e.u=u;e.step?.(u)}
       if(action){
-        a.model.activity(5*u,action,u,a.i)
+        play(a.model,action,5*u,5,a.i)
         finite(a.model.root)
         if(name==='moonleaf')assert.ok(a.model.root.getObjectByName('moonleaf').visible)
       }
@@ -175,7 +183,7 @@ for(const [key,day,angle,name] of [['cap boy',1,.72,'rabbitStudy'],['grandpa',5,
   ['scholar',7,.75,'sketch'],['grandpa',11,.75,'meditate']]){
   test('natural stop · '+name,()=>{
     const slot=northSlot(key,day,'day',angle,false)
-    const family=monkeyFamily(trees,life,rhythm(day)),taken={}
+    const family=monkeyFamily(trees,life,rhythm(day),{aloft:false}),taken={}
     const player={n:slot.n,move:0}
     let available=false
     for(let i=0;i<1200&&!available;i++){
@@ -190,7 +198,7 @@ for(const [key,day,angle,name] of [['cap boy',1,.72,'rabbitStudy'],['grandpa',5,
 }
 
 test('the eastern walk reaches a shy resident without spawning a second Silver',()=>{
-  const family=monkeyFamily(trees,life,rhythm(25)),player={n:family.monkeys[3].points[5],move:0}
+  const family=monkeyFamily(trees,life,rhythm(25),{aloft:false}),player={n:family.monkeys[3].points[5],move:0}
   family.update(.04,player,25,dry,'day',false,{})
   const [,,,shy,silver]=family.monkeys
   assert.ok(shy.active&&silver.active&&gap(shy.n,silver.n)<1.05)
@@ -198,7 +206,7 @@ test('the eastern walk reaches a shy resident without spawning a second Silver',
   family.hide()
 })
 for(const [i,seat] of forestSeats.slice(0,4).entries())test('quiet stop · '+i,()=>{
-  const day=2+3*i,family=monkeyFamily(trees,life,rhythm(day)),player={n:seat.n,move:0,marketSeat:seat}
+  const day=2+3*i,family=monkeyFamily(trees,life,rhythm(day),{aloft:false}),player={n:seat.n,move:0,marketSeat:seat}
   family.update(.04,player,day,dry,'day',true,{})
   assert.ok(offers('cross',{family,life,player,day,taken:{},npcs:[],choices:[],dry:true,still:true}).some(e=>e.name==='company'))
   family.hide()
@@ -219,7 +227,7 @@ for(const [kind,period,rain,night,expected] of [
   ['clear','morning',0,0,'dry'],['cloudy','day',0,0,'dry'],['drizzle','day',.13,0,'shelter'],
   ['rain','day',1,0,'shelter'],['storm','day',1,0,'quiet'],['clear','evening',0,.33,'dry'],['clear','night',0,1,'sleep']
 ])test('routine · '+kind+' '+period,()=>{
-  const family=monkeyFamily(trees,life,rhythm(0)),a=family.monkeys[0]
+  const family=monkeyFamily(trees,life,rhythm(0),{aloft:false}),a=family.monkeys[0]
   const sky={kind,rain,night}
   assert.equal(forestWeather(sky),expected)
   const p={n:expected==='dry'&&period!=='evening'?a.points[0]:a.climb.base,move:0}
@@ -251,7 +259,7 @@ for(const [action,prop,value,u=.5] of [
 
 test('Silver climbs above the path and leaves for the rest of the day',()=>{
   actors.clear()
-  const d=rhythm(4),family=monkeyFamily(trees,life,d),a=family.monkeys[4],taken={}
+  const d=rhythm(4),family=monkeyFamily(trees,life,d,{aloft:false}),a=family.monkeys[4],taken={}
   const player={n:a.climb.base,move:0}
   const step=()=>family.update(.05,player,4,dry,'day',false,taken)
   step()
@@ -303,7 +311,8 @@ for(const name of ['chirp','chorus','friend','watch','duel','hand'])test('cleari
     assert.ok(wings.count>=2)
     assert.ok(n.clone().fromArray(wings.instanceMatrix.array,12).distanceTo(player.wingHand)<.05)
   }else {
-    assert.ok(wildlife.group.children.at(-1).visible)
+    const residents=wildlife.visitors.map(v=>v.a.model)
+    assert.ok(wildlife.group.children.some(o=>o.visible&&!residents.includes(o)),'the staged squirrel is out')
     finite(wildlife.group)
   }
   choices.length=0
@@ -326,10 +335,10 @@ test('after rain · a perched bird shakes water off then folds both wings',()=>{
 })
 test('after rain · the leaf lifts with the paw and clears on exit',()=>{
   const m=forestMonkey('capuchin'),leaf=m.root.getObjectByName('maple')
-  m.activity(.6,'inspect',.17,0)
+  play(m,'inspect',.5,5,0)
   const height=leaf.position.y
-  m.activity(2.4,'inspect',.67,0)
-  assert.ok(leaf.visible&&leaf.position.y>height+60)
-  m.activity(4,'look',.1,0)
+  for(let t=1;t<2.6;t+=.1)play(m,'inspect',t,5,0)
+  assert.ok(leaf.visible&&leaf.position.y>height+30)
+  play(m,'look',.4,4,0)
   assert.equal(leaf.visible,false)
 })

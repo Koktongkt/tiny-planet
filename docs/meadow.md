@@ -62,9 +62,23 @@ Regular play and the [review build](../studios/CloudSheep.md) use the same flock
 
 ## Wildlife and company • 9G–10D
 
-- meadowWildlife.js and meadowMotion.js own the five small animals, their shared model templates, articulated parts, contact shadows and ground footprints. A bird in flight leaves the ground collision set. The passenger lands relative to the sheep's animated coat.
+- meadowWildlife.js and meadowMotion.js own the small animals, their shared model templates, articulated parts, contact shadows and ground footprints. A bird in flight leaves the ground collision set. The passenger lands relative to the sheep's animated coat.
 - wildlife.js coordinates the five encounters with sheep reservations, Pip's follow controller, weather and the clock. Rain cancels outdoor encounters. At night look by the Wind Compass. A visitor cannot borrow a sheep already in use.
 - meadowCompany.js supplies the mill family and visiting parties. One party is active at a time. During free play they borrow the existing walkers, then return to their previous positions. The family outing pairs Yui with Sachi. The siblings share a visit. The player can join grain scattering, sheep brushing, watching Momo and sitting with Ishi. Brushing uses the normal daily wool limit.
+
+### Five rabbits and six songbirds · 23 December 2026
+
+KT approved the map of home patches. `MEADOW_HOMES` in [meadowHomes.js](../src/meadow/meadowHomes.js) holds them:
+bold, shy, sleepy, curious and racer rabbits, two pairs of songbirds and two loners with a lookout on the hay.
+[meadowHabits.js](../src/meadow/meadowHabits.js) gives each its own clock, moods and flights. Rabbits sometimes call on a
+neighbour. Spots stay off solids, mown paths, the resting hollows and other animals.
+
+Shared moments never call an animal across the field. The sheep ride and the grain take birds within 4 units, Pip sniffs
+the nearest rabbit, and a chase needs two rabbits that are already together. A moment with nobody in reach is skipped
+for the next. The siblings and the millers still look at the bold rabbit's patch, which has not moved. The grass keeps five places
+for small animals and gives them to the five nearest to her.
+
+Run `node --test tests/unit/meadow-animals.test.mjs` and `node studios/testWildlife.mjs`.
 
 ## Phase 11 • Regular play
 

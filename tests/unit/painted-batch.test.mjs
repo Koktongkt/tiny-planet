@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh, SphereGeometry } from 'three'
 import { memory } from '../../src/memory/index.js'
-import { indexPaintedBatch } from '../../src/memory/paintedBatch.js'
+import { indexPaintedBatch, weld } from '../../src/memory/paintedBatch.js'
 import { orbitDetail } from '../../src/world/orbitDetail.js'
 import { makeProp, MAT, OUTLINE } from '../../src/props/kit.js'
 import '../../src/props/items/home.js'
@@ -142,4 +142,22 @@ test('permanently paired station ink shares body buffers while omitting uninked 
     sameStream(reference.children[0].geometry,body)
     sameStream(reference.children[1].geometry,ink)
   } finally { memory.disposeWorld() }
+})
+
+test('weld gives exactly what mergeVertices gives, for every plant and tree the kit welds', async () => {
+  const { mergeVertices } = await import('three/examples/jsm/utils/BufferGeometryUtils.js')
+  const { CATALOG, Builder } = await import('../../src/props/kit.js')
+  await import('../../src/props/items/house.js')
+  let seen = 0
+  for (const [id, d] of Object.entries(CATALOG).filter((_, i) => i % 9 === 0 || _[0] === 'bush')) {
+    seen++
+    const k = new Builder({ ...d.pal }); d.build(k, { ...d.opts })
+    for (const part of k.parts) {
+      const g = part.geo, a = weld(g), b = mergeVertices(g)
+      assert.deepEqual(Object.keys(a.attributes), Object.keys(b.attributes))
+      for (const name in b.attributes) assert.deepEqual(a.attributes[name].array, b.attributes[name].array, id + ' ' + name)
+      assert.deepEqual(a.index.array, b.index.array)
+    }
+  }
+  assert.ok(seen >= 3, `${seen} kinds compared`)
 })

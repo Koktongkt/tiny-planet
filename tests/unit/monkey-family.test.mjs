@@ -3,42 +3,41 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {monkeyFamily,gatheringDay} from '../../src/world/monkeyFamily.js'
 import {forestMonkey} from '../../src/world/forestMonkey.js'
-import {monkeyDay} from '../../src/world/monkeyActivities.js'
+import {monkeyDay,act} from '../../src/world/monkeyActs.js'
+import {makePose} from '../../src/world/monkeyRig.js'
+import {Vector3} from 'three'
 import {northWalks} from '../../src/world/northWood.js'
 import {gap} from '../../src/meadow/animalVisits.js'
 const sky={rain:0,night:0}
-test('the four loop residents have different routines and alternate expressions',()=>{
-  const sequences=new Set()
-  for(let i=0;i<5;i++){
-    const m=forestMonkey(i===4?'silver':'capuchin')
+test('the seven residents have different routines and alternate expressions',()=>{
+  const sequences=new Set(),P=makePose(),spot={o:new Vector3(),f:new Vector3(0,0,1),n:new Vector3(0,1,0),gaze:null}
+  for(let i=0;i<7;i++){
+    const m=forestMonkey(i===4?'silver':'capuchin'),see=n=>m.root.getObjectByName(n).visible
     const list=Array.from({length:6},(_,j)=>monkeyDay(i,j))
     sequences.add(list.join(','))
-    const mouth=m.root.getObjectByName('mouth'),smile=m.root.getObjectByName('smile')
     const visible=new Set()
     for(let j=0;j<70;j++){
-      m.move(j/10,{mode:'run',distance:j*30})
-      assert.notEqual(mouth.visible,smile.visible)
-      visible.add(mouth.visible)
+      act(P,'eat',spot,j/10,7,i,i===4);m.set(P,.1,j/10)
+      assert.notEqual(see('mouth'),see('smile'))
+      visible.add(see('mouth'))
     }
     assert.equal(visible.size,2)
-    for(const action of [...list,'wave']){
-      m.activity(1,action,.5,i)
-      assert.equal(m.root.getObjectByName('persimmon').visible,action==='eat')
-      assert.equal(m.root.getObjectByName('maple').visible,action==='leaf')
+    for(const action of [...list,'wave'])if(action!=='roll'){
+      act(P,action,spot,2,4,i,i===4);m.set(P,.05,2)
+      assert.equal(see('persimmon'),action==='eat')
+      assert.equal(see('maple'),action==='leaf')
     }
-    m.move(2)
-    assert.equal(m.root.getObjectByName('persimmon').visible,false)
   }
-  assert.equal(sequences.size,5)
+  assert.equal(sequences.size,7)
 })
-test('four independent residents and one weather-gated Silver with a single reunion',()=>{
+test('six independent residents and one weather-gated Silver with a single reunion',()=>{
   const family=monkeyFamily()
   const player={n:northWalks[0].getPointAt(.71).normalize()}
   const live=()=>family.monkeys.filter(a=>a.active)
-  assert.equal(family.monkeys.length,5)
+  assert.equal(family.monkeys.length,7)
   assert.ok(gatheringDay(18))
   family.update(.05,player,18,sky,'evening')
-  assert.equal(live().length,5)
+  assert.ok(live().length>=5&&[0,1,2,3,4].every(i=>live().some(a=>a.i===i)))
   const silver=live()[4].model
   for(let i=0;i<400;i++){
     family.update(.05,player,18,sky,'evening')

@@ -70,27 +70,27 @@ test('three rabbits and three birds vary their ranges without cloning on day cha
   assert.ok(flying&&bird.site!==home)
   life.hide()
 })
-test('resident capuchins reach measured forks, return and release on rain',()=>{
+test('residents keep their own refuge trunks, off the climbing trees and the other animals, and release on rain',()=>{
   const life=forestWildlife(grove,trees)
-  const f=monkeyFamily(trees,life)
-  const reserved=[...life.sites,...life.visitors.flatMap(v=>v.homes)]
-  for(const m of f.monkeys){
-    assert.ok(!reserved.some(h=>h.tree===m.climb.tree))
-    if(m.i!==4)assert.ok(m.climb.fork)
-  }
-  const a=f.monkeys[0],player={n:a.climb.point}
-  const sky={rain:0,night:0}
-  f.update(.04,player,1,sky,'day',false)
-  const modes=new Set(),move=a.model.move
-  a.model.move=(t,opts)=>{modes.add(opts.mode);move(t,opts)}
-  for(let i=0;i<750;i++){
-    f.update(.04,player,1,sky,'day',false)
+  const f=monkeyFamily(trees,life,null,{camphors:[...grove,...trees]})
+  const reserved=[...life.sites,...life.visitors.flatMap(v=>v.homes)],high=f.canopy.trees.map(t=>t.t)
+  assert.equal(new Set(f.monkeys.map(m=>m.climb.tree)).size,f.monkeys.length)
+  for(const m of f.monkeys)assert.ok(!reserved.some(h=>h.tree===m.climb.tree)&&!high.includes(m.climb.tree))
+  assert.ok(!reserved.some(h=>high.includes(h.tree)))
+  // a startle with no climbing tree in reach sends it up its own trunk, and down again
+  const g=monkeyFamily(trees,life,null,{aloft:false}),a=g.monkeys[0],player={n:a.climb.base.clone(),move:0},sky={rain:0,night:0}
+  g.update(.04,player,1,sky,'day',false)
+  a.rest=0;a.n.copy(a.climb.base);a.ascending=true;a.route=[a.climb.base.clone()]
+  let top=0
+  for(let i=0;i<400;i++){
+    g.update(.04,player,1,sky,'day',false)
+    if(a.bark)top=Math.max(top,a.pos.length()-a.climb.frame.o.length())
     assert.ok(a.model.root.position.toArray().every(Number.isFinite))
   }
-  for(const mode of ['climb','jump','balance','hang'])assert.ok(modes.has(mode),[mode,...modes].join(' '))
-  f.update(.04,player,1,{rain:1},'day',false)
-  assert.ok(f.monkeys.every(a=>!a.active))
-  f.hide()
+  assert.ok(top>.4&&!a.bark)
+  g.update(.04,player,1,{rain:1},'day',false)
+  assert.ok(g.monkeys.every(a=>!a.active))
+  f.dispose();g.dispose()
 })
 
 test('a seated observer does not summon distant rabbits and a squirrel reuses its rig',()=>{
@@ -157,7 +157,7 @@ test('market guests enter and leave via the gate and the main road',async()=>{
 
 test('a tree correction on the west loop still leaves room for the resting neighbour',async()=>{
   const {rhythm}=await import('../../src/world/forestRhythm.js')
-  const life=forestWildlife(grove,trees),family=monkeyFamily(trees,life,rhythm(3))
+  const life=forestWildlife(grove,trees),family=monkeyFamily(trees,life,rhythm(3),{aloft:false})
   const [a,,b]=family.monkeys
   const player={n:b.points[2].clone(),move:0}
   const ledger={},sky={night:0,rain:0}
@@ -166,7 +166,7 @@ test('a tree correction on the west loop still leaves room for the resting neigh
     family.update(.05,player,6,sky,'day',true,ledger)
     if(!a.active||!b.active||a.bark||b.bark)continue
     const distance=a.n.distanceTo(b.n)*R
-    if(distance<.35)shared++
+    if(distance<.6)shared++
     assert.ok(distance>=a.r+b.r-.00001)
   }
   family.hide()

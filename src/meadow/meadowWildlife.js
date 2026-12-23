@@ -5,7 +5,9 @@ import {visualGeometry} from '../memory/visual.js'
 import * as T from 'three'
 import {MAT,mkOutline,SHADOW} from '../props/kit.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-const pi=Math.PI, C=h=>new T.Color(h), V=(...v)=>new T.Vector3(...v)
+// colour text is read once each: these are asked for again at every vertex
+const seen=new Map(),known=h=>seen.get(h)||seen.set(h,new T.Color(h)).get(h),tone=new T.Color()
+const pi=Math.PI, C=h=>typeof h==='string'?known(h).clone():new T.Color(h), V=(...v)=>new T.Vector3(...v)
 const ivory='#fff4e3', honey='#bc705b', coffee='#4d2c21'
 const ink=animalOutline('smallMammal',mkOutline),fine=animalOutline('songbird',mkOutline)
 const headInk=animalOutline('smallMammal',mkOutline,'head')
@@ -20,7 +22,7 @@ function paint(geo,color,shape){
  const p=geo.attributes.position,arr=new Float32Array(p.count*3)
  for(let i=0;i<p.count;i++){
    const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
-   const c=typeof color==='string'?C(color):color(x,y,z)
+   const c=typeof color==='string'?tone.copy(known(color)):color(x,y,z)
    c.multiplyScalar(.965+.035*y).toArray(arr,i*3)
    if(shape)p.setXYZ(i,...shape(x,y,z))
  }
@@ -38,7 +40,7 @@ function oval(g,center,size,color,shape=null,edge=true,n=16){
 }
 function line(g,pts,r,color){
  const curve=new T.CatmullRomCurve3(pts.map(p=>V(...p)))
- const geo=paint(new T.TubeGeometry(curve,9,r,7,false),()=>C(color))
+ const geo=paint(new T.TubeGeometry(curve,9,r,7,false),color)
  part(g,geo,false)
  for(const p of [pts[0],pts.at(-1)])oval(g,p,[r,r,r],color,null,false,8)
 }
