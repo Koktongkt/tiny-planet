@@ -88,8 +88,54 @@ export function ivySheet({leaves,stems}){
   // face outward
   return g
 }
+// ---- ivy B tied into the tree: 1 hugs the bark, 2 adds mossy bark and creeping roots, 3 also winds round into the forks
+export const IVY_JOIN={
+  1:{stems:4,wind:.7,skirt:16,moss:0,ground:0,top:[.62,.96,.5,.8]},
+  2:{stems:4,wind:1.1,skirt:16,moss:1,ground:9,top:[.62,.98,.5,.82]},
+  3:{stems:5,wind:2.6,skirt:14,moss:1,ground:9,top:[.78,1.2,.6,1.08,.94]},
+}
+const WARM=['#4c7d42','#5a8b49','#6a9950'].map(C),NEW=['#84ab59','#9dbd6c'].map(C),MOSS=C('#7f9a48'),INKED=C('#4a3a35')
+export function ivyJoined(o,wood,seed=5101){
+  const rng=mulberry32(seed),g=new Sheet(),geo=treeGeo('treeCamphor',0,{grove:true}).body,bc=geo.attributes.color,bp=geo.attributes.position,bl=geo.attributes.leafMask
+  // the bark's own colour at a point, so moss can fade out into it with no visible edge
+  const barkAt=q=>{let b=0,d=9;for(let i=0;i<bp.count;i++){if(bl.getX(i)>.5)continue;const e=(bp.getX(i)-q.x)**2+(bp.getY(i)-q.y)**2+(bp.getZ(i)-q.z)**2;if(e<d){d=e;b=i}}return new THREE.Color(bc.getX(b),bc.getY(b),bc.getZ(b))}
+  const leaves=[],X=V(0,0,0),Y=V(0,0,0)
+  const put=(y,a,s,age,layer,h=surface(wood,y,a))=>{if(h&&h.p.y>.01&&Math.hypot(h.p.x,h.p.z)<.5)leaves.push({...h,s,age,layer,spin:(rng()-.5)*1.7,shade:rng()})}
+  const mossy=(y,a,w)=>{ // a soft draped patch: moss in the middle, bark at the rim
+    const c=surface(wood,y,a);if(!c)return;const base=g.p.length/3,at=(da,dy)=>{const h=surface(wood,max(.012,y+dy),a+da/.155);return h&&h.p.distanceTo(c.p)<w*2.2?h:c}
+    g.v(c.p.clone().addScaledVector(c.n,.003),c.n,barkAt(c.p).lerp(MOSS,.92),0)
+    for(const [r,k] of [[.6,.72],[1,0]])for(let i=0;i<8;i++){const t=i/8*2*PI,q=r*(.85+.3*rng()),h=at(cos(t)*w*q,sin(t)*w*1.45*q);g.v(h.p.clone().addScaledVector(h.n,.003),h.n,barkAt(h.p).lerp(MOSS,k),0)}
+    for(let i=0;i<8;i++){const a1=base+1+i,b1=base+1+(i+1)%8;g.i.push(base,b1,a1,a1,b1,a1+8,b1,b1+8,a1+8)}
+  }
+  for(let k=0;k<o.stems;k++){
+    const a0=.5+(k-(o.stems-1)/2)*(o.wind>2?.95:.5)+(rng()-.5)*.25,top=o.top[k],ph=rng()*6
+    const at=y=>a0+o.wind*y*(k%2&&o.wind<2?-.5:1)+.16*sin(y*8+ph);let line=[]
+    const flush=()=>{if(line.length>2)g.tube(line,u=>lerp(.0145,.005,u**.7)*(1-.35*(line.top||0)),C('#8a6844'),()=>0,4);line=[]}
+    for(let y=.012;y<=top;y+=.04){const h=surface(wood,y,at(y));if(!h)continue;const q=h.p.addScaledVector(h.n,.003);if(line.length&&line[line.length-1].distanceTo(q)>.11){flush()}line.push(q)}
+    flush()
+    if(o.moss)for(let y=.05;y<top*.9;y+=.165)mossy(y,at(y)+(rng()-.5)*.9,lerp(.17,.085,y/top))
+    for(let y=.02;y<top;y+=.031){const u=y/top,w=.125*(1-u)**.7+.014,n=max(1,Math.round(3*(1-u*.72)-rng()*.5))
+      for(let j=0;j<n;j++){const side=n===1?(Math.round(y/.031)%2?1:-1)*.75:(j+.5)/n*2-1+(rng()-.5)*.5;put(y+(rng()-.5)*.012,at(y)+side*w/.155,lerp(.047,.024,u)*(.78+rng()*.44),u,rng())}
+      if(rng()<.22)put(y,at(y)+(rng()<.5?-1:1)*(w+.035+rng()*.05)/.155,.021+rng()*.01,1,0) // loose young leaves feather the edge
+    }
+  }
+  for(let k=0;k<o.skirt;k++)put(.02+rng()*.09,.5+(rng()-.5)*4.6,.042+rng()*.014,.1,rng())
+  for(let k=0;k<o.ground;k++){const a=.5+(rng()-.5)*4,r=.2+rng()*.17;leaves.push({p:V(cos(a)*r,.024,sin(a)*r),n:V(cos(a)*.25,1,sin(a)*.25).normalize(),s:.036+rng()*.014,age:.35,layer:rng()*.4,spin:rng()*6,shade:rng()})}
+  for(const {p,n,s,age,layer,spin,shade} of leaves){
+    X.set(0,1,0).cross(n);if(X.lengthSq()<.01)X.set(1,0,0);X.normalize();Y.crossVectors(n,X)
+    const cs=cos(spin),sn=sin(spin),x2=X.clone().multiplyScalar(cs).addScaledVector(Y,sn),y2=Y.clone().multiplyScalar(cs).addScaledVector(X,-sn),base=.007+.009*layer
+    const b0=g.p.length/3,rim=1+.0052/s // an even pen line, the same width on every leaf
+    for(const [x,y] of RING)g.v(p.clone().addScaledVector(x2,x*s*rim).addScaledVector(y2,(y+.1)*s*rim-.1*s).addScaledVector(n,max(.0045,base-.0055)),n,INKED,0)
+    for(let i=1;i<RING.length-1;i++)g.i.push(b0,b0+i,b0+i+1)
+    const col=WARM[Math.floor(shade*2.99)].clone().lerp(NEW[Math.floor(shade*1.99)],sm(age,.3,1)*.8+.14*layer),tip=col.clone().lerp(NEW[1],.32),inner=col.clone().lerp(SHADE,.25*(1-age))
+    const q0=g.v(p.clone().addScaledVector(n,base+s*.17),n,col.clone().lerp(NEW[1],.16))
+    RING.forEach(([x,y],i)=>g.v(p.clone().addScaledVector(x2,x*s).addScaledVector(y2,y*s).addScaledVector(n,base+(y<0?-y*.11*s:0)-(i%2?0:.04*s)),n.clone().addScaledVector(x2,x*.4).addScaledVector(y2,y*.3).normalize(),i===0||i===2||i===RING.length-2?tip:inner))
+    for(let i=0;i<RING.length;i++)g.i.push(q0,q0+1+i,q0+1+(i+1)%RING.length)
+  }
+  return g
+}
 // ---- vines: tufts at the canopy, tapering strands with paired hanging leaves, and swags between anchors ----
-export const VINE={A:{hang:5,swag:1,gap:.052},B:{hang:7,swag:2,gap:.044},C:{hang:10,swag:3,gap:.04}}
+export const VINE={A:{hang:5,swag:1,gap:.052},B:{hang:7,swag:2,gap:.044},C:{hang:10,swag:3,gap:.04},L:{hang:4,swag:1,gap:.056,lean:1}}
 const HEART=[[0,-1.3],[.66,-.3],[.52,.52],[0,.3],[-.52,.52],[-.66,-.3]]
 function leaf(g,p,yaw,pitch,roll,s,c,h){
   const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch,yaw,roll,'YXZ')),n=V(0,0,1).applyQuaternion(q)
@@ -107,10 +153,10 @@ export function vineSheet(o,under,seed=5102){
     const bend=V(rng()-.5,0,rng()-.5).multiplyScalar(.2),curl=V(rng()-.5,0,rng()-.5).normalize().multiplyScalar(.035)
     const pts=Array.from({length:8},(_,i)=>{const u=i/7;return a.clone().add(V(bend.x*sin(u*2.6)*.6+curl.x*u**4,-L*(u-.045*u**6)+.03,bend.z*u*u+curl.z*u**4))})
     const hang=q=>max(0,(a.y-q.y)/.9),curve=new THREE.CatmullRomCurve3(pts)
-    g.tube(pts,u=>lerp(.0085,.003,u),stem,hang,3)
-    for(let k=0;k<3;k++)leaf(g,a.clone().add(V(cos(k*2.1+seedYaw)*.03,-.012,sin(k*2.1+seedYaw)*.03)),PI/2-(k*2.1+seedYaw),-.75,0,.052,greens[k%2],0)
-    let d=.035,k=0;while(d<L-.006){const u=d/L,p=curve.getPointAt(min(1,u)),s=lerp(.052,.024,u**.8)*(.88+rng()*.24),yaw=seedYaw+k*2.5
-      const pair=u<.62?2:1;for(let j=0;j<pair;j++)leaf(g,p,yaw+j*PI,-.62-.2*rng(),(rng()-.5)*.5,s,greens[min(3,Math.floor(u*2.4+rng()*1.6))],hang(p))
+    g.tube(o.lean?pts.filter((_,i)=>i%2===1||i===0):pts,u=>lerp(.0085,.003,u),stem,hang,3)
+    for(let k=0;k<(o.lean?2:3);k++)leaf(g,a.clone().add(V(cos(k*2.1+seedYaw)*.03,-.012,sin(k*2.1+seedYaw)*.03)),PI/2-(k*2.1+seedYaw),-.75,0,.052,greens[k%2],0)
+    let d=.035,k=0;while(d<L-.006){const u=d/L,p=curve.getPointAt(min(1,u)),s=lerp(.052,.024,u**.8)*(o.lean?1.08:1)*(.88+rng()*.24),yaw=seedYaw+k*2.5
+      const pair=!o.lean&&u<.62?2:1;for(let j=0;j<pair;j++)leaf(g,p,yaw+j*PI,-.62-.2*rng(),(rng()-.5)*.5,s,greens[min(3,Math.floor(u*2.4+rng()*1.6))],hang(p))
       d+=o.gap*lerp(.9,1.15,u);k++}
   }
   anchors.forEach((a,i)=>strand(a,.3+.5*rng()+(i%3===0?.2:0),rng()*6))
@@ -157,6 +203,13 @@ export function boughs(style,seed=1,reach=.62){
   }
   return {k,curves:out}
 }
+export function flex(mesh,dip){ // bend grows with the square of the distance from the trunk, so the collar never moves
+  for(const m of mesh.children){const p=m.geometry.attributes.position;m.rest??=p.array.slice()
+    for(let i=0;i<p.count;i++){const x=m.rest[i*3];p.array[i*3+1]=m.rest[i*3+1]-(x>0?dip*sag(x):0)}
+    p.needsUpdate=true}
+  mesh.dip=dip
+}
+const sag=x=>(max(0,x-.16)/.5)**2
 export function boughMesh(k){
   const {body,outline}=k.geos(),m=worldTreeMaterials('treeCamphor'),g=new THREE.Group()
   body.computeBoundingSphere();const a=new THREE.Mesh(body,m.body),b=new THREE.Mesh(outline,m.outline)
@@ -205,7 +258,7 @@ export function stage(pair,style,climbMat,climbInk){
   const ma=boughMesh(BA.k),mb=boughMesh(BB.k);FA.add(ma);FB.add(mb);g.updateMatrixWorld(true)
   // world-space helpers in the stage's own (planet-local) frame
   const inv=()=>g.matrixWorld.clone().invert()
-  const on=(m,c,u)=>{m.updateWorldMatrix(true,false);return c.getPointAt(u).applyMatrix4(m.matrixWorld).applyMatrix4(inv())}
+  const on=(m,c,u)=>{m.updateWorldMatrix(true,false);const q=c.getPointAt(u);if(q.x>0)q.y-=(m.dip||0)*sag(q.x);return q.applyMatrix4(m.matrixWorld).applyMatrix4(inv())}
   const mid=a.o.clone().add(b.o).multiplyScalar(.5),n=mid.clone().normalize(),x=b.o.clone().sub(a.o).projectOnPlane(n).normalize(),z=x.clone().cross(n).normalize()
   const L=.62,tipA=on(ma,BA.curves[0],.97),tipB=on(mb,BB.curves[0],.97)
   const hook=tipA.clone().add(tipB).multiplyScalar(.5).addScaledVector(n,.60)
@@ -225,8 +278,8 @@ export function stage(pair,style,climbMat,climbInk){
   const W=4.35 // rad/s
   function at(t){
     const land=T.release+T.drop,theta=t<T.walk+T.leap?.03*sin(t*1.7):t<T.release?(()=>{const s=t-T.walk-T.leap;return (.30+.24*ease(s/1.2))*sin(W*s-.25)})():.50*Math.exp(-1.1*(t-T.release))*cos(W*(t-T.release)+.2)
-    const dipA=t<T.walk?.022*ease(t*2):.022*Math.exp(-4*(t-T.walk))*cos(10*(t-T.walk)),dipB=t<land?0:.02*ease((t-land)*9)+.045*damp(t-land)
-    ma.rotation.z=-dipA;mb.rotation.z=-dipB;g.updateMatrixWorld(true)
+    const dipA=t<T.walk?.012*ease(t*2):.012*Math.exp(-5*(t-T.walk))*cos(9*(t-T.walk)),dipB=t<land?0:.012*ease((t-land)*6)+.013*damp(t-land,5,9)
+    flex(ma,dipA);flex(mb,dipB);g.updateMatrixWorld(true)
     const {y,xx}=swingVineTo(theta),hand=hook.clone().addScaledVector(y,-grip)
     const top=(m,c,u,r=R0)=>on(m,c,u).addScaledVector(n,r)
     const hands=new THREE.Vector3()
