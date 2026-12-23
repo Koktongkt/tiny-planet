@@ -20,7 +20,7 @@ export const ITEMS = {
   clay: { name: 'Clay', cat: 'water', desc: 'Cool grey clay from the shore.' },
   driftwood: { name: 'Driftwood', cat: 'water', desc: 'Smoothed silver by the sea.' },
   rice: { name: 'Rice', cat: 'terraces', desc: 'A bundle of golden rice.' },
-  bamboo: { name: 'Bamboo', cat: 'terraces', desc: 'Hollow, light and green.' },
+  bamboo: { name: 'Rice Straw', cat: 'terraces', desc: 'Sun-dried stalks tied for weaving.' },
   tea: { name: 'Tea Leaves', cat: 'terraces', desc: 'Young leaves from the tea bushes.' },
   stone: { name: 'Stone', cat: 'cliff', desc: 'A good flat stone.' },
   crystal: { name: 'Crystal', cat: 'cliff', desc: 'It hums faintly near the waterfall.' },

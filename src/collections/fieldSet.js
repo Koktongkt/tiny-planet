@@ -182,19 +182,26 @@ area('06','Rice terraces','field')
 add('tea','Tea tips','flower',sprig('#427b42',lime,3))
 add('spring_tea','First spring tea','flower',sprig('#81aa43','#c9da5c',2),'Spring')
 add('fragrant_rice','Fragrant rice','rice',grain('#d4aa54',cream))
-function shoot(a,b){return ({axis,leaves})=>{
- for(let i=0;i<5;i++){axis([0,i*13,0],[2,i*13+20,0],25-i*4,i%2?a:b,19-i*4)}
- leaves(1,66,0,3,18,1.18)
-}}
-add('bamboo_shoot','Bamboo shoot','mushroom',shoot('#a18942','#d4bd72'),'Spring')
-add('gold_shoot','Golden bamboo shoot','mushroom',shoot('#e7ae43','#ffe7a3'))
-add('bamboo','Bamboo sections','rice',({disc,ring,k})=>{
- for(const x of [-12,12]){
- const h=x<0?95:71
- disc(x,h/2,0,11,h,leaf);disc(x,h,0,9,2,fir)
- for(let y=h;y>0;y-=28)ring(x,y,0,11,1.8,lime)
+// Retain the original inventory and journal keys for existing saves.
+function peaPod(skin,seed){return ({axis,oval,k})=>{
+ axis([0,0,0],[1,75,0],2.5,fir)
+ for(const side of [-1,1]){
+  const y=side===1?62:74
+  k.leaf([0,y-4,0],34,side*1.48,.66,side===1?lime:leaf)
+  axis([0,y,0],[side*15,y-5,2],1.8,leaf)
+  oval(side*17,y-27,3,10,26,6,skin,side*.17)
+  for(let i=-1;i<=1;i++)oval(side*(17-i*2),y-27+i*13,8,6.5,7,4,seed)
  }
- k.leaf([11,43,0],39,1.5,.6,lime,{w:.46})
+}}
+add('bamboo_shoot','Spring field peas','flower',peaPod('#559340','#c4e95d'),'Spring')
+add('gold_shoot','Golden field peas','flower',peaPod('#db8d31','#ffe38a'))
+add('bamboo','Rice straw','rice',({axis,ring})=>{
+ each(13,(i,a)=>{
+  const x=14*sin(a),z=14*cos(a)
+  axis([x,1,z],[x*.62,34,z*.62],2.7,i%2?'#ddaa54':'#f3cd78')
+  axis([x*.62,34,z*.62],[x*1.6,70+i%5*4,z*1.6],2.6,i%2?'#e4b555':'#ffdf86')
+ })
+ for(const h of [31,36])ring(0,h,0,12,2.4,'#94572d')
 })
 add('ginger','Fresh ginger','shell',({oval,ring})=>{
  oval(0,16,0,33,14,17,'#e0aa68',.15)

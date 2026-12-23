@@ -15,7 +15,7 @@ Explore → gather, fish or observe → record in the illustrated journal → us
 | A Foundation | 1 Audit items, spawns, recipes and interactions · 2 Shared item definitions · 3 Contact, attachment and gathering physics · 4 Save compatibility, migration and preview studio |
 | B Models | 5 Camphor Forest · 6 Meadow, bee farm and terraces · 7 Lake, river, harbour and coast · 8 Peak, ruins and seasonal finds |
 | C Placement | 9 Natural placement and reachable stands · 10 Harvested states and regrowth · 11 Season, weather and tide · 12 Wildlife, collisions and environmental reactions |
-| D Motion | 13 Ground finds and flowers · 14 Plants, fruit, rice and bamboo · 15 Heavy objects, tools, wool and honey · 16 Discoveries, satchel and repeat pickup |
+| D Motion | 13 Ground finds and flowers · 14 Plants, fruit, rice and straw · 15 Heavy objects, tools, wool and honey · 16 Discoveries, satchel and repeat pickup |
 | E Inventory | 17 Responsive leather satchel · 18 Illustrated icons and details · 19 Journal and discoveries · 20 Sorting, favourites, recipe tracking and storage |
 | F Making | 21 Stations and recipes · 22 Mill, apiary and processing · 23 Tool contact and crafting motion · 24 Furniture, decor, textiles and keepsakes |
 | G Cooking | 25 Kitchen and cookbook · 26 Ingredients and dishes · 27 Cooking actions, effects and interactions · 28 Recipes, serving, eating and auto-cook |
@@ -36,7 +36,7 @@ Handmade toon geometry, shared warm ink, contact shading, natural variations and
 | Camphor Forest | Broken mossy limbs, root-side mushrooms, capped acorns, layered cones, camphor leaves, herbs, moss, chestnuts, berries | More fungi after rain, golden chanterelle, ancient seed, silver leaf, medicinal bloom, abandoned monkey treasure, luminous fungus |
 | Golden Meadow | Wheat, wildflowers, dandelions, clover, lavender, fleece, flax, strawberries | Four-leaf clover, golden wheat, blue bloom, soft fleece, shed feathers |
 | Bee farm | Honey, wax, comb, persimmons, apricots, nectar | Wildflower honey, golden comb, exceptional fruit, occasional guidance from Hina |
-| Terraces | Select golden paddy bundles, young tea tips, bamboo shoots and sections, ginger, spring onions, yuzu | Fragrant rice, first spring tea, golden shoot |
+| Terraces | Select golden paddy bundles, young tea tips, spring field peas and rice straw, ginger, spring onions, yuzu | Fragrant rice, first spring tea, golden field peas |
 | Lake and river | Reeds, lotus flowers and roots, water chestnuts, exposed clay, pebbles, freshwater fish | Blue lotus, ancient shell, unusual river stone |
 | Harbour and lighthouse | Scallops, spiral shells, clams, weathered wood, seaweed, sea glass, salt, coastal fish | Low-tide finds, pearl, rare glass, bottle message, unusual shell, sailor keepsake. Leave crabs alone |
 | Keeper's Peak and ruins | Stone, embedded minerals, crystals, glow moss, spring water, coins and shards | Inscriptions, Keeper relics, moon crystal, forgotten bell, ancient ceramics |
@@ -51,7 +51,7 @@ Approach a reachable stand, settle planted feet, turn and look, reach, contact, 
 | --- | --- |
 | G01–06 | Pinch small find · kneel and twist mushroom · pluck stem · occasional smell · steady branch and pick berries · support and pinch herbs |
 | G07–12 | Reach and twist fruit · shake tree · lift branch by one end · squat and lift weight · brush sand from shell · fill container |
-| G13–18 | Cut reeds · bundle and cut rice · cut bamboo · chip mineral · scoop clay · brush sheep |
+| G13–18 | Cut reeds · bundle and cut rice · bind rice straw · chip mineral · scoop clay · brush sheep |
 | G19–24 | Inspect hive frame · cup, observe and release firefly · catch leaf · excavate and brush relic · inspect rarity · open, stow and close satchel |
 
 Bend stems, release petals, shake off soil or sand, spring branches back, sway rice, chip stone, drift fibres, stretch honey, ripple and drip water. Trial seconds: quick 0.7–1, normal 1–1.5, tool 1.5–2.2, animals and discovery 2–3, repeats 0.6–1. Stay low for adjacent picks and bundle where possible.
@@ -66,7 +66,7 @@ Paper field guide with sketches, annotations and pressed flowers. Flora, fungi, 
 
 Target 60–80 projects. Keep basic work at home and unlock convenient alternatives to learned specialist techniques. Aim for one intermediate stage. Home bench for timber, tools and furnishings. Kitchen for food. Windmill for flour, milling cottage for textiles, apiary for wax, Ume for incense and dried plants, harbour for tackle, Masaru for supplies and patterns, terraces for rice and tea.
 
-Branches → timber, reeds → twine, bamboo → strips, clay → ceramics, wool → yarn, flax → thread, wheat → flour, tea → dried leaves, comb → honey and wax, flowers → dried arrangements and dyes, shells → beads.
+Branches → timber, reeds → twine, rice straw → binding, clay → ceramics, wool → yarn, flax → thread, wheat → flour, tea → dried leaves, comb → honey and wax, flowers → dried arrangements and dyes, shells → beads.
 
 C01–07 measure, saw, hammer, sand, weave, knit, shape clay. C08–14 tie, arrange flowers, pour wax, grind herbs, mill, paint, inspect. Show actual parts, e.g. thread shells onto driftwood and hear the chime. Allow quick repeats.
 
@@ -78,7 +78,7 @@ Select an illustrated recipe at the counter, stage ingredients, prepare, visibly
 
 K01–06 lay out, wash, chop, slice, knead, shape rice. K07–12 crack egg, stir, flip, grill, drizzle honey, grind herbs. K13–18 brew, pour, remove baking, garnish, taste, serve.
 
-Target 40–50 dishes. Rice balls, mushroom/bamboo/vegetable/fish rice, mushroom/pumpkin/vegetable soups, fish broth, grilled mackerel or ayu, steamed bream, stew, vegetable noodles, mushroom udon, coastal noodles, milk bread, honey bread, berry tart, chestnut buns, honey persimmon, fruit jelly, strawberry cake, rice dumplings, berry/apricot jam, yuzu marmalade, green/roasted/herbal/honey yuzu teas, juice, warm honey, iced tea, picnic bento, harvest feast and moon-viewing sweets.
+Target 40–50 dishes. Rice balls, mushroom/pea/vegetable/fish rice, mushroom/pumpkin/vegetable soups, fish broth, grilled mackerel or ayu, steamed bream, stew, vegetable noodles, mushroom udon, coastal noodles, milk bread, honey bread, berry tart, chestnut buns, honey persimmon, fruit jelly, strawberry cake, rice dumplings, berry/apricot jam, yuzu marmalade, green/roasted/herbal/honey yuzu teas, juice, warm honey, iced tea, picnic bento, harvest feast and moon-viewing sweets.
 
 Learn through friendship, watching, errands or discovery. Kiko teaches tea and pastries, Daikichi wok and noodles, Fuku traditional meals, Ume herbs, Mitsuki honey desserts, Hina fruit treats, Jiro freshwater fish, Mio seafood, Nagi preserves and Masaru combinations and books. Eat at home, enjoy rainy tea, picnic on a blanket at the lookout or lake, share at the harbour or pack for the train. Coordinate with independent routines.
 
@@ -169,3 +169,16 @@ KT approved the expanded Field finds gallery. Preserve all 107 studies including
 Keep concepts separate from inventory IDs. The twelve fish illustrate existing species, with catch and stock logic unchanged. Seasonal and location filters in the review do not unlock seasons in play. Pickup poses and habitat bases are reference fixtures. The approved models are the source for C, with placement and reaction decisions reviewed separately. Reuse the selected geometry and release its buffers on replacement. Do not populate the world with studio plinths.
 
 The 107 entries were exercised in a 390 × 844 Chromium viewport with close-up, habitat, pickup and icon checks. Hand and satchel tolerances passed, including rechecks after model refinements. This is not a device or live-world budget test.
+
+## C • Placement review, 23 December 2026
+
+Run the Vite dev server and open `/?enter&nosave&t=day&out&at=forest&fieldReview`. Use `window.__fields.frame('mushroom-show-0',1.95,1.85,.44)` to review at the stand and set `window.__fields.view=null` to resume the regular camera. Reload for an untouched world. The development flag and disposable save are both required.
+
+- **9**. [Placement](../src/collections/fieldLayout.js) keeps the original spot IDs. The current layout checks 164 land sites, including seasonal slots. Six fishing spots keep their own shore approaches. Keep the find, stance and approach off decks, water, paddy meshes, tall steps and blockers. These checks establish local clearance. They do not prove navigation from every point on the planet.
+- **10**. [Source dressing](../src/collections/fieldArt.js) stays after the pick. [Recovery](../src/collections/fieldRules.js) uses the saved taken day, including day zero. Branches and flowers return daily, berries, mushrooms and tea in two days, rice, straw, persimmons, stone and shards in three, crystals in five. No second stock ledger.
+- **11**. Existing seasons, night rules and forage counts apply. A wet spell allows day-old mushrooms to return through the rest of the session day. Two shell beds use the planet rotation as a low-tide proxy. This does not animate the ocean height.
+- **12**. A busy stand delays collection. Nearby movement bends soft plants. A dry daylight meadow pick can startle one resting insect within 0.46 units, subject to the shared cooldown. No new wildlife spawns or scheduled meetings.
+
+The review covers the existing spot system. Bee farm, garden, sheep, fishing and excavation retain their existing interactions. Concept studies have no automatic inventory mapping. The live handoff animation is part of D. Check real touch hardware, wildlife response and longer runs before enabling the changes in ordinary play.
+
+See the [122 recipes and unlock conditions](recipe-plan.md) for ingredients, outputs, purposes, gift, quest and discovery rewards and the reverse index of 107 finds.

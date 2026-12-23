@@ -129,7 +129,7 @@ export function Prop({ item, s = 1 }) {
     case 'clay': return <group scale={s}><Mx geo={GE.sph} mat={t('clay', '#b8aca0')} scale={[0.06, 0.025, 0.05]} position={[0, 0.008, 0]} /><Mx geo={GE.sph} mat={t('clay', '#b8aca0')} scale={[0.03, 0.02, 0.03]} position={[0.04, 0.015, 0.02]} /></group>
     case 'driftwood': return <group scale={s}><Mx geo={GE.cyl} mat={t('drift', '#c8bca8')} scale={[0.02, 0.2, 0.02]} position={[0, 0.015, 0]} rotation={[0.2, 0.4, Math.PI / 2]} /><Mx geo={GE.cyl} mat={t('drift', '#c8bca8')} scale={[0.012, 0.07, 0.012]} position={[0.04, 0.035, 0.02]} rotation={[0, 0, 0.6]} /></group>
     case 'rice': return <group scale={s}>{[0, 1, 2, 3].map(i => <group key={i} position={[Math.cos(i * 1.6) * 0.015, 0, Math.sin(i * 1.6) * 0.015]} rotation={[Math.sin(i) * 0.25, 0, Math.cos(i) * 0.25]}><mesh geometry={GE.cyl} material={t('ricest', '#a8944a')} scale={[0.003, 0.12, 0.003]} position={[0, 0.06, 0]} /><Mx geo={GE.sph} mat={t('riceg', '#f2d27a')} scale={[0.009, 0.028, 0.009]} position={[0.008, 0.12, 0]} rotation={[0, 0, -0.5]} hull={1.2} /></group>)}<Mx geo={GE.cyl} mat={t('tie', '#d9655b')} scale={[0.014, 0.008, 0.014]} position={[0, 0.05, 0]} /></group>
-    case 'bamboo': return <group scale={s}>{[0, 1, 2].map(i => <group key={i} position={[(i - 1) * 0.03, 0, (i % 2) * 0.025]}><Mx geo={GE.cyl} mat={t('bam', '#8fbf6a')} scale={[0.011, 0.34 - i * 0.05, 0.011]} position={[0, 0.17 - i * 0.025, 0]} hull={1.25} />{[0.08, 0.18].map(y => <mesh key={y} geometry={GE.cyl} material={t('bamk', '#6f9e4f')} scale={[0.013, 0.006, 0.013]} position={[0, y, 0]} />)}<Mx geo={GE.sph} mat={t('bleaf', '#7fae5f')} scale={[0.04, 0.008, 0.012]} position={[0.03, 0.3 - i * 0.05, 0]} rotation={[0, i, 0.4]} /></group>)}</group>
+    case 'bamboo': return <group scale={s}>{[-2,-1,0,1,2].map(i=><Mx key={i} geo={GE.cyl} mat={t('straw','#e4b353')} scale={[.009,.105+.007*Math.abs(i),.009]} position={[i*.014,.058,Math.cos(i)*.013]} rotation={[0,0,-i*.086]} />)}<Mx geo={GE.cyl} mat={t('twine','#935331')} position={[0,.043,0]} scale={[.041,.012,.041]} /></group>
     case 'tea': return <group scale={s}><Mx geo={GE.ico} mat={t('teab', '#5a8a44')} scale={[0.08, 0.055, 0.075]} position={[0, 0.045, 0]} />{[0, 1, 2, 3].map(i => <mesh key={i} geometry={GE.sph} material={t('teal', '#9cc46a')} scale={[0.016, 0.006, 0.01]} position={[Math.cos(i * 1.6) * 0.05, 0.09, Math.sin(i * 1.6) * 0.05]} />)}</group>
     case 'stone': return <group scale={s}><Mx geo={GE.ico} mat={t('stone', '#b8b0a4')} scale={[0.05, 0.03, 0.045]} position={[0, 0.015, 0]} /><Mx geo={GE.ico} mat={t('stone2', '#a8a094')} scale={[0.028, 0.02, 0.026]} position={[0.05, 0.01, 0.02]} /></group>
     case 'crystal': return <group scale={s}><Mx geo={GE.cone} mat={G_CRYS} scale={[0.022, 0.1, 0.022]} position={[0, 0.05, 0]} /><Mx geo={GE.cone} mat={G_CRYS} scale={[0.016, 0.07, 0.016]} position={[0.03, 0.035, 0.01]} rotation={[0, 0, -0.4]} /><Mx geo={GE.cone} mat={G_CRYS} scale={[0.014, 0.06, 0.014]} position={[-0.025, 0.03, -0.01]} rotation={[0.2, 0, 0.45]} /></group>
@@ -261,6 +261,17 @@ export function GameWorld() {
   useEffect(() => { const u = () => force(); const unsub = (window.__gameSub = window.__gameSub || []); unsub.push(u); return () => { const k = unsub.indexOf(u); if (k >= 0) unsub.splice(k, 1) } }, [])
   const _pp = useMemo(() => new THREE.Vector3(), []), _w = useMemo(() => new THREE.Vector3(), [])
   const freezePick = q.has('pick') ? +q.get('pick') : null
+  // Milestone C review uses a disposable world and never changes a player's save.
+  const field=useRef(null)
+  useEffect(()=>{
+    if(!import.meta.env.DEV||!L||OLD_WORLD||!q.has('nosave')||!q.has('fieldReview'))return
+    let active=true
+    const context={L,G,GAME,T,refs:refs.current,planetRef,camera,force}
+    import('../collections/fieldPass.js').then(({setup})=>{
+      if(active){field.current=setup(context);force()}
+    })
+    return ()=>{active=false;field.current?.dispose();field.current=null}
+  },[L,camera])
   // act on the nearest interactable (E / tap)
   useEffect(() => {
     GAME.actions.act = () => {
@@ -278,12 +289,12 @@ export function GameWorld() {
     GAME.actions.tapSpot = (sp) => { GAME.P.target = sp.stand.clone(); G.autoAct = sp.id }
   }, [])
   const pickup = (sp) => {
-    if (anim.current[sp.id]) return
+    if (anim.current[sp.id] || field.current?.deny(sp)) return
     camera.updateMatrixWorld(); _w.copy(sp.pos).applyMatrix4(planetRef.current.matrixWorld).project(camera)
     G.ui.fly = [...G.ui.fly, { id: sp.id + performance.now(), item: sp.item, x: (_w.x * 0.5 + 0.5) * innerWidth, y: (-_w.y * 0.5 + 0.5) * innerHeight }]; emit()
     const isWater = sp.item === 'water'; startAct(isWater ? 'water' : 'pick', { item: sp.item, dur: isWater ? 1.6 : GESTURE_DUR[gestureOf(sp.item)], spark: sp.pos, sparkDelay: 280, sparkN: 12, sparkCol: isWater ? 'water' : 'gold', sound: isWater ? 'water' : 'pick' })
     anim.current[sp.id] = { t0: performance.now() + 280 }
-    if (freezePick == null) setTimeout(() => { markTaken(sp.id); add(sp.item); if (sp.item !== 'wool' && sp.item !== 'water') notePickup(G.s.hints, sp.item, G.s.day); G.onGather && G.onGather(sp.item); G.onActivity && G.onActivity(sp.forage !== undefined ? 'forage' : 'gather'); delete anim.current[sp.id]; force() }, 980)
+    if (freezePick == null) setTimeout(() => { markTaken(sp.id); field.current?.picked(sp); add(sp.item); if (sp.item !== 'wool' && sp.item !== 'water') notePickup(G.s.hints, sp.item, G.s.day); G.onGather && G.onGather(sp.item); G.onActivity && G.onActivity(sp.forage !== undefined ? 'forage' : 'gather'); delete anim.current[sp.id]; force() }, 980)
   }
   useFrame((_, dt) => {
     const P = GAME.P; if (!P || !L) return
@@ -292,10 +303,12 @@ export function GameWorld() {
     const H = GAME.H, inside = !!(H && (H.inside || H.alt)) // H.alt: the Stage C museum interior
     const cands = CANDS; cands.length = 0
     const consider = (o, d, lim) => { if (inside && !o.inside) return; if (d < lim) cands.push({ o, d, lim, cos: null }) } // indoors only the house's own interactables count
-    forageTick(force); let forageShown = 0
+    forageTick(force)
+    field.current?.tick(P,dt,FORAGE_N)
+    let forageShown = 0
     for (const sp of L.spots) {
       const g = refs.current[sp.id]; if (!g) continue
-      const live = available(sp.id) && (!sp.night || night) && (sp.forage === undefined || sp.forage < (FORAGE_N[sp.item] || 0))
+      const live = (field.current?.live(sp) ?? available(sp.id)) && (!sp.night || night) && (sp.forage === undefined || sp.forage < (FORAGE_N[sp.item] || 0))
       const dc = camera.position.distanceTo(_w.copy(sp.pos).applyMatrix4(planetRef.current.matrixWorld))
       const a = anim.current[sp.id]
       if (a) { // pop -> fly to the player's bag
@@ -310,6 +323,7 @@ export function GameWorld() {
       if (g.visible && sp.forage !== undefined && ++forageShown > (TOUCH ? 1 : 2)) g.visible = false //   a short draw range, at most 2 on screen (1 on touch: mobile.village sits at its 350k cap)
       if (g.visible) {
         g.position.copy(sp.pos); g.scale.setScalar(1)
+        field.current?.pose(sp,g)
         if (sp.item === 'firefly') g.position.addScaledVector(sp.n, Math.sin(performance.now() / 600 + sp.spin) * 0.05)
         if (sp.item === 'glowmoss') g.scale.setScalar(G.s.tools.lantern && night ? 1.25 : 1)
         const d = _pp.distanceTo(sp.standPos); consider({ kind: 'spot', spot: sp, id: sp.id, at: atPlanet(sp.water ? sp.standPos : sp.pos, sp.water ? 0.05 : sp.item === 'firefly' ? 0.18 : 0.1), obj: sp.water ? null : g }, d, sp.water ? 0.75 : sp.item === 'firefly' ? 0.5 : 0.42)
@@ -422,7 +436,7 @@ export function GameWorld() {
     if (best) best.weight = promptWeight(best)
     const id = best ? best.id : null
     if (id !== (G.near && G.near.id)) { G.near = best; emit() } else G.near = best // same target: keep its anchor and fields fresh
-    if (G.autoAct && best && best.id === G.autoAct) { G.autoAct = null; GAME.actions.act() }
+    if (G.autoAct && best && best.id === G.autoAct && (!field.current || !best.spot || field.current.arrived(best.spot,P))) { G.autoAct = null; GAME.actions.act() }
     placePrompt(camera, dt, H && H.playerObj) // the in-world bubble follows its anchor
     const bu = refs.current.__burst, now = performance.now() / 1000
     // light-weight target: gold outline on the item (see-through while the traveller covers it); water: a ring of sparkles
@@ -440,6 +454,7 @@ export function GameWorld() {
       if (pl && inside) H.ghost(gh, pl, GHOST)
       else if (pl) { pl.in = null; gh.scale.setScalar(1); const n = P.n.clone().addScaledVector(P.fwd, 0.32 / R).normalize(), p = place(n, 0, pl.rot); gh.position.copy(p.pos); gh.quaternion.copy(p.q); pl.n = n.toArray(); pl.ok = n.angleTo(L.homeN) < 2.2 / R; GHOST.color.set(pl.ok ? '#bff0c8' : '#ffb8a8') } }
   })
+  useFrame(()=>field.current?.reviewCamera(),.9)
   if (!L) return null
   return <group>
     {L.spots.map(sp => <group key={sp.id} ref={el => { if (el) refs.current[sp.id] = el }} position={sp.pos} quaternion={place(sp.water ? sp.n : sp.n, 0, sp.spin).q}

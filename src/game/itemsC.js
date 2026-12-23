@@ -23,7 +23,7 @@ for (const [id, l] of Object.entries(ITEM_LABELS_C)) ITEMS[id] = { ...ITEMS[id],
 // Seasonal forage + new relics (Codor ids, contract v1). Text: Studio (art-c items 4).
 export const FORAGE_RELIC_TEXT = {
   sakura: { name: 'Sakura Petals', desc: 'A handful of blossom the wind let go of. It will not last, which is the point.' },
-  bamboo_shoot: { name: 'Bamboo Shoot', desc: 'Dug up just as it peeked out of the soil. Tender, if you are quick.' },
+  bamboo_shoot: { name: 'Spring Field Peas', desc: 'Sweet green pods from the paddy banks.' },
   cicada_shell: { name: 'Cicada Shell', desc: 'Left on a tree trunk by someone who grew up and flew away. Very light. Very brave.' },
   sunflower: { name: 'Sunflower', desc: 'Taller than her, and always looking at the sun. Even on cloudy days it remembers where it is.' },
   maple_leaf: { name: 'Maple Leaf', desc: 'Red as a tiny hand waving goodbye to summer. Pressed in a book, it keeps waving.' },
@@ -37,7 +37,7 @@ export const FORAGE_RELIC_TEXT = {
   relic_mask: { name: 'Festival Mask', desc: 'A grinning fox for a summer festival. Cracked at one ear, but still smiling.' },
   relic_bowl: { name: 'Tea Bowl', desc: 'Lopsided, thumb-printed and lovely. The glaze ran where it wanted, and the potter let it.' },
 }
-const CAT_C = { bamboo_shoot: 'forest', chestnut: 'forest', cicada_shell: 'forest', maple_leaf: 'forest', persimmon: 'meadow', yuzu: 'meadow', sakura: 'meadow', sunflower: 'meadow', snowdrop: 'meadow' }
+const CAT_C = { bamboo_shoot: 'terraces', chestnut: 'forest', cicada_shell: 'forest', maple_leaf: 'forest', persimmon: 'meadow', yuzu: 'meadow', sakura: 'meadow', sunflower: 'meadow', snowdrop: 'meadow' }
 for (const [id, l] of Object.entries(FORAGE_RELIC_TEXT)) ITEMS[id] = { ...ITEMS[id], ...l, cat: CAT_C[id] || 'treasure' }
 // Ruins museum (art-c item 7): plaque lines (one per donatable id, Professor Hoshino's handwriting) + his reactions.
 export const PLAQUE_TEXT = {

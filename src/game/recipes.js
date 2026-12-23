@@ -4,7 +4,7 @@ import { RECIPE as BIKE_RECIPE } from '../systems/bike.js'
 export const RECIPES = [
   { id: 'rod', cat: 'Tools', makes: 'rod', needs: [['wood', 2], ['reed', 3]] },
   { id: 'can', cat: 'Tools', makes: 'can', needs: [['clay', 3]] },
-  { id: 'lantern', cat: 'Tools', makes: 'lantern', needs: [['bamboo', 2], ['firefly', 3]] },
+  { id: 'lantern', cat: 'Tools', makes: 'lantern', needs: [['bamboo', 2], ['wood', 1], ['firefly', 3]] },
   { id: 'onigiri', cat: 'Food', makes: 'onigiri', needs: [['rice', 2], ['fish', 1]], cook: 'press' },
   { id: 'soup', cat: 'Food', makes: 'soup', needs: [['mushroom', 3], ['water', 1]], cook: 'stir' },
   { id: 'jam', cat: 'Food', makes: 'jam', needs: [['berries', 4]], cook: 'stir' },

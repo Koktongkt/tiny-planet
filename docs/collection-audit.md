@@ -12,7 +12,7 @@ Spawn quantities are placement requests. The terrain search can reject blocked c
 | moonleaf | Moonleaf | inv | garden bed Ume | – | – | drawer, remedy, gift | – |
 | lavender | Lavender | inv | garden bed Ume | – | – | drawer, remedy, gift | – |
 | sunpetal | Sunpetal | inv | garden bed Ume | – | – | drawer, remedy, gift | – |
-| wood | Wood | inv | spot forest ×6, showcase forest ×1 | heavy | – | drawer, ingredient, gift | rod, bridge, bike |
+| wood | Wood | inv | spot forest ×6, showcase forest ×1 | heavy | – | drawer, ingredient, gift | rod, lantern, bridge, bike |
 | pinecone | Pinecone | inv | spot forest ×5, showcase forest ×1 | pluck | – | drawer, ingredient, gift | pine_tea |
 | mushroom | Mushroom | inv | spot forest ×6, showcase forest ×1 | pluck | – | drawer, ingredient, gift | soup |
 | acorn | Acorn | inv | spot forest ×5, showcase forest ×1 | pluck | – | drawer, ingredient, gift | acorn_cookie |
@@ -28,7 +28,7 @@ Spawn quantities are placement requests. The terrain search can reject blocked c
 | clay | Clay | inv | spot lake ×4 shore, excavate Keeper sites | scoop | – | drawer, ingredient, gift | can, mosslamp, crystal_lamp |
 | driftwood | Driftwood | inv | spot harbour ×4 shore | heavy | – | drawer, ingredient, gift | chime |
 | rice | Rice | inv | spot terraces ×6 | bush | – | drawer, ingredient, gift | onigiri, acorn_cookie |
-| bamboo | Bamboo | inv | spot terraces ×4 edge | pull | – | drawer, ingredient, gift | lantern, basket |
+| bamboo | Rice Straw | inv | spot terraces ×4 edge | bush | – | drawer, ingredient, gift | lantern, basket |
 | tea | Tea Leaves | inv | spot terraces ×4 edge | bush | – | drawer, ingredient, gift | teacup |
 | stone | Stone | inv | spot cliff ×5 base | heavy | – | drawer, ingredient, gift | bridge, bike |
 | crystal | Crystal | inv | spot cliff ×3 base, excavate Keeper sites, picnic chest cliff | chip | – | donate, drawer, ingredient, gift | crystal_lamp |
@@ -76,7 +76,7 @@ Spawn quantities are placement requests. The terrain search can reject blocked c
 | sea_bream | Red Sea Bream | inv | rare catch harbour | – | – | donate, gift | – |
 | lake_lord | Lord of the Lake | inv | rare catch lake | – | – | donate, gift | – |
 | sakura | Sakura Petals | inv | seasonal village ×4 spring | pluck | – | gift | – |
-| bamboo_shoot | Bamboo Shoot | inv | seasonal terraces ×4 spring | pluck | – | gift | – |
+| bamboo_shoot | Spring Field Peas | inv | seasonal terraces ×4 spring | pluck | – | gift | – |
 | cicada_shell | Cicada Shell | inv | seasonal forest ×5 summer | pluck | – | gift | – |
 | sunflower | Sunflower | inv | seasonal village ×4 summer | pluck | – | gift | – |
 | maple_leaf | Maple Leaf | inv | seasonal forest ×5 autumn | pluck | – | gift | – |
@@ -96,7 +96,7 @@ Spawn quantities are placement requests. The terrain search can reject blocked c
 | --- | --- | --- | --- | --- |
 | rod | Tools | 2 × wood, 3 × reed | rod | – |
 | can | Tools | 3 × clay | can | – |
-| lantern | Tools | 2 × bamboo, 3 × firefly | lantern | – |
+| lantern | Tools | 2 × bamboo, 1 × wood, 3 × firefly | lantern | – |
 | onigiri | Food | 2 × rice, 1 × fish | onigiri | press |
 | soup | Food | 3 × mushroom, 1 × water | soup | stir |
 | jam | Food | 4 × berries | jam | stir |
