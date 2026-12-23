@@ -12,7 +12,7 @@
 //   <Prop id="pouf" position={[x, 0, z]} />                          // React wrapper (props/Prop.jsx)
 import * as THREE from 'three'
 import { memory } from '../memory/index.js'
-import { indexPaintedBatch } from '../memory/paintedBatch.js'
+import { indexPaintedBatch, pairStaticInk } from '../memory/paintedBatch.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
@@ -331,7 +331,10 @@ class Builder {
       if (ink !== OUTLINE) part.setAttribute('color', geo.attributes.color)
       return part
     })
-    if (outl.length) { const om = new THREE.Mesh(batch(outl), ink); om.userData.outline = true; g.add(om) }
+    if (outl.length) {
+      const paired = memory.active && o.pairedInk && ink === OUTLINE && !Object.keys(this.pattern).length
+      const hull = paired ? pairStaticInk(g.children.find(m => m.material === MAT).geometry, this.parts) : batch(outl)
+      const om = new THREE.Mesh(hull, ink); om.userData.outline = true; g.add(om) }
     if (this.glow.length) g.add(new THREE.Mesh(batch(this.glow.map(p => p.geo)), GLOW))
     for (const f of this.fires) for (const ry of f.cross ? [0, Math.PI / 2] : [0]) { const m = new THREE.Mesh(fireGeo(), FIRE_MAT); m.position.set(...f.pos); m.scale.set(f.w, f.h, 1); m.rotation.y = ry; m.renderOrder = 4; m.onBeforeRender = tickFire; g.add(m) }
     for (const h of this.halos) { const sp = new THREE.Sprite(haloMat(h.color)); sp.position.set(...h.pos); sp.scale.setScalar(h.r * 2); sp.renderOrder = 5; if (h.flicker) { sp.userData.r = h.r; sp.onBeforeRender = flicker } g.add(sp) }
@@ -350,7 +353,7 @@ export function makeProp(id, o = {}) {
   const def = CATALOG[id]; if (!def) throw new Error('unknown prop ' + id)
   const made = assets().templates
   const key = id + JSON.stringify(o)
-  if (!made.has(key)) { const k = new Builder({ ...def.pal, ...(o.pal || {}) }); def.build(k, { ...def.opts, ...o }); made.set(key, k.bake(def.size, { ...(def.tags.includes('wall') || def.tags.includes('structure') ? { shadow: false } : {}), ...def.opts, ...o })) }
+  if (!made.has(key)) { const k = new Builder({ ...def.pal, ...(o.pal || {}) }); def.build(k, { ...def.opts, ...o }); made.set(key, k.bake(def.size, { pairedInk:id.startsWith('house-'), ...(def.tags.includes('wall') || def.tags.includes('structure') ? { shadow: false } : {}), ...def.opts, ...o })) }
   const src = made.get(key), g = new THREE.Group(); src.children.forEach(m => { const c = m.clone(); c.onBeforeRender = m.onBeforeRender; g.add(c) }); g.userData.prop = id; return g
 }
 // a one-off composition (a whole yard, a house): fn(k) places parts and catalog items (k.use / k.within), baked into
@@ -358,3 +361,10 @@ export function makeProp(id, o = {}) {
 export function compose(fn, pal = {}) { const k = new Builder({ ...pal }); fn(k); return k.bake(null, { shadow: false }) }
 // floor footprint (x/z box around the origin, after a yaw of 0 / 90 / 180 / 270 deg) for collision lists like home BLOCKS
 export function footprint(id, x, z, yaw = 0, pad = 0) { const [w, , d] = CATALOG[id].size, q = Math.round(yaw / (Math.PI / 2)) & 1, hw = (q ? d : w) / 2 + pad, hd = (q ? w : d) / 2 + pad; return { id, x0: x - hw, x1: x + hw, z0: z - hd, z1: z + hd } }
+
+// For scenery with no independent edits, transforms or disposal of either layer.
+export function composeStatic(fn, pal = {}) {
+  const k = new Builder({ ...pal })
+  fn(k)
+  return k.bake(null, {shadow:false, pairedInk:true})
+}

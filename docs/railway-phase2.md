@@ -311,3 +311,23 @@ The staging is for the no-save review only. Replace the two preview visitors
 with scheduled visits from the live cast during integration. Keep the actor
 footprints and platform waiting points clear and avoid spawning duplicates.
 Test with `node --test tests/unit/rail*.test.mjs tests/unit/passenger.test.mjs`.
+
+## Milestone H — live service (22–24)
+
+22. The standard world uses the five-stop schedule. The station action opens
+    the timetable, even before the train arrives. Choose any other stop.
+    Coach two handles the first free ride and later one-coin fares. Each stop
+    lasts eight seconds, including door movement. Alight at an intermediate
+    stop or wait for automatic arrival. The companion uses the opposite end
+    of the platform from the scheduled visitor.
+23. Keep one clock for wheels, sound, doors, boarding and animal reactions.
+    Only the explicit art review mounts stand-in people. Live visits are
+    optional solo activities, with Oharu leaving net work for Harbour every
+    third morning and Hoshino visiting Lakeside on odd nights during study.
+    Wet weather, shared jobs and social actions take precedence. Route both
+    ways through the side stairs and retain the normal navigation checks.
+24. Run the unit suite, including all 20 station pairs, the 12-day schedule,
+    stair contacts, coach clearance and the seam. The desktop smoke test
+    uses the station prompt, selects Camphor Forest and checks the fare after
+    two intermediate stops. Check mobile startup memory and critical views
+    against the existing budgets before merging.

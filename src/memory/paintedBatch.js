@@ -1,5 +1,5 @@
 import { visualGeometry } from './visual.js'
-import { BufferAttribute, StaticDrawUsage } from 'three'
+import { BufferAttribute, BufferGeometry, StaticDrawUsage } from 'three'
 
 // Only for a newly merged, fully painted static batch, before its first upload.
 // Preserve the first appearance and draw order of every triangle. Compare all
@@ -57,4 +57,25 @@ export function indexPaintedBatch(g) {
   g.userData.flatVertexCount = count
   g.setIndex(new BufferAttribute(index, 1))
   return visualGeometry(g)
+}
+
+// Only for a static body and its permanently paired uniform ink mesh.
+// The body index preserves source corner order, so skipping uninked parts
+// gives the exact original ink triangles without a second set of vertices.
+export function pairStaticInk(body,parts) {
+  const p=body.attributes.position
+  const count=parts.reduce((n,part)=>n+(part.out?part.geo.attributes.position.count:0),0)
+  const order=new (p.count>65535?Uint32Array:Uint16Array)(count)
+  let start=0,write=0
+  for(const part of parts){
+    const end=start+part.geo.attributes.position.count
+    if(part.out)for(let i=start;i<end;i++)order[write++]=body.index?body.index.array[i]:i
+    start=end
+  }
+  const ink=new BufferGeometry()
+  ink.setAttribute('position',p)
+  ink.setAttribute('normal',body.attributes.normal)
+  ink.setIndex(new BufferAttribute(order,1))
+  ink.userData.flatVertexCount=count
+  return ink
 }

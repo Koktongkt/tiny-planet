@@ -1,7 +1,7 @@
 // Open country halts for the no-save railway review. Local +z faces the train.
 import * as T from 'three'
 import {deckRise,stationPlatforms} from './stationFloor.js'
-import {compose} from '../props/kit.js'
+import {composeStatic as compose} from '../props/kit.js'
 import {R} from '../world.js'
 import {halts} from './railReview.js'
 import {railBehind,railPoint,railHeight,railTangent,padOffset} from './railway.js'

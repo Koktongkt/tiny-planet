@@ -289,7 +289,8 @@ const PlatformLife=liveRail||travelActive?lazy(()=>import('./art/train/PlatformL
 const SurveyCars = railStudy || liveRail ? lazy(()=>import('./art/train/TrainSkin.jsx')) : null
 function SurveyHalts(){
   const [details,setDetails]=useState(null)
-  useFrame(()=>{
+  useFrame(({camera})=>{
+    details?.userData.cullRail(camera)
     const lamps=details?.userData.lamps
     if(!lamps)return
     const glow=Math.min(1,T.night+.48*T.dusk)

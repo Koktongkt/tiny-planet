@@ -711,7 +711,7 @@ export function Merge({ children }) {
         if (kind) {
           const keep = staticPart(o.geometry, true)
           if (kind !== 'line') { const c = kind === 'cel' ? mat.uniforms.uColor.value : mat.color, n = keep.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); keep.setAttribute('color', new THREE.BufferAttribute(a, 3)) }
-          if (kind === 'cel') keep.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(keep.attributes.position.count).fill(hk), 1)) // 1 = hair (strands + sheen)
+          if (kind === 'cel') keep.setAttribute('aKind', new THREE.BufferAttribute(new Uint8Array(keep.attributes.position.count).fill(hk), 1)) // 1 = hair (strands + sheen)
           keep.applyMatrix4(rel(o)); buckets[kind].push(keep); hidden.push(o); o.visible = false } }
       o.children.forEach(c => walk(c, hk)) }
     walk(g)

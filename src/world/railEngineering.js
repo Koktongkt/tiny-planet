@@ -1,5 +1,6 @@
-// Isolated visual study. Shared batches for hardware, rounded masonry
+// Spatial batches for hardware, rounded masonry
 // and gravel. No changes to the world RNG.
+import {behindGlobe} from './planetOcclusion.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { R, height } from '../world.js'
@@ -178,11 +179,35 @@ export function buildDetails(){
   const pebble=new T.IcosahedronGeometry(1,0)
   // Smooth normals without subdividing each pebble.
   pebble.setAttribute('normal',pebble.attributes.position.clone())
-  for(const [geo,data] of [[new T.BoxGeometry(),boxes],[pebble,gravel],[new RoundedBoxGeometry(1,1,1,1,.13),masonry]]){
-    const mesh=new T.InstancedMesh(geo,mat,data.length)
-    data.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,new T.Color(color))})
-    mesh.receiveShadow=true
-    group.add(mesh)
+  // Bound each sector separately. A single ring always intersects the
+  // frustum, even when the entire visible scene is on the other hemisphere.
+  const geometry=[new T.BoxGeometry(),pebble,new RoundedBoxGeometry(1,1,1,1,.13)]
+  const batches=[]
+  for(const [k,data] of [boxes,gravel,masonry].entries()){
+    const sectors=Array.from({length:24},()=>[])
+    for(const entry of data){
+      const e=entry[0].elements
+      sectors[Math.floor(Math.atan2(e[12],e[14])*12/Math.PI+24)%24].push(entry)
+    }
+    for(const sector of sectors){
+      if(!sector.length)continue
+      const mesh=new T.InstancedMesh(geometry[k],mat,sector.length)
+      sector.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,new T.Color(color))})
+      mesh.computeBoundingSphere()
+      mesh.receiveShadow=true
+      batches.push(mesh)
+      group.add(mesh)
+    }
+  }
+  const axis=new T.Vector3()
+  group.userData.cullRail=camera=>{
+    group.worldToLocal(axis.copy(camera.position))
+    const distance=axis.length()
+    axis.normalize()
+    for(const mesh of batches){
+      const {center,radius}=mesh.boundingSphere
+      mesh.visible=!behindGlobe(center,radius+.05,axis,distance,R-1)
+    }
   }
   const stops=railTerrain ? openStations() : null
   if(stops)group.add(stops)
@@ -192,7 +217,8 @@ export function buildDetails(){
     if(stops){group.remove(stops);stops.dispose()}
     group.userData.bedMaterial.map.dispose()
     group.userData.bedMaterial.dispose()
-    for(const mesh of group.children){mesh.geometry.dispose();mesh.dispose()}
+    for(const mesh of batches)mesh.dispose()
+    for(const g of geometry)g.dispose()
     mat.dispose()
   }
   return group

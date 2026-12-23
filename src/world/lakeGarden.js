@@ -5,7 +5,7 @@ import {around,height,R,distToCurve,pathDir,waterAt} from '../world.js'
 import {railOff} from './railway.js'
 import {lake,waterRadius} from './lakeRide.js'
 import {bankSeat,lawn,guestBank,fishWatch} from './lakeBank.js'
-import {compose} from '../props/kit.js'
+import {composeStatic as compose} from '../props/kit.js'
 import '../art/vegetation/recipes.js'
 import {mulberry32} from './scatter.js'
 

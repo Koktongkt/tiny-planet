@@ -10,7 +10,7 @@ import { R, height, place } from '../world.js'
 import { useFrame } from '@react-three/fiber'
 import { HOME } from './state.js'
 import { RoofVisitor } from './RoofVisitor.jsx'
-import { compose, makeProp } from '../props/index.js'
+import { composeStatic as compose, makeProp } from '../props/index.js'
 import { mat } from '../props/items/exterior.js'
 import { YARD, HOME_S, COTTAGE, fenceRuns, yardGate } from './yard.js'
 

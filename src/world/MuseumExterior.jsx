@@ -1,7 +1,7 @@
 import {weatherStone} from './keeperPatina.js'
 import React,{useMemo} from 'react'
 import * as T from 'three'
-import {compose} from '../props/kit.js'
+import {composeStatic as compose} from '../props/kit.js'
 import {engravedDisc} from '../KeeperAssets.jsx'
 import {Frame} from '../zones.jsx'
 import {MUSEUM_DOOR as door} from '../world.js'
