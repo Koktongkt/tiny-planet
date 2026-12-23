@@ -28,7 +28,7 @@ const free=new Set(['look','chat','sit','wave','greet','teaIdle','sell','tout','
 export function makeNotice(name,reduced=false,random=Math.random){
   const [range,hold,share,again,nod,smile,wide]=people[name]??usual
   const head=SPR(),regard={w:0,x:0,y:0,smile:0,wide:0}
-  let who=null,left=0,wait=1+random()*3,age=0,weight=0,yaw=0,up=0,amount=1
+  let near=1,who=null,left=0,wait=1+random()*3,age=0,weight=0,yaw=0,up=0,amount=1
   function bearing(at,n,fwd,eyes,mine){
     const distance=at.distanceTo(n)*R
     return {distance,yaw:distance<.02?0:headingGap(fwd,at,n),up:Math.atan2(eyes-mine,Math.max(.2,distance))}
@@ -45,20 +45,20 @@ export function makeNotice(name,reduced=false,random=Math.random){
       const blocked=!full||!sights||taken.has(act)||st.familyLink||st.sisterAct||st.fishAction||
         st.life?.fid||st.greeting||st.millHidden
       wait=Math.max(0,wait-dt)
-      let next=null,near=null
+      let next=null,spot=null
       if(!blocked){
         if(sights.her){
-          near=see(sights.her,n,fwd,HER_EYES,mine)
+          spot=see(sights.her,n,fwd,HER_EYES,mine)
           // Someone who leaves and comes back is worth another look.
-          if(near.distance>range*1.6)wait=Math.min(wait,1.5)
-          if(st.talking)next='her'
-          else if(!st.friend&&Math.abs(near.yaw)<(who==='her'?2.2:1.85)&&near.distance<range*(who==='her'?1.3:1)&&
+          if(spot.distance>range*1.6)wait=Math.min(wait,1.5)
+          if(st.talking||st.startled)next='her'
+          else if(!st.friend&&Math.abs(spot.yaw)<(who==='her'?2.2:1.85)&&spot.distance<range*(who==='her'?1.3:1)&&
             (who==='her'?left>0:!wait))next='her'
         }
-        if(!st.talking&&st.friend)next='friend'
+        if(!st.talking&&!st.startled&&st.friend)next='friend'
         if(!next&&sights.pip&&(who==='pip'?left>0:!wait)){
-          near=see(sights.pip,n,fwd,.1,mine)
-          if(near.distance<.95&&Math.abs(near.yaw)<1.85)next='pip'
+          spot=see(sights.pip,n,fwd,.1,mine)
+          if(spot.distance<.95&&Math.abs(spot.yaw)<1.85)next='pip'
         }
       }
       if(next!==who){
@@ -72,6 +72,7 @@ export function makeNotice(name,reduced=false,random=Math.random){
         const at=who==='friend'?st.friend:sights[who]
         see(at,n,fwd,who==='pip'?.1:HER_EYES,mine)
         yaw=found.yaw;up=found.up
+        near=Math.min(1,Math.max(0,(found.distance-.3)/.2)) // face to face: eyes only, no leaning in
       }
       weight=blocked&&!who?ease(weight,0,9,dt):ease(weight,who?1:0,who?7:3.2,dt)
       if(weight<.002&&!who)weight=0
@@ -92,7 +93,7 @@ export function makeNotice(name,reduced=false,random=Math.random){
       if(!weight)return
       const h=B.head.rotation,u=(age-.45)/.85
       h.y+=(head.x-B.chest.rotation.y-h.y)*weight
-      h.x-=clamp(up*.35,.12)*weight
+      h.x-=clamp(up*.35,.12)*weight*near
       if(who!=='pip'&&u>0&&u<1)h.x+=nod*Math.sin(Math.PI*u)**2*weight
     },
   }

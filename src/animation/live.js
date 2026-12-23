@@ -1,5 +1,6 @@
 import {walkingPersonality} from './walkPersonality.js'
 import {makeNotice} from './notice.js'
+import {makeBump} from './bump.js'
 import {motionMemory,sampleMotion,walkingAction} from './controller.js'
 import {Vector3} from 'three'
 import {cast} from '../characters/villagers/cast.js'
@@ -27,7 +28,7 @@ export function liveMotion(name,reduced){
   const accent=walkingPersonality(name,reduced) || silent
   const seller=name==='Mio'||name==='Nagi'
   const drive=secondaryMotion(name)
-  const notice=makeNotice(name,reduced)
+  const notice=makeNotice(name,reduced),bump=makeBump(reduced)
   const motion={pitch:0,roll:0,cloth:0,settle:0}
   const rig=response(name,motion)
   const scratch=new Vector3(),right=new Vector3(),prev=new Vector3(),scale=new Vector3(1,1,1)
@@ -73,8 +74,11 @@ export function liveMotion(name,reduced){
       motion.cloth=sample.cloth*k
       motion.settle=sample.settle*k
       accent.step(st,dt,full&&!busy&&!social,n,right)
+      bump.step(st,dt)
+      st.startled=bump.age<1.7
       notice.step(st,dt,n,fwd,full)
       st.regard=notice.regard
+      st.regard.oh=bump.surprise
       this.active=active
       this.social=social
     },
@@ -86,6 +90,8 @@ export function liveMotion(name,reduced){
         ready=true
       }
       if(!st.cartGrips){st.pivot?.look(B,st.turnGap,reduced?.25:1);notice.shoulders(B,st)}
+      if(!st.cartGrips&&!st.familyLink&&!st.fishAction)
+        bump.pose(B,!st.batch?.occupied&&(!st.act||approaches.has(st.act)||st.act==='look'),!st.act||st.act==='look'?1:st.act==='sit'?.5:.85)
       if(!this.active)return
       const a=st.act,age=frame.age
       if(!a){

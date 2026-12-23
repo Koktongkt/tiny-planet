@@ -14,6 +14,7 @@ The player, 26 live villagers and Masaru in review use the same [motion controll
 | Villager models and job-specific poses | [Villagers](../../src/characters/villagers/) |
 | Fitting, occupied hands and rig loading | [Pilot](../../src/characters/rig/Pilot.jsx), [BatchMember](../../src/characters/rig/BatchMember.jsx) and [grips](../../src/characters/rig/grips.js) |
 | Turning, setting off and stopping | [Pivot](../../src/animation/pivot.js) |
+| Making way and bumps | [Make way](../../src/npc/makeWay.js) and [bump](../../src/animation/bump.js) |
 | Who a villager looks at | [Notice](../../src/animation/notice.js) |
 | Distance, cadence and pose | [Controller](../../src/animation/controller.js), [player gait](../../src/animation/playerGait.js), [villager walk](../../src/animation/villagerWalk.js) and [base skeleton](../../src/GhibliPerson.jsx) |
 | Gaze, breathing, expression and follow-through | [Life layer](../../src/animation/life.js), [villager adapter](../../src/animation/live.js) and [secondary motion](../../src/animation/secondary.js) |
@@ -92,6 +93,16 @@ Run `node --test tests/unit/pivot.test.mjs`. In the game, start a chat from behi
 - Pours, hoe strokes, handoffs, family scenes, personal fidgets and greetings keep the head. Other tasks get a shorter, smaller glance. Reduced motion scales the head to 40%.
 
 Run `node --test tests/unit/notice.test.mjs`. In the game, walk past a stall, stop beside it, then leave and come back.
+
+### Sharing space and bumps (approved A, 23 December 2026)
+
+Walkers make way before they touch. The rules live with the [moving actors](../blocking-framework.md#making-way). When she does walk into someone, `bumpInto` in [App](../../src/App.jsx) sets `st.bump` on both people and [bump](../../src/animation/bump.js) poses them.
+
+- KT compared sizes of .6, 1 and 1.4 and picked the **light .6**. A jog gives the full force and a walk about half. A brush, a slide along someone or a push slower than 0.45 units a second does nothing.
+- Both rock on their feet. The villager looks surprised, turns to her and nods. She rebounds 3 to 6 cm and keeps facing them. The rebound passes through every collision check. Another bump needs 1.5 seconds.
+- Seated villagers move half as much. Cart grips, family links and fish handoffs keep their pose. Free arms lift a little. Occupied arms stay in the grip. Reduced motion scales the sway to 35%.
+
+Run `node --test tests/unit/make-way.test.mjs`. In the game, jog into a stallholder, then walk along their side.
 
 ### Approved baseline, 16 December 2026
 

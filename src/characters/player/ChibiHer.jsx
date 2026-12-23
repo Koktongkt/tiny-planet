@@ -1,6 +1,7 @@
 import {IdleVisitors} from './IdleVisitors.jsx'
 import {PlayerStrap,sling} from './PlayerStrap.jsx'
 import {opportunity, animatePlay, playAccessories} from '../../animation/playerPlay.js'
+import {makeBump} from '../../animation/bump.js'
 import {playerFlow, followThrough} from '../../animation/playerFlow.js'
 import {makePlayerContact} from '../../animation/playerContact.js'
 // "Cozy Chibi" her (concept B, approved by KT): the same soft-body rig as every villager (GhibliPerson Character,
@@ -390,6 +391,10 @@ export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: 
     L.flow = (mem.flow ??= playerFlow())(B,st,L,dt,REDUCED ? .35 : 1)
     if (st.footFrame || mem.contact) (mem.contact ??= makePlayerContact())(B, st, L)
     if(st.playful&&!LIFE_OFF)animatePlay(B,L,L.play,REDUCED?.35:1)
+    const bump = mem.bump ??= makeBump(REDUCED)
+    bump.step(st, dt); st.collision = bump.age < .6
+    if (!LIFE_OFF && !st.cartGrips) bump.pose(B, !st.act && !st.carryYarn)
+    if (bump.surprise > .3) L.mood = 'excited'
     // Keep the waving palm outside the bob at the top of the arc.
     if (fit && st.act === "wave") B.upR.rotation.z -= .74 * (st.actW ?? 1)
     L.F = fishPhase(st); fishPose(L.F, B, st, dt, t, L); waterPose(waterPhase(st), B, st, dt, t, L)

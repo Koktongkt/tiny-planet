@@ -497,7 +497,7 @@ export function makeFace({ kind, glasses: glassC, wire = null, defaultSquint = 0
       if (seen?.w > .001) { gx += (seen.x - gx) * seen.w; gy += (seen.y - gy) * seen.w; squint += seen.smile * seen.w }
       if (L && L.fsq) squint = Math.max(squint, 0.4 * L.fsq)
       open = Math.min(open, 1) * o.mo
-      let lashT = mood === 'sleepy' ? 1 : 0, bigT = (mood === 'excited' ? 1.05 : 1) + (seen ? .06 * seen.wide * seen.w : 0), arc = L ? L.arc || 0 : 0
+      let lashT = mood === 'sleepy' ? 1 : 0, bigT = (mood === 'excited' ? 1.05 : 1) + (seen ? .06 * seen.wide * seen.w + .07 * (seen.oh || 0) : 0), arc = L ? L.arc || 0 : 0
       if(kind==='suzu'||kind==='genji'){
         const t=st.millTime||0,child=kind==='suzu'
         const smile=(start,len)=>Math.sin(Math.PI*Math.max(0,Math.min(1,(t-start)/len)))**2
@@ -507,6 +507,7 @@ export function makeFace({ kind, glasses: glassC, wire = null, defaultSquint = 0
       }
       if(kind==='shizuka' && st.act==='teaLaugh') arc=Math.sin(Math.PI*Math.min(1,(st.teaTime||0)/2.6))**2
       if(kind==='shizuka' && st.act==='teaWelcome' && st.teaTime<1.2) cell=CELL.excited
+      if (seen?.oh > .35 && kind !== 'ume') cell = CELL.excited // a bump: a small "oh!"
       if (arc > 0) open = Math.min(open, 1 - arc)
       if (forced && FACES.includes(forced)) { cell = CELL[forced]; gx = gy = squint = 0; blushU = blush; open = forced === 'blink' || forced === 'sleepy' ? 0 : 1; lashT = forced === 'sleepy' ? 1 : 0; bigT = forced === 'excited' ? 1.05 : 1
         if (forced !== 'blink' && forced !== 'sleepy') squint = defaultSquint
