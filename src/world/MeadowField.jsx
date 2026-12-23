@@ -6,6 +6,7 @@ import {fieldDistance} from './meadowRelief.js'
 import {inField} from './meadowLayout.js'
 import {fillWalkers} from './footfall.js'
 import {NPCS} from '../talk/state.js'
+import {LOCALS} from '../npc/neighbours.js'
 import {buildHouse} from '../props/houses/buildHouse.js'
 import {enableOutdoorShadows} from './outdoorLight.js'
 import '../props/items/market.js'
@@ -307,7 +308,7 @@ export default function MeadowGrass({ P, open, home }) {
     if (_last.distanceTo(_p) > STEP) { for (let i = TRAIL_N - 1; i > 1; i--) TRAIL[i].copy(TRAIL[i - 1]); TRAIL[1].set(_last.x, _last.y, _last.z, 0); _last.copy(_p) }
     live.set(_p.x, _p.y, _p.z, (P.h || 0) > 0.12 ? OLD : 0)
     COMPANY.length = 0
-    if (!orbit) for (const o of NPCS) if (o.ready && o.obj?.visible) COMPANY.push(o)
+    if (!orbit) { for (const o of NPCS) if (o.ready && o.obj?.visible) COMPANY.push(o); for (const o of LOCALS) if (o.ready && o.obj?.visible) COMPANY.push(o) }
     if (!orbit && window.__dog?.n && window.__dog.state !== 'onBike') COMPANY.push(window.__dog)
     U.uWalkN.value = fillWalkers(WALK, P.n, COMPANY, 6 / R, standAt, inGrass)
     // her stride direction, smoothed (planet space, world units per second, capped)

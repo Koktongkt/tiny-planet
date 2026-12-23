@@ -19,6 +19,7 @@ const people={
   Tetsuo:[1,1.9,.75,16,.1,.05,0], Genji:[.95,1.8,.7,16,.08,.05,0], Hoshino:[1,1.7,.85,15,.03,.08,.3],
   Tanabe:[1.3,1.8,1,11,.1,.12,0], Daikichi:[1.4,2.2,1.1,10,.07,.2,0], Kiko:[1.3,2.3,1,11,.06,.2,0],
   Oharu:[1.25,2.4,.95,12,.08,.16,0], Natsu:[1.2,2,1,11,.04,.14,0], Aiko:[1.1,2.2,.9,14,.07,.12,0],
+  Masaru:[1.3,2.4,1,11,.09,.2,0], Mitsuki:[1.3,2.6,1,11,.07,.22,0], Koharu:[1.45,3.6,1.2,8,0,.12,.8],
 }
 // The pose or prop needs the head, or a partner already has their attention.
 const taken=new Set(['nap','teaPour','teaTaste','hoe','offerSeedling','takeStraw','yuiSeed','yuiStraw','nose','lift'])
@@ -42,7 +43,7 @@ export function makeNotice(name,reduced=false,random=Math.random){
     step(st,dt,n,fwd,full){
       if(!(dt>0))return
       const sights=st.sights,act=st.act,mine=(st.tall||.455)*.75
-      const blocked=!full||!sights||taken.has(act)||st.familyLink||st.sisterAct||st.fishAction||
+      const blocked=!full||!sights||st.scene||taken.has(act)||st.familyLink||st.sisterAct||st.fishAction||
         st.life?.fid||st.greeting||st.millHidden
       wait=Math.max(0,wait-dt)
       let next=null,spot=null
@@ -51,11 +52,11 @@ export function makeNotice(name,reduced=false,random=Math.random){
           spot=see(sights.her,n,fwd,HER_EYES,mine)
           // Someone who leaves and comes back is worth another look.
           if(spot.distance>range*1.6)wait=Math.min(wait,1.5)
-          if(st.talking||st.startled)next='her'
+          if(st.talking||st.eyesOn||st.startled)next='her'
           else if(!st.friend&&Math.abs(spot.yaw)<(who==='her'?2.2:1.85)&&spot.distance<range*(who==='her'?1.3:1)&&
             (who==='her'?left>0:!wait))next='her'
         }
-        if(!st.talking&&!st.startled&&st.friend)next='friend'
+        if(!st.talking&&!st.eyesOn&&!st.startled&&st.friend)next='friend'
         if(!next&&sights.pip&&(who==='pip'?left>0:!wait)){
           spot=see(sights.pip,n,fwd,.1,mine)
           if(spot.distance<.95&&Math.abs(spot.yaw)<1.85)next='pip'

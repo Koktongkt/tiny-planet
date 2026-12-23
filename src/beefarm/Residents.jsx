@@ -22,6 +22,7 @@ import {farmCompany} from './company.js'
 import {companyMotion} from '../animation/beeCompany.js'
 import {familyClock} from './together.js'
 import {dailyWalker} from './daily.js'
+import {makeLocal} from '../npc/neighbours.js'
 import {HOME_S,frame,HIVES,TABLE} from './layout.js'
 
 // Retain the day stamps when the models unload while visiting another region.
@@ -37,6 +38,8 @@ function resident(kid){
   const st={obj,seed:kid?3:1,contextual:true,phase:0,move:0,t:0,travel:0,actW:0}
   const key=kid?'koharu':'mitsuki'
   const npc={key,st,obj,n:walk.n,h:kid?.371:.575,ready:false,w:{talking:false}}
+  const local=makeLocal(npc)
+  walk.connect(npc)
   const gaze=new Vector3(),front=new Vector3()
   let chatTime=0
   const refs={visitor:new Group(),flower:makeProp('vegFlower',{pal:{petal:'#ff9785'}}),bloom:new Group()}
@@ -92,7 +95,7 @@ function resident(kid){
       refs.display.position.set(-.01-.03*pull,.16+.009*Math.sin(Math.PI*pull),.03+.065*pull)
       refs.cloth.position.set(.077+.038*Math.sin(t*5),.164,.087+.005*Math.sin(t*4))
     }
-    if(!obj.visible){delivery?.(st,walk);return}
+    if(!obj.visible){local.leave();delivery?.(st,walk);return}
     obj.position.copy(n).multiplyScalar(R+height(n))
     // Face the player independently of the saved route heading.
     const player=window.__player?.n
@@ -103,6 +106,11 @@ function resident(kid){
       front.applyAxisAngle(n,Math.min(angle,dt*4)*(side.crossVectors(front,gaze).dot(n)<0?-1:1))
     }else front.copy(face)
     chatTime=talking?chatTime+dt:0
+    // The shared layers: noticing, making way, weather, bumps. Signatures,
+    // paired moments and visits are authored and keep the pose (st.scene).
+    local.join()
+    local.update(dt,front,{own:true,talking,seated,stage:npc.stage,
+      scene:!talking&&!!(moment||visit?.index===Number(kid)||action||mode==='conversation'||mode==='playing')})
     obj.quaternion.setFromRotationMatrix(basis.makeBasis(side.crossVectors(n,front),n,front))
     delivery?.(st,walk)
     visitor.visible=['C1','C3','C8','B8'].includes(action)
@@ -151,12 +159,12 @@ function resident(kid){
       stepBee(st,dt,d,n,face,{weather:WEATHER.kind})
     }
   }
-  return {st,walk,refs,props,update,npc}
+  return {st,walk,refs,props,update,npc,local}
 }
 function Local({a,kid=false}){
   const {st,refs,props,walk}=a
   useEffect(()=>registerLocal(a.npc),[a])
-  useEffect(()=>()=>{walk.dispose()
+  useEffect(()=>()=>{a.local.leave();walk.dispose()
     if(TALK.keeper?.honeyVisit?.n===walk.n)delete TALK.keeper.honeyVisit
   },[walk])
   const Model=kid?Koharu:Mitsuki

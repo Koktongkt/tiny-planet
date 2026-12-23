@@ -33,7 +33,7 @@ export function liveMotion(name,reduced){
   const motion={pitch:0,roll:0,cloth:0,settle:0}
   const rig=response(name,motion)
   const scratch=new Vector3(),right=new Vector3(),prev=new Vector3(),scale=new Vector3(1,1,1)
-  let forward=0,lateral=0,next=0
+  let forward=0,lateral=0,next=0,own=1
   const frame=motionMemory()
   let peak=0,land=0,ready=false
   const ground=terrainSupport((z,x)=>forward*z+lateral*x,scale,.04)
@@ -62,8 +62,10 @@ export function liveMotion(name,reduced){
       const busy=talking||st.cartGrips||st.holdBale||st.familyLink||st.sisterAct||st.fishAction||handsBusy.has(a)
       const time=st.t||0
       // In the world everyone shares the grass's gust. Cloth trails away from it.
-      const live=!!st.sights
-      if(live){feelWind(air,n,fwd,right);st.wind=air}
+      const live=!!st.sights&&!st.scene
+      if(st.sights){feelWind(air,n,fwd,right);st.wind=air}
+      // An authored scene takes the body over smoothly, and hands it back the same way.
+      if(dt>0)own+=((st.scene?0:1)-own)*(1-Math.exp(-8*dt))
       const breeze=live?-air.along:(sky==='breezy'?.9:sky==='storm'?.65:.28)*
         Math.max(0,Math.sin(.73*time+1.1))**4*Math.sin(2.4*time)
       const cross=live?air.across:breeze
@@ -98,9 +100,9 @@ export function liveMotion(name,reduced){
       }
       if(!st.cartGrips){st.pivot?.look(B,st.turnGap,reduced?.25:1);notice.shoulders(B,st)}
       const free=!st.batch?.occupied&&!st.millCarry&&(!st.act||approaches.has(st.act)||st.act==='look')
-      if(st.sights&&!st.familyLink&&!st.fishAction)weather.pose(B,free&&!st.cartGrips)
+      if(st.sights&&!st.familyLink&&!st.fishAction)weather.pose(B,free&&!st.cartGrips,own)
       if(!st.cartGrips&&!st.familyLink&&!st.fishAction)
-        bump.pose(B,free,!st.act||st.act==='look'?1:st.act==='sit'?.5:.85)
+        bump.pose(B,free,own*(!st.act||st.act==='look'?1:st.act==='sit'?.5:.85))
       if(!this.active)return
       const a=st.act,age=frame.age
       if(!a){
