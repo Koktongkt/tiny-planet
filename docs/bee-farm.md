@@ -104,3 +104,24 @@ Open [bee-motion.html](../bee-motion.html) through Vite. The [studio](../studios
 - Phase 8 uses the existing spring response plus independent pigtail lag. Live pivots stay outside static merges. The bag and strap share the lower attachment displacement. All moving state is per actor. The studio, labels and test benches stay out of normal gameplay.
 
 Run `node --test tests/unit/bee-family-motion.test.mjs` alongside the shared motion tests. These are movement and contact studies. Daily routing, new harvesting behaviour and family encounters are outside this pass.
+
+### Milestones B and C · signature animation review
+
+Open [bee-signatures.html](../bee-signatures.html) in Vite. Select a clip to loop it. The [review scene](../studios/beeSignatures.jsx) supplies the farm fixtures, moving targets, flat ground and camera. It uses both game characters with the mobile detail setting. No daily routes are enabled.
+
+| Mitsuki | Koharu |
+| --- | --- |
+| B1 Inspect the hive | C1 Follow a bee |
+| B2 Lift a jar into the light | C2 Crouch to examine a flower |
+| B3 Tend flowers and brush hands | C3 Chase a butterfly and slow down |
+| B4 Steady her hat in a gust | C4 Adjust the bee bag |
+| B5 Straighten a honey jar and wipe the table | C5 Skip three times |
+| B6 Listen to the hive | C6 Jump for a persimmon |
+| B7 Call and beckon to Koharu | C7 Swing her boots on the bench |
+| B8 Rest on the bench | C8 Startle at a bee and giggle |
+| | C9 Reveal and offer a flower |
+| | C10 Sit in the grass and watch clouds |
+
+[Signature actions](../src/animation/beeSignatures.js) use seconds. Create a fresh action per actor and supply the corresponding scene nodes. Call step once per frame with resolved travel distance. It calls stepBee internally. Use signatureSpeed for desired speed only. The normal controller still owns stride and secondary motion. The hand positions drive the jar in B2 and the flower in C9. In B5 the fixture drives the cloth and jar, so omit the matching static jar with the working option. Clear the signature, greeting flag and fixture ownership on exit before handing the actor back to a schedule.
+
+Run `node --test tests/unit/bee-signatures.test.mjs` for all 18 clips. Visually review contact and framing on the fitted rigs after costume changes.

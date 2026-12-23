@@ -81,6 +81,7 @@ export function familyAction(kid){
 
 export function familyLife(kid){
   return (B,st,dt,t,r,prev,state,S)=>{
+    if(st.signature){st.signature.pose(B,S,st,r);return}
     const m=st.move,fast=st.fast||0
     if(m>.001&&!st.act){
       B.chest.rotation.x+=m*fast*(kid?.13:.05)
@@ -132,6 +133,7 @@ export function familyDress(r,st,dt){
   const impact=st.act==='hop'?k*pulse(st.actT,.68,.74,.79,.96):0
   if(r.braid){
     r.braid.rotation.set(-.21*pitch-.09*step,.12*roll,.16*cloth)
+    r.farmHat.position.x=0
     r.farmHat.rotation.set(.05*pitch,.018*cloth,.06*roll)
     r.farmDress.scale.set(1,1-.4*seated,1+.25*seated)
     r.farmDress.rotation.set(-.05*Math.abs(cloth)-.14*seated,.055*step,.038*roll)
@@ -152,4 +154,5 @@ export function familyDress(r,st,dt){
   }
   const squash=1-.055*Math.abs(pitch)-.07*impact
   r.leftSleeve.scale.y=r.rightSleeve.scale.y=squash
+  st.signature?.dress(r)
 }
