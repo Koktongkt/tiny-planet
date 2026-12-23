@@ -764,6 +764,7 @@ function Windmill({ n, i }) {
 }
 
 // the meadow's tall grass and windmill (world/MeadowField.jsx): a lazy chunk
+const FootprintsLazy = lazy(() => import('./world/Footprints.jsx'))
 const MeadowGrassLazy = lazy(() => import('./world/MeadowField.jsx'))
 const MeadowLifeLazy = lazy(() => import('./world/MeadowLife.jsx')) // the meadow's things to do (kite, hollows, critters, fireflies, the mill bench)
 const MeadowMillLazy = lazy(() => import('./world/MeadowField.jsx').then(m => ({ default: m.MeadowMill })))
@@ -2346,6 +2347,7 @@ function Planet() {
     {k >= 3 && OLD_WORLD && MILL_FIELD.map((n, i) => <Windmill key={'mf' + i} n={n} i={i + 2} />)}
     </OutdoorScenery>
     {k >= 3 && !OLD_WORLD && <Cull area="meadow" n={MEADOW_C} d={16}><Suspense fallback={null}><MeadowGrassLazy P={P} home={HOME} open={WILD?.meadowOpen || []} /><MeadowLifeLazy P={P} /></Suspense></Cull>}
+    {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><FootprintsLazy P={P} st={PST} home={HOME} /></Suspense>}
     <Traveller /><HomeLayer />{k >= 4 && <Details />}
     {k >= 4 && <Fireflies />}{k >= 4 && <Suspense fallback={null}><RiverStonesLazy colliders={COLLIDERS} houses={HOUSES} touch={TOUCH} /></Suspense>}
     {k >= 4 && GAMEON && <GameSlot />}

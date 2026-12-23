@@ -18,7 +18,7 @@ Start with the [project instructions](../AGENTS.md). Find the task below, then o
 | Keep the follow camera clear of scenery | [The follow camera](world-asset-framework.md#the-follow-camera) | [Camera fade](../src/world/cameraFade.js) · [Camera rig](../src/App.jsx) · [Tests](../tests/unit/camera-fade.test.mjs) |
 | Work on the bee farm | [Bee farm](bee-farm.md) | [Layout](../src/beefarm/layout.js) · [Scene](../src/beefarm/BeeFarm.jsx) · [Tests](../tests/unit/bee-farm-layout.test.mjs) |
 | Work on Windmill Meadow | [Meadow guide](meadow.md) | [Flock and wildlife](../src/meadow/) · [Grass](../src/world/MeadowField.jsx) · [Scene checks](../studios/checkWildlife.js) |
-| Add wakes, splashes or water contact | [Water interactions](water-interactions.md) | [Trail history](../src/world/waterTrail.js) · [Regional batch](../src/world/WaterInteractions.jsx) · [Checks](../tests/unit/water-trail.test.mjs) |
+| Add wakes, splashes or water contact | [Water interactions](water-interactions.md) | [Trail history](../src/world/waterTrail.js) · [Regional batch](../src/world/WaterInteractions.jsx) · [Damp footprints](../src/world/Footprints.jsx) · [Checks](../tests/unit/water-trail.test.mjs) |
 | Work on the harbour | [Harbour and lighthouse](harbour.md) | [Layout](../src/world/harbourPlan.js) · [Scene](../src/world/HarbourScene.jsx) |
 | Match colours, outlines, sky and shadows | [Art direction](../ART_DIRECTION.md) · [Outdoor lighting](outdoor-lighting.md) | [Materials](../src/props/kit.js) · [Sky](../src/world/sky.jsx) |
 | Check a change or prepare a release | [CI and verification](ci-architecture.md) | [Workflow](../.github/workflows/ci.yml) · [Performance limits](../tests/perf/budget.json) |

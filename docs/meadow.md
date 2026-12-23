@@ -83,3 +83,7 @@ The weather check in `wildlifeWeather.js` uses current precipitation. Meadow wil
 ### Orbit rendering
 
 Keep full folded grass and flowers in walking views. At planet scale the grass cards remain, and each flower uses a five-triangle crown with its original instance transform and wind. Returning from orbit restores the close meshes.
+
+## Who parts the grass
+
+Her trail bends the grass and springs back behind her. The four nearest villagers and Pip part it too, through `uWalk` in [MeadowField](../src/world/MeadowField.jsx), filled each frame by `fillWalkers` in [footfall](../src/world/footfall.js). The shader loop ends at `uWalkN`, so an empty field costs nothing. The sheep keep their own `uFlock` slots. Drawing the meadow with four walkers in it measured the same as before within normal variation.
