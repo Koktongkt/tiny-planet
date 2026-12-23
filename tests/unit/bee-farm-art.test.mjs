@@ -46,3 +46,8 @@ test('the farm art stays out of the startup chunk', () => {
   for (const f of ['App.jsx', 'zones.jsx']) assert.equal(/from '\.\/beefarm\/(?!layout)/.test(src(f)), false, f)
   assert.equal(/props\/|art\//.test(src('beefarm/layout.js').replace(/\/\/.*$/gm, '')), false)
 })
+test('farm and meadow flowers share one detail rule, with no distance switch', () => {
+  const farm = src('beefarm/BeeFarm.jsx'), meadow = src('world/MeadowField.jsx')
+  for (const s of [farm, meadow]) assert.match(s, /flowerDetail\(blooms\)/)
+  assert.match(meadow, /export function flowerDetail\(blooms\) \{\n {2}const far = VIEW\.mode === 'orbit'\n/)
+})

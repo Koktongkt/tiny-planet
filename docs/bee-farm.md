@@ -68,7 +68,8 @@ Positions are world units in the plot's own frame: x east toward her house, y no
 - `moveGrove` and the `inFarm` / `plantClear` filters run after generation. Don't add `rnd()` calls.
 - Add solid things to `FARM_BLOCKERS` in the same change. The trail keeps at least her body radius plus 0.05 clear.
 - The flowers share [MeadowField](../src/world/MeadowField.jsx)'s wind, dusk and footstep uniforms, which its always-mounted field updates.
-  They draw as small crowns beyond 9 units and from orbit. The farm also draws the grass tufts of the field's eastern edge.
+  They follow the meadow's detail rule too (`flowerDetail`): every petal in any walking view, small crowns only in planet view. There is no
+  distance switch, because crowns seen from the village read as loose confetti (KT, 23 December 2026). The farm also draws the grass tufts of the field's eastern edge.
 
 ## Checks
 
