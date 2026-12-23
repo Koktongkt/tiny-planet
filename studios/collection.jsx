@@ -14,11 +14,31 @@ import {makeGrip} from '../src/collections/grip.js'
 import {pickupFocus,lead,recovery} from '../src/collections/gaze.js'
 import {stance,fits,smooth} from '../src/collections/stance.js'
 import {makeFind,studies} from '../src/collections/finds.js'
+import {fields,fieldAsset} from '../src/collections/fieldSet.js'
+const oldIds=new Set('acorn pinecone herbs moss glowmoss fluff reed clay driftwood bamboo tea stone water coin shard firefly sakura bamboo_shoot cicada_shell sunflower maple_leaf chestnut persimmon yuzu snowdrop'.split(' '))
+for(const [id,e] of Object.entries(fields))studies[id]=[e.phase,e.zone,e.name,e.note]
+const alternate=id=>!!fields[id]&&!oldIds.has(id)
 const stretch=1.42
 T.sun.set(.52,.76,.68).normalize()
 const $ = selector => document.querySelector(selector)
 const select = $('select'), slider = $('input'), play = $('#play'), status = $('output')
-for (const id of references) select.add(new Option(studies[id][2],id))
+const ids=[...Object.keys(fields),...references]
+const filter=$('#phase')
+function populate(){
+ select.replaceChildren()
+ for(const id of ids)if(!filter.value||filter.value==='approved'&&references.includes(id)||filter.value==='new'&&!!fields[id]||studies[id][0]===filter.value){
+  select.add(new Option(studies[id][2]+(references.includes(id)?'  ✓':''),id))
+ }
+}
+populate()
+filter.onchange=()=>{populate();$('#count').textContent='1 / '+select.length;select.onchange()}
+function step(d){select.selectedIndex=(select.selectedIndex+d+select.length)%select.length;select.onchange()}
+$('#back').onclick=()=>step(-1)
+$('#next').onclick=()=>step(1)
+window.addEventListener('keydown',e=>{
+ if(e.target.matches('select,input'))return
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}
+})
 let playing = true, elapsed = -lead, angle = -.69, speed = 1
 let mode='detail',spin=-.42
 function view(next){
@@ -50,7 +70,7 @@ function actor(plan) {
     if(lifting){carry.lerp(source,state.frame.reach);state.frame.reach=1}
     state.gap=solve(B,S,plan,state.frame,lifting?carry:source,bag,(plan.item==='shell'?.022:.044)*(1-.65*state.frame.store),held,lifting?null:carry)
     // Look at the centre of the find, ahead of the fingers on the near edge.
-    sight.set(Math.sin(angle),0,Math.cos(angle)).multiplyScalar(state.offset)
+    sight.set(Math.sin(state.angle),0,Math.cos(state.angle)).multiplyScalar(state.offset)
     lookSource.copy(source).add(sight)
     lookHeld.copy(held).addScaledVector(sight,1-state.frame.store)
     focus(B.head,st.life,plan,state.frame,state.seconds,lookSource,lookHeld,bag)
@@ -58,31 +78,35 @@ function actor(plan) {
   state.origin=new Vector3(both?0:plan.hand==='L'?-.068:.068,y,z)
   return state
 }
-function Sample({updated,plan}) {
+function Sample({updated,plan,id,assets}) {
   const display=useRef(),plinth=useRef()
-  const id=plan.item
-  const [find,site,show,patch]=useMemo(()=>updated?[makeFind(id),makeFind(id,true),makeFind(id),makeFind(id,true)]:[],[id,updated])
+  const extra=fields[id], alt=alternate(id), useFind=updated||alt
+  const [find,site,show,patch]=useMemo(()=>useFind?[assets[0].clone(),assets[1].clone(),assets[0].clone(),assets[1].clone()]:[],[assets,useFind])
   const oldJar=useMemo(()=>makeProp('honey-jar'),[])
   const root=useRef(), prop=useRef()
 
-  const berries=plan.item==='berries'
+  const berries=id==='berries'
   const data=useMemo(()=>actor(plan),[plan])
   const jar=useMemo(()=>makeProp('honey-jar'),[])
-  const {st,frame,origin,held,height,source}=data
+  const {st,frame,origin,held,source}=data
+  const height=extra?assets[0].userData.h*.49:data.height
+  const offset=extra?Math.max(.012,Math.min(.042,assets[0].userData.w*.33)):data.offset
+  data.offset=offset
   const stand=origin.y-height
   useFrame(()=>{
     const close=mode!=='pickup', habitat=mode==='site', icon=mode==='icon'
     root.current.visible=!close
     display.current.visible=close
-    display.current.rotation.y=spin
-    const width=habitat?.21:(berries&&!updated)?.18:studies[id][4]
+    display.current.rotation.y=spin+(alt&&!updated?1.65:0)
+    const width=habitat?.21:extra?(updated||alt?assets[0].userData.w:.15):(berries&&!updated)?.18:studies[id][4]
     display.current.scale.setScalar((icon?.15:.335)/width)
-    display.current.position.y=.21-(habitat?.016:({berries:updated?.086:.053,shell:.014,wood:.043,rice:.067,honey:.041}[id]??.05))*display.current.scale.x
-    if(updated){
+    display.current.position.y=.21-(habitat?.016:extra?(updated||alt?height:.054):({berries:updated?.086:.053,shell:.014,wood:.043,rice:.067,honey:.041}[id]??.05))*display.current.scale.x
+    if(useFind){
       patch.visible=habitat
       show.position.z=habitat&&berries?-.058:0
     }else plinth.current.visible=habitat
-    root.current.rotation.y=angle
+    root.current.rotation.y=angle+(alt&&!updated?1.65:0)
+    data.angle=root.current.rotation.y
     root.current.localToWorld(source.copy(origin))
     data.seconds=elapsed
     root.current.localToWorld(data.carry.set(origin.x*1.14,data.lift,.084))
@@ -115,7 +139,7 @@ function Sample({updated,plan}) {
       status.dataset.gaze=String(st.life?.gy)
       status.dataset.palm=String(held.distanceTo(source))
       status.dataset.bag=String(held.distanceTo(data.bag))
-      status.dataset.item=plan.item
+      status.dataset.item=id
       status.dataset.t=String(frame.t)
       status.dataset.error=String(data.gap)
       status.dataset.anchor=String(!!st.life?.R?.bag)
@@ -127,13 +151,13 @@ function Sample({updated,plan}) {
   },updated?2:1)
   return <group position-x={updated?.28:-.28}>
     <group ref={display} dispose={null}>
-      {updated?<primitive object={show}/>:id==='honey'?<primitive object={oldJar}/>:<Prop item={id}/>}
-      {updated?<primitive object={patch}/>:<mesh ref={plinth} position-y={-.045}><cylinderGeometry args={[.073,.083,.09,28]}/><meshStandardMaterial color="#c6ad81"/></mesh>}
+      {useFind?<primitive object={show}/>:id==='honey'?<primitive object={oldJar}/>:<Prop item={id}/>}
+      {useFind?<primitive object={patch}/>:<mesh ref={plinth} position-y={-.045}><cylinderGeometry args={[.073,.083,.09,28]}/><meshStandardMaterial color="#c6ad81"/></mesh>}
 
     </group>
     <group ref={root}>
     <ChibiHer st={st}/>
-    {updated?<group position={[origin.x,stand,origin.z+data.offset+(berries?.056:id==='honey'?.012:0)]} scale-y={Math.min(1,stand/.092)}><primitive object={site}/>
+    {useFind?<group position={[origin.x,stand,origin.z+data.offset+(berries?.056:id==='honey'?.012:0)]} scale-y={Math.min(1,stand/.092)}><primitive object={site}/>
       {stand>.092&&<mesh position-y={-(stand+.09)/2}><cylinderGeometry args={[.081,.085,stand-.09,20]}/><meshStandardMaterial color={id==='shell'?'#dfb47e':id==='crystal'?'#777e94':id==='honey'?'#b97342':'#839e54'}/></mesh>}
     </group>:<mesh position={[origin.x,stand/2,origin.z+data.offset+(berries?.065:0)]}>
       <cylinderGeometry args={[.056,.061,stand,24]}/>
@@ -143,28 +167,38 @@ function Sample({updated,plan}) {
       <circleGeometry args={[.26,48]}/><meshBasicMaterial color="#b1c88a" depthWrite={false}/>
     </mesh>
     {!updated&&berries&&<group position={[origin.x,stand,origin.z+.079]}><Prop item="berries"/></group>}
-    <group ref={prop} dispose={null}>{updated?<primitive object={find}/>:berries?<group position-y={height}>{[[-.011,0,0],[.01,.003,0],[0,.016,.009]].map((pos,i)=><mesh key={i} position={pos}><sphereGeometry args={[.013,12,8]}/><meshStandardMaterial color="#c94a6a"/></mesh>)}</group>:plan.item==='honey'?<primitive object={jar}/>:<Prop item={plan.item}/>}</group>
+    <group ref={prop} dispose={null}>{useFind?<primitive object={find}/>:berries?<group position-y={height}>{[[-.011,0,0],[.01,.003,0],[0,.016,.009]].map((pos,i)=><mesh key={i} position={pos}><sphereGeometry args={[.013,12,8]}/><meshStandardMaterial color="#c94a6a"/></mesh>)}</group>:plan.item==='honey'?<primitive object={jar}/>:<Prop item={plan.item}/>}</group>
   </group></group>
 }
 function Studio(){
-  const [id,setId]=useState(references[0])
-  const previous=useMemo(()=>planPickup(id),[id])
+  const [id,setId]=useState(ids[0])
+  const assets=useMemo(()=>fields[id]?[fieldAsset(id),fieldAsset(id,true)]:[makeFind(id),makeFind(id,true)],[id])
+  React.useEffect(()=>()=>{if(fields[id])for(const g of assets)for(const m of g.children)m.geometry.dispose()},[assets,id])
+  const previous=useMemo(()=>planPickup(fields[id]?.pose||id),[id])
   const plan=useMemo(()=>({...previous,duration:previous.duration*stretch,carry:Math.min(previous.contact+.23,.755),stow:Math.max(.645,previous.contact+.125),deposit:.94}),[previous])
   React.useLayoutEffect(()=>{
     select.onchange=()=>{elapsed=-lead;slider.value=0;setId(select.value)}
     $('#grip').onclick=()=>{view('pickup');pause();slider.value=Math.ceil(plan.contact*1000)}
     $('#lift').onclick=()=>{view('pickup');pause();slider.value=Math.round((plan.carry+plan.stow)*500)}
-    const item=catalogue[id]
+    const fish=fields[id]?.note==='Catch model only'
+    const item=catalogue[id]||(fish?catalogue.fish:null)
+    const labels=document.querySelectorAll('section label')
+    labels[0].textContent=alternate(id)?'Side view':'Previous model'
+    labels[1].textContent=references.includes(id)?'Approved model':'New model'
+    $('#count').textContent=(select.selectedIndex+1)+' / '+select.length
+    $('#kind').textContent=references.includes(id)?'Approved':fish?'Fish study':item?'Existing item':'Concept'
+    document.body.dataset.terrain=fields[id]?.ground||''
+    $('#note').hidden=!studies[id][3]
     $('#place').textContent='PHASE '+studies[id][0]+'   /   '+studies[id][1].toUpperCase()
     $('#name').textContent=studies[id][2]
     $('#note').textContent=studies[id][3]
     spin=-.42
     document.body.dataset.find=id
-    $('#details').textContent='Pickup time '+plan.duration.toFixed(2)+' s  ·  '+(item.uses.length?'Used in '+item.uses.map(id=>id.replaceAll('_',' ')).join(', '):'Field study')
+    $('#details').textContent=(fish?'Carrying pose only':('Pickup study · '+plan.duration.toFixed(2)+' s'))+(item?.uses.length?' · Used in '+item.uses.map(x=>x.replaceAll('_',' ')).join(', '):'')
     return ()=>{ select.onchange=null; $('#grip').onclick=null; $('#lift').onclick=null }
   },[id,plan])
   useFrame(({camera,size},dt)=>{
-    camera.position.y=mode==='pickup'?.92:mode==='site'?1.66:id==='shell'?4.8:1.26
+    camera.position.y=mode==='pickup'?.92:mode==='site'?1.66:id==='shell'?4.8:['lotus','blue_lotus','clam','relic_bowl'].includes(id)?2.65:1.26
     camera.lookAt(0,.206,0)
     camera.zoom=Math.min(size.width/1.12,size.height/.68)
     camera.updateProjectionMatrix()
@@ -175,7 +209,7 @@ function Studio(){
       slider.value=Math.round(1000*Math.min(1,Math.max(0,elapsed/plan.duration)))
     }else elapsed=plan.duration*Number(slider.value)/1000
   },-3)
-  return <><Sample plan={plan} updated={false}/><Sample plan={plan} updated/></>
+  return <><Sample assets={assets} id={id} plan={plan} updated={false}/><Sample assets={assets} id={id} plan={plan} updated/></>
 }
 createRoot($('#scene')).render(<Canvas orthographic dpr={[1,2]} gl={{antialias:true,toneMapping:0}} camera={{position:[0,.92,3],near:.01,far:10}}>
   <ambientLight intensity={1.6}/><directionalLight position={[2,4,5]} intensity={2}/><Studio/>

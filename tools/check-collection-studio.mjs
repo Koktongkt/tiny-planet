@@ -1,6 +1,7 @@
+/* global process, console, document, requestAnimationFrame, Event, localStorage */
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
-import {references} from '../src/collections/catalogue.js'
+import {references,catalogue,species} from '../src/collections/catalogue.js'
 
 const browser=await chromium.launch({
   executablePath: process.env.PW_CHROMIUM || undefined,
@@ -37,7 +38,25 @@ try {
   })
   console.table(rows)
   assert.deepEqual(errors,[])
-  assert.deepEqual(rows.map(r=>r.id),references)
+  const ids=rows.map(r=>r.id)
+  assert.equal(new Set(ids).size,ids.length,'Duplicate model ID')
+  assert.deepEqual(ids.filter(id=>references.includes(id)),references)
+  if(await page.locator('#phase').count()){
+    // Individual species represent the shared fish stack in the expanded gallery.
+    for(const entry of Object.values(catalogue)){
+      if(entry.from.length&&entry.id!=='fish')assert.ok(ids.includes(entry.id),entry.id)
+    }
+    for(const {id} of species)assert.ok(ids.includes(id),id)
+    const phases=await page.evaluate(()=>{
+      const filter=document.querySelector('#phase'),picker=document.querySelector('select')
+      return ['05','06','07','08'].flatMap(key=>{
+        filter.value=key
+        filter.dispatchEvent(new Event('change'))
+        return Array.from(picker.options,o=>o.value)
+      })
+    })
+    assert.deepEqual(phases.sort(),ids.slice().sort())
+  }
   // This checks the rig and control wiring. Inspect the printed distances alongside each model.
   for(const row of rows)assert.ok(row.grip < .01 && row.bag < .025, row.id)
   assert.equal(await page.evaluate(()=>localStorage.getItem('tinyplanet.save.v1')),null)

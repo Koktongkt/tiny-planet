@@ -161,3 +161,11 @@ The isolated terrain rerun measured fine ground at 1,221 ms on main and 1,074 ms
 KT selected all eight [reference models](../src/collections/finds.js) in the Field finds review. Keep the approved A stance, gaze and pace for both sides. Keep the coral mushroom, mossy forked branch, detachable berries, pink cosmos, tied rice, capped honeycomb and frame, scallop and faceted dawn crystal. Reuse the same baked asset for close-up, source, pickup and icon. Source dressing stays behind.
 
 Open collectionstudio.html and use Close-up, Habitat, Pickup and Icon. Rotate, pause and scrub for clearance. The eight grip and bag checks passed, plus the 15 unit tests and lint. Chromium at 390 × 844 exercised all views without horizontal overflow or saved state. These are isolated model approvals. The terrain, final tools and actions, live routing, world budgets and physical-device checks are still pending.
+
+## B • Complete model review approved 23 December 2026
+
+KT approved the expanded Field finds gallery. Preserve all 107 studies including the original eight. The [additional models](../src/collections/fieldSet.js) cover 16 forest, 37 meadow/farm/garden, 33 water and 21 peak/seasonal entries when counted with the originals. The phase selector and New 99 filter separate the sets. Side view is a second angle when no previous prop exists.
+
+Keep concepts separate from inventory IDs. The twelve fish illustrate existing species, with catch and stock logic unchanged. Seasonal and location filters in the review do not unlock seasons in play. Pickup poses and habitat bases are reference fixtures. The approved models are the source for C, with placement and reaction decisions reviewed separately. Reuse the selected geometry and release its buffers on replacement. Do not populate the world with studio plinths.
+
+The 107 entries were exercised in a 390 × 844 Chromium viewport with close-up, habitat, pickup and icon checks. Hand and satchel tolerances passed, including rechecks after model refinements. This is not a device or live-world budget test.
