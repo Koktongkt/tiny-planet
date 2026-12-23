@@ -183,6 +183,8 @@ const engineered = railDraft && (()=>{
 })()
 export const travelActive=!liveRail && useLongD && new URLSearchParams(location.search).get('shot')==='travel'
 export const passenger={current:null}
+// The live service always exists. She is only on the train once she leaves the platform.
+export const aboard=(journey=passenger.current)=>!!journey&&journey.mode!=='platform'
 function routeSpeed(s){
   // Sample both ends of the chord so the locomotive brakes before the bend.
   const a=railTangent(lonAtArc(s-.38)), b=railTangent(lonAtArc(s+.38))

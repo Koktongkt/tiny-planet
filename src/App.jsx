@@ -142,7 +142,7 @@ const GM = { W: null, U: null }
 import { newDay, G } from './game/store.js'
 import {visitIndex,railVisit,visitRoute} from './npc/railVisits.js'
 import {platformLife} from './world/railLife.js'
-import { liveRail,passenger,travelActive,gradeGround, railTerrain, railTour, tourActive, lonAtArc, railStudy, railDraft, railOff, railDir, railPoint, railBehind, railHeight, TRESTLE } from './world/railway.js'
+import { aboard,liveRail,passenger,travelActive,gradeGround, railTerrain, railTour, tourActive, lonAtArc, railStudy, railDraft, railOff, railDir, railPoint, railBehind, railHeight, TRESTLE } from './world/railway.js'
 import { Zones, zoneBusy, zoneWet, ZONE_COLLIDERS, CAMPHORS, zoneColour, rockify, rockAt, HARBOUR_HOUSES, HARBOUR_SPINS, MILL_FIELD, Zc, LAKE_DOCK_B, Cull } from './zones.jsx'
 import { orbitDetail } from './world/orbitDetail.js'
 import { hullMirror, inkFadeEntry, cullCharacterInk } from './hull.js'
@@ -1913,7 +1913,7 @@ function Traveller() {
   const ref = useRef(), [bake, setBake] = useState(BOOT.bakePlayer); useEffect(() => onBoot('bakePlayer', () => setBake(true)), [])
   const [gw, setGw] = useState(!!GM.W); useEffect(() => onBoot('game', () => setGw(true)), []) // gw: re-render once the game chunk is in, so the lantern and bike mount even if it lands after her bake
   function updateTraveller(_, dt) {
-    SIGHTS.her = HOME.inside || HOME.alt || P.sailing || passenger.current ? null : P.n
+    SIGHTS.her = HOME.inside || HOME.alt || P.sailing || aboard() ? null : P.n
     SIGHTS.rain = T.rain || 0
     PST.outAt = SIGHTS.her; PST.outFace = P.face
     COMPANY.length = 0

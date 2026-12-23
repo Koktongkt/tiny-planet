@@ -52,7 +52,7 @@ function fixture(suite = 'startup') {
 test('each heap and geometry budget accepts equality and independently rejects excess', () => {
   const run = fixture()
   run.samples[0].heapMiB = 430 // the loading limit (raised from 400 with the bee farm, 22 Dec 2026)
-  run.samples[3].heapMiB = 500
+  run.samples[3].heapMiB = 515 // the gameplay limit (raised from 500, 23 Dec 2026)
   run.health.checks[1].peakBytes = 600 * MB
   run.marks.geometry.sceneBytes = 265 * MB // the scene limit (raised from 260 for the north wood, 21 Dec 2026)
   run.marks.geometry.castBytes = 78 * MB
@@ -64,7 +64,7 @@ test('each heap and geometry budget accepts equality and independently rejects e
     [run.marks.geometry, 'sceneBytes', 'sceneMiB'],
   ]) {
     const prior = obj[key]
-    obj[key] = expected === 'gameplayMiB' ? 501 : prior + 1
+    obj[key] = expected === 'gameplayMiB' ? 516 : prior + 1
     const r = assess(run)
     assert.ok(!r.passed && r.failures.length === 1 && r.failures[0].startsWith(expected))
     obj[key] = prior

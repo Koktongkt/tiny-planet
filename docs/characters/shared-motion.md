@@ -94,6 +94,8 @@ Run `node --test tests/unit/pivot.test.mjs`. In the game, start a chat from behi
 - Nobody sees behind them. A chat keeps eye contact, a wave goes to the neighbour, and other looks end and wait. Leaving and returning earns another look.
 - Pours, hoe strokes, handoffs, family scenes, personal fidgets and greetings keep the head. Other tasks get a shorter, smaller glance. Reduced motion scales the head to 40%.
 
+- `SIGHTS.her` is empty indoors, at sea and on the train. Use `aboard()` for the train: the rail service itself runs all day. Check in ordinary play, because `?view=zone` never starts that service and hid this mistake once.
+
 Run `node --test tests/unit/notice.test.mjs`. In the game, walk past a stall, stop beside it, then leave and come back.
 
 ### Sharing space and bumps (approved A, 23 December 2026)
