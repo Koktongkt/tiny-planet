@@ -235,6 +235,8 @@ function PhoneCorners() {
 }
 export function GameUI() {
   useGame()
+  const [view, setView] = useState(VIEW.mode)
+  useEffect(() => subscribeView(setView), [])
   useEffect(() => {
     const k = (e) => {
       if (e.repeat || (G.ui.panel === 'cottage' && e.code !== 'Escape')) return
@@ -245,7 +247,7 @@ export function GameUI() {
       else if (e.code === 'KeyC') setPanel('recipes')
       else if (e.code === 'KeyJ' && SCM.m) setPanel('journal')
       else if (e.code === 'KeyP' && SCM.m && !G.ui.panel) SCM.m.photo(true)
-      else if (e.code === 'KeyE' && !G.ui.panel) GAME.actions.act?.()
+      else if (e.code === 'KeyE' && !G.ui.panel && VIEW.mode !== 'orbit') GAME.actions.act?.()
       else if (e.code === 'KeyT' && !G.ui.panel && G.near?.tidy) G.near.tidy.act()
       else if (e.code === 'KeyG' && !G.ui.panel && G.near?.extra) G.near.extra.act()
       else if (e.code === 'KeyF' && !G.ui.panel && G.near?.alt) G.near.alt.act()
@@ -260,7 +262,7 @@ export function GameUI() {
     <Clock /><RideChip />
     {TOUCH ? <PhoneCorners /> : <DeskButtons />}
     {!TOUCH && <QuestTracker />}{!TOUCH && <Hotbar sbm={SBM} />}{!TOUCH && <PlanetBtn />}
-    <WorldPrompt act={() => GAME.actions.act?.()} hidden={!!(G.ui.panel || G.ui.fish || G.ui.place || G.ui.lock)} /><Toasts /><Fly /><PlaceBar /><Fishing />
+    <WorldPrompt act={() => GAME.actions.act?.()} hidden={!!(G.ui.panel || G.ui.fish || G.ui.place || G.ui.lock || view === 'orbit')} /><Toasts /><Fly /><PlaceBar /><Fishing />
     {G.ui.cook && <Suspense fallback={null}><CookOverlay /></Suspense>}
     {panel === 'cottage' && <Suspense fallback={null}><CottagePanel /></Suspense>}
     {panel === 'bag' && <BagPanel />}{panel === 'recipes' && <Recipes />}

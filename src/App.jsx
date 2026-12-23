@@ -140,7 +140,7 @@ import { CAT } from './pets/catState.js'
 // Gather & Craft is fetched after the first frame; until then these are inert stubs.
 let ropeLift = () => 0, ropePass = () => false, gameBlocksKeys = () => false
 const GM = { W: null, U: null }
-import { newDay, G } from './game/store.js'
+import { newDay, G, toast } from './game/store.js'
 import {visitIndex,railVisit,visitRoute} from './npc/railVisits.js'
 import {platformLife} from './world/railLife.js'
 import { aboard,liveRail,passenger,travelActive,gradeGround, railTerrain, railTour, tourActive, lonAtArc, railStudy, railDraft, railOff, railDir, railPoint, railBehind, railHeight, TRESTLE } from './world/railway.js'
@@ -1624,7 +1624,7 @@ _setupHome()
 TALK.onOpen = () => { for (const k in KEYS) KEYS[k] = false; P.target = null } // she stops while talking
 function Keys() {
   useEffect(() => {
-    const d = e => { const k = e.key.toLowerCase(); if (gameBlocksKeys()) { if (k === ' ') e.preventDefault(); return } KEYS[k] = true; if (k === ' ' && Math.abs(P.h - floorLift(P.n)) < 0.003) P.vy = 1.9; if (k === 'v') setViewMode(VIEW.mode === 'follow' ? 'orbit' : 'follow'); if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault() }
+    const d = e => { const k = e.key.toLowerCase(); if (gameBlocksKeys()) { if (k === ' ') e.preventDefault(); return } KEYS[k] = true; if (k === ' ' && Math.abs(P.h - floorLift(P.n)) < 0.003) P.vy = 1.9; if (k === 'v') { if (HOME.inside || HOME.alt) toast('Step outside to see the whole planet', 'leaf'); else setViewMode(VIEW.mode === 'follow' ? 'orbit' : 'follow') } if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault() }
     const u = e => { KEYS[e.key.toLowerCase()] = false }
     addEventListener('keydown', d); addEventListener('keyup', u); return () => { removeEventListener('keydown', d); removeEventListener('keyup', u) }
   }, [])
