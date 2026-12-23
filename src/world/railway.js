@@ -179,6 +179,8 @@ const engineered = railDraft && (()=>{
     return profile[i%AN]+(profile[(i+1)%AN]-profile[i%AN])*(f-i)
   }
 })()
+export const travelActive=useLongD && new URLSearchParams(location.search).get('shot')==='travel'
+export const passenger={current:null}
 function routeSpeed(s){
   // Sample both ends of the chord so the locomotive brakes before the bend.
   const a=railTangent(lonAtArc(s-.38)), b=railTangent(lonAtArc(s+.38))
@@ -190,10 +192,10 @@ function routeSpeed(s){
 function timetable(){
   const lead=(railTerrain ? 2*.44-.137 : 1.32)*reviewScale.length
   const stops=halts.map(h=>(arcAt(h.lon)+lead)%RAIL_LEN)
-  return useLongD ? service(stops,RAIL_LEN,s=>routeSpeed(s%RAIL_LEN)) : circuit(stops,RAIL_LEN)
+  return useLongD ? service(stops,RAIL_LEN,s=>routeSpeed(s%RAIL_LEN),travelActive?7:2.45) : circuit(stops,RAIL_LEN)
 }
 export const railTour=railDraft ? timetable() : null
-export const tourActive=railDraft && new URLSearchParams(location.search).get('shot')==='loop'
+export const tourActive=travelActive || railDraft && new URLSearchParams(location.search).get('shot')==='loop'
 
 // Tie the surface, loose chips and planted slopes to one section. Leave
 // bridge footings and the naturally steep village wall exposed.

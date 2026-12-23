@@ -24,7 +24,7 @@ import { OLD_WORLD } from './world/flag.js'
 import { WATER_DROP } from './world/shoreSetting.js'
 import { useLook } from './world/useLook.js' // water drawn lower than its gameplay level (look A banks; 0 in the old world)
 import { halts } from './world/railReview.js'
-import { exhaustHistory,railTour,tourActive,halfGauge, axlePose, useLongD, reviewScale, bridgeEdge, railTerrain, bodyScale, padOffset, vergeHeight, railEngineering, railStudy, railDraft, seedRailOff, railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
+import { passenger,exhaustHistory,railTour,tourActive,halfGauge, axlePose, useLongD, reviewScale, bridgeEdge, railTerrain, bodyScale, padOffset, vergeHeight, railEngineering, railStudy, railDraft, seedRailOff, railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
 import { millSite } from './world/millLayout.js'
 import {fieldDistance} from './world/meadowRelief.js'
 import { tint as beeFarmTint } from './beefarm/layout.js'
@@ -381,13 +381,14 @@ function Train() {
       const after=running ? railTour.travel(t+.065) : 0
       const speed=(after-before)/.13,acceleration=(before+after-2*distance)/(.065**2)
       drive(cars.current,distance,speed,acceleration,T.night+.32*T.dusk)
+      passenger.current?.doors(cars.current[2])
       steam(puffs.current,o,cars.current,t,speed,acceleration,Math.min(1,T.night+.32*T.dusk),exhaustHistory)
       return
     }
     const eng = cars.current[0]; if (eng) { const up = _tu.copy(eng.position).normalize(); for (let k = 0; k < 8; k++) { const u = (t * 0.6 + k / 8) % 1; o.position.set(0, (railTerrain?.375*size-.005:.26) + u * 0.5, (railTerrain?.107*length:.12) - u * 0.5).applyQuaternion(eng.quaternion).add(eng.position); o.scale.setScalar((0.03 + u * 0.09) * Math.min(1, u * 6) * (1 - u) ** 0.5); o.updateMatrix(); puffs.current.setMatrixAt(k, o.matrix) } puffs.current.instanceMatrix.needsUpdate = true }
   }
   useFrame(() => {
-    const t = wind.time.value, lon0 = tourActive ? lonAtArc(railTour.position(t)) : railStudy && window.railSurvey ? window.railSurvey[0] : (trainAt != null ? +trainAt : TRAIN.fn ? TRAIN.fn(t) : t * TRAIN_SPEED)
+    const t = passenger.current?.time ?? wind.time.value, lon0 = tourActive ? lonAtArc(railTour.position(t)) : railStudy && window.railSurvey ? window.railSurvey[0] : (trainAt != null ? +trainAt : TRAIN.fn ? TRAIN.fn(t) : t * TRAIN_SPEED)
     pose(t,lon0)
   })
   return <>

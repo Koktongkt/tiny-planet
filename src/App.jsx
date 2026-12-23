@@ -135,7 +135,7 @@ import { CAT } from './pets/catState.js'
 let ropeLift = () => 0, ropePass = () => false, gameBlocksKeys = () => false
 const GM = { W: null, U: null }
 import { newDay, G } from './game/store.js'
-import { gradeGround, railTerrain, railTour, tourActive, lonAtArc, railStudy, railDraft, railOff, railDir, railPoint, railBehind, railHeight, TRESTLE } from './world/railway.js'
+import { passenger,travelActive,gradeGround, railTerrain, railTour, tourActive, lonAtArc, railStudy, railDraft, railOff, railDir, railPoint, railBehind, railHeight, TRESTLE } from './world/railway.js'
 import { Zones, zoneBusy, zoneWet, ZONE_COLLIDERS, CAMPHORS, zoneColour, rockify, rockAt, HARBOUR_HOUSES, HARBOUR_SPINS, MILL_FIELD, Zc, LAKE_DOCK_B, Cull } from './zones.jsx'
 import { orbitDetail } from './world/orbitDetail.js'
 import { hullMirror, inkFadeEntry, cullCharacterInk } from './hull.js'
@@ -208,6 +208,7 @@ const _v = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3
 function Clock() {
   useFrame((_, dt) => {
     dt = Math.min(dt, 0.05)
+    passenger.current?.advance(dt)
     wind.time.value += dt; advanceBreeze(dt,WEATHER.kind,T.rain||0); T.h += dt * 24 / DAY_SEC
     if (!fixed) rot.a += dt * Math.PI * 2 / DAY_SEC // round6: one in-game day per real hour (?daylen=<sec> to override)
     const p = rot.a, e = Math.cos(p)
@@ -1679,6 +1680,7 @@ function Traveller() {
     if(HOME.inside||HOME.alt)actors.remove(P)
     if (HOME.inside) { HOME.stepInside(dt, KEYS, P, ref.current); faceInside(dt, ref.current) } // inside her house
     else if (HOME.alt) HOME.alt(dt, KEYS, P, ref.current) // Stage C museum interior (lazy) moves her
+    else if(passenger.current?.place(P,ref.current)){actors.remove(P)}
     else { stepPlayer(dt)
     faceStep(dt); if(P.moveTrolley || P.rowing || P.sailing) P.face.copy(P.fwd)
     const side = _wx.crossVectors(P.n, P.face)
@@ -1907,7 +1909,7 @@ function Rig() {
       if(tourActive){
         window.railSurvey[0]=lonAtArc(railTour.position(wind.time.value))
       }
-      const [lon,back,offset,lift,target,side,aim,fov]=window.railSurvey
+      const [lon,back,offset,lift,target,side,aim,fov]=passenger.current?.camera()??window.railSurvey
       const at=railBehind(lon,back), to=railBehind(lon,target)
       const n=railPoint(at,offset), m=railPoint(to,side)
       camera.up.copy(n).transformDirection(g.matrixWorld)
@@ -2503,6 +2505,7 @@ const worldEvents = (store) => {
   }
   return manager
 }
+const TravelHUD=travelActive?lazy(()=>import('./art/train/TravelHUD.jsx')):null
 export default function App() {
   // Only the game root owns world assets. Doors and backgrounding keep them.
   React.useLayoutEffect(() => {
@@ -2539,5 +2542,6 @@ export default function App() {
     {live && <Suspense fallback={null}><MinimapLazy /></Suspense>}{/* r7: minimap (src/minimap, lazy) */}
     <TalkSlot ui />
     <HomeOverlay />
+    {live && TravelHUD && <Suspense fallback={null}><TravelHUD /></Suspense>}
   </>
 }

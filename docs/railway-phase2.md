@@ -261,5 +261,27 @@ trackside camera cuts. The live loop camera follows the engine.
   at dusk and night. No additional light sources or bloom pass.
 
 Run `node --test tests/unit/rail*.test.mjs tests/unit/heritage.test.mjs`.
-The couplers and suspension are visual approximations. Boarding and
-platform interactions remain in milestone F.
+The couplers and suspension are visual approximations.
+
+## Milestone F — passenger review (phases 16–18)
+
+Open the development server at
+`/?enter&nosave&t=day&view=zone&z=forest-giant&railDraft&engineering&terrain&shot=travel`.
+The default trip starts at Lakeside. Use `&station=0` through `&station=4`
+to start at Village Square, Lakeside, Harbour, Camphor Forest or Windmill
+Meadow respectively. The live game and the existing loop shot keep their own
+timetables. No save migration is needed.
+
+16. Pick a destination near the coach 2 door. The preview holds each stop
+    for seven seconds. The door slides open only on the platform side.
+    Boarding checks the fare and the remaining door time before charging.
+    The first ride is free and later rides cost one coin.
+17. The player fades out in place over 0.22 seconds and stays hidden on board.
+    The train, doors and journey share a single clock. The progress bar
+    covers the current leg. Lakeside to Harbour includes bridge cameras.
+18. Use Alight here at a stop to leave early. At the selected stop the
+    player fades in automatically if no choice is made. Control
+    resumes at the waiting point. Boarding stays locked until departure.
+
+Run `node --test tests/unit/passenger.test.mjs tests/unit/heritage.test.mjs`
+for journey, fare, door and model checks.

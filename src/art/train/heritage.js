@@ -29,6 +29,7 @@ export function heritageCar(index,touch=false,scale=1.2,wheelAspect=1){
     cyl(0,y+.004,z,w,len,roof,Z,{theta:Math.PI,t0:Math.PI/2,scale:[1,1,.32]})
     for(const end of sides)cyl(0,y+.004,z+end*(len/2-.009),w+.001,.006,iron,Z,{theta:Math.PI,t0:Math.PI/2,scale:[1,1,.33]})
   }
+  const doors=[]
   const panes=[]
   const pane=(s,x,y,z,w,h)=>{
     panes.push({centre:new Vector3(s*(x+.011)*scale,.066+(y-.066)*scale*1.1,z),
@@ -203,11 +204,18 @@ export function heritageCar(index,touch=false,scale=1.2,wheelAspect=1){
       const hand=door-Math.sign(door)*.036
       box(s*.102,.117,hand,.004,.069,.004,brass)
       for(const y of [.086,.148])box(s*.096,y,hand,.013,.004,.004,brass)
+      // A dark recess sits behind the sliding lounge door.
+      if(index===2){
+        box(s*.089,.146,door,.002,.141,.063,'#342b26')
+        box(s*.094,.072,door,.012,.004,.066,brass)
+      }
+      const first=k.vertexCount()
       box(s*.09,.146,door,.008,.147,.068,oak,.004)
       box(s*.094,.146,door,.004,.139,.06,cream)
       box(s*.097,.105,door,.003,.055,.06,paint)
       pane(s,.097,.181,door,.049,.059)
       box(s*.101,.139,door+.022,.007,.005,.014,brass)
+      if(index===2)doors.push({side:s,first,end:k.vertexCount(),pane:panes.at(-1)})
       box(s*.092,.054,door,.03,.011,.069,oak,.004)
       box(s*.106,.055,door,.003,.005,.068,brass)
       if(index===2){
@@ -250,6 +258,7 @@ export function heritageCar(index,touch=false,scale=1.2,wheelAspect=1){
   for(const p of parts){p.first+=base;p.end+=base}
   one.userData.parts=parts
   one.userData.panes=panes
+  one.userData.doors=doors
   body.dispose();gear.dispose();hull?.dispose()
   return {one,glow}
 }
@@ -271,4 +280,29 @@ export function dressHeritage(cars,mats,opts){
     lens.dispose()
     for(const c of hidden)c.visible=true
   }}
+}
+
+export function slideDoors(car,side,open){
+  if(!car)return
+  for(const m of car.children){
+    const doors=m.geometry?.userData.doors
+    if(!doors)continue
+    const attr=m.geometry.attributes.position
+    for(const door of doors){
+      const amount=door.side===side?open:0
+      if((door.amount??0)===amount)continue
+      const delta=amount-(door.amount??0)
+      door.amount=amount
+      // Slide over the neighbouring pane and return to the flush jamb.
+      const dx=.011*door.side*delta,dz=-.068*delta
+      for(let j=door.first;j<door.end;j++){
+        attr.setX(j,attr.getX(j)+dx)
+        attr.setZ(j,attr.getZ(j)+dz)
+      }
+      door.pane.centre.x+=dx
+      door.pane.centre.z+=dz
+      attr.addUpdateRange(door.first*3,(door.end-door.first)*3)
+      attr.needsUpdate=true
+    }
+  }
 }
