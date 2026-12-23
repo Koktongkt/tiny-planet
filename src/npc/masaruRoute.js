@@ -1,6 +1,9 @@
 import {Vector3} from 'three'
 import {R} from '../world.js'
 import {SLOTS,crossesMarketFence} from '../world/square.js'
+import {steer} from './makeWay.js'
+import {COMPANY,hurry} from './neighbours.js'
+import {aligned,easePace,headingGap} from '../animation/pivot.js'
 import {actors,bodyRadius,pushOut,insideBlocker,nearCache,nearList,navRoute} from '../world/blockers.js'
 
 function spot(s,x,z,face=s.fwd){
@@ -31,6 +34,9 @@ export function shopWalker(){
     path=navRoute(n,end.n,{who:'villager'})
     pending=to==='counter'?'inside':null
   }
+  const easing={},round=(a,b,extra)=>navRoute(a,b,{who:'villager',extra})
+  // self: the person walking, once they are connected to the others (npc/neighbours.js).
+  let self=null
   function step(to,dt,speed){
     if(to!=='bench')avoidBench=false
     if(to==='bench'){
@@ -58,11 +64,20 @@ export function shopWalker(){
     let ds=0
     if(point){
       const distance=n.distanceTo(point)*R
+      if(self?.facing){
+        // Face the way first, then set off over a step.
+        next.copy(point).projectOnPlane(n)
+        const cadence=self.st.pilot?.pace
+        const clear=next.lengthSq()>1e-12
+        if(clear)heading.copy(next).normalize() // turn there even before the first step
+        speed*=easePace(easing,(clear?aligned(headingGap(self.facing,next,n)):1)*hurry(cadence),dt,cadence)
+      }
       next.copy(n).lerp(point,Math.min(1,speed*dt/Math.max(distance,1e-9))).normalize()
       if(passage){
         if(!actors.available(next,radius,n))return 0
         actors.remove(n)
       }else{
+        if(self)steer(self,next,path,speed,COMPANY,valid,dt,round)
         pushOut(next,{who:"villager",list:nearList(cache,n)})
         if(!valid(next))next.copy(n)
         actors.place(n,next,radius,valid)
@@ -71,9 +86,10 @@ export function shopWalker(){
       if(ds>1e-6)heading.subVectors(next,n).normalize()
       n.copy(next)
       if(n.distanceTo(point)*R<.001)path.shift()
-      waiting=ds<.0001?waiting+dt:0
+      waiting=ds<.0001&&!(self&&easing.pace<.2)?waiting+dt:0
       if(!passage&&waiting>2){waiting=0;route(to)}
     }else{
+      easing.pace=0
       if(target!=='counter')actors.place(n,n,radius,valid)
       heading.copy(stops[target].face)
     }
@@ -81,7 +97,7 @@ export function shopWalker(){
       .projectOnPlane(n).normalize()
     return ds
   }
-  return {n,face,step,get at(){return path.length||pending||passage?null:target},
+  return {n,face,step,connect(person){self=person},get at(){return path.length||pending||passage?null:target},
     get inside(){return passage||target==='counter'&&!path.length&&!pending},
     dispose(){actors.remove(n)}}
 }

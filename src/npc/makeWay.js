@@ -72,6 +72,31 @@ export function occupied(owner,p,others){
   return false
 }
 
+// For a walker that owns its path (Masaru, the bee family): shift this step
+// sideways, and route round anyone standing on the leg. path[0] is the next point.
+const ahead=new Vector3(),shifted=new Vector3()
+export function steer(self,next,path,speed,others,valid,dt,reroute){
+  const {n}=self,way=self.way??={lat:0,rest:0}
+  ahead.subVectors(path[0],n).projectOnPlane(n)
+  if(ahead.lengthSq()<1e-12)return
+  ahead.normalize()
+  const want=makeWay(self,n,ahead,speed,others,valid,n.distanceTo(path[path.length-1])*R)
+  way.lat+=(want-way.lat)*(1-Math.exp(-7*dt))
+  way.rest=Math.max(0,way.rest-dt)
+  const blocking=self.wayTo
+  if(reroute&&blocking&&!way.rest&&!(blocking.velocity?.lengthSq()>.0009)){
+    way.rest=1.2
+    while(path.length>1&&occupied(self,path[0],others))path.shift()
+    const extra=standing(self,n,path[0],others)
+    if(extra.length)path.splice(0,1,...reroute(n,path[0],extra))
+    while(path.length>1&&occupied(self,path[0],others))path.shift()
+  }
+  if(self.wayBrake<1)next.lerpVectors(n,next,self.wayBrake).normalize()
+  if(Math.abs(way.lat)<.002)return
+  shifted.copy(next).addScaledVector(side.crossVectors(n,ahead).normalize(),way.lat*dt/R).normalize()
+  if(valid(shifted))next.copy(shifted)
+}
+
 // A clock-driven walker may fall behind. Walk back to the clock's point at a
 // brisk pace. Returns true while the clock should wait.
 export function catchUp(n,from,speed,dt){

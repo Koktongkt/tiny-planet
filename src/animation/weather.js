@@ -53,11 +53,11 @@ export function makeWeather(name,reduced=false,random=Math.random){
     get glance(){return look<=0||look>=1.7?0:Math.sin(Math.PI*look/1.7)**2},
     // KT picked these angles from .6, 1 and 1.4 times their size.
     // Before hand targets. Occupied arms are left to the grip.
-    pose(B,free=true){
-      const s=amount,h=hunch*s
+    pose(B,free=true,share=1){
+      const s=amount*share,h=hunch*s
       B.chest.rotation.x+=.13*h+lean.x*s
       B.chest.rotation.z+=tip.x*s
-      B.head.rotation.x+=.09*h-.5*lean.x*s-.2*this.glance*amount
+      B.head.rotation.x+=.09*h-.5*lean.x*s-.2*this.glance*s
       B.head.rotation.z-=.6*tip.x*s
       if(free){
         B.upL.rotation.z+=.16*h;B.upR.rotation.z-=.16*h

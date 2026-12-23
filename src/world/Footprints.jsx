@@ -6,6 +6,7 @@ import { useFrame } from '@react-three/fiber'
 import { R, bridgeLift, distToCurve, height, pathDir } from '../world.js'
 import { T, VIEW } from '../common.jsx'
 import { NPCS } from '../talk/state.js'
+import { LOCALS } from '../npc/neighbours.js'
 import { inSquare } from './square.js'
 import { wind } from './wind.js'
 import { FITTED_LAND, footfall, HER_LAND, printStrength } from './footfall.js'
@@ -67,6 +68,11 @@ export default function Footprints({ P, st, home }) {
     print.last = wind.time.value
   }
   const track = who => { let m = print.steps.get(who); if (!m) print.steps.set(who, m = {}); return m }
+  function walked(o, strength) {
+    if (!o.ready || !o.n || !o.facing || !o.st.pilot || !o.obj?.visible || o.indoors || o.n.distanceToSquared(P.n) > NEAR * NEAR) return
+    const side = footfall(track(o), o.st.phase, FITTED_LAND), size = Math.max(.75, (o.st.tall || .5) / .5)
+    if (side && o.st.move > .4) stamp(o.n, o.facing, side, o.st.pilot.stride * .27, .026 * size, .062 * size, .032 * size, strength)
+  }
   useFrame(() => {
     const now = wind.time.value, strength = printStrength(T.wet || 0, T.rain || 0), shown = now - print.last < LIFE
     print.mesh.visible = shown && !home.inside && !home.alt && VIEW.mode !== 'orbit'
@@ -75,11 +81,8 @@ export default function Footprints({ P, st, home }) {
       const side = footfall(track(P), P.phase, HER_LAND)
       if (side && st.stepK > .3) stamp(P.n, P.face, side, (st.stepLength || .3) * .22, .027, .066, .034, strength)
     }
-    for (const o of NPCS) {
-      if (!o.ready || !o.n || !o.facing || !o.st.pilot || !o.obj?.visible || o.n.distanceToSquared(P.n) > NEAR * NEAR) continue
-      const side = footfall(track(o), o.st.phase, FITTED_LAND), size = Math.max(.75, (o.st.tall || .5) / .5)
-      if (side && o.st.move > .4) stamp(o.n, o.facing, side, o.st.pilot.stride * .27, .026 * size, .062 * size, .032 * size, strength)
-    }
+    for (const o of NPCS) walked(o, strength)
+    for (const o of LOCALS) walked(o, strength)
     const dog = window.__dog
     if (dog?.n && dog.speed > .15 && dog.state !== 'onBike' && dog.n.distanceToSquared(P.n) < NEAR * NEAR) {
       const m = track(dog); m.far = (m.far || 0) + (m.at ? m.at.distanceTo(dog.n) * R : 0); (m.at ||= new THREE.Vector3()).copy(dog.n)
