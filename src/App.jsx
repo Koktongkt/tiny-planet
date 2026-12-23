@@ -1109,7 +1109,7 @@ function Walker({ w, i }) {
           const previousVisit=L.railStop
           L.railStop=pl.stage==='railVisit'?pl:null
           L.rTo = pl.n
-          L.commuting=coastal && w.fishRoute && L.cur.distanceToSquared(pl.n)>(9/R)**2
+          L.commuting=coastal && (L.railStop!=null || w.fishRoute && L.cur.distanceToSquared(pl.n)>(9/R)**2)
           if (w.farm) { // a chore in a paddy is reached (and left) along its lane, from the bund at the lane's end
             const exit = L.wade && L.cur.angleTo(L.wade.n) * R < .05 ? L.wade.entry : null
             const yardHop = pl.yard && !exit && L.cur.angleTo(hutNormal) * R < 1.3 // across the hut's yard: straight there

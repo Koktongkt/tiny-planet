@@ -323,7 +323,8 @@ class Builder {
     // Default ink uses a uniform colour. Keep painted RGB for custom shaders
     // only, and let the merge copy the borrowed attributes without textile UVs.
     const ink = o.outlineMaterial ?? OUTLINE
-    const outl = [...this.parts, ...Object.values(this.pattern).flat()].filter(p => p.out).map(({geo}) => {
+    const paired = memory.active && o.pairedInk && ink === OUTLINE && !Object.keys(this.pattern).length
+    const outl = paired ? null : [...this.parts, ...Object.values(this.pattern).flat()].filter(p => p.out).map(({geo}) => {
       if (ink !== OUTLINE && !geo.attributes.uv) return geo
       const part = new THREE.BufferGeometry()
       part.setAttribute('position', geo.attributes.position)
@@ -331,8 +332,7 @@ class Builder {
       if (ink !== OUTLINE) part.setAttribute('color', geo.attributes.color)
       return part
     })
-    if (outl.length) {
-      const paired = memory.active && o.pairedInk && ink === OUTLINE && !Object.keys(this.pattern).length
+    if (paired ? this.parts.some(part=>part.out) : outl.length) {
       const hull = paired ? pairStaticInk(g.children.find(m => m.material === MAT).geometry, this.parts) : batch(outl)
       const om = new THREE.Mesh(hull, ink); om.userData.outline = true; g.add(om) }
     if (this.glow.length) g.add(new THREE.Mesh(batch(this.glow.map(p => p.geo)), GLOW))

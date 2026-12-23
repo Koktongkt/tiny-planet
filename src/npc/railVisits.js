@@ -4,11 +4,11 @@ import {halts} from '../world/railReview.js'
 import {railBehind,railPoint} from '../world/railway.js'
 
 // Replace only a solo activity. The caller has already resolved deliveries,
-// paired work, social plans and weather. Leave a buffer before market setup.
+// paired work, social plans and weather. Return control to the normal market commute at .54.
 export function visitIndex(key,stage,period,day,f,wet){
   if(wet)return -1
-  if(key==='fishwife' && stage==='mendNet' && period==='morning' && day%3===0 && f>=.48 && f<.525)return 2
-  if(key==='scholar' && stage==='ammonite' && period==='night' && day%2===1 && f>=.31 && f<.46)return 1
+  if(key==='fishwife' && stage==='mendNet' && period==='morning' && day%3===0 && f>=.48 && f<.54)return 2
+  if(key==='scholar' && stage==='ammonite' && period==='night' && day%2===1 && f>=.31 && f<.59)return 1
   return -1
 }
 const visits=[]

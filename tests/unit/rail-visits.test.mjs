@@ -30,7 +30,7 @@ test('12-day rail visits cannot replace shared work, deliveries, weather shelter
       }
     }
   }
-  assert.deepEqual(seen,[0,900,180])
+  assert.deepEqual(seen,[0,1680,240])
 })
 
 test('live platforms keep both visitors clear of the passenger and dog and use stairs in both directions',()=>{
@@ -48,23 +48,41 @@ test('live platforms keep both visitors clear of the passenger and dog and use s
     assert.ok(there.length>=5 && there.every(n=>Number.isFinite(stationLevel(n))))
   }
 })
+
 const {fieldRoute}=await import('../../src/npc/fieldRoute.js')
-const {harbourRoute}=await import('../../src/npc/harbourLife.js')
-const {navRoute,usedBy}=await import('../../src/world/blockers.js')
+const {harbourRoute,coastPace}=await import('../../src/npc/harbourLife.js')
+const {navRoute,usedBy,legBlocked,addBlockers}=await import('../../src/world/blockers.js')
 const {entersWater}=await import('../../src/world/playerWater.js')
-test("station walks stay dry and fit the scheduled windows",()=>{
-for(const i of [1,2])for(const back of [false,true]){
- const p=railVisit(i),base=i===1?fieldPlan().night:back?stops.fix:stops.counter
- const [from,to]=back?[p,base]:[base,p]
- const route=i===1?fieldRoute:harbourRoute
- const skip=new Set([...usedBy(from.n,{who:'villager'}),...usedBy(to.n,{who:'villager'})])
- const path=visitRoute(from.n,to,back?p:null,(x,y)=>route(x,y,(a,b)=>navRoute(a,b,{who:'villager',skip})))
- let n=from.n,d=0
- for(const v of path){
-   assert.ok(!entersWater(n,v))
-   d+=n.angleTo(v)*R
-   n=v
- }
- assert.ok(d/.28<(i===1?100:back?11:27))
-}
+const {ZONES,zv}=await import('../../src/world.js')
+const {coastPosts,coastGarden,skerries,coastTrees,beacon,cottages,stalls}=await import('../../src/world/harbourPlan.js')
+const {fragmentBlocks}=await import('../../src/world/lakeField.js')
+const {museumBlocks}=await import('../../src/world/museumSite.js')
+const {SLOTS,slotPoint}=await import('../../src/world/square.js')
+
+test('visitors clear the waterfront fixtures and reach the next shift on foot',()=>{
+  addBlockers('zone',[{n:zv(ZONES.harbour),r:ZONES.harbour.r*.98,what:'harbour',usable:true}])
+  addBlockers('harbourFixture',[...coastGarden,...coastPosts,...skerries,...coastTrees.map(({n})=>({n,r:.14/R})),...cottages,...stalls,{n:beacon.n,r:.402/R}])
+  addBlockers('museum',[...museumBlocks,...fragmentBlocks])
+  const morning=3600*1.3/(2*Math.PI),night=3600*2.35/(2*Math.PI)
+  const study=fieldPlan().night,market={n:slotPoint(SLOTS.oharu,-.08,.44)}
+  // Use a conservative walking pace below Hoshino's fitted .109 and
+  // the actual minimum commute speed for Oharu, including one frame per turn.
+  for(const [i,from,to,seconds] of [
+    [1,study,railVisit(1),night*.28-railTour.period],
+    [1,railVisit(1),study,night*.41],
+    [2,stops.counter,railVisit(2),morning*.06-8],
+    [2,railVisit(2),market,morning*.46-30],
+  ]){
+    const route=i===1?fieldRoute:harbourRoute
+    const skip=new Set([...usedBy(from.n,{who:'villager'}),...usedBy(to.n,{who:'villager'})])
+    const path=visitRoute(from.n,to,from,(x,y)=>route(x,y,(a,b)=>navRoute(a,b,{who:'villager',skip})))
+    let n=from.n,elapsed=0
+    for(const v of path){
+      assert.ok(!entersWater(n,v))
+      assert.ok(!legBlocked(n,v,{skip,who:'villager'}))
+      elapsed+=n.angleTo(v)*R/coastPace(.09,i===2)+1/30
+      n=v
+    }
+    assert.ok(elapsed<seconds,elapsed+'s needed, '+seconds+'s available')
+  }
 })

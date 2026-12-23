@@ -20,17 +20,31 @@ function ballastMaterial(){
 }
 
 export function buildDetails(){
-  const group=new T.Group(), boxes=[], gravel=[], masonry=[]
+  // Pack transforms straight into sector staging buffers. Avoid retaining a
+  // matrix, colour object and pair of array entries for each piece of ballast.
+  const sectors=()=>Array.from({length:24},()=>({count:0,data:null}))
+  const group=new T.Group(), boxes=sectors(), gravel=sectors(), masonry=sectors()
+  const transform=new T.Matrix4(),pitchRotation=new T.Matrix4(),dimensions=new T.Vector3()
+  const scratch=new T.Vector3(),tint=new T.Color()
   const mat=new T.MeshToonMaterial({gradientMap:RAMP})
   let seed=7649
   const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
   const crossings=[1.35558,1.83759,...halts.filter(h=>h.side<0).map(h=>railBehind(h.lon,-h.access))]
   function place(lon,x,y,w,h,d,color,tilt=0,batch=boxes){
     const n=railPoint(lon,x), f=new T.Vector3().copy(railTangent(lon))
-    const m=new T.Matrix4().makeBasis(n.clone().cross(f),n,f)
-    if(tilt)m.multiply(new T.Matrix4().makeRotationX(tilt))
-    m.scale(new T.Vector3(w,h,d)).setPosition(n.multiplyScalar(R+railHeight(lon)+y))
-    batch.push([m,color])
+    transform.makeBasis(scratch.crossVectors(n,f),n,f)
+    if(tilt)transform.multiply(pitchRotation.makeRotationX(tilt))
+    transform.scale(dimensions.set(w,h,d)).setPosition(n.multiplyScalar(R+railHeight(lon)+y))
+    const sector=batch[Math.floor(Math.atan2(n.x,n.z)*12/Math.PI+24)%24]
+    const offset=19*sector.count++
+    if(!sector.data)sector.data=new Float32Array(19*64)
+    if(offset===sector.data.length){
+      const next=new Float32Array(offset*2)
+      next.set(sector.data)
+      sector.data=next
+    }
+    transform.toArray(sector.data,offset)
+    tint.set(color).toArray(sector.data,offset+16)
   }
   // Rail webs and lower flanges meet the existing steel running surface.
   const count=Math.floor(RAIL_LEN/.13), pitch=RAIL_LEN/count
@@ -183,16 +197,15 @@ export function buildDetails(){
   // frustum, even when the entire visible scene is on the other hemisphere.
   const geometry=[new T.BoxGeometry(),pebble,new RoundedBoxGeometry(1,1,1,1,.13)]
   const batches=[]
-  for(const [k,data] of [boxes,gravel,masonry].entries()){
-    const sectors=Array.from({length:24},()=>[])
-    for(const entry of data){
-      const e=entry[0].elements
-      sectors[Math.floor(Math.atan2(e[12],e[14])*12/Math.PI+24)%24].push(entry)
-    }
-    for(const sector of sectors){
-      if(!sector.length)continue
-      const mesh=new T.InstancedMesh(geometry[k],mat,sector.length)
-      sector.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,new T.Color(color))})
+  for(const [k,batch] of [boxes,gravel,masonry].entries()){
+    for(const sector of batch){
+      if(!sector.count)continue
+      const mesh=new T.InstancedMesh(geometry[k],mat,sector.count)
+      for(let i=0;i<sector.count;i++){
+        mesh.setMatrixAt(i,transform.fromArray(sector.data,19*i))
+        mesh.setColorAt(i,tint.fromArray(sector.data,19*i+16))
+      }
+      sector.data=null
       mesh.computeBoundingSphere()
       mesh.receiveShadow=true
       batches.push(mesh)
