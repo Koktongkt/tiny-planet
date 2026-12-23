@@ -133,3 +133,23 @@ Run `node --test tests/unit/world-collections.test.mjs`, then the [project check
 Review status: contact study pending KT review. No final visual choice recorded.
 
 With the dev server running, run `node tools/check-collection-studio.mjs` to measure all eight fixtures with Chromium. An optional URL selects another dev port or the bundled study. The check asserts less than 0.01 world units between the object centre grip and source, and less than 0.025 to the bag opening at deposit. These are studio tolerances. Inspect both hands, angle and clipping visually before accepting any new pose.
+
+### Verification recorded 23 December 2026
+
+The eight existing-model fixtures passed the offline Chromium check with no game save written. Maximum measured grip-centre error was 0.00258 units and maximum bag error was 0.01508, both on the shell. The single-frame contact button was changed to bind before paint after a fast switch from mushroom to flower briefly retained the previous marker. These measurements cover the fixed studio stands only. The paired rigs can emit duplicate React key warnings in the development build. Review handheld size, clearances, clipping, prop separation and terrain before shipping motion.
+
+All 15 collection tests, lint, production build and the in-game mushroom pickup smoke check passed. The startup chunk still warns above the 180 KB target. Broader checks had timing failures, including villager footprints and keyboard walking. Do not treat these checks as release approval.
+
+| Chromium 158, iPhone 13 emulation, one startup each | Main 966821c | Foundation |
+| --- | ---: | ---: |
+| Startup chunk, KB gz | 187.39 | 187.40 |
+| Heap at Continue, MiB | 320.81 | 321.98 |
+| Heap at reveal, MiB | 339.98 | 333.00 |
+| Heap on house exit, MiB | 375.76 | 377.99 |
+| Retained heap outdoors, MiB | 421.74 | 421.76 |
+| Peak sampled heap, MiB | 496.06 | 501.08 |
+| Scene buffers, MiB | 262.79 | 262.79 |
+
+Both production startup memory checks passed with 26 models and no WebGL context losses. Camera frames and simulation time differed. Do not interpret heap variation as a measured regression or optimisation. No physical iPhone Safari or installed-app test was performed.
+
+The isolated terrain rerun measured fine ground at 1,221 ms on main and 1,074 ms on the branch against a 1,000 ms limit. Shoreline loading passed on main and measured 496 ms on the branch against 450 ms. These tests exercise unchanged terrain modules. Keep the thresholds and repeat on a quiet runner.

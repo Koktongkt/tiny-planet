@@ -24,10 +24,13 @@ try {
       if(el.dataset.item!==option.value)throw Error('Selection failed: '+option.value)
       document.querySelector('#grip').click()
       for(let i=0;i<4;i++)await frame()
+      assertFrame()
+      function assertFrame(){if(Math.abs(Number(el.dataset.t)-Number(slider.value)/1000)>.00001)throw Error('Stale frame for '+option.value)}
       const grip=Number(el.dataset.palm)
       slider.value=940
       await frame()
       await frame()
+      assertFrame()
       results.push({id:option.value,grip,bag:Number(el.dataset.bag)})
     }
     return results

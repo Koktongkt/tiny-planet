@@ -72,7 +72,7 @@ function Sample({modern,plan}) {
     }else{
       const k=Math.max(0,Math.min(1,(elapsed-.28)/.7))
       p.visible=elapsed<(plan.item==='honey'?.9:.98)
-      if(plan.item==='honey')return
+      if(plan.item==='honey'){ p.rotation.y=0; p.scale.setScalar(1); return }
       p.position.y+=Math.sin(Math.min(1,k/.4)*Math.PI/2)*.16
       p.position.lerp(data.bag.set(0,.22,0),Math.max(0,(k-.35)/.65)**2)
       p.scale.setScalar((1+.35*Math.sin(Math.min(1,k/.35)*Math.PI))*Math.max(.05,1-Math.max(0,(k-.5)/.5)))
@@ -94,7 +94,7 @@ function Sample({modern,plan}) {
 function Studio(){
   const [id,setId]=useState(references[0])
   const plan=useMemo(()=>planPickup(id),[id])
-  React.useEffect(()=>{
+  React.useLayoutEffect(()=>{
     select.onchange=()=>{elapsed=0;slider.value=0;setId(select.value)}
     $('#grip').onclick=()=>{pause();slider.value=Math.ceil(plan.contact*1000)}
     const item=catalogue[id]
