@@ -1,3 +1,4 @@
+import {service} from './railMotion.js'
 import {Vector3,Matrix4} from 'three'
 import { gradeLine, halts, circuit } from './railReview.js'
 // The coast railway (Stage C train): a ring round the planet at TRAIN_LAT, just above the shore. On the reworked planet
@@ -178,7 +179,20 @@ const engineered = railDraft && (()=>{
     return profile[i%AN]+(profile[(i+1)%AN]-profile[i%AN])*(f-i)
   }
 })()
-export const railTour=railDraft ? circuit(halts.map(h=>arcAt(h.lon)+(railTerrain ? 4*.44+.137 : 1.32)*reviewScale.length),RAIL_LEN) : null
+function routeSpeed(s){
+  // Sample both ends of the chord so the locomotive brakes before the bend.
+  const a=railTangent(lonAtArc(s-.38)), b=railTangent(lonAtArc(s+.38))
+  const bend=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
+  const incline=(railHeight(lonAtArc(s+.4))-railHeight(lonAtArc(s-.4)))/.8
+  const bridge=sst(-1.2,0,s-arcAt(TRESTLE.lon0))*(1-sst(0,1.2,s-arcAt(TRESTLE.lon1)-1.76*reviewScale.length))
+  return (1.18-.33*sst(.12,.55,bend)-incline*1.3)*(1-.29*bridge)
+}
+function timetable(){
+  const lead=(railTerrain ? 2*.44-.137 : 1.32)*reviewScale.length
+  const stops=halts.map(h=>(arcAt(h.lon)+lead)%RAIL_LEN)
+  return useLongD ? service(stops,RAIL_LEN,s=>routeSpeed(s%RAIL_LEN)) : circuit(stops,RAIL_LEN)
+}
+export const railTour=railDraft ? timetable() : null
 export const tourActive=railDraft && new URLSearchParams(location.search).get('shot')==='loop'
 
 // Tie the surface, loose chips and planted slopes to one section. Leave
@@ -230,3 +244,9 @@ export function axlePose(lon,engine,position,quaternion){
   quaternion.setFromRotationMatrix(basis.makeBasis(side,up,along))
   position.addScaledVector(up,.005*longD.size)
 }
+
+// Stop at the front door of the panoramic lounge, coach 2.
+export const exhaustHistory=useLongD && tourActive ? {
+  tour:railTour,
+  pose(t,p,q){axlePose(lonAtArc(railTour.position(t)),true,p,q)}
+} : null

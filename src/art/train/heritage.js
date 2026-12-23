@@ -1,5 +1,5 @@
 // Design A. Local +Z is forward. Keep the undercarriage at the original gauge.
-import {Mesh,MeshBasicMaterial} from 'three'
+import {Vector3,Mesh,MeshBasicMaterial} from 'three'
 import {kit,combine,tris} from './kit.js'
 
 const green='#316749', pine='#21533f', red='#d64b39', wine='#ad3731', cream='#ffebc4'
@@ -29,7 +29,10 @@ export function heritageCar(index,touch=false,scale=1.2,wheelAspect=1){
     cyl(0,y+.004,z,w,len,roof,Z,{theta:Math.PI,t0:Math.PI/2,scale:[1,1,.32]})
     for(const end of sides)cyl(0,y+.004,z+end*(len/2-.009),w+.001,.006,iron,Z,{theta:Math.PI,t0:Math.PI/2,scale:[1,1,.33]})
   }
+  const panes=[]
   const pane=(s,x,y,z,w,h)=>{
+    panes.push({centre:new Vector3(s*(x+.011)*scale,.066+(y-.066)*scale*1.1,z),
+      side:s,width:w,height:h*scale*1.1})
     box(s*x,y,z,.009,h,w,oak,.004)
     box(s*(x+.004),y,z,.005,h-.009,w-.009,black,.002)
     box(s*(x+.006),y,z,.003,h-.014,w-.014,glass)
@@ -39,11 +42,17 @@ export function heritageCar(index,touch=false,scale=1.2,wheelAspect=1){
       else k.box(.001,h*.59,w*d,[s*(x+.009),y,z+w*dz],'#acbfba',{rot:[.35,0,0],hull:false})
     box(s*(x+.006),y-h*.46,z,.006,.004,w-.002,'#dd9d55')
   }
+  const parts=[]
+  function part(kind,s,z,build){
+    const first=k.vertexCount()
+    build()
+    parts.push({kind,s,z,first,end:k.vertexCount()})
+  }
   box(0,.055,0,.151,.032,.363,black,.006)
   for(const s of sides){
-    box(0,.048,s*.199,.026,.015,wheelAspect===1 ? .047 : .064,iron)
+    part('link',s,0,()=>box(0,.048,s*.199,.026,.015,wheelAspect===1 ? .047 : .064,iron))
     // Compensate only the wheel assemblies for the longer body.
-    for(const z of index?[-.118,.118]:[-.109,0,.109])k.axle(z,wheelAspect,()=>{
+    for(const z of index?[-.118,.118]:[-.109,0,.109])part('wheel',s,z,()=>k.axle(z,wheelAspect,()=>{
       const r=index?.034:.043, y=r-.005
       cyl(s*.071,y,z,r,.022,black,X,{seg:touch?8:16})
       cyl(s*.083,y,z,r*.87,.005,index?iron:red,X)
@@ -52,7 +61,7 @@ export function heritageCar(index,touch=false,scale=1.2,wheelAspect=1){
       cyl(s*.091,y,z,.012,.007,index?iron:red,X)
       cyl(s*.096,y,z,.006,.005,brass,X)
       if(!index)cyl(s*.1,y-.012,z,.009,.01,silver,X)
-    })
+    }))
     if(index){
       // Spring packs, axle boxes and a suspended battery box.
       for(const z of [-.118,.118]){
@@ -62,7 +71,7 @@ export function heritageCar(index,touch=false,scale=1.2,wheelAspect=1){
       }
       box(s*.057,.034,0,.043,.036,.081,iron)
     }
-    if(!index)box(s*.098,.026,0,.006,.009,.22,silver,.003)
+    if(!index)part('rod',s,0,()=>box(s*.098,.026,0,.006,.009,.22,silver,.003))
   }
   const gear=k.build().body
   k=kit({ink:.002})
@@ -237,6 +246,10 @@ export function heritageCar(index,touch=false,scale=1.2,wheelAspect=1){
     g.computeBoundingBox();g.computeBoundingSphere()
   }
   const one=combine({body,hull},{inkColor:'#4a3a35',extra:[gear]})
+  const base=one.attributes.position.count-gear.attributes.position.count
+  for(const p of parts){p.first+=base;p.end+=base}
+  one.userData.parts=parts
+  one.userData.panes=panes
   body.dispose();gear.dispose();hull?.dispose()
   return {one,glow}
 }

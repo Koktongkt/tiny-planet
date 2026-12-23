@@ -223,8 +223,43 @@ with sliding doors and a burgundy observation coach with rear markers.
 All cabins are enclosed with no occupants. Preserve the revised D gauge,
 wheelbase, roof clearance, car spacing and pitched shelter.
 
-For the loop review, centre the observation coach door on each short
-platform. The engine leads this point by (4 × .44 + .137) × length.
+For the loop review, centre the front door of coach 2 (the amber panoramic
+lounge) on each short platform. Count from the engine, excluding the
+locomotive. The engine leads this point by (2 × .44 − .137) × length.
 Only this door is the stop reference. No boarding logic is enabled.
 The whole skin uses six meshes including the headlamp. Mobile uses
 flat wheel inserts and flush trim to stay under 9,000 triangles.
+
+## Milestone E · Mechanical realism (phases 13–15)
+
+Use the development URL
+`/?enter&nosave&t=day&view=zone&z=forest-giant&railDraft&engineering&terrain&shot=loop`.
+Omit sizeStep to use the approved four-coach D. The study is isolated from
+ordinary saves and the live travel system. The review video uses fixed
+trackside camera cuts. The live loop camera follows the engine.
+
+- **13 · Running gear.** Wheel and pin angles use continuous route distance
+  divided by the scaled rolling radius. The two sides are quartered. Rods
+  follow the crank pins, and each pair of drawbars shares a midpoint
+  between the two chassis pivots. Reuse the merged meshes and upload
+  the moving tail of each vertex buffer. Body pitch and heave vary with
+  acceleration and sleeper travel while wheels stay on their axle poses.
+- **14 · Service.** Build a travel-time table for each leg once. Sample
+  grade and tangent change, slow across the trestle until the rear coach
+  has crossed, and ease into and out of a 2.45-second hold at each stop.
+  Keep travelled distance unwrapped for wheel phase across longitude zero
+  and across the start of the next lap.
+- **15 · Steam and light.** Use one depth-tested transparent batch for
+  up to 32 stack wisps, 12 cylinder jets and 40 window halos. Cache
+  each emission at its historical chimney or cylinder pose. The soft
+  noise mask expands as the vapour rises, drifts and fades. Sample engine
+  effort at emission time so braking cannot pull older steam backwards.
+  In daylight widen stack wisps by 38% and increase opacity as the plume
+  expands. Cool shading on the lower edges keeps the core visible against
+  bright sky. Fade these adjustments out before nightfall.
+  Dim the amber glass and add a small soft falloff at each main pane
+  at dusk and night. No additional light sources or bloom pass.
+
+Run `node --test tests/unit/rail*.test.mjs tests/unit/heritage.test.mjs`.
+The couplers and suspension are visual approximations. Boarding and
+platform interactions remain in milestone F.

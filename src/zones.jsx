@@ -1,3 +1,5 @@
+import {steam,effectCapacity,vapourMaterial} from './art/train/vapour.js'
+import {drive} from './art/train/runningGear.js'
 import {stationPlatforms} from './world/stationFloor.js'
 import { forestEdge } from './world/forestGround.js'
 import { northEdge } from './world/northWood.js'
@@ -22,7 +24,7 @@ import { OLD_WORLD } from './world/flag.js'
 import { WATER_DROP } from './world/shoreSetting.js'
 import { useLook } from './world/useLook.js' // water drawn lower than its gameplay level (look A banks; 0 in the old world)
 import { halts } from './world/railReview.js'
-import { halfGauge, axlePose, useLongD, reviewScale, bridgeEdge, railTerrain, bodyScale, padOffset, vergeHeight, railEngineering, railStudy, railDraft, seedRailOff, railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
+import { exhaustHistory,railTour,tourActive,halfGauge, axlePose, useLongD, reviewScale, bridgeEdge, railTerrain, bodyScale, padOffset, vergeHeight, railEngineering, railStudy, railDraft, seedRailOff, railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
 import { millSite } from './world/millLayout.js'
 import {fieldDistance} from './world/meadowRelief.js'
 import { tint as beeFarmTint } from './beefarm/layout.js'
@@ -372,10 +374,20 @@ function Train() {
       if(railTerrain)g.scale.set(width,size,length)
       if(useLongD)return axlePose(lon,k===0,g.position,g.quaternion)
       const p = ringPos(lon), p2 = ringPos(lon + 0.01); const n = _tn.copy(p).normalize(), f = p2.sub(p).normalize(); g.position.copy(p); g.quaternion.setFromRotationMatrix(_tm.makeBasis(_ts.crossVectors(n, f), n, f)); g.position.addScaledVector(n, railDraft ? .005*(size-1) : Math.abs(Math.sin(t * 12 + k)) * 0.004) })
+    if(useLongD){
+      const running=tourActive && railStudy
+      const distance=running ? railTour.travel(t) : 0
+      const before=running ? railTour.travel(t-.065) : 0
+      const after=running ? railTour.travel(t+.065) : 0
+      const speed=(after-before)/.13,acceleration=(before+after-2*distance)/(.065**2)
+      drive(cars.current,distance,speed,acceleration,T.night+.32*T.dusk)
+      steam(puffs.current,o,cars.current,t,speed,acceleration,Math.min(1,T.night+.32*T.dusk),exhaustHistory)
+      return
+    }
     const eng = cars.current[0]; if (eng) { const up = _tu.copy(eng.position).normalize(); for (let k = 0; k < 8; k++) { const u = (t * 0.6 + k / 8) % 1; o.position.set(0, (railTerrain?.375*size-.005:.26) + u * 0.5, (railTerrain?.107*length:.12) - u * 0.5).applyQuaternion(eng.quaternion).add(eng.position); o.scale.setScalar((0.03 + u * 0.09) * Math.min(1, u * 6) * (1 - u) ** 0.5); o.updateMatrix(); puffs.current.setMatrixAt(k, o.matrix) } puffs.current.instanceMatrix.needsUpdate = true }
   }
   useFrame(() => {
-    const t = wind.time.value, lon0 = railStudy && window.railSurvey ? window.railSurvey[0] : (trainAt != null ? +trainAt : TRAIN.fn ? TRAIN.fn(t) : t * TRAIN_SPEED)
+    const t = wind.time.value, lon0 = tourActive ? lonAtArc(railTour.position(t)) : railStudy && window.railSurvey ? window.railSurvey[0] : (trainAt != null ? +trainAt : TRAIN.fn ? TRAIN.fn(t) : t * TRAIN_SPEED)
     pose(t,lon0)
   })
   return <>
@@ -400,7 +412,7 @@ function Train() {
       {[-1, 1].flatMap(s => [-0.11, 0, 0.11].map(z => <mesh key={s + '' + z} position={[s * 0.0855, 0.15, z]} rotation={[0, s * Math.PI / 2, 0]} material={ZM.win}><planeGeometry args={[0.07, 0.055]} /></mesh>))}
       {[-0.12, 0.12].flatMap(z => [-1, 1].map(s => <mesh key={z + '' + s} position={[s * 0.07, 0.04, z]} rotation={[0, 0, Math.PI / 2]} material={ZM.black}><cylinderGeometry args={[0.03, 0.03, 0.015, 10]} /></mesh>))}
     </group>)}
-    <instancedMesh ref={puffs} args={[useMemo(() => new THREE.IcosahedronGeometry(1, 1), []), ZM.smoke, 8]} />
+    <instancedMesh ref={puffs} args={[useMemo(() => useLongD ? new THREE.PlaneGeometry() : new THREE.IcosahedronGeometry(1, 1), []), useMemo(()=>useLongD ? vapourMaterial() : ZM.smoke,[]), useLongD ? effectCapacity : 8]} frustumCulled={!useLongD} />
   </>
 }
 

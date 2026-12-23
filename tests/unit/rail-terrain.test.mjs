@@ -109,11 +109,21 @@ test('terrain preview keeps the enlarged train clear around the loop',async()=>{
    return {pos,axes}
   }
   let roofGap=Infinity, terrainGap=Infinity,axleError=0,middleError=0
-  // Rear observation coach door is the designated stop reference.
+  // Compare centre-of-bridge speed with open track on this exact alignment.
+  let bridgeSpeed=0,cruiseSpeed=0
+  for(let i=0;i<5000;i++){
+    const t=railTour.period*i/5000
+    const s=railTour.position(t),speed=(railTour.travel(t+.01)-railTour.travel(t-.01))/.02
+    if(onTrestle(lonAtArc(s)))bridgeSpeed=Math.max(bridgeSpeed,speed)
+    cruiseSpeed=Math.max(cruiseSpeed,speed)
+  }
+  assert.ok(bridgeSpeed>.4 && bridgeSpeed<cruiseSpeed*.8)
+  assert.ok(Math.abs(railTour.travel(railTour.period)-RAIL_LEN)<1e-6)
+  // Second coach door is the designated stop reference.
   for(const [i,h] of halts.entries()){
    const engine=lonAtArc(railTour.position(railTour.legs[i].start+.5))
-   const rear=frame(railBehind(engine,4*.44*length),false)
-   const door=rear.pos.clone().addScaledVector(rear.axes[2],-.137*length)
+   const lounge=frame(railBehind(engine,2*.44*length),false)
+   const door=lounge.pos.clone().addScaledVector(lounge.axes[2],.137*length)
    const centre=railDir(h.lon).multiplyScalar(R+railHeight(h.lon))
    assert.ok(Math.abs(door.sub(centre).dot(railTangent(h.lon)))<.025,h.name)
   }

@@ -10,6 +10,7 @@ export function kit({ ink = 0.006, inkOn = true } = {}) {
   const body = [], hull = [], glow = []
   const put = (g, pos, rot, scl) => { _e.set(rot[0], rot[1], rot[2]); _q.setFromEuler(_e); _m.compose(_p.set(...pos), _q, _s.set(...scl)); g.applyMatrix4(_m); return g }
   const K = {
+    vertexCount(){return body.reduce((sum,g)=>sum+g.attributes.position.count,0)},
     // Counter-scale a complete wheel assembly about its axle without moving the chassis.
     axle(z,aspect,build){
       const start=body.length
