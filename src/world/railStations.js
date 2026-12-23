@@ -10,8 +10,9 @@ const roofs=['#ae4e38','#47847e','#47728b','#537358','#bb6036']
 const tones=['#853c30','#2f6866','#30586d','#3f5c42','#93452b']
 
 export function openStations(){
-  const group=compose(k=>{
-    halts.forEach(({lon,side,access},i)=>{
+  const group=new T.Group()
+  halts.forEach(({lon,side,access},i)=>{
+    const station=compose(k=>{
       function at(distance){
         const l=railBehind(lon,-side*distance)
         const n=railPoint(l,side*padOffset)
@@ -98,6 +99,7 @@ export function openStations(){
           slab(a,.374-.021*j,-.123,.055,.005,.003,'#956b4d')
       })
     })
+    group.add(...station.children.slice())
   })
   // The lantern bloom has no solid surface and must never catch a ground ray.
   for(const mesh of group.children)if(mesh.isSprite)mesh.raycast=()=>{}

@@ -24,6 +24,7 @@ import { OLD_WORLD } from './world/flag.js'
 import { WATER_DROP } from './world/shoreSetting.js'
 import { useLook } from './world/useLook.js' // water drawn lower than its gameplay level (look A banks; 0 in the old world)
 import { halts } from './world/railReview.js'
+import { chunkGround } from './world/spatialChunks.js'
 import { liveRail,travelActive,passenger,exhaustHistory,railTour,tourActive,halfGauge, axlePose, useLongD, reviewScale, bridgeEdge, railTerrain, bodyScale, padOffset, vergeHeight, railEngineering, railStudy, railDraft, seedRailOff, railDir, railPoint, railTangent, railHeight, railBehind, railOff, onTrestle, deckHeight, lonAtArc, RAIL_LEN, TRESTLE, railSpan } from './world/railway.js'
 import { millSite } from './world/millLayout.js'
 import {fieldDistance} from './world/meadowRelief.js'
@@ -284,7 +285,14 @@ const _tn = new THREE.Vector3(), _ts = new THREE.Vector3(), _tu = new THREE.Vect
 // the river trestle otherwise. Rails, sleepers and carriages sit on railHeight (the ground, or the trestle deck).
 const ringPos = (lon, lift = TRAIN_LIFT) => railDir(lon).multiplyScalar(R + railHeight(lon) + lift)
 const _rt = (lon) => { const t = railTangent(lon); return new THREE.Vector3(t.x, t.y, t.z) }
-// Five temporary boarding pads. No interactions or timetable changes.
+
+// Preserve the painted edges and UVs while allowing the camera to skip distant track.
+function trackSections(g){
+  if(!liveRail)return [g]
+  const sections=chunkGround(g)
+  g.dispose()
+  return sections
+}
 const PlatformLife=liveRail||travelActive?lazy(()=>import('./art/train/PlatformLife.jsx')):null
 const SurveyCars = railStudy || liveRail ? lazy(()=>import('./art/train/TrainSkin.jsx')) : null
 function SurveyHalts(){
@@ -364,12 +372,18 @@ function SurveyHalts(){
     bed.setIndex(idx); bed.computeVertexNormals()
     const deck=mergeGeometries(wood)
     wood.forEach(g=>g.dispose())
-    return {deck,bed}
+    return {deck,bed:trackSections(bed)}
   },[])
-  return <>{details && <primitive object={details}/>}<mesh geometry={geometry.deck} material={ZM.plank}/><mesh geometry={geometry.bed} material={details?.userData.bedMaterial ?? ZM.stone}/></>
+  return <>{details && <primitive object={details}/>}<mesh geometry={geometry.deck} material={ZM.plank}/>{geometry.bed.map((g,i)=><mesh key={i} geometry={g} material={details?.userData.bedMaterial ?? ZM.stone}/>)}</>
 }
 function Train() {
-  const rails = useMemo(() => { const mk = (off) => { const pos = [], idx = []; const N = 900; for (let i = 0; i <= N; i++) { const lon = (i / N) * Math.PI * 2; for (const s of [-1, 1]) { const n = railPoint(lon, off + s * (-0.011)); pos.push(...n.multiplyScalar(R + railHeight(lon) + 0.05).toArray()) } if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2) } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g }; return [mk(-halfGauge), mk(halfGauge)] }, [])
+  const rails = useMemo(() => { const mk = (off) => { const pos = [], idx = []; const N = 900; for (let i = 0; i <= N; i++) { const lon = (i / N) * Math.PI * 2; for (const s of [-1, 1]) { const n = railPoint(lon, off + s * (-0.011)); pos.push(...n.multiplyScalar(R + railHeight(lon) + 0.05).toArray()) } if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2) } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g }
+    const pair=[mk(-halfGauge),mk(halfGauge)]
+    if(!liveRail)return pair
+    const steel=mergeGeometries(pair)
+    pair.forEach(g=>g.dispose())
+    return trackSections(steel)
+  }, [])
   const sleepers = useMemo(() => { const a = [], L = OLD_WORLD ? 2 * Math.PI * R * Math.cos(TRAIN_LAT) : RAIL_LEN, N = Math.floor(L / 0.13); for (let i = 0; i < N; i++) {
     const lon = OLD_WORLD ? (i / N) * Math.PI * 2 : lonAtArc(i / N * L), n = railDir(lon), pos = OLD_WORLD ? place(n, 0.025, 0).pos : n.clone().multiplyScalar(R + railHeight(lon) + 0.025)
     const f = OLD_WORLD ? toward(n, new THREE.Vector3(Math.cos(lon), 0, -Math.sin(lon))) : _rt(lon); a.push({ pos, q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(n, f), n, f)), s: 1 }) } return a }, [])

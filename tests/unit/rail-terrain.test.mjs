@@ -65,6 +65,11 @@ test('terrain preview keeps the enlarged train clear around the loop',async()=>{
   const {batches}=await server.ssrLoadModule('/src/art/chibi/batches.js')
   const tallest=Math.max(...batches.flat().map(row=>row[2]))
   const stations=openStations()
+  assert.equal(stations.children.filter(o=>o.userData.outline).length,halts.length)
+  for(const mesh of stations.children)if(mesh.isMesh){
+    mesh.geometry.computeBoundingSphere()
+    assert.ok(mesh.geometry.boundingSphere.radius<1.5,'station mesh spans multiple stops')
+  }
   stations.updateMatrixWorld(true)
   // Shoot radial rays up from the walkable strip, including under the fascia.
   for(const h of halts){
