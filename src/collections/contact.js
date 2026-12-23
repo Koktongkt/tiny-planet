@@ -44,3 +44,10 @@ export function pickupAttempt(plan, onGrip, onDeposit) {
     cancel() { closed = true }
   }
 }
+
+// The slower timing approved in the pickup studio, shared by field and studio.
+export function satchelPlan(pose) {
+  const base = planPickup(pose)
+  return {...base, duration:base.duration*1.42, carry:Math.min(base.contact+.23,.755),
+    stow:Math.max(.645,base.contact+.125)}
+}

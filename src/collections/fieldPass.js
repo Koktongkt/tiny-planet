@@ -1,3 +1,7 @@
+import {lessons} from './fieldLessons.js'
+import {extraSpots,bonus,inWindow,sources} from './fieldPlus.js'
+import {fields} from './fieldSet.js'
+import {ITEMS,DRAWER_ITEMS} from '../game/items.js'
 import {Vector3} from 'three'
 import {R,place,wind} from '../world.js'
 import {actors,bodyRadius} from '../world/blockers.js'
@@ -7,7 +11,31 @@ import {artBank} from './fieldArt.js'
 import {findBeds} from './fieldLayout.js'
 import {stage} from './fieldRules.js'
 
-export function setup({L,G,GAME,refs,T,camera,planetRef}){
+export function setup({L,G,GAME,refs,T,camera,planetRef,add,toast,touch}){
+ const extras=extraSpots(GAME.Zc), registered=[]
+ const seasonOverride=new URLSearchParams(location.search).get('fieldSeason')
+ for(const [id,entry] of Object.entries(fields)){
+  if(ITEMS[id]||sources.fishing.includes(id))continue
+  const category=extras.find(s=>s.item===id)?.zone||'meadow'
+  ITEMS[id]={name:entry.name,cat:['lake','harbour'].includes(category)?'water':category==='farm'?'meadow':category,desc:entry.note||entry.zone}
+  DRAWER_ITEMS.add(id);registered.push(id)
+ }
+ const book=lessons(r=>toast('Learned · '+r.name,'leaf',3000))
+ G.fieldBook=book
+ for(const [id,count] of Object.entries(G.s.inv))if(count)book.find(id)
+ const sourceCount=new Map()
+ let sourceDay=-1
+ G.fieldHarvest=source=>{
+  if(sourceDay!==G.s.day){sourceCount.clear();sourceDay=G.s.day}
+  const number=(sourceCount.get(source)||0)+1
+  sourceCount.set(source,number)
+  for(const item of bonus(source,sourceDay,number)){
+   const key='plus-reward-'+item
+   if(G.s.taken[key]===sourceDay)continue
+   G.s.taken[key]=sourceDay;add(item)
+  }
+ }
+ L.spots.push(...extras)
  const bank=artBank(),beds=findBeds(L.spots,GAME.blocked),records=new Map()
  const scratch=new Vector3(),aim=new Vector3()
  for(const sp of L.spots){
@@ -20,7 +48,8 @@ export function setup({L,G,GAME,refs,T,camera,planetRef}){
  }
  let soakedDay=-1
  const pass={
-  records, before:false, view:null,
+  poseFor: id => fields[id]?.pose,
+  records,book,seasonOverride,sourceCount, before:false, view:null,
   compare(before){
    pass.before=before
    for(const [sp,r] of records){
@@ -33,11 +62,12 @@ export function setup({L,G,GAME,refs,T,camera,planetRef}){
    }
   },
   live(sp){
+   if(pass.before&&sp.extra)return false
    if(pass.before||sp.water)return undefined
    return records.get(sp)?.state==='ripe'
   },
   arrived(sp,P){
-   return pass.before||sp.water||P.n.distanceToSquared(sp.stand)<(.17/R)**2
+   return pass.before||sp.water||P.n.distanceToSquared(sp.stand)<(.045/R)**2
   },
   deny(sp){
    if(pass.before||sp.water)return false
@@ -53,24 +83,33 @@ export function setup({L,G,GAME,refs,T,camera,planetRef}){
   picked(sp){
    const r=records.get(sp)
    if(r)r.pulse=1
+   if(!pass.before&&['firefly','river_stone','cicada_shell'].includes(sp.item))book.study(sp.item)
    if(!pass.before&&sp.zone==='meadow'&&r?.soft&&T.night<.5&&T.wet<.55)
     GAME.P.fieldRustle={n:sp.n,until:performance.now()+1000}
   },
   tick(P,dt,counts){
    if(pass.before)return
    if(T.wet>.5)soakedDay=G.s.day
+   let closest,second
    const wet=soakedDay===G.s.day?1:0
    for(const [sp,r] of records){
-    if(!r.bed)continue
+    if(!r.bed){r.state='hidden';continue}
     const g=refs[sp.id]
     const season=FORAGE_BY_ID[sp.item]
     r.state=stage(sp,G.s.day,G.s.taken[sp.id],wet,rot.a)
     const near=P.n.distanceToSquared(sp.n)<(4.6/R)**2
-    const present=(sp.forage===undefined||sp.forage<(counts?.[sp.item]??Infinity))&&(!season||season.season.includes(T.season))&&(!sp.night||T.night>.5)&&r.state!=='covered'
+    const current=seasonOverride||T.season
+    const allowed=inWindow(sp.item,G.s.day,wet,T.night>.5,current,rot.a)
+    const present=allowed&&(seasonOverride?sp.forage===undefined||sp.forage<season.n:sp.forage===undefined||sp.forage<(counts?.[sp.item]??Infinity))&&(!season||season.season.includes(current))&&(!sp.night||T.night>.5)&&r.state!=='covered'
     if(!g||!present||!near){
      if(r.base)r.base.visible=false
      if(!near||!present)r.state='hidden'
      continue
+    }
+    if(sp.forage!==undefined&&r.state==='ripe'){
+     r.range=P.n.distanceToSquared(sp.n)
+     if(!closest||r.range<closest.range){second=closest;closest=r}
+     else if(!second||r.range<second.range)second=r
     }
     if(!r.find){
      Object.assign(r,bank.borrow(sp.item))
@@ -94,6 +133,11 @@ export function setup({L,G,GAME,refs,T,camera,planetRef}){
      r.find.rotation.z=rustle+.055*Math.sin(wind.time.value*2.2+sp.spin)
     }
    }
+   // Preserve the original device cap, prioritising reachable plants over array order.
+   for(const [sp,r] of records)if(sp.forage!==undefined&&r.state==='ripe'&&r!==closest&&(touch||r!==second)){
+    r.state='hidden'
+    if(r.base)r.base.visible=false
+   }
   },
   pose(sp,g){
    if(pass.before||sp.water)return
@@ -116,7 +160,7 @@ export function setup({L,G,GAME,refs,T,camera,planetRef}){
    const {n,stand,pos}=r.bed
    const P=GAME.P
    P.h=0;P.vy=0;P.v=0;P.gs=0;P.target=null;P.n.copy(stand);P.fwd.copy(n).projectOnPlane(stand).normalize()
-   window.__snap=1
+   window.__snap=1;window.__fieldRefresh=2
    const target=pos.clone().lerp(r.bed.standPos,.32).addScaledVector(n,.155)
    scratch.copy(stand).projectOnPlane(n).normalize().applyAxisAngle(n,yaw)
    const offset=target.clone().addScaledVector(scratch,distance*Math.cos(pitch)).addScaledVector(n,distance*Math.sin(pitch))
@@ -124,6 +168,10 @@ export function setup({L,G,GAME,refs,T,camera,planetRef}){
   },
   dispose(){
    pass.compare(true)
+   delete G.fieldBook
+   delete G.fieldHarvest
+   L.spots.splice(L.spots.length-extras.length,extras.length)
+   for(const id of registered){delete ITEMS[id];DRAWER_ITEMS.delete(id)}
    for(const r of records.values()){r.find?.removeFromParent();r.base?.removeFromParent()}
    bank.dispose()
    if(window.__fields===pass)delete window.__fields

@@ -1,0 +1,44 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Group, BoxGeometry, Mesh, MeshBasicMaterial, BackSide, ShaderMaterial, Color} from 'three'
+import {createFindCue, lifted} from '../../src/collections/findCue.js'
+
+test('glints clear dense ground and hug open finds', () => {
+  for (const zone of ['meadow','forest']) assert.ok(lifted({zone}))
+  for (const zone of ['lake','harbour','terraces']) assert.ok(!lifted({zone}))
+  assert.ok(lifted({zone:'terraces',item:'rice'}))
+})
+
+test('a single depth-tested glint fades at prompts and restores shared materials', t => {
+  const noop = () => {}
+  t.after(() => { delete globalThis.document; delete globalThis.matchMedia; delete globalThis.Path2D })
+  globalThis.document = {createElement:()=>({getContext:()=>({stroke:noop,fill:noop,beginPath:noop,arc:noop})})}
+  globalThis.matchMedia = () => ({matches:true})
+  globalThis.Path2D = class {}
+  const cue = createFindCue()
+  for (const ink of [new MeshBasicMaterial({side:BackSide,color:'#4a3a35'}),
+    new ShaderMaterial({side:BackSide,uniforms:{uT:{value:.001},uCol:{value:new Color('#4a3a35')}}})]) {
+    const a = new Group(), mesh = new Mesh(new BoxGeometry(.1,.2,.1),ink)
+    a.add(mesh)
+    const b = a.clone(), sp = {zone:'meadow',spin:.4}
+    const update = (obj,night=0,prompt=false) => cue.update(sp,obj,.55,prompt,night,1,1)
+    update(a)
+    const sprite = a.children[1], day = sprite.material.opacity
+    assert.equal(sprite.material.depthTest,true)
+    assert.equal(b.children[0].material,ink)
+    assert.notEqual(mesh.material,ink)
+    update(a,1)
+    assert.ok(sprite.material.opacity < day)
+    update(a,1,true)
+    assert.equal(sprite.visible,false)
+    update(b)
+    assert.equal(mesh.material,ink)
+    assert.equal(sprite.parent,b)
+    cue.reset()
+    assert.equal(sprite.parent,null)
+    assert.equal(b.children[0].material,ink)
+    mesh.geometry.dispose()
+    ink.dispose()
+  }
+  cue.dispose()
+})

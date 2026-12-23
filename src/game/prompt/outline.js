@@ -30,10 +30,10 @@ function decorate(obj) {
   }
 }
 // target: { id, obj } or null; t: seconds; blocked: the traveller covers the item from the camera
-export function setOutline(target, t, blocked) {
+export function setOutline(target, t, blocked, softTarget = null) {
   const obj = target && target.obj ? target.obj : null
   if (obj !== OL.obj) { restore(); OL.obj = obj }
-  OL.id = obj ? target.id : null
+  OL.id = obj ? target.id : softTarget
   if (!obj) return
   decorate(obj)
   const pulse = STILL ? 1 : 0.5 + 0.5 * Math.sin(t * 3.2)

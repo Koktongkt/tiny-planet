@@ -46,7 +46,7 @@ export function meadowVisits(game,flock,sim){
     if(success){
       familiarity=Math.min(1,familiarity+.16)
       if(kind==='brush'&&available(s.id)){
-        markTaken(s.id);add('wool');G.onGather?.('wool');G.onActivity?.('gather')
+        markTaken(s.id);add('wool');G.fieldHarvest?.('flock');G.onGather?.('wool');G.onActivity?.('gather')
       }
     }
     s.nextCare=clock+(success?1.3:.18)

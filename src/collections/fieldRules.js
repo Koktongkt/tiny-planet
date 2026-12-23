@@ -3,7 +3,7 @@ const days={berries:2,mushroom:2,tea:2,rice:3,bamboo:3,persimmon:3,stone:3,cryst
 export const growDays=id=>days[id]||1
 export function stage(sp,day,taken,wet,phase){
  const elapsed=taken===undefined?Infinity:day-taken
- const interval=sp.item==='mushroom'&&wet>.5?1:growDays(sp.item)
+ const interval=sp.item==='mushroom'&&wet>.5?1:sp.days||growDays(sp.item)
  if(elapsed<interval)return elapsed<=0?'cut':'growing'
  // Leave everyday shells available. The two outer beds are uncovered near low tide.
  if(sp.item==='shell'&&/-[45]$/.test(sp.id)&&Math.abs(Math.cos(phase))>.52)return 'covered'

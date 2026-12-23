@@ -25,6 +25,7 @@ export function toast(text, icon, ms = 2600) { const t = { id: ++tid, text, icon
 export const count = (id) => G.s.inv[id] || 0
 export function add(id, n = 1, quiet = false) {
   if (TOOLS.includes(id)) G.s.tools[id] = true; else G.s.inv[id] = count(id) + n
+  G.fieldBook?.find(id)
   const first = !G.s.seen[id]; G.s.seen[id] = true
   if (!quiet) toast(first ? `New: ${ITEMS[id].name}!` : `+${n} ${ITEMS[id].name}`, id)
   emit()

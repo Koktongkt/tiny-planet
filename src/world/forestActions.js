@@ -53,7 +53,7 @@ function offer({P,consider,night}){
   const start=2+caps.length
   beds.forEach(({id},j)=>{
     if(available(id))show(start+j,'Gather',ITEMS[id].name,.29,'pluck',()=>{
-      if(available(id)){markTaken(id);add(id)}
+      if(available(id)){markTaken(id);add(id);G.fieldHarvest?.('remedy')}
     })
   })
   const id=requestFor(G.s.day)

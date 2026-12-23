@@ -1613,7 +1613,7 @@ function stepPlayer(dt) {
   }
   if (P.target) {
     const tg = P.target.clone().addScaledVector(P.n, -P.n.dot(P.target))
-    if (P.n.angleTo(P.target) < 0.015 || tg.lengthSq() < 1e-8) P.target = null
+    if (P.n.angleTo(P.target) < (P.target === P.fieldStand ? .032/R : .015) || tg.lengthSq() < 1e-8) P.target = null
     else {
       tg.normalize()
       go = P.moveTrolley && tg.dot(P.fwd)<Math.cos(Math.PI*.65) ? -1 : 1
@@ -1828,7 +1828,8 @@ function Traveller() {
     PST.wingFrame=planetRef.current
     PST.rootRest=P.marketSeat?.forest==='root'
     PST.meadowPose=P.marketSeat?.pose
-    tickAct(PST)
+    tickAct(PST,dt)
+    PST.quayPose = ACT.stow?.pose
     if (P.moveTrolley && !HOME.inside && !HOME.alt) { PST.act='pushCart'; PST.ownAct=true; PST.actW=1 }
     if ((P.marketSeat || P.rowing || (P.sailing&&P.harbour.seated)) && !HOME.inside && !HOME.alt) { PST.act='sit'; PST.ownAct=true; PST.actW=1 }
     // at the tea house: a cup poured by Shizuka, drunk sitting (art/chibi/acts.js 'sit' with st.teaSip)
@@ -2296,10 +2297,12 @@ function HorizonCull() {
     // Rig runs after this pass. Refresh once its outdoor snap has landed.
     const exit = HOME.exitFrame
     const refresh = exit && !exit.culled && camera.layers.mask === 1
+    const fieldSnap=import.meta.env.DEV && window.__fieldRefresh>0
+    if(fieldSnap)window.__fieldRefresh--
     const orbit = VIEW.mode === 'orbit'
     const switched = last.current.orbit !== orbit
     if (switched && !orbit) detail.restore()
-    const pl = planetRef.current; if (!pl || (n.current++ % 4 && !refresh && !switched)) return
+    const pl = planetRef.current; if (!pl || (n.current++ % 4 && !refresh && !switched && !fieldSnap)) return
     // Revisit lazy scenery and new villagers promptly even on slow renderers.
     const stages = Object.keys(BOOT.done).length
     const rebuild = switched || last.current.stages !== stages || n.current % 240 === 1

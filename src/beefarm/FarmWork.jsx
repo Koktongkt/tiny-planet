@@ -34,7 +34,7 @@ let busy = false // one pickup at a time
 function pick(item, pos, done) { // her gesture for the item; it lands in the bag as she straightens up
   if (busy) return; busy = true
   startAct('pick', { item, dur: GESTURE_DUR[gestureOf(item)], spark: pos, sparkDelay: 280, sparkN: 12, sparkCol: 'gold', sound: 'pick' })
-  setTimeout(() => { busy = false; if (!done()) return; add(item); G.onGather?.(item); G.onActivity?.('gather') }, 900)
+  setTimeout(() => { busy = false; if (!done()) return; add(item); if(item==='honey')G.fieldHarvest?.('apiary'); G.onGather?.(item); G.onActivity?.('gather') }, 900)
 }
 function offer({ P, consider }) {
   if (busy || ACT.kind || P.marketSeat || P.h > .04 || P.rowing || P.sailing || P.moveTrolley || TALK.open || G.ui.lock || window.__bike?.shown?.() || window.__scRide?.riding) return

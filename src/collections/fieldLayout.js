@@ -1,3 +1,4 @@
+import {SHORE_RUNS,shoreDist} from '../world/shore.js'
 import {keeperLift,keeperBlocked} from '../world/keeperFloor.js'
 import {stationLevel} from '../world/stationFloor.js'
 import {museumLift} from '../world/museumSite.js'
@@ -27,6 +28,14 @@ function habitat(s){
  if(s.item==='rice')return bankPoint(i%4,i<4?-.34:2.78,1.28)
  return s.n
 }
+// Follow the rendered waterline. A circle around the lake cuts across the museum trail.
+function waterline(origin,kind){
+ const points=SHORE_RUNS.filter(r=>r.kind===kind).flatMap(r=>r.pts)
+  .filter(p=>!p.harbour&&p.n.distanceToSquared(origin)<(3.3/R)**2)
+  .sort((a,b)=>origin.distanceToSquared(a.n)-origin.distanceToSquared(b.n))
+ return [.115,.175,.255,.34].flatMap(d=>points.filter((_,i)=>i%3===0)
+  .map(p=>p.n.clone().addScaledVector(p.out,d/R).normalize()))
+}
 const digs=Array.from({length:6},(_,i)=>DIG_SITE_POS(i))
 const ground=n=>n.clone().multiplyScalar(R+height(n))
 // Water and raised banks are separate meshes on top of ground height.
@@ -46,10 +55,12 @@ export function findBeds(spots,blocked){
  // Preserve the original rolls even when a candidate fails. Prefer a short walk over a relocation.
  for(const s of spots.filter(s=>!s.water).sort((a,b)=>Number(b.id.includes('-show-'))-Number(a.id.includes('-show-')))){
   const origin=habitat(s),list=blockersNear(origin,4.1)
+  const bank=s.extra&&(s.zone==='lake'||s.zone==='harbour')?waterline(origin,s.zone==='lake'?'lake':'sea'):null
   const clear=(n,r)=>dry(n)&&!insideBlocker(n,{list,who:'player',grow:r})&&digs.every(d=>spaced(n,d,.48))
   const front=s.item==='berries'||s.item==='bamboo'?.245:.205
-  for(let i=0;i<168&&!beds.has(s.id);i++){
-   const n=i?around(origin,.216*Math.sqrt(i)/R,s.spin+i*2.39996):origin
+  for(let i=0;i<(bank?.length??168)&&!beds.has(s.id);i++){
+   const n=bank?bank[i]:i?around(origin,.216*Math.sqrt(i)/R,s.spin+i*2.39996):origin
+   if(bank&&shoreDist(n)<.065)continue
    if(!clear(n,.108)||blocked(n)||reserved.some(b=>!spaced(n,b.n,.39)||!spaced(n,b.stand,.245)))continue
    if(nearWalk(n,.285)||nearTrail(n,.19)||nearHutTrail(n,.22)||pathGrass(n)<.97)continue
    if(s.zone==='forest'&&stones.some(([p,r])=>!spaced(n,p,r)))continue

@@ -45,7 +45,7 @@ Trial timing in game days: branches 1, flowers and fungi 1–2, berries and hone
 
 ## Gathering contract
 
-Approach a reachable stand, settle planted feet, turn and look, reach, contact, detach, handle, store and recover. Use the shared controller and springs. Track slopes, palm contact, grip height, gaze, torso, knees, weight, hair, clothing and satchel. Synchronise sound, prop and inventory. Avoid spinning rewards, repetitive head shaking and big celebrations. Show a quiet quantity chip. Reserve inspection for new or special finds.
+Approach a reachable stand, settle planted feet, turn and look, reach, contact, detach, handle, store and recover. Use the shared controller and springs. Track slopes, palm contact, grip height, gaze, torso, knees, weight, hair, clothing and satchel. Synchronise sound, prop and inventory. Avoid spinning rewards, repetitive head shaking and big celebrations. End a normal pickup at the satchel. Leave inspection to the journal.
 
 | IDs in order | Actions |
 | --- | --- |
@@ -179,6 +179,44 @@ Run the Vite dev server and open `/?enter&nosave&t=day&out&at=forest&fieldReview
 - **11**. Existing seasons, night rules and forage counts apply. A wet spell allows day-old mushrooms to return through the rest of the session day. Two shell beds use the planet rotation as a low-tide proxy. This does not animate the ocean height.
 - **12**. A busy stand delays collection. Nearby movement bends soft plants. A dry daylight meadow pick can startle one resting insect within 0.46 units, subject to the shared cooldown. No new wildlife spawns or scheduled meetings.
 
-The review covers the existing spot system. Bee farm, garden, sheep, fishing and excavation retain their existing interactions. Concept studies have no automatic inventory mapping. The live handoff animation is part of D. Check real touch hardware, wildlife response and longer runs before enabling the changes in ordinary play.
+The review covers the existing spot system. Bee farm, garden, sheep, fishing and excavation retain their existing interactions. Concept studies have no automatic inventory mapping. The shared live handoff is documented below. The remaining motion variants belong to D. Check real touch hardware, wildlife response and longer runs before enabling the changes in ordinary play.
 
 See the [122 recipes and unlock conditions](recipe-plan.md) for ingredients, outputs, purposes, gift, quest and discovery rewards and the reverse index of 107 finds.
+
+## C+ • Placement and economy review
+
+This is a development-only preview. Start Vite and use `/?enter&nosave&fieldReview&at=terraces&out&t=day&fieldSeason=spring`. Omitting fieldSeason follows the current game season. The override changes availability only. It does not recolour terrain or unlock seasons on a real save. `window.__fields.frame('bamboo_shoot-terraces-0',2.04,-1.9,.54)` frames the first pea bed. Set `window.__fields.view=null` for normal controls.
+
+| Phase | Review implementation |
+|---|---|
+| 1. Purpose | The [design table](recipe-plan.md) maps 90 inputs and 17 observations to 122 outputs. [Structured data](../src/collections/islandPlan.json) records ingredients, amounts, station, purpose and unlock rule. |
+| 2. Processing and harvests | 15 processing designs include the mill, spinning wheel, sawmill, kiln, dye pot and apiary. Existing hives, herb beds, garden plots and sheep retain their own prompts. Additional rewards require successful actions. |
+| 3. Food | 30 meals and snacks and 12 drinks. Learn spring pea rice by giving Tetsuo rice. Learn the golden pea bowl after checking all four gates. No new charge when looking up a recipe. |
+| 4. Crafts | 12 tools, 25 furnishings, 15 wearables, 8 garden projects and 5 construction kits. Use straw for weaving and lashings. Solid parts need wood. |
+| 5. Lessons | [Lesson rules](../src/collections/fieldLessons.js) track discoveries, gifts, distinct quest objectives and non-destructive study. Test with `window.__fields.book.known`. Dig rewards add pottery or a tablet at existing sites. Museum donations can teach patterns. |
+| 6. Balance | [Habitat plan](../src/collections/fieldPlus.js) adds 53 positions across 7 regions. Existing 164 land IDs and 6 fishing stands remain. Reserve 0.39 units between finds and prioritise the closest seasonal plants within the existing 1/2 touch/desktop cap. The lake and coast use sampled dry edges of the drawn waterline. |
+
+On the first successful hive harvest of the day, add wax. Add wildflower honey on odd days or a golden comb on every fifth day (zero-based day 4, 9, ... takes priority). On the second harvest in the appropriate system, add a seed packet for garden plots, a medicinal bloom for herb beds, cloud fleece every third day for sheep, or alternating tablet and vase for excavation. Counters are local to the disposable session. Keep the original yields.
+
+Golden peas and first tea need spring. Luminous fungus and moon crystal need darkness. Chanterelles and blue lotus appear on wet days. Apricot and nectar bonuses favour dry days. Shell, seaweed, clam, pearl, message and rare glass windows use the clock tide proxy. Rare finds take 3–7 game days to return. The 217 spots include hidden seasonal and conditional positions.
+
+This pass defines recipes and progression. The full crafting menu, stations, kitchen actions, live river fishing and seasonal calendar are separate milestones. The lesson evaluator can process all 45 special rewards. The preview currently sends signals for successful gifts, selected deliveries, catches, studies, donations and foraging. Other activities such as mill repairs, paddy inspections, tea service and the full story hand-ins still need their own interactions. Production inventory IDs remain unchanged. Run `node --test tests/unit/field-plus.test.mjs` and review device budgets before enabling the preview for saved games.
+
+### Pickup readability • A + B with a soft rim
+
+Use [the shared find cue](../src/collections/findCue.js) in the outdoor pickup loop. KT locked in a small ivory edge glint on exposed finds, a raised glint among meadow or forest vegetation and on rice and reeds, and a warm highlight following the item's silhouette. Use the same cue for rare and common finds. Keep fishing rings and separate activity prompts intact.
+
+- One nearest visible, live land find within 1.75 world units. The interaction target has priority. Fade the glint when targeted, retain the rim, and release both for pickup. Retain the original silhouette if the player obscures the item.
+- One shimmer about every 4.65 seconds, phased by spot. Respect reduced motion. At full night reduce glint opacity by 32% and rim strength by 53%. Add no light, shadow or pointer target.
+- The world owns one reusable sprite and texture and borrows geometry. Only its rim material copies change. Restore the original material on exit and dispose the copies and texture on unmount.
+- Run `node --test tests/unit/find-cue.test.mjs`. In field review, compare wheat, field peas and a night find on approach, in reach, then after gathering. Verify the empty bed stays unmarked and the item reaches inventory.
+
+### D • Shared handoff brought forward
+
+For outdoor finds, KT chose the satchel as the only collection finish. Keep the approved A/B glints and soft rim on approach. Once collecting, suppress new cues, the flying HUD icon, item spin, sparkle burst and standard pickup toast. Existing quest, journal and lesson messages remain independent. Fishing and water filling retain their own actions.
+
+[Live handoff](../src/collections/satchel.js) and the [model studio](../studios/collection.jsx) share the slower timing, hand solver, planted stance and gaze. The live pose reads the actual object bounds and the moving bag. The player action advances in simulation time. Only a confirmed grip followed by arrival at the satchel can award a land find. Restore the model on cancellation and never award it twice. An explicit tap takes priority in a cluster once in reach. C+ still requires the disposable field review flag.
+
+Test with `node --test tests/unit/satchel-pickup.test.mjs tests/unit/world-collections.test.mjs`. Check a low flower, tall grain, two-handed branch and night crystal. Watch for a gap between the palm and prop, a second prompt, or any collection effect after storage. Confirm one inventory increment and an empty bed.
+
+Next are D13–16. Refine grounded pickups and flowers, detachment of crops and fruit, heavy and tool interactions, then repeated pickup and discovery behaviour. Keep the shared satchel finish throughout.

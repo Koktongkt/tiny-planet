@@ -14,10 +14,11 @@ export const fits={
 const sides=['R','L']
 export function stance(){
   const ankle=new Vector3()
-  return function plant(B,S,plan,t){
-    const [flex,lean]=fits[plan.item]
+  return function plant(B,S,plan,t,ground=0){
+    const [flex,torso]=fits[plan.item]
+    const lean=torso+ground*(.57-torso)
     const depth=smooth(t/plan.contact)*(1-smooth((t-plan.contact-.025)/(.91-plan.contact)))
-    const knee=flex*depth
+    const knee=(flex+ground*(1.26-flex))*depth
     B.root.position.set(0,0,0)
     B.root.rotation.set(0,0,0)
     B.hips.rotation.set(lean*depth,0,0)

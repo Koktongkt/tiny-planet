@@ -8,7 +8,7 @@ import {T} from '../src/common.jsx'
 import {makeProp} from '../src/props/kit.js'
 import '../src/props/items/beefarm.js'
 import {references,catalogue} from '../src/collections/catalogue.js'
-import {planPickup,samplePickup} from '../src/collections/contact.js'
+import {satchelPlan,samplePickup} from '../src/collections/contact.js'
 import {makeGrip} from '../src/collections/grip.js'
 
 import {pickupFocus,lead,recovery} from '../src/collections/gaze.js'
@@ -18,7 +18,6 @@ import {fields,fieldAsset} from '../src/collections/fieldSet.js'
 const oldIds=new Set('acorn pinecone herbs moss glowmoss fluff reed clay driftwood bamboo tea stone water coin shard firefly sakura bamboo_shoot cicada_shell sunflower maple_leaf chestnut persimmon yuzu snowdrop'.split(' '))
 for(const [id,e] of Object.entries(fields))studies[id]=[e.phase,e.zone,e.name,e.note]
 const alternate=id=>!!fields[id]&&!oldIds.has(id)
-const stretch=1.42
 T.sun.set(.52,.76,.68).normalize()
 const $ = selector => document.querySelector(selector)
 const select = $('select'), slider = $('input'), play = $('#play'), status = $('output')
@@ -174,8 +173,7 @@ function Studio(){
   const [id,setId]=useState(ids[0])
   const assets=useMemo(()=>fields[id]?[fieldAsset(id),fieldAsset(id,true)]:[makeFind(id),makeFind(id,true)],[id])
   React.useEffect(()=>()=>{if(fields[id])for(const g of assets)for(const m of g.children)m.geometry.dispose()},[assets,id])
-  const previous=useMemo(()=>planPickup(fields[id]?.pose||id),[id])
-  const plan=useMemo(()=>({...previous,duration:previous.duration*stretch,carry:Math.min(previous.contact+.23,.755),stow:Math.max(.645,previous.contact+.125),deposit:.94}),[previous])
+  const plan=useMemo(()=>satchelPlan(fields[id]?.pose||id),[id])
   React.useLayoutEffect(()=>{
     select.onchange=()=>{elapsed=-lead;slider.value=0;setId(select.value)}
     $('#grip').onclick=()=>{view('pickup');pause();slider.value=Math.ceil(plan.contact*1000)}

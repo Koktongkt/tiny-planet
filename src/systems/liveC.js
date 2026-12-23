@@ -89,6 +89,7 @@ export const rollFor = (spotId) => { const c = ctxNow(), where = F.habitatOf(Str
 export function onCatch(r) {
   const s = S(), res = F.recordCatch(s.fish, r.fishId, r.size, s.day)
   if (F.RARE_ITEMS.includes(r.fishId)) setTimeout(() => add(r.fishId, 1, true), 500)
+  G.fieldBook?.catchFish(r.fishId,r.where,r.period,r.fishId+'-'+s.fish[r.fishId].count)
   const tag = res.isNew ? ' — new to your journal!' : res.isRecord ? ' — a new record!' : ''
   if (window.__scCatch) setTimeout(() => window.__scCatch && window.__scCatch({ ...r, ...res }), 700)
   else setTimeout(() => toast(`${fishName(r.fishId)}, ${r.size} cm${tag}`, F.RARE_ITEMS.includes(r.fishId) ? r.fishId : 'fish', 3600), 900)
@@ -102,6 +103,7 @@ export const journal = (tab) => tab === 'photos' ? S().photos.list.map(p => ({ .
 export const donatable = () => C.DONATABLE.filter(id => C.canDonate(S().museum, id, S().inv))
 export function donate(id) {
   if (!C.donate(S().museum, id, S().inv, S().day)) return false
+  G.fieldBook?.study(id)
   SB.Fr.addHearts(S().friends, C.HOSHINO, 0.5, S().day) // Journal: meeting + heart milestones on that day
   const cases = C.caseCount(S()), full = cases.n === cases.of
   if (full && S().museum.full == null) S().museum.full = S().day
@@ -113,7 +115,7 @@ export function digAt(spot) {
   needRelicIcons()
   const f = C.dig(S().dig, spot, S().day); if (!f) { toast('Already dug here today.', 'leaf'); return null }
   G.onActivity && G.onActivity('dig')
-  add(f, 1, true); C.note(S().journal, f, S().day); toast(`You dug up ${ITEMS[f] ? nm(f) : f}!`, f, 3200); emit(); return f
+  add(f, 1, true); G.fieldHarvest?.('dig'); C.note(S().journal, f, S().day); toast(`You dug up ${ITEMS[f] ? nm(f) : f}!`, f, 3200); emit(); return f
 }
 
 // ---------- photo mode ----------

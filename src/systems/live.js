@@ -66,6 +66,7 @@ export function harvestAt(id) {
   const out = Gd.harvest(p); if (!out) return null
   window.__sbAct && window.__sbAct('pick', p); G.onActivity && G.onActivity('harvest')
   for (const [k, n] of out) add(k, n, true)
+  G.fieldHarvest?.('garden')
   toast('Harvested ' + out.map(([k, n]) => `${n} ${nm(k)}`).join(' + ') + '!', out[0][0], 3200); emit(); return out
 }
 
@@ -76,7 +77,15 @@ export const prefsSeen = (npcId) => { const f = S().friends.list[npcId], o = {};
 export function giveGift(npcId, itemId) {
   if (count(itemId) < 1) return null
   const r = Fr.give(S().friends, npcId, itemId, Bf.has(S().buffs, 'cozy', now()) ? Bf.BUFFS.cozy.heartsMul : 1, S().day); if (!r) return null
-  take(itemId, 1); const f = S().friends.list[npcId]; f.seen = { ...(f.seen || {}), [itemId]: r.kind }
+  take(itemId, 1)
+  if(G.fieldBook){
+    const person=who(npcId)
+    G.fieldBook.gift(person,itemId)
+    if(person==='Kiko'&&itemId==='jam')G.fieldBook.progress('tart',S().day)
+    if(person==='Masaru'&&itemId==='basket')G.fieldBook.progress('satchel',S().day)
+    if(person==='Oharu'&&itemId==='mack')G.fieldBook.progress('bream',S().day)
+  }
+  const f = S().friends.list[npcId]; f.seen = { ...(f.seen || {}), [itemId]: r.kind }
   for (const [k, n] of r.returns) setTimeout(() => { add(k, n, true); toast(`${who(npcId)} gives you ${n} ${nm(k)} in return!`, k, 3800) }, 2000)
   emit(); return r
 }
