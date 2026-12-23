@@ -13,7 +13,7 @@ const LOBED = [...HALF, ...HALF.slice(1, -1).reverse().map(([x, y]) => [-x, y])]
 const OLD = ['#4c7d42', '#5a8b49', '#6a9950'].map(C), YOUNG = ['#84ab59', '#9dbd6c'].map(C), DEEP = C('#335a3a'), MOSS = C('#7f9a48'), INK = C('#4a3a35'), STEM = C('#8a6844')
 const TOPS = [.62, .98, .5, .82], TRUNK = .155
 // close, medium, far: which leaves stay, how much they grow, and whether the moss is drawn
-const TIER = [{ every: 1, grow: 1, moss: true, sides: 4 }, { every: 2, grow: 1.32, moss: false, sides: 3 }, { every: 5, grow: 1.85, moss: false, sides: 0 }]
+const TIER = [{ every: 1, grow: 1, moss: true, sides: 4 }, { every: 3, grow: 1.5, moss: false, sides: 3 }, { every: 5, grow: 1.85, moss: false, sides: 0 }]
 
 function plan(wood) {
   const rng = mulberry32(5101), leaves = [], stems = [], moss = []
