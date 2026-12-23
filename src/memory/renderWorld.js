@@ -8,11 +8,21 @@ import {
 // depth attachment for the scene, skip the unused depth resolve and composite
 // directly to the screen. A future depth-reading or convolution effect needs
 // a different pipeline. The light continues to own its single shadow map.
+/** The bloom blur averages every pixel into every other, so one NaN or infinite pixel would blank the whole screen.
+ *  Drop such pixels where they enter the bloom. (The comparison is false for NaN; isnan() may be optimised away.) */
+export function guardBloom(bloom) {
+  const material = bloom.luminancePass.fullscreenMaterial, read = 'vec4 texel=texture2D(inputBuffer,vUv);'
+  if (!material.fragmentShader.includes(read)) throw new Error('bloom guard: the luminance shader has changed')
+  material.fragmentShader = material.fragmentShader.replace(read, read + 'if(!(dot(abs(texel),vec4(1.))<6e4))texel=vec4(0.);')
+  return bloom
+}
+
 function createGrade(camera, bloomOn, noiseOn) {
   const bloom = bloomOn && new BloomEffect({
     blendFunction: BlendFunction.ADD, intensity: .9,
     luminanceThreshold: .93, luminanceSmoothing: .2, mipmapBlur: true,
   })
+  if (bloom) guardBloom(bloom)
   const noise = noiseOn && new NoiseEffect({ blendFunction: BlendFunction.SOFT_LIGHT })
   if (noise) noise.blendMode.opacity.value = .12
   const hue = new HueSaturationEffect({ saturation: 0 })
