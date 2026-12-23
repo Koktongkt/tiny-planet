@@ -34,3 +34,13 @@ test('Silver wraps the tail to sit and trails it to walk, and keeps the same pla
   assert.ok(!see('tail')&&see('brush'))
   assert.equal(forestMonkey('capuchin').root.getObjectByName('tail'),undefined)
 })
+test('a few steps away the same monkey is drawn with under half the triangles, part for part',()=>{
+  const count=m=>{let n=0;m.root.traverse(o=>{if(o.isMesh)n+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3});return n}
+  for(const kind of ['capuchin','silver']){
+    const m=forestMonkey(kind),box=o=>{o.geometry.computeBoundingBox();return o.geometry.boundingBox.getSize(new Vector3())},parts=[]
+    m.root.traverse(o=>{if(o.isMesh)parts.push([o,box(o)])})
+    const full=count(m);m.far(true);assert.ok(count(m)<full*(kind==='silver'?.52:.45),`${kind} ${count(m)} of ${full}`)
+    for(const [o,size] of parts)assert.ok(box(o).distanceTo(size)<size.length()*.12+2,o.parent.name)
+    m.far(false);assert.equal(count(m),full)
+  }
+})

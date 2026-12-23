@@ -10,7 +10,7 @@ import { mulberry32 } from '../../world/scatter.js'
 
 const { sin, cos, PI, max } = Math
 const lerp = THREE.MathUtils.lerp, step = THREE.MathUtils.smoothstep, V = (x, y, z) => new THREE.Vector3(x, y, z)
-const LEAVES = ['#779e56', '#90b368', '#a4c37f'], BALL = new THREE.SphereGeometry(1, 9, 7)
+const LEAVES = ['#779e56', '#90b368', '#a4c37f'], BALL = new THREE.SphereGeometry(1, 8, 5)
 export const LANES = 16 // the bough shader bends this many: eight trees, two levels each
 /** radius along a bough, u from trunk to tip */
 export const boughRadius = (u, r0 = .047, r1 = .021) => lerp(r0, r1, u ** .85)
@@ -23,8 +23,8 @@ export function boughCurves(reach, side = 1) {
     high: new THREE.CatmullRomCurve3([V(-.01, .70, 0), V(-.12, .755, .10 * side), V(-.24, .785, .25 * side), V(-.29, .825, .42 * side)]),
   }
 }
-function limb(k, curve, r0, r1) {
-  const steps = 13, sides = 7, tube = new THREE.TubeGeometry(curve, steps, 1, sides, false), p = tube.attributes.position, v = V(0, 0, 0)
+function limb(k, curve, r0, r1, steps = 13, sides = 7) {
+  const tube = new THREE.TubeGeometry(curve, steps, 1, sides, false), p = tube.attributes.position, v = V(0, 0, 0)
   for (let i = 0; i <= steps; i++) {
     const u = i / steps, c = curve.getPointAt(u), r = boughRadius(u, r0, r1) * (1 + .5 * (1 - step(u, 0, .24))) * (1 + .055 * sin(u * 17))
     for (let j = 0; j <= sides; j++) { const q = i * (sides + 1) + j; v.fromBufferAttribute(p, q).sub(c).multiplyScalar(r); v.y *= 1 + .25 * (1 - step(u, 0, .2)); v.add(c); p.setXYZ(q, v.x, v.y, v.z) }
@@ -32,9 +32,9 @@ function limb(k, curve, r0, r1) {
   tube.computeVertexNormals(); k.add(tube, [0, 0, 0], 'bark', { hi: .07 }); tube.dispose()
 }
 // leaves sit past the tip and a little low, so they never cover a monkey on the bough
-function spray(k, c, r, seed) {
+function spray(k, c, r, seed, puffs = 4) {
   const rng = mulberry32(seed)
-  for (let i = 0; i < 4; i++) { const a = i * 2.2 + seed; k.add(BALL, [c.x + cos(a) * r * (i ? .75 : 0), c.y + (rng() - .3) * r * .5, c.z + sin(a) * r * (i ? .75 : 0)], LEAVES[i % 3], { scale: [r * (i ? .72 : 1), r * (i ? .55 : .7), r * (i ? .68 : .92)], leaf: true, hi: .25, shade: .22 }) }
+  for (let i = 0; i < puffs; i++) { const a = i * 2.2 + seed; k.add(BALL, [c.x + cos(a) * r * (i ? .75 : 0), c.y + (rng() - .3) * r * .5, c.z + sin(a) * r * (i ? .75 : 0)], LEAVES[i % 3], { scale: [r * (i ? .72 : 1), r * (i ? .55 : .7), r * (i ? .68 : .92)], leaf: true, hi: .25, shade: .22 }) }
 }
 /** one tree's boughs, in its frame, with `lane` (index into the dip uniform) and `sag` (how much of the dip) */
 function boughGeos({ reach, side, seed, lanes }) {
@@ -74,7 +74,7 @@ export function perchGeos(list) {
   const k = new Builder({ bark: '#b6825c' })
   for (const { root, perch, tip, n, seed } of list) {
     const bow = root.clone().lerp(perch, .5).addScaledVector(n, .035)
-    limb(k, new THREE.CatmullRomCurve3([root, bow, perch, tip]), .04, .015); spray(k, tip.clone().addScaledVector(tip.clone().sub(perch).normalize(), .035), .042, seed)
+    limb(k, new THREE.CatmullRomCurve3([root, bow, perch, tip]), .04, .015, 7, 6); spray(k, tip.clone().addScaledVector(tip.clone().sub(perch).normalize(), .035), .042, seed, 3)
   }
   const geos = k.geos()
   // the trees' wind reads heights in tree space, so nothing here may answer it

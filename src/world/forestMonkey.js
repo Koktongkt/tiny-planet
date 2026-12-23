@@ -2,13 +2,16 @@
 // thousandths. The body's centre is the root's origin once the rig has posed it.
 import {BufferGeometry, CatmullRomCurve3, TubeGeometry, Vector3, Color, BufferAttribute} from 'three'
 import {wildlifeTemplate} from '../memory/wildlife.js'
-import {group, oval, eye, finish, ink, headInk, part, line} from '../meadow/meadowWildlife.js'
+import {group, oval as fullOval, eye, finish, ink, headInk, part, line} from '../meadow/meadowWildlife.js'
 import {monkeyRig} from './monkeyRig.js'
 import {forestAwake} from '../animals/encounters.js'
 
+// The same animal with fewer segments, for when it is a few steps away. Same parts in the same order (see far()).
+let fine=true
+const oval=(g,at,size,color,shape=null,edge=true,n=16)=>fullOval(g,at,size,color,shape,edge,fine?n:Math.max(7,Math.round(n*.54)))
 function tailTube(parent,points,r,c){
   const path=new CatmullRomCurve3(points.map(p=>new Vector3(...p)))
-  const geo=new TubeGeometry(path,40,r,12,false)
+  const geo=new TubeGeometry(path,fine?40:18,r,fine?12:7,false)
   const rgb=new Float32Array(geo.attributes.position.count*3), tint=new Color(c)
   for(let i=0;i<rgb.length;i+=3)tint.toArray(rgb,i)
   geo.setAttribute('color',new BufferAttribute(rgb,3))
@@ -25,12 +28,13 @@ function faceMask(head,face,silver){
   // Mirror the controls before sampling so the chin tangent is horizontal.
   const controls=[...half,...half.slice(1,-1).reverse().map(([x,y])=>[-x,y])]
   const curve=new CatmullRomCurve3(controls.map(([x,y])=>new Vector3(x,y,0)))
-  const ring=curve.getPoints(88).slice(0,-1)
+  // Silver's mane is sewn to the full ring
+  const ring=curve.getPoints(fine||silver?88:44).slice(0,-1),rows=fine?12:6
   const pos=[0,-10,71],rgb=[],indices=[],n=ring.length
   const coat=new Color(face)
   coat.toArray(rgb)
-  for(let i=1;i<=12;i++){
-    const t=i/12
+  for(let i=1;i<=rows;i++){
+    const t=i/rows
     for(let j=0;j<n;j++){
       const x=ring[j].x*t,y=(ring[j].y+10)*t-10
       const z=65*Math.sqrt(1-(x/(81*(1-.11*y/68)))**2-(y/68)**2)
@@ -150,11 +154,16 @@ function build(silver){
   return finish(root,ink,210,175)
 }
 
-/** { root, set(pose, dt, t), reset() }: share the art, own the pivots and the pose */
+/** { root, set(pose, dt, t), reset(), far(on) }: share the art, own the pivots and the pose */
 export function forestMonkey(kind){
   if(!['silver','capuchin'].includes(kind))throw new Error('Unknown monkey coat')
-  const silver=kind==='silver'
-  return {...monkeyRig(wildlifeTemplate('monkey:'+kind,keep=>keep(build(silver),ink,headInk)).clone(),silver),silver}
+  const silver=kind==='silver',art=(key,full)=>wildlifeTemplate('monkey:'+kind+key,keep=>{fine=full;try{return keep(build(silver),ink,headInk)}finally{fine=true}})
+  const root=art('',true).clone(),near=[],away=[];root.traverse(o=>{if(o.isMesh)near.push([o,o.geometry])})
+  art(':far',false).traverse(o=>{if(o.isMesh)away.push(o.geometry)})
+  let light=false
+  return {...monkeyRig(root,silver),silver,
+    /** the lighter shapes, a few steps away */
+    far(on){if(on===light)return;light=on;near.forEach(([mesh,geo],i)=>{mesh.geometry=on?away[i]:geo})}}
 }
 
 // A single silver slot per forest. A weather change can hide it, never reroll it.
