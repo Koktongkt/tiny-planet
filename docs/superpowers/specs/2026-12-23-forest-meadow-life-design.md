@@ -1,7 +1,8 @@
 # Camphor climbers, tree-living monkeys and a spread-out meadow (design)
 
-Status: every look and motion is picked. The build plan is `docs/superpowers/plans/2026-12-23-forest-meadow-life.md`. Nothing here is in the game yet. Drafts: `studios/climbDraft.js`, `studios/monkeyDraft.js`,
-`studios/groundScenes.js` (review only, removed when the real versions land).
+Status: built, 23 December 2026. Current rules are in `docs/camphor-forest.md` and `docs/meadow.md`; this file records
+the choices. The drafts were removed when the real versions landed. Two details changed while building: the grass keeps
+its five places for small animals instead of growing to 11, and climbing pairs start at 1.36 units apart.
 
 ## Intent
 KT wants both places to feel alive wherever you wander. The forest's ivy read as stuck-on tiles, the monkeys lived on

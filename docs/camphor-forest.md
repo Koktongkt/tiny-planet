@@ -143,13 +143,12 @@ KT reviewed a three-step ladder (A understory, B plus saplings, edge trees and c
 - **Understory** (`denseUnderstory`, seed 20261219): about 600 eye-level clumps of existing plants (bushes, ferns, tall grass), drawn by the vegetation layer (`vegLayer.js`, `env.dense`), plus a deeper moss floor tint (`zones.jsx`).
 - **Trees** (`denseTrees`, seed 20261220): 13 narrow-crown camphor saplings and 17 edge camphors just outside the painted oval (more than 4.2 units from the railway). The edge trees join the grove's own camphor set, and the saplings get their own culled set. Every new trunk is a `tree` blocker (`App.jsx`, `DENSE_TREES`).
 - **Canopy fillers** (`canopyFillers`, seed 20261221): 22 crown-only camphor puffs above the walks.
-- **Climbers** (`dressing`, seed 20261222; meshes in `src/art/trees/climbers.js`): trunk ivy and hanging vines on about 60% of the camphors each. Vines were trimmed from 7 strands on 75% of trees to 5 strands on 60% (4 on touch), with leaves spaced wider.
+- **Climbers** (`dressing`, seed 20261222; meshes in `src/art/trees/climbers.js`): trunk ivy and hanging vines on about 60% of the camphors each. Redrawn on 23 December 2026: see [Rooted ivy, vines and climbing trees](#rooted-ivy-vines-and-climbing-trees--23-december-2026).
 - Placement lives in `src/world/forestDensity.js`. `src/world/ForestDensity.jsx` loads lazily once the forest is near (`Cull d=17`).
 
 ### How C was made lighter
 
-- The study's leaves were 36-triangle spheres. Leaves are now a 12-triangle lens (`LEAF`). Per tree, ivy went from about 6,100 triangles to 1,680 and vines from about 4,400 to 1,060.
-- Three distance tiers (half the leaves at the middle tier, a quarter at the far one, a bit bigger to keep coverage). Ink hulls draw only at the close tier.
+- Three distance tiers, with fewer and bigger leaves further away. The 12-triangle lens (`LEAF`) now serves only the bee farm.
 - Climber, filler and sapling batches use foliage culling inside the grove (`foliage`, `forestVisibility.js`), and only the filler crowns cast shadows.
 - Leaves take the evergreen season patch through `leafMask`, sway with the shared wind (stronger lower on a vine, via `hang`) and dither out with the camera fade.
 
@@ -247,31 +246,63 @@ before-and-after checks.
 - Not tested yet: real iPhone (Safari and the Home Screen app), the `journey`, `regions` and `lifecycle` memory
   suites, villager routines that use the new paths at the time of that review, and a full rain day in the new wood.
 
-## Northern monkeys · movement and encounter review
+## Rooted ivy, vines and climbing trees · 23 December 2026
 
-The approved capuchin and silver faces live in `src/world/forestMonkey.js`.
-Keep the seated geometry and travel pivots private to each clone. The world owns
-the template, baked mesh buffers and approved small mammal ink. The rigs load
-through ForestFloor. Models are acquired only near a dry, eligible visit.
+KT chose each of these from side-by-side pictures. The design is in
+[the spec](superpowers/specs/2026-12-23-forest-meadow-life-design.md).
 
-- `monkeyMotion.js` and `monkeyBranches.js` handle travel poses and the branch course.
-  Open `/monkeytrail.html` for the two gait studies and branch reservations. The
-  branch leap and two-hand hang are studies with measured limbs and branch anchors.
-  Live capuchins now also use measured forks on their own trees when clear.
-- `monkeyActivities.js` owns smiles, open mouths, blinks, prop poses and personality
-  cycles. Review `/monkeydays.html` alongside the original seat in `/monkeystudio.html`.
-- `monkeyFamily.js` assigns two capuchins to each loop. The one silver visitor
-  uses the upper lane on days 4 modulo 7. Day 18 modulo 35 is a possible evening
-  gathering. Check the meeting at the upper lane before dark. Rain, night and
-  leaving the area release the ground actors. Paired routines share a quiet timer.
-- `forestActions.js` offers a wave and an optional persimmon when facing a resting
-  monkey. Only the explicit fruit action spends one item. Pip's response in
-  `Dog.jsx` yields to directed actions, occupied seats and existing flock cues.
+- **Ivy** (`src/art/trees/ivy.js`, seed 5101): fullness B, joined to the tree with step 2. Woody stems climb from the
+  roots, leaves lie on the bark in the crown's own greens, moss fades out into the bark's colour, and a few leaves creep
+  over the ground. A thin ink leaf sits under each leaf.
+- **Vines** (`src/art/trees/vines.js`, seed 5102): the light look, version 1. Each leaf is one thin blade. The climber
+  shader inks it just inside its own edge from `rim`, the distance to that edge.
+- Neither draws an outline hull. A close tree went from 5,484 triangles to about 4,930.
+- `src/art/trees/bark.js` samples the real camphor. Ivy grows on it, and monkeys climb it through `trunkTable`.
+- **Climbing trees** (`src/world/climbTrees.js`, `src/art/trees/boughs.js`): up to four neighbouring pairs of existing
+  camphors, picked after every approved pass, so no tree moves. They need clear air between them, no path under a bough,
+  no other animal's tree, and a clear view from the paths. Each tree has a main bough toward its neighbour and a higher
+  one behind. Each pair shares a swinging vine. All boughs are one body and one ink mesh.
+- A bough's root never moves. Its tip gives .013 at most (`dip`, `sag`).
+- The songbirds' perches are grown the same way (`perchGeos`). The birds sit where they always did.
 
-Exercise `tests/unit/forest-monkey.test.mjs` and `tests/unit/monkey-family.test.mjs`.
-Check the logged northern walk positions with the footprint audit. In a no-save
-game, test prompt cancellation, Pip, a rain transition and a return visit. Check
-normal and gathering views separately when measuring memory and rendering.
+## The monkeys · 23 December 2026
+
+Six capuchins and Silver live in the wood on one agile body. KT approved the tree movement, the ground movement, the
+walk and dash, a mix of calm and lively speeds, and the same body for Silver.
+
+| File | What it owns |
+| --- | --- |
+| `forestMonkey.js` | The approved faces, coats and tails. World template, private pivots |
+| `monkeyRig.js` | One pose in planet space: elbows and knees, planted hands and feet, sprung tail, expression |
+| `monkeyMoves.js` | Gait, leap, crouch, underswing, vine, bark, tail-hang, roll. Poses only |
+| `monkeyActs.js` | Every action, day list and tempo. The same action works on the ground and on a bough |
+| `monkeyCanopy.js` | A monkey's plan in the trees: perch, wander, cross, chase, change level, come down |
+| `climbTrees.js` | Lanes, vines and the register of who holds which stretch of bough, trunk or vine |
+| `monkeyFamily.js` | Who is about, ground life, weather, greetings, Pip and the staged events |
+
+- **Time.** About two thirds of a dry day is spent in the trees. Silver, on the usual days (4 modulo 7), climbs less.
+- **Minds.** Each monkey has its own seed, tastes (`TASTE`), day list and spells. Ids 0 to 3 keep their temperaments.
+  5 is the daredevil and 6 the dawdler. Silver stays 4, which the save ledger relies on.
+- **Speeds** (`tempo`, `pace`): everyday actions at .55 of the first draft, play and travel in the trees at .75, Silver
+  slower again, and a few per cent of difference between monkeys.
+- **Nobody sinks into a tree.** Boughs start their perches clear of the trunk (`sit`, `stand`, `hang`), climbers keep
+  `CLEAR` from the bark, passes between bough and bark bow outward, and heads on the ground are kept off trunks.
+  `tests/unit/monkey-mind.test.mjs` measures heads and bodies against the real trunks over simulated days.
+- **Nobody meets head on.** Claim a stretch before moving on to it, and one monkey at a time on a trunk or a vine.
+- **Crossing between trees** is allowed only within a pair, by the vine or in one leap beside it. This replaces the
+  earlier rule against tree-to-tree movement.
+- **Rain, night, leaving and a new day** hide the troop and free every claim, as before. Drizzle still leaves one
+  capuchin asleep at the foot of its own refuge trunk, and an evening troop sleeps where it is.
+- **Startled** monkeys run up the nearest climbing tree, or their own refuge trunk. Silver still climbs away among the
+  leaves after watching her.
+- **Greetings.** A wave works on the ground and from below a bough. Holding up a persimmon under a bough brings down a
+  monkey that knows her, or a bold one. Only accepted fruit is spent.
+- **Staged events** (`forestSocial.js`) choose from monkeys on the ground. All of them still run.
+
+Review `/monkeytrail.html` for the live planner on one pair of trees, and `/monkeystudio.html` for every action on both
+coats (`?act=eat` holds one). Run `node --test tests/unit/monkey*.test.mjs tests/unit/climb-trees.test.mjs
+tests/unit/forest*.test.mjs tests/unit/north-days.test.mjs`. In a no-save game check prompts, Pip, a change to rain and a
+return visit.
 
 ## Northern paths and independent sightings · phases 1–3
 
@@ -291,11 +322,8 @@ includes these points under Northern paths. With northwood=0 there are no outing
   The second butterfly rotates between five glades and the garden. The two
   northern firefly groups change location with the day. Both reuse existing
   batch capacity. Neither requires a new light or a save migration.
-- The four capuchins have separate starting points by period and day. A
-  normal climb may continue onto the two limbs of a measured fork in
-  `monkeyFork.js`. Both limbs belong to the same trunk. Check the clearance
-  envelope, reserve both ends during a leap and cancel on exit. Escape climbs
-  and the sole silver visitor stay on the trunk. No tree-to-tree shortcuts.
+- The capuchins have separate starting points by period and day, on the ground or in their trees. See
+  [The monkeys](#the-monkeys--23-december-2026).
 - Dry afternoons use the six-day rotation below, with zero-based day indices.
   Existing forest events and workshop deliveries have priority. A booking
   gives the villager time to walk there, never a teleport or guaranteed sighting.
