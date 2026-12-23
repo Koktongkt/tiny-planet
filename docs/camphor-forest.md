@@ -299,6 +299,9 @@ walk and dash, a mix of calm and lively speeds, and the same body for Silver.
   monkey that knows her, or a bold one. Only accepted fruit is spent.
 - **Staged events** (`forestSocial.js`) choose from monkeys on the ground. All of them still run.
 
+- **Cost.** A capuchin is 32k triangles close up and 10k beyond 1.9 units (`far()` swaps in the same parts with fewer
+  segments). With six about, `desktop.forest` measures 1,549k of its 1,670k cap. Main measured 1,772k the same way.
+
 Review `/monkeytrail.html` for the live planner on one pair of trees, and `/monkeystudio.html` for every action on both
 coats (`?act=eat` holds one). Run `node --test tests/unit/monkey*.test.mjs tests/unit/climb-trees.test.mjs
 tests/unit/forest*.test.mjs tests/unit/north-days.test.mjs`. In a no-save game check prompts, Pip, a change to rain and a
