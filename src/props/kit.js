@@ -12,7 +12,7 @@
 //   <Prop id="pouf" position={[x, 0, z]} />                          // React wrapper (props/Prop.jsx)
 import * as THREE from 'three'
 import { memory } from '../memory/index.js'
-import { indexPaintedBatch, pairStaticInk } from '../memory/paintedBatch.js'
+import { indexPaintedBatch, pairStaticInk, weld } from '../memory/paintedBatch.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
@@ -309,7 +309,7 @@ class Builder {
       return g
     }))
     // welded: Builder parts are non-indexed, and merging shared vertices makes each plant ~6x lighter on the GPU
-    return { body: mergeVertices(body), outline: outl.length ? mergeVertices(mergeGeometries(outl)) : null }
+    return { body: weld(body), outline: outl.length ? weld(mergeGeometries(outl)) : null }
   }
   bake(size, o = {}) {
     const g = new THREE.Group()

@@ -236,7 +236,15 @@ This changes the reported differences only. Keep evidence outside the next
 output directory. The legacy measurement commands below are diagnostic
 and do not change CI thresholds.
 
-### Visual review
+#### Welding without text keys · 23 December 2026
+
+`Builder.geos()` welds plants and trees with `weld` ([paintedBatch.js](../src/memory/paintedBatch.js)) in place of
+three's `mergeVertices`, which writes a text key for every vertex. The geometry is identical bit for bit. In Node,
+building the trees went from 107 to 57 MiB of short-lived allocations. The meadow animals' painter also reads each
+colour's text once. This made room for the climbing trees, whose build had pushed the uncollected gameplay reading
+over its limit while the collected reading stayed level.
+
+## Visual review
 
 [Visual checks](../tests/perf/memory-visual.mjs) read the finished game canvas
 before the browser discards it, excluding the HUD. Inspect the before, after
