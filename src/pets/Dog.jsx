@@ -1,3 +1,4 @@
+import {stationLevel} from '../world/stationFloor.js'
 import {forestPose} from './forestPip.js'
 import {shelter} from '../world/wildlifeWeather.js'
 import {deckLevel} from '../world/harbourPlan.js'
@@ -75,7 +76,7 @@ const FRIENDS = {
 const FORCE_VISIT = q.has('dogvisit') // debug: ?dogvisit visits whenever one of them is near
 const FORCE_CAT = q.has('dogcat') // debug: ?dogcat always chases Kinako the moment she is about and he is near her
 const angTo = (a, b) => Math.acos(Math.min(1, Math.max(-1, a.dot(b) / (a.length() * b.length()))))
-const surf = (n, out) => out.copy(n).multiplyScalar(R + (deckLevel(n) ?? pierLevel(n) ?? Math.max(height(n), LAKE_W - 0.07)))
+const surf = (n, out) => out.copy(n).multiplyScalar(R + (stationLevel(n) ?? deckLevel(n) ?? pierLevel(n) ?? Math.max(height(n), LAKE_W - 0.07)))
 function rejoin(d,p) {
   const side = p.n.clone().cross(p.fwd).normalize()
   for (const [back,across] of [[.31,0],[.05,.32],[.05,-.32],[-.29,0],[0,0]]) {

@@ -44,12 +44,12 @@ const pick = (rng, weights) => { let t = rng() * weights.reduce((a, [, w]) => a 
 export function buildVeg(env) {
   const rng = mulberry32(env.seed), sets = new Map(), _c = new THREE.Color()
   const dirR = () => { const u = rng() * 2 - 1, t = rng() * Math.PI * 2, r = Math.sqrt(1 - u * u); return new THREE.Vector3(r * Math.cos(t), u, r * Math.sin(t)) }
-  const add = (id, n, preset, rngSource = rng, scale = 1) => {
+  const add = (id, n, preset, rngSource = rng, scale = 1, lift = 0) => {
     const vs = variantsOf(id), variant = env.touch ? 0 : Math.floor(rngSource() * vs.length), key = id + '|' + variant
     let set = sets.get(key); if (!set) sets.set(key, set = { id, variant, opts: vs[variant], kind: PLANT_KIND[id], petals: id === 'vegFlower', sway: SWAY[id], items: [] })
     const s = 0.8 + rngSource() * 0.45, yaw = rngSource() * Math.PI * 2, b = 0.92 + rngSource() * 0.16
     const c = id === 'vegFlower' ? new THREE.Color(pick(rngSource, preset.flowers)) : _c.setScalar(b).clone()
-    set.items.push({ ...env.place(n, LIFT[id] || 0, yaw), s: s*scale, c })
+    set.items.push({ ...env.place(n, (LIFT[id] || 0)+lift, yaw), s: s*scale, c })
   }
   const plantOf = (preset) => pick(rng, Object.entries(preset.mix))
   const ok = (n) => env.clear(n) && !(env.solid && env.solid(n)) // every lawn plant, not just its patch centre
@@ -128,5 +128,9 @@ export function buildVeg(env) {
   }
   // The forest's eye-level clumps (forestDensity.js): own seed, after every approved pass.
   if (env.dense) { const study = mulberry32(20261223); for (const p of env.dense) add(p.id, p.n, PRESETS.forest, study, p.s) }
+  if(env.railPlants){
+    const railSeed=mulberry32(6589)
+    for(const p of env.railPlants)add(p.id,p.n,PRESETS.verge,railSeed,p.s,p.lift)
+  }
   return [...sets.values()]
 }

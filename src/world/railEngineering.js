@@ -4,8 +4,9 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { R, height } from '../world.js'
 import { RAMP } from '../props/kit.js'
+import { openStations } from './railStations.js'
 import { halts } from './railReview.js'
-import { railPoint, railHeight, railTangent, railBehind, railSpan, RAIL_LEN, lonAtArc, TRESTLE, onTrestle } from './railway.js'
+import { halfGauge, crossingOffset, bridgeEdge, railTerrain, vergeHeight, railPoint, railHeight, railTangent, railBehind, railSpan, RAIL_LEN, lonAtArc, TRESTLE, onTrestle } from './railway.js'
 
 // One precomputed tile for nine bays. The irregular outer edge reveals
 // the underlying terrain without a transparent second layer.
@@ -42,12 +43,12 @@ export function buildDetails(){
     for(const s of [-1,1]){
       for(let j=0;j<2;j++){
         const a=lonAtArc((i+j*.5)*pitch)
-        place(a,s*.07,.042,.014,.014,pitch*.55,'#674d42')
-        place(a,s*.07,.049,.021,.005,pitch*.55,'#b5afa3')
+        place(a,s*halfGauge,.042,.014,.014,pitch*.55,'#674d42')
+        place(a,s*halfGauge,.049,.021,.005,pitch*.55,'#b5afa3')
       }
       if(crossing)continue
-      place(l,s*.07,.036,.052,.006,.036,'#55483f')
-      for(const x of [.052,.088])place(l,s*x,.04,.009,.01,.013,'#ac8b62')
+      place(l,s*halfGauge,.036,.052,.006,.036,'#55483f')
+      for(const x of [halfGauge-.018,halfGauge+.018])place(l,s*x,.04,.009,.01,.013,'#ac8b62')
       if(bridge)continue
       // Hold back high fill without lining the low, grassy shoulders.
       const fill=railHeight(l)-height(railPoint(l,s*.185))
@@ -60,7 +61,7 @@ export function buildDetails(){
       for(let j=0;j<7;j++){
         const a=lonAtArc((i+random())*pitch), x=.116+random()*.089
         const t=Math.max(0,(x-.125)/.105)
-        const dh=height(railPoint(a,s*.23))-railHeight(a)
+        const dh=vergeHeight(a,s*.23)-railHeight(a)
         const r=.006+.007*random()
         place(a,s*x,.018+t*(dh-.034),r,r*.58,r*1.19,hues[Math.floor(random()*5)],random()*.32,gravel)
       }
@@ -94,16 +95,16 @@ export function buildDetails(){
     for(let i=-3;i<=3;i++){
       const l=railBehind(c,i*.051)
       const tone=i%2?'#c68b53':'#dda76a'
-      place(l,0,.037,.094,.019,.048,tone)
+      place(l,0,.037,2*halfGauge-.046,.019,.048,tone)
       for(const s of [-1,1]){
-        place(l,s*.172,.03,.154,.032,.048,tone)
+        place(l,s*(.137+halfGauge/2),.03,.224-halfGauge,.032,.048,tone)
         place(l,s*.224,.047,.012,.004,.012,'#714832')
       }
     }
     for(const s of [-1,1]){
       // The two rural crossings already have a platform at the outer edge.
       if(index>=2 && s<0)continue
-      const l=railBehind(c,s*.236), x=s*.31
+      const l=railBehind(c,s*.236), x=s*crossingOffset
       const base=height(railPoint(l,x))-railHeight(l)
       place(l,x,base+.149,.029,.316,.029,'#795034')
       place(l,x,base+.037,.048,.083,.048,'#867769')
@@ -116,6 +117,64 @@ export function buildDetails(){
       }
     }
   }
+  if(railTerrain){
+    // Masonry half-round drain mouths on the high village approach. The
+    // visible recess sits in front of the backfill, below sleeper height.
+    const drain=5.56
+    for(const s of [-1,1]){
+      const x=s*.222
+      place(drain,x,-.087,.013,.079,.125,'#443c37')
+      place(drain,x,-.052,.013,.049,.10,'#443c37')
+      for(let i=-4;i<=4;i++){
+        const a=i*Math.PI/9
+        const l=railBehind(drain,-.077*Math.sin(a))
+        place(l,s*.242,-.095+.077*Math.cos(a),.063,.038,.029,
+          i===0?'#e0d8bc':granite[(i+4)%4],a,masonry)
+      }
+      block(drain,s*.246,-.119,.093,.024,.19,'#969d97')
+      for(const j of [-1,1]){
+        block(railBehind(drain,j*.079),s*.244,-.103,.068,.029,.04,'#aeb7b1')
+        for(let k=0;k<2;k++)
+          block(railBehind(drain,j*(.133+.029*k)),s*(.247+.02*k),-.048-k*.054,.064,.051,.075,granite[k])
+      }
+    }
+    // Timber end caps and brass straps follow the actual bent spacing.
+    if(TRESTLE){
+      const {lon0,lon1}=TRESTLE
+      const spans=Math.max(2,Math.round(railSpan(lon0,lon1)/.34))
+      for(let j=0;j<=spans;j++)for(const s of [-1,1]){
+        const l=lon0+(lon1-lon0)*j/spans
+        const end=j===0||j===spans
+        block(l,s*bridgeEdge,.176,end?.075:.061,.024,end?.075:.061,'#d29e59')
+        place(l,s*bridgeEdge,.071,.052,.045,.052,'#835439')
+        place(l,s*(bridgeEdge+.024),.137,.009,.014,.014,'#5e4436')
+        place(l,s*(bridgeEdge+.032),-.042,.008,.046,.046,'#58473c')
+        place(l,s*(bridgeEdge+.039),-.042,.008,.017,.017,'#e3be72')
+      }
+      for(const [l,dir] of [[lon0,-1],[lon1,1]])for(const s of [-1,1]){
+        for(let j=0;j<13;j++){
+          const a=railBehind(l,dir*(.09+.32*random()))
+          const x=s*(.27+random()*.11),r=.041+random()*.049
+          const base=height(railPoint(a,x))-railHeight(a)
+          if(base>-.09||base<-.42)continue
+          place(a,x,base,r,r*.84,r*1.3,granite[j%4],.24*random(),gravel)
+        }
+      }
+    }
+    // Connect the timber flangeways to the local walking grade. The rural
+    // platforms already bridge one side, so only extend the inland approach.
+    for(const [index,c] of crossings.entries())for(const s of [-1,1]){
+      if(index>=2 && s<0)continue
+      const n=index<2?3:5
+      const goal=height(railPoint(c,s*(.249+.061*n)))-railHeight(c)+.008
+      for(let j=0;j<n;j++){
+        const x=s*(.279+j*.061)
+        const y=.046+(goal-.046)*(j+.5)/n
+        place(c,x,y-.027,.059,.054,.34,j%2?'#c08c5d':'#d3a36d')
+        for(const k of [-1,1])place(railBehind(c,k*.137),x,y,.011,.004,.011,'#77533f')
+      }
+    }
+  }
   const pebble=new T.IcosahedronGeometry(1,0)
   // Smooth normals without subdividing each pebble.
   pebble.setAttribute('normal',pebble.attributes.position.clone())
@@ -125,8 +184,11 @@ export function buildDetails(){
     mesh.receiveShadow=true
     group.add(mesh)
   }
+  const stops=railTerrain ? openStations() : null
+  if(stops)group.add(stops)
   group.userData.bedMaterial=ballastMaterial()
   group.dispose=()=>{
+    if(stops){group.remove(stops);stops.dispose()}
     group.userData.bedMaterial.map.dispose()
     group.userData.bedMaterial.dispose()
     for(const mesh of group.children){mesh.geometry.dispose();mesh.dispose()}

@@ -44,8 +44,23 @@ export const RIDE_SEAT = { car: 3, lift: 0.075, top: benchY + benchThickness / 2
  * applyTrainSkin(cars) — cars = TRAIN.cars (zones.jsx Train: [engine, coach1, coach2, coach3] groups). Hides the old coach
  * meshes and adds the new ones as children (they follow the cars for free). -> { restore(), tris, calls }
  */
-export function applyTrainSkin(cars, M, { touch = false } = {}) {
+export function applyTrainSkin(cars, M, { touch = false, upperScale = 1 } = {}) {
   const cg = buildCoachGeometry({ touch }), og = buildOpenCarGeometry({ touch }), coach = { one: combine(cg), glow: cg.glow }, open = { one: combine(og), glow: og.glow }, added = [], hidden = []
+  // Scale each freshly built geometry once, including its ink and glass.
+  // Keep the running gear, axle centres and coupler spacing fixed.
+  if(upperScale!==1)for(const geo of [coach.one,coach.glow,open.one,open.glow]){
+    if(!geo)continue
+    const p=geo.attributes.position
+    for(let i=0;i<p.count;i++){
+      const y=p.getY(i)
+      if(y>.066){
+        p.setX(i,p.getX(i)*upperScale)
+        p.setY(i,.066+(y-.066)*upperScale)
+      }
+    }
+    geo.computeBoundingSphere()
+    geo.computeBoundingBox()
+  }
   let t = 0, calls = 0
   for (let k = 1; k < cars.length; k++) { const g = cars[k]; if (!g) continue
     for (const c of g.children) if (c.visible && !c.userData.artC) { c.visible = false; hidden.push(c) }

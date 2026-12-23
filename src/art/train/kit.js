@@ -1,3 +1,4 @@
+import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 // Tiny merge kit for Stage C train art (art-c): primitives -> ONE vertex-coloured toon geometry + ONE baked ink-hull
 // geometry (each part grown by an absolute `ink` margin about its own centre, rendered BackSide). Pure three, no React.
 import * as THREE from 'three'
@@ -9,6 +10,20 @@ export function kit({ ink = 0.006, inkOn = true } = {}) {
   const body = [], hull = [], glow = []
   const put = (g, pos, rot, scl) => { _e.set(rot[0], rot[1], rot[2]); _q.setFromEuler(_e); _m.compose(_p.set(...pos), _q, _s.set(...scl)); g.applyMatrix4(_m); return g }
   const K = {
+    // Counter-scale a complete wheel assembly about its axle without moving the chassis.
+    axle(z,aspect,build){
+      const start=body.length
+      build()
+      if(aspect!==1)for(let i=start;i<body.length;i++){
+        body[i].translate(0,0,-z).scale(1,1,aspect).translate(0,0,z)
+      }
+    },
+    // Flat side details on touch devices, facing out along the local X axis.
+    sideDetail(x,y,z,w,h,color,segments=0,tilt=0){
+      const shape=segments ? new THREE.CircleGeometry(w/2,segments) : new THREE.PlaneGeometry(w,h)
+      body.push(put(paint(flat(shape),color),[x,y,z],[tilt,Math.sign(x)*Math.PI/2,0],[1,1,1]))
+    },
+    round(w,h,d,pos,color,r){body.push(put(paint(flat(new RoundedBoxGeometry(w,h,d,1,r)),color),pos,[0,0,0],[1,1,1]));return K},
     /** box w×h×d (local axes) at pos, rot (euler xyz), colour; hull: false to skip its ink; glow: true -> glow list */
     box(w, h, d, pos, color, { rot = [0, 0, 0], hull: hl = true, glow: gl = false } = {}) {
       const g = put(paint(flat(new THREE.BoxGeometry(w, h, d)), color), pos, rot, [1, 1, 1])

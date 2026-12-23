@@ -1,3 +1,4 @@
+import {Vector3,Matrix4} from 'three'
 import { gradeLine, halts, circuit } from './railReview.js'
 // The coast railway (Stage C train): a ring round the planet at TRAIN_LAT, just above the shore. On the reworked planet
 // it eases north round the head of the Harbour bay (no rails over open harbour water) and crosses the river once, on a
@@ -23,6 +24,18 @@ const review = !!import.meta.env?.DEV && !OLD_WORLD && typeof location !== 'unde
 
 export const railDraft = review && new URLSearchParams(location.search).has('railDraft')
 export const railEngineering = railDraft && new URLSearchParams(location.search).has('engineering')
+export const railTerrain = railEngineering && new URLSearchParams(location.search).has('terrain')
+// D retains its stack height. The earlier size studies remain available by query.
+export const sizeOptions = [0,1,2,3].map(i=>({size:1+i*.2,width:1+i*.04,length:1+i*.2}))
+export const longD = {size:1.6,width:1.30,length:1.92}
+const step=railTerrain ? new URLSearchParams(location.search).get('sizeStep') : '0'
+export const reviewScale = step===null ? longD : sizeOptions[Number(step)] ?? longD
+export const useLongD = reviewScale===longD
+export const halfGauge = useLongD ? .071*longD.width : .07
+export const padOffset = useLongD ? .408 : railTerrain ? .358 : .31
+export const bridgeEdge = useLongD ? .352 : railTerrain ? .282 : .27
+export const crossingOffset = useLongD ? .39 : .31
+export const bodyScale = railTerrain ? 1.20 : 1
 export const railStudy = review && (railDraft || new URLSearchParams(location.search).has('railBefore'))
 if(railStudy){
   const shots={
@@ -62,7 +75,8 @@ function profile(lon,ease,study=railDraft){
 function alignment(lon,ease){
   if(!railEngineering) return profile(lon,ease)
   let sum=0
-  for(let i=-3;i<=3;i++)sum+=(4-Math.abs(i))*profile(lon+i*.004,ease)
+  const spread=useLongD ? .034 : .004
+  for(let i=-3;i<=3;i++)sum+=(4-Math.abs(i))*profile(lon+i*spread,ease)
   return sum/16
 }
 export const railLat = OLD_WORLD ? () => TRAIN_LAT : lon=>TRAIN_LAT+alignment(lon,sst)
@@ -147,13 +161,15 @@ const engineered = railDraft && (()=>{
   const step=RAIL_LEN/AN
   const samples=Float64Array.from({length:AN},(_,i)=>{
     const l=lonAtArc(step*i)
-    return onTrestle(l)?rawDeck(l):Math.max(...[-.12,0,.12].map(x=>height(railPoint(l,x))))
+    // Follow the woodland contour, with a shallow cut between level approaches.
+    const cut=railTerrain ? .044*sst(2.92,3.06,l)*(1-sst(3.22,3.42,l)) : 0
+    return onTrestle(l)?rawDeck(l):Math.max(...[-.12,0,.12].map(x=>height(railPoint(l,x))))-cut
   })
   // Flatten the boarding area at each stop before smoothing the transitions.
   for(const stop of halts){
     const centre=Math.round(arcAt(stop.lon)/step), radius=Math.ceil(.72/step)
     let high=-Infinity
-    for(let j=centre-radius;j<=centre+radius;j++)high=Math.max(high,samples[j],height(railPoint(lonAtArc(j*step),stop.side*.47)))
+    for(let j=centre-radius;j<=centre+radius;j++)high=Math.max(high,samples[j],height(railPoint(lonAtArc(j*step),stop.side*(padOffset+.16))))
     samples.fill(high,centre-radius,centre+radius+1)
   }
   const profile=gradeLine(samples,step,railEngineering ? .055 : .065)
@@ -162,5 +178,55 @@ const engineered = railDraft && (()=>{
     return profile[i%AN]+(profile[(i+1)%AN]-profile[i%AN])*(f-i)
   }
 })()
-export const railTour=railDraft ? circuit(halts.map(h=>arcAt(h.lon)+1.32),RAIL_LEN) : null
+export const railTour=railDraft ? circuit(halts.map(h=>arcAt(h.lon)+(railTerrain ? 4*.44+.137 : 1.32)*reviewScale.length),RAIL_LEN) : null
 export const tourActive=railDraft && new URLSearchParams(location.search).get('shot')==='loop'
+
+// Tie the surface, loose chips and planted slopes to one section. Leave
+// bridge footings and the naturally steep village wall exposed.
+export function vergeHeight(l,x,n=railPoint(l,x)){
+  const ground=height(n)
+  if(!railTerrain || onTrestle(l))return ground
+  const d=Math.abs(x), diff=railHeight(l)-ground
+  const slope=1-sst(.13,.39,d)
+  const fill=Math.min(.055,Math.max(0,diff-.012))*(1-sst(.064,.105,diff))
+  const cut=Math.min(0,diff-.006)
+  return ground+slope*(fill+cut)
+}
+
+export function gradeGround(geometry,normal){
+  const p=geometry.attributes.position
+  for(let i=0;i<p.count;i++){
+    normal.fromBufferAttribute(p,i)
+    const radius=normal.length()
+    normal.divideScalar(radius)
+    if(normal.y>-.09 || normal.y<-.75)continue
+    const x=railOff(normal)*R
+    if(Math.abs(x)>.39)continue
+    const l=Math.atan2(normal.x,normal.z)
+    const h=vergeHeight(l,x,normal)
+    normal.multiplyScalar(radius+h-height(normal))
+    p.setXYZ(i,normal.x,normal.y,normal.z)
+  }
+  geometry.computeVertexNormals()
+}
+
+// Place the rigid chassis on the chord through both outer axle contacts.
+// Use the rail normal for roll, and let the chord carry the longitudinal grade.
+const front=new Vector3(),rear=new Vector3(),along=new Vector3(),side=new Vector3(),up=new Vector3(),basis=new Matrix4()
+export function axlePose(lon,engine,position,quaternion){
+  const span=(engine ? .109 : .118)*longD.length
+  const offset=span*R/(R+railHeight(lon)+.05)
+  const a=railBehind(lon,-offset), b=railBehind(lon,offset)
+  front.copy(railDir(a)).multiplyScalar(R+railHeight(a)+.05)
+  rear.copy(railDir(b)).multiplyScalar(R+railHeight(b)+.05)
+  position.copy(front).lerp(rear,.5)
+  along.subVectors(front,rear).normalize()
+  side.crossVectors(position,along).normalize()
+  if(engine){
+    const centre=railDir(lon).multiplyScalar(R+railHeight(lon)+.05)
+    position.addScaledVector(side,.5*centre.sub(position).dot(side))
+  }
+  up.crossVectors(along,side)
+  quaternion.setFromRotationMatrix(basis.makeBasis(side,up,along))
+  position.addScaledVector(up,.005*longD.size)
+}

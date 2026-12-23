@@ -99,3 +99,132 @@ a 0.224 × 0.402 coach envelope including the ink outline found the tightest pad
 0.030 units of clearance at current width and 0.021 at the trial width.
 This checks the five pad edges, bridge rails and crossing sign locations only.
 Repeat the check with final rolling stock, loading, sway and boarding geometry.
+
+## Milestone C · Terrain integration review
+
+Open `/?enter&nosave&t=day&view=zone&railDraft&engineering&terrain&shot=loop`.
+Omit `terrain` for the approved Milestone B comparison. Both use the same
+gauge and alignment. This is a development preview only.
+
+- **7 · Shaping.** Blend the top of the embankment back to natural ground
+  over 0.39 units from the centreline. Cut into the forest ridge between
+  2.92 and 3.42 radians. The deck and bridge span are excluded from grading.
+  Sample the same profile for surface vertices, gravel and ground cover.
+- **8 · Structures.** Trestle stringers, intermediate guard rails, caps,
+  fittings and bank stones follow the timber bents. The high approach at
+  5.56 radians has paired masonry culvert mouths. These are visual recesses
+  and do not carry water in the simulation.
+- **9 · Landscape and access.** Ferns and shrubs line the grove, flowering bushes
+  border the meadow, and shorter plants leave the lake and harbour views
+  open. Reposition conflicting camphors where a free planting site exists,
+  omit unresolved trees in the preview, and keep the four crossing approaches
+  and five boarding areas free of the new planting. Connect the crossing
+  decks to walking height with stepped timber approaches.
+
+The revised terrain preview scales body width by 1.20 and height by 1.32 above the running
+gear. The 0.14 gauge, wheel positions, body length and 0.44 spacing stay
+fixed. Pads move 0.048 farther out relative to Milestone B. Run
+`node --test tests/unit/rail-terrain.test.mjs` for the 12,000-sample clearance
+sweep, grading and both carriage detail levels. The sweep checks a rigid
+coach footprint against the pad edges, bridge railings and crossbucks.
+Recheck sway, boarding, collisions and moving pedestrians in the gameplay pass.
+
+### Open station design review
+
+- The five partial shelters share one kit without station labels. A rear pair of
+  braced posts leaves the front open. The roof, fixed display clock, lantern,
+  timetable and slatted seat are scenery for review.
+  Station trim follows the local tangent of each board. A single tangent for
+  the whole platform can cut across the clearance envelope on bends.
+- The river trestle uses the village bridge palette, beam courses, capped
+  posts and staggered stonework. Keep the braced substructure and rail gauge.
+- Seed the rail verge independently. Append the established grass, tall grass,
+  fern, bush and flowering bush recipes to the existing vegetation batches.
+  Keep new clumps away from platform approaches, crossings and the fishing net.
+- Clearance checks include the canopy footprint, hanging fixtures, platform
+  trim and individual post caps. These are static checks for the review train.
+  This option does not provide interactive boarding or live station schedules.
+
+
+### Station access
+
+Each stop has two end staircases and a rear approach. The visible steps
+and walking surfaces use the same layout in `src/world/stationFloor.js`.
+At each tread the walking height comes from intersecting the radial up
+direction with the flat top. A narrow seam allowance keeps walkers on the
+higher board across joints. Outside the station the usual ground rules apply.
+
+The player, outdoor villagers, Pip and the market calico sample these surfaces.
+The player follows descending treads when grounded and retains jump velocity.
+The terrain test samples three lanes of all 15 runs, checks the pet ground pose
+and includes the stairs in the train clearance sweep. The check covers root
+placement. Individual animated feet and paws do not have independent stair IK.
+
+### Design A · Enclosed heritage train
+
+The terrain preview dresses all four train groups with the forest-green steam
+engine and three cream and burgundy coaches. The first coach has three standard
+windows, the second has two picture windows, and the third has a round side
+light, a rear door position and two red marker lenses. The windows are opaque
+painted inserts. No passenger figures, driver or seating poses are needed for
+this visual study. The permanent live ride and its open coach remain unchanged.
+The drive rods are static pending the motion pass.
+
+Use the terrain review URL above and set
+`window.railSurvey = [4.33,-.11,1.56,.71,.64,0,.17,39]` to see the full train.
+Run `node --test tests/unit/heritage.test.mjs` for the desktop and touch
+mesh budgets, clearance limits and teardown.
+
+### Heritage A proportion review
+
+Relative to the first 1.08 draft the engine is about 17% taller from railhead
+to stack and its body is 11% wider. Fixed axle spacing, gauge and car length
+preserve curve tracking. The review bridge guards move outward .012 per side.
+The locomotive has a layered lens, rounded tank, brass trim and opaque glazing
+with painted reflections. The shared drawbar and wheels stay at original scale.
+
+The previous flat-roof draft lowered platform height above track datum from .095 to .062. A shallow roof
+brings the ridge down from .7565 to .7205 above the boards. Together these
+lower the station silhouette about 8%. The clock and lantern move to the rear
+posts. In the standing strip check the actual mesh using upward rays against
+the tallest roster height (.658 for Tetsuo) with .01 additional clearance.
+This checks standing height and does not simulate a jump or raised tools.
+
+### Pitched shelter and train size review
+
+Return to the prior tiled pitch, ridge and timber framing. Keep the lowered
+platform and rear-mounted fixtures. The pitched assembly is set .105 higher
+than the original low eaves to keep Tetsuo's path clear. Bench slats remain.
+
+Append `&sizeStep=0` through `&sizeStep=3` to the terrain review URL.
+A is the current refined train. B, C and D increase rail-to-stack height,
+length and spacing by 20%, 40% and 60% respectively. Width increases by
+4%, 8% and 12% to retain tread contact on the same gauge. The nominal
+wheel centre shifts laterally by at most .00852 against a .011 half tread.
+
+With no sizeStep, the terrain preview uses the revised D. Keep vertical
+scale 1.60, length and spacing 1.92 and width 1.30. Compensate wheels
+locally to keep circular treads and set rail centres to ±.0923. Move the
+platform centres to ±.408, bridge guards to ±.352 and crossing signs to
+±.39. The terrain grading follows the eased alignment. Vehicle pitch and
+heading follow the outer axle contacts. The locomotive splits lateral
+curve error between its outer and centre wheels.
+
+The 12,000-position test covers the revised D only. It checks the vehicle
+envelope against station and bridge fittings, adjacent coach roof boxes,
+chassis clearance over the graded ground and lateral wheel alignment.
+It does not simulate boarding, crowds or every decorative mesh.
+
+### Four-coach heritage preview
+
+The terrain study now runs a locomotive, a red divided-window saloon,
+an amber panoramic lounge with a raised clerestory, a green parcels van
+with sliding doors and a burgundy observation coach with rear markers.
+All cabins are enclosed with no occupants. Preserve the revised D gauge,
+wheelbase, roof clearance, car spacing and pitched shelter.
+
+For the loop review, centre the observation coach door on each short
+platform. The engine leads this point by (4 × .44 + .137) × length.
+Only this door is the stop reference. No boarding logic is enabled.
+The whole skin uses six meshes including the headlamp. Mobile uses
+flat wheel inserts and flush trim to stay under 9,000 triangles.

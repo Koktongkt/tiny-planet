@@ -1,3 +1,4 @@
+import {stationLevel} from './world/stationFloor.js'
 import {fieldRoute} from './npc/fieldRoute.js'
 import {cartTraffic} from './npc/traffic.js'
 import {harbourEvents,outside,outsideAction} from './npc/harbourEvents.js'
@@ -10,7 +11,7 @@ import { woodland, woodAt, groveTrees, nearWalk, logBlocks, foundationBlocks, se
 import {fraction,anglerRoute,onLakePier,coastPace,harbourKeys,harbourRoute,harbourStop,availableSeat,quayActivity,stops as quay} from './npc/harbourLife.js'
 import {advanceBreeze,coastalWind} from './world/wind.js'
 import { setCamFade, FADE } from './world/cameraFade.js'
-import { denseTrees } from './world/forestDensity.js'
+import { denseTrees, setBackGrove } from './world/forestDensity.js'
 import { northWood, northTrees, northLogBlocks, inNorthGround, nearNorthWalk, nearNorthWood, NORTH_CENTRE } from './world/northWood.js'
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
@@ -134,7 +135,7 @@ import { CAT } from './pets/catState.js'
 let ropeLift = () => 0, ropePass = () => false, gameBlocksKeys = () => false
 const GM = { W: null, U: null }
 import { newDay, G } from './game/store.js'
-import { railTour, tourActive, lonAtArc, railStudy, railDraft, railOff, railDir, railPoint, railBehind, railHeight, TRESTLE } from './world/railway.js'
+import { gradeGround, railTerrain, railTour, tourActive, lonAtArc, railStudy, railDraft, railOff, railDir, railPoint, railBehind, railHeight, TRESTLE } from './world/railway.js'
 import { Zones, zoneBusy, zoneWet, ZONE_COLLIDERS, CAMPHORS, zoneColour, rockify, rockAt, HARBOUR_HOUSES, HARBOUR_SPINS, MILL_FIELD, Zc, LAKE_DOCK_B, Cull } from './zones.jsx'
 import { orbitDetail } from './world/orbitDetail.js'
 import { hullMirror, inkFadeEntry, cullCharacterInk } from './hull.js'
@@ -274,7 +275,7 @@ function ShapedGround() {
   const L = useLook(), idle = useIdleSlot(-2)
   const [orbit, setOrbit] = useState(VIEW.mode === 'orbit')
   useEffect(() => subscribeView(mode => setOrbit(mode === 'orbit')), [])
-  const build = (fine) => { const g = L.buildGround({ fine, paint: groundPaint(L.grassColour), isRock: rockAt, rockPaint: rockify }); if(peak.site)peak.site.carvePond(g); const chunks = L.chunkGround(g, fine && !TOUCH && !!pilotNames); g.dispose(); return chunks }
+  const build = (fine) => { const g = L.buildGround({ fine, paint: groundPaint(L.grassColour), isRock: rockAt, rockPaint: rockify }); if(peak.site)peak.site.carvePond(g); if(railTerrain)gradeGround(g,new THREE.Vector3()); const chunks = L.chunkGround(g, fine && !TOUCH && !!pilotNames); g.dispose(); return chunks }
   // The covered touch start already waits for the final ground. Only desktop
   // orbit needs the temporary coarse mesh once fine banks are ready.
   const coarse = useMemo(() => L && !(startup.mobile && SHORE_FINE) ? build(false) : null, [L])
@@ -319,7 +320,7 @@ const RiverStonesLazy = lazy(() => import('./riverProps.jsx').then(m => ({ defau
 let KF = null, kfLoading = false
 const nearKeeper = (n) => !OLD_WORLD && KEEPER_SUMMIT.dot(n) > .76
 function loadKeeperFloor() { if (KF || kfLoading || OLD_WORLD) return; kfLoading = true; import('./world/keeperFloor.js').then(m => { m.keeperGrid(); addBlockers('keeperCourt', m.keeperColliders()); KF = m }) }
-const floorLift = (n) => pierLift(n) + harbourLift(n) + museumLift(n) + bridgeLift(n) + ropeLift(n) + (KF ? KF.keeperLift(n) : 0)
+const floorLift = (n, platform=stationLevel(n)) => platform!==null ? platform-height(n) : pierLift(n) + harbourLift(n) + museumLift(n) + bridgeLift(n) + ropeLift(n) + (KF ? KF.keeperLift(n) : 0)
 
 const DM = { plank: paint(toon('#b07a4f'), 0.18, true, 12), rail: toon('#8a5a3c'), cloth: ['#ffffff', '#f59ab0', '#8fc3e8', '#ffd36e'].map(c => toon(c, { side: THREE.DoubleSide })), rope: toon('#e8dcc0'), red: toon('#d9534f'), soil: paint(toon('#8a6248'), 0.2, true, 14), cabbage: toon('#8fcf6a'), carrot: toon('#ef8a3c'), fence: toon('#f3e6cc'), stone: paint(toon('#c9c0b2'), 0.15, true, 15), moss: toon('#7fae5f'), cat: toon('#f2a65a'), catW: toon('#fff4e6'), dark: toon('#3a2e2a'), sign: toon('#ffd36e'), curtains: ['#f59ab0', '#8fc3e8', '#fff1c9', '#b8e0a8'].map(c => toon(c)), smoke: toon('#f4f1ee', { transparent: true, opacity: 0.85 }), wing: ['#ffd36e', '#ffffff', '#f59ab0', '#a8d8ff'].map(c => toon(c, { side: THREE.DoubleSide })) }
 
@@ -559,9 +560,10 @@ const WILD = TREES_OLD ? null : (() => {
   }
   if(!OLD_WORLD) for(const tree of coastTrees){farmTrees.push(tree);byId[tree.id].push(tree)}
   if (railDraft) {
-    // Omit trees inside the temporary right-of-way after seeded placement.
+    if(railTerrain && woodland)setBackGrove(grove,farmTrees,spots,railOff,railPoint)
+    // Keep unresolved conflicts outside the development preview.
     for(const list of [farmTrees,...Object.values(byId)]) {
-      for(let i=list.length-1;i>=0;i--) if(Math.abs(railOff(list[i].n))*R<.46) list.splice(i,1)
+      for(let i=list.length-1;i>=0;i--) if(Math.abs(railOff(list[i].n))*R<(railTerrain ? .56 : .46)) list.splice(i,1)
     }
   }
   return { wild: farmTrees, byId, forestSpots: woodland ? spots : [], fernAnchors: trees.wild.filter(tree => outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n) && !inMeadowHeart(tree.n)),
@@ -599,7 +601,7 @@ addBlockers('beeFarm', FARM_BLOCKERS)
 addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: t.id === 'treeCamphor' ? .16*t.s/R : (0.03 + 0.02 * t.s) * K, what: t.id })))
 // The forest's second tree layer (forestDensity.js, own seed, after the grove): saplings between the big trees and an
 // edge ring just past the painted oval. Solid like the grove; the edge ring draws in the grove's own tree set.
-const DENSE_TREES = woodland ? denseTrees(WILD.byId.treeCamphor, WILD.forestSpots).filter(t=>!railDraft || Math.abs(railOff(t.n))*R>.46) : []
+const DENSE_TREES = woodland ? denseTrees(WILD.byId.treeCamphor, WILD.forestSpots).filter(t=>!railDraft || Math.abs(railOff(t.n))*R>(railTerrain ? .56 : .46)) : []
 addBlockers('tree', DENSE_TREES.map(t => ({ n: t.n, r: .16 * t.s / R, what: 'treeCamphor' })))
 // The north wood (world/northWood.js, own seeds, after both forest layers): camphors and saplings up the north lawn
 // and over the two flanks, and its two fallen logs. Solid like the grove; the big trees draw in the grove's tree set.
@@ -1419,7 +1421,8 @@ function Walker({ w, i }) {
     if (st.batch) personalGreeting(st, L.greetT > 0 && !talking && (!act || act === 'look'), greetStarted)
     else if (greetStarted) st.greetN = (st.greetN || 0) + 1
     const lakePier=w.dock && (!coastal || onLakePier(n))
-    st.motionDriver?.step(st,dt,n,fwd,full,!!(lakePier||bench||(deckLevel(n)!==null)||bankLift||bridgeLift(n)||nearKeeper(n)),talking,socialBusy,WEATHER.kind)
+    const platform=stationLevel(n)
+    st.motionDriver?.step(st,dt,n,fwd,full,!!(platform!==null||lakePier||bench||(deckLevel(n)!==null)||bankLift||bridgeLift(n)||nearKeeper(n)),talking,socialBusy,WEATHER.kind)
     if(st.stepIdle){
       const near=!HOME.inside && !HOME.alt && P.n && n.distanceToSquared(P.n)<(.95/R)**2
       st.stepIdle(dt,!ready || !full || !!st.quayJob || talking || socialBusy || greetHold || L.greetT>0 || travelled>.0001,near || (w.teaHost && L.teaHost?.guestSeated),npc.stage,per==='day'||per==='morning')
@@ -1430,7 +1433,7 @@ function Walker({ w, i }) {
     // The centre of the sand ribbon is raised .014 above terrain. Bridge
     // steps replace that surface instead of stacking on top of it.
     const trail = (pilot || member) && w.mode === 'path' && !OLD_WORLD ? .011 : 0
-    g.position.copy(n).multiplyScalar(lakePier ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + Math.max(trail,bridgeLift(n),harbourLift(n)) + (KF ? KF.keeperLift(n) : 0) + (act==='remember' ? .035 : L.bankLift||0))
+    g.position.copy(n).multiplyScalar(platform!==null ? R+platform+.005 : lakePier ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + Math.max(trail,bridgeLift(n),harbourLift(n)) + (KF ? KF.keeperLift(n) : 0) + (act==='remember' ? .035 : L.bankLift||0))
     if (w.deck && lakePier) {
       const up = w.deck.up
       _wx.crossVectors(up, fwd).normalize()
@@ -1604,7 +1607,13 @@ function stepPlayer(dt) {
   P.moveTrolley?.(P,_prevN)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()
   if(!OLD_WORLD && (onBridgeDeck(_prevN)||onBridgeDeck(P.n)||deckLevel(_prevN)!==null||deckLevel(P.n)!==null||pierLevel(_prevN)!==null||pierLevel(P.n)!==null)) P.h+=height(_prevN)-height(P.n)
-  settleHeight(P, floorLift(P.n), dt)
+  const platform=stationLevel(P.n)
+  if(platform!==null || stationLevel(_prevN)!==null){
+    // Follow descending treads immediately while grounded. Preserve jumping.
+    if(P.vy===0)P.h=floorLift(P.n,platform)
+    else P.h+=height(_prevN)-height(P.n)
+  }
+  settleHeight(P, floorLift(P.n,platform), dt)
   // step cycle from her real ground speed after collisions (gait.js): pushing into a wall or fence, she stops stepping;
   // a slow push gives shorter, fewer steps. On the bicycle the pedals keep following distance, as before.
   const dist = _prevN.distanceTo(P.n) * R, sg = P.gs < 0 || (KM && _strafe.dot(P.fwd) < -0.3) ? -1 : 1 // backing away from the kite: steps run backwards
