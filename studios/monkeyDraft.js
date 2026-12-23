@@ -11,15 +11,15 @@ const basis=new THREE.Matrix4()
 const face=(fwd,up)=>{const u=up.clone().normalize(),f=fwd.clone().projectOnPlane(u).normalize();return new THREE.Quaternion().setFromRotationMatrix(basis.makeBasis(u.clone().cross(f),u,f))}
 
 /** An actor holds one world-space pose and eases toward the next one. Planted hands and feet are exact. */
-export function agile(parent){
-  const model=forestMonkey('capuchin'),root=model.root,get=n=>root.getObjectByName(n);parent.add(root)
+export function agile(parent,kind='capuchin'){
+  const heavy=kind==='silver'?.55:1,model=forestMonkey(kind),root=model.root,get=n=>root.getObjectByName(n);parent.add(root)
   const body=get('body'),head=get('head'),brush=get('brush'),travel=get('travel'),seated=[get('seat'),get('tail'),get('arm1'),get('arm-1')],ears=[get('ear1'),get('ear-1')]
   const limbs=[-1,1].flatMap(s=>['hand','foot'].map(e=>({s,hand:e==='hand',paw:get(e+s),a:get(e+'upper'+s),b:get(e+'lower'+s)})))
   get('ground').visible=false
-  const mouth=get('mouth'),smile=get('smile'),eyes=[get('eye-1'),get('eye1')],fruit=get('persimmon'),maple=get('maple')
+  const mouth=get('mouth'),smile=get('smile'),eyes=[get('eye-1'),get('eye1')],fruit=get('persimmon'),maple=get('maple'),pale=kind==='silver'?get('moonleaf'):null
   function mood(P,t,inv){const o=cl(P.open||0);smile.visible=o<.3;mouth.visible=!smile.visible;mouth.scale.set(.83+.17*o,.48+.52*o,1);mouth.position.set(0,-27-2*o,67-1.6*o)
     const blink=min(1,Math.abs((t+(P.seed||0))%2.9-1.4)/.08);for(const e of eyes)e.scale.y=max(.07,min(blink,1-(P.shut||0)))
-    for(const [m,v] of [[fruit,P.fruit],[maple,P.leaf]]){m.visible=!!v;if(v){m.position.copy(v.at.clone().sub(S.p).applyQuaternion(inv).divideScalar(MM));m.rotation.set(...(v.rot||[0,0,0]));m.scale.setScalar(v.s??1)}}}
+    for(const [m,v] of [[fruit,P.fruit],[maple,P.leaf],[pale,P.pale]]){if(!m)continue;m.visible=!!v;if(v){m.position.copy(v.at.clone().sub(S.p).applyQuaternion(inv).divideScalar(MM));m.rotation.set(...(v.rot||[0,0,0]));m.scale.setScalar(v.s??1)}}}
   const S={p:V(0,0,0),q:new THREE.Quaternion(),h:new THREE.Quaternion(),hand:[V(0,0,0),V(0,0,0)],foot:[V(0,0,0),V(0,0,0)],tail:V(0,0,0),tv:V(0,0,0),v:V(0,0,0),fresh:true,squash:0}
   const bone=(m,a,b)=>{const d=b.clone().sub(a);m.position.lerpVectors(a,b,.5);m.scale.y=d.length()*.5+5;m.quaternion.setFromUnitVectors(Y,d.normalize())}
   // two-bone reach: elbows and knees bend toward the pole
@@ -28,7 +28,7 @@ export function agile(parent){
     bone(o.a,start,j);bone(o.b,j,end);if(!o.hand)o.a.scale.x=o.a.scale.z=1.32;o.paw.position.copy(end)}
   function set(P,dt,t){ // P: {p,q,look,up,hand:[],foot:[],plant:[hl,hr,fl,fr],tail,snap}
     travel.visible=true;for(const o of seated)o.visible=false
-    const was=S.p.clone(),k=(r)=>S.fresh||P.snap?1:1-exp(-r*dt)
+    const was=S.p.clone(),k=(r)=>S.fresh||P.snap?1:1-exp(-r*heavy*dt)
     S.p.lerp(P.p,k(34));S.q.slerp(P.q,k(20))
     const v=S.p.clone().sub(was).divideScalar(dt||1);S.v.lerp(v,k(18))
     root.position.copy(S.p);root.quaternion.copy(S.q);root.updateMatrixWorld(true)
@@ -44,7 +44,7 @@ export function agile(parent){
     // tail: a sprung tip that trails the body and hangs with gravity
     const rootT=V(0,-18,-28),base=rootT.clone().multiplyScalar(MM).applyQuaternion(S.q).add(S.p),len=.125
     if(P.tail){S.tail.copy(P.tail);S.tv.set(0,0,0)}
-    else {const rest=base.clone().add((P.tailDir?V(...P.tailDir):V(0,.35,-1)).normalize().multiplyScalar(len).applyQuaternion(S.q)).addScaledVector(P.lookUp,-.02)
+    else {const rest=base.clone().add((P.tailDir?V(...P.tailDir):heavy<1&&P.fours?V(0,-1,-.42):V(0,.35,-1)).normalize().multiplyScalar(len).applyQuaternion(S.q)).addScaledVector(P.lookUp,-.02)
       if(S.fresh)S.tail.copy(rest);S.tv.addScaledVector(rest.sub(S.tail),150*dt).multiplyScalar(exp(-9*dt));S.tail.addScaledVector(S.tv,dt);const d=S.tail.clone().sub(base);S.tail.copy(base).addScaledVector(d.normalize(),len)}
     brush.position.copy(rootT);brush.quaternion.setFromUnitVectors(BACK,S.tail.clone().sub(base).applyQuaternion(inv).normalize())
     mood(P,t,inv)
@@ -95,7 +95,7 @@ export function moveSet({n,x,side,wood}){
   return {off,swingUnder,bound,leap,crouch,scramble}
 }
 
-export function troop(pair,climbMat,climbInk,wood=bark().wood){
+export function troop(pair,climbMat,climbInk,{wood=bark().wood,solo=null}={}){
   const g=new THREE.Group(),{a,b}=pair,mk=(t,o)=>{const n=t.o.clone().normalize(),x=o.o.clone().sub(t.o).projectOnPlane(n).normalize(),z=x.clone().cross(n).normalize(),f=new THREE.Group()
     f.position.copy(t.o);f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,n,z));f.scale.setScalar(t.s);g.add(f);f.updateMatrix();return f}
   const span=a.o.distanceTo(b.o),FA=mk(a,b),FB=mk(b,a),BA=boughs(2,3,(span-.44)/2/a.s,true),BB=boughs(2,5,(span-.44)/2/b.s,true),ma=boughMesh(BA.k),mb=boughMesh(BB.k);FA.add(ma);FB.add(mb)
@@ -105,7 +105,7 @@ export function troop(pair,climbMat,climbInk,wood=bark().wood){
   // the vine
   const hook=A.at(.97).add(B.at(.97)).multiplyScalar(.5).addScaledVector(n,.62),VL=.74,vg=swingVine(VL).geo,vine=new THREE.Group();for(const m of [climbMat,climbInk]){const q=new THREE.Mesh(vg,m);q.frustumCulled=false;vine.add(q)}g.add(vine)
   const vineAt=th=>{const down=n.clone().multiplyScalar(-cos(th)).addScaledVector(x,sin(th));vine.position.copy(hook);vine.quaternion.setFromRotationMatrix(basis.makeBasis(x.clone().multiplyScalar(cos(th)).addScaledVector(n,sin(th)),down.clone().negate(),x.clone().cross(n)));return down}
-  const cast=Array.from({length:6},()=>agile(g))
+  const cast=Array.from({length:6},(_,i)=>agile(g,i===0&&solo||'capuchin'));if(solo)cast.slice(1).forEach(m=>g.remove(m.model.root))
 
   const {off,swingUnder,bound,leap,crouch,scramble}=moveSet({n,x,side,wood})
   // ---- the run ----
@@ -148,6 +148,7 @@ export function troop(pair,climbMat,climbInk,wood=bark().wood){
 
 // ================= the same body on the ground =================
 // spot: {o,f} a point and a facing. Every action returns a pose for the agile rig, u seconds in.
+const lerp3=(a,b,k)=>a.map((v,i)=>lerp(v,b[i],k))
 export function groundActs(n){
   const frame=({o,f})=>{const fw=f.clone().projectOnPlane(n).normalize(),r=n.clone().cross(fw);return {fw,r,W:(X,Yy,Z)=>planar(o,X,Yy,Z,r,n,fw),q:(lean=0,yaw=0,roll=0)=>face(fw,n).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lean,yaw,roll,'YXZ'))),dir:(yaw,pitch=0)=>fw.clone().applyAxisAngle(n,yaw).addScaledVector(n,pitch)}}
   // quick glances with long holds, never a slow pan
@@ -174,6 +175,12 @@ export function groundActs(n){
     // a forward roll: tucked tight, hands to the ears
     roll(s,u,len=.3,T=.52){const F=frame(s),k=cl(u/T),a=2*PI*ease(k),r=F.r,q=new THREE.Quaternion().setFromAxisAngle(r,a).multiply(face(F.fw,n)),p=F.W(0,54+16*sin(PI*k),len*1000*k)
       const L=(X,Yy,Z)=>p.clone().add(V(X,Yy,Z).multiplyScalar(MM).applyQuaternion(q));return {p,q,look:F.fw.clone().applyAxisAngle(r,a),lookUp:n.clone().applyAxisAngle(r,a),hand:[L(-34,34,48),L(34,34,48)],foot:[L(-26,-18,54),L(26,-18,54)],squash:.12*sin(PI*k),shut:.8,free:true}},
+    contemplate(s,u){const F=frame(s),k=ease(u/.9),br=sin(u*1.3),up=pop(u,3.1,5.2,.5)
+      return seat(F,u,{y:46+2.2*br,lean:-.02,look:F.dir(.25*up,-.12*k+.5*up),shut:k*(1-up),hands:[[-46,34+br,36],[46,34+br,36]],feet:[[-20,13,46],[22,13,34]],squash:.02*br,tailDir:[1,.05,.15]})},
+    moonleaf(s,u){const F=frame(s),grab=ease((u-.7)/.35),hold=grab*(1-ease((u-3.2)/.6)),down=ease((u-3.2)/.6),fall=ease(u/.9)
+      const h=[lerp(lerp(24,34,ease(u/.6)),lerp(10,18,down),grab),lerp(lerp(24,150,ease(u/.6)),lerp(84,22,down),grab),lerp(lerp(46,58,ease(u/.6)),lerp(76,92,down),grab)]
+      const leafAt=grab<.05?F.W(30+26*(1-fall)*sin(u*5),lerp(300,162,fall),62):F.W(h[0]+4,h[1]+(down>.9?-8:12),h[2]+7)
+      return seat(F,u,{lean:.06+.3*down,look:F.dir(.1*(1-grab)+.1*sin(u*1.1)*hold,lerp(.55,lerp(-.28,-.7,down),grab)),hands:[lerp3([-30,24,44],[-14,74,72],hold),h],shut:.25*hold,pale:{at:leafAt,rot:[lerp(0,-1.35,down),0,(1-grab)*sin(u*5)*.8]},tailDir:[1,.05,.15]})},
     groom(s,u,seed=0){const F=frame(s),w=u*3.3+seed,a=w%1,b=(w+.5)%1,pk=q=>[8*sin(q*2*PI),q<.5?0:16*sin(PI*(q-.5)*2),q<.5?0:-20*sin(PI*(q-.5)*2)],A=pk(a),B=pk(b),nib=pop(u%2.6,2.05,2.5,.1)
       return seat(F,u,{lean:.26,yaw:.06*sin(w*3),look:F.dir(.12*sin(w*2),-.2),hands:[[-22+A[0],72+A[1],84+A[2]],[lerp(22+B[0],8,nib),lerp(64+B[1],92,nib),lerp(84+B[2],66,nib)]],open:.5*nib})},
   }

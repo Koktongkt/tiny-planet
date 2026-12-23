@@ -55,3 +55,19 @@ export async function flow({M,C,TH,V,sc,w,H}){
   }
   return {at(t){if(!started){started=true;tick(0,1/60)}while(clock<t-1e-6){const dt=Math.min(1/60,t-clock);clock+=dt;tick(clock,dt)}return [[cam,0,0,w,H]]}}
 }
+
+// Silver: now beside new. The same moves at an older, heavier tempo.
+const ELDER=[['Walk',4.4],['Forage',4.6],['Groom',4],['Rest',5.6],['Moon leaf',5.4],['Stretch',4.6]]
+export function silver({M,FM,TH,V,sc,w,H}){
+  const n=V(0,1,0),X=V(1,0,0);sc.add(new TH.Mesh(new TH.CircleGeometry(14,60).rotateX(-Math.PI/2),new TH.MeshToonMaterial({color:'#7fae58'})))
+  const old=FM.forestMonkey('silver');sc.add(old.root);const A=M.agile(sc,'silver'),acts=M.groundActs(n),mv=M.moveSet({n,x:X,side:V(0,0,1),wood:[]}),from=ELDER.map((_,i)=>ELDER.slice(0,i).reduce((q,a)=>q+a[1],0))
+  const dots=new TH.InstancedMesh(new TH.CircleGeometry(.012,8).rotateX(-Math.PI/2),new TH.MeshBasicMaterial({color:'#6b9a49'}),700),m=new TH.Matrix4();for(let i=0;i<700;i++)dots.setMatrixAt(i,m.makeTranslation(-5+10*((i*.618)%1),.002,Math.cos(i*3.7)*.9));sc.add(dots)
+  const shade=[0,1].map(()=>{const s=new TH.Mesh(new TH.CircleGeometry(.078,24).rotateX(-Math.PI/2),new TH.MeshBasicMaterial({color:'#34502a',transparent:true,opacity:.3}));sc.add(s);return s})
+  const cam=[0,1].map(()=>new TH.PerspectiveCamera(30,(w/2)/H,.02,20)),oldName={Forage:'forage',Groom:'groom',Rest:'contemplate','Moon leaf':'moonleaf',Stretch:'stretch'};let clock=0,last=-1
+  function tick(t,dt){let i=ELDER.length-1;while(i&&t<from[i])i--;const u=t-from[i],[name,len]=ELDER[i];if(i!==last){last=i;A.S.fresh=true}
+    const move=name==='Walk',f=move?X:V(Math.sin(.45),0,Math.cos(.45)),cx=[-3,3];old.root.position.set(-3+(move?u*.21-.45:0),.002,0);old.root.quaternion.setFromUnitVectors(V(0,0,1),f)
+    if(move){cx[0]=old.root.position.x;old.move(t,{mode:'walk',distance:u*210});const P=mv.bound(M.groundLane(V(2.5,0,0),X,4,n),0,1,u*.48+.4,.4,{...M.WALK,bob:.005,lift:.018,wide:.03});P.look=X.clone().applyAxisAngle(n,.35*Math.sin(u*.8));A.set(P,dt,t);cx[1]=A.S.p.x}
+    else {old.activity(t,oldName[name],Math.min(.99,u/len),4);const s={o:V(3,0,0),f};A.set({Forage:()=>acts.forage(s,u*.42),Groom:()=>acts.groom(s,u*.45),Rest:()=>acts.contemplate(s,u),'Moon leaf':()=>acts.moonleaf(s,u*.85),Stretch:()=>acts.stretch(s,u*.5)}[name](),dt,t)}
+    cam.forEach((c,k)=>{shade[k].position.set(cx[k],.003,0);c.position.set(cx[k]+.04,.27,.86);c.lookAt(cx[k],.118,0)})}
+  return {at(t){if(last<0)tick(0,1/60);while(clock<t-1e-6){const dt=Math.min(1/60,t-clock);clock+=dt;tick(clock,dt)}return cam.map((c,k)=>[c,k*w/2,0,w/2,H])}}
+}
