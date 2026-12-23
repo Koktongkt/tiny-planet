@@ -13,6 +13,7 @@ The player, 26 live villagers and Masaru in review use the same [motion controll
 | Personal timing, fidgets, rare gestures and reactions | [Personality profiles](../../src/characters/motion.js) and [villager responses](../../src/characters/villagers/cast.js) |
 | Villager models and job-specific poses | [Villagers](../../src/characters/villagers/) |
 | Fitting, occupied hands and rig loading | [Pilot](../../src/characters/rig/Pilot.jsx), [BatchMember](../../src/characters/rig/BatchMember.jsx) and [grips](../../src/characters/rig/grips.js) |
+| Turning, setting off and stopping | [Pivot](../../src/animation/pivot.js) |
 | Distance, cadence and pose | [Controller](../../src/animation/controller.js), [player gait](../../src/animation/playerGait.js), [villager walk](../../src/animation/villagerWalk.js) and [base skeleton](../../src/GhibliPerson.jsx) |
 | Gaze, breathing, expression and follow-through | [Life layer](../../src/animation/life.js), [villager adapter](../../src/animation/live.js) and [secondary motion](../../src/animation/secondary.js) |
 | Physical response | [Springs](../../src/physics/springs.js), [vertical motion](../../src/physics/ground.js) and [foot support](../../src/physics/support.js) |
@@ -68,6 +69,17 @@ The walk review approved the fitted cadence and removal of the extra running and
 - Fitted villagers use the travel layer for stopping and turning. Keep personal gestures, task timing, face and hair responses. Avoid adding a second start impulse, run detector, knee correction or head turn in the life layer.
 
 Run `node --test tests/unit/{fitted-routes,approved-motion,shared-motion,live-motion}.test.mjs` in Bash. In the game check a walking greeting, a bench departure, a slow stop, a mill carry and a handcart turn. Review an entire route when changing travel speed. Changing a schedule can affect how often a visit fits into one period.
+
+### Turning, setting off and stopping (approved B, 23 December 2026)
+
+[Pivot](../../src/animation/pivot.js) owns how a routed villager changes facing and speed. The [Walker](../../src/App.jsx) still decides the route and the wanted facing each frame, then turns `L.heading.facing` toward it. Assign `fwd` freely in a routine. Never write the group's rotation directly, or the villager snaps.
+
+- KT compared 150, 220 and 300 degrees a second and picked **220**. The rate scales with each villager's pace, from 75% to 125%, so elders turn slower and children faster.
+- The head leads a turn, then the shoulders, then the feet. A planted foot keeps its heading while the body turns over it. The other lifts and lands ahead. Steps apply to standing poses only, never while seated.
+- Speed builds over one step and eases out within most of one. A chat or wave lets the current step finish. A villager facing more than about 100 degrees away turns before walking.
+- New work and sitting wait until the villager is within 0.7 radians of the wanted facing. Placement jumps over 0.15 units and hidden villagers take the new facing at once.
+
+Run `node --test tests/unit/pivot.test.mjs`. In the game, start a chat from behind a path walker and watch a farmer leave a finished row. Before this change 90 seconds of play held 52 single-frame turns over 20 degrees. It should hold none.
 
 ### Approved baseline, 16 December 2026
 

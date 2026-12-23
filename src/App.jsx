@@ -127,6 +127,7 @@ import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase,
 import { terrainSupport } from './physics/support.js'
 import { brakeSpeed } from './animation/playerPlay.js'
 import { footVelocity, JOG, speedEase } from './animation/playerGait.js'
+import { aligned, arrival, easePace, headingGap, makePivot, turnToward } from './animation/pivot.js'
 import { advanceMotion, easeMovement, routeSpeed, timedStop, blendAction, paceTurn, releasesOnWalk, personalGreeting } from './animation/controller.js'
 import { settleHeight } from './physics/ground.js'
 import { ROOM } from './home/state.js'
@@ -827,6 +828,18 @@ const NPC_SPEED = Math.max(1, +q.get('npcSpeed') || 1) // debug: villagers live 
 const _c0 = new THREE.Vector3(), _tw = new THREE.Vector3()
 const _wqYui=new THREE.Quaternion()
 const BREAK_SEAT = OLD_WORLD ? null : bench2Seat(0)
+// Ease a walker's speed along a route: turn first, round corners gently, slow into the last mark.
+const _way = new THREE.Vector3()
+function setPace(L, npc, goal, hold, left, speed, dt) {
+  const cadence = npc.st.pilot?.pace, H = L.heading
+  let want = hold ? 0 : arrival(left, speed, cadence)
+  if (want && H) { _way.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)); want *= aligned(headingGap(H.facing, _way, L.cur)) }
+  return easePace(L, want, dt, cadence)
+}
+// Path and pace walkers move on a clock. L.wayGap is how far off that line they face.
+function clockPace(L, npc, speed, dt) {
+  return easePace(L, L.heading ? speed * aligned(L.wayGap || 0) : speed, dt, npc.st.pilot?.pace)
+}
 function Walker({ w, i }) {
   const coastal=!OLD_WORLD && harbourKeys.has(w.key)
   const member = w.vendor || (roster && roster.get(w.key || w.cfg.name))
@@ -897,6 +910,7 @@ function Walker({ w, i }) {
     st.lakeActivity=null
     const trip=window.meadowLife?.company.move(npc,dt,routeVillager,talking||greetHold)
     if(trip){
+      L.pace=0
       n=_wn.copy(trip.n);fwd=_wf.copy(trip.fwd);act=trip.act;mv=trip.moving?1:0
     }else if (w.mode === 'path' && L.brk) { // Mr. Tanabe's break: off his round to the square's second bench, sit a while, then back to where he left it
       if(L.brk.lake && !(L.brk.visit!==lakeStops[npc.key] && L.brk.visit?.stage==='watchInsects' ? L.brk.visit===forest : invited) && L.brk.ph!=='back'){
@@ -906,8 +920,9 @@ function Walker({ w, i }) {
       const B_ = L.brk; let goal = B_.seat; goalN = B_.ph === 'back' ? null : B_.seat
       if (B_.ph !== 'stop') { if (!L.route) L.route = routeVillager(L.cur, B_.ph === 'back' ? B_.from : B_.seat); while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift(); goal = L.route[0] }
       const d = L.cur.angleTo(goal) * R
-      if (B_.ph !== 'stop' && (talking || greetHold)) mv = 0 // stopped on the way (a chat, a bow): wait where he is
-      else if (B_.ph !== 'stop' && d > 0.012) { const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, routeSpeed(st, .3) * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)); mv = d > 0.12 ? 1 : 0.5 }
+      const coast = B_.ph !== 'stop' && d > .012 ? setPace(L, npc, goal, talking || greetHold, L.route?.length === 1 ? d - .012 : 9, routeSpeed(st, .3), dt) : L.pace = 0
+      if (B_.ph !== 'stop' && (talking || greetHold) && !coast) mv = 0 // stopped on the way (a chat, a bow): wait where he is
+      else if (B_.ph !== 'stop' && d > 0.012) { const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, routeSpeed(st, .3) * coast * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)); mv = d > 0.12 ? 1 : 0.5 }
       else if (B_.ph === 'go') { B_.ph = 'stop'; L.cur.copy(B_.seat); L.route = null }
       else if (B_.ph === 'stop') { mv = 0; if(B_.lake && !talking && !greetHold)st.lakeActivity=B_.visit.stage; act = B_.visit && B_.visit!==guestBank ? 'look' : 'sit'; bench = B_.visit===guestBank ? guestBank.n : B_.visit ? null : SLOTS.bench2.n; npc.visitHost=B_.visit?.host; if (!talking) B_.left -= dt; L.face.copy(B_.visit?.at ?? BENCH2_FRONT).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)); if (B_.left <= 0) { B_.ph = 'back'; L.route = null } }
       else L.brk = null // back on his round: the path step takes over next frame
@@ -915,12 +930,12 @@ function Walker({ w, i }) {
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.rate = 1
     } else if (w.mode === 'path') {
       const pz = w.pause, inPause = pz && ((t + i * 7.1) % pz.every) < pz.len
-      const spd = talking || inPause || greetHold ? 0 : (w.speeds?.[per] ?? 1); L.clk += dt * spd * (L.pilotRate ?? 1); if (st.pathPause) act=st.pathPause(inPause,pz?.act); else if (inPause) act = pz.act
+      const spd = clockPace(L, npc, talking || inPause || greetHold ? 0 : (w.speeds?.[per] ?? 1), dt); L.clk += dt * spd * (L.pilotRate ?? 1); if (st.pathPause) act=st.pathPause(inPause,pz?.act); else if (inPause) act = pz.act; if (spd > 0) act = null
       const a = w.t0 + L.clk * w.sp; n = pathDir(a).normalize(); const n2 = pathDir(a + 0.01 * Math.sign(w.sp)).normalize()
       // Match the chosen speed to the current path tangent, including bends.
       if (!st.pilot) L.pilotRate = pathRate(a)
       else L.pilotRate = st.pilot.speed * .01 / Math.max(.00001, n2.distanceTo(n)*R*Math.abs(w.sp))
-      fwd = n2.sub(n).normalize(); n.addScaledVector(_wx.crossVectors(n, fwd), w.off / R).normalize()
+      fwd = n2.sub(n).normalize(); L.wayGap = L.heading ? headingGap(L.heading.facing, fwd, n) : 0; n.addScaledVector(_wx.crossVectors(n, fwd), w.off / R).normalize()
       mv = spd > 0 ? Math.min(1, 0.55 + 0.45 * spd) : 0; st.rate = spd
       // Like the postman, freeze the loop clock and walk back to the exact departure point.
       if((invited || insects) && ready && !talking && !greetHold && !inPause && L.lakeDay!==G.s.day){
@@ -952,7 +967,9 @@ function Walker({ w, i }) {
       if (browseSpot !== L.lastBrowseSpot || !L.rTo || L.rTo.angleTo(target) * R > 0.25) { L.lastBrowseSpot = browseSpot; L.rTo = target.clone(); L.route = routeVillager(L.cur, L.rTo) }
       while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift()
       const goal = L.route[0], left = L.cur.angleTo(target) * R, stopAt = going && !browseSpot ? 0.34 : 0.012, d = L.cur.angleTo(goal) * R
-      if (left > stopAt && d > 0.004 && !talking && !greetHold) { const dv = _wx.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, routeSpeed(st, .27, going && left > .65 ? 'brisk' : 'walk') * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)) }
+      const followSpeed = routeSpeed(st, .27, going && left > .65 ? 'brisk' : 'walk')
+      const coast = left > stopAt && d > .004 ? setPace(L, npc, goal, talking || greetHold, left - stopAt, followSpeed, dt) : L.pace = 0
+      if (left > stopAt && d > 0.004 && (coast || !talking && !greetHold)) { const dv = _wx.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, followSpeed * coast * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)) }
       else if (going) { act = 'look'
         if(forest && !talking && !greetHold && !L.reaction){
           forestStage=forestAction(npc,NPCS,forest.stage)
@@ -987,11 +1004,12 @@ function Walker({ w, i }) {
           st.sisterTime = elapsed
         }
       }
-      const spd = talking || greetHold || working || L.reaction ? 0 : (w.speeds?.[per] ?? (per === 'night' ? 0.55 : per === 'evening' ? 0.8 : 1))
+      const spd = clockPace(L, npc, talking || greetHold || working || L.reaction ? 0 : (w.speeds?.[per] ?? (per === 'night' ? 0.55 : per === 'evening' ? 0.8 : 1)), dt)
       L.pc += dt * (st.pilot ? st.pilot.speed / w.range : w.w) * spd; const ph = L.pc + i, s_ = Math.sin(ph), c = Math.cos(ph)
       n = _wn.copy(w.n).addScaledVector(w.tan, s_ * w.range / R).normalize(); fwd = _wf.copy(w.tan)
       if (st.batch) fwd.applyAxisAngle(n, paceTurn(c))
       else fwd.multiplyScalar(c >= 0 ? 1 : -1)
+      L.wayGap = L.heading ? headingGap(L.heading.facing, fwd, n) : 0
       mv = spd > 0 ? ss(0.12, 0.35, Math.abs(c)) : 0
       if (working) act = wk.act; else if (w.carry && mv > 0.2) act = 'carry'
     } else if (w.mode === 'anchor') { // walk to this period's spot, then do the activity there
@@ -1129,22 +1147,25 @@ function Walker({ w, i }) {
       if (pl.drift && (!NEWCHAR || (L.route.length === 1 && L.cur.angleTo(pl.n) * R < pl.drift + 0.3))) goal = _tw.copy(pl.n).addScaledVector(tangentAt(pl.n, 0), Math.sin(t * 0.25 + i) * pl.drift / R).normalize()
       if(w.farm || w.familyChild)bankLift=paddyBankLift(L.cur) // up onto the bunds, down into the water of a paddy bed
       const d = L.cur.angleTo(goal) * R, sweeping = pl.drift && d < 0.25
-      if (d > .012 && st.batch && st.act === 'sit' && st.actW > .08) {
+      const mark = pl.snap ? .003 : .012 // snap spots are met exactly, so walk nearly all the way
+      if (d > mark && st.batch && st.act === 'sit' && st.actW > .08) {
         // Stand before departing. The route and the previous seat height stay valid.
-        mv = 0
-      } else if (d > 0.012 && !talking && !greetHold && !waitForChild) {
+        mv = L.pace = 0
+      } else if (d > mark && (L.pace > 0 || !talking && !greetHold && !waitForChild)) {
         const run = w.mill && pl.act === 'run' && !st.millCarry
         const mode = run ? 'run' : w.familyChild && pl.escort ? 'brisk' : 'walk'
         const speed = sweeping ? .1 : routeSpeed(st, run ? .49 : w.familyChild ? .35 : .28, mode)
         st.runK = run ? 1 : 0
-        const step = Math.min(d, coastPace(speed,L.commuting) * dt) / R
+        const travel = coastPace(speed,L.commuting)
+        const pace = sweeping ? 1 : setPace(L, npc, goal, talking || greetHold || waitForChild, !L.route || L.route.length === 1 ? d - mark : 9, travel, dt)
+        const step = Math.min(d, travel * pace * dt) / R
         const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize()
         L.cur.addScaledVector(dv, step).normalize()
         if (!sweeping) L.curF.lerp(dv, Math.min(1, dt * 6))
         mv = sweeping ? .4 : d > .12 ? 1 : .5
         if (sweeping) act = pl.act
       }
-      else { mv = 0; if (pl.drift || L.cur.angleTo(pl.n) * R <= 0.02) { act = pl.act; bench = pl.bench; if (pl.snap && !talking) L.cur.copy(pl.n) } } // snap: stand exactly on the spot (Daikichi at his stove)
+      else { mv = L.pace = 0; if (pl.drift || L.cur.angleTo(pl.n) * R <= 0.02) { act = pl.act; bench = pl.bench; if (pl.snap && !talking) L.cur.copy(pl.n) } } // snap: stand exactly on the spot (Daikichi at his stove)
       if((w.resident || forest) && act && !talking && !greetHold && !visiting && !st.lakeActivity){
         forestStage=forestAction(npc,NPCS,pl.stage)
         st.forestHidden=pl.stage==='inside'
@@ -1168,7 +1189,7 @@ function Walker({ w, i }) {
       if (passing && chibiPostman(w)) { if (!L.bowed && act !== 'sit') { L.bowed = true; st.greetN = (st.greetN || 0) + 1 } if (act !== 'sit') act = 'look'; mv = 0 } // he bows (tanabeActs) rather than waves
       else if (passing && !w.mill && !st.quayCrate && !(coastal && st.fetching) && act !== 'sit' && !(w.farm && (st.cart === 'push' || st.holdBale))) { act = 'wave'; mv = 0 } // hands full (the cart, a bale): no wave
       if (!passing) L.bowed = false }
-    if(npc.n && (talking || greetHold || act==='wave')){
+    if(npc.n && (talking || greetHold || act==='wave') && !(L.pace>0)){
       // A wave can start after computing this frame's proposed route position.
       // Freeze its clock too, so the first step back cannot jump ahead.
       if (st.batch) { L.clk = previousClock; L.pc = previousPace }
@@ -1210,7 +1231,7 @@ function Walker({ w, i }) {
       }else L.rejoin=false
     }
     if(ready && npc.n && mv && !trip && !talking && !greetHold && (timed||L.cur) &&
-        cartTraffic(npc,n,fwd,NPCS,validStep,dt)){
+        cartTraffic(npc,n,L.heading?.facing??fwd,NPCS,validStep,dt)){
       if(timed){L.rejoin=true;L.clk=previousClock;L.pc=previousPace}
       else L.cur.copy(n)
       if(n.distanceToSquared(npc.n)<1e-12)mv=0
@@ -1445,6 +1466,16 @@ function Walker({ w, i }) {
       st.railNod=cue.nod
       socialBusy=!!(cue.wave||cue.nod)
     }
+    // The route and the routines above choose where to face. Turn there on foot.
+    const cadence = st.pilot?.pace, H = L.heading ??= { facing: fwd.clone(), pivot: makePivot() }
+    const jumped = !L.placed || !npc.ready || travelled > .15 || st.forestHidden || st.millHidden || st.quayHidden
+    if (jumped) { H.facing.copy(fwd); H.spin = H.gap = 0 }
+    const turned = jumped ? 0 : turnToward(H, fwd, n, dt, cadence)
+    fwd.copy(H.facing)
+    st.pivot = H.pivot; st.turnGap = H.gap
+    H.pivot.step(dt, turned, H.gap, H.spin, travelled < .0001 && !jumped && act !== 'sit' && st.act !== 'sit')
+    // Finish most of a turn before sitting down or picking up new work.
+    if (act && act !== st.act && Math.abs(H.gap) > .7) act = null
     if (st.batch) blendAction(st, act, dt)
     else {
       if (act) st.act = act

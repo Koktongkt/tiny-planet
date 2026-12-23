@@ -66,7 +66,7 @@ export function makeWalk(S, profile, scale) {
     B['ft'+side].rotation.set(-x-y,0,0)
   }
   return {
-    stride, speed: stride * p.pace / 2,
+    stride, speed: stride * p.pace / 2, pace: p.pace,
     // Walker supplies the final distance after navigation and collision response.
     // A step is at most 50 ms. Larger discontinuities are placement corrections.
     advance(st, distance, dt) {

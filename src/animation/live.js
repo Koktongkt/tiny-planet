@@ -74,13 +74,14 @@ export function liveMotion(name,reduced){
       this.active=active
       this.social=social
     },
-    finishWalk(B,st){accent.pose(B,st)},
+    finishWalk(B,st,S){accent.pose(B,st);if(S)st.pivot?.pose(B,S)},
     pose(B,S,st){
       if(!ready){
         B.root.parent.getWorldScale(scale)
         ground.stance=Math.abs(S.hpL.x)
         ready=true
       }
+      if(!st.cartGrips)st.pivot?.look(B,st.turnGap,reduced?.25:1)
       if(!this.active)return
       const a=st.act,age=frame.age
       if(!a){
