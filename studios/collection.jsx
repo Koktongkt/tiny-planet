@@ -13,32 +13,40 @@ import {makeGrip} from '../src/collections/grip.js'
 
 import {pickupFocus,lead,recovery} from '../src/collections/gaze.js'
 import {stance,fits,smooth} from '../src/collections/stance.js'
+import {makeFind,studies} from '../src/collections/finds.js'
 const stretch=1.42
 T.sun.set(.52,.76,.68).normalize()
 const $ = selector => document.querySelector(selector)
 const select = $('select'), slider = $('input'), play = $('#play'), status = $('output')
-for (const id of references) select.add(new Option(catalogue[id].name,id))
-let playing = true, elapsed = -lead, angle = -1.18, speed = 1
+for (const id of references) select.add(new Option(studies[id][2],id))
+let playing = true, elapsed = -lead, angle = -.69, speed = 1
+let mode='detail',spin=-.42
+function view(next){
+  mode=next
+  for(const el of document.querySelectorAll('[data-view]'))el.setAttribute('aria-pressed',String(el.dataset.view===next))
+  $('#play').textContent=playing?'Pause':'Play'
+  if(next==='pickup'&&playing)elapsed=-lead
+}
+for(const el of document.querySelectorAll('[data-view]'))el.onclick=()=>view(el.dataset.view)
 function pause() { playing=false; play.textContent='Play' }
 play.onclick = () => { if (playing) pause(); else { playing=true; play.textContent='Pause' } }
-$('#turn').onclick = () => { angle+=Math.PI/4 }
-slider.oninput = pause
+$('#turn').onclick = () => { angle+=Math.PI/4;spin+=Math.PI/4 }
+slider.oninput = ()=>{if(mode!=='pickup')view('pickup');pause()}
 $('#speed').onchange=e=>{speed=Number(e.target.value)}
 // Local grip heights for existing props. These are fixtures, not world placement data.
 const heights = {mushroom:.055,flower:.05,wood:.03,berries:.088,shell:.016,rice:.075,honey:.035,crystal:.055}
-const stands = {mushroom:.058,flower:.087,wood:.088,berries:.157,shell:.16,rice:.17,honey:.215,crystal:.115}
-function actor(plan, modern) {
+function actor(plan) {
   const plant=stance(), focus=pickupFocus(), solve=makeGrip(), source=new Vector3(), bag=new Vector3(), carry=new Vector3(), held=new Vector3()
-  const height=modern?({wood:.055,rice:.103}[plan.item]??heights[plan.item]):heights[plan.item], both=plan.hand==='both'
+  const height=({wood:.055,rice:.103}[plan.item]??heights[plan.item]), both=plan.hand==='both'
   const st={seed:0,phase:0,t:0,move:0,wave:0,look:0,force:true,act:'pick',ownAct:true,actItem:plan.item,actDur:plan.duration}
   const [, ,y,z,offset,lift]=fits[plan.item]
   const sight=new Vector3(),lookSource=new Vector3(),lookHeld=new Vector3()
-  const state={offset:modern?offset:0,lift,st,source,bag,carry,held,height,frame:{},gap:0}
+  const state={offset,lift,st,source,bag,carry,held,height,frame:{},gap:0}
   st.quayPose=(B,_,S)=>{
     if(!st.life?.R?.bag)return
-    if(modern)plant(B,S,plan,state.frame.t)
+    plant(B,S,plan,state.frame.t)
     st.life.R.bag.localToWorld(bag.set(plan.hand==='L'?-.047:.003,.038,.008))
-    const lifting=modern&&state.frame.t>=plan.contact
+    const lifting=state.frame.t>=plan.contact
     if(lifting){carry.lerp(source,state.frame.reach);state.frame.reach=1}
     state.gap=solve(B,S,plan,state.frame,lifting?carry:source,bag,(plan.item==='shell'?.022:.044)*(1-.65*state.frame.store),held,lifting?null:carry)
     // Look at the centre of the find, ahead of the fingers on the near edge.
@@ -47,49 +55,63 @@ function actor(plan, modern) {
     lookHeld.copy(held).addScaledVector(sight,1-state.frame.store)
     focus(B.head,st.life,plan,state.frame,state.seconds,lookSource,lookHeld,bag)
   }
-  state.origin=new Vector3(both?0:plan.hand==='L'?-.068:.068,height+stands[plan.item],plan.gesture==='bush'?.089:['wood','mushroom','flower'].includes(plan.item)?.148:.116)
-  if(modern)state.origin.set(both?0:plan.hand==='L'?-.068:.068,y,z)
+  state.origin=new Vector3(both?0:plan.hand==='L'?-.068:.068,y,z)
   return state
 }
-function Sample({modern,plan}) {
+function Sample({updated,plan}) {
+  const display=useRef(),plinth=useRef()
+  const id=plan.item
+  const [find,site,show,patch]=useMemo(()=>updated?[makeFind(id),makeFind(id,true),makeFind(id),makeFind(id,true)]:[],[id,updated])
+  const oldJar=useMemo(()=>makeProp('honey-jar'),[])
   const root=useRef(), prop=useRef()
 
-  const berries=modern&&plan.item==='berries'
-  const data=useMemo(()=>actor(plan,modern),[plan,modern])
+  const berries=plan.item==='berries'
+  const data=useMemo(()=>actor(plan),[plan])
   const jar=useMemo(()=>makeProp('honey-jar'),[])
   const {st,frame,origin,held,height,source}=data
-  const stand=modern?origin.y-height:stands[plan.item]
+  const stand=origin.y-height
   useFrame(()=>{
+    const close=mode!=='pickup', habitat=mode==='site', icon=mode==='icon'
+    root.current.visible=!close
+    display.current.visible=close
+    display.current.rotation.y=spin
+    const width=habitat?.21:(berries&&!updated)?.18:studies[id][4]
+    display.current.scale.setScalar((icon?.15:.335)/width)
+    display.current.position.y=.21-(habitat?.016:({berries:updated?.086:.053,shell:.014,wood:.043,rice:.067,honey:.041}[id]??.05))*display.current.scale.x
+    if(updated){
+      patch.visible=habitat
+      show.position.z=habitat&&berries?-.058:0
+    }else plinth.current.visible=habitat
     root.current.rotation.y=angle
     root.current.localToWorld(source.copy(origin))
-    root.current.localToWorld(data.carry.set(origin.x*1.3,origin.y+.04,Math.max(.144,origin.z+.043)))
-    data.seconds=modern||!playing?elapsed:elapsed*stretch
-    if(modern)root.current.localToWorld(data.carry.set(origin.x*1.14,data.lift,.084))
+    data.seconds=elapsed
+    root.current.localToWorld(data.carry.set(origin.x*1.14,data.lift,.084))
     samplePickup(plan,data.seconds,frame)
-    if(modern){
-      frame.reach=smooth(frame.t/plan.contact)*(1-smooth((frame.t-plan.contact)/(plan.carry-plan.contact)))
-      frame.release=smooth((data.seconds-plan.deposit*plan.duration)/(.06*plan.duration+recovery))
-    }
+    frame.reach=smooth(frame.t/plan.contact)*(1-smooth((frame.t-plan.contact)/(plan.carry-plan.contact)))
+    frame.release=smooth((data.seconds-plan.deposit*plan.duration)/(.06*plan.duration+recovery))
     st.actT=frame.t*plan.duration
     st.t=st.actT
-    st.actW=modern?smooth(frame.t/plan.contact)*(1-smooth((frame.t-.57)/.43)):Math.min(1,frame.t/.16,(1-frame.t)/.22)
+    st.actW=smooth(frame.t/plan.contact)*(1-smooth((frame.t-.57)/.43))
   },-2)
   useFrame(({gl,scene,camera})=>{
     const p=prop.current
     p.position.copy(origin)
     p.position.y-=height
     p.visible=frame.t<plan.deposit
-    const scale=modern?1-smooth((frame.store-.17)/.83):1
+    const scale=1-smooth((frame.store-.17)/.83)
     p.scale.setScalar(scale)
     if(frame.t+1e-8>=plan.contact && p.visible && st.life?.R?.bag){
       root.current.worldToLocal(p.position.copy(held))
       p.position.y-=height
     }
+    const free=updated&&id==='honey'?smooth((frame.t-plan.contact)/.15)*(1-frame.store):0
+    p.rotation.y=.45*free
+    p.position.z-=.019*free
     p.position.z+=data.offset*scale
     p.position.y+=height*(1-scale)
-    if(modern){
+    if(updated){
       const phase=elapsed<0?'notice':frame.phase
-      status.textContent=phase+' · '+st.actT.toFixed(2)+' s'
+      status.textContent=mode==='pickup'?phase+' · '+st.actT.toFixed(2)+' s':studies[id][1]
       status.dataset.gaze=String(st.life?.gy)
       status.dataset.palm=String(held.distanceTo(source))
       status.dataset.bag=String(held.distanceTo(data.bag))
@@ -98,20 +120,31 @@ function Sample({modern,plan}) {
       status.dataset.error=String(data.gap)
       status.dataset.anchor=String(!!st.life?.R?.bag)
       gl.render(scene,camera)
+      status.dataset.draws=gl.info.render.calls
+      status.dataset.triangles=gl.info.render.triangles
+      status.dataset.geometries=gl.info.memory.geometries
     }
-  },modern?2:1)
-  return <group ref={root} position-x={modern?.28:-.28}>
+  },updated?2:1)
+  return <group position-x={updated?.28:-.28}>
+    <group ref={display} dispose={null}>
+      {updated?<primitive object={show}/>:id==='honey'?<primitive object={oldJar}/>:<Prop item={id}/>}
+      {updated?<primitive object={patch}/>:<mesh ref={plinth} position-y={-.045}><cylinderGeometry args={[.073,.083,.09,28]}/><meshStandardMaterial color="#c6ad81"/></mesh>}
+
+    </group>
+    <group ref={root}>
     <ChibiHer st={st}/>
-    <mesh position={[origin.x,stand/2,origin.z+data.offset+(berries?.065:0)]}>
-      <cylinderGeometry args={[modern?.056:.074,modern?.061:.084,stand,24]}/>
+    {updated?<group position={[origin.x,stand,origin.z+data.offset+(berries?.056:id==='honey'?.012:0)]} scale-y={Math.min(1,stand/.092)}><primitive object={site}/>
+      {stand>.092&&<mesh position-y={-(stand+.09)/2}><cylinderGeometry args={[.081,.085,stand-.09,20]}/><meshStandardMaterial color={id==='shell'?'#dfb47e':id==='crystal'?'#777e94':id==='honey'?'#b97342':'#839e54'}/></mesh>}
+    </group>:<mesh position={[origin.x,stand/2,origin.z+data.offset+(berries?.065:0)]}>
+      <cylinderGeometry args={[.056,.061,stand,24]}/>
       <meshStandardMaterial color="#c6ad81"/>
-    </mesh>
+    </mesh>}
     <mesh rotation-x={-Math.PI/2} position-y={-.001} renderOrder={-2}>
       <circleGeometry args={[.26,48]}/><meshBasicMaterial color="#b1c88a" depthWrite={false}/>
     </mesh>
-    {berries&&<group position={[origin.x,stand,origin.z+.079]}><Prop item="berries"/></group>}
-    <group ref={prop} dispose={null}>{berries?<group position-y={height}>{[[-.011,0,0],[.01,.003,0],[0,.016,.009]].map((pos,i)=><mesh key={i} position={pos}><sphereGeometry args={[.013,12,8]}/><meshStandardMaterial color="#c94a6a"/></mesh>)}</group>:plan.item==='honey'?<primitive object={jar}/>:<Prop item={plan.item}/>}</group>
-  </group>
+    {!updated&&berries&&<group position={[origin.x,stand,origin.z+.079]}><Prop item="berries"/></group>}
+    <group ref={prop} dispose={null}>{updated?<primitive object={find}/>:berries?<group position-y={height}>{[[-.011,0,0],[.01,.003,0],[0,.016,.009]].map((pos,i)=><mesh key={i} position={pos}><sphereGeometry args={[.013,12,8]}/><meshStandardMaterial color="#c94a6a"/></mesh>)}</group>:plan.item==='honey'?<primitive object={jar}/>:<Prop item={plan.item}/>}</group>
+  </group></group>
 }
 function Studio(){
   const [id,setId]=useState(references[0])
@@ -119,23 +152,30 @@ function Studio(){
   const plan=useMemo(()=>({...previous,duration:previous.duration*stretch,carry:Math.min(previous.contact+.23,.755),stow:Math.max(.645,previous.contact+.125),deposit:.94}),[previous])
   React.useLayoutEffect(()=>{
     select.onchange=()=>{elapsed=-lead;slider.value=0;setId(select.value)}
-    $('#grip').onclick=()=>{pause();slider.value=Math.ceil(plan.contact*1000)}
-    $('#lift').onclick=()=>{pause();slider.value=Math.round((plan.carry+plan.stow)*500)}
+    $('#grip').onclick=()=>{view('pickup');pause();slider.value=Math.ceil(plan.contact*1000)}
+    $('#lift').onclick=()=>{view('pickup');pause();slider.value=Math.round((plan.carry+plan.stow)*500)}
     const item=catalogue[id]
-    $('#details').textContent=item.name+'  ·  '+[...new Set(item.from.map(s=>s.location))].join(', ')+'  ·  '+plan.gesture+'  ·  '+plan.duration.toFixed(2)+' s  ·  '+(item.uses.map(id=>id.replaceAll('_',' ')).join(', ')||'No bench recipe')
+    $('#place').textContent='PHASE '+studies[id][0]+'   /   '+studies[id][1].toUpperCase()
+    $('#name').textContent=studies[id][2]
+    $('#note').textContent=studies[id][3]
+    spin=-.42
+    document.body.dataset.find=id
+    $('#details').textContent='Pickup time '+plan.duration.toFixed(2)+' s  ·  '+(item.uses.length?'Used in '+item.uses.map(id=>id.replaceAll('_',' ')).join(', '):'Field study')
     return ()=>{ select.onchange=null; $('#grip').onclick=null; $('#lift').onclick=null }
   },[id,plan])
   useFrame(({camera,size},dt)=>{
+    camera.position.y=mode==='pickup'?.92:mode==='site'?1.66:id==='shell'?4.8:1.26
     camera.lookAt(0,.206,0)
     camera.zoom=Math.min(size.width/1.12,size.height/.68)
     camera.updateProjectionMatrix()
     if(playing){
+      if(mode!=='pickup'){spin+=speed*Math.min(.06,dt)*.47;return}
       elapsed+=speed*Math.min(.06,dt)
       if(elapsed>plan.duration+recovery+.14) elapsed=-lead
       slider.value=Math.round(1000*Math.min(1,Math.max(0,elapsed/plan.duration)))
     }else elapsed=plan.duration*Number(slider.value)/1000
   },-3)
-  return <><Sample plan={previous} modern={false}/><Sample plan={plan} modern/></>
+  return <><Sample plan={plan} updated={false}/><Sample plan={plan} updated/></>
 }
 createRoot($('#scene')).render(<Canvas orthographic dpr={[1,2]} gl={{antialias:true,toneMapping:0}} camera={{position:[0,.92,3],near:.01,far:10}}>
   <ambientLight intensity={1.6}/><directionalLight position={[2,4,5]} intensity={2}/><Studio/>

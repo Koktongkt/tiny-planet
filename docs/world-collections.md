@@ -155,3 +155,9 @@ All 15 collection tests, lint, production build and the in-game mushroom pickup 
 Both production startup memory checks passed with 26 models and no WebGL context losses. Camera frames and simulation time differed. Do not interpret heap variation as a measured regression or optimisation. No physical iPhone Safari or installed-app test was performed.
 
 The isolated terrain rerun measured fine ground at 1,221 ms on main and 1,074 ms on the branch against a 1,000 ms limit. Shoreline loading passed on main and measured 496 ms on the branch against 450 ms. These tests exercise unchanged terrain modules. Keep the thresholds and repeat on a quiet runner.
+
+## B • Reference models approved 23 December 2026
+
+KT selected all eight [reference models](../src/collections/finds.js) in the Field finds review. Keep the approved A stance, gaze and pace for both sides. Keep the coral mushroom, mossy forked branch, detachable berries, pink cosmos, tied rice, capped honeycomb and frame, scallop and faceted dawn crystal. Reuse the same baked asset for close-up, source, pickup and icon. Source dressing stays behind.
+
+Open collectionstudio.html and use Close-up, Habitat, Pickup and Icon. Rotate, pause and scrub for clearance. The eight grip and bag checks passed, plus the 15 unit tests and lint. Chromium at 390 × 844 exercised all views without horizontal overflow or saved state. These are isolated model approvals. The terrain, final tools and actions, live routing, world budgets and physical-device checks are still pending.
