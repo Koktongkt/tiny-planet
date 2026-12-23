@@ -12,13 +12,19 @@ test('both outdoor bee residents offer dialogue and register first meetings',asy
       const p=window.__player,actors=window.__talk.locals
       const who=actors.find(a=>a.key===key),other=actors.find(a=>a.key!==key)
       if(!who?.ready||!other)return false
-      if(window.__talk.near===who&&window.__talk.nearD<.39)return true
+      // Send E on the frame that offers this resident. Either walker may
+      // become the nearest by the time a second browser command arrives.
+      if(window.__talk.near===who&&window.__talk.nearD<.39){
+        const event={code:'KeyE',key:'e',bubbles:true,cancelable:true}
+        document.dispatchEvent(new KeyboardEvent('keydown',event))
+        document.dispatchEvent(new KeyboardEvent('keyup',event))
+        return true
+      }
       const side=who.n.clone().sub(other.n).projectOnPlane(who.n).normalize()
       p.n.copy(who.n).addScaledVector(side,.29/who.obj.position.length()).normalize()
       p.fwd.copy(side).negate().projectOnPlane(p.n).normalize()
       return false
     },key,{timeout:60000})
-    await page.keyboard.press('e')
     await expect(page.getByRole('dialog',{name:new RegExp(key,'i')})).toBeVisible()
     expect(await page.evaluate(key=>window.__game.G.s.friends.list[key]?.metDay!=null,key)).toBe(true)
     await page.keyboard.press('Escape')
