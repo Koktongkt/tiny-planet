@@ -882,7 +882,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     }
     if (st.batch) st.idleLayer?.(B,st)
     st.workPose?.(B,st);if(st.meadowMoment)window.meadowLife?.gesture(B,st,S) // after the body action, before hand targets and prop alignment
-    if (cfg.ext?.life) cfg.ext.life(B, st, dt, t, R_, prev.current, state) // chibi her: procedural life layer (lazy chunk)
+    if (cfg.ext?.life) cfg.ext.life(B, st, dt, t, R_, prev.current, state, S) // chibi her: procedural life layer (lazy chunk)
     if(st.batch)st.motionDriver?.pose(B,S,st)
     if(st.batch)st.actionPose?.(B,S)
     st.quayPose?.(B,st,S)
@@ -939,7 +939,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
       </>, B['fo' + k])}
     </React.Fragment> })}
     {createPortal(<Merge>
-      {X.Coat && <X.Coat />}
+      {X.Coat && <X.Coat set={set} />}
       {cfg.scarf && <><M geo={G.scarfRing} mat={cel(cfg.scarf)} position={[0, S.neckY + 0.01 - chestY + (X.scarfY ?? 0), 0.004 + 0.02 * S.hc]} rotation={[0.12, 0, 0]} scale={X.ring ?? 1} />
         <group position={[X.knot?.[0] ?? 0.012, S.neckY + 0.008 - chestY + (X.scarfY ?? 0) + (X.knot?.[1] ?? 0), 0.036 + 0.02 * S.hc + (X.knot?.[2] ?? 0)]} scale={X.knot?.[3] ?? 1}><M geo={G.scarfKnot} mat={cel(cfg.scarf)} />
           <group ref={set('scarf')}>{(X.tails ?? [-0.4, 0.35]).map(a => <M key={a} geo={X.tailGeo ?? G.scarfTail} mat={cel(cfg.scarf)} rotation={[X.tailX ?? 0.2, 0, a]} position={[0, -0.004, 0.004]} />)}</group></group></>}

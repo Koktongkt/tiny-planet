@@ -94,7 +94,12 @@ function createDay(store){
     const player=HOME.inside||HOME.alt?null:window.__player
     const near=keeper.ready&&keeper.distance(player)<(at==='counter'?.62:.72)
     const welcome=greet(dt,near,talking)
-    const cue=friends.step(at,n,NPCS,now,talking||pip||near||!!TALK.open||!!queued)
+    let cue=friends.step(at,n,NPCS,now,talking||pip||near||!!TALK.open||!!queued)
+    const honey=keeper.honeyVisit
+    if(!cue&&honey&&at==='counter'&&!near&&!talking&&!pip&&!TALK.open&&!queued&&
+      honey.n.distanceTo(n)*R<.7&&['look','content','focus','idle'].includes(shop.name)){
+      cue={kind:'honey',other:honey.n,t:honey.t}
+    }
     keeper.pipReady=!cue&&!talking&&!wet&&(at==='front'||at==='watch')
     if(st.company!==cue)st.visitProp=visits.show(cue?.kind)
     st.company=cue

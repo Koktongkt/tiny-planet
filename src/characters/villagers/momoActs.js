@@ -69,6 +69,10 @@ export function momoActs(L, B, st, dt) {
     L.atDig=true
   }else L.atDig=false
   if (st.greetN && st.greetN !== L.greetSeen) { L.greetSeen = st.greetN; if (idleOk) { L.greetKind = L.greetForce || (L.rnd() < 0.5 ? 'show' : 'boo'); L.greetForce = null; startGesture(L, 'greet'); triggerBlink(L.blink) } }
+  if(st.koharuGame&&idleOk&&L.koharuStart!==st.koharuGame.start){
+    L.koharuStart=st.koharuGame.start
+    startGesture(L,"toss")
+  }
   // the big moves (airplane, hops) at most once each per idle spell: a second roll becomes a toss
   if (L.idle < 0.5) L.spell = {}
   if (L.fid && L.seenFid !== L.fid && (L.fid === 'airplane' || L.fid === 'hops')) { L.spell = L.spell || {}; if (L.spell[L.fid]) startGesture(L, 'toss'); else L.spell[L.fid] = 1 }

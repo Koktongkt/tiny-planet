@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import React, { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { R, place } from '../world.js'
-import { Instanced, VIEW, occ } from '../common.jsx'
+import { Instanced, VIEW, occ, q } from '../common.jsx'
 import { TOUCH } from '../touch.jsx'
 import { compose, makeProp } from '../props/kit.js'
 import '../props/items/exterior.js'
@@ -21,6 +21,21 @@ import { TreeShake } from './TreeShake.jsx'
 import { FarmWork } from './FarmWork.jsx'
 import { ARCH, BASKET, BENCH, FARM_C, HIVES, HOUSE, NESTS, SHRUBS, TABLE, TREES, frame, pt, trailAt } from './layout.js'
 
+const Residents=React.lazy(()=>import('./Residents.jsx'))
+const FamilyReview = q.get('at') === 'bee-family' && React.lazy(() => import('../debug/BeeFamilyReview.jsx'))
+// Do not hydrate or tick both fitted skeletons across the planet. Hysteresis
+// keeps a short walk back and forth across the boundary from remounting them.
+function NearbyFamily(){
+  const [near,setNear]=React.useState(false)
+  useFrame(()=>{
+    const player=window.__player?.n
+    if(!player)return
+    const distance=player.distanceTo(FARM_C)*R
+    if(!near&&distance<8.5)setNear(true)
+    else if(near&&distance>10)setNear(false)
+  })
+  return near?<Residents/>:null
+}
 const S = 1.25
 // inside a placed frame: move by (0, y, 0) room units, lean forward by rx, scale by s
 const within = (m, y, rx = 0, s = 1) => m.clone().multiply(new THREE.Matrix4().makeRotationX(rx).setPosition(0, y, 0).scale(new THREE.Vector3(s, s, s)))
@@ -31,7 +46,7 @@ const yardArt = () => compose(k => {
   HIVES.forEach(h => use('bee-hive-box', frame(h.x, h.y, h.x + 1, h.y + h.turn), { kind: h.kind }))
   for (const t of NESTS) use('bee-tree-wild', within(frame(t.x, t.y, t.x + t.dx * 2, t.y + t.dy * 2), t.up, 0, t.s))
   for (const t of TREES) if (t.ladder) { const [dx, dy, h, s] = t.ladder, m = frame(t.x + dx, t.y + dy, t.x + dx * .1, t.y + dy * .1); k.within(m, () => k.shadow(.26, .16)); use('bee-ladder', within(m, 0, .3, s), { h }) }
-  use('honey-table', frame(TABLE.x, TABLE.y, TABLE.fx, TABLE.fy)); use('fruit-basket', frame(BASKET.x, BASKET.y, 1, -2))
+  use('honey-table', frame(TABLE.x, TABLE.y, TABLE.fx, TABLE.fy), {working:!FamilyReview}); use('fruit-basket', frame(BASKET.x, BASKET.y, 1, -2))
   use('bee-arch', frame(ARCH.x, ARCH.y, ARCH.x - ARCH.tx, ARCH.y - ARCH.ty))
   use('market-bench', frame(BENCH.x, BENCH.y, BENCH.fx, BENCH.fy))
 })
@@ -68,5 +83,7 @@ export default function BeeFarm() {
   const { yard, ground, cottage } = useMemo(() => ({ yard: yardArt(), ground: groundArt(), cottage: at('house-honey-cottage', frame(HOUSE.x, HOUSE.y, HOUSE.fx, HOUSE.fy, S, .012)) }), [])
   useEffect(() => { occ(cottage.children.find(m => m.isMesh && m.material.type !== 'MeshBasicMaterial')) }, [cottage]) // the follow camera pulls in past its walls
   useEffect(() => { ground.traverse(m => { m.castShadow = false }) }, [ground]) // after <OutdoorScenery> has switched its children on
-  return <><primitive object={yard} /><primitive object={ground} /><primitive object={cottage} /><group ref={trees}>{SETS.map(([id, items]) => <TreeSet key={id} id={id} items={items} />)}</group><TreeShake trees={trees} /><FarmWork /><Plants /><Flowers /><BeeLife /></>
+  return <>
+    <React.Suspense fallback={null}>{FamilyReview ? <FamilyReview /> : <NearbyFamily />}</React.Suspense>
+    <primitive object={yard} /><primitive object={ground} /><primitive object={cottage} /><group ref={trees}>{SETS.map(([id, items]) => <TreeSet key={id} id={id} items={items} />)}</group><TreeShake trees={trees} /><FarmWork /><Plants /><Flowers /><BeeLife /></>
 }

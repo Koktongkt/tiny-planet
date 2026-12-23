@@ -2,6 +2,33 @@
 // Lines mix: a greeting by time of day, a weather remark, something about her recent activity, something from
  // their role / personality / favourite thing, and a line that matches their current routine stage when known.
 export const PROFILES = {
+  mitsuki:{
+    name:'Mitsuki',role:'beekeeper',mood:'warm',fav:'a packet of flower seeds',
+    lines:{
+      any:['Koharu picked the flowers by the gate. I let her choose every colour.',
+        'The first jar of the season goes on our breakfast table. We eat it with warm bread.',
+        'Sometimes I come out here just to listen to the hives.'],
+      hive:['See the little yellow bundles on their legs? That’s pollen for the hive.'],
+      flowers:['I leave some of these to go to seed. Next spring the bees will have a whole new patch.'],
+      honey:['Hold a jar up to the light. This batch is almost the colour of apricots.'],
+      delivery:['I promised Masaru a basket of honey. He saves the empty jars for me.'],
+      bench:['Sit a while. You can see the whole garden from here.'],
+      market:['I like to see what’s flowering at Fuku’s stall before I head home.']
+    }
+  },
+  koharu:{
+    name:'Koharu',role:'garden explorer',mood:'bright',fav:'a warm acorn cookie',
+    lines:{
+      any:['Mum says the bees dance to tell their friends where the flowers are. I made up a dance too!',
+        'There’s a pocket in my bee bag just for tiny things.',
+        'I picked this daisy for my hair. Do you think the bees will notice?'],
+      flowers:['Shh! There’s a butterfly somewhere in here. I saw its wings.'],
+      bee:['That one flew all the way round me and came back to the same flower!'],
+      bench:['My feet don’t touch the ground yet. Watch how far I can swing them!'],
+      market:['Have you seen Momo? I saved a shiny acorn for him.'],
+      pip:['Pip’s nose tickles! He can smell the cookie crumbs on my fingers.']
+    }
+  },
   masaru:{
     name:'Masaru',role:'general store keeper',mood:'warm',fav:'a freshly sharpened pencil',
     lines:{
@@ -364,7 +391,7 @@ export function buildLines(key, ctx) {
   const act = activityLine(ctx.recent, p); if (act && Math.random() < 0.85) pages.push(act)
   // routine-stage line when the walker has one (hoe, knead, sell, nap…)
   const stage = ctx.stage && L[ctx.stage] ? pick(L[ctx.stage]) : null
-  if(stage&&key==='masaru')pages.unshift(stage)
+  if(stage&&(key==='masaru'||key==='mitsuki'||key==='koharu'))pages.unshift(stage)
   else if (stage && Math.random() < 0.9) pages.push(stage)
   const own = pick(pool(L, ctx.period, 'any')); pages.push(own)
   // a second personal line for richer chats

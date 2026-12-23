@@ -79,3 +79,94 @@ Measured on 22 December 2026 against main with the software renderer: about +0.0
 bee yard, and nothing worth counting (+0.002M) from the village, where the farm is behind the camera. Keep it that way: any mesh whose
 bounds stretch out of the farm, or that sets `frustumCulled={false}`, is drawn from the village too. The arch is the heaviest prop at
 about 11,500 triangles.
+
+## Family model review
+
+Mitsuki and Koharu use the [shared villager rig](characters/README.md) and [bee farm wardrobe](../src/characters/villagers/BeeFamily.jsx).
+The approved standing heights are 0.575 including Mitsuki’s hat and 0.371 including Koharu’s hair.
+Mitsuki’s hemispherical crown and curved brim share a seat over the side-swept fringe. Both faces use a shorter profile. Koharu uses one blended cheek and chin contour, a lower head seat and an upright shoulder line. Her body height carries the child scale so the shared adaptive B outlines keep the same proportions as other children.
+Keep those heights through fitting passes. The matching daisies, right shoulder braid, apron pocket and left hip bee bag follow the two approved concept sheets.
+
+- Open `?out&enter&nosave&at=bee-family&t=day` to stage the pair near the hives for inspection.
+- Open `?view=charstudio&char=mitsuki&angle=front&ly=.29&zoom=.76&still` or `?view=charstudio&char=koharu&angle=front&ly=.19&still`.
+  Change the angle to `three`, `side` or `back`, or add `&pose=walk`.
+
+These review poses have no daily routes, dialogue or save entries. Each actor owns its pose state.
+The lazy model module shares immutable clothing and hair shapes. The shared rig owns merged buffers and surface cleanup.
+
+### Milestone A · family movement review
+
+Open [bee-motion.html](../bee-motion.html) through Vite. The [studio](../studios/beeMotion.jsx) drives the same two fitted game rigs on marked walking surfaces. Use the character selector for solo views, drag to orbit and slow the label transfer to ¼ speed. The side seating comparison splits the bench into two fixtures for visibility. The farm staging link above runs stationary contextual idles.
+
+- Phases 1–3 use the existing cast entries, fitted stride and travel controller. [stepBee](../src/animation/beeMotion.js) accepts resolved distance and a tangent frame. The shoulder and knee accents follow measured speed. Never advance an actor twice when attaching a live route.
+- Phases 4–6 use the shared idle cooldown, seated contact height, greeting and listener cues. The studio forces a single idle for repeatable review. The label grip follows the fitted palm and the shared work clock at 0, 1, 2.7 and 4 seconds.
+- Phase 7 uses the note handoff with one label and a common anchor. The adult stands at +0.132, the child at −0.132 in the studio frame. Keep their palms 0.034 apart at 1.75 seconds. Movement, speech or separation invalidates contact. The 14% grade fixture uses the same support solver as live ground.
+- Phase 8 uses the existing spring response plus independent pigtail lag. Live pivots stay outside static merges. The bag and strap share the lower attachment displacement. All moving state is per actor. The studio, labels and test benches stay out of normal gameplay.
+
+Run `node --test tests/unit/bee-family-motion.test.mjs` alongside the shared motion tests. These are movement and contact studies. Daily routing, new harvesting behaviour and family encounters are outside this pass.
+
+### Milestones B and C · signature animation review
+
+Open [bee-signatures.html](../bee-signatures.html) in Vite. Select a clip to loop it. The [review scene](../studios/beeSignatures.jsx) supplies the farm fixtures, moving targets, flat ground and camera. It uses both game characters with the mobile detail setting. No daily routes are enabled.
+
+| Mitsuki | Koharu |
+| --- | --- |
+| B1 Inspect the hive | C1 Follow a bee |
+| B2 Lift a jar into the light | C2 Crouch to examine a flower |
+| B3 Tend flowers and brush hands | C3 Chase a butterfly and slow down |
+| B4 Steady her hat in a gust | C4 Adjust the bee bag |
+| B5 Straighten a honey jar and wipe the table | C5 Skip three times |
+| B6 Listen to the hive | C6 Jump for a persimmon |
+| B7 Call and beckon to Koharu | C7 Swing her boots on the bench |
+| B8 Rest on the bench | C8 Startle at a bee and giggle |
+| | C9 Reveal and offer a flower |
+| | C10 Sit in the grass and watch clouds |
+
+[Signature actions](../src/animation/beeSignatures.js) use seconds. Create a fresh action per actor and supply the corresponding scene nodes. Call step once per frame with resolved travel distance. It calls stepBee internally. Use signatureSpeed for desired speed only. The normal controller still owns stride and secondary motion. The hand positions drive the jar in B2 and the flower in C9. In B5 the fixture drives the cloth and jar, so omit the matching static jar with the working option. Clear the signature, greeting flag and fixture ownership on exit before handing the actor back to a schedule.
+
+Run `node --test tests/unit/bee-signatures.test.mjs` for all 18 clips. Visually review contact and framing on the fitted rigs after costume changes.
+
+### Milestone D · daily family routines
+
+Open `?out&enter&nosave&at=bee-day&t=day` for live movement. The older `at=bee-family` link still poses both characters for model inspection. Normal gameplay loads the family within 8.5 world units of the farm centre and releases both rigs beyond ten. Re-entering after release starts the current time block at the cottage. Their positions are local to the visit.
+
+[Daily routes](../src/beefarm/daily.js) use the existing clock periods, splitting day into midday and afternoon. Each walker has a separate clock, path and dwell time. The two schedules share a bench through actor occupancy. They leave it from the front. A player blocking a doorway delays only the affected walker. Rain above 0.12 or night sends both back along navigable routes. The evening round ends at home.
+
+| Period | Mitsuki | Koharu |
+| --- | --- | --- |
+| Morning | Inspect hives, tend flowers, listen, examine honey | Examine flowers, follow bees, adjust bag, skip |
+| Midday | Arrange jars, tend flowers, inspect and listen | Chase butterflies, reach for fruit, explore the beds, sit and skip |
+| Afternoon | Rest, steady hat in a breeze or call, return to the beds | Watch clouds, skip, visit the trees and flowers |
+| Evening | Call, finish the table, go home | Offer a flower, adjust bag, swing boots, go home |
+
+[Residents](../src/beefarm/Residents.jsx) supplies prop anchors and sends measured movement through the shared character controller once per frame. The display jar and flower are cosmetic. The routines do not consume fruit, collect honey, change coins or assign dialogue. B7 and C9 are standalone gestures. Run `node --test tests/unit/bee-daily.test.mjs` to check time blocks, travel, shared space, weather and player priority.
+
+#### Occasional village trips
+
+[Visit rules](../src/beefarm/visits.js) use zero-based save days. Starting on the second day, Mitsuki delivers every third day and Koharu visits every sixth day, overlapping Momo's existing market days. They leave after separate tasks and take the public market entrance in both directions. A session-local day stamp prevents repeats after distance unloading. Reloading the game resets these stamps.
+
+- Mitsuki carries a four-jar basket with both hands, sets it on the general store counter and bows. Masaru acknowledges it when free. The basket stays on the counter for the rest of the day and does not affect inventory or sales.
+- Koharu spends up to 32 seconds at the square. She waves and hops if Momo is close, visible across a clear path, awake and free. Momo uses his existing acorn toss. Their shared play cue yields to player talk, other interactions, rain and departure. Neither child changes the other's itinerary.
+- Run `node --test tests/unit/bee-visits.test.mjs` to simulate the trips with market fixtures and verify interruptions and return routes.
+- After the main errand, each resident rolls once for a free stop at Kiko, Fuku, Daikichi or Oharu. Skip occupied spots, including those claimed en route. No tea stop. A separate roll permits one brief greeting with an available visitor on the walk to a stall or back to the gate. Existing pairs, work, play and dialogue take priority. Release the cue on departure or interruption and resume the route. Keep both residents registered in the shared actor space outdoors.
+
+### E · Mother and daughter
+
+[together.js](../src/beefarm/together.js) selects at most one shared outing per save day while the farm is active. The twelve-day cycle includes four independent days. The other eight opportunities cover a flower handoff, daisy adjustment, hive lesson, handholding, hug, bench rest, pollen wipe and dusk fireflies. Loading the area again does not retry a shared encounter during the same session.
+
+Both walkers must be free. Use the regular navigator and actor space for the two approaches, then start one clock after both have turned at their marks. Bench seats have separate approaches. Rain, player dialogue, blocked movement, timeout or a period change releases both walkers. [beeTogether.js](../src/animation/beeTogether.js) supplies paired poses to the regular motion drivers. Keep shared props in a common world frame and use the fitted daisy and cheek references for contact. Run `node --test tests/unit/bee-together.test.mjs` for the eight routes and interruption cases.
+
+### Selected F and G encounters
+
+- [Farm company](../src/beefarm/company.js) offers one optional stop to the original villager walker. On zero-based days 0, 6 and 8 of the twelve-day cycle, Fuku inspects flowers, Momo plays with Koharu, or Sachi visits the garden. Market, forest, lake, family, work and player commitments take priority. A blocked approach can time out. An interruption or area unload releases the guest.
+- On other eligible days nearby Pip can sniff an offered hand (F6), receive three strokes (F7), or chase Koharu in a separate lane and sit down beside her (F8). Use his existing navigation, nose transform and shared actor space. He remains free to respond to the player.
+- [Rare moments](../src/beefarm/together.js) use three of the empty windows every 24 days. G6 follows the fitted hat, G9 uses two separate bench approaches and G10 fades up 48 extra instanced fireflies during the dusk window. All require dry weather and both characters to be free.
+- Run `node --test tests/unit/bee-company.test.mjs` to exercise pair coordination, guest release and spacing with simulated guest movement.
+
+### H · Player interaction and lifetime
+
+Mitsuki and Koharu use the same proximity bubble, dialogue pages, journal and daily gift rules as the other villagers. Their IDs are `mitsuki` and `koharu`. The first meeting and gift history use the existing friendship records. No migration is needed. Conversation topics follow their activity, including honey delivery and Pip's visit.
+
+The area owns both rigs. Register them through `registerLocal` while mounted and mark them unavailable indoors. The shared talk picker checks local residents alongside the permanent cast. They stay out of the startup bake queue. On unload, release the local registration, partner cues and collision bodies. The player's conversation or gift picker pauses the selected walker's progress and preserves the saved heading, workplace and delivery stamp. Other characters can continue their routines.
+
+Check `?enter&nosave&t=day&out&at=bee-day` with the shared interaction prompt. Run `node --test tests/unit/bee*.test.mjs` and `npm run test:smoke -- --project=desktop -g 'both outdoor bee'`. Include the startup memory and gameplay checks from the shared memory guide.

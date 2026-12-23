@@ -96,8 +96,8 @@ defineProp('bee-arch', { name: 'Bee farm arch', size: [.92, .96, .2], ...tag }, 
   for (const s of [-1, 1]) for (let i = 0; i < 64; i++) { const a = i * 1.35 + (s > 0 ? 1 : 0), y = .025 + i * .0112, r = .036 + .008 * Math.sin(i * 2); leafy(s * W + Math.sin(a) * r * .8, y, Math.cos(a) * r * .8, i, 1.15 - i * .003, a); if (i % 11 === 1) { rose(s * W + Math.sin(a) * r * 1.2, y + .012, .046, i) } if (i % 13 === 6) k.within(M(s * W, y + .02, -.046, PI), () => rose(0, 0, 0, i)) }
   for (let i = 0; i < 58; i++) { const x = -.435 + i * .0153, y = top(x) + .03 + .01 * Math.sin(i * 2.7); leafy(x, y - .01, .042 * Math.sin(i * 2.1), i + 3, 1.05); if (i % 6 === 2) { rose(x + .012, y + .008, .047, i); k.within(M(x, y + .006, -.047, PI), () => rose(0, 0, 0, i + 1)) } }
 })
-defineProp('honey-table', { name: 'Honey table', size: [.42, .26, .24], ...tag }, k => {
-  stool(k, .4, .22, .15); jar(k, -.13, .16, .02, 1.15); jar(k, -.07, .16, -.04, 1.15); jar(k, -.01, .16, .03, 1.15)
+defineProp('honey-table', { name: 'Honey table', size: [.42, .26, .24], ...tag }, (k,o) => {
+  stool(k, .4, .22, .15); jar(k, -.13, .16, .02, 1.15); jar(k, -.07, .16, -.04, 1.15); if(!o.working)jar(k, -.01, .16, .03, 1.15)
   k.box([.1, .022, .1], [.12, .172, 0], CREAM, { r: .006, seg: 1, ...N }); const g = new THREE.CylinderGeometry(1, 1, 1, 6); for (const [x, z] of [[0, 0], [1, 0], [-1, 0], [.5, .87], [-.5, .87], [.5, -.87], [-.5, -.87]]) { k.add(g, [.12 + x * .029, .19, z * .029], '#f6d58a', { scale: [.0168, .018, .0168], ...N }); k.add(g, [.12 + x * .029, .1935, z * .029], HONEY, { scale: [.0118, .015, .0118], ...N, hi: .4 }) }
 })
 const FRUIT = ['#dc6728', '#e47b34'], CAP = '#556e33' // the persimmon tree's own fruit colours
@@ -117,4 +117,13 @@ defineProp('farm-step-stone', { name: 'Trail stone', size: [.2, .02, .17], tags:
 defineProp('honey-jar', { name: 'Jar of honey', size: [.05, .06, .05], ...tag, opts: { ...tag.opts, shadow: false } }, k => jar(k, 0, 0, 0, 1.15))
 defineProp('honey-coins', { name: 'Honey coins', size: [.07, .03, .06], ...tag, opts: { ...tag.opts, shadow: false } }, k => {
   for (const [x, y, z, a] of [[0, .004, 0, .1], [.031, .004, .012, -.2], [.014, .013, .008, .25]]) { cylinder(k, [.017, .008], [x, y, z], '#e8b84a', { out: true, hi: .4 }); k.add(new THREE.BoxGeometry(), [x, y + .0044, z], '#c9963a', { scale: [.009, .0012, .009], rot: [0, a, 0], ...N }) }
+})
+
+// Four lidded honey jars in a shallow woven carrying basket.
+defineProp('honey-delivery',{name:'Honey delivery',size:[.144,.108,.144],...tag,opts:{...tag.opts,shadow:false}},k=>{
+  k.pill([.064,.047],[0,.024,0],'#b87b40',{bevel:.1,taper:.12,seg:20})
+  for(const y of [.012,.024,.036,.048]){
+    k.add(new THREE.TorusGeometry(.059+.15*y,.004,5,20),[0,y,0],y===.048?'#93552c':'#eeb869',{rot:[PI/2,0,0],...N})
+  }
+  for(const x of [-.024,.024])for(const z of [-.024,.024])jar(k,x,.035,z,.96)
 })
