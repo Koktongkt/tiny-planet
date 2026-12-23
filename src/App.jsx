@@ -828,6 +828,8 @@ const NPC_SPEED = Math.max(1, +q.get('npcSpeed') || 1) // debug: villagers live 
 const _c0 = new THREE.Vector3(), _tw = new THREE.Vector3()
 const _wqYui=new THREE.Quaternion()
 const BREAK_SEAT = OLD_WORLD ? null : bench2Seat(0)
+// Shared by every walker. The Traveller refreshes it once a frame.
+const SIGHTS = { her: null, pip: null }
 // Ease a walker's speed along a route: turn first, round corners gently, slow into the last mark.
 const _way = new THREE.Vector3()
 function setPace(L, npc, goal, hold, left, speed, dt) {
@@ -1184,7 +1186,7 @@ function Walker({ w, i }) {
     } else L.sisterFacing = null
     // greet each other in passing: two villagers walking within ~0.4 units wave once (cooldown), cheap O(22) scan at ~2 Hz
     if (!talking && ready) { L.gT = (L.gT || 0) - dt; L.gCD = (L.gCD || 0) - dt
-      if (full && L.gT <= 0 && L.gCD <= 0 && st.move > 0.3 && (L.scan = (L.scan || 0) - dt) <= 0) { L.scan = 0.5; for (const o of NPCS) { if (st.cart==='push' || o.st.cart==='push' || o === npc || !o.ready || !o.n || npc.childStop?.parent===o || o.childStop?.parent===npc) continue; if (o.n.angleTo(n) * R < 0.42 && (o.st.move > 0.3 || o.stage)) { L.gT = 1.6; L.gCD = 22 + (i % 5) * 3; o.greetAt = t; break } } }
+      if (full && L.gT <= 0 && L.gCD <= 0 && st.move > 0.3 && (L.scan = (L.scan || 0) - dt) <= 0) { L.scan = 0.5; for (const o of NPCS) { if (st.cart==='push' || o.st.cart==='push' || o === npc || !o.ready || !o.n || npc.childStop?.parent===o || o.childStop?.parent===npc) continue; if (o.n.angleTo(n) * R < 0.42 && (o.st.move > 0.3 || o.stage)) { L.gT = 1.6; L.gCD = 22 + (i % 5) * 3; o.greetAt = t; L.greeted = o; o.greeter = npc; break } } }
       const passing = (replyWave && !act) || L.gT > 0
       if (passing && chibiPostman(w)) { if (!L.bowed && act !== 'sit') { L.bowed = true; st.greetN = (st.greetN || 0) + 1 } if (act !== 'sit') act = 'look'; mv = 0 } // he bows (tanabeActs) rather than waves
       else if (passing && !w.mill && !st.quayCrate && !(coastal && st.fetching) && act !== 'sit' && !(w.farm && (st.cart === 'push' || st.holdBale))) { act = 'wave'; mv = 0 } // hands full (the cart, a bale): no wave
@@ -1466,6 +1468,10 @@ function Walker({ w, i }) {
       st.railNod=cue.nod
       socialBusy=!!(cue.wave||cue.nod)
     }
+    // What they may notice (animation/notice.js, lazy): her, Pip at a run, and whoever they are waving to.
+    st.sights = SIGHTS; st.tall = npc.h
+    const friend = L.gT > 0 ? L.greeted : replyWave ? npc.greeter : null
+    st.friend = friend?.n && friend.n.distanceToSquared(n) < (1 / R) ** 2 ? friend.n : null
     // The route and the routines above choose where to face. Turn there on foot.
     const cadence = st.pilot?.pace, H = L.heading ??= { facing: fwd.clone(), pivot: makePivot() }
     const jumped = !L.placed || !npc.ready || travelled > .15 || st.forestHidden || st.millHidden || st.quayHidden
@@ -1828,6 +1834,8 @@ function Traveller() {
   const ref = useRef(), [bake, setBake] = useState(BOOT.bakePlayer); useEffect(() => onBoot('bakePlayer', () => setBake(true)), [])
   const [gw, setGw] = useState(!!GM.W); useEffect(() => onBoot('game', () => setGw(true)), []) // gw: re-render once the game chunk is in, so the lantern and bike mount even if it lands after her bake
   function updateTraveller(_, dt) {
+    SIGHTS.her = HOME.inside || HOME.alt || P.sailing || passenger.current ? null : P.n
+    SIGHTS.pip = window.__dog?.n && window.__dog.speed > .9 ? window.__dog.n : null
     dt = Math.min(dt, 0.05); HOME.playerObj = ref.current
     if(HOME.inside||HOME.alt){ actors.remove(P); P.footSpeed=0 }
     if (HOME.inside) { HOME.stepInside(dt, KEYS, P, ref.current, footLimit); faceInside(dt, ref.current) } // inside her house

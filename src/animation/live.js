@@ -1,4 +1,5 @@
 import {walkingPersonality} from './walkPersonality.js'
+import {makeNotice} from './notice.js'
 import {motionMemory,sampleMotion,walkingAction} from './controller.js'
 import {Vector3} from 'three'
 import {cast} from '../characters/villagers/cast.js'
@@ -26,6 +27,7 @@ export function liveMotion(name,reduced){
   const accent=walkingPersonality(name,reduced) || silent
   const seller=name==='Mio'||name==='Nagi'
   const drive=secondaryMotion(name)
+  const notice=makeNotice(name,reduced)
   const motion={pitch:0,roll:0,cloth:0,settle:0}
   const rig=response(name,motion)
   const scratch=new Vector3(),right=new Vector3(),prev=new Vector3(),scale=new Vector3(1,1,1)
@@ -71,17 +73,19 @@ export function liveMotion(name,reduced){
       motion.cloth=sample.cloth*k
       motion.settle=sample.settle*k
       accent.step(st,dt,full&&!busy&&!social,n,right)
+      notice.step(st,dt,n,fwd,full)
+      st.regard=notice.regard
       this.active=active
       this.social=social
     },
-    finishWalk(B,st,S){accent.pose(B,st);if(S)st.pivot?.pose(B,S)},
+    finishWalk(B,st,S){accent.pose(B,st);if(S)st.pivot?.pose(B,S);notice.pose(B)},
     pose(B,S,st){
       if(!ready){
         B.root.parent.getWorldScale(scale)
         ground.stance=Math.abs(S.hpL.x)
         ready=true
       }
-      if(!st.cartGrips)st.pivot?.look(B,st.turnGap,reduced?.25:1)
+      if(!st.cartGrips){st.pivot?.look(B,st.turnGap,reduced?.25:1);notice.shoulders(B,st)}
       if(!this.active)return
       const a=st.act,age=frame.age
       if(!a){

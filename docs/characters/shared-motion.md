@@ -14,6 +14,7 @@ The player, 26 live villagers and Masaru in review use the same [motion controll
 | Villager models and job-specific poses | [Villagers](../../src/characters/villagers/) |
 | Fitting, occupied hands and rig loading | [Pilot](../../src/characters/rig/Pilot.jsx), [BatchMember](../../src/characters/rig/BatchMember.jsx) and [grips](../../src/characters/rig/grips.js) |
 | Turning, setting off and stopping | [Pivot](../../src/animation/pivot.js) |
+| Who a villager looks at | [Notice](../../src/animation/notice.js) |
 | Distance, cadence and pose | [Controller](../../src/animation/controller.js), [player gait](../../src/animation/playerGait.js), [villager walk](../../src/animation/villagerWalk.js) and [base skeleton](../../src/GhibliPerson.jsx) |
 | Gaze, breathing, expression and follow-through | [Life layer](../../src/animation/life.js), [villager adapter](../../src/animation/live.js) and [secondary motion](../../src/animation/secondary.js) |
 | Physical response | [Springs](../../src/physics/springs.js), [vertical motion](../../src/physics/ground.js) and [foot support](../../src/physics/support.js) |
@@ -80,6 +81,17 @@ Run `node --test tests/unit/{fitted-routes,approved-motion,shared-motion,live-mo
 - New work and sitting wait until the villager is within 0.7 radians of the wanted facing. Placement jumps over 0.15 units and hidden villagers take the new facing at once.
 
 Run `node --test tests/unit/pivot.test.mjs`. In the game, start a chat from behind a path walker and watch a farmer leave a finished row. Before this change 90 seconds of play held 52 single-frame turns over 20 degrees. It should hold none.
+
+### Noticing her (approved B, 23 December 2026)
+
+[Notice](../../src/animation/notice.js) decides who a villager looks at. The [Walker](../../src/App.jsx) only supplies `st.sights` (her, and Pip at a run) and `st.friend` (whoever they are waving to). The villager adapter runs it, and every [cast face](../../src/art/chibi/castFace.jsx) reads `st.regard` for the eyes, so it adds no draw calls.
+
+- The eyes land first, the head follows about 0.13 seconds later, and free shoulders share a little. KT compared a head share of .35, .6 and .85 and picked **.6**. The eyes cover what is left.
+- Each row in `people` sets range, hold, head size, the wait before looking again, nod, smile and wide eyes. Momo stares, Gonta barely turns, Shizuka and Ume incline their heads. Ume's eyes stay closed. A missing name uses the calm default.
+- Nobody sees behind them. A chat keeps eye contact, a wave goes to the neighbour, and other looks end and wait. Leaving and returning earns another look.
+- Pours, hoe strokes, handoffs, family scenes, personal fidgets and greetings keep the head. Other tasks get a shorter, smaller glance. Reduced motion scales the head to 40%.
+
+Run `node --test tests/unit/notice.test.mjs`. In the game, walk past a stall, stop beside it, then leave and come back.
 
 ### Approved baseline, 16 December 2026
 
