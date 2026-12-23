@@ -2163,7 +2163,13 @@ function Rig() {
   useFrame((_, dt) => {
     dt = Math.min(dt, 0.05)
     const g = planetRef.current; if (!g) return
-    if (VIEW.mode === 'orbit') { if (!window.__drag) { spin.v *= 0.95; if (!fixed) spin.a -= dt * 0.04 } spin.a += spin.v * dt } else spin.v = 0
+    // planet view opens on her side of the planet: turn her to the front while the camera pulls out, unless the player drags first
+    const E = entry.current, walking = VIEW.mode === 'follow'
+    if (E.walked && VIEW.mode === 'orbit') E.face = 1.6
+    E.walked = walking
+    if (walking || window.__drag) E.face = 0
+    if (E.face > 0) { E.face -= dt; const gap = -Math.atan2(P.n.x, P.n.z) - spin.a; spin.a += Math.atan2(Math.sin(gap), Math.cos(gap)) * (1 - Math.exp(-dt * 3.5)) }
+    else if (VIEW.mode === 'orbit') { if (!window.__drag) { spin.v *= 0.95; if (!fixed) spin.a -= dt * 0.04 } spin.a += spin.v * dt } else spin.v = 0
     // Walk the whole planet only when it turns (orbit view). Otherwise refresh just its own matrix; the
     // renderer updates the moving children before drawing.
     if (g.rotation.y !== spin.a) { g.rotation.y = spin.a; g.updateMatrixWorld() } else g.updateWorldMatrix(true, false)
