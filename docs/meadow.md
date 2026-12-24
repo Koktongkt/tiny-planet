@@ -74,7 +74,7 @@ Regular play and the [review build](../studios/CloudSheep.md) use the same flock
 
 ## Wildlife and company • 9G–10D
 
-- meadowWildlife.js and meadowMotion.js own the small animals, their shared model templates, articulated parts, contact shadows and ground footprints. A bird in flight leaves the ground collision set. The passenger lands relative to the sheep's animated coat.
+- meadowWildlife.js and meadowMotion.js own the small animals, their shared model templates, articulated parts, contact shadows and ground footprints. A bird in flight leaves the ground collision set. The passenger lands on and follows the sheep's animated coat.
 - wildlife.js coordinates the five encounters with sheep reservations, Pip's follow controller, weather and the clock. Rain cancels outdoor encounters. At night look by the Wind Compass. A visitor cannot borrow a sheep already in use.
 - meadowCompany.js supplies the mill family and visiting parties. One party is active at a time. During free play they borrow the existing walkers, then return to their previous positions. The family outing pairs Yui with Sachi. The siblings share a visit. The player can join grain scattering, sheep brushing, watching Momo and sitting with Ishi. Brushing uses the normal daily wool limit.
 
@@ -88,12 +88,17 @@ wash and doze, sit up tall to look round, scratch an ear, and stretch after a do
 a dash ends in a happy leap: only the bold rabbit and the racer have it. How they move is in
 [Rabbits](animals.md#rabbits--24-december-2026).
 
+Now and then a songbird rides a sheep (KT, 24 December 2026). It stays 11 to 20 seconds, looks about and pecks at the
+wool. The sheep is not reserved and does as it likes. The bird leaves if the sheep trots, hops, shakes or is being cared
+for. A gust carries each bird on a curved flight downwind to a clear spot nearby. How they fly is in
+[Songbirds](animals.md#songbirds--24-december-2026).
+
 Shared moments never call an animal across the field. The sheep ride and the grain take birds within 4 units, Pip sniffs
 the nearest rabbit, and a chase needs two rabbits that are already together. A moment with nobody in reach is skipped
 for the next. The siblings and the millers still look at the bold rabbit's patch, which has not moved. The grass keeps five places
 for small animals and gives them to the five nearest to her.
 
-Run `node --test tests/unit/meadow-animals.test.mjs` and `node studios/testWildlife.mjs`.
+Run `node --test tests/unit/meadow-animals.test.mjs tests/unit/bird-motion.test.mjs` and `node studios/testWildlife.mjs`.
 
 ## Phase 11 • Regular play
 
