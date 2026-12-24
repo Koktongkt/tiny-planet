@@ -44,6 +44,22 @@ export function trunkTable() {
     return r
   }, () => {}) // a plain array: nothing on the GPU to release
 }
+const RIM=.34,SIDES=24,down=V(0,-1,0)
+/** a place to sit on top of the leaves at a bearing (atan2(z, x)): { y, r } in tree space */
+export function crownTop(ang) {
+  const tops = memory.resources.acquire(memory.world, 'tree:crown-top', () => {
+    const g = treeGeo('treeCamphor', 0, { grove: true }).body, p = g.attributes.position, lm = g.attributes.leafMask, idx = g.index.array, y = new Float32Array(SIDES).fill(-1), a = V(), b = V(), c = V()
+    for (let i = 0; i < idx.length; i += 3) {
+      if (lm.getX(idx[i]) < .5) continue
+      a.fromBufferAttribute(p, idx[i]); b.fromBufferAttribute(p, idx[i + 1]); c.fromBufferAttribute(p, idx[i + 2])
+      for (let k = 0; k < SIDES; k++) { ray.origin.set(RIM * cos(k / SIDES * 2 * Math.PI), 9, RIM * sin(k / SIDES * 2 * Math.PI)); ray.direction.copy(down)
+        if (ray.intersectTriangle(a, b, c, false, hit)) y[k] = max(y[k], hit.y) }
+    }
+    return y
+  }, () => {}) // a plain array: nothing on the GPU to release
+  const y = tops[((Math.round(ang / (2 * Math.PI) * SIDES) % SIDES) + SIDES) % SIDES]
+  return { y: y > 0 ? y : 1.5, r: RIM }
+}
 /** distance from the tree's axis to its bark, height and bearing in tree space */
 export function trunkRadius(table, y, ang) {
   const v = max(0, min(RISE - 1.001, (y - Y0) / (Y1 - Y0) * (RISE - 1))), u = ((ang / (2 * Math.PI)) % 1 + 1) % 1 * TURN

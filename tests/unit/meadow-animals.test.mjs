@@ -53,7 +53,7 @@ test('rabbits sit up, scratch, wash and stretch after a doze, and only the bold 
 })
 test('birds fly between the grass and their lookouts, pairs together', () => {
   const f = field([-2.2, 1.9]); let flown = new Set(), high = 0
-  for (let i = 0; i < 16000; i++) { f.step(); for (const a of f.m.animals) { if (a.flight) flown.add(a.i); if (a.lift > .2 && !a.flight) { high++; assert.ok(gap(a.n, a.home) < 4) } } }
+  for (let i = 0; i < 16000; i++) { f.step(); for (const a of f.m.animals) { if (a.flight) flown.add(a.i); if (a.lift > .2 && !a.flight && !a.riding) { high++; assert.ok(gap(a.n, a.home) < 4) } } }
   assert.ok([7, 8, 9].every(i => flown.has(i)), [...flown].join()); assert.ok(high > 0, 'the ridge loner uses the hay'); assert.ok(gap(f.m.animals[7].n, f.m.animals[8].n) < 2.2); f.end()
 })
 test('shared moments call only on animals in reach, and nothing crosses the field for one', () => {

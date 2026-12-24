@@ -331,7 +331,7 @@ export function forestWildlife(grove,north=[]){
       reply??=critter(group,4,0,0)
       reply.forest=true;reply.model.visible=true;reply.n.copy(a.n);reply.f.copy(a.f)
       const fly=1-smooth(min(u,1-u)/.27)
-      reply.perched=fly===0;reply.air=.02
+      reply.perched=fly===0;reply.air=.02;reply.coming=1-fly
       step(reply,t,dt,false,0,false,false)
       const crown=a.model.root.getObjectByName('head')
       crown.updateWorldMatrix(true,false)
@@ -350,8 +350,9 @@ export function forestWildlife(grove,north=[]){
       const together=host.a.perched,{dir,friend}=together?host.site:{dir:host.a.f}
       reply.f.copy(dir);reply.air=.02;reply.perched=together&&u>.14&&u<.86
       const fly=1-smooth(min(u,1-u)/.14)
+      reply.coming=1-fly
       step(reply,t,dt,false,0,false,false)
-      if(together)reply.model.position.copy(friend).addScaledVector(host.a.n,.69*fly)
+      if(together)reply.model.position.copy(friend).addScaledVector(host.a.n,.5*fly*(2-fly)).addScaledVector(temp.crossVectors(host.a.n,dir),(u<.5?.7:-.7)*fly)
       else reply.model.position.copy(host.a.model.position).addScaledVector(host.a.f,-.13).addScaledVector(host.a.n,.05)
       reply.model.scale.setScalar(host.a.model.scale.x*smooth(min(u,1-u)/.05))
       const rhythm=name==='chorus'?12:8,beat=Math.floor(u*rhythm)

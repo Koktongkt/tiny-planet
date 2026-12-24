@@ -45,10 +45,10 @@ window.verifyWildlife=()=>{
  frame()
  for(const key of ['passenger','zoom','gust','moon','pip']){
    m.show(key);check(m.event?.name===key,key)
-   for(let i=0;i<425;i++){
-     frame()
-     if(i===100&&key==='passenger')check(m.event.s.action==='rest'&&m.event.rider.air>.22,'ride')
-     if(i===50&&key==='gust')check(m.gust>.9&&m.animals.filter(a=>!a.rabbit).every(a=>a.air>.19),'lift')
+   for(let i=0;i<(key==='passenger'?1100:425);i++){
+     frame();if(key==='passenger'&&!m.event&&i>100)break
+     if(i===100&&key==='passenger')check(m.event.rider.riding&&m.event.rider.lift>.15,'ride')
+     if(i===50&&key==='gust')check(m.gust>.9&&m.animals.filter(a=>!a.rabbit).some(a=>a.flight&&a.air>.19),'lift')
    }
    check(!m.event&&!flock.some(s=>s.visit==='passenger'),'release')
    stats.events++

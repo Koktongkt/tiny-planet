@@ -3,10 +3,11 @@ import {R,height} from '../world.js'
 import {meadowModel,spreadWing} from './meadowWildlife.js'
 import {millYard,WIND_DIR,WIND_SIDE} from '../world/meadowLayout.js'
 import {actors,insideBlocker,legBlocked} from '../world/blockers.js'
-import {gap,turn,smooth} from './animalVisits.js'
+import {gap,turn} from './animalVisits.js'
 import {hopAlong,poseRabbit} from './rabbitMotion.js'
+import {poseBird} from './birdMotion.js'
 
-const {sin,cos,PI,min,max}=Math
+const {min}=Math
 const side=new T.Vector3(),basis=new T.Matrix4(),aim=new T.Vector3()
 const sides=[-1,1]
 export const point=(x,y)=>millYard(x,y).n
@@ -51,8 +52,8 @@ export function walk(a,dest,dt,pace){
  return step>stride*.05
 }
 export function step(a,t,dt,walking,tilt,food,hidden){
- const {nodes:b,n,f,model,rabbit,air,i}=a
- const flying=air>.012,fly=flying&&!a.perched,body=b.body
+ const {n,f,model,rabbit,air}=a
+ const flying=air>.012,fly=flying&&!a.perched
  if(flying||a.lift>0)actors.remove(a)
  else actors.place(a,n,a.r,clear)
  if(rabbit){
@@ -64,28 +65,8 @@ export function step(a,t,dt,walking,tilt,food,hidden){
    return
  }
  frame(model,n,f,.003)
- const cycle=(t+i*1.67),blink=max(0,1-Math.abs((cycle%3.84)-1.3)*11)
- const phase=a.travel/.086
- a.run=T.MathUtils.damp(a.run||0,walking?1:0,18,dt)
- const leap=a.run*max(0,sin(PI*(phase%1)))
- const nip=fly||walking||tilt?0:food?.78+.21*sin(15*t):max(0,sin(cycle*1.22))**4
- const lift=(a.perched||a.forest?0:air)*1000+leap*16
- b.ground.visible=!flying
- b.ground.scale.setScalar(1-.22*leap)
- for(const s of sides)b['eye'+s].scale.y=1-.93*blink
-   const trill=fly||nip>.1?0:max(0,sin(cycle*1.7))**6
-   body.position.y=39+lift+1.2*sin(5*cycle)-nip*7
-   body.rotation.set(nip*.86-.35*trill+.17*fly,0,tilt*.32+.13*sin(cycle*3))
-   b.bill.rotation.x=-trill*(.35+.26*sin(32*t))
-   b.chin.rotation.x=-b.bill.rotation.x
-   for(const s of sides){
-     b['wing'+s].visible=!fly
-     b['spread'+s].visible=fly
-     b['spread'+s].rotation.z=s*(.39+1.04*sin(27*t+i))
-     b['feet'+s].position.y=lift+(fly?7:0)
-     b['feet'+s].rotation.x=fly?-.96:0
-     b['tail'+s].rotation.x=.41+.15*sin(cycle*6)
-   }
+ // while it crouches to take off its wings are still folded
+ poseBird(a,t,dt,{walking,tilt,food,fly:fly&&!(a.flight?.t<0),air:a.perched||a.forest?0:air})
  shade(a,hidden||flying)
 }
 // the grass parts round the ones standing in it

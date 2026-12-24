@@ -1,11 +1,13 @@
 // What each meadow rabbit and songbird does by itself, between the shared moments in wildlife.js. Every animal has its
 // own clock and seed, wanders its own patch, and now and then calls on a neighbour (meadowHomes.js).
+import {R} from '../world.js'
 import * as T from 'three'
 import {navRoute,actors} from '../world/blockers.js'
 import {mulberry32} from '../world/scatter.js'
 import {gap,turn,offset} from './animalVisits.js'
 import {shift,walk,level} from './meadowMotion.js'
 import {STRETCH,TALL} from './rabbitMotion.js'
+import {planFlight,alongFlight} from './birdMotion.js'
 import {PATCH,goodSpot,clearLeg,perchOf} from './meadowHomes.js'
 
 const {sin,cos,PI,min,max}=Math,from=new T.Vector3(),flat=new T.Vector3()
@@ -69,15 +71,30 @@ function go(a,to){
   const route=navRoute(a.n,to,{who:'pet'});if(!route.length)return false
   a.route=route;a.mood='graze';a.fast=false;return true
 }
-/** set off through the air to n (lift: how high the landing is) */
-export function flyTo(a,n,lift=0,arc=.34){
-  const d=gap(a.n,n);actors.remove(a);a.perched=false
-  a.flight={from:a.n.clone(),to:n.clone(),l0:a.lift,l1:lift,arc:arc*min(1,.35+d*.3),t:0,dur:max(.7,d/1.05)};a.air=a.lift+.013;a.lift=0
+/** set off through the air to n (lift: how high the landing is). how: more of planFlight's options */
+export function flyTo(a,n,lift=0,arc=.34,how){
+  const d=gap(a.n,n),mid=!!a.flight&&a.flight.t>0,from0=mid?a.air:a.lift;actors.remove(a);a.perched=false
+  const swing=(a.rng()<.5?-1:1)*min(.2,d*.16)
+  a.flight=Object.assign(planFlight(d,{from:from0,to:lift,arc:arc*min(1,.35+d*.3),side:swing,mid,...how}),{from:a.n.clone(),to:n.clone()})
+  a.air=from0;a.lift=0
 }
 export function fly(a,dt){
-  const f=a.flight;f.t+=dt/f.dur;const u=min(1,f.t),m=u*u*(3-2*u)
-  turn(a.n,a.f,f.to,dt*2);a.n.copy(f.from).lerp(f.to,m).normalize();level(a);a.air=T.MathUtils.lerp(f.l0,f.l1,m)+f.arc*sin(PI*u)+.013
-  if(u===1){a.flight=null;a.air=0;a.lift=f.l1;a.perched=f.l1>0;a.left=a.wait*(.6+.8*a.rng())}
+  const f=a.flight,down=alongFlight(f,dt)
+  flat.copy(f.to).sub(f.from).cross(f.from).normalize() // to its right
+  from.copy(a.n);a.n.copy(f.from).lerp(f.to,f.m).addScaledVector(flat,f.out/R).normalize()
+  // it looks where it is going, and has turned that way before it leaves the ground
+  if(f.t<=0)turn(a.n,a.f,f.to,dt*2.5);else if(f.m<.93)turn(a.n,a.f,from.subVectors(a.n,from).multiplyScalar(20).add(a.n),dt*2)
+  level(a);a.air=f.t<=0?f.l0:f.up+.013
+  if(down){a.flight=null;a.air=0;a.lift=f.l1;a.perched=f.l1>0;a.left=a.wait*(.6+.8*a.rng())}
+}
+/** a gust takes it off its feet: up, round and down again further along. False: nowhere to land, so it holds on */
+export function blow(a){
+  for(let k=0;k<16;k++){
+    const n=shift(a.n,(a.rng()-.5)*1.1,(k<11?1.5:.9)-.6*a.rng())
+    if(!goodSpot(n,a)||gap(n,a.home)>2.6)continue
+    flyTo(a,n,0,.62,{pace:.62,glide:1,side:(a.rng()<.5?-1:1)*(.24+.14*a.rng()),crouch:.1});return true
+  }
+  return false
 }
 export function birdHabit(a,player,all,dt){
   a.left-=dt

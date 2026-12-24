@@ -274,7 +274,7 @@ KT chose each of these from side-by-side pictures. The design is in
 - **Songbirds share the boughs** (`src/world/forestBirds.js`; KT, 24 December 2026). They have no branches of their own.
   Each keeps to its parts of the wood by day and takes any free bough there, one bird to a bough (`register.guests`).
   - The moment a monkey claims that bough, its vine or its trunk (`register.busy`), the bird calls and flies to another
-    free bough, or up into the leaves until one is free. A bird on its way turns off too. Monkeys never start on a bough
+    free bough, up to 6.5 units away. If there is none it sits on top of the leaves, wings folded, until one is free. A bird on its way turns off too. Monkeys never start on a bough
     with a bird, and may otherwise go anywhere.
   - Every so often a bird comes down to the verge of a footpath, clear of bushes, stones, flower beds and gardens, to hop about and peck for
     food. It goes up

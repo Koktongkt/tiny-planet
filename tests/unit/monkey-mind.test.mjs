@@ -139,6 +139,6 @@ test('songbirds share every bough with the monkeys and are gone before one gets 
       if (lane || bird.mode === 'ground') for (const m of f.monkeys) if (m.active) near = Math.min(near, m.pos.distanceTo(both.copy(bird.a.model.position)))
       const seats = life.visitors.map(v => v.site?.lane && v.mode === 'perch' ? v.site.lane.id : null).filter(x => x !== null); assert.equal(new Set(seats).size, seats.length, 'one bird to a bough') } }
   t.diagnostic(`left for a monkey ${left}, closest while perched or feeding ${near.toFixed(2)}, ${JSON.stringify(modes)}`)
-  assert.ok(left > 5); assert.ok(near > .14, `${near}`); assert.ok(modes.perch > modes.crown && modes.ground > 500, JSON.stringify(modes))
+  assert.ok(left > 5); assert.ok(near > .14, `${near}`); assert.ok(modes.perch > 20 * (modes.crown || 0) && modes.ground > 500, JSON.stringify(modes))
   f.hide(); life.hide(); assert.equal(f.canopy.register.guests.size, 0); life.share(null); f.dispose()
 })
