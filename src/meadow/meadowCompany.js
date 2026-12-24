@@ -40,9 +40,11 @@ const visitors=['momo','discover','kite','butterfly','herbs','notes','family','r
 export function company(visits,review){
  let current=null,delay=8,index=0,guest=0,sunset=false
  const walks=new Map(),tools=careProps()
+ /** is a villager brushing or feeding this sheep now? */
+ const tending=s=>current?.s===s&&current.time>0&&['brush','feed'].includes(current.name)
  function care(s,model){
    const c=current
-   if(!c||c.s!==s||!c.time||!['brush','feed'].includes(c.name))return
+   if(!tending(s))return
    const job=c.job??={contact:new Vector3(),kind:c.name,dur:4}
    job.t=c.time%4
    careAnimation(job,model,tools)
@@ -174,7 +176,7 @@ export function company(visits,review){
    }},0,1)
    return true
  }
- return {care,begin,finish,move,tick,offer,get current(){return current},walks}
+ return {care,tending,begin,finish,move,tick,offer,get current(){return current},walks}
 }
 export function gesture(B,st,S){
  const k=st.meadowMoment,t=st.momentTime
