@@ -1,0 +1,83 @@
+import art from './finds.json' with {type:'json'}
+import plans from '../../collections/islandPlan.json' with {type:'json'}
+import { catalogue, species } from '../../collections/catalogue.js'
+import { RECIPES } from '../../game/recipes.js'
+import { FORAGE, RELICS } from '../../systems/collection.js'
+import { FISH_TEXT } from '../../game/itemsC.js'
+import { PROFILES } from '../../talk/profiles.js'
+
+export const finds = Object.keys(art)
+const links = new Map()
+const fish = Object.fromEntries(species.map(f => [f.id,f]))
+const planned = Object.fromEntries(plans.map(r => [r.id,r.name]))
+const aliases = {pillow:'fluff_pillow',scarf:'wool_scarf',crylamp:'crystal_lamp',charm:'shard_charm',bridge:'bridgekit',ball:'onigiri',grill:'grilledfish',cookie:'acorn_cookie',cup:'teacup',hp:'honey_persimmon',pine:'pine_tea',packet:'seedpack'}
+const alternatives = ids => [...new Set([ids].flat().flatMap(i => aliases[i] ? [i,aliases[i]] : [i]))]
+export const name = id => art[id]?.name || catalogue[id]?.name || planned[id] || id.replaceAll('_',' ')
+export const person = id => PROFILES[id]?.name || id
+export const carried = (s,id) => s.inv[id] || Number(!!s.tools[id])
+export const known = (s,id) => !!(s.seen[id] || s.fish[id]?.count || carried(s,id) || s.personal.drawer[id] || s.journal.forage?.[id] != null || s.journal.relics?.[id] != null)
+export const discovered = (s,id) => s.satchel.first[id] ?? s.fish[id]?.firstDay ?? s.journal.forage?.[id]?.firstDay ?? s.journal.relics?.[id]?.firstDay
+const variants={jam_sky:['Skyberry Jam','skyjam'],soup_veg:['Garden Soup','veg']}
+export const book = [
+  ...RECIPES.map(r=>({ id:'live-'+r.id, name:variants[r.id]?.[0] || name(r.makes), live:true, category:'In game', station:r.at || r.cat, shelf:r.cat,
+    needs:r.needs.map(([i,n])=>[i.any || i,n]), icon:variants[r.id]?.[1] || r.makes })),
+  ...plans.map(r=>({...r,icon:r.id}))
+]
+export function uses(r,id) {
+  return r.needs.some(([ids])=>alternatives(ids).includes(id)) || r.study?.[0]===id || r.gift?.[1]===id
+}
+export function relatedTo(id) {
+  id=catalogue[id]?.base || id
+  if(!links.has(id)) links.set(id,book.filter(r=>uses(r,id)||r.icon===id||aliases[r.icon]===id))
+  return links.get(id)
+}
+export function checklist(s,r) {
+  return r.needs.map(([ids,need])=>{
+    const options=alternatives(ids)
+    return {label:[ids].flat().map(name).join(' or '), need, id:options.find(i=>carried(s,i)) || options[0],
+      have:options.reduce((n,i)=>n+carried(s,i),0), stored:options.reduce((n,i)=>n+(s.personal.drawer[i]||0),0)}
+  })
+}
+export function unlock(r) {
+  if(r.live) return 'Open the recipe book to check availability and make this.'
+  if(r.quest) return r.quest.join(' · ')
+  if(r.gift) return 'Give '+name(r.gift[1])+' to '+r.gift[0]
+  if(r.study) return r.study[1]+' · '+name(r.study[0])
+  return 'Discover each ingredient.'
+}
+const includes = (list,id) => list.split(' ').includes(id)
+export function group(id) {
+  const c=catalogue[id]
+  if(fish[id] || id==='fish')return 'Fish'
+  if(c?.cat==='tool')return 'Tools'
+  if(c?.cat==='food')return 'Food'
+  if(c?.cat==='decor')return 'Furniture'
+  if(RELICS.includes(id)||['treasure','keepsake','unlock'].includes(c?.cat)||includes('keepsake inscription ceramic message monkey_cache',id))return 'Keepsakes'
+  if(includes('rice wheat gold_wheat tea spring_tea fragrant_rice bamboo_shoot gold_shoot ginger onion yuzu turnip carrot honey nectar wild_honey water salt seaweed clam lotus_root water_nut strawberry apricot prize_fruit persimmon skyberry',id))return 'Ingredients'
+  if(includes('wood wool soft_fleece wax gold_comb flax feather bamboo stone pebble clay river_stone driftwood glass rare_glass mineral reed shell pearl spiral_shell rare_shell ancient_shell',id))return 'Materials'
+  return 'Foraging'
+}
+export function section(id) {
+  if(fish[id])return 'Fish'
+  if(includes('mushroom moon_fungus chanterelle',id)) return 'Fungi'
+  if(includes('crystal moon_crystal pebble stone mineral river_stone clay',id))return 'Minerals'
+  if(art[id]?.zone==='Lighthouse coast')return 'Shoreline'
+  if(group(id)==='Keepsakes')return 'Relics'
+  if(includes('wool soft_fleece honey wild_honey gold_comb wax firefly feather',id))return 'Wildlife'
+  if(Object.values(FORAGE).some(ids=>ids.includes(id)))return 'Seasonal'
+  return 'Flora & field'
+}
+export function info(id) {
+  const item=catalogue[id], f=fish[id], source=item?.from[0]
+  const season=Object.keys(FORAGE).find(k=>FORAGE[k].includes(id))
+  const when=f ? [f.season,f.time,f.weather].filter(x=>x!=='any').join(' · ') :
+    includes('spring_tea gold_shoot',id)?'Spring':includes('clam seaweed rare_shell pearl rare_glass message',id)?'Low tide':
+    includes('moon_fungus moon_crystal',id)?'Night':includes('chanterelle blue_lotus',id)?'Rain':
+    includes('nectar prize_fruit',id)?'Dry daylight':season || (['shore','base','edge'].includes(source?.condition)?'':source?.condition)
+  const rare=item?.actions.includes('donate') || ['rare','legend'].includes(f?.rarity) ||
+    includes('silver_leaf chanterelle moon_fungus ancient_seed monkey_cache gold_wheat four_leaf blue_bloom prize_fruit spring_tea fragrant_rice gold_shoot blue_lotus ancient_shell rare_shell rare_glass pearl message keepsake moon_crystal gold_comb soft_fleece',id)
+  const note=art[id]?.note
+  const text=note?.length>15?note:item?.desc || FISH_TEXT[id]?.desc
+  return {rare,where:art[id]?.zone || source?.location || (item?.recipes.length?'Crafted':'Island'),
+    when:when ? when.replaceAll(',',', ').replace(/^./,x=>x.toUpperCase()) : (art[id]?'All seasons':''),text, loved:item?.lovedBy.map(person) || [], actions:item?.actions || []}
+}

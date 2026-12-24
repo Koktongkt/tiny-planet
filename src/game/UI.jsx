@@ -5,16 +5,15 @@ import { visible as noteVisible, STEP_IDS } from '../systems/tutorial.js'
 import React, { Suspense, lazy, useEffect, useReducer, useRef, useState } from 'react'
 import { G, subscribe, emit, setPanel, count, reset, toast } from './store.js'
 import { haveFor, known, owned, canCraft, craft, ITEMS, RECIPES } from './craft.js'
-import { TOOLS, DECOR } from './items.js'
 import { Icon, IconDefs } from './icons.jsx'
 import { WorldPrompt } from './prompt/WorldPrompt.jsx'
-import { GAME, startPlace, confirmPlace } from './World.jsx'
+import { GAME, confirmPlace } from './World.jsx'
 import './ui.css'
 import '../ui/glass/glass.css'
 import { WX, GL, GLYPH_DEFS } from '../ui/glass/glyphs.js'
 import PLANET_ART from '../assets/ui/planet-btn.webp'
 import { weatherFor } from '../talk/state.js'
-import { BagSatchel, useSatchelFits, preloadBag } from '../ui/bag/BagSatchel.jsx'
+const BagSatchel = lazy(() => import('../ui/bag/BagSatchel.jsx'))
 import { QuestTracker, Hotbar, fireHot, HOT_N } from '../ui/glass/HudExtras.jsx'
 import { armAudio } from '../audio/arm.js'
 import { bootStage, BootMark } from '../boot.js'
@@ -32,7 +31,6 @@ idle(async () => {
   SBM.m = await import('../systems/live.js'); window.__sbReady = true; emit()
   SEM.m = await import('../systems/liveE.js'); window.__seReady = true; emit()
   SCM.m = await import('../systems/liveC.js'); window.__scReady = true; emit()
-  preloadBag()
   import('../ui/journal/book/preload.js').then(j => j.preloadJournal())
   bootStage('systems', 1)
 })
@@ -81,24 +79,11 @@ function Fly() {
   const hold = q.has('pick')
   return <>{list.map(f => <div key={f.id} className={'tp-fly' + (hold ? ' hold' : '')} style={{ '--x0': f.x + 'px', '--y0': f.y + 'px', '--x1': (bag ? bag.x + bag.width / 2 : innerWidth - 60) + 'px', '--y1': (bag ? bag.y + bag.height / 2 : 60) + 'px' }}><Icon id={f.item} size={46} /></div>)}</>
 }
-function Slot({ id, n, onClick, tag }) {
-  const perfect = typeof id === 'string' && id.endsWith('_perfect')
-  const icon = perfect ? id.slice(0, -8) : id
-  const item = ITEMS[id] || ITEMS[icon] || { name: id, desc: '' }
-  return <button className={'tp-slot' + (onClick ? ' act' : '') + (perfect ? ' perfect' : '')} onClick={onClick} title={item.desc}><Icon id={icon} size={52} />{perfect && <i className="tp-spark" aria-label="perfect">✦</i>}<span className="nm">{item.name}</span>{n != null && <span className="ct">×{n}</span>}{tag && <span className="tag">{tag}</span>}</button>
+function BagPanel() {
+  return <Suspense fallback={null}><BagSatchel sbm={SBM} onReset={() => {
+    if (confirm('Start over? Your bag, tools, decor and the bridge will be reset.')) { reset(); setPanel(null) }
+  }} /></Suspense>
 }
-function Bag() {
-  const inv = Object.entries(G.s.inv).filter(([, n]) => n > 0), decor = inv.filter(([k]) => DECOR.includes(k)), food = inv.filter(([k]) => ITEMS[k] && ITEMS[k].cat === 'food'), mats = inv.filter(([k]) => ITEMS[k] && !DECOR.includes(k) && ITEMS[k].cat !== 'food')
-  return <Panel title="Bag" icon="bag" onClose={() => setPanel(null)}>
-    <h4>Tools</h4><div className="tp-row">{TOOLS.map(t => G.s.tools[t] ? <Slot key={t} id={t} tag="owned" /> : <div key={t} className="tp-slot ghost"><Icon id={t} size={52} dim /><span className="nm">{ITEMS[t].name}</span><span className="tag dim">not yet</span></div>)}</div>
-    <h4>Gathered</h4>{mats.length ? <div className="tp-grid">{mats.map(([k, n]) => <Slot key={k} id={k} n={n} />)}</div> : <p className="tp-empty">Nothing yet — wander the forest and press E near things that shimmer.</p>}
-    {!!food.length && <><h4>Food <small>tap to eat — some give a little boost</small></h4><div className="tp-grid">{food.map(([k, n]) => { const b = SBM.m && SBM.m.buffFor(k); return <Slot key={k} id={k} n={n} onClick={b ? () => SBM.m.eatFood(k) : undefined} tag={b ? 'eat · ' + b : undefined} /> })}</div></>}
-    {!!decor.length && <><h4>Decor <small>tap to place near Home</small></h4><div className="tp-grid">{decor.map(([k, n]) => <Slot key={k} id={k} n={n} onClick={() => startPlace(k)} tag="place" />)}</div></>}
-    <div className="tp-foot"><span>{Object.keys(G.s.seen).length} / {Object.keys(ITEMS).length} things discovered</span><button className="tp-link" onClick={() => { if (q.has('ui') || confirm('Start over? Your bag, tools, decor and the bridge will be reset.')) { reset(); setPanel(null) } }}>Reset save</button></div>
-  </Panel>
-}
-// The Bag: the leather satchel when it fits the screen, the plain list panel on small portrait phones.
-function BagPanel() { return useSatchelFits() ? <BagSatchel sbm={SBM} onReset={() => { if (q.has('ui') || confirm('Start over? Your bag, tools, decor and the bridge will be reset.')) { reset(); setPanel(null) } }} /> : <Bag /> }
 function Recipes() {
   const bench = G.ui.atBench && G.near?.kind === 'bench' || q.get('ui') === 'craft'
   const cats = ['Tools', 'Food', 'Garden', 'Keepsakes', 'Decor', 'Unlock']
@@ -237,6 +222,7 @@ export function GameUI() {
   useGame()
   useEffect(() => {
     const k = (e) => {
+      if (G.ui.panel === 'bag' && (e.code === 'Tab' || (e.target?.matches?.('input,select') && e.code !== 'Escape'))) return
       if (e.repeat || (G.ui.panel === 'cottage' && e.code !== 'Escape')) return
       if (G.ui.fish || G.ui.lock || G.ui.cook) return
       if (G.ui.place) { if (e.code === 'KeyR') { G.ui.place.rot += Math.PI / 4; emit() } else if (e.code === 'KeyE' || e.code === 'Enter') confirmPlace(); else if (e.code === 'Escape') { G.ui.place = null; emit() } return }

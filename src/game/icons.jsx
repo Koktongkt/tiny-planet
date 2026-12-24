@@ -2,6 +2,7 @@
 // flat fills, warm-ink outlines (#4a3a35, round joins), one white highlight stroke, and a shared "wobble" filter
 // (feTurbulence + displacement) so lines feel inked by hand.
 import React from 'react'
+import { artwork } from '../ui/bag/artStyle.js'
 const I = '#4a3a35'
 const st = { stroke: I, strokeWidth: 2.6, strokeLinejoin: 'round', strokeLinecap: 'round' }
 const hl = { stroke: '#fff', strokeWidth: 2.2, strokeLinecap: 'round', fill: 'none', opacity: 0.7 }
@@ -94,6 +95,10 @@ export function IconDefs() {
   </svg>
 }
 export function Icon({ id, size = 44, wash = true, dim = false, style }) {
+  const art = artwork(id)
+  if (art) return <span aria-hidden="true" style={{display:'inline-block',flex:'none',width:size,height:size,position:'relative',...art,opacity:dim?.45:1,filter:dim?'grayscale(.8)':undefined,...style}}>
+    {id.endsWith('_perfect') && <span style={{position:'absolute',right:0,top:0,fontSize:size*.36,color:'#ffbd32',textShadow:'0 1px 2px #7f4110'}}>✦</span>}
+  </span>
   const d = D[id] || D.unknown
   return <svg viewBox="0 0 64 64" width={size} height={size} style={{ display: 'block', opacity: dim ? 0.45 : 1, filter: dim ? 'grayscale(0.9)' : undefined, ...style }} aria-hidden>
     {wash && <circle cx={32} cy={33} r={27} fill={d[0]} opacity={0.75} filter="url(#tp-wash)" />}

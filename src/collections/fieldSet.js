@@ -9,7 +9,7 @@ let phase,zone,ground
 function area(p,z,g){phase=p;zone=z;ground=g}
 function add(id,name,pose,draw,note=''){fields[id]={phase,zone,ground,name,pose,draw,note}}
 const each=(n,f)=>{for(let i=0;i<n;i++)f(i,i*tau/n)}
-function paint(k){
+export function paint(k){
  const oval=(x,y,z,a,b,c,col,rz=0,rx=0,out=true)=>k.ball([a,b,c],[x,y,z],col,{rot:[rx,0,rz],out,lo:true})
  const dot=(x,y,z,r,c)=>k.ball(r,[x,y,z],c,{lo:true,out:false})
  const disc=(x,y,z,r,h,c,rot=0)=>k.pill([r,h],[x,y,z],c,{rot:[rot,0,0],seg:16})

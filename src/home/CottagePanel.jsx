@@ -3,7 +3,8 @@ import { G, emit, setPanel, save } from '../game/store.js'
 import { startPlace } from '../game/World.jsx'
 import { Icon } from '../game/icons.jsx'
 import { DECOR, ITEMS } from '../game/items.js'
-import { books, outfits, transfer, storable, noteLimit } from './personal.js'
+import { books, outfits, noteLimit } from './personal.js'
+import Drawer from './Drawer.jsx'
 import './cottage.css'
 
 const titles = {
@@ -26,19 +27,6 @@ function Diary() {
       emit()
     }} />
     <small>{text.length} / {noteLimit} · Saves with your game</small>
-  </>
-}
-
-function Drawer() {
-  const [deposit, direction] = useState(true)
-  const items = Object.entries(deposit ? G.s.inv : G.s.personal.drawer).filter(([id, n]) => storable(id) && n > 0)
-  return <>
-    <div className="cottage-tabs">{[true, false].map(d =>
-      <button key={String(d)} aria-pressed={deposit === d} onClick={() => direction(d)}>{d ? 'From bag' : 'From drawer'}</button>)}</div>
-    {!items.length && <p>{deposit ? 'Gather flowers or wood to store here.' : 'The drawer is empty.'}</p>}
-    {items.map(([id, n]) => <button key={id} onClick={() => { if (transfer(G.s, id, deposit)) emit() }}>
-      <Icon id={id} size={32} /><span>{ITEMS[id].name} × {n}</span><b>{deposit ? 'Store 1' : 'Take 1'}</b>
-    </button>)}
   </>
 }
 
@@ -84,7 +72,7 @@ export default function CottagePanel() {
           </button>)}
         <button onClick={() => { s.book = null; emit() }} aria-pressed={!s.book}>Surprise me</button>
       </>}
-      {mode === 'drawer' && <Drawer />}
+      {mode === 'drawer' && <Drawer s={G.s} change={emit} />}
       {mode === 'desk' && <Diary />}
       {mode === 'decor' && <Decor />}
     </div>

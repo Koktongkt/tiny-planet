@@ -234,7 +234,7 @@ Open [Gathering in the wild](../gatherstudio.html) through Vite. The 24 examples
 
 The C+ layout and catalogue remain behind the existing development review switch. D also runs on the regular outdoor spots. It does not enable new recipes, release new inventory UI, replace the garden, or change the fishing minigame. The honey review uses the live bee farm jar. The old prop gallery remains a model reference. The bag is still one baked mesh, so a separate hinged flap is outside this pass.
 
-Run `node --test tests/unit/gather-motion.test.mjs tests/unit/satchel-pickup.test.mjs tests/unit/world-collections.test.mjs` and the desktop gather smoke. Retest farm approach, sheep contact, sloping terrain and reach on device before promotion. D awaits KT's review. Next is E17–20, covering the satchel interface, item details, discovery journal, sorting, favourites, recipe tracking and storage.
+Run `node --test tests/unit/gather-motion.test.mjs tests/unit/satchel-pickup.test.mjs tests/unit/world-collections.test.mjs` and the desktop gather smoke. Retest farm approach, sheep contact, sloping terrain and reach on device before promotion. KT approved D after the clearance pass below.
 
 ### D review • Face clearance
 
@@ -247,3 +247,38 @@ The review opens on sheep brushing. Inspect the stroke, tuft and satchel from th
 ### D approval and interaction coverage
 
 KT approved the revised face clearance and sheep brushing. The studio sampled all 107 catalogue entries in three timing modes. These include fish studies, shared yields and bonus items. This is model coverage, not 107 individual ground spawn types. Outdoor finds, the hive jar, fallen fruit, garden produce, forest herb beds and excavations use the same satchel controller. The flock follows the brush and transfers the tuft to the same bag. Bonuses share the source handoff. Fishing keeps its own reel until H. The expanded C+ population remains in the disposable field review until integration.
+
+## E • Satchel and discoveries, review build
+
+Based on D commit `fda7f1135ba62fab00764bd40c0670f0961a9396`. Open the bag with B or the touch menu. For an isolated sample inventory, run Vite and visit `/satchelstudio.html`. The sample uses the same component, simulated actions and a separate in-memory save. Closing it returns to the review screen.
+
+| Phase | What to check |
+| --- | --- |
+| 17 | The leather frame and category strip work on both layouts. Desktop keeps a detail pane beside the grid. On a phone, tap a tile to expand and tap the heading to return to the same scroll position. |
+| 18 | Each of the 107 field illustrations comes from the approved model. Inspect origin, availability, uses, loved gifts, day and quantities. A star marks a favourite. A green dot flags recent gains. The satchel asks again before spending a favourite or rarity. Existing gift, eat and placement systems handle the action. |
+| 19 | The field guide counts distinct finds. It keeps silhouettes for missing entries and reads existing fish records and first discovery dates. Check off silver monkey, moonlit rabbits and duck family observations by hand. The Journal shortcut opens the normal journal. Memories stays inside it. Museum rewards remain in J. |
+| 20 | Search, filter or sort stacks. Select an ingredient and view its recipes. The tracker separates the 24 in-game recipes from 122 planned entries and shows each ingredient's progress. Drawer contents are listed separately. Transfer one item at a time inside the cottage. |
+
+Version 10 adds acquisition order, first day, favourites, sighting notes and one tracked recipe. Migration leaves historical first days unknown where there was no dated record. The field guide never converts a fish sighting into an inventory item. The planning list does not grant recipes or make the C+ review placements permanent. A planned species-specific ingredient still needs the fishing rollout before it can be held separately.
+
+The satchel loads on demand. The 11 by 10 sheet uses 144-pixel cells. Keep the order of `src/ui/bag/finds.json` paired with `finds.webp`. To refresh both, run `studios/satchelArt.js` as a browser module in a separate empty Vite page and export `window.baked.data` as JSON and `window.baked.webp` as a decoded WebP. No second renderer is mounted in gameplay.
+
+Regression checks live in `tests/unit/satchel-inventory.test.mjs`. Check both screen sizes, the Food tab and eating, moving items between home and bag, favourites, tracking and the v9 migration before promotion.
+
+### E17 • Classic desktop refinement
+
+Use the painted Classic frame at 960 × 640 and larger. The 1400 × 934 layout extends the central section of the leather. It retains the handle, flap, stitched pockets, buckles and blanket. The default six-column grid uses 45-unit illustrations and fits four full rows in the sample inventory. Check 1366 × 768, 1440 × 900 and 1920 × 1080 as well as the existing portrait view. The controls over the painted close and reset labels keep their original actions and keyboard focus.
+
+### E18–20 • Finished goods and inventory polish
+
+The Classic frame keeps the native proportions of the flowers, scroll and pockets by extending the plain side leather separately. The footer opens Options, where reset keeps the original confirmation. Stars and green dots are explained there. The desktop grid retains six columns and four complete rows for the sample inventory. The guide can filter by discovery status and section. Recipe availability and category are independent filters. The Food card reads effects and game minutes from the live buff table.
+
+The shared icon renderer reads separate sheets for field finds and finished goods. Keep the keys in `fieldIds.json` in the same order as `finds.json`. The second sheet, `goods.webp`, is a 12 by 11 grid of 144-pixel cells. Its `goods.json` companion records the ordered 122 recipe designs and generic fish. Run `studios/bakeGoods.js` like the field art bake. The models in `studios/madeGoods.js` only run in that studio. The satchel, recipe lists and journal use flat renders with the same camera treatment, outlines and palette as the field collection.
+
+Live stacks keep their saved IDs and perfect dishes keep their sparkle. Skyberry jam and garden soup are distinct recipe illustrations. Their live outputs still stack with jam and soup respectively. Planned recipes use the finished output illustration even before they are playable. The artwork does not change recipes, unlock rules, stations or placed furniture geometry.
+
+### Milestone E · satchel trim review
+
+The satchel opens directly to the inventory. Design A uses three stitched tabs and a gold star badge, with no opening or tab transitions. The left footer shows the day and current season. Approved Journal A is a leather book with a gold star and ribbon. It opens the normal journal, retaining the last page. Storage is available only through Drawer at the cottage bedside lamp (F), using the existing personal drawer save. The studio has a separate Cottage preview to exercise both transfer directions.
+
+The detail pocket draws one continuous rounded seam. Both leaves sit above the favourite control. Inventory, guide and recipe buttons share a full inset selection ring. Scroll the selected tile into view within the grid, accounting for the desktop frame scale.
