@@ -126,9 +126,16 @@ function rabbit(){
  },(x,y,z)=>[x*(1-.145*y),y,z*(1-.095*y)+.039*Math.max(0,z)*Math.exp(-((y+.43)**2)/.08)],true,44)
  for(const s of [-1,1]){
    ear(head,s,false)
-   eye(head,s,23.1,-6.7,42.95,5.25,7.15,.39)
  }
- oval(head,[0,-12.1,48.5],[2.65,1.69,1.4],'#995139',(x,y,z)=>[x*(1+.46*y),y,z],false)
+ // both eyes blink as one, so they share a pivot. That pays for a nose that can twitch
+ const eyes=group(head,'eyes',0,-6.7,0)
+ for(const s of [-1,1]){
+   const e=new T.Group();e.position.set(s*23.1,0,42.95);e.rotation.y=s*.39;e.updateMatrix()
+   eye(e,s,0,0,0,5.25,7.15,0)
+   for(const m of [...e.children[0].children]){m.geometry.applyMatrix4(e.matrix);eyes.add(m)}
+ }
+ const nose=group(head,'nose')
+ oval(nose,[0,-12.1,48.5],[2.65,1.69,1.4],'#995139',(x,y,z)=>[x*(1+.46*y),y,z],false)
  line(head,[[0,-13,48.6],[0,-16,48.17],[0,-17.5,47.8]],.6,coffee)
  for(const s of [-1,1])line(head,[[0,-17.5,47.8],[s*3,-19.6,47.04],[s*5.4,-19.4,46.93],[s*6.8,-17.9,47.22]],.59,coffee)
  head.rotation.set(-.035,0,-.06)

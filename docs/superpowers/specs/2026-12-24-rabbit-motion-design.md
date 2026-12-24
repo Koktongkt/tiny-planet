@@ -1,7 +1,7 @@
 # Rabbit motion in the meadow and forest (design)
 
-Status: approach and new habits approved by KT, 24 December 2026. The strength (calm, medium or lively) is still KT's
-to pick from clips. No motion is committed before that.
+Status: built, 24 December 2026. KT approved the approach and the new habits, then picked **B, medium**, from clips of
+calm, medium and lively. Current rules are in `docs/animals.md`. Forest rabbits also doze and wash like the meadow ones.
 
 ## Intent
 The five meadow and three forest rabbits should feel like real little rabbits while staying soft and toy-like.

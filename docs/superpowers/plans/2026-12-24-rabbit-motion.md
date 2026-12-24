@@ -27,25 +27,25 @@ nothing snaps. The habit controllers only choose a mood; the motion file draws i
 ### Task 1: Hops and poses
 **Files:** create `src/meadow/rabbitMotion.js`, `tests/unit/rabbit-motion.test.mjs`; modify `src/meadow/meadowMotion.js`
 (`step`), `src/meadow/meadowWildlife.js` (one `eyes` pivot, and a `nose` pivot in the draw call that saves).
-**Produces:** `FEEL`, `hopAlong(a, dt, walking)` which owns `a.hop = {n, f, on, u, ...}`, and
+**Produces:** `hopAlong(a, dt, walking)` which owns `a.hop = {n, f, on, u, ...}`, and
 `poseRabbit(a, t, dt, walking, tilt, food)`.
-- [ ] Failing tests: planted while grounded at 30, 60 and 120 fps; on the ground for at least 35% of travel; at most 5
+- [x] Failing tests: planted while grounded at 30, 60 and 120 fps; on the ground for at least 35% of travel; at most 5
   hops a second at 1.24 units/s; down within 0.5 s of stopping; the drawn rabbit within 0.1 units of `a.n`; head and
   body pitch change under 0.2 radians a frame across every mood change; toes and paws never under the ground
-- [ ] Implement, then pass
+- [x] Implement, then pass
 
 ### Task 2: Habits
 **Files:** modify `src/meadow/meadowHabits.js`, `src/meadow/meadowHomes.js` (`joy` on bold and racer),
 `src/meadow/wildlife.js`, `src/world/forestWildlife.js`. Moods added: `tall`, `scratch`, `stretch`; `a.joyful` arms one leap.
-- [ ] Failing tests: every mood appears in both places; `stretch` follows `rest`; leaps only from bold and racer, and rare
-- [ ] Implement, then pass; run the existing meadow, forest and memory tests
+- [x] Failing tests: every mood appears in both places; `stretch` follows `rest`; leaps only from bold and racer, and rare
+- [x] Implement, then pass; run the existing meadow, forest and memory tests
 
 ### Task 3: Clips for KT
-- [ ] Today, calm, medium and lively side by side: browsing, dash, turn, graze and each new habit
-- [ ] **Stop for KT's pick**
+- [x] Today, calm, medium and lively side by side: browsing, dash, turn, graze and each new habit
+- [x] **Stop for KT's pick**
 
 ### Task 4: Land the pick
-- [ ] Reduce `FEEL` to the chosen values; update `docs/animals.md`, `docs/meadow.md`, `docs/camphor-forest.md`, the
+- [x] Reduce `FEEL` to the chosen values; update `docs/animals.md`, `docs/meadow.md`, `docs/camphor-forest.md`, the
   catalogue and the directory
-- [ ] Lint, unit, build, startup budget, forest and meadow budgets, quick smoke, footprint audit, memory startup suite,
+- [x] Lint, unit, build, startup budget, forest and meadow budgets, quick smoke, footprint audit, memory startup suite,
   and a look in the game at day, dusk and night; commit and push

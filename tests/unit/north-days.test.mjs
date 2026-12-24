@@ -70,6 +70,28 @@ test('three rabbits and three birds vary their ranges without cloning on day cha
   assert.ok(flying&&bird.site!==home)
   life.hide()
 })
+test('forest rabbits have the meadow habits too, stay clear of trunks and doze off in the rain',()=>{
+  const life=forestWildlife(grove,trees),seen=new Set()
+  for(const v of life.visitors.filter(v=>v.a.rabbit)){
+    life.update(.05,0,v.site.end,null,null,0)
+    const player=around(v.site.end,1.2/R,0)
+    for(let j=0;j<9000;j++){
+      life.update(.05,j*.05,player,null,null,0)
+      if(!v.a.model.visible)continue
+      seen.add(v.a.mood)
+      assert.ok(v.a.hop.n.distanceTo(v.a.n)*R<.1&&!insideBlocker(v.a.hop.n,{who:'pet'}))
+    }
+  }
+  for(const mood of ['graze','tall','scratch','wash','rest','stretch'])assert.ok(seen.has(mood),mood)
+  const v=life.visitors.find(v=>v.a.rabbit&&v.a.model.visible),{head,eyes}=v.a.nodes
+  let last=head.rotation.x,jump=0
+  for(let j=0;j<120;j++){
+    life.update(1/60,j/60,v.a.n,null,null,0,'sleep')
+    jump=Math.max(jump,Math.abs(head.rotation.x-last));last=head.rotation.x
+  }
+  assert.ok(jump<.2&&eyes.scale.y<.12,'eases to sleep')
+  life.hide()
+})
 test('residents keep their own refuge trunks, off the climbing trees and the other animals, and release on rain',()=>{
   const life=forestWildlife(grove,trees)
   const f=monkeyFamily(trees,life,null,{camphors:[...grove,...trees]})
