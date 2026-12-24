@@ -8,7 +8,7 @@ import { outsideKeeperRocks } from './world/keeperLayout.js'
 // layered edge vegetation (lazy chunk, mounted in an idle slot after the first frame)
 import * as THREE from 'three'
 import React, { useMemo } from 'react'
-import { R, rnd, place, randDir, around, pathDir, streamDir, streamHalf, windify } from './world.js'
+import { R, rnd, place, randDir, around, pathDir, streamDir, streamHalf, streamNear, windify } from './world.js'
 import { C, toon, paint, Instanced } from './common.jsx'
 import { VEG_OLD } from './world/vegFlag.js'
 import { foliage, fernGeo, tallGrassGeo, shrubGeo, shrubLo, rockGeo } from './scenery.js'
@@ -25,8 +25,10 @@ export default function EdgeVeg({ W }) {
     for (let i = 0; i < 1300 * DENS * (TOUCH ? 0.42 : 1); i++) { const t = rnd() * Math.PI * 2, fn = rnd() < 0.62 ? pathDir : streamDir, c = fn(t).normalize(); const f = fn(t + 0.01).normalize().sub(c), side = _ev.crossVectors(c, f).normalize(), off = (rnd() < 0.5 ? -1 : 1) * ((fn === streamDir ? streamHalf(t) + 0.05 : 0.2) + rnd() * 0.22) / R
       const n = c.clone().addScaledVector(side, off).normalize(); const r = rnd(); if (r < 0.62) put(tall, n, 0.7 + rnd() * 0.7, gc.clone().multiplyScalar(0.85 + rnd() * 0.25)); else if (r < 0.8) put(shrubs, n, 0.6 + rnd() * 0.5, sc[Math.floor(rnd() * 3)].clone()); else if (r < 0.88) put(rocks, n, 0.5 + rnd() * 0.6, rc.clone().multiplyScalar(0.9 + rnd() * 0.15), -0.015) }
     for (let i = 0; i < 260 * DENS; i++) { const n = randDir(); if (busy(n)) continue; put(rocks, n, 0.6 + rnd() * 1.1, rc.clone().multiplyScalar(0.88 + rnd() * 0.15), -0.02); if (rnd() < 0.5) put(ferns, around(n, 0.12 / R, rnd() * 6), 0.7 + rnd() * 0.4, fc.clone()) }
+    // the river's rocks are the lake's mossy stones (world/bankRocks.js): no other boulder sits on its banks
+    const offBank = (n) => { const s = streamNear(n); return OLD_WORLD || s.d - s.half > .2 }
     const clear = ({ n }) => deckLevel(n,-.14)===null && outsideHomeYard(n) && outsideMarket(n) && outsideKeeperRocks(n) && !nearNorthWalk(n, .22) // off the north wood's paths
-    return { ferns: ferns.filter(clear), shrubs: shrubs.filter(clear), tall: tall.filter(clear), rocks: rocks.filter(item => (!railTerrain || Math.abs(railOff(item.n))*R > .24 + .153*item.s) && !inFarm(item.n) /* no mossy lumps among the bee farm's flowers */ && !(!OLD_WORLD && item.n.y<-.59 && item.n.x>.38 && item.n.z>-.57 && item.n.z<.53) && (!peak.site || outsideGrove(item.n)) && clear(item) && item.n.dot(millVerge) < Math.cos(.24/R)) }
+    return { ferns: ferns.filter(clear), shrubs: shrubs.filter(clear), tall: tall.filter(clear), rocks: rocks.filter(item => offBank(item.n) && (!railTerrain || Math.abs(railOff(item.n))*R > .24 + .153*item.s) && !inFarm(item.n) /* no mossy lumps among the bee farm's flowers */ && !(!OLD_WORLD && item.n.y<-.59 && item.n.x>.38 && item.n.z>-.57 && item.n.z<.53) && (!peak.site || outsideGrove(item.n)) && clear(item) && item.n.dot(millVerge) < Math.cos(.24/R)) }
   }, [])
   const G_ = useMemo(() => ({ fern: fernGeo(6), fernLo: fernGeo(4), tall: tallGrassGeo(7), tallLo: tallGrassGeo(3), shrub: shrubGeo(), shrubLo: shrubLo(), rock: rockGeo(1, 2), rockLo: rockGeo(0, 2) }), [])
   const M_ = useMemo(() => ({ leaf: windify(toon('#ffffff', { vertexColors: true, side: THREE.DoubleSide }), 4, 0), shrub: foliage(toon('#ffffff', { vertexColors: true }), 1.5, 0.02), rock: paint(toon('#ffffff', { vertexColors: true }), 0.14, true, 14) }), [])

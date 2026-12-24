@@ -75,17 +75,17 @@ function terraceScarecrow() {
   return frame
 }
 // Riverbank pockets between the plunge pool and the village bridge.
-// Pockets are skipped inside the plunge pool's reach (the pool is wider than the river they assume), and only one
-// in three keeps a bank stone. Every rng() call still happens, so the pockets that remain keep their shapes.
+// Pockets are skipped inside the plunge pool's reach (the pool is wider than the river they assume), and none has a
+// stone: the river's rocks are the lake's mossy ones (bankRocks.js). Every rng() call still happens, so the pockets
+// that remain keep their shapes.
 const pool=WATERFALL?.foot.clone().normalize(), poolReach=WATERFALL ? WATERFALL.poolR*R+.3 : 0
 function millRiverBanks(mesh, planting){
   const rng=mulberry32(78511)
-  let pocket=0
   for(const side of [-1,1]){
     for(let start=.165+.009*rng(); start<.323; start+=.016+.014*rng()){
       if(side===1 && Math.abs(start-.262)<.021)continue
       const length=.20+.30*rng(), width=.035+.045*rng()
-      const drawn=!pool || riverDir(start).angleTo(pool)*R>poolReach, stoned=drawn && pocket++%3===0
+      const drawn=!pool || riverDir(start).angleTo(pool)*R>poolReach
       let previous
       for(let j=0;j<=9;j++){
         const t=j/9, u=start+t*length/RIVER_LEN
@@ -114,10 +114,7 @@ function millRiverBanks(mesh, planting){
           if(drawn)planting[id].push(plant)
         }
         if(j===4 || (j===7 && rng()<.42)){
-          const root=frame(.018,.003), q=place(root.clone().normalize(),0,rng()*6).q
-          const stone=fieldstone(.09+.10*rng(),.064+.055*rng(),.08+.06*rng(),rng)
-          const tone=rng()<.5?'#969887':'#aca698'
-          if(stoned && j===4)mesh.add(stone.applyQuaternion(q).translate(...root.toArray()),tone)
+          rng(); fieldstone(.09+.10*rng(),.064+.055*rng(),.08+.06*rng(),rng); rng() // where a stone was: same draws
         }
       }
     }

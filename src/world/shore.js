@@ -53,7 +53,7 @@ function resample(pts, closed) {
   const out = [], seq = closed ? [...pts, pts[0]] : pts
   for (let i = 0; i < seq.length - 1; i++) {
     const a = seq[i], b = seq[i + 1], k = Math.max(1, Math.ceil(a.n.angleTo(b.n) * R / STEP))
-    for (let j = 0; j < k; j++) { const t = j / k, n = a.n.clone().lerp(b.n, t).normalize(); out.push({ ...a, n, level: a.level + (b.level - a.level) * t, out: tangentOut(n, a.out.clone().lerp(b.out, t)) }) }
+    for (let j = 0; j < k; j++) { const t = j / k, n = a.n.clone().lerp(b.n, t).normalize(); out.push({ ...a, n, level: a.level + (b.level - a.level) * t, ...(j && b.channel ? { channel: true } : {}), out: tangentOut(n, a.out.clone().lerp(b.out, t)) }) }
   }
   if (!closed) out.push(seq.at(-1))
   return out
@@ -61,7 +61,16 @@ function resample(pts, closed) {
 
 const LAKE_C = zv(ZONES.lake), HARB_C = zv(ZONES.harbour), FOOT = WATERFALL ? WATERFALL.foot.clone().normalize() : null
 const POOL_W = FOOT ? height(FOOT) + 0.012 : 0, FOOT_T = FOOT ? streamNear(FOOT).t : 0
+const LAKE_CAP = ZONES.lake.r * 1.12 // the lake's drawn water: it lies over the first stretch of the channel below
 const lakeR = ZONES.lake.r * 1.6, harbR = ZONES.harbour.r * 1.3
+
+// Where the river, not the pool, the lake or the sea, owns the bank. The channel below the lake lies at sea level, so
+// ground height alone reads all of it as open sea: there a bank stands wherever the ground just outside the edge is dry.
+const LOWER = .63, SEA_FROM = { 1: .826, [-1]: .796 } // stations: the lake outlet, and where the coast takes over by the railway bridge
+const POOL_END = { 1: .163, [-1]: .162 } // where each bank clears the plunge pool and its rocks (the rice terraces are on -1)
+const dryOutside = (n, s) => visualGround(n.clone().addScaledVector(s, .2 / R).normalize()) > SEA_W + .015
+// the lake's contour also runs on up both channels; those points are kept in the run but are not shoreline
+const inChannel = (n) => { const s = streamNear(n); return s.d < s.half + (s.t > LOWER * TAU ? .3 : 0) }
 
 function riverRuns() {
   const N = 2400, runs = []
@@ -70,8 +79,13 @@ function riverRuns() {
     for (let i = 0; i <= N; i++) {
       const t = i / N * TAU, c = streamDir(t).normalize(), c2 = streamDir(t + 0.002).normalize(), tan = c2.clone().sub(c).normalize()
       const s = new THREE.Vector3().crossVectors(tan, c).normalize().multiplyScalar(side), n = c.clone().addScaledVector(s, streamHalf(t) / R).normalize()
-      if (wet(n)) { if (run.length > 1) runs.push({ kind: 'river', closed: false, pts: run }); run = []; continue }
-      run.push({ n, station: i / N, out: tangentOut(n, s), level: height(n) - 0.012 }) // the ribbon is draped: its edge is the waterline
+      const u = i / N, bank = u > LOWER && u < SEA_FROM[side] ? dryOutside(n, s) : (u > POOL_END[side] && u < .2) || !wet(n)
+      if (!bank) { if (run.length > 1) runs.push({ kind: 'river', closed: false, pts: run }); run = []; continue }
+      // the lake's water stands a little higher than the channel it lies over, so it meets the bank a little further out
+      const over = u > LOWER ? Math.min(1, Math.max(0, (LAKE_CAP - n.angleTo(LAKE_C)) * R / .25)) : 0
+      const level = over ? LAKE_W : height(n) - 0.012
+      if (over) n.addScaledVector(s, .12 * over / R).normalize()
+      run.push({ n, station: u, out: tangentOut(n, s), level }) // the ribbon is draped: its edge is the waterline
     }
     if (run.length > 1) runs.push({ kind: 'river', closed: false, pts: run }) }
   return runs
@@ -90,14 +104,50 @@ function seaRuns() { // march north from the south pole on every longitude
   return runs.map(pts => ({ kind: 'sea', closed, pts }))
 }
 
+// Carry each river bank on to the pool's, lake's or sea's shore beside it, so the two lips meet in one line: the last
+// stretch of both is dropped (the shore's own points are marked, not removed: its rocks are placed by index) and a
+// curve through the corner takes their place. ROUND: how far back along the [river, shore] it starts, in world units.
+// Wide on the low banks below the lake; tight above it, where the ground drops steeply and a wide curve would leave
+// the ink line up on the soil.
+const JOIN = .4, ROUND = { upper: [.12, .05], lower: [.28, .28] }
+function joinBanks(raw) {
+  const ends = []
+  for (const { kind, closed, pts } of raw) {
+    if (kind === 'river') continue
+    const at = (i) => closed ? pts[(i + pts.length) % pts.length] : pts[i], shore = (i) => !!at(i) && !at(i).channel
+    pts.forEach((end, i) => { if (shore(i) && shore(i - 1) !== shore(i + 1)) ends.push({ kind, end, i, step: shore(i - 1) ? -1 : 1, at }) })
+  }
+  const apart = (a, b) => a.n.angleTo(b.n) * R
+  for (const { kind: water, pts } of raw) {
+    if (water !== 'river') continue
+    for (const side of [0, -1]) {
+      const { station } = pts.at(side); let to = null, gap = JOIN
+      for (const e of ends) { const d = apart(e.end, pts.at(side)); if (d < gap) { gap = d; to = e } }
+      if (!to) continue
+      const { kind, end, step, at } = to, [back, on] = ROUND[station > LOWER ? 'lower' : 'upper']; let i = to.i
+      while (pts.length > 2 && apart(pts.at(side), end) < back) side ? pts.pop() : pts.shift()
+      while (at(i + step) && apart(at(i), end) < on) { at(i).channel = true; i += step }
+      const from = pts.at(side), last = at(i), drop = kind === 'lake' && station < LOWER ? 1 : 5 // where the curve takes the shore's level
+      for (let k = 1; k <= 8; k++) {
+        const t = k / 8, n = from.n.clone().lerp(end.n, t).lerp(end.n.clone().lerp(last.n, t), t).normalize()
+        const along = end.n.clone().sub(from.n).multiplyScalar(1 - t).addScaledVector(last.n.clone().sub(end.n), t)
+        const out = tangentOut(n, along.cross(n)); if (out.dot(from.out.clone().lerp(last.out, t)) < 0) out.negate()
+        const p = { n, station, out, level: k < drop ? from.level : last.level }
+        if (side) pts.push(p); else pts.unshift(p)
+      }
+    }
+  }
+  return raw
+}
+
 export const SHORE_RUNS = (() => {
   const raw = [
-    ...ring(LAKE_C, LAKE_W, lakeR, 360).map(r => ({ kind: 'lake', ...r })),
+    ...ring(LAKE_C, LAKE_W, lakeR, 360, n => ({ channel: inChannel(n) })).map(r => ({ kind: 'lake', ...r })),
     // the pool's contour also runs on down the river bed (it sits below pool level); those points would draw a grass
     // lip and an ink line down the middle of the outflow, so below the foot the pool's shore stops at the river's banks
     ...(FOOT ? ring(FOOT, POOL_W, WATERFALL.poolR * 2.5, 96, null, n => { const s = streamNear(n); return s.d > s.half || s.t < FOOT_T }).map(r => ({ kind: 'pool', ...r })) : []),
     ...riverRuns(), ...seaRuns()]
-  return raw.filter(r => r.pts.length > 1).map(r => ({ ...r, pts: resample(r.pts, r.closed) }))
+  return joinBanks(raw).filter(r => r.pts.length > 1).map(r => ({ ...r, pts: resample(r.pts, r.closed) }))
 })()
 
 // ---- coves: small sandy breaks in the sea bank, where she can walk down into the wadeable shelf ----
@@ -113,9 +163,9 @@ export const inCove = (n, padding = 0) => COVES.some(c => c.n.angleTo(n) < c.r +
 // ---- signed distance to the nearest shoreline point: exact within MAXD world units (all callers need: the fine band
 // < 0.9, bank colours < 0.3, water shading < 0.6); beyond that ±1, signed by whether the point is under water ----
 const MAXD = 0.9, CELL = 0.3, grid = new Map(), key = (i, j, k) => (i * 73856093) ^ (j * 19349663) ^ (k * 83492791)
-for (const r of SHORE_RUNS) for (const p of r.pts) { const kk = key(Math.floor(p.n.x * R / CELL), Math.floor(p.n.y * R / CELL), Math.floor(p.n.z * R / CELL)); if (!grid.has(kk)) grid.set(kk, []); grid.get(kk).push(p) }
+for (const r of SHORE_RUNS) for (const p of r.pts) { if (p.channel) continue; const kk = key(Math.floor(p.n.x * R / CELL), Math.floor(p.n.y * R / CELL), Math.floor(p.n.z * R / CELL)); if (!grid.has(kk)) grid.set(kk, []); grid.get(kk).push(p) }
 const FAR = MAXD, far = new Set()
-for (const r of SHORE_RUNS) for (const p of r.pts) far.add(key(Math.floor(p.n.x * R / FAR), Math.floor(p.n.y * R / FAR), Math.floor(p.n.z * R / FAR)))
+for (const r of SHORE_RUNS) for (const p of r.pts) if (!p.channel) far.add(key(Math.floor(p.n.x * R / FAR), Math.floor(p.n.y * R / FAR), Math.floor(p.n.z * R / FAR)))
 const _d = new THREE.Vector3()
 export function shoreDist(n) {
   { const a = Math.floor(n.x * R / FAR), b = Math.floor(n.y * R / FAR), c = Math.floor(n.z * R / FAR); let any = false // nothing within MAXD?

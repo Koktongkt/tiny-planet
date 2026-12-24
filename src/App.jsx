@@ -325,6 +325,7 @@ function LegacyGround() {
 
 // ship trim: Path / Stream ribbons (+ their shaders) live in the riverProps lazy chunk now (startup index -~2 KB gz)
 const PathLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Path }))), StreamLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Stream })))
+const BankRocksLazy = lazy(() => import('./world/BankRocks.jsx'))
 const RiverStonesLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.RiverStones })))
 
 // Keeper's Peak: the rock she stands on and the faces she cannot climb (world/keeperFloor.js, fetched near the peak)
@@ -2350,6 +2351,7 @@ function Planet() {
     {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><FootprintsLazy P={P} st={PST} home={HOME} /></Suspense>}
     <Traveller /><HomeLayer />{k >= 4 && <Details />}
     {k >= 4 && <Fireflies />}{k >= 4 && <Suspense fallback={null}><RiverStonesLazy colliders={COLLIDERS} houses={HOUSES} touch={TOUCH} /></Suspense>}
+    {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><OutdoorScenery><BankRocksLazy /></OutdoorScenery></Suspense>}
     {k >= 4 && GAMEON && <GameSlot />}
   </group></group>
 }

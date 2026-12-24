@@ -74,7 +74,7 @@ test('coarse away: the band adds at most 250k triangles', () => {
 
 test('rim on the waterline', () => {
   let bad = 0, cnt = 0
-  for (const r of SHORE_RUNS) for (let k = 0; k < r.pts.length; k += 11) { const p = r.pts[k]; cnt++
+  for (const r of SHORE_RUNS) for (let k = 0; k < r.pts.length; k += 11) { const p = r.pts[k]; if (p.channel) continue; cnt++
     // walk along out from 0.08 into the water to 0.08 onto land; the drawn surface must cross the water level in that span
     let crossed = false, prev = null
     for (let s = -0.08; s <= 0.0801; s += 0.01) { const n = p.n.clone().addScaledVector(p.out, s / R).normalize(), y = visualGround(n) + bankOffset(shoreDist(n), inCove(n)) - p.level

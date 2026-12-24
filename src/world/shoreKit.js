@@ -27,8 +27,8 @@ const step = (p, w) => p.n.clone().addScaledVector(p.out, w / R).normalize()
 const tint = (g, f) => { const p = g.attributes.position, a = new Float32Array(p.count * 3), n = new THREE.Vector3(), c = new THREE.Color(); for (let i = 0; i < p.count; i++) { f(n.fromBufferAttribute(p, i).normalize(), c); a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g }
 const paint = (g, c) => { const a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) { a[i] = c.r; a[i + 1] = c.g; a[i + 2] = c.b } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g }
 
-// contiguous stretches of a run where `ok(point)` holds
-function stretches(run, ok) { const out = []; let cur = []; for (const p of run.pts) { if (ok(p)) cur.push(p); else { if (cur.length > 1) out.push(cur); cur = [] } } if (cur.length > 1) out.push(cur); return out }
+// contiguous stretches of a run where `ok(point)` holds (the lake's contour up a channel is not shoreline)
+function stretches(run, ok) { const out = []; let cur = []; for (const p of run.pts) { if (!p.channel && ok(p)) cur.push(p); else { if (cur.length > 1) out.push(cur); cur = [] } } if (cur.length > 1) out.push(cur); return out }
 
 // a half-tube (upper semicircle, `seg` segments) along points `c[i]` with radius r, up = the sphere normal
 function halfTube(centres, r, seg = 4) {
@@ -87,12 +87,12 @@ const TURF = new THREE.Color('#80974e'), EARTH = new THREE.Color('#ab8159')
 export function buildShoreKit({ fine = true } = {}) {
   const lips = [], soils = [], inks = []
   const LIP_W = fine ? 0.06 : 0.035
-  const shelfRng = mulberry32(78511)
+  const shelfRng = mulberry32(78511), lowerRng = mulberry32(61403) // its own seed below the lake, so the banks above keep their shelves
   for (const run of SHORE_RUNS) {
     const rockyBank = p => run.kind === 'river' && p.station < .088
     if (run.kind === 'river') {
-      const exposed = p => !rockyBank(p) && (p.station < .165 || p.station > .324) && clear(p.n) && clear(step(p, .10))
-      for (const points of stretches(run, exposed)) addRiverShelves(points, lips, shelfRng)
+      const exposed = p => !rockyBank(p) && (p.station < .12 || p.station > .324) && clear(p.n) && clear(step(p, .10))
+      for (const points of stretches(run, exposed)) addRiverShelves(points, lips, points[0].station > .6 ? lowerRng : shelfRng)
     }
     const water = (p) => p.level - WATER_DROP
     // lip (and soil, coarse) — not in coves, not on structures, not along the harbour quays

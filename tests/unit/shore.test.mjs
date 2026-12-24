@@ -1,14 +1,14 @@
 // node --test tests/unit — shorelines traced from the drawn ground, the sea coves, signed distance to shore
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { budget } from './timing.mjs'
-import { R, zv, ZONES, waterAt, seaDepth } from '../../src/world.js'
+import { R, zv, ZONES, waterAt, seaDepth, streamDir, streamHalf } from '../../src/world.js'
 import { railOff } from '../../src/world/railway.js'
 import { VILLAGE } from '../../src/world/village.js'
 import { SHORE_FINE } from '../../src/world/shoreSetting.js'
 import { SHORE_RUNS, COVES, inCove, shoreDist, visualGround } from '../../src/world/shore.js'
 
 const kinds = new Set(SHORE_RUNS.map(r => r.kind))
-const all = SHORE_RUNS.flatMap(r => r.pts.map(p => ({ ...p, kind: r.kind })))
+const all = SHORE_RUNS.flatMap(r => r.pts.filter(p => !p.channel).map(p => ({ ...p, kind: r.kind }))) // not the lake's contour up the river channels
 
 test('runs cover every water body', () => {
   for (const k of ['river', 'lake', 'pool', 'sea']) assert.ok(kinds.has(k), `no ${k} run`)
@@ -31,6 +31,20 @@ test('points sit on the waterline, water on the inside', () => {
 
 test('spacing ≤ 0.05 world units', () => {
   for (const r of SHORE_RUNS) for (let i = 1; i < r.pts.length; i++) assert.ok(r.pts[i].n.angleTo(r.pts[i - 1].n) * R <= 0.0501, `${r.kind} gap at ${i}`)
+})
+
+test('the river has a bank on both sides, from the plunge pool to the lake and from the lake to the railway bridge', () => {
+  for (const side of [1, -1]) for (const [from, to] of [[.17, .372], [.655, .82]]) for (let u = from; u < to; u += .004) {
+    const t = u * Math.PI * 2, c = streamDir(t).normalize(), tan = streamDir(t + .002).normalize().sub(c).normalize()
+    const n = c.clone().addScaledVector(tan.cross(c).normalize(), side * streamHalf(t) / R).normalize()
+    const gap = Math.min(...all.map(p => p.n.angleTo(n))) * R
+    assert.ok(gap < .13, /* up to .12 out where the lake's water lies over the channel */ `no bank at station ${u.toFixed(3)}, side ${side}: nearest shoreline ${gap.toFixed(2)} away`)
+  }
+})
+
+test('no shoreline crosses the open river where it enters or leaves the lake', () => {
+  for (const u of [.36, .37, .65, .66, .67]) { const c = streamDir(u * Math.PI * 2).normalize()
+    assert.ok(Math.min(...all.map(p => p.n.angleTo(c))) * R > .25, `shoreline in mid river at station ${u}`) }
 })
 
 test('coves: three to five, on the sea coast, clear of the railway', () => {
