@@ -104,8 +104,9 @@ const terraceCentre = zv(ZONES.terraces)
 const terraceLimit = Math.cos(ZONES.terraces.r + .025)
 // Equivalent chord threshold for unit vectors, avoiding an acos for every candidate edge.
 const minEdgeSquared = 4 * Math.sin(.05 / (2 * R)) ** 2
+const list = (a) => { const out = new Array(a.length); for (let i = 0; i < a.length; i++) out[i] = a[i]; return out } // Array.from makes an object per number
 function refine([g, sd, near]) {
-  const p = g.attributes.position, idx = g.index.array, P = Array.from(p.array), mids = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), SD = Array.from(sd), NEAR = Array.from(near)
+  const p = g.attributes.position, idx = g.index.array, P = list(p.array), mids = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), SD = list(sd), NEAR = list(near)
   // An endpoint is shared by several edges. Sample the road once per vertex.
   const trailAt = new Uint8Array(p.count)
   const mid = (i, j) => {
@@ -150,21 +151,21 @@ export function buildGround({ fine = false, paint, isRock, rockPaint } = {}) {
   const p = g.attributes.position, n = new THREE.Vector3(), bankAt = new Float32Array(p.count * 2), col = new Float32Array(p.count * 3), c = new THREE.Color(), coast = new THREE.Color()
   for (let i = 0; i < p.count; i++) {
     n.fromBufferAttribute(p, i).normalize(); const vg = visualGround(n); paint(n, c, vg)
-    const w = sd[i], cove = w < 0.7 && inCove(n), { off, sea, pebbly } = bankShape(n, w, near[i], vg, cove, _bank), rock = keeperRockiness(n)
+    const w = sd[i], cove = w < 0.7 && inCove(n), byWater = Math.abs(w) < .6, { off, sea, pebbly } = bankShape(n, w, near[i], vg, cove, _bank), rock = byWater ? keeperRockiness(n) : 0
     bankAt[i * 2] = 1
-    if (sea > 0 || rock >= .1) {
+    if (byWater && (sea > 0 || rock >= .1)) {
       coast.copy(c)
       if (bankIsSoil(w, cove)) { const t = ss(-0.03, 0.03, w); coast.copy(SOIL_LO).lerp(SOIL, t); if (rock > 0) coast.lerp(_stone.copy(STONE_LO).lerp(STONE, t), rock) }
       else if (!cove && w > 0.03 && w < 0.1) coast.lerp(SUN, 0.25 * (1 - Math.abs(w - 0.06) / 0.04)) // the lip catches the light
       else if (cove && w < 0.25 && w > -0.3) coast.lerp(SAND, ss(0.25, 0.05, w) * 0.9)
       if (sea > 0 && Math.abs(w) < .29) coast.lerp(SAND, beachAt(n) * ss(.28, .035, w) * .87)
     }
-    if (rock < .1 && sea < 1 && Math.abs(w) < .6) {
+    if (byWater && rock < .1 && sea < 1) {
       // the meadow's colour runs on under the water; the ground's shader draws the bank over it, fading into the coast
       bankAt[i * 2] = w + 2 * rock; bankAt[i * 2 + 1] = sea > 0 ? -sea : pebbly
       if (w < .06 && w > -.2) c.lerp(grassColour(n, _turf, vg).lerp(WATERSIDE, .28), ss(.06, .02, w))
       if (sea > 0) c.lerp(coast, sea)
-    } else if (sea > 0 || rock >= .1) c.copy(coast)
+    } else if (byWater) c.copy(coast)
     if (w > .04) {
       const d = wearDistance(n)
       if (d < .26) {
@@ -184,21 +185,27 @@ export function buildGround({ fine = false, paint, isRock, rockPaint } = {}) {
 function facetRock(g, isRock, rockPaint) {
   const p = g.attributes.position, nr = g.attributes.normal, cl = g.attributes.color, idx = g.index.array
   const a = new THREE.Vector3(), b = new THREE.Vector3(), cc = new THREE.Vector3(), f = new THREE.Vector3(), mid = new THREE.Vector3(), col = new THREE.Color()
-  const P = Array.from(p.array), N = Array.from(nr.array), C = Array.from(cl.array), W = Array.from(g.attributes.bankAt.array), out = new Uint32Array(idx.length)
-  let next = p.count
+  const rock = new Uint8Array(idx.length / 3), out = new Uint32Array(idx.length); let next = p.count, count = p.count
   for (let t = 0; t < idx.length; t += 3) {
     a.fromBufferAttribute(p, idx[t]); b.fromBufferAttribute(p, idx[t + 1]); cc.fromBufferAttribute(p, idx[t + 2])
     mid.copy(a).add(b).add(cc).normalize(); f.copy(b).sub(a).cross(cc.sub(a)).normalize()
-    if (!isRock(mid, f)) { out[t] = idx[t]; out[t + 1] = idx[t + 1]; out[t + 2] = idx[t + 2]; continue }
+    if (isRock(mid, f)) { rock[t / 3] = 1; count += 3 }
+  }
+  const grown = (from, size) => { const to = new Float32Array(count * size); to.set(from); return to }
+  const P = grown(p.array, 3), N = grown(nr.array, 3), C = grown(cl.array, 3), W = grown(g.attributes.bankAt.array, 2)
+  for (let t = 0; t < idx.length; t += 3) {
+    if (!rock[t / 3]) { out[t] = idx[t]; out[t + 1] = idx[t + 1]; out[t + 2] = idx[t + 2]; continue }
+    a.fromBufferAttribute(p, idx[t]); b.fromBufferAttribute(p, idx[t + 1]); cc.fromBufferAttribute(p, idx[t + 2])
+    f.copy(b).sub(a).cross(cc.sub(a)).normalize()
     for (let k = 0; k < 3; k++) {
-      const i = idx[t + k]; P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(f.x, f.y, f.z)
-      col.fromBufferAttribute(cl, i); if (rockPaint) rockPaint(a.fromBufferAttribute(p, i).normalize(), f, col); C.push(col.r, col.g, col.b)
-      W.push(1, 0); out[t + k] = next++
+      const i = idx[t + k]; P.set([p.getX(i), p.getY(i), p.getZ(i)], next * 3); N.set([f.x, f.y, f.z], next * 3)
+      col.fromBufferAttribute(cl, i); if (rockPaint) rockPaint(a.fromBufferAttribute(p, i).normalize(), f, col); C.set([col.r, col.g, col.b], next * 3)
+      W[next * 2] = 1; out[t + k] = next++
     }
   }
   const o = new THREE.BufferGeometry()
-  o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3))
-  o.setAttribute('bankAt', new THREE.Float32BufferAttribute(W, 2))
+  o.setAttribute('position', new THREE.BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.BufferAttribute(N, 3)); o.setAttribute('color', new THREE.BufferAttribute(C, 3))
+  o.setAttribute('bankAt', new THREE.BufferAttribute(W, 2))
   o.setIndex(new THREE.BufferAttribute(out, 1)); return o
 }
 

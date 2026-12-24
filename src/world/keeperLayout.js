@@ -8,7 +8,8 @@ const banks = Array.from({length:10}, (_, i) => riverDir(i * .009))
 // 0..1: how far into the peak's rocky river reach n is (1 inside the rock banks, fading to 0 over a short margin)
 export function keeperRockiness(n) {
   if (OLD_WORLD) return 0
-  const c = Math.max(summit.dot(n) > Math.cos(.182) ? 1 : 0, ...banks.map(bank => bank.dot(n)))
+  if (summit.dot(n) > Math.cos(.182)) return 1
+  let c = 0; for (let i = 0; i < banks.length; i++) c = Math.max(c, banks[i].dot(n)) // called for every bank vertex: no garbage
   if (c >= 1) return 1
   const a = Math.acos(Math.min(1, c)), t = Math.min(1, Math.max(0, (.17 - a) / .045))
   return t * t * (3 - 2 * t)
