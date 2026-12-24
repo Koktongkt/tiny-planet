@@ -152,6 +152,16 @@ function callBird(reply){
   gain.gain.exponentialRampToValueAtTime(.0001,t+.17)
   voice.connect(gain).connect(bus.sfx);voice.start(t);voice.stop(t+.18)
 }
+// Boughs of the monkeys' trees that a songbird can reach from its own perch along a clear line, nearest first.
+function boughsNear(home,canopy){
+  const from=home.perch.clone().normalize(),out=[]
+  for(const lane of canopy.lanes){
+    const perch=lane.at(.8,.95,new Vector3()),end=perch.clone().normalize(),d=gap(from,end)
+    if(d<.7||d>3.6||legBlocked(from,end,room))continue
+    out.push({tree:lane.tree.t,lane,perch,end,base:end,dir:lane.dir.clone(),ground:at(end,.004),d})
+  }
+  return out.sort((a,b)=>a.d-b.d).slice(0,5)
+}
 // Independent foraging loops. Never route a rabbit through the trunk on
 // the opposite side of its patch. Birds transfer only along a clear chord.
 export function browsePatch(site,seed){
@@ -177,15 +187,22 @@ function meadowVisitor(group,homes,i,seed){
   a.n.copy(site.end);a.f.copy(site.dir)
   a.regular=homes.filter(h=>h.outing==null).length
   let elapsed=seed*3.1,up=1,wait=2+seed*.41,route=[],visiting=false
-  let flight=0,next=null,stay=28+seed*3,assigned=-1
+  let flight=0,next=null,stay=28+seed*3,assigned=-1,canopy=null,trips=0,home=null,hurry=1
+  // go: take off from one perch for another. A bough of the monkeys' is only borrowed
+  function go(to,speed=1){next=to;flight=0;hurry=speed;leaveBough();if(to.lane){home=site;canopy.register.guests.set(to.lane,a)}
+    a.f.copy(to.perch).sub(site.perch).projectOnPlane(a.n).normalize()}
+  function leaveBough(){if(canopy)for(const [lane,who] of canopy.register.guests)if(who===a)canopy.register.guests.delete(lane)}
+  function settleHome(){leaveBough();if(site.lane)site=home;if(next){if(!next.lane)site=next;next=null}}
+  function share(c){settleHome();canopy=c;if(bird)for(const h of homes)h.boughs=c?boughsNear(h,c):null}
   const arc=new Vector3()
-  function hide(){a.model.visible=false;actors.remove(a)}
+  function hide(){a.model.visible=false;actors.remove(a);if(bird&&(site.lane||next?.lane))settleHome()}
   function update(dt,player,friend,singing,day,shelter,period){
     // Different repeat lengths break the every-other-day shuffle. An
     // observer never sees a visitor change territory at a clock boundary.
     const excursion=homes.findIndex(h=>h.outing===day%12)
     const wanted=excursion>=0?excursion:(day+Math.floor(day/(seed+2))+seed*2)%a.regular
     if(!next&&!friend&&(!singing||shelter)&&(assigned<0||!a.model.visible||gap(player,a.n)>3.55)){
+      if(site.lane)settleHome()
       if(assigned!==day&&index!==wanted){
         index=wanted;site=homes[index];route=[];up=1;wait=2;slot=0
         a.n.copy(site.end);a.f.copy(site.dir)
@@ -224,26 +241,32 @@ function meadowVisitor(group,homes,i,seed){
       step(a,elapsed,dt,walking,!walking&&wait<1,!walking&&wait>1,false)
     }else{
       stay-=dt
-      if(!next&&!singing&&period!=='evening'&&up===1&&stay<=0&&site.neighbour){
-        next=site.neighbour;flight=0
-        a.f.copy(next.perch).sub(site.perch).projectOnPlane(a.n).normalize()
+      if(site.lane){
+        // a monkey is on its way to this bough: off at once, home to its own tree. It is only visiting
+        const wanted=canopy.register.busy(site.lane)
+        if(!next&&(wanted||shelter||period==='evening'||stay<=0&&!singing)){go(home,wanted?2.1:1);if(wanted)callBird(false)}
+      }else if(!next&&!singing&&period!=='evening'&&up===1&&stay<=0){
+        const reg=canopy?.register,free=trips++%2===0&&site.boughs?.filter(b=>!reg.busy(b.lane)&&!reg.guests.has(b.lane)&&gap(player,b.end)>.45)
+        if(free?.length)go(free[(trips+seed)%free.length]);else if(site.neighbour)go(site.neighbour);else stay=6
       }
+      // the bough it was heading for has been taken: back home instead, from wherever it is
+      if(next?.lane&&canopy.register.busy(next.lane)){const back=home;leaveBough();site={...next,perch:a.model.position.clone(),end:a.n.clone(),lane:null,passing:true};next=back;flight=0;hurry=2.1}
       if(next){
-        flight=min(1,flight+dt*1.15/gap(site.tree.n,next.tree.n))
+        flight=min(1,flight+dt*1.15*hurry/max(.4,gap(site.end,next.end)))
         const u=smooth(flight)
         a.perched=false;a.air=.1
         a.n.lerpVectors(site.end,next.end,u).normalize()
         step(a,elapsed,dt,false,0,false,false)
-        a.model.position.lerpVectors(site.perch,next.perch,u).addScaledVector(arc.copy(a.n),.24*sin(PI*u))
+        a.model.position.lerpVectors(site.perch,next.perch,u).addScaledVector(arc.copy(a.n),(site.passing?.06:.24)*sin(PI*u))
         if(flight===1){
-          site=next;next=null;index=homes.indexOf(site)
-          a.f.copy(site.dir);stay=25+seed*2+6*sin(elapsed)
+          site=next;next=null;if(!site.lane){index=homes.indexOf(site);home=null}
+          a.f.copy(site.dir);stay=(site.lane?16:25)+seed*2+6*sin(elapsed)
         }
         return
       }
       const {end,tree,dir,ground,perch}=site
       const cycle=22+(seed-2)*.83
-      const target=singing||period==='evening'||elapsed%cycle<cycle-5||gap(player,end)<.92?1:0
+      const target=site.lane||singing||period==='evening'||elapsed%cycle<cycle-5||gap(player,end)<.92?1:0
       const old=up
       up=MathUtils.clamp(up+Math.sign(target-up)*dt*1.45,0,1)
       a.perched=up===1
@@ -259,7 +282,7 @@ function meadowVisitor(group,homes,i,seed){
       }
     }
   }
-  return {update,hide,a,homes,get site(){return site},get flying(){return !!next}}
+  return {update,hide,share,a,homes,get site(){return site},get flying(){return !!next}}
 }
 const stops=[]
 auditSpots('pet','Camphor wildlife',stops)
@@ -326,7 +349,7 @@ export function forestWildlife(grove,north=[]){
     let best,dist=rabbit?1.65:3.08
     for(const v of visitors){
       const d=gap(rabbit?v.a.n:v.site.tree.n,player)
-      if(v.a.model.visible&&!v.flying&&v.a.rabbit===rabbit&&(rabbit||v.a.perched)&&d<dist){best=v;dist=d}
+      if(v.a.model.visible&&!v.flying&&!v.site.lane&&v.a.rabbit===rabbit&&(rabbit||v.a.perched)&&d<dist){best=v;dist=d}
     }
     return best
   }
@@ -483,5 +506,7 @@ export function forestWildlife(grove,north=[]){
     }
     if(singing&&host&&host.a.perched)host.a.model.rotateY(PI)
   }
-  return {group,perches,update,hide,choices,closest,sites,hosts,visitors,get visit(){return visit}}
+  // the monkeys' canopy: the songbirds visit its boughs when no monkey wants them. null when it goes
+  const share=canopy=>visitors.forEach(v=>v.share(canopy))
+  return {group,perches,share,update,hide,choices,closest,sites,hosts,visitors,get visit(){return visit}}
 }

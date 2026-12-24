@@ -30,8 +30,10 @@ function sunk(family, m) {
       worst = Math.max(worst, rad - Math.sqrt(d) * tree.s) } }
   return worst
 }
-// she stands by each climbing pair in turn, close enough to see the crew there
-const places = f => f.canopy.vines.map(v => ({ n: v.hook.clone().normalize(), move: 0 }))
+// she stands by each group of climbing trees in turn, close enough to see the crew there
+const spotBy = (f, g) => ({ n: f.canopy.trees.filter(t => t.group === g).reduce((v, t) => v.add(t.n), new Vector3()).normalize(), move: 0 })
+const crewOf = (f, player, day = 1, period = 'day') => { f.hide(); actors.clear(); f.update(.05, player, day, dry, period, false); return f.monkeys.filter(m => m.active).length }
+const places = f => { const out = [...new Set(f.canopy.trees.map(t => t.group))].map(g => spotBy(f, g)).map(p => [p, crewOf(f, p)]).filter(x => x[1] > 2).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]); f.hide(); actors.clear(); return out }
 
 test('the canopy is found in the game wood, and nobody needs it to live', () => {
   const f = make(); assert.ok(f.canopy.vines.length >= 2, `${f.canopy.vines.length} pairs`); assert.equal(f.monkeys.length, 7)
@@ -45,7 +47,7 @@ test('six different minds: most of a dry day in the trees, no collisions, nobody
     for (let i = 0; i < 3600; i++) { f.update(1 / 20, player, day, dry, 'day', false)
       for (const m of f.monkeys) { if (!m.active) continue
         all[m.i] = (all[m.i] || 0) + 1; if (m.air) { up[m.i] = (up[m.i] || 0) + 1; const s = m.air.steps[0]?.k; if (s) { seen.add(s); if (stories[m.i]?.at(-1) !== s) (stories[m.i] ||= []).push(s) } }
-        if (i % 7 === m.i % 7) { const d = sunk(f, m), low = !m.air && !m.bark; if (d > (low ? roots : worst)[0]) (low ? roots : worst).splice(0, 9, d, m.i, m.air?.steps[0]?.k ?? (m.bark ? 'bark' : m.route.length ? 'walk' : m.action), day, i) }
+        if (i % 7 === m.i % 7) { const d = sunk(f, m), low = !m.bark && (!m.air || m.air.steps[0]?.k === 'mount' && !m.air.t); if (d > (low ? roots : worst)[0]) (low ? roots : worst).splice(0, 9, d, m.i, m.air?.steps[0]?.k ?? (m.bark ? 'bark' : m.route.length ? 'walk' : m.action), day, i, m.air ? `tree ${m.air.tree.i} of ${m.air.tree.size}, from ${m.air.lane?.id} ${m.air.lane?.high} ang ${m.air.ang.toFixed(2)} lanes ${m.air.tree.lanes.map(l => l.ang.toFixed(2))}` : '') }
         assert.ok(m.pos.toArray().every(Number.isFinite)) }
       if (i % 4 === 0) { const live = f.monkeys.filter(m => m.active); for (const a of live) for (const b of live) if (a.i < b.i) { const d = a.pos.distanceTo(b.pos); if (d < crowd) { crowd = d; t.diagnostic(`closest ${d.toFixed(3)}: ${a.i} ${a.air?.steps[0]?.k} and ${b.i} ${b.air?.steps[0]?.k}`) } }
         chasers = Math.max(chasers, live.filter(m => m.air?.chase).length) } } }
@@ -72,7 +74,8 @@ test('rain, night, hiding and walking away free every bough and vine at once', (
 test('a persimmon from below brings a friendly monkey down to eat, and a wave is waved back', () => {
   const f = make(), [player] = places(f), taken = {}
   let a; for (let i = 0; i < 2000 && !a; i++) { f.update(.05, player, 1, dry, 'day', false, taken); a = f.monkeys.find(m => m.i !== 4 && m.air?.name && m.air.name !== 'nap' && !m.cd) }
-  assert.ok(a); assert.ok(f.greet(a, false)); f.update(.05, player, 1, dry, 'day', false, taken); assert.equal(a.air.steps[0].name, 'wave')
+  assert.ok(a); player.n.copy(a.air.tree.n).addScaledVector(a.air.lane.dir, .7 / R).normalize() // she walks up to its tree
+  assert.ok(f.greet(a, false)); f.update(.05, player, 1, dry, 'day', false, taken); assert.equal(a.air.steps[0].name, 'wave')
   let ate = false, called = false
   for (let i = 0; i < 4000 && !ate; i++) { f.update(.05, player, 1, dry, 'day', false, taken); if (!called && a.air?.name && a.air.name !== 'nap' && !a.cd) called = f.greet(a, true); if (called && !a.air && a.action === 'eat' && a.rest) ate = true }
   assert.ok(called && ate && gap(a.n, player.n) < 3); assert.ok(taken['cap-' + a.i + '-0'] === 1); f.dispose()
@@ -107,4 +110,34 @@ test('fruit offered while the way down is blocked is not taken, and is not remem
     const tree = a.air.lane.tree, had = tree.climber; tree.climber = 'somebody'; const left = a.air.left; tries++
     assert.equal(f.greet(a, true), false); assert.ok(!a.air.called && a.air.left === left); tree.climber = had }
   assert.ok(tries > 0); f.dispose()
+})
+test('journeys: monkeys travel through whole threes and fours, end to end, and never two on one vine', t => {
+  const f = make(), trips = {}, moves = {}; let worst = [-9]
+  const groups = [...new Set(f.canopy.trees.filter(q => q.size > 2).map(q => q.group))]; assert.ok(groups.length >= 3)
+  for (const g of groups) for (const day of [1, 4, 7, 10]) { const player = spotBy(f, g), seen = {}; f.hide(); actors.clear()
+    for (let i = 0; i < 3000; i++) { f.update(1 / 20, player, day, dry, 'day', false)
+      for (const m of f.monkeys) { if (!m.air) { delete seen[m.i]; continue } const at = m.air.tree; if (at.group !== g) continue; (seen[m.i] ||= new Set()).add(at.i); if (seen[m.i].size === at.size) trips[g] = (trips[g] || 0) + 1
+        if (m.air.steps[0]?.k === 'vine') moves[g] = (moves[g] || 0) + 1
+        if (i % 11 === m.i) { const d = sunk(f, m); if (d > worst[0]) worst = [d, m.i, m.air?.steps[0]?.k, g, day, i] } }
+      for (const v of f.canopy.vines) assert.ok(f.monkeys.filter(m => m.air?.steps[0]?.k === 'vine' && m.air.lane.link.vine === v).length < 2) } }
+  t.diagnostic(`whole trips ${JSON.stringify(trips)}, vine frames ${JSON.stringify(moves)}, deepest ${worst}`)
+  for (const g of groups) assert.ok(trips[g] > 0, `nobody went all the way through group ${g}`)
+  assert.ok(worst[0] < .012, `${worst}`); f.dispose()
+})
+test('some of them live south of the road part of the time, and every group has its days', t => {
+  const f = make(), groups = [...new Set(f.canopy.trees.map(q => q.group))], met = {}
+  for (const g of groups) for (const day of [0, 1, 3, 4, 6]) for (const period of ['morning', 'day']) met[g] = Math.max(met[g] || 0, crewOf(f, spotBy(f, g), day, period))
+  t.diagnostic(JSON.stringify(met)); for (const g of groups) assert.ok(met[g] > 0, `never anybody near group ${g}`); f.dispose()
+})
+test('songbirds visit the boughs and are gone before a monkey gets there', t => {
+  const f = make(); life.share(f.canopy); let visits = 0, flights = 0, near = 9
+  const birds = life.visitors.filter(v => !v.a.rabbit); assert.ok(birds.some(v => v.homes.some(h => h.boughs?.length)))
+  for (const bird of birds) for (const day of [1, 2, 4]) { f.hide(); life.hide(); actors.clear(); const player = { n: bird.homes[0].end.clone(), move: 0 }; let on = null
+    for (let i = 0; i < 5000; i++) { f.update(.05, player, day, dry, 'day', false); life.update(.05, i * .05, player.n, null, null, day, 'dry', 'day')
+      if (i === 0) player.n.copy(bird.site.end)
+      const lane = bird.a.perched ? bird.site.lane : null; if (lane && !on) visits++; if (!lane && on && f.canopy.register.busy(on)) flights++; on = lane
+      if (lane) for (const m of f.monkeys) if (m.active) near = Math.min(near, m.pos.distanceTo(bird.a.model.position)) } }
+  t.diagnostic(`visits ${visits}, left for a monkey ${flights}, closest while both there ${near.toFixed(2)}`)
+  assert.ok(visits > 3); assert.ok(flights > 0); assert.ok(near > .14, `${near}`)
+  f.hide(); life.share(null); assert.ok(birds.every(v => !v.site.lane)); f.dispose()
 })
