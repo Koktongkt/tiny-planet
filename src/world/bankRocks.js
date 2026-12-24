@@ -34,7 +34,7 @@ export function bankRockSites() {
       const offsets = [0, way * (big + widths[1] * .8), size > 2 ? -way * (big * (1.1 + .5 * rng()) + widths[2]) : 0]
       const rocks = widths.map((w, j) => {
         const p = run.pts[Math.min(run.pts.length - 1, Math.max(0, start + Math.round(offsets[j] / .05)))]
-        const n = p.n.clone().addScaledVector(p.out, -w * (.5 + .25 * rng()) / R).normalize()
+        const n = p.n.clone().addScaledVector(p.out, -w * (.05 + .25 * rng()) / R).normalize()
         return { n, level: R + p.level - WATER_DROP, out: p.out, w, dark: rng() < .45, spin: rng() * 6.283, group }
       })
       if (rocks.some(s => !clearOf(s.n, s.w))) continue
@@ -50,14 +50,13 @@ function clearOf(n, w) {
   return KEEP_CLEAR.every(([a, b, r]) => { for (let t = 0; t <= 1; t += .1) if (_p.copy(a).lerp(b, t).normalize().angleTo(n) * R < r + w) return false; return true })
 }
 
-export function bankRocks() {
-  return composeStatic(k => {
-    const stone = new THREE.DodecahedronGeometry(1)
-    for (const { n, level, out, w, dark, spin } of bankRockSites()) {
-      const f = out.clone().projectOnPlane(n).normalize().applyAxisAngle(n, spin)
-      const frame = new THREE.Matrix4().makeBasis(n.clone().cross(f), n, f).setPosition(n.clone().multiplyScalar(level + .1 * w))
-      k.within(frame, () => shoreStone(k, stone, w, dark))
-    }
-    stone.dispose()
-  })
+// sunk into the foot of the bank, so the turf and earth close in around them
+export function addBankRocks(k) {
+  const stone = new THREE.DodecahedronGeometry(1)
+  for (const { n, level, out, w, dark, spin } of bankRockSites()) {
+    const f = out.clone().projectOnPlane(n).normalize().applyAxisAngle(n, spin)
+    const frame = new THREE.Matrix4().makeBasis(n.clone().cross(f), n, f).setPosition(n.clone().multiplyScalar(level - .08 * w))
+    k.within(frame, () => shoreStone(k, stone, w, dark))
+  }
+  stone.dispose()
 }

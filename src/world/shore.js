@@ -104,7 +104,7 @@ function seaRuns() { // march north from the south pole on every longitude
   return runs.map(pts => ({ kind: 'sea', closed, pts }))
 }
 
-// Carry each river bank on to the pool's, lake's or sea's shore beside it, so the two lips meet in one line: the last
+// Carry each river bank on to the pool's, lake's or sea's shore beside it, so the two banks meet in one line: the last
 // stretch of both is dropped (the shore's own points are marked, not removed: its rocks are placed by index) and a
 // curve through the corner takes their place. ROUND: how far back along the [river, shore] it starts, in world units.
 // Wide on the low banks below the lake; tight above it, where the ground drops steeply and a wide curve would leave

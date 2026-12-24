@@ -273,7 +273,7 @@ function groundPaint(grassColour) {
     const marketDistance = v.angleTo(SQUARE_C) * R
     if (marketDistance < MARKET_LANDSCAPE_R) tmp.lerp(marketGrass, 0.38 * (1 - ss(3.4, MARKET_LANDSCAPE_R, marketDistance)))
     const sn = streamNear(v), gap = sn.d - sn.half
-    if (gap < 0.3) { if (gap < 0) tmp.copy(bed); else if (gap < 0.07) tmp.lerp(bankSoil.copy(soil).lerp(wetStone, keeperRockiness(v)), 0.85); /* wet stone under Keeper's Peak */ else tmp.lerp(bank, 0.5 * (1 - (gap - 0.07) / 0.23)) }
+    if (gap < 0.3) { if (gap < 0) tmp.copy(bed); else if (keeperRockiness(v) < .1) tmp.lerp(bank, .28 * (1 - gap / .3)); /* turf to the edge (bankEdge.js) */ else if (gap < 0.07) tmp.lerp(bankSoil.copy(soil).lerp(wetStone, keeperRockiness(v)), 0.85); /* wet stone under Keeper's Peak */ else tmp.lerp(bank, 0.5 * (1 - (gap - 0.07) / 0.23)) }
     { const wd = wornAt(v); if (wd > 0) tmp.lerp(wd > 0.55 ? sand : worn, Math.min(0.75, wd)) }
     { const se = squareEarth(v); if (se > 0) tmp.lerp(sqEarth, 0.88 * se * (0.85 + 0.15 * Math.sin(v.x * 210 + v.z * 170))) } // the market square's tamped earth, under the tiles (world/Square.jsx)
     zoneColour(v, tmp, h)
@@ -295,7 +295,7 @@ function ShapedGround() {
   useEffect(() => () => coarse?.forEach(g => g.dispose()), [coarse])
   useEffect(() => () => fine?.forEach(g => g.dispose()), [fine])
   useEffect(() => { if (L && (fine || !SHORE_FINE)) { window.__groundReady = true; bootStage('ground', 1) } }, [L, fine])
-  const mat = useMemo(() => openPondInGround(inkRim(paint(new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: WARM_RAMP }), 0.06, true, 1.6))), [])
+  const mat = useMemo(() => L && L.bankEdge(openPondInGround(inkRim(paint(new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: WARM_RAMP }), 0.06, true, 1.6)))), [L])
   return <>{chunks?.map((g, i) => <mesh receiveShadow key={i} geometry={g} material={mat} />)}</>
 }
 function LegacyGround() {
@@ -2294,7 +2294,7 @@ function GameSlot({ ui }) { const [, f] = useState(0); useEffect(() => onBoot('g
 window.__player = P
 // far zones (lake, harbour, cliff, terraces, ruins…) mount in the first idle slot after the first frame
 function DeferredZones() { return useIdleSlot(-1) ? <Zones /> : null }
-// look A shore kit (grass lip, foam beads, ink waterline): new world only, after the first frame
+// look A shore kit (ink waterline on sand and rock): new world only, after the first frame
 const ShoreKitLazy = lazy(() => import('./world/ShoreKit.jsx'))
 // the market square (world/Square.jsx, lazy: the village-house kit stays out of the startup chunk): its catalog cottages,
 // the paving and, under ?dev=square, the footprints of the slots still waiting for their assets

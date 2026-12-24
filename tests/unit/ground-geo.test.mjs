@@ -46,7 +46,7 @@ test('same drawn shape plus the bank (fine off)', () => {
 
 // ---- Task 3: the finer band along every shore, and the carved banks ----
 import { SHORE_RUNS, shoreDist, inCove, WATER_DROP } from '../../src/world/shore.js'
-import { bankOffset, bankIsSoil } from '../../src/world/groundGeo.js'
+import { bankOffset, bankIsSoil, turfBank } from '../../src/world/groundGeo.js'
 const F = buildGround({ fine: true, paint, isRock: noRock })
 const FP = F.attributes.position, FI = F.index.array
 const fv = (i) => new THREE.Vector3().fromBufferAttribute(FP, i)
@@ -75,21 +75,33 @@ test('coarse away: the band adds at most 250k triangles', () => {
 test('rim on the waterline', () => {
   let bad = 0, cnt = 0
   for (const r of SHORE_RUNS) for (let k = 0; k < r.pts.length; k += 11) { const p = r.pts[k]; if (p.channel) continue; cnt++
-    // walk along out from 0.08 into the water to 0.08 onto land; the drawn surface must cross the water level in that span
+    // walk along out from 0.08 into the water to 0.08 onto land; the drawn surface must cross the drawn water in that span
     let crossed = false, prev = null
-    for (let s = -0.08; s <= 0.0801; s += 0.01) { const n = p.n.clone().addScaledVector(p.out, s / R).normalize(), y = visualGround(n) + bankOffset(shoreDist(n), inCove(n)) - p.level
+    for (let s = -0.08; s <= 0.0801; s += 0.01) { const n = p.n.clone().addScaledVector(p.out, s / R).normalize(), y = visualGround(n) + bankOffset(shoreDist(n), inCove(n)) - (p.level - WATER_DROP)
       if (prev !== null && Math.sign(prev) !== Math.sign(y)) crossed = true; prev = y }
     if (!crossed) bad++ }
   assert.ok(bad <= cnt * 0.02, `${bad} of ${cnt} shore points with no rim crossing within 0.08`)
 })
 
-test('a soil band shows above the drawn water, none in coves', () => {
+test('a bare bank shows above the drawn water, none in coves', () => {
   assert.ok(WATER_DROP >= 0.04, 'water drawn lower so the bank stands proud')
   const lip = Math.max(...Array.from({ length: 21 }, (_, i) => bankOffset(i * 0.01, false)))
-  assert.ok(lip >= 0.02 && lip <= 0.04, `lip ${lip}`)
-  assert.ok(bankOffset(-0.04, false) <= -(WATER_DROP + 0.03), 'the wall goes below the drawn water')
+  assert.ok(lip > 0 && lip <= 0.02, `no raised rim: the ground swells ${lip}`)
+  assert.ok(bankOffset(0.03, false) > -WATER_DROP, 'dry just above the waterline')
+  assert.ok(bankOffset(-0.06, false) <= -(WATER_DROP + 0.03), 'the wall goes below the drawn water')
   assert.ok(bankIsSoil(0.0, false) && bankIsSoil(0.02, false) && !bankIsSoil(0.15, false)); assert.ok(!bankIsSoil(0.0, true), 'no soil in coves')
-  assert.ok(bankOffset(-0.04, true) > -(WATER_DROP + 0.03), 'coves slope gently')
+  assert.ok(bankOffset(-0.06, true) > -(WATER_DROP + 0.03), 'coves slope gently')
+})
+
+test('the ground says where each bank is, and nothing where there is no turf bank', () => {
+  const at = F.attributes.bankAt; assert.equal(at.count, FP.count)
+  let banks = 0, sand = 0
+  for (let i = 0; i < FP.count; i += 7) {
+    const n = fv(i).normalize(), w = shoreDist(n); if (Math.abs(w) > .2) continue
+    if (!turfBank(n)) { sand++; assert.equal(at.getX(i), 1, 'turf edge on sand or rock'); continue }
+    banks++; assert.ok(at.getX(i) >= w - 1e-4 && at.getX(i) < w + .2 + 1e-4, `bankAt ${at.getX(i)} at ${w}`)
+  }
+  assert.ok(banks > 500 && sand > 50, `${banks} bank and ${sand} sand points`)
 })
 
 test('build time (coarse at startup, fine in an idle slot)', () => {
@@ -104,7 +116,7 @@ test('ground sectors preserve every original triangle and all vertex attributes'
   assert.equal(chunks.reduce((n, g) => n + g.index.count, 0), G.index.count)
   const signature = (g, t) => Array.from({ length: 3 }, (_, k) => {
     const i = g.index.getX(t + k)
-    return Object.values(g.attributes).map(a => [a.getX(i), a.getY(i), a.getZ(i)].join(',')).join('/')
+    return Object.values(g.attributes).map(a => a.array.slice(i * a.itemSize, (i + 1) * a.itemSize).join(',')).join('/')
   }).join(';')
   const remaining = new Set()
   for (let t = 0; t < G.index.count; t += 3) remaining.add(signature(G, t))

@@ -128,6 +128,8 @@ export function buildVeg(env) {
   }
   // The forest's eye-level clumps (forestDensity.js): own seed, after every approved pass.
   if (env.dense) { const study = mulberry32(20261223); for (const p of env.dense) add(p.id, p.n, PRESETS.forest, study, p.s) }
+  // the river's bank pockets (bankPlants.js): own seed
+  if (env.bankPlants) { const river = mulberry32(2413); for (const p of env.bankPlants) add(p.id, p.n, PRESETS.lake, river, p.s, p.lift) }
   if(env.railPlants){
     const railSeed=mulberry32(6589)
     for(const p of env.railPlants)add(p.id,p.n,PRESETS.verge,railSeed,p.s,p.lift)
