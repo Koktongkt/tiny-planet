@@ -100,7 +100,10 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
     const g=refs[sp.id]
     const season=FORAGE_BY_ID[sp.item]
     r.state=stage(sp,G.s.day,G.s.taken[sp.id],wet,rot.a)
-    const near=P.n.distanceToSquared(sp.n)<(4.6/R)**2
+    const distance=P.n.distanceToSquared(sp.n)
+    const near=distance<(4.6/R)**2
+    // Keep a margin around the existing visibility radius to avoid churn at the edge.
+    if(r.find&&distance>(5.1/R)**2)bank.release(sp.item,r)
     const current=seasonOverride||T.season
     const guest=rotation&&(season?.season.includes(rotation)||rotation==='spring'&&['spring_tea','gold_shoot'].includes(sp.item))
     const allowed=inWindow(sp.item,G.s.day,wet,T.night>.5,guest?rotation:current,rot.a)
@@ -176,7 +179,7 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
    delete G.fieldHarvest
    L.spots.splice(L.spots.length-extras.length,extras.length)
    for(const id of registered){delete ITEMS[id];DRAWER_ITEMS.delete(id)}
-   for(const r of records.values()){r.find?.removeFromParent();r.base?.removeFromParent()}
+   for(const [sp,r] of records)bank.release(sp.item,r)
    bank.dispose()
    if(window.__fields===pass)delete window.__fields
   }

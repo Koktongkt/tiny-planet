@@ -74,3 +74,7 @@ The split does not optimize game rendering or remove the existing triangle-budge
 Use SAVE_VERSION for migrated saves, PROFILES for journal entries and ACTIVE_DIG_SITES for dig locations. Retired site IDs leave holes in existing saves. Exercise each live ID and check the resulting rewards. Wait for the persisted day and gathered item before reloading. Poll state independently of animation frames on software renderers.
 
 Orbit uses a simplified index for dense static meshes and drops the extra folded grass layer. Returning to ground level restores the original geometry. In the forest, visible instances determine the nearest detail tier. Check both device profiles with the existing triangle and draw-call budgets when changing these paths.
+
+### Full release checks on a pull request
+
+Include `[full regression]` in the description of a same-repository PR before opening it or pushing the next commit. This runs all smoke shards, all render views, four mobile memory suites and an installed Chromium app check in addition to ordinary PR checks. Editing the description alone does not start a run. The installation uses a disposable browser profile. The test checks standalone display mode, field registrations and station panels in the production build. Safari and iOS Home Screen checks still require a device.

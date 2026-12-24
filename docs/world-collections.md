@@ -379,3 +379,18 @@ Run `node --test tests/unit/exhibitions.test.mjs tests/unit/lake-field.test.mjs`
 Dry plant sources qualify for a butterfly by day or fireflies after dark on one of 19 day offsets per source. The world instance shows at most one rare response per game day. Reloading the world resets that cap. These effects never roll loot or add a post-collection animation.
 
 Longer timing extends manual cooking from 6.4 to 9.5 seconds and relaxes fishing input windows. Calmer motion also gives more time for manual cooking. Quiet fishing auto-hooks and limits tension. The player still reels using touch, E, Space or Enter. The cooking minigame and museum interior redesigns remain separate work.
+
+## Milestone L · Release integration
+
+This section supersedes earlier review-only instructions for the current world. The isolated studios remain available for design review.
+
+| Phase | Release checks |
+|---|---|
+| 45 | Use the existing desktop and touch budgets and all four memory suites. Field models load within 4.6 units and release beyond 5.1 units. Copies share their geometry until the last nearby placement leaves. The prop kit retains ownership of the original eight studies. |
+| 46 | Check both desktop and mobile smoke shards and the installed browser app. Use the home bench for Workshop, the windmill and apiary for processing, and the cottage stove for Cookbook. Developer framing and season overrides require a development build with both review flags. |
+| 47 | Run the catalog and migration tests alongside ordinary play. Check 107 original finds, 80 projects, 42 meals and drinks, 30 fish species, 76 gallery records and 24 rewards. Twelve fish overlap the original finds. Historical catch counts never create new inventory. |
+| 48 | Integrate upstream changes on the candidate branch and request full regression on its PR. Review all job results before merging. |
+
+The world keeps its summer scenery and summer forage. While seasons are paused, additional crops rotate on the normal seven-day calendar so field peas, spring tea and other seasonal ingredients remain obtainable. Rain, tide, night and regrowth rules still apply. The Hoshino exchange remains available for eligible specimens. Physical donations consume one eligible item. The aquarium accepts catch records and wildlife accepts observations or album evidence.
+
+The extended field adds 53 placements. The normal save loads them and the workshop without developer flags. Check `tests/unit/collections-release.test.mjs` for model, icon, save, donation and disposal coverage. The separately deferred cooking interaction redesign and museum room rebuild remain outside this release.

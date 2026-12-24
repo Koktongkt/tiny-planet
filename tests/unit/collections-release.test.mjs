@@ -63,3 +63,20 @@ test('each original survives Hoshino handover and reload, with favourites and du
   assert.equal(t.inv[id],1)
  }
 })
+test('leaving a field releases only the last copy of a shared find',()=>{
+ const bank=artBank(),a=bank.borrow('wheat'),b=bank.borrow('wheat')
+ const geo=a.find.children[0].geometry
+ assert.equal(b.find.children[0].geometry,geo)
+ let disposed=0
+ geo.addEventListener('dispose',()=>disposed++)
+ bank.release('wheat',a)
+ bank.release('wheat',a)
+ assert.equal(disposed,0)
+ bank.release('wheat',b)
+ assert.equal(disposed,1)
+ const c=bank.borrow('wheat')
+ assert.notEqual(c.find.children[0].geometry,geo)
+ geometry(c.find,'wheat')
+ bank.dispose()
+ assert.equal(disposed,1)
+})

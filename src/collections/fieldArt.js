@@ -33,6 +33,12 @@ function base(item){
 }
 export function artBank(){
  const models=new Map()
+ function retire(item,m){
+   // The eight original studies belong to the shared prop kit.
+   for(const child of m.base.children)child.geometry.dispose()
+   if(!m.original)for(const child of m.find.children)child.geometry.dispose()
+   models.delete(item)
+ }
  return {
   borrow(item){
    if(!models.has(item)){
@@ -41,17 +47,22 @@ export function artBank(){
     find.scale.multiplyScalar(size)
     find.position.y=item==='firefly'?.16:item==='berries'?.037:item==='rice'?.019:.004
     find.traverse(o=>{if(o.isMesh&&!o.userData.outline)o.receiveShadow=true})
-    models.set(item,{find,base:base(item),original})
+    models.set(item,{find,base:base(item),original,users:0})
    }
    const m=models.get(item)
+   m.users++
    return {find:m.find.clone(),base:m.base.clone(),soft:plant.has(item)||item==='berries'}
   },
+  release(item,r){
+   if(!r.find)return
+   r.find.removeFromParent()
+   r.base.removeFromParent()
+   r.find=r.base=null
+   const m=models.get(item)
+   if(m&&!--m.users)retire(item,m)
+  },
   dispose(){
-   for(const {find,base,original} of models.values()){
-    for(const child of base.children)child.geometry.dispose()
-    if(!original)for(const child of find.children)child.geometry.dispose()
-   }
-   models.clear()
+   for(const [item,m] of models)retire(item,m)
   }
  }
 }
