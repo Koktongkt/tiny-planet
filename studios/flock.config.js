@@ -11,7 +11,7 @@ const review={
   enforce:'pre',
   transform(code,id){
     if(id.endsWith('/src/App.jsx')){
-      code=swap(code,'villager-${i}`), ref','villager-${i}`) || q.has("flockCam"), ref')
+      code=swap(code,'useIdleSlot(i, modelMark), ref','useIdleSlot(i, modelMark) || q.has("flockCam"), ref')
       code=swap(code,"if (VIEW.mode === 'follow') {\n      const cz", "if (!window.sheepCamera && VIEW.mode === 'follow') {\n      const cz")
       code=swap(code,"else if (VIEW.mode === 'zone' || VIEW.mode === 'lineup')", "else if (window.sheepCamera || VIEW.mode === 'zone' || VIEW.mode === 'lineup')")
       return swap(code, " : ZVIEWS[window.harbourView||q.get('z')] || ZVIEWS.lake", " : window.sheepCamera || ZVIEWS[window.harbourView||q.get('z')] || ZVIEWS.lake")

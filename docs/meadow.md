@@ -56,7 +56,19 @@ meadowWeather.js derives dawn and evening from the signed solar phase. meadowAir
 
 ## Cloud Sheep and actor spacing (Phase 9A–9F)
 
-The selected flock uses four copies of one soft-blush model. There are no names or alternate breeds. Grazing uses a short head dip and chewing in the existing grass. The player can pet, hand-feed, brush for daily wool and sit with the flock. Pip can greet, play, guide a stray and rest beside a sheep. The nap requires room for his snout as well as the fleece.
+The selected flock uses four copies of one soft-blush model. There are no names or alternate breeds. Grazing uses the existing grass. The player can pet, hand-feed, brush for daily wool and sit with the flock. Pip can greet, play, guide a stray and rest beside a sheep. The nap requires room for his snout as well as the fleece.
+
+### The calm flock · approved 24 December 2026
+
+KT asked for a calm flock whose sheep don't read as one unit, then picked **spacing B** (1.5 units) and **grazing B** (0.75) from a three-step ladder of each. The spacing alternatives were 1.1 and 1.9, and the grazing ones 0.5 and 1. Both are the defaults of `makeFlock` in [cloudFlock](../src/meadow/cloudFlock.js).
+
+- Six pastures and the ridge tree fill a dry day. Each move deals a new, uneven arrangement, so the outline never repeats. The leader sets off first and the sleepy one last. By day the nearest neighbour is about 1.4 units away (0.7 before). Pairs meet, then part.
+- A graze keeps the head down for 6 to 12 seconds with small steps forward, then a look up to chew. Heads are down for about 27% of the grazing day (5% before).
+- At midday and in rain they rest under the tree while one keeps watch, taking turns. At night they all sleep. A world that opens at any hour finds them already in place.
+- Extend a sleep by raising `span`. Never replay the action, which lifts her head. If the way to her spot stays shut, a sheep settles where she is.
+- [cloudMotion](../src/meadow/cloudMotion.js) eases speed and turning, steps the feet round in a turn and blends each change of action from the last pose shown. Pass it `span` and `turning(s, dt)`.
+
+Check with `node --test tests/unit/cloud-flock.test.mjs`.
 
 Regular play and the [review build](../studios/CloudSheep.md) use the same flock, daily wool IDs and [actor spacing rules](blocking-framework.md#moving-characters).
 
