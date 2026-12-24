@@ -15,6 +15,7 @@ import { denseTrees, setBackGrove } from './world/forestDensity.js'
 import { northWood, northTrees, northLogBlocks, inNorthGround, nearNorthWalk, nearNorthWood, NORTH_CENTRE } from './world/northWood.js'
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
+import {coastRocks} from './world/coastRocks.js'
 import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
 import {guestBank,restingAtLake} from './world/lakeBank.js'
 import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
@@ -273,7 +274,7 @@ function groundPaint(grassColour) {
     const marketDistance = v.angleTo(SQUARE_C) * R
     if (marketDistance < MARKET_LANDSCAPE_R) tmp.lerp(marketGrass, 0.38 * (1 - ss(3.4, MARKET_LANDSCAPE_R, marketDistance)))
     const sn = streamNear(v), gap = sn.d - sn.half
-    if (gap < 0.3) { if (gap < 0) tmp.copy(bed); else if (gap < 0.07) tmp.lerp(bankSoil.copy(soil).lerp(wetStone, keeperRockiness(v)), 0.85); /* wet stone under Keeper's Peak */ else tmp.lerp(bank, 0.5 * (1 - (gap - 0.07) / 0.23)) }
+    if (gap < 0.3) { if (gap < 0) tmp.copy(bed); else if (keeperRockiness(v) < .1) tmp.lerp(bank, .28 * (1 - gap / .3)); /* turf to the edge (bankEdge.js) */ else if (gap < 0.07) tmp.lerp(bankSoil.copy(soil).lerp(wetStone, keeperRockiness(v)), 0.85); /* wet stone under Keeper's Peak */ else tmp.lerp(bank, 0.5 * (1 - (gap - 0.07) / 0.23)) }
     { const wd = wornAt(v); if (wd > 0) tmp.lerp(wd > 0.55 ? sand : worn, Math.min(0.75, wd)) }
     { const se = squareEarth(v); if (se > 0) tmp.lerp(sqEarth, 0.88 * se * (0.85 + 0.15 * Math.sin(v.x * 210 + v.z * 170))) } // the market square's tamped earth, under the tiles (world/Square.jsx)
     zoneColour(v, tmp, h)
@@ -295,7 +296,7 @@ function ShapedGround() {
   useEffect(() => () => coarse?.forEach(g => g.dispose()), [coarse])
   useEffect(() => () => fine?.forEach(g => g.dispose()), [fine])
   useEffect(() => { if (L && (fine || !SHORE_FINE)) { window.__groundReady = true; bootStage('ground', 1) } }, [L, fine])
-  const mat = useMemo(() => openPondInGround(inkRim(paint(new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: WARM_RAMP }), 0.06, true, 1.6))), [])
+  const mat = useMemo(() => L && L.bankEdge(openPondInGround(inkRim(paint(new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: WARM_RAMP }), 0.06, true, 1.6)))), [L])
   return <>{chunks?.map((g, i) => <mesh receiveShadow key={i} geometry={g} material={mat} />)}</>
 }
 function LegacyGround() {
@@ -325,6 +326,7 @@ function LegacyGround() {
 
 // ship trim: Path / Stream ribbons (+ their shaders) live in the riverProps lazy chunk now (startup index -~2 KB gz)
 const PathLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Path }))), StreamLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Stream })))
+const BankRocksLazy = lazy(() => import('./world/BankRocks.jsx'))
 const RiverStonesLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.RiverStones })))
 
 // Keeper's Peak: the rock she stands on and the faces she cannot climb (world/keeperFloor.js, fetched near the peak)
@@ -624,7 +626,7 @@ const NORTH_BIG = NORTH_TREES.filter(t => t.role === 'edge')
 const NORTH_CULL = northWood ? [NORTH_CENTRE] : undefined
 const EDGE_TREES = [...DENSE_TREES, ...NORTH_TREES].filter(t => t.role === 'edge'), SAPLINGS = [...DENSE_TREES, ...NORTH_TREES].filter(t => t.role === 'sapling')
 const NORTH = northWood ? { trees: NORTH_TREES, anchors: [...NORTH_TREES, ...DENSE_TREES, ...WILD.wild], ctx: NORTH_CTX } : null
-if(!OLD_WORLD) addBlockers('coast',[...coastGarden.map(({id,...b})=>({...b,what:id})),...skerries.map(({n,r})=>({n,r})),...coastPosts,...coastHouses,...coastStalls,{n:coastLight.n,r:.402/R}])
+if(!OLD_WORLD) addBlockers('coast',[...coastGarden.map(({id,...b})=>({...b,what:id})),...[...skerries,...coastRocks].map(({n,r})=>({n,r})),...coastPosts,...coastHouses,...coastStalls,{n:coastLight.n,r:.402/R}])
 addBlockers('zone', ZONE_COLLIDERS.filter(c => (OLD_WORLD || !MILL_FIELD.includes(c.n)) && !(woodland && CAMPHORS.some(t=>t.n===c.n))).map(c => ({ ...c, usable: c.n === Zc.lake || c.n === Zc.harbour /* the dock and the quays stand over them */, what: c.n === Zc.lake ? 'lake' : c.n === Zc.harbour ? 'harbour' : c.n === Zc.cliff ? 'cliff' : c.n === Zc.giant ? 'giantTree' : c.n === millSite ? 'mill' : HARBOUR_HOUSES.includes(c.n) ? 'harbourHouse' : MILL_FIELD.includes(c.n) ? 'millField' : CAMPHORS.some(k => k.n === c.n) ? 'camphor' : 'ruinColumn' })))
 if (!OLD_WORLD) addBlockers('lakeFragment',fragmentBlocks)
 if (!OLD_WORLD) addBlockers('museum', museumBlocks.map(c => ({ ...c, what:'museum' })))
@@ -2293,7 +2295,7 @@ function GameSlot({ ui }) { const [, f] = useState(0); useEffect(() => onBoot('g
 window.__player = P
 // far zones (lake, harbour, cliff, terraces, ruins…) mount in the first idle slot after the first frame
 function DeferredZones() { return useIdleSlot(-1) ? <Zones /> : null }
-// look A shore kit (grass lip, foam beads, ink waterline): new world only, after the first frame
+// look A shore kit (the sea coast's grass lip, ink waterlines): new world only, after the first frame
 const ShoreKitLazy = lazy(() => import('./world/ShoreKit.jsx'))
 // the market square (world/Square.jsx, lazy: the village-house kit stays out of the startup chunk): its catalog cottages,
 // the paving and, under ?dev=square, the footprints of the slots still waiting for their assets
@@ -2350,6 +2352,7 @@ function Planet() {
     {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><FootprintsLazy P={P} st={PST} home={HOME} /></Suspense>}
     <Traveller /><HomeLayer />{k >= 4 && <Details />}
     {k >= 4 && <Fireflies />}{k >= 4 && <Suspense fallback={null}><RiverStonesLazy colliders={COLLIDERS} houses={HOUSES} touch={TOUCH} /></Suspense>}
+    {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><OutdoorScenery><BankRocksLazy /></OutdoorScenery></Suspense>}
     {k >= 4 && GAMEON && <GameSlot />}
   </group></group>
 }

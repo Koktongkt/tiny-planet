@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {voyage,clear,fishingPose,docks,normal,project,heading} from '../../src/world/seaHelm.js'
 import {dir} from '../../src/world.js'
+import {coastRocks} from '../../src/world/coastRocks.js'
 import {waterline} from '../../src/world/seaRide.js'
 function launch(){
  const v=voyage()
@@ -228,4 +229,9 @@ test('a touch keeps the helm: the bow swings round under power, and slides along
  g.depart();g.tick(30);Object.assign(g.p,{x:-1.08,z:2.95,h:Math.PI,v:0,yaw:0})
  g.tick(5,1)
  assert.ok(g.p.z<1.7,JSON.stringify(g.p))
+})
+test("the coast's own rocks are on the skiff's chart",()=>{
+ for(const {n} of coastRocks){
+  const [x,z]=project(n);assert.ok(normal(x,z).angleTo(n)<1e-6);assert.equal(clear({x,z,h:0}),false)
+ }
 })

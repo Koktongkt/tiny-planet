@@ -41,7 +41,9 @@ const falling=`
   float streak=smoothstep(.58,.94,ridges)*smoothstep(.22,.78,pulse);
   vec3 col=mix(mix(${waterInk.mid},${waterInk.shoal},smoothstep(.0,.42,v.y)),${waterInk.light},.065+.82*streak+.10*v.y);
   col=mix(col,${waterInk.foam},smoothstep(.61,1.,v.y)*(.45+.55*pulse)*.64);
-  float alpha=.89+.1*streak;`
+  // The sheet lies over the river for its first stretch: ease it in from the flow, solid by the time the river ends.
+  float side=mix(smoothstep(0.,.16,min(v.x,1.-v.x)),1.,smoothstep(.02,.07,v.y));
+  float alpha=(.89+.1*streak)*smoothstep(0.,.055,v.y+.008*sin(17.*v.x))*side;`
 const impact=`
   vec2 p=(v-.5)*2.;
   float churn=.043*sin(18.*p.x+clock*2.2)*cos(16.*p.y-clock*2.7);

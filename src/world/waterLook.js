@@ -225,7 +225,8 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
         float foam=exp(-90.*curl*curl)*smoothstep(.45,.91,sin(vUv.y*6.-uTime*2.4+curl*16.))
           *smoothstep(.10,.90,sin(vUv.y*11.-uTime*4.4+curl*37.));
         channel=mix(channel,${waterInk.foam},tail*foam*.65);
-        c=channel;` : `// slow ripple rings, one per 1.3-unit cell, growing and fading
+        // the bank's sandy foot shows through the last of the shallows
+        c=mix(channel,mix(vec3(.30,.27,.165),shoal,.35),.62*(1.-smoothstep(.0,.13,vS+.02*sin(vUv.y*5.))));` : `// slow ripple rings, one per 1.3-unit cell, growing and fading
         ${pool ? "c=mix(shoal,middle,smoothstep(.01,.39,vS));" : ""}
         vec2 q = vP / 1.3, cell = floor(q), f = fract(q) - 0.5 - (vec2(h(cell), h(cell+7.)) - 0.5)*0.4;
         float t = fract(uTime*0.12 + h(cell+3.)), r = t*0.42, d = length(f);

@@ -20,8 +20,7 @@ import '../props/items/exterior.js'
 import { INK, Instanced, toon } from '../common.jsx'
 
 import { riverDir, riverLeft, RIVER_LEN } from './river.js'
-import { visualGround } from './shore.js'
-import { bankOffset, grassColour } from './groundGeo.js'
+import { drawnGround } from './groundGeo.js'
 import { ridgeHut } from './ridgeHut.js'
 import { plantGeo, worldPlantMaterials, PLANT_KIND, PLANT_PALETTE } from '../art/vegetation/kit.js'
 import { SWAY } from './vegLayer.js'
@@ -74,73 +73,32 @@ function terraceScarecrow() {
   prop.scale.setScalar(1.12)
   return frame
 }
-// Riverbank pockets between the plunge pool and the village bridge.
-// Pockets are skipped inside the plunge pool's reach (the pool is wider than the river they assume), and only one
-// in three keeps a bank stone. Every rng() call still happens, so the pockets that remain keep their shapes.
+// Small plants on the riverbank between the plunge pool and the village bridge. None stands inside the plunge pool's
+// reach (the pool is wider than the river they assume). The bank's turf is the ground's own (bankEdge.js) and its rocks
+// are bankRocks.js: the turf shelves and stones that once stood here still take their rng() draws, so the plants keep
+// their places.
 const pool=WATERFALL?.foot.clone().normalize(), poolReach=WATERFALL ? WATERFALL.poolR*R+.3 : 0
-function millRiverBanks(mesh, planting){
-  const rng=mulberry32(78511)
-  let pocket=0
+function millRiverBanks(planting){
+  const rng=mulberry32(78511), skip=n=>{ while(n--)rng() }
   for(const side of [-1,1]){
     for(let start=.165+.009*rng(); start<.323; start+=.016+.014*rng()){
       if(side===1 && Math.abs(start-.262)<.021)continue
-      const length=.20+.30*rng(), width=.035+.045*rng()
-      const drawn=!pool || riverDir(start).angleTo(pool)*R>poolReach, stoned=drawn && pocket++%3===0
-      let previous
+      const length=.20+.30*rng(); skip(1)
+      const drawn=!pool || riverDir(start).angleTo(pool)*R>poolReach
       for(let j=0;j<=9;j++){
-        const t=j/9, u=start+t*length/RIVER_LEN
+        const u=start+j/9*length/RIVER_LEN
         if(u>.324)break
-        const centre=riverDir(u), outward=riverLeft(u).multiplyScalar(side)
-        const frame=(offset,lift)=>{
-          const n=centre.clone().addScaledVector(outward,(.46+offset)/R).normalize()
-          return n.multiplyScalar(R+visualGround(n)+bankOffset(offset,false)+lift)
-        }
-        const bell=Math.sin(Math.PI*t), crest=.048+.012*Math.sin(7*t+side)
-        const topHeight=.006+bell*(.042+.014*rng())
-        const crown=frame(crest+.043,.002), lip=frame(crest-width*bell,topHeight)
-        const turf=lip.clone().addScaledVector(centre,-.015*bell)
-        const line=turf.clone().addScaledVector(centre,-.007*bell)
-        const strip=[crown,lip,turf,line,frame(-.016,-.004)]
-        if(previous){
-          const top=grassColour(centre,new THREE.Color()).multiplyScalar(.96+.04*rng())
-          const tones=[top,'#80974e','#4b4839',j%3?'#ab8159':'#b48c64']
-          if(drawn)for(let k=0;k<4;k++)mesh.face([previous[k],strip[k],strip[k+1],previous[k],strip[k+1],previous[k+1]],tones[k])
-        }
-        previous=strip
+        skip(j ? 2 : 1)
         if(j===3 || j===5){
-          const root=frame(.10+.09*rng(),.002), n=root.clone().normalize()
+          const offset=.10+.09*rng()
+          const n=riverDir(u).clone().addScaledVector(riverLeft(u),side*(.46+offset)/R).normalize()
           const id=j===3?'vegGrass':rng()<.20?'vegFlower':'vegTallGrass'
-          const plant={...place(n,0,rng()*6),pos:root,s:.68+.18*rng(),c:new THREE.Color(id==='vegFlower'?PLANT_PALETTE.flower[0]:'#ffffff')}
+          const pos=n.clone().multiplyScalar(R+drawnGround(n)+.002)
+          const plant={...place(n,0,rng()*6),pos,s:.68+.18*rng(),c:new THREE.Color(id==='vegFlower'?PLANT_PALETTE.flower[0]:'#ffffff')}
           if(drawn)planting[id].push(plant)
         }
-        if(j===4 || (j===7 && rng()<.42)){
-          const root=frame(.018,.003), q=place(root.clone().normalize(),0,rng()*6).q
-          const stone=fieldstone(.09+.10*rng(),.064+.055*rng(),.08+.06*rng(),rng)
-          const tone=rng()<.5?'#969887':'#aca698'
-          if(stoned && j===4)mesh.add(stone.applyQuaternion(q).translate(...root.toArray()),tone)
-        }
+        if(j===4 || (j===7 && rng()<.42))skip(109) // a stone
       }
-    }
-  }
-  const patches=[[.229,.34,.07],[.244,.29,.085],[.278,.43,.11],
-    [.292,.25,.09],[.303,.38,.12],[.319,.28,.08]]
-  for(const [start,length,reach] of patches){
-    let last
-    for(let j=0;j<=12;j++){
-      const t=j/12,u=start+t*length/RIVER_LEN,n=riverDir(u),side=riverLeft(u)
-      const bulge=Math.sin(Math.PI*t)**.8*(.87+.13*Math.sin(t*11+start*80))
-      const level=R+height(n.clone().addScaledVector(side,.53/R).normalize())
-      const at=(offset,lift)=>n.clone().addScaledVector(side,(.46+offset)/R).normalize().multiplyScalar(level+lift)
-      const edge=at(.055-reach*bulge,.013-.043*bulge)
-      const section=[at(.12,.003),at(.057,.034),edge,edge.clone().addScaledVector(n,-.012-.014*bulge)]
-      if(last){
-        const grass=grassColour(n,new THREE.Color())
-        for(let k=0;k<3;k++){
-          const tint=k===2?'#79834d':grass.clone().multiplyScalar(k===1?.93:1.)
-          mesh.face([last[k],section[k],section[k+1],last[k],section[k+1],last[k+1]],tint)
-        }
-      }
-      last=section
     }
   }
 }
@@ -277,7 +235,7 @@ function fields() {
     gateBox(0,.098,0,.024,.105,.023,trim)
     gateBox(0,.15,0,.069,.014,.018,'#64513d')
   }
-  millRiverBanks(mesh,planting)
+  millRiverBanks(planting)
   // The verge groups and bank tufts stay off the hut trail (.15 either side of its centreline).
   for(const id in planting)planting[id]=planting[id].filter(item=>!nearHutTrail(item.pos,.21))
   const banks=new THREE.BufferGeometry().setFromPoints(bankFaces)
