@@ -12,8 +12,9 @@ const links = new Map()
 const fish = Object.fromEntries(species.map(f => [f.id,f]))
 const planned = Object.fromEntries(plans.map(r => [r.id,r.name]))
 const aliases = {pillow:'fluff_pillow',scarf:'wool_scarf',crylamp:'crystal_lamp',charm:'shard_charm',bridge:'bridgekit',ball:'onigiri',grill:'grilledfish',cookie:'acorn_cookie',cup:'teacup',hp:'honey_persimmon',pine:'pine_tea',packet:'seedpack'}
+const mealPlans=new Map(plans.filter(r=>['Meals & snacks','Drinks'].includes(r.category)).map(r=>[aliases[r.id]||r.id,r]))
 const alternatives = ids => [...new Set([ids].flat().flatMap(i => aliases[i] ? [i,aliases[i]] : [i]))]
-export const name = id => art[id]?.name || catalogue[id]?.name || planned[id] || id.replaceAll('_',' ')
+export const name = id => art[id]?.name || catalogue[id]?.name || planned[id] || (id.endsWith('_perfect') && 'Perfect '+name(id.slice(0,-8))) || id.replaceAll('_',' ')
 export const person = id => PROFILES[id]?.name || id
 export const carried = (s,id) => s.inv[id] || Number(!!s.tools[id])
 export const known = (s,id) => !!(s.seen[id] || s.fish[id]?.count || carried(s,id) || s.personal.drawer[id] || s.journal.forage?.[id] != null || s.journal.relics?.[id] != null)
@@ -28,7 +29,7 @@ export function uses(r,id) {
   return r.needs.some(([ids])=>alternatives(ids).includes(id)) || r.study?.[0]===id || r.gift?.[1]===id
 }
 export function relatedTo(id) {
-  id=catalogue[id]?.base || id
+  id=catalogue[id]?.base || id.replace(/_perfect$/,'')
   if(!links.has(id)) links.set(id,book.filter(r=>uses(r,id)||r.icon===id||aliases[r.icon]===id))
   return links.get(id)
 }
@@ -48,6 +49,7 @@ export function unlock(r) {
 }
 const includes = (list,id) => list.split(' ').includes(id)
 export function group(id) {
+  if(mealPlans.has(id.replace(/_perfect$/,'')))return 'Food'
   const c=catalogue[id]
   if(c?.cat==='decor')return 'Furniture'
   const p=byOutput.get(id)
@@ -71,6 +73,8 @@ export function section(id) {
   return 'Flora & field'
 }
 export function info(id) {
+  const meal=mealPlans.get(id.replace(/_perfect$/,''))
+  if(meal&&!catalogue[id])return {rare:false,where:meal.station,when:'',text:meal.purpose,loved:[],actions:['eat']}
   const made=byOutput.get(id)
   if(made&&!catalogue[id])return {rare:false,where:made.station,when:'',text:made.purpose,loved:[],actions:places.has(id)?['place']:[]}
   const item=catalogue[id], f=fish[id], source=item?.from[0]

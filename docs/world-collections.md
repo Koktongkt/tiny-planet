@@ -295,3 +295,18 @@ Open `workshop.html` through Vite for an isolated sample. The studio starts with
 | 24 | 25 furniture and decor patterns plus textiles and keepsakes. Place, rotate and retrieve objects in the six-space studio room. The field review uses the world placement controls. |
 
 The 42 meal and drink plans belong to G. The sample shows unlock requirements without simulating villagers. Gift, study and quest conditions rely on the field events available in the world. Some story triggers and the gameplay effects described for new tools are still pending. Keep these stations in field review until those connections and world placement have been playtested.
+
+### G · Cottage kitchen review
+
+Open `kitchen.html` for a disposable sample with the cookbook, workshop and satchel sharing one inventory. The menu switches between panels and can restock the sample. The game integration is scoped to development with `?nosave&fieldReview`. Use Cookbook at the cottage stove (G). The existing primary action and Other dish remain available. Outside the kitchen the satchel recipe link is for browsing.
+
+| Phase | Review |
+|---|---|
+| 25 | Search by dish or ingredient and filter by readiness or station. One cottage counter covers 25 stove dishes, five oven recipes and 12 drinks. |
+| 26 | All 42 planned recipes use the inventory atlases and share normal and perfect artwork. Select a prepared ingredient to open its recipe. Tea accepts a mix of leaves and herbs. |
+| 27 | Lay out, prepare, cook, finish and serve. The animation follows the method and uses the game's existing cooking effects when live audio is available. Seasoning replaces cracking an egg because no recipe calls for eggs. |
+| 28 | Taste in the gold band for a perfect dish. Auto-cook and Skip give a regular dish. Cancelling or leaving during preparation does not spend anything. Completion rechecks supplies and credits one portion. Serve presents that same portion on the counter. Keep leaves it in the bag. Eat or Drink consumes it. Use satchel gifting near a neighbour in the review world. |
+
+Sample unlocks allow inspecting every dish, including recipes with social requirements. Switch to learning mode to inspect requirements. Make bread and jam before toast, or skyberry jam before buns. The standalone background is a still of the cottage. Serving is a cookbook presentation and does not place persistent furniture or a meal object in the room. The sample uses a temporary inventory and does not simulate NPC routines.
+
+Run `node --test tests/unit/kitchen.test.mjs` for the 122-plan count, art links, cooking modes, ingredient spending, learning and cancellation cases.

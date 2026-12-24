@@ -13,6 +13,7 @@ import '../ui/glass/glass.css'
 import { WX, GL, GLYPH_DEFS } from '../ui/glass/glyphs.js'
 import PLANET_ART from '../assets/ui/planet-btn.webp'
 import { weatherFor } from '../talk/state.js'
+const Kitchen=lazy(()=>import('../kitchen/Kitchen.jsx'))
 const Workshop=lazy(()=>import('../making/Workshop.jsx'))
 const BagSatchel = lazy(() => import('../ui/bag/BagSatchel.jsx'))
 import { QuestTracker, Hotbar, fireHot, HOT_N } from '../ui/glass/HudExtras.jsx'
@@ -223,7 +224,7 @@ export function GameUI() {
   useGame()
   useEffect(() => {
     const k = (e) => {
-      if (['bag','workshop'].includes(G.ui.panel) && (e.code === 'Tab' || (e.target?.matches?.('input,select') && e.code !== 'Escape'))) return
+      if (['bag','workshop','kitchen'].includes(G.ui.panel) && (e.code === 'Tab' || (e.target?.matches?.('input,select') && e.code !== 'Escape'))) return
       if (e.repeat || (G.ui.panel === 'cottage' && e.code !== 'Escape')) return
       if (G.ui.fish || G.ui.lock || G.ui.cook) return
       if (G.ui.place) { if (e.code === 'KeyR') { G.ui.place.rot += Math.PI / 4; emit() } else if (e.code === 'KeyE' || e.code === 'Enter') confirmPlace(); else if (e.code === 'Escape') { G.ui.place = null; emit() } return }
@@ -250,6 +251,8 @@ export function GameUI() {
     <WorldPrompt act={() => GAME.actions.act?.()} hidden={!!(G.ui.panel || G.ui.fish || G.ui.place || G.ui.lock)} /><Toasts /><Fly /><PlaceBar /><Fishing />
     {G.ui.cook && <Suspense fallback={null}><CookOverlay /></Suspense>}
     {panel === 'cottage' && <Suspense fallback={null}><CottagePanel /></Suspense>}
+    {panel==='kitchen'&&G.making&&<Suspense fallback={null}><Kitchen s={G.s} initial={G.ui.kitchen.id} atStove={G.ui.kitchen.atStove}
+      change={emit} close={()=>setPanel(null)} bag={()=>setPanel('bag')} complete={r=>{G.fieldBook?.find(r.id);G.onActivity?.('cook');emit()}} eat={id=>SBM.m?.eatFood(id)}/></Suspense>}
     {panel==='workshop'&&G.making&&<Suspense fallback={null}><Workshop s={G.s} initial={G.ui.making.id}
       available={G.ui.making.stations} close={()=>setPanel(null)} complete={G.making.complete} change={emit} place={startPlace}/></Suspense>}
     {panel === 'bag' && <BagPanel />}{panel === 'recipes' && <Recipes />}

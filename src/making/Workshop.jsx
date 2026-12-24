@@ -45,7 +45,7 @@ function Reveal({recipe,run}){
     </div>
   </div>
 }
-export default function Workshop({s,review=false,initial='bench',available=stations,close,change,place,complete,reset}){
+export default function Workshop({s,review=false,initial='bench',available=stations,close,change,place,complete,reset,kitchen}){
   const [pick,select]=useState(initial),[filter,filterBy]=useState(0),[search,query]=useState(''),[station,at]=useState(''),[ready,only]=useState(false)
   const [run,play]=useState(null),[report,tell]=useState('')
   const [free,allow]=useState(review),[showList,list]=useState(false)
@@ -97,6 +97,7 @@ export default function Workshop({s,review=false,initial='bench',available=stati
           onKeyDown={e=>{if(e.key==='Escape')e.currentTarget.open=false}}>
           <summary aria-label="Workshop options" title="Workshop options">•••</summary>
           <div onClick={e=>{if(e.target.closest('button'))e.currentTarget.parentElement.open=false}}>
+            {kitchen&&<button onClick={()=>{clearTimeout(token.current);kitchen()}}>Open cookbook</button>}
             <button onClick={()=>{clearTimeout(token.current);close()}}>{review?'Open satchel':'Close workshop'}</button>
             {review&&<><button disabled={!!run} onClick={()=>{allow(!free);tell('')}}>{free?'Use learning mode':'Unlock all patterns'}</button>
             <button disabled={!!run} onClick={()=>{reset();clear();tell('Materials restored')}}>Restock sample</button></>}

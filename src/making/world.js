@@ -9,9 +9,12 @@ import { emit,setPanel } from '../game/store.js'
 import { projects,stations,output,places,byOutput } from './projects.js'
 import { model,release } from './stage.js'
 
+import {registerMeals} from '../kitchen/meals.js'
+
 const mill=['Windmill','Mill worktable','Spinning wheel','Sawmill']
 const apiary=['Apiary table']
 export function registerWorkshop(G,L){
+  const removeMeals=registerMeals(ITEMS)
   const created=[]
   for(const p of projects){
     const k=output(p.id)
@@ -34,6 +37,10 @@ export function registerWorkshop(G,L){
   const cache=new Map()
   G.making={
     alt:{verb:'Workshop',key:'F',icon:'basket',act:()=>open(home)},
+    cookbook(id='soup',atStove=G.near?.id?.startsWith?.('stove')===true){
+      G.ui.kitchen={id,atStove}
+      setPanel('kitchen')
+    },
     browse(id){
       const site=sites.find(p=>'make-'+p.id===G.near?.id)||(G.near?.kind==='bench'?home:{stations:[],id:'bench'})
       open(site,id)
@@ -52,6 +59,7 @@ export function registerWorkshop(G,L){
   return ()=>{
     NEAR.delete(near)
     delete G.making
+    removeMeals()
     for(const k of created)delete ITEMS[k]
     for(const g of cache.values())release(g)
   }

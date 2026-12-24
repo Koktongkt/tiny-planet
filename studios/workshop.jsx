@@ -12,6 +12,11 @@ import {entries,progress} from '../src/systems/collection.js'
 import {roomStage} from '../src/making/stage.js'
 import {artwork} from '../src/ui/bag/artStyle.js'
 import {name} from '../src/ui/bag/inventory.js'
+import Kitchen from '../src/kitchen/Kitchen.jsx'
+import {registerMeals,meals,eatSample,menu} from '../src/kitchen/meals.js'
+import {ITEMS} from '../src/game/items.js'
+import {FOOD} from '../src/systems/buffs.js'
+registerMeals(ITEMS)
 function Room({s,id,close}){
   const el=React.useRef(),scene=React.useRef()
   const [layout,put]=useState(()=>s.placed.slice()),[index,focus]=useState(()=>{const empty=Array.from({length:6},(_,i)=>i).find(i=>!s.placed[i]);return empty??0})
@@ -67,11 +72,16 @@ function stock(){
     if(!byOutput.has(output(i))){s.inv[output(i)]=9;s.seen[output(i)]=true}
   }
   Object.assign(s.inv,{board:4,linen:3,yarn:4,copper:3,blue:2,yellow:2,glaze:2})
+  for(const r of meals)for(const [ids] of r.needs)for(const i of [ids].flat())if(!menu.has(i))s.inv[i]=9
+  s.energy=45
   for(const k in s.inv)s.seen[k]=true
   return s
 }
 function Studio(){
-  const [s,save]=useState(stock),[page,go]=useState('make'),[id,pick]=useState('bench'),[sub,read]=useState('fish')
+  const [s,save]=useState(stock),[page,go]=useState(document.body.dataset.start==='kitchen'?'kitchen':'make'),[id,pick]=useState('bench'),[sub,read]=useState('fish')
+  const [meal,choose]=useState('soup'),[origin,returnTo]=useState('make')
+  function cook(id){if(id)choose(id);go('kitchen')}
+  function openBag(from){returnTo(from);go('bag')}
   const full=useBookFits()
   const [,refresh]=React.useReducer(x=>x+1,0)
   function journal(tab,key){
@@ -80,9 +90,10 @@ function Studio(){
     go('journal')
   }
   function back(){go('bag')}
-  return <><IconDefs/>{page==='make'?<Workshop s={s} initial={id} review reset={()=>save(stock())} change={refresh} close={back} complete={r=>pick(r.id)} place={item=>{pick(byOutput.get(item).id);go('place')}}/>:
+  return <><IconDefs/>{page==='make'?<Workshop kitchen={cook} s={s} initial={id} review reset={()=>save(stock())} change={refresh} close={()=>openBag('make')} complete={r=>pick(r.id)} place={item=>{pick(byOutput.get(item).id);go('place')}}/>:
+    page==='kitchen'?<Kitchen review s={s} initial={meal} reset={()=>save(stock())} change={refresh} close={()=>go('make')} bag={()=>openBag('kitchen')} eat={id=>eatSample(s,id,0)} complete={r=>choose(r.id)}/>:
     page==='place'?<Room s={s} id={id} close={()=>go('make')}/>:
     page==='journal'?(full?<JournalBook onClose={back}/>:<Journal touch tab={sub} onTab={read} entries={sub==='photos'?[]:entries(sub,s)} progress={progress(s)} onClose={back}/>):
-    <Satchel s={s} change={refresh} close={()=>go('make')} reset={()=>{save(stock());go('make')}} buff={()=>false} journal={journal} recipes={r=>{if(r&&byOutput.has(output(r.id)))pick(r.id);go('make')}} place={item=>{pick(byOutput.get(item).id);go('place')}} workshop={k=>{if(k)pick(k);go('make')}}/>}</>
+    <Satchel kitchen={cook} eat={id=>eatSample(s,id,0)} s={s} change={refresh} close={()=>go(origin)} reset={()=>{save(stock());go('make')}} buff={id=>FOOD[id.replace(/_perfect$/,'')]?.[0]} journal={journal} recipes={r=>{if(r&&byOutput.has(output(r.id)))pick(r.id);go('make')}} place={item=>{pick(byOutput.get(item).id);go('place')}} workshop={k=>{if(k)pick(k);go('make')}}/>}</>
 }
 createRoot(document.getElementById('root')).render(<Studio/>)

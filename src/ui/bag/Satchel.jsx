@@ -141,7 +141,7 @@ function Progress({s,r}) {
     <Art id={id}/><span>{label}{stored>0&&<small> · {stored} at home</small>}</span>
     <b className={have>=need?'done':''}>{have} / {need}</b></div>)
 }
-export default function Satchel({s,change,close,workshop,reset,eat,buff,place,neighbour,gift,recipes,journal}) {
+export default function Satchel({s,change,close,kitchen,workshop,reset,eat,buff,place,neighbour,gift,recipes,journal}) {
   const frame = useRef(null)
   useLayoutEffect(() => {
     const el = frame.current
@@ -268,6 +268,7 @@ export default function Satchel({s,change,close,workshop,reset,eat,buff,place,ne
             {r?<><div className="sc-origin">{r.station}</div><p>{r.purpose}</p>
               <Progress s={s} r={r}/><p>{r.live?'':'Unlock · '}{unlock(r)}</p>
               <button className="sc-primary" onClick={()=>{bag.tracked=tracked===r?'':id;update()}}>{tracked===r?'Stop tracking':'Track recipe'}</button>
+              {kitchen&&!r.live&&['Meals & snacks','Drinks'].includes(r.category)&&<button className="sc-link" onClick={()=>kitchen(r.id)}>Open cookbook <Mark k="arrow"/></button>}
               {workshop&&!r.live&&!['Meals & snacks','Drinks'].includes(r.category)&&<button className="sc-link" onClick={()=>workshop(r.id)}>Open workshop <Mark k="arrow"/></button>}
               {r.live&&<button className="sc-link" onClick={()=>recipes(r)}>Open recipe book <Mark k="arrow"/></button>}
             </>:<>
