@@ -93,7 +93,7 @@ export function wildlife(v,review,models){
      e.on+=dt;a.riding=a.perched=true;a.lift=top;a.air=0;a.n.copy(e0)
      if(e.on>(e.next||=4)){e.next+=3+3*a.rng();e.turn=(a.rng()-.5)*3.6}
      turn(a.n,a.f,aimed.copy(s.f).applyAxisAngle(a.n,e.turn).add(a.n),dt);level(a)
-     if(e.on>e.stay||gap(a.n,a.home)>4.5||!CALM.has(s.action)||v.job?.s===s){
+     if(e.on>e.stay||gap(a.n,a.home)>4.5||!CALM.has(s.action)||v.job?.s===s||cast.tending(s)){
        e.phase='off';a.riding=false
        let to=null
        for(let k=0;k<12&&!to;k++){const n=shift(s.n,(a.rng()-.5)*1.8,(a.rng()-.5)*1.8);if(gap(n,s.n)>.5&&gap(n,a.home)<3&&goodSpot(n,a))to=n}

@@ -6,7 +6,7 @@ import { cloudSheep } from '../../src/meadow/cloudSheep.js'
 import { bindSheep, duration, chewing } from '../../src/meadow/cloudMotion.js'
 import { makeFlock, turning } from '../../src/meadow/cloudFlock.js'
 import { R } from '../../src/world.js'
-import { addBlockers, clearBlockers, insideBlocker } from '../../src/world/blockers.js'
+import { actors, addBlockers, bodyRadius, clearBlockers, insideBlocker } from '../../src/world/blockers.js'
 import { COUNTRYSIDE, DESTINATION_BLOCKERS, MILL_YARD_BLOCKERS, MILL, MILL_R, RIDGE_TREE, inField, millYard } from '../../src/world/meadowLayout.js'
 
 addBlockers('flock-test', [...COUNTRYSIDE, ...DESTINATION_BLOCKERS, ...MILL_YARD_BLOCKERS, { n: MILL, r: MILL_R / R }])
@@ -150,6 +150,29 @@ test('a held or visited sheep takes no grazing steps', () => {
   tick.play(s, 'eat', 9); s.visit = 'player'; const at = s.n.clone()
   for (let i = 0; i < 160; i++) tick(.05, 10)
   assert.ok(gap(s.n, at) < 1e-9)
+})
+// one frame as CloudFlock.jsx runs it: the routine, then room for whoever else stands there
+const live = (tick, flock) => { tick(.05, 10); for (const s of flock) actors.place(s, s.n, bodyRadius.sheep, p => !insideBlocker(p, { who: 'pet', grow: .16 })) }
+const ahead = (s, d) => s.n.clone().addScaledVector(s.f, d / R).normalize()
+test('a sheep never circles a rabbit that rests where it is going', () => {
+  for (const legs of [1, 2]) for (const [off, side] of [[0, 0], [.2, 0], [0, .2]]) {
+    actors.clear(); const { flock, tick } = herd(), s = flock[0], rabbit = {}
+    for (let i = 0; i < 40; i++) live(tick, flock)
+    let goal; for (let k = 0; k < 24 && !goal; k++) { s.f.applyAxisAngle(s.n, .26); const p = ahead(s, 1); if (tick.go(s, p, 'eat') && s.route.length === 1) goal = p }
+    assert.ok(goal, 'somewhere to go')
+    const by = new Vector3().crossVectors(s.n, s.f), at = goal.clone().addScaledVector(s.f, off / R).addScaledVector(by, side / R).normalize()
+    if (legs === 2) s.route.push(ahead(s, 1.6)) // the taken place is a bend on the way
+    actors.place(rabbit, at, .077); let met = false, after = 0
+    for (let i = 0; i < 1200; i++) { live(tick, flock); if (!s.route.length) { if (met) break; continue } met ||= actors.touched(s) === rabbit; if (met) after += .05 }
+    assert.ok(met && after < 5, `${legs} legs, rabbit ${off} ${side}: walked on for ${after.toFixed(1)} s after meeting it`)
+  }
+  actors.clear()
+})
+test('a sheep picks a spot nobody is in, but one in care may still take its short step', () => {
+  actors.clear(); const { flock, tick } = herd(), s = flock[0]; tick(.05, 10)
+  let goal; for (let k = 0; k < 24 && !goal; k++) { s.f.applyAxisAngle(s.n, .26); const p = ahead(s, .8); if (tick.go(s, p)) goal = p }
+  assert.ok(goal); s.route = []; actors.place({}, goal, .077)
+  assert.equal(tick.go(s, goal), false); s.visit = 'player'; assert.equal(tick.go(s, goal), true); actors.clear()
 })
 test('a pasture on top of a tree is moved to clear ground', () => {
   addBlockers('flock-grove', Array.from({ length: 40 }, (_, i) => ({ n: millYard(-4.8 + (i % 8) * .7, -2 + Math.floor(i / 8) * .7).n, r: .1 / R, what: 'testTree' })))

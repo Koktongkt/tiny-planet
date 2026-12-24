@@ -1,7 +1,7 @@
 import {Vector3,MathUtils} from 'three'
 import {R} from '../world.js'
 import {millYard,pathGrass,inField,RIDGE_TREE} from '../world/meadowLayout.js'
-import {navRoute,blockersNear,pushOut,nearCache,nearList,insideBlocker,legBlocked} from '../world/blockers.js'
+import {actors,bodyRadius,navRoute,blockersNear,pushOut,nearCache,nearList,insideBlocker,legBlocked} from '../world/blockers.js'
 import {duration,chewing} from './cloudMotion.js'
 
 // Small biases only. All four can graze, rest, explore and play.
@@ -85,8 +85,11 @@ export function makeFlock(sheep,{spacing=1.5,graze=.75}={}){
   const eat=s=>{play(s,'eat',(6+rand()*6)+1.1+chewing);s.veer=(rand()-.5)*.7}
   sheep.forEach((s,i)=>Object.assign(s,{i,travel:0,speed:0,route:[],cache:nearCache(),wait:0,after:null,partner:null,leave:0,going:false,tries:0,veer:0}))
   phase='morning';arrange(phase);wake();phase=''
+  // Rabbits, birds and people stand about in the pastures too, and some of them sit there for minutes.
+  const taken=(s,p)=>!actors.available(p,bodyRadius.sheep,s)
   function go(s,p,after='eat',fast=false,clear=.42){
-    if(!inField(p)||occupied(s,p,clear)||insideBlocker(p,{who:'pet',grow:.225}))return false
+    // In care or with Pip she takes a short step whoever is near. Whoever sent her has checked the place.
+    if(!inField(p)||occupied(s,p,clear)||!s.visit&&taken(s,p)||insideBlocker(p,{who:'pet',grow:.225}))return false
     const list=blockersNear(s.n,gap(s.n,p)+1).map(b=>b.hw!=null?{...b,hw:b.hw+.16,hd:b.hd+.16}:{...b,r:b.r+.16/R})
     // Walk round the others, not up to them. One close to either end is left to the walk itself.
     const extra=sheep.filter(o=>o!==s&&gap(o.n,s.n)>.61&&gap(o.n,p)>.61).map(o=>{
@@ -114,8 +117,19 @@ export function makeFlock(sheep,{spacing=1.5,graze=.75}={}){
     }
     return false
   }
+  function arrive(s){
+    s.route=[];s.speed=0
+    if(s.after==='eat')eat(s)
+    else play(s,s.after||'idle')
+    s.after=null
+  }
   function walk(s,dt,player){
     const to=s.route[0],dist=gap(s.n,to)
+    // Somebody has sat down where she is going. Near enough will do, or she would circle them.
+    if(dist<.5&&actors.touched(s)&&taken(s,to)){
+      if(s.route.length>1)s.after=null
+      arrive(s);return
+    }
     const aligned=face(s,to,dt)<.32
     const desired=aligned?Math.min((s.action==='trot'?.312:.143)*biases[s.i%4].pace,Math.sqrt(1.6*dist)):0
     s.speed+=MathUtils.clamp(desired-s.speed,-dt*.88,dt*.88)
@@ -135,12 +149,7 @@ export function makeFlock(sheep,{spacing=1.5,graze=.75}={}){
     s.n.copy(next);s.f.projectOnPlane(s.n).normalize()
     if(gap(s.n,to)<.0035){
       s.route.shift()
-      if(!s.route.length){
-        s.speed=0
-        if(s.after==='eat')eat(s)
-        else play(s,s.after||'idle')
-        s.after=null
-      }
+      if(!s.route.length)arrive(s)
     }
   }
   // Head down, she nibbles forward a step or two at a time. The wider berth keeps her where a route can start.

@@ -76,6 +76,22 @@ test('now and then a bird rides a sheep, stays on its back, and leaves the sheep
   }
   assert.ok(rides >= 4 && rides <= 24, `${rides} rides in 20 minutes`); assert.ok(longest > 8 && longest < 21, `${longest}`); assert.ok(on * .05 < 400); f.end()
 })
+test('a bird leaves the sheep when a villager starts to brush or feed it, and stays while they only watch', () => {
+  for (const [scene, stays] of [['brush', false], ['feed', false], ['momo', true]]) {
+    const f = field([-1.2, -.5]), cast = f.m.company; let done = false
+    for (let i = 0; i < 60000 && !done; i++) {
+      f.step(); const e = f.m.event; if (e?.name !== 'passenger' || e.phase !== 'on' || e.on < 1 || e.stay - e.on < 6) continue
+      cast.finish(); cast.walks.clear(); const others = f.flock.filter(o => o !== e.s); others.forEach(o => { o.held = true }); cast.begin(scene); others.forEach(o => { o.held = false })
+      if (cast.current?.s !== e.s) continue
+      for (let k = 0; k < 20; k++) f.step()
+      assert.ok(e.rider.riding, `${scene}: it stays while the villager is on the way`)
+      for (const w of cast.walks.values()) w.arrived = true
+      for (let k = 0; k < 20; k++) f.step()
+      assert.equal(e.rider.riding, stays, scene); done = true
+    }
+    assert.ok(done, `${scene} met a ride`); f.end()
+  }
+})
 test('poses never jump, and frame rates agree', () => {
   for (const fps of [20, 60]) {
     const a = critter({ add() {} }, 2, -2.4, 1), dt = 1 / fps; let last = 0, worst = 0

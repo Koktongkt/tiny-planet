@@ -66,6 +66,8 @@ KT asked for a calm flock whose sheep don't read as one unit, then picked **spac
 - A graze keeps the head down for 6 to 12 seconds with small steps forward, then a look up to chew. Heads are down for about 27% of the grazing day (5% before).
 - At midday and in rain they rest under the tree while one keeps watch, taking turns. At night they all sleep. A world that opens at any hour finds them already in place.
 - Extend a sleep by raising `span`. Never replay the action, which lifts her head. If the way to her spot stays shut, a sheep settles where she is.
+- A sheep picks a spot clear of every actor, not only of the flock: rabbits and birds rest in the pastures. If one sits down
+  there while she is on her way, she stops beside it. Aiming for a taken spot made her circle it for minutes.
 - [cloudMotion](../src/meadow/cloudMotion.js) eases speed and turning, steps the feet round in a turn and blends each change of action from the last pose shown. Pass it `span` and `turning(s, dt)`.
 
 Check with `node --test tests/unit/cloud-flock.test.mjs`.
@@ -90,7 +92,7 @@ a dash ends in a happy leap: only the bold rabbit and the racer have it. How the
 
 Now and then a songbird rides a sheep (KT, 24 December 2026). It stays 11 to 20 seconds, looks about and pecks at the
 wool. The sheep is not reserved and does as it likes. The bird leaves if the sheep trots, hops, shakes or is being cared
-for. A gust carries each bird on a curved flight downwind to a clear spot nearby. How they fly is in
+for, by her or by a villager. A gust carries each bird on a curved flight downwind to a clear spot nearby. How they fly is in
 [Songbirds](animals.md#songbirds--24-december-2026).
 
 Shared moments never call an animal across the field. The sheep ride and the grain take birds within 4 units, Pip sniffs
