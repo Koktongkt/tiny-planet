@@ -19,16 +19,16 @@ const HEAD = `varying vec2 vBank; varying vec3 vBankPos, vBankUp; uniform vec3 u
   // point hold every stone that can reach it. rgb: the colour; a: how much of the point it covers; shade: the ground just
   // round a stone. share: how many cells hold one.
   vec4 stones(vec2 p, float px, vec3 up, float share, float mossy, out float shade) {
-    vec2 base = floor(p - .5), at = vec2(0.); vec3 id = vec3(0.); float best = 9.;
+    vec2 base = floor(p - .5), at = vec2(0.), home = base; float best = 9.;
     for (int k = 0; k < 4; k++) {
-      vec2 cell = base + vec2(k & 1, k >> 1); vec3 h = bankHash(vec3(cell, 3.)), turn = bankHash(vec3(cell, 8.));
+      vec2 cell = base + vec2(k & 1, k >> 1); vec3 h = bankHash(vec3(cell, 3.));
       float grown = smoothstep(0., .14, share - h.x); if (grown <= 0.) continue; // where stones thin out they shrink away, never cut
-      float a = turn.x * 6.28, size = (.29 + .2 * h.y) * grown; vec2 r = p - cell - .5 - (vec2(h.z, turn.y) - .5) * (.72 - .4 * h.y);
+      vec3 turn = fract(h.yzx * 37.7); float a = turn.x * 6.28, size = (.29 + .2 * h.y) * grown; vec2 r = p - cell - .5 - (vec2(h.z, turn.y) - .5) * (.72 - .4 * h.y);
       vec3 q = vec3(r, -dot(r, up.xy) / up.z); // measured along the ground, so a stone keeps its shape on a slope
       float d = length(q) * (1. + .3 * turn.z * abs(sin(atan(r.y, r.x) + a))) / size;
-      if (d < best) { best = d; at = r / size; id = bankHash(vec3(cell, 21.)); }
+      if (d < best) { best = d; at = r / size; home = cell; }
     }
-    px /= .36; shade = 1. - smoothstep(1., 1.45, best);
+    vec3 id = bankHash(vec3(home, 21.)); px /= .36; shade = 1. - smoothstep(1., 1.45, best);
     vec3 tone = mix(uStoneLo, uStoneHi, floor(id.x * 4.) / 3.); tone = mix(tone, uTan, step(.8, id.y)); tone = mix(tone, uMossy, step(1. - .5 * mossy, id.z));
     float lit = dot(at, vec2(-.6, .8)); // lit in steps, as the rest of the world
     tone *= .84 + .14 * smoothstep(-.6, -.35, lit) + .14 * smoothstep(.2, .4, lit) * (1. - smoothstep(.6, .8, best));
