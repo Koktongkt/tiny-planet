@@ -72,32 +72,50 @@ async function cycle(page, checkpoint) {
 }
 
 async function train(page, checkpoint) {
-  const rides = await page.evaluate(() => {
-    const sc = window.__sc, p = window.__player
-    const leg = sc.SCH.legs.find(l => l.from === 'village' && l.to === 'forest')
-    sc.toff = leg.t0 + .1 - sc.t()
-    p.n.copy(sc.platformN(leg.from))
+  // The live service owns the clock and names its legs by stop index. Ride
+  // from the square to the forest, past the lake and harbour stops.
+  const trip = await page.evaluate(() => {
+    const { service, stations, SCH, platformN } = window.__sc, p = window.__player
+    const stop = id => stations.findIndex(s => s.id === id)
+    const trip = { from: stop('village'), to: stop('forest'), rides: window.__game.G.s.train.rides }
+    trip.last = (trip.to - 1 + stations.length) % stations.length
+    if (trip.from < 0 || trip.to < 0) throw Error('Missing a stop on the train timetable')
+    p.n.copy(platformN('village'))
     p.target = null
-    return window.__game.G.s.train.rides
+    service.time = SCH.legs[trip.from].start + .7
+    return trip
   })
-  await wait(page, () => window.__sc.TS.stop === 'village')
-  await page.evaluate(() => {
-    const sc = window.__sc, leg = sc.SCH.legs.find(l => l.from === 'village')
-    if (!sc.board(leg.from)) throw Error('Failed to board at the village platform')
-    sc.toff = leg.t0 + leg.dwell + leg.run / 2 - sc.t()
-  })
-  await wait(page, () => window.__scRide.riding && window.__scRide.to === 'forest' &&
-    window.__game.G.ui.lock === 'ride' && window.__scRide.progress > .4 && window.__scRide.progress < .9)
+  await wait(page, from => {
+    const j = window.__sc.service
+    return j.at('village') && j.stop === from && j.canBoard
+  }, trip.from)
+  await page.evaluate(to => {
+    const sc = window.__sc, j = sc.service
+    if (!j.open('village')) throw Error('Failed to open the timetable at the village platform')
+    if (!j.select(to)) throw Error('Failed to choose the forest')
+    if (!sc.board('village')) throw Error('Failed to board at the village platform')
+  }, trip.to)
+  await wait(page, () => window.__sc.service.mode === 'riding')
+  await page.evaluate(last => {
+    const { service, SCH } = window.__sc, leg = SCH.legs[last]
+    service.time = leg.start + SCH.dwell + leg.run / 2
+  }, trip.last)
+  await wait(page, last => window.__scRide.riding && window.__scRide.to === 'forest' &&
+    window.__sc.service.leg === last && window.__game.G.ui.lock === 'ride' &&
+    window.__scRide.progress > .4 && window.__scRide.progress < .9, trip.last)
   await checkpoint('train')
-  await page.evaluate(() => {
-    const sc = window.__sc, leg = sc.SCH.legs.find(l => l.from === 'forest')
-    sc.toff = leg.t0 + .1 - sc.t()
-  })
+  // Arrive shortly before the doors close, when the service lets her off.
+  await page.evaluate(to => {
+    const { service, SCH } = window.__sc
+    service.time = SCH.legs[to].start + SCH.dwell - 1.46
+  }, trip.to)
   await wait(page, () => !window.__scRide.riding && !window.__game.G.ui.lock)
-  assert.ok(await page.evaluate(n => window.__game.G.s.train.rides === n + 1 &&
-    window.__player.n.distanceTo(window.__sc.platformN('forest')) < .01, rides), 'Failed to alight at Forest Edge')
+  assert.ok(await page.evaluate(({ rides, to }) => window.__game.G.s.train.rides === rides + 1 &&
+    window.__sc.service.station === to &&
+    window.__player.n.distanceTo(window.__sc.platformN('forest')) < .01, trip), 'Failed to alight at Camphor Forest')
   await checkpoint('alight')
-  await page.evaluate(() => { window.__sc.toff = 0 })
+  // Put the train back on the scene clock.
+  await page.evaluate(() => { window.__sc.service.time = window.__sc.t() })
 }
 
 async function weather(page, checkpoint) {
