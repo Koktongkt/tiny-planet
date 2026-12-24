@@ -3,7 +3,7 @@
 // The rules live in the pure modules next to this file (unit-tested); this file applies them to the game state, toasts
 // and the player. Debug/tests: window.__sb.
 import { G, emit, toast, add, take, count, newDay, DAY_HOOKS } from '../game/store.js'
-import {lessons} from '../collections/fieldLessons.js'
+import {attachFieldBook} from '../collections/fieldLessons.js'
 import {giftAllowed,giftLesson} from './social.js'
 import {FISH_IDS} from '../game/fishTable.js'
 import { ITEMS } from '../game/items.js'
@@ -131,16 +131,7 @@ export function applySettings(next) {
 }
 
 // ---------- boot ----------
-// Rebuild the lesson index after a save reset. The saved keys are existing
-// boolean unlocks, so partial progress survives without a second inventory.
-let owner,book
-Object.defineProperty(G,'fieldBook',{configurable:true,get(){
-  if(owner!==S()){
-    owner=S()
-    book=lessons(r=>{if(r.gift||r.quest||r.study)toast('Learned · '+r.name,'leaf',3200)},owner)
-  }
-  return book
-}})
+attachFieldBook(G,toast)
 export function init() {
   catchUp(S().day, true)
   if (!S().garden.starter) { S().garden.starter = true; S().inv.seedpack = count('seedpack') + 2 } // two packets to start the garden

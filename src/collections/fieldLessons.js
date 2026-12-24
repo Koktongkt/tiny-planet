@@ -60,3 +60,17 @@ export function lessons(notify=()=>{},save){
  restoring=false
  return book
 }
+
+// The field and social systems load independently. Whichever registers first
+// owns the getter. Rebuild its lesson index only when the save changes.
+export function attachFieldBook(G,toast){
+  if(Object.hasOwn(G,'fieldBook'))return
+  let owner,book
+  Object.defineProperty(G,'fieldBook',{configurable:true,get(){
+    if(owner!==G.s){
+      owner=G.s
+      book=lessons(r=>{if(r.gift||r.quest||r.study)toast('Learned · '+r.name,'leaf',3200)},owner)
+    }
+    return book
+  }})
+}

@@ -1,5 +1,6 @@
 import {SUMMER_ONLY} from '../systems/seasonMode.js'
 import {seasonOf} from '../systems/weather.js'
+import {attachFieldBook} from './fieldLessons.js'
 import {registerWorkshop} from '../making/world.js'
 import {extraSpots,bonus,inWindow,sources} from './fieldPlus.js'
 import {fields} from './fieldSet.js'
@@ -22,6 +23,7 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
   ITEMS[id]={name:entry.name,cat:['lake','harbour'].includes(category)?'water':category==='farm'?'meadow':category,desc:entry.note||entry.zone}
   DRAWER_ITEMS.add(id);registered.push(id)
  }
+ attachFieldBook(G,toast)
  const removeWorkshop=registerWorkshop(G,L)
 
  const sourceCount=new Map()
