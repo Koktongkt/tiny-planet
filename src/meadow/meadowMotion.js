@@ -4,6 +4,7 @@ import {meadowModel,spreadWing} from './meadowWildlife.js'
 import {millYard,WIND_DIR,WIND_SIDE} from '../world/meadowLayout.js'
 import {actors,insideBlocker,legBlocked} from '../world/blockers.js'
 import {gap,turn,smooth} from './animalVisits.js'
+import {hopAlong,poseRabbit} from './rabbitMotion.js'
 
 const {sin,cos,PI,min,max}=Math
 const side=new T.Vector3(),basis=new T.Matrix4(),aim=new T.Vector3()
@@ -54,39 +55,24 @@ export function step(a,t,dt,walking,tilt,food,hidden){
  const flying=air>.012,fly=flying&&!a.perched,body=b.body
  if(flying||a.lift>0)actors.remove(a)
  else actors.place(a,n,a.r,clear)
+ if(rabbit){
+   // the rabbit has its own hop and poses
+   const hop=hopAlong(a,dt,walking)
+   frame(model,hop.n,hop.f,.003)
+   poseRabbit(a,t,dt,walking,tilt,food)
+   shade(a,hidden)
+   return
+ }
  frame(model,n,f,.003)
  const cycle=(t+i*1.67),blink=max(0,1-Math.abs((cycle%3.84)-1.3)*11)
- const phase=a.travel/(rabbit?.154:.086)
+ const phase=a.travel/.086
  a.run=T.MathUtils.damp(a.run||0,walking?1:0,18,dt)
  const leap=a.run*max(0,sin(PI*(phase%1)))
  const nip=fly||walking||tilt?0:food?.78+.21*sin(15*t):max(0,sin(cycle*1.22))**4
- const lift=(a.perched||a.forest?0:air)*1000+leap*(rabbit?45:16)
+ const lift=(a.perched||a.forest?0:air)*1000+leap*16
  b.ground.visible=!flying
  b.ground.scale.setScalar(1-.22*leap)
  for(const s of sides)b['eye'+s].scale.y=1-.93*blink
- if(rabbit){
-   body.position.y=46+lift+sin(cycle*3)*1.35-9*nip
-   body.rotation.x=nip*.55+.2*leap
-   b.head.rotation.set(-.04+nip*.69+.05*sin(14*t)*nip,.18*sin(2*cycle),-.06+tilt*.37+.055*sin(cycle))
-   b.puff.rotation.z=.23*sin(cycle*6)
-   for(const s of sides){
-     const ear=b['ear'+s],foot=b['foot'+s]
-     ear.rotation.x=(a.kind||s<0?-.09:.06)-leap*.6+.31*max(0,cos(cycle*2+s))**14*sin(18*t)
-     foot.position.y=10+lift
-     foot.rotation.x=.58*leap
-     b['paw'+s].rotation.x=-.92-.27*leap+.16*nip*sin(15*t)
-   }
-   // resting: sunk into the grass with the ears laid back. Washing: up on the haunches, paws over the face.
-   a.calm=T.MathUtils.damp(a.calm||0,!walking&&a.mood==='rest'?1:0,5,dt);a.wash=T.MathUtils.damp(a.wash||0,!walking&&a.mood==='wash'?1:0,7,dt)
-   if(a.calm>.01){
-     const breath=sin(cycle*1.6);body.position.y-=a.calm*(13-1.2*breath);body.rotation.x*=1-a.calm;b.head.rotation.x=T.MathUtils.lerp(b.head.rotation.x,.2,a.calm);b.head.rotation.y*=1-a.calm
-     for(const s of sides){b['ear'+s].rotation.x-=.85*a.calm;b['eye'+s].scale.y*=1-.9*a.calm}
-   }
-   if(a.wash>.01){
-     const rub=sin(t*11);body.rotation.x-=.34*a.wash;body.position.y+=5*a.wash;b.head.rotation.x+=(.3+.1*rub)*a.wash;b.head.rotation.z+=.16*sin(t*2.3)*a.wash
-     for(const s of sides)b['paw'+s].rotation.x-=(.95+.25*rub*s)*a.wash
-   }
- }else{
    const trill=fly||nip>.1?0:max(0,sin(cycle*1.7))**6
    body.position.y=39+lift+1.2*sin(5*cycle)-nip*7
    body.rotation.set(nip*.86-.35*trill+.17*fly,0,tilt*.32+.13*sin(cycle*3))
@@ -100,8 +86,11 @@ export function step(a,t,dt,walking,tilt,food,hidden){
      b['feet'+s].rotation.x=fly?-.96:0
      b['tail'+s].rotation.x=.41+.15*sin(cycle*6)
    }
- }
- if(a.forest)return
- const grass=a.slot===undefined?null:window.flockGrass?.[a.slot]
- if(grass){if(flying||hidden)grass.set(0,0,0);else grass.copy(model.position)}
+ shade(a,hidden||flying)
+}
+// the grass parts round the ones standing in it
+function shade(a,hidden){
+ if(a.forest||a.slot===undefined)return
+ const grass=window.flockGrass?.[a.slot]
+ if(grass){if(hidden)grass.set(0,0,0);else grass.copy(a.model.position)}
 }

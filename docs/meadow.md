@@ -83,7 +83,10 @@ Regular play and the [review build](../studios/CloudSheep.md) use the same flock
 KT approved the map of home patches. `MEADOW_HOMES` in [meadowHomes.js](../src/meadow/meadowHomes.js) holds them:
 bold, shy, sleepy, curious and racer rabbits, two pairs of songbirds and two loners with a lookout on the hay.
 [meadowHabits.js](../src/meadow/meadowHabits.js) gives each its own clock, moods and flights. Rabbits sometimes call on a
-neighbour. Spots stay off solids, mown paths, the resting hollows and other animals.
+neighbour. Spots stay off solids, mown paths, the resting hollows and other animals. Between trips they graze, watch,
+wash and doze, sit up tall to look round, scratch an ear, and stretch after a doze. `joy` in `MEADOW_HOMES` is how often
+a dash ends in a happy leap: only the bold rabbit and the racer have it. How they move is in
+[Rabbits](animals.md#rabbits--24-december-2026).
 
 Shared moments never call an animal across the field. The sheep ride and the grain take birds within 4 units, Pip sniffs
 the nearest rabbit, and a chase needs two rabbits that are already together. A moment with nobody in reach is skipped

@@ -40,6 +40,17 @@ test('each keeps to its own patch and its own time, and never stands in anything
   assert.ok(share(2, 'rest') > .3 && share(2, 'rest') > share(4, 'rest') * 2, 'the sleepy one sleeps'); assert.equal(new Set(Object.values(moods).map(x => x.slice(0, 900).join())).size, Object.keys(moods).length)
   for (const i in away) assert.ok(away[i] / moods[i].length < .15, `rabbit ${i} strays ${away[i]}`); f.end()
 })
+test('rabbits sit up, scratch, wash and stretch after a doze, and only the bold and the racer leap, now and then', () => {
+  const f = field(), seen = {}, leaps = {}, before = {}; let secs = 0
+  for (let i = 0; i < 24000; i++) { f.step(); secs += .05
+    for (const a of f.m.animals) { if (!a.rabbit || a.range > 7) continue
+      if (a.mood === 'stretch' && before[a.i] !== 'stretch') assert.equal(before[a.i], 'rest', 'a stretch follows a doze')
+      if (a.hop.leap && !a.leaping) leaps[a.name] = (leaps[a.name] || 0) + 1
+      a.leaping = a.hop.leap; before[a.i] = a.mood; (seen[a.name] ||= new Set()).add(a.mood) } }
+  for (const [name, moods] of Object.entries(seen)) for (const m of ['graze', 'tall', 'scratch', 'wash', 'rest', 'stretch']) assert.ok(moods.has(m), `${name} never does ${m}`)
+  for (const name of ['bold', 'racer']) assert.ok(leaps[name] >= 2 && secs / leaps[name] > 40, `${name} leaps ${leaps[name]} times in ${secs | 0} s`)
+  assert.deepEqual(Object.keys(leaps).sort(), ['bold', 'racer']); f.end()
+})
 test('birds fly between the grass and their lookouts, pairs together', () => {
   const f = field([-2.2, 1.9]); let flown = new Set(), high = 0
   for (let i = 0; i < 16000; i++) { f.step(); for (const a of f.m.animals) { if (a.flight) flown.add(a.i); if (a.lift > .2 && !a.flight) { high++; assert.ok(gap(a.n, a.home) < 4) } } }
