@@ -34,4 +34,4 @@ The round map in the corner (M, its button, or Map in the phone menu) and planet
 ## Checks
 
 `node --test tests/unit/minimap.test.mjs tests/unit/orbit-detail.test.mjs tests/unit/render-memory.test.mjs`, and
-`npm run test:smoke -- --project=desktop hud.spec.js`, which opens the map behind a panel, enlarges it, and checks that planet view draws the planet, her pin and the names.
+`npm run test:smoke -- --project=desktop hud.spec.js`, which opens the map behind a panel and enlarges it, then checks in a second test that planet view draws the planet, her pin and the names.

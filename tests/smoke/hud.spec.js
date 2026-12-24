@@ -1,8 +1,9 @@
 // Desktop glass HUD: identity bar + weather top-left, five menu buttons top-right, minimap, no phone menu.
+// Planet view has its own test: with software drawing, one test could not fit the map and planet view in its time limit.
 import { test, expect } from '@playwright/test'
-import { watchErrors, boot } from './helpers.js'
+import { watchErrors, boot, waitFrames } from './helpers.js'
 
-test('desktop glass HUD layout at 1280', async ({ page }) => {
+test('desktop glass HUD layout and map at 1280', async ({ page }) => {
   test.setTimeout(300_000)
   const w = watchErrors(page)
   await boot(page, '?enter&nosave&t=day&out')
@@ -29,12 +30,21 @@ test('desktop glass HUD layout at 1280', async ({ page }) => {
   await page.keyboard.press('b'); await expect(page.locator('.sb-veil')).toBeVisible()
   await page.keyboard.press('m'); await expect(page.locator('.mm-map')).toHaveCount(1)
   await page.keyboard.press('Escape'); await expect(page.locator('.mm-map')).toBeVisible()
-  await expect.poll(() => page.evaluate(() => { const c = document.querySelector('.mm-map'); return c.getContext('2d').getImageData(c.width >> 1, c.height >> 2, 1, 1).data[3] }), { timeout: 30_000 }).toBe(255)
+  // counted in rendered frames: a slow page that stops answering for a while is not a blank map
+  await waitFrames(page, () => { const c = document.querySelector('.mm-map'); return c.getContext('2d').getImageData(c.width >> 1, c.height >> 2, 1, 1).data[3] === 255 }, 30)
   // a tap enlarges the map; Esc only shrinks it
   await page.locator('.mm-open').click(); await expect(page.locator('.mm-big')).toHaveCount(1)
   await expect.poll(async () => (await page.locator('.mm-map').boundingBox()).width).toBeGreaterThan(500)
   await page.keyboard.press('Escape'); await expect(page.locator('.mm-big')).toHaveCount(0)
   await expect(page.locator('.mm-map')).toBeVisible()
+  w.check()
+})
+
+test('desktop planet view draws the planet, her pin and the place names', async ({ page }) => {
+  test.setTimeout(300_000)
+  const w = watchErrors(page)
+  await boot(page, '?enter&nosave&t=day&out')
+  await page.waitForFunction(() => window.__scReady, null, { timeout: 150_000, polling: 250 })
   await page.evaluate(() => { const P = window.__player; P.n.set(Math.cos(.45) * Math.sin(-2), Math.sin(.45), Math.cos(.45) * Math.cos(-2)); P.target = null }) // by the windmill, a quarter turn from home
   // planet view shows the planet. One NaN pixel used to spread through the bloom and leave the whole frame white.
   await page.locator('.g-planet').click()
