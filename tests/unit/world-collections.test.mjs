@@ -29,10 +29,10 @@ test('published audit matches registered items, spawn paths and recipe alternati
   assert.equal(catalogue.water.tool,'can')
 })
 test('journal species stay distinct from spendable inventory',()=>{
-  assert.equal(species.length,12)
-  assert.deepEqual(species.filter(f=>!f.hasHabitat).map(f=>f.id),['ayu','char'])
-  assert.deepEqual(species.find(f=>f.id==='koi').awards,['fish','koi'])
-  assert.deepEqual(species.find(f=>f.id==='minnow').awards,['fish'])
+  assert.equal(species.length,30)
+  assert.deepEqual(species.filter(f=>!f.hasHabitat).map(f=>f.id),[])
+  assert.deepEqual(species.find(f=>f.id==='koi').awards,['koi'])
+  assert.deepEqual(species.find(f=>f.id==='minnow').awards,['minnow'])
 })
 test('legacy stock survives import and historical catches never mint inventory',()=>{
   const raw={day:6,inv:{fish:7,koi:1,unknown:2},seen:{fish:true},tools:{can:true},unlocked:{bridge:true}}

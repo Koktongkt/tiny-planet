@@ -1,3 +1,4 @@
+import {optionsFor} from '../../game/fishStock.js'
 import { byOutput, places } from '../../making/projects.js'
 import art from './finds.json' with {type:'json'}
 import plans from '../../collections/islandPlan.json' with {type:'json'}
@@ -8,12 +9,13 @@ import { FISH_TEXT } from '../../game/itemsC.js'
 import { PROFILES } from '../../talk/profiles.js'
 
 export const finds = Object.keys(art)
+export const fieldGuide=[...new Set([...finds,...species.map(f=>f.id)])]
 const links = new Map()
 const fish = Object.fromEntries(species.map(f => [f.id,f]))
 const planned = Object.fromEntries(plans.map(r => [r.id,r.name]))
 const aliases = {pillow:'fluff_pillow',scarf:'wool_scarf',crylamp:'crystal_lamp',charm:'shard_charm',bridge:'bridgekit',ball:'onigiri',grill:'grilledfish',cookie:'acorn_cookie',cup:'teacup',hp:'honey_persimmon',pine:'pine_tea',packet:'seedpack'}
 const mealPlans=new Map(plans.filter(r=>['Meals & snacks','Drinks'].includes(r.category)).map(r=>[aliases[r.id]||r.id,r]))
-const alternatives = ids => [...new Set([ids].flat().flatMap(i => aliases[i] ? [i,aliases[i]] : [i]))]
+const alternatives = ids => [...new Set(optionsFor(ids).flatMap(i => aliases[i] ? [i,aliases[i]] : [i]))]
 export const name = id => art[id]?.name || catalogue[id]?.name || planned[id] || (id.endsWith('_perfect') && 'Perfect '+name(id.slice(0,-8))) || id.replaceAll('_',' ')
 export const person = id => PROFILES[id]?.name || id
 export const carried = (s,id) => s.inv[id] || Number(!!s.tools[id])
@@ -35,8 +37,8 @@ export function relatedTo(id) {
 }
 export function checklist(s,r) {
   return r.needs.map(([ids,need])=>{
-    const options=alternatives(ids)
-    return {label:[ids].flat().map(name).join(' or '), need, id:options.find(i=>carried(s,i)) || options[0],
+    const options=alternatives(ids).filter(i=>ids!=='fish'||!s.satchel.favourites.includes(i))
+    return {label:[ids].flat().map(name).join(' or '), need, id:options.find(i=>carried(s,i)) || options[0] || 'fish',
       have:options.reduce((n,i)=>n+carried(s,i),0), stored:options.reduce((n,i)=>n+(s.personal.drawer[i]||0),0)}
   })
 }
@@ -86,7 +88,7 @@ export function info(id) {
   const rare=item?.actions.includes('donate') || ['rare','legend'].includes(f?.rarity) ||
     includes('silver_leaf chanterelle moon_fungus ancient_seed monkey_cache gold_wheat four_leaf blue_bloom prize_fruit spring_tea fragrant_rice gold_shoot blue_lotus ancient_shell rare_shell rare_glass pearl message keepsake moon_crystal gold_comb soft_fleece',id)
   const note=art[id]?.note
-  const text=note?.length>15?note:item?.desc || FISH_TEXT[id]?.desc
-  return {rare,where:art[id]?.zone || source?.location || (item?.recipes.length?'Crafted':'Island'),
+  const text=FISH_TEXT[id]?.desc || (note?.length>15?note:item?.desc)
+  return {rare,where:f?.spots.join(' / ') || art[id]?.zone || source?.location || (item?.recipes.length?'Crafted':'Island'),
     when:when ? when.replaceAll(',',', ').replace(/^./,x=>x.toUpperCase()) : (art[id]?'All seasons':''),text, loved:item?.lovedBy.map(person) || [], actions:places.has(id)?[...new Set([...(item?.actions||[]),'place'])]:item?.actions || []}
 }

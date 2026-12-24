@@ -1,0 +1,13 @@
+.angling{position:absolute;bottom:max(32px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:20;pointer-events:auto;display:flex;align-items:center;gap:12px;background:#183e40f5;color:#fff1cd;border:2px solid #e5bb76;box-shadow:0 4px 0 #563d30,0 9px 24px #14283444;border-radius:34px;padding:9px 12px;font:16px/1.2 Fredoka,system-ui,sans-serif;white-space:nowrap;touch-action:none;user-select:none}
+.angling small{display:block;font-size:12px;color:#c6dfd2;margin-top:3px}
+.angling .haul,.angling .pull,.angling i{display:grid;place-items:center;border-radius:50%}
+.angling .haul{width:46px;height:46px;background:conic-gradient(#ffd478 var(--haul,0turn),#55736b 0)}
+.angling .pull{width:36px;height:36px;border:2px solid #183e40;background:conic-gradient(#ff9074 var(--pull,0turn),#344f51 0)}
+.angling i{width:28px;height:28px;background:#183e40}
+.angling i:before{content:"";width:13px;height:17px;border-radius:55%;transform:rotate(22deg);background:linear-gradient(#ff775a 48%,#fff3d6 49%)}
+.angling.ph-bite i:before{box-shadow:0 0 10px #ffd599}
+.angling-options{display:flex;gap:5px}
+.angling-options button{background:#315957;border:1px solid #81a598;color:inherit;border-radius:24px;padding:0 10px;height:39px;font:inherit;font-size:14px;cursor:pointer}
+.angling-options button:last-child{font-size:22px;width:39px;padding:0}
+.angling-options button[aria-pressed=true]{background:#ffdc95;color:#473a30}
+@media(max-width:480px){.angling{width:calc(100% - 16px);max-width:364px;box-sizing:border-box;gap:6px;white-space:normal;padding:8px;font-size:14px;bottom:calc(90px + env(safe-area-inset-bottom))}.angling small{font-size:11px}.angling .haul{flex:none}.angling-options{margin-left:auto}}

@@ -2,7 +2,7 @@
 import { TOUCH } from '../touch.jsx'
 import { VIEW, subscribeView } from '../common.jsx'
 import { visible as noteVisible, STEP_IDS } from '../systems/tutorial.js'
-import React, { Suspense, lazy, useEffect, useReducer, useRef, useState } from 'react'
+import React, { Suspense, lazy, useEffect, useReducer, useState } from 'react'
 import { G, subscribe, emit, setPanel, count, reset, toast } from './store.js'
 import { haveFor, known, owned, canCraft, craft, ITEMS, RECIPES } from './craft.js'
 import { Icon, IconDefs } from './icons.jsx'
@@ -20,7 +20,7 @@ import { QuestTracker, Hotbar, fireHot, HOT_N } from '../ui/glass/HudExtras.jsx'
 import { armAudio } from '../audio/arm.js'
 import { bootStage, BootMark } from '../boot.js'
 import { rideShows } from '../ui/ridePlace.js'
-import { newReel, fishStep, reelDt, REEL } from '../systems/fish.js'
+const FishingSession=lazy(()=>import('../ui/fish/FishingSession.jsx'))
 // Stage B: garden / gifts / errands / buffs / settings. The rules + state wiring (systems/live.js) and the panels load as
 // their own chunks a moment after the game UI, so the first game frame doesn't wait for them.
 const SBM = { m: null }
@@ -112,42 +112,15 @@ function Panel({ title, icon, children, onClose, wide }) {
     <div className="tp-head"><Icon id={icon} size={44} /><h3>{title}</h3><button className="tp-x" onClick={onClose} aria-label="close"><Icon id="close" size={32} wash={false} /></button></div>
     <div className="tp-scroll">{children}</div></div></div>
 }
-// fishing (Stage C, calmer): wait for a bite, then hold E / Space / the bar to lift the net and keep it on the fish.
-// Progress fills while it's on the fish and drains slowly off it; nothing snaps, it only slips away after a long miss.
-const STATE_MSG = { cast: 'Casting…', wait: 'Waiting for a bite…', bite: 'A bite! Hold to start reeling', caught: 'Got it!', slipped: 'It slipped away…' }
-function Fishing() {
-  const f = G.ui.fish, fishEl = useRef(), barEl = useRef(), progEl = useRef(), [phase, setPhase] = useState('wait'), st = useRef(null), hold = useRef(false), roll = useRef(null)
-  useEffect(() => {
-    if (!f) return; let raf, done = false
-    roll.current = SCM.m ? SCM.m.rollFor(f.spot) : { fishId: f.spot && f.spot.includes('harbour') ? 'mackerel' : 'minnow', size: 12 }
-    const s = st.current = window.__fishSt = newReel(roll.current.fishId, Math.floor(Math.random() * 1e6))
-    if (q.has('fish')) { s.state = 'reel'; s.wait = 0; s.prog = +q.get('fish') || 0.6 } // screenshots: skip the wait, freeze the bar
-    setPhase(s.state)
-    let last = 0
-    const loop = (t) => { if (window.__fishPause) { raf = requestAnimationFrame(loop); return } // screenshot hold
-      const dt = last ? reelDt(s.state, (t - last) / 1000) : 0; last = t; const was = s.state
-      if (!q.has('fish') || s.state !== 'reel') fishStep(s, dt, hold.current)
-      if (fishEl.current) fishEl.current.style.left = (s.fx * 100) + '%'
-      if (barEl.current) { barEl.current.style.left = ((s.bar - REEL.barW / 2) * 100) + '%'; barEl.current.classList.toggle('on', Math.abs(s.fx - s.bar) < REEL.barW / 2) }
-      if (progEl.current) progEl.current.style.width = (s.prog * 100) + '%'
-      if (s.state !== was) setPhase(s.state)
-      if (!done && (s.state === 'caught' || s.state === 'slipped')) { done = true; const ok = s.state === 'caught'
-        setTimeout(() => { GAME.actions.fishResult(ok); if (ok && SCM.m) SCM.m.onCatch(roll.current) }, 600) }
-      raf = requestAnimationFrame(loop) }
-    raf = requestAnimationFrame(loop)
-    const key = (e) => { if (['KeyE', 'Space', 'Enter'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); hold.current = e.type === 'keydown' } if (e.code === 'Escape' && e.type === 'keydown') { G.ui.fish = null; emit() } }
-    const up = () => { hold.current = false }
-    addEventListener('keydown', key, true); addEventListener('keyup', key, true); addEventListener('pointerup', up); addEventListener('pointercancel', up)
-    return () => { cancelAnimationFrame(raf); removeEventListener('keydown', key, true); removeEventListener('keyup', key, true); removeEventListener('pointerup', up); removeEventListener('pointercancel', up) }
-  }, [f?.spot, f?.t0])
-  if (!f) return null
-  const reeling = phase === 'reel'
-  return <div className={'tp-fish tp-fish-c paper ph-' + phase} onPointerDown={e => { e.preventDefault(); hold.current = true }}>
-    <div className="tp-head small"><Icon id="rod" size={38} /><h3>{reeling ? 'Reel it in, gently…' : STATE_MSG[phase] || 'Fishing'}</h3></div>
-    <div className="tp-bar">{reeling && <div className="net" ref={barEl} style={{ width: REEL.barW * 100 + '%' }} />}<div className="mk" ref={fishEl}><Icon id="fish" size={34} wash={false} /></div><svg className="waves" viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M0 6 Q5 2 10 6 T20 6 T30 6 T40 6 T50 6 T60 6 T70 6 T80 6 T90 6 T100 6" fill="none" stroke="#fff" strokeOpacity=".6" strokeWidth="1.2" /></svg></div>
-    <div className="tp-reel"><i ref={progEl} /></div>
-    <p>{reeling ? (TOUCH ? <>Hold the bar to lift the net, let go to lower it. Keep it on the fish.</> : <>Hold <span className="key">E</span> / <span className="key">Space</span> to lift the net, let go to lower it. Keep it on the fish.</>) : phase === 'bite' ? (TOUCH ? 'Tap and hold!' : <>Hold <span className="key">E</span> to start reeling</>) : <>Relax… <span className="key">Esc</span> to stop</>}</p>
-  </div>
+function Fishing(){
+  const cast=G.ui.fish,live=SCM.m
+  if(!cast||!live)return null
+  return <Suspense fallback={null}><FishingSession key={cast.t0} cast={cast} live={live} freeze={q.get('fish')}
+    cancel={()=>{if(G.ui.fish===cast){G.ui.fish=null;emit()}}}
+    finish={(ok,roll)=>{
+      if(G.ui.fish!==cast)return
+      if(GAME.actions.fishResult(ok)&&ok)live.onCatch(roll)
+    }}/></Suspense>
 }
 function PlaceBar() {
   const p = G.ui.place; if (!p) return null

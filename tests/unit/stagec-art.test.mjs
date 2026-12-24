@@ -12,11 +12,11 @@ import { TUTORIAL_STEPS, TUTORIAL_SIGNER, withProgress } from '../../src/ui/tuto
 
 const seeded = (s = 7) => () => ((s = (s * 16807) % 2147483647) / 2147483647)
 
-test('12 fish species, unique ids, sane availability', () => {
-  assert.equal(FISH.length, 12); assert.equal(new Set(FISH_IDS).size, 12)
+test('30 fish species, unique ids, sane availability', () => {
+  assert.equal(FISH.length, 30); assert.equal(new Set(FISH_IDS).size, 30)
   for (const f of FISH) {
     assert.ok(FISH_BY_ID[f.id] === f); assert.ok(f.id in RARITY || f.rarity in RARITY, f.id)
-    assert.ok(f.spots.length && f.spots.every(s => ['lake', 'river', 'harbour'].includes(s)), f.id)
+    assert.ok(f.spots.length && f.spots.every(s => ['lake', 'river', 'harbour', 'falls', 'rocks', 'sea'].includes(s)), f.id)
     assert.ok(f.size[0] < f.size[1], f.id)
     assert.ok(['any', 'clear', 'rain'].includes(f.weather), f.id)
   }
@@ -24,7 +24,7 @@ test('12 fish species, unique ids, sane availability', () => {
   assert.ok(RARE_FISH_ITEMS.every(id => FISH_BY_ID[id]))
 })
 test('every spot has a bite in every season/period/weather', () => {
-  for (const spot of ['lake', 'river', 'harbour']) for (const season of SEASONS) for (const period of ['morning', 'day', 'evening', 'night']) for (const weather of ['clear', 'rain'])
+  for (const spot of ['lake', 'river', 'harbour', 'falls', 'rocks', 'sea']) for (const season of SEASONS) for (const period of ['morning', 'day', 'evening', 'night']) for (const weather of ['clear', 'rain'])
     assert.ok(fishFor({ spot, season, period, weather }).length > 0, `${spot}/${season}/${period}/${weather}`)
 })
 test('rollFish is deterministic with a seeded rnd and stays inside size range', () => {
@@ -34,9 +34,9 @@ test('rollFish is deterministic with a seeded rnd and stays inside size range', 
   for (let i = 0; i < 500; i++) { const r = rollFish(ctx, rnd); const f = FISH_BY_ID[r.fishId]; assert.ok(fishFor(ctx).includes(f)); assert.ok(r.size >= f.size[0] && r.size <= f.size[1]) }
   assert.equal(weatherKind('drizzle'), 'rain'); assert.equal(weatherKind('clear'), 'clear'); assert.equal(weatherKind('breezy'), 'clear')
 })
-test('every species has cozy text; the rare ones are items', () => {
+test('every species has cozy text; each has one inventory item', () => {
   for (const id of FISH_IDS) { assert.ok(FISH_TEXT[id]?.name && FISH_TEXT[id]?.desc, id); assert.equal(fishName(id), FISH_TEXT[id].name) }
-  assert.deepEqual(Object.keys(ITEM_LABELS_C).sort(), [...RARE_FISH_ITEMS].sort())
+  assert.deepEqual(Object.keys(ITEM_LABELS_C).sort(), [...FISH_IDS].sort())
 })
 test('fish meshes stay within 300 triangles (hi) and lo LOD is lighter', () => {
   for (const id of FISH_IDS) {

@@ -59,13 +59,13 @@ test('applyTo fills the __T hooks from the clock phase without allocating new ar
   const p = dayPos(-Math.PI / 2 + 3 * TAU + TAU / 4); assert.equal(p.day, 3); assert.ok(Math.abs(p.u - 0.25) < 1e-9)
 })
 // ---- fish ----
-test('fish table: Studio draft, 12 species, 3 habitats, sane sizes, rare items listed', () => {
-  assert.equal(FISH_IDS.length, 12)
-  for (const id of FISH_IDS) { const f = FISH[id]; assert.ok(f.spots.every(h => ['lake', 'river', 'harbour'].includes(h))); assert.ok(f.size[0] < f.size[1]); assert.ok(f.w > 0) }
+test('fish table: 30 species, 6 habitats, sane sizes, rare items listed', () => {
+  assert.equal(FISH_IDS.length, 30)
+  for (const id of FISH_IDS) { const f = FISH[id]; assert.ok(f.spots.every(h => ['lake', 'river', 'harbour', 'falls', 'rocks', 'sea'].includes(h))); assert.ok(f.size[0] < f.size[1]); assert.ok(f.w > 0) }
   assert.deepEqual(RARE_ITEMS, ['koi', 'sea_bream', 'lake_lord']); assert.equal(habitatOf('harbour'), 'harbour'); assert.equal(habitatOf('lake'), 'lake')
 })
 test('balance: every habitat has a common fish at every season, time and weather', () => {
-  for (const h of ['lake', 'river', 'harbour']) for (const season of ['spring', 'summer', 'autumn', 'winter']) for (const period of ['morning', 'day', 'evening', 'night']) for (const kind of ['clear', 'rain']) {
+  for (const h of ['lake', 'river', 'harbour', 'falls', 'rocks', 'sea']) for (const season of ['spring', 'summer', 'autumn', 'winter']) for (const period of ['morning', 'day', 'evening', 'night']) for (const kind of ['clear', 'rain']) {
     const c = candidates(h, { season, period, kind }); assert.ok(c.some(([id]) => FISH[id].rarity === 'common'), `${h} ${season} ${period} ${kind}`) }
 })
 test('catch rolls respect habitat, season, time and weather', () => {
@@ -95,7 +95,7 @@ test('a stalled frame still finishes the cast and the wait', () => {
   assert.equal(reelDt('wait', 5), 2)
   assert.equal(reelDt('bite', -1), 0)
   assert.equal(reelDt('reel', 1), 0.05)
-  const st = newReel('minnow', 0) // wait is 1.5 s
+  const st = newReel('minnow', 0) // wait is 1.65 s
   fishStep(st, reelDt('cast', 3), false)
   assert.equal(st.state, 'wait')
   fishStep(st, reelDt('wait', 3), false)
@@ -103,13 +103,13 @@ test('a stalled frame still finishes the cast and the wait', () => {
 })
 test('reel: cast -> wait -> bite -> reel in order', () => {
   const st = newReel('minnow', 0); assert.equal(st.state, 'cast')
-  run(st, 0.7, false); assert.equal(st.state, 'wait'); run(st, 1.6, false); assert.equal(st.state, 'bite'); fishStep(st, 1 / 60, true); assert.equal(st.state, 'reel')
+  run(st, 1.95, false); assert.equal(st.state, 'wait'); run(st, 1.7, false); assert.equal(st.state, 'bite'); fishStep(st, 1 / 60, true); assert.equal(st.state, 'reel')
 })
-test('reel: tracking the fish lands it; doing nothing slips away slowly, never instantly', () => {
-  const a = newReel('mackerel', 7); run(a, 3, false); run(a, 20, (s) => s.bar < s.fx); assert.equal(a.state, 'caught')
-  const b = newReel('mackerel', 7); run(b, 3, false); fishStep(b, 1 / 60, true); run(b, 3, false); assert.equal(b.state, 'reel', 'still on after 3 s of nothing')
-  run(b, 12, false); assert.ok(['slipped', 'caught'].includes(b.state))
-  const c = newReel('lake_lord', 3); run(c, 3, false); run(c, 40, (s) => s.bar < s.fx); assert.equal(c.state, 'caught', 'even the legend is catchable by following it')
+test('reel: easing tension lands it; doing nothing slips away slowly, never instantly', () => {
+  const a = newReel('mackerel', 7); run(a, 3.8, false); run(a, 20, (s) => s.tension < .68); assert.equal(a.state, 'caught')
+  const b = newReel('mackerel', 7); run(b, 3.8, false); fishStep(b, 1 / 60, true); run(b, 3, false); assert.equal(b.state, 'reel', 'still on after 3 s of nothing')
+  run(b, 12, false); assert.equal(b.state,'slipped')
+  const c = newReel('lake_lord', 3); run(c, 3.8, false); run(c, 40, (s) => s.tension < .68); assert.equal(c.state, 'caught', 'even the legend is catchable by following it')
 })
 // ---- train ----
 const STOPS = [{ id: 'village', lon: 0.75 }, { id: 'forest', lon: 3.7 }]
@@ -143,9 +143,9 @@ test('museum: donate once per item, takes it from the bag', () => {
 })
 test('journal entries for every tab', () => {
   const s = fresh(); s.fish.koi = { count: 1, best: 40, firstDay: 1 }; s.museum.donated.koi = 2; s.journal.relics.shard = { count: 1, firstDay: 0 }
-  const f = entries('fish', s); assert.equal(f.length, 12); const k = f.find(e => e.id === 'koi'); assert.ok(k.seen && k.donated && k.best === 40)
+  const f = entries('fish', s); assert.equal(f.length, 30); const k = f.find(e => e.id === 'koi'); assert.ok(k.seen && k.donated && k.best === 40)
   assert.ok(entries('relics', s).find(e => e.id === 'shard').seen); assert.equal(entries('forage', s).length, 9)
-  assert.deepEqual(progress(s), { fish: 1, fishOf: 12, donated: 1, donatedOf: 11 })
+  assert.deepEqual(progress(s), { fish: 1, fishOf: 30, donated: 1, donatedOf: 11 })
 })
 test('ruins dig spots: once per day each, deterministic finds, some new relics', () => {
   const d = { taken: {} }; const a = dig(d, 0, 3); assert.ok(a); assert.equal(dig(d, 0, 3), null); assert.equal(dig(d, 0, 4), digFind(4, 0))

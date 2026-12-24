@@ -1,3 +1,4 @@
+import {castSite,CAST_SECONDS} from './castSites.js'
 import {wind} from '../world.js'
 import {actors,bodyRadius} from '../world/blockers.js'
 import {clearCottageForage} from '../world/apothecarySite.js'
@@ -13,7 +14,7 @@ import { OLD_WORLD } from '../world/flag.js'
 import { SLOTS } from '../world/square.js'
 import { advanceBucket, millBucket, wellBucket, pullBucket, BUCKET_TRAVEL } from '../world/wellBucket.js'
 import {bankSeat,lawn,lieOnBank,riseFromBank} from '../world/lakeBank.js'
-import {board,canBoard,canLand,boatAnchor,pierAnchor,dockSeat,atRest,canInspect,inspect,ruins,waterRadius} from '../world/lakeRide.js'
+import {board,canBoard,canLand,boatAnchor,pierAnchor,dockSeat,canInspect,inspect,ruins,waterRadius} from '../world/lakeRide.js'
 import { takeMarketSeat, leaveMarketSeat } from '../world/marketSeat.js'
 import { MILL_WELL, MILL_BENCH } from '../world/meadowLayout.js'
 import { NEAR } from './near.js'
@@ -297,18 +298,42 @@ export function GameWorld() {
   // act on the nearest interactable (E / tap)
   useEffect(() => {
     GAME.actions.act = () => {
-      const nr = G.near; if (!nr) return
+      const nr = G.near; if (!nr || G.ui.fish) return
       if (nr.kind === 'ext') { nr.act(); return }
       if (nr.kind === 'bench') { G.ui.atBench = true; openRecipes({ bench: true }); return } // the journal's Recipes (the Recipe Book on phones)
       if (nr.kind === 'chest') { G.s.chest = true; add('skyseed', 1, true); add('crystal', 3, true); toast('You found the cliff-top picnic! +1 Sky Seed, +3 Crystal', 'skyseed', 4200); emit(); force(); return }
       if (nr.kind === 'decor') { const k = G.s.placed.findIndex(p => p.uid === nr.uid); if (k >= 0) { const [p] = G.s.placed.splice(k, 1); G.s.inv[p.item] = count(p.item) + 1; notePickup(G.s.hints, p.item, G.s.day); toast(`Picked up ${ITEMS[p.item].name}`, p.item); emit(); force() } return }
       const sp = nr.spot, need = NEEDS_TOOL[sp.item]
       if (need && !G.s.tools[need]) { toast(`You need a ${ITEMS[need].name} for that.`, need); return }
-      if (sp.item === 'fish') { G.onActivity && G.onActivity('fish'); startAct('cast', { dur: 1.5, lock: 1.5, item: 'rod' }); G.ui.fish = { spot: sp.id, t0: performance.now(), zone: 0.3 + Math.random() * 0.4, tries: 3 }; emit(); return }
+      if (sp.item === 'fish') {
+        if(G.ui.fish||!available(sp.id))return
+        const p=GAME.P
+        if(!p.rowing&&!p.sailing)p.fwd.copy(sp.n).projectOnPlane(p.n).normalize()
+        p.target=null
+        G.onActivity?.('fish')
+        startAct('cast',{dur:CAST_SECONDS,lock:CAST_SECONDS,item:'rod'})
+        const now=performance.now()
+        G.ui.fish={spot:sp.id,target:sp,t0:now,castStart:now,design:q.get('rodStyle')||(p.sailing||p.rowing?'tide':'willow')}
+        emit();return
+      }
       pickup(sp)
     }
-    GAME.actions.fishResult = (ok) => { const sp = L.spots.find(s => s.id === G.ui.fish?.spot); G.ui.fish = null; startAct('reel', { dur: ok ? 1.1 : 0.8, item: ok ? 'caught' : 'slipped', spark: ok && sp ? sp.pos : null, sparkCol: 'water' }); if (ok && sp) { markTaken(sp.id); setTimeout(() => add('fish'), 450) } else toast('It got away… try again!', 'fish'); emit() }
+    GAME.actions.fishResult = (ok) => {
+      const sp = G.ui.fish?.target || L.spots.find(s => s.id === G.ui.fish?.spot)
+      if (!sp) return false
+      G.ui.fish = null
+      // The rig already played the landing or miss before resolving this cast.
+      if (!ok) toast('It got away… try again!', 'fish')
+      else if (!sp.freeCast) markTaken(sp.id)
+      emit()
+      return true
+    }
     GAME.actions.tapSpot = (sp) => {
+      if(G.ui.fish)return
+      if(sp.water){
+        if(G.near?.spot?.id===sp.id){GAME.actions.act();return}
+        if(GAME.P.sailing||GAME.P.rowing)return
+      }
       GAME.P.target = sp.stand.clone()
       GAME.P.fieldStand = field.current && !field.current.before && !sp.water ? GAME.P.target : null
       G.autoAct = sp.id
@@ -423,7 +448,7 @@ export function GameWorld() {
       const live = (field.current?.live(sp) ?? available(sp.id)) && (!sp.night || night) && (!!field.current?.seasonOverride || sp.forage === undefined || sp.forage < (FORAGE_N[sp.item] || 0))
       const dc = camera.position.distanceTo(_w.copy(sp.pos).applyMatrix4(planetRef.current.matrixWorld))
       if (anim.current?.sp === sp) continue
-      g.visible = live && (field.current && !field.current.before && sp.forage!==undefined ? _pp.distanceTo(sp.pos)<(TOUCH?3:4) : dc < (sp.item === 'glowmoss' && G.s.tools.lantern ? 14 : sp.forage !== undefined ? (TOUCH ? 3 : 4) : 10)) // forage props are small (and not instanced yet: ~14 calls each):
+      g.visible = live && !(sp.water && (G.ui.fish || P.rowing || P.sailing)) && (field.current && !field.current.before && sp.forage!==undefined ? _pp.distanceTo(sp.pos)<(TOUCH?3:4) : dc < (sp.item === 'glowmoss' && G.s.tools.lantern ? 14 : sp.forage !== undefined ? (TOUCH ? 3 : 4) : 10)) // forage props are small (and not instanced yet: ~14 calls each):
       if (g.visible && sp.forage !== undefined && ++forageShown > (TOUCH ? 1 : 2)) g.visible = false //   a short draw range, at most 2 on screen (1 on touch: mobile.village sits at its 350k cap)
       if (g.visible) {
         g.position.copy(sp.pos); g.scale.setScalar(1)
@@ -527,11 +552,6 @@ export function GameWorld() {
           act:()=>{
             if(inspect(P,wind.time.value))toast('A carved wave points toward Keeper’s Peak. The stones hum in reply.','water',3900)
           }},0,1)
-      }else if(atRest(P)){
-        for(const sp of L.spots)if(sp.item==='fish'&&sp.zone==='lake'&&available(sp.id)){
-          const d=sp.pos.distanceTo(_pp)
-          if(d<1.16)consider({kind:'spot',spot:sp,id:sp.id,at:atPlanet(sp.pos,.06)},d,1.16)
-        }
       }
     }
     if(P.sailing)cands.length=0
@@ -539,17 +559,21 @@ export function GameWorld() {
       const boat=P.harbour.prompt(P,msg=>toast(msg,'leaf'))
       if(boat)consider(boat,.01,1)
     }
+    if(!OLD_WORLD&&!inside&&!G.ui.fish&&!G.ui.panel&&!G.ui.lock&&G.s.tools.rod&&!ACT.kind&&!cands.length&&!window.__bike?.RIDE?.mounted&&!window.__kiteMove){
+      const sp=castSite(P)
+      if(sp&&available(sp.id))consider({kind:'spot',spot:sp,id:sp.id,at:atPlanet(sp.pos,.055)},.28,.8)
+    }
     // Keep neighbouring prompts hidden until the handoff finishes.
     if(ACT.stow||ACT.kind==='cloudCare'&&ACT.item==='brush')cands.length=0
     for (const c of cands) c.cos = facingCos(c.o.at) // in-range only: prefer what she faces, the current target holds
     // In a cluster the explicitly tapped find wins once its stand is reached.
     const tapped = G.autoAct && cands.find(c => c.o.kind === 'spot' && c.o.id === G.autoAct &&
-      !c.o.spot.water && c.d < .22)
+      c.d < .22)
     const pick = tapped || pickTarget(cands, G.near && G.near.id), best = pick ? pick.o : null
     if (best) best.weight = promptWeight(best)
     const id = best ? best.id : null
     if (id !== (G.near && G.near.id)) { G.near = best; emit() } else G.near = best // same target: keep its anchor and fields fresh
-    if (G.autoAct && best && best.id === G.autoAct && (!field.current || !best.spot || field.current.arrived(best.spot,P))) { G.autoAct = null; GAME.actions.act() }
+    if (G.autoAct && best && best.id === G.autoAct && (!field.current || !best.spot || best.spot.water || field.current.arrived(best.spot,P))) { G.autoAct = null; GAME.actions.act() }
     placePrompt(camera, dt, H && H.playerObj) // the in-world bubble follows its anchor
     const now = performance.now() / 1000
     // light-weight target: gold outline on the item (see-through while the traveller covers it); water: a ring of sparkles
@@ -565,9 +589,9 @@ export function GameWorld() {
     if (legacy && lt) { cue.current?.reset(); find = null }
     setOutline(legacy ? lt : null, now, covered, land && find ? find.id : null)
     cue.current?.update(find, find && refs.current[find.id], range, land, T.night, now, dt)
-    const ws = refs.current.__wsp, wsp = best && best.kind === 'spot' && best.spot.water && !G.ui.panel ? best.spot : null
-    if (ws) { ws.visible = !!wsp; if (wsp) { const p = place(wsp.stand, 0.02, 0); ws.position.copy(P.rowing?wsp.pos:wsp.standPos); ws.quaternion.copy(p.q)
-      ws.children.forEach((c, i) => { const a = i / ws.children.length * 6.283 + now * 0.5; c.position.set(Math.cos(a) * 0.16, 0.02 + Math.sin(now * 2 + i) * 0.015, Math.sin(a) * 0.16); c.scale.setScalar(0.014 + 0.006 * Math.sin(now * 3 + i)) }) } }
+    const ws = refs.current.__wsp, wsp = best && best.kind === 'spot' && best.spot.water && !G.ui.panel && !G.ui.fish ? best.spot : null
+    if (ws) { ws.visible = !!wsp; if (wsp) { const p = place(wsp.stand, 0.02, 0); ws.position.copy(wsp.pos); ws.quaternion.copy(p.q)
+      ws.children.forEach((c, i) => { if(!i)return; const a = i / (ws.children.length-1) * 6.283 + now * 0.5; c.position.set(Math.cos(a) * 0.16, 0.02 + Math.sin(now * 2 + i) * 0.015, Math.sin(a) * 0.16); c.scale.setScalar(0.014 + 0.006 * Math.sin(now * 3 + i)) }) } }
     // placement ghost
     const gh = refs.current.__ghost
     if (gh) { const pl = G.ui.place; gh.visible = !!pl
@@ -579,7 +603,14 @@ export function GameWorld() {
   return <group>
     {L.spots.map(sp => <group key={sp.id} ref={el => { if (el) refs.current[sp.id] = el }} position={sp.pos} quaternion={place(sp.water ? sp.n : sp.n, 0, sp.spin).q}
       onPointerDown={e => { if (!refs.current[sp.id]?.visible) return; e.stopPropagation(); onTap(e.nativeEvent || e, () => GAME.actions.tapSpot(sp)) }}>{!sp.extra && (sp.forage === undefined || sp.forage < (FORAGE_N[sp.item] || 0)) && <MergedProp item={sp.item} s={sp.s} />}</group>)}
-    <group ref={el => { if (el) refs.current.__wsp = el }} visible={false}>{[...Array(8)].map((_, i) => <mesh key={i} geometry={GE.ico} material={i % 2 ? G_FLY : G_SPARK} />)}</group>
+    <group ref={el => { if (el) refs.current.__wsp = el }} visible={false}
+      onPointerDown={e=>{
+        const sp=G.near?.spot
+        if(!refs.current.__wsp?.visible||!sp?.water)return
+        e.stopPropagation()
+        onTap(e.nativeEvent||e,()=>{if(G.near?.spot?.id===sp.id)GAME.actions.act()})
+      }}>
+      <mesh rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.19,20]}/><meshBasicMaterial color="#eefefb" transparent opacity={.075} depthWrite={false}/></mesh>{[...Array(8)].map((_, i) => <mesh key={i} geometry={GE.ico} material={i % 2 ? G_FLY : G_SPARK} />)}</group>
     <Suspense fallback={null}><CloudFlock game={GAME} sheep={sheep}/></Suspense>
     <Bench b={L.bench} /><Sparkles />
     {G.s.placed.filter(p => !p.in).map(p => <SurfaceGroup key={p.uid} n={new THREE.Vector3(...p.n)} spin={p.rot}><Decor item={p.item} /></SurfaceGroup>)}

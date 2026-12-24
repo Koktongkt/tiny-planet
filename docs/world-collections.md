@@ -310,3 +310,25 @@ Open `kitchen.html` for a disposable sample with the cookbook, workshop and satc
 Sample unlocks allow inspecting every dish, including recipes with social requirements. Switch to learning mode to inspect requirements. Make bread and jam before toast, or skyberry jam before buns. The standalone background is a still of the cottage. Serving is a cookbook presentation and does not place persistent furniture or a meal object in the room. The sample uses a temporary inventory and does not simulate NPC routines.
 
 Run `node --test tests/unit/kitchen.test.mjs` for the 122-plan count, art links, cooking modes, ingredient spending, learning and cancellation cases.
+
+## H · Fishing review, phases 29–30
+
+**29 · Locations, equipment and casting.** With the rod unlocked, stop and face open water. The prompt respects boarding, landing and nearby interactions. Bank, pier, river, waterfall pool and lighthouse rocks use the terrain ahead. A stationary lake rowboat or stopped sea skiff uses a seated cast. The harbour retains its existing fishing points. A successful free cast leaves the stretch of water available for another cast. Fixed points keep their existing cooldown.
+
+The 1.9-second motion brings the rod past the shoulder and follows the float through to the landing ring. Willow is the shore default and Tide is the boat default. Compare the three cosmetic designs with `?rodStyle=willow`, `?rodStyle=tide` and `?rodStyle=blossom`.
+
+**30 · Species and storage.** The original 12 species and 18 additions use the lake, river, falls, harbour, rocks and open sea. Check the 30 species in the [animal directory](animal-directory.md). Summer mode excludes Lord of the Lake, Mountain Char and Flounder. The standalone review stocks all seasons and uses a separate sample save.
+
+Each successful catch adds one item under its species ID. Catch count, first day and best size survive cooking. Old unidentified portions remain usable. Journal counts never create stock. General fish recipes skip starred fish, pufferfish, rare and legendary catches. Named ingredients still require that species.
+
+KT approved the phase 29–30 review. Preserve Willow, Tide and Blossom and the separate species stacks. The first 12 fish and 18 additions use the same catch and landing path.
+
+## H · Phase 31 · Water, reeling and landing
+
+Tap the nearby ripple or choose Cast a line. Wait for two small nudges and a deep dip. A fresh tap, E, Space or Enter hooks the fish. Hold to reel and let go when the coral ring fills. The gold ring shows progress. Quiet hooks automatically and caps tension while the player reels. It applies to the current cast. Escape or × cancels before the landing.
+
+- [Fishing rules](../src/systems/fish.js) give 2.4 seconds to hook and six seconds of slack before a fish slips away. A held button from the cast cannot hook a fish early. Neither cancellation nor a miss credits the inventory.
+- [Controls](../src/ui/fish/Angling.jsx) share timing with the [player](../src/art/chibi/fishing.js). [FishingSession](../src/ui/fish/FishingSession.jsx) owns each roll and [water effects](../src/art/fish/waterView.js). Release private meshes and materials at teardown. Leave the shared species geometry and ink with their owners.
+- Show the species silhouette during the approach, then lift the matching model. The review threshold for the hand-held net is 55 cm. Resolve the existing named catch action once after the landing. Phase 32 still owns catch handling and release.
+
+Run `node --test tests/unit/{fishing-h,angling,stagec,stagec-art}.test.mjs` for cast locations, timing, manual and Quiet catches, net grip, cleanup, storage and cooking. Check the action bubble and catch card on desktop and touch using the Stage C smoke tests.

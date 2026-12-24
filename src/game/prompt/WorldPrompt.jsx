@@ -25,7 +25,8 @@ export function promptLabel(n) {
   if (n.kind === 'chest') return { icon: 'skyseed', verb: 'Open', name: 'the picnic chest' }
   if (n.kind === 'decor') return { icon: n.item, verb: 'Pick up', name: ITEMS[n.item].name, item: n.item }
   const it = n.spot.item
-  return { icon: it, item: it, name: it === 'wool' ? 'the sheep' : ITEMS[it].name, verb: it === 'fish' ? 'Fish for' : it === 'wool' ? 'Shear' : it === 'firefly' ? 'Catch' : it === 'water' ? 'Fill can with' : 'Gather' }
+  if(it==='fish')return {icon:'rod',item:it,verb:'Cast',name:'a line'}
+  return { icon: it, item: it, name: it === 'wool' ? 'the sheep' : ITEMS[it].name, verb: it === 'wool' ? 'Shear' : it === 'firefly' ? 'Catch' : it === 'water' ? 'Fill can with' : 'Gather' }
 }
 const pickItem = (n) => n.kind === 'spot' ? n.spot.item : n.kind === 'decor' ? n.item : n.icon
 

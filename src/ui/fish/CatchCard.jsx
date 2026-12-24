@@ -9,7 +9,7 @@ import { FISH_TEXT, RARITY_LABEL } from '../../game/itemsC.js'
 import '../../art/parchment.css'
 import './fish.css'
 registerFishIcons()
-const WHERE = { lake: 'at the lake', river: 'in the river', harbour: 'off the harbour pier' }
+const WHERE = { lake: 'at the lake', river: 'in the river', harbour: 'off the harbour pier', falls:'below the falls', rocks:'by the lighthouse', sea:'on the open sea' }
 const WHEN = { morning: 'one early morning', day: 'in the bright of day', evening: 'as the sun went down', night: 'under the stars' }
 const STARS = { common: 1, uncommon: 2, rare: 3, legend: 4 }
 export function CatchCard({ fish, size, isNew = false, isRecord = false, where, period, weather, onClose, onRelease }) {

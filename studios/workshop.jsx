@@ -72,7 +72,7 @@ function stock(){
     if(!byOutput.has(output(i))){s.inv[output(i)]=9;s.seen[output(i)]=true}
   }
   Object.assign(s.inv,{board:4,linen:3,yarn:4,copper:3,blue:2,yellow:2,glaze:2})
-  for(const r of meals)for(const [ids] of r.needs)for(const i of [ids].flat())if(!menu.has(i))s.inv[i]=9
+  for(const r of meals)for(const [ids] of r.needs)for(const i of [ids].flat())if(i!=='fish'&&!menu.has(i))s.inv[i]=9
   s.energy=45
   for(const k in s.inv)s.seen[k]=true
   return s

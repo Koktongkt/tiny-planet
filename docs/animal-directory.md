@@ -45,7 +45,25 @@ Widths use world units before camera adjustment. Special materials keep their ow
 | Mackerel | harbour | #3f8f8c back, moon tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
 | Red Sea Bream | harbour | #e2706a back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
 | Flounder | harbour | #9a8566 back, round tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
-| Pufferfish | harbour | #c7b46a back, round tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Pufferfish | harbour, rocks | #c7b46a back, round tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Common Carp | lake | #967443 back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Bitterling | lake | #489895 back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Rainbow Trout | river | #538771 back, round tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Dace | river | #7683a1 back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| River Goby | river | #996b46 back, round tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Mountain Trout | falls | #386c79 back, round tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Golden Char | falls | #e98e26 back, round tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Sardine | harbour | #4d90ab back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Horse Mackerel | harbour | #387986 back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Rockfish | rocks | #bd5545 back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Black Bream | rocks | #43495e back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Bonito | sea | #364e88 back, moon tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Bluefin Tuna | sea | #192c55 back, moon tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Yellowtail | sea | #387777 back, moon tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Flying Fish | sea | #457fbc back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Mahi-mahi | sea | #1baa83 back, moon tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Moonlit Koi | lake | #c7cbff back, fan tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Silver Wanderer | sea | #89bbcf back, moon tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
 
 ## Routines, interactions and space
 
@@ -89,6 +107,24 @@ Contact values are base radii. Individual rigs can scale them. Fish conditions l
 | Red Sea Bream | Swim shader and rare catch roll | Fishing and collection | Fishing spots and display instances | spring/summer · morning · clear |
 | Flounder | Swim shader and uncommon catch roll | Fishing and collection | Fishing spots and display instances | autumn/winter · day/evening · any |
 | Pufferfish | Swim shader and uncommon catch roll | Fishing and collection | Fishing spots and display instances | summer/autumn · evening/night · clear |
+| Common Carp | Swim shader and common catch roll | Fishing and collection | Fishing spots and display instances | any · any · any |
+| Bitterling | Swim shader and uncommon catch roll | Fishing and collection | Fishing spots and display instances | spring/summer · morning/evening · any |
+| Rainbow Trout | Swim shader and uncommon catch roll | Fishing and collection | Fishing spots and display instances | any · morning/day · any |
+| Dace | Swim shader and common catch roll | Fishing and collection | Fishing spots and display instances | any · any · any |
+| River Goby | Swim shader and common catch roll | Fishing and collection | Fishing spots and display instances | any · any · any |
+| Mountain Trout | Swim shader and common catch roll | Fishing and collection | Fishing spots and display instances | any · any · any |
+| Golden Char | Swim shader and rare catch roll | Fishing and collection | Fishing spots and display instances | summer/autumn · morning · clear |
+| Sardine | Swim shader and common catch roll | Fishing and collection | Fishing spots and display instances | any · any · any |
+| Horse Mackerel | Swim shader and uncommon catch roll | Fishing and collection | Fishing spots and display instances | any · morning/evening · any |
+| Rockfish | Swim shader and common catch roll | Fishing and collection | Fishing spots and display instances | any · any · any |
+| Black Bream | Swim shader and uncommon catch roll | Fishing and collection | Fishing spots and display instances | any · evening/night · any |
+| Bonito | Swim shader and common catch roll | Fishing and collection | Fishing spots and display instances | any · any · any |
+| Bluefin Tuna | Swim shader and rare catch roll | Fishing and collection | Fishing spots and display instances | summer/autumn · day · any |
+| Yellowtail | Swim shader and uncommon catch roll | Fishing and collection | Fishing spots and display instances | any · morning/evening · any |
+| Flying Fish | Swim shader and uncommon catch roll | Fishing and collection | Fishing spots and display instances | summer/spring · day · clear |
+| Mahi-mahi | Swim shader and rare catch roll | Fishing and collection | Fishing spots and display instances | summer · day · clear |
+| Moonlit Koi | Swim shader and legend catch roll | Fishing and collection | Fishing spots and display instances | summer/spring · night · clear |
+| Silver Wanderer | Swim shader and legend catch roll | Fishing and collection | Fishing spots and display instances | any · night · rain |
 
 ## Resource ownership and checks
 

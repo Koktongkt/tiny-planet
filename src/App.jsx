@@ -1578,7 +1578,7 @@ function stepPlayer(dt) {
   // camera-relative movement: WASD / arrows / the stick are screen directions; she turns toward the way she walks
   const mi = moveIntent(KEYS, PAD)
   if(P.sailing){
-    const locked=gameBlocksKeys()||actLocked()||VIEW.mode!=='follow'
+    const locked=G.ui.fish||gameBlocksKeys()||actLocked()||VIEW.mode!=='follow'
     const throttle=PAD.active?PAD.y:mi.y,steer=PAD.active?PAD.x:mi.x
     P.harbour.step(P,dt,locked||Math.abs(throttle)<.1?0:throttle,locked||Math.abs(steer)<.09?0:steer)
     actors.remove(P)
@@ -1602,7 +1602,7 @@ function stepPlayer(dt) {
   const run = !P.moveTrolley && (KEYS.shift || (PAD.active && PAD.run))
   let go = f
   if (gameBlocksKeys() && G.ui.panel) go = 0
-  if (actLocked()) { go = 0; turn = 0; P.target = null } // polish: she stands still during an action
+  if (actLocked() || G.ui.fish) { go = 0; turn = 0; P.target = null } // polish: she stands still during an action
   if (f || turn) P.target = null
   if (turn && !P.rowing) P.fwd.applyAxisAngle(P.n, turn * Math.min(1, dt * 10)) // ease toward the wanted way (camera-relative)
   if (KM) P.fwd.lerp(_cx.copy(KM.face).projectOnPlane(P.n).normalize(), Math.min(1, dt * 6)).normalize()

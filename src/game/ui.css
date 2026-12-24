@@ -61,12 +61,6 @@ html.tp-touch .tp-ride{bottom:calc(env(safe-area-inset-bottom,0px) + 236px);min-
 .tp-craft{position:relative;overflow:hidden;isolation:isolate;border:2.4px solid var(--ink);border-radius:12px;padding:8px 16px;min-height:44px;background:#fff6d8;font-weight:600;font-size:16px;box-shadow:0 3px 0 var(--ink)}
 .tp-craft:disabled{opacity:.45;cursor:default;box-shadow:none}.tp-recipe.busy .tp-craft{opacity:1;animation:tp-wig .3s infinite alternate}
 @keyframes tp-wig{to{transform:rotate(3deg)}}
-.tp-fish{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:min(520px,92vw);padding:12px 18px;pointer-events:auto;text-align:center;font-size:16px}
-.tp-fish .tries{display:flex}
-.tp-bar{position:relative;height:54px;margin:8px 4px;border:2.6px solid var(--ink);border-radius:30px;background:linear-gradient(#8fd0e0,#4f9fc4);overflow:hidden}
-.tp-bar .zone{position:absolute;top:0;bottom:0;background:#b8ff9a99;border-left:2.4px dashed var(--ink);border-right:2.4px dashed var(--ink)}
-.tp-bar .mk{position:absolute;top:50%;transform:translate(-50%,-50%)}.tp-bar .waves{position:absolute;inset:auto 0 6px;height:12px;width:100%}
-.tp-fish p{margin:4px 0}
 .tp-placebar{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 10px;font-size:17px;pointer-events:auto}
 .tp-placebar button{display:flex;align-items:center;gap:4px;border:2.2px solid var(--ink);border-radius:12px;background:#fffaf0;padding:6px 12px;min-height:44px;font-size:15px;font-weight:500}.tp-placebar .go{background:#d6eeb8}
 @media (max-width:640px){.tp-btn{min-width:64px;min-height:64px}.tp-prompt{bottom:100px;font-size:17px}.tp-recipes{grid-template-columns:1fr}.tp-clock{top:12px;right:12px}}
@@ -88,19 +82,11 @@ html.tp-touch .tp-ride{bottom:calc(env(safe-area-inset-bottom,0px) + 236px);min-
 .tp-buff.b-lucky{background:radial-gradient(120% 90% at 20% 10%,#fffaf0 0,#fff4d0 60%,#f4e0a0 100%)}
 html.tp-touch .tp-buffs{right:auto;align-items:flex-start;left:calc(env(safe-area-inset-left,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 58px);max-width:min(180px,46vw)}
 .tp-react{position:absolute;left:50%;top:38%;width:0;height:0;pointer-events:none;z-index:30}
-.tp-panel,.tp-prompt,.tp-chips,.tp-toast,.tp-clock,.tp-btns,.tp-menu,.tp-buffs,.tp-fish,.tp-placebar,.tp-ride,.tk-box,.tpx-panel,.tpe-board{zoom:var(--tpts,1)}
+.tp-panel,.tp-prompt,.tp-chips,.tp-toast,.tp-clock,.tp-btns,.tp-menu,.tp-buffs,.tp-placebar,.tp-ride,.tk-box,.tpx-panel,.tpe-board{zoom:var(--tpts,1)}
 /* zoomed panels still fit the screen (zoom scales the box too), and the minimap steps aside while a panel is open */
 .tp-panel,.tpx-panel,.tpe-board{max-width:calc((100vw - 16px) / var(--tpts,1))!important;max-height:calc((100dvh - 16px) / var(--tpts,1))!important}
 .tk-box{max-width:calc((100vw - 16px) / var(--tpts,1))}
 html:has(.tpx-veil) .mm-wrap,html:has(.tp-veil) .mm-wrap{opacity:0!important;transition:none!important}
-/* Stage C: calmer fishing (net + progress) */
-.tp-bar .net{position:absolute;top:4px;bottom:4px;border:2.4px solid var(--ink);border-radius:22px;background:#fff6;transition:background .2s}
-.tp-bar .net.on{background:#b8ff9aaa}
-.tp-reel{height:12px;margin:2px 10px 6px;border:2.2px solid var(--ink);border-radius:8px;background:#fff8;overflow:hidden}
-.tp-reel i{display:block;height:100%;width:30%;background:linear-gradient(90deg,#f4c95d,#e8a24a)}
-.tp-fish-c:not(.ph-reel) .tp-reel{opacity:.35}
-.tp-fish-c.ph-bite .tp-bar{animation:tpBite .5s ease-in-out infinite alternate}
-@keyframes tpBite{to{transform:translateY(-3px)}}
 /* Stage C photo mode: hide the HUD (the photo bar lives in systems/PanelsC.jsx) */
 html.tp-photo .tp-ui > :not(.tpc-photo):not(.tp-toasts), html.tp-photo .tp-title, html.tp-photo .tp-pad, html.tp-photo .mm-wrap, html.tp-photo .tk-bubble{display:none!important}
 /* Phone HUD (Option B): corner pill + Bag + Menu. While the stick is held the chrome ghosts; prompts stay put.

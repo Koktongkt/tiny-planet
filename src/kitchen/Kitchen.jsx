@@ -11,7 +11,7 @@ const dishes=[...featured.map(id=>meals.find(r=>r.id===id)),...meals.filter(r=>!
 const filters=[['All','soup'],['Stove','ball'],['Oven','bread'],['Drinks','cup']]
 const stations=['','Kitchen','Bakery oven','Kitchen kettle']
 const clock=()=>performance.now()
-const label=row=>row.options.map(name).join(' or ')
+const label=row=>row.fish?(row.have?name(row.id):'Cooking fish'):row.options.map(name).join(' or ')
 export default function Kitchen({s,initial='soup',review=false,atStove=true,close,bag,reset,complete,change,eat}){
   const [pick,select]=useState(initial),[search,query]=useState(''),[filter,scope]=useState(0),[ready,only]=useState(false)
   const [sample,allow]=useState(review),[list,show]=useState(false),[report,tell]=useState('')

@@ -1,3 +1,4 @@
+import {FISH_IDS} from '../../game/fishTable.js'
 // The atlases are ordered independently of the save and recipe lists.
 import finds from './fieldIds.json' with {type:'json'}
 import goods from './goods.json' with {type:'json'}
@@ -8,6 +9,7 @@ function fill(ids,columns,rows,sheet){
 }
 fill(finds,11,10,'finds')
 fill(goods,12,11,'goods')
+fill(FISH_IDS.filter(id=>!finds.includes(id)),6,3,'catches')
 export function slot(id){
   const base=id?.replace?.(/_perfect$/,'')
   return slots.get(base==='packet'?'seedpack':base)||slots.get(aliases[base])

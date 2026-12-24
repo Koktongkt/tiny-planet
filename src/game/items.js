@@ -29,7 +29,7 @@ export const ITEMS = {
   glowmoss: { name: 'Glowing Moss', cat: 'ruins', desc: 'Only glows after dark.' },
   shard: { name: 'Pottery Shard', cat: 'ruins', desc: 'A piece of a painted bowl.' },
   firefly: { name: 'Firefly', cat: 'night', desc: 'A little light in a jar.' },
-  rod: { name: 'Fishing Rod', cat: 'tool', desc: 'Lets you fish at the lake and harbour.' },
+  rod: { name: 'Fishing Rod', cat: 'tool', desc: 'Cast from a bank, pier or boat.' },
   can: { name: 'Watering Can', cat: 'tool', desc: 'Carries spring water.' },
   lantern: { name: 'Lantern', cat: 'tool', desc: 'Lights your way and reveals glowing moss.' },
   onigiri: { name: 'Onigiri', cat: 'food', desc: 'Rice ball with grilled fish.' },

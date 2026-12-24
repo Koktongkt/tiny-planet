@@ -83,7 +83,7 @@ test('recipe rows know learned, owned, ready and perfect', () => {
 test('discoveries count what is found and what the museum can take', () => {
   const s = save({ fish: { koi: { count: 1, best: 41, firstDay: 5 }, minnow: { count: 2, best: 8, firstDay: 1 } }, museum: { donated: { koi: 6 } } })
   const d = discoveries('fish', s)
-  assert.equal(d.found, 2); assert.equal(d.total, 12); assert.deepEqual(d.museum, { donated: 1, of: 3 })
+  assert.equal(d.found, 2); assert.equal(d.total, 30); assert.deepEqual(d.museum, { donated: 1, of: 3 })
   assert.equal(discoveries('forage', s).museum, null)
   assert.deepEqual(discoveries('relics', s).museum, { donated: 0, of: 8 })
 })

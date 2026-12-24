@@ -27,14 +27,12 @@ test('touch: tutorial note, journal + photo chips, photo mode hides the pads, re
   // reel never opens. Click the button itself, the same action the bubble's onClick runs.
   await fishBubble.evaluate((el) => el.click())
   await expect(page.locator('.tp-fish-c')).toBeVisible({ timeout: 30_000 })
-  // Cast, wait and bite share one unclamped frame. On SwiftShader a frame is longer than biteS
-  // (1.2 s), so 'bite' lasts a single frame and a 100 ms poll misses it. 'reel' means the bite happened.
+  // A tap must latch even when pointerup precedes the next frame.
   await page.waitForFunction(() => { const s = window.__fishSt; return !!s && (s.state === 'bite' || s.state === 'reel') }, null, { timeout: 30_000, polling: 100 })
   if (await page.evaluate(() => window.__fishSt.state) === 'bite') {
     const box = await page.locator('.tp-fish-c').boundingBox()
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down()
+    await page.touchscreen.tap(box.x + 24, box.y + box.height / 2)
     await page.waitForFunction(() => window.__fishSt.state === 'reel', null, { timeout: 60_000, polling: 100 })
-    await page.mouse.up()
-  } else await page.mouse.up().catch(() => {})
+  }
   w.check()
 })

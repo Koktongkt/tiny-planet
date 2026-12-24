@@ -1,8 +1,26 @@
 // Stage C names + blurbs (lazy file, like itemsB.js). Importing merges the rare fish items into ITEMS; FISH_TEXT covers
-// all 12 species for the journal / catch card (only RARE_FISH_ITEMS are inventory items; others stay generic 'fish').
+// the journal, catch card and satchel.
 import { ITEMS } from './items.js'
-import { RARE_FISH_ITEMS } from './fishTable.js'
+import { FISH_IDS } from './fishTable.js'
 export const FISH_TEXT = {
+  common_carp: { name: 'Common Carp', desc: 'Its bronze scales catch the light under the lilies.' },
+  bitterling: { name: 'Bitterling', desc: 'A blush of pink darts between the reeds.' },
+  trout: { name: 'Rainbow Trout', desc: 'A rose stripe glints in the mill race.' },
+  dace: { name: 'Dace', desc: 'They queue behind stones where the current softens.' },
+  goby: { name: 'River Goby', desc: 'It hugs the pebbles with its broad fins.' },
+  mountain_trout: { name: 'Mountain Trout', desc: 'A cool blue back vanishes in the spray.' },
+  golden_char: { name: 'Golden Char', desc: 'At dawn the waterfall carries a streak of gold.' },
+  sardine: { name: 'Sardine', desc: 'It turns with the school like a flash of foil.' },
+  horse_mackerel: { name: 'Horse Mackerel', desc: 'Its bright forked tail peeks out below the pier.' },
+  rockfish: { name: 'Rockfish', desc: 'Copper fins fan between the lighthouse rocks.' },
+  black_bream: { name: 'Black Bream', desc: 'A dark sail slips into the lighthouse shadow.' },
+  bonito: { name: 'Bonito', desc: 'Bold blue bands race alongside the boat.' },
+  tuna: { name: 'Bluefin Tuna', desc: 'One broad turn sends a wave across the bow.' },
+  yellowtail: { name: 'Yellowtail', desc: 'The yellow tail is the last thing to disappear.' },
+  flying_fish: { name: 'Flying Fish', desc: 'Winglike fins spread as it skims a swell.' },
+  mahi_mahi: { name: 'Mahi-mahi', desc: 'Lemon and jade flash in the midday sun.' },
+  moonlit_koi: { name: 'Moonlit Koi', desc: 'Lilac patches show only under an open night sky.' },
+  silver_wanderer: { name: 'Silver Wanderer', desc: 'A silver wake crosses the open sea in night rain.' },
   minnow: { name: 'Silver Minnow', desc: 'Small enough to hide in a raindrop. Quick enough to try.' },
   crucian: { name: 'Crucian Carp', desc: 'A round, bronze lake-dweller who has never once been in a hurry.' },
   koi: { name: 'Koi', desc: 'Painted in red and white by someone patient. Brings luck to whoever lets it go… or keeps it.' },
@@ -16,7 +34,7 @@ export const FISH_TEXT = {
   flounder: { name: 'Flounder', desc: 'Lies flat on the sea floor with both eyes on the sky, daydreaming.' },
   pufferfish: { name: 'Pufferfish', desc: 'Puffs up when surprised, which is often. Best admired, not eaten.' },
 }
-export const ITEM_LABELS_C = Object.fromEntries(RARE_FISH_ITEMS.map(id => [id, FISH_TEXT[id]]))
+export const ITEM_LABELS_C = Object.fromEntries(FISH_IDS.map(id => [id, FISH_TEXT[id]]))
 export const fishName = (id) => (FISH_TEXT[id] && FISH_TEXT[id].name) || id
 export const RARITY_LABEL = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', legend: 'Legendary' }
 for (const [id, l] of Object.entries(ITEM_LABELS_C)) ITEMS[id] = { ...ITEMS[id], ...l, cat: 'water' }

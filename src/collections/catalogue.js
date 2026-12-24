@@ -6,7 +6,7 @@ import { FISH_TEXT } from '../game/itemsC.js'
 import { SPAWNS, RECIPES, NEEDS_TOOL } from '../game/recipes.js'
 import { FORAGE } from '../game/forageTable.js'
 import { DONATABLE, RELICS } from '../systems/collection.js'
-import { FISH, FISH_IDS, RARE_ITEMS } from '../systems/fish.js'
+import { FISH, FISH_IDS, habitats } from '../systems/fish.js'
 import { CROP } from '../systems/garden.js'
 import { FOOD } from '../systems/buffs.js'
 import { SUMMER_ONLY } from '../systems/seasonMode.js'
@@ -26,7 +26,7 @@ for (const id of ['mushroom','wood','moss','acorn','pinecone']) source(id,'showc
 for (const id of ['moonleaf','lavender','sunpetal']) source(id,'garden bed','Ume')
 for (const id of [...RELICS,'clay']) source(id,'excavate','Keeper sites')
 for (const id of ['crystal','skyseed']) source(id,'picnic chest','cliff')
-for (const id of RARE_ITEMS) source(id,'rare catch',FISH[id].spots.join('/'))
+for (const id of FISH_IDS) source(id,'catch',FISH[id].spots.join('/'))
 for (const id of ['coin','skyseed','seedpack']) source(id,'errand','village')
 for (const id of ['skyseed','seedpack']) source(id,'friendship','village')
 source('seedpack','starter','garden',2)
@@ -66,10 +66,10 @@ function entry([id, item]) {
   return [id, { ...item, id, base, from, storage, gesture, lovedBy, tool: NEEDS_TOOL[id], recipes: ids(recipes), uses, actions }]
 }
 export const catalogue = Object.fromEntries(Object.entries(ITEMS).map(entry))
-// Species and inventory are different namespaces. Rare catches currently grant both stacks.
+// Journal records are distinct from the single spendable item.
 export const species = FISH_IDS.map(id => ({
   ...FISH[id], id, name: FISH_TEXT[id].name,
-  awards: RARE_ITEMS.includes(id) ? ['fish',id] : ['fish'],
+  awards: [id],
   inSeason: !SUMMER_ONLY || FISH[id].season === 'any' || FISH[id].season.includes('summer'),
-  hasHabitat: FISH[id].spots.some(zone => SPAWNS.some(([z,item]) => z === zone && item === 'fish'))
+  hasHabitat: FISH[id].spots.some(zone => habitats.includes(zone))
 }))

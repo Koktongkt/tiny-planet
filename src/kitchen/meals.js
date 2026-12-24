@@ -1,3 +1,4 @@
+import {optionsFor} from '../game/fishStock.js'
 import plans from '../collections/islandPlan.json' with {type:'json'}
 import {recordGain} from '../ui/bag/records.js'
 import {resolveCook} from '../game/cook/logic.js'
@@ -55,9 +56,9 @@ export function benefit(id){
 }
 export function ingredients(s,r){
   return r.needs.map(([ids,need])=>{
-    const options=[ids].flat()
+    const options=optionsFor(ids).filter(id=>ids!=='fish'||!s.satchel.favourites.includes(id))
     const have=options.reduce((n,k)=>n+(s.inv[k]||0),0)
-    return {options,need,have,id:options.find(k=>s.inv[k])||options[0]}
+    return {options,need,have,fish:ids==='fish',id:options.find(k=>s.inv[k])||options[0]||'fish'}
   })
 }
 export function learnedMeal(s,r){

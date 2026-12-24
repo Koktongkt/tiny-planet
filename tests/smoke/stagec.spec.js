@@ -23,7 +23,7 @@ test('hooks: current save version, __T season + weather, deterministic rain days
   w.check()
 })
 
-test('fishing: wait, bite, reel with the net, species logged; photo mode captures into the journal', async ({ page }) => {
+test('fishing: wait, bite, reel by easing tension, species logged; photo mode captures into the journal', async ({ page }) => {
   test.setTimeout(900_000) // includes the lake, camera capture and both journal tabs
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=lake&give=rod'); await scReady(page)
   await page.waitForFunction(() => window.__game.G.near?.spot?.item === 'fish', null, { timeout: 90_000, polling: 250 })
@@ -37,11 +37,11 @@ test('fishing: wait, bite, reel with the net, species logged; photo mode capture
   if (await page.evaluate(() => window.__fishSt.state) === 'bite') {
     await page.keyboard.down('e'); await page.waitForFunction(() => window.__fishSt.state === 'reel', null, { timeout: 60_000, polling: 100 })
   } else await page.keyboard.down('e')
-  await expect(page.locator('.tp-fish-c .net')).toBeVisible()
+  await expect(page.locator('.tp-fish-c.ph-reel .pull')).toBeVisible()
   // the real reel takes ~15 s of game time (minutes on SwiftShader): jump near the end and follow the fish
-  await page.evaluate(() => { const s = window.__fishSt; s.prog = 0.97; s.bar = s.fx; s.bv = 0 })
+  await page.evaluate(() => { const s = window.__fishSt; s.prog = 0.97; s.tension = .25 })
   await page.waitForFunction(() => window.__fishSt.state === 'caught', null, { timeout: 60_000, polling: 100 }); await page.keyboard.up('e')
-  await page.waitForFunction(() => (window.__game.G.s.inv.fish || 0) >= 1 && Object.keys(window.__game.G.s.fish).length === 1, null, { timeout: 90_000, polling: 250 })
+  await page.waitForFunction(() => Object.keys(window.__game.G.s.fish).length === 1 && !window.__game.G.s.inv.fish && window.__game.G.s.inv[Object.keys(window.__game.G.s.fish)[0]] === 1, null, { timeout: 90_000, polling: 250 })
   // Studio's catch card, closed with Enter
   await expect(page.locator('.tpf-card')).toBeVisible(); await page.keyboard.press('Enter'); await expect(page.locator('.tpf-card')).toBeHidden()
   const log = await page.evaluate(() => window.__game.G.s.fish)
