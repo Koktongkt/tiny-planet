@@ -5,9 +5,9 @@
 import * as THREE from 'three'
 import { R, height, onBridgeDeck, distToCurve, pathDir } from '../world.js'
 import { mulberry32 } from './scatter.js'
-import { SHORE_RUNS, visualGround, shoreDist, inCove, WATER_DROP } from './shore.js'
+import { SHORE_RUNS, WATER_DROP } from './shore.js'
 import { KEEP_CLEAR } from './shoreKit.js'
-import { bankOffset } from './groundGeo.js'
+import { drawnGround } from './groundGeo.js'
 import { wheelCentre } from './millLayout.js'
 import { bankRockSites } from './bankRocks.js'
 
@@ -28,7 +28,7 @@ export function bankPockets() {
       const w = .025 + .27 * mid * rng() ** 1.6, roll = rng(), s = (.62 + .26 * rng()) * (.75 + .35 * mid)
       const n = beside(point(run, at + (along - .5) * length / SPACING), w)
       const id = w < .09 ? (roll < .6 ? 'vegTallGrass' : 'vegGrass') : roll < .5 ? 'vegGrass' : roll < .7 ? 'vegTallGrass' : roll < .86 ? 'vegFlower' : 'vegFern'
-      if (open(n)) plants.push({ id, n, s, lift: visualGround(n) + bankOffset(shoreDist(n), inCove(n)) - height(n) - .008 })
+      if (open(n)) plants.push({ id, n, s, lift: drawnGround(n) - height(n) - .008 })
     }
     if (wet) for (let k = 0, count = 1 + Math.floor(rng() * 3); k < count; k++) {
       const p = point(run, at + (rng() - .5) * length * .6 / SPACING), n = beside(p, -.05 * rng())

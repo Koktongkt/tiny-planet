@@ -15,6 +15,7 @@ import { denseTrees, setBackGrove } from './world/forestDensity.js'
 import { northWood, northTrees, northLogBlocks, inNorthGround, nearNorthWalk, nearNorthWood, NORTH_CENTRE } from './world/northWood.js'
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
+import {coastRocks} from './world/coastRocks.js'
 import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
 import {guestBank,restingAtLake} from './world/lakeBank.js'
 import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
@@ -625,7 +626,7 @@ const NORTH_BIG = NORTH_TREES.filter(t => t.role === 'edge')
 const NORTH_CULL = northWood ? [NORTH_CENTRE] : undefined
 const EDGE_TREES = [...DENSE_TREES, ...NORTH_TREES].filter(t => t.role === 'edge'), SAPLINGS = [...DENSE_TREES, ...NORTH_TREES].filter(t => t.role === 'sapling')
 const NORTH = northWood ? { trees: NORTH_TREES, anchors: [...NORTH_TREES, ...DENSE_TREES, ...WILD.wild], ctx: NORTH_CTX } : null
-if(!OLD_WORLD) addBlockers('coast',[...coastGarden.map(({id,...b})=>({...b,what:id})),...skerries.map(({n,r})=>({n,r})),...coastPosts,...coastHouses,...coastStalls,{n:coastLight.n,r:.402/R}])
+if(!OLD_WORLD) addBlockers('coast',[...coastGarden.map(({id,...b})=>({...b,what:id})),...[...skerries,...coastRocks].map(({n,r})=>({n,r})),...coastPosts,...coastHouses,...coastStalls,{n:coastLight.n,r:.402/R}])
 addBlockers('zone', ZONE_COLLIDERS.filter(c => (OLD_WORLD || !MILL_FIELD.includes(c.n)) && !(woodland && CAMPHORS.some(t=>t.n===c.n))).map(c => ({ ...c, usable: c.n === Zc.lake || c.n === Zc.harbour /* the dock and the quays stand over them */, what: c.n === Zc.lake ? 'lake' : c.n === Zc.harbour ? 'harbour' : c.n === Zc.cliff ? 'cliff' : c.n === Zc.giant ? 'giantTree' : c.n === millSite ? 'mill' : HARBOUR_HOUSES.includes(c.n) ? 'harbourHouse' : MILL_FIELD.includes(c.n) ? 'millField' : CAMPHORS.some(k => k.n === c.n) ? 'camphor' : 'ruinColumn' })))
 if (!OLD_WORLD) addBlockers('lakeFragment',fragmentBlocks)
 if (!OLD_WORLD) addBlockers('museum', museumBlocks.map(c => ({ ...c, what:'museum' })))
@@ -2294,7 +2295,7 @@ function GameSlot({ ui }) { const [, f] = useState(0); useEffect(() => onBoot('g
 window.__player = P
 // far zones (lake, harbour, cliff, terraces, ruins…) mount in the first idle slot after the first frame
 function DeferredZones() { return useIdleSlot(-1) ? <Zones /> : null }
-// look A shore kit (ink waterline on sand and rock): new world only, after the first frame
+// look A shore kit (the sea coast's grass lip, ink waterlines): new world only, after the first frame
 const ShoreKitLazy = lazy(() => import('./world/ShoreKit.jsx'))
 // the market square (world/Square.jsx, lazy: the village-house kit stays out of the startup chunk): its catalog cottages,
 // the paving and, under ?dev=square, the footprints of the slots still waiting for their assets

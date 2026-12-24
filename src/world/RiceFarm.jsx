@@ -20,8 +20,7 @@ import '../props/items/exterior.js'
 import { INK, Instanced, toon } from '../common.jsx'
 
 import { riverDir, riverLeft, RIVER_LEN } from './river.js'
-import { visualGround } from './shore.js'
-import { bankOffset } from './groundGeo.js'
+import { drawnGround } from './groundGeo.js'
 import { ridgeHut } from './ridgeHut.js'
 import { plantGeo, worldPlantMaterials, PLANT_KIND, PLANT_PALETTE } from '../art/vegetation/kit.js'
 import { SWAY } from './vegLayer.js'
@@ -94,7 +93,7 @@ function millRiverBanks(planting){
           const offset=.10+.09*rng()
           const n=riverDir(u).clone().addScaledVector(riverLeft(u),side*(.46+offset)/R).normalize()
           const id=j===3?'vegGrass':rng()<.20?'vegFlower':'vegTallGrass'
-          const pos=n.clone().multiplyScalar(R+visualGround(n)+bankOffset(offset,false)+.002)
+          const pos=n.clone().multiplyScalar(R+drawnGround(n)+.002)
           const plant={...place(n,0,rng()*6),pos,s:.68+.18*rng(),c:new THREE.Color(id==='vegFlower'?PLANT_PALETTE.flower[0]:'#ffffff')}
           if(drawn)planting[id].push(plant)
         }

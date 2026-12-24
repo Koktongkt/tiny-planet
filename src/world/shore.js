@@ -107,9 +107,7 @@ function seaRuns() { // march north from the south pole on every longitude
 // Carry each river bank on to the pool's, lake's or sea's shore beside it, so the two banks meet in one line: the last
 // stretch of both is dropped (the shore's own points are marked, not removed: its rocks are placed by index) and a
 // curve through the corner takes their place. ROUND: how far back along the [river, shore] it starts, in world units.
-// Wide on the low banks below the lake; tight above it, where the ground drops steeply and a wide curve would leave
-// the ink line up on the soil.
-const JOIN = .4, ROUND = { upper: [.12, .05], lower: [.28, .28] }
+const JOIN = .4, ROUND = { upper: [.34, .34], lower: [.28, .28] }
 function joinBanks(raw) {
   const ends = []
   for (const { kind, closed, pts } of raw) {
@@ -162,27 +160,31 @@ export const inCove = (n, padding = 0) => COVES.some(c => c.n.angleTo(n) < c.r +
 
 // ---- signed distance to the nearest shoreline point: exact within MAXD world units (all callers need: the fine band
 // < 0.9, bank colours < 0.3, water shading < 0.6); beyond that ±1, signed by whether the point is under water ----
+export const SHORE_POINTS = SHORE_RUNS.flatMap(r => r.pts.filter(p => !p.channel))
 const MAXD = 0.9, CELL = 0.3, grid = new Map(), key = (i, j, k) => (i * 73856093) ^ (j * 19349663) ^ (k * 83492791)
-for (const r of SHORE_RUNS) for (const p of r.pts) { if (p.channel) continue; const kk = key(Math.floor(p.n.x * R / CELL), Math.floor(p.n.y * R / CELL), Math.floor(p.n.z * R / CELL)); if (!grid.has(kk)) grid.set(kk, []); grid.get(kk).push(p) }
+SHORE_POINTS.forEach((p, i) => { const kk = key(Math.floor(p.n.x * R / CELL), Math.floor(p.n.y * R / CELL), Math.floor(p.n.z * R / CELL)); if (!grid.has(kk)) grid.set(kk, []); grid.get(kk).push(i) })
 const FAR = MAXD, far = new Set()
-for (const r of SHORE_RUNS) for (const p of r.pts) if (!p.channel) far.add(key(Math.floor(p.n.x * R / FAR), Math.floor(p.n.y * R / FAR), Math.floor(p.n.z * R / FAR)))
-const _d = new THREE.Vector3()
-export function shoreDist(n) {
+for (const p of SHORE_POINTS) far.add(key(Math.floor(p.n.x * R / FAR), Math.floor(p.n.y * R / FAR), Math.floor(p.n.z * R / FAR)))
+const _d = new THREE.Vector3(), _at = { d: 0, i: -1 }
+export const shoreDist = (n) => shoreAt(n, _at).d
+// d: that distance; i: the nearest point's index in SHORE_POINTS, or -1 beyond MAXD
+export function shoreAt(n, out) {
+  out.i = -1
   { const a = Math.floor(n.x * R / FAR), b = Math.floor(n.y * R / FAR), c = Math.floor(n.z * R / FAR); let any = false // nothing within MAXD?
     for (let x = -1; x <= 1 && !any; x++) for (let y = -1; y <= 1 && !any; y++) for (let z = -1; z <= 1 && !any; z++) if (far.has(key(a + x, b + y, c + z))) any = true
-    if (!any) return isWaterFar(n) ? -1 : 1 }
+    if (!any) { out.d = isWaterFar(n) ? -1 : 1; return out } }
   const i = Math.floor(n.x * R / CELL), j = Math.floor(n.y * R / CELL), k = Math.floor(n.z * R / CELL)
-  let best = null, bd = Infinity
+  let best = -1, bd = Infinity
   for (let reach = 0; reach <= Math.ceil(MAXD / CELL); reach++) { // shells: only the cells at Chebyshev distance `reach`
     for (let x = -reach; x <= reach; x++) for (let y = -reach; y <= reach; y++) for (let z = -reach; z <= reach; z++) {
       if (Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) !== reach) continue
       const cell = grid.get(key(i + x, j + y, k + z)); if (!cell) continue
-      for (const p of cell) { const d = p.n.distanceToSquared(n); if (d < bd) { bd = d; best = p } }
+      for (const q of cell) { const d = SHORE_POINTS[q].n.distanceToSquared(n); if (d < bd) { bd = d; best = q } }
     }
-    if (best && Math.sqrt(bd) * R <= reach * CELL) break // nothing in a further shell can be closer
+    if (best >= 0 && Math.sqrt(bd) * R <= reach * CELL) break // nothing in a further shell can be closer
   }
-  if (!best || Math.sqrt(bd) * R > MAXD) return isWaterFar(n) ? -1 : 1
-  const d = Math.sqrt(bd) * R; _d.copy(n).sub(best.n); return _d.dot(best.out) >= 0 ? d : -d
+  if (best < 0 || Math.sqrt(bd) * R > MAXD) { out.d = isWaterFar(n) ? -1 : 1; return out }
+  const d = Math.sqrt(bd) * R, p = SHORE_POINTS[best]; out.i = best; out.d = _d.copy(n).sub(p.n).dot(p.out) >= 0 ? d : -d; return out
 }
 // far from every shore the river carve doesn't apply, so gameplay height decides (cheaper than visualGround)
 const isWaterFar = (n) => { const h = height(n); return h < SEA_W || (h < LAKE_W && n.angleTo(LAKE_C) < lakeR) }

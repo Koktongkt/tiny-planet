@@ -41,12 +41,12 @@ test('palette: sunny tops, cool hollows', () => {
 })
 
 test('same drawn shape plus the bank (fine off)', () => {
-  for (let s = 0; s < 500; s++) { const i = (s * 104729) % P.count, p = v(i), n = p.clone().normalize(), w = shoreDist(n); assert.ok(Math.abs(p.length() - (R + visualGround(n) + bankOffset(w, w < 0.7 && inCove(n)))) < 1e-4) }
+  for (let s = 0; s < 500; s++) { const i = (s * 104729) % P.count, p = v(i); assert.ok(Math.abs(p.length() - (R + drawnGround(p.clone().normalize()))) < 1e-4) }
 })
 
 // ---- Task 3: the finer band along every shore, and the carved banks ----
-import { SHORE_RUNS, shoreDist, inCove, WATER_DROP } from '../../src/world/shore.js'
-import { bankOffset, bankIsSoil, turfBank } from '../../src/world/groundGeo.js'
+import { SHORE_RUNS, SHORE_POINTS, shoreDist, WATER_DROP } from '../../src/world/shore.js'
+import { bankOffset, bankIsSoil, turfBank, drawnGround, bankTable, RIVER_ENDS } from '../../src/world/groundGeo.js'
 const F = buildGround({ fine: true, paint, isRock: noRock })
 const FP = F.attributes.position, FI = F.index.array
 const fv = (i) => new THREE.Vector3().fromBufferAttribute(FP, i)
@@ -77,31 +77,50 @@ test('rim on the waterline', () => {
   for (const r of SHORE_RUNS) for (let k = 0; k < r.pts.length; k += 11) { const p = r.pts[k]; if (p.channel) continue; cnt++
     // walk along out from 0.08 into the water to 0.08 onto land; the drawn surface must cross the drawn water in that span
     let crossed = false, prev = null
-    for (let s = -0.08; s <= 0.0801; s += 0.01) { const n = p.n.clone().addScaledVector(p.out, s / R).normalize(), y = visualGround(n) + bankOffset(shoreDist(n), inCove(n)) - (p.level - WATER_DROP)
+    for (let s = -0.08; s <= 0.0801; s += 0.01) { const n = p.n.clone().addScaledVector(p.out, s / R).normalize(), y = drawnGround(n) - (p.level - WATER_DROP)
       if (prev !== null && Math.sign(prev) !== Math.sign(y)) crossed = true; prev = y }
     if (!crossed) bad++ }
   assert.ok(bad <= cnt * 0.02, `${bad} of ${cnt} shore points with no rim crossing within 0.08`)
 })
 
-test('a bare bank shows above the drawn water, none in coves', () => {
+test('the coast: a rounded lip over a short wall, none in coves', () => {
   assert.ok(WATER_DROP >= 0.04, 'water drawn lower so the bank stands proud')
   const lip = Math.max(...Array.from({ length: 21 }, (_, i) => bankOffset(i * 0.01, false)))
-  assert.ok(lip > 0 && lip <= 0.02, `no raised rim: the ground swells ${lip}`)
-  assert.ok(bankOffset(0.03, false) > -WATER_DROP, 'dry just above the waterline')
+  assert.ok(lip >= 0.02 && lip <= 0.04, `lip ${lip}`)
   assert.ok(bankOffset(-0.06, false) <= -(WATER_DROP + 0.03), 'the wall goes below the drawn water')
   assert.ok(bankIsSoil(0.0, false) && bankIsSoil(0.02, false) && !bankIsSoil(0.15, false)); assert.ok(!bankIsSoil(0.0, true), 'no soil in coves')
   assert.ok(bankOffset(-0.06, true) > -(WATER_DROP + 0.03), 'coves slope gently')
 })
 
-test('the ground says where each bank is, and nothing where there is no turf bank', () => {
-  const at = F.attributes.bankAt; assert.equal(at.count, FP.count)
-  let banks = 0, sand = 0
+test('the river: the meadow slopes down to the water, with no raised rim', () => {
+  let cnt = 0, rim = 0, steep = 0
+  SHORE_POINTS.forEach((p, i) => {
+    if (i % 9 || p.harbour !== undefined || !turfBank(p.n)) return
+    const h = [0, .05, .1, .15].map(w => p.n.clone().addScaledVector(p.out, w / R).normalize()).map(n => shoreDist(n) < 0 ? NaN : drawnGround(n) - p.level + WATER_DROP)
+    if (h.some(Number.isNaN)) return; cnt++ // the far side of a narrow neck
+    if (h[1] < h[0] || h[2] < h[1] - .004) rim++
+    if (Math.abs(h[0]) > .02) steep++
+  })
+  assert.ok(cnt > 100, `${cnt} points`); assert.ok(rim < cnt * .06, `${rim} of ${cnt} fall away behind the edge`); assert.ok(steep < cnt * .06, `${steep} of ${cnt} do not start at the water`)
+})
+
+test('pebbles along most of the river and lake, with grassy breaks', () => {
+  const { sea, pebbly } = bankTable(), river = [...pebbly].filter((_, i) => SHORE_POINTS[i].harbour === undefined)
+  const share = river.reduce((a, b) => a + b, 0) / river.length
+  assert.ok(share > .65 && share < .9, `${(share * 100).toFixed(0)}% pebbles`)
+  assert.ok(river.filter((x, i) => i && x < .5 && river[i - 1] >= .5).length >= 8, 'too few breaks')
+  SHORE_POINTS.forEach((p, i) => { if (p.harbour !== undefined && RIVER_ENDS.every(e => e.angleTo(p.n) * R > .75)) assert.equal(sea[i], 1, 'the sea shore is the coast') })
+})
+
+test('the ground says where each bank is, and nothing on the coast, sand or rock', () => {
+  const at = F.attributes.bankAt; assert.equal(at.count, FP.count); assert.equal(at.itemSize, 2)
+  let banks = 0, coast = 0
   for (let i = 0; i < FP.count; i += 7) {
     const n = fv(i).normalize(), w = shoreDist(n); if (Math.abs(w) > .2) continue
-    if (!turfBank(n)) { sand++; assert.equal(at.getX(i), 1, 'turf edge on sand or rock'); continue }
-    banks++; assert.ok(at.getX(i) >= w - 1e-4 && at.getX(i) < w + .2 + 1e-4, `bankAt ${at.getX(i)} at ${w}`)
+    if (turfBank(n)) { banks++; assert.ok(at.getX(i) >= w - 1e-4 && at.getX(i) < w + .3 + 1e-4, `bankAt ${at.getX(i)} at ${w}`) }
+    else if (n.y < -.75) { coast++; assert.equal(at.getX(i), 1, 'a river bank drawn on the coast') }
   }
-  assert.ok(banks > 500 && sand > 50, `${banks} bank and ${sand} sand points`)
+  assert.ok(banks > 500 && coast > 100, `${banks} bank and ${coast} coast points`)
 })
 
 test('build time (coarse at startup, fine in an idle slot)', () => {
