@@ -44,7 +44,7 @@ export function plotPrompt(id) {
     return o
   }
   if (p.stage === 'withered') return { icon: 'leaf', verb: 'Clear the', name: 'withered plant', act: () => { Gd.clear(p); toast('Cleared. The soil is ready again.', 'leaf'); emit() } }
-  if (p.stage === 'ripe') return { icon: crop(p), verb: 'Harvest', name: nm(crop(p)), act: () => harvestAt(id) }
+  if (p.stage === 'ripe') return { icon: crop(p), verb: 'Harvest', name: nm(crop(p)), act: () => G.gatherAt(crop(p), {x:p.pos[0],y:p.pos[1],z:p.pos[2]}, () => harvestAt(id)) }
   if (!p.watered) return { icon: 'can', verb: 'Water', name: `the ${nm(crop(p))} (${p.stage})`, act: () => waterAt(id) }
   return { icon: crop(p), verb: 'Growing:', name: `${nm(crop(p))} (${p.stage})`, act: () => toast(`Watered today. Come back tomorrow morning.`, 'can') }
 }
@@ -64,10 +64,10 @@ export function waterAt(id) {
 export function harvestAt(id) {
   const p = plotOf(id); if (!p) return null
   const out = Gd.harvest(p); if (!out) return null
-  window.__sbAct && window.__sbAct('pick', p); G.onActivity && G.onActivity('harvest')
+  G.onActivity && G.onActivity('harvest')
   for (const [k, n] of out) add(k, n, true)
   G.fieldHarvest?.('garden')
-  toast('Harvested ' + out.map(([k, n]) => `${n} ${nm(k)}`).join(' + ') + '!', out[0][0], 3200); emit(); return out
+  emit(); return out
 }
 
 // ---------- friendship + gifts ----------

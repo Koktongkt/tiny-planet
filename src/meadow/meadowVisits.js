@@ -45,8 +45,8 @@ export function meadowVisits(game,flock,sim){
     slots.release(s,'player',success&&kind==='brush'?'shake':success&&kind==='pet'&&Math.random()<.24?'hop':'idle')
     if(success){
       familiarity=Math.min(1,familiarity+.16)
-      if(kind==='brush'&&available(s.id)){
-        markTaken(s.id);add('wool');G.fieldHarvest?.('flock');G.onGather?.('wool');G.onActivity?.('gather')
+      if(kind==='brush'&&job.stored&&available(s.id)){
+        markTaken(s.id);add('wool',1,true);G.fieldHarvest?.('flock');G.onGather?.('wool');G.onActivity?.('gather')
       }
     }
     s.nextCare=clock+(success?1.3:.18)
@@ -175,6 +175,7 @@ export function meadowVisits(game,flock,sim){
     }
     POSES.cloudCare=(B,mix,st,t,w)=>{
       playerPose(B,mix,st,t,w)
+      if(job)job.bag=st.life?.R?.bag
       st.cloudReach=reach
     }
     function reach(B,S,w){reachCare(job,B,S,w)}

@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test'
 import { SAVE_VERSION } from '../../src/save/schema.js'
 import fs from 'node:fs'
-import { watchErrors, boot, hold, holdFrames, playerN, angDeg, startFacingSampler, facingStats } from './helpers.js'
+import { watchErrors, boot, hold, holdFrames, waitFrames, playerN, angDeg, startFacingSampler, facingStats } from './helpers.js'
 const OUT = '?enter&nosave&t=day&out&at=village'
 
 test('loads, title card enters, no errors', async ({ page }) => {
@@ -38,12 +38,14 @@ test('walks outdoors with the keyboard', { tag: '@quick' }, async ({ page }) => 
 })
 
 test('gathers an item into the bag', { tag: '@quick' }, async ({ page }) => {
+  test.setTimeout(540_000)
   const w = watchErrors(page); await boot(page, OUT)
   const id = await page.evaluate(() => { const sp = window.__game.L.spots.find(s => s.id.startsWith('mushroom-show')); const P = window.__player; P.n.copy(sp.stand); P.target = null; window.__snap = 1; return sp.id })
   await page.waitForFunction((id) => window.__game.G.near?.id === id, id, { timeout: 30_000 })
   await page.keyboard.press('e')
-  // The gather timer updates inventory independently of the next WebGL frame.
-  await page.waitForFunction(() => (window.__game.G.s.inv.mushroom || 0) > 0, null, { polling: 250, timeout: 60_000 })
+  // Contact and deposit advance with rendered frames, including under SwiftShader.
+  await waitFrames(page, () => (window.__game.G.s.inv.mushroom || 0) > 0, 360, 210_000)
+  expect(await page.evaluate(() => window.__game.G.s.inv.mushroom)).toBe(1)
   expect(await page.evaluate((id) => window.__game.G.s.taken[id], id)).toBe(0) // taken today, back tomorrow
   w.check()
 })

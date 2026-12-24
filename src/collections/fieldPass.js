@@ -32,7 +32,7 @@ export function setup({L,G,GAME,refs,T,camera,planetRef,add,toast,touch}){
   for(const item of bonus(source,sourceDay,number)){
    const key='plus-reward-'+item
    if(G.s.taken[key]===sourceDay)continue
-   G.s.taken[key]=sourceDay;add(item)
+   G.s.taken[key]=sourceDay;add(item,1,true)
   }
  }
  L.spots.push(...extras)

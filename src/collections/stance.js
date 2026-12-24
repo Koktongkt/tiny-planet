@@ -16,17 +16,22 @@ export function stance(){
   const ankle=new Vector3()
   return function plant(B,S,plan,t,ground=0){
     const [flex,torso]=fits[plan.item]
-    const lean=torso+ground*(.57-torso)
+    const safe=plan.kind && plan.kind!=='baseline'
+    const lean=safe ? .095+.19*ground : torso+ground*(.57-torso)
     const depth=smooth(t/plan.contact)*(1-smooth((t-plan.contact-.025)/(.91-plan.contact)))
+    const rise=safe ? smooth(t/plan.contact)*(1-smooth((t-plan.contact)/.27)) : depth
     const knee=(flex+ground*(1.26-flex))*depth
+    // Shift over the balls of the feet for distant and low targets. Undo
+    // the added pitch at both ankles before anchoring the soles.
+    const shift=(plan.shift||0)*rise*.23
     B.root.position.set(0,0,0)
-    B.root.rotation.set(0,0,0)
-    B.hips.rotation.set(lean*depth,0,0)
-    B.chest.rotation.set(.115*depth,0,0)
+    B.root.rotation.set(shift,0,0)
+    B.hips.rotation.set(lean*rise,0,0)
+    B.chest.rotation.set((safe?.045:.115)*rise,0,0)
     for(const side of sides){
-      B['th'+side].rotation.set(-knee-lean*depth,0,0)
+      B['th'+side].rotation.set(-knee-lean*rise,0,0)
       B['sh'+side+'n'].rotation.set(knee*2.07,0,0)
-      B['ft'+side].rotation.set(-knee*1.07,0,0)
+      B['ft'+side].rotation.set(-knee*1.07-shift,0,0)
     }
     // Equal sagittal bends on both sides. Cancel ankle travel in rig space.
     B.ftR.getWorldPosition(ankle)

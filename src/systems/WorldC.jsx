@@ -62,7 +62,7 @@ export function StageCWorld({ GAME }) {
       if (MUM.m && MUM.m.MU.inside) { MUM.m.nearInside(consider, SC); return }
       if (!LC || GAME.H.inside || G.ui.lock) return
       for (const st of LC.stations) { const d = pp.distanceTo(st.pos); if (d < 0.7 && (!SC.service || SC.service.at(st.id))) { const o = SC.stationPrompt(st.id); consider({ kind: 'ext', id: 'station:' + st.id + ':' + (o.ready ? 'ready' : o.name), at: atPlanet(st.pos, 0.7), ...o }, d, 0.7) } }
-      for (const dg of LC.digs) { const d = pp.distanceTo(dg.pos); if (d < 0.3 && SC.C.canDig(G.s.dig, dg.i, G.s.day)) consider({ kind: 'ext', id: 'dig' + dg.i, at: atPlanet(dg.pos, 0.12), icon: 'shard', verb: 'Dig at', name: !OLD_WORLD && dg.i===5 ? 'the fossil bed' : 'the old stones', act: () => SC.digAt(dg.i) }, d, 0.3) }
+      for (const dg of LC.digs) { const d = pp.distanceTo(dg.pos); if (d < 0.3 && SC.C.canDig(G.s.dig, dg.i, G.s.day)) consider({ kind: 'ext', id: 'dig' + dg.i, at: atPlanet(dg.pos, 0.12), icon: 'shard', verb: 'Dig at', name: !OLD_WORLD && dg.i===5 ? 'the fossil bed' : 'the old stones', act: () => G.gatherAt(SC.C.digFind(G.s.day,dg.i), dg.pos, () => SC.digAt(dg.i)) }, d, 0.3) }
       if (LC.museum) { const d = pp.distanceTo(LC.museum.pos); if (d < 0.5) consider({ kind: 'ext', id: 'museum', at: atPlanet(LC.museum.pos, 0.9), icon: 'book', verb: 'Visit', name: 'the ruins museum', act: visit }, d, 0.5) }
     })
   }, [])

@@ -32,7 +32,7 @@ const sites=[planting.n,basin.n,...caps,...beds.map(b=>b.n),counter]
 const positions=sites.map(n=>place(n).pos)
 function offer({P,consider,night}){
   if(P.n.distanceToSquared(basin.n)>.95||ACT.kind||P.marketSeat||P.h>.04||P.rowing||P.sailing||P.moveTrolley||TALK.open||G.ui.lock||window.__bike?.shown?.()||window.__scRide?.riding)return
-  function show(i,verb,name,reach,kind,done){
+  function show(i,verb,name,reach,kind,done,item){
     const pos=positions[i],d=P.n.distanceTo(sites[i])*R
     if(d>reach)return
     const radius=i===1?.46:i===0?.22:0
@@ -43,7 +43,8 @@ function offer({P,consider,night}){
         P.fwd.copy(pos).projectOnPlane(P.n).normalize()
         P.face.copy(P.fwd)
       }
-      startAct(kind,{dur:kind==='pluck'?1.35:2.65,sound:kind==='pluck'?'pick':false})
+      if(item)return G.gatherAt(item,pos,done)
+      startAct(kind,{dur:2.65,sound:false})
       done?.()
     }},Math.max(0,d-radius),reach-radius)
   }
@@ -53,8 +54,8 @@ function offer({P,consider,night}){
   const start=2+caps.length
   beds.forEach(({id},j)=>{
     if(available(id))show(start+j,'Gather',ITEMS[id].name,.29,'pluck',()=>{
-      if(available(id)){markTaken(id);add(id);G.fieldHarvest?.('remedy')}
-    })
+      if(available(id)){markTaken(id);add(id,1,true);G.fieldHarvest?.('remedy')}
+    },id)
   })
   const id=requestFor(G.s.day)
   if(!id||!available('ume-bench')||pendingRemedy(G.s.taken)||night)return

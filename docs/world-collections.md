@@ -219,4 +219,31 @@ For outdoor finds, KT chose the satchel as the only collection finish. Keep the 
 
 Test with `node --test tests/unit/satchel-pickup.test.mjs tests/unit/world-collections.test.mjs`. Check a low flower, tall grain, two-handed branch and night crystal. Watch for a gap between the palm and prop, a second prompt, or any collection effect after storage. Confirm one inventory increment and an empty bed.
 
-Next are D13–16. Refine grounded pickups and flowers, detachment of crops and fruit, heavy and tool interactions, then repeated pickup and discovery behaviour. Keep the shared satchel finish throughout.
+### D13–16 • Motion review
+
+Open [Gathering in the wild](../gatherstudio.html) through Vite. The 24 examples use the player rig and authored field models on a level stand. Drag to rotate, switch speed or jump to contact and the satchel. Compare aligns the previous field pose to D at contact, carry, stow and deposit. The displayed time follows D. It is disabled for the three standalone interactions that lacked a comparable controller. The review does not write inventory. Scrubbing poses bypasses the reward transaction.
+
+| Phase | Interaction | What to check |
+| --- | --- | --- |
+| 13 | Small finds, mushroom twist, flower lift, shell cleaning and cupped light | Her eyes move first. The closer hand meets the find and both boots stay planted. |
+| 14 | Berries, herbs, fruit, roots, peas, grain, straw, reeds and lotus | Leaves and stubble stay behind. The grain tilts away from her face. Peas and straw retain the original save IDs. |
+| 15 | Branches, driftwood, stones, pick, trowel, flask, hive jar and fleece | The off hand supports a heavy find. The tool withdraws before storage. The spring stays in the world. On the farm only the selected fruit or jar changes hands. The last brush stroke transfers wool to her palm. |
+| 16 | First discovery, ordinary pickup and nearby repeat | A new find gets a longer look before storage. For eligible one-handed finds, repeat the same item within 1.4 world units and 4.2 seconds of deposit to shorten the action by 25%. Tools, two-hand lifts and brushing keep their full duration. Hide competing prompts during the handoff. Each pickup needs its own input. |
+
+[Motion profiles](../src/collections/gatherMotion.js) drive the [controller](../src/collections/satchel.js). Keep the original recipe, unlock, tool ownership and availability rules. The temporary sickle, pick and trowel use a lazy rack shared between pickups. Restore the original transform and detach any tool on cancellation. A successful contact and bag arrival gate the award. The sheep uses its own brushing clock with the same bag target. No post-collection animation or reward popup follows the handoff.
+
+The C+ layout and catalogue remain behind the existing development review switch. D also runs on the regular outdoor spots. It does not enable new recipes, release new inventory UI, replace the garden, or change the fishing minigame. The honey review uses the live bee farm jar. The old prop gallery remains a model reference. The bag is still one baked mesh, so a separate hinged flap is outside this pass.
+
+Run `node --test tests/unit/gather-motion.test.mjs tests/unit/satchel-pickup.test.mjs tests/unit/world-collections.test.mjs` and the desktop gather smoke. Retest farm approach, sheep contact, sloping terrain and reach on device before promotion. D awaits KT's review. Next is E17–20, covering the satchel interface, item details, discovery journal, sorting, favourites, recipe tracking and storage.
+
+### D review • Face clearance
+
+The shoulders start to rise while the legs remain flexed. Long stems tilt forward in the player's frame regardless of the item's rotation. The pick swings outside the cheek. While brushing, use the shallow crouch and limit the extra lean from wrist correction so the brush can follow the coat without bringing her face into it.
+
+The controller checks the animated head against the carried model's oriented bounds. A margin around the cheeks and nose keeps the closest surface clear. Tall items can slide forward instead of sinking into the ground. Apply the correction to the grip before relaxing the hands. Keep contact, award and cancellation in the existing pickup transaction.
+
+The review opens on sheep brushing. Inspect the stroke, tuft and satchel from the side. Also check the pick wind-up, straw, rice and flower lifts. Run `node --test tests/unit/gather-clearance.test.mjs tests/unit/gather-motion.test.mjs tests/unit/satchel-pickup.test.mjs` after changes.
+
+### D approval and interaction coverage
+
+KT approved the revised face clearance and sheep brushing. The studio sampled all 107 catalogue entries in three timing modes. These include fish studies, shared yields and bonus items. This is model coverage, not 107 individual ground spawn types. Outdoor finds, the hive jar, fallen fruit, garden produce, forest herb beds and excavations use the same satchel controller. The flock follows the brush and transfers the tuft to the same bag. Bonuses share the source handoff. Fishing keeps its own reel until H. The expanded C+ population remains in the disposable field review until integration.

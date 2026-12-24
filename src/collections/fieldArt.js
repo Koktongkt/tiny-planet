@@ -10,6 +10,8 @@ function base(item){
  const k=new Builder({},{lo:true}),sand=bank.has(item),stone=rocks.has(item)
  const ball=(p,s,c)=>k.ball(s,p,c,{lo:true,out:false})
  if(item==='berries'){
+  k.stick([.005,.092],[.006,.136,0],'#608641',{rot:[0,0,.16],out:false})
+  k.leaf([.003,.158,0],.045,1.4,.46,'#8ebe55',{out:false})
   for(let i=0;i<8;i++){
    const a=i*2.4
    ball([Math.sin(a)*.072,.056+i%3*.021,Math.cos(a)*.061],[.065,.068,.067],['#46793f','#649342','#83ad49'][i%3])

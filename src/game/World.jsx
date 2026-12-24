@@ -31,6 +31,8 @@ import { G, emit, subscribe, add, markTaken, available, toast, count, take } fro
 import { watchReady } from '../signals.js'
 import { YARD } from '../home/yard.js'
 import { ITEMS, DECOR } from './items.js'
+import { toolRack } from '../collections/gatherTools.js'
+import { repeatNearby } from '../collections/gatherMotion.js'
 import { satchelController } from '../collections/satchel.js'
 import { NEEDS_TOOL } from './recipes.js'
 import { placeSpots, toward } from './spotLayout.js'
@@ -261,6 +263,8 @@ export function GameWorld() {
   const sheep = GAME.sheep = useMemo(() => [0, 1, 2, 3].map(i => { const n = around(GAME.Zc.meadow, 0.06 + i * 0.04, i * 1.6); const t0 = new THREE.Vector3(0, 1, 0); return { id: `wool-sheep-${i}`, item: 'wool', n, f: t0.clone().addScaledVector(n, -n.dot(t0)).normalize().applyAxisAngle(n, i), t: i * 3, walk: 0, pos: new THREE.Vector3() } }), [])
   useEffect(() => { const u = () => force(); const unsub = (window.__gameSub = window.__gameSub || []); unsub.push(u); return () => { const k = unsub.indexOf(u); if (k >= 0) unsub.splice(k, 1) } }, [])
   const _pp = useMemo(() => new THREE.Vector3(), []), _w = useMemo(() => new THREE.Vector3(), [])
+  const tools=useMemo(toolRack,[]), previous=useRef(null)
+  useEffect(()=>()=>tools.dispose(),[tools])
   const beginStow = useMemo(satchelController, [])
   const cancelPickup = () => {
     const a = anim.current
@@ -306,10 +310,57 @@ export function GameWorld() {
       G.autoAct = sp.id
     }
   }, [])
+  // A plot, herb bed or dig site stays in the world. Only the harvested
+  // model travels. The source retains its own yield, quest and daily rules.
+  useEffect(()=>{
+    let bank,live=true
+    G.gatherAt=async(item,position,award)=>{
+      const {P,H}=GAME
+      if(!P||!H?.playerObj||ACT.kind||anim.current||H.inside||H.alt)return
+      const day=G.s.day, start=P.n.clone()
+      const n=new THREE.Vector3().copy(position).normalize()
+      const pending={pending:true,cancel(){}}
+      anim.current=pending
+      try{
+        if(!bank){
+          const {artBank}=await import('../collections/fieldArt.js')
+          if(!live||anim.current!==pending)return
+          bank=artBank()
+        }
+        if(ACT.kind||day!==G.s.day||H.inside||H.alt||start.distanceTo(P.n)*R>.05)return
+        const prop=new THREE.Group()
+        const {find}=bank.borrow(item)
+        const d=P.n.distanceTo(n)*R
+        const at=d>.206?P.n.clone().lerp(n,.206/d).normalize():n
+        const {pos,q}=place(at)
+        const sp={item,pos}
+        prop.add(find)
+        prop.position.copy(pos);prop.quaternion.copy(q)
+        planetRef.current.add(prop)
+        P.target=G.autoAct=null
+        if(d>.01)P.fwd.copy(n).projectOnPlane(P.n).normalize()
+        const action=beginStow(sp,prop,H.playerObj,null,()=>{
+          if(anim.current!==action||day!==G.s.day||H.inside||H.alt)return
+          award()
+          previous.current={item,pos,time:performance.now()}
+        },{tools,first:!G.s.seen[item],repeat:repeatNearby(previous.current,sp,performance.now())})
+        const cancel=action.cancel
+        action.cancel=()=>{cancel();prop.removeFromParent()}
+        anim.current=action
+        startAct('pick',{item,dur:action.duration,stow:action})
+      }catch(error){
+        console.error(error)
+        toast('Could not gather this time. Please try again.',item)
+      }finally{
+        if(anim.current===pending)anim.current=null
+      }
+    }
+    return ()=>{live=false;delete G.gatherAt;bank?.dispose()}
+  },[tools,beginStow])
   const pickup = (sp) => {
     const prop = refs.current[sp.id], player = GAME.H?.playerObj
     if (anim.current || !player || !prop?.visible || field.current?.deny(sp)) return
-    if (sp.item !== 'water' && sp.stand === sp.n && GAME.P.n.distanceTo(sp.n)*R > .22) {
+    if (sp.stand === sp.n && GAME.P.n.distanceTo(sp.n)*R > .22) {
       GAME.actions.tapSpot(sp)
       return
     }
@@ -319,6 +370,7 @@ export function GameWorld() {
       if (anim.current !== action || G.s.day !== day || !available(sp.id) ||
           GAME.H.inside || GAME.H.alt || field.current?.live(sp) === false) return
       markTaken(sp.id)
+      previous.current={item:sp.item,pos:sp.pos.clone(),time:performance.now()}
       field.current?.picked(sp)
       add(sp.item, 1, true)
       if (sp.item !== 'wool' && sp.item !== 'water') notePickup(G.s.hints, sp.item, day)
@@ -326,19 +378,29 @@ export function GameWorld() {
       G.onActivity?.(sp.forage !== undefined ? 'forage' : 'gather')
       force()
     }
-    if (sp.item === 'water') {
-      const timer = setTimeout(() => { deposit(); anim.current = null }, 980)
-      action = { sp, cancel: () => clearTimeout(timer) }
-      anim.current = action
-      startAct('water', { item: sp.item, dur: 1.6, sound: 'water' })
-      return
+    // Leave the spring itself in place. C+ already provides a detachable flask.
+    const fill=sp.item==='water' && !field.current?.records.get(sp)?.find
+    const item=fill?tools.get('flask'):prop
+    if(fill){
+      item.visible=true
+      prop.parent.add(item)
+      item.position.copy(sp.pos).addScaledVector(sp.n,.025)
+      item.quaternion.copy(prop.quaternion)
+      item.scale.setScalar(1)
     }
     if (GAME.P.n.distanceToSquared(sp.n) > 1e-9) GAME.P.fwd.copy(sp.n).projectOnPlane(GAME.P.n).normalize()
     cue.current?.reset()
     setOutline(null,0,false)
-    action = beginStow(sp,prop,player,field.current?.poseFor(sp.item),deposit)
+    action = beginStow(sp,item,player,field.current?.poseFor(sp.item),deposit,{
+      tools,base:field.current?.records?.get(sp)?.base,first:!G.s.seen[sp.item],
+      repeat:repeatNearby(previous.current,sp,performance.now())
+    })
+    if(fill){
+      const cancel=action.cancel
+      action.cancel=()=>{cancel();item.removeFromParent()}
+    }
     anim.current = action
-    startAct('pick', {item:sp.item, dur:action.duration, stow:action})
+    startAct('pick', {item:sp.item, dur:action.duration, stow:action,sound:sp.item==='water'?'water':'pick'})
   }
   useFrame((_, dt) => {
     const P = GAME.P; if (!P || !L) return
@@ -346,7 +408,7 @@ export function GameWorld() {
     const night = T.night > 0.5; G.night = night
     const H = GAME.H, inside = !!(H && (H.inside || H.alt)) // H.alt: the Stage C museum interior
     const active = anim.current
-    if (active && (inside || (active.sp.item === 'water' ? ACT.kind !== 'water' : ACT.stow !== active || ACT.kind !== 'pick'))) cancelPickup()
+    if (active && (inside || (!active.pending && (ACT.stow !== active || ACT.kind !== 'pick')))) cancelPickup()
     const cands = CANDS; cands.length = 0
     const consider = (o, d, lim) => { if (inside && !o.inside) return; if (d < lim) cands.push({ o, d, lim, cos: null }) } // indoors only the house's own interactables count
     forageTick(force)
@@ -473,6 +535,8 @@ export function GameWorld() {
       const boat=P.harbour.prompt(P,msg=>toast(msg,'leaf'))
       if(boat)consider(boat,.01,1)
     }
+    // Keep neighbouring prompts hidden until the handoff finishes.
+    if(ACT.stow||ACT.kind==='cloudCare'&&ACT.item==='brush')cands.length=0
     for (const c of cands) c.cos = facingCos(c.o.at) // in-range only: prefer what she faces, the current target holds
     // In a cluster the explicitly tapped find wins once its stand is reached.
     const tapped = G.autoAct && cands.find(c => c.o.kind === 'spot' && c.o.id === G.autoAct &&
