@@ -5,13 +5,14 @@ import {millYard,inField,pathGrass,HOLLOWS,COUNTRYSIDE} from '../world/meadowLay
 import {insideBlocker,legBlocked,actors} from '../world/blockers.js'
 
 export const PATCH=.8 // how far from home an idle animal wanders
-/** shy: how close she may come. rest, run, call: how much it likes to doze, dash about and visit a neighbour. */
+/** shy: how close she may come. rest, run, call: how much it likes to doze, dash about and visit a neighbour. joy: how
+ * often a dash ends in a happy leap. */
 export const MEADOW_HOMES=[
-  {kind:'rabbit',name:'bold',at:[-1.34,-.6],shy:.24,rest:.1,run:.12,call:.3,wait:3.4},
+  {kind:'rabbit',name:'bold',at:[-1.34,-.6],shy:.24,rest:.1,run:.12,call:.3,wait:3.4,joy:.45},
   {kind:'rabbit',name:'shy',at:[-3.1,3.1],shy:.95,rest:.2,run:.05,call:.15,wait:4.4},
   {kind:'rabbit',name:'sleepy',at:[-2.7,-3.2],shy:.34,rest:.62,run:.02,call:.1,wait:6.5},
   {kind:'rabbit',name:'curious',at:[3.9,.3],shy:.3,rest:.08,run:.1,call:.25,wait:3,follow:true},
-  {kind:'rabbit',name:'racer',at:[1.1,-2.5],shy:.5,rest:.05,run:.5,call:.35,wait:2.6},
+  {kind:'rabbit',name:'racer',at:[1.1,-2.5],shy:.5,rest:.05,run:.5,call:.35,wait:2.6,joy:.2},
   {kind:'bird',name:'mill pair',at:[2,1.75],mate:6,wait:5},
   {kind:'bird',name:'mill pair',at:[2.25,1.6],mate:5,wait:7},
   {kind:'bird',name:'flower pair',at:[-2.6,1.35],mate:8,wait:6},

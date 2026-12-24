@@ -6,6 +6,8 @@ import {auditSpots,actors,navRoute,legBlocked,pushOut,insideBlocker} from './blo
 import {woodAt,nearWalk} from './forestLayout.js'
 import {forestSquirrel} from './forestSquirrel.js'
 import {critter,step,walk,frame} from '../meadow/meadowMotion.js'
+import {STRETCH,TALL} from '../meadow/rabbitMotion.js'
+import {mulberry32} from './scatter.js'
 import {gap,turn,offset,clear} from '../meadow/animalVisits.js'
 import {forestBird} from './forestBirds.js'
 
@@ -151,6 +153,8 @@ export function browsePatch(site,seed){
   }
   return points
 }
+// what a rabbit does on arriving somewhere: mostly graze, and now and then something of its own. Seconds each needs.
+const HABITS=[[.15,'tall',TALL+.4],[.24,'scratch',2.6],[.35,'wash',3.4],[.47,'rest',7]]
 function meadowVisitor(group,homes,i,seed){
   const a=critter(group,i,0,0)
   a.forest=true
@@ -159,6 +163,7 @@ function meadowVisitor(group,homes,i,seed){
   a.n.copy(site.end);a.f.copy(site.dir)
   a.regular=homes.filter(h=>h.outing==null).length
   let elapsed=seed*3.1,wait=2+seed*.41,route=[],visiting=false,assigned=-1
+  const rng=mulberry32(7411+seed*131)
   function hide(){a.model.visible=false;actors.remove(a)}
   function update(dt,player,friend,singing,day,shelter,period){
     // Different repeat lengths break the every-other-day shuffle. An
@@ -182,6 +187,8 @@ function meadowVisitor(group,homes,i,seed){
     wait-=dt*(a.zoom?8:period==='evening'?.67:1)
     if(shelter&&a.shelter!==site){route=navRoute(a.n,site.base,pet);a.shelter=site}
     if(!shelter)a.shelter=null
+    if(shelter||visiting||a.watch||a.zoom)a.mood='graze'
+    if(a.mood==='rest'&&wait<=0){a.mood='stretch';wait=STRETCH} // up from a doze: a good stretch first
     if(!shelter&&!a.watch&&!visiting&&wait<=0&&!route.length){
       const patch=site.patch
       const goal=patch[(++slot+seed+day)%patch.length]
@@ -196,11 +203,13 @@ function meadowVisitor(group,homes,i,seed){
       if(gap(a.n,route[0])>.04)route.length=0
       else route.shift()
       wait=3.2+2.1*cos(elapsed*.77+seed)
+      const roll=rng(),habit=route.length||a.zoom?null:HABITS.find(h=>roll<h[0])
+      a.mood=habit?habit[1]:'graze';if(habit)wait=habit[2]
     }
     if(a.watch)turn(a.n,a.f,a.watch,dt)
     else if(visiting&&!route.length)turn(a.n,a.f,player,dt)
     pushOut(a.n,rabbitPad)
-    step(a,elapsed,dt,walking,!walking&&wait<1,!walking&&wait>1,false)
+    step(a,elapsed,dt,walking,!walking&&a.mood==='graze'&&wait<1,!walking&&wait>1,false)
   }
   return {update,hide,share(){},a,homes,get site(){return site},flying:false}
 }
@@ -366,15 +375,16 @@ export function forestWildlife(grove,north=[]){
     const singing=event?.name==='chirp'||event?.name==='chorus'
     const shelter=weather==='shelter'||weather==='sleep'
     for(const v of visitors){
+      v.a.asleep=weather==='sleep';v.a.heed=v.a.watch?event?.name==='sniff'?'sniff':'look':null
       const call=event?.name==='call'&&event.actors.includes(v.a)
       v.update(dt,player,v===host&&dest,shelter||call||v===host&&singing,day,shelter,period)
       const a=v.a,b=a.nodes
       if(!a.rabbit)b['wing-1'].rotation.z=b.wing1.rotation.z=0
       if(a.model.visible&&!v.flying){
         if(weather==='sleep'){
-          b.body.rotation.x=.23;b.body.position.y=a.rabbit?36:33
-          if(a.rabbit)b.head.rotation.set(.48,0,.16)
-          else {b.bill.rotation.x=b.chin.rotation.x=0}
+          if(a.rabbit)continue // poseRabbit dozes off by itself
+          b.body.rotation.x=.23;b.body.position.y=33
+          b.bill.rotation.x=b.chin.rotation.x=0
           b['eye-1'].scale.y=b.eye1.scale.y=.064
         }else if(after>0&&!a.rabbit){
           const shake=sin((1-after)*PI)*sin(after*34)
@@ -384,9 +394,6 @@ export function forestWildlife(grove,north=[]){
           const brace=sin(event.u*PI)**2
           b.body.rotation.x+=.17*brace
           if(a.rabbit)b['ear-1'].rotation.x+=.37*brace
-        }else if(a.watch&&a.rabbit){
-          b.head.rotation.x=event?.name==='sniff'?.33:-.16
-          b.head.rotation.z=.14*sin(t*2)
         }
       }
       if(call){

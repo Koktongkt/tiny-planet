@@ -221,8 +221,8 @@ export function wildlife(v,review,models){
          // the siblings watch whichever rabbit lives by their spot: it stays at home for them
          if(a===bold&&c?.name==='discover'){a.route.length=0;a.mood='graze';a.left=2;if(gap(n,a.home)>.05)walking=walk(a,a.home,dt,.45)}
          else walking=rabbitHabit(a,player,animals,dt)
-         food=!walking&&a.mood==='graze'&&sin(t*.9+i*2)>-.25
-         if(!walking&&(a.mood==='watch'||d<.85&&a.mood!=='rest')){if(d<1.6)turn(n,f,player,dt);tilt=.69*sin(t*2+i)}
+         food=!walking&&a.mood==='graze'&&d>=.85
+         if(!walking&&(a.mood==='watch'||d<.85&&a.mood==='graze')){if(d<1.6)turn(n,f,player,dt);tilt=.69*sin(t*2+i)}
        }else{
          if(a.flight)fly(a,dt)
          else{

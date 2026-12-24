@@ -5,6 +5,7 @@ import {navRoute,actors} from '../world/blockers.js'
 import {mulberry32} from '../world/scatter.js'
 import {gap,turn,offset} from './animalVisits.js'
 import {shift,walk,level} from './meadowMotion.js'
+import {STRETCH,TALL} from './rabbitMotion.js'
 import {PATCH,goodSpot,clearLeg,perchOf} from './meadowHomes.js'
 
 const {sin,cos,PI,min,max}=Math,from=new T.Vector3(),flat=new T.Vector3()
@@ -28,7 +29,7 @@ export function rabbitHabit(a,player,friends,dt){
   if(d<a.shy&&a.mood!=='flee'){
     flat.copy(a.n).sub(player).projectOnPlane(a.n).normalize();let to=null
     for(const swing of [0,.5,-.5,1.1,-1.1,1.8,-1.8]){const n=offset(a.n,from.copy(flat).applyAxisAngle(a.n,swing),.35+a.shy*.7);if(goodSpot(n,a)&&clearLeg(a.n,n)&&gap(n,a.home)<PATCH*2.4){to=n;break}}
-    if(to){a.mood='flee';a.route=[to];a.fast=true;a.left=4}
+    if(to){a.mood='flee';a.joyful=false;a.route=[to];a.fast=true;a.left=4}
   }
   if(a.route.length){
     // something is in the way for good: think again
@@ -42,6 +43,7 @@ export function rabbitHabit(a,player,friends,dt){
   }
   a.trip=0
   if(a.left>0)return false
+  if(a.mood==='rest'){a.mood='stretch';a.left=STRETCH;return false} // up from a doze: a good stretch first
   const roll=r(),centre=a.away>0&&a.guest?a.guest.n:a.home
   if(a.follow&&d<1.7&&d>.62&&roll<.5){ // the curious one comes to see
     const n=offset(player,from.copy(a.n).sub(player).projectOnPlane(player),.5);if(goodSpot(n,a)&&clearLeg(a.n,n)&&gap(n,a.home)<PATCH*1.7){a.route=[n];return false}}
@@ -51,11 +53,13 @@ export function rabbitHabit(a,player,friends,dt){
     if(host&&gap(host.n,a.n)<4.6){const n=spotNear(a,host.n,.42,.26,true);if(n&&go(a,n)){a.guest=host;a.away=26+16*r();return false}}
   }
   if(roll<a.run){ // a burst of speed for the joy of it
-    const n1=spotNear(a,centre,PATCH,.4);if(n1){const n2=shift(n1,.4*(r()-.5),.4*(r()-.5));a.route=goodSpot(n2,a)&&clearLeg(n1,n2)?[n1,n2]:[n1];a.fast=true;a.mood='dash';return false}}
+    const n1=spotNear(a,centre,PATCH,.4);if(n1){const n2=shift(n1,.4*(r()-.5),.4*(r()-.5));a.route=goodSpot(n2,a)&&clearLeg(n1,n2)?[n1,n2]:[n1];a.fast=true;a.mood='dash';a.joyful=r()<(a.joy||0);return false}}
   const pick=r()
   if(pick<a.rest)settle(a,'rest',a.wait*2.6)
-  else if(pick<a.rest+.17)settle(a,'wash',3.4)
-  else if(pick<a.rest+.36)settle(a,'watch',3)
+  else if(pick<a.rest+.12)settle(a,'wash',3.4)
+  else if(pick<a.rest+.22)settle(a,'watch',3)
+  else if(pick<a.rest+.31){a.mood='tall';a.left=TALL}
+  else if(pick<a.rest+.37)settle(a,'scratch',2.6)
   else{const n=spotNear(a,centre,a.guest?.45:PATCH*.95);if(n)a.route=[n];settle2(a)}
   return false
 }
