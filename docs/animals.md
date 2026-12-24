@@ -71,6 +71,22 @@ For regression checks, run `npm run test:animals` and the kennel and mobile smok
 
 The [meadow models](../src/meadow/meadowWildlife.js) author in thousandths with +Y up and +Z forward. The sheep and squirrel builders apply their own final scale. For example, the [squirrel](../src/world/forestSquirrel.js) borrows small mammal ink and clones a [world template](../src/memory/wildlife.js). Its acorn pose and trunk escape stay private. Supply private materials to the template owner once. Leave common toon and shadow materials with the prop kit.
 
+#### Rabbits · 24 December 2026
+
+KT picked **B, medium**, from side-by-side clips of the old motion, A calm, B medium and C lively, together with the new
+habits. [rabbitMotion.js](../src/meadow/rabbitMotion.js) moves every rabbit in the meadow and the forest.
+
+- `walk()` slides the ground point `a.n`, which routes, spacing and blockers use. The drawn rabbit, `a.hop.n`, follows it
+  in whole hops. It never slides or turns while it is down, and it always finishes a hop on the ground. Keep it within
+  0.1 units of `a.n`.
+- A browsing hop is short, about 2.4 a second. A dash is longer and lower, about 3.7 a second, and never over 5.
+- The habit controllers only set `a.mood`: `graze`, `watch`, `rest`, `stretch`, `wash`, `tall` or `scratch`. `a.joyful` arms
+  one happy leap on the next fast hop. `a.asleep` and `a.heed` come from the forest's weather and visitors. Every pose is
+  a target the rabbit eases towards, so set a mood instead of writing over the pivots.
+- Both eyes share one pivot. The draw call that saves pays for the nose, which twitches.
+
+Run `node --test tests/unit/rabbit-motion.test.mjs tests/unit/meadow-animals.test.mjs tests/unit/north-days.test.mjs`.
+
 The forest's monkeys share one rig, one set of moves and one register of perches. Start with [The monkeys](camphor-forest.md#the-monkeys--23-december-2026).
 
 Use the shared adaptive shader for solid animals. Choose a base width by silhouette size in [profiles](../src/animals/profiles.js). The shader adjusts for camera projection and CSS viewport height every draw. Use the head role for separate heads and ears. Keep a single body outline on merged models such as songbirds. Visiting robins and Pip’s chase bird use the songbird profile. Keep painted details out of the hull. Retain the fine dragonfly stroke and transparent wings, butterfly membranes, grasshopper shell, sky and pond silhouettes, firefly glow and specialised fish materials.

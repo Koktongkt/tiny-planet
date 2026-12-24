@@ -89,7 +89,7 @@ Check the children's destinations in the footprint audit, the full schedule in f
 
 ## Phase 8A · Woodland wildlife
 
-The forest shares its rabbit and bird models and gestures with Windmill Meadow. Each species has two original sites and a northern resident with changing foraging grounds. The birds use a low bough with a 17-second tree window in each 22-second cycle. Approaching their feeding spot calls them back up. Rabbits graze, turn and hop between two clear points. Keep the meadow grass slots exclusive to the meadow.
+The forest shares its rabbit and bird models and gestures with Windmill Meadow. Each species has two original sites and a northern resident with changing foraging grounds. The birds use a low bough with a 17-second tree window in each 22-second cycle. Approaching their feeding spot calls them back up. Rabbits graze, turn and hop between clear points, and now and then sit up tall, scratch, wash or doze and stretch (`HABITS` in `forestWildlife.js`). See [Rabbits](animals.md#rabbits--24-december-2026). Keep the meadow grass slots exclusive to the meadow.
 
 The approved squirrel is B with the plume tail. Measure its full silhouette against both meadow animals. The rendered model has a separate acorn, expressive head, torso, feet and plume. A single visitor comes down in stages, scans twice, sniffs, picks up the nut and leaves. A close approach during descent turns it around on the bark. On the ground it pivots, bounds back and climbs. Give it 34–52 seconds of cover between visits at a site. `forestWildlife.js` chooses sites from the final camphor positions and registers the endpoints for the footprint audit. The shared routes and blockers determine which short foraging runs are clear.
 
