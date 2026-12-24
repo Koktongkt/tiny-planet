@@ -83,6 +83,8 @@ habits. [rabbitMotion.js](../src/meadow/rabbitMotion.js) moves every rabbit in t
 - The habit controllers only set `a.mood`: `graze`, `watch`, `rest`, `stretch`, `wash`, `tall` or `scratch`. `a.joyful` arms
   one happy leap on the next fast hop. `a.asleep` and `a.heed` come from the forest's weather and visitors. Every pose is
   a target the rabbit eases towards, so set a mood instead of writing over the pivots.
+- In the forest they stop in the open, clear of bushes. See
+  [where the rabbits stop](camphor-forest.md#where-the-rabbits-stop--24-december-2026).
 - Both eyes share one pivot. The draw call that saves pays for the nose, which twitches.
 
 Run `node --test tests/unit/rabbit-motion.test.mjs tests/unit/meadow-animals.test.mjs tests/unit/north-days.test.mjs`.

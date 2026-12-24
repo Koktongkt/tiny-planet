@@ -6,7 +6,10 @@ import {denseTrees} from '../../src/world/forestDensity.js'
 import {northTrees,uvOf,northLogBlocks} from '../../src/world/northWood.js'
 import {addBlockers,navRoute,insideBlocker} from '../../src/world/blockers.js'
 import {forestWildlife} from '../../src/world/forestWildlife.js'
+import {cover,setCover,thicket} from '../../src/world/forestCover.js'
+import {legBlocked} from '../../src/world/blockers.js'
 import {monkeyFamily} from '../../src/world/monkeyFamily.js'
+import {Vector3} from 'three'
 import assert from 'node:assert/strict'
 import {chooseClimbTrees,canopy} from '../../src/world/climbTrees.js'
 import test from 'node:test'
@@ -58,7 +61,7 @@ test('three rabbits and three birds vary their ranges without cloning on day cha
   assert.ok(life.visitors.filter((v,i)=>v.site!==hosts[i]).length>=4)
   for(const [i,v] of life.visitors.entries()){
     assert.equal(v.a.model,models[i])
-    if(v.a.rabbit)assert.ok(v.site.patch.length>=4)
+    if(v.a.rabbit){life.update(.04,0,v.site.end.clone(),null,null,1);assert.ok(v.site.patch.length>=4)} // planned as she comes near
     else assert.ok(v.site.lane,'every bird has a bough')
   }
   const bird=life.visitors[5],home=bird.site
@@ -92,6 +95,52 @@ test('forest rabbits have the meadow habits too, stay clear of trunks and doze o
   }
   assert.ok(jump<.2&&eyes.scale.y<.12,'eases to sleep')
   life.hide()
+})
+// bushes round every trunk, as the real vegetation puts them
+const planting=()=>[...grove,...trees].flatMap((t,i)=>[0,1,2].map(k=>thicket(around(t.n,(.32+.1*k)/R,i*1.3+k*.9),.15+.03*k,.24+.04*k)))
+test('rabbits stop and walk in the open: never in a bush, on legs that are clear, close to home',()=>{
+  setCover(planting(),[])
+  const life=forestWildlife(grove,trees),rabbits=life.visitors.filter(v=>v.a.rabbit)
+  for(let day=0;day<12;day++)for(const v of rabbits){
+    life.update(.04,day,v.a.n.clone().negate(),null,null,day)
+    life.update(.04,day,v.site.end.clone(),null,null,day)
+    const {patch,links,heart,refuge,via}=v.site
+    assert.ok(!insideBlocker(refuge,{who:'pet',grow:.077})&&!legBlocked(patch[via],refuge,{who:'pet',grow:.077}))
+    assert.ok([...grove,...dense,...trees].some(t=>t.n.distanceTo(refuge)*R<.16*t.s+.2),'its refuge is at the foot of a trunk')
+    assert.ok(patch.length>=4,`${patch.length} stops`)
+    patch.forEach((p,i)=>{
+      assert.ok(!insideBlocker(p,{who:'pet',grow:.077})&&!insideBlocker(p,{list:cover.bushes,grow:.06}))
+      assert.ok(p.distanceTo(heart)*R<2,'keeps to its own part of the wood')
+      assert.ok(links[i].length>0)
+      for(const j of links[i]){assert.ok(!legBlocked(p,patch[j],{who:'pet',grow:.05})&&!legBlocked(p,patch[j],{list:cover.bushes}));assert.ok(links[j].includes(i))}
+    })
+    const reached=new Set([0]);for(const i of reached)links[i].forEach(j=>reached.add(j))
+    assert.equal(reached.size,patch.length,'every stop can be reached')
+  }
+  let inside=0,frames=0
+  for(const v of rabbits){
+    life.update(.05,0,v.a.n,null,null,0)
+    for(let j=0;j<6000;j++){life.update(.05,j*.05,v.a.n.clone(),null,null,0);frames++;inside+=!!insideBlocker(v.a.hop.n,{list:cover.bushes})}
+  }
+  assert.ok(inside/frames<.01,`${inside} of ${frames} frames in a bush`)
+  life.hide();setCover([],[])
+})
+test('when the plants arrive late a watched rabbit walks out to the open, it does not jump',()=>{
+  setCover([],[])
+  const life=forestWildlife(grove,trees),was=new Vector3()
+  for(const v of life.visitors.filter(v=>v.a.rabbit)){
+  setCover([],[])
+  for(let j=0;j<200;j++)life.update(.05,j*.05,v.a.n.clone(),null,null,0)
+  setCover(planting(),[]);was.copy(v.a.n)
+  for(let j=0;j<900;j++){life.update(.05,10+j*.05,v.a.n.clone(),null,null,0);assert.ok(was.distanceTo(v.a.n)*R<.12);was.copy(v.a.n)}
+  assert.ok(!insideBlocker(v.a.hop.n,{list:cover.bushes}))
+  // rain still sends it to the foot of its own tree, and it comes back out after
+  for(let j=0;j<400;j++)life.update(.05,60+j*.05,v.a.n.clone(),null,null,0,'shelter')
+  assert.ok(v.a.n.distanceTo(v.site.refuge)*R<.05,'takes cover')
+  for(let j=0;j<600;j++)life.update(.05,80+j*.05,v.a.n.clone(),null,null,0)
+  assert.ok(!insideBlocker(v.a.hop.n,{list:cover.bushes}),'comes back out')
+  }
+  life.hide();setCover([],[])
 })
 test('residents keep their own refuge trunks, off the climbing trees and the other animals, and release on rain',()=>{
   const life=forestWildlife(grove,trees)
