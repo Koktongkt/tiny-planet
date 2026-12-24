@@ -15,7 +15,7 @@ import {WEATHER} from '../talk/state.js'
 import {available} from '../game/store.js'
 import {cloudSheep} from './cloudSheep.js'
 import {bindSheep} from './cloudMotion.js'
-import {makeFlock} from './cloudFlock.js'
+import {makeFlock,turning} from './cloudFlock.js'
 
 const side=new Vector3(),matrix=new Matrix4(),up=new Vector3(),forward=new Vector3(),probe=new Vector3()
 function slope(n,d,r){
@@ -26,7 +26,9 @@ function slope(n,d,r){
 const review=import.meta.env.VITE_FLOCK_REVIEW==='1' && new URLSearchParams(location.search).has('flockCam')
 export default function CloudFlock({sheep,game}){
   const sim=useMemo(()=>{
-    const tick=makeFlock(sheep)
+    // The review build can try other settings: &spacing=1.9&graze=.75
+    const ask=review&&new URLSearchParams(location.search)
+    const tick=makeFlock(sheep,ask?{spacing:+ask.get('spacing')||undefined,graze:+ask.get('graze')||undefined}:undefined)
     const models=sheep.map(()=>cloudSheep())
     const poses=models.map(bindSheep)
     if(review){
@@ -43,7 +45,7 @@ export default function CloudFlock({sheep,game}){
   const life=useMemo(()=>wildlife(visits,review,sim.models),[visits,sim])
   useEffect(()=>{
     life.init()
-    if(review)window.cloudReview={visits,sim,game}
+    if(review)window.cloudReview={visits,sim,game,makeFlock}
     const cleanup=visits.init()
     return ()=>{life.dispose();cleanup();for(const s of sheep)actors.remove(s)}
   },[life,visits,sim,game])
@@ -60,7 +62,7 @@ export default function CloudFlock({sheep,game}){
     visits.update(dt,hour,rain)
     sim.tick(dt,hour,rain,/cloud/.test(weather),game.P?.n)
     for(let i=0;i<sheep.length;i++){
-      const s=sheep[i],model=sim.models[i]
+      const s=sheep[i],model=sim.models[i],turn=turning(s,dt)
       actors.place(s,s.n,bodyRadius.sheep,p=>!insideBlocker(p,{who:'pet',grow:.16}))
       s.pos.copy(s.n).multiplyScalar(R+height(s.n)+.002)
       model.position.copy(s.pos)
@@ -73,7 +75,7 @@ export default function CloudFlock({sheep,game}){
       forward.copy(s.f).projectOnPlane(up).normalize()
       model.quaternion.setFromRotationMatrix(matrix.makeBasis(side.crossVectors(up,forward),up,forward))
       const gust=meadowGust(s.pos.dot(WIND_DIR),s.pos.dot(WIND_SIDE),wind.time.value)
-      sim.poses[i](s.action,s.action==='sleep'?Math.min(s.elapsed,2.5):s.elapsed,sim.clock,s.travel,s.speed,weather==='storm'?1:.12+.82*gust,!available(s.id))
+      sim.poses[i](s.action,s.action==='sleep'?Math.min(s.elapsed,2.5):s.elapsed,sim.clock,s.travel,s.speed,weather==='storm'?1:.12+.82*gust,!available(s.id),s.span,turn)
       visits.animate(s,model)
       life.company.care(s,model)
     }

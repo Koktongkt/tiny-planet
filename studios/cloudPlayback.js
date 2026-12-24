@@ -3,7 +3,7 @@ import {scene,gl,camera,sheep,clips} from './cloudFilm.js'
 import {Group,Vector3} from 'three'
 import {cloudSheep} from '../src/meadow/cloudSheep.js'
 import {bindSheep,duration} from '../src/meadow/cloudMotion.js'
-import {makeFlock} from '../src/meadow/cloudFlock.js'
+import {makeFlock,turning} from '../src/meadow/cloudFlock.js'
 import {R} from '../src/world.js'
 import {addBlockers} from '../src/world/blockers.js'
 import {COUNTRYSIDE,DESTINATION_BLOCKERS,MILL_YARD_BLOCKERS,MILL,MILL_R,WIND_SIDE,WIND_DIR} from '../src/world/meadowLayout.js'
@@ -59,7 +59,7 @@ function frame(now){
       target.copy(s.n).sub(centre).multiplyScalar(R)
       s.o.position.set(target.dot(WIND_SIDE),0,-target.dot(WIND_DIR))
       s.o.rotation.y=Math.atan2(s.f.dot(WIND_SIDE),-s.f.dot(WIND_DIR))
-      s.pose(s.action,s.action==='sleep'?Math.min(s.elapsed,2.5):s.elapsed,clock,s.travel,s.speed,mode==='rain'?.91:.15)
+      s.pose(s.action,s.action==='sleep'?Math.min(s.elapsed,2.5):s.elapsed,clock,s.travel,s.speed,mode==='rain'?.91:.15,false,s.span,turning(s,dt))
       spread=Math.max(spread,s.o.position.length())
     }
     camera.zoom=.205/(spread+.23)

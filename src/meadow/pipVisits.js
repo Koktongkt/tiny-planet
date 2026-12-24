@@ -66,7 +66,7 @@ export function pipVisits(api){
     if(api.clock<next||P.move>.18)return
     next=api.clock+3
     const near=flock.filter(s=>!s.visit&&!s.partner&&gap(P.n,s.n)<2.25&&gap(D.n,s.n)<2.4)
-    const stray=near.find(s=>awake(s)&&gap(s.n,s.home)>1.46&&flock.some(o=>gap(o.n,s.home)<.9))
+    const stray=near.find(s=>awake(s)&&gap(s.n,s.home)>1.46&&flock.some(o=>o!==s&&gap(o.n,o.home)<.9))
     const s=stray||near.find(s=>s.action==='sleep'||s.action==='rest')||near.find(o=>awake(o)&&!o.route.length)
     if(!s)return
     const kind=stray?'herd':awake(s)?playOrder[choice++%playOrder.length]:'nap'
