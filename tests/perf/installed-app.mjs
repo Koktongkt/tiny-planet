@@ -1,12 +1,13 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
-const b=await chromium.launchPersistentContext('',{channel:'chromium',headless:true,viewport:null,args:['--window-size=440,880','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']})
+const b=await chromium.launchPersistentContext('',{channel:'chromium',headless:false,viewport:null,args:['--window-size=440,880','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']})
 try{
   const url='http://localhost:4173/'
   const browser=b.browser()
   const api=browser?await browser.newBrowserCDPSession():await b.newCDPSession(b.pages()[0])
   await api.send('PWA.install',{manifestId:url,installUrlOrBundleUrl:url})
   console.log('PWA installation complete')
+  await api.send('PWA.changeAppUserSettings',{manifestId:url,displayMode:'standalone'})
   const started=b.waitForEvent('page',{timeout:60000})
   console.log(await api.send('PWA.launch',{manifestId:url,url:url+'?enter&out&t=day&fastboot&at=meadow'}))
   const page=await started

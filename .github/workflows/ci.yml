@@ -219,4 +219,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/browser-check
-      - run: node tests/perf/installed-app.mjs
+      - run: xvfb-run -a node tests/perf/installed-app.mjs
