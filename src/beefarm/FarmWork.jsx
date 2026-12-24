@@ -83,7 +83,7 @@ function advance(parent,art){
     if(honey)G.fieldHarvest?.('apiary')
     G.onGather?.(item);G.onActivity?.('gather')
   },{first:!G.s.seen[item],repeat:repeatNearby(previous,job,performance.now())})
-  startAct('pick',{item,dur:job.action.duration,stow:job.action})
+  startAct('pick',{item,dur:job.action.duration,stow:job.action,sound:false})
 }
 function offer({ P, consider }) {
   if (busy || ACT.kind || P.marketSeat || P.h > .04 || P.rowing || P.sailing || P.moveTrolley || TALK.open || G.ui.lock || window.__bike?.shown?.() || window.__scRide?.riding) return

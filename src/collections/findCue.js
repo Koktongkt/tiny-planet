@@ -67,7 +67,7 @@ export function createFindCue() {
     active = group
   }
   return {
-    update(sp, group, distance, prompt, night, now, dt) {
+    update(sp, group, distance, prompt, night, now, dt, calm=false) {
       if (group !== active) {
         reset()
         if (group) bind(group)
@@ -78,7 +78,7 @@ export function createFindCue() {
       const ease = 1 - Math.exp(-12*dt)
       fade += (strength - fade)*ease
       alpha += ((prompt ? 0 : strength) - alpha)*ease
-      const peak = still ? .55 : ((1+Math.cos(now*1.35+sp.spin))*.5)**6
+      const peak = still || calm ? .55 : ((1+Math.cos(now*1.35+sp.spin))*.5)**6
       const light = fade*(1-night*.53)
       for (const mesh of changed) {
         const pair = materials.get(mesh.material)

@@ -83,6 +83,7 @@ export function alight(at = RIDE.to) {
 }
 
 // ---------- fishing ----------
+import {activity} from '../collections/activity.js'
 import {acceptOriginal,offers,eligible} from './museumDesk.js'
 import {SUMMER_ONLY} from './seasonMode.js'
 export const ctxNow = () => ({ summerArchive:SUMMER_ONLY, season: T.season || W.seasonOf(S().day), period: periodAt(rotA()), kind: T.kind || 'clear', lucky: SB.Bf.has(S().buffs, 'lucky', SB.now()) })
@@ -107,6 +108,7 @@ export function onCatch(r) {
           action='release'
         }else if(!choose(action,donate))return false
         if(action==='release'){
+          activity('water',.8,'Fish splashes away')
           if(['lake_lord','pufferfish'].includes(r.fishId))G.fieldBook?.study(r.fishId)
           toast(fishName(r.fishId)+' swam away. Your record stays in the journal.',r.fishId)
         }

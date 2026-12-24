@@ -79,7 +79,7 @@ export function fishStep(s,dt,holding){
   }
   if(s.state==='bite'){
     if(tap||s.quiet&&s.t>=.52){s.tension=.28;return enter(s,'reel')}
-    return s.t>=REEL.biteS?enter(s,'slipped'):s
+    return s.t>=REEL.biteS*(s.gentle?1.65:1)?enter(s,'slipped'):s
   }
   if(s.state!=='reel')return s
   const pull=.5+.5*Math.sin(s.t*(2+s.speed)+.3)
@@ -89,7 +89,7 @@ export function fishStep(s,dt,holding){
   s.idle=holding?0:s.idle+dt
   const load=holding?.13+s.speed*pull*1.12:-.94
   s.tension=Math.max(.04,Math.min(s.quiet?.63:1,s.tension+dt*load))
-  if(s.tension>=1 || s.idle>=REEL.slipS)return enter(s,'slipped')
+  if(s.tension>=1 || s.idle>=REEL.slipS*(s.gentle?1.5:1))return enter(s,'slipped')
   if(holding)s.prog=Math.min(1,s.prog+dt/(2.05+2.9*s.speed))
   return s.prog>=1?enter(s,'caught'):s
 }

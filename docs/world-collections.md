@@ -366,3 +366,16 @@ Run `node --test tests/unit/{social-collections,monkey-actions}.test.mjs`. In th
 | Seasons | 9 | 3 · Crown recipe | 5 · Wreath | Seasonal tree |
 
 Run `node --test tests/unit/exhibitions.test.mjs tests/unit/lake-field.test.mjs`. The museum smoke test covers the doorway handoff, ledger, hall layer and category widths. Compact screens use a wrapping gallery grid. The desktop rail keeps the same teal and cream selection colours.
+
+## Milestone K · Activity feedback
+
+| Phase | In play | Regression check |
+|---|---|---|
+| 41 | Gathering sounds follow hand contact and the material. Well water and sheep brushing use their own action timing. | Cancel before contact. Listen for a single cue on the next successful grip. |
+| 42 | Workshop stations, cooking steps and fishing events share 13 short effects. | Mill flour, cook a meal and wind a hooked fish. Releasing the reel stops further clicks. |
+| 43 | Petals, chaff, leaves, grit and droplets appear briefly at the source and finish before deposit. | Compare rain with dry weather. Reduced motion and repeat grabs suppress the effect. |
+| 44 | Optional sound captions, calmer motion, longer timing, Quiet fishing and tap to reel persist in settings. | Reload an old save and a customized save. Try muted play, Escape to cancel an active job and T to taste. |
+
+Dry plant sources qualify for a butterfly by day or fireflies after dark on one of 19 day offsets per source. The world instance shows at most one rare response per game day. Reloading the world resets that cap. These effects never roll loot or add a post-collection animation.
+
+Longer timing extends manual cooking from 6.4 to 9.5 seconds and relaxes fishing input windows. Calmer motion also gives more time for manual cooking. Quiet fishing auto-hooks and limits tension. The player still reels using touch, E, Space or Enter. The cooking minigame and museum interior redesigns remain separate work.

@@ -1,8 +1,9 @@
+import {useJobKeys} from '../making/useJobKeys.js'
 import React,{useLayoutEffect,useRef,useState} from 'react'
 import {meals,dishFor,ingredients,steps,benefit,blocked,learnedMeal,beginMeal} from './meals.js'
 import {name,unlock} from '../ui/bag/inventory.js'
 import {Counter,FoodArt} from './Counter.jsx'
-import {fx} from '../game/cook/sfx.js'
+import {activity,cookingSound,calmer} from '../collections/activity.js'
 import '../making/workshop.css'
 import './kitchen.css'
 
@@ -16,6 +17,7 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,clos
   const [pick,select]=useState(initial),[search,query]=useState(''),[filter,scope]=useState(0),[ready,only]=useState(false)
   const [sample,allow]=useState(review),[list,show]=useState(false),[report,tell]=useState('')
   const [run,play]=useState(null),[plate,setPlate]=useState(null),job=useRef(null)
+  useJobKeys(!!run,cancel,run?.auto?null:taste)
   const r=meals.find(x=>x.id===pick)||dishes[0]
   const access={sample:review&&sample,atStove}
   const rows=ingredients(s,r),problem=blocked(s,r,access),actions=steps(r)
@@ -27,16 +29,17 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,clos
   function clear(){scope(0);query('');only(false)}
   function stop(){
     const current=job.current
-    if(current){clearInterval(current.timer);current.session.cancel();job.current=null}
+    if(current){current.cleanup();current.session.cancel();job.current=null}
   }
   useLayoutEffect(()=>stop,[])
   function cancel(){stop();play(null);tell('Cancelled · ingredients kept')}
   function finish(skip=false){
     const current=job.current
     if(!current)return
-    clearInterval(current.timer);job.current=null;play(null)
+    current.cleanup();job.current=null;play(null)
     const result=current.session.finish({perfect:current.perfect,skip})
     if(!result){tell('Ingredients changed · try again');return}
+    activity('bowl',.68,'Dish ready')
     complete?.(r,result)
     setPlate({id:result.item,served:false})
     tell(result.perfect?'Perfect · packed in satchel':'Packed in satchel')
@@ -47,16 +50,23 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,clos
     const session=beginMeal(s,r,access)
     if(!session)return
     tell('');setPlate(null)
-    const calm=matchMedia('(prefers-reduced-motion: reduce)').matches
+    const calm=calmer(s.settings)||s.settings.gentleTiming
     const j=job.current={session,begin:clock(),duration:session.auto?2550:calm?9500:6400,step:-1,perfect:false}
+    function visibility(){
+      if(document.hidden)j.paused??=clock()
+      else if(j.paused!=null){j.begin+=clock()-j.paused;j.paused=null}
+    }
+    j.cleanup=()=>{clearInterval(j.timer);document.removeEventListener('visibilitychange',visibility)}
+    document.addEventListener('visibilitychange',visibility)
+    visibility()
     function update(){
-      if(j!==job.current)return
+      if(j!==job.current||j.paused!=null)return
       const t=(clock()-j.begin)/j.duration
       if(t>=1){finish();return}
       const stage=t<.12?0:t<.30?1:t<.76?2:t<.9?3:4
       if(j.step!==stage){
         j.step=stage
-        if(stage===2)fx(r.method==='Sear'?'cook_sizzle':r.drink?'cook_pour':'cook_stir')
+        if(stage===2||(!session.auto&&(stage===1||stage===3)))activity(cookingSound(r,actions[stage]),stage===2?.85:.5)
       }
       play({stage,t,hot:t>=.48&&t<=.72,perfect:j.perfect,tried:j.tried,auto:session.auto})
     }
@@ -64,7 +74,7 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,clos
   }
   function taste(){
     const j=job.current
-    if(!j||j.tried||j.session.auto)return
+    if(!j||j.tried||j.session.auto||j.paused!=null)return
     const t=(clock()-j.begin)/j.duration
     j.tried=true;j.perfect=t>=.48&&t<=.72
   }
@@ -78,7 +88,7 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,clos
   }
   const kind=r.method==='Chill'?'Mix':r.drink?'Brew':r.method==='Bake'?'Bake':'Cook'
   const available=count(r)
-  return <div className="mk-veil">
+  return <div className="mk-veil" data-calm={calmer(s.settings)}>
     <section className={'mk kt'+(list?' list-open':'')} role="dialog" aria-label="Cottage cookbook">
       <div className="mk-corner">
         <details onMouseDown={e=>{if(e.target.closest('button'))e.preventDefault()}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}}>
@@ -125,8 +135,8 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,clos
             </>}
           </div>
           <div className="mk-bottom">
-            {run?<><button className="mk-replay" onClick={cancel}>Cancel</button><button className="mk-put" onClick={()=>finish(true)}>Skip</button>
-              {!run.auto&&<button className={'mk-make'+(run.hot?' hot':'')} disabled={run.tried} onClick={taste}>{run.tried?'Tasted':'Taste'}</button>}</>:
+            {run?<><button className="mk-replay" aria-keyshortcuts="Escape" onClick={cancel}>Cancel</button><button className="mk-put" onClick={()=>finish(true)}>Skip</button>
+              {!run.auto&&<button className={'mk-make'+(run.hot?' hot':'')} disabled={run.tried} aria-keyshortcuts="T" title="Taste (T)" onClick={taste}>{run.tried?'Tasted':'Taste'}</button>}</>:
               plate?<><button className="mk-replay" onClick={()=>{setPlate(null);tell('Kept in satchel')}}>Keep</button>
                 {!plate.served&&<button className="mk-put" onClick={()=>setPlate({...plate,served:true})}>Serve</button>}
                 <button className="mk-make" onClick={enjoy}>{r.drink?'Drink':'Eat'}</button></>:

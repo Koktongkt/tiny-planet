@@ -1,3 +1,5 @@
+import {FieldResponse} from '../collections/FieldResponse.jsx'
+import {activity} from '../collections/activity.js'
 import {castSite,CAST_SECONDS} from './castSites.js'
 import {wind} from '../world.js'
 import {actors,bodyRadius} from '../world/blockers.js'
@@ -313,7 +315,7 @@ export function GameWorld() {
         if(!p.rowing&&!p.sailing)p.fwd.copy(sp.n).projectOnPlane(p.n).normalize()
         p.target=null
         G.onActivity?.('fish')
-        startAct('cast',{dur:CAST_SECONDS,lock:CAST_SECONDS,item:'rod'})
+        startAct('cast',{dur:CAST_SECONDS,lock:CAST_SECONDS,item:'rod',sound:false})
         const now=performance.now()
         G.ui.fish={companion:sp.companion,spot:sp.id,target:sp,t0:now,castStart:now,design:q.get('rodStyle')||G.s.unlocked['wear:rod']||(p.sailing||p.rowing?'tide':'willow')}
         emit();return
@@ -378,7 +380,7 @@ export function GameWorld() {
         const cancel=action.cancel
         action.cancel=()=>{cancel();prop.removeFromParent()}
         anim.current=action
-        startAct('pick',{item,dur:action.duration,stow:action})
+        startAct('pick',{item,dur:action.duration,stow:action,sound:false})
       }catch(error){
         console.error(error)
         toast('Could not gather this time. Please try again.',item)
@@ -431,7 +433,7 @@ export function GameWorld() {
       action.cancel=()=>{cancel();item.removeFromParent()}
     }
     anim.current = action
-    startAct('pick', {item:sp.item, dur:action.duration, stow:action,sound:sp.item==='water'?'water':'pick'})
+    startAct('pick', {item:sp.item, dur:action.duration, stow:action,sound:false})
   }
   useFrame((_, dt) => {
     const P = GAME.P; if (!P || !L) return
@@ -476,6 +478,7 @@ export function GameWorld() {
       if(bucket.miller && bucket.phase==='full')pullBucket(bucket)
       if(lifted && bucket.miller)bucket.miller=false
       else if (lifted && distance < .85 && G.s.tools.can) {
+        activity('pour',.78)
         add('water', 1, true)
         toast('Filled your watering can. +1 Water', 'can')
         G.onActivity?.('gather')
@@ -489,7 +492,7 @@ export function GameWorld() {
             if (!pullBucket(bucket)) return
             P.target = null
             P.fwd.copy(n).projectOnPlane(P.n).normalize()
-            startAct(raising?'water':'pick', {item:raising?'water':null, dur:BUCKET_TRAVEL, sound:raising?'water':false})
+            startAct(raising?'water':'pick', {item:raising?'water':null, dur:BUCKET_TRAVEL, sound:false})
           }
         }, distance, .85)
       }
@@ -590,7 +593,7 @@ export function GameWorld() {
     const legacy = !land || covered || field.current?.before
     if (legacy && lt) { cue.current?.reset(); find = null }
     setOutline(legacy ? lt : null, now, covered, land && find ? find.id : null)
-    cue.current?.update(find, find && refs.current[find.id], range, land, T.night, now, dt)
+    cue.current?.update(find, find && refs.current[find.id], range, land, T.night, now, dt,G.s.settings.reduceMotion)
     const ws = refs.current.__wsp, wsp = best && best.kind === 'spot' && best.spot.water && !G.ui.panel && !G.ui.fish ? best.spot : null
     if (ws) { ws.visible = !!wsp; if (wsp) { const p = place(wsp.stand, 0.02, 0); ws.position.copy(wsp.pos); ws.quaternion.copy(p.q)
       ws.children.forEach((c, i) => { if(!i)return; const a = i / (ws.children.length-1) * 6.283 + now * 0.5; c.position.set(Math.cos(a) * 0.16, 0.02 + Math.sin(now * 2 + i) * 0.015, Math.sin(a) * 0.16); c.scale.setScalar(0.014 + 0.006 * Math.sin(now * 3 + i)) }) } }
@@ -614,7 +617,7 @@ export function GameWorld() {
       }}>
       <mesh rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.19,20]}/><meshBasicMaterial color="#eefefb" transparent opacity={.075} depthWrite={false}/></mesh>{[...Array(8)].map((_, i) => <mesh key={i} geometry={GE.ico} material={i % 2 ? G_FLY : G_SPARK} />)}</group>
     <Suspense fallback={null}><CloudFlock game={GAME} sheep={sheep}/></Suspense>
-    <Bench b={L.bench} /><Sparkles />
+    <Bench b={L.bench} /><Sparkles /><FieldResponse/>
     {G.s.placed.filter(p => !p.in).map(p => <SurfaceGroup key={p.uid} n={new THREE.Vector3(...p.n)} spin={p.rot}><Decor item={p.item} /></SurfaceGroup>)}
     <group ref={el => { if (el) refs.current.__ghost = el }} visible={false}><GhostDecor /></group>
     {G.s.unlocked.bridge && <><RopeBridge br={L.bridge} /><Reward br={L.bridge} /></>}

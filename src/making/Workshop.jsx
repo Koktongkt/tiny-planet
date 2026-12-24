@@ -1,3 +1,4 @@
+import {useJobKeys} from './useJobKeys.js'
 import React,{useState,useRef,useLayoutEffect} from 'react'
 import {projects,stations,byOutput,output,learned,check,finish,places} from './projects.js'
 import {name,unlock} from '../ui/bag/inventory.js'
@@ -26,6 +27,7 @@ const groups=['All projects','Processing','Tools & equipment','Furniture & decor
 const titles=['All','Process','Tools','Decor','Textiles','Garden','Build']
 const icon=['bench','flour','sickle','terrarium','scarf','sapling','bridge']
 const art=id=><i className="mk-icon" aria-hidden="true" style={artwork(id)}/>
+import {activity,projectSound,calmer} from '../collections/activity.js'
 function Reveal({recipe,run}){
   let inputs=recipe.needs.map(([id])=>id)
   if(inputs.length===1&&recipe.needs[0][1]>1)inputs=[inputs[0],inputs[0]]
@@ -49,7 +51,13 @@ export default function Workshop({s,review=false,initial='bench',available=stati
   const [pick,select]=useState(initial),[filter,filterBy]=useState(0),[search,query]=useState(''),[station,at]=useState(''),[ready,only]=useState(false)
   const [run,play]=useState(null),[report,tell]=useState('')
   const [free,allow]=useState(review),[showList,list]=useState(false)
-  const token=useRef(0)
+  const token=useRef(0),contact=useRef(0)
+  useJobKeys(!!run,cancel)
+  const calm=calmer(s.settings)
+  function clearJob(){
+    clearTimeout(token.current);clearTimeout(contact.current)
+    token.current=contact.current=null
+  }
   const r=projects.find(x=>x.id===pick)||projects[0]
   const preview=free&&review
   const state=preview?{...s,unlocked:{...s.unlocked,['plan:'+r.id]:true}}:s
@@ -60,8 +68,8 @@ export default function Workshop({s,review=false,initial='bench',available=stati
     (!ready||(!check(preview?{...s,unlocked:{...s.unlocked,['plan:'+p.id]:true}}:s,p,stationFor(p))))&&
     [p.name,p.station,...p.needs.map(([i])=>name(i))].join(' ').toLowerCase().includes(search.toLowerCase().trim()))
   function choose(id){if(run)return;select(id);tell('');list(false)}
-  function cancel(){clearTimeout(token.current);token.current=null;play(null);tell('Cancelled · materials kept')}
-  useLayoutEffect(()=>()=>clearTimeout(token.current),[])
+  function cancel(){clearJob();play(null);tell('Cancelled · materials kept')}
+  useLayoutEffect(()=>clearJob,[])
   function make(sample){
     if(run||token.current||(!sample&&problem))return
     tell('')
@@ -72,12 +80,14 @@ export default function Workshop({s,review=false,initial='bench',available=stati
       const paid=finish(state,r,stationFor(r))
       if(paid){
         if(preview){s.crafted=state.crafted;if(r.id==='bridge')s.unlocked.bridge=true}
+        if(!calm)activity('bowl',.38,'Project finished')
         complete?.(r)
         change()
       }
       tell(paid?r.name+' · '+(s.tools[r.id]?'Tool acquired':r.id==='bridge'?'Crossing unlocked':'Added to satchel'):'Materials changed · try again')
     }
-    if(!sample&&matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}
+    if(calm){activity(projectSound(r),.75);done();return}
+    contact.current=setTimeout(()=>{if(token.current&&!document.hidden)activity(projectSound(r),.85)},825)
     play(sample?'preview':'make')
     token.current=setTimeout(done,2050)
   }
@@ -90,15 +100,15 @@ export default function Workshop({s,review=false,initial='bench',available=stati
   }
   function clear(){query('');at('');filterBy(0);only(false)}
   const owned=have(pick)
-  return <div className="mk-veil">
+  return <div className="mk-veil" data-calm={calm}>
     <section className={'mk'+(showList?' list-open':'')} role="dialog" aria-label="Making workshop">
       <div className="mk-corner">
         <details onMouseDown={e=>{if(e.target.closest('button'))e.preventDefault()}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}}
           onKeyDown={e=>{if(e.key==='Escape')e.currentTarget.open=false}}>
           <summary aria-label="Workshop options" title="Workshop options">•••</summary>
           <div onClick={e=>{if(e.target.closest('button'))e.currentTarget.parentElement.open=false}}>
-            {kitchen&&<button onClick={()=>{clearTimeout(token.current);kitchen()}}>Open cookbook</button>}
-            <button onClick={()=>{clearTimeout(token.current);close()}}>{review?'Open satchel':'Close workshop'}</button>
+            {kitchen&&<button onClick={()=>{clearJob();kitchen()}}>Open cookbook</button>}
+            <button onClick={()=>{clearJob();close()}}>{review?'Open satchel':'Close workshop'}</button>
             {review&&<><button disabled={!!run} onClick={()=>{allow(!free);tell('')}}>{free?'Use learning mode':'Unlock all patterns'}</button>
             <button disabled={!!run} onClick={()=>{reset();clear();tell('Materials restored')}}>Restock sample</button></>}
           </div>
@@ -132,7 +142,7 @@ export default function Workshop({s,review=false,initial='bench',available=stati
             <div className="mk-notice" role="status">{run==='preview'?'Previewing '+r.name+'…':run?(r.category==='Processing'?'Processing…':'Making…'):report||(problem==='Pattern locked'?unlock(r):problem||'Materials ready')}</div>
           </div>
           <div className="mk-bottom">
-            {run?<><button className="mk-replay" onClick={cancel}>Cancel</button><div className="mk-timer"><i/></div></>:<>
+            {run?<><button className="mk-replay" aria-keyshortcuts="Escape" onClick={cancel}>Cancel</button><div className="mk-timer"><i/></div></>:<>
               <button className="mk-replay" onClick={()=>make(true)} title="Show the animation without using materials">↻ Replay</button>
               {places.has(output(pick))&&owned>0&&place&&<button className="mk-put" onClick={()=>place(output(pick))}>Place</button>}
               <button className="mk-make" disabled={!!problem} onClick={()=>make(false)}>{problem||((r.category==='Processing'?'Process':'Make')+' ×1')}</button>

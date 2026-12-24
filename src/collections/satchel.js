@@ -1,4 +1,5 @@
 import { Box3, Vector3, Matrix4, Quaternion } from 'three'
+import {activity,pickupSound} from './activity.js'
 import { samplePickup, pickupAttempt } from './contact.js'
 import { gatherPlan, shapeGather } from './gatherMotion.js'
 import { reachHand } from '../art/chibi/cartGrip.js'
@@ -59,7 +60,11 @@ export function satchelController() {
     const up = new Vector3()
     const half = plan.item === 'shell' ? .022 : .044
     let gripped = false, stored = false
-    const attempt = pickupAttempt(plan, () => { gripped = true }, () => {
+    const attempt = pickupAttempt(plan, () => {
+      gripped = true
+      activity(pickupSound(plan.kind,sp.item),plan.repeat?.56:.83)
+      action.gripped=true
+    }, () => {
       stored = true
       prop.visible = false
       commit()

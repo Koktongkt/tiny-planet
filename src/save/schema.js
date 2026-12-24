@@ -100,6 +100,9 @@ export function normalize(s) {
   if (typeof book.tracked !== 'string') book.tracked = ''
   if (!isObj(o.hints)) o.hints = {}
   o.settings = { ...b.settings, ...(isObj(o.settings) ? o.settings : {}) }
+  for(const key of ['reduceMotion','quietFishing','toggleReel','gentleTiming','activityCaptions']){
+    if(typeof o.settings[key]!=='boolean')delete o.settings[key]
+  }
   o.energy = Math.max(0, Math.min(100, Number.isFinite(o.energy) ? o.energy : 100))
   if (!isObj(o.clock) || !Number.isFinite(o.clock.a)) o.clock = { a: START_PHASE + o.day * TAU }
   // the clock must never sit on an earlier day than the counter (would stall regrowth): move it forward whole days

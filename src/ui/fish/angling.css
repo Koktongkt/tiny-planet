@@ -11,3 +11,7 @@
 .angling-options button:last-child{font-size:22px;width:39px;padding:0}
 .angling-options button[aria-pressed=true]{background:#ffdc95;color:#473a30}
 @media(max-width:480px){.angling{width:calc(100% - 16px);max-width:364px;box-sizing:border-box;gap:6px;white-space:normal;padding:8px;font-size:14px;bottom:calc(90px + env(safe-area-inset-bottom))}.angling small{font-size:11px}.angling .haul{flex:none}.angling-options{margin-left:auto}}
+.angling-options button{min-height:44px;min-width:44px}
+.angling-options button:focus-visible{outline:3px solid #ffd478;outline-offset:2px}
+.angling-options button[aria-pressed=true]::before{content:'✓ '}
+@media(max-width:395px){.angling{flex-wrap:wrap;justify-content:center;gap:5px 10px}.angling>div:first-of-type{flex:1;min-width:150px}.angling .angling-options{margin:0}}

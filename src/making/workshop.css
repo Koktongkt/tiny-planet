@@ -315,3 +315,5 @@
 .mk .mk-bottom .mk-make{background:#4b754d;box-shadow:0 2px #203f2b,inset 0 0 0 1px #b5e39a66;color:#fff9e8}
 .mk .mk-bottom .mk-make:disabled{background:#ffe7b614;color:#e3d8c1;box-shadow:inset 0 0 0 1px #fbebbd35}
 .mk .mk-timer{background:#fff3b92b}.mk .mk-timer i{background:#b9d99f}
+.mk-veil[data-calm=true] .mk *{animation:none!important;transition:none!important}
+.mk-veil .mk :is(button,input,summary):focus-visible{outline:3px solid #ffe098;outline-offset:-3px}

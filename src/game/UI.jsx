@@ -218,6 +218,7 @@ export function GameUI() {
   }, [])
   const panel = G.ui.panel === 'craft' ? 'recipes' : G.ui.panel
   return <div className="tp-ui">
+    {G.s.settings.activityCaptions&&<ActivityCaption/>}
     <IconDefs /><span className="g-defs" aria-hidden="true" dangerouslySetInnerHTML={{ __html: GLYPH_DEFS }} />
     <Clock /><RideChip />
     {TOUCH ? <PhoneCorners /> : <DeskButtons />}
@@ -237,3 +238,18 @@ export function GameUI() {
 // Stage B ambient audio + piano loop (src/audio): arms now, starts on the first gesture via startAudio({ getListener, getZones })
 // with Studio's defaults (zones.js). The SettingsPanel replaces the built-in speaker chip.
 armAudio({ chip: false })
+
+function ActivityCaption(){
+  const [text,show]=useState('')
+  useEffect(()=>{
+    let timer
+    function hear(e){
+      clearTimeout(timer)
+      show(e.detail)
+      timer=setTimeout(()=>show(''),1350)
+    }
+    window.addEventListener('tp-activity',hear)
+    return ()=>{clearTimeout(timer);window.removeEventListener('tp-activity',hear)}
+  },[])
+  return <span className="tp-activity-caption" role="status" aria-atomic="true">{text}</span>
+}
