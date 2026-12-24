@@ -5,7 +5,8 @@ import { R, streamNear, onBridgeDeck } from '../../src/world.js'
 import { shoreDist } from '../../src/world/shore.js'
 import { bankRockSites, bankRocks } from '../../src/world/bankRocks.js'
 
-const sites = bankRockSites(), groups = Object.values(Object.groupBy(sites, s => s.group))
+const sites = bankRockSites(), groups = []
+for (const s of sites) (groups[s.group] ??= []).push(s)
 const station = (s) => streamNear(s.n).t / (Math.PI * 2)
 
 test('few and irregular: small groups, mixed sizes, clean bank between them', () => {
