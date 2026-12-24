@@ -2396,7 +2396,7 @@ function PlantVisibility(){
     const grove=woodland&&VIEW.mode==='follow'&&(P.n.distanceToSquared(Zc.forest)<.33||nearNorthWood(P.n))
     // The rail verge shares broad grass and shrub batches with the rest of
     // the landscape. Cull their hidden instances after the ride camera moves.
-    const trackside=liveRail&&!TOUCH&&VIEW.mode==='follow'
+    const trackside=liveRail&&VIEW.mode==='follow'
     if(!grove&&!trackside&&!active.current)return
     active.current=grove||trackside
     let parent=null
