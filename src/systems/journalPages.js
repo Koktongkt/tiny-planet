@@ -4,7 +4,7 @@ import { STEPS } from './tutorial.js'
 import { metOf } from './friendship.js'
 import { RECIPES } from '../game/recipes.js'
 import { FISH, FISH_BY_ID } from '../game/fishTable.js'
-import { RELICS, FORAGE, FORAGE_IDS, DONATABLE, entries } from './collection.js'
+import { RELICS, FORAGE, FORAGE_IDS, entries } from './collection.js'
 
 const D = (day) => 'Day ' + (day + 1)
 const plain = (id) => (id.endsWith('_perfect') ? id.slice(0, -8) : id)
@@ -62,9 +62,8 @@ export function recipeRows(tab, s, T) {
 
 // ---------- Discoveries ----------
 export function discoveries(tab, s) {
-  const rows = entries(tab, s), ids = rows.map(e => e.id)
-  const of = tab === 'forage' ? 0 : ids.filter(id => DONATABLE.includes(id)).length
-  return { rows, found: rows.filter(e => e.seen).length, total: rows.length, museum: of ? { donated: ids.filter(id => s.museum.donated[id] !== undefined).length, of } : null }
+  const rows = entries(tab, s), of = rows.length
+  return { rows, found: rows.filter(e => e.seen).length, total: rows.length, museum: of ? { donated: rows.filter(e => e.donated).length, of } : null }
 }
 export function fishFacts(id) {
   const f = FISH_BY_ID[id]; if (!f) return null

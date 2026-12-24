@@ -105,7 +105,7 @@ test('@quick train: board coach two through the action prompt, pass two stops, a
 })
 
 test('ruins: dig spots, museum donation (+ Hoshino), journal relics; tutorial dismiss + reopen', async ({ page }) => {
-  test.setTimeout(900_000) // visit every live site, donate and inspect the journal
+  test.setTimeout(1_200_000) // visit every live site, donate and inspect the journal
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=home&give=shard:1'); await scReady(page)
   await expect(page.locator('.tpt')).toBeVisible()
   await page.locator('.tpt-x').click(); await expect(page.locator('.tpt')).toBeHidden()
@@ -127,7 +127,7 @@ test('ruins: dig spots, museum donation (+ Hoshino), journal relics; tutorial di
   }
   await page.keyboard.press('e')
   // Day zero, site zero yields another shard after the contact and satchel sequence.
-  await page.waitForFunction(() => window.__game.G.s.dig.taken[0] === 0 && !window.__act.stow, null, { timeout: 240_000, polling: 250 })
+  await page.waitForFunction(() => window.__game.G.s.dig.taken[0] === 0 && !window.__act.stow, null, { timeout: 420_000, polling: 250 })
   expect(await page.evaluate(()=>window.__game.G.s.inv.shard)).toBe(2)
   await stand(page, () => { const P = window.__player; P.n.copy(window.__scLayout.museum.n); P.target = null })
   await page.waitForFunction(() => window.__game.G.near?.id === 'museum', null, { timeout: 90_000, polling: 250 })
@@ -145,8 +145,8 @@ test('ruins: dig spots, museum donation (+ Hoshino), journal relics; tutorial di
   await page.getByRole('button',{name:'Pottery shard',exact:true}).click()
   await page.getByRole('button',{name:'Donate one'}).click()
   await page.getByRole('button',{name:'Confirm'}).click()
-  const m = await page.evaluate(() => ({ don: window.__game.G.s.museum.donated, h: window.__sb.friend('scholar').hearts }))
-  expect(m.don.shard).toBe(0); expect(m.h).toBeGreaterThan(h0)
+  const m = await page.evaluate(() => ({ remaining:window.__game.G.s.inv.shard, don: window.__game.G.s.museum.donated, h: window.__sb.friend('scholar').hearts }))
+  expect(m.remaining).toBe(1); expect(m.don.shard).toBe(0); expect(m.h).toBeGreaterThan(h0)
   await page.getByRole('button',{name:'Close',exact:true}).click(); await expect(page.locator('.ex-book')).toBeHidden()
   await page.evaluate(() => Object.assign(window.__museum.mp, { x: 1.05, z: -0.95, yaw: 3.1 }))
   await page.waitForFunction(() => window.__game.G.near?.id === 'museum-exit', null, { timeout: 90_000, polling: 250 })

@@ -70,7 +70,15 @@ export function normalize(s) {
   const d = fresh(), o = { ...d, ...s }
   o.personal = personal(s.personal)
   for (const k of ['inv', 'seen', 'tools', 'unlocked', 'taken']) if (!isObj(o[k])) o[k] = {}
-  if (!Array.isArray(o.placed)) o.placed = []
+  // v1 used id/yaw. Also repair saves that have already passed the home move.
+  o.placed = (Array.isArray(o.placed) ? o.placed : []).flatMap((p,i) => {
+    if (!isObj(p)) return []
+    const item = p.item || p.id, pos = p.in || p.n
+    if (typeof item !== 'string' || !item || !Array.isArray(pos) ||
+        pos.length !== (p.in ? 2 : 3) || !pos.every(Number.isFinite)) return []
+    return [{ ...p, item, uid: p.uid || 'legacy-'+i,
+      rot: Number.isFinite(p.rot) ? p.rot : Number.isFinite(p.yaw) ? p.yaw : 0 }]
+  })
   if (!Number.isFinite(o.day) || o.day < 0) o.day = 0
   if (!Number.isFinite(o.crafted)) o.crafted = 0
   const b = B3(o.day)

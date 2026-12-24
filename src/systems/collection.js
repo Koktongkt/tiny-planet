@@ -22,10 +22,10 @@ export function donate(museum, itemId, inv, day) {
 }
 // journal entries for Studio's <Journal tab entries />. Entry { id, kind, seen, count, best?, firstDay?, donated }
 export function entries(tab, s) {
-  const don = (id) => s.museum.donated[id] !== undefined
-  if (tab === 'fish') return FISH_IDS.map(id => { const e = s.fish[id]; return { id, kind: 'fish', seen: !!e, count: e ? e.count : 0, best: e ? e.best : undefined, firstDay: e ? e.firstDay : undefined, donated: don(id) } })
-  if (tab === 'relics') return RELICS.map(id => { const e = s.journal.relics[id]; return { id, kind: 'relic', seen: !!e || !!s.seen[id], count: e ? e.count : 0, firstDay: e ? e.firstDay : undefined, donated: don(id) } })
-  if (tab === 'forage') return FORAGE_IDS.map(id => { const e = s.journal.forage[id]; return { id, kind: 'forage', seen: !!e, count: e ? e.count : 0, firstDay: e ? e.firstDay : undefined, donated: don(id) } })
+  const don = (id) => s.museum.donated[id] != null || !!s.unlocked?.['exhibit:'+id]
+  if (tab === 'fish') return FISH_IDS.map(id => { const e = s.fish[id]; return { id, kind: 'fish', seen: !!e || don(id), count: e ? e.count : 0, best: e ? e.best : undefined, firstDay: e ? e.firstDay : undefined, donated: don(id) } })
+  if (tab === 'relics') return RELICS.map(id => { const e = s.journal.relics[id]; return { id, kind: 'relic', seen: !!e || don(id) || !!s.seen[id], count: e ? e.count : 0, firstDay: e ? e.firstDay : undefined, donated: don(id) } })
+  if (tab === 'forage') return FORAGE_IDS.map(id => { const e = s.journal.forage[id]; return { id, kind: 'forage', seen: !!e || don(id), count: e ? e.count : 0, firstDay: e ? e.firstDay : undefined, donated: don(id) } })
   return []
 }
 export const progress = (s) => ({ fish: FISH_IDS.filter(id => s.fish[id]).length, fishOf: FISH_IDS.length, donated: caseCount(s).n, donatedOf: DONATABLE.length })
