@@ -66,7 +66,7 @@ export default function ForestFloor({grove,spots,player,north:wood}){
     const near=player?.n&&(player.n.distanceTo(groveCentre)<.9||nearNorthWood(player.n))
     const t=wind.time.value,rain=T.rain||0,day=G.s.day
     air.group.visible=dusk.group.visible=!!near
-    family.canopy.see(player?.n&&camera.position.length()<R+4?player.n:null)
+    family.canopy.see(player?.n&&camera.position.length()<R+4?player.n:null,camera)
     // WEATHER is a whole-day forecast. The clock supplies actual showers.
     const kind=['drizzle','storm','cloudy','breezy'].includes(WEATHER.kind)?WEATHER.kind:T.kind
     const sky={rain,night:T.night,kind},period=periodAt(rot.a)

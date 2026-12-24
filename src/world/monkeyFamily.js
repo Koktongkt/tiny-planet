@@ -368,7 +368,7 @@ export function monkeyFamily(trees=[],life=null,director=null,{camphors=trees,al
       }
       const range=gap(player.n,a.n)
       if(range>4.1){stop(a);continue}
-      a.player=player.n;a.range=range;a.model.far(range>1.9)
+      a.player=player.n;a.range=range;a.model.far(range>1.5)
       a.clock+=dt;a.cd=Math.max(0,a.cd-dt)
       if(sheltered){
         a.rest=0;actors.place(a,a.n,a.r,clear);pose(a,dt,'nap',9+a.clock,1e4)

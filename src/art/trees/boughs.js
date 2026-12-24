@@ -72,10 +72,14 @@ export function buildBoughs(lanes) {
     pair[0].castShadow = pair[0].receiveShadow = true
     sets.push({ own, fit, pair, shown: null, places: own.map(l => V(0, 0, 0).setFromMatrixPosition(l.matrix).normalize()) })
   }
-  function update(near = null) {
+  // near: where she is; inView: a frustum in planet space. A margin keeps the shadows of boughs just outside it
+  const ball = new THREE.Sphere(V(0, 0, 0), 1)
+  function update(near = null, inView = null) {
     for (const s of sets) {
       let n = 0, moved = s.shown === null; const list = s.shown ??= []
-      for (let i = 0; i < s.own.length; i++) { if (near && s.places[i].distanceToSquared(near) > SEEN) continue; if (list[n] !== i) { list[n] = i; moved = true } n++ }
+      for (let i = 0; i < s.own.length; i++) { if (near && s.places[i].distanceToSquared(near) > SEEN) continue
+        if (inView) { ball.center.setFromMatrixPosition(s.own[i].matrix).addScaledVector(s.places[i], .75); if (!inView.intersectsSphere(ball)) continue }
+        if (list[n] !== i) { list[n] = i; moved = true } n++ }
       if (moved || s.pair[0].count !== n) { for (let k = 0; k < n; k++) s.pair[0].setMatrixAt(k, s.own[list[k]].matrix); s.pair[0].instanceMatrix.needsUpdate = true; for (const m of s.pair) { m.count = n; m.visible = n > 0 } }
       for (let k = 0; k < n; k++) { const l = s.own[list[k]]; s.fit.setXY(k, l.high ? 0 : l.reach - BASE, l.dip) }
       s.fit.needsUpdate = true

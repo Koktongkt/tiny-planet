@@ -258,12 +258,24 @@ KT chose each of these from side-by-side pictures. The design is in
   shader inks it just inside its own edge from `rim`, the distance to that edge.
 - Neither draws an outline hull. A close tree went from 5,484 triangles to about 4,930.
 - `src/art/trees/bark.js` samples the real camphor. Ivy grows on it, and monkeys climb it through `trunkTable`.
-- **Climbing trees** (`src/world/climbTrees.js`, `src/art/trees/boughs.js`): up to four neighbouring pairs of existing
-  camphors, picked after every approved pass, so no tree moves. They need clear air between them, no path under a bough,
-  no other animal's tree, and a clear view from the paths. Each tree has a main bough toward its neighbour and a higher
-  one behind. Each pair shares a swinging vine. All boughs are one body and one ink mesh.
-- A bough's root never moves. Its tip gives .013 at most (`dip`, `sag`).
-- The songbirds' perches are grown the same way (`perchGeos`). The birds sit where they always did.
+- **Climbing trees** (`src/world/climbTrees.js`, `src/art/trees/boughs.js`; KT chose the whole-forest size with groups of
+  two, three and four on 24 December 2026). `chooseClimbTrees` picks from the camphors after every approved pass, so no
+  tree moves: 37 of 106 big ones, as two fours, two threes, seven pairs and nine single trees. About 94% of the paths in
+  the wood have one within 2 units.
+  - Neighbours in a group stand 1.36 to 1.95 apart with clear air between, no path under a bough and no other animal's
+    tree. A tree in the middle has a bough for each neighbour, at least 72 degrees apart. Groups keep .6 clear of each
+    other, and fill in spread out, fours first. `SIZES` holds the most of each.
+  - Each link shares a swinging vine. Most trees also have a higher bough, where there is room for it.
+  - A single tree has a lower and a higher bough and no vine. It gives way if a monkey needs it as its refuge trunk.
+  - All boughs are instances of two shapes. The lower one stretches to its neighbour in the shader exactly as
+    `boughCurve` stretches the monkeys' path. `see` leaves out those
+    beyond the planet's edge or behind the camera.
+- A bough's root never moves. Its tip gives .013 at most (`dip`, `give`).
+- The songbirds' perches are grown the same way (`perchGeos`). The birds sit where they always did, on trees no
+  monkey climbs.
+- **Birds on the monkeys' boughs.** Every other trip a songbird borrows a free bough near its home. The moment a monkey
+  claims that bough, its vine or its trunk (`register.busy`), the bird calls and flies home, or turns back if it was
+  still on its way. Monkeys never start on a bough with a bird. Bird duets only use the birds' own perches.
 
 ## The monkeys · 23 December 2026
 
@@ -280,7 +292,7 @@ walk and dash, a mix of calm and lively speeds, and the same body for Silver.
 | `climbTrees.js` | Lanes, vines and the register of who holds which stretch of bough, trunk or vine |
 | `monkeyFamily.js` | Who is about, ground life, weather, greetings, Pip and the staged events |
 
-- **Time.** About two thirds of a dry day is spent in the trees. Silver, on the usual days (4 modulo 7), climbs less.
+- **Time.** About three quarters of a dry day is spent in the trees. Silver, on the usual days (4 modulo 7), climbs less.
 - **Minds.** Each monkey has its own seed, tastes (`TASTE`), day list and spells. Ids 0 to 3 keep their temperaments.
   5 is the daredevil and 6 the dawdler. Silver stays 4, which the save ledger relies on.
 - **Speeds** (`tempo`, `pace`): everyday actions at .55 of the first draft, play and travel in the trees at .75, Silver
@@ -289,8 +301,13 @@ walk and dash, a mix of calm and lively speeds, and the same body for Silver.
   `CLEAR` from the bark, passes between bough and bark bow outward, and heads on the ground are kept off trunks.
   `tests/unit/monkey-mind.test.mjs` measures heads and bodies against the real trunks over simulated days.
 - **Nobody meets head on.** Claim a stretch before moving on to it, and one monkey at a time on a trunk or a vine.
-- **Crossing between trees** is allowed only within a pair, by the vine or in one leap beside it. This replaces the
+- **Crossing between trees** is allowed only along a link, by the vine or in one leap beside it. This replaces the
   earlier rule against tree-to-tree movement.
+- **Journeys.** In a three or a four, a monkey now and then travels to the far end (`tour`): over the vine, round the
+  middle trunk to its other bough, and on. It waits for a neighbour in the way, then gives up.
+- **Where they live.** Ground routines stay on the northern paths (`own`). One or two of the troop are also at home in
+  each group of trees, different ones each period and day (`lives`), on both sides of the road. They forage round those
+  trees (`grounds`) and take a new group next time when one is near.
 - **Rain, night, leaving and a new day** hide the troop and free every claim, as before. Drizzle still leaves one
   capuchin asleep at the foot of its own refuge trunk, and an evening troop sleeps where it is.
 - **Startled** monkeys run up the nearest climbing tree, or their own refuge trunk. Silver still climbs away among the
@@ -299,10 +316,13 @@ walk and dash, a mix of calm and lively speeds, and the same body for Silver.
   monkey that knows her, or a bold one. Only accepted fruit is spent.
 - **Staged events** (`forestSocial.js`) choose from monkeys on the ground. All of them still run.
 
-- **Cost.** A capuchin is 32k triangles close up and 10k beyond 1.9 units (`far()` swaps in the same parts with fewer
-  segments). With six about, `desktop.forest` measures 1,549k of its 1,670k cap. Main measured 1,772k the same way.
+- **Cost.** A capuchin is 32k triangles close up and 10k beyond 1.5 units (`far()` swaps in the same parts with fewer
+  segments). Counted
+  at the same moment, all the boughs and the wider troop add about 30k to the forest view. In the container,
+  `perf:budget` reads `desktop.forest` at one of two levels, about 1,550k to 1,580k or about 1,790k to 1,860k (cap
+  1,670k), on builds before and after this change alike. Compare builds side by side and more than once.
 
-Review `/monkeytrail.html` for the live planner on one pair of trees, and `/monkeystudio.html` for every action on both
+Review `/monkeytrail.html` for the live planner on a chain of trees (`?trees=2` to `4`), and `/monkeystudio.html` for every action on both
 coats (`?act=eat` holds one). Run `node --test tests/unit/monkey*.test.mjs tests/unit/climb-trees.test.mjs
 tests/unit/forest*.test.mjs tests/unit/north-days.test.mjs`. In a no-save game check prompts, Pip, a change to rain and a
 return visit.

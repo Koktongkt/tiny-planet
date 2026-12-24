@@ -4,6 +4,8 @@ Status: built, 23 December 2026. Current rules are in `docs/camphor-forest.md` a
 the choices. The drafts were removed when the real versions landed. Two details changed while building: the grass keeps
 its five places for small animals instead of growing to 11, and climbing pairs start at 1.36 units apart.
 
+On 24 December 2026 KT widened the climbing trees from four pairs to the whole forest, with groups of three and four.
+
 ## Intent
 KT wants both places to feel alive wherever you wander. The forest's ivy read as stuck-on tiles, the monkeys lived on
 the ground and used plank-like branches for a few seconds, and all five meadow animals shared one half-unit patch.

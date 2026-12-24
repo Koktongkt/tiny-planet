@@ -204,14 +204,15 @@ export function canopy(groups) {
     normal?.set(0, 0, 0).addScaledVector(tree.x, c).addScaledVector(tree.z, s).addScaledVector(tree.n, -slope).normalize()
     return tree.at(c * r, y, s * r, out)
   }
-  let near = null
+  let near = null, inView = null; const frustum = new THREE.Frustum(), eye = new THREE.Matrix4()
   /** where she is: what lies beyond the planet's edge from there is not drawn. null (from the sky): all of it */
-  function see(from) { near = from }
+  function see(from, camera = null) { near = from; inView = null
+    if (camera) { eye.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(group.matrixWorld); inView = frustum.setFromProjectionMatrix(eye) } }
   function update(dt) {
     dt = min(dt, .05)
     for (const l of lanes) { // a soft give at the tip only, never more than .013
       l.vel += ((min(.011, l.load) - l.dip) * 90 - l.vel * 11) * dt; l.dip = max(-.003, min(.013, l.dip + l.vel * dt)); l.load = 0 }
-    art?.boughs.update(near)
+    art?.boughs.update(near, inView)
     for (const v of vines) { if (!v.owner) { v.spin += (-v.angle * 14 - v.spin * 1.1) * dt; v.angle += v.spin * dt }
       if (v.mesh) v.mesh.visible = !near || near.distanceToSquared(v.n) < VIEW; poseVine(v) }
   }
