@@ -44,7 +44,8 @@ test('lake touch actions cover the bank, skiff, seal, fish and return',async({pa
   await expect.poll(near).toBe('fish-lake-rowboat')
   await page.keyboard.press('e')
   await expect.poll(()=>page.evaluate(()=>window.__game.G.ui.fish?.spot)).toMatch(/^fish-lake-/)
-  await page.keyboard.press('Escape')
+  // Wait for the lazy fishing HUD and use the same control as a touch player.
+  await button('Stop fishing').tap({timeout:90000})
   await expect.poll(()=>page.evaluate(()=>window.__game.G.ui.fish)).toBeNull()
   await place(launch)
   await expect.poll(near).toBe('lake-land')

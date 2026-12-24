@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {ishiCourtStage,birdMorning,breezePhase,goldenHour,moonSpring,springFlow,lookoutVisitor,pipRest} from '../../src/world/lookoutEvents.js'
+import {ishiCourtStage,birdMorning,breezePhase,goldenHour,moonSpring,springFlow,springPhase,lookoutVisitor,pipRest} from '../../src/world/lookoutEvents.js'
 import {rainWindow,rainDayOfBlock,weatherAt} from '../../src/systems/weather.js'
 test('spring peaks after a real shower and recedes over three game hours',()=>{
  const day=rainDayOfBlock(0),end=rainWindow(day)[1]
@@ -43,4 +43,16 @@ test('Ishi pays respects once on a dry morning, separate from Hoshino',()=>{
    assert.equal(stage(78),null)
  }
  assert.deepEqual(mornings,[5,12,19,26,33,40])
+})
+
+test('all seven spring drops stay on their path across a clock reset',()=>{
+ for(const dt of [-1,-.01,0,NaN,Infinity])assert.equal(springPhase(.001,dt,1),.001)
+ assert.equal(springPhase(.996,.1,1),(.996+.1*.94)%1)
+ for(const phase of [NaN,0,.9999])for(const dt of [-.3,NaN,.016,12]){
+   const next=springPhase(phase,dt,.5)
+   for(let i=0;i<7;i++){
+     const u=(next+i/7)%1
+     assert.ok(u>=0&&u<1)
+   }
+ }
 })
