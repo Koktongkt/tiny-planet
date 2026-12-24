@@ -42,7 +42,7 @@ test('paws land centred under the shoulders and hips and stay where they land', 
 })
 test('no monkey sinks into its tree on a bough, under it, on the bark, by the tail or landing', () => {
   const rig = forestMonkey('capuchin'), P = makePose(), F = { o: V(), f: V(), n: null, gaze: null }
-  for (const tree of can.trees.slice(0, 4)) for (const lane of [tree.main, tree.high].filter(Boolean)) {
+  for (const tree of can.trees.slice(0, 5).concat(can.trees.slice(-2))) for (const lane of tree.lanes) {
     F.n = tree.n; const check = (what, u) => { rig.reset(); rig.set(P, 1 / 60, 1); const d = sunk(tree, rig); assert.ok(d < .004, `${what} at ${u.toFixed(2)} on lane ${lane.id}: ${d.toFixed(3)} deep`) }
     for (const u of [lane.sit, (lane.sit + .95) / 2, .92]) for (const turn of [1, -1]) { lane.at(u, .98, F.o); F.f.crossVectors(tree.n, lane.dir).multiplyScalar(turn)
       for (const name of ['idle', 'eat', 'scratch', 'nap', 'wave', 'peek', 'stretch']) for (const s of [.6, 1.5]) { act(P, name, F, s, 3); check(name, u) } }
@@ -54,7 +54,7 @@ test('no monkey sinks into its tree on a bough, under it, on the bark, by the ta
   for (const tree of can.trees.slice(0, 4)) for (const ang of [1, 1.6, -1.6, 2.4]) for (let y = MOUNT; y < .56; y += .021) { scramble(P, can, tree, y, ang, y); rig.reset(); rig.set(P, 1 / 60, 1); const d = sunk(tree, rig); assert.ok(d < .004, `scramble at ${y.toFixed(2)}: ${d.toFixed(3)} deep`) }
 })
 test('hands keep hold: under the bough, on the vine and on the bark', () => {
-  const rig = forestMonkey('capuchin'), P = makePose(), lane = can.trees[0].main, v = can.vines[0], paw = V()
+  const rig = forestMonkey('capuchin'), P = makePose(), v = can.vines[0], lane = v.lanes[0], paw = V()
   const held = (i, at) => { const name = i < 2 ? 'hand' : 'foot'; rig.root.updateMatrixWorld(true); rig.root.getObjectByName(name + (i % 2 ? 1 : -1)).getWorldPosition(paw); return paw.distanceTo(at) }
   for (const fps of [30, 60, 120]) {
     rig.reset(); let go = 0; for (let i = 0; i < fps; i++) { go += .35 / fps; underswing(P, lane, lane.hang, go, 1); rig.set(P, 1 / fps, i / fps); for (const k of [0, 1]) if (P.plant[k] && i > fps / 5) assert.ok(held(k, P.hand[k]) < .006, `swing grip slipped ${held(k, P.hand[k])} at ${fps}`) }
@@ -63,7 +63,7 @@ test('hands keep hold: under the bough, on the vine and on the bark', () => {
   v.owner = null; v.angle = v.spin = 0
 })
 test('every action the monkeys had, and the new ones, plays on ground and bough with the right prop', () => {
-  const lane = can.trees[0].main, bough = { o: lane.at(.7, .98, V()), f: V().crossVectors(can.trees[0].n, lane.dir), n: can.trees[0].n, gaze: null }, ground = { o: V(), f, n, gaze: r }
+  const lane = can.trees[0].lanes[0], bough = { o: lane.at(.7, .98, V()), f: V().crossVectors(can.trees[0].n, lane.dir), n: can.trees[0].n, gaze: null }, ground = { o: V(), f, n, gaze: r }
   for (const kind of ['capuchin', 'silver']) { const rig = forestMonkey(kind), P = makePose(), see = name => rig.root.getObjectByName(name)?.visible ?? false
     for (const name of ACTIONS) for (const F of [ground, bough]) for (let s = 0; s <= 4; s += .2) {
       act(P, name, F, s, 4, 2, kind === 'silver'); rig.set(P, .05, s); finite(rig.root)

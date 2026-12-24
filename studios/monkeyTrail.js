@@ -1,4 +1,4 @@
-// The live canopy planner on one pair of climbing trees, with no game round it: real boughs, vine, register and minds.
+// The live canopy planner on a chain of climbing trees, with no game round it: real boughs, vine, register and minds.
 import * as T from 'three'
 import {R,height} from '../src/world.js'
 import {canopy} from '../src/world/climbTrees.js'
@@ -10,20 +10,21 @@ import {place} from '../src/world.js'
 import {northWalks} from '../src/world/northWood.js'
 const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(1280,720);document.getElementById('stage').append(renderer.domElement)
 const scene=new T.Scene();scene.background=new T.Color('#d3e6ee')
-const mid=northWalks[0].getPointAt(.7).normalize(),x=new T.Vector3(0,1,0).cross(mid).normalize(),z=x.clone().cross(mid).normalize(),tree=s=>({n:mid.clone().addScaledVector(x,s*.78/R).normalize(),s:1.05,spin:s+1,role:'edge'})
-const a=tree(-1),b=tree(1),can=canopy([{a,b,sides:[1,1]}]),P=makePose(),life=canopyLife(can,P);scene.add(can.group)
+const mid=northWalks[0].getPointAt(.7).normalize(),x=new T.Vector3(0,1,0).cross(mid).normalize(),z=x.clone().cross(mid).normalize(),tree=(u,v)=>({n:mid.clone().addScaledVector(x,u/R).addScaledVector(z,v/R).normalize(),s:1.05,spin:u+1,role:'edge'})
+// ?trees=2, 3 or 4
+const row=[[-2.3,.2],[-.8,-.25],[.75,.15],[2.25,-.3]].slice(0,Math.min(4,Math.max(2,+new URLSearchParams(location.search).get('trees')||3))).map(([u,v],_,l)=>tree(u-(l.at(-1)[0]-2.3)/2,v)),can=canopy([{trees:row,high:row.map(t=>z.clone().negate().projectOnPlane(t.n).normalize())}]),P=makePose(),life=canopyLife(can,P);scene.add(can.group)
 life.ground((n,out)=>out.copy(n).normalize().multiplyScalar(R+height(n)+.0125))
 const g=treeGeo('treeCamphor',0,{grove:true}),m=worldTreeMaterials('treeCamphor')
-for(const t of [a,b]){const o=place(t.n,-.02,t.spin),f=new T.Group();f.position.copy(o.pos);f.quaternion.copy(o.q);f.scale.setScalar(t.s);f.add(new T.Mesh(g.body,m.body),new T.Mesh(g.outline,m.outline));scene.add(f)}
+for(const t of row){const o=place(t.n,-.02,t.spin),f=new T.Group();f.position.copy(o.pos);f.quaternion.copy(o.q);f.scale.setScalar(t.s);f.add(new T.Mesh(g.body,m.body),new T.Mesh(g.outline,m.outline));scene.add(f)}
 const floor=new T.Mesh(new T.SphereGeometry(R+height(mid)-.01,96,64),new T.MeshToonMaterial({color:'#78a951'}));scene.add(floor)
 const sun=new T.DirectionalLight(0xfff3dd,2.1);sun.position.copy(mid).addScaledVector(z,.5).multiplyScalar(20);scene.add(sun,new T.HemisphereLight(0xfffbf6,0xffdfcd,1.45))
-const cam=new T.PerspectiveCamera(40,16/9,.05,60);cam.up.copy(mid);cam.position.copy(mid).multiplyScalar(R+height(mid)+.85).addScaledVector(z,2.5);cam.lookAt(mid.clone().multiplyScalar(R+height(mid)+.62))
+const cam=new T.PerspectiveCamera(40,16/9,.05,60);cam.up.copy(mid);cam.position.copy(mid).multiplyScalar(R+height(mid)+.85).addScaledVector(z,1.4+.62*row.length);cam.lookAt(mid.clone().multiplyScalar(R+height(mid)+.62))
 let crew=[],running=true,speed=1,last=0
 function cast(kind){
   for(const c of crew){life.leave(c);scene.remove(c.model.root)}
   const eye=cam.position.clone().normalize()
   crew=(kind==='silver'?[4]:[0,1,2,3,5,6]).map(i=>({i,n:mid.clone(),f:x.clone(),r:.108,clock:i*1.7,slot:i,pos:new T.Vector3(),player:eye,range:2.5,mayLand:false,canLand:()=>false,reserve(){},model:forestMonkey(i===4?'silver':'capuchin')}))
-  crew=crew.filter(c=>{scene.add(c.model.root);const up=can.trees[c.i%2],ok=life.spawn(c,up)||life.spawn(c,up.other);if(!ok)scene.remove(c.model.root);return ok})
+  crew=crew.filter(c=>{scene.add(c.model.root);const up=can.trees[c.i%can.trees.length],ok=life.spawn(c,up)||can.trees.some(t=>life.spawn(c,t));if(!ok)scene.remove(c.model.root);return ok})
 }
 cast('6')
 window.step=dt=>{can.update(dt);for(const c of crew){c.clock+=dt;life.update(c,dt)}renderer.render(scene,cam);return renderer.domElement}

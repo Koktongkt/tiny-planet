@@ -1,7 +1,7 @@
 import {Group,Vector3} from 'three'
 import {actors,auditSpots,navRoute,pushOut,legBlocked,nearCache,nearList} from './blockers.js'
 import {offset,sideOf} from '../meadow/animalVisits.js'
-import {northWalks} from './northWood.js'
+import {northWalks,nearNorthWalk} from './northWood.js'
 import {gap,turn,clear} from '../meadow/animalVisits.js'
 import {frame,walk} from '../meadow/meadowMotion.js'
 import {R,height} from '../world.js'
@@ -13,7 +13,7 @@ import {chooseClimbTrees,canopy,trunkFrame} from './climbTrees.js'
 import {canopyLife,groundSpell} from './monkeyCanopy.js'
 import {forestWeather,remember,familiarity} from './forestRhythm.js'
 import {forestSeats} from './forestStops.js'
-import {woodAt} from './forestLayout.js'
+import {woodAt,nearWalk} from './forestLayout.js'
 
 const pet={who:'pet',pad:.108},stops=[]
 auditSpots('pet','Northern monkey walks',stops)
@@ -25,19 +25,20 @@ export function monkeyFamily(trees=[],life=null,director=null,{camphors=trees,al
   const occupied=new Set(life?.sites.map(s=>s.tree))
   if(life)for(const v of life.visitors)for(const h of v.homes)occupied.add(h.tree)
   const group=new Group(),silver=monkeyRoster()
-  const can=canopy(aloft?chooseClimbTrees(camphors,{avoid:occupied}):[]),P=makePose(),flyers=canopyLife(can,P)
-  for(const t of can.trees)occupied.add(t.t)
-  group.add(can.group)
+  let groups=aloft?chooseClimbTrees(camphors,{avoid:occupied}):[]
+  // a tree on its own gives way if a monkey needs it for its refuge trunk
+  const single=new Set(groups.filter(g=>g.trees.length===1).map(g=>g.trees[0]))
+  for(const g of groups)if(g.trees.length>1)for(const t of g.trees)occupied.add(t)
   const monkeys=[]
   stops.length=0
   // Each loop has two independent foraging grounds. A short shared section
   // permits meetings without a permanent crowd at either entrance.
-  if(northWalks.length)for(const [i,[lane,lo,hi]] of [
-    [1,.13,.45],[2,.14,.46],[1,.41,.71],[2,.42,.72],[0,.65,.96],[2,.27,.6],[1,.27,.58],
-  ].entries()){
+  const north=[[1,.13,.45],[2,.14,.46],[1,.41,.71],[2,.42,.72],[0,.65,.96],[2,.27,.6],[1,.27,.58]]
+  if(northWalks.length)for(const [i,[lane,lo,hi]] of north.entries()){
+    const curve=northWalks[lane]
     const points=[]
     for(let j=0;j<11;j++){
-      const curve=northWalks[lane],at=lo+(hi-lo)*j/10
+      const at=lo+(hi-lo)*j/10
       const p=curve.getPointAt(at).normalize()
       const side=sideOf(p,curve.getTangentAt(at))
       const bank=offset(p,side,(i%2?1:-1)*.27)
@@ -52,25 +53,47 @@ export function monkeyFamily(trees=[],life=null,director=null,{camphors=trees,al
       if(tree.role==='sapling'||occupied.has(tree)||monkeys.some(a=>a.climb?.tree===tree))continue
       const radius=.16*tree.s
       for(const point of points){
-        const d=gap(tree.n,point)
-        if(d>1.3||d<radius+.3||d>=(climb?.d??Infinity))continue
-        const base=tree.n.clone().lerp(point,(radius+.138)/d).normalize()
+        const near=gap(tree.n,point),d=near+(single.has(tree)?.6:0)
+        if(near>1.3||near<radius+.3||d>=(climb?.d??Infinity))continue
+        const base=tree.n.clone().lerp(point,(radius+.138)/near).normalize()
         if(!clear(base,.11)||legBlocked(point,base,{who:'pet',grow:.108}))continue
         climb={tree,base,radius,d,point}
       }
     }
     if(climb){
-      stops.push(climb.base)
+      stops.push(climb.base);
       climb.frame=trunkFrame(climb.tree,climb.base)
     }
-    const n=points[0].clone()
-    monkeys.push({i,climb,points,n,f:points[1].clone().projectOnPlane(n).normalize(),
+    const own={points,climb,home:[]},n=points[0].clone()
+    monkeys.push({i,...own,own,n,f:points[1].clone().projectOnPlane(n).normalize(),
       r:.108,travel:0,route:[],clock:0,slot:i,active:false,rest:0,cd:0,
-      air:null,pos:new Vector3(),gait:makeGait(),player:n,range:9,ground:groundSpell(i,.3*(i%4)),near:nearCache(),reserve:null,canLand:null,mayLand:true,aim:null,home:homeTrees(points)})
+      air:null,pos:new Vector3(),gait:makeGait(),player:n,range:9,ground:groundSpell(i,.3*(i%4)),near:nearCache(),reserve:null,canLand:null,mayLand:true,aim:null,last:-1})
   }
-  // the climbing trees each monkey thinks of as its own: up to three pairs near its paths
+  const refuges=new Set(monkeys.map(a=>a.climb?.tree))
+  groups=groups.filter(g=>!refuges.has(g.trees[0]))
+  const can=canopy(groups),P=makePose(),flyers=canopyLife(can,P)
+  group.add(can.group)
+  for(const a of monkeys)a.home=a.own.home=homeTrees(a.points)
+  // The rest of the wood: clear ground round every group of climbing trees, for whoever comes down there
+  const grounds=[],_e=new Vector3()
+  for(const tree of can.trees){
+    const list=grounds[tree.group]??=[]
+    for(let k=0;k<14&&list.length<7;k++){
+      const q=offset(tree.n,_e.copy(tree.x).applyAxisAngle(tree.n,k*2.4),.42+.09*(k%5))
+      if(clear(q,.135)&&!nearNorthWalk(q,.1)&&!nearWalk(q,.1)&&list.every(p=>gap(p,q)>.4))list.push(q)
+    }
+  }
+  stops.push(...grounds.flat())
+  // One or two of the troop are at home in any group on any day, and others the next. Silver keeps to the old ones
+  const lives=(a,g,day,phase)=>a.i!==4&&grounds[g]?.length>1&&(day*3+phase+1+a.i*5+g*4)%7<2
+  function settle(a,tree=null){
+    const own=a.own;if(!tree||own.points.some(p=>gap(p,tree.n)<1.6)){a.points=own.points;a.climb=own.climb;a.home=own.home;return}
+    a.points=grounds[tree.group];a.climb=null
+    a.home=can.trees.filter(t=>gap(t.n,tree.n)<3.4).sort((p,q)=>gap(p.n,tree.n)-gap(q.n,tree.n))
+  }
+  // the climbing trees each monkey thinks of as its own: those near its paths, nearest first
   function homeTrees(points){
-    return can.trees.map(t=>({t,d:Math.min(...points.map(p=>gap(p,t.n)))})).filter(x=>x.d<5).sort((x,y)=>x.d-y.d).slice(0,6).map(x=>x.t)
+    return can.trees.map(t=>({t,d:Math.min(...points.map(p=>gap(p,t.n)))})).filter(x=>x.d<5).sort((x,y)=>x.d-y.d).slice(0,12).map(x=>x.t)
   }
   for(const a of monkeys){a.canLand=n=>clear(n,.11)&&actors.available(n,a.r,a);a.reserve=n=>actors.place(a,n,a.r,clear)}
   // A loose horseshoe around the clearing, open towards the uphill walker.
@@ -203,16 +226,23 @@ export function monkeyFamily(trees=[],life=null,director=null,{camphors=trees,al
   // ---- one body, wherever it stands ----
   const spot={o:new Vector3(),f:new Vector3(),n:null,gaze:null},_n=new Vector3(),_s=new Vector3(),_a=new Vector3(),_b=new Vector3(),_out=new Vector3()
   const ground=(n,out,lift=.0125)=>{_s.copy(n).normalize();return out.copy(_s).multiplyScalar(R+height(_s)+lift)}
-  flyers.ground(ground)
+  flyers.ground(ground,(n,tree)=>overRoots(n,tree.n,.16*tree.s))
   let on=null // whose feet the surface below is for
   const surface=(ahead,side,out)=>ground(_n.copy(on.n).addScaledVector(on.f,ahead/R).addScaledVector(_a.crossVectors(on.n,on.f),side/R),out)
+  // on a slope a tree's roots stand proud of the ground below it: step up and over them, paws and all
+  function overRoots(n,tree,r){
+    const by=gap(n,tree)-r;if(by>.24)return
+    const up=Math.max(0,Math.min(.09,height(tree)-height(n)+.03))*(1-ease((by-.13)/.11));if(!up)return
+    _n.copy(n).normalize().multiplyScalar(up);P.p.add(_n);for(const x of P.hand)x.add(_n);for(const x of P.foot)x.add(_n)
+  }
   // the footprint keeps a body off a trunk; this keeps a leaning head off it too
   function offTrunks(a){
     _s.set(0,.094,.012).applyQuaternion(P.q).add(P.p);const h=_s.length()
     for(const b of nearList(a.near,a.n)){
       if(b.kind!=='tree')continue
-      _n.copy(_s).addScaledVector(b.n,-_s.dot(b.n));const d=_n.length(),room=b.r*R*1.3+.072 // the roots flare
-      if(d<room&&_s.dot(b.n)>0&&h<R+3)P.p.addScaledVector(_n.divideScalar(d||1),Math.min(.09,room-d))
+      _n.copy(_s).addScaledVector(b.n,-_s.dot(b.n));const d=_n.length(),room=b.r*R*1.5+.072 // the roots flare
+      if(d<room&&_s.dot(b.n)>0&&h<R+3)P.p.addScaledVector(_n.divideScalar(d||1),Math.min(.12,room-d))
+      overRoots(a.n,b.n,b.r*R)
     }
   }
   const show=(a,dt)=>{offTrunks(a);a.pos.copy(P.p);a.model.set(P,dt,a.clock)}
@@ -257,10 +287,11 @@ export function monkeyFamily(trees=[],life=null,director=null,{camphors=trees,al
     let best=null
     for(const tree of a.home){
       if(gap(tree.n,a.n)>reach+.4)continue
-      for(const s of flyers.spots(tree)){const d=gap(s.n,a.n);if(d<reach&&(!best||d<best.d)&&a.canLand(s.n))best={tree,foot:s,d}}
+      const again=tree.group===a.last?1.1:0 // rather somewhere new
+      for(const s of flyers.spots(tree)){const d=gap(s.n,a.n);if(d<reach&&(!best||d+again<best.d)&&a.canLand(s.n))best={tree,foot:s,d:d+again,far:d}}
     }
     if(!best)return false
-    const route=best.d<.03?[]:navRoute(a.n,best.foot.n,pet);if(best.d>=.03&&!route.length)return false
+    const route=best.far<.03?[]:navRoute(a.n,best.foot.n,pet);if(best.far>=.03&&!route.length)return false
     a.route=route;a.aim=best;a.ascending=true;a.rest=0;a.partner=a.focus=null;return true
   }
   function update(dt,player,day,sky,period,free=true,taken=null){
@@ -290,6 +321,7 @@ export function monkeyFamily(trees=[],life=null,director=null,{camphors=trees,al
       const phase=period==='morning'?-1:period==='evening'?1:0
       const guardian=rare&&!gatheringDay(day)&&day%21===11&&period==='evening'&&roots.length>1
       const visitingEast=rare&&!gatheringDay(day)&&day%42===25&&east.length>1
+      if(!a.active)settle(a)
       const outing=director&&!rare&&!gather&&!sheltered&&day%3===2&&a.i===Math.floor(day/3)%4&&clearings.length
         ?clearings[Math.floor(day/3)%clearings.length]:null
       const territory=guardian?roots:visitingEast?east:outing||a.points
@@ -313,17 +345,20 @@ export function monkeyFamily(trees=[],life=null,director=null,{camphors=trees,al
         else a.gather=true
       }
       if(!a.active){
-        // about seven in ten are first seen up in their trees
-        const high=a.home.length&&!sheltered&&!gather&&!outing&&!guardian&&!visitingEast&&(rare?day%14===11:(day*7+a.i*3+(phase+1)*4)%10<7)
-          ?a.home.find(t=>gap(player.n,t.n)<3.25):null
-        if(!high&&(!target||gap(player.n,target)>3.25||!clear(target,.13)||!actors.available(target,a.r,a)))continue
+        // Seven in ten are first seen up in their trees, and in the rest of the wood all of them are. They turn up at
+        // the edge of her view when they can
+        const away=!target||gap(player.n,target)>3.25
+        const high=can.trees.length&&!sheltered&&!gather&&!outing&&!guardian&&!visitingEast&&(rare?day%14===11:away||(day*7+a.i*3+(phase+1)*4)%10<7)
+          ?can.trees.filter(t=>gap(player.n,t.n)<3.25&&(rare||!lives(a,t.group,day,phase)?a.own.home.includes(t):true)):null
+        if(high)high.sort((p,q)=>(gap(player.n,q.n)>1.9)-(gap(player.n,p.n)>1.9)||(p.i*5+a.i*3+a.slot)%11-(q.i*5+a.i*3+a.slot)%11)
+        if(!high?.length&&(!target||gap(player.n,target)>3.25||!clear(target,.13)||!actors.available(target,a.r,a)))continue
         a.model??=rare?silver(day,sky):forestMonkey('capuchin')
         if(!a.model)continue
         if(!a.model.root.parent)group.add(a.model.root)
-        a.player=player.n;a.range=gap(player.n,high?high.n:target);a.gather=gather;a.slot=day+a.i;a.clock=a.i*1.73
+        a.player=player.n;a.range=gap(player.n,high?.length?high[0].n:target);a.gather=gather;a.slot=day+a.i;a.clock=a.i*1.73
         a.guardian=guardian;a.reply=0;a.trust=familiarity(ledger,a.i);a.over=a.gone=null;a.gait.mode=null;a.model.reset()
         a.ground=groundSpell(a.i,((day*5+a.i*3)%8)/8)
-        if(!high||!flyers.spawn(a,high)){
+        const perch=high?.find(t=>flyers.spawn(a,t));if(perch){settle(a,perch);a.n.copy(perch.n).normalize()}else{
           if(!target||!clear(target,.13)||!actors.available(target,a.r,a))continue
           a.n.copy(target)
           a.f.copy(territory[(territory.indexOf(home)+1)%territory.length]).projectOnPlane(a.n).normalize()
@@ -333,7 +368,7 @@ export function monkeyFamily(trees=[],life=null,director=null,{camphors=trees,al
       }
       const range=gap(player.n,a.n)
       if(range>4.1){stop(a);continue}
-      a.player=player.n;a.range=range;a.model.far(range>1.9)
+      a.player=player.n;a.range=range;a.model.far(range>1.5)
       a.clock+=dt;a.cd=Math.max(0,a.cd-dt)
       if(sheltered){
         a.rest=0;actors.place(a,a.n,a.r,clear);pose(a,dt,'nap',9+a.clock,1e4)
@@ -343,7 +378,8 @@ export function monkeyFamily(trees=[],life=null,director=null,{camphors=trees,al
         a.dusk=period==='evening';a.mayLand=!a.dusk||gather
         if(gather&&!rare)a.air.left=Math.min(a.air.left,0)
         if(flyers.update(a,dt))continue
-        // down again, and looking about before anything else
+        // down again, and looking about before anything else. Home is now wherever this is
+        settle(a,can.trees.filter(t=>t.group===a.last).sort((p,q)=>gap(p.n,a.n)-gap(q.n,a.n))[0])
         a.ground=groundSpell(a.i,((a.slot*3+a.i)%8)/8);actors.place(a,a.n,a.r,clear)
         if(a.called&&approach(a,player.n,'eat',.34))a.arrival.called=true
         else perform(a,a.called?'eat':'look',player.n,a.called?undefined:1.6)
@@ -359,10 +395,10 @@ export function monkeyFamily(trees=[],life=null,director=null,{camphors=trees,al
       if(a.partner&&(!a.partner.active||a.partner.rest<=0)){a.partner=null;a.focus=null}
       if(a.arrival&&gap(a.n,a.arrival.goal)>1.55)perform(a,'look')
       if(a.focus&&!a.social&&gap(a.n,a.focus)>1.25){a.rest=0;a.focus=null}
-      if(!rare&&!gather&&!outing&&range<.66-.065*a.trust&&player.move>.45&&a.climb&&!a.social&&!a.partner&&!a.cd&&!a.ascending&&actors.available(a.climb.base,a.r,a)){
+      if(!rare&&!gather&&!outing&&range<.66-.065*a.trust&&player.move>.45&&(a.climb||a.home.length)&&!a.social&&!a.partner&&!a.cd&&!a.ascending&&(!a.climb||actors.available(a.climb.base,a.r,a))){
         // startled: up the nearest climbing tree if one is close, or its own refuge trunk
         a.arrival=a.focus=null;a.cd=14;a.rest=0
-        if(!headUp(a,1.5)){a.ascending=true;a.route=navRoute(a.n,a.climb.base,pet)}
+        if(!headUp(a,1.5)&&a.climb){a.ascending=true;a.route=navRoute(a.n,a.climb.base,pet)}
       }
       if(outing&&range<.66-.065*a.trust&&player.move>.45&&!a.social&&!a.cd){
         const refuge=outing.find(q=>gap(q,player.n)>.94&&actors.available(q,a.r,a))
@@ -454,7 +490,7 @@ export function monkeyFamily(trees=[],life=null,director=null,{camphors=trees,al
     if(!director)pip=null
   }
   function takePip(){lastPip=pip;pip=null;return lastPip}
-  return {group,monkeys,canopy:can,flyers,hide,dispose(){hide();can.dispose()},update,greet,dog,takePip,observe,leaveLeaf,partnerCue,release,approach,
+  return {group,monkeys,canopy:can,flyers,grounds,hide,dispose(){hide();can.dispose()},update,greet,dog,takePip,observe,leaveLeaf,partnerCue,release,approach,
     get pip(){return lastPip},get gathering(){return reunion>0}}
 
 }

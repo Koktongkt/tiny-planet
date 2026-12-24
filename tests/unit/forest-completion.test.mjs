@@ -1,6 +1,7 @@
 import './_dom-stub.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {chooseClimbTrees,canopy} from '../../src/world/climbTrees.js'
 import {forestPose} from '../../src/pets/forestPip.js'
 import {Object3D,Vector3} from 'three'
 import {groveTrees,planting,basin} from '../../src/world/forestLayout.js'
@@ -279,9 +280,10 @@ test('Silver climbs above the path and leaves for the rest of the day',()=>{
   family.hide()
 })
 
+const boughs=canopy(chooseClimbTrees([...grove,...trees]))
 for(const name of ['chirp','chorus','friend','watch','duel','hand'])test('clearing · '+name,()=>{
   actors.clear()
-  const wildlife=forestWildlife(grove,trees)
+  const wildlife=forestWildlife(grove,trees);wildlife.share(boughs)
   const period=name==='chorus'?'morning':'day',site=wildlife.sites[0]
   const v=wildlife.visitors.find(v=>v.a.rabbit===(name==='friend'))
   const n=name==='hand'?beds[1].n:name==='duel'?offset(site.tree.n,site.dir,1.62):v.site.end
@@ -323,7 +325,7 @@ for(const name of ['chirp','chorus','friend','watch','duel','hand'])test('cleari
 
 test('after rain · a perched bird shakes water off then folds both wings',()=>{
   actors.clear()
-  const wildlife=forestWildlife(grove,trees),v=wildlife.visitors.find(v=>!v.a.rabbit)
+  const wildlife=forestWildlife(grove,trees),v=wildlife.visitors.find(v=>!v.a.rabbit);wildlife.share(boughs)
   const step=after=>wildlife.update(.05,1,v.site.end,null,false,0,'dry','day',after)
   step(.5)
   const b=v.a.nodes

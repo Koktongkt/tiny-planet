@@ -112,7 +112,7 @@ export const RUNG=.085,MOUNT=.215 // a climb starts above the flared roots
 export function scramble(P,can,tree,y,ang,climbed,dy=1,da=0){
   clearPose(P);const s=climbed/RUNG,j=floor(s),w=s-j,m=ease(w*1.35),sway=.055*sin(PI*s),surge=(m-w)*RUNG
   y+=surge*dy;ang+=surge*da/.155
-  can.trunk(tree,y,ang+sway,a,b);P.p.copy(a).addScaledVector(b,CLEAR+.006*sin(PI*w))
+  can.trunk(tree,y,ang+sway,a,b);P.p.copy(a).addScaledVector(b,CLEAR+.006*sin(PI*w)+.018*ease((.28-y)/.07)) // a little further out over the roots
   c.copy(tree.n).addScaledVector(b,-tree.n.dot(b)).normalize() // up along the bark
   d.copy(c).applyAxisAngle(b,-sway*3.2);e.copy(b).negate();facing(e,d,P.q)
   for(let i=0;i<4;i++){

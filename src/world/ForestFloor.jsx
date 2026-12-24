@@ -61,11 +61,12 @@ export default function ForestFloor({grove,spots,player,north:wood}){
   const still=useRef(0),options=useRef([])
   useEffect(registerForest,[])
   useEffect(()=>()=>{life.hide();air.dispose();dusk.dispose()},[life,air,dusk])
-  useEffect(()=>()=>family.dispose(),[family])
-  useFrame((_,dt)=>{
+  useEffect(()=>{life.share(family.canopy);return()=>{life.share(null);family.dispose()}},[life,family])
+  useFrame(({camera},dt)=>{
     const near=player?.n&&(player.n.distanceTo(groveCentre)<.9||nearNorthWood(player.n))
     const t=wind.time.value,rain=T.rain||0,day=G.s.day
     air.group.visible=dusk.group.visible=!!near
+    family.canopy.see(player?.n&&camera.position.length()<R+4?player.n:null,camera)
     // WEATHER is a whole-day forecast. The clock supplies actual showers.
     const kind=['drizzle','storm','cloudy','breezy'].includes(WEATHER.kind)?WEATHER.kind:T.kind
     const sky={rain,night:T.night,kind},period=periodAt(rot.a)
@@ -108,7 +109,7 @@ export default function ForestFloor({grove,spots,player,north:wood}){
       air.update(t,n,T.night,dry?rain:Math.max(.25,rain),event,player,day)
       if(awake)life.update(Math.min(dt,.06),t,n,event,seated,day,weather,period,after.current)
     }else {
-      family.hide()
+      family.hide();family.canopy.update(dt)
       // Cancel the encounter on exit. Keep its quiet interval paused outside.
       director.finish()
       forestWind.value[3]=0
@@ -125,7 +126,6 @@ export default function ForestFloor({grove,spots,player,north:wood}){
   return <>
     <primitive object={dusk.group}/>
     <primitive object={life.group}/>
-    <primitive object={life.perches} dispose={null}/>
     <primitive object={family.group} dispose={null}/>
     <primitive object={air.group}/>
     <mesh geometry={earth} renderOrder={1}><meshBasicMaterial ref={soil} {...decal}/></mesh>
