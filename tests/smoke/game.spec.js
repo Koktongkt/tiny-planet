@@ -118,6 +118,7 @@ test('sleep advances the day and the day survives a reload', async ({ page }) =>
 })
 
 test('an old v1 save loads and migrates', async ({ page }) => {
+  test.setTimeout(420_000) // permit the full cold-start window on software GL
   const v1 = fs.readFileSync(new URL('../unit/fixtures/save-v1.json', import.meta.url), 'utf8')
   await page.addInitScript((v1) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', 1); localStorage.setItem('tinyplanet.save.v1', v1) } }, v1)
   const w = watchErrors(page); await boot(page, '?enter')
@@ -146,9 +147,9 @@ test('indoor controls: walk, turn, go out of the door', async ({ page }) => {
   await hold(page, ['w'], 5000) // walk into a wall: stays in the room
   const h2 = await page.evaluate(() => window.__home.hp); expect(Math.abs(h2.x)).toBeLessThan(1.6); expect(Math.abs(h2.z)).toBeLessThan(1.6)
   await page.evaluate(() => { const H = window.__home; H.hp.x = H.DOOR.x; H.hp.z = H.DOOR.z - 0.16; H.hp.target = null })
-  await page.waitForFunction(() => window.__game.G.near?.id === 'door' || /door/i.test(window.__game.G.near?.verb + window.__game.G.near?.name), null, { timeout: 20_000 }).catch(() => {})
+  await page.waitForFunction(() => window.__game.G.near?.id === 'door-out', null, { timeout: 90_000, polling: 250 })
   await page.keyboard.press('e')
-  await page.waitForFunction(() => !window.__home.inside, null, { timeout: 30_000 })
+  await page.waitForFunction(() => !window.__home.inside, null, { timeout: 90_000, polling: 250 })
   w.check()
 })
 

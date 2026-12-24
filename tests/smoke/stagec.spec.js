@@ -2,6 +2,7 @@
 // hidden HUD, capture into the journal album), a ride across the five-stop line (free, then 1 coin), ruins dig +
 // museum donation + journal, and the first-day tutorial note.
 import { test, expect } from '@playwright/test'
+import { FISH_IDS } from '../../src/game/fishTable.js'
 import { SAVE_VERSION } from '../../src/save/schema.js'
 import { ACTIVE_DIG_SITES } from '../../src/world/regions.js'
 import { watchErrors, boot } from './helpers.js'
@@ -59,7 +60,7 @@ test('fishing: wait, bite, reel by easing tension, species logged; photo mode ca
   await page.waitForFunction(() => !document.documentElement.classList.contains('tp-photo') && !window.__game.G.ui.lock, null, { timeout: 90_000, polling: 250 })
   await page.keyboard.press('j'); await expect(page.locator('.jb-veil')).toBeVisible() // the journal book
   await page.locator('.jb-bk[data-id="discoveries"]').click(); await page.locator('.jb-st[data-sub="fish"]').click()
-  await expect(page.locator('.jb-dc')).toHaveCount(12)
+  await expect(page.locator('.jb-dc')).toHaveCount(FISH_IDS.length)
   await page.locator('.jb-bk[data-id="memories"]').click(); await page.locator('.jb-st[data-sub="photos"]').click()
   await expect(page.locator('.jb-pol[data-pick] img')).toHaveCount(1)
   w.check()
@@ -125,7 +126,9 @@ test('ruins: dig spots, museum donation (+ Hoshino), journal relics; tutorial di
     await page.waitForFunction(id => window.__game.G.near?.id === 'dig' + id, id, { timeout: 90_000, polling: 250 })
   }
   await page.keyboard.press('e')
-  await page.waitForFunction(() => window.__game.G.s.dig.taken[0] === 0, null, { timeout: 90_000, polling: 250 })
+  // Day zero, site zero yields another shard after the contact and satchel sequence.
+  await page.waitForFunction(() => window.__game.G.s.dig.taken[0] === 0 && !window.__act.stow, null, { timeout: 240_000, polling: 250 })
+  expect(await page.evaluate(()=>window.__game.G.s.inv.shard)).toBe(2)
   await stand(page, () => { const P = window.__player; P.n.copy(window.__scLayout.museum.n); P.target = null })
   await page.waitForFunction(() => window.__game.G.near?.id === 'museum', null, { timeout: 90_000, polling: 250 })
   // inside the museum (its own layer): inspect the shard plinth, then donate with Hoshino, then leave by the door
@@ -166,7 +169,7 @@ test('museum: Hoshino arrives from the field and hands the desk back to the ledg
     p.n.copy(window.__scLayout.museum.n)
     p.target=null
   })
-  const opts={timeout:120_000,polling:250}
+  const opts={timeout:210_000,polling:250}
   await page.waitForFunction(()=>window.__game.G.near?.id==='museum',null,opts)
   await page.keyboard.press('e')
   await page.waitForFunction(()=>window.__museum?.inside&&!window.__museum.busy,null,opts)

@@ -355,7 +355,12 @@ export function GameWorld() {
       if(!P||!H?.playerObj||ACT.kind||anim.current||H.inside||H.alt)return
       const day=G.s.day, start=P.n.clone()
       const n=new THREE.Vector3().copy(position).normalize()
-      const pending={pending:true,cancel(){}}
+      let prop,loan
+      const release=()=>{
+        prop?.removeFromParent()
+        if(loan)bank.release(item,loan)
+      }
+      const pending={pending:true,cancel:release}
       anim.current=pending
       try{
         if(!bank){
@@ -364,13 +369,13 @@ export function GameWorld() {
           bank=artBank()
         }
         if(ACT.kind||day!==G.s.day||H.inside||H.alt||start.distanceTo(P.n)*R>.05)return
-        const prop=new THREE.Group()
-        const {find}=bank.borrow(item)
+        prop=new THREE.Group()
+        loan=bank.borrow(item)
         const d=P.n.distanceTo(n)*R
         const at=d>.206?P.n.clone().lerp(n,.206/d).normalize():n
         const {pos,q}=place(at)
         const sp={item,pos}
-        prop.add(find)
+        prop.add(loan.find)
         prop.position.copy(pos);prop.quaternion.copy(q)
         planetRef.current.add(prop)
         P.target=G.autoAct=null
@@ -381,14 +386,14 @@ export function GameWorld() {
           previous.current={item,pos,time:performance.now()}
         },{tools,first:!G.s.seen[item],repeat:repeatNearby(previous.current,sp,performance.now())})
         const cancel=action.cancel
-        action.cancel=()=>{cancel();prop.removeFromParent()}
+        action.cancel=()=>{cancel();release()}
         anim.current=action
         startAct('pick',{item,dur:action.duration,stow:action,sound:false})
       }catch(error){
         console.error(error)
         toast('Could not gather this time. Please try again.',item)
       }finally{
-        if(anim.current===pending)anim.current=null
+        if(anim.current===pending){release();anim.current=null}
       }
     }
     return ()=>{live=false;delete G.gatherAt;bank?.dispose()}

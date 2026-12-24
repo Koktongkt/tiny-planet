@@ -45,6 +45,7 @@ const byId=id=>book.find(r=>r.id===id)
 const shelves=[...new Set(book.filter(r=>!r.live).map(r=>r.category))]
 const sections=[...new Set(finds.map(section))]
 const shelf=r=>r.live?({Food:'Meals & snacks',Tools:'Tools & equipment',Garden:'Gardening',Decor:'Furniture & decor',Keepsakes:'Wearables & keepsakes',Unlock:'Construction'})[r.shelf]:r.category
+const destination=r=>r.live?'Journal':['Meals & snacks','Drinks'].includes(r.category)?'Kitchen':'Workshop'
 const recipeGroup=r=>['teacup','pine_tea'].includes(r.icon)?'Drinks':shelf(r)
 function Picker({label,choices,value,onChange}){
   const anchor=useRef(null), list=useRef(null), uid=React.useId()
@@ -181,11 +182,11 @@ export default function Satchel({s,change,close,kitchen,workshop,reset,eat,buff,
   function choose(id,show=true){select(id);expand(show);ask('');tell('')}
   function open(i,id='',use=''){setTab(i);setCategory('');setFilter('All');search('');focus(use);starOnly(false);choose(id,!!id)}
   const packed=Object.keys({...s.inv,...s.tools}).filter(id=>carried(s,id))
-  const filters=guide?['All','Found','Missing']:cooking?['All','In game','Planned']:groups
+  const filters=guide?['All','Found','Missing']:cooking?['All','Workshop','Kitchen','Journal']:groups
   const amount=id=>carried(s,id)
   const match=text=>text.toLowerCase().includes(query.trim().toLowerCase())
   const entries=cooking?book.filter(r=>(!ingredient||relatedTo(ingredient).includes(r))&&
-    (!category||recipeGroup(r)===category)&&(filter==='All'||(filter==='In game'?r.live:!r.live))&&match(r.name+' '+r.station)).map(r=>r.id)
+    (!category||recipeGroup(r)===category)&&(filter==='All'||destination(r)===filter)&&match(r.name+' '+r.station)).map(r=>r.id)
     :(guide?finds:packed).filter(id=>(!stars||fav(id))&&(!category||section(id)===category)&&
       (filter==='All'||(guide?(filter==='Found'?known(s,id):filter==='Missing'?!known(s,id):section(id)===filter):group(id)===filter))&&
       match((guide&&!known(s,id)?'':name(id))+' '+info(id).where))
@@ -242,7 +243,7 @@ export default function Satchel({s,change,close,kitchen,workshop,reset,eat,buff,
                 const label=recipe?recipe.name:unknown?'Unknown · '+info(k).where:name(k)
                 return <button className="sb-t" key={k} aria-pressed={k===id} title={label} onClick={()=>choose(k)}>
                   <Art id={recipe?recipe.icon:k} hidden={unknown}/>
-                  {recipe?<span>{label}<small>{recipe.live?'In game':'Planned'} · {recipe.station}</small></span>:<>
+                  {recipe?<span>{label}<small>{destination(recipe)} · {recipe.station}</small></span>:<>
                     {!guide&&<b>×{amount(k)}</b>}{guide&&unknown&&<b>?</b>}
                     {fav(k)?<i>★</i>:bag.last[k]&&bag.last[k]>bag.seq-4?<i className="sc-new" title="Recently collected"/>:null}
                     <span>{unknown?'???':label}</span></>}
@@ -261,7 +262,7 @@ export default function Satchel({s,change,close,kitchen,workshop,reset,eat,buff,
           {!id&&<div className="sc-blank"><Mark k="Field guide"/>Select an item to see its details.</div>}
           {id&&<button className="sc-mini" onClick={()=>{ask('');expand(!expanded)}}><Art id={hero} hidden={hidden}/><span>{title}<small>{expanded?'Back to items':'View details'}</small></span><Mark k="arrow"/></button>}
           {id&&<div className={'sc-detail'+(guide?' sc-page':'')}>
-            <div className="sc-top"><span>{r?(r.live?'In game':'Recipe plan'):guide?section(id):group(id)}</span>
+            <div className="sc-top"><span>{r?destination(r):guide?section(id):group(id)}</span>
               {!r&&!hidden&&<button aria-label="Favourite" aria-pressed={fav(id)} onClick={toggleStar}><Mark k="star" fill={fav(id)?'#ffc547':'none'}/></button>}</div>
             <div className="sc-hero"><Art id={hero} hidden={hidden}/></div>
             <h2>{title}</h2>

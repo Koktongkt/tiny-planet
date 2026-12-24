@@ -1,5 +1,5 @@
 // Journal book (desktop): bookmarks + sub-tabs, People counts a first chat, a note taken at the board gets its own
-// page while the rest stay one hint, and the Bag's "Craft with" opens Recipes on the item's tab.
+// page while the rest stay one hint, and the Bag's "View recipes" opens Recipes on the item's tab.
 // Phones keep the old notebook (stagec.mobile.spec.js).
 import { test, expect } from '@playwright/test'
 import { PROFILES } from '../../src/talk/profiles.js'
@@ -44,10 +44,13 @@ test('journal: five bookmarks, people met, board notes, Bag to Recipes', async (
   await expect(page.locator('.jb-R .jb-box').first()).toContainText('Take it to')
   if (notes.length === 1) await expect(page.locator('.jb-qc[data-pick="board"]')).toHaveCount(0)
 
-  // Bag: "Craft with" on reed opens the journal at Recipes > Tools with the fishing rod picked
+  // Bag: "View recipes" on reed opens the journal at Recipes > Tools with the fishing rod picked
   await page.keyboard.press('Escape'); await expect(page.locator('.jb-veil')).toBeHidden()
-  await page.keyboard.press('b'); await page.locator('.sb-t[title="Reed"]').click()
-  await page.locator('.sb-bt', { hasText: 'Craft with' }).click()
+  await page.keyboard.press('b'); await page.locator('.sb-t[title="Cattail reeds"]').click()
+  await page.getByRole('button',{name:'View recipes'}).click()
+  await expect(page.locator('.sc-clear')).toContainText('Cattail reeds')
+  await page.locator('.sb-t[title="Fishing Rod"]').click()
+  await page.getByRole('button',{name:'Open recipe book'}).click()
   await expect(page.locator('.jb-bk.on[data-id="recipes"]')).toBeVisible()
   await expect(page.locator('.jb-st.on[data-sub="tools"]')).toBeVisible()
   await expect(page.locator('.jb-rc.on[data-pick="rod"]')).toBeVisible()
