@@ -122,13 +122,21 @@ export function chooseClimbTrees(trees, { avoid = new Set(), sizes = SIZES } = {
 }
 
 const N = 32, VIEW = (8.5 / R) ** 2 // samples along a bough; how far one shows over the planet's edge
+// a bough's centreline, sampled evenly along it in its own frame. Every higher bough shares one set
+const higher = { points: null, length: 0 }
+function sampled(high, reach) {
+  if (high && higher.points) return higher
+  const curve = boughCurve(high, reach); curve.arcLengthDivisions = 64
+  const out = { points: curve.getSpacedPoints(N), length: curve.getLength() }
+  return high ? Object.assign(higher, out) : out
+}
 /** One bough in planet space, in its tree's own bearings. u runs from the trunk (0) to the tip (1). */
 function makeLane(tree, high, dir, reach, id) {
-  const curve = boughCurve(high, reach), pts = [], rad = [], sag = [], v = V(), away = [], z = dir.clone().cross(tree.n).normalize(), x = tree.n.clone().cross(z).normalize()
+  const { points, length: long } = sampled(high, reach), pts = [], rad = [], sag = [], v = V(), away = [], z = dir.clone().cross(tree.n).normalize(), x = tree.n.clone().cross(z).normalize()
   const at = (a, b, c) => V().copy(tree.o).addScaledVector(x, a * tree.s).addScaledVector(tree.n, b * tree.s).addScaledVector(z, c * tree.s)
-  for (let i = 0; i <= N; i++) { curve.getPointAt(i / N, v); const d = hypot(v.x, v.z)
+  for (let i = 0; i <= N; i++) { v.copy(points[i]); const d = hypot(v.x, v.z)
     away.push(d * tree.s); sag.push(give(d) * tree.s); rad.push(boughRadius(i / N, high ? .042 : .047, high ? .017 : .021) * tree.s); pts.push(at(v.x, v.y, v.z)) }
-  const length = curve.getLength() * tree.s, lane = { id, tree, high, length, reach, dip: 0, vel: 0, load: 0, link: null, dir: pts[N].clone().sub(pts[8]).projectOnPlane(tree.n).normalize() }
+  const length = long * tree.s, lane = { id, tree, high, length, reach, dip: 0, vel: 0, load: 0, link: null, dir: pts[N].clone().sub(pts[8]).projectOnPlane(tree.n).normalize() }
   lane.matrix = new THREE.Matrix4().makeBasis(x, tree.n, z).scale(v.set(tree.s, tree.s, tree.s)).setPosition(tree.o)
   lane.ang = atan2(lane.dir.dot(tree.z), lane.dir.dot(tree.x)) // its bearing round the trunk, as trunk() counts them
   // the nearest a monkey's ears, or a hanging body, may come to the trunk
