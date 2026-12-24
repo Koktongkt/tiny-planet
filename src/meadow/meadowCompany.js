@@ -40,9 +40,11 @@ const visitors=['momo','discover','kite','butterfly','herbs','notes','family','r
 export function company(visits,review){
  let current=null,delay=8,index=0,guest=0,sunset=false
  const walks=new Map(),tools=careProps()
+ /** is a villager brushing or feeding this sheep now? */
+ const tending=s=>current?.s===s&&current.time>0&&['brush','feed'].includes(current.name)
  function care(s,model){
    const c=current
-   if(!c||c.s!==s||!c.time||!['brush','feed'].includes(c.name))return
+   if(!tending(s))return
    const job=c.job??={contact:new Vector3(),kind:c.name,dur:4}
    job.t=c.time%4
    careAnimation(job,model,tools)
@@ -60,23 +62,25 @@ export function company(visits,review){
  function begin(name){
    if(!outings[name])return
    finish()
-   let s
-   if(flockScenes.has(name)){
-     s=visits.flock.find(o=>!o.visit&&!o.partner&&!o.held&&!['sleep','sit','rise','rest'].includes(o.action))
-     if(!s||!visits.slots.reserve(s,'company10'))return
-   }
-   const stops=outings[name](s?.n)
+   let s,stops=null
+   const free=o=>!o.visit&&!o.partner&&!o.held&&!['sleep','sit','rise','rest'].includes(o.action)
    if(name==='family'){
-     // Turn the pair together so another grazing sheep cannot occupy either mark.
-     const pair=Object.values(stops)
+     // Turn the pair together so another grazing sheep cannot occupy either
+     // mark. If the first sheep is hemmed in, call on the next.
      const clear=({n})=>!insideBlocker(n,{who:'villager',grow:.08})&&
        visits.flock.every(o=>gap(o.n,n)>bodyRadius.sheep+bodyRadius.villager+.04)&&
        actors.available(n,bodyRadius.villager+.02)
-     for(let i=0;i<16&&!pair.every(clear);i++){
-       for(const dest of pair)dest.n.applyAxisAngle(s.n,Math.PI/8)
+     for(const o of visits.flock)if(free(o)&&!stops){
+       const both=outings[name](o.n),pair=Object.values(both)
+       for(let i=0;i<16&&!pair.every(clear);i++)for(const dest of pair)dest.n.applyAxisAngle(o.n,Math.PI/8)
+       if(pair.every(clear)){s=o;stops=both}
      }
-     if(!pair.every(clear)){visits.slots.release(s,'company10');return}
+     if(!s||!visits.slots.reserve(s,'company10'))return
+   }else if(flockScenes.has(name)){
+     s=visits.flock.find(free)
+     if(!s||!visits.slots.reserve(s,'company10'))return
    }
+   stops??=outings[name](s?.n)
    current={name,s,stops,time:0,elapsed:0,joined:0}
    for(const [key,dest] of Object.entries(stops)){
      if(insideBlocker(dest.n,{who:'villager',grow:.05})){
@@ -172,7 +176,7 @@ export function company(visits,review){
    }},0,1)
    return true
  }
- return {care,begin,finish,move,tick,offer,get current(){return current},walks}
+ return {care,tending,begin,finish,move,tick,offer,get current(){return current},walks}
 }
 export function gesture(B,st,S){
  const k=st.meadowMoment,t=st.momentTime

@@ -12,6 +12,8 @@ import {dailySkyKind} from '../talk/state.js'
 import {advanceSea,swell,crestSlot,washAge,waveHeight} from './harbourSwell.js'
 import {shoreBreaks,lanes,duration} from './harbourTide.js'
 import {skerries} from './harbourPlan.js'
+import {coastReaches} from './coastRocks.js'
+import {Cull} from '../zones.jsx'
 import {WATER_DROP} from './shoreSetting.js'
 
 const water=R+SEA_W-WATER_DROP
@@ -85,6 +87,18 @@ function Spray(){
   <sphereGeometry args={[1,6,4]}/><meshBasicMaterial color="#ddf6f5" transparent opacity={.48} depthWrite={false}/>
  </instancedMesh>
 }
+// The same rocks along the rest of the coast. They share one tinted material, and only the near stretches draw.
+function OuterRocks(){
+ const reaches=useMemo(()=>coastReaches().map(({rocks,n})=>({n,model:granite(rocks)})),[])
+ const tint=useMemo(()=>{
+   const step=coastalTint(reaches[0].model),{material}=reaches[0].model.children[0]
+   for(const {model} of reaches)model.children[0].material=material
+   return step
+ },[reaches])
+ React.useLayoutEffect(()=>ownHarbourModels(reaches.map(r=>r.model),[reaches[0].model.children[0].material]),[reaches])
+ useFrame(()=>tint(light))
+ return reaches.map(({n,model},i)=><Cull key={i} n={n} d={14}><primitive object={model}/></Cull>)
+}
 export function GraniteCoast(){
  // Tick before both water caps, hulls and spray. React mounts this layer once.
  useFrame((_,dt)=>{
@@ -97,5 +111,5 @@ export function GraniteCoast(){
  const crabs=useMemo(()=>rockCrabs(outcrops),[outcrops])
  React.useLayoutEffect(()=>ownHarbourModels([outcrops,crabs.root],[outcrops.children[0].material]),[outcrops,crabs])
  useFrame(()=>{tint(light);crabs.step(swell.x,rot.a,light.rain||0,light.night)})
- return <><primitive object={outcrops}/><primitive object={crabs.root}/><Spray/></>
+ return <><primitive object={outcrops}/><primitive object={crabs.root}/><Spray/><OuterRocks/></>
 }

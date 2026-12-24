@@ -317,13 +317,13 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
   _v.copy(_p).sub(L.hp).divideScalar(dt); _a.copy(_v).sub(L.hv).divideScalar(dt); L.hp.copy(_p); L.hv.copy(_v)
   head.getWorldQuaternion(_q).invert(); _a.applyQuaternion(_q); head.getWorldScale(_t); _a.divideScalar(Math.max(_t.x, 1e-4))
   const yawV = (head.rotation.y - (L.hry ?? head.rotation.y)) / dt; L.hry = head.rotation.y
-  const OFF = L.hairOff || HAIR_OFF
+  const OFF = L.hairOff || HAIR_OFF, blowX = (st.wind?.across || 0) * 0.8 * MOT, blowZ = (st.wind?.along || 0) * 0.8 * MOT
   for (let i = 0; i < 4; i++) { const [f, z, g, lim] = HP[i], S3 = L.hair[i], sx = i === 0 ? -1 : i === 1 ? 1 : 0
     const k = 0.00022 * g * MOT
     // the side buns sit on the shoulder line: they may swing out and up, never down or in toward the shoulder/arm (no clipping on the down-bounce)
-    OFF[i * 3] = clamp(spring(S3[0], 0, f, z, dt, -clamp(_a.x, -40, 40) * k * 40 - yawV * 0.0025 * g * MOT * 40 * (i === 2 ? 0.5 : 1)), i === 0 ? -lim : i === 1 ? -0.0004 : -lim, i === 0 ? 0.0004 : lim)
+    OFF[i * 3] = clamp(spring(S3[0], 0, f, z, dt, -clamp(_a.x, -40, 40) * k * 40 - yawV * 0.0025 * g * MOT * 40 * (i === 2 ? 0.5 : 1) + blowX * g), i === 0 ? -lim : i === 1 ? -0.0004 : -lim, i === 0 ? 0.0004 : lim)
     OFF[i * 3 + 1] = clamp(spring(S3[1], 0, f, z, dt, -clamp(_a.y, -40, 40) * k * 40), i < 2 ? 0 : -lim, lim)
-    OFF[i * 3 + 2] = clamp(spring(S3[2], 0, f, z, dt, -clamp(_a.z, -40, 40) * k * 40 + sx * yawV * 0.001 * MOT * 40), -lim, lim)
+    OFF[i * 3 + 2] = clamp(spring(S3[2], 0, f, z, dt, -clamp(_a.z, -40, 40) * k * 40 + sx * yawV * 0.001 * MOT * 40 + blowZ * g), -lim, lim)
   }
 }
 
@@ -331,7 +331,8 @@ export function lifeStep(L, B, st, dt, t, R_, camera) {
 export function lifePost(L, R_, st, dt, t) {
   if (!L || !L.scf || !(dt > 0)) return
   const MOT = MOT0 * (L.P?.lively ?? 1)
-  const lean = L.lean.x, fl = Math.sin(t * 1.7) * 0.04 + Math.sin(t * 4.3) * 0.015 * (st.move || 0)
+  const lean = L.lean.x, W = st.wind, fl = (Math.sin(t * 1.7) * 0.04 + Math.sin(t * 4.3) * 0.015 * (st.move || 0)) * (W ? 0.5 + 1.8 * W.force : 1)
+  if (W && R_.scarf) { R_.scarf.rotation.x -= 0.5 * Math.max(0, W.along) * MOT; R_.scarf.rotation.z += 0.34 * W.across * MOT } // the tails blow the way the grass does
   if (R_.scarf) { R_.scarf.rotation.x += spring(L.scf, -lean * 2.2, 2.6, 0.45, dt) * MOT + fl * MOT; R_.scarf.rotation.z += spring(L.scfZ, L.turn * 0.04, 2.2, 0.5, dt) * MOT }
   // the tails may hang straight at rest but swing out from the chest (never into it / the bib) once she moves, even on a hard down-bounce
   if (R_.scarf) { const mx = -0.5 * Math.min(1, st.move || 0); if (R_.scarf.rotation.x > mx) R_.scarf.rotation.x = mx

@@ -1,6 +1,9 @@
 import {IdleVisitors} from './IdleVisitors.jsx'
 import {PlayerStrap,sling} from './PlayerStrap.jsx'
 import {opportunity, animatePlay, playAccessories} from '../../animation/playerPlay.js'
+import {makeFooting} from '../../animation/footing.js'
+import {makeBump} from '../../animation/bump.js'
+import {calm,feelWind,makeWeather} from '../../animation/weather.js'
 import {playerFlow, followThrough} from '../../animation/playerFlow.js'
 import {makePlayerContact} from '../../animation/playerContact.js'
 // "Cozy Chibi" her (concept B, approved by KT): the same soft-body rig as every villager (GhibliPerson Character,
@@ -356,7 +359,7 @@ let FISH = null
 const fishKit = () => FISH || (FISH = makeFishing(vcMat(), mkOutline(false)), typeof window !== 'undefined' && (window.__herFishKit = FISH), FISH)
 let WATER = null, PUFFS = null
 const puffs = () => PUFFS || (PUFFS = makePuffs())
-const _sole = new THREE.Vector3(), _fw = new THREE.Vector3(), _fq = new THREE.Quaternion(), _fs = new THREE.Vector3()
+const _right = new THREE.Vector3(), _sole = new THREE.Vector3(), _fw = new THREE.Vector3(), _fq = new THREE.Quaternion(), _fs = new THREE.Vector3()
 // skid dust at the front heel while she slides (world units scale with her)
 function dustPost(L, dt) { const D = puffs(), B = L.B
   if (L.dust) {
@@ -400,11 +403,23 @@ export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: 
   walk: { rate: 11, stride: 0.6, knee: 0.8, bounce: 0.011, smooth: true, land: 0.35, arm: 0.72, lean: 0.06, twist: 0.15, sway: 0.095, idle: 'contra' },
   ext: { life: (B, st, dt, t, R_, mem, state) => { const L = mem.life || (mem.life = makeLife(Math.random, CHIBI.motion)); st.life = L; L.B = B; L.R = R_; if (typeof window !== 'undefined') window.__herLife = L
     const P = window.__herProf, t0 = P ? performance.now() : 0
+    // Outdoors she feels the same gust as the grass and the villagers.
+    const air = mem.air ??= calm()
+    st.wind = st.outAt ? feelWind(air, st.outAt, st.outFace, _right.crossVectors(st.outAt, st.outFace).normalize()) : null
     if (!LIFE_OFF) lifeStep(L, B, st, dt, t, R_, state.camera)
     L.play=st.playful&&!LIFE_OFF?(mem.play ??= opportunity())(st,L,dt):null
     L.flow = (mem.flow ??= playerFlow())(B,st,L,dt,REDUCED ? .35 : 1)
+    const footing = mem.footing ??= makeFooting(REDUCED)
+    footing.step(st, dt)
+    if (!LIFE_OFF && !st.cartGrips) footing.lean(B, st, L.flow)
     if (st.footFrame || mem.contact) (mem.contact ??= makePlayerContact())(B, st, L)
     if(st.playful&&!LIFE_OFF)animatePlay(B,L,L.play,REDUCED?.35:1)
+    const bump = mem.bump ??= makeBump(REDUCED)
+    bump.step(st, dt); st.collision = bump.age < .6
+    if (!LIFE_OFF && !st.cartGrips) bump.pose(B, !st.act && !st.carryYarn)
+    if (!LIFE_OFF && !st.cartGrips) footing.pose(B, st, L, !!st.footFrame && st.stepK > .3)
+    if (bump.surprise > .3) L.mood = 'excited'
+    if (st.wind && !LIFE_OFF) { const W = mem.weather ??= makeWeather('her', REDUCED); W.step(st, dt, air, 0); if (!st.act && !st.fishing) W.pose(B, false) }
     // Keep the waving palm outside the bob at the top of the arc.
     if (fit && st.act === "wave") B.upR.rotation.z -= .74 * (st.actW ?? 1)
     L.F = fishPhase(st); fishPose(L.F, B, st, dt, t, L); waterPose(waterPhase(st), B, st, dt, t, L)

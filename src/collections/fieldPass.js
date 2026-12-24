@@ -1,3 +1,5 @@
+import {SUMMER_ONLY} from '../systems/seasonMode.js'
+import {seasonOf} from '../systems/weather.js'
 import {registerWorkshop} from '../making/world.js'
 import {extraSpots,bonus,inWindow,sources} from './fieldPlus.js'
 import {fields} from './fieldSet.js'
@@ -11,9 +13,9 @@ import {artBank} from './fieldArt.js'
 import {findBeds} from './fieldLayout.js'
 import {stage} from './fieldRules.js'
 
-export function setup({L,G,GAME,refs,T,camera,planetRef,add,toast,touch}){
+export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,touch}){
  const extras=extraSpots(GAME.Zc), registered=[]
- const seasonOverride=new URLSearchParams(location.search).get('fieldSeason')
+ const seasonOverride=review?new URLSearchParams(location.search).get('fieldSeason'):null
  for(const [id,entry] of Object.entries(fields)){
   if(ITEMS[id]||sources.fishing.includes(id))continue
   const category=extras.find(s=>s.item===id)?.zone||'meadow'
@@ -46,7 +48,7 @@ export function setup({L,G,GAME,refs,T,camera,planetRef,add,toast,touch}){
   if(bed)Object.assign(sp,bed)
  }
  let soakedDay=-1
- const pass={
+ const pass={review,
   poseFor: id => fields[id]?.pose,
   records,get book(){return G.fieldBook},seasonOverride,sourceCount, before:false, view:null,
   compare(before){
@@ -90,6 +92,8 @@ export function setup({L,G,GAME,refs,T,camera,planetRef,add,toast,touch}){
    if(pass.before)return
    if(T.wet>.5)soakedDay=G.s.day
    let closest,second
+   // Keep the summer landscape and summer finds. Rotate a second crop with the calendar.
+   const rotation=SUMMER_ONLY&&!seasonOverride?seasonOf(G.s.day,false):null
    const wet=soakedDay===G.s.day?1:0
    for(const [sp,r] of records){
     if(!r.bed){r.state='hidden';continue}
@@ -98,8 +102,9 @@ export function setup({L,G,GAME,refs,T,camera,planetRef,add,toast,touch}){
     r.state=stage(sp,G.s.day,G.s.taken[sp.id],wet,rot.a)
     const near=P.n.distanceToSquared(sp.n)<(4.6/R)**2
     const current=seasonOverride||T.season
-    const allowed=inWindow(sp.item,G.s.day,wet,T.night>.5,current,rot.a)
-    const present=allowed&&(seasonOverride?sp.forage===undefined||sp.forage<season.n:sp.forage===undefined||sp.forage<(counts?.[sp.item]??Infinity))&&(!season||season.season.includes(current))&&(!sp.night||T.night>.5)&&r.state!=='covered'
+    const guest=rotation&&(season?.season.includes(rotation)||rotation==='spring'&&['spring_tea','gold_shoot'].includes(sp.item))
+    const allowed=inWindow(sp.item,G.s.day,wet,T.night>.5,guest?rotation:current,rot.a)
+    const present=allowed&&(seasonOverride||guest?sp.forage===undefined||sp.forage<season.n:sp.forage===undefined||sp.forage<(counts?.[sp.item]??Infinity))&&(!season||guest||season.season.includes(current))&&(!sp.night||T.night>.5)&&r.state!=='covered'
     if(!g||!present||!near){
      if(r.base)r.base.visible=false
      if(!near||!present)r.state='hidden'
@@ -176,6 +181,6 @@ export function setup({L,G,GAME,refs,T,camera,planetRef,add,toast,touch}){
    if(window.__fields===pass)delete window.__fields
   }
  }
- window.__fields=pass
+ if(review)window.__fields=pass
  return pass
 }

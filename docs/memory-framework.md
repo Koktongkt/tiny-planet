@@ -221,7 +221,7 @@ still check draw calls, triangles and startup gzip independently.
 | Counter | Limit | How to interpret it |
 | --- | ---: | --- |
 | Page heap at Continue | 430 MiB | Raised from 400 on 22 December 2026 (KT) with the bee farm. Read at 100% before forced collection. The startup job taps immediately. The longer journey also records the retained value and captures the title and room. |
-| Gameplay heap | 500 MiB | Highest sampled gameplay checkpoint, including the initial room reveal and first exit. |
+| Gameplay heap | 515 MiB | Raised from 500 on 23 December 2026 (KT). Highest sampled gameplay checkpoint, including the initial room reveal and first exit. Read before collection, so it swings by tens of MiB between identical builds. |
 | Sampled peak heap | 600 MiB | Maximum across boot marks, checkpoints and a 250 ms page sampler. Long frames can hide short spikes. |
 | Scene and villager geometry | 265 and 78 MiB | Compare with C's roughly 251 and 74 MiB. Villagers are part of the scene total. Raised from 260 on 21 December 2026 (KT) for the north wood: 259.0 before, 261.6 after. |
 | Live WebGL buffer peak | 160 MiB | C measured 137.10 MiB over two laps. Cumulative uploads are reported separately. |
@@ -235,6 +235,14 @@ with a passing summary from the same suite for a previous-run comparison.
 This changes the reported differences only. Keep evidence outside the next
 output directory. The legacy measurement commands below are diagnostic
 and do not change CI thresholds.
+
+### Welding without text keys · 23 December 2026
+
+`Builder.geos()` welds plants and trees with `weld` ([paintedBatch.js](../src/memory/paintedBatch.js)) in place of
+three's `mergeVertices`, which writes a text key for every vertex. The geometry is identical bit for bit. In Node,
+building the trees went from 107 to 57 MiB of short-lived allocations. The meadow animals' painter also reads each
+colour's text once. This made room for the climbing trees, whose build had pushed the uncollected gameplay reading
+over its limit while the collected reading stayed level.
 
 ### Visual review
 

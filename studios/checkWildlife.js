@@ -31,10 +31,10 @@ window.verifyWildlife=()=>{
    for(const a of m.animals){
      check(Math.abs(a.n.length()-1)<1e-6,'unit normal')
      check(Number.isFinite(a.model.quaternion.x),'valid rotation')
-     if(a.air>.012)continue
+     if(a.air>.012||a.lift>0||a.riding)continue
      check(!insideBlocker(a.n,{who:'pet'}),'inside blocker')
      for(const o of m.animals){
-       if(o===a||o.air>.012)continue
+       if(o===a||o.air>.012||o.lift>0||o.riding)continue
        const clearance=gap(a.n,o.n)-a.r-o.r
        check(clearance>-.0001,'overlap '+a.i+' '+o.i+' '+clearance)
        stats.closest=Math.min(stats.closest,clearance)
@@ -45,10 +45,10 @@ window.verifyWildlife=()=>{
  frame()
  for(const key of ['passenger','zoom','gust','moon','pip']){
    m.show(key);check(m.event?.name===key,key)
-   for(let i=0;i<425;i++){
-     frame()
-     if(i===100&&key==='passenger')check(m.event.s.action==='rest'&&m.animals[2].air>.22,'ride')
-     if(i===50&&key==='gust')check(m.gust>.9&&m.animals[3].air>.19,'lift')
+   for(let i=0;i<(key==='passenger'?1100:425);i++){
+     frame();if(key==='passenger'&&!m.event&&i>100)break
+     if(i===100&&key==='passenger')check(m.event.rider.riding&&m.event.rider.lift>.15,'ride')
+     if(i===50&&key==='gust')check(m.gust>.9&&m.animals.filter(a=>!a.rabbit).some(a=>a.flight&&a.air>.19),'lift')
    }
    check(!m.event&&!flock.some(s=>s.visit==='passenger'),'release')
    stats.events++

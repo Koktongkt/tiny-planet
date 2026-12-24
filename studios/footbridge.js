@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { BRIDGES, R, height, streamNear } from '../src/world.js'
-import { visualGround, WATER_DROP } from '../src/world/shore.js'
-import { grassColour, bankOffset } from '../src/world/groundGeo.js'
+import { WATER_DROP } from '../src/world/shore.js'
+import { grassColour, drawnGround } from '../src/world/groundGeo.js'
 import { trailGeometry, footbridgeGeometry } from '../src/riverProps.jsx'
 
 const b = BRIDGES[0], origin = b.c.clone().multiplyScalar(R + height(b.c))
@@ -26,7 +26,7 @@ const mat = color => new T.MeshStandardMaterial({color,roughness:.95,side:T.Doub
 const vector = (x,z) => b.c.clone().addScaledVector(b.side,x/R).addScaledVector(b.tan,z/R).normalize()
 function point(x,z,kind) {
   const n = vector(x,z), sn = streamNear(n), gap = sn.d-sn.half
-  const h = kind === 'water' ? height(n)-WATER_DROP-.012 : visualGround(n)+bankOffset(gap,false)
+  const h = kind === 'water' ? height(n)-WATER_DROP-.012 : drawnGround(n)
   return n.multiplyScalar(R+h).applyMatrix4(local)
 }
 function grid(kind) {

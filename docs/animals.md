@@ -71,6 +71,41 @@ For regression checks, run `npm run test:animals` and the kennel and mobile smok
 
 The [meadow models](../src/meadow/meadowWildlife.js) author in thousandths with +Y up and +Z forward. The sheep and squirrel builders apply their own final scale. For example, the [squirrel](../src/world/forestSquirrel.js) borrows small mammal ink and clones a [world template](../src/memory/wildlife.js). Its acorn pose and trunk escape stay private. Supply private materials to the template owner once. Leave common toon and shadow materials with the prop kit.
 
+#### Rabbits · 24 December 2026
+
+KT picked **B, medium**, from side-by-side clips of the old motion, A calm, B medium and C lively, together with the new
+habits. [rabbitMotion.js](../src/meadow/rabbitMotion.js) moves every rabbit in the meadow and the forest.
+
+- `walk()` slides the ground point `a.n`, which routes, spacing and blockers use. The drawn rabbit, `a.hop.n`, follows it
+  in whole hops. It never slides or turns while it is down, and it always finishes a hop on the ground. Keep it within
+  0.1 units of `a.n`.
+- A browsing hop is short, about 2.4 a second. A dash is longer and lower, about 3.7 a second, and never over 5.
+- The habit controllers only set `a.mood`: `graze`, `watch`, `rest`, `stretch`, `wash`, `tall` or `scratch`. `a.joyful` arms
+  one happy leap on the next fast hop. `a.asleep` and `a.heed` come from the forest's weather and visitors. Every pose is
+  a target the rabbit eases towards, so set a mood instead of writing over the pivots.
+- In the forest they stop in the open, clear of bushes. See
+  [where the rabbits stop](camphor-forest.md#where-the-rabbits-stop--24-december-2026).
+- Both eyes share one pivot. The draw call that saves pays for the nose, which twitches.
+
+Run `node --test tests/unit/rabbit-motion.test.mjs tests/unit/meadow-animals.test.mjs tests/unit/north-days.test.mjs`.
+
+#### Songbirds · 24 December 2026
+
+KT picked **B, medium**, from side-by-side clips of the old motion, A calm, B medium and C lively.
+[birdMotion.js](../src/meadow/birdMotion.js) moves every songbird in the meadow and the forest. `FEEL` holds the pick.
+
+- A bird with its wings spread is always on its way somewhere. Never hold one in the air. To make it wait, land it: on a
+  bough, on the leaves, or on the ground. `bird-motion.test.mjs` fails if one with spread wings covers less than 0.15
+  units in a second.
+- Plan a flight with `planFlight`, step it with `alongFlight` and place the bird where that says. Set it as `a.flight`, so
+  the crouch, glides, flare and touchdown follow the same clock. The crouch is the time before `flight.t` reaches 0.
+- A visitor placed by hand, such as the second bird in a duet, sets `a.coming` from 0 to 1 as it gets near its landing.
+- Both places peck the same way: three quick taps, then up for a look round (`food` in `step()`).
+
+Run `node --test tests/unit/bird-motion.test.mjs tests/unit/meadow-animals.test.mjs tests/unit/monkey-mind.test.mjs`.
+
+The forest's monkeys share one rig, one set of moves and one register of perches. Start with [The monkeys](camphor-forest.md#the-monkeys--23-december-2026).
+
 Use the shared adaptive shader for solid animals. Choose a base width by silhouette size in [profiles](../src/animals/profiles.js). The shader adjusts for camera projection and CSS viewport height every draw. Use the head role for separate heads and ears. Keep a single body outline on merged models such as songbirds. Visiting robins and Pip’s chase bird use the songbird profile. Keep painted details out of the hull. Retain the fine dragonfly stroke and transparent wings, butterfly membranes, grasshopper shell, sky and pond silhouettes, firefly glow and specialised fish materials.
 
 For a new rigid hull, use the existing factory, for example `animalOutline('gull', mkOutline)`. For an existing private material use `styleAnimalHull(mat, 'duckling', 'head')` after cloning. Preserve the independent fade and the [brood clock](../src/world/duckRoutine.js). The [duck pose](../src/world/duckFamily.js) uses offsets in the lake tangent plane. Only the grounded part of a shore outing uses [ground contact](../src/world/useGroundBody.js). The adult and junior turtles and the frog colonies keep separate routes.

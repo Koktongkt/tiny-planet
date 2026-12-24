@@ -32,8 +32,8 @@ function ledge(k,seed,x,z,w,h,d,colour){
  flat.normalizeNormals()
  k.add(flat,[0,0,0],colour,{shade:.5,hi:.105,out:true})
 }
-export function granite(){
- return compose(k=>skerries.forEach(({n,fwd,s},i)=>{
+export function granite(sites=skerries){
+ return compose(k=>sites.forEach(({n,fwd,s},i)=>{
   const m=new T.Matrix4().makeBasis(n.clone().cross(fwd),n,fwd)
   m.scale(new T.Vector3(s,s,s)).setPosition(n.clone().multiplyScalar(water))
   k.within(m,()=>{

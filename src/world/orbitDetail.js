@@ -3,11 +3,16 @@ import { BufferGeometry, BufferAttribute, StaticDrawUsage } from 'three'
 // In planet view a world unit covers about 25 pixels. Collapse vertices in
 // the same small cell to an existing painted vertex. No duplicate position,
 // normal or colour buffers, and the close mesh stays untouched.
+// Zero-area slivers in the props carry a (0,0,0) normal. They never draw up
+// close, but a merged triangle that borrowed one would shade to NaN, and the
+// bloom blur spreads a single NaN pixel over the whole screen. Skip them.
 export function orbitGeometry(source, cell) {
   const pos = source.attributes.position
   const count = source.index?.count ?? pos?.count
   if (!pos || count < 6000 || source.groups.length || source.drawRange.count !== Infinity ||
       pos.usage !== StaticDrawUsage || pos.isInterleavedBufferAttribute || source.morphAttributes.position) return source
+  const normal = source.attributes.normal
+  const usable = i => !normal || normal.getX(i) ** 2 + normal.getY(i) ** 2 + normal.getZ(i) ** 2 > 1e-6
   const cells = new Map()
   const ids = new Uint32Array(pos.count)
   const a = pos.array
@@ -16,14 +21,14 @@ export function orbitGeometry(source, cell) {
     if (Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) >= 32768) return source
     const key = (x * 65536 + y) * 65536 + z
     const first = cells.get(key)
-    if (first === undefined) cells.set(key, i)
+    if (first === undefined && usable(i)) cells.set(key, i)
     ids[i] = first ?? i
   }
   const index = source.index?.array
   const out = []
   for (let i = 0; i < count; i += 3) {
     const x = ids[index ? index[i] : i], y = ids[index ? index[i+1] : i+1], z = ids[index ? index[i+2] : i+2]
-    if (x !== y && y !== z && x !== z) out.push(x,y,z)
+    if (x !== y && y !== z && x !== z && usable(x) && usable(y) && usable(z)) out.push(x,y,z)
   }
   if (!out.length || out.length > count * .85) return source
   const far = new BufferGeometry()

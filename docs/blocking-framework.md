@@ -81,6 +81,19 @@ The solver checks the full movement segment. Discontinuous relocations larger th
 
 Run `node --test tests/unit/actor-space.test.mjs` for contact, passing, occupied seats and crowd tests. The villager footprint audit checks scenery separately.
 
+### Making way
+
+[`src/npc/makeWay.js`](../src/npc/makeWay.js) runs before `actors.place`, which stays the last word.
+
+- `makeWay` finds the first person a walker would come within 0.29 units of in the next 3.5 seconds, her included, and returns a sideways speed. Head on, both keep right. The side is chosen once per meeting and tested against blockers and water. A slightly faster follower drops back.
+- `standing` gives `navRoute` a box for each person standing on the current leg. `occupied` skips a waypoint someone is standing on. Without it a walker shuffles in place forever.
+- Path and pace walkers keep a sideways offset (`L.aside`) from their clock. `catchUp` limits their return to 1.6 times their walk and holds the clock when they fall 0.5 units behind. Never let the clock run ahead of a blocked walker, or they sprint.
+- Two movers stuck together for 0.7 seconds: the earlier one in the cast waits and the other walks round.
+- `actors.touched(owner)` names whoever stopped the latest step.
+- Masaru and the bee family own their paths, so `steer` does all of this on the path itself. See [how they join](characters/shared-motion.md#masaru-mitsuki-and-koharu-23-december-2026).
+
+Over about 95 seconds of play, contacts fell from 19 to 1 and path walkers' top speed from 20 to 0.37 units a second. Run `node --test tests/unit/make-way.test.mjs tests/unit/actor-space.test.mjs` and the live footprint audit after a change.
+
 ### Lake crossings and cart traffic
 
 Keep the pier, Jiro's route, mooring and fishing spots aligned with `LAKE_DOCK_B`. Check both bridge rails with diagonal input. Boarding uses the shared action bubble on the deck while facing the boat. Alighting requires returning to the berth with a free landing spot.

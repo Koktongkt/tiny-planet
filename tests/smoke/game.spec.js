@@ -34,6 +34,8 @@ test('walks outdoors with the keyboard', { tag: '@quick' }, async ({ page }) => 
   const a = await playerN(page); const b = await walk(['w'], a) // moved on the planet surface
   await walk(['Shift', 'w'], b)
   expect(await page.evaluate(() => window.__player.h)).toBeGreaterThan(-0.05) // not sunk into water/terrain
+  // The villagers must know where she is in ordinary play: noticing her, making way and her wind all start here.
+  expect(await page.evaluate(() => { const her = window.__npcs.find(n => n.st.sights)?.st.sights.her; return !!her && her.distanceTo(window.__player.n) < 1e-6 })).toBe(true)
   w.check()
 })
 

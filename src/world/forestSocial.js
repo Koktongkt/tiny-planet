@@ -31,7 +31,7 @@ export function offers(kind,{family,life,player,day,taken,period,npcs,choices,pi
     list.push({name:chorus?'chorus':name,duration:times[name]||10,actors:cast,valid:()=>choices.includes(name)&&(!paired||life.closest(p,name==='friend')?.a===partner)})
   }
   if(!dry)return list
-  const monkeys=family.monkeys.filter(a=>a.active&&a.rest>0&&!a.cd&&!a.bark&&!a.ascending&&
+  const monkeys=family.monkeys.filter(a=>a.active&&!a.air&&a.rest>0&&!a.cd&&!a.bark&&!a.ascending&&
     !a.social&&a.action!=='nap'&&a.action!=='eat'&&near(p,a.n,2.45))
   function add(name,cast,actions={},props={}){
     const {duration=5,check,begin,done,npc,dog}=props
@@ -69,7 +69,7 @@ export function offers(kind,{family,life,player,day,taken,period,npcs,choices,pi
           if(u>.97&&!this.placed){family.leaveLeaf(a);this.placed=true}
         }})
         if(a.guardian)solo('guardian','contemplate',null,{duration:9})
-        else if(a.climb?.fork&&near(a.n,a.climb.base,.82)&&unobstructed(a.n,a.climb.base)&&actors.available(a.climb.base,a.r,a))
+        else if(a.climb&&near(a.n,a.climb.base,.82)&&unobstructed(a.n,a.climb.base)&&actors.available(a.climb.base,a.r,a))
           solo('observer','listen',p,{duration:14,begin(){family.observe(a)},check:()=>!a.social||a.observing})
       }else{
         solo('mischief','mischief',null)

@@ -35,7 +35,7 @@ const decal={transparent:true,depthWrite:false,vertexColors:true,side:THREE.Doub
 // north: the north wood ({ trees, ctx }, App.jsx). Its floor, stones and logs join the same batches after the forest's.
 export default function ForestFloor({grove,spots,player,north:wood}){
   const pockets=floorPockets(grove,spots)
-  const north=useMemo(()=>wood&&{trees:wood.trees,pockets:northPockets(wood.trees,wood.ctx),logs:northTimber},[wood])
+  const north=useMemo(()=>wood&&{trees:wood.trees,anchors:wood.anchors,pockets:northPockets(wood.trees,wood.ctx),logs:northTimber},[wood])
   const sun=useRef(),soil=useRef()
   const timber=useMemo(()=>forestWood(grove,pockets,north),[grove,pockets,north])
   const leaves=useMemo(()=>forestLitter(grove,north),[grove,north])
@@ -44,7 +44,7 @@ export default function ForestFloor({grove,spots,player,north:wood}){
   const light=useMemo(()=>shared(groundPaint(grove,true,[],north)),[grove,north])
   const life=useMemo(()=>forestWildlife(grove,north?.trees),[grove,north])
   const director=useMemo(()=>rhythm(G.s.day),[])
-  const family=useMemo(()=>monkeyFamily(north?.trees,life,director),[north,life,director])
+  const family=useMemo(()=>monkeyFamily(north?.trees,life,director,{camphors:north?.anchors}),[north,life,director])
   useEffect(()=>{
     const dispose=monkeyPrompts(family)
     if(player)player.monkeyDog=family.dog
@@ -61,10 +61,12 @@ export default function ForestFloor({grove,spots,player,north:wood}){
   const still=useRef(0),options=useRef([])
   useEffect(registerForest,[])
   useEffect(()=>()=>{life.hide();air.dispose();dusk.dispose()},[life,air,dusk])
-  useFrame((_,dt)=>{
+  useEffect(()=>{life.share(family.canopy);return()=>{life.share(null);family.dispose()}},[life,family])
+  useFrame(({camera},dt)=>{
     const near=player?.n&&(player.n.distanceTo(groveCentre)<.9||nearNorthWood(player.n))
     const t=wind.time.value,rain=T.rain||0,day=G.s.day
     air.group.visible=dusk.group.visible=!!near
+    family.canopy.see(player?.n&&camera.position.length()<R+4?player.n:null,camera)
     // WEATHER is a whole-day forecast. The clock supplies actual showers.
     const kind=['drizzle','storm','cloudy','breezy'].includes(WEATHER.kind)?WEATHER.kind:T.kind
     const sky={rain,night:T.night,kind},period=periodAt(rot.a)
@@ -81,7 +83,7 @@ export default function ForestFloor({grove,spots,player,north:wood}){
       const pip=family.takePip()
       if(wet.current&&dry&&!family.gathering){
         after.current=1
-        const a=family.monkeys.find(m=>m.active&&m.rest&&!m.cd&&!m.social)
+        const a=family.monkeys.find(m=>m.active&&!m.air&&m.rest&&!m.cd&&!m.social)
         if(a){family.partnerCue(a,'inspect',null,3.6);a.social=false}
       }
       after.current=dry?Math.max(0,after.current-dt/1.7):0
@@ -107,7 +109,7 @@ export default function ForestFloor({grove,spots,player,north:wood}){
       air.update(t,n,T.night,dry?rain:Math.max(.25,rain),event,player,day)
       if(awake)life.update(Math.min(dt,.06),t,n,event,seated,day,weather,period,after.current)
     }else {
-      family.hide()
+      family.hide();family.canopy.update(dt)
       // Cancel the encounter on exit. Keep its quiet interval paused outside.
       director.finish()
       forestWind.value[3]=0

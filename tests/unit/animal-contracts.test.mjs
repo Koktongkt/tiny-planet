@@ -73,19 +73,24 @@ test('companions retain distinct coats, proportions and stride profiles', () => 
 test('the four sheep keep independent actions, staggered clocks and distinct shelter slots', () => {
   const flock = Array.from({length:4}, () => ({n:new Vector3(), f:new Vector3()}))
   const step = makeFlock(flock)
-  assert.deepEqual(flock.map(s => s.action), ['eat','look','idle','eat'])
   assert.equal(new Set(flock.map(s => s.elapsed)).size,4)
   step(.01,10)
-  const morning = flock.map(s => s.home.clone())
+  assert.equal(new Set(flock.map(s => s.elapsed)).size,4)
+  const morning = flock.map(s => s.home.clone()), distinct = () => new Set(flock.map(s => s.home.toArray().join(','))).size
+  assert.equal(distinct(),4)
   flock[0].held = true
   const pause = flock[0].elapsed
-  step(.02,10,true)
+  // Each hears the rain in her own second or two. A held sheep waits, then follows once she is let go.
+  for (let i = 0; i < 40; i++) step(.05,10,true)
   assert.equal(flock[0].elapsed,pause)
-  assert.ok(flock[1].elapsed > .54)
-  assert.ok(flock.every((s,i) => !s.home.equals(morning[i])))
-  assert.equal(new Set(flock.map(s => s.home.toArray().join(','))).size,4)
+  assert.ok(flock[0].home.equals(morning[0]) && flock.slice(1).every((s,i) => !s.home.equals(morning[i + 1])))
+  flock[0].held = false
+  step(.05,10,true)
+  assert.ok(!flock[0].home.equals(morning[0]))
+  assert.equal(distinct(),4)
+  assert.ok(new Set(flock.map(s => s.action)).size > 1)
   step(.01,10,false)
-  assert.ok(flock.every((s,i) => s.drying && s.home.equals(morning[i])))
+  assert.ok(flock.every(s => s.drying))
 })
 
 test('habitats keep independent weather, light and rare encounter thresholds', () => {

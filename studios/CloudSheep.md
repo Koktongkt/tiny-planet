@@ -11,14 +11,14 @@ npx vite build --config studios/flock.config.js
 npx vite preview --config studios/flock.config.js
 ```
 
-Open the preview URL with `/?enter&out&nosave&phase=-0.61&fastboot&touch=0&flockCam` for the meadow camera. Omit flockCam for free play. Both builds retain the original wool IDs and position references. It presses down grass around the sheep through the meadow shader.
+Open the preview URL with `/?enter&out&nosave&phase=-0.61&fastboot&touch=0&flockCam` for the meadow camera. Omit flockCam for free play. With flockCam, `&spacing=1.9&graze=1` tries other settings. Both builds retain the original wool IDs and position references. It presses down grass around the sheep through the meadow shader.
 
 Run `node studios/checkFlock.mjs` for a deterministic 20-minute simulation with meadow blockers. Run the normal footprint audit separately for villagers. For individual motion controls, launch Vite and open `/studios/cloudPlayback.html`. Its daylight floor isolates the poses. Weather buttons drive the controller, with no sky or audio simulation.
 
 ## Implementation
 
-- 9B and 9D live in cloudFlock.js. Each sheep has small preference weights, local navigation and a shared day rhythm. Morning and afternoon favour grazing. The ridge tree provides a gathering area in midday sun, rain and darkness. Movement takes time, so late arrivals may still be approaching after the others settle.
-- 9C uses the cloudSheep.js hierarchy and cloudMotion.js pose function. Geometry is shared between models. Grazing dips the head into existing meadow grass, then alternates small jaw movements while chewing. No grass is spawned or removed. Bleating is a visual gesture only.
+- 9B and 9D live in cloudFlock.js. Each sheep has small preference weights, local navigation and a shared day rhythm. They graze through six pastures and gather at the ridge tree in midday sun, rain and darkness. They set off a few seconds apart, so late arrivals may still be approaching after the others settle. See [the calm flock](../docs/meadow.md#the-calm-flock--approved-24-december-2026).
+- 9C uses the cloudSheep.js hierarchy and cloudMotion.js pose function. Geometry is shared between models. Grazing keeps the head in existing meadow grass, then lifts it to chew. No grass is spawned or removed. Bleating is a visual gesture only.
 - CloudFlock.jsx applies terrain alignment, gusts, weather, world time and wool state. The camera and capture helpers only run for flockCam.
 
 ## 9E • Player care

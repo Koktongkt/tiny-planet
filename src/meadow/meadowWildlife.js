@@ -5,7 +5,9 @@ import {visualGeometry} from '../memory/visual.js'
 import * as T from 'three'
 import {MAT,mkOutline,SHADOW} from '../props/kit.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-const pi=Math.PI, C=h=>new T.Color(h), V=(...v)=>new T.Vector3(...v)
+// colour text is read once each: these are asked for again at every vertex
+const seen=new Map(),known=h=>seen.get(h)||seen.set(h,new T.Color(h)).get(h),tone=new T.Color()
+const pi=Math.PI, C=h=>typeof h==='string'?known(h).clone():new T.Color(h), V=(...v)=>new T.Vector3(...v)
 const ivory='#fff4e3', honey='#bc705b', coffee='#4d2c21'
 const ink=animalOutline('smallMammal',mkOutline),fine=animalOutline('songbird',mkOutline)
 const headInk=animalOutline('smallMammal',mkOutline,'head')
@@ -20,7 +22,7 @@ function paint(geo,color,shape){
  const p=geo.attributes.position,arr=new Float32Array(p.count*3)
  for(let i=0;i<p.count;i++){
    const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
-   const c=typeof color==='string'?C(color):color(x,y,z)
+   const c=typeof color==='string'?tone.copy(known(color)):color(x,y,z)
    c.multiplyScalar(.965+.035*y).toArray(arr,i*3)
    if(shape)p.setXYZ(i,...shape(x,y,z))
  }
@@ -38,7 +40,7 @@ function oval(g,center,size,color,shape=null,edge=true,n=16){
 }
 function line(g,pts,r,color){
  const curve=new T.CatmullRomCurve3(pts.map(p=>V(...p)))
- const geo=paint(new T.TubeGeometry(curve,9,r,7,false),()=>C(color))
+ const geo=paint(new T.TubeGeometry(curve,9,r,7,false),color)
  part(g,geo,false)
  for(const p of [pts[0],pts.at(-1)])oval(g,p,[r,r,r],color,null,false,8)
 }
@@ -124,9 +126,16 @@ function rabbit(){
  },(x,y,z)=>[x*(1-.145*y),y,z*(1-.095*y)+.039*Math.max(0,z)*Math.exp(-((y+.43)**2)/.08)],true,44)
  for(const s of [-1,1]){
    ear(head,s,false)
-   eye(head,s,23.1,-6.7,42.95,5.25,7.15,.39)
  }
- oval(head,[0,-12.1,48.5],[2.65,1.69,1.4],'#995139',(x,y,z)=>[x*(1+.46*y),y,z],false)
+ // both eyes blink as one, so they share a pivot. That pays for a nose that can twitch
+ const eyes=group(head,'eyes',0,-6.7,0)
+ for(const s of [-1,1]){
+   const e=new T.Group();e.position.set(s*23.1,0,42.95);e.rotation.y=s*.39;e.updateMatrix()
+   eye(e,s,0,0,0,5.25,7.15,0)
+   for(const m of [...e.children[0].children]){m.geometry.applyMatrix4(e.matrix);eyes.add(m)}
+ }
+ const nose=group(head,'nose')
+ oval(nose,[0,-12.1,48.5],[2.65,1.69,1.4],'#995139',(x,y,z)=>[x*(1+.46*y),y,z],false)
  line(head,[[0,-13,48.6],[0,-16,48.17],[0,-17.5,47.8]],.6,coffee)
  for(const s of [-1,1])line(head,[[0,-17.5,47.8],[s*3,-19.6,47.04],[s*5.4,-19.4,46.93],[s*6.8,-17.9,47.22]],.59,coffee)
  head.rotation.set(-.035,0,-.06)

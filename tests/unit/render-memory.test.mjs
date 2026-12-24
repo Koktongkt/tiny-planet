@@ -6,7 +6,7 @@ import {
   HueSaturationEffect, NoiseEffect, RenderPass, VignetteEffect,
 } from 'postprocessing'
 import { fxPasses } from '../../src/fx.js'
-import { createWorldPost } from '../../src/memory/renderWorld.js'
+import { createWorldPost, guardBloom } from '../../src/memory/renderWorld.js'
 
 // Observe actual postprocessing passes up to the WebGL calls. Shader source,
 // inputs, draw order, target sizes and clear state must match the old wrapper.
@@ -44,8 +44,8 @@ function previous(gl, scene, camera, fx) {
   const composer = new EffectComposer(gl, { multisampling: fx.multisampling, frameBufferType: HalfFloatType })
   composer.addPass(new RenderPass(scene, camera))
   const effects = []
-  if (fx.bloom) effects.push(new BloomEffect({ blendFunction: BlendFunction.ADD,
-    intensity: .9, luminanceThreshold: .93, luminanceSmoothing: .2, mipmapBlur: true }))
+  if (fx.bloom) effects.push(guardBloom(new BloomEffect({ blendFunction: BlendFunction.ADD,
+    intensity: .9, luminanceThreshold: .93, luminanceSmoothing: .2, mipmapBlur: true })))
   if (fx.noise) {
     const noise = new NoiseEffect({ blendFunction: BlendFunction.SOFT_LIGHT })
     noise.blendMode.opacity.value = .12

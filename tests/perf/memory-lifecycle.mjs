@@ -50,11 +50,24 @@ export async function lifecycle(page, out, laps = 3, check, baseline = false) {
   const checkpoints = []
   for (let lap = 1; lap <= laps; lap++) {
     // Place at the dressing spot from home/interior.jsx, then use the regular prompt and panel.
-    await page.evaluate(() => {
+    // Go by way of the far side of the room: physics/actorSpace.js takes a move under 1.5 room units for a
+    // walked step, and would send her back if Mochi were lying anywhere on the line. Longer moves are placements.
+    const dressing = { x: Math.sqrt(1.5 ** 2 - .19 ** 2) - .12 - .012 - .34, z: 0 }
+    const place = at => page.evaluate(at => {
       const h = window.__home
       h.cancelIdle?.()
-      Object.assign(h.hp, { x: Math.sqrt(1.5 ** 2 - .19 ** 2) - .12 - .012 - .34, z: 0, yaw: Math.PI / 2, target: null })
+      Object.assign(h.hp, at, { yaw: Math.PI / 2, target: null })
+    }, at)
+    await place({ x: -1.1, z: -.6 })
+    await frames(2)
+    await place(dressing)
+    await frames(2)
+    const stood = await page.evaluate(() => {
+      const { hp } = window.__home, cat = window.__cat
+      return { x: hp.x, z: hp.z, cat: cat && { x: cat.x, z: cat.z, state: cat.state } }
     })
+    assert.ok(Math.hypot(stood.x - dressing.x, stood.z - dressing.z) < .22,
+      'She did not reach the wardrobe: ' + JSON.stringify(stood))
     await page.waitForFunction(() => window.__game.G.near?.id === 'wardrobe', null, { timeout: 60000 })
     await page.evaluate(() => window.__game.G.near.act())
     const dialog = page.locator('dialog.cottage[open]')

@@ -121,7 +121,7 @@ export function meadowVisits(game,flock,sim){
       if(s.action!=='sleep'||s.elapsed<2.5)s.elapsed+=dt
       turn(s.n,s.f,P.n,dt)
       if(s.action==='idle'&&s.elapsed>.65)drive.play(s,s.grazing?'eat':'sit')
-      if(s.action==='eat'&&s.elapsed>5.6)drive.play(s,'idle')
+      if(s.action==='eat'&&s.elapsed>s.span)drive.play(s,'idle')
       if(s.action==='sit'&&s.elapsed>1.3)drive.play(s,nap?'sleep':'rest')
       if(s.action==='rest'&&clock-lastSit>14)drive.play(s,'sleep')
     }

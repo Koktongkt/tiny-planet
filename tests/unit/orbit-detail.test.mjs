@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Mesh, SphereGeometry, InstancedMesh, DynamicDrawUsage } from 'three'
+import { BufferGeometry, Float32BufferAttribute, Mesh, SphereGeometry, InstancedMesh, DynamicDrawUsage } from 'three'
 import { orbitDetail, orbitGeometry } from '../../src/world/orbitDetail.js'
 import { meadowCrown, meadowPlant } from '../../src/world/meadowPlants.js'
 
@@ -50,4 +50,23 @@ test('every flower family keeps its colour and a visible crown in orbit', () => 
     assert.ok(far.attributes.color.array.every(Number.isFinite))
     assert.ok(far.attributes.position.array.every(Number.isFinite))
   }
+})
+
+// A merged triangle that borrows the (0,0,0) normal of a zero-area sliver shades to NaN. The bloom blur then
+// spreads that one pixel over the whole screen, and desktop planet view turns white.
+test('the orbit mesh never borrows a normal from a zero-area sliver', () => {
+  const ball = new SphereGeometry(.4, 72, 48).toNonIndexed()
+  const p = ball.attributes.position.array, n = ball.attributes.normal.array, pos = [], nor = []
+  for (let i = 0; i < p.length; i += 9) { // a sliver in front of every real face, so it is met first in its cell
+    const a = [p[i], p[i+1], p[i+2]]
+    pos.push(...a, ...a, ...a); nor.push(0,0,0, 0,0,0, 0,0,0)
+    pos.push(...p.slice(i, i+9)); nor.push(...n.slice(i, i+9))
+  }
+  const source = new BufferGeometry()
+  source.setAttribute('position', new Float32BufferAttribute(pos, 3))
+  source.setAttribute('normal', new Float32BufferAttribute(nor, 3))
+  const far = orbitGeometry(source, .038), N = far.attributes.normal
+  assert.notEqual(far, source)
+  assert.ok(far.index.count > 600)
+  for (const i of far.index.array) assert.ok(Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) > .5)
 })

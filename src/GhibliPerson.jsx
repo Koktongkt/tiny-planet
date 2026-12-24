@@ -912,7 +912,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     if (st.cartGrips) holdCartGrips(B,S,st.cartGrips)
     if(st.act==="cloudCare")st.cloudReach?.(B,S,st.actW)
     // Both rig families finish here, after custom poses, prop grips and post hooks.
-    st.motionDriver?.finishWalk(B,st)
+    st.motionDriver?.finishWalk(B,st,S)
     prev.current.blinkT -= dt; const bl = prev.current.blinkT < 0.12 ? 0.12 : 1; if (prev.current.blinkT < 0) prev.current.blinkT = 2.5 + Math.random() * 2.5
     if (R_.eyeL) R_.eyeL.scale.y = R_.eyeR.scale.y = bl
   })

@@ -1,7 +1,8 @@
 import './_dom-stub.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {R,around} from '../../src/world.js'
+import {chooseClimbTrees,canopy} from '../../src/world/climbTrees.js'
+import {R,around,height} from '../../src/world.js'
 import {groveTrees,woodAt} from '../../src/world/forestLayout.js'
 import {HOUSES} from '../../src/world/village.js'
 import {forestWildlife,forestSite,squirrelVisit} from '../../src/world/forestWildlife.js'
@@ -30,19 +31,20 @@ for(const trigger of ['descend','watch','bound','sniff','eat']){
     assert.equal(visit.state,'hidden')
   })
 }
-test('bird spends most of its cycle on the branch and retreats there when approached',()=>{
-  const life=forestWildlife(grove)
-  const bird=life.group.children.find(o=>o.name==='Meadow songbird')
-  const host=life.hosts[2],player=around(host.tree.n,2/R,host.tree.spin)
-  let perched=0
-  for(let i=0;i<660;i++){
-    life.update(dt,i*dt,player)
-    if(bird.position.distanceTo(host.perch)<.001)perched++
+test('a songbird lives on the shared boughs, comes down for food, and leaves the ground when approached',()=>{
+  const life=forestWildlife(grove),can=canopy(chooseClimbTrees(grove));life.share(can)
+  const v=life.visitors.find(v=>!v.a.rabbit),player={n:null},modes={},seats=new Set()
+  life.update(dt,0,v.homes[0].end);player.n=around(v.a.n,2/R,1)
+  for(let i=0;i<9000;i++){
+    life.update(dt,i*dt,player.n);modes[v.mode]=(modes[v.mode]||0)+1
+    if(v.mode==='perch'){seats.add(v.site.lane.id);assert.equal(can.register.guests.get(v.site.lane),v.a);assert.ok(v.a.model.position.distanceTo(v.site.lane.at(.8,.95,v.a.n.clone()))<.02,'it sits on the bough')}
+    if(v.mode==='ground'){assert.ok(!v.a.perched&&v.a.air===0);assert.ok(Math.abs(v.a.model.position.length()-R-height(v.a.n))<.03)}
   }
-  assert.ok(perched>460&&perched<585)
-  for(let i=0;i<660;i++)life.update(dt,i*dt,host.end)
-  assert.ok(bird.position.distanceTo(host.perch)<.001)
-  life.hide()
+  assert.ok(modes.perch>4000&&modes.ground>600&&modes.fly>40,JSON.stringify(modes));assert.ok(seats.size>1,'it changes branch')
+  for(let i=0;i<9000&&v.mode!=='ground';i++)life.update(dt,i*dt,player.n)
+  assert.equal(v.mode,'ground');for(let i=0;i<4;i++)life.update(dt,i*dt,v.a.n.clone())
+  assert.equal(v.mode,'fly');for(let i=0;i<60;i++)life.update(dt,i*dt,player.n);assert.notEqual(v.mode,'ground')
+  life.hide();assert.equal(can.register.guests.size,0);life.share(null);can.dispose()
 })
 test('sparse falling leaves, intermittent wind and daylight garden visits',()=>{
   const air=forestAir(grove),[leaves,wings]=air.group.children

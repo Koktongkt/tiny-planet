@@ -1,4 +1,4 @@
-// Registered only for the isolated field review. Only materials in the bag are spent.
+// Registered with the playable field. Only materials in the bag are spent.
 import { NEAR } from '../game/near.js'
 import { atPlanet } from '../game/prompt/anchors.js'
 import { ITEMS } from '../game/items.js'

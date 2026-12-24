@@ -4,7 +4,7 @@
 //   ivy and vines     sampled from the camphor's own mesh, so one geometry fits every grove tree (drawn with the
 //                     tree's transform). Vines sway from their anchor on the shared wind clock.
 // Cost: every set is a clustered foliage batch, so ForestVisibility draws only the on-screen trees in the grove and
-// far clusters drop to lighter tiers (ivy and vines: fewer, larger leaves and no ink). Leaves are a 12-triangle lens.
+// far clusters drop to lighter tiers (ivy and vines: fewer, larger leaves). Ivy and vines ink themselves, no hull.
 // Everything dithers for the follow camera (cameraFade.js); leaves take the evergreen season tint like the crowns.
 import React, { useMemo } from 'react'
 import { place } from '../world.js'
@@ -32,7 +32,7 @@ export default function ForestDensity({ big, saplings, north = [] }) {
   return <>
     <TreeSet id="treeCamphor" items={S.saplings} cull />
     {set(S.fill, S.crown, S.mats.crown, { geo: S.crownInk, mat: S.mats.crownInk }, true)}
-    {set(S.ivyAt, S.ivy, S.mats.climb, { geo: S.ivy[0], mat: S.mats.climbInk })}
-    {set(S.vineAt, S.vine, S.mats.climb, { geo: S.vine[0], mat: S.mats.climbInk })}
+    {set(S.ivyAt, S.ivy, S.mats.climb)}
+    {set(S.vineAt, S.vine, S.mats.climb)}
   </>
 }

@@ -3,7 +3,9 @@ import {beat,duration} from './masaru.js'
 import {storeTravel,shopClock,ledgerStart,jobs,receiveItem,serveItem} from './storeWork.js'
 
 const up=new Vector3(0,1,0),forward=new Vector3()
-export function stepKeeper(st,root,shop,t,dt){
+// world: {n, quaternion} in the live game, so he feels the wind and sees people
+// in planet space. The studio leaves it out and keeps its flat stage.
+export function stepKeeper(st,root,shop,t,dt,world=null){
   const name=shop.name,delivery=name==='delivery'
   const travel=storeTravel(name,t)
   const ds=Math.abs(travel-storeTravel(name,Math.max(0,t-dt)))
@@ -20,7 +22,8 @@ export function stepKeeper(st,root,shop,t,dt){
   st.pilot.advance(st,ds,dt)
   forward.set(Math.sin(shop.yaw),0,Math.cos(shop.yaw))
   st.stepIdle(dt,false,false,null,true)
-  st.motionDriver.step(st,dt,up,forward,true,true,false,false,'clear')
+  if(world)forward.applyQuaternion(world.quaternion)
+  st.motionDriver.step(st,dt,world?world.n:up,forward,true,true,false,false,'clear')
   return ds
 }
 export function customerPose(shop){
