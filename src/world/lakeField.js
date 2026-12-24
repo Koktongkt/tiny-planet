@@ -1,6 +1,11 @@
-import {R,around,height,zv,ZONES} from '../world.js'
+import {MUSEUM_DOOR,R,around,height,zv,ZONES} from '../world.js'
 import {museumPoint,fossilBed} from './museumSite.js'
 import {RUIN_WATCH} from './zoneLayout.js'
+
+const desk=MUSEUM_DOOR&&{n:museumPoint(0,.23),at:MUSEUM_DOOR,stage:'museumDesk',act:'look'}
+export function scholarStop(plan,day,busy){
+  return desk && plan.stage==='excavation' && day%2===0 && !busy ? desk : plan
+}
 
 const lake=zv(ZONES.lake)
 // Irregular bearings and setbacks are fixed, so a new day never moves a solid.

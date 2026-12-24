@@ -18,3 +18,25 @@ export const FISH_ART = {
   flounder: { depth: 0.08, width: 0.44, hump: 0.45, tail: 0.25, back: '#9a8566', belly: '#f3ece0', fin: '#a8936f', pat: '#5d4c36', pattern: 1, patScale: 1.6, patAmt: 0.55, tailFin: 'round', dorsal: 'none', flat: 1 },
   pufferfish: { depth: 0.46, width: 0.42, hump: 0.48, tail: 0.14, back: '#c7b46a', belly: '#fbf6e4', fin: '#e0cf8a', pat: '#4d4628', pattern: 1, patScale: 1.1, patAmt: 0.85, tailFin: 'round', dorsal: 'low', spikes: 1 },
 }
+
+// Share fin construction across related silhouettes.
+Object.assign(FISH_ART,{
+  common_carp: {...FISH_ART.crucian, depth:.34, back:'#967443', belly:'#ebd299', fin:'#dba058', pat:'#784530', pattern:7, patScale:1, patAmt:.9},
+  bitterling: {...FISH_ART.minnow, depth:.35, back:'#489895', belly:'#f2e8be', fin:'#ef897a', pat:'#d85c88', pattern:6, patScale:1, patAmt:.9},
+  trout: {...FISH_ART.char, depth:.27, back:'#538771', belly:'#f1eada', fin:'#eb8e8a', pat:'#c05661', pattern:6, patScale:1, patAmt:.9},
+  dace: {...FISH_ART.ayu, depth:.23, back:'#7683a1', belly:'#fff2d8', fin:'#eda349', pat:'#384a73', pattern:7, patScale:1, patAmt:.9},
+  goby: {...FISH_ART.loach, depth:.24, back:'#996b46', belly:'#f3d497', fin:'#cc8e4c', pat:'#513928', pattern:2, patScale:1, patAmt:.9},
+  mountain_trout: {...FISH_ART.char, depth:.26, back:'#386c79', belly:'#dcefc6', fin:'#a7cfbb', pat:'#fff3be', pattern:1, patScale:1, patAmt:.9},
+  golden_char: {...FISH_ART.char, depth:.24, back:'#e98e26', belly:'#ffeeaa', fin:'#d7642d', pat:'#fff8ce', pattern:5, patScale:1, patAmt:.9},
+  sardine: {...FISH_ART.minnow, depth:.21, back:'#4d90ab', belly:'#f4fff8', fin:'#70b8ca', pat:'#193f76', pattern:1, patScale:1, patAmt:.9},
+  horse_mackerel: {...FISH_ART.mackerel, depth:.28, back:'#387986', belly:'#f1efe1', fin:'#f7c952', pat:'#eab236', pattern:6, patScale:1, patAmt:.9, tailFin:'fork'},
+  rockfish: {...FISH_ART.sea_bream, depth:.39, back:'#bd5545', belly:'#ffc680', fin:'#e46935', pat:'#793333', pattern:2, patScale:1, patAmt:.9},
+  black_bream: {...FISH_ART.sea_bream, depth:.41, back:'#43495e', belly:'#dfdedc', fin:'#64677a', pat:'#252337', pattern:2, patScale:1, patAmt:.9},
+  bonito: {...FISH_ART.mackerel, depth:.29, back:'#364e88', belly:'#d4ece9', fin:'#708cba', pat:'#1d325f', pattern:4, patScale:1, patAmt:.9},
+  tuna: {...FISH_ART.mackerel, depth:.35, back:'#192c55', belly:'#b4d8e7', fin:'#e8af41', pat:'#5e83aa', pattern:6, patScale:1, patAmt:.9},
+  yellowtail: {...FISH_ART.mackerel, depth:.25, back:'#387777', belly:'#e9f7ef', fin:'#f7c926', pat:'#eab338', pattern:6, patScale:1, patAmt:.9},
+  flying_fish: {...FISH_ART.ayu, depth:.17, back:'#457fbc', belly:'#f2fcff', fin:'#76d8ee', pat:'#2461a1', pattern:6, patScale:1, patAmt:.9, tailFin:'fork'},
+  mahi_mahi: {...FISH_ART.crucian, depth:.32, back:'#1baa83', belly:'#ffee62', fin:'#108db0', pat:'#2e69a4', pattern:5, patScale:1, patAmt:.9, dorsal:'long', hump:.23, tailFin:'moon'},
+  moonlit_koi: {...FISH_ART.koi, depth:.32, back:'#c7cbff', belly:'#fffdef', fin:'#edcfff', pat:'#7365be', pattern:3, patScale:1, patAmt:.9, glow:1},
+  silver_wanderer: {...FISH_ART.mackerel, depth:.23, back:'#89bbcf', belly:'#ffffee', fin:'#e8faff', pat:'#ffffff', pattern:4, patScale:1, patAmt:.9, glow:1},
+})

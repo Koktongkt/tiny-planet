@@ -7,6 +7,7 @@ import { beeHum } from './bees.js'
 import { buildGraph } from './engine.js'
 import { zonesAt, defaultListener } from './zones.js'
 import { createSfx } from './sfx.js'
+import { activityBank } from './activities.js'
 import { hookGame } from './hooks.js'
 import { createSteps } from './steps.js'
 import { createPip, pipNear } from './pip.js'
@@ -71,13 +72,15 @@ export function startAudio(opts = {}) {
   // mochi(kind): Mochi's recorded 'meow' or 'mew' at her distance from her (synthesized meow until the sprite loads)
   const mochi = (kind, o = {}) => { const vol = (o.vol ?? 1) * mochiNear(window.__home, window.__cat); if (vol <= 0.01) return true
     return S.mochi.play(kind, { ...o, vol }) || S.play('meow', { ...o, vol: vol * (kind === 'mew' ? 0.6 : 1), rate: kind === 'mew' ? 1.25 : 1 }) }
-  window.__tpAudio = { ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx: (name, o) => S.play(name, o), pip, mochi, roofChirp: E.roofChirp }
+  const bank=activityBank(ctx,E.sfx,()=>!SET.muted&&SET.volume>0&&SET.sfx>0&&!document.hidden)
+  window.__tpAudio = { activity:bank.play, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx: (name, o) => S.play(name, o), pip, mochi, roofChirp: E.roofChirp }
   S.warm()
 
   const applyMaster = (tc = 0.25) => {
     const on = !SET.muted && SET.volume > 0 && !document.hidden
     E.master.gain.setTargetAtTime(on ? SET.volume * AMB_LEVEL : 0, ctx.currentTime, tc)
     E.music.gain.setTargetAtTime(SET.music * MUSIC_LEVEL, ctx.currentTime, 0.6)
+    if(!on||!SET.sfx)bank.silence()
     E.sfx.gain.setTargetAtTime((SET.sfx ?? 0.8) * SFX_LEVEL, ctx.currentTime, 0.1)
     // 'interrupted' (iOS: call, Siri, lock screen) needs a resume too; arm.js retries on the next tap if this one is refused
     if (on) { if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {}) } else { clearTimeout(sus); sus = setTimeout(() => { if (SET.muted || document.hidden || !SET.volume) ctx.suspend().catch(() => {}) }, 800) }
@@ -129,7 +132,7 @@ export function startAudio(opts = {}) {
     mute(b = true) { SET.muted = !!b; persist(); applyMaster() },
     sfx: (name, o) => S.play(name, o),
     get settings() { return { ...SET } },
-    dispose() { clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
+    dispose() { bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
   }
   let chip = null
   if (opts.chip !== false) import('./chip.js').then(m => { if (API) chip = m.mountChip(API, getAudioSettings, onAudioSettings) })

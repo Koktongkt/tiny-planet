@@ -1,5 +1,6 @@
 // Recipe helpers + crafting at the bench + the ?give / ?unlock debug params. Lazy (game chunks only), moved out of
 // store.js in Stage B to keep the startup chunk under budget. Importing it also merges the Stage B item ids (itemsB.js).
+import {portion,supply,optionsFor} from './fishStock.js'
 import { G, emit, toast, count, add, take } from './store.js'
 import { ITEMS, TOOLS, DECOR } from './items.js'
 import './itemsB.js'
@@ -13,7 +14,7 @@ const COOK_STEPS = { stir: 1, flip: 1, press: 1, pour: 1 }
 const stepOf = (r) => (r && COOK_STEPS[r.cook] ? r.cook : 'stir')
 function spendNeeds(r) {
   for (const [k, n] of r.needs) {
-    if (typeof k === 'string') take(k, n)
+    if (typeof k === 'string') take(portion(G.s,k), n)
     else { let left = n; for (const x of k.any) { const u = Math.min(left, count(x)); take(x, u); left -= u } }
   }
 }
@@ -67,9 +68,9 @@ function craftFood(r, done) {
   }).catch(() => { G.ui.crafting = null; emit(); done && done() })
 }
 // recipe helpers
-const needCount = (need) => typeof need[0] === 'string' ? count(need[0]) : need[0].any.reduce((s, k) => s + count(k), 0)
+const needCount = (need) => typeof need[0] === 'string' ? supply(G.s,need[0]) : need[0].any.reduce((s, k) => s + count(k), 0)
 export const haveFor = (r) => r.needs.map(nd => ({ need: nd, have: needCount(nd), ok: needCount(nd) >= nd[1] }))
-export const known = (r) => r.needs.every(([k]) => typeof k === 'string' ? G.s.seen[k] : k.any.some(x => G.s.seen[x]))
+export const known = (r) => r.needs.every(([k]) => typeof k === 'string' ? optionsFor(k).some(id=>G.s.seen[id]) : k.any.some(x => G.s.seen[x]))
 export const owned = (r) => (r.cat === 'Tools' && G.s.tools[r.makes]) || (r.cat === 'Unlock' && G.s.unlocked.bridge)
 export const canCraft = (r) => !owned(r) && haveFor(r).every(h => h.ok)
 export function craft(r, done) {
@@ -79,7 +80,7 @@ export function craft(r, done) {
   const hold = q.get('craft') === r.id
   setTimeout(() => {
     if (hold) return
-    for (const [k, n] of r.needs) { if (typeof k === 'string') take(k, n); else { let left = n; for (const x of k.any) { const u = Math.min(left, count(x)); take(x, u); left -= u } } }
+    for (const [k, n] of r.needs) { if (typeof k === 'string') take(portion(G.s,k), n); else { let left = n; for (const x of k.any) { const u = Math.min(left, count(x)); take(x, u); left -= u } } }
     G.ui.crafting = null; G.s.crafted++
     if (r.cat === 'Unlock') { G.s.unlocked.bridge = true; toast('The rope bridge is up! A new path climbs the cliff.', 'bridgekit', 4200) }
     else { add(r.makes, 1, true); toast(`✦ Crafted ${ITEMS[r.makes].name}!`, r.makes) }

@@ -7,7 +7,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { R, height, around, DIG_SITE_POS, MUSEUM_DOOR } from '../world.js'
 import { ACTIVE_DIG_SITES } from '../world/regions.js'
 import { OLD_WORLD } from '../world/flag.js'
-import { G, setPanel, subscribe } from '../game/store.js'
+import {offerLessons} from './lessonSites.js'
+import { G, setPanel, subscribe, toast } from '../game/store.js'
 
 import { SC, PH, RIDE } from './liveC.js'
 import { cancelCapture, readCapture } from '../ui/photo/capture.js'
@@ -30,14 +31,21 @@ let LC = null, hooked = false
 function Capture() {
   const gl = useThree(s => s.gl)
   useEffect(() => () => cancelCapture(PH), [])
-  useFrame(() => readCapture(PH, gl.domElement), 2) // after EffectComposer (priority 1) in the same task, so the drawing buffer still holds the frame
+  useFrame(()=>{
+    readCapture(PH,gl.domElement)
+    const cast=G.ui.fish,s=cast?.reel
+    if(s?.fishId==='koi'&&s.state==='caught'&&s.t>=.65&&!cast.photoTried){
+      cast.photoTried=true
+      SC.previewKoi(cast,gl.domElement)
+    }
+  },2) // after EffectComposer (priority 1) in the same task, so the drawing buffer still holds the frame
   return null
 }
 // re-renders only when photo mode toggles
 function PhotoCapture() {
   const [, force] = useReducer(x => x + 1, 0)
-  useEffect(() => { let was = PH.on; return subscribe(() => { if (was !== PH.on) { was = PH.on; force() } }) }, [])
-  return PH.on ? <Capture /> : null
+  useEffect(() => { const active=()=>PH.on||!!G.ui.fish;let was=active();return subscribe(()=>{if(was!==active()){was=active();force()}}) }, [])
+  return PH.on || G.ui.fish ? <Capture /> : null
 }
 // train ride: after Traveller's frame (this lazy subscriber runs later at the same priority), sit her in the carriage
 // Studio's seasons + weather look (season tint on the scene's materials, Drift, Rain, Puddles), its own lazy chunk;
@@ -61,8 +69,9 @@ export function StageCWorld({ GAME }) {
     GAME.H.near.push((consider, pp) => {
       if (MUM.m && MUM.m.MU.inside) { MUM.m.nearInside(consider, SC); return }
       if (!LC || GAME.H.inside || G.ui.lock) return
+      if(!OLD_WORLD&&!GAME.P?.rowing&&!GAME.P?.sailing)offerLessons(G,pp,consider,atPlanet,toast)
       for (const st of LC.stations) { const d = pp.distanceTo(st.pos); if (d < 0.7 && (!SC.service || SC.service.at(st.id))) { const o = SC.stationPrompt(st.id); consider({ kind: 'ext', id: 'station:' + st.id + ':' + (o.ready ? 'ready' : o.name), at: atPlanet(st.pos, 0.7), ...o }, d, 0.7) } }
-      for (const dg of LC.digs) { const d = pp.distanceTo(dg.pos); if (d < 0.3 && SC.C.canDig(G.s.dig, dg.i, G.s.day)) consider({ kind: 'ext', id: 'dig' + dg.i, at: atPlanet(dg.pos, 0.12), icon: 'shard', verb: 'Dig at', name: !OLD_WORLD && dg.i===5 ? 'the fossil bed' : 'the old stones', act: () => SC.digAt(dg.i) }, d, 0.3) }
+      for (const dg of LC.digs) { const d = pp.distanceTo(dg.pos); if (d < 0.3 && SC.C.canDig(G.s.dig, dg.i, G.s.day)) consider({ kind: 'ext', id: 'dig' + dg.i, at: atPlanet(dg.pos, 0.12), icon: 'shard', verb: 'Dig at', name: !OLD_WORLD && dg.i===5 ? 'the fossil bed' : 'the old stones', act: () => G.gatherAt(SC.C.digFind(G.s.day,dg.i), dg.pos, () => SC.digAt(dg.i)) }, d, 0.3) }
       if (LC.museum) { const d = pp.distanceTo(LC.museum.pos); if (d < 0.5) consider({ kind: 'ext', id: 'museum', at: atPlanet(LC.museum.pos, 0.9), icon: 'book', verb: 'Visit', name: 'the ruins museum', act: visit }, d, 0.5) }
     })
   }, [])

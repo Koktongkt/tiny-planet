@@ -2,6 +2,7 @@
 // hidden HUD, capture into the journal album), a ride across the five-stop line (free, then 1 coin), ruins dig +
 // museum donation + journal, and the first-day tutorial note.
 import { test, expect } from '@playwright/test'
+import { FISH_IDS } from '../../src/game/fishTable.js'
 import { SAVE_VERSION } from '../../src/save/schema.js'
 import { ACTIVE_DIG_SITES } from '../../src/world/regions.js'
 import { watchErrors, boot } from './helpers.js'
@@ -23,7 +24,7 @@ test('hooks: current save version, __T season + weather, deterministic rain days
   w.check()
 })
 
-test('fishing: wait, bite, reel with the net, species logged; photo mode captures into the journal', async ({ page }) => {
+test('fishing: wait, bite, reel by easing tension, species logged; photo mode captures into the journal', async ({ page }) => {
   test.setTimeout(900_000) // includes the lake, camera capture and both journal tabs
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=lake&give=rod'); await scReady(page)
   await page.waitForFunction(() => window.__game.G.near?.spot?.item === 'fish', null, { timeout: 90_000, polling: 250 })
@@ -37,11 +38,11 @@ test('fishing: wait, bite, reel with the net, species logged; photo mode capture
   if (await page.evaluate(() => window.__fishSt.state) === 'bite') {
     await page.keyboard.down('e'); await page.waitForFunction(() => window.__fishSt.state === 'reel', null, { timeout: 60_000, polling: 100 })
   } else await page.keyboard.down('e')
-  await expect(page.locator('.tp-fish-c .net')).toBeVisible()
+  await expect(page.locator('.tp-fish-c.ph-reel .pull')).toBeVisible()
   // the real reel takes ~15 s of game time (minutes on SwiftShader): jump near the end and follow the fish
-  await page.evaluate(() => { const s = window.__fishSt; s.prog = 0.97; s.bar = s.fx; s.bv = 0 })
+  await page.evaluate(() => { const s = window.__fishSt; s.prog = 0.97; s.tension = .25 })
   await page.waitForFunction(() => window.__fishSt.state === 'caught', null, { timeout: 60_000, polling: 100 }); await page.keyboard.up('e')
-  await page.waitForFunction(() => (window.__game.G.s.inv.fish || 0) >= 1 && Object.keys(window.__game.G.s.fish).length === 1, null, { timeout: 90_000, polling: 250 })
+  await page.waitForFunction(() => Object.keys(window.__game.G.s.fish).length === 1 && !window.__game.G.s.inv.fish && window.__game.G.s.inv[Object.keys(window.__game.G.s.fish)[0]] === 1, null, { timeout: 90_000, polling: 250 })
   // Studio's catch card, closed with Enter
   await expect(page.locator('.tpf-card')).toBeVisible(); await page.keyboard.press('Enter'); await expect(page.locator('.tpf-card')).toBeHidden()
   const log = await page.evaluate(() => window.__game.G.s.fish)
@@ -59,7 +60,7 @@ test('fishing: wait, bite, reel with the net, species logged; photo mode capture
   await page.waitForFunction(() => !document.documentElement.classList.contains('tp-photo') && !window.__game.G.ui.lock, null, { timeout: 90_000, polling: 250 })
   await page.keyboard.press('j'); await expect(page.locator('.jb-veil')).toBeVisible() // the journal book
   await page.locator('.jb-bk[data-id="discoveries"]').click(); await page.locator('.jb-st[data-sub="fish"]').click()
-  await expect(page.locator('.jb-dc')).toHaveCount(12)
+  await expect(page.locator('.jb-dc')).toHaveCount(FISH_IDS.length)
   await page.locator('.jb-bk[data-id="memories"]').click(); await page.locator('.jb-st[data-sub="photos"]').click()
   await expect(page.locator('.jb-pol[data-pick] img')).toHaveCount(1)
   w.check()
@@ -104,7 +105,7 @@ test('@quick train: board coach two through the action prompt, pass two stops, a
 })
 
 test('ruins: dig spots, museum donation (+ Hoshino), journal relics; tutorial dismiss + reopen', async ({ page }) => {
-  test.setTimeout(900_000) // visit every live site, donate and inspect the journal
+  test.setTimeout(1_200_000) // visit every live site, donate and inspect the journal
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=home&give=shard:1'); await scReady(page)
   await expect(page.locator('.tpt')).toBeVisible()
   await page.locator('.tpt-x').click(); await expect(page.locator('.tpt')).toBeHidden()
@@ -125,19 +126,28 @@ test('ruins: dig spots, museum donation (+ Hoshino), journal relics; tutorial di
     await page.waitForFunction(id => window.__game.G.near?.id === 'dig' + id, id, { timeout: 90_000, polling: 250 })
   }
   await page.keyboard.press('e')
-  await page.waitForFunction(() => window.__game.G.s.dig.taken[0] === 0, null, { timeout: 90_000, polling: 250 })
+  // Day zero, site zero yields another shard after the contact and satchel sequence.
+  await page.waitForFunction(() => window.__game.G.s.dig.taken[0] === 0 && !window.__act.stow, null, { timeout: 420_000, polling: 250 })
+  expect(await page.evaluate(()=>window.__game.G.s.inv.shard)).toBe(2)
   await stand(page, () => { const P = window.__player; P.n.copy(window.__scLayout.museum.n); P.target = null })
   await page.waitForFunction(() => window.__game.G.near?.id === 'museum', null, { timeout: 90_000, polling: 250 })
-  // inside the museum (its own layer): walk up to the shard plinth, donate on Hoshino's card, then leave by the door
+  // inside the museum (its own layer): inspect the shard plinth, then donate with Hoshino, then leave by the door
   await page.keyboard.press('e'); await page.waitForFunction(() => window.__museum && window.__museum.inside && !window.__museum.busy, null, { timeout: 90_000, polling: 250 })
   const h0 = await page.evaluate(() => window.__sb.friend('scholar').hearts)
   await page.evaluate(() => Object.assign(window.__museum.mp, { x: 0.92, z: -0.5, yaw: 1.5 }))
   await page.waitForFunction(() => String(window.__game.G.near?.id).startsWith('mslot-shard'), null, { timeout: 90_000, polling: 250 })
-  await page.keyboard.press('e'); await expect(page.locator('.dn-card')).toBeVisible()
-  await page.locator('.dn-card .tpx-btn.go').click()
-  const m = await page.evaluate(() => ({ don: window.__game.G.s.museum.donated, h: window.__sb.friend('scholar').hearts }))
-  expect(m.don.shard).toBe(0); expect(m.h).toBeGreaterThan(h0)
-  await page.locator('.dn-card .tpx-btn').click(); await expect(page.locator('.dn-card')).toBeHidden()
+  await page.keyboard.press('e')
+  await expect(page.locator('.ex-book h4').first()).toContainText('Pottery shard')
+  await page.getByRole('button',{name:'Close',exact:true}).click()
+  await page.evaluate(() => Object.assign(window.__museum.mp, { x: .24, z: -.5 }))
+  await page.waitForFunction(()=>window.__game.G.near?.id==='museum-hoshino')
+  await page.keyboard.press('e')
+  await page.getByRole('button',{name:'Pottery shard',exact:true}).click()
+  await page.getByRole('button',{name:'Donate one'}).click()
+  await page.getByRole('button',{name:'Confirm'}).click()
+  const m = await page.evaluate(() => ({ remaining:window.__game.G.s.inv.shard, don: window.__game.G.s.museum.donated, h: window.__sb.friend('scholar').hearts }))
+  expect(m.remaining).toBe(1); expect(m.don.shard).toBe(0); expect(m.h).toBeGreaterThan(h0)
+  await page.getByRole('button',{name:'Close',exact:true}).click(); await expect(page.locator('.ex-book')).toBeHidden()
   await page.evaluate(() => Object.assign(window.__museum.mp, { x: 1.05, z: -0.95, yaw: 3.1 }))
   await page.waitForFunction(() => window.__game.G.near?.id === 'museum-exit', null, { timeout: 90_000, polling: 250 })
   await page.keyboard.press('e'); await page.waitForFunction(() => !window.__museum.inside && !window.__museum.busy, null, { timeout: 90_000, polling: 250 })
@@ -145,5 +155,44 @@ test('ruins: dig spots, museum donation (+ Hoshino), journal relics; tutorial di
   await page.locator('.jb-bk[data-id="discoveries"]').click(); await page.locator('.jb-st[data-sub="relics"]').click()
   await expect(page.locator('.jb-dc')).toHaveCount(8)
   await expect(page.locator('.jb-dc:has(.jb-stamp)')).toHaveCount(1) // the shard she just gave to the museum
+  w.check()
+})
+
+test('museum: Hoshino arrives from the field and hands the desk back to the ledger', async ({ page }) => {
+  test.setTimeout(650_000)
+  const w = watchErrors(page)
+  await boot(page, '?enter&nosave&t=night&out&at=lake')
+  await scReady(page)
+  await page.evaluate(() => {
+    window.__sc.tutorial(false)
+    const p=window.__player
+    p.n.copy(window.__scLayout.museum.n)
+    p.target=null
+  })
+  const opts={timeout:210_000,polling:250}
+  await page.waitForFunction(()=>window.__game.G.near?.id==='museum',null,opts)
+  await page.keyboard.press('e')
+  await page.waitForFunction(()=>window.__museum?.inside&&!window.__museum.busy,null,opts)
+  await page.evaluate(()=>Object.assign(window.__museum.mp,{x:.24,z:-.5}))
+  await page.waitForFunction(()=>window.__game.G.near?.name==='Donation ledger',null,opts)
+  await page.evaluate(()=>window.__setPhase(-1.05))
+  await page.waitForFunction(()=>{
+    const n=window.__npcs.find(x=>x.key==='scholar')
+    return n?.inMuseum&&!n.ready&&!n.obj.visible&&n.hallModel?.visible&&
+      n.hallModel.getObjectByName('head')?.layers.isEnabled(6)&&window.__game.G.near?.name==='Hoshino'
+  },null,opts)
+  await page.keyboard.press('e')
+  await expect(page.locator('.hd-book h2')).toHaveText('Hoshino')
+  for(const tab of ['Donate','Exhibitions','Rewards']){
+    await page.locator('.hd-tabs').getByText(tab,{exact:true}).click()
+    expect(await page.locator('.hd-book nav').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
+  }
+  await page.getByRole('button',{name:'Close',exact:true}).click()
+  await page.evaluate(()=>window.__setPhase('day'))
+  await page.waitForFunction(()=>{
+    const n=window.__npcs.find(x=>x.key==='scholar')
+    return n?.ready&&!n.inMuseum&&!n.hallModel&&n.n.angleTo(window.__scLayout.museum.n)>.06&&
+      window.__game.G.near?.name==='Donation ledger'
+  },null,opts)
   w.check()
 })

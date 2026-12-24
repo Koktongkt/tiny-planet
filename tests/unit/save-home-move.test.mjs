@@ -30,7 +30,7 @@ test('indoor decor untouched', () => {
 })
 test('v7 save migrates to v8 with garden and dig.taken unchanged', () => {
   const s = migrate(v7())
-  assert.equal(s.v, 9); assert.equal(SAVE_VERSION, 9)
+  assert.equal(s.v, 10); assert.equal(SAVE_VERSION, 10)
   assert.deepEqual(s.garden, v7().garden); assert.deepEqual(s.dig.taken, { 2: 3 })
   assert.deepEqual(s.placed[0].n, moveHomeRel(OLD_N, OLD_HOME, NEW_HOME))
   assert.notDeepEqual(s.placed[0].n, OLD_N)

@@ -4,7 +4,8 @@ import { moveDecor } from './homeMove.js'
 import { personal } from '../home/personal.js'
 // Every save carries an explicit `v`. A save without `v` is a v1 save (the original Gather & Craft format).
 // To change the format: bump SAVE_VERSION, add one step to MIGRATIONS (from = old version), and extend fresh().
-export const SAVE_VERSION = 9
+import { newRecords } from '../ui/bag/records.js'
+export const SAVE_VERSION = 10
 export const TAU = Math.PI * 2
 // clock phase (rot.a) the game starts at: 0 = noon, so 0.4 is early afternoon
 import { START_PHASE } from '../time/presets.js'
@@ -23,7 +24,7 @@ const C4 = (day = 0) => ({ fish: {}, journal: { forage: {}, relics: {} }, museum
 const E5 = () => ({ energy: 100 })
 // v6 (Stage F): settings.autoCook. Perfect dishes are bag ids (`soup_perfect`), not a separate field.
 // v7 (in-world prompts): hints, per item { n: pickups, day: last pickup day } for the pickup chip reminders.
-export const fresh = () => ({ v: SAVE_VERSION, personal: personal(), inv: {}, seen: {}, tools: {}, placed: [], unlocked: {}, taken: {}, day: 0, chest: false, crafted: 0, clock: { a: START_PHASE }, ...B3(), ...C4(), ...E5(), hints: {} })
+export const fresh = () => ({ v: SAVE_VERSION, satchel: newRecords(), personal: personal(), inv: {}, seen: {}, tools: {}, placed: [], unlocked: {}, taken: {}, day: 0, chest: false, crafted: 0, clock: { a: START_PHASE }, ...B3(), ...C4(), ...E5(), hints: {} })
 
 // each step takes a save of version `from` and returns one of version `from + 1`
 export const MIGRATIONS = [
@@ -49,6 +50,7 @@ export const MIGRATIONS = [
   // sites keep their indices, so neither changes.
   { from: 7, up: (s) => ({ ...s, placed: moveDecor(s.placed) }) },
   { from: 8, up: s => ({ ...s, personal: personal() }) },
+  { from: 9, up: s => ({ ...s, satchel: newRecords() }) },
 ]
 
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
@@ -68,7 +70,15 @@ export function normalize(s) {
   const d = fresh(), o = { ...d, ...s }
   o.personal = personal(s.personal)
   for (const k of ['inv', 'seen', 'tools', 'unlocked', 'taken']) if (!isObj(o[k])) o[k] = {}
-  if (!Array.isArray(o.placed)) o.placed = []
+  // v1 used id/yaw. Also repair saves that have already passed the home move.
+  o.placed = (Array.isArray(o.placed) ? o.placed : []).flatMap((p,i) => {
+    if (!isObj(p)) return []
+    const item = p.item || p.id, pos = p.in || p.n
+    if (typeof item !== 'string' || !item || !Array.isArray(pos) ||
+        pos.length !== (p.in ? 2 : 3) || !pos.every(Number.isFinite)) return []
+    return [{ ...p, item, uid: p.uid || 'legacy-'+i,
+      rot: Number.isFinite(p.rot) ? p.rot : Number.isFinite(p.yaw) ? p.yaw : 0 }]
+  })
   if (!Number.isFinite(o.day) || o.day < 0) o.day = 0
   if (!Number.isFinite(o.crafted)) o.crafted = 0
   const b = B3(o.day)
@@ -88,8 +98,19 @@ export function normalize(s) {
   if (!isObj(o.tutorial.done)) o.tutorial = { ...c.tutorial, dismissed: !!o.tutorial.dismissed }
   if (typeof o.tutorial.open !== 'boolean') o.tutorial.open = null // null = device default (open on desktop, folded slip on touch)
   if (!isObj(o.dig.taken)) o.dig = { taken: {} }
+  const book = o.satchel = isObj(o.satchel) ? o.satchel : newRecords()
+  for (const key of ['first', 'last', 'notes']) {
+    if (!isObj(book[key])) book[key] = {}
+    for (const [id, n] of Object.entries(book[key])) if (!Number.isSafeInteger(n) || n < 0) delete book[key][id]
+  }
+  if (!Number.isSafeInteger(book.seq) || book.seq < 0) book.seq = 0
+  if (!Array.isArray(book.favourites)) book.favourites = []
+  if (typeof book.tracked !== 'string') book.tracked = ''
   if (!isObj(o.hints)) o.hints = {}
   o.settings = { ...b.settings, ...(isObj(o.settings) ? o.settings : {}) }
+  for(const key of ['reduceMotion','quietFishing','toggleReel','gentleTiming','activityCaptions']){
+    if(typeof o.settings[key]!=='boolean')delete o.settings[key]
+  }
   o.energy = Math.max(0, Math.min(100, Number.isFinite(o.energy) ? o.energy : 100))
   if (!isObj(o.clock) || !Number.isFinite(o.clock.a)) o.clock = { a: START_PHASE + o.day * TAU }
   // the clock must never sit on an earlier day than the counter (would stall regrowth): move it forward whole days

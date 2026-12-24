@@ -1,0 +1,537 @@
+{
+  "mushroom": {
+    "name": "Woodland mushroom",
+    "zone": "Camphor Forest",
+    "note": "A rolled coral cap with cream flecks and a fluted underside."
+  },
+  "wood": {
+    "name": "Fallen branch",
+    "zone": "Camphor Forest",
+    "note": "A forked limb with broken ends, growth rings and soft moss."
+  },
+  "berries": {
+    "name": "Wild berries",
+    "zone": "Camphor Forest",
+    "note": "A ripe cluster comes away. The leafy bush stays behind."
+  },
+  "flower": {
+    "name": "Meadow cosmos",
+    "zone": "Golden Meadow",
+    "note": "Blush petals curl around a saffron centre, with a smaller bud."
+  },
+  "rice": {
+    "name": "Golden rice",
+    "zone": "Rice terraces",
+    "note": "Bent heads of grain tied together with a ribbon of straw."
+  },
+  "honey": {
+    "name": "Capped honeycomb",
+    "zone": "Bee farm",
+    "note": "Amber cells and pale wax lift from a wooden hive frame."
+  },
+  "shell": {
+    "name": "Sunrise scallop",
+    "zone": "Lighthouse coast",
+    "note": "A fluted apricot fan with a rose hinge and a pearl edge."
+  },
+  "crystal": {
+    "name": "Dawn crystal",
+    "zone": "Keeper’s Peak",
+    "note": "Faceted blue points with pale tips rise from a mineral seam."
+  },
+  "acorn": {
+    "name": "Capped acorn",
+    "zone": "Camphor Forest",
+    "note": ""
+  },
+  "pinecone": {
+    "name": "Layered pinecone",
+    "zone": "Camphor Forest",
+    "note": ""
+  },
+  "moss": {
+    "name": "Cushion moss",
+    "zone": "Camphor Forest",
+    "note": ""
+  },
+  "camphor": {
+    "name": "Camphor sprig",
+    "zone": "Camphor Forest",
+    "note": ""
+  },
+  "herbs": {
+    "name": "Woodland herbs",
+    "zone": "Camphor Forest",
+    "note": ""
+  },
+  "silver_leaf": {
+    "name": "Silver leaf",
+    "zone": "Camphor Forest",
+    "note": ""
+  },
+  "chanterelle": {
+    "name": "Golden chanterelles",
+    "zone": "Camphor Forest",
+    "note": ""
+  },
+  "moon_fungus": {
+    "name": "Luminous fungus",
+    "zone": "Camphor Forest",
+    "note": "After dark"
+  },
+  "ancient_seed": {
+    "name": "Ancient seed",
+    "zone": "Camphor Forest",
+    "note": ""
+  },
+  "monkey_cache": {
+    "name": "Monkey’s lost charm",
+    "zone": "Camphor Forest",
+    "note": ""
+  },
+  "moonleaf": {
+    "name": "Moonleaf",
+    "zone": "Ume’s garden",
+    "note": ""
+  },
+  "sunpetal": {
+    "name": "Sunpetal",
+    "zone": "Ume’s garden",
+    "note": ""
+  },
+  "medicinal_bloom": {
+    "name": "Medicinal bloom",
+    "zone": "Ume’s garden",
+    "note": ""
+  },
+  "wheat": {
+    "name": "Meadow wheat",
+    "zone": "Golden Meadow",
+    "note": ""
+  },
+  "gold_wheat": {
+    "name": "Golden wheat",
+    "zone": "Golden Meadow",
+    "note": ""
+  },
+  "fluff": {
+    "name": "Dandelion clock",
+    "zone": "Golden Meadow",
+    "note": ""
+  },
+  "clover": {
+    "name": "Clover",
+    "zone": "Golden Meadow",
+    "note": ""
+  },
+  "four_leaf": {
+    "name": "Four-leaf clover",
+    "zone": "Golden Meadow",
+    "note": ""
+  },
+  "lavender": {
+    "name": "Lavender",
+    "zone": "Golden Meadow",
+    "note": ""
+  },
+  "flax": {
+    "name": "Flax blossom",
+    "zone": "Golden Meadow",
+    "note": ""
+  },
+  "blue_bloom": {
+    "name": "Blue meadow star",
+    "zone": "Golden Meadow",
+    "note": ""
+  },
+  "wool": {
+    "name": "Sheep fleece",
+    "zone": "Golden Meadow",
+    "note": ""
+  },
+  "soft_fleece": {
+    "name": "Cloud fleece",
+    "zone": "Golden Meadow",
+    "note": ""
+  },
+  "strawberry": {
+    "name": "Wild strawberry",
+    "zone": "Golden Meadow",
+    "note": ""
+  },
+  "feather": {
+    "name": "Shed feather",
+    "zone": "Golden Meadow",
+    "note": ""
+  },
+  "firefly": {
+    "name": "Summer firefly",
+    "zone": "Golden Meadow",
+    "note": "Night study"
+  },
+  "persimmon": {
+    "name": "Ripe persimmon",
+    "zone": "Bee farm",
+    "note": "Autumn"
+  },
+  "apricot": {
+    "name": "Apricot",
+    "zone": "Bee farm",
+    "note": ""
+  },
+  "prize_fruit": {
+    "name": "Sunblush apricot",
+    "zone": "Bee farm",
+    "note": ""
+  },
+  "wax": {
+    "name": "Beeswax cakes",
+    "zone": "Bee farm",
+    "note": ""
+  },
+  "nectar": {
+    "name": "Nectar vial",
+    "zone": "Bee farm",
+    "note": ""
+  },
+  "wild_honey": {
+    "name": "Wildflower honey",
+    "zone": "Bee farm",
+    "note": ""
+  },
+  "gold_comb": {
+    "name": "Golden comb",
+    "zone": "Bee farm",
+    "note": ""
+  },
+  "tea": {
+    "name": "Tea tips",
+    "zone": "Rice terraces",
+    "note": ""
+  },
+  "spring_tea": {
+    "name": "First spring tea",
+    "zone": "Rice terraces",
+    "note": "Spring"
+  },
+  "fragrant_rice": {
+    "name": "Fragrant rice",
+    "zone": "Rice terraces",
+    "note": ""
+  },
+  "bamboo_shoot": {
+    "name": "Spring field peas",
+    "zone": "Rice terraces",
+    "note": "Spring"
+  },
+  "gold_shoot": {
+    "name": "Golden field peas",
+    "zone": "Rice terraces",
+    "note": ""
+  },
+  "bamboo": {
+    "name": "Rice straw",
+    "zone": "Rice terraces",
+    "note": ""
+  },
+  "ginger": {
+    "name": "Fresh ginger",
+    "zone": "Rice terraces",
+    "note": ""
+  },
+  "onion": {
+    "name": "Spring onions",
+    "zone": "Rice terraces",
+    "note": ""
+  },
+  "yuzu": {
+    "name": "Winter yuzu",
+    "zone": "Rice terraces",
+    "note": "Winter"
+  },
+  "skyseed": {
+    "name": "Sky seed",
+    "zone": "Cottage garden",
+    "note": ""
+  },
+  "skyberry": {
+    "name": "Skyberry",
+    "zone": "Cottage garden",
+    "note": ""
+  },
+  "turnip": {
+    "name": "Turnip",
+    "zone": "Cottage garden",
+    "note": ""
+  },
+  "carrot": {
+    "name": "Carrot",
+    "zone": "Cottage garden",
+    "note": ""
+  },
+  "seedpack": {
+    "name": "Seed packet",
+    "zone": "Cottage garden",
+    "note": ""
+  },
+  "reed": {
+    "name": "Cattail reeds",
+    "zone": "Lake and river",
+    "note": ""
+  },
+  "lotus": {
+    "name": "Lotus flower",
+    "zone": "Lake and river",
+    "note": ""
+  },
+  "blue_lotus": {
+    "name": "Blue lotus",
+    "zone": "Lake and river",
+    "note": ""
+  },
+  "lotus_root": {
+    "name": "Lotus root",
+    "zone": "Lake and river",
+    "note": ""
+  },
+  "water_nut": {
+    "name": "Water chestnut",
+    "zone": "Lake and river",
+    "note": ""
+  },
+  "clay": {
+    "name": "River clay",
+    "zone": "Lake and river",
+    "note": ""
+  },
+  "pebble": {
+    "name": "Smooth pebbles",
+    "zone": "Lake and river",
+    "note": ""
+  },
+  "river_stone": {
+    "name": "Striped river stone",
+    "zone": "Lake and river",
+    "note": ""
+  },
+  "ancient_shell": {
+    "name": "Fossil shell",
+    "zone": "Lake and river",
+    "note": ""
+  },
+  "spiral_shell": {
+    "name": "Spiral shell",
+    "zone": "Harbour and lighthouse",
+    "note": ""
+  },
+  "rare_shell": {
+    "name": "Violet moon shell",
+    "zone": "Harbour and lighthouse",
+    "note": ""
+  },
+  "clam": {
+    "name": "Littleneck clam",
+    "zone": "Harbour and lighthouse",
+    "note": ""
+  },
+  "driftwood": {
+    "name": "Tide-worn driftwood",
+    "zone": "Harbour and lighthouse",
+    "note": ""
+  },
+  "seaweed": {
+    "name": "Ribbon kelp",
+    "zone": "Harbour and lighthouse",
+    "note": ""
+  },
+  "glass": {
+    "name": "Sea glass",
+    "zone": "Harbour and lighthouse",
+    "note": ""
+  },
+  "rare_glass": {
+    "name": "Cobalt sea glass",
+    "zone": "Harbour and lighthouse",
+    "note": ""
+  },
+  "salt": {
+    "name": "Sea salt",
+    "zone": "Harbour and lighthouse",
+    "note": ""
+  },
+  "pearl": {
+    "name": "Tide pearl",
+    "zone": "Harbour and lighthouse",
+    "note": ""
+  },
+  "message": {
+    "name": "Message in a bottle",
+    "zone": "Harbour and lighthouse",
+    "note": ""
+  },
+  "keepsake": {
+    "name": "Sailor’s compass",
+    "zone": "Harbour and lighthouse",
+    "note": ""
+  },
+  "minnow": {
+    "name": "Minnow",
+    "zone": "Lake and river",
+    "note": "Catch model only"
+  },
+  "crucian": {
+    "name": "Crucian carp",
+    "zone": "Lake and river",
+    "note": "Catch model only"
+  },
+  "koi": {
+    "name": "Koi",
+    "zone": "Lake and river",
+    "note": "Catch model only"
+  },
+  "catfish": {
+    "name": "Catfish",
+    "zone": "Lake and river",
+    "note": "Catch model only"
+  },
+  "lake_lord": {
+    "name": "Lord of the Lake",
+    "zone": "Lake and river",
+    "note": "Catch model only"
+  },
+  "ayu": {
+    "name": "Ayu",
+    "zone": "Lake and river",
+    "note": "Catch model only"
+  },
+  "char": {
+    "name": "Mountain char",
+    "zone": "Lake and river",
+    "note": "Catch model only"
+  },
+  "loach": {
+    "name": "Loach",
+    "zone": "Lake and river",
+    "note": "Catch model only"
+  },
+  "mackerel": {
+    "name": "Mackerel",
+    "zone": "Harbour and lighthouse",
+    "note": "Catch model only"
+  },
+  "sea_bream": {
+    "name": "Red sea bream",
+    "zone": "Harbour and lighthouse",
+    "note": "Catch model only"
+  },
+  "flounder": {
+    "name": "Flounder",
+    "zone": "Harbour and lighthouse",
+    "note": "Catch model only"
+  },
+  "pufferfish": {
+    "name": "Pufferfish",
+    "zone": "Harbour and lighthouse",
+    "note": "Catch model only"
+  },
+  "stone": {
+    "name": "Mountain stone",
+    "zone": "Keeper’s Peak",
+    "note": ""
+  },
+  "mineral": {
+    "name": "Copper seam",
+    "zone": "Keeper’s Peak",
+    "note": ""
+  },
+  "moon_crystal": {
+    "name": "Moon crystal",
+    "zone": "Keeper’s Peak",
+    "note": ""
+  },
+  "water": {
+    "name": "Spring water",
+    "zone": "Keeper’s Peak",
+    "note": ""
+  },
+  "coin": {
+    "name": "Old coin",
+    "zone": "Keeper ruins",
+    "note": ""
+  },
+  "glowmoss": {
+    "name": "Glowing moss",
+    "zone": "Keeper ruins",
+    "note": "Night"
+  },
+  "shard": {
+    "name": "Pottery shard",
+    "zone": "Keeper ruins",
+    "note": ""
+  },
+  "relic_tile": {
+    "name": "Glazed tile",
+    "zone": "Keeper ruins",
+    "note": ""
+  },
+  "inscription": {
+    "name": "Inscribed tablet",
+    "zone": "Keeper ruins",
+    "note": ""
+  },
+  "relic_bell": {
+    "name": "Little bronze bell",
+    "zone": "Keeper ruins",
+    "note": ""
+  },
+  "relic_lens": {
+    "name": "Old lens",
+    "zone": "Keeper ruins",
+    "note": ""
+  },
+  "relic_mask": {
+    "name": "Festival mask",
+    "zone": "Keeper ruins",
+    "note": ""
+  },
+  "relic_bowl": {
+    "name": "Tea bowl",
+    "zone": "Keeper ruins",
+    "note": ""
+  },
+  "ceramic": {
+    "name": "Ancient vase",
+    "zone": "Keeper ruins",
+    "note": ""
+  },
+  "sakura": {
+    "name": "Sakura petals",
+    "zone": "Spring",
+    "note": "Spring"
+  },
+  "cicada_shell": {
+    "name": "Cicada shell",
+    "zone": "Summer",
+    "note": "Summer"
+  },
+  "sunflower": {
+    "name": "Sunflower",
+    "zone": "Summer",
+    "note": "Summer"
+  },
+  "maple_leaf": {
+    "name": "Maple leaf",
+    "zone": "Autumn",
+    "note": "Autumn"
+  },
+  "chestnut": {
+    "name": "Chestnut",
+    "zone": "Autumn",
+    "note": "Autumn"
+  },
+  "snowdrop": {
+    "name": "Snowdrop",
+    "zone": "Winter",
+    "note": "Winter"
+  }
+}

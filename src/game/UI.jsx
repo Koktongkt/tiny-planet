@@ -2,24 +2,26 @@
 import { TOUCH } from '../touch.jsx'
 import { VIEW, subscribeView } from '../common.jsx'
 import { visible as noteVisible, STEP_IDS } from '../systems/tutorial.js'
-import React, { Suspense, lazy, useEffect, useReducer, useRef, useState } from 'react'
+import React, { Suspense, lazy, useEffect, useReducer, useState } from 'react'
 import { G, subscribe, emit, setPanel, count, reset, toast } from './store.js'
+import {decorName} from './items.js'
 import { haveFor, known, owned, canCraft, craft, ITEMS, RECIPES } from './craft.js'
-import { TOOLS, DECOR } from './items.js'
 import { Icon, IconDefs } from './icons.jsx'
 import { WorldPrompt } from './prompt/WorldPrompt.jsx'
-import { GAME, startPlace, confirmPlace } from './World.jsx'
+import { GAME, confirmPlace, startPlace } from './World.jsx'
 import './ui.css'
 import '../ui/glass/glass.css'
 import { WX, GL, GLYPH_DEFS } from '../ui/glass/glyphs.js'
 import PLANET_ART from '../assets/ui/planet-btn.webp'
 import { weatherFor } from '../talk/state.js'
-import { BagSatchel, useSatchelFits, preloadBag } from '../ui/bag/BagSatchel.jsx'
+const Kitchen=lazy(()=>import('../kitchen/Kitchen.jsx'))
+const Workshop=lazy(()=>import('../making/Workshop.jsx'))
+const BagSatchel = lazy(() => import('../ui/bag/BagSatchel.jsx'))
 import { QuestTracker, Hotbar, fireHot, HOT_N } from '../ui/glass/HudExtras.jsx'
 import { armAudio } from '../audio/arm.js'
 import { bootStage, BootMark } from '../boot.js'
 import { rideShows } from '../ui/ridePlace.js'
-import { newReel, fishStep, reelDt, REEL } from '../systems/fish.js'
+const FishingSession=lazy(()=>import('../ui/fish/FishingSession.jsx'))
 // Stage B: garden / gifts / errands / buffs / settings. The rules + state wiring (systems/live.js) and the panels load as
 // their own chunks a moment after the game UI, so the first game frame doesn't wait for them.
 const SBM = { m: null }
@@ -32,7 +34,6 @@ idle(async () => {
   SBM.m = await import('../systems/live.js'); window.__sbReady = true; emit()
   SEM.m = await import('../systems/liveE.js'); window.__seReady = true; emit()
   SCM.m = await import('../systems/liveC.js'); window.__scReady = true; emit()
-  preloadBag()
   import('../ui/journal/book/preload.js').then(j => j.preloadJournal())
   bootStage('systems', 1)
 })
@@ -81,24 +82,11 @@ function Fly() {
   const hold = q.has('pick')
   return <>{list.map(f => <div key={f.id} className={'tp-fly' + (hold ? ' hold' : '')} style={{ '--x0': f.x + 'px', '--y0': f.y + 'px', '--x1': (bag ? bag.x + bag.width / 2 : innerWidth - 60) + 'px', '--y1': (bag ? bag.y + bag.height / 2 : 60) + 'px' }}><Icon id={f.item} size={46} /></div>)}</>
 }
-function Slot({ id, n, onClick, tag }) {
-  const perfect = typeof id === 'string' && id.endsWith('_perfect')
-  const icon = perfect ? id.slice(0, -8) : id
-  const item = ITEMS[id] || ITEMS[icon] || { name: id, desc: '' }
-  return <button className={'tp-slot' + (onClick ? ' act' : '') + (perfect ? ' perfect' : '')} onClick={onClick} title={item.desc}><Icon id={icon} size={52} />{perfect && <i className="tp-spark" aria-label="perfect">✦</i>}<span className="nm">{item.name}</span>{n != null && <span className="ct">×{n}</span>}{tag && <span className="tag">{tag}</span>}</button>
+function BagPanel() {
+  return <Suspense fallback={null}><BagSatchel sbm={SBM} onReset={() => {
+    if (confirm('Start over? Your bag, tools, decor and the bridge will be reset.')) { reset(); setPanel(null) }
+  }} /></Suspense>
 }
-function Bag() {
-  const inv = Object.entries(G.s.inv).filter(([, n]) => n > 0), decor = inv.filter(([k]) => DECOR.includes(k)), food = inv.filter(([k]) => ITEMS[k] && ITEMS[k].cat === 'food'), mats = inv.filter(([k]) => ITEMS[k] && !DECOR.includes(k) && ITEMS[k].cat !== 'food')
-  return <Panel title="Bag" icon="bag" onClose={() => setPanel(null)}>
-    <h4>Tools</h4><div className="tp-row">{TOOLS.map(t => G.s.tools[t] ? <Slot key={t} id={t} tag="owned" /> : <div key={t} className="tp-slot ghost"><Icon id={t} size={52} dim /><span className="nm">{ITEMS[t].name}</span><span className="tag dim">not yet</span></div>)}</div>
-    <h4>Gathered</h4>{mats.length ? <div className="tp-grid">{mats.map(([k, n]) => <Slot key={k} id={k} n={n} />)}</div> : <p className="tp-empty">Nothing yet — wander the forest and press E near things that shimmer.</p>}
-    {!!food.length && <><h4>Food <small>tap to eat — some give a little boost</small></h4><div className="tp-grid">{food.map(([k, n]) => { const b = SBM.m && SBM.m.buffFor(k); return <Slot key={k} id={k} n={n} onClick={b ? () => SBM.m.eatFood(k) : undefined} tag={b ? 'eat · ' + b : undefined} /> })}</div></>}
-    {!!decor.length && <><h4>Decor <small>tap to place near Home</small></h4><div className="tp-grid">{decor.map(([k, n]) => <Slot key={k} id={k} n={n} onClick={() => startPlace(k)} tag="place" />)}</div></>}
-    <div className="tp-foot"><span>{Object.keys(G.s.seen).length} / {Object.keys(ITEMS).length} things discovered</span><button className="tp-link" onClick={() => { if (q.has('ui') || confirm('Start over? Your bag, tools, decor and the bridge will be reset.')) { reset(); setPanel(null) } }}>Reset save</button></div>
-  </Panel>
-}
-// The Bag: the leather satchel when it fits the screen, the plain list panel on small portrait phones.
-function BagPanel() { return useSatchelFits() ? <BagSatchel sbm={SBM} onReset={() => { if (q.has('ui') || confirm('Start over? Your bag, tools, decor and the bridge will be reset.')) { reset(); setPanel(null) } }} /> : <Bag /> }
 function Recipes() {
   const bench = G.ui.atBench && G.near?.kind === 'bench' || q.get('ui') === 'craft'
   const cats = ['Tools', 'Food', 'Garden', 'Keepsakes', 'Decor', 'Unlock']
@@ -125,46 +113,19 @@ function Panel({ title, icon, children, onClose, wide }) {
     <div className="tp-head"><Icon id={icon} size={44} /><h3>{title}</h3><button className="tp-x" onClick={onClose} aria-label="close"><Icon id="close" size={32} wash={false} /></button></div>
     <div className="tp-scroll">{children}</div></div></div>
 }
-// fishing (Stage C, calmer): wait for a bite, then hold E / Space / the bar to lift the net and keep it on the fish.
-// Progress fills while it's on the fish and drains slowly off it; nothing snaps, it only slips away after a long miss.
-const STATE_MSG = { cast: 'Casting…', wait: 'Waiting for a bite…', bite: 'A bite! Hold to start reeling', caught: 'Got it!', slipped: 'It slipped away…' }
-function Fishing() {
-  const f = G.ui.fish, fishEl = useRef(), barEl = useRef(), progEl = useRef(), [phase, setPhase] = useState('wait'), st = useRef(null), hold = useRef(false), roll = useRef(null)
-  useEffect(() => {
-    if (!f) return; let raf, done = false
-    roll.current = SCM.m ? SCM.m.rollFor(f.spot) : { fishId: f.spot && f.spot.includes('harbour') ? 'mackerel' : 'minnow', size: 12 }
-    const s = st.current = window.__fishSt = newReel(roll.current.fishId, Math.floor(Math.random() * 1e6))
-    if (q.has('fish')) { s.state = 'reel'; s.wait = 0; s.prog = +q.get('fish') || 0.6 } // screenshots: skip the wait, freeze the bar
-    setPhase(s.state)
-    let last = 0
-    const loop = (t) => { if (window.__fishPause) { raf = requestAnimationFrame(loop); return } // screenshot hold
-      const dt = last ? reelDt(s.state, (t - last) / 1000) : 0; last = t; const was = s.state
-      if (!q.has('fish') || s.state !== 'reel') fishStep(s, dt, hold.current)
-      if (fishEl.current) fishEl.current.style.left = (s.fx * 100) + '%'
-      if (barEl.current) { barEl.current.style.left = ((s.bar - REEL.barW / 2) * 100) + '%'; barEl.current.classList.toggle('on', Math.abs(s.fx - s.bar) < REEL.barW / 2) }
-      if (progEl.current) progEl.current.style.width = (s.prog * 100) + '%'
-      if (s.state !== was) setPhase(s.state)
-      if (!done && (s.state === 'caught' || s.state === 'slipped')) { done = true; const ok = s.state === 'caught'
-        setTimeout(() => { GAME.actions.fishResult(ok); if (ok && SCM.m) SCM.m.onCatch(roll.current) }, 600) }
-      raf = requestAnimationFrame(loop) }
-    raf = requestAnimationFrame(loop)
-    const key = (e) => { if (['KeyE', 'Space', 'Enter'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); hold.current = e.type === 'keydown' } if (e.code === 'Escape' && e.type === 'keydown') { G.ui.fish = null; emit() } }
-    const up = () => { hold.current = false }
-    addEventListener('keydown', key, true); addEventListener('keyup', key, true); addEventListener('pointerup', up); addEventListener('pointercancel', up)
-    return () => { cancelAnimationFrame(raf); removeEventListener('keydown', key, true); removeEventListener('keyup', key, true); removeEventListener('pointerup', up); removeEventListener('pointercancel', up) }
-  }, [f?.spot, f?.t0])
-  if (!f) return null
-  const reeling = phase === 'reel'
-  return <div className={'tp-fish tp-fish-c paper ph-' + phase} onPointerDown={e => { e.preventDefault(); hold.current = true }}>
-    <div className="tp-head small"><Icon id="rod" size={38} /><h3>{reeling ? 'Reel it in, gently…' : STATE_MSG[phase] || 'Fishing'}</h3></div>
-    <div className="tp-bar">{reeling && <div className="net" ref={barEl} style={{ width: REEL.barW * 100 + '%' }} />}<div className="mk" ref={fishEl}><Icon id="fish" size={34} wash={false} /></div><svg className="waves" viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M0 6 Q5 2 10 6 T20 6 T30 6 T40 6 T50 6 T60 6 T70 6 T80 6 T90 6 T100 6" fill="none" stroke="#fff" strokeOpacity=".6" strokeWidth="1.2" /></svg></div>
-    <div className="tp-reel"><i ref={progEl} /></div>
-    <p>{reeling ? (TOUCH ? <>Hold the bar to lift the net, let go to lower it. Keep it on the fish.</> : <>Hold <span className="key">E</span> / <span className="key">Space</span> to lift the net, let go to lower it. Keep it on the fish.</>) : phase === 'bite' ? (TOUCH ? 'Tap and hold!' : <>Hold <span className="key">E</span> to start reeling</>) : <>Relax… <span className="key">Esc</span> to stop</>}</p>
-  </div>
+function Fishing(){
+  const cast=G.ui.fish,live=SCM.m
+  if(!cast||!live)return null
+  return <Suspense fallback={null}><FishingSession key={cast.t0} cast={cast} live={live} freeze={q.get('fish')}
+    cancel={()=>{if(G.ui.fish===cast){G.ui.fish=null;emit()}}}
+    finish={(ok,roll)=>{
+      if(G.ui.fish!==cast)return
+      if(GAME.actions.fishResult(ok)&&ok){cast.companion?.land(roll.fishId);live.onCatch({...roll,vessel:cast.target?.id.split('-')[2],snapshot:cast.snapshot})}
+    }}/></Suspense>
 }
 function PlaceBar() {
   const p = G.ui.place; if (!p) return null
-  return <div className="tp-placebar g-glass"><Icon id={p.item} size={40} /><span>Placing <b>{ITEMS[p.item].name}</b></span>
+  return <div className="tp-placebar g-glass"><Icon id={p.item} size={40} /><span>Placing <b>{decorName(p.item)}</b></span>
     <button onClick={() => { p.rot += Math.PI / 4; emit() }}><Icon id="rotate" size={26} wash={false} />{TOUCH ? ' Turn' : ' R'}</button>
     <button className="go" onClick={confirmPlace}><Icon id="check" size={26} wash={false} /> Place</button>
     <button onClick={() => { G.ui.place = null; emit() }}><Icon id="close" size={24} wash={false} />{TOUCH ? ' Cancel' : ' Esc'}</button></div>
@@ -239,8 +200,9 @@ export function GameUI() {
   useEffect(() => subscribeView(setView), [])
   useEffect(() => {
     const k = (e) => {
+      if (['bag','workshop','kitchen'].includes(G.ui.panel) && (e.code === 'Tab' || (e.target?.matches?.('input,select') && e.code !== 'Escape'))) return
       if (e.repeat || (G.ui.panel === 'cottage' && e.code !== 'Escape')) return
-      if (G.ui.fish || G.ui.lock || G.ui.cook) return
+      if (G.ui.fish || G.ui.lock || G.ui.cook || ['catch','together'].includes(G.ui.panel)) return
       if (G.ui.place) { if (e.code === 'KeyR') { G.ui.place.rot += Math.PI / 4; emit() } else if (e.code === 'KeyE' || e.code === 'Enter') confirmPlace(); else if (e.code === 'Escape') { G.ui.place = null; emit() } return }
       if (e.code === 'Escape') { setPanel(null); G.ui.atBench = false }
       else if (e.code === 'KeyB' || e.code === 'KeyI' || e.code === 'Tab') { e.preventDefault(); setPanel('bag') }
@@ -258,6 +220,7 @@ export function GameUI() {
   }, [])
   const panel = G.ui.panel === 'craft' ? 'recipes' : G.ui.panel
   return <div className="tp-ui">
+    {G.s.settings.activityCaptions&&<ActivityCaption/>}
     <IconDefs /><span className="g-defs" aria-hidden="true" dangerouslySetInnerHTML={{ __html: GLYPH_DEFS }} />
     <Clock /><RideChip />
     {TOUCH ? <PhoneCorners /> : <DeskButtons />}
@@ -265,6 +228,10 @@ export function GameUI() {
     <WorldPrompt act={() => GAME.actions.act?.()} hidden={!!(G.ui.panel || G.ui.fish || G.ui.place || G.ui.lock || view === 'orbit')} /><Toasts /><Fly /><PlaceBar /><Fishing />
     {G.ui.cook && <Suspense fallback={null}><CookOverlay /></Suspense>}
     {panel === 'cottage' && <Suspense fallback={null}><CottagePanel /></Suspense>}
+    {panel==='kitchen'&&G.making&&<Suspense fallback={null}><Kitchen s={G.s} initial={G.ui.kitchen.id} atStove={G.ui.kitchen.atStove}
+      change={emit} close={()=>setPanel(null)} bag={()=>setPanel('bag')} complete={r=>{G.fieldBook?.find(r.id);G.onActivity?.('cook');emit()}} eat={id=>SBM.m?.eatFood(id)}/></Suspense>}
+    {panel==='workshop'&&G.making&&<Suspense fallback={null}><Workshop s={G.s} initial={G.ui.making.id}
+      available={G.ui.making.stations} close={()=>setPanel(null)} complete={G.making.complete} change={emit} place={startPlace}/></Suspense>}
     {panel === 'bag' && <BagPanel />}{panel === 'recipes' && <Recipes />}
     {SBM.m && <Suspense fallback={null}><StageBPanels /><BootMark name="panelsB" /></Suspense>}
     {SCM.m && <Suspense fallback={null}><StageCPanels /><BootMark name="panelsC" /></Suspense>}
@@ -273,3 +240,18 @@ export function GameUI() {
 // Stage B ambient audio + piano loop (src/audio): arms now, starts on the first gesture via startAudio({ getListener, getZones })
 // with Studio's defaults (zones.js). The SettingsPanel replaces the built-in speaker chip.
 armAudio({ chip: false })
+
+function ActivityCaption(){
+  const [text,show]=useState('')
+  useEffect(()=>{
+    let timer
+    function hear(e){
+      clearTimeout(timer)
+      show(e.detail)
+      timer=setTimeout(()=>show(''),1350)
+    }
+    window.addEventListener('tp-activity',hear)
+    return ()=>{clearTimeout(timer);window.removeEventListener('tp-activity',hear)}
+  },[])
+  return <span className="tp-activity-caption" role="status" aria-atomic="true">{text}</span>
+}

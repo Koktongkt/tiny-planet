@@ -4,9 +4,18 @@
 // to MU.step (HOME.alt). Prompts are 'inside' entries, so nothing outdoors competes. Studio's layout: MUSEUM / MDOOR /
 // MBLOCKS / slotNear (art/museum/layout.js).
 import * as THREE from 'three'
-import { MUSEUM, MDOOR, MBLOCKS, slotNear } from '../art/museum/layout.js'
+import { MUSEUM, MDOOR, PROFESSOR, MBLOCKS, slotNear } from '../art/museum/layout.js'
 import { HOME } from '../home/state.js'
-import { G, emit, count } from '../game/store.js'
+import { NPCS } from '../talk/state.js'
+const curator=()=>NPCS.find(n=>n.key==='scholar')
+export const curatorPresent=()=>!!curator()?.inMuseum
+export function bindCurator(model){
+  const npc=curator()
+  if(!npc)return
+  npc.hallModel=model
+  if(model)model.visible=!!npc.inMuseum
+}
+import { G, emit } from '../game/store.js'
 import { PAD, CAM } from '../touch.jsx'
 import { actLocked, startAct } from '../act.js'
 export const MLAYER = 6
@@ -68,19 +77,29 @@ export async function exit() {
   MU.busy = false
   await fadeTo(0, 520)
 }
-// Hoshino's catalogue card for a slot: 'donate' when she carries one that isn't on display yet, else 'inspect'
+// The cases open their own record. The professor handles physical donations.
 export function openSlot(id) {
-  const mode = G.s.museum.donated[id] === undefined && count(id) > 0 ? 'donate' : 'inspect'
-  G.ui.donate = { id, mode }; G.ui.panel = 'donate'; emit()
+  G.ui.donate = { id, mode: 'inspect' }; G.ui.panel = 'donate'; emit()
 }
 MU.open = openSlot
-// prompts while inside: plinths / tank slots (look or donate) and the door
 export function nearInside(consider, SC) {
   if (!MU.inside) return
   const mp = MU.mp, dd = Math.hypot(mp.x - MDOOR.x, mp.z - MDOOR.z)
   if (dd < 0.42) consider({ kind: 'ext', inside: true, id: 'museum-exit', at: (out) => toWorld(MDOOR.x, 0.7, MDOOR.z, out), icon: 'leaf', verb: 'Leave', name: 'the museum', act: () => exit() }, dd * 0.01, 1)
+  const distance = () => Math.hypot(mp.x-PROFESSOR.x,mp.z-PROFESSOR.z)
+  if (distance() < .47) consider({kind:'ext',inside:true,id:'museum-hoshino',
+    at:out=>toWorld(PROFESSOR.x,.54,PROFESSOR.z,out),icon:'book',verb:curatorPresent()?'Talk to':'Open',name:curatorPresent()?'Hoshino':'Donation ledger',
+    act(){
+      if(!MU.inside||MU.busy||G.ui.panel||distance()>=.47)return
+      if(curatorPresent())window.__sb?.meet?.('scholar')
+      G.ui.donate={mode:curatorPresent()?'desk':'ledger'}
+      G.ui.panel='donate'
+      emit()
+    }
+  },distance()*.01,1)
   const s = slotNear(mp.x, mp.z, 0.36); if (!s) return
-  const don = G.s.museum.donated[s.id] !== undefined, have = count(s.id) > 0, nm = SC.itemName(s.id)
-  const mode = don || !have ? 'inspect' : 'donate'
-  consider({ kind: 'ext', inside: true, id: 'mslot-' + s.id + mode, at: (out) => toWorld(s.x, 0.5, s.z, out), icon: don || have ? s.id : 'book', verb: mode === 'donate' ? 'Donate' : 'Look at', name: don || have ? nm : 'the empty plinth', act: () => openSlot(s.id) }, 0.002 + Math.hypot(mp.x - s.x, mp.z - s.z) * 0.01, 1)
+  const shown=G.s.museum.donated[s.id]!=null
+  consider({kind:'ext',inside:true,id:'mslot-'+s.id+'inspect',at:out=>toWorld(s.x,.5,s.z,out),
+    icon:shown?s.id:'book',verb:'Inspect',name:shown?SC.itemName(s.id):s.kind==='fish'?'aquarium':'plinth',
+    act:()=>openSlot(s.id)},.002+Math.hypot(mp.x-s.x,mp.z-s.z)*.01,1)
 }

@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiny Planet · Field finds</title>
+<style>
+*{box-sizing:border-box}body{--sky:#e0ebe0;--soil:#c5d5a6;margin:0;background:#faf6eb;color:#403b31;font:15px system-ui}body[data-find=shell]{--sky:#cde5e4;--soil:#f0c99c}body[data-find=honey],body[data-find=rice]{--sky:#ffe6ae;--soil:#e8c87e}body[data-find=crystal]{--sky:#d5d8ef;--soil:#b9c8df}
+main{max-width:1080px;margin:auto;padding:3vh 4vw}h1,h2{font:normal clamp(28px,4vw,44px) Georgia;margin:0}h2{font-size:26px;margin:5px 0}small{letter-spacing:2px;font-weight:650;color:#55705b;font-size:11px}section{background:radial-gradient(ellipse at 50% 44%,#fff9dd88,transparent 68%),linear-gradient(var(--sky),#f0f2dc 70%,var(--soil));height:clamp(285px,50vh,555px);border-radius:24px;position:relative;overflow:hidden}nav,footer,header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}button,select{border:1px solid #ded9ca;font:inherit;background:#fffdf8;color:inherit;border-radius:13px;padding:9px 15px;cursor:pointer}button[aria-pressed=true],#play{background:#345a49;color:white}input{accent-color:#345a49;flex:1;min-width:100px}output{font-size:13px;min-width:105px;text-align:right}p{line-height:1.45;font-size:14px;margin:5px 0;color:#656451}label{position:absolute;top:14px;left:0;width:50%;text-align:center;pointer-events:none;font-weight:600;font-size:14px}label:last-child{left:50%}header{justify-content:space-between}select{max-width:100%}article{border-top:1px solid #e1decd;padding-top:12px}#details{font-size:12px}nav button:last-child{margin-left:auto}
+@media(max-width:580px){button,select{font-size:13px;padding:8px}nav,footer{gap:5px}main{padding:14px 3vw}section{height:35vh}header select{max-width:52%}output{min-width:0}label{font-size:12px}}
+
+body[data-terrain=lake],body[data-terrain=coast]{--sky:#d0e9ee;--soil:#f3d7ac}
+body[data-terrain=peak],body[data-terrain=snow]{--sky:#dcdcf2;--soil:#c8d6eb}
+body[data-terrain=field],body[data-terrain=farm]{--sky:#ffeed0;--soil:#efcb83}
+#browse{display:flex;align-items:center;gap:7px}#browse select{min-width:0;max-width:37%;flex:1}
+#count{font-variant-numeric:tabular-nums;color:#52725b;font-size:13px}#kind{float:right;background:#e4ead8;padding:4px 9px;border-radius:8px;color:#456148;font-size:12px}
+@media(max-width:540px){#browse{display:grid;grid-template-columns:1fr auto auto auto}#browse select{max-width:100%}#browse select:first-child{grid-column:1/-1}section{height:33vh}footer{margin:8px 0}}
+</style></head><body><main>
+<small>TINY PLANET &nbsp; / &nbsp; COLLECTIONS &nbsp; B</small>
+<header><h1>Field finds</h1><span id="count"></span></header>
+<div id="browse"><select aria-label="Collectible"></select><select id="phase" aria-label="Phase"><option value="">All phases</option><option value="new">New 99</option><option value="05">5 · Forest</option><option value="06">6 · Farms</option><option value="07">7 · Water</option><option value="08">8 · Peak & seasons</option><option value="approved">Approved 8</option></select><button id="back" aria-label="Previous item">←</button><button id="next" aria-label="Next item">→</button></div>
+<nav><button data-view="detail" aria-pressed="true">Close-up</button><button data-view="site">Habitat</button><button data-view="pickup">Pickup</button><button data-view="icon">Icon</button><button id="turn">Rotate</button></nav>
+<section><div id="scene" style="height:100%"></div><label>Previous model</label><label>New model</label></section>
+<footer><button id="play">Pause</button><button id="grip">Contact</button><button id="lift">Hold</button><select id="speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option></select><input aria-label="Action time" type="range" min="0" max="1000" value="0"><output>Preparing…</output></footer>
+<article><span id="kind"></span><small id="place"></small><h2 id="name"></h2><p id="note"></p><p id="details"></p></article>
+</main><script type="module">
+history.replaceState(null,'',location.pathname+'?nosave')
+import('./studios/collection.jsx')
+</script></body></html>

@@ -108,3 +108,9 @@ KT's four cat recordings (two single meows, a 'playful cat meowing' take with on
 ### Windmill axle
 
 The meadow mill calls the `mill_axle` recipe once per half rotation. The shared Sounds slider and mute control apply. The nearby player hears a filtered wooden rub and a soft knock. Pitch follows wheel speed. Position and indoor checks live with the axle in `src/world/MeadowField.jsx`.
+
+## Collections · Milestone K
+
+The unlocked graph loads `activities.mp3` once. This mono bank contains 13 original nonmusical effects cut and leveled from two generated effects recordings. Allow about 1.9 MiB for decoded samples at 48 kHz in addition to earlier estimates. Keep the slice lengths in `activities.js` synchronized with the file and retain 100 ms between slices.
+
+The effects bus limits this bank to four simultaneous voices. Muting or hiding the page stops playback. Disposal aborts pending loading and releases the buffer. A missed or unavailable cue never queues a late replay. The action layer emits captions independently, so they remain usable with audio off.

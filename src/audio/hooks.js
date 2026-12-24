@@ -39,10 +39,10 @@ export function hookGame(S, w = window) {
     const G = w.__game && w.__game.G
     // fishing: the reel state machine (UI.jsx keeps it on window.__fishSt)
     const f = w.__fishSt
-    if (f && f !== st.fish) { st.fish = f; st.fs = f.state; play('plop') }
+    if (f && f !== st.fish) { st.fish = f; st.fs = f.state; if(!f.activityAudio)play('plop') }
     else if (f && f.state !== st.fs) { st.fs = f.state
       if (f.state === 'bite') play('bite'); else if (f.state === 'caught') play(RARE[f.fishId] || 'catch', { delay: 0.35 }); else if (f.state === 'slipped') play('slip') }
-    if (f && f.state === 'reel' && f.bv > 0.04 && (!G || G.ui.fish)) { const gap = 0.16 / Math.min(1.6, 0.4 + f.bv * 2); let t = Math.max(st.reelT, now); while (t < now + look) { play('reel', { at: t, rate: 0.9 + Math.random() * 0.2 }); t += gap } st.reelT = t }
+    if (f && !f.activityAudio && f.state === 'reel' && f.bv > 0.04 && (!G || G.ui.fish)) { const gap = 0.16 / Math.min(1.6, 0.4 + f.bv * 2); let t = Math.max(st.reelT, now); while (t < now + look) { play('reel', { at: t, rate: 0.9 + Math.random() * 0.2 }); t += gap } st.reelT = t }
     // dialogue: a voice per page (Hoshino hums, villagers chirp at their own pitch)
     const T = w.__talk, who = T && T.open
     if (who && (who !== st.talk || T.page !== st.page)) { const key = who.key || ''

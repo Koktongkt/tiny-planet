@@ -19,7 +19,7 @@ import {coastRocks} from './world/coastRocks.js'
 import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
 import {guestBank,restingAtLake} from './world/lakeBank.js'
 import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
-import {fragmentBlocks} from './world/lakeField.js'
+import {fragmentBlocks,scholarStop} from './world/lakeField.js'
 import {peak,outsideGrove} from './world/peakLayout.js'
 import {teaGuestSeat,teaTable,teaSeats,teaWait} from './world/teaHouse.js'
 import {TEA,TEA_SIP_DUR,guestStool,guestGone} from './world/teaSeats.js'
@@ -141,7 +141,7 @@ import { CAT } from './pets/catState.js'
 // Gather & Craft is fetched after the first frame; until then these are inert stubs.
 let ropeLift = () => 0, ropePass = () => false, gameBlocksKeys = () => false
 const GM = { W: null, U: null }
-import { newDay, G, toast } from './game/store.js'
+import { newDay, G, toast, emit as emitMuseum } from "./game/store.js"
 import {visitIndex,railVisit,visitRoute} from './npc/railVisits.js'
 import {platformLife} from './world/railLife.js'
 import { aboard,liveRail,passenger,travelActive,gradeGround, railTerrain, railTour, tourActive, lonAtArc, railStudy, railDraft, railOff, railDir, railPoint, railBehind, railHeight, TRESTLE } from './world/railway.js'
@@ -1121,6 +1121,7 @@ function Walker({ w, i }) {
         const index=visitIndex(w.key,pl.stage,per,day,fraction(rot.a,per),wet)
         if(index>=0 && (!talking&&!greetHold || L.railStop))pl=railVisit(index)
       }
+      if(w.key==='scholar')pl=scholarStop(pl,G.s.day,!npc.inMuseum&&(talking||greetHold||st.gift||w.event||npc.trip))
       if (w.teaVisit && !pl.teaSeat) guestGone(npc.key)
       if (COOK_STOP && chibiCook(w)) pl = [pe].flat().find(x => x.stage === COOK_STOP) || pl // debug: ?cookStop=cook|tout|stroll holds that stop
       if (!L.cur) { L.cur = (visiting && w.homeRow ? w.homeRow : pl.n).clone().normalize(); L.curF.copy(pl.at).sub(L.cur) }
@@ -1585,7 +1586,16 @@ function Walker({ w, i }) {
       _f.copy(g.position).applyMatrix4(planetRef.current.matrixWorld); _c0.setFromMatrixPosition(planetRef.current.matrixWorld)
       const up = _wy.copy(_f).sub(_c0).normalize(), toCam = _wz.copy(camera.position).sub(_f).normalize()
       g.visible = up.dot(toCam) > (TOUCH && VIEW.mode === 'orbit' ? 0.5 : -0.05) && (VIEW.mode === 'orbit' || /* mobile orbit: skip the few-px villagers along the limb */ camera.position.distanceTo(_f) < (TOUCH ? 7 : 10) /* polish-ship: tighter villager range to fit village budget */) } else g.visible = true
-    if(st.millHidden || st.forestHidden || st.quayHidden){g.visible=false;npc.ready=false;actors.remove(npc)}
+    if(npc.key==='scholar'){
+      const inside=!!(npc.stage==='museumDesk'&&goalN&&(npc.inMuseum||n.distanceToSquared(goalN)<(.052/R)**2))
+      if(inside!==!!npc.inMuseum){
+        npc.inMuseum=inside
+        // Hide the departing model before React unmounts the hall subtree.
+        if(npc.hallModel)npc.hallModel.visible=inside
+        emitMuseum()
+      }
+    }
+    if(npc.inMuseum || st.millHidden || st.forestHidden || st.quayHidden){g.visible=false;npc.ready=false;actors.remove(npc)}
     }
     L.placed = true
   })
@@ -1686,7 +1696,7 @@ function stepPlayer(dt) {
   // camera-relative movement: WASD / arrows / the stick are screen directions; she turns toward the way she walks
   const mi = moveIntent(KEYS, PAD)
   if(P.sailing){
-    const locked=gameBlocksKeys()||actLocked()||VIEW.mode!=='follow'
+    const locked=G.ui.fish||gameBlocksKeys()||actLocked()||VIEW.mode!=='follow'
     const throttle=PAD.active?PAD.y:mi.y,steer=PAD.active?PAD.x:mi.x
     P.harbour.step(P,dt,locked||Math.abs(throttle)<.1?0:throttle,locked||Math.abs(steer)<.09?0:steer)
     actors.remove(P)
@@ -1710,7 +1720,7 @@ function stepPlayer(dt) {
   const run = !P.moveTrolley && (KEYS.shift || (PAD.active && PAD.run))
   let go = f
   if (gameBlocksKeys() && G.ui.panel) go = 0
-  if (actLocked()) { go = 0; turn = 0; P.target = null } // polish: she stands still during an action
+  if (actLocked() || G.ui.fish) { go = 0; turn = 0; P.target = null } // polish: she stands still during an action
   if (f || turn) P.target = null
   if (turn && !P.rowing) P.fwd.applyAxisAngle(P.n, turn * Math.min(1, dt * 10)) // ease toward the wanted way (camera-relative)
   if (KM) P.fwd.lerp(_cx.copy(KM.face).projectOnPlane(P.n).normalize(), Math.min(1, dt * 6)).normalize()
@@ -1721,7 +1731,7 @@ function stepPlayer(dt) {
   }
   if (P.target) {
     const tg = P.target.clone().addScaledVector(P.n, -P.n.dot(P.target))
-    if (P.n.angleTo(P.target) < 0.015 || tg.lengthSq() < 1e-8) P.target = null
+    if (P.n.angleTo(P.target) < (P.target === P.fieldStand ? .032/R : .015) || tg.lengthSq() < 1e-8) P.target = null
     else {
       tg.normalize()
       go = P.moveTrolley && tg.dot(P.fwd)<Math.cos(Math.PI*.65) ? -1 : 1
@@ -1948,7 +1958,8 @@ function Traveller() {
     PST.wingFrame=planetRef.current
     PST.rootRest=P.marketSeat?.forest==='root'
     PST.meadowPose=P.marketSeat?.pose
-    tickAct(PST)
+    tickAct(PST,dt)
+    PST.quayPose = ACT.stow?.pose
     if (P.moveTrolley && !HOME.inside && !HOME.alt) { PST.act='pushCart'; PST.ownAct=true; PST.actW=1 }
     if ((P.marketSeat || P.rowing || (P.sailing&&P.harbour.seated)) && !HOME.inside && !HOME.alt) { PST.act='sit'; PST.ownAct=true; PST.actW=1 }
     // at the tea house: a cup poured by Shizuka, drunk sitting (art/chibi/acts.js 'sit' with st.teaSip)
@@ -2385,7 +2396,7 @@ function PlantVisibility(){
     const grove=woodland&&VIEW.mode==='follow'&&(P.n.distanceToSquared(Zc.forest)<.33||nearNorthWood(P.n))
     // The rail verge shares broad grass and shrub batches with the rest of
     // the landscape. Cull their hidden instances after the ride camera moves.
-    const trackside=liveRail&&!TOUCH&&VIEW.mode==='follow'
+    const trackside=liveRail&&VIEW.mode==='follow'
     if(!grove&&!trackside&&!active.current)return
     active.current=grove||trackside
     let parent=null
@@ -2424,10 +2435,12 @@ function HorizonCull() {
     // Rig runs after this pass. Refresh once its outdoor snap has landed.
     const exit = HOME.exitFrame
     const refresh = exit && !exit.culled && camera.layers.mask === 1
+    const fieldSnap=import.meta.env.DEV && window.__fieldRefresh>0
+    if(fieldSnap)window.__fieldRefresh--
     const orbit = VIEW.mode === 'orbit'
     const switched = last.current.orbit !== orbit
     if (switched && !orbit) detail.restore()
-    const pl = planetRef.current; if (!pl || (n.current++ % 4 && !refresh && !switched)) return
+    const pl = planetRef.current; if (!pl || (n.current++ % 4 && !refresh && !switched && !fieldSnap)) return
     // Revisit lazy scenery and new villagers promptly even on slow renderers.
     const stages = Object.keys(BOOT.done).length
     const rebuild = switched || last.current.stages !== stages || n.current % 240 === 1

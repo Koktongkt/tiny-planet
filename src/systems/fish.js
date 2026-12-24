@@ -1,6 +1,5 @@
 // Stage C fishing (pure; unit-tested): species table, catch rolls, the calmer reel minigame and the catch log.
-// Inventory keeps ONE generic 'fish' item (all recipes unchanged); species live in G.s.fish[id] = { count, best, firstDay }.
-// RARE_ITEMS are also added as their own items (gifts / museum). Studio writes the names + blurbs (itemsC.js);
+// One named inventory item per catch. Lifetime records survive use, gifting and donation.
 // Codor balances w (weights), sizes and filters here.
 // The species table is Studio's draft (game/fishTable.js: spots, season, time, weather, rarity); Codor balances it here:
 // BAL overrides per species and the rarity weights W. Balance rules (unit-tested): every habitat always has a common
@@ -18,13 +17,13 @@ export const FISH = Object.fromEntries(DRAFT.map(f => { const b = BAL[f.id] || {
 export const FISH_IDS = Object.keys(FISH)
 export const RARE_ITEMS = RARE_FISH_ITEMS
 export const RARE = { common: 0, uncommon: 1, rare: 2, legend: 3 }
-// spot zone -> habitat (existing spots are 'lake' and 'harbour'; river spots may be added later)
-export const habitatOf = (zone) => zone === 'harbour' ? 'harbour' : zone === 'river' ? 'river' : 'lake'
+export const habitats = [...new Set(DRAFT.flatMap(f=>f.spots))]
+export const habitatOf = zone => habitats.includes(zone) ? zone : 'lake'
 const fits = (v, x) => v === 'any' || v.includes(x)
 // ctx: { season, period, kind: 'clear'|'rain', lucky? }. Returns the weighted candidate list (for tests / journal hints)
 export function candidates(habitat, ctx) {
   const out = [], wet = ctx.kind === 'rain'
-  for (const id of FISH_IDS) { const f = FISH[id]; if (!f.spots.includes(habitat) || !fits(f.season, ctx.season) || !fits(f.time, ctx.period)) continue
+  for (const id of FISH_IDS) { const f = FISH[id]; if (!f.spots.includes(habitat) || (!fits(f.season, ctx.season) && !(ctx.summerArchive && ctx.season==='summer')) || !fits(f.time, ctx.period)) continue
     if ((f.weather === 'rain' && !wet) || (f.weather === 'clear' && wet)) continue
     let w = f.w; if (wet && (f.weather === 'rain' || RAIN_LOVERS.includes(id))) w *= 2; if (ctx.lucky && RARE[f.rarity] >= 2) w *= 1.5
     out.push([id, w]) }
@@ -38,6 +37,13 @@ export function rollFish(habitat, ctx, rng = Math.random) {
   const [a, b] = FISH[id].size, t = (rng() + rng()) / 2
   return { fishId: id, size: Math.round((a + (b - a) * t) * 10) / 10 }
 }
+// Credit the named portion once. The journal counts all past catches independently.
+export function keepCatch(s,{fishId,size},credit){
+  if(!Object.hasOwn(FISH,fishId)||!Number.isFinite(size)||size<=0)return null
+  const record=recordCatch(s.fish,fishId,size,s.day)
+  credit(fishId,1,true)
+  return record
+}
 // catch log: log = G.s.fish. -> { isNew, isRecord }
 export function recordCatch(log, fishId, size, day) {
   const e = log[fishId], isNew = !e
@@ -46,36 +52,62 @@ export function recordCatch(log, fishId, size, day) {
   return { isNew, isRecord }
 }
 
-// ---------- calmer reel minigame ----------
-// idle -> cast -> wait -> bite -> reel -> caught | slipped. No line snapping, no fail-on-miss: keep the catch bar on the fish
-// to fill progress; off it, progress drains slowly; she only loses it if progress sits at 0 for SLIP_S.
-export const REEL = { fill: 0.35, drain: 0.12, barW: 0.26, rise: 1.1, fall: 0.9, start: 0.3, slipS: 6, castS: 0.65, biteS: 1.2 }
-export const fishSpeed = (rarity) => [0.25, 0.35, 0.47, 0.6][RARE[rarity] ?? 0]
-export function newReel(fishId, seed = 1) { return { state: 'cast', t: 0, fishId, speed: fishSpeed(FISH[fishId]?.rarity), fx: 0.5, ft: 0.5, bar: 0.5, bv: 0, prog: REEL.start, zero: 0, wait: 1.5 + (seed % 1000) / 1000 * 2.5, k: seed >>> 0 } }
-const lcg = (s) => (s.k = (Math.imul(s.k, 1664525) + 1013904223) >>> 0) / 4294967296
-// Cast, wait and bite are timers. A software-GL frame can last seconds; counting at most 50 ms
-// of it means the bite never arrives inside the smoke test. The reel itself stays clamped
-// so one long frame cannot fling the net across the bar.
-export function reelDt(state, elapsed) {
-  const raw = Math.min(2, Math.max(0, elapsed))
-  return state === 'reel' ? Math.min(0.05, raw) : raw
+// One clock for the rod, the float and the input window. A short tap is latched
+// by the controls even if pointerup lands before the next animation frame.
+export const REEL = {castS:1.9, biteS:2.4, slipS:6, landingS:1.16}
+export const fishSpeed = rarity => [.25,.35,.47,.6][RARE[rarity] ?? 0]
+export function newReel(fishId,seed=1,size=FISH[fishId].size[0]){
+  return {state:'cast',t:0,fishId,size,speed:fishSpeed(FISH[fishId].rarity),
+    wait:1.65+(seed%1000)*.0024,side:seed%2?1:-1,fx:.5,bv:0,holding:false,
+    tension:0,prog:0,idle:0,nibble:0,pressed:false,down:false,quiet:false}
 }
-// one step; holding = E/Space/pointer down. Mutates and returns st.
-export function fishStep(st, dt, holding) {
-  st.t += dt
-  if (st.state === 'cast') { if (st.t >= REEL.castS) { st.state = 'wait'; st.t = 0 } return st }
-  if (st.state === 'wait') { if (st.t >= st.wait) { st.state = 'bite'; st.t = 0 } return st }
-  if (st.state === 'bite') { if (holding || st.t >= REEL.biteS) { st.state = 'reel'; st.t = 0 } return st }
-  if (st.state !== 'reel') return st
-  // the fish wanders between gentle targets
-  if (Math.abs(st.ft - st.fx) < 0.02) st.ft = 0.1 + lcg(st) * 0.8
-  st.fx += Math.sign(st.ft - st.fx) * Math.min(Math.abs(st.ft - st.fx), st.speed * dt)
-  // the bar: holding lifts it, releasing lets it settle (soft, damped)
-  st.bv += (holding ? REEL.rise : -REEL.fall) * dt; st.bv *= Math.exp(-dt * 3); st.bar = Math.min(1, Math.max(0, st.bar + st.bv * dt))
-  if ((st.bar === 0 && st.bv < 0) || (st.bar === 1 && st.bv > 0)) st.bv = 0
-  const on = Math.abs(st.fx - st.bar) < REEL.barW / 2
-  st.prog = Math.min(1, Math.max(0, st.prog + (on ? REEL.fill : -REEL.drain) * dt))
-  st.zero = st.prog <= 0 ? st.zero + dt : 0
-  if (st.prog >= 1) { st.state = 'caught'; st.t = 0 } else if (st.zero >= REEL.slipS) { st.state = 'slipped'; st.t = 0 }
-  return st
+export function reelDt(state,elapsed){
+  return Math.max(0,Math.min(state==='reel'?.05:state==='cast'||state==='wait'?2:.1,elapsed))
+}
+function enter(s,state){s.state=state;s.t=0;return s}
+export function fishStep(s,dt,holding){
+  const tap=s.pressed || holding&&!s.down
+  s.pressed=false
+  s.down=holding
+  s.t+=dt
+  if(s.state==='cast')return s.t>=REEL.castS?enter(s,'wait'):s
+  if(s.state==='wait'){
+    // Two shallow nudges, then a sustained dip.
+    const left=s.wait-s.t
+    s.nibble=Math.max(0,1-Math.abs(left-1.02)*6,1-Math.abs(left-.45)*7)
+    return left<=0?enter(s,'bite'):s
+  }
+  if(s.state==='bite'){
+    if(tap||s.quiet&&s.t>=.52){s.tension=.28;return enter(s,'reel')}
+    return s.t>=REEL.biteS*(s.gentle?1.65:1)?enter(s,'slipped'):s
+  }
+  if(s.state!=='reel')return s
+  const pull=.5+.5*Math.sin(s.t*(2+s.speed)+.3)
+  s.fx=.5+s.side*.38*Math.sin(s.t*(2+s.speed))*(1-s.prog*.75)
+  s.holding=holding
+  s.bv=holding?.45:0
+  s.idle=holding?0:s.idle+dt
+  const load=holding?.13+s.speed*pull*1.12:-.94
+  s.tension=Math.max(.04,Math.min(s.quiet?.63:1,s.tension+dt*load))
+  if(s.tension>=1 || s.idle>=REEL.slipS*(s.gentle?1.5:1))return enter(s,'slipped')
+  if(holding)s.prog=Math.min(1,s.prog+dt/(2.05+2.9*s.speed))
+  return s.prog>=1?enter(s,'caught'):s
+}
+
+// A landed fish is kept by default, including on page exit. Only the current
+// card may return its own portion or move it to a museum case, exactly once.
+export function landingChoice(s,fishId){
+  const stock=s.inv[fishId],serial=s.fish[fishId]?.count
+  let done=false
+  return (action,donate,beforeRelease)=>{
+    if(done||!serial||!stock||s.fish[fishId]?.count!==serial||s.inv[fishId]!==stock)return false
+    done=true
+    if(action==='donate'){
+      if(!donate?.(fishId)){done=false;return false}
+    }else if(action==='release'){
+      if(beforeRelease&&!beforeRelease()){done=false;return false}
+      if(!--s.inv[fishId])delete s.inv[fishId]
+    }else if(action!=='keep'){done=false;return false}
+    return true
+  }
 }

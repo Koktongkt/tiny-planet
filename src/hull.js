@@ -35,7 +35,9 @@ export function clusterRad(list, c, ext, R) {
 // projected width of its strongest edge. Ordinary game characters keep their
 // existing threshold. HorizonCull restores rigid layers, but skips skinned meshes.
 export function cullCharacterInk(h, px) {
-  const u = h.o.material.uniforms
+  const u = h.o.material?.uniforms
+  // A cached outline can become a regular mesh between horizon rebuilds.
+  if (!u) return
   const study = u.uInkStudy?.value
   let hide = px < 0.6
   if (study) {

@@ -21,7 +21,7 @@ import {Instanced} from './common.jsx'
 import {plantGeo,plantMaterial,plantOutline} from './art/vegetation/kit.js'
 import {rot} from './time/clock.js'
 import {G} from './game/store.js'
-import {springFlow,goldenHour,ishiCourtStage,lookoutVisitor,pipRest} from './world/lookoutEvents.js'
+import {springFlow,springPhase,goldenHour,ishiCourtStage,lookoutVisitor,pipRest} from './world/lookoutEvents.js'
 import {CourtLife,SpringLife} from './world/PeakLife.jsx'
 
 export {track}
@@ -249,7 +249,7 @@ function Spring(){
      for(let i=0;i<strip.length;i++)attr.array[i]=strip[i]+(wide[i]-strip[i])*volume
      attr.needsUpdate=true;lastFlow=volume
    }
-   phase.current=(phase.current+Math.min(dt,.1)*(.52+volume*.42))%1
+   phase.current=springPhase(phase.current,dt,volume)
    drops.current.children.forEach((o,i)=>flow.getPointAt((phase.current+i/7)%1,o.position))
    const glow=goldenHour(rot.a,daylight.rain||0)
    stoneMat.color.lerpColors(dayTint,amber,glow)

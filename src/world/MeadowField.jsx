@@ -241,22 +241,32 @@ export function wildflowers(items, under = items.filter(it => !it.edge)) {
   for(let family=-1;family<bloomColours.length;family++){
     const plants=family<0?under.filter((it,i)=>i%3===0 || it.s<.09):items.filter(it=>it.family===family)
     if(!plants.length)continue
-    const mesh=new THREE.InstancedMesh(meadowPlant(family),mat,plants.length)
+    // A single sphere for the whole meadow submitted nearly 9,000 grass
+    // clumps even when just one edge was in view. Preserve original yaw indices.
+    const split=family<0&&plants.length>2000
+    const cells=new Map(), geometry=meadowPlant(family)
     plants.forEach((it,i)=>{
-      o.position.copy(it.pos)
-      o.quaternion.copy(it.q)
-      o.rotateY(i*2.39996)
-      o.scale.setScalar(family<0?it.s*1.12:(.19+it.s*.55)*it.flowerScale)
-      o.updateMatrix()
-      mesh.setMatrixAt(i,o.matrix)
+      const cell=split?Math.floor(it.pos.dot(WIND_DIR)/2)+','+Math.floor(it.pos.dot(WIND_SIDE)/2):''
+      if(!cells.has(cell))cells.set(cell,[])
+      cells.get(cell).push(i)
     })
-    mesh.computeBoundingSphere()
-    mesh.boundingSphere.radius+=.45
-    // At planet scale the underlying grass cards still cover every tuft.
-    // Keep the flowers as small coloured crowns rather than drawing every fold.
-    mesh.userData.close = mesh.geometry
-    mesh.userData.far = family < 0 ? null : meadowCrown(family)
-    group.add(mesh)
+    for(const indices of cells.values()){
+      const mesh=new THREE.InstancedMesh(geometry,mat,indices.length)
+      indices.forEach((i,j)=>{
+        const it=plants[i]
+        o.position.copy(it.pos)
+        o.quaternion.copy(it.q)
+        o.rotateY(i*2.39996)
+        o.scale.setScalar(family<0?it.s*1.12:(.19+it.s*.55)*it.flowerScale)
+        o.updateMatrix()
+        mesh.setMatrixAt(j,o.matrix)
+      })
+      mesh.computeBoundingSphere()
+      mesh.boundingSphere.radius+=.45
+      mesh.userData.close = geometry
+      mesh.userData.far = family < 0 ? null : meadowCrown(family)
+      group.add(mesh)
+    }
   }
   return group
 }
@@ -337,7 +347,7 @@ export function MeadowMill({player, home}) {
     if (!sail.current) return
     const rotor = sail.current.rotation
     const before = Math.floor(-rotor.z / Math.PI)
-    rotor.z -= step * speed.current * (1+1.65*(window.meadowLife?.gust||0))
+    rotor.z -= step * speed.current * (1+1.65*(window.meadowLife?.gust||0)+Math.min(1,Math.max(0,(window.__game?.G.sailUntil||0)-t)))
     // One sound per half-turn, so the cadence follows the actual axle.
     if (Math.floor(-rotor.z / Math.PI) !== before && player && !home?.inside && !home?.alt && !window.__museum?.inside) {
       const vol = axleVolume(player.n.angleTo(MILL) * R)

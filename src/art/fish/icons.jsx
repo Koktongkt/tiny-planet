@@ -1,4 +1,4 @@
-// Fish icons for the 12 Stage C species (art-c), same recipe as game/icons.jsx: watercolour wash, flat fills, warm ink
+// Fish icons for all 30 species (art-c), same recipe as game/icons.jsx: watercolour wash, flat fills, warm ink
 // outline, one white highlight, the shared wobble filter. Shapes are generated from the same FISH_ART profile as the 3D
 // models so the icon and the catch match. Import this module (lazy) and call registerFishIcons() once; Icon id = species id.
 import React from 'react'

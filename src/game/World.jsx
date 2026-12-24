@@ -1,3 +1,6 @@
+import {FieldResponse} from '../collections/FieldResponse.jsx'
+import {activity} from '../collections/activity.js'
+import {castSite,CAST_SECONDS} from './castSites.js'
 import {wind} from '../world.js'
 import {actors,bodyRadius} from '../world/blockers.js'
 import {clearCottageForage} from '../world/apothecarySite.js'
@@ -13,7 +16,7 @@ import { OLD_WORLD } from '../world/flag.js'
 import { SLOTS } from '../world/square.js'
 import { advanceBucket, millBucket, wellBucket, pullBucket, BUCKET_TRAVEL } from '../world/wellBucket.js'
 import {bankSeat,lawn,lieOnBank,riseFromBank} from '../world/lakeBank.js'
-import {board,canBoard,canLand,boatAnchor,pierAnchor,dockSeat,atRest,canInspect,inspect,ruins,waterRadius} from '../world/lakeRide.js'
+import {board,canBoard,canLand,boatAnchor,pierAnchor,dockSeat,canInspect,inspect,ruins,waterRadius} from '../world/lakeRide.js'
 import { takeMarketSeat, leaveMarketSeat } from '../world/marketSeat.js'
 import { MILL_WELL, MILL_BENCH } from '../world/meadowLayout.js'
 import { NEAR } from './near.js'
@@ -30,8 +33,10 @@ import { T, C, toon, glow, planetRef } from '../common.jsx'
 import { G, emit, subscribe, add, markTaken, available, toast, count, take } from './store.js'
 import { watchReady } from '../signals.js'
 import { YARD } from '../home/yard.js'
-import { ITEMS, DECOR } from './items.js'
-import { GESTURE_DUR, gestureOf } from './actItems.js'
+import { ITEMS, decorName } from './items.js'
+import { toolRack } from '../collections/gatherTools.js'
+import { repeatNearby } from '../collections/gatherMotion.js'
+import { satchelController } from '../collections/satchel.js'
 import { NEEDS_TOOL } from './recipes.js'
 import { placeSpots, toward } from './spotLayout.js'
 import { FORAGE, forageSpawns } from './forageTable.js'
@@ -41,6 +46,7 @@ import { notePickup } from './prompt/hints.js'
 import { pickTarget, promptWeight } from './prompt/logic.js'
 import { atPlanet, facingCos } from './prompt/anchors.js'
 import { placePrompt } from './prompt/WorldPrompt.jsx'
+import { createFindCue } from '../collections/findCue.js'
 import { setOutline } from './prompt/outline.js'
 // the traveller stands between the camera and the item: on screen near each other, and she is the closer one
 const _cv = new THREE.Vector3(), _cp = new THREE.Vector3(), _ca = new THREE.Vector3()
@@ -112,7 +118,7 @@ const GE = (() => {
 const FORAGE_N = {}, FORAGE_SET = new Set(FORAGE.map(f => f.id)); let forageKey = ''
 function forageTick(onChange) { const k = T.season ? T.season + ((T.wet || 0) * 10 | 0) : ''; if (k === forageKey) return; forageKey = k; if (onChange) setTimeout(onChange, 0)
   for (const id in FORAGE_N) FORAGE_N[id] = 0; if (k) for (const [, id, n] of forageSpawns(T.season, T.wet || 0)) FORAGE_N[id] = n }
-function Prop({ item, s = 1 }) {
+export function Prop({ item, s = 1 }) {
   const t = (k, c) => m(k, c)
   switch (item) {
     case 'wood': return <group scale={s}><Mx geo={GE.cyl} mat={t('wood', '#a8744c')} scale={[0.028, 0.16, 0.028]} position={[0, 0.03, 0]} rotation={[0, 0, Math.PI / 2 - 0.15]} /><Mx geo={GE.cyl} mat={t('wood2', '#8a5a3c')} scale={[0.024, 0.13, 0.024]} position={[0.01, 0.07, 0.02]} rotation={[0.3, 0.6, Math.PI / 2 + 0.1]} /><Mx geo={GE.sph} mat={t('leaf', '#9cc46a')} scale={[0.02, 0.012, 0.03]} position={[0.05, 0.1, 0.03]} /></group>
@@ -129,7 +135,7 @@ function Prop({ item, s = 1 }) {
     case 'clay': return <group scale={s}><Mx geo={GE.sph} mat={t('clay', '#b8aca0')} scale={[0.06, 0.025, 0.05]} position={[0, 0.008, 0]} /><Mx geo={GE.sph} mat={t('clay', '#b8aca0')} scale={[0.03, 0.02, 0.03]} position={[0.04, 0.015, 0.02]} /></group>
     case 'driftwood': return <group scale={s}><Mx geo={GE.cyl} mat={t('drift', '#c8bca8')} scale={[0.02, 0.2, 0.02]} position={[0, 0.015, 0]} rotation={[0.2, 0.4, Math.PI / 2]} /><Mx geo={GE.cyl} mat={t('drift', '#c8bca8')} scale={[0.012, 0.07, 0.012]} position={[0.04, 0.035, 0.02]} rotation={[0, 0, 0.6]} /></group>
     case 'rice': return <group scale={s}>{[0, 1, 2, 3].map(i => <group key={i} position={[Math.cos(i * 1.6) * 0.015, 0, Math.sin(i * 1.6) * 0.015]} rotation={[Math.sin(i) * 0.25, 0, Math.cos(i) * 0.25]}><mesh geometry={GE.cyl} material={t('ricest', '#a8944a')} scale={[0.003, 0.12, 0.003]} position={[0, 0.06, 0]} /><Mx geo={GE.sph} mat={t('riceg', '#f2d27a')} scale={[0.009, 0.028, 0.009]} position={[0.008, 0.12, 0]} rotation={[0, 0, -0.5]} hull={1.2} /></group>)}<Mx geo={GE.cyl} mat={t('tie', '#d9655b')} scale={[0.014, 0.008, 0.014]} position={[0, 0.05, 0]} /></group>
-    case 'bamboo': return <group scale={s}>{[0, 1, 2].map(i => <group key={i} position={[(i - 1) * 0.03, 0, (i % 2) * 0.025]}><Mx geo={GE.cyl} mat={t('bam', '#8fbf6a')} scale={[0.011, 0.34 - i * 0.05, 0.011]} position={[0, 0.17 - i * 0.025, 0]} hull={1.25} />{[0.08, 0.18].map(y => <mesh key={y} geometry={GE.cyl} material={t('bamk', '#6f9e4f')} scale={[0.013, 0.006, 0.013]} position={[0, y, 0]} />)}<Mx geo={GE.sph} mat={t('bleaf', '#7fae5f')} scale={[0.04, 0.008, 0.012]} position={[0.03, 0.3 - i * 0.05, 0]} rotation={[0, i, 0.4]} /></group>)}</group>
+    case 'bamboo': return <group scale={s}>{[-2,-1,0,1,2].map(i=><Mx key={i} geo={GE.cyl} mat={t('straw','#e4b353')} scale={[.009,.105+.007*Math.abs(i),.009]} position={[i*.014,.058,Math.cos(i)*.013]} rotation={[0,0,-i*.086]} />)}<Mx geo={GE.cyl} mat={t('twine','#935331')} position={[0,.043,0]} scale={[.041,.012,.041]} /></group>
     case 'tea': return <group scale={s}><Mx geo={GE.ico} mat={t('teab', '#5a8a44')} scale={[0.08, 0.055, 0.075]} position={[0, 0.045, 0]} />{[0, 1, 2, 3].map(i => <mesh key={i} geometry={GE.sph} material={t('teal', '#9cc46a')} scale={[0.016, 0.006, 0.01]} position={[Math.cos(i * 1.6) * 0.05, 0.09, Math.sin(i * 1.6) * 0.05]} />)}</group>
     case 'stone': return <group scale={s}><Mx geo={GE.ico} mat={t('stone', '#b8b0a4')} scale={[0.05, 0.03, 0.045]} position={[0, 0.015, 0]} /><Mx geo={GE.ico} mat={t('stone2', '#a8a094')} scale={[0.028, 0.02, 0.026]} position={[0.05, 0.01, 0.02]} /></group>
     case 'crystal': return <group scale={s}><Mx geo={GE.cone} mat={G_CRYS} scale={[0.022, 0.1, 0.022]} position={[0, 0.05, 0]} /><Mx geo={GE.cone} mat={G_CRYS} scale={[0.016, 0.07, 0.016]} position={[0.03, 0.035, 0.01]} rotation={[0, 0, -0.4]} /><Mx geo={GE.cone} mat={G_CRYS} scale={[0.014, 0.06, 0.014]} position={[-0.025, 0.03, -0.01]} rotation={[0.2, 0, 0.45]} /></group>
@@ -159,13 +165,19 @@ function MergedProp({ item, s }) {
 const G_FLY = glow('#f2ff8a'), G_HALO = new THREE.MeshBasicMaterial({ color: '#e8ff9a', transparent: true, opacity: 0.25, depthWrite: false, toneMapped: false })
 
 // decor meshes (placed + ghost)
+function MadeDecor({item}){
+  const obj=useMemo(()=>G.making?.object(item),[item])
+  return obj?<primitive object={obj} dispose={null}/>:null
+}
+const PrizeDecor=lazy(()=>import('../ui/museum/PrizeDecor.jsx'))
 export function Decor({ item }) {
+  if(item.startsWith('museum_'))return <Suspense fallback={null}><PrizeDecor id={item.slice(7)}/></Suspense>
   const t = (k, c) => m(k, c)
   if (item === 'wreath') return <group><Mx geo={GE.cyl} mat={t('wood', '#a8744c')} scale={[0.012, 0.36, 0.012]} position={[0, 0.18, -0.02]} /><group position={[0, 0.3, 0]}><Mx geo={GE.tor} mat={t('wreathg', '#7fae5f')} scale={0.09} hull={1.06} />{[...Array(8)].map((_, i) => <Mx key={i} geo={GE.ico} mat={t('fl' + (i % 4), ['#f59ab0', '#ffd36e', '#c9b3ff', '#fffaf0'][i % 4])} scale={0.022} position={[Math.cos(i / 8 * 6.28) * 0.09, Math.sin(i / 8 * 6.28) * 0.09, 0.012]} />)}<Mx geo={GE.box} mat={t('bow', '#d9564a')} scale={[0.05, 0.03, 0.01]} position={[0, -0.095, 0.015]} /></group></group>
-  if (item === 'mosslamp') return <group><Mx geo={GE.cyl} mat={t('jar', '#e8f6f0')} scale={[0.06, 0.12, 0.06]} position={[0, 0.06, 0]} /><mesh geometry={GE.ico} material={G_GLOW} scale={[0.05, 0.03, 0.05]} position={[0, 0.03, 0]} /><Mx geo={GE.cyl} mat={t('lid', '#b8aca0')} scale={[0.065, 0.02, 0.065]} position={[0, 0.125, 0]} /><mesh geometry={GE.sph} material={G_HALO} scale={0.1} position={[0, 0.07, 0]} /></group>
+  if (item === 'mosslamp' || item === 'lantern') return <group><Mx geo={GE.cyl} mat={t('jar', '#e8f6f0')} scale={[0.06, 0.12, 0.06]} position={[0, 0.06, 0]} /><mesh geometry={GE.ico} material={G_GLOW} scale={[0.05, 0.03, 0.05]} position={[0, 0.03, 0]} /><Mx geo={GE.cyl} mat={t('lid', '#b8aca0')} scale={[0.065, 0.02, 0.065]} position={[0, 0.125, 0]} /><mesh geometry={GE.sph} material={G_HALO} scale={0.1} position={[0, 0.07, 0]} /></group>
   if (item === 'basket') return <group><Mx geo={GE.cyl} mat={t('bask', '#d4a868')} scale={[0.09, 0.07, 0.09]} position={[0, 0.035, 0]} /><Mx geo={GE.tor} mat={t('bask2', '#a8744c')} scale={[0.08, 0.08, 0.08]} position={[0, 0.07, 0]} rotation={[0, Math.PI / 2, 0]} hull={1.05} />{[[0.03, 0.08, 0.02, '#d9564a'], [-0.03, 0.08, -0.01, '#ffd36e'], [0.0, 0.085, -0.03, '#9cc46a']].map(([x, y, z, c], i) => <Mx key={i} geo={GE.sph} mat={t('fr' + i, c)} scale={0.025} position={[x, y, z]} />)}</group>
   if (item === 'chime') return <group><Mx geo={GE.cyl} mat={t('wood', '#a8744c')} scale={[0.012, 0.42, 0.012]} position={[0, 0.21, 0]} /><Mx geo={GE.cyl} mat={t('wood2', '#8a5a3c')} scale={[0.008, 0.16, 0.008]} position={[0.07, 0.41, 0]} rotation={[0, 0, Math.PI / 2]} /><ChimeShells /></group>
-  return null
+  return G.making?<MadeDecor item={item}/>:null
 }
 function ChimeShells() {
   const g = useRef()
@@ -225,7 +237,7 @@ const SPARK_MAT = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: t
 function Sparkles() {
   const P = GAME.P
   const ref = useRef(), o = useMemo(() => new THREE.Object3D(), []), seeds = useMemo(() => [...Array(16)].map((_, i) => ({ a: i * 2.399, u: 0.5 + ((i * 37) % 11) / 11, s: 0.6 + ((i * 53) % 7) / 10 })), []), col = useMemo(() => new THREE.Color(), [])
-  useFrame(() => { const m = ref.current; if (!m) return; if (FREEZE && !ACT.spark && GAME.P && ['pick', 'water', 'craft', 'place', 'reel'].includes(FREEZE.kind)) { const P = GAME.P; const n = P.n.clone().addScaledVector(P.fwd, 0.13 / R).normalize(); ACT.spark = { pos: n.multiplyScalar(R + height(n) + 0.02), n: 12, col: FREEZE.kind === 'water' || FREEZE.kind === 'reel' ? 'water' : 'gold', freeze: 0.42 } } const sp = ACT.spark
+  useFrame(() => { const m = ref.current; if (!m) return; if (FREEZE && !ACT.spark && GAME.P && ['water', 'craft', 'place', 'reel'].includes(FREEZE.kind)) { const P = GAME.P; const n = P.n.clone().addScaledVector(P.fwd, 0.13 / R).normalize(); ACT.spark = { pos: n.multiplyScalar(R + height(n) + 0.02), n: 12, col: FREEZE.kind === 'water' || FREEZE.kind === 'reel' ? 'water' : 'gold', freeze: 0.42 } } const sp = ACT.spark
     if (!sp) { m.visible = false; return } const k = sp.freeze ?? (performance.now() - sp.t0) / 900
     if (k < 0) { m.visible = false; return } if (k > 1) { if (!sp.freeze) ACT.spark = null; m.visible = false; return }
     m.visible = true; const up = _sp.copy(sp.pos).normalize(), a = _sa.set(0, 1, 0).cross(up); if (a.lengthSq() < 1e-6) a.set(1, 0, 0); a.normalize(); const b = _sb.crossVectors(up, a)
@@ -256,67 +268,214 @@ const marketSeats = [
 const _host = new THREE.Vector3(), TEA_REACH = .42, TEA_FACING = .3
 export function GameWorld() {
   const L = LAYOUT, camera = useThree(s => s.camera)
-  const refs = useRef({}), anim = useRef({}), [, force] = React.useReducer(x => x + 1, 0)
+  const refs = useRef({}), anim = useRef(null), [, force] = React.useReducer(x => x + 1, 0)
   const sheep = GAME.sheep = useMemo(() => [0, 1, 2, 3].map(i => { const n = around(GAME.Zc.meadow, 0.06 + i * 0.04, i * 1.6); const t0 = new THREE.Vector3(0, 1, 0); return { id: `wool-sheep-${i}`, item: 'wool', n, f: t0.clone().addScaledVector(n, -n.dot(t0)).normalize().applyAxisAngle(n, i), t: i * 3, walk: 0, pos: new THREE.Vector3() } }), [])
   useEffect(() => { const u = () => force(); const unsub = (window.__gameSub = window.__gameSub || []); unsub.push(u); return () => { const k = unsub.indexOf(u); if (k >= 0) unsub.splice(k, 1) } }, [])
   const _pp = useMemo(() => new THREE.Vector3(), []), _w = useMemo(() => new THREE.Vector3(), [])
-  const freezePick = q.has('pick') ? +q.get('pick') : null
+  const tools=useMemo(toolRack,[]), previous=useRef(null)
+  useEffect(()=>()=>tools.dispose(),[tools])
+  const beginStow = useMemo(satchelController, [])
+  const cancelPickup = () => {
+    const a = anim.current
+    if (!a) return
+    if (ACT.stow === a) { ACT.stow = null; ACT.kind = null }
+    a.cancel()
+    anim.current = null
+  }
+  useEffect(() => cancelPickup, [])
+  // Milestone C review uses a disposable world and never changes a player's save.
+  const cue = useRef(null)
+  useEffect(() => {
+    cue.current = createFindCue()
+    return () => { cue.current.dispose(); cue.current = null }
+  }, [])
+  const field=useRef(null)
+  const review=import.meta.env.DEV&&q.has('nosave')&&q.has('fieldReview')
+  // Keep the old meshes for comparison and as a chunk failure fallback only.
+  const [legacyProps,setLegacyProps]=React.useState(OLD_WORLD||review)
+  useEffect(()=>{
+    if(!L||OLD_WORLD)return
+    let active=true
+    const context={review,L,G,GAME,T,add,touch:TOUCH,toast,refs:refs.current,planetRef,camera,force}
+    import('../collections/fieldPass.js').then(({setup})=>{
+      if(active){field.current=setup(context);force();emit()}
+    },()=>{if(active)setLegacyProps(true)})
+    return ()=>{active=false;field.current?.dispose();field.current=null}
+  },[L,camera])
   // act on the nearest interactable (E / tap)
   useEffect(() => {
-    GAME.actions.act = () => {
-      const nr = G.near; if (!nr) return
+    GAME.actions.act = (invitation) => {
+      const nr = invitation?.water && invitation?.freeCast ? {kind:'spot',spot:invitation} : G.near; if (!nr || G.ui.fish) return
       if (nr.kind === 'ext') { nr.act(); return }
       if (nr.kind === 'bench') { G.ui.atBench = true; openRecipes({ bench: true }); return } // the journal's Recipes (the Recipe Book on phones)
       if (nr.kind === 'chest') { G.s.chest = true; add('skyseed', 1, true); add('crystal', 3, true); toast('You found the cliff-top picnic! +1 Sky Seed, +3 Crystal', 'skyseed', 4200); emit(); force(); return }
-      if (nr.kind === 'decor') { const k = G.s.placed.findIndex(p => p.uid === nr.uid); if (k >= 0) { const [p] = G.s.placed.splice(k, 1); G.s.inv[p.item] = count(p.item) + 1; notePickup(G.s.hints, p.item, G.s.day); toast(`Picked up ${ITEMS[p.item].name}`, p.item); emit(); force() } return }
+      if (nr.kind === 'decor') { const k = G.s.placed.findIndex(p => p.uid === nr.uid); if (k >= 0) { const [p] = G.s.placed.splice(k, 1); G.s.inv[p.item] = count(p.item) + 1; notePickup(G.s.hints, p.item, G.s.day); toast(`Picked up ${decorName(p.item)}`, p.item); emit(); force() } return }
       const sp = nr.spot, need = NEEDS_TOOL[sp.item]
       if (need && !G.s.tools[need]) { toast(`You need a ${ITEMS[need].name} for that.`, need); return }
-      if (sp.item === 'fish') { G.onActivity && G.onActivity('fish'); startAct('cast', { dur: 1.5, lock: 1.5, item: 'rod' }); G.ui.fish = { spot: sp.id, t0: performance.now(), zone: 0.3 + Math.random() * 0.4, tries: 3 }; emit(); return }
+      if (sp.item === 'fish') {
+        if(G.ui.fish||!available(sp.id))return
+        const p=GAME.P
+        if(!p.rowing&&!p.sailing)p.fwd.copy(sp.n).projectOnPlane(p.n).normalize()
+        p.target=null
+        G.onActivity?.('fish')
+        startAct('cast',{dur:CAST_SECONDS,lock:CAST_SECONDS,item:'rod',sound:false})
+        const now=performance.now()
+        G.ui.fish={companion:sp.companion,spot:sp.id,target:sp,t0:now,castStart:now,design:q.get('rodStyle')||G.s.unlocked['wear:rod']||(p.sailing||p.rowing?'tide':'willow')}
+        emit();return
+      }
       pickup(sp)
     }
-    GAME.actions.fishResult = (ok) => { const sp = L.spots.find(s => s.id === G.ui.fish?.spot); G.ui.fish = null; startAct('reel', { dur: ok ? 1.1 : 0.8, item: ok ? 'caught' : 'slipped', spark: ok && sp ? sp.pos : null, sparkCol: 'water' }); if (ok && sp) { markTaken(sp.id); setTimeout(() => add('fish'), 450) } else toast('It got away… try again!', 'fish'); emit() }
-    GAME.actions.tapSpot = (sp) => { GAME.P.target = sp.stand.clone(); G.autoAct = sp.id }
+    GAME.actions.fishResult = (ok) => {
+      const sp = G.ui.fish?.target || L.spots.find(s => s.id === G.ui.fish?.spot)
+      if (!sp) return false
+      G.ui.fish = null
+      // The rig already played the landing or miss before resolving this cast.
+      if (!ok) toast('It got away… try again!', 'fish')
+      else if (!sp.freeCast) markTaken(sp.id)
+      emit()
+      return true
+    }
+    GAME.actions.tapSpot = (sp) => {
+      if(G.ui.fish)return
+      if(sp.water){
+        if(G.near?.spot?.id===sp.id){GAME.actions.act();return}
+        if(GAME.P.sailing||GAME.P.rowing)return
+      }
+      GAME.P.target = sp.stand.clone()
+      GAME.P.fieldStand = field.current && !field.current.before && !sp.water ? GAME.P.target : null
+      G.autoAct = sp.id
+    }
   }, [])
+  // A plot, herb bed or dig site stays in the world. Only the harvested
+  // model travels. The source retains its own yield, quest and daily rules.
+  useEffect(()=>{
+    let bank,live=true
+    G.gatherAt=async(item,position,award)=>{
+      const {P,H}=GAME
+      if(!P||!H?.playerObj||ACT.kind||anim.current||H.inside||H.alt)return
+      const day=G.s.day, start=P.n.clone()
+      const n=new THREE.Vector3().copy(position).normalize()
+      let prop,loan
+      const release=()=>{
+        prop?.removeFromParent()
+        if(loan)bank.release(item,loan)
+      }
+      const pending={pending:true,cancel:release}
+      anim.current=pending
+      try{
+        if(!bank){
+          const {artBank}=await import('../collections/fieldArt.js')
+          if(!live||anim.current!==pending)return
+          bank=artBank()
+        }
+        if(ACT.kind||day!==G.s.day||H.inside||H.alt||start.distanceTo(P.n)*R>.05)return
+        prop=new THREE.Group()
+        loan=bank.borrow(item)
+        const d=P.n.distanceTo(n)*R
+        const at=d>.206?P.n.clone().lerp(n,.206/d).normalize():n
+        const {pos,q}=place(at)
+        const sp={item,pos}
+        prop.add(loan.find)
+        prop.position.copy(pos);prop.quaternion.copy(q)
+        planetRef.current.add(prop)
+        P.target=G.autoAct=null
+        if(d>.01)P.fwd.copy(n).projectOnPlane(P.n).normalize()
+        const action=beginStow(sp,prop,H.playerObj,null,()=>{
+          if(anim.current!==action||day!==G.s.day||H.inside||H.alt)return
+          award()
+          previous.current={item,pos,time:performance.now()}
+        },{tools,first:!G.s.seen[item],repeat:repeatNearby(previous.current,sp,performance.now())})
+        const cancel=action.cancel
+        action.cancel=()=>{cancel();release()}
+        anim.current=action
+        startAct('pick',{item,dur:action.duration,stow:action,sound:false})
+      }catch(error){
+        console.error(error)
+        toast('Could not gather this time. Please try again.',item)
+      }finally{
+        if(anim.current===pending){release();anim.current=null}
+      }
+    }
+    return ()=>{live=false;delete G.gatherAt;bank?.dispose()}
+  },[tools,beginStow])
   const pickup = (sp) => {
-    if (anim.current[sp.id]) return
-    camera.updateMatrixWorld(); _w.copy(sp.pos).applyMatrix4(planetRef.current.matrixWorld).project(camera)
-    G.ui.fly = [...G.ui.fly, { id: sp.id + performance.now(), item: sp.item, x: (_w.x * 0.5 + 0.5) * innerWidth, y: (-_w.y * 0.5 + 0.5) * innerHeight }]; emit()
-    const isWater = sp.item === 'water'; startAct(isWater ? 'water' : 'pick', { item: sp.item, dur: isWater ? 1.6 : GESTURE_DUR[gestureOf(sp.item)], spark: sp.pos, sparkDelay: 280, sparkN: 12, sparkCol: isWater ? 'water' : 'gold', sound: isWater ? 'water' : 'pick' })
-    anim.current[sp.id] = { t0: performance.now() + 280 }
-    if (freezePick == null) setTimeout(() => { markTaken(sp.id); add(sp.item); if (sp.item !== 'wool' && sp.item !== 'water') notePickup(G.s.hints, sp.item, G.s.day); G.onGather && G.onGather(sp.item); G.onActivity && G.onActivity(sp.forage !== undefined ? 'forage' : 'gather'); delete anim.current[sp.id]; force() }, 980)
+    const prop = refs.current[sp.id], player = GAME.H?.playerObj
+    if (anim.current || !player || !prop?.visible || field.current?.deny(sp)) return
+    if (sp.stand === sp.n && GAME.P.n.distanceTo(sp.n)*R > .22) {
+      GAME.actions.tapSpot(sp)
+      return
+    }
+    const day = G.s.day
+    let action
+    const deposit = () => {
+      if (anim.current !== action || G.s.day !== day || !available(sp.id) ||
+          GAME.H.inside || GAME.H.alt || field.current?.live(sp) === false) return
+      markTaken(sp.id)
+      previous.current={item:sp.item,pos:sp.pos.clone(),time:performance.now()}
+      field.current?.picked(sp)
+      add(sp.item, 1, true)
+      if (sp.item !== 'wool' && sp.item !== 'water') notePickup(G.s.hints, sp.item, day)
+      G.onGather?.(sp.item)
+      G.onActivity?.(sp.forage !== undefined ? 'forage' : 'gather')
+      force()
+    }
+    // Leave the spring itself in place. C+ already provides a detachable flask.
+    const fill=sp.item==='water' && !field.current?.records.get(sp)?.find
+    const item=fill?tools.get('flask'):prop
+    if(fill){
+      item.visible=true
+      prop.parent.add(item)
+      item.position.copy(sp.pos).addScaledVector(sp.n,.025)
+      item.quaternion.copy(prop.quaternion)
+      item.scale.setScalar(1)
+    }
+    if (GAME.P.n.distanceToSquared(sp.n) > 1e-9) GAME.P.fwd.copy(sp.n).projectOnPlane(GAME.P.n).normalize()
+    cue.current?.reset()
+    setOutline(null,0,false)
+    action = beginStow(sp,item,player,field.current?.poseFor(sp.item),deposit,{
+      tools,base:field.current?.records?.get(sp)?.base,first:!G.s.seen[sp.item],
+      repeat:repeatNearby(previous.current,sp,performance.now())
+    })
+    if(fill){
+      const cancel=action.cancel
+      action.cancel=()=>{cancel();item.removeFromParent()}
+    }
+    anim.current = action
+    startAct('pick', {item:sp.item, dur:action.duration, stow:action,sound:false})
   }
   useFrame((_, dt) => {
     const P = GAME.P; if (!P || !L) return
     _pp.copy(P.n).multiplyScalar(R + height(P.n) + P.h)
     const night = T.night > 0.5; G.night = night
     const H = GAME.H, inside = !!(H && (H.inside || H.alt)) // H.alt: the Stage C museum interior
+    const active = anim.current
+    if (active && (inside || (!active.pending && (ACT.stow !== active || ACT.kind !== 'pick')))) cancelPickup()
     const cands = CANDS; cands.length = 0
     const consider = (o, d, lim) => { if (inside && !o.inside) return; if (d < lim) cands.push({ o, d, lim, cos: null }) } // indoors only the house's own interactables count
-    forageTick(force); let forageShown = 0
+    forageTick(force)
+    field.current?.tick(P,dt,FORAGE_N)
+    let forageShown = 0, find = null, range = 1.75
     for (const sp of L.spots) {
       const g = refs.current[sp.id]; if (!g) continue
-      const live = available(sp.id) && (!sp.night || night) && (sp.forage === undefined || sp.forage < (FORAGE_N[sp.item] || 0))
+      const live = (legacyProps||sp.water||!!field.current) && (field.current?.live(sp) ?? available(sp.id)) && (!sp.night || night) && (field.current&&!field.current.before || !!field.current?.seasonOverride || sp.forage === undefined || sp.forage < (FORAGE_N[sp.item] || 0))
       const dc = camera.position.distanceTo(_w.copy(sp.pos).applyMatrix4(planetRef.current.matrixWorld))
-      const a = anim.current[sp.id]
-      if (a) { // pop -> fly to the player's bag
-        let k = Math.max(0, (performance.now() - a.t0) / 700); if (freezePick != null) k = freezePick
-        const up = sp.n.clone(), target = _pp.clone().addScaledVector(P.n, 0.22)
-        const pop = Math.sin(Math.min(1, k / 0.4) * Math.PI / 2) * 0.16
-        g.position.copy(sp.pos).addScaledVector(up, pop).lerp(target, Math.max(0, (k - 0.35) / 0.65) ** 2)
-        g.scale.setScalar((1 + 0.35 * Math.sin(Math.min(1, k / 0.35) * Math.PI)) * Math.max(0.05, 1 - Math.max(0, (k - 0.5) / 0.5)))
-        g.rotation.y = k * 8; g.visible = true; continue
-      }
-      g.visible = live && dc < (sp.item === 'glowmoss' && G.s.tools.lantern ? 14 : sp.forage !== undefined ? (TOUCH ? 3 : 4) : 10) // forage props are small (and not instanced yet: ~14 calls each):
+      if (anim.current?.sp === sp) continue
+      g.visible = live && !(sp.water && (G.ui.fish || P.rowing || P.sailing)) && (field.current && !field.current.before && sp.forage!==undefined ? _pp.distanceTo(sp.pos)<(TOUCH?3:4) : dc < (sp.item === 'glowmoss' && G.s.tools.lantern ? 14 : sp.forage !== undefined ? (TOUCH ? 3 : 4) : 10)) // forage props are small (and not instanced yet: ~14 calls each):
       if (g.visible && sp.forage !== undefined && ++forageShown > (TOUCH ? 1 : 2)) g.visible = false //   a short draw range, at most 2 on screen (1 on touch: mobile.village sits at its 350k cap)
       if (g.visible) {
         g.position.copy(sp.pos); g.scale.setScalar(1)
+        field.current?.pose(sp,g)
         if (sp.item === 'firefly') g.position.addScaledVector(sp.n, Math.sin(performance.now() / 600 + sp.spin) * 0.05)
         if (sp.item === 'glowmoss') g.scale.setScalar(G.s.tools.lantern && night ? 1.25 : 1)
+        if (!anim.current && !sp.water && !inside && !G.ui.panel && !field.current?.before) {
+          const gap = _pp.distanceTo(sp.pos)
+          if (gap < range) { range = gap; find = sp }
+        }
         const d = _pp.distanceTo(sp.standPos); consider({ kind: 'spot', spot: sp, id: sp.id, at: atPlanet(sp.water ? sp.standPos : sp.pos, sp.water ? 0.05 : sp.item === 'firefly' ? 0.18 : 0.1), obj: sp.water ? null : g }, d, sp.water ? 0.75 : sp.item === 'firefly' ? 0.5 : 0.42)
       }
     }
     // CloudFlock registers the animal prompts through NEAR.
-    consider({ kind: 'bench', id: 'bench', at: atPlanet(L.bench.pos, 0.45) }, _pp.distanceTo(L.bench.pos), 0.5)
+    consider({ kind: 'bench', id: 'bench', alt:G.making?.alt, at: atPlanet(L.bench.pos, 0.45) }, _pp.distanceTo(L.bench.pos), 0.5)
     if (G.s.unlocked.bridge && !G.s.chest) { const cp = posOf(L.bridge.chest); consider({ kind: 'chest', id: 'chest', at: atPlanet(cp, 0.35) }, _pp.distanceTo(cp), 0.45) }
     for (const p of G.s.placed) if (!G.ui.place && !p.in) { const dp = posOf(new THREE.Vector3(...p.n)); consider({ kind: 'decor', id: 'decor' + p.uid, uid: p.uid, item: p.item, at: atPlanet(dp, 0.25) }, _pp.distanceTo(dp), 0.35) }
     if (H) for (const f of H.near) f(consider, _pp) // door, pets, dug-up finds, indoor decor
@@ -327,6 +486,7 @@ export function GameWorld() {
       if(bucket.miller && bucket.phase==='full')pullBucket(bucket)
       if(lifted && bucket.miller)bucket.miller=false
       else if (lifted && distance < .85 && G.s.tools.can) {
+        activity('pour',.78)
         add('water', 1, true)
         toast('Filled your watering can. +1 Water', 'can')
         G.onActivity?.('gather')
@@ -340,7 +500,7 @@ export function GameWorld() {
             if (!pullBucket(bucket)) return
             P.target = null
             P.fwd.copy(n).projectOnPlane(P.n).normalize()
-            startAct(raising?'water':'pick', {item:raising?'water':null, dur:BUCKET_TRAVEL, sound:raising?'water':false})
+            startAct(raising?'water':'pick', {item:raising?'water':null, dur:BUCKET_TRAVEL, sound:false})
           }
         }, distance, .85)
       }
@@ -405,11 +565,6 @@ export function GameWorld() {
           act:()=>{
             if(inspect(P,wind.time.value))toast('A carved wave points toward Keeper’s Peak. The stones hum in reply.','water',3900)
           }},0,1)
-      }else if(atRest(P)){
-        for(const sp of L.spots)if(sp.item==='fish'&&sp.zone==='lake'&&available(sp.id)){
-          const d=sp.pos.distanceTo(_pp)
-          if(d<1.16)consider({kind:'spot',spot:sp,id:sp.id,at:atPlanet(sp.pos,.06)},d,1.16)
-        }
       }
     }
     if(P.sailing)cands.length=0
@@ -417,37 +572,60 @@ export function GameWorld() {
       const boat=P.harbour.prompt(P,msg=>toast(msg,'leaf'))
       if(boat)consider(boat,.01,1)
     }
+    if(!OLD_WORLD&&!inside&&!G.ui.fish&&!G.ui.panel&&!G.ui.lock&&G.s.tools.rod&&!ACT.kind&&!cands.length&&!window.__bike?.RIDE?.mounted&&!window.__kiteMove){
+      const sp=castSite(P)
+      if(sp&&available(sp.id))consider({kind:'spot',spot:sp,id:sp.id,at:atPlanet(sp.pos,.055)},.28,.8)
+    }
+    // Keep neighbouring prompts hidden until the handoff finishes.
+    if(ACT.stow||ACT.kind==='cloudCare'&&ACT.item==='brush')cands.length=0
     for (const c of cands) c.cos = facingCos(c.o.at) // in-range only: prefer what she faces, the current target holds
-    const pick = pickTarget(cands, G.near && G.near.id), best = pick ? pick.o : null
+    // In a cluster the explicitly tapped find wins once its stand is reached.
+    const tapped = G.autoAct && cands.find(c => c.o.kind === 'spot' && c.o.id === G.autoAct &&
+      c.d < .22)
+    const pick = tapped || pickTarget(cands, G.near && G.near.id), best = pick ? pick.o : null
     if (best) best.weight = promptWeight(best)
     const id = best ? best.id : null
     if (id !== (G.near && G.near.id)) { G.near = best; emit() } else G.near = best // same target: keep its anchor and fields fresh
-    if (G.autoAct && best && best.id === G.autoAct) { G.autoAct = null; GAME.actions.act() }
+    if (G.autoAct && best && best.id === G.autoAct && (!field.current || !best.spot || best.spot.water || field.current.arrived(best.spot,P))) { G.autoAct = null; GAME.actions.act() }
     placePrompt(camera, dt, H && H.playerObj) // the in-world bubble follows its anchor
-    const bu = refs.current.__burst, now = performance.now() / 1000
+    const now = performance.now() / 1000
     // light-weight target: gold outline on the item (see-through while the traveller covers it); water: a ring of sparkles
     const lt = best && best.weight === 'light' && best.obj && !G.ui.panel ? best : null
-    setOutline(lt, now, !!(lt && H && H.playerObj && covers(camera, H.playerObj, best.at)))
-    const ws = refs.current.__wsp, wsp = best && best.kind === 'spot' && best.spot.water && !G.ui.panel ? best.spot : null
-    if (ws) { ws.visible = !!wsp; if (wsp) { const p = place(wsp.stand, 0.02, 0); ws.position.copy(P.rowing?wsp.pos:wsp.standPos); ws.quaternion.copy(p.q)
-      ws.children.forEach((c, i) => { const a = i / ws.children.length * 6.283 + now * 0.5; c.position.set(Math.cos(a) * 0.16, 0.02 + Math.sin(now * 2 + i) * 0.015, Math.sin(a) * 0.16); c.scale.setScalar(0.014 + 0.006 * Math.sin(now * 3 + i)) }) } }
-    if (bu) { const ids = Object.keys(anim.current); bu.visible = ids.length > 0
-      if (ids.length) { const g = refs.current[ids[0]], a = anim.current[ids[0]]; let k = Math.max(0, (performance.now() - a.t0) / 700); if (freezePick != null) k = freezePick
-        bu.position.copy(g.position); bu.quaternion.copy(g.quaternion); bu.children.forEach((c, i) => { const ang = i / bu.children.length * 6.283 + k * 2, r = 0.05 + k * 0.16; c.position.set(Math.cos(ang) * r, 0.06 + Math.sin(i * 2.1) * 0.04 + k * 0.05, Math.sin(ang) * r); c.scale.setScalar(0.022 * (1 - k * 0.5)) }) } }
+    const covered = !!(lt && H?.playerObj && covers(camera, H.playerObj, best.at))
+    // Keep the existing through-player silhouette. Never swap its hull and the soft rim together.
+    const land = best?.kind === 'spot' && !best.spot.water
+    if (land) {
+      find = inside || G.ui.panel || covered || field.current?.before || anim.current ? null : best.spot
+      if (find) range = _pp.distanceTo(find.pos)
+    }
+    const legacy = !land || covered || field.current?.before
+    if (legacy && lt) { cue.current?.reset(); find = null }
+    setOutline(legacy ? lt : null, now, covered, land && find ? find.id : null)
+    cue.current?.update(find, find && refs.current[find.id], range, land, T.night, now, dt,G.s.settings.reduceMotion)
+    const ws = refs.current.__wsp, wsp = best && best.kind === 'spot' && best.spot.water && !G.ui.panel && !G.ui.fish ? best.spot : null
+    if (ws) { ws.visible = !!wsp; if (wsp) { const p = place(wsp.stand, 0.02, 0); ws.position.copy(wsp.pos); ws.quaternion.copy(p.q)
+      ws.children.forEach((c, i) => { if(!i)return; const a = i / (ws.children.length-1) * 6.283 + now * 0.5; c.position.set(Math.cos(a) * 0.16, 0.02 + Math.sin(now * 2 + i) * 0.015, Math.sin(a) * 0.16); c.scale.setScalar(0.014 + 0.006 * Math.sin(now * 3 + i)) }) } }
     // placement ghost
     const gh = refs.current.__ghost
     if (gh) { const pl = G.ui.place; gh.visible = !!pl
       if (pl && inside) H.ghost(gh, pl, GHOST)
       else if (pl) { pl.in = null; gh.scale.setScalar(1); const n = P.n.clone().addScaledVector(P.fwd, 0.32 / R).normalize(), p = place(n, 0, pl.rot); gh.position.copy(p.pos); gh.quaternion.copy(p.q); pl.n = n.toArray(); pl.ok = n.angleTo(L.homeN) < 2.2 / R; GHOST.color.set(pl.ok ? '#bff0c8' : '#ffb8a8') } }
   })
+  useFrame(()=>field.current?.reviewCamera(),.9)
   if (!L) return null
   return <group>
     {L.spots.map(sp => <group key={sp.id} ref={el => { if (el) refs.current[sp.id] = el }} position={sp.pos} quaternion={place(sp.water ? sp.n : sp.n, 0, sp.spin).q}
-      onPointerDown={e => { if (!refs.current[sp.id]?.visible) return; e.stopPropagation(); onTap(e.nativeEvent || e, () => GAME.actions.tapSpot(sp)) }}>{(sp.forage === undefined || sp.forage < (FORAGE_N[sp.item] || 0)) && <MergedProp item={sp.item} s={sp.s} />}</group>)}
-    <group ref={el => { if (el) refs.current.__wsp = el }} visible={false}>{[...Array(8)].map((_, i) => <mesh key={i} geometry={GE.ico} material={i % 2 ? G_FLY : G_SPARK} />)}</group>
-    <group ref={el => { if (el) refs.current.__burst = el }} visible={false}>{[...Array(7)].map((_, i) => <mesh key={i} geometry={GE.ico} material={i % 2 ? G_FLY : G_SPARK} />)}</group>
+      onPointerDown={e => { if (!refs.current[sp.id]?.visible) return; e.stopPropagation(); onTap(e.nativeEvent || e, () => GAME.actions.tapSpot(sp)) }}>{(legacyProps||sp.water) && !sp.extra && (sp.forage === undefined || sp.forage < (FORAGE_N[sp.item] || 0)) && <MergedProp item={sp.item} s={sp.s} />}</group>)}
+    <group ref={el => { if (el) refs.current.__wsp = el }} visible={false}
+      onPointerDown={e=>{
+        const sp=G.near?.spot
+        if(!refs.current.__wsp?.visible||!sp?.water)return
+        e.stopPropagation()
+        onTap(e.nativeEvent||e,()=>{if(G.near?.spot?.id===sp.id)GAME.actions.act()})
+      }}>
+      <mesh rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.19,20]}/><meshBasicMaterial color="#eefefb" transparent opacity={.075} depthWrite={false}/></mesh>{[...Array(8)].map((_, i) => <mesh key={i} geometry={GE.ico} material={i % 2 ? G_FLY : G_SPARK} />)}</group>
     <Suspense fallback={null}><CloudFlock game={GAME} sheep={sheep}/></Suspense>
-    <Bench b={L.bench} /><Sparkles />
+    <Bench b={L.bench} /><Sparkles /><FieldResponse/>
     {G.s.placed.filter(p => !p.in).map(p => <SurfaceGroup key={p.uid} n={new THREE.Vector3(...p.n)} spin={p.rot}><Decor item={p.item} /></SurfaceGroup>)}
     <group ref={el => { if (el) refs.current.__ghost = el }} visible={false}><GhostDecor /></group>
     {G.s.unlocked.bridge && <><RopeBridge br={L.bridge} /><Reward br={L.bridge} /></>}
@@ -496,7 +674,7 @@ export function PlayerLantern() {
 }
 // place a decor item from the bag
 export function startPlace(item) { if (!count(item)) return; G.ui.place = { item, rot: 0 }; G.ui.panel = null; emit() }
-export function confirmPlace() { const pl = G.ui.place; if (!pl || !pl.n) return; if (!pl.ok) { toast('Decor goes in or around your Home.', 'leaf'); return } startAct('place', { spark: pl.in ? null : new THREE.Vector3(...pl.n).multiplyScalar(R + height(new THREE.Vector3(...pl.n))), sparkN: 8 }); take(pl.item); G.s.placed.push({ uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), item: pl.item, n: pl.n, rot: pl.rot, ...(pl.in ? { in: pl.in } : {}) }); toast(`Placed ${ITEMS[pl.item].name}`, pl.item); G.ui.place = count(pl.item) ? { ...pl } : null; emit(); (window.__gameSub || []).forEach(f => f()) }
+export function confirmPlace() { const pl = G.ui.place; if (!pl || !pl.n) return; if (!pl.ok) { toast('Decor goes in or around your Home.', 'leaf'); return } startAct('place', { spark: pl.in ? null : new THREE.Vector3(...pl.n).multiplyScalar(R + height(new THREE.Vector3(...pl.n))), sparkN: 8 }); take(pl.item); G.s.placed.push({ uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), item: pl.item, n: pl.n, rot: pl.rot, ...(pl.in ? { in: pl.in } : {}) }); toast(`Placed ${decorName(pl.item)}`, pl.item); G.ui.place = count(pl.item) ? { ...pl } : null; emit(); (window.__gameSub || []).forEach(f => f()) }
 export function teleport(P, where) {
   const L = LAYOUT; if (!L) return
   const Zc = GAME.Zc; let n, look

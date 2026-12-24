@@ -1,10 +1,14 @@
-// Professor Hoshino (profiles key 'scholar'), museum look (art-c item 7): the villager rig (GhibliPerson Character) with a
-// tweed cardigan, red bow-scarf and round glasses, a field notebook in his left hand and a pencil in his right. The notebook
-// is parented to his forearm bone at runtime, so nothing in the startup chunk (GhibliPerson Prop) changes.
-import React, { useEffect, useMemo, useRef } from 'react'
+// Retain the legacy studio exports. The live hall shares the outdoor rig.
+import BatchMember from '../../characters/rig/BatchMember.jsx'
+import ChibiHoshino from '../../characters/villagers/ChibiHoshino.jsx'
+import { migrationRoster } from '../chibi/batches.js'
+import { CAST_SCALE } from '../chibi/castScale.js'
+import { TOUCH } from '../../touch.jsx'
+import { MUSEUM } from './layout.js'
+import React, { useMemo } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
-import { Character, spec } from '../../GhibliPerson.jsx'
+import { spec } from '../../GhibliPerson.jsx'
 import { VILLAGERS } from '../../villagers.js'
 import { kit, combine } from '../train/kit.js'
 import { toon } from '../../common.jsx'
@@ -31,16 +35,12 @@ export function attachNotebook(root, cfg = HOSHINO_LOOK) {
     m.traverse(o => { o.layers.mask = root.layers.mask }); hand.add(m) }
   return () => out.forEach(h => h.removeFromParent())
 }
-/** <Hoshino pose='write'|'idle' scale /> — museum figure (writing in his notebook, glancing up now and then) */
-export function Hoshino({ scale = 0.8, pose = 'write', res = 44, ...props }) {
-  const g = useRef(), st = useMemo(() => ({ move: 0, phase: 0, t: 0, force: true }), []), bones = useRef(null)
-  useEffect(() => { let off = null, n = 0; const iv = setInterval(() => { const r = g.current; if (r && r.getObjectByName('foL')) { off = attachNotebook(r); bones.current = { upL: r.getObjectByName('upL'), foL: r.getObjectByName('foL'), upR: r.getObjectByName('upR'), foR: r.getObjectByName('foR'), head: r.getObjectByName('head') }; clearInterval(iv) } else if (++n > 50) clearInterval(iv) }, 100)
-    return () => { clearInterval(iv); off && off() } }, [])
-  useFrame((_, dt) => { st.t += Math.min(dt, 0.05); const B = bones.current; if (!B || pose !== 'write') return
-    const t = st.t, look = Math.sin(t * 0.35) > 0.6 // looks up from his notes now and then
-    B.upL.rotation.set(-0.15, 0, 0); B.foL.rotation.set(-1.2, 0, 0)
-    B.upR.rotation.set(-0.15, 0, 0); B.foR.rotation.set(-1.1 + Math.sin(t * 9) * (look ? 0 : 0.05), Math.sin(t * 4.3) * (look ? 0 : 0.08), 0)
-    if (B.head) B.head.rotation.x = look ? -0.04 : 0.18 })
-  return <group ref={g} {...props}><Character cfg={HOSHINO_LOOK} st={st} res={res} scale={scale} /></group>
+
+const member=migrationRoster().get('scholar')
+export function Hoshino({scale=CAST_SCALE.hoshino/MUSEUM.S,res=TOUCH?40:52,modelRef,...props}){
+ const st=useMemo(()=>({force:true,phase:0,t:0,move:0,act:'look',actW:1,study:'inscription',talkSeed:3}),[])
+ useFrame((_,dt)=>{st.t+=Math.min(dt,.05);st.pilot?.advance(st,0,Math.min(dt,.05))})
+ return <group ref={modelRef} {...props}><BatchMember member={member} st={st} touch={TOUCH}>
+  <ChibiHoshino st={st} scale={scale} res={res}/>
+ </BatchMember></group>
 }
-export default Hoshino

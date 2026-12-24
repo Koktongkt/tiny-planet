@@ -8,7 +8,7 @@ test('v1 save migrates to the current version and keeps progress', () => {
   const s = migrate(v1)
   assert.equal(s.v, SAVE_VERSION)
   assert.deepEqual(s.inv, v1.inv); assert.deepEqual(s.tools, v1.tools); assert.deepEqual(s.taken, v1.taken)
-  assert.deepEqual(s.placed, moveDecor(v1.placed)); // v8 moves outdoor decor with her house
+  assert.deepEqual(s.placed, [{...moveDecor(v1.placed)[0], item:'lantern', rot:1.2, uid:'legacy-0'}]); // v8 moves outdoor decor with her house
   assert.equal(s.crafted, v1.crafted); assert.equal(s.unlocked.bridge, true)
   assert.deepEqual(s.watered, v1.watered) // unknown/extra fields survive
   assert.equal(s.day, 3)
@@ -57,4 +57,12 @@ test('v3 Stage B state round-trips; broken parts fall back to defaults', () => {
   assert.deepEqual(s.settings, { volume: 0.3, music: 0.7, sfx: 0.8, muted: true, textScale: 1.15, autoCook: false }) // missing key filled
   const bad = migrate({ v: 3, day: 1, garden: 'x', friends: { day: 1, list: [] }, errands: { list: {} }, buffs: {}, settings: 7 })
   assert.deepEqual(bad.garden, { day: 1, plots: [] }); assert.deepEqual(bad.friends, { day: 1, list: {} }); assert.deepEqual(bad.errands, { day: -1, list: [], log: [] }); assert.deepEqual(bad.buffs, []); assert.equal(bad.settings.volume, 0.8)
+})
+
+test('legacy placements on current saves regain stable keys and transforms exactly once', () => {
+  const s = migrate({...fresh(), placed:[...v1.placed, ...v1.placed, null, {}, {item:'wreath',n:[0]}]})
+  assert.equal(s.placed.length,2)
+  assert.notEqual(s.placed[0].uid,s.placed[1].uid)
+  assert.deepEqual(s.placed[0].n,v1.placed[0].n)
+  assert.deepEqual(migrate(s).placed,s.placed)
 })

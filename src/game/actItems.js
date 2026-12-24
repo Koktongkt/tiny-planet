@@ -4,7 +4,7 @@ export const ITEM_GESTURE = {
   flower: 'sniff', herbs: 'sniff',
   moss: 'pluck', glowmoss: 'pluck', mushroom: 'pluck', acorn: 'pluck', pinecone: 'pluck', coin: 'pluck', skyseed: 'pluck',
   berries: 'bush', tea: 'bush', rice: 'bush',
-  reed: 'pull', bamboo: 'pull',
+  reed: 'pull', bamboo: 'bush',
   wood: 'heavy', driftwood: 'heavy', stone: 'heavy',
   shell: 'scoop', clay: 'scoop',
   crystal: 'chip', shard: 'chip',

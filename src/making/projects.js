@@ -1,0 +1,38 @@
+import plans from '../collections/islandPlan.json' with {type:'json'}
+import { recordGain } from '../ui/bag/records.js'
+export const output = id=>({packet:'seedpack',bridge:'bridgekit',pillow:'fluff_pillow',scarf:'wool_scarf',crylamp:'crystal_lamp',charm:'shard_charm'})[id]||id
+export const projects=plans.filter(r=>!['Meals & snacks','Drinks'].includes(r.category))
+export const stations=[...new Set(projects.map(p=>p.station))]
+export const byOutput=new Map(projects.map(p=>[output(p.id),p]))
+export const furnishings=projects.filter(p=>p.category==='Furniture & decor')
+export const places=new Set(furnishings.map(p=>output(p.id)))
+export function learned(s,r){
+  if(s.unlocked['plan:'+r.id])return true
+  if(r.study||r.gift||r.quest)return false
+  return r.needs.every(([id])=>s.seen[output(id)]||s.inv[output(id)]>0)
+}
+export function check(s,r,location){
+  if(!projects.includes(r))return 'Unknown project'
+  if(location!==r.station)return 'Visit '+r.station
+  if(!learned(s,r))return 'Pattern locked'
+  if(s.tools[r.id]||r.id==='bridge'&&s.unlocked.bridge)return 'Already owned'
+  if(!r.needs.every(([id,n])=>Number.isSafeInteger(s.inv[output(id)])&&s.inv[output(id)]>=n))return 'Missing materials'
+  return ''
+}
+// Commit only at the end of the puff reveal. Recheck all materials on hand.
+export function finish(s,r,location){
+  if(check(s,r,location))return false
+  const id=output(r.id)
+  for(const [key,n] of r.needs){
+    const k=output(key)
+    s.inv[k]-=n
+    if(!s.inv[k])delete s.inv[k]
+  }
+  if(r.id==='bridge')s.unlocked.bridge=true
+  else if(r.category==='Tools & equipment'&&r.id!=='basket')s.tools[id]=true
+  else s.inv[id]=(s.inv[id]||0)+1
+  recordGain(s,id)
+  s.seen[id]=true
+  s.crafted++
+  return true
+}

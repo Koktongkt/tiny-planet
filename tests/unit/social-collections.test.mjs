@@ -1,0 +1,98 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {Vector3,Group} from 'three'
+import {fresh,migrate} from '../../src/save/schema.js'
+import {lessons} from '../../src/collections/fieldLessons.js'
+import {shareMeal,options,nearby,giftLesson,giftAllowed,finishOuting} from '../../src/systems/social.js'
+import {keepCatch,landingChoice} from '../../src/systems/fish.js'
+import {donate} from '../../src/systems/collection.js'
+import {PROFILES} from '../../src/talk/profiles.js'
+import {accept,deliver} from '../../src/systems/errands.js'
+import {lessonSites} from '../../src/systems/lessonSites.js'
+const restore=s=>migrate(JSON.parse(JSON.stringify(s)))
+test('social teaching recognises all gift teachers and perfect equivalents, once across reloads',()=>{
+ const s=fresh(),notes=[],book=lessons(p=>notes.push(p.id),s)
+ const gifts=book.recipes.filter(p=>p.gift)
+ assert.equal(gifts.length,19)
+ for(const r of gifts){
+   const [person,item]=r.gift
+   assert.ok(Object.values(PROFILES).some(p=>p.name===person),person)
+   giftLesson(book,'Someone else',item,0)
+   assert.equal(book.known.has(r.id),false)
+   giftLesson(book,person,item,0)
+   assert.ok(s.unlocked['plan:'+r.id])
+ }
+ const again=lessons(p=>notes.push(p.id),restore(s))
+ again.gift('Koharu','acorn_cookie_perfect')
+ assert.equal(notes.length,19)
+ assert.ok(giftAllowed('basket'))
+ assert.ok(!giftAllowed('rod')&&!giftAllowed('bridgekit')&&!giftAllowed('sickle'))
+ const perfect=lessons()
+ perfect.gift('Jiro','onigiri_perfect')
+ assert.ok(perfect.known.has('carp'))
+})
+test('multi-day gifts, different tea guests and distinct gate checks survive saving',()=>{
+ const s=fresh(),b=lessons(undefined,s)
+ giftLesson(b,'Kiko','jam',0)
+ giftLesson(b,'Kiko','jam',0)
+ assert.equal(b.count('tart'),1)
+ s.inv={teacup:2,pine_tea_perfect:1,jam:3}
+ assert.ok(shareMeal(s,'baker','teacup',b))
+ assert.equal(shareMeal(s,'baker','teacup',b),false)
+ assert.equal(s.inv.teacup,1)
+ b.progress('goldbowl',0)
+ const saved=restore(s),book=lessons(undefined,saved)
+ giftLesson(book,'Kiko','jam',1)
+ for(const a of lessonSites)book.progress(a.id,a.token)
+ assert.equal(new Set(lessonSites.map(a=>a.pos.toArray().join())).size,5)
+ assert.ok(shareMeal(saved,'angler','pine_tea_perfect',book))
+ for(const id of ['loaf','tart','springcup','goldbowl'])assert.ok(book.known.has(id),id)
+ assert.equal(saved.friends.list.baker.hearts,.5)
+})
+test('starred supplies, wrong person and stale requests cannot be spent',()=>{
+ const s=fresh(),book=lessons(undefined,s)
+ s.inv={teacup:1,berries:4}
+ s.satchel.favourites=['teacup','berries']
+ assert.equal(shareMeal(s,'baker','teacup',book),false)
+ s.errands.list=[{id:'b',day:0,npcId:'baker',wants:[{itemId:'berries',count:4}],reward:{coins:2}}]
+ assert.ok(accept(s.errands,'b'))
+ const requests=()=>options(s,'baker','Kiko',book).requests
+ assert.equal(requests()[0].ready,false)
+ assert.equal(options(s,'farmer','Tetsuo',book).requests.length,0)
+ s.satchel.favourites=[]
+ s.day++
+ assert.deepEqual(requests(),[])
+ s.day--
+ assert.equal(requests()[0].ready,true)
+ assert.equal(deliver(s.errands,'b',s.inv).coins,2)
+ assert.equal(deliver(s.errands,'b',s.inv),null)
+})
+test('a companion needs to be present, free and near, one reward per day',()=>{
+ const player={wPos:new Vector3()},actor={ready:true,obj:new Group(),w:{}}
+ assert.ok(nearby(actor,player))
+ actor.w.event=true
+ assert.ok(!nearby(actor,player))
+ actor.w.event=false
+ actor.obj.position.x=3
+ assert.ok(!nearby(actor,player))
+ const s=fresh()
+ assert.ok(finishOuting(s,'angler','minnow'))
+ assert.ok(!finishOuting(restore(s),'angler','koi'))
+ assert.equal(s.friends.list.angler.hearts,.5)
+ assert.deepEqual(s.inv,{})
+})
+test('keep, release and donate are mutually exclusive, album failure preserves the choice',()=>{
+ for(const action of ['keep','release','donate']){
+   const s=fresh()
+   s.inv.koi=2
+   keepCatch(s,{fishId:'koi',size:54},id=>s.inv[id]++)
+   const choice=landingChoice(s,'koi')
+   assert.equal(choice('release',null,()=>false),false)
+   assert.equal(s.inv.koi,3)
+   assert.ok(choice(action,id=>donate(s.museum,id,s.inv,s.day)))
+   assert.equal(choice('release'),false)
+   assert.equal(s.inv.koi,action==='keep'?3:2)
+   assert.equal(s.museum.donated.koi,action==='donate'?0:undefined)
+   assert.equal(restore(s).fish.koi.best,54)
+ }
+})

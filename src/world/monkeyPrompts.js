@@ -14,20 +14,23 @@ export function registerMonkeyPrompts(family,atPlanet){
       const far=a.air?.95:.67,tempted=!a.air||a.trust>0||[0,1,5].includes(a.i)
       if(d>far||P.fwd.dot(a.n)<0)continue
       const pos=a.air?a.pos.clone():place(a.n).pos
-      function action(feed){
-        return {kind:'ext',id:'monkey-'+a.i+(feed?'-fruit':''),verb:feed?'Offer a persimmon':'Wave to',
-          name:feed?'':a.i===4?'the silver monkey':'the capuchin',icon:feed?'leaf':'hand',
+      const returnable=()=>!a.air&&count('monkey_cache')>0&&!G.s.satchel.favourites.includes('monkey_cache')&&G.fieldBook&&!G.fieldBook.known.has('badge')
+      function action(feed,returning=false){
+        return {kind:'ext',id:'monkey-'+a.i+(returning?'-return':feed?'-fruit':''),verb:returning?'Return lost charm':feed?'Offer a persimmon':'Wave to',
+          name:feed||returning?'':a.i===4?'the silver monkey':'the capuchin',icon:feed?'leaf':'hand',
           at:atPlanet(pos,a.air?.02:.28),chip:true,act(){
-            if(ACT.kind||TALK.open||G.ui.panel||P.marketSeat||(a.air?!a.air.name:!a.rest)||P.fwd.dot(a.n)<0||P.n.distanceTo(a.n)*R>far||(feed&&!count('persimmon'))||!family.greet(a,feed))return
+            if((returning&&!returnable())||ACT.kind||TALK.open||G.ui.panel||P.marketSeat||(a.air?!a.air.name:!a.rest)||P.fwd.dot(a.n)<0||P.n.distanceTo(a.n)*R>far||(feed&&!count('persimmon'))||!family.greet(a,feed))return
             P.target=G.autoAct=null
             P.fwd.copy(a.n).projectOnPlane(P.n).normalize()
             P.face.copy(P.fwd)
+            if(returning){take('monkey_cache');G.fieldBook.study('monkey_cache');emit()}
             if(feed){take('persimmon');emit()}
             startAct(feed?'feed':'monkeyWave',{dur:feed?1.4:2,sound:false})
           }}
       }
       const wave=action(false)
-      if(tempted&&count('persimmon'))wave.alt=action(true)
+      if(returnable())wave.alt=action(false,true)
+      else if(tempted&&count('persimmon'))wave.alt=action(true)
       consider(wave,d,far)
     }
   }

@@ -39,14 +39,14 @@ export function Journal({ tab = 'fish', onTab, entries = [], progress, stitches,
             <span className="jn-prog">{cnt ? <>{cnt.seen}<small>/{cnt.of}</small> found</> : <>{entries.length}<small>/{PHOTO_MAX}</small> kept</>}</span>
             {onClose && <button className="tpx-x" aria-label="Close journal" onClick={onClose}><X /></button>}
           </div>
-          {(tab === 'fish' || tab === 'relics') && progress && <p className="jn-cases">Museum {progress.donated} of {progress.donatedOf}</p>}
+          {tab !== 'photos' && progress && <p className="jn-cases">Museum {entries.filter(e => e.donated).length} of {entries.length}</p>}
         </header>
         {stitches && stitches.length > 0 && <div className="jn-stitches" aria-label={`${stitches.filter(Boolean).length} of ${stitches.length} perfect dishes`}>{stitches.map((on, i) => <i key={i} className={on ? 'on' : ''} />)}</div>}
         <div className="jn-body tpx-scroll">
           {tab === 'photos' ? (entries.length ? <Photos list={entries} /> : <p className="jn-blank">{T.blank}</p>)
             : (entries.some(e => e.seen) || entries.length ? <div className="jn-grid">{entries.map(e => <Cell key={e.id} e={e} on={pick === e.id} onPick={setPick} />)}</div> : <p className="jn-blank">{T.blank}</p>)}
         </div>
-        <footer className="jn-note">{sel ? (sel.seen ? <><b>{entryName(sel)}.</b> {entryBlurb(sel)}{sel.donated ? <em> Now on show at the ruins museum.</em> : null}</> : <>Still a mystery. {T.blank}</>) : <span className="jn-hint">{tab === 'photos' ? `Up to ${PHOTO_MAX} photos fit between these pages.` : 'Tap an entry to read her notes.'}</span>}{quiet && <p className="jn-quiet">{quiet}</p>}</footer>
+        <footer className="jn-note">{sel ? (sel.seen ? <><b>{entryName(sel)}.</b> {entryBlurb(sel)}{sel.donated ? <em> On display at the lakeside museum.</em> : null}</> : <>Still a mystery. {T.blank}</>) : <span className="jn-hint">{tab === 'photos' ? `Up to ${PHOTO_MAX} photos fit between these pages.` : 'Tap an entry to read her notes.'}</span>}{quiet && <p className="jn-quiet">{quiet}</p>}</footer>
       </div>
     </div>
   </div>

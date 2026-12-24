@@ -124,7 +124,6 @@ function RecipesPage({ sub, pick, setPick, refresh }) {
 // ---------- Discoveries ----------
 function DiscoveriesPage({ sub, pick, setPick }) {
   const d = discoveries(sub, G.s), sel = d.rows.find(e => e.id === pick) || d.rows.find(e => e.seen) || d.rows[0]
-  const canGive = (id) => sub !== 'forage' && (sub === 'relics' || ['koi', 'sea_bream', 'lake_lord'].includes(id))
   const left = <><div className="jb-scroll"><div className="jb-dgrid">{d.rows.map(e => <button key={e.id} data-pick={e.id} className={'jb-dc' + (e.seen ? '' : ' no') + (sel && e.id === sel.id ? ' on' : '')} onClick={() => setPick(e.id)}>
     {e.seen ? <It id={e.id} size={64} /> : <Ghost id={e.id} size={64} />}<b>{e.seen ? name(e.id) : '? ? ?'}</b>{e.donated && <i className="jb-stamp">MUSEUM</i>}</button>)}</div></div>
     <div className="jb-lfoot">{d.found} of {d.total} found{d.museum ? ` · Museum ${d.museum.donated}/${d.museum.of}` : ''}</div></>
@@ -140,7 +139,7 @@ function DiscoveriesPage({ sub, pick, setPick }) {
   return [left, <><div className="jb-blob"><It id={sel.id} size={104} /></div><div className="jb-rt">{name(sel.id)}</div>{f && <div className="jb-rsub">{cap(f.rarity === 'legend' ? 'legendary' : f.rarity)}</div>}<div className="jb-rule" />
     <p className="jb-rdesc">{desc(sel.id)}</p>
     <Box label="Notes"><dl className="jb-facts">{facts.map(([a, b]) => <React.Fragment key={a}><dt>{a}</dt><dd>{b}</dd></React.Fragment>)}</dl></Box>
-    <Foot>{canGive(sel.id) ? (don !== undefined ? <span className="jb-bigstamp">IN THE MUSEUM · {D(don)}</span> : <div className="jb-hint">Bring one to Professor Hoshino at the ruins to put it on show.</div>) : null}</Foot></>]
+    <Foot>{sel.donated ? <span className="jb-bigstamp">IN THE MUSEUM{don != null && ' · '+D(don)}</span> : <div className="jb-hint">{f ? 'Exhibit your catch record in the Aquarium.' : 'Bring one to Hoshino at the lakeside museum.'}</div>}</Foot></>]
 }
 
 // ---------- Memories ----------

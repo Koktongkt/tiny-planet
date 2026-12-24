@@ -32,7 +32,8 @@ function Book({ title, icon, children }) {
 }
 // Studio's field notebook (journal) and Hoshino's catalogue card (museum plinths / tank slots), both lazy
 const JournalBook = lazy(() => import('../ui/journal/Journal.jsx'))
-const DonateCard = lazy(() => import('../ui/museum/DonateCard.jsx'))
+const Exhibitions = lazy(()=>import('../ui/museum/Exhibitions.jsx'))
+
 // the leather journal book (Quests, People, Recipes, Discoveries, Memories) when it fits; the notebook on small phones
 const LeatherBook = lazy(() => import('../ui/journal/book/JournalBook.jsx'))
 function Journal() {
@@ -43,10 +44,11 @@ function Journal() {
   return <JournalBook tab={tab} onTab={setTab} entries={SC.journal(tab)} progress={SC.C.progress(G.s)} stitches={stitchRow(G.s)} quiet={familyLine(G.s.friends)} onClose={close} touch={TOUCH} />
 }
 function Donate() {
-  const d = G.ui.donate; if (!d) return null
-  const don = G.s.museum.donated[d.id], have = count(d.id)
-  const done = () => { G.ui.donate = null; close() }
-  return <DonateCard itemId={d.id} mode={d.mode} have={have} donatedDay={don} onClose={done} onDonate={() => SC.donate(d.id)} />
+  const d=G.ui.donate
+  if(!d)return null
+  return <Exhibitions s={G.s} initial={d.id} inspect={d.mode==='inspect'}
+    ledger={d.mode==='ledger'} donate={SC.donate} season={SC.ctxNow().season} photos={()=>SC.journal('photos')}
+    update={emit} close={()=>{G.ui.donate=null;close()}}/>
 }
 // Studio's PhotoMode, portalled to <body>: its overlay layers blend with the canvas, so no stacking-context ancestor (.tp-ui has z-index)
 function Photo() {
@@ -76,7 +78,8 @@ function Catch() {
   const [c, setC] = useState(null)
   useEffect(() => { window.__scCatch = (x) => { setC(x); G.ui.panel = 'catch'; emit() }; return () => { window.__scCatch = null } }, [])
   if (!c || G.ui.panel !== 'catch') return null
-  return <CatchCard fish={c.fishId} size={c.size} isNew={c.isNew} isRecord={c.isRecord} where={c.where} period={c.period} weather={c.weather} onClose={() => { setC(null); close() }} />
+  const decide=action=>{if(c.settle(action)){setC(null);close()}}
+  return <CatchCard fish={c.fishId} vessel={c.vessel} onPhoto={c.snapshot?()=>decide('photo'):null} onRelease={()=>decide('release')} onDonate={c.donatable?()=>decide('donate'):null} size={c.size} isNew={c.isNew} isRecord={c.isRecord} where={c.where} period={c.period} weather={c.weather} onClose={()=>decide('keep')} />
 }
 export function StageCPanels() {
   const p = G.ui.panel

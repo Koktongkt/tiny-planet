@@ -5,7 +5,7 @@ import { caseCount, HALL_LINE, DONATABLE, RELICS } from '../../src/systems/colle
 import { pinHallMention } from '../../src/systems/errands.js'
 import { fresh, migrate } from '../../src/save/schema.js'
 
-test('the museum is eleven cases: eight relics and three fish', () => {
+test('the original hall has eleven cases: eight relics and three fish', () => {
   assert.equal(RELICS.length, 8)
   assert.equal(DONATABLE.length, 11)
   const s = fresh()
@@ -17,7 +17,7 @@ test('the museum is eleven cases: eight relics and three fish', () => {
 
 test('the journal labels the museum count on its own line', () => {
   const src = fs.readFileSync(new URL('../../src/ui/journal/Journal.jsx', import.meta.url), 'utf8')
-  assert.match(src, /<p className="jn-cases">Museum \{progress\.donated\} of \{progress\.donatedOf\}<\/p>/)
+  assert.match(src, /<p className="jn-cases">Museum \{entries\.filter\(e => e\.donated\)\.length\} of \{entries\.length\}<\/p>/)
   assert.equal(src.includes('jn-cases"> {progress'), false)
 })
 

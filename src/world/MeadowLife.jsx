@@ -316,6 +316,15 @@ function Critters({ P }) {
     dt = Math.min(dt, 0.05); const t = clock.elapsedTime, hm = hop.current, wm = wings.current; if (!hm || !wm || !P) return
     // startle one out of the grass ahead of her now and then while she wades through it (by day)
     critCool -= dt
+    // A plucked stem can disturb one nearby resting insect. Leave other routines alone.
+    if(P.fieldRustle){
+      const {n,until}=P.fieldRustle
+      P.fieldRustle=null
+      if(performance.now()<until&&critCool<=0&&T.night<.5){
+        const visitor=CRIT.find(o=>o.s==='rest'&&o.n.distanceToSquared(n)<(.46/R)**2)
+        if(visitor){visitor.free=true;visitor.hops=1;launch(visitor,P,true);critCool=4}
+      }
+    }
     if (critCool <= 0 && (P.move || 0) > 0.25 && T.night < 0.5 && inGrass(P.n)) {
       const c = CRIT.find(o => o.s === 'off'); critCool = 2.5 + Math.random() * 3
       if (c) { c.kind = Math.random() < 0.65 ? 'hopper' : 'butterfly'; c.free = false

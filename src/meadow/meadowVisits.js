@@ -1,3 +1,4 @@
+import {activity} from '../collections/activity.js'
 import {Vector3} from 'three'
 import {ACT,POSES,startAct} from '../act.js'
 import {G,available,add,markTaken,toast} from '../game/store.js'
@@ -12,16 +13,6 @@ import {sitInGrass,playerPose,reachCare,careAnimation,hideProps,careProps} from 
 import {pipVisits} from './pipVisits.js'
 
 const durations={pet:3.15,feed:3.6,brush:3.8}
-function rustle(){
-  const bus=window.__tpAudio,a=bus?.ctx
-  if(!bus?.sfx||a?.state!=='running')return
-  const noise=a.createBuffer(1,Math.floor(a.sampleRate*.29),a.sampleRate)
-  const samples=noise.getChannelData(0)
-  for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*Math.sin(i*Math.PI/samples.length)**2
-  const node=a.createBufferSource(),filter=a.createBiquadFilter(),gain=a.createGain()
-  node.buffer=noise;filter.type='bandpass';filter.frequency.value=1450;gain.gain.value=.057
-  node.connect(filter).connect(gain).connect(bus.sfx);node.start()
-}
 export function meadowVisits(game,flock,sim){
   const drive=sim.tick,slots=reservations(flock,drive),props=careProps()
   let player,job=null,clock=0,familiarity=0,nextVisit=0,lastSit=0
@@ -45,8 +36,8 @@ export function meadowVisits(game,flock,sim){
     slots.release(s,'player',success&&kind==='brush'?'shake':success&&kind==='pet'&&Math.random()<.24?'hop':'idle')
     if(success){
       familiarity=Math.min(1,familiarity+.16)
-      if(kind==='brush'&&available(s.id)){
-        markTaken(s.id);add('wool');G.onGather?.('wool');G.onActivity?.('gather')
+      if(kind==='brush'&&job.stored&&available(s.id)){
+        markTaken(s.id);add('wool',1,true);G.fieldHarvest?.('flock');G.onGather?.('wool');G.onActivity?.('gather')
       }
     }
     s.nextCare=clock+(success?1.3:.18)
@@ -111,7 +102,7 @@ export function meadowVisits(game,flock,sim){
     P.face.copy(P.fwd)
     job.t+=dt
     ACT.careTime=job.t
-    if(job.t>job.nextSound&&job.t<job.dur-.4){rustle();job.nextSound+=.91}
+    if(job.t>job.nextSound&&job.t<job.dur-.4){activity(kind==='feed'?'grass':'wool',kind==='brush'?.78:.45);job.nextSound+=.91}
     if(job.t>=job.dur)cancel(true)
   }
   function companions(dt,hour,rain){
@@ -175,6 +166,7 @@ export function meadowVisits(game,flock,sim){
     }
     POSES.cloudCare=(B,mix,st,t,w)=>{
       playerPose(B,mix,st,t,w)
+      if(job)job.bag=st.life?.R?.bag
       st.cloudReach=reach
     }
     function reach(B,S,w){reachCare(job,B,S,w)}

@@ -7,7 +7,7 @@ const sbReady = (page) => page.waitForFunction(() => window.__sbReady && window.
 const standAt = (page, what) => page.evaluate((what) => { const P = window.__player, L = window.__sbLayout, n = what === 'board' ? L.board.n : L.plots.find(p => p.id === what).n; P.n.copy(n); P.target = null; window.__snap = 1 }, what)
 
 test('garden: plant a seed packet, water it each day, harvest the crop', async ({ page }) => {
-  test.setTimeout(420_000)
+  test.setTimeout(540_000)
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=home&give=can'); await sbReady(page)
   expect(await page.evaluate(() => window.__game.G.s.inv.seedpack)).toBe(2) // starter packets
   await standAt(page, 'plot-0')
@@ -23,14 +23,17 @@ test('garden: plant a seed packet, water it each day, harvest the crop', async (
     await page.waitForFunction(() => /^plot-0:Water/.test(window.__game.G.near?.id || ''), null, { timeout: 30_000 })
     await page.keyboard.press('e')
     await page.waitForFunction(() => window.__sb.G.s.garden.plots[0].watered, null, { timeout: 15_000 })
-    await page.waitForTimeout(1200) // the watering pose
+    await page.waitForFunction(() => !window.__act.kind, null, { timeout: 30_000 }) // finish watering before changing day
     await page.evaluate(() => window.__sb.nextDay())
   }
   expect(await page.evaluate(() => window.__sb.G.s.garden.plots[0].stage)).toBe('ripe')
   await page.waitForFunction(() => /^plot-0:Harvest/.test(window.__game.G.near?.id || ''), null, { timeout: 30_000 })
   await page.keyboard.press('e')
   const item = crop === 'herb' ? 'herbs' : crop
-  await page.waitForFunction((item) => (window.__game.G.s.inv[item] || 0) >= 2, item, { timeout: 15_000 })
+  // The hand must reach the crop and return to the bag before the harvest commits.
+  await page.waitForFunction(item => window.__act.stow?.sp?.item === item || window.__game.G.s.inv[item] >= 2, item, {timeout: 90_000})
+  await page.waitForFunction(item => window.__game.G.s.inv[item] >= 2, item, { timeout: 210_000 })
+  expect(await page.evaluate(item => window.__game.G.s.inv[item], item)).toBe(crop === 'herb' ? 3 : 2)
   expect(await page.evaluate(() => window.__sb.G.s.garden.plots[0].cropId)).toBe(null)
   w.check()
 })

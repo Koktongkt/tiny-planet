@@ -669,7 +669,7 @@ if (!HOME.actHooked) { HOME.actHooked = true
     consider({ kind: 'ext', inside: true, id: 'bed', at: atRoom(BED.x, BED.z, 0.45), icon: 'moon', verb: 'Sleep',
       tidy: quiltState(G.s.home) ? { verb: 'Tidy bed', icon: 'hand', key: 'T', act: GO.tidy } : null,
       extra: { verb: 'Rest', icon: 'leaf', key: 'G', act: () => GO.sleep(null) }, name: 'till morning', chip: true, alt: { verb: 'Nap', icon: 'sun', key: 'F', act: () => GO.sleep(false) }, act: () => GO.sleep(true) }, Math.min(...BED_PROMPTS.map(([x, z]) => d(x, z))), .255)
-    const r = dish(); consider({ kind: 'ext', inside: true, id: 'stove' + r.id, at: atRoom(COOK.stand[0], COOK.stand[1], 0.75), icon: r.makes, verb: 'Cook', name: ITEMS[r.makes].name, chip: true, alt: { verb: 'Other dish', icon: 'rotate', key: 'F', act: () => { A.dish++; emit() } }, act: GO.cook }, d(COOK.stand[0], COOK.stand[1]), 0.22)
+    const r = dish(); consider({ kind: 'ext', inside: true, id: 'stove' + r.id, at: atRoom(COOK.stand[0], COOK.stand[1], 0.75), icon: r.makes, verb: 'Cook', name: ITEMS[r.makes].name, chip: true, extra: G.making ? {verb:'Cookbook',key:'G',icon:'book',act:()=>G.making.cookbook('soup',true)} : null, alt: { verb: 'Other dish', icon: 'rotate', key: 'F', act: () => { A.dish++; emit() } }, act: GO.cook }, d(COOK.stand[0], COOK.stand[1]), 0.22)
     consider({ kind: 'ext', inside: true, id: 'tub', at: atRoom(BATH_STAND[0], BATH_STAND[1], 0.6), icon: 'water', verb: 'Take', name: 'a bath', act: GO.bath }, d(BATH_STAND[0], BATH_STAND[1]), 0.3)
     for (const seat of tableSeats) {
       consider({ kind: 'ext', inside: true, id: seat.id, at: atRoom(seat.x, seat.z, .34),

@@ -2,6 +2,7 @@
 // flat fills, warm-ink outlines (#4a3a35, round joins), one white highlight stroke, and a shared "wobble" filter
 // (feTurbulence + displacement) so lines feel inked by hand.
 import React from 'react'
+import { artwork } from '../ui/bag/artStyle.js'
 const I = '#4a3a35'
 const st = { stroke: I, strokeWidth: 2.6, strokeLinejoin: 'round', strokeLinecap: 'round' }
 const hl = { stroke: '#fff', strokeWidth: 2.2, strokeLinecap: 'round', fill: 'none', opacity: 0.7 }
@@ -31,7 +32,7 @@ const D = {
   clay: ['#dcd4cc', <>{P('M10 44 Q8 30 22 28 Q28 18 40 22 Q54 24 54 38 Q56 50 42 50 L20 50 Q10 50 10 44Z', '#b8aca0')}{L('M20 38 q8 -4 16 0 M28 46 q6 -3 12 0', 2, '#968a80')}{H('M18 32 q4 -4 9 -3')}</>],
   driftwood: ['#e2dcd0', <>{P('M8 38 Q18 28 34 32 Q46 24 56 30 Q58 36 50 38 Q38 44 26 42 Q14 46 8 38Z', '#c8bca8')}{L('M18 36 Q30 34 44 33', 1.8, '#a09484')}{L('M40 30 q4 -6 10 -6', 2.4)}{H('M14 36 q6 -4 12 -4')}</>],
   rice: ['#f2e2a8', <>{L('M32 58 V30 M28 58 Q26 40 22 30 M36 58 Q38 40 42 30', 2.6, '#a8944a')}{[[22, 22], [28, 16], [32, 12], [36, 16], [42, 22], [26, 28], [38, 28]].map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx={3.4} ry={5} fill="#f2d27a" {...st} strokeWidth={1.8} />)}{P('M24 44 Q32 48 40 44 L40 50 Q32 54 24 50Z', '#d9655b')}</>],
-  bamboo: ['#d0e6b8', <>{P('M26 6 L38 6 L38 58 L26 58Z', '#8fbf6a')}{L('M26 22 H38 M26 40 H38', 2.6)}{P('M38 20 q10 -6 16 -2 q-8 6 -16 2Z', '#7fae5f')}{H('M30 10 V18 M30 26 V36')}</>],
+  bamboo: ['#f6e4bc', <>{P('M16 10 L24 38 19 56 45 56 40 38 49 10Z','#e6b452')}{L('M23 10L29 34 M32 8V34 M41 10L36 34',2)}{P('M21 32H43V40H21Z','#a26640')}</>],
   tea: ['#d4e8c0', <>{El(24, 36, 9, 16, '#6a9a4e', -25)}{El(40, 30, 9, 16, '#7fae5f', 20)}{L('M24 22 Q26 36 22 50 M40 16 Q38 30 42 44', 1.8, '#4f7a3a')}{L('M32 58 V44', 2.4, '#7a5236')}{H('M20 28 q2 -4 5 -6')}</>],
   stone: ['#ddd8d0', <>{P('M10 42 Q8 28 22 22 Q36 14 48 24 Q58 32 52 44 Q44 52 28 50 Q12 50 10 42Z', '#b8b0a4')}{L('M22 36 q6 -4 12 -2', 2, '#9a9084')}{H('M18 30 q6 -8 14 -8')}</>],
   crystal: ['#d8d0f0', <>{P('M32 6 L44 22 L40 52 L24 52 L20 22Z', '#a8c8f0')}{P('M20 22 L32 28 L44 22', 'none')}{L('M32 28 V52', 2)}{P('M44 30 L54 38 L50 52 L40 52', '#c9b3ff')}{H('M26 20 L30 12')}</>],
@@ -94,6 +95,10 @@ export function IconDefs() {
   </svg>
 }
 export function Icon({ id, size = 44, wash = true, dim = false, style }) {
+  const art = artwork(id)
+  if (art) return <span aria-hidden="true" style={{display:'inline-block',flex:'none',width:size,height:size,position:'relative',...art,opacity:dim?.45:1,filter:dim?'grayscale(.8)':undefined,...style}}>
+    {id.endsWith('_perfect') && <span style={{position:'absolute',right:0,top:0,fontSize:size*.36,color:'#ffbd32',textShadow:'0 1px 2px #7f4110'}}>✦</span>}
+  </span>
   const d = D[id] || D.unknown
   return <svg viewBox="0 0 64 64" width={size} height={size} style={{ display: 'block', opacity: dim ? 0.45 : 1, filter: dim ? 'grayscale(0.9)' : undefined, ...style }} aria-hidden>
     {wash && <circle cx={32} cy={33} r={27} fill={d[0]} opacity={0.75} filter="url(#tp-wash)" />}

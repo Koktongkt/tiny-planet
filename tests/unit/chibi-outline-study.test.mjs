@@ -65,3 +65,11 @@ test('existing characters keep the 0.6 px cutoff, adaptive ink can recover from 
   cullCharacterInk(h, 1.2)
   assert.ok(!o.layers.isEnabled(0), 'respect an independently hidden mesh')
 })
+
+test('cached character ink tolerates a replacement surface between horizon passes', () => {
+  const o = new Mesh()
+  cullCharacterInk({ o }, .01)
+  assert.equal(o.layers.isEnabled(0), true)
+  o.material.dispose()
+  o.geometry.dispose()
+})

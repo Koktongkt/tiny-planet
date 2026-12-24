@@ -23,7 +23,7 @@ function Ico({ k }) { // tiny hand-inked glyphs
     autoCook: <><path d="M8 14 h16 a8 7 0 0 1 -16 0 z" {...p} fill="#f4ead2" /><ellipse cx="16" cy="14" rx="8" ry="3" {...p} fill="#d2e6a4" /><path d="M22 16 h5" {...p} /></>,
   }[k]}</svg>
 }
-const LBL = { volume: 'Volume', music: 'Music', sfx: 'Sounds', ambience: 'Ambience', muted: 'Mute all', textScale: 'Text size', minimap: 'Minimap', reduceMotion: 'Calmer motion', autoCook: 'Auto-cook', camFollow: 'Camera follows her', highMarketView: 'Higher market entrance view' }
+const LBL = { activityCaptions:'Sound captions', quietFishing:'Quiet fishing', toggleReel:'Tap to toggle reeling', gentleTiming:'Longer timing windows', volume: 'Volume', music: 'Music', sfx: 'Sounds', ambience: 'Ambience', muted: 'Mute all', textScale: 'Text size', minimap: 'Minimap', reduceMotion: 'Calmer motion', autoCook: 'Auto-cook', camFollow: 'Camera follows her', highMarketView: 'Higher market entrance view' }
 function Slider({ k, v, set, dim }) {
   return <label className={'tps-row' + (dim ? ' dim' : '')}><Ico k={k} /><span className="tps-l">{LBL[k]}</span>
     <input type="range" min="0" max="1" step="0.05" value={v} onChange={e => set(k, +e.target.value)} style={{ '--v': v * 100 + '%' }} aria-label={LBL[k]} />
@@ -48,14 +48,19 @@ export function SettingsPanel({ value = {}, onChange, onClose, onTutorial }) {
         {has('sfx') && <Slider k="sfx" v={value.sfx} set={set} dim={muted} />}
         {has('ambience') && <Slider k="ambience" v={value.ambience} set={set} dim={muted} />}
         <Toggle k="muted" v={muted} set={set} />
-        <h4 className="tps-h">Cooking</h4>
+        <Toggle k="activityCaptions" icon="sfx" v={!!value.activityCaptions} set={set} />
+        <h4 className="tps-h">Cooking &amp; fishing</h4>
         {has('autoCook') && <Toggle k="autoCook" v={!!value.autoCook} set={set} />}
+        <Toggle k="quietFishing" icon="ambience" v={!!value.quietFishing} set={set} />
+        <Toggle k="toggleReel" icon="reduceMotion" v={!!value.toggleReel} set={set} />
+        <Toggle k="gentleTiming" icon="reduceMotion" v={!!value.gentleTiming} set={set} />
+        <p className="tps-help">Quiet fishing hooks automatically and limits tension. Longer windows give you more time to hook fish and taste dishes.</p>
         <h4 className="tps-h">Reading &amp; view</h4>
         <div className="tps-row seg"><Ico k="text" /><span className="tps-l">{LBL.textScale}</span>
           <div className="tps-seg" role="radiogroup" aria-label="Text size">{SIZES.map(([s, n]) => <button key={s} role="radio" aria-checked={Math.abs((value.textScale ?? 1) - s) < 0.01} className={Math.abs((value.textScale ?? 1) - s) < 0.01 ? 'on' : ''} onClick={() => set('textScale', s)} style={{ fontSize: 15 * s + 'px' }}>{n}</button>)}</div></div>
         <p className="tps-sample" style={{ fontSize: 20 * (value.textScale ?? 1) + 'px' }}>“The wind smells of rain and warm bread.”</p>
         {has('minimap') && <Toggle k="minimap" v={value.minimap} set={set} />}
-        {has('reduceMotion') && <Toggle k="reduceMotion" v={value.reduceMotion} set={set} />}
+        <Toggle k="reduceMotion" v={!!value.reduceMotion} set={set} />
         <Toggle k="camFollow" v={value.camFollow !== false} set={set} />{/* on unless switched off: the camera eases round behind her when you leave it alone */}
         <Toggle k="highMarketView" icon="camFollow" v={!!value.highMarketView} set={set} />
         {onTutorial && <div className="tps-row"><Ico k="note" /><span className="tps-l">Grandma's welcome note</span><button className="tpx-btn tps-note" onClick={onTutorial}>Read again</button></div>}

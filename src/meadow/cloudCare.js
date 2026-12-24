@@ -39,9 +39,9 @@ function touch(B,S,side,weight){
 }
 export function playerPose(B,mix,st,t,w){
   const feed=st.actItem==='feed',brush=st.actItem==='brush'
-  const depth=feed?.84:brush?.62:.54
+  const depth=feed?.84:brush?.48:.54
   B.root.position.y-=.075*depth*w
-  mix(B.root,'x',.23*depth);mix(B.chest,'x',.26*depth)
+  mix(B.root,'x',(brush?.11:.23)*depth);mix(B.chest,'x',(brush?.12:.26)*depth)
   mix(B.chest,'y',brush?-.48:-.32);mix(B.head,'y',brush?.41:.28)
   mix(B.head,'x',.12)
   for(const side of ['L','R']){
@@ -92,11 +92,13 @@ export function careAnimation(job,model,props){
     tool.scale.setScalar(w*(feed?1-smooth(t,.9,job.dur-.52):1))
   }
   if(brush){
-    if(props.tuft.parent!==coat)coat.add(props.tuft)
+    job.tuft=props.tuft
     const u=smooth(t,job.dur-.94,job.dur-.16)
+    job.transfer=u
+    tool.scale.multiplyScalar(1-smooth(t,job.dur-1.1,job.dur-.87))
     props.tuft.visible=u>0&&u<1
-    props.tuft.scale.setScalar(Math.sin(u*Math.PI))
-    props.tuft.position.copy(p);props.tuft.position.y+=.022+.065*u
+    props.tuft.scale.setScalar(smooth(u,0,.17)*(1-smooth(u,.72,1)))
+
   }
   job.anchor=anchor
   job.weight=w
@@ -106,8 +108,15 @@ export function reachCare(job,B,S,w){
   goal.copy(job.contact)
   if(job.kind==='brush'){goal.y+=.01;goal.x+=.012}
   job.anchor.localToWorld(goal)
+  const brushReach=job.kind==='brush'
+  const passing=job.transfer>0 && job.bag
+  if(passing){
+    job.bag.localToWorld(delta.set(.003,.038,.008))
+    goal.lerp(delta,job.transfer)
+    goal.y+=.022*Math.sin(Math.PI*job.transfer)
+  }
   // Shift weight toward the front foot until the arm can reach without stretching.
-  const strength=Math.min(w,job.weight)
+  const strength=passing?1-smooth(job.t,job.dur-.16,job.dur):Math.min(w,job.weight)
   initialArm.copy(B.upR.quaternion);initialForearm.copy(B.foR.quaternion)
   for(let i=0;i<3;i++){
     touch(B,S,'R',1)
@@ -116,7 +125,7 @@ export function reachCare(job,B,S,w){
     if(diff.length()<.009)break
     const parent=B.root.parent
     diff.applyQuaternion(parent.getWorldQuaternion(oldShoulder).invert())
-    const lean=Math.min(.12,Math.max(0,diff.z*3.4))*strength
+    const lean=Math.min(brushReach?.017:.12,Math.max(0,diff.z*3.4))*strength
     B.root.rotation.x+=lean
     B.root.position.y+=Math.max(-.013,Math.min(.009,diff.y*.7))*strength
     B.head.rotation.x-=lean*.72
@@ -124,6 +133,11 @@ export function reachCare(job,B,S,w){
   touch(B,S,'R',1)
   B.upR.quaternion.slerp(initialArm,1-strength)
   B.foR.quaternion.slerp(initialForearm,1-strength)
+  if(passing){
+    if(job.tuft.parent!==B.foR)B.foR.add(job.tuft)
+    job.tuft.position.subVectors(S.hdR,S.elR)
+    if(job.transfer>.94&&B.foR.localToWorld(wrist.copy(job.tuft.position)).distanceTo(goal)<.065)job.stored=true
+  }
   if(window.careTest){
     const tip=new Vector3().copy(S.hdR).sub(S.elR)
     B.foR.localToWorld(tip)

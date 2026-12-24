@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {R,waterAt,DIG_SITE_POS,distToCurve,pathDir,onBridge} from '../../src/world.js'
 import {TALK,talkWins} from '../../src/talk/state.js'
-import {fieldPlan,fragmentBlocks,shoreFragments} from '../../src/world/lakeField.js'
+import {fieldPlan,scholarStop,fragmentBlocks,shoreFragments} from '../../src/world/lakeField.js'
 import {museumBlocks} from '../../src/world/museumSite.js'
 import {researchGesture} from '../../src/npc/fieldNotes.js'
 import {birdTime,fishTime,jumpHeight,firelight} from '../../src/world/lakeEvents.js'
@@ -42,4 +42,13 @@ test('lake wildlife visits are staggered and the leap returns to the water',()=>
   assert.equal(firelight(0,0,0),0)
   assert.ok(firelight(1,0,0)>firelight(0,1,0))
   assert.equal(firelight(1,0,1),0)
+})
+test('indoor duty alternates with excavation and yields to existing commitments',()=>{
+ const plan=fieldPlan()
+ const desk=scholarStop(plan.morning,2,false)
+ assert.equal(desk.stage,'museumDesk')
+ assert.ok(!waterAt(desk.n))
+ assert.equal(scholarStop(plan.morning,3,false),plan.morning)
+ assert.equal(scholarStop(plan.morning,2,true),plan.morning)
+ for(const stop of [plan.day,plan.evening,plan.night,{stage:'railVisit'}])assert.equal(scholarStop(stop,2,false),stop)
 })
