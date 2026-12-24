@@ -2,7 +2,8 @@ import {Group,Vector3,Matrix4,Quaternion,MathUtils} from 'three'
 import {at as nAt,nearNorthWalk,northWalks} from './northWood.js'
 import {rootSeat} from './forestStops.js'
 import {R,around,height,place} from '../world.js'
-import {auditSpots,actors,navRoute,legBlocked,pushOut,insideBlocker} from './blockers.js'
+import {BLOCKERS,auditSpots,actors,navRoute,legBlocked,pushOut,insideBlocker} from './blockers.js'
+import {cover,openPatch} from './forestCover.js'
 import {woodAt,nearWalk} from './forestLayout.js'
 import {forestSquirrel} from './forestSquirrel.js'
 import {critter,step,walk,frame} from '../meadow/meadowMotion.js'
@@ -141,30 +142,39 @@ function callBird(reply){
   gain.gain.exponentialRampToValueAtTime(.0001,t+.17)
   voice.connect(gain).connect(bus.sfx);voice.start(t);voice.stop(t+.18)
 }
-// Independent foraging loops. Never route a rabbit through the trunk on
-// the opposite side of its patch.
-export function browsePatch(site,seed){
-  const points=[site.end,site.base]
-  for(let j=0;j<12&&points.length<6;j++){
-    const p=around(site.end,(.48+.32*(j%3))/R,seed*1.73+j*2.4)
-    if(!clear(p,.11)||nearWalk(p,.14)||nearNorthWalk(p,.14)||
-       points.some(q=>gap(p,q)<.35)||legBlocked(site.end,p,room))continue
-    points.push(p)
-  }
-  return points
-}
 // what a rabbit does on arriving somewhere: mostly graze, and now and then something of its own. Seconds each needs.
 const HABITS=[[.15,'tall',TALL+.4],[.24,'scratch',2.6],[.35,'wash',3.4],[.47,'rest',7]]
+// Give a rabbit's home its open stops, again if the planting has changed since. heart: where the home was sited.
+function settle(site,seed){
+  if(site.planted===cover.version)return false
+  site.planted=cover.version;site.heart??=site.end
+  Object.assign(site,openPatch(site.heart,seed));site.end=site.patch[0]
+  site.dir=site.end.clone().sub(site.base).projectOnPlane(site.end).normalize()
+  listStops()
+  return true
+}
 function meadowVisitor(group,homes,i,seed){
   const a=critter(group,i,0,0)
   a.forest=true
-  let site=homes[0],index=0,slot=0
-  for(const h of homes)h.patch=browsePatch(h,seed)
+  let site=homes[0],index=0,slot=0,last=0
   a.n.copy(site.end);a.f.copy(site.dir)
   a.regular=homes.filter(h=>h.outing==null).length
   let elapsed=seed*3.1,wait=2+seed*.41,route=[],visiting=false,assigned=-1
   const rng=mulberry32(7411+seed*131)
   function hide(){a.model.visible=false;actors.remove(a)}
+  // straight there if nothing solid is in the way, and no bush unless it came that way. Else round them
+  function go(to,back){
+    const through=back?[]:cover.bushes.filter(b=>gap(b.n,to)<4)
+    if(!legBlocked(a.n,to,room)&&!legBlocked(a.n,to,{list:through}))return [to]
+    return navRoute(a.n,to,{...pet,list:BLOCKERS.concat(through)})
+  }
+  // along its own clear legs, from the stop it is at or heading for
+  function trail(to){
+    const from=new Map([[slot,-1]]),way=[]
+    for(const i of from.keys())for(const j of site.links[i])if(!from.has(j))from.set(j,i)
+    for(let i=to;i>=0;i=from.get(i))way.unshift(site.patch[i])
+    return way
+  }
   function update(dt,player,friend,singing,day,shelter,period){
     // Different repeat lengths break the every-other-day shuffle. An
     // observer never sees a visitor change territory at a clock boundary.
@@ -172,30 +182,39 @@ function meadowVisitor(group,homes,i,seed){
     const wanted=excursion>=0?excursion:(day+Math.floor(day/(seed+2))+seed*2)%a.regular
     if(!friend&&(!singing||shelter)&&(assigned<0||!a.model.visible||gap(player,a.n)>3.55)){
       if(assigned!==day&&index!==wanted){
-        index=wanted;site=homes[index];route=[];wait=2;slot=0
+        index=wanted;site=homes[index];route=[];wait=2;slot=last=0
         a.n.copy(site.end);a.f.copy(site.dir)
       }
       assigned=day
+      // it plans its stops as she comes near, well before it could be seen
+      if(gap(player,a.n)<6&&settle(site,seed)){a.n.copy(site.end);a.f.copy(site.dir);slot=last=0}
       if(gap(player,a.n)>3.55){hide();return}
+    }
+    if(settle(site,seed)){
+      // the plants have just come up round it. In sight, it walks out to its first stop by itself
+      route=[];slot=last=0
+      if(!a.model.visible||gap(player,a.n)>3.55){a.n.copy(site.end);a.f.copy(site.dir)}
     }
     if(visiting!==friend){
       visiting=friend;wait=0
-      route=navRoute(a.n,friend||site.end,pet)
+      route=go(friend||site.patch[slot],!friend)
     }
     elapsed+=dt
     a.model.visible=true
     wait-=dt*(a.zoom?8:period==='evening'?.67:1)
-    if(shelter&&a.shelter!==site){route=navRoute(a.n,site.base,pet);a.shelter=site}
+    if(shelter&&a.shelter!==site){route=trail(site.via).concat(site.refuge);slot=last=site.via;a.shelter=site}
     if(!shelter)a.shelter=null
     if(shelter||visiting||a.watch||a.zoom)a.mood='graze'
     if(a.mood==='rest'&&wait<=0){a.mood='stretch';wait=STRETCH} // up from a doze: a good stretch first
     if(!shelter&&!a.watch&&!visiting&&wait<=0&&!route.length){
-      const patch=site.patch
-      const goal=patch[(++slot+seed+day)%patch.length]
-      if(actors.available(goal,a.r,a)){
-        route=navRoute(a.n,goal,pet)
-        if(legBlocked(a.n,goal,room)&&gap(a.n,site.end)>.05)
-          route=navRoute(a.n,site.end,pet).concat(navRoute(site.end,goal,pet))
+      // along a clear leg to another stop, not straight back if it can help it. From anywhere else, to its last stop
+      const {patch,links}=site,away=gap(a.n,patch[slot])>.12
+      if(away&&legBlocked(a.n,patch[slot],room)){const k=patch.findIndex(p=>!legBlocked(a.n,p,room));if(k>=0)slot=last=k}
+      const ways=links[slot],on=ways.filter(j=>j!==last),from=on.length?on:ways
+      const pick=away||!from.length?slot:from[Math.floor(rng()*from.length)]
+      if(actors.available(patch[pick],a.r,a)){
+        if(pick!==slot){last=slot;slot=pick}
+        route=go(patch[pick],away)
       }else wait=.8
     }
     const walking=!a.watch&&route.length>0&&walk(a,route[0],dt,a.zoom?.77:.36+.024*seed)
@@ -214,6 +233,7 @@ function meadowVisitor(group,homes,i,seed){
   return {update,hide,share(){},a,homes,get site(){return site},flying:false}
 }
 const stops=[]
+let listStops=()=>{} // keeps the footprint audit's list up to date
 auditSpots('pet','Camphor wildlife',stops)
 auditSpots('pet','Pip at the camphor root',[rootSeat.companion.n])
 // north: the north wood's camphors. They get their own rabbit, bird and squirrel trees after the forest's own.
@@ -266,7 +286,8 @@ export function forestWildlife(grove,north=[]){
   }).filter(Boolean)
   if(wild.size)sites.push(...[[4.7,5.5],[-6.6,3.5],[.7,10]].map(v=>pick(...v,wild,nAt)).filter(Boolean))
   const patches=visitors.flatMap(v=>v.homes)
-  stops.splice(0,stops.length,...[...sites,...patches].flatMap(s=>s.patch||[s.base,s.end]))
+  listStops=()=>stops.splice(0,stops.length,...[...sites,...patches].flatMap(s=>s.patch?[s.refuge,...s.patch]:[s.base,s.end]))
+  listStops()
   // A single squirrel rig visits the eligible trees. Each tree keeps its
   // own next visit time so leaving the clearing cannot reset a cooldown.
   let resident=null

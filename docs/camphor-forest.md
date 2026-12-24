@@ -340,7 +340,7 @@ entrance to a visitor's stop. Local legs go through the ordinary villager router
 Keep new outing destinations out of the tree generator's input. The plan audit
 includes these points under Northern paths. With northwood=0 there are no outings.
 
-- Each rabbit has its own patch of checked browse points. The songbirds
+- Each rabbit has its own open stops ([below](#where-the-rabbits-stop--24-december-2026)). The songbirds
   live on the climbing trees' boughs. Habitat changes use separate repeat lengths and
   wait until the visitor is out of sight. Three rabbits and three songbirds
   share the forest, including the old grove. The short seated encounter only
@@ -370,6 +370,21 @@ habitats, flight, branch return and rain cleanup. The standard footprint sweep
 samples daylight at 0.35 radians. Also check the new outings at 0.51 and 0.75
 in a no-save game. Verify actual arrivals, including the siblings' separation,
 because the ordinary sweep precedes their northern window.
+
+### Where the rabbits stop · 24 December 2026
+
+KT approved the before-and-after map. The rabbits' homes are at the feet of the big camphors, where the bushes grow, so
+half their stops were inside a bush and they were in clear view from the paths about 27% of the time. Now it is about
+72%, with no stop or walk inside a bush. The plants did not move.
+
+- `VegLayer.jsx` reports the bushes, ferns and tall grass it has placed to [forestCover.js](../src/world/forestCover.js).
+  They are not blockers, because people brush through them.
+- `openPatch` picks up to six stops within about 2 units of a home: on open ground, off the paths, clear of bushes and
+  blockers, and in sight of a path. It also finds which stops join by a clear straight leg. The rabbits only walk those
+  legs, and they may cross a path but never stop on it.
+- In rain they run along the same legs to `refuge`, the foot of a trunk.
+- Each rabbit plans when she comes within 6 units, and again if the planting changes. A rabbit in sight walks to its new
+  stops. It never jumps.
 
 ## Camphor Forest encounter review · milestones A–G
 

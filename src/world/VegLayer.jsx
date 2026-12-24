@@ -11,15 +11,16 @@ import { outsideKeeperRocks } from './keeperLayout.js'
 // The house-style vegetation layer (lazy chunk, mounted in an idle slot after the first frame): every wild plant on the
 // planet, placed by vegLayer.js and drawn as clustered instances (close tier + ink outline hull, then cheaper tiers).
 import * as THREE from 'three'
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo } from 'react'
 import { R, K, ZONES, zv, waterAt, onBridge, distToCurve, place, around, villageBridgeBlend, pathDir, streamDir, streamHalf } from '../world.js'
 import { REGIONS, region } from './regions.js'
 import { Instanced } from '../common.jsx'
 import { plantGeo, worldPlantMaterials } from '../art/vegetation/kit.js'
 import { thinWorldPlantings } from './scatter.js'
 import { buildVeg } from './vegLayer.js'
+import { setCover, thicket } from './forestCover.js'
 import { denseUnderstory } from './forestDensity.js'
-import { northUnderstory, northPockets, northFronds, nearNorthWalk } from './northWood.js'
+import { northUnderstory, northPockets, northFronds, nearNorthWalk, nearNorthWood } from './northWood.js'
 
 export const LAWN = 0.33 // the lawn's amount: 1 = as many plants as the old lawn tufts (a third: perf, Nov 2026)
 const SEED = 20261129
@@ -31,6 +32,18 @@ function vergePick(rng, ok) {
   const off = (rng() < 0.5 ? -1 : 1) * ((fn === streamDir ? streamHalf(t) + 0.05 : 0.2) + rng() * 0.22) / R
   const n = c.clone().addScaledVector(_s, off).normalize()
   return ok(n) ? n : null
+}
+// what could hide a small animal in the camphor forest, from the plants as they are drawn
+function reportCover(sets) {
+  const bushes = [], low = []
+  for (const s of sets) {
+    const tall = s.id === 'vegBush' || s.id === 'vegFlowerBush'
+    if (!tall && s.id !== 'vegFern' && s.id !== 'vegTallGrass') continue
+    const g = plantGeo(s.id, 1, s.opts).body; if (!g.boundingBox) g.computeBoundingBox()
+    const { min, max } = g.boundingBox, half = (max.x - min.x + max.z - min.z) / 4
+    for (const { n, s: k } of s.items) if (nearNorthWood(n) || forestEdge(n, R) < 1.6) (tall ? bushes : low).push(thicket(n, half * k, max.y * k))
+  }
+  setCover(bushes, low)
 }
 const GROUND_COVER = new Set(['vegGrass', 'vegTallGrass', 'vegFern', 'vegFlower'])
 
@@ -69,6 +82,7 @@ export default function VegLayer({ W }) {
     const clear = set.id === 'vegBush' || set.id === 'vegFlowerBush' ? thinWorldPlantings(spaced) : spaced
     return { ...set, items: clear.filter(({n})=>outsideMuseum(n) && !nearWalk(n,.23) && !doors.some(d=>n.distanceToSquared(d)<(.36/R)**2)) }
   }), [])
+  useEffect(() => { if (woodland && W.grove) { reportCover(sets); return () => setCover([], []) } }, [sets])
   const close = W.TOUCH ? 1 : 0 // phones: one detail step coarser everywhere (as the old lawn)
   return <>{sets.map(s => {
     const g = (t) => plantGeo(s.id, t, s.opts)
