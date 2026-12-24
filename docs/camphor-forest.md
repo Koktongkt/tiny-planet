@@ -271,11 +271,16 @@ KT chose each of these from side-by-side pictures. The design is in
     `boughCurve` stretches the monkeys' path. `see` leaves out those
     beyond the planet's edge or behind the camera.
 - A bough's root never moves. Its tip gives .013 at most (`dip`, `give`).
-- The songbirds' perches are grown the same way (`perchGeos`). The birds sit where they always did, on trees no
-  monkey climbs.
-- **Birds on the monkeys' boughs.** Every other trip a songbird borrows a free bough near its home. The moment a monkey
-  claims that bough, its vine or its trunk (`register.busy`), the bird calls and flies home, or turns back if it was
-  still on its way. Monkeys never start on a bough with a bird. Bird duets only use the birds' own perches.
+- **Songbirds share the boughs** (`src/world/forestBirds.js`; KT, 24 December 2026). They have no branches of their own.
+  Each keeps to its parts of the wood by day and takes any free bough there, one bird to a bough (`register.guests`).
+  - The moment a monkey claims that bough, its vine or its trunk (`register.busy`), the bird calls and flies to another
+    free bough, or up into the leaves until one is free. A bird on its way turns off too. Monkeys never start on a bough
+    with a bird, and may otherwise go anywhere.
+  - Every so often a bird comes down to the verge of a footpath, clear of bushes, stones, flower beds and gardens, to hop about and peck for
+    food. It goes up
+    again after ten seconds or so, or at once if she, a monkey or a rabbit comes close. Rain and evening keep it in the tree.
+  - In a duet the two sit side by side on the bough, and leave together if a monkey wants it.
+  - The trees the birds had before stay out of the climbing layout, so the layout did not move.
 
 ## The monkeys · 23 December 2026
 
@@ -335,8 +340,8 @@ entrance to a visitor's stop. Local legs go through the ordinary villager router
 Keep new outing destinations out of the tree generator's input. The plan audit
 includes these points under Northern paths. With northwood=0 there are no outings.
 
-- Each rabbit has its own patch of checked browse points. Each songbird can
-  move between clear perches. Habitat changes use separate repeat lengths and
+- Each rabbit has its own patch of checked browse points. The songbirds
+  live on the climbing trees' boughs. Habitat changes use separate repeat lengths and
   wait until the visitor is out of sight. Three rabbits and three songbirds
   share the forest, including the old grove. The short seated encounter only
   invites a rabbit within 1.65 units.

@@ -8,6 +8,7 @@ import {addBlockers,navRoute,insideBlocker} from '../../src/world/blockers.js'
 import {forestWildlife} from '../../src/world/forestWildlife.js'
 import {monkeyFamily} from '../../src/world/monkeyFamily.js'
 import assert from 'node:assert/strict'
+import {chooseClimbTrees,canopy} from '../../src/world/climbTrees.js'
 import test from 'node:test'
 import {northSlot,northernRoute,passedRoadSample} from '../../src/npc/northDays.js'
 import {forestSlot} from '../../src/npc/forestDays.js'
@@ -46,7 +47,7 @@ test('the north outings keep other bookings, separate the siblings and respect r
   assert.deepEqual(seen,new Set(keys))
 })
 test('three rabbits and three birds vary their ranges without cloning on day changes',()=>{
-  const life=forestWildlife(grove,trees)
+  const life=forestWildlife(grove,trees),can=canopy(chooseClimbTrees([...grove,...trees]));life.share(can)
   assert.equal(life.visitors.length,6)
   assert.ok(life.sites.length>=8)
   const models=life.visitors.map(v=>v.a.model)
@@ -58,10 +59,10 @@ test('three rabbits and three birds vary their ranges without cloning on day cha
   for(const [i,v] of life.visitors.entries()){
     assert.equal(v.a.model,models[i])
     if(v.a.rabbit)assert.ok(v.site.patch.length>=4)
-    else assert.ok(v.site.neighbour)
+    else assert.ok(v.site.lane,'every bird has a bough')
   }
   const bird=life.visitors[5],home=bird.site
-  const player=around(home.tree.n,1/R,0)
+  const player=around(home.end,1/R,0)
   let flying=false
   for(let j=0;j<1100;j++){
     life.update(.05,j*.05,player,null,null,1)

@@ -1,4 +1,4 @@
-import {Group,Vector3,Matrix4,Quaternion,MathUtils,Mesh} from 'three'
+import {Group,Vector3,Matrix4,Quaternion,MathUtils} from 'three'
 import {at as nAt,nearNorthWalk,northWalks} from './northWood.js'
 import {rootSeat} from './forestStops.js'
 import {R,around,height,place} from '../world.js'
@@ -7,9 +7,7 @@ import {woodAt,nearWalk} from './forestLayout.js'
 import {forestSquirrel} from './forestSquirrel.js'
 import {critter,step,walk,frame} from '../meadow/meadowMotion.js'
 import {gap,turn,offset,clear} from '../meadow/animalVisits.js'
-import {memory} from '../memory/index.js'
-import {perchGeos} from '../art/trees/boughs.js'
-import {worldTreeMaterials} from '../art/trees/kit.js'
+import {forestBird} from './forestBirds.js'
 
 const {sin,cos,PI,min,max}=Math
 const pet={who:'pet'},squirrelPad={...pet,pad:.05},rabbitPad={...pet,pad:.077},room={...pet,grow:.08}
@@ -130,17 +128,6 @@ export function squirrelVisit(site,delay=4,animal=forestSquirrel()){
   return visit
 }
 
-// Every songbird's perch grows out of its trunk like the climbing trees' boughs. The birds sit where they always did.
-const forks=[]
-function perchFork(site){
-  const {tree,perch}=site,n=tree.n.clone().normalize()
-  forks.push({n,perch:perch.clone().addScaledVector(n,-.016),root:at(tree.n,.6*tree.s),tip:perch.clone().addScaledVector(site.dir,.075*tree.s),seed:forks.length+1})
-}
-function growForks(parent){
-  const {body,outline}=memory.resources.acquire(memory.world,'forest:perches',()=>perchGeos(forks),g=>{g.body.dispose();g.outline.dispose()})
-  const mats=worldTreeMaterials('treeCamphor'),wood=new Mesh(body,mats.body),ink=new Mesh(outline,mats.outline)
-  wood.name='perches';ink.name='perchInk';parent.add(wood,ink)
-}
 function callBird(reply){
   const bus=globalThis.__tpAudio,ctx=bus?.ctx
   if(!bus?.sfx||ctx?.state!=='running')return
@@ -152,18 +139,8 @@ function callBird(reply){
   gain.gain.exponentialRampToValueAtTime(.0001,t+.17)
   voice.connect(gain).connect(bus.sfx);voice.start(t);voice.stop(t+.18)
 }
-// Boughs of the monkeys' trees that a songbird can reach from its own perch along a clear line, nearest first.
-function boughsNear(home,canopy){
-  const from=home.perch.clone().normalize(),out=[]
-  for(const lane of canopy.lanes){
-    const perch=lane.at(.8,.95,new Vector3()),end=perch.clone().normalize(),d=gap(from,end)
-    if(d<.7||d>3.6||legBlocked(from,end,room))continue
-    out.push({tree:lane.tree.t,lane,perch,end,base:end,dir:lane.dir.clone(),ground:at(end,.004),d})
-  }
-  return out.sort((a,b)=>a.d-b.d).slice(0,5)
-}
 // Independent foraging loops. Never route a rabbit through the trunk on
-// the opposite side of its patch. Birds transfer only along a clear chord.
+// the opposite side of its patch.
 export function browsePatch(site,seed){
   const points=[site.end,site.base]
   for(let j=0;j<12&&points.length<6;j++){
@@ -178,118 +155,60 @@ function meadowVisitor(group,homes,i,seed){
   const a=critter(group,i,0,0)
   a.forest=true
   let site=homes[0],index=0,slot=0
-  const bird=!a.rabbit
-  for(const h of homes){
-    h.ground=at(h.end,.004)
-    if(bird)perchFork(h)
-    else h.patch=browsePatch(h,seed)
-  }
+  for(const h of homes)h.patch=browsePatch(h,seed)
   a.n.copy(site.end);a.f.copy(site.dir)
   a.regular=homes.filter(h=>h.outing==null).length
-  let elapsed=seed*3.1,up=1,wait=2+seed*.41,route=[],visiting=false
-  let flight=0,next=null,stay=28+seed*3,assigned=-1,canopy=null,trips=0,home=null,hurry=1
-  // go: take off from one perch for another. A bough of the monkeys' is only borrowed
-  function go(to,speed=1){next=to;flight=0;hurry=speed;leaveBough();if(to.lane){home=site;canopy.register.guests.set(to.lane,a)}
-    a.f.copy(to.perch).sub(site.perch).projectOnPlane(a.n).normalize()}
-  function leaveBough(){if(canopy)for(const [lane,who] of canopy.register.guests)if(who===a)canopy.register.guests.delete(lane)}
-  function settleHome(){leaveBough();if(site.lane)site=home;if(next){if(!next.lane)site=next;next=null}}
-  function share(c){settleHome();canopy=c;if(bird)for(const h of homes)h.boughs=c?boughsNear(h,c):null}
-  const arc=new Vector3()
-  function hide(){a.model.visible=false;actors.remove(a);if(bird&&(site.lane||next?.lane))settleHome()}
+  let elapsed=seed*3.1,wait=2+seed*.41,route=[],visiting=false,assigned=-1
+  function hide(){a.model.visible=false;actors.remove(a)}
   function update(dt,player,friend,singing,day,shelter,period){
     // Different repeat lengths break the every-other-day shuffle. An
     // observer never sees a visitor change territory at a clock boundary.
     const excursion=homes.findIndex(h=>h.outing===day%12)
     const wanted=excursion>=0?excursion:(day+Math.floor(day/(seed+2))+seed*2)%a.regular
-    if(!next&&!friend&&(!singing||shelter)&&(assigned<0||!a.model.visible||gap(player,a.n)>3.55)){
-      if(site.lane)settleHome()
+    if(!friend&&(!singing||shelter)&&(assigned<0||!a.model.visible||gap(player,a.n)>3.55)){
       if(assigned!==day&&index!==wanted){
-        index=wanted;site=homes[index];route=[];up=1;wait=2;slot=0
+        index=wanted;site=homes[index];route=[];wait=2;slot=0
         a.n.copy(site.end);a.f.copy(site.dir)
       }
       assigned=day
       if(gap(player,a.n)>3.55){hide();return}
     }
-    if(a.rabbit && visiting!==friend){
+    if(visiting!==friend){
       visiting=friend;wait=0
       route=navRoute(a.n,friend||site.end,pet)
     }
     elapsed+=dt
     a.model.visible=true
-    if(a.rabbit){
-      wait-=dt*(a.zoom?8:period==='evening'?.67:1)
-      if(shelter&&a.shelter!==site){route=navRoute(a.n,site.base,pet);a.shelter=site}
-      if(!shelter)a.shelter=null
-      if(!shelter&&!a.watch&&!visiting&&wait<=0&&!route.length){
-        const patch=site.patch
-        const goal=patch[(++slot+seed+day)%patch.length]
-        if(actors.available(goal,a.r,a)){
-          route=navRoute(a.n,goal,pet)
-          if(legBlocked(a.n,goal,room)&&gap(a.n,site.end)>.05)
-            route=navRoute(a.n,site.end,pet).concat(navRoute(site.end,goal,pet))
-        }else wait=.8
-      }
-      const walking=!a.watch&&route.length>0&&walk(a,route[0],dt,a.zoom?.77:.36+.024*seed)
-      if(!walking&&!a.watch&&route.length){
-        if(gap(a.n,route[0])>.04)route.length=0
-        else route.shift()
-        wait=3.2+2.1*cos(elapsed*.77+seed)
-      }
-      if(a.watch)turn(a.n,a.f,a.watch,dt)
-      else if(visiting&&!route.length)turn(a.n,a.f,player,dt)
-      pushOut(a.n,rabbitPad)
-      step(a,elapsed,dt,walking,!walking&&wait<1,!walking&&wait>1,false)
-    }else{
-      stay-=dt
-      if(site.lane){
-        // a monkey is on its way to this bough: off at once, home to its own tree. It is only visiting
-        const wanted=canopy.register.busy(site.lane)
-        if(!next&&(wanted||shelter||period==='evening'||stay<=0&&!singing)){go(home,wanted?2.1:1);if(wanted)callBird(false)}
-      }else if(!next&&!singing&&period!=='evening'&&up===1&&stay<=0){
-        const reg=canopy?.register,free=trips++%2===0&&site.boughs?.filter(b=>!reg.busy(b.lane)&&!reg.guests.has(b.lane)&&gap(player,b.end)>.45)
-        if(free?.length)go(free[(trips+seed)%free.length]);else if(site.neighbour)go(site.neighbour);else stay=6
-      }
-      // the bough it was heading for has been taken: back home instead, from wherever it is
-      if(next?.lane&&canopy.register.busy(next.lane)){const back=home;leaveBough();site={...next,perch:a.model.position.clone(),end:a.n.clone(),lane:null,passing:true};next=back;flight=0;hurry=2.1}
-      if(next){
-        flight=min(1,flight+dt*1.15*hurry/max(.4,gap(site.end,next.end)))
-        const u=smooth(flight)
-        a.perched=false;a.air=.1
-        a.n.lerpVectors(site.end,next.end,u).normalize()
-        step(a,elapsed,dt,false,0,false,false)
-        a.model.position.lerpVectors(site.perch,next.perch,u).addScaledVector(arc.copy(a.n),(site.passing?.06:.24)*sin(PI*u))
-        if(flight===1){
-          site=next;next=null;if(!site.lane){index=homes.indexOf(site);home=null}
-          a.f.copy(site.dir);stay=(site.lane?16:25)+seed*2+6*sin(elapsed)
-        }
-        return
-      }
-      const {end,tree,dir,ground,perch}=site
-      const cycle=22+(seed-2)*.83
-      const target=site.lane||singing||period==='evening'||elapsed%cycle<cycle-5||gap(player,end)<.92?1:0
-      const old=up
-      up=MathUtils.clamp(up+Math.sign(target-up)*dt*1.45,0,1)
-      a.perched=up===1
-      a.air=up>0 ? .02 : 0
-      a.n.copy(end)
-      if(up!==old)turn(a.n,a.f,target?tree.n:dir,dt*3)
-      step(a,elapsed,dt,false,.4*sin(elapsed*3),!up,false)
-      if(up){
-        const u=smooth(up)
-        a.model.position.lerpVectors(ground,perch,u).addScaledVector(tree.n,.17*sin(PI*u))
-        a.model.position.addScaledVector(dir,.16*sin(PI*u))
-        if(a.perched)a.model.rotateY(.73*sin(elapsed*.96))
-      }
+    wait-=dt*(a.zoom?8:period==='evening'?.67:1)
+    if(shelter&&a.shelter!==site){route=navRoute(a.n,site.base,pet);a.shelter=site}
+    if(!shelter)a.shelter=null
+    if(!shelter&&!a.watch&&!visiting&&wait<=0&&!route.length){
+      const patch=site.patch
+      const goal=patch[(++slot+seed+day)%patch.length]
+      if(actors.available(goal,a.r,a)){
+        route=navRoute(a.n,goal,pet)
+        if(legBlocked(a.n,goal,room)&&gap(a.n,site.end)>.05)
+          route=navRoute(a.n,site.end,pet).concat(navRoute(site.end,goal,pet))
+      }else wait=.8
     }
+    const walking=!a.watch&&route.length>0&&walk(a,route[0],dt,a.zoom?.77:.36+.024*seed)
+    if(!walking&&!a.watch&&route.length){
+      if(gap(a.n,route[0])>.04)route.length=0
+      else route.shift()
+      wait=3.2+2.1*cos(elapsed*.77+seed)
+    }
+    if(a.watch)turn(a.n,a.f,a.watch,dt)
+    else if(visiting&&!route.length)turn(a.n,a.f,player,dt)
+    pushOut(a.n,rabbitPad)
+    step(a,elapsed,dt,walking,!walking&&wait<1,!walking&&wait>1,false)
   }
-  return {update,hide,share,a,homes,get site(){return site},get flying(){return !!next}}
+  return {update,hide,share(){},a,homes,get site(){return site},flying:false}
 }
 const stops=[]
 auditSpots('pet','Camphor wildlife',stops)
 auditSpots('pet','Pip at the camphor root',[rootSeat.companion.n])
 // north: the north wood's camphors. They get their own rabbit, bird and squirrel trees after the forest's own.
 export function forestWildlife(grove,north=[]){
-  forks.length=0
   const group=new Group(),free=new Set(grove),wild=new Set(north.filter(t=>t.role!=='sapling'))
   function pick(x,y,pool=free,spot=woodAt){
     const target=spot(x,y)
@@ -333,9 +252,9 @@ export function forestWildlife(grove,north=[]){
       }
       if(patch)homes.push(patch)
     }
-    return meadowVisitor(group,homes,kinds[i],i)
+    // Songbirds keep to these parts of the wood, not to these trees: they perch on the climbing trees' boughs
+    return kinds[i]>=2?forestBird(group,kinds[i],i,homes,callBird):meadowVisitor(group,homes,kinds[i],i)
   }).filter(Boolean)
-  const perches=new Group();if(forks.length)growForks(perches) // branches stay when the animals shelter
   if(wild.size)sites.push(...[[4.7,5.5],[-6.6,3.5],[.7,10]].map(v=>pick(...v,wild,nAt)).filter(Boolean))
   const patches=visitors.flatMap(v=>v.homes)
   stops.splice(0,stops.length,...[...sites,...patches].flatMap(s=>s.patch||[s.base,s.end]))
@@ -348,8 +267,8 @@ export function forestWildlife(grove,north=[]){
   function closest(player,rabbit){
     let best,dist=rabbit?1.65:3.08
     for(const v of visitors){
-      const d=gap(rabbit?v.a.n:v.site.tree.n,player)
-      if(v.a.model.visible&&!v.flying&&!v.site.lane&&v.a.rabbit===rabbit&&(rabbit||v.a.perched)&&d<dist){best=v;dist=d}
+      const d=gap(v.a.n,player)
+      if(v.a.model.visible&&!v.flying&&v.a.rabbit===rabbit&&(rabbit||v.a.perched)&&d<dist){best=v;dist=d}
     }
     return best
   }
@@ -395,12 +314,15 @@ export function forestWildlife(grove,north=[]){
     }
     if((name==='chirp'||name==='chorus')&&host){
       reply??=critter(group,4,0,0)
-      reply.forest=true;reply.model.visible=true;reply.n.copy(host.site.base)
-      const {dir,perch,tree}=host.site
-      reply.f.copy(dir);reply.air=.02;reply.perched=u>.14&&u<.86
+      if(!host.site.lane&&!host.flying)return
+      reply.forest=true;reply.model.visible=true;reply.n.copy(host.a.n)
+      // the two sit side by side on the bough. If a monkey wants it they leave together
+      const together=host.a.perched,{dir,friend}=together?host.site:{dir:host.a.f}
+      reply.f.copy(dir);reply.air=.02;reply.perched=together&&u>.14&&u<.86
       const fly=1-smooth(min(u,1-u)/.14)
       step(reply,t,dt,false,0,false,false)
-      reply.model.position.copy(perch).addScaledVector(dir,-.135*tree.s).addScaledVector(tree.n,-.042*tree.s+.69*fly)
+      if(together)reply.model.position.copy(friend).addScaledVector(host.a.n,.69*fly)
+      else reply.model.position.copy(host.a.model.position).addScaledVector(host.a.f,-.13).addScaledVector(host.a.n,.05)
       reply.model.scale.setScalar(host.a.model.scale.x*smooth(min(u,1-u)/.05))
       const rhythm=name==='chorus'?12:8,beat=Math.floor(u*rhythm)
       if(beat>=2&&beat<rhythm-1&&host.a.perched){
@@ -506,7 +428,7 @@ export function forestWildlife(grove,north=[]){
     }
     if(singing&&host&&host.a.perched)host.a.model.rotateY(PI)
   }
-  // the monkeys' canopy: the songbirds visit its boughs when no monkey wants them. null when it goes
+  // the climbing trees, for the songbirds to live on. null when they go
   const share=canopy=>visitors.forEach(v=>v.share(canopy))
-  return {group,perches,share,update,hide,choices,closest,sites,hosts,visitors,get visit(){return visit}}
+  return {group,share,update,hide,choices,closest,sites,hosts,visitors,get visit(){return visit}}
 }

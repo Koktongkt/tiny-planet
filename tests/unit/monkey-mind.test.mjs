@@ -129,15 +129,16 @@ test('some of them live south of the road part of the time, and every group has 
   for (const g of groups) for (const day of [0, 1, 3, 4, 6]) for (const period of ['morning', 'day']) met[g] = Math.max(met[g] || 0, crewOf(f, spotBy(f, g), day, period))
   t.diagnostic(JSON.stringify(met)); for (const g of groups) assert.ok(met[g] > 0, `never anybody near group ${g}`); f.dispose()
 })
-test('songbirds visit the boughs and are gone before a monkey gets there', t => {
-  const f = make(); life.share(f.canopy); let visits = 0, flights = 0, near = 9
-  const birds = life.visitors.filter(v => !v.a.rabbit); assert.ok(birds.some(v => v.homes.some(h => h.boughs?.length)))
-  for (const bird of birds) for (const day of [1, 2, 4]) { f.hide(); life.hide(); actors.clear(); const player = { n: bird.homes[0].end.clone(), move: 0 }; let on = null
+test('songbirds share every bough with the monkeys and are gone before one gets there', t => {
+  const f = make(); life.share(f.canopy); let left = 0, near = 9; const modes = {}, both = new Vector3()
+  for (const bird of life.visitors.filter(v => !v.a.rabbit)) for (const day of [1, 2, 4]) { f.hide(); life.hide(); actors.clear(); const player = { n: bird.homes[0].end.clone(), move: 0 }; let on = null
     for (let i = 0; i < 5000; i++) { f.update(.05, player, day, dry, 'day', false); life.update(.05, i * .05, player.n, null, null, day, 'dry', 'day')
-      if (i === 0) player.n.copy(bird.site.end)
-      const lane = bird.a.perched ? bird.site.lane : null; if (lane && !on) visits++; if (!lane && on && f.canopy.register.busy(on)) flights++; on = lane
-      if (lane) for (const m of f.monkeys) if (m.active) near = Math.min(near, m.pos.distanceTo(bird.a.model.position)) } }
-  t.diagnostic(`visits ${visits}, left for a monkey ${flights}, closest while both there ${near.toFixed(2)}`)
-  assert.ok(visits > 3); assert.ok(flights > 0); assert.ok(near > .14, `${near}`)
-  f.hide(); life.share(null); assert.ok(birds.every(v => !v.site.lane)); f.dispose()
+      if (i === 0) player.n.copy(bird.a.n)
+      modes[bird.mode] = (modes[bird.mode] || 0) + 1; const lane = bird.mode === 'perch' ? bird.site.lane : null
+      if (!lane && on && f.canopy.register.busy(on)) left++; on = lane
+      if (lane || bird.mode === 'ground') for (const m of f.monkeys) if (m.active) near = Math.min(near, m.pos.distanceTo(both.copy(bird.a.model.position)))
+      const seats = life.visitors.map(v => v.site?.lane && v.mode === 'perch' ? v.site.lane.id : null).filter(x => x !== null); assert.equal(new Set(seats).size, seats.length, 'one bird to a bough') } }
+  t.diagnostic(`left for a monkey ${left}, closest while perched or feeding ${near.toFixed(2)}, ${JSON.stringify(modes)}`)
+  assert.ok(left > 5); assert.ok(near > .14, `${near}`); assert.ok(modes.perch > modes.crown && modes.ground > 500, JSON.stringify(modes))
+  f.hide(); life.hide(); assert.equal(f.canopy.register.guests.size, 0); life.share(null); f.dispose()
 })
