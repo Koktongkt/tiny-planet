@@ -3,7 +3,7 @@
 // Journal / DonateCard / PhotoMode / RideOverlay / TutorialNote replace them by props when art-c lands.
 import React, { Suspense, lazy, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { G, emit, count } from '../game/store.js'
+import { G, emit } from '../game/store.js'
 import { ITEMS } from '../game/items.js'
 import { Icon } from '../game/icons.jsx'
 import { FISH_TEXT } from '../game/itemsC.js'
@@ -31,7 +31,8 @@ function Book({ title, icon, children }) {
 }
 // Studio's field notebook (journal) and Hoshino's catalogue card (museum plinths / tank slots), both lazy
 const JournalBook = lazy(() => import('../ui/journal/Journal.jsx'))
-const DonateCard = lazy(() => import('../ui/museum/DonateCard.jsx'))
+const Exhibitions = lazy(()=>import('../ui/museum/Exhibitions.jsx'))
+
 // the leather journal book (Quests, People, Recipes, Discoveries, Memories) when it fits; the notebook on small phones
 const LeatherBook = lazy(() => import('../ui/journal/book/JournalBook.jsx'))
 function Journal() {
@@ -42,10 +43,11 @@ function Journal() {
   return <JournalBook tab={tab} onTab={setTab} entries={SC.journal(tab)} progress={SC.C.progress(G.s)} stitches={stitchRow(G.s)} quiet={familyLine(G.s.friends)} onClose={close} touch={TOUCH} />
 }
 function Donate() {
-  const d = G.ui.donate; if (!d) return null
-  const don = G.s.museum.donated[d.id], have = count(d.id)
-  const done = () => { G.ui.donate = null; close() }
-  return <DonateCard itemId={d.id} mode={d.mode} have={have} donatedDay={don} onClose={done} onDonate={() => SC.donate(d.id)} />
+  const d=G.ui.donate
+  if(!d)return null
+  return <Exhibitions s={G.s} initial={d.id} inspect={d.mode==='inspect'}
+    ledger={d.mode==='ledger'} donate={SC.donate} season={SC.ctxNow().season} photos={()=>SC.journal('photos')}
+    update={emit} close={()=>{G.ui.donate=null;close()}}/>
 }
 // Studio's PhotoMode, portalled to <body>: its overlay layers blend with the canvas, so no stacking-context ancestor (.tp-ui has z-index)
 function Photo() {

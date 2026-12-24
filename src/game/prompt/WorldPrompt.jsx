@@ -6,7 +6,7 @@ import React from 'react'
 import * as THREE from 'three'
 import { TOUCH } from '../../touch.jsx'
 import { G } from '../store.js'
-import { ITEMS } from '../items.js'
+import { ITEMS, decorName } from '../items.js'
 import { NEEDS_TOOL } from '../recipes.js'
 import { Icon } from '../icons.jsx'
 import { placeBubble } from './logic.js'
@@ -23,7 +23,7 @@ export function promptLabel(n) {
   if (n.kind === 'ext') return { icon: n.icon, verb: n.verb, name: n.name }
   if (n.kind === 'bench') return { icon: 'book', verb: 'Craft at', name: 'the bench' }
   if (n.kind === 'chest') return { icon: 'skyseed', verb: 'Open', name: 'the picnic chest' }
-  if (n.kind === 'decor') return { icon: n.item, verb: 'Pick up', name: ITEMS[n.item].name, item: n.item }
+  if (n.kind === 'decor') return { icon: n.item, verb: 'Pick up', name: decorName(n.item), item: n.item }
   const it = n.spot.item
   if(it==='fish')return {icon:'rod',item:it,verb:'Cast',name:'a line'}
   return { icon: it, item: it, name: it === 'wool' ? 'the sheep' : ITEMS[it].name, verb: it === 'wool' ? 'Shear' : it === 'firefly' ? 'Catch' : it === 'water' ? 'Fill can with' : 'Gather' }

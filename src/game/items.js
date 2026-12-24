@@ -48,3 +48,6 @@ export const TOOLS = ['rod', 'can', 'lantern']
 export const DECOR = ['wreath', 'mosslamp', 'basket', 'chime']
 // Only base inventory can be stored. Lazy item registrations are unavailable during save migration.
 export const DRAWER_ITEMS = new Set(Object.keys(ITEMS).filter(id => !['tool', 'unlock', 'treasure'].includes(ITEMS[id].cat)))
+
+import {furnishings} from '../systems/museumGoods.js'
+export const decorName=id=>furnishings[id]?.name||ITEMS[id]?.name||id

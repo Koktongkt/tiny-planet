@@ -83,7 +83,9 @@ export function alight(at = RIDE.to) {
 }
 
 // ---------- fishing ----------
-export const ctxNow = () => ({ season: T.season || W.seasonOf(S().day), period: periodAt(rotA()), kind: T.kind || 'clear', lucky: SB.Bf.has(S().buffs, 'lucky', SB.now()) })
+import {acceptOriginal,offers,eligible} from './museumDesk.js'
+import {SUMMER_ONLY} from './seasonMode.js'
+export const ctxNow = () => ({ summerArchive:SUMMER_ONLY, season: T.season || W.seasonOf(S().day), period: periodAt(rotA()), kind: T.kind || 'clear', lucky: SB.Bf.has(S().buffs, 'lucky', SB.now()) })
 // spot ids are `${item}-${zone}-${k}`
 export const rollFor = (spotId) => { const c = ctxNow(), where = F.habitatOf(String(spotId || '').split('-')[1]); return { ...F.rollFish(where, c), where, period: c.period, weather: c.kind } }
 export function onCatch(r) {
@@ -93,7 +95,7 @@ export function onCatch(r) {
   const tag = res.isNew ? ' — new to your journal!' : res.isRecord ? ' — a new record!' : ''
   if (window.__scCatch) {
     const choose=F.landingChoice(s,r.fishId)
-    window.__scCatch({...r,...res,donatable:C.canDonate(s.museum,r.fishId,s.inv),
+    window.__scCatch({...r,...res,donatable:eligible(s,r.fishId),
       settle(action){
         if(S()!==s)return false
         if(action==='photo'){
@@ -120,15 +122,15 @@ export function onCatch(r) {
 const g0 = G.onGather
 G.onGather = (item) => { g0 && g0(item); if(['firefly','river_stone'].includes(item))G.fieldBook?.study(item); if (C.note(S().journal, item, S().day)) toast(`${nm(item)} — added to your journal.`, item); tut('gather') }
 export const journal = (tab) => tab === 'photos' ? S().photos.list.map(p => ({ ...p, src: photoStore()[p.id] })) : C.entries(tab, S())
-export const donatable = () => C.DONATABLE.filter(id => C.canDonate(S().museum, id, S().inv))
-export function donate(id) {
-  if (!C.donate(S().museum, id, S().inv, S().day)) return false
+export const donatable = () => offers(S())
+export function donate(id,displayName) {
+  if (!acceptOriginal(S(),id)) return false
   G.fieldBook?.study(id)
   SB.Fr.addHearts(S().friends, C.HOSHINO, 0.5, S().day) // Journal: meeting + heart milestones on that day
-  const cases = C.caseCount(S()), full = cases.n === cases.of
-  if (full && S().museum.full == null) S().museum.full = S().day
+  const cases = C.caseCount(S()), full = cases.n === cases.of && S().museum.full == null
+  if (full) S().museum.full = S().day
   const line = full ? C.HALL_LINE : null
-  toast(line ? `Professor Hoshino: "${line}"` : `Professor Hoshino: "Splendid! The ${nm(id)} goes on display."`, id, 4200)
+  toast(line ? `Professor Hoshino: "${line}"` : `Professor Hoshino: "Splendid! ${displayName||nm(id)} is now in the collection."`, id, 4200)
   emit(); return line || true
 }
 export function digAt(spot) {

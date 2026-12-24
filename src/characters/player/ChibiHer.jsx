@@ -303,8 +303,23 @@ const chibiHairMat = (skin) => hairShader || (hairShader = new THREE.ShaderMater
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` }))
+function Trinket({slot}){
+ const item=React.useSyncExternalStore(subscribe,()=>G.s.unlocked['wear:'+slot])
+ if(!item)return null
+ if(item==='pendant')return <mesh position={[0,-.009,.011]} scale={[.006,.009,.004]}><octahedronGeometry/><meshStandardMaterial color="#7de0dd"/></mesh>
+ if(item==='paw')return <group position={[.027,-.012,.026]}>
+  <mesh><sphereGeometry args={[.01,10,7]}/><meshStandardMaterial color="#ffc65b"/></mesh>
+  {[[0,-.002,.004],[-.005,.003,.002],[0,.005,.002],[.005,.003,.002]].map(([x,y,r])=><mesh key={y+'-'+x} position={[x,y,.009]}><sphereGeometry args={[r,7,5]}/><meshStandardMaterial color="#713f29"/></mesh>)}
+ </group>
+ if(item==='crown')return <group position={[0,.037,0]}>
+  <mesh rotation={[Math.PI/2,0,0]}><torusGeometry args={[.061,.003,5,24]}/><meshStandardMaterial color="#628745"/></mesh>
+  {Array.from({length:14},(_,i)=><mesh key={i} position={[.061*Math.cos(i*Math.PI/7),0,.061*Math.sin(i*Math.PI/7)]}><dodecahedronGeometry args={[.011]}/><meshStandardMaterial color={['#fff4be','#f89480','#ffcc4d'][i%3]}/></mesh>)}
+ </group>
+ return null
+}
+function CrystalPin(){return <group userData={{live:true}}><Trinket slot="neck"/></group>}
 function ChibiHair({ set }) {
-  return <group ref={set('hair')} userData={{surfaceRole:'hair'}}><mesh geometry={HAIR_GEO} material={chibiHairMat(CHIBI.outfit.skin)} /><mesh geometry={HAIR_INK_GEO} material={hairInk} /></group>
+  return <group ref={set('hair')} userData={{surfaceRole:'hair'}}><mesh geometry={HAIR_GEO} material={chibiHairMat(CHIBI.outfit.skin)} /><mesh geometry={HAIR_INK_GEO} material={hairInk} /><Trinket slot="head"/></group>
 }
 
 // satchel (turnaround sheet): top handle, stitched flap with two buckled straps, side pockets (daisy, scroll), a plaid
@@ -317,7 +332,7 @@ const BAG_AT = [0.016, -0.05, 0.016, 0.4]
 function ChibiSatchel() {
   if (!satchel) { satchel = buildSatchel(undefined,true)
     satchelMat = vcMat() }
-  return <group userData={{surfaceRole:"prop"}} position={BAG_AT.slice(0, 3)} rotation={[0, BAG_AT[3], 0]}><mesh geometry={satchel.cel} material={satchelMat} /><mesh geometry={satchel.line} material={SATCHEL_INK} /></group>
+  return <group userData={{surfaceRole:"prop"}} position={BAG_AT.slice(0, 3)} rotation={[0, BAG_AT[3], 0]}><mesh geometry={satchel.cel} material={satchelMat} /><mesh geometry={satchel.line} material={SATCHEL_INK} /><Trinket slot="bag"/></group>
 }
 // pass 10 body details (turnaround sheet), all her-only via ext hooks:
 // puff sleeve with a rolled cuff band at the hem (one geometry, so the sleeve is still 1 cel + 1 ink)
@@ -413,7 +428,7 @@ export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: 
       ;(motion.follow ??= sling(R_.bag))(R_,st.life.B,st,st.life.gripping ? st.life.idleGrip : st.life.play,dt,REDUCED?.35:1)
     }
     const L = st.life; if (L && L.B) { fishPost(fishKit(), L.B, L.F, L, t, dt, L.B.root.parent); waterPost(waterKit(), L.B, L, dt, L.B.root.parent); teaCupPost(teaCup(), L.B, st, L.B.root.parent); meadowToolsPost(meadowKit(), L.B, st, L, L.B.root.parent); dustPost(L, dt) } }, // ?still in the studio: no life layer (matched before/after stills); add &life to keep it
-    act: herAct, HandR, Face: ChibiFace, Hair: ChibiHair, sleeveGeo: SLEEVE_GEO, cuffGeo: CUFF_GEO, tailGeo: TAIL_GEO, tails: [-0.3, 0.24], tailX: 0.3, knot: [0, -0.023, 0.014, 1.6], ring: [1.22, 1.2, 1.2], bag: [-0.02, -0.024, 0.043, 1.3], strap: [0.82, 0.1, -0.02, 0.6, 0, 0.012, 2.4], strapC: '#8a4e2c', Bag: ChibiSatchel } }
+    act: herAct, HandR, Face: ChibiFace, Hair: ChibiHair, sleeveGeo: SLEEVE_GEO, cuffGeo: CUFF_GEO, tailGeo: TAIL_GEO, tails: [-0.3, 0.24], tailX: 0.3, knot: [0, -0.023, 0.014, 1.6], ring: [1.22, 1.2, 1.2], bag: [-0.02, -0.024, 0.043, 1.3], strap: [0.82, 0.1, -0.02, 0.6, 0, 0.012, 2.4], strapC: '#8a4e2c', Pin: CrystalPin, Bag: ChibiSatchel } }
 // on the bike the big chibi head would dwarf the frame: she eases down to RIDE_S while riding (the ride pose works in her
 // local space, so the seat, the pedal IK and the bars still line up at any scale)
 const player = !fit ? CHIBI : {

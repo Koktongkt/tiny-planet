@@ -145,6 +145,12 @@ export function TalkOverlay() {
           <div className="tk-progress" role="img" aria-label={`Page ${pg + 1} of ${L.pages.length}`}>
             {L.pages.map((_, i) => <span key={i} className={i === pg ? 'active' : i < pg ? 'done' : ''} />)}
           </div>
+          {TALK.open?.key==='scholar'&&<button type="button" className="tk-gift" onClick={action(()=>{
+            close()
+            G.ui.donate={mode:'desk'}
+            G.ui.panel='donate'
+            emit()
+          })}>Museum</button>}
           {friend&&<button type="button" className="tk-gift" onClick={action(()=>{
             const actor=TALK.open
             if(!actor)return

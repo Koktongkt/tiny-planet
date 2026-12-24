@@ -18,7 +18,7 @@ import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbou
 import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
 import {guestBank,restingAtLake} from './world/lakeBank.js'
 import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
-import {fragmentBlocks} from './world/lakeField.js'
+import {fragmentBlocks,scholarStop} from './world/lakeField.js'
 import {peak,outsideGrove} from './world/peakLayout.js'
 import {teaGuestSeat,teaTable,teaSeats,teaWait} from './world/teaHouse.js'
 import {TEA,TEA_SIP_DUR,guestStool,guestGone} from './world/teaSeats.js'
@@ -136,7 +136,7 @@ import { CAT } from './pets/catState.js'
 // Gather & Craft is fetched after the first frame; until then these are inert stubs.
 let ropeLift = () => 0, ropePass = () => false, gameBlocksKeys = () => false
 const GM = { W: null, U: null }
-import { newDay, G } from './game/store.js'
+import { newDay, G, emit as emitMuseum } from './game/store.js'
 import {visitIndex,railVisit,visitRoute} from './npc/railVisits.js'
 import {platformLife} from './world/railLife.js'
 import { liveRail,passenger,travelActive,gradeGround, railTerrain, railTour, tourActive, lonAtArc, railStudy, railDraft, railOff, railDir, railPoint, railBehind, railHeight, TRESTLE } from './world/railway.js'
@@ -1094,6 +1094,7 @@ function Walker({ w, i }) {
         const index=visitIndex(w.key,pl.stage,per,day,fraction(rot.a,per),wet)
         if(index>=0 && (!talking&&!greetHold || L.railStop))pl=railVisit(index)
       }
+      if(w.key==='scholar')pl=scholarStop(pl,G.s.day,!npc.inMuseum&&(talking||greetHold||st.gift||w.event||npc.trip))
       if (w.teaVisit && !pl.teaSeat) guestGone(npc.key)
       if (COOK_STOP && chibiCook(w)) pl = [pe].flat().find(x => x.stage === COOK_STOP) || pl // debug: ?cookStop=cook|tout|stroll holds that stop
       if (!L.cur) { L.cur = (visiting && w.homeRow ? w.homeRow : pl.n).clone().normalize(); L.curF.copy(pl.at).sub(L.cur) }
@@ -1492,7 +1493,16 @@ function Walker({ w, i }) {
       _f.copy(g.position).applyMatrix4(planetRef.current.matrixWorld); _c0.setFromMatrixPosition(planetRef.current.matrixWorld)
       const up = _wy.copy(_f).sub(_c0).normalize(), toCam = _wz.copy(camera.position).sub(_f).normalize()
       g.visible = up.dot(toCam) > (TOUCH && VIEW.mode === 'orbit' ? 0.5 : -0.05) && (VIEW.mode === 'orbit' || /* mobile orbit: skip the few-px villagers along the limb */ camera.position.distanceTo(_f) < (TOUCH ? 7 : 10) /* polish-ship: tighter villager range to fit village budget */) } else g.visible = true
-    if(st.millHidden || st.forestHidden || st.quayHidden){g.visible=false;npc.ready=false;actors.remove(npc)}
+    if(npc.key==='scholar'){
+      const inside=!!(npc.stage==='museumDesk'&&goalN&&(npc.inMuseum||n.distanceToSquared(goalN)<(.052/R)**2))
+      if(inside!==!!npc.inMuseum){
+        npc.inMuseum=inside
+        // Hide the departing model before React unmounts the hall subtree.
+        if(npc.hallModel)npc.hallModel.visible=inside
+        emitMuseum()
+      }
+    }
+    if(npc.inMuseum || st.millHidden || st.forestHidden || st.quayHidden){g.visible=false;npc.ready=false;actors.remove(npc)}
     }
     L.placed = true
   })

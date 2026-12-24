@@ -347,3 +347,22 @@ Open **Together** while speaking with a villager.
 - **36 · Requests.** Accept and deliver current board errands directly with the requester. Recheck proximity, availability, identity, day and stock before handing anything over. Use the current conversation and release the villager when the visit or cast ends. Daily meal and fishing limits use the existing taken map.
 
 Run `node --test tests/unit/{social-collections,monkey-actions}.test.mjs`. In the world, also check schedule changes during a visit, cancelling a shared cast and resuming a save after the first jar of jam. The expanded workshop and kitchen remain in field review. Picnics use conversation and existing gestures. The standalone review uses sample stock and jumps to a landing.
+
+## J · Phases 37–40 · Hoshino’s exhibitions
+
+- **37 · Donations.** Talk to Hoshino, or open the ledger when he is away. Confirm a single unstarred original. The existing eleven cases update individually and their completion is counted separately. Other specimens appear in the catalogue. Plinths open their own records.
+- **38 · Exhibitions.** Count 76 unique entries. A catch record counts even after release. Wildlife accepts a Field Guide observation or a player-selected album photo. Keep old sketch and research note flags. The museum stores references to photos.
+- **39 · Field research.** On alternate mornings Hoshino walks to the door in place of his ordinary excavation, yielding to other commitments. The hall mounts the same ChibiHoshino and BatchMember as the outdoor walker after arrival. The portrait uses the [approved front view](characters/ref/hoshino-trousers-compare.jpg). The room layout is unchanged. The five dig stops retain daily availability. The [desk](../src/systems/museumDesk.js) offers trades for preview-only and off-season specimens. While summer is fixed all fish seasons are eligible. Time, habitat and weather still apply.
+- **40 · Rewards.** Round each threshold up. Claim once per prize. Six recipes are made on the Rewards page from unstarred ingredients. Place furnishings through Cottage → Decorate. Wear outfits via Rewards or Wardrobe. Select accessories or rod finishes via Rewards. Completing every entry unlocks the Master Curator outfit, rotating globe and signed plaque.
+
+| Gallery | Entries | 25% | 50% | 100% |
+|---|---:|---|---|---|
+| Archaeology | 9 | 3 · Vase recipe | 5 · Display cabinet | Keeper outfit |
+| Minerals | 7 | 2 · Pendant recipe | 4 · Chandelier | Moonstone lantern |
+| Botany | 9 | 3 · Flower frame recipe | 5 · Lotus planter | Greenhouse |
+| Coast | 9 | 3 · Wind chime recipe | 5 · Rocking chair | Pearl rod |
+| Aquarium | 30 | 8 · Cushion recipe | 15 · Aquarium | Golden koi rod |
+| Wildlife | 3 | 1 · Satchel charm | 2 · Picnic blanket | Woodland outfit |
+| Seasons | 9 | 3 · Crown recipe | 5 · Wreath | Seasonal tree |
+
+Run `node --test tests/unit/exhibitions.test.mjs tests/unit/lake-field.test.mjs`. The museum smoke test covers the doorway handoff, ledger, hall layer and category widths. Compact screens use a wrapping gallery grid. The desktop rail keeps the same teal and cream selection colours.

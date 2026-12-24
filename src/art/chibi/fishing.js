@@ -79,6 +79,8 @@ export function fishPose(F, B, st, dt, t, L) {
 
 // ---- rod geometry: cork grip, a little reel, a tapered blank with two guides and a red tip (one mesh) ----
 export const rods={
+  pearlrod:{name:'Pearl',shaft:'#f9e5d2',wrap:'#5bada3',trim:'#fbd283',grip:'#95634c',bands:7},
+  goldrod:{name:'Golden koi',shaft:'#f7bc42',wrap:'#b83829',trim:'#fff0af',grip:'#73402d',bands:9},
   willow:{name:'Willow',shaft:'#ad6a32',wrap:'#358878',trim:'#f9c357',grip:'#e2a662',bands:5},
   tide:{name:'Tide',shaft:'#21506a',wrap:'#e6533a',trim:'#fff1ce',grip:'#855038',bands:3},
   blossom:{name:'Blossom',shaft:'#814359',wrap:'#ef8797',trim:'#ffd77b',grip:'#ffc297',bands:4}

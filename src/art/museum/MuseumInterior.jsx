@@ -38,7 +38,7 @@ function School({ id, touch, k }) {
     const target = dirn > 0 ? 0 : Math.PI; o.rotation.y += (target - o.rotation.y) * Math.min(1, dt * 3) })
   return <group ref={g}><FishInstances id={id} items={items} quality={touch ? 'lo' : 'hi'} ink={0.0025} /></group>
 }
-export function MuseumInterior({ donated = {}, onInspect, layer = 0, touch = false, hoshino = true, highlight = null }) {
+export function MuseumInterior({ donated = {}, onInspect, layer = 0, touch = false, hoshino = true, curatorRef, highlight = null }) {
   const root = useRef(), M = mats(), hall = useMemo(() => hallGeometry({ touch }), [touch]), tank = useMemo(() => buildTank(), [])
   const key = SLOTS.map(s => isDon(donated, s.id) ? 1 : 0).join('')
   const dyn = useMemo(() => { const rec = asRec(donated), K = kit({ ink: 0.004 }), chalk = []; let any = false
@@ -59,7 +59,7 @@ export function MuseumInterior({ donated = {}, onInspect, layer = 0, touch = fal
     {['minnow', ...fish].map((id, k) => <School key={id} id={id} k={k} touch={touch} />)}
     <mesh geometry={tank.water} material={M.water} renderOrder={2} />
     <mesh geometry={tank.glass} material={M.glass} renderOrder={3} />
-    {hoshino && <Hoshino position={[PROFESSOR.x, 0, PROFESSOR.z]} rotation={[0, -0.35, 0]} />}
+    {hoshino && <Hoshino modelRef={curatorRef} position={[PROFESSOR.x, 0, PROFESSOR.z]} rotation={[0, -0.35, 0]} />}
     {onInspect && SLOTS.map(s => <mesh key={s.id} geometry={hitGeo} material={hit} position={[s.x, 0.2, s.z]} onClick={(e) => { e.stopPropagation(); onInspect(s.id) }} />)}
     {highlight && (() => { const s = SLOTS.find(x => x.id === highlight); return s ? <pointLight position={[s.x, 0.9, s.z + 0.2]} color="#ffd79a" intensity={0.6} distance={0.9} decay={1.5} /> : null })()}
   </group>

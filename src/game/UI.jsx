@@ -4,6 +4,7 @@ import { VIEW, subscribeView } from '../common.jsx'
 import { visible as noteVisible, STEP_IDS } from '../systems/tutorial.js'
 import React, { Suspense, lazy, useEffect, useReducer, useState } from 'react'
 import { G, subscribe, emit, setPanel, count, reset, toast } from './store.js'
+import {decorName} from './items.js'
 import { haveFor, known, owned, canCraft, craft, ITEMS, RECIPES } from './craft.js'
 import { Icon, IconDefs } from './icons.jsx'
 import { WorldPrompt } from './prompt/WorldPrompt.jsx'
@@ -124,7 +125,7 @@ function Fishing(){
 }
 function PlaceBar() {
   const p = G.ui.place; if (!p) return null
-  return <div className="tp-placebar g-glass"><Icon id={p.item} size={40} /><span>Placing <b>{ITEMS[p.item].name}</b></span>
+  return <div className="tp-placebar g-glass"><Icon id={p.item} size={40} /><span>Placing <b>{decorName(p.item)}</b></span>
     <button onClick={() => { p.rot += Math.PI / 4; emit() }}><Icon id="rotate" size={26} wash={false} />{TOUCH ? ' Turn' : ' R'}</button>
     <button className="go" onClick={confirmPlace}><Icon id="check" size={26} wash={false} /> Place</button>
     <button onClick={() => { G.ui.place = null; emit() }}><Icon id="close" size={24} wash={false} />{TOUCH ? ' Cancel' : ' Esc'}</button></div>

@@ -30,13 +30,14 @@ function Diary() {
   </>
 }
 
+import {furnishings} from '../systems/museumGoods.js'
 function Decor() {
-  const owned = DECOR.filter(id => G.s.inv[id] > 0)
+  const owned = [...DECOR,...Object.keys(furnishings)].filter(id => G.s.inv[id] > 0)
   return <>
     <p>Choose a decoration, then turn and place it in the room.</p>
     {!owned.length && <p>Craft a wreath, basket, lamp or chime at the bench. Pick up a placed decoration to move it.</p>}
     {owned.map(id => <button key={id} onClick={() => startPlace(id)}><Icon id={id} size={36} />
-      <span>{ITEMS[id].name} × {G.s.inv[id]}</span><b>Place</b></button>)}
+      <span>{(furnishings[id]||ITEMS[id]).name} × {G.s.inv[id]}</span><b>Place</b></button>)}
   </>
 }
 
@@ -59,7 +60,7 @@ export default function CottagePanel() {
     <div className="tp-head"><Icon id={icon} size={38} /><h3>{title}</h3>
       <button className="tp-x" onClick={close} aria-label="Close"><Icon id="close" size={28} /></button></div>
     <div className="tp-scroll">
-      {mode === 'outfits' && Object.entries(outfits).map(([id, o]) =>
+      {mode === 'outfits' && Object.entries(outfits).filter(([id,o])=>!o.prize||G.s.unlocked['prize:'+id]).map(([id, o]) =>
         <button key={id} aria-pressed={s.outfit === id} onClick={() => { s.outfit = id; emit() }}>
           <i>{[o.scarf, o.top, o.bottom].map(c => <em key={c} style={{ background: c }} />)}</i>
           <span>{o.name}</span>{s.outfit === id && <b>Worn</b>}

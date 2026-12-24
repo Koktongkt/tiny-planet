@@ -1,0 +1,69 @@
+/* Reuse the original museum frame, gallery navigation and specimen page. */
+.hd-face{width:62px;height:62px;border-radius:50%;border:2px solid #f9dfab}
+.hd-tabs{display:flex;align-items:center;gap:4px;border-radius:18px;background:#123437;padding:4px;margin-left:auto}
+.hd-tabs button{padding:0 14px;color:#fff0d1;font-size:15px}
+.hd-tabs button[aria-pressed=true]{background:#f9dfab;color:#503a29;box-shadow:0 2px #9d7449}
+.hd-actions{display:flex;align-items:center;gap:16px}
+.hd-items b{width:auto;padding:0 5px;border-radius:10px;font-weight:500}
+.hd-claim{margin-top:12px}
+@media(max-width:870px){
+ .hd-book header{flex-wrap:wrap;gap:9px;padding:12px 15px}
+ .hd-face{width:46px;height:46px}
+ .hd-tabs{order:1;flex:1 0 100%;margin:0}
+ .hd-tabs button{flex:1;padding:0 4px;font-size:14px}
+ .hd-book .hd-tabs button{margin:0}
+ .hd-book header>button{margin-left:auto}
+}
+@media(max-width:420px){
+ .hd-actions{gap:8px}
+ .hd-actions button{font-size:14px}
+ .hd-actions .ex-go{padding-inline:10px}
+}
+.hd-book .hd-tabs button{width:auto;border-radius:14px;background:transparent;font-size:15px;padding:0 12px}
+.hd-book .hd-tabs button[aria-pressed=true]{background:#f9dfab}
+.hd-track{height:9px;background:#e7d3aa;border-radius:8px;overflow:hidden;margin:15px 0 18px}
+.hd-track div{height:100%;background:#398377;border-radius:8px}
+.hd-prize{display:flex;gap:16px;align-items:center;padding:15px;margin-bottom:11px;min-height:111px;background:#f6e5c4;border:2px solid #e7cda1;border-radius:20px}
+.hd-prize[data-ready=true]{background:#fff9e9;border-color:#ddb16b;box-shadow:0 3px #e8ce9c}
+.hd-prize>div{border-radius:50%;background:#ead5ad;padding:6px}
+.hd-prize[data-ready=true]>div{background:#d6e6ce}
+.hd-prize i{width:62px}
+.hd-prize h4{margin:4px 0;font-size:19px}
+.hd-prize section{flex:1;min-width:0}
+.hd-prize span,.hd-prize p{font-size:14px;color:#6d543a}
+.hd-prize input{width:100%;font:inherit;background:transparent;border:0;border-bottom:1px dashed #b07f42}
+.hd-book button:disabled{opacity:.55;cursor:default}
+@media(max-width:600px){
+.hd-prize{padding:10px;gap:8px;min-height:94px}
+.hd-prize i{width:39px}
+.hd-prize h4{font-size:16px}
+.hd-book .hd-tabs button{padding:0 3px;font-size:14px}
+.hd-prize span{font-size:12px}
+}
+/* Let labels wrap within the rail. Narrow screens use a compact gallery grid. */
+.hd-book .ex-body{grid-template-columns:222px minmax(0,1fr)}
+.hd-book nav{min-width:0;scrollbar-width:thin;scrollbar-color:#93b0a0 #173a3d}
+.hd-book nav button{min-width:0;white-space:normal;line-height:1.12}
+@media(max-width:740px){
+ .hd-book nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:3px 2px 8px}
+ .hd-book nav button{width:100%;background:#285154;justify-content:center;padding:6px 2px;margin:0;border-radius:12px;font-size:14px;gap:3px;min-height:43px}
+ .hd-book nav button[aria-pressed=true]{background:#f9dfab}
+ .hd-book nav b{margin:0;font-size:12px}
+ .hd-book nav:not(.hd-filters) button{flex-direction:column}
+ .hd-book nav:not(.hd-filters) b{color:#b7dace}
+ .hd-book nav:not(.hd-filters) [aria-pressed=true] b{color:#87502b}
+ .hd-book nav.hd-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .hd-book main{min-height:0}
+}
+@media(max-width:399px){
+ .hd-book nav:not(.hd-filters){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .hd-book nav:not(.hd-filters) button{font-size:13px}
+ .hd-book .ex-title span{max-width:42%;text-align:right}
+}
+@media(max-height:520px) and (max-width:740px){
+ .hd-book nav:not(.hd-filters) b{display:none}
+ .hd-book nav button{min-height:34px;font-size:13px}
+ .hd-book header{padding:5px 12px;gap:4px}
+ .hd-book .hd-face{width:36px;height:36px}
+ .hd-book header small{display:none}
+}

@@ -31,7 +31,7 @@ import { T, C, toon, glow, planetRef } from '../common.jsx'
 import { G, emit, subscribe, add, markTaken, available, toast, count, take } from './store.js'
 import { watchReady } from '../signals.js'
 import { YARD } from '../home/yard.js'
-import { ITEMS, DECOR } from './items.js'
+import { ITEMS, decorName } from './items.js'
 import { toolRack } from '../collections/gatherTools.js'
 import { repeatNearby } from '../collections/gatherMotion.js'
 import { satchelController } from '../collections/satchel.js'
@@ -167,7 +167,9 @@ function MadeDecor({item}){
   const obj=useMemo(()=>G.making?.object(item),[item])
   return obj?<primitive object={obj} dispose={null}/>:null
 }
+const PrizeDecor=lazy(()=>import('../ui/museum/PrizeDecor.jsx'))
 export function Decor({ item }) {
+  if(item.startsWith('museum_'))return <Suspense fallback={null}><PrizeDecor id={item.slice(7)}/></Suspense>
   const t = (k, c) => m(k, c)
   if (item === 'wreath') return <group><Mx geo={GE.cyl} mat={t('wood', '#a8744c')} scale={[0.012, 0.36, 0.012]} position={[0, 0.18, -0.02]} /><group position={[0, 0.3, 0]}><Mx geo={GE.tor} mat={t('wreathg', '#7fae5f')} scale={0.09} hull={1.06} />{[...Array(8)].map((_, i) => <Mx key={i} geo={GE.ico} mat={t('fl' + (i % 4), ['#f59ab0', '#ffd36e', '#c9b3ff', '#fffaf0'][i % 4])} scale={0.022} position={[Math.cos(i / 8 * 6.28) * 0.09, Math.sin(i / 8 * 6.28) * 0.09, 0.012]} />)}<Mx geo={GE.box} mat={t('bow', '#d9564a')} scale={[0.05, 0.03, 0.01]} position={[0, -0.095, 0.015]} /></group></group>
   if (item === 'mosslamp') return <group><Mx geo={GE.cyl} mat={t('jar', '#e8f6f0')} scale={[0.06, 0.12, 0.06]} position={[0, 0.06, 0]} /><mesh geometry={GE.ico} material={G_GLOW} scale={[0.05, 0.03, 0.05]} position={[0, 0.03, 0]} /><Mx geo={GE.cyl} mat={t('lid', '#b8aca0')} scale={[0.065, 0.02, 0.065]} position={[0, 0.125, 0]} /><mesh geometry={GE.sph} material={G_HALO} scale={0.1} position={[0, 0.07, 0]} /></group>
@@ -302,7 +304,7 @@ export function GameWorld() {
       if (nr.kind === 'ext') { nr.act(); return }
       if (nr.kind === 'bench') { G.ui.atBench = true; openRecipes({ bench: true }); return } // the journal's Recipes (the Recipe Book on phones)
       if (nr.kind === 'chest') { G.s.chest = true; add('skyseed', 1, true); add('crystal', 3, true); toast('You found the cliff-top picnic! +1 Sky Seed, +3 Crystal', 'skyseed', 4200); emit(); force(); return }
-      if (nr.kind === 'decor') { const k = G.s.placed.findIndex(p => p.uid === nr.uid); if (k >= 0) { const [p] = G.s.placed.splice(k, 1); G.s.inv[p.item] = count(p.item) + 1; notePickup(G.s.hints, p.item, G.s.day); toast(`Picked up ${ITEMS[p.item].name}`, p.item); emit(); force() } return }
+      if (nr.kind === 'decor') { const k = G.s.placed.findIndex(p => p.uid === nr.uid); if (k >= 0) { const [p] = G.s.placed.splice(k, 1); G.s.inv[p.item] = count(p.item) + 1; notePickup(G.s.hints, p.item, G.s.day); toast(`Picked up ${decorName(p.item)}`, p.item); emit(); force() } return }
       const sp = nr.spot, need = NEEDS_TOOL[sp.item]
       if (need && !G.s.tools[need]) { toast(`You need a ${ITEMS[need].name} for that.`, need); return }
       if (sp.item === 'fish') {
@@ -313,7 +315,7 @@ export function GameWorld() {
         G.onActivity?.('fish')
         startAct('cast',{dur:CAST_SECONDS,lock:CAST_SECONDS,item:'rod'})
         const now=performance.now()
-        G.ui.fish={companion:sp.companion,spot:sp.id,target:sp,t0:now,castStart:now,design:q.get('rodStyle')||(p.sailing||p.rowing?'tide':'willow')}
+        G.ui.fish={companion:sp.companion,spot:sp.id,target:sp,t0:now,castStart:now,design:q.get('rodStyle')||G.s.unlocked['wear:rod']||(p.sailing||p.rowing?'tide':'willow')}
         emit();return
       }
       pickup(sp)
@@ -661,7 +663,7 @@ export function PlayerLantern() {
 }
 // place a decor item from the bag
 export function startPlace(item) { if (!count(item)) return; G.ui.place = { item, rot: 0 }; G.ui.panel = null; emit() }
-export function confirmPlace() { const pl = G.ui.place; if (!pl || !pl.n) return; if (!pl.ok) { toast('Decor goes in or around your Home.', 'leaf'); return } startAct('place', { spark: pl.in ? null : new THREE.Vector3(...pl.n).multiplyScalar(R + height(new THREE.Vector3(...pl.n))), sparkN: 8 }); take(pl.item); G.s.placed.push({ uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), item: pl.item, n: pl.n, rot: pl.rot, ...(pl.in ? { in: pl.in } : {}) }); toast(`Placed ${ITEMS[pl.item].name}`, pl.item); G.ui.place = count(pl.item) ? { ...pl } : null; emit(); (window.__gameSub || []).forEach(f => f()) }
+export function confirmPlace() { const pl = G.ui.place; if (!pl || !pl.n) return; if (!pl.ok) { toast('Decor goes in or around your Home.', 'leaf'); return } startAct('place', { spark: pl.in ? null : new THREE.Vector3(...pl.n).multiplyScalar(R + height(new THREE.Vector3(...pl.n))), sparkN: 8 }); take(pl.item); G.s.placed.push({ uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), item: pl.item, n: pl.n, rot: pl.rot, ...(pl.in ? { in: pl.in } : {}) }); toast(`Placed ${decorName(pl.item)}`, pl.item); G.ui.place = count(pl.item) ? { ...pl } : null; emit(); (window.__gameSub || []).forEach(f => f()) }
 export function teleport(P, where) {
   const L = LAYOUT; if (!L) return
   const Zc = GAME.Zc; let n, look

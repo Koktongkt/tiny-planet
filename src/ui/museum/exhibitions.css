@@ -1,0 +1,63 @@
+.ex-veil{position:fixed;inset:0;z-index:75;display:grid;place-items:center;background:#122732a8;pointer-events:auto;font:16px/1.35 Fredoka,system-ui,sans-serif;color:#533924}
+.ex-veil *{box-sizing:border-box}
+.ex-book{width:min(900px,95vw);max-height:92dvh;display:flex;flex-direction:column;background:#193f42;border:3px solid #342e29;border-radius:29px;box-shadow:0 8px #312a24,0 16px 46px #151b2080,inset 0 0 0 2px #658075;overflow:hidden}
+.ex-book :is(header,footer,nav button,.ex-title,.ex-focus){display:flex;align-items:center;gap:14px}
+.ex-book header{padding:15px 24px;color:#fff0d1}
+.ex-book small{font-weight:600;font-size:12px;letter-spacing:1.3px;color:#89572d}
+.ex-book header small{color:#ffd38e}
+.ex-book :is(h2,h3,h4,p){margin:0;font-family:inherit;line-height:1.24;color:inherit}
+.ex-book :is(h2,h3){font-size:28px;font-weight:600}
+.ex-book h4{font-size:21px;font-weight:600}
+.ex-book button{border:0;font:600 16px Fredoka,system-ui,sans-serif;color:inherit;background:none;border-radius:14px;padding:0;cursor:pointer;min-height:40px}
+.ex-book button:hover{filter:brightness(1.09)}
+.ex-book button:focus-visible{outline:3px solid #dc983b;outline-offset:-3px}
+.ex-book header button{background:#355c5b;font-size:25px;width:40px;border-radius:50%}
+.ex-book header span,.ex-book footer span,.ex-book footer button,.ex-book nav b{margin-left:auto;white-space:nowrap}
+.ex-body{display:grid;grid-template-columns:205px 1fr;min-height:0;margin:0 12px 12px 8px}
+.ex-book nav{padding:6px 10px 6px 4px;overflow:auto}
+.ex-book nav button{width:100%;padding:8px;gap:6px;color:#ffecca;min-height:55px;margin-bottom:4px;font-weight:400}
+.ex-book nav button[aria-pressed=true]{background:#f9dfab;color:#503a29;box-shadow:0 3px #9d7449}
+.ex-book nav b{font-size:13px;font-weight:400}
+.ex-book i{display:block;aspect-ratio:1;flex:none;width:36px}
+.ex-book main{min-width:0;overflow:auto;overscroll-behavior:contain;background:#fff1d2;border-radius:18px;padding:21px 25px 14px;box-shadow:inset 0 0 0 3px #e0b879}
+.ex-title{justify-content:space-between;border-bottom:1px dashed #c9995f;padding-bottom:9px}
+.ex-title span,.ex-book footer span{font-size:14px}
+.ex-focus{min-height:182px;padding:14px 0}
+.ex-picture{display:grid;place-items:center;flex:none;width:132px;aspect-ratio:1;border-radius:50%;background:#f5dfae;border:2px solid #cca168;box-shadow:inset 0 0 0 5px #fff1cd;overflow:hidden}
+.ex-picture img{width:100%;height:100%;object-fit:cover}
+.ex-picture i{width:82%}
+.ex-book .ex-focus p{font-size:15px;margin:6px 0 10px}
+.ex-book strong{color:#296653}
+.ex-book .ex-go{color:#fff2cc;background:#285f54;padding:7px 16px;box-shadow:0 3px #133c37}
+.ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(55px,1fr));gap:8px;margin:8px 0 18px}
+.ex-grid button{background:#ecd8b3;aspect-ratio:1;position:relative;display:grid;place-items:center;border:2px solid #d8b57e}
+.ex-grid button[aria-pressed=true]{border-color:#a56925;background:#ffe8a8;box-shadow:0 0 0 2px #f3bf69}
+.ex-grid i{width:86%}
+.ex-grid button[data-found=false] i{filter:brightness(.4) sepia(1);opacity:.35}
+.ex-grid b{position:absolute;bottom:-3px;right:-3px;font-size:13px;background:#2c6457;color:white;border-radius:50%;width:19px;line-height:19px}
+.ex-book footer{background:#f4deb5;border-radius:16px;padding:10px 14px;gap:10px}
+.ex-book footer h4{font-size:18px}
+.ex-book footer i{width:46px}
+.ex-book .ex-help{text-align:center;font-size:13px;color:#765333;margin-top:12px}
+.ex-book summary{cursor:pointer}
+.ex-photos{display:flex;gap:6px;overflow:auto;padding:8px 0}
+.ex-photos img{height:70px;border-radius:9px}
+@media(max-width:740px){
+ .ex-body{display:flex;flex-direction:column;margin:0 7px 7px}
+ .ex-book nav{display:flex;gap:4px;flex:none;padding:0 0 4px}
+ .ex-book nav button{width:auto;white-space:nowrap;min-height:40px;padding:5px 10px;font-size:15px}
+ .ex-book nav i,.ex-book header span,.ex-book footer i{display:none}
+ .ex-book header{padding:10px 14px;gap:9px}
+ .ex-book header svg{width:44px;height:44px}
+ .ex-book header button{margin-left:auto}
+ .ex-book :is(h2,h3){font-size:21px}
+ .ex-book main{padding:15px}
+ .ex-book .ex-picture{width:76px}
+ .ex-book .ex-focus{gap:10px}
+ .ex-book .ex-go{font-size:14px;padding:7px 10px}
+ .ex-grid{grid-template-columns:repeat(auto-fill,minmax(46px,1fr))}
+ .ex-book small{font-size:10px}
+}
+.ex-route,.ex-book .ex-season{font-size:15px;color:#69492e;margin:0 0 14px}
+.ex-route div{display:flex;justify-content:space-between;padding:5px 8px;border-bottom:1px dashed #c9995f}
+.ex-route b{font-weight:500;color:#2c6457}
