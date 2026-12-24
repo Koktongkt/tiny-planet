@@ -162,13 +162,17 @@ function MergedProp({ item, s }) {
 const G_FLY = glow('#f2ff8a'), G_HALO = new THREE.MeshBasicMaterial({ color: '#e8ff9a', transparent: true, opacity: 0.25, depthWrite: false, toneMapped: false })
 
 // decor meshes (placed + ghost)
+function MadeDecor({item}){
+  const obj=useMemo(()=>G.making?.object(item),[item])
+  return obj?<primitive object={obj} dispose={null}/>:null
+}
 export function Decor({ item }) {
   const t = (k, c) => m(k, c)
   if (item === 'wreath') return <group><Mx geo={GE.cyl} mat={t('wood', '#a8744c')} scale={[0.012, 0.36, 0.012]} position={[0, 0.18, -0.02]} /><group position={[0, 0.3, 0]}><Mx geo={GE.tor} mat={t('wreathg', '#7fae5f')} scale={0.09} hull={1.06} />{[...Array(8)].map((_, i) => <Mx key={i} geo={GE.ico} mat={t('fl' + (i % 4), ['#f59ab0', '#ffd36e', '#c9b3ff', '#fffaf0'][i % 4])} scale={0.022} position={[Math.cos(i / 8 * 6.28) * 0.09, Math.sin(i / 8 * 6.28) * 0.09, 0.012]} />)}<Mx geo={GE.box} mat={t('bow', '#d9564a')} scale={[0.05, 0.03, 0.01]} position={[0, -0.095, 0.015]} /></group></group>
   if (item === 'mosslamp') return <group><Mx geo={GE.cyl} mat={t('jar', '#e8f6f0')} scale={[0.06, 0.12, 0.06]} position={[0, 0.06, 0]} /><mesh geometry={GE.ico} material={G_GLOW} scale={[0.05, 0.03, 0.05]} position={[0, 0.03, 0]} /><Mx geo={GE.cyl} mat={t('lid', '#b8aca0')} scale={[0.065, 0.02, 0.065]} position={[0, 0.125, 0]} /><mesh geometry={GE.sph} material={G_HALO} scale={0.1} position={[0, 0.07, 0]} /></group>
   if (item === 'basket') return <group><Mx geo={GE.cyl} mat={t('bask', '#d4a868')} scale={[0.09, 0.07, 0.09]} position={[0, 0.035, 0]} /><Mx geo={GE.tor} mat={t('bask2', '#a8744c')} scale={[0.08, 0.08, 0.08]} position={[0, 0.07, 0]} rotation={[0, Math.PI / 2, 0]} hull={1.05} />{[[0.03, 0.08, 0.02, '#d9564a'], [-0.03, 0.08, -0.01, '#ffd36e'], [0.0, 0.085, -0.03, '#9cc46a']].map(([x, y, z, c], i) => <Mx key={i} geo={GE.sph} mat={t('fr' + i, c)} scale={0.025} position={[x, y, z]} />)}</group>
   if (item === 'chime') return <group><Mx geo={GE.cyl} mat={t('wood', '#a8744c')} scale={[0.012, 0.42, 0.012]} position={[0, 0.21, 0]} /><Mx geo={GE.cyl} mat={t('wood2', '#8a5a3c')} scale={[0.008, 0.16, 0.008]} position={[0.07, 0.41, 0]} rotation={[0, 0, Math.PI / 2]} /><ChimeShells /></group>
-  return null
+  return G.making?<MadeDecor item={item}/>:null
 }
 function ChimeShells() {
   const g = useRef()
@@ -434,7 +438,7 @@ export function GameWorld() {
       }
     }
     // CloudFlock registers the animal prompts through NEAR.
-    consider({ kind: 'bench', id: 'bench', at: atPlanet(L.bench.pos, 0.45) }, _pp.distanceTo(L.bench.pos), 0.5)
+    consider({ kind: 'bench', id: 'bench', alt:G.making?.alt, at: atPlanet(L.bench.pos, 0.45) }, _pp.distanceTo(L.bench.pos), 0.5)
     if (G.s.unlocked.bridge && !G.s.chest) { const cp = posOf(L.bridge.chest); consider({ kind: 'chest', id: 'chest', at: atPlanet(cp, 0.35) }, _pp.distanceTo(cp), 0.45) }
     for (const p of G.s.placed) if (!G.ui.place && !p.in) { const dp = posOf(new THREE.Vector3(...p.n)); consider({ kind: 'decor', id: 'decor' + p.uid, uid: p.uid, item: p.item, at: atPlanet(dp, 0.25) }, _pp.distanceTo(dp), 0.35) }
     if (H) for (const f of H.near) f(consider, _pp) // door, pets, dug-up finds, indoor decor

@@ -21,7 +21,7 @@ export default function BagSatchel({ sbm, onReset }) {
   }
   return <Satchel s={G.s} change={emit} close={() => setPanel(null)}
     reset={onReset} eat={id => sbm.m.eatFood(id)} buff={id => sbm.m?.buffFor(id)}
-    place={startPlace} neighbour={sbm.m && PROFILES[npc]?.name}
+    place={startPlace} workshop={G.making?.browse} neighbour={sbm.m && PROFILES[npc]?.name}
     gift={give} recipes={recipe => openRecipes(recipe?.live ? {
       sub: Object.keys(RECIPE_TABS).find(key => RECIPE_TABS[key].includes(recipe.shelf)),
       pick: recipe.id.slice(5)

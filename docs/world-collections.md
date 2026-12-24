@@ -282,3 +282,16 @@ Live stacks keep their saved IDs and perfect dishes keep their sparkle. Skyberry
 The satchel opens directly to the inventory. Design A uses three stitched tabs and a gold star badge, with no opening or tab transitions. The left footer shows the day and current season. Approved Journal A is a leather book with a gold star and ribbon. It opens the normal journal, retaining the last page. Storage is available only through Drawer at the cottage bedside lamp (F), using the existing personal drawer save. The studio has a separate Cottage preview to exercise both transfer directions.
 
 The detail pocket draws one continuous rounded seam. Both leaves sit above the favourite control. Inventory, guide and recipe buttons share a full inset selection ring. Scroll the selected tile into view within the grid, accounting for the desktop frame scale.
+
+### F · Making review, phases 21–24
+
+Open `workshop.html` through Vite for an isolated sample. The studio starts with materials and all patterns available. Switch to Learning mode to see requirements. Restock resets this sample including the room. For world testing, run the development build with `?nosave&fieldReview`. The existing bench action stays available. Use F at the home bench for Workshop.
+
+| Phase | Review scope |
+|---|---|
+| 21 | 80 making projects across 16 station types. The home bench serves 11, the meadow mill serves Windmill, Mill worktable, Spinning wheel and Sawmill, and the apiary table serves one. The satchel can browse patterns away from these sites. |
+| 22 | 15 processing recipes. Make wheat flour at the windmill, then use it with water at the mill worktable for fresh noodles. Ingredient links open upstream recipes. Only carried materials count. |
+| 23 | Approved dark open-air layout. Both panels share warm charcoal, cream and gold. Each project uses its satchel ingredients and product, with a 2.05 s puff reveal in place of C01–14. Replay and Cancel never spend materials. Make rechecks eligibility and deducts once. Reduced motion skips the reveal. |
+| 24 | 25 furniture and decor patterns plus textiles and keepsakes. Place, rotate and retrieve objects in the six-space studio room. The field review uses the world placement controls. |
+
+The 42 meal and drink plans belong to G. The sample shows unlock requirements without simulating villagers. Gift, study and quest conditions rely on the field events available in the world. Some story triggers and the gameplay effects described for new tools are still pending. Keep these stations in field review until those connections and world placement have been playtested.

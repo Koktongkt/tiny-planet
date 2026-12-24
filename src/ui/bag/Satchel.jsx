@@ -141,7 +141,7 @@ function Progress({s,r}) {
     <Art id={id}/><span>{label}{stored>0&&<small> · {stored} at home</small>}</span>
     <b className={have>=need?'done':''}>{have} / {need}</b></div>)
 }
-export default function Satchel({s,change,close,reset,eat,buff,place,neighbour,gift,recipes,journal}) {
+export default function Satchel({s,change,close,workshop,reset,eat,buff,place,neighbour,gift,recipes,journal}) {
   const frame = useRef(null)
   useLayoutEffect(() => {
     const el = frame.current
@@ -223,7 +223,7 @@ export default function Satchel({s,change,close,reset,eat,buff,place,neighbour,g
             <label><Mark k="search"/><input type="search" placeholder={cooking?'Search recipes':'Find an item'} aria-label="Search" value={query} onChange={e=>{search(e.target.value);choose('',false)}}/></label>
             {!cooking&&<><Picker label="Sort" choices={sorts} value={sort} onChange={v=>{setSort(v);choose('',false)}}/>
             <button aria-label="Favourites only" aria-pressed={stars} onClick={()=>{starOnly(!stars);choose('',false)}}><Mark k="star" fill={stars?'#fdd16a':'none'}/></button></>}
-            {cooking&&<button onClick={()=>recipes(r)}>Recipe book</button>}
+            {cooking&&<button onClick={()=>workshop?workshop():recipes(r)}>{workshop?'Workshop':'Recipe book'}</button>}
           </div>
           <div className={'sc-filters'+(guide||cooking?' sc-refine':'')} key={tab} onWheel={e=>{if(!e.deltaX)e.currentTarget.scrollLeft+=e.deltaY}}>
 
@@ -268,6 +268,7 @@ export default function Satchel({s,change,close,reset,eat,buff,place,neighbour,g
             {r?<><div className="sc-origin">{r.station}</div><p>{r.purpose}</p>
               <Progress s={s} r={r}/><p>{r.live?'':'Unlock · '}{unlock(r)}</p>
               <button className="sc-primary" onClick={()=>{bag.tracked=tracked===r?'':id;update()}}>{tracked===r?'Stop tracking':'Track recipe'}</button>
+              {workshop&&!r.live&&!['Meals & snacks','Drinks'].includes(r.category)&&<button className="sc-link" onClick={()=>workshop(r.id)}>Open workshop <Mark k="arrow"/></button>}
               {r.live&&<button className="sc-link" onClick={()=>recipes(r)}>Open recipe book <Mark k="arrow"/></button>}
             </>:<>
               <div className="sc-origin"><Mark k={item.where==='Crafted'?'Recipes':'pin'}/>{item.where}</div>

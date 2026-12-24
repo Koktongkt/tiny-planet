@@ -1,3 +1,4 @@
+import {registerWorkshop} from '../making/world.js'
 import {lessons} from './fieldLessons.js'
 import {extraSpots,bonus,inWindow,sources} from './fieldPlus.js'
 import {fields} from './fieldSet.js'
@@ -20,7 +21,8 @@ export function setup({L,G,GAME,refs,T,camera,planetRef,add,toast,touch}){
   ITEMS[id]={name:entry.name,cat:['lake','harbour'].includes(category)?'water':category==='farm'?'meadow':category,desc:entry.note||entry.zone}
   DRAWER_ITEMS.add(id);registered.push(id)
  }
- const book=lessons(r=>toast('Learned · '+r.name,'leaf',3000))
+ const removeWorkshop=registerWorkshop(G,L)
+ const book=lessons(r=>{G.s.unlocked['plan:'+r.id]=true;toast('Learned · '+r.name,'leaf',3000)})
  G.fieldBook=book
  for(const [id,count] of Object.entries(G.s.inv))if(count)book.find(id)
  const sourceCount=new Map()
@@ -168,6 +170,7 @@ export function setup({L,G,GAME,refs,T,camera,planetRef,add,toast,touch}){
   },
   dispose(){
    pass.compare(true)
+   removeWorkshop()
    delete G.fieldBook
    delete G.fieldHarvest
    L.spots.splice(L.spots.length-extras.length,extras.length)

@@ -1,3 +1,4 @@
+import { byOutput, places } from '../../making/projects.js'
 import art from './finds.json' with {type:'json'}
 import plans from '../../collections/islandPlan.json' with {type:'json'}
 import { catalogue, species } from '../../collections/catalogue.js'
@@ -48,10 +49,12 @@ export function unlock(r) {
 const includes = (list,id) => list.split(' ').includes(id)
 export function group(id) {
   const c=catalogue[id]
+  if(c?.cat==='decor')return 'Furniture'
+  const p=byOutput.get(id)
+  if(p)return ({'Furniture & decor':'Furniture','Processing':'Materials','Tools & equipment':'Tools','Gardening':'Materials'})[p.category]||'Keepsakes'
   if(fish[id] || id==='fish')return 'Fish'
   if(c?.cat==='tool')return 'Tools'
   if(c?.cat==='food')return 'Food'
-  if(c?.cat==='decor')return 'Furniture'
   if(RELICS.includes(id)||['treasure','keepsake','unlock'].includes(c?.cat)||includes('keepsake inscription ceramic message monkey_cache',id))return 'Keepsakes'
   if(includes('rice wheat gold_wheat tea spring_tea fragrant_rice bamboo_shoot gold_shoot ginger onion yuzu turnip carrot honey nectar wild_honey water salt seaweed clam lotus_root water_nut strawberry apricot prize_fruit persimmon skyberry',id))return 'Ingredients'
   if(includes('wood wool soft_fleece wax gold_comb flax feather bamboo stone pebble clay river_stone driftwood glass rare_glass mineral reed shell pearl spiral_shell rare_shell ancient_shell',id))return 'Materials'
@@ -68,6 +71,8 @@ export function section(id) {
   return 'Flora & field'
 }
 export function info(id) {
+  const made=byOutput.get(id)
+  if(made&&!catalogue[id])return {rare:false,where:made.station,when:'',text:made.purpose,loved:[],actions:places.has(id)?['place']:[]}
   const item=catalogue[id], f=fish[id], source=item?.from[0]
   const season=Object.keys(FORAGE).find(k=>FORAGE[k].includes(id))
   const when=f ? [f.season,f.time,f.weather].filter(x=>x!=='any').join(' · ') :
@@ -79,5 +84,5 @@ export function info(id) {
   const note=art[id]?.note
   const text=note?.length>15?note:item?.desc || FISH_TEXT[id]?.desc
   return {rare,where:art[id]?.zone || source?.location || (item?.recipes.length?'Crafted':'Island'),
-    when:when ? when.replaceAll(',',', ').replace(/^./,x=>x.toUpperCase()) : (art[id]?'All seasons':''),text, loved:item?.lovedBy.map(person) || [], actions:item?.actions || []}
+    when:when ? when.replaceAll(',',', ').replace(/^./,x=>x.toUpperCase()) : (art[id]?'All seasons':''),text, loved:item?.lovedBy.map(person) || [], actions:places.has(id)?[...new Set([...(item?.actions||[]),'place'])]:item?.actions || []}
 }
