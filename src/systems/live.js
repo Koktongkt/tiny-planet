@@ -3,7 +3,10 @@
 // The rules live in the pure modules next to this file (unit-tested); this file applies them to the game state, toasts
 // and the player. Debug/tests: window.__sb.
 import { G, emit, toast, add, take, count, newDay, DAY_HOOKS } from '../game/store.js'
-import { ITEMS, TOOLS } from '../game/items.js'
+import {lessons} from '../collections/fieldLessons.js'
+import {giftAllowed,giftLesson} from './social.js'
+import {FISH_IDS} from '../game/fishTable.js'
+import { ITEMS } from '../game/items.js'
 import '../game/itemsB.js'
 import * as Gd from './garden.js'
 import * as Fr from './friendship.js'
@@ -72,20 +75,14 @@ export function harvestAt(id) {
 
 // ---------- friendship + gifts ----------
 export const friend = (npcId) => S().friends.list[npcId] || Fr.newFriend(npcId)
-export const giftable = () => Object.entries(S().inv).filter(([k, n]) => n > 0 && !TOOLS.includes(k) && k !== 'bridgekit' && ITEMS[k]).map(([id, count]) => ({ id, count }))
+export const giftable = () => Object.entries(S().inv).filter(([k, n]) => n > 0 && giftAllowed(k) && !S().satchel.favourites.includes(k) && ITEMS[k]).map(([id, count]) => ({ id, count }))
 export const prefsSeen = (npcId) => { const f = S().friends.list[npcId], o = {}; for (const [k, v] of Object.entries((f && f.seen) || {})) o[k] = v; return o }
 export function giveGift(npcId, itemId) {
-  if (count(itemId) < 1) return null
-  const r = Fr.give(S().friends, npcId, itemId, Bf.has(S().buffs, 'cozy', now()) ? Bf.BUFFS.cozy.heartsMul : 1, S().day); if (!r) return null
+  if (!PROFILES[npcId]||!giftAllowed(itemId)||count(itemId)<1)return null
+  const r = Fr.give(S().friends, npcId, FISH_IDS.includes(itemId)?'fish':itemId, Bf.has(S().buffs, 'cozy', now()) ? Bf.BUFFS.cozy.heartsMul : 1, S().day); if (!r) return null
   take(itemId, 1)
-  if(G.fieldBook){
-    const person=who(npcId)
-    G.fieldBook.gift(person,itemId)
-    if(person==='Kiko'&&itemId==='jam')G.fieldBook.progress('tart',S().day)
-    if(person==='Masaru'&&itemId==='basket')G.fieldBook.progress('satchel',S().day)
-    if(person==='Oharu'&&itemId==='mack')G.fieldBook.progress('bream',S().day)
-  }
-  const f = S().friends.list[npcId]; f.seen = { ...(f.seen || {}), [itemId]: r.kind }
+  giftLesson(G.fieldBook,who(npcId),itemId,S().day)
+  const f = S().friends.list[npcId]; f.seen = { ...(f.seen || {}), [Fr.plainGift(itemId)]: r.kind }
   for (const [k, n] of r.returns) setTimeout(() => { add(k, n, true); toast(`${who(npcId)} gives you ${n} ${nm(k)} in return!`, k, 3800) }, 2000)
   emit(); return r
 }
@@ -134,6 +131,16 @@ export function applySettings(next) {
 }
 
 // ---------- boot ----------
+// Rebuild the lesson index after a save reset. The saved keys are existing
+// boolean unlocks, so partial progress survives without a second inventory.
+let owner,book
+Object.defineProperty(G,'fieldBook',{configurable:true,get(){
+  if(owner!==S()){
+    owner=S()
+    book=lessons(r=>{if(r.gift||r.quest||r.study)toast('Learned · '+r.name,'leaf',3200)},owner)
+  }
+  return book
+}})
 export function init() {
   catchUp(S().day, true)
   if (!S().garden.starter) { S().garden.starter = true; S().inv.seedpack = count('seedpack') + 2 } // two packets to start the garden

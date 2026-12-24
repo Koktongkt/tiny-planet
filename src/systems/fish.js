@@ -93,3 +93,21 @@ export function fishStep(s,dt,holding){
   if(holding)s.prog=Math.min(1,s.prog+dt/(2.05+2.9*s.speed))
   return s.prog>=1?enter(s,'caught'):s
 }
+
+// A landed fish is kept by default, including on page exit. Only the current
+// card may return its own portion or move it to a museum case, exactly once.
+export function landingChoice(s,fishId){
+  const stock=s.inv[fishId],serial=s.fish[fishId]?.count
+  let done=false
+  return (action,donate,beforeRelease)=>{
+    if(done||!serial||!stock||s.fish[fishId]?.count!==serial||s.inv[fishId]!==stock)return false
+    done=true
+    if(action==='donate'){
+      if(!donate?.(fishId)){done=false;return false}
+    }else if(action==='release'){
+      if(beforeRelease&&!beforeRelease()){done=false;return false}
+      if(!--s.inv[fishId])delete s.inv[fishId]
+    }else if(action!=='keep'){done=false;return false}
+    return true
+  }
+}

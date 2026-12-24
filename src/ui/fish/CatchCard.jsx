@@ -12,10 +12,10 @@ registerFishIcons()
 const WHERE = { lake: 'at the lake', river: 'in the river', harbour: 'off the harbour pier', falls:'below the falls', rocks:'by the lighthouse', sea:'on the open sea' }
 const WHEN = { morning: 'one early morning', day: 'in the bright of day', evening: 'as the sun went down', night: 'under the stars' }
 const STARS = { common: 1, uncommon: 2, rare: 3, legend: 4 }
-export function CatchCard({ fish, size, isNew = false, isRecord = false, where, period, weather, onClose, onRelease }) {
+export function CatchCard({ fish, size, isNew = false, isRecord = false, where, period, weather, onClose, onRelease, onDonate, onPhoto, vessel }) {
   const f = typeof fish === 'string' ? FISH_BY_ID[fish] || { id: fish, rarity: 'common' } : fish, t = FISH_TEXT[f.id] || { name: f.id, desc: '' }
-  useEffect(() => { const k = (e) => { if (['Escape', 'Enter', 'KeyE', 'Space'].includes(e.code)) { e.preventDefault(); onClose && onClose() } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [onClose])
-  const n = STARS[f.rarity] || 1, line = [where && WHERE[where], period && WHEN[period]].filter(Boolean).join(', ') + (weather === 'rain' ? ', in the rain' : '')
+  useEffect(() => { const k = (e) => { if (!e.repeat && (e.code==='Escape'||!e.target?.closest?.('button')) && ['Escape', 'Enter', 'KeyE', 'Space'].includes(e.code)) { e.preventDefault(); onClose && onClose() } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [onClose])
+  const n = STARS[f.rarity] || 1, line = [vessel==='rowboat'?'from the lake rowboat':vessel==='skiff'?'from the sea skiff':where && WHERE[where], period && WHEN[period]].filter(Boolean).join(', ') + (weather === 'rain' ? ', in the rain' : '')
   return <div className="tpx tpx-veil tpf-veil" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose && onClose() }}>
     <IconDefs />
     <div className={'tpx-paper tpf-card r-' + f.rarity} role="dialog" aria-label={'You caught a ' + t.name}>
@@ -28,7 +28,7 @@ export function CatchCard({ fish, size, isNew = false, isRecord = false, where, 
         {size != null && <span className="tpf-size"><svg viewBox="0 0 60 14" aria-hidden><path d="M2 7 H58" /><path d="M2 3 V11 M58 3 V11 M16 5 V9 M30 4 V10 M44 5 V9" /></svg><b className="tpx-num">{(+size).toFixed(size >= 100 ? 0 : 1)} cm</b>{isRecord && <em className="tpf-best">Personal best!</em>}</span>}</div>
       <p className="tpf-desc">{t.desc}</p>
       {line && <p className="tpf-where">Caught {line}.</p>}
-      <div className="tpf-btns">{onRelease && <button className="tpx-btn" onClick={onRelease}>Let it go</button>}<button className="tpx-btn go" onClick={onClose}>Into the basket</button></div>
+      <div className="tpf-btns">{onPhoto&&<button className="tpx-btn" onClick={onPhoto}>Photo &amp; release</button>}{onRelease && <button className="tpx-btn" onClick={onRelease}>{f.id==="pufferfish"?"Sketch & release":"Release"}</button>}{onDonate&&<button className="tpx-btn" onClick={onDonate}>Donate</button>}<button className="tpx-btn go" onClick={onClose}>Keep</button></div>
     </div></div>
 }
 export default CatchCard

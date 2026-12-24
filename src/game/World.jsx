@@ -297,8 +297,8 @@ export function GameWorld() {
   },[L,camera])
   // act on the nearest interactable (E / tap)
   useEffect(() => {
-    GAME.actions.act = () => {
-      const nr = G.near; if (!nr || G.ui.fish) return
+    GAME.actions.act = (invitation) => {
+      const nr = invitation?.water && invitation?.freeCast ? {kind:'spot',spot:invitation} : G.near; if (!nr || G.ui.fish) return
       if (nr.kind === 'ext') { nr.act(); return }
       if (nr.kind === 'bench') { G.ui.atBench = true; openRecipes({ bench: true }); return } // the journal's Recipes (the Recipe Book on phones)
       if (nr.kind === 'chest') { G.s.chest = true; add('skyseed', 1, true); add('crystal', 3, true); toast('You found the cliff-top picnic! +1 Sky Seed, +3 Crystal', 'skyseed', 4200); emit(); force(); return }
@@ -313,7 +313,7 @@ export function GameWorld() {
         G.onActivity?.('fish')
         startAct('cast',{dur:CAST_SECONDS,lock:CAST_SECONDS,item:'rod'})
         const now=performance.now()
-        G.ui.fish={spot:sp.id,target:sp,t0:now,castStart:now,design:q.get('rodStyle')||(p.sailing||p.rowing?'tide':'willow')}
+        G.ui.fish={companion:sp.companion,spot:sp.id,target:sp,t0:now,castStart:now,design:q.get('rodStyle')||(p.sailing||p.rowing?'tide':'willow')}
         emit();return
       }
       pickup(sp)

@@ -13,11 +13,13 @@ export default function FishingSession({cast,live,finish,cancel,freeze}){
   })
   useLayoutEffect(()=>{
     const view=makeWaterView(roll.fishId,roll.size)
+    cast.companion?.join()
     cast.waterView=view
     cast.reel=session
     window.__fishSt=session
     return ()=>{
       view.dispose()
+      cast.companion?.leave()
       delete cast.waterView
       delete cast.reel
       if(window.__fishSt===session)delete window.__fishSt

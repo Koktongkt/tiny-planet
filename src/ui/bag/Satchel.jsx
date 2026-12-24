@@ -266,7 +266,7 @@ export default function Satchel({s,change,close,kitchen,workshop,reset,eat,buff,
             <div className="sc-hero"><Art id={hero} hidden={hidden}/></div>
             <h2>{title}</h2>
             {r?<><div className="sc-origin">{r.station}</div><p>{r.purpose}</p>
-              <Progress s={s} r={r}/><p>{r.live?'':'Unlock · '}{unlock(r)}</p>
+              <Progress s={s} r={r}/><p>{!r.live&&s.unlocked['plan:'+r.id]?'Learned · '+r.name:(r.live?'':'Unlock · ')+unlock(r)}</p>
               <button className="sc-primary" onClick={()=>{bag.tracked=tracked===r?'':id;update()}}>{tracked===r?'Stop tracking':'Track recipe'}</button>
               {kitchen&&!r.live&&['Meals & snacks','Drinks'].includes(r.category)&&<button className="sc-link" onClick={()=>kitchen(r.id)}>Open cookbook <Mark k="arrow"/></button>}
               {workshop&&!r.live&&!['Meals & snacks','Drinks'].includes(r.category)&&<button className="sc-link" onClick={()=>workshop(r.id)}>Open workshop <Mark k="arrow"/></button>}

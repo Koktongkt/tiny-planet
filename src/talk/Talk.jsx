@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import React, { useEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { VIEW } from '../common.jsx'
-import { G, subscribe } from '../game/store.js'
+import { G, subscribe,emit } from '../game/store.js'
 import { HOME } from '../home/state.js'
 import { TOUCH, setHideStick } from '../touch.jsx'
 import { emitNear } from '../signals.js'
@@ -34,7 +34,7 @@ function gift(npc) { if (!npc || !window.__sb) return; close(); window.__sb.open
 // after a gift she answers in the dialogue box (one page)
 if (typeof window !== 'undefined') window.__sbSay = (key, r) => { const npc = talkActor(key); if (!npc) return
   const p = PROFILES[key] || {}, say = { love: `Oh! For me? I love this!`, like: `How thoughtful. Thank you!`, neutral: `Oh… thank you, I suppose.`, dislike: `Hmm. That's… not really for me.` }[r.kind]
-  TALK.open = npc; TALK.lines = { name: p.name || 'Villager', role: p.role || '', pages: [say] }; TALK.page = 0; npc.w.talking = true; setHideStick(true); bump() }
+  TALK.open = npc; TALK.lines = { name: p.name || 'Villager', role: p.role || '', pages: [r.line||say] }; TALK.page = 0; npc.w.talking = true; setHideStick(true); bump() }
 function advance() { if (!TALK.open) return; if (TALK.page < TALK.lines.pages.length - 1) { TALK.page++; bump() } else close() }
 if (typeof window !== 'undefined') window.__openTalk = () => { const n = TALK.near || (window.__npcs || []).find(c => c.ready && c.obj); if (n) open(n) }
 const subs = new Set(); function bump() { for (const f of subs) f(); emitNear() } // + the phone Gather button's glow
@@ -145,6 +145,14 @@ export function TalkOverlay() {
           <div className="tk-progress" role="img" aria-label={`Page ${pg + 1} of ${L.pages.length}`}>
             {L.pages.map((_, i) => <span key={i} className={i === pg ? 'active' : i < pg ? 'done' : ''} />)}
           </div>
+          {friend&&<button type="button" className="tk-gift" onClick={action(()=>{
+            const actor=TALK.open
+            if(!actor)return
+            close()
+            G.ui.visit={actor,day:G.s.day}
+            G.ui.panel='together'
+            emit()
+          })}>Together</button>}
           <button type="button" className="tk-more" onClick={action(advance)}>
             {!TOUCH && <span className="tk-key" aria-hidden="true">E</span>}
             <span>{last ? 'Goodbye' : 'Continue'}</span><span className="tk-chevron" aria-hidden="true">▸</span>

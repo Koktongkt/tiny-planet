@@ -1,39 +1,62 @@
 import recipes from './islandPlan.json' with {type:'json'}
+import {FISH_IDS} from '../game/fishTable.js'
 
-// IDs of old dishes and gear map to design entries without changing saved stacks.
-const alias={onigiri:'ball',grilledfish:'grill',acorn_cookie:'cookie',teacup:'cup',honey_persimmon:'hp',pine_tea:'pine',seedpack:'packet'}
-const key=id=>alias[id]||id
-export function lessons(notify=()=>{}){
+const alias={onigiri:'ball',grilledfish:'grill',acorn_cookie:'cookie',teacup:'cup',honey_persimmon:'hp',pine_tea:'pine',seedpack:'packet',fluff_pillow:'pillow',wool_scarf:'scarf',crystal_lamp:'crylamp',shard_charm:'charm'}
+export const planKey=id=>{const base=id.replace(/_perfect$/,'');return alias[base]||base}
+export const goals={tart:2,loaf:1,goldbowl:4,hotpot:1,bream:1,springcup:2,net:3,satchel:1,pier:3}
+export const giftQuests={tart:'jam',satchel:'basket',bream:'mack'}
+const byId=new Map(recipes.map(r=>[r.id,r]))
+const basic=recipes.filter(r=>!r.gift&&!r.study&&!r.quest)
+export function lessons(notify=()=>{},save){
  const known=new Set(),seen=new Set(),counts=new Map()
+ const flags=save?.unlocked||{}
+ let restoring=true
+ for(const r of recipes)if(flags['plan:'+r.id])known.add(r.id)
+ for(const id of Object.keys(goals)){
+   const prefix='lesson:'+id+':'
+   counts.set(id,new Set(Object.keys(flags).filter(k=>flags[k]&&k.startsWith(prefix)).map(k=>k.slice(prefix.length))))
+ }
  const award=r=>{
   if(!r||known.has(r.id))return
   known.add(r.id)
-  notify(r)
+  flags['plan:'+r.id]=true
+  if(!restoring)notify(r)
  }
- const find=id=>{
-  seen.add(key(id));seen.add(id)
-  for(const r of recipes)if(!r.gift&&!r.study&&!r.quest&&!known.has(r.id)&&r.needs.every(([ids])=>[ids].flat().some(i=>seen.has(i))))award(r)
+ function find(id){
+   if(seen.has(id))return
+   seen.add(planKey(id));seen.add(id)
+   if(FISH_IDS.includes(id))seen.add('fish')
+   for(const r of basic)if(!known.has(r.id)&&r.needs.every(([ids])=>[ids].flat().some(i=>seen.has(i))))award(r)
  }
- const complete=id=>award(recipes.find(r=>r.quest&&r.id===id))
- return {
+ const book={
   known,seen,find,recipes,
   gift(person,item){
-   for(const r of recipes)if(r.gift?.[0]===person&&r.gift[1]===key(item))award(r)
+   for(const r of recipes)if(r.gift?.[0]===person&&r.gift[1]===planKey(item))award(r)
   },
   study(id){award(recipes.find(r=>r.study?.[0]===id))},
-  // Quest progress is credited only by successful actions, never by opening a prompt.
+  count(id){return known.has(id)?goals[id]:counts.get(id)?.size||0},
   progress(id,token){
-   const goals={tart:2,loaf:1,goldbowl:4,hotpot:1,bream:1,springcup:2,net:3,satchel:1,pier:3}
-   if(!Object.hasOwn(goals,id)||known.has(id)||token==null)return
-   if(!counts.has(id))counts.set(id,new Set())
-   const set=counts.get(id);set.add(token)
-   if(set.size>=goals[id])complete(id)
+   if(!counts.has(id)||known.has(id)||token==null)return
+   const set=counts.get(id)
+   set.add(String(token))
+   flags['lesson:'+id+':'+token]=true
+   if(set.size>=goals[id])award(byId.get(id))
   },
   catchFish(id,where,period,serial){
-   find(id);find('fish')
+   find(id)
    this.progress('net',id)
    if(where==='lake')this.progress('pier',serial)
    if(id==='catfish'&&period==='evening')this.progress('hotpot',serial)
   }
  }
+ if(save){
+   for(const source of [save.seen,save.inv,save.personal?.drawer,save.tools])
+     for(const [id,value] of Object.entries(source||{}))if(value)find(id)
+   for(const [id,record] of Object.entries(save.fish||{}))if(record.count){
+     find(id);book.progress('net',id)
+   }
+   for(const id of Object.keys(save.museum?.donated||{}))if(id.startsWith('relic_'))book.study(id)
+ }
+ restoring=false
+ return book
 }

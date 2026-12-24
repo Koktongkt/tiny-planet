@@ -6,6 +6,7 @@ import { Icon } from '../game/icons.jsx'
 import { PROFILES } from '../talk/profiles.js'
 import { talkActor } from '../talk/state.js'
 import { SB } from './live.js'
+const Together=lazy(()=>import('../ui/social/Together.jsx'))
 const SettingsPanel = lazy(() => import('../ui/settings/SettingsPanel.jsx'))
 const ErrandsBoard = lazy(() => import('../ui/errands/ErrandsBoard.jsx'))
 const GiftPicker = lazy(() => import('../ui/gifts/GiftPicker.jsx'))
@@ -25,6 +26,7 @@ export function StageBPanels() {
   const p = G.ui.panel
   return <Suspense fallback={null}>
     <Buffs /><Reaction />
+    {p==='together'&&G.ui.visit&&<Together visit={G.ui.visit}/>}
     {p === 'settings' && <SettingsPanel value={G.s.settings} onChange={(v) => SB.applySettings(v)} onClose={close} onTutorial={window.__sc ? () => { close(); window.__sc.tutorial(true) } : undefined} />}
     {p === 'errands' && <ErrandsBoard errands={G.s.errands.list} inventory={G.s.inv} day={G.s.day + 1} onAccept={SB.acceptErrand} onDeliver={SB.deliverErrand} onClose={close} />}
     {p === 'gift' && G.ui.gift && <GiftPicker items={SB.giftable()} npcName={PROFILES[G.ui.gift]?.name} hearts={SB.friend(G.ui.gift).hearts} prefs={SB.prefsSeen(G.ui.gift)} giftedToday={SB.friend(G.ui.gift).giftedToday}

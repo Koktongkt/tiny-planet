@@ -25,3 +25,4 @@
 @keyframes tpf-stamp{from{opacity:0;transform:rotate(30deg) scale(1.8)}}
 @media (max-width:640px){.tpf-card{width:100vw;border-radius:22px 26px 0 0/20px 24px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}.tpf-name{font-size:28px}}
 @media (prefers-reduced-motion:reduce){.tpf-card,.tpf-stamp,.tpf-art>svg{animation:none!important}}
+.tpf-btns{flex-wrap:wrap}.tpf-card{max-height:91dvh;overflow:auto}

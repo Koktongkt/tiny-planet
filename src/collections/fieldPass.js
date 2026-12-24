@@ -1,5 +1,4 @@
 import {registerWorkshop} from '../making/world.js'
-import {lessons} from './fieldLessons.js'
 import {extraSpots,bonus,inWindow,sources} from './fieldPlus.js'
 import {fields} from './fieldSet.js'
 import {ITEMS,DRAWER_ITEMS} from '../game/items.js'
@@ -22,9 +21,7 @@ export function setup({L,G,GAME,refs,T,camera,planetRef,add,toast,touch}){
   DRAWER_ITEMS.add(id);registered.push(id)
  }
  const removeWorkshop=registerWorkshop(G,L)
- const book=lessons(r=>{G.s.unlocked['plan:'+r.id]=true;toast('Learned · '+r.name,'leaf',3000)})
- G.fieldBook=book
- for(const [id,count] of Object.entries(G.s.inv))if(count)book.find(id)
+
  const sourceCount=new Map()
  let sourceDay=-1
  G.fieldHarvest=source=>{
@@ -51,7 +48,7 @@ export function setup({L,G,GAME,refs,T,camera,planetRef,add,toast,touch}){
  let soakedDay=-1
  const pass={
   poseFor: id => fields[id]?.pose,
-  records,book,seasonOverride,sourceCount, before:false, view:null,
+  records,get book(){return G.fieldBook},seasonOverride,sourceCount, before:false, view:null,
   compare(before){
    pass.before=before
    for(const [sp,r] of records){
@@ -85,7 +82,7 @@ export function setup({L,G,GAME,refs,T,camera,planetRef,add,toast,touch}){
   picked(sp){
    const r=records.get(sp)
    if(r)r.pulse=1
-   if(!pass.before&&['firefly','river_stone','cicada_shell'].includes(sp.item))book.study(sp.item)
+   if(!pass.before&&['firefly','river_stone'].includes(sp.item))G.fieldBook?.study(sp.item)
    if(!pass.before&&sp.zone==='meadow'&&r?.soft&&T.night<.5&&T.wet<.55)
     GAME.P.fieldRustle={n:sp.n,until:performance.now()+1000}
   },
@@ -171,7 +168,6 @@ export function setup({L,G,GAME,refs,T,camera,planetRef,add,toast,touch}){
   dispose(){
    pass.compare(true)
    removeWorkshop()
-   delete G.fieldBook
    delete G.fieldHarvest
    L.spots.splice(L.spots.length-extras.length,extras.length)
    for(const id of registered){delete ITEMS[id];DRAWER_ITEMS.delete(id)}

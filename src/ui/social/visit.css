@@ -1,0 +1,20 @@
+.visit-cover{position:fixed;inset:0;display:grid;place-items:center;z-index:65;background:#102d35a3;pointer-events:auto;color:#503a2b;font:16px/1.32 Fredoka,system-ui,sans-serif}
+.visit{background:#fff2ce;border:3px solid #75432d;border-radius:30px;width:min(94vw,495px);max-height:88dvh;display:flex;flex-direction:column;box-shadow:0 5px 0 #4b3025,0 22px 60px #18251f69;overflow:hidden}
+.visit header,.visit nav,.visit article{display:flex;align-items:center;gap:10px}
+.visit header{background:#235053;color:#fff2ce;padding:20px 24px 16px;border-bottom:3px solid #dbab62;justify-content:space-between}
+.visit header small{letter-spacing:2px;color:#ffda93;font-size:12px}
+.visit h2{margin:1px 0 0;font:600 30px/1.2 Fredoka,system-ui,sans-serif}
+.visit button{background:#f9dfab;border:1px solid #b68250;box-shadow:0 2px 0 #865735;border-radius:22px;cursor:pointer;color:#523723;font:600 15px Fredoka,system-ui;min-height:40px;padding:0 14px}
+.visit button:disabled{opacity:.52;cursor:default}
+.visit header button{font-size:22px}
+.visit nav{padding:16px 16px 10px;gap:7px}
+.visit nav button{flex:1;padding:0 5px}
+.visit nav [aria-pressed=true],.visit article button{background:#366556;border-color:#234b40;box-shadow:0 2px 0 #1c4135;color:#fff7d9}
+.visit main{overflow:auto;padding:4px 17px 18px;overscroll-behavior:contain}
+.visit article{padding:12px 2px;border-bottom:1px dashed #bc9165}
+.visit article i{flex:none;width:54px;height:54px}
+.visit article div{flex:1;min-width:0}
+.visit article span,.visit article small,.visit p{display:block;font-size:14px;color:#75533b;margin:4px 0}
+.visit p{margin:12px 4px}
+.visit button:hover{filter:brightness(1.08)}
+@media(max-width:390px){.visit article i{width:38px;height:38px}.visit article button{padding:0 8px}.visit article{gap:7px}}

@@ -71,7 +71,8 @@ function Catch() {
   const [c, setC] = useState(null)
   useEffect(() => { window.__scCatch = (x) => { setC(x); G.ui.panel = 'catch'; emit() }; return () => { window.__scCatch = null } }, [])
   if (!c || G.ui.panel !== 'catch') return null
-  return <CatchCard fish={c.fishId} size={c.size} isNew={c.isNew} isRecord={c.isRecord} where={c.where} period={c.period} weather={c.weather} onClose={() => { setC(null); close() }} />
+  const decide=action=>{if(c.settle(action)){setC(null);close()}}
+  return <CatchCard fish={c.fishId} vessel={c.vessel} onPhoto={c.snapshot?()=>decide('photo'):null} onRelease={()=>decide('release')} onDonate={c.donatable?()=>decide('donate'):null} size={c.size} isNew={c.isNew} isRecord={c.isRecord} where={c.where} period={c.period} weather={c.weather} onClose={()=>decide('keep')} />
 }
 export function StageCPanels() {
   const p = G.ui.panel

@@ -119,7 +119,7 @@ function Fishing(){
     cancel={()=>{if(G.ui.fish===cast){G.ui.fish=null;emit()}}}
     finish={(ok,roll)=>{
       if(G.ui.fish!==cast)return
-      if(GAME.actions.fishResult(ok)&&ok)live.onCatch(roll)
+      if(GAME.actions.fishResult(ok)&&ok){cast.companion?.land(roll.fishId);live.onCatch({...roll,vessel:cast.target?.id.split('-')[2],snapshot:cast.snapshot})}
     }}/></Suspense>
 }
 function PlaceBar() {
@@ -199,7 +199,7 @@ export function GameUI() {
     const k = (e) => {
       if (['bag','workshop','kitchen'].includes(G.ui.panel) && (e.code === 'Tab' || (e.target?.matches?.('input,select') && e.code !== 'Escape'))) return
       if (e.repeat || (G.ui.panel === 'cottage' && e.code !== 'Escape')) return
-      if (G.ui.fish || G.ui.lock || G.ui.cook) return
+      if (G.ui.fish || G.ui.lock || G.ui.cook || ['catch','together'].includes(G.ui.panel)) return
       if (G.ui.place) { if (e.code === 'KeyR') { G.ui.place.rot += Math.PI / 4; emit() } else if (e.code === 'KeyE' || e.code === 'Enter') confirmPlace(); else if (e.code === 'Escape') { G.ui.place = null; emit() } return }
       if (e.code === 'Escape') { setPanel(null); G.ui.atBench = false }
       else if (e.code === 'KeyB' || e.code === 'KeyI' || e.code === 'Tab') { e.preventDefault(); setPanel('bag') }

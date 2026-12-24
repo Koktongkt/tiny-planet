@@ -91,14 +91,34 @@ export function onCatch(r) {
   if(!res)return null
   G.fieldBook?.catchFish(r.fishId,r.where,r.period,r.fishId+'-'+s.fish[r.fishId].count)
   const tag = res.isNew ? ' — new to your journal!' : res.isRecord ? ' — a new record!' : ''
-  if (window.__scCatch) setTimeout(() => window.__scCatch && window.__scCatch({ ...r, ...res }), 700)
+  if (window.__scCatch) {
+    const choose=F.landingChoice(s,r.fishId)
+    window.__scCatch({...r,...res,donatable:C.canDonate(s.museum,r.fishId,s.inv),
+      settle(action){
+        if(S()!==s)return false
+        if(action==='photo'){
+          if(!r.snapshot||!choose('release',donate,()=>keepKoiPhoto(r.snapshot))){
+            toast('No room for the photo. Keep or release your koi instead.','koi')
+            return false
+          }
+          G.fieldBook?.study('koi')
+          action='release'
+        }else if(!choose(action,donate))return false
+        if(action==='release'){
+          if(['lake_lord','pufferfish'].includes(r.fishId))G.fieldBook?.study(r.fishId)
+          toast(fishName(r.fishId)+' swam away. Your record stays in the journal.',r.fishId)
+        }
+        emit()
+        return true
+      }})
+  }
   else setTimeout(() => toast(`${fishName(r.fishId)}, ${r.size} cm${tag}`, r.fishId, 3600), 900)
   emit(); return res
 }
 
 // ---------- journal + museum + dig ----------
 const g0 = G.onGather
-G.onGather = (item) => { g0 && g0(item); if (C.note(S().journal, item, S().day)) toast(`${nm(item)} — added to your journal.`, item); tut('gather') }
+G.onGather = (item) => { g0 && g0(item); if(['firefly','river_stone'].includes(item))G.fieldBook?.study(item); if (C.note(S().journal, item, S().day)) toast(`${nm(item)} — added to your journal.`, item); tut('gather') }
 export const journal = (tab) => tab === 'photos' ? S().photos.list.map(p => ({ ...p, src: photoStore()[p.id] })) : C.entries(tab, S())
 export const donatable = () => C.DONATABLE.filter(id => C.canDonate(S().museum, id, S().inv))
 export function donate(id) {
@@ -182,6 +202,23 @@ const photoStore = () => { if (!ALBUM) { try { ALBUM = JSON.parse(localStorage.g
 const saveAlbum = () => { try { localStorage.setItem(Ph.KEY, JSON.stringify(ALBUM)); return true } catch (e) { return false } }
 // Journal (Memories): take a photo out of the album; pick the one shown first
 export function removePhoto(id) { photoStore(); if (Ph.removePhoto(S().photos.list, ALBUM, id)) { saveAlbum(); emit() } }
+// Keep a thumbnail only while the catch card is open. Nothing enters the
+// album unless the player explicitly chooses Photo & release.
+function previewKoi(cast,source){
+  const cv=document.createElement('canvas')
+  try{
+    ;[cv.width,cv.height]=Ph.thumbSize(source.width,source.height)
+    cv.getContext('2d').drawImage(source,0,0,cv.width,cv.height)
+    cast.snapshot={url:cv.toDataURL('image/jpeg',Ph.THUMB_Q),w:cv.width,h:cv.height}
+  }catch{cast.snapshot=null}finally{releaseCanvas(cv)}
+}
+function keepKoiPhoto(snapshot){
+  const list=S().photos.list,store=photoStore()
+  const meta={id:'ph'+Date.now().toString(36),day:S().day,filter:'none',w:snapshot.w,h:snapshot.h}
+  if(!Ph.addPhoto(list,store,meta,snapshot.url))return false
+  if(!saveAlbum()){Ph.removePhoto(list,store,meta.id);return false}
+  return true
+}
 export async function shutter({ download = true } = {}) {
   const session = PH.closed
   const M = await loadPhotoMods()
@@ -234,7 +271,7 @@ DAY_HOOKS.push(() => tut('sleep'))
 
 // ---------- boot ----------
 setInterval(tickWeather, 100); setInterval(tickTutorial, 500)
-export const SC = { service, stations:liveRail?stations:TRAIN_STOPS, itemName: nm, toff: 0, t: () => wind.time.value, W, F, Tr, C, Tu, Ph, SCH, TS, RIDE, PH, TUT, ctxNow, rollFor, onCatch, journal, removePhoto, donatable, donate, digAt, stationPrompt, board, alight, platformN, photo, setPhoto, capture, shutter, tutorial, tutorialFold, tutorialSteps, tutorialVisible, height }
+export const SC = { previewKoi,service, stations:liveRail?stations:TRAIN_STOPS, itemName: nm, toff: 0, t: () => wind.time.value, W, F, Tr, C, Tu, Ph, SCH, TS, RIDE, PH, TUT, ctxNow, rollFor, onCatch, journal, removePhoto, donatable, donate, digAt, stationPrompt, board, alight, platformN, photo, setPhoto, capture, shutter, tutorial, tutorialFold, tutorialSteps, tutorialVisible, height }
 window.__sc = SC
 emit()
 // a save that already holds one of the new relics gets their icons straight away
