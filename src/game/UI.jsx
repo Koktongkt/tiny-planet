@@ -19,6 +19,7 @@ const Workshop=lazy(()=>import('../making/Workshop.jsx'))
 const BagSatchel = lazy(() => import('../ui/bag/BagSatchel.jsx'))
 import { QuestTracker, Hotbar, fireHot, HOT_N } from '../ui/glass/HudExtras.jsx'
 import { armAudio } from '../audio/arm.js'
+import { useBookFits } from '../ui/journal/book/useBookFits.js'
 import { bootStage, BootMark } from '../boot.js'
 import { rideShows } from '../ui/ridePlace.js'
 const FishingSession=lazy(()=>import('../ui/fish/FishingSession.jsx'))
@@ -84,11 +85,13 @@ function Fly() {
   const hold = q.has('pick')
   return <>{list.map(f => <div key={f.id} className={'tp-fly' + (hold ? ' hold' : '')} style={{ '--x0': f.x + 'px', '--y0': f.y + 'px', '--x1': (bag ? bag.x + bag.width / 2 : innerWidth - 60) + 'px', '--y1': (bag ? bag.y + bag.height / 2 : 60) + 'px' }}><Icon id={f.item} size={46} /></div>)}</>
 }
-function BagPanel() {
-  return <Suspense fallback={null}><BagSatchel sbm={SBM} onReset={() => {
+function BagPanel({ start }) {
+  return <Suspense fallback={null}><BagSatchel sbm={SBM} album={SCM.m} start={start} onReset={() => {
     if (confirm('Start over? Your bag, tools, decor and the bridge will be reset.')) { reset(); setPanel(null) }
   }} /></Suspense>
 }
+// The leather journal needs room (PanelsC.jsx draws it). Smaller screens get the journal page of the phone's satchel.
+function PhoneJournal() { return useBookFits() ? null : <BagPanel start="journal" /> }
 function Recipes() {
   const bench = G.ui.atBench && G.near?.kind === 'bench' || q.get('ui') === 'craft'
   const cats = ['Tools', 'Food', 'Garden', 'Keepsakes', 'Decor', 'Unlock']
@@ -230,11 +233,11 @@ export function GameUI() {
     <WorldPrompt act={() => GAME.actions.act?.()} hidden={!!(G.ui.panel || G.ui.fish || G.ui.place || G.ui.lock || view === 'orbit')} /><Toasts /><Fly /><PlaceBar /><Fishing />
     {G.ui.cook && <Suspense fallback={null}><CookOverlay /></Suspense>}
     {panel === 'cottage' && <Suspense fallback={null}><CottagePanel /></Suspense>}
-    {panel==='kitchen'&&G.making&&<Suspense fallback={null}><Kitchen s={G.s} initial={G.ui.kitchen.id} atStove={G.ui.kitchen.atStove} atBench={G.ui.kitchen.atBench} list={G.ui.kitchen.list} workshop={()=>G.making.browse()}
+    {panel==='kitchen'&&G.making&&<Suspense fallback={null}><Kitchen s={G.s} initial={G.ui.kitchen.id} atStove={G.ui.kitchen.atStove} atBench={G.ui.kitchen.atBench} list={G.ui.kitchen.list} go={G.ui.kitchen.go} workshop={()=>G.making.browse()}
       change={emit} close={()=>setPanel(null)} bag={()=>setPanel('bag')} complete={r=>{G.fieldBook?.find(r.id);G.onActivity?.('cook');emit()}} eat={id=>SBM.m?.eatFood(id)}/></Suspense>}
     {panel==='workshop'&&G.making&&<Suspense fallback={null}><Workshop s={G.s} initial={G.ui.making.id}
-      available={G.ui.making.stations} list={G.ui.making.list} kitchen={()=>G.making.cookbook()} close={()=>setPanel(null)} complete={G.making.complete} change={emit} place={startPlace}/></Suspense>}
-    {panel === 'bag' && <BagPanel />}{panel === 'recipes' && <Recipes />}
+      available={G.ui.making.stations} list={G.ui.making.list} go={G.ui.making.go} kitchen={()=>G.making.cookbook()} close={()=>setPanel(null)} complete={G.making.complete} change={emit} place={startPlace}/></Suspense>}
+    {panel === 'bag' && <BagPanel />}{panel === 'journal' && SCM.m && <PhoneJournal />}{panel === 'recipes' && <Recipes />}
     {SBM.m && <Suspense fallback={null}><StageBPanels /><BootMark name="panelsB" /></Suspense>}
     {SCM.m && <Suspense fallback={null}><StageCPanels /><BootMark name="panelsC" /></Suspense>}
   </div>

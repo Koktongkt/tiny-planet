@@ -10,6 +10,7 @@ import { projects,stations,output,places,byOutput } from './projects.js'
 import { model,release } from './stage.js'
 
 import {registerMeals,dishFor} from '../kitchen/meals.js'
+import { dishOf,standing } from './ready.js'
 
 const mill=['Windmill','Mill worktable','Spinning wheel','Sawmill']
 const apiary=['Apiary table']
@@ -26,7 +27,7 @@ export function registerWorkshop(G,L){
   const sites=[outside(MILL_TABLE.n,mill,'flour','the mill','wheat'),outside(pt(TABLE.x,TABLE.y),apiary,'syrup','the apiary','honey')]
   // The home bench is the one place to make things: crafting and simple cooking share its menu.
   const home={pos:L.bench.pos,stations:stations.filter(k=>!mill.includes(k)&&!apiary.includes(k)),id:'bench'}
-  const open=(site,id)=>{G.ui.making={id:id||site.id,stations:site.stations,list:!id};setPanel('workshop')}
+  const open=(site,id,go=0)=>{G.ui.making={id:id||site.id,stations:site.stations,list:!id,go};setPanel('workshop')}
   const near=({consider,pp})=>{
     for(const site of sites){
       const d=pp.distanceTo(site.pos)
@@ -36,15 +37,20 @@ export function registerWorkshop(G,L){
   }
   NEAR.add(near)
   const cache=new Map()
+  const siteHere=()=>sites.find(p=>'make-'+p.id===G.near?.id)||(G.near?.kind==='bench'?home:{stations:[],id:'bench'})
+  const stoveHere=()=>G.near?.id?.startsWith?.('stove')===true
   G.making={
     bench:()=>open(home),
-    cookbook(id,atStove=G.near?.id?.startsWith?.('stove')===true){
-      G.ui.kitchen={id:id||'soup',atStove,atBench:G.near?.kind==='bench',list:!id}
+    // `go` starts that many straight away: the recipe page already asked how many.
+    cookbook(id,atStove=stoveHere(),go=0){
+      G.ui.kitchen={id:id||'soup',atStove,atBench:G.near?.kind==='bench',list:!id,go}
       setPanel('kitchen')
     },
-    browse(id){
-      const site=sites.find(p=>'make-'+p.id===G.near?.id)||(G.near?.kind==='bench'?home:{stations:[],id:'bench'})
-      open(site,id)
+    browse(id,go=0){open(siteHere(),id,go)},
+    standing:id=>standing(G.s,id,{atStove:stoveHere(),atBench:G.near?.kind==='bench',stations:siteHere().stations}),
+    make(id,go=0){
+      if(dishOf(id))this.cookbook(dishOf(id).id,stoveHere(),go)
+      else this.browse(id,go)
     },
     // From the journal's record of a recipe to the page that makes it.
     recipe(r){

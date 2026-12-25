@@ -48,10 +48,10 @@ function Reveal({recipe,run}){
     </div>
   </div>
 }
-export default function Workshop({s,review=false,initial='bench',available=stations,close,change,place,complete,reset,kitchen,list:listFirst=false}){
+export default function Workshop({s,review=false,initial='bench',available=stations,close,change,place,complete,reset,kitchen,list:listFirst=false,go=0}){
   const [pick,select]=useState(()=>listFirst&&ordered.find(p=>available.includes(p.station)&&!check(s,p,p.station))?.id||initial),[filter,filterBy]=useState(0),[search,query]=useState(''),[station,at]=useState(''),[ready,only]=useState(false)
   const [run,play]=useState(null),[report,tell]=useState('')
-  const [free,allow]=useState(review),[showList,list]=useState(listFirst),[wanted,amount]=useState(1)
+  const [free,allow]=useState(review),[showList,list]=useState(listFirst),[wanted,amount]=useState(go||1)
   const token=useRef(0),contact=useRef(0)
   useJobKeys(!!run,cancel)
   const calm=calmer(s.settings)
@@ -95,6 +95,7 @@ export default function Workshop({s,review=false,initial='bench',available=stati
     play(sample?'preview':'make')
     token.current=setTimeout(done,2050)
   }
+  useLayoutEffect(()=>{if(go)make(false)},[])
   function scope(category,site){
     query('');at(site);filterBy(category);only(false)
     const match=ordered.find(p=>(!site||p.station===site)&&(!category||p.category===groups[category]))

@@ -14,10 +14,10 @@ const filters=[['All','soup'],['Stove','ball'],['Oven','bread'],['Drinks','cup']
 const stations=['','Kitchen','Bakery oven','Kitchen kettle']
 const clock=()=>performance.now()
 const label=row=>row.fish?(row.have?name(row.id):'Cooking fish'):row.options.map(name).join(' or ')
-export default function Kitchen({s,initial='soup',review=false,atStove=true,atBench=false,workshop,list:listFirst=false,close,bag,reset,complete,change,eat}){
+export default function Kitchen({s,initial='soup',review=false,atStove=true,atBench=false,workshop,list:listFirst=false,go=0,close,bag,reset,complete,change,eat}){
   const [pick,select]=useState(initial),[search,query]=useState(''),[filter,scope]=useState(0),[ready,only]=useState(false)
   const [sample,allow]=useState(review),[list,show]=useState(listFirst),[report,tell]=useState('')
-  const [run,play]=useState(null),[plate,setPlate]=useState(null),job=useRef(null),[wanted,amount]=useState(1)
+  const [run,play]=useState(null),[plate,setPlate]=useState(null),job=useRef(null),[wanted,amount]=useState(go||1)
   useJobKeys(!!run,cancel,run?.auto?null:taste)
   const r=meals.find(x=>x.id===pick)||dishes[0]
   const access={sample:review&&sample,atStove,atBench}
@@ -75,6 +75,7 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,atBe
     }
     j.timer=setInterval(update,45);update()
   }
+  useLayoutEffect(()=>{if(go)start()},[])
   function taste(){
     const j=job.current
     if(!j||j.tried||j.session.auto||j.paused!=null)return

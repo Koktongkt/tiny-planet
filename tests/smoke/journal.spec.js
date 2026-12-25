@@ -1,6 +1,6 @@
 // Journal book (desktop): bookmarks + sub-tabs, People counts a first chat, a note taken at the board gets its own
 // page while the rest stay one hint, and the Bag's "View recipes" and the journal's Recipes both lead to the Workshop.
-// Phones keep the old notebook (stagec.mobile.spec.js).
+// Phones open the journal page of the Cloud pocket satchel (satchel.mobile.spec.js).
 import { test, expect } from '@playwright/test'
 import { PROFILES } from '../../src/talk/profiles.js'
 import fs from 'node:fs'

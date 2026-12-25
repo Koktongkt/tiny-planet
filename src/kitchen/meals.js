@@ -68,10 +68,11 @@ export function learnedMeal(s,r){
 }
 // The bench outside always managed these with a camp kettle. The rest need the stove or the oven.
 const simple=new Set('ball soup jam skyjam veg cup cookie pine hp'.split(' '))
+export const cooksHere=(r,{atStove=false,atBench=false}={})=>!!(atStove||(atBench&&simple.has(r.id)))
 export function blocked(s,r,{sample=false,atStove=true,atBench=false}={}){
   if(!meals.includes(r))return 'Unknown recipe'
   if(!sample&&!learnedMeal(s,r))return 'Recipe locked'
-  if(!atStove&&!(atBench&&simple.has(r.id)))return 'Visit the stove'
+  if(!cooksHere(r,{atStove,atBench}))return 'Visit the stove'
   if(ingredients(s,r).some(x=>x.have<x.need))return 'Missing ingredients'
   return ''
 }

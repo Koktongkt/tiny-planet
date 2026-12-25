@@ -7,8 +7,7 @@ import Satchel from '../src/ui/bag/Satchel.jsx'
 import {IconDefs} from '../src/game/icons.jsx'
 import {G} from '../src/game/store.js'
 import {JournalBook,useBookFits} from '../src/ui/journal/book/JournalBook.jsx'
-import {Journal} from '../src/ui/journal/Journal.jsx'
-import {entries,progress} from '../src/systems/collection.js'
+import Pocket from '../src/ui/pocket/Pocket.jsx'
 import {roomStage} from '../src/making/stage.js'
 import {artwork} from '../src/ui/bag/artStyle.js'
 import {name} from '../src/ui/bag/inventory.js'
@@ -78,7 +77,7 @@ function stock(){
   return s
 }
 function Studio(){
-  const [s,save]=useState(stock),[page,go]=useState(document.body.dataset.start==='kitchen'?'kitchen':'make'),[id,pick]=useState('bench'),[sub,read]=useState('fish')
+  const [s,save]=useState(stock),[page,go]=useState(document.body.dataset.start==='kitchen'?'kitchen':'make'),[id,pick]=useState('bench')
   const [meal,choose]=useState('soup'),[origin,returnTo]=useState('make')
   function cook(id){if(id)choose(id);go('kitchen')}
   function openBag(from){returnTo(from);go('bag')}
@@ -86,14 +85,14 @@ function Studio(){
   const [,refresh]=React.useReducer(x=>x+1,0)
   function journal(tab,key){
     G.s=s
-    if(tab){read(tab);G.ui.journalAt={tab:'discoveries',sub:tab,pick:key}}
+    if(tab){G.ui.journalAt={tab:'discoveries',sub:tab,pick:key}}
     go('journal')
   }
   function back(){go('bag')}
   return <><IconDefs/>{page==='make'?<Workshop kitchen={cook} s={s} initial={id} review reset={()=>save(stock())} change={refresh} close={()=>openBag('make')} complete={r=>pick(r.id)} place={item=>{pick(byOutput.get(item).id);go('place')}}/>:
     page==='kitchen'?<Kitchen review workshop={()=>go('make')} s={s} initial={meal} reset={()=>save(stock())} change={refresh} close={()=>go('make')} bag={()=>openBag('kitchen')} eat={id=>eatSample(s,id,0)} complete={r=>choose(r.id)}/>:
     page==='place'?<Room s={s} id={id} close={()=>go('make')}/>:
-    page==='journal'?(full?<JournalBook onClose={back}/>:<Journal touch tab={sub} onTab={read} entries={sub==='photos'?[]:entries(sub,s)} progress={progress(s)} onClose={back}/>):
+    page==='journal'?(full?<JournalBook onClose={back}/>:<Pocket start="journal" s={s} change={()=>{}} close={back} buff={()=>null} photos={()=>[]}/>):
     <Satchel kitchen={cook} eat={id=>eatSample(s,id,0)} s={s} change={refresh} close={()=>go(origin)} reset={()=>{save(stock());go('make')}} buff={id=>FOOD[id.replace(/_perfect$/,'')]?.[0]} journal={journal} recipes={r=>{if(r&&byOutput.has(output(r.id)))pick(r.id);go('make')}} place={item=>{pick(byOutput.get(item).id);go('place')}} workshop={k=>{if(k)pick(k);go('make')}}/>}</>
 }
 createRoot(document.getElementById('root')).render(<Studio/>)

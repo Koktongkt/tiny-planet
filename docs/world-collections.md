@@ -254,9 +254,9 @@ Based on D commit `fda7f1135ba62fab00764bd40c0670f0961a9396`. Open the bag with 
 
 | Phase | What to check |
 | --- | --- |
-| 17 | The leather frame and category strip work on both layouts. Desktop keeps a detail pane beside the grid. The phone has its own layout, described below. |
+| 17 | The leather frame and category strip work from 671 px up, with a detail pane beside the grid. The phone has its own layout, described below. |
 | 18 | Each of the 107 field illustrations comes from the approved model. Inspect origin, availability, uses, loved gifts, day and quantities. A star marks a favourite. A green dot flags recent gains. The satchel asks again before spending a favourite or rarity. Existing gift, eat and placement systems handle the action. |
-| 19 | The field guide counts distinct finds. It keeps silhouettes for missing entries and reads existing fish records and first discovery dates. Check off silver monkey, moonlit rabbits and duck family observations by hand. The Journal shortcut opens the normal journal. Memories stays inside it. Museum rewards remain in J. |
+| 19 | The field guide counts distinct finds. It keeps silhouettes for missing entries and reads existing fish records and first discovery dates. Check off silver monkey, moonlit rabbits and duck family observations by hand. The Journal button opens the normal journal. Memories stays inside it. Museum rewards remain in J. |
 | 20 | Search, filter or sort stacks. Select an ingredient and view its recipes. The 122 plans are the only recipe list, and the tracker shows each ingredient's progress. A save that tracks one of the old bench recipes opens the matching plan. Drawer contents are listed separately. Inside the cottage, move one, a whole stack, or everything with Store all, which leaves favourites and rare finds in the bag. |
 
 Version 10 adds acquisition order, first day, favourites, sighting notes and one tracked recipe. Migration leaves historical first days unknown where there was no dated record. The field guide never converts a fish sighting into an inventory item. The planning list does not grant recipes or make the C+ review placements permanent. A planned species-specific ingredient still needs the fishing rollout before it can be held separately.
@@ -265,16 +265,21 @@ The satchel loads on demand. The 11 by 10 sheet uses 144-pixel cells. Keep the o
 
 Regression checks live in `tests/unit/satchel-inventory.test.mjs`. Check both screen sizes, the Food tab and eating, moving items between home and bag, favourites, tracking and the v9 migration before promotion.
 
-### Phone satchel, Big grid
+### Phone pages, Cloud pocket
 
-KT compared the previous layout with three designs on 25 December 2026 (A Big grid, B Half height, C Side pockets) and chose A. It applies at 670 px and narrower ([phone.css](../src/ui/bag/phone.css), `phone` in [Satchel.jsx](../src/ui/bag/Satchel.jsx)). Wider screens are unchanged.
+On 25 December 2026 KT first chose a four-across leather sheet (Big grid), then asked for something simpler and cuter. Of three looks (A Cloud pocket, B and C) KT chose Cloud pocket, saw drawings of every page, and asked for a quick way from an item to its field guide page and its recipes. The satchel, field guide, recipes and journal now share one soft panel on phones: 670 px and narrower, or 520 px and shorter ([fits.js](../src/ui/pocket/fits.js)). Any screen too small for the leather journal opens its Journal page. The desktop satchel and the leather journal are unchanged.
 
-- A leather sheet rises from the bottom edge with the stitched seam kept. The grid is four across, with 12 whole tiles and a peek of the next row at 390 × 664.
-- One card shows the chosen item without covering the grid: name, effect or place, favourite star, and its actions with the likeliest filled in green. Info opens the full page.
-- Search and sort sit in the header, categories scroll sideways, and the five sections are along the bottom edge.
-- Every control is at least 44 px. Tiles use the short item name when the full name contains it.
+The shell is [Pocket.jsx](../src/ui/pocket/Pocket.jsx). It keeps a stack of pages, so Back always returns to the page before. [pocket.css](../src/ui/pocket/pocket.css) holds the look shared with the museum, and [pages.css](../src/ui/pocket/pages.css) holds these pages.
 
-`tests/smoke/satchel.mobile.spec.js` checks the grid, the card and the touch sizes at three phone sizes.
+- **Satchel** (cream): five across with no boxes, and round picture buttons for the kinds. A tap opens a small menu under the item with its actions, Look closer, and the Guide and Recipes shortcuts. A shortcut shows only when it leads somewhere. The page it opens has a yellow "back to satchel" button. The … button holds Search, Newest first, Favourites only and Settings.
+- **Guide** (green): one kind at a time, with silhouettes for what is missing. A page gives where, when, fish records, who loves it and what it makes. An unknown page says where to look.
+- **Recipes** (peach): Cooking and Crafting. The tracked plan comes first, then what is ready, then the fewest missing. A plan can be cooked or made from its page when she stands at the right place ([ready.js](../src/making/ready.js)). Otherwise the page leads to the missing thing.
+- **Journal** (blue): photos, which can be removed after a second tap, and neighbours with hearts and the gifts found so far.
+- Every control is at least 44 px. Each section colours the panel through `data-sec`.
+
+Neighbour portraits are drawn from the models in the game. Run `node studios/bakeFaces.mjs` with the dev server up to refresh `faces.webp` and `faces.json` after a character changes.
+
+`tests/smoke/satchel.mobile.spec.js` walks the pages at four phone sizes, one of them sideways. `tests/unit/pocket.test.mjs` checks the recipe states and that every neighbour has a portrait.
 
 ### Live insects
 
