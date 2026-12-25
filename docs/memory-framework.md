@@ -220,13 +220,18 @@ still check draw calls, triangles and startup gzip independently.
 
 | Counter | Limit | How to interpret it |
 | --- | ---: | --- |
-| Page heap at Continue | 430 MiB | Raised from 400 on 22 December 2026 (KT) with the bee farm. Read at 100% before forced collection. The startup job taps immediately. The longer journey also records the retained value and captures the title and room. |
-| Gameplay heap | 515 MiB | Raised from 500 on 23 December 2026 (KT). Highest sampled gameplay checkpoint, including the initial room reveal and first exit. Read before collection, so it swings by tens of MiB between identical builds. |
+| Kept at Continue (`retainedReadyMiB`) | 345 MiB | Set on 25 December 2026 (KT). Read at 100% after a forced collection. The startup job taps immediately in its first load, so it takes this reading from a second cold load. |
+| Kept outside (`settledMiB`) | 445 MiB | Set on 25 December 2026 (KT). Read after a forced collection, once all villagers are prepared. |
+| Kept in longer play (`keptMiB`) | 515 MiB | Highest collected reading in `regions` and `lifecycle`. The number carries over from the old gameplay limit. |
 | Sampled peak heap | 600 MiB | Maximum across boot marks, checkpoints and a 250 ms page sampler. Long frames can hide short spikes. |
-| Scene and villager geometry | 265 and 78 MiB | Compare with C's roughly 251 and 74 MiB. Villagers are part of the scene total. Raised from 260 on 21 December 2026 (KT) for the north wood: 259.0 before, 261.6 after. |
+| Scene and villager geometry | 265 and 78 MiB | 264.53 on 25 December 2026, so new scenery has to save its own room first. Compare with C's roughly 251 and 74 MiB. Villagers are part of the scene total. Raised from 260 on 21 December 2026 (KT) for the north wood: 259.0 before, 261.6 after. |
 | Live WebGL buffer peak | 160 MiB | C measured 137.10 MiB over two laps. Cumulative uploads are reported separately. |
 | Retained heap and geometry spread | 8 and 1 MiB | Compare the largest and smallest equivalent indoor returns. The first return includes the full route. |
 | Extra wardrobe textures | 0 | Each group of three changes returns to the initial outfit. |
+
+`startupMiB` (at Continue) and `gameplayMiB` (highest later checkpoint) are read before collection. They are reported
+without a limit of their own, and `peakMiB` still bounds them. Both include temporary memory that the browser has not
+cleared yet, so they depend on when it last cleaned up.
 
 Compare like-for-like rows in `memory-results/<suite>/summary.md` and
 `summary.json`. The default changes use the recorded C measurements.
@@ -235,6 +240,22 @@ with a passing summary from the same suite for a previous-run comparison.
 This changes the reported differences only. Keep evidence outside the next
 output directory. The legacy measurement commands below are diagnostic
 and do not change CI thresholds.
+
+### Limits on kept memory and a lighter ground build · 25 December 2026
+
+The startup check failed after #256 with 443.58 MiB at Continue. The same commit had read 379.56 minutes before.
+Across 52 CI runs since 23 December that reading ranged from 324 to 476 MiB with no upward trend, while the collected
+reading outside stayed between 424 and 429. The limits now apply to collected readings (table above).
+
+The ground build left the most temporary memory. `refine` ([groundGeo.js](../src/world/groundGeo.js)) and `chunkGround`
+([spatialChunks.js](../src/world/spatialChunks.js)) kept growing lists and maps with a key per edge or vertex. They now
+use sized arrays, and the seed mesh uses `weld`. Positions, normals, colours, bank data and indices match bit for bit
+in all 24 pieces of the running game. In Node, with a sampling profiler (which leaves out the contents of typed arrays):
+
+| Building the fine ground once | Before | After |
+| --- | ---: | ---: |
+| JavaScript objects allocated | 589 MiB | 265 MiB |
+| Still there after quick clean-ups | 81 MiB | 4 MiB |
 
 ### Welding without text keys · 23 December 2026
 

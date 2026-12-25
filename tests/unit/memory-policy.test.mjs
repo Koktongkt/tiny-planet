@@ -14,9 +14,9 @@ function fixture(suite = 'startup') {
   }
   const run = { suite, samples, health: { errors: [], checks, navigations: 1, browser: 'test' } }
   if (suite === 'regions') {
-    add('room', { geometryBytes: 250 * MB, castBytes: 73 * MB })
-    for (const i of [1, 2]) for (const place of ['village','meadow','forest','harbour','home']) add(place + '-' + i)
-    add('returned', { gl: { peakBytes: 150 * MB, allocatedBytes: 235 * MB, freedBytes: 100 * MB },
+    add('room', { collect: true, geometryBytes: 250 * MB, castBytes: 73 * MB })
+    for (const i of [1, 2]) for (const place of ['village','meadow','forest','harbour','home']) add(place + '-' + i, { collect: true })
+    add('returned', { collect: true, gl: { peakBytes: 150 * MB, allocatedBytes: 235 * MB, freedBytes: 100 * MB },
       residency: { releases: 300, actorReleases: 86, warmups: 0 } })
     run.visuals = [{ pass: true }, { pass: true }]
   } else if (suite === 'lifecycle') {
@@ -28,7 +28,7 @@ function fixture(suite = 'startup') {
     }
   } else {
     add('ready', { progress: '100%', baked: 0, collect: false })
-    if (suite === 'journey') add('retained-ready', { collect: true })
+    add('retained-ready', { progress: '100%', baked: 0, collect: true, heapMiB: 330 })
     add('reveal', { inside: true })
     add('door')
     add('settled', { baked: 26 })
@@ -49,28 +49,62 @@ function fixture(suite = 'startup') {
   return run
 }
 
-test('each heap and geometry budget accepts equality and independently rejects excess', () => {
-  const run = fixture()
-  run.samples[0].heapMiB = 430 // the loading limit (raised from 400 with the bee farm, 22 Dec 2026)
-  run.samples[3].heapMiB = 515 // the gameplay limit (raised from 500, 23 Dec 2026)
+test('each kept heap and geometry budget accepts equality and independently rejects excess', () => {
+  const run = fixture(), at = name => run.samples.find(s => s.name === name)
+  at('retained-ready').heapMiB = 345 // kept at Continue (KT, 25 Dec 2026)
+  at('retained-settled').heapMiB = 445 // kept outside (KT, 25 Dec 2026)
   run.health.checks[1].peakBytes = 600 * MB
   run.marks.geometry.sceneBytes = 265 * MB // the scene limit (raised from 260 for the north wood, 21 Dec 2026)
   run.marks.geometry.castBytes = 78 * MB
   assert.ok(assess(run).passed)
   for (const [obj, key, expected] of [
-    [run.samples[0], 'heapMiB', 'startupMiB'], [run.samples[3], 'heapMiB', 'gameplayMiB'],
-    [run.samples[1], 'heapMiB', 'gameplayMiB'], [run.samples[2], 'heapMiB', 'gameplayMiB'],
+    [at('retained-ready'), 'heapMiB', 'retainedReadyMiB'], [at('retained-settled'), 'heapMiB', 'settledMiB'],
     [run.health.checks[1], 'peakBytes', 'peakMiB'], [run.marks.geometry, 'castBytes', 'castMiB'],
     [run.marks.geometry, 'sceneBytes', 'sceneMiB'],
   ]) {
     const prior = obj[key]
-    obj[key] = expected === 'gameplayMiB' ? 516 : prior + 1
+    obj[key]++
     const r = assess(run)
-    assert.ok(!r.passed && r.failures.length === 1 && r.failures[0].startsWith(expected))
+    assert.ok(!r.passed && r.failures.length === 1 && r.failures[0].startsWith(expected), expected)
     obj[key] = prior
   }
   run.marks.measurements[0].heapMiB = 601
   assert.equal(assess(run).passed, false)
+})
+
+test('memory awaiting collection is reported and bounded only by the peak', () => {
+  const run = fixture()
+  for (const name of ['ready', 'reveal', 'door', 'settled']) {
+    const row = run.samples.find(s => s.name === name)
+    row.heapMiB = 599
+    assert.deepEqual(assess(run).failures, [], name)
+    row.heapMiB = 601
+    assert.deepEqual(assess(run).failures, ['peakMiB exceeded 600'], name)
+    row.heapMiB = 380
+  }
+  run.samples[0].heapMiB = 476
+  assert.equal(assess(run).metrics.startupMiB, 476)
+  assert.equal(assess(run).metrics.gameplayMiB, 380)
+})
+
+test('the overnight suites still bound what longer play keeps', () => {
+  for (const [suite, name] of [['regions', 'meadow-1'], ['lifecycle', 'room-3']]) {
+    const run = fixture(suite), rows = suite === 'regions' ? [run.samples.find(s => s.name === name)] : run.samples
+    for (const row of rows) row.heapMiB = 515
+    assert.ok(assess(run).passed, suite)
+    for (const row of rows) row.heapMiB = 516
+    assert.deepEqual(assess(run).failures, ['keptMiB exceeded 515'], suite)
+  }
+})
+
+test('startup cannot pass without a kept reading at Continue', () => {
+  const at = run => run.samples.find(s => s.name === 'retained-ready')
+  for (const change of [run => { run.samples = run.samples.filter(s => s !== at(run)) }, run => { at(run).collect = false },
+    run => { at(run).progress = '95%' }, run => { at(run).baked = 1 }]) {
+    const run = fixture()
+    change(run)
+    assert.throws(() => assess(run))
+  }
 })
 
 test('the journey requires both repeat exits, all eleven views, travel and resume', () => {
@@ -90,7 +124,7 @@ test('invalid telemetry, stale frames, incomplete models, context loss and reloa
     r => { r.health.checks[1].contextLosses++ }, r => { r.health.checks[1].calls = 0 },
     r => { r.health.checks[2].baked-- }, r => { r.health.checks[1].missing.push('npc') },
     r => { r.health.checks[2].unfinishedInView = 'visible npc' },
-    r => { r.marks.geometry.models-- }, r => { r.samples[1].inside = false },
+    r => { r.marks.geometry.models-- }, r => { r.samples.find(s => s.name === 'reveal').inside = false },
     r => { r.samples[0].progress = '95%' }, r => { r.samples[0].baked++ }, r => { r.samples[0].collect = true },
     r => { r.suite = 'journey' },
   ]) {
@@ -125,12 +159,12 @@ test('a temporary spike in retained storage or a wardrobe leak fails even if the
 
 test('trend comparisons and command line options cannot override budgets or silently skip coverage', () => {
   const run = fixture()
-  run.baseline = { commit: 'abc', metrics: { startupMiB: 451 } }
-  run.samples[0].heapMiB = 440
+  run.baseline = { commit: 'abc', metrics: { retainedReadyMiB: 351 } }
+  run.samples.find(s => s.name === 'retained-ready').heapMiB = 346
   const r = assess(run)
-  assert.deepEqual(r.delta, { startupMiB: -11 })
+  assert.deepEqual(r.delta, { retainedReadyMiB: -5 })
   assert.equal(r.passed, false)
-  assert.match(markdown({ ...r, suite: run.suite }), /startupMiB .*430 .* -11.00/)
+  assert.match(markdown({ ...r, suite: run.suite }), /retainedReadyMiB .*345 .* -5.00/)
   assert.equal(options([]).suite, 'startup')
   assert.equal(options(['--suite', 'lifecycle', '--laps', '6']).laps, 6)
   for (const args of [['--suite', 'foo'], ['--laps', '5'], ['--suite', 'lifecycle', '--laps', '2'],
