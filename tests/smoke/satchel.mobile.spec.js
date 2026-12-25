@@ -18,6 +18,8 @@ test('phone satchel, guide, recipes and journal', async ({ page }) => {
       small: [...document.querySelectorAll('.pp button')].filter(b => { const r = box(b); return r.width && (r.height < 44 || r.width < 44) }).map(b => b.ariaLabel || b.textContent) }
   })
 
+  const across = sel => pocket.locator(sel).evaluateAll(l => l.filter(e => Math.abs(e.getBoundingClientRect().y - l[0].getBoundingClientRect().y) < 2).length)
+
   await page.locator('.tp-bagbtn').tap(); await expect(pocket).toHaveAttribute('data-sec', 'satchel')
   for (const [width, height] of [[390, 664], [360, 640], [320, 568], [844, 390]]) {
     await page.setViewportSize({ width, height }); await page.waitForTimeout(250)
@@ -48,7 +50,11 @@ test('phone satchel, guide, recipes and journal', async ({ page }) => {
   await expect(pocket.locator('.pp-grid .pk-item')).toHaveCount(2)
   await dock('Journal').tap(); await button('Neighbours').tap()
   await expect(pocket.locator('.pp-folk button').first()).toBeVisible(); expect((await measure()).small).toEqual([])
-  await dock('Recipes').tap(); await button('Crafting').tap(); await button('Flower wreath').tap(); await button('Workshop').tap()
+  // KT's sizes: four neighbours, five finds and three recipes across.
+  expect(await across('.pp-folk button')).toBe(4)
+  await dock('Guide').tap(); await expect(pocket.locator('.pp-finds')).toBeVisible(); expect(await across('.pp-finds .pk-item')).toBe(5)
+  await dock('Recipes').tap(); await button('Crafting').tap(); expect(await across('.pp-card')).toBe(3); expect((await measure()).small).toEqual([])
+  await button('Flower wreath').tap(); await button('Workshop').tap()
   await expect(page.locator('.mk-title h2')).toHaveText('Flower wreath')
   w.check()
 })

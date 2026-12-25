@@ -2,8 +2,7 @@
    pocket (ui/pocket/pocket.css, pages.css); here is only what making adds: the little scene, stations and progress.
    Every rule starts with .mk, or .pk.mk where it changes a shared piece, so it wins whichever file loads last. */
 .mk .mk-icon{display:block;width:54px;aspect-ratio:1;flex:none}
-.pk.mk .pp-card{min-height:138px}
-.mk .pp-card .pk-num{right:16px;top:14px;bottom:auto;font-size:15px;color:#8a5b3c}
+.mk .pp-card .pk-num{right:7px;top:6px;bottom:auto;font-size:13px;color:#8a5b3c}
 .pk.mk .pp-card:has([aria-current]){background:#ffd3b0}
 .mk .pp-none .pk-pill{justify-self:center}
 /* stations */
@@ -50,14 +49,12 @@
 @keyframes puff{0%{opacity:0;transform:scale(.1)}35%{opacity:1;transform:translate(calc(var(--dx)*.48),calc(var(--dy)*.48)) scale(1.5)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}}
 @keyframes twinkle{0%,100%{opacity:0;transform:scale(.05)}48%{opacity:1;transform:translateY(-8px) scale(1)}}
 @media(min-width:741px) and (min-height:521px){
-.pk.mk .pp-card{min-height:124px}
 .mk .pp-card .pk-num{right:13px;top:11px;font-size:14px}
 .mk .mk-tabletop{height:138px}
 .pk.mk .pp-side .pk-pill{min-width:0}
 }
 @media(max-height:520px){
 .mk .mk-tabletop{height:108px}
-.pk.mk .pp-card{min-height:122px}
 .mk .mk-one{padding-top:10px}
 .mk .mk-one>.pp-acts{padding:2px 20px 14px}
 .pk.mk .mk-one .pk-pill{min-height:46px}
