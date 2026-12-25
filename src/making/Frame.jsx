@@ -2,6 +2,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {Art,Find,Mark,Tool} from '../ui/pocket/parts.jsx'
 import {usePocket} from '../ui/pocket/fits.js'
+import {tapSound} from '../ui/pocket/taps.js'
 import '../ui/pocket/pocket.css'
 import '../ui/pocket/pages.css'
 import './workshop.css'
@@ -11,7 +12,7 @@ const doors=[['satchel','Satchel','satchel'],['guide','Guide','relic_lens'],['re
 export function Frame({label,kind='',calm,busy,listing,back,close,visit,list,page,extra}){
   const roomy=!usePocket(),root=useRef(null)
   useEffect(()=>root.current?.focus({preventScroll:true}),[])
-  return <div ref={root} className={'pk pp mk'+kind} data-sec="recipes" data-roomy={roomy||undefined} data-calm={calm} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
+  return <div ref={root} className={'pk pp mk'+kind} data-sec="recipes" data-roomy={roomy||undefined} data-calm={calm} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} onClickCapture={tapSound}
     onPointerDown={e=>{if(e.target===e.currentTarget&&!busy)close()}}>
     <div className="pk-stage">
       {!roomy&&!listing&&<button className="pk-x pp-back" aria-label="Back to the list" disabled={busy} onClick={back}><Mark k="back"/></button>}

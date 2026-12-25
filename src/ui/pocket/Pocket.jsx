@@ -10,6 +10,7 @@ import { RecipeList, ItemRecipes, RecipePage, recipeRows, shelfOf } from './Reci
 import { JournalList, NeighbourPage, PhotoPage, QuestPage, journalRows, news } from './JournalPages.jsx'
 import { carried, section } from '../bag/inventory.js'
 import { usePocket } from './fits.js'
+import { tapSound } from './taps.js'
 import './pocket.css'
 import './pages.css'
 
@@ -51,7 +52,7 @@ export default function Pocket({ start = 'satchel', close, change, ...game }) {
     return () => window.removeEventListener('keydown', exit, true)
   }, [])
 
-  const ctx = { ...game, view, look, menu, setMenu, go, pick, leave, update, tell, msg, close, roomy }
+  const ctx = { ...game, root, view, look, menu, setMenu, go, pick, leave, update, tell, msg, close, roomy }
   if (roomy) {
     if (here.page === 'item' && !carried(game.s, here.id)) here = { sec }
     if (here.page === 'uses') here = { ...recipeRows({ ...ctx, here })[0] || here, uses: here.id }
@@ -67,7 +68,7 @@ export default function Pocket({ start = 'satchel', close, change, ...game }) {
   useLayoutEffect(() => { if (roomy && here.page) root.current.querySelector('.pp-view [aria-current=true]')?.scrollIntoView({ block: 'nearest' }) }, [roomy, here.page, here.id])
 
   const List = lists[sec], Page = pages[here.page]
-  return <div className="pk pp" ref={root} data-sec={sec} data-roomy={roomy || undefined} role="dialog" aria-modal="true" aria-label={sections.find(x => x[0] === sec)[1]} tabIndex={-1}
+  return <div className="pk pp" ref={root} data-sec={sec} data-roomy={roomy || undefined} role="dialog" aria-modal="true" aria-label={sections.find(x => x[0] === sec)[1]} tabIndex={-1} onClickCapture={tapSound}
     onKeyDown={e => { if (!roomy || e.key === 'Tab' || e.target.matches('input')) e.stopPropagation() }}
     onPointerDown={e => {
       if (menu && !e.target.closest('.pk-menu,.pk-item,.pp-more,.pp-tool')) shut()

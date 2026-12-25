@@ -16,7 +16,7 @@ export default function BagSatchel({ sbm, album, start = 'satchel', onReset }) {
     window.__sbSay?.(npc, result)
     const actor = talkActor(npc)
     if (actor && result.kind !== 'dislike') actor.st.gift = true
-    return true
+    return result.kind
   }
   return <Pocket key={start} start={start} s={G.s} change={emit} close={() => setPanel(null)} reset={onReset}
     eat={id => sbm.m.eatFood(id)} buff={id => sbm.m?.buffFor(id)} place={startPlace} neighbour={sbm.m && PROFILES[npc]?.name} gift={give}

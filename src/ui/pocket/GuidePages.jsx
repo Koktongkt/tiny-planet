@@ -2,7 +2,7 @@ import React from 'react'
 import { catalogue, species } from '../../collections/catalogue.js'
 import { FISH_TEXT } from '../../game/itemsC.js'
 import { fieldGuide, info, known, name, discovered, relatedTo, section } from '../bag/inventory.js'
-import { Art, Chip, Face, Find, Hero, Rail, Rows, Switch, Title, Tool, brief, firstName } from './parts.jsx'
+import { Art, Chip, Face, Find, Hero, Rail, Rows, Switch, Title, Tool, brief, firstName, turn } from './parts.jsx'
 
 const kinds = [['Flora & field', 'flower'], ['Fungi', 'mushroom'], ['Wildlife', 'firefly'], ['Fish', 'koi'], ['Minerals', 'crystal'], ['Shoreline', 'shell'], ['Seasonal', 'maple_leaf'], ['Relics', 'relic_mask']]
 const fish = Object.fromEntries(species.map(f => [f.id, f]))
@@ -33,9 +33,9 @@ export function GuideList({ s, view, look, pick, roomy, here, update }) {
         {roomy && <Switch label="Show" items={['All', 'Found', 'Missing']} value={view.found} onChange={found => look({ found })}/>}</div></>}
     <div className="pk-scroll">
       {!shown.length && <p className="pp-none">{view.query != null ? 'Nothing found by that name.' : view.found === 'Missing' ? 'You have found them all!' : 'Nothing found here yet.'}</p>}
-      <div className="pk-grid pp-finds">{shown.map(id => {
+      <div className="pk-grid pp-finds">{shown.map((id, i) => {
         const seen = known(s, id), label = seen ? brief(id) : 'Not found yet'
-        return <button className="pk-item" key={id} data-id={id} title={label} aria-label={label} aria-current={roomy && here.id === id || undefined} onClick={() => pick({ sec: 'guide', page: 'entry', id })}><Art id={id} hidden={!seen}/></button>
+        return <button className="pk-item" key={id} style={turn(i, roomy ? 6 : 5)} data-id={id} title={label} aria-label={label} aria-current={roomy && here.id === id || undefined} onClick={() => pick({ sec: 'guide', page: 'entry', id })}><Art id={id} hidden={!seen}/></button>
       })}</div>
       {view.query == null && view.kind === 'Wildlife' && <div className="pp-seen"><b>Have you seen them?</b>{sightings.map(n => <button key={n} aria-pressed={notes[n] != null}
         onClick={() => { if (notes[n] != null) delete notes[n]; else notes[n] = s.day; update() }}>{n}{notes[n] != null && <small>Day {notes[n] + 1}</small>}</button>)}</div>}

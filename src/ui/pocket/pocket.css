@@ -44,6 +44,28 @@
 .pk-steps{display:flex;gap:6px;margin-top:6px}
 .pk-steps i{width:12px;height:12px;border-radius:50%;background:#efdcc0}.pk-steps i.on{background:#e9a53f}
 .pk-bar{height:10px;margin-top:7px;border-radius:9px;background:#efdcc0;overflow:hidden}.pk-bar i{display:block;height:100%;border-radius:9px;background:#e9a53f}
+/* Playful touches, KT's picks (25 Dec 2026). The chosen thing hops, then stays a little bigger and lifted. */
+.pk :is(.pk-item,.pp-open,.tpg-item,.pp-folk button) :is(.pk-art,.pp-face){transition:scale .32s cubic-bezier(.3,1.9,.5,1),translate .32s cubic-bezier(.3,1.9,.5,1)}
+.pk :is(.pk-item,.pp-open,.tpg-item,.pp-folk button):is([aria-pressed=true],[aria-current=true]) :is(.pk-art,.pp-face){scale:1.12;translate:0 -3px;animation:pk-hop .5s}
+.pk :is(.pk-dock,.pp-rail,.mu-tabs) [aria-pressed=true] .pk-art{animation:pk-hop .5s}
+.pk-num{z-index:1}
+@keyframes pk-hop{30%{transform:translateY(-14%) scale(.96,1.06)}60%{transform:translateY(0) scale(1.08,.92)}80%{transform:translateY(-4%)}}
+/* a page's things tumble in one after another: parts.jsx turn() gives each its place */
+.pk :is(.pk-item,.pp-folk button){animation:pk-tumble .42s cubic-bezier(.3,1.7,.5,1) calc(var(--turn,0)*26ms) backwards}
+@keyframes pk-tumble{from{opacity:0;scale:.3;rotate:-14deg}}
+/* play.js: what floats over the menu while she eats or gives */
+.pk-float{position:fixed;z-index:99;pointer-events:none}
+.pk-float.eaten{transform-origin:50% 100%;filter:drop-shadow(0 3px 5px #4a3a3533)}
+.pk-float.given{animation:pk-given .95s cubic-bezier(.4,0,.6,1) both}
+.pk[data-eating] :is(.pp-hero,.pk-item[aria-pressed=true]) .pk-art{opacity:0;scale:.4;transition:none}
+.pk[data-eating] .pk-tip{opacity:0}
+.pk .pp-hero .pk-art{transition:scale .32s cubic-bezier(.3,1.9,.5,1)}
+.pk-bit{position:fixed;z-index:100;margin:-4px;pointer-events:none;animation:pk-bit .5s var(--wait) ease-out both}
+.pk-bit.crumb{width:8px;height:8px;border-radius:45% 55% 50% 50%;box-shadow:0 0 0 1px #4a3a3566}
+.pk-bit.heart{width:22px;margin:-11px;color:#e0707c;animation-duration:.95s}
+.pk-bit svg{display:block;width:100%;overflow:visible;fill:currentColor;stroke:#fffaf0;stroke-width:3;paint-order:stroke}
+@keyframes pk-given{22%{transform:translateY(8%) scale(1.12,.9)}to{transform:translateY(-190%) scale(.45);opacity:0}}
+@keyframes pk-bit{from{transform:scale(.3);opacity:0}25%{opacity:1}to{transform:translate(var(--x),var(--y));opacity:0}}
 @keyframes pk-fade{from{opacity:0}}
 @keyframes pk-pop{from{opacity:0;transform:scale(.95)}}
 @media(max-width:359px){.pk-page{border-radius:44px}}
