@@ -18,11 +18,26 @@ const GROUPS = [
   [[-.823, .419, .215], [-.827, .371, .130]],
   [[-.834, .598, .293]],
 ]
+// More of them leaning on the foot of the bank, so the rocks and the land belong together. KT, 25 December 2026.
+const FOOT = [
+  [[-.863, 2.356, .148], [-.847, 2.382, .079]],
+  [[-.809, 2.771, .149]],
+  [[-.810, -2.976, .147], [-.806, -2.941, .077]],
+  [[-.810, -2.190, .163]],
+  [[-.812, -1.697, .165], [-.808, -1.662, .099]],
+  [[-.809, -1.388, .138]],
+  [[-.808, -1.078, .128]],
+  [[-.809, -.118, .133], [-.807, -.087, .075], [-.806, -.065, .072]],
+  [[-.809, .493, .151], [-.805, .528, .064]],
+  [[-.811, .764, .174], [-.807, .807, .108]],
+]
 // { n, fwd, s, r }, as the harbour's skerries (harbourPlan.js)
-export const coastRocks = GROUPS.flat().map(([lat, lon, s], i) => {
+const rock = ([lat, lon, s], i) => {
   const n = dir(lat, lon), fwd = dir(lat - .1, lon).projectOnPlane(n).normalize().applyAxisAngle(n, i * 1.43)
   return { n, fwd, s, r: 1.08 * s / R }
-})
+}
+export const footRocks = FOOT.flat().map(rock)
+export const coastRocks = [...GROUPS.flat().map(rock), ...footRocks]
 // in stretches of a sixth of the coast, so only the near ones are drawn
 export function coastReaches() {
   const by = new Map()

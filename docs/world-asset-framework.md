@@ -12,6 +12,9 @@ vehicle, zone piece or anything else that sits on the planet. Each step links to
   material and `RAMP`, `mkOutline` / `OUTLINE` for the ink hull, `SHADOW` for a contact shadow) so they share the
   3-step toon ramp, the creamy top sheen and the warm brown ink (`#4a3a35`, never black). Don't make new materials
   per prop; copies share geometry and materials.
+- **Give each baked mesh a nearby origin.** Ink thins out and stops by the distance from the camera to its mesh's
+  origin (`src/hull.js`). A merged set drawn in planet coordinates has its origin at the planet's core, so its outline
+  goes missing up close. Draw it around its own centre and position it there (`coastStretches` in `src/world/coastLife.js`).
 - **Palette.** Colours come from `ART_DIRECTION.md` (and `PAL` in the kit). Warm, pastel, soft and round.
 - **Use the existing families.** Houses are data in `src/props/houses/styles.js` (`buildHouse`). Plants come from
   the vegetation kit (`src/art/vegetation/`), trees from the tree family (`src/art/trees/`). Add a style or a recipe

@@ -2,6 +2,7 @@
 // A berth owns its dry stop, approach, heading and low-speed line in/out.
 import {east,west,skerries,markers,boats,crossing} from './harbourPlan.js'
 import {coastRocks} from './coastRocks.js'
+import {postLines} from './coastFinds.js'
 import {sanctuary} from './tideSanctuary.js'
 import {height,R,SEA_LAT,SEA_W,ZONES,zv} from '../world.js'
 import {WATER_DROP} from './shoreSetting.js'
@@ -44,7 +45,7 @@ export const docks=[
  {id:'light',name:'Lighthouse',dry:west.at(.42,.18),at:westPoint(.79),gate:project(west.at(.53,1.15)),angle:.39,exit:.63}
 ]
 export const fishingPier=project(boats[1].n)
-export const obstacles=[...[...skerries,...coastRocks].map(p=>[...project(p.n),p.s*1.5]),...markers.map(p=>[...project(p.n),.10]),[...project(sanctuary.n),.84],...crossing.map(p=>[...project(p.n),.264])]
+export const obstacles=[...[...skerries,...coastRocks].map(p=>[...project(p.n),p.s*1.5]),...postLines.flat().map(p=>[...project(p.n),.06]),...markers.map(p=>[...project(p.n),.10]),[...project(sanctuary.n),.84],...crossing.map(p=>[...project(p.n),.264])]
 const limits=obstacles.map(([x,z,r])=>({n:normal(x,z),dot:Math.cos((r+.25)/radius)}))
 const {hypot,sin,cos,abs,atan2}=Math
 const angle=a=>atan2(sin(a),cos(a))
