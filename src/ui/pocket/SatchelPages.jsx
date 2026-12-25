@@ -1,7 +1,8 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { FOOD, BUFFS } from '../../systems/buffs.js'
 import { carried, discovered, fieldGuide, group, info, name, relatedTo } from '../bag/inventory.js'
-import { Art, Find, Hero, Mark, Rail, Rows, Title, Tool, brief } from './parts.jsx'
+import { Art, Find, Hero, Mark, Rail, Rows, Title, Tool, brief, turn } from './parts.jsx'
+import { handOver, munch } from './play.js'
 
 const groups = [['All', 'satchel'], ['Food', 'soup'], ['Foraging', 'mushroom'], ['Materials', 'wood'], ['Ingredients', 'rice'], ['Fish', 'koi'], ['Tools', 'net'], ['Furniture', 'table'], ['Keepsakes', 'wreath']]
 const inGuide = new Set(fieldGuide)
@@ -16,6 +17,9 @@ function inside(s, view) {
   const items = packed(s).filter(id => (!view.stars || starred(s, id)) && (words != null ? name(id).toLowerCase().includes(words) : view.filter === 'All' || group(id) === view.filter))
   return sorts[view.sort] ? items.sort(sorts[view.sort](s)) : items
 }
+// What she has already tapped since it was last gained. Kept while the game is open; the save does not need it.
+const met = new Map()
+const isNew = ({ last, seq }, id) => last[id] > seq - 4 && met.get(id) !== last[id]
 export const satchelRows = ({ s, view }) => inside(s, view).map(id => ({ sec: 'satchel', page: 'item', id }))
 
 const plainName = n => n.replace(/^(Grandma|Grandpa|Granny|Professor|Mr\.) /, '')
@@ -23,28 +27,28 @@ const plainName = n => n.replace(/^(Grandma|Grandpa|Granny|Professor|Mr\.) /, ''
 export const hops = id => ({ guide: inGuide.has(id), recipes: relatedTo(id).length })
 
 /** What can be done with an item now, the likeliest first. A favourite, a rare thing or a gift asks once more. */
-function useActions({ s, eat, buff, place, release, gift, neighbour, tell, update }, id) {
+function useActions({ s, eat, buff, place, release, gift, neighbour, tell, update, setMenu, root }, id) {
   const [pending, ask] = useState('')
   const item = info(id), careful = starred(s, id) || item.rare
   const run = (k, fn, always) => () => {
     if ((careful || always) && pending !== k) { ask(k); if (!always) tell('You are keeping this. Tap again to be sure.'); return }
     ask(''); tell(''); fn(); update()
   }
-  const has = !!s.inv[id]
+  const has = !!s.inv[id], shown = () => root.current.querySelector('.pp-hero .pk-art,.pk-item[aria-pressed=true] .pk-art')
   const food = FOOD[id.replace(/_perfect$/, '')], effect = food && BUFFS[food[0]]
   return [
-    has && buff(id) && { k: 'Eat', run: run('Eat', () => { if (eat(id)) tell('Yum! ' + (effect ? effect.name + ': ' + effect.desc : brief(id))) }) },
+    has && buff(id) && { k: 'Eat', run: run('Eat', () => { if (!eat(id)) return; munch(shown(), id, root.current); if (!s.inv[id]) setMenu(null); tell('Yum! ' + (effect ? effect.name + ': ' + effect.desc : brief(id))) }) },
     carried(s, id) && item.actions.includes('place') && { k: 'Place', run: run('Place', () => place(id)) },
     has && release && item.actions.includes('release') && { k: 'Release', run: run('Release', () => release(id)) },
     has && id !== 'bridgekit' && { k: 'Give', away: !neighbour, to: neighbour,
-      run: neighbour ? run('Give', () => { if (!gift(id)) tell('Try another day') }, true) : () => tell('Walk up to a neighbour to give this') },
+      run: neighbour ? run('Give', () => { const art = shown(), kind = gift(id); if (kind) handOver(art, kind !== 'dislike'); else tell('Try another day') }, true) : () => tell('Walk up to a neighbour to give this') },
   ].filter(Boolean).map(a => ({ ...a, label: pending !== a.k ? a.k : a.to ? 'To ' + a.to + '?' : 'Yes, ' + a.k.toLowerCase() }))
 }
 
 export function SatchelList({ s, view, look, menu, setMenu, tell, roomy, pick, here }) {
   const all = packed(s), rail = groups.filter(([k]) => k === 'All' || k === view.filter || all.some(id => group(id) === k))
   const words = view.query?.trim().toLowerCase()
-  const items = inside(s, view), { last, seq } = s.satchel
+  const items = inside(s, view)
   const narrowed = view.stars || words || view.filter !== 'All'
   return <>
     {view.query != null ? <Find hint="Find an item" value={view.query} onChange={query => { setMenu(null); look({ query }) }}/> : <div className="pp-bar">
@@ -56,10 +60,10 @@ export function SatchelList({ s, view, look, menu, setMenu, tell, roomy, pick, h
     {!roomy && view.query == null && (view.filter !== 'All' || view.stars) && <Title>{view.stars ? 'Favourites' : view.filter}</Title>}
     <div className="pk-scroll">
       <div className="pk-grid pp-grid">
-        {items.map(id => <button className="pk-item" key={id} data-id={id} title={name(id)} aria-label={name(id) + ', ' + carried(s, id)} aria-pressed={roomy ? undefined : menu?.id === id} aria-current={roomy && here.id === id || undefined}
-          onClick={() => { if (roomy) return pick({ sec: 'satchel', page: 'item', id }); tell(''); setMenu(menu?.id === id ? null : { id }) }}>
+        {items.map((id, i) => <button className="pk-item" key={id} style={turn(i, roomy ? 7 : 5)} data-id={id} title={name(id)} aria-label={name(id) + ', ' + carried(s, id)} aria-pressed={roomy ? undefined : menu?.id === id} aria-current={roomy && here.id === id || undefined}
+          onClick={() => { met.set(id, s.satchel.last[id]); if (roomy) return pick({ sec: 'satchel', page: 'item', id }); tell(''); setMenu(menu?.id === id ? null : { id }) }}>
           <Art id={id}/><em className="pk-num">{carried(s, id)}</em>
-          {starred(s, id) ? <Mark k="star"/> : last[id] && last[id] > seq - 4 ? <i className="pp-new" title="Just found"/> : null}</button>)}
+          {starred(s, id) ? <Mark k="star"/> : isNew(s.satchel, id) ? <i className="pp-new" title="Just found"/> : null}</button>)}
         {!roomy && Array.from({ length: Math.max(0, 25 - items.length, items.length ? -items.length % 5 + 5 : 0) }, (_, i) => <i className="pp-dot" key={i} aria-hidden="true"/>)}
       </div>
       {!items.length && <p className="pp-none">{narrowed ? 'Nothing like that in here.' : 'Your satchel is empty. Flowers, shells and fallen branches are all waiting outside.'}
@@ -157,7 +161,7 @@ export function ItemPage(ctx) {
 export function Options({ preferences, reset }) {
   return <div className="pk-scroll pp-sheet">
     <Hero><Art id="lantern"/></Hero><Title>Settings</Title>
-    <p>A star marks your favourites. A green dot marks something you just found.</p>
+    <p>A star marks your favourites. A green sparkle marks something new until you tap it.</p>
     <button className="pk-pill wide" onClick={preferences}>Sound, camera and more</button>
     <button className="pk-pill soft wide" onClick={reset}>Start over…</button>
   </div>
