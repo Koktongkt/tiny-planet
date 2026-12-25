@@ -26,7 +26,7 @@ const WATERSIDE = new THREE.Color('#6aa95a'), _turf = new THREE.Color()
 const TRAIL = new THREE.Color('#dfc58f')
 const SOIL = new THREE.Color('#d08f55'), SOIL_LO = new THREE.Color('#a8673a')
 // under Keeper's Peak the river cuts through rock, so its bank wall is wet stone rather than orange soil
-const STONE = new THREE.Color('#77736a'), STONE_LO = new THREE.Color('#4e4b46'), _stone = new THREE.Color()
+const STONE = new THREE.Color('#77736a'), STONE_LO = new THREE.Color('#4e4b46'), _stone = new THREE.Color(), _soil = new THREE.Color()
 // The sea's bank (and the rock under Keeper's Peak), as an offset from the drawn ground at signed shore distance w (world
 // units, + on land): a rounded lip (~0.03) just inland, then a steep rounded wall down past the drawn water.
 // Fades out by w = -0.6 (under water) so the band's edge never shows.
@@ -35,6 +35,10 @@ export function bankOffset(w) {
   const fade = ss(-0.6, -0.45, w)
   return 0.03 * Math.exp(-(((w - 0.06) / 0.03) ** 2)) - (WATER_DROP + 0.09) * ss(0.035, -0.02, w) * fade
 }
+// By the south station the rows of the ground's mesh lie along the shore, so the soil's upper edge moved a whole row at a
+// time and left wide square blocks. There (0 to 1) it wavers and fades, to match the streaks on the rest of the coast.
+const blocky = (n) => ss(.68, .5, Math.abs(Math.atan2(n.x, n.z) + 1.45))
+const waver = (n) => { const lon = Math.atan2(n.x, n.z); return .015 * (Math.sin(lon * 215 + 2 * Math.sin(lon * 37)) + .4 * Math.sin(lon * 83)) }
 export const bankIsSoil = (w) => w < 0.035 && w > -0.05
 
 // The river's, the pool's and the lake's bank: the meadow slopes down to the waterline and on under the water, with
@@ -147,8 +151,10 @@ export function buildGround({ fine = false, paint, isRock, rockPaint } = {}) {
     bankAt[i * 2] = 1
     if (byWater && (sea > 0 || rock >= .1)) {
       coast.copy(c)
-      if (bankIsSoil(w)) { const t = ss(-0.03, 0.03, w); coast.copy(SOIL_LO).lerp(SOIL, t); if (rock > 0) coast.lerp(_stone.copy(STONE_LO).lerp(STONE, t), rock) }
-      else if (w > 0.03 && w < 0.1) coast.lerp(SUN, 0.25 * (1 - Math.abs(w - 0.06) / 0.04)) // the lip catches the light
+      const even = w > 0 && sea === 1 ? blocky(n) : 0, edge = even ? w + even * waver(n) : w, t = ss(-0.03, 0.03, w)
+      let bare = bankIsSoil(w) ? 1 : 0; if (even) bare += (ss(.056, .018, edge) - bare) * even
+      if (bare < 1 && edge > 0.03 && edge < 0.1) coast.lerp(SUN, 0.25 * (1 - Math.abs(edge - 0.06) / 0.04)) // the lip catches the light
+      if (bare) { _soil.copy(SOIL_LO).lerp(SOIL, t); if (rock > 0) _soil.lerp(_stone.copy(STONE_LO).lerp(STONE, t), rock); coast.lerp(_soil, bare) }
     }
     if (byWater && rock < .1 && sea < 1) {
       // the meadow's colour runs on under the water; the ground's shader draws the bank over it, fading into the coast

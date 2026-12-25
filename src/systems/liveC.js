@@ -93,7 +93,7 @@ export function onCatch(r) {
   const s = S(), res = F.keepCatch(s,r,add)
   if(!res)return null
   G.fieldBook?.catchFish(r.fishId,r.where,r.period,r.fishId+'-'+s.fish[r.fishId].count)
-  const tag = res.isNew ? ' — new to your journal!' : res.isRecord ? ' — a new record!' : ''
+  const tag = res.isNew ? ' — new in your guide!' : res.isRecord ? ' — a new record!' : ''
   if (window.__scCatch) {
     const choose=F.landingChoice(s,r.fishId)
     window.__scCatch({...r,...res,donatable:eligible(s,r.fishId),
@@ -110,7 +110,7 @@ export function onCatch(r) {
         if(action==='release'){
           activity('water',.8,'Fish splashes away')
           if(['lake_lord','pufferfish'].includes(r.fishId))G.fieldBook?.study(r.fishId)
-          toast(fishName(r.fishId)+' swam away. Your record stays in the journal.',r.fishId)
+          toast(fishName(r.fishId)+' swam away. Your record stays in the guide.',r.fishId)
         }
         emit()
         return true
@@ -122,7 +122,7 @@ export function onCatch(r) {
 
 // ---------- journal + museum + dig ----------
 const g0 = G.onGather
-G.onGather = (item) => { g0 && g0(item); if(['firefly','river_stone'].includes(item))G.fieldBook?.study(item); if (C.note(S().journal, item, S().day)) toast(`${nm(item)} — added to your journal.`, item); tut('gather') }
+G.onGather = (item) => { g0 && g0(item); if(['firefly','river_stone'].includes(item))G.fieldBook?.study(item); if (C.note(S().journal, item, S().day)) toast(`${nm(item)} — added to your guide.`, item); tut('gather') }
 export const journal = (tab) => tab === 'photos' ? S().photos.list.map(p => ({ ...p, src: photoStore()[p.id] })) : C.entries(tab, S())
 export const donatable = () => offers(S())
 // quiet: the museum panel says thank you itself

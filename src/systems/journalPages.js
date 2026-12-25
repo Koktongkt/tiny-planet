@@ -1,5 +1,5 @@
 // Journal pages (pure; unit-tested): plain rows for the journal's Quests, Neighbours and Diary, built from the save.
-// No DOM and no store: names come in through T = { itemName, npcName }.
+// No DOM and no store: names come in through T = { itemName, npcName }; T.touch picks the touch wording.
 import { STEPS } from './tutorial.js'
 import { metOf } from './friendship.js'
 import { FISH } from '../game/fishTable.js'
@@ -14,7 +14,7 @@ const itemLabel = (id, T) => (id.endsWith('_perfect') ? 'Perfect ' + T.itemName(
 export function quests(s, T) {
   const rows = [], done = (s.tutorial && s.tutorial.done) || {}, n = STEPS.filter(st => done[st.id]).length
   if (n < STEPS.length) rows.push({ id: 'tutorial', kind: 'tutorial', title: 'Settle In', desc: `${T.npcName('grandma')}'s first-day list · ${n}/${STEPS.length}`, state: 'active', group: 'Today',
-    lines: STEPS.map(st => ({ text: st.text, ok: !!done[st.id] })) })
+    lines: STEPS.map(st => ({ text: (T.touch && st.textTouch) || st.text, ok: !!done[st.id] })) })
   const list = (s.errands && s.errands.list) || [], inv = s.inv || {}
   for (const e of list.filter(x => x.accepted && !x.done)) {
     if (e.mention) { rows.push({ id: e.id, kind: 'notice', npcId: e.npcId, title: `A note from ${T.npcName(e.npcId)}`, desc: e.mention, mention: e.mention, state: 'active', group: 'Today' }); continue }

@@ -5,7 +5,7 @@ export const TUTORIAL_STEPS = [
   { id: 'move', icon: 'move', text: 'Stretch your legs: WASD or the arrow keys, Space to hop.', textTouch: 'Stretch your legs: touch the lower-left and drag to walk, or tap the ground.' },
   { id: 'look', icon: 'look', text: 'Look about you. Drag to turn, scroll to come closer.', textTouch: 'Look about you. Drag to turn, pinch to come closer.' },
   { id: 'gather', icon: 'gather', text: 'Pick something pretty. Press E when it sparkles.', textTouch: 'Pick something pretty. Tap ✋ when it sparkles.' },
-  { id: 'craft', icon: 'craft', text: 'Make something with your hands. C opens the recipes.', textTouch: 'Make something with your hands. Open the recipe book.' },
+  { id: 'craft', icon: 'craft', text: 'Make something with your hands. C opens the recipes.', textTouch: 'Make something with your hands. Open Recipes.' },
   { id: 'talk', icon: 'talk', text: 'Say hello to a neighbour. We do like visitors.' },
   { id: 'garden', icon: 'garden', text: 'Plant a seed in the beds by your door, and water it.' },
   { id: 'sleep', icon: 'sleep', text: 'When the lamps come on, sleep in your own bed.' },

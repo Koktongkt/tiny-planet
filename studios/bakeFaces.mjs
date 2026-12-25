@@ -3,7 +3,8 @@
 //   npm run dev, then:
 //   node studios/bakeFaces.mjs shoot [name,name]   four tries of each neighbour (default everyone) into /tmp/faces
 //   node studios/bakeFaces.mjs sheet nagi=1 yui=3  packs src/ui/pocket/faces.webp and faces.json (try 0 unless named;
-//                                                  mother=0@60 also moves the crop 60 px right, clear of her parasol)
+//                                                  mother=0@60 also moves the crop 60 px right, clear of her parasol).
+//                                                  Anyone without a shot in /tmp/faces keeps the portrait they have.
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 import { PROFILES } from '../src/talk/profiles.js'
@@ -45,22 +46,31 @@ async function portrait(id) {
   const { parent, visible } = o, at = o.position.clone(), turn = o.quaternion.clone(), culled = []
   scene.add(o); o.position.set(0, 0, 0); o.quaternion.identity(); o.visible = true
   o.traverse(m => { if (m.isMesh) { culled.push([m, m.frustumCulled]); m.frustumCulled = false } })
+  // Gonta's rod and line cross their face.
+  const tackle = [], hide = m => { tackle.push([m, m.visible]); m.visible = false }
+  if (n.st?.gRod) hide(n.st.gRod)
+  o.traverse(m => { if (m.isLine) hide(m) })
   scene.updateMatrixWorld(true)
   const cam = new T.OrthographicCamera(-h / 2, h / 2, h / 2, -h / 2, .01, 20); cam.position.set(0, .66 * h, 3); cam.updateMatrixWorld()
   gl.setPixelRatio(1); gl.setSize(720, 720, false); gl.setRenderTarget(null); gl.render(scene, cam)
   const url = gl.domElement.toDataURL('image/png')
+  tackle.forEach(([m, x]) => { m.visible = x })
   culled.forEach(([m, x]) => { m.frustumCulled = x }); parent.add(o); o.position.copy(at); o.quaternion.copy(turn); o.visible = visible
   gl.setPixelRatio(ratio); gl.setSize(size.x, size.y, false)
   return url
 }
 
 async function sheet(picks) {
-  const ids = Object.keys(PROFILES).filter(id => fs.existsSync(file(id, picks[id]?.i || 0)))
-  const shots = ids.map(id => 'data:image/png;base64,' + fs.readFileSync(file(id, picks[id]?.i || 0), 'base64'))
-  const url = await page.evaluate(async ({ shots, moved, COLUMNS, CELL }) => {
+  const old = JSON.parse(fs.readFileSync(new URL('faces.json', out))), shot = id => fs.existsSync(file(id, picks[id]?.i || 0))
+  const ids = Object.keys(PROFILES).filter(id => shot(id) || old.ids.includes(id))
+  const shots = ids.map(id => shot(id) ? 'data:image/png;base64,' + fs.readFileSync(file(id, picks[id]?.i || 0), 'base64') : old.ids.indexOf(id))
+  const before = 'data:image/webp;base64,' + fs.readFileSync(new URL('faces.webp', out), 'base64')
+  const url = await page.evaluate(async ({ shots, before, was, moved, COLUMNS, CELL }) => {
     const sheet = document.createElement('canvas'); sheet.width = COLUMNS * CELL; sheet.height = Math.ceil(shots.length / COLUMNS) * CELL
     const to = sheet.getContext('2d'); to.imageSmoothingQuality = 'high'
+    const kept = new Image(); kept.src = before; await kept.decode()
     for (const [i, src] of shots.entries()) {
+      if (typeof src === 'number') { to.drawImage(kept, src % was * CELL, (src / was | 0) * CELL, CELL, CELL, i % COLUMNS * CELL, (i / COLUMNS | 0) * CELL, CELL, CELL); continue }
       const img = new Image(); img.src = src; await img.decode()
       const S = 720, one = Object.assign(document.createElement('canvas'), { width: S, height: S }), c = one.getContext('2d', { willReadFrequently: true }); c.drawImage(img, 0, 0)
       const px = c.getImageData(0, 0, S, S).data, bg = px.slice(0, 3), solid = (x, y) => { const k = (y * S + x) * 4; return Math.abs(px[k] - bg[0]) + Math.abs(px[k + 1] - bg[1]) + Math.abs(px[k + 2] - bg[2]) > 40 }
@@ -74,8 +84,8 @@ async function sheet(picks) {
       const x0 = Math.max(0, Math.min(S - side, mid - side / 2)), y0 = Math.max(0, top - 74)
       to.drawImage(one, x0, y0, side, side, i % COLUMNS * CELL, (i / COLUMNS | 0) * CELL, CELL, CELL)
     }
-    return sheet.toDataURL('image/webp', .9)
-  }, { shots, moved: ids.map(id => picks[id]?.dx || 0), COLUMNS, CELL })
+    return sheet.toDataURL('image/webp', .95)
+  }, { shots, before, was: old.columns, moved: ids.map(id => picks[id]?.dx || 0), COLUMNS, CELL })
   fs.writeFileSync(new URL('faces.webp', out), Buffer.from(url.split(',')[1], 'base64'))
   fs.writeFileSync(new URL('faces.json', out), JSON.stringify({ ids, columns: COLUMNS }) + '\n')
   console.log(ids.length + ' portraits')
