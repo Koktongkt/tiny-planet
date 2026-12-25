@@ -1,4 +1,4 @@
-/* In-world action prompt: head bubble (full weight) + pickup chip (light weight). Glass & Gold tokens from glass.css.
+/* In-world action prompt: head bubble (full weight) + pickup chip (light weight). Colours from glass.css.
    The wrapper is moved by placePrompt() (translate to the bubble's top-left; --tail = the tail's x inside it). */
 .tp-ui .tp-bubble-wrap{position:fixed;left:0;top:0;z-index:6;pointer-events:none;will-change:transform}
 .tp-ui .tp-bubble-wrap.tp-dock{left:50%;top:auto;bottom:118px;transform:translateX(-50%)!important}
@@ -14,9 +14,9 @@ html .tp-ui .tp-bubble-wrap .tp-prompt,html .tp-ui .tp-bubble-wrap .tp-chip,html
 .tp-bubble .tp-bw{display:block;line-height:1.15}
 .tp-bubble .tp-bw em{display:block;font-size:13px}
 
-/* the tail: a glass diamond under the main bubble, pointing at the target */
+/* the tail: a small diamond under the main bubble, pointing at the target */
 .tp-bubble-in::after{content:'';position:absolute;left:var(--tail,50%);bottom:-8px;width:16px;height:16px;transform:translateX(-50%) rotate(45deg);pointer-events:none;
-  background:rgba(38,33,42,.86);border-right:1.5px solid var(--g-rim);border-bottom:1.5px solid var(--g-rim);border-bottom-right-radius:3px}
+  background:var(--g-fill);border-bottom-right-radius:4px}
 .tp-dock .tp-bubble-in::after,.tp-behind .tp-bubble-in::after{display:none}
 
 /* the stacked second action (F / G) */

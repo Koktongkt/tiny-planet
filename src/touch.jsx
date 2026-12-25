@@ -11,8 +11,8 @@ import { G, subscribe } from './game/store.js'
 import { TALK } from './talk/state.js'
 import './touch.css'
 import { ZOOM0, zoomStep, ZMIN, ZMAX, RUN_ON, runNext, stickMayStart, stickVec, STICK_TOP_BAND as TOP_BAND } from './camInput.js'
-import { GL } from './ui/glass/glyphs.js'
-const Glyph = ({ id }) => <span className="g-pg" dangerouslySetInnerHTML={{ __html: GL[id] }} />
+import { PAD_GL } from './ui/glass/glyphs.js'
+const Glyph = ({ id }) => <span className="g-pg" dangerouslySetInnerHTML={{ __html: PAD_GL[id] }} />
 const tq = q.get('touch')
 export const TOUCH = tq === '1' || (tq !== '0' && typeof matchMedia !== 'undefined' && (matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches)))
 export const PAD = { x: 0, y: 0, mag: 0, run: false, active: false }

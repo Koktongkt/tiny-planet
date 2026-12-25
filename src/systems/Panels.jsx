@@ -14,7 +14,7 @@ const GiftReaction = lazy(() => import('../ui/gifts/GiftReaction.jsx'))
 const close = () => { G.ui.panel = null; G.ui.gift = null; emit() }
 function Buffs() {
   const list = SB.activeBuffs(); if (!list.length) return null
-  return <div className="tp-buffs">{list.map(b => <div key={b.id} className={'tp-buff paper b-' + b.id} title={`${b.name}: ${b.desc}`}><Icon id={b.src || 'leaf'} size={30} /><span><b>{b.name}</b><small>{b.left >= 60 ? `${Math.floor(b.left / 60)}h ${String(b.left % 60).padStart(2, '0')}m` : `${b.left}m`}</small></span></div>)}</div>
+  return <div className="tp-buffs">{list.map(b => <div key={b.id} className={'tp-buff g-glass b-' + b.id} title={`${b.name}: ${b.desc}`}><Icon id={b.src || 'leaf'} size={30} /><span><b>{b.name}</b><small>{b.left >= 60 ? `${Math.floor(b.left / 60)}h ${String(b.left % 60).padStart(2, '0')}m` : `${b.left}m`}</small></span></div>)}</div>
 }
 function Reaction() {
   const [r, setR] = useState(null)

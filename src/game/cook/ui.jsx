@@ -228,16 +228,17 @@ export function CookOverlay() {
   }, [sess])
   if (!sess) return null
   const [title, hint] = TITLE[sess.step] || TITLE.stir
-  const key = touchUi() ? '' : ' · Space'
+  // the keys are only worth reading where there is a keyboard
+  const words = touchUi() ? hint.replace(', or hold Space', '') : sess.step === 'stir' ? hint : hint + '. Space works too'
   return createPortal(<div className={'tp-cook' + (toast ? ' done' : '')} role="dialog" aria-label="Cooking" style={{ touchAction: 'none' }}>
-    <div className="tp-cook-card paper">
+    <div className="tp-cook-card">
       <div className="tp-cook-top"><h3>{title}<small>{itemName(sess.recipe.makes)}</small></h3>
         <button className="tp-cook-skip" type="button" onClick={() => window.__tpCook && window.__tpCook.skip()}>Skip</button></div>
       <div className="tp-cook-stage"><Stage kind={sess.step} refs={refs} />
-        {toast && <div className="tp-cook-toast paper" role="status"><span className="spark">{toast.perfect ? '✦' : '♡'}</span>{toast.name}<b>{toast.perfect ? 'Perfect' : 'Nicely done'}</b></div>}
+        {toast && <div className="tp-cook-toast" role="status"><span className="spark">{toast.perfect ? '✦' : '♡'}</span>{toast.name}<b>{toast.perfect ? 'Perfect' : 'Nicely done'}</b></div>}
       </div>
       <div className="tp-cook-meter" aria-hidden><i ref={meter} /></div>
-      <p className="tp-cook-hint">{hint}{key}. Skip keeps an ordinary dish.</p>
+      <p className="tp-cook-hint">{words}. Skip keeps an ordinary dish.</p>
     </div>
   </div>, document.body)
 }

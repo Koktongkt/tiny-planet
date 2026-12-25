@@ -1,4 +1,4 @@
-// Glass HUD glyphs (Option A). WX = full-colour glossy weather art for the badge; GL = monochrome cream chrome glyphs; CUR = currency.
+// On-screen glyphs. WX = full-colour weather art for the badge; GL = one-colour brown button glyphs; CUR = currency.
 export const GLYPH_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <radialGradient id="gx-sunG" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fffbe0"/><stop offset=".45" stop-color="#ffd85a"/><stop offset="1" stop-color="#f2a52a"/></radialGradient>
 <radialGradient id="gx-sunGlow"><stop offset=".3" stop-color="#ffd860" stop-opacity=".75"/><stop offset="1" stop-color="#ffb840" stop-opacity="0"/></radialGradient>
@@ -36,10 +36,9 @@ export const WX = {
   nightcloudy: W(moon(36, 22, 12) + star(14, 12, 2.4) + cloud(-2, 10, .95), [30, 34.1, 0.97]),
   nightrain: W(moon(42, 16, 10) + cloud(0, -2, 1, true) + drop(20, 48, 8) + drop(34, 50, 8), [33.5, 31.4, 0.93]),
 }
-// cream monochrome chrome glyphs (fill cream, dark detail lines)
-const C = '#fbf3e2', D = '#5a4840'
 const G = (inner, vb = '0 0 40 40') => `<svg viewBox="${vb}" fill="none" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`
-export const GL = {
+// one-colour button glyphs: C fills, D draws the detail lines
+const glyphs = (C, D) => ({
   bag: G(`<path d="M12 13 Q12 6 20 6 Q28 6 28 13" stroke="${C}" stroke-width="2.6"/><path d="M8 16 Q8 12 13 12 H27 Q32 12 32 16 V31 Q32 35 28 35 H12 Q8 35 8 31Z" fill="${C}"/><path d="M8 20 Q20 24 32 20" stroke="${D}" stroke-width="1.6"/><rect x="15" y="21" width="10" height="7" rx="2" fill="${C}" stroke="${D}" stroke-width="1.6"/><path d="M12 35 V29 M28 35 V29" stroke="${D}" stroke-width="1.4"/>`),
   journal: G(`<path d="M20 9 Q14 6 6 7 V32 Q14 31 20 34 Q26 31 34 32 V7 Q26 6 20 9Z" fill="${C}"/><path d="M20 9 V34" stroke="${D}" stroke-width="1.6"/><path d="M10 13 Q13 12.5 16 13.6 M10 18 Q13 17.5 16 18.6 M24 13.6 Q27 12.5 30 13 M24 18.6 Q27 17.5 30 18" stroke="${D}" stroke-width="1.4"/><path d="M26 7 V17 l2.5 -2 l2.5 2 V7" fill="#e0533f"/>`),
   recipes: G(`<rect x="8" y="6" width="24" height="29" rx="3" fill="${C}"/><path d="M12 6 V35" stroke="${D}" stroke-width="1.6"/><path d="M19 15 Q19 11 22.5 11 Q26 11 26 15 Q28 15 28 17.5 Q28 20 25.5 20 H19.5 Q17 20 17 17.5 Q17 15 19 15Z" fill="${C}" stroke="${D}" stroke-width="1.5"/><path d="M19.5 20 V24 H25.5 V20" stroke="${D}" stroke-width="1.5"/>`),
@@ -55,9 +54,11 @@ export const GL = {
   chevR: G(`<path d="M15 6 L27 20 L15 34" stroke="${C}" stroke-width="3"/>`, '0 0 40 40'),
   arrow: G(`<path d="M20 9 L30 21 H10Z" fill="${C}"/>`),
   me: `<svg viewBox="0 0 40 40"><path d="M20 4 L32 34 L20 27 L8 34Z" fill="url(#gx-meG)" stroke="#7a4a10" stroke-width="2" stroke-linejoin="round"/></svg>`,
-  scroll: `<svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="7" fill="#3e3438" stroke="#d9a24a" stroke-width="1.5"/><path d="M11 11 H27 Q30 11 30 14 V28 Q30 31 27 31 H13 Q10 31 10 28" fill="url(#gx-scrollG)" stroke="#8a5a22" stroke-width="1.4"/><path d="M11 11 Q8 11 8 14 Q8 16 10 16 H13 V14 Q13 11 11 11Z" fill="#e8cf9a" stroke="#8a5a22" stroke-width="1.4"/><path d="M16 17 H25 M16 21 H25 M16 25 H22" stroke="#a07848" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  scroll: `<svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="16" fill="#ffe38f"/><path d="M11 11 H27 Q30 11 30 14 V28 Q30 31 27 31 H13 Q10 31 10 28" fill="url(#gx-scrollG)" stroke="#8a5a22" stroke-width="1.4"/><path d="M11 11 Q8 11 8 14 Q8 16 10 16 H13 V14 Q13 11 11 11Z" fill="#e8cf9a" stroke="#8a5a22" stroke-width="1.4"/><path d="M16 17 H25 M16 21 H25 M16 25 H22" stroke="#a07848" stroke-width="1.6" stroke-linecap="round"/></svg>`,
   leaf: `<svg viewBox="0 0 64 64"><path d="M32 54 C16 46 12 28 22 14 C26 22 30 22 32 10 C34 22 38 22 42 14 C52 28 48 46 32 54Z" fill="url(#gx-leafG)" stroke="#3f7a2a" stroke-width="1.6"/><path d="M32 52 V22" stroke="#3f7a2a" stroke-width="1.8" stroke-linecap="round"/></svg>`,
-}
+})
+export const GL = glyphs('#4a3a35', '#fffaf0') // brown, for the cream buttons
+export const PAD_GL = glyphs('#fbf3e2', '#5a4840') // cream, for the dark phone pad
 export const CUR = {
   coin: `<svg viewBox="0 0 40 40"><circle cx="20" cy="21.5" r="15" fill="url(#gx-coinE)"/><circle cx="20" cy="19.5" r="15" fill="url(#gx-coinG)" stroke="#b87010" stroke-width="1.2"/><circle cx="20" cy="19.5" r="10.5" fill="none" stroke="#e8a020" stroke-width="1.6"/><path d="M20 13.5 l1.8 3.8 4.1.5 -3 2.8.8 4.1 -3.7-2 -3.7 2 .8-4.1 -3-2.8 4.1-.5z" fill="#fff0a8" stroke="#c88a18" stroke-width=".8"/><ellipse cx="14" cy="12" rx="4" ry="2" fill="#fff" opacity=".65" transform="rotate(-35 14 12)"/></svg>`,
   gem: `<svg viewBox="0 0 40 40"><path d="M20 4 L33 15 L20 37 L7 15Z" fill="url(#gx-gemB)" stroke="#2a3a98" stroke-width="1.2" stroke-linejoin="round"/><path d="M20 4 L26 15 L20 37 L14 15Z" fill="url(#gx-gemA)"/><path d="M7 15 H33" stroke="#e8fbff" stroke-width="1" opacity=".8"/><path d="M12 12 L17 8" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/></svg>`,

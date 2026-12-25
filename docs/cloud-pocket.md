@@ -5,9 +5,10 @@ choices. (A kept the leather bag and book on desktop and changed only their insi
 panel floating over the scene, things lying loose with no boxes, a round close button above and round tabs below. The
 painted leather satchel, the leather journal, their handwriting font and the dark workbench are gone.
 
-These stay as they are, because they are things in the world or must keep out of the way: the errands board, Grandma's
-note, the old world's ride card, photo mode, the talk bubble, the map and the on-screen buttons. The paper ones share
-[parchment.css](../src/art/parchment.css). All lettering is Fredoka.
+Later that day KT picked **Everything, on-screen buttons too** for what was left, so the errands board, Grandma's note,
+stirring the pot, photo mode, placing, fishing, talking, small messages, the clock, the buttons, the item bar and the map
+ring are cream as well, by day and at night. Only the old world's ride card is still paper
+([parchment.css](../src/art/parchment.css)); the game shows it only when the live railway is off. All lettering is Fredoka.
 
 ## Pieces
 
@@ -19,6 +20,9 @@ note, the old world's ride card, photo mode, the talk bubble, the map and the on
 | [Card.jsx](../src/ui/pocket/Card.jsx), [card.css](../src/ui/pocket/card.css) (`pc-`) | Settings, gifts, catch card, visiting a neighbour, cottage furniture, train timetable |
 | [travel.css](../src/art/train/travel.css) (`rail-`) | The strip shown while riding the train. It floats above the hotbar and leaves the view free |
 | [museum.css](../src/ui/museum/museum.css) (`mu`) | Museum |
+| [glass.css](../src/ui/glass/glass.css) (`g-`) | Everything on the screen while she plays: clock, buttons, item bar, map ring, action prompts, small messages, placing. The `g-glass` class keeps its old name |
+| [Face.jsx](../src/ui/pocket/Face.jsx) | A neighbour's portrait: journal, errands, Grandma's note |
+| [cook.css](../src/game/cook/cook.css), [angling.css](../src/ui/fish/angling.css), [photo.css](../src/ui/photo/photo.css), [tutorial.css](../src/ui/tutorial/tutorial.css) | Stirring, fishing, photo mode, Grandma's note |
 
 Rules for a new menu:
 
@@ -32,10 +36,10 @@ Rules for a new menu:
 
 | Colour | Panel | Chosen |
 | --- | --- | --- |
-| Satchel, settings, cottage, train | `#fffaf0` | `#ffe38f` |
+| Satchel, settings, cottage, train, everything on the screen while she plays | `#fffaf0` | `#ffe38f` |
 | Guide | `#eef7dc` | `#cfe8a6` |
-| Recipes, workbench, cookbook | `#ffeee0` | `#ffc7a3` |
-| Journal, visiting, catch card | `#e4f3fb` | `#bfe2f3` |
+| Recipes, workbench, cookbook, stirring | `#ffeee0` | `#ffc7a3` |
+| Journal, visiting, catch card, errands board | `#e4f3fb` | `#bfe2f3` |
 | Gifts | `#ffe9ec` | `#ffc4cd` |
 
 ## Satchel, guide, recipes and journal
@@ -82,6 +86,20 @@ neighbour and keeps the rest. Rods and lines are left out, so nothing crosses a 
 left, the picked thing beside it with what it needs, how many, and Make or Cook. On a phone the thing has its own page. On a
 short screen its picture shrinks, so the line under the materials (what is missing, or "Added to satchel") always shows. The
 tabs below lead back to the satchel, guide and journal. The round arrow shows how something is made without using materials.
+
+## On the screen while she plays
+
+The tokens are at the top of [glass.css](../src/ui/glass/glass.css). A piece that floats over the scene is solid cream
+with one soft shadow, so it reads over grass, snow and the night alike. The weather picture keeps its dark circle inside
+the cream ring (KT, 25 December): the sun, clouds and moon are clearer on it. Key names are small yellow tags, shown
+only when there is a keyboard.
+
+- **Phone stick, action and jump**: see-through dark glass as before, not cream (KT, 25 December), so they stay quiet over
+  the scene.
+- **Errands board**: one row per neighbour. What she can hand over comes first, then what she has taken, new requests, and
+  what is done. It lists the same things as the journal's Quests page, so it is blue too.
+- **Grandma's note** never blocks the game. It fits a phone screen, and its steps scroll only on a phone held sideways.
+- **Placing** and **fishing** are one row above the hotbar. On a phone, Turn and Cancel are icons, so she stays in view.
 
 ## Words
 

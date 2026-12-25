@@ -30,7 +30,7 @@ test('fishing: wait, bite, reel by easing tension, species logged; photo mode ca
   await page.waitForFunction(() => window.__game.G.near?.spot?.item === 'fish', null, { timeout: 90_000, polling: 250 })
   // Day 0 opens Grandma's note on top of the lake. A keypress lands on that dialog, so fold it and use the prompt.
   await page.locator('.tpt-note').waitFor({ state: 'visible', timeout: 20_000 }).catch(() => {})
-  if (await page.locator('.tpt-note').isVisible().catch(() => false)) await page.locator('.tpt-note .tpt-btns .tpx-btn').click()
+  if (await page.locator('.tpt-note').isVisible().catch(() => false)) await page.locator('.tpt-note .tpt-do').click()
   await page.locator('.tp-prompt').click({ force: true }) // the head bubble follows the scene and bobs, so it is never 'stable'
   await expect(page.locator('.tp-fish-c')).toBeVisible()
   // One long frame can pass through 'bite' before a poll, so 'reel' counts too.
