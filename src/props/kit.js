@@ -349,7 +349,7 @@ export { Builder }
 export const CATALOG = {} // id -> { id, name, size: [w, h, d], footprint, pal, build, tags }
 export function defineProp(id, meta, build) { CATALOG[id] = { id, name: meta.name || id, size: meta.size || [0.3, 0.3, 0.3], pal: meta.pal || {}, tags: meta.tags || [], opts: meta.opts || {}, build }; return CATALOG[id] }
 // outdoor set pieces whose body and ink are only ever drawn, moved and freed together: the ink borrows the body's vertices
-const PAIRED = /^(house|market|letterbox|washing)-/
+const PAIRED = /^(house|market|letterbox|washing|windmill)(-|[A-Z])/
 // a baked THREE.Group for an item; geometry is shared between copies with the same id + options
 export function makeProp(id, o = {}) {
   const def = CATALOG[id]; if (!def) throw new Error('unknown prop ' + id)

@@ -63,7 +63,7 @@ against the original triangle stream.
   remain part of the material choice. Keep separate variants when they differ.
 - [Kit props](../src/props/kit.js) whose body and ink are only drawn, moved and
   freed together can lend the body's vertices to the ink: `composeStatic`, or an
-  id prefix in `PAIRED` (houses, market props, letterboxes, washing lines).
+  id prefix in `PAIRED` (houses, market props, letterboxes, washing lines, the windmill).
   Residency keeps both layers once they share.
 - [Repeated props](../src/props/instances.js) such as street lamps draw as
   instances of one build.
