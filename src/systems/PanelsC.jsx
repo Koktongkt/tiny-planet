@@ -9,14 +9,12 @@ import { Icon } from '../game/icons.jsx'
 import { TOUCH } from '../touch.jsx'
 import { SC, RIDE, PH, STOP_NAME } from './liveC.js'
 import { withProgress } from '../ui/tutorial/steps.js'
-import { registerFishIcons } from '../art/fish/icons.jsx'
 import './panelsC.css'
 const TutorialNote = lazy(() => import('../ui/tutorial/TutorialNote.jsx'))
 const CatchCard = lazy(() => import('../ui/fish/CatchCard.jsx'))
 const PhotoMode = lazy(() => import('../ui/photo/PhotoMode.jsx'))
 const TravelHUD=lazy(()=>import('../art/train/TravelHUD.jsx'))
 const RideOverlay = lazy(() => import('../ui/ride/RideOverlay.jsx'))
-registerFishIcons() // species icons (Studio, art/fish/icons.jsx)
 const close = () => { G.ui.panel = null; emit() }
 // Hoshino's catalogue card (museum plinths / tank slots), lazy
 const Exhibitions = lazy(()=>import('../ui/museum/Exhibitions.jsx'))

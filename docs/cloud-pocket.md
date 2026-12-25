@@ -22,7 +22,7 @@ ring are cream as well, by day and at night. Only the old world's ride card is s
 | [museum.css](../src/ui/museum/museum.css) (`mu`) | Museum |
 | [glass.css](../src/ui/glass/glass.css) (`g-`) | Everything on the screen while she plays: clock, buttons, item bar, map ring, action prompts, small messages, placing. The `g-glass` class keeps its old name |
 | [Face.jsx](../src/ui/pocket/Face.jsx) | A neighbour's portrait: journal, errands, Grandma's note |
-| [cook.css](../src/game/cook/cook.css), [angling.css](../src/ui/fish/angling.css), [photo.css](../src/ui/photo/photo.css), [tutorial.css](../src/ui/tutorial/tutorial.css) | Stirring, fishing, photo mode, Grandma's note |
+| [cook.css](../src/game/cook/cook.css), [handline.css](../src/ui/fish/handline.css), [photo.css](../src/ui/photo/photo.css), [tutorial.css](../src/ui/tutorial/tutorial.css) | Stirring, fishing, photo mode, Grandma's note |
 
 Rules for a new menu:
 

@@ -1,4 +1,4 @@
-// Stage C smoke (desktop): seasons/weather hooks + save migration, the calmer fishing reel with species, photo mode (free cam,
+// Stage C smoke (desktop): seasons/weather hooks + save migration, fishing with species, photo mode (free cam,
 // hidden HUD, capture into the journal album), a ride across the five-stop line (free, then 1 coin), ruins dig +
 // museum donation + journal, and the first-day tutorial note.
 import { test, expect } from '@playwright/test'
@@ -24,7 +24,7 @@ test('hooks: current save version, __T season + weather, deterministic rain days
   w.check()
 })
 
-test('fishing: wait, bite, reel by easing tension, species logged; photo mode captures into the journal', async ({ page }) => {
+test('fishing: cast, strike, wind and lift by keyboard, species logged; photo mode captures into the journal', async ({ page }) => {
   test.setTimeout(900_000) // includes the lake, camera capture and both journal tabs
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=lake&give=rod'); await scReady(page)
   await page.waitForFunction(() => window.__game.G.near?.spot?.item === 'fish', null, { timeout: 90_000, polling: 250 })
@@ -32,16 +32,21 @@ test('fishing: wait, bite, reel by easing tension, species logged; photo mode ca
   await page.locator('.tpt-note').waitFor({ state: 'visible', timeout: 20_000 }).catch(() => {})
   if (await page.locator('.tpt-note').isVisible().catch(() => false)) await page.locator('.tpt-note .tpt-do').click()
   await page.locator('.tp-prompt').click({ force: true }) // the head bubble follows the scene and bobs, so it is never 'stable'
-  await expect(page.locator('.tp-fish-c')).toBeVisible()
-  // One long frame can pass through 'bite' before a poll, so 'reel' counts too.
-  await page.waitForFunction(() => { const s = window.__fishSt; return !!s && (s.state === 'bite' || s.state === 'reel' || s.state === 'caught') }, null, { timeout: 120_000, polling: 100 })
-  if (await page.evaluate(() => window.__fishSt.state) === 'bite') {
-    await page.keyboard.down('e'); await page.waitForFunction(() => window.__fishSt.state === 'reel', null, { timeout: 60_000, polling: 100 })
-  } else await page.keyboard.down('e')
-  await expect(page.locator('.tp-fish-c.ph-reel .pull')).toBeVisible()
-  // the real reel takes ~15 s of game time (minutes on SwiftShader): jump near the end and follow the fish
-  await page.evaluate(() => { const s = window.__fishSt; s.prog = 0.97; s.tension = .25 })
-  await page.waitForFunction(() => window.__fishSt.state === 'caught', null, { timeout: 60_000, polling: 100 }); await page.keyboard.up('e')
+  await expect(page.locator('.handline')).toBeVisible({ timeout: 60_000 })
+  const until = (states, timeout = 120_000) => page.waitForFunction((l) => l.includes(window.__fishSt?.state), states, { timeout, polling: 100 })
+  // The keyboard version of each move: hold E and let go to cast, press it to strike, hold it to wind, press it to lift.
+  await until(['ready']); await page.keyboard.down('e')
+  await page.waitForFunction(() => window.__fishSt.pull > .2, null, { timeout: 60_000, polling: 100 }); await page.keyboard.up('e')
+  await until(['wait', 'bite']); await until(['bite'])
+  await page.keyboard.press('e'); await until(['reel'])
+  await expect(page.locator('.handline .hl-hint svg')).toBeVisible()
+  await page.keyboard.down('e')
+  const before = await page.evaluate(() => window.__fishSt.crank)
+  await page.waitForFunction((c) => window.__fishSt.crank !== c, before, { timeout: 60_000, polling: 100 })
+  // Winding it all the way in takes minutes on SwiftShader: jump near the end, between two runs.
+  await page.evaluate(() => { const s = window.__fishSt; s.runs = []; s.run = null; s.prog = 0.97; s.tension = .25 })
+  await until(['lift', 'caught']); await page.keyboard.up('e'); await page.keyboard.press('e')
+  await until(['caught'], 60_000)
   await page.waitForFunction(() => Object.keys(window.__game.G.s.fish).length === 1 && !window.__game.G.s.inv.fish && window.__game.G.s.inv[Object.keys(window.__game.G.s.fish)[0]] === 1, null, { timeout: 90_000, polling: 250 })
   // Studio's catch card, closed with Enter
   await expect(page.locator('.tpf')).toBeVisible(); await page.keyboard.press('Enter'); await expect(page.locator('.tpf')).toBeHidden()

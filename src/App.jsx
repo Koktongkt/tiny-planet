@@ -363,6 +363,7 @@ function Moss() { // moss cushions on the tile rows (follow the roof slope) and 
   return <Instanced items={items} geo={geo} mat={useMemo(() => toon('#ffffff'), [])} />
 }
 const CHIMNEYS = HOUSES.map((hn, i) => { if (CATALOG_HOUSES[i] || (woodland && i===9) || (!OLD_WORLD && (i===7||i===8))) return null /* the square's cottages smoke in world/Square.jsx */; const p = place(hn, HOUSE_LIFT, houseSpin(i)), c = i === 0 ? new THREE.Vector3(...CHIMNEY_TOP) : woodland && i===10 ? new THREE.Vector3(-.424,.92,-.173) : houseVariant(i).chimney; return { top: p.pos.clone().add(c.clone().applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
+const HZ = { k: 0, view: null } // the fishing view (world/fishingCamera.js) and how far the camera has moved into it
 const FZ = { k: 0, side: 1 }, FZ_ACTS = { water: 0.7, net: 0.6 } // tool-camera blend (see the follow camera)
 // meadow camera shots (world/MeadowLife.jsx and the mill bench set window.__camShot to one of these, null to let go):
 // the camera eases from the follow view to a point `back` behind her (negative: in front) and `up` above her, looking
@@ -2212,12 +2213,16 @@ function Rig() {
     }
     if (VIEW.mode === 'follow') {
       const cz = CAMD * CAM.zoom; goal.copy(P.wPos).addScaledVector(P.wUp, 1.05 * cz * (1 + CAM.pitch)).addScaledVector(CAMH.w, -2.1 * cz * (1 - 0.35 * CAM.pitch)) // orbit camera: behind the camera heading, not her facing
-      const fzT = window.__game?.G?.ui?.fish ? 1 : FZ_ACTS[window.__act?.kind] || 0 // fishing / watering: swing round to her side (her, the tool and the water in view)
+      const cast = window.__game?.G?.ui?.fish; if (cast?.view) HZ.view = cast.view
+      HZ.k += ((cast?.view ? 1 : 0) - HZ.k) * Math.min(1, dt * 2.4); if (HZ.k < .001) { HZ.k = 0; HZ.view = null }
+      const fzT = FZ_ACTS[window.__act?.kind] || 0 // watering: swing round to her side (her, the tool and the ground in view)
       FZ.k += (fzT - FZ.k) * Math.min(1, dt * (fzT && fzT < 1 ? 3 : 1.6))
       if (FZ.k > 0.001) { _s.crossVectors(P.wUp, CAMH.w); goal.addScaledVector(_s, FZ.side * 1.8 * cz * FZ.k).addScaledVector(CAMH.w, 1.6 * cz * FZ.k).addScaledVector(P.wUp, -0.25 * cz * FZ.k) }
+      if (cast?.view) cast.view.step(camera, cast, dt)
+      if (HZ.k) goal.lerp(HZ.view.goal, HZ.k)
       if (goal.length() < R + 0.6) goal.setLength(R + 0.6)
       if ((window.__camShot === 'bench'||window.__camShot==='root'||window.__camShot==='lookout') && !P.marketSeat) window.__camShot = null // she got up from the mill bench
-      const shotOn = P.sailing ? SHOTS.sail : window.__camShot === 'bench' && P.marketSeat?.n === peak.site?.lookoutSeat?.n ? SHOTS.lookout : SHOTS[window.__camShot]; if (shotOn) SKY.shot = shotOn
+      const shotOn = P.sailing && !cast?.view ? SHOTS.sail : window.__camShot === 'bench' && P.marketSeat?.n === peak.site?.lookoutSeat?.n ? SHOTS.lookout : SHOTS[window.__camShot]; if (shotOn) SKY.shot = shotOn
       if (shotOn === SHOTS.lie || shotOn === SHOTS.sky) {
         // Ease the tilt from the reclining pose into the evening sky.
         SKY.tilt = shotOn === SHOTS.lie ? 0 : Math.min(1, SKY.tilt + dt * .54)
@@ -2234,14 +2239,14 @@ function Rig() {
         g.worldToLocal(_s); const gh = R + height(_cv.copy(_s).normalize()) + 0.3; if (_s.length() < gh) _s.setLength(gh); _s.applyMatrix4(g.matrixWorld) // never into a slope
         goal.lerp(_s, e) }
       _v.copy(P.wPos).addScaledVector(P.wUp, 0.3); _u.copy(goal).sub(_v); const dist = _u.length(); RC.set(_v, _u.normalize()); RC.far = dist
-      let hit = RC.intersectObjects(OCC, false)[0]
+      let hit = HZ.k > .3 && HZ.view.clear ? null : RC.intersectObjects(OCC, false)[0] // the fishing view already chose a clear line
       if (hit) for (const t of [0.3, 0.55, 0.8]) { _cv.copy(_u).lerp(P.wUp, t).normalize(); RC.set(_v, _cv); RC.far = dist // a house in the way: first try looking down at her from higher up, over the roof
         if (!RC.intersectObjects(OCC, false).length) { _cv.copy(_u).lerp(P.wUp, Math.min(0.9, t + 0.18)).normalize(); goal.copy(_v).addScaledVector(_cv, dist); hit = null; break } } // a little higher than just clear: the blocker is a simple shape
       if (hit) { const d = hit.distance - 0.12, minD = 0.9 * cz // still blocked (the free orbit swings round houses often)
         if (d >= minD) goal.copy(_v).addScaledVector(_u, d).addScaledVector(P.wUp, 0.15 * (1 - hit.distance / dist)) // room before the wall: stop in front of it
         else goal.copy(_v).addScaledVector(P.wUp, minD).addScaledVector(_u, Math.max(0.08, d)) } // she's right by the wall: tip up over her head and look down (never through the wall, never a head-filling close-up)
       camera.position.lerp(goal, blend); camera.up.lerp(P.wUp, blend).normalize()
-      look.lerp(_v.copy(P.wPos).addScaledVector(P.wUp, 0.32 - 0.12 * FZ.k + .48 * ss(.22, .5, -CAM.pitch)).addScaledVector(CAMH.w, 0.2 + 0.15 * FZ.k), blend); if (SKY.k > 0.001) { const e = SKY.k * SKY.k * (3 - 2 * SKY.k); look.lerp(_cv.copy(P.wPos).addScaledVector(P.wUp, SKY.shot.lookUp).addScaledVector(CAMH.w, SKY.shot.ahead), e) } camera.lookAt(look) // polish: gentler look-ahead
+      look.lerp(_v.copy(P.wPos).addScaledVector(P.wUp, 0.32 - 0.12 * FZ.k + .48 * ss(.22, .5, -CAM.pitch)).addScaledVector(CAMH.w, 0.2 + 0.15 * FZ.k).lerp(HZ.view?.mid ?? P.wPos, HZ.k), blend); if (SKY.k > 0.001) { const e = SKY.k * SKY.k * (3 - 2 * SKY.k); look.lerp(_cv.copy(P.wPos).addScaledVector(P.wUp, SKY.shot.lookUp).addScaledVector(CAMH.w, SKY.shot.ahead), e) } camera.lookAt(look) // polish: gentler look-ahead
     } else if (VIEW.mode === 'hero') {
       _s.crossVectors(P.wUp, P.wFwd)
       goal.copy(P.wPos).addScaledVector(P.wFwd, 0.95).addScaledVector(_s, 0.45).addScaledVector(P.wUp, 0.42)

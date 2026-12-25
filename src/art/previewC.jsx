@@ -35,9 +35,9 @@ function Tutorial() {
 // ---------------- fish icons ----------------
 function FishIcons() {
   useCss(); const [m, setM] = useState(null)
-  useEffect(() => { Promise.all([import('./fish/icons.jsx'), import('../game/fishTable.js'), import('../game/itemsC.js')]).then(([, t, c]) => { setM({ t, c }); ready() }) }, [])
+  useEffect(() => { Promise.all([import('../game/fishTable.js'), import('../game/itemsC.js')]).then(([t, c]) => { setM({ t, c }); ready() }) }, [])
   if (!m) return null
-  return <div className="pc-wrap"><IconDefs /><div className="pc-sec">Stage C fish · 12 species</div>
+  return <div className="pc-wrap"><IconDefs /><div className="pc-sec">Fish · 30 species</div>
     <div className="pc-icons">{m.t.FISH.map(f => <div key={f.id} className="pc-ic"><Icon id={f.id} size={+(q.get("sz") || 96)} /><span>{m.c.FISH_TEXT[f.id].name}</span><small>{f.rarity} · {f.spots.join('/')}</small><code>{f.id}</code></div>)}</div>
     <div className="pc-sec" style={{ fontSize: 20 }}>Inline sizes (bag / chips)</div>
     <div className="pc-row">{m.t.FISH.map(f => <Icon key={f.id} id={f.id} size={44} />)}</div><div className="pc-row">{m.t.FISH.map(f => <Icon key={f.id} id={f.id} size={28} />)}<Icon id="fish" size={28} /></div></div>
@@ -60,11 +60,11 @@ function Labels({ items }) { const cam = useThree(s => s.camera), size = useThre
   useEffect(() => { const host = document.createElement('div'); host.className = 'pc-labels'; host.id = 'pc-labels'; document.body.appendChild(host); return () => host.remove() }, [])
   useEffect(() => { const h = document.getElementById('pc-labels'); if (h) h.innerHTML = pts.map(p => `<div class="pc-lab" style="left:${p.x}px;top:${p.y}px">${p.t}<small>${p.s}</small></div>`).join('') }, [pts]); return null }
 function FishLineup({ M, T, C }) {
-  const ids = q.get('only') ? [q.get('only')] : T.FISH_IDS, lo = q.get('q') === 'lo', cols = ids.length === 1 ? 1 : 4
+  const ids = q.get('only') ? [q.get('only')] : T.FISH_IDS, lo = q.get('q') === 'lo', lod = lo ? 'lo' : q.get('q') === 'fine' ? 'fine' : 'hi', cols = ids.length === 1 ? 1 : 4
   const cells = ids.map((id, i) => { const c = i % cols, r = Math.floor(i / cols); return { id, p: [(c - (cols - 1) / 2) * 1.25, -(r - 1) * 0.95, 0] } })
-  const labels = cells.map(c => { const g = M.buildFishGeometry(c.id, lo ? 'lo' : 'hi'); return { p: [c.p[0], c.p[1] - 0.3, 0], t: C.FISH_TEXT[c.id].name, s: `${c.id} · ${g.userData.tris} tris (+ink ${M.fishHullGeometry(g).index ? M.fishHullGeometry(g).index.count / 3 : 0})` } })
+  const labels = cells.map(c => { const g = M.buildFishGeometry(c.id, lod); return { p: [c.p[0], c.p[1] - 0.3, 0], t: C.FISH_TEXT[c.id].name, s: `${c.id} · ${g.userData.tris} tris (+ink ${M.fishHullGeometry(g).index ? M.fishHullGeometry(g).index.count / 3 : 0})` } })
   return <><Cam pos={ids.length === 1 ? [0.2, 0.25, 1.6] : [0, 0.25, 7.4]} look={[0, ids.length === 1 ? 0 : 0.05, 0]} /><Lights />
-    {cells.map(c => <M.FishModel key={c.id} id={c.id} size={100} scale={c.id === 'pufferfish' ? 0.62 : 0.86} quality={lo ? 'lo' : 'hi'} ink={0.0065} position={c.p} rotation={c.id === 'flounder' ? [0.95, -0.25, 0.15] : [0.12, -0.42, 0.03]} />)}
+    {cells.map(c => <M.FishModel key={c.id} id={c.id} size={100} scale={c.id === 'pufferfish' ? 0.62 : 0.86} quality={lod} ink={0.0065} position={c.p} rotation={c.id === 'flounder' ? [0.95, -0.25, 0.15] : [0.12, -0.42, 0.03]} />)}
     {!q.has('nolabels') && <Labels items={labels} />}</>
 }
 function School({ M }) { const id = q.get('fish') || 'koi', n = +(q.get('n') || 40)

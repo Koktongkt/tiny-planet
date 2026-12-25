@@ -34,18 +34,18 @@ Widths use world units before camera adjustment. Special materials keep their ow
 | Fireflies | Sky, meadow, forest and lakeside | Luminous points and halos | glow | [sky.jsx](../src/world/sky.jsx) · [drift.js](../src/art/season/drift.js) |
 | Pond fish | Bakery and lookout | Single translucent profile | silhouette | [BakeryPond.jsx](../src/world/BakeryPond.jsx) |
 | Jumping fish | Lake shoal | Blue back, light belly and split tail | prop | [LakeLife.jsx](../src/world/LakeLife.jsx) · [lakeEvents.js](../src/world/lakeEvents.js) |
-| Silver Minnow | lake, river | #7d9aa6 back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
-| Crucian Carp | lake | #8a7238 back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
-| Koi | lake | #fbf3e6 back, fan tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
-| Whiskered Catfish | lake, river | #5d5a4a back, round tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
-| Lord of the Lake | lake | #5e7148 back, fan tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
-| Sweetfish | river | #8a8d55 back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
-| Mountain Char | river | #5f6b4c back, round tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
-| Pond Loach | river, lake | #8c7a5a back, round tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
-| Mackerel | harbour | #3f8f8c back, moon tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
-| Red Sea Bream | harbour | #e2706a back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
-| Flounder | harbour | #9a8566 back, round tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
-| Pufferfish | harbour, rocks | #c7b46a back, round tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Silver Minnow | lake, river | #8fd3e2 back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Crucian Carp | lake | #a18f62 back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Koi | lake | #fffaf0 back, fan tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Whiskered Catfish | lake, river | #567078 back, round tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Lord of the Lake | lake | #34518c back, fan tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Sweetfish | river | #709583 back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Mountain Char | river | #5e857d back, round tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Pond Loach | river, lake | #ac9059 back, round tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Mackerel | harbour | #558eac back, moon tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Red Sea Bream | harbour | #f28a80 back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Flounder | harbour | #a58761 back, round tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
+| Pufferfish | harbour, rocks | #d9b75c back, round tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
 | Common Carp | lake | #967443 back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
 | Bitterling | lake | #489895 back, fork tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |
 | Rainbow Trout | river | #538771 back, round tail | swim | [geometry.js](../src/art/fish/geometry.js) · [material.js](../src/art/fish/material.js) |

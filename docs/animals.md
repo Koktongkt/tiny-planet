@@ -114,7 +114,7 @@ Use the original visibility rule for each habitat. For instance, rain sends shee
 
 ### Fish
 
-The [species table](../src/game/fishTable.js) supplies IDs, catch sizes in centimetres, habitats, seasons, weather and weights. Add matching [art](../src/art/fish/art.js) and [labels](../src/game/itemsC.js) with that ID. The directory reads these directly. Fish are length one, nose +X. The [swim material](../src/art/fish/material.js) moves the body and masked hull together. Preserve the high and low detail caches and [museum instances](../src/art/museum/MuseumInterior.jsx). Pond silhouettes and the lake jump have separate routes and never add catch records.
+The [species table](../src/game/fishTable.js) supplies IDs, catch sizes in centimetres, habitats, seasons, weather and weights. Add matching [art](../src/art/fish/art.js) and [labels](../src/game/itemsC.js) with that ID. The directory reads these directly. Fish are length one, nose +X, soft and round, with cushion fins, a cream belly and a big shiny eye (KT, 25 December 2026: every fish in one style, no angular models or thick-outline drawings). [Geometry](../src/art/fish/geometry.js) has three levels: `fine` for the one fish on her line and the pictures, `hi` and `lo` for the museum tank. The pictures in the satchel, guide and catch card are renders of the same models: after changing a fish, run `studios/fishArt.js` in an empty Vite page and save `window.baked` as `src/ui/bag/catches.webp`. The [swim material](../src/art/fish/material.js) moves the body and masked hull together. Preserve the high and low detail caches and [museum instances](../src/art/museum/MuseumInterior.jsx). Pond silhouettes and the lake jump have separate routes and never add catch records.
 
 ## Checks
 
@@ -138,7 +138,7 @@ With the development server running, use the following views.
 | --- | --- |
 | `/petstudio.html?lineup` | Player, Pip, Mochi, rabbit and songbird at gameplay scale. Add `&wide` for distance or `&cats` for Kinako. |
 | `/petstudio.html?one&pet=kinako&yaw=.63` | Substitute `pip` or `mochi`. Add `&pose=sit`, `&pose=lie` or `&closed` to inspect the face and legs. |
-| `/preview.html?m=fish` and `/preview.html?m=school&fish=koi` | Species silhouettes, markings and instance motion. |
+| `/preview.html?m=fish&q=fine`, `/preview.html?m=fishicons` and `/preview.html?m=school&fish=koi` | Species silhouettes, markings and instance motion. |
 | `/?out&at=lake&t=day` | Compare ordinary visits and boat avoidance. Repeat at the meadow, forest and harbour. Include dusk, night, touch and orbit views. |
 
 ## Approved decisions
