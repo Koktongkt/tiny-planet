@@ -319,9 +319,10 @@ export function GameWorld() {
         if(!p.rowing&&!p.sailing)p.fwd.copy(sp.n).projectOnPlane(p.n).normalize()
         p.target=null
         G.onActivity?.('fish')
-        startAct('cast',{dur:CAST_SECONDS,lock:CAST_SECONDS,item:'rod',sound:false})
+        const hands=q.get('fishing')==='hands' // rough try-out: her cast waits for the player's own wind-up
+        if(!hands)startAct('cast',{dur:CAST_SECONDS,lock:CAST_SECONDS,item:'rod',sound:false})
         const now=performance.now()
-        G.ui.fish={companion:sp.companion,spot:sp.id,target:sp,t0:now,castStart:now,design:q.get('rodStyle')||G.s.unlocked['wear:rod']||(p.sailing||p.rowing?'tide':'willow')}
+        G.ui.fish={companion:sp.companion,spot:sp.id,target:sp,t0:now,castStart:hands?null:now,hands,design:q.get('rodStyle')||G.s.unlocked['wear:rod']||(p.sailing||p.rowing?'tide':'willow')}
         emit();return
       }
       pickup(sp)

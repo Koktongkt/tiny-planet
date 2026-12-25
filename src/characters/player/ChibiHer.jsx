@@ -401,7 +401,7 @@ export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: 
   // anim pass 2 (KT: too bouncy): a low rounded bob instead of a hop, weight carried in the hips and shoulders (more sway
   // and twist), a softer footfall squash, a slightly longer stride
   walk: { rate: 11, stride: 0.6, knee: 0.8, bounce: 0.011, smooth: true, land: 0.35, arm: 0.72, lean: 0.06, twist: 0.15, sway: 0.095, idle: 'contra' },
-  ext: { life: (B, st, dt, t, R_, mem, state) => { const L = mem.life || (mem.life = makeLife(Math.random, CHIBI.motion)); st.life = L; L.B = B; L.R = R_; if (typeof window !== 'undefined') window.__herLife = L
+  ext: { life: (B, st, dt, t, R_, mem, state, S) => { const L = mem.life || (mem.life = makeLife(Math.random, CHIBI.motion)); st.life = L; L.B = B; L.R = R_; if (typeof window !== 'undefined') window.__herLife = L
     const P = window.__herProf, t0 = P ? performance.now() : 0
     // Outdoors she feels the same gust as the grass and the villagers.
     const air = mem.air ??= calm()
@@ -422,7 +422,7 @@ export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: 
     if (st.wind && !LIFE_OFF) { const W = mem.weather ??= makeWeather('her', REDUCED); W.step(st, dt, air, 0); if (!st.act && !st.fishing) W.pose(B, false) }
     // Keep the waving palm outside the bob at the top of the arc.
     if (fit && st.act === "wave") B.upR.rotation.z -= .74 * (st.actW ?? 1)
-    L.F = fishPhase(st); fishPose(L.F, B, st, dt, t, L); waterPose(waterPhase(st), B, st, dt, t, L)
+    L.rig = S; L.F = fishPhase(st); fishPose(L.F, B, st, dt, t, L); waterPose(waterPhase(st), B, st, dt, t, L)
     if (P) { P.ms += performance.now() - t0; P.n++ } }, // window.__herProf = { ms: 0, n: 0 }: CPU time of the life layer (perf runs)
   post: (R_, st, dt, t) => {
     // Once the quilt reaches the satchel, keep its brass hardware under the fabric.

@@ -51,8 +51,8 @@ export function makeWaterView(id,size){
   function draw(bob,s,dip,leftForearm,grip){
     if(root.parent!==bob)bob.add(root)
     const phase=s.state,t=s.t
-    const wait=phase==='wait',bite=phase==='bite',reel=phase==='reel',land=phase==='caught',miss=phase==='slipped'
-    root.visible=phase!=='cast'
+    const wait=phase==='wait',bite=phase==='bite',reel=phase==='reel'||phase==='lift',land=phase==='caught',miss=phase==='slipped'
+    root.visible=phase!=='cast'&&phase!=='ready'
     if(!root.visible)return
     const near=wait?Math.max(0,1-t/(s.wait*.84)):0
     const thrash=reel?Math.sin(9*t):0
@@ -91,7 +91,7 @@ export function makeWaterView(id,size){
     ring.position.y=.004+dip
     ring.scale.setScalar(.016+Math.max(0,u)*(wait?.066:.128))
     ring.material.opacity=(1-u)*(wait?.6:.85)
-    tension.visible=reel
+    tension.visible=reel&&!s.hands
     tension.position.y=.006+dip
     tension.geometry.setDrawRange(0,6*Math.ceil(s.tension*40))
     tension.material.opacity=s.tension>.72?.96:.38

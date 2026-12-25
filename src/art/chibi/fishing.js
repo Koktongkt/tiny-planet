@@ -11,6 +11,8 @@ import { CAST_SECONDS } from '../../game/castSites.js'
 import {swell,waveHeight} from '../../world/harbourSwell.js'
 import { planetRef } from '../../common.jsx'
 import { R, LAKE_W, HARB_W } from '../../world.js'
+import { reachHand } from './cartGrip.js'
+import { HANDS } from '../../systems/handline.js'
 import { WATER_DROP } from '../../world/shoreSetting.js' // water is drawn this much below its gameplay level
 
 const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
@@ -18,12 +20,19 @@ const lerp = (a, b, k) => a + (b - a) * k
 export const ROD_L = 0.345 // rod length in her body units (she is ~0.37 tall)
 export const CAST_DUR = CAST_SECONDS
 
+const HELD={pull:0,power:0,lean:0,yank:0,lift:0,crank:0,rate:0}
 // ---- which phase she is in ----
 export function fishPhase(st) {
   const w = typeof window !== 'undefined' ? window : {}
   if (w.__herFish) return w.__herFish
   const session=w.__game?.G?.ui?.fish
   const active=session?.reel
+  if(session?.hands){ // her pose follows the player's own hand, move for move
+    if(!active)return {phase:'ready',k:0,hands:HELD}
+    const phase=active.state
+    return {phase,k:phase==='cast'?.435+.565*Math.min(1,active.t/HANDS.castS):Math.min(1,active.t/REEL.landingS),
+      prog:active.prog,fx:active.fx,hold:active.holding,tension:active.tension,nibble:active.nibble,hands:active}
+  }
   if(active){
     const phase=active.state
     const k=phase==='cast'?active.t/CAST_DUR:Math.min(1,active.t/REEL.landingS)
@@ -48,8 +57,9 @@ export function fishPose(F, B, st, dt, t, L) {
   const m = (o, a, v) => { o.rotation[a] += (v - o.rotation[a]) * w }
   // rod pitch (rad above horizontal, in her root frame), set per phase; the rod is posed from it in fishPost
   let rp = 0.45, ry = 0, lean = 0.02, twist = 0, upR = -0.95, foR = -0.55, zR = 0.12, upL = -0.38, foL = -0.65, zL = -0.15, head = 0.06, mood = null
-  if (P === 'cast') {
-    const grip = sst(0, 0.12, k), back = sst(0.09, 0.415, k), snap = sst(0.435, 0.625, k), settle = sst(0.62, 0.95, k)
+  const H=F?.hands
+  if (P === 'cast' || P === 'ready') {
+    const grip = sst(0, 0.12, k), back = P==='ready' ? H.pull : H ? .3+.7*H.power : sst(0.09, 0.415, k), snap = sst(0.435, 0.625, k), settle = sst(0.62, 0.95, k)
     const wind = back * (1 - snap) // 1 = fully wound up
     rp = lerp(lerp(0.45, 2.03, wind), lerp(0.05, 0.45, settle), snap) // tip back over her shoulder, then whipped forward, then up to rest
     ry = -0.34 * wind // wound up, the rod sits over her right shoulder (clear of her head and hair)
@@ -60,6 +70,12 @@ export function fishPose(F, B, st, dt, t, L) {
     if(st.act!=='sit')st.footBack = wind * (1 - snap)
   } else if (P === 'wait') { rp = 0.45 + 0.04 * Math.sin(t * 1.7); head = 0.1 + 0.02 * Math.sin(t * 0.7)+.055*(F.nibble||0);rp-=.075*(F.nibble||0) }
   else if (P === 'bite') { const yank = .14* Math.exp(-k*6)+.035*Math.sin(t*8); rp = 0.2 - yank; lean = 0.1; head = 0.16; upR = -1.0; foR = -0.45; mood = 'wow' }
+  else if (H && (P === 'reel' || P === 'lift')) { // braced; the rod answers the thumb's side pull, the fish's weight and each turn of the reel
+    const lean2=H.lean,beat=Math.sin(H.crank)*Math.min(1,H.rate),work=Math.min(1,Math.abs(lean2)+H.yank)
+    rp=.72+.5*H.yank+.16*Math.abs(lean2)-.26*(F.tension||0)+.035*beat; ry=-.72*lean2+((F.fx??.5)-.5)*.28
+    lean=-.05-.17*work+.02*beat; twist=-.42*lean2+.12; head=.05-.05*H.yank
+    upR=-.95-.4*H.yank-.12*work; foR=-.8; zR=-.05; upL=-.95; foL=-1; zL=.4
+    mood=H.run||(F.tension||0)>.6?'strain':H.yank>.3?'wow':null; st.brace=.55+.45*work }
   else if (P === 'reel') { // KT: both hands on the rod, heaving it up in pumps from a braced, knees-bent stance
     const pp = 0.5 + 0.5 * Math.sin(t * 4.2), hard = F.hold ? 1 : 0.6, side = ((F.fx ?? 0.5) - 0.5) * 0.8
     rp = 0.5 + 0.55 * pp * hard - .3*(F.tension||0); ry = side; lean = -0.06 - 0.16 * pp * hard; twist = -side * 0.35 + 0.22
@@ -67,6 +83,7 @@ export function fishPose(F, B, st, dt, t, L) {
     head = -0.04 * pp; mood = 'strain'; st.brace = 1 }
   else if (P === 'caught') { const up = sst(0, 0.35, k); rp = lerp(0.85, 1.45, up); lean = -0.08; upR = -1.5; foR = -1.05; upL = -1.4; foL = -1.2; head = -0.06; mood = 'wow'; st.hop = st.act==='sit'?0:Math.sin(Math.min(1, k * 1.6) * Math.PI) }
   else if (P === 'slipped') { const sl = sst(0, 0.3, k); rp = lerp(0.85, 0.25, sl); lean = 0.08 * sl; head = 0.2 * sl; upR = -0.85; foR = -0.45 }
+  if(H&&P==='wait')rp+=.35*H.lift
   L.rodP = rp; L.rodY = ry; st.actMood = mood
   m(B.upR, 'x', upR); m(B.foR, 'x', foR); m(B.upR, 'z', zR); m(B.upL, 'x', upL); m(B.foL, 'x', foL); m(B.upL, 'z', zL)
   m(B.chest, 'y', twist); m(B.root, 'x', lean); m(B.chest, 'x', lean * 0.6); B.head.rotation.x += (head - 0.04) * w
@@ -122,6 +139,7 @@ const BOB_N = 20
 // ---- the rod in her right hand: oriented each frame in her root frame (pitch rodP, yaw rodY), so the cast reads cleanly ----
 export function makeFishing(celMat, inkMat) {
   const rod = new THREE.Group(), body = new THREE.Mesh(rodGeo(), celMat), ink = new THREE.Mesh(body.geometry, inkMat); rod.add(body, ink); rod.visible = false
+  const crank=makeCrank(celMat,inkMat); crank.visible=false; rod.add(crank)
   const lineGeo = new THREE.BufferGeometry(); lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((BOB_N + 1) * 3), 3))
   const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: '#fbf8f0' })); line.frustumCulled = false; line.visible = false
   const bob = new THREE.Group(), red = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#e0503f' })), wht = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fbf6ec' }))
@@ -129,7 +147,61 @@ export function makeFishing(celMat, inkMat) {
   const ripple=new THREE.Mesh(new THREE.RingGeometry(.93,1,48),new THREE.MeshBasicMaterial({color:'#f2fff9',transparent:true,depthWrite:false,side:THREE.DoubleSide}))
   ripple.rotation.x=-Math.PI/2
   bob.add(ripple)
-  return { rod, line, bob, ripple, tgt: new THREE.Vector3(), from: new THREE.Vector3(), land: 0, has: false }
+  return { crank, rodMeshes:[body,ink], rod, line, bob, ripple, tgt: new THREE.Vector3(), from: new THREE.Vector3(), land: 0, has: false }
+}
+
+// Once a fish is on, the rod passes to her left fist and her right hand winds, like a right-handed angler. The
+// handle turns with the player's circles, and that hand stays on the knob.
+const CRANK_R=.025
+function makeCrank(cel,ink){
+  const tint=(g,hex)=>{const c=new THREE.Color(hex),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([c.r,c.g,c.b],i*3);g.setAttribute('color',new THREE.BufferAttribute(a,3));g.setAttribute('aKind',new THREE.BufferAttribute(new Float32Array(n),1));g.deleteAttribute('uv');return g.toNonIndexed()}
+  const arm=new THREE.CylinderGeometry(.0024,.0024,CRANK_R,6);arm.rotateX(Math.PI/2);arm.translate(.015,0,CRANK_R/2)
+  const knob=new THREE.SphereGeometry(.0062,10,8);knob.translate(.02,0,CRANK_R)
+  const geo=mergeGeometries([tint(arm,'#fbd283'),tint(knob,'#e6533a')]),g=new THREE.Group()
+  g.add(new THREE.Mesh(geo,cel),new THREE.Mesh(geo,ink));g.position.set(0,-.01,.036)
+  return g
+}
+const _knob=new THREE.Vector3(),_pull=new THREE.Vector3(),_rest=new THREE.Vector3()
+function flexRod(FS,F,H,B,L){
+  const side=window.__game?.G?.ui?.fish?.viewSide??-1
+  FS.crank.rotation.x=side<0?Math.PI-H.crank:H.crank // clockwise on screen from whichever side we watch
+  // Bend toward the float by how hard the line pulls. On the cast the tip lags behind the snap.
+  let amount=0
+  const P=F.phase
+  if(P==='reel'||P==='lift')amount=.025+.13*(F.tension||0)+.05*H.yank
+  else if(P==='bite')amount=.035
+  else if(P==='caught')amount=.05
+  if(P==='cast')_pull.set(0,1,0),amount=.075*H.power*Math.max(0,1-Math.abs(F.k-.53)/.1)
+  else if(P==='ready')_pull.set(0,-1,0),amount=.02*H.pull
+  else{_pull.copy(FS.bob.position);FS.rod.worldToLocal(_pull);_pull.z=0;if(_pull.lengthSq()<1e-6)_pull.y=-1;_pull.normalize()}
+  const b=FS.bent,x=_pull.x*amount,y=_pull.y*amount
+  if(b.x>1){b.x=x;b.y=y}else{b.x+=(x-b.x)*.35;b.y+=(y-b.y)*.35}
+  const from=b.source.attributes.position.array,to=b.geo.attributes.position.array,d=Math.hypot(b.x,b.y)
+  for(let i=0;i<from.length;i+=3){
+    const u=Math.max(0,(from[i+2]-.07)/(ROD_L-.07)),k=u*u
+    to[i]=from[i]+b.x*k;to[i+1]=from[i+1]+b.y*k;to[i+2]=from[i+2]-.35*d*k
+  }
+  b.geo.attributes.position.needsUpdate=true
+}
+
+const GRIP=new THREE.Vector3(-.002,.19,.058),_hand=new THREE.Vector3(),_grip=new THREE.Vector3(),_turn=new THREE.Quaternion()
+// _q holds the rod's world turn. Place the rod first, bring both hands to it, then hang it back on the moved forearm.
+function twoHands(FS,F,H,B,L,dt,root){
+  const on=F.phase==='reel'||F.phase==='lift'
+  FS.swap=(FS.swap||0)+((on?1:0)-(FS.swap||0))*Math.min(1,dt*9)
+  if(FS.swap<.01){FS.rod.position.set(0,0,0);return}
+  const k=FS.swap
+  FS.rod.parent.getWorldPosition(_hand)
+  _grip.copy(GRIP)
+  _grip.y+=.018*H.yank;_grip.z-=.012*(F.tension||0);_grip.x-=.012*H.lean
+  root.localToWorld(_grip);_grip.lerpVectors(_hand,_grip,k)
+  const angle=FS.crank.rotation.x,size=root.getWorldScale(_rest).x
+  _knob.set(.026,-CRANK_R*Math.sin(angle),CRANK_R*Math.cos(angle)).add(FS.crank.position).multiplyScalar(size).applyQuaternion(_turn.copy(_q)).add(_grip)
+  reachHand(B,L.rig,'R',_knob.lerp(_hand,1-k))
+  _knob.copy(B.foL.localToWorld(_rest.copy(L.rig.hdL).sub(L.rig.elL))).lerp(_grip,k)
+  reachHand(B,L.rig,'L',_knob)
+  B.foR.updateWorldMatrix(true,true)
+  FS.rod.position.copy(FS.rod.parent.worldToLocal(_grip))
 }
 
 /** after her pose: hold the rod in her right fist, string the line from the tip to the bobber, fly / bob / pull the bobber */
@@ -138,12 +210,18 @@ export function fishPost(FS, B, F, L, t, dt, root) {
   const choice=window.__game?.G?.ui?.fish?.design || window.__herFish?.design || FS.design || 'willow'
   FS.design=choice
   const geometry=rodGeo(Object.hasOwn(rods,choice)?choice:'willow')
-  for(const mesh of FS.rod.children)mesh.geometry=geometry
+  const H=F?.hands
+  FS.crank.visible=!!H
+  if(H){if(FS.bent?.source!==geometry){FS.bent?.geo.dispose();FS.bent={source:geometry,geo:geometry.clone(),x:9,y:9}}}
+  for(const mesh of FS.rodMeshes)mesh.geometry=H?FS.bent.geo:geometry
   // rod: hand position is the rod group's origin (it is a child of the forearm at the hand); orient it in the root frame
   root.updateWorldMatrix(true, false); B.foR.updateWorldMatrix(true, false)
   root.getWorldQuaternion(_q); _e.set(-(L.rodP ?? 0.45), L.rodY ?? 0, 0, 'YXZ'); _q2.setFromEuler(_e); _q.multiply(_q2)
+  if(H&&L.rig)twoHands(FS,F,H,B,L,dt,root)
+  else{FS.rod.position.set(0,0,0);FS.swap=0}
   B.foR.getWorldQuaternion(_q2).invert(); FS.rod.quaternion.copy(_q2.multiply(_q)); FS.rod.updateWorldMatrix(true, false)
-  const tip = _a.set(0, 0, ROD_L).applyMatrix4(FS.rod.matrixWorld)
+  if(H)flexRod(FS,F,H,B,L)
+  const tip = _a.set(H?FS.bent.x:0, H?FS.bent.y:0, ROD_L-(H?.35*Math.hypot(FS.bent.x,FS.bent.y):0)).applyMatrix4(FS.rod.matrixWorld)
   // target on the water: the fishing spot, else (studio) a point ahead of her on the ground
   root.getWorldPosition(_b); _up.set(0, 1, 0).applyQuaternion(root.getWorldQuaternion(_q)); _f.set(0, 0, 1).applyQuaternion(_q)
   const sp = typeof window !== 'undefined' && window.__game?.G?.ui?.fish && (window.__game.G.ui.fish.target || window.__layout?.spots?.find(s => s.id === window.__game.G.ui.fish.spot))
@@ -164,7 +242,7 @@ export function fishPost(FS, B, F, L, t, dt, root) {
     _f.cross(_up).normalize()
     FS.tgt.addScaledVector(_f,(session.fx-.5)*.29)
   }
-  if (P === 'cast') { const fly = THREE.MathUtils.clamp((k-.56)/.37,0,1)
+  if (P === 'cast' || P === 'ready') { const fly = THREE.MathUtils.clamp((k-.56)/.37,0,1)
     if (fly <= 0) { bp.copy(tip).addScaledVector(_up, -0.042); FS.from.copy(bp); FS.released=false; sag = 0 } // hanging at the tip while she winds up
     else { if(!FS.released){FS.from.copy(tip).addScaledVector(_up,-.042);FS.released=true}
       bp.copy(FS.from).lerp(FS.tgt,fly).addScaledVector(_up,.65*fly*(1-fly));sag=.015+.035*fly }
@@ -175,7 +253,7 @@ export function fishPost(FS, B, F, L, t, dt, root) {
     bp.addScaledVector(_f,.012*Math.sin(k*8)*lift)
     sag=.006
   }else{
-    if(P==='reel'){dip=.008+.006*Math.sin(t*9);sag=.026-.024*(F.tension||0)}
+    if(P==='reel'||P==='lift'){dip=.008+.006*Math.sin(t*9);sag=.026-.024*(F.tension||0)}
     else if(P==='bite'){dip=.03+.004*Math.sin(t*11);sag=.009}
     else if(P==='slipped'){dip=-.003*Math.sin(k*9);sag=.092}
     else dip=.012*(F?.nibble||0)-.003*Math.sin(t*2.4)
@@ -189,6 +267,7 @@ export function fishPost(FS, B, F, L, t, dt, root) {
     FS.ripple.scale.setScalar(.012+.102*Math.sqrt(age))
     FS.ripple.material.opacity=.88*(1-age/1.15)
   }
+  FS.line.material.color.set(H&&(F.tension||0)>.78?'#ff9a7d':'#fbf8f0')
   FS.bob.position.copy(bp); FS.bob.quaternion.copy(root.getWorldQuaternion(_q))
   if(session)cast.waterView?.draw(FS.bob,session,dip,B.foL,FS.rod.parent?.position)
   // line: tip -> bobber with a parabolic sag (planet-local "down")
