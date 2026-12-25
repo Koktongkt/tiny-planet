@@ -125,14 +125,15 @@ const g0 = G.onGather
 G.onGather = (item) => { g0 && g0(item); if(['firefly','river_stone'].includes(item))G.fieldBook?.study(item); if (C.note(S().journal, item, S().day)) toast(`${nm(item)} — added to your journal.`, item); tut('gather') }
 export const journal = (tab) => tab === 'photos' ? S().photos.list.map(p => ({ ...p, src: photoStore()[p.id] })) : C.entries(tab, S())
 export const donatable = () => offers(S())
-export function donate(id,displayName) {
+// quiet: the museum panel says thank you itself
+export function donate(id,displayName,quiet) {
   if (!acceptOriginal(S(),id)) return false
   G.fieldBook?.study(id)
   SB.Fr.addHearts(S().friends, C.HOSHINO, 0.5, S().day) // Journal: meeting + heart milestones on that day
   const cases = C.caseCount(S()), full = cases.n === cases.of && S().museum.full == null
   if (full) S().museum.full = S().day
   const line = full ? C.HALL_LINE : null
-  toast(line ? `Professor Hoshino: "${line}"` : `Professor Hoshino: "Splendid! ${displayName||nm(id)} is now in the collection."`, id, 4200)
+  if (!quiet) toast(line ? `Professor Hoshino: "${line}"` : `Professor Hoshino: "Splendid! ${displayName||nm(id)} is now in the collection."`, id, 4200)
   emit(); return line || true
 }
 export function digAt(spot) {

@@ -374,8 +374,8 @@ Run `node --test tests/unit/{social-collections,monkey-actions}.test.mjs`. In th
 
 ## J · Phases 37–40 · Hoshino’s exhibitions
 
-- **37 · Donations.** Talk to Hoshino, or open the ledger when he is away. Confirm a single unstarred original. The existing eleven cases update individually and their completion is counted separately. Other specimens appear in the catalogue. Plinths open their own records.
-- **38 · Exhibitions.** Count 76 unique entries. A catch record counts even after release. Wildlife accepts a Field Guide observation or a player-selected album photo. Keep old sketch and research note flags. The museum stores references to photos.
+- **37 · Donations.** Talk to Hoshino, or open the ledger when he is away. Tap an unstarred original and choose Give, or give one of each with a single confirmation. The item, his plaque note and the reward it reached or moved towards fill the page afterwards. An eligible original can also be given from the Collection, at a plinth too. The existing eleven cases update individually and their completion is counted separately. Other specimens appear in the catalogue. Plinths open their own records.
+- **38 · Exhibitions.** Count 76 unique entries. A catch files itself, kept or released, including catches from older saves. Undiscovered entries stay silhouettes with a hint, and never show their name. Wildlife accepts a Field Guide observation or a player-selected album photo. Keep old sketch and research note flags. The museum stores references to photos.
 - **39 · Field research.** On alternate mornings Hoshino walks to the door in place of his ordinary excavation, yielding to other commitments. The hall mounts the same ChibiHoshino and BatchMember as the outdoor walker after arrival. The portrait uses the [approved front view](characters/ref/hoshino-trousers-compare.jpg). The room layout is unchanged. The five dig stops retain daily availability. The [desk](../src/systems/museumDesk.js) offers trades for preview-only and off-season specimens. While summer is fixed all fish seasons are eligible. Time, habitat and weather still apply.
 - **40 · Rewards.** Round each threshold up. Claim once per prize. Six recipes are made on the Rewards page from unstarred ingredients. Place furnishings through Cottage → Decorate. Wear outfits via Rewards or Wardrobe. Select accessories or rod finishes via Rewards. Completing every entry unlocks the Master Curator outfit, rotating globe and signed plaque.
 
@@ -389,7 +389,7 @@ Run `node --test tests/unit/{social-collections,monkey-actions}.test.mjs`. In th
 | Wildlife | 3 | 1 · Satchel charm | 2 · Picnic blanket | Woodland outfit |
 | Seasons | 9 | 3 · Crown recipe | 5 · Wreath | Seasonal tree |
 
-Run `node --test tests/unit/exhibitions.test.mjs tests/unit/lake-field.test.mjs`. The museum smoke test covers the doorway handoff, ledger, hall layer and category widths. Compact screens use a wrapping gallery grid. The desktop rail keeps the same teal and cream selection colours.
+Run `node --test tests/unit/exhibitions.test.mjs tests/unit/lake-field.test.mjs`. The museum smoke test covers the doorway handoff, ledger, hall layer and category widths. The [panel](../src/ui/museum/Exhibitions.jsx) has three pages, Give, Collection and Rewards, in the Cloud pocket look KT chose on 25 December 2026. Shared pieces are in [pocket.css](../src/ui/pocket/pocket.css) (`pk-`) and are meant for the other cosy panels too: set `--pk-page` and `--pk-on` for a panel's colours. Museum rules are in [museum.css](../src/ui/museum/museum.css). Phones show the chosen item in a menu or a card under the grid. Desktop and sideways phones show it beside the grid. A badge on Rewards counts what is ready to claim. Every control is at least 44 px.
 
 ## Milestone K · Activity feedback
 

@@ -1,5 +1,5 @@
 // The lighthouse's pale granite carried on round the rest of the sea coast: groups of one to three just off the bank, with
-// uneven gaps, clear of the coves, the sea sanctuary and the harbour's own rocks (skerries). KT, 24 December 2026.
+// uneven gaps, clear of the sea sanctuary and the harbour's own rocks (skerries). KT, 24 December 2026.
 // Plain numbers, so the blocker list and the skiff's chart can read them at startup. Rows: [lat, lon, size] by group.
 import { R, dir } from '../world.js'
 

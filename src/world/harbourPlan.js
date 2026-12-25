@@ -114,7 +114,7 @@ export const coastGarden=[
  {id:'market-rinse',...inland(1.197,1.215,.12,.14),s:1,deck:true},
  {id:'market-flower-barrel',...inland(-1.068,.32),s:.78,r:.104/R,deck:true}
 ]
-// Small, irregular groups leave the entrances and the sandy coves unobstructed.
+// Small, irregular groups leave the entrances unobstructed.
 export const skerries=[
  [-.857,.969,.243],[-.883,1.011,.122],[-.951,1.173,.298],
  [-.967,1.238,.145],[-.925,1.358,.191],[-.967,2.18,.252],[-.951,2.25,.143],

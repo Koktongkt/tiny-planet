@@ -69,7 +69,7 @@ test('width: a creek at the spring, wider at the mouth', () => {
 test('water rules', () => {
   assert.equal(waterAt(unit(region('lake'))), true, 'lake centre')
   assert.equal(waterAt(dir(SEA_LAT - 0.2, 3.0)), true, 'open sea')
-  const shallow = dir(SEA_LAT - 0.02, 3.0); assert.ok(SEA_W - height(shallow) > 0 && SEA_W - height(shallow) < 0.12, 'test point is wadeable')
+  const shallow = dir(SEA_LAT - 0.03, 3.0); assert.ok(SEA_W - height(shallow) > 0 && SEA_W - height(shallow) < 0.12, 'test point is wadeable')
   assert.equal(waterAt(shallow), false, 'shoreline shallows')
   assert.equal(waterAt(unit(region('village'))), false, 'village centre')
   assert.equal(waterAt(riverDir(0.3)), true, 'mid-river')

@@ -5,7 +5,7 @@ import { budget } from './timing.mjs'
 import * as THREE from 'three'
 import { R, ZONES, zv, around, onBridgeDeck, JUMPS, height, SEA_W } from '../../src/world.js'
 import { PIERS, LAKE_DOCK_B } from '../../src/world/zoneLayout.js'
-import { inCove, shoreDist } from '../../src/world/shore.js'
+import { shoreDist } from '../../src/world/shore.js'
 import { turfBank } from '../../src/world/groundGeo.js'
 import { buildShoreKit, chunkKit, KEEP_CLEAR } from '../../src/world/shoreKit.js'
 import { coastRocks, coastReaches } from '../../src/world/coastRocks.js'
@@ -15,10 +15,10 @@ const kit = buildShoreKit(), tris = (g) => g ? g.index.count / 3 : 0
 const dirs = (g) => { const p = g.attributes.position, out = []; for (let i = 0; i < p.count; i += 3) out.push(new THREE.Vector3().fromBufferAttribute(p, i).normalize()); return out }
 const lip = dirs(kit.lip), ink = dirs(kit.ink)
 
-test('the lip runs round the sea coast only, and not in the coves', () => {
+test('the lip runs round the whole sea coast, and only there', () => {
   assert.ok(tris(kit.lip) > 1000 && tris(kit.lip) + tris(kit.ink) < 40000, `${tris(kit.lip)} + ${tris(kit.ink)} triangles`)
-  assert.ok(!lip.some(n => inCove(n)), 'a lip in a cove'); assert.ok(!lip.some(turfBank), 'a lip on the river or the lake')
-  for (const lon of [-2.6, -1.4, .3, 1.15, 2.4, 2.8]) assert.ok(lip.some(n => Math.abs(Math.atan2(n.x, n.z) - lon) < .1 && n.y < -.6), `no lip at longitude ${lon}`)
+  assert.ok(!lip.some(turfBank), 'a lip on the river or the lake')
+  for (const lon of [-2.68, -2.6, -1.68, -1.4, -.88, .3, 1.15, 2.4, 2.6, 2.8]) assert.ok(lip.some(n => Math.abs(Math.atan2(n.x, n.z) - lon) < .1 && n.y < -.6), `no lip at longitude ${lon}`)
 })
 
 test('the ink waterline: only where the ground does not draw the bank', () => {
@@ -51,11 +51,10 @@ test('build time', () => {
   assert.ok(ms < budget(300), `${ms.toFixed(0)} ms`)
 })
 
-test("the coast's rocks: in the water just off the bank, clear of the coves and the harbour's own", () => {
+test("the coast's rocks: in the water just off the bank, clear of the harbour's own", () => {
   for (const { n, s } of coastRocks) {
     const d = shoreDist(n)
     assert.ok(d < -.1 && d > -.6, `rock ${d.toFixed(2)} from the shore`); assert.ok(height(n) < SEA_W, 'rock on land')
-    assert.ok(!inCove(n, s + .15), 'rock in a cove')
     assert.ok(skerries.every(k => k.n.angleTo(n) * R > 1), "rock among the harbour's")
   }
   const reaches = coastReaches(); assert.ok(reaches.length <= 6); assert.equal(reaches.reduce((a, r) => a + r.rocks.length, 0), coastRocks.length)

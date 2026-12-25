@@ -140,7 +140,7 @@ function DiscoveriesPage({ sub, pick, setPick }) {
   return [left, <><div className="jb-blob"><It id={sel.id} size={104} /></div><div className="jb-rt">{name(sel.id)}</div>{f && <div className="jb-rsub">{cap(f.rarity === 'legend' ? 'legendary' : f.rarity)}</div>}<div className="jb-rule" />
     <p className="jb-rdesc">{desc(sel.id)}</p>
     <Box label="Notes"><dl className="jb-facts">{facts.map(([a, b]) => <React.Fragment key={a}><dt>{a}</dt><dd>{b}</dd></React.Fragment>)}</dl></Box>
-    <Foot>{sel.donated ? <span className="jb-bigstamp">IN THE MUSEUM{don != null && ' · '+D(don)}</span> : <div className="jb-hint">{f ? 'Exhibit your catch record in the Aquarium.' : 'Bring one to Hoshino at the lakeside museum.'}</div>}</Foot></>]
+    <Foot>{sel.donated ? <span className="jb-bigstamp">IN THE MUSEUM{don != null && ' · '+D(don)}</span> : <div className="jb-hint">Bring one to Hoshino at the lakeside museum.</div>}</Foot></>]
 }
 
 // ---------- Memories ----------
