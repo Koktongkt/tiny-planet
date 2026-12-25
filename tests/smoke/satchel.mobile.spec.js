@@ -35,6 +35,10 @@ test('phone satchel, guide, recipes and journal', async ({ page }) => {
   await button('Look closer', menu).tap(); await button('Favourite').tap(); await button('Eat').tap()
   await expect(button('Yes, eat')).toBeVisible(); expect(await inv('jam')).toBe(2)
   await button('Back').tap()
+  // Eating the last one closes its menu and leaves the satchel open.
+  await item('onigiri').tap()
+  for (const left of [1, 0]) { await button('Eat', menu).tap(); await expect.poll(() => inv('onigiri'), { timeout: 30_000 }).toBe(left) }
+  await expect(item('onigiri')).toHaveCount(0); await expect(menu).toHaveCount(0); await expect(pocket).toHaveAttribute('data-sec', 'satchel')
 
   // From an item to its guide page, on to a recipe, and back the same way.
   await item('mushroom').tap(); await button('Guide', menu).tap()
