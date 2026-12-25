@@ -10,7 +10,6 @@ import React, { useEffect, useState } from 'react'
 import { FILTERS, FILTER_IDS, filterCss, layerStyle } from './filters.js'
 import { HER_POSE_IDS, HER_POSE_LABELS } from '../../art/poses/herPoses.js'
 import { PET_POSE_IDS, PET_POSE_LABELS, PAIR_POSES, PAIR_POSE_IDS } from '../../art/poses/petPoses.js'
-import '../../art/parchment.css'
 import './photo.css'
 const ink = { fill: 'none', stroke: '#3b2f22', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }
 export const PHOTO_DEFAULT = { filter: 'none', pose: 'stand', petPose: { pip: null, mochi: null }, pair: null, frame: false, grid: false, hideUI: false }
@@ -51,21 +50,21 @@ export function PhotoMode({ value = PHOTO_DEFAULT, onChange, onShutter, onClose,
   // filter overlay layers sit OUTSIDE .tpp (which is a stacking context) so their mix-blend-mode reaches the WebGL canvas.
   // Mount <PhotoMode> where no ancestor has z-index / transform / opacity / filter, or the blend only sees transparency.
   return <><div className="tpp-layers" aria-hidden>{F.layers.map((L, i) => <i key={v.filter + i} style={layerStyle(L)} />)}</div>
-  <div className={'tpx tpp' + (v.hideUI ? ' hidden' : '') + (touch ? ' touch' : '')}>
+  <div className={'tpp' + (v.hideUI ? ' hidden' : '') + (touch ? ' touch' : '')}>
     {v.grid && <svg className="tpp-grid" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden><path d="M100 0 V300 M200 0 V300 M0 100 H300 M0 200 H300" /></svg>}
     {v.frame && <div className="tpp-mat" aria-hidden />}
     <svg className="tpp-corners" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><path d="M2 12 V2 H12 M88 2 H98 V12 M98 88 V98 H88 M12 98 H2 V88" /></svg>
     {flash > 0 && <div key={flash} className="tpp-flash" aria-hidden />}
-    {v.hideUI ? <button className="tpx-paper tpp-show" onClick={() => set({ hideUI: false })} aria-label="Show photo controls"><Doodle k="eye" /></button> : <>
+    {v.hideUI ? <button className="tpp-show" onClick={() => set({ hideUI: false })} aria-label="Show photo controls"><Doodle k="eye" /></button> : <>
       <div className="tpp-top">
-        <div className="tpx-paper tpp-tag"><Doodle k="camera" /><b>Photo mode</b><small>{touch ? 'drag to look · pinch to zoom' : 'drag to look · WASD to glide · scroll to zoom'}</small></div>
+        <div className="tpp-tag"><Doodle k="camera" /><b>Photo mode</b><small>{touch ? 'drag to look · pinch to zoom' : 'drag to look · WASD to glide · scroll to zoom'}</small></div>
         <div className="tpp-tbtns">
-          <button className={'tpx-paper tpp-ib' + (v.grid ? ' on' : '')} onClick={() => set({ grid: !v.grid })} aria-pressed={v.grid} title="Grid (G)"><Doodle k="grid" /></button>
-          <button className={'tpx-paper tpp-ib' + (v.frame ? ' on' : '')} onClick={() => set({ frame: !v.frame })} aria-pressed={v.frame} title="Paper frame (F)"><Doodle k="frame" /></button>
-          <button className="tpx-paper tpp-ib" onClick={() => set({ hideUI: true })} title="Hide controls (H)"><Doodle k="eye" /></button>
-          <button className="tpx-paper tpp-ib tpp-close" onClick={onClose} aria-label="Leave photo mode" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M5 5 L19 19 M19 5 L5 19" /></svg></button></div></div>
+          <button className={'tpp-ib' + (v.grid ? ' on' : '')} onClick={() => set({ grid: !v.grid })} aria-pressed={v.grid} title="Grid (G)"><Doodle k="grid" /></button>
+          <button className={'tpp-ib' + (v.frame ? ' on' : '')} onClick={() => set({ frame: !v.frame })} aria-pressed={v.frame} title="Paper frame (F)"><Doodle k="frame" /></button>
+          <button className="tpp-ib" onClick={() => set({ hideUI: true })} title="Hide controls (H)"><Doodle k="eye" /></button>
+          <button className="tpp-ib tpp-close" onClick={onClose} aria-label="Leave photo mode" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M5 5 L19 19 M19 5 L5 19" /></svg></button></div></div>
       <div className="tpp-bottom">
-        <div className="tpx-paper tpp-tray">
+        <div className="tpp-tray">
           <div className="tpp-tabs" role="tablist">{[['filters', 'Filters', 'camera'], ['her', 'Her pose', 'her'], ['pets', 'Pip & Mochi', 'pair']].map(([id, l, d]) =>
             <button key={id} role="tab" aria-selected={tab === id} className={'tpp-tab' + (tab === id ? ' on' : '')} onClick={() => setTab(id)}><Doodle k={d} />{l}</button>)}</div>
           {tab === 'filters' && <div className="tpp-row">{FILTER_IDS.map((id, i) => <button key={id} className={'tpp-flt' + (v.filter === id ? ' on' : '')} onClick={() => set({ filter: id })} aria-pressed={v.filter === id} title={`${FILTERS[id].label} (${i + 1})`}>

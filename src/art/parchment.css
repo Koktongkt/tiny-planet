@@ -1,5 +1,4 @@
-/* Paper things that belong to the world: the errands board, Grandma's note, the ride card and the photo tray.
-   Menus don't use this; they are Cloud pocket (src/ui/pocket). */
+/* The paper look, now only on the old world's ride card. Everything else is Cloud pocket (docs/cloud-pocket.md). */
 .tpx{--ink:#3b2f22;--ink2:#4a3a35;--paper:#f6eddb;--leaf:#7fa36b;--rose:#d9655b;color:var(--ink);font:500 16px/1.3 Fredoka,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .tpx *{box-sizing:border-box}
 .tpx button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}

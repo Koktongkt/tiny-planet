@@ -1,4 +1,4 @@
-// Villager chat: the shared Glass & Gold action bubble expands into a compact in-world conversation.
+// Villager chat: the shared action bubble expands into a compact in-world conversation.
 // E / tap / Enter advances, Esc or ✕ closes; gifting retains its existing G shortcut.
 // While it's open her movement keys are swallowed, the touch stick is unmounted and the villager stops and faces her.
 import * as THREE from 'three'

@@ -8,7 +8,7 @@ import { VIEW, subscribeView } from '../common.jsx'
 import { Icon } from '../game/icons.jsx'
 import { TOUCH } from '../touch.jsx'
 import { SC, RIDE, PH, STOP_NAME } from './liveC.js'
-import { withProgress, TUTORIAL_SIGNER } from '../ui/tutorial/steps.js'
+import { withProgress } from '../ui/tutorial/steps.js'
 import { registerFishIcons } from '../art/fish/icons.jsx'
 import './panelsC.css'
 const TutorialNote = lazy(() => import('../ui/tutorial/TutorialNote.jsx'))
@@ -49,7 +49,7 @@ function Tutorial() {
   if (!SC.tutorialVisible() || G.ui.panel || PH.on || RIDE.riding) return null
   const t = G.s.tutorial, open = (t.open ?? !TOUCH) && (!orbit || again) // saved; desktop opens the letter, phone keeps it in the Menu
   if (TOUCH && !open) return null
-  return <div className="tpc-tut"><TutorialNote steps={withProgress(t.done)} touch={TOUCH} open={open} onToggle={(o) => { if (orbit) { setAgain(o); if (o) SC.tutorialFold(true) } else SC.tutorialFold(o) }} onDismiss={() => SC.tutorial(false)} signer={TUTORIAL_SIGNER.name} /></div>
+  return <div className="tpc-tut"><TutorialNote steps={withProgress(t.done)} touch={TOUCH} open={open} onToggle={(o) => { if (orbit) { setAgain(o); if (o) SC.tutorialFold(true) } else SC.tutorialFold(o) }} onDismiss={() => SC.tutorial(false)} /></div>
 }
 // Studio's catch card after a landed fish (G.ui.panel = 'catch' keeps the game keys off while it's up)
 function Catch() {

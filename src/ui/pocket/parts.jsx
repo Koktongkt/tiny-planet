@@ -5,9 +5,6 @@ import '../bag/insectIcons.jsx'
 import { Icon } from '../../game/icons.jsx'
 import { ITEMS } from '../../game/items.js'
 import { name } from '../bag/inventory.js'
-import { PROFILES } from '../../talk/profiles.js'
-import sheet from './faces.webp'
-import faces from './faces.json' with { type: 'json' }
 
 export function Art({ id, hidden }) {
   const art = artwork(id)
@@ -38,15 +35,7 @@ export const Title = ({ children }) => <h2 className="pp-title">{children}</h2>
 export const Rows = ({ rows }) => <dl className="pp-rows">{rows.filter(r => r && r[1] != null && r[1] !== '').map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
 export const Chip = ({ children }) => <span className="pp-chip">{children}</span>
 
-const plain = id => (PROFILES[id]?.name || id).replace(/^(Grandma|Grandpa|Granny|Professor|Mr\.) /, '')
-export const firstName = plain
-/** A neighbour's face, baked from the model that walks the planet (studios/bakeFaces.mjs). */
-export function Face({ id, unmet }) {
-  const i = faces.ids.indexOf(id), rows = Math.ceil(faces.ids.length / faces.columns)
-  if (unmet || i < 0) return <span className="pp-face" aria-hidden="true">{unmet ? '?' : plain(id)[0]}</span>
-  return <span className="pp-face" aria-hidden="true" style={{ backgroundImage: `url(${sheet})`, backgroundSize: `${faces.columns * 100}% ${rows * 100}%`,
-    backgroundPosition: `${i % faces.columns * 100 / (faces.columns - 1)}% ${Math.floor(i / faces.columns) * 100 / Math.max(1, rows - 1)}%` }}/>
-}
+export { Face, firstName } from './Face.jsx'
 
 /** One row of round picture buttons that slides sideways when they don't all fit. */
 export function Rail({ label, items, value, onChange }) {

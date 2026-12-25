@@ -9,7 +9,7 @@ test('touch: tutorial note, journal + photo chips, photo mode hides the pads, re
   await expect(page.locator('.tpt-slip')).toHaveCount(0) // phone: the note is in the Menu, not a corner slip
   await page.locator('.tp-menubtn').tap()
   await page.locator('.tp-notebtn').tap(); await expect(page.locator('.tpt-note')).toBeVisible()
-  await expect(page.locator('.tpt-play')).toContainText('Tiny Planet')
+  await expect(page.locator('.tpt-note')).toContainText('Welcome home, dear')
   await page.locator('.tpt-x').tap(); await expect(page.locator('.tpt')).toBeHidden()
   await page.locator('.tp-menubtn').tap()
   await page.locator('.tp-jbtn').tap(); await expect(page.locator('.pp[data-sec=journal]')).toBeVisible(); await page.locator('.pp').getByRole('button', { name: 'Close' }).tap()
