@@ -44,8 +44,11 @@ test('gifts and hearts, then the errands board: take a request and hand it over'
   // Villagers bake one by one after the first frame (seconds each on software GL); wait for one to be placed.
   await page.waitForFunction(() => (window.__npcs || []).some(n => n.obj && n.ready), null, { timeout: 180_000 })
   // walk up to a villager (like the dialogue perf view) and press G
-  await page.evaluate(() => { const P = window.__home.P, n = (window.__npcs || []).find(n => n.obj && n.ready); const d = n.obj.position.clone().normalize(); const side = P.fwd.clone().cross(d).normalize()
+  // their little face with a heart shows for 1.5 s, which a slow page can outrun: note it when it is drawn
+  await page.evaluate(() => { window.__faces = 0; new MutationObserver(all => { for (const m of all) for (const el of m.addedNodes) if (el.matches?.('.pk-float.to')) window.__faces++ }).observe(document.body, { childList: true }) })
+  const walkUp = () => page.evaluate(() => { const P = window.__home.P, n = (window.__npcs || []).find(n => n.obj && n.ready); const d = n.obj.position.clone().normalize(); const side = P.fwd.clone().cross(d).normalize()
     P.n.copy(d).addScaledVector(side, 0.035).normalize(); P.target = null; P.fwd.copy(d).sub(P.n).addScaledVector(P.n, -d.clone().sub(P.n).dot(P.n)).normalize(); window.__snap = 1 })
+  await walkUp()
   await page.waitForFunction(() => window.__talk && window.__talk.near, null, { timeout: 60_000 })
   const near = await page.evaluate(() => window.__talk.near.key)
   await page.keyboard.press('g')
@@ -56,6 +59,22 @@ test('gifts and hearts, then the errands board: take a request and hand it over'
   const f = await page.evaluate((k) => window.__sb.G.s.friends.list[k], near)
   expect(f.hearts).toBeGreaterThan(0); expect(f.lastGiftReaction).toBeTruthy()
   await expect(page.locator('.tk-box')).toBeVisible() // she answers
+  await expect(page.locator('.pk-float,.tpg-picker')).toHaveCount(0)
+  expect(await page.evaluate(() => window.__faces)).toBe(1)
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => window.__sb.nextDay())
+  // the same from the satchel, which must still know who she stands beside once it is open
+  await walkUp()
+  await page.waitForFunction(() => window.__talk.near, null, { timeout: 60_000 })
+  const beside = await page.evaluate(() => window.__talk.near.key)
+  await page.keyboard.press('b')
+  await page.locator('.pk-item[data-id=flower]').click({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Give', exact: true }).click()
+  await page.getByRole('button', { name: /^To .+\?$/ }).click()
+  await expect(page.locator('.tk-box')).toBeVisible()
+  await expect(page.locator('.pk-float,.pk.pp')).toHaveCount(0)
+  expect(await page.evaluate(() => window.__faces)).toBe(2)
+  expect(await page.evaluate(k => window.__sb.G.s.friends.list[k].giftedToday, beside)).toBe(true)
   await page.keyboard.press('Escape')
   await page.evaluate(() => window.__sb.nextDay()) // a new morning: gifts allowed again, new errands
   expect(await page.evaluate((k) => window.__sb.G.s.friends.list[k].giftedToday, near)).toBe(false)
@@ -67,7 +86,7 @@ test('gifts and hearts, then the errands board: take a request and hand it over'
   await page.evaluate(() => window.__game.G.near.act())
   await expect(page.locator('.tpe-board')).toBeVisible({ timeout: 30_000 })
   const e0 = await page.evaluate(() => window.__sb.G.s.errands.list[0])
-  expect(e0.day).toBe(1)
+  expect(e0.day).toBe(2)
   for (const wnt of e0.wants) await page.evaluate(({ itemId, count }) => { const G = window.__game.G; G.s.inv[itemId] = Math.max(G.s.inv[itemId] || 0, count) }, wnt)
   const note = page.locator(`.tpe-note[data-errand="${e0.id}"]`) // by id: the list moves what is done to the end
   await note.getByRole('button', { name: 'Take it' }).click()
