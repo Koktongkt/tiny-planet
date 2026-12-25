@@ -14,6 +14,9 @@ export const availablePrize=(s,p)=>{
  const g=galleries.find(x=>x.id===p.gallery)
  return total(s,g)>=goal(g,p.percent)
 }
+// Earned but not claimed yet, in one gallery or anywhere.
+export const readyPrizes=(s,gallery)=>prizes.filter(p=>(!gallery||p.gallery===gallery)&&!earned(s,p)&&availablePrize(s,p))
+export const nextPrize=(s,g)=>prizes.find(p=>p.gallery===g.id&&!availablePrize(s,p))
 export const made=(s,p)=>!!s.unlocked['made:'+p.id]
 export const ownedPrize=(s,p)=>earned(s,p)&&(!p.needs||made(s,p))
 export const equipped=(s,p)=>p.type==='outfit'?s.personal.outfit===p.id:s.unlocked['wear:'+p.type]===p.id

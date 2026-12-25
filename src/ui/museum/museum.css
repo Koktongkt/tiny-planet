@@ -1,0 +1,107 @@
+/* Hoshino's museum in the shared Cloud pocket look (ui/pocket/pocket.css). Butter for Give, lake mint for the
+   Collection, blush for Rewards. */
+.mu[data-tab=Collection]{--pk-page:#def2ed;--pk-on:#8fd0c3}
+.mu[data-tab=Rewards]{--pk-page:#ffe9ec;--pk-on:#f7b5c1}
+.mu-who{position:absolute;z-index:4;left:12px;right:58px;top:-62px;display:flex;align-items:center;gap:9px;pointer-events:none}
+.mu-who img{flex:none;width:84px;height:84px;border-radius:50%;border:4px solid var(--pk-paper);background:#f8e8cf;box-shadow:var(--pk-shade)}
+.mu-who p{padding:9px 15px;border-radius:22px;background:var(--pk-paper);box-shadow:var(--pk-shade);line-height:1.2;margin-bottom:14px}
+.mu-body{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.mu-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.mu-main>.pk-scroll{padding:8px 18px 20px}
+.mu-give .mu-main>.pk-scroll{padding-top:60px}
+.mu-foot{flex:none;display:flex;justify-content:center;gap:10px;padding:8px 20px 22px;text-align:center}
+.mu-foot p{align-self:center;flex:1;font-size:15px;line-height:1.2;text-align:left;padding-left:12px}
+.mu-empty{height:100%;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;font-size:17px}
+.mu-empty .pk-art{width:110px}
+/* gallery pictures */
+.mu-tabs{flex:none;display:flex;justify-content:safe center;gap:8px;overflow-x:auto;padding:22px 26px 8px;scrollbar-width:none}
+.mu-tabs::-webkit-scrollbar{display:none}
+.mu .mu-tabs button{position:relative;flex:none;width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:var(--pk-paper)}
+.mu .mu-tabs button[aria-pressed=true]{background:var(--pk-on)}
+.mu-tabs .pk-art{width:34px}
+.mu-title{flex:none;padding:2px 20px 6px;text-align:center}
+.mu .mu-title h3{font-size:24px;font-weight:600;line-height:1.2}
+.mu-title p{font-size:15px;line-height:1.25;color:#3a6c63}
+.mu[data-tab=Rewards] .mu-title p{color:#94414e}
+.mu-more{margin-top:16px;font-size:15px;text-align:center;color:#3a6c63}
+.mu-more summary{min-height:44px;display:grid;place-items:center;cursor:pointer;font-weight:600;list-style:none}
+.mu-more summary::-webkit-details-marker{display:none}
+.mu-more div{display:flex;justify-content:space-between;gap:10px;padding:7px 14px;margin-bottom:5px;border-radius:16px;background:var(--pk-paper);color:var(--pk-ink)}
+/* the chosen item: a card under the grid, or a page beside it */
+.mu-card{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:2px 11px;margin:0 14px 16px;padding:12px 14px;border-radius:32px;background:var(--pk-paper)}
+.mu-card>.pk-art,.mu-card>.mu-print{width:54px}
+.mu-print{aspect-ratio:1;border-radius:16px;object-fit:cover}
+.mu-card[data-hidden=true]>.pk-art{filter:brightness(0) sepia(1);opacity:.2}
+.mu-text{flex:1;min-width:0}
+.mu .mu-text h3{font-size:18px;font-weight:600;line-height:1.15}
+.mu-text p{font-size:14px;line-height:1.25}
+.mu-text .mu-note{color:#3f6335;font-weight:600}
+.mu-act{flex:none;display:flex;align-items:center;gap:9px}
+.mu-act .pk-pill{padding:0 20px}
+.mu-photos{flex:1 0 100%;display:flex;gap:7px;overflow-x:auto;padding-top:7px;align-items:center;font-size:14px;scrollbar-width:none}
+.mu .mu-photos button{flex:none;height:56px}
+.mu-photos img{height:56px;display:block;border-radius:14px}
+.mu-give .mu-card{display:none}
+/* thank you */
+.mu-thanks{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;text-align:center}
+.mu-thanks .mu-show{position:relative;flex:none;width:clamp(112px,22dvh,176px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:#ffe38f;animation:mu-land .5s cubic-bezier(.3,1.5,.6,1)}
+.mu-show .pk-art{width:78%}
+.mu-show.many{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;width:min(290px,100%);aspect-ratio:auto;min-height:132px;padding:14px;gap:4px;border-radius:52px}
+.mu-show.many .pk-art{width:46px}
+.mu .mu-thanks h3{font-size:23px;font-weight:600;line-height:1.15}
+.mu-words{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.mu-words>p{max-width:330px;line-height:1.35}
+.mu-desk .mu-main:only-child>.pk-scroll{padding-top:36px}
+.mu .mu-prize{width:100%;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:32px;background:var(--pk-paper);text-align:left}
+.mu .mu-thanks .mu-prize{max-width:360px;background:var(--pk-blush)}
+.mu-prize .pk-art{width:60px}
+.mu-prize>span,.mu-prize>div{flex:1;min-width:0}
+.mu-prize b{display:block;font-size:17px;font-weight:600;line-height:1.15}
+.mu-prize small{display:block;font-size:14px;line-height:1.25;color:#74594a}
+.mu-prize .pk-pill{padding:0 18px;min-height:46px}
+.mu-prizes{display:grid;gap:10px}
+.mu-prize input{width:100%;min-height:44px;border:0;border-bottom:2px dashed #d3a467;background:none;color:inherit;font:inherit}
+@keyframes mu-land{from{transform:translateY(-26px) scale(.7);opacity:0}}
+@media(max-width:359px){.mu-who p{font-size:15px;padding:8px 12px}.mu-who img{width:72px;height:72px}}
+@media(max-height:520px){
+.mu-who{top:9px;left:18px;right:18px}
+.mu-desk{padding-top:58px}
+.mu-who img{width:50px;height:50px;border-width:3px}
+.mu-who p{margin:0;background:#ffefc9;box-shadow:none}
+.mu-give .mu-main>.pk-scroll{padding-top:36px}
+.mu-desk .mu-main:only-child>.pk-scroll{padding-top:4px}
+.mu-tabs{padding:12px 18px 5px}
+.mu .mu-tabs button{width:46px;height:46px}.mu-tabs .pk-art{width:32px}
+.mu-title{display:flex;justify-content:center;align-items:baseline;gap:9px;padding-bottom:0}
+.mu-foot{padding:6px 18px 12px}
+.pk-grid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+.mu-thanks{flex-direction:row;justify-content:center;gap:20px}
+.mu-words{width:auto;flex:0 1 330px;gap:7px}
+.mu-show.many .pk-art{width:36px}
+.mu .mu-thanks .mu-prize{padding:6px 14px}.mu-thanks .mu-prize .pk-art{width:44px}
+}
+/* side by side: desktop, tablets and phones on their side */
+@media(min-width:741px),(max-height:520px) and (min-width:560px){
+.mu-split{flex-direction:row}
+.mu-split .mu-card{display:flex;flex-flow:column;width:clamp(196px,30%,270px);margin:14px 14px 14px 0;padding:16px;gap:8px;border-radius:32px;text-align:center;overflow:auto;scrollbar-width:none}
+.mu-split .mu-card>.pk-art,.mu-split .mu-card>.mu-print{width:min(130px,22dvh)}
+.mu-split .mu-text{flex:1 0 auto}
+.mu .mu-split .mu-text h3{font-size:22px}
+.mu-split .mu-text p{font-size:15px;margin-top:5px}
+.mu-split .mu-act{flex-direction:column;width:100%;position:sticky;bottom:0}
+.mu-split .mu-act .pk-pill{width:100%}
+.mu-split .mu-photos{flex:none;width:100%}
+.mu-split .pk-menu{display:none}
+.mu-give .mu-card{background:#fff0cb}
+.mu-desk .mu-split .mu-card{margin-top:0}
+}
+@media(min-width:741px) and (min-height:521px){
+.mu-main>.pk-scroll{padding:10px 30px 26px}
+.mu-give .mu-main>.pk-scroll{padding-top:66px}
+.mu-split .mu-card,.mu-desk .mu-split .mu-card{margin:22px 22px 22px 0;padding:22px;border-radius:40px}
+.mu-tabs{padding:26px 32px 10px}
+.mu-who{left:24px}
+.mu-who p{font-size:18px}
+.mu-prizes{max-width:620px;margin:0 auto}
+}
+@media(prefers-reduced-motion:reduce){.mu-show{animation:none!important}}

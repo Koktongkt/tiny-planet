@@ -24,7 +24,8 @@ test('a released fish and a day-zero sketch count without creating or consuming 
  s.satchel.first.lotus=0
  s.inv.relic_mask=1
  s.satchel.favourites.push('relic_mask')
- assert.ok(exhibit(s,'koi'))
+ assert.ok(filed(s,'koi'))
+ assert.ok(!exhibit(s,'koi'))
  for(const id of ['lotus','relic_mask'])assert.ok(!exhibit(s,id))
  assert.deepEqual(s.inv,{relic_mask:1})
  assert.equal(caseCount(s).n,0)
@@ -58,8 +59,8 @@ test('excavation trail respects retirement, site keys and day rollover',()=>{
  s.day++
  assert.equal(digTrail(s).filter(x=>x.open).length,5)
 })
-import {claimPrize,prizes,earned,makePrize,wearPrize,availablePrize,collected,collectionSize} from '../../src/systems/museumRewards.js'
-import {offers,handOver,acceptOriginal,exchange} from '../../src/systems/museumDesk.js'
+import {claimPrize,prizes,earned,makePrize,wearPrize,availablePrize,collected,collectionSize,readyPrizes,nextPrize} from '../../src/systems/museumRewards.js'
+import {offers,giveAll,handOver,acceptOriginal,exchange} from '../../src/systems/museumDesk.js'
 test('all thresholds round up, 24 prizes survive reload, claims cannot be repeated',()=>{
  const s=fresh()
  assert.equal(collectionSize,76)
@@ -68,7 +69,8 @@ test('all thresholds round up, 24 prizes survive reload, claims cannot be repeat
   for(const id of g.items){
    if(g.id==='life')s.satchel.notes={'Silver monkey':1,'Moonlit rabbits':1,'Duck family':0}
    if(g.id==='water')s.fish[id]={count:1}
-   if(['water','life'].includes(g.id))assert.ok(exhibit(s,id))
+   if(g.id==='life')assert.ok(exhibit(s,id))
+   else if(g.id==='water')assert.ok(filed(s,id))
    else {s.inv[id]=1;assert.ok(acceptOriginal(s,id));assert.ok(!s.inv[id])}
    for(const p of prizes.filter(x=>x.gallery===g.id)){
     assert.equal(availablePrize(s,p),total(s,g)*100>=g.items.length*p.percent)
@@ -143,4 +145,25 @@ test('the summer museum can document all named fish with their habitat and weath
   if(habitat!=='falls'||kind==='rain'||period!=='morning')assert.ok(!pool.some(([k])=>k==='golden_char'))
  }
  assert.deepEqual(fish,new Set(FISH_IDS))
+})
+
+test('give all hands over one of each, leaves favourites and reports what was taken',()=>{
+ const s=fresh()
+ s.inv={shard:3,coin:1,stone:2,wood:9}
+ s.satchel.favourites.push('coin')
+ assert.deepEqual(giveAll(s,id=>acceptOriginal(s,id)),['shard','stone'])
+ assert.deepEqual(s.inv,{shard:2,coin:1,stone:1,wood:9})
+ assert.deepEqual(giveAll(s,id=>acceptOriginal(s,id)),[])
+})
+test('a reward is flagged from the moment it is reached until it is claimed',()=>{
+ const s=fresh(),coast=galleries.find(g=>g.id==='shore')
+ for(const id of coast.items.slice(0,2))s.museum.donated[id]=0
+ assert.deepEqual(readyPrizes(s),[])
+ assert.equal(nextPrize(s,coast).id,'chimes')
+ s.museum.donated[coast.items[2]]=0
+ assert.deepEqual(readyPrizes(s).map(p=>p.id),['chimes'])
+ assert.deepEqual(readyPrizes(s,'ruins'),[])
+ assert.equal(nextPrize(s,coast).id,'rocker')
+ assert.ok(claimPrize(s,'chimes'))
+ assert.deepEqual(readyPrizes(s),[])
 })

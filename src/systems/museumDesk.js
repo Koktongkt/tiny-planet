@@ -9,6 +9,8 @@ export const offers=s=>originals.filter(id=>eligible(s,id))
 export function handOver(s,id,give){
  return eligible(s,id)&&!!give(id)
 }
+// One of everything he can take. Returns the ids that were really handed over.
+export const giveAll=(s,give)=>offers(s).filter(id=>handOver(s,id,give))
 export function acceptOriginal(s,id){
  if(!eligible(s,id))return false
  if(DONATABLE.includes(id))return donate(s.museum,id,s.inv,s.day)
