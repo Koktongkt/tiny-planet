@@ -20,6 +20,7 @@ import { Prop } from '../props/Prop.jsx'
 import { PATTERNS, CATALOG } from '../props/index.js'
 import { RAMP } from '../props/kit.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 export const W = { wall: '#f8dcc4', wallOut: '#c98552', cap: '#b06c3c', wain: '#d9a06a', wood: '#c98a55', dark: '#8a5634', light: '#e6b884', quilt: '#f2c45a', sheet: '#fff6ea', pot: '#f6f1e8', leaf: '#6fae4f', leaf2: '#93c95a', rug: '#f4e4cf', rug2: '#e6c9a8', iron: '#4d4852', orange: '#f08a3a', stone: '#efe2d0', cream: '#fbf1e0' }
 export function Box({ p, s, c, paint = 0, out = OUT.room, rot, geo = GEO.box }) { return <O geo={geo} mat={tm(c, paint)} position={p} scale={s} rotation={rot} out={out} /> }
@@ -175,7 +176,7 @@ function capBlocks() {
 }
 // the props' warm ramp: the shaded side of the room goes peach, not brown
 const WALL_IN = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: RAMP })
-const CAP_L = 0.215, capGeo = new RoundedBoxGeometry(CAP_L, 0.06, T_ + 0.05, 1, 0.026), postGeo = new RoundedBoxGeometry(0.1, 0.1, T_ + 0.075, 1, 0.036)
+const CAP_L = 0.215, capGeo = mergeVertices(new RoundedBoxGeometry(CAP_L, 0.06, T_ + 0.05, 1, 0.026)), postGeo = mergeVertices(new RoundedBoxGeometry(0.1, 0.1, T_ + 0.075, 1, 0.036)) // shared vertices: the room batch copies them for every timber
 function Walls() {
   const [gi, go] = useMemo(wallGeos, []), caps = useMemo(capBlocks, [])
   return <group>

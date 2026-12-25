@@ -88,6 +88,8 @@ KT's picks, 25 December 2026, from drafts shown beside the room as it was:
 
 The mats are in [softMats.js](../src/props/items/softMats.js). `flat(k, outline, y, h, colour)` cuts any outline into a soft flat piece, and `oval`, `petals`, `blobs` and `heart` draw the outlines. For a new mat, add a picture to `PICTURES` and place `<Prop id="pictureMat" opts={{ picture, w, d }} />`. Keep the ink line on the outside only, the height at or under 0.02 so feet stay on top, and small dots on the light sphere (`lo`). The doorstep mat belongs to the `steps` prop, so it also shows outside the cottage and on the title screen. The pouf's top stays at 0.103, where she and Mochi sit.
 
+`flat` shares its vertices and has no underside, the drawer fronts are rounded boxes instead of puffs, and the timbers share vertices before the room batch copies them. The first build used extruded mats and puffed drawers and took the startup suite's `sceneMiB` to 269.37, over its 265 limit. This one measures 264.86 (main was 264.38), with the same look. That leaves 0.14 MiB, so measure `npm run perf:memory` before adding more to the room.
+
 Run `node --test tests/unit/soft-mats.test.mjs`.
 
 ## Verification

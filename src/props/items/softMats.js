@@ -20,10 +20,20 @@ export const blobs = (discs, count = 96) => round(count, a => { const dx = Math.
 export const petals = (rx, rz, n, dip, pow = 0.7) => round(n * 10, a => { const r = 1 - dip + dip * Math.abs(Math.cos(a * n / 2)) ** pow; return V(Math.cos(a) * rx * r, Math.sin(a) * rz * r) })
 export const heart = (s) => round(28, t => V(s * Math.sin(t) ** 3, -s * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16))
 
-/** a flat piece cut to an outline with a softly rounded edge, from height y to y + h; o.x / o.z move it */
+/** a flat piece cut to an outline with a softly rounded top edge, from height y to y + h; o.x / o.z move it. Built as a
+ *  top face and a two-band rim that share their vertices, with no underside, so it stays small in memory. */
 export function flat(k, pts, y, h, name, o = {}) {
-  const b = h * 0.42, g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p => V(p.x, -p.y))), { depth: h - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 1 })
-  g.translate(0, 0, b).rotateX(-Math.PI / 2)
+  const N = pts.length, b = h * 0.42, pos = [], nor = [], idx = [], inner = [], q = Math.SQRT1_2
+  const area = THREE.ShapeUtils.area(pts.map(p => V(p.x, -p.y))), at = i => pts[area < 0 ? i % N : (N - i) % N] // always the same way round
+  for (let i = 0; i < N; i++) {
+    const p = at(i), t = at(i + 1).clone().sub(at(i + N - 1)).normalize(), nx = t.y, nz = -t.x, tx = p.x - nx * b, tz = p.y - nz * b
+    pos.push(p.x, 0, p.y, p.x, h - b, p.y, tx, h, tz); nor.push(nx, 0, nz, nx * q, q, nz * q, 0, 1, 0); inner.push(V(tx, -tz))
+    const u = 3 * i, v = 3 * ((i + 1) % N)
+    for (const r of [0, 1]) idx.push(u + r, u + r + 1, v + r, v + r, u + r + 1, v + r + 1)
+  }
+  for (const [A, B, C] of THREE.ShapeUtils.triangulateShape(inner, [])) idx.push(A * 3 + 2, B * 3 + 2, C * 3 + 2)
+  const g = new THREE.BufferGeometry().setIndex(idx)
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
   k.add(g, [o.x || 0, y, o.z || 0], name, { out: !!o.out, hi: 0, shade: 0 })
   g.dispose()
 }

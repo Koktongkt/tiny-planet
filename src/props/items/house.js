@@ -15,9 +15,9 @@ defineProp('counter', { name: 'Kitchen counter', size: [0.88, 0.34, 0.27], tags:
   k.box([0.9, 0.03, 0.27], [0, 0.212, 0.005], 'top', { r: 0.014 })
   // puffy drawers with daisy knobs, and a tea towel over the cupboard door
   for (const x of [-0.32, -0.11, 0.11, 0.32]) for (const [y, h] of x === -0.11 ? [[0.1, 0.158]] : [[0.146, 0.068], [0.06, 0.074]]) {
-    k.box([0.19, h + 0.014, 0.014], [x, y, 0.124], 'trim', { r: 0.026, out: false, hi: 0 }); k.puff([0.176, h, 0.03], [x, y, 0.126], 'panel', { bulge: 0.12, out: false })
+    k.box([0.19, h + 0.014, 0.014], [x, y, 0.124], 'trim', { r: 0.026, out: false, hi: 0 }); k.box([0.176, h, 0.034], [x, y, 0.126], 'panel', { r: 0.0165, out: false })
     if (x !== -0.11) k.within(new THREE.Matrix4().makeRotationX(PI / 2).setPosition(x, y, 0.146), () => k.daisy([0, 0, 0], 0.024, 'white', 'quilt', [8, 6])) }
-  k.stick([0.007, 0.15], [-0.11, 0.176, 0.158], 'brass', { rot: [0, 0, PI / 2] }); k.puff([0.085, 0.085, 0.014], [-0.125, 0.139, 0.163], 'cream', { bulge: 0.1 })
+  k.stick([0.007, 0.15], [-0.11, 0.176, 0.158], 'brass', { rot: [0, 0, PI / 2] }); k.box([0.085, 0.085, 0.015], [-0.125, 0.139, 0.163], 'cream', { r: 0.007 })
   for (const y of [0.115, 0.13]) k.box([0.086, 0.006, 0.016], [-0.125, y, 0.164], 'sky', { r: 0.002, out: false })
   k.box([0.84, 0.02, 0.21], [0, 0.01, -0.01], 'woodDark', { r: 0.008, out: false })
   if (o.sink) { k.box([0.22, 0.016, 0.17], [-0.12, 0.227, 0], 'basin', { r: 0.03 }); k.box([0.17, 0.008, 0.12], [-0.12, 0.233, 0.005], 'water', { r: 0.025, out: false, hi: 0.3 })
