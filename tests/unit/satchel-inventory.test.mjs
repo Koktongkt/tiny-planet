@@ -7,7 +7,7 @@ import { book, checklist, discovered, finds, known, uses, name, info, unlock } f
 
 test('v9 stacks keep their contents and unknown acquisition dates', () => {
   const s=migrate({v:9,day:9,seen:{wood:true},inv:{wood:2}})
-  assert.equal(s.v,10)
+  assert.equal(s.v, 11)
   assert.equal(s.inv.wood,2)
   recordGain(s,'wood')
   assert.equal(discovered(s,'wood'),undefined)
@@ -32,7 +32,7 @@ test('guide retains zero-based records and keeps catch counts out of inventory',
 })
 test('all illustrations have a plan and all plans have a checklist and unlock rule',()=>{
   const plans=book
-  assert.equal(plans.length,122)
+  assert.equal(plans.length,121)
   assert.equal(new Set(book.map(r=>r.id)).size,book.length)
   assert.equal(finds.length,107)
   assert.equal(name('bamboo_shoot'),'Spring field peas')
@@ -67,7 +67,7 @@ test('the illustrated sheets cover every inventory stack, plan, output and alter
     assert.ok(slot(r.icon),r.id)
     assert.equal(r.icon,r.id)
   }
-  assert.equal(new Set(book.map(r=>slot(r.icon))).size,122)
+  assert.equal(new Set(book.map(r=>slot(r.icon))).size,121)
   assert.equal(new Set(finds.map(slot)).size,107)
   assert.equal(slot('onigiri_perfect'),slot('ball'))
   assert.ok(relatedTo('onigiri').some(r=>r.id==='ball'))

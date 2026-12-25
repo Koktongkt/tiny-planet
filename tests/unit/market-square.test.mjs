@@ -4,7 +4,7 @@ import './_dom-stub.mjs'
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { R, waterAt, seaDepth, onBridge, distToCurve, pathDir, height, around } from '../../src/world.js'
 import { HOUSES, VILLAGE, B0, LAMPS, SPOTS, CATALOG_HOUSES, houseSpin, HB, onHouse } from '../../src/world/village.js'
-import { crossesMarketFence, SQUARE_C, SQUARE_R, SLOTS, SQUARE_LAMPS, PENDING, inSquare, squareEdge, studioSpot, slotPoint, slotCorners, slotColliders, onSlot, spot } from '../../src/world/square.js'
+import { crossesMarketFence, entranceRoad, SQUARE_C, SQUARE_R, SLOTS, SQUARE_LAMPS, PENDING, inSquare, squareEdge, studioSpot, slotPoint, slotCorners, slotColliders, onSlot, spot } from '../../src/world/square.js'
 import { yardGate } from '../../src/home/yard.js'
 import { CATALOG } from '../../src/props/kit.js'
 import '../../src/props/items/market.js'
@@ -33,7 +33,7 @@ test('the square sits in the meadow west of her yard, back from the river, the p
 test('the road clears the entrance landscaping and connects to the lantern gate', () => {
   const cottageGate = onHouse(0, ...yardGate().c), gate = SLOTS.gate
   assert.ok(cottageGate.angleTo(gate.n) * R < 4, 'the gates are a short walk apart')
-  assert.ok(distToCurve(SLOTS.bus.n, pathDir, 2400) * R < .04, 'the bus stop meets the road')
+  assert.ok(distToCurve(entranceRoad, pathDir, 2400) * R < .04, 'the way in meets the road')
   for (const p of studio.props.filter(p => p.id === 'fence' || p.id === 'flowerBush')) {
     const reach = p.id === 'fence' ? p.opts.len * .625 : 0
     for (let i = -4; i <= 4; i++) {
@@ -44,7 +44,7 @@ test('the road clears the entrance landscaping and connects to the lantern gate'
   }
   const colliders = slotColliders()
   for (let i = 0; i <= 20; i++) {
-    const n = gate.n.clone().lerp(SLOTS.bus.n, i / 20).normalize()
+    const n = gate.n.clone().lerp(entranceRoad, i / 20).normalize()
     assert.ok(dry(n) && colliders.every(c => n.angleTo(c.n) > c.r + .12 / R), 'the gate approach is walkable')
   }
 })
@@ -67,7 +67,7 @@ test('every slot is dry, level, off the path and clear of the others', () => {
   for (const [id, s] of S) {
     const pts = outline(s).map(toN); pts.push(s.n)
     for (const p of pts) assert.ok(dry(p), `${id} in water`)
-    if (id !== 'bus' && id !== 'board') assert.ok(Math.min(...pts.map(p => distToCurve(p, pathDir, 600) * R)) > (id === 'gate' ? 0.12 : 0.25), `${id} on the path`)
+    if (id !== 'board') assert.ok(Math.min(...pts.map(p => distToCurve(p, pathDir, 600) * R)) > (id === 'gate' ? 0.12 : 0.25), `${id} on the path`)
     const hs = pts.map(height); assert.ok(Math.max(...hs) - Math.min(...hs) < (s.kind === 'house' ? 0.12 : 0.08), `${id} on a slope (${(Math.max(...hs) - Math.min(...hs)).toFixed(3)})`)
   }
   for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) { const [a, A] = S[i], [b, B] = S[j]
@@ -110,7 +110,7 @@ test('the square\'s houses are the catalog houses, doors following the studio la
   for (const point of [bake(-.26,.63),bake(.09,.67),bake(.06,1.14),slotPoint(SLOTS.daikichi,-.10,.64)]) {
     assert.ok(!onSlot(point,.035), 'vendor activity clears stall fixtures')
   }
-  assert.ok(SPOTS.bus === SLOTS.bus.n && !LAMPS.some(l => SQUARE_LAMPS.includes(l)), 'the market lamps are its own')
+  assert.ok(!LAMPS.some(l => SQUARE_LAMPS.includes(l)), 'the market lamps are its own')
 })
 
 test('the stone paths are deterministic and keep clear of fixtures', () => {

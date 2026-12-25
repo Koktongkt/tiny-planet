@@ -9,6 +9,8 @@ import art from '../bag/finds.json' with {type:'json'}
 import {FISH_TEXT,PLAQUE_TEXT,HOSHINO_LINES} from '../../game/itemsC.js'
 import {FISH_BY_ID} from '../../game/fishTable.js'
 import {digTrail,galleries,sightings,seasonFor,evidence,exhibit,total,filed,awarded} from '../../systems/exhibitions.js'
+import {turn} from '../pocket/parts.jsx'
+import {tapSound} from '../pocket/taps.js'
 import '../pocket/pocket.css'
 import './museum.css'
 
@@ -71,7 +73,7 @@ function Give({s,give,all,look}){
  return <div className="mu-body mu-split mu-give">
   <div className="mu-main">
    <div className="pk-scroll" onClick={e=>{if(!e.target.closest('button'))pick(null)}}>
-    <div className="pk-grid" ref={grid}>{list.map(k=><button key={k} className="pk-item" aria-label={label(k)} title={label(k)} aria-pressed={k===id}
+    <div className="pk-grid" ref={grid}>{list.map((k,i)=><button key={k} data-id={k} style={turn(i,5)} className="pk-item" aria-label={label(k)} title={label(k)} aria-pressed={k===id}
       onClick={()=>{ask(false);pick(k===id?null:k)}}><Art id={k}/>{s.inv[k]>1&&<em className="pk-num">{s.inv[k]}</em>}</button>)}</div>
     {id&&spot&&<><div className="pk-tip" style={{left:spot.mid,top:spot.top,transform:'translate('+spot.shift+',-86%)'}}>{label(id)}</div>
      <div className="pk-menu" ref={menu} style={{left:spot.left,top:spot.under}}>
@@ -126,8 +128,8 @@ function Collection({s,id,select,photos,season,give,update}){
    <Galleries list={galleries} active={g} pick={x=>choose(preferred(s,x))} flagged={x=>readyPrizes(s,x.id).length>0}/>
    <div className="mu-title"><h3>{g.title}</h3><p>{count} of {g.items.length}{readyPrizes(s,g.id).length?' · reward ready!':next?' · next reward in '+left:' · complete!'}</p></div>
    <div className="pk-scroll">
-    <div className="pk-grid">{g.items.map(k=>{const known=!!evidence(s,k),name=known?label(k):'Undiscovered'
-     return <button key={k} className="pk-item" data-hidden={!known} aria-label={name} title={name} aria-pressed={k===id} onClick={()=>choose(k)}>
+    <div className="pk-grid">{g.items.map((k,i)=>{const known=!!evidence(s,k),name=known?label(k):'Undiscovered'
+     return <button key={k} data-id={k} style={turn(i,5)} className="pk-item" data-hidden={!known} aria-label={name} title={name} aria-pressed={k===id} onClick={()=>choose(k)}>
       <Art id={k}/>{filed(s,k)?<em className="pk-tick">✓</em>:eligible(s,k)?<em className="pk-badge">New</em>:null}</button>})}</div>
     {trail&&<details className="mu-more"><summary>{plural(trail.filter(x=>x.open).length,'dig site')} open today ▾</summary>{trail.map(x=><div key={x.i}>{x.name}<b>{x.open?'Open':'Tomorrow'}</b></div>)}</details>}
     {inSeason>0&&<p className="mu-more">{inSeason} of these {inSeason===1?'is':'are'} in season now.</p>}
@@ -200,7 +202,7 @@ export default function Exhibitions({s,initial,season,photos,close,update:save,d
  const line=gift?gift.line:n?(ledger?'Leave it on my desk! ':'Oh! ')+(n===1?'Something':n+' things')+' I don’t have yet!':
   collected(s)===collectionSize?HOSHINO_LINES.full[0]:HOSHINO_LINES.empty[1]
  // Letters typed in the plaque and Tab stay in the panel instead of opening the satchel or journal.
- return <div className="pk mu" data-tab={tab} ref={root} role="dialog" aria-modal="true" aria-label={ledger?'Donation ledger':'Hoshino'} tabIndex={-1} style={{outline:'none'}}
+ return <div className="pk mu" data-tab={tab} ref={root} role="dialog" aria-modal="true" aria-label={ledger?'Donation ledger':'Hoshino'} tabIndex={-1} onClickCapture={tapSound} style={{outline:'none'}}
    onKeyDown={e=>e.stopPropagation()} onPointerDown={e=>{if(e.target===e.currentTarget)close()}}>
   <div className="pk-stage">
    <button className="pk-x" aria-label="Close" onClick={close}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19"/></svg></button>

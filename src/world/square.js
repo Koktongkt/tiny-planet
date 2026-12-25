@@ -2,7 +2,7 @@ import {STORE_SCALE} from './storeFit.js'
 import {blocks} from '../home/fence.js'
 import studio from './studioLayout.json' with { type: 'json' }
 // The village market square: a tiled plaza in the open meadow west of her cottage, well back from the river, between the
-// main path (north-east, past the bus stop and the lantern gate) and the coast railway (south), so its houses stand round it. Pure data (unit vectors on the planet); the layout plan is docs/superpowers/specs/2026-12-03-market-square-layout-design.md.
+// main path (north-east, through the lantern gate) and the coast railway (south), so its houses stand round it. Pure data (unit vectors on the planet); the layout plan is docs/superpowers/specs/2026-12-03-market-square-layout-design.md.
 //
 // Every slot is (d, b): d world units from the centre, b a bearing relative to the square's rotation, so
 // spot(d, b) === sqSpot(d, b) in npc/routines.js. Things with a door or a counter face the well. Slots whose asset
@@ -59,7 +59,6 @@ export const SLOTS = {
   board: { d: 2.25, b: 1.33, r: 0.2, kind: 'prop', built: 'board', foot: [-0.2, 0.2, -0.1, 0.1] }, // the errands board
   bench: { d: 1.25, b: 2.6, r: 0.25, kind: 'prop', built: 'bench', foot: [-0.29, 0.29, -0.12, 0.12] },
   bench2: { d: 1.25, b: 4.9, r: 0.25, kind: 'prop', built: 'bench', foot: [-0.29, 0.29, -0.12, 0.12] },
-  bus: { d: 3.33, b: 0.91, r: 0.15, kind: 'prop', built: 'bus', foot: [-0.15, 0.15, -0.15, 0.15] }, // on the main path outside the gate
 }
 export const studioPlane = (x,z) => [z*Math.cos(.91)-x*Math.sin(.91),z*Math.sin(.91)+x*Math.cos(.91)]
 export const studioSpot = (x,z) => spot(Math.hypot(x,z),.91+Math.atan2(x,z))
@@ -100,7 +99,7 @@ for (const s of Object.values(SLOTS)) {
   if(s.studioFacing)s.fwd=s.studioFacing
   if (s.prop || s.style) s.built ??= s.prop || 'house'
 }
-// Meet the rerouted road on the same side of the gate as the bus.
+// Meet the rerouted road outside the gate.
 export const entranceRoad = (() => {
   const gate = SLOTS.gate.n
   let nearest, distance = Infinity
@@ -110,9 +109,6 @@ export const entranceRoad = (() => {
   }
   return nearest
 })()
-SLOTS.bus.n.copy(entranceRoad)
-
-
 // the market's street lamps
 export const SQUARE_LAMPS = ['lamp1', 'lamp3', 'lamp4'].map(id => SLOTS[id].n)
 // slots that nothing draws yet (for the dev overlay and keep-clear lists)
@@ -128,7 +124,7 @@ export function slotCorners(s, grow = 0, body = false) {
 }
 /** true when plane point (px, py) is under a stall, building or prop (grown by `grow`): the paving leaves those bare */
 export function underSlot(px, py, grow = 0) {
-  for (const s of Object.values(SLOTS)) { if (!s.foot || s.built === 'bus' || s.built === 'board') continue
+  for (const s of Object.values(SLOTS)) { if (!s.foot || s.built === 'board') continue
     const cs = slotCorners(s, grow, true); let pos = 0, neg = 0
     for (let i = 0; i < 4; i++) { const [ax, ay] = cs[i], [bx, by] = cs[(i + 1) % 4], c = (bx - ax) * (py - ay) - (by - ay) * (px - ax); if (c > 0) pos++; else neg++ }
     if (!pos || !neg) return true }
@@ -148,9 +144,6 @@ export function slotColliders() {
 // planet point -> the square's local plane (world units from the well; the inverse of spot())
 const E1 = new THREE.Vector3(0, 1, 0).cross(SQUARE_C).normalize(), E2 = new THREE.Vector3().crossVectors(SQUARE_C, E1)
 export function toPlane(n) { const d = n.angleTo(SQUARE_C) * R, b = Math.atan2(n.dot(E2), n.dot(E1)) - ROTATION; return [d * Math.cos(b), d * Math.sin(b)] }
-const [busX, busY] = toPlane(entranceRoad)
-SLOTS.bus.d = Math.hypot(busX, busY)
-SLOTS.bus.b = Math.atan2(busY, busX)
 /** true when planet point n is under one of the square's stalls, buildings or props (grown by `grow` world units) */
 export const onSlot = (n, grow = 0) => { const [x, y] = toPlane(n); return x * x + y * y < 36 && underSlot(x, y, grow) }
 // a point on the planet at local (x across, z towards the well) world units from a slot's centre

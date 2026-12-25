@@ -9,7 +9,7 @@ Tiny Planet uses **no third-party 3D models, textures or images**. Every mesh (t
 ## Gather & Craft assets (first-party)
 - `src/assets/traveller-sheet.png/.svg`: our own 2.5D sprite sheet. It is generated in code by `tools/sprites.mjs`.
 - Item and UI icons (`src/game/icons.jsx`): hand-drawn-style SVG paths and filters written in code. They are not taken from any icon set.
-- 3D props, sheep, the bench, the rope bridge and decor (`src/game/World.jsx`): built from three.js primitives in code.
+- 3D props, sheep, the bench and decor (`src/game/World.jsx`): built from three.js primitives in code.
 - The Home sign texture is drawn at runtime on a canvas with the bundled Fredoka font (OFL).
 - No third-party art, icons, sounds or fonts were added this round.
 

@@ -116,7 +116,6 @@
   {"id": "bee", "name": "Pollinator bed", "category": "Gardening", "station": "Potting bench", "purpose": "Draw butterflies and bees", "needs": [["seedpack", 1], ["clover", 1], ["flower", 1]], "gift": ["Koharu", "cookie"]},
   {"id": "winter", "name": "Winter window box", "category": "Gardening", "station": "Potting bench", "purpose": "Keep winter blooms", "needs": [["snowdrop", 1], ["board", 1], ["clay", 1]]},
   {"id": "path", "name": "Pebble stepping stones", "category": "Gardening", "station": "Potting bench", "purpose": "Lay a garden path", "needs": [["pebble", 5], ["stone", 1]]},
-  {"id": "bridge", "name": "Bridge kit", "category": "Construction", "station": "Workshop", "purpose": "Connect two banks at a crossing", "needs": [["wood", 6], ["reed", 6], ["stone", 4]]},
   {"id": "pier", "name": "Angler’s platform", "category": "Construction", "station": "Workshop", "purpose": "Add an optional river deck", "needs": [["board", 5], ["wood", 4], ["copper", 1]], "quest": ["Jiro", "Log three lakeside catches"]},
   {"id": "lookout", "name": "Coastal lookout", "category": "Construction", "station": "Workshop", "purpose": "Reveal a treasure route", "needs": [["board", 5], ["stone", 4], ["glass", 1]], "study": ["keepsake", "Consult Mina"]},
   {"id": "post", "name": "Shore mailbox", "category": "Construction", "station": "Workshop", "purpose": "Receive distant letters", "needs": [["board", 3], ["copper", 1]], "study": ["message", "Deliver with Mr. Tanabe"]},

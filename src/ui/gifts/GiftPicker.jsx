@@ -9,6 +9,8 @@ import { itemName } from '../../game/itemsB.js'
 import { HeartsBadge } from './Hearts.jsx'
 import { Card } from '../pocket/Card.jsx'
 import { Art } from '../pocket/parts.jsx'
+import { handOver } from '../pocket/play.js'
+import { tapSound } from '../pocket/taps.js'
 import './gifts.css'
 export const PREF_ICON = { love: '♥♥', like: '♥', neutral: '·', dislike: '✕' }
 const plainOf = (id) => typeof id === 'string' && id.endsWith('_perfect') ? id.slice(0, -8) : id
@@ -16,8 +18,12 @@ const PREF_TXT = { love: 'Loves this', like: 'Likes this', neutral: 'Not fussed'
 export function GiftPicker({ items = [], onPick, onClose, npcName, hearts, prefs = {}, giftedToday = false, defaultSelected = null }) {
   const list = items.filter(it => it.count > 0)
   const [sel, setSel] = useState(defaultSelected)
-  useEffect(() => { const k = (e) => { if (e.key === 'Escape') onClose && onClose(); if (e.key === 'Enter' && sel && !giftedToday) onPick && onPick(sel) }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [sel, giftedToday, onPick, onClose])
-  const give = (id) => { if (!giftedToday && id) onPick && onPick(id) }
+  useEffect(() => { const k = (e) => { if (e.key === 'Escape') onClose && onClose(); if (e.key === 'Enter' && sel) give(sel) }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [sel, giftedToday, onPick, onClose])
+  const give = (id) => {
+    if (giftedToday || !id || !onPick) return
+    const art = document.querySelector('.tpg-item[aria-pressed=true] .pk-art'), kind = onPick(id)
+    if (kind) handOver(art, kind !== 'dislike')
+  }
   const plain = plainOf(sel)
   return <Card className="tpg-picker" label={npcName ? `Choose a gift for ${npcName}` : 'Choose a gift'} close={onClose}
     title={npcName ? `A gift for ${npcName}` : 'Choose a gift'} extra={hearts != null && <HeartsBadge hearts={hearts} size={20} />}
@@ -27,8 +33,8 @@ export function GiftPicker({ items = [], onPick, onClose, npcName, hearts, prefs
       <button className="pk-pill" disabled={!sel || giftedToday} onClick={() => give(sel)}>Give</button></>}>
     <IconDefs />
     {list.length === 0 ? <p className="tpg-empty">Your satchel is empty. Gather something first, then come back.</p> :
-      <div className="tpg-grid">{list.map(({ id, count }) => { const p = prefs[plainOf(id)]
-        return <button key={id} className="tpg-item" aria-pressed={sel === id} aria-label={`${itemName(id)}, ${count}${p ? ', ' + PREF_TXT[p] : ''}`} onClick={() => setSel(id)} onDoubleClick={() => give(id)}>
+      <div className="tpg-grid" onClickCapture={tapSound}>{list.map(({ id, count }) => { const p = prefs[plainOf(id)]
+        return <button key={id} data-id={id} className="tpg-item" aria-pressed={sel === id} aria-label={`${itemName(id)}, ${count}${p ? ', ' + PREF_TXT[p] : ''}`} onClick={() => setSel(id)} onDoubleClick={() => give(id)}>
           <span className="tpg-ic"><Art id={id} />{count > 1 && <i className="pk-num">{count}</i>}{p && <i className={'pref p-' + p} title={PREF_TXT[p]}>{PREF_ICON[p]}</i>}</span>
           <span className="nm">{itemName(id)}</span>
         </button> })}</div>}

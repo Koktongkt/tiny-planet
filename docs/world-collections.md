@@ -94,7 +94,7 @@ Occasional Jiro reactions, rainy leaps, Pip watching, distant birds, large wakes
 
 ## Preservation and release
 
-Preserve quantities, perfect dishes, tools, bike, bridge, placements, friendship, errands, fish logs and donations. Never infer species from historical catch totals. Preserve old generic fish as usable stock. Retain approved running, walking and idle motion. Use shared materials, merged or instanced scenery, lazy hand props, small icons, explicit cleanup and no eager catalogue at boot. Follow the shared memory A–D, character, animal, blocking and world art guides. Compare production views, interaction, memory and performance across desktop, mobile web and installed apps before release.
+Preserve quantities, perfect dishes, tools, bike, placements, friendship, errands, fish logs and donations. Never infer species from historical catch totals. Preserve old generic fish as usable stock. Retain approved running, walking and idle motion. Use shared materials, merged or instanced scenery, lazy hand props, small icons, explicit cleanup and no eager catalogue at boot. Follow the shared memory A–D, character, animal, blocking and world art guides. Compare production views, interaction, memory and performance across desktop, mobile web and installed apps before release.
 
 ## Milestone A implementation
 
@@ -109,10 +109,10 @@ The foundation is isolated for review. No production pickup replacement, save re
 | [Standard spots](../src/game/spotLayout.js) and [interaction loop](../src/game/World.jsx) | Seeds 4242 and 9173. Standard IDs encode item, zone and index. Preserve order, day stamps and five forest showcase IDs. Plant availability uses day, darkness, season and wetness. Rod gates fishing, can gates the spring. Only the ordinary pickup curve uses the 280 ms delay, 700 ms flight and 980 ms award. It starts the UI fly effect separately. |
 | [Farm](../src/beefarm/FarmWork.jsx) and [trees](../src/beefarm/TreeShake.jsx) | Separate state for shaken fruit, settled pickups, hive readiness, rain and next-day table sales. Farm pickup awards after 900 ms if its claim succeeds. Keep tree rhythm separate. |
 | [Forest beds](../src/world/forestActions.js) and [sheep](../src/meadow/meadowVisits.js) | Ume's three bed IDs also serve her workbench. Bed pickups pay on activation. Sheep brushing owns its slot, completion, reaction and cancellation. Never run a second wool award. |
-| [Garden and village](../src/systems/live.js) | Plant, water, harvest, starter packets, return gifts, errands, buffs and delayed Lucky bonus are external to standard pickups. Tools and bridge unlock cannot be gifted. [Monkey feeding](../src/world/monkeyPrompts.js) uses persimmon. [Railway](../src/world/ridePreview.js) spends old coins. |
+| [Garden and village](../src/systems/live.js) | Plant, water, harvest, starter packets, return gifts, errands, buffs and delayed Lucky bonus are external to standard pickups. Tools cannot be gifted. [Monkey feeding](../src/world/monkeyPrompts.js) uses persimmon. [Railway](../src/world/ridePreview.js) spends old coins. |
 | [Craft](../src/game/craft.js) and [home](../src/home/Activities.jsx) | Known recipes check discovery, while crafting checks quantity and ownership. Tea accepts herbs or tea in combination. Stove has a separate tea action. Grilled fish is marked stove-only in the book. Alternative jam and soup share outputs. Perfect food has separate IDs. Preserve auto-cook, missing ingredients and cancellation behaviour. |
 | [Collections](../src/systems/liveC.js) | Six daily dig sites, journal, Hoshino donations and catch log. Standard lake and harbour only. No river spots for ayu or char. With [summer fixed](../src/systems/seasonMode.js), only cicada shell and sunflower use the seasonal spawner. Persimmon also has its orchard. Lake Lord and flounder are out of season. Check these gates before promising full completion. |
-| [Storage](../src/game/items.js) | Tools are flags, bridgekit is an unlock, four decor IDs are placeable. Being a keepsake does not automatically grant placement. The drawer allowlist is captured before lazy registrations. Preserve placed UIDs, inside flag, orientation and coordinates. |
+| [Storage](../src/game/items.js) | Tools are flags, four decor IDs are placeable. Being a keepsake does not automatically grant placement. The drawer allowlist is captured before lazy registrations. Preserve placed UIDs, inside flag, orientation and coordinates. |
 
 ### A2 • Catalogue
 
@@ -181,7 +181,7 @@ Run the Vite dev server and open `/?enter&nosave&t=day&out&at=forest&fieldReview
 
 The review covers the existing spot system. Bee farm, garden, sheep, fishing and excavation retain their existing interactions. Concept studies have no automatic inventory mapping. The shared live handoff is documented below. The remaining motion variants belong to D. Check real touch hardware, wildlife response and longer runs before enabling the changes in ordinary play.
 
-See the [122 recipes and unlock conditions](recipe-plan.md) for ingredients, outputs, purposes, gift, quest and discovery rewards and the reverse index of 107 finds.
+See the [121 recipes and unlock conditions](recipe-plan.md) for ingredients, outputs, purposes, gift, quest and discovery rewards and the reverse index of 107 finds.
 
 ## C+ • Placement and economy review
 
@@ -189,7 +189,7 @@ This is a development-only preview. Start Vite and use `/?enter&nosave&fieldRevi
 
 | Phase | Review implementation |
 |---|---|
-| 1. Purpose | The [design table](recipe-plan.md) maps 90 inputs and 17 observations to 122 outputs. [Structured data](../src/collections/islandPlan.json) records ingredients, amounts, station, purpose and unlock rule. |
+| 1. Purpose | The [design table](recipe-plan.md) maps 90 inputs and 17 observations to 121 outputs. [Structured data](../src/collections/islandPlan.json) records ingredients, amounts, station, purpose and unlock rule. |
 | 2. Processing and harvests | 15 processing designs include the mill, spinning wheel, sawmill, kiln, dye pot and apiary. Existing hives, herb beds, garden plots and sheep retain their own prompts. Additional rewards require successful actions. |
 | 3. Food | 30 meals and snacks and 12 drinks. Learn spring pea rice by giving Tetsuo rice. Learn the golden pea bowl after checking all four gates. No new charge when looking up a recipe. |
 | 4. Crafts | 12 tools, 25 furnishings, 15 wearables, 8 garden projects and 5 construction kits. Use straw for weaving and lashings. Solid parts need wood. |
@@ -255,13 +255,13 @@ Based on D commit `fda7f1135ba62fab00764bd40c0670f0961a9396`. Open the bag with 
 | Phase | What to check |
 | --- | --- |
 | 17 | The list with its card beside it from 741 px up, and one page at a time on a phone ([Cloud pocket](cloud-pocket.md)). |
-| 18 | Each of the 107 field illustrations comes from the approved model. Inspect origin, availability, uses, loved gifts, day and quantities. A star marks a favourite. A green dot flags recent gains. The satchel asks again before spending a favourite or rarity. Existing gift, eat and placement systems handle the action. |
+| 18 | Each of the 107 field illustrations comes from the approved model. Inspect origin, availability, uses, loved gifts, day and quantities. A star marks a favourite. A green sparkle flags recent gains until they are tapped. The satchel asks again before spending a favourite or rarity. Existing gift, eat and placement systems handle the action. |
 | 19 | The field guide counts distinct finds. It keeps silhouettes for missing entries and reads existing fish records and first discovery dates. Check off silver monkey, moonlit rabbits and duck family observations by hand. The Journal tab holds quests, neighbours, photos and the diary. |
-| 20 | Search, filter or sort stacks. Select an ingredient and view its recipes. The 122 plans are the only recipe list, and the tracker shows each ingredient's progress. A save that tracks one of the old bench recipes opens the matching plan. Drawer contents are listed separately. Inside the cottage, move one, a whole stack, or everything with Store all, which leaves favourites and rare finds in the bag. |
+| 20 | Search, filter or sort stacks. Select an ingredient and view its recipes. The 121 plans are the only recipe list, and the tracker shows each ingredient's progress. A save that tracks one of the old bench recipes opens the matching plan. Drawer contents are listed separately. Inside the cottage, move one, a whole stack, or everything with Store all, which leaves favourites and rare finds in the bag. |
 
 Version 10 adds acquisition order, first day, favourites, sighting notes and one tracked recipe. Migration leaves historical first days unknown where there was no dated record. The field guide never converts a fish sighting into an inventory item. The planning list does not grant recipes or make the C+ review placements permanent. A planned species-specific ingredient still needs the fishing rollout before it can be held separately.
 
-The satchel loads on demand. The 11 by 10 sheet uses 144-pixel cells. Keep the order of `src/ui/bag/finds.json` paired with `finds.webp`. To refresh both, run `studios/satchelArt.js` as a browser module in a separate empty Vite page and export `window.baked.data` as JSON and `window.baked.webp` as a decoded WebP. No second renderer is mounted in gameplay.
+The satchel loads on demand. The 11 by 10 sheet uses 144-pixel cells. Keep the order of `src/ui/bag/finds.json` paired with `finds.webp`. To refresh both, run `studios/satchelArt.js` as a browser module in a separate empty Vite page and export `window.baked.data` as JSON and `window.baked.webp` as a decoded WebP. `studios/frameArt.js` gives every picture the same size and line ([Item pictures](cloud-pocket.md#item-pictures)). No second renderer is mounted in gameplay.
 
 Regression checks live in `tests/unit/satchel-inventory.test.mjs`. Check both screen sizes, the Food tab and eating, moving items between home and bag, favourites, tracking and the v9 migration before promotion.
 
@@ -315,7 +315,7 @@ Open `kitchen.html` for a disposable sample with the cookbook, workshop and satc
 
 Sample unlocks allow inspecting every dish, including recipes with social requirements. Switch to learning mode to inspect requirements. Make bread and jam before toast, or skyberry jam before buns. The standalone background is a still of the cottage. Serving is a cookbook presentation and does not place persistent furniture or a meal object in the room. The sample uses a temporary inventory and does not simulate NPC routines.
 
-Run `node --test tests/unit/kitchen.test.mjs` for the 122-plan count, art links, cooking modes, ingredient spending, learning and cancellation cases.
+Run `node --test tests/unit/kitchen.test.mjs` for the 121-plan count, art links, cooking modes, ingredient spending, learning and cancellation cases.
 
 ## H · Fishing review, phases 29–30
 

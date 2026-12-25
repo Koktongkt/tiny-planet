@@ -7,7 +7,7 @@ import plans from '../collections/islandPlan.json' with {type:'json'}
 import {canDeliver} from './errands.js'
 
 const menu=new Map(plans.filter(p=>['Meals & snacks','Drinks'].includes(p.category)).map(p=>[p.id,p]))
-const equipment=new Set([...TOOLS,'bridgekit',...plans.filter(p=>p.category==='Tools & equipment'&&p.id!=='basket').map(p=>p.id)])
+const equipment=new Set([...TOOLS,...plans.filter(p=>p.category==='Tools & equipment'&&p.id!=='basket').map(p=>p.id)])
 const tutors={vase:'Professor Hoshino',lens:'Professor Hoshino',case:'Professor Hoshino',tile:'Professor Hoshino',bell:'Professor Hoshino',teaset:'Professor Hoshino',mask:'Professor Hoshino',arch:'Professor Hoshino',album:'Sota',post:'Mr. Tanabe',lookout:'Mina'}
 export const giftAllowed=id=>!equipment.has(id)&&!equipment.has(planKey(id))
 export function giftLesson(book,person,id,day){

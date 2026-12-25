@@ -20,14 +20,14 @@ import { takeMarketSeat, leaveMarketSeat } from '../world/marketSeat.js'
 import { MILL_WELL, MILL_BENCH } from '../world/meadowLayout.js'
 import { NEAR } from './near.js'
 // 3D side of Gather & Craft: gatherable props, sheep, fireflies, the Home bench, placed decor + ghost preview,
-// the rope bridge + cliff-top reward, the player's lantern, and the proximity/interaction loop.
+// the player's lantern, and the proximity/interaction loop.
 import { onTap, TOUCH } from '../touch.jsx'
 import { startAct, ACT, FREEZE } from '../act.js'
 import * as THREE from 'three'
 import React, { useMemo, useRef, useEffect, useLayoutEffect, useReducer, useState, lazy, Suspense } from 'react'
 const StageBWorld = lazy(() => import('../systems/World3D.jsx')) // Stage B garden + errands board (lazy)
 import { useFrame, useThree } from '@react-three/fiber'
-import { R, height, place, around, ZONES, LAKE_W, HARB_W, CLIFF_H, seaDepth } from '../world.js'
+import { R, height, place, around, seaDepth } from '../world.js'
 import { T, C, toon, glow, planetRef } from '../common.jsx'
 import { G, emit, subscribe, setPanel, add, markTaken, available, toast, count, take } from './store.js'
 import { watchReady } from '../signals.js'
@@ -80,32 +80,11 @@ export function layout(Zc, village, homeN, blocked0) {
   // home bench
   const hp = place(homeN, 0, 0)
   const benchN = posOf(homeN).add(new THREE.Vector3(YARD.bench[0], 0, YARD.bench[1]).applyQuaternion(hp.q)).normalize()
-  // rope bridge up the cliff, on the side away from the lake
-  const cc = Zc.cliff, cr = ZONES.cliff.r, awayAz = toward(cc, Zc.lake, 0.2).clone()
-  const out = toward(cc, cc.clone().multiplyScalar(2).sub(awayAz), 1) // dummy init
-  const dirAway = cc.clone().sub(toward(cc, Zc.lake, 0.05)).normalize()
-  const A = toward(cc, cc.clone().add(dirAway), cr + 0.24), B = toward(cc, cc.clone().add(dirAway), cr - 0.03)
-  const top = toward(cc, cc.clone().add(dirAway), cr * 0.35)
-  G.benchPos = posOf(benchN); LAYOUT = window.__layout = { spots, bench: { n: benchN, pos: posOf(benchN), q: place(benchN, 0, 0).q }, homeN, homePos: posOf(homeN), bridge: { A, B, hA: height(A) + 0.03, hB: height(B) + 0.012, top, chest: toward(top, B, 0.022).applyAxisAngle(top, 1.3).normalize() } }
-  void out
+  G.benchPos = posOf(benchN); LAYOUT = window.__layout = { spots, bench: { n: benchN, pos: posOf(benchN), q: place(benchN, 0, 0).q }, homeN, homePos: posOf(homeN) }
   if (q.get('decor') === 'demo') { const hpos = posOf(homeN); G.s.placed = [['wreath', 0.3, 0.55, 0], ['basket', 0.62, 0.2, 0.6], ['mosslamp', 0.18, 0.72, 0], ['chime', 0.75, -0.15, 0.3]].map(([item, x, z, rot], i) => ({ uid: 'demo' + i, item, rot, n: hpos.clone().add(new THREE.Vector3(x, 0, z).applyQuaternion(hp.q)).normalize().toArray() })) }
   if (q.has('place')) G.ui.place = { item: q.get('place'), rot: 0.6 }
   return LAYOUT
 }
-// rope-bridge helpers used by the player controller
-export function ropeT(n) { // returns {t, s} along the bridge or null
-  if (!LAYOUT || !G.s.unlocked.bridge) return null
-  const { A, B } = LAYOUT.bridge, ab = B.clone().sub(A), L2 = ab.lengthSq(), t = n.clone().sub(A).dot(ab) / L2
-  const side = n.clone().sub(A.clone().addScaledVector(ab, t)).length() * R
-  return { t, side }
-}
-export function ropeLift(n) {
-  const r = ropeT(n); if (!r || r.t < 0 || r.t > 1.02 || r.side > 0.14) return 0
-  const { hA, hB } = LAYOUT.bridge, tt = Math.min(1, r.t), h = hA + (hB - hA) * tt - 0.05 * Math.sin(Math.PI * tt)
-  return Math.max(0, h - height(n))
-}
-export const ropePass = (n) => { const r = ropeT(n); return !!r && r.t > -0.05 && r.t < 1.2 && r.side < 0.16 }
-
 // ---------- prop meshes ----------
 const _sx = new THREE.Vector3(), _sm = new THREE.Matrix4()
 const hullMat = new THREE.MeshBasicMaterial({ color: '#4a3a35', side: THREE.BackSide })
@@ -204,33 +183,6 @@ function Bench({ b }) {
     <Mx geo={GE.ico} mat={m('leaf', '#9cc46a')} scale={0.02} position={[-0.03, 0.18, 0.04]} />
   </group>
 }
-function RopeBridge({ br }) {
-  const items = useMemo(() => {
-    const out = [], N = 22, ab = br.B.clone().sub(br.A)
-    for (let i = 0; i <= N; i++) { const t = i / N, n = br.A.clone().addScaledVector(ab, t).normalize(); const h = br.hA + (br.hB - br.hA) * t - 0.05 * Math.sin(Math.PI * t); out.push({ n, h, t }) }
-    return out }, [br])
-  const fwd = br.B.clone().sub(br.A).normalize()
-  return <group>
-    {items.map(({ n, h }, i) => { const pos = n.clone().multiplyScalar(R + h - 0.012), up = n.clone(), f = fwd.clone().addScaledVector(up, -fwd.dot(up)).normalize(), s = new THREE.Vector3().crossVectors(up, f); const qq = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(s, up, f))
-      const slope = Math.atan2((br.hB - br.hA), br.A.angleTo(br.B) * R)
-      return <group key={i} position={pos} quaternion={qq}><group rotation={[-slope, 0, 0]}>
-        <Mx geo={GE.box} mat={m(i % 2 ? 'wood' : 'wood2', i % 2 ? '#a8744c' : '#c98a5a')} scale={[0.26, 0.014, 0.05]} hull={1.08} />
-        {i % 4 === 0 && [-1, 1].map(x => <Mx key={x} geo={GE.cyl} mat={m('wood2', '#8a5a3c')} scale={[0.011, 0.2, 0.011]} position={[x * 0.14, 0.1, 0]} />)}
-        {[-1, 1].map(x => <mesh key={'r' + x} geometry={GE.cyl} material={m('rope', '#e2c78e')} scale={[0.005, 0.11, 0.005]} position={[x * 0.14, 0.17, 0]} rotation={[Math.PI / 2, 0, 0]} />)}
-      </group></group> })}
-  </group>
-}
-function Reward({ br }) {
-  return <group>
-    <SurfaceGroup n={br.top} lift={0.035} spin={0.6}><mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]}><planeGeometry args={[0.36, 0.3]} /><meshToonMaterial color="#e86f5a" /></mesh>
-      {[-0.12, 0, 0.12].map(x => <mesh key={x} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.008, 0]}><planeGeometry args={[0.04, 0.3]} /><meshToonMaterial color="#fffaf0" /></mesh>)}
-      <Mx geo={GE.cyl} mat={m('bask', '#d4a868')} scale={[0.05, 0.04, 0.05]} position={[0.08, 0.03, 0.06]} /><Mx geo={GE.cyl} mat={m('jar', '#e8f6f0')} scale={[0.02, 0.045, 0.02]} position={[-0.08, 0.03, -0.05]} />
-      <Mx geo={GE.cyl} mat={m('wood2', '#8a5a3c')} scale={[0.01, 0.5, 0.01]} position={[0.22, 0.25, -0.1]} /><mesh position={[0.28, 0.44, -0.1]}><planeGeometry args={[0.12, 0.07]} /><meshToonMaterial color="#5f8fc4" side={THREE.DoubleSide} /></mesh>
-    </SurfaceGroup>
-    {!G.s.chest && <SurfaceGroup n={br.chest} lift={0.03} spin={2.2}><Mx geo={GE.box} mat={m('chest', '#a8744c')} scale={[0.16, 0.09, 0.1]} position={[0, 0.045, 0]} /><Mx geo={GE.cyl} mat={m('chest2', '#8a5a3c')} scale={[0.05, 0.16, 0.05]} position={[0, 0.09, 0]} rotation={[0, 0, Math.PI / 2]} /><Mx geo={GE.box} mat={m('coin', '#e8b84a')} scale={[0.025, 0.03, 0.015]} position={[0, 0.07, 0.052]} /><mesh geometry={GE.sph} material={G_HALO} scale={0.16} position={[0, 0.08, 0]} /></SurfaceGroup>}
-  </group>
-}
-
 const CloudFlock = lazy(() => import('../meadow/CloudFlock.jsx'))
 
 // polish: sparkle burst for her actions (gather pop, catch, craft, place). One instanced mesh of 16 little stars,
@@ -314,7 +266,6 @@ export function GameWorld() {
       if (nr.kind === 'bench') { // the Workshop; the old Recipe Book until it has loaded
         if (G.making) G.making.bench(); else { G.ui.atBench = true; setPanel('recipes') }
         return }
-      if (nr.kind === 'chest') { G.s.chest = true; add('skyseed', 1, true); add('crystal', 3, true); toast('You found the cliff-top picnic! +1 Sky Seed, +3 Crystal', 'skyseed', 4200); emit(); force(); return }
       if (nr.kind === 'decor') { const k = G.s.placed.findIndex(p => p.uid === nr.uid); if (k >= 0) { const [p] = G.s.placed.splice(k, 1); G.s.inv[p.item] = count(p.item) + 1; notePickup(G.s.hints, p.item, G.s.day); toast(`Picked up ${decorName(p.item)}`, p.item); emit(); force() } return }
       const sp = nr.spot, need = NEEDS_TOOL[sp.item]
       if (need && !G.s.tools[need]) { toast(`You need a ${ITEMS[need].name} for that.`, need); return }
@@ -485,7 +436,6 @@ export function GameWorld() {
     }
     // CloudFlock registers the animal prompts through NEAR.
     consider({ kind: 'bench', id: 'bench', at: atPlanet(L.bench.pos, 0.45) }, _pp.distanceTo(L.bench.pos), 0.5)
-    if (G.s.unlocked.bridge && !G.s.chest) { const cp = posOf(L.bridge.chest); consider({ kind: 'chest', id: 'chest', at: atPlanet(cp, 0.35) }, _pp.distanceTo(cp), 0.45) }
     for (const p of G.s.placed) if (!G.ui.place && !p.in) { const dp = posOf(new THREE.Vector3(...p.n)); consider({ kind: 'decor', id: 'decor' + p.uid, uid: p.uid, item: p.item, at: atPlanet(dp, 0.25) }, _pp.distanceTo(dp), 0.35) }
     if (H) for (const f of H.near) f(consider, _pp) // door, pets, dug-up finds, indoor decor
     if (!inside && NEAR.size) { const ctx = { consider, P, pp: _pp, night, dt }; for (const f of NEAR) f(ctx) } // world chunks' own (game/near.js)
@@ -637,7 +587,6 @@ export function GameWorld() {
     <Bench b={L.bench} /><Sparkles /><FieldResponse/>
     {G.s.placed.filter(p => !p.in).map(p => <SurfaceGroup key={p.uid} n={new THREE.Vector3(...p.n)} spin={p.rot}><Decor item={p.item} /></SurfaceGroup>)}
     <group ref={el => { if (el) refs.current.__ghost = el }} visible={false}><GhostDecor /></group>
-    {G.s.unlocked.bridge && <><RopeBridge br={L.bridge} /><Reward br={L.bridge} /></>}
     <StageBSlot L={L} />
   </group>
 }
@@ -691,9 +640,6 @@ export function teleport(P, where) {
   if (where === 'forest') { const s = spot(s => s.id === 'mushroom-show-0'); n = toward(s.n, Zc.forest, -0.05).applyAxisAngle(s.n, 0.35).normalize(); look = s.n }
   else if (where === 'home') { n = toward(L.bench.n, L.homeN, -0.06); look = L.bench.n }
   else if (where === 'decor') { n = toward(L.homeN, L.bench.n, 0.12); look = L.homeN }
-  else if (where === 'onbridge') { n = L.bridge.A.clone().lerp(L.bridge.B, 0.3).normalize(); look = L.bridge.B; P.h = ropeLift(n) }
-  else if (where === 'bridge') { n = toward(L.bridge.A, L.bridge.B, -0.11).applyAxisAngle(L.bridge.A, -0.3).normalize(); look = L.bridge.B }
-  else if (where === 'top') { n = toward(L.bridge.top, L.bridge.B, 0.034); look = L.bridge.top }
   else if (where === 'lake' || where === 'harbour') { const s = spot(s => s.item === 'fish' && s.zone === where); n = toward(s.stand, s.n, -0.01); look = s.n }
   else if (where === 'cliff') { const s = spot(s => s.item === 'water'); n = toward(s.n, Zc.cliff, -0.05); look = s.n }
   else if (Zc[where]) { const s = spot(s => s.zone === where); n = toward(s.n, Zc[where], -0.04); look = s.n }

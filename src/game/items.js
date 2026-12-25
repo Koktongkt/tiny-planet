@@ -41,7 +41,6 @@ export const ITEMS = {
   mosslamp: { name: 'Moss Lamp', cat: 'decor', desc: 'A soft green glow.' },
   basket: { name: 'Woven Basket', cat: 'decor', desc: 'For things worth keeping.' },
   chime: { name: 'Shell Wind Chime', cat: 'decor', desc: 'Sings when the wind passes.' },
-  bridgekit: { name: 'Rope Bridge', cat: 'unlock', desc: 'Opens a path up the cliff.' },
   skyseed: { name: 'Sky Seed', cat: 'treasure', desc: 'Found at the cliff-top picnic spot.' },
 }
 export const TOOLS = ['rod', 'can', 'lantern']
