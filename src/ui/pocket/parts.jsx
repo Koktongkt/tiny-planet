@@ -29,6 +29,8 @@ export function brief(id) {
   const long = name(id), short = ITEMS[id]?.name
   return short && long.toLowerCase().includes(short.toLowerCase()) ? short : long
 }
+/** which place a thing has in the wave when a page tumbles in (pocket.css) */
+export const turn = (i, across) => ({ '--turn': Math.min(i % across + Math.floor(i / across), 14) })
 export const Hero = ({ children }) => <div className="pp-hero">{children}</div>
 export const Title = ({ children }) => <h2 className="pp-title">{children}</h2>
 /** The small print about one thing: [label, value] rows, empty ones left out. */

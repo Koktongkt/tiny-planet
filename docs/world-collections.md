@@ -255,13 +255,13 @@ Based on D commit `fda7f1135ba62fab00764bd40c0670f0961a9396`. Open the bag with 
 | Phase | What to check |
 | --- | --- |
 | 17 | The list with its card beside it from 741 px up, and one page at a time on a phone ([Cloud pocket](cloud-pocket.md)). |
-| 18 | Each of the 107 field illustrations comes from the approved model. Inspect origin, availability, uses, loved gifts, day and quantities. A star marks a favourite. A green dot flags recent gains. The satchel asks again before spending a favourite or rarity. Existing gift, eat and placement systems handle the action. |
+| 18 | Each of the 107 field illustrations comes from the approved model. Inspect origin, availability, uses, loved gifts, day and quantities. A star marks a favourite. A green sparkle flags recent gains until they are tapped. The satchel asks again before spending a favourite or rarity. Existing gift, eat and placement systems handle the action. |
 | 19 | The field guide counts distinct finds. It keeps silhouettes for missing entries and reads existing fish records and first discovery dates. Check off silver monkey, moonlit rabbits and duck family observations by hand. The Journal tab holds quests, neighbours, photos and the diary. |
 | 20 | Search, filter or sort stacks. Select an ingredient and view its recipes. The 121 plans are the only recipe list, and the tracker shows each ingredient's progress. A save that tracks one of the old bench recipes opens the matching plan. Drawer contents are listed separately. Inside the cottage, move one, a whole stack, or everything with Store all, which leaves favourites and rare finds in the bag. |
 
 Version 10 adds acquisition order, first day, favourites, sighting notes and one tracked recipe. Migration leaves historical first days unknown where there was no dated record. The field guide never converts a fish sighting into an inventory item. The planning list does not grant recipes or make the C+ review placements permanent. A planned species-specific ingredient still needs the fishing rollout before it can be held separately.
 
-The satchel loads on demand. The 11 by 10 sheet uses 144-pixel cells. Keep the order of `src/ui/bag/finds.json` paired with `finds.webp`. To refresh both, run `studios/satchelArt.js` as a browser module in a separate empty Vite page and export `window.baked.data` as JSON and `window.baked.webp` as a decoded WebP. No second renderer is mounted in gameplay.
+The satchel loads on demand. The 11 by 10 sheet uses 144-pixel cells. Keep the order of `src/ui/bag/finds.json` paired with `finds.webp`. To refresh both, run `studios/satchelArt.js` as a browser module in a separate empty Vite page and export `window.baked.data` as JSON and `window.baked.webp` as a decoded WebP. `studios/frameArt.js` gives every picture the same size and line ([Item pictures](cloud-pocket.md#item-pictures)). No second renderer is mounted in gameplay.
 
 Regression checks live in `tests/unit/satchel-inventory.test.mjs`. Check both screen sizes, the Food tab and eating, moving items between home and bag, favourites, tracking and the v9 migration before promotion.
 

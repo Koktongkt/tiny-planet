@@ -80,6 +80,32 @@ Neighbour portraits are drawn from the models in the game. Run `node studios/bak
 refresh `faces.webp` and `faces.json` after a character changes. `shoot fisherman` then `sheet fisherman=3` redoes one
 neighbour and keeps the rest. Rods and lines are left out, so nothing crosses a face.
 
+## Playful touches
+
+KT tried seven ideas in a playable copy and chose these (25 December 2026). Left out: each kind moving its own way, the
+things around the chosen one making room, and poking the big picture.
+
+- **The chosen thing** hops, then stays 1.12 times its size and 3 px up. This was the smallest of three steps. It works in every list of
+  pictures: `.pk-item`, `.pp-open`, `.tpg-item` and the neighbours ([pocket.css](../src/ui/pocket/pocket.css)).
+- **Tumble in**: a page's things pop in one after another. Give each one `style={turn(i, across)}` from
+  [parts.jsx](../src/ui/pocket/parts.jsx). The tab she opens hops.
+- **A new find waves** under a green sparkle until she taps it. What she has tapped is remembered until the game is closed,
+  not in the save.
+- **Eating** ([play.js](../src/ui/pocket/play.js), [bites.js](../src/ui/pocket/bites.js)): six bites with crumbs in the food's own
+  colours, until nothing is left. If she has more, the next one pops in. **Giving** floats the thing off with hearts, or without
+  them if the neighbour dislikes it. Both draw on `<body>`, because giving closes the menu, and remove themselves.
+- **Soft pops** ([taps.js](../src/ui/pocket/taps.js)): one note for each kind of thing. Put `onClickCapture={tapSound}` on the
+  menu's root. The sounds follow the Sounds slider and mute.
+
+With reduced motion on, nothing moves, and food and gifts simply go. The sounds stay.
+
+## Item pictures
+
+Every picture is framed by one rule ([frameArt.js](../studios/frameArt.js)), so none looks zoomed in beside another (KT, 25
+December 2026): centred on what is drawn, longest side 90% of the cell with its outline, ink 2.2 px in a 144 px cell, and
+at most 52% of the cell covered, so solid squares are drawn a little smaller. New sheets follow it too. How to redo a sheet is in
+[world collections](world-collections.md).
+
 ## Workbench and cookbook
 
 [Workshop.jsx](../src/making/Workshop.jsx) and [Kitchen.jsx](../src/kitchen/Kitchen.jsx) share one frame: the list on the
