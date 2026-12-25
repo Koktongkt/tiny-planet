@@ -3,23 +3,26 @@
 // Wall-mounted items (tags: 'wall') have their back on z = 0 and stick out toward +z; the caller sets their height.
 import * as THREE from 'three'
 import { defineProp } from '../kit.js'
+import { pictureMat } from './softMats.js'
 
 const PI = Math.PI
 const panel = (k, size, pos, name, line = 'trim', r = 0.02) => { k.box([size[0] + 0.012, size[1] + 0.012, size[2]], [pos[0], pos[1], pos[2] - 0.003], line, { r: r + 0.004, out: false, hi: 0 }); k.box(size, pos, name, { r, out: false }) }
 const BOOKS = ['#d9655b', '#5f8fc4', '#e8a24a', '#8cc084', '#c97b9a', '#f6ead2', '#7a5236', '#4f9a5e']
 
 // ---------- kitchen ----------
-defineProp('counter', { name: 'Kitchen counter', size: [0.88, 0.34, 0.27], tags: ['kitchen'], pal: { body: 'wood', top: '#f2d8b0', panel: 'woodLight', knob: 'woodDark', basin: 'white', water: '#b9d8e2', tap: '#cfc6b8', hob: 'ironDark' }, opts: { sink: true, hob: true } }, (k, o) => {
+defineProp('counter', { name: 'Kitchen counter', size: [0.88, 0.34, 0.27], tags: ['kitchen'], pal: { body: 'wood', top: '#f2d8b0', panel: 'woodLight', basin: 'white', water: '#b9d8e2', tap: '#cfc6b8', hob: 'ironDark' }, opts: { sink: true, hob: true } }, (k, o) => {
   k.box([0.86, 0.2, 0.25], [0, 0.1, 0], 'body', { r: 0.04 })
   k.box([0.9, 0.03, 0.27], [0, 0.212, 0.005], 'top', { r: 0.014 })
-  for (const [x, two] of [[-0.32, 1], [-0.11, 0], [0.11, 1], [0.32, 1]]) {
-    if (two) { panel(k, [0.18, 0.07, 0.016], [x, 0.145, 0.127], 'panel'); panel(k, [0.18, 0.08, 0.016], [x, 0.06, 0.127], 'panel'); k.knob([x, 0.145, 0.14], 'knob', 0.013); k.knob([x, 0.06, 0.14], 'knob', 0.013) }
-    else { panel(k, [0.18, 0.16, 0.016], [x, 0.1, 0.127], 'panel'); k.knob([x + 0.06, 0.12, 0.14], 'knob', 0.013) } }
+  // puffy drawers with daisy knobs, and a tea towel over the cupboard door
+  for (const x of [-0.32, -0.11, 0.11, 0.32]) for (const [y, h] of x === -0.11 ? [[0.1, 0.158]] : [[0.146, 0.068], [0.06, 0.074]]) {
+    k.box([0.19, h + 0.014, 0.014], [x, y, 0.124], 'trim', { r: 0.026, out: false, hi: 0 }); k.puff([0.176, h, 0.03], [x, y, 0.126], 'panel', { bulge: 0.12, out: false })
+    if (x !== -0.11) k.within(new THREE.Matrix4().makeRotationX(PI / 2).setPosition(x, y, 0.146), () => k.daisy([0, 0, 0], 0.024, 'white', 'quilt', [8, 6])) }
+  k.stick([0.007, 0.15], [-0.11, 0.176, 0.158], 'brass', { rot: [0, 0, PI / 2] }); k.puff([0.085, 0.085, 0.014], [-0.125, 0.139, 0.163], 'cream', { bulge: 0.1 })
+  for (const y of [0.115, 0.13]) k.box([0.086, 0.006, 0.016], [-0.125, y, 0.164], 'sky', { r: 0.002, out: false })
   k.box([0.84, 0.02, 0.21], [0, 0.01, -0.01], 'woodDark', { r: 0.008, out: false })
   if (o.sink) { k.box([0.22, 0.016, 0.17], [-0.12, 0.227, 0], 'basin', { r: 0.03 }); k.box([0.17, 0.008, 0.12], [-0.12, 0.233, 0.005], 'water', { r: 0.025, out: false, hi: 0.3 })
     k.stick([0.011, 0.11], [-0.12, 0.28, -0.085], 'tap'); k.stick([0.009, 0.07], [-0.12, 0.33, -0.06], 'tap', { rot: [PI / 2 - 0.3, 0, 0] }); for (const s of [-1, 1]) k.pill([0.012, 0.022], [-0.12 + s * 0.04, 0.24, -0.085], 'tap', { bevel: 0.4, out: false }) }
-  if (o.hob) { k.box([0.2, 0.012, 0.16], [0.19, 0.232, 0], 'hob', { r: 0.02 }); for (const z of [-0.035, 0.035]) k.ring(0.028, 0.005, [0.19 + (z > 0 ? 0.045 : -0.045), 0.24, z], '#6a626e', { rot: [PI / 2, 0, 0], out: false })
-    for (const x of [0.13, 0.25]) k.pill([0.014, 0.012], [x, 0.18, 0.137], 'hob', { rot: [PI / 2, 0, 0], out: false }) }
+  if (o.hob) { k.box([0.2, 0.012, 0.16], [0.19, 0.232, 0], 'hob', { r: 0.02 }); for (const z of [-0.035, 0.035]) k.ring(0.028, 0.005, [0.19 + (z > 0 ? 0.045 : -0.045), 0.24, z], '#6a626e', { rot: [PI / 2, 0, 0], out: false }) }
   for (const [x, c, h] of [[-0.33, '#cfe6c8', 0.07], [-0.295, '#f6c8b0', 0.055]]) { k.pill([0.018, h], [x, 0.227 + h / 2, -0.07], c, { bevel: 0.3, belly: 0.15 }); k.pill([0.009, 0.016], [x, 0.235 + h, -0.07], 'woodDark', { bevel: 0.4, out: false }) }
   k.puff([0.05, 0.022, 0.035], [0.02, 0.238, 0.03], 'quilt', { bulge: 0.4, out: false })
 })
@@ -49,7 +52,7 @@ defineProp('firewood', { name: 'Firewood', size: [0.26, 0.2, 0.2], tags: ['kitch
 })
 
 // ---------- desk corner ----------
-defineProp('desk', { name: 'Desk', size: [0.56, 0.44, 0.32], tags: ['study'], pal: { top: 'woodLight', body: 'wood', panel: 'woodLight', knob: 'woodDark', mat: '#6aa883', lamp: 'brass' } }, (k) => {
+defineProp('desk', { name: 'Desk', size: [0.56, 0.44, 0.32], tags: ['study'], pal: { top: 'woodLight', body: 'wood', panel: 'woodLight', knob: 'woodDark', mat: '#6aa883', lamp: 'brass', shade: '#8fc062' } }, (k) => {
   k.box([0.56, 0.026, 0.32], [0, 0.235, 0], 'top', { r: 0.014 })
   k.box([0.18, 0.21, 0.28], [-0.18, 0.11, 0], 'body', { r: 0.03, belly: 0.04 })
   for (const y of [0.065, 0.16]) { panel(k, [0.15, 0.075, 0.016], [-0.18, y, 0.142], 'panel'); k.knob([-0.18, y, 0.155], 'knob', 0.013) }
@@ -61,9 +64,9 @@ defineProp('desk', { name: 'Desk', size: [0.56, 0.44, 0.32], tags: ['study'], pa
   const lx = 0.17, lz = -0.08, ly = 0.248
   k.pill([0.042, 0.016], [lx, ly + 0.008, lz], 'lamp', { bevel: 0.45 }); k.ball([0.016, 0.01, 0.016], [lx, ly + 0.02, lz], 'lamp', { out: false })
   const neck = [[lx, ly + 0.02], [lx + 0.004, ly + 0.07], [lx + 0.006, ly + 0.11], [lx - 0.006, ly + 0.15], [lx - 0.03, ly + 0.175], [lx - 0.06, ly + 0.178], [lx - 0.085, ly + 0.165]]
-  for (let i = 0; i < neck.length - 1; i++) { const [x0, y0] = neck[i], [x1, y1] = neck[i + 1], L = Math.hypot(x1 - x0, y1 - y0); k.stick([0.008, L + 0.016], [(x0 + x1) / 2, (y0 + y1) / 2, lz], 'lamp', { rot: [0, 0, Math.atan2(x0 - x1, y1 - y0)] }) }
+  for (let i = 0; i < neck.length - 1; i++) { const [x0, y0] = neck[i], [x1, y1] = neck[i + 1], L = Math.hypot(x1 - x0, y1 - y0); k.stick([0.0125, L + 0.016], [(x0 + x1) / 2, (y0 + y1) / 2, lz], 'lamp', { rot: [0, 0, Math.atan2(x0 - x1, y1 - y0)] }) }
   const sx = lx - 0.1, sy = ly + 0.15
-  k.dome([0.05, 0.042, 0.05], [sx, sy, lz], '#a8793a', { rot: [0, 0, 0.35] }); k.ball([0.011, 0.012, 0.011], [sx + 0.014, sy + 0.04, lz], '#a8793a', { out: false })
+  k.dome([0.066, 0.056, 0.066], [sx, sy, lz], 'shade', { rot: [0, 0, 0.35] }); k.ball([0.011, 0.012, 0.011], [sx + 0.014, sy + 0.04, lz], '#a8793a', { out: false })
   k.ball([0.034, 0.03, 0.034], [sx - 0.004, sy - 0.004, lz], '#fff1c4', { glow: true }); k.halo([sx - 0.006, sy - 0.03, lz], 0.13)
 })
 
@@ -187,30 +190,16 @@ defineProp('alcoveWall', { name: 'Alcove wall', size: [0.52, 0.85, 0.07], tags: 
   k.box([len + 0.02, 0.03, d + 0.03], [len / 2, 0.015, 0], 'cap', { r: 0.01, out: false })
 })
 
-// a small rectangular mat for in front of things (kitchen, desk, bowls)
-defineProp('mat', { name: 'Floor mat', size: [0.36, 0.01, 0.22], tags: ['living'], pal: { mat: '#f6e7d2', edge: '#e6b98a' }, opts: { w: 0.36, d: 0.22, shadow: false } }, (k, o) => {
-  k.box([o.w, 0.008, o.d], [0, 0.004, 0], 'edge', { r: 0.03, out: false, hi: 0 }); k.box([o.w - 0.04, 0.01, o.d - 0.04], [0, 0.006, 0], 'mat', { r: 0.024, out: false, hi: 0 })
-  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) k.ball([0.008, 0.003, 0.008], [(i - 2.5) * (o.w - 0.08) / 5, 0.012, s * (o.d / 2 - 0.035)], 'edge', { out: false })
-})
-
-defineProp('picture', { name: 'Framed picture', size: [0.22, 0.18, 0.03], tags: ['wall', 'decor'], pal: { frame: 'woodDark', sky: '#cfe6ff', hill: '#9fd17a', sun: '#ffd36e', roof: '#d9655b' } }, (k) => {
-  k.box([0.22, 0.18, 0.022], [0, 0.09, 0.011], 'frame', { r: 0.014 })
-  k.box([0.18, 0.14, 0.006], [0, 0.09, 0.024], 'sky', { r: 0.006, out: false, hi: 0 })
-  k.dome([0.08, 0.05, 0.004], [0.0, 0.03, 0.027], 'hill', { rot: [PI / 2, 0, 0], out: false }); k.ball([0.016, 0.016, 0.003], [-0.055, 0.135, 0.028], 'sun', { out: false })
-  k.box([0.03, 0.022, 0.004], [0.02, 0.085, 0.029], 'white', { r: 0.003, out: false }); k.cone([0.026, 0.02], [0.02, 0.105, 0.029], 'roof', { n: 3, out: false })
+// Mochi's portrait in a round frame
+defineProp('picture', { name: 'Portrait of Mochi', size: [0.2, 0.2, 0.04], tags: ['wall', 'decor'], pal: { frame: 'woodDark', back: '#bfd79c', face: '#fff1dc', ear: '#7a5a4c', mask: '#b99178' } }, (k) => {
+  const disc = { rot: [PI / 2, 0, 0], seg: 32 }, dab = (r, x, y, z, c) => k.ball(r, [x, y, z], c, { out: false, hi: 0, lo: true })
+  k.pill([0.1, 0.024], [0, 0.09, 0.012], 'frame', { ...disc, bevel: 0.45 }); k.pill([0.08, 0.008], [0, 0.09, 0.024], 'back', { ...disc, out: false, hi: 0 })
+  for (const s of [-1, 1]) k.cone([0.018, 0.034], [s * 0.032, 0.127, 0.03], 'ear', { rot: [0, 0, -s * 0.35], out: false, hi: 0 })
+  k.ball([0.052, 0.043, 0.008], [0, 0.088, 0.03], 'face', { out: false, hi: 0 }); dab([0.024, 0.02, 0.006], 0, 0.074, 0.036, 'mask'); dab([0.005, 0.0035, 0.003], 0, 0.08, 0.042, 'ink')
+  for (const s of [-1, 1]) { dab([0.0065, 0.008, 0.003], s * 0.024, 0.09, 0.039, 'ink'); dab([0.009, 0.006, 0.002], s * 0.036, 0.076, 0.037, 'rose') }
 })
 
 // ---------- soft floor things ----------
-defineProp('roundRug', { name: 'Round rug', size: [1.0, 0.03, 0.8], tags: ['living'], pal: { field: '#f1d9cc', rim: '#fcf5ec', edge: '#ead2c0' }, opts: { rx: 0.5, rz: 0.4, shadow: false } }, (k, o) => {
-  // as in the concept: a soft pinky-beige oval with a fat, puffy cream rim
-  const t = 0.032 // rim tube radius
-  k.pill([1, 0.008], [0, 0.004, 0], 'edge', { bevel: 0.5, seg: 56, scale: [o.rx + 0.006, 0.008, o.rz + 0.006], out: true, hi: 0 }) // the only line: round the outside
-  k.pill([1, 0.01], [0, 0.007, 0], 'field', { bevel: 0.5, seg: 56, scale: [o.rx - t, 0.01, o.rz - t], out: false, hi: 0, shade: 0 })
-  k.ring(1, t / o.rz, [0, 0.01, 0], 'rim', { rot: [Math.PI / 2, 0, 0], scale: [o.rx - t, o.rz - t, 0.32], out: false, hi: 0.1, shade: 0.04 }) // soft rim, no inner line
-})
-defineProp('runner', { name: 'Runner rug', size: [0.22, 0.02, 0.4], tags: ['living'], pal: { rug: '#f4e4cf', edge: '#e6c9a8' }, opts: { shadow: false } }, (k) => {
-  k.box([0.22, 0.012, 0.4], [0, 0.006, 0], 'edge', { r: 0.005, out: false, hi: 0 }); k.box([0.18, 0.014, 0.36], [0, 0.008, 0], 'rug', { r: 0.005, out: false, hi: 0 })
-})
 defineProp('tileMat', { name: 'Tile floor', size: [0.7, 0.01, 0.7], tags: ['bath'], pal: { tile: '#c9e3c2' }, opts: { w: 0.7, d: 0.7, shadow: false } }, (k, o) => {
   k.box([o.w, 0.008, o.d], [0, 0.004, 0], 'tile', { r: 0.003, out: false, pattern: 'tiles', tile: 4, hi: 0 })
 })
@@ -235,14 +224,14 @@ defineProp('lanternPost', { name: 'Lantern post', size: [0.11, 0.33, 0.11], tags
 defineProp('bush', { name: 'Bush', size: [0.24, 0.16, 0.2], tags: ['outdoor', 'plant'], pal: { a: '#86a845', b: '#9bbb52', c: '#73953a' } }, (k) => {
   for (const [x, y, z, r, c] of [[0, 0.06, 0, 0.085, 'a'], [0.08, 0.045, 0.02, 0.065, 'b'], [-0.08, 0.045, 0.02, 0.065, 'c'], [0.02, 0.11, -0.02, 0.06, 'b'], [-0.04, 0.08, 0.05, 0.05, 'a']]) k.ball(r, [x, y, z], c)
 })
-defineProp('steps', { name: 'Stone steps', size: [0.48, 0.06, 0.24], tags: ['outdoor', 'entry'], pal: { a: '#eee3d3', b: '#e5d7c3', seam: '#cdb99f', mat: '#fbf1e0', matEdge: '#e6b98a' }, opts: { shadow: false, mat: true, w: 0.44 } }, (k, o) => {
+defineProp('steps', { name: 'Stone steps', size: [0.48, 0.06, 0.24], tags: ['outdoor', 'entry'], pal: { a: '#eee3d3', b: '#e5d7c3', seam: '#cdb99f' }, opts: { shadow: false, mat: true, w: 0.44 } }, (k, o) => {
   // two low stone steps (the lower one longer and rounded at the ends) with a doormat on the top one
   const w = o.w
   k.box([w, 0.03, 0.1], [0, 0.0, 0.05], 'a', { r: 0.012 })
   for (const x of [-w / 4, w / 4]) k.box([0.006, 0.031, 0.1], [x, 0.0, 0.05], 'seam', { r: 0.002, out: false, hi: 0 })
   k.box([w + 0.06, 0.024, 0.09], [0, -0.008, 0.14], 'b', { r: 0.012, belly: 0.04 })
   for (const x of [-w / 3, 0, w / 3]) k.box([0.006, 0.025, 0.09], [x + 0.03, -0.008, 0.14], 'seam', { r: 0.002, out: false, hi: 0 })
-  if (o.mat) { k.box([w * 0.6, 0.006, 0.075], [0, 0.017, 0.05], 'matEdge', { r: 0.016, out: false, hi: 0 }); k.box([w * 0.52, 0.008, 0.06], [0, 0.019, 0.05], 'mat', { r: 0.012, out: false, hi: 0 }) }
+  if (o.mat) k.within(new THREE.Matrix4().setPosition(0, 0.014, 0.055), () => pictureMat(k, { picture: 'cat', w: w * 0.62, d: 0.085 }))
 })
 
 // a plain partition wall with a timber cap (pairs with archWall)

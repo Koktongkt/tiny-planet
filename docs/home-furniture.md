@@ -7,6 +7,7 @@
 On 15 December 2026, KT approved Phases 1–4 for merge, including the shared furniture controller, side entry, interactive quilt and bed tidying.
 KT approved Phases 5–7 with cooking animation removed, a cold stove until fuel is added, flowers clear of the bed, occasional visits from Pip and weather-responsive window light.
 KT approved Phase 8 for merge with the three wardrobe palettes, bedside storage, selectable books, daily journal and decorating controls. Door, drawer, book retrieval and writing animations are deferred for a later pass.
+On 25 December 2026 KT picked the picture mats and the softer furniture (below).
 
 ## Player controls
 
@@ -75,6 +76,19 @@ The [activity prompts](../src/home/Activities.jsx) reuse the approach and facing
 [Personal choices](../src/home/personal.js) use stable outfit and book ids. A book selection changes the passage at the armchair. Surprise me restores random reading. Writing saves one editable page of up to 320 characters per game day. The bedside drawer transfers one unit at a time. Only base items known at load time can enter the drawer, excluding tools, unlocks and treasure. Decorate uses the existing placement controls and inventory. Save v9 keeps these choices separate from the quilt, lighting and room layout.
 
 Run `node --test tests/unit/home-personal.test.mjs`. In the room try all three palettes, visit the bookshelf and read, transfer an item both ways, type game shortcuts into a journal page, and rotate or cancel decor. Reload without `nosave` to check persistence.
+
+## Picture mats and softer furniture
+
+KT's picks, 25 December 2026, from drafts shown beside the room as it was:
+
+- **Mats:** B, "little pictures", over A (scalloped felt with daisies) and C (chunky braided wool). A ten-petal flower lies under the round table, Mochi's sleepy face in the kitchen and on the doorstep, the clover from the outside wall at the desk, and a cloud by the bed and in the bath. The beige mats they replace had no ink line and faded into the floor.
+- **Furniture:** all of the draft. Flower poufs, a pink cushion on the stool, a round scalloped tablecloth, puffy kitchen drawers with daisy knobs and a tea towel, a pink kettle on the stove, a round-topped wardrobe with heart cut-outs, a chunkier desk lamp with a green shade, and Mochi's portrait in a round frame.
+- **Room:** the timbers along the wall top are rounded, and the wall uses the props' warm ramp so its shaded side goes peach instead of brown.
+- **Kept as they were:** the bed, fridge, armchair and Mochi's cushion.
+
+The mats are in [softMats.js](../src/props/items/softMats.js). `flat(k, outline, y, h, colour)` cuts any outline into a soft flat piece, and `oval`, `petals`, `blobs` and `heart` draw the outlines. For a new mat, add a picture to `PICTURES` and place `<Prop id="pictureMat" opts={{ picture, w, d }} />`. Keep the ink line on the outside only, the height at or under 0.02 so feet stay on top, and small dots on the light sphere (`lo`). The doorstep mat belongs to the `steps` prop, so it also shows outside the cottage and on the title screen. The pouf's top stays at 0.103, where she and Mochi sit.
+
+Run `node --test tests/unit/soft-mats.test.mjs`.
 
 ## Verification
 
