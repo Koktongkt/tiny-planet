@@ -24,7 +24,7 @@ export function evidence(s,id){
  if(s.museum.donated[id]!=null)return 'On display'
  if(s.unlocked['exhibit:'+id])return 'Filed'
  if(sightings[id])return s.satchel.notes[sightings[id][0]]!=null?'Sighting':null
- if(FISH_IDS.includes(id))return s.fish[id]?.count>0?'Catch record':null
+ if(FISH_IDS.includes(id))return s.fish[id]?.count>0?'Filed':null // a catch files itself, kept or released
  if(s.journal.relics[id]?.count||s.journal.forage[id]?.count||s.satchel.first[id]!=null||s.inv[id]>0||s.personal.drawer[id]>0||s.seen[id])return 'Discovered'
  return null
 }
@@ -34,7 +34,7 @@ export function exhibit(s,id,photo){
  if(photo!=null){
    if(!sightings[id]||!s.photos.list.some(p=>p.id===photo))return false
    s.unlocked['print:'+id+':'+photo]=true
- }else if(!(sightings[id]||FISH_IDS.includes(id))||!evidence(s,id))return false
+ }else if(!sightings[id]||!evidence(s,id))return false
  s.unlocked['exhibit:'+id]=true
  return true
 }
