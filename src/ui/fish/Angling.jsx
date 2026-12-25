@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {REEL,fishStep,reelDt} from '../../systems/fish.js'
 import {anglingCues} from '../../collections/activity.js'
+import {TOUCH} from '../../touch.jsx'
 import './angling.css'
 
 function label(s){
@@ -87,7 +88,7 @@ export default function Angling({session:s,finish,cancel,frame,saveQuiet,freeze=
   const done=s.state==='caught'||s.state==='slipped'
   return <section className={'angling tp-fish-c ph-'+s.state} aria-label="Fishing" ref={ring}>
     <span className="haul"><span className="pull"><i/></span></span>
-    <div><strong role="status">{message}</strong><small>{s.state==='reel'?'Gold is progress · coral is tension':done?'':quiet?(s.toggle?'Auto-hook · tap to reel':'Auto-hook · hold to reel'):'Tap water or press E'}</small></div>
+    <div><strong role="status">{message}</strong><small>{s.state==='reel'?'Gold is progress · coral is tension':done?'':quiet?(s.toggle?'Auto-hook · tap to reel':'Auto-hook · hold to reel'):TOUCH?'Tap the water':'Tap water or press E'}</small></div>
     <div className="angling-options">
       <button type="button" aria-pressed={quiet} disabled={done} title="Auto-hook and limit tension" onClick={e=>{s.quiet=!quiet;setQuiet(!quiet);saveQuiet?.(!quiet);if(e.detail)e.currentTarget.blur()}}>Quiet</button>
       <button type="button" aria-label="Stop fishing" disabled={done} onClick={()=>{if(!['caught','slipped'].includes(s.state))cancel()}}>×</button>

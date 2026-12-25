@@ -1,4 +1,4 @@
-// In-world action prompt (DOM side). Full weight: a glass head bubble over the target, the second action (F/G) stacked
+// In-world action prompt (DOM side). Full weight: a cream bubble over the target, the second action (F/G) stacked
 // above as a smaller bubble. Light weight (quick pickups): a small E + item chip, shown only as a reminder (hints.js).
 // The canvas side calls placePrompt() every frame; it moves the element directly (no React state), like Talk's bubble.
 // Spec: docs/superpowers/specs/2026-11-23-in-world-prompts-design.md

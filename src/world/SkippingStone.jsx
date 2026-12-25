@@ -47,7 +47,7 @@ export default function SkippingStone(){
     const button=action.current=document.createElement('button')
     button.hidden=true
     button.textContent='Skip a stone'
-    button.style.cssText='position:fixed;bottom:calc(155px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#fff4d7;color:#573d27;border:2px solid #805d39;border-radius:24px;padding:11px 20px;font:bold 15px system-ui;z-index:45;touch-action:manipulation'
+    button.style.cssText='position:fixed;bottom:calc(155px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-height:48px;background:#fffaf0;color:#4a3a35;border:0;border-radius:26px;box-shadow:0 4px 10px #4a3a3533;padding:0 22px;font:600 16px Fredoka,system-ui,sans-serif;z-index:45;touch-action:manipulation'
     button.onpointerdown=e=>e.stopPropagation()
     button.onclick=()=>{if(!button.hidden&&window.__player?.marketSeat?.n===bankSeat.n)skipStone(wind.time.value)}
     document.body.appendChild(button)

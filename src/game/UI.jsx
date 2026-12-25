@@ -49,7 +49,7 @@ const isModal = () => !!(G.ui.panel || G.ui.fish || G.ui.lock || G.ui.cook) // l
 const openMaking = () => { if (['workshop', 'kitchen'].includes(G.ui.panel)) setPanel(null); else if (G.making) G.making.browse(); else setPanel('recipes') }
 export const gameBlocksKeys = () => isModal() || !!G.ui.place
 
-// Glass HUD identity bar: today's weather in the gold ring, then the name, time of day and day, with energy along
+// Identity bar: today's weather in the ring, then the name, time of day and day, with energy along
 // the bottom edge. Keeps .tp-clock (and "Day N" in its <small>) for the tests and other modules.
 const hourNow = () => { const a = ((window.__rot?.a ?? 0) % 6.283185307 + 6.283185307) % 6.283185307; return (12 + a / 6.283185307 * 24) % 24 }
 const WX_NIGHT = { clear: 'night', breezy: 'night', cloudy: 'nightcloudy', drizzle: 'nightrain', rain: 'nightrain' }
@@ -130,9 +130,9 @@ function Fishing(){
 function PlaceBar() {
   const p = G.ui.place; if (!p) return null
   return <div className="tp-placebar g-glass"><Icon id={p.item} size={40} /><span>Placing <b>{decorName(p.item)}</b></span>
-    <button onClick={() => { p.rot += Math.PI / 4; emit() }}><Icon id="rotate" size={26} wash={false} />{TOUCH ? ' Turn' : ' R'}</button>
-    <button className="go" onClick={confirmPlace}><Icon id="check" size={26} wash={false} /> Place</button>
-    <button onClick={() => { G.ui.place = null; emit() }}><Icon id="close" size={24} wash={false} />{TOUCH ? ' Cancel' : ' Esc'}</button></div>
+    <button aria-label="Turn" onClick={() => { p.rot += Math.PI / 4; emit() }}><Icon id="rotate" size={26} wash={false} />{!TOUCH && ' R'}</button>
+    <button className="go" onClick={confirmPlace}>Place</button>
+    <button aria-label="Cancel" onClick={() => { G.ui.place = null; emit() }}><Icon id="close" size={24} wash={false} />{!TOUCH && ' Esc'}</button></div>
 }
 const tapKey = (k, code) => { const o = { key: k, code, bubbles: true, cancelable: true }; window.dispatchEvent(new KeyboardEvent('keydown', o)); setTimeout(() => window.dispatchEvent(new KeyboardEvent('keyup', o)), 60) }
 const MenuGlyph = () => <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 13.5h22M9 20h22M9 26.5h22" fill="none" stroke="#4a3a35" strokeWidth="2.4" strokeLinecap="round" /></svg>
@@ -140,7 +140,7 @@ const MapGlyph = () => <svg viewBox="-6 -6 44 44" width="32" height="32" aria-hi
 const PinGlyph = () => <svg viewBox="-6 -6 44 44" width="32" height="32" aria-hidden="true"><path d="M16 5.5a7 7 0 0 0-7 7c0 5.2 7 14 7 14s7-8.8 7-14a7 7 0 0 0-7-7z" fill="#d9655b" stroke="#4a3a35" strokeWidth="1.7" /><circle cx="16" cy="12.2" r="2.2" fill="#fffaf0" /></svg>
 const GlobeGlyph = () => <svg viewBox="-6 -6 44 44" width="32" height="32" aria-hidden="true"><circle cx="16" cy="16" r="9" fill="none" stroke="#4a3a35" strokeWidth="1.8" /><path d="M7.5 16h17M16 7c2.4 2.6 3.6 5.6 3.6 9s-1.2 6.4-3.6 9c-2.4-2.6-3.6-5.6-3.6-9s1.2-6.4 3.6-9z" fill="none" stroke="#4a3a35" strokeWidth="1.5" /></svg>
 const Gl = ({ id }) => <Svg className="g-gl" html={GL[id]} />
-// desktop, bottom-left: the Tiny Planet icon in a gold ring toggles planet view (same as V); in planet view it says how to get back
+// desktop, bottom-left: the Tiny Planet icon on a cream disc toggles planet view (same as V); in planet view it says how to get back
 // (src/assets/ui/planet-btn.webp: the clean planet art, drawn above the ring so nothing crops it)
 function PlanetBtn() {
   const [mode, setMode] = useState(VIEW.mode)

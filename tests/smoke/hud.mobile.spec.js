@@ -69,8 +69,9 @@ test('phone menu, hidden map, note hint, auto-hide, ride key, no pad overlaps', 
   }
   await page.setViewportSize({ width: 390, height: 664 })
   await page.getByRole('button', { name: "Grandma's note", exact: true }).tap()
-  await expect(page.locator('.tpt-play')).toContainText('Tiny Planet')
-  await expect(page.locator('.tpt-play')).toContainText('Touch the lower-left and drag to walk')
+  await expect(page.locator('.tpt-note')).toContainText('drag from the lower-left to walk')
+  const noteBox = await page.locator('.tpt-note').boundingBox() // the whole note fits, with no part off the screen
+  expect(noteBox.y).toBeGreaterThan(0); expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(664)
   await page.locator('.tpt-x').tap()
   await expect(page.locator('.tpt')).toBeHidden()
 

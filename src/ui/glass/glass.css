@@ -1,37 +1,32 @@
-/* Glass & Gold HUD (Option A). Smoked glass + one warm-white rim; gold only marks attention (rings, selection,
-   primary). Chrome glyphs are cream; items / weather keep full colour. New classes use the g- prefix; the old
-   class names (tp-clock, tp-btns, tp-btn, tp-prompt, ...) stay so tests and other modules keep finding them. */
+/* On-screen buttons in the Cloud pocket look (docs/cloud-pocket.md): solid cream, round, one soft shadow, no outlines.
+   Yellow marks what is chosen and the keyboard keys, red marks a count. Item art and weather keep full colour. The class
+   names (g-, tp-clock, tp-btns, tp-btn, tp-prompt, ...) are older than the look and stay, so tests and modules find them. */
 :root{
-  --g-fill:linear-gradient(180deg,rgba(62,54,62,.58),rgba(34,30,38,.62));
-  --g-rim:rgba(255,246,226,.42);--g-rim-soft:rgba(255,246,226,.22);
-  --g-blur:blur(12px) saturate(1.25);--g-shadow:0 4px 14px rgba(16,10,8,.32);--g-hi:inset 0 1px 0 rgba(255,255,255,.22);
-  --gold-hi:#fff3cc;--gold:#f1c86a;--gold-mid:#d9a24a;--gold-lo:#8a5a22;--leaf:#8fd46a;--alert:#f0573f;
-  --t1:#fffaf0;--t2:rgba(255,250,240,.78);--t-gold:#ffe3a0;--g-ts:0 1px 2px rgba(0,0,0,.55)
+  --g-fill:#fffaf0;--g-shadow:0 4px 10px #4a3a3533;--g-on:#ffe38f;--g-track:#efdcc0;--g-bar:#e9a53f;
+  --alert:#c4505c;--t1:#4a3a35;--t2:#75604f
 }
-.g-glass{background:var(--g-fill);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1.5px solid var(--g-rim);box-shadow:var(--g-shadow),var(--g-hi);color:var(--t1);text-shadow:var(--g-ts)}
+.g-glass{background:var(--g-fill);border:0;box-shadow:var(--g-shadow);color:var(--t1)}
 .g-svg{display:block}.g-svg svg{display:block;width:100%;height:100%}
-.g-gl{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}
 
 /* ---------- identity bar + weather ring (keeps .tp-clock) ---------- */
 .tp-ui .tp-clock.g-ident{position:absolute;left:16px;top:12px;right:auto;display:flex;align-items:center;gap:0;padding:0;background:none;border:0;box-shadow:none;pointer-events:auto}
 .tp-clock.g-ident::after{display:none}
 .g-ring{position:relative;flex:none;width:70px;height:70px;border-radius:50%;display:grid;place-items:center;z-index:2;
-  background:radial-gradient(circle at 50% 38%,rgba(92,84,96,.78),rgba(30,28,36,.84) 72%);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
-  box-shadow:0 0 0 2px #2a2024,0 0 0 4px var(--gold-mid),0 0 0 5.5px #5e3e1a,0 6px 16px rgba(10,6,4,.45),inset 0 2px 3px rgba(255,255,255,.18),inset 0 -6px 12px rgba(0,0,0,.35)}
-.g-ring::before{content:'';position:absolute;inset:-4px;border-radius:50%;padding:2px;pointer-events:none;
-  background:conic-gradient(from 200deg,var(--gold-hi),var(--gold-mid) 25%,var(--gold-lo) 45%,var(--gold) 70%,var(--gold-hi));
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+  background:var(--g-fill);box-shadow:var(--g-shadow)}
+/* KT: the weather keeps its dark circle, so the sun, clouds and moon stand out */
+.g-ring::before{content:'';position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#5c5460,#1e1c24 72%)}
+.g-ring .g-wx{position:relative}
 .g-ring .g-wx{width:50px;height:50px}
-.g-bar{position:relative;height:58px;margin-left:-30px;padding:0 28px 0 40px;border-radius:0 30px 30px 0;display:flex;flex-direction:column;justify-content:center;gap:1px;font-family:Fredoka,sans-serif}
+.g-bar{position:relative;height:58px;margin-left:-30px;padding:0 28px 4px 40px;border-radius:0 30px 30px 0;display:flex;flex-direction:column;justify-content:center;gap:1px;font-family:Fredoka,sans-serif}
 .g-bar .g-ttl{font-size:19px;font-weight:600;line-height:1.15;letter-spacing:.2px}
 .g-sub{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:500;white-space:nowrap}
-.g-sub .g-svg{width:20px;height:20px}
+.g-sub .g-svg{width:20px;height:20px;border-radius:50%;background:#2f2b36;box-shadow:0 0 0 2px #2f2b36;margin:0 2px}
 .tp-ui .tp-clock.g-ident .g-sub b{display:inline;font-size:16px;font-weight:500;line-height:1}
 .tp-ui .tp-clock.g-ident small{font-size:16px;opacity:1;line-height:1}
-.tp-ui .g-ident .tp-nrg{position:absolute;left:34px;right:24px;bottom:-1px;width:auto;height:3px;margin:0;border:0;border-radius:2px;background:rgba(0,0,0,.35);overflow:hidden}
-.tp-ui .g-ident .tp-nrg i{background:linear-gradient(90deg,var(--leaf),#ffe07a);box-shadow:0 0 6px rgba(255,224,122,.8)}
-.tp-ui .g-ident .tp-nrg.low i{background:linear-gradient(90deg,#f08a4a,#ffc06a)}
-.tp-ui .g-ident .tp-nrg.empty{background:rgba(240,87,63,.45)}
+.tp-ui .g-ident .tp-nrg{position:absolute;left:48px;right:24px;bottom:5px;width:auto;height:4px;margin:0;border:0;border-radius:2px;background:var(--g-track);overflow:hidden}
+.tp-ui .g-ident .tp-nrg i{background:#8fbf6a}
+.tp-ui .g-ident .tp-nrg.low i{background:var(--g-bar)}
+.tp-ui .g-ident .tp-nrg.empty{background:#f0c0b4}
 
 /* the old title label: the name now lives in the identity bar; the controls hint sits under it as a glass line */
 .tp-title{top:94px;left:18px;padding:0;background:none;box-shadow:none;transform:none;border-radius:0}
@@ -39,28 +34,28 @@
 
 /* ---------- top-right square menu buttons (keeps .tp-btns / .tp-btn) ---------- */
 .tp-ui .tp-btns.g-top{top:14px;right:18px;bottom:auto;gap:12px}
-.tp-ui .tp-btns.g-top .tp-btn{position:relative;width:52px;height:52px;min-width:0;min-height:0;padding:0;border-radius:14px;display:grid;place-items:center;transition:transform .12s,box-shadow .12s}
+.tp-ui .tp-btns.g-top .tp-btn{position:relative;width:52px;height:52px;min-width:0;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;transition:transform .12s,box-shadow .12s}
 .tp-ui .tp-btns.g-top .tp-btn::after{display:none}
-.tp-ui .tp-btns.g-top .tp-btn:hover{transform:translateY(-2px);box-shadow:var(--g-shadow),var(--g-hi),0 0 0 2px rgba(241,200,106,.7)}
+.tp-ui .tp-btns.g-top .tp-btn:hover{transform:translateY(-2px);background:var(--g-on)}
 .tp-ui .tp-btns.g-top .tp-btn:active{transform:scale(.95)}
 .tp-ui .tp-btns.g-top .tp-btn .g-gl{width:32px;height:32px}
 .tp-ui .tp-btns.g-top .tp-btn > span:not(.g-svg){display:none}
 .tp-ui .tp-btns.g-top .tp-btn i{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border:0;border-radius:10px;display:grid;place-items:center;
-  background:var(--alert);color:#fff;font-style:normal;font-size:12px;font-weight:600;text-shadow:none;box-shadow:0 0 0 2px #fff4e0,0 1px 3px rgba(0,0,0,.4)}
-.g-kc{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);min-width:18px;height:17px;padding:0 4px;border-radius:5px;font-size:11px;font-weight:600;line-height:15px;text-align:center;
-  color:var(--t-gold);background:rgba(28,22,26,.9);border:1px solid rgba(255,226,160,.45);text-shadow:none;font-style:normal}
+  background:var(--alert);color:#fff;font-style:normal;font-size:12px;font-weight:600;box-shadow:0 0 0 2px var(--g-fill)}
+.g-kc{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);min-width:18px;height:17px;padding:0 4px;border-radius:5px;font-size:11px;font-weight:600;line-height:17px;text-align:center;
+  color:var(--t1);background:var(--g-on);font-style:normal}
 html.tp-touch .g-kc{display:none}
 
-/* touch: same glass, round and compact (positions stay in touch.css) */
+/* touch: the same, more compact (positions stay in touch.css) */
 html.tp-touch .tp-ui .tp-clock.g-ident{top:calc(env(safe-area-inset-top,0px) + 8px);left:calc(env(safe-area-inset-left,0px) + 8px);padding:0}
 html.tp-touch .g-ring{width:48px;height:48px}html.tp-touch .g-ring .g-wx{width:34px;height:34px}
 html.tp-touch .g-bar{height:40px;margin-left:-22px;padding:0 16px 0 28px}
 html.tp-touch .g-bar .g-ttl{display:none}
 html.tp-touch .g-sub,html.tp-touch .tp-ui .tp-clock.g-ident .g-sub b,html.tp-touch .tp-ui .tp-clock.g-ident small{font-size:14px}
 html.tp-touch .g-sub .g-svg{width:16px;height:16px}
-html.tp-touch .tp-ui .g-ident .tp-nrg{left:26px;right:14px}
+html.tp-touch .tp-ui .g-ident .tp-nrg{left:32px;right:16px;bottom:3px;height:3px}
 html.tp-touch .tp-ui .tp-btns.g-top{top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);gap:8px}
-html.tp-touch .tp-ui .tp-btns.g-top .tp-btn{width:48px;height:48px;border-radius:14px}
+html.tp-touch .tp-ui .tp-btns.g-top .tp-btn{width:48px;height:48px;border-radius:50%}
 html.tp-touch .tp-ui .tp-btns.g-top .tp-btn .g-gl{width:28px;height:28px}
 html.tp-touch .tp-btns.g-top .tp-menubtn svg path{stroke:var(--t1)}
 html.tp-touch .tp-ui .tp-btns.g-top .tp-btn > .g-svg{display:block}          /* touch.css hides every span in these buttons */
@@ -71,75 +66,72 @@ html.tp-touch .tp-btns.g-top .tp-menubtn svg{width:30px;height:30px}
 .tp-ui .tp-prompt.g-glass,.tp-ui .tp-chip.g-glass,.tp-ui .tp-toast.g-glass,.tp-ui .tp-ride.g-glass,.tp-ui .tp-placebar.g-glass{border-radius:999px}
 .tp-prompt.g-glass::after,.tp-chip.g-glass::after,.tp-toast.g-glass::after,.tp-ride.g-glass::after,.tp-placebar.g-glass::after{display:none}
 .tp-ui .tp-prompt.g-glass{padding:6px 22px 6px 7px;min-height:50px;font-size:18px;font-weight:500}
-.tp-ui .tp-prompt.g-glass,.tp-ui .tp-prompt.g-glass span:not(.key),.tp-ui .tp-chip.g-glass,.tp-ui .tp-chip.g-glass span:not(.key),.tp-ui .tp-toast.g-glass span,.tp-ui .tp-ride.g-glass span:not(.key),.tp-ui .tp-placebar.g-glass span:not(.key){color:var(--t1)}
-.tp-ui .g-glass .key{color:#3a2412!important}
-.tp-ui .tp-prompt.g-glass b,.tp-ui .tp-chip.g-glass b,.tp-ui .tp-toast.g-glass b{color:var(--t-gold);font-weight:600}
-.tp-ui .tp-prompt.g-glass em{color:#ffb39a}
-.tp-ui .g-glass .key{min-width:34px;height:34px;border:0;border-radius:50%;padding:0 6px;font-weight:700;font-size:16px;color:#3a2412;text-shadow:none;
-  background:radial-gradient(circle at 50% 30%,#fffaf0,#efd69a);box-shadow:0 0 0 1.5px var(--gold-lo),inset 0 -2px 0 rgba(120,70,20,.3)}
+.tp-ui :is(.tp-prompt,.tp-chip,.tp-toast).g-glass b{font-weight:600}
+.tp-ui .tp-prompt.g-glass em{color:#b0453a}
+.tp-ui .g-glass .key{min-width:34px;height:34px;border:0;border-radius:50%;padding:0 6px;font-weight:600;font-size:16px;color:var(--t1);background:var(--g-on);box-shadow:none}
 .tp-ui .tp-chip.g-glass .key{min-width:24px;height:24px;font-size:12px}
 .tp-ui .tp-chip-alt.g-glass .key{min-width:20px;height:20px;font-size:11px}
 .tp-ui .tp-toast.g-glass{padding:4px 18px 4px 6px;font-size:16px}
 .tp-ui .tp-ride.g-glass{padding:4px 14px 4px 6px}
-.tp-ui .tp-placebar.g-glass{border-radius:22px;padding:6px 8px 6px 10px}
-.tp-ui .tp-placebar.g-glass button{border:1.5px solid var(--g-rim);border-radius:999px;background:rgba(255,255,255,.08);color:var(--t1);text-shadow:var(--g-ts)}
-.tp-ui .tp-placebar.g-glass button.go{color:#3a2412;text-shadow:none;border-color:var(--gold-lo);background:linear-gradient(180deg,var(--gold-hi),var(--gold) 55%,var(--gold-mid))}
+/* placing something: what it is, turn, put down, cancel. One red pill, like every menu. */
+.tp-ui .tp-placebar.g-glass{box-sizing:border-box;width:max-content;max-width:calc((100vw - 20px) / var(--tpts,1));gap:8px;border-radius:36px;padding:10px 12px 10px 16px;font-size:16px;line-height:1.15;box-shadow:0 8px 24px #4a3a3533}
+.tp-ui .tp-placebar.g-glass b{display:block;font-size:17px;font-weight:600}
+.tp-ui .tp-placebar.g-glass button{flex:none;justify-content:center;min-width:48px;min-height:48px;padding:0 14px;border:0;border-radius:24px;background:#ffefc4;font-size:16px;font-weight:600}
+.tp-ui .tp-placebar.g-glass button.go{padding:0 22px;background:var(--alert);color:#fff;font-size:17px}
+.tp-ui .tp-placebar.g-glass button:hover{filter:brightness(.97)}
+html.tp-touch .tp-ui .tp-placebar.g-glass{flex-wrap:nowrap}
+html.tp-touch .tp-ui .tp-placebar.g-glass button:not(.go){padding:0}
 
 /* ---------- round planet minimap (desktop: top-right under the menu buttons; touch keeps its corner) ---------- */
 .mm-wrap:not(.mm-touch){left:auto;bottom:auto;right:30px;top:88px}
-.mm-wrap .mm-map{width:164px;height:164px;border-radius:50%;transform:none;background:#2a2430;
-  box-shadow:0 0 0 2px #2a2024,0 0 0 4px var(--gold-mid),0 0 0 5.5px #5e3e1a,0 8px 18px rgba(10,6,4,.45),inset 0 0 0 1px rgba(255,255,255,.2)}
-.mm-wrap .mm-btn{right:-6px;top:-6px;border:0;background:radial-gradient(circle at 50% 30%,#4a4048,#262026);color:var(--t1);box-shadow:0 0 0 1.5px var(--gold-mid),0 2px 6px rgba(0,0,0,.4)}
+.mm-wrap .mm-map{width:164px;height:164px;border-radius:50%;transform:none;background:var(--g-track);
+  box-shadow:0 0 0 5px var(--g-fill),0 6px 16px 4px #4a3a3533}
+.mm-wrap .mm-btn{right:-6px;top:-6px;border:0;background:var(--g-fill);color:var(--t1);box-shadow:var(--g-shadow)}
 .mm-n{position:absolute;left:50%;top:5px;transform:translateX(-50%);pointer-events:none;font:700 13px/1 Fredoka,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8)}
-.mm-n::before{content:'';position:absolute;left:50%;top:-9px;transform:translateX(-50%);border:4px solid transparent;border-bottom:6px solid var(--gold-hi)}
+.mm-n::before{content:'';position:absolute;left:50%;top:-9px;transform:translateX(-50%);border:4px solid transparent;border-bottom:6px solid #fff3cc}
 .mm-touch .mm-map,html.tp-touch .mm-touch .mm-map{width:96px;height:96px}
 .mm-touch .mm-n{font-size:10px;top:4px}
 @media (orientation:landscape) and (max-height:500px){.mm-touch .mm-map{width:86px;height:86px}}
 
 
 /* ---------- quest tracker (desktop) ---------- */
-.g-quest{position:absolute;left:16px;top:96px;width:300px;padding:10px 40px 12px 12px;border-radius:14px 0 0 14px;font-family:Fredoka,sans-serif;color:var(--t1);text-shadow:var(--g-ts);
-  background:linear-gradient(90deg,rgba(40,36,46,.66) 0,rgba(40,36,46,.5) 62%,rgba(40,36,46,0) 100%);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
-  -webkit-mask-image:linear-gradient(90deg,#000 70%,transparent);mask-image:linear-gradient(90deg,#000 70%,transparent);pointer-events:none;animation:g-in .3s ease-out}
+.g-quest{position:absolute;left:16px;top:96px;width:max-content;max-width:300px;box-sizing:border-box;padding:12px 22px 12px 14px;border-radius:26px;font-family:Fredoka,sans-serif;color:var(--t1);
+  background:var(--g-fill);box-shadow:var(--g-shadow);pointer-events:none;animation:g-in .3s ease-out}
 @keyframes g-in{from{opacity:0;transform:translateX(-8px)}}
-.g-quest h4{display:flex;align-items:center;gap:9px;margin:0 0 6px;font-size:18px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--t1)}
-.g-quest h4 em{margin-left:2px;padding:1px 7px;border-radius:9px;background:rgba(0,0,0,.25);font-style:normal;font-size:14px;font-weight:600;color:var(--t-gold)}
+.g-quest h4{display:flex;align-items:center;gap:9px;margin:0 0 6px;font-size:18px;font-weight:600;opacity:1;text-transform:none;letter-spacing:0;color:var(--t1)}
+.g-quest h4 em{margin-left:2px;padding:1px 7px;border-radius:9px;background:var(--g-on);font-style:normal;font-size:14px;font-weight:600}
 .g-quest .g-scroll{width:30px;height:30px;flex:none}
 .g-quest ul{margin:0;padding:0}
 .g-quest li{list-style:none;display:flex;align-items:center;gap:10px;font-size:15px;line-height:1.25;padding:3px 0 3px 6px}
-.g-quest li::before{content:'';flex:none;width:9px;height:9px;transform:rotate(45deg);background:linear-gradient(135deg,var(--gold-hi),#e8a83e);box-shadow:0 0 5px rgba(255,200,100,.8)}
-.g-quest li.todo{opacity:.8}.g-quest li.todo::before{background:#b8aea6;box-shadow:none}
-.g-quest li.done{opacity:.6}.g-quest li.done::before{background:var(--leaf);box-shadow:0 0 5px rgba(143,212,106,.8)}
+.g-quest li::before{content:'';flex:none;width:9px;height:9px;border-radius:50%;background:var(--g-bar)}
+.g-quest li.todo{color:var(--t2)}.g-quest li.todo::before{background:#d9c3a3}
+.g-quest li.done{color:var(--t2)}.g-quest li.done::before{background:#4c6b40}
 .g-quest li.done span{text-decoration:line-through}
 .g-quest li span{flex:1}.g-quest li em{font-style:normal;font-weight:600;color:var(--t2)}
 html:has(.tpt-note) .g-quest{display:none} /* Grandma's note already lists the same steps */
 
 /* ---------- hotbar (desktop) ---------- */
 .g-hotbar{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;pointer-events:auto;font-family:Fredoka,sans-serif}
-.g-slot{position:relative;width:68px;height:68px;padding:0;border-radius:14px;display:grid;place-items:center;cursor:pointer;
-  background:linear-gradient(180deg,rgba(120,98,76,.42),rgba(70,54,42,.52));-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
-  border:1.5px solid rgba(255,240,214,.5);box-shadow:0 4px 12px rgba(16,10,8,.3),inset 0 1px 0 rgba(255,255,255,.25),inset 0 -8px 14px rgba(0,0,0,.12);transition:transform .1s}
+.g-slot{position:relative;width:68px;height:68px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--g-fill);box-shadow:var(--g-shadow);transition:transform .1s}
 .g-slot:hover{transform:translateY(-2px)}
-.g-slot svg{filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
-.g-ct{position:absolute;right:5px;bottom:1px;font-size:16px;font-weight:700;color:#fff;text-shadow:0 0 2px #000,0 0 3px #000,0 1px 2px #000}
-.g-star{position:absolute;left:5px;top:2px;font-style:normal;font-size:13px;color:var(--gold);text-shadow:0 0 6px rgba(255,200,100,.9)}
-.g-num{position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);width:20px;height:18px;border-radius:6px;font-size:11px;font-weight:600;display:grid;place-items:center;
-  background:linear-gradient(180deg,#4a4048,#262026);border:1px solid rgba(255,240,214,.55);color:#fff;text-shadow:none}
-.g-slot.sel{border:2.5px solid #fff0c8;background:linear-gradient(180deg,rgba(150,118,80,.5),rgba(90,66,44,.55));box-shadow:0 0 0 2px rgba(217,162,74,.85),0 0 20px rgba(255,200,100,.65),inset 0 0 16px rgba(255,210,130,.35);transform:translateY(-3px)}
-.g-slot.sel .g-num{background:linear-gradient(180deg,var(--gold-hi),var(--gold-mid));color:#3a2412;border-color:var(--gold-lo)}
-.g-slot.off svg{filter:grayscale(1) brightness(.8);opacity:.55}
-.g-slot.empty{cursor:default;opacity:.5}
-.g-chev{width:28px;height:42px;padding:0;border:0;background:none;cursor:pointer;color:var(--t1);filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.g-ct{position:absolute;right:3px;bottom:4px;font-size:16px;font-weight:600;-webkit-text-stroke:4px var(--g-fill);paint-order:stroke fill;stroke-linejoin:round}
+.g-star{position:absolute;left:9px;top:4px;font-style:normal;font-size:13px;color:#c9842a}
+.g-num{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);min-width:20px;height:18px;border-radius:9px;font-size:11px;font-weight:600;display:grid;place-items:center;background:var(--g-on);color:var(--t1)}
+.g-slot.sel{background:var(--g-on);transform:translateY(-3px)}
+.g-slot.sel .g-num{background:var(--alert);color:#fff}
+.g-slot.off svg{filter:grayscale(1);opacity:.4}
+.g-slot.empty{cursor:default;opacity:.6}
+.g-chev{width:28px;height:42px;padding:0;border:0;background:none;cursor:pointer;color:#fffaf0;filter:drop-shadow(0 1px 2px #4a3a35cc)}
 .g-chev .g-svg{width:100%;height:100%}
 /* the prompt, chips and placement bar sit above the hotbar */
 html:not(.tp-touch) .tp-ui .tp-prompt,html:not(.tp-touch) .tp-ui .tp-placebar{bottom:112px}
 html:not(.tp-touch) .tp-ui .tp-chips{bottom:116px}
 
-/* ---------- phone pad: round glass Gather / Jump ---------- */
-html.tp-touch .tp-pad .tp-acts .tp-btn{background:radial-gradient(circle at 50% 35%,rgba(70,62,70,.5),rgba(26,22,28,.62))!important;-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
+/* ---------- phone pad: stick, Gather and Jump are see-through dark glass, not cream (KT, 25 December) ---------- */
+html.tp-touch .tp-pad .tp-acts .tp-btn{background:radial-gradient(circle at 50% 35%,rgba(70,62,70,.5),rgba(26,22,28,.62))!important;-webkit-backdrop-filter:blur(12px) saturate(1.25);backdrop-filter:blur(12px) saturate(1.25);
   border:0;box-shadow:0 0 0 2.5px rgba(255,248,232,.82),0 0 0 4px rgba(40,30,30,.35),0 6px 14px rgba(10,6,4,.35),inset 0 2px 2px rgba(255,255,255,.18)!important}
 html.tp-touch .tp-pad .tp-acts .tp-btn::after{display:none}
-html.tp-touch .tp-pad .tp-acts .tp-btn.down,html.tp-touch .tp-pad .tp-acts .tp-btn.on{box-shadow:0 0 0 2.5px var(--gold),0 0 18px rgba(255,200,100,.55),inset 0 0 14px rgba(255,200,100,.3)!important}
+html.tp-touch .tp-pad .tp-acts .tp-btn.down,html.tp-touch .tp-pad .tp-acts .tp-btn.on{box-shadow:0 0 0 2.5px #f1c86a,0 0 18px rgba(255,200,100,.55),inset 0 0 14px rgba(255,200,100,.3)!important}
 html.tp-touch .tp-stick{background:radial-gradient(circle,rgba(40,34,40,.18),rgba(40,34,40,.38));box-shadow:0 0 0 2px rgba(255,248,232,.55),0 6px 16px rgba(10,6,4,.25);border-radius:50%}
 
 @media (prefers-reduced-motion:reduce){.tp-ui .tp-btns.g-top .tp-btn{transition:none}}
@@ -147,18 +139,17 @@ html.tp-touch .mm-wrap .mm-btn{width:44px;height:44px;font-size:18px;right:-34px
 
 /* gradient defs for the glyphs: must stay rendered (a display:none parent drops every gradient fill) */
 .g-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
-/* desktop photo button: the small square under the minimap, as in the agreed mock (still one of the 5 menu buttons) */
-html:not(.tp-touch) .tp-ui .tp-btns.g-top .tp-cambtn{position:absolute;right:8px;top:258px;width:42px;height:42px;border-radius:12px}
+/* desktop photo button: the small one under the minimap, as in the agreed mock (still one of the 5 menu buttons) */
+html:not(.tp-touch) .tp-ui .tp-btns.g-top .tp-cambtn{position:absolute;right:8px;top:258px;width:44px;height:44px}
 html:not(.tp-touch) .tp-ui .tp-btns.g-top .tp-cambtn .g-gl{width:26px;height:26px}
-/* map closed: its button becomes a glass square in the minimap's corner, the photo button sits right under it */
+/* map closed: its button becomes a round one in the minimap's corner, the photo button sits right under it */
 html:not(.tp-touch):not(:has(.mm-map)) .tp-ui .tp-btns.g-top .tp-cambtn{top:118px}
 html:not(.tp-touch) .mm-wrap:not(:has(.mm-map)){right:26px;top:74px}
-html:not(.tp-touch) .mm-wrap:not(:has(.mm-map)) .mm-btn{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
-  background:var(--g-fill);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1.5px solid var(--g-rim);box-shadow:var(--g-shadow),var(--g-hi)}
-html:not(.tp-touch) .mm-wrap:not(:has(.mm-map)) .mm-btn:hover{box-shadow:var(--g-shadow),var(--g-hi),0 0 0 2px rgba(241,200,106,.7)}
-.mm-gl{display:block;width:26px;height:26px;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}.mm-gl svg{display:block;width:100%;height:100%}
+html:not(.tp-touch) .mm-wrap:not(:has(.mm-map)) .mm-btn{width:44px;height:44px;display:grid;place-items:center}
+html:not(.tp-touch) .mm-wrap:not(:has(.mm-map)) .mm-btn:hover{background:var(--g-on)}
+.mm-gl{display:block;width:26px;height:26px}.mm-gl svg{display:block;width:100%;height:100%}
 html:not(.tp-touch) .mm-wrap:not(:has(.mm-map)) .mm-btn::after{content:'M';position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);min-width:18px;height:17px;padding:0 4px;border-radius:5px;
-  font:600 11px/15px Fredoka,sans-serif;text-align:center;color:var(--t-gold);background:rgba(28,22,26,.9);border:1px solid rgba(255,226,160,.45)}
+  font:600 11px/17px Fredoka,sans-serif;text-align:center;color:var(--t1);background:var(--g-on)}
 .g-chev:disabled{opacity:.35;cursor:default}
 /* phone pad as in the agreed mock: big Gather on top, Run + Jump below; cream filled glyphs; cream stick knob */
 html.tp-touch .tp-pad .tp-acts{width:200px;height:186px}
@@ -186,10 +177,10 @@ html.tp-touch .tp-stick.run .knob{background:radial-gradient(circle at 45% 35%,#
   html:has(.tpt-note) .mm-wrap:not(.mm-touch):has(.mm-map) .mm-btn{transform:none}
   html:has(.tpt-note):not(.tp-touch) .tp-ui .tp-btns.g-top .tp-cambtn{right:374px}
   .mm-wrap:not(.mm-touch){transition:right .4s ease}}
-/* ---------- planet view button (desktop, bottom-left): the Tiny Planet icon in a gold ring ---------- */
+/* ---------- planet view button (desktop, bottom-left): the Tiny Planet icon on a cream disc ---------- */
 .g-planet{position:absolute;left:22px;bottom:22px;display:flex;align-items:center;gap:0;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;font-family:Fredoka,sans-serif}
 .g-planet-ring{position:relative;width:64px;height:64px;z-index:2}
-/* the planet art sits above the ring (never clipped), a touch bigger, so it pops out of the medallion */
+/* the planet art sits above the ring (never clipped), a touch bigger, so it pops out of the disc */
 .g-planet-art{position:absolute;left:-7px;top:-14px;width:78px;height:78px;z-index:4;pointer-events:none;-webkit-user-drag:none;
   filter:drop-shadow(0 3px 4px rgba(20,10,4,.45));transition:transform .2s}
 .g-planet:hover .g-planet-art{transform:translateY(-3px) rotate(-6deg)}
@@ -253,7 +244,7 @@ html.tp-touch .tp-pad .tp-acts{
 }
 html.tp-touch .tp-pad .tp-act{left:var(--act-x);right:auto;top:0;bottom:auto;width:var(--act);height:var(--act)}
 html.tp-touch .tp-pad .tp-jump{left:auto;right:0;top:auto;bottom:0;width:var(--jump);height:var(--jump)}
-/* First-draft discs (original dark glass + cream glyphs). Quiet at rest; brighter while the stick is held. */
+/* Dark glass discs with cream glyphs. Quiet at rest; brighter while the stick is held. */
 html.tp-touch .tp-pad .tp-acts .tp-btn{opacity:var(--btn-a);transition:opacity .2s ease} /* keep position:absolute so the diagonal layout holds; ::before still expands the hit area */
 html.tp-touch .tp-pad .tp-acts .tp-btn::before{content:'';position:absolute;inset:calc((var(--btn-d) - var(--hit)) / 2);border-radius:50%;background:transparent;pointer-events:auto} /* invisible round hit area, --hit wide, centred on the disc */
 html.tp-touch .tp-pad .tp-act{--btn-d:var(--act)}
