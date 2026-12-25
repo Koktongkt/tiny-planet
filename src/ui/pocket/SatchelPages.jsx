@@ -70,7 +70,7 @@ export function ItemMenu(ctx) {
   const { menu, s, view, look, setMenu, go } = ctx, box = useRef(null)
   useLayoutEffect(() => {
     const el = box.current, stage = el.parentElement
-    if (menu.more) return void Object.assign(el.style, { left: '0px', top: '-8px' })
+    if (menu.more) return // it hangs from its button (pages.css)
     const tile = stage.querySelector('.pk-item[aria-pressed=true]')
     if (!tile) return
     const a = stage.getBoundingClientRect(), b = tile.getBoundingClientRect(), list = el.querySelector('.pk-menu'), tip = el.querySelector('.pk-tip')
@@ -83,7 +83,7 @@ export function ItemMenu(ctx) {
   })
   if (menu.more) {
     const set = patch => { look(patch); setMenu(null) }
-    return <div className="pp-pop" ref={box}><div className="pk-menu" role="group" aria-label="Satchel options">
+    return <div className="pp-pop more" ref={box}><div className="pk-menu" role="group" aria-label="Satchel options">
       <button onClick={() => set({ query: '' })}>Search</button>
       <button className={view.newest ? 'go' : ''} aria-pressed={view.newest} onClick={() => set({ newest: !view.newest })}>Newest first</button>
       <button className={view.stars ? 'go' : ''} aria-pressed={view.stars} onClick={() => set({ stars: !view.stars })}>Favourites only</button>
