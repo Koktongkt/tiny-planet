@@ -81,8 +81,9 @@ function Hops({ id, go, className = '' }) {
 export function ItemMenu(ctx) {
   const { menu, s, view, look, setMenu, go } = ctx, box = useRef(null)
   useLayoutEffect(() => {
-    const el = box.current, stage = el.parentElement
-    if (menu.more) return // it hangs from its button (pages.css)
+    const el = box.current
+    if (!el || menu.more) return // the last one was just eaten, or it hangs from its button (pages.css)
+    const stage = el.parentElement
     const tile = stage.querySelector('.pk-item[aria-pressed=true]')
     if (!tile) return
     const a = stage.getBoundingClientRect(), b = tile.getBoundingClientRect(), list = el.querySelector('.pk-menu'), tip = el.querySelector('.pk-tip')
