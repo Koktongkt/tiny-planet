@@ -22,3 +22,13 @@ export function shapeHarbourTerrain(lat,lon,h){
   const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
   return h+smooth((-.735-lat)/.041)*smooth((1-t)*7)*Math.max(0,-.6+(.6+(west?.035:.005))*smooth((lat-lip+.025)/.05)-h)
 }
+// The rest of the sea coast stands as high as the lighthouse's: a short steep shoulder up to a level lawn, easing into
+// the land behind. The shoreline moves by at most a few hundredths of a unit. Gone where the harbour's own shoulders above
+// take over. KT, 25 December 2026.
+export function liftCoast(lat,lon,h){
+  const rise=(t)=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
+  const keep=lon>.7&&lon<2.6 ? (lon<1.6?rise((.897-lon)/.107):rise((lon-2.44)/.114)) : 1
+  if(keep<=0)return h
+  const shelf=-.6+.63*rise((lat+.8325)/.05)
+  return h+keep*rise((-.7-lat)/.076)*Math.max(0,shelf-h)
+}

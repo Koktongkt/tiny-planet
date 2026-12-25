@@ -116,7 +116,10 @@ export function inkRim(mat) { const prev = mat.onBeforeCompile, key = mat.custom
         // fwidth(ndv) and used to ink grass that faces the camera, in streaks that crawled as the view moved.
         vec3 facet = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
         ink *= 1. - smoothstep(.07, .2, abs(dot(facet, Vd)));
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(${[0x4a, 0x3a, 0x35].map(v => (v / 255).toFixed(3)).join(',')}), ink * .92); }`) }
+        // Never lighter than the ground it sits on: at dusk and night the fixed brown glowed as a pale line on the dark grass.
+        vec3 line = vec3(${[0x4a, 0x3a, 0x35].map(v => (v / 255).toFixed(3)).join(',')});
+        line *= min(1., .8 * dot(gl_FragColor.rgb, vec3(.21, .72, .07)) / dot(line, vec3(.21, .72, .07)));
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, line, ink * .92); }`) }
   mat.customProgramCacheKey = () => (key ? key() : '') + 'ink'
   return mat
 }

@@ -1,6 +1,6 @@
 import {crestSlot} from './harbourSwell.js'
 import {R} from '../world.js'
-import {SHORE_RUNS,inCove} from './shore.js'
+import {SHORE_RUNS} from './shore.js'
 import {deckLevel,boats,skerries} from './harbourPlan.js'
 
 // Two continuous cycles per saved day. Noon and midnight are high tide.
@@ -8,7 +8,7 @@ export {sprayStrength} from './harbourSwell.js'
 export const duration=1.56
 export const lanes=6
 
-// Match the traced sea edge, skipping the sheltered channel, sandy entries
+// Match the traced sea edge, skipping the sheltered channel
 // and the separate rock impacts. Use the local tangent on curved stretches.
 export function shoreBreaks(){
  const sites=[]
@@ -16,7 +16,7 @@ export function shoreBreaks(){
   if(kind!=='sea')continue
   for(let i=6;i<pts.length-6;i++){
    const {n}=pts[i],lon=Math.atan2(n.x,n.z)
-   if((lon>1.35&&lon<2.09)||inCove(n)||deckLevel(n,-.45)!==null)continue
+   if((lon>1.35&&lon<2.09)||deckLevel(n,-.45)!==null)continue
    if(skerries.some(r=>r.n.angleTo(n)*R<r.s+.4)||boats.some(b=>b.n.angleTo(n)*R<.9))continue
    if(sites.some(p=>p.n.angleTo(n)*R<1.02+.23*Math.sin(sites.length*2.37)))continue
    const tangent=pts[i+5].n.clone().sub(pts[i-5].n)

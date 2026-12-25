@@ -3,4 +3,4 @@
 export * from './groundGeo.js'
 export * from './waterLook.js'
 export { bankEdge } from './bankEdge.js'
-export { SHORE_RUNS, COVES, inCove, shoreDist, visualGround } from './shore.js'
+export { SHORE_RUNS, shoreDist, visualGround } from './shore.js'
