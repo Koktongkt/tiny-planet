@@ -10,7 +10,7 @@ const ready = (page) => page.waitForFunction(() => window.__scReady && window.__
 
 test('journal: five bookmarks, people met, board notes, Bag to Recipes', async ({ page }) => {
   test.setTimeout(900_000)
-  const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=home&give=reed:2'); await ready(page)
+  const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=home&give=reed:2,wood:1'); await ready(page)
   // opens instantly: the book's code, leather art and handwriting font loaded quietly after the game came up
   await page.waitForFunction(() => window.__jbArt && window.__jbArt.ready && window.__jbArt.code && window.__jbArt.font, null, { timeout: 60_000 })
   const t0 = Date.now(); await page.keyboard.press('j')
