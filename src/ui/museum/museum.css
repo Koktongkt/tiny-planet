@@ -1,10 +1,11 @@
 /* Hoshino's museum in the shared Cloud pocket look (ui/pocket/pocket.css). Butter for Give, lake mint for the
-   Collection, blush for Rewards. */
+   Collection, blush for Rewards. A build may load pocket.css after this file, so a rule here that changes a pk- rule
+   must outweigh it. */
 .mu[data-tab=Collection]{--pk-page:#def2ed;--pk-on:#8fd0c3}
 .mu[data-tab=Rewards]{--pk-page:#ffe9ec;--pk-on:#f7b5c1}
 .mu-who{position:absolute;z-index:4;left:12px;right:58px;top:-62px;display:flex;align-items:center;gap:9px;pointer-events:none}
 .mu-who img{flex:none;width:84px;height:84px;border-radius:50%;border:4px solid var(--pk-paper);background:#f8e8cf;box-shadow:var(--pk-shade)}
-.mu-who p{padding:9px 15px;border-radius:22px;background:var(--pk-paper);box-shadow:var(--pk-shade);line-height:1.2;margin-bottom:14px}
+.mu .mu-who p{padding:9px 15px;border-radius:22px;background:var(--pk-paper);box-shadow:var(--pk-shade);line-height:1.2;margin-bottom:14px}
 .mu-body{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .mu-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .mu-main>.pk-scroll{padding:8px 18px 20px}
@@ -37,7 +38,7 @@
 .mu-text p{font-size:14px;line-height:1.25}
 .mu-text .mu-note{color:#3f6335;font-weight:600}
 .mu-act{flex:none;display:flex;align-items:center;gap:9px}
-.mu-act .pk-pill{padding:0 20px}
+.mu .mu-act .pk-pill{padding:0 20px}
 .mu-photos{flex:1 0 100%;display:flex;gap:7px;overflow-x:auto;padding-top:7px;align-items:center;font-size:14px;scrollbar-width:none}
 .mu .mu-photos button{flex:none;height:56px}
 .mu-photos img{height:56px;display:block;border-radius:14px}
@@ -58,23 +59,23 @@
 .mu-prize>span,.mu-prize>div{flex:1;min-width:0}
 .mu-prize b{display:block;font-size:17px;font-weight:600;line-height:1.15}
 .mu-prize small{display:block;font-size:14px;line-height:1.25;color:#74594a}
-.mu-prize .pk-pill{padding:0 18px;min-height:46px}
+.mu .mu-prize .pk-pill{padding:0 18px;min-height:46px}
 .mu-prizes{display:grid;gap:10px}
 .mu-prize input{width:100%;min-height:44px;border:0;border-bottom:2px dashed #d3a467;background:none;color:inherit;font:inherit}
 @keyframes mu-land{from{transform:translateY(-26px) scale(.7);opacity:0}}
-@media(max-width:359px){.mu-who p{font-size:15px;padding:8px 12px}.mu-who img{width:72px;height:72px}}
+@media(max-width:359px){.mu .mu-who p{font-size:15px;padding:8px 12px}.mu-who img{width:72px;height:72px}}
 @media(max-height:520px){
 .mu-who{top:9px;left:18px;right:18px}
 .mu-desk{padding-top:58px}
 .mu-who img{width:50px;height:50px;border-width:3px}
-.mu-who p{margin:0;background:#ffefc9;box-shadow:none}
+.mu .mu-who p{margin:0;background:#ffefc9;box-shadow:none}
 .mu-give .mu-main>.pk-scroll{padding-top:36px}
 .mu-desk .mu-main:only-child>.pk-scroll{padding-top:4px}
 .mu-tabs{padding:12px 18px 5px}
 .mu .mu-tabs button{width:46px;height:46px}.mu-tabs .pk-art{width:32px}
 .mu-title{display:flex;justify-content:center;align-items:baseline;gap:9px;padding-bottom:0}
 .mu-foot{padding:6px 18px 12px}
-.pk-grid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+.mu .pk-grid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
 .mu-thanks{flex-direction:row;justify-content:center;gap:20px}
 .mu-words{width:auto;flex:0 1 330px;gap:7px}
 .mu-show.many .pk-art{width:36px}
@@ -89,7 +90,7 @@
 .mu .mu-split .mu-text h3{font-size:22px}
 .mu-split .mu-text p{font-size:15px;margin-top:5px}
 .mu-split .mu-act{flex-direction:column;width:100%}
-.mu-split .mu-act .pk-pill{width:100%}
+.mu .mu-split .mu-act .pk-pill{width:100%}
 .mu-split .mu-photos{flex:none;width:100%}
 .mu-split .pk-menu{display:none}
 .mu-give .mu-card{background:#fff0cb}
@@ -101,7 +102,7 @@
 .mu-split .mu-card,.mu-desk .mu-split .mu-card{margin:22px 22px 22px 0;padding:22px;border-radius:40px}
 .mu-tabs{padding:26px 32px 10px}
 .mu-who{left:24px}
-.mu-who p{font-size:18px}
+.mu .mu-who p{font-size:18px}
 .mu-prizes{max-width:620px;margin:0 auto}
 }
 @media(prefers-reduced-motion:reduce){.mu-show{animation:none!important}}
