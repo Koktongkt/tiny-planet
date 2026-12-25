@@ -1,0 +1,16 @@
+/* The timetable and the ride strip, in the Cloud pocket look (docs/cloud-pocket.md). */
+.pk.rail-menu{--pc-w:400px}
+.rail-menu .pc-row{min-height:50px;padding:4px 20px;font-size:17px}
+/* The strip must not cover the view, so it is a small card of its own and lets every tap round it through. It sits above
+   the hotbar where there is one. */
+.rail-strip{position:fixed;z-index:9999;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:18px;width:max-content;max-width:calc(100vw - 20px);
+  box-sizing:border-box;min-height:72px;padding:12px 14px 12px 28px;border-radius:36px;background:#fffaf0;box-shadow:0 8px 24px #4a3a3533;color:#4a3a35;font:500 16px/1.25 Fredoka,system-ui,sans-serif;pointer-events:auto}
+.rail-strip>div{min-width:190px;padding-right:14px}
+.rail-strip b{display:block;font-size:19px;font-weight:600;line-height:1.2}
+.rail-strip small{font-size:15px;color:#75604f}
+.rail-strip .rail-way{height:10px;margin-top:7px;border-radius:9px;background:#efdcc0;overflow:hidden}
+.rail-strip .rail-way i{display:block;height:100%;border-radius:9px;background:#e9a53f}
+.rail-strip button{flex:none;min-height:48px;padding:0 22px;border:0;border-radius:26px;background:#c4505c;color:#fff;font:600 17px/1.1 Fredoka,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.rail-strip button:focus-visible{outline:3px solid #a8641f;outline-offset:2px}
+@media(min-width:741px) and (min-height:521px){.rail-strip{bottom:112px}}
+@media(max-width:560px){.rail-strip{gap:10px;padding-left:24px}.rail-strip>div{flex:1;min-width:0;padding-right:0}.rail-strip>div:last-child{min-width:210px;padding-right:12px}}

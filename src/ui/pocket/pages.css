@@ -140,8 +140,8 @@
 .pp .pp-card .pk-tick{right:12px;top:12px;bottom:auto}
 .pp .pp-needs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 16px}
 .pk.pp .pp-needs button{min-width:74px;display:grid;justify-items:center;gap:4px;line-height:1.1;opacity:1}
-.pp .pp-needs span{width:72px;height:72px;display:grid;place-items:center;border-radius:50%;background:#fffaf0}
-.pp .pp-needs [data-short] span{box-shadow:inset 0 0 0 4px #f2a48c}
+.pp .pp-needs button>span{width:72px;height:72px;display:grid;place-items:center;border-radius:50%;background:#fffaf0}
+.pp .pp-needs [data-short]>span{box-shadow:inset 0 0 0 4px #f2a48c}
 .pp .pp-needs .pk-art{width:52px}
 .pp .pp-needs b{font-weight:600;color:#3f6a34}.pp .pp-needs [data-short] b{color:#a8433a}
 .pp .pp-needs small{font-size:13px;color:#8a5b3c}
@@ -268,7 +268,7 @@
 .pp .pp-side .pp-strip{padding:9px;font-size:15px}
 .pp .pp-side .pp-needs{gap:8px 10px}
 .pk.pp .pp-side .pp-needs button{min-width:62px;font-size:15px}
-.pp .pp-side .pp-needs span{width:58px;height:58px}.pp .pp-side .pp-needs .pk-art{width:42px}
+.pp .pp-side .pp-needs button>span{width:58px;height:58px}.pp .pp-side .pp-needs .pk-art{width:42px}
 .pp .pp-side .pp-steps li{min-height:40px;padding:5px 13px 5px 8px;font-size:14px}
 .pp .pp-side .pp-big{padding-top:26px}.pp .pp-side .pp-big>div{padding:8px 8px 10px;border-radius:26px}
 .pp .pp-side>.pp-acts{flex:none;margin:0;padding:6px 16px 18px;gap:8px}

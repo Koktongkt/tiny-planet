@@ -23,6 +23,13 @@ test('Settle In shows while tutorial steps remain, with progress', () => {
   assert.equal(quests(save({ tutorial: { done: all } }), T).some(r => r.kind === 'tutorial'), false)
 })
 
+test('Settle In gives touch steps on a phone and keyboard steps on a desktop', () => {
+  const lines = touch => quests(save(), { ...T, touch })[0].lines.map(l => l.text)
+  assert.ok(lines(false)[0].includes('WASD'))
+  assert.ok(lines(true).every(t => !/WASD|scroll|Press E/.test(t)), lines(true).join())
+  assert.equal(lines(true).length, lines(false).length)
+})
+
 test('notes still on the board collapse into one hint with a count and no details', () => {
   const s = save({ errands: { day: 7, list: [errand('a', 'dock boy', [['stone', 3]]), errand('b', 'farm wife', [['flower', 2]])], log: [] } })
   const rows = quests(s, T), board = rows.filter(r => r.kind === 'board')

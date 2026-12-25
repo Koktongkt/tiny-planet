@@ -3,6 +3,7 @@ import { PROFILES } from '../../talk/profiles.js'
 import { PREFS, RETURN_GIFTS, familyLine } from '../../systems/friendship.js'
 import { firsts, giftShelves, newDots, people, quests } from '../../systems/journalPages.js'
 import { MAX } from '../../systems/photo.js'
+import { TOUCH } from '../../touch.jsx'
 import { Art, Face, Hero, Mark, Rows, Switch, Title, brief, firstName } from './parts.jsx'
 
 const half = n => Math.round(n * 2) / 2
@@ -10,7 +11,7 @@ const half = n => Math.round(n * 2) / 2
 function Photo({ p }) {
   return p.src ? <img src={p.src} alt={'Photo from day ' + (p.day + 1)}/> : <i className="pp-faded">faded</i>
 }
-const names = { itemName: brief, npcName: id => PROFILES[id]?.name || id }
+const names = { itemName: brief, npcName: id => PROFILES[id]?.name || id, touch: TOUCH }
 const byHearts = folk => [...folk.rows].sort((a, b) => (b.metDay != null) - (a.metDay != null) || b.hearts - a.hearts)
 /** true while a new note waits on the village board */
 export const news = s => newDots(s).quests

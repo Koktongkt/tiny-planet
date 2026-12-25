@@ -6,7 +6,7 @@ panel floating over the scene, things lying loose with no boxes, a round close b
 painted leather satchel, the leather journal, their handwriting font and the dark workbench are gone.
 
 These stay as they are, because they are things in the world or must keep out of the way: the errands board, Grandma's
-note, the ride card, photo mode, the talk bubble, the map and the on-screen buttons. The paper ones share
+note, the old world's ride card, photo mode, the talk bubble, the map and the on-screen buttons. The paper ones share
 [parchment.css](../src/art/parchment.css). All lettering is Fredoka.
 
 ## Pieces
@@ -16,7 +16,8 @@ note, the ride card, photo mode, the talk bubble, the map and the on-screen butt
 | [pocket.css](../src/ui/pocket/pocket.css) (`pk-`): panel, close, tabs, pills, loose items | Every menu |
 | [Pocket.jsx](../src/ui/pocket/Pocket.jsx), [pages.css](../src/ui/pocket/pages.css) (`pp-`) | Satchel, guide, recipes, journal |
 | [Frame.jsx](../src/making/Frame.jsx), [workshop.css](../src/making/workshop.css) (`mk-`) | Workbench and cookbook |
-| [Card.jsx](../src/ui/pocket/Card.jsx), [card.css](../src/ui/pocket/card.css) (`pc-`) | Settings, gifts, catch card, visiting a neighbour, cottage furniture |
+| [Card.jsx](../src/ui/pocket/Card.jsx), [card.css](../src/ui/pocket/card.css) (`pc-`) | Settings, gifts, catch card, visiting a neighbour, cottage furniture, train timetable |
+| [travel.css](../src/art/train/travel.css) (`rail-`) | The strip shown while riding the train. It floats above the hotbar and leaves the view free |
 | [museum.css](../src/ui/museum/museum.css) (`mu`) | Museum |
 
 Rules for a new menu:
@@ -31,7 +32,7 @@ Rules for a new menu:
 
 | Colour | Panel | Chosen |
 | --- | --- | --- |
-| Satchel, settings, cottage | `#fffaf0` | `#ffe38f` |
+| Satchel, settings, cottage, train | `#fffaf0` | `#ffe38f` |
 | Guide | `#eef7dc` | `#cfe8a6` |
 | Recipes, workbench, cookbook | `#ffeee0` | `#ffc7a3` |
 | Journal, visiting, catch card | `#e4f3fb` | `#bfe2f3` |
@@ -53,16 +54,23 @@ picked page sits in a card beside it. It keeps a stack of pages, so Back always 
   can be made from its page when she stands at the right place ([ready.js](../src/making/ready.js)). Otherwise the page leads
   to the missing thing.
 - **Journal** (blue): quests, neighbours with hearts and the gifts found so far, photos (removed after a second tap), and a
-  diary of first times. A red dot marks new notes on the village board.
+  diary of first times. A green dot marks new notes on the village board.
 
 Neighbour portraits are drawn from the models in the game. Run `node studios/bakeFaces.mjs` with the dev server up to
-refresh `faces.webp` and `faces.json` after a character changes.
+refresh `faces.webp` and `faces.json` after a character changes. `shoot fisherman` then `sheet fisherman=3` redoes one
+neighbour and keeps the rest. Rods and lines are left out, so nothing crosses a face.
 
 ## Workbench and cookbook
 
 [Workshop.jsx](../src/making/Workshop.jsx) and [Kitchen.jsx](../src/kitchen/Kitchen.jsx) share one frame: the list on the
 left, the picked thing beside it with what it needs, how many, and Make or Cook. On a phone the thing has its own page. The
 tabs below lead back to the satchel, guide and journal. The round arrow shows how something is made without using materials.
+
+## Words
+
+The museum and the catch card say **Give**, never Donate. Finds are kept in the **Guide**; the journal keeps quests,
+neighbours, photos and the diary, so only photo messages mention it. The place for plans is **Recipes**. On a touch screen
+the first-day steps use the touch wording everywhere ([tutorial.js](../src/systems/tutorial.js)).
 
 ## Check
 

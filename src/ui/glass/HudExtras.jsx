@@ -42,7 +42,7 @@ export function fireHot(i, sbm, page = G.ui.hotPage || 0) {
   const all = hotSlots(), s = all[page * HOT_N + i]; if (!s) return false
   G.ui.hot = s.id; emit()
   const nm = itemName(s.id)
-  if (s.kind === 'tool') toast(s.off ? `${nm}: not made yet. Its recipe is in the Recipe Book (C).` : TOOL_TIP[s.id] || nm, s.id)
+  if (s.kind === 'tool') toast(s.off ? `${nm}: not made yet. Its plan is in Recipes (C).` : TOOL_TIP[s.id] || nm, s.id)
   else if (s.kind === 'decor') startPlace(s.id)
   else if (sbm.m && sbm.m.buffFor(s.id)) sbm.m.eatFood(s.id)
   else toast(`Not hungry for ${nm} right now.`, s.id.replace(/_perfect$/, ''))
