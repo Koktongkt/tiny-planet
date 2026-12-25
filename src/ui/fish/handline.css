@@ -1,4 +1,4 @@
-/* The fishing try-out, in the Cloud pocket look (docs/cloud-pocket.md): solid cream, round, one soft shadow. */
+/* Fishing (docs/fishing.md), in the Cloud pocket look (docs/cloud-pocket.md): solid cream, round, one soft shadow. */
 .tp-handline .tp-pad{visibility:hidden}
 .handline{position:absolute;inset:0;z-index:20;pointer-events:none;font:500 17px/1.2 Fredoka,system-ui,sans-serif;color:#4a3a35;user-select:none;-webkit-user-select:none;touch-action:none}
 .hl-say{position:absolute;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;min-width:216px;max-width:calc(100vw - 20px);padding:11px 24px 12px;border-radius:30px;background:#fffaf0;box-shadow:0 8px 24px #4a3a3533;text-align:center;white-space:nowrap;transition:background .2s}

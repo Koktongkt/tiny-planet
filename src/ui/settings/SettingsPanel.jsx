@@ -6,7 +6,6 @@ import React, { useEffect } from 'react'
 import { IconDefs } from '../../game/icons.jsx'
 import { Card } from '../pocket/Card.jsx'
 import './settings.css'
-const handFishing = new URLSearchParams(globalThis.location?.search).get('fishing') === 'hands' // the fishing try-out
 const SIZES = [[0.9, 'Small'], [1, 'Normal'], [1.15, 'Large'], [1.3, 'Huge']]
 function Ico({ k }) { // tiny hand-inked glyphs
   const p = { fill: 'none', stroke: '#4a3a35', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' }
@@ -25,7 +24,7 @@ function Ico({ k }) { // tiny hand-inked glyphs
     autoCook: <><path d="M8 14 h16 a8 7 0 0 1 -16 0 z" {...p} fill="#f4ead2" /><ellipse cx="16" cy="14" rx="8" ry="3" {...p} fill="#d2e6a4" /><path d="M22 16 h5" {...p} /></>,
   }[k]}</svg>
 }
-const LBL = { activityCaptions:'Sound captions', quietFishing:'Quiet fishing', autoFish:'Auto-fish', toggleReel:'Tap to toggle reeling', gentleTiming:'Longer timing windows', volume: 'Volume', music: 'Music', sfx: 'Sounds', ambience: 'Ambience', muted: 'Mute all', textScale: 'Text size', minimap: 'Minimap', reduceMotion: 'Calmer motion', autoCook: 'Auto-cook', camFollow: 'Camera follows her', highMarketView: 'Higher market entrance view' }
+const LBL = { activityCaptions:'Sound captions', quietFishing:'Quiet fishing', autoFish:'Auto-fish', gentleTiming:'Longer timing windows', volume: 'Volume', music: 'Music', sfx: 'Sounds', ambience: 'Ambience', muted: 'Mute all', textScale: 'Text size', minimap: 'Minimap', reduceMotion: 'Calmer motion', autoCook: 'Auto-cook', camFollow: 'Camera follows her', highMarketView: 'Higher market entrance view' }
 function Slider({ k, v, set, dim }) {
   return <label className={'tps-row' + (dim ? ' dim' : '')}><Ico k={k} /><span className="tps-l">{LBL[k]}</span>
     <input type="range" min="0" max="1" step="0.05" value={v} onChange={e => set(k, +e.target.value)} style={{ '--v': v * 100 + '%' }} aria-label={LBL[k]} />
@@ -49,11 +48,10 @@ export function SettingsPanel({ value = {}, onChange, onClose, onTutorial }) {
         <Toggle k="activityCaptions" icon="sfx" v={!!value.activityCaptions} set={set} />
         <h3 className="tps-h">Cooking &amp; fishing</h3>
         {has('autoCook') && <Toggle k="autoCook" v={!!value.autoCook} set={set} />}
-        {handFishing && <Toggle k="autoFish" v={!!value.autoFish} set={set} />}
+        <Toggle k="autoFish" v={!!value.autoFish} set={set} />
         <Toggle k="quietFishing" icon="ambience" v={!!value.quietFishing} set={set} />
-        {!handFishing && <Toggle k="toggleReel" icon="reduceMotion" v={!!value.toggleReel} set={set} />}
         <Toggle k="gentleTiming" icon="reduceMotion" v={!!value.gentleTiming} set={set} />
-        <p className="tps-help">{handFishing && 'With Auto-fish she casts, hooks and lands the fish on her own, so you can just watch. '}Quiet fishing hooks automatically and limits tension. Longer windows give you more time to hook fish and taste dishes.</p>
+        <p className="tps-help">With Auto-fish she casts, hooks and lands the fish on her own, so you can just watch. Quiet fishing hooks automatically and limits tension. Longer windows give you more time to hook fish and taste dishes.</p>
         <h3 className="tps-h">Reading &amp; view</h3>
         <div className="tps-row seg"><Ico k="text" /><span className="tps-l">{LBL.textScale}</span>
           <div className="tps-seg" role="radiogroup" aria-label="Text size">{SIZES.map(([s, n]) => <button key={s} role="radio" aria-checked={Math.abs((value.textScale ?? 1) - s) < 0.01} className={Math.abs((value.textScale ?? 1) - s) < 0.01 ? 'on' : ''} onClick={() => set('textScale', s)} style={{ fontSize: 15 * s + 'px' }}>{n}</button>)}</div></div>

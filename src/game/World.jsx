@@ -1,6 +1,5 @@
 import {FieldResponse} from '../collections/FieldResponse.jsx'
 import {activity} from '../collections/activity.js'
-import {castSite,CAST_SECONDS} from './castSites.js'
 import {wind} from '../world.js'
 import {actors,bodyRadius} from '../world/blockers.js'
 import {clearCottageForage} from '../world/apothecarySite.js'
@@ -47,6 +46,12 @@ import { atPlanet, facingCos } from './prompt/anchors.js'
 import { placePrompt } from './prompt/WorldPrompt.jsx'
 import { createFindCue } from '../collections/findCue.js'
 import { setOutline } from './prompt/outline.js'
+// Where a cast can go. Loads once she has a rod, not with the first screen.
+let sites=null
+function castSite(p){
+  if(!sites){sites={};import('./castSites.js').then(m=>{sites=m},()=>{sites=null})}
+  return sites?.castSite?.(p,planetRef.current)
+}
 // the traveller stands between the camera and the item: on screen near each other, and she is the closer one
 const _cv = new THREE.Vector3(), _cp = new THREE.Vector3(), _ca = new THREE.Vector3()
 function covers(camera, player, at) {
@@ -319,10 +324,7 @@ export function GameWorld() {
         if(!p.rowing&&!p.sailing)p.fwd.copy(sp.n).projectOnPlane(p.n).normalize()
         p.target=null
         G.onActivity?.('fish')
-        const hands=q.get('fishing')==='hands' // rough try-out: her cast waits for the player's own wind-up
-        if(!hands)startAct('cast',{dur:CAST_SECONDS,lock:CAST_SECONDS,item:'rod',sound:false})
-        const now=performance.now()
-        G.ui.fish={companion:sp.companion,spot:sp.id,target:sp,t0:now,castStart:hands?null:now,hands,design:q.get('rodStyle')||G.s.unlocked['wear:rod']||(p.sailing||p.rowing?'tide':'willow')}
+        G.ui.fish={companion:sp.companion,spot:sp.id,target:sp,t0:performance.now(),design:q.get('rodStyle')||G.s.unlocked['wear:rod']||(p.sailing||p.rowing?'tide':'willow')}
         emit();return
       }
       pickup(sp)

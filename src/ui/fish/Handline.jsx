@@ -1,23 +1,25 @@
-// Rough try-out (?fishing=hands): drag back and flick to cast, flick up to strike, draw circles to wind,
-// pull against a run. The bead shows each move, then follows the thumb along the same track.
+// Fishing by hand: drag back and flick to cast, flick up to strike, draw circles to wind, pull against a run. The bead shows each move, then follows the thumb along the same track.
 import React,{useEffect,useRef,useState} from 'react'
-import {handStep,autoHands,thumb,HANDS} from '../../systems/handline.js'
+import {handStep,handDt,autoHands,thumb,HANDS} from '../../systems/handline.js'
 import {activity} from '../../collections/activity.js'
 import {aimCast} from './aim.js'
+import {TOUCH} from '../../touch.jsx'
+import {planetRef} from '../../common.jsx'
 import './handline.css'
 
-const PULL={right:'Pull left',left:'Pull right',out:'Pull back',dive:'Lift up'}
+// With a keyboard: hold E to wind, press E to strike, and the arrow or WASD keys to pull.
+const or=text=>TOUCH?'':text,PULL={right:'Pull left'+or(', or hold A'),left:'Pull right'+or(', or hold D'),out:'Pull back'+or(', or hold S'),dive:'Lift up'+or(', or hold W')}
 function say(s){
   const auto=s.auto
   switch(s.state){
-    case 'ready':return auto?['Casting','']:['Drag back, then flick','Further back casts further']
+    case 'ready':return auto?['Casting','']:['Drag back, then flick',TOUCH?'Further back casts further':'Or hold E, then let go']
     case 'cast':return ['','']
     case 'wait':return s.spook>0?['Too soon!','It will come back, keep still']:['Watch the float',auto?'':'Keep still while it nibbles']
-    case 'bite':return ['A bite!',auto?'':'Flick up to strike']
+    case 'bite':return ['A bite!',auto?'':'Flick up to strike'+or(', or press E')]
     case 'reel':
       if(s.run)return [s.run.way==='dive'?'It’s diving!':s.run.way==='out'?'It’s swimming off!':'It’s running!',auto?'':PULL[s.run.way]]
-      return [auto?'Winding in':'Draw circles to wind in','']
-    case 'lift':return ['Here it comes!',auto?'':'Flick up to lift it out']
+      return [auto?'Winding in':'Draw circles to wind in',auto?'':or('Or hold E')]
+    case 'lift':return ['Here it comes!',auto?'':'Flick up to lift it out'+or(', or press E')]
     case 'caught':return ['Got one!','']
     default:return ['It slipped away','']
   }
@@ -46,26 +48,26 @@ export default function Handline({cast,session:s,finish,cancel}){
   useEffect(()=>{
     document.documentElement.classList.add('tp-handline')
     const g=thumb(Math.min(innerWidth,innerHeight),innerHeight),keys=new Set()
-    let raf,last,ended=false,key='',tapped=false,letGo=false,wind=0,clicks=0,hadRun=false
+    let raf,last,ended=false,key='',tapped=false,letGo=false,wind=0,clicks=0,hadRun=false,heard=false
     const fx=(name,o)=>{try{window.__tpAudio?.fx?.(name,o)}catch{/* Sound never interrupts a cast. */}}
     const buzz=ms=>{try{navigator.vibrate?.(ms)}catch{/* iPhone browsers have none. */}}
     const winding=()=>keys.has('KeyE')||keys.has('Space')||keys.has('Enter')
     function stop(){if(!ended&&!['caught','slipped'].includes(s.state)){ended=true;calls.current.cancel()}}
     function step(t){
       if(ended)return
-      const dt=last==null?0:Math.min(.05,(t-last)*.001)
+      const dt=last==null?0:handDt(s.state,(t-last)*.001)
       last=t
       if(!document.hidden&&!window.__fishPause&&dt){
         const prior=s.state,hold=!s.auto&&winding()
         // Keys wind up and turn the reel at a steady pace.
         wind=s.state==='ready'&&hold?Math.min(1,wind+dt*1.15):s.state==='ready'&&!letGo?0:wind
         const auto=hold||wind>0
-        const i={easy:hold,held:hold,strike:tapped,cast:false,turn:g.take(),lean:0,pull:auto?wind:g.pull()}
+        const i={strike:tapped,cast:false,turn:g.take(),lean:0,pull:auto?wind:g.pull()}
         if(s.state==='ready'){
           i.pull=Math.max(0,i.pull)
           if(auto&&letGo&&wind>.12){i.cast=true;i.power=wind}
           else if(g.peak()>.2&&(letGo||g.speedUp()>.35)){i.cast=true;i.power=g.peak()}
-          if(i.cast&&!s.auto)cast.target=aimCast(cast.target,i.power)
+          if(i.cast&&!s.auto)cast.target=aimCast(cast.target,i.power,planetRef.current)
         }else if(s.state==='wait')i.strike||=g.flick(34,.55)
         else if(s.state==='bite')i.strike||=g.flick(28,.35)
         else if(s.state==='lift')i.strike||=g.flick(48,.75)
@@ -78,13 +80,13 @@ export default function Handline({cast,session:s,finish,cancel}){
           i.drag=keys.has('KeyS')||keys.has('ArrowDown')?1:keys.has('KeyW')||keys.has('ArrowUp')?-1:g.drag()
         }
         tapped=letGo=false
-        if(s.auto){Object.assign(i,autoHands(s,dt),{easy:false,held:false});if(i.cast)cast.target=aimCast(cast.target,i.power)}
+        if(s.auto){Object.assign(i,autoHands(s,dt));if(i.cast)cast.target=aimCast(cast.target,i.power,planetRef.current)}
         handStep(s,dt,i)
         if(s.state==='reel'&&g.phase!=null&&g.held&&!hold&&!s.auto){
           // Close the last bit of difference so the handle sits where the thumb is on its circle.
           const d=Math.atan2(Math.sin(g.phase-s.crank),Math.cos(g.phase-s.crank));s.crank+=d*Math.min(1,dt*10)
         }
-        if(Math.floor(s.clicks)>clicks){clicks=Math.floor(s.clicks);fx('reel',{rate:.86+s.tension*.5});buzz(4)}
+        if(Math.floor(s.clicks)>clicks){clicks=Math.floor(s.clicks);fx('reel',{rate:.86+s.tension*.5});buzz(4);if(!heard){heard=true;activity('reel',.2)}}
         if(prior!==s.state){
           g.rest()
           if(s.state==='cast')activity('cast',.75)
@@ -97,7 +99,7 @@ export default function Handline({cast,session:s,finish,cancel}){
       const now=s.state+(s.run?.way||'')+(s.state==='wait'&&s.spook>0)
       if(now!==key){key=now;draw(now)}
       follow(hint.current,s,g,winding())
-      if((s.state==='caught'||s.state==='slipped')&&s.t>=(s.state==='caught'?HANDS.landS:1.16)){ended=true;calls.current.finish(s.state==='caught');return}
+      if((s.state==='caught'||s.state==='slipped')&&s.t>=(s.state==='caught'?HANDS.landS:HANDS.missS)){ended=true;calls.current.finish(s.state==='caught');return}
       raf=requestAnimationFrame(step)
     }
     const own=e=>e.target.closest?.('.handline button')

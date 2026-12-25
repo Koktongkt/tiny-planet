@@ -1,20 +1,22 @@
-// Rough try-out (?fishing=hands): the player's thumb is her hands. Pure rules, no DOM and no three.js.
-// Shares the session shape of systems/fish.js, so the water view, sounds and landing keep working.
-import {newReel,RARE,FISH} from './fish.js'
+// Fishing: the player's thumb is her hands. Pure rules, no DOM and no three.js. Guide: docs/fishing.md
+import {RARE,FISH} from './fish.js'
 
-export const HANDS={castS:1.05,biteS:1.7,liftS:1.8,slackS:7,maxRate:3.1,spooks:3,landS:2.5}
+export const HANDS={castS:1.05,biteS:1.7,liftS:1.8,slackS:7,maxRate:3.1,spooks:3,landS:2.5,missS:1.16}
 // Which way the fish goes on screen (x right, y down), and so which way to pull: always the other way.
 export const WAYS={right:[1,0],left:[-1,0],out:[0,-1],dive:[0,1]}
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 // Every fish runs at least once. Rarer and longer ones take more turns, run more often and change way more.
-export function handSession(fishId,seed=1,size){
-  const s=newReel(fishId,seed,size),rank=RARE[FISH[fishId].rarity]??0
-  const runs=1+rank+(s.size>=40&&rank<2?1:0)
-  return Object.assign(s,{hands:true,state:'ready',pull:0,peak:0,power:0,crank:0,rate:0,lean:0,yank:0,lift:0,
-    turns:4.2+rank*1.5+Math.min(2.8,s.size/40),clicks:0,spook:0,spooks:0,rank,
+export function handSession(fishId,seed=1,size=FISH[fishId].size[0]){
+  const rank=RARE[FISH[fishId].rarity]??0,runs=1+rank+(size>=40&&rank<2?1:0)
+  return {state:'ready',t:0,fishId,size,wait:1.65+(seed%1000)*.0024,side:seed%2?1:-1,fx:.5,holding:false,
+    tension:0,prog:0,idle:0,nibble:0,quiet:false,gentle:false,auto:false,
+    pull:0,peak:0,power:0,crank:0,rate:0,lean:0,yank:0,lift:0,
+    turns:4.2+rank*1.5+Math.min(2.8,size/40),clicks:0,spook:0,spooks:0,rank,
     drag:0,out:0,deep:0,bag:[],way:null,dice:(seed*48271*7919+12820163)%2147483647,
-    runs:Array.from({length:runs},(_,i)=>(i+.75)/(runs+.7)),run:null})
+    runs:Array.from({length:runs},(_,i)=>(i+.75)/(runs+.7)),run:null}
 }
+// A slow phone may spend a second in one frame. Waiting keeps real time; anything she must answer does not jump ahead.
+export const handDt=(state,elapsed)=>clamp(elapsed,0,state==='cast'||state==='wait'?2:state==='bite'?.1:.05)
 // The four ways come out of a shuffled bag, so every one turns up and none comes twice running.
 function nextWay(s){
   const roll=()=>(s.dice=(s.dice*16807+11)%2147483647)/2147483647
@@ -28,7 +30,7 @@ function nextWay(s){
 const head=(r,way)=>{r.way=way;[r.dx,r.dy]=WAYS[way]}
 function enter(s,state){s.state=state;s.t=0;return s}
 
-// i: pull 0..1, cast, strike, turn (signed turns since the last step), lean and drag -1..1 on screen (right and down), easy (hold controls), held
+// i: pull 0..1, cast, strike, turn (signed turns since the last step), lean and drag -1..1 on screen (right and down)
 export function handStep(s,dt,i){
   s.t+=dt
   s.yank=Math.max(0,s.yank-dt*1.9)
@@ -85,7 +87,7 @@ export function handStep(s,dt,i){
     const r=s.run
     r.t+=dt
     // Pull against the fish and it tires. Winding while it runs strains the line.
-    const against=i.easy?(i.held?0:.62):clamp(-s.lean*r.dx-s.drag*r.dy,0,1)
+    const against=clamp(-s.lean*r.dx-s.drag*r.dy,0,1)
     r.against=against
     r.stamina-=dt*(.1+.48*against)
     // Part way through it goes another way, so the pull has to change too.
@@ -173,7 +175,7 @@ export function fishSwim(v,s,dt,L){
 // any size, either way round. Scrubbing back and forth does not count as winding.
 export function thumb(size=390,tall=844){
   const throwPx=clamp(size*.36,110,170)
-  let down=null,last=null,heading=null,spin=0,turn=0,trail=[],peak=0,struck=false,anchor=0,anchorY=0
+  let down=null,last=null,heading=null,spin=0,turn=0,trail=[],peak=0,struck=false,left=null,anchor=0,anchorY=0
   const g={
     held:false,x:0,y:0,phase:null,
     down(x,y,t){down={x,y};last={x,y};g.x=x;g.y=y;g.held=true;heading=null;spin=0;trail=[{x,y,t}];peak=0;struck=false;anchor=x;anchorY=y;g.phase=null},
@@ -196,18 +198,24 @@ export function thumb(size=390,tall=844){
       heading=h;last={x,y}
       peak=Math.max(peak,g.pull())
     },
-    up(){down=null;g.held=false},
+    // A quick flick can start and end inside one slow frame: keep it for the next look.
+    up(){
+      const a=trail[0],b=trail.at(-1)
+      left=down&&!struck&&a?{px:a.y-b.y,speed:g.speedUp()}:null
+      down=null;g.held=false
+    },
     pull:()=>down?clamp((g.y-down.y)/throwPx,-1,1):0,
     peak:()=>peak,
     speedUp(){const a=trail[0],b=trail.at(-1);return a&&b&&b.t>a.t?(a.y-b.y)/(b.t-a.t):0},
     flick(px=30,speed=.4){
+      if(left){const l=left;left=null;if(l.px>=px&&l.speed>=speed)return true}
       const a=trail[0],b=trail.at(-1)
       if(!down||!a||a.y-b.y<px||g.speedUp()<speed){if(g.speedUp()<=0)struck=false;return false}
       if(struck)return false
       return struck=true
     },
     // A new stage starts from a still thumb, so the flick that cast the line can't also strike.
-    rest(){trail=trail.slice(-1);struck=false},
+    rest(){trail=trail.slice(-1);struck=false;left=null},
     anchor(){anchor=g.x;anchorY=g.y},
     lean:()=>down?clamp((g.x-anchor)/64,-1,1):0,
     // Down there may be little glass left under the thumb, so a full pull is as much as there is room for.

@@ -7,6 +7,7 @@ import {SB} from '../../systems/live.js'
 import {nearby,options,shareMeal,finishOuting} from '../../systems/social.js'
 import {castSite} from '../../game/castSites.js'
 import {ZONES,R} from '../../world.js'
+import {planetRef} from '../../common.jsx'
 import {lake} from '../../world/lakeRide.js'
 import {lookoutSeatN} from '../../world/peakLayout.js'
 import {name} from '../bag/inventory.js'
@@ -15,7 +16,7 @@ import Visit from './Visit.jsx'
 function bank(P,npc){
   if(!P||P.rowing||P.sailing||!G.s.tools.rod||!['angler','fisherman'].includes(npc))return
   for(const i of [0,1,-1,2,-2,3,-3,4]){
-    const sp=castSite({...P,fwd:P.fwd.clone().applyAxisAngle(P.n,i*Math.PI/4)})
+    const sp=castSite({...P,fwd:P.fwd.clone().applyAxisAngle(P.n,i*Math.PI/4)},planetRef.current)
     if(sp&&sp.zone==='lake'&&npc==='angler')return sp
   }
   // The harbour uses marked pier casts rather than free casting.

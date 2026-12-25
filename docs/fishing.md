@@ -1,0 +1,51 @@
+# Fishing
+
+Fishing by hand: the player's thumb is her hands. KT chose this direction ("Your thumb is her hands") and approved it on 25 December 2026. It replaced the hold-to-reel bar and the hand net.
+
+## One cast
+
+| Stage | Touch | Keyboard | What she does |
+| --- | --- | --- | --- |
+| Cast | Drag back, then flick. Further back casts further | Hold E, let go | The rod goes back as far as the thumb, then snaps forward |
+| Wait | Keep still. Striking at a nibble scares the fish; the third time it leaves | Same | Holds the rod over the water |
+| Bite | Flick up | E, Space or Enter | Strikes |
+| Wind in | Draw circles, either way round | Hold E | Her hand turns the handle once per circle |
+| A run | Pull the other way: left, right, back or up | A / D / S / W or arrows | Leans and swings the rod the same way |
+| Lift | Flick up | E, Space or Enter | Lifts the fish out on the line, where it struggles |
+
+× or Escape stops before the landing. A cancelled cast or a miss credits nothing.
+
+## Where things live
+
+- [handline.js](../src/systems/handline.js) holds every rule, with no three.js or DOM: `handSession` starts a cast, `handStep` advances it, `thumb` turns touches into moves, `autoHands` plays Auto-fish, `fishSwim` places the fish. All tuning is in `HANDS` and `handSession`.
+- [fish.js](../src/systems/fish.js) picks which fish bites and keeps the catch log. [castSites.js](../src/game/castSites.js) decides where she can cast, on foot, by rowboat and by skiff.
+- [FishingSession.jsx](../src/ui/fish/FishingSession.jsx) owns one cast: the roll, the water view and the camera. [Handline.jsx](../src/ui/fish/Handline.jsx) reads the player and draws the hint, in the Cloud pocket look.
+- [chibi/fishing.js](../src/art/chibi/fishing.js) poses her, the rod, the line and the float from the same session.
+- [waterView.js](../src/art/fish/waterView.js) and [splash.js](../src/art/fish/splash.js) draw the fish, its wake and the splashes.
+- [fishingCamera.js](../src/world/fishingCamera.js) picks the view. [fishingScenery.js](../src/world/fishingScenery.js) finds the solid scenery nearby.
+
+`G.ui.fish` is the cast. While a session is open it carries `reel` (the state), `waterView` and `view`. The whole feature loads on the first cast, outside the startup chunk.
+
+## Rules to keep
+
+- **She mirrors the player.** Her hands, the rod and the fish all read the same numbers. A new move needs a pose in the same change.
+- **Difficulty.** Rarer and longer fish take more turns and run more often. The way of each run is random and never the same twice running. In a simulation of an average player 98 to 100% of casts land. Check a change to `HANDS`, `turns` or `runs` with KT.
+- **Slow frames.** `handDt` caps each step so a stalled frame never skips a bite. A flick that starts and ends inside one frame still counts.
+- **Open water.** She never casts into a rock, under a bridge or into the moored rowboat (`openWater`). Marked spots sit in [spotLayout.js](../src/game/spotLayout.js); keep their ids and random sequence, and move one the way `fish-harbour-0` is moved.
+- **Camera.** The fish matters most, then the water, then her. The camera stays behind her, because the player pulls left and right as seen on screen. It looks again once scenery near the new view has been drawn, and after her throw moves the float.
+- **No net.** A caught fish hangs from the line.
+
+## Settings
+
+Auto-fish plays the whole cast with nothing to touch. Quiet fishing strikes and lifts on its own and never snaps the line. Longer timing windows gives 65% more time to strike and lift. Sound captions name the bite and each run.
+
+## Memory
+
+Follow the [A–D memory checklist](memory-framework.md#memory-checklist). A session owns its water view and releases it when it closes. Species geometry and ink belong to the shared fish art and are never disposed by a cast.
+
+## Check a change
+
+1. `node --test tests/unit/{handline,angling,fishing-h,stagec,stagec-art}.test.mjs` covers the rules, every species, cleanup, the camera framing and where she can cast.
+2. `npx playwright test stagec.spec.js -g "fishing:"` lands a fish by keyboard. `npx playwright test stagec.mobile` casts, strikes and winds by touch.
+3. Look at phone size: lake bank, pier, river, waterfall pool, harbour, lighthouse rocks, rowboat and skiff. `window.__fishPause = true` freezes the cast, `window.__fishSt` is its state, and `__game.G.ui.fish.view.rating.best` is 0 when nothing hides the fish or her.
+4. Try it on a real iPhone. Browser emulation cannot show how a flick feels.

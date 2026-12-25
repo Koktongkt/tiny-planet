@@ -58,3 +58,11 @@ test('Auto-fish lands every fish with nothing touched',()=>{
     assert.equal(s.state,'caught',id+' '+seed+' '+s.t)
   }
 })
+test('a flick that starts and ends inside one slow frame still counts, once',()=>{
+  const g=thumb();let t=0
+  g.down(200,700,t);for(let i=0;i<8;i++)g.move(200,g.y-14,t+=16);g.up()
+  assert.equal(g.flick(28,.35),true);assert.equal(g.flick(28,.35),false)
+  // One that was already answered while held is not answered again on release.
+  g.down(200,700,t);for(let i=0;i<8;i++)g.move(200,g.y-14,t+=16)
+  assert.equal(g.flick(28,.35),true);g.up();assert.equal(g.flick(28,.35),false)
+})

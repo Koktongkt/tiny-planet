@@ -108,7 +108,7 @@ export function normalize(s) {
   if (typeof book.tracked !== 'string') book.tracked = ''
   if (!isObj(o.hints)) o.hints = {}
   o.settings = { ...b.settings, ...(isObj(o.settings) ? o.settings : {}) }
-  for(const key of ['reduceMotion','quietFishing','autoFish','toggleReel','gentleTiming','activityCaptions']){
+  for(const key of ['reduceMotion','quietFishing','autoFish','gentleTiming','activityCaptions']){
     if(typeof o.settings[key]!=='boolean')delete o.settings[key]
   }
   o.energy = Math.max(0, Math.min(100, Number.isFinite(o.energy) ? o.energy : 100))

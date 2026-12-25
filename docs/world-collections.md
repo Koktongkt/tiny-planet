@@ -86,7 +86,7 @@ Learn through friendship, watching, errands or discovery. Kiko teaches tea and p
 
 Lake shore, Jiro's platform, rowboat, watermill river, waterfall pool, pier, lighthouse rocks and open sea. Safe gentle drift on boats. Action key/bubble to start, point or drag, release to cast, press/tap to hook, hold to reel, release to ease, cancel to leave. Try subtle tension near the float and optional assisted cast/reel. Use local shadows only during fishing. Respond to waves, line sag, rod load, nibble rings, droplets, turns, splash, tail movement and body weight.
 
-F01–06 equip, check tackle, backswing, cast, release line, standing wait. F07–12 seated wait, adjust grip, notice nibble, hook, resist, brace. F13–18 lift small catch, net large fish, inspect, release, recover miss, pack away.
+F01–06 equip, check tackle, backswing, cast, release line, standing wait. F07–12 seated wait, adjust grip, notice nibble, hook, resist, brace. F13–18 lift small catch, lift large fish on the line, inspect, release, recover miss, pack away.
 
 Proposed 30 species with matching model, swim/struggle, size, season, time, weather, rarity, cooking eligibility, journal art and record. Lake minnow, crucian, koi, catfish, common carp, bitterling. River ayu, char, loach, trout, dace, goby. Falls mountain trout and golden char. Harbour mackerel, bream, flounder, sardine, horse mackerel. Rocks rockfish, black bream and pufferfish. Sea bonito, tuna, yellowtail, flying fish and mahi-mahi. Legendary Lake Lord, Moonlit Koi and Silver Wanderer. Keep, release, record or donate without duplicating catches. Protect rare, legendary and unsuitable fish from cooking.
 
@@ -331,13 +331,7 @@ KT approved the phase 29–30 review. Preserve Willow, Tide and Blossom and the 
 
 ## H · Phase 31 · Water, reeling and landing
 
-Tap the nearby ripple or choose Cast a line. Wait for two small nudges and a deep dip. A fresh tap, E, Space or Enter hooks the fish. Hold to reel and let go when the coral ring fills. The gold ring shows progress. Quiet hooks automatically and caps tension while the player reels. It applies to the current cast. Escape or × cancels before the landing.
-
-- [Fishing rules](../src/systems/fish.js) give 2.4 seconds to hook and six seconds of slack before a fish slips away. A held button from the cast cannot hook a fish early. Neither cancellation nor a miss credits the inventory.
-- [Controls](../src/ui/fish/Angling.jsx) share timing with the [player](../src/art/chibi/fishing.js). [FishingSession](../src/ui/fish/FishingSession.jsx) owns each roll and [water effects](../src/art/fish/waterView.js). Release private meshes and materials at teardown. Leave the shared species geometry and ink with their owners.
-- Show the species silhouette during the approach, then lift the matching model. The review threshold for the hand-held net is 55 cm. Resolve the existing named catch action once after the landing. Phase 32 still owns catch handling and release.
-
-Run `node --test tests/unit/{fishing-h,angling,stagec,stagec-art}.test.mjs` for cast locations, timing, manual and Quiet catches, net grip, cleanup, storage and cooking. Check the action bubble and catch card on desktop and touch using the Stage C smoke tests.
+Replaced on 25 December 2026 by fishing by hand. The [fishing guide](fishing.md) holds the rules, controls, camera and checks. The catch still resolves the named catch action once after the landing, and Phase 32 still owns catch handling and release.
 
 ## H · Phase 32 · Catch decisions
 

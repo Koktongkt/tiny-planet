@@ -2,7 +2,6 @@
 // fly off on real arcs and ring the surface where they land, and broken foam is left behind as it swims.
 // Three instanced batches in one frame laid on the water: x and z along the surface, y up. All in world units.
 import * as T from 'three'
-import {T as clock} from '../../common.jsx'
 
 const SHEETS=10,FOAM=44,DROPS=72,G=2.6
 const NOISE=`float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -83,7 +82,7 @@ export function makeSplash(){
   }
   function drip(x,y,z,fling=.05){drop(x,y,z,(Math.random()-.5)*fling*4,Math.random()*fling*3,(Math.random()-.5)*fling*4,.003+.004*Math.random())}
   function step(dt){
-      night.value=clock.night||0;dropMat.color.set('#f1fffb').multiplyScalar(1-.42*night.value)
+      night.value=globalThis.__T?.night||0;dropMat.color.set('#f1fffb').multiplyScalar(1-.42*night.value)
       for(const b of [sheets,foam]){
         b.items.forEach((it,i)=>{it.t+=dt;b.life.setX(i,Math.min(1,it.t/it.span))})
         b.life.needsUpdate=true;b.mesh.visible=b.items.some(it=>it.t<it.span)

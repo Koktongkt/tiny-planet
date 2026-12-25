@@ -388,64 +388,7 @@ function Moss() { // moss cushions on the tile rows (follow the roof slope) and 
   return <Instanced items={items} geo={geo} mat={useMemo(() => toon('#ffffff'), [])} />
 }
 const CHIMNEYS = HOUSES.map((hn, i) => { if (CATALOG_HOUSES[i] || (woodland && i===9) || (!OLD_WORLD && (i===7||i===8))) return null /* the square's cottages smoke in world/Square.jsx */; const p = place(hn, HOUSE_LIFT, houseSpin(i)), c = i === 0 ? new THREE.Vector3(...CHIMNEY_TOP) : woodland && i===10 ? new THREE.Vector3(-.424,.92,-.173) : houseVariant(i).chimney; return { top: p.pos.clone().add(c.clone().applyQuaternion(p.q)), up: p.n } }).filter(Boolean)
-// Rough try-out (?fishing=hands): over her shoulder, with her and the float always both in frame.
-// yaw: degrees round from straight behind her, negative is the side of the hand that winds. up: how steeply we look down.
-// The first view with clear ground, and nothing between it and the float, is used.
-const HANDCAM = { yaws: [-54, -42, -66, -30, 48, 36, 62, -16, 20], ups: [.5, .68, .88, 1.1, 1.3], min: 1.75, max: 4.1, wide: .74, tall: .6, aim: .5 }
-if (typeof window !== 'undefined') window.__handCam = HANDCAM
-const HZ = { k: 0, cast: null, yaw: 0, up: .5, dist: 0, float: new THREE.Vector3(), at: new THREE.Vector3(), mid: new THREE.Vector3(), look: null }
-const _hz = new THREE.Vector3(), _hr = new THREE.Vector3(), _hu = new THREE.Vector3(), _hp = new THREE.Vector3(), handProbe = new THREE.Vector3()
-const handDir = (out, yaw, up) => out.crossVectors(P.wUp, P.wFwd).multiplyScalar(-Math.sin(yaw)).addScaledVector(P.wFwd, -Math.cos(yaw)).multiplyScalar(Math.cos(up)).addScaledVector(P.wUp, Math.sin(up))
-// how far back along _hz the camera must be for a point beside HZ.mid to stay inside the frame
-function handReach(camera, point, pad) {
-  const tall = Math.tan(camera.fov * Math.PI / 360), wide = tall * camera.aspect
-  _hp.copy(point).sub(HZ.mid)
-  return _hp.dot(_hz) + Math.max((Math.abs(_hp.dot(_hr)) + pad) / (wide * HANDCAM.wide), (Math.abs(_hp.dot(_hu)) + pad) / (tall * HANDCAM.tall))
-}
-function handFrame(camera, yaw, up) {
-  handDir(_hz, yaw, up); _hr.crossVectors(P.wUp, _hz).normalize(); _hu.crossVectors(_hz, _hr)
-  HZ.mid.copy(P.wPos).addScaledVector(P.wUp, .2).lerp(HZ.float, HANDCAM.aim)
-  const her = Math.max(handReach(camera, handProbe.copy(P.wPos).addScaledVector(P.wUp, .42), .1), handReach(camera, P.wPos, .06))
-  return THREE.MathUtils.clamp(Math.max(her, handReach(camera, HZ.float, .22)), HANDCAM.min, HANDCAM.max)
-}
-// Solid scenery near this cast, gathered once when it starts. Water, ink hulls, glows and she herself never count.
-const HRAY = new THREE.Raycaster(), HBALL = new THREE.Sphere()
-function handScenery(world) {
-  const near = [...OCC]
-  world.parent.traverseVisible(o => {
-    if (!o.isMesh || o.isSkinnedMesh || !o.geometry?.attributes.position) return
-    const m = Array.isArray(o.material) ? o.material[0] : o.material
-    if (!m || m.transparent || m.side === THREE.BackSide || m.isShaderMaterial || m.depthWrite === false) return
-    if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); HBALL.copy(o.boundingSphere) }
-    else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); HBALL.copy(o.geometry.boundingSphere) }
-    HBALL.applyMatrix4(o.matrixWorld)
-    if (HBALL.radius < .08) return // the float, pebbles, petals
-    if (HBALL.radius > R * .8 || HBALL.center.distanceTo(HZ.mid) > HBALL.radius + HANDCAM.max) return
-    if (HBALL.center.distanceTo(P.wPos) < .55 && HBALL.radius < .5) return // her, her rod and her pet
-    near.push(o)
-  })
-  return near
-}
-function handHidden(world, near, from, eye) {
-  for (let t = .05; t <= 1; t += .08) { world.worldToLocal(handProbe.copy(from).lerp(eye, t)); if (handProbe.length() - R - height(handProbe.normalize()) < .02) return true }
-  _hp.copy(eye).sub(from); HRAY.far = _hp.length() + .1; HRAY.near = 0; HRAY.camera = null; HRAY.set(from, _hp.normalize())
-  return HRAY.intersectObjects(near, false).length > 0
-}
-// One view is tried per frame while she gets ready, best kept so far, so a cluttered shore never stalls the game.
-function handLook(world, camera) {
-  const L = HZ.look, count = HANDCAM.yaws.length
-  if (!L || L.i >= HANDCAM.ups.length * count) return
-  if (!L.near) { HZ.mid.copy(HZ.float); L.near = handScenery(world); return }
-  const yaw = HANDCAM.yaws[L.i % count] * Math.PI / 180, up = HANDCAM.ups[Math.floor(L.i / count)], near = L.near
-  const dist = handFrame(camera, yaw, up); L.eye.copy(HZ.mid).addScaledVector(_hz, dist); L.i++
-  // The fish matters most, then the water she draws it through, then she herself.
-  let bad = handHidden(world, near, L.from.copy(HZ.float).addScaledVector(P.wUp, .05), L.eye) ? 4 : 0
-  if (bad < L.best) bad += handHidden(world, near, L.from.copy(HZ.float).lerp(P.wPos, .35).addScaledVector(P.wUp, .08), L.eye) ? 2 : 0
-  if (bad < L.best) bad += handHidden(world, near, L.from.copy(P.wPos).addScaledVector(P.wUp, .3), L.eye) ? 1 : 0
-  if (bad < L.best) { L.best = bad; HZ.yaw = yaw; HZ.up = up }
-  if (!bad) L.i = 1e9
-  HANDCAM.found = { yaw: Math.round(HZ.yaw * 57.3), up: HZ.up, bad: L.best, near: near.length, tries: L.i }
-}
+const HZ = { k: 0, view: null } // the fishing view (world/fishingCamera.js) and how far the camera has moved into it
 const FZ = { k: 0, side: 1 }, FZ_ACTS = { water: 0.7, net: 0.6 } // tool-camera blend (see the follow camera)
 // meadow camera shots (world/MeadowLife.jsx and the mill bench set window.__camShot to one of these, null to let go):
 // the camera eases from the follow view to a point `back` behind her (negative: in front) and `up` above her, looking
@@ -2297,22 +2240,16 @@ function Rig() {
     }
     if (VIEW.mode === 'follow') {
       const cz = CAMD * CAM.zoom; goal.copy(P.wPos).addScaledVector(P.wUp, 1.05 * cz * (1 + CAM.pitch)).addScaledVector(CAMH.w, -2.1 * cz * (1 - 0.35 * CAM.pitch)) // orbit camera: behind the camera heading, not her facing
-      const hands = !!window.__game?.G?.ui?.fish?.hands; HZ.k += ((hands ? 1 : 0) - HZ.k) * Math.min(1, dt * 2.4); if (HZ.k < .001) HZ.k = 0
-      const fzT = window.__game?.G?.ui?.fish && !hands ? 1 : FZ_ACTS[window.__act?.kind] || 0 // fishing / watering: swing round to her side (her, the tool and the water in view)
+      const cast = window.__game?.G?.ui?.fish; if (cast?.view) HZ.view = cast.view
+      HZ.k += ((cast?.view ? 1 : 0) - HZ.k) * Math.min(1, dt * 2.4); if (HZ.k < .001) { HZ.k = 0; HZ.view = null }
+      const fzT = FZ_ACTS[window.__act?.kind] || 0 // watering: swing round to her side (her, the tool and the ground in view)
       FZ.k += (fzT - FZ.k) * Math.min(1, dt * (fzT && fzT < 1 ? 3 : 1.6))
       if (FZ.k > 0.001) { _s.crossVectors(P.wUp, CAMH.w); goal.addScaledVector(_s, FZ.side * 1.8 * cz * FZ.k).addScaledVector(CAMH.w, 1.6 * cz * FZ.k).addScaledVector(P.wUp, -0.25 * cz * FZ.k) }
-      if (hands) {
-        const f = window.__game.G.ui.fish, at = HZ.at.copy(f.target.n).multiplyScalar(f.target.surface ?? f.target.pos.length()).applyMatrix4(g.matrixWorld)
-        if (f.floatAt) at.lerp(f.floatAt, .6) // it leans after the fish on a run
-        if (HZ.cast !== f.t0) { HZ.cast = f.t0; HZ.float.copy(at); HZ.yaw = HANDCAM.yaws[0] * Math.PI / 180; HZ.up = HANDCAM.ups[0]; HZ.look = { i: 0, best: 9, near: null, eye: new THREE.Vector3(), from: new THREE.Vector3() }; HZ.dist = handFrame(camera, HZ.yaw, HZ.up) }
-        if (HANDCAM.found) { const s = _hp.copy(HZ.float).project(camera), r = v => Math.round(v * 100) / 100; HANDCAM.found.float = [r(s.x), r(s.y)]; _hp.copy(P.wPos).addScaledVector(P.wUp, .2).project(camera); HANDCAM.found.her = [r(_hp.x), r(_hp.y)]; HANDCAM.found.dist = [r(HZ.dist), r(camera.position.distanceTo(HZ.mid)), r(HZ.k)] }
-        handLook(g, camera); f.viewSide = Math.sign(HZ.yaw); f.viewYaw = HZ.yaw
-        HZ.float.lerp(at, Math.min(1, dt * 2)); HZ.dist += (handFrame(camera, HZ.yaw, HZ.up) - HZ.dist) * Math.min(1, dt * 1.5)
-      }
-      if (HZ.k) goal.lerp(_v.copy(HZ.mid).addScaledVector(handDir(_hz, HZ.yaw, HZ.up), HZ.dist), HZ.k)
+      if (cast?.view) cast.view.step(camera, cast, dt)
+      if (HZ.k) goal.lerp(HZ.view.goal, HZ.k)
       if (goal.length() < R + 0.6) goal.setLength(R + 0.6)
       if ((window.__camShot === 'bench'||window.__camShot==='root'||window.__camShot==='lookout') && !P.marketSeat) window.__camShot = null // she got up from the mill bench
-      const shotOn = P.sailing ? SHOTS.sail : window.__camShot === 'bench' && P.marketSeat?.n === peak.site?.lookoutSeat?.n ? SHOTS.lookout : SHOTS[window.__camShot]; if (shotOn) SKY.shot = shotOn
+      const shotOn = P.sailing && !cast?.view ? SHOTS.sail : window.__camShot === 'bench' && P.marketSeat?.n === peak.site?.lookoutSeat?.n ? SHOTS.lookout : SHOTS[window.__camShot]; if (shotOn) SKY.shot = shotOn
       if (shotOn === SHOTS.lie || shotOn === SHOTS.sky) {
         // Ease the tilt from the reclining pose into the evening sky.
         SKY.tilt = shotOn === SHOTS.lie ? 0 : Math.min(1, SKY.tilt + dt * .54)
@@ -2329,14 +2266,14 @@ function Rig() {
         g.worldToLocal(_s); const gh = R + height(_cv.copy(_s).normalize()) + 0.3; if (_s.length() < gh) _s.setLength(gh); _s.applyMatrix4(g.matrixWorld) // never into a slope
         goal.lerp(_s, e) }
       _v.copy(P.wPos).addScaledVector(P.wUp, 0.3); _u.copy(goal).sub(_v); const dist = _u.length(); RC.set(_v, _u.normalize()); RC.far = dist
-      let hit = HZ.k > .3 && HZ.look?.best === 0 ? null : RC.intersectObjects(OCC, false)[0] // the fishing view already chose a clear line
+      let hit = HZ.k > .3 && HZ.view.clear ? null : RC.intersectObjects(OCC, false)[0] // the fishing view already chose a clear line
       if (hit) for (const t of [0.3, 0.55, 0.8]) { _cv.copy(_u).lerp(P.wUp, t).normalize(); RC.set(_v, _cv); RC.far = dist // a house in the way: first try looking down at her from higher up, over the roof
         if (!RC.intersectObjects(OCC, false).length) { _cv.copy(_u).lerp(P.wUp, Math.min(0.9, t + 0.18)).normalize(); goal.copy(_v).addScaledVector(_cv, dist); hit = null; break } } // a little higher than just clear: the blocker is a simple shape
       if (hit) { const d = hit.distance - 0.12, minD = 0.9 * cz // still blocked (the free orbit swings round houses often)
         if (d >= minD) goal.copy(_v).addScaledVector(_u, d).addScaledVector(P.wUp, 0.15 * (1 - hit.distance / dist)) // room before the wall: stop in front of it
         else goal.copy(_v).addScaledVector(P.wUp, minD).addScaledVector(_u, Math.max(0.08, d)) } // she's right by the wall: tip up over her head and look down (never through the wall, never a head-filling close-up)
       camera.position.lerp(goal, blend); camera.up.lerp(P.wUp, blend).normalize()
-      look.lerp(_v.copy(P.wPos).addScaledVector(P.wUp, 0.32 - 0.12 * FZ.k + .48 * ss(.22, .5, -CAM.pitch)).addScaledVector(CAMH.w, 0.2 + 0.15 * FZ.k).lerp(HZ.mid, HZ.k), blend); if (SKY.k > 0.001) { const e = SKY.k * SKY.k * (3 - 2 * SKY.k); look.lerp(_cv.copy(P.wPos).addScaledVector(P.wUp, SKY.shot.lookUp).addScaledVector(CAMH.w, SKY.shot.ahead), e) } camera.lookAt(look) // polish: gentler look-ahead
+      look.lerp(_v.copy(P.wPos).addScaledVector(P.wUp, 0.32 - 0.12 * FZ.k + .48 * ss(.22, .5, -CAM.pitch)).addScaledVector(CAMH.w, 0.2 + 0.15 * FZ.k).lerp(HZ.view?.mid ?? P.wPos, HZ.k), blend); if (SKY.k > 0.001) { const e = SKY.k * SKY.k * (3 - 2 * SKY.k); look.lerp(_cv.copy(P.wPos).addScaledVector(P.wUp, SKY.shot.lookUp).addScaledVector(CAMH.w, SKY.shot.ahead), e) } camera.lookAt(look) // polish: gentler look-ahead
     } else if (VIEW.mode === 'hero') {
       _s.crossVectors(P.wUp, P.wFwd)
       goal.copy(P.wPos).addScaledVector(P.wFwd, 0.95).addScaledVector(_s, 0.45).addScaledVector(P.wUp, 0.42)

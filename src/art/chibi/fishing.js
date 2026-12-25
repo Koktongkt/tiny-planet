@@ -1,13 +1,9 @@
-// Her fishing (anim pass 5, KT): a rod in her hands for the whole session, a real cast (wind up over the shoulder,
-// snap forward, the line and bobber fly out and land on the water), then a pose for each phase of the reel game:
-// wait (tip bobbing), bite (tip yanked down, she leans in), reel (lean back, cranking, rod fighting the fish),
-// caught (rod whips up) or slipped (slack line, a little slump). Lazy chunk (her module).
-// Phase source: the cast is act 'cast' with item 'rod' (World.jsx); the rest is the reel game's window.__fishSt.state
-// while G.ui.fish is open; the landing is act 'reel' with item 'caught' | 'slipped'. Studio: window.__herFish = { phase, k }.
+// Her fishing: her pose follows the player's own hand, move for move (docs/fishing.md). She winds the rod back with the
+// drag, casts with the flick, takes the rod in her left hand once a fish is on and turns the reel with her right, leans
+// against a run, and holds the kicking fish up on the line. Lazy chunk (her module).
+// Phase source: `G.ui.fish.reel`, the session in systems/handline.js. Studio: window.__herFish = { phase, k }.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import {REEL} from '../../systems/fish.js'
-import { CAST_SECONDS } from '../../game/castSites.js'
 import {swell,waveHeight} from '../../world/harbourSwell.js'
 import { planetRef } from '../../common.jsx'
 import { R, LAKE_W, HARB_W, height } from '../../world.js'
@@ -18,35 +14,17 @@ import { WATER_DROP } from '../../world/shoreSetting.js' // water is drawn this 
 const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const lerp = (a, b, k) => a + (b - a) * k
 export const ROD_L = 0.345 // rod length in her body units (she is ~0.37 tall)
-export const CAST_DUR = CAST_SECONDS
 
 const HELD={pull:0,power:0,lean:0,yank:0,lift:0,crank:0,rate:0}
 // ---- which phase she is in ----
-export function fishPhase(st) {
+export function fishPhase() {
   const w = typeof window !== 'undefined' ? window : {}
-  if (w.__herFish) return w.__herFish
-  const session=w.__game?.G?.ui?.fish
-  const active=session?.reel
-  if(session?.hands){ // her pose follows the player's own hand, move for move
-    if(!active)return {phase:'ready',k:0,hands:HELD}
-    const phase=active.state
-    return {phase,k:phase==='cast'?.435+.565*Math.min(1,active.t/HANDS.castS):Math.min(1,active.t/REEL.landingS),t:active.t,
-      prog:active.prog,fx:active.fx,hold:active.holding,tension:active.tension,nibble:active.nibble,hands:active}
-  }
-  if(active){
-    const phase=active.state
-    const k=phase==='cast'?active.t/CAST_DUR:Math.min(1,active.t/REEL.landingS)
-    return {phase,k,prog:active.prog,fx:active.fx,hold:active.holding,tension:active.tension,nibble:active.nibble}
-  }
-  if(session?.castStart!=null){
-    const k=(performance.now()-session.castStart)/(CAST_DUR*1000)
-    if(k<1)return {phase:'cast',k:Math.max(0,k)}
-  }
-  if (st.act === 'cast' && st.actItem === 'rod') return { phase: 'cast', k: Math.min(1, (st.actT || 0) / (st.actDur || CAST_DUR)) }
-  if (st.act === 'reel' && (st.actItem === 'caught' || st.actItem === 'slipped')) return { phase: st.actItem, k: Math.min(1, (st.actT || 0) / (st.actDur || 0.9)) }
-  const f = w.__game?.G?.ui?.fish, s = w.__fishSt
-  if (f && s) return { phase: s.state === 'cast' ? 'wait' : s.state, prog: s.prog || 0, fx: s.fx ?? 0.5, hold: !!s.holding }
-  return null
+  if (w.__herFish) return { hands: HELD, ...w.__herFish }
+  const cast=w.__game?.G?.ui?.fish,s=cast?.reel
+  if(!cast)return null
+  if(!s)return {phase:'ready',k:0,hands:HELD}
+  return {phase:s.state,k:s.state==='cast'?.435+.565*Math.min(1,s.t/HANDS.castS):Math.min(1,s.t/HANDS.missS),t:s.t,
+    prog:s.prog,fx:s.fx,hold:s.holding,tension:s.tension,nibble:s.nibble,hands:s}
 }
 
 // ---- the pose (called from ext.life after the life layer; additive easing toward the targets by the session weight) ----
@@ -59,7 +37,7 @@ export function fishPose(F, B, st, dt, t, L) {
   let rp = 0.45, ry = 0, lean = 0.02, twist = 0, upR = -0.95, foR = -0.55, zR = 0.12, upL = -0.38, foL = -0.65, zL = -0.15, head = 0.06, mood = null
   const H=F?.hands
   if (P === 'cast' || P === 'ready') {
-    const grip = sst(0, 0.12, k), back = P==='ready' ? H.pull : H ? .3+.7*H.power : sst(0.09, 0.415, k), snap = sst(0.435, 0.625, k), settle = sst(0.62, 0.95, k)
+    const grip = sst(0, 0.12, k), back = P==='ready' ? H.pull : .3+.7*(H.power||0), snap = sst(0.435, 0.625, k), settle = sst(0.62, 0.95, k)
     const wind = back * (1 - snap) // 1 = fully wound up
     rp = lerp(lerp(0.45, 2.03, wind), lerp(0.05, 0.45, settle), snap) // tip back over her shoulder, then whipped forward, then up to rest
     ry = -0.34 * wind // wound up, the rod sits over her right shoulder (clear of her head and hair)
@@ -70,25 +48,19 @@ export function fishPose(F, B, st, dt, t, L) {
     if(st.act!=='sit')st.footBack = wind * (1 - snap)
   } else if (P === 'wait') { rp = 0.45 + 0.04 * Math.sin(t * 1.7); head = 0.1 + 0.02 * Math.sin(t * 0.7)+.055*(F.nibble||0);rp-=.075*(F.nibble||0) }
   else if (P === 'bite') { const yank = .14* Math.exp(-k*6)+.035*Math.sin(t*8); rp = 0.2 - yank; lean = 0.1; head = 0.16; upR = -1.0; foR = -0.45; mood = 'wow' }
-  else if (H && (P === 'reel' || P === 'lift')) { // braced; the rod answers the thumb's side pull, the fish's weight and each turn of the reel
+  else if (P === 'reel' || P === 'lift') { // braced; the rod answers the thumb's side pull, the fish's weight and each turn of the reel
     const lean2=H.lean,beat=Math.sin(H.crank)*Math.min(1,H.rate),back=Math.max(0,H.drag||0),high=Math.max(0,-(H.drag||0)),pulled=(H.out||0)*(1-back),work=Math.min(1,Math.abs(lean2)+H.yank+back+high)
     const shake=H.run?(H.run.stamina??1)*.035*Math.sin(t*23):0 // the fish's own beats come up the rod
     rp=.72+.5*H.yank+.16*Math.abs(lean2)-.26*(F.tension||0)+.035*beat+shake+.3*back+.52*high-.3*pulled-.2*(H.deep||0)*(1-high); ry=-.72*lean2+((F.fx??.5)-.5)*.28
     lean=-.05-.17*work-.12*back+.13*pulled+.02*beat; twist=-.42*lean2+.12; head=.05-.05*H.yank
     upR=-.95-.4*H.yank-.12*work-.35*high; foR=-.8; zR=-.05; upL=-.95; foL=-1; zL=.4
     mood=H.run||(F.tension||0)>.6?'strain':H.yank>.3?'wow':null; st.brace=.55+.45*work }
-  else if (P === 'reel') { // KT: both hands on the rod, heaving it up in pumps from a braced, knees-bent stance
-    const pp = 0.5 + 0.5 * Math.sin(t * 4.2), hard = F.hold ? 1 : 0.6, side = ((F.fx ?? 0.5) - 0.5) * 0.8
-    rp = 0.5 + 0.55 * pp * hard - .3*(F.tension||0); ry = side; lean = -0.06 - 0.16 * pp * hard; twist = -side * 0.35 + 0.22
-    upR = -0.85 - 0.45 * pp * hard; foR = -0.75 - 0.2 * pp; zR = -0.18; upL = -1.05 - 0.45 * pp * hard; foL = -1.0 - 0.2 * pp; zL = 0.62 // left hand across onto the rod, just above the right
-    head = -0.04 * pp; mood = 'strain'; st.brace = 1 }
-  else if (H && P === 'caught') { // she holds it up on the line, both hands on the rod, and it fights all the way
+  else if (P === 'caught') { // she holds it up on the line, both hands on the rod, and it fights all the way
     const up=sst(0,.4,k),kick=struggle(F.t||0)*Math.sin((F.t||0)*21)
     rp=lerp(.8,1.02,up)+.05*kick;ry=.05*Math.sin((F.t||0)*13)*struggle(F.t||0);lean=-.1-.03*kick;twist=.12;head=-.1
     upR=-1.15;foR=-.8;upL=-1.1;foL=-1;zL=.4;mood='wow';st.brace=.5;st.hop=st.act==='sit'?0:Math.sin(Math.min(1,k*1.6)*Math.PI)*.7 }
-  else if (P === 'caught') { const up = sst(0, 0.35, k); rp = lerp(0.85, 1.45, up); lean = -0.08; upR = -1.5; foR = -1.05; upL = -1.4; foL = -1.2; head = -0.06; mood = 'wow'; st.hop = st.act==='sit'?0:Math.sin(Math.min(1, k * 1.6) * Math.PI) }
   else if (P === 'slipped') { const sl = sst(0, 0.3, k); rp = lerp(0.85, 0.25, sl); lean = 0.08 * sl; head = 0.2 * sl; upR = -0.85; foR = -0.45 }
-  if(H&&P==='wait')rp+=.35*H.lift
+  if(P==='wait')rp+=.35*H.lift
   L.rodP = rp; L.rodY = ry; st.actMood = mood
   m(B.upR, 'x', upR); m(B.foR, 'x', foR); m(B.upR, 'z', zR); m(B.upL, 'x', upL); m(B.foL, 'x', foL); m(B.upL, 'z', zL)
   m(B.chest, 'y', twist); m(B.root, 'x', lean); m(B.chest, 'x', lean * 0.6); B.head.rotation.x += (head - 0.04) * w
@@ -168,8 +140,8 @@ function makeCrank(cel,ink){
 }
 const _knob=new THREE.Vector3(),_pull=new THREE.Vector3(),_rest=new THREE.Vector3()
 function flexRod(FS,F,H,B,L){
-  const side=window.__game?.G?.ui?.fish?.viewSide??-1
-  FS.crank.rotation.x=side<0?Math.PI-H.crank:H.crank // clockwise on screen from whichever side we watch
+  const side=Math.sign(window.__game?.G?.ui?.fish?.view?.yaw??-1)
+  FS.crank.rotation.x=side<0?Math.PI-(H.crank||0):H.crank||0 // clockwise on screen from whichever side we watch
   // Bend toward the float by how hard the line pulls. On the cast the tip lags behind the snap.
   let amount=0
   const P=F.phase
@@ -220,22 +192,23 @@ function keepAfloat(p,sp){
 
 /** after her pose: hold the rod in her right fist, string the line from the tip to the bobber, fly / bob / pull the bobber */
 export function fishPost(FS, B, F, L, t, dt, root) {
-  const w = L.fw ?? 0, vis = w > 0.02; FS.rod.visible = FS.line.visible = FS.bob.visible = vis; if (!vis) { FS.has = false; FS.design=null; return }
+  const w = L.fw ?? 0, vis = w > 0.02; FS.rod.visible = FS.line.visible = FS.bob.visible = vis; if (!vis) { FS.has = false; FS.design=null; FS.was=null; return }
   const choice=window.__game?.G?.ui?.fish?.design || window.__herFish?.design || FS.design || 'willow'
   FS.design=choice
   const geometry=rodGeo(Object.hasOwn(rods,choice)?choice:'willow')
-  const H=F?.hands
-  FS.crank.visible=!!H
-  if(H){if(FS.bent?.source!==geometry){FS.bent?.geo.dispose();FS.bent={source:geometry,geo:geometry.clone(),x:9,y:9}}}
-  for(const mesh of FS.rodMeshes)mesh.geometry=H?FS.bent.geo:geometry
+  F=F??FS.was??{phase:'wait',k:1,hands:HELD} // she lowers the rod as the last pose fades
+  FS.was=F
+  const H=F.hands
+  FS.crank.visible=true
+  if(FS.bent?.source!==geometry){FS.bent?.geo.dispose();FS.bent={source:geometry,geo:geometry.clone(),x:9,y:9}}
+  for(const mesh of FS.rodMeshes)mesh.geometry=FS.bent.geo
   // rod: hand position is the rod group's origin (it is a child of the forearm at the hand); orient it in the root frame
   root.updateWorldMatrix(true, false); B.foR.updateWorldMatrix(true, false)
   root.getWorldQuaternion(_q); _e.set(-(L.rodP ?? 0.45), L.rodY ?? 0, 0, 'YXZ'); _q2.setFromEuler(_e); _q.multiply(_q2)
-  if(H&&L.rig)twoHands(FS,F,H,B,L,dt,root)
-  else{FS.rod.position.set(0,0,0);FS.swap=0}
+  if(L.rig)twoHands(FS,F,H,B,L,dt,root)
   B.foR.getWorldQuaternion(_q2).invert(); FS.rod.quaternion.copy(_q2.multiply(_q)); FS.rod.updateWorldMatrix(true, false)
-  if(H)flexRod(FS,F,H,B,L)
-  const tip = _a.set(H?FS.bent.x:0, H?FS.bent.y:0, ROD_L-(H?.35*Math.hypot(FS.bent.x,FS.bent.y):0)).applyMatrix4(FS.rod.matrixWorld)
+  flexRod(FS,F,H,B,L)
+  const tip = _a.set(FS.bent.x, FS.bent.y, ROD_L-.35*Math.hypot(FS.bent.x,FS.bent.y)).applyMatrix4(FS.rod.matrixWorld)
   // target on the water: the fishing spot, else (studio) a point ahead of her on the ground
   root.getWorldPosition(_b); _up.set(0, 1, 0).applyQuaternion(root.getWorldQuaternion(_q)); _f.set(0, 0, 1).applyQuaternion(_q)
   const sp = typeof window !== 'undefined' && window.__game?.G?.ui?.fish && (window.__game.G.ui.fish.target || window.__layout?.spots?.find(s => s.id === window.__game.G.ui.fish.spot))
@@ -244,7 +217,7 @@ export function fishPost(FS, B, F, L, t, dt, root) {
     FS.tgt.copy(sp.n).multiplyScalar(lift+(sp.surface ?? (wl != null ? R + wl - WATER_DROP + 0.004 : sp.pos.length()))).applyMatrix4(planetRef.current.matrixWorld) }
   else if (!FS.has || !sp) FS.tgt.copy(_b).addScaledVector(_f, 0.62)
   FS.has = true
-  const P = F ? F.phase : 'wait', k = F?.k ?? 1, bp = _v
+  const P = F.phase, k = F.k ?? 1, bp = _v
   const cast=window.__game?.G?.ui?.fish,session=cast?.reel
   let sag = 0.05,dip=0
   if(session){
@@ -255,27 +228,22 @@ export function fishPost(FS, B, F, L, t, dt, root) {
     FS.tgt.addScaledVector(_f,haul*session.prog-.3*(session.out||0)*(.35+.65*session.prog))
     _f.cross(_up).normalize()
     FS.tgt.addScaledVector(_f,(session.fx-.5)*.29)
-    if(H&&sp?.surface&&planetRef.current)keepAfloat(FS.tgt,sp)
+    if(sp?.surface&&planetRef.current)keepAfloat(FS.tgt,sp)
   }
   if (P === 'cast' || P === 'ready') { const fly = THREE.MathUtils.clamp((k-.56)/.37,0,1)
     if (fly <= 0) { bp.copy(tip).addScaledVector(_up, -0.042); FS.from.copy(bp); FS.released=false; sag = 0 } // hanging at the tip while she winds up
     else { if(!FS.released){FS.from.copy(tip).addScaledVector(_up,-.042);FS.released=true}
       bp.copy(FS.from).lerp(FS.tgt,fly).addScaledVector(_up,.65*fly*(1-fly));sag=.015+.035*fly }
     if (k > 0.92 && FS.land < 0.5) FS.land = 1 }
-  else if(H&&P==='caught'){
+  else if(P==='caught'){
     // Straight out of the water to hang under the rod tip, swinging as it kicks.
     const s=F.t||0,rise=sst(.0,.34,k),kick=struggle(s)
     bp.copy(tip).addScaledVector(_up,-.055).addScaledVector(_f,.022*kick*Math.sin(s*11)+.05*Math.exp(-s*1.5)*Math.sin(s*6))
     _b.copy(FS.tgt).addScaledVector(_up,.1*Math.sin(rise*Math.PI))
     bp.lerp(_b,1-rise)
     sag=0
-  }else if(P==='caught'){
-    const lift=sst(.04,.68,k)
-    bp.copy(FS.tgt).addScaledVector(_up,lift*(session?.size>=55?.128:.185))
-    bp.addScaledVector(_f,.012*Math.sin(k*8)*lift)
-    sag=.006
   }else{
-    if(P==='reel'||P==='lift'){dip=.008+.006*Math.sin(t*9)+.03*(H?.deep||0);sag=.026-.024*(F.tension||0)}
+    if(P==='reel'||P==='lift'){dip=.008+.006*Math.sin(t*9)+.03*(H.deep||0);sag=.026-.024*(F.tension||0)}
     else if(P==='bite'){dip=.03+.004*Math.sin(t*11);sag=.009}
     else if(P==='slipped'){dip=-.003*Math.sin(k*9);sag=.092}
     else dip=.012*(F?.nibble||0)-.003*Math.sin(t*2.4)
@@ -289,11 +257,10 @@ export function fishPost(FS, B, F, L, t, dt, root) {
     FS.ripple.scale.setScalar(.012+.102*Math.sqrt(age))
     FS.ripple.material.opacity=.88*(1-age/1.15)
   }
-  FS.line.material.color.set(H&&(F.tension||0)>.78?'#ff9a7d':'#fbf8f0')
+  FS.line.material.color.set((F.tension||0)>.78?'#ff9a7d':'#fbf8f0')
   FS.bob.position.copy(bp); FS.bob.quaternion.copy(root.getWorldQuaternion(_q))
-  if(session&&H)cast.waterView?.draw(FS.bob,session,dip,dt,cast.viewYaw)
-  else if(session)cast.waterView?.draw(FS.bob,session,dip,B.foL,FS.rod.parent?.position)
-  if(H&&cast)(cast.floatAt??=new THREE.Vector3()).copy(P==='cast'||P==='ready'?FS.tgt:bp) // the camera keeps this in view
+  if(session)cast.waterView?.draw(FS.bob,session,dip,dt,cast.view?.yaw)
+  if(cast)(cast.floatAt??=new THREE.Vector3()).copy(P==='cast'||P==='ready'?FS.tgt:bp) // the camera keeps this in view
   // line: tip -> bobber with a parabolic sag (planet-local "down")
   const arr = FS.line.geometry.attributes.position.array
   for (let i = 0; i <= BOB_N; i++) { const u = i / BOB_N; const x = tip.x + (bp.x - tip.x) * u, y = tip.y + (bp.y - tip.y) * u, z = tip.z + (bp.z - tip.z) * u, s = -4 * sag * u * (1 - u)

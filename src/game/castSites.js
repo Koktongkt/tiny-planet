@@ -1,4 +1,3 @@
-import {REEL} from '../systems/fish.js'
 // Aim from the player's current tangent frame. Never pull a rowboat to a shore pickup.
 import {Vector3} from 'three'
 import {height,R,waterAt,SEA_W,LAKE_W,seaDepth,ZONES} from '../world.js'
@@ -8,11 +7,19 @@ import {WATER_DROP} from '../world/shoreSetting.js'
 import {riverNear} from '../world/river.js'
 import {lake,atRest} from '../world/lakeRide.js'
 import {pierLevel} from '../world/walkDeck.js'
+import {openWater} from '../world/fishingScenery.js'
 
-export const CAST_SECONDS=REEL.castS
 const probe=new Vector3()
 const onLake=n=>n.dot(lake)>Math.cos(ZONES.lake.r*1.12)&&height(n)<LAKE_W-.065
-export function castSite(p){
+// `world`: the planet group, to see what stands over the water. Asked once for each place she stops at.
+const seen={n:new Vector3(),ok:false}
+export function castSite(p,world){
+  const spot=aim(p)
+  if(!spot||!world||p.rowing||p.sailing)return spot
+  if(seen.n.distanceTo(spot.n)>.003){seen.n.copy(spot.n);seen.ok=openWater(world,spot)}
+  return seen.ok?spot:undefined
+}
+function aim(p){
   const {n,fwd,rowing,sailing,harbour}=p
   if(p.marketSeat||p.moveTrolley||p.target||p.gs>.04||Math.abs(p.vy||0)>.05)return
   if(rowing&&!atRest(p))return

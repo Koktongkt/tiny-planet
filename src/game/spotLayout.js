@@ -58,6 +58,9 @@ export function placeSpots(Zc, village, blocked, showcaseFrom) {
         const beside=waterSpot(c,r,LAKE_DOCK_B+.19)
         if(beside){pn=beside.pn;stand=beside.stand}
       }
+      // The railway bridge covers their old water. The bank across the bay is open.
+      const bank = !OLD_WORLD && {'fish-harbour-0':.52,'fish-harbour-2':1.05}[id]
+      if (bank) { const open = waterSpot(c, r, bank); if (open) { pn = open.pn; stand = open.stand } }
       const water = mode === 'water'
       const level = zone === 'lake' ? LAKE_W : HARB_W
       const pos = water ? pn.clone().multiplyScalar(R + level - WATER_DROP + 0.01) : posOf(pn, lift) // on the drawn water

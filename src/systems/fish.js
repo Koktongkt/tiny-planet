@@ -1,4 +1,4 @@
-// Stage C fishing (pure; unit-tested): species table, catch rolls, the calmer reel minigame and the catch log.
+// Stage C fishing (pure; unit-tested): species table, catch rolls and the catch log. The fishing itself is systems/handline.js.
 // One named inventory item per catch. Lifetime records survive use, gifting and donation.
 // Codor balances w (weights), sizes and filters here.
 // The species table is Studio's draft (game/fishTable.js: spots, season, time, weather, rarity); Codor balances it here:
@@ -50,48 +50,6 @@ export function recordCatch(log, fishId, size, day) {
   if (isNew) { log[fishId] = { count: 1, best: size, firstDay: day }; return { isNew, isRecord: true } }
   e.count++; const isRecord = size > e.best; if (isRecord) e.best = size
   return { isNew, isRecord }
-}
-
-// One clock for the rod, the float and the input window. A short tap is latched
-// by the controls even if pointerup lands before the next animation frame.
-export const REEL = {castS:1.9, biteS:2.4, slipS:6, landingS:1.16}
-export const fishSpeed = rarity => [.25,.35,.47,.6][RARE[rarity] ?? 0]
-export function newReel(fishId,seed=1,size=FISH[fishId].size[0]){
-  return {state:'cast',t:0,fishId,size,speed:fishSpeed(FISH[fishId].rarity),
-    wait:1.65+(seed%1000)*.0024,side:seed%2?1:-1,fx:.5,bv:0,holding:false,
-    tension:0,prog:0,idle:0,nibble:0,pressed:false,down:false,quiet:false}
-}
-export function reelDt(state,elapsed){
-  return Math.max(0,Math.min(state==='reel'?.05:state==='cast'||state==='wait'?2:.1,elapsed))
-}
-function enter(s,state){s.state=state;s.t=0;return s}
-export function fishStep(s,dt,holding){
-  const tap=s.pressed || holding&&!s.down
-  s.pressed=false
-  s.down=holding
-  s.t+=dt
-  if(s.state==='cast')return s.t>=REEL.castS?enter(s,'wait'):s
-  if(s.state==='wait'){
-    // Two shallow nudges, then a sustained dip.
-    const left=s.wait-s.t
-    s.nibble=Math.max(0,1-Math.abs(left-1.02)*6,1-Math.abs(left-.45)*7)
-    return left<=0?enter(s,'bite'):s
-  }
-  if(s.state==='bite'){
-    if(tap||s.quiet&&s.t>=.52){s.tension=.28;return enter(s,'reel')}
-    return s.t>=REEL.biteS*(s.gentle?1.65:1)?enter(s,'slipped'):s
-  }
-  if(s.state!=='reel')return s
-  const pull=.5+.5*Math.sin(s.t*(2+s.speed)+.3)
-  s.fx=.5+s.side*.38*Math.sin(s.t*(2+s.speed))*(1-s.prog*.75)
-  s.holding=holding
-  s.bv=holding?.45:0
-  s.idle=holding?0:s.idle+dt
-  const load=holding?.13+s.speed*pull*1.12:-.94
-  s.tension=Math.max(.04,Math.min(s.quiet?.63:1,s.tension+dt*load))
-  if(s.tension>=1 || s.idle>=REEL.slipS*(s.gentle?1.5:1))return enter(s,'slipped')
-  if(holding)s.prog=Math.min(1,s.prog+dt/(2.05+2.9*s.speed))
-  return s.prog>=1?enter(s,'caught'):s
 }
 
 // A landed fish is kept by default, including on page exit. Only the current

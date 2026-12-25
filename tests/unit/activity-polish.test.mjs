@@ -2,12 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {activityBank,clips} from '../../src/audio/activities.js'
-import {projectSound,cookingSound,pickupSound,anglingCues,calmer} from '../../src/collections/activity.js'
+import {projectSound,cookingSound,pickupSound,calmer} from '../../src/collections/activity.js'
 import {gatherPlan} from '../../src/collections/gatherMotion.js'
 import {fieldResponse,rareSource} from '../../src/collections/fieldResponse.js'
 import {projects} from '../../src/making/projects.js'
 import {meals,steps} from '../../src/kitchen/meals.js'
-import {fishStep,newReel,REEL} from '../../src/systems/fish.js'
 import {fresh,migrate} from '../../src/save/schema.js'
 
 test('named cuts cover the live workshop and kitchen, including drinks',()=>{
@@ -42,33 +41,9 @@ test('field responses respect weather, repeated grabs, motion settings and the d
  assert.equal(sample({rareDay:day},gatherPlan('wheat')).type,'chaff')
  assert.equal(sample({},gatherPlan('stone')).type,'grit')
 })
-test('fishing cues fire on crossings and winding stops on release',()=>{
- const heard=[],cue=anglingCues(k=>heard.push(k))
- const s=newReel('koi')
- const tick=(dt,held)=>{const prior=s.state;fishStep(s,dt,held);cue(s,prior,REEL.castS)}
- tick(.9);tick(.2);tick(1);tick(5);tick(.1,true);tick(.1,true)
- tick(.7,false)
- assert.deepEqual(heard,['cast','water','water','reel'])
- s.prog=.999
- tick(.05,true)
- assert.equal(s.state,'caught')
- assert.deepEqual(heard,['cast','water','water','reel','water'])
-})
-test('longer input windows are opt-in, Quiet still requires reeling',()=>{
- for(const gentle of [true,false]){
-  const s={...newReel('koi'),state:'bite',gentle}
-  fishStep(s,2.6,false)
-  assert.equal(s.state,gentle?'bite':'slipped')
- }
- const s={...newReel('koi'),state:'bite',quiet:true,gentle:true}
- fishStep(s,.6,false);fishStep(s,6.2,false)
- assert.equal(s.state,'reel');assert.equal(s.prog,0)
- for(let i=0;i<140;i++)fishStep(s,.05,true)
- assert.equal(s.state,'caught')
-})
 test('preferences survive reload without enabling them on old or malformed saves',()=>{
  const s=fresh()
- for(const k of ['gentleTiming','quietFishing','autoFish','toggleReel','reduceMotion','activityCaptions']){
+ for(const k of ['gentleTiming','quietFishing','autoFish','reduceMotion','activityCaptions']){
   assert.ok(!s.settings[k])
   s.settings[k]=true
   assert.equal(migrate(JSON.parse(JSON.stringify(s))).settings[k],true)
