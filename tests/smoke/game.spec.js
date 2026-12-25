@@ -54,20 +54,22 @@ test('gathers an item into the bag', { tag: '@quick' }, async ({ page }) => {
 
 test('crafts at the bench', async ({ page }) => {
   test.setTimeout(480_000) // the 240 s default died at 4.1 min; boot alone is about 3 min
-  const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=home&give=flower:5,reed:1')
+  const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=home&give=flower:10,reed:2')
   await page.evaluate(() => { const P = window.__player; P.n.copy(window.__game.L.bench.n); P.target = null; window.__snap = 1 })
   await page.waitForFunction(() => window.__game.G.near?.kind === 'bench', null, { timeout: 30_000 })
-  await page.waitForFunction(() => window.__scReady, null, { timeout: 60_000 }) // the journal book (Stage C chunk) draws Recipes
-  await page.keyboard.press('e'); await expect(page.locator('.jb-veil')).toBeVisible()
-  await expect(page.locator('.jb-bk.on[data-id="recipes"]')).toBeVisible()
-  await page.locator('.jb-st[data-sub="decor"]').click()
-  await page.locator('.jb-rc[data-pick="wreath"]:has(.jb-rdy)').click()
-  const btn = page.locator('[data-act="craft"]:not([disabled])'); await expect(btn).toBeVisible()
-  await btn.click()
+  await page.waitForFunction(() => window.__game.G.making, null, { timeout: 60_000 }) // the Workshop comes with the field finds
+  // One menu at the bench: crafting, with cooking on its second tab and nothing left on F.
+  expect(await page.evaluate(() => !!window.__game.G.near.alt)).toBe(false)
+  await page.keyboard.press('e'); await expect(page.locator('.mk')).toBeVisible()
+  await page.locator('.mk-tabs button', { hasText: 'Cooking' }).first().click(); await expect(page.locator('.mk.kt')).toBeVisible()
+  await page.locator('.mk-tabs button', { hasText: 'Crafting' }).first().click()
+  await page.locator('.mk-list [data-id="wreath"]').click()
+  await page.getByRole('button', { name: 'One more' }).click()
+  await page.getByRole('button', { name: 'Make ×2' }).click()
   // Crafting completes on a timer even when software GL delays the next frame.
   await page.waitForFunction(() => {
     const { s, ui } = window.__game.G
-    return s.crafted === 1 && s.inv.wreath === 1 && !ui.crafting
+    return s.crafted === 2 && s.inv.wreath === 2 && !s.inv.flower && !ui.crafting
   }, null, { timeout: 90_000, polling: 250 })
   w.check()
 })

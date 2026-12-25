@@ -12,7 +12,7 @@ test('touch: tutorial note, journal + photo chips, photo mode hides the pads, re
   await expect(page.locator('.tpt-play')).toContainText('Tiny Planet')
   await page.locator('.tpt-x').tap(); await expect(page.locator('.tpt')).toBeHidden()
   await page.locator('.tp-menubtn').tap()
-  await page.locator('.tp-jbtn').tap(); await expect(page.locator('.jn-veil')).toBeVisible(); await page.locator('.jn-veil .tpx-x').tap()
+  await page.locator('.tp-jbtn').tap(); await expect(page.locator('.pp[data-sec=journal]')).toBeVisible(); await page.locator('.pp').getByRole('button', { name: 'Close' }).tap()
   await page.locator('.tp-menubtn').tap()
   await page.locator('.tp-cambtn').tap()
   await page.waitForFunction(() => document.documentElement.classList.contains('tp-photo'), null, { timeout: 30_000 })

@@ -307,7 +307,9 @@ export function GameWorld() {
     GAME.actions.act = (invitation) => {
       const nr = invitation?.water && invitation?.freeCast ? {kind:'spot',spot:invitation} : G.near; if (!nr || G.ui.fish) return
       if (nr.kind === 'ext') { nr.act(); return }
-      if (nr.kind === 'bench') { G.ui.atBench = true; openRecipes({ bench: true }); return } // the journal's Recipes (the Recipe Book on phones)
+      if (nr.kind === 'bench') { // the Workshop; the journal's Recipes until it has loaded
+        if (G.making) G.making.bench(); else { G.ui.atBench = true; openRecipes({ bench: true }) }
+        return }
       if (nr.kind === 'chest') { G.s.chest = true; add('skyseed', 1, true); add('crystal', 3, true); toast('You found the cliff-top picnic! +1 Sky Seed, +3 Crystal', 'skyseed', 4200); emit(); force(); return }
       if (nr.kind === 'decor') { const k = G.s.placed.findIndex(p => p.uid === nr.uid); if (k >= 0) { const [p] = G.s.placed.splice(k, 1); G.s.inv[p.item] = count(p.item) + 1; notePickup(G.s.hints, p.item, G.s.day); toast(`Picked up ${decorName(p.item)}`, p.item); emit(); force() } return }
       const sp = nr.spot, need = NEEDS_TOOL[sp.item]
@@ -350,15 +352,17 @@ export function GameWorld() {
   // model travels. The source retains its own yield, quest and daily rules.
   useEffect(()=>{
     let bank,live=true
-    G.gatherAt=async(item,position,award)=>{
+    // from: where a flying find starts. after: called once it is stored or let go.
+    G.gatherAt=async(item,position,award,{from,after}={})=>{
       const {P,H}=GAME
-      if(!P||!H?.playerObj||ACT.kind||anim.current||H.inside||H.alt)return
+      if(!P||!H?.playerObj||ACT.kind||anim.current||H.inside||H.alt){after?.();return}
       const day=G.s.day, start=P.n.clone()
       const n=new THREE.Vector3().copy(position).normalize()
       let prop,loan
       const release=()=>{
         prop?.removeFromParent()
         if(loan)bank.release(item,loan)
+        after?.()
       }
       const pending={pending:true,cancel:release}
       anim.current=pending
@@ -376,6 +380,9 @@ export function GameWorld() {
         const {pos,q}=place(at)
         const sp={item,pos}
         prop.add(loan.find)
+        if(from)for(const m of [new THREE.Mesh(GE.sph,G_FLY),new THREE.Mesh(GE.sph,G_HALO)]){ // still aglow in her hands
+          m.scale.setScalar(m.material===G_FLY?.014:.045);m.position.y=.15;m.userData.olMine=true;prop.add(m)
+        }
         prop.position.copy(pos);prop.quaternion.copy(q)
         planetRef.current.add(prop)
         P.target=G.autoAct=null
@@ -384,7 +391,7 @@ export function GameWorld() {
           if(anim.current!==action||day!==G.s.day||H.inside||H.alt)return
           award()
           previous.current={item,pos,time:performance.now()}
-        },{tools,first:!G.s.seen[item],repeat:repeatNearby(previous.current,sp,performance.now())})
+        },{tools,from,first:!G.s.seen[item],repeat:repeatNearby(previous.current,sp,performance.now())})
         const cancel=action.cancel
         action.cancel=()=>{cancel();release()}
         anim.current=action
@@ -475,7 +482,7 @@ export function GameWorld() {
       }
     }
     // CloudFlock registers the animal prompts through NEAR.
-    consider({ kind: 'bench', id: 'bench', alt:G.making?.alt, at: atPlanet(L.bench.pos, 0.45) }, _pp.distanceTo(L.bench.pos), 0.5)
+    consider({ kind: 'bench', id: 'bench', at: atPlanet(L.bench.pos, 0.45) }, _pp.distanceTo(L.bench.pos), 0.5)
     if (G.s.unlocked.bridge && !G.s.chest) { const cp = posOf(L.bridge.chest); consider({ kind: 'chest', id: 'chest', at: atPlanet(cp, 0.35) }, _pp.distanceTo(cp), 0.45) }
     for (const p of G.s.placed) if (!G.ui.place && !p.in) { const dp = posOf(new THREE.Vector3(...p.n)); consider({ kind: 'decor', id: 'decor' + p.uid, uid: p.uid, item: p.item, at: atPlanet(dp, 0.25) }, _pp.distanceTo(dp), 0.35) }
     if (H) for (const f of H.near) f(consider, _pp) // door, pets, dug-up finds, indoor decor

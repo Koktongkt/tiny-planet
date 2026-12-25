@@ -66,46 +66,62 @@ export function learnedMeal(s,r){
   if(r.gift||r.study||r.quest)return false
   return ingredients(s,r).every(row=>row.options.some(id=>s.seen[id]||s.inv[id]>0))
 }
-export function blocked(s,r,{sample=false,atStove=true}={}){
+// The bench outside always managed these with a camp kettle. The rest need the stove or the oven.
+const simple=new Set('ball soup jam skyjam veg cup cookie pine hp'.split(' '))
+export const cooksHere=(r,{atStove=false,atBench=false}={})=>!!(atStove||(atBench&&simple.has(r.id)))
+export function blocked(s,r,{sample=false,atStove=true,atBench=false}={}){
   if(!meals.includes(r))return 'Unknown recipe'
   if(!sample&&!learnedMeal(s,r))return 'Recipe locked'
-  if(!atStove)return 'Visit the stove'
+  if(!cooksHere(r,{atStove,atBench}))return 'Visit the stove'
   if(ingredients(s,r).some(x=>x.have<x.need))return 'Missing ingredients'
   return ''
 }
-export function beginMeal(s,r,access={}){
-  if(blocked(s,r,access))return null
+// Pay for one dish out of a copy of the bag. Rows can share an ingredient, so count them together.
+function debitFor(s,r,batch){
+  const debit={}
+  for(const {options,need} of ingredients(s,r)){
+    let left=need*batch
+    for(const k of options){
+      const n=s.inv[k]||0
+      if(!Number.isSafeInteger(n)||n<0)return null
+      const take=Math.min(n-(debit[k]||0),left)
+      if(take>0){debit[k]=(debit[k]||0)+take;left-=take}
+    }
+    if(left)return null
+  }
+  return debit
+}
+/** how many portions the bag has ingredients for */
+export function portions(s,r){
+  let n=Math.min(...ingredients(s,r).map(row=>Math.floor(row.have/row.need)))
+  while(n>0&&!debitFor(s,r,n))n--
+  return n
+}
+/** one timed cook makes the whole batch, so a well-timed taste makes every portion perfect */
+export function beginMeal(s,r,access={},batch=1){
+  if(blocked(s,r,access)||!Number.isSafeInteger(batch)||batch<1||batch>portions(s,r))return null
   let active=true
   const auto=s.settings.autoCook===true
   return {
-    auto,
+    auto,batch,
     cancel(){active=false},
     finish({perfect=false,skip=false}={}){
       if(!active)return null
       active=false
       if(blocked(s,r,access))return null
-      const debit={}
-      for(const {options,need} of ingredients(s,r)){
-        let left=need
-        for(const k of options){
-          const n=s.inv[k]||0
-          if(!Number.isSafeInteger(n)||n<0)return null
-          const take=Math.min(n-(debit[k]||0),left)
-          if(take>0){debit[k]=(debit[k]||0)+take;left-=take}
-        }
-        if(left)return null
-      }
+      const debit=debitFor(s,r,batch)
+      if(!debit)return null
       for(const [key,count] of Object.entries(debit)){
         s.inv[key]-=count
         if(!s.inv[key])delete s.inv[key]
       }
       const result=resolveCook(r,{perfect,via:auto?'auto':skip?'skip':'play'})
       const id=result.item
-      s.inv[id]=(s.inv[id]||0)+1
+      s.inv[id]=(s.inv[id]||0)+batch
       recordGain(s,id)
       s.seen[id]=true
       s.seen[r.makes]=true
-      s.crafted++
+      s.crafted+=batch
       if(result.perfect)notePerfect(s,id,s.day)
       return result
     }

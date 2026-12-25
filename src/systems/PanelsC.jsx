@@ -11,8 +11,6 @@ import { FISH_TEXT } from '../game/itemsC.js'
 import { TOUCH } from '../touch.jsx'
 import { SC, RIDE, PH, STOP_NAME } from './liveC.js'
 import { withProgress, TUTORIAL_SIGNER } from '../ui/tutorial/steps.js'
-import { familyLine } from './friendship.js'
-import { stitchRow } from './perfectLog.js'
 import { registerFishIcons } from '../art/fish/icons.jsx'
 import { useBookFits } from '../ui/journal/book/useBookFits.js'
 import { ART as BOOK } from '../ui/journal/book/preload.js'
@@ -30,18 +28,17 @@ function Book({ title, icon, children }) {
     <div className="tp-head"><Icon id={icon} size={44} /><h3>{title}</h3><button className="tp-x" onClick={close} aria-label="close"><Icon id="close" size={32} wash={false} /></button></div>
     <div className="tp-scroll">{children}</div></div></div>
 }
-// Studio's field notebook (journal) and Hoshino's catalogue card (museum plinths / tank slots), both lazy
-const JournalBook = lazy(() => import('../ui/journal/Journal.jsx'))
+// Hoshino's catalogue card (museum plinths / tank slots), lazy
 const Exhibitions = lazy(()=>import('../ui/museum/Exhibitions.jsx'))
 
-// the leather journal book (Quests, People, Recipes, Discoveries, Memories) when it fits; the notebook on small phones
+// the leather journal book (Quests, People, Recipes, Discoveries, Memories) when it fits; smaller screens open the journal
+// page of the phone's satchel instead (PhoneJournal in game/UI.jsx)
 const LeatherBook = lazy(() => import('../ui/journal/book/JournalBook.jsx'))
 function Journal() {
-  const [tab, setTab] = useState('fish'), fits = useBookFits()
   const onClose = () => { G.ui.atBench = false; close() }
   // preloaded (preload.js): draw the book straight away like the Bag; only a J pressed before that waits on the lazy chunk
-  if (fits) return BOOK.Book ? <BOOK.Book onClose={onClose} /> : <LeatherBook onClose={onClose} />
-  return <JournalBook tab={tab} onTab={setTab} entries={SC.journal(tab)} progress={SC.C.progress(G.s)} stitches={stitchRow(G.s)} quiet={familyLine(G.s.friends)} onClose={close} touch={TOUCH} />
+  if (!useBookFits()) return null
+  return BOOK.Book ? <BOOK.Book onClose={onClose} /> : <LeatherBook onClose={onClose} />
 }
 function Donate() {
   const d=G.ui.donate

@@ -67,6 +67,9 @@ export function forestNight(){
     rgb.setXYZ(count,tint.r*a,tint.g*a,tint.b*a)
     radius.setX(count++,r)
   }
+  // the groups' own fireflies, for catching one (liveFlies.js)
+  const air=Array.from({length:groups.length*5},()=>({pos:new Vector3(),glow:-1,caught:false}))
+  const flies={size:air.length,at:(i,out)=>{if(!group.visible||!lights.visible)return -1;out.copy(air[i].pos);return air[i].glow},hide(i,hidden){air[i].caught=hidden;air[i].glow=-1}}
   function update(t,n,night,rain,event,day=0){
     const close=b=>b.n.distanceToSquared(n)<(4.6/R)**2
     moon.visible=close(groups[0])
@@ -77,6 +80,7 @@ export function forestNight(){
     lights.visible=glow>0
     if(!lights.visible)return
     count=0
+    for(const f of air)f.glow=-1
     const u=event?.u||0,e=event?.name,fade=sin(u*PI)
     const sleep=e==='sleep'?fade:0,breath=.55+.45*sin(t*1.6)
     for(const tip of tips)dot(tip,mint,.16,.32*glow*(1+sleep*(breath-.5)))
@@ -90,7 +94,11 @@ export function forestNight(){
       for(let j=0;j<(i<3?5:3);j++){
         const a=t*(.64+i*.027)+i*7+j*2.4,r=(i<3?.23:.38)*(1-.81*gather)
         p.set(r*sin(a),.25+.11*cos(2*a)+.06*sin(a*.63),r*cos(a*.83)).applyQuaternion(b.q).add(b.pos)
-        dot(p,gold,.091,glow*((1-sleep)*(.53+.48*sin(a*3.24))*(i<3?1:max(0,sin(t*.17+i)))+sleep*breath))
+        const f=air[i*5+j]
+        if(f.caught)continue
+        f.pos.copy(p)
+        f.glow=glow*((1-sleep)*(.53+.48*sin(a*3.24))*(i<3?1:max(0,sin(t*.17+i)))+sleep*breath)
+        dot(p,gold,.091,f.glow)
       }
     })
     if(close(giantFrame)){
@@ -148,5 +156,5 @@ export function forestNight(){
     geo.dispose();mat.dispose()
     for(const m of [moon,mushrooms]){m.dispose();m.material.dispose()}
   }
-  return {group,update,dispose}
+  return {group,update,dispose,flies}
 }

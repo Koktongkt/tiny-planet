@@ -32,7 +32,7 @@ export function tickAct(st, dt = 0) {
   if (FREEZE) { st.act = FREEZE.kind; st.actItem = FREEZE.item; st.ownAct = true; st.actT = FREEZE.t; st.actW = 1; ACT.kind = FREEZE.kind; ACT.t0 = performance.now() - FREEZE.t * 1000; ACT.lock = 1e9; return true }
   if (!ACT.kind) { if (st.act && st.actW > 0.01 && st.ownAct) { st.actW *= 0.8 } else if (st.ownAct) { st.act = null; st.actW = 0; st.ownAct = false } return false }
   const stow = ACT.stow
-  if (stow) stow.elapsed += Math.min(dt,.09)
+  if (stow) stow.elapsed += Math.min(dt * (stow.pace || 1), .09)
   const e = stow ? stow.elapsed : ACT.kind==='cloudCare' ? ACT.careTime || 0 : (performance.now() - ACT.t0) / 1000, k = Math.min(1, e / Math.max(0.001, ACT.dur))
   st.act = ACT.kind; st.actItem = ACT.item; st.actDur = ACT.dur; st.ownAct = true; st.actT = e; st.actW = ACT.ease ? Math.max(0, Math.min(1, e / ACT.ease, (ACT.dur - e) / ACT.ease)) : k < 0.16 ? k / 0.16 : k > 0.78 ? Math.max(0, (1 - k) / 0.22) : 1
   if (stow) stow.sampleAction(st)

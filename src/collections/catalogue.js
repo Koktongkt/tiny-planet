@@ -20,7 +20,8 @@ function source(id, kind, location, count, condition) {
   if (!sources.has(id)) sources.set(id, [])
   sources.get(id).push({kind, location, count, condition})
 }
-for (const [zone,id,n,mode] of SPAWNS) source(id, 'spot', zone, n, mode)
+// A firefly row is a night's allowance. She catches one that is flying past (liveCatch.js).
+for (const [zone,id,n,mode] of SPAWNS) source(id, id === 'firefly' ? 'flying' : 'spot', zone, n, mode)
 for (const f of FORAGE) source(f.id, 'seasonal', f.zone, f.n, f.season.join('/') + (f.rain ? ' ×' + f.rain + ' wet' : ''))
 for (const id of ['mushroom','wood','moss','acorn','pinecone']) source(id,'showcase','forest',1)
 for (const id of ['moonleaf','lavender','sunpetal']) source(id,'garden bed','Ume')
@@ -33,6 +34,7 @@ source('seedpack','starter','garden',2)
 source('wool','sheep','meadow')
 source('water','bucket','wells')
 source('honey','hive','bee farm',undefined,'dry weather')
+source('wax','hive','bee farm',1,'first harvest of the day')
 source('persimmon','shake and pick','bee farm')
 source('coin','honey sale','bee farm')
 for (const [crop,c] of Object.entries(CROP)) {
@@ -57,9 +59,10 @@ function entry([id, item]) {
   if (id === 'coin') actions.push('train fare')
   if (id === 'persimmon') actions.push('feed monkey')
   if (id === 'honey') actions.push('sell jar')
+  if (id === 'firefly') actions.push('release')
   if (!TOOLS.includes(id) && id !== 'bridgekit') actions.push('gift')
   const lovedBy = actions.includes('gift') ? Object.keys(PREFS).filter(k => reactionTo(k,id)==='love') : []
-  const spot = from.some(s => ['spot','seasonal','showcase'].includes(s.kind))
+  const spot = from.some(s => ['spot','flying','seasonal','showcase'].includes(s.kind))
   const gesture = id === 'fish' ? 'cast' : id === 'water' ? 'water' :
     spot || id === 'honey' ? gestureOf(id) : null
   const storage = TOOLS.includes(id) ? 'tools' : id === 'bridgekit' ? 'unlocked.bridge' : 'inv'

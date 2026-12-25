@@ -7,7 +7,7 @@ export function promptWeight(n) {
   if (!n) return 'full'
   if (n.kind === 'spot') return n.spot && !n.spot.water && !FULL_SPOTS.has(n.spot.item) ? 'light' : 'full'
   if (n.kind === 'decor') return 'light'
-  if (n.kind === 'ext' && typeof n.id === 'string' && n.id.startsWith('dug')) return 'light'
+  if (n.kind === 'ext' && typeof n.id === 'string' && (n.id.startsWith('dug') || n.id === 'firefly-live')) return 'light'
   return 'full'
 }
 

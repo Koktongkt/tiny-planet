@@ -34,6 +34,7 @@ export function placeSpots(Zc, village, blocked, showcaseFrom) {
   let seed = 4242; const rr = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const spots = [], zc = (z) => z === 'village' ? village : Zc[z], zr = (z) => z === 'village' ? 0.21 : ZONES[z].r /* the market square (2.2 units across the cobbles): forage rings its outskirts, past the houses */
   for (const [zone, item, n, mode] of SPAWNS) {
+    if (item === 'firefly' && !OLD_WORLD) continue // the live ones are caught instead (collections/liveCatch.js); last in SPAWNS, so no later roll moves
     for (let i = 0, tries = 0; i < n && tries < 400; tries++) {
       const c = zc(zone), r = zr(zone); let pn, stand, lift = 0
       const wetZ = zone === 'lake' || zone === 'harbour'

@@ -19,20 +19,26 @@ export function check(s,r,location){
   if(!r.needs.every(([id,n])=>Number.isSafeInteger(s.inv[output(id)])&&s.inv[output(id)]>=n))return 'Missing materials'
   return ''
 }
+// Tools and the bridge are owned once. Everything else can be made in a batch.
+export const single=r=>r.id==='bridge'||r.category==='Tools & equipment'&&r.id!=='basket'
+export function most(s,r){
+  const n=Math.min(...r.needs.map(([id,need])=>Math.floor((s.inv[output(id)]||0)/need)))
+  return single(r)?Math.min(1,n):n
+}
 // Commit only at the end of the puff reveal. Recheck all materials on hand.
-export function finish(s,r,location){
-  if(check(s,r,location))return false
+export function finish(s,r,location,batch=1){
+  if(check(s,r,location)||!Number.isSafeInteger(batch)||batch<1||batch>most(s,r))return false
   const id=output(r.id)
   for(const [key,n] of r.needs){
     const k=output(key)
-    s.inv[k]-=n
+    s.inv[k]-=n*batch
     if(!s.inv[k])delete s.inv[k]
   }
   if(r.id==='bridge')s.unlocked.bridge=true
-  else if(r.category==='Tools & equipment'&&r.id!=='basket')s.tools[id]=true
-  else s.inv[id]=(s.inv[id]||0)+1
+  else if(single(r))s.tools[id]=true
+  else s.inv[id]=(s.inv[id]||0)+batch
   recordGain(s,id)
   s.seen[id]=true
-  s.crafted++
+  s.crafted+=batch
   return true
 }

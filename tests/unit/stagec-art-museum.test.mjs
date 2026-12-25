@@ -40,7 +40,6 @@ test('journal copy uses Codor entries: names, silhouettes for unseen, notes, tab
   assert.equal(J.entryName(koi), FISH_TEXT.koi.name); assert.equal(J.entryNote(koi), '×2 · best 51 cm · day 4'); assert.ok(koi.donated)
   assert.equal(J.entryNote(fish.find(e => !e.seen)), 'not caught yet'); assert.deepEqual(J.tabCount(fish), { seen: 1, of: fish.length })
   C.note(s.journal, 'relic_mask', 2); const mask = C.entries('relics', s).find(e => e.id === 'relic_mask'); assert.equal(J.entryName(mask), 'Festival Mask')
-  const jx = src('ui/journal/Journal.jsx'); for (const k of ['brightness(0)', 'jn-stamp', 'Photos', 'onTab']) assert.ok(jx.includes(k), k)
 })
 test('DonateCard / MuseumInterior / Hoshino contracts', () => {
   const d = src('ui/museum/DonateCard.jsx'); for (const k of ['itemId', 'onDonate', 'onClose', "mode = 'donate'", 'HoshinoPortrait', 'PLAQUE_TEXT']) assert.ok(d.includes(k), k)

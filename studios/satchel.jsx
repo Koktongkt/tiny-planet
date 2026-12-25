@@ -30,18 +30,18 @@ import Drawer from '../src/home/Drawer.jsx'
 import '../src/home/cottage.css'
 import { G } from '../src/game/store.js'
 import { JournalBook, useBookFits } from '../src/ui/journal/book/JournalBook.jsx'
-import { Journal } from '../src/ui/journal/Journal.jsx'
-import { entries, progress } from '../src/systems/collection.js'
+import Pocket from '../src/ui/pocket/Pocket.jsx'
+import { usePocket } from '../src/ui/pocket/fits.js'
 
 function Studio(){
   const [s,save]=useState(sample),[open,show]=useState(true),[message,tell]=useState('')
-  const [page,go]=useState('bag'),[sub,read]=useState('fish')
+  const [page,go]=useState('bag')
   const [,update]=React.useReducer(n=>n+1,0)
-  const full=useBookFits()
+  const full=useBookFits(),Bag=usePocket()?Pocket:Satchel
   function use(id){if(!--s.inv[id])delete s.inv[id];return true}
   function returnToBag(){go('bag');show(true);tell('')}
   function journal(tab,id){
-    if(tab){G.ui.journalAt={tab:'discoveries',sub:tab,pick:id};read(tab)}
+    if(tab){G.ui.journalAt={tab:'discoveries',sub:tab,pick:id}}
     G.s=s
     go('journal')
   }
@@ -54,7 +54,7 @@ function Studio(){
     return ()=>window.removeEventListener('keydown',escape)
   },[page])
   return <><IconDefs/>
-    {page==='journal'?(full?<JournalBook onClose={returnToBag}/>:<Journal touch tab={sub} onTab={read} entries={sub==='photos'?[]:entries(sub,s)} progress={progress(s)} onClose={returnToBag}/>):
+    {page==='journal'?(full?<JournalBook onClose={returnToBag}/>:<Pocket start="journal" s={s} change={()=>{}} close={returnToBag} buff={()=>null} photos={()=>[]}/>):
     page==='room'||page==='drawer'?<div className="bedside">
       {page==='room'?<div className="nightstand">
         <h2>Inside the cottage</h2><p>Select the drawer beneath the bedside lamp.</p>
@@ -67,7 +67,7 @@ function Studio(){
       </dialog>}
     </div>:open?<><div id="choose" aria-label="Review controls">
       <button onClick={()=>go('room')}>Cottage</button>
-    </div><Satchel s={s} change={()=>{}} close={()=>show(false)}
+    </div><Bag s={s} change={()=>{}} close={()=>show(false)} photos={()=>[]}
       reset={()=>{save(sample());show(false);tell('Sample restored.')}}
       neighbour="Kiko" gift={use} eat={use} buff={id=>FOOD[id.replace(/_perfect$/,'')]?.[0]}
       place={id=>{use(id);show(false);tell('In the game you can now choose a location.')}} recipes={()=>{G.ui.journalAt={tab:'recipes'};journal()}}

@@ -22,10 +22,13 @@ import '../props/items/marketBench.js'
 import { meadowGust } from './meadowBloom.js'
 import { awakening, awaken, pulseDuration } from './meadowWeather.js'
 import { wind } from './wind.js'
+import { addSwarm } from './liveFlies.js'
 import { mulberry32 } from './scatter.js'
 import { ACT, startAct } from '../act.js'
 import { NEAR } from '../game/near.js'
-import { available, toast } from '../game/store.js'
+import { G, available, emit, toast } from '../game/store.js'
+import { noteInsect } from '../collections/insects.js'
+import '../ui/bag/insectIcons.jsx'
 import { atPlanet } from '../game/prompt/anchors.js'
 import { WIND_COMPASS, MEADOW_C, FIELD_R, GRASS_H, ROAD_VERGE, WIND_DIR, WIND_SIDE, MILL_BENCH, HOLLOWS, RIDGE_REST, KITE_STAKE, inField } from './meadowLayout.js'
 
@@ -75,22 +78,33 @@ const FLIES = (() => { const r = mulberry32(912611), out = []
     out.push({ n, base: posOf(n), ph: r() * 100, sp: 0.6 + r() * 0.8, h: 0.12 + r() * 0.3, rank: r() }) }
   return out })()
 const FF_GEO = new THREE.SphereGeometry(1, 8, 6)
+const airborne = { on: 0, shown: 0, t: 0, caught: new Set() }
+/** where fly f is, and its glow (-1: resting tonight, or caught) */
+function flyAt(f, out) {
+  const { on, shown, t, caught } = airborne
+  if (on < 0.01 || f.rank > shown || caught.has(f)) return -1
+  const u = t * 0.22 * f.sp + f.ph
+  _n.copy(f.n); const x = _a.copy(WIND_SIDE).projectOnPlane(_n).normalize(), z = _b.crossVectors(x, _n)
+  out.copy(f.base).addScaledVector(x, Math.sin(u) * 0.35 + Math.sin(u * 2.3) * 0.08).addScaledVector(z, Math.cos(u * 0.8) * 0.3).addScaledVector(_n, f.h + 0.08 * Math.sin(u * 1.7))
+  return Math.max(0, Math.sin(t * 1.25 * f.sp + f.ph * 7)) ** 3 * on
+}
 function Fireflies() {
   const core = useRef(), halo = useRef()
   const mats = useMemo(() => ({ core: glow('#f2ff8a'), halo: new THREE.MeshBasicMaterial({ color: '#e8ff9a', transparent: true, opacity: 0.22, depthWrite: false, toneMapped: false }) }), [])
   React.useLayoutEffect(() => () => mats.halo.dispose(), [mats])
+  useEffect(() => {
+    const leave = addSwarm({ size: FF_N, at: (i, out) => flyAt(FLIES[i], out), hide(i, hidden) { airborne.caught[hidden ? 'add' : 'delete'](FLIES[i]) } })
+    return () => { leave(); airborne.on = 0 }
+  }, [])
   useFrame(({ clock }) => {
     const c = core.current, h = halo.current; if (!c || !h) return
-    const on = sst(0.3, 0.65, Math.max(T.night, T.dusk * 0.6)); if (on < 0.01) { c.visible = h.visible = false; return }
+    const on = airborne.on = sst(0.3, 0.65, Math.max(T.night, T.dusk * 0.6)); if (on < 0.01) { c.visible = h.visible = false; return }
     c.visible = h.visible = true
-    const t = clock.elapsedTime, calm = 0.5 + 0.5 * Math.sin(wind.time.value * 0.021 + 1.3), shown = 0.4 + 0.6 * calm // calmer nights: more of them
+    const calm = 0.5 + 0.5 * Math.sin(wind.time.value * 0.021 + 1.3); airborne.t = clock.elapsedTime; airborne.shown = 0.4 + 0.6 * calm // calmer nights: more of them
     let k = 0
     for (const f of FLIES) {
-      if (f.rank > shown) continue
-      const u = t * 0.22 * f.sp + f.ph, blink = Math.max(0, Math.sin(t * 1.25 * f.sp + f.ph * 7)) ** 3 * on
+      const blink = flyAt(f, _o.position)
       if (blink < 0.02) continue
-      _n.copy(f.n); const x = _a.copy(WIND_SIDE).projectOnPlane(_n).normalize(), z = _b.crossVectors(x, _n)
-      _o.position.copy(f.base).addScaledVector(x, Math.sin(u) * 0.35 + Math.sin(u * 2.3) * 0.08).addScaledVector(z, Math.cos(u * 0.8) * 0.3).addScaledVector(_n, f.h + 0.08 * Math.sin(u * 1.7))
       _o.quaternion.identity(); _o.scale.setScalar(0.012 * blink); _o.updateMatrix(); c.setMatrixAt(k, _o.matrix)
       _o.scale.setScalar(0.045 * blink); _o.updateMatrix(); h.setMatrixAt(k, _o.matrix); k++
     }
@@ -302,11 +316,12 @@ function Critters({ P }) {
       CRIT.forEach((c, i) => {
         if (c.s !== 'rest') return
         const d = pp.distanceTo(c.pos); if (d > 0.55) return
-        const name = c.kind === 'hopper' ? 'the grasshopper' : 'the butterfly'
-        consider({ kind: 'ext', id: 'critter-' + i, icon: c.kind === 'hopper' ? 'herbs' : 'flower', verb: 'Catch', name, at: atPlanet(c.pos, 0.08),
+        const hopper = c.kind === 'hopper', insect = hopper ? 'grasshopper' : 'butterfly'
+        consider({ kind: 'ext', id: 'critter-' + i, icon: insect, verb: 'Catch', name: 'the ' + insect, at: atPlanet(c.pos, 0.08),
           act: () => { if (c.s !== 'rest') return; P.target = null; const f2 = _b.copy(c.n).sub(P.n).projectOnPlane(P.n); if (f2.lengthSq() > 1e-10) { P.fwd.copy(f2.normalize()); if (P.face) P.face.copy(P.fwd) }
             startAct('net', { dur: 1.05, item: 'net', spark: c.pos.clone(), sparkDelay: 420, sparkN: 10, sound: 'pick' }); c.s = 'caught'; c.t = 0
-            setTimeout(() => { toast(c.kind === 'hopper' ? 'You caught a grasshopper! A quick look, then off it hops.' : 'You caught a butterfly! A quick look, then off it flutters.', c.kind === 'hopper' ? 'herbs' : 'flower', 2600)
+            setTimeout(() => { const first = noteInsect(G.s, insect)
+              toast(`You caught a ${insect}! ${first ? 'It has a page in your field guide.' : `A quick look, then off it ${hopper ? 'hops' : 'flutters'}.`}`, insect, 2600); emit()
               c.n.copy(P.n).addScaledVector(P.fwd, 0.12 / R).normalize(); launch(c, P, true); c.hops = 3; c.free = true }, 1050) } }, d, 0.55)
       })
     }

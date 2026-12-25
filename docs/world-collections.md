@@ -228,7 +228,7 @@ Open [Gathering in the wild](../gatherstudio.html) through Vite. The 24 examples
 | 13 | Small finds, mushroom twist, flower lift, shell cleaning and cupped light | Her eyes move first. The closer hand meets the find and both boots stay planted. |
 | 14 | Berries, herbs, fruit, roots, peas, grain, straw, reeds and lotus | Leaves and stubble stay behind. The grain tilts away from her face. Peas and straw retain the original save IDs. |
 | 15 | Branches, driftwood, stones, pick, trowel, flask, hive jar and fleece | The off hand supports a heavy find. The tool withdraws before storage. The spring stays in the world. On the farm only the selected fruit or jar changes hands. The last brush stroke transfers wool to her palm. |
-| 16 | First discovery, ordinary pickup and nearby repeat | A new find gets a longer look before storage. For eligible one-handed finds, repeat the same item within 1.4 world units and 4.2 seconds of deposit to shorten the action by 25%. Tools, two-hand lifts and brushing keep their full duration. Hide competing prompts during the handoff. Each pickup needs its own input. |
+| 16 | First discovery, ordinary pickup and nearby repeat | A new find gets a longer look before storage. Any familiar find picked within 1.4 world units and 4.2 seconds of the last deposit is 25% shorter, whether or not it is the same item. Wood and stone count too. Tools, bundles, cupped finds and brushing keep their full duration. Every pickup then plays at `GATHER_PACE` ([gatherMotion.js](../src/collections/gatherMotion.js)), 70% of the authored time, which KT asked for on 25 December 2026. The poses, contact windows and studio timings are unchanged. Hide competing prompts during the handoff. Each pickup needs its own input. |
 
 [Motion profiles](../src/collections/gatherMotion.js) drive the [controller](../src/collections/satchel.js). Keep the original recipe, unlock, tool ownership and availability rules. The temporary sickle, pick and trowel use a lazy rack shared between pickups. Restore the original transform and detach any tool on cancellation. A successful contact and bag arrival gate the award. The sheep uses its own brushing clock with the same bag target. No post-collection animation or reward popup follows the handoff.
 
@@ -254,16 +254,40 @@ Based on D commit `fda7f1135ba62fab00764bd40c0670f0961a9396`. Open the bag with 
 
 | Phase | What to check |
 | --- | --- |
-| 17 | The leather frame and category strip work on both layouts. Desktop keeps a detail pane beside the grid. On a phone, tap a tile to expand and tap the heading to return to the same scroll position. |
+| 17 | The leather frame and category strip work from 671 px up, with a detail pane beside the grid. The phone has its own layout, described below. |
 | 18 | Each of the 107 field illustrations comes from the approved model. Inspect origin, availability, uses, loved gifts, day and quantities. A star marks a favourite. A green dot flags recent gains. The satchel asks again before spending a favourite or rarity. Existing gift, eat and placement systems handle the action. |
-| 19 | The field guide counts distinct finds. It keeps silhouettes for missing entries and reads existing fish records and first discovery dates. Check off silver monkey, moonlit rabbits and duck family observations by hand. The Journal shortcut opens the normal journal. Memories stays inside it. Museum rewards remain in J. |
-| 20 | Search, filter or sort stacks. Select an ingredient and view its recipes. The tracker separates the 24 in-game recipes from 122 planned entries and shows each ingredient's progress. Drawer contents are listed separately. Transfer one item at a time inside the cottage. |
+| 19 | The field guide counts distinct finds. It keeps silhouettes for missing entries and reads existing fish records and first discovery dates. Check off silver monkey, moonlit rabbits and duck family observations by hand. The Journal button opens the normal journal. Memories stays inside it. Museum rewards remain in J. |
+| 20 | Search, filter or sort stacks. Select an ingredient and view its recipes. The 122 plans are the only recipe list, and the tracker shows each ingredient's progress. A save that tracks one of the old bench recipes opens the matching plan. Drawer contents are listed separately. Inside the cottage, move one, a whole stack, or everything with Store all, which leaves favourites and rare finds in the bag. |
 
 Version 10 adds acquisition order, first day, favourites, sighting notes and one tracked recipe. Migration leaves historical first days unknown where there was no dated record. The field guide never converts a fish sighting into an inventory item. The planning list does not grant recipes or make the C+ review placements permanent. A planned species-specific ingredient still needs the fishing rollout before it can be held separately.
 
 The satchel loads on demand. The 11 by 10 sheet uses 144-pixel cells. Keep the order of `src/ui/bag/finds.json` paired with `finds.webp`. To refresh both, run `studios/satchelArt.js` as a browser module in a separate empty Vite page and export `window.baked.data` as JSON and `window.baked.webp` as a decoded WebP. No second renderer is mounted in gameplay.
 
 Regression checks live in `tests/unit/satchel-inventory.test.mjs`. Check both screen sizes, the Food tab and eating, moving items between home and bag, favourites, tracking and the v9 migration before promotion.
+
+### Phone pages, Cloud pocket
+
+On 25 December 2026 KT first chose a four-across leather sheet (Big grid), then asked for something simpler and cuter. Of three looks (A Cloud pocket, B and C) KT chose Cloud pocket, saw drawings of every page, and asked for a quick way from an item to its field guide page and its recipes. The satchel, field guide, recipes and journal now share one soft panel on phones: 670 px and narrower, or 520 px and shorter ([fits.js](../src/ui/pocket/fits.js)). Any screen too small for the leather journal opens its Journal page. The desktop satchel and the leather journal are unchanged.
+
+The shell is [Pocket.jsx](../src/ui/pocket/Pocket.jsx). It keeps a stack of pages, so Back always returns to the page before. [pocket.css](../src/ui/pocket/pocket.css) holds the look shared with the museum, and [pages.css](../src/ui/pocket/pages.css) holds these pages.
+
+- **Satchel** (cream): five across with no boxes, and round picture buttons for the kinds. A tap opens a small menu under the item with its actions, Look closer, and the Guide and Recipes shortcuts. A shortcut shows only when it leads somewhere. The page it opens has a yellow "back to satchel" button. The … button holds Search, Newest first, Favourites only and Settings.
+- **Guide** (green): one kind at a time, with silhouettes for what is missing. A page gives where, when, fish records, who loves it and what it makes. An unknown page says where to look.
+- **Recipes** (peach): Cooking and Crafting. The tracked plan comes first, then what is ready, then the fewest missing. A plan can be cooked or made from its page when she stands at the right place ([ready.js](../src/making/ready.js)). Otherwise the page leads to the missing thing.
+- **Journal** (blue): photos, which can be removed after a second tap, and neighbours with hearts and the gifts found so far.
+- Every control is at least 44 px. Each section colours the panel through `data-sec`.
+
+Neighbour portraits are drawn from the models in the game. Run `node studios/bakeFaces.mjs` with the dev server up to refresh `faces.webp` and `faces.json` after a character changes.
+
+`tests/smoke/satchel.mobile.spec.js` walks the pages at four phone sizes, one of them sideways. `tests/unit/pocket.test.mjs` checks the recipe states and that every neighbour has a portrait.
+
+### Live insects
+
+Fireflies are caught from the swarms that draw them ([liveFlies.js](../src/world/liveFlies.js), [liveCatch.js](../src/collections/liveCatch.js)). A swarm registers where each of its lights is and can hide one. The old spawn rows only set the nightly allowance of 13 and keep their saved ids. A catch teaches the lantern pattern, which takes beeswax, so the firefly can be released from the satchel. Meadow butterflies and grasshoppers caught with the net fill a field guide page ([insects.js](../src/collections/insects.js)) and never enter the bag. Bees and dragonflies are for watching.
+
+### One making menu
+
+The bench, C, the satchel and the journal all lead to one menu with Crafting and Cooking tabs ([Batch.jsx](../src/making/Batch.jsx)). Every old bench recipe has a page there for the same materials, checked in `tests/unit/workshop.test.mjs`. The bench still cooks the simple dishes it always did. `finish` and `beginMeal` take a batch size and spend it once at the end. Tools and the bridge are made once.
 
 ### E17 • Classic desktop refinement
 
@@ -285,7 +309,7 @@ The detail pocket draws one continuous rounded seam. Both leaves sit above the f
 
 ### F · Making review, phases 21–24
 
-Open `workshop.html` through Vite for an isolated sample. The studio starts with materials and all patterns available. Switch to Learning mode to see requirements. Restock resets this sample including the room. For world testing, run the development build with `?nosave&fieldReview`. The existing bench action stays available. Use F at the home bench for Workshop.
+Open `workshop.html` through Vite for an isolated sample. The studio starts with materials and all patterns available. Switch to Learning mode to see requirements. Restock resets this sample including the room. For world testing, run the development build with `?nosave&fieldReview`. E at the home bench opens the Workshop. The old recipe list only stands in until the Workshop has loaded.
 
 | Phase | Review scope |
 |---|---|

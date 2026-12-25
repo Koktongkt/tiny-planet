@@ -90,9 +90,9 @@ Contact values are base radii. Individual rigs can scale them. Fish conditions l
 | Frogs | Compress, hop and croak on independent clocks | Watch Pip, ducks and the player | Commit to landings and register bank contact | Daylight shore hops and stronger wet croaks |
 | Turtles | Bask, tuck and paddle | Withdraw on approach | Separate rocks and swim loops | Night and rain shelter, special visits |
 | Dragonflies | Dash, hover, settle and lift off | Observer visits, rare gathering and boat avoidance | Independent perch offsets | Daylight, rain and residual wetness |
-| Grasshoppers | Spring, settle and hop away | Startle, catch and release | Grass tops, no walking blocker | Daytime movement |
-| Butterflies | Flutter, settle and resume at dawn | Catch and release in grass, chase with Pip | Flight offsets and grass tops | Separate night, forest rain and meadow event rules |
-| Fireflies | Drift, pulse and gather | Quiet visits and separate night gathering spots | Ambient volumes | Local dusk, season, wetness and calm controls |
+| Grasshoppers | Spring, settle and hop away | Startle, catch, record in the field guide and release | Grass tops, no walking blocker | Daytime movement |
+| Butterflies | Flutter, settle and resume at dawn | Catch, record in the field guide and release in grass, chase with Pip | Flight offsets and grass tops | Separate night, forest rain and meadow event rules |
+| Fireflies | Drift, pulse and gather | Quiet visits, catch one flying past (13 a night) and release it from the satchel | Ambient volumes | Local dusk, season, wetness and calm controls |
 | Pond fish | Ellipse, signed speed and tail sway | Ambient | Pond bed or spring surface | Daylight opacity |
 | Jumping fish | Arc and ripple | Pip watches, nearby boat interrupts | Fixed shoal | Check sky at cycle start |
 | Silver Minnow | Swim shader and common catch roll | Fishing and collection | Fishing spots and display instances | any · any · any |
@@ -153,7 +153,7 @@ All catalogue fish use the shared fishing and museum paths shown in the final ro
 | Dragonflies | Local geometry, membranes and shade | [BankLife.jsx](../src/world/BankLife.jsx) | [lake-dragonfly](../tests/unit/lake-dragonfly.test.mjs) |
 | Grasshoppers | Meadow instance pool | [MeadowLife.jsx](../src/world/MeadowLife.jsx) | [animal-contracts](../tests/unit/animal-contracts.test.mjs) |
 | Butterflies | Local wings, event mesh or instance pool | [MeadowLife.jsx](../src/world/MeadowLife.jsx) · [App.jsx](../src/App.jsx) · [butterflies.js](../src/butterflies.js) · [forestAir.js](../src/world/forestAir.js) · [wildlife.js](../src/meadow/wildlife.js) · [wings.js](../src/title/wings.js) · [Dog.jsx](../src/pets/Dog.jsx) | [butterflies](../tests/unit/butterflies.test.mjs) |
-| Fireflies | Regional particle buffers | [BankLife.jsx](../src/world/BankLife.jsx) · [Drift.jsx](../src/art/season/Drift.jsx) · [MeadowLife.jsx](../src/world/MeadowLife.jsx) · [forestNight.js](../src/world/forestNight.js) · [World.jsx](../src/game/World.jsx) · [recipes.js](../src/game/recipes.js) | [effect-memory](../tests/unit/effect-memory.test.mjs) |
+| Fireflies | Regional particle buffers | [BankLife.jsx](../src/world/BankLife.jsx) · [liveFlies.js](../src/world/liveFlies.js) · [liveCatch.js](../src/collections/liveCatch.js) · [Drift.jsx](../src/art/season/Drift.jsx) · [MeadowLife.jsx](../src/world/MeadowLife.jsx) · [forestNight.js](../src/world/forestNight.js) · [ForestFloor.jsx](../src/world/ForestFloor.jsx) · [BeeLife.jsx](../src/beefarm/BeeLife.jsx) · [World.jsx](../src/game/World.jsx) | [live-flies](../tests/unit/live-flies.test.mjs) |
 | Pond fish | Shared pond profile and private opacity | [PeakLife.jsx](../src/world/PeakLife.jsx) | [lookout-events](../tests/unit/lookout-events.test.mjs) |
 | Jumping fish | Local composed fish and ripple | [LakeLife.jsx](../src/world/LakeLife.jsx) | [lake-activities](../tests/unit/lake-activities.test.mjs) |
 | All catchable fish | Per-species geometry and shared swim materials | [fish.js](../src/systems/fish.js) · [FishModel.jsx](../src/art/fish/FishModel.jsx) · [fishTable.js](../src/game/fishTable.js) · [art.js](../src/art/fish/art.js) · [MuseumInterior.jsx](../src/art/museum/MuseumInterior.jsx) | [animal-contracts](../tests/unit/animal-contracts.test.mjs) |

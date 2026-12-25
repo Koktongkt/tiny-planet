@@ -4,10 +4,11 @@ import { FOOD, BUFFS } from '../../systems/buffs.js'
 import { Icon } from '../../game/icons.jsx'
 import { FORAGE_IDS, RELICS } from '../../systems/collection.js'
 import { seasonOf } from '../../systems/weather.js'
-import { book, carried, checklist, discovered, fieldGuide as finds, group, info, known, name, section, unlock, uses, relatedTo } from './inventory.js'
+import { book, recipeById as byId, carried, checklist, discovered, fieldGuide as finds, group, info, known, name, section, unlock, uses, relatedTo } from './inventory.js'
 import { artwork } from './artStyle.js'
 import './bag.css'
 import './trim.css'
+import './insectIcons.jsx'
 
 const paths = {
   tick:'M4 12l5 5L20 6',
@@ -41,12 +42,9 @@ const tabs=['Satchel','Field guide','Recipes']
 const groups=['All','Foraging','Materials','Ingredients','Fish','Food','Tools','Furniture','Keepsakes']
 const notes=['Silver monkey','Moonlit rabbits','Duck family']
 const sorts=['Default','Recent','Quantity','Type','Name']
-const byId=id=>book.find(r=>r.id===id)
-const shelves=[...new Set(book.filter(r=>!r.live).map(r=>r.category))]
+const shelves=[...new Set(book.map(r=>r.category))]
 const sections=[...new Set(finds.map(section))]
-const shelf=r=>r.live?({Food:'Meals & snacks',Tools:'Tools & equipment',Garden:'Gardening',Decor:'Furniture & decor',Keepsakes:'Wearables & keepsakes',Unlock:'Construction'})[r.shelf]:r.category
-const destination=r=>r.live?'Journal':['Meals & snacks','Drinks'].includes(r.category)?'Kitchen':'Workshop'
-const recipeGroup=r=>['teacup','pine_tea'].includes(r.icon)?'Drinks':shelf(r)
+const destination=r=>['Meals & snacks','Drinks'].includes(r.category)?'Kitchen':'Workshop'
 function Picker({label,choices,value,onChange}){
   const anchor=useRef(null), list=useRef(null), uid=React.useId()
   const [shown,show]=useState(false),[cursor,point]=useState(0)
@@ -142,7 +140,7 @@ function Progress({s,r}) {
     <Art id={id}/><span>{label}{stored>0&&<small> · {stored} at home</small>}</span>
     <b className={have>=need?'done':''}>{have} / {need}</b></div>)
 }
-export default function Satchel({s,change,close,kitchen,workshop,reset,eat,buff,place,neighbour,gift,recipes,journal}) {
+export default function Satchel({s,change,close,kitchen,workshop,reset,eat,buff,place,neighbour,gift,recipes,journal,release,preferences}) {
   const frame = useRef(null)
   useLayoutEffect(() => {
     const el = frame.current
@@ -182,11 +180,11 @@ export default function Satchel({s,change,close,kitchen,workshop,reset,eat,buff,
   function choose(id,show=true){select(id);expand(show);ask('');tell('')}
   function open(i,id='',use=''){setTab(i);setCategory('');setFilter('All');search('');focus(use);starOnly(false);choose(id,!!id)}
   const packed=Object.keys({...s.inv,...s.tools}).filter(id=>carried(s,id))
-  const filters=guide?['All','Found','Missing']:cooking?['All','Workshop','Kitchen','Journal']:groups
+  const filters=guide?['All','Found','Missing']:cooking?['All','Workshop','Kitchen']:groups
   const amount=id=>carried(s,id)
   const match=text=>text.toLowerCase().includes(query.trim().toLowerCase())
   const entries=cooking?book.filter(r=>(!ingredient||relatedTo(ingredient).includes(r))&&
-    (!category||recipeGroup(r)===category)&&(filter==='All'||destination(r)===filter)&&match(r.name+' '+r.station)).map(r=>r.id)
+    (!category||r.category===category)&&(filter==='All'||destination(r)===filter)&&match(r.name+' '+r.station)).map(r=>r.id)
     :(guide?finds:packed).filter(id=>(!stars||fav(id))&&(!category||section(id)===category)&&
       (filter==='All'||(guide?(filter==='Found'?known(s,id):filter==='Missing'?!known(s,id):section(id)===filter):group(id)===filter))&&
       match((guide&&!known(s,id)?'':name(id))+' '+info(id).where))
@@ -209,6 +207,12 @@ export default function Satchel({s,change,close,kitchen,workshop,reset,eat,buff,
     ask('');fn();update()
   }
   const toggleStar=()=>{bag.favourites=fav(id)?bag.favourites.filter(x=>x!==id):[...bag.favourites,id];ask('');update()}
+  const releasable=!!s.inv[id]&&!!release&&!!item?.actions?.includes('release')
+  const edible=!!s.inv[id]&&!r&&!hidden&&buff(id)
+  const placeable=!!count&&!hidden&&!!item?.actions?.includes('place')
+  const giftable=!!s.inv[id]&&!r&&!hidden&&id!=='bridgekit'
+  const send=()=>act('Gift',()=>tell(gift(id)?'Gift given':'Try another day'))
+  const track=()=>{bag.tracked=tracked===r?'':r.id;update()}
   const title=r?r.name:hidden?'Undiscovered':id?name(id):'Nothing here'
   return <div className="sc-veil sb-veil" data-look="A" onClick={e=>{if(e.target===e.currentTarget)close()}}>
     <div ref={frame} className="sc-case" data-page={tab} role="dialog" aria-label="Satchel" aria-modal="true">
@@ -224,7 +228,7 @@ export default function Satchel({s,change,close,kitchen,workshop,reset,eat,buff,
             <label><Mark k="search"/><input type="search" placeholder={cooking?'Search recipes':'Find an item'} aria-label="Search" value={query} onChange={e=>{search(e.target.value);choose('',false)}}/></label>
             {!cooking&&<><Picker label="Sort" choices={sorts} value={sort} onChange={v=>{setSort(v);choose('',false)}}/>
             <button aria-label="Favourites only" aria-pressed={stars} onClick={()=>{starOnly(!stars);choose('',false)}}><Mark k="star" fill={stars?'#fdd16a':'none'}/></button></>}
-            {cooking&&<button onClick={()=>workshop?workshop():recipes(r)}>{workshop?'Workshop':'Recipe book'}</button>}
+            {cooking&&<button onClick={()=>workshop?workshop():recipes()}>{workshop?'Workshop':'Recipe book'}</button>}
           </div>
           <div className={'sc-filters'+(guide||cooking?' sc-refine':'')} key={tab} onWheel={e=>{if(!e.deltaX)e.currentTarget.scrollLeft+=e.deltaY}}>
 
@@ -243,7 +247,7 @@ export default function Satchel({s,change,close,kitchen,workshop,reset,eat,buff,
                 const label=recipe?recipe.name:unknown?'Unknown · '+info(k).where:name(k)
                 return <button className="sb-t" key={k} aria-pressed={k===id} title={label} onClick={()=>choose(k)}>
                   <Art id={recipe?recipe.icon:k} hidden={unknown}/>
-                  {recipe?<span>{label}<small>{destination(recipe)} · {recipe.station}</small></span>:<>
+                  {recipe?<span>{label}<small>{[...new Set([destination(recipe),recipe.station])].join(' · ')}</small></span>:<>
                     {!guide&&<b>×{amount(k)}</b>}{guide&&unknown&&<b>?</b>}
                     {fav(k)?<i>★</i>:bag.last[k]&&bag.last[k]>bag.seq-4?<i className="sc-new" title="Recently collected"/>:null}
                     <span>{unknown?'???':label}</span></>}
@@ -267,11 +271,10 @@ export default function Satchel({s,change,close,kitchen,workshop,reset,eat,buff,
             <div className="sc-hero"><Art id={hero} hidden={hidden}/></div>
             <h2>{title}</h2>
             {r?<><div className="sc-origin">{r.station}</div><p>{r.purpose}</p>
-              <Progress s={s} r={r}/><p>{!r.live&&s.unlocked['plan:'+r.id]?'Learned · '+r.name:(r.live?'':'Unlock · ')+unlock(r)}</p>
-              <button className="sc-primary" onClick={()=>{bag.tracked=tracked===r?'':id;update()}}>{tracked===r?'Stop tracking':'Track recipe'}</button>
-              {kitchen&&!r.live&&['Meals & snacks','Drinks'].includes(r.category)&&<button className="sc-link" onClick={()=>kitchen(r.id)}>Open cookbook <Mark k="arrow"/></button>}
-              {workshop&&!r.live&&!['Meals & snacks','Drinks'].includes(r.category)&&<button className="sc-link" onClick={()=>workshop(r.id)}>Open workshop <Mark k="arrow"/></button>}
-              {r.live&&<button className="sc-link" onClick={()=>recipes(r)}>Open recipe book <Mark k="arrow"/></button>}
+              <Progress s={s} r={r}/><p>{s.unlocked['plan:'+r.id]?'Learned · '+r.name:'Unlock · '+unlock(r)}</p>
+              <button className="sc-primary" onClick={track}>{tracked===r?'Stop tracking':'Track recipe'}</button>
+              {kitchen&&destination(r)==='Kitchen'&&<button className="sc-link" onClick={()=>kitchen(r.id)}>Open cookbook <Mark k="arrow"/></button>}
+              {workshop&&destination(r)==='Workshop'&&<button className="sc-link" onClick={()=>workshop(r.id)}>Open workshop <Mark k="arrow"/></button>}
             </>:<>
               <div className="sc-origin"><Mark k={item.where==='Crafted'?'Recipes':'pin'}/>{item.where}</div>
               <p>{hidden?'Look here to complete this page.':description}</p>
@@ -288,9 +291,10 @@ export default function Satchel({s,change,close,kitchen,workshop,reset,eat,buff,
               {!hidden&&<>
                 {related.length>0&&<button className="sc-primary" onClick={()=>open(2,'',id)}><Mark k="Recipes"/> View recipes <Mark k="arrow"/></button>}
                 <div className="sc-actions">
-                  {!!s.inv[id]&&buff(id)&&<button className="sb-bt" onClick={()=>act('Eat',()=>eat(id))}>{pending==='Eat'?'Confirm':'Eat'}</button>}
-                  {!!count&&item.actions.includes('place')&&<button onClick={()=>act('Place',()=>place(id))}>{pending==='Place'?'Confirm':'Place'}</button>}
-                  {!!s.inv[id]&&id!=='bridgekit'&&<button disabled={!neighbour} title={neighbour||'Approach a neighbour to gift'} onClick={()=>act('Gift',()=>tell(gift(id)?'Gift given':'Try another day'))}><Mark k="gift"/>{pending==='Gift'?'Give to '+neighbour+'?':'Gift'}</button>}
+                  {edible&&<button className="sb-bt" onClick={()=>act('Eat',()=>eat(id))}>{pending==='Eat'?'Confirm':'Eat'}</button>}
+                  {releasable&&<button onClick={()=>act('Release',()=>release(id))}>{pending==='Release'?'Confirm':'Release'}</button>}
+                  {placeable&&<button onClick={()=>act('Place',()=>place(id))}>{pending==='Place'?'Confirm':'Place'}</button>}
+                  {giftable&&<button disabled={!neighbour} title={neighbour||'Approach a neighbour to gift'} onClick={send}><Mark k="gift"/>{pending==='Gift'?'Give to '+neighbour+'?':'Gift'}</button>}
                   {!guide&&finds.includes(id)?<button onClick={()=>open(1,id)}><Mark k="Field guide"/>Guide</button>:
                     journalSection&&<button onClick={()=>journal(journalSection,id)}><Mark k="Field guide"/>Entry</button>}
                 </div>
@@ -310,6 +314,7 @@ export default function Satchel({s,change,close,kitchen,workshop,reset,eat,buff,
           <div className="opt-title"><Gear/>Bag options<button autoFocus onClick={dismiss} aria-label="Close options"><Mark k="close"/></button></div>
           <p>Stars mark favourites. Green dots mark recent finds.</p>
           <button onClick={()=>{setSort(sorts[0]);open(0);dismiss()}}>Clear filters and sorting</button>
+          {preferences&&<button onClick={preferences}>Sound, camera and game settings</button>}
           <button onClick={()=>{dismiss();reset()}}>Reset save…</button>
         </div>
       </div>}

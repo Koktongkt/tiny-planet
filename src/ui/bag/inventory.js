@@ -3,13 +3,13 @@ import { byOutput, places } from '../../making/projects.js'
 import art from './finds.json' with {type:'json'}
 import plans from '../../collections/islandPlan.json' with {type:'json'}
 import { catalogue, species } from '../../collections/catalogue.js'
-import { RECIPES } from '../../game/recipes.js'
 import { FORAGE, RELICS } from '../../systems/collection.js'
 import { FISH_TEXT } from '../../game/itemsC.js'
 import { PROFILES } from '../../talk/profiles.js'
+import { insects } from '../../collections/insects.js'
 
 export const finds = Object.keys(art)
-export const fieldGuide=[...new Set([...finds,...species.map(f=>f.id)])]
+export const fieldGuide=[...new Set([...finds,...species.map(f=>f.id),...Object.keys(insects)])]
 const links = new Map()
 const fish = Object.fromEntries(species.map(f => [f.id,f]))
 const planned = Object.fromEntries(plans.map(r => [r.id,r.name]))
@@ -17,17 +17,18 @@ const aliases = {pillow:'fluff_pillow',scarf:'wool_scarf',crylamp:'crystal_lamp'
 const mealPlans=new Map(plans.filter(r=>['Meals & snacks','Drinks'].includes(r.category)).map(r=>[aliases[r.id]||r.id,r]))
 const alternatives = ids => [...new Set(optionsFor(ids).flatMap(i => aliases[i] ? [i,aliases[i]] : [i]))]
 import {furnishings} from '../../systems/museumGoods.js'
-export const name = id => furnishings[id]?.name || art[id]?.name || catalogue[id]?.name || planned[id] || (id.endsWith('_perfect') && 'Perfect '+name(id.slice(0,-8))) || id.replaceAll('_',' ')
+export const name = id => furnishings[id]?.name || insects[id]?.name || art[id]?.name || catalogue[id]?.name || planned[id] || (id.endsWith('_perfect') && 'Perfect '+name(id.slice(0,-8))) || id.replaceAll('_',' ')
 export const person = id => PROFILES[id]?.name || id
 export const carried = (s,id) => s.inv[id] || Number(!!s.tools[id])
 export const known = (s,id) => !!(s.seen[id] || s.fish[id]?.count || carried(s,id) || s.personal.drawer[id] || s.journal.forage?.[id] != null || s.journal.relics?.[id] != null)
 export const discovered = (s,id) => s.satchel.first[id] ?? s.fish[id]?.firstDay ?? s.journal.forage?.[id]?.firstDay ?? s.journal.relics?.[id]?.firstDay
-const variants={jam_sky:['Skyberry Jam','skyjam'],soup_veg:['Garden Soup','veg']}
-export const book = [
-  ...RECIPES.map(r=>({ id:'live-'+r.id, name:variants[r.id]?.[0] || name(r.makes), live:true, category:'In game', station:r.at || r.cat, shelf:r.cat,
-    needs:r.needs.map(([i,n])=>[i.any || i,n]), icon:variants[r.id]?.[1] || r.makes })),
-  ...plans.map(r=>({...r,icon:r.id}))
-]
+export const book = plans.map(r=>({...r,icon:r.id}))
+// The bench once had a recipe list of its own ("live-soup"). A save may still track one of those.
+const old={jam_sky:'skyjam',soup_veg:'veg'}
+export function recipeById(id='') {
+  const key=id.startsWith('live-') ? old[id.slice(5)] || id.slice(5) : id
+  return book.find(r=>r.id===key || aliases[r.id]===key)
+}
 export function uses(r,id) {
   return r.needs.some(([ids])=>alternatives(ids).includes(id)) || r.study?.[0]===id || r.gift?.[1]===id
 }
@@ -44,7 +45,6 @@ export function checklist(s,r) {
   })
 }
 export function unlock(r) {
-  if(r.live) return 'Open the recipe book to check availability and make this.'
   if(r.quest) return r.quest.join(' · ')
   if(r.gift) return 'Give '+name(r.gift[1])+' to '+r.gift[0]
   if(r.study) return r.study[1]+' · '+name(r.study[0])
@@ -66,6 +66,7 @@ export function group(id) {
   return 'Foraging'
 }
 export function section(id) {
+  if(insects[id])return 'Wildlife'
   if(fish[id])return 'Fish'
   if(includes('mushroom moon_fungus chanterelle',id)) return 'Fungi'
   if(includes('crystal moon_crystal pebble stone mineral river_stone clay',id))return 'Minerals'
@@ -76,6 +77,7 @@ export function section(id) {
   return 'Flora & field'
 }
 export function info(id) {
+  if(insects[id])return {...insects[id],rare:false,loved:[],actions:[]}
   if(furnishings[id])return {rare:true,where:'Lakeside Museum',when:'',text:'Place this reward in your cottage.',loved:[],actions:['place']}
   const meal=mealPlans.get(id.replace(/_perfect$/,''))
   if(meal&&!catalogue[id])return {rare:false,where:meal.station,when:'',text:meal.purpose,loved:[],actions:['eat']}

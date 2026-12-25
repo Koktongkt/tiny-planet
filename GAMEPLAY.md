@@ -27,21 +27,23 @@
 | Terraces | Rice, bamboo, tea |
 | Waterfall cliff base | Stone, crystal, and spring water (needs the Watering Can) |
 | Ruins | Old coin, pottery shard, and glowing moss (night only; brighter and visible from farther with the Lantern) |
-| Meadow, village and lakeshore | Fireflies (night only) |
+| Wherever fireflies drift at night | Catch one as it floats past, up to 13 a night. Let it go again from the bag |
+| Meadow grass by day | Net a butterfly or grasshopper for the field guide. It is released at once |
 
 **Fishing:** cast, wait for a bite, then hold to reel and keep the net on the fish. It fills while the net is on the fish and slips only after a long miss. The bag stores one generic fish; the species log remembers which kind you caught.
 
 ## Crafting
-The bench is in the fenced yard beside her round cottage, near spawn. The Recipe Book shows every recipe:
-- Recipes whose ingredients you haven't discovered show as "???".
-- Known recipes show counts and what's missing.
-- The Craft buttons only appear at the bench.
+The bench is in the fenced yard beside her round cottage, near spawn. Press E there, or C anywhere, for one menu with two tabs:
+- **Crafting** lists every pattern with its station. **Cooking** is the cookbook. The bench cooks the simple dishes and the stove at home cooks them all.
+- A pattern shows what it needs and what you carry. "Ready" marks the ones you can make where you stand.
+- Choose how many to make with − and +, or Max. One reveal or one timed cook makes the whole batch.
+- The journal's Recipes page keeps the record and opens the same menu.
 
 | Group | Recipe | Ingredients |
 |---|---|---|
 | Tools | Rod | 2 wood, 3 reed |
 | Tools | Watering Can | 3 clay |
-| Tools | Lantern | 2 bamboo, 3 fireflies |
+| Tools | Lantern | 2 bamboo, 1 wood, 1 beeswax (learned by catching a firefly) |
 | Food | Onigiri | 2 rice, 1 fish |
 | Food | Mushroom Soup | 3 mushroom, 1 water |
 | Food | Berry Jam | 4 berries |

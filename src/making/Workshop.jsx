@@ -1,6 +1,7 @@
 import {useJobKeys} from './useJobKeys.js'
 import React,{useState,useRef,useLayoutEffect} from 'react'
-import {projects,stations,byOutput,output,learned,check,finish,places} from './projects.js'
+import {projects,stations,byOutput,output,learned,check,finish,places,most,single} from './projects.js'
+import {Batch,MakingTabs} from './Batch.jsx'
 import {name,unlock} from '../ui/bag/inventory.js'
 import {artwork} from '../ui/bag/artStyle.js'
 import './workshop.css'
@@ -47,10 +48,10 @@ function Reveal({recipe,run}){
     </div>
   </div>
 }
-export default function Workshop({s,review=false,initial='bench',available=stations,close,change,place,complete,reset,kitchen}){
-  const [pick,select]=useState(initial),[filter,filterBy]=useState(0),[search,query]=useState(''),[station,at]=useState(''),[ready,only]=useState(false)
+export default function Workshop({s,review=false,initial='bench',available=stations,close,change,place,complete,reset,kitchen,list:listFirst=false,go=0}){
+  const [pick,select]=useState(()=>listFirst&&ordered.find(p=>available.includes(p.station)&&!check(s,p,p.station))?.id||initial),[filter,filterBy]=useState(0),[search,query]=useState(''),[station,at]=useState(''),[ready,only]=useState(false)
   const [run,play]=useState(null),[report,tell]=useState('')
-  const [free,allow]=useState(review),[showList,list]=useState(false)
+  const [free,allow]=useState(review),[showList,list]=useState(listFirst),[wanted,amount]=useState(go||1)
   const token=useRef(0),contact=useRef(0)
   useJobKeys(!!run,cancel)
   const calm=calmer(s.settings)
@@ -64,10 +65,12 @@ export default function Workshop({s,review=false,initial='bench',available=stati
   const stationFor=p=>available.includes(p.station)?p.station:''
   const problem=check(state,r,stationFor(r))
   const have=id=>s.inv[output(id)]||0
+  const max=problem?1:most(s,r),batch=Math.min(wanted,max)
+  const canMake=p=>!check(preview?{...s,unlocked:{...s.unlocked,['plan:'+p.id]:true}}:s,p,stationFor(p))
   const results=ordered.filter(p=>(!station||p.station===station)&&(!filter||p.category===groups[filter])&&
-    (!ready||(!check(preview?{...s,unlocked:{...s.unlocked,['plan:'+p.id]:true}}:s,p,stationFor(p))))&&
+    (!ready||canMake(p))&&
     [p.name,p.station,...p.needs.map(([i])=>name(i))].join(' ').toLowerCase().includes(search.toLowerCase().trim()))
-  function choose(id){if(run)return;select(id);tell('');list(false)}
+  function choose(id){if(run)return;select(id);amount(1);tell('');list(false)}
   function cancel(){clearJob();play(null);tell('Cancelled · materials kept')}
   useLayoutEffect(()=>clearJob,[])
   function make(sample){
@@ -77,29 +80,32 @@ export default function Workshop({s,review=false,initial='bench',available=stati
       token.current=null
       play(null)
       if(sample){tell('Preview only · materials kept');return}
-      const paid=finish(state,r,stationFor(r))
+      const paid=finish(state,r,stationFor(r),batch)
       if(paid){
         if(preview){s.crafted=state.crafted;if(r.id==='bridge')s.unlocked.bridge=true}
         if(!calm)activity('bowl',.38,'Project finished')
         complete?.(r)
         change()
       }
-      tell(paid?r.name+' · '+(s.tools[r.id]?'Tool acquired':r.id==='bridge'?'Crossing unlocked':'Added to satchel'):'Materials changed · try again')
+      amount(1)
+      tell(paid?r.name+(batch>1?' ×'+batch:'')+' · '+(s.tools[r.id]?'Tool acquired':r.id==='bridge'?'Crossing unlocked':'Added to satchel'):'Materials changed · try again')
     }
     if(calm){activity(projectSound(r),.75);done();return}
     contact.current=setTimeout(()=>{if(token.current&&!document.hidden)activity(projectSound(r),.85)},825)
     play(sample?'preview':'make')
     token.current=setTimeout(done,2050)
   }
+  useLayoutEffect(()=>{if(go)make(false)},[])
   function scope(category,site){
     query('');at(site);filterBy(category);only(false)
     const match=ordered.find(p=>(!site||p.station===site)&&(!category||p.category===groups[category]))
-    if(match) {select(match.id);tell('')}
+    if(match) {select(match.id);amount(1);tell('')}
     const grid=document.querySelector('.mk-list')
     if(grid)grid.scrollTop=0
   }
   function clear(){query('');at('');filterBy(0);only(false)}
   const owned=have(pick)
+  const tabs=kitchen&&<MakingTabs disabled={!!run} cook={()=>{clearJob();kitchen()}}/>
   return <div className="mk-veil" data-calm={calm}>
     <section className={'mk'+(showList?' list-open':'')} role="dialog" aria-label="Making workshop">
       <div className="mk-corner">
@@ -107,7 +113,6 @@ export default function Workshop({s,review=false,initial='bench',available=stati
           onKeyDown={e=>{if(e.key==='Escape')e.currentTarget.open=false}}>
           <summary aria-label="Workshop options" title="Workshop options">•••</summary>
           <div onClick={e=>{if(e.target.closest('button'))e.currentTarget.parentElement.open=false}}>
-            {kitchen&&<button onClick={()=>{clearJob();kitchen()}}>Open cookbook</button>}
             <button onClick={()=>{clearJob();close()}}>{review?'Open satchel':'Close workshop'}</button>
             {review&&<><button disabled={!!run} onClick={()=>{allow(!free);tell('')}}>{free?'Use learning mode':'Unlock all patterns'}</button>
             <button disabled={!!run} onClick={()=>{reset();clear();tell('Materials restored')}}>Restock sample</button></>}
@@ -116,36 +121,37 @@ export default function Workshop({s,review=false,initial='bench',available=stati
       </div>
       <div className="mk-body">
         <div className="mk-index" aria-disabled={!!run} inert={run?'':undefined}>
-          <div className="mk-heading"><h1><span aria-hidden="true">★</span> Workshop</h1><b>{results.length} / {projects.length}</b><button className="mk-mobile" onClick={()=>list(false)}>Back</button></div>
+          <div className="mk-heading">{tabs||<h1><span aria-hidden="true">★</span> Workshop</h1>}<b>{results.length} / {projects.length}</b><button className="mk-mobile" onClick={()=>{clearJob();close()}}>Close</button></div>
           <div className="mk-search"><input type="search" value={search} placeholder="Search patterns or materials" aria-label="Search projects" onChange={e=>query(e.target.value)}/></div>
           <div className="mk-types">{titles.map((k,i)=><button key={k} title={groups[i]} aria-pressed={filter===i} onClick={()=>{scope(i,'')}}>{art(icon[i])}{k}</button>)}</div>
           <div className="mk-select"><StationMenu value={station} select={k=>scope(0,k)}/>
           <button aria-pressed={ready} onClick={()=>only(!ready)}>Ready</button></div>
           <div className="mk-list">{results.map(p=><button key={p.id} data-id={p.id} aria-pressed={p.id===pick} onClick={()=>choose(p.id)}>
-            {art(p.id)}<span>{p.name}<small>{p.station}</small></span>
+            {art(p.id)}<span>{p.name}<small>{p.station}{canMake(p)&&<em> · Ready</em>}</small></span>
             <b>{!preview&&!learned(s,p)?'◇':s.tools[p.id]?'✓':have(p.id)?'×'+have(p.id):'›'}</b></button>)}
             {!results.length&&<button onClick={clear}>No matches · Clear filters</button>}
           </div>
         </div>
         <div className="mk-project">
-          <div className="mk-heading"><button className="mk-mobile" disabled={!!run} onClick={()=>list(true)}>‹ Patterns</button><h1><span aria-hidden="true">★</span> Workshop</h1></div>
+          <div className="mk-heading"><button className="mk-mobile" disabled={!!run} onClick={()=>list(true)}>‹ List</button>{tabs||<h1><span aria-hidden="true">★</span> Workshop</h1>}</div>
           <Reveal recipe={r} run={run}/>
           <div className="mk-paper"><div className="mk-details">
             <div className="mk-station-line">{r.station} <span>·</span> {r.category}</div><div className="mk-title"><h2>{r.name}</h2><b>{s.tools[r.id]?'Owned':owned+' in bag'}</b></div>
             <p>{r.purpose}</p>
             <div className="mk-needs">{r.needs.map(([id,n])=>{
               const next=byOutput.get(output(id))
-              return <button key={id} disabled={!next||!!run} onClick={()=>{clear();choose(next.id)}} data-missing={have(id)<n}>
-                {art(id)}<span>{name(id)}{next?' ›':''}<strong>{have(id)} / {n}</strong></span>
+              return <button key={id} disabled={!next||!!run} onClick={()=>{clear();choose(next.id)}} data-missing={have(id)<n*batch}>
+                {art(id)}<span>{name(id)}{next?' ›':''}<strong>{have(id)} / {n*batch}</strong></span>
               </button>
             })}</div>
-            <div className="mk-notice" role="status">{run==='preview'?'Previewing '+r.name+'…':run?(r.category==='Processing'?'Processing…':'Making…'):report||(problem==='Pattern locked'?unlock(r):problem||'Materials ready')}</div>
+            <div className="mk-status"><div className="mk-notice" role="status">{run==='preview'?'Previewing '+r.name+'…':run?(r.category==='Processing'?'Processing…':'Making…'):report||(problem==='Pattern locked'?unlock(r):problem||'Materials ready')}</div>
+              {!run&&!problem&&!single(r)&&max>1&&<Batch value={batch} max={max} onChange={amount} noun="to make"/>}</div>
           </div>
           <div className="mk-bottom">
             {run?<><button className="mk-replay" aria-keyshortcuts="Escape" onClick={cancel}>Cancel</button><div className="mk-timer"><i/></div></>:<>
               <button className="mk-replay" onClick={()=>make(true)} title="Show the animation without using materials">↻ Replay</button>
               {places.has(output(pick))&&owned>0&&place&&<button className="mk-put" onClick={()=>place(output(pick))}>Place</button>}
-              <button className="mk-make" disabled={!!problem} onClick={()=>make(false)}>{problem||((r.category==='Processing'?'Process':'Make')+' ×1')}</button>
+              <button className="mk-make" disabled={!!problem} onClick={()=>make(false)}>{problem||((r.category==='Processing'?'Process':'Make')+(single(r)?'':' ×'+batch))}</button>
             </>}
           </div></div>
         </div>

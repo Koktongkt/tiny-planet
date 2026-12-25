@@ -2,7 +2,7 @@ import {shelter} from '../world/wildlifeWeather.js'
 // Sky dome (watercolour gradient, sun, moon, stars), sun / moon / hemisphere lights, clouds, birds and fireflies.
 // All of it follows the shared day state T (common.jsx) that the Clock updates each frame.
 import * as THREE from 'three'
-import React, { useMemo, useRef, lazy, Suspense } from 'react'
+import React, { useEffect, useMemo, useRef, lazy, Suspense } from 'react'
 import { useFrame } from '@react-three/fiber'
 // clouds (and their ~42 KB cloudModels.json) live in their own lazy chunk: keeps the startup chunk small
 const CloudsLazy = lazy(() => import('./Clouds.jsx').then(m => ({ default: m.Clouds })))
@@ -13,6 +13,7 @@ import { planetRef, T, ss, C, CC, toon, VIEW } from '../common.jsx'
 import { VILLAGE, HAMLET } from './village.js'
 import { HOME } from '../home/state.js'
 import { rot } from '../time/clock.js'
+import { addSwarm } from './liveFlies.js'
 const MOON_OFF = new THREE.Vector3(6, 0, 8)
 // Colours are authored in sRGB and linearised at the end: written raw they were brightened a second time by the
 // output encoding, which is what turned the cornflower sky into a pale grey-cream.
@@ -167,6 +168,18 @@ export function Fireflies() {
       fragmentShader: `uniform float uN; varying float vA; void main(){ float d = length(gl_PointCoord-.5); float a = smoothstep(.5,0.,d); gl_FragColor = vec4(vec3(.9,1.,.55)*3.*a*vA*uN, a*vA*uN); }` })
     return { geo, mat }
   }, [])
+  // the same path as the vertex shader, so she can catch one of these (world/liveFlies.js)
+  useEffect(() => {
+    const p = geo.attributes.position, seed = geo.attributes.seed, own = seed.array.slice(), OFF = .05 // a seed that KEEP leaves out
+    return addSwarm({ size: seed.count,
+      at(i, out) {
+        const s = seed.array[i], f = s * 13.7; if (T.night <= .5 || f - Math.floor(f) > FIREFLY_KEEP) return -1
+        const t = wind.time.value
+        out.fromBufferAttribute(p, i); out.x += Math.sin(t * .7 + s * 3) * .12; out.y += Math.cos(t * .9 + s * 5) * .12; out.z += Math.sin(t * .5 + s) * .12
+        return .5 + .5 * Math.sin(t * 2.5 + s * 7)
+      },
+      hide(i, hidden) { seed.array[i] = hidden ? OFF : own[i]; seed.needsUpdate = true } })
+  }, [geo])
   useFrame(() => { mat.uniforms.uN.value = T.night })
   return <points geometry={geo} material={mat} />
 }
