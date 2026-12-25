@@ -71,7 +71,7 @@ function craftFood(r, done) {
 const needCount = (need) => typeof need[0] === 'string' ? supply(G.s,need[0]) : need[0].any.reduce((s, k) => s + count(k), 0)
 export const haveFor = (r) => r.needs.map(nd => ({ need: nd, have: needCount(nd), ok: needCount(nd) >= nd[1] }))
 export const known = (r) => r.needs.every(([k]) => typeof k === 'string' ? optionsFor(k).some(id=>G.s.seen[id]) : k.any.some(x => G.s.seen[x]))
-export const owned = (r) => (r.cat === 'Tools' && G.s.tools[r.makes]) || (r.cat === 'Unlock' && G.s.unlocked.bridge)
+export const owned = (r) => (r.cat === 'Tools' && G.s.tools[r.makes])
 export const canCraft = (r) => !owned(r) && haveFor(r).every(h => h.ok)
 export function craft(r, done) {
   if (!canCraft(r) || G.ui.crafting) return
@@ -82,8 +82,7 @@ export function craft(r, done) {
     if (hold) return
     for (const [k, n] of r.needs) { if (typeof k === 'string') take(portion(G.s,k), n); else { let left = n; for (const x of k.any) { const u = Math.min(left, count(x)); take(x, u); left -= u } } }
     G.ui.crafting = null; G.s.crafted++
-    if (r.cat === 'Unlock') { G.s.unlocked.bridge = true; toast('The rope bridge is up! A new path climbs the cliff.', 'bridgekit', 4200) }
-    else { add(r.makes, 1, true); toast(`✦ Crafted ${ITEMS[r.makes].name}!`, r.makes) }
+    add(r.makes, 1, true); toast(`✦ Crafted ${ITEMS[r.makes].name}!`, r.makes)
     G.onActivity && G.onActivity('craft')
     if (G.benchPos) ACT.spark = { t0: performance.now(), pos: G.benchPos.clone(), n: 14, col: 'gold' }
     emit(); done && done()
@@ -92,11 +91,10 @@ export function craft(r, done) {
 // debug: ?give=all | ?give=wood:3,reed:2
 if (q.has('give')) {
   const g = q.get('give')
-  if (g === 'all') { for (const k of Object.keys(ITEMS)) { if (TOOLS.includes(k)) G.s.tools[k] = true; else if (!['bridgekit'].includes(k)) G.s.inv[k] = DECOR.includes(k) ? 2 : 9; G.s.seen[k] = true } }
+  if (g === 'all') { for (const k of Object.keys(ITEMS)) { if (TOOLS.includes(k)) G.s.tools[k] = true; else G.s.inv[k] = DECOR.includes(k) ? 2 : 9; G.s.seen[k] = true } }
   else if (g === 'some') { Object.assign(G.s.inv, { wood: 4, reed: 2, mushroom: 3, berries: 5, flower: 3, rice: 2, shell: 2, moss: 1, stone: 1 }); for (const k of Object.keys(G.s.inv)) G.s.seen[k] = true }
   else for (const part of g.split(',')) { const [k, n] = part.split(':'); if (ITEMS[k]) { if (TOOLS.includes(k)) G.s.tools[k] = true; else G.s.inv[k] = +(n || 5); G.s.seen[k] = true } }
 }
-if (q.has('unlock')) G.s.unlocked.bridge = true
 if (typeof window !== 'undefined') {
   window.__tp = { G, emit, itemName: (id) => (ITEMS[id] && ITEMS[id].name) || '' }
   const api = window.__tpCook || (window.__tpCook = {})

@@ -134,7 +134,7 @@ const LABELS = {
   well: 'Well', kiko: "Kiko's Bakery", daikichi: "Daikichi's Noodle Cart", oharu: "Oharu's Fish Stall", fuku: "Fuku's Seed Stall",
   store: 'General store', kiosk: 'Kiosk', tea: "Shizuka's Tea House", aframe1: 'A-frame (woodpile)', aframe2: 'A-frame (laundry)',
   aframe3: 'A-frame (birdhouse)', teal: 'Teal cottage', terracotta: 'Terracotta cottage', dustyrose: 'Dusty-rose cottage',
-  gate: 'Lantern gate', notice: 'Notice board', coin: 'Coin box', board: 'Errands board', bench: 'Bench', bench2: 'Bench', bus: 'Bus stop',
+  gate: 'Lantern gate', notice: 'Notice board', coin: 'Coin box', board: 'Errands board', bench: 'Bench', bench2: 'Bench',
 }
 const SHOWN = Object.keys(SLOTS).filter(id => !id.startsWith('lamp') && !id.startsWith('barrel'))
 function SlotMarkers() {

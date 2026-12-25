@@ -7,7 +7,7 @@ import {RECIPES} from '../../src/game/recipes.js'
 import {slot} from '../../src/ui/bag/artIndex.js'
 import {lessons} from '../../src/collections/fieldLessons.js'
 test('all making patterns have a station, reachable recipe and illustrated inventory output',()=>{
-  assert.equal(projects.length,80)
+  assert.equal(projects.length,79)
   assert.equal(places.size,25)
   assert.equal(stations.length,16)
   for(const p of projects){
@@ -30,7 +30,7 @@ test('all making patterns have a station, reachable recipe and illustrated inven
     assert.equal(finish(s,p,p.station),true,p.id)
     const id=output(p.id)
     assert.equal(s.crafted,1)
-    assert.ok(s.tools[id]||s.inv[id]===1||p.id==='bridge'&&s.unlocked.bridge)
+    assert.ok(s.tools[id]||s.inv[id]===1)
     assert.ok(s.seen[id])
     assert.equal(finish(s,p,p.station),false)
     assert.equal(migrate(JSON.parse(JSON.stringify(s))).crafted,1)
@@ -53,7 +53,7 @@ test('a batch spends exactly its share, and tools are never made twice',()=>{
   for(const n of [0,-1,1.5,4])assert.equal(finish(s,get('flour'),'Windmill',n),false)
   assert.equal(finish(s,get('flour'),'Windmill',3),true)
   assert.deepEqual([s.inv.flour,s.inv.wheat,s.crafted],[3,1,3])
-  assert.ok(single(get('rod'))&&single(get('bridge'))&&!single(get('basket')))
+  assert.ok(single(get('rod'))&&!single(get('basket')))
   assert.equal(most(s,get('rod')),1)
   assert.equal(finish(s,get('rod'),'Workbench',2),false)
   assert.equal(finish(s,get('rod'),'Workbench'),true)

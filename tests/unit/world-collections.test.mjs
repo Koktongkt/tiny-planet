@@ -22,7 +22,6 @@ test('published audit matches registered items, spawn paths and recipe alternati
     for(const id of inputs(r))assert.ok(catalogue[id].uses.includes(r.id))
   }
   assert.equal(catalogue.bike.storage,'tools')
-  assert.equal(catalogue.bridgekit.storage,'unlocked.bridge')
   assert.ok(catalogue.soup_perfect.actions.includes('eat'))
   assert.ok(!catalogue.soup_perfect.actions.includes('drawer'))
   assert.equal(catalogue.honey.gesture,'bush')
@@ -35,7 +34,7 @@ test('journal species stay distinct from spendable inventory',()=>{
   assert.deepEqual(species.find(f=>f.id==='minnow').awards,['minnow'])
 })
 test('legacy stock survives import and historical catches never mint inventory',()=>{
-  const raw={day:6,inv:{fish:7,koi:1,unknown:2},seen:{fish:true},tools:{can:true},unlocked:{bridge:true}}
+  const raw={day:6,inv:{fish:7,koi:1,unknown:2},seen:{fish:true},tools:{can:true}}
   const {save,stacks,genericFish}=collectionSnapshot(raw)
   assert.equal(save.v,SAVE_VERSION)
   assert.equal(genericFish,7)
@@ -48,7 +47,7 @@ test('complete save imports without aliasing or writing to player data',()=>{
   const raw=fresh()
   Object.assign(raw,{inv:Object.fromEntries(Object.keys(catalogue).filter(k=>catalogue[k].storage==='inv').map(k=>[k,2])),
     fish:{koi:{count:17,best:44,firstDay:0}},placed:[{uid:18,item:'chime',n:[0,1,0],rot:1}],
-    taken:{'wood-forest-0':0},tools:{rod:true,bike:true},unlocked:{bridge:true},museum:{donated:{koi:0}}})
+    taken:{'wood-forest-0':0},tools:{rod:true,bike:true},museum:{donated:{koi:0}}})
   raw.friends.list.baker={hearts:3,hit:{3:0}}
   raw.errands.list.push({id:'e0',accepted:true})
   const snap=collectionSnapshot(raw)

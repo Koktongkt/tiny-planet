@@ -52,14 +52,11 @@ The bench is in the fenced yard beside her round cottage, near spawn. Press E th
 | Decor | Moss Lamp | 2 moss, 2 glowmoss, 1 clay |
 | Decor | Basket | 4 reed, 2 bamboo |
 | Decor | Wind Chime | 4 shell, 1 driftwood, 1 reed |
-| Unlock | Rope Bridge | 6 wood, 6 reed, 4 stone |
-
-The Rope Bridge climbs the cliff on the side away from the lake. At the top is a picnic spot with a chest (1 Sky Seed and 3 Crystal, one time only).
 
 **Decor:** tap a decor item in the Bag to place it. A ghost preview appears ahead of you. It is green when valid (within about 2.2 units of Home) and red otherwise. Stand next to placed decor and press E to pick it back up.
 
 ## The daily loop (Stage B)
-- **Garden:** six beds inside the yard fence, left of the house (come in through the front gate). You start with 2 Seed Packets. Press E at an empty bed to plant a Seed Packet (turnip, carrot or herbs) or F for a Sky Seed (from the cliff-top chest). Water each bed once a day with the Watering Can. A bed that starts the morning watered grows one stage (seed → sprout → young → mature → ripe). Herbs take 2 watered days, turnips 3, carrots 4 and the Sky Seed 5. Dry days only pause growth. A ripe crop left for 3 mornings withers; clear the bed and replant. The harvest is 2 turnips, 2 carrots, 3 herbs, or 3 skyberries plus a Sky Seed back.
+- **Garden:** six beds inside the yard fence, left of the house (come in through the front gate). You start with 2 Seed Packets. Press E at an empty bed to plant a Seed Packet (turnip, carrot or herbs) or F for a Sky Seed. Water each bed once a day with the Watering Can. A bed that starts the morning watered grows one stage (seed → sprout → young → mature → ripe). Herbs take 2 watered days, turnips 3, carrots 4 and the Sky Seed 5. Dry days only pause growth. A ripe crop left for 3 mornings withers; clear the bed and replant. The harvest is 2 turnips, 2 carrots, 3 herbs, or 3 skyberries plus a Sky Seed back.
 - **Gifts and friendship:** near a villager press **G**, or tap **♥ Gift** in the dialogue box, then pick something from your bag. Each villager has loves, likes and dislikes based on their profile: love +1 heart, like +½, neutral +¼, dislike −¼, on a 0–5 scale. You can give one gift per villager per day. Hearts appear on the dialogue name plate, and friendlier villagers have extra lines. At 3 hearts they give you 2 Seed Packets, and at 5 hearts a Sky Seed.
 - **Errands board:** at the edge of the village square. One request on day 1, then two a day, pinned up each morning; unfinished ones are taken down. Take a note, bring the items, and hand them over for coins, seeds and hearts. From day 3, requests can ask for crops and cooked food.
 - **New recipes:** every item that had no use now has one. Acorn Cookie (acorns + rice), Pine Needle Tea (pinecones + water), Seed Packet (fluff + an Old Coin), Fluff Pillow, Wool Scarf, Crystal Lamp and Shard Charm (keepsakes that make good gifts). The crops are used too: Berry Jam from skyberries, Mushroom Soup from a turnip, a carrot and water, and herbs for tea.
@@ -97,9 +94,8 @@ The Rope Bridge climbs the cliff on the side away from the lake. At the top is a
 | Param | Effect |
 |---|---|
 | `?give=all\|some\|id:n,...` | Fill the bag |
-| `?unlock` | Rope bridge is built |
 | `?ui=bag\|recipes\|craft` | Open a panel |
-| `?at=forest\|meadow\|lake\|harbour\|terraces\|cliff\|ruins\|home\|decor\|bridge\|onbridge\|top` | Start at a spot |
+| `?at=forest\|meadow\|lake\|harbour\|terraces\|cliff\|ruins\|home\|decor` | Start at a spot |
 | `?t=day\|dusk\|night`, `?phase=x` | Set the time of day |
 | `?camd=0.8` | Camera distance |
 | `?nosave` | Don't load or save (tests and screenshots) |
