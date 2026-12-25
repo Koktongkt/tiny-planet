@@ -83,12 +83,12 @@
 /* side by side: desktop, tablets and phones on their side */
 @media(min-width:741px),(max-height:520px) and (min-width:560px){
 .mu-split{flex-direction:row}
-.mu-split .mu-card{display:flex;flex-flow:column;width:clamp(196px,30%,270px);margin:14px 14px 14px 0;padding:16px;gap:8px;border-radius:32px;text-align:center;overflow:auto;scrollbar-width:none}
+.mu-split .mu-card{display:flex;flex-flow:column;width:clamp(196px,30%,270px);margin:14px 14px 14px 0;padding:16px;gap:8px;border-radius:32px;text-align:center;overflow:hidden}
 .mu-split .mu-card>.pk-art,.mu-split .mu-card>.mu-print{width:min(130px,22dvh)}
-.mu-split .mu-text{flex:1 0 auto}
+.mu-split .mu-text{flex:1 1 0;width:100%;min-height:0;overflow:auto;scrollbar-width:none}
 .mu .mu-split .mu-text h3{font-size:22px}
 .mu-split .mu-text p{font-size:15px;margin-top:5px}
-.mu-split .mu-act{flex-direction:column;width:100%;position:sticky;bottom:0}
+.mu-split .mu-act{flex-direction:column;width:100%}
 .mu-split .mu-act .pk-pill{width:100%}
 .mu-split .mu-photos{flex:none;width:100%}
 .mu-split .pk-menu{display:none}
