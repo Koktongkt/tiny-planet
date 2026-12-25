@@ -1,7 +1,7 @@
 // node --test tests/unit — shorelines traced from the drawn ground, the sea coves, signed distance to shore
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { budget } from './timing.mjs'
-import { R, zv, ZONES, waterAt, seaDepth, streamDir, streamHalf } from '../../src/world.js'
+import { R, zv, ZONES, dir, height, SEA_W, waterAt, seaDepth, streamDir, streamHalf } from '../../src/world.js'
 import { railOff } from '../../src/world/railway.js'
 import { VILLAGE } from '../../src/world/village.js'
 import { SHORE_FINE } from '../../src/world/shoreSetting.js'
@@ -70,4 +70,12 @@ import { execFileSync } from 'node:child_process'
 test('shorelines trace quickly when the module loads', () => {
   const out = execFileSync(process.execPath, ['--input-type=module', '-e', "await import('./src/world.js'); const t0 = performance.now(); await import('./src/world/shore.js'); console.log(performance.now() - t0)"], { encoding: 'utf8' })
   const ms = +out.trim(); assert.ok(ms < budget(450), `shore.js takes ${ms.toFixed(0)} ms to load`) // ~150 ms alone; headroom for the parallel suite (was 924 ms)
+})
+
+test('the whole sea coast stands as high as the lighthouse, except at the coves', () => {
+  const rise = (p, d) => height(p.n.clone().addScaledVector(p.out, d / R).normalize()) - SEA_W
+  const sea = SHORE_RUNS.filter(r => r.kind === 'sea').flatMap(r => r.pts).filter(p => { const lon = Math.atan2(p.n.x, p.n.z); return (lon < .78 || lon > 2.56) && p.n.y < -.71 && !inCove(p.n, .7) }) // the harbour's own ground, shoulders included, keeps its shape
+  assert.ok(sea.length > 200, `${sea.length} points`)
+  for (const p of sea) assert.ok(rise(p, .1) > .12 && rise(p, .25) > .17, `${rise(p, .1).toFixed(3)} at longitude ${Math.atan2(p.n.x, p.n.z).toFixed(2)}`)
+  for (const c of COVES.filter(c => c.n.y > -.75)) assert.ok(height(dir(Math.asin(c.n.y) + .1 / R, Math.atan2(c.n.x, c.n.z))) - SEA_W < .1, 'a cove is still low')
 })

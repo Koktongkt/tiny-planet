@@ -1,13 +1,14 @@
 // The river's, the pool's and the lake's banks, drawn by the ground's own material: pebbles and silt between the meadow and
 // the water along most of them, turf thinning into damp earth on the stretches between, and a wet line at the water. No
 // extra geometry or draw call. groundGeo.js supplies `bankAt`: x, the signed distance to the waterline (1 where the ground
-// draws no bank); y, how pebbly it is, 0 to 1, or below 0 how far the bank has turned into the sea coast's.
+// draws no bank); y, how pebbly it is, 0 to 1, or below 0 how far the bank has turned into the sea coast's. On the coast
+// itself x is 1 and y is how sandy it is.
 import * as THREE from 'three'
 
 const C = (h) => ({ value: new THREE.Color(h) })
-const uniforms = { uEarth: C('#a08a5e'), uSilt: C('#cdb98f'), uWet: C('#6b5b41'), uStoneLo: C('#a29c90'), uStoneHi: C('#d9d2c3'), uTan: C('#bfa27c'), uMossy: C('#9ba671') }
+const uniforms = { uEarth: C('#a08a5e'), uSilt: C('#cdb98f'), uWet: C('#6b5b41'), uStoneLo: C('#a29c90'), uStoneHi: C('#d9d2c3'), uTan: C('#bfa27c'), uMossy: C('#9ba671'), uBeach: C('#dfc58f') }
 
-const HEAD = `varying vec2 vBank; varying vec3 vBankPos, vBankUp; uniform vec3 uEarth, uSilt, uWet, uStoneLo, uStoneHi, uTan, uMossy;
+const HEAD = `varying vec2 vBank; varying vec3 vBankPos, vBankUp; uniform vec3 uEarth, uSilt, uWet, uStoneLo, uStoneHi, uTan, uMossy, uBeach;
   float bankHash1(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   vec3 bankHash(vec3 p) { return fract(sin(vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)))) * 43758.5453); }
   float bankNoise(vec3 p) {
@@ -67,6 +68,11 @@ const EDGE = `#include <color_fragment>
     }
     col = mix(col * .62, col, smoothstep(.0, .011 + px, w + .006 * mid)); // the wet line at the water
     diffuseColor.rgb = mix(col, meadow, smoothstep(.3, .7, -vBank.y + .6 * mid * step(vBank.y, -.001)));
+  } else if (vBank.x > .9 && vBank.y > .05) { // the coast's sand, with an uneven edge and a few tufts of grass
+    float mid = bankNoise(vBankPos * 15.) - .5, fine = bankNoise(vBankPos * 55.) - .5;
+    float sandy = vBank.y + .5 * (bankNoise(vBankPos * 4.3) - .5) + .22 * mid + .12 * fine, soft = .02 + 2. * bankPx;
+    vec3 sand = uBeach * (1. + .10 * fine + .09 * mid) * mix(.86, 1., smoothstep(.5, .62, sandy));
+    diffuseColor.rgb = mix(diffuseColor.rgb, sand, smoothstep(.5 - soft, .5 + soft, sandy) * (1. - smoothstep(.27, .33, fine + .5 * mid) * step(sandy, .64)));
   }`
 
 export function bankEdge(material) {
