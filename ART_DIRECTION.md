@@ -77,10 +77,12 @@ The day cycles on its own: one full in-game day every real hour (`DAY_SEC` in `s
 - **Camera:** a ray from the traveller to the camera checks for houses, roofs and tree crowns. If something is in the way, the camera pulls in in front of it and lifts slightly.
 - **Painted surfaces:** a shader adds noise in each object's own space for brushy colour variation on the ground, path, walls, roofs, wood, soil and stones. Soft **cloud shadows** (noise drifting at the clouds' orbit speed) slide across the ground in daylight.
 - **Village props:** two **arched wooden bridges** where the path crosses a stream meander. The traveller and villagers walk up and over them.
-  - A **laundry line** with four fluttering cloths.
-  - **Mailboxes** with flags.
+  - Two **washing lines** with a basket underneath: one behind the teal house at the square, one at Natsu and Momo's in the forest. The washing swings from the rope in the shared wind.
+  - A **letterbox** at every house (16). One classic round-topped box in eight coats: coral, sage, teal, butter, rose, shore, honey and forest, each with its own badge, trim and roof decoration. Reuse them as `letterbox-<coat>`.
   - A **wayside shrine** with a red roof and a little torii.
-  - **Lanterns** that sway on their lamp posts.
+  - **Path lanterns:** the market's street lamp at .8 of its catalog size, about 3.2 units apart on alternate sides of the path, from the market past her cottage and over the bridge to the museum. None stand in the forest or the meadow. At dusk they switch to the lit build, with a soft pool of light painted on the grass (no light source).
+  - Smooth **round pebbles** in small families along the path edge.
+  - KT approved these on 25 Dec 2026. Pieces: `src/props/items/lane.js`. Where they stand: `src/world/lane.js`, drawn by `src/world/Lane.jsx`.
   - Warm windows with **curtains**, sills and lintels, and **moss** clumps on the roofs.
 - **Ambient life:**
   - **Chimney smoke**: soft puffs that rise, grow and drift on the wind.
@@ -149,8 +151,9 @@ Villagers differ by body (tall / short / round / slim, toddler → hunched elder
 A chibi round cottage in its own fenced yard, matching the interior (same door, the stove's chimney back-left, windows near where they are inside).
 - **Cottage:** plump cream walls that bulge round the middle, a three-tier cone roof of chunky orange clay tiles with a donut-and-ball knob, the tiles a little uneven like hand-pressed clay (seeded, so the wobble is stable). Bright orange door arch and window frames, glowing panes, puffy three-leaf clovers on the wall under the eave.
 - **Entrance:** the interior's own pieces: lantern posts on stacked stones beside the door, stone steps with a mat, daisy pots, bushes. Flowering bushes round the foot of the wall.
-- **Yard:** two broccoli-crowned puffy trees behind the house, stepping stones to a plank gate in an oval wooden fence, the crafting bench and the crop corner inside, the mailbox just outside the gate. Rocks and grass sprouts dotted about.
-- **Crop corner:** six chibi raised beds (puffy tilled soil with soft furrows, chunky rounded orange-wood rims with corner knobs, in the fence's colours), a stepping-stone path from the front path, a sky-blue watering can, flowering bushes at the corners.
+- **Yard:** two broccoli-crowned puffy trees behind the house, stepping stones to a plank gate in an oval wooden fence, the workbench and the crop corner inside, the letterbox just outside the gate. Rocks and grass sprouts dotted about.
+- **Crop corner:** six chibi raised beds (puffy tilled soil with soft furrows, chunky rounded orange-wood rims with corner knobs, in the fence's colours), a stepping-stone path from the front path, a sky-blue watering can, flowering bushes at the corners. The beds lie straight in front of the scarecrow.
+- **Workbench:** an open chibi bench with a tool board, a birdhouse in the making and a stool (`workbench` in `src/props/items/lane.js`). It stands far left, back against the fence, looking over the beds (KT, 25 Dec 2026).
 - **Assets:** all reusable chibi props (`src/props/items/exterior.js`: `cottage`, `puffTree`, `flowerBush`, `fence`, `gate`, `wateringCan`, `stepStone`, `rocks`, `sprout`) with options for colours, sizes, window layout, roof tiers and unevenness; preview any of them at `/propstudio.html?id=<name>`. The yard composes them into one baked mesh (`src/home/Exterior.jsx`); layout numbers live in `src/home/yard.js`.
 - **Views:** `?view=zone&z=home`, `z=home-garden`, `z=home-yard`.
 

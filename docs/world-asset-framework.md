@@ -32,6 +32,8 @@ vehicle, zone piece or anything else that sits on the planet. Each step links to
 - **Don't reshuffle the seed.** Much of the world draws from one shared `rnd()` in module order (`src/world.js`;
   see the note in `src/npc/routines.js`). Adding, removing or moving a `rnd()` call shifts every later placement.
   Give a new scatter its own seed, as the tree and vegetation layers do.
+- **Moving something solid in her yard** also feeds the scatter. `scatterYard()` in `src/home/yard.js` keeps the layout the
+  scatter was seeded with; leave it alone when `YARD` changes.
 - **Keep the clear places clear.** Keep it off the path loop, bridges, rivers and the sea, gathering spots,
   villager spots and walk lines, her yard, the market's open ring and the open plots. Use the same tests the other
   layers use (`busy`, `spotBlocked`, `underWater`, `onBridge`, `outsideMarket` in `src/App.jsx`). Region data is

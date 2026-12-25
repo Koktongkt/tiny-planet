@@ -348,12 +348,14 @@ class Builder {
 export { Builder }
 export const CATALOG = {} // id -> { id, name, size: [w, h, d], footprint, pal, build, tags }
 export function defineProp(id, meta, build) { CATALOG[id] = { id, name: meta.name || id, size: meta.size || [0.3, 0.3, 0.3], pal: meta.pal || {}, tags: meta.tags || [], opts: meta.opts || {}, build }; return CATALOG[id] }
+// outdoor set pieces whose body and ink are only ever drawn, moved and freed together: the ink borrows the body's vertices
+const PAIRED = /^(house|market|letterbox|washing)-/
 // a baked THREE.Group for an item; geometry is shared between copies with the same id + options
 export function makeProp(id, o = {}) {
   const def = CATALOG[id]; if (!def) throw new Error('unknown prop ' + id)
   const made = assets().templates
   const key = id + JSON.stringify(o)
-  if (!made.has(key)) { const k = new Builder({ ...def.pal, ...(o.pal || {}) }); def.build(k, { ...def.opts, ...o }); made.set(key, k.bake(def.size, { pairedInk:id.startsWith('house-'), ...(def.tags.includes('wall') || def.tags.includes('structure') ? { shadow: false } : {}), ...def.opts, ...o })) }
+  if (!made.has(key)) { const k = new Builder({ ...def.pal, ...(o.pal || {}) }); def.build(k, { ...def.opts, ...o }); made.set(key, k.bake(def.size, { pairedInk:PAIRED.test(id), ...(def.tags.includes('wall') || def.tags.includes('structure') ? { shadow: false } : {}), ...def.opts, ...o })) }
   const src = made.get(key), g = new THREE.Group(); src.children.forEach(m => { const c = m.clone(); c.onBeforeRender = m.onBeforeRender; g.add(c) }); g.userData.prop = id; return g
 }
 // a one-off composition (a whole yard, a house): fn(k) places parts and catalog items (k.use / k.within), baked into

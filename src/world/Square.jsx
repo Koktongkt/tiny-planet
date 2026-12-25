@@ -18,6 +18,7 @@ import { matureTreeInk } from './marketTreeInk.js'
 import { MarketDetails } from './MarketDetails.jsx'
 import { puffTreeOptions } from '../art/trees/puffTreeVariants.js'
 import { RAMP, makeProp } from '../props/kit.js'
+import { propInstances } from '../props/instances.js'
 import '../props/items/market.js'
 
 // the paving: one instanced mesh of white tiles (a unit tile, 1 x 1 footprint and height 0 to 1, corners softened)
@@ -58,35 +59,12 @@ const previewStore=['opening','restock','straighten','inventory','wrap','serve',
 const StoreDay=lazy(()=>import('../characters/villagers/StoreDay.jsx'))
 const StorePerformance=lazy(()=>import('../characters/villagers/StorePerformance.jsx'))
 const MARKET = Object.values(SLOTS).filter(s => s.prop)
-// one prop build per id; a prop used more than once (the street lamps, the flower barrels) is drawn as instances: one
-// instanced mesh per baked part, so four lamps cost what one does
+// one prop build per id; a prop used more than once (the street lamps, the flower barrels) is drawn as instances
 function propGroup(id, lit, slots) {
-  const g = makeProp(id, { lit, ...(id===SLOTS.store.prop?{working:true}:{}), movingBucket: id === 'market-well' }), m = new THREE.Matrix4(), out = new THREE.Group()
+  const opts = { lit, ...(id===SLOTS.store.prop?{working:true}:{}), movingBucket: id === 'market-well' }
   const at = slots.map(s => { const p = place(s.n, 0.012, s.d ? spinToWell(s) : 0); return new THREE.Matrix4().compose(p.pos, p.q, new THREE.Vector3().setScalar(HOME_S * (s.scale ?? 1))) })
-  if (slots.length === 1) { at[0].decompose(g.position, g.quaternion, g.scale); return g }
-  g.updateMatrixWorld(true)
-  for (const c of g.children) {
-    if (c.isSprite) {
-      for (const transform of at) {
-        const halo = c.clone()
-        halo.applyMatrix4(transform)
-        out.add(halo)
-      }
-    }
-    if (!c.isMesh) continue
-    const im = new THREE.InstancedMesh(c.geometry, instancedOutline(c.material), at.length); im.renderOrder = c.renderOrder; im.frustumCulled = false
-    at.forEach((a, i) => im.setMatrixAt(i, m.multiplyMatrices(a, c.matrix))); out.add(im) }
-  return out
-}
-// the kit's ink outline shader knows nothing of instances: a copy that applies each instance's matrix first
-const OUTLINES = new Map()
-function instancedOutline(mat) {
-  const from = 'vec4 mv = modelViewMatrix*vec4(position,1.); vec3 n = normalize(normalMatrix*normal);'
-  if (!mat.isShaderMaterial || !mat.vertexShader.includes(from)) return mat
-  if (!OUTLINES.has(mat)) { const m = mat.clone()
-    m.vertexShader = mat.vertexShader.replace(from, 'vec4 p0 = vec4(position,1.); vec3 n0 = normal;\n#ifdef USE_INSTANCING\n p0 = instanceMatrix*p0; n0 = mat3(instanceMatrix)*n0;\n#endif\n vec4 mv = modelViewMatrix*p0; vec3 n = normalize(normalMatrix*n0);')
-    OUTLINES.set(mat, m) }
-  return OUTLINES.get(mat)
+  if (slots.length > 1) return propInstances(id, opts, at)
+  const g = makeProp(id, opts); at[0].decompose(g.position, g.quaternion, g.scale); return g
 }
 function MarketProps() {
   const objs = useMemo(() => { const by = new Map(); for (const s of MARKET) by.set(s.prop, [...(by.get(s.prop) || []), s])

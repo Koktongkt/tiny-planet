@@ -7,7 +7,7 @@ A cozy, watercolour-toon 3D tiny planet you can walk around. Every mesh is gener
 **Development guides** · [Shared frameworks](docs/README.md) · [Character design and animation](docs/characters/README.md) · [Pets and wildlife](docs/animals.md) · [Memory A–D](docs/memory-framework.md#memory-checklist) · [Project instructions](AGENTS.md)
 
 - **One slope, peak to sea:** Keepers' Peak at the north pole, a sea at the south cap, and one river running between them. Every region sits where water, wind and people would put it ([design](docs/superpowers/specs/2026-11-24-world-rework-design.md)).
-- **Village:** cottages around a square beside the river, her home on its west edge, a winding sandy path with bridges, laundry lines, and a shrine.
+- **Village:** cottages around a square beside the river, her home on its west edge, a winding sandy path with bridges and lanterns, a letterbox at every house, washing lines, and a shrine.
 - **Regions:**
   - Keepers' Peak, with the spring and a stone circle
   - Cliff waterfall where the river drops off the mesa

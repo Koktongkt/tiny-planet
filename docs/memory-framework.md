@@ -61,6 +61,12 @@ against the original triangle stream.
   identical attributes between the colour and outline geometries. Keep both
   objects together for their entire lifetime. Wind, seasonal masks and ink
   remain part of the material choice. Keep separate variants when they differ.
+- [Kit props](../src/props/kit.js) whose body and ink are only drawn, moved and
+  freed together can lend the body's vertices to the ink: `composeStatic`, or an
+  id prefix in `PAIRED` (houses, market props, letterboxes, washing lines).
+  Residency keeps both layers once they share.
+- [Repeated props](../src/props/instances.js) such as street lamps draw as
+  instances of one build.
 - [Village pennant poles](../src/world/Square.jsx) use one instanced draw per
   string. The flags still deform independently. Clock-driven glows share by base
   colour. Keep water materials with different currents, centres or boat uniforms

@@ -72,10 +72,10 @@ export function layout(Zc, village, homeN, blocked0) {
   // gatherables (spotLayout.js: pure, so the unit tests run the same layout)
   const spots = placeSpots(Zc, village, blocked, GAME.P ? GAME.P.n : Zc.meadow)
   if(woodland)clearCottageForage(spots,blocked)
-  // home bench
+  // her workbench (the art is baked into the yard: home/Exterior.jsx)
   const hp = place(homeN, 0, 0)
-  const benchN = posOf(homeN).add(new THREE.Vector3(YARD.bench[0], 0, YARD.bench[1]).applyQuaternion(hp.q)).normalize()
-  G.benchPos = posOf(benchN); LAYOUT = window.__layout = { spots, bench: { n: benchN, pos: posOf(benchN), q: place(benchN, 0, 0).q }, homeN, homePos: posOf(homeN) }
+  const inYard = ([x, z]) => posOf(homeN).add(new THREE.Vector3(x, 0, z).applyQuaternion(hp.q)).normalize(), benchN = inYard(YARD.bench)
+  G.benchPos = posOf(benchN); LAYOUT = window.__layout = { spots, bench: { n: benchN, pos: posOf(benchN), stand: inYard(YARD.benchStand) }, homeN, homePos: posOf(homeN) }
   if (q.get('decor') === 'demo') { const hpos = posOf(homeN); G.s.placed = [['wreath', 0.3, 0.55, 0], ['basket', 0.62, 0.2, 0.6], ['mosslamp', 0.18, 0.72, 0], ['chime', 0.75, -0.15, 0.3]].map(([item, x, z, rot], i) => ({ uid: 'demo' + i, item, rot, n: hpos.clone().add(new THREE.Vector3(x, 0, z).applyQuaternion(hp.q)).normalize().toArray() })) }
   if (q.has('place')) G.ui.place = { item: q.get('place'), rot: 0.6 }
   return LAYOUT
@@ -168,16 +168,6 @@ function SurfaceGroup({ n, lift = 0, spin = 0, children, gref }) {
   return <group ref={gref} position={p.pos} quaternion={p.q}>{children}</group>
 }
 
-function Bench({ b }) {
-  return <group position={b.pos} quaternion={b.q}>
-    {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z], i) => <Mx key={i} geo={GE.box} mat={m('wood2', '#8a5a3c')} scale={[0.025, 0.14, 0.025]} position={[x * 0.12, 0.07, z * 0.06]} />)}
-    <Mx geo={GE.box} mat={m('wood', '#a8744c')} scale={[0.32, 0.03, 0.18]} position={[0, 0.15, 0]} hull={1.06} />
-    <Mx geo={GE.cyl} mat={m('jar', '#e8f6f0')} scale={[0.025, 0.05, 0.025]} position={[-0.09, 0.19, 0.02]} />
-    <Mx geo={GE.box} mat={m('wood2', '#8a5a3c')} scale={[0.012, 0.012, 0.09]} position={[0.06, 0.172, 0]} rotation={[0, 0.5, 0]} /><Mx geo={GE.box} mat={m('stone', '#b8b0a4')} scale={[0.04, 0.025, 0.025]} position={[0.08, 0.175, -0.035]} rotation={[0, 0.5, 0]} />
-    <Mx geo={GE.cyl} mat={m('bask', '#d4a868')} scale={[0.04, 0.03, 0.04]} position={[0.0, 0.18, -0.04]} />
-    <Mx geo={GE.ico} mat={m('leaf', '#9cc46a')} scale={0.02} position={[-0.03, 0.18, 0.04]} />
-  </group>
-}
 const CloudFlock = lazy(() => import('../meadow/CloudFlock.jsx'))
 
 // polish: sparkle burst for her actions (gather pop, catch, craft, place). One instanced mesh of 16 little stars,
@@ -581,7 +571,7 @@ export function GameWorld() {
       }}>
       <mesh rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.19,20]}/><meshBasicMaterial color="#eefefb" transparent opacity={.075} depthWrite={false}/></mesh>{[...Array(8)].map((_, i) => <mesh key={i} geometry={GE.ico} material={i % 2 ? G_FLY : G_SPARK} />)}</group>
     <Suspense fallback={null}><CloudFlock game={GAME} sheep={sheep}/></Suspense>
-    <Bench b={L.bench} /><Sparkles /><FieldResponse/>
+    <Sparkles /><FieldResponse/>
     {G.s.placed.filter(p => !p.in).map(p => <SurfaceGroup key={p.uid} n={new THREE.Vector3(...p.n)} spin={p.rot}><Decor item={p.item} /></SurfaceGroup>)}
     <group ref={el => { if (el) refs.current.__ghost = el }} visible={false}><GhostDecor /></group>
     <StageBSlot L={L} />
@@ -635,7 +625,7 @@ export function teleport(P, where) {
   const Zc = GAME.Zc; let n, look
   const spot = (pred) => L.spots.find(pred)
   if (where === 'forest') { const s = spot(s => s.id === 'mushroom-show-0'); n = toward(s.n, Zc.forest, -0.05).applyAxisAngle(s.n, 0.35).normalize(); look = s.n }
-  else if (where === 'home') { n = toward(L.bench.n, L.homeN, -0.06); look = L.bench.n }
+  else if (where === 'home') { n = L.bench.stand; look = L.bench.n }
   else if (where === 'decor') { n = toward(L.homeN, L.bench.n, 0.12); look = L.homeN }
   else if (where === 'lake' || where === 'harbour') { const s = spot(s => s.item === 'fish' && s.zone === where); n = toward(s.stand, s.n, -0.01); look = s.n }
   else if (where === 'cliff') { const s = spot(s => s.item === 'water'); n = toward(s.n, Zc.cliff, -0.05); look = s.n }

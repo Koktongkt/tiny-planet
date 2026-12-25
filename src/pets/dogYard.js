@@ -6,7 +6,7 @@ const d = YARD.dogHouse
 export const dogHousePoint = (z) => [d.x + Math.sin(d.yaw) * z * HOME_S, d.z + Math.cos(d.yaw) * z * HOME_S]
 export const DOG_YARD = {
   side: [0.42, YARD.outZ + 0.04], // doghouse side, clear of the doorway and her silhouette
-  garden: [[-0.78, 1.13], [-1.78, 0.57], [-1.07, -0.18]],
+  garden: [[-0.96, 1.1], [-1.78, 0.57], [-0.8, 0.56]],
   scarecrow: [YARD.scarecrow[0] + 0.22, YARD.scarecrow[1] + 0.18],
   porch: dogHousePoint(0.29),
   bed: dogHousePoint(0.015),

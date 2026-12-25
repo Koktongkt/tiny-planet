@@ -121,7 +121,10 @@ test('uniform store ink preserves every position and normal without storing unus
     const painted = expanded(hull(custom))
     assert.ok(painted.attributes.color)
     assert.ok(store.children.find(m => m.material === MAT).geometry.attributes.color)
-    assert.ok(bytes(hull(store)) < bytes(hull(custom)))
+    // the whole prop: its ink borrows the body's vertices, so nothing is stored twice
+    const stored = group => { const seen = new Set(); return group.children.filter(m => m.isMesh).reduce((n, m) => n + [m.geometry.index, ...Object.values(m.geometry.attributes)].reduce((k, a) => !a || seen.has(a) ? k : (seen.add(a), k + a.array.byteLength), 0), 0) }
+    assert.equal(hull(store).attributes.position, store.children.find(m => m.material === MAT).geometry.attributes.position)
+    assert.ok(stored(store) < stored(custom))
     painted.deleteAttribute('color')
     sameStream(painted, hull(store))
   } finally { memory.disposeWorld() }
