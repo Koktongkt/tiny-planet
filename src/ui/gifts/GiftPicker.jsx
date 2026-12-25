@@ -1,9 +1,10 @@
-// <GiftPicker items={{id,count}[]} onPick={(itemId)=>void} onClose /> (Stage B contract)
+// <GiftPicker items={{id,count}[]} onPick={(itemId)=>{ who, pleased, after() } | null} onClose /> (Stage B contract)
 // Optional (visual only, not in the contract): npcName, hearts (shows the badge in the header), prefs
 // ({ [itemId]: 'love'|'like'|'neutral'|'dislike' } = reactions she has already seen; unknown items show no hint),
 // giftedToday (greys the Give button with a note), defaultSelected (item id pre-chosen).
 // Tap an item to choose it, then "Give". Double-tap / Enter gives straight away. Esc or the veil closes.
-import React, { useEffect, useState } from 'react'
+// onPick gives it (gifts/thanks.js): the card shows `who` with a heart at the thing's top right, then calls after().
+import React, { useEffect, useRef, useState } from 'react'
 import { IconDefs } from '../../game/icons.jsx'
 import { itemName } from '../../game/itemsB.js'
 import { HeartsBadge } from './Hearts.jsx'
@@ -16,16 +17,21 @@ export const PREF_ICON = { love: '♥♥', like: '♥', neutral: '·', dislike: 
 const plainOf = (id) => typeof id === 'string' && id.endsWith('_perfect') ? id.slice(0, -8) : id
 const PREF_TXT = { love: 'Loves this', like: 'Likes this', neutral: 'Not fussed', dislike: 'Not keen' }
 export function GiftPicker({ items = [], onPick, onClose, npcName, hearts, prefs = {}, giftedToday = false, defaultSelected = null }) {
+  // While a gift is handed over (pocket/play.js) the card holds still, even if that was the last one.
+  const giving = useRef(false), drawn = useRef(null), shut = () => { if (!giving.current) onClose?.() }
   const list = items.filter(it => it.count > 0)
   const [sel, setSel] = useState(defaultSelected)
-  useEffect(() => { const k = (e) => { if (e.key === 'Escape') onClose && onClose(); if (e.key === 'Enter' && sel) give(sel) }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [sel, giftedToday, onPick, onClose])
+  useEffect(() => { const k = (e) => { if (e.key === 'Escape') shut(); if (e.key === 'Enter' && sel) give(sel) }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [sel, giftedToday, onPick, onClose])
   const give = (id) => {
-    if (giftedToday || !id || !onPick) return
-    const art = document.querySelector('.tpg-item[aria-pressed=true] .pk-art'), kind = onPick(id)
-    if (kind) handOver(art, kind !== 'dislike')
+    if (giving.current || giftedToday || !id || !onPick) return
+    const art = document.querySelector('.tpg-item[aria-pressed=true] .pk-art'), r = onPick(id)
+    if (!r) return
+    giving.current = true
+    handOver(art, r.who, r.pleased).then(r.after)
   }
   const plain = plainOf(sel)
-  return <Card className="tpg-picker" label={npcName ? `Choose a gift for ${npcName}` : 'Choose a gift'} close={onClose}
+  if (giving.current) return drawn.current
+  return drawn.current = <Card className="tpg-picker" label={npcName ? `Choose a gift for ${npcName}` : 'Choose a gift'} close={shut}
     title={npcName ? `A gift for ${npcName}` : 'Choose a gift'} extra={hearts != null && <HeartsBadge hearts={hearts} size={20} />}
     note={giftedToday ? 'You\u2019ve already given a gift today.' : null}
     foot={<>

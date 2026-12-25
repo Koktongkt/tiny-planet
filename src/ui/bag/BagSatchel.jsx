@@ -1,22 +1,18 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { G, emit, setPanel, toast } from '../../game/store.js'
 import { startPlace } from '../../game/World.jsx'
-import { TALK, talkActor } from '../../talk/state.js'
+import { TALK } from '../../talk/state.js'
+import { thanks } from '../gifts/thanks.js'
 import { PROFILES } from '../../talk/profiles.js'
 import Pocket from '../pocket/Pocket.jsx'
 
 /** Her satchel, field guide, recipes and journal, joined to the live game. `start` is the page it opens on. */
 export default function BagSatchel({ sbm, album, start = 'satchel', onReset }) {
-  const npc = TALK.near?.key
+  const [npc] = useState(() => TALK.beside?.key) // whoever she stood beside when she opened it
   function give(id) {
     const result = sbm.m.giveGift(npc, id)
     if (!result) return false
-    setPanel(null)
-    window.__sbReact?.(result.kind)
-    window.__sbSay?.(npc, result)
-    const actor = talkActor(npc)
-    if (actor && result.kind !== 'dislike') actor.st.gift = true
-    return result.kind
+    return thanks(npc, result)
   }
   return <Pocket key={start} start={start} s={G.s} change={emit} close={() => setPanel(null)} reset={onReset}
     eat={id => sbm.m.eatFood(id)} buff={id => sbm.m?.buffFor(id)} place={startPlace} neighbour={sbm.m && PROFILES[npc]?.name} gift={give}

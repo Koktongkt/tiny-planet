@@ -58,7 +58,7 @@ function Studio(){
       <button onClick={()=>go('room')}>Cottage</button>
     </div><Pocket s={s} change={()=>{}} close={()=>show(false)} photos={()=>[]}
       reset={()=>{save(sample());show(false);tell('Sample restored.')}}
-      neighbour="Kiko" gift={use} eat={use} buff={id=>FOOD[id.replace(/_perfect$/,'')]?.[0]}
+      neighbour="Koharu" gift={id=>use(id)&&{who:'koharu',pleased:true,after(){show(false);tell('Koharu loves it!')}}} eat={use} buff={id=>FOOD[id.replace(/_perfect$/,'')]?.[0]}
       place={id=>{use(id);show(false);tell('In the game you can now choose a location.')}}/></>:
       <div id="demo">Tiny Planet · Milestone E<h2>Satchel preview</h2>{message}<p>Sample inventory. Your game save is untouched.</p>
       <button onClick={returnToBag}>Open satchel</button></div>}</>

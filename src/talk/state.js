@@ -2,7 +2,7 @@
 export const NPCS = [] ; if (typeof window !== 'undefined') window.__npcs = NPCS // { key, w, obj (THREE.Group in planet space), st }
 // a villager wins the prompt (and E) unless a game target is close and she is not (same rule as the E handler)
 export const talkWins = (near) => !!TALK.near && !TALK.open && !(near && (near.seatPriority || TALK.nearD > 0.4))
-export const TALK = { locals: [], near: null, open: null, page: 0, lines: null, onOpen: null, recent: [], lastInside: false }
+export const TALK = { locals: [], near: null, beside: null, open: null, page: 0, lines: null, onOpen: null, recent: [], lastInside: false }
 // simple weather: one kind per in-game day (deterministic), only light touches (dialogue + cloud tint); there was none before
 const KINDS = ['clear', 'breezy', 'clear', 'cloudy', 'breezy', 'drizzle', 'clear']
 export const dailySkyKind = day => KINDS[((day * 5 + 3) % KINDS.length + KINDS.length) % KINDS.length]
@@ -27,6 +27,7 @@ export function registerLocal(npc){
     if(i<0)return
     TALK.locals.splice(i,1)
     npc.ready=false
+    if(TALK.beside===npc)TALK.beside=null
     if(TALK.near===npc){TALK.near=null;TALK.nearD=Infinity}
     if(TALK.open===npc)TALK.dismiss?.()
   }

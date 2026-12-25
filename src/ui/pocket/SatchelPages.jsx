@@ -41,7 +41,7 @@ function useActions({ s, eat, buff, place, release, gift, neighbour, tell, updat
     carried(s, id) && item.actions.includes('place') && { k: 'Place', run: run('Place', () => place(id)) },
     has && release && item.actions.includes('release') && { k: 'Release', run: run('Release', () => release(id)) },
     has && { k: 'Give', away: !neighbour, to: neighbour,
-      run: neighbour ? run('Give', () => { const art = shown(), kind = gift(id); if (kind) handOver(art, kind !== 'dislike'); else tell('Try another day') }, true) : () => tell('Walk up to a neighbour to give this') },
+      run: neighbour ? run('Give', () => { const art = shown(), r = gift(id); if (r) handOver(art, r.who, r.pleased).then(r.after); else tell('Try another day') }, true) : () => tell('Walk up to a neighbour to give this') },
   ].filter(Boolean).map(a => ({ ...a, label: pending !== a.k ? a.k : a.to ? 'To ' + a.to + '?' : 'Yes, ' + a.k.toLowerCase() }))
 }
 

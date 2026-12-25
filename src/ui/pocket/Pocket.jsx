@@ -24,13 +24,16 @@ const fresh = roomy => ({ filter: 'All', sort: 'As packed', stars: false, query:
 const beside = to => to.page === 'entry' ? { kind: section(to.id), found: 'All', query: null } : to.page === 'recipe' || to.page === 'uses' ? { ...shelfOf(to), query: null }
   : to.page === 'neighbour' ? { shelf: 'Neighbours' } : to.sec === 'satchel' ? { query: null } : {}
 
-export default function Pocket({ start = 'satchel', close, change, ...game }) {
+export default function Pocket({ start = 'satchel', close: exit, change, ...game }) {
   const roomy = !usePocket()
   const [trail, walk] = useState([{ sec: start }])
   const [view, set] = useReducer((a, b) => ({ ...a, ...b }), roomy, fresh)
   const [menu, setMenu] = useState(null), [msg, tell] = useState('')
   const [, redraw] = useReducer(n => n + 1, 0)
-  const root = useRef(null), back = useRef(null), scrolls = useRef({})
+  const root = useRef(null), back = useRef(null), scrolls = useRef({}), drawn = useRef(null)
+  // While a gift is handed over (play.js) the menu holds still, even if that was the last one.
+  const giving = () => root.current?.dataset.giving != null
+  const close = () => { if (!giving()) exit() }
   let here = trail[trail.length - 1]
   const before = trail[trail.length - 2], sec = here.sec
   const home = before?.sec === 'satchel' && sec !== 'satchel'
@@ -43,13 +46,13 @@ export default function Pocket({ start = 'satchel', close, change, ...game }) {
   const leave = () => { shut(); const to = trail[trail.length - 2]; if (roomy && to) set(beside(to)); walk(t => t.length > 1 ? t.slice(0, -1) : t) }
   const look = patch => { set(patch); if (roomy && Object.keys(patch).length) { shut(); walk(t => t[t.length - 1].page ? [{ sec }] : t) } }
   const update = () => { redraw(); change() }
-  back.current = () => menu?.id ? shut() : menu ? setMenu(null) : deep ? leave() : view.query != null ? look({ query: null }) : close()
+  back.current = () => giving() ? null : menu?.id ? shut() : menu ? setMenu(null) : deep ? leave() : view.query != null ? look({ query: null }) : close()
 
   useEffect(() => {
     root.current?.focus({ preventScroll: true })
-    const exit = e => { if (e.code === 'Escape') { e.stopImmediatePropagation(); back.current() } }
-    window.addEventListener('keydown', exit, true)
-    return () => window.removeEventListener('keydown', exit, true)
+    const key = e => { if (e.code === 'Escape') { e.stopImmediatePropagation(); back.current() } }
+    window.addEventListener('keydown', key, true)
+    return () => window.removeEventListener('keydown', key, true)
   }, [])
 
   const ctx = { ...game, root, view, look, menu, setMenu, go, pick, leave, update, tell, msg, close, roomy }
@@ -67,8 +70,9 @@ export default function Pocket({ start = 'satchel', close, change, ...game }) {
   }, [place, roomy || trail.length])
   useLayoutEffect(() => { if (roomy && here.page) root.current.querySelector('.pp-view [aria-current=true]')?.scrollIntoView({ block: 'nearest' }) }, [roomy, here.page, here.id])
 
+  if (giving()) return drawn.current
   const List = lists[sec], Page = pages[here.page]
-  return <div className="pk pp" ref={root} data-sec={sec} data-roomy={roomy || undefined} role="dialog" aria-modal="true" aria-label={sections.find(x => x[0] === sec)[1]} tabIndex={-1} onClickCapture={tapSound}
+  return drawn.current = <div className="pk pp" ref={root} data-sec={sec} data-roomy={roomy || undefined} role="dialog" aria-modal="true" aria-label={sections.find(x => x[0] === sec)[1]} tabIndex={-1} onClickCapture={tapSound}
     onKeyDown={e => { if (!roomy || e.key === 'Tab' || e.target.matches('input')) e.stopPropagation() }}
     onPointerDown={e => {
       if (menu && !e.target.closest('.pk-menu,.pk-item,.pp-more,.pp-tool')) shut()
