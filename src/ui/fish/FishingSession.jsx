@@ -29,7 +29,7 @@ export default function FishingSession({cast,live,finish,cancel,freeze}){
     return {roll,session}
   })
   useLayoutEffect(()=>{
-    const view=makeWaterView(roll.fishId,roll.size)
+    const view=makeWaterView(roll.fishId,roll.size,cast.hands)
     cast.companion?.join()
     cast.waterView=view
     cast.reel=session

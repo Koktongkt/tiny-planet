@@ -1,5 +1,5 @@
 // Rough try-out (?fishing=hands): drag back and flick to cast, flick up to strike, draw circles to wind,
-// pull against a run. No rings: the rod, the line and her body show the strain.
+// pull against a run. The bead shows each move, then follows the thumb along the same track.
 import React,{useEffect,useRef,useState} from 'react'
 import {handStep,thumb,HANDS} from '../../systems/handline.js'
 import {activity} from '../../collections/activity.js'
@@ -10,7 +10,7 @@ function say(s,easy){
   switch(s.state){
     case 'ready':return easy?['Hold to wind up','Let go to cast']:['Drag back, then flick','Further back casts further']
     case 'cast':return ['','']
-    case 'wait':return ['Watch the float','Let it nibble']
+    case 'wait':return s.spook>0?['Too soon!','It will come back, keep still']:['Watch the float','Keep still while it nibbles']
     case 'bite':return easy?['A bite!','Tap to strike']:['A bite!','Flick up to strike']
     case 'reel':
       if(s.run)return easy?['It’s running!','Let go until it tires']:['It’s running!','Pull '+(s.run.dir>0?'left':'right')]
@@ -20,6 +20,23 @@ function say(s,easy){
     default:return ['It slipped away','']
   }
 }
+const CIRCLE=2*Math.PI*36
+// While a thumb is down the bead is that thumb: how far back, how far round, how far to the side.
+function follow(el,s,g,steady){
+  if(!el)return
+  const live=g.held||steady&&(s.state==='reel'||s.pull>.05)
+  el.classList.toggle('live',live)
+  el.classList.toggle('tight',s.state==='reel'&&s.tension>.68)
+  const fill=el.querySelector('.fill'),bead=el.querySelector('.bead')
+  if(!bead)return
+  if(fill&&s.state==='reel'&&!s.run)fill.style.strokeDasharray=`${s.prog*CIRCLE} ${CIRCLE}`
+  if(!live){bead.style.transform='';return}
+  if(s.state==='reel'&&!s.run)bead.style.transform=`rotate(${s.crank}rad)`
+  else{
+    const k=s.state==='ready'?1-2*Math.max(0,s.pull):s.run?-s.run.dir*s.lean:g.pull()<0?-g.pull()*2-1:-1
+    bead.style.transform=`translateY(${-34*Math.max(-1,Math.min(1,k))}px)`
+  }
+}
 export default function Handline({cast,session:s,finish,cancel}){
   const [easy,setEasy]=useState(!!s.toggle),[,draw]=useState('')
   const easyRef=useRef(easy),hint=useRef(),calls=useRef()
@@ -27,7 +44,7 @@ export default function Handline({cast,session:s,finish,cancel}){
   useEffect(()=>{
     document.documentElement.classList.add('tp-handline')
     const g=thumb(Math.min(innerWidth,innerHeight)),keys=new Set()
-    let raf,last,ended=false,key='',tapped=false,letGo=false,wind=0,clicks=0,hadRun=false,shown=0
+    let raf,last,ended=false,key='',tapped=false,letGo=false,wind=0,clicks=0,hadRun=false
     const fx=(name,o)=>{try{window.__tpAudio?.fx?.(name,o)}catch{/* Sound never interrupts a cast. */}}
     const buzz=ms=>{try{navigator.vibrate?.(ms)}catch{/* iPhone browsers have none. */}}
     const winding=()=>keys.has('KeyE')||keys.has('Space')||keys.has('Enter')
@@ -47,7 +64,8 @@ export default function Handline({cast,session:s,finish,cancel}){
           if(auto&&letGo&&wind>.12){i.cast=true;i.power=wind}
           else if(!easy&&g.peak()>.2&&(letGo||g.speedUp()>.35)){i.cast=true;i.power=g.peak()}
           if(i.cast)cast.target=aimCast(cast.target,i.power)
-        }else if(s.state==='bite')i.strike||=!easy&&g.flick(28,.35)
+        }else if(s.state==='wait')i.strike||=!easy&&g.flick(34,.55)
+        else if(s.state==='bite')i.strike||=!easy&&g.flick(28,.35)
         else if(s.state==='lift')i.strike||=!easy&&g.flick(48,.75)
         else if(s.state==='reel'){
           if(hold)i.turn=dt*1.55
@@ -73,13 +91,9 @@ export default function Handline({cast,session:s,finish,cancel}){
           if(s.state==='caught'){activity('water',.86,'Fish lands');buzz(18)}
         }
       }
-      const now=s.state+(s.run?s.run.dir:'')
-      if(now!==key){key=now;shown=t;draw(now)}
-      if(hint.current){
-        // The ghost hint steps aside once the thumb is doing the move.
-        const doing=s.state==='reel'&&(s.run?s.run.against>.4:s.rate>.5)||s.state==='ready'&&s.pull>.15
-        hint.current.style.opacity=doing?0:.9
-      }
+      const now=s.state+(s.run?s.run.dir:'')+(s.state==='wait'&&s.spook>0)
+      if(now!==key){key=now;draw(now)}
+      follow(hint.current,s,g,winding()||easyRef.current)
       if((s.state==='caught'||s.state==='slipped')&&s.t>=1.16){ended=true;calls.current.finish(s.state==='caught');return}
       raf=requestAnimationFrame(step)
     }
@@ -112,11 +126,13 @@ export default function Handline({cast,session:s,finish,cancel}){
     }
   },[s,cast])
   const [head,sub]=say(s,easy),done=['caught','slipped'].includes(s.state)
-  const kind=easy?null:s.state==='ready'?'back':s.state==='bite'||s.state==='lift'?'up':s.state==='reel'?(s.run?(s.run.dir>0?'left':'right'):'circle'):null
+  const kind=easy?(s.state==='reel'&&!s.run?'circle':null):s.state==='ready'?'back':s.state==='bite'||s.state==='lift'?'up':s.state==='reel'?(s.run?(s.run.dir>0?'left':'right'):'circle'):null
   return <section className={'handline is-'+s.state+(s.run?' is-run':'')} aria-label="Fishing">
     <div className="hl-hint" ref={hint} aria-hidden="true">{kind&&<svg key={kind} className={'hl-'+kind} viewBox="-60 -60 120 120">
-      {kind==='circle'?<g className="spin"><path d="M0-38A38 38 0 1 1-33-19"/><path d="M-11-49 2-38-9-27"/><circle cx="-33" cy="-19" r="8"/></g>
-        :<g><g transform={{back:'rotate(180)',up:'',left:'rotate(-90)',right:'rotate(90)'}[kind]}><g className="go"><path d="M0 34V-30M-17-14 0-31 17-14"/><circle cy="38" r="8"/></g></g></g>}
+      {kind==='circle'?<><circle className="track" r="36"/><circle className="groove" r="36"/><circle className="fill" r="36" transform="rotate(-90)" strokeDasharray={`0 ${CIRCLE}`}/>
+        <g className="bead"><path className="tail" d="M31.2-18A36 36 0 0 1 36 0"/><circle cx="36" r="12"/></g></>
+        :<g transform={{back:'',up:'',left:'rotate(-90)',right:'rotate(90)'}[kind]}><path className="track" d="M0-34V34"/><path className="groove" d="M0-34V34"/>
+          <g className="hl-mark"><path className="mark" d="M-8-31 0-39 8-31"/></g><g className="bead"><circle r="12"/></g></g>}
     </svg>}</div>
     {head&&<div className="hl-say"><strong role="status">{head}</strong>{sub&&<small>{sub}</small>}</div>}
     <div className="hl-options">

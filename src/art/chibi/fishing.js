@@ -10,7 +10,7 @@ import {REEL} from '../../systems/fish.js'
 import { CAST_SECONDS } from '../../game/castSites.js'
 import {swell,waveHeight} from '../../world/harbourSwell.js'
 import { planetRef } from '../../common.jsx'
-import { R, LAKE_W, HARB_W } from '../../world.js'
+import { R, LAKE_W, HARB_W, height } from '../../world.js'
 import { reachHand } from './cartGrip.js'
 import { HANDS } from '../../systems/handline.js'
 import { WATER_DROP } from '../../world/shoreSetting.js' // water is drawn this much below its gameplay level
@@ -72,7 +72,8 @@ export function fishPose(F, B, st, dt, t, L) {
   else if (P === 'bite') { const yank = .14* Math.exp(-k*6)+.035*Math.sin(t*8); rp = 0.2 - yank; lean = 0.1; head = 0.16; upR = -1.0; foR = -0.45; mood = 'wow' }
   else if (H && (P === 'reel' || P === 'lift')) { // braced; the rod answers the thumb's side pull, the fish's weight and each turn of the reel
     const lean2=H.lean,beat=Math.sin(H.crank)*Math.min(1,H.rate),work=Math.min(1,Math.abs(lean2)+H.yank)
-    rp=.72+.5*H.yank+.16*Math.abs(lean2)-.26*(F.tension||0)+.035*beat; ry=-.72*lean2+((F.fx??.5)-.5)*.28
+    const shake=H.run?(H.run.stamina??1)*.035*Math.sin(t*23):0 // the fish's own beats come up the rod
+    rp=.72+.5*H.yank+.16*Math.abs(lean2)-.26*(F.tension||0)+.035*beat+shake; ry=-.72*lean2+((F.fx??.5)-.5)*.28
     lean=-.05-.17*work+.02*beat; twist=-.42*lean2+.12; head=.05-.05*H.yank
     upR=-.95-.4*H.yank-.12*work; foR=-.8; zR=-.05; upL=-.95; foL=-1; zL=.4
     mood=H.run||(F.tension||0)>.6?'strain':H.yank>.3?'wow':null; st.brace=.55+.45*work }
@@ -204,6 +205,14 @@ function twoHands(FS,F,H,B,L,dt,root){
   FS.rod.position.copy(FS.rod.parent.worldToLocal(_grip))
 }
 
+// Wound in along a straight line, the float would sink under a curved lake or a sloping river. Set it back on the water.
+function keepAfloat(p,sp){
+  const world=planetRef.current.matrixWorld,length=planetRef.current.worldToLocal(p).length()
+  p.divideScalar(length)
+  const level=sp.zone==='river'?Math.min(sp.surface+.08,R+height(p)-.012-WATER_DROP+.005):sp.zone==='sea'||sp.zone==='rocks'?Math.max(sp.surface,sp.surface+waveHeight(p,swell)):sp.surface
+  p.multiplyScalar(level).applyMatrix4(world)
+}
+
 /** after her pose: hold the rod in her right fist, string the line from the tip to the bobber, fly / bob / pull the bobber */
 export function fishPost(FS, B, F, L, t, dt, root) {
   const w = L.fw ?? 0, vis = w > 0.02; FS.rod.visible = FS.line.visible = FS.bob.visible = vis; if (!vis) { FS.has = false; FS.design=null; return }
@@ -241,6 +250,7 @@ export function fishPost(FS, B, F, L, t, dt, root) {
     FS.tgt.addScaledVector(_f,haul*session.prog)
     _f.cross(_up).normalize()
     FS.tgt.addScaledVector(_f,(session.fx-.5)*.29)
+    if(H&&sp?.surface&&planetRef.current)keepAfloat(FS.tgt,sp)
   }
   if (P === 'cast' || P === 'ready') { const fly = THREE.MathUtils.clamp((k-.56)/.37,0,1)
     if (fly <= 0) { bp.copy(tip).addScaledVector(_up, -0.042); FS.from.copy(bp); FS.released=false; sag = 0 } // hanging at the tip while she winds up
@@ -269,7 +279,8 @@ export function fishPost(FS, B, F, L, t, dt, root) {
   }
   FS.line.material.color.set(H&&(F.tension||0)>.78?'#ff9a7d':'#fbf8f0')
   FS.bob.position.copy(bp); FS.bob.quaternion.copy(root.getWorldQuaternion(_q))
-  if(session)cast.waterView?.draw(FS.bob,session,dip,B.foL,FS.rod.parent?.position)
+  if(session)cast.waterView?.draw(FS.bob,session,dip,B.foL,FS.rod.parent?.position,dt)
+  if(H&&cast)(cast.floatAt??=new THREE.Vector3()).copy(P==='cast'||P==='ready'?FS.tgt:bp) // the camera keeps this in view
   // line: tip -> bobber with a parabolic sag (planet-local "down")
   const arr = FS.line.geometry.attributes.position.array
   for (let i = 0; i <= BOB_N; i++) { const u = i / BOB_N; const x = tip.x + (bp.x - tip.x) * u, y = tip.y + (bp.y - tip.y) * u, z = tip.z + (bp.z - tip.z) * u, s = -4 * sag * u * (1 - u)

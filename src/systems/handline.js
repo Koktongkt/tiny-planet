@@ -2,14 +2,14 @@
 // Shares the session shape of systems/fish.js, so the water view, sounds and landing keep working.
 import {newReel,RARE,FISH} from './fish.js'
 
-export const HANDS={castS:1.05,biteS:2.6,liftS:2.2,slackS:9,maxRate:3.1}
+export const HANDS={castS:1.05,biteS:1.7,liftS:1.8,slackS:7,maxRate:3.1,spooks:3}
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
-// Small fish take a few turns. Rarer and longer ones take more, and run more often.
+// Every fish runs at least once. Rarer and longer ones take more turns, run more often and double back.
 export function handSession(fishId,seed=1,size){
   const s=newReel(fishId,seed,size),rank=RARE[FISH[fishId].rarity]??0
-  const runs=rank+(s.size>=40&&rank<3?1:0)
+  const runs=1+rank+(s.size>=40&&rank<2?1:0)
   return Object.assign(s,{hands:true,state:'ready',pull:0,peak:0,power:0,crank:0,rate:0,lean:0,yank:0,lift:0,
-    turns:3.4+rank*1.5+Math.min(2.5,s.size/45),clicks:0,
+    turns:4.2+rank*1.5+Math.min(2.8,s.size/40),clicks:0,spook:0,spooks:0,rank,
     runs:Array.from({length:runs},(_,i)=>(i+.75)/(runs+.7)),run:null})
 }
 function enter(s,state){s.state=state;s.t=0;return s}
@@ -18,6 +18,7 @@ function enter(s,state){s.state=state;s.t=0;return s}
 export function handStep(s,dt,i){
   s.t+=dt
   s.yank=Math.max(0,s.yank-dt*1.9)
+  s.spook=Math.max(0,s.spook-dt*.8)
   if(s.state==='ready'){
     s.pull+=(i.pull-s.pull)*Math.min(1,dt*16)
     if(i.cast){s.power=clamp(i.power??s.pull,.15,1);enter(s,'cast')}
@@ -25,6 +26,12 @@ export function handStep(s,dt,i){
   }
   if(s.state==='cast')return s.t>=HANDS.castS?enter(s,'wait'):s
   if(s.state==='wait'){
+    // Striking at a nibble frightens it off. It comes back, but only so often.
+    if(i.strike&&s.t>.35&&s.spook<.4){
+      s.spook=1;s.spooks++;s.nibble=0;s.yank=.5
+      if(s.spooks>=HANDS.spooks&&!s.gentle)return enter(s,'slipped')
+      s.wait=s.t+2.5+.35*s.spooks
+    }
     const left=s.wait-s.t
     s.lift+=((i.pull<0?-i.pull:0)-s.lift)*Math.min(1,dt*10)
     s.nibble=Math.max(0,1-Math.abs(left-1.02)*6,1-Math.abs(left-.45)*7)
@@ -36,7 +43,9 @@ export function handStep(s,dt,i){
   }
   if(s.state==='lift'){
     s.rate*=Math.exp(-dt*8)
-    if(i.strike||s.t>=HANDS.liftS){s.yank=1;return enter(s,'caught')}
+    if(i.strike||s.quiet&&s.t>=.6){s.yank=1;return enter(s,'caught')}
+    // Too slow to lift it: the fish dives again and has to be wound back in.
+    if(s.t>=HANDS.liftS*(s.gentle?1.65:1)){s.prog=.78;s.idle=0;return enter(s,'reel')}
     return s
   }
   if(s.state!=='reel')return s
@@ -53,29 +62,75 @@ export function handStep(s,dt,i){
   if(!s.run&&nextRun!=null&&s.prog>=nextRun){
     s.runs.shift()
     const dir=(s.side*(s.runs.length%2?1:-1))
-    s.run={dir,stamina:1,t:0}
+    s.run={dir,stamina:1,t:0,turns:s.rank>=1?1:0}
   }
-  let aim=.3+Math.min(.34,s.rate*.13)
+  let aim=.3+Math.min(.4,s.rate*.14)
   if(s.run){
     const r=s.run
     r.t+=dt
     // Pull against the fish and it tires. Winding while it runs strains the line.
     const against=i.easy?(i.held?0:.62):clamp(-s.lean*r.dir,0,1)
     r.against=against
-    r.stamina-=dt*(.17+.5*against)
-    aim=.62+(1-against)*.16+Math.min(1,s.rate*.75)*.42
-    s.prog=Math.max(0,s.prog-dt*.05*(1-against))
+    r.stamina-=dt*(.1+.48*against)
+    // A stronger fish doubles back half way through, so the pull has to change sides.
+    if(r.turns&&r.stamina<.5){r.turns--;r.dir=-r.dir;s.tension*=.8}
+    aim=.6+(1-against)*.27+Math.min(1,s.rate*.75)*.36
+    s.prog=Math.max(0,s.prog-dt*.07*(1-against))
     s.fx+=(.5-r.dir*.46-s.fx)*Math.min(1,dt*2.6)
     if(r.stamina<=0){s.run=null;s.rested=s.t}
   }else{
-    s.fx+=(.5+.13*Math.sin(s.t*1.7+s.side)*(1-s.prog*.7)-s.fx)*Math.min(1,dt*2.4)
+    // Between runs it follows the rod: lean left and it is led left.
+    s.fx+=(.5-s.lean*.3+.13*Math.sin(s.t*1.7+s.side)*(1-s.prog*.7)-s.fx)*Math.min(1,dt*2.4)
     s.prog=Math.min(1,s.prog+turned/s.turns)
+    if(s.idle>.7)s.prog=Math.max(0,s.prog-dt*.035) // a slack line lets it drift back out
   }
-  s.tension+=(aim-s.tension)*Math.min(1,dt*(aim>s.tension?(s.run?.75:1.35):2.6))
+  s.tension+=(aim-s.tension)*Math.min(1,dt*(aim>s.tension?(s.run?.7:1.35):2.6))
   s.tension=clamp(s.tension,.04,s.quiet?.8:1.05)
   s.idle=turned>0||s.run?0:s.idle+dt
   if(s.tension>=1||s.idle>=HANDS.slackS*(s.gentle?1.5:1))return enter(s,'slipped')
   return s.prog>=1?enter(s,'lift'):s
+}
+
+// How the fish swims, seen from above, so it answers the same hand that moves her. Lengths are in the water's units;
+// x is her left and z is away from her. a is where the nose points: 0 is toward her, positive is her left.
+export const newSwim=()=>({x:0,z:.4,a:0,phase:0,amp:.5,bend:0,show:0})
+export function fishSwim(v,s,dt,L){
+  const ease=k=>Math.min(1,dt*k)
+  let a=0,beat=6,amp=.5,show=.9,x,z,snap=9,bend=0
+  if(s.state==='wait'){
+    // Circles in, noses the float on each nibble and bolts if she strikes too soon.
+    const far=clamp((s.wait-s.t-.7)/2,0,1),phi=1.15*Math.sin(s.t*.85+s.side)
+    const gap=.5*L+.02+.24*far+.045*(1-s.nibble)+.2*s.spook
+    x=gap*Math.sin(phi);z=gap*Math.cos(phi)
+    a=-phi+.7*far*Math.cos(s.t*.85+s.side)+(s.spook>.25?Math.PI:0)
+    beat=5+5*s.nibble+16*s.spook;amp=.45+.4*s.nibble+.8*s.spook;show=.45+.45*(1-far);snap=4+6*s.nibble
+  }else{
+    if(s.state==='bite'){a=s.side*2.5;beat=15;amp=1}
+    else if(s.state==='lift'){a=.55*Math.sin(s.t*13);beat=24;amp=1.4;show=1}
+    else if(s.state==='slipped'){a=Math.PI*.95;beat=20;amp=1.2;show=.9*Math.max(0,1-s.t*1.1)}
+    else if(s.run){
+      // It heads out to its side. Pulling against it bends its nose back toward her and wears it down.
+      const r=s.run,g=r.against||0
+      a=-r.dir*(2.05-.95*g)+.16*Math.sin(s.t*19)*r.stamina
+      beat=11+13*r.stamina;amp=.75+.65*r.stamina;bend=r.dir*.5*g
+    }else{
+      // Wound in, it is led by the nose. With no pull on the line it turns away and holds its ground.
+      const pull=Math.min(1,s.rate*.8)
+      a=-s.lean*.65+(1-pull)*s.side*(1.15+.25*Math.sin(s.t*1.6))+pull*.2*Math.sin(s.crank)
+      beat=6+7*pull;amp=.45+.4*pull+.3*s.yank
+    }
+    // The line holds it by the mouth, so the body trails behind the float.
+    x=-Math.sin(v.a)*.47*L;z=Math.cos(v.a)*.47*L
+    if(s.state==='slipped')z+=s.t*.5,x+=s.side*s.t*.16
+    snap=30
+  }
+  const turn=Math.atan2(Math.sin(a-v.a),Math.cos(a-v.a)),step=turn*ease(s.state==='wait'?4:6.5)
+  v.a+=step
+  v.bend+=(clamp(bend-turn*.35,-.6,.6)-v.bend)*ease(9)
+  v.x+=(x-v.x)*ease(snap);v.z+=(z-v.z)*ease(snap)
+  v.phase=(v.phase+dt*beat)%(Math.PI*200)
+  v.amp+=(amp-v.amp)*ease(6);v.show+=(show-v.show)*ease(5)
+  return v
 }
 
 // Reads a thumb. Circles count by how far the direction of travel turns, so they can be drawn anywhere,
