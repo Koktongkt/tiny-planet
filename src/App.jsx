@@ -16,6 +16,7 @@ import { northWood, northTrees, northLogBlocks, inNorthGround, nearNorthWalk, ne
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
 import {coastRocks} from './world/coastRocks.js'
+import {coastFinds} from './world/coastFinds.js'
 import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
 import {guestBank,restingAtLake} from './world/lakeBank.js'
 import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
@@ -326,7 +327,7 @@ function LegacyGround() {
 
 // ship trim: Path / Stream ribbons (+ their shaders) live in the riverProps lazy chunk now (startup index -~2 KB gz)
 const PathLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Path }))), StreamLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Stream })))
-const BankRocksLazy = lazy(() => import('./world/BankRocks.jsx'))
+const BankRocksLazy = lazy(() => import('./world/BankRocks.jsx')), CoastLifeLazy = lazy(() => import('./world/CoastLife.jsx'))
 const RiverStonesLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.RiverStones })))
 
 // Keeper's Peak: the rock she stands on and the faces she cannot climb (world/keeperFloor.js, fetched near the peak)
@@ -626,7 +627,7 @@ const NORTH_BIG = NORTH_TREES.filter(t => t.role === 'edge')
 const NORTH_CULL = northWood ? [NORTH_CENTRE] : undefined
 const EDGE_TREES = [...DENSE_TREES, ...NORTH_TREES].filter(t => t.role === 'edge'), SAPLINGS = [...DENSE_TREES, ...NORTH_TREES].filter(t => t.role === 'sapling')
 const NORTH = northWood ? { trees: NORTH_TREES, anchors: [...NORTH_TREES, ...DENSE_TREES, ...WILD.wild], ctx: NORTH_CTX } : null
-if(!OLD_WORLD) addBlockers('coast',[...coastGarden.map(({id,...b})=>({...b,what:id})),...[...skerries,...coastRocks].map(({n,r})=>({n,r})),...coastPosts,...coastHouses,...coastStalls,{n:coastLight.n,r:.402/R}])
+if(!OLD_WORLD) addBlockers('coast',[...coastGarden.map(({id,...b})=>({...b,what:id})),...[...skerries,...coastRocks].map(({n,r})=>({n,r})),...coastFinds,...coastPosts,...coastHouses,...coastStalls,{n:coastLight.n,r:.402/R}])
 addBlockers('zone', ZONE_COLLIDERS.filter(c => (OLD_WORLD || !MILL_FIELD.includes(c.n)) && !(woodland && CAMPHORS.some(t=>t.n===c.n))).map(c => ({ ...c, usable: c.n === Zc.lake || c.n === Zc.harbour /* the dock and the quays stand over them */, what: c.n === Zc.lake ? 'lake' : c.n === Zc.harbour ? 'harbour' : c.n === Zc.cliff ? 'cliff' : c.n === Zc.giant ? 'giantTree' : c.n === millSite ? 'mill' : HARBOUR_HOUSES.includes(c.n) ? 'harbourHouse' : MILL_FIELD.includes(c.n) ? 'millField' : CAMPHORS.some(k => k.n === c.n) ? 'camphor' : 'ruinColumn' })))
 if (!OLD_WORLD) addBlockers('lakeFragment',fragmentBlocks)
 if (!OLD_WORLD) addBlockers('museum', museumBlocks.map(c => ({ ...c, what:'museum' })))
@@ -2363,7 +2364,7 @@ function Planet() {
     {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><FootprintsLazy P={P} st={PST} home={HOME} /></Suspense>}
     <Traveller /><HomeLayer />{k >= 4 && <Details />}
     {k >= 4 && <Fireflies />}{k >= 4 && <Suspense fallback={null}><RiverStonesLazy colliders={COLLIDERS} houses={HOUSES} touch={TOUCH} /></Suspense>}
-    {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><OutdoorScenery><BankRocksLazy /></OutdoorScenery></Suspense>}
+    {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><OutdoorScenery><BankRocksLazy /><CoastLifeLazy /></OutdoorScenery></Suspense>}
     {k >= 4 && GAMEON && <GameSlot />}
   </group></group>
 }

@@ -130,6 +130,8 @@ export function buildVeg(env) {
   if (env.dense) { const study = mulberry32(20261223); for (const p of env.dense) add(p.id, p.n, PRESETS.forest, study, p.s) }
   // the river's bank pockets (bankPlants.js): own seed
   if (env.bankPlants) { const river = mulberry32(2413); for (const p of env.bankPlants) add(p.id, p.n, PRESETS.lake, river, p.s, p.lift) }
+  // the sea coast's pockets (coastLife.js): own seed
+  if (env.coastPlants) { const coast = mulberry32(2513); for (const p of env.coastPlants) add(p.id, p.n, PRESETS.meadow, coast, p.s, p.lift) }
   if(env.railPlants){
     const railSeed=mulberry32(6589)
     for(const p of env.railPlants)add(p.id,p.n,PRESETS.verge,railSeed,p.s,p.lift)

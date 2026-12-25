@@ -8,7 +8,7 @@ import { PIERS, LAKE_DOCK_B } from '../../src/world/zoneLayout.js'
 import { shoreDist } from '../../src/world/shore.js'
 import { turfBank } from '../../src/world/groundGeo.js'
 import { buildShoreKit, chunkKit, KEEP_CLEAR } from '../../src/world/shoreKit.js'
-import { coastRocks, coastReaches } from '../../src/world/coastRocks.js'
+import { coastRocks, coastReaches, footRocks } from '../../src/world/coastRocks.js'
 import { skerries } from '../../src/world/harbourPlan.js'
 
 const kit = buildShoreKit(), tris = (g) => g ? g.index.count / 3 : 0
@@ -54,7 +54,7 @@ test('build time', () => {
 test("the coast's rocks: in the water just off the bank, clear of the harbour's own", () => {
   for (const { n, s } of coastRocks) {
     const d = shoreDist(n)
-    assert.ok(d < -.1 && d > -.6, `rock ${d.toFixed(2)} from the shore`); assert.ok(height(n) < SEA_W, 'rock on land')
+    assert.ok(footRocks.some(f => f.n === n) ? d < 0 && d > -.3 : d < -.1 && d > -.6, `rock ${d.toFixed(2)} from the shore`); assert.ok(height(n) < SEA_W, 'rock on land')
     assert.ok(skerries.every(k => k.n.angleTo(n) * R > 1), "rock among the harbour's")
   }
   const reaches = coastReaches(); assert.ok(reaches.length <= 6); assert.equal(reaches.reduce((a, r) => a + r.rocks.length, 0), coastRocks.length)
