@@ -1,7 +1,7 @@
 // Catch one of the live fireflies. The old fixed ones are gone; their ids stay as the night's allowance, so the
 // daily limit and the save format are unchanged.
 import { Vector3 } from 'three'
-import { R } from '../world.js'
+import { R, height } from '../world.js'
 import { T } from '../common.jsx'
 import { ACT } from '../act.js'
 import { NEAR } from '../game/near.js'
@@ -67,7 +67,8 @@ export function liveCatch(G, GAME, add) {
     take('firefly')
     const fly = caught.pop()
     fly?.swarm.hide(fly.i, false)
-    ACT.spark = { t0: performance.now(), pos: GAME.P.pos.clone().addScaledVector(GAME.P.n, .22), n: 8, col: 'gold' }
+    const n = GAME.P.n.clone().normalize()
+    ACT.spark = { t0: performance.now(), pos: n.multiplyScalar(R + height(n) + .22), n: 8, col: 'gold' }
     return true
   }
   // For checks: the ground under a fly that is out near n.
