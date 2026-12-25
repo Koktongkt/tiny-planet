@@ -1,45 +1,26 @@
-// Stage C DOM side (lazy chunk): journal (fish / relics / forage / photos), ruins museum donations, photo-mode bar, train
+// Stage C DOM side (lazy chunk): ruins museum donations, photo-mode bar, train
 // ride chip and the first-day tutorial note. These are Codor's plain fallbacks on the existing paper styles; Studio's
-// Journal / DonateCard / PhotoMode / RideOverlay / TutorialNote replace them by props when art-c lands.
+// DonateCard / PhotoMode / RideOverlay / TutorialNote replace them by props when art-c lands.
 import React, { Suspense, lazy, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { G, emit, count } from '../game/store.js'
 import { VIEW, subscribeView } from '../common.jsx'
-import { ITEMS } from '../game/items.js'
 import { Icon } from '../game/icons.jsx'
-import { FISH_TEXT } from '../game/itemsC.js'
 import { TOUCH } from '../touch.jsx'
 import { SC, RIDE, PH, STOP_NAME } from './liveC.js'
 import { withProgress, TUTORIAL_SIGNER } from '../ui/tutorial/steps.js'
 import { registerFishIcons } from '../art/fish/icons.jsx'
-import { useBookFits } from '../ui/journal/book/useBookFits.js'
-import { ART as BOOK } from '../ui/journal/book/preload.js'
 import './panelsC.css'
 const TutorialNote = lazy(() => import('../ui/tutorial/TutorialNote.jsx'))
 const CatchCard = lazy(() => import('../ui/fish/CatchCard.jsx'))
 const PhotoMode = lazy(() => import('../ui/photo/PhotoMode.jsx'))
 const TravelHUD=lazy(()=>import('../art/train/TravelHUD.jsx'))
 const RideOverlay = lazy(() => import('../ui/ride/RideOverlay.jsx'))
-registerFishIcons() // species icons for the journal (Studio, art/fish/icons.jsx)
+registerFishIcons() // species icons (Studio, art/fish/icons.jsx)
 const close = () => { G.ui.panel = null; emit() }
-const label = (e) => e.kind === 'fish' ? FISH_TEXT[e.id]?.name : ITEMS[e.id]?.name
-function Book({ title, icon, children }) {
-  return <div className="tp-veil" onPointerDown={e => { if (e.target === e.currentTarget) close() }}><div className="tp-panel paper wide tpc-book">
-    <div className="tp-head"><Icon id={icon} size={44} /><h3>{title}</h3><button className="tp-x" onClick={close} aria-label="close"><Icon id="close" size={32} wash={false} /></button></div>
-    <div className="tp-scroll">{children}</div></div></div>
-}
 // Hoshino's catalogue card (museum plinths / tank slots), lazy
 const Exhibitions = lazy(()=>import('../ui/museum/Exhibitions.jsx'))
 
-// the leather journal book (Quests, People, Recipes, Discoveries, Memories) when it fits; smaller screens open the journal
-// page of the phone's satchel instead (PhoneJournal in game/UI.jsx)
-const LeatherBook = lazy(() => import('../ui/journal/book/JournalBook.jsx'))
-function Journal() {
-  const onClose = () => { G.ui.atBench = false; close() }
-  // preloaded (preload.js): draw the book straight away like the Bag; only a J pressed before that waits on the lazy chunk
-  if (!useBookFits()) return null
-  return BOOK.Book ? <BOOK.Book onClose={onClose} /> : <LeatherBook onClose={onClose} />
-}
 function Donate() {
   const d=G.ui.donate
   if(!d)return null
@@ -80,6 +61,6 @@ function Catch() {
 }
 export function StageCPanels() {
   const p = G.ui.panel
-  return <Suspense fallback={null}>{p === 'journal' && <Journal />}{p === 'donate' && <Donate />}<Photo />{SC.service ? <TravelHUD service={SC.service}/> : <Ride />}<Tutorial /><Catch /></Suspense>
+  return <Suspense fallback={null}>{p === 'donate' && <Donate />}<Photo />{SC.service ? <TravelHUD service={SC.service}/> : <Ride />}<Tutorial /><Catch /></Suspense>
 }
 export default StageCPanels

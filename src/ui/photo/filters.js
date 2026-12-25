@@ -73,14 +73,14 @@ export function gradeCanvas(src, id = 'none', opts = {}) {
     return opts.frame ? paperFrame(c, opts.caption) : c
   })
 }
-// a soft paper mat with a handwritten caption (TPSerif), like a photo tucked into a journal
+// a soft paper mat with a caption, like a photo tucked into a journal
 function paperFrame(img, caption = '') {
   const w = img.width, h = img.height, m = Math.round(Math.min(w, h) * 0.045), bot = Math.round(m * (caption ? 2.6 : 1))
   return photoCanvas(w + m * 2, h + m + bot, c => {
     const x = c.getContext('2d')
     const g = x.createLinearGradient(0, 0, 0, c.height); g.addColorStop(0, '#fbf4e4'); g.addColorStop(1, '#efe2c4'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height)
     x.drawImage(img, m, m); x.strokeStyle = 'rgba(59,47,34,.55)'; x.lineWidth = Math.max(1.5, m * 0.06); x.strokeRect(m, m, w, h)
-    if (caption) { x.fillStyle = '#3b2f22'; x.font = `italic 500 ${Math.round(bot * 0.42)}px TPSerif, "Cormorant Garamond", Georgia, serif`; x.textBaseline = 'middle'; x.fillText(caption, m * 1.2, h + m + bot / 2) }
+    if (caption) { x.fillStyle = '#3b2f22'; x.font = `500 ${Math.round(bot * 0.42)}px Fredoka, sans-serif`; x.textBaseline = 'middle'; x.fillText(caption, m * 1.2, h + m + bot / 2) }
     return c
   })
 }

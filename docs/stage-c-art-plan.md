@@ -264,7 +264,7 @@ Audio: `train` layer (clack rhythm tied to speed, brake hiss, whistle on depart)
 Codor: stops/dwell + speed curve in Train(), boarding prompt, parenting her to the car, ride camera (Studio gives `RIDE_CAM` offsets),
 station placement on the ring, a walk route from the village to the nearest station, alight logic.
 ### 7. Journal + ruins museum + Professor Hoshino — BUILT (see top)
-(Historical: the notebook was removed on 25 December 2026. Phones use the [Cloud pocket](world-collections.md#phone-pages-cloud-pocket) journal, wider screens the leather book.)
+(Historical: the notebook was removed on 25 December 2026. The journal is now part of the [Cloud pocket](cloud-pocket.md) menus.)
 `src/ui/journal/Journal.jsx` `<Journal tab={'fish'|'relics'|'forage'|'photos'} entries={Entry[]} onTab onClose />` (parchment book, sketch
 silhouettes for unseen). Entry `{ id, kind:'fish'|'relic'|'forage', seen, count, best?:cm, firstDay?, donated }`.
 `src/art/museum/MuseumExterior.jsx` `<Museum n spin quality />` (small hall beside the ruins). `src/art/museum/MuseumInterior.jsx`

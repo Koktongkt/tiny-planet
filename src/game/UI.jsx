@@ -16,10 +16,10 @@ import PLANET_ART from '../assets/ui/planet-btn.webp'
 import { weatherFor } from '../talk/state.js'
 const Kitchen=lazy(()=>import('../kitchen/Kitchen.jsx'))
 const Workshop=lazy(()=>import('../making/Workshop.jsx'))
-const BagSatchel = lazy(() => import('../ui/bag/BagSatchel.jsx'))
+const loadBag = () => import('../ui/bag/BagSatchel.jsx')
+const BagSatchel = lazy(loadBag)
 import { QuestTracker, Hotbar, fireHot, HOT_N } from '../ui/glass/HudExtras.jsx'
 import { armAudio } from '../audio/arm.js'
-import { useBookFits } from '../ui/journal/book/useBookFits.js'
 import { bootStage, BootMark } from '../boot.js'
 import { rideShows } from '../ui/ridePlace.js'
 const FishingSession=lazy(()=>import('../ui/fish/FishingSession.jsx'))
@@ -35,7 +35,7 @@ idle(async () => {
   SBM.m = await import('../systems/live.js'); window.__sbReady = true; emit()
   SEM.m = await import('../systems/liveE.js'); window.__seReady = true; emit()
   SCM.m = await import('../systems/liveC.js'); window.__scReady = true; emit()
-  import('../ui/journal/book/preload.js').then(j => j.preloadJournal())
+  if (!TOUCH) loadBag().catch(() => {}) // the first B or J opens at once; phones fetch it when it is opened
   bootStage('systems', 1)
 })
 const SCM = { m: null }
@@ -90,8 +90,7 @@ function BagPanel({ start }) {
     if (confirm('Start over? Your bag, tools, decor and the bridge will be reset.')) { reset(); setPanel(null) }
   }} /></Suspense>
 }
-// The leather journal needs room (PanelsC.jsx draws it). Smaller screens get the journal page of the phone's satchel.
-function PhoneJournal() { return useBookFits() ? null : <BagPanel start="journal" /> }
+// Only until the Workshop has loaded, or if it can't: the recipe pages (ui/pocket) and the Workshop do this from then on.
 function Recipes() {
   const bench = G.ui.atBench && G.near?.kind === 'bench' || q.get('ui') === 'craft'
   const cats = ['Tools', 'Food', 'Garden', 'Keepsakes', 'Decor', 'Unlock']
@@ -169,16 +168,16 @@ function PhoneMenu({ mode, onClose }) {
   const openMap = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }))
   return <>
     <div className="tp-menu-back" onPointerDown={onClose} />
-    <div className="tp-menu paper" role="menu" aria-label="Menu">
+    <div className="tp-menu" role="menu" aria-label="Menu">
       <div className="tp-menu-grid">
-      {ride.menu && <button className="tp-tile paper tp-ridebtn" onClick={() => go(() => SEM.m.toggle())} aria-label={ride.label}><Icon id="bike" size={32} /><span>{ride.label}</span></button>}
-      <button className="tp-tile paper" onClick={() => go(openMaking)}><Icon id="book" size={32} /><span>Recipes</span></button>
-      {SCM.m && <button className="tp-tile paper tp-jbtn" onClick={() => go(() => setPanel('journal'))} aria-label="Journal"><Icon id="book" size={32} /><span>Journal</span></button>}
-      {SCM.m && <button className="tp-tile paper tp-cambtn" onClick={() => go(() => SCM.m.photo(true))} aria-label="Photo mode"><Icon id="sun" size={32} /><span>Photo</span></button>}
-      <button className="tp-tile paper" onClick={() => go(openMap)} aria-label="Map"><MapGlyph /><span>Map</span></button>
-      <button className="tp-tile paper tp-notebtn" onClick={() => go(openNote)} aria-label="Grandma's note"><PinGlyph /><span>Grandma's note</span><small>{nDone}/{STEP_IDS.length}</small></button>
-      <button className="tp-tile paper tp-gearbtn" onClick={() => go(() => setPanel('settings'))} aria-label="Settings"><Icon id="gear" size={32} /><span>Settings</span></button>
-      <button className="tp-tile paper" onClick={() => go(() => tapKey('v', 'KeyV'))} aria-label={walk ? 'Planet view' : 'Back to walking'}><GlobeGlyph /><span>{walk ? 'Planet view' : 'Walk'}</span></button>
+      {ride.menu && <button className="tp-tile tp-ridebtn" onClick={() => go(() => SEM.m.toggle())} aria-label={ride.label}><Icon id="bike" size={32} /><span>{ride.label}</span></button>}
+      <button className="tp-tile" onClick={() => go(openMaking)}><Icon id="book" size={32} /><span>Recipes</span></button>
+      {SCM.m && <button className="tp-tile tp-jbtn" onClick={() => go(() => setPanel('journal'))} aria-label="Journal"><Icon id="book" size={32} /><span>Journal</span></button>}
+      {SCM.m && <button className="tp-tile tp-cambtn" onClick={() => go(() => SCM.m.photo(true))} aria-label="Photo mode"><Icon id="sun" size={32} /><span>Photo</span></button>}
+      <button className="tp-tile" onClick={() => go(openMap)} aria-label="Map"><MapGlyph /><span>Map</span></button>
+      <button className="tp-tile tp-notebtn" onClick={() => go(openNote)} aria-label="Grandma's note"><PinGlyph /><span>Grandma's note</span><small>{nDone}/{STEP_IDS.length}</small></button>
+      <button className="tp-tile tp-gearbtn" onClick={() => go(() => setPanel('settings'))} aria-label="Settings"><Icon id="gear" size={32} /><span>Settings</span></button>
+      <button className="tp-tile" onClick={() => go(() => tapKey('v', 'KeyV'))} aria-label={walk ? 'Planet view' : 'Back to walking'}><GlobeGlyph /><span>{walk ? 'Planet view' : 'Walk'}</span></button>
       </div>
       <p className="tp-menu-tip">Touch the lower-left and drag to walk · drag elsewhere to look · ✋ to gather. Turn sideways for a wider view.</p>
     </div>
@@ -199,13 +198,15 @@ function PhoneCorners() {
     {menu && <PhoneMenu mode={mode} onClose={() => setMenu(false)} />}
   </>
 }
+/** from the workbench or the cookbook to the other tabs */
+const visit = k => setPanel(k === 'satchel' ? 'bag' : k)
 export function GameUI() {
   useGame()
   const [view, setView] = useState(VIEW.mode)
   useEffect(() => subscribeView(setView), [])
   useEffect(() => {
     const k = (e) => {
-      if (['bag','workshop','kitchen'].includes(G.ui.panel) && (e.code === 'Tab' || (e.target?.matches?.('input,select') && e.code !== 'Escape'))) return
+      if (['bag','guide','journal','workshop','kitchen'].includes(G.ui.panel) && (e.code === 'Tab' || (e.target?.matches?.('input,select') && e.code !== 'Escape'))) return
       if (e.repeat || (G.ui.panel === 'cottage' && e.code !== 'Escape')) return
       if (G.ui.fish || G.ui.lock || G.ui.cook || ['catch','together'].includes(G.ui.panel)) return
       if (G.ui.place) { if (e.code === 'KeyR') { G.ui.place.rot += Math.PI / 4; emit() } else if (e.code === 'KeyE' || e.code === 'Enter') confirmPlace(); else if (e.code === 'Escape') { G.ui.place = null; emit() } return }
@@ -234,10 +235,10 @@ export function GameUI() {
     {G.ui.cook && <Suspense fallback={null}><CookOverlay /></Suspense>}
     {panel === 'cottage' && <Suspense fallback={null}><CottagePanel /></Suspense>}
     {panel==='kitchen'&&G.making&&<Suspense fallback={null}><Kitchen s={G.s} initial={G.ui.kitchen.id} atStove={G.ui.kitchen.atStove} atBench={G.ui.kitchen.atBench} list={G.ui.kitchen.list} go={G.ui.kitchen.go} workshop={()=>G.making.browse()}
-      change={emit} close={()=>setPanel(null)} bag={()=>setPanel('bag')} complete={r=>{G.fieldBook?.find(r.id);G.onActivity?.('cook');emit()}} eat={id=>SBM.m?.eatFood(id)}/></Suspense>}
+      change={emit} close={()=>setPanel(null)} visit={visit} complete={r=>{G.fieldBook?.find(r.id);G.onActivity?.('cook');emit()}} eat={id=>SBM.m?.eatFood(id)}/></Suspense>}
     {panel==='workshop'&&G.making&&<Suspense fallback={null}><Workshop s={G.s} initial={G.ui.making.id}
-      available={G.ui.making.stations} list={G.ui.making.list} go={G.ui.making.go} kitchen={()=>G.making.cookbook()} close={()=>setPanel(null)} complete={G.making.complete} change={emit} place={startPlace}/></Suspense>}
-    {panel === 'bag' && <BagPanel />}{panel === 'journal' && SCM.m && <PhoneJournal />}{panel === 'recipes' && <Recipes />}
+      available={G.ui.making.stations} list={G.ui.making.list} go={G.ui.making.go} kitchen={()=>G.making.cookbook()} visit={visit} close={()=>setPanel(null)} complete={G.making.complete} change={emit} place={startPlace}/></Suspense>}
+    {(panel === 'bag' || panel === 'guide' || (panel === 'journal' && SCM.m)) && <BagPanel start={panel === 'bag' ? 'satchel' : panel} />}{panel === 'recipes' && <Recipes />}
     {SBM.m && <Suspense fallback={null}><StageBPanels /><BootMark name="panelsB" /></Suspense>}
     {SCM.m && <Suspense fallback={null}><StageCPanels /><BootMark name="panelsC" /></Suspense>}
   </div>

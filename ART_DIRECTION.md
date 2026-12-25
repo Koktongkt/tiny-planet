@@ -159,7 +159,7 @@ A chibi round cottage in its own fenced yard, matching the interior (same door, 
 - **Views:** `?view=zone&z=home`, `z=home-garden`, `z=home-yard`.
 
 ## Gather & Craft UI
-- Panels use warm watercolour paper (a radial cream gradient) with a 2.6px ink border (#4a3a35), wobbly uneven corner radii and an inner dashed stitch line.
+- Menus use the soft Cloud pocket panels ([docs/cloud-pocket.md](docs/cloud-pocket.md)). Paper with an ink border and a dashed stitch line is kept for prompts, toasts and things that belong to the world, like the errands board.
 - All text is set in Fredoka.
 - Icons are SVG drawings with a soft wash blob behind the ink linework, wobble and wash filters, and a highlight stroke.
 - Gatherables are small toon props with back-face ink hulls. They are about 1.4× scale so they read against the ground cover.

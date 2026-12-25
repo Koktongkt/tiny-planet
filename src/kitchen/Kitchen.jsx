@@ -2,20 +2,21 @@ import {useJobKeys} from '../making/useJobKeys.js'
 import React,{useLayoutEffect,useRef,useState} from 'react'
 import {meals,dishFor,ingredients,steps,benefit,blocked,learnedMeal,beginMeal,portions} from './meals.js'
 import {Batch,MakingTabs} from '../making/Batch.jsx'
+import {Card,Frame,ListHead,Needs,more} from '../making/Frame.jsx'
+import {Rail,Title} from '../ui/pocket/parts.jsx'
 import {name,unlock} from '../ui/bag/inventory.js'
-import {Counter,FoodArt} from './Counter.jsx'
+import {Counter} from './Counter.jsx'
 import {activity,cookingSound,calmer} from '../collections/activity.js'
-import '../making/workshop.css'
 import './kitchen.css'
 
 const featured=['soup','bread','cup','ball','stir','cake','iced','noodles']
 const dishes=[...featured.map(id=>meals.find(r=>r.id===id)),...meals.filter(r=>!featured.includes(r.id))]
-const filters=[['All','soup'],['Stove','ball'],['Oven','bread'],['Drinks','cup']]
-const stations=['','Kitchen','Bakery oven','Kitchen kettle']
+const shelves=[['All','soup'],['Stove','ball'],['Oven','bread'],['Drinks','cup']]
+const stations={Stove:'Kitchen',Oven:'Bakery oven',Drinks:'Kitchen kettle'}
 const clock=()=>performance.now()
 const label=row=>row.fish?(row.have?name(row.id):'Cooking fish'):row.options.map(name).join(' or ')
-export default function Kitchen({s,initial='soup',review=false,atStove=true,atBench=false,workshop,list:listFirst=false,go=0,close,bag,reset,complete,change,eat}){
-  const [pick,select]=useState(initial),[search,query]=useState(''),[filter,scope]=useState(0),[ready,only]=useState(false)
+export default function Kitchen({s,initial='soup',review=false,atStove=true,atBench=false,workshop,list:listFirst=false,go=0,close,visit,reset,complete,change,eat}){
+  const [pick,select]=useState(initial),[search,query]=useState(null),[filter,scope]=useState('All'),[ready,only]=useState(false)
   const [sample,allow]=useState(review),[list,show]=useState(listFirst),[report,tell]=useState('')
   const [run,play]=useState(null),[plate,setPlate]=useState(null),job=useRef(null),[wanted,amount]=useState(go||1)
   useJobKeys(!!run,cancel,run?.auto?null:taste)
@@ -23,12 +24,12 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,atBe
   const access={sample:review&&sample,atStove,atBench}
   const rows=ingredients(s,r),problem=blocked(s,r,access),actions=steps(r)
   const max=problem?1:portions(s,r),batch=run?.batch||Math.min(wanted,max)
-  const results=dishes.filter(d=>(!filter||d.station===stations[filter])&&(!ready||!blocked(s,d,access))&&
-    [d.name,d.station,...ingredients(s,d).map(label)].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
+  const results=dishes.filter(d=>(filter==='All'||d.station===stations[filter])&&(!ready||!blocked(s,d,access))&&
+    (!search||[d.name,d.station,...ingredients(s,d).map(label)].join(' ').toLowerCase().includes(search.trim().toLowerCase())))
   const count=d=>(s.inv[d.makes]||0)+(s.inv[d.makes+'_perfect']||0)
   const effect=benefit(plate?.id||r.makes)
   function choose(d){if(job.current)return;select(d.id);amount(1);setPlate(null);tell('');show(false)}
-  function clear(){scope(0);query('');only(false)}
+  function clear(){scope('All');query(null);only(false)}
   function stop(){
     const current=job.current
     if(current){current.cleanup();current.session.cancel();job.current=null}
@@ -93,64 +94,47 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,atBe
   const kind=r.method==='Chill'?'Mix':r.drink?'Brew':r.method==='Bake'?'Bake':'Cook'
   const available=count(r)
   const tabs=workshop&&<MakingTabs cooking disabled={!!run} craft={()=>{stop();workshop()}}/>
-  return <div className="mk-veil" data-calm={calmer(s.settings)}>
-    <section className={'mk kt'+(list?' list-open':'')} role="dialog" aria-label="Cottage cookbook">
-      <div className="mk-corner">
-        <details onMouseDown={e=>{if(e.target.closest('button'))e.preventDefault()}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}}>
-          <summary aria-label="Kitchen options">•••</summary>
-          <div onClick={e=>{if(e.target.closest('button'))e.currentTarget.parentElement.open=false}}>
-            <button onClick={()=>{stop();close()}}>{review?'Open workshop':'Close kitchen'}</button>
-            {bag&&<button onClick={()=>{stop();bag()}}>Open satchel</button>}
-            {review&&<><button disabled={!!run} onClick={()=>{allow(!sample);tell('')}}>{sample?'Use learning mode':'Unlock all recipes'}</button>
-            <button disabled={!!run} onClick={()=>{reset();clear();setPlate(null);tell('Ingredients restored')}}>Restock sample</button></>}
-          </div>
-        </details>
+  const lacking=d=>ingredients(s,d).reduce((n,x)=>n+Math.max(0,x.need-x.have),0)
+  /** what stands between her and this dish, in a few words */
+  function standing(d){
+    if(!sample&&!learnedMeal(s,d))return 'Not learned yet'
+    return lacking(d)?more(lacking(d)):blocked(s,d,access)?'Cook at the stove':'Ready to cook'
+  }
+  const verb=s.settings.autoCook?'Auto-cook':kind
+  return <Frame label="Cottage cookbook" kind=" kt" calm={calmer(s.settings)} busy={!!run} listing={list} back={()=>show(true)} close={()=>{stop();close()}} visit={visit&&(k=>{stop();visit(k)})}
+    extra={review&&<><button disabled={!!run} onClick={()=>{allow(!sample);tell('')}}>{sample?'Use learning mode':'Unlock all recipes'}</button>
+      <button disabled={!!run} onClick={()=>{reset();clear();setPlate(null);tell('Ingredients restored')}}>Restock sample</button></>}
+    list={<>
+      <ListHead tabs={tabs||<Title>Cookbook</Title>} hint="Find a dish or an ingredient" query={search} search={query} ready={ready} only={only}/>
+      {search==null&&<div className="pp-line"><Rail label="Kinds" items={shelves} value={filter} onChange={k=>{scope(k);only(false);document.querySelector('.kt .pk-scroll')?.scrollTo(0,0)}}/>
+        <label className="kt-auto">Auto-cook<input type="checkbox" checked={!!s.settings.autoCook} onChange={e=>{s.settings.autoCook=e.target.checked;change()}}/></label></div>}
+      <div className="pk-scroll"><div className="pp-cards mk-list">{results.map(d=><Card key={d.id} id={d.id} name={d.name} note={standing(d)} ready={!blocked(s,d,access)} locked={!sample&&!learnedMeal(s,d)} on={r===d} count={count(d)} choose={()=>choose(d)}/>)}</div>
+        {!results.length&&<p className="pp-none">Nothing like that here.<button className="pk-pill soft" onClick={clear}>Show everything</button></p>}</div>
+    </>}
+    page={<>
+      <div className="pk-scroll pp-sheet">
+        <Counter r={r} rows={rows} stage={run?.stage??-1} served={plate?.served} perfect={plate?.id.endsWith('_perfect')}/>
+        <div className="mk-title"><h2 className="pp-title">{r.name}</h2></div>
+        {run?<div className="kt-progress">
+          <p>{actions[run.stage]} · {run.stage+1} of 5</p>
+          <div className="kt-bar">{!run.auto&&<i/>}<b style={{left:run.t*100+'%'}}/></div>
+          <p className="pp-note" role="status">{run.auto?'Auto-cooking':run.tried?run.perfect?'Perfect timing!':'Regular dish · still delicious':run.hot?'Taste now for a perfect result':'Taste when the marker reaches gold'}</p>
+        </div>:plate?<><p>{plate.served?'Served at the cottage table. ':''}{effect.name}: {effect.desc} for {effect.duration} game minutes.</p>
+          <p className="pp-note" role="status">{plate.served?'Ready to enjoy · +'+effect.energy+' energy':report}</p></>:<>
+          <p>{r.purpose}</p>
+          <p className="mk-at">{r.station}{available>0&&<> · {available} in your satchel</>}</p>
+          <Needs rows={rows.map(row=>{const source=dishFor(row.id);return {key:row.id,id:row.id,label:label(row),have:row.have,need:row.need*batch,open:source&&(()=>{clear();choose(source)})}})}/>
+          <p className="pp-note" role="status" data-stuck={!report&&!!problem||undefined}>{report||(problem==='Recipe locked'?unlock(r):problem||'+'+effect.energy+' energy · '+effect.name+' · '+effect.duration+' min')}</p></>}
       </div>
-      <div className="mk-body">
-        <div className="mk-index" inert={run?'':undefined} aria-disabled={!!run}>
-          <div className="mk-heading">{tabs||<h1><span aria-hidden="true">★</span> Cookbook</h1>}<b>{results.length} / {meals.length}</b><button className="mk-mobile" onClick={()=>{stop();close()}}>Close</button></div>
-          <div className="mk-search"><input type="search" value={search} onChange={e=>query(e.target.value)} aria-label="Search cookbook" placeholder="Find a dish or ingredient"/></div>
-          <div className="mk-types">{filters.map(([title,id],i)=><button key={id} aria-pressed={filter===i} onClick={()=>{scope(i);query('');only(false);document.querySelector('.kt .mk-list')?.scrollTo(0,0)}}><FoodArt id={id}/>{title}</button>)}</div>
-          <div className="kt-switch"><button aria-pressed={ready} onClick={()=>only(!ready)}>Ready to cook</button><label>Auto-cook<input type="checkbox" checked={s.settings.autoCook} onChange={e=>{s.settings.autoCook=e.target.checked;change()}}/></label></div>
-          <div className="mk-list">{results.map(d=><button key={d.id} data-id={d.id} aria-pressed={r===d} onClick={()=>choose(d)}>
-            <FoodArt id={d.id}/><span>{d.name}<small>{d.station} · {blocked(s,d,access)?d.method:<em>Ready</em>}</small></span>
-            <b>{!sample&&!learnedMeal(s,d)?'◇':count(d)?'×'+count(d):'›'}</b>
-          </button>)}
-          {!results.length&&<button onClick={clear}>No matches · Clear filters</button>}</div>
-        </div>
-        <div className="mk-project">
-          <div className="mk-heading"><button className="mk-mobile" disabled={!!run} onClick={()=>show(true)}>‹ List</button>{tabs||<h1><span aria-hidden="true">★</span> Cookbook</h1>}</div>
-          <Counter r={r} rows={rows} stage={run?.stage??-1} served={plate?.served} perfect={plate?.id.endsWith('_perfect')}/>
-          <div className="mk-paper"><div className="mk-details">
-            <div className="station-line">{r.station} <span>·</span> {r.drink?'Drinks':'Meals & snacks'}</div>
-            <div className="mk-title"><h2>{r.name}</h2><b>{available} in bag</b></div>
-            {run?<div className="kt-progress">
-              <p>{actions[run.stage]} · {run.stage+1} of 5</p>
-              <div className="kt-bar">{!run.auto&&<i/>}<b style={{left:run.t*100+'%'}}/></div>
-              <div role="status">{run.auto?'Auto-cooking':run.tried?run.perfect?'Perfect timing!':'Regular dish · still delicious':run.hot?'Taste now for a perfect result':'Optional · taste when the marker reaches gold'}</div>
-            </div>:plate?<><p>{plate.served?'Served at the cottage table. ':''}{effect.name} · {effect.desc} for {effect.duration} game minutes.</p><div className="mk-notice" role="status">{plate.served?'Ready to enjoy · +'+effect.energy+' energy':report}</div></>:<>
-              <p>{r.purpose}</p>
-              <div className="mk-needs">{rows.map(row=>{
-                const source=dishFor(row.id)
-                return <button key={row.id} disabled={!source} data-missing={row.have<row.need*batch} onClick={()=>{clear();choose(source)}}>
-                  <FoodArt id={row.id}/><span>{label(row)}{source?' ›':''}<strong>{row.have} / {row.need*batch}</strong></span>
-                </button>
-              })}</div>
-              <div className="mk-status"><div className="mk-notice" role="status">{report||(problem==='Recipe locked'?unlock(r):problem||'+'+effect.energy+' energy · '+effect.name+' · '+effect.duration+' min')}</div>
-                {!problem&&max>1&&<Batch value={batch} max={max} onChange={amount} noun="portions"/>}</div>
-            </>}
-          </div>
-          <div className="mk-bottom">
-            {run?<><button className="mk-replay" aria-keyshortcuts="Escape" onClick={cancel}>Cancel</button><button className="mk-put" onClick={()=>finish(true)}>Skip</button>
-              {!run.auto&&<button className={'mk-make'+(run.hot?' hot':'')} disabled={run.tried} aria-keyshortcuts="T" title="Taste (T)" onClick={taste}>{run.tried?'Tasted':'Taste'}</button>}</>:
-              plate?<><button className="mk-replay" onClick={()=>{setPlate(null);tell('Kept in satchel')}}>Keep</button>
-                {!plate.served&&<button className="mk-put" onClick={()=>setPlate({...plate,served:true})}>Serve</button>}
-                <button className="mk-make" onClick={enjoy}>{r.drink?'Drink':'Eat'}</button></>:
-              <>{available?<button className="mk-replay" onClick={()=>setPlate({id:s.inv[r.makes]?r.makes:r.makes+'_perfect',served:true})}>Serve</button>:<span className="kt-mode">{s.settings.autoCook?'Auto-cook':r.method}</span>}
-                <button className="mk-make" disabled={!!problem} onClick={start}>{problem||(s.settings.autoCook?'Auto-cook':kind)+' ×'+batch}</button></>}
-          </div></div>
-        </div>
+      <div className="pp-acts">
+        {run?<>{!run.auto&&<button className={'pk-pill main'+(run.hot?' hot':'')} disabled={run.tried} aria-keyshortcuts="T" title="Taste (T)" onClick={taste}>{run.tried?'Tasted':'Taste'}</button>}
+          <button className="pk-pill pale" onClick={()=>finish(true)}>Skip</button><button className="pk-pill pale" aria-keyshortcuts="Escape" onClick={cancel}>Cancel</button></>:
+        plate?<><button className="pk-pill main" onClick={enjoy}>{r.drink?'Drink':'Eat'}</button>
+          {!plate.served&&<button className="pk-pill pale" onClick={()=>setPlate({...plate,served:true})}>Serve</button>}
+          <button className="pk-pill pale" onClick={()=>{setPlate(null);tell('Kept in your satchel')}}>Keep</button></>:<>
+          {!problem&&max>1&&<Batch value={batch} max={max} onChange={amount} noun="portions"/>}
+          <button className="pk-pill main" disabled={!!problem} aria-label={verb+' ×'+batch} onClick={start}>{verb}</button>
+          {available>0&&<button className="pk-pill pale" onClick={()=>setPlate({id:s.inv[r.makes]?r.makes:r.makes+'_perfect',served:true})}>Serve one</button>}</>}
       </div>
-    </section>
-  </div>
+    </>}/>
 }

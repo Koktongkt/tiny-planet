@@ -1,13 +1,24 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { FOOD, BUFFS } from '../../systems/buffs.js'
-import { carried, fieldGuide, group, info, name, relatedTo } from '../bag/inventory.js'
-import { Art, Hero, Mark, Rail, Title, brief } from './parts.jsx'
+import { carried, discovered, fieldGuide, group, info, name, relatedTo } from '../bag/inventory.js'
+import { Art, Find, Hero, Mark, Rail, Rows, Title, Tool, brief } from './parts.jsx'
 
 const groups = [['All', 'satchel'], ['Food', 'soup'], ['Foraging', 'mushroom'], ['Materials', 'wood'], ['Ingredients', 'rice'], ['Fish', 'koi'], ['Tools', 'net'], ['Furniture', 'table'], ['Keepsakes', 'wreath']]
 const inGuide = new Set(fieldGuide)
 const packed = s => Object.keys({ ...s.inv, ...s.tools }).filter(id => carried(s, id))
 const starred = (s, id) => s.satchel.favourites.includes(id)
+const sorts = {
+  'As packed': null, 'Newest first': s => (a, b) => (s.satchel.last[b] || 0) - (s.satchel.last[a] || 0), 'Most first': s => (a, b) => carried(s, b) - carried(s, a),
+  'By kind': () => (a, b) => group(a).localeCompare(group(b)), 'By name': () => (a, b) => name(a).localeCompare(name(b)),
+}
+function inside(s, view) {
+  const words = view.query?.trim().toLowerCase()
+  const items = packed(s).filter(id => (!view.stars || starred(s, id)) && (words != null ? name(id).toLowerCase().includes(words) : view.filter === 'All' || group(id) === view.filter))
+  return sorts[view.sort] ? items.sort(sorts[view.sort](s)) : items
+}
+export const satchelRows = ({ s, view }) => inside(s, view).map(id => ({ sec: 'satchel', page: 'item', id }))
 
+const plainName = n => n.replace(/^(Grandma|Grandpa|Granny|Professor|Mr\.) /, '')
 /** the shortcuts an item has: only the ones that lead somewhere */
 export const hops = id => ({ guide: inGuide.has(id), recipes: relatedTo(id).length })
 
@@ -30,25 +41,26 @@ function useActions({ s, eat, buff, place, release, gift, neighbour, tell, updat
   ].filter(Boolean).map(a => ({ ...a, label: pending !== a.k ? a.k : a.to ? 'To ' + a.to + '?' : 'Yes, ' + a.k.toLowerCase() }))
 }
 
-export function SatchelList({ s, view, look, menu, setMenu, tell }) {
+export function SatchelList({ s, view, look, menu, setMenu, tell, roomy, pick, here }) {
   const all = packed(s), rail = groups.filter(([k]) => k === 'All' || k === view.filter || all.some(id => group(id) === k))
   const words = view.query?.trim().toLowerCase()
-  const items = all.filter(id => (!view.stars || starred(s, id)) && (words != null ? name(id).toLowerCase().includes(words) : view.filter === 'All' || group(id) === view.filter))
-  const { last, seq } = s.satchel
-  if (view.newest) items.sort((a, b) => (last[b] || 0) - (last[a] || 0))
+  const items = inside(s, view), { last, seq } = s.satchel
   const narrowed = view.stars || words || view.filter !== 'All'
   return <>
-    {view.query == null ? <Rail label="Kinds" items={rail} value={view.filter} onChange={filter => { setMenu(null); look({ filter }) }}/> :
-      <label className="pp-find"><input type="search" autoFocus placeholder="Find an item" aria-label="Search" value={view.query} onChange={e => { setMenu(null); look({ query: e.target.value }) }}/>
-        <button aria-label="Stop searching" onClick={() => look({ query: null })}><Mark k="close"/></button></label>}
-    {view.query == null && (view.filter !== 'All' || view.stars) && <Title>{view.stars ? 'Favourites' : view.filter}</Title>}
+    {view.query != null ? <Find hint="Find an item" value={view.query} onChange={query => { setMenu(null); look({ query }) }}/> : <div className="pp-bar">
+      <Rail label="Kinds" items={rail} value={view.filter} onChange={filter => { setMenu(null); look({ filter }) }}/>
+      {roomy && <><Tool k="star" label="Favourites only" aria-pressed={view.stars} onClick={() => look({ stars: !view.stars })}/><Tool k="search" label="Search" onClick={() => look({ query: '' })}/>
+        <Tool k="sort" label="Sort" aria-expanded={!!menu?.sort} aria-pressed={view.sort !== 'As packed'} onClick={() => setMenu(menu?.sort ? null : { sort: true })}/>
+        {menu?.sort && <div className="pk-menu pp-sorts" role="group" aria-label="Sort">{Object.keys(sorts).map(k => <button key={k} className={k === view.sort ? 'go' : ''} aria-pressed={k === view.sort} onClick={() => look({ sort: k })}>{k}</button>)}</div>}</>}
+    </div>}
+    {!roomy && view.query == null && (view.filter !== 'All' || view.stars) && <Title>{view.stars ? 'Favourites' : view.filter}</Title>}
     <div className="pk-scroll">
       <div className="pk-grid pp-grid">
-        {items.map(id => <button className="pk-item" key={id} data-id={id} title={name(id)} aria-label={name(id) + ', ' + carried(s, id)} aria-pressed={menu?.id === id}
-          onClick={() => { tell(''); setMenu(menu?.id === id ? null : { id }) }}>
+        {items.map(id => <button className="pk-item" key={id} data-id={id} title={name(id)} aria-label={name(id) + ', ' + carried(s, id)} aria-pressed={roomy ? undefined : menu?.id === id} aria-current={roomy && here.id === id || undefined}
+          onClick={() => { if (roomy) return pick({ sec: 'satchel', page: 'item', id }); tell(''); setMenu(menu?.id === id ? null : { id }) }}>
           <Art id={id}/><em className="pk-num">{carried(s, id)}</em>
           {starred(s, id) ? <Mark k="star"/> : last[id] && last[id] > seq - 4 ? <i className="pp-new" title="Just found"/> : null}</button>)}
-        {Array.from({ length: Math.max(0, 25 - items.length, items.length ? -items.length % 5 + 5 : 0) }, (_, i) => <i className="pp-dot" key={i} aria-hidden="true"/>)}
+        {!roomy && Array.from({ length: Math.max(0, 25 - items.length, items.length ? -items.length % 5 + 5 : 0) }, (_, i) => <i className="pp-dot" key={i} aria-hidden="true"/>)}
       </div>
       {!items.length && <p className="pp-none">{narrowed ? 'Nothing like that in here.' : 'Your satchel is empty. Flowers, shells and fallen branches are all waiting outside.'}
         {narrowed && <button className="pk-pill soft" onClick={() => look({ filter: 'All', stars: false, query: null })}>Show everything</button>}</p>}
@@ -85,7 +97,7 @@ export function ItemMenu(ctx) {
     const set = patch => { look(patch); setMenu(null) }
     return <div className="pp-pop more" ref={box}><div className="pk-menu" role="group" aria-label="Satchel options">
       <button onClick={() => set({ query: '' })}>Search</button>
-      <button className={view.newest ? 'go' : ''} aria-pressed={view.newest} onClick={() => set({ newest: !view.newest })}>Newest first</button>
+      <button className={view.sort === 'Newest first' ? 'go' : ''} aria-pressed={view.sort === 'Newest first'} onClick={() => set({ sort: view.sort === 'Newest first' ? 'As packed' : 'Newest first' })}>Newest first</button>
       <button className={view.stars ? 'go' : ''} aria-pressed={view.stars} onClick={() => set({ stars: !view.stars })}>Favourites only</button>
       <button onClick={() => go({ sec: 'satchel', page: 'options' })}>Settings</button>
     </div></div>
@@ -109,6 +121,25 @@ export function ItemPage(ctx) {
   const { here: { id }, s, update, go } = ctx, acts = useActions(ctx, id), item = info(id)
   const food = FOOD[id.replace(/_perfect$/, '')], effect = food && BUFFS[food[0]]
   const star = () => { const b = s.satchel; b.favourites = starred(s, id) ? b.favourites.filter(x => x !== id) : [...b.favourites, id]; update() }
+  const keep = <button className="pp-star" aria-label="Favourite" aria-pressed={starred(s, id)} onClick={star}><Mark k="star"/></button>
+  if (ctx.roomy) {
+    const { guide, recipes } = hops(id), day = discovered(s, id), best = s.fish[id]
+    return <>
+      <div className="pk-scroll pp-sheet">
+        {keep}
+        <Hero><Art id={id}/></Hero><Title>{brief(id)}</Title>
+        {item.text && <p>{item.text}</p>}
+        <p className="pp-note">{carried(s, id)} in your satchel</p>
+        <Rows rows={[effect && [effect.name, effect.desc], item.loved.length && ['Loved by', item.loved.map(plainName).join(', ')], ['At home', s.personal.drawer[id] || 0],
+          best && ['Biggest', best.best + ' cm'], day != null && ['First found', 'Day ' + (day + 1)], ['From', item.where]]}/>
+      </div>
+      <div className="pp-acts">
+        {acts.map((a, i) => <button key={a.k} className={'pk-pill' + (i || a.away ? ' pale' : ' main')} data-away={a.away || undefined} onClick={a.run}>{a.label}</button>)}
+        {guide && <button className="pk-pill pale" onClick={() => go({ sec: 'guide', page: 'entry', id })}>Guide</button>}
+        {recipes > 0 && <button className="pk-pill pale" onClick={() => go({ sec: 'recipes', page: 'uses', id })}>Recipes</button>}
+      </div>
+    </>
+  }
   return <div className="pk-scroll pp-sheet">
     <Hero><Art id={id}/></Hero><Title>{brief(id)}</Title>
     {item.text && <p>{item.text}</p>}
@@ -117,7 +148,7 @@ export function ItemPage(ctx) {
     <Hops id={id} go={go}/>
     <div className="pp-acts">
       {acts.map((a, i) => <button key={a.k} className={'pk-pill' + (i || a.away ? ' pale' : '')} data-away={a.away || undefined} onClick={a.run}>{a.label}</button>)}
-      <button className="pp-star" aria-label="Favourite" aria-pressed={starred(s, id)} onClick={star}><Mark k="star"/></button>
+      {keep}
     </div>
   </div>
 }

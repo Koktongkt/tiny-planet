@@ -12,8 +12,8 @@ export function plaqueTexture(nameOf = (id) => id) {
     x.fillStyle = '#b07a2a'; x.fillRect(cx, cy, CW, CH); x.fillStyle = id === '?' ? '#e9dcc0' : '#f6ecd4'; x.fillRect(cx + 7, cy + 7, CW - 14, CH - 14)
     x.strokeStyle = '#6a4a1a'; x.lineWidth = 3; x.strokeRect(cx + 12, cy + 12, CW - 24, CH - 24)
     x.fillStyle = '#3b2f22'; x.textAlign = 'center'; x.textBaseline = 'middle'
-    if (id === '?') { x.font = 'italic 600 56px TPSerif, "Cormorant Garamond", Georgia, serif'; x.globalAlpha = 0.55; x.fillText('?', cx + CW / 2, cy + CH / 2 + 2); x.globalAlpha = 1 }
-    else { const n = nameOf(id); let fs = 40; x.font = `italic 600 ${fs}px TPSerif, "Cormorant Garamond", Georgia, serif`; while (x.measureText(n).width > CW - 40 && fs > 22) { fs -= 2; x.font = `italic 600 ${fs}px TPSerif, "Cormorant Garamond", Georgia, serif` } x.fillText(n, cx + CW / 2, cy + CH / 2 + 2) }
+    if (id === '?') { x.font = '600 56px Fredoka, sans-serif'; x.globalAlpha = 0.55; x.fillText('?', cx + CW / 2, cy + CH / 2 + 2); x.globalAlpha = 1 }
+    else { const n = nameOf(id); let fs = 40; x.font = `600 ${fs}px Fredoka, sans-serif`; while (x.measureText(n).width > CW - 40 && fs > 22) { fs -= 2; x.font = `600 ${fs}px Fredoka, sans-serif` } x.fillText(n, cx + CW / 2, cy + CH / 2 + 2) }
     for (const [sx, sy] of [[18, 18], [CW - 18, 18], [18, CH - 18], [CW - 18, CH - 18]]) { x.fillStyle = '#d9a54a'; x.beginPath(); x.arc(cx + sx, cy + sy, 4, 0, 7); x.fill() } })
   TEX = new THREE.CanvasTexture(cv); TEX.colorSpace = THREE.SRGBColorSpace; TEX.anisotropy = 4; return TEX
 }

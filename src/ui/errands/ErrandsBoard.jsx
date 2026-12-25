@@ -20,7 +20,7 @@ export const errandState = (e, inv = {}) => e.done ? 'done' : e.wants.every(w =>
 function Pin({ k }) { return k % 3 === 1 ? <span className="tpe-tape" /> : <svg className="tpe-pin" viewBox="0 0 20 20" aria-hidden><circle cx="10" cy="9" r="6.5" fill={['#d9655b', '#5f8fc4', '#e8b84a'][k % 3]} stroke="#3b2f22" strokeWidth="1.8" /><circle cx="8" cy="7" r="1.8" fill="#fff" opacity=".8" /></svg> }
 function Stamp() { return <svg className="tpe-stamp" viewBox="0 0 120 120" aria-hidden><defs><path id="tpe-arc" d="M22 60 A38 38 0 1 1 98 60" /></defs>
   <g fill="none" stroke="#c0403a" strokeWidth="4" opacity=".85"><circle cx="60" cy="60" r="52" /><circle cx="60" cy="60" r="44" strokeWidth="1.8" /></g>
-  <text fontFamily="TPSerif,Georgia,serif" fontStyle="italic" fontWeight="600" fontSize="17" fill="#c0403a" letterSpacing="2"><textPath href="#tpe-arc" startOffset="50%" textAnchor="middle">THANK YOU</textPath></text>
+  <text fontFamily="Fredoka,sans-serif" fontWeight="600" fontSize="17" fill="#c0403a" letterSpacing="2"><textPath href="#tpe-arc" startOffset="50%" textAnchor="middle">THANK YOU</textPath></text>
   <path d="M38 64 L54 80 L84 44" fill="none" stroke="#c0403a" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" opacity=".9" /></svg> }
 function Note({ e, k, inv, names, onDeliver, onAccept }) {
   if (e.mention) return <article className="tpe-note s-mention" style={{ '--tilt': TILT[k % TILT.length] + 'deg', '--paper': NOTE[k % NOTE.length] }}>

@@ -33,5 +33,5 @@ html .mm-wrap.mm-big.mm-big .mm-btn{right:6px;top:6px;width:44px;height:44px;fon
 .pn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @keyframes pn-bob{50%{transform:translateY(-5px)}}
 html.tp-touch .pn>b{font-size:14px;-webkit-text-stroke-width:3px}
-html:has(.sb-veil,.tpx-veil,.tp-veil,.jb-veil) .pn,html.tp-photo .pn{display:none}
+html:has(.tpx-veil,.tp-veil) .pn,html.tp-photo .pn{display:none}
 @media (prefers-reduced-motion:reduce){.pn-you svg,.mm-veil,.mm-wrap.mm-big{animation:none}}

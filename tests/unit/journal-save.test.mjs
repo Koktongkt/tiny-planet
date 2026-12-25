@@ -3,7 +3,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { meet, noteMilestones, metOf } from '../../src/systems/friendship.js'
 import { errandsFor, accept, deliver, rollDay } from '../../src/systems/errands.js'
-import { PER_PAGE, pageCount } from '../../src/systems/photo.js'
 import { thumbUrl } from '../../src/ui/photo/filters.js'
 import { migrate, fresh } from '../../src/save/schema.js'
 
@@ -68,11 +67,6 @@ test('old saves get an empty errand log; broken log entries are dropped on load'
   assert.equal(log.length, 1); assert.equal(log[0].npcId, 'baker')
 })
 
-test('the album shows 12 photos a page', () => {
-  assert.equal(PER_PAGE, 12)
-  assert.equal(pageCount(0), 1); assert.equal(pageCount(12), 1); assert.equal(pageCount(13), 2); assert.equal(pageCount(48), 4)
-})
-
 test('thumbnails are WebP where the browser can make it, JPEG otherwise', () => {
   const canvas = (webp) => ({ toDataURL: (type, q) => (type === 'image/webp' && webp ? 'data:image/webp;q=' + q : type === 'image/webp' ? 'data:image/png;big' : 'data:image/jpeg;q=' + q) })
   assert.equal(thumbUrl(canvas(true), 0.72), 'data:image/webp;q=0.72')
@@ -81,7 +75,7 @@ test('thumbnails are WebP where the browser can make it, JPEG otherwise', () => 
 
 // ---- final review fixes ----
 import { give, addHearts, newFriend } from '../../src/systems/friendship.js'
-import { firsts, recipeRows } from '../../src/systems/journalPages.js'
+import { firsts } from '../../src/systems/journalPages.js'
 
 test('a gift before any chat counts as meeting them that day, and notes heart milestones', () => {
   const f = friends(); f.list.baker = { ...newFriend('baker'), hearts: 2.8 }
@@ -103,11 +97,3 @@ test('old saves: milestones reached before tracking are marked unknown, never da
   assert.equal(firsts(s, names).some(e => e.kind === 'hearts'), false)
 })
 test('new friends start with an empty milestone record', () => { assert.deepEqual(newFriend('baker').hit, {}) })
-test('a recipe ingredient that can be one of several only names the ones she has found', () => {
-  const T = { known: () => true, owned: () => false, haveFor: (r) => r.needs.map(nd => ({ need: nd, have: 0, ok: false })) }
-  const tea = recipeRows('food', { seen: { herbs: true }, journal: {} }, T).find(r => r.id === 'teacup')
-  const any = tea.needs.find(n => typeof n.need[0] !== 'string')
-  assert.deepEqual(any.show, ['herbs'])
-  const plainNeed = tea.needs.find(n => typeof n.need[0] === 'string')
-  assert.deepEqual(plainNeed.show, [plainNeed.need[0]])
-})

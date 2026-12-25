@@ -1,10 +1,9 @@
-// Journal pages (pure; unit-tested): plain rows for each bookmark of the journal book, built from the save.
-// No DOM and no store: names and recipe checks come in through T = { itemName, npcName, known, owned, haveFor }.
+// Journal pages (pure; unit-tested): plain rows for the journal's Quests, Neighbours and Diary, built from the save.
+// No DOM and no store: names come in through T = { itemName, npcName }.
 import { STEPS } from './tutorial.js'
 import { metOf } from './friendship.js'
-import { RECIPES } from '../game/recipes.js'
-import { FISH, FISH_BY_ID } from '../game/fishTable.js'
-import { RELICS, FORAGE, FORAGE_IDS, entries } from './collection.js'
+import { FISH } from '../game/fishTable.js'
+import { RELICS, FORAGE_IDS } from './collection.js'
 
 const D = (day) => 'Day ' + (day + 1)
 const plain = (id) => (id.endsWith('_perfect') ? id.slice(0, -8) : id)
@@ -48,30 +47,7 @@ export function giftShelves(friend, prefs = {}) {
   return out
 }
 
-// ---------- Recipes ----------
-export const RECIPE_TABS = { tools: ['Tools', 'Garden', 'Unlock'], food: ['Food'], decor: ['Decor'], keepsakes: ['Keepsakes'] }
-export function recipeRows(tab, s, T) {
-  const perfect = (s.journal && s.journal.perfect) || {}
-  return RECIPES.filter(r => (RECIPE_TABS[tab] || []).includes(r.cat)).map(r => { const known = !!T.known(r), owned = !!T.owned(r)
-    return { id: r.id, makes: r.makes, cat: r.cat, at: r.at || 'bench', recipe: r, known, owned, ready: known && !owned && T.haveFor(r).every(h => h.ok),
-      perfectDay: perfect[r.makes + '_perfect'] ?? null,
-      // show: the ingredient ids to name; for 'herbs or tea' only the ones she has found (never spoil an unfound item)
-      needs: T.haveFor(r).map(h => { const k = h.need[0], seen = (x) => !!(s.seen && s.seen[x])
-        return { ...h, show: typeof k === 'string' ? [k] : (k.any.filter(seen).length ? k.any.filter(seen) : ['unknown']) } }) } })
-}
-
-// ---------- Discoveries ----------
-export function discoveries(tab, s) {
-  const rows = entries(tab, s), of = rows.length
-  return { rows, found: rows.filter(e => e.seen).length, total: rows.length, museum: of ? { donated: rows.filter(e => e.donated).length, of } : null }
-}
-export function fishFacts(id) {
-  const f = FISH_BY_ID[id]; if (!f) return null
-  return { rarity: f.rarity, where: f.spots, seasons: f.season, times: f.time, weather: f.weather }
-}
-export const forageSeason = (id) => (Object.entries(FORAGE).find(([, l]) => l.includes(id)) || [null])[0]
-
-// ---------- Memories: Firsts ----------
+// ---------- Diary ----------
 export function firsts(s, T) {
   const ev = [], add = (day, kind, id, text) => { if (Number.isFinite(day) && day >= 0) ev.push({ day, kind, id, text }) } // -1 = before the journal kept track
   for (const [id, f] of Object.entries((s.friends && s.friends.list) || {})) {
@@ -85,11 +61,4 @@ export function firsts(s, T) {
   for (const [id, d] of Object.entries((s.journal && s.journal.perfect) || {})) add(d, 'perfect', plain(id), `Cooked a perfect ${T.itemName(plain(id))}`)
   for (const e of ((s.errands && s.errands.log) || []).slice().reverse()) add(e.day, 'favour', e.npcId, `Did a favour for ${T.npcName(e.npcId)}`)
   return ev.map((e, i) => [e, i]).sort((a, b) => a[0].day - b[0].day || a[1] - b[1]).map(([e]) => e)
-}
-// Bag -> Journal: the recipe page for an item (the recipe that makes it, else the first that uses it). -> { sub, pick } | null
-export function recipeTabFor(itemId) {
-  const id = plain(itemId), uses = (r) => r.needs.some(([k]) => (typeof k === 'string' ? k === id : k.any.includes(id)))
-  const r = RECIPES.find(x => x.makes === id) || RECIPES.find(uses); if (!r) return null
-  const sub = Object.keys(RECIPE_TABS).find(t => RECIPE_TABS[t].includes(r.cat))
-  return sub ? { sub, pick: r.id } : null
 }

@@ -1,33 +1,48 @@
-// The phone's satchel, field guide, recipes and journal in one soft panel ("Cloud pocket", KT's pick, 25 Dec 2026).
+// The satchel, field guide, recipes and journal in one soft panel ("Cloud pocket", KT's pick, 25 Dec 2026).
 // One panel stays up and changes colour; pages stack, so Back always returns to where she came from. From an item in
 // the satchel she can hop straight to its guide page or to the recipes that use it.
+// Phones show one page at a time. Roomier screens keep the list open on the left with the picked page in a card beside it.
 import React, { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { Art, Mark } from './parts.jsx'
-import { SatchelList, ItemPage, ItemMenu, Options } from './SatchelPages.jsx'
-import { GuideList, GuidePage } from './GuidePages.jsx'
-import { RecipeList, ItemRecipes, RecipePage } from './RecipePages.jsx'
-import { JournalList, NeighbourPage, PhotoPage } from './JournalPages.jsx'
+import { SatchelList, ItemPage, ItemMenu, Options, satchelRows } from './SatchelPages.jsx'
+import { GuideList, GuidePage, guideRows } from './GuidePages.jsx'
+import { RecipeList, ItemRecipes, RecipePage, recipeRows, shelfOf } from './RecipePages.jsx'
+import { JournalList, NeighbourPage, PhotoPage, QuestPage, journalRows, news } from './JournalPages.jsx'
+import { carried, section } from '../bag/inventory.js'
+import { usePocket } from './fits.js'
 import './pocket.css'
 import './pages.css'
 
 const sections = [['satchel', 'Satchel', 'satchel'], ['guide', 'Guide', 'relic_lens'], ['recipes', 'Recipes', 'noodles'], ['journal', 'Journal', 'album']]
 const lists = { satchel: SatchelList, guide: GuideList, recipes: RecipeList, journal: JournalList }
-const pages = { item: ItemPage, options: Options, entry: GuidePage, uses: ItemRecipes, recipe: RecipePage, neighbour: NeighbourPage, photo: PhotoPage }
+const pages = { item: ItemPage, options: Options, entry: GuidePage, uses: ItemRecipes, recipe: RecipePage, neighbour: NeighbourPage, photo: PhotoPage, quest: QuestPage }
+// What each list holds right now, first thing first: the card opens on that when nothing is picked.
+const rows = { satchel: satchelRows, guide: guideRows, recipes: recipeRows, journal: journalRows }
+const fresh = roomy => ({ filter: 'All', sort: 'As packed', stars: false, query: null, kind: 'Flora & field', found: 'All', making: 'Cooking', shelf: roomy ? 'Quests' : 'Photos', group: 'All' })
+/** a page reached by a shortcut brings its own list along, so the card always belongs to what is beside it */
+const beside = to => to.page === 'entry' ? { kind: section(to.id), found: 'All', query: null } : to.page === 'recipe' || to.page === 'uses' ? { ...shelfOf(to), query: null }
+  : to.page === 'neighbour' ? { shelf: 'Neighbours' } : to.sec === 'satchel' ? { query: null } : {}
 
 export default function Pocket({ start = 'satchel', close, change, ...game }) {
+  const roomy = !usePocket()
   const [trail, walk] = useState([{ sec: start }])
-  const [view, look] = useReducer((a, b) => ({ ...a, ...b }), { filter: 'All', newest: false, stars: false, query: null, kind: 'Flora & field', making: 'Cooking', shelf: 'Photos' })
+  const [view, set] = useReducer((a, b) => ({ ...a, ...b }), roomy, fresh)
   const [menu, setMenu] = useState(null), [msg, tell] = useState('')
   const [, redraw] = useReducer(n => n + 1, 0)
   const root = useRef(null), back = useRef(null), scrolls = useRef({})
-  const here = trail[trail.length - 1], before = trail[trail.length - 2]
-  const home = before?.sec === 'satchel' && here.sec !== 'satchel'
+  let here = trail[trail.length - 1]
+  const before = trail[trail.length - 2], sec = here.sec
+  const home = before?.sec === 'satchel' && sec !== 'satchel'
+  const deep = trail.length > (roomy ? 2 : 1)
 
   const shut = () => { setMenu(null); tell('') }
-  const go = to => { shut(); walk(t => [...t, to]) }
-  const leave = () => { shut(); walk(t => t.length > 1 ? t.slice(0, -1) : t) }
+  const go = to => { shut(); if (roomy) set(beside(to)); walk(t => [...t, to]) }
+  /** choose a thing in the list: its own page on a phone, the card beside the list where there is room */
+  const pick = to => { if (!roomy) return go(to); shut(); walk(t => t[t.length - 1].page ? [...t.slice(0, -1), to] : [...t, to]) }
+  const leave = () => { shut(); const to = trail[trail.length - 2]; if (roomy && to) set(beside(to)); walk(t => t.length > 1 ? t.slice(0, -1) : t) }
+  const look = patch => { set(patch); if (roomy && Object.keys(patch).length) { shut(); walk(t => t[t.length - 1].page ? [{ sec }] : t) } }
   const update = () => { redraw(); change() }
-  back.current = () => menu?.id ? shut() : menu ? setMenu(null) : trail.length > 1 ? leave() : view.query != null && here.sec === 'satchel' ? look({ query: null }) : close()
+  back.current = () => menu?.id ? shut() : menu ? setMenu(null) : deep ? leave() : view.query != null ? look({ query: null }) : close()
 
   useEffect(() => {
     root.current?.focus({ preventScroll: true })
@@ -36,33 +51,42 @@ export default function Pocket({ start = 'satchel', close, change, ...game }) {
     return () => window.removeEventListener('keydown', exit, true)
   }, [])
 
-  const place = here.page ? here.page + ':' + here.id : here.sec + ':' + ({ satchel: view.filter, guide: view.kind, recipes: view.making, journal: view.shelf })[here.sec]
+  const ctx = { ...game, view, look, menu, setMenu, go, pick, leave, update, tell, msg, close, roomy }
+  if (roomy) {
+    if (here.page === 'item' && !carried(game.s, here.id)) here = { sec }
+    if (here.page === 'uses') here = { ...recipeRows({ ...ctx, here })[0] || here, uses: here.id }
+    if (!here.page) here = rows[sec]({ ...ctx, here })[0] || here
+  }
+  ctx.here = here
+  const shelf = ({ satchel: view.filter, guide: view.kind, recipes: view.making + view.group + (here.uses || ''), journal: view.shelf })[sec]
+  const place = here.page && !roomy ? here.page + ':' + here.id : sec + ':' + shelf
   useLayoutEffect(() => {
     const pane = root.current.querySelector('.pk-scroll')
-    if (pane) pane.scrollTop = here.page ? 0 : scrolls.current[place] || 0
-  }, [place, trail.length])
+    if (pane) pane.scrollTop = here.page && !roomy ? 0 : scrolls.current[place] || 0
+  }, [place, roomy || trail.length])
+  useLayoutEffect(() => { if (roomy && here.page) root.current.querySelector('.pp-view [aria-current=true]')?.scrollIntoView({ block: 'nearest' }) }, [roomy, here.page, here.id])
 
-  const Page = here.page ? pages[here.page] : lists[here.sec]
-  const ctx = { ...game, here, view, look, menu, setMenu, go, leave, update, tell, msg, close }
-  return <div className="pk pp" ref={root} data-sec={here.sec} role="dialog" aria-modal="true" aria-label={sections.find(x => x[0] === here.sec)[1]} tabIndex={-1}
-    onKeyDown={e => e.stopPropagation()}
+  const List = lists[sec], Page = pages[here.page]
+  return <div className="pk pp" ref={root} data-sec={sec} data-roomy={roomy || undefined} role="dialog" aria-modal="true" aria-label={sections.find(x => x[0] === sec)[1]} tabIndex={-1}
+    onKeyDown={e => { if (!roomy || e.key === 'Tab' || e.target.matches('input')) e.stopPropagation() }}
     onPointerDown={e => {
-      if (menu && !e.target.closest('.pk-menu,.pk-item,.pp-more')) shut()
+      if (menu && !e.target.closest('.pk-menu,.pk-item,.pp-more,.pp-tool')) shut()
       else if (e.target === e.currentTarget) close()
     }}>
     <div className="pk-stage">
-      {trail.length > 1 ? <button className={'pk-x pp-back' + (home ? ' home' : '')} aria-label={home ? 'Back to satchel' : 'Back'} onClick={leave}><Mark k="back"/>{home && <Art id="satchel"/>}</button>
-        : here.sec === 'satchel' && <button className="pk-x pp-back pp-more" aria-label="Satchel options" aria-expanded={!!menu?.more} onClick={() => { tell(''); setMenu(menu?.more ? null : { more: true }) }}><Mark k="more"/></button>}
+      {deep ? <button className={'pk-x pp-back' + (home ? ' home' : '')} aria-label={home ? 'Back to satchel' : 'Back'} onClick={leave}><Mark k="back"/>{home && <Art id="satchel"/>}</button>
+        : sec === 'satchel' && <button className="pk-x pp-back pp-more" aria-label="Satchel options" aria-expanded={!!menu?.more} onClick={() => { if (roomy) return pick({ sec, page: 'options' }); tell(''); setMenu(menu?.more ? null : { more: true }) }}><Mark k="more"/></button>}
       <button className="pk-x" aria-label="Close" onClick={close}><Mark k="close"/></button>
       <section className="pk-page">
-        <div className="pp-view" key={place + trail.length} data-deep={trail.length > 1 || undefined} onScrollCapture={e => { if (!here.page && e.target.classList.contains('pk-scroll')) { scrolls.current[place] = e.target.scrollTop; if (menu?.id) shut() } }}>
-          <Page {...ctx}/>
+        <div className="pp-view" key={roomy ? place : place + trail.length} data-deep={!roomy && trail.length > 1 || undefined} onScrollCapture={e => { if ((roomy || !here.page) && e.target.classList.contains('pk-scroll')) { scrolls.current[place] = e.target.scrollTop; if (menu?.id) shut() } }}>
+          {roomy || !Page ? <List {...ctx}/> : <Page {...ctx}/>}
         </div>
+        {roomy && Page && <aside className="pp-side" key={here.page + ':' + here.id}><Page {...ctx}/></aside>}
       </section>
-      {menu && here.sec === 'satchel' && !here.page && <ItemMenu {...ctx} key={menu.id || 'more'}/>}
+      {menu && sec === 'satchel' && !roomy && !here.page && <ItemMenu {...ctx} key={menu.id || 'more'}/>}
       {msg && <p className="pp-say" role="status">{msg}</p>}
       <nav className="pk-dock" aria-label="Sections">{sections.map(([k, label, art]) =>
-        <button key={k} title={label} aria-pressed={k === here.sec} onClick={() => { shut(); walk([{ sec: k }]) }}><Art id={art}/><span>{label}</span></button>)}</nav>
+        <button key={k} title={label} aria-pressed={k === sec} onClick={() => { shut(); set({ query: null }); walk([{ sec: k }]) }}><Art id={art}/><span>{label}</span>{k === 'journal' && sec !== k && news(game.s) && <i className="pp-new"/>}</button>)}</nav>
     </div>
   </div>
 }

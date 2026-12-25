@@ -1,0 +1,44 @@
+/* Small Cloud pocket panels (Card.jsx). A card is as tall as what it holds, up to the screen. Colours come from
+   --pk-page and --pk-on like the big pages; --pc-soft is the paler button that sits on the card. */
+.pk.pc{--pc-soft:#ffefc4;--pc-w:480px;box-sizing:border-box;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:calc(var(--pk-t) + 74px) calc(var(--pk-r) + 10px) calc(var(--pk-b) + 24px) calc(var(--pk-l) + 10px);user-select:none;-webkit-user-select:none}
+dialog.pk.pc{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;overflow:visible}
+dialog.pk.pc:not([open]){display:none}
+dialog.pk.pc::backdrop{background:none}
+.pc .pc-box{position:relative;display:flex;min-height:0;width:min(var(--pc-w),100%);max-height:100%;animation:pk-pop .26s cubic-bezier(.3,1.4,.6,1)}
+.pc .pc-card{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;border-radius:48px;background:var(--pk-page);box-shadow:0 8px 24px #4a3a3533}
+.pc .pc-head{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;padding:20px 28px 8px}
+.pc .pc-head h2{font-size:25px;line-height:1.15;font-weight:600;text-align:center;text-wrap:balance}
+.pc .pc-head small{display:block;margin-top:2px;font-size:16px;line-height:1.25;font-weight:400;color:#75604f}
+.pc .pc-body{padding:6px 24px 24px;flex:0 1 auto;outline:none}
+.pc .pc-foot{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 24px 20px}
+.pc .pc-tabs{display:flex;width:max-content;max-width:100%;margin:0 auto 10px;padding:4px;gap:2px;border-radius:26px;background:#fff}
+.pk.pc .pc-tabs button{min-height:44px;padding:0 clamp(10px,4.600vw,20px);border-radius:22px;font-weight:600;white-space:nowrap}
+.pk.pc .pc-tabs button[aria-pressed=true]{background:var(--pk-on)}
+.pc .pc-tip{margin:4px 8px 10px;font-size:15px;line-height:1.35;color:#75604f;text-wrap:pretty}
+/* one line: a picture, words, and what you can do */
+.pc .pc-row{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:4px 6px 4px 12px;border-radius:27px;text-align:left}
+.pk.pc button.pc-row{padding:4px 18px 4px 12px}
+.pc button.pc-row:hover{background:#ffe38f55}
+.pc button.pc-row[aria-pressed=true]{background:var(--pk-on)}
+.pc .pc-row>span:not(.pk-art){flex:1;min-width:0;line-height:1.2;font-weight:600}
+.pc .pc-row>span small{display:block;margin-top:1px;font-size:14px;font-weight:400;color:#75604f}
+.pc .pc-row>b{font-size:14px;font-weight:600;color:var(--pk-leaf)}
+.pc .pc-row .pk-art{width:46px}
+.pk.pc .pc-do{flex:none;min-height:44px;padding:0 18px;border-radius:22px;background:var(--pc-soft);font-weight:600}
+.pk.pc button:is(.pk-pill,.pc-do):hover:not(:disabled){filter:brightness(.97)}
+@media(max-width:560px){
+.pc .pc-card{border-radius:42px}
+.pc .pc-head{padding:18px 18px 6px}
+.pc .pc-body{padding:4px 14px 18px}
+.pc .pc-foot{padding:8px 16px 16px}
+}
+@media(max-height:520px){
+.pk.pc{padding:calc(var(--pk-t) + 10px) calc(var(--pk-r) + 70px) calc(var(--pk-b) + 10px) calc(var(--pk-l) + 70px)}
+.pc .pc-card{border-radius:36px}
+.pc .pc-head{padding:12px 24px 4px}
+.pc .pc-foot{padding:6px 20px 12px}
+}
+/* beside the scene it changes: left on a wide screen, low on a tall one */
+.pk.pc[data-side]{--pc-w:380px;background:none}
+@media(min-width:741px),(max-height:520px){.pk.pc[data-side]{justify-items:start}}
+@media(max-width:740px) and (min-height:521px){.pk.pc[data-side]{align-items:end}.pk.pc[data-side] .pc-box{max-height:58dvh}}

@@ -1,7 +1,7 @@
 // Journal pages: plain rows for each bookmark, built from the save (no DOM, no store).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { quests, people, giftShelves, recipeRows, RECIPE_TABS, discoveries, fishFacts, firsts, newDots } from '../../src/systems/journalPages.js'
+import { quests, people, giftShelves, firsts, newDots } from '../../src/systems/journalPages.js'
 import { PREFS } from '../../src/systems/friendship.js'
 import { PROFILES } from '../../src/talk/profiles.js'
 
@@ -67,34 +67,6 @@ test('gift shelves show only gifts she has learned, and how many are left to lea
   assert.deepEqual(g.left, { love: 1, like: 2, dislike: 0 })
 })
 
-test('the Tools recipe tab also holds the seed pack and the bridge kit', () => {
-  assert.deepEqual(RECIPE_TABS.tools, ['Tools', 'Garden', 'Unlock'])
-  const ids = recipeRows('tools', save(), T).map(r => r.id)
-  assert.ok(ids.includes('seedpack')); assert.ok(ids.includes('bridge')); assert.ok(ids.includes('rod'))
-})
-
-test('recipe rows know learned, owned, ready and perfect', () => {
-  const rows = recipeRows('tools', save(), T), rod = rows.find(r => r.id === 'rod'), can = rows.find(r => r.id === 'can'), bike = rows.find(r => r.id === 'bike')
-  assert.equal(rod.owned, true); assert.equal(rod.ready, false); assert.equal(can.ready, true); assert.equal(bike.known, false)
-  const food = recipeRows('food', save({ journal: { forage: {}, relics: {}, perfect: { onigiri_perfect: 5 } } }), T)
-  assert.equal(food.find(r => r.id === 'onigiri').perfectDay, 5)
-})
-
-test('discoveries count what is found and what the museum can take', () => {
-  const s = save({ fish: { koi: { count: 1, best: 41, firstDay: 5 }, minnow: { count: 2, best: 8, firstDay: 1 } }, museum: { donated: { koi: 6 } } })
-  const d = discoveries('fish', s)
-  assert.equal(d.found, 2); assert.equal(d.total, 30); assert.deepEqual(d.museum, { donated: 2, of: 30 }) // catches file themselves
-  s.unlocked = {'exhibit:lake_lord':true}
-  assert.deepEqual(discoveries('fish',s).museum,{donated:3,of:30})
-  assert.deepEqual(discoveries('forage', s).museum, {donated:0,of:9})
-  assert.deepEqual(discoveries('relics', s).museum, { donated: 0, of: 8 })
-})
-
-test('fish facts say where, when and in what weather', () => {
-  assert.deepEqual(fishFacts('koi'), { rarity: 'rare', where: ['lake'], seasons: ['spring', 'summer'], times: ['day'], weather: 'clear' })
-  assert.equal(fishFacts('minnow').seasons, 'any')
-})
-
 test('firsts is a diary in day order, with meetings, catches and heart milestones', () => {
   const s = save({ friends: { day: 7, list: { scholar: { hearts: 3, metDay: 4, hit: { 3: 6 } } } }, fish: { koi: { count: 1, best: 41, firstDay: 5 } },
     journal: { forage: { sakura: { count: 1, firstDay: 1 } }, relics: {}, perfect: { onigiri_perfect: 5 } }, museum: { donated: { koi: 6 } },
@@ -105,15 +77,7 @@ test('firsts is a diary in day order, with meetings, catches and heart milestone
   for (const t of ['Found Sakura Petals', 'Did a favour for Kiko', 'Met Professor Hoshino', 'Caught your first Koi', 'Cooked a perfect Onigiri', 'Gave Koi to the museum', 'Professor Hoshino reached 3 hearts']) assert.ok(texts.includes(t), t)
 })
 
-test('the Quests bookmark gets a dot while notes wait on the board', () => {
+test('the Quests tab gets a dot while notes wait on the board', () => {
   assert.equal(newDots(save({ errands: { day: 7, list: [errand('a', 'baker', [['berries', 4]])], log: [] } })).quests, true)
   assert.equal(newDots(save()).quests, false)
-})
-
-test('the Bag opens Recipes at the first recipe that uses (or makes) the item', async () => {
-  const { recipeTabFor } = await import('../../src/systems/journalPages.js')
-  assert.deepEqual(recipeTabFor('reed'), { sub: 'tools', pick: 'rod' })
-  assert.deepEqual(recipeTabFor('rice'), { sub: 'food', pick: 'onigiri' })
-  assert.deepEqual(recipeTabFor('wreath'), { sub: 'decor', pick: 'wreath' })
-  assert.equal(recipeTabFor('nothing_like_this'), null)
 })

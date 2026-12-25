@@ -7,8 +7,6 @@
 @media(max-width:959px),(max-height:639px){
  #choose{top:5px;left:50%;translate:-50% 0;padding:3px}
  #choose button{font-size:12px;padding:7px 10px}
- .sc-veil{padding-top:44px}
- .sc-case{height:min(722px,calc(100dvh - 56px))}
 }
 .bedside{display:grid;place-items:center;position:fixed;inset:0;background:#35221688;backdrop-filter:blur(6px);font:16px Fredoka;color:#58331d}
 .bedside button{cursor:pointer;font:inherit;font-weight:600}
@@ -29,5 +27,4 @@
 .bedside .tp-scroll{overflow:auto}
 .bedside .cottage .tp-scroll button{font:15px Fredoka;color:#563a26}
 .bedside .cottage-tabs button{justify-content:center}
-.jb-book *{box-sizing:border-box}
 @media(max-width:380px){#choose button{padding:8px 6px;font-size:11px}}

@@ -9,13 +9,13 @@ const q = new URLSearchParams(location.search)
 const ready = () => (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(() => document.body.setAttribute('data-ready', '1'), 400))
 const css = `html,body{background:radial-gradient(120% 90% at 30% 20%,#cfe6c0,#a9cf8e 60%,#8fbf7a)}
 .pc-wrap{position:fixed;inset:0;overflow:auto;padding:24px;display:flex;flex-direction:column;align-items:center;gap:14px}
-.pc-sec{font:italic 600 26px TPSerif,Georgia,serif;color:#3b2f22}
+.pc-sec{font:600 26px Fredoka, sans-serif;color:#3b2f22}
 .pc-icons{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;width:min(1180px,96vw)}
-.pc-ic{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px 8px;border-radius:14px;background:#fffaf0c8;box-shadow:inset 0 0 0 1.6px #3b2f2250;font:italic 600 17px/1.1 TPSerif,Georgia,serif;text-align:center;color:#3b2f22}
+.pc-ic{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px 8px;border-radius:14px;background:#fffaf0c8;box-shadow:inset 0 0 0 1.6px #3b2f2250;font:600 17px/1.1 Fredoka, sans-serif;text-align:center;color:#3b2f22}
 .pc-ic code{font:11px monospace;opacity:.55}.pc-ic small{font:500 12px Fredoka,sans-serif;opacity:.65}
 .pc-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:center}
 .pc-labels{position:fixed;inset:0;pointer-events:none}
-.pc-lab{position:absolute;transform:translate(-50%,0);font:italic 600 19px/1.1 TPSerif,Georgia,serif;color:#3b2f22;background:#fbf3e2e0;padding:2px 10px 4px;border-radius:10px;box-shadow:inset 0 0 0 1.5px #3b2f22aa;white-space:nowrap;text-align:center}
+.pc-lab{position:absolute;transform:translate(-50%,0);font:600 19px/1.1 Fredoka, sans-serif;color:#3b2f22;background:#fbf3e2e0;padding:2px 10px 4px;border-radius:10px;box-shadow:inset 0 0 0 1.5px #3b2f22aa;white-space:nowrap;text-align:center}
 .pc-lab small{display:block;font:500 11px Fredoka,sans-serif;opacity:.6}
 .pc-scene{position:fixed;inset:0}
 .pc-hud{position:fixed;left:12px;bottom:10px;font:12px monospace;color:#3b2f22;background:#fffaf0c0;padding:4px 8px;border-radius:8px}

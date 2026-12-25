@@ -27,7 +27,7 @@ test('desktop glass HUD layout and map at 1280', async ({ page }) => {
   expect(bag.y).toBeLessThan(80)
   // a map opened behind a full-screen panel still paints when the panel closes (it had no size to paint at before)
   await page.keyboard.press('m'); await expect(page.locator('.mm-map')).toHaveCount(0)
-  await page.keyboard.press('b'); await expect(page.locator('.sb-veil')).toBeVisible()
+  await page.keyboard.press('b'); await expect(page.locator('.pp')).toBeVisible()
   await page.keyboard.press('m'); await expect(page.locator('.mm-map')).toHaveCount(1)
   await page.keyboard.press('Escape'); await expect(page.locator('.mm-map')).toBeVisible()
   // counted in rendered frames: a slow page that stops answering for a while is not a blank map

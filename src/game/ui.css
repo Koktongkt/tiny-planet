@@ -82,9 +82,9 @@ html.tp-touch .tp-ride{bottom:calc(env(safe-area-inset-bottom,0px) + 236px);min-
 .tp-buff.b-lucky{background:radial-gradient(120% 90% at 20% 10%,#fffaf0 0,#fff4d0 60%,#f4e0a0 100%)}
 html.tp-touch .tp-buffs{right:auto;align-items:flex-start;left:calc(env(safe-area-inset-left,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 58px);max-width:min(180px,46vw)}
 .tp-react{position:absolute;left:50%;top:38%;width:0;height:0;pointer-events:none;z-index:30}
-.tp-panel,.tp-prompt,.tp-chips,.tp-toast,.tp-clock,.tp-btns,.tp-menu,.tp-buffs,.tp-placebar,.tp-ride,.tk-box,.tpx-panel,.tpe-board{zoom:var(--tpts,1)}
+.tp-panel,.tp-prompt,.tp-chips,.tp-toast,.tp-clock,.tp-btns,.tp-menu,.tp-buffs,.tp-placebar,.tp-ride,.tk-box,.pc-card,.tpe-board{zoom:var(--tpts,1)}
 /* zoomed panels still fit the screen (zoom scales the box too), and the minimap steps aside while a panel is open */
-.tp-panel,.tpx-panel,.tpe-board{max-width:calc((100vw - 16px) / var(--tpts,1))!important;max-height:calc((100dvh - 16px) / var(--tpts,1))!important}
+.tp-panel,.tpe-board{max-width:calc((100vw - 16px) / var(--tpts,1))!important;max-height:calc((100dvh - 16px) / var(--tpts,1))!important}
 .tk-box{max-width:calc((100vw - 16px) / var(--tpts,1))}
 html:has(.tpx-veil) .mm-wrap,html:has(.tp-veil) .mm-wrap{opacity:0!important;transition:none!important}
 /* Stage C photo mode: hide the HUD (the photo bar lives in systems/PanelsC.jsx) */
@@ -96,13 +96,14 @@ html.tp-touch:has(.tp-stick.on) .tp-btns{opacity:.28;transition:opacity .22s eas
 html.tp-touch .tp-dot{min-width:12px;min-height:12px;padding:0;font-size:0;border-radius:50%;top:-2px;right:-2px}
 html.tp-touch .key{display:none}
 html.tp-touch .tp-menu-back{position:absolute;inset:0;pointer-events:auto;z-index:6;background:transparent}
-html.tp-touch .tp-menu{--tile:84px;position:absolute;z-index:8;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);width:min(348px,calc(100vw - 20px));padding:8px;pointer-events:auto;display:flex;flex-direction:column;gap:6px;overflow:visible}
+html.tp-touch .tp-menu{--tile:84px;position:absolute;z-index:8;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);width:min(348px,calc(100vw - 20px));padding:12px;border-radius:44px;background:#fffaf0;box-shadow:0 8px 24px #4a3a3533;pointer-events:auto;display:flex;flex-direction:column;gap:6px;overflow:visible}
 html.tp-touch .tp-menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:var(--tile);gap:6px}
-html.tp-touch .tp-tile{box-sizing:border-box;width:100%;height:var(--tile);min-height:var(--tile);max-height:var(--tile);padding:6px 4px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;font:600 12px/1.15 Fredoka,sans-serif;text-align:center;pointer-events:auto}
-html.tp-touch .tp-tile svg{width:30px;height:30px;flex:none}
+html.tp-touch .tp-tile{box-sizing:border-box;width:100%;height:var(--tile);min-height:var(--tile);max-height:var(--tile);padding:6px 4px 4px;border:0;border-radius:30px;background:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;font:600 13px/1.15 Fredoka,sans-serif;text-align:center;pointer-events:auto}
+html.tp-touch .tp-tile:is(:hover,:active,:focus-visible){background:#ffe38f}
+html.tp-touch .tp-tile svg{width:34px;height:34px;flex:none}
 html.tp-touch .tp-tile span,html.tp-touch .tp-tile small{display:block;max-width:100%;overflow:hidden}
 html.tp-touch .tp-tile small{opacity:.7;font-size:11px;line-height:1.1}
-html.tp-touch .tp-menu-tip{margin:0 4px;font-size:12px;line-height:1.3;opacity:.75;text-align:center}
+html.tp-touch .tp-menu-tip{margin:0 14px 4px;font-size:12px;line-height:1.3;opacity:.75;text-align:center}
 @media (max-height:420px){html.tp-touch .tp-menu{--tile:64px;top:calc(env(safe-area-inset-top,0px) + 48px);padding:6px;gap:4px}html.tp-touch .tp-menu-grid{gap:4px}html.tp-touch .tp-tile{font-size:11px;padding:4px 3px 2px}html.tp-touch .tp-tile svg{width:22px;height:22px}html.tp-touch .tp-tile small{font-size:10px}html.tp-touch .tp-menu-tip{font-size:11px;line-height:1.2}}
 @media (prefers-reduced-motion:reduce){html.tp-touch:has(.tp-stick.on) .tp-clock,html.tp-touch:has(.tp-stick.on) .tp-btns{transition:none}}
 .tp-activity-caption{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translateX(-50%);z-index:180;pointer-events:none;padding:7px 16px;border-radius:18px;background:#163b3af5;color:#fff2cf;border:1px solid #ead39e;font:500 calc(15px * var(--tpts,1))/1.25 Fredoka,sans-serif;white-space:nowrap}

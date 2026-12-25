@@ -42,7 +42,7 @@ test('cooking: stir, flip, press, pour, skip, and auto-cook', async ({ page }) =
   await expect(page.getByRole('switch', { name: 'Auto-cook' })).toBeVisible()
   expect(await page.getByRole('switch', { name: 'Auto-cook' }).getAttribute('aria-checked')).toBe('false')
   await page.getByRole('switch', { name: 'Auto-cook' }).click()
-  await page.locator('.tps-foot .tpx-btn').click()
+  await page.locator('.tps .pk-pill').click()
   await page.evaluate(() => { const P = window.__player; P.n.copy(window.__game.L.bench.n); P.target = null; window.__snap = 1 })
   await page.waitForFunction(() => window.__game.G.near?.kind === 'bench', null, { timeout: 90_000, polling: 250 })
   // The bench opens the Workshop, and simple dishes are on its Cooking tab.

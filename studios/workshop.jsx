@@ -2,12 +2,11 @@ import React,{useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {fresh} from '../src/save/schema.js'
 import Workshop from '../src/making/Workshop.jsx'
-import {projects,byOutput,output} from '../src/making/projects.js'
-import Satchel from '../src/ui/bag/Satchel.jsx'
+import {projects,stations,byOutput,output} from '../src/making/projects.js'
+import {dishOf,standing} from '../src/making/ready.js'
 import {IconDefs} from '../src/game/icons.jsx'
-import {G} from '../src/game/store.js'
-import {JournalBook,useBookFits} from '../src/ui/journal/book/JournalBook.jsx'
 import Pocket from '../src/ui/pocket/Pocket.jsx'
+import './room.css'
 import {roomStage} from '../src/making/stage.js'
 import {artwork} from '../src/ui/bag/artStyle.js'
 import {name} from '../src/ui/bag/inventory.js'
@@ -48,7 +47,7 @@ function Room({s,id,close}){
     if(current){const next=layout.slice();next[index]={...current,turn:(current.turn+1)%4};save(next)}
     else rotate((turn+1)%4)
   }
-  return <div className="mk-veil"><section className="mk mk-room">
+  return <section className="mk-room">
     <header><h1>Cottage</h1><button className="mk-close" onClick={close}>Workshop ›</button></header>
     {flat?<div className="mk-floor">{Array.from({length:6},(_,i)=>{
       const piece=layout[i]||(i===index&&left?{id,turn}:null)
@@ -61,7 +60,7 @@ function Room({s,id,close}){
       <button disabled={!left&&!current} onClick={spin}>Rotate</button>
       <button disabled={!left&&!current} onClick={toggle}>{current?'Pick up':'Place'}</button>
     </div>
-  </section></div>
+  </section>
 }
 
 function stock(){
@@ -81,18 +80,12 @@ function Studio(){
   const [meal,choose]=useState('soup'),[origin,returnTo]=useState('make')
   function cook(id){if(id)choose(id);go('kitchen')}
   function openBag(from){returnTo(from);go('bag')}
-  const full=useBookFits()
   const [,refresh]=React.useReducer(x=>x+1,0)
-  function journal(tab,key){
-    G.s=s
-    if(tab){G.ui.journalAt={tab:'discoveries',sub:tab,pick:key}}
-    go('journal')
-  }
-  function back(){go('bag')}
-  return <><IconDefs/>{page==='make'?<Workshop kitchen={cook} s={s} initial={id} review reset={()=>save(stock())} change={refresh} close={()=>openBag('make')} complete={r=>pick(r.id)} place={item=>{pick(byOutput.get(item).id);go('place')}}/>:
-    page==='kitchen'?<Kitchen review workshop={()=>go('make')} s={s} initial={meal} reset={()=>save(stock())} change={refresh} close={()=>go('make')} bag={()=>openBag('kitchen')} eat={id=>eatSample(s,id,0)} complete={r=>choose(r.id)}/>:
+  return <><IconDefs/>{page==='make'?<Workshop visit={()=>openBag('make')} kitchen={cook} s={s} initial={id} review reset={()=>save(stock())} change={refresh} close={()=>openBag('make')} complete={r=>pick(r.id)} place={item=>{pick(byOutput.get(item).id);go('place')}}/>:
+    page==='kitchen'?<Kitchen review workshop={()=>go('make')} s={s} initial={meal} reset={()=>save(stock())} change={refresh} close={()=>go('make')} visit={()=>openBag('kitchen')} eat={id=>eatSample(s,id,0)} complete={r=>choose(r.id)}/>:
     page==='place'?<Room s={s} id={id} close={()=>go('make')}/>:
-    page==='journal'?(full?<JournalBook onClose={back}/>:<Pocket start="journal" s={s} change={()=>{}} close={back} buff={()=>null} photos={()=>[]}/>):
-    <Satchel kitchen={cook} eat={id=>eatSample(s,id,0)} s={s} change={refresh} close={()=>go(origin)} reset={()=>{save(stock());go('make')}} buff={id=>FOOD[id.replace(/_perfect$/,'')]?.[0]} journal={journal} recipes={r=>{if(r&&byOutput.has(output(r.id)))pick(r.id);go('make')}} place={item=>{pick(byOutput.get(item).id);go('place')}} workshop={k=>{if(k)pick(k);go('make')}}/>}</>
+    <Pocket eat={id=>eatSample(s,id,0)} s={s} change={refresh} close={()=>go(origin)} reset={()=>{save(stock());go('make')}} buff={id=>FOOD[id.replace(/_perfect$/,'')]?.[0]}
+      photos={()=>[]} place={item=>{pick(byOutput.get(item).id);go('place')}}
+      making={{standing:k=>standing(s,k,{atStove:true,stations}),make(k){if(dishOf(k))cook(dishOf(k).id);else{pick(k);go('make')}}}}/>}</>
 }
 createRoot(document.getElementById('root')).render(<Studio/>)
