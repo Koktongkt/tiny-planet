@@ -29,8 +29,8 @@
 .pk .pk-pill.soft{background:#ffe9b8;color:var(--pk-ink)}
 .pk button:active:not(:disabled){transform:scale(.96)}
 /* loose items */
-.pk-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 4px;justify-items:center}
-.pk .pk-item{position:relative;width:72px;max-width:100%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%}
+.pk-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 0;justify-items:center}
+.pk .pk-item{position:relative;width:66px;max-width:100%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%}
 .pk .pk-item[aria-pressed=true]{background:#ffe38f}
 .pk-item .pk-art{width:78%}
 .pk-item[data-hidden=true] .pk-art{filter:brightness(0) sepia(1);opacity:.2}

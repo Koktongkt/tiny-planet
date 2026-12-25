@@ -35,7 +35,7 @@ The [A–D memory checklist](memory-framework.md#memory-checklist) links to the 
 
 | Suite | What it checks |
 | --- | --- |
-| `startup` | Load a fresh copy of a save, tap Continue and check the room, first exit and settled outdoor world. |
+| `startup` | Load a fresh copy of a save, tap Continue and check the room, first exit and settled outdoor world. A second load reads what is kept at Continue. |
 | `journey` | Traverse the island and exercise travel, camera, environmental changes and resume. |
 | `regions` | Track WebGL buffer allocations and releases across two laps, compare fixed village and home views and return indoors. |
 | `lifecycle` | Check retained memory after repeated changes of outfit, photo capture, sailing and returning indoors. |

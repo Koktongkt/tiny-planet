@@ -60,6 +60,22 @@ picked page sits in a card beside it. It keeps a stack of pages, so Back always 
 - **Journal** (blue): quests, neighbours with hearts and the gifts found so far, photos (removed after a second tap), and a
   diary of first times. A green dot marks new notes on the village board.
 
+### How much fits on a phone
+
+KT asked for less scrolling, compared three equal steps beside the first build, and chose page by page (25 December
+2026): the satchel stays as it was, the guide follows the satchel, recipes take the smallest step, and neighbours show
+twelve at once. The sizes sit together in [pages.css](../src/ui/pocket/pages.css). Desktop sizes did not change.
+
+| At 390 × 664 | Across | Seen at once | Before |
+| --- | --- | --- | --- |
+| Satchel | 5 | 25 | 25 |
+| Guide | 5 | 20 | 9 |
+| Recipes | 3 (2 below 360 px wide) | 9 to 12 | 4 |
+| Neighbours | 4 | 12 or more | 9 |
+
+The workbench and cookbook use the recipe cards, and the museum's displays follow the satchel. Quests have slightly
+shorter rows and photos stay 2 across. Nothing that can be tapped goes below 44 px.
+
 Neighbour portraits are drawn from the models in the game. Run `node studios/bakeFaces.mjs` with the dev server up to
 refresh `faces.webp` and `faces.json` after a character changes. `shoot fisherman` then `sheet fisherman=3` redoes one
 neighbour and keeps the rest. Rods and lines are left out, so nothing crosses a face.
