@@ -17,7 +17,7 @@ function Gull({ post, phase }) {
   return <Cull n={post.n} d={9}><Frame n={post.n} fwd={post.fwd.clone().applyAxisAngle(post.n, 2.4 + phase)} rad={COAST_WATER + post.h + .003}><primitive object={bird.root} /></Frame></Cull>
 }
 export default function CoastLife() {
-  const stretches = useMemo(() => coastStretches().map(({ n, draw }) => ({ n, model: composeStatic(draw) })), [])
+  const stretches = useMemo(() => coastStretches().map(({ n, at, draw }) => { const model = composeStatic(draw); model.position.copy(at); return { n, model } }), [])
   useLayoutEffect(() => ownHarbourModels(stretches.map(s => s.model)), [stretches])
   return <>
     {stretches.map(({ n, model }, i) => <Cull key={i} n={n} d={11}><primitive object={model} /></Cull>)}

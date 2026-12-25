@@ -11,7 +11,7 @@ import { drawnGround, RIVER_ENDS } from './groundGeo.js'
 import { deckLevel } from './harbourPlan.js'
 import { footRocks } from './coastRocks.js'
 import { postLines, beached, driftwood } from './coastFinds.js'
-import { skiffHull } from './lakeProps.js'
+import { boat, oar, driftLog } from './beachProps.js'
 
 export const COAST_WATER = R + SEA_W - WATER_DROP
 const _p = new THREE.Vector3(), solid = [beached, ...driftwood]
@@ -79,13 +79,13 @@ function starfish(k, s, colour) {
   k.ball([s * .33, s * .21, s * .33], [0, .002, 0], colour, LOW)
 }
 function log(k, starred) {
-  k.stick([.034, .44], [0, .03, 0], '#d0b793', { rot: [0, 0, 1.5] }); k.stick([.019, .2], [.09, .075, .02], '#c4a981', { rot: [.5, 0, -.75] }); k.stick([.015, .14], [-.1, .06, .03], '#dac6a4', { rot: [.8, 0, .6] })
+  driftLog(k)
   if (starred) k.within(new THREE.Matrix4().makeTranslation(-.17, .012, .12), () => starfish(k, .03, '#f08a5d'))
 }
-function boat(k) {
-  k.within(new THREE.Matrix4().makeRotationZ(.2).setPosition(0, .045, 0).scale(new THREE.Vector3(.85, .85, .85)), () => skiffHull(k, ['#5f8f9b', '#f1e4c4', '#c98a4b']))
+function boatSite(k) {
+  k.within(new THREE.Matrix4().makeRotationZ(.16).setPosition(0, .012, 0), () => boat(k))
   // an oar against the side, a float and its line
-  k.within(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(.2, .2, 0)).setPosition(.235, .075, .06), () => { k.stick([.011, .6], [0, 0, -.04], '#c79a62', { rot: [Math.PI / 2, 0, 0] }); k.box([.07, .014, .14], [0, 0, .29], '#e9d3a4') })
+  k.within(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(.2, .2, 0)).setPosition(.235, .075, .06), () => oar(k))
   k.ball(.045, [-.27, .04, .2], '#e8654c'); k.ring(.045, .009, [-.27, .04, .2], '#fff1d6', { rot: [1.4, 0, 0] }); k.ring(.045, .008, [-.25, .008, .29], '#d9c08c', { rot: [Math.PI / 2, 0, 0] })
 }
 function posts(k, line) {
@@ -98,7 +98,8 @@ function posts(k, line) {
     k.add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(tops[i - 1], mid, tops[i]), 10, .008, 5), [0, 0, 0], '#d9c08c') }
 }
 
-// one { n (centre), draw(k) } per eighth of the coast
+// One { n (centre), at (its place), draw(k) } per eighth of the coast. Each is drawn around its own centre: ink fades by the
+// distance to a mesh's origin (hull.js), so a mesh centred on the planet loses its outline even up close.
 export function coastStretches() {
   const { cushions, trails } = coastPockets(), by = new Map()
   const put = (n, draw) => { const key = Math.floor((Math.atan2(n.x, n.z) + Math.PI) / (Math.PI / 4)); if (!by.has(key)) by.set(key, []); by.get(key).push({ n, draw }) }
@@ -106,7 +107,10 @@ export function coastStretches() {
   for (const o of cushions) put(o.n, k => k.within(frame(o.n, o.sea, R + drawnGround(o.n), o.seed % 6), () => cushion(k, o)))
   footRocks.forEach((r, i) => { if (r.s > .11 && i % 3 === 0) put(r.n, k => k.within(frame(r.n, new THREE.Vector3(0, -1, 0), COAST_WATER).multiply(new THREE.Matrix4().makeRotationX(1.05).setPosition(0, r.s * .42, r.s * .72)), () => starfish(k, .036, i % 2 ? '#e8697d' : '#f08a5d'))) })
   for (const line of postLines) put(line[0].n, k => posts(k, line))
-  put(beached.n, k => k.within(laid(beached.n, beached.fwd).multiply(new THREE.Matrix4().makeTranslation(0, -.02, 0)), () => boat(k)))
+  put(beached.n, k => k.within(laid(beached.n, beached.fwd).multiply(new THREE.Matrix4().makeTranslation(0, -.02, 0)), () => boatSite(k)))
   driftwood.forEach((d, i) => put(d.n, k => k.within(laid(d.n, d.fwd, d.s), () => log(k, i % 2 === 0))))
-  return [...by.values()].map(list => ({ n: list.reduce((sum, o) => sum.add(o.n), new THREE.Vector3()).normalize(), draw: k => list.forEach(o => o.draw(k)) }))
+  return [...by.values()].map(list => {
+    const n = list.reduce((sum, o) => sum.add(o.n), new THREE.Vector3()).normalize(), at = n.clone().multiplyScalar(R)
+    return { n, at, draw: k => k.within(new THREE.Matrix4().makeTranslation(...at.clone().negate()), () => list.forEach(o => o.draw(k))) }
+  })
 }
