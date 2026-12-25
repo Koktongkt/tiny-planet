@@ -2,6 +2,7 @@ import {forestWeather,rhythm} from './forestRhythm.js'
 import {memory} from '../memory/index.js'
 import {indexPaintedBatch} from '../memory/paintedBatch.js'
 import {forestNight} from './forestNight.js'
+import {addSwarm} from './liveFlies.js'
 import {offers} from './forestSocial.js'
 import {monkeyFamily} from './monkeyFamily.js'
 import {rot} from '../time/clock.js'
@@ -57,6 +58,7 @@ export default function ForestFloor({grove,spots,player,north:wood}){
   },[family,player,director])
   const air=useMemo(()=>forestAir(grove,north?.trees),[grove,north])
   const dusk=useMemo(forestNight,[])
+  useEffect(()=>addSwarm(dusk.flies),[dusk])
   const wet=useRef(false),after=useRef(0)
   const still=useRef(0),options=useRef([])
   useEffect(registerForest,[])

@@ -30,6 +30,10 @@ for (const [kind,[pose,keys]] of Object.entries(groups)) {
 }
 const implementsByKind = {cut:'sickle',chip:'pick',scoop:'trowel',excavate:'trowel'}
 const twoHands = new Set(['branch','weight','gather','hive','cup','skim','fill'])
+// Heavy finds keep both hands, but a second log or stone in a row goes quicker.
+const quick = new Set(['branch','weight'])
+// Every pickup plays its reviewed motion in 70% of the authored time (30% faster).
+export const GATHER_PACE = 1/.7
 export function gatherPlan(id, fallback, {first=false,repeat=false,baseline=false}={}) {
   const profile = lookup.get(id)
   const plan = satchelPlan(baseline ? fallback : profile?.pose || fallback || 'mushroom')
@@ -43,16 +47,18 @@ export function gatherPlan(id, fallback, {first=false,repeat=false,baseline=fals
   if (plan.kind==='cut' || plan.kind==='scoop') plan.contact=.45
   if (plan.kind==='weight' || plan.kind==='branch') plan.contact=.41
   plan.first = first && !baseline
-  plan.repeat = repeat && !first && !baseline && !plan.tool && !twoHands.has(plan.kind)
+  plan.repeat = repeat && !first && !baseline && !plan.tool && (!twoHands.has(plan.kind) || quick.has(plan.kind))
   if (!baseline) {
     plan.carry = Math.min(plan.contact+.215,.765)
     plan.stow = Math.max(plan.first?.74:.65,plan.carry+.065)
-    plan.duration *= plan.first?1.14:plan.repeat?.75:plan.kind==='weight'?1.18:plan.tool?1.09:1
+    const effort = plan.kind==='weight'?1.18:plan.tool?1.09:1
+    plan.duration *= plan.first?Math.max(1.14,effort):effort*(plan.repeat?.75:1)
   }
   return plan
 }
+// Any find picked soon after the last one, close by, counts as part of the same round.
 export function repeatNearby(previous,spot,now) {
-  return !!previous && previous.item===spot.item && now>=previous.time && now-previous.time<4200 &&
+  return !!previous && now>=previous.time && now-previous.time<4200 &&
     previous.pos.distanceToSquared(spot.pos)<1.4**2
 }
 // Signed motion in the player's hand frame, sampled afresh even when rewinding.

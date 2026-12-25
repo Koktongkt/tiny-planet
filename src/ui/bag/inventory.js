@@ -7,9 +7,10 @@ import { RECIPES } from '../../game/recipes.js'
 import { FORAGE, RELICS } from '../../systems/collection.js'
 import { FISH_TEXT } from '../../game/itemsC.js'
 import { PROFILES } from '../../talk/profiles.js'
+import { insects } from '../../collections/insects.js'
 
 export const finds = Object.keys(art)
-export const fieldGuide=[...new Set([...finds,...species.map(f=>f.id)])]
+export const fieldGuide=[...new Set([...finds,...species.map(f=>f.id),...Object.keys(insects)])]
 const links = new Map()
 const fish = Object.fromEntries(species.map(f => [f.id,f]))
 const planned = Object.fromEntries(plans.map(r => [r.id,r.name]))
@@ -17,7 +18,7 @@ const aliases = {pillow:'fluff_pillow',scarf:'wool_scarf',crylamp:'crystal_lamp'
 const mealPlans=new Map(plans.filter(r=>['Meals & snacks','Drinks'].includes(r.category)).map(r=>[aliases[r.id]||r.id,r]))
 const alternatives = ids => [...new Set(optionsFor(ids).flatMap(i => aliases[i] ? [i,aliases[i]] : [i]))]
 import {furnishings} from '../../systems/museumGoods.js'
-export const name = id => furnishings[id]?.name || art[id]?.name || catalogue[id]?.name || planned[id] || (id.endsWith('_perfect') && 'Perfect '+name(id.slice(0,-8))) || id.replaceAll('_',' ')
+export const name = id => furnishings[id]?.name || insects[id]?.name || art[id]?.name || catalogue[id]?.name || planned[id] || (id.endsWith('_perfect') && 'Perfect '+name(id.slice(0,-8))) || id.replaceAll('_',' ')
 export const person = id => PROFILES[id]?.name || id
 export const carried = (s,id) => s.inv[id] || Number(!!s.tools[id])
 export const known = (s,id) => !!(s.seen[id] || s.fish[id]?.count || carried(s,id) || s.personal.drawer[id] || s.journal.forage?.[id] != null || s.journal.relics?.[id] != null)
@@ -66,6 +67,7 @@ export function group(id) {
   return 'Foraging'
 }
 export function section(id) {
+  if(insects[id])return 'Wildlife'
   if(fish[id])return 'Fish'
   if(includes('mushroom moon_fungus chanterelle',id)) return 'Fungi'
   if(includes('crystal moon_crystal pebble stone mineral river_stone clay',id))return 'Minerals'
@@ -76,6 +78,7 @@ export function section(id) {
   return 'Flora & field'
 }
 export function info(id) {
+  if(insects[id])return {...insects[id],rare:false,loved:[],actions:[]}
   if(furnishings[id])return {rare:true,where:'Lakeside Museum',when:'',text:'Place this reward in your cottage.',loved:[],actions:['place']}
   const meal=mealPlans.get(id.replace(/_perfect$/,''))
   if(meal&&!catalogue[id])return {rare:false,where:meal.station,when:'',text:meal.purpose,loved:[],actions:['eat']}

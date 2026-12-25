@@ -1,7 +1,7 @@
 import { Box3, Vector3, Matrix4, Quaternion } from 'three'
 import {activity,pickupSound} from './activity.js'
 import { samplePickup, pickupAttempt } from './contact.js'
-import { gatherPlan, shapeGather } from './gatherMotion.js'
+import { gatherPlan, shapeGather, GATHER_PACE } from './gatherMotion.js'
 import { reachHand } from '../art/chibi/cartGrip.js'
 import { faceClearance } from './clearance.js'
 import { makeGrip } from './grip.js'
@@ -41,6 +41,8 @@ export function satchelController() {
     })
     box.getCenter(centre).multiplyScalar(size).applyQuaternion(prop.quaternion)
     localCentre.copy(centre).applyQuaternion(q.copy(rot).invert())
+    // A live catch flies in to her hands while she reaches.
+    const flight = options.from && new Vector3().copy(options.from).sub(centre)
     const span = box.getSize(offset).multiplyScalar(size)
     const tall=span.y>.16, bundle=plan.kind==='gather'||plan.kind==='cut'
     const edge = Math.max(depth, Math.min(.094, Math.max(span.x,span.z)*.38))
@@ -89,7 +91,8 @@ export function satchelController() {
       }
     }
     const action = {
-      sp, plan, frame, elapsed:0, duration:lead + plan.duration + recovery,
+      // elapsed and duration are in authored motion time. act.js advances it at this pace.
+      sp, plan, frame, elapsed:0, duration:lead + plan.duration + recovery, pace:GATHER_PACE,
       sampleAction(st) {
         const t = Math.max(0,Math.min(1,(action.elapsed-lead)/plan.duration))
         st.actItem = plan.item
@@ -179,7 +182,14 @@ export function satchelController() {
         }else prop.rotateX(m.pitch)
         prop.rotateZ(bundle?.12*(m.roll+m.bend):m.roll+m.bend)
         target.copy(localCentre).applyQuaternion(prop.quaternion)
-        if(!gripped)prop.position.copy(origin).add(centre).sub(target)
+        if(!gripped){
+          prop.position.copy(origin).add(centre).sub(target)
+          if(flight){
+            const arrive=smooth(t/plan.contact*1.2)
+            prop.position.lerp(flight,1-arrive)
+            prop.scale.setScalar(size*(.4+.6*arrive))
+          }
+        }
         const scale = 1-smooth((frame.store-.17)/.83)
         // Grasp narrow stalks at their stem, inside the wider leaf silhouette.
         const gripDepth = plan.item === 'rice' ? (options.baseline?.46:.42) : 1

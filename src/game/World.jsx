@@ -350,15 +350,17 @@ export function GameWorld() {
   // model travels. The source retains its own yield, quest and daily rules.
   useEffect(()=>{
     let bank,live=true
-    G.gatherAt=async(item,position,award)=>{
+    // from: where a flying find starts. after: called once it is stored or let go.
+    G.gatherAt=async(item,position,award,{from,after}={})=>{
       const {P,H}=GAME
-      if(!P||!H?.playerObj||ACT.kind||anim.current||H.inside||H.alt)return
+      if(!P||!H?.playerObj||ACT.kind||anim.current||H.inside||H.alt){after?.();return}
       const day=G.s.day, start=P.n.clone()
       const n=new THREE.Vector3().copy(position).normalize()
       let prop,loan
       const release=()=>{
         prop?.removeFromParent()
         if(loan)bank.release(item,loan)
+        after?.()
       }
       const pending={pending:true,cancel:release}
       anim.current=pending
@@ -376,6 +378,9 @@ export function GameWorld() {
         const {pos,q}=place(at)
         const sp={item,pos}
         prop.add(loan.find)
+        if(from)for(const m of [new THREE.Mesh(GE.sph,G_FLY),new THREE.Mesh(GE.sph,G_HALO)]){ // still aglow in her hands
+          m.scale.setScalar(m.material===G_FLY?.014:.045);m.position.y=.15;m.userData.olMine=true;prop.add(m)
+        }
         prop.position.copy(pos);prop.quaternion.copy(q)
         planetRef.current.add(prop)
         P.target=G.autoAct=null
@@ -384,7 +389,7 @@ export function GameWorld() {
           if(anim.current!==action||day!==G.s.day||H.inside||H.alt)return
           award()
           previous.current={item,pos,time:performance.now()}
-        },{tools,first:!G.s.seen[item],repeat:repeatNearby(previous.current,sp,performance.now())})
+        },{tools,from,first:!G.s.seen[item],repeat:repeatNearby(previous.current,sp,performance.now())})
         const cancel=action.cancel
         action.cancel=()=>{cancel();release()}
         anim.current=action

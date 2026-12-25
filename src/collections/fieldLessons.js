@@ -56,6 +56,8 @@ export function lessons(notify=()=>{},save){
      find(id);book.progress('net',id)
    }
    for(const id of Object.keys(save.museum?.donated||{}))if(id.startsWith('relic_'))book.study(id)
+   // The bench once took fireflies for its lantern. Anyone who has held one keeps the pattern.
+   if(save.seen?.firefly)book.study('firefly')
  }
  restoring=false
  return book

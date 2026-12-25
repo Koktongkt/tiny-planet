@@ -13,6 +13,13 @@ dialog.cottage {
 }
 .cottage .tp-scroll button[aria-pressed=true]{background:#e0eccb;border-color:#719451}
 .cottage .tp-scroll button:hover{border-color:#805430}
+.cottage .drawer-row{display:flex;align-items:center;gap:10px;margin:6px 0;padding:4px 5px 4px 12px;min-height:44px;background:#fffaf0;border:1px solid #895f3840;border-radius:14px;font-size:17px}
+.cottage .drawer-row span{line-height:1.15}
+.cottage .drawer-row div{display:flex;gap:4px;margin-left:auto}
+.cottage .tp-scroll .drawer-row button{width:auto;min-width:48px;min-height:44px;margin:0;padding:6px 10px;justify-content:center;font-size:14px;font-weight:600;color:#446133;background:#eef2d8;white-space:nowrap}
+.cottage .tp-scroll .drawer-all{justify-content:center;background:#5b7f49;border-color:#3c5733;color:#fff8df;font-weight:600}
+.cottage .tp-scroll .drawer-all:disabled{background:#e6d7b8;border-color:#c9b48c;color:#80684a}
+.cottage .drawer-tip{font-size:14px;margin:0 2px 8px;color:#7a5a40}
 .cottage i,.cottage-tabs{display:flex;gap:4px}
 .cottage em{display:block;width:15px;height:24px;border-radius:6px;box-shadow:inset 0 0 0 1px #54392930}
 .cottage b{font-size:14px;margin-left:auto;color:#446133;white-space:nowrap}

@@ -13,6 +13,7 @@ import {FORAGE_BY_ID} from '../game/forageTable.js'
 import {artBank} from './fieldArt.js'
 import {findBeds} from './fieldLayout.js'
 import {stage} from './fieldRules.js'
+import {liveCatch} from './liveCatch.js'
 
 export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,touch}){
  const extras=extraSpots(GAME.Zc), registered=[]
@@ -24,7 +25,7 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
   DRAWER_ITEMS.add(id);registered.push(id)
  }
  attachFieldBook(G,toast)
- const removeWorkshop=registerWorkshop(G,L)
+ const removeWorkshop=registerWorkshop(G,L),removeCatch=liveCatch(G,GAME,add)
 
  const sourceCount=new Map()
  let sourceDay=-1
@@ -86,7 +87,7 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
   picked(sp){
    const r=records.get(sp)
    if(r)r.pulse=1
-   if(!pass.before&&['firefly','river_stone'].includes(sp.item))G.fieldBook?.study(sp.item)
+   if(!pass.before&&sp.item==='river_stone')G.fieldBook?.study(sp.item)
    if(!pass.before&&sp.zone==='meadow'&&r?.soft&&T.night<.5&&T.wet<.55)
     GAME.P.fieldRustle={n:sp.n,until:performance.now()+1000}
   },
@@ -153,7 +154,6 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
    const r=records.get(sp)
    if(!r?.find)return
    g.quaternion.copy(r.q)
-   if(sp.item==='firefly')g.position.addScaledVector(sp.n,.08*r.lean)
   },
   reviewCamera(){
    if(!pass.view)return
@@ -178,6 +178,7 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
   dispose(){
    pass.compare(true)
    removeWorkshop()
+   removeCatch()
    delete G.fieldHarvest
    L.spots.splice(L.spots.length-extras.length,extras.length)
    for(const id of registered){delete ITEMS[id];DRAWER_ITEMS.delete(id)}

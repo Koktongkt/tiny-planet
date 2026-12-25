@@ -1,5 +1,5 @@
 // Stable ids are stored instead of display strings or material values.
-import { DRAWER_ITEMS } from '../game/items.js'
+import { DRAWER_ITEMS, ITEMS } from '../game/items.js'
 
 export const outfits = {
   keeper: { prize:true,name:'Keeper’s ceremonial outfit',scarf:'#efb64b',top:'#fdf1cf',bottom:'#763638',cuffs:'#df9b37' },
@@ -18,22 +18,31 @@ export const books = {
 export const noteLimit = 320
 const positive = n => Number.isSafeInteger(n) && n > 0
 export const storable = id => DRAWER_ITEMS.has(id)
+// Field finds register after the save loads. Keep a stack whose item is not known yet, so nothing stored is lost.
+const late = id => !Object.hasOwn(ITEMS, id) && /^[a-z][a-z_]*$/.test(id)
 export function personal(raw) {
   const drawer = {}, pages = {}
-  for (const [id, n] of Object.entries(raw?.drawer ?? {})) if (storable(id) && positive(n)) drawer[id] = n
+  for (const [id, n] of Object.entries(raw?.drawer ?? {})) if ((storable(id) || late(id)) && positive(n)) drawer[id] = n
   for (const [day, text] of Object.entries(raw?.pages ?? {})) {
     if (/^(0|[1-9]\d*)$/.test(day) && Number.isSafeInteger(+day) && typeof text === 'string' && text.trim()) pages[day] = text.slice(0, noteLimit)
   }
   return { outfit: typeof raw?.outfit === 'string' && Object.hasOwn(outfits, raw.outfit) ? raw.outfit : 'denim',
     book: typeof raw?.book === 'string' && Object.hasOwn(books, raw.book) ? raw.book : null, drawer, pages }
 }
-export function transfer(s, id, deposit) {
+/** move `amount` (or the whole stack with Infinity) between the bag and the drawer */
+export function transfer(s, id, deposit, amount = 1) {
   if (!storable(id)) return false
   const drawer = s.personal.drawer
   const from = deposit ? s.inv : drawer, to = deposit ? drawer : s.inv
   const n = to[id] ?? 0
-  if (!positive(from[id]) || (n !== 0 && !positive(n)) || !positive(n + 1)) return false
-  if (--from[id] === 0) delete from[id]
-  to[id] = n + 1
+  if (!positive(from[id])) return false
+  const move = Math.min(amount, from[id])
+  if (!positive(move) || (n !== 0 && !positive(n)) || !positive(n + move)) return false
+  if ((from[id] -= move) === 0) delete from[id]
+  to[id] = n + move
   return true
 }
+/** everything "Store all" would put away: the whole bag except favourites and rare finds */
+export const spare = (s, rare = () => false) => Object.keys(s.inv).filter(id =>
+  storable(id) && positive(s.inv[id]) && !s.satchel.favourites.includes(id) && !rare(id))
+export const storeAll = (s, rare) => spare(s, rare).filter(id => transfer(s, id, true, Infinity)).length

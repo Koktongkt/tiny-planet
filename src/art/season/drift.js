@@ -14,7 +14,7 @@ void main(){
   vec4 s = uSeason; float type = h < s.x ? 0. : h < s.x + s.y ? 1. : h < s.x + s.y + s.z ? 2. : 3.;
   // how many of each kind are on (fraction of the pool): petals .8, fireflies 0 by day -> FIREFLY_DENS at night, leaves .5, snow 1 (+rain)
   float dens = type < .5 ? .8 : type < 1.5 ? ${FIREFLY_DENS.toFixed(2)} * uNight : type < 2.5 ? .5 : min(1., .55 + .45 * uRain);
-  float on = step(h3, dens * uDens * (type > 2.5 ? 1. : 1. - .7 * uRain));
+  float on = step(h3, dens * uDens * (type > 2.5 ? 1. : 1. - .7 * uRain)) * (1. - position.x); // position.x: a firefly she caught
   float fall = type < .5 ? .28 : type < 1.5 ? -.025 : type < 2.5 ? .42 : mix(.34, .55, uRain);
   float sway = type < .5 ? .5 : type < 1.5 ? .25 : type < 2.5 ? .6 : .3;
   vec3 p = aSeed.xyz * uBox;
@@ -69,18 +69,37 @@ function driftSeeds(count) {
   for (let i = count - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = seeds[i * 4 + 3]; seeds[i * 4 + 3] = seeds[j * 4 + 3]; seeds[j * 4 + 3] = t }
   return seeds
 }
+// The vertex shader's firefly path again on the CPU, for catching one (world/liveFlies.js).
+const _toPlanet = new THREE.Matrix4(), fract = (x) => x - Math.floor(x), wrap = (x, n) => x - n * Math.floor(x / n)
+export function driftFlies(o, seeds, U, planet) {
+  const { sin, cos } = Math, hidden = o.geometry.attributes.position
+  return { size: seeds.length / 4,
+    ready() { if (planet.current) _toPlanet.copy(planet.current.matrixWorld).invert().multiply(o.matrixWorld) },
+    at(i, out) {
+      const k = i * 4, h = seeds[k + 3], s = U.uSeason.value, t = U.uTime.value, night = U.uNight.value, box = U.uBox.value, off = U.uOff.value
+      if (!o.visible || h < s.x || h >= s.x + s.y || hidden.getX(i)) return -1
+      const h2 = fract(h * 91.73), h3 = fract(h * 357.1)
+      if (h3 > FIREFLY_DENS * night * U.uDens.value * (1 - .7 * U.uRain.value)) return -1
+      const x = seeds[k] * box.x + t * .16 + sin(t * (.7 + h2) + h * 40) * .25 + sin(t * .9 + h * 17) * .25 - off.x
+      const y = seeds[k + 1] * box.y + t * .025 * (.7 + .6 * h2) + sin(t * 1.3 + h * 9) * .15 - off.y
+      const z = seeds[k + 2] * box.z + cos(t * (.55 + h3) + h * 31) * .2 + cos(t * .8 + h * 23) * .25 - off.z
+      out.set(wrap(x, box.x) - box.x * .5, wrap(y, box.y) - box.y * .2, wrap(z, box.z) - box.z * .5).applyMatrix4(_toPlanet)
+      return .5 + .5 * sin(t * 2.4 + h * 40)
+    },
+    hide(i, on) { hidden.setX(i, on ? 1 : 0); hidden.needsUpdate = true } }
+}
 /** createDrift({ count, box: [w,h,d] }) -> { object: THREE.Points, update(anchor, camera, renderer) } */
 export function createDrift({ count = 700, box = [8, 5, 8] } = {}) {
   const g = new THREE.BufferGeometry()
   const seeds = count === 350 || count === 700
     ? effectData('drift:' + count, () => driftSeeds(count)) : driftSeeds(count)
   g.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 4))
-  // Three needs a position count for Points. The shader itself reads aSeed.
+  // Three needs a position count for Points. The shader reads aSeed, and position.x as a hidden flag.
   g.setAttribute('position', new THREE.BufferAttribute(new Uint8Array(count * 3), 3))
   const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false,
     uniforms: { uTime: SU.uTime, uSeason: SU.uSeason, uRain: SU.uRain, uNight: SU.uNight, uSDay: SU.uSDay, uPx: { value: 800 }, uDens: { value: 1 }, uBox: { value: new THREE.Vector3(...box) }, uOff: { value: new THREE.Vector3() } } })
   const o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = 3
-  return { object: o, material: m, ...anchorer(o, m.uniforms) }
+  return { object: o, material: m, flies: planet => driftFlies(o, seeds, m.uniforms, planet), ...anchorer(o, m.uniforms) }
 }
 // keeps a particle box centred on an anchor (her position) aligned to the planet's up; world-stable when she walks:
 // the movement since last frame (in the box's frame) is fed to uOff, so particles don't travel with her.

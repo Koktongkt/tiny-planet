@@ -3,7 +3,8 @@ import React,{useMemo,useRef,useEffect} from 'react'
 import * as THREE from 'three'
 import {useFrame} from '@react-three/fiber'
 import {around,R,wind,height} from '../world.js'
-import {T} from '../common.jsx'
+import {T,planetRef} from '../common.jsx'
+import {addSwarm} from './liveFlies.js'
 import {Frame} from '../zones.jsx'
 import {NPCS} from '../talk/state.js'
 import {G} from '../game/store.js'
@@ -36,6 +37,12 @@ function Fireflies(){
   },[])
   useEffect(()=>()=>halo.dispose(),[halo])
   const close=useRef(0)
+  useEffect(()=>{
+    const group=ref.current
+    return addSwarm({size:group.children.length,
+      at(i,out){const dot=group.children[i];if(!group.visible||!dot.visible||!planetRef.current)return -1;planetRef.current.worldToLocal(dot.getWorldPosition(out));return dot.material.opacity},
+      hide(i,hidden){group.children[i].visible=!hidden}})
+  },[])
   useFrame((_,dt)=>{
     const t=wind.time.value,group=ref.current
     const guest=NPCS.some(n=>n.key==='tall teen'&&n.st.lakeActivity==='bankRest')

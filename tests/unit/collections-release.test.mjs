@@ -5,6 +5,7 @@ import {Box3,Vector3} from 'three'
 import {artBank} from '../../src/collections/fieldArt.js'
 import {product} from '../../src/making/models.js'
 import {finds,fieldGuide,name,relatedTo} from '../../src/ui/bag/inventory.js'
+import {insects} from '../../src/collections/insects.js'
 import {slot} from '../../src/ui/bag/artIndex.js'
 import {FISH_IDS} from '../../src/game/fishTable.js'
 import {originals,acceptOriginal,offers,handOver} from '../../src/systems/museumDesk.js'
@@ -33,10 +34,10 @@ test('every find and finished product builds usable geometry and has satchel art
  }finally{bank.dispose()}
 })
 test('the entire field guide preserves species and inventory through migration',()=>{
- assert.deepEqual(new Set(fieldGuide),new Set([...finds,...FISH_IDS]))
+ assert.deepEqual(new Set(fieldGuide),new Set([...finds,...FISH_IDS,'butterfly','grasshopper']))
  const s=fresh()
  for(const id of fieldGuide){
-  assert.ok(slot(id)&&name(id),id)
+  assert.ok((slot(id)||insects[id])&&name(id),id)
   s.inv[id]=2
   s.satchel.first[id]=0
  }

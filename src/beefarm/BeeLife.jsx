@@ -8,6 +8,7 @@ import { R, height } from '../world.js'
 import { T } from '../common.jsx'
 import { makeProp } from '../props/kit.js'
 import { mulberry32 } from '../world/scatter.js'
+import { addSwarm } from '../world/liveFlies.js'
 import { ARCH_LAMPS, LANTERN_GLASS, LANTERN_DROP } from '../props/items/beefarm.js'
 import { beesAwake } from './rhythm.js'
 import { HOUSE, HIVES, NESTS, ARCH, frame, pt } from './layout.js'
@@ -51,14 +52,18 @@ function Glow() {
 const N = 30, CAP = 78, FF = new THREE.SphereGeometry(1, 8, 6), _o = new THREE.Object3D(), _p = V(0, 0, 0)
 function Fireflies() { // the meadow's fireflies, a small group of their own over the flowers
   const core = useRef(), halo = useRef()
-  const { flies, mats } = useMemo(() => { const r = mulberry32(77120), flies = []
+  const { flies, mats, air } = useMemo(() => { const r = mulberry32(77120), flies = [], air = { on: 0, t: 0 }
     for (let i = 0; i < CAP; i++) { const x = i<N?-1.1+r()*4.2:.94+(r()-.5)*1.36, y = i<N?-2.2+r()*3.1:-.67+(r()-.5)*.98, n = pt(x, y), e = pt(x + .1, y).sub(n).normalize(), u = pt(x, y + .1).sub(n).normalize(); flies.push({ base: n.clone().multiplyScalar(R + height(n)), n, e, u, ph: r() * 100, sp: .6 + r() * .8, h: .2 + r() * .42 }) }
-    return { flies, mats: { core: new THREE.MeshBasicMaterial({ color: '#f2ff8a', toneMapped: false }), halo: new THREE.MeshBasicMaterial({ color: '#e8ff9a', transparent: true, opacity: .22, depthWrite: false, toneMapped: false }) } } }, [])
+    return { flies, air, mats: { core: new THREE.MeshBasicMaterial({ color: '#f2ff8a', toneMapped: false }), halo: new THREE.MeshBasicMaterial({ color: '#e8ff9a', transparent: true, opacity: .22, depthWrite: false, toneMapped: false }) } } }, [])
   useEffect(() => { bound(core.current); bound(halo.current); return () => { mats.core.dispose(); mats.halo.dispose() } }, [mats])
-  useFrame(({ clock }) => { const c = core.current, h = halo.current, on = ss(Math.max(T.night, T.dusk * .6), .3, .65) * (1 - (T.rain || 0)); if (!c) return; c.visible = h.visible = on > .01; if (!c.visible) return
-    const t = clock.elapsedTime; let k = 0
-    for (let i=0,end=gathering.amount?CAP:N;i<end;i++) { const f=flies[i], u = t * .22 * f.sp + f.ph, b = Math.max(0, Math.sin(t * 1.25 * f.sp + f.ph * 7)) ** 2 * on * (i<N?1:gathering.amount); if (b < .02) continue
-      _o.position.copy(f.base).addScaledVector(f.e, Math.sin(u) * .3).addScaledVector(f.u, Math.cos(u * .8) * .26).addScaledVector(f.n, f.h + .08 * Math.sin(u * 1.7)); _o.quaternion.identity()
+  const at = (i, out) => { const f = flies[i]; if (air.on < .01 || f.caught || i >= (gathering.amount ? CAP : N)) return -1
+    const u = air.t * .22 * f.sp + f.ph
+    out.copy(f.base).addScaledVector(f.e, Math.sin(u) * .3).addScaledVector(f.u, Math.cos(u * .8) * .26).addScaledVector(f.n, f.h + .08 * Math.sin(u * 1.7))
+    return Math.max(0, Math.sin(air.t * 1.25 * f.sp + f.ph * 7)) ** 2 * air.on * (i < N ? 1 : gathering.amount) }
+  useEffect(() => { const leave = addSwarm({ size: CAP, at, hide(i, hidden) { flies[i].caught = hidden } }); return () => { leave(); air.on = 0 } }, [flies])
+  useFrame(({ clock }) => { const c = core.current, h = halo.current, on = air.on = ss(Math.max(T.night, T.dusk * .6), .3, .65) * (1 - (T.rain || 0)); if (!c) return; c.visible = h.visible = on > .01; if (!c.visible) return
+    air.t = clock.elapsedTime; let k = 0
+    for (let i = 0, end = gathering.amount ? CAP : N; i < end; i++) { const b = at(i, _o.position); if (b < .02) continue; _o.quaternion.identity()
       _o.scale.setScalar(.012 * b); _o.updateMatrix(); c.setMatrixAt(k, _o.matrix); _o.scale.setScalar(.046 * b); _o.updateMatrix(); h.setMatrixAt(k++, _o.matrix) }
     c.count = h.count = k; c.instanceMatrix.needsUpdate = h.instanceMatrix.needsUpdate = true })
   return <><instancedMesh ref={core} args={[FF, mats.core, CAP]} /><instancedMesh ref={halo} args={[FF, mats.halo, CAP]} renderOrder={4} /></>
