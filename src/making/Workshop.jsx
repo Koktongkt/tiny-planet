@@ -9,7 +9,7 @@ import {artwork} from '../ui/bag/artStyle.js'
 
 const featured=['bench','flour','syrup','scarf','chime','vase','board']
 const ordered=[...featured.map(k=>projects.find(p=>p.id===k)),...projects.filter(p=>!featured.includes(p.id))]
-const kinds=[['All','bench'],['Processing','flour'],['Tools & equipment','sickle'],['Furniture & decor','terrarium'],['Wearables & keepsakes','scarf'],['Gardening','sapling'],['Construction','bridge']]
+const kinds=[['All','bench'],['Processing','flour'],['Tools & equipment','sickle'],['Furniture & decor','terrarium'],['Wearables & keepsakes','scarf'],['Gardening','sapling'],['Construction','post']]
 const art=id=><i className="mk-icon" aria-hidden="true" style={artwork(id)}/>
 import {activity,projectSound,calmer} from '../collections/activity.js'
 function Reveal({recipe,run}){
@@ -55,7 +55,7 @@ export default function Workshop({s,review=false,initial='bench',available=stati
   const lacking=p=>p.needs.reduce((n,[id,need])=>n+Math.max(0,need-have(id)),0)
   /** what stands between her and this one, in a few words */
   function standing(p){
-    if(s.tools[p.id]||p.id==='bridge'&&s.unlocked.bridge)return 'You have it'
+    if(s.tools[p.id])return 'You have it'
     if(!preview&&!learned(s,p))return 'Not learned yet'
     return lacking(p)?more(lacking(p)):available.includes(p.station)?'Ready to make':'Make at the '+p.station.toLowerCase()
   }
@@ -71,13 +71,13 @@ export default function Workshop({s,review=false,initial='bench',available=stati
       if(sample){tell('Preview only · materials kept');return}
       const paid=finish(state,r,stationFor(r),batch)
       if(paid){
-        if(preview){s.crafted=state.crafted;if(r.id==='bridge')s.unlocked.bridge=true}
+        if(preview)s.crafted=state.crafted
         if(!calm)activity('bowl',.38,'Project finished')
         complete?.(r)
         change()
       }
       amount(1)
-      tell(paid?r.name+(batch>1?' ×'+batch:'')+' · '+(s.tools[r.id]?'Tool acquired':r.id==='bridge'?'Crossing unlocked':'Added to satchel'):'Materials changed · try again')
+      tell(paid?r.name+(batch>1?' ×'+batch:'')+' · '+(s.tools[r.id]?'Tool acquired':'Added to satchel'):'Materials changed · try again')
     }
     if(calm){activity(projectSound(r),.75);done();return}
     contact.current=setTimeout(()=>{if(token.current&&!document.hidden)activity(projectSound(r),.85)},825)

@@ -162,7 +162,6 @@ Terrace revision requested by KT. Peas grow on dry banks. Threshed rice leaves s
 
 | # | Result | Per batch | Purpose | Unlock |
 |---|---|---|---|---|
-| 118 | Bridge kit | Branch ×6 + Reeds ×6 + Stone ×4 | Connect two banks at a crossing | Open |
 | 119 | Angler’s platform | Wooden plank ×5 + Branch ×4 + Copper ingot | Add an optional river deck | Quest · Jiro / Log three lakeside catches |
 | 120 | Coastal lookout | Wooden plank ×5 + Stone ×4 + Sea glass | Reveal a treasure route | Discover · Sailor’s compass · Consult Mina |
 | 121 | Shore mailbox | Wooden plank ×3 + Copper ingot | Receive distant letters | Discover · Message in a bottle · Deliver with Mr. Tanabe |
@@ -184,7 +183,7 @@ Terrace revision requested by KT. Peas grow on dry banks. Threshed rice leaves s
 | Capped honeycomb | Bee farm | 6, 9, 14, 15, 35, 38, 47 |
 | Carrot | Cottage garden | 8, 22 |
 | Catfish | Lake and river | 25 |
-| Cattail reeds | Lake and river | 58, 65, 68, 70, 72, 80, 96, 118 |
+| Cattail reeds | Lake and river | 58, 65, 68, 70, 72, 80, 96 |
 | Chestnut | Autumn | 19 |
 | Cicada shell | Summer | 108 |
 | Cloud fleece | Golden Meadow | 83 |
@@ -195,7 +194,7 @@ Terrace revision requested by KT. Peas grow on dry banks. Threshed rice leaves s
 | Cushion moss | Camphor Forest | 71, 79, 112 |
 | Dandelion clock | Golden Meadow | 84, 110 |
 | Dawn crystal | Keeper’s Peak | 73, 122 |
-| Fallen branch | Camphor Forest | 49, 55, 58, 60, 61, 62, 63, 64, 66, 75, 89, 93, 111, 114, 118, 119 |
+| Fallen branch | Camphor Forest | 49, 55, 58, 60, 61, 62, 63, 64, 66, 75, 89, 93, 111, 114, 119 |
 | Festival mask | Keeper ruins | 104 |
 | First spring tea | Rice terraces | 33 |
 | Flax blossom | Golden Meadow | 51, 102 |
@@ -233,7 +232,7 @@ Terrace revision requested by KT. Peas grow on dry banks. Threshed rice leaves s
 | Moon crystal | Keeper’s Peak | 91 |
 | Moonleaf | Ume’s garden | 57 |
 | Mountain char | Lake and river | 27 |
-| Mountain stone | Keeper’s Peak | 61, 74, 117, 118, 120, 122 |
+| Mountain stone | Keeper’s Peak | 61, 74, 117, 120, 122 |
 | Nectar vial | Bee farm | 34, 42 |
 | Old coin | Keeper ruins | 110 |
 | Old lens | Keeper ruins | 67 |

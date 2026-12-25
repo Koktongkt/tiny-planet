@@ -79,10 +79,7 @@ The day cycles on its own: one full in-game day every real hour (`DAY_SEC` in `s
 - **Village props:** two **arched wooden bridges** where the path crosses a stream meander. The traveller and villagers walk up and over them.
   - A **laundry line** with four fluttering cloths.
   - **Mailboxes** with flags.
-  - Two **vegetable patches** with cabbages and carrots behind white picket fences.
-  - **Stepping stones** from each door.
   - A **wayside shrine** with a red roof and a little torii.
-  - A Totoro-style **"BUS · Inaba" stop** with a bench.
   - **Lanterns** that sway on their lamp posts.
   - Warm windows with **curtains**, sills and lintels, and **moss** clumps on the roofs.
 - **Ambient life:**
@@ -90,7 +87,6 @@ The day cycles on its own: one full in-game day every real hour (`DAY_SEC` in `s
   - **Butterflies** in the daytime.
   - **Dandelion seeds** drifting upward.
   - Swaying **wildflowers** on stems (vegetation layer).
-  - A **napping cat** curled by the bridge, breathing slowly with its tail twitching.
 - **Views:** `?view=detail` is a fixed close-up of the village and bridge, used for details.png.
 
 ## v4: bigger world, biomes, real people

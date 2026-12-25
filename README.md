@@ -7,7 +7,7 @@ A cozy, watercolour-toon 3D tiny planet you can walk around. Every mesh is gener
 **Development guides** · [Shared frameworks](docs/README.md) · [Character design and animation](docs/characters/README.md) · [Pets and wildlife](docs/animals.md) · [Memory A–D](docs/memory-framework.md#memory-checklist) · [Project instructions](AGENTS.md)
 
 - **One slope, peak to sea:** Keepers' Peak at the north pole, a sea at the south cap, and one river running between them. Every region sits where water, wind and people would put it ([design](docs/superpowers/specs/2026-11-24-world-rework-design.md)).
-- **Village:** cottages around a square beside the river, her home on its west edge, a winding sandy path with bridges, laundry lines, a shrine, a bus stop, and a napping cat.
+- **Village:** cottages around a square beside the river, her home on its west edge, a winding sandy path with bridges, laundry lines, and a shrine.
 - **Regions:**
   - Keepers' Peak, with the spring and a stone circle
   - Cliff waterfall where the river drops off the mesa
@@ -77,7 +77,7 @@ You can use the stick and buttons together with several fingers. Supported devic
 ### Features
 - **Gathering** in every zone: forest wood and mushrooms, meadow flowers and sheep wool, lake fish and shells, terrace rice and tea, cliff stone and crystal, and night-only glowing moss and live fireflies.
 - **Fishing:** cast, wait for a bite, then hold to reel. Keep the net on the fish. Twelve species, one generic fish in the bag.
-- **Crafting:** one menu at the bench for crafting and cooking: tools (Rod, Watering Can, Lantern), food, decor and the Rope Bridge unlock, which leads to a clifftop picnic spot with a chest.
+- **Crafting:** one menu at the bench for crafting and cooking: tools (Rod, Watering Can, Lantern), food and decor.
 - **Decor placement** near Home, with a green/red ghost preview; press E to pick it back up.
 - **Home:** a chibi round cottage in a fenced yard with puffy trees and the crop garden (see ART_DIRECTION.md, "Her home, outside").
 - **Daily loop (Stage B):** a six-bed garden with growth over in-game days, gifts and friendship hearts with all 22 villagers, a daily errands board, recipes for every leftover item, food buffs (swift, cozy, lucky), ambient sound with a procedural Ghibli-style score (a different piece outdoors, at home, in the museum and on the train) and activity sound effects, and settings for volume, mute and text size. See [GAMEPLAY.md](GAMEPLAY.md).
@@ -107,7 +107,7 @@ You can use the stick and buttons together with several fingers. Supported devic
 See [ASSETS.md](ASSETS.md).
 
 - **No third-party 3D models, textures, images or icons.** Terrain, houses, people, trees, train, boats, ruins and water are generated in code (primitives, lathe shapes, SDF soft bodies and shaders).
-- **Gather & Craft assets are first-party, generated in code:** the traveller sprite sheet (`src/assets/`, made by `tools/sprites.mjs`), the item and UI icons (`src/game/icons.jsx`, SVG written in code), and the props, sheep, bench, rope bridge and decor (`src/game/World.jsx`, three.js primitives).
+- **Gather & Craft assets are first-party, generated in code:** the traveller sprite sheet (`src/assets/`, made by `tools/sprites.mjs`), the item and UI icons (`src/game/icons.jsx`, SVG written in code), and the props, sheep, bench and decor (`src/game/World.jsx`, three.js primitives).
 - **Fonts:** Fredoka, bundled via `@fontsource/fredoka`, SIL Open Font License 1.1.
 - **Libraries:** three.js, React, @react-three/fiber, drei and postprocessing, all MIT.
 

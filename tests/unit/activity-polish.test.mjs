@@ -11,7 +11,7 @@ import {fishStep,newReel,REEL} from '../../src/systems/fish.js'
 import {fresh,migrate} from '../../src/save/schema.js'
 
 test('named cuts cover the live workshop and kitchen, including drinks',()=>{
- assert.equal(projects.length+meals.length,122)
+ assert.equal(projects.length+meals.length,121)
  for(const p of projects)assert.ok(clips.has(projectSound(p)),p.name)
  for(const m of meals)for(const step of steps(m).slice(1))assert.ok(clips.has(cookingSound(m,step)),m.name+' '+step)
  assert.equal(clips.size,13)

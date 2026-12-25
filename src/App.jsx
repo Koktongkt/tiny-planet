@@ -140,7 +140,7 @@ import { HOME, HomeLayer, HomeOverlay, setupHome } from './home/index.jsx'
 import { SproutPin, TAP, PIN_PLANET } from './home/pin.jsx'
 import { CAT } from './pets/catState.js'
 // Gather & Craft is fetched after the first frame; until then these are inert stubs.
-let ropeLift = () => 0, ropePass = () => false, gameBlocksKeys = () => false
+let gameBlocksKeys = () => false
 const GM = { W: null, U: null }
 import { newDay, G, toast, emit as emitMuseum } from "./game/store.js"
 import {visitIndex,railVisit,visitRoute} from './npc/railVisits.js'
@@ -164,7 +164,7 @@ import { VILLAGE, MILLS, HOUSES, SCATTER_HOUSES, LAMPS, SPAWN, B0, bl, HB, onHou
 import {pierLevel,pierLift} from './world/walkDeck.js'
 import {entersWater} from './world/playerWater.js'
 import {openPondInGround} from './world/bakeryPondSite.js'
-import { SQUARE_C, SQUARE_R, MARKET_LANDSCAPE_R, SLOTS, inSquare, squareEdge, marketObstacles, slotColliders, slotPoint, onSlot, studioSpot, spot as squareSpot } from './world/square.js'
+import { SQUARE_C, SQUARE_R, entranceRoad, MARKET_LANDSCAPE_R, SLOTS, inSquare, squareEdge, marketObstacles, slotColliders, slotPoint, onSlot, studioSpot, spot as squareSpot } from './world/square.js'
 import { OLD_WORLD } from './world/flag.js'
 import { useLook } from './world/useLook.js'
 import { SHORE_FINE } from './world/shoreSetting.js'
@@ -253,7 +253,7 @@ let WORN = null
 function wornAt(v) {
   if (!WORN) { WORN = []; const pts = []; for (let i = 0; i < 600; i++) pts.push(pathDir(i / 600 * Math.PI * 2).normalize())
     HOUSES.forEach((h, i) => { if(woodland && i===10){ WORN.push([onHouse(10,.066,.54),woodAt(1.12,-1.92),.193]); return } if (i > 2 && CATALOG_HOUSES[i]) return; const a = woodland && i===9 ? onHouse(9,-.13,.49) : onHouse(i, 0, 0.42); let best = pts[0]; for (const p of pts) if (p.distanceTo(a) < best.distanceTo(a)) best = p; if (best.angleTo(a) * R < 2.2) WORN.push([a, best]) })
-    if (!OLD_WORLD) WORN.push([SLOTS.gate.n, SLOTS.bus.n])
+    if (!OLD_WORLD) WORN.push([SLOTS.gate.n, entranceRoad])
   }
   let w = 0; const nz = 0.75 + 0.25 * Math.sin(v.x * 140 + v.y * 60) * Math.sin(v.z * 120)
   for (const [a, b, width = .075] of WORN) { const ab = _wv.copy(b).sub(a), t = Math.max(0, Math.min(1, _wv2.copy(v).sub(a).dot(ab) / ab.lengthSq())), d = _wv2.copy(a).addScaledVector(ab, t).distanceTo(v) * R; const hw = width * (1 - 0.3 * Math.sin(t * 9)); if (d < hw * 1.8) w = Math.max(w, (1 - d / (hw * 1.8)) * 1.2 * nz) }
@@ -334,45 +334,20 @@ const RiverStonesLazy = lazy(() => import('./riverProps.jsx').then(m => ({ defau
 let KF = null, kfLoading = false
 const nearKeeper = (n) => !OLD_WORLD && KEEPER_SUMMIT.dot(n) > .76
 function loadKeeperFloor() { if (KF || kfLoading || OLD_WORLD) return; kfLoading = true; import('./world/keeperFloor.js').then(m => { m.keeperGrid(); addBlockers('keeperCourt', m.keeperColliders()); KF = m }) }
-const floorLift = (n, platform=stationLevel(n)) => platform!==null ? platform-height(n) : pierLift(n) + harbourLift(n) + museumLift(n) + bridgeLift(n) + ropeLift(n) + (KF ? KF.keeperLift(n) : 0)
+const floorLift = (n, platform=stationLevel(n)) => platform!==null ? platform-height(n) : pierLift(n) + harbourLift(n) + museumLift(n) + bridgeLift(n) + (KF ? KF.keeperLift(n) : 0)
 
-const DM = { plank: paint(toon('#b07a4f'), 0.18, true, 12), rail: toon('#8a5a3c'), cloth: ['#ffffff', '#f59ab0', '#8fc3e8', '#ffd36e'].map(c => toon(c, { side: THREE.DoubleSide })), rope: toon('#e8dcc0'), red: toon('#d9534f'), soil: paint(toon('#8a6248'), 0.2, true, 14), cabbage: toon('#8fcf6a'), carrot: toon('#ef8a3c'), fence: toon('#f3e6cc'), stone: paint(toon('#c9c0b2'), 0.15, true, 15), moss: toon('#7fae5f'), cat: toon('#f2a65a'), catW: toon('#fff4e6'), dark: toon('#3a2e2a'), sign: toon('#ffd36e'), curtains: ['#f59ab0', '#8fc3e8', '#fff1c9', '#b8e0a8'].map(c => toon(c)), smoke: toon('#f4f1ee', { transparent: true, opacity: 0.85 }), wing: wings }
+const DM = { plank: paint(toon('#b07a4f'), 0.18, true, 12), rail: toon('#8a5a3c'), cloth: ['#ffffff', '#f59ab0', '#8fc3e8', '#ffd36e'].map(c => toon(c, { side: THREE.DoubleSide })), rope: toon('#e8dcc0'), red: toon('#d9534f'), stone: paint(toon('#c9c0b2'), 0.15, true, 15), moss: toon('#7fae5f'), sign: toon('#ffd36e'), curtains: ['#f59ab0', '#8fc3e8', '#fff1c9', '#b8e0a8'].map(c => toon(c)), smoke: toon('#f4f1ee', { transparent: true, opacity: 0.85 }), wing: wings }
 
 // ship trim: Bridge + Laundry moved to the riverProps lazy chunk (App-only helpers passed as props)
 const BridgeLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Bridge }))), LaundryLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Laundry })))
 
-const CatLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Cat }))) // ship trim: lazy chunk
-
 const MailboxLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Mailbox }))) // r7-ship: lazy (startup budget)
 
-function VegPatch({ i }) {
-  const n = onHouse(i, 0.05, -0.75)
-  const { pickets, cabb, carrots } = useMemo(() => {
-    const p0 = place(n, 0, houseSpin(i)), pickets = [], cabb = [], carrots = []
-    const at = (x, z, lift, s) => { const d = p0.pos.clone().add(new THREE.Vector3(x, 0, z).applyQuaternion(p0.q)).normalize(); return { ...place(d, lift, houseSpin(i)), s } }
-    for (let k = 0; k <= 12; k++) { const x = -0.36 + k * 0.06; pickets.push(at(x, -0.24, 0, 1), at(x, 0.24, 0, 1)) }
-    for (let k = 1; k < 8; k++) { const z = -0.24 + k * 0.06; pickets.push(at(-0.36, z, 0, 1), at(0.36, z, 0, 1)) }
-    for (let r = 0; r < 3; r++) for (let k = 0; k < 5; k++) (r === 1 ? carrots : cabb).push(at(-0.24 + k * 0.12, -0.12 + r * 0.12, r === 1 ? 0.03 : 0.035, 0.8 + rnd() * 0.4))
-    return { pickets, cabb, carrots }
-  }, [])
-  const geos = useMemo(() => { const pk = new THREE.BoxGeometry(0.018, 0.12, 0.012); pk.translate(0, 0.06, 0); const cb = new THREE.IcosahedronGeometry(0.035, 1); cb.scale(1, 0.8, 1); const ct = new THREE.ConeGeometry(0.018, 0.05, 6); ct.translate(0, 0.02, 0); return { pk, cb, ct } }, [])
-  return <>
-    <Surface n={n} lift={0.0} spin={houseSpin(i)}><mesh position={[0, 0.012, 0]} material={DM.soil}><boxGeometry args={[0.66, 0.03, 0.42]} /></mesh></Surface>
-    <Instanced items={pickets} geo={geos.pk} mat={DM.fence} />
-    <Instanced items={cabb} geo={geos.cb} mat={DM.cabbage} />
-    <Instanced items={carrots} geo={geos.ct} mat={DM.cabbage} />
-  </>
-}
-
-function Stones() {
-  const items = useMemo(() => { const a = []; for (let i = 1; i < 6; i++) for (let k = 0; k < 4; k++) { const d = onHouse(i, (k % 2 ? 0.04 : -0.04), 0.4 + k * 0.13); a.push({ ...place(d, 0.0, rnd() * 3), s: 0.85 + rnd() * 0.3 }) } return a }, [])
-  const geo = useMemo(() => { const g = new THREE.CylinderGeometry(0.055, 0.06, 0.025, 9); g.scale(1, 1, 0.8); return g }, [])
-  return <Instanced items={items} geo={geo} mat={DM.stone} />
-}
+// The five houses' stepping discs (40 draws) and two vegetable patches (30) are gone. Their draws still run here, so
+// everything that shares the random stream after them stays where it is.
+function RetiredDraws() { useMemo(() => { for (let i = 0; i < 70; i++) rnd() }, []); return null }
 
 const ShrineLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Shrine }))) // ship trim: lazy chunk
-
-const BusStopLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.BusStop }))) // r7: lazy (startup budget)
 
 const HGEO = new Map()
 const houseVariant = (i) => { const k = `${i % 3}|${i % 2}|${i % 4}`; let g = HGEO.get(k); if (!g) HGEO.set(k, g = houseGeos({ w: 0.55 + (i % 3) * 0.1, tall: i % 2 ? 0.55 : 0.45, roof: ['#d9655b', '#5f8fc4', '#e8a24a', '#c97b9a'][i % 4], wall: i % 2 ? '#fbf3e4' : '#f2e2c4', curtain: ['#f59ab0', '#8fc3e8', '#fff1c9', '#b8e0a8'][i % 4], seed: i % 4 })); return g }
@@ -446,9 +421,8 @@ function Wildflowers() {
 function Details() {
   return <>
     {<Suspense fallback={null}>{BRIDGES.map((b, i) => <BridgeLazy key={i} b={b} Basis={Basis} DM={DM} />)}</Suspense>}
-    <Suspense fallback={null}><LaundryLazy Basis={Basis} DM={DM} SPOTS={SPOTS} /><CatLazy Basis={Basis} DM={DM} SPOTS={SPOTS} /><ShrineLazy Basis={Basis} DM={DM} SPOTS={SPOTS} /></Suspense><Suspense fallback={null}><BusStopLazy DM={DM} SPOTS={SPOTS} /></Suspense><Moss /><Suspense fallback={null}><SmokeLazy DM={DM} CHIMNEYS={CHIMNEYS} /></Suspense><Butterflies /><Seeds /><Wildflowers /><Stones />
+    <Suspense fallback={null}><LaundryLazy Basis={Basis} DM={DM} SPOTS={SPOTS} /><ShrineLazy Basis={Basis} DM={DM} SPOTS={SPOTS} /></Suspense><Moss /><Suspense fallback={null}><SmokeLazy DM={DM} CHIMNEYS={CHIMNEYS} /></Suspense><Butterflies /><Seeds /><Wildflowers /><RetiredDraws />
     <Suspense fallback={null}>{[0, 1, 3, 4].map(i => <MailboxLazy key={i} i={i} DM={DM} onHouse={onHouse} spin={houseSpin(i)} at={i === 0 ? YARD.mailbox : CATALOG_HOUSES[i] ? [-0.66, 0.5] : null} />)}</Suspense>
-    <VegPatch i={4} /><VegPatch i={5} />
   </>
 }
 
@@ -497,7 +471,7 @@ const WILD = TREES_OLD ? null : (() => {
   const trees = buildTrees({ seed: 20261130, R, around, targetCount: TREES.length + FIRS.length,
     regions: REGIONS.map(g => ({ id: g.id, c: zc(g.id), r: g.r })),
     ok: (n) => !busy(n) && !onBridge(n) && !SCATTER_HOUSES.some(h => h.angleTo(n) < 0.9 / R) /* crowns clear of roofs */, avoid: spots.map(sp => sp.n), avoidR: 0.6 / R, camphors: CAMPHORS.map(c => c.n),
-    keepOut: [{ c: HOUSES[0], r: 2.6 / R }, { c: zc('peak'), r: peak.r * 0.3 }, { c: SQUARE_C, r: (SQUARE_R + 0.6) / R }, ...Object.values(SLOTS).filter(s => s.kind !== 'prop').map(s => ({ c: s.n, r: (s.r + 0.45) / R })), { c: SLOTS.bus.n, r: 0.75 / R }, // the market square, its stalls and houses, and the walk in from the path to its gate
+    keepOut: [{ c: HOUSES[0], r: 2.6 / R }, { c: zc('peak'), r: peak.r * 0.3 }, { c: SQUARE_C, r: (SQUARE_R + 0.6) / R }, ...Object.values(SLOTS).filter(s => s.kind !== 'prop').map(s => ({ c: s.n, r: (s.r + 0.45) / R })), { c: entranceRoad, r: 0.75 / R }, // the market square, its stalls and houses, and the walk in from the path to its gate
       ...OPEN_PLOTS.map(o => ({ c: dir(o.lat, o.lon), r: o.r }))] })
   if (!OLD_WORLD) {
     // Transplant part of the puffy-tree grove beside the bakery into three gaps in the cottage row.
@@ -1759,8 +1733,7 @@ function stepPlayer(dt) {
     if (onFoot) { P.footSpeed = 0; P.n.addScaledVector(P.fwd, -P.rebound / R * dt).normalize() }
     P.rebound *= Math.exp(-10 * dt); if (P.rebound < .06 || !onFoot) P.rebound = 0
   }
-  const pass = ropePass(P.n)
-  for (const c of COLLIDERS) { if ((c.what==="lake" && pierLevel(P.n)!==null) || (c.what==="harbour" && deckLevel(P.n)!==null) || c.r === undefined || (pass && c.n === Zc.cliff)) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
+  for (const c of COLLIDERS) { if ((c.what==="lake" && pierLevel(P.n)!==null) || (c.what==="harbour" && deckLevel(P.n)!==null) || c.r === undefined) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
   if (!OLD_WORLD && (crossesHut(_prevN,P.n,PLAYER_RADIUS) || crossesMarketFence(_prevN,P.n))) { P.n.copy(_prevN); P.target=null }
   if (resolveFence(_prevN, P.n, HOME.gatePassable, PLAYER_RADIUS) && P.target) P.target = null
   if(!OLD_WORLD && COLLIDERS.some(o=>(o.kind==="coast" || o.kind==="lookout") && o.hw!==undefined && blockerDepth(o,P.n,.03)>0)) P.n.copy(_prevN)
@@ -1818,7 +1791,7 @@ function safePlay(){
 }
 function idleSite(){
   const n=P.n
-  if(OLD_WORLD||P.target||P.vy||onBridgeDeck(n)||ropeLift(n)>.005||onSlot(n,.16)||nearHutTrail(n,.19))return 'blocked'
+  if(OLD_WORLD||P.target||P.vy||onBridgeDeck(n)||onSlot(n,.16)||nearHutTrail(n,.19))return 'blocked'
   if(n.distanceTo(playerLookout)*R<1.18)return 'ridge'
   if(n.distanceTo(coastLight.n)*R<1.55)return 'beacon'
   if(n.distanceTo(KEEPER_SUMMIT)*R<1.45)return 'peak'
@@ -1978,7 +1951,7 @@ function Traveller() {
     if(PST.blockPlay){
       PST.bridge=PST.uneven=PST.openGrass=PST.gust=PST.pipBehind=false
     }else{
-      PST.bridge=onBridgeDeck(P.n)||ropeLift(P.n)>.005
+      PST.bridge=onBridgeDeck(P.n)
       PST.uneven=nearKeeper(P.n)
       PST.openGrass=inMeadowField(P.n)&&!inFarm(P.n)
       PST.fine=T.rain<.3 && T.night<.5
@@ -2290,7 +2263,7 @@ function Rig() {
 const GAMEON = VIEW.mode === 'follow' && !q.has('nogame')
 function loadGame() {
   return Promise.all([import('./game/World.jsx'), import('./game/UI.jsx'), q.get('at') ? import('./debugSpots.js') : null]).then(([W, U, spots]) => {
-    ropeLift = W.ropeLift; ropePass = W.ropePass; gameBlocksKeys = U.gameBlocksKeys
+    gameBlocksKeys = U.gameBlocksKeys
     W.GAME.P = P; W.GAME.H = HOME; HOME.GAME = W.GAME
     W.layout(Zc, VILLAGE, HOUSES[0], spotBlocked) // today's colliders: the gathering spots never move with the trees
     if (q.has('at')) W.teleport(P, q.get('at'))

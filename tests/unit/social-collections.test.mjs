@@ -26,7 +26,7 @@ test('social teaching recognises all gift teachers and perfect equivalents, once
  again.gift('Koharu','acorn_cookie_perfect')
  assert.equal(notes.length,19)
  assert.ok(giftAllowed('basket'))
- assert.ok(!giftAllowed('rod')&&!giftAllowed('bridgekit')&&!giftAllowed('sickle'))
+ assert.ok(!giftAllowed('rod')&&!giftAllowed('sickle'))
  const perfect=lessons()
  perfect.gift('Jiro','onigiri_perfect')
  assert.ok(perfect.known.has('carp'))

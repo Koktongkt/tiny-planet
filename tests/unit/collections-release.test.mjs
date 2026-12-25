@@ -87,7 +87,7 @@ test('station registration has all plans before social loading and respects save
  const G={s:fresh()},messages=[]
  attachFieldBook(G,x=>messages.push(x))
  const first=G.fieldBook
- assert.equal(first.recipes.length,122)
+ assert.equal(first.recipes.length,121)
  first.study('firefly')
  attachFieldBook(G,()=>assert.fail('duplicate observer'))
  assert.equal(G.fieldBook,first)

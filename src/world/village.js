@@ -8,7 +8,7 @@ import { OLD_WORLD } from './flag.js'
 import * as LEGACY from './legacy.js'
 import { region, HOME_DIR, TRAIN_STOP_LONS } from './regions.js'
 import { YARD } from '../home/yard.js'
-import { SQUARE_C, SLOTS, towardWell } from './square.js'
+import { SQUARE_C, SLOTS, entranceRoad, towardWell } from './square.js'
 // The reworked anchors. `near(id, d, deg)`: d rad from a region's centre, on a compass bearing (0 east, 90 north,
 // 180 west, 270 south: around()'s convention). Picked against the slope terrain, river, path and bridges (see
 // tests/unit/world-village.test.mjs): dry, off the path, off the cliff mesa, outside her yard fence and apart.
@@ -30,7 +30,7 @@ const NEW = {
     SLOTS.aframe1.n, // [12] remaining market A-frame
   ],
   MILLS: [near('mills', 0.05, 35), near('mills', 0.06, 205)],
-  SPOT_DIRS: { shrine: zv(region('peak')), bus: SLOTS.bus.n }, // the shrine on the Peak top; the bus stop on the path outside the square's lantern gate
+  SPOT_DIRS: { shrine: zv(region('peak')) }, // the shrine on the Peak top
   TRAIN_STOPS: [{ id: 'village', lon: TRAIN_STOP_LONS.village }, { id: 'forest', lon: TRAIN_STOP_LONS.forest }],
   // lamp posts a step off the path: at the bridge's east end (clear of the footings dig site on the village bank), by the
   // riverside green (the old square), where the path passes south of her home, by the museum (the market square has its
@@ -71,12 +71,16 @@ export const LAMPS = OLD_WORLD ? W.LAMPS : [...W.LAMPS, onHouse(0, -0.5, YARD.ma
 // the player's starting direction (App.jsx): the new layout starts her on the stepping stones just inside her gate
 export const SPAWN = OLD_WORLD ? W.SPAWN : onHouse(0, 0, YARD.outZ + 0.6)
 // set-piece spots by the first bridge (along / side in world units from its centre; +along runs east over the river,
-// +side is north). The new layout keeps them on the village bank, the cat well clear of the footings dig site.
-const BS = OLD_WORLD ? { cat: [-0.55, 0.32], laundryA: [-1.45, 0.05], laundryB: [-0.8, -0.3], view1: [-1.2, 1.0], view2: [-0.3, 0.55] }
-  : { cat: [-0.4, -0.6], laundryA: [-2.0, 0.1], laundryB: [-1.6, 0.6], view1: [-2.0, 1.2], view2: [-1.6, -1.6] }
-export const SPOTS = { shrine: W.SPOT_DIRS.shrine, bus: W.SPOT_DIRS.bus, ...Object.fromEntries(Object.entries(BS).map(([k, [a, s]]) => [k, bl(B0, a, s)])) }
+// +side is north). The new layout keeps them on the village bank.
+const BS = OLD_WORLD ? { laundryA: [-1.45, 0.05], laundryB: [-0.8, -0.3], view1: [-1.2, 1.0], view2: [-0.3, 0.55] }
+  : { laundryA: [-2.0, 0.1], laundryB: [-1.6, 0.6], view1: [-2.0, 1.2], view2: [-1.6, -1.6] }
+export const SPOTS = { shrine: W.SPOT_DIRS.shrine, ...Object.fromEntries(Object.entries(BS).map(([k, [a, s]]) => [k, bl(B0, a, s)])) }
 // round6: the wider river reaches a couple of the old spots near the first bridge; walk them back onto dry bank
-for (const k of ['cat', 'laundryA', 'laundryB', 'view1', 'view2']) { let g = 0; while (g++ < 40 && (waterAt(SPOTS[k], -0.12) || onBridge(SPOTS[k]))) SPOTS[k].addScaledVector(B0.tan, -0.05 / R).normalize() }
+const toBank = (n) => { let g = 0; while (g++ < 40 && (waterAt(n, -0.12) || onBridge(n))) n.addScaledVector(B0.tan, -0.05 / R).normalize(); return n }
+for (const k of ['laundryA', 'laundryB', 'view1', 'view2']) toBank(SPOTS[k])
+// Ground that stays clear though nothing stands on it now: the way in to the square, and the river cat's old spot.
+// Scatter must keep skipping both, or every later draw of the shared random stream (and so the whole layout) shifts.
+const KEEP_CLEAR = [OLD_WORLD ? W.SPOT_DIRS.bus : entranceRoad, toBank(bl(B0, ...(OLD_WORLD ? [-0.55, 0.32] : [-0.4, -0.6])))]
 if (typeof window !== 'undefined') window.__spots = { SPOTS, B0 }
 // The Peak stair (new layout only; null under ?world=old): stone steps from the Peak's foot on the village side, west
 // of the Waterfall Cliff (the direct line from the village crosses the mesa) and of the spring spur, up the great circle
@@ -101,7 +105,7 @@ export const TRAIN_STOPS = W.TRAIN_STOPS
 export const TRAIN = { fn: null, cars: null }
 // Preserve the former trench as a seeded scatter exclusion under the gallery.
 // The new field station is cleared after placement by outsideMuseum.
-export const EXTRA_BUSY = [SPOTS.shrine, SPOTS.bus, SPOTS.cat, SPOTS.laundryA, SPOTS.laundryB, SPOTS.view1, SPOTS.view2, ...BRIDGES.map(b => b.c),
+export const EXTRA_BUSY = [SPOTS.shrine, ...KEEP_CLEAR, SPOTS.laundryA, SPOTS.laundryB, SPOTS.view1, SPOTS.view2, ...BRIDGES.map(b => b.c),
   ...(OLD_WORLD ? [] : [...[0, 1, 2, 3, 4].map(DIG_SITE_POS), dir(.0256,1.0104), MUSEUM_DOOR, ...Object.values(SLOTS).map(s => s.n)])] // (new: scatter keeps off the dig sites, the museum door and the market square's slots)
 // Stage B garden beds beside Home (HOUSES[0]): 2 x 3 beds in the fenced garden left of the house, in the house frame
 // (+x right, +z out of the door). Shared by the lazy garden (systems/World3D.jsx) and the lawn, which keeps tufts out

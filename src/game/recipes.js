@@ -25,7 +25,6 @@ export const RECIPES = [
   { id: 'wool_scarf', cat: 'Keepsakes', makes: 'wool_scarf', needs: [['wool', 3]] },
   { id: 'crystal_lamp', cat: 'Keepsakes', makes: 'crystal_lamp', needs: [['crystal', 2], ['clay', 1]] },
   { id: 'shard_charm', cat: 'Keepsakes', makes: 'shard_charm', needs: [['shard', 2], ['reed', 1]] },
-  { id: 'bridge', cat: 'Unlock', makes: 'bridgekit', needs: [['wood', 6], ['reed', 6], ['stone', 4]] },
   // Stage E: one bicycle. Coin is not an alternate — `any` cannot say "2 coins or 1 shard".
   BIKE_RECIPE,
 ]

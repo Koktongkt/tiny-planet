@@ -22,7 +22,6 @@ if (typeof window !== 'undefined') window.__prompt = PROMPT
 export function promptLabel(n) {
   if (n.kind === 'ext') return { icon: n.icon, verb: n.verb, name: n.name }
   if (n.kind === 'bench') return { icon: 'book', verb: 'Craft at', name: 'the bench' }
-  if (n.kind === 'chest') return { icon: 'skyseed', verb: 'Open', name: 'the picnic chest' }
   if (n.kind === 'decor') return { icon: n.item, verb: 'Pick up', name: decorName(n.item), item: n.item }
   const it = n.spot.item
   if(it==='fish')return {icon:'rod',item:it,verb:'Cast',name:'a line'}

@@ -308,10 +308,7 @@ export function product(id){
    if(id==='pot')each(10,(_,t)=>d(23*sin(t),17,23*cos(t),4,gold))
    if(is('bee winter'))for(let i=-1;i<=1;i++)stem(i*22,i?45:56,0,id==='bee'?gold:milk)
  }else if(id==='path'){for(let i=-1;i<=1;i++)o(i*18,10+i*6,-i*19,21,8,16,i?sea:mint)}
- else if(id==='bridge'){
-   for(let j=-3;j<=3;j++)b(j*12,16-j*j,0,12,7,39,tan,-j*.15)
-   sides(t=>{b(t*35,20,17,7,36,7,wood);bar(t*35,34,0,42,3,red,17)})
- }else if(id==='post'){
+ else if(id==='post'){
    b(0,24,0,9,48,9,wood);b(0,52,0,52,34,32,red);b(0,68,0,57,7,37,navy)
    b(0,55,17,35,5,3,dark);b(0,43,18,17,8,3,rice);b(20,78,0,6,22,5,tan);b(26,86,0,14,9,6,gold)
  }else throw Error('Missing output '+id)

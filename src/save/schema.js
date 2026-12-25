@@ -5,7 +5,7 @@ import { personal } from '../home/personal.js'
 // Every save carries an explicit `v`. A save without `v` is a v1 save (the original Gather & Craft format).
 // To change the format: bump SAVE_VERSION, add one step to MIGRATIONS (from = old version), and extend fresh().
 import { newRecords } from '../ui/bag/records.js'
-export const SAVE_VERSION = 10
+export const SAVE_VERSION = 11
 export const TAU = Math.PI * 2
 // clock phase (rot.a) the game starts at: 0 = noon, so 0.4 is early afternoon
 import { START_PHASE } from '../time/presets.js'
@@ -24,7 +24,7 @@ const C4 = (day = 0) => ({ fish: {}, journal: { forage: {}, relics: {} }, museum
 const E5 = () => ({ energy: 100 })
 // v6 (Stage F): settings.autoCook. Perfect dishes are bag ids (`soup_perfect`), not a separate field.
 // v7 (in-world prompts): hints, per item { n: pickups, day: last pickup day } for the pickup chip reminders.
-export const fresh = () => ({ v: SAVE_VERSION, satchel: newRecords(), personal: personal(), inv: {}, seen: {}, tools: {}, placed: [], unlocked: {}, taken: {}, day: 0, chest: false, crafted: 0, clock: { a: START_PHASE }, ...B3(), ...C4(), ...E5(), hints: {} })
+export const fresh = () => ({ v: SAVE_VERSION, satchel: newRecords(), personal: personal(), inv: {}, seen: {}, tools: {}, placed: [], unlocked: {}, taken: {}, day: 0, crafted: 0, clock: { a: START_PHASE }, ...B3(), ...C4(), ...E5(), hints: {} })
 
 // each step takes a save of version `from` and returns one of version `from + 1`
 export const MIGRATIONS = [
@@ -51,6 +51,14 @@ export const MIGRATIONS = [
   { from: 7, up: (s) => ({ ...s, placed: moveDecor(s.placed) }) },
   { from: 8, up: s => ({ ...s, personal: personal() }) },
   { from: 9, up: s => ({ ...s, satchel: newRecords() }) },
+  // v11: the rope bridge and its picnic are gone. Whoever built it gets the materials back, and the chest's gifts too if
+  // they never opened it.
+  { from: 10, up: s => {
+    const { chest, ...rest } = s, { bridge, ...unlocked } = isObj(s.unlocked) ? s.unlocked : {}, { bridgekit, ...seen } = isObj(s.seen) ? s.seen : {}
+    const inv = { ...(isObj(s.inv) ? s.inv : {}) }
+    if (bridge) for (const [id, n] of [['wood', 6], ['reed', 6], ['stone', 4], ...(chest ? [] : [['skyseed', 1], ['crystal', 3]])]) inv[id] = (Number.isFinite(inv[id]) ? inv[id] : 0) + n
+    return { ...rest, inv, seen, unlocked }
+  } },
 ]
 
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
