@@ -3,7 +3,7 @@ import {wearDistance} from './coastWalk.js'
 // in her yard's warm greens; rock (the cliff faces) keeps flat facets. Pure: App.jsx passes the colour rules it owns.
 // Spec: docs/superpowers/specs/2026-11-25-ground-water-look-design.md
 import * as THREE from 'three'
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { weld } from '../memory/paintedBatch.js'
 import { R, ZONES, zv, pathDir, distToCurve, streamDir } from '../world.js'
 import { OLD_WORLD } from './flag.js'
 import { visualGround, shoreAt, SHORE_RUNS, SHORE_POINTS, WATER_DROP } from './shore.js'
@@ -100,13 +100,18 @@ const terraceCentre = zv(ZONES.terraces)
 const terraceLimit = Math.cos(ZONES.terraces.r + .025)
 // Equivalent chord threshold for unit vectors, avoiding an acos for every candidate edge.
 const minEdgeSquared = 4 * Math.sin(.05 / (2 * R)) ** 2
-const list = (a) => { const out = new Array(a.length); for (let i = 0; i < a.length; i++) out[i] = a[i]; return out } // Array.from makes an object per number
+// Sized arrays, no growing lists or keyed maps: the lists and their keys were the largest garbage of the whole load.
 function refine([g, sd, near]) {
-  const p = g.attributes.position, idx = g.index.array, P = list(p.array), mids = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), SD = list(sd), NEAR = list(near)
+  const p = g.attributes.position, idx = g.index.array, a = new THREE.Vector3(), b = new THREE.Vector3()
+  // The mesh is closed, so two triangles share each edge. Edges are chained from their lower vertex.
+  const most = idx.length / 2, head = new Int32Array(p.count).fill(-1), next = new Int32Array(most), far = new Int32Array(most), split = new Int32Array(most)
+  const P = new Float32Array(most * 3), SD = new Float64Array(most), NEAR = new Int32Array(most) // the new points
+  let edges = 0, added = 0
   // An endpoint is shared by several edges. Sample the road once per vertex.
   const trailAt = new Uint8Array(p.count)
   const mid = (i, j) => {
-    const key = i < j ? i * 4194304 + j : j * 4194304 + i; if (mids.has(key)) return mids.get(key)
+    const lo = i < j ? i : j, hi = i < j ? j : i
+    for (let e = head[lo]; e >= 0; e = next[e]) if (far[e] === hi) return split[e]
     let m = -1
     a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, j)
     const onFarm = !OLD_WORLD && a.dot(terraceCentre) > terraceLimit
@@ -115,21 +120,30 @@ function refine([g, sd, near]) {
       trailAt[i] = meadowPath || wearDistance(a) < .56 ? 2 : 1
     }
     const trail = trailAt[i] === 2
-    if ((trail || onFarm || Math.min(Math.abs(SD[i]), Math.abs(SD[j])) < 0.9) && a.distanceToSquared(b) > minEdgeSquared) { const c = a.add(b).normalize(), { d, i: at } = shoreAt(c, _at); if (trail || onFarm || Math.abs(d) < 0.6) { m = P.length / 3; P.push(c.x, c.y, c.z); SD.push(d); NEAR.push(at) } }
-    mids.set(key, m); return m
+    if ((trail || onFarm || Math.min(Math.abs(sd[i]), Math.abs(sd[j])) < 0.9) && a.distanceToSquared(b) > minEdgeSquared) {
+      const c = a.add(b).normalize(), { d, i: at } = shoreAt(c, _at)
+      if (trail || onFarm || Math.abs(d) < 0.6) { m = p.count + added; c.toArray(P, added * 3); SD[added] = d; NEAR[added++] = at }
+    }
+    far[edges] = hi; split[edges] = m; next[edges] = head[lo]; head[lo] = edges++
+    return m
   }
-  const out = []
+  const mids = new Int32Array(idx.length); let size = idx.length
+  for (let t = 0; t < idx.length; t += 3) for (let k = 0; k < 3; k++) if ((mids[t + k] = mid(idx[t + k], idx[t + (k + 1) % 3])) >= 0) size += 3
+  const out = new Uint32Array(size); let w = 0
+  const tri = (x, y, z) => { out[w++] = x; out[w++] = y; out[w++] = z }
   for (let t = 0; t < idx.length; t += 3) {
-    const v = [idx[t], idx[t + 1], idx[t + 2]], m = [mid(v[0], v[1]), mid(v[1], v[2]), mid(v[2], v[0])], k = (m[0] >= 0) + (m[1] >= 0) + (m[2] >= 0)
-    if (k === 0) { out.push(...v); continue }
-    if (k === 3) { out.push(v[0], m[0], m[2], m[0], v[1], m[1], m[2], m[1], v[2], m[0], m[1], m[2]); continue }
+    const k = (mids[t] >= 0) + (mids[t + 1] >= 0) + (mids[t + 2] >= 0)
     // rotate so the split edges come first
-    let r = 0; while (!(m[r] >= 0 && (k === 1 || m[(r + 1) % 3] >= 0))) r++
-    const A = v[r], B = v[(r + 1) % 3], Cc = v[(r + 2) % 3], m0 = m[r], m1 = m[(r + 1) % 3]
-    if (k === 1) out.push(A, m0, Cc, m0, B, Cc)
-    else out.push(A, m0, Cc, m0, B, m1, m0, m1, Cc)
+    let r = 0; if (k === 1 || k === 2) while (!(mids[t + r] >= 0 && (k === 1 || mids[t + (r + 1) % 3] >= 0))) r++
+    const s = (r + 1) % 3, u = (r + 2) % 3, A = idx[t + r], B = idx[t + s], C = idx[t + u], m0 = mids[t + r], m1 = mids[t + s], m2 = mids[t + u]
+    if (k === 0) tri(A, B, C)
+    else if (k === 1) { tri(A, m0, C); tri(m0, B, C) }
+    else if (k === 2) { tri(A, m0, C); tri(m0, B, m1); tri(m0, m1, C) }
+    else { tri(A, m0, m2); tri(m0, B, m1); tri(m2, m1, C); tri(m0, m1, m2) }
   }
-  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setIndex(out); return [o, SD, NEAR]
+  const joined = (Type, from, extra, each) => { const to = new Type((p.count + added) * each); to.set(from); to.set(extra.subarray(0, added * each), p.count * each); return to }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(joined(Float32Array, p.array, P, 3), 3)); o.setIndex(new THREE.BufferAttribute(out, 1))
+  return [o, joined(Float64Array, sd, SD, 1), joined(Int32Array, near, NEAR, 1)]
 }
 
 // paint(v, colour, drawnHeight): the per-point colour rules (v is the unit direction). isRock(v, faceNormal): rock triangles stay
@@ -137,7 +151,7 @@ function refine([g, sd, near]) {
 let seedGround
 export function buildGround({ fine = false, paint, isRock, rockPaint } = {}) {
   if (!seedGround) {
-    let g = new THREE.IcosahedronGeometry(1, 64); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g, 1e-6)
+    let g = new THREE.IcosahedronGeometry(1, 64); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = weld(g, 1e-6)
     const sd = new Float32Array(g.attributes.position.count), near = new Int16Array(sd.length), v = new THREE.Vector3()
     for (let i = 0; i < sd.length; i++) { shoreAt(v.fromBufferAttribute(g.attributes.position, i), _at); sd[i] = _at.d; near[i] = _at.i }
     seedGround = [g, sd, near]
