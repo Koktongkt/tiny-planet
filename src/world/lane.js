@@ -23,7 +23,7 @@ const OWN = { 0: YARD.mailbox, 1: [.66, .62], 3: [-.6, .7], 7: [.74, .54], 8: [-
 export const LETTERBOX_SPOTS = OLD_WORLD ? [] : [
   ...HOUSES.map((_, i) => ({ id: COLOURS[i], ...site(i === 7 ? cottages[2] : i === 8 ? cottages[1] : house(i), ...(OWN[i] ?? SIDE)) })),
   { id: 'shore', ...site(cottages[0], ...SIDE) },
-  { id: 'butter', ...site(MILL_HOME, -.86, .72) },
+  { id: 'butter', ...site(MILL_HOME, .72, .9) },
   { id: 'honey', ...site({ n: pt(HOUSE.x, HOUSE.y), fwd: facing(HOUSE.x, HOUSE.y, HOUSE.fx, HOUSE.fy) }, ...SIDE) },
 ]
 
