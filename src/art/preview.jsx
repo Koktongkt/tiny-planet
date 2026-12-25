@@ -87,7 +87,7 @@ const is3D = ['grid', 'world', 'measure', 'board3d'].includes(MODE)
 document.body.classList.add('pv-' + MODE, 'tod-' + TOD_K)
 const css = document.createElement('style'); css.textContent = `
 .pv-labels{position:fixed;inset:0;pointer-events:none;z-index:3}
-.pv-lab{position:absolute;left:0;top:0;font:italic 600 20px/1 TPSerif,Georgia,serif;color:#3b2f22;background:#fbf3e2d8;padding:2px 10px 4px;border-radius:10px;box-shadow:inset 0 0 0 1.5px #3b2f22aa;white-space:nowrap}
+.pv-lab{position:absolute;left:0;top:0;font:600 20px/1 Fredoka, sans-serif;color:#3b2f22;background:#fbf3e2d8;padding:2px 10px 4px;border-radius:10px;box-shadow:inset 0 0 0 1.5px #3b2f22aa;white-space:nowrap}
 .pv-lab.row{font-size:19px}.pv-lab.small{font-size:15px;padding:1px 8px 3px}
 body.pv-grid,body.pv-world,body.pv-board3d,body.pv-measure{background:linear-gradient(#8ec5e8 0,#bfe0ef 45%,#fdf3d8 100%)}
 body.tod-dusk{background:linear-gradient(#6b6fa8 0,#c97f9a 40%,#f78fa0 62%,#ffb38a 100%)!important}

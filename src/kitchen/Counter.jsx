@@ -2,7 +2,7 @@ import React from 'react'
 import {artwork} from '../ui/bag/artStyle.js'
 import {cold,steps} from './meals.js'
 
-export function FoodArt({id}){return <i className="mk-icon" aria-hidden="true" style={artwork(id)}/>}
+function FoodArt({id}){return <i className="mk-icon" aria-hidden="true" style={artwork(id)}/>}
 function Mist({chilled=false}){
   return <div className={'kt-mist'+(chilled?' ice':'')} aria-hidden="true">{[0,1,2].map(i=><i key={i} style={{animationDelay:-i*.65+'s'}}/>)}</div>
 }

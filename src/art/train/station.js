@@ -56,7 +56,7 @@ let ATLAS = null
 export function boardsTexture() {
   if (ATLAS || typeof document === 'undefined') return ATLAS
   const W = 1024, H = 576, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d')
-  const serif = 'italic 600 {s}px TPSerif, "Cormorant Garamond", Georgia, serif', round = '600 {s}px Fredoka, "Trebuchet MS", sans-serif'
+  const serif = '600 {s}px Fredoka, sans-serif', round = '600 {s}px Fredoka, "Trebuchet MS", sans-serif'
   const font = (f, s) => f.replace('{s}', s)
   x.fillStyle = '#ffffff'; x.fillRect(0, 512, W, 64) // white strip: the uv of every vertex-coloured part (see combine())
   ATLAS_ROWS.forEach((id, r) => {

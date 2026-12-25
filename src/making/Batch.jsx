@@ -11,8 +11,8 @@ export function Batch({value,max,onChange,noun}){
 }
 /** the two halves of one menu: things made at a station, and meals */
 export function MakingTabs({cooking,craft,cook,disabled}){
-  return <nav className="mk-tabs" aria-label="Recipes">
-    <button aria-pressed={!cooking} disabled={disabled} onClick={cooking?craft:undefined}>Crafting</button>
+  return <nav className="pp-switch mk-tabs" aria-label="Recipes">
     <button aria-pressed={!!cooking} disabled={disabled} onClick={cooking?undefined:cook}>Cooking</button>
+    <button aria-pressed={!cooking} disabled={disabled} onClick={cooking?craft:undefined}>Crafting</button>
   </nav>
 }

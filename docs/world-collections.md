@@ -58,7 +58,7 @@ Bend stems, release petals, shake off soil or sand, spring branches back, sway r
 
 ## Satchel, journal and museum
 
-Responsive leather satchel with horizontal mobile tabs, grid and expanding card. Foraging, materials, ingredients, fish, food, tools, furniture, keepsakes. Show quantity, origin, season, conditions, uses, recipients and first day. Use, gift, view recipes, favourite and jump to journal. Stack, flag recent, sort by type/count/recency, track owned versus required, protect rarities and allow home storage.
+One [Cloud pocket](cloud-pocket.md) panel for the satchel, guide, recipes and journal. Foraging, materials, ingredients, fish, food, tools, furniture, keepsakes. Show quantity, origin, season, conditions, uses, recipients and first day. Use, gift, view recipes, favourite and jump to journal. Stack, flag recent, sort by type/count/recency, track owned versus required, protect rarities and allow home storage.
 
 Paper field guide with sketches, annotations and pressed flowers. Flora, fungi, observed wildlife, fish records, shoreline, minerals, seasonal discoveries, relics, crafted works, cookbook and memories. Record silver monkey, moonlit rabbits and duck families by observation or photo. Hoshino's growing galleries cover archaeology, minerals, botany, coast, fish, wildlife and seasons. Accept appropriate photographs and sketches. Reward with illustrations, patterns, ancient decor, books, accessories and research notes.
 
@@ -254,9 +254,9 @@ Based on D commit `fda7f1135ba62fab00764bd40c0670f0961a9396`. Open the bag with 
 
 | Phase | What to check |
 | --- | --- |
-| 17 | The leather frame and category strip work from 671 px up, with a detail pane beside the grid. The phone has its own layout, described below. |
+| 17 | The list with its card beside it from 741 px up, and one page at a time on a phone ([Cloud pocket](cloud-pocket.md)). |
 | 18 | Each of the 107 field illustrations comes from the approved model. Inspect origin, availability, uses, loved gifts, day and quantities. A star marks a favourite. A green dot flags recent gains. The satchel asks again before spending a favourite or rarity. Existing gift, eat and placement systems handle the action. |
-| 19 | The field guide counts distinct finds. It keeps silhouettes for missing entries and reads existing fish records and first discovery dates. Check off silver monkey, moonlit rabbits and duck family observations by hand. The Journal button opens the normal journal. Memories stays inside it. Museum rewards remain in J. |
+| 19 | The field guide counts distinct finds. It keeps silhouettes for missing entries and reads existing fish records and first discovery dates. Check off silver monkey, moonlit rabbits and duck family observations by hand. The Journal tab holds quests, neighbours, photos and the diary. |
 | 20 | Search, filter or sort stacks. Select an ingredient and view its recipes. The 122 plans are the only recipe list, and the tracker shows each ingredient's progress. A save that tracks one of the old bench recipes opens the matching plan. Drawer contents are listed separately. Inside the cottage, move one, a whole stack, or everything with Store all, which leaves favourites and rare finds in the bag. |
 
 Version 10 adds acquisition order, first day, favourites, sighting notes and one tracked recipe. Migration leaves historical first days unknown where there was no dated record. The field guide never converts a fish sighting into an inventory item. The planning list does not grant recipes or make the C+ review placements permanent. A planned species-specific ingredient still needs the fishing rollout before it can be held separately.
@@ -267,19 +267,7 @@ Regression checks live in `tests/unit/satchel-inventory.test.mjs`. Check both sc
 
 ### Phone pages, Cloud pocket
 
-On 25 December 2026 KT first chose a four-across leather sheet (Big grid), then asked for something simpler and cuter. Of three looks (A Cloud pocket, B and C) KT chose Cloud pocket, saw drawings of every page, and asked for a quick way from an item to its field guide page and its recipes. The satchel, field guide, recipes and journal now share one soft panel on phones: 670 px and narrower, or 520 px and shorter ([fits.js](../src/ui/pocket/fits.js)). Any screen too small for the leather journal opens its Journal page. The desktop satchel and the leather journal are unchanged.
-
-The shell is [Pocket.jsx](../src/ui/pocket/Pocket.jsx). It keeps a stack of pages, so Back always returns to the page before. [pocket.css](../src/ui/pocket/pocket.css) holds the look shared with the museum, and [pages.css](../src/ui/pocket/pages.css) holds these pages.
-
-- **Satchel** (cream): five across with no boxes, and round picture buttons for the kinds. A tap opens a small menu under the item with its actions, Look closer, and the Guide and Recipes shortcuts. A shortcut shows only when it leads somewhere. The page it opens has a yellow "back to satchel" button. The … button holds Search, Newest first, Favourites only and Settings.
-- **Guide** (green): one kind at a time, with silhouettes for what is missing. A page gives where, when, fish records, who loves it and what it makes. An unknown page says where to look.
-- **Recipes** (peach): Cooking and Crafting. The tracked plan comes first, then what is ready, then the fewest missing. A plan can be cooked or made from its page when she stands at the right place ([ready.js](../src/making/ready.js)). Otherwise the page leads to the missing thing.
-- **Journal** (blue): photos, which can be removed after a second tap, and neighbours with hearts and the gifts found so far.
-- Every control is at least 44 px. Each section colours the panel through `data-sec`.
-
-Neighbour portraits are drawn from the models in the game. Run `node studios/bakeFaces.mjs` with the dev server up to refresh `faces.webp` and `faces.json` after a character changes.
-
-`tests/smoke/satchel.mobile.spec.js` walks the pages at four phone sizes, one of them sideways. `tests/unit/pocket.test.mjs` checks the recipe states and that every neighbour has a portrait.
+Moved to [Menus, Cloud pocket](cloud-pocket.md), which now covers every screen size.
 
 ### Live insects
 
@@ -289,23 +277,17 @@ Fireflies are caught from the swarms that draw them ([liveFlies.js](../src/world
 
 The bench, C, the satchel and the journal all lead to one menu with Crafting and Cooking tabs ([Batch.jsx](../src/making/Batch.jsx)). Every old bench recipe has a page there for the same materials, checked in `tests/unit/workshop.test.mjs`. The bench still cooks the simple dishes it always did. `finish` and `beginMeal` take a batch size and spend it once at the end. Tools and the bridge are made once.
 
-### E17 • Classic desktop refinement
-
-Use the painted Classic frame at 960 × 640 and larger. The 1400 × 934 layout extends the central section of the leather. It retains the handle, flap, stitched pockets, buckles and blanket. The default six-column grid uses 45-unit illustrations and fits four full rows in the sample inventory. Check 1366 × 768, 1440 × 900 and 1920 × 1080 as well as the existing portrait view. The controls over the painted close and reset labels keep their original actions and keyboard focus.
-
 ### E18–20 • Finished goods and inventory polish
 
-The Classic frame keeps the native proportions of the flowers, scroll and pockets by extending the plain side leather separately. The footer opens Options, where reset keeps the original confirmation. Stars and green dots are explained there. The desktop grid retains six columns and four complete rows for the sample inventory. The guide can filter by discovery status and section. Recipe availability and category are independent filters. The Food card reads effects and game minutes from the live buff table.
+Reset keeps its confirmation, in the satchel's options. The guide can filter by discovery status and section. Recipe availability and category are independent filters. The Food card reads effects and game minutes from the live buff table.
 
 The shared icon renderer reads separate sheets for field finds and finished goods. Keep the keys in `fieldIds.json` in the same order as `finds.json`. The second sheet, `goods.webp`, is a 12 by 11 grid of 144-pixel cells. Its `goods.json` companion records the ordered 122 recipe designs and generic fish. Run `studios/bakeGoods.js` like the field art bake. The models in `studios/madeGoods.js` only run in that studio. The satchel, recipe lists and journal use flat renders with the same camera treatment, outlines and palette as the field collection.
 
 Live stacks keep their saved IDs and perfect dishes keep their sparkle. Skyberry jam and garden soup are distinct recipe illustrations. Their live outputs still stack with jam and soup respectively. Planned recipes use the finished output illustration even before they are playable. The artwork does not change recipes, unlock rules, stations or placed furniture geometry.
 
-### Milestone E · satchel trim review
+### Storage
 
-The satchel opens directly to the inventory. Design A uses three stitched tabs and a gold star badge, with no opening or tab transitions. The left footer shows the day and current season. Approved Journal A is a leather book with a gold star and ribbon. It opens the normal journal, retaining the last page. Storage is available only through Drawer at the cottage bedside lamp (F), using the existing personal drawer save. The studio has a separate Cottage preview to exercise both transfer directions.
-
-The detail pocket draws one continuous rounded seam. Both leaves sit above the favourite control. Inventory, guide and recipe buttons share a full inset selection ring. Scroll the selected tile into view within the grid, accounting for the desktop frame scale.
+Storage is available only through Drawer at the cottage bedside lamp (F), using the existing personal drawer save. The painted leather satchel and journal of milestone E were retired on 25 December 2026 for [Cloud pocket](cloud-pocket.md).
 
 ### F · Making review, phases 21–24
 
@@ -315,7 +297,7 @@ Open `workshop.html` through Vite for an isolated sample. The studio starts with
 |---|---|
 | 21 | 80 making projects across 16 station types. The home bench serves 11, the meadow mill serves Windmill, Mill worktable, Spinning wheel and Sawmill, and the apiary table serves one. The satchel can browse patterns away from these sites. |
 | 22 | 15 processing recipes. Make wheat flour at the windmill, then use it with water at the mill worktable for fresh noodles. Ingredient links open upstream recipes. Only carried materials count. |
-| 23 | Approved dark open-air layout. Both panels share warm charcoal, cream and gold. Each project uses its satchel ingredients and product, with a 2.05 s puff reveal in place of C01–14. Replay and Cancel never spend materials. Make rechecks eligibility and deducts once. Reduced motion skips the reveal. |
+| 23 | [Cloud pocket](cloud-pocket.md) look since 25 December 2026, in place of the dark open-air layout. Each project uses its satchel ingredients and product, with a 2.05 s puff reveal in place of C01–14. Replay and Cancel never spend materials. Make rechecks eligibility and deducts once. Reduced motion skips the reveal. |
 | 24 | 25 furniture and decor patterns plus textiles and keepsakes. Place, rotate and retrieve objects in the six-space studio room. The field review uses the world placement controls. |
 
 The 42 meal and drink plans belong to G. The sample shows unlock requirements without simulating villagers. Gift, study and quest conditions rely on the field events available in the world. Some story triggers and the gameplay effects described for new tools are still pending. Keep these stations in field review until those connections and world placement have been playtested.
@@ -389,7 +371,7 @@ Run `node --test tests/unit/{social-collections,monkey-actions}.test.mjs`. In th
 | Wildlife | 3 | 1 · Satchel charm | 2 · Picnic blanket | Woodland outfit |
 | Seasons | 9 | 3 · Crown recipe | 5 · Wreath | Seasonal tree |
 
-Run `node --test tests/unit/exhibitions.test.mjs tests/unit/lake-field.test.mjs`. The museum smoke test covers the doorway handoff, ledger, hall layer and category widths. The [panel](../src/ui/museum/Exhibitions.jsx) has three pages, Give, Collection and Rewards, in the Cloud pocket look KT chose on 25 December 2026. Shared pieces are in [pocket.css](../src/ui/pocket/pocket.css) (`pk-`) and are meant for the other cosy panels too: set `--pk-page` and `--pk-on` for a panel's colours. Museum rules are in [museum.css](../src/ui/museum/museum.css). Phones show the chosen item in a menu or a card under the grid. Desktop and sideways phones show it beside the grid. A badge on Rewards counts what is ready to claim. Every control is at least 44 px.
+Run `node --test tests/unit/exhibitions.test.mjs tests/unit/lake-field.test.mjs`. The museum smoke test covers the doorway handoff, ledger, hall layer and category widths. The [panel](../src/ui/museum/Exhibitions.jsx) has three pages, Give, Collection and Rewards, in the Cloud pocket look KT chose on 25 December 2026. Shared pieces are in [pocket.css](../src/ui/pocket/pocket.css) (`pk-`) and used by [every menu](cloud-pocket.md). Museum rules are in [museum.css](../src/ui/museum/museum.css). Phones show the chosen item in a menu or a card under the grid. Desktop and sideways phones show it beside the grid. A badge on Rewards counts what is ready to claim. Every control is at least 44 px.
 
 ## Milestone K · Activity feedback
 

@@ -37,7 +37,7 @@ The bench is in the fenced yard beside her round cottage, near spawn. Press E th
 - **Crafting** lists every pattern with its station. **Cooking** is the cookbook. The bench cooks the simple dishes and the stove at home cooks them all.
 - A pattern shows what it needs and what you carry. "Ready" marks the ones you can make where you stand.
 - Choose how many to make with − and +, or Max. One reveal or one timed cook makes the whole batch.
-- The journal's Recipes page keeps the record and opens the same menu.
+- The Recipes tab beside the satchel keeps the record and opens the same menu.
 
 | Group | Recipe | Ingredients |
 |---|---|---|
@@ -71,7 +71,7 @@ The Rope Bridge climbs the cliff on the side away from the lake. At the top is a
 - **Seasons + weather:** a season lasts 7 in-game days (spring → summer → autumn → winter, day 0 = spring); the last day cross-fades into the next. One seeded day in every 7 rains (never day 1 or 2), from a morning start for 4–8 h; the ground gets wet and dries over ~3 h. Villagers mention the rain. Hooks for the art: `window.__T.season`, `.seasonW`, `.kind` (`clear`|`rain`), `.rain`, `.wet` (10 Hz).
 - **Train:** the train now stops at two stations on its ring, **Lakeside (village)** and **Forest Edge (ruins)**, waits 8 s, and pulls away. Stand on the platform while it waits and press E to board. The first ride is free, then 1 coin. She rides to the other stop and steps off onto the platform.
 - **Photo mode:** **P** or the **Photo** button. The HUD hides; drag / A D to orbit, W S to tilt, Q E or the wheel to zoom, R F for height, Space or the shutter to shoot. Seven filters. Each photo downloads as a PNG and a small JPEG thumbnail goes into the journal's Photos tab (12 kept, oldest dropped). Esc or Done closes.
-- **Journal (J):** tabs for Fish, Relics, Forage and Photos, with counts, best sizes and what's in the museum.
+- **Journal (J):** Quests, Neighbours, Photos and Diary. Fish, relics and forage, with counts, best sizes and what's in the museum, are in the Guide tab beside it.
 - **Keeper sites + museum:** six dig spots, one at each keeper site (the peak circle, the torii footings by the giant tree, the lake ruins shore, the lighthouse base, the old bridge footings and the museum trench), can each be dug once a day (shards, crystals, coins, clay, and sometimes one of five new relics). The museum is a restored keeper building on the lake shore; its door opens Professor Hoshino's collection: donate each relic or rare fish once (+½ heart with him).
 - **First-day note:** Grandma Fuku's note lists seven first steps (walk, look, gather, craft, talk, plant, sleep) and ticks them off. It shows on day 1 until put away; Settings → "Read again" brings it back.
 
@@ -111,7 +111,7 @@ The Rope Bridge climbs the cliff on the side away from the lake. At the top is a
 | `?pick=0.45`, `?fish=1`, `?craft=jam` | Freeze the animation for screenshots |
 
 ## Loading screen
-- The loader is inline in `index.html` (15.4 KB, or 6.2 KB gzipped) and paints before any JS or WebGL runs. Its only extra file is the 24 KB Cormorant italic woff2, which is preloaded.
+- The loader is inline in `index.html` (15.4 KB, or 6.2 KB gzipped) and paints before any JS or WebGL runs.
 - Progress drives the clouds parting, the ink planet drawing itself and the watercolour washes. A small-caps stage line names the current stage.
 - It reports real stages, weighted by their measured share of a Fast 3G + 4× CPU load:
 

@@ -1,4 +1,4 @@
-/* The phone's satchel, guide, recipes and journal pages. The panel, round buttons and little menu come from pocket.css.
+/* The satchel, guide, recipes and journal pages, phone first; the desktop's list and card are at the end. The panel, round buttons and little menu come from pocket.css.
    Every rule starts with .pp or .pk.pp, so it wins over pocket.css whichever of the two files loads last. */
 .pk.pp{--pp-soft:#fff0c4;--pp-card:#fffaf0;--pp-dot:#f1e4c8;outline:none}
 .pk.pp[data-sec=satchel]{--pk-page:#fffaf0;--pk-on:#ffe38f;--pp-card:#fff0c4}
@@ -32,6 +32,13 @@
 .pk.pp .pp-rail button{flex:none;width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:var(--pp-soft)}
 .pk.pp .pp-rail button[aria-pressed=true]{background:var(--pk-on);box-shadow:inset 0 0 0 2px #4a3a3522}
 .pp .pp-rail .pk-art{width:34px}
+.pp .pp-bar,.pp .pp-line{flex:none;display:flex;align-items:center;justify-content:center;max-width:100%;gap:8px}
+.pp .pp-bar{position:relative}
+.pk.pp .pp-tool{flex:none;width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:var(--pp-soft)}
+.pp .pp-tool .pp-mark{width:21px;height:21px;stroke-width:2.500}
+.pp .pp-tool .pp-mark.star{fill:none;stroke-width:2.200}
+.pk.pp .pp-tool:is([aria-pressed=true],[aria-expanded=true]){background:var(--pk-on)}
+.pp .pp-tool[aria-pressed=true] .pp-mark.star{fill:currentColor}
 .pp .pp-title{flex:none;font-size:24px;line-height:1.15;font-weight:600;text-align:center;text-wrap:balance}
 .pp .pp-title small{font-size:16px;color:#3f6a34;white-space:nowrap}
 .pp .pp-find{flex:none;width:calc(100% - 52px);height:48px;display:flex;align-items:center;border-radius:24px;background:var(--pp-soft)}
@@ -42,6 +49,10 @@
 .pp .pp-switch{flex:none;display:flex;gap:2px;padding:4px;border-radius:26px;background:var(--pp-card)}
 .pk.pp .pp-switch button{min-height:44px;padding:0 21px;border-radius:22px;font-weight:600}
 .pk.pp .pp-switch button[aria-pressed=true]{background:var(--pk-on)}
+.pp .pp-switch button{position:relative}
+.pp .pp-switch .pp-new{left:auto;right:9px;top:7px}
+.pk.pp .pp-only{flex:none;min-height:48px;padding:0 18px 0 10px;display:flex;align-items:center;gap:8px;border-radius:26px;background:var(--pk-on);font-weight:600}
+.pp .pp-only .pk-art{width:34px}.pp .pp-only b{font-weight:600}.pp .pp-only .pp-mark{width:15px;height:15px}
 /* loose things */
 .pk.pp .pp-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 0;align-items:center}
 .pk.pp .pp-grid .pk-item{width:66px}
@@ -156,6 +167,27 @@
 .pp .pp-hearts .pp-mark{display:block;width:27px;height:27px}
 .pp .pp-hearts i{position:absolute;inset:0;width:var(--full);overflow:hidden;color:#e0707c}
 .pk.pp .pp-strip{width:100%;max-width:none;padding:12px;border-radius:26px;background:#fffaf0;color:#2f6785;font-weight:600}
+/* quests and the diary */
+.pp .pp-quests{display:grid;gap:10px}
+.pk.pp .pp-quests button{position:relative;width:100%;min-height:76px;padding:9px 18px 9px 10px;display:flex;align-items:center;gap:12px;border-radius:38px;background:var(--pp-card);text-align:left;line-height:1.2}
+.pp .pp-quests :is(.pp-face,.pk-art){width:56px}
+.pp .pp-quests span:not(.pp-face,.pk-art){flex:1;min-width:0}
+.pp .pp-quests b{display:block;font-weight:600}.pp .pp-quests small{display:block;margin-top:2px;font-size:14px;color:#3b6a83}
+.pp .pp-quests [data-state=done]{opacity:.72}.pp .pp-quests [data-state=done] .pp-mark{color:var(--pk-leaf)}
+.pp .pp-quests .pk-tick{position:static}
+.pp .pp-steps{width:100%;margin:0;padding:0;display:grid;gap:8px;list-style:none;text-align:left}
+.pp .pp-steps li{min-height:48px;padding:7px 16px 7px 10px;display:flex;align-items:center;gap:9px;border-radius:26px;background:var(--pp-card);font-size:15px;line-height:1.2}
+.pp .pp-steps li>i{flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#d6ebf6;color:transparent}
+.pp .pp-steps [data-ok]>i{background:var(--pk-leaf);color:#fff}
+.pp .pp-steps .pp-mark{width:15px;height:15px}
+.pp .pp-steps .pk-art{width:32px}.pp .pp-steps span:not(.pk-art){flex:1}.pp .pp-steps b{font-weight:600;white-space:nowrap}
+.pp .pp-diary{display:grid;gap:18px}
+.pp .pp-diary section{display:grid;gap:8px}
+.pp .pp-diary h3{font-size:16px;font-weight:600;color:#2f6785;text-align:center}
+.pp .pp-diary p{display:flex;align-items:center;gap:11px;min-height:52px;padding:6px 18px 6px 8px;border-radius:27px;background:var(--pp-card);line-height:1.2}
+.pp .pp-diary :is(.pp-face,.pk-art){width:40px;font-size:18px}
+.pk.pp[data-sec=journal] .pp-switch button{padding:0 clamp(8px,2.900vw,18px);font-size:clamp(13.500px,4.100vw,16px)}
+.pp .pk-dock .pp-new{left:auto;right:5px;top:3px;width:14px;height:14px}
 @media(max-width:359px){
 .pp .pp-view .pk-scroll{padding:0 12px 26px}.pp .pp-view .pp-sheet{padding:0 14px 28px}
 .pk.pp .pp-grid .pk-item{width:54px}
@@ -180,4 +212,82 @@
 @media(min-width:560px) and (min-height:521px){
 .pp .pp-pair,.pp .pp-rows,.pp .pp-hops:not(.small){max-width:400px}
 .pp .pp-cards,.pp .pp-album{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* a desktop or tablet: the list stays open with the picked page in a card beside it. Same sizes as fits.js. */
+@media(min-width:741px) and (min-height:521px){
+.pk.pp[data-roomy]{--pp-side:#fff0cb}
+.pk.pp[data-roomy][data-sec=guide]{--pp-side:#dcedbd}
+.pk.pp[data-roomy][data-sec=recipes]{--pp-side:#ffdcc2}
+.pk.pp[data-roomy][data-sec=journal]{--pp-side:#cbe6f5}
+.pk.pp .pk-page{flex-direction:row}
+.pp .pp-view{min-width:0;padding-top:22px}
+.pp .pp-view .pk-scroll{padding:4px 24px 28px}
+.pk.pp .pp-rail{flex:0 1 auto;min-width:0;padding:0 16px;gap:5px;mask-image:linear-gradient(90deg,transparent,#000 16px calc(100% - 16px),transparent)}
+.pk.pp :is(.pp-rail button,.pp-tool){width:42px;height:42px}
+.pp .pp-bar{gap:6px;padding:0 10px}
+.pp .pp-line{gap:16px}
+.pp .pp-find{width:min(400px,calc(100% - 52px))}
+.pk.pp .pp-switch button{min-height:40px;padding:0 clamp(12px,1.900vw,20px)}
+.pk.pp .pp-sorts{left:auto;right:10px;top:50px;width:180px}
+.pk.pp .pp-back{left:0}
+.pk.pp .pp-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:10px 2px}
+.pk.pp .pp-grid .pk-item{width:78px}
+.pk.pp .pp-finds{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 4px}
+.pk.pp .pp-finds .pk-item{width:88px}
+.pk.pp .pk-item[aria-current]{background:var(--pk-on)}
+.pk.pp .pk-item:hover:not([aria-current]){background:color-mix(in srgb,var(--pk-on) 45%,transparent)}
+.pp .pp-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pp .pp-card{min-height:124px;border-radius:30px}
+.pk.pp .pp-open{padding:9px 7px;border-radius:30px;font-size:15px}
+.pp .pp-open .pk-art{width:58px}.pp .pp-open small{font-size:13px}
+.pk.pp .pp-open[aria-current]{background:#ffd3b0}
+.pp .pp-folk{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 4px}
+.pp .pp-folk [aria-current] .pp-face{box-shadow:0 0 0 5px var(--pk-on)}
+.pp .pp-album{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pk.pp .pp-album [aria-current]{box-shadow:0 0 0 4px var(--pk-on)}
+.pk.pp .pp-quests [aria-current]{background:var(--pk-on)}
+.pp .pp-diary{max-width:460px;margin:0 auto}
+/* the card */
+.pp .pp-side{flex:none;width:clamp(236px,31%,286px);margin:20px 20px 20px 0;display:flex;flex-direction:column;overflow:hidden;border-radius:44px;background:var(--pp-side);animation:pp-in .2s ease-out}
+.pp .pp-side .pp-sheet{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 16px 14px;text-align:center}
+.pk.pp .pp-side .pp-hero{width:116px;height:116px;background:none}
+.pp .pp-side .pp-hero .pk-art{width:112px}
+.pp .pp-side .pp-title{font-size:22px}
+.pp .pp-side .pp-sheet>p{font-size:15px;line-height:1.28}
+.pk.pp .pp-side .pp-note{margin:0;font-size:15px}
+.pp .pp-side .pp-rows{gap:6px}
+.pp .pp-side .pp-rows div{min-height:38px;padding:6px 15px;gap:10px;border-radius:19px;background:#fffaf0;font-size:14px}
+.pp .pp-side .pp-rows dt{flex:none;font-size:14px;color:inherit}
+.pp .pp-side :is(.pp-stat,.pp-strip,.pp-steps li){background:#fffaf0}
+.pp .pp-side .pp-pair{gap:8px}
+.pp .pp-side .pp-stat{min-height:58px;border-radius:24px;font-size:13px}.pp .pp-side .pp-stat b{font-size:16px}
+.pk.pp .pp-side .pp-box{min-height:94px;padding:8px 5px;border-radius:26px;background:#fffaf0;font-size:15px}
+.pp .pp-side .pp-box span{gap:3px}
+.pp .pp-side .pp-box .pk-art{width:38px}.pp .pp-side .pp-box .pp-face{width:46px}.pp .pp-side .pp-ask{width:34px;height:34px;font-size:16px}
+.pp .pp-side .pp-hearts .pp-mark{width:23px;height:23px}
+.pp .pp-side .pp-strip{padding:9px;font-size:15px}
+.pp .pp-side .pp-needs{gap:8px 10px}
+.pk.pp .pp-side .pp-needs button{min-width:62px;font-size:15px}
+.pp .pp-side .pp-needs span{width:58px;height:58px}.pp .pp-side .pp-needs .pk-art{width:42px}
+.pp .pp-side .pp-steps li{min-height:40px;padding:5px 13px 5px 8px;font-size:14px}
+.pp .pp-side .pp-big{padding-top:26px}.pp .pp-side .pp-big>div{padding:8px 8px 10px;border-radius:26px}
+.pp .pp-side>.pp-acts{flex:none;margin:0;padding:6px 16px 18px;gap:8px}
+.pk.pp .pp-side .pk-pill{min-height:46px;min-width:0;flex:1 0 calc(50% - 4px);padding:0 10px;font-size:16px}
+.pk.pp .pp-side .pk-pill.main{flex-basis:100%}
+.pk.pp .pp-side .pk-pill.pale{background:#ffe3a3}
+.pk.pp[data-sec=recipes] .pp-side .pk-pill.pale{background:#fffaf0}
+.pk.pp .pp-side .mk-batch{height:46px}
+.pk.pp .pp-side .mk-batch button{width:36px;min-width:36px;height:44px}
+.pk.pp .pp-side .mk-batch+.pk-pill.main{flex-basis:30%}
+.pk.pp .pp-side .pp-star{position:absolute;z-index:1;right:12px;top:12px;width:44px;height:44px;background:#fffaf0}
+.pp .pp-side .pp-star .pp-mark{width:23px;height:23px}
+.pk.pp .pp-side .pp-sheet .pk-pill{flex:none;width:100%}
+.pk.pp button:is(.pk-pill,.pp-tool,.pp-card button,.pp-quests button):hover:not(:disabled){filter:brightness(.97)}
+}
+@media(min-width:741px) and (max-width:940px) and (min-height:521px){
+.pk.pp .pp-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pk.pp .pp-finds{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pp .pp-cards,.pp .pp-folk{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pp .pp-album{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pp .pp-line{flex-wrap:wrap;row-gap:6px}
 }

@@ -3,7 +3,6 @@ import {createRoot} from 'react-dom/client'
 import {fresh} from '../src/save/schema.js'
 import {recordGain} from '../src/ui/bag/records.js'
 import {IconDefs} from '../src/game/icons.jsx'
-import Satchel from '../src/ui/bag/Satchel.jsx'
 import {FOOD} from '../src/systems/buffs.js'
 
 function sample(){
@@ -28,23 +27,14 @@ import './trimReview.css'
 
 import Drawer from '../src/home/Drawer.jsx'
 import '../src/home/cottage.css'
-import { G } from '../src/game/store.js'
-import { JournalBook, useBookFits } from '../src/ui/journal/book/JournalBook.jsx'
 import Pocket from '../src/ui/pocket/Pocket.jsx'
-import { usePocket } from '../src/ui/pocket/fits.js'
 
 function Studio(){
   const [s,save]=useState(sample),[open,show]=useState(true),[message,tell]=useState('')
   const [page,go]=useState('bag')
   const [,update]=React.useReducer(n=>n+1,0)
-  const full=useBookFits(),Bag=usePocket()?Pocket:Satchel
   function use(id){if(!--s.inv[id])delete s.inv[id];return true}
   function returnToBag(){go('bag');show(true);tell('')}
-  function journal(tab,id){
-    if(tab){G.ui.journalAt={tab:'discoveries',sub:tab,pick:id}}
-    G.s=s
-    go('journal')
-  }
   React.useEffect(()=>{
     function escape(e){
       if(e.key==='Escape'&&page!=='bag')returnToBag()
@@ -54,8 +44,7 @@ function Studio(){
     return ()=>window.removeEventListener('keydown',escape)
   },[page])
   return <><IconDefs/>
-    {page==='journal'?(full?<JournalBook onClose={returnToBag}/>:<Pocket start="journal" s={s} change={()=>{}} close={returnToBag} buff={()=>null} photos={()=>[]}/>):
-    page==='room'||page==='drawer'?<div className="bedside">
+    {page==='room'||page==='drawer'?<div className="bedside">
       {page==='room'?<div className="nightstand">
         <h2>Inside the cottage</h2><p>Select the drawer beneath the bedside lamp.</p>
         <div className="lamp"><i/></div>
@@ -67,11 +56,10 @@ function Studio(){
       </dialog>}
     </div>:open?<><div id="choose" aria-label="Review controls">
       <button onClick={()=>go('room')}>Cottage</button>
-    </div><Bag s={s} change={()=>{}} close={()=>show(false)} photos={()=>[]}
+    </div><Pocket s={s} change={()=>{}} close={()=>show(false)} photos={()=>[]}
       reset={()=>{save(sample());show(false);tell('Sample restored.')}}
       neighbour="Kiko" gift={use} eat={use} buff={id=>FOOD[id.replace(/_perfect$/,'')]?.[0]}
-      place={id=>{use(id);show(false);tell('In the game you can now choose a location.')}} recipes={()=>{G.ui.journalAt={tab:'recipes'};journal()}}
-      journal={journal}/></>:
+      place={id=>{use(id);show(false);tell('In the game you can now choose a location.')}}/></>:
       <div id="demo">Tiny Planet · Milestone E<h2>Satchel preview</h2>{message}<p>Sample inventory. Your game save is untouched.</p>
       <button onClick={returnToBag}>Open satchel</button></div>}</>
 }

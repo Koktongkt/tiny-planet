@@ -36,7 +36,7 @@ test('stage B on touch: settings panel, garden prompt, no overlaps', async ({ pa
   await page.waitForFunction(() => /^plot-0:Plant/.test(window.__game.G.near?.id || ''), null, { timeout: 30_000 })
   await page.locator('.tp-menubtn').tap()
   await page.locator('.tp-gearbtn').tap()
-  const panel = page.locator('.tps-panel'); await expect(panel).toBeVisible({ timeout: 30_000 })
+  const panel = page.locator('.tps .pc-card'); await expect(panel).toBeVisible({ timeout: 30_000 })
   const pb = await panel.boundingBox(); expect(pb.x).toBeGreaterThanOrEqual(0); expect(pb.x + pb.width).toBeLessThanOrEqual(391)
   await page.getByRole('switch', { name: 'Mute all' }).tap()
   await page.waitForFunction(() => window.__game.G.s.settings.muted, null, { timeout: 10_000 })

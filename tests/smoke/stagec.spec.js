@@ -44,7 +44,7 @@ test('fishing: wait, bite, reel by easing tension, species logged; photo mode ca
   await page.waitForFunction(() => window.__fishSt.state === 'caught', null, { timeout: 60_000, polling: 100 }); await page.keyboard.up('e')
   await page.waitForFunction(() => Object.keys(window.__game.G.s.fish).length === 1 && !window.__game.G.s.inv.fish && window.__game.G.s.inv[Object.keys(window.__game.G.s.fish)[0]] === 1, null, { timeout: 90_000, polling: 250 })
   // Studio's catch card, closed with Enter
-  await expect(page.locator('.tpf-card')).toBeVisible(); await page.keyboard.press('Enter'); await expect(page.locator('.tpf-card')).toBeHidden()
+  await expect(page.locator('.tpf')).toBeVisible(); await page.keyboard.press('Enter'); await expect(page.locator('.tpf')).toBeHidden()
   const log = await page.evaluate(() => window.__game.G.s.fish)
   const [id] = Object.keys(log)
   expect(await page.evaluate((id) => window.__sc.F.FISH[id].spots.includes('lake'), id)).toBe(true); expect(log[id].count).toBe(1); expect(log[id].best).toBeGreaterThan(0)
@@ -58,11 +58,10 @@ test('fishing: wait, bite, reel by easing tension, species logged; photo mode ca
   expect(shot.n).toBe(1); expect(shot.stored).toBe(1); expect(shot.w).toBeGreaterThan(100); expect(shot.thumbBytes).toBeLessThan(80_000)
   await page.keyboard.press('Escape')
   await page.waitForFunction(() => !document.documentElement.classList.contains('tp-photo') && !window.__game.G.ui.lock, null, { timeout: 90_000, polling: 250 })
-  await page.keyboard.press('j'); await expect(page.locator('.jb-veil')).toBeVisible() // the journal book
-  await page.locator('.jb-bk[data-id="discoveries"]').click(); await page.locator('.jb-st[data-sub="fish"]').click()
-  await expect(page.locator('.jb-dc')).toHaveCount(FISH_IDS.length)
-  await page.locator('.jb-bk[data-id="memories"]').click(); await page.locator('.jb-st[data-sub="photos"]').click()
-  await expect(page.locator('.jb-pol[data-pick] img')).toHaveCount(1)
+  await page.keyboard.press('j'); await expect(page.locator('.pp[data-sec=journal]')).toBeVisible()
+  await page.getByRole('button', { name: 'Photos', exact: true }).click(); await expect(page.locator('.pp-album img')).toHaveCount(1)
+  await page.locator('.pk-dock').getByRole('button', { name: 'Guide' }).click(); await page.getByRole('button', { name: 'Fish', exact: true }).click()
+  await expect(page.locator('.pp-finds .pk-item')).toHaveCount(FISH_IDS.length)
   w.check()
 })
 
@@ -111,7 +110,7 @@ test('ruins: dig spots, museum donation (+ Hoshino), journal relics; tutorial di
   await page.locator('.tpt-x').click(); await expect(page.locator('.tpt')).toBeHidden()
   expect(await page.evaluate(() => window.__game.G.s.tutorial.dismissed)).toBe(true)
   // Settings -> "Read again" brings the note back
-  await page.locator('.tp-gearbtn').click(); await page.locator('.tps-note').click(); await expect(page.locator('.tpt')).toBeVisible(); await page.evaluate(() => window.__sc.tutorial(false))
+  await page.locator('.tp-gearbtn').click(); await page.getByRole('button', { name: 'Read again' }).click(); await expect(page.locator('.tpt')).toBeVisible(); await page.evaluate(() => window.__sc.tutorial(false))
   // Save IDs are stable even when a site retires. Visit site 0 last for the donation.
   const ids = ACTIVE_DIG_SITES.map(site => site.i)
   expect(await page.evaluate(() => window.__scLayout.digs.map(site => site.i))).toEqual(ids)
@@ -152,9 +151,9 @@ test('ruins: dig spots, museum donation (+ Hoshino), journal relics; tutorial di
   await page.waitForFunction(() => window.__game.G.near?.id === 'museum-exit', null, { timeout: 90_000, polling: 250 })
   await page.keyboard.press('e'); await page.waitForFunction(() => !window.__museum.inside && !window.__museum.busy, null, { timeout: 90_000, polling: 250 })
   await page.keyboard.press('j')
-  await page.locator('.jb-bk[data-id="discoveries"]').click(); await page.locator('.jb-st[data-sub="relics"]').click()
-  await expect(page.locator('.jb-dc')).toHaveCount(8)
-  await expect(page.locator('.jb-dc:has(.jb-stamp)')).toHaveCount(1) // the shard she just gave to the museum
+  await page.locator('.pk-dock').getByRole('button', { name: 'Guide' }).click(); await page.getByRole('button', { name: 'Relics', exact: true }).click()
+  await page.locator('.pp-finds [data-id=shard]').click()
+  await expect(page.locator('.pp-side')).toContainText('In the museum') // the shard she just gave
   w.check()
 })
 

@@ -24,7 +24,7 @@ try{
   })
   console.log(data)
   await page.evaluate(()=>window.__game.G.making.browse('flour'))
-  await page.locator('.mk-veil').waitFor()
+  await page.locator('.mk').waitFor()
   await page.getByText('Wheat flour',{exact:true}).first().waitFor({state:'attached'})
   console.log('Workshop opened')
   await page.evaluate(()=>window.__game.G.making.cookbook('soup',true))

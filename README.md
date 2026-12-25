@@ -108,7 +108,7 @@ See [ASSETS.md](ASSETS.md).
 
 - **No third-party 3D models, textures, images or icons.** Terrain, houses, people, trees, train, boats, ruins and water are generated in code (primitives, lathe shapes, SDF soft bodies and shaders).
 - **Gather & Craft assets are first-party, generated in code:** the traveller sprite sheet (`src/assets/`, made by `tools/sprites.mjs`), the item and UI icons (`src/game/icons.jsx`, SVG written in code), and the props, sheep, bench, rope bridge and decor (`src/game/World.jsx`, three.js primitives).
-- **Fonts:** Fredoka, bundled via `@fontsource/fredoka`, and Cormorant Garamond 500 italic (`public/fonts/cormorant-500i.woff2`, licence in `public/fonts/OFL-cormorant.txt`), both SIL Open Font License 1.1.
+- **Fonts:** Fredoka, bundled via `@fontsource/fredoka`, SIL Open Font License 1.1.
 - **Libraries:** three.js, React, @react-three/fiber, drei and postprocessing, all MIT.
 
 ## Run locally

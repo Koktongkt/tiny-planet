@@ -30,7 +30,7 @@ const StageBWorld = lazy(() => import('../systems/World3D.jsx')) // Stage B gard
 import { useFrame, useThree } from '@react-three/fiber'
 import { R, height, place, around, ZONES, LAKE_W, HARB_W, CLIFF_H, seaDepth } from '../world.js'
 import { T, C, toon, glow, planetRef } from '../common.jsx'
-import { G, emit, subscribe, add, markTaken, available, toast, count, take } from './store.js'
+import { G, emit, subscribe, setPanel, add, markTaken, available, toast, count, take } from './store.js'
 import { watchReady } from '../signals.js'
 import { YARD } from '../home/yard.js'
 import { ITEMS, decorName } from './items.js'
@@ -41,7 +41,6 @@ import { NEEDS_TOOL } from './recipes.js'
 import { placeSpots, toward } from './spotLayout.js'
 import { FORAGE, forageSpawns } from './forageTable.js'
 import { bakePropMeshes } from './propBake.js'
-import { openRecipes } from '../ui/journal/book/openRecipes.js'
 import { notePickup } from './prompt/hints.js'
 import { pickTarget, promptWeight } from './prompt/logic.js'
 import { atPlanet, facingCos } from './prompt/anchors.js'
@@ -307,8 +306,8 @@ export function GameWorld() {
     GAME.actions.act = (invitation) => {
       const nr = invitation?.water && invitation?.freeCast ? {kind:'spot',spot:invitation} : G.near; if (!nr || G.ui.fish) return
       if (nr.kind === 'ext') { nr.act(); return }
-      if (nr.kind === 'bench') { // the Workshop; the journal's Recipes until it has loaded
-        if (G.making) G.making.bench(); else { G.ui.atBench = true; openRecipes({ bench: true }) }
+      if (nr.kind === 'bench') { // the Workshop; the old Recipe Book until it has loaded
+        if (G.making) G.making.bench(); else { G.ui.atBench = true; setPanel('recipes') }
         return }
       if (nr.kind === 'chest') { G.s.chest = true; add('skyseed', 1, true); add('crystal', 3, true); toast('You found the cliff-top picnic! +1 Sky Seed, +3 Crystal', 'skyseed', 4200); emit(); force(); return }
       if (nr.kind === 'decor') { const k = G.s.placed.findIndex(p => p.uid === nr.uid); if (k >= 0) { const [p] = G.s.placed.splice(k, 1); G.s.inv[p.item] = count(p.item) + 1; notePickup(G.s.hints, p.item, G.s.day); toast(`Picked up ${decorName(p.item)}`, p.item); emit(); force() } return }

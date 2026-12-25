@@ -1,0 +1,16 @@
+/* The workshop studio's own little room for trying furniture (studios/workshop.jsx). Not part of the game. */
+.mk-room{position:fixed;inset:0;margin:auto;width:min(840px,96vw);height:min(775px,95dvh);padding:0 16px 17px;display:flex;flex-direction:column;overflow:hidden;border-radius:44px;background:#ffeee0;color:#4a3a35;font:500 16px/1.2 Fredoka,system-ui,sans-serif}
+.mk-room *{box-sizing:border-box}.mk-room button{border:0;font:inherit;color:inherit;cursor:pointer}
+.mk-room header{display:flex;align-items:center;justify-content:space-between;padding:14px 10px}.mk-room h1{margin:0;font-size:26px;font-weight:600}
+.mk-room .mk-close{padding:11px 18px;border-radius:24px;background:#fffaf0}
+.mk-room canvas{display:block;width:100%;flex:1;min-height:0;background:radial-gradient(ellipse,#ffedc6,#e4ad66);border-radius:30px}
+.mk-roomtray{display:flex;gap:15px;align-items:center;padding:14px 4px 0;flex-wrap:wrap}
+.mk-roomtray strong{margin-right:auto}
+.mk-roomtray>button{border-radius:24px;background:#fffaf0;padding:12px 18px}.mk-roomtray button:disabled{opacity:.4}
+.mk-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.mk-slots button{padding:5px;width:34px;border-radius:17px;background:#fffaf0}
+.mk-slots [aria-pressed=true]{background:#ffc7a3}
+.mk-floor{display:grid;flex:1;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:6px;min-height:0}
+.mk-floor button{position:relative;background:#ffe3cd;border-radius:24px;text-align:left;padding:8px;display:flex;align-items:flex-start}
+.mk-floor button[aria-pressed=true]{background:#ffc7a3}
+.mk-floor i{position:absolute;inset:0;margin:auto;width:78%;aspect-ratio:1;max-width:155px}

@@ -70,8 +70,8 @@ async function shotSettings(page, file) {
   await page.locator('.tp-gearbtn').click()
   await page.getByRole('switch', { name: 'Auto-cook' }).scrollIntoViewIfNeeded()
   await page.waitForTimeout(200)
-  await page.locator('.tps-panel').screenshot({ path: file })
-  await page.locator('.tps-foot .tpx-btn').click()
+  await page.locator('.tps .pc-card').screenshot({ path: file })
+  await page.locator('.tps .pk-pill').click()
 }
 
 async function shotBag(page, file) {

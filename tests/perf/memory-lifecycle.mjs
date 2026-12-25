@@ -77,7 +77,7 @@ export async function lifecycle(page, out, laps = 3, check, baseline = false) {
       await frames(1)
       assert.equal(await page.evaluate(() => window.__game.G.s.personal.outfit), id)
     }
-    await dialog.locator('.tp-x').evaluate(el => el.click())
+    await dialog.locator('.pk-x').evaluate(el => el.click())
     await dialog.waitFor({ state: 'detached' })
     await sample('wardrobe-' + lap)
     // Exercise both capture and cleanup, keeping the album size constant.

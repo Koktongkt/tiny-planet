@@ -1,28 +1,31 @@
-/* Catch card (art-c). Parchment from art/parchment.css. */
-.tpf-veil{z-index:22}
-.tpf-card{width:min(420px,92vw);padding:16px 24px 18px;text-align:center;animation:tpf-pop .45s cubic-bezier(.3,1.5,.5,1)}
-.tpf-card.r-rare{box-shadow:inset 0 0 0 2.2px var(--ink),inset 0 0 0 6px #f2d58a80,inset 0 0 26px #a88a5a30,0 10px 30px #2a1e1440}
-.tpf-card.r-legend{background:radial-gradient(60% 50% at 50% 30%,#fff6d8,transparent 75%),linear-gradient(#f6eddb,#efe2c4);box-shadow:inset 0 0 0 2.2px var(--ink),inset 0 0 0 7px #e6c25a99,0 0 40px #f2d58a90,0 10px 30px #2a1e1440}
-.tpf-kicker{font-size:18px;opacity:.75}
-.tpf-art{position:relative;height:150px;display:grid;place-items:center;margin:2px 0 0}
-.tpf-art>svg:not(.tpf-splash){position:relative;animation:tpf-flop 2.4s ease-in-out infinite;transform-origin:50% 60%}
-.tpf-splash{position:absolute;inset:6px 10px;width:calc(100% - 20px);height:calc(100% - 12px)}
-.tpf-stamp{position:absolute;right:4px;top:4px;width:66px;height:66px;border-radius:50%;display:grid;place-items:center;transform:rotate(14deg);
-  color:#b0453a;border:3px solid #b0453acc;box-shadow:inset 0 0 0 2px #f6eddb,inset 0 0 0 3.5px #b0453a88;font:italic 700 20px/1 TPSerif,Georgia,serif;background:#fff3ec88;animation:tpf-stamp .5s .35s cubic-bezier(.3,1.6,.5,1) both}
-.tpf-name{margin:2px 0 4px;font:italic 600 32px/1.05 TPSerif,"Cormorant Garamond",Georgia,serif}
-.tpf-meta{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 18px;font-size:17px}
-.tpf-stars{display:inline-flex;align-items:center;gap:1px}.tpf-stars i{margin-left:6px;opacity:.75}
-.tpf-stars svg{width:18px;height:18px;fill:#3b2f2218;stroke:#3b2f2260;stroke-width:1.4;stroke-linejoin:round}
-.tpf-stars svg.on{fill:#f2c94c;stroke:#4a3a35}
-.tpf-size{display:inline-flex;align-items:center;gap:6px}.tpf-size svg{width:44px;height:12px;fill:none;stroke:#4a3a35;stroke-width:1.6;stroke-linecap:round}
-.tpf-size b{font-size:16px}
-.tpf-best{font-style:italic;font-weight:600;color:#b0453a;background:#fbe3c6;padding:1px 8px 2px;border-radius:8px;transform:rotate(-3deg);display:inline-block}
-.tpf-desc{margin:10px 6px 4px;font-size:19px;line-height:1.25}
-.tpf-where{margin:4px 0 0;font-size:16px;opacity:.7}
-.tpf-btns{display:flex;justify-content:center;gap:10px;margin-top:12px}
-@keyframes tpf-pop{from{opacity:0;transform:translateY(24px) scale(.92) rotate(-2deg)}}
+/* The catch, on a small Cloud pocket card. A legend turns the card gold. */
+.pk.tpf{--pk-page:#e4f3fb;--pk-on:#bfe2f3;--pc-w:430px;text-align:center}
+.pk.tpf.r-legend{--pk-page:#fff1c4}
+.tpf .pc-body{padding-top:20px}
+.tpf .tpf-kicker{color:#5b6a70}
+.tpf .tpf-art{position:relative;height:150px;display:grid;place-items:center}
+.tpf .tpf-art>svg:not(.tpf-splash){position:relative;animation:tpf-flop 2.4s ease-in-out infinite;transform-origin:50% 60%}
+.tpf .tpf-splash{position:absolute;inset:6px 10px;width:calc(100% - 20px);height:calc(100% - 12px)}
+.tpf .tpf-stamp{position:absolute;right:4%;top:0;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;transform:rotate(10deg);background:var(--pk-go);color:#fff;font-size:17px;font-weight:600;animation:tpf-stamp .5s .35s cubic-bezier(.3,1.6,.5,1) both}
+.pk .tpf-name{margin:2px 0 6px;font-size:28px;line-height:1.1;font-weight:600}
+.tpf .tpf-meta{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 18px}
+.tpf .tpf-stars{display:inline-flex;align-items:center;gap:1px}.tpf .tpf-stars i{margin-left:6px;font-style:normal}
+.tpf .tpf-stars svg{width:20px;height:20px;fill:#fff;stroke:none}
+.tpf .tpf-stars svg.on{fill:#e9a53f}
+.tpf .tpf-size{display:inline-flex;align-items:center;gap:8px}.tpf .tpf-size svg{width:44px;height:12px;fill:none;stroke:#4a3a35;stroke-width:1.6;stroke-linecap:round}
+.tpf .tpf-size b{font-weight:600}
+.tpf .tpf-best{padding:2px 10px;border-radius:12px;background:var(--pk-leaf);color:#fff;font-size:14px;font-style:normal;font-weight:600}
+.pk .tpf-desc{margin:12px 6px 4px;font-size:17px;line-height:1.35;text-wrap:pretty}
+.pk .tpf-where{margin:6px 0 0;font-size:15px;color:#5b6a70}
+.tpf .pc-foot{flex-wrap:wrap;gap:8px}
+.pk.tpf .pc-foot .pk-pill{padding:0 20px}
+.pk.tpf .pk-pill.soft{background:#fff}
+@media(max-width:380px){.pk.tpf .pc-foot .pk-pill{padding:0 14px;font-size:16px}.tpf .tpf-art{height:124px}}
+@media(max-height:520px){
+.pk.tpf{--pc-w:620px}
+.tpf .pc-body{display:grid;grid-template-columns:220px 1fr;column-gap:20px;align-content:center;min-height:210px}
+.tpf .tpf-art{grid-row:1/span 5;align-self:center}
+.pk.tpf .pc-foot{flex-wrap:nowrap}.pk.tpf .pc-foot .pk-pill{padding:0 16px;font-size:16px}
+}
 @keyframes tpf-flop{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(3deg) translateY(-4px)}}
 @keyframes tpf-stamp{from{opacity:0;transform:rotate(30deg) scale(1.8)}}
-@media (max-width:640px){.tpf-card{width:100vw;border-radius:22px 26px 0 0/20px 24px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}.tpf-name{font-size:28px}}
-@media (prefers-reduced-motion:reduce){.tpf-card,.tpf-stamp,.tpf-art>svg{animation:none!important}}
-.tpf-btns{flex-wrap:wrap}.tpf-card{max-height:91dvh;overflow:auto}

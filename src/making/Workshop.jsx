@@ -2,31 +2,14 @@ import {useJobKeys} from './useJobKeys.js'
 import React,{useState,useRef,useLayoutEffect} from 'react'
 import {projects,stations,byOutput,output,learned,check,finish,places,most,single} from './projects.js'
 import {Batch,MakingTabs} from './Batch.jsx'
+import {Card,Frame,ListHead,Needs,StationMenu,more} from './Frame.jsx'
+import {Rail,Title,Tool} from '../ui/pocket/parts.jsx'
 import {name,unlock} from '../ui/bag/inventory.js'
 import {artwork} from '../ui/bag/artStyle.js'
-import './workshop.css'
 
 const featured=['bench','flour','syrup','scarf','chime','vase','board']
 const ordered=[...featured.map(k=>projects.find(p=>p.id===k)),...projects.filter(p=>!featured.includes(p.id))]
-function StationMenu({value,select}){
-  const [open,toggle]=useState(false)
-  const node=useRef()
-  useLayoutEffect(()=>{
-    if(!open)return
-    function outside(e){if(!node.current.contains(e.target))toggle(false)}
-    document.addEventListener('pointerdown',outside)
-    return ()=>document.removeEventListener('pointerdown',outside)
-  },[open])
-  return <div ref={node} className="mk-menu" onKeyDown={e=>{if(e.key==='Escape'){toggle(false);e.stopPropagation()}}}
-    onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))toggle(false)}}>
-    <button aria-label="Station" aria-expanded={open} onClick={()=>toggle(!open)}>{value||'All stations'}<span>⌄</span></button>
-    {open&&<div>{['',...stations].map(k=><button key={k} onMouseDown={e=>e.preventDefault()} aria-pressed={k===value}
-      onClick={()=>{select(k);toggle(false)}}>{k||'All stations'}</button>)}</div>}
-  </div>
-}
-const groups=['All projects','Processing','Tools & equipment','Furniture & decor','Wearables & keepsakes','Gardening','Construction']
-const titles=['All','Process','Tools','Decor','Textiles','Garden','Build']
-const icon=['bench','flour','sickle','terrarium','scarf','sapling','bridge']
+const kinds=[['All','bench'],['Processing','flour'],['Tools & equipment','sickle'],['Furniture & decor','terrarium'],['Wearables & keepsakes','scarf'],['Gardening','sapling'],['Construction','bridge']]
 const art=id=><i className="mk-icon" aria-hidden="true" style={artwork(id)}/>
 import {activity,projectSound,calmer} from '../collections/activity.js'
 function Reveal({recipe,run}){
@@ -48,8 +31,8 @@ function Reveal({recipe,run}){
     </div>
   </div>
 }
-export default function Workshop({s,review=false,initial='bench',available=stations,close,change,place,complete,reset,kitchen,list:listFirst=false,go=0}){
-  const [pick,select]=useState(()=>listFirst&&ordered.find(p=>available.includes(p.station)&&!check(s,p,p.station))?.id||initial),[filter,filterBy]=useState(0),[search,query]=useState(''),[station,at]=useState(''),[ready,only]=useState(false)
+export default function Workshop({s,review=false,initial='bench',available=stations,close,change,place,complete,reset,kitchen,visit,list:listFirst=false,go=0}){
+  const [pick,select]=useState(()=>listFirst&&ordered.find(p=>available.includes(p.station)&&!check(s,p,p.station))?.id||initial),[filter,filterBy]=useState('All'),[search,query]=useState(null),[station,at]=useState(''),[ready,only]=useState(false)
   const [run,play]=useState(null),[report,tell]=useState('')
   const [free,allow]=useState(review),[showList,list]=useState(listFirst),[wanted,amount]=useState(go||1)
   const token=useRef(0),contact=useRef(0)
@@ -67,9 +50,15 @@ export default function Workshop({s,review=false,initial='bench',available=stati
   const have=id=>s.inv[output(id)]||0
   const max=problem?1:most(s,r),batch=Math.min(wanted,max)
   const canMake=p=>!check(preview?{...s,unlocked:{...s.unlocked,['plan:'+p.id]:true}}:s,p,stationFor(p))
-  const results=ordered.filter(p=>(!station||p.station===station)&&(!filter||p.category===groups[filter])&&
-    (!ready||canMake(p))&&
-    [p.name,p.station,...p.needs.map(([i])=>name(i))].join(' ').toLowerCase().includes(search.toLowerCase().trim()))
+  const results=ordered.filter(p=>(!station||p.station===station)&&(filter==='All'||p.category===filter)&&(!ready||canMake(p))&&
+    (!search||[p.name,p.station,...p.needs.map(([i])=>name(i))].join(' ').toLowerCase().includes(search.toLowerCase().trim())))
+  const lacking=p=>p.needs.reduce((n,[id,need])=>n+Math.max(0,need-have(id)),0)
+  /** what stands between her and this one, in a few words */
+  function standing(p){
+    if(s.tools[p.id]||p.id==='bridge'&&s.unlocked.bridge)return 'You have it'
+    if(!preview&&!learned(s,p))return 'Not learned yet'
+    return lacking(p)?more(lacking(p)):available.includes(p.station)?'Ready to make':'Make at the '+p.station.toLowerCase()
+  }
   function choose(id){if(run)return;select(id);amount(1);tell('');list(false)}
   function cancel(){clearJob();play(null);tell('Cancelled · materials kept')}
   useLayoutEffect(()=>clearJob,[])
@@ -97,65 +86,40 @@ export default function Workshop({s,review=false,initial='bench',available=stati
   }
   useLayoutEffect(()=>{if(go)make(false)},[])
   function scope(category,site){
-    query('');at(site);filterBy(category);only(false)
-    const match=ordered.find(p=>(!site||p.station===site)&&(!category||p.category===groups[category]))
-    if(match) {select(match.id);amount(1);tell('')}
-    const grid=document.querySelector('.mk-list')
-    if(grid)grid.scrollTop=0
+    query(null);at(site);filterBy(category);only(false)
+    const match=ordered.find(p=>(!site||p.station===site)&&(category==='All'||p.category===category))
+    if(match){select(match.id);amount(1);tell('')}
+    document.querySelector('.mk-list')?.parentElement.scrollTo(0,0)
   }
-  function clear(){query('');at('');filterBy(0);only(false)}
+  function clear(){query(null);at('');filterBy('All');only(false)}
   const owned=have(pick)
   const tabs=kitchen&&<MakingTabs disabled={!!run} cook={()=>{clearJob();kitchen()}}/>
-  return <div className="mk-veil" data-calm={calm}>
-    <section className={'mk'+(showList?' list-open':'')} role="dialog" aria-label="Making workshop">
-      <div className="mk-corner">
-        <details onMouseDown={e=>{if(e.target.closest('button'))e.preventDefault()}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}}
-          onKeyDown={e=>{if(e.key==='Escape')e.currentTarget.open=false}}>
-          <summary aria-label="Workshop options" title="Workshop options">•••</summary>
-          <div onClick={e=>{if(e.target.closest('button'))e.currentTarget.parentElement.open=false}}>
-            <button onClick={()=>{clearJob();close()}}>{review?'Open satchel':'Close workshop'}</button>
-            {review&&<><button disabled={!!run} onClick={()=>{allow(!free);tell('')}}>{free?'Use learning mode':'Unlock all patterns'}</button>
-            <button disabled={!!run} onClick={()=>{reset();clear();tell('Materials restored')}}>Restock sample</button></>}
-          </div>
-        </details>
+  const verb=r.category==='Processing'?'Process':'Make'
+  const notice=run==='preview'?'Just showing you how…':run?(r.category==='Processing'?'Processing…':'Making…'):report||(problem==='Pattern locked'?unlock(r):problem||'Ready to make')
+  return <Frame label="Making workshop" calm={calm} busy={!!run} listing={showList} back={()=>list(true)} close={()=>{clearJob();close()}} visit={visit&&(k=>{clearJob();visit(k)})}
+    extra={review&&<><button disabled={!!run} onClick={()=>{allow(!free);tell('')}}>{free?'Use learning mode':'Unlock all patterns'}</button>
+      <button disabled={!!run} onClick={()=>{reset();clear();tell('Materials restored')}}>Restock sample</button></>}
+    list={<>
+      <ListHead tabs={tabs||<Title>Workshop</Title>} hint="Find a pattern or a material" query={search} search={query} ready={ready} only={only}/>
+      {search==null&&<div className="pp-line"><Rail label="Kinds" items={kinds} value={filter} onChange={k=>scope(k,'')}/><StationMenu stations={stations} value={station} select={k=>scope('All',k)}/></div>}
+      <div className="pk-scroll"><div className="pp-cards mk-list">{results.map(p=><Card key={p.id} id={p.id} name={p.name} note={standing(p)} ready={canMake(p)} locked={!preview&&!learned(s,p)} on={p.id===pick} count={s.tools[p.id]?0:have(p.id)} choose={()=>choose(p.id)}/>)}</div>
+        {!results.length&&<p className="pp-none">Nothing like that here.<button className="pk-pill soft" onClick={clear}>Show everything</button></p>}</div>
+    </>}
+    page={<>
+      <div className="pk-scroll pp-sheet">
+        <Reveal recipe={r} run={run}/>{!run&&<Tool k="again" label="See how it is made, for free" onClick={()=>make(true)}/>}
+        <div className="mk-title"><h2 className="pp-title">{r.name}</h2></div>
+        <p>{r.purpose}</p>
+        <p className="mk-at">{r.station}{owned>0&&!s.tools[r.id]&&<> · {owned} in your satchel</>}</p>
+        <Needs busy={!!run} rows={r.needs.map(([id,n])=>{const next=byOutput.get(output(id));return {key:id,id,label:name(id),have:have(id),need:n*batch,open:next&&(()=>{clear();choose(next.id)})}})}/>
+        <p className="pp-note" role="status" data-stuck={!run&&!report&&!!problem||undefined}>{notice}</p>
       </div>
-      <div className="mk-body">
-        <div className="mk-index" aria-disabled={!!run} inert={run?'':undefined}>
-          <div className="mk-heading">{tabs||<h1><span aria-hidden="true">★</span> Workshop</h1>}<b>{results.length} / {projects.length}</b><button className="mk-mobile" onClick={()=>{clearJob();close()}}>Close</button></div>
-          <div className="mk-search"><input type="search" value={search} placeholder="Search patterns or materials" aria-label="Search projects" onChange={e=>query(e.target.value)}/></div>
-          <div className="mk-types">{titles.map((k,i)=><button key={k} title={groups[i]} aria-pressed={filter===i} onClick={()=>{scope(i,'')}}>{art(icon[i])}{k}</button>)}</div>
-          <div className="mk-select"><StationMenu value={station} select={k=>scope(0,k)}/>
-          <button aria-pressed={ready} onClick={()=>only(!ready)}>Ready</button></div>
-          <div className="mk-list">{results.map(p=><button key={p.id} data-id={p.id} aria-pressed={p.id===pick} onClick={()=>choose(p.id)}>
-            {art(p.id)}<span>{p.name}<small>{p.station}{canMake(p)&&<em> · Ready</em>}</small></span>
-            <b>{!preview&&!learned(s,p)?'◇':s.tools[p.id]?'✓':have(p.id)?'×'+have(p.id):'›'}</b></button>)}
-            {!results.length&&<button onClick={clear}>No matches · Clear filters</button>}
-          </div>
-        </div>
-        <div className="mk-project">
-          <div className="mk-heading"><button className="mk-mobile" disabled={!!run} onClick={()=>list(true)}>‹ List</button>{tabs||<h1><span aria-hidden="true">★</span> Workshop</h1>}</div>
-          <Reveal recipe={r} run={run}/>
-          <div className="mk-paper"><div className="mk-details">
-            <div className="mk-station-line">{r.station} <span>·</span> {r.category}</div><div className="mk-title"><h2>{r.name}</h2><b>{s.tools[r.id]?'Owned':owned+' in bag'}</b></div>
-            <p>{r.purpose}</p>
-            <div className="mk-needs">{r.needs.map(([id,n])=>{
-              const next=byOutput.get(output(id))
-              return <button key={id} disabled={!next||!!run} onClick={()=>{clear();choose(next.id)}} data-missing={have(id)<n*batch}>
-                {art(id)}<span>{name(id)}{next?' ›':''}<strong>{have(id)} / {n*batch}</strong></span>
-              </button>
-            })}</div>
-            <div className="mk-status"><div className="mk-notice" role="status">{run==='preview'?'Previewing '+r.name+'…':run?(r.category==='Processing'?'Processing…':'Making…'):report||(problem==='Pattern locked'?unlock(r):problem||'Materials ready')}</div>
-              {!run&&!problem&&!single(r)&&max>1&&<Batch value={batch} max={max} onChange={amount} noun="to make"/>}</div>
-          </div>
-          <div className="mk-bottom">
-            {run?<><button className="mk-replay" aria-keyshortcuts="Escape" onClick={cancel}>Cancel</button><div className="mk-timer"><i/></div></>:<>
-              <button className="mk-replay" onClick={()=>make(true)} title="Show the animation without using materials">↻ Replay</button>
-              {places.has(output(pick))&&owned>0&&place&&<button className="mk-put" onClick={()=>place(output(pick))}>Place</button>}
-              <button className="mk-make" disabled={!!problem} onClick={()=>make(false)}>{problem||((r.category==='Processing'?'Process':'Make')+(single(r)?'':' ×'+batch))}</button>
-            </>}
-          </div></div>
-        </div>
+      <div className="pp-acts">
+        {run?<><div className="mk-timer"><i/></div><button className="pk-pill pale" aria-keyshortcuts="Escape" onClick={cancel}>Cancel</button></>:<>
+          {!problem&&!single(r)&&max>1&&<Batch value={batch} max={max} onChange={amount} noun="to make"/>}
+          <button className="pk-pill main" disabled={!!problem} aria-label={verb+(single(r)?'':' ×'+batch)} onClick={()=>make(false)}>{verb}</button>
+          {places.has(output(pick))&&owned>0&&place&&<button className="pk-pill pale" onClick={()=>place(output(pick))}>Place</button>}
+        </>}
       </div>
-    </section>
-  </div>
+    </>}/>
 }
