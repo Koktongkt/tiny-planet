@@ -84,6 +84,7 @@ export default function Handline({cast,session:s,finish,cancel}){
         }
         if(Math.floor(s.clicks)>clicks){clicks=Math.floor(s.clicks);fx('reel',{rate:.86+s.tension*.5});buzz(4)}
         if(prior!==s.state){
+          g.rest()
           if(s.state==='cast')activity('cast',.75)
           if(s.state==='wait')activity('water',.6,'Float lands')
           if(s.state==='bite'){activity('water',.52,'Fish bites');buzz(30)}

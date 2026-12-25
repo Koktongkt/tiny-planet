@@ -170,6 +170,8 @@ export function thumb(size=390){
       if(struck)return false
       return struck=true
     },
+    // A new stage starts from a still thumb, so the flick that cast the line can't also strike.
+    rest(){trail=trail.slice(-1);struck=false},
     anchor(){anchor=g.x},
     lean:()=>down?clamp((g.x-anchor)/64,-1,1):0,
     take(){const v=turn;turn=0;return v},
