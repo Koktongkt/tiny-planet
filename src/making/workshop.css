@@ -22,18 +22,22 @@
 
 .mk .mk-one{padding-top:18px}
 .mk .mk-one>.pk-scroll{padding-bottom:10px}
-.mk .mk-one>.pp-acts{flex:none;width:100%;margin:0;padding:4px 20px 26px}
+.mk .mk-one>.pp-acts{position:relative;flex:none;width:100%;margin:0;padding:4px 20px 26px}
 .mk .mk-title{line-height:1}
 .pk.mk .pp-sheet>.mk-at{margin-top:-4px;font-size:15px;color:#8a5b3c}
 .pk.mk .pp-note[data-stuck]{color:#a8433a}
 .pk.mk .mk-needs button:disabled{opacity:1}
 .pk.mk .pk-pill:disabled{background:#d9b8a6;opacity:1}
 .mk .mk-timer{flex:1 1 100%;height:12px;border-radius:9px;background:#fffaf0;overflow:hidden}
+.pk.mk .mk-one .mk-timer{position:absolute;left:30px;right:30px;top:-10px;height:10px}
 .mk .mk-timer i{display:block;height:100%;border-radius:9px;background:#e9a53f;transform-origin:left;animation:waitfor 2.05s linear both}
 .mk .mk-extra{position:absolute;z-index:5;left:54px;right:54px;top:-58px;display:flex;justify-content:center;gap:4px}
 .pk.mk .mk-extra button{min-height:44px;padding:0 10px;border-radius:22px;background:#fffaf0;font-size:13px;font-weight:600;line-height:1.1}
 /* the little scene: things gather, puff, and land */
-.mk .mk-tabletop{flex:none;width:100%;height:160px;display:grid;place-items:center}
+.mk .mk-tabletop{width:100%;height:160px;display:grid;place-items:center}
+/* the picture gives way on a short screen, so the line under the materials stays in view */
+.pk.mk .pp-sheet>.mk-tabletop{flex:0 1 auto;min-height:84px}
+@media(max-width:740px),(max-height:520px){.pk.mk .pp-sheet>.pp-note{position:sticky;bottom:-10px;align-self:stretch;max-width:none;padding:2px 0 10px;margin-bottom:-10px;background:var(--pk-page)}}
 .mk .mk-reveal{position:relative;height:100%;aspect-ratio:1;pointer-events:none}
 .mk .mk-reveal>*{position:absolute}
 .mk .mk-mat{inset:2%;border-radius:50%;background:#ffd3b0}
@@ -55,9 +59,12 @@
 }
 @media(max-height:520px){
 .mk .mk-tabletop{height:108px}
+.pk.mk .pp-sheet>.mk-tabletop{min-height:56px}
+.pk.mk .pp-sheet{gap:5px}
 .mk .mk-one{padding-top:10px}
-.mk .mk-one>.pp-acts{padding:2px 20px 14px}
+.mk .mk-one>.pp-acts{min-height:70px;padding:2px 20px 14px}
 .pk.mk .mk-one .pk-pill{min-height:46px}
 }
-@media(max-width:359px){.pk.mk .mk-one .pk-pill{min-width:0;min-height:48px;padding:0 18px;font-size:16px}.mk .mk-one>.pp-acts{padding:4px 12px 20px}.mk .mk-tabletop{height:128px}}
+@media(max-width:359px){.pk.mk .mk-one .pk-pill{min-width:0;min-height:48px;padding:0 18px;font-size:16px}.mk .mk-one>.pp-acts{padding:4px 12px 20px}.mk .mk-tabletop{height:128px}
+.pk.mk .pp-sheet>.mk-tabletop{min-height:60px}.pk.mk .pp-sheet{gap:6px}.pk.mk .mk-one .pk-pill.main{flex-basis:84px;padding:0 10px}}
 .mk[data-calm=true] *{animation:none!important;transition:none!important}

@@ -79,7 +79,8 @@ neighbour and keeps the rest. Rods and lines are left out, so nothing crosses a 
 ## Workbench and cookbook
 
 [Workshop.jsx](../src/making/Workshop.jsx) and [Kitchen.jsx](../src/kitchen/Kitchen.jsx) share one frame: the list on the
-left, the picked thing beside it with what it needs, how many, and Make or Cook. On a phone the thing has its own page. The
+left, the picked thing beside it with what it needs, how many, and Make or Cook. On a phone the thing has its own page. On a
+short screen its picture shrinks, so the line under the materials (what is missing, or "Added to satchel") always shows. The
 tabs below lead back to the satchel, guide and journal. The round arrow shows how something is made without using materials.
 
 ## Words

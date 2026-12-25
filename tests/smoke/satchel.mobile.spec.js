@@ -56,5 +56,10 @@ test('phone satchel, guide, recipes and journal', async ({ page }) => {
   await dock('Recipes').tap(); await button('Crafting').tap(); expect(await across('.pp-card')).toBe(3); expect((await measure()).small).toEqual([])
   await button('Flower wreath').tap(); await button('Workshop').tap()
   await expect(page.locator('.mk-title h2')).toHaveText('Flower wreath')
+  // The line under the materials says what is missing or that it was made: it must show without scrolling.
+  for (const [width, height] of [[390, 664], [320, 568], [844, 390]]) {
+    await page.setViewportSize({ width, height }); await page.waitForTimeout(250)
+    expect(await page.evaluate(() => document.querySelector('.mk .pp-sheet').getBoundingClientRect().bottom - document.querySelector('.mk .pp-note').getBoundingClientRect().bottom), `${width}x${height}`).toBeGreaterThanOrEqual(-1)
+  }
   w.check()
 })
