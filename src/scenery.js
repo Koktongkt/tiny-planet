@@ -136,10 +136,3 @@ export function tallGrassGeo(blades = 7) {
 }
 export function shrubGeo() { return merge([[0.11, 0, 0.07, 0], [0.085, 0.09, 0.06, 0.03], [0.08, -0.08, 0.055, -0.03], [0.07, 0.02, 0.12, 0.05]].map(([r, x, y, z], k) => tint(lump(r, 1, x, y, z, 1, 0.8, 1, k + 5), '#ffffff', foliageLight(0.08, 0.12)))) }
 export function shrubLo() { return merge([tint(lump(0.13, 0, 0, 0.07, 0, 1.1, 0.75, 1.05, 9), '#ffffff', foliageLight(0.07, 0.1))]) }
-// rock with a moss cap: verts facing up turn mossy green, the rest stays stone (one geometry, vertex colours)
-export function rockGeo(det = 1, seed = 1) {
-  const g = new THREE.IcosahedronGeometry(0.1, det), p = g.attributes.position
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.22 * Math.sin(x * 31 + seed) * Math.sin(z * 27 + y * 13); p.setXYZ(i, x * k * 1.25, Math.max(y * k * 0.62, -0.02) + 0.02, z * k) }
-  const ng = g; ng.computeVertexNormals(); const nr = ng.attributes.normal
-  return tint(ng, '#c4bcae', (c, x, y, z, i) => { const up = nr.getY(i), m = Math.max(0, Math.min(1, (up - 0.55) * 3.2 + 0.4 * Math.sin(x * 50 + z * 40))); c.multiplyScalar(0.86 + 0.18 * hash(Math.round(x * 60), Math.round(y * 60), seed)); c.lerp(_c.set(m > 0.6 ? '#7fae5f' : '#94b86a'), m) })
-}

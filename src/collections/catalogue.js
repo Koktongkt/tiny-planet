@@ -26,7 +26,6 @@ for (const f of FORAGE) source(f.id, 'seasonal', f.zone, f.n, f.season.join('/')
 for (const id of ['mushroom','wood','moss','acorn','pinecone']) source(id,'showcase','forest',1)
 for (const id of ['moonleaf','lavender','sunpetal']) source(id,'garden bed','Ume')
 for (const id of [...RELICS,'clay']) source(id,'excavate','Keeper sites')
-for (const id of ['crystal','skyseed']) source(id,'picnic chest','cliff')
 for (const id of FISH_IDS) source(id,'catch',FISH[id].spots.join('/'))
 for (const id of ['coin','skyseed','seedpack']) source(id,'errand','village')
 for (const id of ['skyseed','seedpack']) source(id,'friendship','village')
@@ -60,12 +59,12 @@ function entry([id, item]) {
   if (id === 'persimmon') actions.push('feed monkey')
   if (id === 'honey') actions.push('sell jar')
   if (id === 'firefly') actions.push('release')
-  if (!TOOLS.includes(id) && id !== 'bridgekit') actions.push('gift')
+  if (!TOOLS.includes(id)) actions.push('gift')
   const lovedBy = actions.includes('gift') ? Object.keys(PREFS).filter(k => reactionTo(k,id)==='love') : []
   const spot = from.some(s => ['spot','flying','seasonal','showcase'].includes(s.kind))
   const gesture = id === 'fish' ? 'cast' : id === 'water' ? 'water' :
     spot || id === 'honey' ? gestureOf(id) : null
-  const storage = TOOLS.includes(id) ? 'tools' : id === 'bridgekit' ? 'unlocked.bridge' : 'inv'
+  const storage = TOOLS.includes(id) ? 'tools' : 'inv'
   return [id, { ...item, id, base, from, storage, gesture, lovedBy, tool: NEEDS_TOOL[id], recipes: ids(recipes), uses, actions }]
 }
 export const catalogue = Object.fromEntries(Object.entries(ITEMS).map(entry))

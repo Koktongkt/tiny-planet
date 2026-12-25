@@ -40,7 +40,7 @@ function useActions({ s, eat, buff, place, release, gift, neighbour, tell, updat
     has && buff(id) && { k: 'Eat', run: run('Eat', () => { if (!eat(id)) return; munch(shown(), id, root.current); if (!s.inv[id]) setMenu(null); tell('Yum! ' + (effect ? effect.name + ': ' + effect.desc : brief(id))) }) },
     carried(s, id) && item.actions.includes('place') && { k: 'Place', run: run('Place', () => place(id)) },
     has && release && item.actions.includes('release') && { k: 'Release', run: run('Release', () => release(id)) },
-    has && id !== 'bridgekit' && { k: 'Give', away: !neighbour, to: neighbour,
+    has && { k: 'Give', away: !neighbour, to: neighbour,
       run: neighbour ? run('Give', () => { const art = shown(), kind = gift(id); if (kind) handOver(art, kind !== 'dislike'); else tell('Try another day') }, true) : () => tell('Walk up to a neighbour to give this') },
   ].filter(Boolean).map(a => ({ ...a, label: pending !== a.k ? a.k : a.to ? 'To ' + a.to + '?' : 'Yes, ' + a.k.toLowerCase() }))
 }

@@ -93,7 +93,7 @@ function BagPanel({ start }) {
 // Only until the Workshop has loaded, or if it can't: the recipe pages (ui/pocket) and the Workshop do this from then on.
 function Recipes() {
   const bench = G.ui.atBench && G.near?.kind === 'bench' || q.get('ui') === 'craft'
-  const cats = ['Tools', 'Food', 'Garden', 'Keepsakes', 'Decor', 'Unlock']
+  const cats = ['Tools', 'Food', 'Garden', 'Keepsakes', 'Decor']
   return <Panel title={bench ? 'Crafting Bench' : 'Recipe Book'} icon="book" onClose={() => { setPanel(null); G.ui.atBench = false }} wide>
     {!bench && <p className="tp-sub">Craft at the bench beside your <b>Home</b>.</p>}
     {cats.map(c => <React.Fragment key={c}><h4>{c}</h4><div className="tp-recipes">{RECIPES.filter(r => r.cat === c).map(r => {
@@ -101,7 +101,7 @@ function Recipes() {
       const prog = busy ? Math.min(1, (performance.now() - G.ui.crafting.t0) / 1100) : 0
       return <div key={r.id} className={'tp-recipe' + (k ? '' : ' locked') + (own ? ' own' : '') + (ok ? ' ready' : '') + (busy ? ' busy' : '')}>
         <div className="out">{k ? <Icon id={r.makes} size={58} /> : <Icon id="unknown" size={58} />}</div>
-        <div className="body"><div className="ttl">{k ? ITEMS[r.makes].name : '???'}{own && <span className="badge"><Icon id="check" size={18} wash={false} />{c === 'Unlock' ? 'built' : 'owned'}</span>}</div>
+        <div className="body"><div className="ttl">{k ? ITEMS[r.makes].name : '???'}{own && <span className="badge"><Icon id="check" size={18} wash={false} />owned</span>}</div>
           <div className="needs">{have.map(({ need: [id, n], have: h, ok: o }, i) => { const ic = typeof id === 'string' ? id : id.any[0]; const nm = typeof id === 'string' ? ITEMS[id].name : id.any.map(x => ITEMS[x].name).join(' / '); const seen = typeof id === 'string' ? G.s.seen[id] : id.any.some(x => G.s.seen[x])
             return <span key={i} className={'need' + (o ? ' ok' : ' miss')} title={nm}><Icon id={seen ? ic : 'unknown'} size={26} dim={!o} /><span>{Math.min(h, n)}/{n}</span></span> })}</div>
           {!own && !ok && k && <div className="miss-l">Missing: {have.filter(h => !h.ok).map(({ need: [id, n], have: h }) => `${n - h} ${typeof id === 'string' ? ITEMS[id].name : 'Herbs or Tea'}`).join(', ')}</div>}

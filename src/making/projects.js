@@ -1,6 +1,6 @@
 import plans from '../collections/islandPlan.json' with {type:'json'}
 import { recordGain } from '../ui/bag/records.js'
-export const output = id=>({packet:'seedpack',bridge:'bridgekit',pillow:'fluff_pillow',scarf:'wool_scarf',crylamp:'crystal_lamp',charm:'shard_charm'})[id]||id
+export const output = id=>({packet:'seedpack',pillow:'fluff_pillow',scarf:'wool_scarf',crylamp:'crystal_lamp',charm:'shard_charm'})[id]||id
 export const projects=plans.filter(r=>!['Meals & snacks','Drinks'].includes(r.category))
 export const stations=[...new Set(projects.map(p=>p.station))]
 export const byOutput=new Map(projects.map(p=>[output(p.id),p]))
@@ -15,12 +15,12 @@ export function check(s,r,location){
   if(!projects.includes(r))return 'Unknown project'
   if(location!==r.station)return 'Visit '+r.station
   if(!learned(s,r))return 'Pattern locked'
-  if(s.tools[r.id]||r.id==='bridge'&&s.unlocked.bridge)return 'Already owned'
+  if(s.tools[r.id])return 'Already owned'
   if(!r.needs.every(([id,n])=>Number.isSafeInteger(s.inv[output(id)])&&s.inv[output(id)]>=n))return 'Missing materials'
   return ''
 }
-// Tools and the bridge are owned once. Everything else can be made in a batch.
-export const single=r=>r.id==='bridge'||r.category==='Tools & equipment'&&r.id!=='basket'
+// Tools are owned once. Everything else can be made in a batch.
+export const single=r=>r.category==='Tools & equipment'&&r.id!=='basket'
 export function most(s,r){
   const n=Math.min(...r.needs.map(([id,need])=>Math.floor((s.inv[output(id)]||0)/need)))
   return single(r)?Math.min(1,n):n
@@ -34,8 +34,7 @@ export function finish(s,r,location,batch=1){
     s.inv[k]-=n*batch
     if(!s.inv[k])delete s.inv[k]
   }
-  if(r.id==='bridge')s.unlocked.bridge=true
-  else if(single(r))s.tools[id]=true
+  if(single(r))s.tools[id]=true
   else s.inv[id]=(s.inv[id]||0)+batch
   recordGain(s,id)
   s.seen[id]=true

@@ -13,7 +13,7 @@ export const fieldGuide=[...new Set([...finds,...species.map(f=>f.id),...Object.
 const links = new Map()
 const fish = Object.fromEntries(species.map(f => [f.id,f]))
 const planned = Object.fromEntries(plans.map(r => [r.id,r.name]))
-const aliases = {pillow:'fluff_pillow',scarf:'wool_scarf',crylamp:'crystal_lamp',charm:'shard_charm',bridge:'bridgekit',ball:'onigiri',grill:'grilledfish',cookie:'acorn_cookie',cup:'teacup',hp:'honey_persimmon',pine:'pine_tea',packet:'seedpack'}
+const aliases = {pillow:'fluff_pillow',scarf:'wool_scarf',crylamp:'crystal_lamp',charm:'shard_charm',ball:'onigiri',grill:'grilledfish',cookie:'acorn_cookie',cup:'teacup',hp:'honey_persimmon',pine:'pine_tea',packet:'seedpack'}
 const mealPlans=new Map(plans.filter(r=>['Meals & snacks','Drinks'].includes(r.category)).map(r=>[aliases[r.id]||r.id,r]))
 const alternatives = ids => [...new Set(optionsFor(ids).flatMap(i => aliases[i] ? [i,aliases[i]] : [i]))]
 import {furnishings} from '../../systems/museumGoods.js'
@@ -60,7 +60,7 @@ export function group(id) {
   if(fish[id] || id==='fish')return 'Fish'
   if(c?.cat==='tool')return 'Tools'
   if(c?.cat==='food')return 'Food'
-  if(RELICS.includes(id)||['treasure','keepsake','unlock'].includes(c?.cat)||includes('keepsake inscription ceramic message monkey_cache',id))return 'Keepsakes'
+  if(RELICS.includes(id)||['treasure','keepsake'].includes(c?.cat)||includes('keepsake inscription ceramic message monkey_cache',id))return 'Keepsakes'
   if(includes('rice wheat gold_wheat tea spring_tea fragrant_rice bamboo_shoot gold_shoot ginger onion yuzu turnip carrot honey nectar wild_honey water salt seaweed clam lotus_root water_nut strawberry apricot prize_fruit persimmon skyberry',id))return 'Ingredients'
   if(includes('wood wool soft_fleece wax gold_comb flax feather bamboo stone pebble clay river_stone driftwood glass rare_glass mineral reed shell pearl spiral_shell rare_shell ancient_shell',id))return 'Materials'
   return 'Foraging'

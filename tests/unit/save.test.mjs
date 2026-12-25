@@ -7,9 +7,9 @@ const v1 = JSON.parse(fs.readFileSync(new URL('./fixtures/save-v1.json', import.
 test('v1 save migrates to the current version and keeps progress', () => {
   const s = migrate(v1)
   assert.equal(s.v, SAVE_VERSION)
-  assert.deepEqual(s.inv, v1.inv); assert.deepEqual(s.tools, v1.tools); assert.deepEqual(s.taken, v1.taken)
+  assert.deepEqual(s.inv, { ...v1.inv, wood: v1.inv.wood + 6, reed: v1.inv.reed + 6, stone: 4 }); assert.deepEqual(s.tools, v1.tools) // v11 hands the rope bridge's materials back; assert.deepEqual(s.taken, v1.taken)
   assert.deepEqual(s.placed, [{...moveDecor(v1.placed)[0], item:'lantern', rot:1.2, uid:'legacy-0'}]); // v8 moves outdoor decor with her house
-  assert.equal(s.crafted, v1.crafted); assert.equal(s.unlocked.bridge, true)
+  assert.equal(s.crafted, v1.crafted); assert.deepEqual(s.unlocked, {})
   assert.deepEqual(s.watered, v1.watered) // unknown/extra fields survive
   assert.equal(s.day, 3)
 })
@@ -17,6 +17,15 @@ test('v1 clock resumes on the saved day, not day 0', () => {
   const s = migrate(v1)
   assert.equal(dayFromPhase(s.clock.a), 3)
   assert.ok(Math.abs(s.clock.a - (START_PHASE + 3 * TAU)) < 1e-9)
+})
+test('v11 retires the rope bridge: materials back, unopened chest gifts granted once, other unlocks kept', () => {
+  const old = { ...fresh(), v: 10, chest: false, inv: { wood: 1 }, seen: { wood: true, bridgekit: true }, unlocked: { bridge: true, 'plan:rod': true } }
+  const s = migrate(old)
+  assert.deepEqual(s.inv, { wood: 7, reed: 6, stone: 4, skyseed: 1, crystal: 3 })
+  assert.deepEqual(s.unlocked, { 'plan:rod': true }); assert.deepEqual(s.seen, { wood: true }); assert.ok(!('chest' in s))
+  assert.deepEqual(migrate(JSON.parse(JSON.stringify(s))).inv, s.inv)
+  assert.deepEqual(migrate({ ...old, chest: true }).inv, { wood: 7, reed: 6, stone: 4 })
+  assert.deepEqual(migrate({ ...old, unlocked: {} }).inv, { wood: 1 }) // never built: nothing changes
 })
 test('current-version save round-trips unchanged', () => {
   const s = migrate(v1), again = migrate(JSON.parse(JSON.stringify(s)))

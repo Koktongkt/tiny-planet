@@ -10,6 +10,6 @@ export function standing(s, id, near = {}) {
   if (dish) return { dish: true, locked: !learnedMeal(s, dish), owned: false, here: cooksHere(dish, near), max: portions(s, dish), single: false }
   const r = projectOf(id)
   if (!r) return null
-  return { dish: false, locked: !learned(s, r), owned: !!s.tools[r.id] || (r.id === 'bridge' && !!s.unlocked.bridge),
+  return { dish: false, locked: !learned(s, r), owned: !!s.tools[r.id],
     here: !!near.stations?.includes(r.station), max: most(s, r), single: single(r) }
 }

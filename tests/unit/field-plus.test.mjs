@@ -11,10 +11,10 @@ const centres=Object.fromEntries(Object.entries(ZONES).map(([k,v])=>[k,zv(v)]))
 const old=placeSpots(centres,VILLAGE,()=>false,centres.meadow)
 const extra=extraSpots(centres)
 const sites=old.concat(extra)
-test('122 designs cover all 107 finds and all ingredients can resolve',()=>{
+test('121 designs cover all 107 finds and all ingredients can resolve',()=>{
  const raw=new Set([...Object.values(sources).flat(),...sites.filter(s=>!s.water).map(s=>s.item),'firefly']) // fireflies are caught in the air
  assert.equal(raw.size,107)
- assert.equal(new Set(recipes.map(r=>r.name)).size,122)
+ assert.equal(new Set(recipes.map(r=>r.name)).size,121)
  const refs=new Set(recipes.flatMap(r=>[...r.needs.flatMap(([key])=>key),r.study?.[0]]))
  assert.deepEqual([...raw].filter(id=>!refs.has(id)),[])
  const have=new Set([...raw,'fish'])

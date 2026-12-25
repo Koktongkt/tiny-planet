@@ -33,7 +33,7 @@ function Cards({ s, rows, making, pick, roomy, here, uses }) {
 }
 
 const shelves = { Cooking: [['All', 'noodles'], ['Meals & snacks', 'soup'], ['Drinks', 'cup']],
-  Crafting: [['All', 'bench'], ['Processing', 'flour'], ['Tools & equipment', 'sickle'], ['Furniture & decor', 'terrarium'], ['Wearables & keepsakes', 'scarf'], ['Gardening', 'sapling'], ['Construction', 'bridge']] }
+  Crafting: [['All', 'bench'], ['Processing', 'flour'], ['Tools & equipment', 'sickle'], ['Furniture & decor', 'terrarium'], ['Wearables & keepsakes', 'scarf'], ['Gardening', 'sapling'], ['Construction', 'post']] }
 function shelved(view, uses) {
   const words = view.query?.trim().toLowerCase()
   if (uses) return relatedTo(uses)
