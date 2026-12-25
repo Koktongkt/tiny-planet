@@ -20,22 +20,48 @@ const views = {
 }
 export const waypoints = ['village','terraces','peak','lookout','spring','cliff','meadow','forest','lake','museum','harbour']
 
+async function reading(page, name) {
+  return page.evaluate(name => {
+    const h = window.__home
+    return { name, ms: Math.round(performance.now()), heapMiB: +(performance.memory.usedJSHeapSize / 1048576).toFixed(2),
+      baked: Object.keys(window.__loadMarks || {}).filter(k => k.startsWith('villager-')).length,
+      inside: h?.inside, calls: window.__calls, triangles: window.__tris, progress: document.querySelector('#percent')?.textContent }
+  }, name)
+}
+
+async function untilContinue(page, base, suite) {
+  await page.goto(new URL(suite ? '?t=day&memory' : '?t=day', base).href, { waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('#go.on')
+  assert.equal(await page.locator('#go').innerText(), 'Continue')
+}
+
+// What the game keeps at Continue, from a second cold load in its own browser. Collecting in the first
+// load would delay its tap, which has to come as early as a player's can.
+async function keptAtContinue(base, out, suite) {
+  let row
+  await mobilePage(out, async page => {
+    await page.addInitScript(save => { if (window === top) localStorage.setItem('tinyplanet.save.v1', JSON.stringify(save)) }, fresh())
+    await untilContinue(page, base, suite)
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('HeapProfiler.collectGarbage')
+    row = { ...await reading(page, 'retained-ready'), collect: true }
+  }, { played: false })
+  return row
+}
+
 export async function measureMobile(base, out, { suite, route = waypoints } = {}) {
+  const samples = []
+  const record = row => {
+    samples.push(row)
+    console.log(JSON.stringify(row))
+    writeFileSync(out + '/samples.json', JSON.stringify(samples, null, 2))
+  }
   await mobilePage(out, async (page, check) => {
     const cdp = await page.context().newCDPSession(page)
-    const samples = []
     async function sample(name, collect = false) {
       if (collect) await cdp.send('HeapProfiler.collectGarbage')
-      const row = await page.evaluate(name => {
-        const h = window.__home
-        return { name, ms: Math.round(performance.now()), heapMiB: +(performance.memory.usedJSHeapSize / 1048576).toFixed(2),
-          baked: Object.keys(window.__loadMarks || {}).filter(k => k.startsWith('villager-')).length,
-          inside: h?.inside, calls: window.__calls, triangles: window.__tris, progress: document.querySelector('#percent')?.textContent }
-      }, name)
-      row.collect = collect
-      samples.push(row)
-      console.log(JSON.stringify(row))
-      writeFileSync(out + '/samples.json', JSON.stringify(samples, null, 2))
+      const row = { ...await reading(page, name), collect }
+      record(row)
       if (!['ready', 'retained-ready', 'reveal', 'door'].includes(name)) await check(name)
       return row
     }
@@ -56,16 +82,15 @@ export async function measureMobile(base, out, { suite, route = waypoints } = {}
         if (seen.has('villagers') && seen.has('ready')) clearInterval(timer)
       }, 100)
     }, fresh())
-    await page.goto(new URL(suite ? '?t=day&memory' : '?t=day', base).href, { waitUntil: 'domcontentloaded' })
-    await page.waitForSelector('#go.on')
-    assert.equal(await page.locator('#go').innerText(), 'Continue')
+    await untilContinue(page, base, suite)
     const ready = await sample('ready')
     if (suite) {
       assert.equal(ready.progress, '100%')
       assert.equal(ready.baked, 0)
     }
     // The PR path takes the earliest possible Continue and exit. Avoid a
-    // forced collection or a slow screenshot between readiness and input.
+    // forced collection or a slow screenshot between readiness and input:
+    // its kept reading comes from a second load.
     if (suite === 'journey') await sample('retained-ready', true)
     if (suite !== 'startup') await shot('title')
     await page.locator('#go').tap()
@@ -154,6 +179,7 @@ export async function measureMobile(base, out, { suite, route = waypoints } = {}
     }
     assert.equal(await page.evaluate(() => window.__home.busy || window.__home.inside), false)
   })
+  if (suite === 'startup') record(await keptAtContinue(base, out + '/kept', suite))
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

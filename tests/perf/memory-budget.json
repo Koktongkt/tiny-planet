@@ -1,8 +1,9 @@
 {
-  "_notes": "21 Dec 2026 (KT, owner): sceneMiB raised 260 -> 265 for the north wood (docs/camphor-forest.md). The startup suite measured 259.0 MiB before it and 261.6 MiB with it, after the forest soil and sun decals were indexed (0.66 MiB saved). Do not grow it again without the owner's OK. 22 Dec 2026 (KT, owner): startupMiB raised 400 -> 430 with the bee farm (docs/bee-farm.md). The reading is taken before collection and swings: 294 to 399 MiB in 16 CI runs without the farm; 352, 364, 428 and 487 MiB with it. The farm keeps about 4 to 5 MiB after collection. Do not grow it again without the owner's OK. 23 Dec 2026 (KT, owner): gameplayMiB raised 500 -> 515. The reading is taken before collection and swings: 424 to 495 MiB in 11 earlier CI runs, then 508 and 512 in #236. Side by side, three runs each averaged 494.6 without that change and 494.0 with it, and all kept 425 to 426 MiB after collection. Do not grow it again without the owner's OK.",
+  "_notes": "21 Dec 2026 (KT, owner): sceneMiB raised 260 -> 265 for the north wood (docs/camphor-forest.md). The startup suite measured 259.0 MiB before it and 261.6 MiB with it, after the forest soil and sun decals were indexed (0.66 MiB saved). Do not grow it again without the owner's OK. 25 Dec 2026 (KT, owner): the heap limits now apply to what the game keeps, read after collection: retainedReadyMiB 345 at Continue and settledMiB 445 outside. They replace startupMiB 430 and gameplayMiB 515, which counted memory awaiting collection and swung between identical builds: 380 then 444 MiB at Continue for one commit, and 324 to 476 in 52 CI runs, while 324 to 330 and 424 to 429 were kept. Both are still reported, and peakMiB still bounds them. keptMiB carries the 515 over to what the regions and lifecycle suites keep. Do not grow any of them without the owner's OK.",
   "limits": {
-    "startupMiB": 430,
-    "gameplayMiB": 515,
+    "retainedReadyMiB": 345,
+    "settledMiB": 445,
+    "keptMiB": 515,
     "peakMiB": 600,
     "sceneMiB": 265,
     "castMiB": 78,

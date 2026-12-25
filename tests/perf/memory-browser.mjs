@@ -53,7 +53,8 @@ function observe() {
   }
 }
 
-export async function mobilePage(out, run) {
+// played: false is for a page that stops at Continue, before any villager is prepared.
+export async function mobilePage(out, run, { played = true } = {}) {
   mkdirSync(out, { recursive: true })
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined,
     args: ['--enable-precise-memory-info', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'] })
@@ -86,7 +87,12 @@ export async function mobilePage(out, run) {
     }
     try {
       await run(page, check)
-      await check('complete')
+      if (played) await check('complete')
+      else {
+        assert.equal(report.navigations, 1)
+        assert.deepEqual(report.errors, [])
+        assert.equal(await page.evaluate(() => window.__qaMemory().contextLosses), 0, 'Lost the WebGL context')
+      }
     } finally {
       save()
     }

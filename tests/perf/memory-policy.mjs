@@ -41,6 +41,8 @@ export function assess({ suite, samples, health, marks, lifecycle, visuals, base
   }
   const heaps = samples.map(s => positive(s.heapMiB, s.name + ' heap'))
   metrics.peakMiB = max([...heaps, ...health.checks.map(c => mib(c.peakBytes))])
+  // Uncollected heap: reported, but bounded only by the peak. How much of it awaits collection
+  // depends on when the browser last cleaned up, so identical builds differ by 100 MiB or more.
   // The player can move on reveal. Include that frame and the immediate exit
   // even if background model preparation is still in progress.
   const gameplay = samples.filter(s => s.name !== 'ready' && s.name !== 'retained-ready')
@@ -55,6 +57,9 @@ export function assess({ suite, samples, health, marks, lifecycle, visuals, base
     assert.equal(at('door').inside, false)
     assert.equal(at('settled').baked, villagers)
     assert.equal(marks.geometry.models, villagers)
+    const kept = at('retained-ready')
+    assert.ok(kept.collect && kept.progress === '100%' && kept.baked === 0, 'Continue requires a kept reading')
+    metrics.retainedReadyMiB = kept.heapMiB
     metrics.startupMiB = at('ready').heapMiB
     metrics.revealMiB = at('reveal').heapMiB
     metrics.exitMiB = at('door').heapMiB
@@ -63,8 +68,6 @@ export function assess({ suite, samples, health, marks, lifecycle, visuals, base
     metrics.castMiB = mib(positive(marks.geometry.castBytes, 'villager geometry'))
     metrics.sceneMiB = mib(positive(marks.geometry.sceneBytes, 'scene geometry'))
     if (suite === 'journey') {
-      assert.ok(at('retained-ready').collect)
-      metrics.retainedReadyMiB = at('retained-ready').heapMiB
       for (const name of ['inside-1', 'outside-1', 'inside-2', 'outside-2', ...waypoints, ...travel]) {
         assert.equal(at(name).inside, name.startsWith('inside-'), 'Unexpected location at ' + name)
       }
@@ -103,6 +106,10 @@ export function assess({ suite, samples, health, marks, lifecycle, visuals, base
     metrics.geometryGrowthMiB = mib(spread(returns.map(r => r.geometryBytes)))
     metrics.wardrobeGrowth = max(lifecycle.wardrobeTextureDeltas)
   }
+  // Longer play has no Continue or settled checkpoint: bound everything it keeps instead.
+  if (suite === 'regions' || suite === 'lifecycle') {
+    metrics.keptMiB = positive(max(samples.filter(s => s.collect).map(s => s.heapMiB)), 'kept heap')
+  }
   const reference = baseline?.metrics ?? milestoneC[suite]
   const failures = [], delta = {}
   for (const [key, value] of Object.entries(metrics)) {
@@ -126,7 +133,7 @@ export function markdown(report) {
       lines.push('| ' + key + ' | ' + value.toFixed(2) + ' | ' + (report.limits[key] ?? '—') +
         ' | ' + (d === undefined ? '—' : (d > 0 ? '+' : '') + d.toFixed(2)) + ' |')
     }
-    lines.push('', 'The startup limit applies at Continue before forced collection. Peak includes uncollected samples.',
+    lines.push('', 'retainedReadyMiB, settledMiB and keptMiB are read after collection. startupMiB, gameplayMiB and peakMiB include memory awaiting it.',
       'Heap, scene and WebGL counters overlap. Total iPhone memory requires device testing.')
   }
   return lines.join('\n') + '\n'

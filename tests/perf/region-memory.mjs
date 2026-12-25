@@ -150,7 +150,7 @@ export async function regions(base, out, { laps = 2, frames = 12, visuals = fals
     await page.waitForFunction(() => window.__loadMarks?.villagers && window.__home.inside && !document.getElementById('ld'))
     async function sample(name, inside = false) {
       await cdp.send('HeapProfiler.collectGarbage')
-      const row = await page.evaluate(readSample, name)
+      const row = { ...await page.evaluate(readSample, name), collect: true }
       samples.push(row)
       console.log(JSON.stringify({ name, frame: row.frame, ms: row.ms, heapMiB: row.heapMiB, ...row.gl }))
       writeFileSync(out + '/samples.json', JSON.stringify(samples, null, 2))
