@@ -2454,6 +2454,7 @@ function HorizonCull() {
       const par = h.mesh.parent; if (!par) continue
       _p.copy(h.c).applyMatrix3(_m.setFromMatrix4(par.matrixWorld)).normalize()
       const hide = Math.acos(Math.max(-1, Math.min(1, _p.dot(_tc)))) - h.rad > limA
+      if (h.always) { if (hide) h.mesh.layers.disable(0); else h.mesh.layers.enable(0); hullMirror(h); continue }
       if (h.orbit) { if (hide || VIEW.mode !== 'orbit') h.mesh.layers.disable(0); else h.mesh.layers.enable(0); continue }
       if (VIEW.mode === 'orbit') { h.mesh.layers.disable(0); h.lo && h.lo.layers.disable(0); h.lo2 && h.lo2.layers.disable(0); hullMirror(h); continue }
       // LOD: cluster whose nearest edge is farther than LOD_D from the camera draws its low-poly twin

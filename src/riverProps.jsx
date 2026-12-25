@@ -17,20 +17,21 @@ import { useFrame } from '@react-three/fiber'
 import { Outlines } from '@react-three/drei'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { R, K, deckHeight, LANDING_TREAD, villageBridgeBlend, place, pathDir, streamDir, streamHalf, waterAt, onBridge, JUMPS, JUMP_HALF, BRIDGES, height, wind, toonRamp } from './world.js'
-import { toon, paint, C, CC, T, INK, MAT, Surface } from './common.jsx'
+import { toon, paint, C, CC, T, INK, MAT, Surface, HCL, DIRS12 } from './common.jsx'
+import { bucketByDir, clusterRad } from './hull.js'
 import { STAIR, SHRINE_SPIN } from './world/village.js'
 // round6: edge stones along the trail, stepping stones + marker stakes at the jump spots. (The old world's river banks
 // have pebbles too; the reworked river's rocks are world/bankRocks.js.)
-// Smooth round pebbles in small families: one instanced body and its ink (2 draw calls, one shared geometry).
+// Smooth round pebbles in small families: an instanced body and its ink, in twelve patches round the planet, so the ones
+// out of view or past the horizon are not drawn. Every patch shares the two geometries.
 const PEBBLE = ['#d9c8b8', '#c9b7a8', '#e6d8c8', '#d3bfb4']
 function Pebbles({ stones }) {
-  const body = useRef(), ink = useRef()
-  const items = useMemo(() => stones.flatMap(({ p, s, h }, i) => {
+  const patches = useMemo(() => bucketByDir(stones.flatMap(({ p, s, h }, i) => {
     const out = [{ pos: p.pos, q: p.q, s: s * 1.1, h, c: i }]
     // two in three have a smaller one leaning against them, every third has another on the far side
     for (const [on, a, k] of [[i % 3, 1.1 + i, .62], [i % 3 === 1, 3.4 + i, .46]]) if (on) out.push({ pos: new THREE.Vector3(Math.sin(a) * s * 1.35, 0, Math.cos(a) * s * 1.35).applyQuaternion(p.q).add(p.pos), q: p.q, s: s * k, h: Math.min(.9, h * 1.15), c: i + 1 })
     return out
-  }), [stones])
+  }).map((it, i) => ({ ...it, i })), DIRS12).filter(list => list.length), [stones])
   const { geo, rim, mat, line } = useMemo(() => {
     const geo = new THREE.SphereGeometry(1, 14, 8), v = geo.attributes.position
     for (let i = 0; i < v.count; i++) { const x = v.getX(i), z = v.getZ(i); v.setXYZ(i, x * (1 + .09 * Math.sin(z * 2.4 + 1)), v.getY(i) + .3, z * (1 + .08 * Math.sin(x * 2.7))) }
@@ -38,15 +39,27 @@ function Pebbles({ stones }) {
     // They lie so flat that a plain hull hides its rim under the lawn: the ink's underside is lifted to the widest ring.
     const rim = geo.clone(), rv = rim.attributes.position, rn = rim.attributes.normal
     for (let i = 0; i < rv.count; i++) if (rv.getY(i) < .44) { const x = rv.getX(i), z = rv.getZ(i), l = Math.hypot(x, z) || 1; rv.setY(i, .42); rn.setXYZ(i, x / l, 0, z / l) }
+    // The bottoms are always underground.
+    const above = (g, rows) => g.setIndex([...g.index.array].slice(0, (rows * 2 - 1) * 14 * 3))
+    above(geo, 5); above(rim, 6)
     const line = mkOutline(.0062); line.polygonOffset = false
     return { geo, rim, mat: paint(toon('#ffffff'), .08, true, 14), line }
   }, [])
   useEffect(() => () => { geo.dispose(); rim.dispose(); mat.dispose(); line.dispose() }, [geo, rim, mat, line])
+  return patches.map((items, k) => <PebblePatch key={k} {...{ items, geo, rim, mat, line }} />)
+}
+function PebblePatch({ items, geo, rim, mat, line }) {
+  const body = useRef(), ink = useRef()
   useLayoutEffect(() => {
-    const o = new THREE.Object3D()
-    items.forEach((it, i) => { o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.set(it.s, it.s * it.h, it.s * (.8 + (i % 5) * .06)); o.updateMatrix(); body.current.setMatrixAt(i, o.matrix); ink.current.setMatrixAt(i, o.matrix); body.current.setColorAt(i, CC(PEBBLE[it.c % 4])) })
-    for (const m of [body.current, ink.current]) { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere() }
-    body.current.instanceColor.needsUpdate = true
+    const o = new THREE.Object3D(), mesh = body.current, c = new THREE.Vector3()
+    items.forEach((it, j) => { o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.set(it.s, it.s * it.h, it.s * (.8 + (it.i % 5) * .06)); o.updateMatrix(); body.current.setMatrixAt(j, o.matrix); ink.current.setMatrixAt(j, o.matrix); body.current.setColorAt(j, CC(PEBBLE[it.c % 4])) })
+    for (const m of [mesh, ink.current]) { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere() }
+    mesh.instanceColor.needsUpdate = true
+    for (const it of items) c.addScaledVector(it.pos, 1 / it.pos.length())
+    c.normalize()
+    const entry = { mesh, hull: ink.current, always: true, c, rad: clusterRad(items, c, 1.5, R) + .03 }
+    HCL.push(entry)
+    return () => { const at = HCL.indexOf(entry); if (at >= 0) HCL.splice(at, 1) }
   }, [items])
   return <><instancedMesh ref={body} args={[geo, mat, items.length]} /><instancedMesh ref={ink} args={[rim, line, items.length]} /></>
 }

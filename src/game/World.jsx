@@ -80,7 +80,7 @@ export function layout(Zc, village, homeN, blocked0) {
   // her workbench (the art is baked into the yard: home/Exterior.jsx)
   const hp = place(homeN, 0, 0)
   const inYard = ([x, z]) => posOf(homeN).add(new THREE.Vector3(x, 0, z).applyQuaternion(hp.q)).normalize(), benchN = inYard(YARD.bench)
-  G.benchPos = posOf(benchN); LAYOUT = window.__layout = { spots, bench: { n: benchN, pos: posOf(benchN), stand: inYard(YARD.benchStand) }, homeN, homePos: posOf(homeN) }
+  G.benchPos = posOf(benchN); LAYOUT = window.__layout = { spots, bench: { n: benchN, pos: posOf(benchN) }, yard: inYard(YARD.yardView), homeN, homePos: posOf(homeN) }
   if (q.get('decor') === 'demo') { const hpos = posOf(homeN); G.s.placed = [['wreath', 0.3, 0.55, 0], ['basket', 0.62, 0.2, 0.6], ['mosslamp', 0.18, 0.72, 0], ['chime', 0.75, -0.15, 0.3]].map(([item, x, z, rot], i) => ({ uid: 'demo' + i, item, rot, n: hpos.clone().add(new THREE.Vector3(x, 0, z).applyQuaternion(hp.q)).normalize().toArray() })) }
   if (q.has('place')) G.ui.place = { item: q.get('place'), rot: 0.6 }
   return LAYOUT
@@ -628,8 +628,8 @@ export function teleport(P, where) {
   const Zc = GAME.Zc; let n, look
   const spot = (pred) => L.spots.find(pred)
   if (where === 'forest') { const s = spot(s => s.id === 'mushroom-show-0'); n = toward(s.n, Zc.forest, -0.05).applyAxisAngle(s.n, 0.35).normalize(); look = s.n }
-  else if (where === 'home') { n = L.bench.stand; look = L.bench.n }
-  else if (where === 'decor') { n = toward(L.homeN, L.bench.n, 0.12); look = L.homeN }
+  else if (where === 'home') { n = toward(L.yard, L.homeN, -0.06); look = L.yard }
+  else if (where === 'decor') { n = toward(L.homeN, L.yard, 0.12); look = L.homeN }
   else if (where === 'lake' || where === 'harbour') { const s = spot(s => s.item === 'fish' && s.zone === where); n = toward(s.stand, s.n, -0.01); look = s.n }
   else if (where === 'cliff') { const s = spot(s => s.item === 'water'); n = toward(s.n, Zc.cliff, -0.05); look = s.n }
   else if (Zc[where]) { const s = spot(s => s.zone === where); n = toward(s.n, Zc[where], -0.04); look = s.n }

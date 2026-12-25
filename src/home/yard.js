@@ -10,7 +10,8 @@ export const YARD = {
   doorZ: 0.45, outZ: 1.0, // 'Go inside' prompt point; where she steps out to
   trees: [{ x: -0.82, z: -0.56, seed: 1, crown: 0.33 }, { x: 0.86, z: -0.46, seed: 2.3, crown: 0.3 }],
   // her workbench (x, z, yaw): far left, back against the fence, looking over the beds; where she stands to use it
-  bench: [-1.95, -0.25, 1.1], benchStand: [-1.53, -0.2], mailbox: [0.5, 2.12], // the letterbox is just outside the front gate
+  bench: [-1.95, -0.25, 1.1], benchStand: [-1.53, -0.2], yardView: [1.28, 0.05], // yardView: ?at=home starts beside it, so the measured view stays put
+  mailbox: [0.5, 2.12], // the letterbox is just outside the front gate
   stones: [[0.02, 0.98, 0.2], [-0.08, 1.18, -0.4], [0.05, 1.39, 0.9], [-0.04, 1.6, 0.3], [0.03, 2.07, 1.4]],
   // the crop corner: a stone path from the front path to the beds, a watering can, flowering bushes at the bed corners
   gardenStones: [[-0.42, 1.2, 0.6], [-0.72, 1.24, -0.3], [-1.0, 1.16, 1.1]],
