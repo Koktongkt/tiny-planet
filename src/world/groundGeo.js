@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { R, ZONES, zv, pathDir, distToCurve, streamDir } from '../world.js'
 import { OLD_WORLD } from './flag.js'
-import { visualGround, shoreAt, SHORE_RUNS, SHORE_POINTS, inCove, fromCove, WATER_DROP } from './shore.js'
+import { visualGround, shoreAt, SHORE_RUNS, SHORE_POINTS, WATER_DROP } from './shore.js'
 import { mulberry32 } from './scatter.js'
 import { keeperRockiness } from './keeperLayout.js'
 
@@ -24,19 +24,18 @@ export function grassColour(v, out, h = visualGround(v)) {
 // the meadow's green beside water (the ground's own tint there: groundPaint in App.jsx)
 const WATERSIDE = new THREE.Color('#6aa95a'), _turf = new THREE.Color()
 const TRAIL = new THREE.Color('#dfc58f')
-const SOIL = new THREE.Color('#d08f55'), SOIL_LO = new THREE.Color('#a8673a'), SAND = new THREE.Color('#e9d9b0')
+const SOIL = new THREE.Color('#d08f55'), SOIL_LO = new THREE.Color('#a8673a')
 // under Keeper's Peak the river cuts through rock, so its bank wall is wet stone rather than orange soil
 const STONE = new THREE.Color('#77736a'), STONE_LO = new THREE.Color('#4e4b46'), _stone = new THREE.Color()
 // The sea's bank (and the rock under Keeper's Peak), as an offset from the drawn ground at signed shore distance w (world
-// units, + on land): a rounded lip (~0.03) just inland, then a steep rounded wall down past the drawn water; coves slope
-// gently instead. Fades out by w = -0.6 (under water) so the band's edge never shows.
-export function bankOffset(w, cove) {
+// units, + on land): a rounded lip (~0.03) just inland, then a steep rounded wall down past the drawn water.
+// Fades out by w = -0.6 (under water) so the band's edge never shows.
+export function bankOffset(w) {
   if (w > 0.6 || w < -0.6) return 0
   const fade = ss(-0.6, -0.45, w)
-  if (cove) return -(WATER_DROP + 0.03) * ss(0.2, -0.2, w) * fade
   return 0.03 * Math.exp(-(((w - 0.06) / 0.03) ** 2)) - (WATER_DROP + 0.09) * ss(0.035, -0.02, w) * fade
 }
-export const bankIsSoil = (w, cove) => !cove && w < 0.035 && w > -0.05
+export const bankIsSoil = (w) => w < 0.035 && w > -0.05
 
 // The river's, the pool's and the lake's bank: the meadow slopes down to the waterline and on under the water, with
 // pebbles along most of it and turf to the water between them. bankEdge.js draws both. KT, 24 December 2026.
@@ -73,13 +72,10 @@ export function bankTable() {
 }
 // height above the drawn water at distance w from the waterline
 const slope = (w, pebbly) => w > 0 ? .062 * (1 - Math.exp(-w / (.055 + .03 * pebbly))) : w * (.55 - .2 * pebbly)
-// 1 in a cove, easing to 0 along the coast on either side, so the bank sinks to the sand and rises again
-const coveSlope = (n) => ss(.34, -.06, fromCove(n))
 const _at = { d: 0, i: -1 }, _bank = { off: 0, sea: 0, pebbly: 0 }
 // the drawn bank at n: off (from the drawn ground vg), sea (0 river, 1 coast) and pebbly
-function bankShape(n, w, i, vg, cove, out) {
-  out.off = bankOffset(w, cove); out.sea = 1; out.pebbly = 0
-  if (w < .6 && w > -.6) { const open = coveSlope(n); if (open > 0) out.off = bankOffset(w, false) * (1 - open) + bankOffset(w, true) * open }
+function bankShape(n, w, i, vg, out) {
+  out.off = bankOffset(w); out.sea = 1; out.pebbly = 0
   if (i < 0 || Math.abs(w) >= .6) return out
   const p = SHORE_POINTS[i], { sea, pebbly } = bankTable(); out.sea = sea[i]; if (out.sea === 1) return out
   out.pebbly = pebbly[i]
@@ -90,22 +86,7 @@ function bankShape(n, w, i, vg, cove, out) {
   return out
 }
 // height of the drawn ground above R, banks included
-export function drawnGround(n) { const { d, i } = shoreAt(n, _at), vg = visualGround(n); return vg + bankShape(n, d, i, vg, inCove(n), _bank).off }
-// The lighthouse coast's own two sandy patches, 0 to 1 along the shore
-function beachAt(n) {
-  if (n.y >= -.69 || n.x <= .47) return 0
-  const lon = Math.atan2(n.x, n.z)
-  return Math.max(ss(.113, .043, Math.abs(lon - 1.027)), ss(.078, .028, Math.abs(lon - 2.156)))
-}
-// How sandy the rest of the coast is at distance w from the water, 0 to 1: the coves and a few patches between them. The
-// ground's material turns it into sand with an uneven edge (bankEdge.js). Blended into the vertex colours it had soft and
-// square edges, which looked like a light shining on the grass (KT, 25 December 2026).
-function sandAt(n, w) {
-  if (n.y > -.66 || w > .5 || w < -.3 || (n.y < -.69 && n.x > .47)) return 0
-  const lon = Math.atan2(n.x, n.z), patch = ss(.7, .82, Math.abs(lon - 1.59)) * ss(.3, .85, .6 * Math.sin(lon * 7 + 1.3 * Math.sin(lon * 3)) + .4 * Math.sin(lon * 17 + 2))
-  return Math.max(ss(.26, -.1, fromCove(n)) * ss(.46, .1, w), patch * ss(.36, .06, w))
-}
-
+export function drawnGround(n) { const { d, i } = shoreAt(n, _at), vg = visualGround(n); return vg + bankShape(n, d, i, vg, _bank).off }
 // two-pass refinement near water: an edge splits when its midpoint is within 0.6 of a shoreline and it is longer than
 // 0.05 world units. The decision is per edge (shared by both its triangles), so the result has no T-junctions.
 // sd, near: signed shore distance and nearest shoreline point per vertex, carried through the passes (computed once per vertex)
@@ -162,21 +143,19 @@ export function buildGround({ fine = false, paint, isRock, rockPaint } = {}) {
   const p = g.attributes.position, n = new THREE.Vector3(), bankAt = new Float32Array(p.count * 2), col = new Float32Array(p.count * 3), c = new THREE.Color(), coast = new THREE.Color()
   for (let i = 0; i < p.count; i++) {
     n.fromBufferAttribute(p, i).normalize(); const vg = visualGround(n); paint(n, c, vg)
-    const w = sd[i], cove = w < 0.7 && inCove(n), byWater = Math.abs(w) < .6, { off, sea, pebbly } = bankShape(n, w, near[i], vg, cove, _bank), rock = byWater ? keeperRockiness(n) : 0
+    const w = sd[i], byWater = Math.abs(w) < .6, { off, sea, pebbly } = bankShape(n, w, near[i], vg, _bank), rock = byWater ? keeperRockiness(n) : 0
     bankAt[i * 2] = 1
     if (byWater && (sea > 0 || rock >= .1)) {
       coast.copy(c)
-      if (bankIsSoil(w, cove)) { const t = ss(-0.03, 0.03, w); coast.copy(SOIL_LO).lerp(SOIL, t); if (rock > 0) coast.lerp(_stone.copy(STONE_LO).lerp(STONE, t), rock) }
-      else if (!cove && w > 0.03 && w < 0.1) coast.lerp(SUN, 0.25 * (1 - Math.abs(w - 0.06) / 0.04)) // the lip catches the light
-      else if (cove && fromCove(n) > 0 && w < 0.25 && w > -0.3) coast.lerp(SAND, ss(0.25, 0.05, w) * 0.9) // the one by the quays
-      if (sea > 0 && Math.abs(w) < .29) coast.lerp(SAND, beachAt(n) * ss(.28, .035, w) * .87)
+      if (bankIsSoil(w)) { const t = ss(-0.03, 0.03, w); coast.copy(SOIL_LO).lerp(SOIL, t); if (rock > 0) coast.lerp(_stone.copy(STONE_LO).lerp(STONE, t), rock) }
+      else if (w > 0.03 && w < 0.1) coast.lerp(SUN, 0.25 * (1 - Math.abs(w - 0.06) / 0.04)) // the lip catches the light
     }
     if (byWater && rock < .1 && sea < 1) {
       // the meadow's colour runs on under the water; the ground's shader draws the bank over it, fading into the coast
       bankAt[i * 2] = w + 2 * rock; bankAt[i * 2 + 1] = sea > 0 ? -sea : pebbly
       if (w < .06 && w > -.2) c.lerp(grassColour(n, _turf, vg).lerp(WATERSIDE, .28), ss(.06, .02, w))
       if (sea > 0) c.lerp(coast, sea)
-    } else if (byWater) { c.copy(coast); if (sea === 1) bankAt[i * 2 + 1] = sandAt(n, w) }
+    } else if (byWater) c.copy(coast)
     if (w > .04) {
       const d = wearDistance(n)
       if (d < .26) {

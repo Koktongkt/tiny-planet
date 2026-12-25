@@ -1,12 +1,10 @@
 // Shorelines traced from the DRAWN ground (gameplay terrain is not changed): both river banks, the lake, the plunge pool
 // under the waterfall and the sea coast (its harbour stretch flagged). Each run is a list of points on the waterline with
-// the water level there and `out`, the unit direction (tangent to the sphere) pointing from water to land. Plus the sea
-// coves, and shoreDist(n): world units to the nearest shoreline, negative on the water side. Pure (node-testable).
+// the water level there and `out`, the unit direction (tangent to the sphere) pointing from water to land. Plus
+// shoreDist(n): world units to the nearest shoreline, negative on the water side. Pure (node-testable).
 import * as THREE from 'three'
-import { coveLons } from './harbourTerrain.js'
 import { R, height, ZONES, zv, dir, LAKE_W, SEA_W, SEA_LAT, streamDir, streamHalf, streamNear } from '../world.js'
 import { WATERFALL } from './zoneLayout.js'
-import { railOff } from './railway.js'
 import { WATER_DROP } from './shoreSetting.js'
 export { WATER_DROP }
 
@@ -148,19 +146,6 @@ export const SHORE_RUNS = (() => {
     ...riverRuns(), ...seaRuns()]
   return joinBanks(raw).filter(r => r.pts.length > 1).map(r => ({ ...r, pts: resample(r.pts, r.closed) }))
 })()
-
-// ---- coves: small sandy breaks in the sea bank, where she can walk down into the wadeable shelf ----
-const COVE_LONS = [1.95, ...coveLons] // past the harbour quays, then round the rest of the coast
-const COVE_R = 0.45 / R
-export const COVES = (() => {
-  const sea = SHORE_RUNS.filter(r => r.kind === 'sea').flatMap(r => r.pts).filter(p => !p.harbour)
-  return COVE_LONS.map(lon => { const t = dir(SEA_LAT, lon); let best = null, bd = 9; for (const p of sea) { const d = p.n.angleTo(t); if (d < bd) { bd = d; best = p } } return best })
-    .filter(p => p && Math.abs(railOff(p.n)) * R >= 0.6).slice(0, 5).map(p => ({ n: p.n.clone(), r: COVE_R }))
-})()
-export const inCove = (n, padding = 0) => COVES.some(c => c.n.angleTo(n) < c.r + padding / R)
-// how far n is outside the nearest cove, in world units (below 0 inside). The one by the quays keeps its own look.
-const OPEN = COVES.filter(c => c.n.y > -.75)
-export const fromCove = (n) => { let d = 9; for (const c of OPEN) d = Math.min(d, (c.n.angleTo(n) - c.r) * R); return d }
 
 // ---- signed distance to the nearest shoreline point: exact within MAXD world units (all callers need: the fine band
 // < 0.9, bank colours < 0.3, water shading < 0.6); beyond that ±1, signed by whether the point is under water ----

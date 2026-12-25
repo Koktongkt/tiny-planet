@@ -23,13 +23,11 @@ export function shapeHarbourTerrain(lat,lon,h){
   return h+smooth((-.735-lat)/.041)*smooth((1-t)*7)*Math.max(0,-.6+(.6+(west?.035:.005))*smooth((lat-lip+.025)/.05)-h)
 }
 // The rest of the sea coast stands as high as the lighthouse's: a short steep shoulder up to a level lawn, easing into
-// the land behind. The shoreline moves by at most a few hundredths of a unit. Lower at the coves, where she walks down to the water, and
-// gone where the harbour's own shoulders above take over. KT, 25 December 2026.
-export const coveLons=[2.6,3.6,4.6,5.4] // below the forest, the open plot, the meadow, the far side
+// the land behind. The shoreline moves by at most a few hundredths of a unit. Gone where the harbour's own shoulders above
+// take over. KT, 25 December 2026.
 export function liftCoast(lat,lon,h){
   const rise=(t)=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
-  let keep=lon>.7&&lon<2.6 ? (lon<1.6?rise((.897-lon)/.107):rise((lon-2.44)/.114)) : 1
-  for(const at of coveLons){const d=Math.abs(lon-(at>Math.PI?at-2*Math.PI:at));if(d<.19)keep*=rise((d-.06)/.13)}
+  const keep=lon>.7&&lon<2.6 ? (lon<1.6?rise((.897-lon)/.107):rise((lon-2.44)/.114)) : 1
   if(keep<=0)return h
   const shelf=-.6+.63*rise((lat+.8325)/.05)
   return h+keep*rise((-.7-lat)/.076)*Math.max(0,shelf-h)

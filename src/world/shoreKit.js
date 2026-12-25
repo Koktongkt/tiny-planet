@@ -1,18 +1,17 @@
 // The shore kit: the sea coast's rounded grass lip, with its own ink outline, and a thin ink waterline wherever the ground's
 // material does not draw the bank itself (the coast, the rock under Keeper's Peak; the rest is bankEdge.js).
-// Built from SHORE_RUNS; kept clear of bridge decks, piers, the lake dock and jump stones; no lip in the coves. chunkKit()
+// Built from SHORE_RUNS; kept clear of bridge decks, piers, the lake dock and jump stones. chunkKit()
 // merges it into sector chunks (one body, one outline each) so off-screen sectors are culled. Pure (node-testable).
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { R, ZONES, zv, around, onBridgeDeck, JUMPS } from '../world.js'
 import { PIERS, LAKE_DOCK_B } from './zoneLayout.js'
-import { SHORE_RUNS, inCove, fromCove, visualGround, WATER_DROP } from './shore.js'
+import { SHORE_RUNS, visualGround, WATER_DROP } from './shore.js'
 import { bankOffset, grassColour, turfBank, RIVER_ENDS } from './groundGeo.js'
 
 const LIP = new THREE.Color('#9fd457'), INK = new THREE.Color('#5a3626')
 const LIP_W = .06, LIP_R = .03 // how far inland the lip runs, and its radius
-const TAPER = [.4, .9] // it rises out of the ground over this stretch from the end of the river's own bank,
-const FROM_COVE = [.1, .42] // and over this one from a cove
+const TAPER = [.4, .9] // it rises out of the ground over this stretch from the end of the river's own bank
 
 // structures the kit keeps clear of: [a, b, radius] segments (a point is a zero-length segment)
 export const KEEP_CLEAR = (() => {
@@ -61,11 +60,11 @@ function band(A, B, faceUp = false) {
 export function buildShoreKit() {
   const lips = [], inks = []
   for (const run of SHORE_RUNS) {
-        // not in coves, not on structures, not along the harbour quays
-    if (run.kind === 'sea') for (const s of stretches(run, p => !inCove(p.n, LIP_W + .031) && !p.harbour && clear(step(p, LIP_W)) && fromRiver(p.n) > TAPER[0]))
+    // not on structures, not along the harbour quays
+    if (run.kind === 'sea') for (const s of stretches(run, p => !p.harbour && clear(step(p, LIP_W)) && fromRiver(p.n) > TAPER[0]))
       lips.push(tint(halfTube(s.map(p => { // sunk: reads as the ground's rounded edge
-        const n = step(p, LIP_W), up = Math.max(0, Math.min(1, (fromRiver(p.n) - TAPER[0]) / (TAPER[1] - TAPER[0]), (fromCove(p.n) - FROM_COVE[0]) / (FROM_COVE[1] - FROM_COVE[0])))
-        return n.multiplyScalar(R + visualGround(n) + bankOffset(LIP_W, false) - .018 - (LIP_R + .01) * (1 - up))
+        const n = step(p, LIP_W), up = Math.min(1, (fromRiver(p.n) - TAPER[0]) / (TAPER[1] - TAPER[0]))
+        return n.multiplyScalar(R + visualGround(n) + bankOffset(LIP_W) - .018 - (LIP_R + .01) * (1 - up))
       }), LIP_R), (n, c) => grassColour(n, c).lerp(LIP, 0.3)))
     const line = (p, w) => step(p, w).multiplyScalar(R + p.level - WATER_DROP + 0.004)
     for (const s of stretches(run, p => clear(p.n) && !turfBank(p.n))) inks.push(band(s.map(p => line(p, 0.012)), s.map(p => line(p, -0.006)), run.kind === 'river'))

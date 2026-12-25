@@ -83,13 +83,12 @@ test('rim on the waterline', () => {
   assert.ok(bad <= cnt * 0.02, `${bad} of ${cnt} shore points with no rim crossing within 0.08`)
 })
 
-test('the coast: a rounded lip over a short wall, none in coves', () => {
+test('the coast: a rounded lip over a short wall', () => {
   assert.ok(WATER_DROP >= 0.04, 'water drawn lower so the bank stands proud')
-  const lip = Math.max(...Array.from({ length: 21 }, (_, i) => bankOffset(i * 0.01, false)))
+  const lip = Math.max(...Array.from({ length: 21 }, (_, i) => bankOffset(i * 0.01)))
   assert.ok(lip >= 0.02 && lip <= 0.04, `lip ${lip}`)
-  assert.ok(bankOffset(-0.06, false) <= -(WATER_DROP + 0.03), 'the wall goes below the drawn water')
-  assert.ok(bankIsSoil(0.0, false) && bankIsSoil(0.02, false) && !bankIsSoil(0.15, false)); assert.ok(!bankIsSoil(0.0, true), 'no soil in coves')
-  assert.ok(bankOffset(-0.06, true) > -(WATER_DROP + 0.03), 'coves slope gently')
+  assert.ok(bankOffset(-0.06) <= -(WATER_DROP + 0.03), 'the wall goes below the drawn water')
+  assert.ok(bankIsSoil(0.0) && bankIsSoil(0.02) && !bankIsSoil(0.15))
 })
 
 test('the river: the meadow slopes down to the water, with no raised rim', () => {
@@ -112,7 +111,7 @@ test('pebbles along most of the river and lake, with grassy breaks', () => {
   SHORE_POINTS.forEach((p, i) => { if (p.harbour !== undefined && RIVER_ENDS.every(e => e.angleTo(p.n) * R > .75)) assert.equal(sea[i], 1, 'the sea shore is the coast') })
 })
 
-test('the ground says where each bank is, and nothing on the coast, sand or rock', () => {
+test('the ground says where each bank is, and nothing on the coast or rock', () => {
   const at = F.attributes.bankAt; assert.equal(at.count, FP.count); assert.equal(at.itemSize, 2)
   let banks = 0, coast = 0
   for (let i = 0; i < FP.count; i += 7) {

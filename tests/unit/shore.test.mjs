@@ -5,7 +5,7 @@ import { R, zv, ZONES, dir, height, SEA_W, waterAt, seaDepth, streamDir, streamH
 import { railOff } from '../../src/world/railway.js'
 import { VILLAGE } from '../../src/world/village.js'
 import { SHORE_FINE } from '../../src/world/shoreSetting.js'
-import { SHORE_RUNS, COVES, inCove, shoreDist, visualGround } from '../../src/world/shore.js'
+import { SHORE_RUNS, shoreDist, visualGround } from '../../src/world/shore.js'
 
 const kinds = new Set(SHORE_RUNS.map(r => r.kind))
 const all = SHORE_RUNS.flatMap(r => r.pts.filter(p => !p.channel).map(p => ({ ...p, kind: r.kind }))) // not the lake's contour up the river channels
@@ -47,16 +47,6 @@ test('no shoreline crosses the open river where it enters or leaves the lake', (
     assert.ok(Math.min(...all.map(p => p.n.angleTo(c))) * R > .25, `shoreline in mid river at station ${u}`) }
 })
 
-test('coves: three to five, on the sea coast, clear of the railway', () => {
-  assert.ok(COVES.length >= 3 && COVES.length <= 5, `${COVES.length} coves`)
-  const sea = all.filter(p => p.kind === 'sea')
-  for (const c of COVES) {
-    assert.ok(sea.some(p => p.n.angleTo(c.n) * R < 0.05), 'cove off the coast')
-    assert.ok(Math.abs(railOff(c.n)) * R >= 0.6, 'cove on the railway')
-    assert.ok(inCove(c.n) && !inCove(zv(ZONES.lake)))
-  }
-})
-
 test('shoreDist: negative in water, positive on land, ~0 on the line', () => {
   assert.ok(shoreDist(zv(ZONES.lake)) < 0); assert.ok(shoreDist(VILLAGE) > 0)
   for (let i = 0; i < all.length; i += 37) assert.ok(Math.abs(shoreDist(all[i].n)) < 0.03)
@@ -72,10 +62,9 @@ test('shorelines trace quickly when the module loads', () => {
   const ms = +out.trim(); assert.ok(ms < budget(450), `shore.js takes ${ms.toFixed(0)} ms to load`) // ~150 ms alone; headroom for the parallel suite (was 924 ms)
 })
 
-test('the whole sea coast stands as high as the lighthouse, except at the coves', () => {
+test('the whole sea coast stands as high as the lighthouse', () => {
   const rise = (p, d) => height(p.n.clone().addScaledVector(p.out, d / R).normalize()) - SEA_W
-  const sea = SHORE_RUNS.filter(r => r.kind === 'sea').flatMap(r => r.pts).filter(p => { const lon = Math.atan2(p.n.x, p.n.z); return (lon < .78 || lon > 2.56) && p.n.y < -.71 && !inCove(p.n, .7) }) // the harbour's own ground, shoulders included, keeps its shape
+  const sea = SHORE_RUNS.filter(r => r.kind === 'sea').flatMap(r => r.pts).filter(p => { const lon = Math.atan2(p.n.x, p.n.z); return (lon < .78 || lon > 2.56) && p.n.y < -.71 }) // the harbour's own ground, shoulders included, keeps its shape
   assert.ok(sea.length > 200, `${sea.length} points`)
   for (const p of sea) assert.ok(rise(p, .1) > .12 && rise(p, .25) > .17, `${rise(p, .1).toFixed(3)} at longitude ${Math.atan2(p.n.x, p.n.z).toFixed(2)}`)
-  for (const c of COVES.filter(c => c.n.y > -.75)) assert.ok(height(dir(Math.asin(c.n.y) + .1 / R, Math.atan2(c.n.x, c.n.z))) - SEA_W < .1, 'a cove is still low')
 })
