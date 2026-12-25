@@ -24,7 +24,7 @@
 .hl-hint:not(.live) .hl-circle .bead{animation:hl-turn 1.3s linear infinite}
 .hl-hint:not(.live) .hl-back .bead{animation:hl-back 1.9s cubic-bezier(.45,0,.4,1) infinite}
 .hl-hint:not(.live) .hl-up .bead{animation:hl-flick 1s cubic-bezier(.2,.7,.2,1) infinite}
-.hl-hint:not(.live) .hl-left .bead,.hl-hint:not(.live) .hl-right .bead{animation:hl-pull 1.2s cubic-bezier(.3,.7,.3,1) infinite}
+.hl-hint:not(.live) :is(.hl-left,.hl-right,.hl-down,.hl-lift) .bead{animation:hl-pull 1.2s cubic-bezier(.3,.7,.3,1) infinite}
 .hl-mark{animation:hl-nudge .6s ease-in-out infinite alternate}
 @keyframes hl-turn{to{transform:rotate(360deg)}}
 /* slow drag down, a held breath, then the flick */
@@ -34,10 +34,7 @@
 @keyframes hl-nudge{to{transform:translateY(-4px)}}
 
 .hl-options{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(70px + env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto}
-.hl-options button{min-width:46px;height:46px;padding:0 17px;border:0;border-radius:24px;background:#fffaf0;box-shadow:0 4px 10px #4a3a3533;color:inherit;font:600 15px/1 Fredoka,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-.hl-options button:last-child{width:46px;padding:0;font-size:22px}
-.hl-options button[aria-pressed=true]{background:#ffe38f}
-.hl-options button[aria-pressed=true]::before{content:'✓ '}
+.hl-options button{width:46px;height:46px;padding:0;border:0;border-radius:24px;background:#fffaf0;box-shadow:0 4px 10px #4a3a3533;color:inherit;font:600 22px/1 Fredoka,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
 .hl-options button:disabled{opacity:.5}
 .hl-options button:focus-visible{outline:3px solid #a8641f;outline-offset:2px}
 html:not(.tp-touch) .hl-say{bottom:112px}

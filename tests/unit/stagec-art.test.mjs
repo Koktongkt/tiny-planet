@@ -38,11 +38,12 @@ test('every species has cozy text; each has one inventory item', () => {
   for (const id of FISH_IDS) { assert.ok(FISH_TEXT[id]?.name && FISH_TEXT[id]?.desc, id); assert.equal(fishName(id), FISH_TEXT[id].name) }
   assert.deepEqual(Object.keys(ITEM_LABELS_C).sort(), [...FISH_IDS].sort())
 })
-test('fish meshes stay within 300 triangles (hi) and lo LOD is lighter', () => {
+test('fish meshes stay within 300 triangles (hi), lo is lighter, and the one on her line within 2500', () => {
   for (const id of FISH_IDS) {
     const hi = buildFishGeometry(id, 'hi'), lo = buildFishGeometry(id, 'lo')
     const th = hi.attributes.position.count / 3, tl = lo.attributes.position.count / 3
     assert.ok(th <= 300, `${id} hi ${th}`); assert.ok(tl < th, `${id} lo ${tl}`)
+    assert.ok(buildFishGeometry(id, 'fine').userData.tris <= 2500, id)
     for (const a of ['color', 'aBelly', 'aC2', 'aFP', 'aPat']) assert.ok(hi.attributes[a], `${id} missing ${a}`)
   }
 })

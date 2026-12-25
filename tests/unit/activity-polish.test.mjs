@@ -68,7 +68,7 @@ test('longer input windows are opt-in, Quiet still requires reeling',()=>{
 })
 test('preferences survive reload without enabling them on old or malformed saves',()=>{
  const s=fresh()
- for(const k of ['gentleTiming','quietFishing','toggleReel','reduceMotion','activityCaptions']){
+ for(const k of ['gentleTiming','quietFishing','autoFish','toggleReel','reduceMotion','activityCaptions']){
   assert.ok(!s.settings[k])
   s.settings[k]=true
   assert.equal(migrate(JSON.parse(JSON.stringify(s))).settings[k],true)

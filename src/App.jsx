@@ -2306,7 +2306,7 @@ function Rig() {
         if (f.floatAt) at.lerp(f.floatAt, .6) // it leans after the fish on a run
         if (HZ.cast !== f.t0) { HZ.cast = f.t0; HZ.float.copy(at); HZ.yaw = HANDCAM.yaws[0] * Math.PI / 180; HZ.up = HANDCAM.ups[0]; HZ.look = { i: 0, best: 9, near: null, eye: new THREE.Vector3(), from: new THREE.Vector3() }; HZ.dist = handFrame(camera, HZ.yaw, HZ.up) }
         if (HANDCAM.found) { const s = _hp.copy(HZ.float).project(camera), r = v => Math.round(v * 100) / 100; HANDCAM.found.float = [r(s.x), r(s.y)]; _hp.copy(P.wPos).addScaledVector(P.wUp, .2).project(camera); HANDCAM.found.her = [r(_hp.x), r(_hp.y)]; HANDCAM.found.dist = [r(HZ.dist), r(camera.position.distanceTo(HZ.mid)), r(HZ.k)] }
-        handLook(g, camera); f.viewSide = Math.sign(HZ.yaw)
+        handLook(g, camera); f.viewSide = Math.sign(HZ.yaw); f.viewYaw = HZ.yaw
         HZ.float.lerp(at, Math.min(1, dt * 2)); HZ.dist += (handFrame(camera, HZ.yaw, HZ.up) - HZ.dist) * Math.min(1, dt * 1.5)
       }
       if (HZ.k) goal.lerp(_v.copy(HZ.mid).addScaledVector(handDir(_hz, HZ.yaw, HZ.up), HZ.dist), HZ.k)

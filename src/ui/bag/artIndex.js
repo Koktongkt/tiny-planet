@@ -10,7 +10,8 @@ function fill(ids,columns,rows,sheet){
 }
 fill(finds,11,10,'finds')
 fill(goods,12,11,'goods')
-fill(FISH_IDS.filter(id=>!finds.includes(id)),6,3,'catches')
+// Every fish picture comes from its own model (studios/fishArt.js), so the older studies in finds.webp are not used.
+fill(FISH_IDS,6,5,'catches')
 export function slot(id){
   const base=id?.replace?.(/_perfect$/,'')
   return slots.get(base==='packet'?'seedpack':base)||slots.get(aliases[base])

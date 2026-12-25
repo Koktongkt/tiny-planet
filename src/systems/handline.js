@@ -2,19 +2,33 @@
 // Shares the session shape of systems/fish.js, so the water view, sounds and landing keep working.
 import {newReel,RARE,FISH} from './fish.js'
 
-export const HANDS={castS:1.05,biteS:1.7,liftS:1.8,slackS:7,maxRate:3.1,spooks:3}
+export const HANDS={castS:1.05,biteS:1.7,liftS:1.8,slackS:7,maxRate:3.1,spooks:3,landS:2.5}
+// Which way the fish goes on screen (x right, y down), and so which way to pull: always the other way.
+export const WAYS={right:[1,0],left:[-1,0],out:[0,-1],dive:[0,1]}
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
-// Every fish runs at least once. Rarer and longer ones take more turns, run more often and double back.
+// Every fish runs at least once. Rarer and longer ones take more turns, run more often and change way more.
 export function handSession(fishId,seed=1,size){
   const s=newReel(fishId,seed,size),rank=RARE[FISH[fishId].rarity]??0
   const runs=1+rank+(s.size>=40&&rank<2?1:0)
   return Object.assign(s,{hands:true,state:'ready',pull:0,peak:0,power:0,crank:0,rate:0,lean:0,yank:0,lift:0,
     turns:4.2+rank*1.5+Math.min(2.8,s.size/40),clicks:0,spook:0,spooks:0,rank,
+    drag:0,out:0,deep:0,bag:[],way:null,dice:(seed*48271*7919+12820163)%2147483647,
     runs:Array.from({length:runs},(_,i)=>(i+.75)/(runs+.7)),run:null})
 }
+// The four ways come out of a shuffled bag, so every one turns up and none comes twice running.
+function nextWay(s){
+  const roll=()=>(s.dice=(s.dice*16807+11)%2147483647)/2147483647
+  if(!s.bag.length){
+    s.bag=Object.keys(WAYS)
+    for(let i=3;i;i--){const j=Math.floor(roll()*(i+1));[s.bag[i],s.bag[j]]=[s.bag[j],s.bag[i]]}
+    if(s.bag[0]===s.way)s.bag.push(s.bag.shift())
+  }
+  return s.way=s.bag.shift()
+}
+const head=(r,way)=>{r.way=way;[r.dx,r.dy]=WAYS[way]}
 function enter(s,state){s.state=state;s.t=0;return s}
 
-// i: pull 0..1, cast, strike, turn (signed turns since the last step), lean -1..1 on screen, easy (hold controls), held
+// i: pull 0..1, cast, strike, turn (signed turns since the last step), lean and drag -1..1 on screen (right and down), easy (hold controls), held
 export function handStep(s,dt,i){
   s.t+=dt
   s.yank=Math.max(0,s.yank-dt*1.9)
@@ -56,27 +70,29 @@ export function handStep(s,dt,i){
   s.rate+=(speed-s.rate)*Math.min(1,dt*7)
   s.clicks+=turned*6
   s.lean+=(clamp(i.lean,-1,1)-s.lean)*Math.min(1,dt*12)
+  s.drag+=(clamp(i.drag||0,-1,1)-s.drag)*Math.min(1,dt*12)
   s.holding=s.rate>.15
 
   const nextRun=s.runs[0]
   if(!s.run&&nextRun!=null&&s.prog>=nextRun){
     s.runs.shift()
-    const dir=(s.side*(s.runs.length%2?1:-1))
-    s.run={dir,stamina:1,t:0,turns:s.rank>=1?1:0}
+    s.run={stamina:1,t:0,turns:s.rank>=2?2:1,n:0}
+    s.run.each=1/(s.run.turns+1)
+    head(s.run,nextWay(s))
   }
   let aim=.3+Math.min(.4,s.rate*.14)
   if(s.run){
     const r=s.run
     r.t+=dt
     // Pull against the fish and it tires. Winding while it runs strains the line.
-    const against=i.easy?(i.held?0:.62):clamp(-s.lean*r.dir,0,1)
+    const against=i.easy?(i.held?0:.62):clamp(-s.lean*r.dx-s.drag*r.dy,0,1)
     r.against=against
     r.stamina-=dt*(.1+.48*against)
-    // A stronger fish doubles back half way through, so the pull has to change sides.
-    if(r.turns&&r.stamina<.5){r.turns--;r.dir=-r.dir;s.tension*=.8}
+    // Part way through it goes another way, so the pull has to change too.
+    if(r.turns&&r.stamina<r.turns*r.each){r.turns--;r.n++;head(r,nextWay(s));s.tension*=.7}
     aim=.6+(1-against)*.27+Math.min(1,s.rate*.75)*.36
     s.prog=Math.max(0,s.prog-dt*.07*(1-against))
-    s.fx+=(.5-r.dir*.46-s.fx)*Math.min(1,dt*2.6)
+    s.fx+=(.5-r.dx*.46-s.fx)*Math.min(1,dt*2.6)
     if(r.stamina<=0){s.run=null;s.rested=s.t}
   }else{
     // Between runs it follows the rod: lean left and it is led left.
@@ -84,12 +100,30 @@ export function handStep(s,dt,i){
     s.prog=Math.min(1,s.prog+turned/s.turns)
     if(s.idle>.7)s.prog=Math.max(0,s.prog-dt*.035) // a slack line lets it drift back out
   }
+  s.out+=((s.run?.way==='out'?1-.45*s.run.against:0)-s.out)*Math.min(1,dt*(s.run?2.4:1.3))
+  s.deep+=((s.run?.way==='dive'?1-.55*s.run.against:0)-s.deep)*Math.min(1,dt*(s.run?4:2.6))
   s.tension+=(aim-s.tension)*Math.min(1,dt*(aim>s.tension?(s.run?.7:1.35):2.6))
   s.tension=clamp(s.tension,.04,s.quiet?.8:1.05)
   s.idle=turned>0||s.run?0:s.idle+dt
   if(s.tension>=1||s.idle>=HANDS.slackS*(s.gentle?1.5:1))return enter(s,'slipped')
   return s.prog>=1?enter(s,'lift'):s
 }
+
+// Auto-fish: the same moves a calm player would make, so she fishes on her own and nothing needs touching.
+export function autoHands(s,dt){
+  const i={turn:0,lean:0,drag:0,pull:0,strike:false,cast:false}
+  if(s.state==='ready'){i.pull=Math.min(.75,s.t*.7);if(s.t>1.35){i.cast=true;i.power=.7}}
+  else if(s.state==='bite')i.strike=s.t>.45
+  else if(s.state==='lift')i.strike=s.t>.7
+  else if(s.state==='reel'){
+    if(s.run){i.lean=-s.run.dx*.92;i.drag=-s.run.dy*.92}
+    else if(s.t>.35){i.turn=dt*(1.05+.35*Math.sin(s.t*2.1));i.lean=.25*Math.sin(s.t*.9)}
+  }
+  return i
+}
+
+// A hooked fish out of the water: hard kicks with short rests.
+export const struggle=t=>.3+.7*Math.max(0,Math.sin(t*4.4+.6))
 
 // How the fish swims, seen from above, so it answers the same hand that moves her. Lengths are in the water's units;
 // x is her left and z is away from her. a is where the nose points: 0 is toward her, positive is her left.
@@ -109,10 +143,12 @@ export function fishSwim(v,s,dt,L){
     else if(s.state==='lift'){a=.55*Math.sin(s.t*13);beat=24;amp=1.4;show=1}
     else if(s.state==='slipped'){a=Math.PI*.95;beat=20;amp=1.2;show=.9*Math.max(0,1-s.t*1.1)}
     else if(s.run){
-      // It heads out to its side. Pulling against it bends its nose back toward her and wears it down.
-      const r=s.run,g=r.against||0
-      a=-r.dir*(2.05-.95*g)+.16*Math.sin(s.t*19)*r.stamina
-      beat=11+13*r.stamina;amp=.75+.65*r.stamina;bend=r.dir*.5*g
+      // It heads its own way. Pulling against it bends its nose back toward her and wears it down.
+      const r=s.run,g=r.against||0,side=r.dx||-s.side
+      a=r.dx?-side*(2.05-.95*g):r.way==='out'?-side*(3-1.1*g):-side*(1.5+.9*Math.sin(s.t*4.5)-.5*g)
+      a+=.16*Math.sin(s.t*19)*r.stamina
+      beat=11+13*r.stamina;amp=.75+.65*r.stamina;bend=side*.5*g
+      if(r.way==='dive')show=.42+.35*g
     }else{
       // Wound in, it is led by the nose. With no pull on the line it turns away and holds its ground.
       const pull=Math.min(1,s.rate*.8)
@@ -135,12 +171,12 @@ export function fishSwim(v,s,dt,L){
 
 // Reads a thumb. Circles count by how far the direction of travel turns, so they can be drawn anywhere,
 // any size, either way round. Scrubbing back and forth does not count as winding.
-export function thumb(size=390){
+export function thumb(size=390,tall=844){
   const throwPx=clamp(size*.36,110,170)
-  let down=null,last=null,heading=null,spin=0,turn=0,trail=[],peak=0,struck=false,anchor=0
+  let down=null,last=null,heading=null,spin=0,turn=0,trail=[],peak=0,struck=false,anchor=0,anchorY=0
   const g={
     held:false,x:0,y:0,phase:null,
-    down(x,y,t){down={x,y};last={x,y};g.x=x;g.y=y;g.held=true;heading=null;spin=0;trail=[{x,y,t}];peak=0;struck=false;anchor=x;g.phase=null},
+    down(x,y,t){down={x,y};last={x,y};g.x=x;g.y=y;g.held=true;heading=null;spin=0;trail=[{x,y,t}];peak=0;struck=false;anchor=x;anchorY=y;g.phase=null},
     move(x,y,t){
       if(!down)return
       g.x=x;g.y=y
@@ -172,8 +208,10 @@ export function thumb(size=390){
     },
     // A new stage starts from a still thumb, so the flick that cast the line can't also strike.
     rest(){trail=trail.slice(-1);struck=false},
-    anchor(){anchor=g.x},
+    anchor(){anchor=g.x;anchorY=g.y},
     lean:()=>down?clamp((g.x-anchor)/64,-1,1):0,
+    // Down there may be little glass left under the thumb, so a full pull is as much as there is room for.
+    drag(){const d=g.y-anchorY;return down?clamp(d/(d>0?clamp((tall-anchorY)*.6,22,64):64),-1,1):0},
     take(){const v=turn;turn=0;return v},
   }
   return g

@@ -3,44 +3,8 @@
 import * as T from 'three'
 import {buildFishGeometry} from './geometry.js'
 import {fishMaterial,fishInkMaterial,fishHullGeometry} from './material.js'
-import {fishSwim,newSwim} from '../../systems/handline.js'
 
-// The try-out's fish under the surface: its own colours sunk into the water, with a tail that beats as hard as it swims.
-function swimmer(root,geo,own,length){
-  const u={uPhase:{value:0},uAmp:{value:.5},uBend:{value:0}},parts=[]
-  for(const [dark,opacity] of [[1,.34],[0,.94]]){
-    const mat=own(new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity,depthWrite:false,
-      polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-300})) // stays visible where a river slopes
-    // Same painted pattern as the fish in her hands, with this one's own tail beat in place of the idle wiggle.
-    mat.onBeforeCompile=sh=>{
-      fishMaterial().onBeforeCompile(sh)
-      Object.assign(sh.uniforms,u)
-      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uPhase,uAmp,uBend;')
-        .replace('transformed.z += sw * 0.085; transformed.x += abs(sw) * 0.01;','transformed.z+=(sin(uPhase-fu*3.4)*uAmp*.17+uBend*.6)*bendW;')
-      sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',(dark?'outgoingLight=vec3(.02,.1,.12);':'outgoingLight=mix(outgoingLight,vec3(.03,.2,.24),.3);')+'\n#include <opaque_fragment>')
-    }
-    mat.customProgramCacheKey=()=>'tp-fish-swim'+dark
-    const mesh=new T.Mesh(geo,mat);mesh.raycast=()=>{};mesh.renderOrder=dark?1:2;mesh.frustumCulled=false
-    root.add(mesh);parts.push([mesh,opacity])
-  }
-  const v=newSwim()
-  return (s,dt,dip,visible,scale)=>{
-    const on=visible&&s.state!=='caught'
-    if(on)fishSwim(v,s,dt,length*scale)
-    u.uPhase.value=v.phase;u.uAmp.value=v.amp;u.uBend.value=v.bend
-    parts.forEach(([mesh,opacity],i)=>{
-      mesh.visible=on&&v.show>.02
-      mesh.material.opacity=opacity*v.show
-      const up=s.state==='lift'?.012:0
-      mesh.position.set(v.x/scale-(i?0:.012),.005+dip/scale+i*.004+up,v.z/scale+(i?0:.014))
-      mesh.rotation.y=Math.PI/2-v.a
-      mesh.scale.set(length,length*.16,length*1.55)
-    })
-    return v
-  }
-}
-
-export function makeWaterView(id,size,hands=false){
+export function makeWaterView(id,size){
   const root=new T.Group(),owned=[]
   const own=x=>{owned.push(x);return x}
   function effect(geo,color,opacity=1){
@@ -52,7 +16,7 @@ export function makeWaterView(id,size,hands=false){
     return mesh
   }
   const length=T.MathUtils.clamp(.065+size*.0014,.075,.218)
-  const geo=buildFishGeometry(id),body=new T.Mesh(geo,fishMaterial())
+  const geo=buildFishGeometry(id,'fine'),body=new T.Mesh(geo,fishMaterial())
   body.add(new T.Mesh(fishHullGeometry(geo),fishInkMaterial(.002)))
   body.scale.setScalar(length)
   root.add(body)
@@ -84,18 +48,16 @@ export function makeWaterView(id,size,hands=false){
     net.add(rim,bowl)
     root.add(net)
   }
-  const swim=hands&&swimmer(root,geo,own,length)
-  function draw(bob,s,dip,leftForearm,grip,dt=.016){
+  function draw(bob,s,dip,leftForearm,grip){
     if(root.parent!==bob)bob.add(root)
     const phase=s.state,t=s.t
-    const wait=phase==='wait',bite=phase==='bite',reel=phase==='reel'||phase==='lift',land=phase==='caught',miss=phase==='slipped'
-    root.visible=phase!=='cast'&&phase!=='ready'
+    const wait=phase==='wait',bite=phase==='bite',reel=phase==='reel',land=phase==='caught',miss=phase==='slipped'
+    root.visible=phase!=='cast'
     if(!root.visible)return
-    const fish=swim&&swim(s,dt,dip,true,bob.scale.x)
     const near=wait?Math.max(0,1-t/(s.wait*.84)):0
     const thrash=reel?Math.sin(9*t):0
     const away=miss?Math.min(1,t*1.6):0
-    shadow.visible=!hands&&!land&&away<1
+    shadow.visible=!land&&away<1
     shadow.material.opacity=(1-near)*(1-away)*.56
     shadow.position.set(s.side*(.46*length+near*.25+away*.29),.005+dip,near*.08+thrash*.018)
     shadow.rotation.y=(s.side>0?Math.PI:0)+Math.sin(t*6)*.24+away*Math.PI
@@ -124,22 +86,21 @@ export function makeWaterView(id,size,hands=false){
       }
     }
     const age=wait?(s.wait-t>.75?t-s.wait+1.21:t-s.wait+.63):reel?t%.58:t
-    const running=hands&&reel&&(s.run||phase==='lift'),u=running?t%.34/.34:age/(wait?.38:.56)
+    const u=age/(wait?.38:.56)
     ring.visible=!land&&u>=0&&u<1
-    // Its wake follows it, quick and small on a run.
-    ring.position.set(running?fish.x/bob.scale.x:0,.004+dip,running?fish.z/bob.scale.x:0)
+    ring.position.y=.004+dip
     ring.scale.setScalar(.016+Math.max(0,u)*(wait?.066:.128))
     ring.material.opacity=(1-u)*(wait?.6:.85)
-    tension.visible=reel&&!s.hands
+    tension.visible=reel
     tension.position.y=.006+dip
     tension.geometry.setDrawRange(0,6*Math.ceil(s.tension*40))
     tension.material.opacity=s.tension>.72?.96:.38
     tension.material.color.set(s.tension>.72?'#ff8568':'#fff5bd')
-    const k=(running?t%.52:t)/.39,startled=wait&&s.spook>.5
-    spray.visible=startled||(bite||land||miss||running)&&k<1
+    const k=t/.39
+    spray.visible=(bite||land||miss)&&k<1
     if(spray.visible){
       for(let i=0;i<7;i++){
-        const a=i*2.4+(running?Math.floor(t/.52):0),r=.023+(startled?1-s.spook:k)*(.07+.012*(i%3))
+        const a=i*2.4,r=.023+k*(.07+.012*(i%3))
         temp.position.set(r*Math.cos(a),dip+(.21+.05*(i%3))*k*(1-k),r*Math.sin(a))
         temp.scale.setScalar(1-k)
         temp.updateMatrix()

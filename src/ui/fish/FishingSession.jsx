@@ -6,6 +6,7 @@ import Angling from './Angling.jsx'
 import Handline from './Handline.jsx'
 import {handSession} from '../../systems/handline.js'
 import {makeWaterView} from '../../art/fish/waterView.js'
+import {makeHandWater} from '../../art/fish/handWater.js'
 
 // Try-out only: ?fishset=minnow:7,koi:64 gives these fish in turn, to feel small and big ones without luck.
 let turn=0
@@ -22,6 +23,7 @@ export default function FishingSession({cast,live,finish,cancel,freeze}){
     session.quiet=!!G.s.settings.quietFishing
     session.toggle=!!G.s.settings.toggleReel
     session.gentle=!!G.s.settings.gentleTiming
+    session.auto=cast.hands&&!!G.s.settings.autoFish
     session.activityAudio=true
     if(cast.hands)return {roll,session}
     session.t=Math.min(REEL.castS,(performance.now()-(cast.castStart??performance.now()))/1000)
@@ -29,7 +31,7 @@ export default function FishingSession({cast,live,finish,cancel,freeze}){
     return {roll,session}
   })
   useLayoutEffect(()=>{
-    const view=makeWaterView(roll.fishId,roll.size,cast.hands)
+    const view=(cast.hands?makeHandWater:makeWaterView)(roll.fishId,roll.size)
     cast.companion?.join()
     cast.waterView=view
     cast.reel=session
