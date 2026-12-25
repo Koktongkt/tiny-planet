@@ -45,13 +45,12 @@ test('cooking: stir, flip, press, pour, skip, and auto-cook', async ({ page }) =
   await page.locator('.tps-foot .tpx-btn').click()
   await page.evaluate(() => { const P = window.__player; P.n.copy(window.__game.L.bench.n); P.target = null; window.__snap = 1 })
   await page.waitForFunction(() => window.__game.G.near?.kind === 'bench', null, { timeout: 90_000, polling: 250 })
-  // The bench opens the journal's Recipes, not the old .tp-recipe list. That selector never matched, so the click waited out the test.
-  await page.waitForFunction(() => window.__scReady, null, { timeout: 90_000, polling: 250 })
+  // The bench opens the Workshop, and simple dishes are on its Cooking tab.
+  await page.waitForFunction(() => window.__game.G.making, null, { timeout: 90_000, polling: 250 })
   await page.keyboard.press('e')
-  await expect(page.locator('.jb-veil')).toBeVisible()
-  await page.locator('.jb-st[data-sub="food"]').click()
-  await page.locator('.jb-rc[data-pick="acorn_cookie"]').click()
-  await page.locator('[data-act="craft"]:not([disabled])').click()
+  await page.locator('.mk-tabs button', { hasText: 'Cooking' }).first().click()
+  await page.locator('.kt .mk-list [data-id="cookie"]').click()
+  await page.getByRole('button', { name: 'Auto-cook ×1' }).click()
   await page.waitForFunction(() => (window.__game.G.s.inv.acorn_cookie || 0) === 1 && !window.__game.G.ui.crafting && !window.__game.G.ui.cook, null, { timeout: 60_000, polling: 250 })
   expect(await page.locator('.tp-cook').count()).toBe(0)
   const after = await page.evaluate(() => ({ rice: window.__game.G.s.inv.rice || 0, acorn: window.__game.G.s.inv.acorn || 0, auto: window.__game.G.s.settings.autoCook }))

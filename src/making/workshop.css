@@ -317,3 +317,22 @@
 .mk .mk-timer{background:#fff3b92b}.mk .mk-timer i{background:#b9d99f}
 .mk-veil[data-calm=true] .mk *{animation:none!important;transition:none!important}
 .mk-veil .mk :is(button,input,summary):focus-visible{outline:3px solid #ffe098;outline-offset:-3px}
+/* One menu: crafting and cooking tabs, and how many to make */
+.mk-tabs{display:flex;gap:3px;padding:3px;border-radius:18px;background:#17180e5c;box-shadow:inset 0 0 0 1px #fbebbd30}
+.mk .mk-tabs button{min-height:36px;padding:6px 15px;border-radius:15px;color:#f3e4c2;font-size:16px}
+.mk .mk-tabs button[aria-pressed=true]{background:#fff0c6;color:#583d27}
+.mk .mk-list small em{font-style:normal;font-weight:600;color:#c4e5a8}
+.mk .mk-list button[aria-pressed=true] small em{color:#4b7140}
+.mk-status{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;min-height:38px}
+.mk .mk-status .mk-notice{margin:0}
+.mk-batch{display:flex;align-items:center;flex:none;border-radius:19px;background:#17180e5c;box-shadow:inset 0 0 0 1px #fbebbd3b}
+.mk .mk-batch button{min-width:38px;height:38px;border-radius:19px;color:#ffe6ae;font-size:22px;line-height:1}
+.mk .mk-batch button:disabled{opacity:.35}
+.mk .mk-batch .mk-max{font-size:14px;padding:0 13px 0 9px}
+.mk-batch output{min-width:26px;text-align:center;font-size:18px;font-weight:600;color:#fff6de}
+@media(max-width:830px){
+ .mk .mk-tabs button{padding:6px 11px;font-size:15px}
+ .mk .mk-batch button{min-width:44px;height:44px;border-radius:22px}
+ .mk .mk-project .mk-heading{justify-content:center}
+}
+@media(max-width:365px){.mk .mk-tabs button{padding-inline:8px;font-size:13px}}

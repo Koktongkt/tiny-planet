@@ -31,3 +31,4 @@
 .bedside .cottage-tabs button{justify-content:center}
 .jb-book *,.jn-book *{box-sizing:border-box}
 @media(max-width:380px){#choose button{padding:8px 6px;font-size:11px}}
+@media(max-width:670px){.sc-veil:has(.sc-phone){padding-top:0}}

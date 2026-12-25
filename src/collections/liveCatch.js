@@ -70,5 +70,8 @@ export function liveCatch(G, GAME, add) {
     ACT.spark = { t0: performance.now(), pos: GAME.P.pos.clone().addScaledVector(GAME.P.n, .22), n: 8, col: 'gold' }
     return true
   }
-  return () => { NEAR.delete(look); delete G.releaseFly; restore() }
+  // For checks: the ground under a fly that is out near n.
+  const probe = { pos: new Vector3() }
+  window.__liveFly = n => nearestFly(n, 4, probe) && probe.pos.clone().normalize()
+  return () => { NEAR.delete(look); delete G.releaseFly; delete window.__liveFly; restore() }
 }

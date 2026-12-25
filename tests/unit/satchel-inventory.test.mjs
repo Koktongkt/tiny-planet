@@ -31,7 +31,7 @@ test('guide retains zero-based records and keeps catch counts out of inventory',
   assert.equal(checklist(s,{needs:[['koi',1]]})[0].have,0)
 })
 test('all illustrations have a plan and all plans have a checklist and unlock rule',()=>{
-  const plans=book.filter(r=>!r.live)
+  const plans=book
   assert.equal(plans.length,122)
   assert.equal(new Set(book.map(r=>r.id)).size,book.length)
   assert.equal(finds.length,107)
@@ -59,17 +59,26 @@ test('one stack, alternative ingredients and home drawer totals stay distinct',(
 
 import { slot } from '../../src/ui/bag/artIndex.js'
 import { catalogue } from '../../src/collections/catalogue.js'
-import { relatedTo } from '../../src/ui/bag/inventory.js'
+import { relatedTo, recipeById } from '../../src/ui/bag/inventory.js'
+import { RECIPES } from '../../src/game/recipes.js'
 test('the illustrated sheets cover every inventory stack, plan, output and alternative recipe',()=>{
   for(const id of Object.keys(catalogue)) assert.ok(slot(id),id)
   for(const r of book){
     assert.ok(slot(r.icon),r.id)
-    if(!r.live)assert.equal(r.icon,r.id)
+    assert.equal(r.icon,r.id)
   }
-  assert.equal(new Set(book.filter(r=>!r.live).map(r=>slot(r.icon))).size,122)
+  assert.equal(new Set(book.map(r=>slot(r.icon))).size,122)
   assert.equal(new Set(finds.map(slot)).size,107)
   assert.equal(slot('onigiri_perfect'),slot('ball'))
-  assert.ok(relatedTo('onigiri').some(r=>r.id==='live-onigiri'))
-  assert.notEqual(slot(book.find(r=>r.id==='live-jam_sky').icon),slot('jam'))
-  assert.notEqual(slot(book.find(r=>r.id==='live-soup_veg').icon),slot('soup'))
+  assert.ok(relatedTo('onigiri').some(r=>r.id==='ball'))
+})
+test('a recipe tracked from the old bench list still opens its plan',()=>{
+  for(const r of RECIPES)assert.ok(recipeById('live-'+r.id),r.id)
+  assert.equal(recipeById('live-soup').id,'soup')
+  assert.equal(recipeById('live-onigiri').id,'ball')
+  assert.equal(recipeById('live-jam_sky').id,'skyjam')
+  assert.equal(recipeById('live-soup_veg').id,'veg')
+  assert.equal(recipeById('scarf').id,'scarf')
+  assert.equal(recipeById(''),undefined)
+  assert.equal(recipeById(undefined),undefined)
 })

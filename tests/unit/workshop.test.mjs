@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {fresh,migrate} from '../../src/save/schema.js'
-import {projects,check,finish,learned,output,places,stations} from '../../src/making/projects.js'
+import {projects,check,finish,learned,output,places,stations,most,single} from '../../src/making/projects.js'
+import {meals} from '../../src/kitchen/meals.js'
+import {RECIPES} from '../../src/game/recipes.js'
 import {slot} from '../../src/ui/bag/artIndex.js'
 import {lessons} from '../../src/collections/fieldLessons.js'
 test('all making patterns have a station, reachable recipe and illustrated inventory output',()=>{
@@ -43,4 +45,25 @@ test('processed goods feed downstream projects, spare quantities remain and the 
   assert.deepEqual(s.inv,{wheat:1,noodle:1})
   assert.equal(s.personal.drawer.wheat,6)
   assert.equal(s.crafted,2)
+})
+test('a batch spends exactly its share, and tools are never made twice',()=>{
+  const get=id=>projects.find(p=>p.id===id),s=fresh()
+  s.inv={wheat:7,reed:9,wood:12,flower:5}
+  assert.equal(most(s,get('flour')),3)
+  for(const n of [0,-1,1.5,4])assert.equal(finish(s,get('flour'),'Windmill',n),false)
+  assert.equal(finish(s,get('flour'),'Windmill',3),true)
+  assert.deepEqual([s.inv.flour,s.inv.wheat,s.crafted],[3,1,3])
+  assert.ok(single(get('rod'))&&single(get('bridge'))&&!single(get('basket')))
+  assert.equal(most(s,get('rod')),1)
+  assert.equal(finish(s,get('rod'),'Workbench',2),false)
+  assert.equal(finish(s,get('rod'),'Workbench'),true)
+  assert.deepEqual([s.inv.reed,s.inv.wood],[6,10])
+})
+test('everything the old bench could make has a page in the one menu, for the same materials',()=>{
+  const key=id=>output(id)
+  for(const r of RECIPES){
+    const plan=projects.find(p=>output(p.id)===r.makes)||meals.find(m=>m.makes===({jam_sky:'skyjam',soup_veg:'veg'}[r.id]||r.makes))
+    assert.ok(plan,r.id)
+    assert.deepEqual(r.needs.map(([k,n])=>[k.any||key(k),n]),plan.needs.map(([k,n])=>[Array.isArray(k)?k:key(k),n]),r.id)
+  }
 })

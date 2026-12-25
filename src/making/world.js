@@ -9,7 +9,7 @@ import { emit,setPanel } from '../game/store.js'
 import { projects,stations,output,places,byOutput } from './projects.js'
 import { model,release } from './stage.js'
 
-import {registerMeals} from '../kitchen/meals.js'
+import {registerMeals,dishFor} from '../kitchen/meals.js'
 
 const mill=['Windmill','Mill worktable','Spinning wheel','Sawmill']
 const apiary=['Apiary table']
@@ -24,8 +24,9 @@ export function registerWorkshop(G,L){
   }
   const outside=(n,stations,id,label,icon)=>({pos:n.clone().multiplyScalar(R+height(n)),stations,id,label,icon})
   const sites=[outside(MILL_TABLE.n,mill,'flour','the mill','wheat'),outside(pt(TABLE.x,TABLE.y),apiary,'syrup','the apiary','honey')]
+  // The home bench is the one place to make things: crafting and simple cooking share its menu.
   const home={pos:L.bench.pos,stations:stations.filter(k=>!mill.includes(k)&&!apiary.includes(k)),id:'bench'}
-  const open=(site,id)=>{G.ui.making={id:id||site.id,stations:site.stations};setPanel('workshop')}
+  const open=(site,id)=>{G.ui.making={id:id||site.id,stations:site.stations,list:!id};setPanel('workshop')}
   const near=({consider,pp})=>{
     for(const site of sites){
       const d=pp.distanceTo(site.pos)
@@ -36,14 +37,20 @@ export function registerWorkshop(G,L){
   NEAR.add(near)
   const cache=new Map()
   G.making={
-    alt:{verb:'Workshop',key:'F',icon:'basket',act:()=>open(home)},
-    cookbook(id='soup',atStove=G.near?.id?.startsWith?.('stove')===true){
-      G.ui.kitchen={id,atStove}
+    bench:()=>open(home),
+    cookbook(id,atStove=G.near?.id?.startsWith?.('stove')===true){
+      G.ui.kitchen={id:id||'soup',atStove,atBench:G.near?.kind==='bench',list:!id}
       setPanel('kitchen')
     },
     browse(id){
       const site=sites.find(p=>'make-'+p.id===G.near?.id)||(G.near?.kind==='bench'?home:{stations:[],id:'bench'})
       open(site,id)
+    },
+    // From the journal's record of a recipe to the page that makes it.
+    recipe(r){
+      const dish=dishFor(({jam_sky:'skyjam',soup_veg:'veg'})[r.id]||r.makes)
+      if(dish)this.cookbook(dish.id)
+      else this.browse(byOutput.get(r.makes)?.id)
     },
     object(item){
       if(!places.has(item))return null

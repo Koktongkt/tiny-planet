@@ -254,16 +254,35 @@ Based on D commit `fda7f1135ba62fab00764bd40c0670f0961a9396`. Open the bag with 
 
 | Phase | What to check |
 | --- | --- |
-| 17 | The leather frame and category strip work on both layouts. Desktop keeps a detail pane beside the grid. On a phone, tap a tile to expand and tap the heading to return to the same scroll position. |
+| 17 | The leather frame and category strip work on both layouts. Desktop keeps a detail pane beside the grid. The phone has its own layout, described below. |
 | 18 | Each of the 107 field illustrations comes from the approved model. Inspect origin, availability, uses, loved gifts, day and quantities. A star marks a favourite. A green dot flags recent gains. The satchel asks again before spending a favourite or rarity. Existing gift, eat and placement systems handle the action. |
 | 19 | The field guide counts distinct finds. It keeps silhouettes for missing entries and reads existing fish records and first discovery dates. Check off silver monkey, moonlit rabbits and duck family observations by hand. The Journal shortcut opens the normal journal. Memories stays inside it. Museum rewards remain in J. |
-| 20 | Search, filter or sort stacks. Select an ingredient and view its recipes. The tracker separates the 24 in-game recipes from 122 planned entries and shows each ingredient's progress. Drawer contents are listed separately. Transfer one item at a time inside the cottage. |
+| 20 | Search, filter or sort stacks. Select an ingredient and view its recipes. The 122 plans are the only recipe list, and the tracker shows each ingredient's progress. A save that tracks one of the old bench recipes opens the matching plan. Drawer contents are listed separately. Inside the cottage, move one, a whole stack, or everything with Store all, which leaves favourites and rare finds in the bag. |
 
 Version 10 adds acquisition order, first day, favourites, sighting notes and one tracked recipe. Migration leaves historical first days unknown where there was no dated record. The field guide never converts a fish sighting into an inventory item. The planning list does not grant recipes or make the C+ review placements permanent. A planned species-specific ingredient still needs the fishing rollout before it can be held separately.
 
 The satchel loads on demand. The 11 by 10 sheet uses 144-pixel cells. Keep the order of `src/ui/bag/finds.json` paired with `finds.webp`. To refresh both, run `studios/satchelArt.js` as a browser module in a separate empty Vite page and export `window.baked.data` as JSON and `window.baked.webp` as a decoded WebP. No second renderer is mounted in gameplay.
 
 Regression checks live in `tests/unit/satchel-inventory.test.mjs`. Check both screen sizes, the Food tab and eating, moving items between home and bag, favourites, tracking and the v9 migration before promotion.
+
+### Phone satchel, Big grid
+
+KT compared the previous layout with three designs on 25 December 2026 (A Big grid, B Half height, C Side pockets) and chose A. It applies at 670 px and narrower ([phone.css](../src/ui/bag/phone.css), `phone` in [Satchel.jsx](../src/ui/bag/Satchel.jsx)). Wider screens are unchanged.
+
+- A leather sheet rises from the bottom edge with the stitched seam kept. The grid is four across, with 12 whole tiles and a peek of the next row at 390 × 664.
+- One card shows the chosen item without covering the grid: name, effect or place, favourite star, and its actions with the likeliest filled in green. Info opens the full page.
+- Search and sort sit in the header, categories scroll sideways, and the five sections are along the bottom edge.
+- Every control is at least 44 px. Tiles use the short item name when the full name contains it.
+
+`tests/smoke/satchel.mobile.spec.js` checks the grid, the card and the touch sizes at three phone sizes.
+
+### Live insects
+
+Fireflies are caught from the swarms that draw them ([liveFlies.js](../src/world/liveFlies.js), [liveCatch.js](../src/collections/liveCatch.js)). A swarm registers where each of its lights is and can hide one. The old spawn rows only set the nightly allowance of 13 and keep their saved ids. A catch teaches the lantern pattern, which takes beeswax, so the firefly can be released from the satchel. Meadow butterflies and grasshoppers caught with the net fill a field guide page ([insects.js](../src/collections/insects.js)) and never enter the bag. Bees and dragonflies are for watching.
+
+### One making menu
+
+The bench, C, the satchel and the journal all lead to one menu with Crafting and Cooking tabs ([Batch.jsx](../src/making/Batch.jsx)). Every old bench recipe has a page there for the same materials, checked in `tests/unit/workshop.test.mjs`. The bench still cooks the simple dishes it always did. `finish` and `beginMeal` take a batch size and spend it once at the end. Tools and the bridge are made once.
 
 ### E17 • Classic desktop refinement
 
@@ -285,7 +304,7 @@ The detail pocket draws one continuous rounded seam. Both leaves sit above the f
 
 ### F · Making review, phases 21–24
 
-Open `workshop.html` through Vite for an isolated sample. The studio starts with materials and all patterns available. Switch to Learning mode to see requirements. Restock resets this sample including the room. For world testing, run the development build with `?nosave&fieldReview`. The existing bench action stays available. Use F at the home bench for Workshop.
+Open `workshop.html` through Vite for an isolated sample. The studio starts with materials and all patterns available. Switch to Learning mode to see requirements. Restock resets this sample including the room. For world testing, run the development build with `?nosave&fieldReview`. E at the home bench opens the Workshop. The old recipe list only stands in until the Workshop has loaded.
 
 | Phase | Review scope |
 |---|---|

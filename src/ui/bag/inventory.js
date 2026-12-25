@@ -3,7 +3,6 @@ import { byOutput, places } from '../../making/projects.js'
 import art from './finds.json' with {type:'json'}
 import plans from '../../collections/islandPlan.json' with {type:'json'}
 import { catalogue, species } from '../../collections/catalogue.js'
-import { RECIPES } from '../../game/recipes.js'
 import { FORAGE, RELICS } from '../../systems/collection.js'
 import { FISH_TEXT } from '../../game/itemsC.js'
 import { PROFILES } from '../../talk/profiles.js'
@@ -23,12 +22,13 @@ export const person = id => PROFILES[id]?.name || id
 export const carried = (s,id) => s.inv[id] || Number(!!s.tools[id])
 export const known = (s,id) => !!(s.seen[id] || s.fish[id]?.count || carried(s,id) || s.personal.drawer[id] || s.journal.forage?.[id] != null || s.journal.relics?.[id] != null)
 export const discovered = (s,id) => s.satchel.first[id] ?? s.fish[id]?.firstDay ?? s.journal.forage?.[id]?.firstDay ?? s.journal.relics?.[id]?.firstDay
-const variants={jam_sky:['Skyberry Jam','skyjam'],soup_veg:['Garden Soup','veg']}
-export const book = [
-  ...RECIPES.map(r=>({ id:'live-'+r.id, name:variants[r.id]?.[0] || name(r.makes), live:true, category:'In game', station:r.at || r.cat, shelf:r.cat,
-    needs:r.needs.map(([i,n])=>[i.any || i,n]), icon:variants[r.id]?.[1] || r.makes })),
-  ...plans.map(r=>({...r,icon:r.id}))
-]
+export const book = plans.map(r=>({...r,icon:r.id}))
+// The bench once had a recipe list of its own ("live-soup"). A save may still track one of those.
+const old={jam_sky:'skyjam',soup_veg:'veg'}
+export function recipeById(id='') {
+  const key=id.startsWith('live-') ? old[id.slice(5)] || id.slice(5) : id
+  return book.find(r=>r.id===key || aliases[r.id]===key)
+}
 export function uses(r,id) {
   return r.needs.some(([ids])=>alternatives(ids).includes(id)) || r.study?.[0]===id || r.gift?.[1]===id
 }
@@ -45,7 +45,6 @@ export function checklist(s,r) {
   })
 }
 export function unlock(r) {
-  if(r.live) return 'Open the recipe book to check availability and make this.'
   if(r.quest) return r.quest.join(' · ')
   if(r.gift) return 'Give '+name(r.gift[1])+' to '+r.gift[0]
   if(r.study) return r.study[1]+' · '+name(r.study[0])

@@ -83,7 +83,8 @@ test('gather spots dry, fishing spots at shore', () => {
 test('every gatherable row is laid out in full (spring water included)', () => {
   const blocked = (n) => streamDist(n) < 0.07 * K || distToCurve(n, pathDir, 140) < 0.035 * K || HOUSES.some(h => h.angleTo(n) < 0.14 * K)
   const spots = placeSpots(Zc, VILLAGE, blocked, Zc.meadow)
-  for (const [zone, item, n] of SPAWNS) assert.equal(spots.filter(s => s.zone === zone && s.item === item && s.forage === undefined && !s.id.includes('-show-')).length, n, `${item} in ${zone}`)
+  assert.ok(!spots.some(s => s.item === 'firefly'), 'fireflies are caught in the air (collections/liveCatch.js), never placed')
+  for (const [zone, item, n] of SPAWNS.filter(([, item]) => item !== 'firefly')) assert.equal(spots.filter(s => s.zone === zone && s.item === item && s.forage === undefined && !s.id.includes('-show-')).length, n, `${item} in ${zone}`)
   const spring = spots.find(s => s.item === 'water' && s.zone === 'cliff')
   assert.ok(streamDist(spring.n) < 0.6 * K, 'the spring sits beside the falls')
 })

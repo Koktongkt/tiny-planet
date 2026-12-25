@@ -44,6 +44,8 @@ const q = new URLSearchParams(location.search)
 const useGame = () => { const [, f] = useReducer(x => x + 1, 0); useEffect(() => subscribe(f), []) }
 const CottagePanel = lazy(() => import('../home/CottagePanel.jsx'))
 const isModal = () => !!(G.ui.panel || G.ui.fish || G.ui.lock || G.ui.cook) // lock: Stage C train ride / photo mode; cook: Stage F overlay
+// One menu for everything she makes. The old Recipe Book stands in until the Workshop has loaded.
+const openMaking = () => { if (['workshop', 'kitchen'].includes(G.ui.panel)) setPanel(null); else if (G.making) G.making.browse(); else setPanel('recipes') }
 export const gameBlocksKeys = () => isModal() || !!G.ui.place
 
 // Glass HUD identity bar: today's weather in the gold ring, then the name, time of day and day, with energy along
@@ -149,7 +151,7 @@ function PlanetBtn() {
 function DeskButtons() {
   const n = Object.values(G.s.inv).reduce((a, b) => a + b, 0)
   return <div className="tp-btns g-top"><button className="tp-btn g-glass tp-bagbtn" onClick={() => setPanel('bag')} aria-label="Bag" title="Bag (B)"><Gl id="bag" /><span>Bag</span>{n > 0 && <i>{n}</i>}<em className="g-kc">B</em></button>
-    <button className="tp-btn g-glass" onClick={() => setPanel('recipes')} aria-label="Recipes" title="Recipes (C)"><Gl id="recipes" /><span>Recipes</span><em className="g-kc">C</em></button>
+    <button className="tp-btn g-glass" onClick={openMaking} aria-label="Recipes" title="Recipes (C)"><Gl id="recipes" /><span>Recipes</span><em className="g-kc">C</em></button>
     {SCM.m && <><button className="tp-btn g-glass tp-jbtn" onClick={() => setPanel('journal')} aria-label="Journal" title="Journal (J)"><Gl id="journal" /><span>Journal</span><em className="g-kc">J</em></button>
     <button className="tp-btn g-glass tp-cambtn" onClick={() => SCM.m.photo(true)} aria-label="Photo mode" title="Photo (P)"><Gl id="camera" /><span>Photo</span><em className="g-kc">P</em></button></>}
     <button className="tp-btn g-glass tp-gearbtn" onClick={() => setPanel('settings')} aria-label="Settings" title="Settings (Esc)"><Gl id="gear" /><span>Settings</span><em className="g-kc">Esc</em></button></div>
@@ -167,7 +169,7 @@ function PhoneMenu({ mode, onClose }) {
     <div className="tp-menu paper" role="menu" aria-label="Menu">
       <div className="tp-menu-grid">
       {ride.menu && <button className="tp-tile paper tp-ridebtn" onClick={() => go(() => SEM.m.toggle())} aria-label={ride.label}><Icon id="bike" size={32} /><span>{ride.label}</span></button>}
-      <button className="tp-tile paper" onClick={() => go(() => setPanel('recipes'))}><Icon id="book" size={32} /><span>Recipes</span></button>
+      <button className="tp-tile paper" onClick={() => go(openMaking)}><Icon id="book" size={32} /><span>Recipes</span></button>
       {SCM.m && <button className="tp-tile paper tp-jbtn" onClick={() => go(() => setPanel('journal'))} aria-label="Journal"><Icon id="book" size={32} /><span>Journal</span></button>}
       {SCM.m && <button className="tp-tile paper tp-cambtn" onClick={() => go(() => SCM.m.photo(true))} aria-label="Photo mode"><Icon id="sun" size={32} /><span>Photo</span></button>}
       <button className="tp-tile paper" onClick={() => go(openMap)} aria-label="Map"><MapGlyph /><span>Map</span></button>
@@ -206,7 +208,7 @@ export function GameUI() {
       if (G.ui.place) { if (e.code === 'KeyR') { G.ui.place.rot += Math.PI / 4; emit() } else if (e.code === 'KeyE' || e.code === 'Enter') confirmPlace(); else if (e.code === 'Escape') { G.ui.place = null; emit() } return }
       if (e.code === 'Escape') { setPanel(null); G.ui.atBench = false }
       else if (e.code === 'KeyB' || e.code === 'KeyI' || e.code === 'Tab') { e.preventDefault(); setPanel('bag') }
-      else if (e.code === 'KeyC') setPanel('recipes')
+      else if (e.code === 'KeyC') openMaking()
       else if (e.code === 'KeyJ' && SCM.m) setPanel('journal')
       else if (e.code === 'KeyP' && SCM.m && !G.ui.panel) SCM.m.photo(true)
       else if (e.code === 'KeyE' && !G.ui.panel && VIEW.mode !== 'orbit') GAME.actions.act?.()
@@ -228,10 +230,10 @@ export function GameUI() {
     <WorldPrompt act={() => GAME.actions.act?.()} hidden={!!(G.ui.panel || G.ui.fish || G.ui.place || G.ui.lock || view === 'orbit')} /><Toasts /><Fly /><PlaceBar /><Fishing />
     {G.ui.cook && <Suspense fallback={null}><CookOverlay /></Suspense>}
     {panel === 'cottage' && <Suspense fallback={null}><CottagePanel /></Suspense>}
-    {panel==='kitchen'&&G.making&&<Suspense fallback={null}><Kitchen s={G.s} initial={G.ui.kitchen.id} atStove={G.ui.kitchen.atStove}
+    {panel==='kitchen'&&G.making&&<Suspense fallback={null}><Kitchen s={G.s} initial={G.ui.kitchen.id} atStove={G.ui.kitchen.atStove} atBench={G.ui.kitchen.atBench} list={G.ui.kitchen.list} workshop={()=>G.making.browse()}
       change={emit} close={()=>setPanel(null)} bag={()=>setPanel('bag')} complete={r=>{G.fieldBook?.find(r.id);G.onActivity?.('cook');emit()}} eat={id=>SBM.m?.eatFood(id)}/></Suspense>}
     {panel==='workshop'&&G.making&&<Suspense fallback={null}><Workshop s={G.s} initial={G.ui.making.id}
-      available={G.ui.making.stations} close={()=>setPanel(null)} complete={G.making.complete} change={emit} place={startPlace}/></Suspense>}
+      available={G.ui.making.stations} list={G.ui.making.list} kitchen={()=>G.making.cookbook()} close={()=>setPanel(null)} complete={G.making.complete} change={emit} place={startPlace}/></Suspense>}
     {panel === 'bag' && <BagPanel />}{panel === 'recipes' && <Recipes />}
     {SBM.m && <Suspense fallback={null}><StageBPanels /><BootMark name="panelsB" /></Suspense>}
     {SCM.m && <Suspense fallback={null}><StageCPanels /><BootMark name="panelsC" /></Suspense>}

@@ -1,0 +1,86 @@
+/* Phone satchel, the "Big grid" KT chose on 25 Dec 2026. A leather sheet with a four-across grid, one card for the
+   chosen item that never covers the grid, and the sections along the bottom where a thumb reaches.
+   Every control is at least 44 px. Wider screens keep bag.css and trim.css. */
+@media(max-width:670px){
+.sc-veil:has(.sc-phone){place-items:end stretch;grid-template-columns:minmax(0,1fr)}
+.sc-case.sc-phone{
+  width:100%;height:calc(100dvh - max(22px,env(safe-area-inset-top) + 8px));padding:0 8px;
+  border:3px solid #572917;border-bottom:0;border-radius:28px 28px 0 0;
+  background:linear-gradient(100deg,#9b4d28,#b5622f 40%,#a5552b 70%,#8d4524);box-shadow:inset 0 3px #edac6a,0 -4px 22px #271c1666
+}
+.sc-phone.sc-case:before{inset:5px 5px 0;border:1.5px dashed #ecad7599;border-bottom:0;border-radius:22px 22px 0 0}
+.sc-phone .sc-leather,.sc-phone .sc-sides{display:none}
+.sc-phone.sc-case header{height:58px;padding:4px 4px 0 14px;gap:6px}
+.sc-phone h1{flex:1;margin:0;font-size:22px;line-height:1;font-weight:600;color:#fff3d6;text-shadow:0 2px #6b2f1a}
+.sc-phone header button.sc-icon,.sc-phone .pick.by-sort{width:44px;height:44px;border-radius:50%;color:#fff3d6;background:none;border:0;box-shadow:none;padding:0;justify-content:center;flex:none}
+.sc-phone .pick.by-sort span,.sc-phone .pick.by-sort svg:last-child{display:none}
+.sc-phone .pick.by-sort svg:first-child{display:block}
+.sc-phone header svg{width:23px;height:23px}
+.sc-phone header .sc-icon[aria-pressed=true] svg{transform:rotate(180deg)}
+.sc-case.sc-phone .sc-x.sc-x{width:44px;height:44px;flex:none}
+.sc-find{flex:1;min-width:0;height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:22px;background:#fff5db;color:#754325;box-shadow:inset 0 2px 3px #9f5d3040}
+.sc-phone .sc-find svg{width:18px}
+.sc-phone .sc-find input{flex:1;font-size:16px;cursor:text;outline:none;appearance:none}
+.sc-phone .sc-paper{padding:0;gap:0;border-width:2px;border-radius:22px;overflow:hidden;background:linear-gradient(170deg,#f9e3ba,#f3d5a1)}
+.sc-phone .sc-paper:before{display:none}
+.sc-phone.sc-case main{padding:0;gap:0}
+.sc-phone .sc-filters.sc-filters{gap:6px;padding:8px 14px 6px 8px;scrollbar-width:none;align-items:center;flex:none;mask-image:linear-gradient(to right,black calc(100% - 16px),transparent)}
+.sc-phone .sc-filters::-webkit-scrollbar{display:none}
+.sc-phone .sc-filters .sb-tb.sb-tb{height:44px;padding:0 15px;font-size:15px;background:#fff3d6;color:#6b3d24;box-shadow:inset 0 0 0 1px #d3a46766}
+.sc-phone .sc-filters .sb-tb.sb-tb[aria-pressed=true]{background:#4c6b40;color:#fff8db;box-shadow:0 2px #33492b}
+.sc-phone .sc-filters .sc-stars.sc-stars{padding:0;width:44px;order:1}
+.sc-phone .sc-filters .sb-tb:not(.sc-stars){order:2}
+.sc-phone .sc-filters .sc-stars+.sb-tb{order:0}
+.sc-phone .sc-filters .pick{order:3}
+.sc-phone .sc-filters.sc-refine{mask-image:none;padding-right:8px}
+.sc-phone .sc-filters.sc-refine .sb-tb.sb-tb{padding:0 11px;font-size:14px}
+.sc-phone .sc-filters .pick.by-type{height:44px;padding:0 10px;font-size:14px;max-width:none;flex:1 1 60px;margin-left:0}
+.sc-phone .sc-clear.sc-clear{margin:0 8px 6px;min-height:36px}
+.sc-phone .sc-scroll{padding:4px 8px 12px;scrollbar-width:none}
+.sc-phone .sc-scroll::-webkit-scrollbar{display:none}
+.sc-phone .sc-grid:not(.sc-list){grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 7px}
+.sc-phone .sc-grid:not(.sc-list) .sb-t.sb-t{min-height:0;height:89px;padding:5px 1px 3px;gap:0;border:2px solid #d3a467;border-radius:16px;background:#fff3d6;box-shadow:0 3px #d9ae74}
+.sc-phone .sc-grid:not(.sc-list) .sc-art{width:52px}
+.sc-phone .sc-grid:not(.sc-list) .sb-t>span:last-child{font-size:12px;line-height:1;min-height:25px;padding:0 2px;overflow:hidden}
+.sc-phone .sc-grid:not(.sc-list) .sb-t b,.sc-phone .sc-grid:not(.sc-list) .sb-t[aria-pressed=true] b{top:-4px;right:-3px;min-width:22px;padding:3px 6px;font-size:13px;line-height:1;text-align:center;background:#6b3d24;border-radius:11px}
+.sc-phone .sc-grid:not(.sc-list) .sb-t i,.sc-phone .sc-grid:not(.sc-list) .sb-t[aria-pressed=true] i{top:3px;left:4px}
+.sc-phone.sc-case .sc-grid .sb-t[aria-pressed=true],.sc-phone.sc-case .sc-grid .sb-t[aria-pressed=true]:hover:enabled{background:#ffe08c;border-color:#b8651f;box-shadow:0 3px #b8651f,inset 0 0 0 2px #fff0b8}
+.sc-phone .sc-list .sb-t{min-height:60px}
+.sc-phone .sc-list .sb-t>span:last-child{font-size:16px}
+.sc-phone.sc-case footer{border:0;margin-top:12px;padding:0;min-height:44px;font-size:14px}
+.sc-phone.sc-case footer button{min-height:44px}
+/* the chosen item */
+.sc-phone.sc-case aside:not(.sc-open){border:0;border-radius:20px 20px 0 0;background:#fff3d6;box-shadow:0 -2px #d3a467,0 -6px 14px #8a4c2430;overflow:visible}
+.sc-card{padding:9px 10px 10px}
+.sc-card-top{display:flex;align-items:center;gap:10px;min-height:52px}
+.sc-card-top .sc-art{width:52px}
+.sc-card-top>div{min-width:0;flex:1}
+.sc-phone .sc-card h2{margin:0;font-size:19px;line-height:1.1;letter-spacing:0;color:#4a3a35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-phone .sc-card p{margin:3px 0 0;font-size:14px;line-height:1.15;color:#4c6b40;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sc-phone .sc-fav{width:44px;height:44px;border-radius:50%;color:#b8651f;flex:none}
+.sc-phone .sc-fav svg{width:26px;height:26px}
+.sc-card-acts{display:flex;gap:7px;margin-top:8px}
+.sc-phone .sc-card-acts button{flex:1 1 0;height:46px;font-size:16px;border-radius:16px;background:#ffe6b3;color:#5f381a;border:2px solid #d3a467}
+.sc-phone .sc-card-acts .sc-go{flex-grow:1.9;background:#4c6b40;border-color:#4c6b40;color:#fff8db;box-shadow:0 3px #33492b;margin-bottom:3px;height:43px}
+.sc-phone .sc-card-acts [aria-disabled=true]{opacity:.5}
+/* full page for one item */
+.sc-phone.sc-case aside.sc-open{inset:6px;border-radius:18px}
+.sc-phone .sc-open .sc-mini{min-height:52px}
+.sc-phone .sc-detail .sc-top button{width:44px;height:44px}
+.sc-phone .sc-actions button{height:44px}
+.sc-phone .sc-link{min-height:44px}
+/* sections */
+.sc-case.sc-phone nav.sc-dock{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:6px 0 max(7px,env(safe-area-inset-bottom))!important;background:none;border-radius:0;box-shadow:none}
+.sc-case.sc-phone nav.sc-dock button{flex-direction:column;justify-content:center;gap:3px;height:52px;min-width:0;min-height:0;padding:0;font-size:12px;line-height:1;border:0;border-radius:16px;background:none;box-shadow:none;color:#fff3d6;text-shadow:none}
+.sc-case.sc-phone nav.sc-dock button:before,.sc-case.sc-phone nav.sc-dock button:after{display:none}
+.sc-case.sc-phone nav.sc-dock button svg{width:22px;height:22px}
+.sc-case.sc-phone nav.sc-dock button[aria-pressed=true]{background:#fff3d6;color:#6b3d24}
+.sc-phone .sc-options>div{right:0;left:0;margin:auto;bottom:72px}
+.sc-phone .sc-options>div>button,.sc-phone .pick-list [role=option]{min-height:46px}
+.sc-phone .opt-title button{width:44px;height:44px}
+}
+@media(max-width:350px){
+.sc-phone .sc-grid:not(.sc-list) .sb-t>span:last-child{font-size:11px}
+.sc-case.sc-phone nav.sc-dock button{font-size:11px}
+.sc-phone .sc-filters.sc-refine .sb-tb.sb-tb{padding:0 8px}
+}

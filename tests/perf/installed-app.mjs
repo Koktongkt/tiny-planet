@@ -20,7 +20,7 @@ try{
   const data=await page.evaluate(()=>{
    const {L,G}=window.__game
    const extra=L.spots.filter(s=>s.extra)
-   return {standalone:matchMedia('(display-mode: standalone)').matches,extra:extra.length,missing:extra.filter(s=>s.n===s.stand).map(s=>s.id),review:!!window.__fields,stove:!!G.making.cookbook,bench:!!G.making.alt,records:G.fieldBook.recipes.length,calls:window.__calls}
+   return {standalone:matchMedia('(display-mode: standalone)').matches,extra:extra.length,missing:extra.filter(s=>s.n===s.stand).map(s=>s.id),review:!!window.__fields,stove:!!G.making.cookbook,bench:!!G.making.bench,records:G.fieldBook.recipes.length,calls:window.__calls}
   })
   console.log(data)
   await page.evaluate(()=>window.__game.G.making.browse('flour'))

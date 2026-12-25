@@ -75,9 +75,9 @@ The touch controls appear on touch or coarse-pointer devices. Use `?touch=1` to 
 You can use the stick and buttons together with several fingers. Supported devices give light haptic feedback. Page scroll and zoom are locked, and the layout respects safe-area insets. In portrait, a dismissible hint suggests turning sideways; play works either way. On touch devices the render resolution is capped at 1.25x and post-processing MSAA is 2x (4x on desktop). Touch also drops the film grain, and bloom except at night, when the lamps still halo. `?fx=full` puts the full stack back, including the canvas antialias. Desktop always keeps bloom, grain and vignette.
 
 ### Features
-- **Gathering** in every zone: forest wood and mushrooms, meadow flowers and sheep wool, lake fish and shells, terrace rice and tea, cliff stone and crystal, and night-only glowing moss and fireflies.
+- **Gathering** in every zone: forest wood and mushrooms, meadow flowers and sheep wool, lake fish and shells, terrace rice and tea, cliff stone and crystal, and night-only glowing moss and live fireflies.
 - **Fishing:** cast, wait for a bite, then hold to reel. Keep the net on the fish. Twelve species, one generic fish in the bag.
-- **Crafting:** 12 recipes across tools (Rod, Watering Can, Lantern), food, decor and the Rope Bridge unlock, which leads to a clifftop picnic spot with a chest. Undiscovered recipes show as "???".
+- **Crafting:** one menu at the bench for crafting and cooking: tools (Rod, Watering Can, Lantern), food, decor and the Rope Bridge unlock, which leads to a clifftop picnic spot with a chest.
 - **Decor placement** near Home, with a green/red ghost preview; press E to pick it back up.
 - **Home:** a chibi round cottage in a fenced yard with puffy trees and the crop garden (see ART_DIRECTION.md, "Her home, outside").
 - **Daily loop (Stage B):** a six-bed garden with growth over in-game days, gifts and friendship hearts with all 22 villagers, a daily errands board, recipes for every leftover item, food buffs (swift, cozy, lucky), ambient sound with a procedural Ghibli-style score (a different piece outdoors, at home, in the museum and on the train) and activity sound effects, and settings for volume, mute and text size. See [GAMEPLAY.md](GAMEPLAY.md).

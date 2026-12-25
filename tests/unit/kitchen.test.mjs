@@ -4,7 +4,8 @@ import {fresh} from '../../src/save/schema.js'
 import {slot} from '../../src/ui/bag/artIndex.js'
 import {group,info} from '../../src/ui/bag/inventory.js'
 import {projects} from '../../src/making/projects.js'
-import {meals,menu,steps,registerMeals,beginMeal,eatSample,benefit,blocked} from '../../src/kitchen/meals.js'
+import {meals,menu,steps,registerMeals,beginMeal,eatSample,benefit,blocked,portions} from '../../src/kitchen/meals.js'
+import {RECIPES} from '../../src/game/recipes.js'
 const items={}
 registerMeals(items)
 const sample={sample:true}
@@ -69,4 +70,26 @@ test('bread and jam become toast',()=>{
   s.inv={flour:2,honey:1,water:1,berries:4}
   for(const id of ['bread','jam','toast'])beginMeal(s,menu.get(id),sample).finish()
   assert.deepEqual(s.inv,{toast:1})
+})
+test('a batch is cooked once and pays for every portion',()=>{
+  const s=fresh(),tea=menu.get('teacup')
+  s.inv={tea:3,herbs:2,water:5}
+  assert.equal(portions(s,tea),2)
+  for(const n of [0,1.5,3])assert.equal(beginMeal(s,tea,sample,n),null)
+  assert.equal(beginMeal(s,tea,sample,2).finish({perfect:true}).perfect,true)
+  assert.equal(s.inv.teacup_perfect,2)
+  assert.equal(s.inv.water,3)
+  assert.equal((s.inv.tea||0)+(s.inv.herbs||0),1)
+  assert.equal(s.crafted,2)
+  for(const r of meals){const one=stock(r);assert.equal(portions(one,r),1,r.id)}
+})
+test('the bench cooks the simple dishes it always did, the stove cooks the rest',()=>{
+  const at={sample:true,atStove:false,atBench:true}
+  assert.equal(blocked(stock(menu.get('soup')),menu.get('soup'),at),'')
+  assert.equal(blocked(stock(menu.get('soup')),menu.get('soup'),{sample:true,atStove:false}),'Visit the stove')
+  for(const r of RECIPES.filter(r=>r.cat==='Food')){
+    const m=menu.get({jam_sky:'skyjam',soup_veg:'veg'}[r.id]||r.makes)
+    assert.equal(blocked(stock(m),m,at),r.at==='stove'?'Visit the stove':'',r.id)
+  }
+  assert.equal(blocked(stock(menu.get('bread')),menu.get('bread'),at),'Visit the stove')
 })

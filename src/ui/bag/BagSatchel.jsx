@@ -1,10 +1,9 @@
 import React from 'react'
-import { G, emit, setPanel, openJournal } from '../../game/store.js'
+import { G, emit, setPanel, openJournal, toast } from '../../game/store.js'
 import { startPlace } from '../../game/World.jsx'
 import { TALK, talkActor } from '../../talk/state.js'
 import { PROFILES } from '../../talk/profiles.js'
 import { openRecipes } from '../journal/book/openRecipes.js'
-import { RECIPE_TABS } from '../../systems/journalPages.js'
 import Satchel from './Satchel.jsx'
 
 export default function BagSatchel({ sbm, onReset }) {
@@ -22,9 +21,8 @@ export default function BagSatchel({ sbm, onReset }) {
   return <Satchel s={G.s} change={emit} close={() => setPanel(null)}
     reset={onReset} eat={id => sbm.m.eatFood(id)} buff={id => sbm.m?.buffFor(id)}
     place={startPlace} kitchen={G.making?.cookbook} workshop={G.making?.browse} neighbour={sbm.m && PROFILES[npc]?.name}
-    gift={give} recipes={recipe => openRecipes(recipe?.live ? {
-      sub: Object.keys(RECIPE_TABS).find(key => RECIPE_TABS[key].includes(recipe.shelf)),
-      pick: recipe.id.slice(5)
-    } : {})}
+    release={G.releaseFly && (() => { if (G.releaseFly()) { setPanel(null); toast('Off it goes, blinking into the dusk.', 'firefly') } })}
+    preferences={() => setPanel('settings')}
+    gift={give} recipes={() => openRecipes()}
     journal={(tab, pick) => { if (!tab || !openJournal('discoveries', { sub: tab, pick })) setPanel('journal') }} />
 }

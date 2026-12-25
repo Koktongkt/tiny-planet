@@ -91,7 +91,7 @@ function Studio(){
   }
   function back(){go('bag')}
   return <><IconDefs/>{page==='make'?<Workshop kitchen={cook} s={s} initial={id} review reset={()=>save(stock())} change={refresh} close={()=>openBag('make')} complete={r=>pick(r.id)} place={item=>{pick(byOutput.get(item).id);go('place')}}/>:
-    page==='kitchen'?<Kitchen review s={s} initial={meal} reset={()=>save(stock())} change={refresh} close={()=>go('make')} bag={()=>openBag('kitchen')} eat={id=>eatSample(s,id,0)} complete={r=>choose(r.id)}/>:
+    page==='kitchen'?<Kitchen review workshop={()=>go('make')} s={s} initial={meal} reset={()=>save(stock())} change={refresh} close={()=>go('make')} bag={()=>openBag('kitchen')} eat={id=>eatSample(s,id,0)} complete={r=>choose(r.id)}/>:
     page==='place'?<Room s={s} id={id} close={()=>go('make')}/>:
     page==='journal'?(full?<JournalBook onClose={back}/>:<Journal touch tab={sub} onTab={read} entries={sub==='photos'?[]:entries(sub,s)} progress={progress(s)} onClose={back}/>):
     <Satchel kitchen={cook} eat={id=>eatSample(s,id,0)} s={s} change={refresh} close={()=>go(origin)} reset={()=>{save(stock());go('make')}} buff={id=>FOOD[id.replace(/_perfect$/,'')]?.[0]} journal={journal} recipes={r=>{if(r&&byOutput.has(output(r.id)))pick(r.id);go('make')}} place={item=>{pick(byOutput.get(item).id);go('place')}} workshop={k=>{if(k)pick(k);go('make')}}/>}</>
