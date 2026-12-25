@@ -123,7 +123,7 @@ export function herAct(a, B, mix, st, t, w) {
     st.actMood = 'calm'
     return true
   }
-  if (a === 'water' || (a === 'cast' && st.actItem === 'rod') || (a === 'reel' && (st.actItem === 'caught' || st.actItem === 'slipped'))) return true // fishing.js poses these
+  if (a === 'water') return true // watering.js poses this
   if (a === 'pick') { const g = GATHER[gestureOf(st.actItem, st.life?.P?.gestures)] || GATHER.pluck; st.actMood = g(B, mix, w, k, at); return true }
   if (a === 'pet' && st.actItem === 'dog') { // Pip: crouch, both hands ruffling his head, fast and happy
     const r = Math.sin(at * 13), e = sst(0, 0.2, k); crouch(B, mix, w, 0.85)

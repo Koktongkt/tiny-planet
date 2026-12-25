@@ -3,12 +3,10 @@
 // period: 'morning'|'day'|'evening'|'night'; weather: 'clear'|'rain'. Text from game/itemsC.js (FISH_TEXT).
 import React, { useEffect } from 'react'
 import { Icon, IconDefs } from '../../game/icons.jsx'
-import { registerFishIcons } from '../../art/fish/icons.jsx'
 import { FISH_BY_ID } from '../../game/fishTable.js'
 import { FISH_TEXT, RARITY_LABEL } from '../../game/itemsC.js'
 import { Card } from '../pocket/Card.jsx'
 import './fish.css'
-registerFishIcons()
 const WHERE = { lake: 'at the lake', river: 'in the river', harbour: 'off the harbour pier', falls:'below the falls', rocks:'by the lighthouse', sea:'on the open sea' }
 const WHEN = { morning: 'one early morning', day: 'in the bright of day', evening: 'as the sun went down', night: 'under the stars' }
 const STARS = { common: 1, uncommon: 2, rare: 3, legend: 4 }

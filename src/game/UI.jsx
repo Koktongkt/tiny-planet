@@ -120,7 +120,7 @@ function Panel({ title, icon, children, onClose, wide }) {
 function Fishing(){
   const cast=G.ui.fish,live=SCM.m
   if(!cast||!live)return null
-  return <Suspense fallback={null}><FishingSession key={cast.t0} cast={cast} live={live} freeze={q.get('fish')}
+  return <Suspense fallback={null}><FishingSession key={cast.t0} cast={cast} live={live}
     cancel={()=>{if(G.ui.fish===cast){G.ui.fish=null;emit()}}}
     finish={(ok,roll)=>{
       if(G.ui.fish!==cast)return

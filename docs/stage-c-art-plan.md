@@ -39,8 +39,8 @@ Everything below is lazy: nothing new is imported by the startup chunk (only `re
 - itemsC: `FISH_TEXT[id] = { name, desc }`, `fishName(id)`, `RARITY_LABEL`, `ITEM_LABELS_C` (3 rare items, merged into ITEMS on import)
 - Art: `buildFishGeometry(id, lod = 'hi'|'lo')` (cached, non-indexed; attrs color/aBelly/aC2/aFP/aPat; `userData.tris`), `fishMaterial()` (ONE shared MeshToonMaterial, pattern + swim wiggle in shader, `FISH_U.uTime = wind.time`), `fishInkMaterial(thick)`, `setFishSwim(v)`
 - `<FishModel id size=30 scale=0.35 quality ink />` = 2 draw calls; `<FishInstances id items=[{ pos, quat, s }] quality ink />` = 2 draw calls per species regardless of count
-- Triangles hi/lo: minnow 252/116, crucian 252/116, koi 266/130, catfish 262/126, lake_lord 266/130, ayu 252/116, char 256/120, loach 262/126, mackerel 256/120, sea_bream 260/124, flounder 300/168, pufferfish 286/120 (+ ink hull ≈190–285). Lineup of all 12: 24 calls / 5,644 tris (lo: 2,808). School of 60 mackerel: 2 calls / 26,880 tris.
-- Icons: `FISH_ICONS`, `registerFishIcons()` (auto on import) → `<Icon id="koi" />` etc. (icon id = species id); game/icons.jsx gained `registerIcons(map)`
+- Triangles hi/lo: (first version, since replaced) minnow 252/116, crucian 252/116, koi 266/130, catfish 262/126, lake_lord 266/130, ayu 252/116, char 256/120, loach 262/126, mackerel 256/120, sea_bream 260/124, flounder 300/168, pufferfish 286/120 (+ ink hull ≈190–285). Lineup of all 12: 24 calls / 5,644 tris (lo: 2,808). School of 60 mackerel: 2 calls / 26,880 tris.
+- Icons (since 25 December 2026, renders of the models; see [animals](animals.md#fish)): `<Icon id="koi" />` etc. (icon id = species id); game/icons.jsx gained `registerIcons(map)`
 - `<CatchCard fish(id|species) size isNew isRecord where period weather onClose onRelease? />` — Esc/Enter/E/Space close; "Let it go" only when onRelease is passed
 
 ### 3. Photo mode — `src/ui/photo/`, `src/art/poses/`

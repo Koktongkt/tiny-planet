@@ -18,6 +18,9 @@ import { T, CC } from '../common.jsx'
 import { toonRamp } from '../world.js'
 import { Prop } from '../props/Prop.jsx'
 import { PATTERNS, CATALOG } from '../props/index.js'
+import { RAMP } from '../props/kit.js'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 export const W = { wall: '#f8dcc4', wallOut: '#c98552', cap: '#b06c3c', wain: '#d9a06a', wood: '#c98a55', dark: '#8a5634', light: '#e6b884', quilt: '#f2c45a', sheet: '#fff6ea', pot: '#f6f1e8', leaf: '#6fae4f', leaf2: '#93c95a', rug: '#f4e4cf', rug2: '#e6c9a8', iron: '#4d4852', orange: '#f08a3a', stone: '#efe2d0', cream: '#fbf1e0' }
 export function Box({ p, s, c, paint = 0, out = OUT.room, rot, geo = GEO.box }) { return <O geo={geo} mat={tm(c, paint)} position={p} scale={s} rotation={rot} out={out} /> }
@@ -63,6 +66,7 @@ P.runner = (() => { const [x, z] = local(P.bed, -0.42, 0.08); return { x, z, yaw
 export const NOOK = { x0: 0.76, z1: -0.3 }
 P.tub = { x: 1.0, z: -0.86, yaw: -0.6 }
 P.toilet = against(63, 0.16, 0.22)
+P.bathMat = { x: 1.12, y: 0.004, z: -0.52, yaw: -0.15 } // on the tiles, just inside the arch
 // walls: windows, shelves, pictures
 const KW = -13, LW = -112, PORT = 47
 P.kitchenWindow = onWall(KW, 0.4); P.leftWindow = onWall(LW, 0.4)
@@ -166,19 +170,21 @@ function capBlocks() {
     if (acc < 0.2 && i < N) continue
     const ax = last.x - last.nx * T_ / 2, az = last.z - last.nz * T_ / 2, bx = p.x - p.nx * T_ / 2, bz = p.z - p.nz * T_ / 2, mx = (ax + bx) / 2, mz = (az + bz) / 2
     if (!(mz > 0.5 && Math.abs(mx) < 0.23)) { const L = Math.hypot(bx - ax, bz - az), ha = wallH(last.z), hb = wallH(p.z)
-      out.push({ p: [mx, (ha + hb) / 2 + 0.025, mz], s: [L + 0.012, 0.055, T_ + 0.045], rot: [0, Math.atan2(-(bz - az), bx - ax), Math.atan2(hb - ha, L)], post: k % 4 === 0 && !(mz > 0.5 && Math.abs(mx) < 0.6) /* no posts crowding the door */ }) }
+      out.push({ p: [mx, (ha + hb) / 2 + 0.025, mz], len: L + 0.012, rot: [0, Math.atan2(-(bz - az), bx - ax), Math.atan2(hb - ha, L)], post: k % 4 === 0 && !(mz > 0.5 && Math.abs(mx) < 0.6) /* no posts crowding the door */ }) }
     last = p; acc = 0; k++ }
   return out
 }
-const WALL_IN = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp })
+// the props' warm ramp: the shaded side of the room goes peach, not brown
+const WALL_IN = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: RAMP })
+const CAP_L = 0.215, capGeo = mergeVertices(new RoundedBoxGeometry(CAP_L, 0.06, T_ + 0.05, 1, 0.026)), postGeo = mergeVertices(new RoundedBoxGeometry(0.1, 0.1, T_ + 0.075, 1, 0.036)) // shared vertices: the room batch copies them for every timber
 function Walls() {
   const [gi, go] = useMemo(wallGeos, []), caps = useMemo(capBlocks, [])
   return <group>
     <mesh geometry={gi} material={WALL_IN} />
     <mesh geometry={go} material={tm(W.wallOut, 0.1)} />
     {caps.map((c, i) => <group key={i} position={c.p} rotation={[...c.rot, 'YZX']}>
-      <O geo={GEO.box} mat={tm(W.cap)} scale={c.s} out={OUT.room} />
-      {c.post && <O geo={GEO.box} mat={tm(W.dark)} position={[0, 0.02, 0]} scale={[0.09, 0.1, T_ + 0.07]} out={OUT.room} />}
+      <O geo={capGeo} mat={tm(W.cap)} scale={[c.len / CAP_L, 1, 1]} out={OUT.room} />
+      {c.post && <O geo={postGeo} mat={tm(W.dark)} position={[0, 0.02, 0]} out={OUT.room} />}
     </group>)}
   </group>
 }
@@ -371,17 +377,17 @@ export function Shell() {
     <Prop id="fridge" {...at(P.fridge)} /><Prop id="firewood" opts={{ looseTop: true }} {...at(P.firewood)} /><Prop id="woodStove" {...at(P.stove)} opts={{ flue: FLUE }} />
     <Prop id="jarShelf" {...at(P.jarShelf)} /><Prop id="bookShelf" {...at(P.bookShelf)} />
     <Prop id="archWindow" {...at(P.kitchenWindow)} opts={{ w: 0.36, h: 0.4, curtains: false, sillPlant: true }} />{/* part C: its curtains are animated, in Activities.jsx */}<Prop id="archWindow" {...at(P.leftWindow)} opts={{ w: 0.34, h: 0.39, sillPlant: true }} />
-    <Prop id="mat" {...at(P.kitchenMat)} opts={{ w: 0.42, d: 0.2, shadow: false }} /><Prop id="mat" {...at(P.deskMat)} opts={{ w: 0.36, d: 0.26, shadow: false }} />
+    <Prop id="pictureMat" {...at(P.kitchenMat)} /><Prop id="pictureMat" {...at(P.deskMat)} opts={{ picture: 'clover', w: 0.36, d: 0.3 }} />
     <group position={[P.shelfPlant.x, P.shelfPlant.y, P.shelfPlant.z]} rotation-y={P.shelfPlant.yaw} scale={0.75}><Prop id="plant" opts={{ shadow: false }} /></group>
     {[-64, -100, 34, 72].map(ph => { const pl = onWall(ph, 0), z = polar(ph, R)[1]; return <Prop key={ph} id="timber" opts={{ h: wallH(z) - 0.02 }} {...at(pl)} /> })}
     <Prop id="desk" {...at(P.desk)} /><Prop id="pegboard" {...at(P.pegboard)} /><Prop id="stool" {...at(P.stool)} />
     <Prop id="armchair" {...at(P.armchair)} /><Prop id="catBed" {...at(P.petBed)} /><Prop id="petBowls" {...at(P.petBowls)} />
-    <Prop id="roundRug" {...at(P.rug)} opts={{ rx: 0.52, rz: 0.4, shadow: false }} />
+    <Prop id="flowerRug" {...at(P.rug)} />
     <Prop id="roundTable" {...at(P.table)} opts={{ lantern: true }} /><Prop id="pouf" {...at(P.poufL)} /><Prop id="pouf" {...at(P.poufR)} />
-    <Prop id="wardrobe" {...at(P.wardrobe)} /><Prop id="nightstand" {...at(P.nightstand)} /><Prop id="bed" opts={{ liveQuilt: true }} {...at(P.bed)} /><Prop id="runner" {...at(P.runner)} />
+    <Prop id="wardrobe" {...at(P.wardrobe)} /><Prop id="nightstand" {...at(P.nightstand)} /><Prop id="bed" opts={{ liveQuilt: true }} {...at(P.bed)} /><Prop id="pictureMat" {...at(P.runner)} opts={{ picture: 'cloud', w: 0.24, d: 0.42 }} />
     <Prop id="coatStand" {...at(P.coatStand)} />
     {/* bath nook: partition (plain side wall + arched front), tub, loo, towel, porthole frame */}
-    <Prop id="tub" {...at(P.tub)} /><Prop id="toilet" {...at(P.toilet)} /><Prop id="wallLantern" {...at(onWall(58, 0.5))} />
+    <Prop id="tub" {...at(P.tub)} /><Prop id="toilet" {...at(P.toilet)} /><Prop id="pictureMat" {...at(P.bathMat)} opts={{ picture: 'cloud', w: 0.3, d: 0.2 }} /><Prop id="wallLantern" {...at(onWall(58, 0.5))} />
     {(() => { const pl = onWall(PORT, 0); return <group position={[pl.x, (OPEN[2].y0 + OPEN[2].ys) / 2, pl.z]} rotation-y={pl.yaw}><O geo={GEO.tor} mat={tm(W.light)} scale={[0.082, 0.082, 0.06]} out={OUT.fine} /></group> })()}
     {/* front entrance, as in the concept: lantern posts hugging the door frame, stone steps with a mat, daisy pots, bushes */}
     {[-1, 1].map(s => { const [x, z] = polar(180 + s * 10.4, R + 0.085); return <Prop key={s} id="lanternPost" position={[x, 0, z]} rotation-y={-s * 10.4 * D2R} /> })}

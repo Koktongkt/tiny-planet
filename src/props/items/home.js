@@ -2,8 +2,9 @@
 // Chunky on purpose: thick tops, stubby round legs, big knobs, puffy cushions, every edge rounded, bodies that bulge a
 // little (belly / taper), and details drawn big enough to read from the game camera.
 import { defineProp, textile } from '../kit.js'
-import { SphereGeometry } from 'three'
+import { SphereGeometry, Matrix4 } from 'three'
 import { lanternBody } from './house.js'
+import { flat, heart, petals } from './softMats.js'
 
 const PI = Math.PI
 const legs4 = (k, w, d, h, r = 0.026, name = 'woodDark', y0 = 0) => { for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.pill([r, h], [sx * w / 2, y0 + h / 2, sz * d / 2], name, { bevel: 0.35, taper: -0.2 }) }
@@ -38,25 +39,29 @@ defineProp('roundTable', { name: 'Round table', size: [0.42, 0.24, 0.42], tags: 
   k.pill([0.2, 0.048], [0, 0.135, 0], 'top', { bevel: 0.48, seg: 32 })
   k.pill([0.16, 0.025], [0, 0.105, 0], 'leg', { bevel: 0.3, out: false })
   for (let i = 0; i < 3; i++) { const a = i / 3 * PI * 2 + 0.5; k.stick([0.026, 0.13], [Math.sin(a) * 0.105, 0.055, Math.cos(a) * 0.105], 'leg', { rot: [-Math.cos(a) * 0.25, 0, Math.sin(a) * 0.25], taper: -0.25 }) }
-  k.box([0.3, 0.01, 0.12], [0, 0.162, 0], 'cloth', { r: 0.004, rot: [0, 0.3, 0], pattern: 'gingham', tile: 3 })
+  // a round cloth with a scalloped edge and a pink dot in every scallop
+  flat(k, petals(0.151, 0.151, 14, 0.086, 0.8), 0.156, 0.008, 'cloth', { out: true })
+  for (let i = 0; i < 14; i++) { const a = i / 14 * PI * 2; k.ball([0.006, 0.002, 0.006], [Math.cos(a) * 0.129, 0.164, Math.sin(a) * 0.129], 'rose', { out: false, lo: [8, 6] }) }
   if (o.lantern) { k.pill([0.024, 0.012], [0.1, 0.168, 0.04], 'woodDark', { bevel: 0.4 }); k.pill([0.022, 0.04], [0.1, 0.193, 0.04], '#ffcf72', { glow: true, bevel: 0.2, belly: 0.1 }); k.dome([0.024, 0.018, 0.024], [0.1, 0.212, 0.04], 'woodDark'); k.halo([0.1, 0.195, 0.04], 0.08) }
   if (o.vase !== false) { k.pill([0.032, 0.05], [-0.02, 0.19, -0.04], 'white', { bevel: 0.45, belly: 0.25 })
     for (let i = 0; i < 5; i++) { const a = i * 1.3; k.daisy([-0.02 + Math.sin(a) * 0.03 * (i ? 1 : 0), 0.255 + (i % 2) * 0.014, -0.04 + Math.cos(a) * 0.03 * (i ? 1 : 0)], 0.026) } }
 })
 
-defineProp('pouf', { name: 'Pouf', size: [0.2, 0.1, 0.2], tags: ['living'], pal: { body: 'orange', top: '#f8b862', button: 'woodDark' } }, (k) => {
-  k.pill([0.088, 0.085], [0, 0.043, 0], 'body', { bevel: 0.45, belly: 0.16 })
-  k.puff([0.15, 0.03, 0.15], [0, 0.088, 0], 'top', { bulge: 0.9, out: false })
-  k.ball([0.016, 0.009, 0.016], [0, 0.105, 0], 'button', { out: false })
+defineProp('pouf', { name: 'Pouf', size: [0.2, 0.1, 0.2], tags: ['living'], pal: { body: 'orange', top: '#f8b862' } }, (k) => {
+  // a plump flower: eight soft lobes gathered into a daisy button (she and Mochi sit at ~0.105)
+  for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; k.ball([0.041, 0.046, 0.05], [Math.sin(a) * 0.054, 0.047, Math.cos(a) * 0.054], i % 2 ? 'body' : 'top', { rot: [0, a, 0], lo: [14, 10] }) }
+  k.ball([0.05, 0.02, 0.05], [0, 0.082, 0], 'top', { out: false })
+  k.daisy([0, 0.104, 0], 0.03, 'white', 'quilt', [8, 6])
 })
 
-defineProp('stool', { name: 'Stool', size: [0.16, 0.14, 0.16], tags: ['living'], pal: { seat: 'woodLight', leg: 'wood' } }, (k) => {
-  k.pill([0.078, 0.034], [0, 0.125, 0], 'seat', { bevel: 0.48, belly: 0.06 })
+defineProp('stool', { name: 'Stool', size: [0.16, 0.14, 0.16], tags: ['living'], pal: { seat: 'woodLight', leg: 'wood', cushion: 'rose' } }, (k) => {
+  k.pill([0.078, 0.034], [0, 0.112, 0], 'seat', { bevel: 0.48, belly: 0.06 })
+  k.ball([0.07, 0.022, 0.07], [0, 0.132, 0], 'cushion'); k.ball([0.01, 0.005, 0.01], [0, 0.153, 0], 'cream', { out: false, lo: [8, 6] })
   for (let i = 0; i < 3; i++) { const a = i / 3 * PI * 2; k.stick([0.018, 0.13], [Math.sin(a) * 0.05, 0.06, Math.cos(a) * 0.05], 'leg', { rot: [-Math.cos(a) * 0.24, 0, Math.sin(a) * 0.24], taper: -0.25 }) }
   k.ring(0.042, 0.009, [0, 0.05, 0], 'leg', { rot: [PI / 2, 0, 0], out: false })
 })
 
-defineProp('woodStove', { name: 'Wood stove', size: [0.42, 0.9, 0.42], tags: ['kitchen', 'warm', 'light'], pal: { body: 'iron', dark: 'ironDark', hearth: 'stone', trim: 'brass' }, opts: { flue: 0 } }, (k, o) => {
+defineProp('woodStove', { name: 'Wood stove', size: [0.42, 0.9, 0.42], tags: ['kitchen', 'warm', 'light'], pal: { body: 'iron', dark: 'ironDark', hearth: 'stone', trim: 'brass', kettle: '#f3b3ad' }, opts: { flue: 0 } }, (k, o) => {
   k.pill([0.21, 0.03], [0, 0.015, 0.02], 'hearth', { bevel: 0.45, seg: 32 })
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.pill([0.02, 0.05], [sx * 0.08, 0.055, sz * 0.06], 'dark', { bevel: 0.4, taper: -0.3 })
   k.box([0.24, 0.22, 0.2], [0, 0.18, 0], 'body', { r: 0.06, belly: 0.1 })
@@ -66,6 +71,9 @@ defineProp('woodStove', { name: 'Wood stove', size: [0.42, 0.9, 0.42], tags: ['k
   for (const a of [-.14, .14]) k.stick([.009, .096], [0, .115, .111], '#633b2a', { rot: [0, 0, PI / 2 + a], out: false })
   k.archFrame(0.13, 0.04, 0.014, 0.012, [0, 0.1, 0.12], 'trim', { out: false })
   k.knob([0.095, 0.15, 0.112], 'trim', 0.018)
+  { const x = 0.07, y = 0.318, z = 0.055 // a round enamel kettle keeping warm on top
+    k.ball([0.046, 0.038, 0.046], [x, y + 0.036, z], 'kettle'); k.pill([0.024, 0.01], [x, y + 0.074, z], 'cream', { bevel: 0.45 }); k.ball(0.009, [x, y + 0.086, z], 'trim', { out: false, lo: true })
+    k.stick([0.01, 0.05], [x - 0.05, y + 0.046, z + 0.012], 'kettle', { rot: [0, 0, 0.8] }); k.ring(0.036, 0.0065, [x, y + 0.08, z], 'woodDark', { scale: [0.036, 0.042, 0.036] }) }
   // flue: up from the stove, then (opts.flue > 0) an elbow back through the wall and a chimney outside with a cap
   const fl = o.flue || 0, top = fl ? 0.76 : 0.84
   k.pill([0.042, top - 0.31], [0, 0.31 + (top - 0.31) / 2, -0.02], 'body', { bevel: 0.03 })
@@ -123,12 +131,12 @@ defineProp('flowerPot', { name: 'Daisy pot', size: [0.17, 0.2, 0.17], tags: ['pl
   for (let i = 0; i < 7; i++) { const a = i * 0.9, r = i ? 0.045 : 0; k.stick([0.003, 0.07], [Math.sin(a) * r * 0.7, 0.13, Math.cos(a) * r * 0.7], 'leafDark', { out: false }); k.daisy([Math.sin(a) * r, 0.17 + (i % 2) * 0.02, Math.cos(a) * r], 0.05) }
 })
 
-defineProp('wardrobe', { name: 'Wardrobe', size: [0.38, 0.66, 0.24], tags: ['bedroom'], pal: { body: 'wood', panel: 'woodLight', crown: 'woodDark', knob: 'brass', box: '#e9c486' } }, (k, o) => {
-  for (const sx of [-1, 1]) k.pill([0.028, 0.045], [sx * 0.14, 0.022, 0.06], 'crown', { bevel: 0.4, taper: -0.3 })
-  k.box([0.34, 0.56, 0.22], [0, 0.32, 0], 'body', { r: 0.05, belly: 0.06 })
-  k.box([0.38, 0.05, 0.25], [0, 0.615, 0], 'crown', { r: 0.022 })
-  for (const s of [-1, 1]) { panel(k, [0.14, 0.43, 0.02], [s * 0.078, 0.33, 0.115], 'panel'); k.knob([s * 0.02, 0.35, 0.13], 'knob', 0.019) }
-  if (o.box !== false) { k.box([0.17, 0.09, 0.15], [0.05, 0.685, 0], 'box', { r: 0.015, rot: [0, 0.12, 0] }); k.box([0.18, 0.015, 0.16], [0.05, 0.728, 0], '#dcae6a', { r: 0.006, rot: [0, 0.12, 0] }) }
+defineProp('wardrobe', { name: 'Wardrobe', size: [0.38, 0.66, 0.24], tags: ['bedroom'], pal: { body: 'wood', panel: 'woodLight', base: 'woodDark', knob: 'brass' } }, (k) => {
+  // round-shouldered, with a heart cut in each door
+  k.arch(0.35, 0.44, 0.2, [0, 0.04, 0], 'body', { bevel: 0.018 }); k.arch(0.29, 0.44, 0.012, [0, 0.075, 0.115], 'trim', { bevel: 0.004, out: false, hi: 0 })
+  k.arch(0.278, 0.44, 0.02, [0, 0.081, 0.114], 'panel', { bevel: 0.006, out: false }); k.box([0.007, 0.56, 0.008], [0, 0.36, 0.128], 'trim', { r: 0.003, out: false, hi: 0 })
+  for (const s of [-1, 1]) { k.within(new Matrix4().makeRotationX(PI / 2).setPosition(s * 0.072, 0.47, 0.126), () => flat(k, heart(0.034), 0, 0.007, 'trim')); k.ball(0.021, [s * 0.026, 0.32, 0.138], 'knob') }
+  k.box([0.36, 0.05, 0.225], [0, 0.065, 0], 'base', { r: 0.022 })
 })
 
 defineProp('nightstand', { name: 'Nightstand + mushroom lamp', size: [0.19, 0.3, 0.18], tags: ['bedroom', 'light'], pal: { body: 'wood', drawer: 'woodLight', knob: 'woodDark', stem: 'cream', cap: 'glow' } }, (k) => {

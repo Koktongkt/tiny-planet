@@ -75,14 +75,16 @@ export function Talk({ P }) {
     if (HOME.inside !== TALK.lastInside) { if (TALK.lastInside && !HOME.inside) noteActivity('indoors'); TALK.lastInside = HOME.inside }
     if (n.current++ % 3) return place()
     let best = null, bd = NEAR
-    if (VIEW.mode === 'follow' && !HOME.inside && !HOME.alt && !modal()) for (const roster of rosters) for (const c of roster) { if (!c.obj || !c.obj.visible || !c.ready || c.pendingModel) continue; c.obj.getWorldPosition(_w); const d = _w.distanceTo(P.wPos); if (d < bd) { bd = d; best = c } }
+    if (VIEW.mode === 'follow' && !HOME.inside && !HOME.alt) for (const roster of rosters) for (const c of roster) { if (!c.obj || !c.obj.visible || !c.ready || c.pendingModel) continue; c.obj.getWorldPosition(_w); const d = _w.distanceTo(P.wPos); if (d < bd) { bd = d; best = c } }
     // The keeper can be behind the counter. Use the serving edge for reach
     // and the character's actual head for the shared dialogue overlay.
-    if(VIEW.mode==='follow'&&!HOME.inside&&!HOME.alt&&!modal()&&TALK.keeper?.ready){
+    if(VIEW.mode==='follow'&&!HOME.inside&&!HOME.alt&&TALK.keeper?.ready){
       const d=TALK.keeper.distance(P)
       if(d<bd){best=TALK.keeper;bd=d}
     }
     if (TALK.open && (HOME.inside || HOME.alt || VIEW.mode !== 'follow')) close()
+    TALK.beside = best // who the open satchel can give to; near (the bubble, E and G) rests while a menu is open
+    if (modal()) { best = null; bd = NEAR }
     TALK.nearD = bd; if (best !== TALK.near) { TALK.near = best; bump() }
     place()
   })

@@ -291,8 +291,8 @@ class Builder {
   // a bunch of leaves around a stem tip: n leaves of length l, each a plump almond shape leaning outward
   leaves(pos, n, l, name = 'leaf', o = {}) { for (let i = 0; i < n; i++) { const a = i * 2.39996 + (o.phase || 0), tilt = (o.tilt ?? 0.9) + (i % 3) * 0.15, rr = l * 0.5 * Math.sin(tilt)
       this.ball([l * 0.26, l * 0.5, l * 0.11], [pos[0] + Math.sin(a) * rr, pos[1] + (o.up ?? 0) + Math.cos(tilt) * l * 0.5 + (i % 2) * l * 0.08, pos[2] + Math.cos(a) * rr], i % 3 === 0 ? (o.alt || 'leafLight') : name, { rot: [tilt, a, 0], order: 'YXZ', out: o.out ?? true }) } return this }
-  // a daisy (white petals + yellow eye) facing up
-  daisy(pos, r = 0.02, petal = 'white', eye = 'quilt') { for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; this.ball([r * 0.46, r * 0.16, r * 0.26], [pos[0] + Math.sin(a) * r * 0.55, pos[1], pos[2] + Math.cos(a) * r * 0.55], petal, { rot: [0, a, 0], out: false }) } return this.ball([r * 0.36, r * 0.22, r * 0.36], [pos[0], pos[1] + r * 0.08, pos[2]], eye, { out: false }) }
+  // a daisy (white petals + yellow eye) facing up; lo as for ball()
+  daisy(pos, r = 0.02, petal = 'white', eye = 'quilt', lo = false) { for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; this.ball([r * 0.46, r * 0.16, r * 0.26], [pos[0] + Math.sin(a) * r * 0.55, pos[1], pos[2] + Math.cos(a) * r * 0.55], petal, { rot: [0, a, 0], out: false, lo }) } return this.ball([r * 0.36, r * 0.22, r * 0.36], [pos[0], pos[1] + r * 0.08, pos[2]], eye, { out: false, lo }) }
   // for instancing: the merged toon body (+ petalTint: 1 on parts added with tint; leafMask: 1 on parts added with leaf,
   // which take the season tint and the crown wind) and the outline hull (or null)
   geos() {

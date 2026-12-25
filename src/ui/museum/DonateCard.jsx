@@ -3,14 +3,13 @@
 // thanks her (one of HOSHINO_LINES.donate) until closed. mode 'inspect': a donated piece seen in the hall (plaque + day).
 import React, { useState } from 'react'
 import { Icon, IconDefs } from '../../game/icons.jsx'
-import { registerFishIcons } from '../../art/fish/icons.jsx'
 import { registerRelicIcons } from '../../art/museum/icons.jsx'
 import { HoshinoPortrait } from '../../art/museum/portrait.jsx'
 import { PLAQUE_TEXT, HOSHINO_LINES, FISH_TEXT } from '../../game/itemsC.js'
 import { entryName, entryBlurb } from '../journal/text.js'
 import '../../art/parchment.css'
 import './donate.css'
-registerFishIcons(); registerRelicIcons()
+registerRelicIcons()
 const kindOf = (id) => (FISH_TEXT[id] ? 'fish' : 'relic')
 const X = () => <svg viewBox="0 0 24 24"><path d="M6 6 L18 18 M18 6 L6 18" /></svg>
 export function DonateCard({ itemId, onDonate, onClose, onCatalogue, mode = 'donate', donatedDay, have, line }) {

@@ -22,7 +22,7 @@ ring are cream as well, by day and at night. Only the old world's ride card is s
 | [museum.css](../src/ui/museum/museum.css) (`mu`) | Museum |
 | [glass.css](../src/ui/glass/glass.css) (`g-`) | Everything on the screen while she plays: clock, buttons, item bar, map ring, action prompts, small messages, placing. The `g-glass` class keeps its old name |
 | [Face.jsx](../src/ui/pocket/Face.jsx) | A neighbour's portrait: journal, errands, Grandma's note |
-| [cook.css](../src/game/cook/cook.css), [angling.css](../src/ui/fish/angling.css), [photo.css](../src/ui/photo/photo.css), [tutorial.css](../src/ui/tutorial/tutorial.css) | Stirring, fishing, photo mode, Grandma's note |
+| [cook.css](../src/game/cook/cook.css), [handline.css](../src/ui/fish/handline.css), [photo.css](../src/ui/photo/photo.css), [tutorial.css](../src/ui/tutorial/tutorial.css) | Stirring, fishing, photo mode, Grandma's note |
 
 Rules for a new menu:
 
@@ -92,12 +92,17 @@ things around the chosen one making room, and poking the big picture.
 - **A new find waves** under a green sparkle until she taps it. What she has tapped is remembered until the game is closed,
   not in the save.
 - **Eating** ([play.js](../src/ui/pocket/play.js), [bites.js](../src/ui/pocket/bites.js)): six bites with crumbs in the food's own
-  colours, until nothing is left. If she has more, the next one pops in. **Giving** floats the thing off with hearts, or without
-  them if the neighbour dislikes it. Both draw on `<body>`, because giving closes the menu, and remove themselves.
+  colours, until nothing is left. If she has more, the next one pops in. It is
+  drawn on `<body>` and removes itself.
+- **Giving**: a very small face of the neighbour pops up at the top right of the thing, with a small heart that beats (no
+  heart if they dislike it). The menu holds still for a second and a half, even if it was the last one. Then it closes and
+  the neighbour answers in the talk box ([thanks.js](../src/ui/gifts/thanks.js)). The satchel gives
+  to whoever she stood beside when she opened it (`TALK.beside`). KT's own idea, after seeing it float off with hearts, tied in a
+  cloth, handed to a big face, and carried by a cloud. The big heart in the middle of the screen no longer shows for these gifts.
 - **Soft pops** ([taps.js](../src/ui/pocket/taps.js)): one note for each kind of thing. Put `onClickCapture={tapSound}` on the
   menu's root. The sounds follow the Sounds slider and mute.
 
-With reduced motion on, nothing moves, and food and gifts simply go. The sounds stay.
+With reduced motion on, nothing moves: food simply goes, and the little face and heart just appear. The sounds stay.
 
 ## Item pictures
 

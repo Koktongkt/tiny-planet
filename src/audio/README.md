@@ -67,7 +67,7 @@ Where each sound is triggered. Nothing below needs Codor's wiring; it is all hoo
 | Pip's panting | the recorded loop (`pip.js`), level = `DOG.breath` × `pipNear` | 10 Hz, `hooks.js tick` |
 | Mochi's meows | recorded `meow` / `mew` (`mochi.js`), called by `Cat.jsx` as `__tpAudio.mochi(kind)` with her mouth opening in time: a mew when petted or coming to say hello, a meow when her bowl is filled, a chattering mew at a bird on the sill, now and then a squeak in a yawn; level from her distance to her in the room (`mochiNear`) | direct call |
 | Mochi's purr | the recorded loop (`mochi.js`), level = `CAT.purr` (petted, weaving round her ankles, kneading) × `mochiNear` | 10 Hz, `hooks.js tick` |
-| bobber lands / bite / reeling / catch / slipped | `plop`, `bite`, `reel` ratchet (rate follows the net's lift `bv`), `catch`, `catch_rare` (koi, sea_bream), `catch_legend` (lake_lord), `slip` | diffs `window.__fishSt` (UI.jsx) |
+| bobber lands / bite / reeling / catch / slipped | `plop`, `bite`, `reel` clicks (`Handline.jsx` plays them, higher as the line tightens), `catch`, `catch_rare` (koi, sea_bream), `catch_legend` (lake_lord), `slip` | diffs `window.__fishSt` (UI.jsx) |
 | dialogue page | `hmm` / `hmm2` / `hmm3` for Professor Hoshino (`key === 'scholar'`); `talk` chirps at a per-villager pitch for everyone else | diffs `window.__talk.open/page` |
 | panel open / close | `page` (journal), `ui_open`, `ui_close` | diffs `G.ui.panel` |
 | item into the bag / coins | `bag` (throttled), `coin` / `coin_spend` | diffs `G.s.inv` |

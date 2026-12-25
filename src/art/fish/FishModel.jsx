@@ -9,7 +9,7 @@ import { buildFishGeometry } from './geometry.js'
 import { fishMaterial, fishInkMaterial, fishHullGeometry, FISH_U } from './material.js'
 export { buildFishGeometry, fishMaterial, fishInkMaterial, fishHullGeometry, FISH_U }
 export const setFishSwim = (v) => { FISH_U.uSwim.value = v }
-const lodOf = (quality) => quality === 'lo' ? 'lo' : 'hi'
+const lodOf = (quality) => quality === 'lo' || quality === 'fine' ? quality : 'hi'
 export function FishModel({ id, size = 30, scale = 0.35, quality = 'hi', ink, ...props }) {
   const geo = buildFishGeometry(id, lodOf(quality)), hull = fishHullGeometry(geo), s = (size / 100) * scale
   const inkMat = fishInkMaterial(ink ?? Math.max(0.0008, Math.min(0.006, s * 0.035)))
