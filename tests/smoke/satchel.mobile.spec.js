@@ -6,7 +6,7 @@ import { watchErrors, boot } from './helpers.js'
 test('phone satchel, guide, recipes and journal', async ({ page }) => {
   test.setTimeout(480_000)
   const w = watchErrors(page)
-  await boot(page, '?enter&nosave&t=day&out&at=home&give=flower:4,reed:2,wood:9,mushroom:5,water:3,rice:7,berries:8,jam:3,soup:2,shell:4,crystal:2,tea:5,herbs:3,honey:2,wreath:1,onigiri:2,wool:6,clay:4')
+  await boot(page, '?enter&nosave&t=day&out&at=home&give=flower:6,reed:2,wood:9,mushroom:5,water:3,rice:7,berries:8,jam:3,soup:2,shell:4,crystal:2,tea:5,herbs:3,honey:2,wreath:1,onigiri:2,wool:6,clay:4')
   await page.waitForFunction(() => window.__scReady && window.__game.G.making, null, { timeout: 150_000, polling: 250 })
   const inv = id => page.evaluate(id => window.__game.G.s.inv[id] || 0, id)
   const pocket = page.locator('.pp'), item = id => pocket.locator(`.pk-item[data-id=${id}]`), menu = pocket.locator('.pk-menu')

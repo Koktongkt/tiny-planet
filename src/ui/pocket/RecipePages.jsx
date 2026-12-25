@@ -50,7 +50,7 @@ export function RecipePage({ here: { id }, s, go, making, update }) {
   const n = j.ready ? Math.max(1, Math.min(wanted, j.max || 1)) : 1, first = j.gaps[0]
   const seek = k => fieldGuide.includes(k) ? { sec: 'guide', page: 'entry', id: k } : book.some(x => x !== r && x.icon === k) ? { sec: 'recipes', page: 'recipe', id: k } : relatedTo(k).some(x => x !== r) ? { sec: 'recipes', page: 'uses', id: k } : null
   const track = () => { s.satchel.tracked = tracked ? '' : r.id; update() }
-  const place = isMeal(r) ? 'the stove' : r.station === 'Workbench' ? 'the bench by your home' : r.station.toLowerCase()
+  const place = isMeal(r) ? 'the stove' : r.station === 'Workbench' ? 'the bench by your home' : 'the ' + r.station.toLowerCase()
   return <div className="pk-scroll pp-sheet">
     <Hero><Art id={r.icon}/></Hero><Title>{r.name}</Title>
     {perfected(s, r.icon) && <p className="pp-note">✦ Cooked perfectly</p>}
