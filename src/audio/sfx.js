@@ -1,6 +1,7 @@
 // Activity sound effects: short, soft, procedural (original synthesis). Each is rendered ONCE into a mono AudioBuffer
 // (≤ 2.6 s at 32 kHz, < 2 ms of JS each, on first use or in idle slices after start) and replayed as one buffer source +
 // one gain. Recipes are pure (sfx.test via render()); createSfx() is the WebAudio side.
+import { priority, victim } from './spatial.js'
 import { effectLayer } from './layers.js'
 import { partial, bell, tone, noise, norm, tail, mtof } from './dsp.js'
 export const SR = 24000
@@ -118,21 +119,56 @@ const VAR = { step_grass: 3, step_wood: 3, step_stone: 3, step_wet: 3, talk: 3 }
 export function render(name, seed = 1) { const D = DEF[name]; if (!D) return null; const x = new Float32Array(Math.round(D[0] * SR)); D[2](x, SR, seed); return tail(norm(x, 0.85), SR) }
 
 export function createSfx(ctx, out, buses) {
-  const cache = {}, live = [], MAX = 12
-  const get = (name, k = 0) => { const key = name + k; if (cache[key]) return cache[key]; const x = render(name, k + 1); if (!x) return null; const b = ctx.createBuffer(1, x.length, SR); b.getChannelData(0).set(x); return (cache[key] = b) }
+  const cache = new Map(), live = [], MAX = 12
+  const limit = 5 * 1024 * 1024
+  let bytes = 0, timer, disposed = false
+  function get(name, k = 0) {
+    const key = name + ':' + k
+    if (cache.has(key)) {
+      const hit = cache.get(key)
+      cache.delete(key)
+      cache.set(key, hit)
+      return hit
+    }
+    const x = render(name, k + 1)
+    if (!x) return null
+    const b = ctx.createBuffer(1, x.length, SR)
+    b.getChannelData(0).set(x)
+    if (x.byteLength > limit) return b
+    while (bytes + x.byteLength > limit) {
+      const oldest = cache.keys().next().value
+      bytes -= cache.get(oldest).length * 4
+      cache.delete(oldest)
+    }
+    bytes += x.byteLength
+    cache.set(key, b)
+    return b
+  }
   /** play(name, { at: ctx time, delay: s, vol, rate, pan }) -> true if it exists */
   function play(name, o = {}) {
+    if (disposed) return false
     const D = DEF[name]; if (!D) return false
     const b = get(name, VAR[name] ? (Math.random() * VAR[name]) | 0 : 0); if (!b) return false
-    while (live.length >= MAX) { const a = live.shift(); try { a.stop() } catch (e) {} }
+    if (live.length >= MAX) {
+      const i = victim(live, name)
+      if (i < 0) return true // handled silently, no legacy fallback blip
+      live.splice(i, 1)[0].source.stop()
+    }
     const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = o.rate || 1; g.gain.value = (o.vol ?? 1) * D[1]
     let last = g; s.connect(g)
     if (o.pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = o.pan; g.connect(p); last = p }
-    last.connect(buses?.[effectLayer(name)] ?? out); s.start(o.at ?? ctx.currentTime + (o.delay || 0)); live.push(s)
-    s.onended = () => { const i = live.indexOf(s); if (i >= 0) live.splice(i, 1); s.disconnect(); g.disconnect(); if (last !== g) last.disconnect() }
+    last.connect(buses?.[effectLayer(name)] ?? out); s.start(o.at ?? ctx.currentTime + (o.delay || 0)); live.push({ source: s, priority: priority(name) })
+    s.onended = () => { const i = live.findIndex(v => v.source === s); if (i >= 0) live.splice(i, 1); s.disconnect(); g.disconnect(); if (last !== g) last.disconnect() }
     return true
   }
   /** render everything in small idle slices so the first fanfare never costs a frame */
-  function warm() { const names = Object.keys(DEF), go = () => { const t = performance.now(); while (names.length && performance.now() - t < 4) { const n = names.shift(); for (let k = 0; k < (VAR[n] || 1); k++) get(n, k) } if (names.length) setTimeout(go, 30) }; setTimeout(go, 200) }
-  return { play, warm, get }
+  function warm() { const names = Object.keys(DEF), go = () => { const t = performance.now(); while (names.length && performance.now() - t < 4) { const n = names.shift(); for (let k = 0; k < (VAR[n] || 1); k++) get(n, k) } if (names.length) timer = setTimeout(go, 30) }; timer = setTimeout(go, 200) }
+  function dispose() {
+    disposed = true
+    clearTimeout(timer)
+    for (const voice of live.splice(0)) voice.source.stop()
+    cache.clear()
+    bytes = 0
+  }
+  return { play, warm, get, dispose, get cacheBytes() { return bytes } }
 }

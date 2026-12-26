@@ -131,16 +131,23 @@ export function squirrelVisit(site,delay=4,animal=forestSquirrel()){
   return visit
 }
 
-function callBird(reply){
+function callBird(reply,n){
   const bus=globalThis.__tpAudio,ctx=bus?.ctx
   if(!bus?.sfx||ctx?.state!=='running')return
+  const pos=bus.position?.(n,5)
+  if(!pos?.gain)return
   const voice=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime
   voice.frequency.setValueAtTime(reply?2260:1760,t)
   voice.frequency.exponentialRampToValueAtTime(reply?1510:2470,t+.14)
   gain.gain.setValueAtTime(.0001,t)
-  gain.gain.exponentialRampToValueAtTime(.018,t+.024)
+  gain.gain.exponentialRampToValueAtTime(.018*pos.gain,t+.024)
   gain.gain.exponentialRampToValueAtTime(.0001,t+.17)
-  voice.connect(gain).connect(bus.wildlife ?? bus.sfx);voice.start(t);voice.stop(t+.18)
+  const pan=ctx.createStereoPanner?.()
+  voice.connect(gain)
+  if(pan){pan.pan.value=pos.pan;gain.connect(pan)}
+  ;(pan||gain).connect(bus.wildlife ?? bus.sfx)
+  voice.onended=()=>{voice.disconnect();gain.disconnect();pan?.disconnect()}
+  voice.start(t);voice.stop(t+.18)
 }
 // what a rabbit does on arriving somewhere: mostly graze, and now and then something of its own. Seconds each needs.
 const HABITS=[[.15,'tall',TALL+.4],[.24,'scratch',2.6],[.35,'wash',3.4],[.47,'rest',7]]
@@ -357,7 +364,7 @@ export function forestWildlife(grove,north=[]){
       reply.model.scale.setScalar(host.a.model.scale.x*smooth(min(u,1-u)/.05))
       const rhythm=name==='chorus'?12:8,beat=Math.floor(u*rhythm)
       if(beat>=2&&beat<rhythm-1&&host.a.perched){
-        if(beat!==note){callBird(beat%2);note=beat}
+        if(beat!==note){callBird(beat%2,host.a.n);note=beat}
         const b=beat%2?reply.nodes:host.a.nodes
         b.bill.rotation.x=-.53*max(0,sin(PI*(u*rhythm-beat)))
         b.chin.rotation.x=-b.bill.rotation.x
@@ -421,7 +428,7 @@ export function forestWildlife(grove,north=[]){
       if(call){
         const beat=Math.floor(event.u*8)
         if(event.actors[beat%event.actors.length]===v.a){
-          if(event.beat!==beat){event.beat=beat;callBird(beat%2)}
+          if(event.beat!==beat){event.beat=beat;callBird(beat%2,v.a.n)}
           v.a.nodes.bill.rotation.x=-.52*max(0,sin(PI*(event.u*8-beat)))
           v.a.nodes.chin.rotation.x=-v.a.nodes.bill.rotation.x
         }

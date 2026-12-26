@@ -351,7 +351,7 @@ export function MeadowMill({player, home}) {
     // One sound per half-turn, so the cadence follows the actual axle.
     if (Math.floor(-rotor.z / Math.PI) !== before && player && !home?.inside && !home?.alt && !window.__museum?.inside) {
       const vol = axleVolume(player.n.angleTo(MILL) * R)
-      if (vol > 0) window.__tpAudio?.fx?.('mill_axle', {vol, rate:.83+.29*speed.current})
+      if (vol > 0) window.__tpAudio?.fx?.('mill_axle', {source:MILL, vol, rate:.83+.29*speed.current})
     }
   })
   const { frame, body, sails, hub, s } = parts

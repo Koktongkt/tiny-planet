@@ -2,6 +2,8 @@
 // score (music/player.js, its own chunk, a few seconds later) and the activity SFX (sfx.js + hooks.js).
 // Contract (roadmap/stage-b-contract.md): startAudio({ getListener, getZones }) -> { setVolume, setMusic, setSfx, mute, dispose, sfx }
 // Extra: getAudioSettings() -> { volume, music, sfx, muted } (for <SettingsPanel value>), onAudioSettings(fn) -> unsubscribe.
+import { directional, spatial, focus } from './spatial.js'
+import { R } from '../world.js'
 import { marketAmbience } from './market.js'
 import { beeHum } from './bees.js'
 import { buildGraph } from './engine.js'
@@ -46,15 +48,10 @@ const TRACKS = {
 // which songs play outside: day (and evening) on dry days, any time it rains, and at night (music/player.js moods)
 const MOODS = { outdoor: ['outdoor', 'sunny'], 'outdoor:rain': ['misty', 'puddle'], 'outdoor:night': ['glade', 'firefly'] }
 let PRE = null
-/** start loading the score chunk and the opening place's recording now (called at the Start press, before the reveal) */
-export function preloadMusic(ctx, loc) {
-  if (PRE || !(SET.music > 0)) return
-  const H = window.__home, where = loc || (H && H.inside === false ? 'outdoor' : 'house'), t = TRACKS[where]
-  const decoded = fetch(t.url).then(r => { if (!r.ok) throw new Error(`Music request failed (${r.status})`); return r.arrayBuffer() }).then(d => ctx.decodeAudioData(d))
-  decoded.catch(() => {})
-  PRE = { player: import('./music/player.js'), decoded: { [where]: decoded } }
+// Warm only code. The media element owns the compressed stream after reveal.
+export function preloadMusic() {
+  if (!PRE && SET.music > 0) PRE = import('./music/player.js')
 }
-
 let API = null
 export function startAudio(opts = {}) {
   if (API) return API
@@ -62,8 +59,11 @@ export function startAudio(opts = {}) {
   let ctx = opts.ctx
   if (!ctx) try { ctx = new (window.AudioContext || window.webkitAudioContext)() } catch (e) { return (API = { setVolume() {}, setMusic() {}, setSfx() {}, mute() {}, dispose() {}, sfx() { return false } }) }
   const E = buildGraph(ctx, undefined, true), getL = opts.getListener || defaultListener, getZ = opts.getZones || zonesAt
-  const market = marketAmbience(ctx, E.amb), bees = beeHum(ctx, E.wildlife)
-  const S = createSfx(ctx, E.sfx, E.buses); S.steps = createSteps(ctx, E.buses.footsteps); S.pip = createPip(ctx, E.buses.animals); S.mochi = createMochi(ctx, E.buses.animals); const H = hookGame(S) // S.steps: her recorded footsteps (a small sprite, fetched now)
+  const dog = directional(ctx, E.buses.animals), cat = directional(ctx, E.buses.animals)
+  const crowd = directional(ctx, E.amb)
+  const position = (source, range, L = getL()) => L.inside ? { gain: 0, pan: 0 } : spatial(L.n, source, L.right, R, range)
+  const market = marketAmbience(ctx, crowd.input), bees = beeHum(ctx, E.wildlife)
+  const S = createSfx(ctx, E.sfx, E.buses); S.steps = createSteps(ctx, E.buses.footsteps); S.pip = createPip(ctx, dog.input); S.mochi = createMochi(ctx, cat.input); const H = hookGame(S) // S.steps: her recorded footsteps (a small sprite, fetched now)
   const D = window.__audio = { ctx, E, S, H, ticks: 0, tickMs: 0, tickMax: 0, buildMs: 0, mix: null, music: null, scene: null }
   // act.js blip(kind) asks play() first; anything else can call __tpAudio.sfx(name, { delay, vol, rate, pan })
   // pip(kind): Pip's recorded 'woof' (gentle) or 'bark' (happy), at his distance from her (synthesized bark until the sprite loads)
@@ -73,13 +73,19 @@ export function startAudio(opts = {}) {
   const mochi = (kind, o = {}) => { const vol = (o.vol ?? 1) * mochiNear(window.__home, window.__cat); if (vol <= 0.01) return true
     return S.mochi.play(kind, { ...o, vol }) || S.play('meow', { ...o, vol: vol * (kind === 'mew' ? 0.6 : 1), rate: kind === 'mew' ? 1.25 : 1 }) }
   const bank=activityBank(ctx,E.sfx,()=>!SET.muted&&SET.volume>0&&SET.sfx>0&&!document.hidden)
-  window.__tpAudio = { activity:bank.play, applyLayers: E.applyLayers, wildlife: E.wildlife, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx: (name, o) => S.play(name, o), pip, mochi, roofChirp: E.roofChirp }
+  function fx(name, o) {
+    if (!o?.source) return S.play(name, o)
+    const { gain, pan } = position(o.source, o.range)
+    return gain > 0 && S.play(name, { ...o, pan, vol: gain * (o.vol ?? 1) })
+  }
+  window.__tpAudio = { position, activity:bank.play, applyLayers: E.applyLayers, wildlife: E.wildlife, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx, pip, mochi, roofChirp: E.roofChirp }
   S.warm()
 
   const applyMaster = (tc = 0.25) => {
     const on = !SET.muted && SET.volume > 0 && !document.hidden
     E.master.gain.setTargetAtTime(on ? SET.volume * AMB_LEVEL : 0, ctx.currentTime, tc)
     E.music.gain.setTargetAtTime(SET.music * MUSIC_LEVEL, ctx.currentTime, 0.6)
+    M?.pause(!on || !SET.music)
     if(!on||!SET.sfx)bank.silence()
     E.sfx.gain.setTargetAtTime((SET.sfx ?? 0.8) * SFX_LEVEL, ctx.currentTime, 0.1)
     // 'interrupted' (iOS: call, Siri, lock screen) needs a resume too; arm.js retries on the next tap if this one is refused
@@ -92,11 +98,10 @@ export function startAudio(opts = {}) {
   const loadMusic = () => {
     if (M || loading || opts.music === false || !(SET.music > 0)) return
     loading = true
-    // a preloaded decode is handed over once (take), so the player still frees a recording when she leaves its place
-    const take = (k) => () => { const p = PRE && PRE.decoded[k]; if (p) PRE.decoded[k] = null; return p }
-    ;(PRE ? PRE.player : import('./music/player.js')).then(m => {
-      if (!API) return
-      M = D.music = m.createMusic(ctx, E.music, { moods: MOODS, recordings: Object.fromEntries(Object.entries(TRACKS).map(([k, t]) => [k, { ...t, take: take(k) }])) })
+    ;(PRE || import('./music/player.js')).then(m => {
+      if (!API || window.__audio !== D) return
+      const streams = typeof Audio === 'function' && !!ctx.createMediaElementSource
+      M = D.music = m.createMusic(ctx, E.music, { moods: MOODS, recordings: streams ? TRACKS : {}, streams })
     })
   }
   // preloaded during the reveal: the song starts right away; otherwise wait a moment so the score never competes with boot
@@ -108,11 +113,15 @@ export function startAudio(opts = {}) {
     if (ctx.state === 'running') {
       const L = getL(), Z = getZ(L), now = ctx.currentTime
       const outdoors = !L.inside && L.mode !== 'orbit' && !SET.muted && SET.volume > 0 && !document.hidden
+      dog.move(position(window.__dog?.n, Infinity, L).pan)
+      const h = window.__home
+      cat.move(h?.inside && h.hp && window.__cat ? .75*Math.tanh((window.__cat.x-h.hp.x)*1.5) : 0)
+      crowd.move((Z.marketPan || 0)*.6)
       market.update(outdoors && E.amb.gain.value > 0.001 ? (Z.market || 0) * (window.__talk?.open ? 0.35 : 1) : 0)
       bees.update(outdoors ? (Z.bees || 0) * (window.__talk?.open ? 0.35 : 1) : 0)
       if (built) { const mix = mixFor(L, Z); E.setMix(mix); E.schedule(now + 0.6); D.mix = mix
         try { H.tick(L, Z, now) } catch (e) { D.hookErr = e } }
-      if (M && SET.music > 0) { const sc = D.scene = sceneFor(L, Z); M.setScene(sc, now); M.schedule(now + 0.6) }
+      if (M && SET.music > 0 && !document.hidden && !SET.muted && SET.volume > 0) { const sc = D.scene = sceneFor(L, Z); sc.focus = focus(window.__talk?.open, window.__fishSt); M.setScene(sc, now); M.schedule(now + 0.6) }
     }
     D.ticks++; D.tickMs = performance.now() - s; if (D.ticks > 1 && D.tickMs > D.tickMax) D.tickMax = D.tickMs
   }
@@ -130,9 +139,9 @@ export function startAudio(opts = {}) {
     setMusic(v) { SET.music = c01(v); persist(); if (SET.music > 0) loadMusic(); applyMaster() },
     setSfx(v) { SET.sfx = c01(v); persist(); applyMaster() },
     mute(b = true) { SET.muted = !!b; persist(); applyMaster() },
-    sfx: (name, o) => S.play(name, o),
+    sfx: fx,
     get settings() { return { ...SET } },
-    dispose() { bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
+    dispose() { S.dispose(); bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
   }
   let chip = null
   if (opts.chip !== false) import('./chip.js').then(m => { if (API) chip = m.mountChip(API, getAudioSettings, onAudioSettings) })

@@ -247,7 +247,7 @@ function StoveParts({ src }) {
       const cook=window.__npcs?.find(n=>n.w.cfg.name==='cook')
       const distance=cook?.n && window.__player ? cook.n.angleTo(window.__player.n)*10.4 : Infinity
       if(distance<2.8 && !window.__home?.inside && !window.__home?.alt)
-        window.__tpAudio?.fx?.('wok_sizzle',{vol:.6*(1-distance/2.8),rate:.93+Math.random()*.14})
+        window.__tpAudio?.fx?.('wok_sizzle',{source:cook.n,range:2.8,vol:.6,rate:.93+Math.random()*.14})
     }
     tongues.current.visible = !!S_.holding
     tongues.current.scale.set(1+.16*fire, .67+.88*fire, 1+.16*fire)

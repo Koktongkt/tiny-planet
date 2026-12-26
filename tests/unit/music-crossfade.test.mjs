@@ -169,3 +169,52 @@ test('moods: a rain song that fails to load keeps the current song playing', asy
     assert.equal(M.deck, 'outdoor', 'no fall back to the procedural piece, no silence')
   } finally { done() }
 })
+
+test('streaming uses two slots, drops stale loads, pauses on hide and recovers from media failure', async () => {
+  const real = globalThis.Audio, media = [], ctx = mockCtx()
+  ctx.createMediaElementSource = () => ({ connect() {}, disconnect() {} })
+  globalThis.Audio = class {
+    constructor() { media.push(this); this.duration = 90; this.currentTime = 0 }
+    play() { this.playing = true; return Promise.resolve() }
+    pause() { this.playing = false }
+    removeAttribute() { this.src = null }
+    load() {}
+  }
+  const M = createMusic(ctx, ctx.createGain(), { streams: true, staged: false,
+    recordings: { outdoor: {url:'garden',gainDb:0}, house: {url:'room',gainDb:0} } })
+  const advance = (t, loc) => {
+    ctx.currentTime = t
+    M.setScene({loc}, t)
+    M.schedule(t+.3)
+    assert.ok(media.filter(m => m.src).length <= 2)
+  }
+  try {
+    advance(0,'house')
+    advance(.1,'outdoor')
+    assert.equal(media[0].src, null)
+    await tick()
+    advance(.2,'outdoor')
+    assert.equal(M.deck,'outdoor')
+    M.pause(true)
+    assert.equal(media[1].playing,false)
+    M.pause(false)
+    assert.equal(media[1].playing,true)
+    advance(3,'house')
+    await tick()
+    advance(3.1,'house')
+    assert.equal(M.deck,'house')
+    advance(3.2,'outdoor')
+    assert.equal(media.length,3)
+    advance(5,'house')
+    assert.equal(media[1].src,null)
+    media[2].onerror()
+    advance(5.1,'house')
+    assert.ok(M.stats.bars > 0)
+    assert.equal(ctx.decoded,0)
+  } finally {
+    M.dispose()
+    if (real) globalThis.Audio = real
+    else delete globalThis.Audio
+  }
+  assert.ok(media.every(m => !m.src && !m.playing))
+})

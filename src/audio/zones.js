@@ -1,3 +1,4 @@
+import { spatial } from './spatial.js'
 import {passenger,railTour} from '../world/railway.js'
 import {railwayMix} from '../world/railLife.js'
 // Where is she, acoustically? Reads existing world data (src/world.js) + globals the game already exposes
@@ -5,7 +6,7 @@ import {railwayMix} from '../world/railLife.js'
 import { ZONES, R, height, streamNear, SEA_LAT } from '../world.js'
 import { region } from '../world/regions.js'
 import { OLD_WORLD } from '../world/flag.js'
-import { T, VIEW } from '../common.jsx'
+import { T, VIEW, planetRef } from '../common.jsx'
 import { beesAwake, humAt } from '../beefarm/rhythm.js'
 import { VILLAGE_POS as VILLAGE, TRAIN } from '../world/village.js'
 const c = (x) => x < 0 ? 0 : x > 1 ? 1 : x
@@ -13,13 +14,21 @@ const ang = (n, z) => Math.acos(Math.max(-1, Math.min(1, n.x * z.x + n.y * z.y +
 const near = (n, z, r, fall) => c(1 - Math.max(0, ang(n, z) - r) * R / fall) // 1 inside the zone, fading over `fall` world units
 const _n = { x: 0, y: 1, z: 0 }
 const PEAK = OLD_WORLD ? null : region('peak') // (reworked planet only: Keepers' Peak and the southern sea)
+// Camera and planet matrices are world-space. Convert the right axis once per audio tick.
+const right = [0, 0, 0]
+function cameraRight() {
+  const a = window.__camera?.matrixWorld?.elements, b = planetRef.current?.matrixWorld?.elements
+  if (!a || !b) return null
+  for (let i = 0; i < 3; i++) right[i] = a[0]*b[i*4] + a[1]*b[i*4+1] + a[2]*b[i*4+2]
+  return right
+}
 export function defaultListener() {
   const P = window.__player, H = window.__home, M = window.__museum, R = window.__scRide, L = window.__layout
   let n = P && P.n ? P.n : _n
   if (H && H.inside && L && L.homeN) n = L.homeN
   // where she is, for the score: her house (HOME.inside), the museum hall (museumC MU.inside), aboard the train, or out
   const house = !!(H && H.inside), museum = !!(M && M.inside), loc = house ? 'house' : museum ? 'museum' : (passenger.current?.mode==='riding'||R?.riding) ? 'train' : 'outdoor'
-  return { n, mode: VIEW.mode, inside: house || museum, loc, night: T.night, season: T.season }
+  return { n, right: cameraRight(), mode: VIEW.mode, inside: house || museum, loc, night: T.night, season: T.season }
 }
 /** zone weights 0..1: bees (the bee farm's hum), river, lake (lake + harbour sea), forest, village, meadow, hill, peak (Keepers' Peak), sea (the
  *  southern shore), night */
@@ -39,7 +48,7 @@ export function zonesAt(L) {
   // Stage C train: distance to the nearest car (TRAIN.cars, zones.jsx), speed from liveC's TS, riding from liveC's RIDE
   const tr = trainNear(u, L)
   const bees = OLD_WORLD ? 0 : humAt(u) * beesAwake({ night: L.night ?? T.night, dusk: L.dusk ?? T.dusk, rain: c(rain) })
-  return { bees, market: OLD_WORLD ? 0 : near(u, VILLAGE, 2.5 / R, 1.7), river, lake, forest, village, meadow, hill, peak, sea, night: c(L.night ?? T.night), rain: c(rain), ...tr }
+  return { bees, marketPan: spatial(u, VILLAGE, L.right, R).pan, market: OLD_WORLD ? 0 : near(u, VILLAGE, 2.5 / R, 1.7), river, lake, forest, village, meadow, hill, peak, sea, night: c(L.night ?? T.night), rain: c(rain), ...tr }
 }
 /** {train 0..1 (1 within ~0.6 units, fading over 4), trainSpeed 0..1, riding} — L.train / L.trainSpeed / L.riding override */
 export function trainNear(u, L = {}) {

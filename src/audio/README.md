@@ -25,9 +25,11 @@ import { armAudio } from '../audio/arm.js'; armAudio({ chip: false })
 const A = startAudio({ getListener?, getZones?, chip?, music?: true, musicDelay?: 3000 })
 A.setVolume(0..1); A.setMusic(0..1); A.setSfx(0..1); A.mute(bool); A.sfx(name, opts?); A.dispose(); A.settings // {volume, music, sfx, muted}
 getAudioSettings(); onAudioSettings(fn)          // persisted in localStorage 'tp-audio'
-window.__tpAudio = { ctx, sfx /* bus */, play(kind) /* act.js kinds */, fx(name, { delay, at, vol, rate, pan }) }
+window.__tpAudio = { ctx, sfx /* bus */, play(kind) /* act.js kinds */, fx(name, { delay, at, vol, rate, pan, source, range }) }
 ```
 Gains: `master` (Volume, mute) → `amb` / `music` (Music × 1.4) / `sfx` (Sounds × 1.8) → soft limiter. Settings: `live.js applySettings` now also persists and applies `sfx` (save schema default `sfx: 0.8`, so the SettingsPanel shows its "Sounds" slider).
+
+Browser playback streams long recordings through the music bus. See [B5–B7](../../docs/living-soundscape.md#b5b7-runtime-behaviour) for ownership, source positions, cache limits, priorities and fallback behaviour.
 
 ## The score (`music/`)
 - `score.js`: four original pieces as chord symbols + melody text, and `arrange(id, scene, cycle, section)`, which picks the parts per 8-bar section.
@@ -40,7 +42,7 @@ Gains: `master` (Volume, mute) → `amb` / `music` (Music × 1.4) / `sfx` (Sound
   - **train**: 'Rails Through the Meadow', 4/4 at 132 bpm in G. Ocarina or flute, offbeat guitar strums, a shaker chug, an accordion pad. It plays on top of the train bus.
 - Feel: swing on the eighths, a Viennese lilt on waltz beat 2, ritardando at the 4- and 8-bar phrase ends, ±6 ms humanising, accents on downbeats and long notes.
 - `inst.js`: sampled voices (piano, celesta, pizz, harpsichord, guitar, plus percussion) are rendered once in JS at 24 kHz, one root every 6 semitones, and re-pitched with `playbackRate`. Live voices (flute, ocarina, clarinet, accordion, strings) are PeriodicWave oscillators with vibrato, breath chiff and a detuned twin.
-- `player.js`: one **deck** per piece. A change of place crossfades over 2.2 s; two decks play only during the fade. Each 10 Hz tick schedules whole bars ahead on the audio clock. One shared convolver room: 2.4 s, or 1.5 s on touch.
+- `player.js`: one **deck** per piece. A change of place fades out over 1.4 s and in over 1.6 s; two decks play only during the fade. Each 10 Hz tick schedules whole bars ahead on the audio clock. One shared convolver room: 2.4 s, or 1.5 s on touch.
 
 ### Where she is (`zones.js defaultListener` → `ambient.js sceneFor`)
 `loc` comes from state the game already has:
@@ -55,8 +57,8 @@ The other scene fields:
 - `season` comes from `T.season`; `rain` from the zones (`T.rain` / `T.kind`).
 
 ## SFX (`sfx.js` + `hooks.js`)
-- 47 recipes. Each is rendered once into a mono AudioBuffer (24 kHz, ≤ 2.7 s) when it's first used, and all of them are pre-warmed in ≤ 4 ms idle slices after start.
-- Playback is one buffer source plus one gain, with at most 12 at once (the oldest is stolen first).
+- 56 recipes. Each is rendered into a cached mono AudioBuffer (24 kHz, ≤ 3 s) when it's first used, and all of them are pre-warmed in ≤ 4 ms idle slices after start.
+- Playback is one buffer source plus one gain, with at most 12 at once (the oldest lowest-priority eligible effect is replaced first).
 - Footsteps and talk have 3 seeded variants, played with a random rate between 0.92× and 1.08×.
 
 Where each sound is triggered. Nothing below needs Codor's wiring; it is all hooked from the audio chunk.
