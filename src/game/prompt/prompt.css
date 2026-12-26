@@ -10,7 +10,7 @@ html.tp-touch .tp-ui .tp-bubble-wrap.tp-dock{bottom:calc(env(safe-area-inset-bot
 
 /* the buttons live inside the wrapper: drop the old bottom-of-screen placement */
 html .tp-ui .tp-bubble-wrap .tp-prompt,html .tp-ui .tp-bubble-wrap .tp-chip,html .tp-ui .tk-bubble .tp-prompt,html .tp-ui .tk-bubble .tp-chip{position:relative!important;left:auto!important;bottom:auto!important;top:auto!important;transform:none!important;margin:0;max-width:none;pointer-events:auto;white-space:nowrap}
-.tp-ui .tp-bubble-wrap .tp-prompt.tp-bubble,.tp-ui .tk-bubble .tp-prompt.tp-bubble{min-height:46px;padding:5px 18px 5px 6px;font-size:18px;gap:8px;animation:none}
+.tp-ui .tp-bubble-wrap .tp-prompt.tp-bubble,.tp-ui .tk-bubble .tp-prompt.tp-bubble{min-height:42px;padding:4px 16px 4px 6px;font-size:16px;gap:6px;animation:none}
 .tp-bubble .tp-bw{display:block;line-height:1.15}
 .tp-bubble .tp-bw em{display:block;font-size:13px}
 
@@ -19,8 +19,16 @@ html .tp-ui .tp-bubble-wrap .tp-prompt,html .tp-ui .tp-bubble-wrap .tp-chip,html
   background:var(--g-fill);border-bottom-right-radius:4px}
 .tp-dock .tp-bubble-in::after,.tp-behind .tp-bubble-in::after{display:none}
 
-/* the stacked second action (F / G) */
-.tp-ui .tp-bubble-wrap .tp-bubble-alt,.tp-ui .tk-bubble .tp-bubble-alt{font-size:13.5px;min-height:30px;padding:2px 12px 2px 4px;opacity:.95}
+/* several actions: one bubble, a row of tiles (KT, 26 December 2026: "A, picture row"). The row takes the text size, the
+   tiles inside it don't take it again. */
+.tpb-row{display:flex;gap:2px;padding:4px;border-radius:20px;pointer-events:auto;zoom:var(--tpts,1)}
+.tp-ui .tp-bubble-in .tpb-row .tpb-tile.tpb-tile{display:flex;flex-direction:column;justify-content:center;gap:0;box-sizing:border-box;min-width:52px;min-height:50px;padding:3px 7px 4px;
+  border:0;border-radius:16px;background:none;box-shadow:none;color:var(--t1);font-size:12.5px;font-weight:500;line-height:15px;opacity:1;zoom:1;animation:none}
+.tp-ui .tp-bubble-in .tpb-row .tp-prompt.tpb-tile{background:var(--g-on);font-weight:600}
+.tp-ui .tp-bubble-in .tpb-row .tp-chip.tpb-tile:hover{background:#fff0c9}
+.tp-ui .tpb-row .tpb-tile .tp-bw{line-height:15px;text-align:center}
+.tp-ui .tpb-row .tpb-tile .tp-bw em{font-size:11px}
+.tp-ui .tpb-row .tpb-tile .key{position:absolute;right:2px;top:2px;box-sizing:border-box;min-width:15px;height:15px;margin:0;padding:0 3px;border:0;border-radius:8px;box-shadow:none;background:#fff3cf;color:var(--t1);font-size:10px;font-weight:600;line-height:15px;text-align:center}
 
 /* light weight: the pickup chip (no tail, no bounce, fades in) */
 .tp-pickwrap .tp-pick{display:flex;align-items:center;gap:5px;min-height:34px;padding:3px 12px 3px 4px;font-size:14px;animation:tpb-fade .25s ease-out both}
@@ -37,7 +45,8 @@ html.tp-touch .tp-ui .tp-bubble-wrap .tp-prompt.tp-bubble,html.tp-touch .tp-ui .
 .tp-ui .tp-bubble-wrap.tp-hidden{visibility:hidden}
 .tp-ui .tp-bubble-wrap.tp-hidden *{pointer-events:none!important}
 
+/* the key on a slim single bubble */
+.tp-ui .tp-bubble.g-glass .key{min-width:28px;height:28px;font-size:14px}
+
 /* Furniture controls stay put while the player is choosing an action. */
 .tp-bubble-wrap.tp-furniture .tp-bubble-in{animation:none}
-html.tp-touch .tp-ui .tp-furniture .tp-bubble-alt{min-height:44px}
-.tp-bed-actions{display:flex;gap:6px;align-items:center;justify-content:center}

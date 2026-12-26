@@ -1,5 +1,5 @@
-// In-world action prompt (DOM side). Full weight: a cream bubble over the target, the second action (F/G) stacked
-// above as a smaller bubble. Light weight (quick pickups): a small E + item chip, shown only as a reminder (hints.js).
+// In-world action prompt (DOM side). Full weight: a cream bubble over the target. Several actions (F/G/T) share
+// that one bubble as a row of tiles. Light weight (quick pickups): a small E + item chip, shown only as a reminder (hints.js).
 // The canvas side calls placePrompt() every frame; it moves the element directly (no React state), like Talk's bubble.
 // Spec: docs/superpowers/specs/2026-11-23-in-world-prompts-design.md
 import React from 'react'
@@ -11,6 +11,7 @@ import { NEEDS_TOOL } from '../recipes.js'
 import { Icon } from '../icons.jsx'
 import { placeBubble } from './logic.js'
 import { chipShows } from './hints.js'
+import { rowOf, tileWord } from './words.js'
 import { TALK, talkWins } from '../../talk/state.js'
 import { STILL } from './still.js'
 import './prompt.css'
@@ -29,17 +30,25 @@ export function promptLabel(n) {
 }
 const pickItem = (n) => n.kind === 'spot' ? n.spot.item : n.kind === 'decor' ? n.item : n.icon
 
-// presentational: the main bubble (tail down) with an optional smaller bubble stacked above
+// One action: a slim bubble with its full wording. Several: one bubble holding a row of tiles, a picture and a short word
+// each, the main one yellow. Every tile is its own button. The tail points down at the target.
+const tap = fn => e => { e.stopPropagation(); fn && fn() }
+function Tile({ cls, icon, verb, name, lack, keyLabel, onAct }) {
+  const w = tileWord({ verb, name })
+  return <button className={cls} aria-label={[verb, name, lack && `(needs ${lack})`].filter(Boolean).join(' ')} onClick={tap(onAct)}>
+    <Icon id={icon} size={28} /><span className="tp-bw">{w.word}{w.name && <> <b>{w.name}</b></>}{lack && <em>needs {lack}</em>}</span>
+    {!TOUCH && <span className="key">{keyLabel}</span>}
+  </button>
+}
 export function Bubble({ icon, verb, name, lack, alt, extra, tidy, onAct, onAlt, keyLabel = 'E', cls = '' }) {
+  const more = rowOf({ alt, extra, tidy })
   return <div className={'tp-bubble-in ' + cls}>
-    {extra && <div className="tp-bed-actions">{[extra, tidy].map(action => action &&
-      <button key={action.key} className="tp-chip tp-bubble-alt g-glass" onClick={e => { e.stopPropagation(); action.act() }}>
-        {!TOUCH && <span className="key">{action.key}</span>}<Icon id={action.icon} size={22} /><span>{action.verb}</span>
-      </button>)}</div>}
-    {alt && <button className="tp-chip tp-bubble-alt g-glass" onClick={e => { e.stopPropagation(); onAlt && onAlt() }}>{!TOUCH && <span className="key">{alt.key || 'F'}</span>}<Icon id={alt.icon} size={22} /><span>{alt.verb}</span></button>}
-    <button className={'tp-prompt tp-bubble g-glass' + (lack ? ' lack' : '')} onClick={e => { e.stopPropagation(); onAct && onAct() }}>
-      {!TOUCH && <span className="key">{keyLabel}</span>}<Icon id={icon} size={32} /><span className="tp-bw">{verb}{name ? <> <b>{name}</b></> : null}{lack && <em>needs {lack}</em>}</span>
-    </button>
+    {more.length ? <div className="tpb-row g-glass">
+      <Tile cls={'tp-prompt tp-bubble tpb-tile' + (lack ? ' lack' : '')} icon={icon} verb={verb} name={name} lack={lack} keyLabel={keyLabel} onAct={onAct} />
+      {more.map(o => <Tile key={o.verb} cls="tp-chip tp-bubble-alt tpb-tile" icon={o.icon} verb={o.verb} name={o.name} keyLabel={o.key || 'F'} onAct={o === alt && onAlt ? onAlt : o.act} />)}
+    </div> : <button className={'tp-prompt tp-bubble g-glass' + (lack ? ' lack' : '')} onClick={tap(onAct)}>
+      {!TOUCH && <span className="key">{keyLabel}</span>}<Icon id={icon} size={26} /><span className="tp-bw">{verb}{name ? <> <b>{name}</b></> : null}{lack && <em>needs {lack}</em>}</span>
+    </button>}
   </div>
 }
 

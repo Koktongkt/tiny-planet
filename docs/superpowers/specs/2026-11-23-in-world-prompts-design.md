@@ -64,7 +64,8 @@ the errands board, the museum, indoor activities, sheep, fishing and the water s
 - Today's glass pill content (E coin, icon, verb, gold name, the "needs a tool" line) inside a bubble whose tail points
   down at the anchor. It pops in with a small bounce, then bobs gently. No motion when the player prefers reduced
   motion.
-- The second action (F, today's `alt` chip) stacks above it as a smaller bubble.
+- The second action (F, today's `alt` chip) stacks above it as a smaller bubble. *Replaced on 26 December 2026: several
+  actions share one bubble as a row ([Nearby actions](../../cloud-pocket.md#nearby-actions)).*
 - Phones: the same bubble, without the E coin (as today). The whole bubble is the tap target and stays at least
   44px tall. The pad's Action button stays.
 

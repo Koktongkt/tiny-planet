@@ -58,6 +58,24 @@ test('indoors the bubble follows the house targets', async ({ page }) => {
   w.check()
 })
 
+test('furniture with several actions shows them as one row, and each tile works', async ({ page }) => {
+  const w = watchErrors(page); await boot(page, '?enter&nosave&t=day')
+  await page.waitForFunction(() => window.__home?.inside, null, { timeout: 30_000 })
+  // Unmake the bed from the door, so the bubble is drawn again when she comes back. She strolls off on her own when idle:
+  // hold her in place until the bubble is there.
+  await go(page, () => { window.__game.G.s.home.quilt = 0.8 })
+  await nearIs(page, () => { Object.assign(window.__home.hp, { x: 0, z: 1.3 }); return window.__game.G.near?.id === 'door-out' })
+  await nearIs(page, () => { Object.assign(window.__home.hp, { x: 0.55, z: 0.42 }); return window.__game.G.near?.id === 'bed' && !!document.querySelector('.tpb-row') })
+  const row = page.locator('.tp-bubble-wrap .tpb-row')
+  await expect(row.getByRole('button')).toHaveText([/Sleep/, /Nap/, /Rest/, /Tidy/], { timeout: 20_000 })
+  const boxes = await row.getByRole('button').evaluateAll(els => els.map(el => { const r = el.getBoundingClientRect(); return { y: Math.round(r.top), w: r.width, h: r.height } }))
+  expect(new Set(boxes.map(b => b.y)).size, 'one line').toBe(1)
+  for (const b of boxes) { expect(b.w).toBeGreaterThanOrEqual(44); expect(b.h).toBeGreaterThanOrEqual(44) }
+  await row.getByRole('button', { name: 'Tidy bed' }).click({ force: true })
+  await nearIs(page, () => window.__game.G.s.home.quilt !== 0.8)
+  w.check()
+})
+
 test('the targeted pickup gets the gold outline; the white ring is gone', async ({ page }) => {
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=village')
   await go(page, () => { const sp = window.__game.L.spots.find(s => s.id.startsWith('mushroom-show')); const P = window.__player; P.n.copy(sp.stand); P.target = null; window.__snap = 1 })
@@ -70,7 +88,7 @@ test('the targeted pickup gets the gold outline; the white ring is gone', async 
   w.check()
 })
 
-test('villagers: Talk to bubble with Give a gift stacked above, one bubble at a time', async ({ page }) => {
+test('villagers: Talk to and Give a gift share one bubble, one bubble at a time', async ({ page }) => {
   await page.addInitScript(() => { window.__snap = 1 })
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=talk')
   const tb = page.locator('.tk-bubble')
@@ -104,7 +122,7 @@ test('villagers: Talk to bubble with Give a gift stacked above, one bubble at a 
   }
   await expect(talk).toBeVisible({ timeout: 120_000 })
   await page.waitForFunction(() => !!window.__sb, null, { timeout: 40_000 })
-  await expect(tb).toContainText('Give a gift', { timeout: 20_000 })
+  await expect(tb.getByRole('button', { name: 'Give a gift' })).toBeVisible({ timeout: 20_000 })
   const name = await page.evaluate(() => document.querySelector('.tk-bubble .tp-bubble b')?.textContent || '')
   expect(name.length).toBeGreaterThan(1)
   await expect(page.locator('.tp-bubble-wrap:not(.tp-hidden)')).toHaveCount(0)

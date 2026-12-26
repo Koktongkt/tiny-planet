@@ -127,10 +127,27 @@ only when there is a keyboard.
 
 - **Phone stick, action and jump**: see-through dark glass as before, not cream (KT, 25 December), so they stay quiet over
   the scene.
+- **Nearby actions**: one bubble over the thing, whatever she can do there. See below.
 - **Errands board**: one row per neighbour. What she can hand over comes first, then what she has taken, new requests, and
   what is done. It lists the same things as the journal's Quests page, so it is blue too.
 - **Grandma's note** never blocks the game. It fits a phone screen, and its steps scroll only on a phone held sideways.
 - **Placing** and **fishing** are one row above the hotbar. On a phone, Turn and Cancel are icons, so she stays in view.
+
+### Nearby actions
+
+KT found the loose bubbles (one per action, stacked) too separate and too big, compared three arrangements beside them, and
+picked **A, picture row** (26 December 2026). Left out: B, a thin strip of words, and C, only the main action with the rest
+behind a "…" button.
+
+- **Several actions**: one bubble with a row of tiles, each a 28 px picture over one short word. The main action (E, or the
+  round button on a phone) is first and yellow, then F, G and T. At the armchair the row is 58 px tall; the stack was 144 px.
+- **One action**: a slimmer bubble with its full wording ("Sit **at the table**").
+- **Words**: a tile shows the action's verb. If that is long, add a short one to
+  [words.js](../src/game/prompt/words.js). People and animals keep their name. The full wording is always the button's label.
+- **Sizes**: every tile is at least 52 × 50 px. Four tiles fit a 320 px wide phone at the largest text size.
+- A place with a new action adds `alt` (F), `extra` (G) or `tidy` (T) to its offer. The row is `Bubble` in
+  [WorldPrompt.jsx](../src/game/prompt/WorldPrompt.jsx), also used for talking to a neighbour. Class names inside it start
+  with `tpb-`: `tp-row`, `tp-tile` and `tp-acts` belong to other parts of the screen.
 
 ## Words
 
@@ -143,3 +160,4 @@ the first-day steps use the touch wording everywhere ([tutorial.js](../src/syste
 `/satchelstudio.html`, `/workshop.html` and `/kitchen.html` open the menus on their own. `tests/smoke/satchel.mobile.spec.js`
 walks the phone pages at four sizes, one of them sideways. `tests/smoke/journal.spec.js` walks the desktop pages and checks
 that nothing spills at four sizes. `tests/unit/pocket.test.mjs` checks the recipe states and that every neighbour has a portrait.
+`tests/smoke/prompt.spec.js` checks the bubble over a thing, and `tests/unit/prompt-words.test.mjs` its short words.
