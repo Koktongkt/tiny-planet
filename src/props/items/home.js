@@ -1,10 +1,12 @@
 // First batch of chibi furniture, after the cozy-house concept. All in room units (she is ~0.39 tall), front = +z.
 // Chunky on purpose: thick tops, stubby round legs, big knobs, puffy cushions, every edge rounded, bodies that bulge a
 // little (belly / taper), and details drawn big enough to read from the game camera.
-import { defineProp, textile } from '../kit.js'
+import { defineProp as define, textile } from '../kit.js'
 import { SphereGeometry, Matrix4 } from 'three'
 import { lanternBody } from './house.js'
 import { flat, heart, petals } from './softMats.js'
+import { bloom } from './plants.js'
+const defineProp = (id, meta, build) => define(id, { ...meta, fit: true }, build) // small round parts get light shapes (kit.js)
 
 const PI = Math.PI
 const legs4 = (k, w, d, h, r = 0.026, name = 'woodDark', y0 = 0) => { for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.pill([r, h], [sx * w / 2, y0 + h / 2, sz * d / 2], name, { bevel: 0.35, taper: -0.2 }) }
@@ -44,7 +46,7 @@ defineProp('roundTable', { name: 'Round table', size: [0.42, 0.24, 0.42], tags: 
   for (let i = 0; i < 14; i++) { const a = i / 14 * PI * 2; k.ball([0.006, 0.002, 0.006], [Math.cos(a) * 0.129, 0.164, Math.sin(a) * 0.129], 'rose', { out: false, lo: [8, 6] }) }
   if (o.lantern) { k.pill([0.024, 0.012], [0.1, 0.168, 0.04], 'woodDark', { bevel: 0.4 }); k.pill([0.022, 0.04], [0.1, 0.193, 0.04], '#ffcf72', { glow: true, bevel: 0.2, belly: 0.1 }); k.dome([0.024, 0.018, 0.024], [0.1, 0.212, 0.04], 'woodDark'); k.halo([0.1, 0.195, 0.04], 0.08) }
   if (o.vase !== false) { k.pill([0.032, 0.05], [-0.02, 0.19, -0.04], 'white', { bevel: 0.45, belly: 0.25 })
-    for (let i = 0; i < 5; i++) { const a = i * 1.3; k.daisy([-0.02 + Math.sin(a) * 0.03 * (i ? 1 : 0), 0.255 + (i % 2) * 0.014, -0.04 + Math.cos(a) * 0.03 * (i ? 1 : 0)], 0.026) } }
+    for (let i = 0; i < 5; i++) { const a = i * 1.3; bloom(k, [-0.02 + Math.sin(a) * 0.03 * (i ? 1 : 0), 0.255 + (i % 2) * 0.014, -0.04 + Math.cos(a) * 0.03 * (i ? 1 : 0)], 0.024, i % 2 ? '#f9bccb' : 'white', 'quilt', a, i ? 0.4 : 0) } }
 })
 
 defineProp('pouf', { name: 'Pouf', size: [0.2, 0.1, 0.2], tags: ['living'], pal: { body: 'orange', top: '#f8b862' } }, (k) => {
@@ -105,32 +107,6 @@ defineProp('lantern', { name: 'Lantern', size: [0.09, 0.16, 0.09], tags: ['light
   if (o.hang) k.stick([0.003, 0.12], [0, 0.23, 0], 'ironDark', { out: false })
 })
 
-// pot used by the plants: soft belly, rolled rim, dark soil
-const pot = (k, r, h, name = 'pot') => { k.pill([r, h], [0, h / 2, 0], name, { bevel: 0.28, belly: 0.1, taper: 0.1 }); k.ring(r * 1.04, r * 0.2, [0, h * 0.97, 0], 'potRim', { rot: [PI / 2, 0, 0] }); k.pill([r * 0.9, 0.01], [0, h * 0.97, 0], 'soil', { out: false }) }
-
-defineProp('plant', { name: 'Pothos', size: [0.22, 0.24, 0.22], tags: ['plant', 'outdoor'], pal: { pot: 'pot', potRim: 'potRim', soil: 'woodDark', leaf: 'leaf' } }, (k, o) => {
-  if (o.part !== 'leaves') pot(k, 0.068, 0.11)
-  if (o.part === 'pot') return
-  k.clump([0, 0.11, 0], 7, 0.12, { e: 0.3 })
-  k.clump([0, 0.13, 0], 4, 0.1, { e: 0.8, phase: 0.8 })
-  for (const [a, len, n] of [[0.6, 0.15, 4], [2.4, 0.11, 3], [-1.3, 0.19, 5]]) k.vine([Math.sin(a) * 0.07, 0.11, Math.cos(a) * 0.07], a, len, n, 0.075)
-})
-
-defineProp('bigPlant', { name: 'Leafy floor plant', size: [0.34, 0.48, 0.34], tags: ['plant'], pal: { pot: 'pot', potRim: 'potRim', soil: 'woodDark', leaf: 'leaf', stem: 'leafDark' } }, (k, o) => {
-  if (o.part !== 'leaves') pot(k, 0.1, 0.15)
-  if (o.part === 'pot') return
-  for (let i = 0; i < 11; i++) { const a = i * 2.39996, e = 0.9 - (i % 4) * 0.12, h = 0.16 + (i % 3) * 0.06, sx = Math.sin(a) * 0.035, sz = Math.cos(a) * 0.035
-    k.stick([0.006, h], [sx, 0.15 + h / 2, sz], 'stem', { rot: [Math.cos(a) * 0.25, 0, -Math.sin(a) * 0.25], out: false })
-    k.leaf([sx + Math.sin(a) * 0.04, 0.15 + h - 0.01, sz + Math.cos(a) * 0.04], 0.13 + (i % 3) * 0.02, a, e, i % 3 === 0 ? 'leafLight' : 'leaf', { w: 0.62, roll: Math.sin(i) * 0.3 }) }
-})
-
-defineProp('flowerPot', { name: 'Daisy pot', size: [0.17, 0.2, 0.17], tags: ['plant', 'outdoor'], pal: { pot: 'pot', potRim: 'potRim', soil: 'woodDark', leaf: 'leaf' } }, (k, o) => {
-  if (o.part !== 'leaves') pot(k, 0.065, 0.1)
-  if (o.part === 'pot') return
-  k.clump([0, 0.1, 0], 8, 0.07, { e: 0.3 })
-  for (let i = 0; i < 7; i++) { const a = i * 0.9, r = i ? 0.045 : 0; k.stick([0.003, 0.07], [Math.sin(a) * r * 0.7, 0.13, Math.cos(a) * r * 0.7], 'leafDark', { out: false }); k.daisy([Math.sin(a) * r, 0.17 + (i % 2) * 0.02, Math.cos(a) * r], 0.05) }
-})
-
 defineProp('wardrobe', { name: 'Wardrobe', size: [0.38, 0.66, 0.24], tags: ['bedroom'], pal: { body: 'wood', panel: 'woodLight', base: 'woodDark', knob: 'brass' } }, (k) => {
   // round-shouldered, with a heart cut in each door
   k.arch(0.35, 0.44, 0.2, [0, 0.04, 0], 'body', { bevel: 0.018 }); k.arch(0.29, 0.44, 0.012, [0, 0.075, 0.115], 'trim', { bevel: 0.004, out: false, hi: 0 })
@@ -143,6 +119,7 @@ defineProp('nightstand', { name: 'Nightstand + mushroom lamp', size: [0.19, 0.3,
   k.box([0.18, 0.17, 0.17], [0, 0.095, 0], 'body', { r: 0.04, belly: 0.1 })
   panel(k, [0.13, 0.06, 0.02], [0, 0.12, 0.09], 'drawer'); k.knob([0, 0.12, 0.104], 'knob', 0.016)
   for (const sx of [-1, 1]) k.pill([0.022, 0.02], [sx * 0.06, 0.01, 0], 'knob', { bevel: 0.4, out: false })
+  k.pill([0.021, 0.008], [-0.015, 0.185, 0.067], '#8a5634', { bevel: 0.3, out: false }) // the lamp switch's base
   k.pill([0.02, 0.06], [-0.01, 0.21, 0], 'stem', { bevel: 0.4, belly: 0.25 })
   k.dome([0.06, 0.05, 0.06], [-0.01, 0.235, 0], 'cap', { glow: true })
   k.halo([-0.01, 0.25, 0.02], 0.13)

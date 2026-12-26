@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { breeze, fireHeat, sunStrength, curtainPoint, curtainPull, lampPress, leafWave, logLift, logPush, turnToFire } from '../../src/home/household.js'
+import { breeze, fireHeat, sunStrength, curtainPoint, curtainPull, lampPress, logLift, logPush, turnToFire } from '../../src/home/household.js'
 
 test('closed curtains meet, open curtains mirror and both stay on the rail', () => {
   const pt = (side, u, v, open) => {
@@ -18,12 +18,9 @@ test('closed curtains meet, open curtains mirror and both stay on the rail', () 
   assert.equal(curtainPull(1.3), 1)
 })
 
-test('switch pressure, leaf response and log transfer finish cleanly', () => {
+test('switch pressure and log transfer finish cleanly', () => {
   assert.ok(lampPress(.42) > .98)
   assert.equal(lampPress(1.15), 0)
-  assert.equal(leafWave(-.2), 0)
-  assert.ok(leafWave(.12) > 0)
-  assert.equal(leafWave(2), 0)
   assert.equal(logLift(1), 1)
   assert.equal(turnToFire(1), 0)
   assert.equal(turnToFire(1.68), 1)

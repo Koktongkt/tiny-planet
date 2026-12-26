@@ -5,7 +5,6 @@ export const curtainPull = t => ease(t, .34, 1.13)
 export const logLift = t => ease(t, .4, .94)
 export const logPush = t => ease(t, 1.77, 2.34)
 export const turnToFire = t => ease(t, 1, 1.63)
-export const leafWave = t => t > 0 && t < 1.65 ? Math.sin(t * 10) * Math.exp(-t * 2.65) : 0
 
 // Fold the vertical pleats towards the tie. The outer edge stays on the
 // rail, with the lower hem trailing the pull and then settling.
