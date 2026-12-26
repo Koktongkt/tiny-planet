@@ -16,7 +16,12 @@ test('every target has an anchor', async ({ page }) => {
   await nearIs(page, () => window.__game.G.near?.kind === 'bench')
   expect(await page.evaluate(() => typeof window.__game.G.near.at)).toBe('function')
   await page.waitForFunction(() => { const D = window.__dog; return !!(D && D.n && D.init && !D.onBike && !(D.hop > 0)) }, null, { timeout: 30_000 })
-  await go(page, () => { const P = window.__player; P.n.copy(window.__dog.n); P.target = null; window.__snap = 1 })
+  // Meet him on open lawn. Where he happens to be may be beside the yard gate, whose own prompt comes first.
+  await go(page, () => {
+    const P = window.__player, D = window.__dog
+    D.forced = true; D.state = 'sit'; D.speed = 0; D.route = null
+    P.n.set(-.9147, .065, .3988).normalize(); D.n.copy(P.n); P.target = null; window.__snap = 1
+  })
   await nearIs(page, () => /^dog/.test(window.__game.G.near?.id || ''))
   expect(await page.evaluate(() => typeof window.__game.G.near.at)).toBe('function')
   w.check()
