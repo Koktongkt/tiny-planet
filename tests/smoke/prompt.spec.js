@@ -1,8 +1,10 @@
 // In-world action prompts: anchors on targets, head bubble + pickup chip placement, gold outline, villagers.
 import { test, expect } from '@playwright/test'
-import { watchErrors, boot } from './helpers.js'
+import { watchErrors, boot, waitFrames } from './helpers.js'
 
-const nearIs = (page, pred) => page.waitForFunction(pred, null, { timeout: 90_000, polling: 250 })
+// Pip only offers himself once she has stood still for 3 s of game time: 60 frames on a slow page, whatever they take.
+test.describe.configure({ timeout: 900_000 })
+const nearIs = (page, pred) => waitFrames(page, pred, 360, 600_000)
 const go = (page, fn) => page.evaluate(fn)
 
 test('every target has an anchor', async ({ page }) => {
@@ -64,7 +66,6 @@ test('the targeted pickup gets the gold outline; the white ring is gone', async 
 })
 
 test('villagers: Talk to bubble with Give a gift stacked above, one bubble at a time', async ({ page }) => {
-  test.setTimeout(420_000)
   await page.addInitScript(() => { window.__snap = 1 })
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=talk')
   const tb = page.locator('.tk-bubble')

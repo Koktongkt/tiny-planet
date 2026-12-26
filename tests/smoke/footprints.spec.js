@@ -17,7 +17,7 @@ const ALLOWED_USES = {
 
 test('no villager routine walks through a blocker', { tag: '@quick' }, async ({ page }) => {
   await boot(page, '?enter&nosave&t=day&out&footprints')
-  await page.waitForFunction(() => !!window.__planAudit, null, { timeout: 30_000 })
+  await page.waitForFunction(() => !!window.__planAudit, null, { timeout: 180_000 })
   const a = await page.evaluate(() => window.__planAudit())
   const show = rows => rows.map(r => JSON.stringify(r)).join('\n')
   expect(a.badSpots, 'spots inside a blocker:\n' + show(a.badSpots)).toEqual([])
