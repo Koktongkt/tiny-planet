@@ -1,7 +1,6 @@
 // Small shared pieces of the Cloud pocket pages (satchel, field guide, recipes, journal).
 import React, { useLayoutEffect, useRef } from 'react'
 import { artwork } from '../bag/artStyle.js'
-import '../bag/insectIcons.jsx'
 import { Icon } from '../../game/icons.jsx'
 import { ITEMS } from '../../game/items.js'
 import { name } from '../bag/inventory.js'

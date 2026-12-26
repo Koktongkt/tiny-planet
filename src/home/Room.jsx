@@ -259,12 +259,12 @@ HOME.near.push((consider, pp) => {
   if (HOME.busy) return
   const hp = HOME.hp
   if (HOME.inside) {
-    consider({ kind: 'ext', inside: true, id: 'door-out', at: atRoom(DOOR.x, DOOR.z, 0.75), icon: 'leaf', verb: 'Step', name: 'outside', act: HOME.exit }, Math.hypot(hp.x - DOOR.x, hp.z - (DOOR.z - 0.14)), 0.3)
+    consider({ kind: 'ext', inside: true, id: 'door-out', at: atRoom(DOOR.x, DOOR.z, 0.75), icon: 'door', verb: 'Step', name: 'outside', act: HOME.exit }, Math.hypot(hp.x - DOOR.x, hp.z - (DOOR.z - 0.14)), 0.3)
     if (!G.ui.place) for (const p of G.s.placed) if (p.in) consider({ kind: 'decor', inside: true, id: 'decor' + p.uid, uid: p.uid, item: p.item, at: atRoom(p.in[0], p.in[1], 0.3) }, Math.hypot(hp.x - p.in[0], hp.z - p.in[1]), 0.26)
   } else if (HOME.doorN) {
-    consider({ kind: 'ext', id: HOME.gateOpen ? 'gate-close' : 'gate-open', at: atPlanet(gatePos, 0.34), icon: 'leaf', verb: HOME.gateOpen ? 'Close' : 'Open', name: 'gate', act: toggleGate }, pp.distanceTo(gatePos), 0.58)
+    consider({ kind: 'ext', id: HOME.gateOpen ? 'gate-close' : 'gate-open', at: atPlanet(gatePos, 0.34), icon: 'door', verb: HOME.gateOpen ? 'Close' : 'Open', name: 'gate', act: toggleGate }, pp.distanceTo(gatePos), 0.58)
     _door.copy(HOME.doorN).multiplyScalar(R + height(HOME.doorN))
-    consider({ kind: 'ext', id: 'door-in', at: atDoor, icon: 'leaf', verb: 'Go', name: 'inside', act: HOME.enter }, pp.distanceTo(_door), 0.5)
+    consider({ kind: 'ext', id: 'door-in', at: atDoor, icon: 'door', verb: 'Go', name: 'inside', act: HOME.enter }, pp.distanceTo(_door), 0.5)
   }
 })
 

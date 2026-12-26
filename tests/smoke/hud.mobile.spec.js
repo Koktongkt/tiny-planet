@@ -45,7 +45,7 @@ test('phone menu, hidden map, note hint, auto-hide, ride key, no pad overlaps', 
         overflow: getComputedStyle(menu).overflowY,
         menuTop: mb.top, menuBottom: mb.bottom, vh: innerHeight,
         boxes: tiles.map(t => {
-          const b = t.getBoundingClientRect(), s = t.querySelector('svg').getBoundingClientRect()
+          const b = t.getBoundingClientRect(), s = t.firstElementChild.getBoundingClientRect()
           return { w: b.width, h: b.height, iw: s.width, ih: s.height, bottom: b.bottom }
         }),
       }
@@ -63,8 +63,8 @@ test('phone menu, hidden map, note hint, auto-hide, ride key, no pad overlaps', 
     for (const b of info.boxes) {
       expect(b.h).toBeGreaterThanOrEqual(44)
       expect(b.bottom).toBeLessThanOrEqual(info.vh + 1)
-      expect(b.iw).toBeGreaterThan(16)
-      expect(b.iw).toBeLessThan(40)
+      expect(b.iw).toBeGreaterThan(30) // a picture (KT, 26 December 2026), not a small line drawing
+      expect(b.iw).toBeLessThan(56)
     }
   }
   await page.setViewportSize({ width: 390, height: 664 })

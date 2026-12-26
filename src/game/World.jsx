@@ -457,7 +457,7 @@ export function GameWorld() {
     const court=peak.site
     if(court && !inside && !P.marketSeat && P.h<.045 && !window.__bike?.shown?.() && !window.__scRide?.riding){
       const dist=P.n.distanceTo(court.center)*R
-      if(dist<.61)consider({kind:'ext',id:'keeper-resonance',verb:'Touch',name:'the sacred stone',icon:'leaf',
+      if(dist<.61)consider({kind:'ext',id:'keeper-resonance',verb:'Touch',name:'the sacred stone',icon:'hand',
         at:atPlanet(posOf(court.center),.74),act:()=>court.touchStone(P)},dist,.61)
     }
     setPlayerStool(P.marketSeat ? teaSeats.findIndex(s => s.n.distanceToSquared(P.marketSeat.n) < 1e-12) : -1)
@@ -468,7 +468,7 @@ export function GameWorld() {
       const d=P.n.distanceTo(lawn)*R
       if(P.lakeLawn){
         cands.length=0
-        consider({kind:'ext',id:'lake-lawn-up',icon:'leaf',verb:'Get up',name:'',at:atPlanet(lawnPos,.24),act:()=>riseFromBank(P)},0,1)
+        consider({kind:'ext',id:'lake-lawn-up',icon:'boots',verb:'Get up',name:'',at:atPlanet(lawnPos,.24),act:()=>riseFromBank(P)},0,1)
       }else if(d<.4 && P.h<.045 && actors.available(lawn,bodyRadius.player,P)){
         consider({kind:'ext',id:'lake-lawn',icon:'leaf',verb:'Lie down',name:'by the lake',at:atPlanet(lawnPos,.15),
           act:()=>{if(actors.available(lawn,bodyRadius.player,P))lieOnBank(P)}},d,.4)
@@ -487,7 +487,7 @@ export function GameWorld() {
       if (seated) cands.length = 0
       // seated at the tea house, F asks Shizuka for tea: she pours, then she drinks it (App.jsx)
       const alt = seated && tea && !TEA.order && !TEA.sip ? { verb: 'Drink tea', icon: 'teacup', act: () => orderTea() } : null
-      consider({ kind:'ext', id:'square-seat-'+i+(seated?'-up':'')+(alt?'-tea':''), seatPriority: tea && (seated || hostCos == null || cos >= hostCos), icon:'leaf', alt,
+      consider({ kind:'ext', id:'square-seat-'+i+(seated?'-up':'')+(alt?'-tea':''), seatPriority: tea && (seated || hostCos == null || cos >= hostCos), icon:seated?'boots':'bench', alt,
         verb:seated?'Stand up':'Sit on', name:seated?'':seat.label ? seat.label : seat.approach?'the hut bench':'the market bench', at,
         act:() => { if (seated) { leaveMarketSeat(P); window.__camShot = null; return } takeMarketSeat(P,seat); if(seat.forest==='root' && P.marketSeat)window.__camShot='root'; if (seat.n === farmBench.n && P.marketSeat) { window.__camBehind?.(); window.__camShot = 'lookout' } // over her shoulder, at the hives
           if (seat.n===bankSeat.n || seat.n===marketBench.n || seat.n===overlook.n || seat.label === 'the mill bench' || seat.n===lookoutSeat?.n) { window.__camBehind?.(); window.__camShot = 'bench' } } // the mill bench: look out over the field with her
@@ -498,13 +498,13 @@ export function GameWorld() {
        !window.__bike?.shown?.() && !window.__kiteMove && !window.__act?.kind && canBoard(P)){
       // The bench approach is the landing itself and otherwise scores zero.
       cands.length=0
-      consider({kind:'ext',id:'lake-board',seatPriority:true,verb:'Board',name:'the rowboat',icon:'water',
+      consider({kind:'ext',id:'lake-board',seatPriority:true,verb:'Board',name:'the rowboat',icon:'boat',
         at:atPlanet(boatAnchor,.18),act:()=>{if(canBoard(P))board(P,true)}},.01,1)
     }
     if(P.rowing){
       cands.length=0
       if(canLand(P) && actors.available(P.rowing.entry,bodyRadius.player,P)){
-        consider({kind:'ext',id:'lake-land',seatPriority:true,verb:'Alight',name:'at the pier',icon:'water',
+        consider({kind:'ext',id:'lake-land',seatPriority:true,verb:'Alight',name:'at the pier',icon:'boat',
           at:atPlanet(pierAnchor,.18),act:()=>{
             if(canLand(P)&&actors.available(P.rowing.entry,bodyRadius.player,P))P.rowing.leave()
           }},0,1)

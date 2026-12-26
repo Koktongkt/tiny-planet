@@ -111,6 +111,23 @@ December 2026): centred on what is drawn, longest side 90% of the cell with its 
 at most 52% of the cell covered, so solid squares are drawn a little smaller. New sheets follow it too. How to redo a sheet is in
 [world collections](world-collections.md).
 
+## Menu and action pictures
+
+KT asked for the old flat drawings to go, compared the phone menu today with new pictures on their own (A) and on soft
+coloured circles (B), and chose A (26 December 2026). They have the look of the item pictures, with nothing behind them, and
+are used in the phone menu, the corner buttons, Grandma's note, settings, the action prompts and for the two insects.
+
+- The models are in [signArt.js](../studios/signArt.js). [bakeSigns.js](../studios/bakeSigns.js) bakes them in the order of
+  [signs.json](../src/ui/bag/signs.json) into `signs.webp`, 6 by 6 cells of 144 px. Bake it like the finds sheet.
+- Show one with `<Icon id>` or `<Art id>`. An id here may not repeat an item's id.
+- Each action has its own picture: Sit is an armchair, Rest is pillows, doors and gates are a door. Use an item's own
+  picture when the action is about that item. Check a new one at 22 px, the smallest size a prompt uses.
+- The satchel is on this sheet too, because the corner button always shows it and the goods sheet is much larger.
+- In a hint's words, `withHand` draws the hand in place of ✋.
+- `tests/unit/signs.test.mjs` fails if an action, menu tile or setting names a picture that does not exist.
+
+Close, back, arrows, the menu lines and the phone pad stay plain line marks. Photo mode still has its line drawings.
+
 ## Workbench and cookbook
 
 [Workshop.jsx](../src/making/Workshop.jsx) and [Kitchen.jsx](../src/kitchen/Kitchen.jsx) share one frame: the list on the
