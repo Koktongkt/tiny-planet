@@ -10,8 +10,8 @@ import Drawer from './Drawer.jsx'
 import './cottage.css'
 
 const titles = {
-  outfits: ['Wardrobe', 'bag'], books: ['Bookshelf', 'book'], drawer: ['Bedside drawer', 'basket'],
-  desk: ['Writing desk', 'book'], decor: ['Decorate', 'wreath'],
+  outfits: ['Wardrobe', 'outfit'], books: ['Bookshelf', 'book'], drawer: ['Bedside drawer', 'basket'],
+  desk: ['Writing desk', 'write'], decor: ['Decorate', 'wreath'],
 }
 const close = () => setPanel(null)
 function Diary() {
@@ -66,7 +66,7 @@ export default function CottagePanel() {
         <button className="pc-row" key={id} aria-pressed={s.book === id} onClick={() => { s.book = id; emit() }}>
           <Icon id="book" size={28} /><span>{name}</span>{s.book === id && <b>Picked</b>}
         </button>)}
-      <button className="pc-row" onClick={() => { s.book = null; emit() }} aria-pressed={!s.book}><Icon id="sun" size={28} /><span>Surprise me</span></button>
+      <button className="pc-row" onClick={() => { s.book = null; emit() }} aria-pressed={!s.book}><Icon id="gift" size={28} /><span>Surprise me</span></button>
     </>}
     {mode === 'drawer' && <Drawer s={G.s} change={emit} />}
     {mode === 'desk' && <Diary />}

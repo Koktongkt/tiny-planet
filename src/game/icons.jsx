@@ -1,4 +1,5 @@
-// Hand-drawn style item icons, all made in code (SVG). One consistent recipe: a soft watercolour wash behind,
+// Every icon goes through <Icon>. Most are pictures baked from models (ui/bag/artIndex.js); the drawings below only show for
+// an id without one. They are made in code (SVG), with one consistent recipe: a soft watercolour wash behind,
 // flat fills, warm-ink outlines (#4a3a35, round joins), one white highlight stroke, and a shared "wobble" filter
 // (feTurbulence + displacement) so lines feel inked by hand.
 import React from 'react'
@@ -69,20 +70,10 @@ const D = {
   crystal_lamp: ['#e0d8f4', <><circle cx={32} cy={36} r={20} fill="#c9b3ff" opacity={0.45} />{P('M20 20 Q18 38 20 52 L44 52 Q46 38 44 20Z', '#f0ecfa', { opacity: 0.9 })}{P('M32 26 L38 34 L36 48 L28 48 L26 34Z', '#a8c8f0')}{P('M26 34 L32 37 L38 34', 'none', { strokeWidth: 1.6 })}{P('M18 14 L46 14 L44 20 L20 20Z', '#8a5a3c')}{P('M20 52 L44 52 L42 56 L22 56Z', '#8a5a3c')}{L('M32 14 V8 M26 8 H38', 2.4)}{H('M24 26 V44')}{L('M31 29 l2 -2', 1.4, '#fff')}</>],
   shard_charm: ['#e6dccc', <>{L('M16 8 Q32 22 48 8', 1.8, '#8a5a3c')}{L('M32 16 V22', 1.8, '#8a5a3c')}{Ci(32, 22, 3, '#d9655b', { strokeWidth: 1.6 })}{P('M20 28 L42 25 L48 42 L32 56 L18 46Z', '#e8dcc8')}{L('M20 34 Q32 30 46 32', 3.4, '#5f8fc4')}{L('M22 42 q5 -3 10 -1 q5 2 10 -2', 2, '#d9655b')}{Ci(32, 28, 1.6, '#fffaf0', { strokeWidth: 1 })}{H('M22 30 L32 28.6')}</>],
   // UI glyphs (Stage B)
-  heart: ['#f6d0d8', <>{P('M32 54 Q12 40 10 26 Q9 14 20 13 Q28 13 32 22 Q36 13 44 13 Q55 14 54 26 Q52 40 32 54Z', '#e86f7a')}{H('M17 22 q2 -5 7 -5')}</>],
   board: ['#ecd8b8', <>{L('M18 54 V20 M46 54 V20', 3.4, '#8a5a3c')}{P('M10 14 L54 14 L52 40 L12 40Z', '#c98a5a')}{P('M16 18 L30 18 L29 34 L17 34Z', '#fffaf0', { strokeWidth: 1.8 })}{P('M34 19 L48 20 L47 36 L33 35Z', '#fff1c9', { strokeWidth: 1.8 })}{Ci(23, 19, 1.8, '#d9655b', { strokeWidth: 1 })}{Ci(41, 20, 1.8, '#5f8fc4', { strokeWidth: 1 })}{L('M19 25 h7 M19 29 h6 M36 27 h8 M36 31 h6', 1.2, '#9a8a80')}{P('M8 14 L32 6 L56 14Z', '#9a6a44')}</>],
-  gear: ['#e6e0d8', <>{[...Array(8)].map((_, i) => <rect key={i} x={28.5} y={9} width={7} height={10} rx={2} fill="#c8bca8" {...st} strokeWidth={2} transform={`rotate(${i * 45} 32 32)`} />)}{Ci(32, 32, 15, '#d8ccb8')}{Ci(32, 32, 6, '#fbf3e4')}{H('M22 26 q3 -5 8 -6')}</>],
   // UI glyphs
-  bag: ['#ecd8b8', <>{P('M14 26 Q12 54 32 54 Q52 54 50 26Z', '#c98a5a')}{P('M14 26 L50 26 L46 20 L18 20Z', '#a8744c')}{P('M24 20 Q24 8 32 8 Q40 8 40 20', 'none')}<rect x={27} y={30} width={10} height={8} rx={2} fill="#e8b84a" {...st} strokeWidth={1.8} />{H('M19 32 Q19 44 24 48')}</>],
-  book: ['#dce6d0', <>{P('M10 14 Q22 10 32 16 L32 54 Q22 48 10 52Z', '#d9655b')}{P('M54 14 Q42 10 32 16 L32 54 Q42 48 54 52Z', '#e8735f')}{L('M16 24 q6 -2 12 1 M16 32 q6 -2 12 1 M38 24 q6 -2 10 -1', 1.8, '#fbf3e4')}</>],
-  sun: ['#fbe6b0', <>{[...Array(8)].map((_, i) => { const a = i / 8 * Math.PI * 2; return L(`M${32 + Math.cos(a) * 18} ${32 + Math.sin(a) * 18} L${32 + Math.cos(a) * 25} ${32 + Math.sin(a) * 25}`, 2.6, '#e8a24a', i) })}{Ci(32, 32, 13, '#ffd36e')}{H('M25 28 q2 -4 6 -5')}</>],
-  moon: ['#d8dcf0', <>{P('M40 10 Q22 14 22 32 Q22 50 42 54 Q28 58 18 48 Q8 36 14 22 Q22 10 40 10Z', '#f3e6c8')}{Ci(44, 22, 1.6, '#fff8e0', { stroke: 'none' })}{Ci(50, 34, 1.2, '#fff8e0', { stroke: 'none' })}</>],
-  dusk: ['#f8d0b8', <>{P('M10 40 Q10 22 32 22 Q54 22 54 40Z', '#ffb38a')}{L('M6 40 H58 M12 48 H52', 2.6)}{H('M18 34 q4 -6 10 -7')}</>],
-  leaf: ['#d4e8c0', <>{P('M12 52 Q10 20 50 12 Q54 44 12 52Z', '#8fbf6a')}{L('M14 50 Q30 34 46 16', 2)}</>],
-  rotate: ['#e6e0d8', <>{L('M48 30 A16 16 0 1 0 44 44', 3)}{P('M48 18 L50 32 L38 30Z', I)}</>],
-  check: ['#d4e8c0', <>{L('M14 34 L26 46 L50 18', 5, '#5a8a44')}</>],
-  close: ['#f0d8d0', <>{L('M18 18 L46 46 M46 18 L18 46', 4.4, '#b5473f')}</>],
-  hand: ['#f6e0cc', <>{P('M20 34 Q18 22 24 22 Q28 22 28 30 L28 14 Q28 9 32 9 Q36 9 36 14 L36 28 Q36 22 40 22 Q44 22 44 28 L44 30 Q44 25 48 26 Q52 27 51 34 Q50 50 38 54 Q26 56 22 44Z', '#f7d3b8')}{H('M31 14 V24')}</>],
+  check: ['#d4e8c0', <>{L('M14 34 L26 46 L50 18', 6, '#5a8a44')}</>],
+  close: ['#f0d8d0', <>{L('M18 18 L46 46 M46 18 L18 46', 5.6)}</>],
   unknown: ['#e8e4dc', <><text x={32} y={44} textAnchor="middle" fontSize={34} fontFamily="Fredoka, sans-serif" fill="#b8aca0">?</text></>],
 }
 export function IconDefs() {
@@ -104,6 +95,8 @@ export function Icon({ id, size = 44, wash = true, dim = false, style }) {
     <g filter="url(#tp-wobble)">{d[1]}</g>
   </svg>
 }
+/** a hint's words, with the hand of the phone's action button drawn in place of ✋ */
+export const withHand = text => text.split('✋').map((t, i) => <React.Fragment key={i}>{i > 0 && <span role="img" aria-label="the hand button"><Icon id="hand" size={20} style={{ verticalAlign: -5, margin: '-4px 0' }} /></span>}{t}</React.Fragment>)
 export const ICON_IDS = Object.keys(D)
 // Stage C (art-c): lazy chunks add their own icons (e.g. art/relics/icons.jsx). Register before the first render that uses them.
 export function registerIcons(map) { Object.assign(D, map) }

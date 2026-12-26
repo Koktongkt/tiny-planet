@@ -139,7 +139,7 @@ export function TalkOverlay() {
         onPointerDown={e => e.stopPropagation()} onClick={action(advance)}>
         <header className="tk-head">
           <div className="tk-identity"><b>{L.name}</b><div className="tk-meta"><span>{L.role}</span>{friend && <HeartsBadge hearts={friend.hearts} size={12} className="tk-hearts" />}</div></div>
-          {friend && <button type="button" className="tk-gift" aria-label="Give a gift" title={TOUCH ? 'Give a gift' : 'Give a gift (G)'} onClick={action(() => gift(TALK.open))}><Icon id="heart" size={19} /><span>Gift</span></button>}
+          {friend && <button type="button" className="tk-gift" aria-label="Give a gift" title={TOUCH ? 'Give a gift' : 'Give a gift (G)'} onClick={action(() => gift(TALK.open))}><Icon id="gift" size={22} /><span>Gift</span></button>}
           <button type="button" className="tk-x" aria-label="Close" title="Close (Esc)" onClick={action(close)}>×</button>
         </header>
         <p aria-live="polite"><span key={pg}>{L.pages[pg]}</span></p>

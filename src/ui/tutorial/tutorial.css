@@ -16,7 +16,6 @@
 .tpt li{display:grid;grid-template-columns:32px 1fr;align-items:center;gap:10px;padding:5px 10px;border-radius:22px}
 .tpt li.next{background:#ffe38f;font-weight:600}
 .tpt li.done{color:#75604f}
-.tpt .doodle{display:block;width:32px;height:32px}
 .tpt-tick{width:26px;height:26px;margin:0 3px;display:grid;place-items:center;border-radius:50%;background:#4c6b40;color:#fff;font-size:14px;line-height:1}
 .tpt-bar{height:10px;margin:10px 8px 0;border-radius:9px;background:#efdcc0;overflow:hidden}
 .tpt-bar i{display:block;height:100%;border-radius:9px;background:#e9a53f;transition:width .4s}
