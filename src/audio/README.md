@@ -1,5 +1,7 @@
 # src/audio: ambience, the score and activity SFX (Stage B + audio-d)
 
+See the [cross-platform audio contract](../../docs/living-soundscape.md) for routing, preferences and listening checks.
+
 Self-contained and lazy. It adds **nothing to the startup chunk** except `arm.js` (already there) and one line in `act.js`.
 
 | chunk | gz | loads |
@@ -48,7 +50,7 @@ Gains: `master` (Volume, mute) → `amb` / `music` (Music × 1.4) / `sfx` (Sound
 - `'outdoor'` otherwise.
 
 The other scene fields:
-- The house silences rain and roof patter, including drops scheduled just before entry. The museum retains muffled rain and roof patter. Weather still drives the score and window visuals.
+- The house removes outdoor rain hiss and keeps live roof patter at 32% of the museum input. The museum retains muffled rain and roof patter. Weather still drives the score and window visuals.
 - `period` comes from `T.night`: day below 0.15, evening up to 0.6, night above.
 - `season` comes from `T.season`; `rain` from the zones (`T.rain` / `T.kind`).
 

@@ -13,6 +13,9 @@ anything but the import. Notes for one person only belong in their own user memo
 ## Shared frameworks
 
 Use the [framework index](docs/README.md) to find the guides for all systems a change touches.
+For any platform, follow `docs/living-soundscape.md` when changing audio or actions with sounds. Keep music
+instrumental and separate from ambience, voices, animals, foot contacts and activity effects. Mixed previews
+stay out of runtime assets. Tie each sound to its actual source, behaviour and listener.
 For characters, start with the [character directory](docs/characters/README.md).
 For pets and wildlife, follow the [animal framework](docs/animals.md) for models, ink, movement and review.
 For every feature that loads, creates, retains or releases resources, follow the

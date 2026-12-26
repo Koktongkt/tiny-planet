@@ -4,6 +4,7 @@ Start with the [project instructions](../AGENTS.md). Find the task below, then o
 
 | Task | Guide | Implementation or evidence |
 | --- | --- | --- |
+| Audio on every platform | [Living soundscape](living-soundscape.md) | [Mixer](../src/audio/layers.js) · [Runtime](../src/audio/README.md) · [Tests](../tests/unit/audio-layers.test.mjs) |
 | World collections and gathering | [Design and integration](world-collections.md) · [Generated audit](collection-audit.md) | [Catalogue](../src/collections/catalogue.js) · [Timing](../src/collections/contact.js) · [Grip](../src/collections/grip.js) · [Save import](../src/collections/save.js) · [Studio](../collectionstudio.html) · [Tests](../tests/unit/world-collections.test.mjs) |
 | Add or change a menu (satchel, journal, workbench, settings, gifts, museum…) | [Menus, Cloud pocket](cloud-pocket.md) | [Shared look](../src/ui/pocket/pocket.css) · [Pages](../src/ui/pocket/Pocket.jsx) · [Small card](../src/ui/pocket/Card.jsx) · [Workbench frame](../src/making/Frame.jsx) · [Museum](../src/ui/museum/Exhibitions.jsx) · [Phone test](../tests/smoke/satchel.mobile.spec.js) · [Desktop test](../tests/smoke/journal.spec.js) |
 | Manage memory on every target | [A–D memory checklist](memory-framework.md#memory-checklist) | [Manager](../src/memory/index.js) · [Scheduler](../src/memory/scheduler.js) · [Static geometry](../src/memory/paintedBatch.js) · [Residency](../src/memory/residency.js) |

@@ -1,3 +1,4 @@
+import { connectLayers } from './layers.js'
 import {railwayCues} from '../world/railLife.js'
 // Ambient audio graph: pure WebAudio, works on a live AudioContext or an OfflineAudioContext (previews / tests).
 // Ambient layers are procedural (filtered noise, oscillators, LFOs). The score feeds the music bus separately.
@@ -30,11 +31,14 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
 
   const limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -10; limiter.ratio.value = 6; limiter.attack.value = 0.01; limiter.release.value = 0.3
   const master = G(0), amb = G(1), muffle = F('lowpass', 18000, 0.5), music = G(0), sfx = G(1)
+  const { buses, wildlife, apply } = connectLayers(ctx, master, muffle, sfx, amb)
   chain(amb, muffle, master); music.connect(master); sfx.connect(master); chain(master, limiter, dest)
   const wind = G(0), river = G(0), lake = G(0), insects = G(0), birds = G(0), bubbles = G(0), rain = G(0)
-  for (const x of [wind, river, lake, insects, birds, bubbles, rain]) x.connect(amb)
-  // Museum roof patter bypasses the indoor muffle. The house mutes this bus.
-  const roof = G(0), roofLP = F('lowpass', 3800, 0.5); chain(roof, roofLP, master)
+  for (const x of [wind, river, lake, bubbles, rain]) x.connect(amb)
+  birds.connect(wildlife)
+  insects.connect(wildlife)
+  // Roof impacts bypass indoor filtering, but respect the ambience slider.
+  const roof = G(0), roofLP = F('lowpass', 3800, 0.5); chain(roof, roofLP, buses.ambience)
   // Stage C: the little train — its own bus (rumble, wheel roll, scheduled rail clacks, whistle, brake hiss)
   const train = G(0); train.connect(amb)
   const steps = [...N.steps]
@@ -217,5 +221,5 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
   let ready; const stats = { steps: steps.length, tasks: 0, maxTaskMs: 0 }
   if (!staged) { for (let i = 0; i < steps.length; i++) steps[i](); stats.steps = steps.length; ready = Promise.resolve() }
   else ready = new Promise(res => { let i = 0; const go = () => { const s = performance.now(); while (i < steps.length && performance.now() - s < 0.8) steps[i++](); stats.tasks++; stats.maxTaskMs = Math.max(stats.maxTaskMs, performance.now() - s); if (i < steps.length) setTimeout(go, 0); else { stats.steps = steps.length; res() } }; go() })
-  return { ctx, master, amb, music, sfx, setMix, schedule, roofChirp, dispose, S, ready, stats, TRAIN_FX }
+  return { ctx, master, amb, buses, wildlife, applyLayers: apply, music, sfx, setMix, schedule, roofChirp, dispose, S, ready, stats, TRAIN_FX }
 }

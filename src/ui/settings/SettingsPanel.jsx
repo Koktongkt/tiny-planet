@@ -24,9 +24,9 @@ function Ico({ k }) { // tiny hand-inked glyphs
     autoCook: <><path d="M8 14 h16 a8 7 0 0 1 -16 0 z" {...p} fill="#f4ead2" /><ellipse cx="16" cy="14" rx="8" ry="3" {...p} fill="#d2e6a4" /><path d="M22 16 h5" {...p} /></>,
   }[k]}</svg>
 }
-const LBL = { activityCaptions:'Sound captions', quietFishing:'Quiet fishing', autoFish:'Auto-fish', gentleTiming:'Longer timing windows', volume: 'Volume', music: 'Music', sfx: 'Sounds', ambience: 'Ambience', muted: 'Mute all', textScale: 'Text size', minimap: 'Minimap', reduceMotion: 'Calmer motion', autoCook: 'Auto-cook', camFollow: 'Camera follows her', highMarketView: 'Higher market entrance view' }
-function Slider({ k, v, set, dim }) {
-  return <label className={'tps-row' + (dim ? ' dim' : '')}><Ico k={k} /><span className="tps-l">{LBL[k]}</span>
+const LBL = { activityCaptions:'Sound captions', quietFishing:'Quiet fishing', autoFish:'Auto-fish', gentleTiming:'Longer timing windows', volume: 'Volume', music: 'Music', animals: 'Animals', villagers: 'Villagers', footsteps: 'Footsteps', interface: 'Interface', sfx: 'Sounds', ambience: 'Ambience', muted: 'Mute all', textScale: 'Text size', minimap: 'Minimap', reduceMotion: 'Calmer motion', autoCook: 'Auto-cook', camFollow: 'Camera follows her', highMarketView: 'Higher market entrance view' }
+function Slider({ k, v, set, dim, icon = k }) {
+  return <label className={'tps-row' + (dim ? ' dim' : '')}><Ico k={icon} /><span className="tps-l">{LBL[k]}</span>
     <input type="range" min="0" max="1" step="0.05" value={v} onChange={e => set(k, +e.target.value)} style={{ '--v': v * 100 + '%' }} aria-label={LBL[k]} />
     <span className="tps-pct">{Math.round(v * 100)}</span></label>
 }
@@ -34,7 +34,7 @@ function Toggle({ k, v, set, icon = k }) {
   return <div className="tps-row"><Ico k={icon} /><span className="tps-l">{LBL[k]}</span>
     <button className="tps-sw" role="switch" aria-checked={!!v} aria-label={LBL[k]} onClick={() => set(k, !v)}><i /></button></div>
 }
-export function SettingsPanel({ value = {}, onChange, onClose, onTutorial }) {
+export function SettingsPanel({ layers, onLayer, value = {}, onChange, onClose, onTutorial }) {
   useEffect(() => { const k = (e) => { if (e.key === 'Escape') onClose && onClose() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [onClose])
   const set = (k, v) => onChange && onChange({ [k]: v }), muted = !!value.muted, has = (k) => value[k] !== undefined
   return <Card className="tps" label="Settings" title="Settings" close={onClose} foot={<button className="pk-pill" onClick={onClose}>Done</button>}>
@@ -43,7 +43,9 @@ export function SettingsPanel({ value = {}, onChange, onClose, onTutorial }) {
         <Slider k="volume" v={value.volume ?? 1} set={set} dim={muted} />
         <Slider k="music" v={value.music ?? 1} set={set} dim={muted} />
         {has('sfx') && <Slider k="sfx" v={value.sfx} set={set} dim={muted} />}
-        {has('ambience') && <Slider k="ambience" v={value.ambience} set={set} dim={muted} />}
+        {layers && Object.entries(layers).map(([k, v]) =>
+          <Slider key={k} k={k} v={v} set={onLayer} icon={k === 'ambience' ? k : 'sfx'} dim={muted} />)}
+        {!layers && has('ambience') && <Slider k="ambience" v={value.ambience} set={set} dim={muted} />}
         <Toggle k="muted" v={muted} set={set} />
         <Toggle k="activityCaptions" icon="sfx" v={!!value.activityCaptions} set={set} />
         <h3 className="tps-h">Cooking &amp; fishing</h3>

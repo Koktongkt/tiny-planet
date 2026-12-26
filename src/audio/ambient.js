@@ -62,8 +62,8 @@ export function startAudio(opts = {}) {
   let ctx = opts.ctx
   if (!ctx) try { ctx = new (window.AudioContext || window.webkitAudioContext)() } catch (e) { return (API = { setVolume() {}, setMusic() {}, setSfx() {}, mute() {}, dispose() {}, sfx() { return false } }) }
   const E = buildGraph(ctx, undefined, true), getL = opts.getListener || defaultListener, getZ = opts.getZones || zonesAt
-  const market = marketAmbience(ctx, E.amb), bees = beeHum(ctx, E.amb)
-  const S = createSfx(ctx, E.sfx); S.steps = createSteps(ctx, E.sfx); S.pip = createPip(ctx, E.sfx); S.mochi = createMochi(ctx, E.sfx); const H = hookGame(S) // S.steps: her recorded footsteps (a small sprite, fetched now)
+  const market = marketAmbience(ctx, E.amb), bees = beeHum(ctx, E.wildlife)
+  const S = createSfx(ctx, E.sfx, E.buses); S.steps = createSteps(ctx, E.buses.footsteps); S.pip = createPip(ctx, E.buses.animals); S.mochi = createMochi(ctx, E.buses.animals); const H = hookGame(S) // S.steps: her recorded footsteps (a small sprite, fetched now)
   const D = window.__audio = { ctx, E, S, H, ticks: 0, tickMs: 0, tickMax: 0, buildMs: 0, mix: null, music: null, scene: null }
   // act.js blip(kind) asks play() first; anything else can call __tpAudio.sfx(name, { delay, vol, rate, pan })
   // pip(kind): Pip's recorded 'woof' (gentle) or 'bark' (happy), at his distance from her (synthesized bark until the sprite loads)
@@ -73,7 +73,7 @@ export function startAudio(opts = {}) {
   const mochi = (kind, o = {}) => { const vol = (o.vol ?? 1) * mochiNear(window.__home, window.__cat); if (vol <= 0.01) return true
     return S.mochi.play(kind, { ...o, vol }) || S.play('meow', { ...o, vol: vol * (kind === 'mew' ? 0.6 : 1), rate: kind === 'mew' ? 1.25 : 1 }) }
   const bank=activityBank(ctx,E.sfx,()=>!SET.muted&&SET.volume>0&&SET.sfx>0&&!document.hidden)
-  window.__tpAudio = { activity:bank.play, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx: (name, o) => S.play(name, o), pip, mochi, roofChirp: E.roofChirp }
+  window.__tpAudio = { activity:bank.play, applyLayers: E.applyLayers, wildlife: E.wildlife, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx: (name, o) => S.play(name, o), pip, mochi, roofChirp: E.roofChirp }
   S.warm()
 
   const applyMaster = (tc = 0.25) => {
@@ -108,7 +108,7 @@ export function startAudio(opts = {}) {
     if (ctx.state === 'running') {
       const L = getL(), Z = getZ(L), now = ctx.currentTime
       const outdoors = !L.inside && L.mode !== 'orbit' && !SET.muted && SET.volume > 0 && !document.hidden
-      market.update(outdoors ? (Z.market || 0) * (window.__talk?.open ? 0.35 : 1) : 0)
+      market.update(outdoors && E.amb.gain.value > 0.001 ? (Z.market || 0) * (window.__talk?.open ? 0.35 : 1) : 0)
       bees.update(outdoors ? (Z.bees || 0) * (window.__talk?.open ? 0.35 : 1) : 0)
       if (built) { const mix = mixFor(L, Z); E.setMix(mix); E.schedule(now + 0.6); D.mix = mix
         try { H.tick(L, Z, now) } catch (e) { D.hookErr = e } }
@@ -153,7 +153,7 @@ export function mixFor(L, Z) {
     coo: Z.meadow > 0.4 || Z.village > 0.4,
     insects: (1 - 0.7 * rain) * night * (inside ? 0.4 : out) * (0.55 + 0.45 * Math.max(Z.meadow, Z.forest, 0.6)),
     rain: house ? 0 : rain * (orbit ? 0.35 : inside ? 0.5 : 1),
-    roof: house ? 0 : rain * inside,
+    roof: house ? rain * 0.32 : rain * inside,
     quietRain: house,
     river: out * Z.river, bubbles: out * Z.river * 0.9, lake: out * Math.max(Z.lake, Z.sea || 0),
     muffle: inside ? 0.12 : 1,

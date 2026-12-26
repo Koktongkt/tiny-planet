@@ -1,0 +1,44 @@
+// Device mix preferences are independent of progress saves and survive save swaps.
+export const layers = ['ambience', 'animals', 'villagers', 'footsteps', 'interface']
+const key = 'tp-audio-layers-v1'
+function read() {
+  try { return JSON.parse(localStorage.getItem(key)) } catch { return null }
+}
+export function levels(input) {
+  return Object.fromEntries(layers.map(k => [k, Number.isFinite(input?.[k]) ? Math.max(0, Math.min(1, input[k])) : 1]))
+}
+let current = levels(read())
+export const getLayers = () => ({ ...current })
+export function setLayer(k, value) {
+  if (!layers.includes(k) || !Number.isFinite(value)) return
+  current = levels({ ...current, [k]: value })
+  try { localStorage.setItem(key, JSON.stringify(current)) } catch { /* session only */ }
+  globalThis.__tpAudio?.applyLayers?.()
+}
+
+export function effectLayer(name) {
+  if (name.startsWith('step_')) return 'footsteps'
+  if (name === 'bark' || name === 'meow') return 'animals'
+  if (name === 'talk' || name.startsWith('hmm')) return 'villagers'
+  if (/^(ui_|photo_|tut$|coin|shutter$)/.test(name)) return 'interface'
+  return 'sfx'
+}
+
+// Keep the existing effects master for saved preferences. Ambient wildlife and
+// close pet sounds use the same slider but retain their different acoustic paths.
+export function connectLayers(ctx, master, muffle, sfx, amb) {
+  const buses = { sfx }
+  for (const k of layers) {
+    const node = buses[k] = ctx.createGain()
+    node.connect(k === 'ambience' ? master : sfx)
+  }
+  const wildlife = ctx.createGain()
+  wildlife.connect(muffle)
+  function apply() {
+    for (const k of layers) buses[k].gain.setTargetAtTime(current[k], ctx.currentTime, 0.025)
+    amb.gain.setTargetAtTime(current.ambience, ctx.currentTime, 0.025)
+    wildlife.gain.setTargetAtTime(current.animals, ctx.currentTime, 0.025)
+  }
+  apply()
+  return { buses, wildlife, apply }
+}

@@ -140,7 +140,7 @@ function callBird(reply){
   gain.gain.setValueAtTime(.0001,t)
   gain.gain.exponentialRampToValueAtTime(.018,t+.024)
   gain.gain.exponentialRampToValueAtTime(.0001,t+.17)
-  voice.connect(gain).connect(bus.sfx);voice.start(t);voice.stop(t+.18)
+  voice.connect(gain).connect(bus.wildlife ?? bus.sfx);voice.start(t);voice.stop(t+.18)
 }
 // what a rabbit does on arriving somewhere: mostly graze, and now and then something of its own. Seconds each needs.
 const HABITS=[[.15,'tall',TALL+.4],[.24,'scratch',2.6],[.35,'wash',3.4],[.47,'rest',7]]
