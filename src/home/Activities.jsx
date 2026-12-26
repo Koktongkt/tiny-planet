@@ -6,18 +6,21 @@
 // adds the plants, the bowls and everything that moves (teapot, cup, book, quilt, bath water, particles).
 // Lazy chunk: mounted inside the room group (room-local coordinates, scaled by ROOM.S).
 import { Hearth } from './Hearth.jsx'
-import { breeze, curtainPoint, curtainPull, lampPress, leafWave, logLift, logPush, turnToFire } from './household.js'
+import { breeze, curtainPoint, curtainPull, lampPress, logLift, logPush, turnToFire } from './household.js'
 import { afterSleep, quiltState } from '../props/items/quilt.js'
 import { ease, bedEntry, furniturePose, sampleFurniture, timing } from './furniture.js'
 import * as THREE from 'three'
-import React, { useMemo, useRef } from 'react'
+import React, { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { HOME, ROOM, DOOR, freeAt, clearFloorLine, roomToWorld } from './state.js'
 import { atRoom } from '../game/prompt/anchors.js'
 import { O, Merge, GEO, tm, OUT, canvasTex } from './kit.jsx'
 import { Box, W } from './interior.jsx'
-import { SPOTS, LAYOUT, polar, local } from './interior.jsx'
+import { SPOTS, LAYOUT, VISTAS, polar, local } from './interior.jsx'
 import { Prop } from '../props/Prop.jsx'
+import { makeProp } from '../props/index.js'
+import { leafMats, setBend } from './leafBend.js'
+import { Outlook } from './Outlook.jsx'
 import { T, q } from '../common.jsx'
 import { makeWalk, stepWalk, makeIdle, stepIdle, pickSpot, pickGlance, homeState, fireFlare, tossVel } from './homeLife.js'
 import { GLOW, MAT } from '../props/kit.js'
@@ -40,11 +43,13 @@ const BED_ENTRIES = [1, -1].map(sign => ({
 const BED_PROMPTS = [local(BED, 0, .50), ...BED_ENTRIES.flatMap(({ sign, stand }) => [stand, local(BED, sign * .35, .37)])]
 const BED_HEAD = local(BED, 0, -.24)
 const BATH_STAND = SPOTS.bath.stand, FEED_STAND = toward(BOWL.x, BOWL.z, 0.25)
-const plant = (id, prop, pl, y, d, lim, cam) => ({ id, prop, soil: id === 'big' ? .15 : id === 'kitchen' ? .11 : .1, x: pl.x, z: pl.z, y, yaw: pl.yaw || 0, s: 1, stand: toward(pl.x, pl.z, d), lim, cam })
+// where she stands to water: d from the pot, straight toward the room if that is clear, else a little round to one side
+const besidePot = (pl, d) => { const a = Math.atan2(-pl.x, -pl.z); for (const t of [0, .15, -.15, .3, -.3, .45, -.45, .6, -.6, .8, -.8]) { const x = pl.x + Math.sin(a + t) * d, z = pl.z + Math.cos(a + t) * d; if (freeAt(x, z, .09)) return [x, z] } return toward(pl.x, pl.z, d) }
+const plant = (id, prop, pl, y, d, lim, cam) => ({ id, prop, soil: id === 'big' ? .15 : id === 'kitchen' ? .11 : .1, r: id === 'big' ? .1 : id === 'kitchen' ? .068 : .065, x: pl.x, z: pl.z, y, yaw: pl.yaw || 0, s: 1, stand: besidePot(pl, d), lim, cam })
 const PLANTS = [
-  plant('big', 'bigPlant', SPOTS.plants.big, 0, 0.32, 0.26),
+  plant('big', 'bigPlant', SPOTS.plants.big, 0, 0.27, 0.26),
   plant('kitchen', 'plant', SPOTS.plants.counter, SPOTS.plants.counter.y, 0.4, 0.22),
-  plant('door', 'flowerPot', SPOTS.plants.door, 0, 0.26, 0.22),
+  plant('door', 'flowerPot', SPOTS.plants.door, 0, 0.215, 0.22),
 ]
 
 // ---------- her poses for the activities (called from her rig: B bones, mix eases toward a target by w) ----------
@@ -376,6 +381,7 @@ async function water(pl) {
     waterTarget: roomToWorld(pl.x, pl.y + pl.soil, pl.z, new THREE.Vector3()), raised })
   await wait(950) // wait for the stream to reach the pot
   const first = A.watered()[pl.id] !== G.s.day
+  pl.splash = 1.15
   A.watered()[pl.id] = G.s.day
   pl.perkT = A.t0 + 950
   emit()
@@ -809,17 +815,20 @@ function Dynamic() {
       page.current.rotation.z = Math.PI * (ps.page % 1)
     }
     kib.current.visible = CAT.bowl > 0
-    // Only the foliage bends. The ceramic pot stays planted on the floor.
+    // Only the foliage bends, about the foot of the plant (leafBend.js). The soil darkens where the water lands and
+    // spreads to the rim, with little splashes while the can pours; it dries again by the next day.
     for (const pl of PLANTS) {
-      const g = pl.g
-      if (!g) continue
+      if (!pl.mats) continue
       const happy = A.watered()[pl.id] === G.s.day ? 1 : 0
-      pl.h = approach(pl.h ?? happy, happy, 3.6, dt)
-      const age = (performance.now() - pl.perkT) / 1000
-      const wave = leafWave(age) + .36 * leafWave(age - .57)
-      g.scale.y = .76 + .24 * pl.h + .19 * wave
-      g.rotation.z = (1 - pl.h) * .09 + wave * .16
-      g.rotation.x = -.09 * wave
+      pl.h = approach(pl.h ?? happy, happy, 1.9, dt)
+      setBend(pl.mats.uBend, pl.h, (performance.now() - pl.perkT) / 1000)
+      pl.wet = approach(pl.wet ?? happy, happy, happy ? 1.5 : 0.4, dt)
+      const w = pl.wetMesh
+      if (w) { w.visible = pl.wet > .02; w.scale.set(pl.r * (.25 + .69 * pl.wet), pl.r * .24, pl.r * (.25 + .69 * pl.wet)); w.material.opacity = .5 * Math.min(1, pl.wet * 2) }
+      if (pl.splash > 0) {
+        pl.splash -= dt
+        if (Math.random() < dt * 26) { const a = Math.random() * 6.3, d = Math.random() * pl.r * .45; fx.drop.emit(pl.x + Math.sin(a) * d, pl.y + pl.soil + .012, pl.z + Math.cos(a) * d, 1, { spread: .1, up: .26, size: .013, life: .34 }) }
+      }
     }
   })
   return <group ref={grp}>
@@ -828,24 +837,16 @@ function Dynamic() {
       <ringGeometry args={[.964, 1, 36]} /><meshBasicMaterial color="#fffdf1" transparent depthWrite={false} />
     </mesh>
     <mesh ref={water} position={[TUB.x, 0.25, TUB.z]} rotation={[-Math.PI / 2, 0, 0]} material={WATER} scale={TUB.r - .021}><circleGeometry args={[1, 28]} /></mesh>
-    <group ref={pot} position={[TABLE.x - 0.08, TABLE.h, TABLE.z + 0.06]}><O geo={GEO.sph} mat={tm('#8cc084')} position={[0, 0.04, 0]} scale={[0.045, 0.038, 0.045]} out={OUT.fine} /><O geo={GEO.cone} mat={tm('#8cc084')} position={[0.05, 0.05, 0]} scale={[0.012, 0.045, 0.012]} rotation={[0, 0, -1.0]} out={null} /><O geo={GEO.sph} mat={tm(W.dark)} position={[0, 0.08, 0]} scale={0.012} out={null} /><O geo={GEO.tor} mat={tm(W.dark)} position={[-0.045, 0.045, 0]} scale={[0.022, 0.022, 0.02]} out={null} /></group>
-    {[-1, 1].map(side => <group key={side} ref={side < 0 ? leftCup : rightCup} position={[TABLE.x + side * .157, TABLE.h, TABLE.z - .042]}><O geo={GEO.cyl} mat={tm('#fffaf0')} position={[0, 0.018, 0]} scale={[0.017, 0.034, 0.017]} out={OUT.fine} /><mesh geometry={GEO.circ} material={tm('#c98a4a')} position={[0, 0.034, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={0.014} /></group>)}
-    <group position={[COOK.x, COOK.y, COOK.z]}>
-      <O geo={GEO.cyl} mat={tm(W.orange)} position={[0, 0.038, 0]} scale={[0.058, 0.076, 0.058]} out={OUT.fine} />
-      {[-1, 1].map(s => <O key={s} geo={GEO.box} mat={tm('#d9722a')} position={[s * 0.066, 0.06, 0]} scale={[0.018, 0.012, 0.03]} out={null} />)}
-      <group position={[0, 0.082, 0]}><O geo={GEO.half} mat={tm('#e0782c')} scale={[0.06, 0.022, 0.06]} out={OUT.fine} /><O geo={GEO.sph} mat={tm(W.dark)} position={[0, 0.026, 0]} scale={0.01} out={null} /></group>
-    </group>
+    <group ref={pot} position={[TABLE.x - 0.08, TABLE.h, TABLE.z + 0.06]}><Prop id="teapot" /></group>
+    {[-1, 1].map(side => <group key={side} ref={side < 0 ? leftCup : rightCup} position={[TABLE.x + side * .157, TABLE.h, TABLE.z - .042]}><Prop id="teacup" /></group>)}
     <Hearth stove={STOVE} />
     <group ref={kib} position={[BOWL.x, 0.028, BOWL.z]} visible={false}><Merge>{[...Array(7)].map((_, i) => <mesh key={i} geometry={GEO.sphL} material={tm('#a8683a')} position={[Math.cos(i * 2.4) * 0.022 * (i % 3) / 2, 0.004 * (i % 2), Math.sin(i * 2.4) * 0.022 * (i % 3) / 2]} scale={0.012} />)}</Merge></group>
     <group ref={book} visible={false}><O geo={GEO.box} mat={tm('#5f8fc4')} scale={[0.1, 0.012, 0.075]} out={OUT.fine} /><mesh geometry={GEO.box} material={tm('#fffaf0')} position={[0, 0.008, 0]} scale={[0.094, 0.006, 0.068]} />
       <group ref={page} position={[0,.012,0]}><mesh geometry={GEO.box} material={tm('#f6e6c5')} position={[.023,0,0]} scale={[.046,.001,.068]} /></group>
     </group>
-    <group ref={logM} visible={false}><O geo={GEO.cyl} mat={tm('#9a5e36')} rotation={[0, 0, Math.PI / 2]} scale={[0.022, 0.13, 0.022]} out={OUT.fine} />{[-1, 1].map(s2 => <mesh key={s2} geometry={GEO.circ} material={tm('#f0c890')} position={[s2 * 0.066, 0, 0]} rotation={[0, s2 * Math.PI / 2, 0]} scale={0.02} />)}</group>
+    <group ref={logM} visible={false}><Prop id="log" rotation-y={Math.PI / 2} /></group>
     {Object.entries(LAMPS).map(([key, l]) =>
-      <group key={key} position={[l.switch[0], 0, l.switch[1]]}>
-        <mesh geometry={GEO.cyl} material={tm(W.dark)} position-y={l.height} scale={[.021, .008, .021]} />
-        <mesh ref={m => (l.mesh = m)} geometry={GEO.sphL} material={tm('#f8b845')} position-y={l.height} scale={[.015, .014, .015]} />
-      </group>)}
+      <mesh key={key} ref={m => (l.mesh = m)} geometry={GEO.sphL} material={tm('#f8b845')} position={[l.switch[0], l.height, l.switch[1]]} scale={[.015, .014, .015]} />)}
     <Curtains />
   </group>
 }
@@ -886,28 +887,25 @@ function Drape({ side }) {
     </group>
   </>
 }
-function Curtains() {
-  const { pl, w, h } = CURT, ry = h + .05, rw = w + .22
-  return <group position={[pl.x, pl.y, pl.z]} rotation-y={pl.yaw}>
-    <O geo={GEO.cyl} mat={tm(W.dark)} position={[0, ry, .07]} rotation-z={Math.PI / 2} scale={[.009, rw, .009]} out={OUT.fine} />
-    {[-1, 1].map(side => <group key={side}>
-      <O geo={GEO.sph} mat={tm(W.dark)} position={[side * rw / 2, ry, .07]} scale={.017} out={OUT.fine} />
-      <Drape side={side} />
-    </group>)}
-  </group>
+function Curtains() { // the rod is part of the window prop (archWindow, rod)
+  const { pl } = CURT
+  return <group position={[pl.x, pl.y, pl.z]} rotation-y={pl.yaw}><Drape side={-1} /><Drape side={1} /></group>
 }
 const WATER = new THREE.MeshToonMaterial({ color: '#9fd6e8', transparent: true, opacity: 0.85 })
-// indoor plants: chibi props in a group that droops when thirsty and springs up when watered
-function Plants() {
-  return <>{PLANTS.map(pl => <group key={pl.id} position={[pl.x, pl.y, pl.z]} rotation-y={pl.yaw}>
-    <Prop id={pl.prop} opts={{ part: 'pot' }} />
-    <group ref={el => (pl.g = el)} position-y={pl.soil}>
-      <Prop id={pl.prop} opts={{ part: 'leaves', shadow: false }} position-y={-pl.soil} />
-    </group>
-  </group>)}</>
+// the leaves of her indoor plants (the pots stand still, in interior.jsx Shell) and the wet patch on each one's soil
+const WET_GEO = new THREE.SphereGeometry(1, 20, 5, 0, Math.PI * 2, 0, Math.PI / 2)
+function Leaves({ pl }) {
+  const [leaves, mats, wet] = useMemo(() => { const g = makeProp(pl.prop, { part: 'leaves', shadow: false }), mats = leafMats(pl.soil)
+    g.traverse(m => { if (m.isMesh) m.material = m.userData.outline ? mats.ink : mats.fill })
+    return [g, mats, new THREE.MeshBasicMaterial({ color: '#3d2415', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })] }, [pl])
+  useEffect(() => { pl.mats = mats; return () => { pl.mats = null; mats.dispose(); wet.dispose() } }, [pl, mats, wet])
+  return <group position={[pl.x, pl.y, pl.z]} rotation-y={pl.yaw}>
+    <primitive object={leaves} />
+    <mesh ref={m => (pl.wetMesh = m)} geometry={WET_GEO} material={wet} position-y={pl.soil * .955} visible={false} />
+  </group>
 }
 export default function Activities() {
   return <group>
-    <Plants /><Dynamic /><HousePip />
+    {PLANTS.map(pl => <Leaves key={pl.id} pl={pl} />)}{VISTAS.map(v => <Outlook key={v.o.phi} {...v} />)}<Dynamic /><HousePip />
   </group>
 }

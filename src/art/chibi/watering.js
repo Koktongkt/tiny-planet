@@ -35,7 +35,7 @@ export function waterPose(Wt, B, st, dt, t, L) {
       const raised = st.furniture.raised
       upR -= (raised ? 1.48 : .94) * up
       upL -= (raised ? 1.11 : .76) * up
-      canP += (raised ? .42 : .18) * tip
+      canP += (raised ? .42 : -.1) * tip
       head = raised ? -.1 * up : .16
       lean = .02
       if (raised) B.root.position.y += .033 * up * w
@@ -92,7 +92,7 @@ export function waterPost(WS, B, L, dt, root) {
     B.foR.getWorldQuaternion(_q2).invert(); WS.can.quaternion.copy(_q2.multiply(_q)); WS.can.updateWorldMatrix(true, false)
   }
   // droplets: spawn at the rose while pouring (or a slow drip from a full can), fall with gravity, fade at the ground
-  const rate = vis ? (L.pour || 0) * 80 + (L.drip || 0) * 6 : 0; let alive = 0
+  const rate = vis ? (L.pour || 0) * (L.waterTarget ? 230 : 80) + (L.drip || 0) * 6 : 0; let alive = 0
   root.getWorldScale(_s); const ws = _s.y, g = 1.9 * ws
   _up.set(0, 1, 0).applyQuaternion(root.getWorldQuaternion(_q)); root.getWorldPosition(_b)
   if (rate > 0) { WS.acc += rate * dt; WS.can.updateWorldMatrix(true, false); const tip = _a.copy(SPOUT_TIP).applyMatrix4(WS.can.matrixWorld)
@@ -110,7 +110,7 @@ export function waterPost(WS, B, L, dt, root) {
         o.v.copy(_d).multiplyScalar((L.pour ? .32 : .02) * ws)
         o.life = .9
       }
-      o.v.add(_one.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(.06 * ws))
+      o.v.add(_one.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar((L.waterTarget ? .035 : .06) * ws))
     }
   }
   else WS.acc = 0
@@ -118,6 +118,9 @@ export function waterPost(WS, B, L, dt, root) {
     if (o.life > 0) { o.v.addScaledVector(_up, -g * dt); o.p.addScaledVector(o.v, dt); if (L.waterTarget) o.p.addScaledVector(_up, .5 * g * dt * dt); o.life -= dt
       if (_one.copy(o.p).sub(_b).dot(_up) < 0.004 * ws) o.life = 0 }
     const r = o.life > 0 ? 0.0065 * ws * Math.min(1, o.life * (L.waterTarget ? 19 : 3)) : 0; if (r > 0) alive++
-    _m.makeScale(r, r, r).setPosition(o.p); WS.drops.setMatrixAt(i, _m) }
+    // indoors the drops stretch along their fall and run together into a stream
+    if (r > 0 && L.waterTarget) { _q.setFromUnitVectors(_one.set(0, 1, 0), _s.copy(o.v).normalize()); _m.compose(o.p, _q, _s.set(r * .72, r * 2.3, r * .72)) }
+    else _m.makeScale(r, r, r).setPosition(o.p)
+    WS.drops.setMatrixAt(i, _m) }
   WS.drops.instanceMatrix.needsUpdate = true; WS.drops.visible = alive > 0
 }
