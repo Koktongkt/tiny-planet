@@ -5,7 +5,7 @@
 // (FarmCart.js), each with its own load on the deck.
 // Local frame: x along the trolley (push sticks at +x), y up, z across; origin on the ground under the deck.
 import * as THREE from 'three'
-import {compose} from '../props/kit.js'
+import {composeStatic as compose} from '../props/kit.js'
 
 export const TROLLEY = {
   handle: .391,          // from the trolley's origin back to where the pusher stands

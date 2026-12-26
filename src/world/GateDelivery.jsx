@@ -1,7 +1,7 @@
 import {useEffect,useMemo} from 'react'
 import {useFrame} from '@react-three/fiber'
 import {Vector3,MathUtils} from 'three'
-import {compose} from '../props/kit.js'
+import {composeStatic as compose} from '../props/kit.js'
 import {HOME} from '../home/state.js'
 import {atObj} from '../game/prompt/anchors.js'
 import {R} from '../world.js'

@@ -32,10 +32,10 @@ const NEW = {
   MILLS: [near('mills', 0.05, 35), near('mills', 0.06, 205)],
   SPOT_DIRS: { shrine: zv(region('peak')) }, // the shrine on the Peak top
   TRAIN_STOPS: [{ id: 'village', lon: TRAIN_STOP_LONS.village }, { id: 'forest', lon: TRAIN_STOP_LONS.forest }],
-  // lamp posts a step off the path: at the bridge's east end (clear of the footings dig site on the village bank), by the
-  // riverside green (the old square), where the path passes south of her home, by the museum (the market square has its
-  // own street lamps: world/Square.jsx)
-  LAMPS: [[0.31169, 0.53166], [0.30441, 0.40125], [0.2032, 0.2089], [0.3669, 0.6421], [0.1829, 0.1666], [0.1379, 0.0353], [0.1249, 1.1444], [-0.0205, 1.1189]].map(([la, lo]) => at(la, lo)),
+  // lanterns along the lived-in stretch of the path, from the market past her cottage and over the bridge to the museum
+  // (KT, 25 Dec 2026: about 3.2 units apart, on alternate sides, none in the forest or the meadow). The market square has
+  // its own street lamps (world/Square.jsx).
+  LAMPS: [[0.2412, -0.4938], [0.2137, -0.1739], [0.0873, 0.1120], [0.3162, 0.3153], [0.3782, 0.6610], [0.4606, 0.9330], [0.1606, 1.0648], [-0.1213, 1.2067]].map(([la, lo]) => at(la, lo)),
 }
 const W = OLD_WORLD ? LEGACY : NEW
 export const VILLAGE = W.VILLAGE
@@ -66,8 +66,8 @@ const SPINS = HOUSES.map((n, i) => !OLD_WORLD && (i===9 || i===10)
 export const houseSpin = (i) => SPINS[i] ?? i * 1.3
 export const HB = (i) => place(HOUSES[i], 0, houseSpin(i))
 export const onHouse = (i, x, z) => { const p = HB(i); return p.pos.clone().add(new THREE.Vector3(x, 0, z).applyQuaternion(p.q)).normalize() }
-// village lamp posts (App.jsx); the new layout adds one by her gate, across the stepping stones from the mailbox
-export const LAMPS = OLD_WORLD ? W.LAMPS : [...W.LAMPS, onHouse(0, -0.5, YARD.mailbox[1] - 0.04)]
+// the path lanterns (drawn by world/Lane.jsx)
+export const LAMPS = W.LAMPS
 // the player's starting direction (App.jsx): the new layout starts her on the stepping stones just inside her gate
 export const SPAWN = OLD_WORLD ? W.SPAWN : onHouse(0, 0, YARD.outZ + 0.6)
 // set-piece spots by the first bridge (along / side in world units from its centre; +along runs east over the river,

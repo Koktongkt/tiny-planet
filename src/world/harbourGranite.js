@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {compose} from '../props/kit.js'
+import {composeStatic as compose} from '../props/kit.js'
 import {skerries} from './harbourPlan.js'
 import {R,SEA_W} from '../world.js'
 import {WATER_DROP} from './shoreSetting.js'

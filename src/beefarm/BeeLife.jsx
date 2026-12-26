@@ -9,6 +9,7 @@ import { T } from '../common.jsx'
 import { makeProp } from '../props/kit.js'
 import { mulberry32 } from '../world/scatter.js'
 import { addSwarm } from '../world/liveFlies.js'
+import { eveningGlow, softHalo } from '../world/softGlow.js'
 import { ARCH_LAMPS, LANTERN_GLASS, LANTERN_DROP } from '../props/items/beefarm.js'
 import { beesAwake } from './rhythm.js'
 import { HOUSE, HIVES, NESTS, ARCH, frame, pt } from './layout.js'
@@ -17,11 +18,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), ss = THREE.MathUtils.smoothst
 // bees and fireflies roam inside this sphere, so they are skipped when the whole farm is out of view
 const ROAM = new THREE.Sphere(pt(1.1, -.4).multiplyScalar(R + 1), 3.9)
 const bound = (m) => { if (m) m.boundingSphere = ROAM.clone() }
-const eveningGlow = () => ss(T.night + .8 * T.dusk, .35, .93)
 const HEX = new THREE.CircleGeometry(1, 6), ROUND = new THREE.CircleGeometry(1, 14), QUAD = new THREE.PlaneGeometry(1, 1), BOX = new THREE.BoxGeometry(1, 1, 1)
-
-// a halo that fades with no visible rim against the night sky
-const softHalo = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); for (let i = 0; i <= 10; i++) g.addColorStop(i / 10, `rgba(255,255,255,${(.9 * (1 - i / 10) ** 2.6).toFixed(3)})`); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t }
 
 function Glow() {
   const g = useMemo(() => {

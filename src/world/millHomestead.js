@@ -1,7 +1,7 @@
 // Stationary garden dressing shares one toon batch. All positions are local
 // to the same yard frames that place the collision footprints.
 import { BoxGeometry, CylinderGeometry, Matrix4, SphereGeometry, TorusGeometry } from 'three'
-import { compose } from '../props/kit.js'
+import { composeStatic as compose } from '../props/kit.js'
 import { HOMESTEAD, MILL_BENCH, MILL_TABLE, MILL_EQUIPMENT, MILL_HOME } from './meadowLayout.js'
 
 const oak='#a26038', pine='#cd8d54', bark='#714329', sap='#edbf7f', cream='#ffecc3'

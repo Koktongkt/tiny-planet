@@ -160,7 +160,8 @@ import { paceFrame, stampActive } from './framePace.js'
 import {ButterflyWings,flap,wings} from './ButterflyWings.jsx'
 import {lookoutSeatN as playerLookout} from './world/peakLayout.js'
 import { butterflyAngle, butterflyFrame, BUTTERFLY_SPAN } from './butterflies.js'
-import { VILLAGE, MILLS, HOUSES, SCATTER_HOUSES, LAMPS, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, CATALOG_HOUSES, houseSpin } from './world/village.js'
+import { LANE_BLOCKERS } from './world/lane.js'
+import { VILLAGE, MILLS, HOUSES, SCATTER_HOUSES, SPAWN, B0, bl, HB, onHouse, SPOTS, EXTRA_BUSY, gardenBedNs, CATALOG_HOUSES, houseSpin } from './world/village.js'
 import {pierLevel,pierLift} from './world/walkDeck.js'
 import {entersWater} from './world/playerWater.js'
 import {openPondInGround} from './world/bakeryPondSite.js'
@@ -201,7 +202,7 @@ import { buildTrees } from './world/treeLayer.js'
 import { placeSpots } from './game/spotLayout.js'
 import { TreeSet } from './world/TreeSet.jsx'
 import { FARM_C, FARM_BLOCKERS, moveGrove, plantClear, inFarm } from './beefarm/layout.js'
-import { YARD, CHIMNEY_TOP, yardColliders } from './home/yard.js'
+import { YARD, CHIMNEY_TOP, scatterYard, yardColliders } from './home/yard.js'
 import { crossesMarketFence } from './world/square.js'
 import { resolveFence } from './home/fenceWorld.js'
 import { PLAYER_RADIUS } from './home/fence.js'
@@ -336,12 +337,10 @@ const nearKeeper = (n) => !OLD_WORLD && KEEPER_SUMMIT.dot(n) > .76
 function loadKeeperFloor() { if (KF || kfLoading || OLD_WORLD) return; kfLoading = true; import('./world/keeperFloor.js').then(m => { m.keeperGrid(); addBlockers('keeperCourt', m.keeperColliders()); KF = m }) }
 const floorLift = (n, platform=stationLevel(n)) => platform!==null ? platform-height(n) : pierLift(n) + harbourLift(n) + museumLift(n) + bridgeLift(n) + (KF ? KF.keeperLift(n) : 0)
 
-const DM = { plank: paint(toon('#b07a4f'), 0.18, true, 12), rail: toon('#8a5a3c'), cloth: ['#ffffff', '#f59ab0', '#8fc3e8', '#ffd36e'].map(c => toon(c, { side: THREE.DoubleSide })), rope: toon('#e8dcc0'), red: toon('#d9534f'), stone: paint(toon('#c9c0b2'), 0.15, true, 15), moss: toon('#7fae5f'), sign: toon('#ffd36e'), curtains: ['#f59ab0', '#8fc3e8', '#fff1c9', '#b8e0a8'].map(c => toon(c)), smoke: toon('#f4f1ee', { transparent: true, opacity: 0.85 }), wing: wings }
+const DM = { plank: paint(toon('#b07a4f'), 0.18, true, 12), red: toon('#d9534f'), stone: paint(toon('#c9c0b2'), 0.15, true, 15), moss: toon('#7fae5f'), sign: toon('#ffd36e'), curtains: ['#f59ab0', '#8fc3e8', '#fff1c9', '#b8e0a8'].map(c => toon(c)), smoke: toon('#f4f1ee', { transparent: true, opacity: 0.85 }), wing: wings }
 
-// ship trim: Bridge + Laundry moved to the riverProps lazy chunk (App-only helpers passed as props)
-const BridgeLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Bridge }))), LaundryLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Laundry })))
-
-const MailboxLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Mailbox }))) // r7-ship: lazy (startup budget)
+// ship trim: Bridge moved to the riverProps lazy chunk (App-only helpers passed as props)
+const BridgeLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Bridge })))
 
 // The five houses' stepping discs (40 draws) and two vegetable patches (30) are gone. Their draws still run here, so
 // everything that shares the random stream after them stays where it is.
@@ -422,8 +421,7 @@ function Wildflowers() {
 function Details() {
   return <>
     {<Suspense fallback={null}>{BRIDGES.map((b, i) => <BridgeLazy key={i} b={b} Basis={Basis} DM={DM} />)}</Suspense>}
-    <Suspense fallback={null}><LaundryLazy Basis={Basis} DM={DM} SPOTS={SPOTS} /><ShrineLazy Basis={Basis} DM={DM} SPOTS={SPOTS} /></Suspense><Moss /><Suspense fallback={null}><SmokeLazy DM={DM} CHIMNEYS={CHIMNEYS} /></Suspense><Butterflies /><Seeds /><Wildflowers /><RetiredDraws />
-    <Suspense fallback={null}>{[0, 1, 3, 4].map(i => <MailboxLazy key={i} i={i} DM={DM} onHouse={onHouse} spin={houseSpin(i)} at={i === 0 ? YARD.mailbox : CATALOG_HOUSES[i] ? [-0.66, 0.5] : null} />)}</Suspense>
+    <Suspense fallback={null}><ShrineLazy Basis={Basis} DM={DM} SPOTS={SPOTS} /></Suspense><Moss /><Suspense fallback={null}><SmokeLazy DM={DM} CHIMNEYS={CHIMNEYS} /></Suspense><Butterflies /><Seeds /><Wildflowers /><RetiredDraws />
   </>
 }
 
@@ -457,7 +455,7 @@ function routeVillager(from, to, skip = usedBy(to, { who: 'villager' }), returni
   if(walk)return walk
   return peak.site && (nearKeeper(from) || nearKeeper(to)) ? peak.site.descentRoute(from, to, route) : route(from, to)
 }
-const OLD_COLLIDERS = [...SCATTER_HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...yardColliders().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...[...TREES, ...FIRS].map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...MARKET_SCENERY_COLLIDERS, ...(OLD_WORLD ? [] : slotColliders())]
+const OLD_COLLIDERS = [...SCATTER_HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...scatterYard().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...[...TREES, ...FIRS].map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...MARKET_SCENERY_COLLIDERS, ...(OLD_WORLD ? [] : slotColliders())]
 const spotBlocked = (n) => OLD_COLLIDERS.some(c => n.angleTo(c.n) < c.r + 0.012) || streamDist(n) < 0.07 * K || distToCurve(n, pathDir, 140) < 0.035 * K || SCATTER_HOUSES.some(h => h.angleTo(n) < 0.14 * K)
 // The meadow (world/meadowLayout.js): no trees stand in the heart of the tall-grass field (the groves further out stay,
 // as islands the grass flows round), and no small plants grow under the grass. Both are filtered after placement, so nothing else on the planet moves.
@@ -587,6 +585,7 @@ export async function loadPeak(){
 }
 if (!OLD_WORLD) addBlockers('meadow', [{ n: MILL_BENCH.n, fwd: MILL_BENCH.fwd, ...MILL_BENCH_BOX, what: 'millBench', usable:true }, { n: KITE_STAKE, r: 0.07 / R, what: 'kiteStake' }, ...MILL_YARD_BLOCKERS, ...COUNTRYSIDE, ...DESTINATION_BLOCKERS]) // the mill bench (she sits on it: World.jsx seats) and the kite's stake
 addBlockers('beeFarm', FARM_BLOCKERS)
+addBlockers('lane', LANE_BLOCKERS) // letterboxes, washing lines, path lanterns
 addBlockers('tree', (TREES_OLD ? [...TREES, ...FIRS] : WILD.wild).map(t => ({ n: t.n, r: t.id === 'treeCamphor' ? .16*t.s/R : (0.03 + 0.02 * t.s) * K, what: t.id })))
 // The forest's second tree layer (forestDensity.js, own seed, after the grove): saplings between the big trees and an
 // edge ring just past the painted oval. Solid like the grove; the edge ring draws in the grove's own tree set.
@@ -717,15 +716,6 @@ function HomeHouse({ n }) {
     <Suspense fallback={null}><group userData={{ memoryRegion: 'home' }}><HomeExteriorLazy homeN={n} onHouse={onHouse} lift={HOUSE_LIFT} /></group></Suspense>
   </Surface>
 }
-function Lamp({ n, i = 0 }) {
-  const lan = useRef(); useFrame(() => { const t = wind.time.value; lan.current.rotation.z = Math.sin(t * 1.6 + i) * 0.18 + Math.sin(t * 3.7 + i) * 0.05; lan.current.rotation.x = Math.sin(t * 1.1 + i * 2) * 0.1 })
-  return <Surface n={n} spin={i}><mesh position={[0, 0.25, 0]} material={MAT.wood}><cylinderGeometry args={[0.015, 0.02, 0.5, 5]} /><Outlines thickness={0.005} color={INK} /></mesh>
-    <mesh position={[0.06, 0.49, 0]} material={MAT.wood}><boxGeometry args={[0.13, 0.015, 0.015]} /></mesh>
-    <group ref={lan} position={[0.115, 0.485, 0]}><mesh position={[0, -0.03, 0]} material={MAT.wood}><boxGeometry args={[0.004, 0.06, 0.004]} /></mesh>
-      <mesh position={[0, -0.075, 0]} material={MAT.lamp}><cylinderGeometry args={[0.028, 0.03, 0.055, 6]} /></mesh>
-      <mesh position={[0, -0.042, 0]} material={MAT.wood}><coneGeometry args={[0.04, 0.025, 6]} /></mesh></group>
-  </Surface>
-}
 // stage-b trim: the four sails (+ their ink) and the four spars are one merged mesh each: 12 -> 3 draw calls per mill, same shapes
 let BLADES = null
 const bladeGeos = () => BLADES || (BLADES = (() => { const s = [], w = [], r = new THREE.Matrix4(); for (let k = 0; k < 4; k++) { r.makeRotationZ(k * Math.PI / 2); s.push(new THREE.BoxGeometry(0.13, 0.6, 0.015).translate(0, 0.38, 0).applyMatrix4(r)); w.push(new THREE.BoxGeometry(0.025, 0.72, 0.02).translate(0, 0.38, -0.01).applyMatrix4(r)) } return { sail: mergeGeometries(s), spar: mergeGeometries(w) } })())
@@ -745,6 +735,7 @@ function Windmill({ n, i }) {
 // the meadow's tall grass and windmill (world/MeadowField.jsx): a lazy chunk
 const FootprintsLazy = lazy(() => import('./world/Footprints.jsx'))
 const MeadowGrassLazy = lazy(() => import('./world/MeadowField.jsx'))
+const LaneLazy = lazy(() => import('./world/Lane.jsx')) // letterboxes, washing lines and the path lanterns
 const MeadowLifeLazy = lazy(() => import('./world/MeadowLife.jsx')) // the meadow's things to do (kite, hollows, critters, fireflies, the mill bench)
 const MeadowMillLazy = lazy(() => import('./world/MeadowField.jsx').then(m => ({ default: m.MeadowMill })))
 const WALKERS = buildWalkers()
@@ -2322,7 +2313,7 @@ function Planet() {
     <OutdoorScenery>{k >= 2 && HOUSES.map((n, i) => i === 0 ? <HomeHouse key={i} n={n} /> : CATALOG_HOUSES[i] || (!OLD_WORLD && (i===7||i===8)) ? null : <House key={i} n={n} i={i} />)}
     {k >= 2 && !OLD_WORLD && <Suspense fallback={null}><group userData={{ memoryRegion: 'village' }}><SquareLazy DM={DM} /></group></Suspense>}
     {k >= 2 && OLD_WORLD && MILLS.map((n, i) => <Windmill key={i} n={n} i={i} />)}{k >= 2 && !OLD_WORLD && <Cull area="meadow" n={MEADOW_MILL} d={16}><Suspense fallback={null}><MeadowMillLazy player={P} home={HOME} /></Suspense></Cull>}
-    {k >= 2 && LAMPS.map((n, i) => <Lamp key={i} n={n} i={i} />)}
+    {k >= 2 && !OLD_WORLD && <Suspense fallback={null}><LaneLazy /></Suspense>}
     </OutdoorScenery>
     {k >= 3 && !q.has('novill') && (NEWCHAR ? NEW_WALKERS : WALKERS).map((w, i) => <Walker key={i} w={w} i={i} />)}
     {k >= 3 && NEWCHAR && <Bench />}{k >= 3 && NEWCHAR && <BakeryTables />}
@@ -2463,6 +2454,7 @@ function HorizonCull() {
       const par = h.mesh.parent; if (!par) continue
       _p.copy(h.c).applyMatrix3(_m.setFromMatrix4(par.matrixWorld)).normalize()
       const hide = Math.acos(Math.max(-1, Math.min(1, _p.dot(_tc)))) - h.rad > limA
+      if (h.always) { if (hide) h.mesh.layers.disable(0); else h.mesh.layers.enable(0); hullMirror(h); continue }
       if (h.orbit) { if (hide || VIEW.mode !== 'orbit') h.mesh.layers.disable(0); else h.mesh.layers.enable(0); continue }
       if (VIEW.mode === 'orbit') { h.mesh.layers.disable(0); h.lo && h.lo.layers.disable(0); h.lo2 && h.lo2.layers.disable(0); hullMirror(h); continue }
       // LOD: cluster whose nearest edge is farther than LOD_D from the camera draws its low-poly twin

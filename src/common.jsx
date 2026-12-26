@@ -37,11 +37,11 @@ export const planetRef = { current: null }
 // Large instance sets are split into spatial clusters (by nearest of 42 icosphere directions) so each
 // cluster gets a tight bounding sphere (frustum culling) and can be dropped when past the planet's horizon.
 // Same instances, same per-instance transforms/colours: only which batches are submitted changes.
-export const HCL = [] // { mesh, c: local centre direction, rad: angular radius }
+export const HCL = [] // { mesh, c: local centre direction, rad: angular radius }; always: drawn in every view, only culled
 const DIRS = (() => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, a = []; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i).normalize(); if (!a.some(u => u.distanceToSquared(v) < 1e-6)) a.push(v) } g.dispose(); return a })()
 // mobile orbit: the densest sets (grass) draw every other instance from orbit (budget 500k tris)
 const isThin = () => typeof document !== 'undefined' && document.documentElement.classList.contains('tp-touch')
-const DIRS12 = (() => { const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position, a = []; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i).normalize(); if (!a.some(u => u.distanceToSquared(v) < 1e-6)) a.push(v) } g.dispose(); return a })()
+export const DIRS12 = (() => { const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position, a = []; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i).normalize(); if (!a.some(u => u.distanceToSquared(v) < 1e-6)) a.push(v) } g.dispose(); return a })()
 function InstancedBatch({ items, geo, mat, outline, isOcc, hc, lo, lo2, hull, shadows = false }) {
   const ref = useRef(), lref = useRef(), l2ref = useRef(), href = useRef()
   useEffect(() => { const m = ref.current, o = new THREE.Object3D(); items.forEach((it, i) => { o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.setScalar(it.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (it.c) m.setColorAt(i, it.c) }); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true

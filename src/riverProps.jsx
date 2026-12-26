@@ -11,16 +11,58 @@ import { trailTexture } from './world/trailTexture.js'
 import { WATER_DROP } from './world/shoreSetting.js'
 import { useLook } from './world/useLook.js'
 import { OLD_WORLD } from './world/flag.js'
-import React, { useMemo, useRef, useEffect } from 'react'
+import React, { useMemo, useRef, useEffect, useLayoutEffect } from 'react'
+import { mkOutline } from './props/kit.js'
 import { useFrame } from '@react-three/fiber'
 import { Outlines } from '@react-three/drei'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { R, K, deckHeight, LANDING_TREAD, villageBridgeBlend, place, pathDir, streamDir, streamHalf, waterAt, onBridge, JUMPS, JUMP_HALF, BRIDGES, height, wind, toonRamp } from './world.js'
-import { toon, paint, C, CC, T, INK, MAT, Surface } from './common.jsx'
+import { toon, paint, C, CC, T, INK, MAT, Surface, HCL, DIRS12 } from './common.jsx'
+import { bucketByDir, clusterRad } from './hull.js'
 import { STAIR, SHRINE_SPIN } from './world/village.js'
 // round6: edge stones along the trail, stepping stones + marker stakes at the jump spots. (The old world's river banks
 // have pebbles too; the reworked river's rocks are world/bankRocks.js.)
-// One instanced mesh for every stone (8-tri octahedra) and one for the stakes: +2 draw calls, ~6k triangles.
+// Smooth round pebbles in small families: an instanced body and its ink, in twelve patches round the planet, so the ones
+// out of view or past the horizon are not drawn. Every patch shares the two geometries.
+const PEBBLE = ['#d9c8b8', '#c9b7a8', '#e6d8c8', '#d3bfb4']
+function Pebbles({ stones }) {
+  const patches = useMemo(() => bucketByDir(stones.flatMap(({ p, s, h }, i) => {
+    const out = [{ pos: p.pos, q: p.q, s: s * 1.1, h, c: i }]
+    // two in three have a smaller one leaning against them, every third has another on the far side
+    for (const [on, a, k] of [[i % 3, 1.1 + i, .62], [i % 3 === 1, 3.4 + i, .46]]) if (on) out.push({ pos: new THREE.Vector3(Math.sin(a) * s * 1.35, 0, Math.cos(a) * s * 1.35).applyQuaternion(p.q).add(p.pos), q: p.q, s: s * k, h: Math.min(.9, h * 1.15), c: i + 1 })
+    return out
+  }).map((it, i) => ({ ...it, i })), DIRS12).filter(list => list.length), [stones])
+  const { geo, rim, mat, line } = useMemo(() => {
+    const geo = new THREE.SphereGeometry(1, 14, 8), v = geo.attributes.position
+    for (let i = 0; i < v.count; i++) { const x = v.getX(i), z = v.getZ(i); v.setXYZ(i, x * (1 + .09 * Math.sin(z * 2.4 + 1)), v.getY(i) + .3, z * (1 + .08 * Math.sin(x * 2.7))) }
+    geo.computeVertexNormals()
+    // They lie so flat that a plain hull hides its rim under the lawn: the ink's underside is lifted to the widest ring.
+    const rim = geo.clone(), rv = rim.attributes.position, rn = rim.attributes.normal
+    for (let i = 0; i < rv.count; i++) if (rv.getY(i) < .44) { const x = rv.getX(i), z = rv.getZ(i), l = Math.hypot(x, z) || 1; rv.setY(i, .42); rn.setXYZ(i, x / l, 0, z / l) }
+    // The bottoms are always underground.
+    const above = (g, rows) => g.setIndex([...g.index.array].slice(0, (rows * 2 - 1) * 14 * 3))
+    above(geo, 5); above(rim, 6)
+    const line = mkOutline(.0062); line.polygonOffset = false
+    return { geo, rim, mat: paint(toon('#ffffff'), .08, true, 14), line }
+  }, [])
+  useEffect(() => () => { geo.dispose(); rim.dispose(); mat.dispose(); line.dispose() }, [geo, rim, mat, line])
+  return patches.map((items, k) => <PebblePatch key={k} {...{ items, geo, rim, mat, line }} />)
+}
+function PebblePatch({ items, geo, rim, mat, line }) {
+  const body = useRef(), ink = useRef()
+  useLayoutEffect(() => {
+    const o = new THREE.Object3D(), mesh = body.current, c = new THREE.Vector3()
+    items.forEach((it, j) => { o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.set(it.s, it.s * it.h, it.s * (.8 + (it.i % 5) * .06)); o.updateMatrix(); body.current.setMatrixAt(j, o.matrix); ink.current.setMatrixAt(j, o.matrix); body.current.setColorAt(j, CC(PEBBLE[it.c % 4])) })
+    for (const m of [mesh, ink.current]) { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere() }
+    mesh.instanceColor.needsUpdate = true
+    for (const it of items) c.addScaledVector(it.pos, 1 / it.pos.length())
+    c.normalize()
+    const entry = { mesh, hull: ink.current, always: true, c, rad: clusterRad(items, c, 1.5, R) + .03 }
+    HCL.push(entry)
+    return () => { const at = HCL.indexOf(entry); if (at >= 0) HCL.splice(at, 1) }
+  }, [items])
+  return <><instancedMesh ref={body} args={[geo, mat, items.length]} /><instancedMesh ref={ink} args={[rim, line, items.length]} /></>
+}
 export function RiverStones({ colliders: COLLIDERS, houses: HOUSES, touch: TOUCH }) {
   const { stones, stakes, slabs } = useMemo(() => { let sd_ = 99; const rnd = () => (sd_ = (sd_ * 16807) % 2147483647) / 2147483647 // own RNG: leaves the world scatter sequence untouched
     const COLLIDERS_NEAR = (m) => COLLIDERS.some(c => m.angleTo(c.n) < c.r + 0.004)
@@ -49,11 +91,9 @@ export function RiverStones({ colliders: COLLIDERS, houses: HOUSES, touch: TOUCH
     })
     return { stones: clustered, stakes: sk, slabs: sl }
   }, [])
-  // ship trim: stones + stakes baked into ONE static vertex-coloured mesh (was two instanced meshes): -1 draw call
+  // stakes and stair slabs (old world only) are one static vertex-coloured mesh; the pebbles are instanced
   const merged = useMemo(() => { const o = new THREE.Object3D(), parts = []
     const tint = (g, c) => { const a = new Float32Array(g.attributes.position.count * 3); for (let k = 0; k < a.length; k += 3) { a[k] = c.r; a[k + 1] = c.g; a[k + 2] = c.b } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g }
-    const base = new THREE.OctahedronGeometry(1, 0); base.translate(0, 0.25, 0); base.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(base.attributes.position.count * 2), 2))
-    stones.forEach((s, i) => { o.position.copy(s.p.pos); o.quaternion.copy(s.p.q); o.scale.set(s.s, s.s * s.h, s.s * (0.8 + (i % 5) * 0.08)); o.updateMatrix(); parts.push(tint(base.clone().applyMatrix4(o.matrix), s.c)) })
     const col = (g, h) => { g.attributes.uv.array.fill(0); return tint(g, C(h)) }
     const stake = mergeGeometries([col(new THREE.BoxGeometry(0.022, 0.2, 0.022).translate(0, 0.1, 0), '#8a5a3c'), col(new THREE.BoxGeometry(0.004, 0.035, 0.05).translate(0.012, 0.17, 0.025), '#d9534f'), col(new THREE.BoxGeometry(0.026, 0.012, 0.026).translate(0, 0.2, 0), '#6e4a33')].map(g => g.toNonIndexed()))
     stakes.forEach(p => { o.position.copy(p.pos); o.quaternion.copy(p.q); o.scale.setScalar(1); o.updateMatrix(); parts.push(stake.clone().applyMatrix4(o.matrix)) })
@@ -61,10 +101,11 @@ export function RiverStones({ colliders: COLLIDERS, houses: HOUSES, touch: TOUCH
     const slab = new THREE.BoxGeometry(1, 0.22, 0.24).translate(0, -0.05, 0).toNonIndexed(), _y = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0)
     slabs.forEach(b => { o.position.copy(b.pos); o.quaternion.copy(b.q).multiply(_y.setFromAxisAngle(_up, b.yaw)); o.scale.set(b.w, 1, 1); o.updateMatrix(); parts.push(tint(slab.clone().applyMatrix4(o.matrix), b.c)) })
     if (OLD_WORLD && PS.g) parts.unshift(PS.g.toNonIndexed())
+    if (!parts.length) return null
     const g = mergeGeometries(parts.map(g => g.index ? g.toNonIndexed() : g)); g.computeBoundingSphere(); return g }, [])
   const mat = useMemo(() => (OLD_WORLD && PS.m) || paint(toon('#ffffff', { vertexColors: true }), 0.12, true, 14), [])
   useEffect(() => { if (OLD_WORLD && PS.g) PS.merged = true; return () => { PS.merged = false } }, [])
-  return <mesh geometry={merged} material={mat} />
+  return <>{merged && <mesh geometry={merged} material={mat} />}<Pebbles stones={stones} /></>
 }
 // ribbon along a curve. width: half-width (number or fn(t)); cross: [u in -1..1, colour?] columns across it
 // Align the sand and stone approaches at both wide crossings.
@@ -305,20 +346,6 @@ export function Bridge({ b, Basis, DM }) {
   </Basis>
 }
 
-export function Laundry({ Basis, DM, SPOTS }) {
-  const A = SPOTS.laundryA, B = SPOTS.laundryB, f = B.clone().sub(A), mid = A.clone().add(B).normalize(), len = A.angleTo(B) * R
-  const cloth = useRef([])
-  useFrame(() => { const t = wind.time.value; cloth.current.forEach((c, k) => { if (!c) return; c.rotation.x = 0.25 + Math.sin(t * 3.2 + k * 1.1) * 0.28 + Math.sin(t * 7.3 + k) * 0.06; c.rotation.z = Math.sin(t * 2.1 + k) * 0.05 }) })
-  return <Basis n={mid} fwd={f}>
-    {[-1, 1].map(s => <mesh key={s} position={[0, 0.25, s * len / 2]} material={DM.rail}><cylinderGeometry args={[0.014, 0.018, 0.5, 6]} /><Outlines thickness={0.005} color={INK} /></mesh>)}
-    {[-1, 1].map(s => <mesh key={'r' + s} position={[0, 0.465, s * len / 4]} rotation={[s * 0.12, 0, 0]} material={DM.rope}><boxGeometry args={[0.006, 0.006, len / 2]} /></mesh>)}
-    {[-0.3, -0.1, 0.1, 0.3].map((u, k) => <group key={k} ref={el => cloth.current[k] = el} position={[0, 0.455 - (1 - (2 * u) ** 2) * 0.03, u * len]}>
-      <mesh position={[0, -0.08, 0]} rotation={[0, Math.PI / 2, 0]} material={DM.cloth[k]}><planeGeometry args={[k % 2 ? 0.15 : 0.12, k % 2 ? 0.13 : 0.17]} /><Outlines thickness={0.004} color={INK} /></mesh>
-    </group>)}
-  </Basis>
-}
-
-
 export function Shrine({ Basis, DM, SPOTS }) {
   if (!OLD_WORLD) return <KeeperCourt />
   return <Surface n={SPOTS.shrine} spin={SHRINE_SPIN}>
@@ -330,15 +357,6 @@ export function Shrine({ Basis, DM, SPOTS }) {
     <mesh position={[0, 0.27, 0.3]} material={DM.red}><boxGeometry args={[0.32, 0.024, 0.03]} /><Outlines thickness={0.005} color={INK} /></mesh>
     <mesh position={[0, 0.22, 0.3]} material={DM.red}><boxGeometry args={[0.24, 0.014, 0.02]} /></mesh>
     <mesh position={[0.13, 0.02, 0.06]} material={DM.stone}><icosahedronGeometry args={[0.04, 0]} /></mesh>
-  </Surface>
-}
-
-export function Mailbox({ i, DM, onHouse, at, spin = i * 1.3 }) {
-  return <Surface n={at ? onHouse(i, at[0], at[1]) : onHouse(i, -0.42, 0.42)} spin={spin}>
-    <mesh position={[0, 0.11, 0]} material={DM.rail}><boxGeometry args={[0.02, 0.22, 0.02]} /></mesh>
-    <mesh position={[0, 0.25, 0]} rotation={[Math.PI / 2, 0, 0]} material={DM.red}><cylinderGeometry args={[0.04, 0.04, 0.1, 12, 1, false, 0, Math.PI]} /><Outlines thickness={0.005} color={INK} /></mesh>
-    <mesh position={[0, 0.235, 0]} material={DM.red}><boxGeometry args={[0.08, 0.03, 0.1]} /></mesh>
-    <mesh position={[0.045, 0.27, -0.02]} material={MAT.roofs[2]}><boxGeometry args={[0.006, 0.05, 0.03]} /></mesh>
   </Surface>
 }
 
