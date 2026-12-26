@@ -1,10 +1,10 @@
-import {Frustum, Matrix4, Vector3} from 'three'
+import {Frustum, Matrix4, Sphere, Vector3} from 'three'
 import {behindGlobe} from './planetOcclusion.js'
 
 // Static planting batches share the same buffers across detail levels and ink.
 // Keep an immutable copy for camera turns. Only upload when membership changes.
 export function plantFilter(){
-  const saved=new WeakMap(),matrix=new Matrix4(),clip=new Frustum(),view=new Matrix4()
+  const saved=new WeakMap(),casters=new WeakMap(),matrix=new Matrix4(),clip=new Frustum(),view=new Matrix4()
   const axis=new Vector3(),eye=new Vector3()
   let distance=0
   function begin(camera,parent){
@@ -54,7 +54,7 @@ export function plantFilter(){
       }
       count++
     }
-    batch.nearest=restore ? undefined : nearest
+    batch.nearest=restore||!batch.foliage ? undefined : nearest // only plants pick their detail by the closest one
     mesh.count=count
     if(lo)lo.count=count
     if(lo2)lo2.count=count
@@ -62,5 +62,34 @@ export function plantFilter(){
     if(changed){poses.needsUpdate=true;if(colors)colors.needsUpdate=true}
     if(restore)saved.delete(batch)
   }
-  return {begin,filter}
+  // Trees that cast shadows keep every instance, so a tree outside the frame still shades the ground inside it.
+  // When none of a batch is in the frame, only its colour pass draws nothing. The shadow pass does not call these hooks.
+  function blank(batch,core,restore=false){
+    let state=casters.get(batch)
+    if(!state){
+      if(restore)return
+      const meshes=[batch.mesh,batch.lo,batch.lo2,batch.hull].filter(Boolean)
+      const count=batch.mesh.count,volumes=[]
+      for(let i=0;i<count;i++){
+        batch.mesh.getMatrixAt(i,matrix)
+        const s=new Sphere()
+        s.makeEmpty()
+        for(const obj of meshes){
+          if(!obj.geometry.boundingSphere)obj.geometry.computeBoundingSphere()
+          s.union(obj.geometry.boundingSphere)
+        }
+        s.applyMatrix4(matrix)
+        s.radius+=.35 // the same room for wind and ink as the batch's own bounds
+        volumes.push(s)
+      }
+      state={hidden:false,volumes}
+      for(const obj of meshes){
+        obj.onBeforeRender=()=>{if(state.hidden)obj.count=0}
+        obj.onAfterRender=()=>{obj.count=count}
+      }
+      casters.set(batch,state)
+    }
+    state.hidden=!restore&&!state.volumes.some(s=>clip.intersectsSphere(s)&&!behindGlobe(s.center,s.radius,axis,distance,core))
+  }
+  return {begin,filter,blank}
 }

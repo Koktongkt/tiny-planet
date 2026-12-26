@@ -6,7 +6,7 @@ import {plantFilter} from '../../src/world/forestVisibility.js'
 test('a camera turn keeps plant colours and outlines together and leaving restores every instance',()=>{
   const filter=plantFilter(),camera=new PerspectiveCamera(45,1,.01,60)
   const mesh=new InstancedMesh(new BoxGeometry(.2,.2,.2),undefined,3)
-  const batch={mesh,lo:mesh.clone(),lo2:mesh.clone(),hull:mesh.clone()}
+  const batch={foliage:true,mesh,lo:mesh.clone(),lo2:mesh.clone(),hull:mesh.clone()}
   camera.position.z=12
   for(const [i,x] of [-3,0,3].entries()){
     mesh.setMatrixAt(i,new Matrix4().makeTranslation(x,0,10))
@@ -27,4 +27,40 @@ test('a camera turn keeps plant colours and outlines together and leaving restor
   for(const obj of [mesh,batch.lo,batch.lo2,batch.hull])assert.equal(obj.count,3)
   assert.deepEqual(mesh.instanceMatrix.array,source)
   assert.deepEqual(mesh.instanceColor.array,colors)
+})
+
+test('pebbles are filtered with their ink but keep the detail distance of the whole patch',()=>{
+  const filter=plantFilter(),camera=new PerspectiveCamera(45,1,.01,60)
+  const mesh=new InstancedMesh(new BoxGeometry(.2,.2,.2),undefined,2),hull=mesh.clone()
+  hull.instanceMatrix=mesh.instanceMatrix
+  camera.position.z=12
+  mesh.setMatrixAt(0,new Matrix4().makeTranslation(-3,0,10))
+  mesh.setMatrixAt(1,new Matrix4().makeTranslation(3,0,10))
+  camera.lookAt(new Vector3(3,0,10))
+  const batch={always:true,mesh,hull}
+  filter.begin(camera,new Matrix4())
+  filter.filter(batch,9.4)
+  assert.equal(mesh.count,1)
+  assert.equal(hull.count,1)
+  assert.equal(hull.instanceMatrix.array[12],3)
+  assert.equal(batch.nearest,undefined)
+})
+
+test('a tree batch outside the frame skips its colour pass and keeps its shadow',()=>{
+  const filter=plantFilter(),camera=new PerspectiveCamera(45,1,.01,60)
+  const mesh=new InstancedMesh(new BoxGeometry(.2,.2,.2),undefined,2),hull=mesh.clone()
+  mesh.castShadow=true
+  camera.position.z=12
+  mesh.setMatrixAt(0,new Matrix4().makeTranslation(-3,0,10))
+  mesh.setMatrixAt(1,new Matrix4().makeTranslation(-3.2,0,10))
+  const batch={mesh,hull},drawn=()=>[mesh,hull].map(obj=>{obj.onBeforeRender();const n=obj.count;obj.onAfterRender();return n})
+  for(const [x,n] of [[3,0],[-3,2],[3,0]]){
+    camera.lookAt(new Vector3(x,0,10))
+    filter.begin(camera,new Matrix4())
+    filter.blank(batch,9.4)
+    assert.deepEqual(drawn(),[n,n])
+    assert.equal(mesh.count,2) // what the shadow pass reads
+  }
+  filter.blank(batch,9.4,true)
+  assert.deepEqual(drawn(),[2,2])
 })

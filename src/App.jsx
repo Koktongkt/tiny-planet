@@ -2375,7 +2375,9 @@ function PlantVisibility(){
     active.current=grove||trackside
     let parent=null
     for(const batch of HCL){
-      if(!batch.foliage||batch.orbit||!batch.mesh.parent)continue
+      if(batch.orbit||!batch.mesh.parent)continue
+      // Low scenery (path pebbles, sleepers, reeds) is filtered with the plants. Other trees keep their shadows.
+      const caster=!batch.foliage&&batch.mesh.castShadow
       const filter=grove||(trackside&&!batch.mesh.castShadow)
       if(filter){
         if(!batch.mesh.layers.mask&&!batch.lo?.layers.mask&&!batch.lo2?.layers.mask)continue
@@ -2385,7 +2387,8 @@ function PlantVisibility(){
           plants.begin(camera,parent.matrixWorld)
         }
       }
-      plants.filter(batch,R-1,!filter)
+      if(caster)plants.blank(batch,R-1,!filter)
+      else plants.filter(batch,R-1,!filter)
     }
   })
   return null
