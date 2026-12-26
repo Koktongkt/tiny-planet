@@ -36,6 +36,8 @@ test('walks outdoors with the keyboard', { tag: '@quick' }, async ({ page }) => 
   expect(await page.evaluate(() => window.__player.h)).toBeGreaterThan(-0.05) // not sunk into water/terrain
   // The villagers must know where she is in ordinary play: noticing her, making way and her wind all start here.
   expect(await page.evaluate(() => { const her = window.__npcs.find(n => n.st.sights)?.st.sights.her; return !!her && her.distanceTo(window.__player.n) < 1e-6 })).toBe(true)
+  // A NaN transform still costs its draws but never shows: nothing in the loaded scene may have one.
+  expect(await page.evaluate(() => { const bad = []; window.__scene.traverse(o => { if (![...o.position, ...o.quaternion, ...o.scale].every(Number.isFinite)) bad.push(`${o.type} at ${[...o.position]}`) }); return bad })).toEqual([])
   w.check()
 })
 

@@ -177,3 +177,13 @@ test('special gathering needs a dry daytime seat, ends on departure and cannot r
     assert.equal(b.gather,-1)
   }
 })
+test('both turtles rest in a real pose before their first swim, at night and in the rain',()=>{
+  for(const weather of [sky,{...sky,day:.1},{...sky,rain:1}]){
+    const adult=newPond(),young=newPond(),b=newBrood()
+    updatePond(adult,5,weather,null,null,b)
+    junior(young,5,weather,b)
+    for(const o of [adult,young])for(const key of ['tx','tz','water','stroke','splash','turtleYaw'])assert.ok(Number.isFinite(o[key]),key)
+    assert.equal(adult.stroke,0)
+    assert.equal(young.stroke,0)
+  }
+})
