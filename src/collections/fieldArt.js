@@ -4,7 +4,7 @@ import {fieldAsset} from './fieldSet.js'
 const ink=mkOutline(.00135,'#4a3a35')
 const bank=new Set(['shell','driftwood','clay','reed'])
 const rocks=new Set(['crystal','stone','glowmoss','coin','shard'])
-const plant=new Set(['wheat','gold_wheat','clover','flax','four_leaf','strawberry','ginger','onion','camphor','blue_bloom','spring_tea','fragrant_rice','herbs','flower','tea','rice','bamboo','bamboo_shoot','gold_shoot','reed','fluff','sunflower','snowdrop'])
+const plant=new Set(['wheat','gold_wheat','clover','flax','four_leaf','strawberry','ginger','onion','camphor','blue_bloom','spring_tea','fragrant_rice','herbs','flower','tea','rice','bamboo','bamboo_shoot','gold_shoot','reed','catkin','fluff','sunflower','snowdrop'])
 const sizes={wheat:2.65,gold_wheat:2.72,flax:2.25,clover:2.1,strawberry:2.2,lotus:2.12,blue_lotus:2.18,bamboo_shoot:2.18,gold_shoot:2.16,onion:2.04,wood:1.44,driftwood:1.65,acorn:1.28,berries:1.77,mushroom:1.46,rice:1.96,reed:2.05,flower:2.24,herbs:2.3,fluff:2.34,bamboo:2.05,tea:1.84,firefly:.54,coin:1.08}
 function base(item){
  const k=new Builder({},{lo:true}),sand=bank.has(item),stone=rocks.has(item)

@@ -1,9 +1,11 @@
 import plans from '../collections/islandPlan.json' with {type:'json'}
 import { recordGain } from '../ui/bag/records.js'
-export const output = id=>({packet:'seedpack',pillow:'fluff_pillow',scarf:'wool_scarf',crylamp:'crystal_lamp',charm:'shard_charm'})[id]||id
+// Birch planks are the same wooden plank, sawn from a birch log instead of branches.
+export const output = id=>({birch_board:'board',packet:'seedpack',pillow:'fluff_pillow',scarf:'wool_scarf',crylamp:'crystal_lamp',charm:'shard_charm'})[id]||id
 export const projects=plans.filter(r=>!['Meals & snacks','Drinks'].includes(r.category))
 export const stations=[...new Set(projects.map(p=>p.station))]
-export const byOutput=new Map(projects.map(p=>[output(p.id),p]))
+// Where two patterns make one thing, the first is its own page.
+export const byOutput=new Map([...projects].reverse().map(p=>[output(p.id),p]))
 export const furnishings=projects.filter(p=>p.category==='Furniture & decor')
 export const places=new Set(furnishings.map(p=>output(p.id)))
 export function learned(s,r){

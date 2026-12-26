@@ -25,6 +25,7 @@ import { playerIdles } from '../../animation/playerIdle.js'
 import { fishPhase, fishPose, fishPost, makeFishing } from '../../art/chibi/fishing.js'
 import { waterPhase, waterPose, waterPost, makeWatering } from '../../art/chibi/watering.js'
 import { makeMeadowTools, meadowToolsPost } from '../../art/chibi/meadowTools.js'
+import { makeHatchet, hatchetPost } from '../../art/chibi/hatchet.js'
 import { makeTeaCup, teaCupPost } from '../../art/chibi/teaCup.js'
 import { makePuffs } from '../../art/chibi/puffs.js'
 import { makeLife, lifeStep, lifePost, REDUCED, HAIR_OFF, EXCITED_ACTS } from '../../animation/life.js'
@@ -379,8 +380,10 @@ function dustPost(L, dt) { const D = puffs(), B = L.B
 const waterKit = () => WATER || (WATER = makeWatering(vcMat(), mkOutline(false)))
 let CUP = null, MEADOW = null
 const meadowKit = () => MEADOW || (MEADOW = makeMeadowTools(vcMat(), mkOutline(false)))
+let AXE = null
+const axe = () => AXE || (AXE = makeHatchet(vcMat(), mkOutline(false)))
 const teaCup = () => CUP || (CUP = makeTeaCup(vcMat(), mkOutline(false)))
-function HandR() { return <><primitive object={fishKit().rod} /><primitive object={waterKit().can} /><primitive object={teaCup()} /><primitive object={meadowKit().spool} /><primitive object={meadowKit().net} /></> }
+function HandR() { return <><primitive object={fishKit().rod} /><primitive object={waterKit().can} /><primitive object={teaCup()} /><primitive object={meadowKit().spool} /><primitive object={meadowKit().net} /><primitive object={axe()} /></> }
 function FishWorld() { const scene = useThree(s => s.scene)
   React.useEffect(() => { const f = fishKit(), w = waterKit(); scene.add(f.line, f.bob, w.drops, puffs().mesh); return () => { scene.remove(f.line, f.bob, w.drops, puffs().mesh) } }, [scene]); return null }
 const LIFE_OFF = q.has('still') && !q.has('life')
@@ -442,7 +445,7 @@ export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: 
       const motion=R_.bag.userData
       ;(motion.follow ??= sling(R_.bag))(R_,st.life.B,st,st.life.gripping ? st.life.idleGrip : st.life.play,dt,REDUCED?.35:1)
     }
-    const L = st.life; if (L && L.B) { fishPost(fishKit(), L.B, L.F, L, t, dt, L.B.root.parent); waterPost(waterKit(), L.B, L, dt, L.B.root.parent); teaCupPost(teaCup(), L.B, st, L.B.root.parent); meadowToolsPost(meadowKit(), L.B, st, L, L.B.root.parent); dustPost(L, dt) } }, // ?still in the studio: no life layer (matched before/after stills); add &life to keep it
+    const L = st.life; if (L && L.B) { fishPost(fishKit(), L.B, L.F, L, t, dt, L.B.root.parent); waterPost(waterKit(), L.B, L, dt, L.B.root.parent); teaCupPost(teaCup(), L.B, st, L.B.root.parent); meadowToolsPost(meadowKit(), L.B, st, L, L.B.root.parent); hatchetPost(axe(), L.B, st, L, L.B.root.parent); dustPost(L, dt) } }, // ?still in the studio: no life layer (matched before/after stills); add &life to keep it
     act: herAct, HandR, Face: ChibiFace, Hair: ChibiHair, sleeveGeo: SLEEVE_GEO, cuffGeo: CUFF_GEO, tailGeo: TAIL_GEO, tails: [-0.3, 0.24], tailX: 0.3, knot: [0, -0.023, 0.014, 1.6], ring: [1.22, 1.2, 1.2], bag: [-0.02, -0.024, 0.043, 1.3], strap: [0.82, 0.1, -0.02, 0.6, 0, 0.012, 2.4], strapC: '#8a4e2c', Pin: CrystalPin, Bag: ChibiSatchel } }
 // on the bike the big chibi head would dwarf the frame: she eases down to RIDE_S while riding (the ride pose works in her
 // local space, so the seat, the pedal IK and the bars still line up at any scale)

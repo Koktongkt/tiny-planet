@@ -1,5 +1,6 @@
 import { visualGeometry } from './visual.js'
 import { BufferAttribute, BufferGeometry, StaticDrawUsage } from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 // Only for a newly merged, fully painted static batch, before its first upload.
 // Preserve the first appearance and draw order of every triangle. Compare all
@@ -110,4 +111,39 @@ export function pairStaticInk(body,parts) {
   ink.setIndex(new BufferAttribute(order,1))
   ink.userData.flatVertexCount=count
   return ink
+}
+
+// The cottage's static batch (src/home/kit.jsx): its bodies as one mesh and all their ink as an index into the same vertices.
+// bodies and inks are meshes; copy(mesh) returns its geometry in the batch's space. An ink without a paired body brings its own
+// vertices, kept past the end of the body's, where no body triangle reaches them. Null when the bodies cannot merge.
+export function mergeWithInk(bodies,inks,copy) {
+  const owner=(ink)=>bodies.findIndex(b=>b.geometry.attributes.position===ink.geometry.attributes.position&&b.matrixWorld.equals(ink.matrixWorld))
+  const parts=bodies.map(copy), body=mergeGeometries(parts,false)
+  parts.forEach(g=>g.dispose())
+  if(!body?.index)return null
+  const starts=[]
+  let total=0
+  for(const b of bodies){starts.push(total);total+=b.geometry.attributes.position.count}
+  const pieces=inks.map(ink=>{
+    const at=owner(ink)
+    if(at>=0)return {index:ink.geometry.index.array,start:starts[at]}
+    const own=copy(ink),piece={own,index:own.index.array,start:total}
+    total+=own.attributes.position.count
+    return piece
+  })
+  if(total>body.attributes.position.count)for(const [name,a] of Object.entries(body.attributes)){
+    const grown=new a.array.constructor(total*a.itemSize)
+    grown.set(a.array)
+    for(const {own,start} of pieces)if(own?.attributes[name])grown.set(own.attributes[name].array,start*a.itemSize)
+    body.setAttribute(name,new BufferAttribute(grown,a.itemSize,a.normalized))
+  }
+  const order=new (total>65535?Uint32Array:Uint16Array)(pieces.reduce((n,p)=>n+p.index.length,0))
+  let write=0
+  for(const {index,start} of pieces)for(let i=0;i<index.length;i++)order[write++]=index[i]+start
+  pieces.forEach(p=>p.own?.dispose())
+  const ink=new BufferGeometry()
+  ink.setAttribute('position',body.attributes.position)
+  ink.setAttribute('normal',body.attributes.normal)
+  ink.setIndex(new BufferAttribute(order,1))
+  return {body,ink}
 }

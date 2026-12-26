@@ -132,6 +132,8 @@ export function buildVeg(env) {
   if (env.bankPlants) { const river = mulberry32(2413); for (const p of env.bankPlants) add(p.id, p.n, PRESETS.lake, river, p.s, p.lift) }
   // the sea coast's pockets (coastLife.js): own seed
   if (env.coastPlants) { const coast = mulberry32(2513); for (const p of env.coastPlants) add(p.id, p.n, PRESETS.meadow, coast, p.s, p.lift) }
+  // the birch grove's ferns and grass (birchGrove.js): own seed
+  if (env.grovePlants) { const birch = mulberry32(2612); for (const p of env.grovePlants) add(p.id, p.n, PRESETS.forest, birch, p.s) }
   if(env.railPlants){
     const railSeed=mulberry32(6589)
     for(const p of env.railPlants)add(p.id,p.n,PRESETS.verge,railSeed,p.s,p.lift)

@@ -13,7 +13,7 @@ export const fieldGuide=[...new Set([...finds,...species.map(f=>f.id),...Object.
 const links = new Map()
 const fish = Object.fromEntries(species.map(f => [f.id,f]))
 const planned = Object.fromEntries(plans.map(r => [r.id,r.name]))
-const aliases = {pillow:'fluff_pillow',scarf:'wool_scarf',crylamp:'crystal_lamp',charm:'shard_charm',ball:'onigiri',grill:'grilledfish',cookie:'acorn_cookie',cup:'teacup',hp:'honey_persimmon',pine:'pine_tea',packet:'seedpack'}
+const aliases = {birch_board:'board',pillow:'fluff_pillow',scarf:'wool_scarf',crylamp:'crystal_lamp',charm:'shard_charm',ball:'onigiri',grill:'grilledfish',cookie:'acorn_cookie',cup:'teacup',hp:'honey_persimmon',pine:'pine_tea',packet:'seedpack'}
 const mealPlans=new Map(plans.filter(r=>['Meals & snacks','Drinks'].includes(r.category)).map(r=>[aliases[r.id]||r.id,r]))
 const alternatives = ids => [...new Set(optionsFor(ids).flatMap(i => aliases[i] ? [i,aliases[i]] : [i]))]
 import {furnishings} from '../../systems/museumGoods.js'
@@ -61,8 +61,8 @@ export function group(id) {
   if(c?.cat==='tool')return 'Tools'
   if(c?.cat==='food')return 'Food'
   if(RELICS.includes(id)||['treasure','keepsake'].includes(c?.cat)||includes('keepsake inscription ceramic message monkey_cache',id))return 'Keepsakes'
-  if(includes('rice wheat gold_wheat tea spring_tea fragrant_rice bamboo_shoot gold_shoot ginger onion yuzu turnip carrot honey nectar wild_honey water salt seaweed clam lotus_root water_nut strawberry apricot prize_fruit persimmon skyberry',id))return 'Ingredients'
-  if(includes('wood wool soft_fleece wax gold_comb flax feather bamboo stone pebble clay river_stone driftwood glass rare_glass mineral reed shell pearl spiral_shell rare_shell ancient_shell',id))return 'Materials'
+  if(includes('birch_sap rice wheat gold_wheat tea spring_tea fragrant_rice bamboo_shoot gold_shoot ginger onion yuzu turnip carrot honey nectar wild_honey water salt seaweed clam lotus_root water_nut strawberry apricot prize_fruit persimmon skyberry',id))return 'Ingredients'
+  if(includes('wood birch_log birch_bark wool soft_fleece wax gold_comb flax feather bamboo stone pebble clay river_stone driftwood glass rare_glass mineral reed shell pearl spiral_shell rare_shell ancient_shell',id))return 'Materials'
   return 'Foraging'
 }
 export function section(id) {
@@ -72,7 +72,7 @@ export function section(id) {
   if(includes('crystal moon_crystal pebble stone mineral river_stone clay',id))return 'Minerals'
   if(art[id]?.zone==='Lighthouse coast')return 'Shoreline'
   if(group(id)==='Keepsakes')return 'Relics'
-  if(includes('wool soft_fleece honey wild_honey gold_comb wax firefly feather',id))return 'Wildlife'
+  if(includes('wool soft_fleece honey wild_honey gold_comb wax firefly feather eggshell',id))return 'Wildlife'
   if(Object.values(FORAGE).some(ids=>ids.includes(id)))return 'Seasonal'
   return 'Flora & field'
 }
@@ -86,11 +86,11 @@ export function info(id) {
   const item=catalogue[id], f=fish[id], source=item?.from[0]
   const season=Object.keys(FORAGE).find(k=>FORAGE[k].includes(id))
   const when=f ? [f.season,f.time,f.weather].filter(x=>x!=='any').join(' · ') :
-    includes('spring_tea gold_shoot',id)?'Spring':includes('clam seaweed rare_shell pearl rare_glass message',id)?'Low tide':
+    includes('spring_tea gold_shoot catkin eggshell',id)?'Spring':includes('clam seaweed rare_shell pearl rare_glass message',id)?'Low tide':
     includes('moon_fungus moon_crystal',id)?'Night':includes('chanterelle blue_lotus',id)?'Rain':
     includes('nectar prize_fruit',id)?'Dry daylight':season || (['shore','base','edge'].includes(source?.condition)?'':source?.condition)
   const rare=item?.actions.includes('donate') || ['rare','legend'].includes(f?.rarity) ||
-    includes('silver_leaf chanterelle moon_fungus ancient_seed monkey_cache gold_wheat four_leaf blue_bloom prize_fruit spring_tea fragrant_rice gold_shoot blue_lotus ancient_shell rare_shell rare_glass pearl message keepsake moon_crystal gold_comb soft_fleece',id)
+    includes('eggshell silver_leaf chanterelle moon_fungus ancient_seed monkey_cache gold_wheat four_leaf blue_bloom prize_fruit spring_tea fragrant_rice gold_shoot blue_lotus ancient_shell rare_shell rare_glass pearl message keepsake moon_crystal gold_comb soft_fleece',id)
   const note=art[id]?.note
   const text=FISH_TEXT[id]?.desc || (note?.length>15?note:item?.desc)
   return {rare,where:f?.spots.join(' / ') || art[id]?.zone || source?.location || (item?.recipes.length?'Crafted':'Island'),

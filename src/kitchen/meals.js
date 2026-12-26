@@ -12,7 +12,7 @@ function method(r){
   const k=r.id
   if(r.station==='Bakery oven')return 'Bake'
   if(r.category==='Drinks')return has('iced berrycup apricup skyjuice redcup',k)?'Chill':'Brew'
-  if(has('grill fritter ayuplate charplate stir toast',k))return 'Sear'
+  if(has('grill fritter ayuplate charplate stir toast pancakes',k))return 'Sear'
   if(has('cookie mochi ball dumpling',k))return 'Shape'
   if(k==='hp')return 'Drizzle'
   return 'Simmer'
@@ -25,7 +25,7 @@ export const dishFor=id=>menu.get(id?.replace(/_perfect$/,''))
 export const cold=r=>['Chill','Drizzle'].includes(r.method)
 export function steps(r){
   const m=r.method,k=r.id
-  const prep=m==='Bake'||has('dumpling cookie mochi',k)?'Knead':k==='ball'?'Shape rice':has('veg stir carp hotpot',k)?'Chop':
+  const prep=m==='Bake'||has('dumpling cookie mochi',k)?'Knead':k==='pancakes'?'Stir':k==='ball'?'Shape rice':has('veg stir carp hotpot',k)?'Chop':
     has('hp toast yuzucup apricup gingercup',k)?'Slice':has('cup matcha wildcup',k)?'Grind':m==='Sear'?'Season':'Rinse'
   const action=({Simmer:'Stir',Bake:'Bake',Brew:'Brew',Chill:'Mix',Sear:has('grill ayuplate charplate',k)?'Grill':'Flip',Shape:'Press',Drizzle:'Drizzle'})[m]
   return ['Lay out',prep,action,r.drink?'Pour':m==='Bake'?'Lift out':has('mochi hp',k)?'Finish':'Garnish','Serve']

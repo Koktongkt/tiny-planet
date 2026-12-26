@@ -4,7 +4,7 @@ import { GESTURE_DUR, gestureOf } from '../game/actItems.js'
 const grips = {
   pluck: [.37,'R'], sniff: [.30,'R'], bush: [.32,'R'], pull: [.37,'both'],
   heavy: [.40,'both'], scoop: [.42,'both'], chip: [.65,'L'],
-  catch: [.35,'both'], wool: [.52,'R'], shake: [.30,'both']
+  catch: [.35,'both'], wool: [.52,'R'], shake: [.30,'both'], chop: [.24,'R']
 }
 export function planPickup(item, overrides) {
   const gesture = gestureOf(item, overrides)

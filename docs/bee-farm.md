@@ -13,7 +13,7 @@ lawn and tall grass into a walk: her gate, rose arch, flower sea, nest trees, op
 | [BeeFarm.jsx](../src/beefarm/BeeFarm.jsx) | The scene: baked props, trees, plants and flowers. A lazy chunk with its own culling |
 | [BeeLife.jsx](../src/beefarm/BeeLife.jsx) | Evening glow, fireflies and flying bees |
 | [rhythm.js](../src/beefarm/rhythm.js) | When bees are out, how loud they hum and how a shaken tree leans. Pure, shared by picture, sound and pose |
-| [TreeShake.jsx](../src/beefarm/TreeShake.jsx) | The shake prompt, the leaning tree and the falling leaves |
+| [TreeShake.jsx](../src/beefarm/TreeShake.jsx) | The shake prompt, the leaning tree ([leanTree.js](../src/world/leanTree.js), shared with the [birches](birch-grove.md)) and the falling leaves |
 | [work.js](../src/beefarm/work.js) | The daily rules: tries, chances, which hive is ready, the honey table. Pure |
 | [FarmWork.jsx](../src/beefarm/FarmWork.jsx) | Shows today's fruit, jars and coins, and offers their prompts |
 | [bees.js](../src/audio/bees.js) | The synthesised hum |
