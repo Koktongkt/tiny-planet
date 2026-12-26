@@ -64,7 +64,8 @@ against the original triangle stream.
 - [Kit props](../src/props/kit.js) whose body and ink are only drawn, moved and
   freed together can lend the body's vertices to the ink: `composeStatic`, or an
   id prefix in `PAIRED` (houses, market props, letterboxes, washing lines, the windmill,
-  still cottage furniture). Residency keeps both layers once they share.
+  still cottage furniture). Residency keeps both layers once they share. A body with moving
+  leaves lends its ink the `hinge` attribute too, or the ink stays behind.
 - [The cottage batch](../src/home/kit.jsx) merges furniture bodies and their ink with
   `mergeWithInk`: the ink is an index into the merged body, and only ink that has no
   body in the batch keeps its own vertices, at the end. Outlines look the same.

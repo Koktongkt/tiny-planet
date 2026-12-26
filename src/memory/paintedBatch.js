@@ -108,6 +108,7 @@ export function pairStaticInk(body,parts) {
   const ink=new BufferGeometry()
   ink.setAttribute('position',p)
   ink.setAttribute('normal',body.attributes.normal)
+  if(body.attributes.hinge)ink.setAttribute('hinge',body.attributes.hinge) // moving leaves: the ink bends with them
   ink.setIndex(new BufferAttribute(order,1))
   ink.userData.flatVertexCount=count
   return ink
