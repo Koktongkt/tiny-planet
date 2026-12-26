@@ -6,12 +6,12 @@ import React, { Suspense, lazy, useEffect, useReducer, useState } from 'react'
 import { G, subscribe, emit, setPanel, count, reset, toast } from './store.js'
 import {decorName} from './items.js'
 import { haveFor, known, owned, canCraft, craft, ITEMS, RECIPES } from './craft.js'
-import { Icon, IconDefs } from './icons.jsx'
+import { Icon, IconDefs, withHand } from './icons.jsx'
 import { WorldPrompt } from './prompt/WorldPrompt.jsx'
 import { GAME, confirmPlace, startPlace } from './World.jsx'
 import './ui.css'
 import '../ui/glass/glass.css'
-import { WX, GL, GLYPH_DEFS } from '../ui/glass/glyphs.js'
+import { WX, GLYPH_DEFS } from '../ui/glass/glyphs.js'
 import PLANET_ART from '../assets/ui/planet-btn.webp'
 import { weatherFor } from '../talk/state.js'
 const Kitchen=lazy(()=>import('../kitchen/Kitchen.jsx'))
@@ -94,7 +94,7 @@ function BagPanel({ start }) {
 function Recipes() {
   const bench = G.ui.atBench && G.near?.kind === 'bench' || q.get('ui') === 'craft'
   const cats = ['Tools', 'Food', 'Garden', 'Keepsakes', 'Decor']
-  return <Panel title={bench ? 'Crafting Bench' : 'Recipe Book'} icon="book" onClose={() => { setPanel(null); G.ui.atBench = false }} wide>
+  return <Panel title={bench ? 'Crafting Bench' : 'Recipe Book'} icon="recipes" onClose={() => { setPanel(null); G.ui.atBench = false }} wide>
     {!bench && <p className="tp-sub">Craft at the bench beside your <b>Home</b>.</p>}
     {cats.map(c => <React.Fragment key={c}><h4>{c}</h4><div className="tp-recipes">{RECIPES.filter(r => r.cat === c).map(r => {
       const k = known(r), have = haveFor(r), own = owned(r), ok = canCraft(r), busy = G.ui.crafting?.id === r.id
@@ -130,16 +130,15 @@ function Fishing(){
 function PlaceBar() {
   const p = G.ui.place; if (!p) return null
   return <div className="tp-placebar g-glass"><Icon id={p.item} size={40} /><span>Placing <b>{decorName(p.item)}</b></span>
-    <button aria-label="Turn" onClick={() => { p.rot += Math.PI / 4; emit() }}><Icon id="rotate" size={26} wash={false} />{!TOUCH && ' R'}</button>
+    <button aria-label="Turn" onClick={() => { p.rot += Math.PI / 4; emit() }}><Icon id="swap" size={26} />{!TOUCH && ' R'}</button>
     <button className="go" onClick={confirmPlace}>Place</button>
     <button aria-label="Cancel" onClick={() => { G.ui.place = null; emit() }}><Icon id="close" size={24} wash={false} />{!TOUCH && ' Esc'}</button></div>
 }
 const tapKey = (k, code) => { const o = { key: k, code, bubbles: true, cancelable: true }; window.dispatchEvent(new KeyboardEvent('keydown', o)); setTimeout(() => window.dispatchEvent(new KeyboardEvent('keyup', o)), 60) }
 const MenuGlyph = () => <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 13.5h22M9 20h22M9 26.5h22" fill="none" stroke="#4a3a35" strokeWidth="2.4" strokeLinecap="round" /></svg>
-const MapGlyph = () => <svg viewBox="-6 -6 44 44" width="32" height="32" aria-hidden="true"><path d="M5 8.5 12 6l8 3 7-2.5V23l-7 2.5-8-3-7 2.5Z" fill="#f1e2bf" stroke="#4a3a35" strokeWidth="1.7" strokeLinejoin="round" /><path d="M12 6v16.5M20 9v16.5" fill="none" stroke="#4a3a35" strokeWidth="1.4" /></svg>
-const PinGlyph = () => <svg viewBox="-6 -6 44 44" width="32" height="32" aria-hidden="true"><path d="M16 5.5a7 7 0 0 0-7 7c0 5.2 7 14 7 14s7-8.8 7-14a7 7 0 0 0-7-7z" fill="#d9655b" stroke="#4a3a35" strokeWidth="1.7" /><circle cx="16" cy="12.2" r="2.2" fill="#fffaf0" /></svg>
-const GlobeGlyph = () => <svg viewBox="-6 -6 44 44" width="32" height="32" aria-hidden="true"><circle cx="16" cy="16" r="9" fill="none" stroke="#4a3a35" strokeWidth="1.8" /><path d="M7.5 16h17M16 7c2.4 2.6 3.6 5.6 3.6 9s-1.2 6.4-3.6 9c-2.4-2.6-3.6-5.6-3.6-9s1.2-6.4 3.6-9z" fill="none" stroke="#4a3a35" strokeWidth="1.5" /></svg>
-const Gl = ({ id }) => <Svg className="g-gl" html={GL[id]} />
+// a picture on a round corner button, and on a tile of the phone menu
+const Pic = ({ id }) => <span className="g-svg g-gl"><Icon id={id} style={{ width: '100%', height: '100%' }} /></span>
+const TilePic = ({ id }) => <Icon id={id} style={{ width: 'var(--pic)', height: 'var(--pic)' }} />
 // desktop, bottom-left: the Tiny Planet icon on a cream disc toggles planet view (same as V); in planet view it says how to get back
 // (src/assets/ui/planet-btn.webp: the clean planet art, drawn above the ring so nothing crops it)
 function PlanetBtn() {
@@ -152,11 +151,11 @@ function PlanetBtn() {
 }
 function DeskButtons() {
   const n = Object.values(G.s.inv).reduce((a, b) => a + b, 0)
-  return <div className="tp-btns g-top"><button className="tp-btn g-glass tp-bagbtn" onClick={() => setPanel('bag')} aria-label="Bag" title="Bag (B)"><Gl id="bag" /><span>Bag</span>{n > 0 && <i>{n}</i>}<em className="g-kc">B</em></button>
-    <button className="tp-btn g-glass" onClick={openMaking} aria-label="Recipes" title="Recipes (C)"><Gl id="recipes" /><span>Recipes</span><em className="g-kc">C</em></button>
-    {SCM.m && <><button className="tp-btn g-glass tp-jbtn" onClick={() => setPanel('journal')} aria-label="Journal" title="Journal (J)"><Gl id="journal" /><span>Journal</span><em className="g-kc">J</em></button>
-    <button className="tp-btn g-glass tp-cambtn" onClick={() => SCM.m.photo(true)} aria-label="Photo mode" title="Photo (P)"><Gl id="camera" /><span>Photo</span><em className="g-kc">P</em></button></>}
-    <button className="tp-btn g-glass tp-gearbtn" onClick={() => setPanel('settings')} aria-label="Settings" title="Settings (Esc)"><Gl id="gear" /><span>Settings</span><em className="g-kc">Esc</em></button></div>
+  return <div className="tp-btns g-top"><button className="tp-btn g-glass tp-bagbtn" onClick={() => setPanel('bag')} aria-label="Bag" title="Bag (B)"><Pic id="bag" /><span>Bag</span>{n > 0 && <i>{n}</i>}<em className="g-kc">B</em></button>
+    <button className="tp-btn g-glass" onClick={openMaking} aria-label="Recipes" title="Recipes (C)"><Pic id="recipes" /><span>Recipes</span><em className="g-kc">C</em></button>
+    {SCM.m && <><button className="tp-btn g-glass tp-jbtn" onClick={() => setPanel('journal')} aria-label="Journal" title="Journal (J)"><Pic id="journal" /><span>Journal</span><em className="g-kc">J</em></button>
+    <button className="tp-btn g-glass tp-cambtn" onClick={() => SCM.m.photo(true)} aria-label="Photo mode" title="Photo (P)"><Pic id="camera" /><span>Photo</span><em className="g-kc">P</em></button></>}
+    <button className="tp-btn g-glass tp-gearbtn" onClick={() => setPanel('settings')} aria-label="Settings" title="Settings (Esc)"><Pic id="settings" /><span>Settings</span><em className="g-kc">Esc</em></button></div>
 }
 function PhoneMenu({ mode, onClose }) {
   const walk = mode === 'follow'
@@ -170,16 +169,16 @@ function PhoneMenu({ mode, onClose }) {
     <div className="tp-menu-back" onPointerDown={onClose} />
     <div className="tp-menu" role="menu" aria-label="Menu">
       <div className="tp-menu-grid">
-      {ride.menu && <button className="tp-tile tp-ridebtn" onClick={() => go(() => SEM.m.toggle())} aria-label={ride.label}><Icon id="bike" size={32} /><span>{ride.label}</span></button>}
-      <button className="tp-tile" onClick={() => go(openMaking)}><Icon id="book" size={32} /><span>Recipes</span></button>
-      {SCM.m && <button className="tp-tile tp-jbtn" onClick={() => go(() => setPanel('journal'))} aria-label="Journal"><Icon id="book" size={32} /><span>Journal</span></button>}
-      {SCM.m && <button className="tp-tile tp-cambtn" onClick={() => go(() => SCM.m.photo(true))} aria-label="Photo mode"><Icon id="sun" size={32} /><span>Photo</span></button>}
-      <button className="tp-tile" onClick={() => go(openMap)} aria-label="Map"><MapGlyph /><span>Map</span></button>
-      <button className="tp-tile tp-notebtn" onClick={() => go(openNote)} aria-label="Grandma's note"><PinGlyph /><span>Grandma's note</span><small>{nDone}/{STEP_IDS.length}</small></button>
-      <button className="tp-tile tp-gearbtn" onClick={() => go(() => setPanel('settings'))} aria-label="Settings"><Icon id="gear" size={32} /><span>Settings</span></button>
-      <button className="tp-tile" onClick={() => go(() => tapKey('v', 'KeyV'))} aria-label={walk ? 'Planet view' : 'Back to walking'}><GlobeGlyph /><span>{walk ? 'Planet view' : 'Walk'}</span></button>
+      {ride.menu && <button className="tp-tile tp-ridebtn" onClick={() => go(() => SEM.m.toggle())} aria-label={ride.label}><TilePic id="bike" /><span>{ride.label}</span></button>}
+      <button className="tp-tile" onClick={() => go(openMaking)}><TilePic id="recipes" /><span>Recipes</span></button>
+      {SCM.m && <button className="tp-tile tp-jbtn" onClick={() => go(() => setPanel('journal'))} aria-label="Journal"><TilePic id="journal" /><span>Journal</span></button>}
+      {SCM.m && <button className="tp-tile tp-cambtn" onClick={() => go(() => SCM.m.photo(true))} aria-label="Photo mode"><TilePic id="camera" /><span>Photo</span></button>}
+      <button className="tp-tile" onClick={() => go(openMap)} aria-label="Map"><TilePic id="map" /><span>Map</span></button>
+      <button className="tp-tile tp-notebtn" onClick={() => go(openNote)} aria-label="Grandma's note"><TilePic id="note" /><span>Grandma's note</span><small>{nDone}/{STEP_IDS.length}</small></button>
+      <button className="tp-tile tp-gearbtn" onClick={() => go(() => setPanel('settings'))} aria-label="Settings"><TilePic id="settings" /><span>Settings</span></button>
+      <button className="tp-tile" onClick={() => go(() => tapKey('v', 'KeyV'))} aria-label={walk ? 'Planet view' : 'Back to walking'}><img src={PLANET_ART} alt="" draggable="false" /><span>{walk ? 'Planet view' : 'Walk'}</span></button>
       </div>
-      <p className="tp-menu-tip">Touch the lower-left and drag to walk · drag elsewhere to look · ✋ to gather. Turn sideways for a wider view.</p>
+      <p className="tp-menu-tip">{withHand('Touch the lower-left and drag to walk · drag elsewhere to look · ✋ to gather. Turn sideways for a wider view.')}</p>
     </div>
   </>
 }
@@ -192,7 +191,7 @@ function PhoneCorners() {
   const dot = !!(tut && noteVisible(tut, G.s.day, false) && !tut.open)
   return <>
     <div className="tp-btns g-top">
-      <button className="tp-btn g-glass tp-bagbtn" aria-label="Bag" onClick={() => { setMenu(false); setPanel('bag') }}><Gl id="bag" /><span>Bag</span>{n > 0 && <i>{n}</i>}</button>
+      <button className="tp-btn g-glass tp-bagbtn" aria-label="Bag" onClick={() => { setMenu(false); setPanel('bag') }}><Pic id="bag" /><span>Bag</span>{n > 0 && <i>{n}</i>}</button>
       <button className="tp-btn g-glass tp-menubtn" aria-label={dot ? 'Menu, Grandma\'s note is waiting' : 'Menu'} aria-expanded={menu} onClick={() => setMenu(v => !v)}><MenuGlyph />{dot && <i className="tp-dot" />}</button>
     </div>
     {menu && <PhoneMenu mode={mode} onClose={() => setMenu(false)} />}

@@ -4,7 +4,9 @@
 .tps .tps-h:first-of-type{margin-top:0}
 .tps .tps-row{display:flex;align-items:center;gap:12px;min-height:50px;padding:2px 6px 2px 10px}
 .tps .tps-row.dim{opacity:.45}
-.tps .tps-ico{flex:none;width:30px;height:30px}
+.tps .tps-ico{flex:none;width:34px;height:34px}
+.tps .tps-aa{font-size:25px;font-weight:600;line-height:34px;text-align:center}
+.tps .tps-aa small{font-size:.68em}
 .tps .tps-l{flex:1;min-width:0;font-size:17px;line-height:1.2}
 .tps .tps-row:has(input) .tps-l{flex:0 0 92px}
 .tps .tps-pct{flex:0 0 30px;text-align:right;font-size:14px;color:#75604f}

@@ -85,10 +85,10 @@ MU.open = openSlot
 export function nearInside(consider, SC) {
   if (!MU.inside) return
   const mp = MU.mp, dd = Math.hypot(mp.x - MDOOR.x, mp.z - MDOOR.z)
-  if (dd < 0.42) consider({ kind: 'ext', inside: true, id: 'museum-exit', at: (out) => toWorld(MDOOR.x, 0.7, MDOOR.z, out), icon: 'leaf', verb: 'Leave', name: 'the museum', act: () => exit() }, dd * 0.01, 1)
+  if (dd < 0.42) consider({ kind: 'ext', inside: true, id: 'museum-exit', at: (out) => toWorld(MDOOR.x, 0.7, MDOOR.z, out), icon: 'door', verb: 'Leave', name: 'the museum', act: () => exit() }, dd * 0.01, 1)
   const distance = () => Math.hypot(mp.x-PROFESSOR.x,mp.z-PROFESSOR.z)
   if (distance() < .47) consider({kind:'ext',inside:true,id:'museum-hoshino',
-    at:out=>toWorld(PROFESSOR.x,.54,PROFESSOR.z,out),icon:'book',verb:curatorPresent()?'Talk to':'Open',name:curatorPresent()?'Hoshino':'Donation ledger',
+    at:out=>toWorld(PROFESSOR.x,.54,PROFESSOR.z,out),icon:curatorPresent()?'talk':'book',verb:curatorPresent()?'Talk to':'Open',name:curatorPresent()?'Hoshino':'Donation ledger',
     act(){
       if(!MU.inside||MU.busy||G.ui.panel||distance()>=.47)return
       if(curatorPresent())window.__sb?.meet?.('scholar')

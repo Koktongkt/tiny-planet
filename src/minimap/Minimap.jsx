@@ -7,7 +7,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { height, pathDir, streamDir, waterAt, BRIDGES, dir } from '../world.js'
 import './minimap.css'
-import { GL } from '../ui/glass/glyphs.js'
+import { Icon } from '../game/icons.jsx'
 import { OLD_WORLD } from '../world/flag.js'
 import { inField } from '../world/meadowLayout.js'
 import { railDir } from '../world/railway.js'
@@ -138,7 +138,7 @@ export default function Minimap() {
     {on && big && <div className="mm-veil" onPointerDown={e => { stop(e); setBig(false) }} />}
     <div className={'mm-wrap' + (idle ? ' mm-idle' : '') + ((TOUCH || phone()) ? ' mm-touch' : '') + (on && big ? ' mm-big' : '')}>
       {on && <button className="mm-open" aria-label={big ? 'Shrink the map' : 'Enlarge the map'} aria-expanded={big} onPointerDown={stop} onClick={e => { e.currentTarget.blur(); setBig(v => !v) }}><canvas ref={ref} className="mm-map" aria-label="map" /></button>}{on && <span className="mm-n" aria-hidden="true">N</span>}
-      <button className="mm-btn" title={big ? 'Shrink the map (M)' : 'Map (M)'} aria-label={on ? 'Close map' : 'Map'} onClick={e => { e.currentTarget.blur(); if (big) setBig(false); else setOn(v => !v) }} onPointerDown={stop}>{on ? '×' : <span className="mm-gl" aria-hidden="true" dangerouslySetInnerHTML={{ __html: GL.map }} />}</button>
+      <button className="mm-btn" title={big ? 'Shrink the map (M)' : 'Map (M)'} aria-label={on ? 'Close map' : 'Map'} onClick={e => { e.currentTarget.blur(); if (big) setBig(false); else setOn(v => !v) }} onPointerDown={stop}>{on ? '×' : <Icon id="map" style={{ width: '78%', height: '78%' }} />}</button>
     </div>
     <PlanetNames />
   </>

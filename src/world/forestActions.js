@@ -36,7 +36,7 @@ function offer({P,consider,night}){
     const pos=positions[i],d=P.n.distanceTo(sites[i])*R
     if(d>reach)return
     const radius=i===1?.46:i===0?.22:0
-    consider({kind:'ext',id:'wood-'+i,verb,name,icon:'leaf',at:atPlanet(pos.clone(),i===0?.51:.21),act(){
+    consider({kind:'ext',id:'wood-'+i,verb,name,icon:item||{Trace:'hand',Read:'note',Leave:'gift'}[verb]||'look',at:atPlanet(pos.clone(),i===0?.51:.21),act(){
       if(ACT.kind||P.marketSeat)return
       P.target=G.autoAct=null
       if(d>.012){

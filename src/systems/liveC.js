@@ -50,7 +50,7 @@ const _ns = {}
 export function stationPrompt(id) {
   if(service)return service.prompt(id)
   const here = TS.stop === id && !RIDE.riding, to = TRAIN_STOPS.find(s => s.id !== id).id
-  if (!here) { const k = Math.ceil(nextArrival(id)); return { icon: 'unknown', verb: 'Station:', name: `${STOP_NAME[id]} — next train in ${k > 60 ? Math.floor(k / 60) + 'm ' + (k % 60) + 's' : k + 's'}`, act: () => toast(`Next train in about ${k} s. Wait on the platform.`, 'unknown'), ready: false } }
+  if (!here) { const k = Math.ceil(nextArrival(id)); return { icon: 'clock', verb: 'Station:', name: `${STOP_NAME[id]} — next train in ${k > 60 ? Math.floor(k / 60) + 'm ' + (k % 60) + 's' : k + 's'}`, act: () => toast(`Next train in about ${k} s. Wait on the platform.`, 'clock'), ready: false } }
   const f = Tr.fare(S().train.rides, count('coin'))
   return { icon: 'coin', verb: 'Board the train to', name: `${STOP_NAME[to]} (${f.cost ? '1 coin' : 'first ride free'})`, act: () => board(id), ready: true }
 }
@@ -243,8 +243,8 @@ export async function shutter({ download = true } = {}) {
     photoStore()
     // a full album refuses the photo (still downloaded below); nothing older is dropped on its own
     let kept = Ph.addPhoto(S().photos.list, ALBUM, meta, url)
-    if (!kept) toast(`Your album is full (${Ph.MAX} photos). Remove one in the journal to keep new ones.`, 'unknown', 4200)
-    else if (!saveAlbum()) { Ph.removePhoto(S().photos.list, ALBUM, meta.id); kept = false; toast('No room left to keep the photo in your journal.', 'unknown') }
+    if (!kept) toast(`Your album is full (${Ph.MAX} photos). Remove one in the journal to keep new ones.`, 'camera', 4200)
+    else if (!saveAlbum()) { Ph.removePhoto(S().photos.list, ALBUM, meta.id); kept = false; toast('No room left to keep the photo in your journal.', 'camera') }
     PH.n++; PH.last = { url, caption: kept ? 'Saved to your journal' : 'Not kept: the album is full' }
     if (download) downloadPhoto(cv, Ph.fileName(meta.day, PH.n))
     emit()
