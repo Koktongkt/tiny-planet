@@ -4,11 +4,11 @@ import './_dom-stub.mjs'
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { R, waterAt, seaDepth, onBridge, distToCurve, pathDir, height, around } from '../../src/world.js'
 import { HOUSES, VILLAGE, B0, LAMPS, SPOTS, CATALOG_HOUSES, houseSpin, HB, onHouse } from '../../src/world/village.js'
-import { crossesMarketFence, entranceRoad, SQUARE_C, SQUARE_R, SLOTS, SQUARE_LAMPS, PENDING, inSquare, squareEdge, studioSpot, slotPoint, slotCorners, slotColliders, onSlot, spot } from '../../src/world/square.js'
+import { crossesMarketFence, entranceRoad, SQUARE_C, SQUARE_R, SLOTS, SQUARE_LAMPS, PENDING, inSquare, squareEdge, studioSpot, slotPoint, slotCorners, slotColliders, onSlot, spot, toPlane } from '../../src/world/square.js'
 import { yardGate } from '../../src/home/yard.js'
 import { CATALOG } from '../../src/props/kit.js'
 import '../../src/props/items/market.js'
-import { marketPaths } from '../../src/world/marketPaths.js'
+import { insideRoad, marketPaths } from '../../src/world/marketPaths.js'
 import studio from '../../src/world/studioLayout.json' with { type: 'json' }
 import { bakeryTables } from '../../src/world/bakeryTables.js'
 import * as THREE from 'three'
@@ -124,6 +124,14 @@ test('the stone paths are deterministic and keep clear of fixtures', () => {
     assert.ok(!waterAt(n,-.12) && seaDepth(n) === 0, 'stone stays on dry ground')
   }
   assert.deepEqual(marketPaths().tiles.map(tile => tile.pos.x), tiles.map(tile => tile.pos.x))
+})
+
+test('the market sand and stones stop at the world path', () => {
+  const { tiles, dirt } = marketPaths(), colour = dirt.geometry.getAttribute('color'), at = dirt.geometry.getAttribute('position')
+  const inside = n => insideRoad(...toPlane(n.normalize()))
+  assert.ok(inside(SLOTS.gate.n.clone()) > 1 && inside(SQUARE_C.clone()) > 3, 'the gate and the well are on the market side')
+  for (const tile of tiles) assert.ok(inside(tile.pos.clone()) > .3, 'no stone on or across the path')
+  for (let i = 0; i < at.count; i++) if (inside(tiles[0].pos.clone().fromBufferAttribute(at, i)) < -.11) assert.equal(colour.getW(i), 0, 'no sand across the path')
 })
 
 test('each fence run meets its own gatepost and leaves the passage open', () => {
