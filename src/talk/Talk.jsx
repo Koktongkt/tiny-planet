@@ -166,8 +166,8 @@ export function TalkOverlay() {
             <span>{last ? 'Goodbye' : 'Continue'}</span><span className="tk-chevron" aria-hidden="true">▸</span>
           </button>
         </footer>
-      </div> : TALK.near && <Bubble key={TALK.near.key + (BUBBLE.sb ? '+g' : '')} icon="hand" verb="Talk to" name={(PROFILES[TALK.near.key] || {}).name || 'Villager'}
-        alt={BUBBLE.sb ? { key: 'G', icon: 'heart', verb: 'Give a gift' } : null} onAct={() => open(TALK.near)} onAlt={() => gift(TALK.near)} />}
+      </div> : TALK.near && <Bubble key={TALK.near.key + (BUBBLE.sb ? '+g' : '')} icon="talk" verb="Talk to" name={(PROFILES[TALK.near.key] || {}).name || 'Villager'}
+        alt={BUBBLE.sb ? { key: 'G', icon: 'gift', verb: 'Give a gift' } : null} onAct={() => open(TALK.near)} onAlt={() => gift(TALK.near)} />}
     </div>
   </div>
 }
