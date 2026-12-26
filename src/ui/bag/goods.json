@@ -116,10 +116,15 @@
   "bee",
   "winter",
   "path",
-  "bridge",
   "pier",
   "lookout",
   "post",
   "arch",
-  "fish"
+  "fish",
+  "birch_paper",
+  "paper_lantern",
+  "birch_syrup",
+  "pancakes",
+  "catkintea",
+  "log_stool"
 ]

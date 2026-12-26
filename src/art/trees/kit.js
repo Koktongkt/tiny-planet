@@ -14,7 +14,8 @@ export { TREE_IDS }
 const HOME_S = 1.25 // room units -> world units (her house scale)
 const SCALE = new THREE.Matrix4().makeScale(HOME_S, HOME_S, HOME_S)
 // season patch kind per tree (src/art/season/patch.js): leaf = deciduous, sakura = blossoms every spring, ever = evergreen
-export const TREE_KIND = { treePuffy: 'leaf', treeSakura: 'sakura', treeMaple: 'leaf', treeChestnut: 'leaf', treePersimmon: 'leaf', treeFir: 'ever', treePine: 'ever', treeCamphor: 'ever', treeGiant: 'ever' }
+export const TREE_KIND = { treePuffy: 'leaf', treeSakura: 'sakura', treeMaple: 'leaf', treeChestnut: 'leaf', treePersimmon: 'leaf', treeFir: 'ever', treePine: 'ever', treeCamphor: 'ever', treeGiant: 'ever',
+  treeBirch: 'leaf', treeBirchCloud: 'leaf', treeBirchTwin: 'leaf' /* ./birch.js, loaded with its grove */ }
 // crown sway (world units: displacement ~ sway * (height above `base`)^2, crown puffs only)
 const SWAY = { treeGiant: 0.012 }, BASE = { treeGiant: 2.4, treeCamphor: 0.9 }
 const swayOf = (id) => SWAY[id] ?? 0.05, baseOf = (id) => BASE[id] ?? 0.45

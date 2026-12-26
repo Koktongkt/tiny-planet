@@ -15,9 +15,9 @@ export const galleries=[
  ['shore','Coast',['shell','spiral_shell','rare_shell','clam','seaweed','glass','rare_glass','pearl','driftwood'],'Letters from the tide','spiral_shell','The curl starts at the tiny tip. Trace it outwards to see the shell grow wider with every turn.'],
  ['water','Aquarium',FISH_IDS,'Below the lilies','koi','A fish you let go still belongs in this book. Its markings and length are part of the story of the lake.'],
  ['life','Wildlife',Object.keys(sightings),'Quiet company','feather','The smallest wake usually comes last. Count the ripples after the mother duck passes.'],
- ['year','Seasons',Object.values(FORAGE).flat(),'The summer cabinet','sunflower','An empty cicada shell and a sunflower mark the warm days. Save both sketches for the first cold morning.']
+ ['year','Seasons',[...Object.values(FORAGE).flat(),'eggshell'],'The summer cabinet','sunflower','An empty cicada shell and a sunflower mark the warm days. Save both sketches for the first cold morning.']
 ].map(([id,title,items,reward,art,text])=>({id,title,items,reward,art,text}))
-export const seasonFor=id=>Object.keys(FORAGE).find(k=>FORAGE[k].includes(id))
+export const seasonFor=id=>id==='eggshell'?'spring':Object.keys(FORAGE).find(k=>FORAGE[k].includes(id))
 const ids=new Set(galleries.flatMap(g=>g.items))
 export function evidence(s,id){
  if(!ids.has(id))return null

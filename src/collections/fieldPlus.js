@@ -3,12 +3,14 @@ import {bankPoint} from '../world/paddyChores.js'
 import {pt} from '../beefarm/layout.js'
 import {millYard} from '../world/meadowLayout.js'
 import {woodAt} from '../world/forestLayout.js'
+import {grovePoint} from '../world/birchGrove.js'
 
 // Sources that already have their own prompts and cooldowns. No duplicate ground drops.
 export const sources={
  garden:['seedpack','turnip','carrot','skyseed','skyberry'],
  remedy:['moonleaf','sunpetal','lavender','medicinal_bloom'],
  flock:['wool','soft_fleece'], apiary:['honey','wax','wild_honey','gold_comb'],
+ birch:['birch_bark','birch_log','birch_sap'], // chopping (world/birchWork.js)
  dig:['relic_tile','relic_bell','relic_lens','relic_mask','relic_bowl','inscription','ceramic'],
  fishing:['minnow','crucian','koi','catfish','lake_lord','ayu','char','loach','mackerel','sea_bream','flounder','pufferfish']
 }
@@ -19,11 +21,12 @@ export const plan={
  terraces:'spring_tea fragrant_rice gold_shoot ginger onion ginger onion',
  lake:'lotus blue_lotus lotus_root water_nut lotus pebble pebble river_stone ancient_shell',
  harbour:'spiral_shell rare_shell clam clam seaweed glass rare_glass salt pearl message keepsake',
- cliff:'mineral mineral moon_crystal'
+ cliff:'mineral mineral moon_crystal',
+ grove:'mushroom moss wood clover chanterelle feather catkin eggshell catkin'
 }
-export const rareDays={silver_leaf:4,chanterelle:3,moon_fungus:4,ancient_seed:6,monkey_cache:7,gold_wheat:4,four_leaf:5,blue_bloom:3,prize_fruit:4,spring_tea:4,fragrant_rice:3,gold_shoot:4,blue_lotus:4,ancient_shell:5,rare_shell:4,rare_glass:5,pearl:6,message:5,keepsake:7,moon_crystal:5}
+export const rareDays={eggshell:5,silver_leaf:4,chanterelle:3,moon_fungus:4,ancient_seed:6,monkey_cache:7,gold_wheat:4,four_leaf:5,blue_bloom:3,prize_fruit:4,spring_tea:4,fragrant_rice:3,gold_shoot:4,blue_lotus:4,ancient_shell:5,rare_shell:4,rare_glass:5,pearl:6,message:5,keepsake:7,moon_crystal:5}
 const tidal=new Set(['clam','seaweed','rare_shell','pearl','rare_glass','message'])
-const spring=new Set(['spring_tea','gold_shoot'])
+export const spring=new Set(['spring_tea','gold_shoot','catkin','eggshell'])
 export function inWindow(id,day,wet,night,season,phase){
  if(spring.has(id)&&season!=='spring')return false
  if(tidal.has(id)&&Math.abs(Math.cos(phase))>.52)return false
@@ -44,6 +47,7 @@ const row=(z,i,centres)=>{
  switch(z){
  case 'forest':return woodAt(...[[-1.8,.8],[2.5,-1.1],[-3,.4],[1.4,-2.1],[-2.4,1.2],[.2,1.35],[2.8,1.8]][i])
  case 'meadow':return millYard(...[[1.1,.24],[1.6,.54],[2.3,.23],[1.8,.14],[-1.3,.5],[.9,-1.8],[.25,-1.9],[-1.6,-.65],[-2.2,-.7],[2,-1.5],[.1,1.8],[-.5,1.7],[-2,2.3]][i]).n
+ case 'grove':return grovePoint(...[[.62,.72],[.95,-.75],[-.15,.95],[.1,-.85],[-.75,1.65],[1.6,1.35],[-1.25,.62],[0,2.1],[1.3,.75]][i])
  case 'farm':return pt(...[[-.24,-1.87],[-1.12,-.81],[.78,-.89]][i])
  case 'terraces':return bankPoint(i%4,i<4?-.04:3.34,1.37)
  case 'lake':return around(centres.lake,ZONES.lake.r+.014,.34+i*.69)

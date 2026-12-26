@@ -6,8 +6,8 @@ import {smooth} from './stance.js'
 const groups = {
   twist:['mushroom','mushroom chanterelle moon_fungus'],
   stem:['flower','flower sunflower blue_bloom snowdrop lavender sunpetal medicinal_bloom'],
-  brush:['shell','shell spiral_shell rare_shell ancient_shell clam glass rare_glass pearl'],
-  herb:['flower','herbs bamboo_shoot gold_shoot tea spring_tea camphor clover four_leaf moonleaf moss glowmoss'],
+  brush:['shell','shell spiral_shell rare_shell ancient_shell clam glass rare_glass pearl eggshell'],
+  herb:['flower','herbs bamboo_shoot gold_shoot tea spring_tea camphor clover four_leaf moonleaf moss glowmoss catkin'],
   berry:['berries','berries strawberry skyberry'],
   fruit:['mushroom','persimmon apricot prize_fruit yuzu chestnut'],
   pull:['flower','ginger carrot onion turnip lotus_root'],

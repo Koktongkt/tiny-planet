@@ -30,7 +30,7 @@ try{
   await page.evaluate(()=>window.__game.G.making.cookbook('soup',true))
   await page.getByRole('dialog',{name:'Cottage cookbook'}).first().waitFor({state:'attached',timeout:90000})
   console.log('Kitchen opened')
-  assert.ok(data.extra===53&&data.stove&&data.bench&&data.standalone&&!data.review&&data.records===122)
+  assert.ok(data.extra===62&&data.stove&&data.bench&&data.standalone&&!data.review&&data.records===128)
   assert.deepEqual(data.missing,[])
   assert.deepEqual(errors,[])
   await api.send('PWA.uninstall',{manifestId:url})

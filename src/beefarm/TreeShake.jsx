@@ -13,6 +13,7 @@ import { NEAR } from '../game/near.js'
 import { G, emit, toast } from '../game/store.js'
 import { TALK } from '../talk/state.js'
 import { atPlanet } from '../game/prompt/anchors.js'
+import { leanTree, treeInstances } from '../world/leanTree.js'
 import { TREES, pt } from './layout.js'
 import { SHAKE, treeLean } from './rhythm.js'
 import { shake, triesLeft } from './work.js'
@@ -41,14 +42,7 @@ function offer({ P, consider }) {
   for (const t of FRUIT_TREES) { const d = P.n.distanceTo(t.n) * R; const left = d < REACH ? triesLeft(G.s.taken, t.i, G.s.day) : 0; if (left) consider({ kind: 'ext', id: 'farm-tree-' + t.i, icon: 'persimmon', verb: 'Shake', name: `the persimmon tree · ${left} left`, at: atPlanet(t.pos, .34), act: () => shakeTree(P, t.i) }, d, REACH) }
 }
 
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _o = new THREE.Object3D()
-// every instance buffer that holds this tree (the close tier shares its buffer with the far ones; the orbit twin has its own)
-function find(root, tree) {
-  const seen = new Set(), hits = []
-  root.traverse(o => { if (!o.isInstancedMesh || seen.has(o.instanceMatrix)) return; seen.add(o.instanceMatrix)
-    for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, _m); if (_p.setFromMatrixPosition(_m).distanceToSquared(tree.pos) < .002) hits.push({ buf: o.instanceMatrix, i, rest: _m.clone() }) } })
-  return hits
-}
+const _p = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _o = new THREE.Object3D()
 export function TreeShake({ trees }) {
   const mesh = useRef()
   const { mat, bits } = useMemo(() => ({
@@ -59,12 +53,11 @@ export function TreeShake({ trees }) {
   useFrame(() => {
     const m = mesh.current, t = now.tree; if (!t || !trees.current) { m.visible = false; return }
     const e = (performance.now() - now.t0) / 1000, done = e > SHAKE.grip + .8 + FALL
-    now.leans ??= find(trees.current, t)
+    now.leans ??= treeInstances(trees.current, t.pos)
     const near = THREE.MathUtils.smoothstep(e, 0, SHAKE.grip * .9) * (1 - THREE.MathUtils.smoothstep(e, SHAKE.dur - .34, SHAKE.dur - .04)), P = now.P
     if (P && e < SHAKE.dur) { const gap = now.from.angleTo(t.n), in_ = Math.max(0, gap - HOLD(t)) * near; P.n.copy(now.from).lerp(t.n, gap > 1e-6 ? in_ / gap : 0).normalize() } // a small step in to take hold, and back out
     else if (P) { P.n.copy(now.from); now.P = null }
-    const lean = treeLean(e); _q.setFromAxisAngle(now.axis, lean)
-    for (const { buf, i, rest } of now.leans) { _m.makeRotationFromQuaternion(_q).multiply(rest).setPosition(_p.setFromMatrixPosition(rest)); _m.toArray(buf.array, i * 16); buf.needsUpdate = true }
+    leanTree(now.leans, now.axis, treeLean(e))
     _a.copy(now.axis); _b.crossVectors(t.n, _a)
     m.visible = !done && e > SHAKE.grip
     if (m.visible) { bits.forEach((b, i) => { const u = e - SHAKE.grip - b.t, k = Math.min(1, u / (FALL / b.v * .8)), sway = Math.sin(u * 3.4 + i) * .07 * Math.min(1, u * 2)

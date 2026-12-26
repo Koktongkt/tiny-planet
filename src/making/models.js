@@ -5,10 +5,12 @@ import {Box3,Vector3} from 'three'
 const rim=mkOutline(.00155,'#49362d')
 const [milk,rice,tan,wood,dark,toast,red,pink,rose,orange,gold,green,lime,mint,sea,blue,navy,lilac,plum]=
   'fff9e8 ffecc0 e2a95d 975433 542e25 c87a37 cd3946 ffafae e96672 f48a33 f8c341 357253 99c944 7bd7b8 47a7a8 6094da 344f72 b098e9 794784'.split(' ').map(x=>'#'+x)
+const bark='#f3ebdc',streak='#6b5548' // birch
 const {cos,sin,PI}=Math
 const each=(n,f)=>{for(let j=0;j<n;j++)f(j,j*PI*2/n)}
 const sides=fn=>[-1,1].forEach(fn)
 export function product(id){
+ if(id==='birch_board')return product('board')
  if(id==='packet')return fieldAsset('seedpack')
  if(id==='fish')return fieldAsset('minnow')
  const k=new Builder({},{lo:true})
@@ -68,6 +70,7 @@ export function product(id){
    else if(is('berrycup skyjuice redcup'))fruit(0,25,26,id==='skyjuice'?plum:red,8)
    else if(is('matcha springcup'))sprig(0,14,25,13)
    else if(id==='yuzucup'){disc(0,19,24,10,3,orange,PI/2);wheel(0,19,26,9,1.5,milk)}
+   else if(id==='catkintea'){sprig(-9,h+1,14,9);for(const [x,l] of [[2,15],[11,12]]){bar(x,h+2,x+1,h-5,1.2,green,25);o(x+1,h-6-l*.6,27,4.6,l*.72,4.6,'#e2cf6a');for(let i=0;i<3;i++)wheel(x+1,h-3-l*.6-i*5+3,27.5,3.6,1,'#b9a24a')}}
    else if(id==='gingercup')b(0,19,24,16,9,4,tan,.45)
    else flower(1,h*.49,24,5,9,ice?milk:gold,ice?rice:gold,ice?gold:orange)
    if(!ice)sprig(-13,h,6,9)
@@ -163,7 +166,7 @@ export function product(id){
      sprig(-18,36,13);sprig(18,38,-7,8)
    }
  }
- const cups={cup:[mint,green],pine:[green,toast],springcup:[rice,lime],iced:[orange,tan],yuzucup:[gold,orange],berrycup:[plum,red],apricup:[orange,gold],gingercup:[toast,tan],skyjuice:[blue,lilac],matcha:[navy,green],wildcup:[pink,gold],redcup:[rose,red]}
+ const cups={cup:[mint,green],pine:[green,toast],springcup:[rice,lime],iced:[orange,tan],yuzucup:[gold,orange],berrycup:[plum,red],apricup:[orange,gold],gingercup:[toast,tan],skyjuice:[blue,lilac],matcha:[navy,green],catkintea:[milk,'#e9c766'],wildcup:[pink,gold],redcup:[rose,red]}
  if(cups[id])cup(...cups[id],is('iced berrycup apricup skyjuice redcup'))
  else if(is('ball soup jam grill cookie hp skyjam veg bread toast bun tart loaf cake mochi ricepot pearice goldbowl chestbowl noodles dumpling stir fritter carp hotpot ayuplate charplate porridge mack bream smoked'))meal()
  else if(is('flour riceflour pouch')){
@@ -171,6 +174,35 @@ export function product(id){
    o(0,23,0,28,24,22,c);a([0,42,0],[0,60,0],11,c,20);band(43,13,wood,3)
    if(id==='pouch')flower(0,22,22,6,10,pink,milk)
    else {bar(0,10,0,30,1,wood,23);for(let i=0;i<3;i++)sides(t=>o(5*t,17+i*6,23,3,5,2,id==='flour'?rice:green,-t*.8))}
+ }else if(id==='birch_paper'){
+   for(let i=0;i<4;i++)k.box([66,3,48],[i%2*3-1,2+i*4,i%3*2-2],i%2?'#e9dcc4':bark,{r:1,rot:[0,(i-1.5)*.09,0]})
+   each(7,(i,t)=>b(22*sin(t*2+1),16.6,16*cos(t),8+i%3*3,1,1.6,streak))
+   a([-29,25,4],[29,25,4],8.5,bark,8.5,14)
+   sides(t=>{a([t*29,25,4],[t*30.2,25,4],7,'#d9b98c',7,14);a([t*30,25,4],[t*30.8,25,4],3.6,'#a9835c',3.6,10)})
+   for(const x of [-19,-11,13,20])k.ball([4,1,2.4],[x,31.5,10],streak,{rot:[.8,0,0],lo:true,out:false})
+   k.ring(9,2,[0,25,4],red,{rot:[0,PI/2,0],out:false});o(-5,36,5,7,4,3,red,.5);o(6,36,5,7,4,3,red,-.5);d(0,35,6,3,rose)
+ }else if(id==='paper_lantern'){
+   disc(0,4,0,17,7,wood);o(0,35,0,29,27,29,'#ffe6ae');o(0,33,12,17,17,18,'#fff3cf',0,0,false)
+   for(let i=0;i<3;i++){const y=20+i*15;band(y,29.4*Math.sqrt(1-((y-35)/27)**2),tan,1.3)}
+   disc(0,63,0,14,7,wood);wheel(0,74,0,9,2.4,wood)
+   bar(0,24,0,45,1.3,green,30);sides(t=>{o(t*6,33,30,4,7,2,green,-t*.8);o(t*5,41,29.5,3.4,6,2,lime,-t*.7)});o(0,48,28,3.4,6,2,lime)
+   for(const [t,y] of [[-.9,44],[1,27],[1.1,46],[-1.05,26]])k.ball([5,1,1.4],[28.4*sin(t)*(y>40?.95:.96),y,28.4*cos(t)*(y>40?.95:.96)],streak,{rot:[0,t,0],lo:true,out:false})
+ }else if(id==='birch_syrup'){
+   lathe([[0,0],[20,0],[24,5],[24,38],[19,47],[9,55],[8,66],[0,66]],'#c9772e')
+   o(-15,28,17,2.4,13,1.4,'#ffd9a0',-.1);disc(0,69,0,9.5,8,tan);band(58,9.6,rice,2.4)
+   a([0,12,0],[0,33,0],24.6,bark,24.6,24)
+   for(const [t,y] of [[-.7,18],[-.95,28],[.85,17],[.7,30]])k.ball([4.6,1,1.2],[24.6*sin(t),y,24.6*cos(t)],streak,{rot:[0,t,0],lo:true,out:false})
+   bar(0,15,0,27,1.2,green,25.4);sides(t=>o(t*4.4,21,25.6,3.2,5.6,1.6,t>0?lime:green,-t*.8));o(0,29,25.4,3,5.4,1.6,lime)
+ }else if(id==='pancakes'){
+   plate(sea)
+   for(const [x,y,z,r] of [[1,13,0,30],[-2,22,1,29],[1,31,-1,28]]){disc(x,y,z,r,8.6,tan);disc(x,y+3.6,z,r-2.4,2.6,toast)}
+   disc(0,36.4,0,21,2.6,'#d98a35');for(const [t,l] of [[.15,17],[.95,11],[-.75,13],[2.6,12],[-2.3,16]])o(26.5*sin(t),35-l*.55,26.5*cos(t),4.6,l*.7,4.2,'#d98a35',0,0,false)
+   b(-5,41,3,14,7,12,'#ffe58a',.08);d(-9,44,8,1.6,milk);fruit(12,43,6,red,6.4);fruit(8,42,-10,plum,5.6);sprig(17,38,-4,7)
+ }else if(id==='log_stool'){
+   a([0,0,0],[0,42,0],29,bark,27,22);disc(0,43,0,27,4,'#e8bd80');band(43,24,'#c99a66',1.2)
+   for(const [t,y,w] of [[-.35,12,9],[.5,20,7],[-.8,27,8],[.15,33,6],[1.05,9,7],[1.2,31,8],[-1.3,14,7]])k.ball([w,1.5,1.6],[28.2*sin(t),y,28.2*cos(t)],streak,{rot:[0,t,0],lo:true,out:false})
+   sides(t=>o(t*21,3,16,10,6,9,'#d9cbb6'));o(0,48,0,25,9,25,green);each(8,(i,t)=>o(17*sin(t),51,17*cos(t),9,6,9,i%2?lime:'#5b8f4a',0,0,false));o(0,55,0,11,5,11,lime,0,0,false)
+   flower(13,57,15,6,6,milk,rice)
  }else if(id==='noodle'){
    for(let i=-5;i<=5;i++)bar(i*4,0,i*4,63,2.4,rice,i%2*3)
    b(0,32,0,47,19,15,red);flower(0,32,9,6,7,milk,rice)

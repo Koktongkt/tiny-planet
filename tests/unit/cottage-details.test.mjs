@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 import { Builder, CATALOG, makeProp } from '../../src/props/kit.js'
 import '../../src/props/index.js'
 import { THIRSTY, setBend } from '../../src/home/leafBend.js'
+import { indexPaintedBatch, pairStaticInk } from '../../src/memory/paintedBatch.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 const build = (id, o = {}, fit = CATALOG[id].fit) => { const d = CATALOG[id], k = new Builder({ ...d.pal, ...o.pal }, { fit }); d.build(k, { ...d.opts, ...o }); return k.geos() }
 const points = g => g.attributes.position.count, tris = g => (g.index?.count ?? points(g)) / 3
@@ -25,6 +27,14 @@ test('only moving leaves carry the hinge, on the fill and on the ink alike', () 
       for (let i = 0; i < h.count; i++) assert.ok(h.getZ(i) === 0 || Math.abs(Math.hypot(h.getX(i), h.getY(i)) - 1) < 1e-5, `${id}: the lean is a direction`)
     }
     for (const m of makeProp(id, { part: 'pot' }).children) assert.equal(m.geometry.attributes.hinge, undefined, id)
+  }
+})
+
+test('ink that shares its leaves\' points bends with them (in the game the two layers are paired)', () => {
+  for (const id of PLANTS) {
+    const d = CATALOG[id], k = new Builder(d.pal, { fit: d.fit }); d.build(k, { ...d.opts, part: 'leaves' })
+    const body = indexPaintedBatch(mergeGeometries(k.parts.map(p => p.geo))), ink = pairStaticInk(body, k.parts)
+    assert.ok(body.attributes.hinge, id); assert.equal(ink.attributes.hinge, body.attributes.hinge, id)
   }
 })
 
