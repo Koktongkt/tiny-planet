@@ -17,12 +17,12 @@ import { useFrame } from '@react-three/fiber'
 import { Outlines } from '@react-three/drei'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { R, K, deckHeight, LANDING_TREAD, villageBridgeBlend, place, pathDir, streamDir, streamHalf, waterAt, onBridge, JUMPS, JUMP_HALF, BRIDGES, height, wind, toonRamp } from './world.js'
-import { toon, paint, C, CC, T, INK, MAT, Surface, HCL, DIRS12 } from './common.jsx'
+import { toon, paint, C, CC, T, INK, MAT, Surface, HCL, DIRS } from './common.jsx'
 import { bucketByDir, clusterRad } from './hull.js'
 import { STAIR, SHRINE_SPIN } from './world/village.js'
 // round6: edge stones along the trail, stepping stones + marker stakes at the jump spots. (The old world's river banks
 // have pebbles too; the reworked river's rocks are world/bankRocks.js.)
-// Smooth round pebbles in small families: an instanced body and its ink, in twelve patches round the planet, so the ones
+// Smooth round pebbles in small families: an instanced body and its ink, in up to 42 patches round the planet, so the ones
 // out of view or past the horizon are not drawn. Every patch shares the two geometries.
 const PEBBLE = ['#d9c8b8', '#c9b7a8', '#e6d8c8', '#d3bfb4']
 function Pebbles({ stones }) {
@@ -31,7 +31,7 @@ function Pebbles({ stones }) {
     // two in three have a smaller one leaning against them, every third has another on the far side
     for (const [on, a, k] of [[i % 3, 1.1 + i, .62], [i % 3 === 1, 3.4 + i, .46]]) if (on) out.push({ pos: new THREE.Vector3(Math.sin(a) * s * 1.35, 0, Math.cos(a) * s * 1.35).applyQuaternion(p.q).add(p.pos), q: p.q, s: s * k, h: Math.min(.9, h * 1.15), c: i + 1 })
     return out
-  }).map((it, i) => ({ ...it, i })), DIRS12).filter(list => list.length), [stones])
+  }).map((it, i) => ({ ...it, i })), DIRS).filter(list => list.length), [stones])
   const { geo, rim, mat, line } = useMemo(() => {
     const geo = new THREE.SphereGeometry(1, 14, 8), v = geo.attributes.position
     for (let i = 0; i < v.count; i++) { const x = v.getX(i), z = v.getZ(i); v.setXYZ(i, x * (1 + .09 * Math.sin(z * 2.4 + 1)), v.getY(i) + .3, z * (1 + .08 * Math.sin(x * 2.7))) }

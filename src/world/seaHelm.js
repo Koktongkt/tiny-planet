@@ -129,7 +129,7 @@ export function voyage(repeat=true){
  const p={...xy(docks[0].at,0),mode:'ashore',dock:docks[0],v:0,yaw:0,elapsed:0,touch:0}
  const slide={}
  let trip=repeat?-11:null,leg,delay=0
- const g=fishingPose(trip??-1)
+ const g=Object.assign(fishingPose(trip??-1),{v:0}) // moored until she sails: her hull leans by this speed
  function dockingLeg(d){
    const stern=cos(p.h-d.angle)<0
    const to=xy(d.at,d.angle+(stern?Math.PI:0))

@@ -11,10 +11,10 @@ const centres=Object.fromEntries(Object.entries(ZONES).map(([k,v])=>[k,zv(v)]))
 const old=placeSpots(centres,VILLAGE,()=>false,centres.meadow)
 const extra=extraSpots(centres)
 const sites=old.concat(extra)
-test('128 designs cover all 112 finds and all ingredients can resolve',()=>{
+test('127 designs cover all 112 finds and all ingredients can resolve',()=>{
  const raw=new Set([...Object.values(sources).flat(),...sites.filter(s=>!s.water).map(s=>s.item),'firefly']) // fireflies are caught in the air
  assert.equal(raw.size,112)
- assert.equal(new Set(recipes.map(r=>r.name)).size,128)
+ assert.equal(new Set(recipes.map(r=>r.name)).size,127)
  const refs=new Set(recipes.flatMap(r=>[...r.needs.flatMap(([key])=>key),r.study?.[0]]))
  assert.deepEqual([...raw].filter(id=>!refs.has(id)),['eggshell']) // for the museum only
  const have=new Set([...raw,'fish'])
@@ -23,7 +23,7 @@ test('128 designs cover all 112 finds and all ingredients can resolve',()=>{
   if(r.needs.every(([k,n])=>n>0&&[k].flat().every(id=>have.has(id))))have.add(r.id)
  }
  assert.deepEqual(recipes.filter(r=>!have.has(r.id)),[])
- for(const [key,n] of [['study',17],['gift',19],['quest',9]])assert.equal(recipes.filter(r=>r[key]).length,n)
+ for(const [key,n] of [['study',17],['gift',19],['quest',8]])assert.equal(recipes.filter(r=>r[key]).length,n)
  assert.equal(recipes.filter(r=>/bamboo|shoot/i.test(r.name)).length,0)
 })
 test('additional finds preserve legacy positions, clear dry stands and spacing',()=>{
@@ -84,10 +84,10 @@ test('only the intended villager teaches a gift lesson, once',()=>{
 test('quest counters distinguish species, individual catches and paddy gates',()=>{
  const b=lessons()
  for(const i of [1,2,3])b.catchFish('minnow','lake','morning',i)
- assert.ok(b.known.has('pier')&&!b.known.has('net'))
+ assert.ok(b.known.has('pier'))
  b.catchFish('catfish','lake','evening',4)
  b.catchFish('mackerel','harbour','evening',5)
- assert.ok(b.known.has('hotpot')&&b.known.has('net'))
+ assert.ok(b.known.has('hotpot'))
  for(const i of [0,1,2,2])b.progress('goldbowl',i)
  assert.ok(!b.known.has('goldbowl'))
  b.progress('goldbowl',3)

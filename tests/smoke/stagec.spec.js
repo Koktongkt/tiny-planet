@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test'
 import { FISH_IDS } from '../../src/game/fishTable.js'
 import { SAVE_VERSION } from '../../src/save/schema.js'
 import { ACTIVE_DIG_SITES } from '../../src/world/regions.js'
-import { watchErrors, boot } from './helpers.js'
+import { watchErrors, boot, waitFrames } from './helpers.js'
 const scReady = (page) => page.waitForFunction(() => window.__scReady && window.__sc && window.__scLayout && window.__sbLayout, null, { timeout: 150_000, polling: 250 })
 const stand = (page, fn, arg) => page.evaluate(fn, arg)
 
@@ -25,7 +25,7 @@ test('hooks: current save version, __T season + weather, deterministic rain days
 })
 
 test('fishing: cast, strike, wind and lift by keyboard, species logged; photo mode captures into the journal', async ({ page }) => {
-  test.setTimeout(900_000) // includes the lake, camera capture and both journal tabs
+  test.setTimeout(1_200_000) // includes the lake, camera capture and both journal tabs
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=lake&give=rod'); await scReady(page)
   await page.waitForFunction(() => window.__game.G.near?.spot?.item === 'fish', null, { timeout: 90_000, polling: 250 })
   // Day 0 opens Grandma's note on top of the lake. A keypress lands on that dialog, so fold it and use the prompt.
@@ -47,7 +47,8 @@ test('fishing: cast, strike, wind and lift by keyboard, species logged; photo mo
   await page.evaluate(() => { const s = window.__fishSt; s.runs = []; s.run = null; s.prog = 0.97; s.tension = .25 })
   await until(['lift', 'caught']); await page.keyboard.up('e'); await page.keyboard.press('e')
   await until(['caught'], 60_000)
-  await page.waitForFunction(() => Object.keys(window.__game.G.s.fish).length === 1 && !window.__game.G.s.inv.fish && window.__game.G.s.inv[Object.keys(window.__game.G.s.fish)[0]] === 1, null, { timeout: 90_000, polling: 250 })
+  // The fish hangs from the rod for 2.5 s of game time before it is hers: at least 50 frames.
+  await waitFrames(page, () => Object.keys(window.__game.G.s.fish).length === 1 && !window.__game.G.s.inv.fish && window.__game.G.s.inv[Object.keys(window.__game.G.s.fish)[0]] === 1, 360, 360_000)
   // Studio's catch card, closed with Enter
   await expect(page.locator('.tpf')).toBeVisible(); await page.keyboard.press('Enter'); await expect(page.locator('.tpf')).toBeHidden()
   const log = await page.evaluate(() => window.__game.G.s.fish)

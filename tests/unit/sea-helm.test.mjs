@@ -236,3 +236,7 @@ test("the coast's own rocks and mooring posts are on the skiff's chart",()=>{
   const [x,z]=project(n);assert.ok(normal(x,z).angleTo(n)<1e-6);assert.equal(clear({x,z,h:0}),false)
  }
 })
+test("Gonta's moored boat has a speed from the start, so her hull has a place to stand",()=>{
+ for(const repeat of [false,true])assert.equal(voyage(repeat).g.v,0)
+ const v=voyage(false);v.depart();v.tick(20);assert.ok(v.g.v>0)
+})

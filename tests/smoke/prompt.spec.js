@@ -1,8 +1,10 @@
 // In-world action prompts: anchors on targets, head bubble + pickup chip placement, gold outline, villagers.
 import { test, expect } from '@playwright/test'
-import { watchErrors, boot } from './helpers.js'
+import { watchErrors, boot, waitFrames } from './helpers.js'
 
-const nearIs = (page, pred) => page.waitForFunction(pred, null, { timeout: 90_000, polling: 250 })
+// Pip only offers himself once she has stood still for 3 s of game time: 60 frames on a slow page, whatever they take.
+test.describe.configure({ timeout: 900_000 })
+const nearIs = (page, pred) => waitFrames(page, pred, 360, 600_000)
 const go = (page, fn) => page.evaluate(fn)
 
 test('every target has an anchor', async ({ page }) => {
@@ -14,7 +16,12 @@ test('every target has an anchor', async ({ page }) => {
   await nearIs(page, () => window.__game.G.near?.kind === 'bench')
   expect(await page.evaluate(() => typeof window.__game.G.near.at)).toBe('function')
   await page.waitForFunction(() => { const D = window.__dog; return !!(D && D.n && D.init && !D.onBike && !(D.hop > 0)) }, null, { timeout: 30_000 })
-  await go(page, () => { const P = window.__player; P.n.copy(window.__dog.n); P.target = null; window.__snap = 1 })
+  // Meet him on open lawn. Where he happens to be may be beside the yard gate, whose own prompt comes first.
+  await go(page, () => {
+    const P = window.__player, D = window.__dog
+    D.forced = true; D.state = 'sit'; D.speed = 0; D.route = null
+    P.n.set(-.9147, .065, .3988).normalize(); D.n.copy(P.n); P.target = null; window.__snap = 1
+  })
   await nearIs(page, () => /^dog/.test(window.__game.G.near?.id || ''))
   expect(await page.evaluate(() => typeof window.__game.G.near.at)).toBe('function')
   w.check()
@@ -64,7 +71,6 @@ test('the targeted pickup gets the gold outline; the white ring is gone', async 
 })
 
 test('villagers: Talk to bubble with Give a gift stacked above, one bubble at a time', async ({ page }) => {
-  test.setTimeout(420_000)
   await page.addInitScript(() => { window.__snap = 1 })
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=talk')
   const tb = page.locator('.tk-bubble')
@@ -72,7 +78,7 @@ test('villagers: Talk to bubble with Give a gift stacked above, one bubble at a 
   // at=talk stands her on the square's chat marks. Grandpa only chats there for one beat of his
   // day, then leaves. On a slow boot she is alone at the well ("Lower the bucket") and .tk-bubble
   // stays empty. Step beside a villager who has actually loaded, then assert the same bubble.
-  await page.waitForFunction(() => (window.__npcs || []).some(c => c.ready && c.obj && c.obj.visible && c.n), null, { timeout: 120_000 })
+  await page.waitForFunction(() => (window.__npcs || []).some(c => c.ready && c.obj && c.obj.visible && c.n), null, { timeout: 300_000 })
   const standBy = (i) => page.evaluate((i) => {
     const npcs = (window.__npcs || []).filter(c => c.ready && c.obj && c.obj.visible && c.n && c.st?.act !== 'sit' && c.st?.act !== 'nap')
     const c = (npcs.length ? npcs : (window.__npcs || []).filter(n => n.ready && n.n))[i]

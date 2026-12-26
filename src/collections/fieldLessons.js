@@ -3,7 +3,7 @@ import {FISH_IDS} from '../game/fishTable.js'
 
 const alias={onigiri:'ball',grilledfish:'grill',acorn_cookie:'cookie',teacup:'cup',honey_persimmon:'hp',pine_tea:'pine',seedpack:'packet',fluff_pillow:'pillow',wool_scarf:'scarf',crystal_lamp:'crylamp',shard_charm:'charm'}
 export const planKey=id=>{const base=id.replace(/_perfect$/,'');return alias[base]||base}
-export const goals={tart:2,loaf:1,goldbowl:4,hotpot:1,bream:1,springcup:2,net:3,satchel:1,pier:3}
+export const goals={tart:2,loaf:1,goldbowl:4,hotpot:1,bream:1,springcup:2,satchel:1,pier:3}
 export const giftQuests={tart:'jam',satchel:'basket',bream:'mack'}
 const byId=new Map(recipes.map(r=>[r.id,r]))
 const basic=recipes.filter(r=>!r.gift&&!r.study&&!r.quest)
@@ -44,7 +44,6 @@ export function lessons(notify=()=>{},save){
   },
   catchFish(id,where,period,serial){
    find(id)
-   this.progress('net',id)
    if(where==='lake')this.progress('pier',serial)
    if(id==='catfish'&&period==='evening')this.progress('hotpot',serial)
   }
@@ -53,7 +52,7 @@ export function lessons(notify=()=>{},save){
    for(const source of [save.seen,save.inv,save.personal?.drawer,save.tools])
      for(const [id,value] of Object.entries(source||{}))if(value)find(id)
    for(const [id,record] of Object.entries(save.fish||{}))if(record.count){
-     find(id);book.progress('net',id)
+     find(id)
    }
    for(const id of Object.keys(save.museum?.donated||{}))if(id.startsWith('relic_'))book.study(id)
    // The bench once took fireflies for its lantern. Anyone who has held one keeps the pattern.

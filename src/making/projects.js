@@ -4,8 +4,11 @@ import { recordGain } from '../ui/bag/records.js'
 export const output = id=>({birch_board:'board',packet:'seedpack',pillow:'fluff_pillow',scarf:'wool_scarf',crylamp:'crystal_lamp',charm:'shard_charm'})[id]||id
 export const projects=plans.filter(r=>!['Meals & snacks','Drinks'].includes(r.category))
 export const stations=[...new Set(projects.map(p=>p.station))]
+// No longer made, but a save that owns one keeps it, with its name, picture and page.
+// The landing net went with the net in fishing (KT, 26 Dec 2026).
+export const retired=[{id:'net',name:'Landing net',category:'Tools & equipment',station:'Tackle bench',purpose:'A keepsake from her first days of fishing.'}]
 // Where two patterns make one thing, the first is its own page.
-export const byOutput=new Map([...projects].reverse().map(p=>[output(p.id),p]))
+export const byOutput=new Map([...projects,...retired].reverse().map(p=>[output(p.id),p]))
 export const furnishings=projects.filter(p=>p.category==='Furniture & decor')
 export const places=new Set(furnishings.map(p=>output(p.id)))
 export function learned(s,r){

@@ -55,7 +55,7 @@ export function updatePond(o,t,sky,p,dog,b){
   o.water=pulse(a,1.28,1.94,4.38,5.05)
   // On longer swims the adult dips below the surface independently of the pad frog.
   o.dive=Number.isFinite(o.swim)&&Math.floor(o.swim/27)%2===0?pulse(a,1.96,2.5,3.66,4.3):0
-  o.stroke=Math.sin(a*10)*o.water
+  o.stroke=o.water && o.water*Math.sin(a*10) // no swim yet: a is Infinity, whose sine is not a number
   o.splash=pulse(a,1.34,1.52,1.7,2.45)
   o.tuck=M.damp(o.tuck||0,Math.max(shy,night||wet?1:0,ducks?.65*pulse(pass,3,4,4.55,5.3):0)*(1-o.water),5,dt)
   const gaze=rest&&visit<7&&!ducks?Math.atan2((pip&&visit>5?.79:px)-o.tx,Math.max(.12,pz-o.tz)):ducks?Math.atan2(b.x+.45-rockX,b.z-rockZ):-2.35+.18*Math.sin(t)

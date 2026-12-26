@@ -93,6 +93,10 @@ unit test. Old saves must still load.
 `npm run lint`, `npm run test:unit`, `npm run build`, `npm run perf:budget -- --startup-only`, and the smoke tests
 for what you touched (`npm run test:smoke -- --grep @quick` at least). See `docs/ci-architecture.md` for what CI runs.
 
+Pull request CI runs only the `@quick` smoke tests; the rest wait for the night. When a change touches a menu, an
+animation's timing, saves, fishing or gathering, run the full specs for it before merging, or put `[full regression]`
+in the pull request's description before you push. In a smoke test, wait for game time with `waitFrames`, never seconds.
+
 For changes that affect memory, serve the production build with `npx vite preview --port 4173 --strictPort`.
 Run `npm run perf:memory -- http://localhost:4173/ --suite startup` and the relevant suites from the
 [memory framework](docs/memory-framework.md). Report changes against the baseline and distinguish browser

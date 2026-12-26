@@ -70,7 +70,7 @@ export function junior(o,t,sky,b,visiting=false,p=null){
  o.tz=rock.z+(visiting?-.218:.162)*(u-v)
  o.water=pulse(a,1.07,1.79,4.44,5.16)
  o.splash=pulse(a,1.22,1.44,1.65,2.2)
- o.stroke=o.water*Math.sin(a*13)
+ o.stroke=o.water && o.water*Math.sin(a*13) // no swim yet: a is Infinity, whose sine is not a number
  o.turtleYaw=(visiting?-2.56:.25)-3.14*ease(a,2.25,3.8)-3.14*ease(a,5.74,7.33)+.12*Math.sin(t)
  o.turtleLook=.4+.35*Math.sin(t*1.4)
 }

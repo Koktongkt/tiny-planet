@@ -7,7 +7,7 @@ import {RECIPES} from '../../src/game/recipes.js'
 import {slot} from '../../src/ui/bag/artIndex.js'
 import {lessons} from '../../src/collections/fieldLessons.js'
 test('all making patterns have a station, reachable recipe and illustrated inventory output',()=>{
-  assert.equal(projects.length,84)
+  assert.equal(projects.length,83)
   assert.equal(places.size,27)
   assert.equal(stations.length,16)
   for(const p of projects){

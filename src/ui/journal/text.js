@@ -2,7 +2,7 @@
 import { ITEMS } from '../../game/items.js'
 import { FISH_TEXT, FORAGE_RELIC_TEXT } from '../../game/itemsC.js'
 export const JOURNAL_TABS = [
-  { id: 'fish', label: 'Fish', color: '#7fb3c9', blank: 'Nothing in the net yet. The lake is patient.' },
+  { id: 'fish', label: 'Fish', color: '#7fb3c9', blank: 'Nothing on the line yet. The lake is patient.' },
   { id: 'forage', label: 'Forage', color: '#9cc46a', blank: 'Each season leaves something by the path.' },
   { id: 'relics', label: 'Relics', color: '#d9a54a', blank: 'The ruins are keeping their secrets for now.' },
   { id: 'photos', label: 'Photos', color: '#e8907a', blank: 'No photos yet. Press Photo and find a nice view.' },

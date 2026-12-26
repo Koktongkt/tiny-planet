@@ -181,7 +181,7 @@ Run the Vite dev server and open `/?enter&nosave&t=day&out&at=forest&fieldReview
 
 The review covers the existing spot system. Bee farm, garden, sheep, fishing and excavation retain their existing interactions. Concept studies have no automatic inventory mapping. The shared live handoff is documented below. The remaining motion variants belong to D. Check real touch hardware, wildlife response and longer runs before enabling the changes in ordinary play.
 
-See the [128 recipes and unlock conditions](recipe-plan.md) for ingredients, outputs, purposes, gift, quest and discovery rewards and the reverse index of 112 finds.
+See the [127 recipes and unlock conditions](recipe-plan.md) for ingredients, outputs, purposes, gift, quest and discovery rewards and the reverse index of 112 finds.
 
 ## C+ • Placement and economy review
 
@@ -189,7 +189,7 @@ This is a development-only preview. Start Vite and use `/?enter&nosave&fieldRevi
 
 | Phase | Review implementation |
 |---|---|
-| 1. Purpose | The [design table](recipe-plan.md) maps 94 inputs and 17 observations to 128 recipes. [Structured data](../src/collections/islandPlan.json) records ingredients, amounts, station, purpose and unlock rule. |
+| 1. Purpose | The [design table](recipe-plan.md) maps 94 inputs and 17 observations to 127 recipes. [Structured data](../src/collections/islandPlan.json) records ingredients, amounts, station, purpose and unlock rule. |
 | 2. Processing and harvests | 15 processing designs include the mill, spinning wheel, sawmill, kiln, dye pot and apiary. Existing hives, herb beds, garden plots and sheep retain their own prompts. Additional rewards require successful actions. |
 | 3. Food | 30 meals and snacks and 12 drinks. Learn spring pea rice by giving Tetsuo rice. Learn the golden pea bowl after checking all four gates. No new charge when looking up a recipe. |
 | 4. Crafts | 12 tools, 25 furnishings, 15 wearables, 8 garden projects and 5 construction kits. Use straw for weaving and lashings. Solid parts need wood. |
@@ -257,7 +257,7 @@ Based on D commit `fda7f1135ba62fab00764bd40c0670f0961a9396`. Open the bag with 
 | 17 | The list with its card beside it from 741 px up, and one page at a time on a phone ([Cloud pocket](cloud-pocket.md)). |
 | 18 | Each of the 107 field illustrations comes from the approved model. Inspect origin, availability, uses, loved gifts, day and quantities. A star marks a favourite. A green sparkle flags recent gains until they are tapped. The satchel asks again before spending a favourite or rarity. Existing gift, eat and placement systems handle the action. |
 | 19 | The field guide counts distinct finds. It keeps silhouettes for missing entries and reads existing fish records and first discovery dates. Check off silver monkey, moonlit rabbits and duck family observations by hand. The Journal tab holds quests, neighbours, photos and the diary. |
-| 20 | Search, filter or sort stacks. Select an ingredient and view its recipes. The 128 plans are the only recipe list, and the tracker shows each ingredient's progress. A save that tracks one of the old bench recipes opens the matching plan. Drawer contents are listed separately. Inside the cottage, move one, a whole stack, or everything with Store all, which leaves favourites and rare finds in the bag. |
+| 20 | Search, filter or sort stacks. Select an ingredient and view its recipes. The 127 plans are the only recipe list, and the tracker shows each ingredient's progress. A save that tracks one of the old bench recipes opens the matching plan. Drawer contents are listed separately. Inside the cottage, move one, a whole stack, or everything with Store all, which leaves favourites and rare finds in the bag. |
 
 Version 10 adds acquisition order, first day, favourites, sighting notes and one tracked recipe. Migration leaves historical first days unknown where there was no dated record. The field guide never converts a fish sighting into an inventory item. The planning list does not grant recipes or make the C+ review placements permanent. A planned species-specific ingredient still needs the fishing rollout before it can be held separately.
 
@@ -315,7 +315,7 @@ Open `kitchen.html` for a disposable sample with the cookbook, workshop and satc
 
 Sample unlocks allow inspecting every dish, including recipes with social requirements. Switch to learning mode to inspect requirements. Make bread and jam before toast, or skyberry jam before buns. The standalone background is a still of the cottage. Serving is a cookbook presentation and does not place persistent furniture or a meal object in the room. The sample uses a temporary inventory and does not simulate NPC routines.
 
-Run `node --test tests/unit/kitchen.test.mjs` for the 128-plan count, art links, cooking modes, ingredient spending, learning and cancellation cases.
+Run `node --test tests/unit/kitchen.test.mjs` for the 127-plan count, art links, cooking modes, ingredient spending, learning and cancellation cases.
 
 ## H · Fishing review, phases 29–30
 

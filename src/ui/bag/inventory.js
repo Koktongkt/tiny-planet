@@ -1,5 +1,5 @@
 import {optionsFor} from '../../game/fishStock.js'
-import { byOutput, places } from '../../making/projects.js'
+import { byOutput, places, retired } from '../../making/projects.js'
 import art from './finds.json' with {type:'json'}
 import plans from '../../collections/islandPlan.json' with {type:'json'}
 import { catalogue, species } from '../../collections/catalogue.js'
@@ -12,7 +12,7 @@ export const finds = Object.keys(art)
 export const fieldGuide=[...new Set([...finds,...species.map(f=>f.id),...Object.keys(insects)])]
 const links = new Map()
 const fish = Object.fromEntries(species.map(f => [f.id,f]))
-const planned = Object.fromEntries(plans.map(r => [r.id,r.name]))
+const planned = Object.fromEntries([...plans,...retired].map(r => [r.id,r.name]))
 const aliases = {birch_board:'board',pillow:'fluff_pillow',scarf:'wool_scarf',crylamp:'crystal_lamp',charm:'shard_charm',ball:'onigiri',grill:'grilledfish',cookie:'acorn_cookie',cup:'teacup',hp:'honey_persimmon',pine:'pine_tea',packet:'seedpack'}
 const mealPlans=new Map(plans.filter(r=>['Meals & snacks','Drinks'].includes(r.category)).map(r=>[aliases[r.id]||r.id,r]))
 const alternatives = ids => [...new Set(optionsFor(ids).flatMap(i => aliases[i] ? [i,aliases[i]] : [i]))]

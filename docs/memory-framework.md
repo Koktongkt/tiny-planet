@@ -289,6 +289,7 @@ comparison to another build's actual captures.
 The checked-in [cottage reference](../tests/perf/visual/home.json) captures
 tile colours and roof edge contrast so a persistent change on both visits can
 still fail. Review the full images before accepting an intentional art change.
+KT's reworked letterbox and yard became the reference on 26 December 2026.
 The runner writes a separate candidate and never updates the reference. A
 passing comparison cannot prove every animation or lighting condition is identical.
 

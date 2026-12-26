@@ -1,22 +1,22 @@
 // The phone's Cloud pocket pages: five things across, a little menu under the tapped one, shortcuts from an item to its
 // guide page and its recipes (and straight back), and every control big enough for a thumb.
 import { test, expect } from '@playwright/test'
-import { watchErrors, boot } from './helpers.js'
+import { watchErrors, boot, settled } from './helpers.js'
 
 test('phone satchel, guide, recipes and journal', async ({ page }) => {
-  test.setTimeout(480_000)
+  test.setTimeout(900_000)
   const w = watchErrors(page)
   await boot(page, '?enter&nosave&t=day&out&at=home&give=flower:6,reed:2,wood:9,mushroom:5,water:3,rice:7,berries:8,jam:3,soup:2,shell:4,crystal:2,tea:5,herbs:3,honey:2,wreath:1,onigiri:2,wool:6,clay:4')
   await page.waitForFunction(() => window.__scReady && window.__game.G.making, null, { timeout: 150_000, polling: 250 })
   const inv = id => page.evaluate(id => window.__game.G.s.inv[id] || 0, id)
   const pocket = page.locator('.pp'), item = id => pocket.locator(`.pk-item[data-id=${id}]`), menu = pocket.locator('.pk-menu')
   const button = (name, root = pocket) => root.getByRole('button', { name, exact: true }), dock = name => pocket.locator('.pk-dock').getByRole('button', { name })
-  const measure = () => page.evaluate(() => {
+  const measure = async () => { await settled(page, '.pp'); return page.evaluate(() => {
     const box = e => e.getBoundingClientRect(), stage = box(document.querySelector('.pk-page')), tiles = [...document.querySelectorAll('.pp-grid .pk-item')].map(box)
     return { wide: document.documentElement.scrollWidth - innerWidth, across: tiles.filter(t => Math.abs(t.y - tiles[0].y) < 2).length,
       inside: stage.left >= 0 && stage.right <= innerWidth && [...document.querySelectorAll('.pk-dock button,.pk-x')].map(box).every(b => b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight),
       small: [...document.querySelectorAll('.pp button')].filter(b => { const r = box(b); return r.width && (r.height < 44 || r.width < 44) }).map(b => b.ariaLabel || b.textContent) }
-  })
+  }) }
 
   const across = sel => pocket.locator(sel).evaluateAll(l => l.filter(e => Math.abs(e.getBoundingClientRect().y - l[0].getBoundingClientRect().y) < 2).length)
 

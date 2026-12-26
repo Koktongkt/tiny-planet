@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { fresh, migrate } from '../../src/save/schema.js'
 import { transfer } from '../../src/home/personal.js'
 import { recordGain } from '../../src/ui/bag/records.js'
-import { book, checklist, discovered, finds, known, uses, name, info, unlock } from '../../src/ui/bag/inventory.js'
+import { book, carried, checklist, discovered, finds, group, known, uses, name, info, recipeById, unlock } from '../../src/ui/bag/inventory.js'
 
 test('v9 stacks keep their contents and unknown acquisition dates', () => {
   const s=migrate({v:9,day:9,seen:{wood:true},inv:{wood:2}})
@@ -32,7 +32,7 @@ test('guide retains zero-based records and keeps catch counts out of inventory',
 })
 test('all illustrations have a plan and all plans have a checklist and unlock rule',()=>{
   const plans=book
-  assert.equal(plans.length,128)
+  assert.equal(plans.length,127)
   assert.equal(new Set(book.map(r=>r.id)).size,book.length)
   assert.equal(finds.length,112)
   assert.equal(name('bamboo_shoot'),'Spring field peas')
@@ -59,7 +59,8 @@ test('one stack, alternative ingredients and home drawer totals stay distinct',(
 
 import { slot } from '../../src/ui/bag/artIndex.js'
 import { catalogue } from '../../src/collections/catalogue.js'
-import { relatedTo, recipeById } from '../../src/ui/bag/inventory.js'
+import { relatedTo } from '../../src/ui/bag/inventory.js'
+import { projects } from '../../src/making/projects.js'
 import { RECIPES } from '../../src/game/recipes.js'
 test('the illustrated sheets cover every inventory stack, plan, output and alternative recipe',()=>{
   for(const id of Object.keys(catalogue)) assert.ok(slot(id),id)
@@ -67,7 +68,7 @@ test('the illustrated sheets cover every inventory stack, plan, output and alter
     assert.ok(slot(r.icon),r.id)
     assert.equal(r.icon,r.id)
   }
-  assert.equal(new Set(book.map(r=>slot(r.icon))).size,127) // birch planks share the wooden plank picture
+  assert.equal(new Set(book.map(r=>slot(r.icon))).size,126) // birch planks share the wooden plank picture
   assert.equal(new Set(finds.map(slot)).size,112)
   assert.equal(slot('onigiri_perfect'),slot('ball'))
   assert.ok(relatedTo('onigiri').some(r=>r.id==='ball'))
@@ -81,4 +82,13 @@ test('a recipe tracked from the old bench list still opens its plan',()=>{
   assert.equal(recipeById('scarf').id,'scarf')
   assert.equal(recipeById(''),undefined)
   assert.equal(recipeById(undefined),undefined)
+})
+test('a landing net made before it was retired keeps its name, page and place, and nobody can make another',()=>{
+  const s=migrate(JSON.parse(JSON.stringify({...fresh(),v:11,tools:{net:true},satchel:{...fresh().satchel,tracked:'net'}})))
+  assert.ok(carried(s,'net'))
+  assert.equal(name('net'),'Landing net')
+  assert.equal(group('net'),'Tools')
+  assert.match(info('net').text,/keepsake/)
+  assert.equal(recipeById(s.satchel.tracked),undefined)
+  assert.ok(!book.some(r=>r.id==='net')&&!projects.some(r=>r.id==='net'))
 })

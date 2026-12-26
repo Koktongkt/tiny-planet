@@ -1,5 +1,7 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+const recipes=JSON.parse(readFileSync(new URL('../../src/collections/islandPlan.json',import.meta.url))).length
 const b=await chromium.launchPersistentContext('',{channel:'chromium',headless:false,viewport:null,args:['--window-size=440,880','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']})
 try{
   const url='http://localhost:4173/'
@@ -30,7 +32,7 @@ try{
   await page.evaluate(()=>window.__game.G.making.cookbook('soup',true))
   await page.getByRole('dialog',{name:'Cottage cookbook'}).first().waitFor({state:'attached',timeout:90000})
   console.log('Kitchen opened')
-  assert.ok(data.extra===62&&data.stove&&data.bench&&data.standalone&&!data.review&&data.records===128)
+  assert.ok(data.extra===62&&data.stove&&data.bench&&data.standalone&&!data.review&&data.records===recipes)
   assert.deepEqual(data.missing,[])
   assert.deepEqual(errors,[])
   await api.send('PWA.uninstall',{manifestId:url})
