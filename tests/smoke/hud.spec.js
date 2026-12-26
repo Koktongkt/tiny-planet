@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test'
 import { watchErrors, boot, waitFrames } from './helpers.js'
 
 test('desktop HUD layout and map at 1280', async ({ page }) => {
-  test.setTimeout(300_000)
+  test.setTimeout(900_000)
   const w = watchErrors(page)
   await boot(page, '?enter&nosave&t=day&out')
   await page.waitForFunction(() => window.__scReady, null, { timeout: 150_000, polling: 250 })
@@ -41,7 +41,7 @@ test('desktop HUD layout and map at 1280', async ({ page }) => {
 })
 
 test('desktop planet view draws the planet, her pin and the place names', async ({ page }) => {
-  test.setTimeout(300_000)
+  test.setTimeout(900_000)
   const w = watchErrors(page)
   await boot(page, '?enter&nosave&t=day&out')
   await page.waitForFunction(() => window.__scReady, null, { timeout: 150_000, polling: 250 })

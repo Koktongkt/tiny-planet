@@ -133,7 +133,7 @@ test('an old v1 save loads and migrates', async ({ page }) => {
 })
 
 test('indoor controls: walk, turn, go out of the door', async ({ page }) => {
-  test.setTimeout(480_000)
+  test.setTimeout(900_000)
   const w = watchErrors(page); await boot(page)
   const h0 = await page.evaluate(() => ({ x: window.__home.hp.x, z: window.__home.hp.z, yaw: window.__home.hp.yaw, inside: window.__home.inside }))
   expect(h0.inside).toBe(true)

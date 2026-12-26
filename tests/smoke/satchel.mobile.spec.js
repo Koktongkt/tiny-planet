@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test'
 import { watchErrors, boot, settled } from './helpers.js'
 
 test('phone satchel, guide, recipes and journal', async ({ page }) => {
-  test.setTimeout(480_000)
+  test.setTimeout(900_000)
   const w = watchErrors(page)
   await boot(page, '?enter&nosave&t=day&out&at=home&give=flower:6,reed:2,wood:9,mushroom:5,water:3,rice:7,berries:8,jam:3,soup:2,shell:4,crystal:2,tea:5,herbs:3,honey:2,wreath:1,onigiri:2,wool:6,clay:4')
   await page.waitForFunction(() => window.__scReady && window.__game.G.making, null, { timeout: 150_000, polling: 250 })

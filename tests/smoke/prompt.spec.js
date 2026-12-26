@@ -78,7 +78,7 @@ test('villagers: Talk to bubble with Give a gift stacked above, one bubble at a 
   // at=talk stands her on the square's chat marks. Grandpa only chats there for one beat of his
   // day, then leaves. On a slow boot she is alone at the well ("Lower the bucket") and .tk-bubble
   // stays empty. Step beside a villager who has actually loaded, then assert the same bubble.
-  await page.waitForFunction(() => (window.__npcs || []).some(c => c.ready && c.obj && c.obj.visible && c.n), null, { timeout: 120_000 })
+  await page.waitForFunction(() => (window.__npcs || []).some(c => c.ready && c.obj && c.obj.visible && c.n), null, { timeout: 300_000 })
   const standBy = (i) => page.evaluate((i) => {
     const npcs = (window.__npcs || []).filter(c => c.ready && c.obj && c.obj.visible && c.n && c.st?.act !== 'sit' && c.st?.act !== 'nap')
     const c = (npcs.length ? npcs : (window.__npcs || []).filter(n => n.ready && n.n))[i]

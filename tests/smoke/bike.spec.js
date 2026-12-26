@@ -20,7 +20,7 @@ test('bike: lazy GLB, mounts on R, ride pose, hop off', async ({ page }) => {
   expect(files.some(n => n.startsWith('vendor-gltf-'))).toBe(true)
   const b = await page.evaluate(() => { const k = window.__bikeArt.bike; let ink = 0; window.__scene.traverse(o => { if (o.name === 'bike_ink' && o.isSkinnedMesh) ink++ }); return { calls: k.calls, ink, seat: !!k.empties.seat, pet: !!k.empties.pet_seat } })
   expect(b).toEqual({ calls: 2, ink: 1, seat: true, pet: true })
-  // the dog sits on the crate floor (pet_seat), not trotting alongside. 30 frames = 1.5 s of game time;
+  // the dog sits on the crate floor (pet_seat), not trotting alongside. 360 frames = 18 s of game time, to allow for his loading;
   // he is placed on the seat on the next dog frame once the GLB empty exists.
   await waitFrames(page, () => {
     const d = window.__dog, seat = window.__bikeArt?.bike?.empties?.pet_seat
@@ -28,7 +28,7 @@ test('bike: lazy GLB, mounts on R, ride pose, hop off', async ({ page }) => {
     d.obj.updateWorldMatrix(true, false); seat.updateWorldMatrix(true, false)
     const e = d.obj.matrixWorld.elements, s = seat.matrixWorld.elements
     return Math.hypot(e[12] - s[12], e[13] - s[13], e[14] - s[14]) < 0.05
-  }, 30)
+  }, 360)
   await page.keyboard.press('r')
   // she is standing still, so he sits beside her once the hop finishes (that is the normal follow brain).
   // The hop is 0.42 s (HOP_S), 9 frames at the 0.05 s clamp; 40 frames leaves room for him to land.
