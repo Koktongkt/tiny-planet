@@ -2,32 +2,32 @@
 // over), cooking at the bench + eating for a buff, and the settings panel (text size + mute, kept in the save).
 import { test, expect } from '@playwright/test'
 import { SAVE_VERSION } from '../../src/save/schema.js'
-import { watchErrors, boot } from './helpers.js'
+import { watchErrors, boot, waitFrames } from './helpers.js'
 const sbReady = (page) => page.waitForFunction(() => window.__sbReady && window.__sbLayout && window.__sb, null, { timeout: 120_000, polling: 250 })
 const standAt = (page, what) => page.evaluate((what) => { const P = window.__player, L = window.__sbLayout, n = what === 'board' ? L.board.n : L.plots.find(p => p.id === what).n; P.n.copy(n); P.target = null; window.__snap = 1 }, what)
 
 test('garden: plant a seed packet, water it each day, harvest the crop', async ({ page }) => {
-  test.setTimeout(540_000)
+  test.setTimeout(900_000)
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=home&give=can'); await sbReady(page)
   expect(await page.evaluate(() => window.__game.G.s.inv.seedpack)).toBe(2) // starter packets
   await standAt(page, 'plot-0')
-  await page.waitForFunction(() => /^plot-0:Plant/.test(window.__game.G.near?.id || ''), null, { timeout: 30_000 })
+  await waitFrames(page, () => /^plot-0:Plant/.test(window.__game.G.near?.id || ''), 360, 210_000)
   await expect(page.locator('.tp-prompt, .tp-chip').first()).toContainText('Plant')
   await page.keyboard.press('e')
-  await page.waitForFunction(() => window.__sb.G.s.garden.plots[0].cropId, null, { timeout: 15_000 })
+  await waitFrames(page, () => window.__sb.G.s.garden.plots[0].cropId, 360, 210_000)
   const crop = await page.evaluate(() => window.__sb.G.s.garden.plots[0].cropId)
   expect(['turnip', 'carrot', 'herb']).toContain(crop)
   expect(await page.evaluate(() => window.__game.G.s.inv.seedpack)).toBe(1)
   for (let d = 0; d < 6; d++) {
     if (await page.evaluate(() => window.__sb.G.s.garden.plots[0].stage) === 'ripe') break
-    await page.waitForFunction(() => /^plot-0:Water/.test(window.__game.G.near?.id || ''), null, { timeout: 30_000 })
+    await waitFrames(page, () => /^plot-0:Water/.test(window.__game.G.near?.id || ''), 360, 210_000)
     await page.keyboard.press('e')
-    await page.waitForFunction(() => window.__sb.G.s.garden.plots[0].watered, null, { timeout: 15_000 })
-    await page.waitForFunction(() => !window.__act.kind, null, { timeout: 30_000 }) // finish watering before changing day
+    await waitFrames(page, () => window.__sb.G.s.garden.plots[0].watered, 360, 210_000)
+    await waitFrames(page, () => !window.__act.kind, 360, 210_000) // finish watering before changing day
     await page.evaluate(() => window.__sb.nextDay())
   }
   expect(await page.evaluate(() => window.__sb.G.s.garden.plots[0].stage)).toBe('ripe')
-  await page.waitForFunction(() => /^plot-0:Harvest/.test(window.__game.G.near?.id || ''), null, { timeout: 30_000 })
+  await waitFrames(page, () => /^plot-0:Harvest/.test(window.__game.G.near?.id || ''), 360, 210_000)
   await page.keyboard.press('e')
   const item = crop === 'herb' ? 'herbs' : crop
   // The hand must reach the crop and return to the bag before the harvest commits.
@@ -39,7 +39,7 @@ test('garden: plant a seed packet, water it each day, harvest the crop', async (
 })
 
 test('gifts and hearts, then the errands board: take a request and hand it over', async ({ page }) => {
-  test.setTimeout(900_000)
+  test.setTimeout(1_200_000)
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=village&give=shard:3,jam:2,berries:6,reed:4,acorn:4,mushroom:4,flower:4,clay:3,herbs:4,pinecone:4,tea:3,wood:4,wool:2'); await sbReady(page)
   // Villagers bake one by one after the first frame (seconds each on software GL); wait for one to be placed.
   await page.waitForFunction(() => (window.__npcs || []).some(n => n.obj && n.ready), null, { timeout: 180_000 })
@@ -52,10 +52,10 @@ test('gifts and hearts, then the errands board: take a request and hand it over'
   await page.waitForFunction(() => window.__talk && window.__talk.near, null, { timeout: 60_000 })
   const near = await page.evaluate(() => window.__talk.near.key)
   await page.keyboard.press('g')
-  await expect(page.locator('.tpg-picker')).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.tpg-picker')).toBeVisible({ timeout: 120_000 })
   await page.locator('.tpg-item', { hasText: 'Berry Jam' }).click()
   await page.locator('.tpg-picker .pk-pill').click()
-  await page.waitForFunction((k) => window.__sb.G.s.friends.list[k]?.giftedToday, near, { timeout: 15_000 })
+  await page.waitForFunction((k) => window.__sb.G.s.friends.list[k]?.giftedToday, near, { timeout: 120_000 })
   const f = await page.evaluate((k) => window.__sb.G.s.friends.list[k], near)
   expect(f.hearts).toBeGreaterThan(0); expect(f.lastGiftReaction).toBeTruthy()
   await expect(page.locator('.tk-box')).toBeVisible() // she answers
@@ -68,7 +68,8 @@ test('gifts and hearts, then the errands board: take a request and hand it over'
   await page.waitForFunction(() => window.__talk.near, null, { timeout: 60_000 })
   const beside = await page.evaluate(() => window.__talk.near.key)
   await page.keyboard.press('b')
-  await page.locator('.pk-item[data-id=flower]').click({ timeout: 30_000 })
+  await waitFrames(page, () => !!document.querySelector('.pk-item[data-id=flower]'), 360, 210_000)
+  await page.locator('.pk-item[data-id=flower]').click({ timeout: 120_000 }) // the item card opens in the same frame
   await page.getByRole('button', { name: 'Give', exact: true }).click()
   await page.getByRole('button', { name: /^To .+\?$/ }).click()
   await expect(page.locator('.tk-box')).toBeVisible()
@@ -80,11 +81,11 @@ test('gifts and hearts, then the errands board: take a request and hand it over'
   expect(await page.evaluate((k) => window.__sb.G.s.friends.list[k].giftedToday, near)).toBe(false)
   // errands board
   await standAt(page, 'board')
-  await page.waitForFunction(() => window.__game.G.near?.id === 'errands-board', null, { timeout: 30_000 })
+  await waitFrames(page, () => window.__game.G.near?.id === 'errands-board', 360, 210_000)
   // E can still be taken by a villager who stayed in talk range after the gift. The board is the
   // chosen target; run its action instead of racing the key.
   await page.evaluate(() => window.__game.G.near.act())
-  await expect(page.locator('.tpe-board')).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.tpe-board')).toBeVisible({ timeout: 120_000 })
   const e0 = await page.evaluate(() => window.__sb.G.s.errands.list[0])
   expect(e0.day).toBe(2)
   for (const wnt of e0.wants) await page.evaluate(({ itemId, count }) => { const G = window.__game.G; G.s.inv[itemId] = Math.max(G.s.inv[itemId] || 0, count) }, wnt)

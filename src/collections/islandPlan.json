@@ -64,7 +64,6 @@
   {"id": "pick", "name": "Rock pick", "category": "Tools & equipment", "station": "Village forge", "purpose": "Open bonus mineral seams", "needs": [["copper", 2], ["wood", 1]]},
   {"id": "trowel", "name": "Garden trowel", "category": "Tools & equipment", "station": "Village forge", "purpose": "Move plants without losing growth", "needs": [["copper", 1], ["wood", 1]]},
   {"id": "lure", "name": "Feather lure", "category": "Tools & equipment", "station": "Tackle bench", "purpose": "Attract surface fish", "needs": [["feather", 1], ["reed", 1]], "gift": ["Nagi", "reed"]},
-  {"id": "net", "name": "Landing net", "category": "Tools & equipment", "station": "Tackle bench", "purpose": "Ease landing large fish", "needs": [["wood", 1], ["yarn", 1]], "quest": ["Nagi", "Land three species"]},
   {"id": "lens", "name": "Field loupe", "category": "Tools & equipment", "station": "Workbench", "purpose": "Identify hidden markings", "needs": [["glass", 1], ["copper", 1]], "study": ["relic_lens", "Study with Hoshino"]},
   {"id": "basket", "name": "Reed basket", "category": "Tools & equipment", "station": "Workbench", "purpose": "Carry an extra plant stack", "needs": [["reed", 4], ["bamboo", 2]]},
   {"id": "press", "name": "Flower press", "category": "Tools & equipment", "station": "Workbench", "purpose": "Preserve flowers for the journal", "needs": [["board", 2], ["linen", 1]], "gift": ["Hana", "flower"]},

@@ -158,9 +158,19 @@ test('indoor controls: walk, turn, go out of the door', async ({ page }) => {
 test('faces the direction of travel (outdoors and indoors)', async ({ page }) => {
   test.setTimeout(900_000)
   const w = watchErrors(page); await boot(page, OUT)
-  await page.evaluate(() => { const P = window.__player; window.__start = { n: P.n.clone(), fwd: P.fwd.clone() } })
+  // Start on open lawn. In the square she stood .16 from a stall and .17 from a villager, so some directions began
+  // against a wall and one sideways slide in the few judged frames failed the walk. 16 frames cover about .7.
+  const room = await page.evaluate(() => {
+    const P = window.__player, B = window.__blockers, R = 10.4
+    const clear = n => Math.min(...B.BLOCKERS.map(b => -B.depth(b, n)), ...window.__npcs.filter(c => c.n).map(c => c.n.angleTo(n) * R))
+    const lawns = [[-.9147, .065, .3988], [-.9891, .0628, .133], [-.9697, .0665, .2351]].map(at => P.n.clone().fromArray(at).normalize())
+    const n = lawns.sort((a, b) => clear(b) - clear(a))[0]
+    window.__start = { n, fwd: P.fwd.clone().addScaledVector(n, -P.fwd.dot(n)).normalize() }
+    return clear(n)
+  })
+  expect(room, 'open lawn round the start').toBeGreaterThan(1.5)
   for (const keys of [['w'], ['s'], ['w', 'a'], ['s', 'd']]) {
-    // back to the same open spot each time so a wall or the river can't stop her
+    // back to the same open spot each time
     await page.evaluate(() => { const P = window.__player; P.n.copy(window.__start.n); P.fwd.copy(window.__start.fwd); P.target = null; window.__snap = 1 }); await page.waitForTimeout(1500)
     // 16 moving frames, not 50. SwiftShader renders this view at ~0.3 fps, so each 50-frame hold
     // ran into the 150 s cap (~10 min for the four directions) and the indoor boot never started

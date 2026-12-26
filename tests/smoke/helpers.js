@@ -44,6 +44,7 @@ export async function holdFrames(page, keys, frames, maxMs = 150_000) {
 // return on the frame it becomes true. `frames` is that budget (frames × 0.05 s of game time).
 // `maxMs` is only a hang cap for a renderer that stops painting. It defaults to 8 s per frame
 // (slower than CI) and at least 3 min, so a slow paint can still spend the whole frame budget.
+// Use at least 360 frames: a fast machine draws 60 a second, and some waits (her acts, loading a page) are real time.
 // An async predicate runs in the test process so it can use Node helpers; every other function
 // runs in the page, like waitForFunction.
 export async function waitFrames(page, pred, frames, maxMs = Math.max(180_000, frames * 8_000)) {
@@ -104,6 +105,12 @@ async function waitFramesInNode(page, pred, frames, maxMs) {
   }
   throw new Error(`waitFrames: condition still false after ${frames} rendered frames`)
 }
+// Wait until nothing in `root` is mid-animation, so sizes are read at rest (items tumble in when a page opens).
+// Endless ones (a waving find, a bobbing bubble) don't count.
+export const settled = (page, root) => page.waitForFunction(sel => {
+  const el = document.querySelector(sel)
+  return el && !el.getAnimations({ subtree: true }).some(a => a.playState !== 'finished' && a.effect?.getComputedTiming().endTime !== Infinity)
+}, root, { timeout: 60_000, polling: 100 })
 export async function facingStats(page, skip = 20) {
   const arr = await page.evaluate(() => { window.__fsI++; return window.__fs })
   // skip the turn-in (20 frames = 1 s of game time)

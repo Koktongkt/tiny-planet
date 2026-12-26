@@ -4,7 +4,9 @@ Approved design scope, 23 December 2026. Runtime recipes stay in src/game/recipe
 
 Terrace revision requested by KT. Peas grow on dry banks. Threshed rice leaves straw for weaving. Retain bamboo_shoot, gold_shoot and bamboo as compatibility keys for spring field peas, golden field peas and rice straw. Keep stock, journal history and spot identities. The current lantern uses the existing light source until wax and observation unlocks are integrated. The basket uses straw. Future rigid parts use wood or driftwood.
 
-107 finds cover 90 materials and 17 discoveries. There are 77 open, 19 gift, 9 quest and 17 discovery designs.
+107 finds cover 90 materials and 17 discoveries. There are 77 open, 19 gift, 8 quest and 17 discovery designs.
+
+Number 66, the landing net, was retired on 26 December 2026, because a caught fish now [hangs from the line](fishing.md). A save that made one keeps it.
 
 ## Meals & snacks
 
@@ -90,7 +92,6 @@ Terrace revision requested by KT. Peas grow on dry banks. Threshed rice leaves s
 | 63 | Rock pick | Copper ingot ×2 + Branch | Open bonus mineral seams | Open |
 | 64 | Garden trowel | Copper ingot + Branch | Move plants without losing growth | Open |
 | 65 | Feather lure | Shed feather + Reeds | Attract surface fish | Gift · Nagi · Reeds |
-| 66 | Landing net | Branch + Wool yarn | Ease landing large fish | Quest · Nagi / Land three species |
 | 67 | Field loupe | Sea glass + Copper ingot | Identify hidden markings | Discover · Old lens · Study with Hoshino |
 | 68 | Reed basket | Reeds ×4 + Rice straw ×2 | Carry an extra plant stack | Open |
 | 69 | Flower press | Wooden plank ×2 + Linen cloth | Preserve flowers for the journal | Gift · Hana · Cosmos |
@@ -194,7 +195,7 @@ Terrace revision requested by KT. Peas grow on dry banks. Threshed rice leaves s
 | Cushion moss | Camphor Forest | 71, 79, 112 |
 | Dandelion clock | Golden Meadow | 84, 110 |
 | Dawn crystal | Keeper’s Peak | 73, 122 |
-| Fallen branch | Camphor Forest | 49, 55, 58, 60, 61, 62, 63, 64, 66, 75, 89, 93, 111, 114, 119 |
+| Fallen branch | Camphor Forest | 49, 55, 58, 60, 61, 62, 63, 64, 75, 89, 93, 111, 114, 119 |
 | Festival mask | Keeper ruins | 104 |
 | First spring tea | Rice terraces | 33 |
 | Flax blossom | Golden Meadow | 51, 102 |
