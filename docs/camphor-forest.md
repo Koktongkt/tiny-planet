@@ -101,7 +101,7 @@ The approved squirrel is B with the plume tail. Measure its full silhouette agai
 
 Check `node --test tests/unit/forest-life.test.mjs tests/unit/forest-squirrel.test.mjs`, both forest performance views and the footprint audit. Review a full feeding visit, interrupt the descent and feeding, and check perches on both sides of the trail.
 
-In follow view near the forest, `ForestVisibility` in `src/App.jsx` uses `src/world/forestVisibility.js` to skip off-screen vegetation within each static batch. Preserve the shared instance order for all detail levels, colours and ink. Restore every instance when leaving the area or changing views. The detail distance uses the batch's physical bounding sphere, keeping the larger horizon allowance for occlusion checks. Recheck camera turns with `node --test tests/unit/forest-visibility.test.mjs`.
+In follow view near the forest, `PlantVisibility` in `src/App.jsx` uses `src/world/forestVisibility.js` to skip off-screen vegetation within each static batch, and other low instanced scenery such as path pebbles and railway sleepers. Trees outside the plant sets keep full batches for the shadow pass, and skip the colour pass while none of a batch is in the frame. Preserve the shared instance order for all detail levels, colours and ink. Restore every instance when leaving the area or changing views. The detail distance uses the batch's physical bounding sphere, keeping the larger horizon allowance for occlusion checks. Recheck camera turns with `node --test tests/unit/forest-visibility.test.mjs`.
 
 ## Phase 8D · A quiet forest at night
 

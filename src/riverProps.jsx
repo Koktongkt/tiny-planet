@@ -52,7 +52,8 @@ function PebblePatch({ items, geo, rim, mat, line }) {
   const body = useRef(), ink = useRef()
   useLayoutEffect(() => {
     const o = new THREE.Object3D(), mesh = body.current, c = new THREE.Vector3()
-    items.forEach((it, j) => { o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.set(it.s, it.s * it.h, it.s * (.8 + (it.i % 5) * .06)); o.updateMatrix(); body.current.setMatrixAt(j, o.matrix); ink.current.setMatrixAt(j, o.matrix); body.current.setColorAt(j, CC(PEBBLE[it.c % 4])) })
+    items.forEach((it, j) => { o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.set(it.s, it.s * it.h, it.s * (.8 + (it.i % 5) * .06)); o.updateMatrix(); body.current.setMatrixAt(j, o.matrix); body.current.setColorAt(j, CC(PEBBLE[it.c % 4])) })
+    ink.current.instanceMatrix = mesh.instanceMatrix // one buffer, so the off-screen filter (forestVisibility.js) moves both
     for (const m of [mesh, ink.current]) { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere() }
     mesh.instanceColor.needsUpdate = true
     for (const it of items) c.addScaledVector(it.pos, 1 / it.pos.length())

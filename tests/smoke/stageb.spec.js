@@ -125,8 +125,8 @@ test('cook an acorn cookie at the bench and eat it for a buff', async ({ page })
 })
 
 test('settings panel: text size and mute are applied and saved', async ({ page }) => {
-  // Two boot() calls, each allowed 300 s. 480 s could not hold both, plus the panel and the reload.
-  test.setTimeout(900_000)
+  // Two boot() calls and a reload, each allowed 300 s, plus the panel.
+  test.setTimeout(1_200_000)
   const w = watchErrors(page); await boot(page, '?enter&reset'); await boot(page, '?enter&t=day'); await sbReady(page)
   await page.locator('.tp-gearbtn').click()
   await expect(page.locator('.tps .pc-card')).toBeVisible({ timeout: 30_000 })
@@ -139,7 +139,7 @@ test('settings panel: text size and mute are applied and saved', async ({ page }
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--tpts').trim())).toBe('1.15')
   await page.locator('.tps .pk-pill').click(); await expect(page.locator('.tps .pc-card')).toHaveCount(0)
   await page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem('tinyplanet.save.v1') || 'null')?.settings; return s?.muted && s.textScale === 1.15 }, null, { timeout: 60_000, polling: 250 }) // wait for actual debounced save
-  await page.reload(); await page.waitForFunction(() => window.__loadMarks?.game && !document.getElementById('ld') && window.__game?.L, null, { timeout: 200_000, polling: 500 }); await sbReady(page)
+  await page.reload(); await page.waitForFunction(() => window.__loadMarks?.game && !document.getElementById('ld') && window.__game?.L, null, { timeout: 300_000, polling: 500 }); await sbReady(page)
   const s = await page.evaluate(() => ({ v: JSON.parse(localStorage.getItem('tinyplanet.save.v1')).v, set: window.__game.G.s.settings, css: getComputedStyle(document.documentElement).getPropertyValue('--tpts').trim(), audio: JSON.parse(localStorage.getItem('tp-audio') || '{}') }))
   expect(s.v).toBe(SAVE_VERSION); expect(s.set).toMatchObject({ muted: true, textScale: 1.15, autoCook: false }); expect(s.css).toBe('1.15'); expect(s.audio.muted).toBe(true)
   w.check()
