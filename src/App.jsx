@@ -52,6 +52,8 @@ import { EffectComposer, Vignette, Noise } from '@react-three/postprocessing'
 import { BlendFunction } from 'postprocessing'
 import { R, K, WS, DENS, FARM_TRAIL, villageBridgeBlend, height, rnd, dir, place, randDir, pathRate, pathDir, streamDir, distToCurve, toonRamp, wind, windify, ZONES, zv, around, LAKE_W, BRIDGES, BL, guideBridge, bridgeLift, onBridge, onBridgeDeck, JUMPS, streamNear, streamHalf, seaDepth, RIVER_HALF, JUMP_HALF, streamDist, underWater } from './world.js'
 import { PEOPLE } from './peopleData.js'
+const padMod = TOUCH ? import('./touchPad.jsx') : null // touch devices only, fetched at once so the stick is ready with the world
+const TouchPad = TOUCH ? lazy(() => padMod.then(m => ({ default: m.TouchPad }))) : null
 const PersonLazy = lazy(() => import('./people.jsx').then(m => ({ default: m.Person })))
 import { GhibliPerson, Character } from './GhibliPerson.jsx'
 import { VILLAGERS } from './villagers.js'
@@ -125,7 +127,7 @@ const MOMO_TRIP = q.has('momoTrip') // debug: Momo spends every day period in th
 const TANABE_BREAK = q.has('tanabeBreak') // debug: the postman goes for his bench break at once, wherever he is
 import { CAST_SCALE } from './art/chibi/castScale.js' // how big each villager is drawn (KT)
 import { BOOT, bootStage, onBoot, useIdleSlot, nextPaint, BootMark, indoorReadyStages, fastBootOn, prepareNearbyFirst } from './boot.js'
-import { TOUCH, PAD, CAM, TouchPad, useTouchCamera, onTap } from './touch.jsx'
+import { TOUCH, PAD, CAM, useTouchCamera, onTap } from './touch.jsx'
 import { moveIntent, walkFactor, makeFollow, lazyFollow, sameIntent, cameraEase, zoomRef, zoomActive, cameraInput } from './camInput.js'
 import { terrainSupport } from './physics/support.js'
 import { brakeSpeed } from './animation/playerPlay.js'
@@ -2810,7 +2812,7 @@ export default function App() {
     </div>
     {GAMEON && <GameSlot ui />}
     {TOUCH && <TouchPace />}
-    <TouchPad />
+    {TOUCH && <Suspense fallback={null}><TouchPad /></Suspense>}
     {live && <Suspense fallback={null}><MinimapLazy /></Suspense>}{/* r7: minimap (src/minimap, lazy) */}
     <TalkSlot ui />
     <HomeOverlay />

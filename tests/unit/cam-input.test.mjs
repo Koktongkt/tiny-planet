@@ -122,8 +122,8 @@ test('stickVec: the knob follows the finger inside the rim and clamps at it (the
   assert.deepEqual(stickVec(0, 0, R), { ux: 0, uy: -0, mag: 0 })
   assert.ok(near(stickVec(R, 0, R).mag, 1) && near(stickVec(R * 0.999, 0, R).mag, 0.999))
 })
-test('touch.jsx: the stick base is placed only at touch-down, never in the frame loop (no follow-drag)', () => {
-  const src = readFileSync(new URL('../../src/touch.jsx', import.meta.url), 'utf8')
+test('touchPad.jsx: the stick base is placed only at touch-down, never in the frame loop (no follow-drag)', () => {
+  const src = readFileSync(new URL('../../src/touchPad.jsx', import.meta.url), 'utf8')
   const tick = src.slice(src.indexOf('const tick = (now)'), src.indexOf('const release = '))
   assert.ok(tick.includes('stickVec(') && !/\bplace\(/.test(tick), 'tick reads stickVec and never moves the base')
   assert.equal((src.match(/\bplace\(/g) || []).length, 1, 'one call site only: touch-down')

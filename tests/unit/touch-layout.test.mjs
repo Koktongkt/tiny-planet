@@ -37,7 +37,7 @@ test('pad buttons sit in the right half; the stick zone is the left half (no sha
 })
 test('Gather glows only via the .can / .down classes (no per-frame React)', () => {
   assert.match(css, /\.tp-act\.can/); assert.match(css, /\.tp-act\.down/)
-  const jsx = readFileSync(new URL('../../src/touch.jsx', import.meta.url), 'utf8')
+  const jsx = readFileSync(new URL('../../src/touchPad.jsx', import.meta.url), 'utf8')
   assert.match(jsx, /classList\.toggle\('can'/); assert.doesNotMatch(jsx, /setCan|useState\([^)]*can/i)
 })
 

@@ -100,7 +100,7 @@ export const SHRINE_SPIN = OLD_WORLD ? 0.4 : (() => {
 // the farmers' hamlet (sky.jsx fireflies): today's spot under ?world=old, on the east side of the paddies otherwise
 export const HAMLET = OLD_WORLD ? dir(0.6, 2.45) : near('terraces', .21, 50)
 // Stage C train stops on the TRAIN_LAT ring (lon in rad): 'village' by the lake path, 'forest' at the lake/forest edge by the ruins.
-// TRAIN.fn(t) -> lon (set by the lazy schedule, systems/train.js); TRAIN.cars = the engine + carriage groups (zones.jsx Train)
+// TRAIN.fn(t) -> lon (set by the lazy schedule, systems/train.js); TRAIN.cars = the engine + carriage groups (Railway.jsx Train)
 export const TRAIN_STOPS = W.TRAIN_STOPS
 export const TRAIN = { fn: null, cars: null }
 // Preserve the former trench as a seeded scatter exclusion under the gallery.
