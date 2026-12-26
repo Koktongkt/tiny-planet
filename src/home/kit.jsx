@@ -4,7 +4,8 @@ import { animalVertex, petOutline } from '../animals/ink.js'
 import * as THREE from 'three'
 import React from 'react'
 import { cel } from '../GhibliPerson.jsx'
-import { OUTLINE, SHADOW, GLOW } from '../props/kit.js'
+import { MAT, OUTLINE, SHADOW, GLOW } from '../props/kit.js'
+import { mergeWithInk } from '../memory/paintedBatch.js'
 import { toon, paint } from '../common.jsx'
 export { cel }
 const mkOut = (t, c = '#3b2621') => new THREE.ShaderMaterial({ side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4, uniforms: { uT: { value: t }, uCol: { value: new THREE.Color(c) } },
@@ -55,12 +56,16 @@ export function Merge({ children }) {
     // Static prop ink uses view-space widths. Contact shadows share one
     // colour, blend mode and depth policy. Lamp glow must stay addressable.
     const made = []
-    for (const { m, list } of groups.values()) {
-      if (list.length < 2) continue
-      const geos = list.map(o => { const c = o.geometry.clone(); c.applyMatrix4(_rel.multiplyMatrices(_inv, o.matrixWorld)); return c })
-      const merged = mergeGeometries(geos, false); geos.forEach(g => g.dispose()); if (!merged) continue
-      const mesh = new THREE.Mesh(merged, m); mesh.userData.merged = true; mesh.renderOrder = list[0].renderOrder
+    const add = (list, geometry, m) => {
+      const mesh = new THREE.Mesh(geometry, m); mesh.userData.merged = true; mesh.renderOrder = list[0].renderOrder
       mesh.layers.mask = list[0].layers.mask; root.add(mesh); made.push({ mesh, list }); list.forEach(o => { o.visible = false })
+    }
+    const copy = o => { const c = o.geometry.clone(); c.applyMatrix4(_rel.multiplyMatrices(_inv, o.matrixWorld)); return c }
+    const batches = [...groups.values()].filter(({ list }) => list.length > 1), ink = batches.find(({ m, list }) => m === OUTLINE && list[0].geometry.index), body = ink && batches.find(({ m, list }) => m === MAT && list[0].geometry.index)
+    // the props' ink walks their own vertices (memory/paintedBatch.js), so the big batch holds them once
+    if (body) { const both = mergeWithInk(body.list, ink.list, copy); if (both) { add(body.list, both.body, MAT); add(ink.list, both.ink, OUTLINE); batches.splice(batches.indexOf(body), 1); batches.splice(batches.indexOf(ink), 1) } }
+    for (const { m, list } of batches) {
+      const geos = list.map(copy), merged = mergeGeometries(geos, false); geos.forEach(g => g.dispose()); if (merged) add(list, merged, m)
     }
     return () => made.forEach(({ mesh, list }) => { root.remove(mesh); mesh.geometry.dispose(); list.forEach(o => { o.visible = true }) })
   }, [])

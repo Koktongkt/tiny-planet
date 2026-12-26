@@ -4,7 +4,7 @@ Approved design scope, 23 December 2026. Runtime recipes stay in src/game/recipe
 
 Terrace revision requested by KT. Peas grow on dry banks. Threshed rice leaves straw for weaving. Retain bamboo_shoot, gold_shoot and bamboo as compatibility keys for spring field peas, golden field peas and rice straw. Keep stock, journal history and spot identities. The current lantern uses the existing light source until wax and observation unlocks are integrated. The basket uses straw. Future rigid parts use wood or driftwood.
 
-107 finds cover 90 materials and 17 discoveries. There are 77 open, 19 gift, 8 quest and 17 discovery designs.
+112 finds cover 94 materials, 17 discoveries and one museum piece, the blue eggshell. There are 83 open, 19 gift, 8 quest and 17 discovery designs.
 
 Number 66, the landing net, was retired on 26 December 2026, because a caught fish now [hangs from the line](fishing.md). A save that made one keeps it.
 
@@ -52,8 +52,8 @@ Number 66, the landing net, was retired on 26 December 2026, because a caught fi
 | 33 | First-flush tea | First spring tea + Spring water | Host the spring tea service | Quest · Shizuka / Pour tea for two visitors |
 | 34 | Nectar iced tea | Nectar vial + Tea tips + Spring water | Serve a summer farm drink | Open |
 | 35 | Honey yuzu tea | Winter yuzu + Honeycomb + Spring water | Welcome a winter guest | Open |
-| 36 | Berry cordial | Berries + Honey syrup + Spring water | Fill a picnic pitcher | Open |
-| 37 | Apricot cooler | Apricot ×2 + Honey syrup + Spring water | Run a fruit stall tasting | Open |
+| 36 | Berry cordial | Berries + Honey syrup or Birch syrup + Spring water | Fill a picnic pitcher | Open |
+| 37 | Apricot cooler | Apricot ×2 + Honey syrup or Birch syrup + Spring water | Run a fruit stall tasting | Open |
 | 38 | Ginger infusion | Fresh ginger + Honeycomb + Spring water | Visit the lighthouse night watch | Open |
 | 39 | Skyberry juice | Skyberry + Spring water | Share a stargazing drink | Open |
 | 40 | Toasted rice tea | Rice + Tea tips + Spring water | Pair with rice sweets | Gift · Shizuka · Fish onigiri |
@@ -168,6 +168,20 @@ Number 66, the landing net, was retired on 26 December 2026, because a caught fi
 | 121 | Shore mailbox | Wooden plank ×3 + Copper ingot | Receive distant letters | Discover · Message in a bottle · Deliver with Mr. Tanabe |
 | 122 | Keeper’s arch | Stone ×6 + Dawn crystal ×2 + Wooden plank ×2 | Reveal a history panel at dusk | Discover · Inscribed tablet · Decode with Hoshino |
 
+## Birch grove
+
+Added on 26 December 2026 (KT, "Medium: 7 recipes"). Logs, bark and sap come only from [chopping a birch](birch-grove.md).
+
+| # | Result | Per batch | Purpose | Unlock |
+|---|---|---|---|---|
+| 123 | Birch planks (the same Wooden plank as 55) | Birch log | Split a white log into planks | Open |
+| 124 | Birch paper | Birch bark ×2 | Press for lanterns and letters | Open |
+| 125 | Birch paper lantern | Birch paper ×2 + Branch + Beeswax | Give a corner a soft glow | Open |
+| 126 | Birch syrup | Birch sap ×3 | Sweeten pancakes, cordial and coolers | Open |
+| 127 | Syrup pancakes | Wheat flour + Birch syrup + Berries | Share a slow morning | Open |
+| 128 | Catkin tea | Birch catkins ×2 + Spring water | Welcome the first warm day | Open |
+| 129 | Birch log stool | Birch log ×2 + Cushion moss | Add a mossy seat | Open |
+
 ## Find index
 
 | Find | Habitat | Recipe numbers |
@@ -177,6 +191,11 @@ Number 66, the landing net, was retired on 26 December 2026, because a caught fi
 | Apricot | Bee farm | 37, 48 |
 | Ayu | Lake and river | 26 |
 | Beeswax cakes | Bee farm | 60, 80 |
+| Birch bark | Birch grove | 124 |
+| Birch catkins | Birch grove | 128 |
+| Birch log | Birch grove | 123, 129 |
+| Birch sap | Birch grove | 126 |
+| Blue eggshell | Birch grove | Museum, Seasons case |
 | Blue lotus | Lake and river | 52 |
 | Blue meadow star | Golden Meadow | 52 |
 | Camphor sprig | Camphor Forest | 103 |
@@ -192,7 +211,7 @@ Number 66, the landing net, was retired on 26 December 2026, because a caught fi
 | Cobalt sea glass | Harbour and lighthouse | 81 |
 | Copper seam | Keeper’s Peak | 54 |
 | Crucian carp | Lake and river | 24 |
-| Cushion moss | Camphor Forest | 71, 79, 112 |
+| Cushion moss | Camphor Forest | 71, 79, 112, 129 |
 | Dandelion clock | Golden Meadow | 84, 110 |
 | Dawn crystal | Keeper’s Peak | 73, 122 |
 | Fallen branch | Camphor Forest | 49, 55, 58, 60, 61, 62, 63, 64, 75, 89, 93, 111, 114, 119 |

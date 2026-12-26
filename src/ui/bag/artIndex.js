@@ -3,12 +3,12 @@ import {FISH_IDS} from '../../game/fishTable.js'
 import finds from './fieldIds.json' with {type:'json'}
 import goods from './goods.json' with {type:'json'}
 import {furnishings} from '../../systems/museumGoods.js'
-const aliases={...Object.fromEntries(Object.entries(furnishings).map(([k,v])=>[k,v.art])),onigiri:'ball',grilledfish:'grill',acorn_cookie:'cookie',teacup:'cup',honey_persimmon:'hp',pine_tea:'pine',fluff_pillow:'pillow',wool_scarf:'scarf',crystal_lamp:'crylamp',shard_charm:'charm'}
+const aliases={birch_board:'board',...Object.fromEntries(Object.entries(furnishings).map(([k,v])=>[k,v.art])),onigiri:'ball',grilledfish:'grill',acorn_cookie:'cookie',teacup:'cup',honey_persimmon:'hp',pine_tea:'pine',fluff_pillow:'pillow',wool_scarf:'scarf',crystal_lamp:'crylamp',shard_charm:'charm'}
 const slots=new Map()
 function fill(ids,columns,rows,sheet){
   ids.forEach((id,i)=>slots.set(id,{sheet,size:columns*100+'% '+rows*100+'%',position:(i%columns*100/(columns-1))+'% '+(Math.floor(i/columns)*100/(rows-1))+'%'}))
 }
-fill(finds,11,10,'finds')
+fill(finds,11,11,'finds')
 fill(goods,12,11,'goods')
 // Every fish picture comes from its own model (studios/fishArt.js), so the older studies in finds.webp are not used.
 fill(FISH_IDS,6,5,'catches')

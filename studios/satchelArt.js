@@ -2,7 +2,7 @@
 import {fields,fieldAsset} from '../src/collections/fieldSet.js'
 import {studies,makeFind} from '../src/collections/finds.js'
 import {studio} from './frameArt.js'
-const {sheet,draw}=studio(11,10),data={}
+const {sheet,draw}=studio(11,11),data={}
 for(const [index,id] of [...Object.keys(studies),...Object.keys(fields)].entries()){
  const e=fields[id],g=e?fieldAsset(id):makeFind(id)
  const [zone,name,note]=e?[e.zone,e.name,e.note]:studies[id].slice(1)

@@ -533,5 +533,30 @@
     "name": "Snowdrop",
     "zone": "Winter",
     "note": "Winter"
+  },
+  "birch_bark": {
+    "name": "Birch bark",
+    "zone": "Birch grove",
+    "note": "A roll of white bark, tied with twine. Chop a birch to peel one."
+  },
+  "birch_log": {
+    "name": "Birch log",
+    "zone": "Birch grove",
+    "note": "A short white log with pale rings. Chop a birch for one."
+  },
+  "birch_sap": {
+    "name": "Birch sap",
+    "zone": "Birch grove",
+    "note": "Clear, faintly sweet sap in a corked jar. It drips from a chopped birch."
+  },
+  "catkin": {
+    "name": "Birch catkins",
+    "zone": "Birch grove",
+    "note": "Soft golden tassels that hang from the birches in spring."
+  },
+  "eggshell": {
+    "name": "Blue eggshell",
+    "zone": "Birch grove",
+    "note": "A chick hatched and left this behind. The museum would love it."
   }
 }

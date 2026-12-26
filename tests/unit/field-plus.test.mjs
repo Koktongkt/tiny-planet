@@ -11,12 +11,12 @@ const centres=Object.fromEntries(Object.entries(ZONES).map(([k,v])=>[k,zv(v)]))
 const old=placeSpots(centres,VILLAGE,()=>false,centres.meadow)
 const extra=extraSpots(centres)
 const sites=old.concat(extra)
-test('120 designs cover all 107 finds and all ingredients can resolve',()=>{
+test('127 designs cover all 112 finds and all ingredients can resolve',()=>{
  const raw=new Set([...Object.values(sources).flat(),...sites.filter(s=>!s.water).map(s=>s.item),'firefly']) // fireflies are caught in the air
- assert.equal(raw.size,107)
- assert.equal(new Set(recipes.map(r=>r.name)).size,120)
+ assert.equal(raw.size,112)
+ assert.equal(new Set(recipes.map(r=>r.name)).size,127)
  const refs=new Set(recipes.flatMap(r=>[...r.needs.flatMap(([key])=>key),r.study?.[0]]))
- assert.deepEqual([...raw].filter(id=>!refs.has(id)),[])
+ assert.deepEqual([...raw].filter(id=>!refs.has(id)),['eggshell']) // for the museum only
  const have=new Set([...raw,'fish'])
  for(let i=0;i<recipes.length;i++)for(const r of recipes){
   if(r.gift&&!have.has(r.gift[1]))continue
@@ -41,7 +41,7 @@ test('additional finds preserve legacy positions, clear dry stands and spacing',
 })
 test('weather, tide, spring and night windows do not bypass cooldowns',()=>{
  const ok=(id,wet=false,night=false,season='summer',phase=0)=>inWindow(id,1,wet,night,season,phase)
- for(const id of ['gold_shoot','spring_tea']){assert.ok(!ok(id));assert.ok(ok(id,false,false,'spring'))}
+ for(const id of ['gold_shoot','spring_tea','catkin','eggshell']){assert.ok(!ok(id));assert.ok(ok(id,false,false,'spring'))}
  for(const id of ['blue_lotus','chanterelle']){assert.ok(!ok(id));assert.ok(ok(id,true))}
  for(const id of ['pearl','message','rare_glass']){assert.ok(!ok(id));assert.ok(ok(id,false,false,'summer',Math.PI/2))}
  assert.ok(ok('moon_fungus',false,true)&&!ok('moon_fungus'))

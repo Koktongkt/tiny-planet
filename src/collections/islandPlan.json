@@ -34,8 +34,8 @@
   {"id": "springcup", "name": "First-flush tea", "category": "Drinks", "station": "Kitchen kettle", "purpose": "Host the spring tea service", "needs": [["spring_tea", 1], ["water", 1]], "quest": ["Shizuka", "Pour tea for two visitors"]},
   {"id": "iced", "name": "Nectar iced tea", "category": "Drinks", "station": "Kitchen kettle", "purpose": "Serve a summer farm drink", "needs": [["nectar", 1], ["tea", 1], ["water", 1]]},
   {"id": "yuzucup", "name": "Honey yuzu tea", "category": "Drinks", "station": "Kitchen kettle", "purpose": "Welcome a winter guest", "needs": [["yuzu", 1], ["honey", 1], ["water", 1]]},
-  {"id": "berrycup", "name": "Berry cordial", "category": "Drinks", "station": "Kitchen kettle", "purpose": "Fill a picnic pitcher", "needs": [["berries", 1], ["syrup", 1], ["water", 1]]},
-  {"id": "apricup", "name": "Apricot cooler", "category": "Drinks", "station": "Kitchen kettle", "purpose": "Run a fruit stall tasting", "needs": [["apricot", 2], ["syrup", 1], ["water", 1]]},
+  {"id": "berrycup", "name": "Berry cordial", "category": "Drinks", "station": "Kitchen kettle", "purpose": "Fill a picnic pitcher", "needs": [["berries", 1], [["syrup", "birch_syrup"], 1], ["water", 1]]},
+  {"id": "apricup", "name": "Apricot cooler", "category": "Drinks", "station": "Kitchen kettle", "purpose": "Run a fruit stall tasting", "needs": [["apricot", 2], [["syrup", "birch_syrup"], 1], ["water", 1]]},
   {"id": "gingercup", "name": "Ginger infusion", "category": "Drinks", "station": "Kitchen kettle", "purpose": "Visit the lighthouse night watch", "needs": [["ginger", 1], ["honey", 1], ["water", 1]]},
   {"id": "skyjuice", "name": "Skyberry juice", "category": "Drinks", "station": "Kitchen kettle", "purpose": "Share a stargazing drink", "needs": [["skyberry", 1], ["water", 1]]},
   {"id": "matcha", "name": "Toasted rice tea", "category": "Drinks", "station": "Kitchen kettle", "purpose": "Pair with rice sweets", "needs": [["rice", 1], ["tea", 1], ["water", 1]], "gift": ["Shizuka", "ball"]},
@@ -118,5 +118,12 @@
   {"id": "pier", "name": "Angler’s platform", "category": "Construction", "station": "Workshop", "purpose": "Add an optional river deck", "needs": [["board", 5], ["wood", 4], ["copper", 1]], "quest": ["Jiro", "Log three lakeside catches"]},
   {"id": "lookout", "name": "Coastal lookout", "category": "Construction", "station": "Workshop", "purpose": "Reveal a treasure route", "needs": [["board", 5], ["stone", 4], ["glass", 1]], "study": ["keepsake", "Consult Mina"]},
   {"id": "post", "name": "Shore mailbox", "category": "Construction", "station": "Workshop", "purpose": "Receive distant letters", "needs": [["board", 3], ["copper", 1]], "study": ["message", "Deliver with Mr. Tanabe"]},
-  {"id": "arch", "name": "Keeper’s arch", "category": "Construction", "station": "Workshop", "purpose": "Reveal a history panel at dusk", "needs": [["stone", 6], ["crystal", 2], ["board", 2]], "study": ["inscription", "Decode with Hoshino"]}
+  {"id": "arch", "name": "Keeper’s arch", "category": "Construction", "station": "Workshop", "purpose": "Reveal a history panel at dusk", "needs": [["stone", 6], ["crystal", 2], ["board", 2]], "study": ["inscription", "Decode with Hoshino"]},
+  {"id": "birch_board", "name": "Birch planks", "category": "Processing", "station": "Sawmill", "purpose": "Split a white log into planks", "needs": [["birch_log", 1]]},
+  {"id": "birch_paper", "name": "Birch paper", "category": "Processing", "station": "Drying rack", "purpose": "Press for lanterns and letters", "needs": [["birch_bark", 2]]},
+  {"id": "paper_lantern", "name": "Birch paper lantern", "category": "Furniture & decor", "station": "Workbench", "purpose": "Give a corner a soft glow", "needs": [["birch_paper", 2], ["wood", 1], ["wax", 1]]},
+  {"id": "birch_syrup", "name": "Birch syrup", "category": "Processing", "station": "Cottage kitchen", "purpose": "Sweeten pancakes, cordial and coolers", "needs": [["birch_sap", 3]]},
+  {"id": "pancakes", "name": "Syrup pancakes", "category": "Meals & snacks", "station": "Kitchen", "purpose": "Share a slow morning", "needs": [["flour", 1], ["birch_syrup", 1], ["berries", 1]]},
+  {"id": "catkintea", "name": "Catkin tea", "category": "Drinks", "station": "Kitchen kettle", "purpose": "Welcome the first warm day", "needs": [["catkin", 2], ["water", 1]]},
+  {"id": "log_stool", "name": "Birch log stool", "category": "Furniture & decor", "station": "Workbench", "purpose": "Add a mossy seat", "needs": [["birch_log", 2], ["moss", 1]]}
 ]

@@ -1,9 +1,10 @@
 import './_dom-stub.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh, SphereGeometry } from 'three'
+import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, Mesh, SphereGeometry } from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { memory } from '../../src/memory/index.js'
-import { indexPaintedBatch, weld } from '../../src/memory/paintedBatch.js'
+import { indexPaintedBatch, mergeWithInk, weld } from '../../src/memory/paintedBatch.js'
 import { orbitDetail } from '../../src/world/orbitDetail.js'
 import { makeProp, MAT, OUTLINE } from '../../src/props/kit.js'
 import '../../src/props/items/home.js'
@@ -163,4 +164,19 @@ test('weld gives exactly what mergeVertices gives, for every plant and tree the 
     }
   }
   assert.ok(seen >= 3, `${seen} kinds compared`)
+})
+
+test('the cottage batch: ink borrows its body\'s vertices and draws the same triangles as a separate ink batch', () => {
+  start(); const room = new Group()
+  // two flower pots share one geometry, the desk's patterned ink has vertices of its own
+  for (const [id, x] of [['bed', 0], ['flowerPot', 1], ['flowerPot', 2], ['desk', 3]]) { const p = makeProp(id); p.position.set(x, .1 * x, 0); p.rotation.y = x; room.add(p) }
+  room.updateMatrixWorld(true)
+  const list = m => { const out = []; room.traverse(o => o.material === m && out.push(o)); return out }, copy = o => o.geometry.clone().applyMatrix4(o.matrixWorld)
+  const bodies = list(MAT), inks = list(OUTLINE), { body, ink } = mergeWithInk(bodies, inks, copy)
+  const own = inks.filter(i => !bodies.some(b => b.geometry.attributes.position === i.geometry.attributes.position))
+  assert.ok(own.length && own.length < inks.length, 'both kinds of ink')
+  assert.equal(ink.attributes.position, body.attributes.position)
+  const only = (g, keys) => { const o = g.index ? g.toNonIndexed() : g.clone(); for (const k of Object.keys(o.attributes)) if (!keys.includes(k)) o.deleteAttribute(k); return o }
+  sameStream(mergeGeometries(bodies.map(b => only(copy(b), ['position', 'normal', 'color']))), body)
+  sameStream(mergeGeometries(inks.map(i => only(copy(i), ['position', 'normal']))), ink)
 })

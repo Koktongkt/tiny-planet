@@ -142,8 +142,8 @@ function cache(k, create) {
 }
 export { cache as bakeShape }
 // a "pill can": cylinder whose top and bottom edges are rounded by bevel b (as a fraction of the height)
-function pillGeo(b = 0.25, seg = 24) {
-  return cache('pill' + b + seg, () => { const p = [], n = 6, r = 1, h = 1, bb = Math.min(b, 0.5) * h, br = Math.min(bb, r * 0.5)
+function pillGeo(b = 0.25, seg = 24, n = 6) {
+  return cache('pill' + b + seg + (n === 6 ? '' : '/' + n), () => { const p = [], r = 1, h = 1, bb = Math.min(b, 0.5) * h, br = Math.min(bb, r * 0.5)
     p.push(new THREE.Vector2(0, -h / 2))
     for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + i / n * Math.PI / 2; p.push(new THREE.Vector2(r - br + Math.cos(a) * br, -h / 2 + bb + Math.sin(a) * bb)) }
     for (let i = 0; i <= n; i++) { const a = i / n * Math.PI / 2; p.push(new THREE.Vector2(r - br + Math.cos(a) * br, h / 2 - bb + Math.sin(a) * bb)) }
@@ -162,14 +162,14 @@ function sph(lo) {
   return cache('sph' + lo.join('x'), () => new THREE.SphereGeometry(1, w, h))
 }
 const half = () => cache('half', () => new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2))
-const tor = (t = 0.3) => cache('tor' + t, () => new THREE.TorusGeometry(1, t, 10, 28))
+const tor = (t = 0.3, a = 10, b = 28) => cache('tor' + t + (a === 10 ? '' : '/' + a), () => new THREE.TorusGeometry(1, t, a, b))
 const cone = (n = 16) => cache('cone' + n, () => new THREE.ConeGeometry(1, 1, n))
-const capGeo = (r, h) => cache(`cap${r.toFixed(4)},${h.toFixed(4)}`, () => new THREE.CapsuleGeometry(r, Math.max(1e-3, h - 2 * r), 5, 12))
+const capGeo = (r, h, a = 5, b = 12) => cache(`cap${r.toFixed(4)},${h.toFixed(4)}${a === 5 ? '' : '/' + a}`, () => new THREE.CapsuleGeometry(r, Math.max(1e-3, h - 2 * r), a, b))
 // puffy cushion: a rounded box whose top and bottom bulge out
-function puffGeo(s, bulge) {
+function puffGeo(s, bulge, seg = 4) {
   const [x, y, z] = s
-  return cache(`puff${s.map(v => v.toFixed(3))}|${bulge}`, () => {
-    const g = new RoundedBoxGeometry(x, y, z, 4, Math.min(y * 0.48, x / 2, z / 2)), p = g.attributes.position, v = new THREE.Vector3()
+  return cache(`puff${s.map(v => v.toFixed(3))}|${bulge}${seg === 4 ? '' : '/' + seg}`, () => {
+    const g = new RoundedBoxGeometry(x, y, z, seg, Math.min(y * 0.48, x / 2, z / 2)), p = g.attributes.position, v = new THREE.Vector3()
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i)
       const u = 1 - Math.min(1, (v.x / (x / 2)) ** 2), w = 1 - Math.min(1, (v.z / (z / 2)) ** 2)
@@ -220,17 +220,23 @@ const tickFire = () => { FIRE_T.value = performance.now() / 1000 }
 
 // ---------- the builder ----------
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3()
+// Items marked `fit` give each round part only the facets its size can show: a 3 mm stem or a petal gets a light shape,
+// a table top keeps the full one. Parts that name their own detail (lo, seg) are left alone. See docs/home-furniture.md.
+const fitBall = r => r < 0.012 ? [8, 6] : r < 0.022 ? [12, 8] : r < 0.04 ? [16, 11] : false
+const fitPill = r => r < 0.02 ? [12, 3] : r < 0.045 ? [18, 4] : [24, 6]
+const fitStick = r => r < 0.0075 ? [2, 6] : r < 0.014 ? [3, 9] : [5, 12]
+const fitBox = s => { const m = Math.min(...s); return m < 0.012 ? 1 : m < 0.03 ? 2 : 3 }
 class Builder {
-  constructor(pal, o = {}) { this.lo = !!o.lo; this.pal = pal; this.parts = []; this.glow = []; this.pattern = {}; this.halos = []; this.fires = []; this.shadows = []; this.xf = null }
+  constructor(pal, o = {}) { this.fit = !!o.fit; this.lo = !!o.lo; this.pal = pal; this.parts = []; this.glow = []; this.pattern = {}; this.halos = []; this.fires = []; this.shadows = []; this.xf = null; this.hinge = null /* [x, z, give]: which way the next parts hang, for plants that bend (home/leafBend.js) */ }
   c(name) { return col(this.pal[name] ?? name) }
   // composition: run fn with every part it adds moved by matrix m (stacks), so many items bake into ONE prop
   within(m, fn) { const prev = this.xf; this.xf = prev ? prev.clone().multiply(m) : m.clone(); try { fn() } finally { this.xf = prev } return this }
   // another catalog item, built in place under matrix m with its own palette (+ its contact shadow, merged)
-  use(id, m, o = {}) { const def = CATALOG[id]; if (!def) throw new Error('unknown prop ' + id); const pal = this.pal, lo0 = this.lo, oo = { ...def.opts, ...o }
-    this.pal = { ...def.pal, ...(o.pal || {}) }
+  use(id, m, o = {}) { const def = CATALOG[id]; if (!def) throw new Error('unknown prop ' + id); const pal = this.pal, lo0 = this.lo, fit0 = this.fit, oo = { ...def.opts, ...o }
+    this.pal = { ...def.pal, ...(o.pal || {}) }; this.fit = def.fit
     if (o.lo !== undefined) this.lo = Array.isArray(o.lo) ? o.lo : !!o.lo // `lo`: this item's round parts use a lighter sphere (true = 12x8, [w, h] = custom; default 20x14)
     this.within(m, () => { def.build(this, oo); if (oo.shadow !== false && !def.tags.includes('wall') && !def.tags.includes('structure')) this.shadow(def.size[0] * 1.25 + 0.04, def.size[2] * 1.25 + 0.04) })
-    this.pal = pal; this.lo = lo0; return this }
+    this.pal = pal; this.lo = lo0; this.fit = fit0; return this }
   // a soft contact shadow (w x d) on the ground at the current transform
   shadow(w, d, pos = [0, 0.003, 0]) { const g = shadowGeo().clone(); g.applyMatrix4(_m.compose(_v.set(...pos), _q.identity(), _s.set(w, 1, d))); if (this.xf) g.applyMatrix4(this.xf); this.shadows.push(g); return this }
   // add geometry g with transform; o: { rot, scale, out (outline? default true), glow, shade (0..1 bottom darkening),
@@ -256,6 +262,7 @@ class Builder {
       // tinted parts (instance-coloured petals) stay neutral grey-white so the instance colour shows true
       if (o.tint) { const v = Math.min(1, k * m); cols[i * 3] = cols[i * 3 + 1] = cols[i * 3 + 2] = v } else { cols[i * 3] = Math.min(0.94, c.r * k * m); cols[i * 3 + 1] = Math.min(0.9, c.g * k * m); cols[i * 3 + 2] = Math.min(0.84, c.b * k * m) } }
     geo.setAttribute('color', new THREE.BufferAttribute(cols, 3))
+    if (this.hinge) { const h = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) h.set(this.hinge, i * 3); geo.setAttribute('hinge', new THREE.BufferAttribute(h, 3)) }
     const item = { geo, out: o.out !== false && !o.glow, tint: !!o.tint, leaf: !!o.leaf }
     if (o.glow) this.glow.push(item); else if (o.pattern) (this.pattern[o.pattern] = this.pattern[o.pattern] || []).push(item); else this.parts.push(item)
     return this
@@ -278,21 +285,21 @@ class Builder {
   xfPos(pos) { return this.xf ? _v.set(...pos).applyMatrix4(this.xf).toArray() : pos }
   xfScale() { return this.xf ? _s.setFromMatrixScale(this.xf).x : 1 }
   // ---- shorthands (sizes are full sizes unless noted) ----
-  box(size, pos, name, o = {}) { return this.add(rbox(size, o.r ?? Math.min(...size) * 0.22, o.seg ?? 3), pos, name, o) } // rounded box, edge radius r
-  puff(size, pos, name, o = {}) { return this.add(puffGeo(size, o.bulge ?? 0.35), pos, name, o) } // cushion / mattress / pouf top
-  pill([r, h], pos, name, o = {}) { return this.add(pillGeo(o.bevel ?? 0.22, o.seg ?? 24), pos, name, { ...o, scale: o.scale ?? [r, h, r] }) } // rounded cylinder (radius, height; o.scale overrides, e.g. for an oval)
-  ball(r, pos, name, o = {}) { return this.add(sph(o.lo || this.lo), pos, name, { ...o, scale: Array.isArray(r) ? r : [r, r, r] }) }
+  box(size, pos, name, o = {}) { return this.add(rbox(size, o.r ?? Math.min(...size) * 0.22, o.seg ?? (this.fit ? fitBox(size) : 3)), pos, name, o) } // rounded box, edge radius r
+  puff(size, pos, name, o = {}) { return this.add(puffGeo(size, o.bulge ?? 0.35, this.fit && Math.max(...size) < 0.06 ? 2 : 4), pos, name, o) } // cushion / mattress / pouf top
+  pill([r, h], pos, name, o = {}) { const [seg, n] = this.fit ? fitPill(r) : [24, 6]; return this.add(pillGeo(o.bevel ?? 0.22, o.seg ?? seg, n), pos, name, { ...o, scale: o.scale ?? [r, h, r] }) } // rounded cylinder (radius, height; o.scale overrides, e.g. for an oval)
+  ball(r, pos, name, o = {}) { return this.add(sph(o.lo || this.lo || (this.fit && fitBall(Array.isArray(r) ? Math.max(...r) : r))), pos, name, { ...o, scale: Array.isArray(r) ? r : [r, r, r] }) }
   dome(r, pos, name, o = {}) { return this.add(half(), pos, name, { ...o, scale: Array.isArray(r) ? r : [r, r, r] }) }
-  ring(r, t, pos, name, o = {}) { return this.add(tor(t / r), pos, name, { ...o, scale: o.scale ?? [r, r, r] }) } // torus in the xy plane (rot it; o.scale overrides)
+  ring(r, t, pos, name, o = {}) { return this.add(this.fit && t < 0.006 ? tor(t / r, 6, 20) : tor(t / r), pos, name, { ...o, scale: o.scale ?? [r, r, r] }) } // torus in the xy plane (rot it; o.scale overrides)
   cone([r, h], pos, name, o = {}) { return this.add(cone(o.n ?? 16), pos, name, { ...o, scale: [r, h, r] }) }
-  stick([r, h], pos, name, o = {}) { return this.add(capGeo(r, h), pos, name, o) } // capsule: legs, rods, handles (h = full length, ends included)
+  stick([r, h], pos, name, o = {}) { return this.add(capGeo(r, h, ...(this.fit ? fitStick(r) : [])), pos, name, o) } // capsule: legs, rods, handles (h = full length, ends included)
   arch(w, hr, d, pos, name, o = {}) { return this.add(archGeo(w, hr, d, o.bevel ?? Math.min(0.012, d / 3)), pos, name, o) }
   knob(pos, name = 'brass', r = 0.012) { return this.ball(r, pos, name, { out: false }) }
   // a bunch of leaves around a stem tip: n leaves of length l, each a plump almond shape leaning outward
   leaves(pos, n, l, name = 'leaf', o = {}) { for (let i = 0; i < n; i++) { const a = i * 2.39996 + (o.phase || 0), tilt = (o.tilt ?? 0.9) + (i % 3) * 0.15, rr = l * 0.5 * Math.sin(tilt)
       this.ball([l * 0.26, l * 0.5, l * 0.11], [pos[0] + Math.sin(a) * rr, pos[1] + (o.up ?? 0) + Math.cos(tilt) * l * 0.5 + (i % 2) * l * 0.08, pos[2] + Math.cos(a) * rr], i % 3 === 0 ? (o.alt || 'leafLight') : name, { rot: [tilt, a, 0], order: 'YXZ', out: o.out ?? true }) } return this }
   // a daisy (white petals + yellow eye) facing up; lo as for ball()
-  daisy(pos, r = 0.02, petal = 'white', eye = 'quilt', lo = false) { for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; this.ball([r * 0.46, r * 0.16, r * 0.26], [pos[0] + Math.sin(a) * r * 0.55, pos[1], pos[2] + Math.cos(a) * r * 0.55], petal, { rot: [0, a, 0], out: false, lo }) } return this.ball([r * 0.36, r * 0.22, r * 0.36], [pos[0], pos[1] + r * 0.08, pos[2]], eye, { out: false, lo }) }
+  daisy(pos, r = 0.02, petal = 'white', eye = 'quilt', lo = this.fit && [8, 6]) { for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; this.ball([r * 0.46, r * 0.16, r * 0.26], [pos[0] + Math.sin(a) * r * 0.55, pos[1], pos[2] + Math.cos(a) * r * 0.55], petal, { rot: [0, a, 0], out: false, lo }) } return this.ball([r * 0.36, r * 0.22, r * 0.36], [pos[0], pos[1] + r * 0.08, pos[2]], eye, { out: false, lo }) }
   // for instancing: the merged toon body (+ petalTint: 1 on parts added with tint; leafMask: 1 on parts added with leaf,
   // which take the season tint and the crown wind) and the outline hull (or null)
   geos() {
@@ -329,6 +336,7 @@ class Builder {
       const part = new THREE.BufferGeometry()
       part.setAttribute('position', geo.attributes.position)
       part.setAttribute('normal', geo.attributes.normal)
+      if (geo.attributes.hinge) part.setAttribute('hinge', geo.attributes.hinge)
       if (ink !== OUTLINE) part.setAttribute('color', geo.attributes.color)
       return part
     })
@@ -347,15 +355,16 @@ class Builder {
 // ---------- registry ----------
 export { Builder }
 export const CATALOG = {} // id -> { id, name, size: [w, h, d], footprint, pal, build, tags }
-export function defineProp(id, meta, build) { CATALOG[id] = { id, name: meta.name || id, size: meta.size || [0.3, 0.3, 0.3], pal: meta.pal || {}, tags: meta.tags || [], opts: meta.opts || {}, build }; return CATALOG[id] }
+export function defineProp(id, meta, build) { CATALOG[id] = { id, name: meta.name || id, size: meta.size || [0.3, 0.3, 0.3], pal: meta.pal || {}, tags: meta.tags || [], opts: meta.opts || {}, fit: !!meta.fit, build }; return CATALOG[id] }
 // outdoor set pieces whose body and ink are only ever drawn, moved and freed together: the ink borrows the body's vertices
-const PAIRED = /^(house|market|letterbox|washing|windmill)(-|[A-Z])/
+// (the second list is the cottage's still furniture: the room batch copies it, and nothing edits one layer alone)
+const PAIRED = /^(house|market|letterbox|washing|windmill)(-|[A-Z])|^(bed|archWindow|archWall|alcoveWall|flowerPot|plant|bigPlant|toilet|tub|towelRail|woodStove|counter|jarShelf|bookShelf|coatStand|petBowls|pegboard|wardrobe|doorFrame)$/
 // a baked THREE.Group for an item; geometry is shared between copies with the same id + options
 export function makeProp(id, o = {}) {
   const def = CATALOG[id]; if (!def) throw new Error('unknown prop ' + id)
   const made = assets().templates
   const key = id + JSON.stringify(o)
-  if (!made.has(key)) { const k = new Builder({ ...def.pal, ...(o.pal || {}) }); def.build(k, { ...def.opts, ...o }); made.set(key, k.bake(def.size, { pairedInk:PAIRED.test(id), ...(def.tags.includes('wall') || def.tags.includes('structure') ? { shadow: false } : {}), ...def.opts, ...o })) }
+  if (!made.has(key)) { const k = new Builder({ ...def.pal, ...(o.pal || {}) }, { fit: def.fit }); def.build(k, { ...def.opts, ...o }); made.set(key, k.bake(def.size, { pairedInk:PAIRED.test(id), ...(def.tags.includes('wall') || def.tags.includes('structure') ? { shadow: false } : {}), ...def.opts, ...o })) }
   const src = made.get(key), g = new THREE.Group(); src.children.forEach(m => { const c = m.clone(); c.onBeforeRender = m.onBeforeRender; g.add(c) }); g.userData.prop = id; return g
 }
 // a one-off composition (a whole yard, a house): fn(k) places parts and catalog items (k.use / k.within), baked into

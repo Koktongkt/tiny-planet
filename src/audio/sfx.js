@@ -70,6 +70,8 @@ export const DEF = {
   pick: [0.5, 0.26, (x, sr) => { noise(x, sr, 0, 0.11, 0.5, 'bp', 3200, 2600, 1, { grit: 0.7, am: [40, 0.6] }); tone(x, sr, 600, 1150, 0.05, 0.055, 0.6, { dk: 3 }); chime(x, sr, N.E6, 0.1, 0.25, 0.3) }],
   // the bee farm: leaves and fruit shaken in time with her push (beefarm/rhythm.js SHAKE.hz), then a last patter of leaves
   tree_rustle: [1.9, 0.24, (x, sr) => { for (let i = 0; i < 5; i++) noise(x, sr, 0.02 + i * 0.19, 0.2, 0.75 - i * 0.07, 'bp', 2500 + 300 * (i % 2), 1700, 0.8, { grit: 0.55, att: 0.05, dk: 3 }); noise(x, sr, 0.95, 0.85, 0.28, 'bp', 3000, 2000, 0.9, { grit: 0.85, att: 0.1, dk: 2.4 }) }],
+  // the birch grove: her hatchet biting into wood, a dull knock with a crisp split over it (world/BirchChop.jsx)
+  chop: [0.34, 0.3, (x, sr) => { tone(x, sr, 230, 128, 0, 0.12, 0.9, { dk: 5 }); partial(x, sr, 385, 0.45, 0.06); partial(x, sr, 910, 0.22, 0.03); noise(x, sr, 0, 0.035, 0.75, 'bp', 2600, 1500, 1, { att: 0.0008, dk: 6 }); noise(x, sr, 0.03, 0.16, 0.2, 'bp', 3100, 2100, 0.9, { grit: 0.85, dk: 4, seed: 5 }) }],
   // menus: a soft pop (its note is the playback rate, ui/pocket/taps.js), a small crunch, and a gift floating off
   ui_pop: [0.18, 0.13, (x, sr) => { tone(x, sr, 470, 760, 0, 0.055, 0.8, { dk: 3 }); partial(x, sr, 760, 0.35, 0.045, { at: 0.02 }) }],
   munch: [0.2, 0.17, (x, sr) => { noise(x, sr, 0, 0.07, 0.8, 'bp', 1500, 900, 1, { att: 0.004, dk: 5, grit: 0.8 }); noise(x, sr, 0.06, 0.08, 0.45, 'bp', 1100, 700, 1, { dk: 5, grit: 0.7, seed: 4 }); tone(x, sr, 300, 190, 0, 0.06, 0.5, { dk: 4 }) }],

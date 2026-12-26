@@ -9,7 +9,7 @@ import * as THREE from 'three'
 import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { HOME, ROOM, DOOR, BLOCKS, wallH, wallAt, roomToWorld } from './state.js'
-import { O, GEO, tm, OUT } from './kit.jsx'
+import { O, GEO, tm, OUT, Merge } from './kit.jsx'
 import { visit } from '../pets/houseVisit.js'
 import { RainGlass } from './RainGlass.jsx'
 import { sunStrength } from './household.js'
@@ -19,8 +19,6 @@ import { toonRamp } from '../world.js'
 import { Prop } from '../props/Prop.jsx'
 import { PATTERNS, CATALOG } from '../props/index.js'
 import { RAMP } from '../props/kit.js'
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 export const W = { wall: '#f8dcc4', wallOut: '#c98552', cap: '#b06c3c', wain: '#d9a06a', wood: '#c98a55', dark: '#8a5634', light: '#e6b884', quilt: '#f2c45a', sheet: '#fff6ea', pot: '#f6f1e8', leaf: '#6fae4f', leaf2: '#93c95a', rug: '#f4e4cf', rug2: '#e6c9a8', iron: '#4d4852', orange: '#f08a3a', stone: '#efe2d0', cream: '#fbf1e0' }
 export function Box({ p, s, c, paint = 0, out = OUT.room, rot, geo = GEO.box }) { return <O geo={geo} mat={tm(c, paint)} position={p} scale={s} rotation={rot} out={out} /> }
@@ -163,29 +161,40 @@ function wallGeos() {
   for (let i = 0; i < inner.length; i += 3) { c.copy(lo).lerp(hi, Math.min(1, Math.max(0, inner[i + 1] / ROOM.h)) ** 0.8); c.toArray(cols, i) } gi.setAttribute('color', new THREE.BufferAttribute(cols, 3))
   return [gi, mk(outer, no)]
 }
-// chunky timber cap along the top of the wall, with a squat post every few blocks (the concept's rim)
-function capBlocks() {
-  const out = []; let acc = 0, last = ring[0], k = 0
-  for (let i = 1; i <= N; i++) { const p = ring[i % N]; acc += Math.hypot(p.x - ring[(i - 1) % N].x, p.z - ring[(i - 1) % N].z)
-    if (acc < 0.2 && i < N) continue
-    const ax = last.x - last.nx * T_ / 2, az = last.z - last.nz * T_ / 2, bx = p.x - p.nx * T_ / 2, bz = p.z - p.nz * T_ / 2, mx = (ax + bx) / 2, mz = (az + bz) / 2
-    if (!(mz > 0.5 && Math.abs(mx) < 0.23)) { const L = Math.hypot(bx - ax, bz - az), ha = wallH(last.z), hb = wallH(p.z)
-      out.push({ p: [mx, (ha + hb) / 2 + 0.025, mz], len: L + 0.012, rot: [0, Math.atan2(-(bz - az), bx - ax), Math.atan2(hb - ha, L)], post: k % 4 === 0 && !(mz > 0.5 && Math.abs(mx) < 0.6) /* no posts crowding the door */ }) }
-    last = p; acc = 0; k++ }
-  return out
-}
+// ---------- the rim: one smooth rolled timber along the top of the wall ----------
+// `half` a rounded profile swept from one side of the front door right round to the other, so its ink runs unbroken.
+const DOOR_GAP = 0.222, rimAt = p => [p.x - p.nx * T_ / 2, wallH(p.z), p.z - p.nz * T_ / 2]
+const RIM = (() => { // the wall's ring from the door's one side to the other
+  const inGap = p => p.z > 0.5 && Math.abs(p.x) < DOOR_GAP, first = ring.findIndex((p, i) => !inGap(p) && inGap(ring[(i + N - 1) % N])), out = []
+  for (let i = 0; i < N; i++) { const p = ring[(first + i) % N]; if (inGap(p)) break; if (i % 3 === 0) out.push(p) }
+  const last = ring.findIndex((p, i) => !inGap(p) && inGap(ring[(i + 1) % N])); if (out[out.length - 1] !== ring[last]) out.push(ring[last]) // both ends reach the door frame
+  return out })()
+function sweep(half, wide, tall, lift) { // half: points of a profile, x across (out +), y up, both -1..1
+  const pos = [], idx = [], M = half.length, up = new THREE.Vector3(), t = new THREE.Vector3(), v = new THREE.Vector3(), side = new THREE.Vector3(), P3 = RIM.map(p => new THREE.Vector3(...rimAt(p)))
+  P3.forEach((p, i) => { t.subVectors(P3[Math.min(i + 1, P3.length - 1)], P3[Math.max(0, i - 1)]).normalize(); side.set(-RIM[i].nx, 0, -RIM[i].nz); up.crossVectors(t, side); if (up.y < 0) up.negate(); up.normalize()
+    for (const [x, y] of half) { v.copy(p).addScaledVector(side, x * wide / 2).addScaledVector(up, y * tall / 2 + lift); pos.push(v.x, v.y, v.z) } })
+  for (let i = 0; i < P3.length - 1; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + (j + 1) % M; idx.push(a, a + M, b, b, a + M, b + M) }
+  for (const [at, dir] of [[0, 1], [P3.length - 1, -1]]) for (let j = 1; j < M - 1; j++) { const o = at * M; dir > 0 ? idx.push(o, o + j, o + j + 1) : idx.push(o, o + j + 1, o + j) }
+  const g = new THREE.BufferGeometry().setIndex(idx); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals()
+  // face outward whichever way the ring runs
+  const n = g.attributes.normal, k = half.findIndex(([, y]) => y === Math.max(...half.map(q => q[1]))); if (n.getY(40 * M + k) < 0) { for (let i = 0; i < idx.length; i += 3) [idx[i], idx[i + 1]] = [idx[i + 1], idx[i]]; g.setIndex(idx); g.computeVertexNormals() }
+  return g }
+const roll = (n, e) => [...Array(n)].map((_, i) => { const a = (i + 0.5) / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); return [Math.sign(c) * Math.abs(c) ** e, Math.sign(s) * Math.abs(s) ** e] })
+const TIMBERS = [-64, -100, 34, 72]
 // the props' warm ramp: the shaded side of the room goes peach, not brown
 const WALL_IN = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: RAMP })
-const CAP_L = 0.215, capGeo = mergeVertices(new RoundedBoxGeometry(CAP_L, 0.06, T_ + 0.05, 1, 0.026)), postGeo = mergeVertices(new RoundedBoxGeometry(0.1, 0.1, T_ + 0.075, 1, 0.036)) // shared vertices: the room batch copies them for every timber
 function Walls() {
-  const [gi, go] = useMemo(wallGeos, []), caps = useMemo(capBlocks, [])
+  const [gi, go] = useMemo(wallGeos, []), rim = useMemo(() => sweep(roll(14, 0.62), T_ + 0.055, 0.075, 0.022), [])
+  // round-topped posts: one over each wall timber, more spaced round the rest, and a pair finishing the rim at the door
+  const posts = useMemo(() => { const at = phi => { const [x, z] = polar(phi, R + T_ / 2); return [x, wallH(z), z, -phi * D2R] }
+    return [...TIMBERS, -28, 0, 108, 140, -136].map(at) }, [])
+  const ends = useMemo(() => [RIM[0], RIM[RIM.length - 1]].map(p => rimAt(p)), [])
   return <group>
     <mesh geometry={gi} material={WALL_IN} />
     <mesh geometry={go} material={tm(W.wallOut, 0.1)} />
-    {caps.map((c, i) => <group key={i} position={c.p} rotation={[...c.rot, 'YZX']}>
-      <O geo={capGeo} mat={tm(W.cap)} scale={[c.len / CAP_L, 1, 1]} out={OUT.room} />
-      {c.post && <O geo={postGeo} mat={tm(W.dark)} position={[0, 0.02, 0]} out={OUT.room} />}
-    </group>)}
+    <O geo={rim} mat={tm(W.cap)} out={OUT.room} />
+    {posts.map(([x, y, z, yaw], i) => <Prop key={i} id="rimPost" position={[x, y, z]} rotation-y={yaw} />)}
+    {ends.map(([x, y, z], i) => <Prop key={'e' + i} id="rimPost" opts={{ end: true }} position={[x, y, z]} rotation-y={-phiOf(x, z) * D2R} />)}
   </group>
 }
 
@@ -215,17 +224,11 @@ export function Backdrop() {
   </group>
 }
 
-// ---------- windows: the outside view behind each opening (props draw the frames) ----------
-const viewTex = () => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#9fd0ee'); g.addColorStop(0.65, '#e9f6f0'); x.fillStyle = g; x.fillRect(0, 0, 256, 256)
-  x.fillStyle = 'rgba(255,255,255,.95)'; for (const [cx, cy] of [[70, 60], [190, 90]]) for (let k = 0; k < 4; k++) { x.beginPath(); x.arc(cx + k * 16, cy - (k % 2) * 8, 16, 0, 7); x.fill() }
-  x.fillStyle = '#8cc76a'; for (let k = 0; k < 9; k++) { x.beginPath(); x.arc(k * 34, 190 + (k % 3) * 10, 40, 0, 7); x.fill() } x.fillStyle = '#6fae55'; for (let k = 0; k < 8; k++) { x.beginPath(); x.arc(15 + k * 36, 232 + (k % 2) * 8, 34, 0, 7); x.fill() }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t }
+// ---------- windows: rain on the glass, and the openings the outside view fills (Outlook.jsx, loaded with the activities) ----------
 export function Windows() {
-  const vm = useMemo(() => new THREE.MeshBasicMaterial({ map: viewTex(), toneMapped: false }), [])
-  useFrame(() => { if (!HOME.inside) return; vm.color.setRGB(1, 1, 1).lerp(CC('#879eb6'), (T.rain || 0) * .74).lerp(CC('#ffc49a'), T.dusk * 0.6).lerp(CC('#2a3366'), T.night * 0.85) })
-  return <group><RainGlass pl={P.leftWindow} w={.34} /><RainGlass pl={P.kitchenWindow} w={.36} />{OPEN.filter(o => o.phi !== 180).map((o, i) => { const pl = onWall(o.phi, 0); return <group key={i} position={[pl.x, (o.y0 + o.ys) / 2 + 0.05, pl.z]} rotation={[0, pl.yaw, 0]}>
-    <mesh material={vm} position={[0, 0, -0.09]}><planeGeometry args={[o.w + 0.1, o.ys - o.y0 + o.w / 2 + 0.12]} /></mesh></group> })}</group>
+  return <group><RainGlass pl={P.leftWindow} w={.34} /><RainGlass pl={P.kitchenWindow} w={.36} /></group>
 }
+export const VISTAS = OPEN.filter(o => o.phi !== 180).map(o => ({ o, pl: onWall(o.phi, 0), view: o.phi === LW ? 'meadow' : 'village' }))
 // the low sun through the left window: a soft beam, a bright patch on the floor, dust motes (daytime only)
 export const SUN_DIR = new THREE.Vector3(0.8, -0.55, -0.35) // light travel direction inside the room (HOME.sun points the other way)
 export function Sunbeam() {
@@ -300,7 +303,7 @@ export function Smoke() {
   return <group ref={ref} position={[cx, y0, cz]}>{puffs.map((p, i) => <sprite key={i} material={p.m} />)}</group>
 }
 
-// the bed alcove half-wall, with a little shelf, a picture and a plant on the bed side
+// the bed alcove half-wall, with a little shelf and a picture on the bed side
 export function Alcove() {
   const ref = useRef()
   const sight = useMemo(() => new THREE.Raycaster(), [])
@@ -317,12 +320,11 @@ export function Alcove() {
     }
     return false
   })
-  return <group ref={ref} position={[alcoveX, 0, alcoveZ]} rotation-y={alcoveYaw}>
+  return <group ref={ref} position={[alcoveX, 0, alcoveZ]} rotation-y={alcoveYaw}><Merge>
     <Prop id="alcoveWall" opts={{ len: ALCOVE.len + 0.02, h: 0.85, low: 0.3, d: ALCOVE.depth, shadow: false }} />
     <group position={[0.2, 0.3, -0.04]} rotation-y={Math.PI}><Prop id="bookShelf" opts={{}} scale={[0.55, 1, 0.7]} /></group>
     <group position={[0.17, 0.52, -0.045]} rotation-y={Math.PI}><Prop id="picture" /></group>
-    <group position={[0.4, 0.3, -0.05]} rotation-y={Math.PI} scale={0.6}><Prop id="flowerPot" opts={{ shadow: false }} /></group>
-  </group>
+  </Merge></group>
 }
 // sunlight through the kitchen window: a soft four-pane patch on the floor in front of the counter (daytime)
 const paneTex = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.filter = 'blur(4px)'; x.fillStyle = '#fff'
@@ -351,7 +353,7 @@ export const inBath = (hp) => hp.x > NOOK.x0 - 0.03 && hp.z < NOOK.z1 + 0.06
 function useSeeThrough(ref, want) {
   const st = useRef(0), mats = useRef(null)
   useFrame(({ camera }, dt) => { if (!HOME.inside) return; const g = ref.current; if (!g) return
-    if (!mats.current) { const fill = [], outl = []; g.traverse(m => { if (!m.isMesh) return; if (m.userData.outline || m.material.isShaderMaterial) { outl.push(m); return } if (m.material.transparent) return
+    if (!mats.current) { const fill = [], outl = []; g.traverse(m => { if (!m.isMesh || !m.visible) return /* merged originals stay hidden */; if (m.userData.outline || m.material.isShaderMaterial) { outl.push(m); return } if (m.material.transparent) return
       m.material = m.material.clone(); m.material.transparent = true; fill.push(m) }); mats.current = { fill, outl } }
     const w = HOME.inside && want(HOME.hp, camera, mats.current.fill) ? 1 : 0; if (!w && st.current === 0) return // settled solid: nothing to do
     st.current += (w - st.current) * Math.min(1, dt * 6); if (st.current < 1e-3) st.current = 0; const k = st.current
@@ -361,11 +363,11 @@ function useSeeThrough(ref, want) {
 export function BathWalls() {
   const ref = useRef(), nookFront = 1.6 - NOOK.x0
   useSeeThrough(ref, inBath)
-  return <group ref={ref}>
+  return <group ref={ref}><Merge>
     <Prop id="wallPanel" opts={{ w: 0.97, h: 0.8, d: 0.06 }} position={[NOOK.x0, 0, NOOK.z1 - 0.485]} rotation-y={Math.PI / 2} />
     <Prop id="archWall" opts={{ w: nookFront, h: 0.8, d: 0.06, openW: 0.36, openH: 0.42 }} pal={{ wall: '#f8dcc4' }} position={[NOOK.x0 + nookFront / 2 - 0.03, 0, NOOK.z1]} />
     <Prop id="towelRail" {...at(P.towelRail)} />
-  </group>
+  </Merge></group>
 }
 
 // ---------- everything static, placed ----------
@@ -376,16 +378,19 @@ export function Shell() {
     <Prop id="counter" {...at(P.counter)} />
     <Prop id="fridge" {...at(P.fridge)} /><Prop id="firewood" opts={{ looseTop: true }} {...at(P.firewood)} /><Prop id="woodStove" {...at(P.stove)} opts={{ flue: FLUE }} />
     <Prop id="jarShelf" {...at(P.jarShelf)} /><Prop id="bookShelf" {...at(P.bookShelf)} />
-    <Prop id="archWindow" {...at(P.kitchenWindow)} opts={{ w: 0.36, h: 0.4, curtains: false, sillPlant: true }} />{/* part C: its curtains are animated, in Activities.jsx */}<Prop id="archWindow" {...at(P.leftWindow)} opts={{ w: 0.34, h: 0.39, sillPlant: true }} />
+    <Prop id="archWindow" {...at(P.kitchenWindow)} opts={{ w: 0.36, h: 0.4, rod: true, sillPlant: true }} />{/* part C: its curtains are animated, in Activities.jsx */}<Prop id="archWindow" {...at(P.leftWindow)} opts={{ w: 0.34, h: 0.39, sillPlant: true }} />
     <Prop id="pictureMat" {...at(P.kitchenMat)} /><Prop id="pictureMat" {...at(P.deskMat)} opts={{ picture: 'clover', w: 0.36, d: 0.3 }} />
     <group position={[P.shelfPlant.x, P.shelfPlant.y, P.shelfPlant.z]} rotation-y={P.shelfPlant.yaw} scale={0.75}><Prop id="plant" opts={{ shadow: false }} /></group>
-    {[-64, -100, 34, 72].map(ph => { const pl = onWall(ph, 0), z = polar(ph, R)[1]; return <Prop key={ph} id="timber" opts={{ h: wallH(z) - 0.02 }} {...at(pl)} /> })}
+    {TIMBERS.map(ph => { const pl = onWall(ph, 0), z = polar(ph, R)[1]; return <Prop key={ph} id="timber" opts={{ h: wallH(z) - 0.02 }} {...at(pl)} /> })}
     <Prop id="desk" {...at(P.desk)} /><Prop id="pegboard" {...at(P.pegboard)} /><Prop id="stool" {...at(P.stool)} />
     <Prop id="armchair" {...at(P.armchair)} /><Prop id="catBed" {...at(P.petBed)} /><Prop id="petBowls" {...at(P.petBowls)} />
     <Prop id="flowerRug" {...at(P.rug)} />
     <Prop id="roundTable" {...at(P.table)} opts={{ lantern: true }} /><Prop id="pouf" {...at(P.poufL)} /><Prop id="pouf" {...at(P.poufR)} />
     <Prop id="wardrobe" {...at(P.wardrobe)} /><Prop id="nightstand" {...at(P.nightstand)} /><Prop id="bed" opts={{ liveQuilt: true }} {...at(P.bed)} /><Prop id="pictureMat" {...at(P.runner)} opts={{ picture: 'cloud', w: 0.24, d: 0.42 }} />
     <Prop id="coatStand" {...at(P.coatStand)} />
+    {/* the pots of her watering plants (their leaves move: Activities.jsx) and the pan on the hob */}
+    <Prop id="bigPlant" opts={{ part: 'pot' }} {...at(P.bigPlant)} /><Prop id="flowerPot" opts={{ part: 'pot' }} {...at(P.flowerPot)} /><Prop id="plant" opts={{ part: 'pot' }} {...at(SPOTS.plants.counter)} />
+    <Prop id="cookPot" position={[SPOTS.cook.x, SPOTS.cook.y, SPOTS.cook.z]} />
     {/* bath nook: partition (plain side wall + arched front), tub, loo, towel, porthole frame */}
     <Prop id="tub" {...at(P.tub)} /><Prop id="toilet" {...at(P.toilet)} /><Prop id="pictureMat" {...at(P.bathMat)} opts={{ picture: 'cloud', w: 0.3, d: 0.2 }} /><Prop id="wallLantern" {...at(onWall(58, 0.5))} />
     {(() => { const pl = onWall(PORT, 0); return <group position={[pl.x, (OPEN[2].y0 + OPEN[2].ys) / 2, pl.z]} rotation-y={pl.yaw}><O geo={GEO.tor} mat={tm(W.light)} scale={[0.082, 0.082, 0.06]} out={OUT.fine} /></group> })()}

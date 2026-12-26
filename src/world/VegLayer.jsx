@@ -20,6 +20,7 @@ import { thinWorldPlantings } from './scatter.js'
 import { buildVeg } from './vegLayer.js'
 import { bankPockets } from './bankPlants.js'
 import { coastPockets } from './coastLife.js'
+import { GROVE_PLANTS } from './groveFlora.js'
 import { setCover, thicket } from './forestCover.js'
 import { denseUnderstory } from './forestDensity.js'
 import { northUnderstory, northPockets, northFronds, nearNorthWalk, nearNorthWood } from './northWood.js'
@@ -59,6 +60,7 @@ export default function VegLayer({ W }) {
     railPlants: railTerrain ? railVerge() : null,
     bankPlants: OLD_WORLD ? null : bankPockets().plants,
     coastPlants: OLD_WORLD ? null : coastPockets().plants,
+    grovePlants: OLD_WORLD ? null : GROVE_PLANTS,
     seed: SEED, touch: W.TOUCH, dens: W.DENS, LAWN, K, R, place, around, busy: W.busy, clear: W.clear,
     lakeBank: !OLD_WORLD && {
       c: zv(ZONES.lake),

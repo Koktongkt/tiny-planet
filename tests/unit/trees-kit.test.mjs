@@ -31,7 +31,7 @@ test('trees: persimmon fruit is unmasked and orange (keeps its colour all year)'
   assert.ok(fruit > 20, `fruit vertices ${fruit}`)
 })
 test('trees: season kinds and material keys', () => {
-  assert.deepEqual(TREE_KIND, { treePuffy: 'leaf', treeSakura: 'sakura', treeMaple: 'leaf', treeChestnut: 'leaf', treePersimmon: 'leaf', treeFir: 'ever', treePine: 'ever', treeCamphor: 'ever', treeGiant: 'ever' })
+  assert.deepEqual(TREE_KIND, { treePuffy: 'leaf', treeSakura: 'sakura', treeMaple: 'leaf', treeChestnut: 'leaf', treePersimmon: 'leaf', treeFir: 'ever', treePine: 'ever', treeCamphor: 'ever', treeGiant: 'ever', treeBirch: 'leaf', treeBirchCloud: 'leaf', treeBirchTwin: 'leaf' })
   assert.match(treeMaterial('treeSakura').customProgramCacheKey(), /^tree-sakura-/)
   assert.match(treeMaterial('treeFir').customProgramCacheKey(), /^tree-ever-/)
   const o = treeOutline('treePuffy'); assert.match(o.customProgramCacheKey(), /^treeOutline-leaf-/); assert.ok(o.vertexShader.includes('// @season-scale'))

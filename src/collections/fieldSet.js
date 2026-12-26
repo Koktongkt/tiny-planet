@@ -1,5 +1,5 @@
 // Review only. Catalogue keys are never written to inventory here.
-import {Shape,ExtrudeGeometry,Box3,CylinderGeometry,Vector3,LatheGeometry,Vector2} from 'three'
+import {Shape,ExtrudeGeometry,Box3,CylinderGeometry,Vector3,LatheGeometry,Vector2,Matrix4,TubeGeometry,CatmullRomCurve3,BufferGeometry,Float32BufferAttribute} from 'three'
 import {Builder,mkOutline} from '../props/kit.js'
 const {PI,sin,cos}=Math, tau=PI*2
 const leaf='#669842',lime='#aacb54',fir='#306b56',cream='#ffedbf',snow='#fff9e9',gold='#f8b439',bark='#8e5237',tan='#cc8c51',rose='#ed726a',pink='#ffb2ba',sky='#74cacc',navy='#355584',violet='#9674cc',ink='#50352e'
@@ -423,6 +423,65 @@ add('snowdrop','Snowdrop','flower',({axis,oval,leaves})=>{
  axis([-8,0,0],[-8,78,0],2,leaf);axis([-8,78,0],[11,83,0],2,leaf);axis([11,83,0],[18,74,0],2,leaf)
  each(5,(i,a)=>oval(18+8*sin(a),60,8*cos(a),6,17,6,snow,.35*sin(a),-.35*cos(a)))
 },'Winter')
+// The birch grove (world/birchGrove.js). Bark, logs and sap come only from chopping a birch (world/BirchChop.jsx).
+const birchBark='#f3ebdc',birchBand='#6b5548',catkinGold='#e2cf6a'
+// a dark dash that lies on a round stem of radius r running along x
+const birchDash=(k,x,y,z,r,a,w)=>k.ball([1.5,.8,w],[x,y+r*cos(a),z+r*sin(a)],birchBand,{rot:[a,0,0],lo:true,out:false})
+area('09','Birch grove','forest')
+add('birch_bark','Birch bark','mushroom',({k})=>{
+ // one curling sheet, rolled up and tied with twine
+ const sheet=new Shape(),points=[]
+ for(let i=0;i<=30;i++){const a=i/30*9.2,r=9+a*1.75;points.push([cos(a)*r,sin(a)*r])}
+ points.forEach(([x,y],i)=>i?sheet.lineTo(x,y):sheet.moveTo(x,y))
+ for(const [x,y] of points.reverse()){const l=Math.hypot(x,y);sheet.lineTo(x*(l+3)/l,y*(l+3)/l)}
+ const roll=new ExtrudeGeometry(sheet,{depth:74,bevelEnabled:false,curveSegments:1}).translate(0,0,-37).rotateY(1.15)
+ k.add(roll,[0,26,0],'#f6eedf');roll.dispose()
+ k.within(new Matrix4().makeRotationY(1.15),()=>{
+  const at=(a,z,out=0)=>new Vector3(cos(a)*(11.8+a*1.75+out),26+sin(a)*(11.8+a*1.75+out),z)
+  each(13,i=>{const a=6.9+i*.618%1*2.1,z=i*5.2-31;if(Math.abs(z-2)>=5)k.ball([3.6+i%3*1.7,.8,1.25],at(a,z).toArray(),birchBand,{rot:[0,0,a+PI/2],lo:true,out:false})})
+  const wrap=[];for(let i=0;i<=26;i++)wrap.push(at(2.95+i/26*6.2,2,1))
+  for(const dz of [0,4.4]){const twine=new TubeGeometry(new CatmullRomCurve3(wrap.map(v=>v.clone().setZ(v.z+dz))),26,1.9,6);k.add(twine,[0,0,0],tan,{out:false});twine.dispose()}
+  k.ball([4.6,3,4.6],at(7.6,4,2).toArray(),'#b87440',{lo:true})
+ })
+},'A roll of white bark, tied with twine. Chop a birch to peel one.')
+add('birch_log','Birch log','wood',({axis,ring,disc,oval,k})=>{
+ axis([-62,25,0],[62,25,0],24,birchBark,24,16)
+ for(const s of [-1,1]){axis([s*60,25,0],[s*64.5,25,0],20.5,'#e8bd80',20.5,16);k.ring(13,1.3,[s*64.8,25,0],tan,{rot:[0,PI/2,0],out:false});k.ring(6,1.2,[s*64.8,25,0],tan,{rot:[0,PI/2,0],out:false})}
+ each(15,i=>birchDash(k,i*7.7-54,25,0,23.8,-.9+i*.618%1*3.6,5+i%3*3.4))
+ axis([18,42,8],[27,62,16],7,birchBark,6);axis([26.4,60.6,15.4],[27.4,62.8,16.4],4.8,'#e8bd80',4.8)
+ k.leaf([26,54,13],30,1.1,.6,'#a9cc52',{w:.66});k.leaf([24,50,13],25,-.4,.9,lime,{w:.66})
+},'A short white log with pale rings. Chop a birch for one.')
+add('birch_sap','Birch sap','mushroom',({lathe,disc,ring,oval,k})=>{
+ lathe([[0,0],[21,0],[25,5],[25,38],[19,47],[14,51],[14,58],[17,60],[17,64],[11,64],[11,52],[0,48]],'#eaf4e4')
+ lathe([[0,3],[25.6,4],[25.6,34],[0,34]],'#f3dda0');ring(0,34,0,25,1.3,'#fff6d8')
+ disc(0,67,0,12,9,tan);ring(0,53,0,15,1.9,'#b87440')
+ oval(-15,22,20.5,2.2,9,1.6,snow,0)
+ k.leaf([4,44,21],24,.75,-.7,'#a9cc52',{w:.7});k.leaf([-1,45,21],19,-.8,-.6,'#90b944',{w:.7})
+},'Clear, faintly sweet sap in a corked jar. It drips from a chopped birch.')
+add('catkin','Birch catkins','flower',({axis,oval,k})=>{
+ const twig=[[-36,58],[-14,70],[10,74],[34,68]]
+ for(let i=0;i<3;i++)axis([...twig[i],0],[...twig[i+1],0],3.4-i*.5,bark)
+ for(const [i,[x,y,z,l]] of [[-20,66,5,44],[2,72,-3,54],[22,71,5,40]].entries()){
+  axis([x,y,0],[x,y-8,z],1.3,'#8aa646');oval(x+1,y-9-l*.5,z,5.6,l*.53,5.6,catkinGold,.03*(i-1))
+  for(let j=0;j<22;j++){const u=(j+.5)/11-1,a=j*2.4,r=5.5*Math.sqrt(1-u*u*.94);k.ball([1.8,2.3,1.3],[x+1+sin(a)*r,y-9-l*.5-u*l*.5,z+cos(a)*r],j%3?'#c3a743':'#f3e59a',{rot:[0,a,.5],lo:true,out:false})}
+ }
+ k.leaf([-30,62,0],30,-1.3,.5,'#a9cc52',{w:.62});k.leaf([12,74,0],30,.5,1,'#c6dd74',{w:.62});k.leaf([33,68,0],32,1.5,.4,'#90b944',{w:.62})
+},'Soft golden tassels that hang from the birches in spring.')
+add('eggshell','Blue eggshell','shell',({k,dot})=>{
+ // half a hatched shell with a zigzag rim, a dropped chip and a few straws of its nest
+ const profile=[],pos=[],faces=[[],[]],N=18
+ for(let i=0;i<=12;i++){const a=i/12*1.78;profile.push([sin(a)*27,34-cos(a)*34])}
+ for(const inset of [0,2.2])for(let i=0;i<=12;i++)for(let j=0;j<N;j++){const a=j/N*tau,r=Math.max(0,profile[i][0]-inset);pos.push(r*sin(a),profile[i][1]+(i<3?inset:0)+(i===12?j%2?7:-3:0),r*cos(a))}
+ const S=13*N
+ for(const side of [0,1])for(let i=0;i<12;i++)for(let j=0;j<N;j++){const a=side*S+i*N+j,b=side*S+i*N+(j+1)%N,c=a+N,d=b+N;faces[side].push(...(side?[a,c,b,b,c,d]:[a,b,c,b,d,c]))}
+ for(let j=0;j<N;j++){const a=12*N+j,b=12*N+(j+1)%N;faces[1].push(a,b,a+S,b,b+S,a+S)}
+ k.within(new Matrix4().makeRotationZ(-.42).setPosition(-6,8,0),()=>{
+  for(const side of [0,1]){const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(pos,3));g.setIndex(faces[side]);g.computeVertexNormals();k.add(g,[0,0,0],side?'#fff6e4':'#9ed6d4',{out:!side});g.dispose()}
+  for(let i=0;i<16;i++){const q=.75+i*.618%1*.72,a=i*2.4;dot(sin(q)*26.6*sin(a),34-cos(q)*33.6,sin(q)*26.6*cos(a),1.1+i%3*.6,'#8a6a52')}
+ })
+ k.ball([13,4,10],[33,5,16],'#9ed6d4',{rot:[.25,.5,-.3]});k.ball([10,2,7.6],[33.6,7.6,16.6],'#fff6e4',{rot:[.25,.5,-.3],out:false})
+ each(7,i=>k.leaf([-6,0,0],40,i*.9,.18,i%2?'#c9a15a':'#a8bb5a',{w:.3,out:false}))
+},'A chick hatched and left this behind. The museum would love it.')
 const palette={
  forest:['#886141','#819e4b'],meadow:['#a5754c','#a7c45b'],field:['#946441','#c1a952'],
  farm:['#a06839','#e4ad65'],lake:['#427b91','#85cec6'],coast:['#c58e5b','#f4d397'],

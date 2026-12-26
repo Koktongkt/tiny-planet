@@ -2,11 +2,15 @@
 // items/home.js. Room units (she is ~0.39 tall), front = +z, y = 0 at the item's base.
 // Wall-mounted items (tags: 'wall') have their back on z = 0 and stick out toward +z; the caller sets their height.
 import * as THREE from 'three'
-import { defineProp } from '../kit.js'
-import { pictureMat } from './softMats.js'
+import { defineProp as define, bakeShape } from '../kit.js'
+import { pictureMat, flat, petals, heart } from './softMats.js'
+import { bloom, pot, POT_PAL } from './plants.js'
+const defineProp = (id, meta, build) => define(id, { ...meta, fit: true }, build) // small round parts get light shapes (kit.js)
 
 const PI = Math.PI
 const panel = (k, size, pos, name, line = 'trim', r = 0.02) => { k.box([size[0] + 0.012, size[1] + 0.012, size[2]], [pos[0], pos[1], pos[2] - 0.003], line, { r: r + 0.004, out: false, hi: 0 }); k.box(size, pos, name, { r, out: false }) }
+// a little paper flag, point down
+const FLAG = () => bakeShape('flag', () => { const f = new THREE.Shape(); f.moveTo(-0.024, 0); f.lineTo(0.024, 0); f.lineTo(0, -0.042); f.lineTo(-0.024, 0); return new THREE.ExtrudeGeometry(f, { depth: 0.002, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 1 }) })
 const BOOKS = ['#d9655b', '#5f8fc4', '#e8a24a', '#8cc084', '#c97b9a', '#f6ead2', '#7a5236', '#4f9a5e']
 
 // ---------- kitchen ----------
@@ -27,6 +31,15 @@ defineProp('counter', { name: 'Kitchen counter', size: [0.88, 0.34, 0.27], tags:
   k.puff([0.05, 0.022, 0.035], [0.02, 0.238, 0.03], 'quilt', { bulge: 0.4, out: false })
 })
 
+// her cooking pot on the hob, the teapot and a teacup (base on y = 0)
+defineProp('cookPot', { name: 'Cooking pot', size: [0.15, 0.11, 0.12], tags: ['kitchen'], pal: { pot: '#f08a3a', ear: '#d9722a', lid: '#e0782c' }, opts: { shadow: false } }, k => {
+  k.pill([0.058, 0.076], [0, 0.038, 0], 'pot', { bevel: 0.2, seg: 22 }); for (const s of [-1, 1]) k.box([0.02, 0.013, 0.03], [s * 0.066, 0.06, 0], 'ear', { r: 0.005, out: false })
+  k.dome([0.06, 0.022, 0.06], [0, 0.077, 0], 'lid'); k.ball(0.01, [0, 0.103, 0], '#8a5634', { out: false }) })
+defineProp('teapot', { name: 'Teapot', size: [0.14, 0.09, 0.09], tags: ['kitchen'], pal: { pot: '#8cc084', knob: '#8a5634' }, opts: { shadow: false } }, k => {
+  k.ball([0.045, 0.038, 0.045], [0, 0.04, 0], 'pot', { lo: [18, 12] }); k.cone([0.012, 0.045], [0.05, 0.05, 0], 'pot', { n: 10, rot: [0, 0, -1], out: false }); k.ball(0.012, [0, 0.08, 0], 'knob', { out: false }); k.ring(0.022, 0.0055, [-0.045, 0.045, 0], 'knob', { out: false }) })
+defineProp('teacup', { name: 'Teacup', size: [0.034, 0.035, 0.034], tags: ['kitchen'], pal: { cup: '#fffaf0', tea: '#c98a4a' }, opts: { shadow: false } }, k => {
+  k.pill([0.017, 0.034], [0, 0.018, 0], 'cup', { bevel: 0.12, seg: 14 }); k.pill([0.0142, 0.002], [0, 0.0346, 0], 'tea', { seg: 14, out: false, hi: 0 }) })
+
 defineProp('jarShelf', { name: 'Jar shelf', size: [0.5, 0.16, 0.12], tags: ['kitchen', 'wall'], pal: { board: 'wood', bracket: 'woodDark', glass: '#f8f2e4', lid: 'wood' } }, (k) => {
   k.box([0.5, 0.024, 0.11], [0, 0, 0.055], 'board', { r: 0.01 })
   for (const x of [-0.19, 0.19]) k.box([0.022, 0.07, 0.07], [x, -0.04, 0.035], 'bracket', { r: 0.008 })
@@ -44,22 +57,49 @@ defineProp('bookShelf', { name: 'Book shelf', size: [0.44, 0.17, 0.13], tags: ['
   for (let i = 0; i < 3; i++) k.box([0.1 - i * 0.01, 0.022, 0.08], [0.15, 0.024 + i * 0.023, 0.06], BOOKS[(i * 3 + 2) % 8], { r: 0.006, rot: [0, i * 0.25, 0] })
 })
 
-defineProp('firewood', { name: 'Firewood', size: [0.26, 0.2, 0.2], tags: ['kitchen', 'outdoor'], pal: { bark: '#9a5e36', bark2: '#b0703f', ring: '#f0c890' } }, (k, o) => {
+// one chubby log lying along z from the origin: knobbly bark with darker grooves, a cream end with rings at each side
+function log(k, r, len, turn = 0, o = {}) {
+  const c = o.light ? 'bark2' : 'bark'
+  k.pill([r, len], [0, 0, 0], c, { rot: [PI / 2, 0, 0], bevel: 0.07, seg: 18, belly: 0.05 })
+  for (let i = 0; i < 6; i++) { const a = turn + i / 6 * PI * 2, l = len * (0.34 + (i % 3) * 0.12); k.ball([r * 0.09, r * 0.09, l / 2], [Math.cos(a) * r * 1.02, Math.sin(a) * r * 1.02, (i % 2 ? 1 : -1) * len * 0.14], 'groove', { out: false, lo: [6, 5], hi: 0 }) }
+  for (const s of [-1, 1]) for (const [q, d, n] of [[0.84, 0, 'ring'], [0.6, 0.0012, 'ringDark'], [0.46, 0.0024, 'ring'], [0.2, 0.0036, 'ringDark']]) k.pill([r * q, 0.004], [r * 0.05 * (0.84 - q), 0, s * (len / 2 + d)], n, { rot: [PI / 2, 0, 0], seg: 16, out: false, hi: 0, shade: 0.05 })
+  if (o.stub) k.within(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.5, 0, o.stub)).setPosition(-Math.sin(o.stub) * r * 1.1, Math.cos(o.stub) * r * 1.1, len * 0.16), () => { k.pill([r * 0.34, r * 0.8], [0, 0, 0], c, { bevel: 0.12, seg: 12 }); k.pill([r * 0.26, 0.004], [0, r * 0.4, 0], 'ring', { seg: 12, out: false, hi: 0 }) })
+}
+const LOG_PAL = { bark: '#a0653c', bark2: '#b97a49', groove: '#80492b', ring: '#f6d6a2', ringDark: '#dba566' }
+defineProp('log', { name: 'Log', size: [0.044, 0.044, 0.13], tags: ['kitchen'], pal: LOG_PAL, opts: { shadow: false } }, k => log(k, 0.024, 0.13, 0.4))
+defineProp('firewood', { name: 'Firewood', size: [0.26, 0.2, 0.2], tags: ['kitchen', 'outdoor'], pal: { ...LOG_PAL, rack: 'woodDark', knob: 'woodLight', cap: '#e8695c' } }, (k, o) => {
+  // a little rack holds the stack: two rails with a round-topped post at each corner
+  for (const z of [-0.062, 0.062]) { k.stick([0.011, 0.27], [0, 0.011, z], 'rack', { rot: [0, 0, PI / 2] }); for (const s of [-1, 1]) { k.stick([0.011, 0.12], [s * 0.124, 0.06, z], 'rack'); k.ball(0.0165, [s * 0.124, 0.122, z], 'knob', { lo: [12, 8] }) } }
   ;[[0, 0], [1, 0], [2, 0], [0.5, 1], [1.5, 1], [1, 2]].forEach(([i, r], n) => {
     if (o.looseTop && n === 5) return
-    const x = -0.075 + i * 0.075, y = 0.038 + r * 0.065
-    k.pill([0.036, 0.2], [x, y, 0], n % 2 ? 'bark' : 'bark2', { rot: [PI / 2, 0, 0], bevel: 0.08 }); k.pill([0.03, 0.004], [x, y, 0.1], 'ring', { rot: [PI / 2, 0, 0], out: false }) })
+    const len = 0.186 + (n * 7 % 4) * 0.008
+    k.within(new THREE.Matrix4().makeRotationY(((n * 5) % 3 - 1) * 0.035).setPosition(-0.076 + i * 0.076, 0.04 + r * 0.064, ((n * 3) % 4 - 1.5) * 0.004), () => log(k, 0.037 - (n % 3) * 0.0015, len, n * 1.1, { light: n % 2 === 1, stub: n === 4 ? -0.8 : 0 })) })
+  // two tiny toadstools on the upper log
+  for (const [x, y, z, s] of [[-0.062, 0.136, 0.062, 1.15], [-0.078, 0.127, 0.036, 0.8]]) { k.pill([0.005 * s, 0.018 * s], [x, y + 0.009 * s, z], 'cream', { bevel: 0.4, seg: 10, out: false }); k.dome([0.014 * s, 0.011 * s, 0.014 * s], [x, y + 0.016 * s, z], 'cap'); for (const [dx, dz] of [[0.005, 0.005], [-0.006, 0.002], [0.001, -0.007]]) k.ball(0.0022 * s, [x + dx * s, y + 0.0255 * s, z + dz * s], 'white', { out: false, lo: [6, 5] }) }
 })
 
 // ---------- desk corner ----------
-defineProp('desk', { name: 'Desk', size: [0.56, 0.44, 0.32], tags: ['study'], pal: { top: 'woodLight', body: 'wood', panel: 'woodLight', knob: 'woodDark', mat: '#6aa883', lamp: 'brass', shade: '#8fc062' } }, (k) => {
-  k.box([0.56, 0.026, 0.32], [0, 0.235, 0], 'top', { r: 0.014 })
-  k.box([0.18, 0.21, 0.28], [-0.18, 0.11, 0], 'body', { r: 0.03, belly: 0.04 })
-  for (const y of [0.065, 0.16]) { panel(k, [0.15, 0.075, 0.016], [-0.18, y, 0.142], 'panel'); k.knob([-0.18, y, 0.155], 'knob', 0.013) }
-  for (const s of [-1, 1]) k.stick([0.02, 0.23], [0.24, 0.112, s * 0.12], 'body', { taper: -0.2 })
-  k.box([0.2, 0.006, 0.15], [0.05, 0.25, 0.04], 'mat', { r: 0.004, rot: [0, 0.12, 0], pattern: 'grid', tile: 5, out: false })
-  k.puff([0.11, 0.06, 0.09], [-0.16, 0.282, -0.06], '#f2e2c4', { bulge: 0.15 }); k.box([0.115, 0.012, 0.095], [-0.16, 0.317, -0.06], '#e2cda8', { r: 0.004 })
-  k.pill([0.022, 0.06], [0.2, 0.278, 0.09], 'orange', { bevel: 0.3 }); for (const [dx, c] of [[-0.008, '#d9655b'], [0.008, '#5f8fc4'], [0, '#ffd36e']]) k.stick([0.004, 0.07], [0.2 + dx, 0.31, 0.09 + dx], c, { rot: [dx * 10, 0, dx * 14], out: false })
+defineProp('desk', { name: 'Desk', size: [0.56, 0.44, 0.32], tags: ['study'], pal: { top: 'woodLight', body: 'wood', panel: 'woodLight', knob: 'woodDark', mat: '#f6b7bf', matIn: '#fbd5d6', lamp: 'brass', shade: '#8fc062' } }, (k) => {
+  const at = (x, y, z, ry = 0) => new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), S = 0.2485 // S: the desk top's surface
+  k.box([0.57, 0.034, 0.33], [0, 0.2315, 0], 'top', { r: 0.0165 })
+  k.box([0.19, 0.205, 0.28], [-0.175, 0.115, 0], 'body', { r: 0.045, belly: 0.05 }); for (const s of [-1, 1]) k.ball([0.024, 0.016, 0.024], [-0.175 + s * 0.066, 0.012, 0.09], 'knob', { lo: [12, 8] })
+  for (const [y, c] of [[0.066, 'panel'], [0.157, 'panel']]) { k.box([0.16, 0.088, 0.014], [-0.175, y, 0.139], 'trim', { r: 0.03, out: false, hi: 0 }); k.box([0.146, 0.074, 0.036], [-0.175, y, 0.14], c, { r: 0.017, out: false })
+    k.within(new THREE.Matrix4().makeRotationX(PI / 2).setPosition(-0.175, y, 0.161), () => flat(k, heart(0.016), 0, 0.009, '#e8737c')) }
+  for (const s of [-1, 1]) { k.stick([0.022, 0.2], [0.235, 0.12, s * 0.115], 'body', { taper: 0.22 }); k.ball([0.021, 0.019, 0.021], [0.235, 0.02, s * 0.115], 'knob', { lo: [12, 8] }) }
+  k.stick([0.012, 0.25], [0.235, 0.075, 0], 'body', { rot: [PI / 2, 0, 0] })
+  // scalloped felt mat with her sketchbook open on it, a crayon heart half drawn
+  k.within(at(0.012, S, 0.045, 0.1), () => { flat(k, petals(0.118, 0.092, 14, 0.09, 0.8), 0, 0.004, 'mat'); flat(k, petals(0.1, 0.075, 14, 0.05, 0.8), 0.003, 0.002, 'matIn')
+    for (const s of [-1, 1]) k.box([0.066, 0.008, 0.088], [s * 0.034, 0.0105, 0], 'paper', { r: 0.004, rot: [0, 0, s * 0.1], out: true }); k.box([0.142, 0.004, 0.096], [0, 0.006, 0], '#7fb0d8', { r: 0.002, out: false })
+    k.within(new THREE.Matrix4().makeRotationZ(0.1).setPosition(0.034, 0.0142, 0.002), () => flat(k, heart(0.017), 0, 0.0014, '#e8737c')); for (const z of [-0.026, -0.01, 0.006]) k.box([0.04, 0.0014, 0.004], [-0.034, 0.0156, z], '#d8c6ae', { r: 0.0006, seg: 1, rot: [0, 0, -0.1], out: false })
+    k.stick([0.004, 0.07], [0.058, 0.019, 0.04], '#f2a24a', { rot: [PI / 2, 0, -0.9], order: 'YXZ' }) })
+  // a cat pen pot, books with a cocoa mug, and a jar of flowers
+  k.within(at(0.226, S, 0.03, -0.25), () => { k.pill([0.027, 0.05], [0, 0.025, 0], 'cream', { bevel: 0.36, belly: 0.12 }); for (const s of [-1, 1]) { k.cone([0.0105, 0.018], [s * 0.0165, 0.056, 0.012], '#a5785a', { rot: [0, 0, -s * 0.3], n: 8 }); k.ball([0.0028, 0.0036, 0.002], [s * 0.0105, 0.031, 0.0275], 'ink', { out: false, lo: [6, 5] }); k.ball([0.005, 0.003, 0.002], [s * 0.017, 0.023, 0.0255], 'rose', { out: false, lo: [6, 5] }) } k.ball([0.0032, 0.0022, 0.002], [0, 0.0255, 0.0305], '#8a5a48', { out: false, lo: [6, 5] })
+    for (const [x, z, c, h, t] of [[-0.009, -0.006, '#e8737c', 0.075, 0.16], [0.002, -0.011, '#7fb0d8', 0.085, 0], [0.011, -0.004, '#8cc084', 0.07, -0.2]]) { k.stick([0.0045, h], [x, 0.03 + h / 2, z], c, { rot: [-0.08, 0, t], out: false }); k.cone([0.0045, 0.01], [x - Math.sin(t) * h / 2, 0.03 + h / 2 + Math.cos(t) * h / 2, z - 0.003], 'cream', { rot: [-0.08, 0, t], n: 8, out: false }) } })
+  ;[['#8cc084', 0.13, 0.05], ['#f4b26a', 0.116, -0.12]].forEach(([c, w, r], i) => k.within(at(-0.19, S + 0.0125 + i * 0.025, -0.07, r), () => { k.box([w, 0.024, 0.088], [0, 0, 0], c, { r: 0.006 }); k.box([w - 0.008, 0.015, 0.006], [0, 0, 0.0425], 'paper', { r: 0.002, seg: 1, out: false }) }))
+  k.within(at(-0.19, S + 0.05, -0.07, 0.5), () => { k.pill([0.027, 0.036], [0, 0.018, 0], '#9fd0ee', { bevel: 0.35, belly: 0.1 }); k.pill([0.022, 0.004], [0, 0.034, 0], '#9a6240', { out: false }); k.ring(0.012, 0.004, [0.031, 0.018, 0], '#9fd0ee', { out: false }); for (const [x, z] of [[-0.007, 0.004], [0.007, -0.003]]) k.ball([0.006, 0.004, 0.006], [x, 0.037, z], 'white', { out: false, lo: [6, 5] }) })
+  k.within(at(-0.062, S, -0.1), () => { k.pill([0.023, 0.042], [0, 0.021, 0], '#d8eef0', { bevel: 0.4, belly: 0.14 }); k.ring(0.0185, 0.004, [0, 0.042, 0], 'white', { rot: [PI / 2, 0, 0], out: false })
+    for (const [a, r, y, c] of [[0.3, 0.006, 0.098, 'white'], [2.2, 0.021, 0.08, '#f9bccb'], [4.2, 0.021, 0.086, '#ffdf8a']]) { k.stick([0.0026, y - 0.034], [Math.sin(a) * r * 0.55, (y + 0.034) / 2, Math.cos(a) * r * 0.55], 'leafDark', { out: false }); bloom(k, [Math.sin(a) * r, y, Math.cos(a) * r], 0.021, c, c === '#ffdf8a' ? 'orange' : 'quilt', a, 0.5) } })
+  k.pill([0.021, 0.008], [0.145, 0.252, 0.14], '#8a5634', { bevel: 0.3, out: false }) // the lamp switch's base; its button moves (home/Activities.jsx)
   // brass gooseneck desk lamp, as in the concept: round foot, an S-curved neck, a dome shade over a big glowing bulb
   const lx = 0.17, lz = -0.08, ly = 0.248
   k.pill([0.042, 0.016], [lx, ly + 0.008, lz], 'lamp', { bevel: 0.45 }); k.ball([0.016, 0.01, 0.016], [lx, ly + 0.02, lz], 'lamp', { out: false })
@@ -70,12 +110,24 @@ defineProp('desk', { name: 'Desk', size: [0.56, 0.44, 0.32], tags: ['study'], pa
   k.ball([0.034, 0.03, 0.034], [sx - 0.004, sy - 0.004, lz], '#fff1c4', { glow: true }); k.halo([sx - 0.006, sy - 0.03, lz], 0.13)
 })
 
-defineProp('pegboard', { name: 'Pegboard', size: [0.42, 0.28, 0.05], tags: ['study', 'wall'], pal: { board: '#e6b47c', frame: 'woodDark', tool: '#6a6270' } }, (k) => {
-  k.box([0.42, 0.26, 0.018], [0, 0.13, 0.009], 'board', { r: 0.012 })
-  for (const s of [-1, 1]) { k.box([0.024, 0.28, 0.026], [s * 0.21, 0.13, 0.013], 'frame', { r: 0.008 }); k.box([0.44, 0.024, 0.026], [0, 0.13 + s * 0.13, 0.013], 'frame', { r: 0.008 }) }
-  for (let i = 0; i < 5; i++) { const x = -0.15 + i * 0.075; k.ball(0.007, [x, 0.215, 0.022], 'frame', { out: false })
-    if (i % 2) { k.box([0.014, 0.1, 0.01], [x, 0.155, 0.026], 'tool', { r: 0.005 }); k.ring(0.018, 0.006, [x, 0.095, 0.026], 'tool', { out: false }) }
-    else { k.stick([0.011, 0.06], [x, 0.18, 0.028], ['#d9655b', '#e8a24a', '#5f8fc4'][i / 2], {}); k.box([0.012, 0.06, 0.008], [x, 0.125, 0.028], 'tool', { r: 0.004, out: false }) } }
+defineProp('pegboard', { name: 'Pegboard', size: [0.42, 0.28, 0.05], tags: ['study', 'wall'], pal: { board: '#fbe3c8', frame: 'wood', hole: '#e3bd95', tool: '#8d8490' } }, (k) => {
+  const wall = (x, y, z, rz = 0) => new THREE.Matrix4().makeRotationZ(rz).multiply(new THREE.Matrix4().makeRotationX(PI / 2)).setPosition(x, y, z) // a flat() piece hung on the board
+  k.box([0.45, 0.3, 0.026], [0, 0.13, 0.011], 'frame', { r: 0.013 }); k.box([0.412, 0.262, 0.012], [0, 0.13, 0.021], 'board', { r: 0.006, seg: 2, out: false, hi: 0 })
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 9; i++) k.ball([0.0032, 0.0032, 0.0015], [-0.18 + i * 0.045, 0.03 + j * 0.052, 0.0272], 'hole', { out: false, hi: 0, lo: [6, 4] })
+  // paper bunting along the top
+  for (let i = 0; i < 6; i++) { const t = (i + 0.5) / 6 * 2 - 1, y = 0.262 - 0.022 * (1 - t * t); k.within(new THREE.Matrix4().makeRotationZ(t * 0.13).setPosition(t * 0.2, y, 0.034), () => k.add(FLAG(), [0, 0, 0], ['#f3a3a8', '#ffd98a', '#a9d8b4'][i % 3], { hi: 0 })) }
+  for (let i = 0; i < 6; i++) { const f = u => 0.263 - 0.022 * (1 - u * u), a = i / 3 - 1, b = a + 1 / 3; k.stick([0.0025, 0.07], [(a + b) * 0.1, (f(a) + f(b)) / 2, 0.036], 'cream', { rot: [0, 0, PI / 2 + Math.atan2(f(b) - f(a), 0.0667)], out: false }) }
+  // tools with candy handles: scissors, brush, little hammer
+  for (const s of [-1, 1]) { k.ring(0.0165, 0.005, [0.03 + s * 0.017, 0.165, 0.034], '#e8737c'); k.box([0.011, 0.075, 0.006], [0.03 - s * 0.006, 0.112, 0.033], 'tool', { r: 0.003, rot: [0, 0, s * 0.16] }) }
+  k.stick([0.0095, 0.075], [0.098, 0.165, 0.034], '#7fb0d8'); k.pill([0.0095, 0.014], [0.098, 0.123, 0.034], 'brass', { bevel: 0.2, seg: 12, out: false }); k.puff([0.026, 0.036, 0.013], [0.098, 0.1, 0.034], '#f4b26a', { bulge: 0.3 })
+  k.stick([0.009, 0.1], [0.158, 0.13, 0.034], '#8cc084'); k.pill([0.0155, 0.05], [0.158, 0.178, 0.036], 'tool', { rot: [0, 0, PI / 2], bevel: 0.3, seg: 14 })
+  // a snapshot of Mochi, a heart, and a shelf of yarn
+  k.within(new THREE.Matrix4().makeRotationZ(-0.09).setPosition(-0.142, 0.17, 0.03), () => { k.box([0.078, 0.086, 0.005], [0, 0, 0], 'white', { r: 0.002, seg: 1 }); k.box([0.062, 0.056, 0.003], [0, 0.008, 0.003], '#bfe0ec', { r: 0.001, seg: 1, out: false, hi: 0 })
+    k.ball([0.02, 0.0165, 0.003], [0, 0.002, 0.005], '#fff1dc', { out: false, hi: 0, lo: [14, 8] }); for (const s of [-1, 1]) { k.cone([0.0075, 0.013], [s * 0.0125, 0.018, 0.0045], '#7a5a4c', { rot: [0, 0, -s * 0.35], n: 6, out: false }); k.ball([0.0025, 0.003, 0.0015], [s * 0.0085, 0.003, 0.0082], 'ink', { out: false, lo: [6, 4] }) } k.ball([0.0085, 0.0065, 0.0015], [0, -0.004, 0.0075], '#b99178', { out: false, hi: 0, lo: [8, 5] }); k.ball([0.006, 0.006, 0.004], [0, 0.041, 0.004], '#e8737c', { lo: [8, 6], out: false }) })
+  k.within(wall(-0.066, 0.18, 0.027, 0.12), () => flat(k, heart(0.022), 0, 0.009, '#f3a3a8', { out: true }))
+  k.box([0.19, 0.012, 0.044], [-0.1, 0.052, 0.045], 'frame', { r: 0.005 })
+  for (const [x, r, c, d] of [[-0.165, 0.021, '#f3a3a8', '#e58a94'], [-0.12, 0.024, '#a9d8b4', '#86c096'], [-0.075, 0.02, '#ffd98a', '#efb95c']]) { k.ball(r, [x, 0.057 + r, 0.046], c, { lo: [14, 10] }); for (const t of [-0.5, 0.35]) k.ring(r * 0.99, r * 0.09, [x, 0.057 + r, 0.046], d, { rot: [0.4, 0.5, t + x * 9], out: false }) }
+  k.pill([0.013, 0.03], [-0.032, 0.073, 0.046], '#fbf1dc', { bevel: 0.15, seg: 12 }); k.pill([0.0145, 0.02], [-0.032, 0.073, 0.046], '#9fc4e6', { bevel: 0.1, seg: 12, out: false })
 })
 
 // ---------- bath ----------
@@ -150,7 +202,7 @@ defineProp('archWall', { name: 'Arched wall', size: [0.6, 0.78, 0.1], tags: ['st
   const r = o.w / 2
   k.add(archWallGeo(o.w, o.h, o.d, o.openW, o.openH), [0, 0, 0], 'wall')
   k.archFrame(o.openW, o.openH, 0.03, o.d + 0.016, [0, 0, 0], 'trim')
-  if (o.h - r > 0.01) k.box([o.w + 0.03, 0.05, o.d + 0.03], [0, o.h - 0.02, 0], 'cap', { r: 0.02 })
+  if (o.h - r > 0.01) k.box([o.w + 0.03, 0.055, o.d + 0.04], [0, o.h, 0], 'cap', { r: 0.02 }) // stands proud of the wall's own top edge
 })
 // rectangular (or round-topped when h ~ w/2 + rect) wall with an arched hole, extruded and bevelled
 function archWallGeo(w, h, d, ow, oh) { const s = new THREE.Shape(), r = w / 2, ri = ow / 2
@@ -158,22 +210,29 @@ function archWallGeo(w, h, d, ow, oh) { const s = new THREE.Shape(), r = w / 2, 
   const p = new THREE.Path(); p.moveTo(-ri, 0); p.lineTo(ri, 0); p.lineTo(ri, oh); p.absarc(0, oh, ri, 0, PI, false); p.lineTo(-ri, 0); s.holes.push(p)
   const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 20 }); g.translate(0, 0, -d / 2); g.computeVertexNormals(); return g }
 
-defineProp('archWindow', { name: 'Arched window', size: [0.44, 0.48, 0.12], tags: ['structure', 'wall'], pal: { frame: 'woodLight', sill: 'wood', bar: 'woodLight', curtain: 'cream', tie: '#f2b04a', rod: 'woodDark', leaf: 'leaf' }, opts: { w: 0.36, h: 0.42, curtains: false, sillPlant: false } }, (k, o) => {
+defineProp('archWindow', { name: 'Arched window', size: [0.44, 0.48, 0.12], tags: ['structure', 'wall'], pal: { frame: 'woodLight', sill: 'wood', bar: 'woodLight', curtain: 'cream', tie: '#f2b04a', rod: 'woodDark', leaf: 'leaf', ...POT_PAL }, opts: { w: 0.36, h: 0.42, curtains: false, sillPlant: false } }, (k, o) => {
   const hr = o.h - o.w / 2
   k.archFrame(o.w, hr, 0.04, 0.05, [0, 0, 0.02], 'frame')
   k.box([0.022, o.h - 0.01, 0.016], [0, (o.h - 0.01) / 2, 0.01], 'bar', { r: 0.006, out: false }); k.box([o.w, 0.02, 0.016], [0, hr * 0.85, 0.01], 'bar', { r: 0.006, out: false })
   k.box([o.w + 0.12, 0.028, 0.11], [0, -0.02, 0.05], 'sill', { r: 0.012 })
+  if (o.rod) { k.stick([0.009, o.w + 0.22], [0, o.h + 0.05, 0.07], 'rod', { rot: [0, 0, PI / 2] }); for (const s of [-1, 1]) k.ball(0.017, [s * (o.w + 0.22) / 2, o.h + 0.05, 0.07], 'rod') }
   if (o.curtains) { // cream curtains gathered with tie-backs under a rod with round finials, as on the concept's kitchen window
     const ry = o.h + 0.05, rw = o.w + 0.22; k.stick([0.009, rw], [0, ry, 0.07], 'rod', { rot: [0, 0, Math.PI / 2] }); for (const s of [-1, 1]) k.ball(0.017, [s * rw / 2, ry, 0.07], 'rod')
     for (const s of [-1, 1]) { const x = s * (o.w / 2 + 0.03)
       k.puff([0.075, ry - 0.02, 0.025], [x, (ry - 0.02) / 2 + 0.01, 0.075], 'curtain', { bulge: 0.2, belly: -0.35 }); k.puff([0.08, 0.025, 0.035], [x, ry * 0.42, 0.08], 'tie', { bulge: 0.3 }) } }
-  if (o.sillPlant) { k.pill([0.028, 0.045], [o.w * 0.28, 0.017, 0.06], 'pot', { bevel: 0.3, belly: 0.1 }); k.clump([o.w * 0.28, 0.04, 0.06], 6, 0.045, { e: 0.6 }); k.daisy([o.w * 0.28 - 0.01, 0.085, 0.06], 0.03); k.daisy([o.w * 0.28 + 0.02, 0.075, 0.07], 0.026) }
+  if (o.sillPlant) k.within(new THREE.Matrix4().setPosition(o.w * 0.28, -0.006, 0.06), () => { pot(k, 0.028, 0.045, { saucer: false }); k.clump([0, 0.042, 0], 5, 0.045, { e: 0.6 })
+    for (const [a, r, y, c] of [[0.2, 0.012, 0.094, 'white'], [2.5, 0.02, 0.08, '#f9bccb'], [-1.6, 0.02, 0.086, 'white']]) { k.stick([0.0024, y - 0.04], [Math.sin(a) * r * 0.6, (y + 0.04) / 2, Math.cos(a) * r * 0.6], 'leafDark', { out: false }); bloom(k, [Math.sin(a) * r, y, Math.cos(a) * r], 0.02, c, 'quilt', a, 0.45) } })
 })
 
 // a wall timber: a squat round-edged post up the inside of the round wall, with a little corbel at the top
 defineProp('timber', { name: 'Wall timber', size: [0.07, 1.0, 0.05], tags: ['structure', 'wall'], pal: { wood: '#b27040', dark: 'woodDark' }, opts: { h: 1.0 } }, (k, o) => {
   k.box([0.06, o.h, 0.035], [0, o.h / 2, 0.018], 'wood', { r: 0.012, hi: 0.05 })
-  k.box([0.075, 0.05, 0.06], [0, o.h - 0.06, 0.03], 'dark', { r: 0.012 }); k.box([0.075, 0.04, 0.05], [0, 0.02, 0.025], 'dark', { r: 0.012 })
+  k.box([0.075, 0.05, 0.06], [0, o.h - 0.032, 0.03], 'dark', { r: 0.012 }); k.box([0.075, 0.04, 0.05], [0, 0.02, 0.025], 'dark', { r: 0.012 })
+})
+
+// a stubby post capping the wall's rim, with a round knob on top; `end` is the plain knob that finishes the rim at the door
+defineProp('rimPost', { name: 'Rim post', size: [0.13, 0.12, 0.13], tags: ['structure', 'wall'], pal: { wood: 'woodDark', knob: '#d8955a' }, opts: { end: false } }, (k, o) => {
+  k.box(o.end ? [0.07, 0.092, 0.145] : [0.105, 0.112, 0.155], [0, o.end ? 0.023 : 0.018, 0], 'wood', { r: 0.034 }); if (!o.end) k.ball([0.036, 0.03, 0.036], [0, 0.084, 0], 'knob', { lo: [16, 10] })
 })
 
 // the bed alcove's half-wall: a plaster wall whose top sweeps down in a quarter circle (tall at the room's wall,
@@ -184,8 +243,10 @@ defineProp('alcoveWall', { name: 'Alcove wall', size: [0.52, 0.85, 0.07], tags: 
   s.moveTo(0, 0); s.lineTo(len, 0); s.lineTo(len, low); for (let i = 1; i <= N; i++) s.lineTo(...pt(i / N * Math.PI / 2)); s.lineTo(0, 0)
   const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2 }); g.translate(0, 0, -d / 2); g.computeVertexNormals()
   k.add(g, [0, 0, 0], 'wall', { hi: 0.05 })
-  for (let i = 0; i < N; i++) { const p0 = pt(i / N * Math.PI / 2), p1 = pt((i + 1) / N * Math.PI / 2)
-    const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); k.box([L + 0.012, 0.035, d + 0.03], [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 + 0.008, 0], 'trim', { r: 0.01, rot: [0, 0, Math.atan2(p1[1] - p0[1], p1[0] - p0[0])], out: i % 2 === 0 }) }
+  // the timber along the curve is one bent piece, so its ink line runs unbroken
+  const curve = off => [...Array(N + 1)].map((_, i) => { const t = i / N * PI / 2, [x, y] = pt(t), nx = Math.cos(t) / len, ny = Math.sin(t) / (h - low), n = Math.hypot(nx, ny); return new THREE.Vector2(x + nx / n * off, y + ny / n * off) })
+  const band = new THREE.ExtrudeGeometry(new THREE.Shape([...curve(0.022), ...curve(-0.006).reverse()]), { depth: d + 0.014, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.007, bevelSegments: 2 }); band.translate(0, 0, -d / 2 - 0.007)
+  k.add(band, [0, 0, 0], 'trim')
   k.box([0.05, low + 0.03, d + 0.03], [len, (low + 0.03) / 2, 0], 'trim', { r: 0.012 })
   k.box([len + 0.02, 0.03, d + 0.03], [len / 2, 0.015, 0], 'cap', { r: 0.01, out: false })
 })
@@ -236,7 +297,7 @@ defineProp('steps', { name: 'Stone steps', size: [0.48, 0.06, 0.24], tags: ['out
 
 // a plain partition wall with a timber cap (pairs with archWall)
 defineProp('wallPanel', { name: 'Wall panel', size: [0.6, 0.8, 0.06], tags: ['structure'], pal: { wall: '#f8dcc4', cap: '#b06c3c' }, opts: { w: 0.6, h: 0.8, d: 0.06, shadow: false } }, (k, o) => {
-  k.box([o.w, o.h, o.d], [0, o.h / 2, 0], 'wall', { r: 0.012, hi: 0.06 }); k.box([o.w + 0.03, 0.05, o.d + 0.04], [0, o.h - 0.02, 0], 'cap', { r: 0.018 })
+  k.box([o.w, o.h, o.d], [0, o.h / 2, 0], 'wall', { r: 0.012, hi: 0.06 }); k.box([o.w + 0.03, 0.055, o.d + 0.04], [0, o.h, 0], 'cap', { r: 0.02 })
 })
 
 // a brass lantern hanging off a little wall bracket (bath, porch); back on z = 0
@@ -265,5 +326,8 @@ defineProp('armchair', { name: 'Reading armchair', size: [0.32, 0.34, 0.3], tags
   for (const [x, y] of [[-0.07, 0.25], [0, 0.27], [0.07, 0.25], [-0.035, 0.2], [0.035, 0.2]]) k.ball([0.01, 0.01, 0.005], [x, y, -0.068], 'button', { out: false })
   for (const s of [-1, 1]) { k.puff([0.065, 0.13, 0.27], [s * 0.125, 0.14, 0.0], 'body', { bulge: 0.2 }); k.pill([0.038, 0.27], [s * 0.125, 0.205, 0.0], 'top', { rot: [PI / 2, 0, 0], bevel: 0.2 }) }
   k.puff([0.2, 0.05, 0.21], [0, 0.148, 0.02], 'seat', { bulge: 0.6 })
-  k.puff([0.12, 0.012, 0.2], [0.1, 0.2, -0.05], 'throw', { bulge: 0.2, rot: [0.15, 0.35, 0.5], pattern: 'gingham', tile: 3, out: false })
+  // a plump gingham pillow, sitting on the seat and leaning on the back
+  k.within(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.3, 0.12, 0.1, 'YXZ')).setPosition(0.012, 0.229, -0.036), () => {
+    k.puff([0.115, 0.034, 0.1], [0, 0, 0], 'throw', { bulge: 0.55, rot: [PI / 2, 0, 0], pattern: 'gingham', tile: 3 })
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) k.ball(0.009, [sx * 0.056, sy * 0.049, 0], 'cream', { lo: [8, 6] }) })
 })

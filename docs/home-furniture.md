@@ -8,6 +8,7 @@ On 15 December 2026, KT approved Phases 1–4 for merge, including the shared fu
 KT approved Phases 5–7 with cooking animation removed, a cold stove until fuel is added, flowers clear of the bed, occasional visits from Pip and weather-responsive window light.
 KT approved Phase 8 for merge with the three wardrobe palettes, bedside storage, selectable books, daily journal and decorating controls. Door, drawer, book retrieval and writing animations are deferred for a later pass.
 On 25 December 2026 KT picked the picture mats and the softer furniture (below).
+On 26 December 2026 KT picked the wall rim with round posts, with the plants, logs, desk and window views (below).
 
 ## Player controls
 
@@ -50,7 +51,7 @@ The [household timings](../src/home/household.js) link the gesture and prop. Kee
 | Action | Motion and state |
 | --- | --- |
 | Cook | Cooking animation is paused for review. The pot stays closed. The existing recipe panel and auto-cook still call `finishDish` once on success. |
-| Water | [Watering](../src/art/chibi/watering.js) uses the indoor soil target to set the droplet trajectory. The can and droplets share camera layers. Separate foliage pivots at soil level. The day stamp is written once the stream reaches the pot. |
+| Water | [Watering](../src/art/chibi/watering.js) uses the indoor soil target to set the droplet trajectory. The can and droplets share camera layers. Leaves and flowers bend from the soil (see [plants](#plants-and-watering)). The day stamp is written once the stream reaches the pot. |
 | Curtains | The pair of pleated panels shares one opening fraction with the window sunlight. Closed panels stay still. |
 | Lamp | The brass button depresses at the switch event and the light fades to the saved setting. Check both the desk and the nightstand. |
 | Firewood | Walk to the shared reach point beside the pile and turn in place. Cancel an interrupted route. The solid flame layers start cold. Add a log is available all day. F tidies the pile without lighting it. The fuel timer begins when the log clears the opening and lasts three minutes of play. Sleep and Nap clear it, Rest does not. |
@@ -83,7 +84,7 @@ KT's picks, 25 December 2026, from drafts shown beside the room as it was:
 
 - **Mats:** B, "little pictures", over A (scalloped felt with daisies) and C (chunky braided wool). A ten-petal flower lies under the round table, Mochi's sleepy face in the kitchen and on the doorstep, the clover from the outside wall at the desk, and a cloud by the bed and in the bath. The beige mats they replace had no ink line and faded into the floor.
 - **Furniture:** all of the draft. Flower poufs, a pink cushion on the stool, a round scalloped tablecloth, puffy kitchen drawers with daisy knobs and a tea towel, a pink kettle on the stove, a round-topped wardrobe with heart cut-outs, a chunkier desk lamp with a green shade, and Mochi's portrait in a round frame.
-- **Room:** the timbers along the wall top are rounded, and the wall uses the props' warm ramp so its shaded side goes peach instead of brown.
+- **Room:** the timbers along the wall top were rounded (replaced a day later by one smooth rim, below), and the wall uses the props' warm ramp so its shaded side goes peach instead of brown.
 - **Kept as they were:** the bed, fridge, armchair and Mochi's cushion.
 
 The mats are in [softMats.js](../src/props/items/softMats.js). `flat(k, outline, y, h, colour)` cuts any outline into a soft flat piece, and `oval`, `petals`, `blobs` and `heart` draw the outlines. For a new mat, add a picture to `PICTURES` and place `<Prop id="pictureMat" opts={{ picture, w, d }} />`. Keep the ink line on the outside only, the height at or under 0.02 so feet stay on top, and small dots on the light sphere (`lo`). The doorstep mat belongs to the `steps` prop, so it also shows outside the cottage and on the title screen. The pouf's top stays at 0.103, where she and Mochi sit.
@@ -91,6 +92,33 @@ The mats are in [softMats.js](../src/props/items/softMats.js). `flat(k, outline,
 `flat` shares its vertices and has no underside, the drawer fronts are rounded boxes instead of puffs, and the timbers share vertices before the room batch copies them. The first build used extruded mats and puffed drawers and took the startup suite's `sceneMiB` to 269.37, over its 265 limit. This one measures 264.86 (main was 264.38), with the same look. That leaves 0.14 MiB, so measure `npm run perf:memory` before adding more to the room.
 
 Run `node --test tests/unit/soft-mats.test.mjs`.
+
+## Wall rim, plants, desk and window views
+
+KT asked for these on 26 December 2026 and picked the wall top from three drafts:
+
+- **Wall top:** B, one smooth rim with round-topped posts over the wall timbers, over A (the rim alone) and C (B with a scalloped cream trim). The old rim was a row of separate blocks, so its ink line kept breaking.
+- **Armchair:** the gingham pillow leans on the seat and no longer sinks into the back and arm.
+- **Plants:** domed soil with crumbs, pebbles and moss, a saucer, ribbed leaves on arching stems, and flowers with separate petals. The small pot beside Mochi's portrait is gone, at KT's request.
+- **Logs:** growth rings, bark grooves, a round-post rack and two toadstools.
+- **Desk:** heart drawer pulls, a scalloped felt mat with a sketchbook, a cat pen pot, books with a mug of cocoa, a flower jar, and a pegboard with bunting, a photo of Mochi and candy-handled tools.
+- **Windows:** a small modelled landscape instead of a painted picture.
+
+`RIM` in [interior.jsx](../src/home/interior.jsx) follows the wall from one side of the front door round to the other, and `sweep` rolls one rounded profile along it. `TIMBERS` places both the wall timbers' posts and the rim's.
+
+### Plants and watering
+
+[plants.js](../src/props/items/plants.js) holds the pots, soil, flowers and the three plants. `opts.part` splits a plant: the room bakes the `pot` into its static batch and [Activities](../src/home/Activities.jsx) draws the `leaves`. Each leaf carries a `hinge` attribute (the direction it leans and how freely it moves), which the fill and the ink both read in [leafBend.js](../src/home/leafBend.js). Thirsty plants droop. When the water lands the soil darkens, and the leaves ripple and lift. `besidePot` stands her on the nearest clear floor facing the pot. `flowerPot` is also used outside the cottage and on the title screen.
+
+### Window views
+
+[Outlook.jsx](../src/home/Outlook.jsx) models a village view (kitchen window and porthole) and a meadow with the windmill (left window) at real depth behind the wall. The shader keeps only what is seen through the opening, and leans the scene back so the high camera still sees the horizon. Time of day and rain tint it. Each window costs three draws, and none when it is off screen. The shapes are built once and owned by `memory.resources` as `cottage:outlook`. It loads with the activities, so it stays out of the startup download, and the loading cover waits for it.
+
+### Room cost
+
+Props marked `fit` in [kit.js](../src/props/kit.js) give small round parts only the facets their size can show. A single daisy had cost about 4,000 triangles. The alcove, bath walls, pots, pan and curtain rod now join the static batches. The room went from 144 draws and 888,000 triangles to 101 draws and about 658,000. Use `fit` for new small indoor pieces, and compare them close up beside the unfitted version.
+
+Run `node --test tests/unit/cottage-details.test.mjs`. In the room, water all three pots, sit in the armchair, and look through each window by day, at dusk and at night.
 
 ## Verification
 

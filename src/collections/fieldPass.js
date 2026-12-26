@@ -2,7 +2,7 @@ import {SUMMER_ONLY} from '../systems/seasonMode.js'
 import {seasonOf} from '../systems/weather.js'
 import {attachFieldBook} from './fieldLessons.js'
 import {registerWorkshop} from '../making/world.js'
-import {extraSpots,bonus,inWindow,sources} from './fieldPlus.js'
+import {extraSpots,bonus,inWindow,sources,spring} from './fieldPlus.js'
 import {fields} from './fieldSet.js'
 import {ITEMS,DRAWER_ITEMS} from '../game/items.js'
 import {Vector3} from 'three'
@@ -20,7 +20,7 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
  const seasonOverride=review?new URLSearchParams(location.search).get('fieldSeason'):null
  for(const [id,entry] of Object.entries(fields)){
   if(ITEMS[id]||sources.fishing.includes(id))continue
-  const category=extras.find(s=>s.item===id)?.zone||'meadow'
+  const zone=extras.find(s=>s.item===id)?.zone||(sources.birch.includes(id)?'grove':'meadow'),category=zone==='grove'?'forest':zone
   ITEMS[id]={name:entry.name,cat:['lake','harbour'].includes(category)?'water':category==='farm'?'meadow':category,desc:entry.note||entry.zone}
   DRAWER_ITEMS.add(id);registered.push(id)
  }
@@ -108,7 +108,7 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
     // Keep a margin around the existing visibility radius to avoid churn at the edge.
     if(r.find&&distance>(5.1/R)**2)bank.release(sp.item,r)
     const current=seasonOverride||T.season
-    const guest=rotation&&(season?.season.includes(rotation)||rotation==='spring'&&['spring_tea','gold_shoot'].includes(sp.item))
+    const guest=rotation&&(season?.season.includes(rotation)||rotation==='spring'&&spring.has(sp.item))
     const allowed=inWindow(sp.item,G.s.day,wet,T.night>.5,guest?rotation:current,rot.a)
     const present=allowed&&(seasonOverride||guest?sp.forage===undefined||sp.forage<season.n:sp.forage===undefined||sp.forage<(counts?.[sp.item]??Infinity))&&(!season||guest||season.season.includes(current))&&(!sp.night||T.night>.5)&&r.state!=='covered'
     if(!g||!present||!near){

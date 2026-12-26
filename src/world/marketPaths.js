@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {place} from '../world.js'
+import {place,pathDir} from '../world.js'
 import {spot,underSlot,studioPlane,entranceRoad,toPlane,SLOTS,slotCorners} from './square.js'
 
 const routes = [
@@ -18,6 +18,24 @@ function distance(x,y){
  best=Math.min(best,Math.hypot(x-a-t*dx,y-b-t*dy))
  }return best
 }
+// The market's ground belongs to its own side of the world path. How far a point is inside the path's centre line,
+// negative across the road, for the stretch in front of the gate.
+const road=(()=>{
+ let near=0,best=Infinity
+ for(let i=0;i<1200;i++){const d=pathDir(i*Math.PI/600).distanceToSquared(entranceRoad);if(d<best){best=d;near=i*Math.PI/600}}
+ return Array.from({length:81},(_,i)=>toPlane(pathDir(near+(i-40)*.012)))
+})()
+export function insideRoad(x,y){
+ let best=Infinity,inside=0
+ for(let i=1;i<road.length;i++){
+  const [a,b]=road[i-1],dx=road[i][0]-a,dy=road[i][1]-b
+  const t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy))),d=Math.hypot(x-a-t*dx,y-b-t*dy)
+  // the well, at the plane's origin, is on the inside
+  if(d<best){best=d;inside=Math.sign((dx*(y-b)-dy*(x-a))*(dy*a-dx*b))*d}
+ }
+ return inside
+}
+const VERGE=.32 // the path's half width and a stone's reach
 function at(x,y,lift,yaw=0){return place(spot(Math.hypot(x,y),Math.atan2(y,x)),lift,yaw)}
 const smooth = T.MathUtils.smoothstep
 function hash(x,y){
@@ -75,7 +93,7 @@ function sandDetails(tiles) {
  return tex
 }
 export function marketPaths(){
- const uvs=[],positions=[],colors=[],indices=[],tiles=[],earth=new T.Color('#f2d7a1')
+ const uvs=[],positions=[],colors=[],indices=[],earth=new T.Color('#f2d7a1')
  let seed=775
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  // Bake contact colour into the ground so both renderers see the same soft edge.
@@ -102,7 +120,7 @@ export function marketPaths(){
    const along=Math.max(0,Math.abs(dy*f.cos-dx*f.sin)-f.depth*.45)
    contact=Math.max(contact,1-T.MathUtils.smoothstep(Math.hypot(across,along),0,.16))
  }
- const alpha=Math.max(path,contact*.22)
+ const alpha=Math.max(path,contact*.22)*smooth(insideRoad(x,y),-.1,.02) // ends under the path
  tint.copy(earth)
  if(w>0){
    const shoulder=smooth(d,.17,width-.05), patches=noise(x*2.7,y*2.7)
@@ -120,13 +138,15 @@ export function marketPaths(){
  geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals()
  const dirt=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide}))
  dirt.renderOrder=-1
- const palette=['#b5a28f','#d5c5ab','#c3b59e','#e0c9a5']
+ const scattered=[], palette=['#b5a28f','#d5c5ab','#c3b59e','#e0c9a5']
  for(let j=-15;j<=15;j++)for(let i=-15;i<=15;i++){
  const x=i*.235+(rand()-.5)*.12,y=j*.225+(rand()-.5)*.12
  if(Math.hypot(x,y)<.50||distance(x,y)>.41||underSlot(x,y,.09)||rand()<.27)continue
  const offset=.009-entrance(x,y)*.002
- tiles.push({rank:hash(i+76,j-38),...at(x,y,offset,rand()*6.28),sx:.16+rand()*.13,sz:.12+rand()*.08,sy:.004+rand()*.002,c:new T.Color(palette[Math.floor(rand()*palette.length)])})
+ scattered.push({rank:hash(i+76,j-38),...at(x,y,offset,rand()*6.28),sx:.16+rand()*.13,sz:.12+rand()*.08,sy:.004+rand()*.002,c:new T.Color(palette[Math.floor(rand()*palette.length)])})
  }
+ // Left out after the scatter, so every other stone keeps its place.
+ const tiles=scattered.filter(t=>insideRoad(...toPlane(t.pos.clone().normalize()))>VERGE)
  const ranked=[...tiles].sort((a,b)=>a.rank-b.rank)
  const raisedCount=Math.round(tiles.length*.3)
  for(const tile of ranked.slice(0,raisedCount)){

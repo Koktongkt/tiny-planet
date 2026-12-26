@@ -63,7 +63,7 @@ import {claimPrize,prizes,earned,makePrize,wearPrize,availablePrize,collected,co
 import {offers,giveAll,handOver,acceptOriginal,exchange} from '../../src/systems/museumDesk.js'
 test('all thresholds round up, 24 prizes survive reload, claims cannot be repeated',()=>{
  const s=fresh()
- assert.equal(collectionSize,76)
+ assert.equal(collectionSize,77)
  assert.equal(prizes.length,24)
  for(const g of galleries){
   for(const id of g.items){
@@ -75,7 +75,7 @@ test('all thresholds round up, 24 prizes survive reload, claims cannot be repeat
    for(const p of prizes.filter(x=>x.gallery===g.id)){
     assert.equal(availablePrize(s,p),total(s,g)*100>=g.items.length*p.percent)
    }
-   assert.equal(availablePrize(s,prizes.at(-1)),collected(s)===76)
+   assert.equal(availablePrize(s,prizes.at(-1)),collected(s)===77)
   }
  }
  for(const p of prizes){
@@ -92,7 +92,7 @@ test('all thresholds round up, 24 prizes survive reload, claims cannot be repeat
  }
  const t=restore(s)
  assert.ok(prizes.every(p=>earned(t,p)))
- assert.equal(collected(t),76)
+ assert.equal(collected(t),77)
  assert.equal(t.personal.outfit,'curator')
  assert.equal(t.unlocked['wear:rod'],'goldrod')
  assert.equal(t.inv.museum_globe,1)

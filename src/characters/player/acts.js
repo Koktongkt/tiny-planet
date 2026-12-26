@@ -6,6 +6,7 @@
 // mix(bone, axis, v) eases a rotation toward v by the action weight w; positions are added scaled by w.
 import { gestureOf } from '../../game/actItems.js'
 import { kitePose, netPose } from '../../art/chibi/meadowTools.js'
+import { chopPose } from '../../art/chibi/hatchet.js'
 
 const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const lerp = (a, b, k) => a + (b - a) * k
@@ -56,6 +57,8 @@ const GATHER = {
     mix(B.root, 'x', 0.1 * g + 0.07 * r); mix(B.chest, 'x', 0.08 * g + 0.07 * r - 0.08 * up); mix(B.thL, 'x', -0.3 * g); mix(B.shLn, 'x', 0.32 * g); mix(B.thR, 'x', 0.16 * g); mix(B.shRn, 'x', 0.12 * g)
     const x = lerp(-1.42 * g - 0.08 * r, -0.7, up), f = lerp(-0.22 * g + 0.2 * r, -0.9, up); arm(B, mix, 'R', x, -0.1 * g, f); arm(B, mix, 'L', x, -0.1 * g, f)
     mix(B.head, 'x', lerp(0.1, -0.34, up)); return up > 0.4 ? 'wow' : on > 0.4 ? 'strain' : null },
+  // a birch: three swings of her hatchet (art/chibi/hatchet.js)
+  chop(B, mix, w, k, at, L) { return chopPose(B, mix, w, at, L) },
   // crystals / shards: kneel, steady it with one hand, three taps with the other, then hold it up to admire
   chip(B, mix, w, k, at) { const tapK = sst(0.15, 0.25, k) * (1 - sst(0.58, 0.66, k)), tap = Math.max(0, Math.sin(at * 16)), up = sst(0.66, 0.85, k)
     kneel(B, mix, w, 1 - 0.5 * up); arm(B, mix, 'L', lerp(-1.25, -1.25, up), lerp(-0.1, -0.25, up), lerp(-0.3, -1.25, up))
@@ -124,7 +127,7 @@ export function herAct(a, B, mix, st, t, w) {
     return true
   }
   if (a === 'water') return true // watering.js poses this
-  if (a === 'pick') { const g = GATHER[gestureOf(st.actItem, st.life?.P?.gestures)] || GATHER.pluck; st.actMood = g(B, mix, w, k, at); return true }
+  if (a === 'pick') { const g = GATHER[gestureOf(st.actItem, st.life?.P?.gestures)] || GATHER.pluck; st.actMood = g(B, mix, w, k, at, st.life); return true }
   if (a === 'pet' && st.actItem === 'dog') { // Pip: crouch, both hands ruffling his head, fast and happy
     const r = Math.sin(at * 13), e = sst(0, 0.2, k); crouch(B, mix, w, 0.85)
     arm(B, mix, 'R', -1.2 + 0.18 * r, 0.05, -0.4 + 0.15 * r); arm(B, mix, 'L', -1.2 - 0.18 * r, 0.05, -0.4 - 0.15 * r)
