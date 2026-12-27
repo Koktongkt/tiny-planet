@@ -32,6 +32,14 @@ export function product(id){
  function apple(x,y,z,s,c){
    k.within(new Matrix4().makeScale(s,s,s).setPosition(x,y,z),()=>{lathe([[0,3],[8,0],[17,3],[23,9],[28,18],[31,27],[32,35],[31,43],[28,49],[23,54],[14,57],[6,54],[0,48]],c);o(-15,42,25,4.4,8.5,2.4,milk,-.45,-.35,false);a([0,48,0],[5,68,0],3.4,wood);k.leaf([2,56,0],32,1.25,.42,green,{w:.6})})
  }
+ // a lilac bonnet's cap (radius r, base at y = 0), and one on its stem
+ function hood(r,c){
+   lathe([[r*.92,-.5],[r*1.03,r*.05],[r*.97,r*.22],[r*.8,r*.64],[r*.58,r*1.09],[r*.32,r*1.44],[r*.1,r*1.6],[0,r*1.61]],c);ring(0,r*.07,0,r,r*.06,'#efe2fb')
+   for(const [t,u,q] of [[.25,.3,.13],[-.7,.42,.12],[1.15,.36,.11],[-.1,.75,.1],[.75,.8,.08],[2.4,.4,.12],[-2.1,.6,.11]])o(r*(1.02-.42*u)*sin(t),r*u,r*(1.02-.42*u)*cos(t),r*q,r*q*1.1,r*.05,'#f6edff',0,-.4,false)
+ }
+ function bonnet(x,y,z,s,lean,c,lit){
+   k.within(new Matrix4().makeRotationZ(lean).multiply(new Matrix4().makeScale(s,s,s)).setPosition(x,y,z),()=>{lathe([[7,0],[7,4],[4.4,18],[4.4,34]],lit?'#ffe3a0':milk);k.within(new Matrix4().makeTranslation(0,29,0),()=>{disc(0,1.5,0,20,2,'#ffdf95');hood(23,c);if(lit){o(0,-1,0,15,9,15,'#ffe9a6',0,0,false);ring(0,1.6,0,23,2.6,'#ffd36b')}})})
+ }
  function bowl(c,food,deep=true){
    lathe([[0,0],[18,0],[19,5],[26,8],[35,16],[39,27],[40,32],[36,32],[33,23],[0,17]],c)
    band(5,18,gold);band(31,39,rice,2.3);band(24,37.5,deep?gold:sea,1.2)
@@ -228,6 +236,38 @@ export function product(id){
    for(let i=0;i<9;i++)bar(-34+i*8.2,1.4,-40+i*9.4,3+i%2*2,1.1,i%2?'#ffea9d':'#daa047',i%3*12-8)
    k.box([39,11,44],[0,54,0],red,{r:5});for(const x of [-9,9])b(x,59.4,0,4,.8,42,milk);for(const z of [-12,0,12])b(0,59.6,z,37,.8,4,rose)
    flower(23,44,25,6,7,milk,rice)
+ }else if(id==='shelf_grill'){
+   plate(navy);for(const [x,y,z,r,c] of [[-13,12,6,21,'#d98a3f'],[15,14,-3,20,'#e39a4a'],[0,22,-12,18,'#eeb060']]){
+     o(x,y,z,r,r*.38,r*.8,c);o(x,y-3,z,r*.96,r*.2,r*.77,'#fbe6bd',0,0,false)
+     for(let i=-1;i<=1;i++)b(x+i*r*.42,y+r*.35-Math.abs(i)*1.5,z,2.4,1.6,r*1.1,'#8f4f28',-i*.3)
+   }
+   sprig(-3,30,-2,10);sprig(24,15,17,7);for(const [x,z] of [[-22,22],[5,25],[26,8]])d(x,9.5,z,1.8,lime)
+ }else if(id==='mushroom_pie'){
+   plate(green);lathe([[0,8],[27,8],[36,24],[33,26],[0,26]],tan);disc(0,25,0,31,5,'#f3dcb0')
+   each(16,(_,t)=>o(33.5*sin(t),27,33.5*cos(t),6.6,5,6.6,'#e9b566'))
+   for(let j=-1;j<=1;j++){const l=2*Math.sqrt(31**2-(j*17)**2);b(j*17,29.5,0,6,3,l,toast);b(0,31,j*17,l,3,6,'#e9b566')}
+   for(const [x,z,r,c] of [[-9,8,12,'#e99a4c'],[10,10,10,'#f0ad5c'],[3,-10,13,'#e0913f'],[-14,-9,8,'#f6bf72']]){o(x,37,z,r,r*.5,r*.85,c,0,.3);o(x,34.6,z,r*.97,r*.24,r*.84,milk,0,.3,false)}
+   shroom(18,33,-9,red);sprig(-1,35,1,8)
+ }else if(id==='toad_stool'){
+   disc(0,3,0,25,6,wood);band(6,24,tan,1.4)
+   lathe([[17,6],[18,9],[14,18],[12,27],[13,36]],milk);band(27,13.4,rice,2)
+   lathe([[8,38],[33,33]],'#d9c3e6');lathe([[33,33],[36,36],[36.5,40],[33,47],[25,52.5],[13,55.5],[0,56]],lilac);band(35.4,36,'#efe2fb',1.6)
+   for(const [t,r,y,q] of [[.2,27,51,5],[1.2,31,48,4],[-.75,30,48.6,4.6],[2.3,27,51,5],[-2,29,49.4,4.2],[3.3,24,52.6,4],[.7,14,55.2,3.6],[-1.5,13,55.4,4],[2.9,8,56,3.2]])o(r*sin(t),y,r*cos(t),q,1.6,q,milk,-r/50*sin(t),r/50*cos(t),false)
+   sprig(-20,7,17,8);d(-23,8,20,2,gold)
+ }else if(id==='toad_lamp'){
+   pot('#c9835a');disc(0,31,0,22,3,green);each(7,(i,t)=>o(17*sin(t),33,17*cos(t),7,4,7,i%2?lime:green,0,0,false))
+   bonnet(-3,30,0,1,.06,'#b99bea',true);bonnet(17,30,7,.5,-.25,'#cdb2ef',true)
+   for(const [x,y,z,r] of [[-25,60,12,2.4],[24,72,6,2],[-19,82,6,1.7],[6,96,4,2],[29,54,8,1.6]])d(x,y,z,r,'#b4f3dd')
+ }else if(id==='toad_garland'){
+   sides(t=>{disc(t*37,2,0,9,4,wood);a([t*37,0,0],[t*37,70,0],2.6,tan,2.2);d(t*37,72,0,4,gold)})
+   const hang=x=>67-19*(1-(x/37)**2);for(let i=0;i<12;i++){const x=-37+i*74/12,q=x+74/12;bar(x,hang(x),q,hang(q),1.1,'#e2cf9a')}
+   for(let i=0;i<5;i++){const x=-25+i*12.5,y=hang(x),r=i%2?7.5:9.5;bar(x,y,x,y-6,.8,'#e2cf9a');k.within(new Matrix4().makeTranslation(x,y-6-r*1.7,0),()=>hood(r,i%2?'#c3a2e6':lilac));a([x,y-7-r*2.2,0],[x,y-5-r*1.6,0],r*.2,milk)}
+   for(const x of [-31,-18.7,-6.2,6.2,18.7,31]){o(x,hang(x)-4,1,2.6,5,1.4,x%2?green:lime,.35)}
+ }else if(id==='fairy_jar'){
+   lathe([[0,0],[24,0],[29,5],[29,40],[22,50],[16,53],[16,60]],'#cfe6e0');lathe([[0,-.6],[24.4,-.6],[29.7,4.6],[29.7,13],[28,16],[0,18]],'#7fdfc6')
+   disc(0,63,0,15,9,'#c08a5b');ring(0,55,0,17,2.2,lilac);bar(-16,55,-20,72,1.6,tan);bar(-20,72,0,83,1.6,tan);bar(0,83,20,72,1.6,tan);bar(20,72,16,55,1.6,tan)
+   for(let i=0;i<15;i++){const t=(i*.77%1-.5)*2.1,y=17+i*2.1;d(29.4*sin(t),Math.min(y,42),29.4*cos(t),1.5+i%3*.8,i%3?'#f1fff9':'#b4f3dd')}
+   sprig(11,53,14,7);for(const [x,y,q] of [[34,62,7],[-33,50,5.5]])for(const r of [0,PI/2])o(x,y,8,q*.24,q,q*.24,'#9aeed3',r,0,false)
  }else if(id==='noodle'){
    for(let i=-5;i<=5;i++)bar(i*4,0,i*4,63,2.4,rice,i%2*3)
    b(0,32,0,47,19,15,red);flower(0,32,9,6,7,milk,rice)

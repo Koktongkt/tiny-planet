@@ -2,7 +2,7 @@
 
 The lawn between the village houses and the meadow's wheat (area E). KT picked it on 27 December 2026, and the "Full" layout: seven
 big and two young trees, six bales, the fence, baskets, crates, ladder and flower drifts. The big trees are KT's "Mix of
-both" shapes, round and forked. Areas B, C and D stay bare until KT asks.
+both" shapes, round and forked. Areas B and D stay bare until KT asks.
 
 | What | Where |
 | --- | --- |
@@ -42,7 +42,7 @@ kicks her heels. **Hop down** or any step brings her back to where she stood. **
 
 - Sitting uses the shared bench seat ([marketSeat.js](../src/world/marketSeat.js)). A seat with a `leave` function decides how
   she gets off, so she hops down instead of appearing on the ground.
-- `HOP` in orchardWork.js holds the timing and the height of the arc. `sitOnHay` in OrchardPlay.jsx is her pose.
+- [hop.js](../src/world/hop.js) holds the timing and the height of the arc. [hopSeat.js](../src/world/hopSeat.js) moves her and holds her pose. The [toadstool glade](toadstool-glade.md) uses both.
 
 ## Finds and recipes
 

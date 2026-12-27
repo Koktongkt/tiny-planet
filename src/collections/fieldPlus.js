@@ -12,6 +12,7 @@ export const sources={
  flock:['wool','soft_fleece'], apiary:['honey','wax','wild_honey','gold_comb'],
  birch:['birch_bark','birch_log','birch_sap'], // chopping (world/birchWork.js)
  orchard:['apple','gold_apple','hay'], // shaking the apple trees and pulling hay (world/orchardWork.js)
+ glade:['bonnet','shelf_mushroom','ring_dust'], // picked in the toadstool glade (world/gladeWork.js)
  dig:['relic_tile','relic_bell','relic_lens','relic_mask','relic_bowl','inscription','ceramic'],
  fishing:['minnow','crucian','koi','catfish','lake_lord','ayu','char','loach','mackerel','sea_bream','flounder','pufferfish']
 }

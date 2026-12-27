@@ -17,13 +17,3 @@ export function shakeApple(taken, i, day) {
 /** each bale gives one bundle a day */
 export const hasHay = (taken, i, day) => taken[hayKey(i)] !== day
 export function pullHay(taken, i, day) { if (!hasHay(taken, i, day)) return false; taken[hayKey(i)] = day; return true }
-
-// ---------- hopping up onto a bale and down again ----------
-export const HOP = { up: .62, down: .5, arc: .1 } // seconds, seconds, world units over the straight line
-const ease = (k) => k * k * (3 - 2 * k)
-/** k 0..1 of the way from the ground to a seat `top` high: { along: 0..1 over the ground, high: world units, bend: 0..1 knees drawn up } */
-export function hopAt(k, top, out = {}) {
-  k = Math.min(1, Math.max(0, k))
-  out.along = ease(k); out.high = top * Math.sin(Math.min(1, k * 1.25) * Math.PI / 2) + HOP.arc * Math.sin(Math.PI * k); out.bend = Math.sin(Math.PI * k)
-  return out
-}

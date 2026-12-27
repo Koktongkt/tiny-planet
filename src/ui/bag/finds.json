@@ -573,5 +573,20 @@
     "name": "Meadow hay",
     "zone": "Apple orchard",
     "note": "A tied bundle of sweet, dry grass. Pull it from the bales in the orchard."
+  },
+  "bonnet": {
+    "name": "Lilac bonnet",
+    "zone": "Toadstool glade",
+    "note": "A tall lilac cap from the toadstool glade. Too pretty to eat, just right for crafts."
+  },
+  "shelf_mushroom": {
+    "name": "Shelf mushroom",
+    "zone": "Toadstool glade",
+    "note": "Grows in little steps on old logs and stumps. Lovely in a hot pan."
+  },
+  "ring_dust": {
+    "name": "Fairy ring dust",
+    "zone": "Toadstool glade",
+    "note": "It settles inside the ring of toadstools after dark, and keeps its glow."
   }
 }
