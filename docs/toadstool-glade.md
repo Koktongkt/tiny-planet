@@ -30,8 +30,9 @@ Keep it that way: don't add lilac scenery, and don't make the red ones pickable.
 ## What she does
 
 - **Sit** on either mossy log. She hops up, sits facing the side she came from and kicks her heels.
-- **Bounce** on either big toadstool: three bounces, each higher, while the cap sinks and springs back and puffs out spores. Then she
-  sits on top, and can bounce again or hop down. Any step during a bounce takes her down at the next landing.
+- **Bounce** on either big toadstool: three bounces, each higher, while the cap sinks and springs back with a soft rustle. No sparkles or
+  spores fly up (KT, 27 December 2026). Then she sits on top, and can bounce again or hop down. Any step during a bounce takes her down
+  at the next landing.
 - **Pick** six clumps of lilac bonnets and five clusters of shelf mushrooms, on the logs and stumps. Each gives one a day and disappears
   until the next morning.
 - **Gather** fairy ring dust from inside the ring, once a night.

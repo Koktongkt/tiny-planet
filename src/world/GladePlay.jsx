@@ -9,7 +9,7 @@ import { composeStatic } from '../props/kit.js'
 import { propInstances } from '../props/instances.js'
 import '../props/items/glade.js'
 import { Cull } from '../zones.jsx'
-import { ACT, startAct } from '../act.js'
+import { startAct } from '../act.js'
 import { GESTURE_DUR, gestureOf } from '../game/actItems.js'
 import { NEAR } from '../game/near.js'
 import { atPlanet } from '../game/prompt/anchors.js'
@@ -30,8 +30,7 @@ const { gifts, send, Gifts } = giftPile({ size: { bonnet: 1.1, shelf_mushroom: 1
 const boxes = GLADE_BLOCKERS.filter(b => b.what === 'gladeLog')
 const logs = LOGS.map((l, i) => ({ ...l, pos: ground(l.n), box: boxes[i], fwd: boxes[i].fwd }))
 const bigs = BIG_TOADS.map(t => ({ ...t, big: true, pos: ground(t.n) }))
-const spores = (b) => { ACT.spark = { t0: performance.now(), pos: b.pos.clone().addScaledVector(b.n, b.top * .8), n: 12, col: '#fff0cf' } }
-const seat = hopper({ landed(spot, bounce) { rustle(spot.big ? .55 : .7); if (spot.big && bounce >= 0) spores(spot) } })
+const seat = hopper({ landed: (spot) => rustle(spot.big ? .55 : .7) })
 export const sit = (P, i) => seat.climb(P, logs[i]), bounce = (P, i) => seat.climb(P, bigs[i], BOUNCES)
 
 // ---------- picking ----------
