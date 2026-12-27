@@ -4,7 +4,9 @@ import {passenger,railTour} from '../world/railway.js'
 import {railwayMix} from '../world/railLife.js'
 // Where is she, acoustically? Reads existing world data (src/world.js) + globals the game already exposes
 // (window.__player, window.__home, T/VIEW from common.jsx, VILLAGE_POS from world/village.js).
-import { ZONES, R, height, streamNear, SEA_LAT } from '../world.js'
+import { WATERFALL } from '../world/zoneLayout.js'
+import { coastalWind, forestWind } from '../world/wind.js'
+import { ZONES, R, height, streamDir, streamNear, SEA_LAT } from '../world.js'
 import { region } from '../world/regions.js'
 import { OLD_WORLD } from '../world/flag.js'
 import { T, VIEW, planetRef } from '../common.jsx'
@@ -37,13 +39,20 @@ export function zonesAt(L) {
   const n = L.n, len = Math.hypot(n.x, n.y, n.z) || 1, u = { x: n.x / len, y: n.y / len, z: n.z / len }
   const s = streamNear(u), bank = Math.max(0, s.d - s.half)
   const river = c(1 - bank / 2.6) ** 2
-  const lake = Math.max(near(u, ZONES.lake, ZONES.lake.r * 0.95, 3.2), 0.8 * near(u, ZONES.harbour, ZONES.harbour.r * 0.95, 3.6)) ** 1.5
+  const lake = near(u, ZONES.lake, ZONES.lake.r * .95, 2.6) ** 1.5
+  const harbour = near(u, ZONES.harbour, ZONES.harbour.r, 2.4)
+  const falls = spatial(u, WATERFALL?.foot, L.right, R, 4.6)
+  const riverPan = river ? spatial(u, streamDir(s.t), L.right, R).pan : 0
+  const [x,y,z,force] = forestWind.value
+  const gust = force ? spatial(u, {x,y,z}, L.right, R, 3.2) : null
   const forest = Math.max(near(u, ZONES.forest, ZONES.forest.r, 2.5), near(u, ZONES.giant, ZONES.giant.r, 2))
   const village = near(u, VILLAGE, 0.1, 3), meadow = Math.max(near(u, ZONES.meadow, ZONES.meadow.r, 2.5), 0.7 * near(u, ZONES.terraces, ZONES.terraces.r, 2))
   const hill = c((height(u) - 0.12) / 0.7)
   // reworked planet: the Peak's summit (wind + birds) and the sea shore (surf), fading over 3 units; 0 under ?world=old
   const peak = PEAK ? near(u, PEAK, PEAK.r, 3) : 0
-  const sea = OLD_WORLD ? 0 : c(1 - Math.max(0, Math.asin(Math.max(-1, Math.min(1, u.y))) - SEA_LAT) * R / 3) ** 1.5
+  const coast = (Math.asin(Math.max(-1, Math.min(1, u.y))) - SEA_LAT) * R
+  const sea = OLD_WORLD ? 0 : c(1 - coast / 3) ** 1.5
+  const surf = OLD_WORLD ? 0 : c(1 - Math.abs(coast) / 3) ** 1.5
   // Stage C: rain 0..1 from the weather hooks (__T.kind / __T.rain; Codor), read defensively
   const rain = L.rain ?? (typeof T.rain === 'number' ? T.rain : T.kind === 'rain' ? 1 : 0)
   // Stage C train: distance to the nearest car (TRAIN.cars, zones.jsx), speed from liveC's TS, riding from liveC's RIDE
@@ -56,7 +65,9 @@ export function zonesAt(L) {
     near(u, ZONES.harbour, ZONES.harbour.r, 1.8) > .55 ? 'harbour' :
     near(u, VILLAGE, 2.5 / R, 1.7) > .5 || village > .7 ? 'village' :
     forest > .65 ? 'forest' : lake > .55 ? 'lake' : meadow > .65 ? 'meadow' : null
-  return { region: district, bees, marketPan: spatial(u, VILLAGE, L.right, R).pan, market: OLD_WORLD ? 0 : near(u, VILLAGE, 2.5 / R, 1.7), river, lake, forest, village, meadow, hill, peak, sea, night: c(L.night ?? T.night), rain: c(rain), ...tr }
+  return { region: district, harbour, surf, riverPan, falls: falls.gain ** 1.4, fallsPan: falls.pan,
+    breeze: c(coastalWind.value), gust: gust ? c(gust.gain * force) : 0, gustPan: gust?.pan || 0,
+    bees, marketPan: spatial(u, VILLAGE, L.right, R).pan, market: OLD_WORLD ? 0 : near(u, VILLAGE, 2.5 / R, 1.7), river, lake, forest, village, meadow, hill, peak, sea, night: c(L.night ?? T.night), rain: c(rain), ...tr }
 }
 /** {train 0..1 (1 within ~0.6 units, fading over 4), trainSpeed 0..1, riding} — L.train / L.trainSpeed / L.riding override */
 export function trainNear(u, L = {}) {

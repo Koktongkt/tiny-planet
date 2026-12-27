@@ -100,3 +100,13 @@ Approved on 27 December 2026. These individual stereo MP3s were generated with S
 13. Use world time. Morning starts at 05:30, day at 09:00, sunset at 16:30 and night at 19:00. Outside, rain takes precedence above 50% strength and clears at 20% or below. Morning, sunset and night take precedence over district music.
 14. Home, bedtime, museum, train travel and sailing take precedence over weather and bypass the district timer. Keep the current recording until its replacement can play. Crossfade on the music bus. Support the procedural score when streaming is unavailable.
 15. On natural completion, release the stream and leave 20–60 seconds for the world to be heard. Use the audio clock so suspended time does not count. A change of interior or travel mode can interrupt the rest. Never pause or restart independent ambience, movement, animals or dialogue with a song.
+
+## Milestone E • Environmental sound
+
+16. Read the same breeze and local gust position as vegetation. Pan canopy rustle with passing gusts and soften the grass layer under cover or in rain.
+17. Follow the nearest point on the river. Centre the cascade on the waterfall foot and taper over 4.6 world units. Reduce river detail where it meets the falls, lake and bay.
+18. Keep lake laps, sheltered dock washes and ocean breakers separate. Breakers fade on both sides of the coast within three world units. Exposed wind continues offshore. No rowing, gulls, market or boat motion in these layers.
+19. Follow continuous rain strength and wind exposure. Lower environmental detail during dialogue and fishing. Use smooth gain and pan ramps independent of the music director.
+20. Filter exterior sound indoors. Retain 8% of nearby water and vegetation at home and 17% in the museum before filtering. Roof patter follows the ambience control and bypasses the exterior filter. Orbit removes close environmental detail.
+
+The browser shares the two existing noise buffers and schedules short bursts ahead of playback. No environmental media downloads. Other platforms can use equivalent independent sources with the same trigger and attenuation rules. Check a camera turn beside the waterfall, a crossing from bay to coast, an approach to the lake, and a storm outside and inside each building. Solo ambience and repeat with its volume at zero.

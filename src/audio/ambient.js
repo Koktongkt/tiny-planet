@@ -106,7 +106,7 @@ export function startAudio(opts = {}) {
       crowd.move((Z.marketPan || 0)*.6)
       market.update(outdoors && E.amb.gain.value > 0.001 ? (Z.market || 0) * (window.__talk?.open ? 0.35 : 1) : 0)
       bees.update(outdoors ? (Z.bees || 0) * (window.__talk?.open ? 0.35 : 1) : 0)
-      if (built) { const mix = mixFor(L, Z); E.setMix(mix); E.schedule(now + 0.6); D.mix = mix
+      if (built) { const mix = mixFor(L, Z, focus(window.__talk?.open, window.__fishSt)); E.setMix(mix); E.schedule(now + 0.6); D.mix = mix
         try { H.tick(L, Z, now) } catch (e) { D.hookErr = e } }
       if (M && SET.music > 0 && !document.hidden && !SET.muted && SET.volume > 0) { const sc = D.scene = sceneFor(L, Z); sc.focus = focus(window.__talk?.open, window.__fishSt); M.setScene(sc, now); M.schedule(now + 0.6) }
     }
@@ -136,23 +136,36 @@ export function startAudio(opts = {}) {
 }
 
 /** listener + zones -> layer mix (0..1). Exported for previews/tests. */
-export function mixFor(L, Z) {
+export function mixFor(L, Z, attention = 1) {
   const night = Z.night, day = 1 - night, inside = L.inside ? 1 : 0, orbit = L.mode === 'orbit' ? 1 : 0, out = (1 - inside) * (1 - orbit)
   // The museum keeps its roof ambience. A house is quiet even mid-camera change.
   const house = L.loc === 'house' || (inside && !L.loc)
   const rain = Z.rain || 0, dry = 1 - 0.85 * rain // Stage C: birds shelter and crickets hush while it rains
+  const breeze = Z.breeze ?? .32, gust = Z.gust || 0
+  const shore = Z.surf ?? Z.sea ?? 0, harbour = Z.harbour || 0
+  const falls = Z.falls || 0, exposure = Math.max(Z.hill, Z.peak || 0, Z.sea || 0)
+  const shelter = inside ? (house ? .08 : .17) : orbit ? 0 : 1
+  const water = shelter * attention
+  const current = water * Z.river * (1 - .78 * falls) * (1 - .85 * Z.lake) * (1 - .84 * harbour) * (1 - .65 * (Z.sea || 0))
   return {
-    // (peak / sea: the reworked planet's summit and shore, reusing the wind, birds and lake-lap layers; 0 when absent)
-    wind: (orbit ? 0.75 : inside ? 0 : 0.32 + 0.55 * Math.max(Z.hill, Z.peak || 0) + 0.12 * Math.max(Z.lake, Z.sea || 0)) * (1 + 0.25 * rain),
-    windTone: orbit ? 0.9 : Math.max(Z.hill, Z.peak || 0),
+    wind: attention * (inside ? shelter * .55 : orbit ? .75 :
+      Math.min(1, (.16 + .43 * exposure + .37 * breeze + .09 * rain) * (1 - .38 * Z.forest))),
+    windTone: orbit ? .9 : Math.min(1, exposure * .75 + breeze * .25),
+    leaves: water * Z.forest * Math.min(1, .2 + .52*breeze + .65*gust + .15*rain),
+    leavesPan: (Z.gustPan || 0) * gust,
+    grass: water * Z.meadow * (.24 + .76*breeze) * (1 - .65*Z.forest) * (1 - .5*rain),
+    falls: water * falls, fallsPan: Z.fallsPan || 0, riverPan: Z.riverPan || 0,
+    surf: water * shore * (1 - .75*harbour) * (.6 + .4*breeze),
+    dock: water * harbour * (.55 + .45*breeze),
+    attention,
     birds: dry * day * (inside ? 0.35 : out) * (0.25 + 0.75 * Math.max(Z.forest, 0.55 * Z.village, 0.6 * Z.meadow, 0.7 * (Z.peak || 0))),
     coo: Z.meadow > 0.4 || Z.village > 0.4,
     insects: (1 - 0.7 * rain) * night * (inside ? 0.4 : out) * (0.55 + 0.45 * Math.max(Z.meadow, Z.forest, 0.6)),
     rain: house ? 0 : rain * (orbit ? 0.35 : inside ? 0.5 : 1),
     roof: house ? rain * 0.32 : rain * inside,
     quietRain: house,
-    river: out * Z.river, bubbles: out * Z.river * 0.9, lake: out * Math.max(Z.lake, Z.sea || 0),
-    muffle: inside ? 0.12 : 1,
+    river: current, bubbles: current * .9, lake: water * Z.lake,
+    muffle: inside ? (house ? .12 : .23) : 1,
     // Stage C train: proximity (orbit = distant toy, indoors = faint), speed 0..1, riding = she's aboard (closer, louder)
     train: (Z.riding ? 1 : (Z.train || 0)) * (orbit ? 0.3 : inside ? 0.25 : 1), trainSpeed: Z.trainSpeed || 0, ...(Z.rail?{rail:Z.rail}:{}), riding: Z.riding ? 1 : 0,
   }
