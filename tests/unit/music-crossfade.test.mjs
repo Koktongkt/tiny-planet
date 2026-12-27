@@ -1,6 +1,7 @@
 // node --test tests/unit — the place-to-place music switch: fadeOut anchors on the CURRENT gain and eases down in ~1.4 s while the
 // incoming song eases in (no near-instant drop, no dip), and the other place's recording is decoded in the background while idle.
 import test from 'node:test'; import assert from 'node:assert/strict'
+import { createDirector } from '../../src/audio/music/director.js'
 import { createMusic, fadeShape } from '../../src/audio/music/player.js'
 
 // an AudioContext mock whose AudioParams really evaluate their automation timeline (set / linear ramp / cancel), like the browser's
@@ -217,4 +218,44 @@ test('streaming uses two slots, drops stale loads, pauses on hide and recovers f
     else delete globalThis.Audio
   }
   assert.ok(media.every(m => !m.src && !m.playing))
+})
+
+test('director releases completed media and does not load the next song during rest', async () => {
+  const ctx = mockCtx(), media = [], real = globalThis.Audio
+  ctx.createMediaElementSource = () => ({ connect() {}, disconnect() {} })
+  globalThis.Audio = class {
+    constructor() { media.push(this) }
+    play() { return Promise.resolve() }
+    pause() {}
+    removeAttribute() { this.src = null }
+    load() {}
+  }
+  const M = createMusic(ctx, ctx.createGain(), { streams:true, director:createDirector(()=>0),
+    recordings:{ '01':{url:'theme',gainDb:0}, '02':{url:'walk',gainDb:0} } })
+  function step(time) {
+    ctx.currentTime = time
+    M.setScene({loc:'outdoor',phase:0},time)
+    M.schedule(time+.3)
+  }
+  try {
+    step(0)
+    await tick()
+    step(.1)
+    assert.equal(M.deck,'01')
+    assert.equal(media[0].loop,false)
+    media[0].ended = true
+    step(42)
+    assert.equal(media[0].src,null)
+    step(61)
+    assert.equal(M.stats.decks,0)
+    assert.equal(media.length,1)
+    step(62)
+    await tick()
+    step(62.1)
+    assert.equal(M.deck,'02')
+  } finally {
+    M.dispose()
+    if (real) globalThis.Audio = real
+    else delete globalThis.Audio
+  }
 })

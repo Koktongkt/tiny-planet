@@ -1,3 +1,4 @@
+import { FARM_C } from '../beefarm/layout.js'
 import { spatial } from './spatial.js'
 import {passenger,railTour} from '../world/railway.js'
 import {railwayMix} from '../world/railLife.js'
@@ -28,7 +29,7 @@ export function defaultListener() {
   if (H && H.inside && L && L.homeN) n = L.homeN
   // where she is, for the score: her house (HOME.inside), the museum hall (museumC MU.inside), aboard the train, or out
   const house = !!(H && H.inside), museum = !!(M && M.inside), loc = house ? 'house' : museum ? 'museum' : (passenger.current?.mode==='riding'||R?.riding) ? 'train' : 'outdoor'
-  return { n, right: cameraRight(), mode: VIEW.mode, inside: house || museum, loc, night: T.night, season: T.season }
+  return { n, phase: T.phase, sailing: !!P?.sailing, sleeping: H?.pose?.kind === 'sleep', right: cameraRight(), mode: VIEW.mode, inside: house || museum, loc, night: T.night, season: T.season }
 }
 /** zone weights 0..1: bees (the bee farm's hum), river, lake (lake + harbour sea), forest, village, meadow, hill, peak (Keepers' Peak), sea (the
  *  southern shore), night */
@@ -47,8 +48,15 @@ export function zonesAt(L) {
   const rain = L.rain ?? (typeof T.rain === 'number' ? T.rain : T.kind === 'rain' ? 1 : 0)
   // Stage C train: distance to the nearest car (TRAIN.cars, zones.jsx), speed from liveC's TS, riding from liveC's RIDE
   const tr = trainNear(u, L)
-  const bees = OLD_WORLD ? 0 : humAt(u) * beesAwake({ night: L.night ?? T.night, dusk: L.dusk ?? T.dusk, rain: c(rain) })
-  return { bees, marketPan: spatial(u, VILLAGE, L.right, R).pan, market: OLD_WORLD ? 0 : near(u, VILLAGE, 2.5 / R, 1.7), river, lake, forest, village, meadow, hill, peak, sea, night: c(L.night ?? T.night), rain: c(rain), ...tr }
+  const hives = OLD_WORLD ? 0 : humAt(u)
+  const bees = hives * beesAwake({ night: L.night ?? T.night, dusk: L.dusk ?? T.dusk, rain: c(rain) })
+  // Resolve the actual shore and paddies separately from their shared ambient beds.
+  const district = !OLD_WORLD && near(u, FARM_C, .15, 1.5) > .5 ? 'farm' : peak > .65 ? 'peak' :
+    near(u, ZONES.terraces, ZONES.terraces.r, 1) > .6 ? 'terraces' :
+    near(u, ZONES.harbour, ZONES.harbour.r, 1.8) > .55 ? 'harbour' :
+    near(u, VILLAGE, 2.5 / R, 1.7) > .5 || village > .7 ? 'village' :
+    forest > .65 ? 'forest' : lake > .55 ? 'lake' : meadow > .65 ? 'meadow' : null
+  return { region: district, bees, marketPan: spatial(u, VILLAGE, L.right, R).pan, market: OLD_WORLD ? 0 : near(u, VILLAGE, 2.5 / R, 1.7), river, lake, forest, village, meadow, hill, peak, sea, night: c(L.night ?? T.night), rain: c(rain), ...tr }
 }
 /** {train 0..1 (1 within ~0.6 units, fading over 4), trainSpeed 0..1, riding} — L.train / L.trainSpeed / L.riding override */
 export function trainNear(u, L = {}) {

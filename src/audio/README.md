@@ -12,7 +12,7 @@ Self-contained and lazy. It adds **nothing to the startup chunk** except `arm.js
 | `bees` (in `ambient`) | ~0.6 KB | the bee farm's hum: six soft wing tones, live only within earshot (`zones.js` `bees`, `beefarm/rhythm.js`) |
 | `chip` | ~1.5 KB | only with `chip: true` (the SettingsPanel replaces it in the game) |
 
-The house and outdoor scenes load and loop “Sunlit Hearthside Tales” and “Sunlit Valley Stroll,” respectively. Both recordings use the existing music bus and are level-matched to the procedural pieces they replace. “Lamplight” and “Little Planet Waltz” play if their recordings fail to load. Ambience and effects are synthesised (see ASSETS.md).
+The [adaptive score](../../docs/living-soundscape.md) streams 20 instrumental tracks on demand. The director selects music from player location, activity, weather and world time. A finished stream releases its media element during musical rests. The procedural score provides fallback music. Ambience and effects have separate controls.
 
 ## Mount (done in `src/game/UI.jsx`)
 ```js

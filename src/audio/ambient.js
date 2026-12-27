@@ -1,3 +1,5 @@
+import { recordings } from './music/recordings.js'
+import { createDirector } from './music/director.js'
 // Tiny Planet audio runtime (lazy chunk; loaded by arm.js on the first user gesture): ambience (engine.js), the
 // score (music/player.js, its own chunk, a few seconds later) and the activity SFX (sfx.js + hooks.js).
 // Contract (roadmap/stage-b-contract.md): startAudio({ getListener, getZones }) -> { setVolume, setMusic, setSfx, mute, dispose, sfx }
@@ -29,24 +31,9 @@ const c01 = (v) => Math.max(0, Math.min(1, +v || 0))
 /** listener -> the score's scene: where she is (loc), time of day, season, rain */
 export function sceneFor(L, Z) {
   const n = Z.night ?? L.night ?? 0, T = typeof window !== 'undefined' && window.__T
-  return { loc: L.loc || (L.inside ? 'house' : 'outdoor'), period: n > 0.6 ? 'night' : n > 0.15 ? 'evening' : 'day', season: L.season || (T && T.season) || DEFAULT_SEASON, rain: Z.rain || 0, orbit: L.mode === 'orbit' ? 1 : 0 }
+  return { phase: L.phase, sailing: L.sailing, sleeping: L.sleeping, region: Z.region, loc: L.loc || (L.inside ? 'house' : 'outdoor'), period: n > 0.6 ? 'night' : n > 0.15 ? 'evening' : 'day', season: L.season || (T && T.season) || DEFAULT_SEASON, rain: Z.rain || 0, orbit: L.mode === 'orbit' ? 1 : 0 }
 }
 
-// Recordings per place. The first one is fetched + decoded during the title's iris (preloadMusic), so the song can
-// start as soon as the house is revealed instead of seconds later.
-const TRACKS = {
-  // Match each recording's integrated loudness to the score it replaces.
-  house: { url: new URL('./music/tracks/sunlit-hearthside-tales.mp3', import.meta.url).href, gainDb: -4.9 },
-  outdoor: { url: new URL('./music/tracks/sunlit-valley-stroll.mp3', import.meta.url).href, gainDb: -7.9 },
-  // the other outdoor songs, each matched to the same loudness as sunlit-valley-stroll (-22.8 LUFS after its gain)
-  sunny: { url: new URL('./music/tracks/sunny-hollow-trail.mp3', import.meta.url).href, gainDb: -7.1 },
-  misty: { url: new URL('./music/tracks/misty-hollow-stroll.mp3', import.meta.url).href, gainDb: -9.0 },
-  puddle: { url: new URL('./music/tracks/puddlepath-serenade.mp3', import.meta.url).href, gainDb: -5.2 },
-  glade: { url: new URL('./music/tracks/luminous-glade.mp3', import.meta.url).href, gainDb: -5.6 },
-  firefly: { url: new URL('./music/tracks/firefly-hollow.mp3', import.meta.url).href, gainDb: -5.2 },
-}
-// which songs play outside: day (and evening) on dry days, any time it rains, and at night (music/player.js moods)
-const MOODS = { outdoor: ['outdoor', 'sunny'], 'outdoor:rain': ['misty', 'puddle'], 'outdoor:night': ['glade', 'firefly'] }
 let PRE = null
 // Warm only code. The media element owns the compressed stream after reveal.
 export function preloadMusic() {
@@ -101,7 +88,7 @@ export function startAudio(opts = {}) {
     ;(PRE || import('./music/player.js')).then(m => {
       if (!API || window.__audio !== D) return
       const streams = typeof Audio === 'function' && !!ctx.createMediaElementSource
-      M = D.music = m.createMusic(ctx, E.music, { moods: MOODS, recordings: streams ? TRACKS : {}, streams })
+      M = D.music = m.createMusic(ctx, E.music, { director: streams ? createDirector() : null, recordings: streams ? recordings : {}, streams })
     })
   }
   // preloaded during the reveal: the song starts right away; otherwise wait a moment so the score never competes with boot

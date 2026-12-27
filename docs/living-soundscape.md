@@ -64,7 +64,7 @@ Run `node --test tests/unit/soundscape.test.mjs tests/unit/music-crossfade.test.
 
 ## Milestone C • Approved instrumentals 01–09
 
-Approved on 27 December 2026. These individual stereo MP3s were generated with Sound and level-matched for review. Keep the separate effects and ambience out of the score. The tracks are staged for the adaptive director in D. No runtime imports yet.
+Approved on 27 December 2026. These individual stereo MP3s were generated with Sound and level-matched for review. Keep the separate effects and ambience out of the score. The director streams both volumes on demand. Apply −2.8 dB per recording before the music bus.
 
 | Instrumental | Setting | Seconds | LUFS |
 | --- | --- | ---: | ---: |
@@ -93,3 +93,10 @@ Approved on 27 December 2026. These individual stereo MP3s were generated with S
 | [The Little Railway](../src/audio/music/volume-02/18-The-Little-Railway.mp3) | Train | 40 | -20.0 |
 | [Somewhere Beyond the Shore](../src/audio/music/volume-02/19-Somewhere-Beyond-the-Shore.mp3) | Sailing | 37 | -20.0 |
 | [Until Tomorrow](../src/audio/music/volume-02/20-Until-Tomorrow.mp3) | Bedtime | 40 | -20.0 |
+
+## Milestone D • Adaptive playback on every platform
+
+12. Use the player's location. Start with 01 on the first clear daytime outing. Require 24 continuous seconds in a district before choosing its theme. Passing through or looking around in orbit does not qualify. Alternate local music with the daytime rotation (02, 11, 01) when staying put.
+13. Use world time. Morning starts at 05:30, day at 09:00, sunset at 16:30 and night at 19:00. Outside, rain takes precedence above 50% strength and clears at 20% or below. Morning, sunset and night take precedence over district music.
+14. Home, bedtime, museum, train travel and sailing take precedence over weather and bypass the district timer. Keep the current recording until its replacement can play. Crossfade on the music bus. Support the procedural score when streaming is unavailable.
+15. On natural completion, release the stream and leave 20–60 seconds for the world to be heard. Use the audio clock so suspended time does not count. A change of interior or travel mode can interrupt the rest. Never pause or restart independent ambience, movement, animals or dialogue with a song.

@@ -1,6 +1,6 @@
 // A recording only becomes eligible for a crossfade after play succeeds.
 // Connect a silent gate first: a pending element must never leak to speakers.
-export function openStream(ctx, url, onFailure, make = () => new Audio()) {
+export function openStream(ctx, url, onFailure, make = () => new Audio(), loop = true) {
   const media = make()
   const source = ctx.createMediaElementSource(media)
   const gate = ctx.createGain()
@@ -39,7 +39,7 @@ export function openStream(ctx, url, onFailure, make = () => new Audio()) {
       }, fail)
     } catch { fail() }
   }
-  media.loop = true
+  media.loop = loop
   media.preload = 'auto'
   media.onerror = fail
   media.onwaiting = watchdog
@@ -47,6 +47,7 @@ export function openStream(ctx, url, onFailure, make = () => new Audio()) {
   media.src = url
   start()
   return {
+    get ended() { return media.ended },
     get ready() { return started && !dead },
     get remaining() { return (media.duration || Infinity) - media.currentTime },
     connect(output) { gate.disconnect(); gate.connect(output); gate.gain.value = 1 },
@@ -54,7 +55,7 @@ export function openStream(ctx, url, onFailure, make = () => new Audio()) {
       if (dead || desired === !value) return
       desired = !value
       if (value) { clear(); media.pause() }
-      else start()
+      else if (!media.ended) start()
     },
     close,
   }

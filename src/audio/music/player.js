@@ -28,7 +28,7 @@ const MAXV = TOUCH ? 48 : 72 // notes scheduled at once, all decks together (a n
 // (rain wins over night). A place with no list plays its own recording (recordings[loc]). Entering a mood plays the next
 // song in its list, and a song that has played through once hands over to the next one (eased, as at a door).
 const ROTATE_LEAD = 40 // seconds before a song ends that the next one in its mood starts loading
-export function createMusic(ctx, out, { staged = true, log = null, recordings = {}, moods = {}, streams = false, warmMs = WARM_MS } = {}) {
+export function createMusic(ctx, out, { staged = true, log = null, recordings = {}, moods = {}, streams = false, director = null, warmMs = WARM_MS } = {}) {
   const G = (v = 1) => { const g = ctx.createGain(); g.gain.value = v; return g }
   const F = (type, f, Q = 0.7) => { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = Q; return x }
   const tone = F('lowpass', 16000, 0.5), duck = G(1); tone.connect(duck); duck.connect(out)
@@ -129,7 +129,7 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
           if (requestedId === id) holdUntil = 0
         }
       }
-      try { request.stream = openStream(ctx, track.url, failed) } catch { failed() }
+      try { request.stream = openStream(ctx, track.url, failed, undefined, !director) } catch { failed() }
       return
     }
     const w = WARM[id]
@@ -242,7 +242,18 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
   /** where she is + how the world sounds: { loc: outdoor|house|museum|train, period: day|evening|night, season, rain 0..1, orbit 0|1 } */
   function setScene(s, now = ctx.currentTime) {
     Object.assign(scene, s); const loc = THEMES[scene.loc] ? scene.loc : 'outdoor', mood = moodOf(loc)
-    if (mood !== curMood) { curMood = mood; want = pick(mood); holdUntil = 0 }
+    if (director) {
+      const ended = cur?.stream?.ended && cur.want === want
+      if (ended) {
+        disconnect(cur)
+        decks.splice(decks.indexOf(cur), 1)
+        cur = null
+        requestedId = null
+      }
+      want = director.next(scene, now, ended)
+      stats.quietUntil = director.quietUntil
+      if (!want) return
+    } else if (mood !== curMood) { curMood = mood; want = pick(mood); holdUntil = 0 }
     const id = want
     const wet = loc === 'outdoor' ? scene.rain || 0 : 0
     tone.frequency.setTargetAtTime(16000 - 12500 * wet, now, .8)
@@ -270,7 +281,7 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
   function schedule(until) {
     const now = ctx.currentTime
     // a song that has nearly played through hands over to the next one in its mood (loaded now, switched as it ends)
-    if (cur?.stream && !cur.failed && cur.want === want && listOf(curMood).length > 1 && cur.stream.remaining <= FADE_OUT && !recording?.failed) want = pick(curMood)
+    if (!director && cur?.stream && !cur.failed && cur.want === want && listOf(curMood).length > 1 && cur.stream.remaining <= FADE_OUT && !recording?.failed) want = pick(curMood)
     if (cur?.source && cur.want === want && listOf(curMood).length > 1 && now > cur.t0 + cur.dur - ROTATE_LEAD) { want = pick(curMood); holdUntil = cur.t0 + cur.dur - FADE_OUT }
     for (const d of decks) {
       if (d.source || d.stream) continue
