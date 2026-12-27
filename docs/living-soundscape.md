@@ -77,3 +77,19 @@ Approved on 27 December 2026. These individual stereo MP3s were generated with S
 | [When the Sky Turns Honey](../src/audio/music/volume-01/07-When-the-Sky-Turns-Honey.mp3) | Sunset Ridge | 42 | -20.0 |
 | [A Thousand Little Stars](../src/audio/music/volume-01/08-A-Thousand-Little-Stars.mp3) | Lantern night | 42 | -20.1 |
 | [A Place Called Home](../src/audio/music/volume-01/09-A-Place-Called-Home.mp3) | Rainy cottage | 36 | -20.0 |
+
+## Milestone C • Approved instrumentals 10–20
+
+| Instrumental | Setting | Seconds | LUFS |
+| --- | --- | ---: | ---: |
+| [Morning Through the Curtains](../src/audio/music/volume-02/10-Morning-Through-the-Curtains.mp3) | Morning | 41 | -20.0 |
+| [A Pocketful of Sunshine](../src/audio/music/volume-02/11-A-Pocketful-of-Sunshine.mp3) | Sunny afternoon | 42 | -20.0 |
+| [Raindrops on the Window](../src/audio/music/volume-02/12-Raindrops-on-the-Window.mp3) | Rain | 32 | -20.0 |
+| [Where the Wind Wanders](../src/audio/music/volume-02/13-Where-the-Wind-Wanders.mp3) | Meadow | 42 | -20.0 |
+| [The Little Honey Garden](../src/audio/music/volume-02/14-The-Little-Honey-Garden.mp3) | Bee farm | 37 | -20.0 |
+| [Fields of Gold](../src/audio/music/volume-02/15-Fields-of-Gold.mp3) | Rice terraces | 42 | -20.0 |
+| [Above the Clouds](../src/audio/music/volume-02/16-Above-the-Clouds.mp3) | Keeper’s Peak | 42 | -20.0 |
+| [Things We Remember](../src/audio/music/volume-02/17-Things-We-Remember.mp3) | Museum | 32 | -20.0 |
+| [The Little Railway](../src/audio/music/volume-02/18-The-Little-Railway.mp3) | Train | 40 | -20.0 |
+| [Somewhere Beyond the Shore](../src/audio/music/volume-02/19-Somewhere-Beyond-the-Shore.mp3) | Sailing | 37 | -20.0 |
+| [Until Tomorrow](../src/audio/music/volume-02/20-Until-Tomorrow.mp3) | Bedtime | 40 | -20.0 |
