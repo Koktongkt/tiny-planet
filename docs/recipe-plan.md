@@ -4,7 +4,7 @@ Approved design scope, 23 December 2026. Runtime recipes stay in src/game/recipe
 
 Terrace revision requested by KT. Peas grow on dry banks. Threshed rice leaves straw for weaving. Retain bamboo_shoot, gold_shoot and bamboo as compatibility keys for spring field peas, golden field peas and rice straw. Keep stock, journal history and spot identities. The current lantern uses the existing light source until wax and observation unlocks are integrated. The basket uses straw. Future rigid parts use wood or driftwood.
 
-115 finds cover 97 materials, 17 discoveries and one museum piece, the blue eggshell. There are 89 open, 19 gift, 8 quest and 17 discovery designs.
+118 finds cover 100 materials, 17 discoveries and one museum piece, the blue eggshell. There are 95 open, 19 gift, 8 quest and 17 discovery designs.
 
 Number 66, the landing net, was retired on 26 December 2026, because a caught fish now [hangs from the line](fishing.md). A save that made one keeps it.
 
@@ -196,6 +196,20 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Apples come only from shaki
 | 134 | Golden apple tart | Golden apple + Wheat flour + Wildflower honey | Bake something worth a celebration | Open |
 | 135 | Hay bale seat | Meadow hay ×4 + Flax | Bring the orchard's best seat home | Open |
 
+## Toadstool glade
+
+Added on 27 December 2026 (KT, "Medium: 6 recipes"). Bonnets, shelf mushrooms and ring dust come only from the
+[toadstool glade](toadstool-glade.md).
+
+| # | Result | Per batch | Purpose | Unlock |
+|---|---|---|---|---|
+| 136 | Grilled shelf mushrooms | Shelf mushroom ×2 + Herbs | Share a hot pan on a mossy log | Open |
+| 137 | Forest mushroom pie | Shelf mushroom ×2 + Mushroom + Wheat flour ×2 | Feed hungry walkers from the forest station | Open |
+| 138 | Toadstool stool | Lilac bonnet ×3 + Wooden plank + Wool yarn | Sit at home like she does in the glade | Open |
+| 139 | Toadstool lamp | Lilac bonnet ×2 + Fairy ring dust + Clay | Keep a little of the ring's glow by the bed | Open |
+| 140 | Toadstool garland | Lilac bonnet ×3 + Flax | Hang a string of caps along a wall | Open |
+| 141 | Jar of fairy lights | Fairy ring dust ×2 + Sea glass + Reeds | Let the dust drift and twinkle on a shelf | Open |
+
 ## Find index
 
 | Find | Habitat | Recipe numbers |
@@ -218,7 +232,7 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Apples come only from shaki
 | Capped honeycomb | Bee farm | 6, 9, 14, 15, 35, 38, 47, 131, 132 |
 | Carrot | Cottage garden | 8, 22 |
 | Catfish | Lake and river | 25 |
-| Cattail reeds | Lake and river | 58, 65, 68, 70, 72, 80, 96 |
+| Cattail reeds | Lake and river | 58, 65, 68, 70, 72, 80, 96, 141 |
 | Chestnut | Autumn | 19 |
 | Cicada shell | Summer | 108 |
 | Cloud fleece | Golden Meadow | 83 |
@@ -229,10 +243,11 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Apples come only from shaki
 | Cushion moss | Camphor Forest | 71, 79, 112, 129 |
 | Dandelion clock | Golden Meadow | 84, 110 |
 | Dawn crystal | Keeper’s Peak | 73, 122 |
+| Fairy ring dust | Toadstool glade | 139, 141 |
 | Fallen branch | Camphor Forest | 49, 55, 58, 60, 61, 62, 63, 64, 75, 89, 93, 111, 114, 119 |
 | Festival mask | Keeper ruins | 104 |
 | First spring tea | Rice terraces | 33 |
-| Flax blossom | Golden Meadow | 51, 102, 135 |
+| Flax blossom | Golden Meadow | 51, 102, 135, 140 |
 | Flounder | Harbour and lighthouse | 49 |
 | Fossil shell | Lake and river | 78 |
 | Four-leaf clover | Golden Meadow | 101 |
@@ -250,6 +265,7 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Apples come only from shaki
 | Koi | Lake and river | 106 |
 | Lavender | Golden Meadow | 57, 103 |
 | Layered pinecone | Camphor Forest | 32, 114 |
+| Lilac bonnet | Toadstool glade | 138, 139, 140 |
 | Little bronze bell | Keeper ruins | 89 |
 | Littleneck clam | Harbour and lighthouse | 46 |
 | Loach | Lake and river | 28 |
@@ -279,14 +295,15 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Apples come only from shaki
 | Ribbon kelp | Harbour and lighthouse | 46 |
 | Rice straw | Rice terraces | 60, 68, 111 |
 | Ripe persimmon | Bee farm | 6 |
-| River clay | Lake and river | 56, 59, 71, 73, 86, 87, 88, 90, 91, 112, 113, 116 |
+| River clay | Lake and river | 56, 59, 71, 73, 86, 87, 88, 90, 91, 112, 113, 116, 139 |
 | Sailor’s compass | Harbour and lighthouse | 120 |
 | Sakura petals | Spring | 15 |
-| Sea glass | Harbour and lighthouse | 56, 67, 78, 79, 120 |
+| Sea glass | Harbour and lighthouse | 56, 67, 78, 79, 120, 141 |
 | Sea salt | Harbour and lighthouse | 23, 26, 27, 29, 49 |
 | Seed packet | Cottage garden | 115 |
 | Shed feather | Golden Meadow | 65 |
 | Sheep fleece | Golden Meadow | 50, 84, 95 |
+| Shelf mushroom | Toadstool glade | 136, 137 |
 | Silver leaf | Camphor Forest | 102 |
 | Sky seed | Cottage garden | 111 |
 | Skyberry | Cottage garden | 7, 39 |
@@ -313,5 +330,5 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Apples come only from shaki
 | Wild strawberry | Golden Meadow | 14, 42 |
 | Wildflower honey | Bee farm | 12, 41, 134 |
 | Winter yuzu | Rice terraces | 35 |
-| Woodland herbs | Camphor Forest | 20, 27, 31 |
-| Woodland mushroom | Camphor Forest | 2, 20 |
+| Woodland herbs | Camphor Forest | 20, 27, 31, 136 |
+| Woodland mushroom | Camphor Forest | 2, 20, 137 |

@@ -14,6 +14,7 @@ import { setCamFade, FADE } from './world/cameraFade.js'
 import { denseTrees, setBackGrove } from './world/forestDensity.js'
 import { GROVE_BLOCKERS } from './world/birchGrove.js'
 import { ORCHARD_BLOCKERS } from './world/orchardLayout.js'
+import { GLADE_BLOCKERS } from './world/gladeLayout.js'
 import { northWood, northTrees, northLogBlocks, inNorthGround, nearNorthWalk, nearNorthWood, NORTH_CENTRE } from './world/northWood.js'
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
@@ -332,7 +333,7 @@ function LegacyGround() {
 
 // ship trim: Path / Stream ribbons (+ their shaders) live in the riverProps lazy chunk now (startup index -~2 KB gz)
 const PathLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Path }))), StreamLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Stream })))
-const BankRocksLazy = lazy(() => import('./world/BankRocks.jsx')), CoastLifeLazy = lazy(() => import('./world/CoastLife.jsx')), BirchGroveLazy = lazy(() => import('./world/BirchGrove.jsx')), AppleOrchardLazy = lazy(() => import('./world/AppleOrchard.jsx'))
+const BankRocksLazy = lazy(() => import('./world/BankRocks.jsx')), CoastLifeLazy = lazy(() => import('./world/CoastLife.jsx')), BirchGroveLazy = lazy(() => import('./world/BirchGrove.jsx')), AppleOrchardLazy = lazy(() => import('./world/AppleOrchard.jsx')), ToadstoolGladeLazy = lazy(() => import('./world/ToadstoolGlade.jsx'))
 const RiverStonesLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.RiverStones })))
 
 // Keeper's Peak: the rock she stands on and the faces she cannot climb (world/keeperFloor.js, fetched near the peak)
@@ -603,6 +604,7 @@ addBlockers('tree', NORTH_TREES.map(t => ({ n: t.n, r: .16 * t.s / R, what: 'tre
 addBlockers('camphorLog', northLogBlocks)
 if (!OLD_WORLD) addBlockers('birchGrove', GROVE_BLOCKERS) // the lawn between the museum and the forest (world/birchGrove.js)
 if (!OLD_WORLD) addBlockers('orchard', ORCHARD_BLOCKERS) // the apple orchard between the village and the meadow (world/orchardLayout.js)
+if (!OLD_WORLD) addBlockers('glade', GLADE_BLOCKERS) // the toadstool glade below the forest station (world/gladeLayout.js)
 const NORTH_BIG = NORTH_TREES.filter(t => t.role === 'edge')
 const NORTH_CULL = northWood ? [NORTH_CENTRE] : undefined
 const EDGE_TREES = [...DENSE_TREES, ...NORTH_TREES].filter(t => t.role === 'edge'), SAPLINGS = [...DENSE_TREES, ...NORTH_TREES].filter(t => t.role === 'sapling')
@@ -2339,7 +2341,7 @@ function Planet() {
     {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><FootprintsLazy P={P} st={PST} home={HOME} /></Suspense>}
     <Traveller /><HomeLayer />{k >= 4 && <Details />}
     {k >= 4 && <Fireflies />}{k >= 4 && <Suspense fallback={null}><RiverStonesLazy colliders={COLLIDERS} houses={HOUSES} touch={TOUCH} /></Suspense>}
-    {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><OutdoorScenery><BankRocksLazy /><CoastLifeLazy /><BirchGroveLazy /><AppleOrchardLazy /></OutdoorScenery></Suspense>}
+    {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><OutdoorScenery><BankRocksLazy /><CoastLifeLazy /><BirchGroveLazy /><AppleOrchardLazy /><ToadstoolGladeLazy /></OutdoorScenery></Suspense>}
     {k >= 4 && GAMEON && <GameSlot />}
   </group></group>
 }

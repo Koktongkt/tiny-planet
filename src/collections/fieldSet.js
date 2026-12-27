@@ -506,6 +506,31 @@ add('hay','Meadow hay','mushroom',({k,axis,oval,dot})=>{
   axis([x*.3,32,8],[x,y,32],1,'#7ea245');each(6,(i,a)=>oval(x+sin(a)*5,y+cos(a)*5,34,3.4,5,1.6,c,-a));dot(x,y,36,2.6,'#f7cc74')
  }
 },'A tied bundle of sweet, dry grass. Pull it from the bales in the orchard.')
+// The toadstool glade (world/gladeLayout.js). All three are picked by hand there (world/GladePlay.jsx).
+const hood=[[0,1.04],[.14,.97],[.4,.8],[.68,.58],[.9,.32],[1,.1]] // a bonnet's cap: height, radius
+const hoodAt=u=>{const i=Math.max(1,hood.findIndex(q=>u<=q[0])),[a,b]=hood[i-1],[c,d]=hood[i];return b+(d-b)*(u-a)/(c-a)}
+const spin=(p,n)=>new LatheGeometry(p.map(q=>new Vector2(...q)),n)
+function bonnet(k,x,z,h,r,H,lean,c,dots){k.within(new Matrix4().makeRotationZ(lean).setPosition(x,0,z),()=>{
+ for(const [p,col,out,n] of [[[[r*.24,0],[r*.24,h*.1],[r*.15,h*.5],[r*.14,h+H*.3]],'#f6ead8',true,14],[[[r*.1,H*.3],[r*.88,0]],'#d9c3e6',false,22],[[[r*.92,-1],...hood.map(([y,q])=>[q*r,y*H]),[0,H*1.01]],c,true,26]]){const g=spin(p,n);k.add(g,[0,col==='#f6ead8'?0:h,0],col,{out});g.dispose()}
+ k.ring(r*.99,r*.055,[0,h+H*.045,0],'#efe2fb',{rot:[PI/2,0,0],out:false})
+ for(let i=0;i<dots;i++){const u=.2+.55*((i*.618)%1),a=i*2.4+.4,q=r*hoodAt(u),s=r*(.13-.05*u);k.ball([s,s*1.15,s*.35],[sin(a)*q,h+H*u,cos(a)*q],'#f6edff',{rot:[-.5,a,0],order:'YXZ',out:false,lo:true})}
+})}
+area('10','Toadstool glade','forest')
+add('bonnet','Lilac bonnet','mushroom',({k})=>{bonnet(k,-8,0,38,25,40,.1,'#a98add',11);bonnet(k,18,8,20,16,25,-.22,'#c3a2e6',8);bonnet(k,-29,10,12,11,17,.3,'#c3a2e6',6)},'A tall lilac cap from the toadstool glade. Too pretty to eat, just right for crafts.')
+add('shelf_mushroom','Shelf mushroom','mushroom',({k,axis})=>{
+ axis([-6,0,-18],[-6,56,-20],8,'#8b5f45',6,12)
+ for(const [x,y,z,s,c] of [[-4,6,0,34,'#e99a4c'],[12,25,-5,27,'#f0ad5c'],[-13,41,-9,21,'#f6bf72']]){
+  const under=spin([[4,-7],[s*.6,-4],[s*.98,0]],26),cap=spin([[s,0],[s*.97,s*.08],[s*.8,s*.22],[s*.5,s*.32],[0,s*.36]],26)
+  k.add(under,[x,y,z],'#fbe6bd',{scale:[1,1,.8]});k.add(cap,[x,y,z],c,{scale:[1,1,.8]});under.dispose();cap.dispose()
+  k.ring(s*.72,s*.035,[x,y+s*.245,z],'#fbdc9c',{rot:[PI/2,0,0],out:false})
+ }
+},'Grows in little steps on old logs and stumps. Lovely in a hot pan.')
+add('ring_dust','Fairy ring dust','mushroom',({k,dot})=>{
+ for(const [p,y,c,out] of [[[[0,0],[24,0],[29,5],[29,34],[22,43],[15,46],[15,52]],0,'#cfe6e0',true],[[[0,-.6],[24.4,-.6],[29.7,4.6],[29.7,21],[29,23],[0,24]],0,'#7fdfc6',false],[[[0,0],[13,0],[15,3],[14,10],[0,11]],50,'#c08a5b',true]]){const g=spin(p,28);k.add(g,[0,y,0],c,{out});g.dispose()}
+ k.ring(16,2.2,[0,47,0],'#e4574b',{rot:[PI/2,0,0]})
+ for(let i=0;i<16;i++){const a=i*2.4,q=8+i%4*5;dot(sin(a)*q,8+i*2,29-q*.3,1.6+i%3*.7,i%3?'#f1fff9':'#b4f3dd')}
+ for(const [x,y,s] of [[33,58,8],[-32,48,6],[24,72,4.5]])for(const r of [0,PI/2])k.ball([s*.24,s,s*.24],[x,y,8],'#9aeed3',{rot:[0,0,r],out:false,lo:true})
+},'It settles inside the ring of toadstools after dark, and keeps its glow.')
 const palette={
  forest:['#886141','#819e4b'],meadow:['#a5754c','#a7c45b'],field:['#946441','#c1a952'],
  farm:['#a06839','#e4ad65'],lake:['#427b91','#85cec6'],coast:['#c58e5b','#f4d397'],

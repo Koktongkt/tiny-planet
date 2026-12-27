@@ -136,6 +136,8 @@ export function buildVeg(env) {
   if (env.grovePlants) { const birch = mulberry32(2612); for (const p of env.grovePlants) add(p.id, p.n, PRESETS.forest, birch, p.s) }
   // the apple orchard's grass (orchardFlora.js): own seed
   if (env.orchardPlants) { const apple = mulberry32(2712); for (const p of env.orchardPlants) add(p.id, p.n, PRESETS.meadow, apple, p.s) }
+  // the toadstool glade's ferns and grass (gladeFlora.js): own seed
+  if (env.gladePlants) { const glade = mulberry32(2713); for (const p of env.gladePlants) add(p.id, p.n, PRESETS.forest, glade, p.s) }
   if(env.railPlants){
     const railSeed=mulberry32(6589)
     for(const p of env.railPlants)add(p.id,p.n,PRESETS.verge,railSeed,p.s,p.lift)

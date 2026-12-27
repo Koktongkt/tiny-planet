@@ -14,6 +14,7 @@ export const ITEM_GESTURE = {
   birch: 'chop', // not an item: a birch in the grove (world/BirchChop.jsx, timing in world/birchWork.js)
   apple_tree: 'shake', // not an item: an apple tree in the orchard (world/OrchardPlay.jsx)
   hay: 'pull', // a bundle from a bale in the orchard
+  bonnet: 'pluck', shelf_mushroom: 'pluck', ring_dust: 'scoop', // in the toadstool glade (world/GladePlay.jsx)
   farm_tree: 'shake', // not an item: a persimmon tree on the bee farm (beefarm/TreeShake.jsx)
 }
 // seconds she is busy (movement locked); the item still lands in the bag at ~1 s
