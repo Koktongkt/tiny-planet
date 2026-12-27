@@ -1,18 +1,18 @@
 # Toadstool glade
 
 The lawn just below the forest station (area C). KT picked it on 27 December 2026, then the "Full" layout, the mint glow, six recipes
-and the lilac bonnet as the toadstool she forages. Areas B and D stay bare until KT asks.
+and the lilac bonnet as the toadstool she forages. The [heather rocks](heather-rocks.md) are area B.
 
 | What | Where |
 | --- | --- |
-| Layout: ring, clumps, logs, stumps, trees, what she picks, blockers | [gladeLayout.js](../src/world/gladeLayout.js). `x` east and `y` north of the ring's middle, in world units. The app needs it at startup for the blockers, so keep it small |
-| Flower drifts, ferns and grass | [gladeFlora.js](../src/world/gladeFlora.js), on its own seed. Never use the shared `rnd()` here |
+| Layout: ring, clumps, logs, stumps, trees, blockers | [gladeLayout.js](../src/world/gladeLayout.js). `x` east and `y` north of the ring's middle, in world units. The app needs it at startup for the blockers, so keep it small |
+| What she picks, flower drifts, ferns and grass | [gladeFlora.js](../src/world/gladeFlora.js), on its own seed. Never use the shared `rnd()` here |
 | Scene and the glow at night | [ToadstoolGlade.jsx](../src/world/ToadstoolGlade.jsx), a lazy chunk |
 | Toadstools, log, stump, shelf mushrooms, bonnets | [glade.js](../src/props/items/glade.js). Review with `/propstudio.html?id=toadRound` (`toadParasol`, `toadButton`, `toadBig`, `gladeLog`, `gladeStump`, `gladeShelf`, `gladeBonnet`) |
 | Daily picking and the ring's brightness | [gladeWork.js](../src/world/gladeWork.js), pure |
 | What she does there | [GladePlay.jsx](../src/world/GladePlay.jsx) |
 | Hopping onto a seat, bouncing | [hop.js](../src/world/hop.js) (timing, pure) and [hopSeat.js](../src/world/hopSeat.js), shared with the [orchard's hay](orchard.md#the-hay) |
-| Picked things flying into the satchel | [gifts.jsx](../src/world/gifts.jsx), shared with the orchard |
+| Picked things flying into the satchel | [gifts.jsx](../src/world/gifts.jsx), shared with the orchard and the heather rocks. [growing.jsx](../src/world/growing.jsx) draws the clumps still to pick |
 | Finds and recipes | [fieldSet.js](../src/collections/fieldSet.js) (area "Toadstool glade"), [islandPlan.json](../src/collections/islandPlan.json) |
 
 Checks: `node --test tests/unit/toadstool-glade.test.mjs tests/unit/orchard.test.mjs tests/unit/field-plus.test.mjs`.

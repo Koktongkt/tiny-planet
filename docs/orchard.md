@@ -2,7 +2,7 @@
 
 The lawn between the village houses and the meadow's wheat (area E). KT picked it on 27 December 2026, and the "Full" layout: seven
 big and two young trees, six bales, the fence, baskets, crates, ladder and flower drifts. The big trees are KT's "Mix of
-both" shapes, round and forked. Areas B and D stay bare until KT asks.
+both" shapes, round and forked. Area B became the [heather rocks](heather-rocks.md). Area D stays bare until KT asks.
 
 | What | Where |
 | --- | --- |

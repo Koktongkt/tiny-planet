@@ -1,8 +1,15 @@
-// What grows in the toadstool glade (gladeLayout.js): flower drifts for ToadstoolGlade.jsx, ferns and grass for the vegetation layer. Its
+// What grows in the toadstool glade (gladeLayout.js): what she picks, flower drifts for ToadstoolGlade.jsx, ferns and grass for the vegetation layer. Its
 // own seed, no shared rnd(). Kept apart from the layout, which App.jsx needs at startup for the blockers.
 import { place } from '../world.js'
 import { insideBlocker } from './blockers.js'
-import { BONNETS, GLADE_BLOCKERS, RING_R, gladePoint } from './gladeLayout.js'
+import { GLADE_BLOCKERS, HOME_S, LOGS, RING_R, STUMPS, gladePoint } from './gladeLayout.js'
+import { inFrame } from './site.js'
+
+// ---- what she picks; a number is its place in the save, so add new ones at the end ----
+// shelf mushrooms on the wood's front: at the spot (room units, the piece's own frame) facing azimuth `a`
+const onWood = (w, x, y, z, a) => ({ wood: w, x, y, z, a, n: inFrame(w, x, z, HOME_S * w.s) })
+export const SHELVES = [onWood(LOGS[0], .06, .06, .09, 0), onWood(LOGS[1], -.1, .06, .09, 0), ...STUMPS.map(t => onWood(t, .036, .055, .104, .33))].map((s, i) => ({ ...s, i }))
+export const BONNETS = [[-1.62, .16], [-.78, -.55], [.5, 1.16], [1.92, -.3], [.06, -1.6], [1.72, .72]].map(([x, y], i) => ({ i, x, y, s: 1.15 + .15 * Math.sin(i * 2.7), spin: i * 2.4, n: gladePoint(x, y) }))
 
 const seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647
 // drifts: loose bands, x, y, length, bearing, flowers, [main family, second] (0 daisy, 1 cornflower, 2 buttercup)

@@ -531,6 +531,32 @@ add('ring_dust','Fairy ring dust','mushroom',({k,dot})=>{
  for(let i=0;i<16;i++){const a=i*2.4,q=8+i%4*5;dot(sin(a)*q,8+i*2,29-q*.3,1.6+i%3*.7,i%3?'#f1fff9':'#b4f3dd')}
  for(const [x,y,s] of [[33,58,8],[-32,48,6],[24,72,4.5]])for(const r of [0,PI/2])k.ball([s*.24,s,s*.24],[x,y,8],'#9aeed3',{rot:[0,0,r],out:false,lo:true})
 },'It settles inside the ring of toadstools after dark, and keeps its glow.')
+// The heather rocks (world/heatherLayout.js). All three are picked by hand there (world/HeatherPlay.jsx).
+const bellCup=[[0,1],[5.8,-.8],[4.7,1.4],[5.6,4],[4.8,6.8],[2.4,8.4],[0,8.8]]
+// a bushy sprig: five woody twigs, each crowded with little round bells, tied with a ribbon
+const heath=(cols,tie,lucky)=>({k,axis,oval})=>{
+ const bell=spin(bellCup,12)
+ for(const [x,y,z,n] of [[0,84,0,9],[-23,72,5,8],[23,70,4,8],[-38,50,10,6],[38,49,9,6]]){
+  axis([x*.12,8,z*.3],[x,y-6,z],1.7,'#8a6a4a',1)
+  for(let j=0;j<n;j++){const t=j/(n-1),s=j%2?1:-1,q=.42+.58*t,r=7.6*(1-.45*t)
+   k.within(new Matrix4().makeRotationZ(-s*(.95-.5*t)-x*.012).setPosition(x*(.12+.88*q)+s*r*.85*(1-t*.6),8+(y-8)*q,z+3+j%3*2),()=>k.add(bell,[0,-3,0],cols[j%cols.length],{scale:[r/6.4,r/6,r/6.4]}))}
+  k.ball([3.2,4.6,3.2],[x,y+1,z+2],cols[0],{lo:true})
+ }
+ bell.dispose()
+ for(let i=0;i<9;i++){const a=(i-4)*.33;oval(sin(a)*22,20+cos(a)*9,9,2,8,1.6,i%2?'#7fa35a':'#98bb6b',-a,0,false)}
+ k.ring(6.5,2.6,[0,15,1],tie,{rot:[PI/2,0,0]});oval(-7,15,9,6,3.6,2.4,tie,.5);oval(7,15,9,6,3.6,2.4,tie,-.5)
+ if(lucky)for(const [x,y,s] of [[44,78,8],[-42,82,6]])for(const r of [0,PI/2])k.ball([s*.24,s,s*.24],[x,y,8],'#ffe7a0',{rot:[0,0,r],out:false,lo:true})
+}
+area('10','Heather rocks','forest')
+add('heather','Heather','mushroom',heath(['#dd8fc4','#efb3d8','#c777b0'],'#8f7fd6'),'A springy sprig from the hillside by the stacked stones. It keeps its colour when it dries.')
+add('white_heather','Lucky white heather','mushroom',heath(['#fffaf4','#f3e9ee','#ffffff'],'#e8604c',true),'Only one clump flowers white each day, and never in the same place. Finding it is said to bring luck.')
+add('cloudberry','Cloudberry','mushroom',({k,axis,oval,dot})=>{
+ axis([-4,0,-4],[0,40,0],2.6,'#8c6a45',2)
+ for(const [x,y,s] of [[-27,24,1],[28,18,.9]])for(let i=-2;i<=2;i++)k.leaf([x*.25,y-6,-2],30*s*(1-.12*Math.abs(i)),(x<0?-1.35:1.35)+i*.42,.35,i%2?'#7faa52':'#6c9947',{w:.55})
+ each(5,(i,a)=>oval(sin(a)*18,40,cos(a)*18,7,3.4,13,'#86b256',0,0))
+ let c=0
+ for(const [n,q,y] of [[1,0,77],[5,13,70.5],[8,20.5,60],[8,18.5,48.5]])for(let j=0;j<n;j++){const a=j/n*2*PI+y;k.ball([10,9.6,10],[sin(a)*q,y,cos(a)*q],['#fbc05c','#ee9430','#f6a93d'][c++%3],{hi:.35});dot(sin(a)*q*1.02-2.5,y+5,cos(a)*q+8,1.7,'#fff0c4')}
+},'A soft amber berry that tastes of honey and sunshine. It grows low between the stones.')
 const palette={
  forest:['#886141','#819e4b'],meadow:['#a5754c','#a7c45b'],field:['#946441','#c1a952'],
  farm:['#a06839','#e4ad65'],lake:['#427b91','#85cec6'],coast:['#c58e5b','#f4d397'],

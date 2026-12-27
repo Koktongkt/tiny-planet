@@ -1,7 +1,7 @@
 # Birch grove
 
 The lawn between the museum and the camphor forest (lawn A). KT chose the "Full" version on 26 December 2026: nine
-birches, six boulder groups and flower drifts. Lawns B and D stay bare until KT asks.
+birches, six boulder groups and flower drifts. Lawn B became the [heather rocks](heather-rocks.md). Lawn D stays bare until KT asks.
 
 | What | Where |
 | --- | --- |

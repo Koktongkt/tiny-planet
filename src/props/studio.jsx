@@ -12,6 +12,7 @@ import './items/lane.js'
 import './items/hay.js'
 import './items/orchard.js'
 import './items/glade.js'
+import './items/heather.js'
 import './items/marketBench.js'
 import './items/windmill.js'
 import './houses/buildHouse.js' // village house styles: ?id=house-<style id>

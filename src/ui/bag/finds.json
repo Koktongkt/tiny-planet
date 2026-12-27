@@ -588,5 +588,20 @@
     "name": "Fairy ring dust",
     "zone": "Toadstool glade",
     "note": "It settles inside the ring of toadstools after dark, and keeps its glow."
+  },
+  "heather": {
+    "name": "Heather",
+    "zone": "Heather rocks",
+    "note": "A springy sprig from the hillside by the stacked stones. It keeps its colour when it dries."
+  },
+  "white_heather": {
+    "name": "Lucky white heather",
+    "zone": "Heather rocks",
+    "note": "Only one clump flowers white each day, and never in the same place. Finding it is said to bring luck."
+  },
+  "cloudberry": {
+    "name": "Cloudberry",
+    "zone": "Heather rocks",
+    "note": "A soft amber berry that tastes of honey and sunshine. It grows low between the stones."
   }
 }

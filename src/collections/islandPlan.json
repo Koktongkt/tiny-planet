@@ -137,5 +137,11 @@
   {"id": "toad_stool", "name": "Toadstool stool", "category": "Furniture & decor", "station": "Workbench", "purpose": "Sit at home like she does in the glade", "needs": [["bonnet", 3], ["board", 1], ["yarn", 1]]},
   {"id": "toad_lamp", "name": "Toadstool lamp", "category": "Furniture & decor", "station": "Workbench", "purpose": "Keep a little of the ring's glow by the bed", "needs": [["bonnet", 2], ["ring_dust", 1], ["clay", 1]]},
   {"id": "toad_garland", "name": "Toadstool garland", "category": "Furniture & decor", "station": "Workbench", "purpose": "Hang a string of caps along a wall", "needs": [["bonnet", 3], ["flax", 1]]},
-  {"id": "fairy_jar", "name": "Jar of fairy lights", "category": "Furniture & decor", "station": "Workbench", "purpose": "Let the dust drift and twinkle on a shelf", "needs": [["ring_dust", 2], ["glass", 1], ["reed", 1]]}
+  {"id": "fairy_jar", "name": "Jar of fairy lights", "category": "Furniture & decor", "station": "Workbench", "purpose": "Let the dust drift and twinkle on a shelf", "needs": [["ring_dust", 2], ["glass", 1], ["reed", 1]]},
+  {"id": "cloud_jam", "name": "Cloudberry jam", "category": "Meals & snacks", "station": "Kitchen", "purpose": "Put a jar of the hillside in the pantry", "needs": [["cloudberry", 3], ["honey", 1]]},
+  {"id": "heather_tea", "name": "Heather tea", "category": "Drinks", "station": "Kitchen kettle", "purpose": "Warm up after a windy climb", "needs": [["heather", 2], ["water", 1]]},
+  {"id": "heather_broom", "name": "Heather broom", "category": "Furniture & decor", "station": "Workbench", "purpose": "Lean a hillside broom by the door", "needs": [["heather", 3], ["wood", 1], ["flax", 1]]},
+  {"id": "cloud_shortcake", "name": "Cloudberry shortcake", "category": "Meals & snacks", "station": "Bakery oven", "purpose": "Pack a picnic for the top of the stones", "needs": [["cloudberry", 3], ["flour", 2], ["honey", 1]]},
+  {"id": "heather_blanket", "name": "Heather wool blanket", "category": "Furniture & decor", "station": "Sewing table", "purpose": "Fold the hillside's colours over a chair", "needs": [["yarn", 2], ["heather", 2]]},
+  {"id": "white_frame", "name": "Framed lucky heather", "category": "Furniture & decor", "station": "Workbench", "purpose": "Hang a lucky find where everyone can see it", "needs": [["white_heather", 1], ["glass", 1], ["board", 1]]}
 ]
