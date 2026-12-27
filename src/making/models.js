@@ -1,11 +1,13 @@
 // Shared workshop and placed goods. Painted with the field kit, in thousandths of one unit.
 import {Builder,mkOutline} from '../props/kit.js'
+import {rolledBale} from '../props/items/hay.js'
 import {paint,fieldAsset} from '../collections/fieldSet.js'
-import {Box3,Vector3} from 'three'
+import {Box3,Matrix4,Vector3} from 'three'
 const rim=mkOutline(.00155,'#49362d')
 const [milk,rice,tan,wood,dark,toast,red,pink,rose,orange,gold,green,lime,mint,sea,blue,navy,lilac,plum]=
   'fff9e8 ffecc0 e2a95d 975433 542e25 c87a37 cd3946 ffafae e96672 f48a33 f8c341 357253 99c944 7bd7b8 47a7a8 6094da 344f72 b098e9 794784'.split(' ').map(x=>'#'+x)
 const bark='#f3ebdc',streak='#6b5548' // birch
+const heaths=['#dd8fc4','#efb3d8','#b48ad4','#c777b0']
 const {cos,sin,PI}=Math
 const each=(n,f)=>{for(let j=0;j<n;j++)f(j,j*PI*2/n)}
 const sides=fn=>[-1,1].forEach(fn)
@@ -27,6 +29,28 @@ export function product(id){
    o(x,y,z,r,r*.95,r,c)
    d(x-r*.35,y+r*.44,z+r*.8,r*.19,milk)
    sprig(x,y+r*.85,z,r*.66)
+ }
+ function apple(x,y,z,s,c){
+   k.within(new Matrix4().makeScale(s,s,s).setPosition(x,y,z),()=>{lathe([[0,3],[8,0],[17,3],[23,9],[28,18],[31,27],[32,35],[31,43],[28,49],[23,54],[14,57],[6,54],[0,48]],c);o(-15,42,25,4.4,8.5,2.4,milk,-.45,-.35,false);a([0,48,0],[5,68,0],3.4,wood);k.leaf([2,56,0],32,1.25,.42,green,{w:.6})})
+ }
+ // a lilac bonnet's cap (radius r, base at y = 0), and one on its stem
+ function hood(r,c){
+   lathe([[r*.92,-.5],[r*1.03,r*.05],[r*.97,r*.22],[r*.8,r*.64],[r*.58,r*1.09],[r*.32,r*1.44],[r*.1,r*1.6],[0,r*1.61]],c);ring(0,r*.07,0,r,r*.06,'#efe2fb')
+   for(const [t,u,q] of [[.25,.3,.13],[-.7,.42,.12],[1.15,.36,.11],[-.1,.75,.1],[.75,.8,.08],[2.4,.4,.12],[-2.1,.6,.11]])o(r*(1.02-.42*u)*sin(t),r*u,r*(1.02-.42*u)*cos(t),r*q,r*q*1.1,r*.05,'#f6edff',0,-.4,false)
+ }
+ function bonnet(x,y,z,s,lean,c,lit){
+   k.within(new Matrix4().makeRotationZ(lean).multiply(new Matrix4().makeScale(s,s,s)).setPosition(x,y,z),()=>{lathe([[7,0],[7,4],[4.4,18],[4.4,34]],lit?'#ffe3a0':milk);k.within(new Matrix4().makeTranslation(0,29,0),()=>{disc(0,1.5,0,20,2,'#ffdf95');hood(23,c);if(lit){o(0,-1,0,15,9,15,'#ffe9a6',0,0,false);ring(0,1.6,0,23,2.6,'#ffd36b')}})})
+ }
+ // a sprig of heather, l tall, leaning to one side
+ function heath(x,y,z,l,lean,c){
+   const u=t=>x+l*t*sin(lean),v=t=>y+l*t*cos(lean);bar(x,y,u(1),v(1),l*.03+.4,'#8a6a4a',z)
+   for(let i=0;i<9;i++){const t=.34+i*.082,q=(i%2?1:-1)*l*.085*(1.25-t),r=l*.085*(1.35-t*.7);o(u(t)+q*cos(lean),v(t)-q*sin(lean),z+1+i%3,r,r*1.1,r,c[i%c.length])}
+   o(u(.18)-l*.09,v(.2),z+2,l*.035,l*.11,1.6,lime,.6,0,false);o(u(.18)+l*.09,v(.24),z+2,l*.035,l*.11,1.6,green,-.6,0,false)
+ }
+ // a cloudberry of fat round beads, radius r
+ function cloud(x,y,z,r){
+   for(const [n,q,h] of [[7,.7,0],[5,.5,.55],[1,0,.85]])each(n,(i,t)=>d(x+r*q*sin(t+h),y+r*h,z+r*q*cos(t+h),r*.46,['#f6a93d','#fbc05c','#ee9430'][(i+n)%3]))
+   each(5,(_,t)=>o(x+r*.75*sin(t),y-r*.45,z+r*.75*cos(t),r*.32,r*.14,r*.5,lime,0,0,false))
  }
  function bowl(c,food,deep=true){
    lathe([[0,0],[18,0],[19,5],[26,8],[35,16],[39,27],[40,32],[36,32],[33,23],[0,17]],c)
@@ -69,8 +93,10 @@ export function product(id){
    if(id==='pine')sprig(0,17,24,14)
    else if(is('berrycup skyjuice redcup'))fruit(0,25,26,id==='skyjuice'?plum:red,8)
    else if(is('matcha springcup'))sprig(0,14,25,13)
+   else if(id==='applecup')apple(0,8,27,.4,'#ffd766')
    else if(id==='yuzucup'){disc(0,19,24,10,3,orange,PI/2);wheel(0,19,26,9,1.5,milk)}
    else if(id==='catkintea'){sprig(-9,h+1,14,9);for(const [x,l] of [[2,15],[11,12]]){bar(x,h+2,x+1,h-5,1.2,green,25);o(x+1,h-6-l*.6,27,4.6,l*.72,4.6,'#e2cf6a');for(let i=0;i<3;i++)wheel(x+1,h-3-l*.6-i*5+3,27.5,3.6,1,'#b9a24a')}}
+   else if(id==='heather_tea'){heath(2,h-7,24,31,.32,heaths);heath(-1,h-8,25,25,-.38,heaths);flower(1,19,24,5,9,'#efb3d8','#c777b0',gold)}
    else if(id==='gingercup')b(0,19,24,16,9,4,tan,.45)
    else flower(1,h*.49,24,5,9,ice?milk:gold,ice?rice:gold,ice?gold:orange)
    if(!ice)sprig(-13,h,6,9)
@@ -166,8 +192,8 @@ export function product(id){
      sprig(-18,36,13);sprig(18,38,-7,8)
    }
  }
- const cups={cup:[mint,green],pine:[green,toast],springcup:[rice,lime],iced:[orange,tan],yuzucup:[gold,orange],berrycup:[plum,red],apricup:[orange,gold],gingercup:[toast,tan],skyjuice:[blue,lilac],matcha:[navy,green],catkintea:[milk,'#e9c766'],wildcup:[pink,gold],redcup:[rose,red]}
- if(cups[id])cup(...cups[id],is('iced berrycup apricup skyjuice redcup'))
+ const cups={cup:[mint,green],pine:[green,toast],springcup:[rice,lime],iced:[orange,tan],yuzucup:[gold,orange],berrycup:[plum,red],apricup:[orange,gold],gingercup:[toast,tan],skyjuice:[blue,lilac],matcha:[navy,green],catkintea:[milk,'#e9c766'],applecup:[red,'#f2b545'],heather_tea:[milk,'#d98fb4'],wildcup:[pink,gold],redcup:[rose,red]}
+ if(cups[id])cup(...cups[id],is('iced berrycup apricup skyjuice redcup applecup'))
  else if(is('ball soup jam grill cookie hp skyjam veg bread toast bun tart loaf cake mochi ricepot pearice goldbowl chestbowl noodles dumpling stir fritter carp hotpot ayuplate charplate porridge mack bream smoked'))meal()
  else if(is('flour riceflour pouch')){
    const c=id==='flour'?tan:id==='pouch'?green:rice
@@ -203,6 +229,79 @@ export function product(id){
    for(const [t,y,w] of [[-.35,12,9],[.5,20,7],[-.8,27,8],[.15,33,6],[1.05,9,7],[1.2,31,8],[-1.3,14,7]])k.ball([w,1.5,1.6],[28.2*sin(t),y,28.2*cos(t)],streak,{rot:[0,t,0],lo:true,out:false})
    sides(t=>o(t*21,3,16,10,6,9,'#d9cbb6'));o(0,48,0,25,9,25,green);each(8,(i,t)=>o(17*sin(t),51,17*cos(t),9,6,9,i%2?lime:'#5b8f4a',0,0,false));o(0,55,0,11,5,11,lime,0,0,false)
    flower(13,57,15,6,6,milk,rice)
+ }else if(id==='baked_apple'){
+   plate(mint);disc(0,12,0,27,6,'#e0a04a');apple(0,13,0,1.02,'#cf5a35');disc(0,66,0,25,6,'#ffc95c')
+   for(const [t,l] of [[.1,24],[1.1,14],[-.8,18],[2.4,18],[-2.2,14]]){const q=31.5;o(q*.9*sin(t),66-l*.4,q*.9*cos(t),4.6,l*.5,4.6,'#ffc95c',-sin(t)*.35);d(q*1.04*sin(t),62-l*.8,q*1.04*cos(t),4.4,'#ffc95c')}
+   bar(4,60,13,86,3,toast,-3);bar(-2,60,-3,82,2.6,wood,-6);sprig(-10,66,10,8);o(-17,38,24,3,7,2,rose,-.4,0,false)
+ }else if(id==='apple_pie'){
+   plate(sea);lathe([[0,8],[27,8],[36,24],[33,26],[0,26]],tan);disc(0,25,0,31,5,'#dd7a3a')
+   for(let j=-2;j<=2;j++){const l=2*Math.sqrt(31**2-(j*12)**2);b(j*12,30,0,7,3.4,l,toast);b(0,31.6,j*12,l,3.4,7,'#e9b566')}
+   each(16,(_,t)=>o(33.5*sin(t),27,33.5*cos(t),6.6,5,6.6,'#e9b566'))
+   apple(2,31,2,.4,red);sprig(14,33,13,6)
+ }else if(id==='apple_jam'){
+   jar('#e58b3a',red,milk);apple(1,11,29,.38,red)
+ }else if(id==='gold_tart'){
+   plate(navy);lathe([[0,8],[28,8],[36,22],[33,24],[0,24]],tan);disc(0,23,0,31,4,milk)
+   for(const [n,r,y] of [[11,24,28],[7,13,31]])each(n,(i,t)=>{o(r*sin(t),y,r*cos(t),9.5,3.4,6,i%2?'#ffd766':'#f6bd3a',0,.5*cos(t));o(r*1.22*sin(t),y-.5,r*1.22*cos(t),4.6,2.8,4.6,'#ffe9a8',0,0,false)})
+   each(14,(_,t)=>o(33.5*sin(t),24,33.5*cos(t),6.4,4.6,6.4,toast));apple(0,31,0,.44,'#f6bd3a')
+ }else if(id==='hay_seat'){
+   k.within(new Matrix4().makeScale(168,168,168).setPosition(0,28,0),()=>rolledBale(k,0)) // the planet's one hay bale
+   for(let i=0;i<9;i++)bar(-34+i*8.2,1.4,-40+i*9.4,3+i%2*2,1.1,i%2?'#ffea9d':'#daa047',i%3*12-8)
+   k.box([39,11,44],[0,54,0],red,{r:5});for(const x of [-9,9])b(x,59.4,0,4,.8,42,milk);for(const z of [-12,0,12])b(0,59.6,z,37,.8,4,rose)
+   flower(23,44,25,6,7,milk,rice)
+ }else if(id==='shelf_grill'){
+   plate(navy);for(const [x,y,z,r,c] of [[-13,12,6,21,'#d98a3f'],[15,14,-3,20,'#e39a4a'],[0,22,-12,18,'#eeb060']]){
+     o(x,y,z,r,r*.38,r*.8,c);o(x,y-3,z,r*.96,r*.2,r*.77,'#fbe6bd',0,0,false)
+     for(let i=-1;i<=1;i++)b(x+i*r*.42,y+r*.35-Math.abs(i)*1.5,z,2.4,1.6,r*1.1,'#8f4f28',-i*.3)
+   }
+   sprig(-3,30,-2,10);sprig(24,15,17,7);for(const [x,z] of [[-22,22],[5,25],[26,8]])d(x,9.5,z,1.8,lime)
+ }else if(id==='mushroom_pie'){
+   plate(green);lathe([[0,8],[27,8],[36,24],[33,26],[0,26]],tan);disc(0,25,0,31,5,'#f3dcb0')
+   each(16,(_,t)=>o(33.5*sin(t),27,33.5*cos(t),6.6,5,6.6,'#e9b566'))
+   for(let j=-1;j<=1;j++){const l=2*Math.sqrt(31**2-(j*17)**2);b(j*17,29.5,0,6,3,l,toast);b(0,31,j*17,l,3,6,'#e9b566')}
+   for(const [x,z,r,c] of [[-9,8,12,'#e99a4c'],[10,10,10,'#f0ad5c'],[3,-10,13,'#e0913f'],[-14,-9,8,'#f6bf72']]){o(x,37,z,r,r*.5,r*.85,c,0,.3);o(x,34.6,z,r*.97,r*.24,r*.84,milk,0,.3,false)}
+   shroom(18,33,-9,red);sprig(-1,35,1,8)
+ }else if(id==='toad_stool'){
+   disc(0,3,0,25,6,wood);band(6,24,tan,1.4)
+   lathe([[17,6],[18,9],[14,18],[12,27],[13,36]],milk);band(27,13.4,rice,2)
+   lathe([[8,38],[33,33]],'#d9c3e6');lathe([[33,33],[36,36],[36.5,40],[33,47],[25,52.5],[13,55.5],[0,56]],lilac);band(35.4,36,'#efe2fb',1.6)
+   for(const [t,r,y,q] of [[.2,27,51,5],[1.2,31,48,4],[-.75,30,48.6,4.6],[2.3,27,51,5],[-2,29,49.4,4.2],[3.3,24,52.6,4],[.7,14,55.2,3.6],[-1.5,13,55.4,4],[2.9,8,56,3.2]])o(r*sin(t),y,r*cos(t),q,1.6,q,milk,-r/50*sin(t),r/50*cos(t),false)
+   sprig(-20,7,17,8);d(-23,8,20,2,gold)
+ }else if(id==='toad_lamp'){
+   pot('#c9835a');disc(0,31,0,22,3,green);each(7,(i,t)=>o(17*sin(t),33,17*cos(t),7,4,7,i%2?lime:green,0,0,false))
+   bonnet(-3,30,0,1,.06,'#b99bea',true);bonnet(17,30,7,.5,-.25,'#cdb2ef',true)
+   for(const [x,y,z,r] of [[-25,60,12,2.4],[24,72,6,2],[-19,82,6,1.7],[6,96,4,2],[29,54,8,1.6]])d(x,y,z,r,'#b4f3dd')
+ }else if(id==='toad_garland'){
+   sides(t=>{disc(t*37,2,0,9,4,wood);a([t*37,0,0],[t*37,70,0],2.6,tan,2.2);d(t*37,72,0,4,gold)})
+   const hang=x=>67-19*(1-(x/37)**2);for(let i=0;i<12;i++){const x=-37+i*74/12,q=x+74/12;bar(x,hang(x),q,hang(q),1.1,'#e2cf9a')}
+   for(let i=0;i<5;i++){const x=-25+i*12.5,y=hang(x),r=i%2?7.5:9.5;bar(x,y,x,y-6,.8,'#e2cf9a');k.within(new Matrix4().makeTranslation(x,y-6-r*1.7,0),()=>hood(r,i%2?'#c3a2e6':lilac));a([x,y-7-r*2.2,0],[x,y-5-r*1.6,0],r*.2,milk)}
+   for(const x of [-31,-18.7,-6.2,6.2,18.7,31]){o(x,hang(x)-4,1,2.6,5,1.4,x%2?green:lime,.35)}
+ }else if(id==='fairy_jar'){
+   lathe([[0,0],[24,0],[29,5],[29,40],[22,50],[16,53],[16,60]],'#cfe6e0');lathe([[0,-.6],[24.4,-.6],[29.7,4.6],[29.7,13],[28,16],[0,18]],'#7fdfc6')
+   disc(0,63,0,15,9,'#c08a5b');ring(0,55,0,17,2.2,lilac);bar(-16,55,-20,72,1.6,tan);bar(-20,72,0,83,1.6,tan);bar(0,83,20,72,1.6,tan);bar(20,72,16,55,1.6,tan)
+   for(let i=0;i<15;i++){const t=(i*.77%1-.5)*2.1,y=17+i*2.1;d(29.4*sin(t),Math.min(y,42),29.4*cos(t),1.5+i%3*.8,i%3?'#f1fff9':'#b4f3dd')}
+   sprig(11,53,14,7);for(const [x,y,q] of [[34,62,7],[-33,50,5.5]])for(const r of [0,PI/2])o(x,y,8,q*.24,q,q*.24,'#9aeed3',r,0,false)
+ }else if(id==='cloud_jam'){
+   jar('#f2a03a',lime,milk);cloud(1,21,29,11);sprig(1,33,28,6)
+ }else if(id==='heather_broom'){
+   a([0,44,0],[0,92,0],3,tan);d(0,93,0,4,wood);wheel(0,99,0,4.6,1.4,red)
+   a([0,40,0],[0,50,0],9.5,'#8a6a4a',5);for(const y of [42,47])ring(0,y,0,10.4-(y-42)*.45,2.2,red)
+   for(let i=0;i<13;i++)a([(i-6)*1.1,41,i%3*2-2],[(i-6)*3.3,17,i%3*5-5],2.3,i%2?'#a5794e':'#8a6a4a',1.8)
+   for(const [n,z,l] of [[7,-6,36],[6,1,38],[7,8,36]])for(let i=0;i<n;i++){const u=(i-(n-1)/2)/(n/2);heath(u*7,42,z,l-Math.abs(u)*5,PI-u*.62,heaths)}
+   o(-8,37,14,7.5,4.4,3,red,.5,0,false);o(8,37,14,7.5,4.4,3,red,-.5,0,false);d(0,37,16,3.2,rose)
+ }else if(id==='cloud_shortcake'){
+   plate(sea);disc(0,17,0,31,15,'#efb968');o(0,26,0,33,6,33,milk);each(9,(_,t)=>o(30*sin(t),24,30*cos(t),8,6,8,milk,0,0,false))
+   each(8,(_,t)=>d(31*sin(t+.4),24,31*cos(t+.4),4.2,'#f6a93d'));disc(0,36,0,28,14,'#f4c67a');o(0,43,0,25,5,25,milk);each(7,(_,t)=>o(20*sin(t),43,20*cos(t),8,5,8,milk,0,0,false))
+   cloud(-9,51,6,9);cloud(10,51,3,9);cloud(0,51,-10,9);sprig(1,57,12,7)
+ }else if(id==='heather_blanket'){
+   for(const [y,w,c] of [[9,66,'#b48ad4'],[24,64,'#c9a4e0'],[38,61,'#b48ad4']]){k.box([w,15,44],[0,y,0],c,{r:6.5});for(const x of [-19,0,19])k.box([4.4,15.4,44.4],[x,y,0],milk,{r:6.6,out:false});k.box([w+.6,3,44.6],[0,y,0],'#8c65ad',{r:1,out:false})}
+   for(let i=0;i<11;i++)o(-28+i*5.6,3,23,1.7,5.4,1.7,milk,(i%3-1)*.15)
+   heath(-13,47,12,26,1.2,heaths);heath(-10,48,18,22,1.45,heaths);b(-9,48,14,5,4,12,red,.2)
+ }else if(id==='white_frame'){
+   b(0,42,0,62,78,7,wood);b(0,42,3.4,52,68,3,'#cfe0ee');b(0,42,4.2,46,62,3,'#7d94b8')
+   sides(t=>{b(t*29,42,4,7,82,7,tan);b(0,42+t*38,4,65,7,7,tan)});sides(t=>sides(u=>d(t*29,42+u*38,8,3.2,gold)))
+   for(const [l,q] of [[50,0],[41,-.36],[41,.36]])heath(q*6,17,8,l,q,['#fffaf4','#f3e9ee','#ffffff'])
+   o(-6,20,13,7,4,3,red,.5);o(6,20,13,7,4,3,red,-.5);d(0,20,14,3,rose);o(-15,66,7,1.8,8,1,milk,-.6,0,false)
  }else if(id==='noodle'){
    for(let i=-5;i<=5;i++)bar(i*4,0,i*4,63,2.4,rice,i%2*3)
    b(0,32,0,47,19,15,red);flower(0,32,9,6,7,milk,rice)

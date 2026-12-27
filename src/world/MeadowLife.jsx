@@ -28,7 +28,6 @@ import { ACT, startAct } from '../act.js'
 import { NEAR } from '../game/near.js'
 import { G, available, emit, toast } from '../game/store.js'
 import { noteInsect } from '../collections/insects.js'
-import '../ui/bag/insectIcons.jsx'
 import { atPlanet } from '../game/prompt/anchors.js'
 import { WIND_COMPASS, MEADOW_C, FIELD_R, GRASS_H, ROAD_VERGE, WIND_DIR, WIND_SIDE, MILL_BENCH, HOLLOWS, RIDGE_REST, KITE_STAKE, inField } from './meadowLayout.js'
 
@@ -241,13 +240,13 @@ function useHollows(P) {
     const f = ({ consider, pp }) => {
       if (REST.on) {
         if ((P.move || 0) > 0.05 || P.target || ACT.kind) { getUp(); return }
-        consider({ kind: 'ext', id: 'hollow-up', icon: 'leaf', verb: 'Get up', name: '', at: atPlanet(herLocal(P, _c), 0.3), act: getUp }, 0, 1)
+        consider({ kind: 'ext', id: 'hollow-up', icon: 'boots', verb: 'Get up', name: '', at: atPlanet(herLocal(P, _c), 0.3), act: getUp }, 0, 1)
         return
       }
       const seal=posOf(WIND_COMPASS.n,.025,_s)
       const distance=pp.distanceTo(seal)
       if(distance<.68 && !ACT.kind && P.h<.05 && wind.time.value-awakening.start>=pulseDuration){
-        consider({kind:'ext',id:'wind-awaken',icon:'leaf',verb:'Awaken',name:'the Wind Compass',
+        consider({kind:'ext',id:'wind-awaken',icon:'hand',verb:'Awaken',name:'the Wind Compass',
           at:atPlanet(seal.clone(),.16),act:()=>{
             if(!awaken(wind.time.value))return
             P.target=null

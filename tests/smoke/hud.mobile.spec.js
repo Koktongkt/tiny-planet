@@ -45,7 +45,7 @@ test('phone menu, hidden map, note hint, auto-hide, ride key, no pad overlaps', 
         overflow: getComputedStyle(menu).overflowY,
         menuTop: mb.top, menuBottom: mb.bottom, vh: innerHeight,
         boxes: tiles.map(t => {
-          const b = t.getBoundingClientRect(), s = t.querySelector('svg').getBoundingClientRect()
+          const b = t.getBoundingClientRect(), s = t.firstElementChild.getBoundingClientRect()
           return { w: b.width, h: b.height, iw: s.width, ih: s.height, bottom: b.bottom }
         }),
       }
@@ -63,8 +63,8 @@ test('phone menu, hidden map, note hint, auto-hide, ride key, no pad overlaps', 
     for (const b of info.boxes) {
       expect(b.h).toBeGreaterThanOrEqual(44)
       expect(b.bottom).toBeLessThanOrEqual(info.vh + 1)
-      expect(b.iw).toBeGreaterThan(16)
-      expect(b.iw).toBeLessThan(40)
+      expect(b.iw).toBeGreaterThan(30) // a picture (KT, 26 December 2026), not a small line drawing
+      expect(b.iw).toBeLessThan(56)
     }
   }
   await page.setViewportSize({ width: 390, height: 664 })
@@ -128,7 +128,7 @@ test('phone menu, hidden map, note hint, auto-hide, ride key, no pad overlaps', 
     return !!(D && D.n && D.init && !D.onBike && !(D.hop > 0) && D.state !== 'onBike')
   }, null, { timeout: 30_000 })
   await page.evaluate(() => { const P = window.__player; P.n.copy(window.__dog.n); P.target = null; window.__snap = 1 })
-  const pet = page.locator('.tp-prompt, .tp-chip').first() // Pip's prompt is the head bubble now; F stacks above as .tp-chip
+  const pet = page.locator('.tp-prompt, .tp-chip').first() // Pip's prompt is the head bubble now; F sits beside it as .tp-chip
   await expect(pet).toBeVisible({ timeout: 20_000 })
   await expect(pet.locator('.key')).toHaveCount(0)
   await expect(pet).not.toHaveAccessibleName(/EPet|^E/)

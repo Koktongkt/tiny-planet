@@ -6,7 +6,7 @@ import {samplePickup,pickupAttempt} from '../../src/collections/contact.js'
 import {ACT,startAct,tickAct} from '../../src/act.js'
 import {fits} from '../../src/collections/stance.js'
 
-const ids='mushroom acorn flower shell berries herbs persimmon bamboo_shoot ginger rice bamboo wheat reed wood driftwood stone crystal clay honey firefly wool lotus water relic_tile'.split(' ')
+const ids='bonnet shelf_mushroom ring_dust heather white_heather cloudberry hay mushroom acorn flower shell berries herbs persimmon bamboo_shoot ginger rice bamboo wheat reed wood driftwood stone crystal clay honey firefly wool lotus water relic_tile'.split(' ')
 test('D13–16 motions stay reversible, have a valid stand and allow exactly one deposit',()=>{
   for(const id of ids)for(const options of [{},{first:true},{repeat:true}]){
     const p=gatherPlan(id,null,options)
@@ -65,4 +65,7 @@ test('Every pickup plays its motion in 70% of the authored time',()=>{
   assert.ok(Math.abs(run(1/60)-1.4*.7)<.02)
   // A long frame never skips past the grip.
   assert.ok(run(.2)>1.4)
+})
+test('What she picks at the nature sites has a motion of its own, not the fallback pinch',()=>{
+  for(const id of ['bonnet','shelf_mushroom','ring_dust','heather','white_heather','cloudberry','hay'])assert.notEqual(gatherPlan(id).kind,'pinch',id)
 })

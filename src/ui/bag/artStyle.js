@@ -1,8 +1,9 @@
 import catches from './catches.webp'
 import finds from './finds.webp'
 import goods from './goods.webp'
+import signs from './signs.webp'
 import {slot} from './artIndex.js'
-const sheets={finds,catches,goods}
+const sheets={finds,catches,goods,signs}
 
 export function artwork(id){
   const cell=slot(id)

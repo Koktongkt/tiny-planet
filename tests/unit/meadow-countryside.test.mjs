@@ -6,6 +6,7 @@ import {countryside} from '../../src/world/countryside.js'
 import {compose} from '../../src/props/kit.js'
 import {R,pathDir} from '../../src/world.js'
 import {COUNTRYSIDE,MEADOW_PATHS,MILL_APPROACH,MILL_WALK,HOLLOWS,KITE_STAKE,MILL_BENCH,pathGrass,yardWear,millYard,inField} from '../../src/world/meadowLayout.js'
+import {perchOf} from '../../src/meadow/meadowHomes.js'
 import {rounds} from '../../src/npc/millFamily.js'
 import {BLOCKERS,addBlockers,depth} from '../../src/world/blockers.js'
 
@@ -65,4 +66,14 @@ test('rolled bales, cart and signs share one finite scenery batch',()=>{
   })
   assert.ok(calls>0 && calls<=3,calls)
   assert.ok(triangles<30000,triangles)
+})
+test('a bird lands on top of the hay, not inside the stack or between two bales',()=>{
+  // countryside.js: the middles of the bales, across and up, .166 in radius
+  const piles={millHay:[[-.174,.153],[.174,.153],[0,.435]],ridgeHay:[[-.174,.153],[.174,.153]]}
+  for(const [what,bales] of Object.entries(piles)){
+    const b=COUNTRYSIDE.find(c=>c.what===what),{n,lift}=perchOf(what)
+    const across=n.clone().sub(b.n).dot(b.n.clone().cross(b.fwd))*R
+    const near=Math.min(...bales.map(([x,y])=>Math.hypot(across-x,lift-y)-.166))
+    assert.ok(Math.abs(near)<.005,what+' '+near)
+  }
 })

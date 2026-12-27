@@ -428,7 +428,7 @@ export function GameWorld() {
     consider({ kind: 'bench', id: 'bench', at: atPlanet(L.bench.pos, 0.45) }, _pp.distanceTo(L.bench.pos), 0.5)
     for (const p of G.s.placed) if (!G.ui.place && !p.in) { const dp = posOf(new THREE.Vector3(...p.n)); consider({ kind: 'decor', id: 'decor' + p.uid, uid: p.uid, item: p.item, at: atPlanet(dp, 0.25) }, _pp.distanceTo(dp), 0.35) }
     if (H) for (const f of H.near) f(consider, _pp) // door, pets, dug-up finds, indoor decor
-    if (!inside && NEAR.size) { const ctx = { consider, P, pp: _pp, night, dt }; for (const f of NEAR) f(ctx) } // world chunks' own (game/near.js)
+    if (!inside && NEAR.size) { const glint = (sp, gap) => { if (gap < range && !anim.current && !G.ui.panel) { range = gap; find = sp } }, ctx = { consider, P, pp: _pp, night, dt, glint }; for (const f of NEAR) f(ctx) } // world chunks' own (game/near.js)
     if (!OLD_WORLD && !inside) for(const {n,bucket,id,pos:wellPos} of wells){
       const distance = _pp.distanceTo(wellPos)
       const lifted=advanceBucket(bucket,dt)
@@ -457,7 +457,7 @@ export function GameWorld() {
     const court=peak.site
     if(court && !inside && !P.marketSeat && P.h<.045 && !window.__bike?.shown?.() && !window.__scRide?.riding){
       const dist=P.n.distanceTo(court.center)*R
-      if(dist<.61)consider({kind:'ext',id:'keeper-resonance',verb:'Touch',name:'the sacred stone',icon:'leaf',
+      if(dist<.61)consider({kind:'ext',id:'keeper-resonance',verb:'Touch',name:'the sacred stone',icon:'hand',
         at:atPlanet(posOf(court.center),.74),act:()=>court.touchStone(P)},dist,.61)
     }
     setPlayerStool(P.marketSeat ? teaSeats.findIndex(s => s.n.distanceToSquared(P.marketSeat.n) < 1e-12) : -1)
@@ -468,7 +468,7 @@ export function GameWorld() {
       const d=P.n.distanceTo(lawn)*R
       if(P.lakeLawn){
         cands.length=0
-        consider({kind:'ext',id:'lake-lawn-up',icon:'leaf',verb:'Get up',name:'',at:atPlanet(lawnPos,.24),act:()=>riseFromBank(P)},0,1)
+        consider({kind:'ext',id:'lake-lawn-up',icon:'boots',verb:'Get up',name:'',at:atPlanet(lawnPos,.24),act:()=>riseFromBank(P)},0,1)
       }else if(d<.4 && P.h<.045 && actors.available(lawn,bodyRadius.player,P)){
         consider({kind:'ext',id:'lake-lawn',icon:'leaf',verb:'Lie down',name:'by the lake',at:atPlanet(lawnPos,.15),
           act:()=>{if(actors.available(lawn,bodyRadius.player,P))lieOnBank(P)}},d,.4)
@@ -487,7 +487,7 @@ export function GameWorld() {
       if (seated) cands.length = 0
       // seated at the tea house, F asks Shizuka for tea: she pours, then she drinks it (App.jsx)
       const alt = seated && tea && !TEA.order && !TEA.sip ? { verb: 'Drink tea', icon: 'teacup', act: () => orderTea() } : null
-      consider({ kind:'ext', id:'square-seat-'+i+(seated?'-up':'')+(alt?'-tea':''), seatPriority: tea && (seated || hostCos == null || cos >= hostCos), icon:'leaf', alt,
+      consider({ kind:'ext', id:'square-seat-'+i+(seated?'-up':'')+(alt?'-tea':''), seatPriority: tea && (seated || hostCos == null || cos >= hostCos), icon:seated?'boots':'bench', alt,
         verb:seated?'Stand up':'Sit on', name:seated?'':seat.label ? seat.label : seat.approach?'the hut bench':'the market bench', at,
         act:() => { if (seated) { leaveMarketSeat(P); window.__camShot = null; return } takeMarketSeat(P,seat); if(seat.forest==='root' && P.marketSeat)window.__camShot='root'; if (seat.n === farmBench.n && P.marketSeat) { window.__camBehind?.(); window.__camShot = 'lookout' } // over her shoulder, at the hives
           if (seat.n===bankSeat.n || seat.n===marketBench.n || seat.n===overlook.n || seat.label === 'the mill bench' || seat.n===lookoutSeat?.n) { window.__camBehind?.(); window.__camShot = 'bench' } } // the mill bench: look out over the field with her
@@ -498,13 +498,13 @@ export function GameWorld() {
        !window.__bike?.shown?.() && !window.__kiteMove && !window.__act?.kind && canBoard(P)){
       // The bench approach is the landing itself and otherwise scores zero.
       cands.length=0
-      consider({kind:'ext',id:'lake-board',seatPriority:true,verb:'Board',name:'the rowboat',icon:'water',
+      consider({kind:'ext',id:'lake-board',seatPriority:true,verb:'Board',name:'the rowboat',icon:'boat',
         at:atPlanet(boatAnchor,.18),act:()=>{if(canBoard(P))board(P,true)}},.01,1)
     }
     if(P.rowing){
       cands.length=0
       if(canLand(P) && actors.available(P.rowing.entry,bodyRadius.player,P)){
-        consider({kind:'ext',id:'lake-land',seatPriority:true,verb:'Alight',name:'at the pier',icon:'water',
+        consider({kind:'ext',id:'lake-land',seatPriority:true,verb:'Alight',name:'at the pier',icon:'boat',
           at:atPlanet(pierAnchor,.18),act:()=>{
             if(canLand(P)&&actors.available(P.rowing.entry,bodyRadius.player,P))P.rowing.leave()
           }},0,1)
@@ -533,6 +533,7 @@ export function GameWorld() {
       c.d < .22)
     const pick = tapped || pickTarget(cands, G.near && G.near.id), best = pick ? pick.o : null
     if (best) best.weight = promptWeight(best)
+    if (best?.find && !best.find.wide) best.obj = best.find.show?.()
     const id = best ? best.id : null
     if (id !== (G.near && G.near.id)) { G.near = best; emit() } else G.near = best // same target: keep its anchor and fields fresh
     if (G.autoAct && best && best.id === G.autoAct && (!field.current || !best.spot || best.spot.water || field.current.arrived(best.spot,P))) { G.autoAct = null; GAME.actions.act() }
@@ -542,15 +543,15 @@ export function GameWorld() {
     const lt = best && best.weight === 'light' && best.obj && !G.ui.panel ? best : null
     const covered = !!(lt && H?.playerObj && covers(camera, H.playerObj, best.at))
     // Keep the existing through-player silhouette. Never swap its hull and the soft rim together.
-    const land = best?.kind === 'spot' && !best.spot.water
+    const land = best?.kind === 'spot' ? !best.spot.water && best.spot : best?.find
     if (land) {
-      find = inside || G.ui.panel || covered || field.current?.before || anim.current ? null : best.spot
+      find = inside || G.ui.panel || covered || field.current?.before || anim.current ? null : land
       if (find) range = _pp.distanceTo(find.pos)
     }
     const legacy = !land || covered || field.current?.before
     if (legacy && lt) { cue.current?.reset(); find = null }
     setOutline(legacy ? lt : null, now, covered, land && find ? find.id : null)
-    cue.current?.update(find, find && refs.current[find.id], range, land, T.night, now, dt,G.s.settings.reduceMotion)
+    cue.current?.update(find, find && (find.show ? find.show() : refs.current[find.id]), range, land, T.night, now, dt,G.s.settings.reduceMotion)
     const ws = refs.current.__wsp, wsp = best && best.kind === 'spot' && best.spot.water && !G.ui.panel && !G.ui.fish ? best.spot : null
     if (ws) { ws.visible = !!wsp; if (wsp) { const p = place(wsp.stand, 0.02, 0); ws.position.copy(wsp.pos); ws.quaternion.copy(p.q)
       ws.children.forEach((c, i) => { if(!i)return; const a = i / (ws.children.length-1) * 6.283 + now * 0.5; c.position.set(Math.cos(a) * 0.16, 0.02 + Math.sin(now * 2 + i) * 0.015, Math.sin(a) * 0.16); c.scale.setScalar(0.014 + 0.006 * Math.sin(now * 3 + i)) }) } }

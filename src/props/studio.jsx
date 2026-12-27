@@ -9,6 +9,10 @@ import { CATALOG } from './index.js'
 import './items/exterior.js'
 import './items/market.js'
 import './items/lane.js'
+import './items/hay.js'
+import './items/orchard.js'
+import './items/glade.js'
+import './items/heather.js'
 import './items/marketBench.js'
 import './items/windmill.js'
 import './houses/buildHouse.js' // village house styles: ?id=house-<style id>
@@ -45,7 +49,7 @@ function Cam() {
     else if (ONE?.startsWith('windmill')) { cam.position.set(0, 1.5, 8.2); cam.lookAt(0, 0.98, 0) }
     else if (ONE === 'roofBird') { cam.position.set(0, 0.24, 0.72); cam.lookAt(0, 0.10, 0) }
     else if (ONE === 'roofNest') { cam.position.set(0, 0.60, 1.05); cam.lookAt(0, BIRD ? 0.12 : 0.045, 0) }
-    else if (ONE) { const [w, h] = CATALOG[ONE].size, R = Math.max(w * S + 0.6, h * S * 1.15, 0.65) * (HER ? 1 : 0.62); cam.position.set(0, 0.3 + R * 0.75, R * 2.6); cam.lookAt(0, Math.min(h * S, 0.6) * 0.45, 0) }
+    else if (ONE) { const [w, h] = CATALOG[ONE].size, R = Math.max(w * S + 0.6, h * S * 1.15, 0.65) * (HER ? 1 : 0.62); cam.position.set(0, 0.3 + R * 0.75, R * 2.6); cam.lookAt(0, ONE.startsWith('tree') ? h * S * 0.5 : Math.min(h * S, 0.6) * 0.45, 0) }
     else { cam.position.set(0, 4.6, 7.6); cam.lookAt(0, 0.1, 0.25) }
   }, [])
   return null

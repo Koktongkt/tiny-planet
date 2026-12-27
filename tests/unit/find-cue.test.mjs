@@ -5,7 +5,7 @@ import {createFindCue, lifted} from '../../src/collections/findCue.js'
 
 test('glints clear dense ground and hug open finds', () => {
   for (const zone of ['meadow','forest']) assert.ok(lifted({zone}))
-  for (const zone of ['lake','harbour','terraces']) assert.ok(!lifted({zone}))
+  for (const zone of ['lake','harbour','terraces','open']) assert.ok(!lifted({zone}))
   assert.ok(lifted({zone:'terraces',item:'rice'}))
 })
 
@@ -41,4 +41,16 @@ test('a single depth-tested glint fades at prompts and restores shared materials
     ink.dispose()
   }
   cue.dispose()
+})
+
+test('finds without visible ink bring their own rim for the cue', async () => {
+  await import('./_dom-stub.mjs')
+  const {makeProp} = await import('../../src/props/kit.js')
+  await import('../../src/props/items/heather.js')
+  await import('../../src/props/items/glade.js')
+  for (const id of ['heathSprigs','heathWhite','gladeShelf']) {
+    const rim = makeProp(id,{rim:true}).children.find(m => m.userData.outline)
+    assert.ok(rim?.geometry.attributes.position.count > 0, id)
+    assert.ok(Number.isFinite(rim.geometry.attributes.normal.array[0]), id)
+  }
 })

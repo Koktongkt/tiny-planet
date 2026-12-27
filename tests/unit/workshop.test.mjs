@@ -7,8 +7,8 @@ import {RECIPES} from '../../src/game/recipes.js'
 import {slot} from '../../src/ui/bag/artIndex.js'
 import {lessons} from '../../src/collections/fieldLessons.js'
 test('all making patterns have a station, reachable recipe and illustrated inventory output',()=>{
-  assert.equal(projects.length,83)
-  assert.equal(places.size,27)
+  assert.equal(projects.length,91)
+  assert.equal(places.size,35)
   assert.equal(stations.length,16)
   for(const p of projects){
     const s=fresh(),book=lessons(r=>{s.unlocked['plan:'+r.id]=true})

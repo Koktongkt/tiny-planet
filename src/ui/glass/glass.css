@@ -38,7 +38,7 @@
 .tp-ui .tp-btns.g-top .tp-btn::after{display:none}
 .tp-ui .tp-btns.g-top .tp-btn:hover{transform:translateY(-2px);background:var(--g-on)}
 .tp-ui .tp-btns.g-top .tp-btn:active{transform:scale(.95)}
-.tp-ui .tp-btns.g-top .tp-btn .g-gl{width:32px;height:32px}
+.tp-ui .tp-btns.g-top .tp-btn .g-gl{width:38px;height:38px}
 .tp-ui .tp-btns.g-top .tp-btn > span:not(.g-svg){display:none}
 .tp-ui .tp-btns.g-top .tp-btn i{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border:0;border-radius:10px;display:grid;place-items:center;
   background:var(--alert);color:#fff;font-style:normal;font-size:12px;font-weight:600;box-shadow:0 0 0 2px var(--g-fill)}
@@ -56,7 +56,7 @@ html.tp-touch .g-sub .g-svg{width:16px;height:16px}
 html.tp-touch .tp-ui .g-ident .tp-nrg{left:32px;right:16px;bottom:3px;height:3px}
 html.tp-touch .tp-ui .tp-btns.g-top{top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);gap:8px}
 html.tp-touch .tp-ui .tp-btns.g-top .tp-btn{width:48px;height:48px;border-radius:50%}
-html.tp-touch .tp-ui .tp-btns.g-top .tp-btn .g-gl{width:28px;height:28px}
+html.tp-touch .tp-ui .tp-btns.g-top .tp-btn .g-gl{width:34px;height:34px}
 html.tp-touch .tp-btns.g-top .tp-menubtn svg path{stroke:var(--t1)}
 html.tp-touch .tp-ui .tp-btns.g-top .tp-btn > .g-svg{display:block}          /* touch.css hides every span in these buttons */
 html.tp-touch .tp-btns.g-top .tp-menubtn svg{width:30px;height:30px}
@@ -141,13 +141,12 @@ html.tp-touch .mm-wrap .mm-btn{width:44px;height:44px;font-size:18px;right:-34px
 .g-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
 /* desktop photo button: the small one under the minimap, as in the agreed mock (still one of the 5 menu buttons) */
 html:not(.tp-touch) .tp-ui .tp-btns.g-top .tp-cambtn{position:absolute;right:8px;top:258px;width:44px;height:44px}
-html:not(.tp-touch) .tp-ui .tp-btns.g-top .tp-cambtn .g-gl{width:26px;height:26px}
+html:not(.tp-touch) .tp-ui .tp-btns.g-top .tp-cambtn .g-gl{width:32px;height:32px}
 /* map closed: its button becomes a round one in the minimap's corner, the photo button sits right under it */
 html:not(.tp-touch):not(:has(.mm-map)) .tp-ui .tp-btns.g-top .tp-cambtn{top:118px}
 html:not(.tp-touch) .mm-wrap:not(:has(.mm-map)){right:26px;top:74px}
 html:not(.tp-touch) .mm-wrap:not(:has(.mm-map)) .mm-btn{width:44px;height:44px;display:grid;place-items:center}
 html:not(.tp-touch) .mm-wrap:not(:has(.mm-map)) .mm-btn:hover{background:var(--g-on)}
-.mm-gl{display:block;width:26px;height:26px}.mm-gl svg{display:block;width:100%;height:100%}
 html:not(.tp-touch) .mm-wrap:not(:has(.mm-map)) .mm-btn::after{content:'M';position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);min-width:18px;height:17px;padding:0 4px;border-radius:5px;
   font:600 11px/17px Fredoka,sans-serif;text-align:center;color:var(--t1);background:var(--g-on)}
 .g-chev:disabled{opacity:.35;cursor:default}

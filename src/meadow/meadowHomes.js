@@ -20,8 +20,13 @@ export const MEADOW_HOMES=[
   {kind:'bird',name:'ridge loner',at:[-3.45,1.72],perch:'ridgeHay',wait:8},
   {kind:'bird',name:'kite loner',at:[5.3,1.75],perch:'millHay',wait:6.4},
 ]
-const HAY=.319 // the top of a rolled bale
-export const perchOf=what=>{const b=COUNTRYSIDE.find(c=>c.what===what);return b&&{n:b.n,lift:HAY}}
+// where a bird lands on a pile of hay (countryside.js): the top of the mill's third bale, or of one bale in a pair
+const TOPS={millHay:[0,.6],ridgeHay:[.174,.319]} // across the pile, up
+export const perchOf=what=>{
+  const b=COUNTRYSIDE.find(c=>c.what===what);if(!b)return
+  const [x,lift]=TOPS[what]
+  return {n:b.n.clone().addScaledVector(b.n.clone().cross(b.fwd),x/R).normalize(),lift}
+}
 /** may a small animal stand here? off solids, mown paths, the resting hollows and other animals */
 export const goodSpot=(n,a,grow=.077)=>inField(n,-.03)&&pathGrass(n)>.72&&!insideBlocker(n,{who:'pet',grow})&&
   HOLLOWS.every(h=>h.distanceTo(n)*R>.34)&&actors.available(n,a.r+.02,a)

@@ -13,6 +13,9 @@ import {advanceBreeze,coastalWind} from './world/wind.js'
 import { setCamFade, FADE } from './world/cameraFade.js'
 import { denseTrees, setBackGrove } from './world/forestDensity.js'
 import { GROVE_BLOCKERS } from './world/birchGrove.js'
+import { ORCHARD_BLOCKERS } from './world/orchardLayout.js'
+import { GLADE_BLOCKERS } from './world/gladeLayout.js'
+import { HEATH, HEATH_BLOCKERS } from './world/heatherLayout.js'
 import { northWood, northTrees, northLogBlocks, inNorthGround, nearNorthWalk, nearNorthWood, NORTH_CENTRE } from './world/northWood.js'
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
@@ -331,7 +334,7 @@ function LegacyGround() {
 
 // ship trim: Path / Stream ribbons (+ their shaders) live in the riverProps lazy chunk now (startup index -~2 KB gz)
 const PathLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Path }))), StreamLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Stream })))
-const BankRocksLazy = lazy(() => import('./world/BankRocks.jsx')), CoastLifeLazy = lazy(() => import('./world/CoastLife.jsx')), BirchGroveLazy = lazy(() => import('./world/BirchGrove.jsx'))
+const BankRocksLazy = lazy(() => import('./world/BankRocks.jsx')), CoastLifeLazy = lazy(() => import('./world/CoastLife.jsx')), BirchGroveLazy = lazy(() => import('./world/BirchGrove.jsx')), AppleOrchardLazy = lazy(() => import('./world/AppleOrchard.jsx')), ToadstoolGladeLazy = lazy(() => import('./world/ToadstoolGlade.jsx')), HeatherRocksLazy = lazy(() => import('./world/HeatherRocks.jsx'))
 const RiverStonesLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.RiverStones })))
 
 // Keeper's Peak: the rock she stands on and the faces she cannot climb (world/keeperFloor.js, fetched near the peak)
@@ -494,7 +497,7 @@ const WILD = TREES_OLD ? null : (() => {
     if (moved !== tree.n && !busy(moved) && !underWater(moved)) tree.n.copy(moved)
   }
   const yardTreesClear = !OLD_WORLD ? coastGarden.filter(o => o.id === 'harbour-drying-rack' || o.id.startsWith('quay-')) : []
-  const farmTrees = wild.filter(tree => !yardTreesClear.some(rack => tree.n.angleTo(rack.n)*R < rack.hw + .32) && !(!OLD_WORLD && tree.n.y < Math.sin(-.643) && tree.n.angleTo(Zc.harbour)<.502) && outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n))
+  const farmTrees = wild.filter(tree => !yardTreesClear.some(rack => tree.n.angleTo(rack.n)*R < rack.hw + .32) && !(!OLD_WORLD && tree.n.y < Math.sin(-.643) && tree.n.angleTo(Zc.harbour)<.502) && outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n) && (OLD_WORLD || tree.n.angleTo(HEATH) * R > 2.3))
   for (const tree of farmTrees) {
     if (!villageBridgeBlend(tree.n) || distToCurve(tree.n, pathDir, 600) * R > .68) continue
     const bridge = BRIDGES[0]
@@ -601,6 +604,9 @@ const NORTH_TREES = northWood ? northTrees([...WILD.wild, ...DENSE_TREES], NORTH
 addBlockers('tree', NORTH_TREES.map(t => ({ n: t.n, r: .16 * t.s / R, what: 'treeCamphor' })))
 addBlockers('camphorLog', northLogBlocks)
 if (!OLD_WORLD) addBlockers('birchGrove', GROVE_BLOCKERS) // the lawn between the museum and the forest (world/birchGrove.js)
+if (!OLD_WORLD) addBlockers('orchard', ORCHARD_BLOCKERS) // the apple orchard between the village and the meadow (world/orchardLayout.js)
+if (!OLD_WORLD) addBlockers('glade', GLADE_BLOCKERS) // the toadstool glade below the forest station (world/gladeLayout.js)
+if (!OLD_WORLD) addBlockers('heather', HEATH_BLOCKERS) // the heather rocks beside the forest (world/heatherLayout.js)
 const NORTH_BIG = NORTH_TREES.filter(t => t.role === 'edge')
 const NORTH_CULL = northWood ? [NORTH_CENTRE] : undefined
 const EDGE_TREES = [...DENSE_TREES, ...NORTH_TREES].filter(t => t.role === 'edge'), SAPLINGS = [...DENSE_TREES, ...NORTH_TREES].filter(t => t.role === 'sapling')
@@ -1677,7 +1683,7 @@ function stepPlayer(dt) {
   if (P.marketSeat) {
     if (P.n.angleTo(P.marketSeat.n)*R > .08) P.marketSeat=null
     else if (mi.mag || P.target) leaveMarketSeat(P)
-    else { actors.place(P,P.n,bodyRadius.player); P.move=0; P.vy=0; P.h=0; P.gs=0; P.v=0; return }
+    if (P.marketSeat) { actors.place(P,P.n,bodyRadius.player); P.move=0; P.vy=0; P.h=0; P.gs=0; P.v=0; return }
   }
   let f = 0, turn = 0
   const KM = window.__kiteMove // world/MeadowLife.jsx while the kite is up: { face (toward the kite, planet-local), speed }
@@ -2157,7 +2163,7 @@ function Rig() {
     // Walk the whole planet only when it turns (orbit view). Otherwise refresh just its own matrix; the
     // renderer updates the moving children before drawing.
     if (g.rotation.y !== spin.a) { g.rotation.y = spin.a; g.updateMatrixWorld() } else g.updateWorldMatrix(true, false)
-    P.wPos.copy(P.n).multiplyScalar(R + height(P.n) + P.h).applyMatrix4(g.matrixWorld)
+    P.wPos.copy(P.n).multiplyScalar(R + height(P.n) + P.h + (P.marketSeat?.rise || 0)).applyMatrix4(g.matrixWorld)
     P.wUp.copy(P.n).transformDirection(g.matrixWorld); P.wFwd.copy(P.fwd).transformDirection(g.matrixWorld); CAMH.w.copy(CAMH.fwd.lengthSq() > 0.5 ? CAMH.fwd : P.fwd).transformDirection(g.matrixWorld)
     setCamFade(_fz.copy(P.wPos).addScaledVector(P.wUp, FADE.focusUp), (VIEW.mode === 'follow' || VIEW.mode === 'hero') && !HOME.inside) // trees between the camera and her dither out (they no longer push the camera up)
     const trainCamera=passenger.current?.live && passenger.current.mode!=='platform'
@@ -2338,7 +2344,7 @@ function Planet() {
     {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><FootprintsLazy P={P} st={PST} home={HOME} /></Suspense>}
     <Traveller /><HomeLayer />{k >= 4 && <Details />}
     {k >= 4 && <Fireflies />}{k >= 4 && <Suspense fallback={null}><RiverStonesLazy colliders={COLLIDERS} houses={HOUSES} touch={TOUCH} /></Suspense>}
-    {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><OutdoorScenery><BankRocksLazy /><CoastLifeLazy /><BirchGroveLazy /></OutdoorScenery></Suspense>}
+    {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><OutdoorScenery><BankRocksLazy /><CoastLifeLazy /><BirchGroveLazy /><AppleOrchardLazy /><ToadstoolGladeLazy /><HeatherRocksLazy /></OutdoorScenery></Suspense>}
     {k >= 4 && GAMEON && <GameSlot />}
   </group></group>
 }

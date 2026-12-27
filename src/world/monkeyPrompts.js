@@ -17,7 +17,7 @@ export function registerMonkeyPrompts(family,atPlanet){
       const returnable=()=>!a.air&&count('monkey_cache')>0&&!G.s.satchel.favourites.includes('monkey_cache')&&G.fieldBook&&!G.fieldBook.known.has('badge')
       function action(feed,returning=false){
         return {kind:'ext',id:'monkey-'+a.i+(returning?'-return':feed?'-fruit':''),verb:returning?'Return lost charm':feed?'Offer a persimmon':'Wave to',
-          name:feed||returning?'':a.i===4?'the silver monkey':'the capuchin',icon:feed?'leaf':'hand',
+          name:feed||returning?'':a.i===4?'the silver monkey':'the capuchin',icon:returning?'monkey_cache':feed?'persimmon':'hand',
           at:atPlanet(pos,a.air?.02:.28),chip:true,act(){
             if((returning&&!returnable())||ACT.kind||TALK.open||G.ui.panel||P.marketSeat||(a.air?!a.air.name:!a.rest)||P.fwd.dot(a.n)<0||P.n.distanceTo(a.n)*R>far||(feed&&!count('persimmon'))||!family.greet(a,feed))return
             P.target=G.autoAct=null

@@ -558,5 +558,50 @@
     "name": "Blue eggshell",
     "zone": "Birch grove",
     "note": "A chick hatched and left this behind. The museum would love it."
+  },
+  "apple": {
+    "name": "Apple",
+    "zone": "Apple orchard",
+    "note": "Crisp and red. Shake an apple tree and see what drops."
+  },
+  "gold_apple": {
+    "name": "Golden apple",
+    "zone": "Apple orchard",
+    "note": "Sweet as honey, and shy. One drops now and then from a shaken apple tree."
+  },
+  "hay": {
+    "name": "Meadow hay",
+    "zone": "Apple orchard",
+    "note": "A tied bundle of sweet, dry grass. Pull it from the bales in the orchard."
+  },
+  "bonnet": {
+    "name": "Lilac bonnet",
+    "zone": "Toadstool glade",
+    "note": "A tall lilac cap from the toadstool glade. Too pretty to eat, just right for crafts."
+  },
+  "shelf_mushroom": {
+    "name": "Shelf mushroom",
+    "zone": "Toadstool glade",
+    "note": "Grows in little steps on old logs and stumps. Lovely in a hot pan."
+  },
+  "ring_dust": {
+    "name": "Fairy ring dust",
+    "zone": "Toadstool glade",
+    "note": "It settles inside the ring of toadstools after dark, and keeps its glow."
+  },
+  "heather": {
+    "name": "Heather",
+    "zone": "Heather rocks",
+    "note": "A springy sprig from the hillside by the stacked stones. It keeps its colour when it dries."
+  },
+  "white_heather": {
+    "name": "Lucky white heather",
+    "zone": "Heather rocks",
+    "note": "Only one clump flowers white each day, and never in the same place. Finding it is said to bring luck."
+  },
+  "cloudberry": {
+    "name": "Cloudberry",
+    "zone": "Heather rocks",
+    "note": "A soft amber berry that tastes of honey and sunshine. It grows low between the stones."
   }
 }

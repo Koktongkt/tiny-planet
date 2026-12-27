@@ -368,7 +368,7 @@ function tea() {
 function read(free = false) {
   return furniture('read', chairAnchor, READ_STAND, { free }, async () => {
     const T_ = ['"The Moving Castle" — you lose yourself for a few pages.', 'A field guide to mushrooms. You learn which ones glow.', 'An old book of sea stories. The harbour feels closer.', 'A cookbook: "rice, fish, a pinch of salt and patience."', 'Poems about the wind. Mochi pretends not to listen.']
-    toast(books[G.s.personal.book]?.[1] ?? T_[Math.floor(Math.random() * T_.length)], 'book', 3600)
+    toast(books[G.s.personal.book]?.[1] ?? T_[Math.floor(Math.random() * T_.length)], 'read', 3600)
     await wait(4800)
   })
 }
@@ -661,36 +661,36 @@ if (!HOME.actHooked) { HOME.actHooked = true
     if (HOME.inside && A.resume) {
       if (HOME.pose?.drinking) return
       const alt = HOME.pose?.kind === 'tableSit' ? { verb: 'Drink tea', icon: 'teacup', key: 'F', act: drinkTea } : null
-      consider({ kind: 'ext', inside: true, id: 'furniture-up', icon: 'leaf', verb: 'Get up', alt, act: releaseSeat }, 0, 1)
+      consider({ kind: 'ext', inside: true, id: 'furniture-up', icon: 'boots', verb: 'Get up', alt, act: releaseSeat }, 0, 1)
       return
     }
     if (!HOME.inside || HOME.busy || A.doing) return
     const hp = HOME.hp, d = (x, z) => Math.hypot(hp.x - x, hp.z - z)
     const b = CAT.ball
     if (b.held) {
-      const alt = d(DOOR.x, DOOR.z - 0.14) < 0.3 ? { verb: 'Step outside', icon: 'leaf', act: HOME.exit } : null
-      consider({ kind: 'ext', inside: true, id: alt ? 'yarn-throw-door' : 'yarn-throw', at: (out) => roomToWorld(hp.x, 0.42, hp.z, out), icon: 'hand', verb: 'Throw', name: 'the yarn ball', act: tossBall, alt }, 0, 1)
+      const alt = d(DOOR.x, DOOR.z - 0.14) < 0.3 ? { verb: 'Step outside', icon: 'door', act: HOME.exit } : null
+      consider({ kind: 'ext', inside: true, id: alt ? 'yarn-throw-door' : 'yarn-throw', at: (out) => roomToWorld(hp.x, 0.42, hp.z, out), icon: 'yarn', verb: 'Throw', name: 'the yarn ball', act: tossBall, alt }, 0, 1)
       return
     }
     consider({ kind: 'ext', inside: true, id: 'bed', at: atRoom(BED.x, BED.z, 0.45), icon: 'moon', verb: 'Sleep',
-      tidy: quiltState(G.s.home) ? { verb: 'Tidy bed', icon: 'hand', key: 'T', act: GO.tidy } : null,
-      extra: { verb: 'Rest', icon: 'leaf', key: 'G', act: () => GO.sleep(null) }, name: 'till morning', chip: true, alt: { verb: 'Nap', icon: 'sun', key: 'F', act: () => GO.sleep(false) }, act: () => GO.sleep(true) }, Math.min(...BED_PROMPTS.map(([x, z]) => d(x, z))), .255)
-    const r = dish(); consider({ kind: 'ext', inside: true, id: 'stove' + r.id, at: atRoom(COOK.stand[0], COOK.stand[1], 0.75), icon: r.makes, verb: 'Cook', name: ITEMS[r.makes].name, chip: true, extra: G.making ? {verb:'Cookbook',key:'G',icon:'book',act:()=>G.making.cookbook('soup',true)} : null, alt: { verb: 'Other dish', icon: 'rotate', key: 'F', act: () => { A.dish++; emit() } }, act: GO.cook }, d(COOK.stand[0], COOK.stand[1]), 0.22)
+      tidy: quiltState(G.s.home) ? { verb: 'Tidy bed', icon: 'quilt', key: 'T', act: GO.tidy } : null,
+      extra: { verb: 'Rest', icon: 'rest', key: 'G', act: () => GO.sleep(null) }, name: 'till morning', chip: true, alt: { verb: 'Nap', icon: 'nap', key: 'F', act: () => GO.sleep(false) }, act: () => GO.sleep(true) }, Math.min(...BED_PROMPTS.map(([x, z]) => d(x, z))), .255)
+    const r = dish(); consider({ kind: 'ext', inside: true, id: 'stove' + r.id, at: atRoom(COOK.stand[0], COOK.stand[1], 0.75), icon: r.makes, verb: 'Cook', name: ITEMS[r.makes].name, chip: true, extra: G.making ? {verb:'Cookbook',key:'G',icon:'recipes',act:()=>G.making.cookbook('soup',true)} : null, alt: { verb: 'Other dish', icon: 'swap', key: 'F', act: () => { A.dish++; emit() } }, act: GO.cook }, d(COOK.stand[0], COOK.stand[1]), 0.22)
     consider({ kind: 'ext', inside: true, id: 'tub', at: atRoom(BATH_STAND[0], BATH_STAND[1], 0.6), icon: 'water', verb: 'Take', name: 'a bath', act: GO.bath }, d(BATH_STAND[0], BATH_STAND[1]), 0.3)
     for (const seat of tableSeats) {
       consider({ kind: 'ext', inside: true, id: seat.id, at: atRoom(seat.x, seat.z, .34),
-        icon: 'leaf', verb: 'Sit', name: 'at the table', act: () => sitAtTable(seat) }, d(seat.x, seat.z), .31)
+        icon: 'chair', verb: 'Sit', name: 'at the table', act: () => sitAtTable(seat) }, d(seat.x, seat.z), .31)
     }
     consider({ kind: 'ext', inside: true, id: 'tea', at: atRoom(TABLE.x, TABLE.z, 0.55), icon: 'teacup', verb: 'Make', name: 'tea', act: GO.tea }, d(TABLE.x, TABLE.z - 0.32), 0.2)
     if (d(...dressing) < .225 && clearFloorLine(hp.x, hp.z, ...dressing, .085)) {
       const open = mode => openFurniture(mode, dressing, wardrobe.yaw + (mode === 'decor' ? 0 : Math.PI))
       consider({ kind: 'ext', inside: true, id: 'wardrobe', at: atRoom(wardrobe.x, wardrobe.z, .52),
-        icon: 'bag', verb: 'Change outfit', act: () => open('outfits'),
+        icon: 'outfit', verb: 'Change outfit', act: () => open('outfits'),
         alt: { verb: 'Decorate', icon: 'wreath', key: 'F', act: () => open('decor') } }, d(...dressing), .225)
     }
     if (shelf) consider({ kind: 'ext', inside: true, id: 'bookshelf', at: atRoom(LAYOUT.bookShelf.x, LAYOUT.bookShelf.z, .7),
       icon: 'book', verb: 'Choose book', act: () => openFurniture('books', shelf.stand, shelf.face) }, d(...shelf.stand), .18)
-    consider({ kind: 'ext', inside: true, id: 'read', extra: { verb: 'Books', icon: 'book', key: 'G', act: () => openFurniture('books', READ_STAND, STOOL.face) }, at: atRoom(STOOL.x, STOOL.z, 0.6), icon: 'book', verb: 'Read', alt: { verb: 'Sit', icon: 'leaf', key: 'F', act: () => goThen(READ_STAND, STOOL.face, () => read(true)) }, name: books[G.s.personal.book]?.[0] ?? 'a book', act: GO.read }, d(READ_STAND[0], READ_STAND[1]), 0.22)
+    consider({ kind: 'ext', inside: true, id: 'read', extra: { verb: 'Books', icon: 'book', key: 'G', act: () => openFurniture('books', READ_STAND, STOOL.face) }, at: atRoom(STOOL.x, STOOL.z, 0.6), icon: 'read', verb: 'Read', alt: { verb: 'Sit', icon: 'sit', key: 'F', act: () => goThen(READ_STAND, STOOL.face, () => read(true)) }, name: books[G.s.personal.book]?.[0] ?? 'a book', act: GO.read }, d(READ_STAND[0], READ_STAND[1]), 0.22)
     for (const pl of PLANTS) consider({ kind: 'ext', inside: true, id: 'plant-' + pl.id, at: atRoom(pl.stand[0], pl.stand[1], 0.55), icon: 'can', verb: 'Water', name: A.watered()[pl.id] === G.s.day ? 'the happy plant' : 'the thirsty plant', act: () => GO.water(pl) }, d(pl.stand[0], pl.stand[1]), pl.lim)
     // part C
     const h = H()
@@ -702,10 +702,10 @@ if (!HOME.actHooked) { HOME.actHooked = true
         act: () => goThen(l.stand, l.face, () => lampSwitch(k)) }, dist, range)
     }
     consider({ kind: 'ext', inside: true, id: 'curtains', at: atRoom(CURT.pl.x * 0.95, CURT.pl.z * 0.95, 0.9), icon: h.curtains ? 'moon' : 'sun', verb: h.curtains ? 'Close' : 'Open', name: 'the curtains', act: () => goThen(CURT.stand, CURT.face, curtains) }, d(CURT.stand[0], CURT.stand[1]), 0.24)
-    consider({ kind: 'ext', inside: true, id: 'stove-log', at: atRoom(WOOD.x, WOOD.z, .33), icon: 'leaf', verb: 'Add a log', name: 'to the stove', act: () => approachStove(), alt: { verb: 'Tidy', name: 'the woodpile', key: 'F', icon: 'wood', act: () => approachStove(true) } }, d(WOOD.x, WOOD.z), .40)
+    consider({ kind: 'ext', inside: true, id: 'stove-log', at: atRoom(WOOD.x, WOOD.z, .33), icon: 'wood', verb: 'Add a log', name: 'to the stove', act: () => approachStove(), alt: { verb: 'Tidy', name: 'the woodpile', key: 'F', icon: 'wood', act: () => approachStove(true) } }, d(WOOD.x, WOOD.z), .40)
     if (ballAtRest(b) && d(b.x, b.z) < 0.3) {
       const stand = ballStand(b, hp)
-      if (stand) consider({ kind: 'ext', inside: true, id: 'yarn', at: atRoom(b.x, b.z, 0.25), icon: 'hand', verb: 'Pick up', name: 'the yarn ball', act: () => goThen(stand, faceTo(stand, b.x, b.z), pickUpBall) }, d(b.x, b.z), 0.3)
+      if (stand) consider({ kind: 'ext', inside: true, id: 'yarn', at: atRoom(b.x, b.z, 0.25), icon: 'yarn', verb: 'Pick up', name: 'the yarn ball', act: () => goThen(stand, faceTo(stand, b.x, b.z), pickUpBall) }, d(b.x, b.z), 0.3)
     }
     consider({ kind: 'ext', inside: true, id: 'feedcat', at: atRoom(BOWL.x, BOWL.z, 0.3), icon: 'fish', verb: 'Feed', name: CAT.name, act: GO.feed }, d(FEED_STAND[0], FEED_STAND[1]), 0.22)
   })

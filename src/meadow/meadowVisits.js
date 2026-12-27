@@ -60,7 +60,7 @@ export function meadowVisits(game,flock,sim){
   function offer({consider,P,pp}){
     if(!player||busy()||P.h>.04||ACT.kind&&ACT.kind!=='cloudCare')return
     if(P.marketSeat?.meadow){
-      consider({kind:'ext',id:'meadow-up',verb:'Stand up',icon:'leaf',at:atPlanet(pp.clone(),.35),act:()=>leaveMarketSeat(P)},0,1)
+      consider({kind:'ext',id:'meadow-up',verb:'Stand up',icon:'boots',at:atPlanet(pp.clone(),.35),act:()=>leaveMarketSeat(P)},0,1)
       return
     }
     if(P.marketSeat||!inField(P.n))return
@@ -78,7 +78,7 @@ export function meadowVisits(game,flock,sim){
       const rest={key:'T',verb:'Sit down',icon:'leaf',act:sit}
       const extra=wool?{key:'G',verb:'Brush wool',icon:'wool',act:()=>begin(s,'brush')}:ground?{...rest,key:'G'}:null
       consider({kind:'ext',id:s.id+'-'+wool+'-'+ground,verb:'Pet',name:'sheep',icon:'hand',at:atPlanet(s.pos,.34),
-        act:()=>begin(s,'pet'),alt:{verb:'Feed grass',icon:'leaf',act:()=>begin(s,'feed')},extra,tidy:wool&&ground?rest:null},d*(s.n.clone().projectOnPlane(P.n).normalize().dot(P.face)>.65?.23:1),.62)
+        act:()=>begin(s,'pet'),alt:{verb:'Feed grass',icon:'clover',act:()=>begin(s,'feed')},extra,tidy:wool&&ground?rest:null},d*(s.n.clone().projectOnPlane(P.n).normalize().dot(P.face)>.65?.23:1),.62)
       found=true
     }
     if(!found&&ground&&P.move<.06&&!P.target){

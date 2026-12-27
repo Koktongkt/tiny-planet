@@ -161,7 +161,8 @@ export function company(visits,review){
    if(d>.63)return
    const label={grain:'Scatter grain',momo:'Watch Momo',ridge:'Sit with Ishi',brush:'Help brush'}[c.name]
    if(!label||c.name==='brush'&&!available(c.s.id))return
-   consider({kind:'ext',id:'join-'+c.name,verb:label,icon:'hand',at:atPlanet(pp.clone(),.42),act:()=>{
+   const icon={grain:'wheat',momo:'look',ridge:'leaf',brush:'wool'}[c.name]
+   consider({kind:'ext',id:'join-'+c.name,verb:label,icon,at:atPlanet(pp.clone(),.42),act:()=>{
      if(current!==c)return
      P.face.copy(target.at).projectOnPlane(P.n).normalize();P.fwd.copy(P.face)
      if(c.name==='brush'){

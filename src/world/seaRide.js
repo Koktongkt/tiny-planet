@@ -44,7 +44,7 @@ export function seaRide(save,changed){
      if(dock)label='Dock at '+dock.name
    }
    if(!label)return
-   return {id:'skiff-'+label,kind:'ext',icon:'leaf',verb:label,name:'',act:()=>interact(player,notify)}
+   return {id:'skiff-'+label,kind:'ext',icon:'boat',verb:label,name:'',act:()=>interact(player,notify)}
  }
  function step(player,dt,throttle,steer){
    const was=p.mode

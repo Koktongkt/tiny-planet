@@ -10,7 +10,7 @@ import {meals,steps} from '../../src/kitchen/meals.js'
 import {fresh,migrate} from '../../src/save/schema.js'
 
 test('named cuts cover the live workshop and kitchen, including drinks',()=>{
- assert.equal(projects.length+meals.length,127)
+ assert.equal(projects.length+meals.length,145)
  for(const p of projects)assert.ok(clips.has(fallback[projectSound(p)]||projectSound(p)),p.name)
  for(const m of meals)for(const step of steps(m).slice(1))assert.ok(clips.has(fallback[cookingSound(m,step)]||cookingSound(m,step)),m.name+' '+step)
  assert.equal(clips.size,13)

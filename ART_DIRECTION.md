@@ -160,7 +160,7 @@ A chibi round cottage in its own fenced yard, matching the interior (same door, 
 ## Gather & Craft UI
 - Menus use the soft Cloud pocket panels ([docs/cloud-pocket.md](docs/cloud-pocket.md)). Paper with an ink border and a dashed stitch line is kept for prompts, toasts and things that belong to the world, like the errands board.
 - All text is set in Fredoka.
-- Icons are SVG drawings with a soft wash blob behind the ink linework, wobble and wash filters, and a highlight stroke.
+- Icons are pictures baked from small models in the item look, with nothing behind them ([docs/cloud-pocket.md](docs/cloud-pocket.md#menu-and-action-pictures)). Only quiet controls (close, back, arrows, the phone pad) are plain line marks.
 - Gatherables are small toon props with back-face ink hulls. They are about 1.4× scale so they read against the ground cover.
 - The current interact target gets a pulsing chalk-white ring, drawn through the grass.
 - Pickup: the prop pops, sparkles burst, it shrinks into the player, and its icon arcs to the Bag button.
