@@ -1,5 +1,5 @@
 // Review only. Catalogue keys are never written to inventory here.
-import {Shape,ExtrudeGeometry,Box3,CylinderGeometry,Vector3,LatheGeometry,Vector2,Matrix4,TubeGeometry,CatmullRomCurve3,BufferGeometry,Float32BufferAttribute} from 'three'
+import {Shape,ExtrudeGeometry,Box3,CylinderGeometry,Vector3,LatheGeometry,Vector2,SplineCurve,Matrix4,TubeGeometry,CatmullRomCurve3,BufferGeometry,Float32BufferAttribute} from 'three'
 import {Builder,mkOutline} from '../props/kit.js'
 const {PI,sin,cos}=Math, tau=PI*2
 const leaf='#669842',lime='#aacb54',fir='#306b56',cream='#ffedbf',snow='#fff9e9',gold='#f8b439',bark='#8e5237',tan='#cc8c51',rose='#ed726a',pink='#ffb2ba',sky='#74cacc',navy='#355584',violet='#9674cc',ink='#50352e'
@@ -482,6 +482,30 @@ add('eggshell','Blue eggshell','shell',({k,dot})=>{
  k.ball([13,4,10],[33,5,16],'#9ed6d4',{rot:[.25,.5,-.3]});k.ball([10,2,7.6],[33.6,7.6,16.6],'#fff6e4',{rot:[.25,.5,-.3],out:false})
  each(7,i=>k.leaf([-6,0,0],40,i*.9,.18,i%2?'#c9a15a':'#a8bb5a',{w:.3,out:false}))
 },'A chick hatched and left this behind. The museum would love it.')
+// The apple orchard (world/orchardLayout.js). Apples come from shaking its trees, hay from its bales (world/OrchardPlay.jsx).
+const appleSide=new SplineCurve([[0,3],[8,0],[17,3],[27,16],[32,32],[31,44],[24,54],[14,57],[6,54],[0,48]].map(p=>new Vector2(...p)))
+const apple=(skin,shine)=>({k,axis,oval})=>{
+ const g=new LatheGeometry(appleSide.getPoints(26),32);k.add(g,[0,0,0],skin);g.dispose()
+ oval(-15,42,25,4.4,8.5,2.4,shine,-.45,-.35,false)
+ axis([0,48,0],[5,70,0],2.8,bark,3.6);k.leaf([2,58,0],31,1.25,.42,leaf,{w:.6})
+}
+const hays=['#e3b652','#f2d37e','#cf9d3f'],twine='#c8794a'
+area('10','Apple orchard','meadow')
+add('apple','Apple','mushroom',apple('#e2513f','#ffc2ad'),'Crisp and red. Shake an apple tree and see what drops.')
+add('gold_apple','Golden apple','mushroom',t=>{
+ apple('#f6bd3a','#fff6cf')(t)
+ for(const [x,y,s] of [[38,60,7],[-37,20,5]])for(const r of [0,PI/2])t.k.ball([s*.24,s,s*.24],[x,y,6],'#fff0b0',{rot:[0,0,r],out:false,lo:true})
+},'Sweet as honey, and shy. One drops now and then from a shaken apple tree.')
+add('hay','Meadow hay','mushroom',({k,axis,oval,dot})=>{
+ for(let i=0;i<46;i++){
+  const a=i*2.39996,q=Math.sqrt((i+.5)/46),t=q*(30+i%3*3),middle=[sin(a)*q*8.7,31,cos(a)*q*8.7],c=hays[i%3]
+  axis([sin(a)*t*.7,1+i%4,cos(a)*t*.7],middle,1.9,c,1.9,6);axis(middle,[sin(a)*t,61+(1-q)*5+i*7%6,cos(a)*t],1.9,c,1.3,6)
+ }
+ k.ring(11,3.2,[0,31,0],twine,{rot:[PI/2,0,0]});oval(5,31,13,5,3.4,2.6,twine,.5);oval(-4,31,13,5,3.4,2.6,twine,-.5)
+ for(const [x,y,c] of [[12,58,'#e8604c'],[-16,54,'#6f94d8']]){
+  axis([x*.3,32,8],[x,y,32],1,'#7ea245');each(6,(i,a)=>oval(x+sin(a)*5,y+cos(a)*5,34,3.4,5,1.6,c,-a));dot(x,y,36,2.6,'#f7cc74')
+ }
+},'A tied bundle of sweet, dry grass. Pull it from the bales in the orchard.')
 const palette={
  forest:['#886141','#819e4b'],meadow:['#a5754c','#a7c45b'],field:['#946441','#c1a952'],
  farm:['#a06839','#e4ad65'],lake:['#427b91','#85cec6'],coast:['#c58e5b','#f4d397'],

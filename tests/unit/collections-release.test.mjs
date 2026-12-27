@@ -20,7 +20,7 @@ function geometry(object,id){
 test('every find and finished product builds usable geometry and has satchel artwork',()=>{
  const bank=artBank()
  try{
-  assert.equal(finds.length,112)
+  assert.equal(finds.length,115)
   for(const id of finds){
    assert.ok(slot(id)&&name(id)&&(relatedTo(id).length||id==='eggshell'),id) // the eggshell is for the museum
    geometry(bank.borrow(id).find,id)
@@ -87,7 +87,7 @@ test('station registration has all plans before social loading and respects save
  const G={s:fresh()},messages=[]
  attachFieldBook(G,x=>messages.push(x))
  const first=G.fieldBook
- assert.equal(first.recipes.length,127)
+ assert.equal(first.recipes.length,133)
  first.study('firefly')
  attachFieldBook(G,()=>assert.fail('duplicate observer'))
  assert.equal(G.fieldBook,first)

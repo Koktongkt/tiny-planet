@@ -125,5 +125,11 @@
   {"id": "birch_syrup", "name": "Birch syrup", "category": "Processing", "station": "Cottage kitchen", "purpose": "Sweeten pancakes, cordial and coolers", "needs": [["birch_sap", 3]]},
   {"id": "pancakes", "name": "Syrup pancakes", "category": "Meals & snacks", "station": "Kitchen", "purpose": "Share a slow morning", "needs": [["flour", 1], ["birch_syrup", 1], ["berries", 1]]},
   {"id": "catkintea", "name": "Catkin tea", "category": "Drinks", "station": "Kitchen kettle", "purpose": "Welcome the first warm day", "needs": [["catkin", 2], ["water", 1]]},
-  {"id": "log_stool", "name": "Birch log stool", "category": "Furniture & decor", "station": "Workbench", "purpose": "Add a mossy seat", "needs": [["birch_log", 2], ["moss", 1]]}
+  {"id": "log_stool", "name": "Birch log stool", "category": "Furniture & decor", "station": "Workbench", "purpose": "Add a mossy seat", "needs": [["birch_log", 2], ["moss", 1]]},
+  {"id": "applecup", "name": "Apple juice", "category": "Drinks", "station": "Kitchen kettle", "purpose": "Cool off after a climb on the hay", "needs": [["apple", 2], ["water", 1]]},
+  {"id": "baked_apple", "name": "Baked honey apple", "category": "Meals & snacks", "station": "Bakery oven", "purpose": "Warm up a quiet evening", "needs": [["apple", 2], ["honey", 1]]},
+  {"id": "apple_pie", "name": "Apple pie", "category": "Meals & snacks", "station": "Bakery oven", "purpose": "Share the first slice with a neighbour", "needs": [["apple", 3], ["flour", 2], ["honey", 1]]},
+  {"id": "apple_jam", "name": "Apple jam", "category": "Meals & snacks", "station": "Kitchen", "purpose": "Keep a taste of the orchard", "needs": [["apple", 4]]},
+  {"id": "gold_tart", "name": "Golden apple tart", "category": "Meals & snacks", "station": "Bakery oven", "purpose": "Bake something worth a celebration", "needs": [["gold_apple", 1], ["flour", 1], ["wild_honey", 1]]},
+  {"id": "hay_seat", "name": "Hay bale seat", "category": "Furniture & decor", "station": "Workbench", "purpose": "Bring the orchard's best seat home", "needs": [["hay", 4], ["flax", 1]]}
 ]

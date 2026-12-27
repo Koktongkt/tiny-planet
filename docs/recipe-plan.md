@@ -4,7 +4,7 @@ Approved design scope, 23 December 2026. Runtime recipes stay in src/game/recipe
 
 Terrace revision requested by KT. Peas grow on dry banks. Threshed rice leaves straw for weaving. Retain bamboo_shoot, gold_shoot and bamboo as compatibility keys for spring field peas, golden field peas and rice straw. Keep stock, journal history and spot identities. The current lantern uses the existing light source until wax and observation unlocks are integrated. The basket uses straw. Future rigid parts use wood or driftwood.
 
-112 finds cover 94 materials, 17 discoveries and one museum piece, the blue eggshell. There are 83 open, 19 gift, 8 quest and 17 discovery designs.
+115 finds cover 97 materials, 17 discoveries and one museum piece, the blue eggshell. There are 89 open, 19 gift, 8 quest and 17 discovery designs.
 
 Number 66, the landing net, was retired on 26 December 2026, because a caught fish now [hangs from the line](fishing.md). A save that made one keeps it.
 
@@ -182,12 +182,27 @@ Added on 26 December 2026 (KT, "Medium: 7 recipes"). Logs, bark and sap come onl
 | 128 | Catkin tea | Birch catkins ×2 + Spring water | Welcome the first warm day | Open |
 | 129 | Birch log stool | Birch log ×2 + Cushion moss | Add a mossy seat | Open |
 
+## Apple orchard
+
+Added on 27 December 2026 (KT, "Medium: 6 recipes"). Apples come only from shaking the trees and hay only from the bales in the
+[apple orchard](orchard.md).
+
+| # | Result | Per batch | Purpose | Unlock |
+|---|---|---|---|---|
+| 130 | Apple juice | Apple ×2 + Spring water | Cool off after a climb on the hay | Open |
+| 131 | Baked honey apple | Apple ×2 + Honeycomb | Warm up a quiet evening | Open |
+| 132 | Apple pie | Apple ×3 + Wheat flour ×2 + Honeycomb | Share the first slice with a neighbour | Open |
+| 133 | Apple jam | Apple ×4 | Keep a taste of the orchard | Open |
+| 134 | Golden apple tart | Golden apple + Wheat flour + Wildflower honey | Bake something worth a celebration | Open |
+| 135 | Hay bale seat | Meadow hay ×4 + Flax | Bring the orchard's best seat home | Open |
+
 ## Find index
 
 | Find | Habitat | Recipe numbers |
 |---|---|---|
 | Ancient seed | Camphor Forest | 112 |
 | Ancient vase | Keeper ruins | 88 |
+| Apple | Apple orchard | 130, 131, 132, 133 |
 | Apricot | Bee farm | 37, 48 |
 | Ayu | Lake and river | 26 |
 | Beeswax cakes | Bee farm | 60, 80 |
@@ -200,7 +215,7 @@ Added on 26 December 2026 (KT, "Medium: 7 recipes"). Logs, bark and sap come onl
 | Blue meadow star | Golden Meadow | 52 |
 | Camphor sprig | Camphor Forest | 103 |
 | Capped acorn | Camphor Forest | 5, 105 |
-| Capped honeycomb | Bee farm | 6, 9, 14, 15, 35, 38, 47 |
+| Capped honeycomb | Bee farm | 6, 9, 14, 15, 35, 38, 47, 131, 132 |
 | Carrot | Cottage garden | 8, 22 |
 | Catfish | Lake and river | 25 |
 | Cattail reeds | Lake and river | 58, 65, 68, 70, 72, 80, 96 |
@@ -217,7 +232,7 @@ Added on 26 December 2026 (KT, "Medium: 7 recipes"). Logs, bark and sap come onl
 | Fallen branch | Camphor Forest | 49, 55, 58, 60, 61, 62, 63, 64, 75, 89, 93, 111, 114, 119 |
 | Festival mask | Keeper ruins | 104 |
 | First spring tea | Rice terraces | 33 |
-| Flax blossom | Golden Meadow | 51, 102 |
+| Flax blossom | Golden Meadow | 51, 102, 135 |
 | Flounder | Harbour and lighthouse | 49 |
 | Fossil shell | Lake and river | 78 |
 | Four-leaf clover | Golden Meadow | 101 |
@@ -225,6 +240,7 @@ Added on 26 December 2026 (KT, "Medium: 7 recipes"). Logs, bark and sap come onl
 | Fresh ginger | Rice terraces | 22, 24, 38 |
 | Glazed tile | Keeper ruins | 87 |
 | Glowing moss | Keeper ruins | 71, 92 |
+| Golden apple | Apple orchard | 134 |
 | Golden chanterelles | Camphor Forest | 16 |
 | Golden comb | Bee farm | 13 |
 | Golden field peas | Rice terraces | 18 |
@@ -244,6 +260,7 @@ Added on 26 December 2026 (KT, "Medium: 7 recipes"). Logs, bark and sap come onl
 | Mackerel | Harbour and lighthouse | 29 |
 | Maple leaf | Autumn | 109 |
 | Meadow cosmos | Golden Meadow | 70, 115 |
+| Meadow hay | Apple orchard | 135 |
 | Meadow wheat | Golden Meadow | 43 |
 | Medicinal bloom | Ume’s garden | 57 |
 | Message in a bottle | Harbour and lighthouse | 121 |
@@ -278,7 +295,7 @@ Added on 26 December 2026 (KT, "Medium: 7 recipes"). Logs, bark and sap come onl
 | Spiral shell | Harbour and lighthouse | 100 |
 | Spring field peas | Rice terraces | 17 |
 | Spring onions | Rice terraces | 16, 21 |
-| Spring water | Keeper’s Peak | 2, 8, 9, 11, 13, 20, 24, 28, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 45, 46, 47 |
+| Spring water | Keeper’s Peak | 2, 8, 9, 11, 13, 20, 24, 28, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 45, 46, 47, 130 |
 | Striped river stone | Lake and river | 85 |
 | Summer firefly | Golden Meadow | 60 |
 | Sunblush apricot | Bee farm | 12 |
@@ -294,7 +311,7 @@ Added on 26 December 2026 (KT, "Medium: 7 recipes"). Logs, bark and sap come onl
 | Water chestnut | Lake and river | 21 |
 | Wild berries | Camphor Forest | 3, 36 |
 | Wild strawberry | Golden Meadow | 14, 42 |
-| Wildflower honey | Bee farm | 12, 41 |
+| Wildflower honey | Bee farm | 12, 41, 134 |
 | Winter yuzu | Rice terraces | 35 |
 | Woodland herbs | Camphor Forest | 20, 27, 31 |
 | Woodland mushroom | Camphor Forest | 2, 20 |
