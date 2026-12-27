@@ -6,13 +6,10 @@ import { useFrame } from '@react-three/fiber'
 import { R, height, place } from '../world.js'
 import '../props/items/heather.js'
 import { Cull } from '../zones.jsx'
-import { startAct } from '../act.js'
-import { GESTURE_DUR, gestureOf } from '../game/actItems.js'
 import { NEAR } from '../game/near.js'
 import { atPlanet } from '../game/prompt/anchors.js'
-import { G, emit } from '../game/store.js'
-import { giftPile } from './gifts.jsx'
-import { Growing } from './growing.jsx'
+import { G } from '../game/store.js'
+import { Growing, gather } from './growing.jsx'
 import { hopper, rustle } from './hopSeat.js'
 import { handsFree } from './shakeTrees.jsx'
 import { CLIMB, HEATH, HOME_S, TORS, WAYS, heathPoint } from './heatherLayout.js'
@@ -20,11 +17,10 @@ import { CLOUDBERRIES, SPRIGS, WHITES } from './heatherFlora.js'
 import { pick as takeOne, ready } from './heatherWork.js'
 
 const REACH = .3 // world units from the first stone's side
-const { gifts, send, Gifts } = giftPile({ size: { heather: 1.1, white_heather: 1.1, cloudberry: 1.1 } })
 
 // ---------- climbing ----------
 // where the top of each stone really is: the stacks stand upright on a slope, so the ground falls away under some stones
-const LOOK = heathPoint(-3, -.6) // she sits facing the rice paddies
+const LOOK = heathPoint(-3, 1.1) // she sits facing the rice paddies
 const onTop = (t, x, z, top) => { const { pos, q } = place(t.n, -.03, t.spin), p = new THREE.Vector3(x, top, z).multiplyScalar(t.s).applyQuaternion(q).add(pos), n = p.clone().normalize(); return { n, top: p.length() - R - height(n) } }
 const tors = TORS.map((t, i) => {
   const way = CLIMB.map(([x, z, top]) => onTop(t, x, z, top)), view = LOOK.clone().sub(t.n).projectOnPlane(t.n).normalize()
@@ -43,18 +39,12 @@ const growing = {
   cloudberry: { list: CLOUDBERRIES, prop: 'cloudberries', name: 'the cloudberries', high: .16 },
   white_heather: { list: WHITES, prop: 'heathWhite', name: 'the lucky white heather', high: .16 },
 }
-const picked = { at: 0 } // the clump leaves the ground as her hand closes on it
 for (const [item, g] of Object.entries(growing)) {
   g.at = g.list.map(matrix); g.pos = g.at.map((m, i) => new THREE.Vector3().setFromMatrixPosition(m).addScaledVector(g.list[i].n, g.high))
   g.there = (i) => ready(G.s.taken, item, i, G.s.day, g.list.length)
 }
 export function pick(P, item, i) {
-  const g = growing[item]; if (!handsFree(P) || !g.there(i)) return
-  takeOne(G.s.taken, item, i, G.s.day, g.list.length)
-  const f = g.list[i].n.clone().sub(P.n).projectOnPlane(P.n).normalize(), from = g.pos[i].clone()
-  P.target = null; P.fwd.copy(f); P.face?.copy(f); P.move = 0
-  const dur = GESTURE_DUR[gestureOf(item)]; startAct('pick', { item, dur }); picked.at = performance.now() + 420
-  send(item, from, from, P.n.clone(), .45, dur - .1); emit()
+  const g = growing[item]; if (handsFree(P) && g.there(i)) gather(item, g.list[i].n, () => takeOne(G.s.taken, item, i, G.s.day, g.list.length), i)
 }
 
 function offer({ P, consider }) {
@@ -69,6 +59,6 @@ function offer({ P, consider }) {
 export function HeatherPlay() {
   useEffect(() => { NEAR.add(offer); return () => { NEAR.delete(offer); seat.release() } }, [])
   useFrame((_, dt) => seat.step(dt))
-  return <><Cull n={HEATH} d={13}>{Object.entries(growing).map(([item, g]) => <Growing key={item} prop={g.prop} at={g.at} there={g.there} hold={picked} />)}</Cull><Gifts /></>
+  return <><Cull n={HEATH} d={13}>{Object.entries(growing).map(([item, g]) => <Growing key={item} item={item} prop={g.prop} at={g.at} there={g.there} />)}</Cull></>
 }
-if (typeof window !== 'undefined') window.__heath = { climb, pick, hop: seat.hop, down: seat.down, tors, growing, gifts, at: HEATH }
+if (typeof window !== 'undefined') window.__heath = { climb, pick, hop: seat.hop, down: seat.down, tors, growing, at: HEATH }

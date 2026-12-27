@@ -8,13 +8,11 @@ import { T } from '../common.jsx'
 import { composeStatic } from '../props/kit.js'
 import '../props/items/glade.js'
 import { Cull } from '../zones.jsx'
-import { startAct } from '../act.js'
-import { GESTURE_DUR, gestureOf } from '../game/actItems.js'
+import { ACT } from '../act.js'
 import { NEAR } from '../game/near.js'
 import { atPlanet } from '../game/prompt/anchors.js'
-import { G, emit } from '../game/store.js'
-import { giftPile } from './gifts.jsx'
-import { Growing } from './growing.jsx'
+import { G } from '../game/store.js'
+import { Growing, gather } from './growing.jsx'
 import { BOUNCE } from './hop.js'
 import { hopper, rustle } from './hopSeat.js'
 import { depth } from './blockers.js'
@@ -25,7 +23,6 @@ import { dustReady, pick as takeOne, ready } from './gladeWork.js'
 
 const REACH = .27, BOUNCES = 3 // world units from a piece's side; bounces before she settles
 const ground = (n) => n.clone().multiplyScalar(R + height(n))
-const { gifts, send, Gifts } = giftPile({ size: { bonnet: 1.1, shelf_mushroom: 1.1, ring_dust: 1 }, spark: { ring_dust: '#a9f0da' } })
 
 // ---------- sitting and bouncing ----------
 const boxes = GLADE_BLOCKERS.filter(b => b.what === 'gladeLog')
@@ -47,15 +44,15 @@ for (const [item, g] of Object.entries(growing)) {
 }
 const dust = ground(GLADE)
 export function pick(P, item, i = 0) {
-  if (!handsFree(P) || !(item === 'ring_dust' ? dustReady(G.s.taken, G.s.day, T.night) : ready(G.s.taken, item, i, G.s.day))) return
-  const g = growing[item], n = g ? g.list[i].n : null
-  const f = n ? n.clone().sub(P.n).projectOnPlane(P.n).normalize() : P.fwd.clone(), from = g ? g.pos[i].clone() : ground(P.n).addScaledVector(f, .16).addScaledVector(P.n, .05)
-  if (!takeOne(G.s.taken, item, i, G.s.day)) return
-  P.target = null; P.fwd.copy(f); P.face?.copy(f); P.move = 0
-  const dur = GESTURE_DUR[gestureOf(item)]; startAct('pick', { item, dur }); picked.at = performance.now() + 420
-  send(item, from, from, P.n.clone(), .45, dur - .1); emit()
+  const dusty = item === 'ring_dust'
+  if (!handsFree(P) || !(dusty ? dustReady(G.s.taken, G.s.day, T.night) : ready(G.s.taken, item, i, G.s.day))) return
+  const n = dusty ? P.n.clone().addScaledVector(P.fwd, .16 / R).normalize() : growing[item].list[i].n // dust: from the grass in front of her
+  gather(item, n, () => {
+    if (!takeOne(G.s.taken, item, i, G.s.day)) return false
+    if (dusty) ACT.spark = { t0: performance.now(), pos: ground(P.n).addScaledVector(P.n, .16), n: 12, col: '#a9f0da' }
+    return true
+  }, i)
 }
-const picked = { at: 0 } // the clump leaves the ground as her hand closes on it
 
 function offer({ P, consider }) {
   if (seat.sitting(P)) {
@@ -92,6 +89,6 @@ function BigToads() {
 export function GladePlay() {
   useEffect(() => { NEAR.add(offer); return () => { NEAR.delete(offer); seat.release() } }, [])
   useFrame((_, dt) => seat.step(dt))
-  return <><Cull n={GLADE} d={13}><BigToads />{Object.entries(growing).map(([item, g]) => <Growing key={item} prop={g.prop} at={g.at} there={g.there} hold={picked} />)}</Cull><Gifts /></>
+  return <><Cull n={GLADE} d={13}><BigToads />{Object.entries(growing).map(([item, g]) => <Growing key={item} item={item} prop={g.prop} at={g.at} there={g.there} />)}</Cull></>
 }
-if (typeof window !== 'undefined') window.__glade = { sit, bounce, pick, hop: seat.hop, down: seat.down, again: seat.again, logs, bigs, growing, gifts, at: GLADE }
+if (typeof window !== 'undefined') window.__glade = { sit, bounce, pick, hop: seat.hop, down: seat.down, again: seat.again, logs, bigs, growing, at: GLADE }

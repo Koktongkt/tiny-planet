@@ -15,7 +15,7 @@ import { denseTrees, setBackGrove } from './world/forestDensity.js'
 import { GROVE_BLOCKERS } from './world/birchGrove.js'
 import { ORCHARD_BLOCKERS } from './world/orchardLayout.js'
 import { GLADE_BLOCKERS } from './world/gladeLayout.js'
-import { HEATH_BLOCKERS } from './world/heatherLayout.js'
+import { HEATH, HEATH_BLOCKERS } from './world/heatherLayout.js'
 import { northWood, northTrees, northLogBlocks, inNorthGround, nearNorthWalk, nearNorthWood, NORTH_CENTRE } from './world/northWood.js'
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
@@ -497,7 +497,7 @@ const WILD = TREES_OLD ? null : (() => {
     if (moved !== tree.n && !busy(moved) && !underWater(moved)) tree.n.copy(moved)
   }
   const yardTreesClear = !OLD_WORLD ? coastGarden.filter(o => o.id === 'harbour-drying-rack' || o.id.startsWith('quay-')) : []
-  const farmTrees = wild.filter(tree => !yardTreesClear.some(rack => tree.n.angleTo(rack.n)*R < rack.hw + .32) && !(!OLD_WORLD && tree.n.y < Math.sin(-.643) && tree.n.angleTo(Zc.harbour)<.502) && outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n))
+  const farmTrees = wild.filter(tree => !yardTreesClear.some(rack => tree.n.angleTo(rack.n)*R < rack.hw + .32) && !(!OLD_WORLD && tree.n.y < Math.sin(-.643) && tree.n.angleTo(Zc.harbour)<.502) && outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n) && (OLD_WORLD || tree.n.angleTo(HEATH) * R > 2.3))
   for (const tree of farmTrees) {
     if (!villageBridgeBlend(tree.n) || distToCurve(tree.n, pathDir, 600) * R > .68) continue
     const bridge = BRIDGES[0]
@@ -606,7 +606,7 @@ addBlockers('camphorLog', northLogBlocks)
 if (!OLD_WORLD) addBlockers('birchGrove', GROVE_BLOCKERS) // the lawn between the museum and the forest (world/birchGrove.js)
 if (!OLD_WORLD) addBlockers('orchard', ORCHARD_BLOCKERS) // the apple orchard between the village and the meadow (world/orchardLayout.js)
 if (!OLD_WORLD) addBlockers('glade', GLADE_BLOCKERS) // the toadstool glade below the forest station (world/gladeLayout.js)
-if (!OLD_WORLD) addBlockers('heather', HEATH_BLOCKERS) // the heather rocks between the rice farm and the forest (world/heatherLayout.js)
+if (!OLD_WORLD) addBlockers('heather', HEATH_BLOCKERS) // the heather rocks beside the forest (world/heatherLayout.js)
 const NORTH_BIG = NORTH_TREES.filter(t => t.role === 'edge')
 const NORTH_CULL = northWood ? [NORTH_CENTRE] : undefined
 const EDGE_TREES = [...DENSE_TREES, ...NORTH_TREES].filter(t => t.role === 'edge'), SAPLINGS = [...DENSE_TREES, ...NORTH_TREES].filter(t => t.role === 'sapling')

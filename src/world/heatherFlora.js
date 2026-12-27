@@ -9,7 +9,7 @@ const { sin, cos, sqrt, abs } = Math
 const spots = (list) => list.map(([x, y, s = 1], i) => ({ i, x, y, s: s * (.95 + .1 * sin(i * 2.7)), spin: i * 2.4, n: heathPoint(x, y) }))
 export const SPRIGS = spots([[-.62, -.62], [.6, -.04], [-1.2, .4], [1.02, .12], [-1.62, -.9], [.9, -1.2]])
 export const CLOUDBERRIES = spots([[-.78, -.2], [-1, .62], [1.22, 1], [-1.7, .12], [1.12, -.95], [-.05, 1.35]])
-export const WHITES = spots([[.3, -1.02], [1.65, .35], [-1.85, .55], [.35, 1.2], [-.72, .86]]) // one of them is in flower each day
+export const WHITES = spots([[.3, -1.02], [1.58, .28], [-1.85, .55], [.35, 1.2], [-.72, .86]]) // one of them is in flower each day
 
 // ---- drifts: x, y, half length, half width, turn, how many ----
 const HEATHER = [[-.45, -.85, .85, .24, .12, 16], [.62, .2, .35, .34, .6, 10], [-1, .22, .5, .28, -.5, 11], [1, .12, .42, .22, 1.1, 8], [-1.5, -.78, .45, .22, .3, 9], [-.45, 1.05, .6, .24, .1, 12], [1.2, -.75, .5, .24, .35, 10], [-1.72, .55, .35, .25, 1, 9]]
@@ -33,5 +33,5 @@ export const bluebellDrifts = () => drift(BLUEBELLS, .06)
 export const PEBBLES = [[-.9, -.9], [.85, .02], [.1, -1.4], [-1.8, -.5], [.6, 1.25], [1.3, -1.4]].map(([x, y], i) => ({ x, y, seed: i, spin: x * 9, s: 1.1, n: heathPoint(x, y) }))
 /** ferns and grass for the vegetation layer: [{ id, n, s }] */
 export const HEATH_PLANTS = [
-  [-.95, .62, 'vegFern'], [.4, .85, 'vegFern'], [-1.72, .35, 'vegFern'], [1.35, -.62, 'vegFern'], [.15, -.95, 'vegTallGrass'], [-.4, 1.62, 'vegFern'], [-1.95, -.6, 'vegTallGrass'], [1.8, .6, 'vegFern'], [-.15, -1.55, 'vegGrass'], [1.05, 1.25, 'vegTallGrass'],
+  [-.95, .62, 'vegFern'], [.4, .85, 'vegFern'], [-1.72, .35, 'vegFern'], [1.35, -.62, 'vegFern'], [.15, -.95, 'vegTallGrass'], [-.4, 1.62, 'vegFern'], [-1.95, -.6, 'vegTallGrass'], [2.02, -.5, 'vegFern'], [-.15, -1.55, 'vegGrass'], [1.05, 1.25, 'vegTallGrass'],
 ].map(([x, y, id]) => ({ id, n: heathPoint(x, y), s: 1.35 }))

@@ -12,7 +12,7 @@ and the lilac bonnet as the toadstool she forages. The [heather rocks](heather-r
 | Daily picking and the ring's brightness | [gladeWork.js](../src/world/gladeWork.js), pure |
 | What she does there | [GladePlay.jsx](../src/world/GladePlay.jsx) |
 | Hopping onto a seat, bouncing | [hop.js](../src/world/hop.js) (timing, pure) and [hopSeat.js](../src/world/hopSeat.js), shared with the [orchard's hay](orchard.md#the-hay) |
-| Picked things flying into the satchel | [gifts.jsx](../src/world/gifts.jsx), shared with the orchard and the heather rocks. [growing.jsx](../src/world/growing.jsx) draws the clumps still to pick |
+| Picking a clump, and drawing those still there | `gather` and `Growing` in [growing.jsx](../src/world/growing.jsx), shared with the heather rocks |
 | Finds and recipes | [fieldSet.js](../src/collections/fieldSet.js) (area "Toadstool glade"), [islandPlan.json](../src/collections/islandPlan.json) |
 
 Checks: `node --test tests/unit/toadstool-glade.test.mjs tests/unit/orchard.test.mjs tests/unit/field-plus.test.mjs`.

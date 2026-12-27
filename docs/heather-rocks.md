@@ -1,6 +1,6 @@
 # Heather rocks
 
-The lawn between the rice farm's hut and the forest. KT picked area B on 27 December 2026, then the "Full" layout, stones stacked
+The lawn down from the rice farm's hut, beside the forest. KT picked area B on 27 December 2026, then the "Full" layout, stones stacked
 by hand that she can climb (over round boulders and a leaning slab), mostly lilac heather, and six recipes.
 
 | What | Where |
@@ -13,16 +13,21 @@ by hand that she can climb (over round boulders and a leaning slab), mostly lila
 | Daily picking, and where the white heather flowers | [heatherWork.js](../src/world/heatherWork.js), pure |
 | What she does there | [HeatherPlay.jsx](../src/world/HeatherPlay.jsx) |
 | Hopping up from stone to stone | [hop.js](../src/world/hop.js) (timing, pure) and [hopSeat.js](../src/world/hopSeat.js), shared with the [orchard](orchard.md) and the [glade](toadstool-glade.md) |
-| Clumps that disappear when picked | [growing.jsx](../src/world/growing.jsx), shared with the glade |
+| Picking a clump, and drawing those still there | `gather` and `Growing` in [growing.jsx](../src/world/growing.jsx), shared with the glade |
 | Finds and recipes | [fieldSet.js](../src/collections/fieldSet.js) (area "Heather rocks"), [islandPlan.json](../src/collections/islandPlan.json) |
 
 Checks: `node --test tests/unit/heather-rocks.test.mjs tests/unit/toadstool-glade.test.mjs tests/unit/orchard.test.mjs tests/unit/field-plus.test.mjs`.
 
 ## Where it stands
 
-It was first built 4.7 units south, on the lawn between the museum and the forest. KT found that too close to the birch grove and, from three
-places side by side (there, halfway, here), picked this one. The old lawn is open grass again: keep it as breathing space between the two
-unless KT asks. Keep the west side clear of the farm hut, its lane and the handcart, and the east side clear of the camphor roots.
+On the open lawn between the rice farm's hut and the birch grove, beside the forest. KT placed it in three rounds on 27 December 2026:
+
+1. Its first spot was 2.2 units further south. KT found that too close to the birch grove.
+2. The farm lawn, 2.4 units further north, was too close to the farm hut.
+3. From three steps down the lawn KT picked "B: Two steps down". It has 1.8 units of open grass to the hut and 3.2 to the birches.
+
+Keep that grass open on both sides unless KT asks. `App.jsx` leaves out the wild trees within 2.3 units of the middle, so four small ones
+made way. Keep the east side clear of the camphor roots.
 
 ## The climb
 

@@ -45,6 +45,11 @@ Trial timing in game days: branches 1, flowers and fungi 1–2, berries and hone
 
 ## Gathering contract
 
+Everything she picks up by hand uses this one motion: she lifts it in her hand and tucks it into her satchel. That includes places with
+their own prompts, such as the toadstool glade, the heather rocks and the orchard's hay: call `gather` in
+[growing.jsx](../src/world/growing.jsx) and give the new find a motion group in [gatherMotion.js](../src/collections/gatherMotion.js).
+[gifts.jsx](../src/world/gifts.jsx) is only for things that fall by themselves, like apples from a shaken tree.
+
 Approach a reachable stand, settle planted feet, turn and look, reach, contact, detach, handle, store and recover. Use the shared controller and springs. Track slopes, palm contact, grip height, gaze, torso, knees, weight, hair, clothing and satchel. Synchronise sound, prop and inventory. Avoid spinning rewards, repetitive head shaking and big celebrations. End a normal pickup at the satchel. Leave inspection to the journal.
 
 | IDs in order | Actions |
