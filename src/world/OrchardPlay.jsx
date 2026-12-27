@@ -57,10 +57,10 @@ const rustle = (vol = .8) => { for (const d of [0, .09, .2]) window.__tpAudio?.f
 const _hop = {}
 // Legs over the hay: knees up while she hops, then heels resting on the bale with a slow, happy kick.
 function sitOnHay(B, t, w) {
-  const air = hop.phase === 'sit' ? 0 : _hop.bend || 0, round = hop.bale?.round ? 1 : 0, kick = hop.phase === 'sit' ? .13 : 0
+  const air = hop.phase === 'sit' ? 0 : _hop.bend || 0, kick = hop.phase === 'sit' ? .13 : 0
   for (const [k, s] of [['L', -1], ['R', 1]]) {
-    B['th' + k].rotation.x -= (.12 * round + .3 * air) * w
-    B['sh' + k + 'n'].rotation.x -= (.62 * round - .5 * air + kick * Math.sin(t * 2.3 + s * 1.3)) * w
+    B['th' + k].rotation.x -= (.12 + .3 * air) * w
+    B['sh' + k + 'n'].rotation.x -= (.62 - .5 * air + kick * Math.sin(t * 2.3 + s * 1.3)) * w
   }
   B.head.rotation.y += .16 * Math.sin(t * .5) * w
   B.head.rotation.x -= .07 * w
@@ -70,7 +70,7 @@ export function climb(P, i) {
   const away = P.n.clone().sub(b.n).projectOnPlane(b.n).normalize()
   hop.out.copy(b.fwd).multiplyScalar(away.dot(b.fwd) < 0 ? -1 : 1) // she sits facing the side she came from
   hop.from.copy(P.n); hop.turn.copy(P.fwd)
-  hop.seat.copy(b.n).addScaledVector(hop.out, (b.round ? .01 : .035) / R).normalize(); hop.n.copy(P.n)
+  hop.seat.copy(b.n).addScaledVector(hop.out, .01 / R).normalize(); hop.n.copy(P.n)
   P.target = null
   takeMarketSeat(P, { n: hop.n, bench: hop.n, fwd: P.fwd.clone(), top: FLOOR, pose: sitOnHay, leave: hopDown })
   if (!P.marketSeat) return
@@ -118,7 +118,7 @@ const _o = new THREE.Object3D(), _p = new THREE.Vector3(), _a = new THREE.Vector
 const drop = (g) => { if (g.model) { g.model.removeFromParent(); g.model.traverse(o => o.isMesh && o.geometry.dispose()); g.model = null } }
 export function OrchardPlay({ trees: root }) {
   const pile = useRef(), straws = useRef()
-  const { stick, mat } = useMemo(() => ({ stick: new THREE.CylinderGeometry(.0035, .0035, 1, 5), mat: new THREE.MeshToonMaterial({ gradientMap: RAMP, color: '#e8c564' }) }), [])
+  const { stick, mat } = useMemo(() => ({ stick: new THREE.CylinderGeometry(.0035, .0035, 1, 5), mat: new THREE.MeshToonMaterial({ gradientMap: RAMP, color: '#efc45f' }) }), [])
   useEffect(() => {
     NEAR.add(offer)
     return () => { NEAR.delete(offer); release(); gifts.forEach(g => { give(g); drop(g) }); gifts.length = 0; stick.dispose(); mat.dispose() }

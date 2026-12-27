@@ -1,5 +1,6 @@
 // Shared workshop and placed goods. Painted with the field kit, in thousandths of one unit.
 import {Builder,mkOutline} from '../props/kit.js'
+import {rolledBale} from '../props/items/hay.js'
 import {paint,fieldAsset} from '../collections/fieldSet.js'
 import {Box3,Matrix4,Vector3} from 'three'
 const rim=mkOutline(.00155,'#49362d')
@@ -223,11 +224,10 @@ export function product(id){
    for(const [n,r,y] of [[11,24,28],[7,13,31]])each(n,(i,t)=>{o(r*sin(t),y,r*cos(t),9.5,3.4,6,i%2?'#ffd766':'#f6bd3a',0,.5*cos(t));o(r*1.22*sin(t),y-.5,r*1.22*cos(t),4.6,2.8,4.6,'#ffe9a8',0,0,false)})
    each(14,(_,t)=>o(33.5*sin(t),24,33.5*cos(t),6.4,4.6,6.4,toast));apple(0,31,0,.44,'#f6bd3a')
  }else if(id==='hay_seat'){
-   k.box([74,36,46],[0,18,0],'#e3b652',{r:5});for(const x of [-21,21]){k.box([3.4,37.6,47.6],[x,18,0],'#c8794a',{r:1.4,out:false});o(x,27,24.5,4.6,3,2.4,'#c8794a',.5);o(x-5,26,24.5,4.6,3,2.4,'#c8794a',-.5)}
-   for(let i=0;i<30;i++){const x=(i*.618%1-.5)*64,y=5+i*.755%1*26;bar(x-4,y,x+5,y+(i%5-2)*1.3,1,i%2?'#f6dc93':'#bd8a34',23.4)}
-   for(let i=0;i<9;i++)bar(-37+i*9.2,i%2?33:2,-42+i*10.4,i%2?41:7,1.1,i%2?'#f6dc93':'#cf9d3f',i%3*9-6)
-   k.box([52,11,42],[0,41,0],red,{r:5});for(const x of [-13,0,13])b(x,47,0,4,.8,40,milk);for(const z of [-12,0,12])b(0,47.2,z,50,.8,4,rose)
-   flower(29,36,20,6,7,milk,rice)
+   k.within(new Matrix4().makeScale(168,168,168).setPosition(0,28,0),()=>rolledBale(k,0)) // the planet's one hay bale
+   for(let i=0;i<9;i++)bar(-34+i*8.2,1.4,-40+i*9.4,3+i%2*2,1.1,i%2?'#ffea9d':'#daa047',i%3*12-8)
+   k.box([39,11,44],[0,54,0],red,{r:5});for(const x of [-9,9])b(x,59.4,0,4,.8,42,milk);for(const z of [-12,0,12])b(0,59.6,z,37,.8,4,rose)
+   flower(23,44,25,6,7,milk,rice)
  }else if(id==='noodle'){
    for(let i=-5;i<=5;i++)bar(i*4,0,i*4,63,2.4,rice,i%2*3)
    b(0,32,0,47,19,15,red);flower(0,32,9,6,7,milk,rice)

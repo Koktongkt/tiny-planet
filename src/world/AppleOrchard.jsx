@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import { R, place } from '../world.js'
 import { composeStatic } from '../props/kit.js'
 import '../art/trees/apple.js'
+import '../props/items/hay.js'
 import '../props/items/orchard.js'
 import { Cull } from '../zones.jsx'
 import { TreeSet } from './TreeSet.jsx'
@@ -22,7 +23,7 @@ export function orchardPieces() {
   const middle = ORCHARD.clone().multiplyScalar(R), scale = new THREE.Vector3()
   const model = composeStatic(k => {
     const put = (id, { n, spin, s = 1 }, o) => { const at = place(n, -.008, spin); k.use(id, new THREE.Matrix4().compose(at.pos.sub(middle), at.q, scale.setScalar(HOME_S * s)), { lo: [12, 8], ...o }) }
-    for (const b of BALES) put(b.round ? 'hayRound' : 'haySquare', b)
+    for (const b of BALES) put('hayBale', { ...b, s: 1 / HOME_S }, { seed: b.i }) // its size is in world units already
     for (const p of PIECES) put(p.id, p)
     for (const r of RAILS) put('railBay', r, { end: r.end })
   })

@@ -18,6 +18,7 @@ import { places } from '../../src/making/projects.js'
 import { APPLE_IDS } from '../../src/art/trees/apple.js'
 import { treeGeo } from '../../src/art/trees/kit.js'
 import { composeStatic } from '../../src/props/kit.js'
+import '../../src/props/items/hay.js'
 import '../../src/props/items/orchard.js'
 addBlockers('orchard', ORCHARD_BLOCKERS)
 const free = (n) => !insideBlocker(n, { who: 'player', grow: bodyRadius.player })
@@ -51,6 +52,10 @@ test('the orchard stands on dry lawn off the path, and she can reach every tree 
   for (const t of BIG_TREES) assert.ok(round(t, .33).filter(free).length >= 6, `tree ${t.i} has ${round(t, .33).filter(free).length} open sides`)
   for (const b of BALES) { const box = ORCHARD_BLOCKERS.filter(o => o.what === 'hayBale')[b.i], near = [.3, .36, .42, .48].flatMap(r => round(b, r)).filter(n => free(n) && -depth(box, n) < .27); assert.ok(near.length >= 4, `bale ${b.i} has ${near.length}`) }
 })
+test('no two bales run into each other', () => {
+  const boxes = ORCHARD_BLOCKERS.filter(b => b.what === 'hayBale')
+  for (const b of boxes) for (const o of boxes) if (o !== b) for (const x of [-1, 0, 1]) for (const z of [-1, 0, 1]) assert.ok(depth(o, b.n.clone().addScaledVector(b.side, x * b.hw / R).addScaledVector(b.fwd, z * b.hd / R).normalize()) < 0, `${boxes.indexOf(b)} in ${boxes.indexOf(o)}`)
+})
 test('the fence bays meet end to end and leave a gap to walk through', () => {
   for (const r of ORCHARD_BLOCKERS.filter(b => b.what === 'railBay')) assert.ok(Math.abs(r.side.length() - 1) < 1e-6 && Math.abs(r.side.dot(r.fwd)) < 1e-6)
   const boxes = ORCHARD_BLOCKERS.filter(b => b.what === 'railBay')
@@ -83,5 +88,5 @@ test('the trees are rooted, light, and cheaper with distance', () => {
 })
 test('the hay, fence and fruit pieces stay light', () => {
   const tris = id => { let n = 0; composeStatic(k => k.use(id, new THREE.Matrix4(), {})).traverse(m => { if (m.isMesh) n += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3 }); return n }
-  for (const [id, cap] of [['hayRound', 5000], ['haySquare', 2500], ['railBay', 3500], ['appleBasket', 10000], ['appleCrate', 10500], ['pickLadder', 4000]]) assert.ok(tris(id) < cap, `${id} ${tris(id)}`)
+  for (const [id, cap] of [['hayBale', 3500], ['railBay', 3500], ['appleBasket', 10000], ['appleCrate', 10500], ['pickLadder', 4000]]) assert.ok(tris(id) < cap, `${id} ${tris(id)}`)
 })

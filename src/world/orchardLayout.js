@@ -18,10 +18,12 @@ export const APPLE_TREES = [
 ].map(([x, y, s, id], i) => ({ i, id, x, y, s, spin: i * 1.9, n: orchardPoint(x, y), young: id === YOUNG, bark: TRUNK[id] * HOME_S * s }))
 export const BIG_TREES = APPLE_TREES.filter(t => !t.young)
 
-// The hay: x, y, turn, size, round. A bale's number is its place in the save too.
+// The hay: x, y, turn. Every bale is the planet's one rolled bale (props/items/hay.js) at its one size. A bale's number is its place in
+// the save too, so add new ones at the end.
+const BALE = { top: .319, hw: .15, hd: .17 } // height, half its length and half its width, world units
 export const BALES = [
-  [-1.35, .1, .5, 1.1, 1], [-1.6, .75, 1.5, 1.05, 1], [-1.3, 1.5, 2.6, 1.1, 1], [-2.2, .2, 2.1, 1, 1], [-1.02, -.45, .7, 1, 0], [-1.36, -.62, -.5, 1, 0],
-].map(([x, y, spin, s, round], i) => ({ i, x, y, spin, s, round: !!round, n: orchardPoint(x, y), top: (round ? .394 : .168) * HOME_S * s, hw: (round ? .135 : .16) * HOME_S * s, hd: (round ? .185 : .095) * HOME_S * s }))
+  [-1.35, .1, .5], [-1.6, .75, 1.5], [-1.3, 1.5, 2.6], [-2.2, .2, 2.1], [-1.02, -.45, .7], [-1.36, -.62, -.5],
+].map(([x, y, spin], i) => ({ i, x, y, spin, n: orchardPoint(x, y), ...BALE }))
 
 // baskets, crates and the ladder: prop id, x, y, turn, size, how far it reaches (world units)
 export const PIECES = [

@@ -489,7 +489,7 @@ const apple=(skin,shine)=>({k,axis,oval})=>{
  oval(-15,42,25,4.4,8.5,2.4,shine,-.45,-.35,false)
  axis([0,48,0],[5,70,0],2.8,bark,3.6);k.leaf([2,58,0],31,1.25,.42,leaf,{w:.6})
 }
-const hays=['#e3b652','#f2d37e','#cf9d3f'],twine='#c8794a'
+const hays=['#e9b14c','#ffda79','#daa047'],twine='#a9653a' // the rolled bales' colours (props/items/hay.js)
 area('10','Apple orchard','meadow')
 add('apple','Apple','mushroom',apple('#e2513f','#ffc2ad'),'Crisp and red. Shake an apple tree and see what drops.')
 add('gold_apple','Golden apple','mushroom',t=>{

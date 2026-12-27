@@ -10,7 +10,8 @@ both" shapes, round and forked. Areas B, C and D stay bare until KT asks.
 | Flower drifts and grass | [orchardFlora.js](../src/world/orchardFlora.js), on its own seed. Never use the shared `rnd()` here |
 | Scene | [AppleOrchard.jsx](../src/world/AppleOrchard.jsx), a lazy chunk |
 | The three trees | [apple.js](../src/art/trees/apple.js): round, forked and young. Review with `/propstudio.html?id=treeApple` (`treeAppleFork`, `treeAppleYoung`) |
-| Hay, fence, baskets, ladder | [orchard.js](../src/props/items/orchard.js): `hayRound`, `haySquare`, `railBay`, `appleBasket`, `appleCrate`, `pickLadder` |
+| Hay | [hay.js](../src/props/items/hay.js): `rolledBale` and the prop `hayBale`, shared by the whole planet |
+| Fence, baskets, ladder | [orchard.js](../src/props/items/orchard.js): `railBay`, `appleBasket`, `appleCrate`, `pickLadder` |
 | Rules and timing | [orchardWork.js](../src/world/orchardWork.js), pure |
 | What she does there | [OrchardPlay.jsx](../src/world/OrchardPlay.jsx) and [shakeTrees.jsx](../src/world/shakeTrees.jsx), shared with the [bee farm](bee-farm.md) |
 | Finds and recipes | [fieldSet.js](../src/collections/fieldSet.js) (area "Apple orchard"), [islandPlan.json](../src/collections/islandPlan.json) |
@@ -30,7 +31,12 @@ staked trees are too small to shake.
 
 ## The hay
 
-Every bale has two actions. **Climb** hops her up in a small arc. She turns in the air, sits facing the side she came from and
+The whole planet has one hay bale: the rolled one the meadow already had, always at its own size (.33 across, .3 long). KT picked it over
+the orchard's first design on 27 December 2026. Use `hayBale` in a scene that places props, or `rolledBale` to build a pile as
+[countryside.js](../src/world/countryside.js) does, and don't model another. The hay bale seat uses it too. The rice farm's straw rice
+bags (tawara) are a different thing and keep their own model.
+
+Every bale in the orchard has two actions. **Climb** hops her up in a small arc. She turns in the air, sits facing the side she came from and
 kicks her heels. **Hop down** or any step brings her back to where she stood. **Pull some hay** gives one bundle from each bale a day
 (`taken['hay-<i>']`).
 
@@ -46,6 +52,5 @@ tart and a hay bale seat. Amounts are in the [recipe plan](recipe-plan.md).
 ## Budgets
 
 The orchard is in the follow camera only near the west houses and the meadow's edge. Its trees use the shared tiers and shadows. The
-bales, fence, baskets, crates and ladder are one body and one outline, culled with the flowers as a group. Loose straws and the rolled
-ends use five-sided straws, never `k.stick`: a round bale made of sticks was 61,000 triangles, and is about 4,000 now. A fruit or bundle on its way
+bales, fence, baskets, crates and ladder are one body and one outline, culled with the flowers as a group. A fruit or bundle on its way
 to the satchel builds its model when it falls and frees it when it is put away.
