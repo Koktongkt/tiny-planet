@@ -42,7 +42,9 @@ export function squirrelVisit(site,delay=4,animal=forestSquirrel()){
   const n=base.clone(),face=dir.clone(),m=new Matrix4(),side=new Vector3(),q=new Quaternion()
   const origin=at(tree.n),normal=tree.n,bark=new Vector3(),along=new Vector3()
   let state='hidden',age=0,wait=delay,level=1,distance=0,stride=0,holding=false,run=0,stop=0
-  function enter(next){state=next;age=0}
+  function enter(next){state=next;age=0
+    if(next==='eat'||next==='watch')globalThis.__tpAudio?.foley?.(next==='eat'?'nut':'squirrel',n,animal,()=>state===next)
+  }
   function update(dt,t,player,event){
     dt=min(dt,.06)
     const range=gap(player,n)
@@ -132,6 +134,7 @@ export function squirrelVisit(site,delay=4,animal=forestSquirrel()){
 }
 
 function callBird(reply,n){
+  if(globalThis.__tpAudio?.foley){globalThis.__tpAudio.foley('song',n,n);return}
   const bus=globalThis.__tpAudio,ctx=bus?.ctx
   if(!bus?.sfx||ctx?.state!=='running')return
   const pos=bus.position?.(n,5)
@@ -235,6 +238,9 @@ function meadowVisitor(group,homes,i,seed){
     if(a.watch)turn(a.n,a.f,a.watch,dt)
     else if(visiting&&!route.length)turn(a.n,a.f,player,dt)
     pushOut(a.n,rabbitPad)
+    const eating=!walking&&a.mood==='graze'&&wait<1&&!shelter
+    if(eating&&!a.eating)globalThis.__tpAudio?.foley?.('graze',a.n,a,()=>a.eating&&a.model.visible)
+    a.eating=eating
     step(a,elapsed,dt,walking,!walking&&a.mood==='graze'&&wait<1,!walking&&wait>1,false)
   }
   return {update,hide,share(){},a,homes,get site(){return site},flying:false}

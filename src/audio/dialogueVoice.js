@@ -53,10 +53,10 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
     if (clip) source.start(last,clip.offset,clip.duration)
     else source.start(last)
   }
-  function tick(T,L) {
+  function tick(T,L,socialKey) {
     const who = T?.open || null
     const allowed = enabled() && !L.inside && L.mode !== 'orbit'
-    const loading = recordings?.warm(allowed ? (who || T?.near)?.key : null)
+    const loading = recordings?.warm(allowed ? who?.key || socialKey || T?.near?.key : null)
     const closing = !who && T?.farewell && T.farewell !== bye && T.farewell === actor?.key
     const changed = who !== actor || lines !== T?.lines || page !== T?.page
     const starting = who && (who !== actor || lines !== T?.lines)

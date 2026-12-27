@@ -76,7 +76,7 @@ export function forestBird(group,kind,seed,homes,call=()=>{}){
   }
   const leaves=s=>({end:s.crown.clone().normalize(),perch:s.crown,crown:true,last:s})
   // make room: another bough, or the leaves above
-  function flee(){const last=site,next=seat(a.n)||seat(a.n,0,FAR);go(next||leaves(last?.crown?.isVector3?last:flight.to),2.1,.16);call(false)}
+  function flee(){const last=site,next=seat(a.n)||seat(a.n,0,FAR);go(next||leaves(last?.crown?.isVector3?last:flight.to),2.1,.16);call(false,a.n)}
   function land(){
     const {to}=flight;flight=a.flight=null;strayed=true;site=to;a.n.copy(to.end);a.air=.02
     if(to.crown===true){mode='crown';a.perched=true;wait=2.5;return}
@@ -119,7 +119,7 @@ export function forestBird(group,kind,seed,homes,call=()=>{}){
       const close=gap(player,a.n)<WARY||!actors.available(a.n,.17,a)
       if(canopy&&(stay<=0||quiet||close)){
         const next=seat(a.n)
-        if(next){go(next,close?1.9:1,.12);if(close)call(true)}
+        if(next){go(next,close?1.9:1,.12);if(close)call(true,a.n)}
         else if(close){const s=near(a.n,9)[0]?.s;if(s)go(leaves(s),2.1,.1)}else stay=2
       }else{
         // a few hops, then a good look through the leaves

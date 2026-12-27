@@ -45,7 +45,7 @@ export function hookGame(S, w = window) {
     if (f && !f.activityAudio && f.state === 'reel' && f.bv > 0.04 && (!G || G.ui.fish)) { const gap = 0.16 / Math.min(1.6, 0.4 + f.bv * 2); let t = Math.max(st.reelT, now); while (t < now + look) { play('reel', { at: t, rate: 0.9 + Math.random() * 0.2 }); t += gap } st.reelT = t }
     // The lightweight SFX-only adapter retains the old fallback.
     const T = w.__talk, who = T && T.open
-    if (S.dialogue) S.dialogue.tick(T,L)
+    if (S.dialogue) S.dialogue.tick(T,L,S.life?.tick(L,w))
     else if (who && (who !== st.talk || T.page !== st.page)) { const key = who.key || ''
       if (key === 'scholar') play(HMM[(T.page + (who !== st.talk ? 0 : 1)) % 3]); else play('talk', { rate: 0.82 + (hash(key) % 40) / 100 }) }
     st.talk = who || null; st.page = T ? T.page : -1

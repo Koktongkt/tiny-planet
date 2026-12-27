@@ -79,6 +79,8 @@ function harbourBird(index){
  function start(next,elapsed=0){
    state=next
    time=elapsed
+   if(normal.lengthSq()&&root.parent?.visible&&['solo','flock','out','hop'].includes(next))
+     globalThis.__tpAudio?.foley?.(next==='hop'?'wing':'gull',normal,root,()=>state===next&&root.parent?.visible)
  }
  function near(player){
    return pad?.fishing?occupied(home,player,.36):!pad&&occupied(home,player,trail?.44:.55)

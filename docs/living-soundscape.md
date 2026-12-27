@@ -120,3 +120,20 @@ The browser shares the two existing noise buffers and schedules short bursts ahe
 30. Project the speaker onto camera right, taper to silence at 2.8 world units and cancel when the actor becomes unavailable. Suppress rapid repeats within 390 ms. Never replay queued pages on resume. Keep nearby work and incidental social interactions independent of dialogue.
 
 The review build includes 26 voice banks with eight clips each. Grandma Fuku has a revised older voice. Ume, Momo and Suzu use the existing procedural voices pending replacements. Each platform should map the same IDs and offsets in reactionIndex.js to greeting, reply, curiosity, delight, laughter, surprise, disappointment and farewell. Cancel pending audio on interruption and discard stale loads.
+
+## Milestone F • Animal events
+
+21. Pip and Mochi retain their own recordings and local behaviours.
+22. Time sheep calls to bleats, rabbit chewing to grazing and meadow birds to perching and takeoff.
+23. Keep forest calls at the animal's current position. Use separate squirrel calls and nut bites. Let monkeys vocalize briefly during social and playful actions.
+24. Use the duck family's watch, dive and shake poses, frog throat pulses, bank entries and the gull flight state. Share impact sounds between frogs and turtles.
+25. Use individual and species cooldowns, rotate takes without immediate repeats where possible and vary playback rate within 4.4 percent. Apply the Animals slider, listener range and camera pan. Preserve the existing bee hum and night insects.
+
+## Milestone H • Village life
+
+31. Sample the existing action state. Use dough pressure, wok activity, tea flow and cup return, the notebook, delivery, harbour stock and scale contact.
+32. Match broom strokes and jar placement to shop time, water to the active watering can, and planting and hoeing to the farm clock. Share short material recordings across related actions.
+33. Use the existing character profile when a resident chats, laughs, waves to a friend or reacts during play. Limit incidental voices to one at a time, at least 1.8 seconds apart and nine seconds per speaker. Give a voice up to 450 ms to load, then drop it.
+34. Keep four simultaneous local effects across both banks. Update distance and pan at 10 Hz and fade interrupted sounds. Player dialogue and fishing suppress social replies and soften other activity. Silence close sounds indoors, in orbit and when hidden. Route work and voices to Villagers independently from the score.
+
+Use foleyIndex.js offsets in seconds for the two mono banks (34 wildlife and 24 work slices). Together they transfer about 448 KiB after activation and occupy about 8.4 MiB of decoded PCM at 48 kHz. Release both on graph teardown. Review mixes stay outside game assets. Test interruptions, rapid repeat contacts, camera turns, hidden sources, distance, mute and scene changes on each platform.

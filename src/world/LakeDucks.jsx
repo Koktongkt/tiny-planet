@@ -187,6 +187,9 @@ function Swimmer({bird,index,brood}){
      else part.material.opacity=fade
    }
    const t=wind.time.value,n=pointOnLake(trail.temp,x,z)
+   const call=fade>.65&&(index?brood.birds[index].smile||tilt>.19:Math.abs(glance)>.58||splash>.65)
+   if(call&&!g.userData.call)globalThis.__tpAudio?.foley?.(index?'peep':'quack',n.clone(),g,()=>brood.active&&g.visible)
+   g.userData.call=call
    const wet=land<.35
    if(wet){
      const f=trail.forward.copy(facing).multiplyScalar(Math.cos(yaw)).addScaledVector(side,Math.sin(yaw))
