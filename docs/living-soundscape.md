@@ -175,3 +175,9 @@ Route railway through ambience, boat contacts and hull through effects, and gull
 The nine nature items share pickup timing with the satchel. Apples use a soft landing on the visible fall, followed by the existing bag cue. Hay and heather use stem contacts. The glade uses soil, twig and dry grains for bonnet, shelf mushroom and dust. The cloudberry uses foliage. Mushroom bounces and stone landings follow Footsteps. The first bounce and completed rock climb emit captions. Keep the market view switch and the shared settings icons.
 
 Check with the audio unit suite and layers.mobile.spec.js. Compare the same market passage in stereo, Gentle and mono. Switch layers while listening, mute and return, then visit a water zone twice and verify that only one boat bank is retained at a time.
+
+## Milestone L — release checks
+
+Follow the four listening checks above. In the cottage, emit soft fire contacts only while fuel and visible heat remain. Use the Ambience slider and proximity to the stove. Trigger paper at the two visible page turns. A book held still and an empty chair stay silent. Inventory is the single owner of the bag cue for tree rewards.
+
+For a release, run the audio and full unit suites, the production startup budget, desktop and mobile smoke, and the startup, journey, region and lifecycle memory checks. Check the exact pull request head against current main. Keep listening exports outside game assets. Distinguish emulated browser measurements from physical device results.

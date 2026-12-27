@@ -17,6 +17,7 @@ export function setLayer(k, value) {
 }
 
 export function effectLayer(name) {
+  if (name === 'ember') return 'ambience'
   if (name.startsWith('step_')) return 'footsteps'
   if (name === 'bark' || name === 'meow') return 'animals'
   if (name === 'talk' || name.startsWith('hmm')) return 'villagers'

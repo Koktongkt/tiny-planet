@@ -13,8 +13,25 @@ const RARE = { koi: 'catch_rare', sea_bream: 'catch_rare', lake_lord: 'catch_leg
 const HMM = ['hmm', 'hmm2', 'hmm3']
 const hash = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h }
 export function hookGame(S, w = window) {
-  const st = { fish: null, fs: null, talk: null, page: -1, panel: undefined, inv: -1, coin: -1, tut: -1, done: -1, ride: false, photo: false, k: -1, ph: 0, pt: 0, lastBag: 0, reelT: 0, wrapped: {} }
+  const st = { fish: null, fs: null, talk: null, page: -1, panel: undefined, inv: -1, coin: -1, tut: -1, done: -1, ride: false, photo: false, k: -1, ph: 0, pt: 0, lastBag: -Infinity, reelT: 0, wrapped: {} }
   const play = (n, o) => S.play(n, o)
+  let book, turn=0, nextEmber=0
+  function cottage(L, now) {
+    const h=w.__home
+    const indoors=h?.inside && !h.alt && L.mode!=='orbit'
+    const pose=indoors && h.pose?.kind==='read' && h.pose.book>.2 ? h.pose : null
+    const page=pose ? Math.floor(pose.page+.65) : 0
+    // The opening rustle belongs to the read action. Only follow visible turns.
+    if(pose && pose===book && page===turn+1 && pose.page%1>0)
+      play('page',{vol:.48,rate:page===1?.91:1.07})
+    book=pose
+    turn=page
+    if(!indoors || !(h.fire>0 && h.heat>.025)){nextEmber=0;return}
+    if(now>=nextEmber){
+      play('ember',{vol:h.heat*(w.__herNearStove?1:.42),rate:.87+Math.random()*.25})
+      nextEmber=now+.48+Math.random()*1.14
+    }
+  }
   /** act.js kinds -> our sounds (returns true so the old blip stays quiet) */
   function act(kind) {
     if (kind === 'pet') { setTimeout(() => { const L = w.__lastAct, dog = L && L.kind === 'dog' && performance.now() - L.t < 200
@@ -36,6 +53,7 @@ export function hookGame(S, w = window) {
   /** 10 Hz: L = listener (ambient.js), Z = zones, now = ctx time, look = scheduling horizon (s) */
   function tick(L, Z, now, look = 0.15) {
     install()
+    cottage(L,now)
     const G = w.__game && w.__game.G
     // fishing: the reel state machine (UI.jsx keeps it on window.__fishSt)
     const f = w.__fishSt

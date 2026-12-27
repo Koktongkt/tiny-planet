@@ -58,6 +58,11 @@ export const DEF = {
     for(const at of [.26,.48,.71]) noise(x,sr,at,.045,.27,'hp',3200,2100,.8)
   }],
   tea_chime: [1.4, 0.09, (x, sr) => bell(x, sr, 1470, 0, 0.4, 0.42, [1, 2.63, 4.1], [1, 0.22, 0.09])],
+  ember: [.19,.09,(x,sr,seed)=>{
+    noise(x,sr,0,.18,.18,'bp',900,480,.8,{grit:.8,seed})
+    noise(x,sr,.012,.043,.46,'bp',2400,1160,1.2,{att:.001,seed:seed+11})
+    if(seed%2)noise(x,sr,.095,.05,.24,'bp',1500,740,1,{att:.002,seed:seed+19})
+  }],
   step_cap: [.23,.18,(x,sr)=>{
     partial(x,sr,156,.6,.046,{att:.005})
     partial(x,sr,238,.24,.068,{att:.019})
@@ -119,7 +124,7 @@ export const DEF = {
 }
 // act.js blip(kind) -> sfx name ('pet' picks Pip's bark or Mochi's meow)
 export const ACT_SFX = { pick: 'pick', spark: 'spark', craft: 'craft', water: 'water', door: 'door', place: 'place', feed: 'feed', cook: 'cook', bath: 'bath', tea: 'tea', read: 'page', sleep: 'sleep', cast: 'cast', reel: 'splash' }
-const VAR = { step_grass: 3, step_wood: 3, step_stone: 3, step_wet: 3, talk: 3 } // seeded variants
+const VAR = { ember: 3, step_grass: 3, step_wood: 3, step_stone: 3, step_wet: 3, talk: 3 } // seeded variants
 /** pure render (also used by unit tests / previews) */
 export function render(name, seed = 1) { const D = DEF[name]; if (!D) return null; const x = new Float32Array(Math.round(D[0] * SR)); D[2](x, SR, seed); return tail(norm(x, 0.85), SR) }
 

@@ -36,7 +36,7 @@ export function giftPile({ size = {}, spark = {} } = {}) {
         if (e >= FALL) give(g)
         if (up > 0) { HOME.playerObj?.localToWorld(_p.copy(HIP)); pile.current.worldToLocal(_p); m.position.lerp(_p, u).addScaledVector(g.n, .14 * Math.sin(Math.PI * up)) }
         m.scale.setScalar(g.size * Math.min(1, k * 3 + .3) * (1 - .7 * up * up))
-        if (up >= 1) { toast(g.text, g.item); window.__tpAudio?.fx?.('bag', { delay: 0 }); drop(g); gifts.splice(gifts.indexOf(g), 1) }
+        if (up >= 1) { toast(g.text, g.item); drop(g); gifts.splice(gifts.indexOf(g), 1) }
       }
     })
     return <group ref={pile} />
