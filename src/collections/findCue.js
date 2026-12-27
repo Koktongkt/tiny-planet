@@ -86,7 +86,7 @@ export function createFindCue() {
         const {original,rim} = pair
         const color = rim.uniforms?.uCol?.value || rim.color
         color.lerpColors(original.uniforms?.uCol?.value || original.color, ivory, light*.63)
-        if (rim.uniforms?.uT) rim.uniforms.uT.value = original.uniforms.uT.value + .0032*light
+        if (rim.uniforms?.uT) rim.uniforms.uT.value = original.uniforms.uT.value + (rim.userData.rim || .0032)*light
       }
       sprite.visible = alpha > .025
       sprite.position.set(0,top + (high ? .066 : .006),0)

@@ -4,7 +4,7 @@ Approved design scope, 23 December 2026. Runtime recipes stay in src/game/recipe
 
 Terrace revision requested by KT. Peas grow on dry banks. Threshed rice leaves straw for weaving. Retain bamboo_shoot, gold_shoot and bamboo as compatibility keys for spring field peas, golden field peas and rice straw. Keep stock, journal history and spot identities. The current lantern uses the existing light source until wax and observation unlocks are integrated. The basket uses straw. Future rigid parts use wood or driftwood.
 
-118 finds cover 100 materials, 17 discoveries and one museum piece, the blue eggshell. There are 95 open, 19 gift, 8 quest and 17 discovery designs.
+121 finds cover 103 materials, 17 discoveries and one museum piece, the blue eggshell. There are 101 open, 19 gift, 8 quest and 17 discovery designs.
 
 Number 66, the landing net, was retired on 26 December 2026, because a caught fish now [hangs from the line](fishing.md). A save that made one keeps it.
 
@@ -210,6 +210,20 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Bonnets, shelf mushrooms an
 | 140 | Toadstool garland | Lilac bonnet ×3 + Flax | Hang a string of caps along a wall | Open |
 | 141 | Jar of fairy lights | Fairy ring dust ×2 + Sea glass + Reeds | Let the dust drift and twinkle on a shelf | Open |
 
+## Heather rocks
+
+Added on 27 December 2026 (KT, "Medium: 6 recipes"). Heather, lucky white heather and cloudberries come only from the
+[heather rocks](heather-rocks.md).
+
+| # | Result | Per batch | Purpose | Unlock |
+|---|---|---|---|---|
+| 142 | Cloudberry jam | Cloudberry ×3 + Honey | Put a jar of the hillside in the pantry | Open |
+| 143 | Heather tea | Heather ×2 + Spring water | Warm up after a windy climb | Open |
+| 144 | Heather broom | Heather ×3 + Fallen branch + Flax | Lean a hillside broom by the door | Open |
+| 145 | Cloudberry shortcake | Cloudberry ×3 + Wheat flour ×2 + Honey | Pack a picnic for the top of the stones | Open |
+| 146 | Heather wool blanket | Wool yarn ×2 + Heather ×2 | Fold the hillside's colours over a chair | Open |
+| 147 | Framed lucky heather | Lucky white heather + Sea glass + Wooden plank | Hang a lucky find where everyone can see it | Open |
+
 ## Find index
 
 | Find | Habitat | Recipe numbers |
@@ -229,13 +243,14 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Bonnets, shelf mushrooms an
 | Blue meadow star | Golden Meadow | 52 |
 | Camphor sprig | Camphor Forest | 103 |
 | Capped acorn | Camphor Forest | 5, 105 |
-| Capped honeycomb | Bee farm | 6, 9, 14, 15, 35, 38, 47, 131, 132 |
+| Capped honeycomb | Bee farm | 6, 9, 14, 15, 35, 38, 47, 131, 132, 142, 145 |
 | Carrot | Cottage garden | 8, 22 |
 | Catfish | Lake and river | 25 |
 | Cattail reeds | Lake and river | 58, 65, 68, 70, 72, 80, 96, 141 |
 | Chestnut | Autumn | 19 |
 | Cicada shell | Summer | 108 |
 | Cloud fleece | Golden Meadow | 83 |
+| Cloudberry | Heather rocks | 142, 145 |
 | Clover | Golden Meadow | 115 |
 | Cobalt sea glass | Harbour and lighthouse | 81 |
 | Copper seam | Keeper’s Peak | 54 |
@@ -244,10 +259,10 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Bonnets, shelf mushrooms an
 | Dandelion clock | Golden Meadow | 84, 110 |
 | Dawn crystal | Keeper’s Peak | 73, 122 |
 | Fairy ring dust | Toadstool glade | 139, 141 |
-| Fallen branch | Camphor Forest | 49, 55, 58, 60, 61, 62, 63, 64, 75, 89, 93, 111, 114, 119 |
+| Fallen branch | Camphor Forest | 49, 55, 58, 60, 61, 62, 63, 64, 75, 89, 93, 111, 114, 119, 144 |
 | Festival mask | Keeper ruins | 104 |
 | First spring tea | Rice terraces | 33 |
-| Flax blossom | Golden Meadow | 51, 102, 135, 140 |
+| Flax blossom | Golden Meadow | 51, 102, 135, 140, 144 |
 | Flounder | Harbour and lighthouse | 49 |
 | Fossil shell | Lake and river | 78 |
 | Four-leaf clover | Golden Meadow | 101 |
@@ -261,6 +276,7 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Bonnets, shelf mushrooms an
 | Golden field peas | Rice terraces | 18 |
 | Golden rice | Rice terraces | 1, 5, 16, 17, 19, 28, 29, 40, 44 |
 | Golden wheat | Golden Meadow | 13 |
+| Heather | Heather rocks | 143, 144, 146 |
 | Inscribed tablet | Keeper ruins | 122 |
 | Koi | Lake and river | 106 |
 | Lavender | Golden Meadow | 57, 103 |
@@ -272,6 +288,7 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Bonnets, shelf mushrooms an
 | Lord of the Lake | Lake and river | 94 |
 | Lotus flower | Lake and river | 80 |
 | Lotus root | Lake and river | 22 |
+| Lucky white heather | Heather rocks | 147 |
 | Luminous fungus | Camphor Forest | 79 |
 | Mackerel | Harbour and lighthouse | 29 |
 | Maple leaf | Autumn | 109 |
@@ -298,7 +315,7 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Bonnets, shelf mushrooms an
 | River clay | Lake and river | 56, 59, 71, 73, 86, 87, 88, 90, 91, 112, 113, 116, 139 |
 | Sailor’s compass | Harbour and lighthouse | 120 |
 | Sakura petals | Spring | 15 |
-| Sea glass | Harbour and lighthouse | 56, 67, 78, 79, 120, 141 |
+| Sea glass | Harbour and lighthouse | 56, 67, 78, 79, 120, 141, 147 |
 | Sea salt | Harbour and lighthouse | 23, 26, 27, 29, 49 |
 | Seed packet | Cottage garden | 115 |
 | Shed feather | Golden Meadow | 65 |
@@ -312,7 +329,7 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Bonnets, shelf mushrooms an
 | Spiral shell | Harbour and lighthouse | 100 |
 | Spring field peas | Rice terraces | 17 |
 | Spring onions | Rice terraces | 16, 21 |
-| Spring water | Keeper’s Peak | 2, 8, 9, 11, 13, 20, 24, 28, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 45, 46, 47, 130 |
+| Spring water | Keeper’s Peak | 2, 8, 9, 11, 13, 20, 24, 28, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 45, 46, 47, 128, 130, 143 |
 | Striped river stone | Lake and river | 85 |
 | Summer firefly | Golden Meadow | 60 |
 | Sunblush apricot | Bee farm | 12 |

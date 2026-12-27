@@ -99,7 +99,11 @@ prop('gladeStump', 'Mossy stump', [.32, .24, .32], k => {
   k.within(new THREE.Matrix4().makeTranslation(.02, h, -.055), () => toadstool(k, { kind: 'button', c: 'red', lean: .1, turn: 2 }))
 })
 // what she can pick: three shelf mushrooms growing out of the wood behind them (z = 0), and a clump of bonnets
-prop('gladeShelf', 'Shelf mushrooms', [.16, .1, .07], k => { shelf(k, -.012, .012, 0, 0, .046); shelf(k, .046, .046, -.004, .3, .037); shelf(k, -.038, .07, -.006, -.3, .03) })
+// rim: a flat plate in each one's edge instead, which the find cue widens past it. An ink hull would sit inside the wood behind
+const PLATE = new THREE.RingGeometry(.5, 1, 16).rotateX(-PI / 2); { const p = PLATE.attributes.position, i = [...PLATE.index.array]
+  p.array.forEach((_, j) => { PLATE.attributes.normal.array[j] = p.array[j] }); PLATE.setIndex([...i, ...i.reverse()]) }
+prop('gladeShelf', 'Shelf mushrooms', [.16, .1, .07], (k, { rim }) => { for (const [x, y, z, a, s] of [[-.012, .012, 0, 0, .046], [.046, .046, -.004, .3, .037], [-.038, .07, -.006, -.3, .03]])
+  if (rim) k.add(PLATE, [x, y, z], 'shelf2', { scale: [s, s, s * .8], rot: [0, a, 0] }); else shelf(k, x, y, z, a, s) }, { rim: false })
 // a lilac bonnet: a tall bell cap on a slim, bent stem (radius 1, height 1, scaled by each)
 const BELL = [[0, 1.04], [.14, .97], [.4, .8], [.68, .58], [.9, .32], [1, .06]]
 const FLECK = new THREE.SphereGeometry(1, 6, 4)

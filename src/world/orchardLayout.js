@@ -1,13 +1,11 @@
 // The apple orchard between the village and the meadow (KT, 27 December 2026). Pure layout, no shared rnd(): x and y are world units
 // east and north of its middle, with the houses to the east and the wheat to the west. App.jsx registers the blockers at startup, so
 // keep this small. AppleOrchard.jsx draws it and orchardFlora.js holds the flowers. Guide: docs/orchard.md.
-import { Vector3 } from 'three'
-import { R, dir, place } from '../world.js'
+import { R, dir } from '../world.js'
+import { HOME_S, axes, box, site } from './site.js'
 
 export const ORCHARD = dir(-.15, -.98)
-const north = new Vector3(0, 1, 0).projectOnPlane(ORCHARD).normalize(), east = north.clone().cross(ORCHARD).normalize()
-export const orchardPoint = (x, y) => ORCHARD.clone().addScaledVector(east, x / R).addScaledVector(north, y / R).normalize()
-const HOME_S = 1.25 // room units to world units, like every prop
+export const orchardPoint = site(ORCHARD)
 
 // The big trees first: a tree's number is its place in the save, so add new ones at the end. The young ones are too small to shake.
 const ROUND = 'treeApple', FORK = 'treeAppleFork', YOUNG = 'treeAppleYoung'
@@ -33,7 +31,6 @@ export const PIECES = [
 
 // The split-rail fence on the village path's side, in bays from post to post. The gap lets her walk in.
 const BAY = .775
-const axes = (n, spin) => { const { q } = place(n, 0, spin); return { side: new Vector3(1, 0, 0).applyQuaternion(q), fwd: new Vector3(0, 0, 1).applyQuaternion(q) } }
 const run = (x0, y0, x1, y1) => {
   const count = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / BAY)), at = (k) => orchardPoint(x0 + (x1 - x0) * k / count, y0 + (y1 - y0) * k / count)
   return Array.from({ length: count }, (_, i) => { const n = at(i + .5), along = at(i + 1).sub(at(i)), { side, fwd } = axes(n, 0)
@@ -41,7 +38,6 @@ const run = (x0, y0, x1, y1) => {
 }
 export const RAILS = [...run(-.35, -1.25, 1.95, -1.15), ...run(-1.75, -1.05, -1, -1.3)]
 
-const box = (n, spin, hw, hd, what) => ({ n, ...axes(n, spin), hw, hd, what })
 export const ORCHARD_BLOCKERS = [
   ...APPLE_TREES.map(t => ({ n: t.n, r: (t.bark + .01) / R, what: t.id })),
   ...BALES.map(b => box(b.n, b.spin, b.hw, b.hd, 'hayBale')),

@@ -23,6 +23,7 @@ import { coastPockets } from './coastLife.js'
 import { GROVE_PLANTS } from './groveFlora.js'
 import { ORCHARD_PLANTS } from './orchardFlora.js'
 import { GLADE_PLANTS } from './gladeFlora.js'
+import { HEATH_PLANTS } from './heatherFlora.js'
 import { setCover, thicket } from './forestCover.js'
 import { denseUnderstory } from './forestDensity.js'
 import { northUnderstory, northPockets, northFronds, nearNorthWalk, nearNorthWood } from './northWood.js'
@@ -65,6 +66,7 @@ export default function VegLayer({ W }) {
     grovePlants: OLD_WORLD ? null : GROVE_PLANTS,
     orchardPlants: OLD_WORLD ? null : ORCHARD_PLANTS,
     gladePlants: OLD_WORLD ? null : GLADE_PLANTS,
+    heathPlants: OLD_WORLD ? null : HEATH_PLANTS,
     seed: SEED, touch: W.TOUCH, dens: W.DENS, LAWN, K, R, place, around, busy: W.busy, clear: W.clear,
     lakeBank: !OLD_WORLD && {
       c: zv(ZONES.lake),

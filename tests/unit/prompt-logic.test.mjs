@@ -13,6 +13,8 @@ test('weights: quick pickups are light, everything else full', () => {
   assert.equal(promptWeight({ kind: 'ext', id: 'dug3' }), 'light')
   assert.equal(promptWeight({ kind: 'ext', id: 'dog' }), 'full')
   assert.equal(promptWeight({ kind: 'ext', id: 'dogbowl' }), 'full')
+  assert.equal(promptWeight({ kind: 'ext', id: 'heath-heather-0', find: {} }), 'light')
+  assert.equal(promptWeight({ kind: 'ext', id: 'glade-shelf_mushroom-0', find: {}, alt: { verb: 'Sit' } }), 'full') // two actions need the tiles
   assert.equal(promptWeight({ kind: 'bench' }), 'full')
   assert.equal(promptWeight(null), 'full')
 })

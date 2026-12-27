@@ -4,14 +4,14 @@ import {smooth} from './stance.js'
 // Profile names describe the contact, not the inventory category. Use the same
 // semantics with the small legacy props and the new field models.
 const groups = {
-  twist:['mushroom','mushroom chanterelle moon_fungus'],
-  stem:['flower','flower sunflower blue_bloom snowdrop lavender sunpetal medicinal_bloom'],
+  twist:['mushroom','mushroom chanterelle moon_fungus bonnet shelf_mushroom'],
+  stem:['flower','flower sunflower blue_bloom snowdrop lavender sunpetal medicinal_bloom heather white_heather'],
   brush:['shell','shell spiral_shell rare_shell ancient_shell clam glass rare_glass pearl eggshell'],
   herb:['flower','herbs bamboo_shoot gold_shoot tea spring_tea camphor clover four_leaf moonleaf moss glowmoss catkin'],
-  berry:['berries','berries strawberry skyberry'],
+  berry:['berries','berries strawberry skyberry cloudberry'],
   fruit:['mushroom','persimmon apricot prize_fruit yuzu chestnut'],
   pull:['flower','ginger carrot onion turnip lotus_root'],
-  gather:['rice','bamboo flax seaweed'],
+  gather:['rice','bamboo flax seaweed hay'],
   cut:['rice','rice fragrant_rice wheat gold_wheat reed'],
   branch:['wood','wood driftwood'],
   weight:['wood','stone river_stone mineral relic_bowl'],
@@ -20,7 +20,7 @@ const groups = {
   chip:['crystal','crystal moon_crystal shard'],
   scoop:['shell','clay salt'],
   skim:['shell','lotus blue_lotus water_nut'],
-  cup:['flower','firefly fluff feather sakura maple_leaf silver_leaf'],
+  cup:['flower','firefly fluff feather sakura maple_leaf silver_leaf ring_dust'],
   hive:['honey','honey wild_honey gold_comb wax nectar'],
   fleece:['shell','wool soft_fleece']
 }

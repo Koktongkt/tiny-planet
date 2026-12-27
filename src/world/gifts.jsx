@@ -1,4 +1,5 @@
-// Things on their way into her satchel: they fall or wait where she picked them, then hop into the bag. One pile per place; its scene
+// Things that drop by themselves, like apples from a shaken tree: they fall, rest, then hop into her satchel. What she picks by hand uses
+// gather (growing.jsx) instead. One pile per place; its scene
 // draws <Gifts />. The models are the field finds' own, built when needed and freed when they are put away.
 import * as THREE from 'three'
 import React, { useEffect, useRef } from 'react'

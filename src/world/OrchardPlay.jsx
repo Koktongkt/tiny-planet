@@ -5,13 +5,12 @@ import React, { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { R, height, place } from '../world.js'
 import { RAMP } from '../props/kit.js'
-import { startAct } from '../act.js'
-import { GESTURE_DUR } from '../game/actItems.js'
 import { NEAR } from '../game/near.js'
 import { atPlanet } from '../game/prompt/anchors.js'
-import { G, emit } from '../game/store.js'
+import { G } from '../game/store.js'
 import { SHAKE } from '../beefarm/rhythm.js'
 import { giftPile } from './gifts.jsx'
+import { gather, inHand } from './growing.jsx'
 import { hopper, rustle } from './hopSeat.js'
 import { depth, insideBlocker } from './blockers.js'
 import { handsFree, shaker } from './shakeTrees.jsx'
@@ -22,7 +21,7 @@ const UP = new THREE.Vector3(0, 1, 0)
 const REACH = .27, STRAWS = 16 // world units from a bale's side; loose straws in one puff
 const ground = (n) => n.clone().multiplyScalar(R + height(n))
 const smooth = THREE.MathUtils.smoothstep
-const { gifts, send, Gifts } = giftPile({ size: { hay: 1.7 }, spark: { gold_apple: '#ffe08a' } })
+const { gifts, send, Gifts } = giftPile({ spark: { gold_apple: '#ffe08a' } })
 
 // ---------- apples ----------
 const LANDINGS = [[.27, .1], [-.27, .1], [.3, -.1], [-.3, -.1], [.2, .3], [-.2, .3]] // to her side, toward her (world units from the trunk)
@@ -51,13 +50,11 @@ export const hop = seat.hop, climb = (P, i) => seat.climb(P, bales[i]), hopDown 
 
 export function pull(P, i) {
   const b = bales[i]; if (!handsFree(P) || !hasHay(G.s.taken, i, G.s.day)) return
-  const f = b.n.clone().sub(P.n).projectOnPlane(P.n).normalize(), hands = ground(P.n).addScaledVector(f, .15).addScaledVector(P.n, .16)
-  if (!pullHay(G.s.taken, i, G.s.day)) return
-  P.target = null; P.fwd.copy(f); P.face?.copy(f); P.move = 0
-  startAct('pick', { item: 'hay', dur: GESTURE_DUR.pull, sound: false }); rustle()
-  setTimeout(() => straw(hands, P.n), 620)
-  send('hay', hands, hands, P.n.clone(), .5, GESTURE_DUR.pull - .1); emit()
+  const f = b.n.clone().sub(P.n).projectOnPlane(P.n).normalize()
+  tug.at.copy(ground(P.n)).addScaledVector(f, .15).addScaledVector(P.n, .1); tug.n.copy(P.n); tug.due = true
+  gather('hay', b.n, () => pullHay(G.s.taken, i, G.s.day)); rustle()
 }
+const tug = { at: new THREE.Vector3(), n: new THREE.Vector3(), due: false } // straw flies as the bundle comes free
 function offer({ P, consider }) {
   if (seat.sitting(P)) { consider({ kind: 'ext', id: 'hay-down', icon: 'boots', verb: 'Hop down', name: '', at: atPlanet(hop.spot.pos, hop.spot.top + .42), act: hopDown }, 0, 1); return }
   if (!handsFree(P) || P.n.distanceToSquared(ORCHARD) > .12) return
@@ -78,6 +75,7 @@ export function OrchardPlay({ trees: root }) {
   }, [stick, mat])
   useFrame((_, dt) => {
     seat.step(dt)
+    if (tug.due && inHand('hay')) { tug.due = false; straw(tug.at, tug.n) }
     const s = straws.current, e = (performance.now() - puff.t0) / 1000; s.visible = e < 1.3
     if (!s.visible) return
     _a.set(0, 1, 0).cross(puff.n).normalize(); _b.crossVectors(puff.n, _a)

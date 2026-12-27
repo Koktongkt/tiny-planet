@@ -6,25 +6,24 @@ import { useFrame } from '@react-three/fiber'
 import { R, height, place } from '../world.js'
 import { T } from '../common.jsx'
 import { composeStatic } from '../props/kit.js'
-import { propInstances } from '../props/instances.js'
 import '../props/items/glade.js'
 import { Cull } from '../zones.jsx'
-import { startAct } from '../act.js'
-import { GESTURE_DUR, gestureOf } from '../game/actItems.js'
+import { ACT } from '../act.js'
 import { NEAR } from '../game/near.js'
 import { atPlanet } from '../game/prompt/anchors.js'
-import { G, emit } from '../game/store.js'
-import { giftPile } from './gifts.jsx'
+import { ITEMS } from '../game/items.js'
+import { G } from '../game/store.js'
+import { Growing, findsAt, gather } from './growing.jsx'
 import { BOUNCE } from './hop.js'
 import { hopper, rustle } from './hopSeat.js'
 import { depth } from './blockers.js'
 import { handsFree } from './shakeTrees.jsx'
-import { BIG_TOADS, BONNETS, GLADE, GLADE_BLOCKERS, HOME_S, LOGS, RING_R, SHELVES } from './gladeLayout.js'
+import { BIG_TOADS, GLADE, GLADE_BLOCKERS, HOME_S, LOGS, RING_R } from './gladeLayout.js'
+import { BONNETS, SHELVES } from './gladeFlora.js'
 import { dustReady, pick as takeOne, ready } from './gladeWork.js'
 
 const REACH = .27, BOUNCES = 3 // world units from a piece's side; bounces before she settles
 const ground = (n) => n.clone().multiplyScalar(R + height(n))
-const { gifts, send, Gifts } = giftPile({ size: { bonnet: 1.1, shelf_mushroom: 1.1, ring_dust: 1 }, spark: { ring_dust: '#a9f0da' } })
 
 // ---------- sitting and bouncing ----------
 const boxes = GLADE_BLOCKERS.filter(b => b.what === 'gladeLog')
@@ -37,21 +36,25 @@ export const sit = (P, i) => seat.climb(P, logs[i]), bounce = (P, i) => seat.cli
 const matrix = (n, spin, s) => { const at = place(n, -.006, spin); return new THREE.Matrix4().compose(at.pos, at.q, new THREE.Vector3().setScalar(HOME_S * s)) }
 const inWood = (s) => matrix(s.wood.n, s.wood.spin, s.wood.s).multiply(new THREE.Matrix4().makeRotationY(s.a).setPosition(s.x, s.y, s.z))
 const growing = {
-  bonnet: { list: BONNETS, prop: 'gladeBonnet', name: 'the lilac bonnets', at: BONNETS.map(b => matrix(b.n, b.spin, b.s)), high: .1 },
-  shelf_mushroom: { list: SHELVES, prop: 'gladeShelf', name: 'the shelf mushrooms', at: SHELVES.map(inWood), high: .02 },
+  bonnet: { list: BONNETS, prop: 'gladeBonnet', at: BONNETS.map(b => matrix(b.n, b.spin, b.s)), high: .1 },
+  shelf_mushroom: { list: SHELVES, prop: 'gladeShelf', at: SHELVES.map(inWood), high: .02, out: .05 },
 }
-for (const g of Object.values(growing)) g.pos = g.at.map((m, i) => new THREE.Vector3().setFromMatrixPosition(m).addScaledVector(g.list[i].n, g.high))
+for (const [item, g] of Object.entries(growing)) {
+  g.pos = g.at.map((m, i) => new THREE.Vector3().setFromMatrixPosition(m).addScaledVector(g.list[i].n, g.high))
+  g.finds = findsAt(item, g.at, g)
+  g.there = (i) => ready(G.s.taken, item, i, G.s.day)
+}
 const dust = ground(GLADE)
 export function pick(P, item, i = 0) {
-  if (!handsFree(P) || !(item === 'ring_dust' ? dustReady(G.s.taken, G.s.day, T.night) : ready(G.s.taken, item, i, G.s.day))) return
-  const g = growing[item], n = g ? g.list[i].n : null
-  const f = n ? n.clone().sub(P.n).projectOnPlane(P.n).normalize() : P.fwd.clone(), from = g ? g.pos[i].clone() : ground(P.n).addScaledVector(f, .16).addScaledVector(P.n, .05)
-  if (!takeOne(G.s.taken, item, i, G.s.day)) return
-  P.target = null; P.fwd.copy(f); P.face?.copy(f); P.move = 0
-  const dur = GESTURE_DUR[gestureOf(item)]; startAct('pick', { item, dur }); picked.at = performance.now() + 420
-  send(item, from, from, P.n.clone(), .45, dur - .1); emit()
+  const dusty = item === 'ring_dust'
+  if (!handsFree(P) || !(dusty ? dustReady(G.s.taken, G.s.day, T.night) : ready(G.s.taken, item, i, G.s.day))) return
+  const n = dusty ? P.n.clone().addScaledVector(P.fwd, .16 / R).normalize() : growing[item].list[i].n // dust: from the grass in front of her
+  gather(item, n, () => {
+    if (!takeOne(G.s.taken, item, i, G.s.day)) return false
+    if (dusty) ACT.spark = { t0: performance.now(), pos: ground(P.n).addScaledVector(P.n, .16), n: 12, col: '#a9f0da' }
+    return true
+  }, i)
 }
-const picked = { at: 0 } // the clump leaves the ground as her hand closes on it
 
 function offer({ P, consider }) {
   if (seat.sitting(P)) {
@@ -64,7 +67,7 @@ function offer({ P, consider }) {
   const taken = G.s.taken, day = G.s.day
   for (const [item, g] of Object.entries(growing)) g.list.forEach((s, i) => {
     const d = P.n.distanceTo(s.n) * R
-    if (d < .36 && ready(taken, item, i, day)) consider({ kind: 'ext', id: `glade-${item}-${i}`, icon: item, verb: 'Pick', name: g.name, at: atPlanet(g.pos[i], .06), act: () => pick(P, item, i), alt: item === 'shelf_mushroom' && s.wood.hw ? { verb: 'Sit on the log', icon: 'boots', act: () => sit(P, s.wood.i) } : null }, d * .6, .36)
+    if (d < .36 && ITEMS[item] && ready(taken, item, i, day)) consider({ kind: 'ext', id: `glade-${item}-${i}`, icon: item, verb: 'Pick', name: ITEMS[item].name, at: atPlanet(g.pos[i], .06), act: () => pick(P, item, i), find: g.finds[i], alt: item === 'shelf_mushroom' && s.wood.hw ? { verb: 'Sit on the log', icon: 'boots', act: () => sit(P, s.wood.i) } : null }, d * .6, .36)
   })
   for (const l of logs) { const d = -depth(l.box, P.n); if (d < REACH) consider({ kind: 'ext', id: `glade-log-${l.i}`, icon: 'boots', verb: 'Sit', name: 'on the mossy log', at: atPlanet(l.pos, l.top + .06), act: () => sit(P, l.i) }, Math.max(0, d), REACH) }
   for (const b of bigs) { const d = P.n.distanceTo(b.n) * R - b.r; if (d < REACH) consider({ kind: 'ext', id: `glade-bounce-${b.i}`, icon: 'boots', verb: 'Bounce', name: 'on the big toadstool', at: atPlanet(b.pos, b.top + .06), act: () => bounce(P, b.i) }, Math.max(0, d), REACH) }
@@ -85,24 +88,9 @@ function BigToads() {
   }))
   return models.map(({ m, at }, i) => <group key={i} ref={el => { refs.current[i] = el }} position={at.pos} quaternion={at.q} scale={HOME_S * bigs[i].s}><primitive object={m} /></group>)
 }
-const NONE = new THREE.Matrix4().makeScale(0, 0, 0)
-/** the clumps still to pick, as one set of instances each */
-function Growing({ item }) {
-  const g = growing[item], shown = useRef('')
-  const set = useMemo(() => propInstances(g.prop, {}, g.at, { cull: true }), [g])
-  useEffect(() => () => set.children.forEach(m => m.isInstancedMesh && m.dispose()), [set])
-  useFrame(() => {
-    if (performance.now() < picked.at) return
-    let now = ''; for (let i = 0; i < g.list.length; i++) now += ready(G.s.taken, item, i, G.s.day) ? 1 : 0
-    if (now === shown.current) return
-    shown.current = now
-    for (const m of set.children) if (m.isInstancedMesh) { g.at.forEach((at, i) => m.setMatrixAt(i, now[i] === '1' ? at : NONE)); m.instanceMatrix.needsUpdate = true }
-  })
-  return <primitive object={set} />
-}
 export function GladePlay() {
   useEffect(() => { NEAR.add(offer); return () => { NEAR.delete(offer); seat.release() } }, [])
   useFrame((_, dt) => seat.step(dt))
-  return <><Cull n={GLADE} d={13}><BigToads /><Growing item="bonnet" /><Growing item="shelf_mushroom" /></Cull><Gifts /></>
+  return <><Cull n={GLADE} d={13}><BigToads />{Object.entries(growing).map(([item, g]) => <Growing key={item} item={item} prop={g.prop} at={g.at} finds={g.finds} there={g.there} />)}</Cull></>
 }
-if (typeof window !== 'undefined') window.__glade = { sit, bounce, pick, hop: seat.hop, down: seat.down, again: seat.again, logs, bigs, growing, gifts, at: GLADE }
+if (typeof window !== 'undefined') window.__glade = { sit, bounce, pick, hop: seat.hop, down: seat.down, again: seat.again, logs, bigs, growing, at: GLADE }
