@@ -30,7 +30,7 @@ function drift(list, room) {
 export const heatherDrifts = () => drift(HEATHER, .06).map(p => ({ ...p, pink: p.i % 6 === 2 }))
 export const bluebellDrifts = () => drift(BLUEBELLS, .06)
 
-export const PEBBLES = [[-.9, -.9], [.85, .02], [.1, -1.4], [-1.8, -.5], [.6, 1.25], [1.8, .15]].map(([x, y], i) => ({ x, y, seed: i, spin: x * 9, s: 1.1, n: heathPoint(x, y) }))
+export const PEBBLES = [[-.9, -.9], [.85, .02], [.1, -1.4], [-1.8, -.5], [.6, 1.25], [1.3, -1.4]].map(([x, y], i) => ({ x, y, seed: i, spin: x * 9, s: 1.1, n: heathPoint(x, y) }))
 /** ferns and grass for the vegetation layer: [{ id, n, s }] */
 export const HEATH_PLANTS = [
   [-.95, .62, 'vegFern'], [.4, .85, 'vegFern'], [-1.72, .35, 'vegFern'], [1.35, -.62, 'vegFern'], [.15, -.95, 'vegTallGrass'], [-.4, 1.62, 'vegFern'], [-1.95, -.6, 'vegTallGrass'], [1.8, .6, 'vegFern'], [-.15, -1.55, 'vegGrass'], [1.05, 1.25, 'vegTallGrass'],

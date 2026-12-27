@@ -606,7 +606,7 @@ addBlockers('camphorLog', northLogBlocks)
 if (!OLD_WORLD) addBlockers('birchGrove', GROVE_BLOCKERS) // the lawn between the museum and the forest (world/birchGrove.js)
 if (!OLD_WORLD) addBlockers('orchard', ORCHARD_BLOCKERS) // the apple orchard between the village and the meadow (world/orchardLayout.js)
 if (!OLD_WORLD) addBlockers('glade', GLADE_BLOCKERS) // the toadstool glade below the forest station (world/gladeLayout.js)
-if (!OLD_WORLD) addBlockers('heather', HEATH_BLOCKERS) // the heather rocks between the museum and the forest (world/heatherLayout.js)
+if (!OLD_WORLD) addBlockers('heather', HEATH_BLOCKERS) // the heather rocks between the rice farm and the forest (world/heatherLayout.js)
 const NORTH_BIG = NORTH_TREES.filter(t => t.role === 'edge')
 const NORTH_CULL = northWood ? [NORTH_CENTRE] : undefined
 const EDGE_TREES = [...DENSE_TREES, ...NORTH_TREES].filter(t => t.role === 'edge'), SAPLINGS = [...DENSE_TREES, ...NORTH_TREES].filter(t => t.role === 'sapling')

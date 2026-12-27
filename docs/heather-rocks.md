@@ -1,6 +1,6 @@
 # Heather rocks
 
-The hillside lawn between the museum and the forest (area B). KT picked it on 27 December 2026, then the "Full" layout, stones stacked
+The lawn between the rice farm's hut and the forest. KT picked area B on 27 December 2026, then the "Full" layout, stones stacked
 by hand that she can climb (over round boulders and a leaning slab), mostly lilac heather, and six recipes.
 
 | What | Where |
@@ -18,10 +18,16 @@ by hand that she can climb (over round boulders and a leaning slab), mostly lila
 
 Checks: `node --test tests/unit/heather-rocks.test.mjs tests/unit/toadstool-glade.test.mjs tests/unit/orchard.test.mjs tests/unit/field-plus.test.mjs`.
 
+## Where it stands
+
+It was first built 4.7 units south, on the lawn between the museum and the forest. KT found that too close to the birch grove and, from three
+places side by side (there, halfway, here), picked this one. The old lawn is open grass again: keep it as breathing space between the two
+unless KT asks. Keep the west side clear of the farm hut, its lane and the handcart, and the east side clear of the camphor roots.
+
 ## The climb
 
 Both tall stacks can be climbed. **Climb** shows beside the lowest stone. She hops up three stones standing, one at a time, then onto the
-top slab, and sits down on its edge facing down the hillside. The camera rises with her and opens out to the lookout shot. **Hop down**, or any step,
+top slab, and sits down on its edge facing the rice paddies. The camera rises with her and opens out to the lookout shot. **Hop down**, or any step,
 takes her down the same stones.
 
 - `CLIMB` holds each stone's place and the height of its top in the stack's own frame. A test measures the model against it, so change

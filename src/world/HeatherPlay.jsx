@@ -24,7 +24,7 @@ const { gifts, send, Gifts } = giftPile({ size: { heather: 1.1, white_heather: 1
 
 // ---------- climbing ----------
 // where the top of each stone really is: the stacks stand upright on a slope, so the ground falls away under some stones
-const LOOK = heathPoint(-.4, -3) // she sits facing down the hillside
+const LOOK = heathPoint(-3, -.6) // she sits facing the rice paddies
 const onTop = (t, x, z, top) => { const { pos, q } = place(t.n, -.03, t.spin), p = new THREE.Vector3(x, top, z).multiplyScalar(t.s).applyQuaternion(q).add(pos), n = p.clone().normalize(); return { n, top: p.length() - R - height(n) } }
 const tors = TORS.map((t, i) => {
   const way = CLIMB.map(([x, z, top]) => onTop(t, x, z, top)), view = LOOK.clone().sub(t.n).projectOnPlane(t.n).normalize()

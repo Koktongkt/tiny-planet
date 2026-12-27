@@ -548,7 +548,7 @@ const heath=(cols,tie,lucky)=>({k,axis,oval})=>{
  if(lucky)for(const [x,y,s] of [[44,78,8],[-42,82,6]])for(const r of [0,PI/2])k.ball([s*.24,s,s*.24],[x,y,8],'#ffe7a0',{rot:[0,0,r],out:false,lo:true})
 }
 area('10','Heather rocks','forest')
-add('heather','Heather','mushroom',heath(['#dd8fc4','#efb3d8','#c777b0'],'#8f7fd6'),'A springy sprig from the hillside by the stacked stones. It keeps its colour when it dries.')
+add('heather','Heather','mushroom',heath(['#dd8fc4','#efb3d8','#c777b0'],'#8f7fd6'),'A springy sprig from the lawn by the stacked stones. It keeps its colour when it dries.')
 add('white_heather','Lucky white heather','mushroom',heath(['#fffaf4','#f3e9ee','#ffffff'],'#e8604c',true),'Only one clump flowers white each day, and never in the same place. Finding it is said to bring luck.')
 add('cloudberry','Cloudberry','mushroom',({k,axis,oval,dot})=>{
  axis([-4,0,-4],[0,40,0],2.6,'#8c6a45',2)
