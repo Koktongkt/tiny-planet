@@ -173,6 +173,7 @@ export function monkeyFamily(trees=[],life=null,director=null,{camphors=trees,al
   }
   function perform(a,name,focus=null,seconds=duration[name]||3.2){
     a.reply=0;a.arrival=a.over=a.aim=null;a.ascending=false;a.route.length=0;a.rest=a.total=seconds;a.action=name;a.focus=focus
+    if(['groom','roll','scratch'].includes(name)&&a.active)globalThis.__tpAudio?.foley?.('monkey',a.n,a,()=>a.active&&a.action===name&&a.rest>0)
   }
   function greet(a,feed){
     if(!a.active||sheltered||a.ascending||a.bark>0||a.cd>0||a.partner||a.social)return false

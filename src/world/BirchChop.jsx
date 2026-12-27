@@ -145,7 +145,7 @@ export function BirchChop({ trees: root }) {
       m.quaternion.setFromUnitVectors(Y, t.n); m.rotateY(turn * 2 + (1 - drop) * 4)
       if (up > 0) { HOME.playerObj?.localToWorld(_p.copy(HIP)); pile.current.worldToLocal(_p); const k = up * up * (3 - 2 * up); m.position.lerp(_p, k).addScaledVector(t.n, .16 * Math.sin(Math.PI * up)) }
       m.scale.setScalar(m.userData.size * Math.min(1, drop * 3 + .2) * (1 - .7 * up * up))
-      const g = now.gifts[i]; if (up >= 1 && !g.told) { g.told = true; toast(g.text, g.id); window.__tpAudio?.fx?.('bag', { delay: 0 }); if (i === GIFTS.length - 1) toast(`This birch needs ${REST} days of rest.`, 'leaf') }
+      const g = now.gifts[i]; if (up >= 1 && !g.told) { g.told = true; toast(g.text, g.id); if (i === GIFTS.length - 1) toast(`This birch needs ${REST} days of rest.`, 'leaf') }
     })
     if (e >= END) { now.tree = null; now.leans = null; now.gifts = null; s.cut = 0; clear() }
   })

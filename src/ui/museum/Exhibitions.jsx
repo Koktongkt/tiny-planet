@@ -1,6 +1,7 @@
 // Hoshino's museum panel: Give, Collection and Rewards in the Cloud pocket look.
 // Opened at the desk (Give), from the ledger while he is out (Give) or from a plinth (Collection, on that item).
 import React,{useState,useReducer,useEffect,useLayoutEffect,useRef} from 'react'
+import {donationSound} from '../../collections/activity.js'
 import portrait from './hoshino.webp'
 import {offers,eligible,handOver,giveAll,tradeCost,exchange} from '../../systems/museumDesk.js'
 import {goal,prizes,collected,collectionSize,earned,availablePrize,ownedPrize,claimPrize,makePrize,wearPrize,canSpend,equipped,readyPrizes,nextPrize} from '../../systems/museumRewards.js'
@@ -187,6 +188,7 @@ export default function Exhibitions({s,initial,season,photos,close,update:save,d
   const one=k=>{const line=donate(k,label(k),true);if(typeof line==='string')full=line;return line}
   const given=ids==='all'?giveAll(s,one):handOver(s,ids,one)?[ids]:[]
   if(!given.length)return
+  donationSound(given.length,ledger)
   thank({ids:given,ready:readyPrizes(s).filter(p=>!before.has(p.id)),
    line:full||HOSHINO_LINES.donate[collected(s)%HOSHINO_LINES.donate.length]})
   open('Give')

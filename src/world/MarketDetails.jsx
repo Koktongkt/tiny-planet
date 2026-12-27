@@ -34,7 +34,7 @@ function TeaChime() {
     next.current=t+14+Math.random()*14
     const p=window.__player
     if (p && !window.__home?.inside && !window.__museum?.inside && p.n.angleTo(SLOTS.tea.n)*R<2)
-      window.__tpAudio?.fx?.('tea_chime')
+      window.__tpAudio?.fx?.('tea_chime', { source: SLOTS.tea.n, range: 2 })
   })
   return <Anchor slot={SLOTS.tea}><group ref={bell} position={[.39,.72,.31]}>
     <mesh position={[0,-.038,0]}><cylinderGeometry args={[.003,.003,.076,6]}/><meshStandardMaterial color="#876346"/></mesh>

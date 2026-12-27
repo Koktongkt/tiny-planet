@@ -757,26 +757,9 @@ for (const w of [...WALKERS, ...NEW_WALKERS]) if (w.mode === 'pace' && w.tan) {
   const c = clearPaceLine(w.n, w.tan, w.range, { who: 'villager', list: BLOCKERS.filter(b => !used.has(b)) })
   if (c.range < w.range - 1e-6) { PACE_TRIMS.push({ villager: w.key || w.cfg.name, from: +w.range.toFixed(2), to: +c.range.toFixed(2), moved: +(c.n.angleTo(w.n) * R).toFixed(2) }); w.n = c.n; w.range = c.range }
 }
-if (q.has('marketCheck')) window.__marketCheck = () => {
-  const checks = []
-  const obstacles = [...MARKET_NAV, ...BAKERY_TABLES.map(t => ({...t, hw:TABLE_HW, hd:TABLE_HD}))]
-  const obstructed = n => obstacles.some(o => {
-    const delta = n.clone().sub(o.n).multiplyScalar(R)
-    return Math.abs(delta.dot(o.side)) < o.hw+.024 && Math.abs(delta.dot(o.fwd)) < o.hd+.024
-  })
-  for (const w of NEW_WALKERS.filter(w => w.cfg.zone === 'square' || ['cook','basket girl'].includes(w.cfg.name))) {
-    const plans = Object.values(w.plan).map(plan => [plan].flat())
-    const pairs = plans.flatMap((plan,i) => plan.map((p,j) => [p, plan[(j+1)%plan.length]])
-      .concat(plan.map(p => [p,plans[(i+1)%plans.length][0]])))
-    for (const [a,b] of pairs) {
-      const points = [a.n,...routeVillager(a.n,b.n)]
-      const blocked = points.slice(1).some((end,i) => Array.from({length:101},(_,j) => j/100).some(t =>
-        obstructed(points[i].clone().lerp(end,t).normalize())))
-      checks.push({villager:w.cfg.name,from:a.act,to:b.act,blocked})
-    }
-  }
-  return checks
-}
+if (q.has('marketCheck')) import('./debug/marketCheck.js').then(({marketCheck}) => {
+  window.__marketCheck = () => marketCheck({ MARKET_NAV, BAKERY_TABLES, TABLE_HW, TABLE_HD, NEW_WALKERS, routeVillager, R })
+})
 // A tea break (npc/routines.js teaBreak, teaSeat): go to whichever stool is free (world/teaSeats.js), or wait by the
 // table if the player and another guest have both.
 const TEA_STOPS = new WeakMap()
@@ -1925,6 +1908,7 @@ function Traveller() {
     const ride = window.__scRide
     if (ride?.riding && !passenger.current) PST.seatSurface = ride.seatTop - ride.seat
     PST.air = HOME.inside || HOME.alt ? 0 : Math.max(0, P.h - floorLift(P.n)) // lets her contact shadow stay on the ground mid-jump
+    P.groundClearance = PST.air
     PST.furniture = HOME.inside ? HOME.pose : null
     if(P.sailing&&P.harbour.seated){PST.air=0;PST.seatSurface=.045}
     if(P.rowing){ PST.air=0; PST.seatSurface=.045 }

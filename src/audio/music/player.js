@@ -3,6 +3,7 @@
 //
 //   deck (one per piece; two while crossfading) ─ instrument buses (pan / tone) ─┬─► tone (lowpass: rain) ─► duck ─► out
 //                                                                               └─► send ─► reverb ───────┘
+import { openStream } from './stream.js'
 import { SAMPLED, LIVE, SR } from './inst.js'
 import { THEMES, arrange } from './score.js'
 import { mtof, rng } from '../dsp.js'
@@ -27,7 +28,7 @@ const MAXV = TOUCH ? 48 : 72 // notes scheduled at once, all decks together (a n
 // (rain wins over night). A place with no list plays its own recording (recordings[loc]). Entering a mood plays the next
 // song in its list, and a song that has played through once hands over to the next one (eased, as at a door).
 const ROTATE_LEAD = 40 // seconds before a song ends that the next one in its mood starts loading
-export function createMusic(ctx, out, { staged = true, log = null, recordings = {}, moods = {}, warmMs = WARM_MS } = {}) {
+export function createMusic(ctx, out, { staged = true, log = null, recordings = {}, moods = {}, streams = false, director = null, warmMs = WARM_MS } = {}) {
   const G = (v = 1) => { const g = ctx.createGain(); g.gain.value = v; return g }
   const F = (type, f, Q = 0.7) => { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = Q; return x }
   const tone = F('lowpass', 16000, 0.5), duck = G(1); tone.connect(duck); duck.connect(out)
@@ -70,6 +71,12 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
     const g = G(0); g.connect(tone)
     g.gain.setValueAtTime(0, t)
     if (eased) easeParam(g.gain, t, fadeIn, 0, track?.gain ?? 1); else g.gain.linearRampToValueAtTime(track?.gain ?? 1, t + fadeIn)
+    if (track?.stream) {
+      track.stream.connect(g)
+      const d = { id, want: id, g, stream: track.stream, end: Infinity }
+      decks.push(d)
+      return d
+    }
     if (track) {
       const source = ctx.createBufferSource()
       source.buffer = track.buffer; source.loop = true
@@ -92,6 +99,7 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
     d.source?.stop(d.end)
   }
   function disconnect(d) {
+    d.stream?.close()
     d.source?.disconnect()
     d.g.disconnect()
     d.send?.disconnect()
@@ -106,11 +114,24 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
     return res.arrayBuffer()
   }).then(data => ctx.decodeAudioData(data))
   function loadRecording(track, id) {
+    recording?.stream?.close()
     recording?.controller.abort()
     recording = null
     if (!track) return
     const controller = new AbortController()
     const request = recording = { controller, buffer: null, failed: false, gain: 10 ** (track.gainDb / 20) }
+    if (streams) {
+      const failed = () => {
+        request.failed = true
+        if (cur?.stream && cur.stream === request.stream) {
+          cur.want = null
+          cur.failed = true
+          if (requestedId === id) holdUntil = 0
+        }
+      }
+      try { request.stream = openStream(ctx, track.url, failed, undefined, !director) } catch { failed() }
+      return
+    }
     const w = WARM[id]
     if (w && !w.failed) { // adopt the background decode (ready now, or still in flight)
       delete WARM[id]
@@ -221,55 +242,76 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
   /** where she is + how the world sounds: { loc: outdoor|house|museum|train, period: day|evening|night, season, rain 0..1, orbit 0|1 } */
   function setScene(s, now = ctx.currentTime) {
     Object.assign(scene, s); const loc = THEMES[scene.loc] ? scene.loc : 'outdoor', mood = moodOf(loc)
-    if (mood !== curMood) { curMood = mood; want = pick(mood); holdUntil = 0 }
+    if (director) {
+      const ended = cur?.stream?.ended && cur.want === want
+      if (ended) {
+        disconnect(cur)
+        decks.splice(decks.indexOf(cur), 1)
+        cur = null
+        requestedId = null
+      }
+      want = director.next(scene, now, ended)
+      stats.quietUntil = director.quietUntil
+      if (!want) return
+    } else if (mood !== curMood) { curMood = mood; want = pick(mood); holdUntil = 0 }
     const id = want
+    const wet = loc === 'outdoor' ? scene.rain || 0 : 0
+    tone.frequency.setTargetAtTime(16000 - 12500 * wet, now, .8)
+    duck.gain.setTargetAtTime((scene.focus ?? 1)*(1 - .32*wet)*(scene.orbit ? .75 : 1), now, (scene.focus ?? 1) < 1 ? .12 : .5)
+    if (streams && decks.some(d => d !== cur && now < d.end)) return
+    if (streams && decks.some(d => d.stream && d !== cur)) return
     if (requestedLoc !== loc || requestedId !== id) {
       requestedLoc = loc; requestedId = id
       loadRecording(cur?.want === id ? null : recordings[id], id)
     }
     if (cur?.want !== id && now >= holdUntil) {
-      const track = recording?.buffer ? recording : null
+      const track = recording?.buffer || recording?.stream?.ready ? recording : null
       if (recording && !track && !recording.failed) return
       const theme = track ? id : loc // no recording (or it failed): the place's own procedural piece
-      if (!track && cur && (cur.id === theme || (cur.source && cur.loc === loc))) { cur.want = id; return } // a missing mood song: keep what's playing here
-      if (!cur && !track) { need(instsFor(theme), true); if (staged && !ready(theme)) return }
+      if (!track && cur && !cur.failed && (cur.id === theme || ((cur.source || cur.stream) && cur.loc === loc))) { cur.want = id; return } // a missing mood song: keep what's playing here
+      if ((!cur || streams) && !track) { need(instsFor(theme), true); if (staged && !ready(theme)) return }
       if (cur) { fadeOut(cur, now); cur = deck(theme, now + 0.1, XF, track, true) } // eased crossfade: the old one out over FADE_OUT while the new one comes in
       else cur = deck(theme, now + 0.1, track ? 1.6 : 3.5, track) // a recording fades in quickly so the song is there as the house appears
       cur.want = id; cur.loc = loc
+      if (track?.stream) recording = null // ownership passed to the deck
     }
-    if (!warmTimer && cur?.source && warmable().length) warmTimer = setTimeout(warmOther, warmMs) // idle in a place: get the other recording ready
-    const out = id === 'outdoor', wet = out ? scene.rain || 0 : 0
-    tone.frequency.setTargetAtTime(16000 - 12500 * wet, now, 0.8)
-    duck.gain.setTargetAtTime((1 - 0.32 * wet) * (scene.orbit ? 0.75 : 1), now, 0.8)
+    if (!streams && !warmTimer && cur?.source && warmable().length) warmTimer = setTimeout(warmOther, warmMs) // idle in a place: get the other recording ready
+
   }
   function schedule(until) {
     const now = ctx.currentTime
     // a song that has nearly played through hands over to the next one in its mood (loaded now, switched as it ends)
+    if (!director && cur?.stream && !cur.failed && cur.want === want && listOf(curMood).length > 1 && cur.stream.remaining <= FADE_OUT && !recording?.failed) want = pick(curMood)
     if (cur?.source && cur.want === want && listOf(curMood).length > 1 && now > cur.t0 + cur.dur - ROTATE_LEAD) { want = pick(curMood); holdUntil = cur.t0 + cur.dur - FADE_OUT }
     for (const d of decks) {
-      if (d.source) continue
+      if (d.source || d.stream) continue
       if (d.t < now - 0.5) d.t = now + 0.1 // music was off / paused: rejoin, don't catch up
       while (d.t < until && d.t < d.end) { d.t += playBar(d); if (++d.bar >= d.th.bars.length) { d.bar = 0; d.cycle++ } }
     }
     for (let i = decks.length - 1; i >= 0; i--) {
       const d = decks[i]
-      if (now > d.end + (d.source ? 0 : 4)) { decks.splice(i, 1); disconnect(d) }
+      if (now > d.end + (d.source || d.stream ? 0 : 4)) { decks.splice(i, 1); disconnect(d) }
     }
     stats.voices = voices; stats.decks = decks.length
   }
   // warm every instrument in the background once the current piece is ready (so a door never waits on a render)
-  const all = Object.keys(SAMPLED); setTimeout(() => need(all), staged ? 2500 : 0)
+  if (!streams) setTimeout(() => { if (!disposed) need(Object.keys(SAMPLED)) }, staged ? 2500 : 0)
+  function pause(value) {
+    recording?.stream?.pause(value)
+    for (const d of decks) d.stream?.pause(value)
+  }
   function dispose() {
     disposed = true
     clearTimeout(warmTimer)
     for (const id in WARM) WARM[id].controller.abort()
+    recording?.stream?.close()
     recording?.controller.abort()
     recording = null
     for (const d of decks) { d.source?.stop(); disconnect(d) }
     decks.length = 0
     duck.disconnect()
   }
-  return { setScene, schedule, dispose, stats, scene, get deck() { return cur && cur.id }, get pending() { return Q.length } }
+  return { setScene, schedule, pause, dispose, stats, scene, get deck() { return cur && cur.id }, get pending() { return Q.length } }
 }
 
 /** stereo room tail: decaying noise, darker as it fades (the convolver normalises the energy) */

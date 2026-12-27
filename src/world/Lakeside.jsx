@@ -44,6 +44,7 @@ function Relics(){
     echo.value=phase
     // Only the low west-bank column answers. Its light follows the last paving pulse.
     const strength=answerDay(G.s.day) && phase>4 && phase<7 ? Math.sin((phase-4)*Math.PI/3) : 0
+    if(near&&strength>.01&&!reply.current.visible)window.__tpAudio?.fx?.('keeper_resonance',{source:ruins,range:3.5,rate:.79,vol:.42})
     reply.current.visible=strength>.01
     reply.current.material.opacity=strength*.46
     const pulse=near&&phase<7?Math.sin(Math.PI*phase/7):0

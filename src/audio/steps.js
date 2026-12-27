@@ -18,9 +18,13 @@ export const STEP_SPRITE = {
 /** the first sample louder than `thr` in x[a..b), or -1 */
 export function firstAbove(x, a, b, thr) { for (let i = a; i < b; i++) if (x[i] > thr || x[i] < -thr) return i; return -1 }
 
-export function createSteps(ctx, out, url = STEP_SPRITE.url) {
+const extra={sand:.31,gravel:.34,bridge:.33,wet:.21}
+export function createSteps(ctx, out, url = STEP_SPRITE.url, contacts) {
+  const controller=new AbortController()
+  let disposed=false
   const bufs = {}, last = {}, live = []; let ready = false, foot = 1
-  const load = fetch(url).then(r => { if (!r.ok) throw new Error(`steps ${r.status}`); return r.arrayBuffer() }).then(d => ctx.decodeAudioData(d)).then((b) => {
+  const load = fetch(url,{signal:controller.signal}).then(r => { if (!r.ok) throw new Error(`steps ${r.status}`); return r.arrayBuffer() }).then(d => ctx.decodeAudioData(d)).then((b) => {
+    if(disposed)return
     const x = b.getChannelData(0), sr = b.sampleRate
     for (const k of ['grass', 'stone', 'wood']) { const S = STEP_SPRITE[k]; bufs[k] = []
       for (let i = 0; i < S.n; i++) {
@@ -30,18 +34,36 @@ export function createSteps(ctx, out, url = STEP_SPRITE.url) {
   }).catch(() => {}) // no sprite (offline, old browser): hooks.js keeps the synthesized steps
   /** play one step on `surface` at ctx time `at`; o.vol 0..~1.3 (how hard the step lands), o.rate extra pitch; false if not ready */
   function play(surface, o = {}) {
-    const S = STEP_SPRITE[surface], list = bufs[surface]; if (!ready || !S || !list || !list.length) return false
-    let i = (Math.random() * list.length) | 0; if (list.length > 1 && i === last[surface]) i = (i + 1 + ((Math.random() * (list.length - 1)) | 0)) % list.length; last[surface] = i
+    if(disposed)return false
+    const clip=extra[surface]&&contacts?.take(surface)
+    const S=clip?{rate:1,vol:extra[surface]}:STEP_SPRITE[surface],list=bufs[surface]
+    if(!clip&&(!ready||!list?.length))return false
+    let i
+    if(!clip){
+      i=Math.floor(Math.random()*list.length)
+      if(list.length>1&&i===last[surface])i=(i+1+Math.floor(Math.random()*(list.length-1)))%list.length
+      last[surface]=i
+    }
     while (live.length >= 4) { const a = live.shift(); try { a.stop() } catch (e) {} } // at a run two steps overlap at most; never let a burst pile up
-    foot = -foot
-    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = list[i]
+    if(surface!=='wet')foot = -foot
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = clip?.buffer || list[i]
     s.playbackRate.value = S.rate * (o.rate || 1) * (0.97 + Math.random() * 0.06) * (foot > 0 ? 1 : 0.985) // the two feet land a hair differently
     g.gain.value = S.vol * (o.vol ?? 1) * (0.88 + Math.random() * 0.12)
     s.connect(g); let tail = g
     if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = 0.06 * foot; g.connect(p); tail = p }
-    tail.connect(out); s.start(Math.max(ctx.currentTime, o.at ?? ctx.currentTime)); live.push(s)
+    tail.connect(out)
+    s.contactAt=Math.max(ctx.currentTime,o.at??ctx.currentTime)
+    if(clip)s.start(s.contactAt,clip.offset,clip.duration)
+    else s.start(s.contactAt)
+    live.push(s)
     s.onended = () => { const k = live.indexOf(s); if (k >= 0) live.splice(k, 1); s.disconnect(); g.disconnect(); if (tail !== g) tail.disconnect() }
     return true
   }
-  return { play, load, get ready() { return ready } }
+  function silence(pendingOnly=false){
+    for(const source of [...live])if(!pendingOnly||source.contactAt>ctx.currentTime)source.stop()
+  }
+  return {play,wet:o=>play('wet',o),load,silence,get ready(){return ready},dispose(){
+    disposed=true;controller.abort();silence();ready=false
+    for(const key in bufs)delete bufs[key]
+  }}
 }

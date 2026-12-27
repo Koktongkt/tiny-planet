@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {activityBank,clips} from '../../src/audio/activities.js'
+import {activityBank,clips,fallback} from '../../src/audio/activities.js'
 import {projectSound,cookingSound,pickupSound,calmer} from '../../src/collections/activity.js'
 import {gatherPlan} from '../../src/collections/gatherMotion.js'
 import {fieldResponse,rareSource} from '../../src/collections/fieldResponse.js'
@@ -11,8 +11,8 @@ import {fresh,migrate} from '../../src/save/schema.js'
 
 test('named cuts cover the live workshop and kitchen, including drinks',()=>{
  assert.equal(projects.length+meals.length,145)
- for(const p of projects)assert.ok(clips.has(projectSound(p)),p.name)
- for(const m of meals)for(const step of steps(m).slice(1))assert.ok(clips.has(cookingSound(m,step)),m.name+' '+step)
+ for(const p of projects)assert.ok(clips.has(fallback[projectSound(p)]||projectSound(p)),p.name)
+ for(const m of meals)for(const step of steps(m).slice(1))assert.ok(clips.has(fallback[cookingSound(m,step)]||cookingSound(m,step)),m.name+' '+step)
  assert.equal(clips.size,13)
  assert.ok(readFileSync('src/audio/activities.mp3').length<110000)
  let last=0

@@ -1,7 +1,19 @@
+import {crowdBalance} from "./layers.js"
+import {voyage} from './voyage.js'
+import { contactBank } from './contacts.js'
+import { outdoorGround } from './ground.js'
+import { villageLife } from './villageLife.js'
+import { foley } from './foley.js'
+import { recordedReactions } from './recordedReactions.js'
+import { dialogueVoice } from './dialogueVoice.js'
+import { recordings } from './music/recordings.js'
+import { createDirector } from './music/director.js'
 // Tiny Planet audio runtime (lazy chunk; loaded by arm.js on the first user gesture): ambience (engine.js), the
 // score (music/player.js, its own chunk, a few seconds later) and the activity SFX (sfx.js + hooks.js).
 // Contract (roadmap/stage-b-contract.md): startAudio({ getListener, getZones }) -> { setVolume, setMusic, setSfx, mute, dispose, sfx }
 // Extra: getAudioSettings() -> { volume, music, sfx, muted } (for <SettingsPanel value>), onAudioSettings(fn) -> unsubscribe.
+import { directional, spatial, focus } from './spatial.js'
+import { R } from '../world.js'
 import { marketAmbience } from './market.js'
 import { beeHum } from './bees.js'
 import { buildGraph } from './engine.js'
@@ -27,34 +39,14 @@ const c01 = (v) => Math.max(0, Math.min(1, +v || 0))
 /** listener -> the score's scene: where she is (loc), time of day, season, rain */
 export function sceneFor(L, Z) {
   const n = Z.night ?? L.night ?? 0, T = typeof window !== 'undefined' && window.__T
-  return { loc: L.loc || (L.inside ? 'house' : 'outdoor'), period: n > 0.6 ? 'night' : n > 0.15 ? 'evening' : 'day', season: L.season || (T && T.season) || DEFAULT_SEASON, rain: Z.rain || 0, orbit: L.mode === 'orbit' ? 1 : 0 }
+  return { phase: L.phase, sailing: L.sailing, sleeping: L.sleeping, region: Z.region, loc: L.loc || (L.inside ? 'house' : 'outdoor'), period: n > 0.6 ? 'night' : n > 0.15 ? 'evening' : 'day', season: L.season || (T && T.season) || DEFAULT_SEASON, rain: Z.rain || 0, orbit: L.mode === 'orbit' ? 1 : 0 }
 }
 
-// Recordings per place. The first one is fetched + decoded during the title's iris (preloadMusic), so the song can
-// start as soon as the house is revealed instead of seconds later.
-const TRACKS = {
-  // Match each recording's integrated loudness to the score it replaces.
-  house: { url: new URL('./music/tracks/sunlit-hearthside-tales.mp3', import.meta.url).href, gainDb: -4.9 },
-  outdoor: { url: new URL('./music/tracks/sunlit-valley-stroll.mp3', import.meta.url).href, gainDb: -7.9 },
-  // the other outdoor songs, each matched to the same loudness as sunlit-valley-stroll (-22.8 LUFS after its gain)
-  sunny: { url: new URL('./music/tracks/sunny-hollow-trail.mp3', import.meta.url).href, gainDb: -7.1 },
-  misty: { url: new URL('./music/tracks/misty-hollow-stroll.mp3', import.meta.url).href, gainDb: -9.0 },
-  puddle: { url: new URL('./music/tracks/puddlepath-serenade.mp3', import.meta.url).href, gainDb: -5.2 },
-  glade: { url: new URL('./music/tracks/luminous-glade.mp3', import.meta.url).href, gainDb: -5.6 },
-  firefly: { url: new URL('./music/tracks/firefly-hollow.mp3', import.meta.url).href, gainDb: -5.2 },
-}
-// which songs play outside: day (and evening) on dry days, any time it rains, and at night (music/player.js moods)
-const MOODS = { outdoor: ['outdoor', 'sunny'], 'outdoor:rain': ['misty', 'puddle'], 'outdoor:night': ['glade', 'firefly'] }
 let PRE = null
-/** start loading the score chunk and the opening place's recording now (called at the Start press, before the reveal) */
-export function preloadMusic(ctx, loc) {
-  if (PRE || !(SET.music > 0)) return
-  const H = window.__home, where = loc || (H && H.inside === false ? 'outdoor' : 'house'), t = TRACKS[where]
-  const decoded = fetch(t.url).then(r => { if (!r.ok) throw new Error(`Music request failed (${r.status})`); return r.arrayBuffer() }).then(d => ctx.decodeAudioData(d))
-  decoded.catch(() => {})
-  PRE = { player: import('./music/player.js'), decoded: { [where]: decoded } }
+// Warm only code. The media element owns the compressed stream after reveal.
+export function preloadMusic() {
+  if (!PRE && SET.music > 0) PRE = import('./music/player.js')
 }
-
 let API = null
 export function startAudio(opts = {}) {
   if (API) return API
@@ -62,8 +54,15 @@ export function startAudio(opts = {}) {
   let ctx = opts.ctx
   if (!ctx) try { ctx = new (window.AudioContext || window.webkitAudioContext)() } catch (e) { return (API = { setVolume() {}, setMusic() {}, setSfx() {}, mute() {}, dispose() {}, sfx() { return false } }) }
   const E = buildGraph(ctx, undefined, true), getL = opts.getListener || defaultListener, getZ = opts.getZones || zonesAt
-  const market = marketAmbience(ctx, E.amb), bees = beeHum(ctx, E.amb)
-  const S = createSfx(ctx, E.sfx); S.steps = createSteps(ctx, E.sfx); S.pip = createPip(ctx, E.sfx); S.mochi = createMochi(ctx, E.sfx); const H = hookGame(S) // S.steps: her recorded footsteps (a small sprite, fetched now)
+  const dog = directional(ctx, E.buses.animals), cat = directional(ctx, E.buses.animals)
+  const crowd = directional(ctx, E.amb)
+  const position = (source, range, L = getL()) => L.inside ? { gain: 0, pan: 0 } : spatial(L.n, source, L.right, R, range)
+  const market = marketAmbience(ctx, crowd.input), bees = beeHum(ctx, E.wildlife)
+  const contacts=contactBank(ctx)
+  const boats=voyage(ctx,E.sfx)
+  const S = createSfx(ctx, E.sfx, E.buses); S.ground=outdoorGround; S.steps = createSteps(ctx, E.buses.footsteps,undefined,contacts); S.pip = createPip(ctx, dog.input); S.mochi = createMochi(ctx, cat.input); const H = hookGame(S) // S.steps: her recorded footsteps (a small sprite, fetched now)
+  const voices=recordedReactions(ctx)
+  S.dialogue = dialogueVoice(ctx, E.buses.villagers, R, () => !SET.muted && SET.volume > 0 && SET.sfx > 0 && !document.hidden, voices)
   const D = window.__audio = { ctx, E, S, H, ticks: 0, tickMs: 0, tickMax: 0, buildMs: 0, mix: null, music: null, scene: null }
   // act.js blip(kind) asks play() first; anything else can call __tpAudio.sfx(name, { delay, vol, rate, pan })
   // pip(kind): Pip's recorded 'woof' (gentle) or 'bark' (happy), at his distance from her (synthesized bark until the sprite loads)
@@ -72,15 +71,25 @@ export function startAudio(opts = {}) {
   // mochi(kind): Mochi's recorded 'meow' or 'mew' at her distance from her (synthesized meow until the sprite loads)
   const mochi = (kind, o = {}) => { const vol = (o.vol ?? 1) * mochiNear(window.__home, window.__cat); if (vol <= 0.01) return true
     return S.mochi.play(kind, { ...o, vol }) || S.play('meow', { ...o, vol: vol * (kind === 'mew' ? 0.6 : 1), rate: kind === 'mew' ? 1.25 : 1 }) }
-  const bank=activityBank(ctx,E.sfx,()=>!SET.muted&&SET.volume>0&&SET.sfx>0&&!document.hidden)
-  window.__tpAudio = { activity:bank.play, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx: (name, o) => S.play(name, o), pip, mochi, roofChirp: E.roofChirp }
+  const bank=activityBank(ctx,E.sfx,()=>!SET.muted&&SET.volume>0&&SET.sfx>0&&!document.hidden,undefined,
+    name=>contacts.take(name)||S.foley?.sample(name))
+  function fx(name, o) {
+    if (!o?.source) return S.play(name, o)
+    const { gain, pan } = position(o.source, o.range)
+    return gain > 0 && S.play(name, { ...o, pan, vol: gain * (o.vol ?? 1) })
+  }
+  window.__tpAudio = { boat:boats.play, position, activity:bank.play, stopActivity:bank.stop, applyLayers: E.applyLayers, wildlife: E.wildlife, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx, pip, mochi, roofChirp: E.roofChirp }
   S.warm()
+  S.foley=foley(ctx,E.buses,R,()=>!SET.muted&&SET.volume>0&&SET.sfx>0&&!document.hidden&&ctx.state==='running')
+  window.__tpAudio.foley=S.foley.play
+  S.life=villageLife(ctx,S.foley,voices,R)
 
   const applyMaster = (tc = 0.25) => {
     const on = !SET.muted && SET.volume > 0 && !document.hidden
     E.master.gain.setTargetAtTime(on ? SET.volume * AMB_LEVEL : 0, ctx.currentTime, tc)
     E.music.gain.setTargetAtTime(SET.music * MUSIC_LEVEL, ctx.currentTime, 0.6)
-    if(!on||!SET.sfx)bank.silence()
+    M?.pause(!on || !SET.music)
+    if(!on||!SET.sfx) { boats.silence(); bank.silence(); S.steps.silence(); S.dialogue.stop(); S.foley.silence(); S.life.reset() }
     E.sfx.gain.setTargetAtTime((SET.sfx ?? 0.8) * SFX_LEVEL, ctx.currentTime, 0.1)
     // 'interrupted' (iOS: call, Siri, lock screen) needs a resume too; arm.js retries on the next tap if this one is refused
     if (on) { if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {}) } else { clearTimeout(sus); sus = setTimeout(() => { if (SET.muted || document.hidden || !SET.volume) ctx.suspend().catch(() => {}) }, 800) }
@@ -92,11 +101,10 @@ export function startAudio(opts = {}) {
   const loadMusic = () => {
     if (M || loading || opts.music === false || !(SET.music > 0)) return
     loading = true
-    // a preloaded decode is handed over once (take), so the player still frees a recording when she leaves its place
-    const take = (k) => () => { const p = PRE && PRE.decoded[k]; if (p) PRE.decoded[k] = null; return p }
-    ;(PRE ? PRE.player : import('./music/player.js')).then(m => {
-      if (!API) return
-      M = D.music = m.createMusic(ctx, E.music, { moods: MOODS, recordings: Object.fromEntries(Object.entries(TRACKS).map(([k, t]) => [k, { ...t, take: take(k) }])) })
+    ;(PRE || import('./music/player.js')).then(m => {
+      if (!API || window.__audio !== D) return
+      const streams = typeof Audio === 'function' && !!ctx.createMediaElementSource
+      M = D.music = m.createMusic(ctx, E.music, { director: streams ? createDirector() : null, recordings: streams ? recordings : {}, streams })
     })
   }
   // preloaded during the reveal: the song starts right away; otherwise wait a moment so the score never competes with boot
@@ -107,12 +115,19 @@ export function startAudio(opts = {}) {
     const s = performance.now()
     if (ctx.state === 'running') {
       const L = getL(), Z = getZ(L), now = ctx.currentTime
+      const balance=crowdBalance(Z.market,window.__talk?.open,window.__fishSt)
+      S.foley.tick(L,!!(window.__talk?.open||window.__fishSt),balance.incidental)
       const outdoors = !L.inside && L.mode !== 'orbit' && !SET.muted && SET.volume > 0 && !document.hidden
-      market.update(outdoors ? (Z.market || 0) * (window.__talk?.open ? 0.35 : 1) : 0)
+      boats.tick(window.__player,outdoors && SET.sfx>0,Z.lake>.3||Z.harbour>.25)
+      dog.move(position(window.__dog?.n, Infinity, L).pan)
+      const h = window.__home
+      cat.move(h?.inside && h.hp && window.__cat ? .75*Math.tanh((window.__cat.x-h.hp.x)*1.5) : 0)
+      crowd.move((Z.marketPan || 0)*.6)
+      market.update(outdoors && E.amb.gain.value > 0.001 ? balance.market : 0)
       bees.update(outdoors ? (Z.bees || 0) * (window.__talk?.open ? 0.35 : 1) : 0)
-      if (built) { const mix = mixFor(L, Z); E.setMix(mix); E.schedule(now + 0.6); D.mix = mix
+      if (built) { const mix = mixFor(L, Z, balance.bed*focus(window.__talk?.open, window.__fishSt)); E.setMix(mix); E.schedule(now + 0.6); D.mix = mix
         try { H.tick(L, Z, now) } catch (e) { D.hookErr = e } }
-      if (M && SET.music > 0) { const sc = D.scene = sceneFor(L, Z); M.setScene(sc, now); M.schedule(now + 0.6) }
+      if (M && SET.music > 0 && !document.hidden && !SET.muted && SET.volume > 0) { const sc = D.scene = sceneFor(L, Z); sc.focus = focus(window.__talk?.open, window.__fishSt); M.setScene(sc, now); M.schedule(now + 0.6) }
     }
     D.ticks++; D.tickMs = performance.now() - s; if (D.ticks > 1 && D.tickMs > D.tickMax) D.tickMax = D.tickMs
   }
@@ -130,9 +145,9 @@ export function startAudio(opts = {}) {
     setMusic(v) { SET.music = c01(v); persist(); if (SET.music > 0) loadMusic(); applyMaster() },
     setSfx(v) { SET.sfx = c01(v); persist(); applyMaster() },
     mute(b = true) { SET.muted = !!b; persist(); applyMaster() },
-    sfx: (name, o) => S.play(name, o),
+    sfx: fx,
     get settings() { return { ...SET } },
-    dispose() { bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
+    dispose() { boats.dispose(); S.steps.dispose(); contacts.dispose(); S.foley.dispose(); S.dialogue.dispose(); S.pip.dispose(); S.mochi.dispose(); S.dispose(); bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
   }
   let chip = null
   if (opts.chip !== false) import('./chip.js').then(m => { if (API) chip = m.mountChip(API, getAudioSettings, onAudioSettings) })
@@ -140,24 +155,37 @@ export function startAudio(opts = {}) {
 }
 
 /** listener + zones -> layer mix (0..1). Exported for previews/tests. */
-export function mixFor(L, Z) {
+export function mixFor(L, Z, attention = 1) {
   const night = Z.night, day = 1 - night, inside = L.inside ? 1 : 0, orbit = L.mode === 'orbit' ? 1 : 0, out = (1 - inside) * (1 - orbit)
   // The museum keeps its roof ambience. A house is quiet even mid-camera change.
   const house = L.loc === 'house' || (inside && !L.loc)
   const rain = Z.rain || 0, dry = 1 - 0.85 * rain // Stage C: birds shelter and crickets hush while it rains
+  const breeze = Z.breeze ?? .32, gust = Z.gust || 0
+  const shore = Z.surf ?? Z.sea ?? 0, harbour = Z.harbour || 0
+  const falls = Z.falls || 0, exposure = Math.max(Z.hill, Z.peak || 0, Z.sea || 0)
+  const shelter = inside ? (house ? .08 : .17) : orbit ? 0 : 1
+  const water = shelter * attention
+  const current = water * Z.river * (1 - .78 * falls) * (1 - .85 * Z.lake) * (1 - .84 * harbour) * (1 - .65 * (Z.sea || 0))
   return {
-    // (peak / sea: the reworked planet's summit and shore, reusing the wind, birds and lake-lap layers; 0 when absent)
-    wind: (orbit ? 0.75 : inside ? 0 : 0.32 + 0.55 * Math.max(Z.hill, Z.peak || 0) + 0.12 * Math.max(Z.lake, Z.sea || 0)) * (1 + 0.25 * rain),
-    windTone: orbit ? 0.9 : Math.max(Z.hill, Z.peak || 0),
-    birds: dry * day * (inside ? 0.35 : out) * (0.25 + 0.75 * Math.max(Z.forest, 0.55 * Z.village, 0.6 * Z.meadow, 0.7 * (Z.peak || 0))),
+    wind: attention * (inside ? shelter * .55 : orbit ? .75 :
+      Math.min(1, (.16 + .43 * exposure + .37 * breeze + .09 * rain) * (1 - .38 * Z.forest))),
+    windTone: orbit ? .9 : Math.min(1, exposure * .75 + breeze * .25),
+    leaves: water * Z.forest * Math.min(1, .2 + .52*breeze + .65*gust + .15*rain),
+    leavesPan: (Z.gustPan || 0) * gust,
+    grass: water * Z.meadow * (.24 + .76*breeze) * (1 - .65*Z.forest) * (1 - .5*rain),
+    falls: water * falls, fallsPan: Z.fallsPan || 0, riverPan: Z.riverPan || 0,
+    surf: water * shore * (1 - .75*harbour) * (.6 + .4*breeze),
+    dock: water * harbour * (.55 + .45*breeze),
+    attention,
+    birds: attention * dry * day * (inside ? 0.35 : out) * (0.25 + 0.75 * Math.max(Z.forest, 0.55 * Z.village, 0.6 * Z.meadow, 0.7 * (Z.peak || 0))),
     coo: Z.meadow > 0.4 || Z.village > 0.4,
-    insects: (1 - 0.7 * rain) * night * (inside ? 0.4 : out) * (0.55 + 0.45 * Math.max(Z.meadow, Z.forest, 0.6)),
+    insects: attention * (1 - 0.7 * rain) * night * (inside ? 0.4 : out) * (0.55 + 0.45 * Math.max(Z.meadow, Z.forest, 0.6)),
     rain: house ? 0 : rain * (orbit ? 0.35 : inside ? 0.5 : 1),
-    roof: house ? 0 : rain * inside,
+    roof: house ? rain * 0.32 : rain * inside,
     quietRain: house,
-    river: out * Z.river, bubbles: out * Z.river * 0.9, lake: out * Math.max(Z.lake, Z.sea || 0),
-    muffle: inside ? 0.12 : 1,
+    river: current, bubbles: current * .9, lake: water * Z.lake,
+    muffle: inside ? (house ? .12 : .23) : 1,
     // Stage C train: proximity (orbit = distant toy, indoors = faint), speed 0..1, riding = she's aboard (closer, louder)
-    train: (Z.riding ? 1 : (Z.train || 0)) * (orbit ? 0.3 : inside ? 0.25 : 1), trainSpeed: Z.trainSpeed || 0, ...(Z.rail?{rail:Z.rail}:{}), riding: Z.riding ? 1 : 0,
+    train: (Z.riding ? 1 : (Z.train || 0)) * (orbit ? 0.3 : inside ? 0.25 : 1), trainPan: Z.trainPan || 0, trainSpeed: Z.trainSpeed || 0, ...(Z.rail?{rail:Z.rail}:{}), riding: Z.riding ? 1 : 0,
   }
 }

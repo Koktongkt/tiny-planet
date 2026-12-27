@@ -1,0 +1,183 @@
+# Tiny Planet living soundscape
+
+This is the shared audio contract for web, installed apps, native ports, editors and future engines. Keep timing, mix controls and source ownership consistent across targets. Map these behaviours to each platform's audio APIs. The web adapter lives in [src/audio](../src/audio/README.md).
+
+## One cause per sound
+
+Ship clean instrumental masters. Never load a combined scene preview as a track, ambience loop or fallback. Store reviews separately from game assets. A music-only audition must contain no voices, animals, weather, incidental movement or actions. A location bed can contain diffuse crowd murmur or foliage, never an identifiable event that can disagree with the simulation. Avoid the same source in both a bed and a close recording.
+
+| Source | Owner and trigger | End condition |
+| --- | --- | --- |
+| Music | Score director, time, weather and sustained region visits | Fade or finish a phrase, leave quiet gaps |
+| Water, wind, crowd | Shoreline, weather or active market, weighted by listener position | Fade past boundary or indoors, release inactive recordings |
+| Wildlife | Animal state, distance, species and individual cooldown, animation contact | Cancel queued calls on departure or sleep, fade continuous sounds |
+| Villagers | Speaker, dialogue page or actual social reaction | Stop on interruption, avoid simultaneous greetings |
+| Movement | Foot contact, surface, wetness and speed | No timer while idle or travelling as a passenger |
+| Work, gathering and transport | Owner, tool and animation event, engine speed or wheel contact | Cancel on interrupted action, despawn or dismount |
+| Interface | Local action, no world position | One cue per accepted action |
+
+Keep one listener per active player and one mixer per session. For positional events provide a stable source ID, cue ID, local event sequence, simulation time and current position. Suppress repeated contacts for the same event. For loops update the same voice, then fade, stop and release it. Project world direction onto the listener's local tangent plane and camera right axis. Use surface distance on the planet and room coordinates indoors. Keep focus sounds intelligible on mono devices. Lower competing layers during conversations.
+
+Preserve mute, independent volumes, captions and quiet fishing. Stop background playback and handle audio interruptions without creating duplicate graphs. Follow the [memory checklist](memory-framework.md#memory-checklist). Load after activation, share short effects, stream long cues where supported, bound decoded audio and cancel stale loads. Check a round trip for retained buffers, voices and requests. Measure actual targets separately from emulation.
+
+## Four listening checks
+
+1. Village square in sunshine. Walk in and out of market range. Stop walking and stop the cook independently. Check that the stove, footfalls, Pip and the instrumental each respond only to their own owner.
+2. Camphor forest in late afternoon. Turn the camera near a bird, let an animal leave and listen while stationary. No scripted chorus or baked footsteps.
+3. Lake at sunset. Let the ducks move away, interrupt a cast and stop rowing. The water continues without a repeated quack, splash or paddle.
+4. Cottage on a rainy evening. Change rain intensity, extinguish the fire, put away the book and let Mochi leave. No noise from an inactive source.
+
+Solo each layer, test all muted and music off, then repeat on desktop, mobile and installed builds. Check headphones and mono. Verify old preferences, reload, suspend and resume. Record gaps explicitly. These are acceptance scenarios, not claims that every source is already wired.
+
+## Delivery plan
+
+| Milestone | Phases | Deliverable |
+| --- | --- | --- |
+| A | 1–3 | Audit, listening and performance baseline. Recheck full-length tracks and physical devices at validation |
+| B | 4–7 | Mixer and preferences, spatial listener, streaming and cache limits, priorities and transitions |
+| C | 8–11 | Review isolated originals from the four auditions, themes, arrangements and loop edits |
+| D | 12–15 | Regional dwell, time and weather transitions, musical rests |
+| E | 16–20 | Local ambience, weather, interiors and shoreline separation |
+| F | 21–25 | Pets and wildlife by species and behaviour |
+| G | 26–30 | Individual villager voices and emotion |
+| H | 31–34 | Routines, occupations and social interactions |
+| I | 35–39 | Movement surfaces, gathering, crafting, cooking, fishing and donations |
+| J | 40–43 | Rail, rowing, sailing and special encounters |
+| K | 44–47 | Levels, accessibility, controls and mobile tuning |
+| L | 48–51 | Whole-world listening, regression, 3D smoke, memory and device checks |
+
+## Current implementation at B4
+
+[Layer routing](../src/audio/layers.js) adds device-local controls under the existing master. Music stays separate. Sounds retains its existing effects gain for gameplay, nearby pets, dialogue, footsteps and interface cues. Animals also adjusts ambient wildlife independently of weather. Ambience controls outdoor beds, market, train bed and roof rain. The new controls are stored in tp-audio-layers-v1, separate from progress. Missing settings default to unity.
+
+Run `node --test tests/unit/audio*.test.mjs tests/unit/stagec-art-weather.test.mjs` and the [mobile mixer test](../tests/smoke/layers.mobile.spec.js). Verify that reducing Animals leaves footsteps and background weather intact. The cottage uses the existing live roof synthesizer at 32% of the museum roof input in rain. No new music files or combined recordings are enabled here.
+
+## B5–B7 runtime behaviour
+
+**B5 • Location.** The listener uses the camera's right vector in planet coordinates. At 10 Hz the mixer follows the market and Pip. Mochi uses lateral room position. Forest calls, the tea stall bell, Daikichi's wok and the mill axle take their positions at the event. Pass a planet direction as `source` to `fx` and optionally a cutoff in world units as `range`. Use an existing attenuation curve or the shared range, never both. Indoor and off-planet sounds need their own coordinate system. Keep UI, dialogue and the score centred. Mono playback retains distance gain.
+
+**B6 • Lifetime.** In browsers, [stream.js](../src/audio/music/stream.js) connects a media element through a silent gate before play. One stream can play while one starts or fades. Superseded requests close and release their URL. The game warms the player module without decoding entire music files. The native browser still owns its streaming buffers. A failed stream uses a working song for the same place or the procedural score. Muting and hiding pause streams. The generated mono effect cache uses least-recently-used eviction at 5 MiB. That cap excludes active voices, recorded banks, the single market bed, synthesized instruments and media buffers.
+
+**B7 • Clarity.** Dialogue eases music down to 55% and fishing to 78% of its current weather and camera mix. Dialogue wins when both apply. Within the twelve synthesized voices, protect speech and important cues from steps and ambient machinery. If necessary interrupt the oldest voice at the lowest eligible priority. Recorded effects keep their own limits.
+
+Run `node --test tests/unit/soundscape.test.mjs tests/unit/music-crossfade.test.mjs` in addition to B4 checks. Test camera reversal at a fixed source, sudden backtracking while streaming, a missing URL, suspend and resume, disposal and action interruption. Record real device results separately. The next content milestone reviews isolated music before adding regional tracks. The four mixed previews remain listening references only.
+
+## Milestone C • Approved instrumentals 01–09
+
+Approved on 27 December 2026. These individual stereo MP3s were generated with Sound and level-matched for review. Keep the separate effects and ambience out of the score. The director streams both volumes on demand. Apply −2.8 dB per recording before the music bus.
+
+| Instrumental | Setting | Seconds | LUFS |
+| --- | --- | ---: | ---: |
+| [A Little World of Our Own](../src/audio/music/volume-01/01-A-Little-World-of-Our-Own.mp3) | Main theme | 42 | -20.0 |
+| [Somewhere Along the Path](../src/audio/music/volume-01/02-Somewhere-Along-the-Path.mp3) | Daytime walk | 42 | -20.0 |
+| [The Village Wakes](../src/audio/music/volume-01/03-The-Village-Wakes.mp3) | Village Square | 36 | -20.0 |
+| [Beyond the Camphor Trees](../src/audio/music/volume-01/04-Beyond-the-Camphor-Trees.mp3) | Camphor Forest | 36 | -20.0 |
+| [Salt in the Breeze](../src/audio/music/volume-01/05-Salt-in-the-Breeze.mp3) | Harbour | 42 | -20.0 |
+| [Ripples and Reflections](../src/audio/music/volume-01/06-Ripples-and-Reflections.mp3) | Lakeside | 36 | -20.0 |
+| [When the Sky Turns Honey](../src/audio/music/volume-01/07-When-the-Sky-Turns-Honey.mp3) | Sunset Ridge | 42 | -20.0 |
+| [A Thousand Little Stars](../src/audio/music/volume-01/08-A-Thousand-Little-Stars.mp3) | Lantern night | 42 | -20.1 |
+| [A Place Called Home](../src/audio/music/volume-01/09-A-Place-Called-Home.mp3) | Rainy cottage | 36 | -20.0 |
+
+## Milestone C • Approved instrumentals 10–20
+
+| Instrumental | Setting | Seconds | LUFS |
+| --- | --- | ---: | ---: |
+| [Morning Through the Curtains](../src/audio/music/volume-02/10-Morning-Through-the-Curtains.mp3) | Morning | 41 | -20.0 |
+| [A Pocketful of Sunshine](../src/audio/music/volume-02/11-A-Pocketful-of-Sunshine.mp3) | Sunny afternoon | 42 | -20.0 |
+| [Raindrops on the Window](../src/audio/music/volume-02/12-Raindrops-on-the-Window.mp3) | Rain | 32 | -20.0 |
+| [Where the Wind Wanders](../src/audio/music/volume-02/13-Where-the-Wind-Wanders.mp3) | Meadow | 42 | -20.0 |
+| [The Little Honey Garden](../src/audio/music/volume-02/14-The-Little-Honey-Garden.mp3) | Bee farm | 37 | -20.0 |
+| [Fields of Gold](../src/audio/music/volume-02/15-Fields-of-Gold.mp3) | Rice terraces | 42 | -20.0 |
+| [Above the Clouds](../src/audio/music/volume-02/16-Above-the-Clouds.mp3) | Keeper’s Peak | 42 | -20.0 |
+| [Things We Remember](../src/audio/music/volume-02/17-Things-We-Remember.mp3) | Museum | 32 | -20.0 |
+| [The Little Railway](../src/audio/music/volume-02/18-The-Little-Railway.mp3) | Train | 40 | -20.0 |
+| [Somewhere Beyond the Shore](../src/audio/music/volume-02/19-Somewhere-Beyond-the-Shore.mp3) | Sailing | 37 | -20.0 |
+| [Until Tomorrow](../src/audio/music/volume-02/20-Until-Tomorrow.mp3) | Bedtime | 40 | -20.0 |
+
+## Milestone D • Adaptive playback on every platform
+
+12. Use the player's location. Start with 01 on the first clear daytime outing. Require 24 continuous seconds in a district before choosing its theme. Passing through or looking around in orbit does not qualify. Alternate local music with the daytime rotation (02, 11, 01) when staying put.
+13. Use world time. Morning starts at 05:30, day at 09:00, sunset at 16:30 and night at 19:00. Outside, rain takes precedence above 50% strength and clears at 20% or below. Morning, sunset and night take precedence over district music.
+14. Home, bedtime, museum, train travel and sailing take precedence over weather and bypass the district timer. Keep the current recording until its replacement can play. Crossfade on the music bus. Support the procedural score when streaming is unavailable.
+15. On natural completion, release the stream and leave 20–60 seconds for the world to be heard. Use the audio clock so suspended time does not count. A change of interior or travel mode can interrupt the rest. Never pause or restart independent ambience, movement, animals or dialogue with a song.
+
+## Milestone E • Environmental sound
+
+16. Read the same breeze and local gust position as vegetation. Pan canopy rustle with passing gusts and soften the grass layer under cover or in rain.
+17. Follow the nearest point on the river. Centre the cascade on the waterfall foot and taper over 4.6 world units. Reduce river detail where it meets the falls, lake and bay.
+18. Keep lake laps, sheltered dock washes and ocean breakers separate. Breakers fade on both sides of the coast within three world units. Exposed wind continues offshore. No rowing, gulls, market or boat motion in these layers.
+19. Follow continuous rain strength and wind exposure. Lower environmental detail during dialogue and fishing. Use smooth gain and pan ramps independent of the music director.
+20. Filter exterior sound indoors. Retain 8% of nearby water and vegetation at home and 17% in the museum before filtering. Roof patter follows the ambience control and bypasses the exterior filter. Orbit removes close environmental detail.
+
+The browser shares the two existing noise buffers and schedules short bursts ahead of playback. No environmental media downloads. Other platforms can use equivalent independent sources with the same trigger and attenuation rules. Check a camera turn beside the waterfall, a crossing from bay to coast, an approach to the lake, and a storm outside and inside each building. Solo ambience and repeat with its volume at zero.
+
+## Milestone G • Villager voices
+
+26. Use one dialogue voice at a time on the Villagers control. Keep the wordless clips independent of music. Preload only the nearby speaker. Retain at most two decoded mono banks. Use the local vowel fallback if the bank is unavailable after 220 ms. Cache at most 16 fallback clips.
+27. Key profiles by the stable dialogue ID. Check both the movement cast and dialogue profiles on every release, including the store keeper, farm family and harbour merchants. Keep each resident's register, resonance, timing and greeting consistent between scenes.
+28. Trigger one greeting when opening a conversation and a brief reaction on page changes. Play a farewell on completion. Dismissal, scene changes and gifting cancel the conversation without a farewell.
+29. Prefer explicit gift outcomes for delight or disappointment. The current English dialogue uses punctuation and text cues for questions, surprise, laughter and other responses. Localized scripts should provide equivalent expression tags.
+30. Project the speaker onto camera right, taper to silence at 2.8 world units and cancel when the actor becomes unavailable. Suppress rapid repeats within 390 ms. Never replay queued pages on resume. Keep nearby work and incidental social interactions independent of dialogue.
+
+The review build includes 26 voice banks with eight clips each. Grandma Fuku has a revised older voice. Ume, Momo and Suzu use the existing procedural voices pending replacements. Each platform should map the same IDs and offsets in reactionIndex.js to greeting, reply, curiosity, delight, laughter, surprise, disappointment and farewell. Cancel pending audio on interruption and discard stale loads.
+
+## Milestone F • Animal events
+
+21. Pip and Mochi retain their own recordings and local behaviours.
+22. Time sheep calls to bleats, rabbit chewing to grazing and meadow birds to perching and takeoff.
+23. Keep forest calls at the animal's current position. Use separate squirrel calls and nut bites. Let monkeys vocalize briefly during social and playful actions.
+24. Use the duck family's watch, dive and shake poses, frog throat pulses, bank entries and the gull flight state. Share impact sounds between frogs and turtles.
+25. Use individual and species cooldowns, rotate takes without immediate repeats where possible and vary playback rate within 4.4 percent. Apply the Animals slider, listener range and camera pan. Preserve the existing bee hum and night insects.
+
+## Milestone H • Village life
+
+31. Sample the existing action state. Use dough pressure, wok activity, tea flow and cup return, the notebook, delivery, harbour stock and scale contact.
+32. Match broom strokes and jar placement to shop time, water to the active watering can, and planting and hoeing to the farm clock. Share short material recordings across related actions.
+33. Use the existing character profile when a resident chats, laughs, waves to a friend or reacts during play. Limit incidental voices to one at a time, at least 1.8 seconds apart and nine seconds per speaker. Give a voice up to 450 ms to load, then drop it.
+34. Keep four simultaneous local effects across both banks. Update distance and pan at 10 Hz and fade interrupted sounds. Player dialogue and fishing suppress social replies and soften other activity. Silence close sounds indoors, in orbit and when hidden. Route work and voices to Villagers independently from the score.
+
+Use foleyIndex.js offsets in seconds for the two mono banks (34 wildlife and 24 work slices). Together they transfer about 448 KiB after activation and occupy about 8.4 MiB of decoded PCM at 48 kHz. Release both on graph teardown. Review mixes stay outside game assets. Test interruptions, rapid repeat contacts, camera turns, hidden sources, distance, mute and scene changes on each platform.
+
+## Milestone I — movement and activities
+
+| Phase | Trigger and playback |
+| --- | --- |
+| 35 | Schedule one step per planted foot. Choose grass, stone, wooden floor, bridge, shore sand or track gravel at contact. Add a wet layer outdoors while damp. Use clearance above the walkable surface so a raised deck remains audible. |
+| 36 | Match the grip to the gathered material and play the satchel separately at stow. Fireflies stay silent at grip. |
+| 37 | Follow workshop and kitchen actions, including sewing, hammering, chopping and stirring. Cancel pending sounds when leaving the activity. |
+| 38 | Follow handline transitions and reel motion. Quiet fishing keeps captions, uses 32% cue gain and skips reel clicks. Keep legacy bobber feedback separate. |
+| 39 | Play a display or ledger sound once per successful museum batch. Individual direct donations retain their own feedback. |
+
+Keep effects independent from music on every platform. Share one mono bank of 33 slices across movement and activities, rotate takes, and retain existing fallback sounds during decoding or load failure. Release the buffer on teardown. At 48 kHz the decoded bank takes about 3.7 MiB. Check timing, cancellation, surface selection and catalog coverage with `node --test tests/unit/audio-i.test.mjs`.
+
+## Milestone J — trains, boats and encounters
+
+| Phase | Runtime contract |
+| --- | --- |
+| 40 | Use the nearest carriage and camera right for stereo position. Fade from 0.6 to 7.6 world units, filter at distance and centre on board. Keep the wheel clock, station doors, whistle, night reduction and eight-second dwell in sync with railway time. |
+| 41 | Use the unwrapped rowing phase to trigger a stroke at blade entry. Reduce wake with speed, suppress folded strokes and play dock contact only on accepted, voluntary landings. |
+| 42 | Use absolute skiff velocity, including reverse, to control a single looping wake. Release and mooring impacts follow actual helm transitions. Stop and fade when ashore or entering orbit. |
+| 43 | A close hull flushing a swimming gull adds wings to its existing call. A nearby rower hears a quieter return from the lake seal on the west column's answering pulse. Respect the existing encounter gates. |
+
+Route railway through ambience, boat contacts and hull through effects, and gull wings through animals. Keep all independent of the score. The mono voyage bank holds four strokes, three hull contacts and a crossfaded wake. Release it with the audio graph. Never replay a missed event after a load or interruption.
+
+## Milestone K — mix, accessibility and memory
+
+| Phase | Behaviour to preserve across platforms |
+| --- | --- |
+| 44 | Scale market murmur and incidental work with crowd proximity. Prioritize dialogue and fishing. Keep the foreground voice and player contacts distinct. |
+| 45 | Offer a true mono downmix before the output compressor. Gentle mix lowers crowd and environmental levels and reduces peaks with a lower threshold and output trim. Keep captions available while muted. |
+| 46 | Store Mono audio and Gentle mix on the device in tp-audio-output-v1. Both default off. Reset layer levels restores the five independent sliders to full strength and leaves master, music, effects, mute and accessibility untouched. Announce slider values as percentages. |
+| 47 | Fetch the boat bank near the lake or harbour or when aboard. Share the pending load and release it after 18 seconds away. Cancel on mute, departure indoors or disposal. Do not queue missed contacts. This avoids retaining roughly 2.6 MiB of mono PCM at 48 kHz away from water. |
+
+### Coverage through main PR 277
+
+The nine nature items share pickup timing with the satchel. Apples use a soft landing on the visible fall, followed by the existing bag cue. Hay and heather use stem contacts. The glade uses soil, twig and dry grains for bonnet, shelf mushroom and dust. The cloudberry uses foliage. Mushroom bounces and stone landings follow Footsteps. The first bounce and completed rock climb emit captions. Keep the market view switch and the shared settings icons.
+
+Check with the audio unit suite and layers.mobile.spec.js. Compare the same market passage in stereo, Gentle and mono. Switch layers while listening, mute and return, then visit a water zone twice and verify that only one boat bank is retained at a time.
+
+## Milestone L — release checks
+
+Follow the four listening checks above. In the cottage, emit soft fire contacts only while fuel and visible heat remain. Use the Ambience slider and proximity to the stove. Trigger paper at the two visible page turns. A book held still and an empty chair stay silent. Inventory is the single owner of the bag cue for tree rewards.
+
+For a release, run the audio and full unit suites, the production startup budget, desktop and mobile smoke, and the startup, journey, region and lifecycle memory checks. Check the exact pull request head against current main. Keep listening exports outside game assets. Distinguish emulated browser measurements from physical device results.

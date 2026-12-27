@@ -1,5 +1,7 @@
 # src/audio: ambience, the score and activity SFX (Stage B + audio-d)
 
+See the [cross-platform audio contract](../../docs/living-soundscape.md) for routing, preferences and listening checks.
+
 Self-contained and lazy. It adds **nothing to the startup chunk** except `arm.js` (already there) and one line in `act.js`.
 
 | chunk | gz | loads |
@@ -10,7 +12,7 @@ Self-contained and lazy. It adds **nothing to the startup chunk** except `arm.js
 | `bees` (in `ambient`) | ~0.6 KB | the bee farm's hum: six soft wing tones, live only within earshot (`zones.js` `bees`, `beefarm/rhythm.js`) |
 | `chip` | ~1.5 KB | only with `chip: true` (the SettingsPanel replaces it in the game) |
 
-The house and outdoor scenes load and loop “Sunlit Hearthside Tales” and “Sunlit Valley Stroll,” respectively. Both recordings use the existing music bus and are level-matched to the procedural pieces they replace. “Lamplight” and “Little Planet Waltz” play if their recordings fail to load. Ambience and effects are synthesised (see ASSETS.md).
+The [adaptive score](../../docs/living-soundscape.md) streams 20 instrumental tracks on demand. The director selects music from player location, activity, weather and world time. A finished stream releases its media element during musical rests. The procedural score provides fallback music. Ambience and effects have separate controls.
 
 ## Mount (done in `src/game/UI.jsx`)
 ```js
@@ -23,9 +25,11 @@ import { armAudio } from '../audio/arm.js'; armAudio({ chip: false })
 const A = startAudio({ getListener?, getZones?, chip?, music?: true, musicDelay?: 3000 })
 A.setVolume(0..1); A.setMusic(0..1); A.setSfx(0..1); A.mute(bool); A.sfx(name, opts?); A.dispose(); A.settings // {volume, music, sfx, muted}
 getAudioSettings(); onAudioSettings(fn)          // persisted in localStorage 'tp-audio'
-window.__tpAudio = { ctx, sfx /* bus */, play(kind) /* act.js kinds */, fx(name, { delay, at, vol, rate, pan }) }
+window.__tpAudio = { ctx, sfx /* bus */, play(kind) /* act.js kinds */, fx(name, { delay, at, vol, rate, pan, source, range }) }
 ```
 Gains: `master` (Volume, mute) → `amb` / `music` (Music × 1.4) / `sfx` (Sounds × 1.8) → soft limiter. Settings: `live.js applySettings` now also persists and applies `sfx` (save schema default `sfx: 0.8`, so the SettingsPanel shows its "Sounds" slider).
+
+Browser playback streams long recordings through the music bus. See [B5–B7](../../docs/living-soundscape.md#b5b7-runtime-behaviour) for ownership, source positions, cache limits, priorities and fallback behaviour.
 
 ## The score (`music/`)
 - `score.js`: four original pieces as chord symbols + melody text, and `arrange(id, scene, cycle, section)`, which picks the parts per 8-bar section.
@@ -38,7 +42,7 @@ Gains: `master` (Volume, mute) → `amb` / `music` (Music × 1.4) / `sfx` (Sound
   - **train**: 'Rails Through the Meadow', 4/4 at 132 bpm in G. Ocarina or flute, offbeat guitar strums, a shaker chug, an accordion pad. It plays on top of the train bus.
 - Feel: swing on the eighths, a Viennese lilt on waltz beat 2, ritardando at the 4- and 8-bar phrase ends, ±6 ms humanising, accents on downbeats and long notes.
 - `inst.js`: sampled voices (piano, celesta, pizz, harpsichord, guitar, plus percussion) are rendered once in JS at 24 kHz, one root every 6 semitones, and re-pitched with `playbackRate`. Live voices (flute, ocarina, clarinet, accordion, strings) are PeriodicWave oscillators with vibrato, breath chiff and a detuned twin.
-- `player.js`: one **deck** per piece. A change of place crossfades over 2.2 s; two decks play only during the fade. Each 10 Hz tick schedules whole bars ahead on the audio clock. One shared convolver room: 2.4 s, or 1.5 s on touch.
+- `player.js`: one **deck** per piece. A change of place fades out over 1.4 s and in over 1.6 s; two decks play only during the fade. Each 10 Hz tick schedules whole bars ahead on the audio clock. One shared convolver room: 2.4 s, or 1.5 s on touch.
 
 ### Where she is (`zones.js defaultListener` → `ambient.js sceneFor`)
 `loc` comes from state the game already has:
@@ -48,16 +52,16 @@ Gains: `master` (Volume, mute) → `amb` / `music` (Music × 1.4) / `sfx` (Sound
 - `'outdoor'` otherwise.
 
 The other scene fields:
-- The house silences rain and roof patter, including drops scheduled just before entry. The museum retains muffled rain and roof patter. Weather still drives the score and window visuals.
+- The house removes outdoor rain hiss and keeps live roof patter at 32% of the museum input. The museum retains muffled rain and roof patter. Weather still drives the score and window visuals.
 - `period` comes from `T.night`: day below 0.15, evening up to 0.6, night above.
 - `season` comes from `T.season`; `rain` from the zones (`T.rain` / `T.kind`).
 
 ## SFX (`sfx.js` + `hooks.js`)
-- 47 recipes. Each is rendered once into a mono AudioBuffer (24 kHz, ≤ 2.7 s) when it's first used, and all of them are pre-warmed in ≤ 4 ms idle slices after start.
-- Playback is one buffer source plus one gain, with at most 12 at once (the oldest is stolen first).
-- Footsteps and talk have 3 seeded variants, played with a random rate between 0.92× and 1.08×.
+- 56 recipes. Each is rendered into a cached mono AudioBuffer (24 kHz, ≤ 3 s) when it's first used, and all of them are pre-warmed in ≤ 4 ms idle slices after start.
+- Playback is one buffer source plus one gain, with at most 12 at once (the oldest lowest-priority eligible effect is replaced first).
+- Recorded footsteps rotate takes. Procedural fallback steps and talk chirps use seeded variants.
 
-Where each sound is triggered. Nothing below needs Codor's wiring; it is all hooked from the audio chunk.
+Trigger locations include the audio hooks and the activity components.
 
 | event | sound | hook |
 |---|---|---|
@@ -67,17 +71,17 @@ Where each sound is triggered. Nothing below needs Codor's wiring; it is all hoo
 | Pip's panting | the recorded loop (`pip.js`), level = `DOG.breath` × `pipNear` | 10 Hz, `hooks.js tick` |
 | Mochi's meows | recorded `meow` / `mew` (`mochi.js`), called by `Cat.jsx` as `__tpAudio.mochi(kind)` with her mouth opening in time: a mew when petted or coming to say hello, a meow when her bowl is filled, a chattering mew at a bird on the sill, now and then a squeak in a yawn; level from her distance to her in the room (`mochiNear`) | direct call |
 | Mochi's purr | the recorded loop (`mochi.js`), level = `CAT.purr` (petted, weaving round her ankles, kneading) × `mochiNear` | 10 Hz, `hooks.js tick` |
-| bobber lands / bite / reeling / catch / slipped | `plop`, `bite`, `reel` clicks (`Handline.jsx` plays them, higher as the line tightens), `catch`, `catch_rare` (koi, sea_bream), `catch_legend` (lake_lord), `slip` | diffs `window.__fishSt` (UI.jsx) |
-| dialogue page | `hmm` / `hmm2` / `hmm3` for Professor Hoshino (`key === 'scholar'`); `talk` chirps at a per-villager pitch for everyone else | diffs `window.__talk.open/page` |
+| fishing | Handline transitions and reel motion use activity sounds. Quiet mode retains captions, reduces gain and skips reel clicks. | Handline.jsx and fishingCue.js, with legacy bobber feedback in hooks.js |
+| dialogue | Wordless character profiles and reactions on the Villagers bus. See [Milestone G](../../docs/living-soundscape.md#milestone-g--villager-voices). | open, page, gift, completion |
 | panel open / close | `page` (journal), `ui_open`, `ui_close` | diffs `G.ui.panel` |
 | item into the bag / coins | `bag` (throttled), `coin` / `coin_spend` | diffs `G.s.inv` |
 | tutorial step | `tut` | diffs `G.s.tutorial.done` |
 | photo mode / shutter / saved | `photo_open`, `ui_close`; `shutter` then `photo_saved` when the promise resolves | `SC.PH.on`; wraps `SC.shutter` |
-| donate | `donate` (when it returns true) | wraps `SC.donate` |
+| donate | display or paper after success, once per batch | Exhibitions.jsx and liveC.js |
 | dig | `dig`, then `relic` (only when something was found) | wraps `SC.digAt` |
 | board / alight | `bell` / `alight` (the departure whistle stays in the engine's train bus) | diffs `__scRide.riding` |
 | gift / errand delivered | `gift` (or `slip` for a disliked gift), `quest` | wraps `SB.giveGift`, `SB.deliverErrand` |
-| footsteps | recorded steps (`steps.js`): grass, house floor (`wood`), pavement (`stone`: museum, village paths); rain on grass layers the synthesized `step_wet` under the grass step; the synthesized `step_*` recipes are the fallback until the sprite decodes | one step per footfall, at stride phase π/2 + kπ (legs furthest apart), predicted from `__player.phase` between ticks; off in orbit, panels, fishing, photo mode, on the train and on the bicycle |
+| footsteps | grass, wood, stone, bridge, sand and gravel with outdoor wet overlay | hooks.js schedules planted feet, ground.js resolves surfaces, steps.js plays recordings with fallback |
 
 ## Cost
 - Main thread:
@@ -114,3 +118,11 @@ The meadow mill calls the `mill_axle` recipe once per half rotation. The shared 
 The unlocked graph loads `activities.mp3` once. This mono bank contains 13 original nonmusical effects cut and leveled from two generated effects recordings. Allow about 1.9 MiB for decoded samples at 48 kHz in addition to earlier estimates. Keep the slice lengths in `activities.js` synchronized with the file and retain 100 ms between slices.
 
 The effects bus limits this bank to four simultaneous voices. Muting or hiding the page stops playback. Disposal aborts pending loading and releases the buffer. A missed or unavailable cue never queues a late replay. The action layer emits captions independently, so they remain usable with audio off.
+
+### Travel
+
+The railway clock drives engine.js. spatial.js resolves carriage distance and camera pan. voyage.js reads the rowboat and skiff from the player at the audio tick. lakeRide.js owns voluntary landing contact. harbourGulls.js and Lakeside.jsx trigger the two close encounters. See tests/unit/audio-j.test.mjs for the transport contract.
+
+### Device output
+
+The five level controls, mono downmix and Gentle mix are managed in layers.js. The master folds stereo to one speaker channel before the limiter. The trim compensates for automatic compressor gain. The ambient tick scales incidental voices separately from the foreground speaker. See the Milestone K section of the [soundscape guide](../../docs/living-soundscape.md) for defaults and release conditions.

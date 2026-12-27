@@ -79,6 +79,8 @@ function harbourBird(index){
  function start(next,elapsed=0){
    state=next
    time=elapsed
+   if(normal.lengthSq()&&root.parent?.visible&&['solo','flock','out','hop'].includes(next))
+     globalThis.__tpAudio?.foley?.(next==='hop'?'wing':'gull',normal,root,()=>state===next&&root.parent?.visible)
  }
  function near(player){
    return pad?.fishing?occupied(home,player,.36):!pad&&occupied(home,player,trail?.44:.55)
@@ -89,7 +91,10 @@ function harbourBird(index){
  function avoid(hulls,dt){
    const close=hulls&&(offshore.distanceToSquared(hulls[0])<(.94/R)**2||
      offshore.distanceToSquared(hulls[1])<(.97/R)**2)
-   if(close&&state==='water')start('solo')
+   if(close&&state==='water'){
+     start('solo')
+     if(root.parent?.visible)globalThis.__tpAudio?.foley?.('wing',normal,root,()=>state==='solo'&&root.parent?.visible)
+   }
    if(close&&state==='solo'&&time+dt>=circuitTime[index])time-=circuitTime[index]
    alert=MathUtils.clamp(alert+(close?2.6:-.85)*dt,0,1)
  }

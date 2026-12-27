@@ -1,3 +1,4 @@
+import {captionActivity} from '../collections/activity.js'
 // What she does at the heather rocks: hop up a tall stone stack, sit on top and look out; pick heather, cloudberries, and the one white
 // heather that flowers somewhere new each morning. The rules are in ./heatherWork.js. Guide: docs/heather-rocks.md.
 import * as THREE from 'three'
@@ -11,7 +12,7 @@ import { atPlanet } from '../game/prompt/anchors.js'
 import { ITEMS } from '../game/items.js'
 import { G } from '../game/store.js'
 import { Growing, findsAt, gather } from './growing.jsx'
-import { hopper, rustle } from './hopSeat.js'
+import { hopper } from './hopSeat.js'
 import { handsFree } from './shakeTrees.jsx'
 import { CLIMB, HEATH, HOME_S, TORS, WAYS, heathPoint } from './heatherLayout.js'
 import { CLOUDBERRIES, SPRIGS, WHITES } from './heatherFlora.js'
@@ -30,7 +31,7 @@ const tors = TORS.map((t, i) => {
   return { ...t, i, ...seat, steps: way, first: WAYS[i][0], pos: t.n.clone().multiplyScalar(R + height(t.n)), view, door: way[0].n.clone().multiplyScalar(R + height(way[0].n) + way[0].top) }
 })
 const tap = (vol) => window.__tpAudio?.fx?.('step_stone', { delay: 0, vol })
-const seat = hopper({ stepped: () => tap(.7), landed: () => { rustle(.5); window.__camBehind?.(); window.__camShot = 'lookout' } }) // the view opens out in front of her as she sits
+const seat = hopper({ stepped: () => tap(.7), landed: () => { tap(.48); captionActivity('Boots on stone'); window.__camBehind?.(); window.__camShot = 'lookout' } }) // the view opens out in front of her as she sits
 export const climb = (P, i) => seat.climb(P, tors[i])
 
 // ---------- picking ----------

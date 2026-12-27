@@ -1,5 +1,5 @@
 import { Box3, Vector3, Matrix4, Quaternion } from 'three'
-import {activity,pickupSound} from './activity.js'
+import {activity,pickupSound,stopActivity} from './activity.js'
 import { samplePickup, pickupAttempt } from './contact.js'
 import { gatherPlan, shapeGather, GATHER_PACE } from './gatherMotion.js'
 import { reachHand } from '../art/chibi/cartGrip.js'
@@ -64,7 +64,7 @@ export function satchelController() {
     let gripped = false, stored = false
     const attempt = pickupAttempt(plan, () => {
       gripped = true
-      activity(pickupSound(plan.kind,sp.item),plan.repeat?.56:.83)
+      activity(pickupSound(plan.kind,sp.item),plan.repeat?.56:.83,undefined,'pickup')
       action.gripped=true
     }, () => {
       stored = true
@@ -101,6 +101,7 @@ export function satchelController() {
         st.actW = smooth(t/plan.contact)*(1-smooth((t-.57)/.43))
       },
       cancel() {
+        stopActivity('pickup')
         attempt.cancel()
         tool?.removeFromParent()
         if(base)base.quaternion.copy(rest)

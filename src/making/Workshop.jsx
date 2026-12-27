@@ -11,7 +11,7 @@ const featured=['bench','flour','syrup','scarf','chime','vase','board']
 const ordered=[...featured.map(k=>projects.find(p=>p.id===k)),...projects.filter(p=>!featured.includes(p.id))]
 const kinds=[['All','bench'],['Processing','flour'],['Tools & equipment','sickle'],['Furniture & decor','terrarium'],['Wearables & keepsakes','scarf'],['Gardening','sapling'],['Construction','post']]
 const art=id=><i className="mk-icon" aria-hidden="true" style={artwork(id)}/>
-import {activity,projectSound,calmer} from '../collections/activity.js'
+import {activity,stopActivity,projectSound,calmer} from '../collections/activity.js'
 function Reveal({recipe,run}){
   let inputs=recipe.needs.map(([id])=>id)
   if(inputs.length===1&&recipe.needs[0][1]>1)inputs=[inputs[0],inputs[0]]
@@ -39,6 +39,7 @@ export default function Workshop({s,review=false,initial='bench',available=stati
   useJobKeys(!!run,cancel)
   const calm=calmer(s.settings)
   function clearJob(){
+    stopActivity('workshop')
     clearTimeout(token.current);clearTimeout(contact.current)
     token.current=contact.current=null
   }
@@ -79,8 +80,8 @@ export default function Workshop({s,review=false,initial='bench',available=stati
       amount(1)
       tell(paid?r.name+(batch>1?' ×'+batch:'')+' · '+(s.tools[r.id]?'Tool acquired':'Added to satchel'):'Materials changed · try again')
     }
-    if(calm){activity(projectSound(r),.75);done();return}
-    contact.current=setTimeout(()=>{if(token.current&&!document.hidden)activity(projectSound(r),.85)},825)
+    if(calm){activity(projectSound(r),.75,undefined,'workshop');done();return}
+    contact.current=setTimeout(()=>{if(token.current&&!document.hidden)activity(projectSound(r),.85,undefined,'workshop')},825)
     play(sample?'preview':'make')
     token.current=setTimeout(done,2050)
   }

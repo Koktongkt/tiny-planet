@@ -31,6 +31,7 @@ function strays(a,b){
 }
 function play(s,action,span=duration[action]){
   s.action=action;s.elapsed=0;s.span=span
+  if(action==='bleat')globalThis.__tpAudio?.foley?.('bleat',s.n,s,()=>s.action==='bleat')
 }
 function face(s,target,dt){
   scratch.copy(target).projectOnPlane(s.n).normalize()

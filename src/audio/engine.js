@@ -1,3 +1,4 @@
+import { connectLayers, applyOutput } from './layers.js'
 import {railwayCues} from '../world/railLife.js'
 // Ambient audio graph: pure WebAudio, works on a live AudioContext or an OfflineAudioContext (previews / tests).
 // Ambient layers are procedural (filtered noise, oscillators, LFOs). The score feeds the music bus separately.
@@ -29,14 +30,25 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
   const chain = (...a) => { for (let i = 0; i < a.length - 1; i++) a[i].connect(a[i + 1]); return a[a.length - 1] }
 
   const limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -10; limiter.ratio.value = 6; limiter.attack.value = 0.01; limiter.release.value = 0.3
+  const trim=G(1)
   const master = G(0), amb = G(1), muffle = F('lowpass', 18000, 0.5), music = G(0), sfx = G(1)
-  chain(amb, muffle, master); music.connect(master); sfx.connect(master); chain(master, limiter, dest)
+  const { buses, wildlife, apply } = connectLayers(ctx, master, muffle, sfx, amb)
+  chain(amb, muffle, master); music.connect(master); sfx.connect(master); chain(master, limiter, trim, dest)
+  function applyLayers(){apply();applyOutput(master,limiter,trim)}
+  applyOutput(master,limiter,trim)
   const wind = G(0), river = G(0), lake = G(0), insects = G(0), birds = G(0), bubbles = G(0), rain = G(0)
-  for (const x of [wind, river, lake, insects, birds, bubbles, rain]) x.connect(amb)
-  // Museum roof patter bypasses the indoor muffle. The house mutes this bus.
-  const roof = G(0), roofLP = F('lowpass', 3800, 0.5); chain(roof, roofLP, master)
+  const leaves = G(0), grass = G(0), falls = G(0), surf = G(0), dock = G(0)
+  const leafPan = pan(0), fallsPan = pan(0), riverPan = pan(0)
+  chain(leaves, leafPan, amb); chain(falls, fallsPan, amb); chain(river, riverPan, amb)
+  bubbles.connect(riverPan)
+  for (const x of [wind, lake, rain, grass, surf, dock]) x.connect(amb)
+  birds.connect(wildlife)
+  insects.connect(wildlife)
+  // Roof impacts bypass indoor filtering, but respect the ambience slider.
+  const roof = G(0), roofLP = F('lowpass', 3800, 0.5); chain(roof, roofLP, buses.ambience)
   // Stage C: the little train — its own bus (rumble, wheel roll, scheduled rail clacks, whistle, brake hiss)
-  const train = G(0); train.connect(amb)
+  const train = G(0), railPan=pan(0), railTone=F('lowpass',12000,.5)
+  chain(train,railTone,railPan,amb)
   const steps = [...N.steps]
   let windLP = null
 
@@ -46,6 +58,20 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
   chain(noise(N.brown), windLP, gust, wPan, wind); steps.push(() => { chain(noise(N.white), air, airG, gust); lfo(0.053, 220, air.frequency) }); lfo(0.047, 0.3, gust.gain); lfo(0.131, 0.14, gust.gain); lfo(0.071, 260, windLP.frequency)
   if (wPan.pan) lfo(0.023, 0.45, wPan.pan)
   steps.push(() => { const whistle = G(0.035), wBP = F('bandpass', 1150, 9); chain(noise(N.white), wBP, whistle, wind); lfo(0.09, 0.03, whistle.gain); lfo(0.031, 320, wBP.frequency) })
+  })
+
+  // Reuse the two noise buffers. A slow breaker, a steady cascade and
+  // short irregular leaf and reed sounds have independent envelopes.
+  steps.push(() => {
+    const wash = noise(N.brown), spray = noise(N.white)
+    const foam = G(.055), swell = G(.44)
+    chain(wash, F('lowpass', 420), swell, surf)
+    chain(spray, F('bandpass', 1900, .55), foam, surf)
+    lfo(.113, .31, swell.gain); lfo(.077, .10, swell.gain)
+    lfo(.113, .04, foam.gain); lfo(.19, .012, foam.gain)
+    chain(wash, F('bandpass', 240, .7), G(.9), falls)
+    chain(spray, F('bandpass', 1150, .38), G(.37), falls)
+    chain(wash, F('bandpass', 390, 1.4), G(.55), dock)
   })
 
   // ---- water: river burble (band noise with fast irregular AM + glints) and lake lapping (low swells) ----
@@ -125,10 +151,33 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
     whistle(t, p, v) { const f = rnd(1900, 2500); voice(birds, t, f, f * 1.55, 0.26, v, p); if (Math.random() < 0.6) voice(birds, t + 0.36, f * 1.5, f * 1.1, 0.2, v * 0.8, p); return 0.6 },
     coo(t, p, v) { for (let i = 0; i < 3; i++) voice(birds, t + i * 0.55, i === 1 ? 560 : 520, 470, i === 1 ? 0.42 : 0.3, v * 1.4, p, 'triangle'); return 1.7 },
   }
-  const S = { mix: { wind: 0, river: 0, lake: 0, insects: 0, birds: 0, bubbles: 0, muffle: 1, windTone: 0.5, rain: 0, roof: 0, train: 0, trainSpeed: 0, riding: 0 }, nextBird: t0 + 0.6, nextBubble: t0, nextDrop: t0, nextTick: t0, nextClack: t0, trainV: 0, trainEv: [] }
+  const S = { mix: { wind: 0, river: 0, lake: 0, insects: 0, birds: 0, bubbles: 0, muffle: 1, windTone: 0.5, rain: 0, roof: 0, train: 0, trainSpeed: 0, riding: 0 }, nextLeaf: t0, nextGrass: t0, nextLap: t0, nextBird: t0 + 0.6, nextBubble: t0, nextDrop: t0, nextTick: t0, nextClack: t0, trainV: 0, trainEv: [] }
   /** schedule voices up to `until` (ctx seconds); called ~10 Hz live, once offline */
   function schedule(until) {
     const m = S.mix
+    // Do not replay missed rustles or dock washes after a suspended tab.
+    for (const key of ['nextLeaf','nextGrass','nextLap']) S[key] = Math.max(S[key], ctx.currentTime)
+    while (S.nextLeaf < until) {
+      const t = S.nextLeaf
+      if (m.leaves > .02) {
+        const side = rnd(-.6,.6)
+        burst(leaves,t,'bandpass',rnd(1600,2800),.72,.48,.16,side,.12)
+        burst(leaves,t+.09,'bandpass',rnd(3800,5400),1.2,.22,.07,side,.055)
+      }
+      S.nextLeaf += m.leaves > .02 ? rnd(.13,.48) / (.55+m.leaves) : .3
+    }
+    while (S.nextGrass < until) {
+      if (m.grass > .02) burst(grass,S.nextGrass,'bandpass',rnd(3600,5200),1.8,.52,.12,rnd(-.8,.8),.28)
+      S.nextGrass += m.grass > .02 ? rnd(.24,.67) : .3
+    }
+    while (S.nextLap < until) {
+      if (m.dock > .02) {
+        const side = rnd(-.7,.7)
+        burst(dock,S.nextLap,'bandpass',rnd(480,730),1.3,.48,.24,side,.09)
+        burst(dock,S.nextLap+.18,'bandpass',1850,.8,.34,.09,side,.11)
+      }
+      S.nextLap += m.dock > .02 ? rnd(.72,1.94) : .3
+    }
     while (S.nextBird < until) {
       const t = S.nextBird
       if (m.birds > 0.03) { const keys = m.coo ? ['tit', 'trill', 'whistle', 'tit', 'coo'] : ['tit', 'trill', 'whistle', 'tit'], k = keys[Math.random() * keys.length | 0]
@@ -164,27 +213,43 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
   function setMix(mx, tc = 0.35, t = ctx.currentTime) {
     Object.assign(S.mix, mx); const m = S.mix
     wind.gain.setTargetAtTime(0.9 * m.wind, t, tc); windLP && windLP.Q.setTargetAtTime(0.5 + m.windTone * 1.2, t, tc)
+    leaves.gain.setTargetAtTime(.89 * (m.leaves || 0), t, tc)
+    grass.gain.setTargetAtTime(1.25 * (m.grass || 0), t, tc)
+    falls.gain.setTargetAtTime(.46 * (m.falls || 0), t, tc)
+    surf.gain.setTargetAtTime(.38 * (m.surf || 0), t, tc)
+    dock.gain.setTargetAtTime(.72 * (m.dock || 0), t, tc)
+    fallsPan.pan?.setTargetAtTime(m.fallsPan || 0, t, .14)
+    riverPan.pan?.setTargetAtTime(m.riverPan || 0, t, .14)
+    leafPan.pan?.setTargetAtTime(m.leavesPan || 0, t, .14)
     river.gain.setTargetAtTime(0.28 * m.river, t, tc); lake.gain.setTargetAtTime(0.35 * m.lake, t, tc)
     insects.gain.setTargetAtTime(0.6 * m.insects, t, tc * 3); birds.gain.setTargetAtTime(2.5 * m.birds, t, tc * 3); bubbles.gain.setTargetAtTime(0.5 * m.bubbles, t, tc)
     // Silence already scheduled drops during entry without an audible click.
     const rainRamp = m.quietRain ? .012 : tc * 2
-    rain.gain.setTargetAtTime(0.42 * (m.rain || 0), t, rainRamp)
-    roof.gain.setTargetAtTime(0.5 * (m.roof || 0), t, rainRamp)
+    rain.gain.setTargetAtTime(0.42 * (m.attention ?? 1) * (m.rain || 0), t, rainRamp)
+    roof.gain.setTargetAtTime(0.5 * (m.attention ?? 1) * (m.roof || 0), t, rainRamp)
     muffle.frequency.setTargetAtTime(500 + 17500 * m.muffle * m.muffle, t, tc)
     // train: bus = proximity (riding = close), rumble/roll follow speed; edges of speed fire the whistle + brake once
-    const sp = m.trainSpeed || 0, tr = Math.min(1, (m.train || 0) * (1 + 0.6 * (m.riding || 0)))
-    train.gain.setTargetAtTime(0.9 * tr * (m.rail ? 1-.2*m.rail.night : 1), t, tc * 2); tRumble.gain.setTargetAtTime(0.25 + 0.55 * sp, t, tc); tRoll.gain.setTargetAtTime(0.12 * sp * sp, t, tc)
+    const sp = m.trainSpeed || 0, tr = Math.min(1, (m.train || 0) * (m.attention ?? 1) * (1 + 0.6 * (m.riding || 0)))
+    railPan.pan?.setTargetAtTime(m.trainPan||0,t,.16)
+    railTone.frequency.setTargetAtTime(750+11250*Math.sqrt(tr),t,.24)
+    train.gain.setTargetAtTime(0.9 * tr * (m.rail ? 1-.2*m.rail.night : 1), t, tc * 2); tRumble.gain.setTargetAtTime(0.056 + 0.26 * sp, t, tc); tRoll.gain.setTargetAtTime(0.095 * sp * sp, t, tc)
     const pv = S.trainV
     if(m.rail){
       const quiet=1-.38*m.rail.night
       const cues=railwayCues(S.previousRail,m.rail)
       S.previousRail=m.rail
       if(tr>.02){
-        if(pv>.31 && sp<=.31)brake(t+.02,.086*quiet)
+        if(pv>.31 && sp<=.31 && S.previousRailTime!=null && m.rail.time>S.previousRailTime && m.rail.time-S.previousRailTime<.6){
+          brake(t+.02,.086*quiet)
+          voice(train,t,1450,680,.42,.009*quiet,0)
+          burst(train,t+.13,'bandpass',940,.62,.83,.075*quiet,0,.12)
+        }
         for(const cue of cues){
           if(cue==='depart')whistle(t+.02,.056*quiet,m.rail.night>.5?[[0,.63]]:[[0,.36],[.49,.74]])
           if(cue==='chuff' && sp>.04){
-            burst(train,t,'bandpass',560+240*sp,.76,.19,.135*quiet,0,.018)
+            const accent=m.rail.beat%4===0?1:.78
+            burst(train,t,'bandpass',560+240*sp,.76,.19,.135*quiet*accent,0,.018)
+            burst(train,t+.04,'highpass',1150,.53,.24-.1*sp,.054*quiet*accent,0,.025)
             voice(train,t,108,54,.125,.048*quiet,0)
           }
           if(cue==='open'||cue==='close'){
@@ -200,6 +265,7 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
           }
         }
       }
+      S.previousRailTime=m.rail.time
       S.trainV=sp
       return
     }
@@ -213,9 +279,9 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
     if (S.mix.birds < 0.03 || ctx.state !== 'running') return
     SONGS.whistle(ctx.currentTime + 0.025, 0, 0.045 * Math.max(0,Math.min(1,volume)))
   }
-  function dispose() { for (const n of nodes) try { n.stop() } catch (e) {} try { master.disconnect(); limiter.disconnect() } catch (e) {} }
+  function dispose() { for (const n of nodes) try { n.stop() } catch (e) {} try { master.disconnect(); limiter.disconnect();trim.disconnect() } catch (e) {} }
   let ready; const stats = { steps: steps.length, tasks: 0, maxTaskMs: 0 }
   if (!staged) { for (let i = 0; i < steps.length; i++) steps[i](); stats.steps = steps.length; ready = Promise.resolve() }
   else ready = new Promise(res => { let i = 0; const go = () => { const s = performance.now(); while (i < steps.length && performance.now() - s < 0.8) steps[i++](); stats.tasks++; stats.maxTaskMs = Math.max(stats.maxTaskMs, performance.now() - s); if (i < steps.length) setTimeout(go, 0); else { stats.steps = steps.length; res() } }; go() })
-  return { ctx, master, amb, music, sfx, setMix, schedule, roofChirp, dispose, S, ready, stats, TRAIN_FX }
+  return { ctx, master, amb, buses, wildlife, applyLayers, music, sfx, setMix, schedule, roofChirp, dispose, S, ready, stats, TRAIN_FX }
 }

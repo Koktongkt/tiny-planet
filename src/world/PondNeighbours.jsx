@@ -222,6 +222,7 @@ export default function PondNeighbours({brood}){
  const hopDirection=useMemo(()=>new T.Vector3(),[])
  function land(a,x,z,age,size,wet){
    if(wet&&age>=0&&a.lastImpactAge<0){
+     globalThis.__tpAudio?.foley?.('splash',pointOnLake(normal,x,z).clone(),a)
      const yaw=a===o?a.frogYaw:a.yaw
      // The leading wave travels in the direction of the jump. The pad
      // screens the centre, leaving a weaker disturbance on the other side.
@@ -232,7 +233,9 @@ export default function PondNeighbours({brood}){
  }
  function swim(a,trail,time,wet){
    const n=pointOnLake(normal,a.tx,a.tz)
+   if(!wet)a.beenDry=true
    if(wet){
+     if(!trail.wet&&a.beenDry)globalThis.__tpAudio?.foley?.('splash',n.clone(),a)
      const f=trail.forward.copy(facing).multiplyScalar(Math.cos(a.turtleYaw)).addScaledVector(side,Math.sin(a.turtleYaw))
      water.move(trail,n,f,time,.74)
      if(!trail.wet)water.sweep(n,f,1,time,trail.width*2.75,.66,1.14,.04,.025)
@@ -265,6 +268,8 @@ export default function PondNeighbours({brood}){
   fishWatch.look=T.MathUtils.damp(fishWatch.look,o.watch===1?.38:o.watch===2?-.36:0,5,o.dt)
   if(o.pip)pointOnLake(fishWatch.pondAt,o.pip===1?o.fx:o.tx,o.pip===1?padZ:o.tz)
   frogPose(animals[0],o,time,o.fx,padTop+.144*o.arc,padZ,o.frogYaw,.053)
+  if(o.croak>.72&&!o.call&&o.arc<.01)globalThis.__tpAudio?.foley?.('croak',pointOnLake(normal,o.fx,padZ).clone(),o)
+  o.call=o.croak>.72
   turtlePose(animals[1],o,time,.074,.082)
   animals[1].root.position.y-=.18*o.dive
   const age=brood.gather
@@ -282,6 +287,8 @@ export default function PondNeighbours({brood}){
     satellite(a,i,time,sky,window.__player,guest)
     frogPose(f,a,time+i+.73,a.x,a.y,a.z,a.yaw,i?.045:.048)
     f.root.position.y-=a.depth*.44
+    if(a.croak>.72&&!a.call&&!a.depth&&a.arc<.01)globalThis.__tpAudio?.foley?.('croak',pointOnLake(normal,a.x,a.z).clone(),a)
+    a.call=a.croak>.72
     f.root.scale.multiplyScalar(1-a.depth)
     ground[i](f.root,!a.depth&&(a.dest===2||a.from===2&&a.hopAge<.89))
     land(a,a.x,a.z,a.hopAge-.87,.184,!a.depth&&a.dest!==2)
