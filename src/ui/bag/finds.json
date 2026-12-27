@@ -558,5 +558,20 @@
     "name": "Blue eggshell",
     "zone": "Birch grove",
     "note": "A chick hatched and left this behind. The museum would love it."
+  },
+  "apple": {
+    "name": "Apple",
+    "zone": "Apple orchard",
+    "note": "Crisp and red. Shake an apple tree and see what drops."
+  },
+  "gold_apple": {
+    "name": "Golden apple",
+    "zone": "Apple orchard",
+    "note": "Sweet as honey, and shy. One drops now and then from a shaken apple tree."
+  },
+  "hay": {
+    "name": "Meadow hay",
+    "zone": "Apple orchard",
+    "note": "A tied bundle of sweet, dry grass. Pull it from the bales in the orchard."
   }
 }

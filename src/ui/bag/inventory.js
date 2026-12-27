@@ -61,8 +61,8 @@ export function group(id) {
   if(c?.cat==='tool')return 'Tools'
   if(c?.cat==='food')return 'Food'
   if(RELICS.includes(id)||['treasure','keepsake'].includes(c?.cat)||includes('keepsake inscription ceramic message monkey_cache',id))return 'Keepsakes'
-  if(includes('birch_sap rice wheat gold_wheat tea spring_tea fragrant_rice bamboo_shoot gold_shoot ginger onion yuzu turnip carrot honey nectar wild_honey water salt seaweed clam lotus_root water_nut strawberry apricot prize_fruit persimmon skyberry',id))return 'Ingredients'
-  if(includes('wood birch_log birch_bark wool soft_fleece wax gold_comb flax feather bamboo stone pebble clay river_stone driftwood glass rare_glass mineral reed shell pearl spiral_shell rare_shell ancient_shell',id))return 'Materials'
+  if(includes('birch_sap rice wheat gold_wheat tea spring_tea fragrant_rice bamboo_shoot gold_shoot ginger onion yuzu turnip carrot honey nectar wild_honey water salt seaweed clam lotus_root water_nut strawberry apricot prize_fruit persimmon apple gold_apple skyberry',id))return 'Ingredients'
+  if(includes('wood birch_log birch_bark hay wool soft_fleece wax gold_comb flax feather bamboo stone pebble clay river_stone driftwood glass rare_glass mineral reed shell pearl spiral_shell rare_shell ancient_shell',id))return 'Materials'
   return 'Foraging'
 }
 export function section(id) {
@@ -90,7 +90,7 @@ export function info(id) {
     includes('moon_fungus moon_crystal',id)?'Night':includes('chanterelle blue_lotus',id)?'Rain':
     includes('nectar prize_fruit',id)?'Dry daylight':season || (['shore','base','edge'].includes(source?.condition)?'':source?.condition)
   const rare=item?.actions.includes('donate') || ['rare','legend'].includes(f?.rarity) ||
-    includes('eggshell silver_leaf chanterelle moon_fungus ancient_seed monkey_cache gold_wheat four_leaf blue_bloom prize_fruit spring_tea fragrant_rice gold_shoot blue_lotus ancient_shell rare_shell rare_glass pearl message keepsake moon_crystal gold_comb soft_fleece',id)
+    includes('gold_apple eggshell silver_leaf chanterelle moon_fungus ancient_seed monkey_cache gold_wheat four_leaf blue_bloom prize_fruit spring_tea fragrant_rice gold_shoot blue_lotus ancient_shell rare_shell rare_glass pearl message keepsake moon_crystal gold_comb soft_fleece',id)
   const note=art[id]?.note
   const text=FISH_TEXT[id]?.desc || (note?.length>15?note:item?.desc)
   return {rare,where:f?.spots.join(' / ') || art[id]?.zone || source?.location || (item?.recipes.length?'Crafted':'Island'),

@@ -15,9 +15,9 @@ function stock(r){
   for(const [ids,n] of r.needs)s.inv[[ids].flat()[0]]=n
   return s
 }
-test('127 unique plans, each ingredient and both dish grades have art',()=>{
-  assert.equal(new Set([...projects,...meals].map(r=>r.id)).size,127)
-  assert.equal(menu.size,44)
+test('133 unique plans, each ingredient and both dish grades have art',()=>{
+  assert.equal(new Set([...projects,...meals].map(r=>r.id)).size,133)
+  assert.equal(menu.size,49)
   for(const r of meals){
     assert.equal(steps(r).length,5)
     for(const [ids] of r.needs)for(const id of [ids].flat())assert.ok(slot(id),id)
