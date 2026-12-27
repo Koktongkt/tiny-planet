@@ -1,7 +1,8 @@
 # Apple orchard
 
-The lawn between the village houses and the meadow's wheat (area E). KT picked it on 27 December 2026. Areas B, C and D stay bare
-until KT asks.
+The lawn between the village houses and the meadow's wheat (area E). KT picked it on 27 December 2026, and the "Full" layout: seven
+big and two young trees, six bales, the fence, baskets, crates, ladder and flower drifts. The big trees are KT's "Mix of
+both" shapes, round and forked. Areas B, C and D stay bare until KT asks.
 
 | What | Where |
 | --- | --- |
