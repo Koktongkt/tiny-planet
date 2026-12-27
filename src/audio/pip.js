@@ -1,6 +1,7 @@
+import { petVoice } from './petVoice.js'
 // Pip's voice from KT's recordings: three gentle woofs, seven happy barks and a panting loop, cut into one small sprite
 // by tools/pipsounds.py (src/audio/pip/pip.mp3). Dog.jsx asks for a woof or a bark through window.__tpAudio.pip(kind)
-// at the frame his mouth opens; the panting loop runs silently from load and hooks.js turns it up and down at 10 Hz from
+// at the frame his mouth opens; the panting loop starts on demand and hooks.js turns it up and down at 10 Hz from
 // DOG.breath (how hard he is breathing) and how far he is from her.
 export const PIP_SPRITE = {
   url: new URL('./pip/pip.mp3', import.meta.url).href,
@@ -21,8 +22,9 @@ export function pipNear(L, D) {
 }
 
 export function createPip(ctx, out, url = PIP_SPRITE.url) {
-  const bufs = { woof: [], bark: [] }, last = {}, live = []
-  let ready = false, pant = null
+  const bufs = { woof: [], bark: [] }, last = {}
+  const voice = petVoice(ctx, out, .12, .35)
+  let ready = false
   const load = fetch(url).then(r => { if (!r.ok) throw new Error(`pip ${r.status}`); return r.arrayBuffer() }).then(d => ctx.decodeAudioData(d)).then((b) => {
     const x = b.getChannelData(0), sr = b.sampleRate
     let shift = 0
@@ -33,8 +35,7 @@ export function createPip(ctx, out, url = PIP_SPRITE.url) {
         const n = Math.min(Math.round(S.len * sr), x.length - on), c = ctx.createBuffer(1, n, sr); c.getChannelData(0).set(x.subarray(on, on + n)); bufs[k].push(c) } }
     const P = PIP_SPRITE.pant, a = Math.max(0, Math.round(P.at * sr) + shift), n = Math.min(Math.round(P.len * sr), x.length - a)
     const c = ctx.createBuffer(1, n, sr); c.getChannelData(0).set(x.subarray(a, a + n))
-    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = c; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(out); s.start()
-    pant = { s, g, level: 0 }
+    voice.setLoop(c)
     ready = true
   }).catch(() => {}) // no sprite (offline, old browser): hooks.js keeps the synthesized bark
   /** one woof / bark; o.vol (0..1, distance already applied), o.rate, o.at / o.delay; false if not ready */
@@ -42,19 +43,14 @@ export function createPip(ctx, out, url = PIP_SPRITE.url) {
     const S = PIP_SPRITE[kind], list = bufs[kind]; if (!ready || !S || !list || !list.length) return false
     const vol = o.vol ?? 1; if (vol <= 0.01) return true // too far to hear: handled
     let i = (Math.random() * list.length) | 0; if (list.length > 1 && i === last[kind]) i = (i + 1 + ((Math.random() * (list.length - 1)) | 0)) % list.length; last[kind] = i
-    while (live.length >= 4) { const z = live.shift(); try { z.stop() } catch (e) {} }
-    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = list[i]
-    s.playbackRate.value = (o.rate || 1) * (0.97 + Math.random() * 0.06); g.gain.value = S.vol * vol * (0.88 + Math.random() * 0.12)
-    s.connect(g); g.connect(out); s.start(Math.max(ctx.currentTime, o.at ?? ctx.currentTime + (o.delay || 0))); live.push(s)
-    s.onended = () => { const k = live.indexOf(s); if (k >= 0) live.splice(k, 1); s.disconnect(); g.disconnect() }
+    const at = Math.max(ctx.currentTime, o.at ?? ctx.currentTime + (o.delay || 0))
+    voice.say(list[i], S.vol * vol * (.92 + Math.random() * .08), (o.rate || 1) * (.985 + Math.random() * .03), at)
     return true
   }
   /** 10 Hz: breath 0..1 (DOG.breath), near 0..1 (pipNear); quick breaths are a touch faster and brighter */
   function breathe(breath, near, now = ctx.currentTime) {
-    if (!pant) return
-    const level = PIP_SPRITE.pant.vol * Math.max(0, Math.min(1, breath)) * near
-    if (Math.abs(level - pant.level) > 0.002) { pant.g.gain.setTargetAtTime(level, now, level > pant.level ? 0.12 : 0.35); pant.level = level }
-    pant.s.playbackRate.setTargetAtTime(1 + 0.1 * Math.max(0, breath - 0.5), now, 0.4)
+    const effort = Math.max(0, Math.min(1, breath))
+    voice.update(PIP_SPRITE.pant.vol * .74 * effort * near * near, .92 + .15*effort, now)
   }
-  return { play, breathe, load, get ready() { return ready } }
+  return { dispose: voice.dispose, play, breathe, load, get ready() { return ready } }
 }

@@ -59,7 +59,7 @@ The other scene fields:
 ## SFX (`sfx.js` + `hooks.js`)
 - 56 recipes. Each is rendered into a cached mono AudioBuffer (24 kHz, ≤ 3 s) when it's first used, and all of them are pre-warmed in ≤ 4 ms idle slices after start.
 - Playback is one buffer source plus one gain, with at most 12 at once (the oldest lowest-priority eligible effect is replaced first).
-- Footsteps and talk have 3 seeded variants, played with a random rate between 0.92× and 1.08×.
+- Footsteps and fallback talk chirps have 3 seeded variants, played with a random rate between 0.92× and 1.08×.
 
 Where each sound is triggered. Nothing below needs Codor's wiring; it is all hooked from the audio chunk.
 
@@ -72,7 +72,7 @@ Where each sound is triggered. Nothing below needs Codor's wiring; it is all hoo
 | Mochi's meows | recorded `meow` / `mew` (`mochi.js`), called by `Cat.jsx` as `__tpAudio.mochi(kind)` with her mouth opening in time: a mew when petted or coming to say hello, a meow when her bowl is filled, a chattering mew at a bird on the sill, now and then a squeak in a yawn; level from her distance to her in the room (`mochiNear`) | direct call |
 | Mochi's purr | the recorded loop (`mochi.js`), level = `CAT.purr` (petted, weaving round her ankles, kneading) × `mochiNear` | 10 Hz, `hooks.js tick` |
 | bobber lands / bite / reeling / catch / slipped | `plop`, `bite`, `reel` clicks (`Handline.jsx` plays them, higher as the line tightens), `catch`, `catch_rare` (koi, sea_bream), `catch_legend` (lake_lord), `slip` | diffs `window.__fishSt` (UI.jsx) |
-| dialogue page | `hmm` / `hmm2` / `hmm3` for Professor Hoshino (`key === 'scholar'`); `talk` chirps at a per-villager pitch for everyone else | diffs `window.__talk.open/page` |
+| dialogue | Wordless character profiles and reactions on the Villagers bus. See [Milestone G](../../docs/living-soundscape.md#milestone-g--villager-voices). | open, page, gift, completion |
 | panel open / close | `page` (journal), `ui_open`, `ui_close` | diffs `G.ui.panel` |
 | item into the bag / coins | `bag` (throttled), `coin` / `coin_spend` | diffs `G.s.inv` |
 | tutorial step | `tut` | diffs `G.s.tutorial.done` |

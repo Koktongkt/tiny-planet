@@ -43,9 +43,10 @@ export function hookGame(S, w = window) {
     else if (f && f.state !== st.fs) { st.fs = f.state
       if (f.state === 'bite') play('bite'); else if (f.state === 'caught') play(RARE[f.fishId] || 'catch', { delay: 0.35 }); else if (f.state === 'slipped') play('slip') }
     if (f && !f.activityAudio && f.state === 'reel' && f.bv > 0.04 && (!G || G.ui.fish)) { const gap = 0.16 / Math.min(1.6, 0.4 + f.bv * 2); let t = Math.max(st.reelT, now); while (t < now + look) { play('reel', { at: t, rate: 0.9 + Math.random() * 0.2 }); t += gap } st.reelT = t }
-    // dialogue: a voice per page (Hoshino hums, villagers chirp at their own pitch)
+    // The lightweight SFX-only adapter retains the old fallback.
     const T = w.__talk, who = T && T.open
-    if (who && (who !== st.talk || T.page !== st.page)) { const key = who.key || ''
+    if (S.dialogue) S.dialogue.tick(T,L)
+    else if (who && (who !== st.talk || T.page !== st.page)) { const key = who.key || ''
       if (key === 'scholar') play(HMM[(T.page + (who !== st.talk ? 0 : 1)) % 3]); else play('talk', { rate: 0.82 + (hash(key) % 40) / 100 }) }
     st.talk = who || null; st.page = T ? T.page : -1
     if (G) {
@@ -66,7 +67,7 @@ export function hookGame(S, w = window) {
     if (ph !== st.photo) play(ph ? 'photo_open' : 'ui_close'); st.photo = ph
     steps(L, Z, now, look, G, riding || ph)
     // Pip's panting: DOG.breath (Dog.jsx: hard after a run, light while he gallops or is being fussed) at his distance
-    if (S.pip) { const D = w.__dog; S.pip.breathe(D && !D.photo ? D.breath || 0 : 0, pipNear(L, D), now) }
+    if (S.pip) { const D = w.__dog; S.pip.breathe(D && !D.photo && !D.houseVisit?.active ? D.breath || 0 : 0, pipNear(L, D), now) }
     // Mochi's purr: CAT.purr (Cat.jsx: petted, weaving round her ankles, kneading) at her distance, indoors only
     if (S.mochi) { const C = w.__cat; S.mochi.purring(C && !C.photo ? C.purr || 0 : 0, mochiNear(w.__home, C), now) }
   }

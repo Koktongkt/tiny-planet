@@ -110,3 +110,13 @@ Approved on 27 December 2026. These individual stereo MP3s were generated with S
 20. Filter exterior sound indoors. Retain 8% of nearby water and vegetation at home and 17% in the museum before filtering. Roof patter follows the ambience control and bypasses the exterior filter. Orbit removes close environmental detail.
 
 The browser shares the two existing noise buffers and schedules short bursts ahead of playback. No environmental media downloads. Other platforms can use equivalent independent sources with the same trigger and attenuation rules. Check a camera turn beside the waterfall, a crossing from bay to coast, an approach to the lake, and a storm outside and inside each building. Solo ambience and repeat with its volume at zero.
+
+## Milestone G • Villager voices
+
+26. Use one dialogue voice at a time on the Villagers control. Keep the wordless clips independent of music. Preload only the nearby speaker. Retain at most two decoded mono banks. Use the local vowel fallback if the bank is unavailable after 220 ms. Cache at most 16 fallback clips.
+27. Key profiles by the stable dialogue ID. Check both the movement cast and dialogue profiles on every release, including the store keeper, farm family and harbour merchants. Keep each resident's register, resonance, timing and greeting consistent between scenes.
+28. Trigger one greeting when opening a conversation and a brief reaction on page changes. Play a farewell on completion. Dismissal, scene changes and gifting cancel the conversation without a farewell.
+29. Prefer explicit gift outcomes for delight or disappointment. The current English dialogue uses punctuation and text cues for questions, surprise, laughter and other responses. Localized scripts should provide equivalent expression tags.
+30. Project the speaker onto camera right, taper to silence at 2.8 world units and cancel when the actor becomes unavailable. Suppress rapid repeats within 390 ms. Never replay queued pages on resume. Keep nearby work and incidental social interactions independent of dialogue.
+
+The review build includes 26 voice banks with eight clips each. Grandma Fuku has a revised older voice. Ume, Momo and Suzu use the existing procedural voices pending replacements. Each platform should map the same IDs and offsets in reactionIndex.js to greeting, reply, curiosity, delight, laughter, surprise, disappointment and farewell. Cancel pending audio on interruption and discard stale loads.
