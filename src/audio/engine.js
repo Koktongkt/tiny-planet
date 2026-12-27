@@ -1,4 +1,4 @@
-import { connectLayers } from './layers.js'
+import { connectLayers, applyOutput } from './layers.js'
 import {railwayCues} from '../world/railLife.js'
 // Ambient audio graph: pure WebAudio, works on a live AudioContext or an OfflineAudioContext (previews / tests).
 // Ambient layers are procedural (filtered noise, oscillators, LFOs). The score feeds the music bus separately.
@@ -30,9 +30,12 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
   const chain = (...a) => { for (let i = 0; i < a.length - 1; i++) a[i].connect(a[i + 1]); return a[a.length - 1] }
 
   const limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -10; limiter.ratio.value = 6; limiter.attack.value = 0.01; limiter.release.value = 0.3
+  const trim=G(1)
   const master = G(0), amb = G(1), muffle = F('lowpass', 18000, 0.5), music = G(0), sfx = G(1)
   const { buses, wildlife, apply } = connectLayers(ctx, master, muffle, sfx, amb)
-  chain(amb, muffle, master); music.connect(master); sfx.connect(master); chain(master, limiter, dest)
+  chain(amb, muffle, master); music.connect(master); sfx.connect(master); chain(master, limiter, trim, dest)
+  function applyLayers(){apply();applyOutput(master,limiter,trim)}
+  applyOutput(master,limiter,trim)
   const wind = G(0), river = G(0), lake = G(0), insects = G(0), birds = G(0), bubbles = G(0), rain = G(0)
   const leaves = G(0), grass = G(0), falls = G(0), surf = G(0), dock = G(0)
   const leafPan = pan(0), fallsPan = pan(0), riverPan = pan(0)
@@ -226,7 +229,7 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
     roof.gain.setTargetAtTime(0.5 * (m.attention ?? 1) * (m.roof || 0), t, rainRamp)
     muffle.frequency.setTargetAtTime(500 + 17500 * m.muffle * m.muffle, t, tc)
     // train: bus = proximity (riding = close), rumble/roll follow speed; edges of speed fire the whistle + brake once
-    const sp = m.trainSpeed || 0, tr = Math.min(1, (m.train || 0) * (1 + 0.6 * (m.riding || 0)))
+    const sp = m.trainSpeed || 0, tr = Math.min(1, (m.train || 0) * (m.attention ?? 1) * (1 + 0.6 * (m.riding || 0)))
     railPan.pan?.setTargetAtTime(m.trainPan||0,t,.16)
     railTone.frequency.setTargetAtTime(750+11250*Math.sqrt(tr),t,.24)
     train.gain.setTargetAtTime(0.9 * tr * (m.rail ? 1-.2*m.rail.night : 1), t, tc * 2); tRumble.gain.setTargetAtTime(0.056 + 0.26 * sp, t, tc); tRoll.gain.setTargetAtTime(0.095 * sp * sp, t, tc)
@@ -276,9 +279,9 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
     if (S.mix.birds < 0.03 || ctx.state !== 'running') return
     SONGS.whistle(ctx.currentTime + 0.025, 0, 0.045 * Math.max(0,Math.min(1,volume)))
   }
-  function dispose() { for (const n of nodes) try { n.stop() } catch (e) {} try { master.disconnect(); limiter.disconnect() } catch (e) {} }
+  function dispose() { for (const n of nodes) try { n.stop() } catch (e) {} try { master.disconnect(); limiter.disconnect();trim.disconnect() } catch (e) {} }
   let ready; const stats = { steps: steps.length, tasks: 0, maxTaskMs: 0 }
   if (!staged) { for (let i = 0; i < steps.length; i++) steps[i](); stats.steps = steps.length; ready = Promise.resolve() }
   else ready = new Promise(res => { let i = 0; const go = () => { const s = performance.now(); while (i < steps.length && performance.now() - s < 0.8) steps[i++](); stats.tasks++; stats.maxTaskMs = Math.max(stats.maxTaskMs, performance.now() - s); if (i < steps.length) setTimeout(go, 0); else { stats.steps = steps.length; res() } }; go() })
-  return { ctx, master, amb, buses, wildlife, applyLayers: apply, music, sfx, setMix, schedule, roofChirp, dispose, S, ready, stats, TRAIN_FX }
+  return { ctx, master, amb, buses, wildlife, applyLayers, music, sfx, setMix, schedule, roofChirp, dispose, S, ready, stats, TRAIN_FX }
 }

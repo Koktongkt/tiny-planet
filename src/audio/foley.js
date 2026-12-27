@@ -15,7 +15,7 @@ export function nextTake(count,previous,random=Math.random){
 export function foley(ctx,buses,radius,enabled){
   const live=new Set(),buffers={},last={},next={},actors=new WeakMap()
   const controller=new AbortController()
-  let listener,quiet=false,voiceUntil=0
+  let listener,scale=1,quiet=false,voiceUntil=0
   const ready=Promise.all(Object.entries(urls).map(async([id,url])=>{
     try{
       const res=await fetch(url,{signal:controller.signal})
@@ -36,11 +36,12 @@ export function foley(ctx,buses,radius,enabled){
     if(p.gain>.035)return p
   }
   function move(v,p){
-    const gain=v.level*p.gain*(quiet ? .38 : 1)
+    const gain=v.level*(v.social?1:scale)*p.gain*(quiet ? .38 : 1)
     v.g.gain.setTargetAtTime(gain,ctx.currentTime,.016)
     v.pan?.pan.setTargetAtTime(p.pan,ctx.currentTime,.04)
   }
-  function tick(L,focus){
+  function tick(L,focus,level=1){
+    scale=level
     listener=L;quiet=focus
     for(const v of live){
       const p=place(v.n,v.range)

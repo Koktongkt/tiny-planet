@@ -1,3 +1,4 @@
+import {activity} from '../collections/activity.js'
 // Things that drop by themselves, like apples from a shaken tree: they fall, rest, then hop into her satchel. What she picks by hand uses
 // gather (growing.jsx) instead. One pile per place; its scene
 // draws <Gifts />. The models are the field finds' own, built when needed and freed when they are put away.
@@ -30,6 +31,8 @@ export function giftPile({ size = {}, spark = {} } = {}) {
         m.position.copy(g.from).lerp(g.rest, k * k).addScaledVector(g.n, .05 * Math.sin(Math.PI * rest))
         m.quaternion.setFromUnitVectors(UP, g.n); m.rotateY(g.t0 % 6); if (g.from !== g.rest) m.rotateZ((1 - Math.min(1, (k + rest) / 2)) * 2.6)
         if (e >= FALL && !g.given && spark[g.item]) ACT.spark = { t0: performance.now(), pos: g.rest.clone(), n: 12, col: spark[g.item] }
+        if (e >= FALL && !g.given && e < FALL+.2 && (g.item==='apple'||g.item==='gold_apple'))
+          activity('dough',.76,'Apple lands')
         if (e >= FALL) give(g)
         if (up > 0) { HOME.playerObj?.localToWorld(_p.copy(HIP)); pile.current.worldToLocal(_p); m.position.lerp(_p, u).addScaledVector(g.n, .14 * Math.sin(Math.PI * up)) }
         m.scale.setScalar(g.size * Math.min(1, k * 3 + .3) * (1 - .7 * up * up))

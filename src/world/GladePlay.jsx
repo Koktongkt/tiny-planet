@@ -1,3 +1,4 @@
+import {captionActivity} from '../collections/activity.js'
 // What she does in the toadstool glade: sit on a mossy log, bounce on a big toadstool, pick lilac bonnets and shelf mushrooms, and at
 // night gather the ring's dust. The rules are in ./gladeWork.js; this file shows them and offers the prompts. Guide: docs/toadstool-glade.md.
 import * as THREE from 'three'
@@ -29,7 +30,13 @@ const ground = (n) => n.clone().multiplyScalar(R + height(n))
 const boxes = GLADE_BLOCKERS.filter(b => b.what === 'gladeLog')
 const logs = LOGS.map((l, i) => ({ ...l, pos: ground(l.n), box: boxes[i], fwd: boxes[i].fwd }))
 const bigs = BIG_TOADS.map(t => ({ ...t, big: true, pos: ground(t.n) }))
-const seat = hopper({ landed: (spot) => rustle(spot.big ? .55 : .7) })
+const seat = hopper({ landed: (spot,bounce) => {
+  rustle(spot.big ? .55 : .7)
+  if(bounce>=0){
+    window.__tpAudio?.fx?.('step_cap',{rate:spot.big?.84:1.12})
+    if(!bounce)captionActivity('Mushroom bounces')
+  }
+} })
 export const sit = (P, i) => seat.climb(P, logs[i]), bounce = (P, i) => seat.climb(P, bigs[i], BOUNCES)
 
 // ---------- picking ----------

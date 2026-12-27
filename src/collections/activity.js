@@ -26,6 +26,12 @@ const material={
   gather:'grass',cut:'grass',fill:'pour',skim:'water',hive:'bowl',fleece:'wool',cup:'wool',pull:'soil'
 }
 export function pickupSound(kind,item){
+  if(item==='hay'||item==='heather'||item==='white_heather')return 'grass'
+  if(item==='bonnet')return 'soil'
+  if(item==='shelf_mushroom')return 'twig'
+  if(item==='ring_dust')return 'sand'
+  if(item==='cloudberry')return 'leaf'
+  if(item==='apple'||item==='gold_apple')return 'wool'
   if(item==='firefly')return null
   if(item==='message'||item==='seedpack')return 'paper'
   if(item==='birch_sap')return 'pour'

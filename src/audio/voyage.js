@@ -25,12 +25,30 @@ export function voyageMotion(play,wake){
 }
 
 export function voyage(ctx,bus){
-  const controller=new AbortController(),live=new Set(),last={}
-  let buffer,loop
-  const ready=fetch(new URL('./voyage.mp3',import.meta.url),{signal:controller.signal})
-    .then(r=>{if(!r.ok)throw Error('Boat audio unavailable');return r.arrayBuffer()})
-    .then(data=>ctx.decodeAudioData(data))
-    .then(b=>{if(!controller.signal.aborted)buffer=b}).catch(()=>{})
+  const live=new Set(),last={}
+  let buffer,loop,request,retry=0,until=0,disposed=false
+  const motion=voyageMotion(play,wake)
+  function tick(player,enabled,nearWater=false){
+    const now=ctx.currentTime
+    if(enabled&&(nearWater||player?.rowing||player?.sailing)){
+      until=now+18
+      if(!disposed&&!buffer&&!request&&now>=retry){
+        const r=request=new AbortController()
+        fetch(new URL('./voyage.mp3',import.meta.url),{signal:r.signal})
+          .then(res=>{if(!res.ok)throw Error('Boat audio unavailable');return res.arrayBuffer()})
+          .then(data=>ctx.decodeAudioData(data))
+          .then(b=>{if(request===r)buffer=b})
+          .catch(()=>{if(!r.signal.aborted)retry=ctx.currentTime+10})
+          .finally(()=>{if(request===r)request=null})
+      }
+    }else if(!enabled||now>until)release()
+    motion(player,enabled)
+  }
+  function release(){
+    request?.abort()
+    request=null
+    buffer=null
+  }
   function play(key,level){
     if(!buffer)return
     const takes=spans[key]
@@ -60,9 +78,11 @@ export function voyage(ctx,bus){
       loop=null
     }
   }
-  return {ready,tick:voyageMotion(play,wake),play,dispose(){
-    controller.abort()
+  function silence(){
+    release()
     for(const {s,g} of live){s.stop();s.disconnect();g.disconnect()}
-    live.clear();buffer=null;loop=null
-  }}
+    live.clear();loop=null
+    motion(null,false)
+  }
+  return {tick,play,silence,dispose(){disposed=true;silence()}}
 }

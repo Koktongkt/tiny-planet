@@ -1,3 +1,4 @@
+import {crowdBalance} from "./layers.js"
 import {voyage} from './voyage.js'
 import { contactBank } from './contacts.js'
 import { outdoorGround } from './ground.js'
@@ -88,7 +89,7 @@ export function startAudio(opts = {}) {
     E.master.gain.setTargetAtTime(on ? SET.volume * AMB_LEVEL : 0, ctx.currentTime, tc)
     E.music.gain.setTargetAtTime(SET.music * MUSIC_LEVEL, ctx.currentTime, 0.6)
     M?.pause(!on || !SET.music)
-    if(!on||!SET.sfx) { bank.silence(); S.steps.silence(); S.dialogue.stop(); S.foley.silence(); S.life.reset() }
+    if(!on||!SET.sfx) { boats.silence(); bank.silence(); S.steps.silence(); S.dialogue.stop(); S.foley.silence(); S.life.reset() }
     E.sfx.gain.setTargetAtTime((SET.sfx ?? 0.8) * SFX_LEVEL, ctx.currentTime, 0.1)
     // 'interrupted' (iOS: call, Siri, lock screen) needs a resume too; arm.js retries on the next tap if this one is refused
     if (on) { if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {}) } else { clearTimeout(sus); sus = setTimeout(() => { if (SET.muted || document.hidden || !SET.volume) ctx.suspend().catch(() => {}) }, 800) }
@@ -114,16 +115,17 @@ export function startAudio(opts = {}) {
     const s = performance.now()
     if (ctx.state === 'running') {
       const L = getL(), Z = getZ(L), now = ctx.currentTime
-      S.foley.tick(L,!!(window.__talk?.open||window.__fishSt))
+      const balance=crowdBalance(Z.market,window.__talk?.open,window.__fishSt)
+      S.foley.tick(L,!!(window.__talk?.open||window.__fishSt),balance.incidental)
       const outdoors = !L.inside && L.mode !== 'orbit' && !SET.muted && SET.volume > 0 && !document.hidden
-      boats.tick(window.__player,outdoors)
+      boats.tick(window.__player,outdoors && SET.sfx>0,Z.lake>.3||Z.harbour>.25)
       dog.move(position(window.__dog?.n, Infinity, L).pan)
       const h = window.__home
       cat.move(h?.inside && h.hp && window.__cat ? .75*Math.tanh((window.__cat.x-h.hp.x)*1.5) : 0)
       crowd.move((Z.marketPan || 0)*.6)
-      market.update(outdoors && E.amb.gain.value > 0.001 ? (Z.market || 0) * (window.__talk?.open ? 0.35 : 1) : 0)
+      market.update(outdoors && E.amb.gain.value > 0.001 ? balance.market : 0)
       bees.update(outdoors ? (Z.bees || 0) * (window.__talk?.open ? 0.35 : 1) : 0)
-      if (built) { const mix = mixFor(L, Z, focus(window.__talk?.open, window.__fishSt)); E.setMix(mix); E.schedule(now + 0.6); D.mix = mix
+      if (built) { const mix = mixFor(L, Z, balance.bed*focus(window.__talk?.open, window.__fishSt)); E.setMix(mix); E.schedule(now + 0.6); D.mix = mix
         try { H.tick(L, Z, now) } catch (e) { D.hookErr = e } }
       if (M && SET.music > 0 && !document.hidden && !SET.muted && SET.volume > 0) { const sc = D.scene = sceneFor(L, Z); sc.focus = focus(window.__talk?.open, window.__fishSt); M.setScene(sc, now); M.schedule(now + 0.6) }
     }
@@ -175,9 +177,9 @@ export function mixFor(L, Z, attention = 1) {
     surf: water * shore * (1 - .75*harbour) * (.6 + .4*breeze),
     dock: water * harbour * (.55 + .45*breeze),
     attention,
-    birds: dry * day * (inside ? 0.35 : out) * (0.25 + 0.75 * Math.max(Z.forest, 0.55 * Z.village, 0.6 * Z.meadow, 0.7 * (Z.peak || 0))),
+    birds: attention * dry * day * (inside ? 0.35 : out) * (0.25 + 0.75 * Math.max(Z.forest, 0.55 * Z.village, 0.6 * Z.meadow, 0.7 * (Z.peak || 0))),
     coo: Z.meadow > 0.4 || Z.village > 0.4,
-    insects: (1 - 0.7 * rain) * night * (inside ? 0.4 : out) * (0.55 + 0.45 * Math.max(Z.meadow, Z.forest, 0.6)),
+    insects: attention * (1 - 0.7 * rain) * night * (inside ? 0.4 : out) * (0.55 + 0.45 * Math.max(Z.meadow, Z.forest, 0.6)),
     rain: house ? 0 : rain * (orbit ? 0.35 : inside ? 0.5 : 1),
     roof: house ? rain * 0.32 : rain * inside,
     quietRain: house,

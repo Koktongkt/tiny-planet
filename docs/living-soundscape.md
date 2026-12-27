@@ -160,3 +160,18 @@ Keep effects independent from music on every platform. Share one mono bank of 33
 | 43 | A close hull flushing a swimming gull adds wings to its existing call. A nearby rower hears a quieter return from the lake seal on the west column's answering pulse. Respect the existing encounter gates. |
 
 Route railway through ambience, boat contacts and hull through effects, and gull wings through animals. Keep all independent of the score. The mono voyage bank holds four strokes, three hull contacts and a crossfaded wake. Release it with the audio graph. Never replay a missed event after a load or interruption.
+
+## Milestone K — mix, accessibility and memory
+
+| Phase | Behaviour to preserve across platforms |
+| --- | --- |
+| 44 | Scale market murmur and incidental work with crowd proximity. Prioritize dialogue and fishing. Keep the foreground voice and player contacts distinct. |
+| 45 | Offer a true mono downmix before the output compressor. Gentle mix lowers crowd and environmental levels and reduces peaks with a lower threshold and output trim. Keep captions available while muted. |
+| 46 | Store Mono audio and Gentle mix on the device in tp-audio-output-v1. Both default off. Reset layer levels restores the five independent sliders to full strength and leaves master, music, effects, mute and accessibility untouched. Announce slider values as percentages. |
+| 47 | Fetch the boat bank near the lake or harbour or when aboard. Share the pending load and release it after 18 seconds away. Cancel on mute, departure indoors or disposal. Do not queue missed contacts. This avoids retaining roughly 2.6 MiB of mono PCM at 48 kHz away from water. |
+
+### Coverage through main PR 277
+
+The nine nature items share pickup timing with the satchel. Apples use a soft landing on the visible fall, followed by the existing bag cue. Hay and heather use stem contacts. The glade uses soil, twig and dry grains for bonnet, shelf mushroom and dust. The cloudberry uses foliage. Mushroom bounces and stone landings follow Footsteps. The first bounce and completed rock climb emit captions. Keep the market view switch and the shared settings icons.
+
+Check with the audio unit suite and layers.mobile.spec.js. Compare the same market passage in stereo, Gentle and mono. Switch layers while listening, mute and return, then visit a water zone twice and verify that only one boat bank is retained at a time.

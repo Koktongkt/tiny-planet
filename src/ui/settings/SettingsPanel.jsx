@@ -7,20 +7,20 @@ import { Icon, IconDefs } from '../../game/icons.jsx'
 import { Card } from '../pocket/Card.jsx'
 import './settings.css'
 const SIZES = [[0.9, 'Small'], [1, 'Normal'], [1.15, 'Large'], [1.3, 'Huge']]
-const ART = { animals:"sfx",villagers:"talk",footsteps:"boots",interface:"chime", volume: 'volume', music: 'music', sfx: 'sfx', ambience: 'chime', muted: 'mute', activityCaptions: 'talk', autoCook: 'soup', autoFish: 'minnow',
+const ART = { mono:'volume',gentle:'feather', animals:"sfx",villagers:"talk",footsteps:"boots",interface:"chime", volume: 'volume', music: 'music', sfx: 'sfx', ambience: 'chime', muted: 'mute', activityCaptions: 'talk', autoCook: 'soup', autoFish: 'minnow',
   quietFishing: 'rod', gentleTiming: 'clock', minimap: 'map', reduceMotion: 'feather', camFollow: 'camera', highMarketView: 'look', note: 'note' }
 const Ico = ({ k }) => k === 'textScale' ? <span className="tps-ico tps-aa" aria-hidden="true">A<small>a</small></span> : <span className="tps-ico" aria-hidden="true"><Icon id={ART[k]} size={34} /></span>
-const LBL = { animals:"Animals",villagers:"Villagers",footsteps:"Footsteps",interface:"Interface", activityCaptions:'Sound captions', quietFishing:'Quiet fishing', autoFish:'Auto-fish', gentleTiming:'Longer timing windows', volume: 'Volume', music: 'Music', sfx: 'Sounds', ambience: 'Ambience', muted: 'Mute all', textScale: 'Text size', minimap: 'Minimap', reduceMotion: 'Calmer motion', autoCook: 'Auto-cook', camFollow: 'Camera follows her', highMarketView: 'Higher market entrance view' }
+const LBL = { mono:'Mono audio',gentle:'Gentle mix', animals:"Animals",villagers:"Villagers",footsteps:"Footsteps",interface:"Interface", activityCaptions:'Sound captions', quietFishing:'Quiet fishing', autoFish:'Auto-fish', gentleTiming:'Longer timing windows', volume: 'Volume', music: 'Music', sfx: 'Sounds', ambience: 'Ambience', muted: 'Mute all', textScale: 'Text size', minimap: 'Minimap', reduceMotion: 'Calmer motion', autoCook: 'Auto-cook', camFollow: 'Camera follows her', highMarketView: 'Higher market entrance view' }
 function Slider({ k, v, set, dim }) {
   return <label className={'tps-row' + (dim ? ' dim' : '')}><Ico k={k} /><span className="tps-l">{LBL[k]}</span>
-    <input type="range" min="0" max="1" step="0.05" value={v} onChange={e => set(k, +e.target.value)} style={{ '--v': v * 100 + '%' }} aria-label={LBL[k]} />
+    <input type="range" min="0" max="1" step="0.05" value={v} onChange={e => set(k, +e.target.value)} style={{ '--v': v * 100 + '%' }} aria-label={LBL[k]} aria-valuetext={Math.round(v*100)+'%'} />
     <span className="tps-pct">{Math.round(v * 100)}</span></label>
 }
 function Toggle({ k, v, set }) {
   return <div className="tps-row"><Ico k={k} /><span className="tps-l">{LBL[k]}</span>
     <button className="tps-sw" role="switch" aria-checked={!!v} aria-label={LBL[k]} onClick={() => set(k, !v)}><i /></button></div>
 }
-export function SettingsPanel({ layers, onLayer, value = {}, onChange, onClose, onTutorial }) {
+export function SettingsPanel({ output, onOutput, onReset, layers, onLayer, value = {}, onChange, onClose, onTutorial }) {
   useEffect(() => { const k = (e) => { if (e.key === 'Escape') onClose && onClose() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [onClose])
   const set = (k, v) => onChange && onChange({ [k]: v }), muted = !!value.muted, has = (k) => value[k] !== undefined
   return <Card className="tps" label="Settings" title="Settings" close={onClose} foot={<button className="pk-pill" onClick={onClose}>Done</button>}>
@@ -34,6 +34,13 @@ export function SettingsPanel({ layers, onLayer, value = {}, onChange, onClose, 
         {!layers && has('ambience') && <Slider k="ambience" v={value.ambience} set={set} dim={muted} />}
         <Toggle k="muted" v={muted} set={set} />
         <Toggle k="activityCaptions" v={!!value.activityCaptions} set={set} />
+        {output && <>
+          <Toggle k="mono" v={output.mono} set={onOutput} />
+          <Toggle k="gentle" v={output.gentle} set={onOutput} />
+          <p className="tps-help">Mono plays both sides together. Gentle mix softens loud peaks, crowds and background sounds.</p>
+          <button className="tps-reset" onClick={onReset}>Reset layer levels</button>
+          <p className="tps-help">Resets Ambience, Animals, Villagers, Footsteps and Interface on this device.</p>
+        </>}
         <h3 className="tps-h">Cooking &amp; fishing</h3>
         {has('autoCook') && <Toggle k="autoCook" v={!!value.autoCook} set={set} />}
         <Toggle k="autoFish" v={!!value.autoFish} set={set} />

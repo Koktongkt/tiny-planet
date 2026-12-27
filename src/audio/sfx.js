@@ -58,6 +58,11 @@ export const DEF = {
     for(const at of [.26,.48,.71]) noise(x,sr,at,.045,.27,'hp',3200,2100,.8)
   }],
   tea_chime: [1.4, 0.09, (x, sr) => bell(x, sr, 1470, 0, 0.4, 0.42, [1, 2.63, 4.1], [1, 0.22, 0.09])],
+  step_cap: [.23,.18,(x,sr)=>{
+    partial(x,sr,156,.6,.046,{att:.005})
+    partial(x,sr,238,.24,.068,{att:.019})
+    noise(x,sr,0,.14,.25,'lp',650,500,1,{att:.008,dk:4,seed:39})
+  }],
   step_grass: [0.12, 0.13, steps('grass')], step_wood: [0.1, 0.16, steps('wood')], step_stone: [0.08, 0.12, steps('stone')], step_wet: [0.12, 0.14, steps('wet')],
   cast: [0.6, 0.3, (x, sr) => { noise(x, sr, 0, 0.38, 1, 'bp', 350, 2600, 1.4, { att: 0.16, dk: 3 }); noise(x, sr, 0.22, 0.25, 0.3, 'bp', 5200, 3000, 3, { dk: 4, seed: 4 }) }],
   plop: [0.3, 0.32, (x, sr) => { tone(x, sr, 260, 780, 0, 0.09, 0.8, { dk: 3, curve: 0.6 }); noise(x, sr, 0, 0.18, 0.3, 'lp', 2400, 600, 0.7, { dk: 5 }); tone(x, sr, 600, 1400, 0.06, 0.05, 0.25) }],

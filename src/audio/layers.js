@@ -42,3 +42,38 @@ export function connectLayers(ctx, master, muffle, sfx, amb) {
   apply()
   return { buses, wildlife, apply }
 }
+
+// Output choices live on this device. A save swap must not change accessibility.
+const outputKey='tp-audio-output-v1'
+export function outputOptions(raw){
+  return {mono:raw?.mono===true,gentle:raw?.gentle===true}
+}
+let output=outputOptions()
+try{output=outputOptions(JSON.parse(localStorage.getItem(outputKey)))}catch{/* private browsing */}
+export const getOutput=()=>({...output})
+export function setOutput(k,v){
+  if(!Object.hasOwn(output,k)||typeof v!=='boolean')return
+  output={...output,[k]:v}
+  try{localStorage.setItem(outputKey,JSON.stringify(output))}catch{/* session only */}
+  globalThis.__tpAudio?.applyLayers?.()
+}
+export function resetLayers(){
+  current=levels()
+  try{localStorage.removeItem(key)}catch{/* session only */}
+  globalThis.__tpAudio?.applyLayers?.()
+}
+
+// A single explicit speaker downmix includes even hard-panned sources.
+export function applyOutput(node,limiter,trim){
+  node.channelCountMode='explicit'
+  node.channelCount=output.mono?1:2
+  limiter.threshold.setTargetAtTime(output.gentle?-20:-10,node.context.currentTime,.04)
+  // Compensate for automatic makeup gain in the Web Audio compressor.
+  trim?.gain.setTargetAtTime(output.gentle ? .63 : 1,node.context.currentTime,.04)
+}
+export function crowdBalance(weight,talking,fishing,gentle=output.gentle){
+  const busy=Math.max(0,Math.min(1,weight||0))
+  const focus=talking?.32:fishing?.63:1
+  return {market:busy*focus*(gentle?.48:.85),bed:(1-.18*busy)*(gentle?.73:1),
+    incidental:(1-.26*busy)*(gentle?.68:1)}
+}
