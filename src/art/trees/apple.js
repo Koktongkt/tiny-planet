@@ -20,7 +20,7 @@ const apple = (around, up) => { const g = new THREE.SphereGeometry(1, around, up
     p.setXYZ(i, p.getX(i) * low, y * .92 - (y > 0 ? .3 * Math.max(0, 1 - r / .5) : 0), p.getZ(i) * low) }
   g.computeVertexNormals(); return g }
 const FRUIT = [apple(12, 9), apple(8, 6), SPHS[3]]
-const LEAF = new THREE.SphereGeometry(1, 7, 4)
+const LEAF = new THREE.SphereGeometry(1, 7, 4), STEM = new THREE.CylinderGeometry(1, 1, 1, 5, 1)
 const UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1)
 
 function bough(k, o, from, to, r) {
@@ -36,7 +36,7 @@ function trunk(k, o, H, r) {
 export function appleFruit(k, pos, r, o = { tier: 0 }, i = 0) {
   k.add(FRUIT[o.tier], pos, i % 3 === 2 ? 'blush' : 'apple', { scale: [r, r, r], rot: [.18 * Math.sin(i * 3), i, .18 * Math.cos(i * 2)], hi: .22, shade: .2, out: o.tier === 0 })
   if (o.tier) return
-  k.stick([r * .075, r * .62], [pos[0], pos[1] + r * .82, pos[2]], 'stem', { out: false })
+  k.add(STEM, [pos[0], pos[1] + r * .82, pos[2]], 'stem', { scale: [r * .075, r * .62, r * .075], out: false })
   k.add(LEAF, [pos[0] + Math.sin(i * 2) * r * .42, pos[1] + r * 1.02, pos[2] + Math.cos(i * 2) * r * .42], 'sprig', { scale: [r * .24, r * .07, r * .46], rot: [-.35, i * 2, 0], order: 'YXZ', out: false })
 }
 // lobes: [x, y, z, radius, colour, flatness]

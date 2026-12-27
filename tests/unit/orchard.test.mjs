@@ -17,6 +17,8 @@ import { menu, portions } from '../../src/kitchen/meals.js'
 import { places } from '../../src/making/projects.js'
 import { APPLE_IDS } from '../../src/art/trees/apple.js'
 import { treeGeo } from '../../src/art/trees/kit.js'
+import { composeStatic } from '../../src/props/kit.js'
+import '../../src/props/items/orchard.js'
 addBlockers('orchard', ORCHARD_BLOCKERS)
 const free = (n) => !insideBlocker(n, { who: 'player', grow: bodyRadius.player })
 
@@ -78,4 +80,8 @@ test('the trees are rooted, light, and cheaper with distance', () => {
     assert.ok(tris(near.body) > tris(mid.body) && tris(mid.body) > tris(far.body) && tris(far.body) > tris(orbit.body), id)
     near.body.computeBoundingBox(); const { min } = near.body.boundingBox; assert.ok(min.y < .02 && min.y > -.09, `${id} ${min.y}`)
   }
+})
+test('the hay, fence and fruit pieces stay light', () => {
+  const tris = id => { let n = 0; composeStatic(k => k.use(id, new THREE.Matrix4(), {})).traverse(m => { if (m.isMesh) n += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3 }); return n }
+  for (const [id, cap] of [['hayRound', 5000], ['haySquare', 2500], ['railBay', 3500], ['appleBasket', 10000], ['appleCrate', 10500], ['pickLadder', 4000]]) assert.ok(tris(id) < cap, `${id} ${tris(id)}`)
 })
