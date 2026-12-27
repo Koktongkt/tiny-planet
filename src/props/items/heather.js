@@ -59,20 +59,21 @@ const SPIKE = () => bakeShape('heathSpike', () => lathe([[.45, 0], [.95, .14], [
 const SPIKE_LO = () => bakeShape('heathSpikeLo', () => lathe([[.6, 0], [.95, .35], [.7, .65], [.02, 1]], 4))
 const COUNT = [32, 20, 9], LUMPS = [7, 4, 1]
 const LILAC = ['lilac', 'lilac2', 'lilac3', 'lilac4'], PINK = ['pink', 'pink2', 'pink3', 'pink4']
-function heather(k, { tier = 0, tall = 1, cols = LILAC }) {
+// rim: only the spikes, inked: nothing but the outline that shows while she could pick them (world/growing.jsx)
+function heather(k, { tier = 0, tall = 1, cols = LILAC, rim = false }) {
   const n = COUNT[tier], lumps = LUMPS[tier]
-  if (lumps === 1) k.ball([.19, .1, .19], [0, .03, 0], 'leaf', { lo: [7, 4] })
+  if (rim) ; else if (lumps === 1) k.ball([.19, .1, .19], [0, .03, 0], 'leaf', { lo: [7, 4] })
   else for (let i = 0; i < lumps; i++) { const a = i * 2 * PI / (lumps - 1), q = i ? .105 : 0; k.ball([.092, .066, .088], [sin(a) * q, .04 + (i ? 0 : .018), cos(a) * q], i % 2 ? 'leaf2' : 'leaf', { lo: tier ? [7, 5] : [9, 6] }) }
   const wide = [.0165, .022, .046][tier]
   for (let i = 0; i < n; i++) {
     const a = i * 2.4 + 1, q = .18 * sqrt((i + .4) / n), h = (.082 + .026 * abs(sin(i * 5.3 + 1))) * tall * (tier === 2 ? .92 : 1), t = q * 3.4
-    k.add(tier ? SPIKE_LO() : SPIKE(), [sin(a) * q, .088 - q * q * 1.7, cos(a) * q], cols[(i * 7) % cols.length], { scale: [wide, h, wide], rot: [cos(a) * t, 0, -sin(a) * t], out: false, shade: .12 })
+    k.add(tier ? SPIKE_LO() : SPIKE(), [sin(a) * q, .088 - q * q * 1.7, cos(a) * q], cols[(i * 7) % cols.length], { scale: [wide, h, wide], rot: [cos(a) * t, 0, -sin(a) * t], out: rim, shade: .12 })
   }
 }
 prop('heathHeather', 'Heather', [.42, .19, .42], (k, o) => heather(k, { tier: o.tier, cols: o.pink ? PINK : LILAC }), { tier: 0, pink: false })
 // the ones she picks stand taller than the drift around them
-prop('heathSprigs', 'Tall heather to pick', [.4, .26, .4], k => heather(k, { tall: 1.5, cols: ['lilac2', 'lilac', 'pink2', 'lilac3'] }))
-prop('heathWhite', 'White heather', [.4, .26, .4], k => heather(k, { tall: 1.5, cols: ['white', 'white2', 'white'] }))
+prop('heathSprigs', 'Tall heather to pick', [.4, .26, .4], (k, { rim }) => heather(k, { rim, tall: 1.5, cols: ['lilac2', 'lilac', 'pink2', 'lilac3'] }), { rim: false })
+prop('heathWhite', 'White heather', [.4, .26, .4], (k, { rim }) => heather(k, { rim, tall: 1.5, cols: ['white', 'white2', 'white'] }), { rim: false })
 
 // ---- bluebells: nodding heads on bent stems. The bells carry the petal tint, so autumn and winter fold them away ----
 const BELL = (n) => bakeShape('heathBell' + n, () => lathe([[.1, 1], [.72, .8], [.68, .25], [1.05, 0]], n))

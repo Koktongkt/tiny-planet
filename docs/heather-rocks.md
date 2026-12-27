@@ -13,7 +13,7 @@ by hand that she can climb (over round boulders and a leaning slab), mostly lila
 | Daily picking, and where the white heather flowers | [heatherWork.js](../src/world/heatherWork.js), pure |
 | What she does there | [HeatherPlay.jsx](../src/world/HeatherPlay.jsx) |
 | Hopping up from stone to stone | [hop.js](../src/world/hop.js) (timing, pure) and [hopSeat.js](../src/world/hopSeat.js), shared with the [orchard](orchard.md) and the [glade](toadstool-glade.md) |
-| Picking a clump, and drawing those still there | `gather` and `Growing` in [growing.jsx](../src/world/growing.jsx), shared with the glade |
+| Picking a clump, drawing those still there, and the ivory outline and glint on the nearest | `gather`, `Growing` and `findsAt` in [growing.jsx](../src/world/growing.jsx), shared with the glade |
 | Finds and recipes | [fieldSet.js](../src/collections/fieldSet.js) (area "Heather rocks"), [islandPlan.json](../src/collections/islandPlan.json) |
 
 Checks: `node --test tests/unit/heather-rocks.test.mjs tests/unit/toadstool-glade.test.mjs tests/unit/orchard.test.mjs tests/unit/field-plus.test.mjs`.

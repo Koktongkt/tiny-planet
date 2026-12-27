@@ -212,6 +212,10 @@ This pass defines recipes and progression. The full crafting menu, stations, kit
 Use [the shared find cue](../src/collections/findCue.js) in the outdoor pickup loop. KT locked in a small ivory edge glint on exposed finds, a raised glint among meadow or forest vegetation and on rice and reeds, and a warm highlight following the item's silhouette. Use the same cue for rare and common finds. Keep fishing rings and separate activity prompts intact.
 
 - One nearest visible, live land find within 1.75 world units. The interaction target has priority. Fade the glint when targeted, retain the rim, and release both for pickup. Retain the original silhouette if the player obscures the item.
+- Clumps that grow in a nature place (lilac bonnets, shelf mushrooms, heather, cloudberries) use the same cue and the same small pick-up label.
+  Give the clumps `findsAt(…)` and `<Growing finds>` in [growing.jsx](../src/world/growing.jsx), and put the clump on its prompt as `find`. The
+  nearest one then steps out of its instances as a model of its own while it is lit. A second action at the same clump, such as sitting on the
+  log, keeps the larger bubble. Hay and ring dust are activities, so they keep theirs too.
 - One shimmer about every 4.65 seconds, phased by spot. Respect reduced motion. At full night reduce glint opacity by 32% and rim strength by 53%. Add no light, shadow or pointer target.
 - The world owns one reusable sprite and texture and borrows geometry. Only its rim material copies change. Restore the original material on exit and dispose the copies and texture on unmount.
 - Run `node --test tests/unit/find-cue.test.mjs`. In field review, compare wheat, field peas and a night find on approach, in reach, then after gathering. Verify the empty bed stays unmarked and the item reaches inventory.

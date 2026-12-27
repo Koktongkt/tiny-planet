@@ -8,8 +8,9 @@ import '../props/items/heather.js'
 import { Cull } from '../zones.jsx'
 import { NEAR } from '../game/near.js'
 import { atPlanet } from '../game/prompt/anchors.js'
+import { ITEMS } from '../game/items.js'
 import { G } from '../game/store.js'
-import { Growing, gather } from './growing.jsx'
+import { Growing, findsAt, gather } from './growing.jsx'
 import { hopper, rustle } from './hopSeat.js'
 import { handsFree } from './shakeTrees.jsx'
 import { CLIMB, HEATH, HOME_S, TORS, WAYS, heathPoint } from './heatherLayout.js'
@@ -35,12 +36,12 @@ export const climb = (P, i) => seat.climb(P, tors[i])
 // ---------- picking ----------
 const matrix = ({ n, spin, s }) => { const at = place(n, -.006, spin); return new THREE.Matrix4().compose(at.pos, at.q, new THREE.Vector3().setScalar(HOME_S * s)) }
 const growing = {
-  heather: { list: SPRIGS, prop: 'heathSprigs', name: 'the tall heather', high: .16 },
-  cloudberry: { list: CLOUDBERRIES, prop: 'cloudberries', name: 'the cloudberries', high: .16 },
-  white_heather: { list: WHITES, prop: 'heathWhite', name: 'the lucky white heather', high: .16 },
+  heather: { list: SPRIGS, prop: 'heathSprigs', wide: true, high: .16 },
+  cloudberry: { list: CLOUDBERRIES, prop: 'cloudberries', high: .16 },
+  white_heather: { list: WHITES, prop: 'heathWhite', wide: true, high: .16 },
 }
 for (const [item, g] of Object.entries(growing)) {
-  g.at = g.list.map(matrix); g.pos = g.at.map((m, i) => new THREE.Vector3().setFromMatrixPosition(m).addScaledVector(g.list[i].n, g.high))
+  g.at = g.list.map(matrix); g.finds = findsAt(item, g.at, g); g.pos = g.at.map((m, i) => new THREE.Vector3().setFromMatrixPosition(m).addScaledVector(g.list[i].n, g.high))
   g.there = (i) => ready(G.s.taken, item, i, G.s.day, g.list.length)
 }
 export function pick(P, item, i) {
@@ -52,13 +53,13 @@ function offer({ P, consider }) {
   if (!handsFree(P) || P.n.distanceToSquared(HEATH) > .1) return
   for (const [item, g] of Object.entries(growing)) g.list.forEach((s, i) => {
     const d = P.n.distanceTo(s.n) * R
-    if (d < .36 && g.there(i)) consider({ kind: 'ext', id: `heath-${item}-${i}`, icon: item, verb: 'Pick', name: g.name, at: atPlanet(g.pos[i], .08), act: () => pick(P, item, i) }, d * .6, .36)
+    if (d < .36 && ITEMS[item] && g.there(i)) consider({ kind: 'ext', id: `heath-${item}-${i}`, icon: item, verb: 'Pick', name: ITEMS[item].name, at: atPlanet(g.pos[i], .08), act: () => pick(P, item, i), find: g.finds[i] }, d * .6, .36)
   })
   for (const t of tors) { const d = P.n.distanceTo(t.first.n) * R - t.first.r; if (d < REACH) consider({ kind: 'ext', id: `heath-climb-${t.i}`, icon: 'boots', verb: 'Climb', name: 'the stones', at: atPlanet(t.door, .1), act: () => climb(P, t.i) }, Math.max(0, d), REACH) }
 }
 export function HeatherPlay() {
   useEffect(() => { NEAR.add(offer); return () => { NEAR.delete(offer); seat.release() } }, [])
   useFrame((_, dt) => seat.step(dt))
-  return <><Cull n={HEATH} d={13}>{Object.entries(growing).map(([item, g]) => <Growing key={item} item={item} prop={g.prop} at={g.at} there={g.there} />)}</Cull></>
+  return <><Cull n={HEATH} d={13}>{Object.entries(growing).map(([item, g]) => <Growing key={item} item={item} prop={g.prop} at={g.at} finds={g.finds} there={g.there} />)}</Cull></>
 }
 if (typeof window !== 'undefined') window.__heath = { climb, pick, hop: seat.hop, down: seat.down, tors, growing, at: HEATH }

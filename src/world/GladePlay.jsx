@@ -11,8 +11,9 @@ import { Cull } from '../zones.jsx'
 import { ACT } from '../act.js'
 import { NEAR } from '../game/near.js'
 import { atPlanet } from '../game/prompt/anchors.js'
+import { ITEMS } from '../game/items.js'
 import { G } from '../game/store.js'
-import { Growing, gather } from './growing.jsx'
+import { Growing, findsAt, gather } from './growing.jsx'
 import { BOUNCE } from './hop.js'
 import { hopper, rustle } from './hopSeat.js'
 import { depth } from './blockers.js'
@@ -35,11 +36,12 @@ export const sit = (P, i) => seat.climb(P, logs[i]), bounce = (P, i) => seat.cli
 const matrix = (n, spin, s) => { const at = place(n, -.006, spin); return new THREE.Matrix4().compose(at.pos, at.q, new THREE.Vector3().setScalar(HOME_S * s)) }
 const inWood = (s) => matrix(s.wood.n, s.wood.spin, s.wood.s).multiply(new THREE.Matrix4().makeRotationY(s.a).setPosition(s.x, s.y, s.z))
 const growing = {
-  bonnet: { list: BONNETS, prop: 'gladeBonnet', name: 'the lilac bonnets', at: BONNETS.map(b => matrix(b.n, b.spin, b.s)), high: .1 },
-  shelf_mushroom: { list: SHELVES, prop: 'gladeShelf', name: 'the shelf mushrooms', at: SHELVES.map(inWood), high: .02 },
+  bonnet: { list: BONNETS, prop: 'gladeBonnet', at: BONNETS.map(b => matrix(b.n, b.spin, b.s)), high: .1 },
+  shelf_mushroom: { list: SHELVES, prop: 'gladeShelf', at: SHELVES.map(inWood), high: .02, out: .05 },
 }
 for (const [item, g] of Object.entries(growing)) {
   g.pos = g.at.map((m, i) => new THREE.Vector3().setFromMatrixPosition(m).addScaledVector(g.list[i].n, g.high))
+  g.finds = findsAt(item, g.at, g)
   g.there = (i) => ready(G.s.taken, item, i, G.s.day)
 }
 const dust = ground(GLADE)
@@ -65,7 +67,7 @@ function offer({ P, consider }) {
   const taken = G.s.taken, day = G.s.day
   for (const [item, g] of Object.entries(growing)) g.list.forEach((s, i) => {
     const d = P.n.distanceTo(s.n) * R
-    if (d < .36 && ready(taken, item, i, day)) consider({ kind: 'ext', id: `glade-${item}-${i}`, icon: item, verb: 'Pick', name: g.name, at: atPlanet(g.pos[i], .06), act: () => pick(P, item, i), alt: item === 'shelf_mushroom' && s.wood.hw ? { verb: 'Sit on the log', icon: 'boots', act: () => sit(P, s.wood.i) } : null }, d * .6, .36)
+    if (d < .36 && ITEMS[item] && ready(taken, item, i, day)) consider({ kind: 'ext', id: `glade-${item}-${i}`, icon: item, verb: 'Pick', name: ITEMS[item].name, at: atPlanet(g.pos[i], .06), act: () => pick(P, item, i), find: g.finds[i], alt: item === 'shelf_mushroom' && s.wood.hw ? { verb: 'Sit on the log', icon: 'boots', act: () => sit(P, s.wood.i) } : null }, d * .6, .36)
   })
   for (const l of logs) { const d = -depth(l.box, P.n); if (d < REACH) consider({ kind: 'ext', id: `glade-log-${l.i}`, icon: 'boots', verb: 'Sit', name: 'on the mossy log', at: atPlanet(l.pos, l.top + .06), act: () => sit(P, l.i) }, Math.max(0, d), REACH) }
   for (const b of bigs) { const d = P.n.distanceTo(b.n) * R - b.r; if (d < REACH) consider({ kind: 'ext', id: `glade-bounce-${b.i}`, icon: 'boots', verb: 'Bounce', name: 'on the big toadstool', at: atPlanet(b.pos, b.top + .06), act: () => bounce(P, b.i) }, Math.max(0, d), REACH) }
@@ -89,6 +91,6 @@ function BigToads() {
 export function GladePlay() {
   useEffect(() => { NEAR.add(offer); return () => { NEAR.delete(offer); seat.release() } }, [])
   useFrame((_, dt) => seat.step(dt))
-  return <><Cull n={GLADE} d={13}><BigToads />{Object.entries(growing).map(([item, g]) => <Growing key={item} item={item} prop={g.prop} at={g.at} there={g.there} />)}</Cull></>
+  return <><Cull n={GLADE} d={13}><BigToads />{Object.entries(growing).map(([item, g]) => <Growing key={item} item={item} prop={g.prop} at={g.at} finds={g.finds} there={g.there} />)}</Cull></>
 }
 if (typeof window !== 'undefined') window.__glade = { sit, bounce, pick, hop: seat.hop, down: seat.down, again: seat.again, logs, bigs, growing, at: GLADE }
