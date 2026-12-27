@@ -91,7 +91,10 @@ function harbourBird(index){
  function avoid(hulls,dt){
    const close=hulls&&(offshore.distanceToSquared(hulls[0])<(.94/R)**2||
      offshore.distanceToSquared(hulls[1])<(.97/R)**2)
-   if(close&&state==='water')start('solo')
+   if(close&&state==='water'){
+     start('solo')
+     if(root.parent?.visible)globalThis.__tpAudio?.foley?.('wing',normal,root,()=>state==='solo'&&root.parent?.visible)
+   }
    if(close&&state==='solo'&&time+dt>=circuitTime[index])time-=circuitTime[index]
    alert=MathUtils.clamp(alert+(close?2.6:-.85)*dt,0,1)
  }

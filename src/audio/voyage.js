@@ -1,0 +1,68 @@
+import {spans} from './voyageIndex.js'
+import {nextTake} from './foley.js'
+
+// A quarter turn before maximum dip the blades enter the lake.
+// Sample the unwrapped angle, never queue missed strikes after a pause.
+export function voyageMotion(play,wake){
+  let lastRow,beat,mode,driving
+  return function tick(player,enabled){
+    const row=enabled&&player?.rowing
+    const sea=enabled&&player?.sailing&&player.skiff
+    const stroke=row&&Math.floor((row.phase+Math.PI/2)/(2*Math.PI))
+    const drive=row&&row.castOff===1&&row.fold<.2&&row.power>.15
+    if(drive){
+      if(row===lastRow&&driving?stroke===beat+1:row.phase<.5)play('oar',.62*row.power)
+    }
+    if(sea?.mode==='launch'&&mode==='boarded')play('dock',.38)
+    if(sea?.mode==='ashore'&&mode==='dock')play('dock',.64)
+    const speed=row?row.speed*.43:sea?Math.abs(sea.v):0
+    wake(Math.min(1,speed))
+    lastRow=row
+    driving=drive
+    beat=stroke
+    mode=sea?.mode
+  }
+}
+
+export function voyage(ctx,bus){
+  const controller=new AbortController(),live=new Set(),last={}
+  let buffer,loop
+  const ready=fetch(new URL('./voyage.mp3',import.meta.url),{signal:controller.signal})
+    .then(r=>{if(!r.ok)throw Error('Boat audio unavailable');return r.arrayBuffer()})
+    .then(data=>ctx.decodeAudioData(data))
+    .then(b=>{if(!controller.signal.aborted)buffer=b}).catch(()=>{})
+  function play(key,level){
+    if(!buffer)return
+    const takes=spans[key]
+    const [off,len]=takes[last[key]=nextTake(takes.length,last[key])]
+    const s=ctx.createBufferSource(),g=ctx.createGain()
+    const voice={s,g}
+    s.buffer=buffer
+    g.gain.value=level
+    s.connect(g);g.connect(bus)
+    live.add(voice)
+    s.onended=()=>{live.delete(voice);s.disconnect();g.disconnect()}
+    if(key==='hull'){
+      s.loop=true;s.loopStart=off;s.loopEnd=off+len
+      s.start(ctx.currentTime,off)
+    }else s.start(ctx.currentTime,off,len)
+    return voice
+  }
+  function wake(speed){
+    const t=ctx.currentTime
+    if(speed>.015){
+      loop??=play('hull',0)
+      loop?.g.gain.setTargetAtTime(.41*speed,t,.15)
+      loop?.s.playbackRate.setTargetAtTime(.76+.34*speed,t,.22)
+    }else if(loop){
+      loop.g.gain.setTargetAtTime(0,t,.065)
+      loop.s.stop(t+.34)
+      loop=null
+    }
+  }
+  return {ready,tick:voyageMotion(play,wake),play,dispose(){
+    controller.abort()
+    for(const {s,g} of live){s.stop();s.disconnect();g.disconnect()}
+    live.clear();buffer=null;loop=null
+  }}
+}

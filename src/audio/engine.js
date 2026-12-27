@@ -44,7 +44,8 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
   // Roof impacts bypass indoor filtering, but respect the ambience slider.
   const roof = G(0), roofLP = F('lowpass', 3800, 0.5); chain(roof, roofLP, buses.ambience)
   // Stage C: the little train — its own bus (rumble, wheel roll, scheduled rail clacks, whistle, brake hiss)
-  const train = G(0); train.connect(amb)
+  const train = G(0), railPan=pan(0), railTone=F('lowpass',12000,.5)
+  chain(train,railTone,railPan,amb)
   const steps = [...N.steps]
   let windLP = null
 
@@ -226,18 +227,26 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
     muffle.frequency.setTargetAtTime(500 + 17500 * m.muffle * m.muffle, t, tc)
     // train: bus = proximity (riding = close), rumble/roll follow speed; edges of speed fire the whistle + brake once
     const sp = m.trainSpeed || 0, tr = Math.min(1, (m.train || 0) * (1 + 0.6 * (m.riding || 0)))
-    train.gain.setTargetAtTime(0.9 * tr * (m.rail ? 1-.2*m.rail.night : 1), t, tc * 2); tRumble.gain.setTargetAtTime(0.25 + 0.55 * sp, t, tc); tRoll.gain.setTargetAtTime(0.12 * sp * sp, t, tc)
+    railPan.pan?.setTargetAtTime(m.trainPan||0,t,.16)
+    railTone.frequency.setTargetAtTime(750+11250*Math.sqrt(tr),t,.24)
+    train.gain.setTargetAtTime(0.9 * tr * (m.rail ? 1-.2*m.rail.night : 1), t, tc * 2); tRumble.gain.setTargetAtTime(0.056 + 0.26 * sp, t, tc); tRoll.gain.setTargetAtTime(0.095 * sp * sp, t, tc)
     const pv = S.trainV
     if(m.rail){
       const quiet=1-.38*m.rail.night
       const cues=railwayCues(S.previousRail,m.rail)
       S.previousRail=m.rail
       if(tr>.02){
-        if(pv>.31 && sp<=.31)brake(t+.02,.086*quiet)
+        if(pv>.31 && sp<=.31 && S.previousRailTime!=null && m.rail.time>S.previousRailTime && m.rail.time-S.previousRailTime<.6){
+          brake(t+.02,.086*quiet)
+          voice(train,t,1450,680,.42,.009*quiet,0)
+          burst(train,t+.13,'bandpass',940,.62,.83,.075*quiet,0,.12)
+        }
         for(const cue of cues){
           if(cue==='depart')whistle(t+.02,.056*quiet,m.rail.night>.5?[[0,.63]]:[[0,.36],[.49,.74]])
           if(cue==='chuff' && sp>.04){
-            burst(train,t,'bandpass',560+240*sp,.76,.19,.135*quiet,0,.018)
+            const accent=m.rail.beat%4===0?1:.78
+            burst(train,t,'bandpass',560+240*sp,.76,.19,.135*quiet*accent,0,.018)
+            burst(train,t+.04,'highpass',1150,.53,.24-.1*sp,.054*quiet*accent,0,.025)
             voice(train,t,108,54,.125,.048*quiet,0)
           }
           if(cue==='open'||cue==='close'){
@@ -253,6 +262,7 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
           }
         }
       }
+      S.previousRailTime=m.rail.time
       S.trainV=sp
       return
     }

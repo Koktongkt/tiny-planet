@@ -1,3 +1,4 @@
+import {voyage} from './voyage.js'
 import { contactBank } from './contacts.js'
 import { outdoorGround } from './ground.js'
 import { villageLife } from './villageLife.js'
@@ -57,6 +58,7 @@ export function startAudio(opts = {}) {
   const position = (source, range, L = getL()) => L.inside ? { gain: 0, pan: 0 } : spatial(L.n, source, L.right, R, range)
   const market = marketAmbience(ctx, crowd.input), bees = beeHum(ctx, E.wildlife)
   const contacts=contactBank(ctx)
+  const boats=voyage(ctx,E.sfx)
   const S = createSfx(ctx, E.sfx, E.buses); S.ground=outdoorGround; S.steps = createSteps(ctx, E.buses.footsteps,undefined,contacts); S.pip = createPip(ctx, dog.input); S.mochi = createMochi(ctx, cat.input); const H = hookGame(S) // S.steps: her recorded footsteps (a small sprite, fetched now)
   const voices=recordedReactions(ctx)
   S.dialogue = dialogueVoice(ctx, E.buses.villagers, R, () => !SET.muted && SET.volume > 0 && SET.sfx > 0 && !document.hidden, voices)
@@ -75,7 +77,7 @@ export function startAudio(opts = {}) {
     const { gain, pan } = position(o.source, o.range)
     return gain > 0 && S.play(name, { ...o, pan, vol: gain * (o.vol ?? 1) })
   }
-  window.__tpAudio = { position, activity:bank.play, stopActivity:bank.stop, applyLayers: E.applyLayers, wildlife: E.wildlife, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx, pip, mochi, roofChirp: E.roofChirp }
+  window.__tpAudio = { boat:boats.play, position, activity:bank.play, stopActivity:bank.stop, applyLayers: E.applyLayers, wildlife: E.wildlife, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx, pip, mochi, roofChirp: E.roofChirp }
   S.warm()
   S.foley=foley(ctx,E.buses,R,()=>!SET.muted&&SET.volume>0&&SET.sfx>0&&!document.hidden&&ctx.state==='running')
   window.__tpAudio.foley=S.foley.play
@@ -114,6 +116,7 @@ export function startAudio(opts = {}) {
       const L = getL(), Z = getZ(L), now = ctx.currentTime
       S.foley.tick(L,!!(window.__talk?.open||window.__fishSt))
       const outdoors = !L.inside && L.mode !== 'orbit' && !SET.muted && SET.volume > 0 && !document.hidden
+      boats.tick(window.__player,outdoors)
       dog.move(position(window.__dog?.n, Infinity, L).pan)
       const h = window.__home
       cat.move(h?.inside && h.hp && window.__cat ? .75*Math.tanh((window.__cat.x-h.hp.x)*1.5) : 0)
@@ -142,7 +145,7 @@ export function startAudio(opts = {}) {
     mute(b = true) { SET.muted = !!b; persist(); applyMaster() },
     sfx: fx,
     get settings() { return { ...SET } },
-    dispose() { S.steps.dispose(); contacts.dispose(); S.foley.dispose(); S.dialogue.dispose(); S.pip.dispose(); S.mochi.dispose(); S.dispose(); bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
+    dispose() { boats.dispose(); S.steps.dispose(); contacts.dispose(); S.foley.dispose(); S.dialogue.dispose(); S.pip.dispose(); S.mochi.dispose(); S.dispose(); bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
   }
   let chip = null
   if (opts.chip !== false) import('./chip.js').then(m => { if (API) chip = m.mountChip(API, getAudioSettings, onAudioSettings) })
@@ -181,6 +184,6 @@ export function mixFor(L, Z, attention = 1) {
     river: current, bubbles: current * .9, lake: water * Z.lake,
     muffle: inside ? (house ? .12 : .23) : 1,
     // Stage C train: proximity (orbit = distant toy, indoors = faint), speed 0..1, riding = she's aboard (closer, louder)
-    train: (Z.riding ? 1 : (Z.train || 0)) * (orbit ? 0.3 : inside ? 0.25 : 1), trainSpeed: Z.trainSpeed || 0, ...(Z.rail?{rail:Z.rail}:{}), riding: Z.riding ? 1 : 0,
+    train: (Z.riding ? 1 : (Z.train || 0)) * (orbit ? 0.3 : inside ? 0.25 : 1), trainPan: Z.trainPan || 0, trainSpeed: Z.trainSpeed || 0, ...(Z.rail?{rail:Z.rail}:{}), riding: Z.riding ? 1 : 0,
   }
 }

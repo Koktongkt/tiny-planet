@@ -48,3 +48,14 @@ export function victim(live, incoming) {
   }
   return index
 }
+
+// Keep the nearby wheels present and leave a soft tail across the meadow.
+export function trainField(u,cars,right,radius,riding){
+  if(riding)return {train:1,trainPan:0}
+  let train=0,trainPan=0
+  for(const car of cars){
+    const p=spatial(u,car?.position,right,radius,7.6)
+    if(p.gain>train){train=p.gain;trainPan=p.pan}
+  }
+  return {train:Math.min(1,train*7.6/7)**2,trainPan:trainPan*.81}
+}

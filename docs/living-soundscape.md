@@ -149,3 +149,14 @@ Use foleyIndex.js offsets in seconds for the two mono banks (34 wildlife and 24 
 | 39 | Play a display or ledger sound once per successful museum batch. Individual direct donations retain their own feedback. |
 
 Keep effects independent from music on every platform. Share one mono bank of 33 slices across movement and activities, rotate takes, and retain existing fallback sounds during decoding or load failure. Release the buffer on teardown. At 48 kHz the decoded bank takes about 3.7 MiB. Check timing, cancellation, surface selection and catalog coverage with `node --test tests/unit/audio-i.test.mjs`.
+
+## Milestone J — trains, boats and encounters
+
+| Phase | Runtime contract |
+| --- | --- |
+| 40 | Use the nearest carriage and camera right for stereo position. Fade from 0.6 to 7.6 world units, filter at distance and centre on board. Keep the wheel clock, station doors, whistle, night reduction and eight-second dwell in sync with railway time. |
+| 41 | Use the unwrapped rowing phase to trigger a stroke at blade entry. Reduce wake with speed, suppress folded strokes and play dock contact only on accepted, voluntary landings. |
+| 42 | Use absolute skiff velocity, including reverse, to control a single looping wake. Release and mooring impacts follow actual helm transitions. Stop and fade when ashore or entering orbit. |
+| 43 | A close hull flushing a swimming gull adds wings to its existing call. A nearby rower hears a quieter return from the lake seal on the west column's answering pulse. Respect the existing encounter gates. |
+
+Route railway through ambience, boat contacts and hull through effects, and gull wings through animals. Keep all independent of the score. The mono voyage bank holds four strokes, three hull contacts and a crossfaded wake. Release it with the audio graph. Never replay a missed event after a load or interruption.

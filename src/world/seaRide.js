@@ -20,6 +20,7 @@ export function seaRide(save,changed){
    const finish=on?waterline-R+.11:height(end)+harbourLift(end)
    transfer={start,finish,from,end,on,target,time:0}
    player.sailing=true
+   player.skiff=p
    player.target=null
    player.move=player.gs=player.vy=player.v=0
  }
@@ -63,7 +64,7 @@ export function seaRide(save,changed){
      const lift=a.on?waveHeight(a.target,swell)+vesselHeave(a.target,swell):0
      player.h=a.start+(a.finish+lift-a.start)*u+.097*Math.sin(Math.PI*t)-height(player.n)
      player.fwd.subVectors(a.end,a.from).projectOnPlane(player.n).normalize()
-     if(t===1){player.sailing=a.on;transfer=null}
+     if(t===1){player.sailing=a.on;if(!a.on)player.skiff=null;transfer=null}
      return
    }
    const n=normal(p.x,p.z),f=heading(p,n)

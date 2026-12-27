@@ -76,6 +76,7 @@ export function board(p,animate=false){
     entry,
     leave(force=false){
       if(!force&&!canLand(p))return false
+      if(!force)globalThis.__tpAudio?.boat?.('dock',.49)
       p.n.copy(entry);p.fwd.copy(facing);p.face.copy(facing)
       p.target=null;p.h=pierLift(entry);p.vy=p.gs=p.move=0;p.rowing=null
       return true

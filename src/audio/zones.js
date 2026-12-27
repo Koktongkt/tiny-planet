@@ -1,3 +1,4 @@
+import {trainField} from './spatial.js'
 import { FARM_C } from '../beefarm/layout.js'
 import { spatial } from './spatial.js'
 import {passenger,railTour} from '../world/railway.js'
@@ -69,12 +70,11 @@ export function zonesAt(L) {
     breeze: c(coastalWind.value), gust: gust ? c(gust.gain * force) : 0, gustPan: gust?.pan || 0,
     bees, marketPan: spatial(u, VILLAGE, L.right, R).pan, market: OLD_WORLD ? 0 : near(u, VILLAGE, 2.5 / R, 1.7), river, lake, forest, village, meadow, hill, peak, sea, night: c(L.night ?? T.night), rain: c(rain), ...tr }
 }
-/** {train 0..1 (1 within ~0.6 units, fading over 4), trainSpeed 0..1, riding} — L.train / L.trainSpeed / L.riding override */
+/** {train 0..1 (1 within ~0.6 units, fading over 7), trainSpeed 0..1, riding} — L.train / L.trainSpeed / L.riding override */
 export function trainNear(u, L = {}) {
   const w = typeof window !== 'undefined' ? window : {}, cars = L.cars || (TRAIN.cars || []), RIDE = w.__scRide, TS = w.__sc && w.__sc.TS
-  let d = Infinity
-  for (const g of cars) { if (!g || !g.position) continue; const p = g.position, l = Math.hypot(p.x, p.y, p.z) || 1; d = Math.min(d, ang(u, { x: p.x / l, y: p.y / l, z: p.z / l }) * R) }
   const j=passenger.current
   const riding = L.riding ?? (j?j.mode==='riding':!!RIDE?.riding)
-  return { train: L.train ?? (riding ? 1 : c(1 - Math.max(0, d - 0.6) / 4) ** 1.5), trainSpeed: c(L.trainSpeed ?? (TS && typeof TS.speed === 'number' ? TS.speed : 0)), riding, ...(j?railwayMix(railTour,j.time,L.night??T.night):{}) }
+  const field=trainField(u,cars,L.right,R,riding)
+  return { trainPan:field.trainPan, train: L.train ?? field.train, trainSpeed: c(L.trainSpeed ?? (TS && typeof TS.speed === 'number' ? TS.speed : 0)), riding, ...(j?railwayMix(railTour,j.time,L.night??T.night):{}) }
 }
