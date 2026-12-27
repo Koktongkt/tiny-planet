@@ -1919,6 +1919,7 @@ function Traveller() {
     const ride = window.__scRide
     if (ride?.riding && !passenger.current) PST.seatSurface = ride.seatTop - ride.seat
     PST.air = HOME.inside || HOME.alt ? 0 : Math.max(0, P.h - floorLift(P.n)) // lets her contact shadow stay on the ground mid-jump
+    P.groundClearance = PST.air
     PST.furniture = HOME.inside ? HOME.pose : null
     if(P.sailing&&P.harbour.seated){PST.air=0;PST.seatSurface=.045}
     if(P.rowing){ PST.air=0; PST.seatSurface=.045 }

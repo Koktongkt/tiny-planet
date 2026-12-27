@@ -1,3 +1,5 @@
+import { contactBank } from './contacts.js'
+import { outdoorGround } from './ground.js'
 import { villageLife } from './villageLife.js'
 import { foley } from './foley.js'
 import { recordedReactions } from './recordedReactions.js'
@@ -54,7 +56,8 @@ export function startAudio(opts = {}) {
   const crowd = directional(ctx, E.amb)
   const position = (source, range, L = getL()) => L.inside ? { gain: 0, pan: 0 } : spatial(L.n, source, L.right, R, range)
   const market = marketAmbience(ctx, crowd.input), bees = beeHum(ctx, E.wildlife)
-  const S = createSfx(ctx, E.sfx, E.buses); S.steps = createSteps(ctx, E.buses.footsteps); S.pip = createPip(ctx, dog.input); S.mochi = createMochi(ctx, cat.input); const H = hookGame(S) // S.steps: her recorded footsteps (a small sprite, fetched now)
+  const contacts=contactBank(ctx)
+  const S = createSfx(ctx, E.sfx, E.buses); S.ground=outdoorGround; S.steps = createSteps(ctx, E.buses.footsteps,undefined,contacts); S.pip = createPip(ctx, dog.input); S.mochi = createMochi(ctx, cat.input); const H = hookGame(S) // S.steps: her recorded footsteps (a small sprite, fetched now)
   const voices=recordedReactions(ctx)
   S.dialogue = dialogueVoice(ctx, E.buses.villagers, R, () => !SET.muted && SET.volume > 0 && SET.sfx > 0 && !document.hidden, voices)
   const D = window.__audio = { ctx, E, S, H, ticks: 0, tickMs: 0, tickMax: 0, buildMs: 0, mix: null, music: null, scene: null }
@@ -65,13 +68,14 @@ export function startAudio(opts = {}) {
   // mochi(kind): Mochi's recorded 'meow' or 'mew' at her distance from her (synthesized meow until the sprite loads)
   const mochi = (kind, o = {}) => { const vol = (o.vol ?? 1) * mochiNear(window.__home, window.__cat); if (vol <= 0.01) return true
     return S.mochi.play(kind, { ...o, vol }) || S.play('meow', { ...o, vol: vol * (kind === 'mew' ? 0.6 : 1), rate: kind === 'mew' ? 1.25 : 1 }) }
-  const bank=activityBank(ctx,E.sfx,()=>!SET.muted&&SET.volume>0&&SET.sfx>0&&!document.hidden)
+  const bank=activityBank(ctx,E.sfx,()=>!SET.muted&&SET.volume>0&&SET.sfx>0&&!document.hidden,undefined,
+    name=>contacts.take(name)||S.foley?.sample(name))
   function fx(name, o) {
     if (!o?.source) return S.play(name, o)
     const { gain, pan } = position(o.source, o.range)
     return gain > 0 && S.play(name, { ...o, pan, vol: gain * (o.vol ?? 1) })
   }
-  window.__tpAudio = { position, activity:bank.play, applyLayers: E.applyLayers, wildlife: E.wildlife, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx, pip, mochi, roofChirp: E.roofChirp }
+  window.__tpAudio = { position, activity:bank.play, stopActivity:bank.stop, applyLayers: E.applyLayers, wildlife: E.wildlife, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx, pip, mochi, roofChirp: E.roofChirp }
   S.warm()
   S.foley=foley(ctx,E.buses,R,()=>!SET.muted&&SET.volume>0&&SET.sfx>0&&!document.hidden&&ctx.state==='running')
   window.__tpAudio.foley=S.foley.play
@@ -82,7 +86,7 @@ export function startAudio(opts = {}) {
     E.master.gain.setTargetAtTime(on ? SET.volume * AMB_LEVEL : 0, ctx.currentTime, tc)
     E.music.gain.setTargetAtTime(SET.music * MUSIC_LEVEL, ctx.currentTime, 0.6)
     M?.pause(!on || !SET.music)
-    if(!on||!SET.sfx) { bank.silence(); S.dialogue.stop(); S.foley.silence(); S.life.reset() }
+    if(!on||!SET.sfx) { bank.silence(); S.steps.silence(); S.dialogue.stop(); S.foley.silence(); S.life.reset() }
     E.sfx.gain.setTargetAtTime((SET.sfx ?? 0.8) * SFX_LEVEL, ctx.currentTime, 0.1)
     // 'interrupted' (iOS: call, Siri, lock screen) needs a resume too; arm.js retries on the next tap if this one is refused
     if (on) { if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {}) } else { clearTimeout(sus); sus = setTimeout(() => { if (SET.muted || document.hidden || !SET.volume) ctx.suspend().catch(() => {}) }, 800) }
@@ -138,7 +142,7 @@ export function startAudio(opts = {}) {
     mute(b = true) { SET.muted = !!b; persist(); applyMaster() },
     sfx: fx,
     get settings() { return { ...SET } },
-    dispose() { S.foley.dispose(); S.dialogue.dispose(); S.pip.dispose(); S.mochi.dispose(); S.dispose(); bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
+    dispose() { S.steps.dispose(); contacts.dispose(); S.foley.dispose(); S.dialogue.dispose(); S.pip.dispose(); S.mochi.dispose(); S.dispose(); bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
   }
   let chip = null
   if (opts.chip !== false) import('./chip.js').then(m => { if (API) chip = m.mountChip(API, getAudioSettings, onAudioSettings) })

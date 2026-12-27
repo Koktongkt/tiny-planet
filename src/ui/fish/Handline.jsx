@@ -1,7 +1,8 @@
 // Fishing by hand: drag back and flick to cast, flick up to strike, draw circles to wind, pull against a run. The bead shows each move, then follows the thumb along the same track.
 import React,{useEffect,useRef,useState} from 'react'
 import {handStep,handDt,autoHands,thumb,HANDS} from '../../systems/handline.js'
-import {activity} from '../../collections/activity.js'
+import {activity,stopActivity,captionActivity} from '../../collections/activity.js'
+import {fishingCue} from './fishingCue.js'
 import {aimCast} from './aim.js'
 import {TOUCH} from '../../touch.jsx'
 import {planetRef} from '../../common.jsx'
@@ -49,7 +50,10 @@ export default function Handline({cast,session:s,finish,cancel}){
     document.documentElement.classList.add('tp-handline')
     const g=thumb(Math.min(innerWidth,innerHeight),innerHeight),keys=new Set()
     let raf,last,ended=false,key='',tapped=false,letGo=false,wind=0,clicks=0,hadRun=false,heard=false
-    const fx=(name,o)=>{try{window.__tpAudio?.fx?.(name,o)}catch{/* Sound never interrupts a cast. */}}
+    const cue=event=>{
+      const {sound,level,caption}=fishingCue(event,s)
+      activity(sound,level,caption,'fishing')
+    }
     const buzz=ms=>{try{navigator.vibrate?.(ms)}catch{/* iPhone browsers have none. */}}
     const winding=()=>keys.has('KeyE')||keys.has('Space')||keys.has('Enter')
     function stop(){if(!ended&&!['caught','slipped'].includes(s.state)){ended=true;calls.current.cancel()}}
@@ -74,7 +78,7 @@ export default function Handline({cast,session:s,finish,cancel}){
         else if(s.state==='reel'){
           if(hold)i.turn=dt*1.55
           const run=s.run?s.runs.length+':'+s.run.n:false
-          if(run&&run!==hadRun){g.anchor();activity('water',.8,'Fish runs');buzz(24)}
+          if(run&&run!==hadRun){g.anchor();cue('run');buzz(24)}
           hadRun=run
           i.lean=keys.has('KeyA')||keys.has('ArrowLeft')?-1:keys.has('KeyD')||keys.has('ArrowRight')?1:g.lean()
           i.drag=keys.has('KeyS')||keys.has('ArrowDown')?1:keys.has('KeyW')||keys.has('ArrowUp')?-1:g.drag()
@@ -86,14 +90,19 @@ export default function Handline({cast,session:s,finish,cancel}){
           // Close the last bit of difference so the handle sits where the thumb is on its circle.
           const d=Math.atan2(Math.sin(g.phase-s.crank),Math.cos(g.phase-s.crank));s.crank+=d*Math.min(1,dt*10)
         }
-        if(Math.floor(s.clicks)>clicks){clicks=Math.floor(s.clicks);fx('reel',{rate:.86+s.tension*.5});buzz(4);if(!heard){heard=true;activity('reel',.2)}}
+        if(Math.floor(s.clicks)>clicks){
+          clicks=Math.floor(s.clicks)
+          if(!s.quiet){
+            try{window.__tpAudio?.fx?.('reel',{rate:.86+s.tension*.5,vol:.72})}catch{/* Optional audio. */}
+            buzz(4)
+          }
+          if(!heard){heard=true;captionActivity('Reel clicks')}
+        }
         if(prior!==s.state){
           g.rest()
-          if(s.state==='cast')activity('cast',.75)
-          if(s.state==='wait')activity('water',.6,'Float lands')
-          if(s.state==='bite'){activity('water',.52,'Fish bites');buzz(30)}
-          if(s.state==='reel')activity('water',.7,'Hooked')
-          if(s.state==='caught'){activity('water',.86,'Fish lands');buzz(18)}
+          if(s.state!=='lift')cue(s.state)
+          if(s.state==='bite')buzz(30)
+          if(s.state==='caught')buzz(18)
         }
       }
       const now=s.state+(s.run?.way||'')+(s.state==='wait'&&s.spook>0)
@@ -125,6 +134,7 @@ export default function Handline({cast,session:s,finish,cancel}){
     for(const [n,f] of Object.entries(on))window.addEventListener(n,f,{capture:true,passive:false})
     raf=requestAnimationFrame(step)
     return ()=>{
+      stopActivity('fishing')
       ended=true;cancelAnimationFrame(raf)
       document.documentElement.classList.remove('tp-handline')
       for(const [n,f] of Object.entries(on))window.removeEventListener(n,f,{capture:true})

@@ -137,3 +137,15 @@ The review build includes 26 voice banks with eight clips each. Grandma Fuku has
 34. Keep four simultaneous local effects across both banks. Update distance and pan at 10 Hz and fade interrupted sounds. Player dialogue and fishing suppress social replies and soften other activity. Silence close sounds indoors, in orbit and when hidden. Route work and voices to Villagers independently from the score.
 
 Use foleyIndex.js offsets in seconds for the two mono banks (34 wildlife and 24 work slices). Together they transfer about 448 KiB after activation and occupy about 8.4 MiB of decoded PCM at 48 kHz. Release both on graph teardown. Review mixes stay outside game assets. Test interruptions, rapid repeat contacts, camera turns, hidden sources, distance, mute and scene changes on each platform.
+
+## Milestone I — movement and activities
+
+| Phase | Trigger and playback |
+| --- | --- |
+| 35 | Schedule one step per planted foot. Choose grass, stone, wooden floor, bridge, shore sand or track gravel at contact. Add a wet layer outdoors while damp. Use clearance above the walkable surface so a raised deck remains audible. |
+| 36 | Match the grip to the gathered material and play the satchel separately at stow. Fireflies stay silent at grip. |
+| 37 | Follow workshop and kitchen actions, including sewing, hammering, chopping and stirring. Cancel pending sounds when leaving the activity. |
+| 38 | Follow handline transitions and reel motion. Quiet fishing keeps captions, uses 32% cue gain and skips reel clicks. Keep legacy bobber feedback separate. |
+| 39 | Play a display or ledger sound once per successful museum batch. Individual direct donations retain their own feedback. |
+
+Keep effects independent from music on every platform. Share one mono bank of 33 slices across movement and activities, rotate takes, and retain existing fallback sounds during decoding or load failure. Release the buffer on teardown. At 48 kHz the decoded bank takes about 3.7 MiB. Check timing, cancellation, surface selection and catalog coverage with `node --test tests/unit/audio-i.test.mjs`.

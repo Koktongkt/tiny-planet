@@ -6,7 +6,7 @@ import {Card,Frame,ListHead,Needs,more} from '../making/Frame.jsx'
 import {Rail,Title} from '../ui/pocket/parts.jsx'
 import {name,unlock} from '../ui/bag/inventory.js'
 import {Counter} from './Counter.jsx'
-import {activity,cookingSound,calmer} from '../collections/activity.js'
+import {activity,stopActivity,cookingSound,calmer} from '../collections/activity.js'
 import './kitchen.css'
 
 const featured=['soup','bread','cup','ball','stir','cake','iced','noodles']
@@ -32,13 +32,14 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,atBe
   function clear(){scope('All');query(null);only(false)}
   function stop(){
     const current=job.current
-    if(current){current.cleanup();current.session.cancel();job.current=null}
+    if(current){stopActivity('kitchen');current.cleanup();current.session.cancel();job.current=null}
   }
   useLayoutEffect(()=>stop,[])
   function cancel(){stop();play(null);tell('Cancelled · ingredients kept')}
   function finish(skip=false){
     const current=job.current
     if(!current)return
+    stopActivity('kitchen')
     current.cleanup();job.current=null;play(null)
     const result=current.session.finish({perfect:current.perfect,skip})
     if(!result){tell('Ingredients changed · try again');return}
@@ -70,7 +71,7 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,atBe
       const stage=t<.12?0:t<.30?1:t<.76?2:t<.9?3:4
       if(j.step!==stage){
         j.step=stage
-        if(stage===2||(!session.auto&&(stage===1||stage===3)))activity(cookingSound(r,actions[stage]),stage===2?.85:.5)
+        if(stage===2||(!session.auto&&(stage===1||stage===3)))activity(cookingSound(r,actions[stage]),stage===2?.85:.5,undefined,'kitchen')
       }
       play({stage,t,hot:t>=.48&&t<=.72,perfect:j.perfect,tried:j.tried,auto:session.auto,batch})
     }

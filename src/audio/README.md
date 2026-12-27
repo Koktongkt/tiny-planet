@@ -59,9 +59,9 @@ The other scene fields:
 ## SFX (`sfx.js` + `hooks.js`)
 - 56 recipes. Each is rendered into a cached mono AudioBuffer (24 kHz, ≤ 3 s) when it's first used, and all of them are pre-warmed in ≤ 4 ms idle slices after start.
 - Playback is one buffer source plus one gain, with at most 12 at once (the oldest lowest-priority eligible effect is replaced first).
-- Footsteps and fallback talk chirps have 3 seeded variants, played with a random rate between 0.92× and 1.08×.
+- Recorded footsteps rotate takes. Procedural fallback steps and talk chirps use seeded variants.
 
-Where each sound is triggered. Nothing below needs Codor's wiring; it is all hooked from the audio chunk.
+Trigger locations include the audio hooks and the activity components.
 
 | event | sound | hook |
 |---|---|---|
@@ -71,17 +71,17 @@ Where each sound is triggered. Nothing below needs Codor's wiring; it is all hoo
 | Pip's panting | the recorded loop (`pip.js`), level = `DOG.breath` × `pipNear` | 10 Hz, `hooks.js tick` |
 | Mochi's meows | recorded `meow` / `mew` (`mochi.js`), called by `Cat.jsx` as `__tpAudio.mochi(kind)` with her mouth opening in time: a mew when petted or coming to say hello, a meow when her bowl is filled, a chattering mew at a bird on the sill, now and then a squeak in a yawn; level from her distance to her in the room (`mochiNear`) | direct call |
 | Mochi's purr | the recorded loop (`mochi.js`), level = `CAT.purr` (petted, weaving round her ankles, kneading) × `mochiNear` | 10 Hz, `hooks.js tick` |
-| bobber lands / bite / reeling / catch / slipped | `plop`, `bite`, `reel` clicks (`Handline.jsx` plays them, higher as the line tightens), `catch`, `catch_rare` (koi, sea_bream), `catch_legend` (lake_lord), `slip` | diffs `window.__fishSt` (UI.jsx) |
+| fishing | Handline transitions and reel motion use activity sounds. Quiet mode retains captions, reduces gain and skips reel clicks. | Handline.jsx and fishingCue.js, with legacy bobber feedback in hooks.js |
 | dialogue | Wordless character profiles and reactions on the Villagers bus. See [Milestone G](../../docs/living-soundscape.md#milestone-g--villager-voices). | open, page, gift, completion |
 | panel open / close | `page` (journal), `ui_open`, `ui_close` | diffs `G.ui.panel` |
 | item into the bag / coins | `bag` (throttled), `coin` / `coin_spend` | diffs `G.s.inv` |
 | tutorial step | `tut` | diffs `G.s.tutorial.done` |
 | photo mode / shutter / saved | `photo_open`, `ui_close`; `shutter` then `photo_saved` when the promise resolves | `SC.PH.on`; wraps `SC.shutter` |
-| donate | `donate` (when it returns true) | wraps `SC.donate` |
+| donate | display or paper after success, once per batch | Exhibitions.jsx and liveC.js |
 | dig | `dig`, then `relic` (only when something was found) | wraps `SC.digAt` |
 | board / alight | `bell` / `alight` (the departure whistle stays in the engine's train bus) | diffs `__scRide.riding` |
 | gift / errand delivered | `gift` (or `slip` for a disliked gift), `quest` | wraps `SB.giveGift`, `SB.deliverErrand` |
-| footsteps | recorded steps (`steps.js`): grass, house floor (`wood`), pavement (`stone`: museum, village paths); rain on grass layers the synthesized `step_wet` under the grass step; the synthesized `step_*` recipes are the fallback until the sprite decodes | one step per footfall, at stride phase π/2 + kπ (legs furthest apart), predicted from `__player.phase` between ticks; off in orbit, panels, fishing, photo mode, on the train and on the bicycle |
+| footsteps | grass, wood, stone, bridge, sand and gravel with outdoor wet overlay | hooks.js schedules planted feet, ground.js resolves surfaces, steps.js plays recordings with fallback |
 
 ## Cost
 - Main thread:

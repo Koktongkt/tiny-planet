@@ -79,5 +79,11 @@ export function foley(ctx,buses,radius,enabled){
     if(social)voiceUntil=t+Math.max(1.55,duration+.35)
     return true
   }
-  return {ready,enabled,tick,play,silence,dispose(){controller.abort();silence();listener=null;delete buffers.fauna;delete buffers.village}}
+  function sample(name){
+    const spans=cues.village[name],buffer=buffers.village
+    if(!spans||!buffer)return
+    const [offset,duration]=spans[last[name]=nextTake(spans.length,last[name])]
+    return {buffer,offset,duration}
+  }
+  return {ready,enabled,tick,play,sample,silence,dispose(){controller.abort();silence();listener=null;delete buffers.fauna;delete buffers.village}}
 }

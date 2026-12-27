@@ -31,7 +31,7 @@ export function defaultListener() {
   if (H && H.inside && L && L.homeN) n = L.homeN
   // where she is, for the score: her house (HOME.inside), the museum hall (museumC MU.inside), aboard the train, or out
   const house = !!(H && H.inside), museum = !!(M && M.inside), loc = house ? 'house' : museum ? 'museum' : (passenger.current?.mode==='riding'||R?.riding) ? 'train' : 'outdoor'
-  return { n, phase: T.phase, sailing: !!P?.sailing, sleeping: H?.pose?.kind === 'sleep', right: cameraRight(), mode: VIEW.mode, inside: house || museum, loc, night: T.night, season: T.season }
+  return { n, wet:T.wet||0, phase: T.phase, sailing: !!P?.sailing, sleeping: H?.pose?.kind === 'sleep', right: cameraRight(), mode: VIEW.mode, inside: house || museum, loc, night: T.night, season: T.season }
 }
 /** zone weights 0..1: bees (the bee farm's hum), river, lake (lake + harbour sea), forest, village, meadow, hill, peak (Keepers' Peak), sea (the
  *  southern shore), night */
