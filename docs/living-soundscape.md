@@ -61,3 +61,19 @@ Run `node --test tests/unit/audio*.test.mjs tests/unit/stagec-art-weather.test.m
 **B7 • Clarity.** Dialogue eases music down to 55% and fishing to 78% of its current weather and camera mix. Dialogue wins when both apply. Within the twelve synthesized voices, protect speech and important cues from steps and ambient machinery. If necessary interrupt the oldest voice at the lowest eligible priority. Recorded effects keep their own limits.
 
 Run `node --test tests/unit/soundscape.test.mjs tests/unit/music-crossfade.test.mjs` in addition to B4 checks. Test camera reversal at a fixed source, sudden backtracking while streaming, a missing URL, suspend and resume, disposal and action interruption. Record real device results separately. The next content milestone reviews isolated music before adding regional tracks. The four mixed previews remain listening references only.
+
+## Milestone C • Approved instrumentals 01–09
+
+Approved on 27 December 2026. These individual stereo MP3s were generated with Sound and level-matched for review. Keep the separate effects and ambience out of the score. The tracks are staged for the adaptive director in D. No runtime imports yet.
+
+| Instrumental | Setting | Seconds | LUFS |
+| --- | --- | ---: | ---: |
+| [A Little World of Our Own](../src/audio/music/volume-01/01-A-Little-World-of-Our-Own.mp3) | Main theme | 42 | -20.0 |
+| [Somewhere Along the Path](../src/audio/music/volume-01/02-Somewhere-Along-the-Path.mp3) | Daytime walk | 42 | -20.0 |
+| [The Village Wakes](../src/audio/music/volume-01/03-The-Village-Wakes.mp3) | Village Square | 36 | -20.0 |
+| [Beyond the Camphor Trees](../src/audio/music/volume-01/04-Beyond-the-Camphor-Trees.mp3) | Camphor Forest | 36 | -20.0 |
+| [Salt in the Breeze](../src/audio/music/volume-01/05-Salt-in-the-Breeze.mp3) | Harbour | 42 | -20.0 |
+| [Ripples and Reflections](../src/audio/music/volume-01/06-Ripples-and-Reflections.mp3) | Lakeside | 36 | -20.0 |
+| [When the Sky Turns Honey](../src/audio/music/volume-01/07-When-the-Sky-Turns-Honey.mp3) | Sunset Ridge | 42 | -20.0 |
+| [A Thousand Little Stars](../src/audio/music/volume-01/08-A-Thousand-Little-Stars.mp3) | Lantern night | 42 | -20.1 |
+| [A Place Called Home](../src/audio/music/volume-01/09-A-Place-Called-Home.mp3) | Rainy cottage | 36 | -20.0 |
