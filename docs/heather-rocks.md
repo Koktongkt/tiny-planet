@@ -64,5 +64,4 @@ outline. Heather, gorse and cloudberries keep their colours all year. Bluebells 
 
 ## Next
 
-Area D, the dunes and pines, waits. KT said on 27 December 2026 that it is worth visiting later, after a look at the whole stretch of
-coast: start with pictures of the harbour, the lighthouse, the beached boat and the station shore as they are, and plan them together.
+Area D, the dunes and pines, became the [sandy coast](sandy-coast.md) on 28 December 2026, planned over the whole shore as KT asked.

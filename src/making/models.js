@@ -52,6 +52,12 @@ export function product(id){
    for(const [n,q,h] of [[7,.7,0],[5,.5,.55],[1,0,.85]])each(n,(i,t)=>d(x+r*q*sin(t+h),y+r*h,z+r*q*cos(t+h),r*.46,['#f6a93d','#fbc05c','#ee9430'][(i+n)%3]))
    each(5,(_,t)=>o(x+r*.75*sin(t),y-r*.45,z+r*.75*cos(t),r*.32,r*.14,r*.5,lime,0,0,false))
  }
+ // ---- the sandy coast ----
+ // an open clam, tilted; a pinecone, a sand dollar with its star, and a sea holly head
+ function clam(x,y,z,s,t){k.within(new Matrix4().makeRotationZ(t).multiply(new Matrix4().makeScale(s,s,s)).setPosition(x,y,z),()=>{for(let i=-2;i<=2;i++)o(i*4,10-i*i*.7,-3,3.3,11-i*i*.6,3,i%2?'#d9b39a':'#f0d5c2',-i*.2);o(0,8,0,8,7,2.4,'#fff6ea',0,0,false);o(0,5,2,5.6,4,3,'#f4a878')})}
+ function cone(x,y,z,s,t){k.within(new Matrix4().makeRotationZ(t).multiply(new Matrix4().makeScale(s,s,s)).setPosition(x,y,z),()=>{o(0,17,0,10,17,10,'#7d5236');for(let j=0;j<5;j++)each(7,(i,u)=>o([10,12.4,11.6,8.6,4.6][j]*sin(u+j*.45),6+j*6.4,[10,12.4,11.6,8.6,4.6][j]*cos(u+j*.45),4,2.6,4,j%2?'#a8744a':'#b98656',0,-.5))})}
+ function dollar(x,y,z,s){k.within(new Matrix4().makeScale(s,s,s).setPosition(x,y,z),()=>{k.pill([20,7],[0,0,0],'#fbeedd',{rot:[PI/2,0,0],seg:24});each(5,(_,t)=>{o(8.4*sin(t),8.4*cos(t),4,2.8,6.6,1.6,'#e2b79f',-t,0,false);o(8.4*sin(t),8.4*cos(t),4.8,1.4,4.8,1.4,'#fff4e6',-t,0,false)});d(0,0,4.4,1.9,'#e2b79f')})}
+ function thistle(x,y,z,s){each(9,(i,t)=>o(x+9*s*sin(t),y+9*s*cos(t),z+i%2,2.7*s,8*s,1.4*s,i%2?'#cfe3ea':'#a5c6d6',-t));o(x,y,z+4*s,6.4*s,6.4*s,8*s,'#6f86d8');for(let r=0;r<2;r++)each(r?4:7,(_,t)=>d(x+(r?2.6:5)*s*sin(t),y+(r?2.6:5)*s*cos(t),z+(r?11.4:8)*s,1.7*s,r?'#b3c2f6':'#8fa2ee'))}
  function bowl(c,food,deep=true){
    lathe([[0,0],[18,0],[19,5],[26,8],[35,16],[39,27],[40,32],[36,32],[33,23],[0,17]],c)
    band(5,18,gold);band(31,39,rice,2.3);band(24,37.5,deep?gold:sea,1.2)
@@ -297,6 +303,40 @@ export function product(id){
    for(const [y,w,c] of [[9,66,'#b48ad4'],[24,64,'#c9a4e0'],[38,61,'#b48ad4']]){k.box([w,15,44],[0,y,0],c,{r:6.5});for(const x of [-19,0,19])k.box([4.4,15.4,44.4],[x,y,0],milk,{r:6.6,out:false});k.box([w+.6,3,44.6],[0,y,0],'#8c65ad',{r:1,out:false})}
    for(let i=0;i<11;i++)o(-28+i*5.6,3,23,1.7,5.4,1.7,milk,(i%3-1)*.15)
    heath(-13,47,12,26,1.2,heaths);heath(-10,48,18,22,1.45,heaths);b(-9,48,14,5,4,12,red,.2)
+ }else if(id==='clam_chowder'){
+   bowl('#5f9fc4','#fff1cf',true);each(5,(i,t)=>b(21*sin(t+.5),35,17*cos(t+.5),8,6,8,i%2?'#ffd98a':'#f6b56a',t))
+   for(const [x,z,s,t] of [[-13,4,1,.25],[13,9,.92,-.3],[1,-12,.95,0]])clam(x,37,z,s,t)
+   sprig(-1,35,19,8);for(const [x,z] of [[-25,8],[24,-6],[8,22],[-8,-22]])o(x,34,z,3,1.6,3,lime,0,0,false)
+   k.within(new Matrix4().makeRotationZ(-.34).setPosition(31,38,-8),()=>{b(0,9,0,24,24,5,'#efb968');for(const [x,y] of [[-6,3],[6,3],[0,9],[-6,15],[6,15]])d(x,y,3,1.5,tan)})
+ }else if(id==='pine_nuts'){
+   a([0,0,0],[0,50,0],5,'#fff1d2',27);for(let i=0;i<4;i++)band(13+i*10.5,9.5+i*4.7,i%2?sea:'#8fd0cb',2.6);ring(0,50,0,26,2.4,milk)
+   for(const [n,r,y] of [[9,19,51],[6,11,57],[1,0,62]])each(n,(i,t)=>o(r*sin(t),y+i%2*2,r*cos(t),5.4,8.4,5.4,['#f3cf8c','#e8b86a','#f8dca4'][(i+n)%3],sin(t*2)*.9,cos(t)*.6))
+   for(const [x,y,z] of [[-12,61,10],[6,66,8],[14,58,14],[-3,60,17],[-18,55,14]])b(x,y,z,2.6,2.6,2.6,'#ffffff',.5)
+   cone(34,0,10,.86,-.25)
+ }else if(id==='beach_mat'){
+   const c=['#c9cf86','#e6d9a0','#b4bd6c'];for(let i=0;i<9;i++)b(-32+i*8,3,16,8.4,5,58,i%4===2?sea:c[i%3])
+   for(let j=0;j<6;j++)k.box([70,1.2,1.6],[0,6.2,-6+j*10],'#aeb166',{seg:1,out:false});for(let i=0;i<13;i++)o(-33+i*5.5,2,48,1.6,1.6,6,'#efe2b0',0,0,false)
+   for(let i=0;i<9;i++)a([-36+i*8,17,-14],[-27.6+i*8,17,-14],17,i%4===2?sea:c[i%3],17);sides(t=>{for(const r of [12,7,2.5])k.ring(r,1.3,[t*36.6,17,-14],'#a39a55',{rot:[0,PI/2,0],out:false})})
+   sides(t=>a([t*19,17,-14],[t*19+3.4,17,-14],18.4,red,18.4));flower(1,24,3,5,9,'#fff4e6',rose,gold)
+ }else if(id==='dollar_mobile'){
+   bar(0,96,-24,79,1.1,tan);bar(0,96,25,82,1.1,tan);wheel(0,98,0,4,1.4,tan)
+   a([-38,77,0],[8,82,2],5,'#cdb08c',4.4);a([8,82,2],[38,79,-1],4.4,'#cdb08c',2.8);a([16,82,0],[25,92,3],2.6,'#bb9c77',1.4);for(const x of [-26,-6,20])o(x,81,4.6,3,1,1,'#a5835d',.1,0,false)
+   bar(0,80,0,50,1,tan,3);dollar(0,33,4,1)
+   sides(t=>{bar(t*27,78,t*27,26,1,tan);d(t*27,66,0,4,t<0?'#8fd6cf':'#a9d9ec');bar(t*27,59,t*27,43,3.2,'#c9cf86');for(const y of [47,54])wheel(t*27,y,0,.1,3.6,'#a39a55')
+     for(let i=-2;i<=2;i++)o(t*27+i*3,33-Math.abs(i)*1.2,1,2.7,8,3,i%2?pink:'#fdeee2',-i*.28);d(t*27,24,2,3,t<0?'#a9d9ec':'#8fd6cf')})
+ }else if(id==='holly_wreath'){
+   for(let j=0;j<3;j++)each(12,(i,t)=>{const q=t+j*.18,r=27+(j-1)*2.6;a([r*sin(q),36+r*cos(q),(j-1)*3],[(r+(i%2?3:-2))*sin(q+.62),36+(r+(i%2?3:-2))*cos(q+.62),(j-1)*3+2],3,['#a9bd6c','#d3d594','#8fae62'][(i+j)%3],2)})
+   for(const [t,s] of [[-2.5,.8],[-2,.95],[-1.45,.8],[1.45,.8],[2,.95],[2.5,.8],[PI,1.05]])thistle(27*sin(t),36+27*cos(t),7,s)
+   for(const t of [-.75,.75,0])o(27*sin(t),36+27*cos(t)+6,6,3,9,3,'#ead7a0',-t*.8)
+   o(-10,62,9,10,6,4,milk,.4);o(10,62,9,10,6,4,milk,-.4);sides(t=>b(t*6,51,8,5,17,2.4,milk,t*.35));d(0,61,12,4.4,'#fdeee2')
+ }else if(id==='glass_lantern'){
+   const c=['#8fd6cf','#a9d9ec','#c8e6b4','#6fbccb','#e4f3ee'];disc(0,4,0,28,8,'#cdb08c');disc(0,62,0,27,7,'#cdb08c');disc(0,68,0,17,6,'#bb9c77')
+   lathe([[0,8],[21,8],[21,59],[0,59]],'#ffeebb');for(const t of [.62,-.62,2.2,-2.2])a([25*sin(t),7,25*cos(t)],[25*sin(t),60,25*cos(t)],2.8,'#bb9c77')
+   for(const t of [PI/2,-PI/2,1.25,-1.25,1.9,-1.9,PI])for(let j=0;j<4;j++)k.within(new Matrix4().makeRotationY(t).setPosition(21*sin(t),15+j*12.6,21*cos(t)),()=>o(0,0,0,7.4,6.2,2.4,c[Math.abs(Math.round(t*3)+j*2)%5]))
+   for(const [x,y,w,h,j] of [[-9,14,5,4.4,0],[1,13,4.6,3.8,1],[10,15,5,5,2],[-10,54,4.8,4,3],[0,55.5,5,3,4],[10,53,4.6,4.6,0]])o(x,y,21.5,w,h,2,c[j],x*.03)
+   b(0,24,20,10,15,4,milk);o(0,38,22,4.6,8.4,2.6,'#ffb84d');o(0,36.4,24.6,2.2,4.4,1,'#fff3b8',0,0,false)
+   for(let i=0;i<8;i++){const t=(i/8-.5)*PI,u=((i+1)/8-.5)*PI;bar(15*sin(t),69+22*cos(t),15*sin(u),69+22*cos(u),1.9,i%2?'#d3d594':'#a9bd6c')}
+   dollar(0,62,28,.26)
  }else if(id==='white_frame'){
    b(0,42,0,62,78,7,wood);b(0,42,3.4,52,68,3,'#cfe0ee');b(0,42,4.2,46,62,3,'#7d94b8')
    sides(t=>{b(t*29,42,4,7,82,7,tan);b(0,42+t*38,4,65,7,7,tan)});sides(t=>sides(u=>d(t*29,42+u*38,8,3.2,gold)))

@@ -70,7 +70,7 @@ export function section(id) {
   if(fish[id])return 'Fish'
   if(includes('mushroom moon_fungus chanterelle bonnet shelf_mushroom ring_dust',id)) return 'Fungi'
   if(includes('crystal moon_crystal pebble stone mineral river_stone clay',id))return 'Minerals'
-  if(art[id]?.zone==='Lighthouse coast')return 'Shoreline'
+  if(['Lighthouse coast','Sandy coast'].includes(art[id]?.zone))return 'Shoreline'
   if(group(id)==='Keepsakes')return 'Relics'
   if(includes('wool soft_fleece honey wild_honey gold_comb wax firefly feather eggshell',id))return 'Wildlife'
   if(Object.values(FORAGE).some(ids=>ids.includes(id)))return 'Seasonal'
@@ -90,7 +90,7 @@ export function info(id) {
     includes('moon_fungus moon_crystal ring_dust',id)?'Night':includes('chanterelle blue_lotus',id)?'Rain':
     includes('nectar prize_fruit',id)?'Dry daylight':season || (['shore','base','edge'].includes(source?.condition)?'':source?.condition)
   const rare=item?.actions.includes('donate') || ['rare','legend'].includes(f?.rarity) ||
-    includes('white_heather ring_dust gold_apple eggshell silver_leaf chanterelle moon_fungus ancient_seed monkey_cache gold_wheat four_leaf blue_bloom prize_fruit spring_tea fragrant_rice gold_shoot blue_lotus ancient_shell rare_shell rare_glass pearl message keepsake moon_crystal gold_comb soft_fleece',id)
+    includes('sand_dollar white_heather ring_dust gold_apple eggshell silver_leaf chanterelle moon_fungus ancient_seed monkey_cache gold_wheat four_leaf blue_bloom prize_fruit spring_tea fragrant_rice gold_shoot blue_lotus ancient_shell rare_shell rare_glass pearl message keepsake moon_crystal gold_comb soft_fleece',id)
   const note=art[id]?.note
   const text=FISH_TEXT[id]?.desc || (note?.length>15?note:item?.desc)
   return {rare,where:f?.spots.join(' / ') || art[id]?.zone || source?.location || (item?.recipes.length?'Crafted':'Island'),

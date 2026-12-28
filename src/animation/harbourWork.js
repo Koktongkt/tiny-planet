@@ -1,7 +1,7 @@
 import {sellerPose} from './sellerMotion.js'
 // Applied after the cast's life layer. Keep all changes in the existing
 // skeleton and leave carried items to their own grip/hand-off controllers.
-import {beaconLevel} from '../world/harbourWater.js'
+import {beaconLevel} from '../world/beaconLight.js'
 import {MathUtils} from 'three'
 const ramp=MathUtils.smoothstep
 const pulse=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d))

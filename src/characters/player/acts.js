@@ -7,6 +7,7 @@
 import { gestureOf } from '../../game/actItems.js'
 import { kitePose, netPose } from '../../art/chibi/meadowTools.js'
 import { chopPose } from '../../art/chibi/hatchet.js'
+import { castlePose } from '../../world/beachWork.js'
 
 const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const lerp = (a, b, k) => a + (b - a) * k
@@ -24,6 +25,7 @@ function kneel(B, mix, w, d) {
 // arm helper: s = 'L' | 'R'; x forward swing, z outward (sign handled), f forearm bend (negative = bend up/forward)
 function arm(B, mix, s, x, z, f) { const sd = s === 'R' ? 1 : -1; mix(B['up' + s], 'x', x); mix(B['up' + s], 'z', sd * z); mix(B['fo' + s], 'x', f) }
 
+const CASTLE_POSE = {}
 const GATHER = {
   // small things off the ground: reach, pinch, bring it up to look at it
   pluck(B, mix, w, k, at) { const r = sst(0, 0.35, k), l = sst(0.55, 0.85, k)
@@ -59,6 +61,12 @@ const GATHER = {
     mix(B.head, 'x', lerp(0.1, -0.34, up)); return up > 0.4 ? 'wow' : on > 0.4 ? 'strain' : null },
   // a birch: three swings of her hatchet (art/chibi/hatchet.js)
   chop(B, mix, w, k, at, L) { return chopPose(B, mix, w, at, L) },
+  // a sandcastle: kneeling, three pats with both hands, then she reaches over with the flag and sits back to look (world/beachWork.js)
+  castle(B, mix, w, k, at) { const { lift, flag, done } = castlePose(at, CASTLE_POSE), low = 1 - lift
+    kneel(B, mix, w, 1 - .25 * done); mix(B.chest, 'x', .2 + .14 * low * (1 - flag) - .24 * done)
+    const x = lerp(-1.62, -1.02, low), f = lerp(-.7, -.25, low), rest = Math.max(flag, done)
+    arm(B, mix, 'R', lerp(lerp(x, -1.85, flag), -.55, done), lerp(-.1, -.2, rest), lerp(lerp(f, -.3, flag), -.8, done)); arm(B, mix, 'L', lerp(x, -.55, rest), lerp(-.1, -.2, rest), lerp(f, -.8, rest))
+    mix(B.head, 'x', lerp(lerp(.32, .1, flag), -.02, done)); mix(B.head, 'z', .1 * done); return done > .3 ? 'wow' : 'calm' },
   // crystals / shards: kneel, steady it with one hand, three taps with the other, then hold it up to admire
   chip(B, mix, w, k, at) { const tapK = sst(0.15, 0.25, k) * (1 - sst(0.58, 0.66, k)), tap = Math.max(0, Math.sin(at * 16)), up = sst(0.66, 0.85, k)
     kneel(B, mix, w, 1 - 0.5 * up); arm(B, mix, 'L', lerp(-1.25, -1.25, up), lerp(-0.1, -0.25, up), lerp(-0.3, -1.25, up))

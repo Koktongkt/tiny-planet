@@ -5,13 +5,13 @@ import {smooth} from './stance.js'
 // semantics with the small legacy props and the new field models.
 const groups = {
   twist:['mushroom','mushroom chanterelle moon_fungus bonnet shelf_mushroom'],
-  stem:['flower','flower sunflower blue_bloom snowdrop lavender sunpetal medicinal_bloom heather white_heather'],
-  brush:['shell','shell spiral_shell rare_shell ancient_shell clam glass rare_glass pearl eggshell'],
+  stem:['flower','flower sunflower blue_bloom snowdrop lavender sunpetal medicinal_bloom heather white_heather sea_holly'],
+  brush:['shell','shell spiral_shell rare_shell ancient_shell clam glass rare_glass pearl eggshell sand_dollar'],
   herb:['flower','herbs bamboo_shoot gold_shoot tea spring_tea camphor clover four_leaf moonleaf moss glowmoss catkin'],
   berry:['berries','berries strawberry skyberry cloudberry'],
   fruit:['mushroom','persimmon apricot prize_fruit yuzu chestnut'],
   pull:['flower','ginger carrot onion turnip lotus_root'],
-  gather:['rice','bamboo flax seaweed hay'],
+  gather:['rice','bamboo flax seaweed hay beach_grass'],
   cut:['rice','rice fragrant_rice wheat gold_wheat reed'],
   branch:['wood','wood driftwood'],
   weight:['wood','stone river_stone mineral relic_bowl'],

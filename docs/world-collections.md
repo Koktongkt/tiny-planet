@@ -46,7 +46,7 @@ Trial timing in game days: branches 1, flowers and fungi 1–2, berries and hone
 ## Gathering contract
 
 Everything she picks up by hand uses this one motion: she lifts it in her hand and tucks it into her satchel. That includes places with
-their own prompts, such as the toadstool glade, the heather rocks and the orchard's hay: call `gather` in
+their own prompts, such as the toadstool glade, the heather rocks, the sandy coast and the orchard's hay: call `gather` in
 [growing.jsx](../src/world/growing.jsx) and give the new find a motion group in [gatherMotion.js](../src/collections/gatherMotion.js).
 [gifts.jsx](../src/world/gifts.jsx) is only for things that fall by themselves, like apples from a shaken tree.
 
@@ -169,7 +169,7 @@ Open collectionstudio.html and use Close-up, Habitat, Pickup and Icon. Rotate, p
 
 ## B • Complete model review approved 23 December 2026
 
-KT approved the expanded Field finds gallery. Preserve all 107 studies including the original eight. The [birch grove](birch-grove.md) added five more on 26 December 2026, and the [apple orchard](orchard.md), [toadstool glade](toadstool-glade.md) and [heather rocks](heather-rocks.md) three each on 27 December, 121 in all. The [additional models](../src/collections/fieldSet.js) cover 16 forest, 37 meadow/farm/garden, 33 water and 21 peak/seasonal entries when counted with the originals. The phase selector and New 99 filter separate the sets. Side view is a second angle when no previous prop exists.
+KT approved the expanded Field finds gallery. Preserve all 107 studies including the original eight. The [birch grove](birch-grove.md) added five more on 26 December 2026, and the [apple orchard](orchard.md), [toadstool glade](toadstool-glade.md) and [heather rocks](heather-rocks.md) three each on 27 December, and the [sandy coast](sandy-coast.md) three on 28 December, 124 in all. The [additional models](../src/collections/fieldSet.js) cover 16 forest, 37 meadow/farm/garden, 33 water and 21 peak/seasonal entries when counted with the originals. The phase selector and New 99 filter separate the sets. Side view is a second angle when no previous prop exists.
 
 Keep concepts separate from inventory IDs. The twelve fish illustrate existing species, with catch and stock logic unchanged. Seasonal and location filters in the review do not unlock seasons in play. Pickup poses and habitat bases are reference fixtures. The approved models are the source for C, with placement and reaction decisions reviewed separately. Reuse the selected geometry and release its buffers on replacement. Do not populate the world with studio plinths.
 
@@ -186,7 +186,7 @@ Run the Vite dev server and open `/?enter&nosave&t=day&out&at=forest&fieldReview
 
 The review covers the existing spot system. Bee farm, garden, sheep, fishing and excavation retain their existing interactions. Concept studies have no automatic inventory mapping. The shared live handoff is documented below. The remaining motion variants belong to D. Check real touch hardware, wildlife response and longer runs before enabling the changes in ordinary play.
 
-See the [145 recipes and unlock conditions](recipe-plan.md) for ingredients, outputs, purposes, gift, quest and discovery rewards and the reverse index of 121 finds.
+See the [151 recipes and unlock conditions](recipe-plan.md) for ingredients, outputs, purposes, gift, quest and discovery rewards and the reverse index of 124 finds.
 
 ## C+ • Placement and economy review
 
@@ -194,7 +194,7 @@ This is a development-only preview. Start Vite and use `/?enter&nosave&fieldRevi
 
 | Phase | Review implementation |
 |---|---|
-| 1. Purpose | The [design table](recipe-plan.md) maps 103 inputs and 17 observations to 145 recipes. [Structured data](../src/collections/islandPlan.json) records ingredients, amounts, station, purpose and unlock rule. |
+| 1. Purpose | The [design table](recipe-plan.md) maps 106 inputs and 17 observations to 151 recipes. [Structured data](../src/collections/islandPlan.json) records ingredients, amounts, station, purpose and unlock rule. |
 | 2. Processing and harvests | 15 processing designs include the mill, spinning wheel, sawmill, kiln, dye pot and apiary. Existing hives, herb beds, garden plots and sheep retain their own prompts. Additional rewards require successful actions. |
 | 3. Food | 30 meals and snacks and 12 drinks. Learn spring pea rice by giving Tetsuo rice. Learn the golden pea bowl after checking all four gates. No new charge when looking up a recipe. |
 | 4. Crafts | 12 tools, 25 furnishings, 15 wearables, 8 garden projects and 5 construction kits. Use straw for weaving and lashings. Solid parts need wood. |
@@ -212,7 +212,7 @@ This pass defines recipes and progression. The full crafting menu, stations, kit
 Use [the shared find cue](../src/collections/findCue.js) in the outdoor pickup loop. KT locked in a small ivory edge glint on exposed finds, a raised glint among meadow or forest vegetation and on rice and reeds, and a warm highlight following the item's silhouette. Use the same cue for rare and common finds. Keep fishing rings and separate activity prompts intact.
 
 - One nearest visible, live land find within 1.75 world units. The interaction target has priority. Fade the glint when targeted, retain the rim, and release both for pickup. Retain the original silhouette if the player obscures the item.
-- Clumps that grow in a nature place (lilac bonnets, shelf mushrooms, heather, cloudberries) use the same cue and the same small pick-up label.
+- Clumps that grow in a nature place (lilac bonnets, shelf mushrooms, heather, cloudberries, sea holly) use the same cue and the same small pick-up label.
   Give the clumps `findsAt(…)` and `<Growing finds>` in [growing.jsx](../src/world/growing.jsx), and put the clump on its prompt as `find`. The
   nearest one then steps out of its instances as a model of its own while it is lit. A second action at the same clump, such as sitting on the
   log, keeps the larger bubble. Hay and ring dust are activities, so they keep theirs too.
@@ -266,11 +266,11 @@ Based on D commit `fda7f1135ba62fab00764bd40c0670f0961a9396`. Open the bag with 
 | 17 | The list with its card beside it from 741 px up, and one page at a time on a phone ([Cloud pocket](cloud-pocket.md)). |
 | 18 | Each of the 107 field illustrations comes from the approved model. Inspect origin, availability, uses, loved gifts, day and quantities. A star marks a favourite. A green sparkle flags recent gains until they are tapped. The satchel asks again before spending a favourite or rarity. Existing gift, eat and placement systems handle the action. |
 | 19 | The field guide counts distinct finds. It keeps silhouettes for missing entries and reads existing fish records and first discovery dates. Check off silver monkey, moonlit rabbits and duck family observations by hand. The Journal tab holds quests, neighbours, photos and the diary. |
-| 20 | Search, filter or sort stacks. Select an ingredient and view its recipes. The 145 plans are the only recipe list, and the tracker shows each ingredient's progress. A save that tracks one of the old bench recipes opens the matching plan. Drawer contents are listed separately. Inside the cottage, move one, a whole stack, or everything with Store all, which leaves favourites and rare finds in the bag. |
+| 20 | Search, filter or sort stacks. Select an ingredient and view its recipes. The 151 plans are the only recipe list, and the tracker shows each ingredient's progress. A save that tracks one of the old bench recipes opens the matching plan. Drawer contents are listed separately. Inside the cottage, move one, a whole stack, or everything with Store all, which leaves favourites and rare finds in the bag. |
 
 Version 10 adds acquisition order, first day, favourites, sighting notes and one tracked recipe. Migration leaves historical first days unknown where there was no dated record. The field guide never converts a fish sighting into an inventory item. The planning list does not grant recipes or make the C+ review placements permanent. A planned species-specific ingredient still needs the fishing rollout before it can be held separately.
 
-The satchel loads on demand. The 11 by 11 sheet uses 144-pixel cells. Keep the order of `src/ui/bag/finds.json` paired with `finds.webp`. To refresh both, run `studios/satchelArt.js` as a browser module in a separate empty Vite page and export `window.baked.data` as JSON and `window.baked.webp` as a decoded WebP. `studios/frameArt.js` gives every picture the same size and line ([Item pictures](cloud-pocket.md#item-pictures)). No second renderer is mounted in gameplay.
+The satchel loads on demand. The 11 by 12 sheet uses 144-pixel cells. Keep the order of `src/ui/bag/finds.json` paired with `finds.webp`. To refresh both, run `studios/satchelArt.js` as a browser module in a separate empty Vite page and export `window.baked.data` as JSON and `window.baked.webp` as a decoded WebP. `studios/frameArt.js` gives every picture the same size and line ([Item pictures](cloud-pocket.md#item-pictures)). No second renderer is mounted in gameplay.
 
 Regression checks live in `tests/unit/satchel-inventory.test.mjs`. Check both screen sizes, the Food tab and eating, moving items between home and bag, favourites, tracking and the v9 migration before promotion.
 
@@ -290,7 +290,7 @@ The bench, C, the satchel and the journal all lead to one menu with Crafting and
 
 Reset keeps its confirmation, in the satchel's options. The guide can filter by discovery status and section. Recipe availability and category are independent filters. The Food card reads effects and game minutes from the live buff table.
 
-The shared icon renderer reads separate sheets for field finds and finished goods, and one for [menu and action pictures](cloud-pocket.md#menu-and-action-pictures). Keep the keys in `fieldIds.json` in the same order as `finds.json`. The second sheet, `goods.webp`, is a 12 by 13 grid of 144-pixel cells. Its `goods.json` companion records the pictures in order: the recipe designs, generic fish, then the six birch goods and the orchard, toadstool glade and heather rocks goods, six each. Birch planks reuse the wooden plank picture. Add new pictures at the end. All 30 fish use a third sheet, `catches.webp`, 6 by 5 cells of 192 pixels in `FISH_IDS` order, baked from their own models by `studios/fishArt.js`. Run `studios/bakeGoods.js` like the field art bake. The models in `studios/madeGoods.js` only run in that studio. The satchel, recipe lists and journal use flat renders with the same camera treatment, outlines and palette as the field collection.
+The shared icon renderer reads separate sheets for field finds and finished goods, and one for [menu and action pictures](cloud-pocket.md#menu-and-action-pictures). Keep the keys in `fieldIds.json` in the same order as `finds.json`. The second sheet, `goods.webp`, is a 12 by 13 grid of 144-pixel cells. Its `goods.json` companion records the pictures in order: the recipe designs, generic fish, then the six birch goods and the orchard, toadstool glade, heather rocks and sandy coast goods, six each. Birch planks reuse the wooden plank picture. Add new pictures at the end. All 30 fish use a third sheet, `catches.webp`, 6 by 5 cells of 192 pixels in `FISH_IDS` order, baked from their own models by `studios/fishArt.js`. Run `studios/bakeGoods.js` like the field art bake. The models in `studios/madeGoods.js` only run in that studio. The satchel, recipe lists and journal use flat renders with the same camera treatment, outlines and palette as the field collection.
 
 Live stacks keep their saved IDs and perfect dishes keep their sparkle. Skyberry jam and garden soup are distinct recipe illustrations. Their live outputs still stack with jam and soup respectively. Planned recipes use the finished output illustration even before they are playable. The artwork does not change recipes, unlock rules, stations or placed furniture geometry.
 
@@ -318,13 +318,13 @@ Open `kitchen.html` for a disposable sample with the cookbook, workshop and satc
 | Phase | Review |
 |---|---|
 | 25 | Search by dish or ingredient and filter by readiness or station. One cottage counter covers 25 stove dishes, five oven recipes and 12 drinks. |
-| 26 | All 54 planned recipes use the inventory atlases and share normal and perfect artwork. Select a prepared ingredient to open its recipe. Tea accepts a mix of leaves and herbs. |
+| 26 | All 56 planned recipes use the inventory atlases and share normal and perfect artwork. Select a prepared ingredient to open its recipe. Tea accepts a mix of leaves and herbs. |
 | 27 | Lay out, prepare, cook, finish and serve. The animation follows the method and uses the game's existing cooking effects when live audio is available. Seasoning replaces cracking an egg because no recipe calls for eggs. |
 | 28 | Taste in the gold band for a perfect dish. Auto-cook and Skip give a regular dish. Cancelling or leaving during preparation does not spend anything. Completion rechecks supplies and credits one portion. Serve presents that same portion on the counter. Keep leaves it in the bag. Eat or Drink consumes it. Use satchel gifting near a neighbour in the review world. |
 
 Sample unlocks allow inspecting every dish, including recipes with social requirements. Switch to learning mode to inspect requirements. Make bread and jam before toast, or skyberry jam before buns. The standalone background is a still of the cottage. Serving is a cookbook presentation and does not place persistent furniture or a meal object in the room. The sample uses a temporary inventory and does not simulate NPC routines.
 
-Run `node --test tests/unit/kitchen.test.mjs` for the 145-plan count, art links, cooking modes, ingredient spending, learning and cancellation cases.
+Run `node --test tests/unit/kitchen.test.mjs` for the 151-plan count, art links, cooking modes, ingredient spending, learning and cancellation cases.
 
 ## H · Fishing review, phases 29–30
 
@@ -397,7 +397,7 @@ This section supersedes earlier review-only instructions for the current world. 
 |---|---|
 | 45 | Use the existing desktop and touch budgets and all four memory suites. Field models load within 4.6 units and release beyond 5.1 units. Copies share their geometry until the last nearby placement leaves. The prop kit retains ownership of the original eight studies. |
 | 46 | Check both desktop and mobile smoke shards and the installed browser app. Use the home bench for Workshop, the windmill and apiary for processing, and the cottage stove for Cookbook. Developer framing and season overrides require a development build with both review flags. |
-| 47 | Run the catalog and migration tests alongside ordinary play. Check 121 finds, 91 projects, 54 meals and drinks, 30 fish species, 77 gallery records and 24 rewards. Twelve fish overlap the original finds. Historical catch counts never create new inventory. |
+| 47 | Run the catalog and migration tests alongside ordinary play. Check 124 finds, 95 projects, 56 meals and drinks, 30 fish species, 77 gallery records and 24 rewards. Twelve fish overlap the original finds. Historical catch counts never create new inventory. |
 | 48 | Integrate upstream changes on the candidate branch and request full regression on its PR. Review all job results before merging. |
 
 The world keeps its summer scenery and summer forage. While seasons are paused, additional crops rotate on the normal seven-day calendar so field peas, spring tea and other seasonal ingredients remain obtainable. Rain, tide, night and regrowth rules still apply. The Hoshino exchange remains available for eligible specimens. Physical donations consume one eligible item. The aquarium accepts catch records and wildlife accepts observations or album evidence.

@@ -14,11 +14,12 @@ import { Builder, composeStatic } from '../../src/props/kit.js'
 const { plants, cushions, trails } = coastPockets(), laid = [beached, ...driftwood]
 const gap = (a, b) => a.angleTo(b) * R
 
+// the greenery only spills over the edge where no sand lies in front of it (sandyCoast.js)
 test('plants grow on the sea bank, off the harbour, the river and the boat', () => {
-  assert.ok(plants.length > 200 && cushions.length > 20 && trails.length > 30, `${plants.length} ${cushions.length} ${trails.length}`)
+  assert.ok(plants.length > 200 && cushions.length > 20 && trails.length > 5 && trails.length < 20, `${plants.length} ${cushions.length} ${trails.length}`)
   for (const { n } of [...plants, ...cushions, ...trails]) {
     const d = shoreDist(n)
-    assert.ok(d > 0 && d < .6 && height(n) > SEA_W, `${d.toFixed(2)} from the shore`)
+    assert.ok(d > 0 && d < 1.2 && height(n) > SEA_W, `${d.toFixed(2)} from the shore`)
     assert.equal(deckLevel(n, -.36), null); assert.ok(!turfBank(n), 'on a river bank')
     for (const b of laid) assert.ok(gap(b.n, n) > Math.hypot(b.hw, b.hd), `in the ${b.hw > .2 && b.hd > .3 ? 'boat' : 'driftwood'}`)
   }
@@ -32,7 +33,7 @@ test('posts stand in the water; the boat and driftwood lie on land; none overlap
   for (const { n } of postLines.flat()) { const d = shoreDist(n); assert.ok(d < -.1 && d > -.4 && height(n) < SEA_W); for (const r of coastRocks) assert.ok(gap(r.n, n) > r.s + .1, 'post in a rock') }
   for (const { n } of laid) assert.ok(shoreDist(n) > .1 && height(n) > SEA_W)
   for (const r of footRocks) assert.ok(height(r.n) < SEA_W)
-  assert.equal(coastFinds.length, postLines.flat().length + laid.length)
+  assert.equal(coastFinds.filter(b => ['mooringPost', 'beachedBoat', 'driftwood'].includes(b.what)).length, postLines.flat().length + laid.length)
 })
 test('light: under 70,000 triangles all the way round, eight stretches', () => {
   const list = coastStretches(); assert.ok(list.length <= 8)

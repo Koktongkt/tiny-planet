@@ -10,8 +10,11 @@ import { KEEP_CLEAR } from './shoreKit.js'
 import { drawnGround, RIVER_ENDS } from './groundGeo.js'
 import { deckLevel } from './harbourPlan.js'
 import { footRocks } from './coastRocks.js'
-import { postLines, beached, driftwood } from './coastFinds.js'
+import { postLines, beached, driftwood, beachThings } from './coastFinds.js'
 import { boat, oar, driftLog } from './beachProps.js'
+import { beach, sandWidth, sandy } from './sandyCoast.js'
+import { duneFlora } from './duneFlora.js'
+import '../props/items/dunes.js'
 
 export const COAST_WATER = R + SEA_W - WATER_DROP
 const _p = new THREE.Vector3(), solid = [beached, ...driftwood]
@@ -29,19 +32,20 @@ export function coastPockets() {
       const long = .35 + .75 * rng() ** 1.4
       let k = 0
       const spot = (x, w) => { while (k > 0 && at[k] > from + x * long) k--; while (k < pts.length - 1 && at[k] < from + x * long) k++
-        const p = pts[k], n = p.n.clone().addScaledVector(p.out, w / R).normalize()
-        return !p.harbour && open(n) ? { n, sea: p.out.clone().negate() } : null }
+        const p = pts[k], lon = Math.atan2(p.n.x, p.n.z), n = p.n.clone().addScaledVector(p.out, (w + Math.max(0, sandWidth(lon) - .06)) / R).normalize()
+        return !p.harbour && !beach(lon) && open(n) ? { n, sea: p.out.clone().negate() } : null }
       for (let i = 0, count = Math.round(long * 30); i < count; i++) {
         const x = (i + rng()) / count, mid = Math.sin(Math.PI * x), w = .085 + .33 * mid * rng() ** 1.6, roll = rng(), s = (.72 + .3 * rng()) * (.75 + .4 * mid), o = spot(x, w)
         if (o) plants.push({ id: roll < .52 ? 'vegTallGrass' : roll < .86 ? 'vegGrass' : 'vegFlower', n: o.n, s, lift: drawnGround(o.n) - height(o.n) - .008 })
       }
       for (let i = 0, count = Math.round(long * 7); i < count; i++) {
         const x = (i + rng()) / count, mid = Math.sin(Math.PI * x), spill = rng() < .55, o = spot(x, spill ? .045 : .1 + .24 * mid * rng()), seed = Math.floor(rng() * 1e6), s = rng()
-        if (o) (spill ? trails : cushions).push({ ...o, seed, s: spill ? .07 + .05 * s : .036 + .02 * s * mid })
+        if (o && !(spill && sandy(Math.atan2(o.n.x, o.n.z)))) (spill ? trails : cushions).push({ ...o, seed, s: spill ? .07 + .05 * s : .036 + .02 * s * mid })
       }
       from += long + .45 + 1.5 * rng() ** 1.3
     }
   }
+  cushions.push(...duneFlora().thrift)
   return pockets = { plants, cushions, trails }
 }
 
@@ -109,6 +113,7 @@ export function coastStretches() {
   for (const line of postLines) put(line[0].n, k => posts(k, line))
   put(beached.n, k => k.within(laid(beached.n, beached.fwd).multiply(new THREE.Matrix4().makeTranslation(0, -.02, 0)), () => boatSite(k)))
   driftwood.forEach((d, i) => put(d.n, k => k.within(laid(d.n, d.fwd, d.s), () => log(k, i % 2 === 0))))
+  beachThings.forEach(({ id, n, fwd, s }, i) => id !== 'sandcastle' && put(n, k => k.use(id, frame(n, fwd, R + drawnGround(n) - (id === 'duneFence' ? .02 : 0)).scale(new THREE.Vector3(s, s, s)), id === 'duneFence' ? { seed: i * 3 } : {})))
   return [...by.values()].map(list => {
     const n = list.reduce((sum, o) => sum.add(o.n), new THREE.Vector3()).normalize(), at = n.clone().multiplyScalar(R)
     return { n, at, draw: k => k.within(new THREE.Matrix4().makeTranslation(...at.clone().negate()), () => list.forEach(o => o.draw(k))) }
