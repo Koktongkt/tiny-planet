@@ -126,7 +126,9 @@ HOME.stepInside = (dt, KEYS, P, obj, footLimit=0) => {
   const eMul = window.__energyMul ? window.__energyMul() : 1 // Stage E: low energy slows her indoors too; the bicycle cannot be ridden inside
   P.gs = f === 0 && (HOME.busy || G.ui.panel || actLocked()) ? 0 : speedEase(P.gs || 0, f, dt) // gait.js: sets off a little slower than she stops
   const x0 = hp.x, z0 = hp.z, sp = P.gs * (run ? 0.81 : 0.52) / ROOM.S * 1.15 * dt * eMul; hp.x += Math.sin(hp.yaw) * sp; hp.z += Math.cos(hp.yaw) * sp; resolve(hp, 0.09) // polish: ~22% slower indoors
-  roomActors.floor(hp,.102,p=>freeAt(p.x,p.z,.09),!!hp.target)
+  // Tucked up in bed she no longer stands on the floor, so Mochi can use that spot to hop up beside her.
+  if (HOME.pose?.kind === 'sleep' && HOME.pose.sit > .9) roomActors.remove(hp)
+  else roomActors.floor(hp,.102,p=>freeAt(p.x,p.z,.09),!!hp.target)
   const distance = Math.hypot(hp.x - x0, hp.z - z0) * ROOM.S
   const mw = f ? Math.max(0.35, Math.abs(f)) : 0
   easeMovement(P, footLimit && distance<1e-7 ? 0 : mw, dt)
@@ -184,9 +186,13 @@ HOME.camera = (camera, g, dt) => {
   if (FREECAM) { _goal.set(FREECAM[0], FREECAM[1], FREECAM[2]); _look.set(FREECAM[3], FREECAM[4], FREECAM[5]) }
   if (PETCAM) { const a = window.__camA ?? (+PETCAM || 0.5), dd = window.__camD ?? 0.55; _goal.set(CAT.x + Math.sin(a) * dd, CAT.y + (window.__camH ?? 0.32 * dd / 0.55 * 0.8 + 0.06), CAT.z + Math.cos(a) * dd); _look.set(CAT.x, CAT.y + 0.07, CAT.z) }
   const ps = HOME.pose; if (ps && !PETCAM && !WIDE && !FREECAM && ps.cam !== false) { const pk = ps.camera ?? Math.min(1, ps.k) // activities frame the bed / tub / desk ...
-    if (ps.cam && ps.cam.p) { _goal.lerp(_a.fromArray(ps.cam.p), pk); _look.lerp(_b.fromArray(ps.cam.l), pk) }
+    if (ps.cam && ps.cam.p) {
+      _a.fromArray(ps.cam.p); _b.fromArray(ps.cam.l)
+      if (ps.follow && camera.aspect < 1) _a.sub(_b).multiplyScalar(1.35).add(_b) // step back so a tall phone still fits both sides
+      _goal.lerp(_a, pk); _look.lerp(_b, pk)
+    }
     else { _b.set(ps.x * 0.85, 0.16 + (ps.y || 0), ps.z - 0.04); _look.lerp(_b, pk); _goal.lerp(_a.set(_b.x * 0.8, _b.y + 1.25, _b.z + 1.1), pk) } }
-  const k = snapFrames > 0 ? 1 : cameraEase(dt, 2.0, zoomActive(CAM.zoomAt, performance.now())); snapFrames = Math.max(0, snapFrames - 1) // polish: softer interior cam
+  const k = snapFrames > 0 ? 1 : cameraEase(dt, HOME.pose?.follow ?? 2.0, zoomActive(CAM.zoomAt, performance.now())); snapFrames = Math.max(0, snapFrames - 1) // polish: softer interior cam
   camL.lerp(_goal, k); lookL.lerp(_look, k); HOME.camYaw = Math.atan2(lookL.x - camL.x, lookL.z - camL.z); /* yaw the interior camera faces (≈π) */ if (k === 1) { camL.copy(_goal); lookL.copy(_look) }
   camera.position.copy(roomToWorld(camL.x, camL.y, camL.z, _a)); camera.up.copy(_b.copy(UP).transformDirection(HOME.roomObj.matrixWorld)); camera.lookAt(roomToWorld(lookL.x, lookL.y, lookL.z, _c))
   return true

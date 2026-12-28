@@ -9,6 +9,10 @@ export const outfits = {
   meadow: { name: 'Meadow walk', scarf: '#df8734', top: '#fff0cf', bottom: '#527c65', cuffs: '#93b79a' },
   plum: { name: 'Plum blossom', scarf: '#af4251', top: '#ffe0cd', bottom: '#855774', cuffs: '#bc8eaa' },
 }
+// Home wear for one activity at a time (HOME.wear), never saved: Mochi pyjamas in bed, a towel for the bath.
+const pyjamas = { type: 'pyjamas', top: '#fbe6c8', bottom: '#fbe6c8', print: '#a9745a', trim: '#e8a89c', feet: '#a9745a', hat: 'cat' }
+const towel = { type: 'towel', top: '#a9d3ea', bottom: '#a9d3ea', trim: '#fff6e6', feet: '#fff6e6', hat: 'foam', foam: ['#f3faff', '#cfe8f7'] }
+export const homewear = wear => wear === 'towel' ? towel : wear ? pyjamas : null
 export const books = {
   forest: ['The Lantern Woods', 'The mushrooms shone just long enough to show the way home.'],
   sea: ['Letters from the Pier', 'Every morning the tide returned one more letter, folded into a boat.'],

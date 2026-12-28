@@ -14,14 +14,17 @@ import { staticPart, mergeStaticParts } from './memory/staticBatch.js'
 import { MarchingCubes } from 'three/examples/jsm/objects/MarchingCubes.js'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { T, C, CC } from './common.jsx'
+import { HOME } from './home/state.js'
 import { POSES } from './act.js'
 
 // ---------- shading ----------
 export const CEL_U = { uSun: { value: new THREE.Vector3(0.4, 0.8, 0.5).normalize() }, uLight: { value: new THREE.Color(1, 0.97, 0.92) }, uAmb: { value: new THREE.Color(0.1, 0.1, 0.14) }, uRim: { value: new THREE.Color(1, 0.93, 0.8) }, uShadeTint: { value: new THREE.Color(0.8, 0.62, 0.68) } }
+const LAMPLIGHT = '#ead6bd'
 let litFrame = -1
 function updateLight(frame) { if (frame === litFrame) return; litFrame = frame
-  CEL_U.uSun.value.copy(T.sun); CEL_U.uLight.value.setRGB(1, 0.97, 0.92).lerp(CC('#ffb48a'), T.dusk * 0.5).lerp(CC('#6f7fb8'), T.night * 0.75)
-  CEL_U.uAmb.value.setRGB(0.12, 0.11, 0.15).lerp(CC('#1c2240'), T.night) }
+  const moon = HOME.inside ? 0 : T.night, lamp = HOME.inside ? T.night : 0 // at night the cottage is lit by its lamps, not the moon
+  CEL_U.uSun.value.copy(T.sun); CEL_U.uLight.value.setRGB(1, 0.97, 0.92).lerp(CC('#ffb48a'), T.dusk * 0.5).lerp(CC('#6f7fb8'), moon * 0.75).lerp(CC(LAMPLIGHT), lamp)
+  CEL_U.uAmb.value.setRGB(0.12, 0.11, 0.15).lerp(CC('#1c2240'), moon) }
 const VS = `#include <common>
   #include <skinning_pars_vertex>
   varying vec3 vN; varying vec3 vV; varying vec3 vO; varying float vAO; varying vec4 vReg; varying vec3 vCol; varying vec3 vUp; varying float vKind;
@@ -55,8 +58,16 @@ const VS = `#include <common>
     #endif
     vUp = normalize(normalMatrix*vec3(0.,1.,0.));
     vec4 mv = modelViewMatrix*vec4(transformed,1.); vN = normalize(normalMatrix*objectNormal); vV = -mv.xyz; gl_Position = projectionMatrix*mv; }`
+// print on her pyjamas: rows of little paw prints, alternating like bricks
+const PRINT = `
+  float print(vec2 p){
+    const float C = .036; float row = floor(p.y/C); p.x += mod(row, 2.)*.5*C;
+    vec2 q = (fract(p/C) - .5)*C; float tilt = (mod(row + floor(p.x/C), 2.) - .5)*.5; q = mat2(cos(tilt), -sin(tilt), sin(tilt), cos(tilt))*q;
+    vec2 t = vec2(abs(q.x), q.y);
+    return max(.0062 - length((q + vec2(0., .0028))*vec2(.85, 1.1)), max(.0027 - length(t - vec2(.0025, .0068)), .0025 - length(t - vec2(.0072, .0033))));
+  }`
 // outfit painter. uY = (waistY, neckY, shoeY, legHemY); uO = (type, longSleeve, bareLegs, apronW); uZ = (chestY, bellyZ, hipY, 0)
-const PAINT = `
+const PAINT = `${PRINT}
   float aa(float d){ float w = fwidth(d)*1.1 + 1e-6; return smoothstep(-w, w, d); }
   float sgd(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; return length(pa - ba*clamp(dot(pa, ba)/dot(ba, ba), 0., 1.)); }
   vec3 outfit(){
@@ -275,6 +286,27 @@ const PAINT = `
       torso = mix(torso, vec3(.66,.46,.14), front*J*aa(-bd + .0007)); torso = mix(torso, vec3(.95,.74,.30), front*J*aa(-bd - .0002));
       #undef TY
     }
+    else if (ty == 11) { // pyjamas: printed top over printed trousers, round collar, piped hem and front, three buttons, a pocket
+      vec2 p = vec2(mix(atan(x, z + .01)*.062, x + z*.8, leg), y);
+      vec3 cloth = mix(torso, uAcc, aa(print(p)));
+      float drop = uY.y - y, J = 1. - waist;
+      float edge = .004 - front*max(0., .024 - ax)*.5;
+      neck = aa(edge + .001 - drop);
+      float round = .021 + .010*front*sin(clamp(ax/.046, 0., 1.)*3.1416) - .012*front*aa(.0045 - ax);
+      float collar = aa(round - drop)*J, seam = max(aa(.0010 - abs(drop - round))*J, aa(.0010 - abs(y - uY.x - .009))*J);
+      torso = mix(cloth, uAcc2, max(collar, aa(uY.x + .009 - y)*J));
+      float line = front*aa(.0009 - abs(x + .006))*J*(1. - collar);
+      vec2 pk = abs(vec2(x - .030, y - mix(uY.x, uY.y, .42))) - vec2(.0115, .0105) + .004; float pd = length(max(pk, 0.)) + min(max(pk.x, pk.y), 0.) - .004;
+      torso = mix(torso, uTop*1.04, front*J*aa(-pd)); torso = mix(torso, uAcc2, front*J*aa(-pd)*aa(y - mix(uY.x, uY.y, .42) - .0065));
+      seam = max(seam, max(line, front*J*aa(.0009 - abs(pd))));
+      torso = mix(torso, uTop*vec3(.62,.55,.58), seam*.85);
+      for (int i = 0; i < 3; i++) { float r = length(vec2(x, y - mix(uY.y - .034, uY.x + .021, float(i)*.5))); torso = mix(torso, uTop*.55, front*J*aa(.0048 - r)); torso = mix(torso, uAcc2, front*J*aa(.0035 - r)); }
+    }
+    else if (ty == 12) { // bath towel: wrapped under the arms with a woven border and a tucked corner, bare shoulders and feet
+      float top = uY.y - .036 + .004*sin(x*60.);
+      torso = mix(uSkin, uTop, aa(top - y)); torso = mix(torso, uAcc2, aa(top - .004 - y)*aa(y - top + .011));
+      torso = mix(torso, uTop*.62, aa(.0010 - abs(y - top)) + front*aa(.0010 - abs(x - .018 - (top - y)*.12))*aa(top - y));
+    }
     // arms
     vec3 sleeve = ty == 5 || ty == 8 ? uAcc : uTop; float armSeam = 0.;
     vec3 armC = mix(sleeve, uSkin, fore * (1. - uO.y));
@@ -304,9 +336,17 @@ const PAINT = `
     vec3 c = mix(torso, legC, leg);
     #ifdef SEPARATE_SLEEVES
       // The actual cuff is a separate mesh. Keep the exposed arm skin-coloured through the elbow.
-      armC = mix(sleeve, uSkin, aa(uArm.y - .033 - y));
+      armC = mix(sleeve, uSkin, aa(uArm.y - .033 - y)*(1. - uO.y));
       arm = aa(vReg.x - .43);
     #endif
+    if (ty == 12) { armC = uSkin; legC = mix(uTop, uSkin, aa(uY.x - .034 - y)); c = mix(torso, legC, leg); }
+    if (ty == 11) { // printed sleeves and trouser legs with cream cuffs
+      float sd = x < 0. ? -1. : 1.; vec3 dir = vec3(sd*sin(uArm.w), -cos(uArm.w), 0.), q = vO - vec3(sd*uArm.x, uArm.y, uArm.z); float al = dot(q, dir) - uArm2.x; q -= dot(q, dir)*dir;
+      armC = mix(mix(uTop, uAcc, aa(print(vec2(atan(q.x, q.z)*.022 + .018, al + .008)))), uAcc2, aa(al + .017)); armC = mix(armC, uTop*vec3(.62,.55,.58), aa(.0010 - abs(al + .017))*.85);
+      hand = aa(al + .003)*arm;
+      vec3 l2 = mix(mix(uBottom, uAcc, aa(print(vec2(x + z*.8, y)))), uAcc2, aa(uY.z + .013 - y)); l2 = mix(l2, uTop*vec3(.62,.55,.58), aa(.0010 - abs(y - uY.z - .013))*.85);
+      c = mix(torso, l2, leg);
+    }
     c = mix(c, armC, arm);
     if (ty == 8 || ty == 10) hand *= aa(uO.w - .0185 - y); // flared sleeve covers the top of the hand: skin only below the cuff
     vec3 hq = (vO - uJC.xyz)/max(uJR.xyz, vec3(1e-4)); float headSk = uJR.w > .5 ? aa(1. - length(hq)) : 0.; // outfit.skinEll: the jaw stays skin where it dips below the neck line
@@ -402,9 +442,9 @@ const bodyMatCache = new Map()
 function bodyMat(cfg, S) {
   const o = cfg.outfit, key = JSON.stringify(o) + S.key; if (bodyMatCache.has(key)) return bodyMatCache.get(key)
   const u = mkU(); for (const [k, f] of [['uSkin', 'skin'], ['uTop', 'top'], ['uBottom', 'bottom'], ['uShoe', 'shoe'], ['uAcc', 'acc'], ['uAcc2', 'acc2']]) if (o[f]) u[k].value.set(o[f])
-  const TY = { overalls: 0, dress: 1, apron: 2, yukata: 3, sailor: 4, cardigan: 5, jacket: 6, shirt: 7, openJacket: 8, pinafore: 9, uniform: 10 }
+  const TY = { overalls: 0, dress: 1, apron: 2, yukata: 3, sailor: 4, cardigan: 5, jacket: 6, shirt: 7, openJacket: 8, pinafore: 9, uniform: 10, pyjamas: 11, towel: 12 }
   const dressy = o.skirt
-  const waist = dressy ? S.hemY - 0.01 : o.type === 'jacket' || o.type === 'openJacket' || o.type === 'uniform' ? S.hipY + 0.012 : o.type === 'overalls' ? S.bellyY + 0.022 + (o.waistUp ?? 0) : S.bellyY + 0.008
+  const waist = dressy ? S.hemY - 0.01 : o.type === 'jacket' || o.type === 'openJacket' || o.type === 'uniform' || o.type === 'pyjamas' || o.type === 'towel' ? S.hipY + 0.012 : o.type === 'overalls' ? S.bellyY + 0.022 + (o.waistUp ?? 0) : S.bellyY + 0.008
   // hemY is opt-in: unset keeps the historical default for every existing type (pixel-identical).
   const hemY = o.hemY == null ? (o.type === 'yukata' || o.type === 'apron' || o.type === 'cardigan' ? S.bellyY + 0.012 : waist)
     : o.hemY === 'hip' ? S.hipY + 0.008

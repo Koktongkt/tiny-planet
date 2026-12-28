@@ -26,21 +26,56 @@ for (const kind of Object.keys(timing)) {
   })
 }
 
-test('sleep sits before reclining and wakes before sitting up', () => {
+test('she yawns first, then sits, tucks herself in and sleeps, and does it in reverse to get up', () => {
   const p = make('sleep')
-  sampleFurniture(p, .81)
+  sampleFurniture(p, .9)
+  assert.ok(p.yawn > .99 && p.k === 1)
+  assert.equal(p.sit + p.lie + p.tuck + p.closed, 0)
+  sampleFurniture(p, 2)
   assert.equal(p.sit, 1)
   assert.equal(p.lie + p.tuck + p.closed, 0)
-  sampleFurniture(p, 4)
+  sampleFurniture(p, timing.sleep.enter)
   assert.equal(p.tilt, -Math.PI / 2)
   assert.equal(p.closed * p.tuck, 1)
   p.release = 6
-  sampleFurniture(p, 6.4)
-  assert.ok(p.closed < .001 && p.lie > .99)
-  sampleFurniture(p, 7.45)
+  sampleFurniture(p, 6.42)
+  assert.ok(p.closed < .001 && p.lie === 1)
+  sampleFurniture(p, 7.2)
   assert.equal(p.sit, 1)
-  assert.equal(p.tuck, 0)
-  assert.equal(p.lie, 0)
+  assert.equal(p.tuck + p.lie, 0)
+})
+
+test('she wears pyjamas from the yawn until she is back on her feet, and a towel for the whole bath', () => {
+  const p = make('sleep')
+  assert.equal(sampleFurniture(p, .3).wear, null)
+  for (const t of [.6, 3, 300]) assert.equal(sampleFurniture(p, t).wear, 'pyjamas')
+  p.release = 300
+  assert.equal(sampleFurniture(p, 303).wear, 'pyjamas')
+  assert.equal(p.sit, 1)
+  assert.equal(sampleFurniture(p, 300 + timing.sleep.exit).wear, null)
+  const bath = make('bath')
+  bath.release = 7
+  for (const t of [0, 3, 6.9]) assert.equal(sampleFurniture(bath, t).wear, 'towel')
+  assert.equal(sampleFurniture(bath, 7 + timing.bath.exit).wear, null)
+})
+
+test('the bath cuts straight between standing and soaking, with foam the whole time', () => {
+  const p = make('bath')
+  p.release = 7
+  for (const t of [0, 3, 6.9]) {
+    sampleFurniture(p, t)
+    assert.deepEqual([p.k, p.sit, p.soak, p.foam], [1, 1, 1, 1])
+  }
+  sampleFurniture(p, 7)
+  assert.deepEqual([p.k, p.sit, p.soak, p.foam], [0, 0, 0, 0])
+})
+
+test('she blows a handful of foam before closing her eyes', () => {
+  const p = make('bath')
+  sampleFurniture(p, 2.6)
+  assert.deepEqual([p.scoop, p.puff, p.closed], [1, 1, 0])
+  sampleFurniture(p, 5)
+  assert.deepEqual([p.scoop, p.puff, p.closed], [0, 0, 1])
 })
 
 test('free rest and sit do not sleep or hold a book', () => {
@@ -58,19 +93,6 @@ test('tea waits for the recipe and returns the cup after sipping', () => {
   assert.equal(sampleFurniture(p, 303.4).lift, 0)
 })
 
-test('bath starts seated and clears the rim on exit and displaces water only inside', () => {
-  const p = make('bath')
-  p.release = 7
-  assert.equal(sampleFurniture(p, 0).soak, 1)
-  assert.equal(p.step, 0)
-  for (const t of [7 + timing.bath.exit - .64]) {
-    sampleFurniture(p, t)
-    assert.ok(p.height > .21 && p.k > .3 && p.k < .8)
-    assert.equal(p.soak, 0)
-  }
-  assert.equal(sampleFurniture(p, 3).soak, 1)
-})
-
 test('bed approach chooses the nearest reachable edge, including from the foot', () => {
   const left = { stand: [-.38, .09] }, right = { stand: [.38, .09] }
   const choose = (x, z, free = () => true) => bedEntry({ x, z }, [left, right], free)
@@ -86,13 +108,13 @@ test('bed approach chooses the nearest reachable edge, including from the foot',
 test('both entries sit facing out, share a pillow and return to the same edge', () => {
   const poses = [-1, 1].map(entrySign => make('sleep', { entrySign }))
   for (const p of poses) {
-    p.release = 5
-    for (const t of [.67, 6.86]) {
+    p.release = 6
+    for (const t of [2, 6 + timing.sleep.exit - .75]) {
       sampleFurniture(p, t)
       assert.equal(Math.sign(p.x - anchor.x), p.entrySign)
       assert.equal(p.yaw, p.entrySign * Math.PI / 2)
     }
-    sampleFurniture(p, 4)
+    sampleFurniture(p, 5.5)
   }
   for (const key of ['x', 'y', 'z', 'yaw', 'tilt', 'tuck']) assert.equal(poses[0][key], poses[1][key])
 })
@@ -115,8 +137,8 @@ test('sleep, wake and tidy share the same quilt across pose boundaries', () => {
   const sleep = make('sleep', { before: -.6, after: 1, entrySign: 1 })
   sleep.release = 6
   assert.equal(sampleFurniture(sleep, 0).rumple, -.6)
-  assert.equal(sampleFurniture(sleep, 3).rumple, 0)
-  assert.equal(sampleFurniture(sleep, 8.4).rumple, 1)
+  assert.equal(sampleFurniture(sleep, 5).rumple, 0)
+  assert.equal(sampleFurniture(sleep, 6 + timing.sleep.exit).rumple, 1)
   const tidy = make('tidy', { before: sleep.rumple })
   assert.equal(sampleFurniture(tidy, 0).rumple, 1)
   sampleFurniture(tidy, .95)

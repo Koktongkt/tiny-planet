@@ -37,6 +37,16 @@ defineProp('bed', { name: 'Bed', size: [0.5, 0.34, 0.72], tags: ['bedroom'], pal
   k.ball([0.024, 0.02, 0.024], [0.1, 0.224, -0.19], 'cream', { out: false })
 })
 
+// A two-step stool for reaching the kitchen plant: plump treads on round feet.
+defineProp('stepStool', { name: 'Step stool', size: [0.2, 0.15, 0.25], tags: ['kitchen'], pal: { top: 'wood', leg: 'woodDark' } }, (k) => {
+  k.puff([0.2, 0.03, 0.15], [0, 0.135, 0], 'top', { bulge: 0.18 })
+  k.puff([0.17, 0.026, 0.09], [0, 0.067, -0.095], 'top', { bulge: 0.18 }) // the lower step, behind her
+  for (const x of [-1, 1]) {
+    for (const z of [-1, 1]) k.pill([0.025, 0.13], [x * 0.072, 0.064, z * 0.046], 'leg', { bevel: 0.2, belly: 0.1 })
+    k.pill([0.022, 0.062], [x * 0.062, 0.031, -0.118], 'leg', { bevel: 0.2, belly: 0.1 })
+  }
+})
+
 defineProp('roundTable', { name: 'Round table', size: [0.42, 0.24, 0.42], tags: ['living'], pal: { top: 'wood', leg: 'woodDark', cloth: 'cream' } }, (k, o) => {
   k.pill([0.2, 0.048], [0, 0.135, 0], 'top', { bevel: 0.48, seg: 32 })
   k.pill([0.16, 0.025], [0, 0.105, 0], 'leg', { bevel: 0.3, out: false })

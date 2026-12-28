@@ -27,16 +27,17 @@ function cloth() {
 // same transform and only updates its mesh when the fabric changes.
 export function Bedding({ placement }) {
   const quilt = useMemo(cloth, [])
-  const last = useRef({ tuck: 0, fold: 0, rumple: 0, shake: 0 })
+  const last = useRef({ breath: 0, tuck: 0, fold: 0, rumple: 0, shake: 0 })
   useFrame(() => {
     if (!HOME.inside) return
     const p = HOME.pose
     const tuck = p?.tuck ?? 0, fold = p?.fold ?? 0
     const rumple = p?.rumple ?? quiltState(G.s.home), shake = p?.shake ?? 0
+    const breath = p?.closed && tuck ? p.closed * Math.sin(p.time * 1.6) : 0
     const prev = last.current
-    if (prev.tuck === tuck && prev.fold === fold && prev.rumple === rumple && prev.shake === shake) return
-    Object.assign(prev, { tuck, fold, rumple, shake })
-    drape(quilt.attributes.position, tuck, fold, rumple, shake)
+    if (prev.tuck === tuck && prev.fold === fold && prev.rumple === rumple && prev.shake === shake && prev.breath === breath) return
+    Object.assign(prev, { tuck, fold, rumple, shake, breath })
+    drape(quilt.attributes.position, tuck, fold, rumple, shake, breath)
     quilt.attributes.position.needsUpdate = true
     quilt.computeVertexNormals()
   })

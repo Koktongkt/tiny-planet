@@ -12,7 +12,8 @@ import {makePlayerContact} from '../../animation/playerContact.js'
 // Lazy chunk: nothing here ships in the startup bundle. Head frame used below: the head group in Character
 // (origin = head centre, scale 1.17 * head), where the head ellipsoid has radii HR.
 import { G, subscribe } from '../../game/store.js'
-import { outfits } from '../../home/personal.js'
+import { outfits, homewear } from '../../home/personal.js'
+import { HOME } from '../../home/state.js'
 import * as THREE from 'three'
 import React, { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
@@ -210,6 +211,18 @@ function ChibiFace({ st, lod }) {
       lashT = action.closed
       if (action.closed > .5) cell = CELL.sleepy
     }
+    if (action?.yawn > .2) {
+      open *= 1 - action.yawn
+      cell = CELL.yawn
+      lashT = 0
+    } else if (action?.joy > .5) {
+      cell = CELL.excited
+      bigT = 1.05
+    }
+    if (action?.puff > .3) { // blowing bubbles: a little flat mouth, eyes on her hands
+      cell = CELL.focus
+      gy = -.12
+    }
     if (action?.book) {
       gx = .15 * Math.sin(action.time * 3.1)
       gy = -.18
@@ -322,8 +335,44 @@ function Trinket({slot}){
  return null
 }
 function CrystalPin(){return <group userData={{live:true}}><Trinket slot="neck"/></group>}
+const homeWear = () => HOME.wear ?? null
+function HeadTrinket(){return React.useSyncExternalStore(subscribe,homeWear)?null:<Trinket slot="head"/>}
+// Hats for her home wear: a cap with cat ears for bed and a dollop of foam for the bath. Built once, the first time she
+// wears it, and shared from then on.
+const HATS = {}
+const tint = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(n), 1)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g }
+const at = (g, x, y, z) => { g.translate(x, y, z); return g }
+// a soft tube of cloth. path: [x, y, z, radius] down the middle, from the brow to the tip
+function clothTube(path) {
+  const N = 28, M = 26, V = new THREE.Vector3(), curve = new THREE.CatmullRomCurve3(path.map(([x, y, z]) => new THREE.Vector3(x, y, z))), pos = [], idx = []
+  for (let j = 0; j <= M; j++) { const u = j / M, f = u * (path.length - 1), i0 = Math.min(path.length - 2, Math.floor(f)), k = f - i0
+    curve.getPoint(u, V); const t = curve.getTangent(u), r = path[i0][3] * (1 - k) + path[i0 + 1][3] * k, a1 = new THREE.Vector3(0, 0, 1).addScaledVector(t, -t.z).normalize(), a2 = new THREE.Vector3().crossVectors(t, a1)
+    for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2; pos.push(V.x + (a1.x * Math.cos(a) + a2.x * Math.sin(a)) * r, V.y + (a1.y * Math.cos(a) + a2.y * Math.sin(a)) * r, V.z + (a1.z * Math.cos(a) + a2.z * Math.sin(a)) * r) } }
+  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; idx.push(a, a + 1, b, a + 1, b + 1, b) }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); return g
+}
+function hatGeo({ hat, top, trim, print, foam }) {
+  if (HATS[hat]) return HATS[hat]
+  const parts = []
+  if (hat === 'cat') {
+    const band = new THREE.TorusGeometry(.0665, .0095, 10, 36); band.rotateX(Math.PI / 2)
+    parts.push(tint(clothTube([[0, .034, -.006, .0665], [0, .053, -.007, .068], [0, .073, -.009, .062], [0, .091, -.011, .047], [0, .102, -.012, .027], [0, .106, -.012, .002]]), top), tint(at(band, 0, .036, -.006), trim))
+    for (const s of [-1, 1]) { const e = new THREE.ConeGeometry(.024, .04, 14); e.scale(1, 1, .6); e.rotateZ(-s * .42); parts.push(tint(at(e, s * .044, .102, -.008), print)); const p = new THREE.ConeGeometry(.0145, .026, 12); p.scale(1, 1, .5); p.rotateZ(-s * .42); parts.push(tint(at(p, s * .0435, .1, .003), '#f2a7a0')) }
+  } else {
+    for (const [x, y, z, r, c] of [[-.012, .068, .03, .023, 1], [.02, .072, .024, .02, 0], [.003, .088, .012, .023, 0], [-.032, .064, .008, .019, 0], [.038, .062, .002, .018, 1], [.014, .105, .004, .014, 1], [-.012, .102, -.004, .013, 0]]) parts.push(tint(at(new THREE.SphereGeometry(r, 16, 12), x, y, z), foam[c]))
+  }
+  const g = mergeGeometries(parts); g.computeBoundingSphere(); return HATS[hat] = g
+}
+function HomeHat() {
+  const on = React.useSyncExternalStore(subscribe, homeWear)
+  const mats = useMemo(() => on ? [vcMat(), mkOutline(false)] : null, [on])
+  React.useEffect(() => () => mats?.forEach(m => m.dispose()), [mats])
+  if (!on) return null
+  const geo = hatGeo(homewear(on))
+  return <group><mesh geometry={geo} material={mats[0]} /><mesh geometry={geo} material={mats[1]} /></group>
+}
 function ChibiHair({ set }) {
-  return <group ref={set('hair')} userData={{surfaceRole:'hair'}}><mesh geometry={HAIR_GEO} material={chibiHairMat(CHIBI.outfit.skin)} /><mesh geometry={HAIR_INK_GEO} material={hairInk} /><Trinket slot="head"/></group>
+  return <group ref={set('hair')} userData={{surfaceRole:'hair'}}><mesh geometry={HAIR_GEO} material={chibiHairMat(CHIBI.outfit.skin)} /><mesh geometry={HAIR_INK_GEO} material={hairInk} /><HomeHat /><HeadTrinket /></group>
 }
 
 // satchel (turnaround sheet): top handle, stitched flap with two buckled straps, side pockets (daisy, scroll), a plaid
@@ -350,6 +399,17 @@ const SLEEVE_GEO = (() => {
 // rolled jeans cuffs: a tall flat band, a little wider than the leg (the base cuff is a round donut)
 const CUFF_GEO = (() => { const pr = [[0, -0.0125], [0.0255, -0.0127], [0.0281, -0.0121], [0.0292, -0.0104], [0.0295, -0.0075], [0.0295, 0.0072], [0.0291, 0.0098], [0.0279, 0.0113], [0.0252, 0.0118], [0.02, 0.0118], [0, 0.0116]]
   const g = new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r * (fit ? .8 : 1), y)), 28); g.deleteAttribute('uv'); g.computeBoundingSphere(); return g })()
+// In her home wear the satchel stands on the floor close by: the same bag, with its strap put away.
+const _bagAt = new THREE.Vector3()
+function setBagDown(R, act) {
+  if (!act?.wear || !act.bagAt) return
+  const hips = R.bag.parent
+  hips.updateWorldMatrix(true, false)
+  R.bag.position.copy(hips.worldToLocal(_bagAt.copy(act.bagAt)))
+  R.bag.quaternion.setFromRotationMatrix(hips.matrixWorld).invert().multiply(act.bagTurn)
+  if (R.oldLoop) R.oldLoop.visible = false
+  R.ribbon.visible = false
+}
 // scarf tails: broad flat ribbons with a notched end that hang down the front (the base tails are thin pyramids)
 const TAIL_GEO = (() => { const sh = new THREE.Shape(), w0 = fit ? .007 : .0105, w1 = fit ? .009 : .013, L = fit ? .038 : .058
   sh.moveTo(-w0, 0); sh.lineTo(w0, 0); sh.quadraticCurveTo(w1 * 1.05, -L * 0.5, w1, -L); sh.lineTo(0, -L + (fit ? .001 : .008)); sh.lineTo(-w1, -L); sh.quadraticCurveTo(-w1 * 1.05, -L * 0.5, -w0, 0)
@@ -428,8 +488,6 @@ export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: 
     L.rig = S; L.F = fishPhase(st); fishPose(L.F, B, st, dt, t, L); waterPose(waterPhase(st), B, st, dt, t, L)
     if (P) { P.ms += performance.now() - t0; P.n++ } }, // window.__herProf = { ms: 0, n: 0 }: CPU time of the life layer (perf runs)
   post: (R_, st, dt, t) => {
-    // Once the quilt reaches the satchel, keep its brass hardware under the fabric.
-    if (R_.bag) R_.bag.visible = !(st.furniture?.tuck > .55)
     if (!LIFE_OFF) {
       lifePost(st.life, R_, st, dt, t)
       if(st.life.fid==="scarf" && R_.scarf){const k=st.life.fu/st.life.P.fidgets.scarf, w=Math.sin(Math.PI*k)**2*(REDUCED?.35:1);R_.scarf.rotation.z+=.22*w*Math.sin(k*10);R_.scarf.rotation.x-=.17*w}
@@ -444,6 +502,7 @@ export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: 
     if(R_.bag && R_.ribbon && st.life?.B){
       const motion=R_.bag.userData
       ;(motion.follow ??= sling(R_.bag))(R_,st.life.B,st,st.life.gripping ? st.life.idleGrip : st.life.play,dt,REDUCED?.35:1)
+      setBagDown(R_, st.furniture)
     }
     const L = st.life; if (L && L.B) { fishPost(fishKit(), L.B, L.F, L, t, dt, L.B.root.parent); waterPost(waterKit(), L.B, L, dt, L.B.root.parent); teaCupPost(teaCup(), L.B, st, L.B.root.parent); meadowToolsPost(meadowKit(), L.B, st, L, L.B.root.parent); hatchetPost(axe(), L.B, st, L, L.B.root.parent); dustPost(L, dt) } }, // ?still in the studio: no life layer (matched before/after stills); add &life to keep it
     act: herAct, HandR, Face: ChibiFace, Hair: ChibiHair, sleeveGeo: SLEEVE_GEO, cuffGeo: CUFF_GEO, tailGeo: TAIL_GEO, tails: [-0.3, 0.24], tailX: 0.3, knot: [0, -0.023, 0.014, 1.6], ring: [1.22, 1.2, 1.2], bag: [-0.02, -0.024, 0.043, 1.3], strap: [0.82, 0.1, -0.02, 0.6, 0, 0.012, 2.4], strapC: '#8a4e2c', Pin: CrystalPin, Bag: ChibiSatchel } }
@@ -457,11 +516,15 @@ const player = !fit ? CHIBI : {
     bag:[-.026,-.024,.047,1.36]},
 }
 const RIDE_S = 0.8
-const currentOutfit = () => G.s.personal.outfit
+const currentOutfit = () => HOME.wear ?? G.s.personal.outfit
 export function ChibiHer({ st }) {
   const id = React.useSyncExternalStore(subscribe, currentOutfit)
   const dressed = useMemo(() => {
     if (!fit || id === 'denim') return player
+    if (!outfits[id]) {
+      const { type, top, bottom, trim, print, feet } = homewear(id)
+      return { ...player, scarf: null, outfit: { ...player.outfit, type, long: true, sleeve: 'none', cuffs: null, top, bottom, acc: print, acc2: trim, shoe: feet } }
+    }
     const { scarf, top, bottom, cuffs } = outfits[id]
     return { ...player, scarf, outfit: { ...player.outfit, top, bottom, cuffs } }
   }, [id])
