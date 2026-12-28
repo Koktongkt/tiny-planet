@@ -396,6 +396,17 @@ returns. Counts held steady on the next two. Each group of three outfit
 changes had zero net texture growth. These observations cover a short
 test and do not establish long-term stability on iOS.
 
+### Lists that outlive their meshes
+
+`HorizonCull` lists the scene's meshes and rebuilds the lists every 240 frames. On 28 December 2026 heap snapshots
+showed those lists still holding an outfit she had already taken off (about 2.5 MiB). Whether an indoor return was
+read before or after the refresh moved `heapGrowthMiB` by that much, before and after the conversation voices.
+`Character` now calls `meshesReleased()` in `src/hull.js` when it rebuilds its meshes, and the next pass renews the
+lists. Three lifecycle runs then grew by 3.1 to 5.0 MiB, against 4.9 and 6.6 MiB before.
+
+Outdoor props that unmount, such as finds and stall goods, can still stay listed until the next refresh (about
+2 MiB, up to 240 frames). Checking every listed mesh on each pass would cost more than it saves.
+
 ## Milestone C measurements
 
 The baseline is Milestone B on main (`fb5dfe7`). Both production builds ran

@@ -155,7 +155,7 @@ import {platformLife} from './world/railLife.js'
 import { aboard,liveRail,passenger,travelActive,gradeGround, railTerrain, railTour, tourActive, lonAtArc, railStudy, railDraft, railOff, railDir, railPoint, railBehind, railHeight, TRESTLE } from './world/railway.js'
 import { Zones, zoneBusy, zoneWet, ZONE_COLLIDERS, CAMPHORS, zoneColour, rockify, rockAt, HARBOUR_HOUSES, HARBOUR_SPINS, MILL_FIELD, Zc, LAKE_DOCK_B, Cull } from './zones.jsx'
 import { orbitDetail } from './world/orbitDetail.js'
-import { hullMirror, inkFadeEntry, cullCharacterInk } from './hull.js'
+import { hullMirror, inkFadeEntry, cullCharacterInk, listsStale } from './hull.js'
 import { VEG_OLD } from './world/vegFlag.js'
 import { inkRim, INK_K, INK, T, ss, C, CC, toon, glowMats, glow, MAT, VIEW, setViewMode, subscribeView, OCC, occ, RC, planetRef, Instanced, HCL, PU, NOISE_GLSL, paint, Basis, Surface, q } from './common.jsx'
 import { dayFromPhase } from './save/schema.js'
@@ -2405,9 +2405,8 @@ function HorizonCull() {
     last.current.sets = HCL.length
     // Revisit lazy scenery and new villagers promptly even on slow renderers.
     const stages = Object.keys(BOOT.done).length
-    const rebuild = switched || last.current.stages !== stages || n.current % 240 === 1
+    const rebuild = listsStale(last.current, stages, n.current, switched)
     last.current.orbit = orbit
-    last.current.stages = stages
     if (!list.current || rebuild) { list.current = []; pl.traverse(o => { if ((o.isMesh || o.isPoints) && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry && o !== pl) list.current.push(o) }) }
     _o.setFromMatrixPosition(pl.matrixWorld); const camD = camera.position.distanceTo(_o)
     const lim = -Math.min(0.42, 4.5 / camD) // looser when close

@@ -7,6 +7,16 @@ export function hullMirror(h) { if (h.hull) h.hull.layers.mask = h.mesh.layers.m
 // opt in below it (the vegetation layer always clusters: an unclustered set would draw its close tier everywhere).
 export const CLUSTER_MIN = 160
 export const wantsClusters = (count, min = CLUSTER_MIN) => count > 0 && count >= min
+// HorizonCull keeps lists of the scene's meshes and rebuilds them every 240 frames. A character that rebuilds its
+// meshes (new clothes) reports it here, so the lists don't hold the old set until then.
+let released = 0
+export const meshesReleased = () => { released++ }
+export function listsStale(last, stages, frame, switched) {
+  const stale = switched || last.stages !== stages || last.released !== released || frame % 240 === 1
+  last.stages = stages
+  last.released = released
+  return stale
+}
 // HorizonCull's ink-fade list: the prop outline hulls (thickness uniform, under their mesh) and shared character ink
 // (uT). Instanced outlines (plant hulls) are skipped: their position is the planet centre, not the plant's.
 export function inkFadeEntry(o) {
