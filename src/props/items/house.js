@@ -141,6 +141,32 @@ defineProp('tub', { name: 'Bathtub + shower', size: [0.34, 0.8, 0.34], tags: ['b
   k.puff([0.05, 0.03, 0.035], [0.1, 0.225, -0.06], '#f6e2a0', { bulge: 0.5, out: false })
 })
 
+// what a proper soak needs: a heap of foam right up to her chin (open in the middle for her neck), a duck, and a handful to blow
+defineProp('bathFoam', { name: 'Bath foam', size: [0.36, 0.14, 0.36], tags: ['bath'], pal: { foam: '#dcefff', cool: '#b4def8', blush: '#f7cbdc' }, opts: { shadow: false } }, (k) => {
+  const ring = (n, r, y, s, turn, tints) => { for (let i = 0; i < n; i++) { const a = i * PI * 2 / n + turn, b = s * (1 + 0.16 * ((i * 5) % 3 - 1)); k.ball([b, b * 0.9, b], [Math.sin(a) * r, y + 0.005 * (i % 2), Math.cos(a) * r], tints[i % tints.length], { shade: 0.07 }) } }
+  ring(13, 0.124, 0.004, 0.036, 0, ['foam', 'foam', 'cool'])
+  ring(11, 0.098, 0.026, 0.032, 0.2, ['foam', 'cool', 'foam', 'foam', 'blush'])
+  ring(9, 0.07, 0.039, 0.029, 0.1, ['foam', 'foam', 'cool', 'foam'])
+  ring(7, 0.108, 0.055, 0.014, 0.6, ['foam', 'cool'])
+  ring(6, 0.084, 0.066, 0.012, 1.1, ['foam', 'blush'])
+  for (const [a, y, s] of [[0.35, -0.022, 0.026], [0.56, -0.046, 0.017], [-0.75, -0.016, 0.023], [-1.7, -0.022, 0.022], [1.5, -0.014, 0.024]]) k.ball([s, s * 0.9, s], [Math.sin(a) * 0.166, y, Math.cos(a) * 0.166], 'foam', { shade: 0.07 })
+})
+defineProp('foamPuff', { name: 'Handful of foam', size: [0.06, 0.05, 0.05], tags: ['bath'], pal: { foam: '#dcefff', cool: '#b4def8' }, opts: { shadow: false } }, (k) => {
+  for (const [x, y, z, r, c] of [[0, 0, 0, 0.022, 'foam'], [-0.019, -0.004, 0.003, 0.015, 'cool'], [0.02, -0.003, 0.002, 0.016, 'foam'], [0.004, 0.015, -0.002, 0.014, 'foam']]) k.ball(r, [x, y, z], c)
+})
+defineProp('rubberDuck', { name: 'Rubber duck', size: [0.06, 0.06, 0.07], tags: ['bath'], pal: { duck: '#ffd34f', beak: 'orange', eye: 'woodDark' }, opts: { shadow: false } }, (k) => {
+  k.ball([0.026, 0.02, 0.031], [0, 0.014, 0], 'duck'); k.ball([0.011, 0.01, 0.013], [0, 0.026, -0.026], 'duck', { rot: [-0.6, 0, 0] })
+  k.ball(0.0195, [0, 0.044, 0.012], 'duck'); k.ball([0.0095, 0.0045, 0.009], [0, 0.041, 0.032], 'beak')
+  for (const s of [-1, 1]) { k.ball(0.0032, [s * 0.0095, 0.049, 0.0275], 'eye', { out: false, lo: [8, 6] }); k.ball([0.007, 0.011, 0.016], [s * 0.025, 0.018, -0.003], 'duck') }
+})
+
+// her lap blanket for reading: a soft fold over the knees that hangs down in front, with a fringe
+defineProp('lapBlanket', { name: 'Lap blanket', size: [0.2, 0.12, 0.17], tags: ['living'], pal: { wool: '#8fbfae', stripe: 'cream' }, opts: { shadow: false } }, (k) => {
+  k.puff([0.19, 0.034, 0.15], [0, 0, 0], 'wool', { bulge: 0.5 }); k.puff([0.186, 0.1, 0.03], [0, -0.04, 0.074], 'wool', { bulge: 0.35 })
+  for (const x of [-0.055, 0, 0.055]) { k.puff([0.014, 0.012, 0.15], [x, 0.0135, 0.004], 'stripe', { bulge: 0.4, out: false }); k.puff([0.014, 0.096, 0.012], [x, -0.04, 0.086], 'stripe', { bulge: 0.4, out: false }) }
+  for (let i = 0; i < 8; i++) k.ball([0.008, 0.011, 0.008], [-0.082 + i * 0.0234, -0.094, 0.077], 'stripe', { lo: [8, 6] })
+})
+
 defineProp('toilet', { name: 'Toilet', size: [0.16, 0.26, 0.22], tags: ['bath'], pal: { body: 'white', lid: '#f4efe6', flush: '#cfc6b8' } }, (k) => {
   k.pill([0.045, 0.09], [0, 0.045, 0.02], 'body', { bevel: 0.3, taper: 0.25 })
   k.puff([0.13, 0.04, 0.15], [0, 0.105, 0.03], 'body', { bulge: 0.3 }); k.puff([0.12, 0.018, 0.13], [0, 0.13, 0.03], 'lid', { bulge: 0.4 })

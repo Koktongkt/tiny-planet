@@ -9,6 +9,7 @@ KT approved Phases 5–7 with cooking animation removed, a cold stove until fuel
 KT approved Phase 8 for merge with the three wardrobe palettes, bedside storage, selectable books, daily journal and decorating controls. Door, drawer, book retrieval and writing animations are deferred for a later pass.
 On 25 December 2026 KT picked the picture mats and the softer furniture (below).
 On 26 December 2026 KT picked the wall rim with round posts, with the plants, logs, desk and window views (below).
+On 28 December 2026 KT asked for truer water, one bedtime animation with pyjamas, lamplight, a bubble bath and a reading view ([bedtime, bath and reading](#bedtime-bath-and-reading)).
 
 ## Player controls
 
@@ -25,7 +26,7 @@ On 26 December 2026 KT picked the wall rim with round posts, with the plants, lo
 | Seated at the table | Get up | Drink tea | |
 | Bath | Take a bath | | |
 
-From the foot of the bed she walks around to the nearer reachable side. She sits facing out, swings her legs onto the bed and returns to the same side when she gets up. A new movement input cancels the approach.
+She gets in at the nearest of three places: either side, or the foot. At a side she sits facing out and swings her legs onto the bed. At the foot she hops over the footboard. She gets up where she got in. Tidy still uses the sides. A new movement input cancels the approach.
 
 Rest and Sit hold until Get up. Normal time continues. Only Sleep and Nap skip time.
 At either cushion she faces the table and returns to her approach point. Drink tea is a repeatable barley tea sip. It leaves inventory untouched and returns to the seated controls after the cup is down. Make tea remains the separate recipe action.
@@ -51,14 +52,14 @@ The [household timings](../src/home/household.js) link the gesture and prop. Kee
 | Action | Motion and state |
 | --- | --- |
 | Cook | Cooking animation is paused for review. The pot stays closed. The existing recipe panel and auto-cook still call `finishDish` once on success. |
-| Water | [Watering](../src/art/chibi/watering.js) uses the indoor soil target to set the droplet trajectory. The can and droplets share camera layers. Leaves and flowers bend from the soil (see [plants](#plants-and-watering)). The day stamp is written once the stream reaches the pot. |
+| Water | [Watering](../src/art/chibi/watering.js) solves each jet from the rose to a spot on the soil. Seven thin jets arc out, join near the can, break into drops and throw small splashes, with a last few fat drips as the can comes up. Outdoor beds use the same water. For the kitchen plant she steps onto a small stool (`stepStool`). Leaves and flowers bend from the soil (see [plants](#plants-and-watering)). The day stamp is written once the stream reaches the pot. |
 | Curtains | The pair of pleated panels shares one opening fraction with the window sunlight. Closed panels stay still. |
 | Lamp | The brass button depresses at the switch event and the light fades to the saved setting. Check both the desk and the nightstand. |
 | Firewood | Walk to the shared reach point beside the pile and turn in place. Cancel an interrupted route. The solid flame layers start cold. Add a log is available all day. F tidies the pile without lighting it. The fuel timer begins when the log clears the opening and lasts three minutes of play. Sleep and Nap clear it, Rest does not. |
 
 ## Phase 6 companionship
 
-[Mochi](../src/pets/Cat.jsx) uses the existing join state to approach the bed. She waits for leg clearance, jumps up, curls against the quilt and can remain asleep afterwards. A meal, petting or a held ball takes priority. Once per eligible Sit or Read action she has a 25% chance to join on the armrest and jumps down when the player gets up. The bowl, ankle rub and kitchen behaviours remain available.
+[Mochi](../src/pets/Cat.jsx) uses the existing join state to approach the bed. She waits for leg clearance, jumps up, curls against the quilt and can remain asleep afterwards. A meal, petting or a held ball takes priority. She joins on the armrest for 90% of Read actions and jumps down when the player gets up. She comes to bed for half of Sleep, Nap and Rest actions (KT: not always), once the player is tucked in. The bowl, ankle rub and kitchen behaviours remain available.
 
 [Pip’s yard controller](../src/pets/Dog.jsx) owns the decision to enter. [Visit timing](../src/pets/houseVisit.js) gives him a 35% chance once per eligible porch stop after three seconds. Play in the garden, feeding, fetch, gate waiting and sleep in his kennel stay outside. During a visit the yard controller pauses at the porch. [Indoor navigation](../src/pets/HousePip.jsx) uses [the same rig settings](../src/pets/dogConfig.js) and floor navigation as Mochi. Pip can settle by the bed, armchair, table or stove. After 35–50 seconds he heads back to the door. There is a ten-second fallback for a blocked route. Between activities Pip chooses a floor spot, naps or follows briefly. If the player leaves during the visit he rejoins her outside before the iris opens. The next visit requires a new porch stop and 150 seconds outside.
 
@@ -120,6 +121,17 @@ Props marked `fit` in [kit.js](../src/props/kit.js) give small round parts only 
 
 Run `node --test tests/unit/cottage-details.test.mjs`. In the room, water all three pots, sit in the armchair, and look through each window by day, at dusk and at night.
 
+## Bedtime, bath and reading
+
+- **Sleep and Nap** share one animation and one camera. How she gets in and out depends on where she was when she chose the bed (Rest too). From either side she sits on the edge and swings her legs in. From the foot (`entrySign: 0`) she hops over the footboard, turns in the air and lands sitting, and hops out the same way. The view slides over (`p.pan`) to keep her in the picture at the foot. KT tried a separate view for each side and asked for the single view back. She changes in place with a puff of sparkles, climbs in, yawns, and is tucked up to the chin. The quilt rises and falls with her breath. She is back in her day clothes once she is up. Only Sleep and Nap change her clothes, Rest does not.
+- **Home wear:** the pose names what she wears in `p.wear` ([furniture.js](../src/home/furniture.js)) and `HOME.wear` carries it to her. `homewear` in [personal.js](../src/home/personal.js) holds the colours, print and hat. Her body painter draws pyjamas and the towel on the same mesh as her day clothes, so there is no second body. Her satchel is out of sight meanwhile (KT did not want it standing on the floor). Nothing is saved, and her chosen outfit is untouched.
+- **Pyjamas:** KT picked B, "Mochi": cream with brown paw prints, rose trim and a cat-ear cap. Not chosen: A, blue with stars and a drooping nightcap, and C, pink hearts with a sleep mask.
+- **Bath:** KT asked for no climbing in or out, and foam up to just below her head. `cut: true` on the pose fades the screen over both changes, so she is either soaking or back on her feet. The white foam (`bathFoam`, in its own cool `FOAM` material so it stands out from the cream tub) meets her chin, with a rubber duck beside her. She lifts a handful, blows it away as bubbles and sways.
+- **Reading:** the camera sits in front of the chair, so her face, the book and Mochi all show. A blanket covers her lap (`lapBlanket`) and the book sits low enough to leave her face clear.
+- **Lamplight:** indoors at night, people and pets take the warm `LAMPLIGHT` tint in [GhibliPerson.jsx](../src/GhibliPerson.jsx) instead of moonlight. It is a colour on the shared character light, not a new light.
+
+On a portrait phone a pose with `follow` moves the camera back by 1.35 so both sides still fit.
+
 ## Verification
 
 Run `node --test tests/unit/furniture.test.mjs tests/unit/household.test.mjs tests/unit/house-visit.test.mjs` and the sleep persistence smoke test. Visit `?enter&nosave&t=day&fastboot` on desktop and repeat with `&touch=1` on a portrait viewport. Use the house view for interior performance measurements. The home view measures the yard.
@@ -128,7 +140,7 @@ Run `node --test tests/unit/furniture.test.mjs tests/unit/household.test.mjs tes
 - Check the bed entry, legs, head contact, quilt clearance and wake sequence from both camera orientations. Repeat Get up after resting. Check the day stays unchanged during a short Rest.
 - Sit and get up, then read through both page turns. Check movement returns after each action.
 - Try barley tea with no ingredients and herbal tea through the recipe panel. Only a completed recipe should consume ingredients.
-- Check the bath starts directly in the seated soak, then check water level, partition visibility and exit. Walk outside and return to check lights and room effects.
+- Check the screen fades before and after the bath, the foam meets her chin without covering her mouth, and the partition is see-through. Walk outside and return to check lights and room effects.
 
 - Check manual and auto-cook with enough ingredients for two servings. Verify exactly two deductions and two rewards. Water all three pots, reverse both lamp switches and the curtains, then test the stove by day and at dusk.
 - Try Tidy at a cold stove, then Add a log. Check that light appears only on insertion, stays inside the arch apart from the floor light, and fades to zero. Nap and check that no flame, floor glow or chimney smoke remains.

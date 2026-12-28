@@ -25,9 +25,12 @@ export function openStream(ctx, url, onFailure, make = () => new Audio(), loop =
     close()
     onFailure()
   }
-  function watchdog() {
+  // Twelve seconds to start or recover, counted one at a time. A page that freezes (a slow phone going
+  // through a door) runs a late timer once, so the freeze costs the song one second and not all twelve.
+  function watchdog(left = 12) {
     clear()
-    if (desired && !dead) timer = setTimeout(fail, 12000)
+    if (!desired || dead) return
+    timer = setTimeout(() => left > 1 ? watchdog(left - 1) : fail(), 1000)
   }
   function start() {
     watchdog()
@@ -42,7 +45,7 @@ export function openStream(ctx, url, onFailure, make = () => new Audio(), loop =
   media.loop = loop
   media.preload = 'auto'
   media.onerror = fail
-  media.onwaiting = watchdog
+  media.onwaiting = () => watchdog()
   media.onplaying = clear
   media.src = url
   start()

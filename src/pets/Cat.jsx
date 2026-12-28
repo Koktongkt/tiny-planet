@@ -37,6 +37,7 @@ const SPOT = { beam: { x: BEAM_SPOT.x, get z() { return BEAM_SPOT.z }, y: 0, fac
 // y = the surface she sits on; from = the floor point she hops up from; toast = said once when she settles.
 const _ch = SPOTS.chair, _chD = [Math.sin(_ch.face), Math.cos(_ch.face)], _chS = [_chD[1], -_chD[0]], _tb = SPOTS.table, _ct = LAYOUT.counter
 const _ctAt = (lx, lz) => { const co = Math.cos(_ct.yaw), si = Math.sin(_ct.yaw); return { x: _ct.x + lx * co + lz * si, z: _ct.z - lx * si + lz * co } }
+const JOIN_CHANCE = { sleep: .5, read: .9 } // otherwise .75: he has his own plans too
 const JOIN = {
   sleep: { ...SPOT.bed, y: .181, toast: 'curls up at your feet.' },
   read: {
@@ -122,7 +123,7 @@ export function Cat() {
     else if (!c.ball.held && c.state === 'followYarn') next()
     // she sat down to read / made tea / started cooking: Mochi often comes to join in
     if (doing !== c.lastDoing) { c.lastDoing = doing
-      if (JOIN[doing] && !c.forced && !c.ball.held && !(c.bowl > 0) && JOINABLE.has(c.state) && (doing === 'sleep' || Math.random() < (doing === 'read' ? .25 : .75))) go('join', 90, { where: doing, settled: false, leaveT: 0 }) }
+      if (JOIN[doing] && !c.forced && !c.ball.held && !(c.bowl > 0) && JOINABLE.has(c.state) && Math.random() < (JOIN_CHANCE[doing] ?? .75)) go('join', 90, { where: doing, settled: false, leaveT: 0 }) }
     // hungry and the bowl is empty: come and ask (and lead her to the bowl)
     if (c.hunger > 240 && c.askCD < 0 && !(c.bowl > 0) && !c.forced && dHer < 1.8 && !doing && ['wander', 'groom', 'sitnear', 'bat', 'aloof', 'sill', 'follow'].includes(c.state)) {
       c.asks = (c.asks || 0) + 1; c.askCD = c.asks >= 3 ? 200 : 75; go('ask', 40, { loops: 0, subT: 0, told: false }) }
@@ -223,7 +224,7 @@ export function Cat() {
         if (c.settled) go('nap', 13, { where: 'bed', napPose: 'curl', shifted: true })
         else next()
       }
-      else if (c.where === 'sleep' && HOME.pose?.time < 1.65 && onFloor && !c.forced) {
+      else if (c.where === 'sleep' && HOME.pose?.time < 4 && onFloor && !c.forced) {
         // Leave space for the player's legs until the quilt is pulled back.
         if (walkTo(j.from.x, j.from.z, .06, true)) g.sit = 1
       }

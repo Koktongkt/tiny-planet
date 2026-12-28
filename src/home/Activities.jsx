@@ -8,7 +8,7 @@
 import { Hearth } from './Hearth.jsx'
 import { breeze, curtainPoint, curtainPull, lampPress, logLift, logPush, turnToFire } from './household.js'
 import { afterSleep, quiltState } from '../props/items/quilt.js'
-import { ease, bedEntry, furniturePose, sampleFurniture, timing } from './furniture.js'
+import { ease, bedEntry, furniturePose, timing, sampleFurniture } from './furniture.js'
 import * as THREE from 'three'
 import React, { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
@@ -23,7 +23,7 @@ import { leafMats, setBend } from './leafBend.js'
 import { Outlook } from './Outlook.jsx'
 import { T, q } from '../common.jsx'
 import { makeWalk, stepWalk, makeIdle, stepIdle, pickSpot, pickGlance, homeState, fireFlare, tossVel } from './homeLife.js'
-import { GLOW, MAT } from '../props/kit.js'
+import { GLOW, MAT, RAMP } from '../props/kit.js'
 import { books } from './personal.js'
 import { G, setPanel, emit, toast, newDay, save } from '../game/store.js'
 import { haveFor, RECIPES, ITEMS, playFood, finishDish } from '../game/craft.js'
@@ -40,16 +40,18 @@ const BED_SIDE = [Math.cos(BED.yaw), -Math.sin(BED.yaw)]
 const BED_ENTRIES = [1, -1].map(sign => ({
   sign, stand: local(BED, sign * .38, .09), yaw: BED.yaw + sign * Math.PI / 2,
 }))
+// from the foot she faces the bed, then hops over the footboard
+const BED_FOOT = { sign: 0, stand: local(BED, 0, .5), yaw: BED.yaw + Math.PI }
 const BED_PROMPTS = [local(BED, 0, .50), ...BED_ENTRIES.flatMap(({ sign, stand }) => [stand, local(BED, sign * .35, .37)])]
 const BED_HEAD = local(BED, 0, -.24)
 const BATH_STAND = SPOTS.bath.stand, FEED_STAND = toward(BOWL.x, BOWL.z, 0.25)
 // where she stands to water: d from the pot, straight toward the room if that is clear, else a little round to one side
-const besidePot = (pl, d) => { const a = Math.atan2(-pl.x, -pl.z); for (const t of [0, .15, -.15, .3, -.3, .45, -.45, .6, -.6, .8, -.8]) { const x = pl.x + Math.sin(a + t) * d, z = pl.z + Math.cos(a + t) * d; if (freeAt(x, z, .09)) return [x, z] } return toward(pl.x, pl.z, d) }
-const plant = (id, prop, pl, y, d, lim, cam) => ({ id, prop, soil: id === 'big' ? .15 : id === 'kitchen' ? .11 : .1, r: id === 'big' ? .1 : id === 'kitchen' ? .068 : .065, x: pl.x, z: pl.z, y, yaw: pl.yaw || 0, s: 1, stand: besidePot(pl, d), lim, cam })
+const besidePot = (pl, d, turn = 0) => { const a = Math.atan2(-pl.x, -pl.z) + turn; for (const t of [0, .15, -.15, .3, -.3, .45, -.45, .6, -.6, .8, -.8]) { const x = pl.x + Math.sin(a + t) * d, z = pl.z + Math.cos(a + t) * d; if (freeAt(x, z, .09)) return [x, z] } return toward(pl.x, pl.z, d) }
+const plant = (id, prop, pl, y, d, lim, cam, turn) => ({ id, prop, soil: id === 'big' ? .15 : id === 'kitchen' ? .11 : .1, r: id === 'big' ? .1 : id === 'kitchen' ? .068 : .065, x: pl.x, z: pl.z, y, yaw: pl.yaw || 0, s: 1, stand: besidePot(pl, d, turn), lim, cam })
 const PLANTS = [
-  plant('big', 'bigPlant', SPOTS.plants.big, 0, 0.27, 0.26),
-  plant('kitchen', 'plant', SPOTS.plants.counter, SPOTS.plants.counter.y, 0.4, 0.22),
-  plant('door', 'flowerPot', SPOTS.plants.door, 0, 0.215, 0.22),
+  plant('big', 'bigPlant', SPOTS.plants.big, 0, 0.27, 0.26, { p: [-.29, .58, 1.3], l: [-.86, .21, .75] }),
+  plant('kitchen', 'plant', SPOTS.plants.counter, SPOTS.plants.counter.y, 0.4, 0.22, { p: [-.78, .6, -.27], l: [-.37, .33, -1.02] }, .4),
+  plant('door', 'flowerPot', SPOTS.plants.door, 0, 0.215, 0.22, { p: [-.16, .66, 1.42], l: [.26, .14, 1.03] }),
 ]
 
 // ---------- her poses for the activities (called from her rig: B bones, mix eases toward a target by w) ----------
@@ -75,17 +77,21 @@ Object.assign(POSES, {
   sleep(B, mix, st, t) {
     const p = st.furniture
     if (!p?.kind) return
-    const { sit, swing, lie, stretch, entrySign } = p
-    mix(B.head, 'z', .16 * lie)
-    mix(B.head, 'x', .22 * (sit - lie) - .08 * lie)
-    mix(B.chest, 'x', .22 * (sit - lie) + Math.sin(t * 1.6) * .022 * lie)
+    const { sit, swing, lie, yawn, hold, tuck, joy, entrySign, air = 0 } = p
+    const pull = hold * tuck, breath = Math.sin(t * 1.6) * lie
+    mix(B.head, 'z', .2 * lie * (1 - joy) + .16 * joy)
+    mix(B.head, 'y', .34 * lie * p.closed + .72 * p.wake)
+    mix(B.head, 'x', .2 * (sit - lie) * (1 - yawn) - .08 * lie - .12 * yawn + .3 * hold * (1 - tuck))
+    mix(B.chest, 'x', .2 * (sit - lie) * (1 - yawn) + breath * .022 - .08 * yawn)
+    mix(B.chest, 'y', .34 * p.wake)
     mix(B.chest, 'z', -.12 * entrySign * Math.sin(Math.PI * swing))
     for (const k of SIDES) {
       const sd = k === 'L' ? -1 : 1
-      const brace = sd === -entrySign ? sit - lie : 0
-      mix(B['up' + k], 'z', sd * (.16 - .24 * lie + .31 * brace + .48 * stretch))
-      mix(B['up' + k], 'x', .46 * brace - .07 * lie - 2.44 * stretch)
-      mix(B['fo' + k], 'x', -.19 + .1 * lie)
+      const brace = sd === -entrySign ? (sit - lie) * (1 - yawn) : 0
+      mix(B['up' + k], 'z', sd * (.16 - .2 * lie * (1 - hold) - .2 * hold + .31 * brace + 1.42 * yawn + 1.15 * air))
+      mix(B['up' + k], 'x', .46 * brace - .07 * lie * (1 - hold) - .5 * yawn - hold * THREE.MathUtils.lerp(1.05, .5, tuck))
+      mix(B['fo' + k], 'x', -.19 + .1 * lie - hold * THREE.MathUtils.lerp(0, 1.95, pull))
+      mix(B['fo' + k], 'z', sd * .5 * yawn)
       mix(B['th' + k], 'x', -1.5 * sit + 1.37 * lie - .15 * sd * entrySign * Math.sin(Math.PI * swing))
       mix(B['sh' + k + 'n'], 'x', 1.47 * sit - 1.27 * swing)
     }
@@ -94,16 +100,19 @@ Object.assign(POSES, {
     const p = st.furniture
     if (!p?.kind) return
     B.root.position.y -= .05 * w * p.sit
-    mix(B.head, 'x', -.2 * p.sit + Math.sin(t * .7) * .04)
-    mix(B.head, 'z', .12 * p.sit)
-    mix(B.chest, 'x', -.12 * p.sit + .22 * p.step)
+    const { scoop = 0, puff = 0, closed } = p, sway = Math.sin(t * 1.5) * closed
+    mix(B.head, 'x', -.1 * p.sit + .12 * scoop - .1 * puff - .1 * closed + Math.sin(t * .7) * .04)
+    mix(B.head, 'z', .12 * p.sit * (1 - scoop) + .07 * sway)
+    mix(B.chest, 'x', -.12 * p.sit)
     for (const k of SIDES) {
-      const lift = p.step * (k === 'L' ? 1.22 : .48)
-      mix(B['th' + k], 'x', -1.45 * p.sit - lift)
-      mix(B['sh' + k + 'n'], 'x', 1.4 * p.sit + lift)
-      mix(B['up' + k], 'z', (k === 'L' ? 1 : -1) * (.68 * p.step + 1.05 * p.sit))
-      mix(B['up' + k], 'x', -.2 - .55 * p.step)
-      mix(B['fo' + k], 'x', -.5)
+      mix(B['th' + k], 'x', -1.45 * p.sit)
+      mix(B['sh' + k + 'n'], 'x', 1.4 * p.sit)
+      // arms under the foam, or up through it with a handful
+      const sd = k === 'L' ? -1 : 1, rest = p.sit * (1 - scoop)
+      mix(B['up' + k], 'z', sd * (.3 * rest - .3 * scoop))
+      mix(B['up' + k], 'x', -.2 - .35 * rest - 1.4 * scoop)
+      mix(B['up' + k], 'y', -.28 * sd * scoop)
+      mix(B['fo' + k], 'x', -.5 + .2 * rest - .75 * scoop)
     }
   },
   read(B, mix, st, t, w) {
@@ -119,10 +128,10 @@ Object.assign(POSES, {
       mix(B['th' + k], 'x', -1.57 * p.sit)
       mix(B['sh' + k + 'n'], 'x', 1.37 * p.sit)
       mix(B['sh' + k + 'n'], 'z', 0)
-      mix(B['up' + k], 'x', -.36 - .65 * hold - .15 * turn)
+      mix(B['up' + k], 'x', -.36 - (.65 - .12 * p.lap) * hold - .15 * turn)
       mix(B['up' + k], 'z', sd * (.10 - .38 * hold - .21 * turn))
       mix(B['up' + k], 'y', -.28 * sd * hold)
-      mix(B['fo' + k], 'x', -.66 - .44 * hold - .24 * turn)
+      mix(B['fo' + k], 'x', -.66 - .44 * hold - .24 * turn + .42 * p.lap * hold)
     }
   },
   tableSit(B, mix, st, t, w) {
@@ -208,7 +217,7 @@ Object.assign(POSES, {
 const sprite = (draw) => canvasTex(64, 64, (x) => { x.clearRect(0, 0, 64, 64); draw(x) })
 const TEX = {}
 const PVS = `attribute float aS; attribute float aA; varying float vA; uniform float uScale; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_PointSize = aS*uScale/max(0.05,-mv.z); vA = aA; gl_Position = projectionMatrix*mv; }`
-const PFS = `uniform sampler2D map; uniform vec3 uCol; varying float vA; void main(){ vec4 t = texture2D(map, gl_PointCoord); if (t.a*vA < 0.01) discard; gl_FragColor = vec4(uCol*t.rgb, t.a*vA); }`
+const PFS = `uniform sampler2D map; uniform vec3 uCol; varying float vA; void main(){ vec4 t = texture2D(map, vec2(gl_PointCoord.x, 1. - gl_PointCoord.y)); if (t.a*vA < 0.01) discard; gl_FragColor = vec4(uCol*t.rgb, t.a*vA); }`
 class Emitter {
   constructor(n, tex, col, o = {}) {
     this.n = n; this.o = o; this.p = new Float32Array(n * 3); this.v = new Float32Array(n * 3); this.s = new Float32Array(n); this.a = new Float32Array(n); this.t = new Float32Array(n).fill(1); this.life = new Float32Array(n).fill(1); this.s0 = new Float32Array(n)
@@ -219,6 +228,7 @@ class Emitter {
   emit(x, y, z, k = 1, o = {}) { for (let i = 0, j = 0; i < this.n && j < k; i++) { if (this.t[i] < 1) continue; j++; const sp = o.spread ?? 0.03
     this.p.set([x + (Math.random() - 0.5) * sp, y + (Math.random() - 0.5) * sp * 0.4, z + (Math.random() - 0.5) * sp], i * 3)
     this.v.set([(Math.random() - 0.5) * (o.vx ?? 0.04), (o.up ?? 0.12) * (0.7 + Math.random() * 0.6), (Math.random() - 0.5) * (o.vx ?? 0.04)], i * 3)
+    if (o.push) { this.v[i * 3] += o.push[0]; this.v[i * 3 + 2] += o.push[1] }
     this.obj.visible = true; this.t[i] = 0; this.life[i] = (o.life ?? 1.6) * (0.75 + Math.random() * 0.5); this.s0[i] = (o.size ?? 0.05) * (0.7 + Math.random() * 0.6) } }
   tick(dt, scale) {
     if (!this.obj.visible) return
@@ -234,8 +244,9 @@ function mkFx() {
   TEX.steam = TEX.steam || sprite(x => { const g = x.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64) })
   TEX.spark = TEX.spark || sprite(x => { x.translate(32, 32); x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 7 : 28, a = i * Math.PI / 4; x.lineTo(Math.sin(a) * r, -Math.cos(a) * r) } x.closePath(); x.fill(); x.strokeStyle = 'rgba(122,82,54,.8)'; x.lineWidth = 3; x.stroke() })
   TEX.z = TEX.z || sprite(x => { x.font = '700 50px Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 7; x.strokeStyle = '#5a4636'; x.strokeText('z', 32, 34); x.fillStyle = '#fff'; x.fillText('z', 32, 34) })
-  TEX.drop = TEX.drop || sprite(x => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(32, 6); x.bezierCurveTo(48, 28, 50, 44, 32, 56); x.bezierCurveTo(14, 44, 16, 28, 32, 6); x.fill() })
-  return { steam: new Emitter(40, TEX.steam, '#ffffff', { grow: true, alpha: 0.55 }), spark: new Emitter(28, TEX.spark, '#ffe28a', { grav: 0.25 }), z: new Emitter(6, TEX.z, '#ffffff', {}), drop: new Emitter(24, TEX.drop, '#9fd6f0', { grav: 1.6 }) }
+  TEX.bubble = TEX.bubble || sprite(x => { const g = x.createRadialGradient(28, 26, 4, 32, 32, 27); g.addColorStop(0, 'rgba(255,255,255,.28)'); g.addColorStop(.7, 'rgba(190,226,244,.34)'); g.addColorStop(1, 'rgba(246,190,214,.62)'); x.fillStyle = g; x.beginPath(); x.arc(32, 32, 26, 0, 7); x.fill(); x.lineWidth = 2.6; x.strokeStyle = 'rgba(112,140,168,.75)'; x.stroke(); x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.ellipse(22, 21, 7, 4.5, -.7, 0, 7); x.fill(); x.beginPath(); x.arc(42, 43, 2.6, 0, 7); x.fill() })
+  TEX.heart = TEX.heart || sprite(x => { x.translate(32, 34); x.beginPath(); x.moveTo(0, 20); x.bezierCurveTo(-34, -4, -20, -27, 0, -11); x.bezierCurveTo(20, -27, 34, -4, 0, 20); x.closePath(); x.lineJoin = 'round'; x.lineWidth = 7; x.strokeStyle = '#7a4a42'; x.stroke(); x.fillStyle = '#ff9fa6'; x.fill(); x.fillStyle = '#ffd6d6'; x.beginPath(); x.ellipse(-10, -8, 5, 3.5, -.6, 0, 7); x.fill() })
+  return { steam: new Emitter(40, TEX.steam, '#ffffff', { grow: true, alpha: 0.55 }), spark: new Emitter(28, TEX.spark, '#ffe28a', { grav: 0.25 }), z: new Emitter(6, TEX.z, '#ffffff', {}), heart: new Emitter(6, TEX.heart, '#ffffff', {}), bubble: new Emitter(26, TEX.bubble, '#ffffff', { alpha: 2.2 }) }
 }
 let FX = null
 
@@ -252,8 +263,11 @@ function end() { unpose(); HOME.busy = false; A.doing = null }
 const morningA = (a) => { const P2 = Math.PI * 2; let k = Math.ceil((a + 1.2 + 0.4) / P2); return k * P2 - 1.2 }
 function skipTime(toMorning) { const rot = window.__rot; if (!rot) return; const a0 = rot.a, a1 = toMorning ? morningA(a0) : a0 + 2 / 24 * Math.PI * 2; rot.a = a1; T.h += (a1 - a0) / (Math.PI * 2) * 24; newDay(Math.max(0, Math.floor((a1 + Math.PI / 2) / (Math.PI * 2)))) }
 const bedCamera = { p: [BED.x - .97, 1.32, BED.z + .27], l: [BED.x, .22, BED.z] }
+const sleepCamera = { p: [BED.x - .74, .8, BED.z + .34], l: [BED.x + .02, .17, BED.z + .06] }
+const BED_PAN = [-BED.head[0] * .26, .05, -BED.head[1] * .26]
 const bedAnchor = { ...BED, side: BED_SIDE }
 const chairAnchor = { x: STOOL.x + STOOL_DIR[0] * .056, z: STOOL.z + STOOL_DIR[1] * .056, h: STOOL.h + .004, yaw: STOOL.face }
+const readCamera = { p: [STOOL.x + Math.sin(STOOL.face - .5) * .95, .66, STOOL.z + Math.cos(STOOL.face - .5) * .95], l: [STOOL.x + STOOL_DIR[0] * .05, .25, STOOL.z + STOOL_DIR[1] * .05] }
 const bathAnchor = { x: TUB.x, z: TUB.z + .02, yaw: -.5 }
 const teaAnchor = { x: TABLE.x, z: TABLE.z - .31, yaw: 0 }
 function releaseSeat() {
@@ -269,13 +283,18 @@ async function furniture(kind, anchor, stand, options, middle) {
   HOME.cancelIdle()
   HOME.busy = true
   A.doing = kind
+  if (options.cut) await fadeTo(1, 420)
   placeAt(stand[0], stand[1], options.standYaw ?? anchor.yaw)
   startAct(kind, { dur: Infinity, ease: kind === 'bath' ? .001 : .32 })
   const p = HOME.pose = furniturePose(kind, anchor, ACT.t0 / 1000, options)
   p.sample = sampleFurniture
   sampleFurniture(p, p.start)
   try {
-    await wait(timing[kind].enter * 1000)
+    if (options.cut) {
+      await wait(200)
+      await fadeTo(0, 520)
+    }
+    await wait(timing[p.kind].enter * 1000)
     if (p.free) await holdSeat()
     else await middle?.()
     if (p.after != null && quiltState(G.s.home) !== p.after) {
@@ -283,13 +302,19 @@ async function furniture(kind, anchor, stand, options, middle) {
       save()
       emit()
     }
+    if (options.cut) await fadeTo(1, 420)
+    if (options.leaveYaw != null) HOME.hp.yaw = options.leaveYaw // out of sight until she is back on her feet
     p.release = performance.now() / 1000
-    ACT.dur = ACT.lock = p.release - p.start + timing[kind].exit
-    await wait(timing[kind].exit * 1000)
+    ACT.dur = ACT.lock = p.release - p.start + timing[p.kind].exit
+    await wait(timing[p.kind].exit * 1000)
   } finally {
     if (ACT.kind === kind) ACT.kind = null
     A.resume = null
     HOME.pose = null
+    if (options.cut) {
+      await wait(200)
+      await fadeTo(0, 520)
+    }
     HOME.busy = false
     A.doing = null
   }
@@ -303,11 +328,12 @@ function tidy(entry, stand) {
   return furniture('tidy', { x: stand[0], z: stand[1], yaw }, stand,
     { entrySign: entry.sign, edgeX, edgeZ, cam: bedCamera, before, after: 0 })
 }
-function sleep(full, entry = bedEntry(HOME.hp, BED_ENTRIES, (x, z) => freeAt(x, z, .09)), stand = entry?.stand) {
+function sleep(full, entry = bedEntry(HOME.hp, [...BED_ENTRIES, BED_FOOT], (x, z) => freeAt(x, z, .09)), stand = entry?.stand) {
   if (!entry) return
   const before = quiltState(G.s.home)
-  return furniture('sleep', bedAnchor, stand, { before, after: afterSleep(before, entry.sign, full), entrySign: entry.sign, standYaw: entry.yaw, cam: bedCamera, free: full == null, nap: full === false }, async () => {
-    await wait(full ? 1500 : 950)
+  return furniture('sleep', bedAnchor, stand, { from: stand, before, after: afterSleep(before, entry.sign || 1, full), entrySign: entry.sign, standYaw: entry.yaw, leaveYaw: entry.sign ? entry.yaw : BED.yaw, cam: sleepCamera, panBy: BED_PAN, follow: 4.6,
+    free: full == null }, async () => {
+    await wait(full ? 1500 : 1300)
     await fadeTo(1, 900)
     skipTime(full)
     HOME.fire = HOME.heat = 0
@@ -336,9 +362,9 @@ async function cook() {
   }
 }
 function bath() {
-  return furniture('bath', bathAnchor, BATH_STAND, { cam: { p: [.55, 1.3, .35], l: [TUB.x, .14, TUB.z] } }, async () => {
-    toast('Ahh… a warm soak in the tub. ♨', 'water', 3200)
-    await wait(4700)
+  return furniture('bath', bathAnchor, BATH_STAND, { cam: { p: [.66, .8, .04], l: [TUB.x, .24, TUB.z] }, follow: 3.4, cut: true }, async () => {
+    toast('Ahh… a warm soak, with far too many bubbles. ♨', 'water', 3200)
+    await wait(5400)
     toast('Warm and rosy-cheeked.', 'leaf', 2000)
   })
 }
@@ -366,28 +392,40 @@ function tea() {
   })
 }
 function read(free = false) {
-  return furniture('read', chairAnchor, READ_STAND, { free }, async () => {
+  return furniture('read', chairAnchor, READ_STAND, { free, cam: readCamera, follow: 3 }, async () => {
     const T_ = ['"The Moving Castle" — you lose yourself for a few pages.', 'A field guide to mushrooms. You learn which ones glow.', 'An old book of sea stories. The harbour feels closer.', 'A cookbook: "rice, fish, a pinch of salt and patience."', 'Poems about the wind. Mochi pretends not to listen.']
     toast(books[G.s.personal.book]?.[1] ?? T_[Math.floor(Math.random() * T_.length)], 'read', 3600)
     await wait(4800)
   })
 }
+// She pours on the open soil between herself and the camera, clear of the front leaves.
+function pourAt({ x, y, z, soil, r, stand, cam }) {
+  const near = [stand[0] - x, stand[1] - z], front = [cam.p[0] - x, cam.p[2] - z]
+  const a = r * .38 / Math.hypot(...near), b = r * .34 / Math.hypot(...front)
+  return [x + near[0] * a + front[0] * b, y + soil, z + near[1] * a + front[1] * b]
+}
 async function water(pl) {
-  if (!await begin('water', 2.6, 'water')) return
+  if (!await begin('water', 3.4, 'water')) return
   const [x, z] = pl.stand, yaw = faceTo(pl.stand, pl.x, pl.z)
   placeAt(x, z, yaw)
   const raised = pl.y > .1
-  pose({ x, z, yaw, rate: 8, cam: pl.cam,
-    waterTarget: roomToWorld(pl.x, pl.y + pl.soil, pl.z, new THREE.Vector3()), raised })
-  await wait(950) // wait for the stream to reach the pot
+  // Afterwards she turns her smile partway to the camera.
+  const [cx, , cz] = pl.cam.p, turn = Math.atan2(cx - x, cz - z) - yaw
+  const smile = Math.max(-.7, Math.min(.7, Math.atan2(Math.sin(turn), Math.cos(turn)) * .7))
+  const near = raised ? .2 : 0 // on the step stool she can stand right up against the counter
+  pose({ x: x + (pl.x - x) * near, z: z + (pl.z - z) * near, yaw, rate: 8, cam: pl.cam, follow: 3.6, smile,
+    y: raised ? .15 : 0, step: raised, high: raised ? .04 : pl.soil > .12 ? .026 : 0,
+    waterTarget: roomToWorld(...pourAt(pl), new THREE.Vector3()) })
+  await wait(900) // wait for the stream to reach the pot
   const first = A.watered()[pl.id] !== G.s.day
-  pl.splash = 1.15
   A.watered()[pl.id] = G.s.day
-  pl.perkT = A.t0 + 950
+  pl.perkT = A.t0 + 900
   emit()
-  if (first) FX?.spark.emit(pl.x, pl.y + pl.soil + .1, pl.z, 4, { spread: .12, up: .14, size: .028, life: .82 })
+  await wait(1700) // the can tips back: a thank-you from the leaves
+  FX?.heart.emit(pl.x, pl.y + pl.soil + .13, pl.z, first ? 3 : 1, { spread: .13, up: .1, vx: .05, size: .062, life: 1.5 })
+  if (first) FX?.spark.emit(pl.x, pl.y + pl.soil + .1, pl.z, 5, { spread: .16, up: .14, size: .032, life: .95 })
   toast(first ? 'The leaves lift and brighten — thank you, they seem to say.' : 'Still happy from earlier. A little sip anyway.', 'can', 2600)
-  await wait(1650)
+  await wait(800)
   end()
 }
 async function feedCat() {
@@ -425,17 +463,17 @@ function stepWalkTo(dt) {
   A.walk = null; A.doing = null
   if (st === 'done' || st === 'stuck') w.fn()
 }
-function approachBed(action) {
+function approachBed(action, entries = BED_ENTRIES) {
   if (HOME.busy || A.doing) return
   HOME.cancelIdle()
   const route = { status: 'walking' }
-  const entry = bedEntry(HOME.hp, BED_ENTRIES, (x, z) => freeAt(x, z, .09) && HOME.walkTo(x, z, route))
+  const entry = bedEntry(HOME.hp, entries, (x, z) => freeAt(x, z, .09) && HOME.walkTo(x, z, route))
   if (!entry) return
   A.doing = 'walk'
   A.walk = { route, entry, action, tidy: action === tidy }
 }
 const GO = {
-  sleep: full => approachBed((entry, stand) => sleep(full, entry, stand)),
+  sleep: full => approachBed((entry, stand) => sleep(full, entry, stand), [...BED_ENTRIES, BED_FOOT]),
   tidy: () => approachBed(tidy),
   cook: () => goThen(COOK.stand, COOK.yaw, cook),
   bath: () => goThen(BATH_STAND, bathAnchor.yaw, bath),
@@ -715,8 +753,11 @@ if (!HOME.actHooked) { HOME.actHooked = true
 // teapot (tilts to pour) + her cup (follows her hand when she sips), pot on the stove while cooking, cat-bowl kibble,
 // a book in her hands, quilt over her in bed
 const _w = new THREE.Vector3(), _l = new THREE.Vector3()
+// Foam keeps a bright, cool white in the warm room light, so it stands out from the cream tub.
+const FOAM = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: RAMP, emissive: '#7f9fc0', emissiveIntensity: .5 })
+const Suds = ({ id }) => <group ref={g => g?.traverse(m => { if (m.material === MAT) m.material = FOAM })}><Prop id={id} /></group>
 function Dynamic() {
-  const pot = useRef(), leftCup = useRef(), rightCup = useRef(), kib = useRef(), book = useRef(), page = useRef(), ripple = useRef(), water = useRef(), logM = useRef()
+  const foam = useRef(), duck = useRef(), handful = useRef(), blanket = useRef(), step = useRef(), pot = useRef(), leftCup = useRef(), rightCup = useRef(), kib = useRef(), book = useRef(), page = useRef(), water = useRef(), logM = useRef()
   const gl = useThree(s => s.gl), size = useThree(s => s.size), camera = useThree(s => s.camera)
   const fx = useMemo(() => (FX = mkFx()), [])
   const grp = useRef()
@@ -768,28 +809,59 @@ function Dynamic() {
       }
     }
     stepIdleDirector(dt); stepGlance(now)
-    // steam: always a wisp from the tub, lots while she soaks; the kettle while making tea
-    if (Math.random() < dt * (ps?.soak ? 14 : 1.2)) fx.steam.emit(TUB.x + (Math.random() - 0.5) * 0.2, TUB.h, TUB.z + (Math.random() - 0.5) * 0.2, 1, { spread: 0.05, up: 0.09, size: ps?.soak ? 0.16 : 0.11, life: 2.4 })
+    // steam: always a wisp from the tub, a little more behind her while she soaks; the kettle while making tea
+    if (Math.random() < dt * (ps?.soak ? 3 : 1.2)) fx.steam.emit(TUB.x + (Math.random() - 0.5) * 0.24, TUB.h, TUB.z + (ps?.soak ? -.11 : (Math.random() - 0.5) * 0.2), 1, { spread: 0.05, up: 0.09, size: ps?.soak ? 0.16 : 0.11, life: 2.4 })
     if (ps?.pour && Math.random() < dt * 6) fx.steam.emit(TABLE.x + 0.08, TABLE.h + 0.05, TABLE.z - 0.04, 1, { spread: 0.02, up: 0.08, size: 0.05, life: 1.2 })
-    if (ps?.closed > .85 && Math.random() < dt * 1.3) fx.z.emit(BED_HEAD[0], 0.36, BED_HEAD[1], 1, { spread: 0.02, up: 0.07, vx: 0.05, size: 0.06, life: 2.2 })
+    if ((HOME.wear ?? null) !== (ps?.wear ?? null)) { // into her pyjamas or a towel, or back into her clothes, in one twinkle
+      HOME.wear = ps?.wear ?? null
+      emit()
+      if (ps?.kind !== 'bath') fx.spark.emit(HOME.hp.x, .2, HOME.hp.z, 9, { spread: .26, up: .16, vx: .1, size: .034, life: .8 })
+    }
+    if (ps?.closed > .85) {
+      // One z with every breath, each a little bigger and further along.
+      const n = Math.floor(ps.time / .85)
+      if (n !== A.z) fx.z.emit(BED_HEAD[0] - .05 - .012 * (n % 3), .4, BED_HEAD[1] - .03, 1, { spread: .01, up: .085, vx: .03, size: .1 + .02 * (n % 3), life: 2.4 })
+      A.z = n
+    }
     if (A.doing === 'read' && Math.random() < dt * 0.5) fx.spark.emit(STOOL.x, 0.42, STOOL.z, 1, { spread: 0.15, up: 0.05, size: 0.03, life: 1.6 })
     const seated = ps?.kind === 'tableSit'
     const side = seated ? Math.sign(ps.x - TABLE.x) : 1
     const cup = side < 0 ? leftCup : rightCup
     if (ps?.lift && Math.random() < dt * 5) { const c = cup.current.position; fx.steam.emit(c.x, c.y + .03, c.z, 1, { spread: .01, up: .06, size: .04, life: 1 }) }
     water.current.position.y = TUB.h + .002 + .006 * (ps?.soak ?? 0) + Math.sin(now * 1.3) * .001
-    const wave = ps?.ripple ?? 0
-    ripple.current.visible = wave > 0 && wave < 1
-    if (ripple.current.visible) {
-      ripple.current.position.y = water.current.position.y + .003
-      ripple.current.scale.setScalar(.05 + .09 * wave)
-      ripple.current.material.opacity = .62 * Math.sin(Math.PI * wave)
+    const bubbly = ps?.foam ?? 0
+    foam.current.visible = duck.current.visible = bubbly > .01
+    if (foam.current.visible) {
+      const y = water.current.position.y
+      foam.current.position.y = y
+      foam.current.scale.set(.86 + .14 * bubbly, bubbly * (1 + .03 * Math.sin(now * 2.1)), .86 + .14 * bubbly)
+      duck.current.position.set(TUB.x + .115, y + .022 + .006 * Math.sin(now * 2.3), TUB.z + .075)
+      duck.current.rotation.set(.06 * Math.sin(now * 1.9), .5 + .25 * Math.sin(now * .8), .1 * Math.sin(now * 2.3 + 1))
+      duck.current.scale.setScalar(bubbly)
+      if (Math.random() < dt * 2.2 * bubbly) fx.bubble.emit(TUB.x + (Math.random() - .5) * .24, y + .05, TUB.z + (Math.random() - .3) * .2, 1, { spread: .02, up: .07, size: .026, life: 2.6 })
+    }
+    handful.current.visible = (ps?.scoop ?? 0) > .3 && !!HOME.playerObj
+    if (handful.current.visible) {
+      const left = 1 - ease(ps.time, 2.2, 3.05), f = ps.yaw
+      toRoom(HOME.playerObj, 0, .158, .1, _l)
+      handful.current.position.copy(_l)
+      handful.current.rotation.y = f
+      handful.current.scale.setScalar(Math.max(.001, ps.scoop * left * 1.15))
+      if (ps.puff > .3 && Math.random() < dt * 20) {
+        fx.bubble.emit(_l.x, _l.y + .012, _l.z, 1, { spread: .03, up: .15, vx: .1, size: .034, life: 2.2, push: [Math.sin(f) * .1, Math.cos(f) * .1] })
+      }
     }
     // teapot pours, then rests
     const pk = ps?.pour ?? 0
     pot.current.rotation.z = -.9 * pk
     pot.current.position.y = TABLE.h + .04 * pk
     const o = HOME.playerObj
+    blanket.current.visible = (ps?.lap ?? 0) > .01
+    if (blanket.current.visible) {
+      blanket.current.position.set(ps.x + Math.sin(ps.yaw) * .062, STOOL.h + .046 + .05 * (1 - ps.lap), ps.z + Math.cos(ps.yaw) * .062)
+      blanket.current.rotation.y = ps.yaw
+      blanket.current.scale.set(ps.lap, .4 + .6 * ps.lap, ps.lap)
+    }
     const yaw = seated ? ps.yaw : 0
     // Each place setting stays by its cushion, clear of the vase and lantern.
     cup.current.position.set(TABLE.x + side * .157, TABLE.h, TABLE.z - .042)
@@ -808,15 +880,23 @@ function Dynamic() {
     }
     book.current.visible = !!ps?.book && !!o
     if (book.current.visible) {
-      toRoom(o, 0, .157 + .038 * ps.book, .099, _l)
+      toRoom(o, 0, .157 + (ps.lap ? .056 : .038) * ps.book, .104, _l)
       book.current.position.copy(_l)
       book.current.scale.setScalar(ps.book)
       book.current.rotation.set(-.63, ps.yaw, 0, 'YXZ')
       page.current.rotation.z = Math.PI * (ps.page % 1)
     }
     kib.current.visible = CAT.bowl > 0
+    // The step stool is out only while she needs it: it pops up under her feet and settles.
+    step.current.visible = !!ps?.step && ps.k > .02
+    if (step.current.visible) {
+      const k = Math.min(1, ps.k * 1.05), squash = .12 * Math.sin(k * Math.PI)
+      step.current.position.set(ps.x, 0, ps.z)
+      step.current.rotation.y = ps.yaw
+      step.current.scale.set(k * (1 + squash), k * (1 - squash), k * (1 + squash))
+    }
     // Only the foliage bends, about the foot of the plant (leafBend.js). The soil darkens where the water lands and
-    // spreads to the rim, with little splashes while the can pours; it dries again by the next day.
+    // spreads to the rim; it dries again by the next day.
     for (const pl of PLANTS) {
       if (!pl.mats) continue
       const happy = A.watered()[pl.id] === G.s.day ? 1 : 0
@@ -825,21 +905,19 @@ function Dynamic() {
       pl.wet = approach(pl.wet ?? happy, happy, happy ? 1.5 : 0.4, dt)
       const w = pl.wetMesh
       if (w) { w.visible = pl.wet > .02; w.scale.set(pl.r * (.25 + .69 * pl.wet), pl.r * .24, pl.r * (.25 + .69 * pl.wet)); w.material.opacity = .5 * Math.min(1, pl.wet * 2) }
-      if (pl.splash > 0) {
-        pl.splash -= dt
-        if (Math.random() < dt * 26) { const a = Math.random() * 6.3, d = Math.random() * pl.r * .45; fx.drop.emit(pl.x + Math.sin(a) * d, pl.y + pl.soil + .012, pl.z + Math.cos(a) * d, 1, { spread: .1, up: .26, size: .013, life: .34 }) }
-      }
     }
   })
   return <group ref={grp}>
     {Object.values(fx).map((e, i) => <primitive key={i} object={e.obj} />)}
-    <mesh ref={ripple} visible={false} position={[TUB.x, 0, TUB.z]} rotation-x={-Math.PI / 2}>
-      <ringGeometry args={[.964, 1, 36]} /><meshBasicMaterial color="#fffdf1" transparent depthWrite={false} />
-    </mesh>
     <mesh ref={water} position={[TUB.x, 0.25, TUB.z]} rotation={[-Math.PI / 2, 0, 0]} material={WATER} scale={TUB.r - .021}><circleGeometry args={[1, 28]} /></mesh>
     <group ref={pot} position={[TABLE.x - 0.08, TABLE.h, TABLE.z + 0.06]}><Prop id="teapot" /></group>
     {[-1, 1].map(side => <group key={side} ref={side < 0 ? leftCup : rightCup} position={[TABLE.x + side * .157, TABLE.h, TABLE.z - .042]}><Prop id="teacup" /></group>)}
+    <group ref={foam} position={[TUB.x, 0, TUB.z]} visible={false}><Suds id="bathFoam" /></group>
+    <group ref={duck} visible={false}><Prop id="rubberDuck" /></group>
+    <group ref={handful} visible={false}><Suds id="foamPuff" /></group>
+    <group ref={blanket} visible={false}><Prop id="lapBlanket" /></group>
     <Hearth stove={STOVE} />
+    <group ref={step} visible={false}><Prop id="stepStool" /></group>
     <group ref={kib} position={[BOWL.x, 0.028, BOWL.z]} visible={false}><Merge>{[...Array(7)].map((_, i) => <mesh key={i} geometry={GEO.sphL} material={tm('#a8683a')} position={[Math.cos(i * 2.4) * 0.022 * (i % 3) / 2, 0.004 * (i % 2), Math.sin(i * 2.4) * 0.022 * (i % 3) / 2]} scale={0.012} />)}</Merge></group>
     <group ref={book} visible={false}><O geo={GEO.box} mat={tm('#5f8fc4')} scale={[0.1, 0.012, 0.075]} out={OUT.fine} /><mesh geometry={GEO.box} material={tm('#fffaf0')} position={[0, 0.008, 0]} scale={[0.094, 0.006, 0.068]} />
       <group ref={page} position={[0,.012,0]}><mesh geometry={GEO.box} material={tm('#f6e6c5')} position={[.023,0,0]} scale={[.046,.001,.068]} /></group>
