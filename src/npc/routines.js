@@ -306,6 +306,8 @@ export function buildNewWalkers({ chibiCook = false, pilotDock = false } = {}) {
     W.push(family[0])
   }
   installForestDays(W)
+  // Sota's and Ren's days (daybook.js) load after startup and take over from the loop.
+  if(!OLD_WORLD)for(const w of W)if(w.key==='cap boy'||w.key==='tall teen')w.loadDay=()=>import('./daybook.js').then(m=>m.installDaybook([w]))
   if(!OLD_WORLD)for(const {key,work,door,rig,height} of merchants){
     W.push({key,cfg:{name:key,zone:'harbour'},mode:'anchor',vendor:[key,rig,height,''],
       plan:{morning:work,day:work,evening:work,night:door}})

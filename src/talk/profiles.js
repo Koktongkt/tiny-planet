@@ -307,7 +307,13 @@ export const PROFILES = {
       day: ['Too bright. Or I\'m too pale.', 'Shading practice. Endless shading practice.'],
       evening: ['This is the light I chase.', 'If I could bottle dusk…'],
       night: ['Moonlight sketches are brave. Or foolish.', 'Stars as white dots. Still learning.'],
-      walk: ['Walking helps the lines stay honest.', 'I paint better when I\'m not standing still.'],
+      walk: ['Walking helps the lines stay honest.', 'I paint better when I\'m not standing still.', 'I\'m looking for a spot. I\'ll know it when I see it.', 'Forgot my eraser. I\'ll just have to be brave.'],
+      browse: ['The end loaf is the best one. Don\'t tell Kiko I said so.', 'Two rolls, please. One for the walk home.', 'I came for bread and ended up drawing the steam.'],
+      bread: ['It\'s still warm. Here, hold your hands near it.', 'If I don\'t get home soon there won\'t be any left.', 'I always say I\'ll wait. I never wait.'],
+      paint: ['I\'ve painted this view nine times. It\'s never the same view.', 'Is it finished? I can\'t tell. Can you tell?', 'That blue is wrong. Or the lake is wrong.', 'Mind the wet corner. I got it on my sleeve already.', 'The clouds moved, so now the clouds have moved.'],
+      sketch: ['Don\'t look yet! …All right. Just the corner.', 'Everyone holds still differently. Have you noticed?', 'I\'m only drawing hands today. Hands are hard.', 'If I look up too often they start to pose.'],
+      stars: ['I use the dark paper for this. You draw the light instead.', 'That one\'s blinking at me. I keep having to start over.', 'It\'s so quiet I can hear the pencil.'],
+      eaves: ['Rain draws better lines than I do.', 'The page got a drop on it. I turned it into a pond.', 'Come under. There\'s room.'],
     },
   },
   'old lady': {
@@ -329,7 +335,14 @@ export const PROFILES = {
       day: ['Noon bugs hide. Sneaky.', 'I saw a beetle with a golden shell! Maybe.'],
       evening: ['Firefly practice for later.', 'Cap stays on. Bug luck.'],
       night: ['Night bugs are the coolest.', 'Shh — moth incoming.'],
-      walk: ['Running is research.', 'Path beetles, report!'],
+      walk: ['Running is research.', 'Path beetles, report!', 'Can\'t stop! Well. I can stop a bit.', 'I know a really good spot. It\'s secret. It\'s that way.'],
+      hunt: ['Shh! It\'s right there. Don\'t breathe.', 'It went left. They always go left.', 'I nearly had it! Did you see? Nearly!', 'You have to be slower than slow. Watch.', 'My net\'s got a hole. A small one. For the small ones.'],
+      ball: ['Eleven in a row! You made me lose count.', 'Momo says it doesn\'t count if you use your knee. It counts.', 'Wanna see me do it with my eyes shut? …Forget I said that.', 'Kenta can do twenty. I can do twenty tomorrow.'],
+      ants: ['They\'re moving house. That one\'s carrying the sofa.', 'Get down here, you can\'t see it from up there!', 'I gave them a crumb. Now I\'m their king.', 'They all stop and say hello. Every single one.'],
+      jar: ['He\'s called Captain. I\'m letting him go before supper.', 'Look underneath! He\'s got tiny boots.', 'You can hold it. Two hands. No shaking.', 'I put in a leaf so he feels at home.'],
+      moths: ['Shh. If you stand still they land on your hat.', 'Mum said ten minutes. It\'s only been nine. I think.', 'That one\'s got eyes on its wings! Fake ones!'],
+      fiveMore: ['Five more minutes! I haven\'t beaten my record.', 'Mum hasn\'t called twice yet. Twice is when it counts.', 'It\'s not dark. It\'s only a bit blue.'],
+      snail: ['Snails LOVE this. He\'s doing a lap.', 'I\'m timing him. He\'s winning. There\'s only him.', 'If I go inside I\'ll have to wash my knees.'],
       stretch: ['Warm-up for beetle wrestling!', 'Arms out — airplane mode.'],
     },
   },
@@ -347,6 +360,9 @@ export const PROFILES = {
 }
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)]
+// never the same line twice running for the same person at the same task
+const said = new Map()
+const fresh = (id, a) => { const line = pick(a.length > 1 ? a.filter(x => x !== said.get(id)) : a); said.set(id, line); return line }
 export function periodOf(T) { if (T.night > 0.6) return 'night'; if (T.dusk > 0.45) return T.sunUp ? 'morning' : 'evening'; return 'day' }
 const GREET = {
   morning: ['Good morning!', 'Oh, you\'re up early.', 'Morning! The dew\'s still on the grass.'],
@@ -390,8 +406,8 @@ export function buildLines(key, ctx) {
   const pages = [pre + pick(GREET[ctx.period] || GREET.day) + ' ' + pick(WEATHER[ctx.weather] || WEATHER.clear)]
   const act = activityLine(ctx.recent, p); if (act && Math.random() < 0.85) pages.push(act)
   // routine-stage line when the walker has one (hoe, knead, sell, nap…)
-  const stage = ctx.stage && L[ctx.stage] ? pick(L[ctx.stage]) : null
-  if(stage&&(key==='masaru'||key==='mitsuki'||key==='koharu'))pages.unshift(stage)
+  const stage = ctx.stage && L[ctx.stage] ? fresh(key + ctx.stage, L[ctx.stage]) : null
+  if(stage&&(key==='cap boy'||key==='tall teen'||key==='masaru'||key==='mitsuki'||key==='koharu'))pages.unshift(stage)
   else if (stage && Math.random() < 0.9) pages.push(stage)
   const own = pick(pool(L, ctx.period, 'any')); pages.push(own)
   // a second personal line for richer chats

@@ -6,6 +6,7 @@ import { Sphere, Vector3 } from 'three'
 import { applySurface, finishEyes } from '../../art/chibi/surface.js'
 import { addTailoring } from './tailor.js'
 import { gripSetup } from './grips.js'
+import { activityLayer, activityPoses } from './activities.js'
 import React, { useRef, useLayoutEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { approvedWalk, makeWalk, walkProfile } from '../../animation/villagerWalk.js'
@@ -49,11 +50,12 @@ export function PilotModel({ name, walker, options, update, controls, surface=1,
     const S = spec(fitCfg.body)
     const gait = (amount) => makeWalk(S, walkProfile(name,amount), S.H * scale * fit.scale * z)
     const walks = {A:gait(.5), B:gait(1)}
-    const makeGrip = n => !walker || approvedTailoring[name].grip === n ? gripSetup(name, fitCfg, n) : null
+    const activity = walker && activityPoses[name] ? activityLayer(name, fitCfg) : null
+    const makeGrip = n => activity ? null : !walker || approvedTailoring[name].grip === n ? gripSetup(name, fitCfg, n) : null
     const grips = [null, makeGrip(1), makeGrip(2)]
     return {
       ...fitCfg,
-      grips, walks,
+      grips, walks, activity,
       ext: {
         ...fitCfg.ext,
         life(B, st, ...args) {
@@ -73,6 +75,7 @@ export function PilotModel({ name, walker, options, update, controls, surface=1,
           st.idleLayer?.(B,st)
           st.motionDriver?.pose(B,S,st)
           st.actionPose?.(B, S)
+          if (activity) return activity.pose(B, st)
           const pose = grips[st.grip]?.pose ?? selected.ext.life
           pose?.(B, st, ...args)
         },
@@ -118,6 +121,10 @@ export function PilotModel({ name, walker, options, update, controls, surface=1,
         grip.item.userData.surfaceRole = 'prop'
         root.add(grip.item)
       }
+    if (cfg.activity) {
+      cfg.activity.group.userData.surfaceRole = 'prop'
+      root.add(cfg.activity.group)
+    }
     // The stock body disables frustum checks for deforming geometry. These
     // pilots use a conservative fixed envelope in skeleton space. Rigid
     // props (especially the rod) retain their own independent mesh bounds.
@@ -134,6 +141,8 @@ export function PilotModel({ name, walker, options, update, controls, surface=1,
       remove?.()
       undo?.()
       for (const grip of cfg.grips) grip?.item?.removeFromParent()
+      cfg.activity?.dispose()
+      delete st.face
     }
   }, [cfg, attach, arg, head, x, y, z, finish, combine, surface, controls, walker])
   useFrame((state, dt) => {
