@@ -3,6 +3,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { createDirector } from '../../src/audio/music/director.js'
 import { createMusic, fadeShape } from '../../src/audio/music/player.js'
+import { openStream } from '../../src/audio/music/stream.js'
 
 // an AudioContext mock whose AudioParams really evaluate their automation timeline (set / linear ramp / cancel), like the browser's
 function mockCtx() {
@@ -258,4 +259,70 @@ test('director releases completed media and does not load the next song during r
     if (real) globalThis.Audio = real
     else delete globalThis.Audio
   }
+})
+
+test('the backup instruments are released once a recording plays again', async () => {
+  const real = globalThis.Audio, media = [], ctx = mockCtx()
+  ctx.createMediaElementSource = () => ({ connect() {}, disconnect() {} })
+  globalThis.Audio = class {
+    constructor() { media.push(this); this.duration = 90; this.currentTime = 0 }
+    play() { return Promise.resolve() }
+    pause() {}
+    removeAttribute() { this.src = null }
+    load() {}
+  }
+  const M = createMusic(ctx, ctx.createGain(), { streams: true, staged: false,
+    recordings: { outdoor: {url:'garden',gainDb:0}, house: {url:'room',gainDb:0} } })
+  const advance = async (t, loc) => {
+    ctx.currentTime = t
+    M.setScene({loc}, t)
+    M.schedule(t+.3)
+    await tick()
+  }
+  try {
+    await advance(0,'outdoor')
+    await advance(.1,'outdoor')
+    assert.equal(M.instruments,0,'a recording needs none')
+    await advance(3,'house')
+    media[1].onerror()
+    await advance(3.1,'house')
+    await advance(3.2,'house')
+    assert.ok(M.stats.bars > 0,'the score stands in for the missing song')
+    const held = M.instruments
+    assert.ok(held > 0)
+    await advance(10,'house')
+    assert.equal(M.instruments,held,'kept while the score plays')
+    await advance(20,'outdoor')
+    await advance(20.1,'outdoor')
+    assert.equal(M.deck,'outdoor')
+    assert.equal(M.instruments,held,'kept while the last notes fade')
+    await advance(27,'outdoor')
+    assert.equal(M.instruments,0)
+    // The next failure renders them again.
+    await advance(30,'house')
+    media.at(-1).onerror()
+    await advance(30.1,'house')
+    assert.ok(M.instruments > 0)
+  } finally {
+    M.dispose()
+    if (real) globalThis.Audio = real
+    else delete globalThis.Audio
+  }
+})
+
+test('a frozen page does not count as a song that failed to start', t => {
+  const timers = new Map()
+  let id = 0, failed = 0
+  t.mock.method(globalThis, 'setTimeout', f => { timers.set(++id, f); return id })
+  t.mock.method(globalThis, 'clearTimeout', n => timers.delete(n))
+  // After a freeze every timer that is due runs once.
+  const due = () => { const now = [...timers.values()]; timers.clear(); now.forEach(f => f()) }
+  const media = { play: () => new Promise(() => {}), pause() {}, removeAttribute() {}, load() {} }
+  const stream = openStream(Object.assign(mockCtx(), { createMediaElementSource: () => ({ connect() {}, disconnect() {} }) }), 'song', () => failed++, () => media)
+  due()
+  assert.equal(failed, 0, 'one long freeze leaves the song its time to start')
+  for (let i = 0; i < 11; i++) due()
+  assert.equal(failed, 1, 'a song that never starts still hands over')
+  assert.equal(timers.size, 0)
+  stream.close()
 })

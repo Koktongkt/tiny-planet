@@ -60,6 +60,12 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
     if (!staged) pump(1e9); else if (!pumping && Q.length) { pumping = 1; setTimeout(step, 0) }
   }
   function pump(ms) { const s = performance.now(); while (Q.length && performance.now() - s < ms) { const [i, r] = Q.shift(), x = SAMPLED[i].render(r), b = ctx.createBuffer(1, x.length, SR); b.getChannelData(0).set(x); BUF[i][r] = b; stats.rendered++ } const dt = performance.now() - s; stats.renderMs += dt; if (ms < 1e9) stats.maxSliceMs = Math.max(stats.maxSliceMs || 0, dt) }
+  // Streamed songs need no samples. After a failed one has been covered by the score, let its instruments go (up to 8 MiB).
+  function dropInstruments() {
+    if (!streams || !cur?.stream || cur.failed || recording?.failed || decks.some(d => d.th)) return
+    Q.length = 0
+    for (const i in BUF) delete BUF[i]
+  }
   function step() { if (disposed) return; pump(6); if (Q.length) setTimeout(step, 4); else pumping = 0 }
   const instsOf = (arr) => arr.parts.filter(Boolean).flatMap(p => [p.i, p.bass, p.stab]).filter(Boolean)
   const TI = {}, instsFor = (id) => TI[id] || (TI[id] = [...new Set([0, 1, 2].flatMap(c => instsOf(arrange(id, scene, c, c))))])
@@ -292,6 +298,7 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
       const d = decks[i]
       if (now > d.end + (d.source || d.stream ? 0 : 4)) { decks.splice(i, 1); disconnect(d) }
     }
+    dropInstruments()
     stats.voices = voices; stats.decks = decks.length
   }
   // warm every instrument in the background once the current piece is ready (so a door never waits on a render)
@@ -311,7 +318,7 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
     decks.length = 0
     duck.disconnect()
   }
-  return { setScene, schedule, pause, dispose, stats, scene, get deck() { return cur && cur.id }, get pending() { return Q.length } }
+  return { setScene, schedule, pause, dispose, stats, scene, get deck() { return cur && cur.id }, get pending() { return Q.length }, get instruments() { return Object.keys(BUF).length } }
 }
 
 /** stereo room tail: decaying noise, darker as it fades (the convolver normalises the energy) */
