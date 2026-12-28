@@ -4,6 +4,7 @@ export const ease = (t, a, b) => {
   const u = Math.max(0, Math.min(1, (t - a) / (b - a)))
   return u * u * (3 - 2 * u)
 }
+const ramp = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)))
 const blend = (a, b, k) => a + (b - a) * k
 export const timing = {
   tidy: { enter: 1.95, exit: .6 },
@@ -14,13 +15,12 @@ export const timing = {
   tea: { enter: 1.8, exit: 3.4 },
 }
 
-// Prefer the side where she pressed Sleep. At the foot, either side is
-// possible, with a stable tie break and a fallback if a route is blocked.
+// Get in where she pressed Sleep: the nearest of the given places (either
+// side, or the foot), or the next nearest if that one is blocked. Ties keep
+// the given order.
 export function bedEntry(hp, entries, reachable) {
   const distance = ({ stand: [x, z] }) => Math.hypot(hp.x - x, hp.z - z)
-  const [a, b] = entries
-  const order = distance(a) <= distance(b) ? [a, b] : [b, a]
-  return order.find(({ stand }) => reachable(...stand))
+  return [...entries].sort((a, b) => distance(a) - distance(b)).find(({ stand }) => reachable(...stand))
 }
 
 export function furniturePose(kind, anchor, start, options = {}) {
@@ -45,15 +45,18 @@ export function sampleFurniture(p, now) {
     p.k = ease(t, 0, .25) * ease(left, 0, .6)
     p.camera = ease(t, 0, .8) * ease(left, 0, .9)
     p.wear = t > .5 && left > .3 ? 'pyjamas' : null // changed in a blink
-    const sit = ease(s, .05, .62) * ease(left, .05, .7)
-    const swing = ease(s, .95, 1.75) * ease(left, .85, 1.6)
+    // From a side she sits on the edge and swings her legs in. From the foot
+    // she tucks her knees up, hops over the footboard and turns in the air.
+    const hop = sign ? 0 : Math.min(ramp(s, .2, .95), ramp(left, .1, .85))
+    const sit = sign ? ease(s, .05, .62) * ease(left, .05, .7) : ease(hop, .05, .4)
+    const swing = sign ? ease(s, .95, 1.75) * ease(left, .85, 1.6) : ease(hop, .72, 1)
     const lie = ease(s, 1.7, 2.5) * (1 - ease(out, .5, 1.15))
     p.sit = sit
     p.lie = lie
     p.swing = swing
     // The top is turned down for her legs. She takes the hem and draws it
     // up to her chin; on waking it slides back down as she sits.
-    const turned = ease(s, .7, 1.5) * ease(left, .3, 1.15)
+    const turned = sign ? ease(s, .7, 1.5) * ease(left, .3, 1.15) : ease(s, .1, .8) * ease(left, .2, .9)
     p.fold = .64 * turned
     p.rumple = turned === 1 ? 0 : ((back ? p.after : p.before) ?? 0) * (1 - turned)
     p.tuck = ease(s, 2.45, 3.3) * (1 - ease(out, .4, 1.05))
@@ -63,12 +66,16 @@ export function sampleFurniture(p, now) {
     p.wake = ease(out, .55, 1.15) * ease(left, .8, 1.5) // sitting up, she turns to the room
     // Pivot about the hips, with the head on the pillow and feet towards +Z.
     const angle = Math.PI / 2 * lie
-    const along = blend(.09, -.015, swing) + .128 * Math.sin(angle)
-    const side = blend(sign * .203, -.052, swing)
-    settle(p, along, side, ease(s, 0, .55))
-    p.y = ease(s, 0, .55) * (a.top + .018 - .069) + .069 * (1 - Math.cos(angle)) + .065 * lie + .012 * Math.sin(Math.PI * lie) - .009 * (sit - lie) + .022 * Math.sin(Math.PI * swing)
+    const along = (sign ? blend(.09, -.015, swing) : -.015) + .128 * Math.sin(angle)
+    const side = sign ? blend(sign * .203, -.052, swing) : -.052
+    const on = sign ? ease(s, 0, .55) : hop
+    settle(p, along, side, on)
+    p.air = Math.sin(Math.PI * hop)
+    p.pan = sign ? 0 : 1 - hop // the same view slides over to keep her in the picture at the foot
+    p.y = .15 * p.air + on * (a.top + .018 - .069) + .069 * (1 - Math.cos(angle)) + .065 * lie + .012 * Math.sin(Math.PI * lie) - .009 * (sit - lie) + .022 * Math.sin(Math.PI * swing)
     p.tilt = -angle
-    p.yaw = a.yaw + sign * Math.PI / 2 * (1 - swing)
+    if (!sign && p.air > .15) p.joy = 1
+    p.yaw = a.yaw + (sign ? sign * Math.PI / 2 * (1 - swing) : back ? 0 : Math.PI * (1 - ease(hop, .1, .9)))
   } else if (p.kind === 'tidy') {
     // Bend to the edge, lift and spread the hem, then pat it down.
     p.reach = ease(t, .08, .55) * (1 - ease(t, 1.78, 2.4))

@@ -78,6 +78,25 @@ test('she blows a handful of foam before closing her eyes', () => {
   assert.deepEqual([p.scoop, p.puff, p.closed], [0, 0, 1])
 })
 
+test('from the foot she hops over the footboard, and lies down just as she does from a side', () => {
+  const foot = make('sleep', { entrySign: 0, from: [.2, .2] }), side = make('sleep', { entrySign: 1, from: [.58, -.21] })
+  sampleFurniture(foot, 1.35)
+  assert.deepEqual([foot.x, foot.z, foot.y, foot.yaw], [.2, .2, 0, Math.PI])
+  let cleared = 0
+  for (let t = 1.35; t < 2.4; t += .02) {
+    sampleFurniture(foot, t)
+    if (Math.abs(foot.z - (anchor.z + .335)) < .05) { cleared++; assert.ok(foot.y > .1, 'over the footboard at ' + t) }
+  }
+  assert.ok(cleared)
+  for (const t of [4, 60]) {
+    sampleFurniture(foot, t); sampleFurniture(side, t)
+    for (const key of ['x', 'y', 'z', 'yaw', 'tilt', 'lie', 'tuck', 'air']) assert.ok(Math.abs(foot[key] - side[key]) < 1e-9, key)
+  }
+  foot.release = 60
+  sampleFurniture(foot, 60 + timing.sleep.exit)
+  assert.deepEqual([foot.x, foot.z, foot.yaw, foot.k], [.2, .2, 0, 0])
+})
+
 test('free rest and sit do not sleep or hold a book', () => {
   assert.equal(sampleFurniture(make('sleep', { free: true }), 300).closed, 0)
   assert.equal(sampleFurniture(make('read', { free: true }), 300).book, 0)
@@ -103,6 +122,10 @@ test('bed approach chooses the nearest reachable edge, including from the foot',
   assert.equal(choose(0, .5), left)
   assert.equal(choose(-.18, .5, x => x > 0), right)
   assert.equal(choose(0, .5, () => false), undefined)
+  const foot = { stand: [0, .5] }, any = (x, z, free = () => true) => bedEntry({ x, z }, [left, right, foot], free)
+  assert.equal(any(.05, .6), foot)
+  assert.equal(any(.35, .3), right)
+  assert.equal(any(.05, .6, x => x), right)
 })
 
 test('both entries sit facing out, share a pillow and return to the same edge', () => {

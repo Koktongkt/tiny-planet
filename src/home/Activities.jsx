@@ -40,6 +40,8 @@ const BED_SIDE = [Math.cos(BED.yaw), -Math.sin(BED.yaw)]
 const BED_ENTRIES = [1, -1].map(sign => ({
   sign, stand: local(BED, sign * .38, .09), yaw: BED.yaw + sign * Math.PI / 2,
 }))
+// from the foot she faces the bed, then hops over the footboard
+const BED_FOOT = { sign: 0, stand: local(BED, 0, .5), yaw: BED.yaw + Math.PI }
 const BED_PROMPTS = [local(BED, 0, .50), ...BED_ENTRIES.flatMap(({ sign, stand }) => [stand, local(BED, sign * .35, .37)])]
 const BED_HEAD = local(BED, 0, -.24)
 const BATH_STAND = SPOTS.bath.stand, FEED_STAND = toward(BOWL.x, BOWL.z, 0.25)
@@ -75,7 +77,7 @@ Object.assign(POSES, {
   sleep(B, mix, st, t) {
     const p = st.furniture
     if (!p?.kind) return
-    const { sit, swing, lie, yawn, hold, tuck, joy, entrySign } = p
+    const { sit, swing, lie, yawn, hold, tuck, joy, entrySign, air = 0 } = p
     const pull = hold * tuck, breath = Math.sin(t * 1.6) * lie
     mix(B.head, 'z', .2 * lie * (1 - joy) + .16 * joy)
     mix(B.head, 'y', .34 * lie * p.closed + .72 * p.wake)
@@ -86,7 +88,7 @@ Object.assign(POSES, {
     for (const k of SIDES) {
       const sd = k === 'L' ? -1 : 1
       const brace = sd === -entrySign ? (sit - lie) * (1 - yawn) : 0
-      mix(B['up' + k], 'z', sd * (.16 - .2 * lie * (1 - hold) - .2 * hold + .31 * brace + 1.42 * yawn))
+      mix(B['up' + k], 'z', sd * (.16 - .2 * lie * (1 - hold) - .2 * hold + .31 * brace + 1.42 * yawn + 1.15 * air))
       mix(B['up' + k], 'x', .46 * brace - .07 * lie * (1 - hold) - .5 * yawn - hold * THREE.MathUtils.lerp(1.05, .5, tuck))
       mix(B['fo' + k], 'x', -.19 + .1 * lie - hold * THREE.MathUtils.lerp(0, 1.95, pull))
       mix(B['fo' + k], 'z', sd * .5 * yawn)
@@ -261,15 +263,8 @@ function end() { unpose(); HOME.busy = false; A.doing = null }
 const morningA = (a) => { const P2 = Math.PI * 2; let k = Math.ceil((a + 1.2 + 0.4) / P2); return k * P2 - 1.2 }
 function skipTime(toMorning) { const rot = window.__rot; if (!rot) return; const a0 = rot.a, a1 = toMorning ? morningA(a0) : a0 + 2 / 24 * Math.PI * 2; rot.a = a1; T.h += (a1 - a0) / (Math.PI * 2) * 24; newDay(Math.max(0, Math.floor((a1 + Math.PI / 2) / (Math.PI * 2)))) }
 const bedCamera = { p: [BED.x - .97, 1.32, BED.z + .27], l: [BED.x, .22, BED.z] }
-// The view depends on where she was when she chose the bed: beside it (either side), or at its foot.
-const bedView = (x, y, z, lx, ly, lz) => { const [px, pz] = local(BED, x, z), [tx, tz] = local(BED, lx, lz); return { p: [px, y, pz], l: [tx, ly, tz] } }
-const sleepCamera = { 1: bedView(.77, .8, .26, .02, .17, -.06), [-1]: bedView(-.55, .97, .5, -.03, .15, .01), foot: bedView(-.08, 1.24, .7, 0, .16, -.05) }
-function chooseEntry(reachable) {
-  const entry = bedEntry(HOME.hp, BED_ENTRIES, reachable)
-  const dx = HOME.hp.x - BED.x, dz = HOME.hp.z - BED.z, { side, head } = bedAnchor
-  const across = dx * side[0] + dz * side[1], down = -dx * head[0] - dz * head[1]
-  return entry && { ...entry, view: down > .36 && Math.abs(across) < .22 ? 'foot' : entry.sign }
-}
+const sleepCamera = { p: [BED.x - .74, .8, BED.z + .34], l: [BED.x + .02, .17, BED.z + .06] }
+const BED_PAN = [-BED.head[0] * .26, .05, -BED.head[1] * .26]
 const bedAnchor = { ...BED, side: BED_SIDE }
 const chairAnchor = { x: STOOL.x + STOOL_DIR[0] * .056, z: STOOL.z + STOOL_DIR[1] * .056, h: STOOL.h + .004, yaw: STOOL.face }
 const readCamera = { p: [STOOL.x + Math.sin(STOOL.face - .5) * .95, .66, STOOL.z + Math.cos(STOOL.face - .5) * .95], l: [STOOL.x + STOOL_DIR[0] * .05, .25, STOOL.z + STOOL_DIR[1] * .05] }
@@ -308,6 +303,7 @@ async function furniture(kind, anchor, stand, options, middle) {
       emit()
     }
     if (options.cut) await fadeTo(1, 420)
+    if (options.leaveYaw != null) HOME.hp.yaw = options.leaveYaw // out of sight until she is back on her feet
     p.release = performance.now() / 1000
     ACT.dur = ACT.lock = p.release - p.start + timing[p.kind].exit
     await wait(timing[p.kind].exit * 1000)
@@ -332,10 +328,10 @@ function tidy(entry, stand) {
   return furniture('tidy', { x: stand[0], z: stand[1], yaw }, stand,
     { entrySign: entry.sign, edgeX, edgeZ, cam: bedCamera, before, after: 0 })
 }
-function sleep(full, entry = chooseEntry((x, z) => freeAt(x, z, .09)), stand = entry?.stand) {
+function sleep(full, entry = bedEntry(HOME.hp, [...BED_ENTRIES, BED_FOOT], (x, z) => freeAt(x, z, .09)), stand = entry?.stand) {
   if (!entry) return
   const before = quiltState(G.s.home)
-  return furniture('sleep', bedAnchor, stand, { from: stand, before, after: afterSleep(before, entry.sign, full), entrySign: entry.sign, standYaw: entry.yaw, cam: sleepCamera[entry.view], follow: 4.6,
+  return furniture('sleep', bedAnchor, stand, { from: stand, before, after: afterSleep(before, entry.sign || 1, full), entrySign: entry.sign, standYaw: entry.yaw, leaveYaw: entry.sign ? entry.yaw : BED.yaw, cam: sleepCamera, panBy: BED_PAN, follow: 4.6,
     free: full == null }, async () => {
     await wait(full ? 1500 : 1300)
     await fadeTo(1, 900)
@@ -467,17 +463,17 @@ function stepWalkTo(dt) {
   A.walk = null; A.doing = null
   if (st === 'done' || st === 'stuck') w.fn()
 }
-function approachBed(action) {
+function approachBed(action, entries = BED_ENTRIES) {
   if (HOME.busy || A.doing) return
   HOME.cancelIdle()
   const route = { status: 'walking' }
-  const entry = chooseEntry((x, z) => freeAt(x, z, .09) && HOME.walkTo(x, z, route))
+  const entry = bedEntry(HOME.hp, entries, (x, z) => freeAt(x, z, .09) && HOME.walkTo(x, z, route))
   if (!entry) return
   A.doing = 'walk'
   A.walk = { route, entry, action, tidy: action === tidy }
 }
 const GO = {
-  sleep: full => approachBed((entry, stand) => sleep(full, entry, stand)),
+  sleep: full => approachBed((entry, stand) => sleep(full, entry, stand), [...BED_ENTRIES, BED_FOOT]),
   tidy: () => approachBed(tidy),
   cook: () => goThen(COOK.stand, COOK.yaw, cook),
   bath: () => goThen(BATH_STAND, bathAnchor.yaw, bath),

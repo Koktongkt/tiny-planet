@@ -188,6 +188,7 @@ HOME.camera = (camera, g, dt) => {
   const ps = HOME.pose; if (ps && !PETCAM && !WIDE && !FREECAM && ps.cam !== false) { const pk = ps.camera ?? Math.min(1, ps.k) // activities frame the bed / tub / desk ...
     if (ps.cam && ps.cam.p) {
       _a.fromArray(ps.cam.p); _b.fromArray(ps.cam.l)
+      if (ps.pan) { _c.fromArray(ps.panBy).multiplyScalar(ps.pan); _a.add(_c); _b.add(_c) }
       if (ps.follow && camera.aspect < 1) _a.sub(_b).multiplyScalar(1.35).add(_b) // step back so a tall phone still fits both sides
       _goal.lerp(_a, pk); _look.lerp(_b, pk)
     }

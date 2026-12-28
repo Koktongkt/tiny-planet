@@ -26,7 +26,7 @@ On 28 December 2026 KT asked for truer water, one bedtime animation with pyjamas
 | Seated at the table | Get up | Drink tea | |
 | Bath | Take a bath | | |
 
-From the foot of the bed she walks around to the nearer reachable side. She sits facing out, swings her legs onto the bed and returns to the same side when she gets up. A new movement input cancels the approach.
+She gets in at the nearest of three places: either side, or the foot. At a side she sits facing out and swings her legs onto the bed. At the foot she hops over the footboard. She gets up where she got in. Tidy still uses the sides. A new movement input cancels the approach.
 
 Rest and Sit hold until Get up. Normal time continues. Only Sleep and Nap skip time.
 At either cushion she faces the table and returns to her approach point. Drink tea is a repeatable barley tea sip. It leaves inventory untouched and returns to the seated controls after the cup is down. Make tea remains the separate recipe action.
@@ -123,7 +123,7 @@ Run `node --test tests/unit/cottage-details.test.mjs`. In the room, water all th
 
 ## Bedtime, bath and reading
 
-- **Sleep and Nap** share one animation. The camera has three views (`sleepCamera`), set by where she was when she chose the bed: either side, or the foot. Rest uses them too. She changes in place with a puff of sparkles, climbs in, yawns, and is tucked up to the chin. The quilt rises and falls with her breath. She is back in her day clothes once she is up. Only Sleep and Nap change her clothes, Rest does not.
+- **Sleep and Nap** share one animation and one camera. How she gets in and out depends on where she was when she chose the bed (Rest too). From either side she sits on the edge and swings her legs in. From the foot (`entrySign: 0`) she hops over the footboard, turns in the air and lands sitting, and hops out the same way. The view slides over (`p.pan`) to keep her in the picture at the foot. KT tried a separate view for each side and asked for the single view back. She changes in place with a puff of sparkles, climbs in, yawns, and is tucked up to the chin. The quilt rises and falls with her breath. She is back in her day clothes once she is up. Only Sleep and Nap change her clothes, Rest does not.
 - **Home wear:** the pose names what she wears in `p.wear` ([furniture.js](../src/home/furniture.js)) and `HOME.wear` carries it to her. `homewear` in [personal.js](../src/home/personal.js) holds the colours, print and hat. Her body painter draws pyjamas and the towel on the same mesh as her day clothes, so there is no second body. Her satchel is out of sight meanwhile (KT did not want it standing on the floor). Nothing is saved, and her chosen outfit is untouched.
 - **Pyjamas:** KT picked B, "Mochi": cream with brown paw prints, rose trim and a cat-ear cap. Not chosen: A, blue with stars and a drooping nightcap, and C, pink hearts with a sleep mask.
 - **Bath:** KT asked for no climbing in or out, and foam up to just below her head. `cut: true` on the pose fades the screen over both changes, so she is either soaking or back on her feet. The white foam (`bathFoam`, in its own cool `FOAM` material so it stands out from the cream tub) meets her chin, with a rubber duck beside her. She lifts a handful, blows it away as bubbles and sways.
