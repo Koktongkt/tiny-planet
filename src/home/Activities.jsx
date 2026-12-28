@@ -261,7 +261,15 @@ function end() { unpose(); HOME.busy = false; A.doing = null }
 const morningA = (a) => { const P2 = Math.PI * 2; let k = Math.ceil((a + 1.2 + 0.4) / P2); return k * P2 - 1.2 }
 function skipTime(toMorning) { const rot = window.__rot; if (!rot) return; const a0 = rot.a, a1 = toMorning ? morningA(a0) : a0 + 2 / 24 * Math.PI * 2; rot.a = a1; T.h += (a1 - a0) / (Math.PI * 2) * 24; newDay(Math.max(0, Math.floor((a1 + Math.PI / 2) / (Math.PI * 2)))) }
 const bedCamera = { p: [BED.x - .97, 1.32, BED.z + .27], l: [BED.x, .22, BED.z] }
-const sleepCamera = { p: [BED.x - .74, .8, BED.z + .34], l: [BED.x + .02, .17, BED.z + .06] }
+// The view depends on where she was when she chose the bed: beside it (either side), or at its foot.
+const bedView = (x, y, z, lx, ly, lz) => { const [px, pz] = local(BED, x, z), [tx, tz] = local(BED, lx, lz); return { p: [px, y, pz], l: [tx, ly, tz] } }
+const sleepCamera = { 1: bedView(.77, .8, .26, .02, .17, -.06), [-1]: bedView(-.55, .97, .5, -.03, .15, .01), foot: bedView(-.08, 1.24, .7, 0, .16, -.05) }
+function chooseEntry(reachable) {
+  const entry = bedEntry(HOME.hp, BED_ENTRIES, reachable)
+  const dx = HOME.hp.x - BED.x, dz = HOME.hp.z - BED.z, { side, head } = bedAnchor
+  const across = dx * side[0] + dz * side[1], down = -dx * head[0] - dz * head[1]
+  return entry && { ...entry, view: down > .36 && Math.abs(across) < .22 ? 'foot' : entry.sign }
+}
 const bedAnchor = { ...BED, side: BED_SIDE }
 const chairAnchor = { x: STOOL.x + STOOL_DIR[0] * .056, z: STOOL.z + STOOL_DIR[1] * .056, h: STOOL.h + .004, yaw: STOOL.face }
 const readCamera = { p: [STOOL.x + Math.sin(STOOL.face - .5) * .95, .66, STOOL.z + Math.cos(STOOL.face - .5) * .95], l: [STOOL.x + STOOL_DIR[0] * .05, .25, STOOL.z + STOOL_DIR[1] * .05] }
@@ -324,14 +332,10 @@ function tidy(entry, stand) {
   return furniture('tidy', { x: stand[0], z: stand[1], yaw }, stand,
     { entrySign: entry.sign, edgeX, edgeZ, cam: bedCamera, before, after: 0 })
 }
-// where the satchel stands while she wears something else
-const bagBy = (x, z, yaw) => ({ bagAt: roomToWorld(x, .062, z, new THREE.Vector3()),
-  bagTurn: HOME.roomObj.getWorldQuaternion(new THREE.Quaternion()).multiply(new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, yaw)) })
-function sleep(full, entry = bedEntry(HOME.hp, BED_ENTRIES, (x, z) => freeAt(x, z, .09)), stand = entry?.stand) {
+function sleep(full, entry = chooseEntry((x, z) => freeAt(x, z, .09)), stand = entry?.stand) {
   if (!entry) return
   const before = quiltState(G.s.home)
-  return furniture('sleep', bedAnchor, stand, { from: stand, before, after: afterSleep(before, entry.sign, full), entrySign: entry.sign, standYaw: entry.yaw, cam: sleepCamera, follow: 4.6,
-    ...bagBy(...local(BED, entry.sign * .35, .2), entry.yaw),
+  return furniture('sleep', bedAnchor, stand, { from: stand, before, after: afterSleep(before, entry.sign, full), entrySign: entry.sign, standYaw: entry.yaw, cam: sleepCamera[entry.view], follow: 4.6,
     free: full == null }, async () => {
     await wait(full ? 1500 : 1300)
     await fadeTo(1, 900)
@@ -362,7 +366,7 @@ async function cook() {
   }
 }
 function bath() {
-  return furniture('bath', bathAnchor, BATH_STAND, { cam: { p: [.66, .8, .04], l: [TUB.x, .24, TUB.z] }, follow: 3.4, cut: true, ...bagBy(BATH_STAND[0] - .13, BATH_STAND[1] - .04, .3) }, async () => {
+  return furniture('bath', bathAnchor, BATH_STAND, { cam: { p: [.66, .8, .04], l: [TUB.x, .24, TUB.z] }, follow: 3.4, cut: true }, async () => {
     toast('Ahh… a warm soak, with far too many bubbles. ♨', 'water', 3200)
     await wait(5400)
     toast('Warm and rosy-cheeked.', 'leaf', 2000)
@@ -467,7 +471,7 @@ function approachBed(action) {
   if (HOME.busy || A.doing) return
   HOME.cancelIdle()
   const route = { status: 'walking' }
-  const entry = bedEntry(HOME.hp, BED_ENTRIES, (x, z) => freeAt(x, z, .09) && HOME.walkTo(x, z, route))
+  const entry = chooseEntry((x, z) => freeAt(x, z, .09) && HOME.walkTo(x, z, route))
   if (!entry) return
   A.doing = 'walk'
   A.walk = { route, entry, action, tidy: action === tidy }

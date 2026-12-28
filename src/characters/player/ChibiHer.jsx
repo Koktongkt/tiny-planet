@@ -399,14 +399,10 @@ const SLEEVE_GEO = (() => {
 // rolled jeans cuffs: a tall flat band, a little wider than the leg (the base cuff is a round donut)
 const CUFF_GEO = (() => { const pr = [[0, -0.0125], [0.0255, -0.0127], [0.0281, -0.0121], [0.0292, -0.0104], [0.0295, -0.0075], [0.0295, 0.0072], [0.0291, 0.0098], [0.0279, 0.0113], [0.0252, 0.0118], [0.02, 0.0118], [0, 0.0116]]
   const g = new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r * (fit ? .8 : 1), y)), 28); g.deleteAttribute('uv'); g.computeBoundingSphere(); return g })()
-// In her home wear the satchel stands on the floor close by: the same bag, with its strap put away.
-const _bagAt = new THREE.Vector3()
-function setBagDown(R, act) {
-  if (!act?.wear || !act.bagAt) return
-  const hips = R.bag.parent
-  hips.updateWorldMatrix(true, false)
-  R.bag.position.copy(hips.worldToLocal(_bagAt.copy(act.bagAt)))
-  R.bag.quaternion.setFromRotationMatrix(hips.matrixWorld).invert().multiply(act.bagTurn)
+// Her satchel and its strap are put away while she wears pyjamas or a towel.
+function stowBag(R, wear) {
+  R.bag.visible = !wear
+  if (!wear) return
   if (R.oldLoop) R.oldLoop.visible = false
   R.ribbon.visible = false
 }
@@ -502,7 +498,7 @@ export const CHIBI = { ...TRAVELLER, name: 'chibi-her', age: 'toddler', motion: 
     if(R_.bag && R_.ribbon && st.life?.B){
       const motion=R_.bag.userData
       ;(motion.follow ??= sling(R_.bag))(R_,st.life.B,st,st.life.gripping ? st.life.idleGrip : st.life.play,dt,REDUCED?.35:1)
-      setBagDown(R_, st.furniture)
+      stowBag(R_, st.furniture?.wear)
     }
     const L = st.life; if (L && L.B) { fishPost(fishKit(), L.B, L.F, L, t, dt, L.B.root.parent); waterPost(waterKit(), L.B, L, dt, L.B.root.parent); teaCupPost(teaCup(), L.B, st, L.B.root.parent); meadowToolsPost(meadowKit(), L.B, st, L, L.B.root.parent); hatchetPost(axe(), L.B, st, L, L.B.root.parent); dustPost(L, dt) } }, // ?still in the studio: no life layer (matched before/after stills); add &life to keep it
     act: herAct, HandR, Face: ChibiFace, Hair: ChibiHair, sleeveGeo: SLEEVE_GEO, cuffGeo: CUFF_GEO, tailGeo: TAIL_GEO, tails: [-0.3, 0.24], tailX: 0.3, knot: [0, -0.023, 0.014, 1.6], ring: [1.22, 1.2, 1.2], bag: [-0.02, -0.024, 0.043, 1.3], strap: [0.82, 0.1, -0.02, 0.6, 0, 0.012, 2.4], strapC: '#8a4e2c', Pin: CrystalPin, Bag: ChibiSatchel } }
