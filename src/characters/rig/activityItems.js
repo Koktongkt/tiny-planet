@@ -2,14 +2,16 @@
 // Same finish as their existing gear: wardrobe.js `batch` merges each item into one cel mesh and one ink hull.
 // Units are rig space (root bone, y up, facing +z), as in ChibiPath.jsx.
 import * as T from 'three'
-import { batch, oval, loft } from '../../art/chibi/wardrobe.js'
+import { batch } from '../../art/chibi/wardrobe.js'
 import { RAMP } from '../../props/kit.js'
 
 const wood = '#a8744c', woodDark = '#7d4a2c', cream = '#fff4e2', paper = '#fbf1dc'
 const box = (w, h, d, x = 0, y = 0, z = 0) => new T.BoxGeometry(w, h, d).translate(x, y, z)
+// small things in the hand: an oval with just enough sides for its size
+const oval = (x, y, z, w, h, d, a = 0, n = 12) => new T.SphereGeometry(1, n, Math.round(n * 0.7)).scale(w, h, d).rotateZ(a).translate(x, y, z)
 const rod = (a, b, r, n = 8) => new T.TubeGeometry(new T.LineCurve3(new T.Vector3(...a), new T.Vector3(...b)), 1, r, n, false)
-const curve = (pts, r, closed = false) =>
-  new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p)), closed), 32, r, 6, closed)
+const curve = (pts, r, closed = false, n = 32, sides = 6) =>
+  new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p)), closed), n, r, sides, closed)
 // flat paint on a sheet lying in the local xy plane
 const paint = (pts, z) => new T.ShapeGeometry(new T.Shape(pts.map(([x, y]) => new T.Vector2(x, y)))).translate(0, 0, z)
 const dab = (x, y, r, z) => new T.CircleGeometry(r, 14).translate(x, y, z)
@@ -19,13 +21,13 @@ export function netItem(size = 1) {
   const R = 0.052 * size, top = 0.235, parts = []
   parts.push([rod([0, -0.045, 0], [0, top, 0], 0.0052), wood], [rod([0, -0.047, 0], [0, 0.004, 0], 0.0068), '#c74630'])
   const c = [0, top + R, 0]
-  parts.push([new T.TorusGeometry(R, 0.0048, 8, 32).translate(...c), woodDark])
+  parts.push([new T.TorusGeometry(R, 0.0048, 7, 28).translate(...c), woodDark])
   // the bag trails behind the hoop and droops a little at its closed end
   const ring = (u) => {
     const r = R * (u < 0.7 ? 1 - 0.25 * u : 0.825 * Math.sqrt(Math.max(0, 1 - ((u - 0.7) / 0.3) ** 2)))
     return [c[0], c[1] - 0.034 * size * u * u, -0.105 * size * u, r]
   }
-  const v = [], ix = [], nu = 14, nv = 28
+  const v = [], ix = [], nu = 11, nv = 24
   for (let j = 0; j <= nu; j++) for (let i = 0; i <= nv; i++) {
     const [x, y, z, r] = ring(j / nu), a = (i / nv) * Math.PI * 2
     v.push(x + r * Math.cos(a), y + r * Math.sin(a), z)
@@ -37,27 +39,34 @@ export function netItem(size = 1) {
   parts.push([outer, cream], [inner, '#f1dfc4', false])
   for (let k = 1; k < 5; k++) {
     const [x, y, z, r] = ring(k * 0.19)
-    parts.push([new T.TorusGeometry(r + 0.0004, 0.0009, 5, 28).translate(x, y, z), '#d9bf9b', false])
+    parts.push([new T.TorusGeometry(r + 0.0004, 0.0009, 3, 24).translate(x, y, z), '#d9bf9b', false])
   }
   for (let i = 0; i < 12; i++) {
     const a = (i * Math.PI) / 6
-    parts.push([curve([0, 0.25, 0.5, 0.75, 0.93].map((u) => { const [x, y, z, r] = ring(u); return [x + (r + 0.0004) * Math.cos(a), y + (r + 0.0004) * Math.sin(a), z] }), 0.0009), '#d9bf9b', false])
+    parts.push([curve([0, 0.25, 0.5, 0.75, 0.93].map((u) => { const [x, y, z, r] = ring(u); return [x + (r + 0.0004) * Math.cos(a), y + (r + 0.0004) * Math.sin(a), z] }), 0.0009, false, 9, 3), '#d9bf9b', false])
   }
   return batch(parts)
 }
 
 const glass = new T.MeshToonMaterial({ color: '#cfeef0', gradientMap: RAMP, transparent: true, opacity: 0.34, depthWrite: false })
 const glint = new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75 })
+// a round of cloth, gathered into 16 soft folds; rows of [radius, y] from the top down
+function gathered(rows) {
+  const g = new T.LatheGeometry(new T.SplineCurve(rows.map(([x, y]) => new T.Vector2(x, y))).getPoints(14).map((p) => p.set(Math.max(0, p.x), p.y)).reverse(), 64), p = g.attributes.position
+  for (let i = 0; i < p.count; i++) { const k = 1 + 0.03 * Math.cos(16 * Math.atan2(p.getX(i), p.getZ(i))); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k) }
+  g.computeVertexNormals()
+  return g
+}
 /** Bug jar: cloth lid tied with string, a leaf and a round golden beetle inside. Origin at the middle of the glass. */
 export function jarItem(size = 1) {
   const r = 0.031, h = 0.058, parts = []
-  parts.push([loft([[0, h / 2 + 0.0145, 0, 0, 0], [0, h / 2 + 0.014, 0, 0.022, 0.022], [0, h / 2 + 0.008, 0, 0.029, 0.029], [0, h / 2 - 0.002, 0, 0.0305, 0.0305], [0, h / 2 - 0.008, 0, 0.036, 0.036], [0, h / 2 - 0.009, 0, 0, 0]], 0.03), '#e9b64c'])
-  parts.push([new T.TorusGeometry(0.0305, 0.0022, 6, 28).rotateX(Math.PI / 2).translate(0, h / 2, 0), '#c74630', false])
-  for (const y of [-h / 2, h / 2 - 0.01]) parts.push([new T.TorusGeometry(r, 0.0016, 6, 32).rotateX(Math.PI / 2).translate(0, y, 0), '#6d8f8f', false])
+  parts.push([gathered([[0, 0.0145], [0.022, 0.014], [0.029, 0.008], [0.0305, -0.002], [0.036, -0.008], [0, -0.009]]).translate(0, h / 2, 0), '#e9b64c'])
+  parts.push([new T.TorusGeometry(0.0305, 0.0022, 5, 24).rotateX(Math.PI / 2).translate(0, h / 2, 0), '#c74630', false])
+  for (const y of [-h / 2, h / 2 - 0.01]) parts.push([new T.TorusGeometry(r, 0.0016, 4, 24).rotateX(Math.PI / 2).translate(0, y, 0), '#6d8f8f', false])
   parts.push([new T.CylinderGeometry(r * 0.96, r * 0.96, 0.004, 28).translate(0, -h / 2 + 0.002, 0), '#b9dcd8', false])
   parts.push([oval(-0.006, -0.018, 0, 0.02, 0.0035, 0.012, 0.3), '#7fb84f'], [oval(0.012, -0.004, -0.008, 0.012, 0.003, 0.008, 1.1), '#5d9a3e'])
   // the beetle: two domed wing cases, a head and feelers
-  parts.push([oval(0.002, -0.006, 0.006, 0.0125, 0.0095, 0.011), '#d98a1f'], [oval(0.002, -0.001, 0.0162, 0.0055, 0.005, 0.0045), '#4a3a35', false],
+  parts.push([oval(0.002, -0.006, 0.006, 0.0125, 0.0095, 0.011, 0, 18), '#d98a1f'], [oval(0.002, -0.001, 0.0162, 0.0055, 0.005, 0.0045), '#4a3a35', false],
     [rod([0.002, 0.0038, -0.004], [0.002, 0.0025, 0.0145], 0.0008, 5), '#8a4b16', false])
   for (const s of [-1, 1]) parts.push([rod([0.002 + s * 0.002, 0.003, 0.018], [0.002 + s * 0.008, 0.01, 0.021], 0.0006, 5), '#4a3a35', false])
   const g = batch(parts)
@@ -89,7 +98,7 @@ export function sketchbookItem(page = 'lake') {
   const w = 0.132, h = 0.1, parts = [[box(w, h, 0.007), '#915437'], [box(w - 0.008, h - 0.008, 0.005, 0, 0, 0.0055), paper]]
   for (let i = 0; i < 8; i++) parts.push([new T.TorusGeometry(0.0052, 0.0011, 5, 12).rotateY(Math.PI / 2).translate(-0.049 + i * 0.014, h / 2, 0.003), '#56505c', false])
   if (page === 'lake') parts.push(...lakePainting(0.098, 0.066, 0.0084).map(([g, c, o]) => [g.translate(0, -0.003, 0), c, o]))
-  else for (let i = 0; i < 4; i++) parts.push([curve([[-0.045, 0.022 - i * 0.014, 0.0085], [-0.01, 0.027 - i * 0.015, 0.0085], [0.03 + i * 0.004, 0.019 - i * 0.013, 0.0085]], 0.0009), '#867865', false])
+  else for (let i = 0; i < 4; i++) parts.push([curve([[-0.045, 0.022 - i * 0.014, 0.0085], [-0.01, 0.027 - i * 0.015, 0.0085], [0.03 + i * 0.004, 0.019 - i * 0.013, 0.0085]], 0.0009, false, 10, 4), '#867865', false])
   return batch(parts)
 }
 /** Closed sketchbook with a strap, for carrying. */
