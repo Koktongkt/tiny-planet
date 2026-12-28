@@ -20,6 +20,8 @@ The harbour omits static sea foam beads and garden fences and stepping stones fr
 
 The plants, mooring posts, beached boat and driftwood on the rest of the coast stay out of the harbour. [coastFinds](../src/world/coastFinds.js) holds the fixed sites as plain numbers, so the blocker list and the skiff's chart share them. [coastLife](../src/world/coastLife.js) grows the plant pockets from its own seed and [CoastLife](../src/world/CoastLife.jsx) bakes one body and one ink mesh for each eighth of the coast, placed at that stretch's own centre. [beachProps](../src/world/beachProps.js) shapes the boat, oar and driftwood. Check a new site with `tests/unit/coast-life.test.mjs`.
 
+Outside the harbour the shore has a thin edge of sand that widens into dunes at three places. It fades out where the harbour begins. See the [sandy coast](sandy-coast.md).
+
 ## Harbour architecture
 
 These exteriors are part of the harbour. They keep all three existing wall footprints, the two counters, both deck entrances and the sightline from the benches. No new ground props are needed.

@@ -658,9 +658,9 @@ Share the gait solver and contact rules. Author the timing and expression for ea
 | Granny Ume | Slow, gentle, short steps. Give her time to settle with both feet on the ground. | Keep the head steady. Plant the cane before transferring weight and lift it before advancing. Avoid exaggerated stooping. |
 | Jiro | Deliberate, heavier footfalls with a broader base. | Show weight through a soft knee bend on landing and a slower recovery. Let shoulders follow the hips. Keep his fishing hand steady. |
 | Shizuka | Graceful, close steps with a smooth transfer and little vertical movement. | Stay upright. Let the sleeves trail a little and settle softly. Keep the fan poised. |
-| Ren | Even, composed strides with a narrow stance. | Relax the shoulders. Reduce arm swing when the basket is occupied. |
+| Ren | Even, composed strides with a narrow stance. | Relax the shoulders. Reduce arm swing when his hands are full. |
 | Mina | Light, purposeful steps and tidy stops. | Use a modest arm swing with delayed hair and skirt settling. |
-| Sota | Quick, shorter strides and a playful push off. | Allow a little more lift and free arm movement while protecting his ball grip. |
+| Sota | Quick, shorter strides and a playful push off. | Allow a little more lift and free arm movement while keeping hold of the net, jar or ball. |
 
 Review two full cycles, acceleration, stopping, a corner and an obstructed path with and without props. Compare at natural travel speeds and again at a matched speed. Check footwear, skirt coverage and swept prop clearance. The Phase 1 stills use one common phase to inspect geometry. They do not implement these walking styles.
 

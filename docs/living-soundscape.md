@@ -134,6 +134,8 @@ The review build includes 26 voice banks with eight clips each. Grandma Fuku has
 31. Sample the existing action state. Use dough pressure, wok activity, tea flow and cup return, the notebook, delivery, harbour stock and scale contact.
 32. Match broom strokes and jar placement to shop time, water to the active watering can, and planting and hoeing to the farm clock. Share short material recordings across related actions.
 33. Use the existing character profile when a resident chats, laughs, waves to a friend or reacts during play. Limit incidental voices to one at a time, at least 1.8 seconds apart and nine seconds per speaker. Give a voice up to 450 ms to load, then drop it.
+Sota and Ren's small sounds (ball, net, jar, brush, water jar, page, shh, hum) are made in code by `src/audio/hobbyClips.js` when first heard, at most three takes each, and belong to the audio graph. `src/animation/hobby.js` picks the frame from the same clock as the pose. They play on the Villagers control and stop when the pose changes or someone talks to them. See [the daybook](characters/daybook.md).
+
 34. Keep four simultaneous local effects across both banks. Update distance and pan at 10 Hz and fade interrupted sounds. Player dialogue and fishing suppress social replies and soften other activity. Silence close sounds indoors, in orbit and when hidden. Route work and voices to Villagers independently from the score.
 
 Use foleyIndex.js offsets in seconds for the two mono banks (34 wildlife and 24 work slices). Together they transfer about 448 KiB after activation and occupy about 8.4 MiB of decoded PCM at 48 kHz. Release both on graph teardown. Review mixes stay outside game assets. Test interruptions, rapid repeat contacts, camera turns, hidden sources, distance, mute and scene changes on each platform.
@@ -173,6 +175,14 @@ Route railway through ambience, boat contacts and hull through effects, and gull
 ### Coverage through main PR 277
 
 The nine nature items share pickup timing with the satchel. Apples use a soft landing on the visible fall, followed by the existing bag cue. Hay and heather use stem contacts. The glade uses soil, twig and dry grains for bonnet, shelf mushroom and dust. The cloudberry uses foliage. Mushroom bounces and stone landings follow Footsteps. The first bounce and completed rock climb emit captions. Keep the market view switch and the shared settings icons.
+
+### Nature places, checked one by one on 28 December 2026
+
+KT asked whether every find in the birch grove, orchard, glade and heather rocks has its collection sound. All of them do now. The birch log,
+bark and sap used to be silent: they only come from chopping, and only a hand pick-up played a sound. [BirchChop](../src/world/BirchChop.jsx) now
+plays each one's `pickupSound` as it goes into her satchel: a wood tap, a twig and a pour. The blue eggshell changed from a stone click to the
+soft ceramic one. On the [sandy coast](sandy-coast.md), sea holly and beach grass use the stem contacts and the sand dollar the sand. Building a sandcastle
+plays the sand at each pat. When you add a find that falls or drops by itself, play its `pickupSound` where it reaches her.
 
 Check with the audio unit suite and layers.mobile.spec.js. Compare the same market passage in stereo, Gentle and mono. Switch layers while listening, mute and return, then visit a water zone twice and verify that only one boat bank is retained at a time.
 

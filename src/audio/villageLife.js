@@ -1,5 +1,7 @@
 import { spatial } from './spatial.js'
 import { banks } from './reactionIndex.js'
+import { hobbySound } from '../animation/hobby.js'
+import { hobbyClips } from './hobbyClips.js'
 import { voices,renderVoice,sampleRate } from './villagerVoices.js'
 
 function present(npc){
@@ -9,6 +11,7 @@ const jobOf=st=>st.shop?.name||st.shop?.action||st.act
 export function contact(st){
   const job=jobOf(st),t=st.shop?.t??st.teaTime
   if(st.service||st.company||st.talking)return
+  if(st.hobby)return st.move<.12?hobbySound(st.hobby):undefined
   if(st.life?.fid==='notebook'&&st.life.book>.9)return ['write',Math.floor(st.life.fu/1.25)]
   if(st.quayJob&&st.shop?.action&&st.act==='look'&&st.move<=.12){
     const u=st.shop.u
@@ -45,7 +48,7 @@ export function expressionFor(st){
   if(st.act==='chat'||st.act==='play'&&st.friend)return st.act==='play'?'happy':'chat'
 }
 export function villageLife(ctx,sounds,recordings,radius){
-  const previous=new WeakMap(),cool=new Map()
+  const previous=new WeakMap(),cool=new Map(),clips=hobbyClips(ctx)
   let pending,next=0,blocked=false
   function tick(L,w){
     const talk=w.__talk,now=ctx.currentTime
@@ -61,8 +64,8 @@ export function villageLife(ctx,sounds,recordings,radius){
       if(!distance){previous.delete(npc);return}
       const event=contact(st),mark=event?.join(':'),mood=expressionFor(st)
       if(!blocked&&mark&&mark!==old?.mark){
-        const job=jobOf(st)
-        sounds.play(event[0],npc.n,npc,()=>present(npc)&&jobOf(st)===job&&!st.service&&!st.company)
+        const job=jobOf(st),pose=st.hobby?.pose
+        sounds.play(event[0],npc.n,npc,()=>present(npc)&&jobOf(st)===job&&st.hobby?.pose===pose&&!st.service&&!st.company,clips.take(event[0]))
       }
       previous.set(npc,{mark,mood})
       if(blocked||!mood||old?.mood===mood||distance<.22||distance<=best||now<next||now<cool.get(npc.key)||!Object.hasOwn(voices,npc.key))return

@@ -6,6 +6,7 @@ import { forestEdge } from './forestGround.js'
 import { nearWalk, settlementBlocks, logBlocks, woodland } from './forestLayout.js'
 import {deckLevel} from './harbourPlan.js'
 import { OLD_WORLD } from './flag.js'
+import { sandAt } from './sandyCoast.js'
 import {outsideMuseum} from './museumSite.js'
 import { outsideKeeperRocks } from './keeperLayout.js'
 // The house-style vegetation layer (lazy chunk, mounted in an idle slot after the first frame): every wild plant on the
@@ -92,7 +93,7 @@ export default function VegLayer({ W }) {
       return !blend || Math.sin(n.x * 61 - n.y * 36) > blend * 1.55 - 1
     })
     const clear = set.id === 'vegBush' || set.id === 'vegFlowerBush' ? thinWorldPlantings(spaced) : spaced
-    return { ...set, items: clear.filter(({n})=>outsideMuseum(n) && !nearWalk(n,.23) && !doors.some(d=>n.distanceToSquared(d)<(.36/R)**2)) }
+    return { ...set, items: clear.filter(({n})=>(OLD_WORLD || sandAt(n)<.6) && outsideMuseum(n) && !nearWalk(n,.23) && !doors.some(d=>n.distanceToSquared(d)<(.36/R)**2)) }
   }), [])
   useEffect(() => { if (woodland && W.grove) { reportCover(sets); return () => setCover([], []) } }, [sets])
   const close = W.TOUCH ? 1 : 0 // phones: one detail step coarser everywhere (as the old lawn)

@@ -1812,7 +1812,7 @@ Use the right column of Granny Ume Pass 4. Keep the full cheeks, projected chin,
 
 ## Sota and Ren · approved studio designs
 
-Use the right columns of Sota Pass 7 and Ren Pass 7. Sota uses his Pass 4 face, fringe and original full cap with the Pass 1 shorts. Ren has a wider head, wide-set round glasses, taller eyes and upturned smile. Keep the ball and bread basket. Preview at /farmerstudio.html?only=sota&still&face=happy or use only=ren. Add &gear for the props. In-game previews use ?pathDrafts.
+Use the right columns of Sota Pass 7 and Ren Pass 7. Sota uses his Pass 4 face, fringe and original full cap with the Pass 1 shorts. Ren has a wider head, wide-set round glasses, taller eyes and upturned smile. The ball and bread basket they first carried all day are now two of many things they hold: see [the daybook](daybook.md) for the poses and sizes KT picked, and Sota's closed smile. Preview at /farmerstudio.html?only=sota&still&face=happy or use only=ren. Add &gear for the props. In-game previews use ?pathDrafts.
 
 ## Pass 4 pilot
 

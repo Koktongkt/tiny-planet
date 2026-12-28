@@ -22,7 +22,7 @@ const people={
   Masaru:[1.3,2.4,1,11,.09,.2,0], Mitsuki:[1.3,2.6,1,11,.07,.22,0], Koharu:[1.45,3.6,1.2,8,0,.12,.8],
 }
 // The pose or prop needs the head, or a partner already has their attention.
-const taken=new Set(['nap','teaPour','teaTaste','hoe','offerSeedling','takeStraw','yuiSeed','yuiStraw','nose','lift'])
+const taken=new Set(['nap','teaPour','teaTaste','hoe','offerSeedling','takeStraw','yuiSeed','yuiStraw','nose','lift','antWatch'])
 // Calm moments. Any other action keeps to a shorter, smaller glance.
 const free=new Set(['look','chat','sit','wave','greet','teaIdle','sell','tout','welcome','stretch','breeze'])
 

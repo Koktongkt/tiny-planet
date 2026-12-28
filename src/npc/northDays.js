@@ -41,7 +41,7 @@ export function passedRoadSample(from,path){
     from.distanceToSquared(path[0])<(.29/R)**2&&
     !legBlocked(from,path[1],{who:'villager',grow:.03})
 }
-function commute(from,to,route){
+export function commute(from,to,route){
   road??=Array.from({length:240},(_,j)=>pathDir(j*Math.PI/120).normalize())
   function nearest(point){
     let k=0
@@ -65,7 +65,7 @@ function commute(from,to,route){
   if(arriving)out.push(entranceRoad,SLOTS.gate.n)
   return out.concat(route(out.at(-1),to))
 }
-const remote=[flowers,quiet].filter(Boolean)
+const remote=[flowers,quiet,insects].filter(Boolean)
 const garden=forestRounds['basket girl'][0].n
 // A market stop can change before the long walk home is over. Keep the
 // remaining journey on the road even if the itinerary chooses another stall.

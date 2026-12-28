@@ -1,6 +1,8 @@
 import {waterInk} from './waterPalette.js'
 // Both the polar sea and bay cap evaluate the same planet-space wave field.
 import {coastalWind} from './wind.js'
+import {beaconLevel} from './beaconLight.js'
+export {beaconLevel}
 import { effectData } from '../memory/effects.js'
 import {waveAxis,swell,wavePeriod} from './harbourSwell.js'
 import {Vector4} from 'three'
@@ -14,7 +16,6 @@ export function beaconPower(night,dusk){
  const x=Math.max(0,Math.min(1,(twilight-.24)/.66))
  return x*x*(3-2*x)
 }
-export const beaconLevel={value:0}
 export const waveUniforms=()=>({uSwell:{value:swell},uWaveAxis:{value:waveAxis}})
 export const coastUniforms=()=>({
  uLantern:beaconLevel,uFish:{value:stalls[1].n},uSupply:{value:stalls[0].n},

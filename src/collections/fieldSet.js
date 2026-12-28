@@ -557,6 +557,35 @@ add('cloudberry','Cloudberry','mushroom',({k,axis,oval,dot})=>{
  let c=0
  for(const [n,q,y] of [[1,0,77],[5,13,70.5],[8,20.5,60],[8,18.5,48.5]])for(let j=0;j<n;j++){const a=j/n*2*PI+y;k.ball([10,9.6,10],[sin(a)*q,y,cos(a)*q],['#fbc05c','#ee9430','#f6a93d'][c++%3],{hi:.35});dot(sin(a)*q*1.02-2.5,y+5,cos(a)*q+8,1.7,'#fff0c4')}
 },'A soft amber berry that tastes of honey and sunshine. It grows low between the stones.')
+// The sandy coast (world/coastFinds.js BEACH_PICKS). All three are picked by hand there (world/BeachPlay.jsx).
+area('10','Sandy coast','coast')
+// sea holly: a spiky silver-blue collar round each blue cone
+add('sea_holly','Sea holly','flower',({k,axis,oval})=>{
+ const head=(x,y,z,s)=>{
+  axis([x*.15,0,0],[x,y,z],2.4,'#7f9fa6',2)
+  for(let ring=0;ring<2;ring++)for(let i=0;i<9;i++){const a=i*2*PI/9+ring*.35;k.leaf([x+sin(a)*3*s,y-2,z+cos(a)*3*s],(ring?19:26)*s,a,ring?.75:.22,ring?'#cfe3ea':'#a5c6d6',{w:.34})}
+  k.ball([9*s,14*s,9*s],[x,y+11*s,z],'#6f86d8')
+  for(let r=0;r<4;r++)for(let i=0;i<7;i++){const a=i*2*PI/7+r*.45,q=[8.8,9,7,3.6][r]*s;k.ball([2.3*s,2.6*s,2.3*s],[x+sin(a)*q,y+(3+r*6.3)*s,z+cos(a)*q],r%2?'#9db0f0':'#8497e4',{lo:true,out:false})}
+ }
+ head(0,62,0,1.12);head(-31,38,6,.82);head(31,43,4,.86)
+ for(const [a,l] of [[-1.1,30],[1.2,32],[.3,26],[-.35,24]])k.leaf([0,8,4],l,a,.45,'#9dbdb6',{w:.55})
+},'A silver-blue thistle from the dunes. It looks sharp, but it dries beautifully.')
+// a sheaf of beach grass tied with a twist, three pale ears over it
+add('beach_grass','Beach grass','flower',({k,axis,oval})=>{
+ for(let i=0;i<13;i++){const a=(i-6)*.085,l=62+17*Math.abs(sin(i*2.3)),c=['#a9bd6c','#c3cc82','#8fae62','#d3d594'][i%4],z=(i%3-1)*4
+  axis([a*20,2,z],[sin(a*.8)*l*.6,l*.6,z],2.4,c,2);axis([sin(a*.8)*l*.6,l*.6,z],[sin(a*1.6)*l+a*8,l*(.98-.12*Math.abs(a)),z+2],2,c,.4)}
+ for(const [x,y,t] of [[-17,86,-.2],[3,95,.03],[22,84,.25]]){axis([x*.1,20,3],[x,y-6,4],1.2,'#cfc27c',1);oval(x,y,4,4.2,13,4,'#ead7a0',-t);for(let j=0;j<4;j++)oval(x+(j%2?3:-3),y-6+j*4.5,6,2.4,4.4,2,'#f6e8bd',-t+(j%2?-.4:.4),0,false)}
+ k.ring(8,2.6,[0,20,0],'#d98c5f',{rot:[PI/2,0,0]})
+},'Long, tough blades that hold the dunes together. Good for weaving.')
+// a sand dollar: a flat round test with a five-petal star
+add('sand_dollar','Sand dollar','flower',({k,oval})=>{
+ k.within(new Matrix4().makeRotationX(-.62).setPosition(0,34,0),()=>{
+  k.pill([37,11],[0,0,0],'#fbeedd',{rot:[PI/2,0,0],seg:28});k.pill([27,4],[0,0,5],'#fff8ec',{rot:[PI/2,0,0],seg:26,out:false})
+  for(let i=0;i<5;i++){const a=i*2*PI/5;k.ball([4.6,11.5,2],[sin(a)*15,cos(a)*15,6.6],'#e2b79f',{rot:[0,0,-a],out:false});k.ball([2.4,8.4,2],[sin(a)*15,cos(a)*15,7.6],'#fff4e6',{rot:[0,0,-a],out:false});k.ball([1.7,3.6,1.5],[sin(a+PI/5)*27,cos(a+PI/5)*27,6],'#c99c86',{rot:[0,0,-a-PI/5],out:false})}
+  k.ball([3,3,2],[0,0,7.2],'#e2b79f',{out:false})
+ })
+ for(const [x,y,s] of [[40,62,8],[-40,66,6]])for(const r of [0,PI/2])k.ball([s*.24,s,s*.24],[x,y,8],'#ffe7a0',{rot:[0,0,r],out:false,lo:true})
+},'One washes up each day, and never in the same place. The star on it is its own.')
 const palette={
  forest:['#886141','#819e4b'],meadow:['#a5754c','#a7c45b'],field:['#946441','#c1a952'],
  farm:['#a06839','#e4ad65'],lake:['#427b91','#85cec6'],coast:['#c58e5b','#f4d397'],
