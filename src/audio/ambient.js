@@ -115,8 +115,9 @@ export function startAudio(opts = {}) {
     const s = performance.now()
     if (ctx.state === 'running') {
       const L = getL(), Z = getZ(L), now = ctx.currentTime
-      const balance=crowdBalance(Z.market,window.__talk?.open,window.__fishSt)
-      S.foley.tick(L,!!(window.__talk?.open||window.__fishSt),balance.incidental)
+      const speaking=window.__talk?.open || window.__talk?.desk?.open
+      const balance=crowdBalance(Z.market,speaking,window.__fishSt)
+      S.foley.tick(L,!!(speaking||window.__fishSt),balance.incidental)
       const outdoors = !L.inside && L.mode !== 'orbit' && !SET.muted && SET.volume > 0 && !document.hidden
       boats.tick(window.__player,outdoors && SET.sfx>0,Z.lake>.3||Z.harbour>.25)
       dog.move(position(window.__dog?.n, Infinity, L).pan)
@@ -124,10 +125,10 @@ export function startAudio(opts = {}) {
       cat.move(h?.inside && h.hp && window.__cat ? .75*Math.tanh((window.__cat.x-h.hp.x)*1.5) : 0)
       crowd.move((Z.marketPan || 0)*.6)
       market.update(outdoors && E.amb.gain.value > 0.001 ? balance.market : 0)
-      bees.update(outdoors ? (Z.bees || 0) * (window.__talk?.open ? 0.35 : 1) : 0)
-      if (built) { const mix = mixFor(L, Z, balance.bed*focus(window.__talk?.open, window.__fishSt)); E.setMix(mix); E.schedule(now + 0.6); D.mix = mix
+      bees.update(outdoors ? (Z.bees || 0) * (speaking ? 0.35 : 1) : 0)
+      if (built) { const mix = mixFor(L, Z, balance.bed*focus(speaking, window.__fishSt)); E.setMix(mix); E.schedule(now + 0.6); D.mix = mix
         try { H.tick(L, Z, now) } catch (e) { D.hookErr = e } }
-      if (M && SET.music > 0 && !document.hidden && !SET.muted && SET.volume > 0) { const sc = D.scene = sceneFor(L, Z); sc.focus = focus(window.__talk?.open, window.__fishSt); M.setScene(sc, now); M.schedule(now + 0.6) }
+      if (M && SET.music > 0 && !document.hidden && !SET.muted && SET.volume > 0) { const sc = D.scene = sceneFor(L, Z); sc.focus = focus(speaking, window.__fishSt); M.setScene(sc, now); M.schedule(now + 0.6) }
     }
     D.ticks++; D.tickMs = performance.now() - s; if (D.ticks > 1 && D.tickMs > D.tickMax) D.tickMax = D.tickMs
   }

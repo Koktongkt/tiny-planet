@@ -129,6 +129,8 @@ All 29 residents, including Momo and Koharu, have an approved mono bank in [reac
 
 [buildLines](../src/talk/profiles.js) identifies the greeting and optional friendship page after assembling routines. For a response without a greeting use `greetingPage: -1`. A one-page social reply can set `emotion` in the object passed to `__sbSay`. Keep stage remarks, greetings, and friendship lines in their original order.
 
+Hoshino also speaks on entering Give and after a successful handover at his staffed desk. The visible indoor curator uses the same bank as the outdoor scholar. Opening Museum from an outdoor conversation uses a short reply and keeps the outdoor distance check. Browsing exhibits, returning to Give and leaving items in the unattended ledger do not call his voice. Donation effects remain independent.
+
 If a nearby actor is still becoming visible, give the current cue the same 350 ms window as the first decode. A new page, dismissal, mute or interruption invalidates pending playback. Never replay missed pages. Validate a cold greeting and two neutral replies at the lake, rapid taps, switching villagers and a muted return. Confirm audible consonants on a small speaker with background layers enabled. Run `node --test tests/unit/{conversation,dialogue-voice,recorded-reactions,villager-voices}.test.mjs` before review.
 
 ## Milestone F • Animal events

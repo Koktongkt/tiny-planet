@@ -157,3 +157,48 @@ test('a quiet reaction stays quiet on subsequent spatial updates',()=>{
   tick(0);tick(.1)
   assert.deepEqual(history,[.59*.86,.59*.86])
 })
+
+function desk(loading) {
+  const s = session(loading)
+  const curator = {key:'scholar', ready:false, obj:{visible:false}, inMuseum:true, hallModel:{visible:true}}
+  s.L.inside = true
+  s.L.loc = 'museum'
+  s.T.open = null
+  s.T.lines = null
+  const line = feeling => { s.T.desk = {open:curator, hall:true, page:0, lines:{emotions:[feeling]}} }
+  line('hello')
+  return {...s,curator,line}
+}
+
+test('the visible curator greets once and can respond to each donation with his outdoor actor hidden',()=>{
+  const {T,tick,line,plays} = desk()
+  tick(0); tick(.1)
+  line('happy'); tick(1); tick(1.1)
+  line('laugh'); tick(2)
+  T.desk=null; tick(3)
+  assert.deepEqual(plays,['scholar/hello','scholar/happy','scholar/laugh'])
+  assert.equal(T.open,null)
+})
+
+test('a desk cue requires the visible museum curator and expires on dismissal during loading',async()=>{
+  for (const block of [
+    s=>{s.curator.inMuseum=false},
+    s=>{s.curator.hallModel.visible=false},
+    s=>{s.L.loc='house'},
+    s=>{s.L.muted=true},
+    s=>{s.L.mode='orbit'},
+    s=>{s.curator.key='angler'}
+  ]) {
+    const s=desk()
+    block(s)
+    s.tick(0); s.tick(.4)
+    assert.deepEqual(s.plays,[])
+  }
+  const load=deferred()
+  const {T,tick,plays}=desk(load.promise)
+  tick(0)
+  T.desk=null
+  load.resolve()
+  await load.promise
+  assert.deepEqual(plays,[])
+})

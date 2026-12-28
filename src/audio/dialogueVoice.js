@@ -6,6 +6,8 @@ export function expression(lines, page) {
   return delivery(lines, page).feeling
 }
 
+const current = talk => talk?.open ? talk : talk?.desk || talk
+
 export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
   let live, actor, lines, page, last = -Infinity, bye, take = 0
   const cache = new Map()
@@ -51,12 +53,15 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
     else source.start(last)
     previous = feeling
   }
-  function available(speaker) {
+  function available(speaker,hall) {
+    if (hall) return speaker.key === 'scholar' && speaker.inMuseum && speaker.hallModel?.visible
     return speaker.ready !== false && speaker.obj?.visible !== false && (speaker.n || speaker.obj?.position)
   }
-  function tick(T,L,socialKey) {
+  function tick(talk,L,socialKey) {
+    const T = current(talk)
+    const hall = T?.hall
     const who = T?.open || null
-    const allowed = enabled() && !L.inside && L.mode !== 'orbit'
+    const allowed = enabled() && (hall ? L.inside && L.loc === 'museum' : !L.inside) && L.mode !== 'orbit'
     const closing = !who && T?.farewell && T.farewell !== bye && T.farewell === actor?.key
     const changed = who !== actor || lines !== T?.lines || page !== T?.page
     const starting = who && (who !== actor || lines !== T?.lines)
@@ -89,11 +94,12 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
       if (advancing) return
     }
     if (pending && !pending.place && ctx.currentTime > pending.until) { stop(); return }
-    if (!available(speaker)) {
+    if (!available(speaker,hall)) {
       if (!pending || ctx.currentTime >= pending.until) stop()
       return
     }
-    const place = spatial(L.n,speaker.n || speaker.obj?.position,L.right,radius,2.8)
+    // The desk prompt enforces face-to-face range. The outdoor model stays hidden at the entrance.
+    const place = hall ? {gain:1,pan:0} : spatial(L.n,speaker.n || speaker.obj?.position,L.right,radius,2.8)
     if (!place.gain) { stop(); return }
     if (live) {
       live.g.gain.setTargetAtTime(live.gain*place.gain,ctx.currentTime,.06)
@@ -109,11 +115,11 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
       cue.timer = null
       // A tap may have closed the dialogue between the last poll and decode.
       if (!enabled() || (ctx.state && ctx.state !== 'running') ||
-          (T.open || null) !== actor || T.lines !== lines || T.page !== page || T.farewell !== bye) {
+          current(talk) !== T || (T.open || null) !== actor || T.lines !== lines || T.page !== page || T.farewell !== bye) {
         stop()
         return
       }
-      if (!available(speaker)) {
+      if (!available(speaker,hall)) {
         if (ctx.currentTime >= cue.until) stop()
         return
       }

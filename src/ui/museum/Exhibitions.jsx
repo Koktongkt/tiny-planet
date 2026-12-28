@@ -1,6 +1,7 @@
 // Hoshino's museum panel: Give, Collection and Rewards in the Cloud pocket look.
 // Opened at the desk (Give), from the ledger while he is out (Give) or from a plinth (Collection, on that item).
 import React,{useState,useReducer,useEffect,useLayoutEffect,useRef} from 'react'
+import {TALK,talkActor} from '../../talk/state.js'
 import {donationSound} from '../../collections/activity.js'
 import portrait from './hoshino.webp'
 import {offers,eligible,handOver,giveAll,tradeCost,exchange} from '../../systems/museumDesk.js'
@@ -175,7 +176,19 @@ export default function Exhibitions({s,initial,season,photos,close,update:save,d
  const [tab,open]=useState(start||(inspect?'Collection':'Give'))
  const [id,select]=useState(()=>initial||preferred(s,galleries[0]))
  const [focus,pick]=useState(()=>(readyPrizes(s)[0]?.gallery)||galleryOf(id).id)
- const [gift,thank]=useState(null)
+ // undefined is the first visit. Returning to Give dismisses the line without repeating it.
+ const [gift,thank]=useState()
+ useLayoutEffect(()=>{
+  if(inspect||ledger||tab!=='Give'||gift===null)return
+  const npc=talkActor('scholar')
+  if(!npc)return
+  const hall=!!npc.inMuseum
+  const emotion=gift?(gift.line===HOSHINO_LINES.donate[2]?'laugh':'happy'):(hall?'hello':'chat')
+  // Publish just the current line. Opening TALK.open would also open a second panel.
+  const desk={open:npc,hall,page:0,lines:{emotions:[emotion]}}
+  TALK.desk=desk
+  return ()=>{if(TALK.desk===desk)TALK.desk=null}
+ },[inspect,ledger,tab,gift])
  const [,refresh]=useReducer(x=>x+1,0)
  const root=useRef(),back=useRef()
  const ready=readyPrizes(s).length,n=offers(s).length
