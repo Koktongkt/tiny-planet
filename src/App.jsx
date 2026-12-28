@@ -37,7 +37,7 @@ import {familyStop,familyAction} from './npc/yuiFamily.js'
 import {farmRoute} from './npc/farmRoute.js'
 import {bankLift as paddyBankLift} from './world/paddyInspections.js'
 import {farmClock, noteWork, noteThresh, noteBale, cartBales} from './world/riceCycle.js'
-import {crossesHut, hutNormal, hutSeatTop, hutPoint, hutForward, hutSide} from './world/farmHut.js'
+import {hutNormal, hutSeatTop, hutPoint, hutForward, hutSide} from './world/farmHut.js'
 import { actors, bodyRadius, BLOCKERS, addBlockers, navRoute, usedBy, pushOut, nearCache, nearList, insideBlocker, clearPaceLine, depth as blockerDepth } from './world/blockers.js'
 import { applyTo as applyWeather } from './systems/weather.js'
 import { lightAnchor, outdoorSun, sunState } from './world/outdoorLight.js'
@@ -54,7 +54,7 @@ import { Canvas, useFrame, useThree, advance, _roots, events } from '@react-thre
 import { Outlines, PerformanceMonitor } from '@react-three/drei'
 import { EffectComposer, Vignette, Noise } from '@react-three/postprocessing'
 import { BlendFunction } from 'postprocessing'
-import { R, K, WS, DENS, FARM_TRAIL, villageBridgeBlend, height, rnd, dir, place, randDir, pathRate, pathDir, streamDir, distToCurve, toonRamp, wind, windify, ZONES, zv, around, LAKE_W, BRIDGES, BL, guideBridge, bridgeLift, onBridge, onBridgeDeck, JUMPS, streamNear, streamHalf, seaDepth, RIVER_HALF, JUMP_HALF, streamDist, underWater } from './world.js'
+import { R, K, WS, DENS, FARM_TRAIL, villageBridgeBlend, height, rnd, dir, place, randDir, pathRate, pathDir, streamDir, distToCurve, toonRamp, wind, windify, ZONES, zv, around, LAKE_W, BRIDGES, BL, bridgeLift, onBridge, onBridgeDeck, JUMPS, streamNear, streamHalf, seaDepth, RIVER_HALF, JUMP_HALF, streamDist, underWater } from './world.js'
 import { PEOPLE } from './peopleData.js'
 const padMod = TOUCH ? import('./touchPad.jsx') : null // touch devices only, fetched at once so the stick is ready with the world
 const TouchPad = TOUCH ? lazy(() => padMod.then(m => ({ default: m.TouchPad }))) : null
@@ -211,8 +211,7 @@ import { TreeSet } from './world/TreeSet.jsx'
 import { FARM_C, FARM_BLOCKERS, moveGrove, plantClear, inFarm } from './beefarm/layout.js'
 import { YARD, CHIMNEY_TOP, scatterYard, yardColliders } from './home/yard.js'
 import { crossesMarketFence } from './world/square.js'
-import { resolveFence } from './home/fenceWorld.js'
-import { PLAYER_RADIUS } from './home/fence.js'
+import { playerWalk } from './world/playerWalk.js'
 const ForestHomes = lazy(() => import('./world/ForestHomes.jsx'))
 const ForestDensityLazy = lazy(() => import('./world/ForestDensity.jsx')) // the forest's dense layers: saplings, canopy fillers, ivy, vines
 const HomeExteriorLazy = lazy(() => import('./home/Exterior.jsx')) // her chibi cottage + yard + crop garden (one baked mesh)
@@ -1604,6 +1603,7 @@ const NOWATER = q.has('nowater') // debug: walk through water like before
 // the orbit camera's heading: a tangent direction on the sphere that the camera looks along. It is carried along as she
 // walks (re-projected onto her tangent plane), turned only by the player's drag (CAM.yaw), and never swings back behind her.
 export const CAMH = { fwd: new THREE.Vector3(), right: new THREE.Vector3(), w: new THREE.Vector3() }
+const walk = playerWalk(NOWATER)
 const _dir = new THREE.Vector3(), _cx = new THREE.Vector3(), _strafe = new THREE.Vector3(), FOL = makeFollow()
 const signedAngle = (a, b, n) => Math.atan2(_cx.crossVectors(a, b).dot(n), a.dot(b)) // from a to b, about n
 const tangent = (v) => { v.addScaledVector(P.n, -v.dot(P.n)); if (v.lengthSq() < 1e-6) v.copy(P.fwd); return v.normalize() }
@@ -1694,7 +1694,7 @@ function stepPlayer(dt) {
       go = P.moveTrolley && tg.dot(P.fwd)<Math.cos(Math.PI*.65) ? -1 : 1
       // Follow the short final approach directly. Blending opposite vectors can
       // keep her walking away from a find forever. faceStep still eases the turn.
-      if (gathering) P.fwd.copy(tg)
+      if (gathering || (!P.moveTrolley && tg.dot(P.fwd)<-.98)) P.fwd.copy(tg)
       else P.fwd.lerp(tg.multiplyScalar(go),Math.min(1,dt*8)).normalize()
     }
   }
@@ -1721,22 +1721,11 @@ function stepPlayer(dt) {
     if (onFoot) { P.footSpeed = 0; P.n.addScaledVector(P.fwd, -P.rebound / R * dt).normalize() }
     P.rebound *= Math.exp(-10 * dt); if (P.rebound < .06 || !onFoot) P.rebound = 0
   }
-  for (const c of COLLIDERS) { if ((c.what==="lake" && pierLevel(P.n)!==null) || (c.what==="harbour" && deckLevel(P.n)!==null) || c.r === undefined) continue; const a = P.n.angleTo(c.n); if (a < c.r) { const d = P.n.clone().addScaledVector(c.n, -P.n.dot(c.n)).normalize(); P.n.copy(c.n).multiplyScalar(Math.cos(c.r)).addScaledVector(d, Math.sin(c.r)).normalize() } }
-  if (!OLD_WORLD && (crossesHut(_prevN,P.n,PLAYER_RADIUS) || crossesMarketFence(_prevN,P.n))) { P.n.copy(_prevN); P.target=null }
-  if (resolveFence(_prevN, P.n, HOME.gatePassable, PLAYER_RADIUS) && P.target) P.target = null
-  if(!OLD_WORLD && COLLIDERS.some(o=>(o.kind==="coast" || o.kind==="lookout") && o.hw!==undefined && blockerDepth(o,P.n,.03)>0)) P.n.copy(_prevN)
-  guideBridge(P.n)
-  if (!NOWATER && entersWater(_prevN,P.n)) { P.n.copy(_prevN); P.target=null; P.move=0; P.gs=0 }
-  if (!KF && !OLD_WORLD && KEEPER_SUMMIT.dot(P.n) > .6) loadKeeperFloor() // fetch and bake on the way up, before it is needed
-  if (nearKeeper(P.n)) { // the peak's rock faces: slide along them; only the carved steps climb to the shrine
-    if (!KF) { loadKeeperFloor(); if (KEEPER_SUMMIT.dot(P.n) > KEEPER_SUMMIT.dot(_prevN)) P.n.copy(_prevN) }
-    else if (KF.keeperBlocked(_prevN, P.n, P.h)) { const s = KF.keeperSlide(_prevN, P.n, P.h); if (s) P.n.copy(s); else { P.n.copy(_prevN); P.target = null } }
-  }
-  actors.place(P,P.n,bodyRadius.player,p=>
-    !insideBlocker(p,{who:'player'}) && (NOWATER||!entersWater(_prevN,p)) &&
-    (OLD_WORLD||(!crossesHut(_prevN,p,PLAYER_RADIUS)&&!crossesMarketFence(_prevN,p))) &&
-    !resolveFence(_prevN,p,HOME.gatePassable,PLAYER_RADIUS) &&
-    !(KF&&nearKeeper(p)&&KF.keeperBlocked(_prevN,p,P.h)),!!P.target)
+  if (!KF && !OLD_WORLD && KEEPER_SUMMIT.dot(P.n) > .6) loadKeeperFloor()
+  const steering = !!go && !P.rebound && !P.moveTrolley
+  walk.move(_prevN, P, HOME.gatePassable, KF, steering)
+  actors.place(P,P.n,bodyRadius.player,walk.clear,!!P.target || steering)
+  walk.finished(P,dt)
   if (onFoot) bumpInto(personAt(actors.touched(P)), dt)
   P.moveTrolley?.(P,_prevN)
   P.fwd.addScaledVector(P.n, -P.fwd.dot(P.n)).normalize()

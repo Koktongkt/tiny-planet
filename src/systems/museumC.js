@@ -1,3 +1,4 @@
+import {roomWalk} from '../physics/roomWalk.js'
 // Stage C ruins museum interior mode (lazy; loaded by WorldC when she visits). Like Home, the hall sits at the planet's
 // centre in planet-local space on its own render layer (6): while she's inside, the camera renders only that layer (hall,
 // Hoshino, her, the scene lights), her outdoor position is held at the museum door and App's Traveller hands her movement
@@ -31,6 +32,7 @@ export function resolveM(p, r = 0.09) {
     if (d < r) { if (d > 1e-5) { p.x = cx + dx / d * r; p.z = cz + dz / d * r } else { const o = [[p.x - b.x0, -1, 0], [b.x1 - p.x, 1, 0], [p.z - b.z0, 0, -1], [b.z1 - p.z, 0, 1]].sort((u, w) => u[0] - w[0])[0]; p.x += o[1] * (o[0] + r); p.z += o[2] * (o[0] + r) } } }
   return p
 }
+const moveHall = roomWalk(resolveM)
 // her movement inside (same feel as Home: tank keys, camera-relative stick)
 function step(dt, KEYS, P, obj) {
   const mp = MU.mp; HOME.playerObj = obj
@@ -41,7 +43,10 @@ function step(dt, KEYS, P, obj) {
   const run = KEYS.shift || (PAD.active && PAD.run)
   mp.yaw += turn * 2.0 * dt
   const eMul = window.__energyMul ? window.__energyMul() : 1
-  const sp = f * (run ? 0.81 : 0.52) / MUSEUM.S * 1.15 * dt * eMul; mp.x += Math.sin(mp.yaw) * sp; mp.z += Math.cos(mp.yaw) * sp; resolveM(mp)
+  const sp = f * (run ? 0.81 : 0.52) / MUSEUM.S * 1.15 * dt * eMul
+  const x=mp.x,z=mp.z
+  moveHall(mp,sp,f)
+  if(Math.hypot(mp.x-x,mp.z-z)<1e-7)f=0
   P.move += ((f ? Math.max(0.35, Math.abs(f)) : 0) - P.move) * Math.min(1, dt * 8); P.phase += dt * (run ? 11 : 8.2) * P.move; P.h = 0; P.vy = 0
   obj.position.set(mp.x * MUSEUM.S, 0, mp.z * MUSEUM.S); obj.quaternion.setFromAxisAngle(UP, mp.yaw)
 }
