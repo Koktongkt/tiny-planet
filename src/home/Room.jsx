@@ -1,3 +1,4 @@
+import {roomWalk} from '../physics/roomWalk.js'
 import {roomActors} from '../physics/actorSpace.js'
 // Her house, inside: the door transition, the interior camera (an elevated look into the cut-away room, like a
 // diorama), her interior movement, the lights, and crafted decor placed indoors. The furniture lives in interior.jsx.
@@ -85,6 +86,7 @@ HOME.exit = async () => {
   await irisOpen()
 }
 // ---------- tap to walk: a route round the furniture (path.js), followed one leg at a time; HOME.tapGoal is the sprout ----------
+const moveRoom = roomWalk(resolve)
 const WALK_R = 0.09 // her body radius for collisions (resolve below)
 const BOUNDS = { x0: -ROOM.A, x1: ROOM.A, z0: -ROOM.B, z1: ROOM.B, cell: 0.05 }
 const WK = { left: 0, stuck: 0, replans: 0, goal: null } // left: distance to go at the last check; stuck: s without progress
@@ -125,7 +127,8 @@ HOME.stepInside = (dt, KEYS, P, obj, footLimit=0) => {
   const run = KEYS.shift || (PAD.active && PAD.run)
   const eMul = window.__energyMul ? window.__energyMul() : 1 // Stage E: low energy slows her indoors too; the bicycle cannot be ridden inside
   P.gs = f === 0 && (HOME.busy || G.ui.panel || actLocked()) ? 0 : speedEase(P.gs || 0, f, dt) // gait.js: sets off a little slower than she stops
-  const x0 = hp.x, z0 = hp.z, sp = P.gs * (run ? 0.81 : 0.52) / ROOM.S * 1.15 * dt * eMul; hp.x += Math.sin(hp.yaw) * sp; hp.z += Math.cos(hp.yaw) * sp; resolve(hp, 0.09) // polish: ~22% slower indoors
+  const x0 = hp.x, z0 = hp.z, sp = P.gs * (run ? 0.81 : 0.52) / ROOM.S * 1.15 * dt * eMul
+  moveRoom(hp, sp, f && !hp.target) // polish: ~22% slower indoors
   // Tucked up in bed she no longer stands on the floor, so Mochi can use that spot to hop up beside her.
   if (HOME.pose?.kind === 'sleep' && HOME.pose.sit > .9) roomActors.remove(hp)
   else roomActors.floor(hp,.102,p=>freeAt(p.x,p.z,.09),!!hp.target)

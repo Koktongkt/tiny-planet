@@ -18,7 +18,7 @@ Code: `src/world/blockers.js` (the list and the maths), registered in `src/App.j
    deck: she has `crossesHut` and her own circles); otherwise leave `who` out so it stops everyone.
 3. **Routines route, and are pushed out.** Villagers and outdoor pets get from spot to spot with `navRoute` (in
    App.jsx: `routeVillager`), which goes round every blocker near the line. Every step then goes through `pushOut`,
-   the same rule that stops the player. That push-out is a safety net, not a design tool: a routine that needs it is
+   using the same footprints as the player. That push-out is a safety net, not a design tool: a routine that needs it is
    a bug (the audit reports it).
 4. **Spots stand clear.** A villager's spot, a pace line, a pet's perch or visit must stand outside every blocker. The
    only exception is a blocker marked `usable` because standing in it is the point (the hut deck with its seats, the
@@ -31,6 +31,27 @@ Code: `src/world/blockers.js` (the list and the maths), registered in `src/App.j
 
 The daybook walkers (Sota and Ren, `docs/characters/daybook.md`) list every stop in `plan`, so the audits check them. Ren's
 easel is a moving actor while it stands, not a blocker.
+
+## Player movement at a solid edge
+
+[Player walking](../src/world/playerWalk.js) checks the requested step against nearby player blockers,
+including rotated boxes. It also checks the yard gate, market fence, hut, water, bridges and Keeper’s Peak.
+When the direct stride is blocked, the controller tries progressively more sideways steps, keeping the
+first clear one. Manual input can change sides immediately. A ground tap can follow a corner back towards
+the destination and stops after three seconds without progress. The interaction retains its original
+destination, including a collectible’s exact pickup stance. Release, rebound and scripted seating do not
+initiate a detour.
+
+Check each candidate with the same terrain and obstacle rules. The moving actor check runs last, before
+measuring the actual distance for gait. If an interaction or old save puts a player inside an object,
+allow steps out without letting the player move farther in. Keep room furniture and museum display case
+geometry in their own floor resolvers. [Room movement](../src/physics/roomWalk.js) uses those resolvers
+to try a sideways step on manual contact, leaving the cottage tap route in control of its own turns.
+
+Run `node --test tests/unit/player-walk.test.mjs` for direct and tapped movement, closed and open
+gates, diagonal bridge travel, hut and pond approaches, occupied ground and indoor furniture. In the
+game, check a walk and a run into a tree, a stall corner, a dock edge and a narrow gap, then tap a
+collectible beyond a solid and confirm that its prompt and handoff still work.
 
 ## Checklist for a change
 
@@ -47,6 +68,7 @@ easel is a moving actor while it stands, not a blocker.
 
 | Check | What it covers | How to run |
 | --- | --- | --- |
+| [Player walk audit](../tools/player-walk-audit.mjs) | Projects the live scenery onto player steps, checks escape from corners and tests each pickup approach. Review `noAccess` for objects inside water or other solid surfaces. | With the production preview running, `BASE_URL=http://localhost:4173/ node tools/player-walk-audit.mjs` |
 | `tests/unit/blockers.test.mjs` | the maths: routes go round, push-out leaves nothing inside, usable rules, pace trimming | `npm run test:unit` |
 | `tests/smoke/footprints.spec.js` (`@quick`, runs on every PR) | every villager's plan spots, every routed walk between consecutive spots, every pace line, the path loop, pet spots (`window.__planAudit()`) | `npm run build && npm run test:smoke -- -g footprints` |
 | `tools/footprint-audit.mjs` | the real thing: plays every villager through a few in-game days at 40x speed and checks every footstep (`?footprints`, `window.__footprintAudit()`) | `npm run dev`, then `npm run audit:footprints` |
@@ -76,7 +98,7 @@ obstacle pair). All fixed:
 
 ## Moving characters
 
-For actors that share ground, use `actors` and `bodyRadius` from `src/world/blockers.js`. Keep using the static route and scenery checks above. After those checks, call `actors.place(owner, normal, radius, valid, automatic)` with a stable owner. Pass the accepted position back to the movement controller before measuring stride or rendering. The optional `valid` callback rejects a sidestep into a wall, water or an inaccessible surface. Use manual mode for direct input. Automatic movers try passing on either side. The store keeps a copy of the last accepted position so scratch vectors can be reused.
+For actors that share ground, use `actors` and `bodyRadius` from `src/world/blockers.js`. Keep using the static route and scenery checks above. After those checks, call `actors.place(owner, normal, radius, valid, automatic)` with a stable owner. Pass the accepted position back to the movement controller before measuring stride or rendering. The optional `valid` callback rejects a sidestep into a wall, water or an inaccessible surface. The traveller tries both passing sides while actively steering or walking to a tap. Passive motion uses manual mode. Automatic movers try passing on either side. The store keeps a copy of the last accepted position so scratch vectors can be reused.
 
 A body holds its space during idle, sitting and sleep. Test a proposed seat or resting point with `actors.available(normal, radius, owner)` and allow extra room for head movement and arrival tolerance. Remove the owner when hidden, carried, airborne above contact height or unmounted. Grounded wildlife in a Basis or Frame can use `useGroundBody`. The house uses `roomActors.floor` in its own coordinates. The stationary museum host shares a position with the museum layout.
 
