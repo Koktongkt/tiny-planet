@@ -99,7 +99,7 @@ export function installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, r
         const used = usedBy(st.n, { who }); for (const b of used) out.uses.push({ villager: key, round, act: st.act, blocker: tag(b) })
         const b = insideBlocker(st.n, { who, skip: used }); if (b) out.badSpots.push({ villager: key, round, act: st.act, stage: st.stage, blocker: tag(b), depth: +blockerDepth(b, st.n).toFixed(3), at: id(st.n) })
         const nx = list[(k + 1) % list.length]; if (!nx || nx === st || list.length < 2) return
-        const skip = new Set([...used, ...usedBy(nx.n, { who })]), pts = [st.n, ...(st.entry ? [st.entry] : []), ...(w.mill ? w.mill.route(st.n,nx.n,(from,to)=>routeVillager(from,to,skip)) : routeVillager(st.entry ?? st.n, nx.entry ?? nx.n, skip)), ...(nx.entry ? [nx.n] : [])]
+        const skip = new Set([...used, ...usedBy(nx.n, { who })]), pts = [st.n, ...(st.entry ? [st.entry] : []), ...(w.mill || w.route ? (w.mill?.route || w.route)(st.n,nx.n,(from,to)=>routeVillager(from,to,skip)) : routeVillager(st.entry ?? st.n, nx.entry ?? nx.n, skip)), ...(nx.entry ? [nx.n] : [])]
         for (let j = 1; j < pts.length; j++) { const hit = legBlocked(pts[j - 1], pts[j], { who, skip }); if (hit) { out.badLegs.push({ villager: key, round, from: st.act, to: nx.act, blocker: tag(hit), at: id(pts[j - 1]) }); break } }
       })
     }

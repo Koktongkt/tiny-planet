@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {lakeGuest,approachRange,stops,sisterSpot,fieldTrip} from '../../src/npc/lakeVisits.js'
+import {lakeGuest,stops,sisterSpot,fieldTrip} from '../../src/npc/lakeVisits.js'
 import {R,pathDir,waterAt,DIG_SITE_POS,onBridge} from '../../src/world.js'
 import {museumBlocks} from '../../src/world/museumSite.js'
 import {fieldPlan,fragmentBlocks} from '../../src/world/lakeField.js'
@@ -81,10 +81,3 @@ test('lake events leave long quiet intervals and respond to the weather and ligh
   assert.ok(answerDay(1) && !answerDay(2))
 })
 
-test('both path walkers pass within their detour range even on the outer lane',()=>{
-  const loop=Array.from({length:720},(_,i)=>pathDir(i*Math.PI/360))
-  for(const key of ['tall teen','cap boy']){
-    const nearest=Math.min(...loop.map(n=>n.angleTo(stops[key].n)*R))
-    assert.ok(nearest+.05<approachRange[key],key)
-  }
-})

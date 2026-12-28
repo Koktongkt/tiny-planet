@@ -23,7 +23,7 @@ import {coastRocks} from './world/coastRocks.js'
 import {coastFinds} from './world/coastFinds.js'
 import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
 import {guestBank,restingAtLake} from './world/lakeBank.js'
-import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
+import {lakeGuest,fieldTrip,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
 import {fragmentBlocks,scholarStop} from './world/lakeField.js'
 import {peak,outsideGrove} from './world/peakLayout.js'
 import {teaGuestSeat,teaTable,teaSeats,teaWait} from './world/teaHouse.js'
@@ -789,7 +789,7 @@ function footPush(npc, b, d, act, per) {
   if (!r) PUSHES.set(id, { villager: npc.key, blocker: b.id, what: b.what, depth: +d.toFixed(3), steps: 1, act, stage: npc.stage, mode: npc.w.mode, per, at: npc.n?.toArray().map(v => +v.toFixed(4)) })
   else { r.steps++; if (d > r.depth) Object.assign(r, { depth: +d.toFixed(3), act, stage: npc.stage, per }) }
 }
-if (FOOT) Promise.all([import('./debug/footprints.js'),NEW_WALKERS.find(w=>w.loadMill)?.loadMill()]).then(([m]) => m.installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, routeVillager, teaSeats })) // __footprintAudit, __planAudit, __footprints
+if (FOOT) Promise.all([import('./debug/footprints.js'),NEW_WALKERS.find(w=>w.loadMill)?.loadMill(),...NEW_WALKERS.map(w=>w.loadDay?.())]).then(([m]) => m.installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, routeVillager, teaSeats })) // __footprintAudit, __planAudit, __footprints
 const NPC_SPEED = Math.max(1, +q.get('npcSpeed') || 1) // debug: villagers live this many times faster (to watch a long round)
 const _c0 = new THREE.Vector3(), _tw = new THREE.Vector3()
 const _wqYui=new THREE.Quaternion()
@@ -812,15 +812,15 @@ function Walker({ w, i }) {
   const coastal=!OLD_WORLD && harbourKeys.has(w.key)
   const member = w.vendor || (roster && roster.get(w.key || w.cfg.name))
   const pilot = pilotNames && pilotNames[w.cfg.name]
-  useEffect(()=>{w.loadMill?.()},[w])
+  useEffect(()=>{w.loadMill?.();w.loadDay?.()},[w])
   const modelMark = `villager-${i}`
   const modelReady = useIdleSlot(i, modelMark), ref = useRef(), st = useMemo(() => ({ contextual:true, cullBody: !!pilotNames, phase: w.key==='genji'?0:rnd()*6, move: 0, t: 0, wave: w.wave, look: w.look || 0, act: null, actW: 0, talkSeed: i * 1.3 }), [])
   const camera = useThree(s => s.camera)
   const L = useMemo(() => ({ clk: 0, pc: 0, cur: null, curF: new THREE.Vector3(), face: new THREE.Vector3() }), [])
   const npc = useMemo(() => { const c = { i, key: w.key || w.cfg.name, w, obj: null, st, ready: false, h: member ? member[2] : pilot ? ({Ren:.589,Mina:.530,Sota:.448,Jiro:.568,Shizuka:.623,Ume:.483})[pilot] : w.key==='genji'?.58:w.loadMill?.45:chibiBaker(w) ? 0.446 /* her head top in the game */ : chibiScholar(w) ? 0.425 * HOSHINO_SCALE /* his head top at scale 1 (studio cast: 0.98x hers) */ : chibiCook(w) ? 0.55 : 0.4 * (w.cfg.body?.H ?? 1) * (chibiGrandma(w) ? 1.2 : 1) }; NPCS.push(c); return c }, [])
-  useEffect(() => () => { actors.remove(npc); const k = NPCS.indexOf(npc); if (k >= 0) NPCS.splice(k, 1) }, [])
+  useEffect(() => () => { actors.remove(npc); L.book?.leave(); const k = NPCS.indexOf(npc); if (k >= 0) NPCS.splice(k, 1) }, [])
   useFrame((_, rawDt) => {
-    if(w.loadMill&&!w.mill)return
+    if(w.loadMill&&!w.mill || w.loadDay&&!w.daybook)return
     // The routine can advance before its visual model mounts. Player-facing
     // interaction still requires a committed model.
     const ready = modelReady || (startup.mobile && BOOT.done.ready)
@@ -881,10 +881,6 @@ function Walker({ w, i }) {
       L.pace=0
       n=_wn.copy(trip.n);fwd=_wf.copy(trip.fwd);act=trip.act;mv=trip.moving?1:0
     }else if (w.mode === 'path' && L.brk) { // Mr. Tanabe's break: off his round to the square's second bench, sit a while, then back to where he left it
-      if(L.brk.lake && !(L.brk.visit!==lakeStops[npc.key] && L.brk.visit?.stage==='watchInsects' ? L.brk.visit===forest : invited) && L.brk.ph!=='back'){
-        L.brk.ph='back'
-        L.route=null
-      }
       const B_ = L.brk; let goal = B_.seat; goalN = B_.ph === 'back' ? null : B_.seat
       if (B_.ph !== 'stop') { if (!L.route) L.route = routeVillager(L.cur, B_.ph === 'back' ? B_.from : B_.seat); while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift(); goal = L.route[0] }
       const d = L.cur.angleTo(goal) * R
@@ -892,7 +888,7 @@ function Walker({ w, i }) {
       if (B_.ph !== 'stop' && (talking || greetHold) && !coast) mv = 0 // stopped on the way (a chat, a bow): wait where he is
       else if (B_.ph !== 'stop' && d > 0.012) { const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, routeSpeed(st, .3) * coast * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)); mv = d > 0.12 ? 1 : 0.5 }
       else if (B_.ph === 'go') { B_.ph = 'stop'; L.cur.copy(B_.seat); L.route = null }
-      else if (B_.ph === 'stop') { mv = 0; if(B_.lake && !talking && !greetHold)st.lakeActivity=B_.visit.stage; act = B_.visit && B_.visit!==guestBank ? 'look' : 'sit'; bench = B_.visit===guestBank ? guestBank.n : B_.visit ? null : SLOTS.bench2.n; npc.visitHost=B_.visit?.host; if (!talking) B_.left -= dt; L.face.copy(B_.visit?.at ?? BENCH2_FRONT).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)); if (B_.left <= 0) { B_.ph = 'back'; L.route = null } }
+      else if (B_.ph === 'stop') { mv = 0; act = B_.visit ? 'look' : 'sit'; bench = B_.visit ? null : SLOTS.bench2.n; npc.visitHost=B_.visit?.host; if (!talking) B_.left -= dt; L.face.copy(B_.visit?.at ?? BENCH2_FRONT).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)); if (B_.left <= 0) { B_.ph = 'back'; L.route = null } }
       else L.brk = null // back on his round: the path step takes over next frame
       if (talking) mv = 0
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.rate = 1
@@ -905,17 +901,6 @@ function Walker({ w, i }) {
       else L.pilotRate = st.pilot.speed * .01 / Math.max(.00001, n2.distanceTo(n)*R*Math.abs(w.sp))
       fwd = n2.sub(n).normalize(); L.wayGap = L.heading ? headingGap(L.heading.facing, fwd, n) : 0; n.addScaledVector(_wx.crossVectors(n, fwd), w.off / R).normalize()
       mv = spd > 0 ? Math.min(1, 0.55 + 0.45 * spd) : 0; st.rate = spd
-      // Like the postman, freeze the loop clock and walk back to the exact departure point.
-      if((invited || insects) && ready && !talking && !greetHold && !inPause && L.lakeDay!==G.s.day){
-        // Only divert the scheduled lake visitor. Reserve the other side for Pip.
-        const join=!insects && restingAtLake(P) && actors.available(guestBank.n,bodyRadius.villager,npc)
-        const visit=insects ? forest : join ? guestBank : lakeStops[npc.key]
-        if(n.angleTo(insects ? visit.n : lakeStops[npc.key].n)*R<(insects ? 9 : approachRange[npc.key])){
-          L.lakeDay=G.s.day
-          L.brk={ph:'go',lake:true,visit,seat:visit.n,left:visit.dur,from:n.clone()}
-          L.cur=n.clone();L.curF.copy(fwd);L.route=null
-        }
-      }
       // the postman now and then (every few laps, mornings and days, not in the rain) takes a short break on the square's
       // second bench when his round passes near it; the round's clock waits for him
       if (BREAK_SEAT && chibiPostman(w) && !talking && ready) { L.brkCD = (L.brkCD ?? (TANABE_BREAK ? 1 : 140 + i * 9)) - dt
@@ -1014,7 +999,10 @@ function Walker({ w, i }) {
       const garden=npc.farmOpen&&npc.farmInvite
       const pe = garden || dockStop || (coastal && w.key==='fishwife' && per==='morning' ? w.plan.day : null) || (deliveryEvening && w.eveningDelivery ? w.eveningDelivery : !deliveryEvening && per==='evening' && w.quietEvening ? w.quietEvening : repairDue ? w.repairRound : visiting ? w.marketVisit : forest || (w.farmDay ? w.farmDay(farmDay, per) : w.plan[per])); let pl = pe
       if(peak.site)pl=peak.site.courtStop(w.key,per,G.s.day,pl,st)
-      if(w.familyChild)pl=familyStop(L.family??={},NPCS,per,G.s.day,t)
+      if(w.daybook && !forest){
+        L.book ??= w.daybook(npc)
+        pl=L.book.next(rot.a,G.s.day,per,wetForest,dt,talking||greetHold,L.cur,ready && !HOME.inside && !HOME.alt && !window.__museum?.inside ? P : null,(G.s.friends?.list?.[npc.key]?.hearts||0)>=1,invited)
+      }else if(w.familyChild)pl=familyStop(L.family??={},NPCS,per,G.s.day,t)
       if (w.farmDay) st.basket = false // the back basket is only worn for the cut (farmDays withBasket)
       const fishSequence=!dockStop && w.fishRoute && (per==='morning' || (per==='evening' && (w.quietEvening || deliveryEvening)))
       if(w.fishRoute && !fishSequence)L.farmPlan=null
@@ -1043,6 +1031,7 @@ function Walker({ w, i }) {
         }
        } else if(w.mill){
         pl=w.mill.stop(w.mill,st,L.cur,per,G.s.day,dt,talking||greetHold,/rain|drizzle|storm/.test(WEATHER.kind),P.marketSeat?.bench===MILL_BENCH.n,NPCS)
+      } else if(L.book && !forest){ // the daybook already chose
       } else if (Array.isArray(pe) && (st.pilot || (startup.mobile && (member || pilot)))) {
         const previous = L.itinerary === pe && pe[L.slot]
         const arrived = previous && !talking && !greetHold && !L.lakeStay &&
@@ -1110,6 +1099,7 @@ function Walker({ w, i }) {
           } else if(!OLD_WORLD && npc.key==='scholar')L.route=visitRoute(L.cur,pl,previousVisit,(x,y)=>fieldRoute(x,y,routeVillager))
           else if(returning)L.route=routeVillager(L.cur,pl.n,undefined,true)
           else if(w.mill)L.route=w.mill.route(L.cur,pl.n,routeVillager)
+          else if(w.route)L.route=w.route(L.cur,pl.n,(x,y)=>routeVillager(x,y))
           else L.route = w.familyChild && !(pl.escort && L.cur.distanceToSquared(pl.n)<(1.2/R)**2) ? farmRoute(L.cur,pl.n,routeVillager) : routeVillager(L.cur, pl.n) }
         while (L.route.length > 1 && (L.cur.angleTo(L.route[0]) * R < 0.02 || passedRoadSample(L.cur,L.route))) L.route.shift()
         goal = L.route[0] }
@@ -1123,7 +1113,7 @@ function Walker({ w, i }) {
         mv = L.pace = 0
       } else if (d > mark && (L.pace > 0 || !talking && !greetHold && !waitForChild)) {
         const run = w.mill && pl.act === 'run' && !st.millCarry
-        const mode = run ? 'run' : w.familyChild && pl.escort ? 'brisk' : 'walk'
+        const mode = run ? 'run' : w.familyChild && pl.escort || pl.brisk ? 'brisk' : 'walk'
         const speed = sweeping ? .1 : routeSpeed(st, run ? .49 : w.familyChild ? .35 : .28, mode)
         st.runK = run ? 1 : 0
         const travel = coastPace(speed,L.commuting)
@@ -1140,6 +1130,10 @@ function Walker({ w, i }) {
         forestStage=forestAction(npc,NPCS,pl.stage)
         st.forestHidden=pl.stage==='inside'
         if(st.forestHidden)npc.trip=false
+      }
+      if(L.book && act && !talking && !greetHold){
+        st.lakeActivity=forest?pl.stage:pl.lake
+        if(!forest)st.forestHidden=pl.stage==='inside'
       }
       if (mv === 0 || sweeping) { L.face.copy(pl.at).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)) }
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.tool = pl.tool; st.sitTalk = pl.sitTalk; st.look = pl.sitTalk || 0; if (pl.seed !== undefined) st.talkSeed = pl.seed
@@ -1225,10 +1219,11 @@ function Walker({ w, i }) {
       L.detour = Math.max(0, (L.detour || 0) - dt)
       if (!timed && npc.wayTo && !L.detour && L.route?.length && !(npc.wayTo.velocity?.lengthSq() > .0009)) {
         L.detour = 1.2
-        while (L.route.length > 1 && occupied(npc, L.route[0], COMPANY)) L.route.shift()
+        const skipTaken = () => { while (L.route.length > 1 && occupied(npc, L.route[0], COMPANY) && !(w.daybook && entersWater(npc.n, L.route[1]))) L.route.shift() }
+        skipTaken()
         const extra = standing(npc, npc.n, L.route[0], COMPANY)
         if (extra.length) L.route.splice(0, 1, ...navRoute(npc.n, L.route[0], { who: 'villager', skip: L.skip, extra }))
-        while (L.route.length > 1 && occupied(npc, L.route[0], COMPANY)) L.route.shift()
+        skipTaken()
       }
       if (moving && npc.wayBrake < 1) {
         n.lerpVectors(npc.n, n, npc.wayBrake).normalize()
@@ -1262,6 +1257,7 @@ function Walker({ w, i }) {
     }
     if (FOOT) footStep(npc, n, act, per, L.skip)
     const travelled = npc.n ? npc.n.distanceTo(n)*R : 0
+    if (L.book?.stalled(L.pace > .5 && travelled < .0004, dt)) L.rTo = null
     npc.velocity = (npc.velocity || new THREE.Vector3()).copy(n).sub(npc.n || n).multiplyScalar(travelled < .15 ? R / dt : 0)
     npc.n = (npc.n || new THREE.Vector3()).copy(n); if (w.mode !== 'anchor') npc.stage = act || (mv > 0.2 ? 'walk' : 'idle')
     let greetStarted = false
@@ -1499,6 +1495,7 @@ function Walker({ w, i }) {
     H.pivot.step(dt, turned, H.gap, H.spin, travelled < .0001 && !jumped && act !== 'sit' && st.act !== 'sit')
     // Finish most of a turn before sitting down or picking up new work.
     if (act && act !== st.act && Math.abs(H.gap) > .7) act = null
+    if (L.book) st.hobby = L.book.settle(n, H.facing, goalN, travelled > .0001, talking, forest && st.forestAct || forest, dt)
     if (st.batch) blendAction(st, act, dt)
     else {
       if (act) st.act = act
@@ -1525,7 +1522,7 @@ function Walker({ w, i }) {
     if (!KF && nearKeeper(n)) loadKeeperFloor()
     // The centre of the sand ribbon is raised .014 above terrain. Bridge
     // steps replace that surface instead of stacking on top of it.
-    const trail = (pilot || member) && w.mode === 'path' && !OLD_WORLD ? .011 : 0
+    const trail = OLD_WORLD || !(pilot || member) ? 0 : w.mode === 'path' ? .011 : L.book?.sand(n) || 0
     g.position.copy(n).multiplyScalar(platform!==null ? R+platform+.005 : lakePier ? R + LAKE_W + 0.135 : R + height(n) + 0.005 + Math.max(trail,bridgeLift(n),harbourLift(n)) + (KF ? KF.keeperLift(n) : 0) + (act==='remember' ? .035 : L.bankLift||0))
     if (w.deck && lakePier) {
       const up = w.deck.up

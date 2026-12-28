@@ -163,9 +163,9 @@ Use `?enter&nosave&out&at=village&t=day&villagerPilot` for the normal camera. To
 
 | Villager | NPC key | Home or routine | Walk | Draw calls before → after trim batching |
 |---|---|---|---|---|
-| Ren | tall teen | Path loop | A | 27 → 23 |
+| Ren | tall teen | [Daybook](daybook.md) | A | 27 → 23 |
 | Mina | sailor girl | Harbour | B | 25 → 23 |
-| Sota | cap boy | Path loop | B | 25 → 21 |
+| Sota | cap boy | [Daybook](daybook.md) | B | 25 → 21 |
 | Jiro | angler | Fishing dock | B | 23 → 19 |
 | Shizuka | yukata lady | Tea house | B | 21 → 19 |
 | Granny Ume | old lady | Path loop | B | 17 → 15 |

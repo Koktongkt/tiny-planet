@@ -195,7 +195,7 @@ function drawFaces(W, kind, FY1 = FY1_DEF, FY0 = FY0_DEF, off = {}) {
       g.beginPath();g.moveTo(X(-.016),Y(my+.004));g.quadraticCurveTo(X(0),Y(my),X(.016),Y(my+.004));g.bezierCurveTo(X(.016),Y(my-.011),X(-.016),Y(my-.011),X(-.016),Y(my+.004));g.fillStyle='#fff9ec';g.fill();g.strokeStyle='#572b1b';g.lineWidth=.001*s;g.stroke()
     } else
     if(kind==='genji'){ /* His smile is hidden by the moustache. */ }
-    else if (name === 'excited' || ((off.openSmile || kind === 'sota' || kind === 'jiro' || kind === 'daikichi' || kind === 'momo' || kind === 'natsu') && name === 'happy')) { const mouth = () => { g.beginPath(); g.moveTo(X(-0.0088 * mW), Y(my + 0.0032)); g.quadraticCurveTo(X(0), Y(my + 0.0042), X(0.0088 * mW), Y(my + 0.0032)); g.bezierCurveTo(X(0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0088 * mW), Y(my + 0.0032)); g.closePath() } // mH: depth scale (open-mouth height)
+    else if (name === 'excited' || ((off.openSmile || kind === 'jiro' || kind === 'daikichi' || kind === 'momo' || kind === 'natsu') && name === 'happy')) { const mouth = () => { g.beginPath(); g.moveTo(X(-0.0088 * mW), Y(my + 0.0032)); g.quadraticCurveTo(X(0), Y(my + 0.0042), X(0.0088 * mW), Y(my + 0.0032)); g.bezierCurveTo(X(0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0084 * mW), Y(my + 0.0032 - 0.0114 * mH), X(-0.0088 * mW), Y(my + 0.0032)); g.closePath() } // mH: depth scale (open-mouth height)
       mouth(); g.fillStyle = '#a3403a'; g.fill(); g.save(); g.clip(); g.fillStyle = '#ef8076'; g.beginPath(); el(X(0), Y(my + 0.0032 - 0.0098 * mH), 0.0062 * s, 0.0036 * s * mH); g.fill(); g.restore()
       if(kind==='sota'){ g.save(); mouth(); g.clip(); g.fillStyle='#fff8e2'; g.beginPath(); el(X(0),Y(my+.004),.012*s,.0046*s);g.fill();g.restore() }
       if (off.openSmile) {
@@ -483,16 +483,20 @@ export function makeFace({ kind, glasses: glassC, wire = null, defaultSquint = 0
       if (stubM) stubM.dispose()
     }, [mat, stubM])
     const s = useRef({ A: 0, B: 0, mix: 1, mo: 1, lash: 0, big: 1, idle: 0, blinkT: 2 })
-    useFrame(({ clock }, dt) => { dt = Math.min(dt, 0.05); const o = s.current, U = mat.uniforms, L = st.life
+    useFrame(({ clock }, dt) => { dt = Math.min(dt, 0.05); const o = s.current, U = mat.uniforms, L = st.life, busy = !L && st.face // busy: what the current activity asks of the face (rig/activities.js)
       const forced = (typeof window !== 'undefined' && window.__chibiFace) || q.get('face')
       let mood, open
       if (L) { mood = L.mood; open = L.open }
       else { o.idle = st.move > 0.05 || st.act ? 0 : o.idle + dt; o.blinkT -= dt; if (o.blinkT < 0) o.blinkT = 2.4 + Math.random() * 2.6
         mood = st.act === 'nap' || (T.night > 0.7 && o.idle > 4) || o.idle > 25 ? 'sleepy' : st.act && EXCITED_ACTS.has(st.act) && (st.actW ?? 1) > 0.3 ? 'excited' : 'happy'
+        if (busy?.mood && mood !== 'sleepy') mood = busy.mood
+        // Sota smiles with his mouth closed (KT) and opens it to talk, or when something is exciting.
+        if (kind === 'sota' && st.talking) { const s = clock.elapsedTime; mood = Math.sin(s * 5.3) + Math.sin(s * 3.1) > 0.1 ? 'excited' : 'happy' }
         open = o.blinkT < 0.12 ? 0 : 1 }
       const shut = st.act === 'nap' || (L && L.idle > 25 && !(L.lie > 0.3)), moT = mood === 'sleepy' ? (shut ? 0 : 0.42) : mood === 'tired' ? 0.66 : 1
       o.mo = approach(o.mo, moT, moT < o.mo ? 1.6 : 6, dt)
       let cell = CELL[mood] ?? 0, gx = L ? L.gx : 0, gy = L ? L.gy : 0, squint = (L ? L.squint : 0) + defaultSquint, blushU = (L ? 1 + 0.32 * L.blush * (0.75 + 0.25 * Math.sin(clock.elapsedTime * 2.6)) : 1) * blush
+      if (busy) { const k = st.talking ? 0 : 1; gx += k * (busy.gx || 0); gy += k * (busy.gy || 0); squint += k * (busy.squint || 0); blushU *= 1 + 0.32 * (busy.blush || 0) }
       const seen = st.regard // attention (animation/notice.js): the eyes go to whoever they noticed
       if (seen?.w > .001) { gx += (seen.x - gx) * seen.w; gy += (seen.y - gy) * seen.w; squint += seen.smile * seen.w }
       if (seen?.wince) squint += seen.wince // rain or a headwind in the face

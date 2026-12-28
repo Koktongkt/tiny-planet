@@ -29,6 +29,9 @@ Code: `src/world/blockers.js` (the list and the maths), registered in `src/App.j
    App.jsx: search `walk line`), a pacer's line (`clearPaceLine` trims a bad one at startup and the audit reports the
    trim; fix the data, as `MILL_LINE` in npc/routines.js does), a `drift` spot's sway, or a route's corridor.
 
+The daybook walkers (Sota and Ren, `docs/characters/daybook.md`) list every stop in `plan`, so the audits check them. Ren's
+easel is a moving actor while it stands, not a blocker.
+
 ## Checklist for a change
 
 - New solid asset → `addBlockers` with the right shape and size, in the same change.

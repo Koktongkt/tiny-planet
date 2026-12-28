@@ -50,8 +50,8 @@ export function foley(ctx,buses,radius,enabled){
     }
   }
   function play(id,n,owner,active,clip){
-    const social=!!clip,wild=Object.hasOwn(limits,id),bank=wild?'fauna':'village'
-    const range=social?2.15:['graze','nut','write'].includes(id)?1.35:wild?3.45:2.55
+    const made=clip?.made,social=!!clip&&!made,wild=Object.hasOwn(limits,id),bank=wild?'fauna':'village'
+    const range=social?2.15:['graze','nut','write','brush','dip','page','tap'].includes(id)?1.35:wild?3.45:2.55
     const t=ctx.currentTime,buffer=clip?.buffer||buffers[bank]
     if(!buffer||!owner||controller.signal.aborted||social&&(quiet||t<voiceUntil))return false
     const p=place(n,range)
@@ -61,15 +61,15 @@ export function foley(ctx,buses,radius,enabled){
       stop(live.values().next().value)
     }
     const spans=cues[bank][id]
-    if(!social&&!spans)return false
-    const take=social?0:nextTake(spans.length,last[id])
-    const [offset,duration]=social?[clip.offset,clip.duration]:spans[take]
+    if(!clip&&!spans)return false
+    const take=clip?0:nextTake(spans.length,last[id])
+    const [offset,duration]=clip?[clip.offset,clip.duration]:spans[take]
     const s=ctx.createBufferSource(),g=ctx.createGain(),pan=ctx.createStereoPanner?.()
     s.buffer=buffer;s.playbackRate.value=social?1:.956+Math.random()*.088
     g.gain.value=0;s.connect(g)
     if(pan)g.connect(pan)
     ;(pan||g).connect(wild?buses.animals:buses.villagers)
-    const v={s,g,pan,n,range,active,social,level:social ? .33 : wild ? .42 : .32}
+    const v={s,g,pan,n,range,active,social,level:social ? .33 : wild ? .42 : made || .32}
     s.onended=()=>{live.delete(v);s.disconnect();g.disconnect();pan?.disconnect()}
     move(v,p);live.add(v);s.start(t,offset,duration)
     last[id]=take

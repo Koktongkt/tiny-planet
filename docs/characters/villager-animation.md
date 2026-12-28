@@ -52,7 +52,7 @@ Gain applies to the live response and secondary studio comparison. Work timing h
 
 | Villager | Character cue | Idle actions | Gain |
 | --- | --- | --- | --- |
-| Ren | Checks his basket | look | 75% |
+| Ren | Looks around for a view (his items belong to [the daybook](daybook.md)) | look | 75% |
 | Mina | Scans the horizon | look, stretch | 75% |
 | Sota | Quick curious double take | look, stretch | 100% |
 | Jiro | Follows the fishing line | look, fish | 50% |
