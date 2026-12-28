@@ -5,8 +5,9 @@ import {harbourEvents,outside,outsideAction} from './npc/harbourEvents.js'
 import {atShop,shopPeriod,shopStep} from './npc/shopRoutine.js'
 import {cottageWings} from './world/apothecarySite.js'
 import {pendingRemedy} from './world/forestStops.js'
-import {northSlot,northernRoute,marketReturn,passedRoadSample} from './npc/northDays.js'
-import {forestSlot,forestAction,insectStop} from './npc/forestDays.js'
+import {northernRoute,marketReturn,passedRoadSample} from './npc/northDays.js'
+import {forestAction,insectStop} from './npc/forestDays.js'
+import {isWet,harbourRain,coastDay,forestStop,marketDay,repairDay,deliveryEvening,seaTripTime,itinerary} from './npc/dayChoice.js'
 import { woodland, woodAt, groveTrees, nearWalk, logBlocks, foundationBlocks, settlementBlocks, rootBlocks } from './world/forestLayout.js'
 import {fraction,anglerRoute,onLakePier,coastPace,harbourKeys,harbourRoute,harbourStop,availableSeat,quayActivity,stops as quay} from './npc/harbourLife.js'
 import {advanceBreeze,coastalWind} from './world/wind.js'
@@ -868,10 +869,9 @@ function Walker({ w, i }) {
     if (L.reaction && (!nearby || talking || greetHold || t - L.reaction.at >= reactionLength[L.reaction.kind] || brother.st.move > .3)) L.reaction = null
     st.sisterAct = L.reaction?.kind
     if (L.reaction) st.sisterTime = t - L.reaction.at
-    const invited = !OLD_WORLD && lakeStops[npc.key] && lakeGuest(G.s.day,per,T.rain>.08 || /rain|drizzle|storm/.test(WEATHER.kind))===npc.key
-    const wetForest=T.rain>.08 || /rain|drizzle|storm/.test(WEATHER.kind)
-    const forest=woodland && (w.forestRound || w.follow==='toddler') && (forestSlot(npc.key,G.s.day,per,rot.a,wetForest,
-      npc.key==='old lady' && pendingRemedy(G.s.taken)) || northSlot(npc.key,G.s.day,per,rot.a,wetForest))
+    const wetForest=isWet(T.rain,WEATHER.kind)
+    const invited = !OLD_WORLD && lakeStops[npc.key] && lakeGuest(G.s.day,per,wetForest)===npc.key
+    const forest=forestStop(w,npc.key,G.s.day,per,rot.a,wetForest,npc.key==='old lady' && pendingRemedy(G.s.taken))
     const insects=forest?.stage==='watchInsects'
     let forestStage=null
     st.forestHidden=false
@@ -967,19 +967,19 @@ function Walker({ w, i }) {
       mv = spd > 0 ? ss(0.12, 0.35, Math.abs(c)) : 0
       if (working) act = wk.act; else if (w.carry && mv > 0.2) act = 'carry'
     } else if (w.mode === 'anchor') { // walk to this period's spot, then do the activity there
-      const visiting = w.marketVisit && forest?.stage!=='shelter' && (!(w.farm || w.singleTeaBreak) || L.tripDay!==G.s.day) && !OLD_WORLD && per === 'day' && (MOMO_TRIP && w.key === 'toddler' || G.s.day % (w.visitEvery ?? 3) === (w.visitOn ?? 0))
+      const visiting = w.marketVisit && forest?.stage!=='shelter' && (!(w.farm || w.singleTeaBreak) || L.tripDay!==G.s.day) && !OLD_WORLD && per === 'day' && (MOMO_TRIP && w.key === 'toddler' || marketDay(w,G.s.day,per))
       npc.trip = !!visiting || (w.resident && npc.key==='toddler' && per!=='night')
-      const repairDue=w.repairRound && per==='day' && G.s.day%4===2 && L.repairDay!==G.s.day
+      const repairDue=repairDay(w,G.s.day,per) && L.repairDay!==G.s.day
       const farmDay = w.farmDay ? farmClock(rot.a).day : 0
-      const deliveryEvening=w.fishRoute && per==='evening' && G.s.day%3===1
+      const delivering=deliveryEvening(w,G.s.day,per)
       if(coastal){
         // The save rolls over at sunrise, partway through the morning.
-        const visitDay=per==='morning' && !fixed?dayFromPhase(rot.a+.42):G.s.day
-        dockStop=availableSeat(harbourStop(w.key,per,visitDay,rot.a,Math.max(T.rain||0,WEATHER.kind==='storm'?1:WEATHER.kind==='drizzle'?.4:0)),P)
+        const visitDay=fixed?G.s.day:coastDay(per,rot.a,G.s.day)
+        dockStop=availableSeat(harbourStop(w.key,per,visitDay,rot.a,harbourRain(T.rain,WEATHER.kind)),P)
         if(w.vendor&&dockStop&&!dockStop.indoors&&harbourEvents.visit?.key===w.key)dockStop=outside[w.key]
         if(w.key==='fisherman'&&P.harbour){
           const f=fraction(rot.a,per)
-          const eligible=per==='day'&&f>=.43&&f<.5&&visitDay%2===0&&G.s.lastSeaTrip!==visitDay&&
+          const eligible=seaTripTime(visitDay,per,f)&&G.s.lastSeaTrip!==visitDay&&
             (T.rain||0)<.08&&!/drizzle|storm|rain/.test(WEATHER.kind)&&(.61-f)*DAY_SEC*(Math.PI*2+1.25-5.6)/(2*Math.PI)>114
           if(eligible||P.harbour.fishing)dockStop=quay.depart
         }
@@ -997,14 +997,14 @@ function Walker({ w, i }) {
           !(w.farm&&NPCS.some(p=>p.childStop?.escort&&p.childStop.parent===npc))
       }
       const garden=npc.farmOpen&&npc.farmInvite
-      const pe = garden || dockStop || (coastal && w.key==='fishwife' && per==='morning' ? w.plan.day : null) || (deliveryEvening && w.eveningDelivery ? w.eveningDelivery : !deliveryEvening && per==='evening' && w.quietEvening ? w.quietEvening : repairDue ? w.repairRound : visiting ? w.marketVisit : forest || (w.farmDay ? w.farmDay(farmDay, per) : w.plan[per])); let pl = pe
+      const pe = garden || itinerary(w,per,farmDay,dockStop,visiting,repairDue,delivering,forest); let pl = pe
       if(peak.site)pl=peak.site.courtStop(w.key,per,G.s.day,pl,st)
       if(w.daybook && !forest){
         L.book ??= w.daybook(npc)
         pl=L.book.next(rot.a,G.s.day,per,wetForest,dt,talking||greetHold,L.cur,ready && !HOME.inside && !HOME.alt && !window.__museum?.inside ? P : null,(G.s.friends?.list?.[npc.key]?.hearts||0)>=1,invited)
       }else if(w.familyChild)pl=familyStop(L.family??={},NPCS,per,G.s.day,t)
       if (w.farmDay) st.basket = false // the back basket is only worn for the cut (farmDays withBasket)
-      const fishSequence=!dockStop && w.fishRoute && (per==='morning' || (per==='evening' && (w.quietEvening || deliveryEvening)))
+      const fishSequence=!dockStop && w.fishRoute && (per==='morning' || (per==='evening' && (w.quietEvening || delivering)))
       if(w.fishRoute && !fishSequence)L.farmPlan=null
       if (((w.resident && !visiting) || fishSequence || w.farm || (w.teaVisit && visiting)) && Array.isArray(pe)) {
         if (pe!==L.farmPlan) { L.farmPlan=pe; L.stop=0; L.dwell=0 }
@@ -1065,9 +1065,8 @@ function Walker({ w, i }) {
         }
       }
       if(liveRail && (w.key==='fishwife'||w.key==='scholar') && !pl.partner && !pl.exchange && !pl.host){
-        const wet=T.rain>.08||/rain|drizzle|storm/.test(WEATHER.kind)
-        const day=per==='morning'&&!fixed?dayFromPhase(rot.a+.42):G.s.day
-        const index=visitIndex(w.key,pl.stage,per,day,fraction(rot.a,per),wet)
+        const day=fixed?G.s.day:coastDay(per,rot.a,G.s.day)
+        const index=visitIndex(w.key,pl.stage,per,day,fraction(rot.a,per),wetForest)
         if(index>=0 && (!talking&&!greetHold || L.railStop))pl=railVisit(index)
       }
       if(w.key==='scholar')pl=scholarStop(pl,G.s.day,!npc.inMuseum&&(talking||greetHold||st.gift||w.event||npc.trip))

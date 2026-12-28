@@ -1,0 +1,80 @@
+{
+ "villager": "fishwife",
+ "name": "Oharu",
+ "placeInList": 12,
+ "days": {
+  "dry": {
+   "repeats": 3,
+   "days": "5d9ff0d 728562d 64e5c67"
+  },
+  "drizzle": {
+   "repeats": 3,
+   "days": "aaff2ca 046414e aaff2ca"
+  },
+  "showers": {
+   "repeats": 3,
+   "days": "53c7634 728562d 64e5c67"
+  },
+  "rain": {
+   "repeats": 3,
+   "days": "70993ca b7e171c 70993ca"
+  }
+ },
+ "pages": {
+  "5d9ff0d": "06:00 harbour:fishCounter-1a3be90 | 06:01 harbour:tease-b1252b3 | 06:13 harbour:wipe-52d540a | 06:27 harbour:fishCounter-1a3be90 | 06:49 station:railVisit-3c3e624 | 07:07 plan:fishCounter-b544a48 | 16:47 closing-0ebae86 | 18:49 harbour:offerLunch-e825308 | 19:02 harbour:holdNet-5d8dcbf | 19:16 harbour:rest-b65eda9 | 19:46 harbour:indoors-d168e07 | 04:26 harbour:wipe-52d540a | 05:02 harbour:catchExchange-ebb5065 | 05:34 harbour:fishCounter-1a3be90",
+  "728562d": "06:00 harbour:fishCounter-1a3be90 | 06:01 harbour:tease-b1252b3 | 06:13 harbour:wipe-52d540a | 06:27 harbour:fishCounter-1a3be90 | 06:49 harbour:mendNet-f5c99bf | 07:07 plan:fishCounter-b544a48 | 16:47 plan-d2dd581 | 19:23 harbour:indoors-d168e07 | 04:26 harbour:wipe-52d540a | 05:02 harbour:catchExchange-ebb5065 | 05:34 harbour:fishCounter-1a3be90",
+  "64e5c67": "06:00 harbour:fishCounter-1a3be90 | 06:01 harbour:tease-b1252b3 | 06:13 harbour:wipe-52d540a | 06:27 harbour:fishCounter-1a3be90 | 06:49 harbour:mendNet-f5c99bf | 07:07 plan:fishCounter-b544a48 | 16:47 closing-0ebae86 | 18:49 harbour:offerLunch-e825308 | 19:02 harbour:holdNet-5d8dcbf | 19:16 harbour:indoors-d168e07 | 04:26 harbour:wipe-52d540a | 05:02 harbour:catchExchange-ebb5065 | 05:34 harbour:fishCounter-1a3be90",
+  "aaff2ca": "06:00 harbour:shelter-a555640 | 07:07 plan:fishCounter-b544a48 | 16:47 harbour:shelter-a555640 | 19:27 harbour:indoors-d168e07 | 04:26 harbour:shelter-a555640",
+  "046414e": "06:00 harbour:shelter-a555640 | 07:07 plan:fishCounter-b544a48 | 16:47 plan-d2dd581 | 19:23 harbour:shelter-a555640 | 19:27 harbour:indoors-d168e07 | 04:26 harbour:shelter-a555640",
+  "53c7634": "06:00 harbour:fishCounter-1a3be90 | 06:01 harbour:tease-b1252b3 | 06:13 harbour:wipe-52d540a | 06:27 harbour:fishCounter-1a3be90 | 06:49 harbour:mendNet-f5c99bf | 07:07 plan:fishCounter-b544a48 | 16:47 closing-0ebae86 | 18:49 harbour:offerLunch-e825308 | 19:02 harbour:holdNet-5d8dcbf | 19:16 harbour:rest-b65eda9 | 19:46 harbour:indoors-d168e07 | 04:26 harbour:wipe-52d540a | 05:02 harbour:catchExchange-ebb5065 | 05:34 harbour:fishCounter-1a3be90",
+  "70993ca": "06:00 harbour:indoors-d168e07 | 07:07 plan:fishCounter-b544a48 | 16:47 harbour:indoors-d168e07",
+  "b7e171c": "06:00 harbour:indoors-d168e07 | 07:07 plan:fishCounter-b544a48 | 16:47 plan-d2dd581 | 19:23 harbour:indoors-d168e07"
+ },
+ "routines": {
+  "harbour:fishCounter-1a3be90": [
+   "fishCounter (sell), at 0.6037 -0.7648 -0.2251, facing 0.5882 -0.7608 -0.2743, harbour"
+  ],
+  "harbour:tease-b1252b3": [
+   "tease (look), at 0.6250 -0.7493 -0.2189, facing 0.6369 -0.7474 -0.1889, partner shrug"
+  ],
+  "harbour:wipe-52d540a": [
+   "wipe (look), at 0.5434 -0.7944 -0.2713, facing 0.5387 -0.7890 -0.2955"
+  ],
+  "station:railVisit-3c3e624": [
+   "railVisit (look), at 0.7997 -0.4715 -0.3717, facing 0.8062 -0.4969 -0.3212, index 2"
+  ],
+  "plan:fishCounter-b544a48": [
+   "fishCounter (sell), at -0.4690 -0.1842 0.8638, facing -0.5054 -0.1905 0.8416"
+  ],
+  "closing-0ebae86": [
+   "fishCounter (sell), at -0.4690 -0.1842 0.8638, facing -0.5054 -0.1905 0.8416, for 12",
+   "rest (look), at 0.6037 -0.7648 -0.2251, facing 0.4455 -0.8812 -0.1584"
+  ],
+  "harbour:offerLunch-e825308": [
+   "offerLunch (look), at 0.5757 -0.7931 -0.1989, facing 0.5819 -0.7943 -0.1748, partner lunch"
+  ],
+  "harbour:holdNet-5d8dcbf": [
+   "holdNet (look), at 0.7146 -0.6052 -0.3508, facing 0.7413 -0.5786 -0.3402, partner mendNet"
+  ],
+  "harbour:rest-b65eda9": [
+   "rest (sit), at 0.5123 -0.7514 -0.4158, facing 0.4308 -0.8033 -0.4113, bench 0.5141 -0.7565 -0.4041"
+  ],
+  "harbour:indoors-d168e07": [
+   "indoors (look), at 0.5766 -0.7284 -0.3701, facing 0.5766 -0.7016 -0.4186, indoors"
+  ],
+  "harbour:catchExchange-ebb5065": [
+   "catchExchange (look), at 0.6459 -0.7327 -0.2145, facing 0.6540 -0.7325 -0.1889, exchange, partner catchExchange"
+  ],
+  "harbour:mendNet-f5c99bf": [
+   "mendNet (look), at 0.7155 -0.6045 -0.3501, facing 0.7413 -0.5786 -0.3402"
+  ],
+  "plan-d2dd581": [
+   "catchExchange (look), at -0.4690 -0.1842 0.8638, facing -0.4776 -0.1624 0.8634, exchange",
+   "fishCounter (sell), at -0.4690 -0.1842 0.8638, facing -0.5054 -0.1905 0.8416, for 12",
+   "rest (look), at 0.6037 -0.7648 -0.2251, facing 0.4455 -0.8812 -0.1584"
+  ],
+  "harbour:shelter-a555640": [
+   "shelter (look), at 0.6099 -0.7598 -0.2251, facing 0.5882 -0.7608 -0.2743"
+  ]
+ }
+}

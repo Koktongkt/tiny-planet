@@ -1,0 +1,70 @@
+{
+ "villager": "sailor girl",
+ "name": "Mina",
+ "placeInList": 13,
+ "days": {
+  "dry": {
+   "repeats": 4,
+   "days": "d8c9fad 63bd004 b55b810 63bd004"
+  },
+  "drizzle": {
+   "repeats": 1,
+   "days": "751ec6b"
+  },
+  "showers": {
+   "repeats": 4,
+   "days": "d8c9fad 63bd004 b55b810 63bd004"
+  },
+  "rain": {
+   "repeats": 1,
+   "days": "751ec6b"
+  }
+ },
+ "pages": {
+  "d8c9fad": "06:00 harbour:knot-9b69a3e | 06:31 harbour:browse-b970794 | 07:10 harbour:breeze-c15a72d | 08:06 harbour:train-e95a4b3 | 10:13 harbour:learn-42bcea7 | 10:53 harbour:browse-b970794 | 11:21 harbour:knotLesson-12aafd0 | 12:03 harbour:rest-ff01614 | 13:01 harbour:admireShell-0d05968 | 13:32 harbour:watchSkip-1267259 | 14:07 harbour:breeze-c15a72d | 15:18 harbour:remind-1b36383 | 15:49 harbour:train-e95a4b3 | 16:47 harbour:breeze-c15a72d | 17:19 harbour:beacon-1800146 | 17:58 harbour:train-e95a4b3 | 18:28 harbour:breeze-c15a72d | 19:07 harbour:indoors-9d8244d | 19:27 harbour:stars-adbc918 | 20:32 harbour:indoors-9d8244d | 05:20 harbour:knot-9b69a3e",
+  "63bd004": "06:00 harbour:knot-9b69a3e | 06:31 harbour:browse-b970794 | 07:10 harbour:breeze-c15a72d | 08:06 harbour:train-e95a4b3 | 09:24 harbour:knot-9b69a3e | 10:13 harbour:learn-42bcea7 | 10:53 harbour:browse-b970794 | 11:21 harbour:knotLesson-12aafd0 | 12:03 harbour:rest-ff01614 | 13:01 harbour:admireShell-0d05968 | 13:32 harbour:watchSkip-1267259 | 14:07 harbour:breeze-c15a72d | 15:18 harbour:remind-1b36383 | 15:49 harbour:train-e95a4b3 | 16:47 harbour:breeze-c15a72d | 17:19 harbour:beacon-1800146 | 17:58 harbour:train-e95a4b3 | 18:28 harbour:breeze-c15a72d | 19:07 harbour:indoors-9d8244d | 05:20 harbour:knot-9b69a3e",
+  "b55b810": "06:00 harbour:knot-9b69a3e | 06:31 harbour:browse-b970794 | 07:10 harbour:breeze-c15a72d | 08:06 harbour:train-e95a4b3 | 09:24 harbour:knot-9b69a3e | 10:13 harbour:learn-42bcea7 | 10:53 harbour:browse-b970794 | 11:21 harbour:knotLesson-12aafd0 | 12:03 harbour:rest-ff01614 | 13:01 harbour:admireShell-0d05968 | 13:32 harbour:watchSkip-1267259 | 14:07 harbour:breeze-c15a72d | 15:18 harbour:remind-1b36383 | 15:49 harbour:train-e95a4b3 | 16:47 harbour:breeze-c15a72d | 17:19 harbour:beacon-1800146 | 17:58 harbour:train-e95a4b3 | 18:28 harbour:breeze-c15a72d | 19:07 harbour:indoors-9d8244d | 19:27 harbour:stars-adbc918 | 20:32 harbour:indoors-9d8244d | 05:20 harbour:knot-9b69a3e",
+  "751ec6b": "06:00 harbour:indoors-9d8244d"
+ },
+ "routines": {
+  "harbour:knot-9b69a3e": [
+   "knot (look), at 0.7062 -0.6933 0.1435, facing 0.4713 -0.8820 0.0051"
+  ],
+  "harbour:browse-b970794": [
+   "browse (look), at 0.6902 -0.6824 -0.2409, facing 0.6690 -0.6799 -0.3004"
+  ],
+  "harbour:breeze-c15a72d": [
+   "breeze (look), at 0.6995 -0.6961 0.1617, facing 0.4713 -0.8820 0.0051"
+  ],
+  "harbour:train-e95a4b3": [
+   "train (look), at 0.7489 -0.6396 0.1732, facing 0.8684 -0.4920 0.0609"
+  ],
+  "harbour:learn-42bcea7": [
+   "learn (look), at 0.7294 -0.6067 -0.3161, facing 0.7150 -0.6053 -0.3499, partner teach"
+  ],
+  "harbour:knotLesson-12aafd0": [
+   "knotLesson (look), at 0.7157 -0.6771 0.1711, facing 0.7212 -0.6793 0.1359, partner tryKnot"
+  ],
+  "harbour:rest-ff01614": [
+   "rest (sit), at 0.5868 -0.7426 0.3227, facing 0.5067 -0.7921 0.3403, bench 0.5868 -0.7426 0.3227"
+  ],
+  "harbour:admireShell-0d05968": [
+   "admireShell (look), at 0.7207 -0.6800 0.1348, facing 0.7144 -0.6786 0.1708, partner showShell"
+  ],
+  "harbour:watchSkip-1267259": [
+   "watchSkip (look), at 0.7089 -0.6849 0.1686, facing 0.4713 -0.8820 0.0051"
+  ],
+  "harbour:remind-1b36383": [
+   "remind (look), at 0.7074 -0.6739 -0.2132, facing 0.6979 -0.6739 -0.2424, partner listen"
+  ],
+  "harbour:beacon-1800146": [
+   "beacon (look), at 0.6263 -0.7604 0.1718, facing 0.6333 -0.7400 0.2267"
+  ],
+  "harbour:indoors-9d8244d": [
+   "indoors (look), at 0.6887 -0.6824 0.2450, facing 0.7245 -0.6435 0.2472, indoors"
+  ],
+  "harbour:stars-adbc918": [
+   "stars (look), at 0.7064 -0.6947 0.1357, facing 0.4713 -0.8820 0.0051"
+  ]
+ }
+}

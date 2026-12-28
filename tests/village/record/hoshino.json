@@ -1,0 +1,93 @@
+{
+ "villager": "scholar",
+ "name": "Professor Hoshino",
+ "placeInList": 18,
+ "invitations": {
+  "meadow notes": "look, at -0.9104 0.0110 -0.4137, facing -0.9068 0.0608 -0.4172"
+ },
+ "days": {
+  "dry": {
+   "repeats": 84,
+   "days": "8ede2ba deb465c edf1f27 68637de 54e53b4 bc94eb8 8ede2ba ab3acac ccffe05 25d8234 54e53b4 753b7e5 8ede2ba deb465c ccffe05 68637de 014364a bc94eb8 8ede2ba ab3acac ccffe05 66c4613 54e53b4 4a374d4 8ede2ba deb465c ccffe05 68637de 54e53b4 bc94eb8 a9d6edd ab3acac ccffe05 66c4613 54e53b4 753b7e5 8ede2ba 894d198 ccffe05 68637de 54e53b4 bc94eb8 8ede2ba ab3acac edf1f27 66c4613 54e53b4 753b7e5 8ede2ba deb465c ccffe05 2a8bf9c 54e53b4 bc94eb8 8ede2ba ab3acac ccffe05 66c4613 014364a 753b7e5 8ede2ba deb465c ccffe05 68637de 54e53b4 546a33f 8ede2ba ab3acac ccffe05 66c4613 54e53b4 753b7e5 a9d6edd deb465c ccffe05 68637de 54e53b4 bc94eb8 8ede2ba ecd9e1e ccffe05 66c4613 54e53b4 753b7e5"
+  },
+  "drizzle": {
+   "repeats": 84,
+   "days": "8ede2ba 6bdd470 014364a 17c7b43 54e53b4 6bdd470 8ede2ba e3f9287 54e53b4 351a8a4 54e53b4 e3f9287 8ede2ba 6bdd470 54e53b4 17c7b43 014364a 6bdd470 8ede2ba e3f9287 54e53b4 db5b8f7 54e53b4 014364a 8ede2ba 6bdd470 54e53b4 17c7b43 54e53b4 6bdd470 a9d6edd e3f9287 54e53b4 db5b8f7 54e53b4 e3f9287 8ede2ba 33ad98a 54e53b4 17c7b43 54e53b4 6bdd470 8ede2ba e3f9287 014364a db5b8f7 54e53b4 e3f9287 8ede2ba 6bdd470 54e53b4 a9d6edd 54e53b4 6bdd470 8ede2ba e3f9287 54e53b4 db5b8f7 014364a e3f9287 8ede2ba 6bdd470 54e53b4 17c7b43 54e53b4 33ad98a 8ede2ba e3f9287 54e53b4 db5b8f7 54e53b4 e3f9287 a9d6edd 6bdd470 54e53b4 17c7b43 54e53b4 6bdd470 8ede2ba 014364a 54e53b4 db5b8f7 54e53b4 e3f9287"
+  },
+  "rain": {
+   "repeats": 42,
+   "days": "8ede2ba e3f9287 014364a 17c7b43 54e53b4 e3f9287 8ede2ba e3f9287 54e53b4 a9d6edd 54e53b4 e3f9287 8ede2ba e3f9287 54e53b4 17c7b43 014364a e3f9287 8ede2ba e3f9287 54e53b4 17c7b43 54e53b4 014364a 8ede2ba e3f9287 54e53b4 17c7b43 54e53b4 e3f9287 a9d6edd e3f9287 54e53b4 17c7b43 54e53b4 e3f9287 8ede2ba 014364a 54e53b4 17c7b43 54e53b4 e3f9287"
+  }
+ },
+ "pages": {
+  "8ede2ba": "06:00 plan:museumDesk-019a118 | 09:24 market-61f0951 | 16:47 plan:ring-43ec4b0 | 19:27 plan:ammonite-605382a | 04:26 plan:museumDesk-019a118",
+  "deb465c": "06:00 plan:excavation-ab45bc1 | 09:24 plan:inscription-72d7a52 | 14:36 forest:fieldNotes-658adb3 | 16:29 plan:inscription-72d7a52 | 16:47 lookout:lookout-73c21b3 | 19:27 plan:ammonite-605382a | 22:14 station:railVisit-c3d135d | 00:45 plan:ammonite-605382a | 04:26 plan:excavation-ab45bc1",
+  "edf1f27": "06:00 lookout:observing-a45b1b8 | 09:24 plan:inscription-72d7a52 | 13:46 forest:fieldNotes-20a6bb8 | 14:52 forest:fieldNotes-f8dd54b | 16:40 plan:inscription-72d7a52 | 16:47 plan:ring-43ec4b0 | 19:27 plan:ammonite-605382a | 04:26 lookout:observing-a45b1b8",
+  "68637de": "06:00 plan:excavation-ab45bc1 | 09:24 market-61f0951 | 16:47 plan:ring-43ec4b0 | 19:27 plan:ammonite-605382a | 22:14 station:railVisit-c3d135d | 00:45 plan:ammonite-605382a | 04:26 plan:excavation-ab45bc1",
+  "54e53b4": "06:00 plan:museumDesk-019a118 | 09:24 plan:inscription-72d7a52 | 16:47 plan:ring-43ec4b0 | 19:27 plan:ammonite-605382a | 04:26 plan:museumDesk-019a118",
+  "bc94eb8": "06:00 plan:excavation-ab45bc1 | 09:24 plan:inscription-72d7a52 | 13:28 forest:remedy-0785d09 | 15:57 plan:inscription-72d7a52 | 16:47 lookout:lookout-73c21b3 | 19:27 plan:ammonite-605382a | 22:14 station:railVisit-c3d135d | 00:45 plan:ammonite-605382a | 04:26 plan:excavation-ab45bc1",
+  "ab3acac": "06:00 plan:excavation-ab45bc1 | 09:24 plan:inscription-72d7a52 | 14:36 forest:fieldNotes-658adb3 | 16:29 plan:inscription-72d7a52 | 16:47 plan:ring-43ec4b0 | 19:27 plan:ammonite-605382a | 22:14 station:railVisit-c3d135d | 00:45 plan:ammonite-605382a | 04:26 plan:excavation-ab45bc1",
+  "ccffe05": "06:00 plan:museumDesk-019a118 | 09:24 plan:inscription-72d7a52 | 13:46 forest:fieldNotes-20a6bb8 | 14:52 forest:fieldNotes-f8dd54b | 16:40 plan:inscription-72d7a52 | 16:47 plan:ring-43ec4b0 | 19:27 plan:ammonite-605382a | 04:26 plan:museumDesk-019a118",
+  "25d8234": "06:00 lookout:observing-a45b1b8 | 09:24 market-61f0951 | 16:47 lookout:lookout-73c21b3 | 19:27 plan:ammonite-605382a | 22:14 station:railVisit-c3d135d | 00:45 plan:ammonite-605382a | 04:26 lookout:observing-a45b1b8",
+  "753b7e5": "06:00 plan:excavation-ab45bc1 | 09:24 plan:inscription-72d7a52 | 13:28 forest:remedy-0785d09 | 15:57 plan:inscription-72d7a52 | 16:47 plan:ring-43ec4b0 | 19:27 plan:ammonite-605382a | 22:14 station:railVisit-c3d135d | 00:45 plan:ammonite-605382a | 04:26 plan:excavation-ab45bc1",
+  "014364a": "06:00 lookout:observing-a45b1b8 | 09:24 plan:inscription-72d7a52 | 16:47 plan:ring-43ec4b0 | 19:27 plan:ammonite-605382a | 04:26 lookout:observing-a45b1b8",
+  "66c4613": "06:00 plan:excavation-ab45bc1 | 09:24 market-61f0951 | 16:47 lookout:lookout-73c21b3 | 19:27 plan:ammonite-605382a | 22:14 station:railVisit-c3d135d | 00:45 plan:ammonite-605382a | 04:26 plan:excavation-ab45bc1",
+  "4a374d4": "06:00 lookout:observing-a45b1b8 | 09:24 plan:inscription-72d7a52 | 13:28 forest:remedy-0785d09 | 15:57 plan:inscription-72d7a52 | 16:47 plan:ring-43ec4b0 | 19:27 plan:ammonite-605382a | 22:14 station:railVisit-c3d135d | 00:45 plan:ammonite-605382a | 04:26 lookout:observing-a45b1b8",
+  "a9d6edd": "06:00 lookout:observing-a45b1b8 | 09:24 market-61f0951 | 16:47 plan:ring-43ec4b0 | 19:27 plan:ammonite-605382a | 04:26 lookout:observing-a45b1b8",
+  "894d198": "06:00 lookout:observing-a45b1b8 | 09:24 plan:inscription-72d7a52 | 14:36 forest:fieldNotes-658adb3 | 16:29 plan:inscription-72d7a52 | 16:47 lookout:lookout-73c21b3 | 19:27 plan:ammonite-605382a | 22:14 station:railVisit-c3d135d | 00:45 plan:ammonite-605382a | 04:26 lookout:observing-a45b1b8",
+  "2a8bf9c": "06:00 lookout:observing-a45b1b8 | 09:24 market-61f0951 | 16:47 plan:ring-43ec4b0 | 19:27 plan:ammonite-605382a | 22:14 station:railVisit-c3d135d | 00:45 plan:ammonite-605382a | 04:26 lookout:observing-a45b1b8",
+  "546a33f": "06:00 lookout:observing-a45b1b8 | 09:24 plan:inscription-72d7a52 | 13:28 forest:remedy-0785d09 | 15:57 plan:inscription-72d7a52 | 16:47 lookout:lookout-73c21b3 | 19:27 plan:ammonite-605382a | 22:14 station:railVisit-c3d135d | 00:45 plan:ammonite-605382a | 04:26 lookout:observing-a45b1b8",
+  "ecd9e1e": "06:00 lookout:observing-a45b1b8 | 09:24 plan:inscription-72d7a52 | 14:36 forest:fieldNotes-658adb3 | 16:29 plan:inscription-72d7a52 | 16:47 plan:ring-43ec4b0 | 19:27 plan:ammonite-605382a | 22:14 station:railVisit-c3d135d | 00:45 plan:ammonite-605382a | 04:26 lookout:observing-a45b1b8",
+  "6bdd470": "06:00 plan:excavation-ab45bc1 | 09:24 plan:inscription-72d7a52 | 16:47 lookout:lookout-73c21b3 | 19:27 plan:ammonite-605382a | 04:26 plan:excavation-ab45bc1",
+  "17c7b43": "06:00 plan:excavation-ab45bc1 | 09:24 market-61f0951 | 16:47 plan:ring-43ec4b0 | 19:27 plan:ammonite-605382a | 04:26 plan:excavation-ab45bc1",
+  "e3f9287": "06:00 plan:excavation-ab45bc1 | 09:24 plan:inscription-72d7a52 | 16:47 plan:ring-43ec4b0 | 19:27 plan:ammonite-605382a | 04:26 plan:excavation-ab45bc1",
+  "351a8a4": "06:00 lookout:observing-a45b1b8 | 09:24 market-61f0951 | 16:47 lookout:lookout-73c21b3 | 19:27 plan:ammonite-605382a | 04:26 lookout:observing-a45b1b8",
+  "db5b8f7": "06:00 plan:excavation-ab45bc1 | 09:24 market-61f0951 | 16:47 lookout:lookout-73c21b3 | 19:27 plan:ammonite-605382a | 04:26 plan:excavation-ab45bc1",
+  "33ad98a": "06:00 lookout:observing-a45b1b8 | 09:24 plan:inscription-72d7a52 | 16:47 lookout:lookout-73c21b3 | 19:27 plan:ammonite-605382a | 04:26 lookout:observing-a45b1b8"
+ },
+ "routines": {
+  "plan:museumDesk-019a118": [
+   "museumDesk (look), at 0.8952 0.0357 0.4443, facing 0.8856 0.0301 0.4634"
+  ],
+  "market-61f0951": [
+   "drinkTea (sit), at -0.5262 -0.0105 0.8503, facing -0.5358 -0.0427 0.8433, for 16, bench -0.5903 -0.0414 0.8061, host yukata lady, snap, teaSeat",
+   "visiting (look), at -0.4160 -0.1331 0.8996, facing -0.3880 -0.1234 0.9134, for 75, host grandpa",
+   "browse (look), at -0.3091 -0.2601 0.9148, facing -0.2374 -0.3017 0.9234, for 22, host grandma",
+   "visiting (look), at -0.4160 -0.1331 0.8996, facing -0.3880 -0.1234 0.9134, for 75, host grandpa",
+   "browse (look), at -0.3282 -0.0830 0.9410, facing -0.4371 -0.0503 0.8980, for 22, host cook"
+  ],
+  "plan:ring-43ec4b0": [
+   "ring (look), at 0.2927 -0.1642 0.9420, facing 0.5777 -0.0939 0.8109, study ring"
+  ],
+  "plan:ammonite-605382a": [
+   "ammonite (look), at 0.8829 0.1116 0.4561, facing 0.8672 0.1108 0.4854, study ammonite"
+  ],
+  "plan:excavation-ab45bc1": [
+   "excavation (look), at 0.8200 0.2541 0.5128, facing 0.8206 0.1999 0.5355, study excavation"
+  ],
+  "plan:inscription-72d7a52": [
+   "inscription (look), at 0.3076 -0.2817 0.9089, facing 0.3174 -0.2399 0.9175, study inscription"
+  ],
+  "forest:fieldNotes-658adb3": [
+   "fieldNotes (look), at 0.3873 0.8702 -0.3045, facing 0.2521 0.9496 -0.1861, for 31, study carving"
+  ],
+  "lookout:lookout-73c21b3": [
+   "lookout (sit), at -0.5043 0.8635 -0.0101, facing -0.5126 0.8267 -0.2319, bench -0.5150 0.8571 0.0117, snap"
+  ],
+  "station:railVisit-c3d135d": [
+   "railVisit (look), at 0.4258 -0.5809 0.6937, facing 0.4554 -0.6068 0.6515, index 1"
+  ],
+  "lookout:observing-a45b1b8": [
+   "observing (look), at -0.0993 0.9617 -0.2555, facing -0.1147 0.9435 -0.3108"
+  ],
+  "forest:fieldNotes-20a6bb8": [
+   "fieldNotes (look), at 0.4630 0.0452 -0.8852, facing 0.4305 -0.0288 -0.9021, for 18, study inscription"
+  ],
+  "forest:fieldNotes-f8dd54b": [
+   "fieldNotes (look), at 0.7752 0.0668 -0.6282, facing 0.7774 0.0333 -0.6282, for 18, study carving"
+  ],
+  "forest:remedy-0785d09": [
+   "remedy (look), at 0.4184 0.0898 -0.9038, facing 0.4257 0.1150 -0.8975, for 18"
+  ]
+ }
+}

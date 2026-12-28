@@ -1,0 +1,57 @@
+{
+ "villager": "big sister",
+ "name": "Natsu",
+ "placeInList": 20,
+ "follows": "toddler",
+ "invitations": {
+  "meadow kite": "look, at -0.7464 0.3568 -0.5617, facing -0.7058 0.3601 -0.6101",
+  "meadow discover": "look, at -0.9582 0.2833 0.0402, facing -0.9693 0.2451 0.0199",
+  "meadow momo": "look, at -0.8880 0.4477 0.1047, facing -0.8993 0.4191 0.1249"
+ },
+ "days": {
+  "dry": {
+   "repeats": 12,
+   "days": "7133964 23790a2 4c447e7 59b26f5 23790a2 59b26f5 2aa47f4 23790a2 850b8c3 59b26f5 23790a2 59b26f5"
+  },
+  "drizzle": {
+   "repeats": 1,
+   "days": "403d71e"
+  },
+  "rain": {
+   "repeats": 1,
+   "days": "403d71e"
+  }
+ },
+ "pages": {
+  "7133964": "06:00 forest:flowers-406d852 | 07:18 beside:toddler | 12:00 forest:carving-8413c5b | 13:25 beside:toddler | 13:32 forest:flowers-2690c00 | 14:20 forest:carving-c7fc1a5 | 15:08 beside:toddler | 15:15 forest:dust-16c79b2 | 16:38 beside:toddler | 19:27 beside:at home | 04:26 forest:flowers-406d852",
+  "23790a2": "06:00 forest:flowers-406d852 | 07:18 beside:toddler | 16:47 forest:family-de352c8 | 18:23 beside:toddler | 19:27 beside:at home | 04:26 forest:flowers-406d852",
+  "4c447e7": "06:00 forest:flowers-406d852 | 07:18 beside:toddler | 12:00 forest:carving-8413c5b | 13:25 beside:toddler | 19:27 beside:at home | 04:26 forest:flowers-406d852",
+  "59b26f5": "06:00 forest:flowers-406d852 | 07:18 beside:toddler | 19:27 beside:at home | 04:26 forest:flowers-406d852",
+  "2aa47f4": "06:00 forest:flowers-406d852 | 07:18 beside:toddler | 12:00 forest:carving-8413c5b | 13:25 beside:toddler | 13:32 forest:flowers-2690c00 | 14:20 forest:carving-c7fc1a5 | 15:08 beside:toddler | 19:27 beside:at home | 04:26 forest:flowers-406d852",
+  "850b8c3": "06:00 forest:flowers-406d852 | 07:18 beside:toddler | 12:00 forest:carving-8413c5b | 13:25 beside:toddler | 15:15 forest:dust-16c79b2 | 16:38 beside:toddler | 19:27 beside:at home | 04:26 forest:flowers-406d852",
+  "403d71e": "06:00 forest:shelter-f38fb64 | 19:27 beside:at home | 04:26 forest:shelter-f38fb64"
+ },
+ "routines": {
+  "forest:flowers-406d852": [
+   "flowers (look), at 0.0535 0.3528 -0.9342, facing 0.0705 0.3342 -0.9399, for 18"
+  ],
+  "forest:carving-8413c5b": [
+   "carving (look), at 0.7787 0.1220 -0.6154, facing 0.7774 0.0333 -0.6282, for 18"
+  ],
+  "forest:flowers-2690c00": [
+   "flowers (look), at -0.0448 0.5774 -0.8153, facing -0.0539 0.6112 -0.7897, for 31"
+  ],
+  "forest:carving-c7fc1a5": [
+   "carving (look), at 0.0463 0.7823 -0.6211, facing 0.0857 0.7913 -0.6054, for 31"
+  ],
+  "forest:dust-16c79b2": [
+   "dust (look), at 0.2360 0.1296 -0.9631, facing 0.2546 0.1127 -0.9605, for 18"
+  ],
+  "forest:family-de352c8": [
+   "family (look), at 0.4027 0.0982 -0.9100, facing 0.4257 0.1150 -0.8975, for 18"
+  ],
+  "forest:shelter-f38fb64": [
+   "shelter (look), at 0.0536 0.3564 -0.9328, facing 0.0354 0.3358 -0.9413, for 18"
+  ]
+ }
+}

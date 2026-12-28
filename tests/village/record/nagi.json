@@ -1,0 +1,38 @@
+{
+ "villager": "nagi",
+ "name": "Nagi",
+ "placeInList": 24,
+ "invitations": {
+  "market side": "marketSide (look), at 0.7083 -0.6323 -0.3137, facing 0.7359 -0.6477 -0.1973"
+ },
+ "days": {
+  "dry": {
+   "repeats": 1,
+   "days": "4f9f12c"
+  },
+  "drizzle": {
+   "repeats": 1,
+   "days": "4f9f12c"
+  },
+  "showers": {
+   "repeats": 1,
+   "days": "4f9f12c"
+  },
+  "rain": {
+   "repeats": 1,
+   "days": "189b3d6"
+  }
+ },
+ "pages": {
+  "4f9f12c": "06:00 harbour:tackleShop-92a21ac | 18:28 harbour:indoors-f74c4a1 | 04:39 harbour:tackleShop-92a21ac",
+  "189b3d6": "06:00 harbour:indoors-f74c4a1"
+ },
+ "routines": {
+  "harbour:tackleShop-92a21ac": [
+   "tackleShop (look), at 0.6538 -0.6759 -0.3402, facing 0.6690 -0.6799 -0.3004"
+  ],
+  "harbour:indoors-f74c4a1": [
+   "indoors (look), at 0.6101 -0.7017 -0.3679, facing 0.5766 -0.7016 -0.4186, indoors"
+  ]
+ }
+}

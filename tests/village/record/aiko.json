@@ -1,0 +1,36 @@
+{
+ "villager": "mother",
+ "name": "Aiko",
+ "placeInList": 1,
+ "round": {
+  "pause": {
+   "every": 22,
+   "len": 4.5,
+   "act": "look"
+  },
+  "speeds": {
+   "morning": 1.15,
+   "day": 1,
+   "evening": 0.72,
+   "night": 0.5
+  }
+ },
+ "days": {
+  "dry": {
+   "repeats": 1,
+   "days": "078b852"
+  },
+  "drizzle": {
+   "repeats": 1,
+   "days": "078b852"
+  },
+  "rain": {
+   "repeats": 1,
+   "days": "078b852"
+  }
+ },
+ "pages": {
+  "078b852": "06:00 round:walks the road"
+ },
+ "routines": {}
+}

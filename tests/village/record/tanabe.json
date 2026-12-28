@@ -1,0 +1,43 @@
+{
+ "villager": "postman",
+ "name": "Mr. Tanabe",
+ "placeInList": 2,
+ "round": {
+  "pause": {
+   "every": 26.3,
+   "len": 5.5,
+   "act": "stretch"
+  },
+  "speeds": {
+   "morning": 1.15,
+   "day": 1,
+   "evening": 0.72,
+   "night": 0.5
+  },
+  "stops": [
+   "browse (look), at -0.1894 -0.0746 0.9791, facing -0.1652 -0.1500 0.9748, for 18, host baker",
+   "sits on the bench",
+   "browse (look), at -0.2675 -0.2193 0.9383, facing -0.2374 -0.3017 0.9234, for 18, host grandma",
+   "browse (look), at -0.4539 -0.1472 0.8788, facing -0.5054 -0.1905 0.8416, for 16, host fishwife",
+   "sits on the bench"
+  ]
+ },
+ "days": {
+  "dry": {
+   "repeats": 1,
+   "days": "078b852"
+  },
+  "drizzle": {
+   "repeats": 1,
+   "days": "078b852"
+  },
+  "rain": {
+   "repeats": 1,
+   "days": "078b852"
+  }
+ },
+ "pages": {
+  "078b852": "06:00 round:walks the road"
+ },
+ "routines": {}
+}

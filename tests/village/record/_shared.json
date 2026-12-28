@@ -1,0 +1,63 @@
+{
+ "listOrder": [
+  "cook",
+  "mother",
+  "postman",
+  "yukata lady",
+  "tall teen",
+  "old lady",
+  "cap boy",
+  "basket girl",
+  "grandma",
+  "grandpa",
+  "baker",
+  "fisherman",
+  "fishwife",
+  "sailor girl",
+  "dock boy",
+  "angler",
+  "farmer",
+  "farm wife",
+  "scholar",
+  "miller girl",
+  "big sister",
+  "toddler",
+  "yui",
+  "genji",
+  "nagi",
+  "mio"
+ ],
+ "meadowTurns": {
+  "residents": [
+   "sails",
+   "grain",
+   "hay",
+   "brush",
+   "flowers",
+   "feed",
+   "wind",
+   "stroll",
+   "watch",
+   "rest"
+  ],
+  "visitors": [
+   "momo",
+   "discover",
+   "kite",
+   "butterfly",
+   "herbs",
+   "notes",
+   "family",
+   "ridge"
+  ]
+ },
+ "harbourEvents": [
+  "fish",
+  "drift",
+  "gust",
+  "crab",
+  "fish",
+  "gust",
+  "drift"
+ ]
+}

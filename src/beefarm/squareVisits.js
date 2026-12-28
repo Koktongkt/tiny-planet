@@ -24,6 +24,11 @@ export function openCounter(stop,n,radius,people){
   return actors.available(stop.n,radius+.04,n)&&!insideBlocker(stop.n,{who:'villager'})&&
     !people.some(o=>customer(o,stop.host)&&o.n.distanceToSquared(stop.n)<(.65/R)**2)
 }
+/** Today's rolls: does this visitor stop for a chat, and which stall do they look at first (-1 for none)? */
+export function marketRolls(day,kid){
+  const roll=mulberry32(Math.imul(day+1,7919)+(kid?47:11))
+  return {chat:roll()<.65,stall:roll()>.78?-1:Math.floor(roll()*counters.length)}
+}
 // Stable rolls for the current trip. Never keep retrying until a roll succeeds.
 export function marketVisit(kid,n,radius){
   const cue={n,t:0}
@@ -33,11 +38,10 @@ export function marketVisit(kid,n,radius){
     partner=null
   }
   function choose(day,people,now){
-    const roll=mulberry32(Math.imul(day+1,7919)+(kid?47:11))
-    allow=roll()<.65
+    const {chat,stall:start}=marketRolls(day,kid)
+    allow=chat
     scan=0
-    if(roll()>.78)return null
-    const start=Math.floor(roll()*counters.length)
+    if(start<0)return null
     for(let j=0;j<counters.length;j++){
       const stop=counters[(start+j)%counters.length]
       if(!openCounter(stop,n,radius,people))continue

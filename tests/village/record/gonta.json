@@ -1,0 +1,98 @@
+{
+ "villager": "fisherman",
+ "name": "Gonta",
+ "placeInList": 11,
+ "days": {
+  "dry": {
+   "repeats": 6,
+   "days": "8e016dd 270ff46 1b79ec0 6857002 0682090 f201d30"
+  },
+  "drizzle": {
+   "repeats": 3,
+   "days": "076b87c 8b519f5 076b87c"
+  },
+  "showers": {
+   "repeats": 3,
+   "days": "6857002 270ff46 f201d30"
+  },
+  "rain": {
+   "repeats": 3,
+   "days": "99df0d9 72119df 99df0d9"
+  }
+ },
+ "pages": {
+  "6857002": "06:00 harbour:sort-d05100d | 06:01 harbour:shrug-9e33d0e | 06:13 harbour:sort-d05100d | 06:49 harbour:mendNet-083a902 | 08:09 harbour:fish-875bcf0 | 10:17 harbour:teach-4c30bfb | 10:53 harbour:mendNet-083a902 | 11:41 harbour:browse-b970794 | 11:55 harbour:stretch-29bfcdb | 12:03 harbour:snack-e15d837 | 12:34 harbour:fish-875bcf0 | 13:54 harbour:sort-d05100d | 14:12 harbour:inspectCatch-3ee95a5 | 14:38 harbour:sort-d05100d | 14:43 harbour:horizon-63c3086 | 16:47 harbour:moor-1ed88dc | 18:49 harbour:lunch-d3242d2 | 19:02 harbour:mendNet-3856fa3 | 19:16 harbour:rest-da71bb7 | 19:46 harbour:indoors-7ba91ff | 04:26 harbour:moor-1ed88dc | 04:44 harbour:unload-a1d71cb | 05:02 harbour:catchExchange-6b292c5 | 05:34 harbour:sort-d05100d",
+  "8e016dd": "06:00 harbour:sort-d05100d | 06:01 harbour:shrug-9e33d0e | 06:13 harbour:sort-d05100d | 06:49 harbour:mendNet-083a902 | 08:09 harbour:fish-875bcf0 | 10:17 harbour:teach-4c30bfb | 10:53 harbour:mendNet-083a902 | 11:41 harbour:browse-b970794 | 11:55 harbour:stretch-29bfcdb | 12:03 harbour:snack-e15d837 | 12:34 harbour:embark-595b0ea | 13:05 harbour:fish-875bcf0 | 13:54 harbour:sort-d05100d | 14:12 harbour:inspectCatch-3ee95a5 | 14:38 harbour:sort-d05100d | 14:43 harbour:horizon-63c3086 | 16:47 harbour:moor-1ed88dc | 18:49 harbour:lunch-d3242d2 | 19:02 harbour:mendNet-3856fa3 | 19:16 harbour:rest-da71bb7 | 19:46 harbour:indoors-7ba91ff | 04:26 harbour:moor-1ed88dc | 04:44 harbour:unload-a1d71cb | 05:02 harbour:catchExchange-6b292c5 | 05:34 harbour:sort-d05100d",
+  "270ff46": "06:00 harbour:sort-d05100d | 06:01 harbour:shrug-9e33d0e | 06:13 harbour:sort-d05100d | 06:49 harbour:mendNet-083a902 | 08:09 harbour:fish-875bcf0 | 10:17 harbour:teach-4c30bfb | 10:53 harbour:mendNet-083a902 | 11:41 harbour:browse-b970794 | 11:55 harbour:stretch-29bfcdb | 12:03 harbour:snack-e15d837 | 12:34 harbour:fish-875bcf0 | 13:54 harbour:sort-d05100d | 14:12 harbour:inspectCatch-3ee95a5 | 14:38 harbour:sort-d05100d | 14:43 harbour:horizon-63c3086 | 16:47 delivery-852dd57 | 19:23 harbour:indoors-7ba91ff | 04:26 harbour:moor-1ed88dc | 04:44 harbour:unload-a1d71cb | 05:02 harbour:catchExchange-6b292c5 | 05:34 harbour:sort-d05100d",
+  "1b79ec0": "06:00 harbour:sort-d05100d | 06:01 harbour:shrug-9e33d0e | 06:13 harbour:sort-d05100d | 06:49 harbour:mendNet-083a902 | 08:09 harbour:fish-875bcf0 | 10:17 harbour:teach-4c30bfb | 10:53 harbour:mendNet-083a902 | 11:41 harbour:browse-b970794 | 11:55 harbour:stretch-29bfcdb | 12:03 harbour:snack-e15d837 | 12:34 harbour:embark-595b0ea | 13:05 harbour:fish-875bcf0 | 13:54 harbour:sort-d05100d | 14:12 harbour:inspectCatch-3ee95a5 | 14:38 harbour:sort-d05100d | 14:43 harbour:horizon-63c3086 | 16:47 harbour:moor-1ed88dc | 18:49 harbour:lunch-d3242d2 | 19:02 harbour:mendNet-3856fa3 | 19:16 harbour:indoors-7ba91ff | 04:26 harbour:moor-1ed88dc | 04:44 harbour:unload-a1d71cb | 05:02 harbour:catchExchange-6b292c5 | 05:34 harbour:sort-d05100d",
+  "0682090": "06:00 harbour:sort-d05100d | 06:01 harbour:shrug-9e33d0e | 06:13 harbour:sort-d05100d | 06:49 harbour:mendNet-083a902 | 08:09 harbour:fish-875bcf0 | 10:17 harbour:teach-4c30bfb | 10:53 harbour:mendNet-083a902 | 11:41 harbour:browse-b970794 | 11:55 harbour:stretch-29bfcdb | 12:03 harbour:snack-e15d837 | 12:34 harbour:embark-595b0ea | 13:05 harbour:fish-875bcf0 | 13:54 harbour:sort-d05100d | 14:12 harbour:inspectCatch-3ee95a5 | 14:38 harbour:sort-d05100d | 14:43 harbour:horizon-63c3086 | 16:47 delivery-852dd57 | 19:23 harbour:indoors-7ba91ff | 04:26 harbour:moor-1ed88dc | 04:44 harbour:unload-a1d71cb | 05:02 harbour:catchExchange-6b292c5 | 05:34 harbour:sort-d05100d",
+  "f201d30": "06:00 harbour:sort-d05100d | 06:01 harbour:shrug-9e33d0e | 06:13 harbour:sort-d05100d | 06:49 harbour:mendNet-083a902 | 08:09 harbour:fish-875bcf0 | 10:17 harbour:teach-4c30bfb | 10:53 harbour:mendNet-083a902 | 11:41 harbour:browse-b970794 | 11:55 harbour:stretch-29bfcdb | 12:03 harbour:snack-e15d837 | 12:34 harbour:fish-875bcf0 | 13:54 harbour:sort-d05100d | 14:12 harbour:inspectCatch-3ee95a5 | 14:38 harbour:sort-d05100d | 14:43 harbour:horizon-63c3086 | 16:47 harbour:moor-1ed88dc | 18:49 harbour:lunch-d3242d2 | 19:02 harbour:mendNet-3856fa3 | 19:16 harbour:indoors-7ba91ff | 04:26 harbour:moor-1ed88dc | 04:44 harbour:unload-a1d71cb | 05:02 harbour:catchExchange-6b292c5 | 05:34 harbour:sort-d05100d",
+  "076b87c": "06:00 harbour:shelter-24dca1d | 19:27 harbour:indoors-7ba91ff | 04:26 harbour:shelter-24dca1d",
+  "8b519f5": "06:00 harbour:shelter-24dca1d | 16:47 delivery-852dd57 | 19:23 harbour:shelter-24dca1d | 19:27 harbour:indoors-7ba91ff | 04:26 harbour:shelter-24dca1d",
+  "99df0d9": "06:00 harbour:indoors-7ba91ff",
+  "72119df": "06:00 harbour:indoors-7ba91ff | 16:47 delivery-852dd57 | 19:23 harbour:indoors-7ba91ff"
+ },
+ "routines": {
+  "harbour:sort-d05100d": [
+   "sort (look), at 0.5612 -0.8051 -0.1921, facing 0.5514 -0.8044 -0.2210"
+  ],
+  "harbour:shrug-9e33d0e": [
+   "shrug (look), at 0.6369 -0.7474 -0.1889, facing 0.6250 -0.7493 -0.2189, partner tease"
+  ],
+  "harbour:mendNet-083a902": [
+   "mendNet (look), at 0.7289 -0.6074 -0.3160, facing 0.7413 -0.5786 -0.3402"
+  ],
+  "harbour:fish-875bcf0": [
+   "fish, at 0.5425 -0.8202 -0.1816, facing 0.4455 -0.8812 -0.1584"
+  ],
+  "harbour:teach-4c30bfb": [
+   "teach (look), at 0.7150 -0.6053 -0.3499, facing 0.7294 -0.6067 -0.3161, partner learn"
+  ],
+  "harbour:browse-b970794": [
+   "browse (look), at 0.6902 -0.6824 -0.2409, facing 0.6690 -0.6799 -0.3004"
+  ],
+  "harbour:stretch-29bfcdb": [
+   "stretch, at 0.6570 -0.7280 -0.1959, facing 0.4713 -0.8820 0.0051"
+  ],
+  "harbour:snack-e15d837": [
+   "snack (eat), at 0.5819 -0.7943 -0.1748, facing 0.4713 -0.8820 0.0051"
+  ],
+  "harbour:embark-595b0ea": [
+   "embark (look), at 0.5873 -0.7924 -0.1650, facing 0.6234 -0.7739 -0.1121"
+  ],
+  "harbour:inspectCatch-3ee95a5": [
+   "inspectCatch (look), at 0.6037 -0.7648 -0.2251, facing 0.5882 -0.7608 -0.2743"
+  ],
+  "harbour:horizon-63c3086": [
+   "horizon (look), at 0.5448 -0.8183 -0.1833, facing 0.4713 -0.8820 0.0051"
+  ],
+  "harbour:moor-1ed88dc": [
+   "moor (look), at 0.5793 -0.7995 -0.1589, facing 0.5623 -0.8126 -0.1535"
+  ],
+  "harbour:lunch-d3242d2": [
+   "lunch (look), at 0.5819 -0.7943 -0.1748, facing 0.5757 -0.7931 -0.1989, partner offerLunch"
+  ],
+  "harbour:mendNet-3856fa3": [
+   "mendNet (look), at 0.7289 -0.6074 -0.3160, facing 0.7413 -0.5786 -0.3402, partner holdNet"
+  ],
+  "harbour:rest-da71bb7": [
+   "rest (sit), at 0.5159 -0.7615 -0.3924, facing 0.4308 -0.8033 -0.4113, bench 0.5141 -0.7565 -0.4041"
+  ],
+  "harbour:indoors-7ba91ff": [
+   "indoors (look), at 0.5956 -0.7092 -0.3772, facing 0.5766 -0.7016 -0.4186, indoors"
+  ],
+  "harbour:unload-a1d71cb": [
+   "unload (look), at 0.6157 -0.7691 -0.1715, facing 0.6234 -0.7739 -0.1121"
+  ],
+  "harbour:catchExchange-6b292c5": [
+   "catchExchange (look), at 0.6540 -0.7325 -0.1889, facing 0.6459 -0.7327 -0.2145, exchange, partner catchExchange"
+  ],
+  "delivery-852dd57": [
+   "catchExchange (look), at -0.4776 -0.1624 0.8634, facing -0.4690 -0.1842 0.8638, exchange",
+   "mend (look), at 0.5819 -0.7943 -0.1748, facing 0.4455 -0.8812 -0.1584, for 18"
+  ],
+  "harbour:shelter-24dca1d": [
+   "shelter (look), at 0.6866 -0.6829 -0.2494, facing 0.6690 -0.6799 -0.3004"
+  ]
+ }
+}

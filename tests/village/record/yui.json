@@ -1,0 +1,72 @@
+{
+ "villager": "yui",
+ "name": "Yui",
+ "placeInList": 22,
+ "invitations": {
+  "meadow family": "look, at -0.8917 0.4121 0.1872, facing -0.8959 0.4158 0.1564"
+ },
+ "days": {
+  "dry": {
+   "repeats": 6,
+   "days": "f68e23c e10529f f68e23c f68e23c 403c251 f68e23c"
+  },
+  "drizzle": {
+   "repeats": 6,
+   "days": "f68e23c e10529f f68e23c f68e23c 403c251 f68e23c"
+  },
+  "rain": {
+   "repeats": 6,
+   "days": "f68e23c e10529f f68e23c f68e23c 403c251 f68e23c"
+  }
+ },
+ "pages": {
+  "f68e23c": "06:00 family-603504e | 09:24 family-0b8f544 | 16:47 family-48b6cd8 | 19:27 family:sit-ff90354 | 04:26 family-603504e",
+  "e10529f": "06:00 family-603504e | 09:24 family-1ed175c | 16:47 family-9219c21 | 19:27 family:sit-ff90354 | 04:26 family-603504e",
+  "403c251": "06:00 family-603504e | 09:24 family-0b8f544 | 16:47 family-9219c21 | 19:27 family:sit-ff90354 | 04:26 family-603504e"
+ },
+ "routines": {
+  "family-603504e": [
+   "look, at 0.5361 0.7491 0.3892, facing 0.5125 0.7905 0.3353",
+   "yuiSeed (look), at 0.4586 0.7867 0.4133, facing 0.4673 0.7935 0.3900, childFace 0.8798 -0.3737 -0.2937, familyAct yuiSeed, with farm wife, parentFace 0.5761 -0.6078 0.5465, work [object Object]-[object Object]-pullSeedlings-10-pullSeedlings-true",
+   "yuiSeed (look), at 0.4610 0.7927 0.3989, facing 0.4694 0.7992 0.3753, childFace 0.8778 -0.3767 -0.2957, familyAct yuiSeed, with farm wife, parentFace 0.5813 -0.5997 0.5500, work [object Object]-[object Object]-pullSeedlings-10-pullSeedlings-true"
+  ],
+  "family-0b8f544": [
+   "yuiRipple, at 0.6195 0.6330 0.4642, facing 0.6098 0.6322 0.4779, waterPoint 6.8956 7.1490 5.4043",
+   "yuiRipple, at 0.5909 0.6464 0.4826, facing 0.5841 0.6427 0.4957, waterPoint 6.6049 7.2674 5.6057",
+   "yuiStraw (look), at 0.5056 0.5195 0.6888, facing 0.5276 0.5185 0.6729, childFace 0.6169 -0.7785 0.1162, familyAct yuiStraw, with farmer, parentFace -0.1247 -0.7363 0.6651, work [object Object]-[object Object]-repairScarecrow-7-repairScarecrow",
+   "sit, at 0.5016 0.7928 0.3463, facing 0.5422 0.7627 0.3527, bench 0.5125 0.7905 0.3353, snap"
+  ],
+  "family-48b6cd8": [
+   "sit, at 0.5016 0.7928 0.3463, facing 0.5422 0.7627 0.3527, bench 0.5125 0.7905 0.3353, snap",
+   "yuiRipple, at 0.6195 0.6330 0.4642, facing 0.6098 0.6322 0.4779, waterPoint 6.8956 7.1490 5.4043",
+   "yuiRipple, at 0.5909 0.6464 0.4826, facing 0.5841 0.6427 0.4957, waterPoint 6.6049 7.2674 5.6057"
+  ],
+  "family:sit-ff90354": [
+   "sit, at 0.5016 0.7928 0.3463, facing 0.5422 0.7627 0.3527, bench 0.5125 0.7905 0.3353, snap"
+  ],
+  "family-1ed175c": [
+   "yuiRipple, at 0.6195 0.6330 0.4642, facing 0.6098 0.6322 0.4779, waterPoint 6.8956 7.1490 5.4043",
+   "yuiRipple, at 0.5909 0.6464 0.4826, facing 0.5841 0.6427 0.4957, waterPoint 6.6049 7.2674 5.6057",
+   "yuiStraw (look), at 0.5056 0.5195 0.6888, facing 0.5276 0.5185 0.6729, childFace 0.6169 -0.7785 0.1162, familyAct yuiStraw, with farmer, parentFace -0.1247 -0.7363 0.6651, work [object Object]-[object Object]-repairScarecrow-7-repairScarecrow",
+   "sit, at 0.5016 0.7928 0.3463, facing 0.5422 0.7627 0.3527, bench 0.5125 0.7905 0.3353, snap",
+   "beside her mother (look), at -0.5050 -0.0129 0.8630, facing -0.5262 -0.0105 0.8503, escort, with farm wife",
+   "beside her mother (look), at -0.1687 -0.0617 0.9837, facing -0.1894 -0.0746 0.9791, escort, with farm wife",
+   "beside her mother (look), at -0.2477 -0.2068 0.9465, facing -0.2675 -0.2193 0.9383, escort, with farm wife",
+   "beside her mother (look), at -0.3460 -0.0781 0.9350, facing -0.3516 -0.0539 0.9346, escort, with farm wife",
+   "beside her mother (look), at -0.4032 0.0487 0.9138, facing -0.4085 0.0726 0.9099, escort, with farm wife",
+   "beside her mother (look), at -0.4268 -0.1782 0.8866, facing -0.4420 -0.1590 0.8828, escort, with farm wife"
+  ],
+  "family-9219c21": [
+   "sit, at 0.5016 0.7928 0.3463, facing 0.5422 0.7627 0.3527, bench 0.5125 0.7905 0.3353, snap",
+   "beside her mother (look), at 0.5279 0.7709 0.3565, facing 0.5254 0.7616 0.3794, escort, with farm wife",
+   "beside her mother (look), at 0.5400 0.7471 0.3876, facing 0.5606 0.7335 0.3844, escort, with farm wife",
+   "beside her mother (look), at 0.5352 0.7730 0.3407, facing 0.5328 0.7640 0.3638, escort, with farm wife",
+   "beside her mother (look), at -0.2181 -0.0330 0.9754, facing -0.2420 -0.0288 0.9699, escort, with farm wife",
+   "beside her mother (look), at -0.2710 -0.0357 0.9619, facing -0.2748 -0.0601 0.9596, escort, with farm wife",
+   "beside her mother (look), at -0.3403 -0.0856 0.9364, facing -0.3444 -0.0611 0.9368, escort, with farm wife",
+   "beside her mother (look), at -0.1705 -0.0581 0.9837, facing -0.1911 -0.0712 0.9790, escort, with farm wife",
+   "beside her mother (look), at -0.3405 -0.0627 0.9382, facing -0.3493 -0.0396 0.9362, escort, with farm wife",
+   "beside her mother (look), at -0.2487 -0.2051 0.9466, facing -0.2685 -0.2177 0.9384, escort, with farm wife"
+  ]
+ }
+}

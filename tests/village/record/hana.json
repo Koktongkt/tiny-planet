@@ -1,0 +1,57 @@
+{
+ "villager": "basket girl",
+ "name": "Hana",
+ "placeInList": 7,
+ "invitations": {
+  "meadow butterfly": "look, at -0.8912 0.4338 0.1326, facing -0.8959 0.4158 0.1564"
+ },
+ "days": {
+  "dry": {
+   "repeats": 12,
+   "days": "07351ef ff854e4 07351ef 07351ef bbce875 ff854e4 07351ef 07351ef 07351ef ff854e4 bbce875 07351ef"
+  },
+  "drizzle": {
+   "repeats": 1,
+   "days": "07351ef"
+  },
+  "rain": {
+   "repeats": 1,
+   "days": "07351ef"
+  }
+ },
+ "pages": {
+  "07351ef": "06:00 plan-30df74f | 09:24 plan-9dea6ee | 16:47 plan-e07d6f8 | 19:27 plan:idle-43ff79c | 04:26 plan-30df74f",
+  "ff854e4": "06:00 plan-30df74f | 09:24 plan-9dea6ee | 12:28 forest:admire-fd5f0fe | 15:20 plan-9dea6ee | 16:47 plan-e07d6f8 | 19:27 plan:idle-43ff79c | 04:26 plan-30df74f",
+  "bbce875": "06:00 plan-30df74f | 09:24 plan-9dea6ee | 13:32 forest:admire-e2e9bd2 | 15:08 plan-9dea6ee | 16:47 plan-e07d6f8 | 19:27 plan:idle-43ff79c | 04:26 plan-30df74f"
+ },
+ "routines": {
+  "plan-30df74f": [
+   "idle (look), at 0.4544 0.3111 0.8347, facing 0.4687 0.2153 0.8567, for 34",
+   "idle (look), at 0.3816 0.3562 0.8530, facing 0.3609 0.4402 0.8222, for 30, drift 0.3",
+   "idle (look), at 0.3627 0.2972 0.8832, facing 0.4230 0.2001 0.8838, for 36"
+  ],
+  "plan-9dea6ee": [
+   "idle (look), at 0.3816 0.3562 0.8530, facing 0.3609 0.4402 0.8222, for 30",
+   "browse (look), at -0.3123 -0.2452 0.9178, facing -0.2374 -0.3017 0.9234, for 22, host grandma",
+   "browse (look), at -0.4390 -0.1826 0.8798, facing -0.5054 -0.1905 0.8416, for 14, host fishwife",
+   "idle (look), at 0.4544 0.3111 0.8347, facing 0.4687 0.2153 0.8567, for 32",
+   "idle (look), at 0.3627 0.2972 0.8832, facing 0.4230 0.2001 0.8838, for 40",
+   "idle (look), at -0.2675 -0.2172 0.9388, facing -0.3432 -0.1593 0.9257, for 24, drift 0.25"
+  ],
+  "plan-e07d6f8": [
+   "idle (look), at -0.3507 -0.0687 0.9340, facing -0.3432 -0.1593 0.9257, for 36",
+   "idle (look), at 0.3816 0.3562 0.8530, facing 0.3609 0.4402 0.8222, for 26",
+   "browse (look), at -0.1847 -0.0713 0.9802, facing -0.1652 -0.1500 0.9748, for 22, host baker",
+   "idle (look), at -0.2675 -0.2172 0.9388, facing -0.3432 -0.1593 0.9257, for 34"
+  ],
+  "plan:idle-43ff79c": [
+   "idle (look), at -0.2675 -0.2172 0.9388, facing -0.3432 -0.1593 0.9257, for 60"
+  ],
+  "forest:admire-fd5f0fe": [
+   "admire (look), at 0.3849 0.1235 -0.9147, facing 0.3909 0.1471 -0.9086, for 18"
+  ],
+  "forest:admire-e2e9bd2": [
+   "admire (look), at 0.8477 0.4474 -0.2850, facing 0.8700 0.4238 -0.2519, for 31"
+  ]
+ }
+}

@@ -31,6 +31,8 @@ const calendar=[
   ['morning','E7'],null,null,['evening','E5']
 ]
 const rare={1:['morning','G6'],18:['afternoon','G9'],21:['evening','G10']}
+/** the moment mother and daughter share on this day, as [period, scene], or null */
+export const familySlot=day=>rare[day%24]||calendar[day%calendar.length]
 export function familyClock(pair,record){
   let active=null,elapsed=0,last
   function end(){
@@ -46,7 +48,7 @@ export function familyClock(pair,record){
   function tick(dt,sky){
     const period=farmPeriod(sky),day=sky.day
     if(day!==last){elapsed=0;last=day}
-    const slot=rare[day%24]||calendar[day%calendar.length]
+    const slot=familySlot(day)
     if(!slot||slot[0]!==period||sky.busy||sky.rain>.12||
        (slot[1][0]==='G'&&(/rain|drizzle|storm/.test(sky.kind)||sky.rain>.02))||
        (slot[1]==='G10'&&!(sky.dusk>.54))){end();return null}

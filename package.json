@@ -13,7 +13,8 @@
     "test:smoke": "playwright test",
     "perf:budget": "node tests/perf/budget.mjs",
     "perf:memory": "node tests/perf/memory-check.mjs",
-    "audit:footprints": "node tools/footprint-audit.mjs"
+    "audit:footprints": "node tools/footprint-audit.mjs",
+    "village:record": "node tools/village-record.mjs"
   },
   "dependencies": {
     "@fontsource/fredoka": "^5.3.0",
