@@ -4,7 +4,7 @@ import {rushes} from './lakeGarden.js'
 import {bankSeat,dipPhase} from './lakeBank.js'
 import {rot} from '../time/clock.js'
 import {goldenHour} from './lookoutEvents.js'
-import {answerDay} from './lakeEvents.js'
+import {answerDay,sealPulse} from './lakeEvents.js'
 import {shoreFragments} from './lakeField.js'
 import {lookoutRuins} from './lookoutRuins.js'
 import {OUTLINE} from '../props/kit.js'
@@ -33,9 +33,9 @@ function Relics(){
   const seal=useMemo(engravedDisc,[]), glow=useRef(), ripple=useRef()
   useFrame(()=>{
     const p=window.__player, near=p&&atSeal(p)
-    if(near && ((!inside.current && wind.time.value-last.current>9)||p.rowing.inspected>last.current)){
+    if(near && sealPulse(wind.time.value,last.current,!inside.current,p.rowing.inspected)){
       last.current=wind.time.value
-      window.__tpAudio?.fx?.('keeper_resonance')
+      window.__tpAudio?.fx?.('wave_seal',{source:ruins,range:6})
     }
     inside.current=near
     const phase=wind.time.value-last.current
@@ -44,7 +44,7 @@ function Relics(){
     echo.value=phase
     // Only the low west-bank column answers. Its light follows the last paving pulse.
     const strength=answerDay(G.s.day) && phase>4 && phase<7 ? Math.sin((phase-4)*Math.PI/3) : 0
-    if(near&&strength>.01&&!reply.current.visible)window.__tpAudio?.fx?.('keeper_resonance',{source:ruins,range:3.5,rate:.79,vol:.42})
+    if(near&&strength>.01&&!reply.current.visible)window.__tpAudio?.fx?.('pillar_reply',{source:shoreFragments[1].n,range:7.5,vol:.68})
     reply.current.visible=strength>.01
     reply.current.material.opacity=strength*.46
     const pulse=near&&phase<7?Math.sin(Math.PI*phase/7):0

@@ -1,0 +1,98 @@
+import { directional } from './spatial.js'
+
+// Only the dominant close source needs recorded detail. The existing outdoor
+// graph supplies the more distant wash, indoor filtering and offline fallback.
+const files = {
+  fire: new URL('./hearth.mp3', import.meta.url),
+  lake: new URL('./lapping.mp3', import.meta.url),
+  surf: new URL('./shorebreak.mp3', import.meta.url),
+}
+
+export function fireLevel(home) {
+  if (!home?.inside || !home.hp || !home.stoveFire || home.alt || !home.fire || !(home.heat > .025)) return 0
+  const [x,z] = home.stoveFire
+  const distance = Math.hypot(x - home.hp.x, z - home.hp.z)
+  return home.heat / (1 + (distance / 1.3) ** 2)
+}
+
+export function localAmbience(ctx, graph, load = async (name, signal) => {
+  const res = await fetch(files[name], {signal})
+  if (!res.ok) throw Error('Local ambience unavailable')
+  return ctx.decodeAudioData(await res.arrayBuffer())
+}) {
+  let selected, request, active, disposed = false, retry = 0
+
+  function stop() {
+    request?.abort()
+    request = selected = null
+    retry = 0
+    if (!active) return
+    const {source, gain} = active
+    active = null
+    gain.gain.setTargetAtTime(0, ctx.currentTime, .026)
+    source.stop(ctx.currentTime + .15)
+  }
+
+  async function start(name) {
+    const r = request = new AbortController()
+    try {
+      const buffer = await load(name, r.signal)
+      if (r.signal.aborted) return
+      const source = ctx.createBufferSource(), gain = ctx.createGain()
+      const bus = name === 'fire' ? graph.buses.ambience : graph.amb
+      const pan = directional(ctx, bus)
+      gain.gain.value = 0
+      source.buffer = buffer
+      source.loop = true
+      source.connect(gain)
+      gain.connect(pan.input)
+      source.onended = () => {
+        source.disconnect()
+        gain.disconnect()
+        if (pan.input !== bus) pan.input.disconnect()
+      }
+      source.start(ctx.currentTime, Math.random() * buffer.duration)
+      active = {source, gain, pan}
+    } catch {
+      if (!r.signal.aborted) retry = ctx.currentTime + 10
+    } finally {
+      if (request === r) request = null
+    }
+  }
+
+  function tick(listener, home, mix, enabled) {
+    if (disposed || !enabled || listener.mode === 'orbit') return stop()
+    const heat = listener.loc === 'house' && home?.stoveFire ? fireLevel(home) : 0
+    let name
+    if (heat) name = 'fire'
+    else if (!listener.inside) {
+      // Hysteresis keeps a listener walking along the edge from churning the load.
+      const water = mix.lake > mix.surf ? 'lake' : 'surf'
+      if (mix[water] > (selected === water ? .035 : .09)) name = water
+    }
+    if (name !== selected) {
+      stop()
+      selected = name
+    }
+    if (!name) return
+    if (!active) {
+      if (!request && ctx.currentTime >= retry) return start(name)
+      return
+    }
+    if (name === 'fire') {
+      active.pan.move(.7 * Math.tanh(home.stoveFire[0] - home.hp.x))
+      active.gain.gain.setTargetAtTime(.36 * heat * mix.attention, ctx.currentTime, .1)
+    } else {
+      active.gain.gain.setTargetAtTime((name === 'lake' ? .48 : .32) * mix[name], ctx.currentTime, .24)
+      // Retain a quiet, independently varying wash under the close recording.
+      mix[name] *= .28
+    }
+  }
+  return {
+    tick, stop,
+    get playing() { return active && selected },
+    // Suppress synthetic embers while the real fire loads. Fall back on failure.
+    get ownsFire() { return selected === 'fire' && !!(active || request) },
+    dispose() { disposed = true; stop() },
+  }
+}

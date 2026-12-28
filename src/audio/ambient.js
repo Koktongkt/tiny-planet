@@ -1,4 +1,6 @@
-import {crowdBalance} from "./layers.js"
+import { crowdBalance, getLayers } from './layers.js'
+import { localAmbience } from './localAmbience.js'
+import { ruinBank, seals } from './ruins.js'
 import {voyage} from './voyage.js'
 import { contactBank } from './contacts.js'
 import { outdoorGround } from './ground.js'
@@ -23,7 +25,8 @@ import { activityBank } from './activities.js'
 import { hookGame } from './hooks.js'
 import { createSteps } from './steps.js'
 import { createPip, pipNear } from './pip.js'
-import { createMochi, mochiNear } from './mochi.js'
+import { createCatVoices, mochiNear } from './mochi.js'
+import { marketCat } from './kinako.js'
 import { DEFAULT_SEASON } from '../systems/seasonMode.js'
 
 const KEY = 'tp-audio', MUSIC_DELAY = 3000, TICK_MS = 100
@@ -59,8 +62,16 @@ export function startAudio(opts = {}) {
   const position = (source, range, L = getL()) => L.inside ? { gain: 0, pan: 0 } : spatial(L.n, source, L.right, R, range)
   const market = marketAmbience(ctx, crowd.input), bees = beeHum(ctx, E.wildlife)
   const contacts=contactBank(ctx)
+  const ruins = ruinBank(ctx)
   const boats=voyage(ctx,E.sfx)
-  const S = createSfx(ctx, E.sfx, E.buses); S.ground=outdoorGround; S.steps = createSteps(ctx, E.buses.footsteps,undefined,contacts); S.pip = createPip(ctx, dog.input); S.mochi = createMochi(ctx, cat.input); const H = hookGame(S) // S.steps: her recorded footsteps (a small sprite, fetched now)
+  const S = createSfx(ctx, E.sfx, E.buses); S.ground=outdoorGround; S.steps = createSteps(ctx, E.buses.footsteps,undefined,contacts); S.pip = createPip(ctx, dog.input)
+  const calico = directional(ctx, E.buses.animals)
+  const cats = createCatVoices(ctx, cat.input, calico.input)
+  S.mochi = cats.mochi
+  S.kinako = marketCat(cats.kinako, calico, R, () => ctx.state === 'running' &&
+    !SET.muted && SET.volume > 0 && SET.sfx > 0 && !document.hidden && getLayers().animals > 0)
+  S.local = localAmbience(ctx, E)
+  const H = hookGame(S)
   const voices=recordedReactions(ctx)
   S.dialogue = dialogueVoice(ctx, E.buses.villagers, R, () => !SET.muted && SET.volume > 0 && SET.sfx > 0 && !document.hidden, voices)
   const D = window.__audio = { ctx, E, S, H, ticks: 0, tickMs: 0, tickMax: 0, buildMs: 0, mix: null, music: null, scene: null }
@@ -75,10 +86,16 @@ export function startAudio(opts = {}) {
     name=>contacts.take(name)||S.foley?.sample(name))
   function fx(name, o) {
     if (!o?.source) return S.play(name, o)
-    const { gain, pan } = position(o.source, o.range)
+    const L = getL()
+    const { gain, pan } = position(o.source, o.range, L)
+    if (Object.hasOwn(seals, name)) {
+      if (!gain || L.mode === 'orbit' || SET.muted || !SET.sfx || !SET.volume || document.hidden || ctx.state !== 'running') return false
+      return S.play('keeper_resonance', {pan, vol:gain * (o.vol ?? 1)}, ruins.take(name))
+    }
     return gain > 0 && S.play(name, { ...o, pan, vol: gain * (o.vol ?? 1) })
   }
   window.__tpAudio = { boat:boats.play, position, activity:bank.play, stopActivity:bank.stop, applyLayers: E.applyLayers, wildlife: E.wildlife, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx, pip, mochi, roofChirp: E.roofChirp }
+  window.__tpAudio.kinako = kind => S.kinako.say(kind, getL(), window.__calico)
   S.warm()
   S.foley=foley(ctx,E.buses,R,()=>!SET.muted&&SET.volume>0&&SET.sfx>0&&!document.hidden&&ctx.state==='running')
   window.__tpAudio.foley=S.foley.play
@@ -89,6 +106,8 @@ export function startAudio(opts = {}) {
     E.master.gain.setTargetAtTime(on ? SET.volume * AMB_LEVEL : 0, ctx.currentTime, tc)
     E.music.gain.setTargetAtTime(SET.music * MUSIC_LEVEL, ctx.currentTime, 0.6)
     M?.pause(!on || !SET.music)
+    if (!on) S.local.stop()
+    if (!on || !SET.sfx) { S.kinako.silence(); ruins.release() }
     if(!on||!SET.sfx) { boats.silence(); bank.silence(); S.steps.silence(); S.dialogue.stop(); S.foley.silence(); S.life.reset() }
     E.sfx.gain.setTargetAtTime((SET.sfx ?? 0.8) * SFX_LEVEL, ctx.currentTime, 0.1)
     // 'interrupted' (iOS: call, Siri, lock screen) needs a resume too; arm.js retries on the next tap if this one is refused
@@ -104,7 +123,7 @@ export function startAudio(opts = {}) {
     ;(PRE || import('./music/player.js')).then(m => {
       if (!API || window.__audio !== D) return
       const streams = typeof Audio === 'function' && !!ctx.createMediaElementSource
-      M = D.music = m.createMusic(ctx, E.music, { director: streams ? createDirector() : null, recordings: streams ? recordings : {}, streams })
+      M = D.music = m.createMusic(ctx, E.music, { director: streams ? createDirector() : null, recordings: streams ? recordings : {}, streams, slots:opts.slots })
     })
   }
   // preloaded during the reveal: the song starts right away; otherwise wait a moment so the score never competes with boot
@@ -119,14 +138,19 @@ export function startAudio(opts = {}) {
       const balance=crowdBalance(Z.market,speaking,window.__fishSt)
       S.foley.tick(L,!!(speaking||window.__fishSt),balance.incidental)
       const outdoors = !L.inside && L.mode !== 'orbit' && !SET.muted && SET.volume > 0 && !document.hidden
+      ruins.tick(Z.region, outdoors && SET.sfx > 0)
       boats.tick(window.__player,outdoors && SET.sfx>0,Z.lake>.3||Z.harbour>.25)
       dog.move(position(window.__dog?.n, Infinity, L).pan)
+      S.kinako.tick(L, window.__calico, now)
       const h = window.__home
       cat.move(h?.inside && h.hp && window.__cat ? .75*Math.tanh((window.__cat.x-h.hp.x)*1.5) : 0)
       crowd.move((Z.marketPan || 0)*.6)
       market.update(outdoors && E.amb.gain.value > 0.001 ? balance.market : 0)
       bees.update(outdoors ? (Z.bees || 0) * (speaking ? 0.35 : 1) : 0)
-      if (built) { const mix = mixFor(L, Z, balance.bed*focus(speaking, window.__fishSt)); E.setMix(mix); E.schedule(now + 0.6); D.mix = mix
+      if (built) {
+        const mix = mixFor(L, Z, balance.bed*focus(speaking, window.__fishSt))
+        S.local.tick(L, h, mix, !SET.muted && SET.volume > 0 && !document.hidden && getLayers().ambience > 0)
+        E.setMix(mix); E.schedule(now + 0.6); D.mix = mix
         try { H.tick(L, Z, now) } catch (e) { D.hookErr = e } }
       if (M && SET.music > 0 && !document.hidden && !SET.muted && SET.volume > 0) { const sc = D.scene = sceneFor(L, Z); sc.focus = focus(speaking, window.__fishSt); M.setScene(sc, now); M.schedule(now + 0.6) }
     }
@@ -148,7 +172,7 @@ export function startAudio(opts = {}) {
     mute(b = true) { SET.muted = !!b; persist(); applyMaster() },
     sfx: fx,
     get settings() { return { ...SET } },
-    dispose() { boats.dispose(); S.steps.dispose(); contacts.dispose(); S.foley.dispose(); S.dialogue.dispose(); S.pip.dispose(); S.mochi.dispose(); S.dispose(); bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
+    dispose() { S.local.dispose(); ruins.dispose(); boats.dispose(); S.steps.dispose(); contacts.dispose(); S.foley.dispose(); S.dialogue.dispose(); S.pip.dispose(); cats.dispose(); S.dispose(); bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); opts.slots?.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
   }
   let chip = null
   if (opts.chip !== false) import('./chip.js').then(m => { if (API) chip = m.mountChip(API, getAudioSettings, onAudioSettings) })

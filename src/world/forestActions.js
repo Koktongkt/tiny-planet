@@ -48,8 +48,8 @@ function offer({P,consider,night}){
       done?.()
     }},Math.max(0,d-radius),reach-radius)
   }
-  show(0,'Trace','the Planting Stones',.68,'woodTrace')
-  show(1,'Look into','the Rain Basin',.86,'woodStudy')
+  show(0,'Trace','the Planting Stones',.68,'woodTrace',()=>window.__tpAudio?.fx?.('planting_stones',{source:planting.n,range:3.5}))
+  show(1,'Look into','the Rain Basin',.86,'woodStudy',()=>window.__tpAudio?.fx?.('rain_basin',{source:basin.n,range:3.5}))
   if(night)caps.forEach((_,j)=>show(2+j,'Admire','the glowing mushrooms',.39,'woodStudy'))
   const start=2+caps.length
   beds.forEach(({id},j)=>{

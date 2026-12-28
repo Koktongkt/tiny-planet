@@ -250,7 +250,7 @@ function useHollows(P) {
           at:atPlanet(seal.clone(),.16),act:()=>{
             if(!awaken(wind.time.value))return
             P.target=null
-            window.__tpAudio?.fx?.('relic',{vol:.34,rate:.86})
+            window.__tpAudio?.fx?.('wind_compass',{source:WIND_COMPASS.n,range:3.5})
           }},distance,.68)
       }
       HOLLOWS.forEach((h, i) => { const hp = posOf(h, 0, _s), d = pp.distanceTo(hp); if (d > 0.55 || (P.h || 0) > 0.05) return

@@ -2,11 +2,11 @@
 
 See the [cross-platform audio contract](../../docs/living-soundscape.md) for routing, preferences and listening checks.
 
-Self-contained and lazy. It adds **nothing to the startup chunk** except `arm.js` (already there) and one line in `act.js`.
+The UI arms audio lazily. Area recordings load on demand.
 
 | chunk | gz | loads |
 |---|---|---|
-| `arm.js` (in index) | ~0.1 KB | at boot; waits for the first `pointerdown` / `keydown` |
+| `arm.js` and `music/slots.js` | part of UI | first eligible pointer, touch or key event |
 | `ambient` (runtime, engine, zones, sfx, hooks, dsp) | ~12.4 KB | on the first gesture |
 | `player` (score, instruments, player) | ~7.4 KB | 3 s later (only if Music > 0) |
 | `bees` (in `ambient`) | ~0.6 KB | the bee farm's hum: six soft wing tones, live only within earshot (`zones.js` `bees`, `beefarm/rhythm.js`) |
@@ -14,11 +14,13 @@ Self-contained and lazy. It adds **nothing to the startup chunk** except `arm.js
 
 The [adaptive score](../../docs/living-soundscape.md) streams 20 instrumental tracks on demand. The director selects music from player location, activity, weather and world time. A finished stream releases its media element during musical rests. The procedural score provides fallback music. Ambience and effects have separate controls.
 
+The [district resolver](music/districts.js) covers the expanded world. The [ruin bank](ruins.js) plays on the effects bus and never calls the director. [Close ambience](localAmbience.js) owns one active recording for the stove, lakeshore or sea. [Kinako](kinako.js) uses Mochi’s decoded slices on her own animal voice. See the [selection and trigger checks](../../docs/living-soundscape.md).
+
 ## Mount (done in `src/game/UI.jsx`)
 ```js
 import { armAudio } from '../audio/arm.js'; armAudio({ chip: false })
 ```
-`armAudio(opts)` creates and resumes the AudioContext inside the first gesture (iOS needs this), then `import()`s `./ambient.js` and calls `startAudio({ ...opts, ctx })`.
+`armAudio(opts)` creates and resumes the AudioContext inside the first gesture (iOS needs this), then `import()`s `./ambient.js` and calls `startAudio({ ...opts, ctx, slots })`. Prime the two reusable media elements with a single silent sample during the gesture. Keep them through changes of district and silent rests. Release the song URLs on close and the players on disposal.
 
 ## API
 ```js

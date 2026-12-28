@@ -55,3 +55,50 @@ test('the title gesture unlocks audio immediately but graph waits for reveal', a
   w.document = { getElementById: () => null }
   w.reveal(); assert.equal(starts, 1)
 })
+
+test('a touch primes two reusable elements and releases each song before the next use', async () => {
+  const { openStream } = await import('../../src/audio/music/stream.js')
+  const w = iosWindow(), media = [], nodes = new Set()
+  let slots
+  w.Audio = class {
+    constructor() { media.push(this) }
+    play() {
+      if (w.act) this.activated = true
+      if (!this.activated) return Promise.reject(Error('gesture required'))
+      this.playing = true
+      return Promise.resolve()
+    }
+    pause() { this.playing = false }
+    removeAttribute() { this.src = null }
+    load() {}
+  }
+  const node = () => ({connect(){}, disconnect(){}, gain:{}})
+  w.AudioContext.prototype.createMediaElementSource = a => {
+    assert.ok(!nodes.has(a))
+    nodes.add(a)
+    return node()
+  }
+  w.AudioContext.prototype.createGain = node
+  armAudio({load:async()=>({startAudio(o){slots=o.slots}})},w)
+  w.tap()
+  await Promise.resolve()
+  assert.equal(media.length,2)
+  assert.ok(media.every(a=>a.activated && a.src.startsWith('data:audio/wav')))
+  const open = url => openStream(w.ctxs[0],url,assert.fail,assert.fail,false,slots)
+  const main = open('01'), meadow = open('13')
+  await Promise.resolve()
+  assert.ok(main.ready && meadow.ready)
+  w.tap()
+  assert.deepEqual(media.map(a=>a.src),['01','13'])
+  main.close()
+  assert.equal(media[0].src,null)
+  const peak = open('16')
+  await Promise.resolve()
+  assert.ok(peak.ready)
+  assert.equal(nodes.size,2)
+  assert.deepEqual(media.map(a=>a.src),['16','13'])
+  meadow.close()
+  peak.close()
+  slots.dispose()
+  assert.ok(media.every(a=>!a.playing && !a.src))
+})

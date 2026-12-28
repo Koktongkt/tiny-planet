@@ -36,22 +36,15 @@ export const DEF = {
     partial(x,sr,173,.19,.052,{at:.34,att:.006})
     partial(x,sr,329,.075,.031,{at:.34,att:.006})
   }],
-  // A low struck stone, then an answering open fifth and four glassy notes.
-  keeper_resonance: [3,.28,(x,sr)=>{
-    noise(x,sr,0,.064,.18,'bp',1180,700,1,{att:.002,dk:6,seed:37})
-    partial(x,sr,146.83,.62,.89,{att:.009})
-    partial(x,sr,220,.24,1.18,{att:.09})
-    partial(x,sr,392.8,.34,.078)
-    for(const [at,m,a] of [[.08,62,.48],[.40,69,.32],[.73,76,.21],[1.18,74,.35]]){
-      const f=mtof(m)
-      for(const [lag,vol] of [[0,1],[.183,.17],[.356,.095]]){
-        partial(x,sr,f,a*vol,.72,{at:at+lag,att:.008})
-        partial(x,sr,f*1.003,a*vol*.27,.91,{at:at+lag,att:.038})
-        partial(x,sr,f*2.007,a*vol*.15,.36,{at:at+lag})
-        partial(x,sr,f*3.51,a*vol*.08,.14,{at:at+lag})
-      }
-    }
-    for(let i=0;i<x.length;i++)x[i]*=Math.min(1,(x.length-i)/(.58*sr))
+  // Muted stone and drifting overtones if a response has not loaded yet.
+  keeper_resonance: [3,.32,(x,sr)=>{
+    noise(x,sr,0,.085,.28,'bp',950,320,.85,{att:.002,seed:37})
+    partial(x,sr,164,.7,.48,{att:.006})
+    partial(x,sr,332,.24,.56,{att:.08})
+    partial(x,sr,513,.17,.8,{att:.21})
+    partial(x,sr,515,.14,.85,{att:.25})
+    noise(x,sr,.06,2,.17,'bp',470,2800,1,{att:.42,dk:3,seed:26})
+    tail(x,sr,.58)
   }],
   wok_sizzle: [1.25,.16,(x,sr)=>{
     noise(x,sr,0,.94,.55,'bp',2400,3600,.8,{att:.08,am:[17,.35]})
@@ -155,10 +148,10 @@ export function createSfx(ctx, out, buses) {
     return b
   }
   /** play(name, { at: ctx time, delay: s, vol, rate, pan }) -> true if it exists */
-  function play(name, o = {}) {
+  function play(name, o = {}, clip) {
     if (disposed) return false
     const D = DEF[name]; if (!D) return false
-    const b = get(name, VAR[name] ? (Math.random() * VAR[name]) | 0 : 0); if (!b) return false
+    const b = clip?.buffer || get(name, VAR[name] ? (Math.random() * VAR[name]) | 0 : 0); if (!b) return false
     if (live.length >= MAX) {
       const i = victim(live, name)
       if (i < 0) return true // handled silently, no legacy fallback blip
@@ -167,7 +160,11 @@ export function createSfx(ctx, out, buses) {
     const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = o.rate || 1; g.gain.value = (o.vol ?? 1) * D[1]
     let last = g; s.connect(g)
     if (o.pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = o.pan; g.connect(p); last = p }
-    last.connect(buses?.[effectLayer(name)] ?? out); s.start(o.at ?? ctx.currentTime + (o.delay || 0)); live.push({ source: s, priority: priority(name) })
+    last.connect(buses?.[effectLayer(name)] ?? out)
+    const at = o.at ?? ctx.currentTime + (o.delay || 0)
+    if (clip) s.start(at, clip.offset, clip.duration)
+    else s.start(at)
+    live.push({ source: s, priority: priority(name) })
     s.onended = () => { const i = live.findIndex(v => v.source === s); if (i >= 0) live.splice(i, 1); s.disconnect(); g.disconnect(); if (last !== g) last.disconnect() }
     return true
   }
