@@ -123,7 +123,7 @@ export function startAudio(opts = {}) {
     ;(PRE || import('./music/player.js')).then(m => {
       if (!API || window.__audio !== D) return
       const streams = typeof Audio === 'function' && !!ctx.createMediaElementSource
-      M = D.music = m.createMusic(ctx, E.music, { director: streams ? createDirector() : null, recordings: streams ? recordings : {}, streams })
+      M = D.music = m.createMusic(ctx, E.music, { director: streams ? createDirector() : null, recordings: streams ? recordings : {}, streams, slots:opts.slots })
     })
   }
   // preloaded during the reveal: the song starts right away; otherwise wait a moment so the score never competes with boot
@@ -172,7 +172,7 @@ export function startAudio(opts = {}) {
     mute(b = true) { SET.muted = !!b; persist(); applyMaster() },
     sfx: fx,
     get settings() { return { ...SET } },
-    dispose() { S.local.dispose(); ruins.dispose(); boats.dispose(); S.steps.dispose(); contacts.dispose(); S.foley.dispose(); S.dialogue.dispose(); S.pip.dispose(); cats.dispose(); S.dispose(); bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
+    dispose() { S.local.dispose(); ruins.dispose(); boats.dispose(); S.steps.dispose(); contacts.dispose(); S.foley.dispose(); S.dialogue.dispose(); S.pip.dispose(); cats.dispose(); S.dispose(); bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); opts.slots?.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
   }
   let chip = null
   if (opts.chip !== false) import('./chip.js').then(m => { if (API) chip = m.mountChip(API, getAudioSettings, onAudioSettings) })

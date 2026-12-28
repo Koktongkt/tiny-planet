@@ -18,10 +18,12 @@ export function marketCat(voice, pan, radius, enabled) {
     return false
   }
   function tick(L, cat, now) {
-    if (!voice.active && !cat?.purr) return
+    // The rig may still hold the previous goal on the frame the pet timer expires.
+    const purr = cat?.petTime > 0 ? cat.purr || 0 : 0
+    if (!voice.active && !purr) return
     const gain = near(L, cat)
     if (!gain) return voice.silence()
-    voice.purring(cat.purr || 0, gain, now)
+    voice.purring(purr, gain, now)
   }
   return { say, tick, silence: voice.silence }
 }

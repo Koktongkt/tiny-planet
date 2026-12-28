@@ -28,7 +28,7 @@ const MAXV = TOUCH ? 48 : 72 // notes scheduled at once, all decks together (a n
 // (rain wins over night). A place with no list plays its own recording (recordings[loc]). Entering a mood plays the next
 // song in its list, and a song that has played through once hands over to the next one (eased, as at a door).
 const ROTATE_LEAD = 40 // seconds before a song ends that the next one in its mood starts loading
-export function createMusic(ctx, out, { staged = true, log = null, recordings = {}, moods = {}, streams = false, director = null, warmMs = WARM_MS } = {}) {
+export function createMusic(ctx, out, { staged = true, log = null, recordings = {}, moods = {}, streams = false, slots, director = null, warmMs = WARM_MS } = {}) {
   const G = (v = 1) => { const g = ctx.createGain(); g.gain.value = v; return g }
   const F = (type, f, Q = 0.7) => { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = Q; return x }
   const tone = F('lowpass', 16000, 0.5), duck = G(1); tone.connect(duck); duck.connect(out)
@@ -135,7 +135,7 @@ export function createMusic(ctx, out, { staged = true, log = null, recordings = 
           if (requestedId === id) holdUntil = 0
         }
       }
-      try { request.stream = openStream(ctx, track.url, failed, undefined, !director) } catch { failed() }
+      try { request.stream = openStream(ctx, track.url, failed, undefined, !director, slots) } catch { failed() }
       return
     }
     const w = WARM[id]

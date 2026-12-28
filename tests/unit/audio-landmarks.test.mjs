@@ -106,7 +106,9 @@ test('stove follows heat, proximity and room, with one loop and no synthetic dou
   await tick()
   assert.equal(started.length,0)
   home.fire=1
-  await tick()
+  const loading = tick()
+  h.tick(listener,{},.5)
+  await loading
   tick()
   h.tick(listener,{},1)
   const {source}=started[0], close=source.to.gain.target
@@ -127,6 +129,17 @@ test('stove follows heat, proximity and room, with one loop and no synthetic dou
   home.alt=true
   assert.equal(fireLevel(home),0)
   assert.deepEqual(calls,['fire'])
+  local.dispose()
+})
+
+test('a failed hearth load leaves the quiet ember fallback available', async () => {
+  const {ctx}=mock(), local=localAmbience(ctx,{},async()=>{ throw Error('offline') })
+  const home={inside:true,fire:1,heat:.8,stoveFire:[0,0],hp:{x:0,z:0}}
+  const listener={loc:'house',inside:true}, heard=[]
+  const h=hookGame({local,play:k=>heard.push(k)}, {__home:home})
+  await local.tick(listener,home,{attention:1},true)
+  h.tick(listener,{},1)
+  assert.deepEqual(heard,['ember'])
   local.dispose()
 })
 

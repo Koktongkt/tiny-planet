@@ -9,7 +9,7 @@ const files = {
 }
 
 export function fireLevel(home) {
-  if (!home?.inside || home.alt || !home.fire || !(home.heat > .025)) return 0
+  if (!home?.inside || !home.hp || !home.stoveFire || home.alt || !home.fire || !(home.heat > .025)) return 0
   const [x,z] = home.stoveFire
   const distance = Math.hypot(x - home.hp.x, z - home.hp.z)
   return home.heat / (1 + (distance / 1.3) ** 2)
@@ -88,5 +88,11 @@ export function localAmbience(ctx, graph, load = async (name, signal) => {
       mix[name] *= .28
     }
   }
-  return { tick, stop, get playing() { return active && selected }, dispose() { disposed = true; stop() } }
+  return {
+    tick, stop,
+    get playing() { return active && selected },
+    // Suppress synthetic embers while the real fire loads. Fall back on failure.
+    get ownsFire() { return selected === 'fire' && !!(active || request) },
+    dispose() { disposed = true; stop() },
+  }
 }

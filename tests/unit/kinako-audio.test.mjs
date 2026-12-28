@@ -79,6 +79,7 @@ test('a close purr follows camera and distance, then releases when the pose ends
   await cats.load
   const nap = { ...leaning, purr:0, petTime:0 }
   audio.tick(listener, nap, 0)
+  audio.tick(listener, { ...nap, petTime:-.015, purr:1 }, .01)
   assert.equal(audio.say('mew', listener, nap), false)
   assert.equal(audio.say('meow', listener, nap), false)
   assert.equal(sources.length, 0)
