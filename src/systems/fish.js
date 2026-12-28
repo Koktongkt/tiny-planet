@@ -24,7 +24,8 @@ const fits = (v, x) => v === 'any' || v.includes(x)
 export function candidates(habitat, ctx) {
   const out = [], wet = ctx.kind === 'rain'
   for (const id of FISH_IDS) { const f = FISH[id]; if (!f.spots.includes(habitat) || (!fits(f.season, ctx.season) && !(ctx.summerArchive && ctx.season==='summer')) || !fits(f.time, ctx.period)) continue
-    if ((f.weather === 'rain' && !wet) || (f.weather === 'clear' && wet)) continue
+    const rainNight = ctx.period === 'night' && ctx.afterRain
+    if ((f.weather === 'rain' && !wet && !rainNight) || (f.weather === 'clear' && wet)) continue
     let w = f.w; if (wet && (f.weather === 'rain' || RAIN_LOVERS.includes(id))) w *= 2; if (ctx.lucky && RARE[f.rarity] >= 2) w *= 1.5
     out.push([id, w]) }
   return out

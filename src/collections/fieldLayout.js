@@ -6,6 +6,11 @@ import {farmLocal,bankRadius} from "../world/paddyInspections.js"
 import {R,PADDIES,dir,SEA_W,around,height,seaDepth,waterAt,DIG_SITE_POS,onBridge} from '../world.js'
 import {railOff} from '../world/railway.js'
 import {insideBlocker,blockersNear,bodyRadius} from '../world/blockers.js'
+import {crossesHut} from '../world/farmHut.js'
+import {crossesMarketFence} from '../world/square.js'
+import {crossesYardFence} from '../home/fenceWorld.js'
+import {PLAYER_RADIUS} from '../home/fence.js'
+import {wet,entersWater} from '../world/playerWater.js'
 import {canStand} from './fieldRules.js'
 
 import {deckLevel} from '../world/harbourPlan.js'
@@ -19,7 +24,8 @@ import {nearHutTrail} from '../world/millLayout.js'
 const stones=courses.map(([x,z,w,d])=>[woodAt(x,z),Math.hypot(w,d)*.5+.135])
 function habitat(s){
  const i=Number(s.id.split('-').at(-1))
- if(s.item==='shell'||s.item==='driftwood'){
+ // The dune beaches have their own anchors. Only the original harbour rows need remapping.
+ if(s.zone==='harbour'&&(s.item==='shell'||s.item==='driftwood')){
   const coast=i%2===0?1.027:2.156
   return dir(i%2===0?-.824:-.845,coast+(.054*(Math.floor(i/2)-1))+(s.item==='driftwood'?.027:0))
  }
@@ -49,6 +55,27 @@ export function outsidePaddies(n){
 }
 const dry=n=>outsidePaddies(n)&&stationLevel(n)===null&&!museumLift(n)&&keeperLift(n)<.006&&deckLevel(n,-.12)===null&&pierLevel(n)===null&&!waterAt(n)&&seaDepth(n)<=0&&!onBridge(n)&&Math.abs(railOff(n))*R>.39
 const spaced=(a,b,r)=>a.distanceToSquared(b)>(r/R)**2
+// Her hand has less reach downhill, especially for low shells and small stones.
+const front=.18
+export function clearApproach(from,stand){
+ return !wet(from)&&!entersWater(from,stand)&&!crossesHut(from,stand,PLAYER_RADIUS)&&
+  !crossesMarketFence(from,stand)&&!crossesYardFence(from,stand,PLAYER_RADIUS)&&!keeperBlocked(from,stand)
+}
+function withinReach(stand,n,y){
+ const rise=height(stand)-y
+ return rise<=.018&&canStand(front,rise)&&!keeperBlocked(stand,n)
+}
+// A visitor can occupy the usual stance. Check another side only on request.
+export function freeStand(sp,P,available){
+ if(available(sp.stand)&&clearApproach(P.n,sp.stand))return sp.stand
+ const y=height(sp.n)
+ for(let j=1;j<=12;j++){
+  const at=sp.stand.clone().applyAxisAngle(sp.n,j*2.39996)
+  if(!available(at)||!dry(at)||!withinReach(at,sp.n,y)||!clearApproach(P.n,at))continue
+  if(!insideBlocker(at,{who:'player',grow:bodyRadius.player+.014}))return at
+ }
+ return null
+}
 export function findBeds(spots,blocked){
  const reserved=spots.filter(s=>s.water)
  const beds=new Map()
@@ -57,7 +84,6 @@ export function findBeds(spots,blocked){
   const origin=habitat(s),list=blockersNear(origin,4.1)
   const bank=s.extra&&(s.zone==='lake'||s.zone==='harbour')?waterline(origin,s.zone==='lake'?'lake':'sea'):null
   const clear=(n,r)=>dry(n)&&!insideBlocker(n,{list,who:'player',grow:r})&&digs.every(d=>spaced(n,d,.48))
-  const front=s.item==='berries'||s.item==='bamboo'?.245:.205
   for(let i=0;i<(bank?.length??168)&&!beds.has(s.id);i++){
    const n=bank?bank[i]:i?around(origin,.216*Math.sqrt(i)/R,s.spin+i*2.39996):origin
    if(bank&&shoreDist(n)<.065)continue
@@ -66,11 +92,11 @@ export function findBeds(spots,blocked){
    if(s.zone==='forest'&&stones.some(([p,r])=>!spaced(n,p,r)))continue
    if(s.zone==='cliff'&&keeperRockiness(n)>.15&&s.item!=='water')continue
    const y=height(n)
-   if((s.item==='shell'||s.item==='driftwood')&&i<110&&y>SEA_W+.19)continue
+   if(s.zone==='harbour'&&(s.item==='shell'||s.item==='driftwood')&&i<110&&y>SEA_W+.19)continue
    for(let j=0;j<10;j++){
     const az=s.spin+j*2.39996,stand=around(n,front/R,az),approach=around(n,(front+.27)/R,az)
     if(!clear(stand,bodyRadius.player+.014)||!clear(approach,.13)||!clear(around(n,(front+.13)/R,az),.13))continue
-    if(keeperBlocked(approach,stand)||keeperBlocked(stand,n)||!canStand(front,height(stand)-y)||Math.abs(height(approach)-height(stand))>.077)continue
+    if(!clearApproach(approach,stand)||!withinReach(stand,n,y)||Math.abs(height(approach)-height(stand))>.077)continue
     if(reserved.some(b=>!spaced(stand,b.n,.22)||!spaced(stand,b.stand,.24)))continue
     const bed={n,stand,pos:ground(n),standPos:ground(stand),approach}
     reserved.push(bed);beds.set(s.id,bed);break

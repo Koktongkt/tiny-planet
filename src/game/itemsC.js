@@ -20,12 +20,12 @@ export const FISH_TEXT = {
   flying_fish: { name: 'Flying Fish', desc: 'Winglike fins spread as it skims a swell.' },
   mahi_mahi: { name: 'Mahi-mahi', desc: 'Lemon and jade flash in the midday sun.' },
   moonlit_koi: { name: 'Moonlit Koi', desc: 'Lilac patches show only under an open night sky.' },
-  silver_wanderer: { name: 'Silver Wanderer', desc: 'A silver wake crosses the open sea in night rain.' },
+  silver_wanderer: { name: 'Silver Wanderer', desc: 'Look for a silver wake on the open sea at night, during or after rain.' },
   minnow: { name: 'Silver Minnow', desc: 'Small enough to hide in a raindrop. Quick enough to try.' },
   crucian: { name: 'Crucian Carp', desc: 'A round, bronze lake-dweller who has never once been in a hurry.' },
   koi: { name: 'Koi', desc: 'Painted in red and white by someone patient. Brings luck to whoever lets it go… or keeps it.' },
   catfish: { name: 'Whiskered Catfish', desc: 'Comes up when the rain taps on the lake, to see who is knocking.' },
-  lake_lord: { name: 'Lord of the Lake', desc: 'Old as the mill stones, with moss on his fins. They say he only rises for rainy autumn nights.' },
+  lake_lord: { name: 'Lord of the Lake', desc: 'Old as the mill stones, with moss on his fins. He rises at night during or after rain.' },
   ayu: { name: 'Sweetfish', desc: 'Smells faintly of watermelon, the old anglers swear. The river\'s summer guest.' },
   char: { name: 'Mountain Char', desc: 'Freckled with little moons. Likes cold water and early mornings.' },
   loach: { name: 'Pond Loach', desc: 'A wriggly little forecaster. When the loaches dance, rain is on the way.' },
@@ -69,7 +69,7 @@ export const PLAQUE_TEXT = {
   relic_bowl: 'Hand-thrown tea bowl. Lopsided on purpose, or by accident. Either way, it pours.',
   koi: 'Koi, from the lake. Patient, golden, and rather vain. Do not tap the glass.',
   sea_bream: 'Sea bream, from the harbour. A lucky fish — the fishermen bow to it.',
-  lake_lord: 'The Lake Lord. Caught on a rainy night and kept, with great respect, in the largest tank we own.',
+  lake_lord: 'The Lake Lord. He rises on rainy nights and rests in our largest tank.',
 }
 export const HOSHINO_LINES = {
   donate: ['Marvellous! Into the catalogue it goes.', 'Oh, oh — look at that. Thank you, truly.', 'I shall write a very long plaque. Then a shorter one.'],

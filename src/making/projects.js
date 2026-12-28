@@ -4,6 +4,15 @@ import { recordGain } from '../ui/bag/records.js'
 export const output = id=>({birch_board:'board',packet:'seedpack',pillow:'fluff_pillow',scarf:'wool_scarf',crylamp:'crystal_lamp',charm:'shard_charm'})[id]||id
 export const projects=plans.filter(r=>!['Meals & snacks','Drinks'].includes(r.category))
 export const stations=[...new Set(projects.map(p=>p.station))]
+// These station names are techniques grouped into three physical menus.
+export const millStations=['Windmill','Mill worktable','Spinning wheel','Sawmill']
+export const apiaryStations=['Apiary table']
+export const benchStations=stations.filter(k=>!millStations.includes(k)&&!apiaryStations.includes(k))
+export function worksite(station){
+  if(millStations.includes(station))return 'the meadow mill table'
+  if(apiaryStations.includes(station))return 'the apiary table'
+  return 'the bench by your home'
+}
 // No longer made, but a save that owns one keeps it, with its name, picture and page.
 // The landing net went with the net in fishing (KT, 26 Dec 2026).
 export const retired=[{id:'net',name:'Landing net',category:'Tools & equipment',station:'Tackle bench',purpose:'A keepsake from her first days of fishing.'}]

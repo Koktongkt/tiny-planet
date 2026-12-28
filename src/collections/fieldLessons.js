@@ -33,6 +33,9 @@ export function lessons(notify=()=>{},save){
   gift(person,item){
    for(const r of recipes)if(r.gift?.[0]===person&&r.gift[1]===planKey(item))award(r)
   },
+  // A donated specimen can be studied at the desk. A fish in a tank
+  // is not proof of a release or a koi photo.
+  donation(id){if(!FISH_IDS.includes(id))this.study(id)},
   study(id){award(recipes.find(r=>r.study?.[0]===id))},
   count(id){return known.has(id)?goals[id]:counts.get(id)?.size||0},
   progress(id,token){
@@ -54,7 +57,9 @@ export function lessons(notify=()=>{},save){
    for(const [id,record] of Object.entries(save.fish||{}))if(record.count){
      find(id)
    }
-   for(const id of Object.keys(save.museum?.donated||{}))if(id.startsWith('relic_'))book.study(id)
+   for(const [id,day] of Object.entries(save.museum?.donated||{})){
+     if(day!=null)book.donation(id)
+   }
    // The bench once took fireflies for its lantern. Anyone who has held one keeps the pattern.
    if(save.seen?.firefly)book.study('firefly')
  }

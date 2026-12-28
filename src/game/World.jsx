@@ -286,7 +286,9 @@ export function GameWorld() {
         if(G.near?.spot?.id===sp.id){GAME.actions.act();return}
         if(GAME.P.sailing||GAME.P.rowing)return
       }
-      GAME.P.target = sp.stand.clone()
+      const stand = field.current ? field.current.destination(sp,GAME.P) : sp.stand
+      if (!stand) { toast('Try gathering from the other side.',sp.item); return }
+      GAME.P.target = stand.clone()
       GAME.P.fieldStand = field.current && !field.current.before && !sp.water ? GAME.P.target : null
       G.autoAct = sp.id
     }
@@ -355,11 +357,14 @@ export function GameWorld() {
       GAME.actions.tapSpot(sp)
       return
     }
+    GAME.P.target = GAME.P.fieldStand = G.autoAct = null
     const day = G.s.day
     let action
+    // Eligibility was checked at reach. A tide, light or visibility change
+    // cannot take an item back out of her hand during the satchel animation.
     const deposit = () => {
       if (anim.current !== action || G.s.day !== day || !available(sp.id) ||
-          GAME.H.inside || GAME.H.alt || field.current?.live(sp) === false) return
+          GAME.H.inside || GAME.H.alt) return
       markTaken(sp.id)
       previous.current={item:sp.item,pos:sp.pos.clone(),time:performance.now()}
       field.current?.picked(sp)
@@ -528,15 +533,22 @@ export function GameWorld() {
     // Keep neighbouring prompts hidden until the handoff finishes.
     if(ACT.stow||ACT.kind==='cloudCare'&&ACT.item==='brush')cands.length=0
     for (const c of cands) c.cos = facingCos(c.o.at) // in-range only: prefer what she faces, the current target holds
-    // In a cluster the explicitly tapped find wins once its stand is reached.
+    // Discard a cancelled approach before it can trigger on a later walk past.
+    if (G.autoAct && P.fieldStand && P.target !== P.fieldStand &&
+        (P.target || P.n.distanceToSquared(P.fieldStand) >= (.008/R)**2)) G.autoAct = P.fieldStand = null
+    // In a cluster the explicitly tapped find wins even on an alternate approach.
     const tapped = G.autoAct && cands.find(c => c.o.kind === 'spot' && c.o.id === G.autoAct &&
-      c.d < .22)
+      (c.d < .22 || (P.fieldStand && field.current?.arrived(c.o.spot,P))))
     const pick = tapped || pickTarget(cands, G.near && G.near.id), best = pick ? pick.o : null
     if (best) best.weight = promptWeight(best)
     if (best?.find && !best.find.wide) best.obj = best.find.show?.()
     const id = best ? best.id : null
     if (id !== (G.near && G.near.id)) { G.near = best; emit() } else G.near = best // same target: keep its anchor and fields fresh
-    if (G.autoAct && best && best.id === G.autoAct && (!field.current || !best.spot || best.spot.water || field.current.arrived(best.spot,P))) { G.autoAct = null; GAME.actions.act() }
+    if (G.autoAct && best && best.id === G.autoAct && (!field.current || !best.spot || best.spot.water || field.current.arrived(best.spot,P))) {
+      const queued = G.autoAct
+      GAME.actions.act()
+      if (G.autoAct === queued) G.autoAct = null
+    }
     placePrompt(camera, dt, H && H.playerObj) // the in-world bubble follows its anchor
     const now = performance.now() / 1000
     // light-weight target: gold outline on the item (see-through while the traveller covers it); water: a ring of sparkles

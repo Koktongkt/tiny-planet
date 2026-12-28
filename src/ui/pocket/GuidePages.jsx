@@ -1,4 +1,5 @@
 import React from 'react'
+import { SUMMER_ONLY } from '../../systems/seasonMode.js'
 import { catalogue, species } from '../../collections/catalogue.js'
 import { FISH_TEXT } from '../../game/itemsC.js'
 import { fieldGuide, info, known, name, discovered, relatedTo, section } from '../bag/inventory.js'
@@ -13,7 +14,9 @@ const list = (x, any, or = 'and') => {
   const words = x === 'any' ? [] : [x].flat()
   return words.length ? cap(words.length > 1 ? words.slice(0, -1).join(', ') + ' ' + or + ' ' + words.at(-1) : words[0]) : any
 }
-const swims = f => [['Where', list(f.spots, 'Anywhere', 'or')], ['Season', list(f.season, 'All year')], ['Time', list(f.time, 'Any time')], f.weather !== 'any' && ['Weather', list(f.weather)]]
+const fishSeason = f => SUMMER_ONLY ? 'All year' : list(f.season, 'All year')
+const fishWeather = f => f.weather === 'rain' && f.time.includes('night') ? 'During or after rain' : list(f.weather)
+const swims = f => [['Where', list(f.spots, 'Anywhere', 'or')], ['Season', fishSeason(f)], ['Time', list(f.time, 'Any time')], f.weather !== 'any' && ['Weather', fishWeather(f)]]
 const rarity = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', legend: 'Legendary' }
 const seasons = when => when === 'All seasons' ? 'All year' : when
 
@@ -50,12 +53,12 @@ export function GuidePage({ here: { id }, s, go, roomy }) {
     <Rows rows={f ? swims(f) : [['Where', item.where], ['When', seasons(item.when) || 'Any time']]}/>
   </div>
   const makes = relatedTo(id), fans = catalogue[id]?.lovedBy || []
-  const shown = s.museum?.donated[id] != null || !!s.unlocked?.['exhibit:' + id]
+  const shown = !!catches?.count || s.museum?.donated[id] != null || !!s.unlocked?.['exhibit:' + id]
   return <div className="pk-scroll pp-sheet">
     <Hero><Art id={id}/></Hero><Title>{brief(id)}</Title>
     <p>{FISH_TEXT[id]?.desc || item.text}</p>
     {roomy ? <Rows rows={[...(f ? [...swims(f), ['Kind', rarity[f.rarity]]] : [['Where', item.where], ['When', seasons(item.when)]]), !catches && day != null && ['First found', 'Day ' + (day + 1)], shown && ['On show', 'In the museum']]}/> :
-    <div className="pp-chips"><Chip>{f ? list(f.spots, '', 'or') : item.where}</Chip>{f ? <Chip>{list(f.season, 'All year')}</Chip> : item.when && <Chip>{seasons(item.when)}</Chip>}
+    <div className="pp-chips"><Chip>{f ? list(f.spots, '', 'or') : item.where}</Chip>{f ? <Chip>{fishSeason(f)}</Chip> : item.when && <Chip>{seasons(item.when)}</Chip>}
       {!catches && day != null && <Chip>Found on day {day + 1}</Chip>}{shown && <Chip>In the museum</Chip>}</div>}
     {catches && <div className="pp-pair three"><div className="pp-stat"><b>{catches.count}</b>Caught</div><div className="pp-stat"><b>{catches.best} cm</b>Biggest</div><div className="pp-stat"><b>Day {catches.firstDay + 1}</b>First one</div></div>}
     {(fans.length > 0 || makes.length > 0) && <div className="pp-pair">

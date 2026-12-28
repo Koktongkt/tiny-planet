@@ -1686,13 +1686,17 @@ function stepPlayer(dt) {
     if (!gameBlocksKeys() && !actLocked() && !G.ui.fish) P.rowing.step(dt, mi.mag ? _dir : null,mi.mag||1)
     return
   }
+  const gathering = P.target && P.target === P.fieldStand && G.autoAct
   if (P.target) {
     const tg = P.target.clone().addScaledVector(P.n, -P.n.dot(P.target))
-    if (P.n.angleTo(P.target) < (P.target === P.fieldStand ? .032/R : .015) || tg.lengthSq() < 1e-8) P.target = null
+    if (P.n.angleTo(P.target) < (gathering ? .005/R : P.target === P.fieldStand ? .032/R : .015) || tg.lengthSq() < 1e-8) P.target = null
     else {
       tg.normalize()
       go = P.moveTrolley && tg.dot(P.fwd)<Math.cos(Math.PI*.65) ? -1 : 1
-      P.fwd.lerp(tg.multiplyScalar(go),Math.min(1,dt*8)).normalize()
+      // Follow the short final approach directly. Blending opposite vectors can
+      // keep her walking away from a find forever. faceStep still eases the turn.
+      if (gathering) P.fwd.copy(tg)
+      else P.fwd.lerp(tg.multiplyScalar(go),Math.min(1,dt*8)).normalize()
     }
   }
   const onFoot = CHIBI && !KM && !P.moveTrolley && !window.__bike?.RIDE?.mounted && footLimit
@@ -1710,7 +1714,10 @@ function stepPlayer(dt) {
   }
   _prevN.copy(P.n)
   const mul = window.__moveMul ? window.__moveMul() : (P.spd || 1) // Stage E: energy, swift and the bicycle (walking itself stays free)
-  P.n.addScaledVector(KM ? _strafe.projectOnPlane(P.n).normalize() : P.fwd, (onFoot ? P.footSpeed : P.gs * speed) * mul / R * dt).normalize()
+  const step = (onFoot ? P.footSpeed : P.gs * speed) * mul / R * dt
+  // Stop on the checked stance even on a long frame. Collision checks still run below.
+  if (gathering && P.target && step >= P.n.distanceTo(P.target)) P.n.copy(P.target)
+  else P.n.addScaledVector(KM ? _strafe.projectOnPlane(P.n).normalize() : P.fwd, step).normalize()
   if (P.rebound) { // before the collisions, so a step back is checked like any other
     if (onFoot) { P.footSpeed = 0; P.n.addScaledVector(P.fwd, -P.rebound / R * dt).normalize() }
     P.rebound *= Math.exp(-10 * dt); if (P.rebound < .06 || !onFoot) P.rebound = 0

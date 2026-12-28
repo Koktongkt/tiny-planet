@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { book, checklist, name, fieldGuide, recipeById, relatedTo, unlock } from '../bag/inventory.js'
+import { worksite } from '../../making/projects.js'
 import { standing } from '../../making/ready.js'
 import { perfected } from '../../systems/perfectLog.js'
 import { Batch } from '../../making/Batch.jsx'
@@ -72,7 +73,7 @@ export function RecipePage({ here: { id }, s, go, making, update, roomy }) {
   const n = j.ready ? Math.max(1, Math.min(wanted, j.max || 1)) : 1, first = j.gaps[0]
   const seek = k => fieldGuide.includes(k) ? { sec: 'guide', page: 'entry', id: k } : book.some(x => x !== r && x.icon === k) ? { sec: 'recipes', page: 'recipe', id: k } : relatedTo(k).some(x => x !== r) ? { sec: 'recipes', page: 'uses', id: k } : null
   const track = () => { s.satchel.tracked = tracked ? '' : r.id; update() }
-  const place = isMeal(r) ? 'the stove' : r.station === 'Workbench' ? 'the bench by your home' : 'the ' + r.station.toLowerCase()
+  const place = isMeal(r) ? 'the stove' : worksite(r.station)
   const act = <div className="pp-acts">
       {j.ready && j.here ? <>{j.max > 1 && !j.single && <Batch value={n} max={j.max} onChange={amount} noun={isMeal(r) ? 'portions' : 'to make'}/>}<button className="pk-pill main" onClick={() => making.make(r.id, n)}>{verb(r)}</button></>
         : <>{first && !j.locked && !j.owned && seek(first.id) && <button className="pk-pill leaf main" onClick={() => go(seek(first.id))}>Find {brief(first.id).toLowerCase()}</button>}

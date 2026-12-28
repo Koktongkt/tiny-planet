@@ -2,8 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import recipes from '../../src/collections/islandPlan.json' with {type:'json'}
 import {sources,extraSpots,inWindow,bonus} from '../../src/collections/fieldPlus.js'
-import {stage} from '../../src/collections/fieldRules.js'
-import {findBeds,outsidePaddies} from '../../src/collections/fieldLayout.js'
+import {FORAGE_BY_ID} from '../../src/game/forageTable.js'
+import {stage,forageSlot} from '../../src/collections/fieldRules.js'
+import {clearApproach,freeStand,findBeds,outsidePaddies} from '../../src/collections/fieldLayout.js'
 import {placeSpots} from '../../src/game/spotLayout.js'
 import {VILLAGE} from '../../src/world/village.js'
 import {R,ZONES,zv,waterAt,seaDepth} from '../../src/world.js'
@@ -35,6 +36,9 @@ test('additional finds preserve legacy positions, clear dry stands and spacing',
   const b=after.get(s.id)
   assert.ok(b,s.id)
   for(const v of [b.n,b.stand,b.approach])assert.ok(outsidePaddies(v)&&!waterAt(v)&&!seaDepth(v),s.id)
+  assert.ok(clearApproach(b.approach,b.stand),s.id+' player approach')
+  assert.ok(b.n.distanceTo(b.stand)*R<.181 && b.standPos.length()-b.pos.length()<=.018001,s.id+' hand reach')
+  if(s.zone==='coast')assert.ok(s.n.distanceTo(b.n)*R<1,s.id+' left its dune beach')
   assert.ok(placed.every(p=>p.distanceTo(b.n)*R>.389),s.id)
   placed.push(b.n)
  }
@@ -98,5 +102,30 @@ test('shore additions sit beside the drawn waterline',()=>{
  for(const s of extra)if(s.zone==='lake'||s.zone==='harbour'){
   const d=shoreDist(all.get(s.id).n)
   assert.ok(d>.06&&d<.38,s.id)
+ }
+})
+
+test('a busy stance selects a clear side without changing the saved location',()=>{
+ const spot=sites.find(s=>s.id==='mushroom-show-0')
+ const bed=findBeds([spot],()=>false).get(spot.id)
+ const P={n:bed.approach}
+ assert.equal(freeStand(bed,P,()=>true),bed.stand)
+ const free=n=>n.distanceTo(bed.stand)*R>.22
+ const other=freeStand(bed,P,free)
+ assert.ok(other&&free(other)&&clearApproach(P.n,other))
+ assert.ok(Math.abs(other.distanceTo(bed.n)*R-.18)<.001)
+ assert.equal(freeStand(bed,P,()=>false),null)
+})
+
+test('all seasonal beds can appear without adding to the daily quota',()=>{
+ for(const season of Object.values(FORAGE_BY_ID)){
+  const beds=sites.filter(s=>s.item===season.id && s.forage!==undefined)
+  const seen=new Set()
+  for(let day=0;day<7;day++){
+   const live=beds.filter(s=>forageSlot(s.forage,season,day)<season.n)
+   assert.equal(live.length,season.n,season.id)
+   for(const s of live)seen.add(s.id)
+  }
+  assert.equal(seen.size,beds.length,season.id)
  }
 })
