@@ -20,7 +20,7 @@ import { northWood, northTrees, northLogBlocks, inNorthGround, nearNorthWalk, ne
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
 import {coastRocks} from './world/coastRocks.js'
-import {coastFinds,VILLAGE_PINES} from './world/coastFinds.js'
+import {coastFinds,pineCoast} from './world/coastFinds.js'
 import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
 import {guestBank,restingAtLake} from './world/lakeBank.js'
 import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
@@ -497,7 +497,7 @@ const WILD = TREES_OLD ? null : (() => {
     if (moved !== tree.n && !busy(moved) && !underWater(moved)) tree.n.copy(moved)
   }
   const yardTreesClear = !OLD_WORLD ? coastGarden.filter(o => o.id === 'harbour-drying-rack' || o.id.startsWith('quay-')) : []
-  const farmTrees = wild.filter(tree => !yardTreesClear.some(rack => tree.n.angleTo(rack.n)*R < rack.hw + .32) && !(!OLD_WORLD && tree.n.y < Math.sin(-.643) && tree.n.angleTo(Zc.harbour)<.502) && outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n) && (OLD_WORLD || tree.n.angleTo(HEATH) * R > 2.3 && tree.n.angleTo(VILLAGE_PINES) * R > 1.05))
+  const farmTrees = wild.filter(tree => !yardTreesClear.some(rack => tree.n.angleTo(rack.n)*R < rack.hw + .32) && !(!OLD_WORLD && tree.n.y < Math.sin(-.643) && tree.n.angleTo(Zc.harbour)<.502) && outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n) && (OLD_WORLD || tree.n.angleTo(HEATH) * R > 2.3))
   for (const tree of farmTrees) {
     if (!villageBridgeBlend(tree.n) || distToCurve(tree.n, pathDir, 600) * R > .68) continue
     const bridge = BRIDGES[0]
@@ -519,7 +519,7 @@ const WILD = TREES_OLD ? null : (() => {
       if (outsideMarket(moved) && !busy(moved) && !underWater(moved) && !onBridge(moved) && (!coast || distToCurve(moved,pathDir,1440)*R>.46)) { tree.n.copy(moved); break }
     }
   }
-  for (let i = farmTrees.length - 1; i >= 0; i--) if (inMeadowHeart(farmTrees[i].n)) farmTrees.splice(i, 1) // after placement: nothing else moves
+  for (let i = farmTrees.length - 1; i >= 0; i--) if (inMeadowHeart(farmTrees[i].n) || !OLD_WORLD && pineCoast(farmTrees[i].n)) farmTrees.splice(i, 1) // after placement: nothing else moves
   // Keep seed placements for gathering and world generation. Only replace
   // the rendered woodland after those passes, alongside its live blockers.
   const grove = woodland ? groveTrees(spots,HOUSES) : []

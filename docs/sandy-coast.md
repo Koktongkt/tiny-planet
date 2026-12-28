@@ -29,10 +29,12 @@ the layout also run `npm run audit:footprints`.
 - Steps on the sand sound like sand ([ground.js](../src/audio/ground.js)).
 - Lawn plants keep off the sand. The coast's own grass pockets sit on its inner edge and skip the three places.
 
-## Trees by the village sand
+## Trees along the sand
 
-KT, 28 December 2026: the round trees beside the village sand were replaced by bent pines. `App.jsx` leaves out the wild trees within
-1.05 units of `VILLAGE_PINES`, and five pines stand there instead. The trees further back, by the houses, stay.
+KT, 28 December 2026: only bent pines stand between the sea and the rails, from the forest shore past the meadow station to the village
+sand. First the round trees by the village sand went, then the other 19 round trees and firs of that stretch, two of them by the green harbour house. `App.jsx` leaves out every
+wild tree where `pineCoast` says so, after the seeded placing. The pines are in `dunePines` ([coastFinds.js](../src/world/coastFinds.js)),
+fewer than the trees they replaced because their crowns spread wider. The trees behind the rails, in the glade and at the harbour stay.
 
 ## What she does there
 

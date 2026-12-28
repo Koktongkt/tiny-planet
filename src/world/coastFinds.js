@@ -2,7 +2,7 @@
 // boat pulled up on the grass, and driftwood. KT, 25 December 2026. Plain numbers, so the blocker list and the skiff's
 // chart can read them at startup; CoastLife.jsx draws them. Clear of trees, boulders, the train and the walks.
 import { R, dir } from '../world.js'
-import { KX } from './dunes.js'
+import { KX, inland } from './dunes.js'
 import { HOME_S, axes } from './site.js'
 
 const site = (lat, lon, turn = 0) => { const n = dir(lat, lon), fwd = dir(lat - .1, lon).projectOnPlane(n).normalize().applyAxisAngle(n, turn); return { n, fwd } }
@@ -15,10 +15,14 @@ export const driftwood = [[-.78, 2.8, -.25, 1], [-.78, -2.12, .3, .85], [-.756, 
 // On and beside the dunes (docs/sandy-coast.md): longitude, units east of it, units inland, turn, size
 const onSand = ([id, lon, dx, y, spin, s]) => { const n = dir(-.804 + y / R, lon + dx / KX); return { id, n, spin, s: s * HOME_S, ...axes(n, spin) } }
 const STATION = -1.62, VILLAGE = .02, FOREST = 2.72, pine = 'treeDunePine', fence = 'duneFence', castle = 'sandcastle', pail = 'beachPail', shell = 'beachShell'
-// App.jsx leaves out the wild trees round here, so only bent pines stand by the village sand (KT, 28 December 2026)
-export const VILLAGE_PINES = dir(-.718, .28)
+// App.jsx leaves out the wild trees between the sea and the rails from the forest shore round to the village sand, so only bent pines
+// stand there (KT, 28 December 2026)
+export const pineCoast = n => { const lon = Math.atan2(n.x, n.z); return inland(Math.asin(n.y)) < 2.5 && (lon < .45 || lon > 2.5) }
 export const dunePines = [[pine, STATION, -2, 1.55, .3, 1.15], [pine, STATION, 2.05, 1.6, 2.9, 1], [pine, STATION, 2.65, 1.15, .1, .75],
-  [pine, VILLAGE, -.75, 1.35, .3, .85], [pine, VILLAGE, 1.42, .72, .5, .95], [pine, VILLAGE, 2.08, .5, 2.8, .8], [pine, VILLAGE, 2.8, .82, .2, 1.05], [pine, VILLAGE, 1.8, 1.65, 3.3, .9], [pine, FOREST, -1.45, 1.6, .2, 1.05], [pine, FOREST, .2, 1.55, 3, .85]].map(onSand)
+  [pine, VILLAGE, -.75, 1.35, .3, .85], [pine, VILLAGE, 1.42, .72, .5, .95], [pine, VILLAGE, 2.08, .5, 2.8, .8], [pine, VILLAGE, 2.8, .82, .2, 1.05], [pine, VILLAGE, 1.8, 1.65, 3.3, .9], [pine, FOREST, -1.45, 1.6, .2, 1.05], [pine, FOREST, .2, 1.55, 3, .85],
+  // in the old trees' places: beside and behind the forest dunes, then along the thin sand on either side of the station
+  [pine, 2.262, 0, 1.04, 2.9, 1], [pine, 2.297, 0, .1, 1, .75], [pine, 2.62, 0, 1.95, 1.2, .95], [pine, 3.135, 0, .95, 2.6, 1], [pine, -3.085, 0, .5, .6, .8], [pine, -3.04, 0, 1.15, 0, 1.1], [pine, -2.965, 0, .6, 3, .85],
+  [pine, -1.12, 0, .75, .2, .9], [pine, -1.05, 0, 1.25, 2.8, 1.05], [pine, -.985, 0, .6, .5, .8], [pine, -.91, 0, 1.5, 3.2, 1], [pine, -.775, 0, 1.4, .1, .85]].map(onSand)
 export const beachThings = [[fence, STATION, -.7, 1.42, .1, 1], [fence, STATION, -.2, 1.5, -.15, 1], [castle, STATION, 1.15, .42, .5, 1], [pail, STATION, 1.47, .36, 1, .9], [shell, STATION, -.75, .36, 1, 1.1], [shell, STATION, 1.95, .4, 2, 1.1],
   [castle, VILLAGE, .12, .42, .5, 1], [pail, VILLAGE, .42, .36, 1, .9], [shell, VILLAGE, .9, .36, 1, 1.1], [shell, FOREST, -.4, .36, 1, 1.1]].map(onSand)
 // she builds these herself (BeachPlay.jsx); until then a heap of sand lies there
