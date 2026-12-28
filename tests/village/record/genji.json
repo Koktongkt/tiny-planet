@@ -1,0 +1,79 @@
+{
+ "villager": "genji",
+ "name": "Genji",
+ "placeInList": 23,
+ "invitations": {
+  "meadow sails": "count, at -0.7924 0.4476 -0.4144, facing -0.7495 0.5468 -0.3732",
+  "meadow hay": "look, at -0.7000 0.5887 -0.4042, facing -0.6699 0.6251 -0.4006",
+  "meadow wind": "breeze, at -0.8053 0.4693 -0.3623, facing -0.9693 0.2451 0.0199",
+  "meadow brush": "look, at -0.8920 0.4124 0.1849, facing -0.8959 0.4158 0.1564",
+  "meadow rest": "sit, at -0.8691 0.4623 0.1759, facing -0.8959 0.4158 0.1564",
+  "meadow watch": "look, at -0.8687 0.4631 0.1759, facing -0.8959 0.4158 0.1564",
+  "meadow stroll": "look, at -0.9092 0.4143 -0.0418, facing -0.9693 0.2451 0.0199",
+  "meadow sunset": "sit, at -0.7779 0.5479 0.3076, facing -0.9693 0.2451 0.0199"
+ },
+ "days": {
+  "dry": {
+   "repeats": 4,
+   "days": "50cf14f 50cf14f 50cf14f fdea9fc"
+  },
+  "drizzle": {
+   "repeats": 1,
+   "days": "dc7f80c"
+  },
+  "rain": {
+   "repeats": 1,
+   "days": "dc7f80c"
+  }
+ },
+ "pages": {
+  "50cf14f": "06:00 mill-9c8cd9a | 09:24 mill-733fc71 | 16:47 mill-05d525f | 19:27 mill:inside-6d054fd | 04:26 mill-9c8cd9a",
+  "fdea9fc": "06:00 mill-9c8cd9a | 09:24 mill-a30e5cb | 16:47 mill-05d525f | 19:27 mill:inside-6d054fd | 04:26 mill-9c8cd9a",
+  "dc7f80c": "06:00 mill:shelter-b5b26aa | 19:27 mill:inside-6d054fd | 04:26 mill:shelter-b5b26aa"
+ },
+ "routines": {
+  "mill-9c8cd9a": [
+   "breeze, at -0.8053 0.4693 -0.3623, facing -0.8931 0.3088 -0.3272, for 6, snap",
+   "draw, at -0.7916 0.4148 -0.4486, facing -0.7608 0.4193 -0.4954, for 6, snap",
+   "breeze, at -0.8053 0.4693 -0.3623, facing -0.8931 0.3088 -0.3272, for 6, snap",
+   "wind, at -0.8129 0.4475 -0.3728, facing -0.7974 0.4432 -0.4096, for 6, snap",
+   "scoop, at -0.8127 0.5071 -0.2871, facing -0.8251 0.4827 -0.2937, for 8, snap"
+  ],
+  "mill-733fc71": [
+   "scoop, at -0.8127 0.5071 -0.2871, facing -0.8251 0.4827 -0.2937, for 8, snap",
+   "nose, at -0.8129 0.4475 -0.3728, facing -0.8000 0.4440 -0.4035, for 7, snap",
+   "lift, at -0.8129 0.4475 -0.3728, facing -0.8008 0.4442 -0.4017, for 6, snap",
+   "haul, at -0.7536 0.4735 -0.4559, facing -0.6319 0.5227 -0.5722, for 4, carry sack, snap",
+   "draw, at -0.7916 0.4148 -0.4486, facing -0.7608 0.4193 -0.4954, for 6, snap",
+   "breeze, at -0.8053 0.4693 -0.3623, facing -0.8931 0.3088 -0.3272, for 6, snap",
+   "wind, at -0.8129 0.4475 -0.3728, facing -0.7974 0.4432 -0.4096, for 6, snap",
+   "breeze, at -0.8053 0.4693 -0.3623, facing -0.8931 0.3088 -0.3272, for 3, snap",
+   "dust, at -0.7987 0.5263 -0.2915, facing -0.8153 0.4920 -0.3053, for 4, snap",
+   "scoop, at -0.8127 0.5071 -0.2871, facing -0.8251 0.4827 -0.2937, for 7, snap"
+  ],
+  "mill-05d525f": [
+   "dust, at -0.7987 0.5263 -0.2915, facing -0.8153 0.4920 -0.3053, for 6, snap",
+   "sit, at -0.7951 0.5789 -0.1808, facing -0.8469 0.5122 -0.1430, for 23, bench -0.7944 0.5759 -0.1932, snap",
+   "breeze, at -0.6828 0.4753 -0.5548, facing -0.7313 0.4092 -0.5456, for 8, snap"
+  ],
+  "mill:inside-6d054fd": [
+   "inside, at -0.6828 0.4753 -0.5548, facing -0.7313 0.4092 -0.5456, snap"
+  ],
+  "mill-a30e5cb": [
+   "scoop, at -0.8127 0.5071 -0.2871, facing -0.8251 0.4827 -0.2937, for 8, snap",
+   "nose, at -0.8129 0.4475 -0.3728, facing -0.8000 0.4440 -0.4035, for 7, snap",
+   "lift, at -0.8129 0.4475 -0.3728, facing -0.8008 0.4442 -0.4017, for 6, snap",
+   "haul, at -0.7536 0.4735 -0.4559, facing -0.6319 0.5227 -0.5722, for 4, carry sack, snap",
+   "draw, at -0.7916 0.4148 -0.4486, facing -0.7608 0.4193 -0.4954, for 6, snap",
+   "breeze, at -0.8053 0.4693 -0.3623, facing -0.8931 0.3088 -0.3272, for 6, snap",
+   "wind, at -0.8129 0.4475 -0.3728, facing -0.7974 0.4432 -0.4096, for 6, snap",
+   "breeze, at -0.8053 0.4693 -0.3623, facing -0.8931 0.3088 -0.3272, for 3, snap",
+   "dust, at -0.7987 0.5263 -0.2915, facing -0.8153 0.4920 -0.3053, for 4, snap",
+   "scoop, at -0.8127 0.5071 -0.2871, facing -0.8251 0.4827 -0.2937, for 7, snap",
+   "browse (unload), at -0.2143 -0.0769 0.9737, facing -0.1652 -0.1500 0.9748, for 12, carry cart, host baker"
+  ],
+  "mill:shelter-b5b26aa": [
+   "shelter, at -0.6828 0.4753 -0.5548, facing -0.7313 0.4092 -0.5456, snap"
+  ]
+ }
+}

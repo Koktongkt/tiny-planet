@@ -10,6 +10,7 @@ import { useFrame, createPortal } from '@react-three/fiber'
 import { memory } from './memory/index.js'
 import { visualGeometry } from './memory/visual.js'
 import { createLods } from './characters/rig/lifetime.js'
+import { meshesReleased } from './hull.js'
 import { staticPart, mergeStaticParts } from './memory/staticBatch.js'
 import { MarchingCubes } from 'three/examples/jsm/objects/MarchingCubes.js'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -824,7 +825,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
   const S = useMemo(() => spec(st.batch ? st.batch.fit(cfg.body) : cfg.body), [cfg,st.batch]), W = useMemo(() => ({ ...AGE[cfg.age ?? 'kid'], ...cfg.walk }), [cfg])
   const R = useMemo(() => rig(S, bodyMat(cfg, S), res, st.cullBody), [S, cfg, res, st.cullBody])
   const r = useRef({}), set = (k) => (el) => { if (el) { el.userData.live = true; if (k === 'hair') el.userData.surfaceRole = 'hair' } r.current[k] = el }
-  useLayoutEffect(() => () => R.dispose(), [R])
+  useLayoutEffect(() => () => { R.dispose(); meshesReleased() }, [R])
   const lods = useMemo(createLods, []), lod = lods.ref
   const sp = useMemo(() => ({ headX: SP(), headY: SP(), chestY: SP(), hairX: SP(), hairZ: SP(), bobL: SP(), bobR: SP(), scarf: SP(), scarfZ: SP(), bag: SP(), bagZ: SP(), foL: SP(), foR: SP() }), [])
   const prev = useRef({ bob: 0, blinkT: 2 + Math.random() * 2, seed: st.seed ?? Math.random() * 10 })

@@ -1,0 +1,106 @@
+{
+ "villager": "old lady",
+ "name": "Granny Ume",
+ "placeInList": 5,
+ "invitations": {
+  "meadow herbs": "look, at -0.7988 0.4484 0.4010, facing -0.7822 0.4575 0.4230"
+ },
+ "days": {
+  "dry": {
+   "repeats": 60,
+   "days": "65da4df fdb5742 a31db81 262615b fdb5742 7eb294e 03fbdf6 fdb5742 74c8096 975000e fdb5742 7eb294e 65da4df fb76684 a31db81 975000e fdb5742 7eb294e 934abdf fdb5742 a31db81 975000e fdb5742 26b8d96 65da4df fdb5742 a31db81 975000e fb76684 7eb294e 03fbdf6 fdb5742 a31db81 262615b fdb5742 7eb294e 65da4df fdb5742 74c8096 975000e fdb5742 7eb294e 03fbdf6 fb76684 a31db81 975000e fdb5742 7eb294e a4d6858 fdb5742 a31db81 975000e fdb5742 26b8d96 03fbdf6 fdb5742 a31db81 975000e fb76684 7eb294e"
+  },
+  "drizzle": {
+   "repeats": 1,
+   "days": "b9d7cd0"
+  },
+  "rain": {
+   "repeats": 1,
+   "days": "b9d7cd0"
+  }
+ },
+ "pages": {
+  "65da4df": "06:00 plan-a859a0d | 07:18 forest:teach-6128ea7 | 08:29 plan-a859a0d | 09:24 plan-a66bb36 | 12:00 forest:story-dabc246 | 13:25 plan-a66bb36 | 15:15 forest:mix-ae8eb57 | 16:38 plan-a66bb36 | 16:47 plan-9815cc0 | 18:23 forest:pat-768d0aa | 19:27 plan:inside-2f13911 | 04:26 plan-a859a0d",
+  "fdb5742": "06:00 plan-a859a0d | 07:18 forest:teach-6128ea7 | 08:29 plan-a859a0d | 09:24 plan-a66bb36 | 16:47 forest:serve-38b222f | 18:23 forest:pat-768d0aa | 19:27 plan:inside-2f13911 | 04:26 plan-a859a0d",
+  "a31db81": "06:00 plan-a859a0d | 07:18 forest:teach-6128ea7 | 08:29 plan-a859a0d | 09:24 plan-a66bb36 | 12:00 forest:story-dabc246 | 13:25 plan-a66bb36 | 13:46 forest:compare-7e6ef57 | 14:52 forest:compare-9daa20f | 16:40 plan-a66bb36 | 16:47 plan-9815cc0 | 18:23 forest:pat-768d0aa | 19:27 plan:inside-2f13911 | 04:26 plan-a859a0d",
+  "262615b": "06:00 plan-a859a0d | 07:18 forest:teach-6128ea7 | 08:29 plan-a859a0d | 09:24 plan-a66bb36 | 13:32 forest:gather-dfdcb5c | 14:36 forest:lens-7ecb406 | 15:36 plan-a66bb36 | 16:47 plan-9815cc0 | 18:23 forest:pat-768d0aa | 19:27 forest:listen-cff277d | 20:09 plan:inside-2f13911 | 04:26 plan-a859a0d",
+  "7eb294e": "06:00 plan-a859a0d | 07:18 forest:teach-6128ea7 | 08:29 plan-a859a0d | 09:24 plan-a66bb36 | 13:28 forest:dispense-ba51214 | 15:57 plan-a66bb36 | 16:47 plan-9815cc0 | 18:23 forest:pat-768d0aa | 19:27 plan:inside-2f13911 | 04:26 plan-a859a0d",
+  "03fbdf6": "06:00 plan-a859a0d | 07:18 forest:teach-6128ea7 | 08:29 plan-a859a0d | 09:24 plan-a66bb36 | 12:00 forest:story-dabc246 | 13:25 plan-a66bb36 | 16:47 plan-9815cc0 | 18:23 forest:pat-768d0aa | 19:27 plan:inside-2f13911 | 04:26 plan-a859a0d",
+  "74c8096": "06:00 plan-a859a0d | 07:18 forest:teach-6128ea7 | 08:29 plan-a859a0d | 09:24 plan-a66bb36 | 12:00 forest:story-dabc246 | 13:25 plan-a66bb36 | 13:46 forest:compare-7e6ef57 | 14:52 forest:compare-9daa20f | 16:40 plan-a66bb36 | 16:47 plan-9815cc0 | 18:23 forest:pat-768d0aa | 19:27 forest:listen-cff277d | 20:09 plan:inside-2f13911 | 04:26 plan-a859a0d",
+  "975000e": "06:00 plan-a859a0d | 07:18 forest:teach-6128ea7 | 08:29 plan-a859a0d | 09:24 plan-a66bb36 | 13:32 forest:gather-dfdcb5c | 14:36 forest:lens-7ecb406 | 15:36 plan-a66bb36 | 16:47 plan-9815cc0 | 18:23 forest:pat-768d0aa | 19:27 plan:inside-2f13911 | 04:26 plan-a859a0d",
+  "fb76684": "06:00 plan-a859a0d | 07:18 forest:teach-6128ea7 | 08:29 plan-a859a0d | 09:24 plan-a66bb36 | 16:47 forest:serve-38b222f | 18:23 forest:pat-768d0aa | 19:27 forest:listen-cff277d | 20:09 plan:inside-2f13911 | 04:26 plan-a859a0d",
+  "934abdf": "06:00 plan-a859a0d | 07:18 forest:teach-6128ea7 | 08:29 plan-a859a0d | 09:24 plan-a66bb36 | 12:00 forest:story-dabc246 | 13:25 plan-a66bb36 | 16:47 plan-9815cc0 | 18:23 forest:pat-768d0aa | 19:27 forest:listen-cff277d | 20:09 plan:inside-2f13911 | 04:26 plan-a859a0d",
+  "26b8d96": "06:00 plan-a859a0d | 07:18 forest:teach-6128ea7 | 08:29 plan-a859a0d | 09:24 plan-a66bb36 | 13:28 forest:dispense-ba51214 | 15:57 plan-a66bb36 | 16:47 plan-9815cc0 | 18:23 forest:pat-768d0aa | 19:27 forest:listen-cff277d | 20:09 plan:inside-2f13911 | 04:26 plan-a859a0d",
+  "a4d6858": "06:00 plan-a859a0d | 07:18 forest:teach-6128ea7 | 08:29 plan-a859a0d | 09:24 plan-a66bb36 | 12:00 forest:story-dabc246 | 13:25 plan-a66bb36 | 15:15 forest:mix-ae8eb57 | 16:38 plan-a66bb36 | 16:47 plan-9815cc0 | 18:23 forest:pat-768d0aa | 19:27 forest:listen-cff277d | 20:09 plan:inside-2f13911 | 04:26 plan-a859a0d",
+  "b9d7cd0": "06:00 forest-c8ea45f | 19:27 plan:inside-2f13911 | 04:26 forest-c8ea45f"
+ },
+ "routines": {
+  "plan-a859a0d": [
+   "stretch (look), at 0.4257 0.1150 -0.8975, facing 0.6221 0.3894 -0.6792, for 9",
+   "water (look), at 0.3849 0.1235 -0.9147, facing 0.4009 0.1303 -0.9068, for 20",
+   "gather (look), at 0.3212 0.2725 -0.9070, facing 0.3315 0.2590 -0.9072, for 23",
+   "brush (look), at 0.4304 0.0357 -0.9019, facing 0.4305 -0.0288 -0.9021, for 18",
+   "relief (look), at 0.3212 0.2725 -0.9070, facing 0.6221 0.3894 -0.6792, for 13",
+   "sort (look), at 0.4646 0.1057 -0.8792, facing 0.4723 0.1373 -0.8707, for 18",
+   "dry (look), at 0.4646 0.1057 -0.8792, facing 0.4723 0.1373 -0.8707, for 18",
+   "tea (look), at 0.4257 0.1150 -0.8975, facing 0.6221 0.3894 -0.6792, for 24"
+  ],
+  "forest:teach-6128ea7": [
+   "teach (look), at 0.3212 0.2725 -0.9070, facing 0.3043 0.2473 -0.9199, for 18"
+  ],
+  "plan-a66bb36": [
+   "gather (look), at 0.3212 0.2725 -0.9070, facing 0.3315 0.2590 -0.9072, for 23",
+   "lens (look), at 0.2546 0.1127 -0.9605, facing 0.2612 0.0782 -0.9621, for 18",
+   "brush (look), at 0.4304 0.0357 -0.9019, facing 0.4305 -0.0288 -0.9021, for 18",
+   "trace (look), at 0.7752 0.0668 -0.6282, facing 0.7774 0.0333 -0.6282, for 22",
+   "rest (look), at 0.6037 0.2905 -0.7424, facing 0.6221 0.3894 -0.6792, for 25",
+   "sort (look), at 0.4646 0.1057 -0.8792, facing 0.4723 0.1373 -0.8707, for 18",
+   "mix (look), at 0.4646 0.1057 -0.8792, facing 0.4723 0.1373 -0.8707, for 20",
+   "tea (look), at 0.4257 0.1150 -0.8975, facing 0.6221 0.3894 -0.6792, for 24"
+  ],
+  "forest:story-dabc246": [
+   "story (look), at 0.7752 0.0668 -0.6282, facing 0.7774 0.0333 -0.6282, for 18"
+  ],
+  "forest:mix-ae8eb57": [
+   "mix (look), at 0.4646 0.1057 -0.8792, facing 0.4723 0.1373 -0.8707, for 20"
+  ],
+  "plan-9815cc0": [
+   "listen (look), at 0.6037 0.2905 -0.7424, facing 0.6221 0.3894 -0.6792, for 35",
+   "rest (look), at 0.6037 0.2905 -0.7424, facing 0.6221 0.3894 -0.6792, for 26",
+   "sort (look), at 0.4646 0.1057 -0.8792, facing 0.4723 0.1373 -0.8707, for 18",
+   "tea (look), at 0.4257 0.1150 -0.8975, facing 0.6221 0.3894 -0.6792, for 24"
+  ],
+  "forest:pat-768d0aa": [
+   "pat (look), at 0.4257 0.1150 -0.8975, facing 0.4184 0.0898 -0.9038, for 18"
+  ],
+  "plan:inside-2f13911": [
+   "inside (look), at 0.4257 0.1150 -0.8975, facing 0.4481 0.1811 -0.8754, for 18"
+  ],
+  "forest:serve-38b222f": [
+   "serve (look), at 0.4257 0.1150 -0.8975, facing 0.4315 0.0823 -0.8984, for 18"
+  ],
+  "forest:compare-7e6ef57": [
+   "compare (look), at 0.4304 0.0357 -0.9019, facing 0.4630 0.0452 -0.8852, for 18"
+  ],
+  "forest:compare-9daa20f": [
+   "compare (look), at 0.7787 0.1220 -0.6154, facing 0.7752 0.0668 -0.6282, for 18"
+  ],
+  "forest:gather-dfdcb5c": [
+   "gather (look), at 0.7986 0.5779 -0.1682, facing 0.8098 0.5723 -0.1293, for 31"
+  ],
+  "forest:lens-7ecb406": [
+   "lens (look), at 0.6410 0.7426 -0.1939, facing 0.6271 0.7670 -0.1355, for 31"
+  ],
+  "forest:listen-cff277d": [
+   "listen (look), at 0.6037 0.2905 -0.7424, facing 0.6221 0.3894 -0.6792, for 35"
+  ],
+  "forest:dispense-ba51214": [
+   "dispense (look), at 0.4257 0.1150 -0.8975, facing 0.4184 0.0898 -0.9038, for 18"
+  ],
+  "forest-c8ea45f": [
+   "sort (look), at 0.4646 0.1057 -0.8792, facing 0.4723 0.1373 -0.8707, for 18",
+   "mix (look), at 0.4646 0.1057 -0.8792, facing 0.4723 0.1373 -0.8707, for 20",
+   "tea (look), at 0.4257 0.1150 -0.8975, facing 0.6221 0.3894 -0.6792, for 24"
+  ]
+ }
+}

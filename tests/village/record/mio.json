@@ -1,0 +1,38 @@
+{
+ "villager": "mio",
+ "name": "Mio",
+ "placeInList": 25,
+ "invitations": {
+  "market side": "marketSide (look), at 0.5483 -0.7969 -0.2535, facing 0.5930 -0.7908 -0.1513"
+ },
+ "days": {
+  "dry": {
+   "repeats": 1,
+   "days": "db04c5a"
+  },
+  "drizzle": {
+   "repeats": 1,
+   "days": "db04c5a"
+  },
+  "showers": {
+   "repeats": 1,
+   "days": "db04c5a"
+  },
+  "rain": {
+   "repeats": 1,
+   "days": "9474207"
+  }
+ },
+ "pages": {
+  "9474207": "06:00 harbour:indoors-3c869ea",
+  "db04c5a": "06:00 harbour:fishShop-535f2d5 | 17:54 harbour:indoors-3c869ea | 04:57 harbour:fishShop-535f2d5"
+ },
+ "routines": {
+  "harbour:fishShop-535f2d5": [
+   "fishShop (look), at 0.5755 -0.7582 -0.3065, facing 0.5882 -0.7608 -0.2743"
+  ],
+  "harbour:indoors-3c869ea": [
+   "indoors (look), at 0.5606 -0.7449 -0.3618, facing 0.5766 -0.7016 -0.4186, indoors"
+  ]
+ }
+}

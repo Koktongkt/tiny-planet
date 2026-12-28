@@ -1,0 +1,65 @@
+{
+ "villager": "dock boy",
+ "name": "Kenta",
+ "placeInList": 14,
+ "days": {
+  "dry": {
+   "repeats": 1,
+   "days": "864e0de"
+  },
+  "drizzle": {
+   "repeats": 1,
+   "days": "4d26108"
+  },
+  "showers": {
+   "repeats": 1,
+   "days": "864e0de"
+  },
+  "rain": {
+   "repeats": 1,
+   "days": "4d26108"
+  }
+ },
+ "pages": {
+  "864e0de": "06:00 harbour:deliver-ff782d6 | 06:12 harbour:balance-35d5735 | 07:13 harbour:steer-bfc09e8 | 08:18 harbour:train-81e77c3 | 09:24 harbour:fetch-cc45cc6 | 10:13 harbour:deliver-ff782d6 | 10:53 harbour:train-81e77c3 | 11:21 harbour:tryKnot-4e55161 | 12:03 harbour:train-81e77c3 | 13:01 harbour:showShell-39d77f1 | 13:32 harbour:skip-b8ad83b | 14:07 harbour:steer-bfc09e8 | 15:18 harbour:listen-7621d73 | 15:49 harbour:train-81e77c3 | 16:47 harbour:shell-a45f39e | 17:17 harbour:skip-3f097ba | 17:51 harbour:train-81e77c3 | 18:26 harbour:indoors-abb5f1b | 05:40 harbour:fetch-cc45cc6 | 05:55 harbour:deliver-ff782d6",
+  "4d26108": "06:00 harbour:indoors-abb5f1b"
+ },
+ "routines": {
+  "harbour:deliver-ff782d6": [
+   "deliver (look), at 0.6804 -0.6932 -0.2378, facing 0.6690 -0.6799 -0.3004"
+  ],
+  "harbour:balance-35d5735": [
+   "balance (look), at 0.7135 -0.6668 -0.2152, facing 0.6758 -0.7086 -0.2030"
+  ],
+  "harbour:steer-bfc09e8": [
+   "steer (look), at 0.6844 -0.7036 -0.1911, facing 0.6993 -0.7017 -0.1363"
+  ],
+  "harbour:train-81e77c3": [
+   "train (look), at 0.7225 -0.6561 -0.2181, facing 0.8684 -0.4920 0.0609"
+  ],
+  "harbour:fetch-cc45cc6": [
+   "fetch (look), at 0.5915 -0.7802 -0.2037, facing 0.5805 -0.7827 -0.2245"
+  ],
+  "harbour:tryKnot-4e55161": [
+   "tryKnot (look), at 0.7212 -0.6793 0.1359, facing 0.7157 -0.6771 0.1711, partner knotLesson"
+  ],
+  "harbour:showShell-39d77f1": [
+   "showShell (look), at 0.7144 -0.6786 0.1708, facing 0.7207 -0.6800 0.1348, partner admireShell"
+  ],
+  "harbour:skip-b8ad83b": [
+   "skip (look), at 0.7060 -0.6953 0.1346, facing 0.4713 -0.8820 0.0051"
+  ],
+  "harbour:listen-7621d73": [
+   "listen (look), at 0.6979 -0.6739 -0.2424, facing 0.7074 -0.6739 -0.2132, partner remind"
+  ],
+  "harbour:shell-a45f39e": [
+   "shell (look), at 0.7099 -0.6912 0.1354, facing 0.4713 -0.8820 0.0051"
+  ],
+  "harbour:skip-3f097ba": [
+   "skip (look), at 0.7060 -0.6947 0.1380, facing 0.4713 -0.8820 0.0051"
+  ],
+  "harbour:indoors-abb5f1b": [
+   "indoors (look), at 0.6178 -0.7040 0.3503, facing 0.6570 -0.6579 0.3682, indoors"
+  ]
+ }
+}

@@ -1,0 +1,84 @@
+{
+ "villager": "grandpa",
+ "name": "Grandpa Ishi",
+ "placeInList": 9,
+ "invitations": {
+  "meadow ridge": "sit, at -0.7817 0.5522 0.2899, facing -0.8902 0.3621 0.2765"
+ },
+ "days": {
+  "dry": {
+   "repeats": 420,
+   "days": "d42b14a ea47f30 5c291e0 46e508e b1bcacb b87e8ca d42b14a 9eb502f 423098f d42b14a d42b14a 4102439 96deb8e ea47f30 423098f 46e508e d42b14a bf70a26 b1bcacb 9eb502f 423098f d42b14a 96deb8e 54f3ffb d42b14a f9165bf 423098f 46e508e d42b14a b87e8ca d42b14a 9eb502f 6db2e03 d42b14a d42b14a 54f3ffb d42b14a a952ce4 423098f 795e26b d42b14a b87e8ca 96deb8e 9eb502f 423098f d42b14a b1bcacb 54f3ffb d42b14a ea47f30 423098f 46e508e 96deb8e 73c6b1e d42b14a 9eb502f 423098f 96deb8e d42b14a 54f3ffb b1bcacb ea47f30 5c291e0 46e508e d42b14a b87e8ca d42b14a f6dc784 423098f d42b14a d42b14a 54f3ffb 96deb8e ea47f30 bc277c7 46e508e d42b14a bf70a26 d42b14a 9eb502f 423098f ae33dca 96deb8e 54f3ffb d42b14a ea47f30 423098f 46e508e b1bcacb b87e8ca d42b14a 9eb502f 5c291e0 d42b14a d42b14a 4102439 d42b14a a952ce4 423098f 46e508e d42b14a b87e8ca a6a8424 9eb502f 423098f d42b14a d42b14a 54f3ffb d42b14a f9165bf 423098f 46e508e 96deb8e b87e8ca d42b14a 9eb502f bc277c7 96deb8e d42b14a 54f3ffb d42b14a ea47f30 5c291e0 795e26b d42b14a b87e8ca d42b14a 9eb502f 423098f d42b14a b1bcacb 54f3ffb 96deb8e ea47f30 423098f 46e508e d42b14a 73edec8 d42b14a 9eb502f 423098f d42b14a 96deb8e 54f3ffb b1bcacb ea47f30 423098f 46e508e d42b14a b87e8ca d42b14a f6dc784 5c291e0 d42b14a d42b14a 54f3ffb d42b14a a952ce4 bc277c7 46e508e d42b14a b87e8ca 96deb8e 9eb502f 423098f ae33dca d42b14a 54f3ffb d42b14a ea47f30 423098f 46e508e a6a8424 b87e8ca d42b14a 9eb502f 423098f 96deb8e d42b14a 4102439 d42b14a ea47f30 5c291e0 46e508e d42b14a b87e8ca b1bcacb 9eb502f 423098f d42b14a d42b14a 54f3ffb 96deb8e f9165bf 423098f 46e508e d42b14a bf70a26 d42b14a 9eb502f bc277c7 d42b14a 96deb8e 54f3ffb d42b14a ea47f30 423098f 795e26b d42b14a b87e8ca d42b14a 9eb502f 5c291e0 d42b14a b1bcacb 54f3ffb d42b14a a952ce4 423098f 46e508e d42b14a 73c6b1e 96deb8e 9eb502f 423098f d42b14a d42b14a 54f3ffb b1bcacb ea47f30 423098f 46e508e 96deb8e b87e8ca d42b14a f6dc784 423098f 96deb8e d42b14a 54f3ffb d42b14a ea47f30 6db2e03 46e508e d42b14a b87e8ca d42b14a 9eb502f 423098f ae33dca d42b14a 54f3ffb 96deb8e ea47f30 423098f 46e508e b1bcacb bf70a26 d42b14a 9eb502f 423098f d42b14a 96deb8e 4102439 d42b14a ea47f30 423098f 46e508e d42b14a b87e8ca b1bcacb 9eb502f 5c291e0 d42b14a d42b14a 54f3ffb d42b14a 944959d 423098f 46e508e d42b14a b87e8ca 96deb8e 9eb502f bc277c7 d42b14a d42b14a 54f3ffb d42b14a ea47f30 423098f 795e26b 96deb8e b87e8ca d42b14a 9eb502f 423098f 96deb8e b1bcacb 54f3ffb d42b14a ea47f30 5c291e0 46e508e d42b14a 73c6b1e d42b14a 9eb502f 423098f d42b14a d42b14a 54f3ffb a6a8424 ea47f30 423098f 46e508e d42b14a bf70a26 d42b14a f6dc784 423098f d42b14a 96deb8e 54f3ffb d42b14a ea47f30 bc277c7 46e508e d42b14a b87e8ca d42b14a 9eb502f 5c291e0 ae33dca d42b14a 54f3ffb d42b14a a952ce4 423098f 46e508e b1bcacb b87e8ca 96deb8e 9eb502f 423098f d42b14a d42b14a 4102439 d42b14a ea47f30 423098f 46e508e 96deb8e b87e8ca b1bcacb 9eb502f 423098f 96deb8e d42b14a 54f3ffb d42b14a f9165bf 5c291e0 46e508e d42b14a b87e8ca d42b14a 9eb502f bc277c7 d42b14a d42b14a 54f3ffb 96deb8e ea47f30 423098f 795e26b d42b14a bf70a26 d42b14a 9eb502f 423098f d42b14a a6a8424 54f3ffb d42b14a ea47f30 423098f 46e508e d42b14a 73c6b1e d42b14a 9eb502f 5c291e0 d42b14a d42b14a 54f3ffb b1bcacb a952ce4 423098f 46e508e d42b14a b87e8ca 96deb8e f6dc784 423098f d42b14a d42b14a 54f3ffb d42b14a ea47f30 bc277c7 46e508e 96deb8e b87e8ca d42b14a 9eb502f 423098f ac501a1 d42b14a 54f3ffb"
+  },
+  "drizzle": {
+   "repeats": 84,
+   "days": "d42b14a d42b14a 423098f 46e508e b1bcacb d42b14a d42b14a 46e508e 423098f d42b14a d42b14a 795e26b d42b14a d42b14a 423098f 46e508e d42b14a d42b14a b1bcacb 46e508e 423098f d42b14a d42b14a 46e508e d42b14a ae33dca 423098f 46e508e d42b14a d42b14a d42b14a 46e508e bc277c7 d42b14a d42b14a 46e508e d42b14a d42b14a 423098f 795e26b d42b14a d42b14a d42b14a 46e508e 423098f d42b14a b1bcacb 46e508e d42b14a d42b14a 423098f 46e508e d42b14a ae33dca d42b14a 46e508e 423098f d42b14a d42b14a 46e508e b1bcacb d42b14a 423098f 46e508e d42b14a d42b14a d42b14a 795e26b 423098f d42b14a d42b14a 46e508e d42b14a d42b14a bc277c7 46e508e d42b14a d42b14a d42b14a 46e508e 423098f ae33dca d42b14a 46e508e"
+  },
+  "rain": {
+   "repeats": 6,
+   "days": "d42b14a d42b14a 423098f d42b14a d42b14a d42b14a"
+  }
+ },
+ "pages": {
+  "4102439": "06:00 lookout:remembrance-2625458 then plan:stretch-d507e78 | 09:24 plan-beb87f6 | 12:12 forest:contemplate-a2c4641 | 16:29 plan-beb87f6 | 16:47 lookout:lookout-73c21b3 | 19:27 plan:sit-6ac9be3 | 04:26 lookout:remembrance-2625458 then plan:stretch-d507e78",
+  "d42b14a": "06:00 plan:stretch-d507e78 | 09:24 plan-beb87f6 | 16:47 plan:sit-3d1c8e0 | 19:27 plan:sit-6ac9be3 | 04:26 plan:stretch-d507e78",
+  "ea47f30": "06:00 plan:stretch-d507e78 | 09:24 lake:compareCarving-736dec9 then plan-beb87f6 | 16:47 plan:sit-3d1c8e0 | 19:27 plan:sit-6ac9be3 | 04:26 plan:stretch-d507e78",
+  "5c291e0": "06:00 plan:stretch-d507e78 | 09:24 market:drinkTea-6f9cb12 then plan-beb87f6 | 16:47 forest:contemplate-c9806d5 | 19:27 plan:sit-6ac9be3 | 04:26 plan:stretch-d507e78",
+  "46e508e": "06:00 plan:stretch-d507e78 | 09:24 plan-beb87f6 | 16:47 lookout:lookout-73c21b3 | 19:27 plan:sit-6ac9be3 | 04:26 plan:stretch-d507e78",
+  "b1bcacb": "06:00 lookout:remembrance-2625458 then lookout:reflection-4b99508 then plan:stretch-d507e78 | 09:24 plan-beb87f6 | 16:47 plan:sit-3d1c8e0 | 19:27 plan:sit-6ac9be3 | 04:26 lookout:remembrance-2625458 then lookout:reflection-4b99508 then plan:stretch-d507e78",
+  "b87e8ca": "06:00 plan:stretch-d507e78 | 09:24 plan-beb87f6 | 12:12 forest:contemplate-a2c4641 | 16:29 plan-beb87f6 | 16:47 plan:sit-3d1c8e0 | 19:27 plan:sit-6ac9be3 | 04:26 plan:stretch-d507e78",
+  "9eb502f": "06:00 plan:stretch-d507e78 | 09:24 lake:compareCarving-736dec9 then plan-beb87f6 | 16:47 lookout:lookout-73c21b3 | 19:27 plan:sit-6ac9be3 | 04:26 plan:stretch-d507e78",
+  "423098f": "06:00 plan:stretch-d507e78 | 09:24 market:drinkTea-6f9cb12 then plan-beb87f6 | 16:47 plan:sit-3d1c8e0 | 19:27 plan:sit-6ac9be3 | 04:26 plan:stretch-d507e78",
+  "96deb8e": "06:00 plan:stretch-d507e78 | 09:24 plan-beb87f6 | 16:47 forest:contemplate-c9806d5 | 19:27 plan:sit-6ac9be3 | 04:26 plan:stretch-d507e78",
+  "bf70a26": "06:00 plan:stretch-d507e78 | 09:24 plan-beb87f6 | 12:12 forest:contemplate-a2c4641 | 16:29 plan-beb87f6 | 16:47 forest:contemplate-c9806d5 | 19:27 plan:sit-6ac9be3 | 04:26 plan:stretch-d507e78",
+  "54f3ffb": "06:00 plan:stretch-d507e78 | 09:24 plan-beb87f6 | 12:12 forest:contemplate-a2c4641 | 16:29 plan-beb87f6 | 16:47 lookout:lookout-73c21b3 | 19:27 plan:sit-6ac9be3 | 04:26 plan:stretch-d507e78",
+  "f9165bf": "06:00 lookout:remembrance-2625458 then plan:stretch-d507e78 | 09:24 lake:compareCarving-736dec9 then plan-beb87f6 | 16:47 plan:sit-3d1c8e0 | 19:27 plan:sit-6ac9be3 | 04:26 lookout:remembrance-2625458 then plan:stretch-d507e78",
+  "6db2e03": "06:00 lookout:remembrance-2625458 then lookout:reflection-4b99508 then plan:stretch-d507e78 | 09:24 market:drinkTea-6f9cb12 then plan-beb87f6 | 16:47 forest:contemplate-c9806d5 | 19:27 plan:sit-6ac9be3 | 04:26 lookout:remembrance-2625458 then lookout:reflection-4b99508 then plan:stretch-d507e78",
+  "a952ce4": "06:00 plan:stretch-d507e78 | 09:24 lake:compareCarving-736dec9 then plan-beb87f6 | 16:47 forest:contemplate-c9806d5 | 19:27 plan:sit-6ac9be3 | 04:26 plan:stretch-d507e78",
+  "795e26b": "06:00 lookout:remembrance-2625458 then plan:stretch-d507e78 | 09:24 plan-beb87f6 | 16:47 lookout:lookout-73c21b3 | 19:27 plan:sit-6ac9be3 | 04:26 lookout:remembrance-2625458 then plan:stretch-d507e78",
+  "73c6b1e": "06:00 lookout:remembrance-2625458 then plan:stretch-d507e78 | 09:24 plan-beb87f6 | 12:12 forest:contemplate-a2c4641 | 16:29 plan-beb87f6 | 16:47 plan:sit-3d1c8e0 | 19:27 plan:sit-6ac9be3 | 04:26 lookout:remembrance-2625458 then plan:stretch-d507e78",
+  "f6dc784": "06:00 lookout:remembrance-2625458 then plan:stretch-d507e78 | 09:24 lake:compareCarving-736dec9 then plan-beb87f6 | 16:47 lookout:lookout-73c21b3 | 19:27 plan:sit-6ac9be3 | 04:26 lookout:remembrance-2625458 then plan:stretch-d507e78",
+  "bc277c7": "06:00 lookout:remembrance-2625458 then lookout:reflection-4b99508 then plan:stretch-d507e78 | 09:24 market:drinkTea-6f9cb12 then plan-beb87f6 | 16:47 plan:sit-3d1c8e0 | 19:27 plan:sit-6ac9be3 | 04:26 lookout:remembrance-2625458 then lookout:reflection-4b99508 then plan:stretch-d507e78",
+  "ae33dca": "06:00 lookout:remembrance-2625458 then plan:stretch-d507e78 | 09:24 plan-beb87f6 | 16:47 plan:sit-3d1c8e0 | 19:27 plan:sit-6ac9be3 | 04:26 lookout:remembrance-2625458 then plan:stretch-d507e78",
+  "a6a8424": "06:00 lookout:remembrance-2625458 then lookout:reflection-4b99508 then plan:stretch-d507e78 | 09:24 plan-beb87f6 | 16:47 forest:contemplate-c9806d5 | 19:27 plan:sit-6ac9be3 | 04:26 lookout:remembrance-2625458 then lookout:reflection-4b99508 then plan:stretch-d507e78",
+  "73edec8": "06:00 lookout:remembrance-2625458 then plan:stretch-d507e78 | 09:24 plan-beb87f6 | 12:12 forest:contemplate-a2c4641 | 16:29 plan-beb87f6 | 16:47 forest:contemplate-c9806d5 | 19:27 plan:sit-6ac9be3 | 04:26 lookout:remembrance-2625458 then plan:stretch-d507e78",
+  "944959d": "06:00 lookout:remembrance-2625458 then plan:stretch-d507e78 | 09:24 lake:compareCarving-736dec9 then plan-beb87f6 | 16:47 forest:contemplate-c9806d5 | 19:27 plan:sit-6ac9be3 | 04:26 lookout:remembrance-2625458 then plan:stretch-d507e78",
+  "ac501a1": "06:00 lookout:remembrance-2625458 then plan:stretch-d507e78 | 09:24 plan-beb87f6 | 16:47 forest:contemplate-c9806d5 | 19:27 plan:sit-6ac9be3 | 04:26 lookout:remembrance-2625458 then plan:stretch-d507e78"
+ },
+ "routines": {
+  "plan:stretch-d507e78": [
+   "stretch, at -0.4330 -0.1214 0.8932, facing -0.3432 -0.1593 0.9257"
+  ],
+  "plan-beb87f6": [
+   "chat, at -0.3880 -0.1234 0.9134, facing -0.4160 -0.1331 0.8996, for 78, seed 1.7",
+   "browse (look), at -0.3516 -0.0539 0.9346, facing -0.4371 -0.0503 0.8980, for 22, host cook"
+  ],
+  "plan:sit-3d1c8e0": [
+   "sit, at -0.1224 -0.2435 0.9621, facing -0.3432 -0.1593 0.9257, bench -0.1181 -0.2288 0.9663, sitTalk -0.45, snap"
+  ],
+  "plan:sit-6ac9be3": [
+   "sit, at -0.1224 -0.2435 0.9621, facing -0.3432 -0.1593 0.9257, bench -0.1181 -0.2288 0.9663, snap"
+  ],
+  "lake:compareCarving-736dec9": [
+   "compareCarving (look), at 0.2667 -0.2245 0.9373, facing 0.3174 -0.2399 0.9175, for 35"
+  ],
+  "market:drinkTea-6f9cb12": [
+   "drinkTea (sit), at -0.5262 -0.0105 0.8503, facing -0.5358 -0.0427 0.8433, for 16, bench -0.5903 -0.0414 0.8061, host yukata lady, snap, teaSeat"
+  ],
+  "forest:contemplate-c9806d5": [
+   "contemplate (sit), at 0.6037 0.2905 -0.7424, facing 0.6221 0.3894 -0.6792, for 32"
+  ],
+  "lookout:lookout-73c21b3": [
+   "lookout (sit), at -0.5043 0.8635 -0.0101, facing -0.5126 0.8267 -0.2319, bench -0.5150 0.8571 0.0117, snap"
+  ],
+  "lookout:remembrance-2625458": [
+   "remembrance (remember), at -0.0993 0.9617 -0.2555, facing -0.1147 0.9435 -0.3108, snap"
+  ],
+  "lookout:reflection-4b99508": [
+   "reflection (sit), at -0.1340 0.9593 -0.2485, facing -0.1147 0.9435 -0.3108, bench -0.1340 0.9593 -0.2485, snap"
+  ],
+  "forest:contemplate-a2c4641": [
+   "contemplate (sit), at 0.2877 0.9325 -0.2185, facing 0.2521 0.9496 -0.1861, for 31"
+  ]
+ }
+}

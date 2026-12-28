@@ -1,0 +1,46 @@
+{
+ "villager": "grandma",
+ "name": "Grandma Fuku",
+ "placeInList": 8,
+ "days": {
+  "dry": {
+   "repeats": 12,
+   "days": "3d160f0 3da0720 3da0720 3da0720 3da0720 5f8f8e1 3da0720 3da0720 3da0720 3da0720 3da0720 5f8f8e1"
+  },
+  "drizzle": {
+   "repeats": 6,
+   "days": "3da0720 3da0720 3da0720 3da0720 3da0720 5f8f8e1"
+  },
+  "rain": {
+   "repeats": 6,
+   "days": "3da0720 3da0720 3da0720 3da0720 3da0720 5f8f8e1"
+  }
+ },
+ "pages": {
+  "3d160f0": "06:00 plan-5b8a96c | 09:24 if called over:bee garden F3 then plan-d1c149b | 16:47 plan-10b5708 | 19:27 plan:rest-29e017e | 04:26 plan-5b8a96c",
+  "3da0720": "06:00 plan-5b8a96c | 09:24 plan-d1c149b | 16:47 plan-10b5708 | 19:27 plan:rest-29e017e | 04:26 plan-5b8a96c",
+  "5f8f8e1": "06:00 plan-5b8a96c | 09:24 market:drinkTea-6f9cb12 then plan-d1c149b | 16:47 plan-10b5708 | 19:27 plan:rest-29e017e | 04:26 plan-5b8a96c"
+ },
+ "routines": {
+  "plan-5b8a96c": [
+   "look, at -0.2213 -0.2328 0.9470, facing -0.2374 -0.3017 0.9234, for 24",
+   "sell, at -0.2813 -0.2478 0.9271, facing -0.3432 -0.1593 0.9257, for 46"
+  ],
+  "plan-d1c149b": [
+   "sell, at -0.2813 -0.2478 0.9271, facing -0.3432 -0.1593 0.9257, for 56",
+   "look, at -0.2213 -0.2328 0.9470, facing -0.2374 -0.3017 0.9234, for 22",
+   "look, at -0.3124 -0.2150 0.9253, facing -0.3432 -0.1593 0.9257, for 14"
+  ],
+  "plan-10b5708": [
+   "sell, at -0.2813 -0.2478 0.9271, facing -0.3432 -0.1593 0.9257, for 35",
+   "chat (sit), at -0.1147 -0.2138 0.9701, facing -0.3432 -0.1593 0.9257, for 17, bench -0.1181 -0.2288 0.9663, sitTalk 0.45, snap",
+   "look, at -0.2213 -0.2328 0.9470, facing -0.2374 -0.3017 0.9234, for 18"
+  ],
+  "plan:rest-29e017e": [
+   "rest (look), at -0.2813 -0.2478 0.9271, facing -0.3432 -0.1593 0.9257"
+  ],
+  "market:drinkTea-6f9cb12": [
+   "drinkTea (sit), at -0.5262 -0.0105 0.8503, facing -0.5358 -0.0427 0.8433, for 16, bench -0.5903 -0.0414 0.8061, host yukata lady, snap, teaSeat"
+  ]
+ }
+}

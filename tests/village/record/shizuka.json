@@ -1,0 +1,27 @@
+{
+ "villager": "yukata lady",
+ "name": "Shizuka",
+ "placeInList": 3,
+ "days": {
+  "dry": {
+   "repeats": 1,
+   "days": "99e7fa2"
+  },
+  "drizzle": {
+   "repeats": 1,
+   "days": "99e7fa2"
+  },
+  "rain": {
+   "repeats": 1,
+   "days": "99e7fa2"
+  }
+ },
+ "pages": {
+  "99e7fa2": "06:00 plan:teaIdle-9fd7495"
+ },
+ "routines": {
+  "plan:teaIdle-9fd7495": [
+   "teaIdle, at -0.5185 -0.0438 0.8540, facing -0.5358 -0.0427 0.8433"
+  ]
+ }
+}

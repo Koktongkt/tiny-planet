@@ -37,6 +37,8 @@ export const outings={
 const flockScenes=new Set(['brush','feed','rest','watch','momo','family'])
 const residents=['sails','grain','hay','brush','flowers','feed','wind','stroll','watch','rest']
 const visitors=['momo','discover','kite','butterfly','herbs','notes','family','ridge']
+/** whose turn it is, in order: two from the mill, then a visitor */
+export const turns={residents,visitors}
 export function company(visits,review){
  let current=null,delay=8,index=0,guest=0,sunset=false
  const walks=new Map(),tools=careProps()

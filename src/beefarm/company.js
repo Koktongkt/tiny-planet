@@ -7,6 +7,8 @@ import {playSession} from './visits.js'
 
 const pipDays={1:'F7',4:'F7',5:'F8',9:'F6',11:'F8'}
 const visitors={0:['grandma','F3'],8:['farm wife','F4'],6:['toddler','F5']}
+/** who drops by on this day, as [villager key or 'pip', scene], or null */
+export const guestSlot=day=>visitors[day%12]||(pipDays[day%12]?['pip',pipDays[day%12]]:null)
 const chaseStart=pt(1.54,-.87)
 const flowers=pt(1.88,-.98),stand=pt(1.826,-.58),host=pt(1.56,-.58)
 const chaseEnd=pt(2.22,-.58),along=pt(2.19,-.87)
@@ -30,11 +32,10 @@ export function farmCompany(pair,record){
     current=null
   }
   function invite(day,people,dog,now){
-    const slot=visitors[day%12]
-    const pip=!slot
-    const id=pip?pipDays[day%12]:slot[1]
-    if(!id)return
-    const guest=slot?people.find(o=>o.key===slot[0]):dog
+    const slot=guestSlot(day)
+    if(!slot)return
+    const [who,id]=slot,pip=who==='pip'
+    const guest=pip?dog:people.find(o=>o.key===who)
     if(!guest||guest.farmInvite)return
     const goal=id==='F8'?chaseStart:stand
     if(pip){

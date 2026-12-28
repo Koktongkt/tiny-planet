@@ -10,7 +10,7 @@ export const outside={
 }
 const market={mio:east.at(.68,.24),nagi:east.at(-.54,.22)}
 const duration={gust:6,fish:4.6,gull:19,sunset:34,crab:11,drift:16,moon:13}
-const order=['fish','drift','gust','crab','fish','gust','drift']
+export const eventOrder=['fish','drift','gust','crab','fish','gust','drift']
 const near=(a,b,d)=>a&&b&&a.distanceToSquared(b)<(d/R)**2
 export function makeHarbourEvents(){
  let turn=0,nextWalk=22,nextEvent=14,index=0,lastSun=-1,lastMoon=-1
@@ -40,7 +40,7 @@ export function makeHarbourEvents(){
          if(state.visit)state.visit.golden=true
          else nextWalk=now
        }else if(!night&&now>=nextEvent){
-         const pick=order[index++%order.length]
+         const pick=eventOrder[index++%eventOrder.length]
          state.begin(low&&index%2===1?'crab':pick==='crab'?'drift':pick,now)
        }
      }

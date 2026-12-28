@@ -1,0 +1,45 @@
+{
+ "villager": "angler",
+ "name": "Jiro",
+ "placeInList": 15,
+ "days": {
+  "dry": {
+   "repeats": 4,
+   "days": "1414b43 22561d9 5b2f584 22561d9"
+  },
+  "drizzle": {
+   "repeats": 1,
+   "days": "22561d9"
+  },
+  "showers": {
+   "repeats": 4,
+   "days": "1414b43 22561d9 5b2f584 22561d9"
+  },
+  "rain": {
+   "repeats": 1,
+   "days": "22561d9"
+  }
+ },
+ "pages": {
+  "1414b43": "06:00 plan:fish-3b7594a | 09:31 harbour:seaCast-d081fb4 | 11:04 plan:fish-3b7594a | 19:27 plan:look-94d006f | 04:26 plan:fish-3b7594a",
+  "22561d9": "06:00 plan:fish-3b7594a | 19:27 plan:look-94d006f | 04:26 plan:fish-3b7594a",
+  "5b2f584": "06:00 plan:fish-3b7594a | 10:28 harbour:seaCast-5fdc81e | 12:17 harbour:browse-b970794 | 12:43 plan:fish-3b7594a | 19:27 plan:look-94d006f | 04:26 plan:fish-3b7594a"
+ },
+ "routines": {
+  "plan:fish-3b7594a": [
+   "fish, at 0.8333 -0.1850 0.5210, facing 0.6479 -0.1197 0.7523"
+  ],
+  "harbour:seaCast-d081fb4": [
+   "seaCast (fish), at 0.7032 -0.6968 0.1414, facing 0.6268 -0.7728 0.0995"
+  ],
+  "plan:look-94d006f": [
+   "look, at 0.8333 -0.1850 0.5210, facing 0.6479 -0.1197 0.7523"
+  ],
+  "harbour:seaCast-5fdc81e": [
+   "seaCast (fish), at 0.5425 -0.8202 -0.1816, facing 0.4455 -0.8812 -0.1584"
+  ],
+  "harbour:browse-b970794": [
+   "browse (look), at 0.6902 -0.6824 -0.2409, facing 0.6690 -0.6799 -0.3004"
+  ]
+ }
+}

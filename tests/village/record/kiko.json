@@ -1,0 +1,41 @@
+{
+ "villager": "baker",
+ "name": "Kiko",
+ "placeInList": 10,
+ "days": {
+  "dry": {
+   "repeats": 1,
+   "days": "87a1523"
+  },
+  "drizzle": {
+   "repeats": 1,
+   "days": "87a1523"
+  },
+  "rain": {
+   "repeats": 1,
+   "days": "87a1523"
+  }
+ },
+ "pages": {
+  "87a1523": "06:00 plan-68dba0e | 09:24 plan-199c435 | 16:47 plan-5e1a145 | 19:27 plan:rest-1b01ea3 | 04:26 plan-68dba0e"
+ },
+ "routines": {
+  "plan-68dba0e": [
+   "knead, at -0.1414 -0.0903 0.9858, facing -0.1251 -0.0825 0.9887, for 54",
+   "sell, at -0.1431 -0.0955 0.9851, facing -0.1510 -0.0791 0.9854, for 34"
+  ],
+  "plan-199c435": [
+   "sell, at -0.1431 -0.0955 0.9851, facing -0.1510 -0.0791 0.9854, for 48",
+   "knead, at -0.1414 -0.0903 0.9858, facing -0.1251 -0.0825 0.9887, for 36",
+   "greet, at -0.1790 -0.1094 0.9777, facing -0.3432 -0.1593 0.9257, for 10"
+  ],
+  "plan-5e1a145": [
+   "knead, at -0.1414 -0.0903 0.9858, facing -0.1251 -0.0825 0.9887, for 28",
+   "sell, at -0.1431 -0.0955 0.9851, facing -0.1510 -0.0791 0.9854, for 40",
+   "eat, at -0.1790 -0.1094 0.9777, facing -0.3432 -0.1593 0.9257, for 12"
+  ],
+  "plan:rest-1b01ea3": [
+   "rest (look), at -0.1790 -0.1094 0.9777, facing -0.3432 -0.1593 0.9257"
+  ]
+ }
+}

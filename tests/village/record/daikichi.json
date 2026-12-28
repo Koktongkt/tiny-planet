@@ -1,0 +1,49 @@
+{
+ "villager": "cook",
+ "name": "Daikichi",
+ "placeInList": 0,
+ "days": {
+  "dry": {
+   "repeats": 1,
+   "days": "00b0774"
+  },
+  "drizzle": {
+   "repeats": 1,
+   "days": "00b0774"
+  },
+  "rain": {
+   "repeats": 1,
+   "days": "00b0774"
+  }
+ },
+ "pages": {
+  "00b0774": "06:00 plan-dc8016c | 09:24 plan-d6d1b0e | 16:47 plan-1fbda2d | 19:27 plan-9bf00b5 | 04:26 plan-dc8016c"
+ },
+ "routines": {
+  "plan-dc8016c": [
+   "cook, at -0.4390 -0.0983 0.8931, facing -0.4202 -0.0939 0.9026, for 58, snap",
+   "tout, at -0.3370 -0.0732 0.9386, facing -0.3432 -0.1593 0.9257, for 14",
+   "stroll (tout), at -0.3584 -0.0921 0.9290, facing -0.3432 -0.1593 0.9257, for 12, tool spatula",
+   "cook, at -0.4390 -0.0983 0.8931, facing -0.4202 -0.0939 0.9026, for 46, snap",
+   "tout, at -0.3370 -0.0732 0.9386, facing -0.3432 -0.1593 0.9257, for 12, tool spatula"
+  ],
+  "plan-d6d1b0e": [
+   "cook, at -0.4390 -0.0983 0.8931, facing -0.4202 -0.0939 0.9026, for 66, snap",
+   "tout, at -0.3370 -0.0732 0.9386, facing -0.3432 -0.1593 0.9257, for 16",
+   "stroll (tout), at -0.3683 0.0121 0.9296, facing -0.3432 -0.1593 0.9257, for 12, tool spatula",
+   "cook, at -0.4390 -0.0983 0.8931, facing -0.4202 -0.0939 0.9026, for 52, snap",
+   "tout, at -0.3370 -0.0732 0.9386, facing -0.3432 -0.1593 0.9257, for 14, tool spatula",
+   "stroll (tout), at -0.3584 -0.0921 0.9290, facing -0.3432 -0.1593 0.9257, for 10, tool spatula"
+  ],
+  "plan-1fbda2d": [
+   "cook, at -0.4390 -0.0983 0.8931, facing -0.4202 -0.0939 0.9026, for 58, snap",
+   "tout, at -0.3370 -0.0732 0.9386, facing -0.3432 -0.1593 0.9257, for 18",
+   "stroll (tout), at -0.3683 0.0121 0.9296, facing -0.3432 -0.1593 0.9257, for 10, tool spatula",
+   "cook, at -0.4390 -0.0983 0.8931, facing -0.4202 -0.0939 0.9026, for 42, snap"
+  ],
+  "plan-9bf00b5": [
+   "tout, at -0.3370 -0.0732 0.9386, facing -0.3432 -0.1593 0.9257, for 16",
+   "cook, at -0.4390 -0.0983 0.8931, facing -0.4202 -0.0939 0.9026, for 42, snap"
+  ]
+ }
+}

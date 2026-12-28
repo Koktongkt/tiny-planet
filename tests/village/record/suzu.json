@@ -1,0 +1,78 @@
+{
+ "villager": "miller girl",
+ "name": "Suzu",
+ "placeInList": 19,
+ "invitations": {
+  "meadow grain": "look, at -0.9623 0.2711 0.0208, facing -0.9693 0.2451 0.0199",
+  "meadow flowers": "look, at -0.8861 0.4363 0.1566, facing -0.8959 0.4158 0.1564",
+  "meadow feed": "look, at -0.8991 0.4188 0.1272, facing -0.8959 0.4158 0.1564",
+  "meadow rest": "sit, at -0.8735 0.4670 0.1374, facing -0.8959 0.4158 0.1564",
+  "meadow watch": "look, at -0.8731 0.4679 0.1374, facing -0.8959 0.4158 0.1564",
+  "meadow stroll": "look, at -0.9061 0.4149 -0.0821, facing -0.9693 0.2451 0.0199",
+  "meadow sunset": "sit, at -0.7853 0.5563 0.2718, facing -0.9693 0.2451 0.0199"
+ },
+ "days": {
+  "dry": {
+   "repeats": 4,
+   "days": "95dd1ad 95dd1ad 95dd1ad 3099350"
+  },
+  "drizzle": {
+   "repeats": 1,
+   "days": "af736ec"
+  },
+  "rain": {
+   "repeats": 1,
+   "days": "af736ec"
+  }
+ },
+ "pages": {
+  "3099350": "06:00 mill-01015f4 | 09:24 mill-aa228cc | 16:47 mill-b5d5aa4 | 19:27 mill:inside-2e2e1f8 | 04:26 mill-01015f4",
+  "95dd1ad": "06:00 mill-01015f4 | 09:24 mill-283454b | 16:47 mill-b5d5aa4 | 19:27 mill:inside-2e2e1f8 | 04:26 mill-01015f4",
+  "af736ec": "06:00 mill:shelter-14bf684 | 19:27 mill:inside-2e2e1f8 | 04:26 mill:shelter-14bf684"
+ },
+ "routines": {
+  "mill-01015f4": [
+   "count, at -0.7924 0.4476 -0.4144, facing -0.7495 0.5468 -0.3732, for 6, snap",
+   "fill, at -0.7719 0.4511 -0.4480, facing -0.7608 0.4193 -0.4954, for 6, carry can, snap",
+   "sprinkle, at -0.6370 0.4301 -0.6397, facing -0.6129 0.4516 -0.6484, for 6, carry can, snap",
+   "wind, at -0.7974 0.4432 -0.4096, facing -0.8129 0.4475 -0.3728, for 6, carry pin, snap",
+   "stamp, at -0.8011 0.5088 -0.3151, facing -0.8135 0.4844 -0.3217, for 8, snap"
+  ],
+  "mill-283454b": [
+   "stamp, at -0.8011 0.5088 -0.3151, facing -0.8135 0.4844 -0.3217, for 8, snap",
+   "nose, at -0.8000 0.4440 -0.4035, facing -0.8129 0.4475 -0.3728, for 7, snap",
+   "lift, at -0.8008 0.4442 -0.4017, facing -0.8129 0.4475 -0.3728, for 6, snap",
+   "haul, at -0.6846 0.4758 -0.5523, facing -0.6319 0.5227 -0.5722, for 4, carry small, snap",
+   "fill, at -0.7719 0.4511 -0.4480, facing -0.7608 0.4193 -0.4954, for 6, carry can, snap",
+   "sprinkle, at -0.6370 0.4301 -0.6397, facing -0.6129 0.4516 -0.6484, for 6, carry can, snap",
+   "wind, at -0.7974 0.4432 -0.4096, facing -0.8129 0.4475 -0.3728, for 6, carry pin, snap",
+   "run, at -0.8596 0.4189 -0.2925, facing -0.8897 0.4247 -0.1679, for 3, carry pin, snap",
+   "chase, at -0.8599 0.4597 -0.2218, facing -0.8505 0.4968 -0.1727, for 4, snap",
+   "grass, at -0.8350 0.5087 -0.2100, facing -0.8879 0.4010 -0.2254, for 7, snap"
+  ],
+  "mill-b5d5aa4": [
+   "count, at -0.7924 0.4476 -0.4144, facing -0.7495 0.5468 -0.3732, for 6, snap",
+   "sit, at -0.7975 0.5682 -0.2028, facing -0.8492 0.5016 -0.1650, for 23, bench -0.7944 0.5759 -0.1932, snap",
+   "breeze, at -0.6705 0.4628 -0.5799, facing -0.7191 0.3967 -0.5705, for 8, snap"
+  ],
+  "mill:inside-2e2e1f8": [
+   "inside, at -0.6705 0.4628 -0.5799, facing -0.7191 0.3967 -0.5705, snap"
+  ],
+  "mill-aa228cc": [
+   "stamp, at -0.8011 0.5088 -0.3151, facing -0.8135 0.4844 -0.3217, for 8, snap",
+   "nose, at -0.8000 0.4440 -0.4035, facing -0.8129 0.4475 -0.3728, for 7, snap",
+   "lift, at -0.8008 0.4442 -0.4017, facing -0.8129 0.4475 -0.3728, for 6, snap",
+   "haul, at -0.6846 0.4758 -0.5523, facing -0.6319 0.5227 -0.5722, for 4, carry small, snap",
+   "fill, at -0.7719 0.4511 -0.4480, facing -0.7608 0.4193 -0.4954, for 6, carry can, snap",
+   "sprinkle, at -0.6370 0.4301 -0.6397, facing -0.6129 0.4516 -0.6484, for 6, carry can, snap",
+   "wind, at -0.7974 0.4432 -0.4096, facing -0.8129 0.4475 -0.3728, for 6, carry pin, snap",
+   "run, at -0.8596 0.4189 -0.2925, facing -0.8897 0.4247 -0.1679, for 3, carry pin, snap",
+   "chase, at -0.8599 0.4597 -0.2218, facing -0.8505 0.4968 -0.1727, for 4, snap",
+   "grass, at -0.8350 0.5087 -0.2100, facing -0.8879 0.4010 -0.2254, for 7, snap",
+   "run, at -0.3507 -0.0687 0.9340, facing -0.2143 -0.0769 0.9737, for 12, carry pin, snap"
+  ],
+  "mill:shelter-14bf684": [
+   "shelter, at -0.6705 0.4628 -0.5799, facing -0.7191 0.3967 -0.5705, snap"
+  ]
+ }
+}
