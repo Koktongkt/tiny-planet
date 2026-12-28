@@ -1,24 +1,15 @@
-import { voices, emotions, renderVoice, sampleRate } from './villagerVoices.js'
+import { voices, renderVoice, sampleRate } from './villagerVoices.js'
 import { spatial } from './spatial.js'
+import { delivery } from './conversation.js'
 
 export function expression(lines, page) {
-  const text = lines?.pages?.[page] || ''
-  if (lines?.gift) return ({love:'happy',like:'happy',dislike:'sad',neutral:'chat'})[lines.gift] || 'chat'
-  const hint = lines?.emotions?.[page]
-  if (emotions.includes(hint)) return hint
-  if (!page) return 'hello'
-  if (/\b(ha ha|hehe|heh|giggl\w*|tickles|laugh\w*|funny)\b/i.test(text)) return 'laugh'
-  if (/\b(oops|wow|goodness|whoa|surprise)\b|\boh!|!\?|\?!/i.test(text)) return 'surprise'
-  if (/\b(sorry|sad|disappointed|miss you|too bad)\b/i.test(text)) return 'sad'
-  if (text.includes('?')) return 'curious'
-  if (text.includes('!')) return 'happy'
-  return 'chat'
+  return delivery(lines, page).feeling
 }
 
 export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
   let live, actor, lines, page, last = -Infinity, bye, take = 0
   const cache = new Map()
-  let pending
+  let pending, previous
   function stop() {
     if (pending) {
       clearTimeout(pending.timer)
@@ -30,7 +21,7 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
     live.source.stop(t+.025)
     live = null
   }
-  function play(speaker, feeling, place) {
+  function play(speaker, {feeling, level}, place) {
     const key=speaker.key
     const clip=recordings?.clip(key, feeling)
     const variant = take++ % 3
@@ -48,8 +39,9 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
     source.connect(g)
     if (p) { g.connect(p); p.connect(bus); p.pan.value = place.pan*.65 }
     else g.connect(bus)
-    g.gain.value = .59*place.gain
-    live = {source,g,p,actor:speaker}
+    const gain = .59 * level
+    g.gain.value = gain*place.gain
+    live = {source,g,p,gain,actor:speaker}
     source.onended = () => {
       if (live?.source === source) live = null
       source.disconnect(); g.disconnect(); p?.disconnect()
@@ -57,6 +49,7 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
     last = ctx.currentTime
     if (clip) source.start(last,clip.offset,clip.duration)
     else source.start(last)
+    previous = feeling
   }
   function available(speaker) {
     return speaker.ready !== false && speaker.obj?.visible !== false && (speaker.n || speaker.obj?.position)
@@ -67,8 +60,9 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
     const closing = !who && T?.farewell && T.farewell !== bye && T.farewell === actor?.key
     const changed = who !== actor || lines !== T?.lines || page !== T?.page
     const starting = who && (who !== actor || lines !== T?.lines)
+    if (starting) previous = undefined
     const speaker = who || (closing ? actor : pending?.speaker || live?.actor)
-    const key = (who || closing || pending) ? speaker?.key : socialKey || T?.near?.key
+    const key = (who || closing || pending) ? speaker?.key : socialKey || T?.near?.key || T?.beside?.key
     const loading = recordings?.warm(allowed ? key : null)
     actor = who; page = T?.page; lines = T?.lines; bye = T?.farewell
     if ((!who && !closing && changed) || !speaker || !Object.hasOwn(voices,speaker.key) || !allowed) {
@@ -78,6 +72,9 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
 
     // Retain only the current cue while a nearby walker finishes becoming
     // visible or its recording loads. Never queue missed pages or a muted cue.
+    // A writer can put the farewell on the final page. Let that take
+    // finish when the player taps through, without starting it again.
+    if (closing && previous === 'bye' && !pending) return
     if (changed || closing) {
       if (!starting && ctx.currentTime-last < .39) {
         if (!who || !live) stop()
@@ -85,7 +82,8 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
       }
       const advancing = pending && !starting && !closing
       stop()
-      pending = { speaker, feeling: closing ? 'bye' : expression(lines,page), until: ctx.currentTime+.35 }
+      const reaction = closing ? {feeling:'bye', level:1} : delivery(lines,page,previous)
+      pending = { speaker, reaction, until: ctx.currentTime+.35 }
       // If the old page never sounded, let a rapid tap sequence settle for
       // one tick. The current page can still respond once the bank arrives.
       if (advancing) return
@@ -98,7 +96,7 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
     const place = spatial(L.n,speaker.n || speaker.obj?.position,L.right,radius,2.8)
     if (!place.gain) { stop(); return }
     if (live) {
-      live.g.gain.setTargetAtTime(.59*place.gain,ctx.currentTime,.06)
+      live.g.gain.setTargetAtTime(live.gain*place.gain,ctx.currentTime,.06)
       live.p?.pan.setTargetAtTime(place.pan*.65,ctx.currentTime,.06)
     }
     if (!pending) return
@@ -120,7 +118,7 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
         return
       }
       pending = null
-      play(speaker,cue.feeling,cue.place)
+      play(speaker,cue.reaction,cue.place)
     }
     if (!loading || ctx.currentTime >= cue.until) start()
     else {

@@ -407,7 +407,8 @@ export function buildLines(key, ctx) {
   const act = activityLine(ctx.recent, p); if (act && Math.random() < 0.85) pages.push(act)
   // routine-stage line when the walker has one (hoe, knead, sell, nap…)
   const stage = ctx.stage && L[ctx.stage] ? fresh(key + ctx.stage, L[ctx.stage]) : null
-  if(stage&&(key==='cap boy'||key==='tall teen'||key==='masaru'||key==='mitsuki'||key==='koharu'))pages.unshift(stage)
+  const routineFirst = stage && (key==='cap boy'||key==='tall teen'||key==='masaru'||key==='mitsuki'||key==='koharu')
+  if (routineFirst) pages.unshift(stage)
   else if (stage && Math.random() < 0.9) pages.push(stage)
   const own = pick(pool(L, ctx.period, 'any')); pages.push(own)
   // a second personal line for richer chats
@@ -417,5 +418,10 @@ export function buildLines(key, ctx) {
   }
   if (Math.random() < 0.55) pages.push(pick([`I do love ${p.fav}.`, `You know what makes me happy? ${p.fav[0].toUpperCase() + p.fav.slice(1)}.`, `If you ever find yourself near ${p.fav}, think of me.`]))
   if (ctx.period === 'night' && Math.random() < 0.6) pages.push(pick(['Off you go, then. Sleep well.', 'Get home safe. The lanterns will light your way.']))
-  return { name: p.name, role: p.role, pages }
+  // Keep the established page order and identify the real greeting even
+  // when a routine or a friendship remark precedes it.
+  const friendshipPage = ctx.friendship ? 1 : undefined
+  if (ctx.friendship) pages.splice(friendshipPage, 0, ctx.friendship)
+  const greetingPage = routineFirst ? (ctx.friendship ? 2 : 1) : 0
+  return { name: p.name, role: p.role, pages, greetingPage, friendshipPage }
 }

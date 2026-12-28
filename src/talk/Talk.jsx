@@ -27,17 +27,16 @@ function close(finished = false) {
   TALK.open.w.talking = false; TALK.open = null; TALK.lines = null; setHideStick(false); bump() }
 function open(npc) {
   const rot = window.__rot || { a: 0.4 }
-  const L = buildLines(npc.key, { period: periodAt(rot.a), weather: weatherFor(G.s.day || 0), recent: recentActivity(), stage: npc.stage })
-  // Stage B: a friendship line (unlocked by hearts) after the greeting
-  const sb = window.__sb, hl = sb && sb.Fr.heartLine(G.s.friends.list[npc.key]); if (hl) L.pages.splice(1, 0, hl)
+  const sb = window.__sb, friendship = sb?.Fr.heartLine(G.s.friends.list[npc.key])
+  const L = buildLines(npc.key, { period: periodAt(rot.a), weather: weatherFor(G.s.day || 0), recent: recentActivity(), stage: npc.stage, friendship })
   TALK.farewell = null; TALK.open = npc; TALK.lines = L; TALK.page = 0; npc.w.talking = true; setHideStick(true); TALK.onOpen && TALK.onOpen(); sb && sb.meet && sb.meet(npc.key); bump()
 }
 // Stage B gifts: G near a villager or the Gift button in the dialogue opens Studio's GiftPicker (systems/Panels.jsx)
 function gift(npc) { if (!npc || !window.__sb) return; close(); window.__sb.openGift(npc.key) }
-// after a gift she answers in the dialogue box (one page)
+// Gift and social replies are responses, even on their first page.
 if (typeof window !== 'undefined') window.__sbSay = (key, r) => { const npc = talkActor(key); if (!npc) return
   const p = PROFILES[key] || {}, say = { love: `Oh! For me? I love this!`, like: `How thoughtful. Thank you!`, neutral: `Oh… thank you, I suppose.`, dislike: `Hmm. That's… not really for me.` }[r.kind]
-  TALK.farewell = null; TALK.open = npc; TALK.lines = { name: p.name || 'Villager', role: p.role || '', gift: r.kind, pages: [r.line||say] }; TALK.page = 0; npc.w.talking = true; setHideStick(true); bump() }
+  TALK.farewell = null; TALK.open = npc; TALK.lines = { name: p.name || 'Villager', role: p.role || '', gift: r.kind, greetingPage: -1, emotions: [r.emotion], pages: [r.line||say] }; TALK.page = 0; npc.w.talking = true; setHideStick(true); bump() }
 function advance() { if (!TALK.open) return; if (TALK.page < TALK.lines.pages.length - 1) { TALK.page++; bump() } else close(true) }
 if (typeof window !== 'undefined') window.__openTalk = () => { const n = TALK.near || (window.__npcs || []).find(c => c.ready && c.obj); if (n) open(n) }
 const subs = new Set(); function bump() { for (const f of subs) f(); emitNear() } // + the phone Gather button's glow

@@ -113,3 +113,47 @@ test('a slow first load plays one fallback and never doubles it on decode',async
   tick(.5)
   assert.equal(plays.length,1)
 })
+
+test('only heard reactions influence the next page, with a fresh start for each conversation',()=>{
+  const {T,who,plays,tick} = session()
+  who.key='toddler'
+  T.lines={pages:['Hello','Wow!','Acorn!','Up! Up!','Big tree! Biiig!']}
+  tick(0)
+  T.page=1;tick(.15) // suppressed
+  T.page=2;tick(.7)
+  T.page=3;tick(1.5)
+  T.page=4;tick(2.3)
+  T.lines={pages:['Acorn!'],greetingPage:-1};T.page=0;tick(3)
+  assert.deepEqual(plays,['hello','happy','chat','surprise','happy'].map(x=>'toddler/'+x))
+})
+
+test('an authored goodbye finishes once, even on an immediate final tap',()=>{
+  for (const end of [.1,.8]) {
+    const {T,plays,tick} = session()
+    T.lines={pages:['Goodnight.'],emotions:['bye']}
+    tick(0)
+    T.open=null;T.lines=null;T.farewell='angler'
+    tick(end);tick(end+1)
+    assert.deepEqual(plays,['angler/bye'])
+  }
+})
+
+test('the gift picker can hide the talk bubble without dropping the nearby voice',()=>{
+  const {T,who,plays,tick,warm} = session()
+  T.open=null;T.lines=null;T.beside=who
+  tick(0)
+  T.beside=null;tick(1)
+  assert.deepEqual(warm,['angler',undefined])
+  assert.deepEqual(plays,[])
+})
+
+test('a quiet reaction stays quiet on subsequent spatial updates',()=>{
+  const {T,tick,ctx} = session()
+  const history=[]
+  ctx.createGain=()=>({connect(){},disconnect(){},gain:{
+    set value(v){history.push(v)},setTargetAtTime(v){history.push(v)}
+  }})
+  T.lines={pages:['Shh!'],greetingPage:-1}
+  tick(0);tick(.1)
+  assert.deepEqual(history,[.59*.86,.59*.86])
+})
