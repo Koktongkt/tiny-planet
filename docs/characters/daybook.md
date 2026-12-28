@@ -38,7 +38,7 @@ different day every day. It is the pilot for the other villagers, so read this b
 ## Adding an activity
 
 1. Add the pose to `activityPoses`, check it in the studio with motion (`t` and `span`), and show KT.
-2. Add the activity with a spot from `verge`, `spot` or `onHouse`. Keep it on level, dry ground, off the road. `dayRoute`
+2. Add the activity with a spot from `verge`, `spot` or `onHouse`. Keep it on level, dry ground, off the road and outside her yard fence (the unit test checks both the stops and the walks). `dayRoute`
    leaves the road where the ground between is dry.
 3. Add at least three lines for its `stage`.
 4. If something touches something, add the frame to `hobbySound` so the sound and the movement share a clock.
