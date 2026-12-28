@@ -7,6 +7,7 @@ import { hobbySound, KICK, KICK_AT } from '../../src/animation/hobby.js'
 import { hobbySounds, renderHobby } from '../../src/audio/hobbyClips.js'
 import { entersWater } from '../../src/world/playerWater.js'
 import { crossesMarketFence } from '../../src/world/square.js'
+import { crossesYardFence, inYard } from '../../src/home/fenceWorld.js'
 import { periodAt } from '../../src/talk/state.js'
 import { stops } from '../../src/npc/lakeVisits.js'
 import { PROFILES } from '../../src/talk/profiles.js'
@@ -112,4 +113,15 @@ test('sounds follow the pose clock and are made in code', () => {
   assert.equal(kicks.length, 6); kicks.forEach((k, i) => assert.ok(Math.abs(k.t - KICK_AT - i * KICK) < 0.03))
   assert.equal(hobbySound({ pose: 'paint', t: 1, u: 0, talking: true }), undefined)
   for (const name of hobbySounds) for (let v = 0; v < 3; v++) { const x = renderHobby(name, v); assert.ok(x.every(Number.isFinite)); assert.ok(Math.max(...x) <= 0.81 && Math.abs(x.at(-1)) < 1e-6) }
+})
+test('nobody stops in her yard or walks through her fence', () => {
+  const nav = (a, b) => [b]
+  for (const key of keys) {
+    const plan = Object.values(dayPlan(key)).flat()
+    for (const s of plan) assert.ok(!inYard(s.n), `${key} ${s.stage} stands in her yard`)
+    for (const a of plan) for (const b of plan) {
+      let from = a.n
+      for (const to of dayRoute(a.n, b.n, nav)) { assert.ok(!crossesYardFence(from, to), `${key}: ${a.stage} to ${b.stage}`); from = to }
+    }
+  }
 })

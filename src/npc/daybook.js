@@ -9,6 +9,7 @@
 import { Vector3 } from 'three'
 import { R, pathDir, zv, ZONES } from '../world.js'
 import { onHouse, LAMPS } from '../world/village.js'
+import { crossesYardFence } from '../home/fenceWorld.js'
 import { SLOTS, slotPoint, spot, inSquare, crossesMarketFence } from '../world/square.js'
 import { entersWater } from '../world/playerWater.js'
 import { commute, northernRoute } from './northDays.js'
@@ -38,7 +39,7 @@ const hunt = (id, pts) => {
 const ball = (id, n, at) => one(id, 'ball', leg(n, at, [['kick', 11.2], ['ball', 3.6], ['kick', 8], ['ball', 5]], 104, { carry: 'ball' }))
 const ants = (id, n, at) => one(id, 'ants', leg(n, at, [['ants', 200]], 92, { carry: 'free' }))
 const jar = (id, n, at) => one(id, 'jar', leg(n, at, [['jar', 12], ['free', 3], ['jar', 9], ['net', 4]], 88, { carry: 'net' }))
-const porchS = onHouse(1, 0.2, 0.86), yardS = verge(0.1, 1.6)
+const porchS = onHouse(1, 0.2, 0.86), laneS = verge(0.1, -0.8) // over the road from her gate: her yard is hers
 // a third of a unit behind a path lantern, looking up at it with the road beyond
 const lampAt = i => {
   const l = LAMPS[i], road = new Vector3(); let best = 9
@@ -47,12 +48,12 @@ const lampAt = i => {
 }
 const moths = i => one('moths-' + i, 'moths', leg(lampAt(i), LAMPS[i], [['stalk', 6], ['jar', 10], ['free', 3], ['stalk', 5], ['jar', 8]], 88, { carry: 'jar' }))
 const sota = {
-  hunts: [hunt('hunt-home', [[0, 1.6], [0.05, 1.6], [0.02, 1.25]]), hunt('hunt-village', [[5.6, -1.6], [5.65, -1.2], [5.6, -1.2]]),
+  hunts: [hunt('hunt-home', [[-0.02, -0.9], [0.03, -0.8], [0, -1.3]]), hunt('hunt-village', [[5.6, -1.6], [5.65, -1.2], [5.6, -1.2]]),
     hunt('hunt-lake', [[1, 1.6], [1.05, 1.2], [1, 1.2]]), hunt('hunt-meadow', [[5.1, -1.1], [5.15, -0.9], [5.2, -1.1]])],
-  balls: [ball('ball-square', spot(1.62, 1.05), spot(0.95, 1.55)), ball('ball-gate', verge(6.2, 1.2), verge(6.2, 0.4)), ball('ball-home', yardS, porchS)],
+  balls: [ball('ball-square', spot(1.62, 1.05), spot(0.95, 1.55)), ball('ball-gate', verge(6.1, 0.8), verge(6.1, 0.1)), ball('ball-home', laneS, porchS)],
   ants: [ants('ants-home', verge(0.05, -1.2), pathDir(0.05).normalize()), ants('ants-harbour', verge(1.45, 0.9), verge(1.45, 1.6)), ants('ants-village', verge(5.62, -0.72), verge(5.66, -1.6))],
   jars: [jar('jar-square', spot(1.35, 3.85), SLOTS.well.n), jar('jar-green', verge(6.05, 0.95), pathDir(6.05).normalize())],
-  five: one('five-more', 'fiveMore', leg(yardS, porchS, [['kick', 9.6], ['ball', 4]], 66, { carry: 'ball' })),
+  five: one('five-more', 'fiveMore', leg(laneS, porchS, [['kick', 9.6], ['ball', 4]], 66, { carry: 'ball' })),
   moths: [moths(0), moths(2), moths(3)],
   snail: one('snail', 'snail', leg(onHouse(1, -0.4, 1.0), onHouse(1, -0.9, 1.5), [['jar', 11], ['free', 5]], 80, { carry: 'free' })),
   home: one('home', 'inside', leg(porchS, onHouse(1, 0, 0), [['free', 1]], Infinity, { carry: 'free', brisk: true, inside: true })),
@@ -69,7 +70,7 @@ const ren = {
     leg(porchR, onHouse(2, 0, 0), [['free', 60]], 34, { inside: true }),
   ], { first: true }),
   paints: [paint('paint-lake', verge(1.1, 0.7), lake), paint('paint-mill', verge(4.12, 0.9), MILL), paint('paint-boats', verge(2.2, -0.9), harbour), paint('paint-bridge', verge(0.52, 0.55), pathDir(0.46).normalize())],
-  sketches: [sketch('sketch-noodles', spot(1.2, 0.72), SLOTS.daikichi.n), sketch('sketch-square', spot(1.5, 4.2), SLOTS.well.n), sketch('sketch-green', verge(0.15, 1.6), porchS),
+  sketches: [sketch('sketch-noodles', spot(1.2, 0.72), SLOTS.daikichi.n), sketch('sketch-square', spot(1.5, 4.2), SLOTS.well.n), sketch('sketch-green', verge(0.15, -0.9), porchS),
     sketch('sketch-tree', verge(2.8, -0.9), zv(ZONES.giant)), sketch('sketch-meadow', verge(5, -0.9), zv(ZONES.meadow))],
   dusk: paint('paint-dusk', verge(1.3, 0.9), lake),
   stars: [sketch('stars-home', onHouse(2, 0.4, 1.3), onHouse(2, 0.4, 4), 'stars', 96), sketch('stars-bridge', verge(0.55, 0.7), verge(0.55, 3), 'stars', 96)],
@@ -113,8 +114,8 @@ export function dayPlan(key) {
   return Object.fromEntries(['morning', 'day', 'evening', 'night'].map(per => [per, stops([...o[per], ...(per === 'morning' ? o.rain : [o.home])])]))
 }
 
-// Where to leave the road for a spot: the nearest point with dry, open ground all the way between.
-const clear = (a, b) => !entersWater(a, b) && !crossesMarketFence(a, b)
+// Where to leave the road for a spot: the nearest point with dry, open ground all the way between, round her fence too.
+const clear = (a, b) => !entersWater(a, b) && !crossesMarketFence(a, b) && !crossesYardFence(a, b)
 const road = Array.from({ length: 240 }, (_, j) => pathDir(j * Math.PI / 120).normalize()), joins = new WeakMap()
 function join(n, fixed) { // `from` is the walker's live position, so only a stop's answer is worth keeping
   if (fixed && joins.has(n)) return joins.get(n)

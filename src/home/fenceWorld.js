@@ -30,3 +30,7 @@ export function routeDogYard(from,to,open) {
   const a=local(from), b=to.dot(HOME_N()) < 0.9 ? GATE_POINTS.out : local(to), goal=dogYardWaypoint(a,b,open)
   return goal===b && b!==GATE_POINTS.out ? to : onHouse(0,...goal)
 }
+/** a villager's straight hop from a to b would go through her fence or gate */
+export function crossesYardFence(a, b, radius = 0.1) {
+  return a.dot(HOME_N()) > 0.9 && b.dot(HOME_N()) > 0.9 && fenceBlocked(local(a), local(b), false, radius)
+}
