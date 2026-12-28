@@ -5,6 +5,8 @@ import { banks, order } from './reactionIndex.js'
 const urls = import.meta.glob('./reactions/*.mp3', { eager:true, query:'?url', import:'default' })
 export function recordedReactions(ctx) {
   const cache = new Map(), retryAt = new Map()
+  // Keep only small take IDs across evictions, never decoded audio.
+  const alternateNext = new Set()
   let request
   function cancel() {
     request?.controller.abort()
@@ -29,8 +31,17 @@ export function recordedReactions(ctx) {
   }
   function clip(key,feeling) {
     const buffer=cache.get(key)
-    const span=banks[key]?.spans[order.indexOf(feeling)]
-    if (buffer && span) return {buffer,offset:span[0],duration:span[1]}
+    if (!buffer) return
+    const bank=banks[key]
+    let span=bank.spans[order.indexOf(feeling)]
+    if (!span) return
+    const alt=bank.alternates?.[feeling]
+    if (alt) {
+      const id=key+'/'+feeling
+      if (alternateNext.delete(id)) span=alt
+      else alternateNext.add(id)
+    }
+    return {buffer,offset:span[0],duration:span[1]}
   }
-  return { warm, clip, dispose(){ cancel();cache.clear();retryAt.clear() } }
+  return { warm, clip, dispose(){ cancel();cache.clear();retryAt.clear();alternateNext.clear() } }
 }

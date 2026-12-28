@@ -113,13 +113,25 @@ The browser shares the two existing noise buffers and schedules short bursts ahe
 
 ## Milestone G • Villager voices
 
-26. Use one dialogue voice at a time on the Villagers control. Keep the wordless clips independent of music. Preload only the nearby speaker. Retain at most two decoded mono banks. Use the local vowel fallback if the bank is unavailable after 220 ms. Cache at most 16 fallback clips.
+26. Use one dialogue voice at a time on the Villagers control. Keep the wordless clips independent of music. Preload only the nearby speaker. Retain at most two decoded mono banks. Use the local vowel fallback if the bank is unavailable after 350 ms. Cache at most 16 fallback clips.
 27. Key profiles by the stable dialogue ID. Check both the movement cast and dialogue profiles on every release, including the store keeper, farm family and harbour merchants. Keep each resident's register, resonance, timing and greeting consistent between scenes.
 28. Trigger one greeting when opening a conversation and a brief reaction on page changes. Play a farewell on completion. Dismissal, scene changes and gifting cancel the conversation without a farewell.
 29. Prefer explicit gift outcomes for delight or disappointment. The current English dialogue uses punctuation and text cues for questions, surprise, laughter and other responses. Localized scripts should provide equivalent expression tags.
 30. Project the speaker onto camera right, taper to silence at 2.8 world units and cancel when the actor becomes unavailable. Suppress rapid repeats within 390 ms. Never replay queued pages on resume. Keep nearby work and incidental social interactions independent of dialogue.
 
-The review build includes 26 voice banks with eight clips each. Grandma Fuku has a revised older voice. Ume, Momo and Suzu use the existing procedural voices pending replacements. Each platform should map the same IDs and offsets in reactionIndex.js to greeting, reply, curiosity, delight, laughter, surprise, disappointment and farewell. Cancel pending audio on interruption and discard stale loads.
+### Conversation voice review
+
+Use the existing dialogue keys, including `angler` for Jiro. The dialogue writer can add an optional `emotions` array aligned with `pages`. For example, `{pages: ['…','…','…'], emotions: ['hello','curious','laugh']}` works regardless of language. Use `hello`, `chat`, `curious`, `happy`, `laugh`, `surprise`, `sad` or `bye`. Gift outcomes take precedence. Missing or unrecognized hints leave the existing greeting and text inference in place. Normal completion already plays a farewell.
+
+All 29 residents, including Momo and Koharu, have an approved mono bank in [reactionIndex.js](../src/audio/reactionIndex.js). Each has eight primary reactions and alternate greetings, replies, questions and laughs. Read offsets and durations in seconds. Rotate takes independently per speaker and emotion at the recorded speed and pitch. Keep only take flags across bank eviction. The session owns and releases the two decoded banks. Keep the nearby speaker warm while choosing a gift.
+
+[Conversation delivery](../src/audio/conversation.js) matches individual readings to complete lines, independent of page order. A rewrite falls back to text cues unless it provides a tag. Keep quiet lines at 86% of ordinary dialogue gain and give strong automatic reactions a quieter reply between them. Only heard cues affect the next page. Authored tags and gifts retain their intended delivery. Avoid adding a second goodbye after a tagged farewell.
+
+[buildLines](../src/talk/profiles.js) identifies the greeting and optional friendship page after assembling routines. For a response without a greeting use `greetingPage: -1`. A one-page social reply can set `emotion` in the object passed to `__sbSay`. Keep stage remarks, greetings, and friendship lines in their original order.
+
+Hoshino also speaks on entering Give and after a successful handover at his staffed desk. The visible indoor curator uses the same bank as the outdoor scholar. Opening Museum from an outdoor conversation uses a short reply and keeps the outdoor distance check. Browsing exhibits, returning to Give and leaving items in the unattended ledger do not call his voice. Donation effects remain independent.
+
+If a nearby actor is still becoming visible, give the current cue the same 350 ms window as the first decode. A new page, dismissal, mute or interruption invalidates pending playback. Never replay missed pages. Validate a cold greeting and two neutral replies at the lake, rapid taps, switching villagers and a muted return. Confirm audible consonants on a small speaker with background layers enabled. Run `node --test tests/unit/{conversation,dialogue-voice,recorded-reactions,villager-voices}.test.mjs` before review.
 
 ## Milestone F • Animal events
 

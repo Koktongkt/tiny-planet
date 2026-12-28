@@ -52,7 +52,7 @@ export function villageLife(ctx,sounds,recordings,radius){
   let pending,next=0,blocked=false
   function tick(L,w){
     const talk=w.__talk,now=ctx.currentTime
-    if(!sounds.enabled()||L.inside||L.mode==='orbit'||talk?.open||w.__fishSt){
+    if(!sounds.enabled()||L.inside||L.mode==='orbit'||talk?.open||talk?.desk||w.__fishSt){
       pending=null;blocked=true
       return
     }
