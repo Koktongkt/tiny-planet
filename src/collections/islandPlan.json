@@ -143,5 +143,11 @@
   {"id": "heather_broom", "name": "Heather broom", "category": "Furniture & decor", "station": "Workbench", "purpose": "Lean a hillside broom by the door", "needs": [["heather", 3], ["wood", 1], ["flax", 1]]},
   {"id": "cloud_shortcake", "name": "Cloudberry shortcake", "category": "Meals & snacks", "station": "Bakery oven", "purpose": "Pack a picnic for the top of the stones", "needs": [["cloudberry", 3], ["flour", 2], ["honey", 1]]},
   {"id": "heather_blanket", "name": "Heather wool blanket", "category": "Furniture & decor", "station": "Sewing table", "purpose": "Fold the hillside's colours over a chair", "needs": [["yarn", 2], ["heather", 2]]},
-  {"id": "white_frame", "name": "Framed lucky heather", "category": "Furniture & decor", "station": "Workbench", "purpose": "Hang a lucky find where everyone can see it", "needs": [["white_heather", 1], ["glass", 1], ["board", 1]]}
+  {"id": "white_frame", "name": "Framed lucky heather", "category": "Furniture & decor", "station": "Workbench", "purpose": "Hang a lucky find where everyone can see it", "needs": [["white_heather", 1], ["glass", 1], ["board", 1]]},
+  {"id": "clam_chowder", "name": "Clam chowder", "category": "Meals & snacks", "station": "Kitchen", "purpose": "Warm cold toes after a day on the sand", "needs": [["clam", 2], ["onion", 1], ["water", 1]]},
+  {"id": "pine_nuts", "name": "Salted pine nuts", "category": "Meals & snacks", "station": "Kitchen", "purpose": "Fill a paper cone for the walk along the shore", "needs": [["pinecone", 2], ["salt", 1]]},
+  {"id": "beach_mat", "name": "Woven beach mat", "category": "Furniture & decor", "station": "Sewing table", "purpose": "Bring a sunny patch of beach indoors", "needs": [["beach_grass", 3], ["yarn", 1]]},
+  {"id": "dollar_mobile", "name": "Sand dollar mobile", "category": "Furniture & decor", "station": "Workbench", "purpose": "Let the day's best find turn in the breeze", "needs": [["sand_dollar", 1], ["driftwood", 1], ["reed", 1]]},
+  {"id": "holly_wreath", "name": "Sea holly wreath", "category": "Furniture & decor", "station": "Workbench", "purpose": "Hang the blue of the dunes on a door", "needs": [["sea_holly", 2], ["beach_grass", 1]]},
+  {"id": "glass_lantern", "name": "Sea glass lantern", "category": "Furniture & decor", "station": "Workbench", "purpose": "Light a corner in the colours of the sea", "needs": [["glass", 2], ["wax", 1], ["beach_grass", 1]]}
 ]

@@ -592,7 +592,7 @@
   "heather": {
     "name": "Heather",
     "zone": "Heather rocks",
-    "note": "A springy sprig from the hillside by the stacked stones. It keeps its colour when it dries."
+    "note": "A springy sprig from the lawn by the stacked stones. It keeps its colour when it dries."
   },
   "white_heather": {
     "name": "Lucky white heather",
@@ -603,5 +603,20 @@
     "name": "Cloudberry",
     "zone": "Heather rocks",
     "note": "A soft amber berry that tastes of honey and sunshine. It grows low between the stones."
+  },
+  "sea_holly": {
+    "name": "Sea holly",
+    "zone": "Sandy coast",
+    "note": "A silver-blue thistle from the dunes. It looks sharp, but it dries beautifully."
+  },
+  "beach_grass": {
+    "name": "Beach grass",
+    "zone": "Sandy coast",
+    "note": "Long, tough blades that hold the dunes together. Good for weaving."
+  },
+  "sand_dollar": {
+    "name": "Sand dollar",
+    "zone": "Sandy coast",
+    "note": "One washes up each day, and never in the same place. The star on it is its own."
   }
 }

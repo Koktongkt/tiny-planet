@@ -20,15 +20,15 @@ export function gather(item, n, take, i = 0) {
   hand.item = item; hand.i = i
 }
 const hand = { item: '', i: 0 }
-/** has her hand just closed on this one? */
-export const inHand = (item, i = 0) => hand.item === item && hand.i === i && ACT.stow?.sp.item === item && !!ACT.stow.gripped
+/** has her hand just closed on this one? whole: the piece on the ground is the find itself, so the one she lifts takes over as she reaches */
+export const inHand = (item, i = 0, whole = false) => hand.item === item && hand.i === i && ACT.stow?.sp.item === item && (whole || !!ACT.stow.gripped)
 /** what the shared find cue (collections/findCue.js) needs to know of each clump; a place gives one to its prompt as `find`.
  *  out: for one that grows out of a wall or a stump, how far in front of it its glint sits; the others have theirs above the grass.
  *  wide: wider than she is, so it needs no golden shape drawn over her while she stands in front of it */
 export const findsAt = (item, at, { out = 0, wide = false } = {}) => at.map((m, i) => ({ id: `${item}-${i}`, item, out, wide, zone: out ? 'open' : 'meadow', spin: i * 2.4, pos: new THREE.Vector3().setFromMatrixPosition(m), show: null, model: null, lit: false }))
 /** at: where each one stands (matrices). finds: findsAt(…). there(i): is it still growing? It leaves the ground as her hand closes on it.
  *  The cue lights one object, so the clump it is on steps out of the instances as a model of its own (show) for as long as it is asked for */
-export function Growing({ item, prop, at, finds, there }) {
+export function Growing({ item, prop, at, finds, there, whole }) {
   const shown = useRef('')
   const set = useMemo(() => propInstances(prop, {}, at, { cull: true }), [prop, at])
   useEffect(() => () => set.children.forEach(m => m.isInstancedMesh && m.dispose()), [set])
@@ -41,7 +41,7 @@ export function Growing({ item, prop, at, finds, there }) {
   useFrame(() => {
     let now = ''
     finds.forEach((f, i) => {
-      const here = there(i) && !inHand(item, i)
+      const here = there(i) && !inHand(item, i, whole)
       if (f.model) f.model.visible = here && f.lit
       now += here && !f.lit ? 1 : 0; f.lit = false
     })

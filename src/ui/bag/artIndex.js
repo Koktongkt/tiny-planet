@@ -9,7 +9,7 @@ const slots=new Map()
 function fill(ids,columns,rows,sheet){
   ids.forEach((id,i)=>slots.set(id,{sheet,size:columns*100+'% '+rows*100+'%',position:(i%columns*100/(columns-1))+'% '+(Math.floor(i/columns)*100/(rows-1))+'%'}))
 }
-fill(finds,11,11,'finds')
+fill(finds,11,12,'finds')
 fill(goods,12,13,'goods')
 // Pictures that are not things she owns: the menu, prompts, settings and insects (studios/signArt.js).
 fill(signs,6,6,'signs')

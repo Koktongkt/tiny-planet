@@ -20,7 +20,7 @@ import { northWood, northTrees, northLogBlocks, inNorthGround, nearNorthWalk, ne
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
 import {coastRocks} from './world/coastRocks.js'
-import {coastFinds} from './world/coastFinds.js'
+import {coastFinds,VILLAGE_PINES} from './world/coastFinds.js'
 import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
 import {guestBank,restingAtLake} from './world/lakeBank.js'
 import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
@@ -334,7 +334,7 @@ function LegacyGround() {
 
 // ship trim: Path / Stream ribbons (+ their shaders) live in the riverProps lazy chunk now (startup index -~2 KB gz)
 const PathLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Path }))), StreamLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Stream })))
-const BankRocksLazy = lazy(() => import('./world/BankRocks.jsx')), CoastLifeLazy = lazy(() => import('./world/CoastLife.jsx')), BirchGroveLazy = lazy(() => import('./world/BirchGrove.jsx')), AppleOrchardLazy = lazy(() => import('./world/AppleOrchard.jsx')), ToadstoolGladeLazy = lazy(() => import('./world/ToadstoolGlade.jsx')), HeatherRocksLazy = lazy(() => import('./world/HeatherRocks.jsx'))
+const BankRocksLazy = lazy(() => import('./world/BankRocks.jsx')), CoastLifeLazy = lazy(() => import('./world/CoastLife.jsx')), BirchGroveLazy = lazy(() => import('./world/BirchGrove.jsx')), AppleOrchardLazy = lazy(() => import('./world/AppleOrchard.jsx')), ToadstoolGladeLazy = lazy(() => import('./world/ToadstoolGlade.jsx')), HeatherRocksLazy = lazy(() => import('./world/HeatherRocks.jsx')), DuneCoastLazy = lazy(() => import('./world/DuneCoast.jsx'))
 const RiverStonesLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.RiverStones })))
 
 // Keeper's Peak: the rock she stands on and the faces she cannot climb (world/keeperFloor.js, fetched near the peak)
@@ -497,7 +497,7 @@ const WILD = TREES_OLD ? null : (() => {
     if (moved !== tree.n && !busy(moved) && !underWater(moved)) tree.n.copy(moved)
   }
   const yardTreesClear = !OLD_WORLD ? coastGarden.filter(o => o.id === 'harbour-drying-rack' || o.id.startsWith('quay-')) : []
-  const farmTrees = wild.filter(tree => !yardTreesClear.some(rack => tree.n.angleTo(rack.n)*R < rack.hw + .32) && !(!OLD_WORLD && tree.n.y < Math.sin(-.643) && tree.n.angleTo(Zc.harbour)<.502) && outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n) && (OLD_WORLD || tree.n.angleTo(HEATH) * R > 2.3))
+  const farmTrees = wild.filter(tree => !yardTreesClear.some(rack => tree.n.angleTo(rack.n)*R < rack.hw + .32) && !(!OLD_WORLD && tree.n.y < Math.sin(-.643) && tree.n.angleTo(Zc.harbour)<.502) && outsideMuseum(tree.n) && outsideFarm(tree) && outsideKeeperRocks(tree.n) && (OLD_WORLD || tree.n.angleTo(HEATH) * R > 2.3 && tree.n.angleTo(VILLAGE_PINES) * R > 1.05))
   for (const tree of farmTrees) {
     if (!villageBridgeBlend(tree.n) || distToCurve(tree.n, pathDir, 600) * R > .68) continue
     const bridge = BRIDGES[0]
@@ -2327,7 +2327,7 @@ function Planet() {
     {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><FootprintsLazy P={P} st={PST} home={HOME} /></Suspense>}
     <Traveller /><HomeLayer />{k >= 4 && <Details />}
     {k >= 4 && <Fireflies />}{k >= 4 && <Suspense fallback={null}><RiverStonesLazy colliders={COLLIDERS} houses={HOUSES} touch={TOUCH} /></Suspense>}
-    {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><OutdoorScenery><BankRocksLazy /><CoastLifeLazy /><BirchGroveLazy /><AppleOrchardLazy /><ToadstoolGladeLazy /><HeatherRocksLazy /></OutdoorScenery></Suspense>}
+    {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><OutdoorScenery><BankRocksLazy /><CoastLifeLazy /><BirchGroveLazy /><AppleOrchardLazy /><ToadstoolGladeLazy /><HeatherRocksLazy /><DuneCoastLazy /></OutdoorScenery></Suspense>}
     {k >= 4 && GAMEON && <GameSlot />}
   </group></group>
 }

@@ -4,6 +4,7 @@ import {pt} from '../beefarm/layout.js'
 import {millYard} from '../world/meadowLayout.js'
 import {woodAt} from '../world/forestLayout.js'
 import {grovePoint} from '../world/birchGrove.js'
+import {KX} from '../world/dunes.js'
 
 // Sources that already have their own prompts and cooldowns. No duplicate ground drops.
 export const sources={
@@ -14,6 +15,7 @@ export const sources={
  orchard:['apple','gold_apple','hay'], // shaking the apple trees and pulling hay (world/orchardWork.js)
  glade:['bonnet','shelf_mushroom','ring_dust'], // picked in the toadstool glade (world/gladeWork.js)
  heather:['heather','white_heather','cloudberry'], // picked at the heather rocks (world/heatherWork.js)
+ beach:['sea_holly','beach_grass','sand_dollar'], // picked on the dune beaches (world/beachWork.js)
  dig:['relic_tile','relic_bell','relic_lens','relic_mask','relic_bowl','inscription','ceramic'],
  fishing:['minnow','crucian','koi','catfish','lake_lord','ayu','char','loach','mackerel','sea_bream','flounder','pufferfish']
 }
@@ -25,7 +27,8 @@ export const plan={
  lake:'lotus blue_lotus lotus_root water_nut lotus pebble pebble river_stone ancient_shell',
  harbour:'spiral_shell rare_shell clam clam seaweed glass rare_glass salt pearl message keepsake',
  cliff:'mineral mineral moon_crystal',
- grove:'mushroom moss wood clover chanterelle feather catkin eggshell catkin'
+ grove:'mushroom moss wood clover chanterelle feather catkin eggshell catkin',
+ coast:'shell clam pinecone driftwood glass shell pinecone clam' // on the open sand, two or three at each dune beach
 }
 export const rareDays={eggshell:5,silver_leaf:4,chanterelle:3,moon_fungus:4,ancient_seed:6,monkey_cache:7,gold_wheat:4,four_leaf:5,blue_bloom:3,prize_fruit:4,spring_tea:4,fragrant_rice:3,gold_shoot:4,blue_lotus:4,ancient_shell:5,rare_shell:4,rare_glass:5,pearl:6,message:5,keepsake:7,moon_crystal:5}
 const tidal=new Set(['clam','seaweed','rare_shell','pearl','rare_glass','message'])
@@ -54,6 +57,7 @@ const row=(z,i,centres)=>{
  case 'farm':return pt(...[[-.24,-1.87],[-1.12,-.81],[.78,-.89]][i])
  case 'terraces':return bankPoint(i%4,i<4?-.04:3.34,1.37)
  case 'lake':return around(centres.lake,ZONES.lake.r+.014,.34+i*.69)
+ case 'coast':{const [lon,dx,y]=[[-1.62,-.45,.25],[-1.62,-1,.12],[-1.62,.55,1.25],[-1.62,2.75,.2],[.02,1,.1],[.02,1.75,.15],[2.72,.15,.85],[2.72,.9,.15]][i];return dir(-.804+y/R,lon+dx/KX)}
  case 'harbour':return dir(i%2?-.845:-.824,(i%2?2.156:1.027)+.04*(Math.floor(i/2)-2.5))
  default:return around(centres.cliff,ZONES.cliff.r+.04,i*2.05)
  }

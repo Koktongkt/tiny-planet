@@ -7,9 +7,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { R, ZONES, zv, around, onBridgeDeck, JUMPS } from '../world.js'
 import { PIERS, LAKE_DOCK_B } from './zoneLayout.js'
 import { SHORE_RUNS, visualGround, WATER_DROP } from './shore.js'
+import { sandy } from './sandyCoast.js'
 import { bankOffset, grassColour, turfBank, RIVER_ENDS } from './groundGeo.js'
 
-const LIP = new THREE.Color('#9fd457'), INK = new THREE.Color('#5a3626')
+const LIP = new THREE.Color('#9fd457'), SAND_LIP = new THREE.Color('#ecd3a0'), INK = new THREE.Color('#5a3626')
 const LIP_W = .06, LIP_R = .03 // how far inland the lip runs, and its radius
 const TAPER = [.4, .9] // it rises out of the ground over this stretch from the end of the river's own bank
 
@@ -65,7 +66,7 @@ export function buildShoreKit() {
       lips.push(tint(halfTube(s.map(p => { // sunk: reads as the ground's rounded edge
         const n = step(p, LIP_W), up = Math.min(1, (fromRiver(p.n) - TAPER[0]) / (TAPER[1] - TAPER[0]))
         return n.multiplyScalar(R + visualGround(n) + bankOffset(LIP_W) - .018 - (LIP_R + .01) * (1 - up))
-      }), LIP_R), (n, c) => grassColour(n, c).lerp(LIP, 0.3)))
+      }), LIP_R), (n, c) => grassColour(n, c).lerp(LIP, 0.3).lerp(SAND_LIP, sandy(Math.atan2(n.x, n.z)))))
     const line = (p, w) => step(p, w).multiplyScalar(R + p.level - WATER_DROP + 0.004)
     for (const s of stretches(run, p => clear(p.n) && !turfBank(p.n))) inks.push(band(s.map(p => line(p, 0.012)), s.map(p => line(p, -0.006)), run.kind === 'river'))
   }
