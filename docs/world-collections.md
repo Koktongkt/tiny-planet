@@ -405,3 +405,21 @@ The world keeps its summer scenery and summer forage. While seasons are paused, 
 The extended field adds 53 placements. The normal save loads them and the workshop without developer flags. Check `tests/unit/collections-release.test.mjs` for model, icon, save, donation and disposal coverage. The separately deferred cooking interaction redesign and museum room rebuild remain outside this release.
 
 The current world loads the approved field meshes directly. Legacy land props mount only for the old world, the isolated comparison or an unavailable field chunk. Touch follow mode uses the same conservative offscreen filter as desktop for non-shadow-casting planting batches. The large meadow undergrowth batch is divided into smaller bounds for camera culling, retaining every transform and the wind margin. Keep the original geometry and all budget caps.
+
+### Pickup reach and verification
+
+The land pickup prompt can appear before she is close enough to take the find. On tap, walk to a checked stance 0.18 world units from the find, at most 0.018 above it. Stop within 0.008 of the stance before reaching. The last movement step is limited to the remaining distance and still goes through the player collision checks. If another actor occupies the stance, check the other sides. Keep the prompt target through the approach and cancel it when steering takes over.
+
+Check the complete approach with the same shoreline clearance, hut, fences and rock steps as walking. Keep the dune beach anchors separate from the old harbour shell and driftwood rows. A tide or visibility update cannot undo an accepted pickup mid-animation. The hand must still make contact and reach the bag. Interruptions, entering a building, a new day and an already taken spot still prevent duplicate or stale awards.
+
+Run `node --test tests/unit/field-plus.test.mjs tests/unit/satchel-pickup.test.mjs` for layout, alternate stances and deposits. Run `npm run test:smoke -- shore-pickup.mobile.spec.js` on a production build for the one-tap harbour and dune checks.
+
+The six village snowdrop beds rotate through the existing daily quota. The rotation uses the in-game day and the same saved spot IDs. It does not increase the number of flowers or bypass the winter window.
+
+### Progression checks
+
+Run `node --test tests/unit/collection-progression.test.mjs` to check an empty bag through production, lessons, gallery filing and reward claims. The test models repeated trips and successful catches. It selects positive-weight catch rolls and simulates successful interactions, including a successful koi photo. It does not measure travel time, luck, rendering or actual photo storage. Check the coastal tap, stations, mobile menus and frame budgets in the browser suite.
+
+The home bench covers the kiln, forge, dye pot, drying rack, potting, tackle, sewing and other home techniques. Milling, spinning and sawing share the meadow mill table. Make syrup at the apiary. The cottage stove handles all dishes, baking and drinks. The satchel and Workshop point to the physical location.
+
+Daily harvest bonuses use dated markers in the existing taken map. Reloading between two visits preserves progress. The desk restores study lessons for donated specimens, including pottery, inscriptions and river stones. Keep, donate and release are separate outcomes. A physical fish donation does not complete a release lesson. Existing learned patterns remain learned.

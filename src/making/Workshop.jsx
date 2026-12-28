@@ -1,6 +1,6 @@
 import {useJobKeys} from './useJobKeys.js'
 import React,{useState,useRef,useLayoutEffect} from 'react'
-import {projects,stations,byOutput,output,learned,check,finish,places,most,single} from './projects.js'
+import {projects,stations,worksite,byOutput,output,learned,check,finish,places,most,single} from './projects.js'
 import {Batch,MakingTabs} from './Batch.jsx'
 import {Card,Frame,ListHead,Needs,StationMenu,more} from './Frame.jsx'
 import {Rail,Title,Tool} from '../ui/pocket/parts.jsx'
@@ -58,7 +58,7 @@ export default function Workshop({s,review=false,initial='bench',available=stati
   function standing(p){
     if(s.tools[p.id])return 'You have it'
     if(!preview&&!learned(s,p))return 'Not learned yet'
-    return lacking(p)?more(lacking(p)):available.includes(p.station)?'Ready to make':'Make at the '+p.station.toLowerCase()
+    return lacking(p)?more(lacking(p)):available.includes(p.station)?'Ready to make':'Make at '+worksite(p.station)
   }
   function choose(id){if(run)return;select(id);amount(1);tell('');list(false)}
   function cancel(){clearJob();play(null);tell('Cancelled · materials kept')}
@@ -96,7 +96,8 @@ export default function Workshop({s,review=false,initial='bench',available=stati
   const owned=have(pick)
   const tabs=kitchen&&<MakingTabs disabled={!!run} cook={()=>{clearJob();kitchen()}}/>
   const verb=r.category==='Processing'?'Process':'Make'
-  const notice=run==='preview'?'Just showing you how…':run?(r.category==='Processing'?'Processing…':'Making…'):report||(problem==='Pattern locked'?unlock(r):problem||'Ready to make')
+  const reason=problem==='Pattern locked'?unlock(r):problem.startsWith('Visit ')?'Visit '+worksite(r.station):problem
+  const notice=run==='preview'?'Just showing you how…':run?(r.category==='Processing'?'Processing…':'Making…'):report||(reason||'Ready to make')
   return <Frame label="Making workshop" calm={calm} busy={!!run} listing={showList} back={()=>list(true)} close={()=>{clearJob();close()}} visit={visit&&(k=>{clearJob();visit(k)})}
     extra={review&&<><button disabled={!!run} onClick={()=>{allow(!free);tell('')}}>{free?'Use learning mode':'Unlock all patterns'}</button>
       <button disabled={!!run} onClick={()=>{reset();clear();tell('Materials restored')}}>Restock sample</button></>}

@@ -49,3 +49,7 @@ Follow the [A–D memory checklist](memory-framework.md#memory-checklist). A ses
 2. `npx playwright test stagec.spec.js -g "fishing:"` lands a fish by keyboard. `npx playwright test stagec.mobile` casts, strikes and winds by touch.
 3. Look at phone size: lake bank, pier, river, waterfall pool, harbour, lighthouse rocks, rowboat and skiff. `window.__fishPause = true` freezes the cast, `window.__fishSt` is its state, and `__game.G.ui.fish.view.rating.best` is 0 when nothing hides the fish or her.
 4. Try it on a real iPhone. Browser emulation cannot show how a flick feels.
+
+### Fishing after rain
+
+While scenery stays in summer, every fish season is available. Habitat, time and weather still matter. The Lord of the Lake and Silver Wanderer can bite at night during rain and for the remainder of that same night after a shower. The next morning resets the window. Their rarity weights stay unchanged. This uses the saved clock, so a player can reload after the rain without losing the opportunity. Test with `node --test tests/unit/collection-progression.test.mjs`.

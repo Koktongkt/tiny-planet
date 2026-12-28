@@ -49,6 +49,19 @@ export function bonus(source,day,number){
  if(source==='garden'&&number===2)return ['seedpack']
  return []
 }
+// Save the first visit under the same day-keyed map as the reward. A reload
+// between two harvests must not turn the second one into another first.
+export function harvestBonuses({day,taken},source){
+ const first='plus-first-'+source
+ const number=taken[first]===day?2:1
+ taken[first]=day
+ return bonus(source,day,number).filter(item=>{
+  const key='plus-reward-'+item
+  if(taken[key]===day)return false
+  taken[key]=day
+  return true
+ })
+}
 const row=(z,i,centres)=>{
  switch(z){
  case 'forest':return woodAt(...[[-1.8,.8],[2.5,-1.1],[-3,.4],[1.4,-2.1],[-2.4,1.2],[.2,1.35],[2.8,1.8]][i])

@@ -10,3 +10,11 @@ export function stage(sp,day,taken,wet,phase){
  return 'ripe'
 }
 export const canStand=(gap,heightChange)=>gap>=.17&&gap<=.27&&Math.abs(heightChange)<.061
+
+// The layout reserves six snowdrop beds but even full rain only opens five.
+// Rotate which beds are in season, keeping the day's quota and saved IDs.
+export function forageSlot(index,season,day){
+ if(!season.rain)return index
+ const slots=Math.ceil(season.n*season.rain)
+ return (index+day)%slots
+}

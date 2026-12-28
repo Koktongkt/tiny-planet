@@ -6,14 +6,12 @@ import { MILL_TABLE } from '../world/meadowLayout.js'
 import { TABLE,pt } from '../beefarm/layout.js'
 import { R,height } from '../world.js'
 import { emit,setPanel } from '../game/store.js'
-import { projects,stations,output,places,byOutput } from './projects.js'
+import { projects,benchStations,millStations as mill,apiaryStations as apiary,output,places,byOutput } from './projects.js'
 import { model,release } from './stage.js'
 
 import {registerMeals,dishFor} from '../kitchen/meals.js'
 import { dishOf,standing } from './ready.js'
 
-const mill=['Windmill','Mill worktable','Spinning wheel','Sawmill']
-const apiary=['Apiary table']
 export function registerWorkshop(G,L){
   const removeMeals=registerMeals(ITEMS)
   const created=[]
@@ -26,7 +24,7 @@ export function registerWorkshop(G,L){
   const outside=(n,stations,id,label,icon)=>({pos:n.clone().multiplyScalar(R+height(n)),stations,id,label,icon})
   const sites=[outside(MILL_TABLE.n,mill,'flour','the mill','wheat'),outside(pt(TABLE.x,TABLE.y),apiary,'syrup','the apiary','honey')]
   // The home bench is the one place to make things: crafting and simple cooking share its menu.
-  const home={pos:L.bench.pos,stations:stations.filter(k=>!mill.includes(k)&&!apiary.includes(k)),id:'bench'}
+  const home={pos:L.bench.pos,stations:benchStations,id:'bench'}
   const open=(site,id,go=0)=>{G.ui.making={id:id||site.id,stations:site.stations,list:!id,go};setPanel('workshop')}
   const near=({consider,pp})=>{
     for(const site of sites){
@@ -38,7 +36,7 @@ export function registerWorkshop(G,L){
   NEAR.add(near)
   const cache=new Map()
   const siteHere=()=>sites.find(p=>'make-'+p.id===G.near?.id)||(G.near?.kind==='bench'?home:{stations:[],id:'bench'})
-  const stoveHere=()=>G.near?.id?.startsWith?.('stove')===true
+  const stoveHere=()=>G.near?.id?.startsWith?.('stove')===true&&G.near.id!=='stove-log'
   G.making={
     bench:()=>open(home),
     // `go` starts that many straight away: the recipe page already asked how many.

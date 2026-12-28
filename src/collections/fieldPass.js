@@ -2,7 +2,7 @@ import {SUMMER_ONLY} from '../systems/seasonMode.js'
 import {seasonOf} from '../systems/weather.js'
 import {attachFieldBook} from './fieldLessons.js'
 import {registerWorkshop} from '../making/world.js'
-import {extraSpots,bonus,inWindow,sources,spring} from './fieldPlus.js'
+import {extraSpots,harvestBonuses,inWindow,sources,spring} from './fieldPlus.js'
 import {fields} from './fieldSet.js'
 import {ITEMS,DRAWER_ITEMS} from '../game/items.js'
 import {Vector3} from 'three'
@@ -11,8 +11,8 @@ import {actors,bodyRadius} from '../world/blockers.js'
 import {rot} from '../time/clock.js'
 import {FORAGE_BY_ID} from '../game/forageTable.js'
 import {artBank} from './fieldArt.js'
-import {findBeds} from './fieldLayout.js'
-import {stage} from './fieldRules.js'
+import {findBeds,freeStand} from './fieldLayout.js'
+import {stage,forageSlot} from './fieldRules.js'
 import {liveCatch} from './liveCatch.js'
 
 export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,touch}){
@@ -27,17 +27,8 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
  attachFieldBook(G,toast)
  const removeWorkshop=registerWorkshop(G,L),removeCatch=liveCatch(G,GAME,add)
 
- const sourceCount=new Map()
- let sourceDay=-1
  G.fieldHarvest=source=>{
-  if(sourceDay!==G.s.day){sourceCount.clear();sourceDay=G.s.day}
-  const number=(sourceCount.get(source)||0)+1
-  sourceCount.set(source,number)
-  for(const item of bonus(source,sourceDay,number)){
-   const key='plus-reward-'+item
-   if(G.s.taken[key]===sourceDay)continue
-   G.s.taken[key]=sourceDay;add(item,1,true)
-  }
+  for(const item of harvestBonuses(G.s,source))add(item,1,true)
  }
  L.spots.push(...extras)
  const bank=artBank(),beds=findBeds(L.spots,GAME.blocked),records=new Map()
@@ -53,7 +44,7 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
  let soakedDay=-1
  const pass={review,
   poseFor: id => fields[id]?.pose,
-  records,get book(){return G.fieldBook},seasonOverride,sourceCount, before:false, view:null,
+  records,get book(){return G.fieldBook},seasonOverride, before:false, view:null,
   compare(before){
    pass.before=before
    for(const [sp,r] of records){
@@ -70,8 +61,13 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
    if(pass.before||sp.water)return undefined
    return records.get(sp)?.state==='ripe'
   },
+  destination(sp,P){
+   if(pass.before||sp.water||P.n.distanceToSquared(sp.stand)>(.45/R)**2)return sp.stand
+   return freeStand(sp,P,n=>actors.available(n,bodyRadius.player,P))
+  },
   arrived(sp,P){
-   return pass.before||sp.water||P.n.distanceToSquared(sp.stand)<(.045/R)**2
+   const stand=G.autoAct===sp.id && P.fieldStand ? P.fieldStand : sp.stand
+   return pass.before||sp.water||P.n.distanceToSquared(stand)<(.008/R)**2
   },
   deny(sp){
    if(pass.before||sp.water)return false
@@ -80,7 +76,7 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
     GAME.actions.tapSpot(sp)
     return true
    }
-   if(!actors.available(sp.stand,bodyRadius.player,GAME.P))return true
+   if(!actors.available(GAME.P.n,bodyRadius.player,GAME.P))return true
    GAME.P.fwd.copy(sp.n).projectOnPlane(GAME.P.n).normalize()
    return false
   },
@@ -110,7 +106,9 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
     const current=seasonOverride||T.season
     const guest=rotation&&(season?.season.includes(rotation)||rotation==='spring'&&spring.has(sp.item))
     const allowed=inWindow(sp.item,G.s.day,wet,T.night>.5,guest?rotation:current,rot.a)
-    const present=allowed&&(seasonOverride||guest?sp.forage===undefined||sp.forage<season.n:sp.forage===undefined||sp.forage<(counts?.[sp.item]??Infinity))&&(!season||guest||season.season.includes(current))&&(!sp.night||T.night>.5)&&r.state!=='covered'
+    const inQuota=sp.forage===undefined||forageSlot(sp.forage,season,G.s.day)<
+     (seasonOverride||guest?season.n:counts?.[sp.item]??Infinity)
+    const present=allowed&&inQuota&&(!season||guest||season.season.includes(current))&&(!sp.night||T.night>.5)&&r.state!=='covered'
     if(!g||!present||!near){
      if(r.base)r.base.visible=false
      if(!near||!present)r.state='hidden'
@@ -118,6 +116,7 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
     }
     if(sp.forage!==undefined&&r.state==='ripe'){
      r.range=P.n.distanceToSquared(sp.n)
+     if(G.autoAct===sp.id)r.range=-1
      if(!closest||r.range<closest.range){second=closest;closest=r}
      else if(!second||r.range<second.range)second=r
     }

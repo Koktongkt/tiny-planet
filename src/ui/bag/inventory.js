@@ -1,5 +1,6 @@
 import {optionsFor} from '../../game/fishStock.js'
-import { byOutput, places, retired } from '../../making/projects.js'
+import { SUMMER_ONLY } from '../../systems/seasonMode.js'
+import { byOutput, places, retired, worksite } from '../../making/projects.js'
 import art from './finds.json' with {type:'json'}
 import plans from '../../collections/islandPlan.json' with {type:'json'}
 import { catalogue, species } from '../../collections/catalogue.js'
@@ -80,12 +81,12 @@ export function info(id) {
   if(insects[id])return {...insects[id],rare:false,loved:[],actions:[]}
   if(furnishings[id])return {rare:true,where:'Lakeside Museum',when:'',text:'Place this reward in your cottage.',loved:[],actions:['place']}
   const meal=mealPlans.get(id.replace(/_perfect$/,''))
-  if(meal&&!catalogue[id])return {rare:false,where:meal.station,when:'',text:meal.purpose,loved:[],actions:['eat']}
+  if(meal&&!catalogue[id])return {rare:false,where:'Cottage stove',when:'',text:meal.purpose,loved:[],actions:['eat']}
   const made=byOutput.get(id)
-  if(made&&!catalogue[id])return {rare:false,where:made.station,when:'',text:made.purpose,loved:[],actions:places.has(id)?['place']:[]}
+  if(made&&!catalogue[id])return {rare:false,where:worksite(made.station),when:'',text:made.purpose,loved:[],actions:places.has(id)?['place']:[]}
   const item=catalogue[id], f=fish[id], source=item?.from[0]
   const season=Object.keys(FORAGE).find(k=>FORAGE[k].includes(id))
-  const when=f ? [f.season,f.time,f.weather].filter(x=>x!=='any').join(' · ') :
+  const when=f ? [SUMMER_ONLY?'any':f.season,f.time,f.weather==='rain'&&f.time.includes('night')?'during or after rain':f.weather].filter(x=>x!=='any').join(' · ') :
     includes('spring_tea gold_shoot catkin eggshell',id)?'Spring':includes('clam seaweed rare_shell pearl rare_glass message',id)?'Low tide':
     includes('moon_fungus moon_crystal ring_dust',id)?'Night':includes('chanterelle blue_lotus',id)?'Rain':
     includes('nectar prize_fruit',id)?'Dry daylight':season || (['shore','base','edge'].includes(source?.condition)?'':source?.condition)

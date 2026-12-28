@@ -19,7 +19,7 @@ const creeks=OLD_WORLD ? [
   [around(cliff,.02,1),offset(cliff,lake,ZONES.cliff.r+.02),.14]
 ].map(([a,b,width])=>({a,b,width,normal:a.clone().cross(b).normalize()})) : []
 
-function wet(n){
+export function wet(n){
   if(deckLevel(n)!==null || pierLevel(n)!==null || onBridgeDeck(n))return false
   if(overSea(n)||waterAt(n,-clearance)||(!OLD_WORLD&&insideBakeryPond(n,clearance)))return true
   if(n.dot(pool.foot)>Math.cos(pool.poolR+clearance/R))return true
