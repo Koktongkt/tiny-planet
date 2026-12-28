@@ -12,6 +12,7 @@ function pretendPage() {
     matchMedia: () => ({ matches: false, addEventListener: nothing }), addEventListener: nothing, dispatchEvent: nothing, requestAnimationFrame: () => 0,
     localStorage: { getItem: () => null, setItem: nothing, removeItem: nothing }, HTMLElement: class {}, Image: class {},
   })
+  if (!globalThis.navigator) globalThis.navigator = { userAgent: 'node', platform: '', maxTouchPoints: 0 } // Node 21 and later bring their own
 }
 
 const MODULES = {
