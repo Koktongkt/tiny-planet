@@ -42,7 +42,7 @@ export function petVoice(ctx, out, attack, release) {
     }
   }
   function say(clip, volume, rate, at) {
-    if (disposed || at < free) return
+    if (disposed || at < free) return false
     const source = ctx.createBufferSource(), gain = ctx.createGain()
     source.buffer = clip
     source.playbackRate.value = rate
@@ -58,12 +58,20 @@ export function petVoice(ctx, out, attack, release) {
     calls.add(source)
     source.onended = () => { calls.delete(source); source.disconnect(); gain.disconnect() }
     source.start(at)
+    return true
+  }
+  function silence() {
+    for (const source of calls) source.stop()
+    calls.clear()
+    stop()
+    free = starts = 0
+    quietFrom = Infinity
   }
   function dispose() {
     disposed = true
-    for (const source of calls) source.stop()
-    stop()
+    silence()
     buffer = null
   }
-  return { setLoop(b) { if (!disposed) buffer = b }, say, update, dispose }
+  return { setLoop(b) { if (!disposed) buffer = b }, say, update, silence, dispose,
+    get active() { return !!loop || calls.size > 0 } }
 }

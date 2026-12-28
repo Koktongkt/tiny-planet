@@ -48,7 +48,7 @@ Run node --test tests/unit/meadow-destinations.test.mjs, the meadow and mill sui
 
 ## Wind Awakening, resting and weather (Stages E–F and Phase 8)
 
-The compass uses the standard proximity prompt. Awaken plays the relic cue and sends an eight-second ripple through grass and flowers. The spiral glows on gusts even without interaction. No save flag or reward is involved. The kite uses meadowGust for lift, banking and bow flutter. The ridge bell uses the same wind clock, with a 17-second minimum interval and a 2.65-unit outdoor listening radius. Keep the shared tree material and ink together when the bough moves.
+The compass uses the standard proximity prompt. Awaken plays the Wind Compass’s own spatial stone and air response and sends an eight-second ripple through grass and flowers. The spiral glows on gusts even without interaction. No save flag or reward is involved. The kite uses meadowGust for lift, banking and bow flutter. The ridge bell uses the same wind clock, with a 17-second minimum interval and a 2.65-unit outdoor listening radius. Keep the shared tree material and ink together when the bough moves.
 
 Each hollow uses the same player rest pose. The camera eases from the reclining pose into a higher view after dark. Get up and movement cancel rest. Keep automatic idle and villager timings independent of the player's explicit rest.
 

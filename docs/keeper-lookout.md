@@ -2,7 +2,7 @@
 
 Walk behind the shrine to reach the Stone Window, Hidden Court and Whispering Lookout. For a high camera view use `?view=zone&z=lookout&enter`. The regular game loads the same landscape, pond cutout and collision boundaries.
 
-Touch the standing stone to hear its three-second resonance and see a light ripple. The projecting ledge has a player seat and a separate place for a guest. Pip can settle alongside the seated player when following.
+Touch the standing stone to hear a three-second stone impact and bronze resonance at the court and see a light ripple. The projecting ledge has a player seat and a separate place for a guest. Pip can settle alongside the seated player when following.
 
 ## Visitors
 

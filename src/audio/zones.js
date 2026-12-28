@@ -1,5 +1,6 @@
 import {trainField} from './spatial.js'
-import { FARM_C } from '../beefarm/layout.js'
+import { Vector3 } from 'three'
+import { musicDistrict } from './music/districts.js'
 import { spatial } from './spatial.js'
 import {passenger,railTour} from '../world/railway.js'
 import {railwayMix} from '../world/railLife.js'
@@ -17,6 +18,7 @@ const c = (x) => x < 0 ? 0 : x > 1 ? 1 : x
 const ang = (n, z) => Math.acos(Math.max(-1, Math.min(1, n.x * z.x + n.y * z.y + n.z * z.z)))
 const near = (n, z, r, fall) => c(1 - Math.max(0, ang(n, z) - r) * R / fall) // 1 inside the zone, fading over `fall` world units
 const _n = { x: 0, y: 1, z: 0 }
+const direction = new Vector3()
 const PEAK = OLD_WORLD ? null : region('peak') // (reworked planet only: Keepers' Peak and the southern sea)
 // Camera and planet matrices are world-space. Convert the right axis once per audio tick.
 const right = [0, 0, 0]
@@ -37,7 +39,7 @@ export function defaultListener() {
 /** zone weights 0..1: bees (the bee farm's hum), river, lake (lake + harbour sea), forest, village, meadow, hill, peak (Keepers' Peak), sea (the
  *  southern shore), night */
 export function zonesAt(L) {
-  const n = L.n, len = Math.hypot(n.x, n.y, n.z) || 1, u = { x: n.x / len, y: n.y / len, z: n.z / len }
+  const u = direction.copy(L.n).normalize()
   const s = streamNear(u), bank = Math.max(0, s.d - s.half)
   const river = c(1 - bank / 2.6) ** 2
   const lake = near(u, ZONES.lake, ZONES.lake.r * .95, 2.6) ** 1.5
@@ -60,8 +62,8 @@ export function zonesAt(L) {
   const tr = trainNear(u, L)
   const hives = OLD_WORLD ? 0 : humAt(u)
   const bees = hives * beesAwake({ night: L.night ?? T.night, dusk: L.dusk ?? T.dusk, rain: c(rain) })
-  // Resolve the actual shore and paddies separately from their shared ambient beds.
-  const district = !OLD_WORLD && near(u, FARM_C, .15, 1.5) > .5 ? 'farm' : peak > .65 ? 'peak' :
+  // Keep the original mix-based boundaries only on the old comparison map.
+  const district = !OLD_WORLD ? musicDistrict(u) :
     near(u, ZONES.terraces, ZONES.terraces.r, 1) > .6 ? 'terraces' :
     near(u, ZONES.harbour, ZONES.harbour.r, 1.8) > .55 ? 'harbour' :
     near(u, VILLAGE, 2.5 / R, 1.7) > .5 || village > .7 ? 'village' :

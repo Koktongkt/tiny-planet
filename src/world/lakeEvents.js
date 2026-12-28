@@ -6,6 +6,11 @@ export const firelight=(dusk,night,rain)=>Math.max(dusk,night*.66)*Math.max(0,1-
 
 export const dockRest=(day,rain)=>day%3===1 && rain<.13
 export const moonPath=(day,night,rain)=>day%4===2 && night>.65 && rain<.1
+// Entering the ring and immediately inspecting it belong to the same response.
+// The visible ripple and the west-bank answer use this same clock.
+export function sealPulse(now, last, entering, inspected) {
+  return (entering && now - last > 9) || (inspected > last && inspected - last >= 3)
+}
 export const answerDay=day=>day%3===1
 export const cycle=(t,day,length,duration,shift=0)=>Math.min(1,((t+day*13+shift)%length)/duration)
 export const envelope=p=>p>=1 || p<=0 ? 0 : Math.min(1,p*6,(1-p)*6)

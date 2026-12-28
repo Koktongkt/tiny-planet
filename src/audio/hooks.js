@@ -26,7 +26,8 @@ export function hookGame(S, w = window) {
       play('page',{vol:.48,rate:page===1?.91:1.07})
     book=pose
     turn=page
-    if(!indoors || !(h.fire>0 && h.heat>.025)){nextEmber=0;return}
+    // A recorded fire owns the entire burn, including the ember contacts.
+    if(!indoors || !(h.fire>0 && h.heat>.025) || S.local?.playing === 'fire'){nextEmber=0;return}
     if(now>=nextEmber){
       play('ember',{vol:h.heat*(w.__herNearStove?1:.42),rate:.87+Math.random()*.25})
       nextEmber=now+.48+Math.random()*1.14

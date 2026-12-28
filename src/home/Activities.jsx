@@ -488,6 +488,7 @@ const GO = {
 const firstFree = (cands) => cands.find(([x, z]) => freeAt(x, z, 0.09))
 const spot = (id, cands, look, pose, dur, o = {}) => { const stand = firstFree(cands); return stand && { id, stand, face: o.face ?? faceTo(stand, look[0], look[1]), pose, dur, ...o } }
 const STOVE = LAYOUT.stove, STOVE_FIRE = local(STOVE, 0, .12)
+HOME.stoveFire = STOVE_FIRE
 const along = (pl, d) => { const c = Math.cos(pl.yaw), s = Math.sin(pl.yaw); return [pl.x + d * s, pl.z + d * c] } // d in front of a placed item
 const WIN = SPOTS.window, WIN_AT = polar(-112, ROOM.A)
 const pouf = (id, pl) => spot(id, [[pl.x, pl.z + 0.2], [pl.x + Math.sign(pl.x) * 0.2, pl.z + 0.1]], [pl.x, pl.z + 1], 'perch', 60,

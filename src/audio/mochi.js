@@ -18,11 +18,18 @@ export function mochiNear(H, C) {
   return Math.max(0.25, 1 / (1 + (d / 0.9) ** 2))
 }
 
-export function createMochi(ctx, out, url = MOCHI_SPRITE.url) {
-  const bufs = { meow: [], mew: [] }, last = {}
-  const voice = petVoice(ctx, out, .25, .5)
-  let ready = false
-  const load = fetch(url).then(r => { if (!r.ok) throw new Error(`mochi ${r.status}`); return r.arrayBuffer() }).then(d => ctx.decodeAudioData(d)).then((b) => {
+// The recordings belong to the audio session. Only the decoded buffers are
+// shared. Each cat has her own position, recent takes, loop and mouth.
+export function createCatVoices(ctx, indoor, market, url = MOCHI_SPRITE.url) {
+  const bufs = { meow: [], mew: [], ready: false }
+  const mochi = catVoice(ctx, indoor, bufs), kinako = catVoice(ctx, market, bufs)
+  const controller = new AbortController()
+  const load = fetch(url, { signal: controller.signal }).then(async r => {
+    if (!r.ok) return
+    const data = await r.arrayBuffer()
+    if (controller.signal.aborted) return
+    const b = await ctx.decodeAudioData(data)
+    if (controller.signal.aborted) return
     const x = b.getChannelData(0), sr = b.sampleRate
     let shift = 0
     for (const k of ['meow', 'mew']) { const S = MOCHI_SPRITE[k]
@@ -33,22 +40,37 @@ export function createMochi(ctx, out, url = MOCHI_SPRITE.url) {
         const c = ctx.createBuffer(1, n, sr); c.getChannelData(0).set(x.subarray(on, on + n)); bufs[k].push(c) } }
     const P = MOCHI_SPRITE.purr, a = Math.max(0, Math.round(P.at * sr) + shift), n = Math.min(Math.round(P.len * sr), x.length - a)
     const c = ctx.createBuffer(1, n, sr); c.getChannelData(0).set(x.subarray(a, a + n))
-    voice.setLoop(c)
-    ready = true
-  }).catch(() => {}) // no sprite (offline, old browser): hooks.js keeps the synthesized meow
+    mochi.setLoop(c)
+    kinako.setLoop(c)
+    bufs.ready = true
+  }).catch(() => {}) // Offline, Mochi keeps her existing fallback. Missed market calls never queue.
+  function dispose() {
+    controller.abort()
+    mochi.dispose()
+    kinako.dispose()
+    bufs.ready = false
+    bufs.meow.length = bufs.mew.length = 0
+  }
+  return { mochi, kinako, load, dispose }
+}
+
+function catVoice(ctx, out, bufs) {
+  const last = {}, voice = petVoice(ctx, out, .25, .5)
   /** one meow / mew; o.vol (0..1, distance already applied), o.rate, o.delay; false if not ready */
   function play(kind, o = {}) {
-    const S = MOCHI_SPRITE[kind], list = bufs[kind]; if (!ready || !S || !list || !list.length) return false
+    const S = MOCHI_SPRITE[kind], list = bufs[kind]; if (!bufs.ready || !S || !list || !list.length) return false
     const vol = o.vol ?? 1; if (vol <= 0.01) return true
-    let i = (Math.random() * list.length) | 0; if (list.length > 1 && i === last[kind]) i = (i + 1 + ((Math.random() * (list.length - 1)) | 0)) % list.length; last[kind] = i
+    let i = (Math.random() * list.length) | 0
+    if (list.length > 1 && i === last[kind]) i = (i + 1 + ((Math.random() * (list.length - 1)) | 0)) % list.length
     const at = Math.max(ctx.currentTime, o.at ?? ctx.currentTime + (o.delay || 0))
-    voice.say(list[i], S.vol * vol * (.92 + Math.random() * .08), (o.rate || 1) * (.985 + Math.random() * .03), at)
+    if (voice.say(list[i], S.vol * vol * (.92 + Math.random() * .08), (o.rate || 1) * (.985 + Math.random() * .03), at)) last[kind] = i
     return true
   }
-  /** 10 Hz: purr 0..1 (CAT.purr), near 0..1 (mochiNear) */
+  /** 10 Hz: purr and proximity are both 0..1. */
   function purring(level, near, now = ctx.currentTime) {
     const comfort = Math.max(0, Math.min(1, level))
     voice.update(MOCHI_SPRITE.purr.vol * .56 * comfort * near * near, .96 + .04*comfort, now)
   }
-  return { dispose: voice.dispose, play, purring, load, get ready() { return ready } }
+  return { dispose: voice.dispose, silence: voice.silence, setLoop: voice.setLoop, play, purring,
+    get active() { return voice.active }, get ready() { return bufs.ready } }
 }

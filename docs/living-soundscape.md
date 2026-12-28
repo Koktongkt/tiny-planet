@@ -64,35 +64,35 @@ Run `node --test tests/unit/soundscape.test.mjs tests/unit/music-crossfade.test.
 
 ## Milestone C • Approved instrumentals 01–09
 
-Approved on 27 December 2026. These individual stereo MP3s were generated with Sound and level-matched for review. Keep the separate effects and ambience out of the score. The director streams both volumes on demand. Apply −2.8 dB per recording before the music bus.
+Selected on 29 December 2026. Keep A for Sunny Afternoon (11), Keeper’s Peak (16) and Train (18). Use the complete B takes for the other 17 slots. Each number has one recording across the two volumes. These individual stereo MP3s were generated with Sound and level-matched for review. Keep the separate effects and ambience out of the score. The director streams both volumes on demand. Apply −2.8 dB per recording before the music bus.
 
 | Instrumental | Setting | Seconds | LUFS |
 | --- | --- | ---: | ---: |
-| [A Little World of Our Own](../src/audio/music/volume-01/01-A-Little-World-of-Our-Own.mp3) | Main theme | 42 | -20.0 |
-| [Somewhere Along the Path](../src/audio/music/volume-01/02-Somewhere-Along-the-Path.mp3) | Daytime walk | 42 | -20.0 |
-| [The Village Wakes](../src/audio/music/volume-01/03-The-Village-Wakes.mp3) | Village Square | 36 | -20.0 |
-| [Beyond the Camphor Trees](../src/audio/music/volume-01/04-Beyond-the-Camphor-Trees.mp3) | Camphor Forest | 36 | -20.0 |
-| [Salt in the Breeze](../src/audio/music/volume-01/05-Salt-in-the-Breeze.mp3) | Harbour | 42 | -20.0 |
-| [Ripples and Reflections](../src/audio/music/volume-01/06-Ripples-and-Reflections.mp3) | Lakeside | 36 | -20.0 |
-| [When the Sky Turns Honey](../src/audio/music/volume-01/07-When-the-Sky-Turns-Honey.mp3) | Sunset Ridge | 42 | -20.0 |
-| [A Thousand Little Stars](../src/audio/music/volume-01/08-A-Thousand-Little-Stars.mp3) | Lantern night | 42 | -20.1 |
-| [A Place Called Home](../src/audio/music/volume-01/09-A-Place-Called-Home.mp3) | Rainy cottage | 36 | -20.0 |
+| [Hello, Little World](../src/audio/music/volume-01/01-Hello-Little-World.mp3) | Main Theme | 22.8 | -20.0 |
+| [The Long Way Home](../src/audio/music/volume-01/02-The-Long-Way-Home.mp3) | Daytime Walk | 20.3 | -20.0 |
+| [A Basket of Peaches](../src/audio/music/volume-01/03-A-Basket-of-Peaches.mp3) | Village Square | 22.2 | -20.0 |
+| [Hide and Seek](../src/audio/music/volume-01/04-Hide-and-Seek.mp3) | Camphor Forest | 22.5 | -20.0 |
+| [Flags on the Pier](../src/audio/music/volume-01/05-Flags-on-the-Pier.mp3) | Harbour | 21.6 | -20.0 |
+| [Skipping Stones](../src/audio/music/volume-01/06-Skipping-Stones.mp3) | Lakeside | 22.7 | -20.0 |
+| [Apricot Skies](../src/audio/music/volume-01/07-Apricot-Skies.mp3) | Sunset | 24 | -20.0 |
+| [After the Lanterns](../src/audio/music/volume-01/08-After-the-Lanterns.mp3) | Lantern Night | 24 | -20.0 |
+| [Two Cups of Tea](../src/audio/music/volume-01/09-Two-Cups-of-Tea.mp3) | Cottage | 23.6 | -20.0 |
 
 ## Milestone C • Approved instrumentals 10–20
 
 | Instrumental | Setting | Seconds | LUFS |
 | --- | --- | ---: | ---: |
-| [Morning Through the Curtains](../src/audio/music/volume-02/10-Morning-Through-the-Curtains.mp3) | Morning | 41 | -20.0 |
-| [A Pocketful of Sunshine](../src/audio/music/volume-02/11-A-Pocketful-of-Sunshine.mp3) | Sunny afternoon | 42 | -20.0 |
-| [Raindrops on the Window](../src/audio/music/volume-02/12-Raindrops-on-the-Window.mp3) | Rain | 32 | -20.0 |
-| [Where the Wind Wanders](../src/audio/music/volume-02/13-Where-the-Wind-Wanders.mp3) | Meadow | 42 | -20.0 |
-| [The Little Honey Garden](../src/audio/music/volume-02/14-The-Little-Honey-Garden.mp3) | Bee farm | 37 | -20.0 |
-| [Fields of Gold](../src/audio/music/volume-02/15-Fields-of-Gold.mp3) | Rice terraces | 42 | -20.0 |
+| [First Light](../src/audio/music/volume-02/10-First-Light.mp3) | Morning | 23.1 | -20.0 |
+| [A Pocketful of Sunshine](../src/audio/music/volume-02/11-A-Pocketful-of-Sunshine.mp3) | Sunny Afternoon | 42 | -20.0 |
+| [Under the Eaves](../src/audio/music/volume-02/12-Under-the-Eaves.mp3) | Rain | 23.7 | -20.0 |
+| [Kite String](../src/audio/music/volume-02/13-Kite-String.mp3) | Meadow | 22.1 | -20.0 |
+| [Honey Hop](../src/audio/music/volume-02/14-Honey-Hop.mp3) | Bee Farm | 23.2 | -20.0 |
+| [Step by Step](../src/audio/music/volume-02/15-Step-by-Step.mp3) | Rice Terraces | 22.1 | -20.0 |
 | [Above the Clouds](../src/audio/music/volume-02/16-Above-the-Clouds.mp3) | Keeper’s Peak | 42 | -20.0 |
-| [Things We Remember](../src/audio/music/volume-02/17-Things-We-Remember.mp3) | Museum | 32 | -20.0 |
+| [The Curious Cabinet](../src/audio/music/volume-02/17-The-Curious-Cabinet.mp3) | Museum | 22.3 | -20.0 |
 | [The Little Railway](../src/audio/music/volume-02/18-The-Little-Railway.mp3) | Train | 40 | -20.0 |
-| [Somewhere Beyond the Shore](../src/audio/music/volume-02/19-Somewhere-Beyond-the-Shore.mp3) | Sailing | 37 | -20.0 |
-| [Until Tomorrow](../src/audio/music/volume-02/20-Until-Tomorrow.mp3) | Bedtime | 40 | -20.0 |
+| [Full Sail](../src/audio/music/volume-02/19-Full-Sail.mp3) | Sailing | 24 | -20.0 |
+| [One Last Page](../src/audio/music/volume-02/20-One-Last-Page.mp3) | Bedtime | 23.5 | -20.0 |
 
 ## Milestone D • Adaptive playback on every platform
 
@@ -100,6 +100,23 @@ Approved on 27 December 2026. These individual stereo MP3s were generated with S
 13. Use world time. Morning starts at 05:30, day at 09:00, sunset at 16:30 and night at 19:00. Outside, rain takes precedence above 50% strength and clears at 20% or below. Morning, sunset and night take precedence over district music.
 14. Home, bedtime, museum, train travel and sailing take precedence over weather and bypass the district timer. Keep the current recording until its replacement can play. Crossfade on the music bus. Support the procedural score when streaming is unavailable.
 15. On natural completion, release the stream and leave 20–60 seconds for the world to be heard. Use the audio clock so suspended time does not count. A change of interior or travel mode can interrupt the rest. Never pause or restart independent ambience, movement, animals or dialogue with a song.
+
+### Districts and ruins · 29 December 2026
+
+Use the [playable district boundaries](../src/audio/music/districts.js) independently of distant ambience. Check the Hidden Court and trail, both Camphor sites, the market and headland, the dry lake bank, the Wind Compass and mill, the hive garden and the terrace hut. A short first song can end before the 24-second dwell. Keep counting the visit during the rest and select the current district when music resumes.
+
+[Stone responses](../src/audio/ruins.js) belong to Sounds. Neither approaching nor using a stone changes the music selection, rest or playhead. Keep the treasure fanfare on successful digs. Warm one mono bank around the four relevant districts, release it on departure or mute, and use only a short stone resonance on a cold cache. Never queue a delayed second response. Pan from the object, using the shared listener and effects limit.
+
+| Site | Trigger and response |
+| --- | --- |
+| Wind Compass | An accepted eight-second pulse starts a stone impact with a rising gust and glass flecks. |
+| Hidden Court | Touching the sacred stone releases a bronze resonance. Keep the three-second cooldown. |
+| Planting Stones | A tracing hand wakes a dry scrape and shimmer. The workshop note stays separate. |
+| Rain Basin | Looking in sounds a hollow water drop and a rippling echo. Admiring mushrooms stays separate. |
+| Lake seal | Rowing in or inspecting starts one submerged pulse. An inspection within its first three seconds shares that pulse. |
+| West column | Only the lit column answers on its existing days, with the rower nearby. Use the column position for the reply. |
+
+Check with `node --test tests/unit/audio-{districts,landmarks}.test.mjs`. Cross the lake ring and immediately inspect on an answering day. Listen for one activation and a softer reply four seconds later. Repeat with Music muted, then with Sounds muted.
 
 ## Milestone E • Environmental sound
 
@@ -109,7 +126,11 @@ Approved on 27 December 2026. These individual stereo MP3s were generated with S
 19. Follow continuous rain strength and wind exposure. Lower environmental detail during dialogue and fishing. Use smooth gain and pan ramps independent of the music director.
 20. Filter exterior sound indoors. Retain 8% of nearby water and vegetation at home and 17% in the museum before filtering. Roof patter follows the ambience control and bypasses the exterior filter. Orbit removes close environmental detail.
 
-The browser shares the two existing noise buffers and schedules short bursts ahead of playback. No environmental media downloads. Other platforms can use equivalent independent sources with the same trigger and attenuation rules. Check a camera turn beside the waterfall, a crossing from bay to coast, an approach to the lake, and a storm outside and inside each building. Solo ambience and repeat with its volume at zero.
+The browser shares the two existing noise buffers and schedules short bursts ahead of playback. [Close detail](../src/audio/localAmbience.js) loads one isolated mono recording at a time after audio unlock. A visible, fuelled cottage fire follows heat and distance to the stove, pans in room coordinates and uses Ambience. Never stack the synthetic ember fallback with the recording. Outside, mix ripples at the lake or a breaking wave at the sea over a quieter diffuse wash. Retire the outgoing source after a short fade. Drop stale requests, release on departure, mute or orbit, and keep activity splashes and boat contacts separate. River bubbles and rain use short irregular filtered impacts. At 48 kHz the largest close loop holds about 2.44 MiB, the separate ruin bank about 3.11 MiB. Other platforms can use equivalent independent sources with the same trigger and attenuation rules. Check a camera turn beside the waterfall, a crossing from bay to coast, an approach to the lake, and a storm outside and inside each building. Solo ambience and repeat with its volume at zero.
+
+### Kinako and Mochi · 29 December 2026
+
+Share one [decoded recording](../src/audio/mochi.js) with independent mouths, recent takes and purr gates. [Kinako](../src/audio/kinako.js) mews at hand contact, purrs during her lean and can meow on landing safely after a chase. Keep ordinary naps and returns quiet. Use the Animals bus with the calico’s planet position. Mochi stays in the cottage with room-local distance. Check `node --test tests/unit/kinako-audio.test.mjs`.
 
 ## Milestone G • Villager voices
 

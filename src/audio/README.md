@@ -14,6 +14,8 @@ Self-contained and lazy. It adds **nothing to the startup chunk** except `arm.js
 
 The [adaptive score](../../docs/living-soundscape.md) streams 20 instrumental tracks on demand. The director selects music from player location, activity, weather and world time. A finished stream releases its media element during musical rests. The procedural score provides fallback music. Ambience and effects have separate controls.
 
+The [district resolver](music/districts.js) covers the expanded world. The [ruin bank](ruins.js) plays on the effects bus and never calls the director. [Close ambience](localAmbience.js) owns one active recording for the stove, lakeshore or sea. [Kinako](kinako.js) uses Mochi’s decoded slices on her own animal voice. See the [selection and trigger checks](../../docs/living-soundscape.md).
+
 ## Mount (done in `src/game/UI.jsx`)
 ```js
 import { armAudio } from '../audio/arm.js'; armAudio({ chip: false })

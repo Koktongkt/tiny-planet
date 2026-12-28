@@ -29,7 +29,7 @@ Use [the catalogue](../src/animals/catalogue.js) for discovery and [the shared p
 
 ### Companions
 
-[Pip](../src/pets/dogConfig.js), [Mochi](../src/pets/catConfig.js) and [Kinako](../src/pets/calicoConfig.js) supply separate configurations to [Quadruped](../src/pets/Quadruped.jsx). A routine writes goals and the rig blends poses. Keep the [yard](../src/pets/dogYard.js), [indoor routes](../src/pets/catNav.js), [house visits](../src/pets/houseVisit.js) and [market rail](../src/world/MarketCalico.jsx) under their current controllers. The title and photo studios may supply poses without starting another gameplay routine.
+[Pip](../src/pets/dogConfig.js), [Mochi](../src/pets/catConfig.js) and [Kinako](../src/pets/calicoConfig.js) supply separate configurations to [Quadruped](../src/pets/Quadruped.jsx). A routine writes goals and the rig blends poses. Keep the [yard](../src/pets/dogYard.js), [indoor routes](../src/pets/catNav.js), [house visits](../src/pets/houseVisit.js) and [market rail](../src/world/MarketCalico.jsx) under their current controllers. The title and photo studios may supply poses without starting another gameplay routine. Kinako and Mochi share the same recorded mews and purr with separate playback. Follow the [audio guide](living-soundscape.md) for hand contact, chase and distance checks.
 
 Use [petOutline](../src/animals/ink.js) once per shared body or head material. It uses the [human adaptive shader](../src/art/chibi/outlineStudy.js). At grazing edges the approved B preset adds 25% on the body and 20% on the head, with a 2.35× compensation cap. Use CSS height from the active renderer, independent of pixel ratio. If cloning a leg hull, preserve the render callback and upper-leg cut. Painted details and toy outlines stay separate.
 

@@ -373,7 +373,7 @@ export function touchStone(player){
  player.target=null
  pulse.at=wind.time.value
  startAct("resonate",{dur:1.12,sound:false})
- window.__tpAudio?.fx?.('keeper_resonance')
+ window.__tpAudio?.fx?.('keeper_resonance',{source:center,range:3.5})
 }
 export default function KeeperLookout(){
  const root=React.useRef(),eye=React.useMemo(()=>new T.Vector3(),[])

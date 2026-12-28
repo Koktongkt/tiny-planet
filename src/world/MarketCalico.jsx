@@ -31,12 +31,12 @@ const pathTo=(from,to)=>navRoute(from,to,{who:'pet',skip:usedBy(to,{who:'pet'})}
 export function MarketCalico(){
   const root=useRef(), pet=useMemo(()=>({...newPet(),hideGroundShadow:true}),[])
   const cat=useMemo(()=>Object.assign(CALICO,{ready:true,mode:'nap',wait:napTime(),n:perch.clone(),f:alongRail.clone(),
-    dir:alongRail.clone(),lift:railHeight,petTime:0,path:[],hop:0,landing,fled:false,
+    dir:alongRail.clone(),lift:railHeight,petTime:0,purr:0,path:[],hop:0,landing,fled:false,
     // Pip has seen her: freeze and stare back (she gives up waiting after a while if he doesn't come)
     notice(dogN){if(cat.mode==='out'||cat.mode==='watch'||cat.mode==='back'){cat.mode='alert';cat.alertN=dogN;cat.wait=3}},
     // he's coming: run home to the rail
     spook(){if(cat.mode==='out'||cat.mode==='watch'||cat.mode==='back'||cat.mode==='alert'){cat.mode='flee';cat.fled=true;cat.path=pathTo(cat.n,landing)}}}),[])
-  useEffect(()=>()=>{actors.remove(cat);CALICO.ready=false},[])
+  useEffect(()=>()=>{actors.remove(cat);CALICO.ready=false;cat.purr=0},[])
   useEffect(()=>{
     function offer(consider,pp){
       if(HOME.inside||HOME.alt||HOME.busy||HOME.P?.moveTrolley||cat.mode.startsWith('hop')||cat.mode==='flee'||cat.mode==='alert'||cat.petTime>0||!root.current)return
@@ -46,7 +46,7 @@ export function MarketCalico(){
           const p=HOME.P
           p.target=null
           p.fwd.copy(cat.n).projectOnPlane(p.n).normalize()
-          startAct('pet',{dur:1.4,item:cat.mode==='nap'?'perchedCat':'cat'})
+          startAct('pet',{dur:1.4,item:cat.mode==='nap'?'perchedCat':'cat',sound:false})
           toast(`${CALICO.name} the calico leans into your hand and purrs.`,'hand')
         }},pp.distanceTo(root.current.position),.48)
     }
@@ -58,7 +58,11 @@ export function MarketCalico(){
     Object.assign(g,POSE0)
     pet.speed=0;pet.run=0
     if(cat.petTime>0){
+      // Answer once at contact, on the same simulation clock as the lean.
+      const before=cat.petTime
       cat.petTime-=dt;g.lie=cat.mode==='nap'?1:0;g.purr=1;g.eyes=.12;g.headTilt=.3
+      if(before>1.8 && cat.petTime<=1.8)window.__tpAudio?.kinako?.('mew')
+      if(cat.petTime<=1.8 && cat.petTime>1.48)g.mouth=.5*Math.sin((1.8-cat.petTime)*Math.PI/.32)
     }else if(cat.mode==='nap'){
       g.lie=1;g.eyes=.02;g.tailWag=.035
       cat.f.lerp(alongRail,Math.min(1,dt*5))
@@ -75,7 +79,10 @@ export function MarketCalico(){
       if(t===1){
         cat.mode=down?'out':cat.fled?'perch':'nap'
         if(down)cat.path=pathTo(landing,cat.visit.n)
-        else{cat.wait=cat.fled?7:napTime();cat.fled=false}
+        else{
+          if(cat.fled)window.__tpAudio?.kinako?.('meow')
+          cat.wait=cat.fled?7:napTime();cat.fled=false
+        }
       }
     }else if(cat.mode==='alert'){
       // frozen, low, tail up and bristling, eyes on the dog
@@ -86,6 +93,7 @@ export function MarketCalico(){
     }else if(cat.mode==='perch'){
       // safe on the rail: sits up and looks down at him, tail flicking, then settles back to sleep
       g.sit=1;g.headPitch=.35;g.tailWag=.4;g.tailSpeed=6;g.eyes=.7
+      if(cat.wait>6.4)g.mouth=.85*Math.sin((7-cat.wait)*Math.PI/.6)
       cat.f.lerp(alongRail,Math.min(1,dt*5))
       cat.wait-=dt
       if(cat.wait<=0){cat.mode='nap';cat.wait=napTime()}
@@ -115,6 +123,7 @@ export function MarketCalico(){
         }
       }
     }
+    cat.purr=g.purr
     pet.hideGroundShadow=cat.lift>.001
     if(cat.lift>.17)actors.remove(cat)
     else actors.place(cat,cat.n,bodyRadius.cat,p=>!insideBlocker(p,{who:'pet',skip:cat.skip}))

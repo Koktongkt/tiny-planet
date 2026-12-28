@@ -156,7 +156,7 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
   function schedule(until) {
     const m = S.mix
     // Do not replay missed rustles or dock washes after a suspended tab.
-    for (const key of ['nextLeaf','nextGrass','nextLap']) S[key] = Math.max(S[key], ctx.currentTime)
+    for (const key of ['nextLeaf','nextGrass','nextLap','nextDrop','nextBubble']) S[key] = Math.max(S[key], ctx.currentTime)
     while (S.nextLeaf < until) {
       const t = S.nextLeaf
       if (m.leaves > .02) {
@@ -185,12 +185,22 @@ export function buildGraph(ctx, dest = ctx.destination, staged = false) {
     }
     while (S.nextBubble < until) {
       const t = S.nextBubble
-      if (m.bubbles > 0.03) { const f = rnd(500, 1500); voice(bubbles, t, f, f * rnd(1.2, 1.6), rnd(0.025, 0.05), rnd(0.015, 0.04), rnd(-0.6, 0.6)); S.nextBubble = t + rnd(0.05, 0.4) / m.bubbles } else S.nextBubble = t + 0.4
+      if (m.bubbles > .03) {
+        const f = rnd(440, 1850), side = rnd(-.38,.38)
+        burst(bubbles, t, 'bandpass', f, 3, rnd(.022,.095), rnd(.07,.18), side)
+        if (Math.random() < .28) voice(bubbles, t+.008, f, f*rnd(1.05,1.22), .023, .014, side)
+        S.nextBubble = t + rnd(.05,.4) / m.bubbles
+      } else S.nextBubble = t + .4
     }
-    // rain: drops landing on leaves and puddles — quick upward 'plink' sweeps (the classic water-drop shape), soft and sparse
+    // Drops land as small, damped impacts on leaves and puddles.
     while (S.nextDrop < until) {
       const t = S.nextDrop
-      if (m.rain > 0.03) { const f = rnd(900, 2400); voice(rain, t, f, f * rnd(1.6, 2.4), rnd(0.018, 0.04), rnd(0.008, 0.028), rnd(-0.85, 0.85)); S.nextDrop = t + rnd(0.02, 0.22) / m.rain } else S.nextDrop = t + 0.4
+      if (m.rain > .03) {
+        const f = rnd(950, 4600), side = rnd(-.85, .85)
+        burst(rain, t, 'bandpass', f, 1.25, rnd(.009,.032), rnd(.026,.095), side, .001)
+        if (f < 1650) burst(rain, t+.013, 'highpass', 2800, .7, .018, .015, side)
+        S.nextDrop = t + rnd(.02,.22) / m.rain
+      } else S.nextDrop = t + .4
     }
     // train: rail-joint clack pairs (bandpassed knock + a low thump), quicker as she speeds up; whistle / brake events
     while (S.nextClack < until) {
