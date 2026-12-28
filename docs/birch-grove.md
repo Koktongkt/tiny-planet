@@ -23,7 +23,8 @@ and the tree then rests two days (`REST`). It stays standing with a pale notch w
 
 - The save keeps `taken['birch-<i>']`, the day of the last chop. There is no new save field. The order of `BIRCHES` is
   the tree's number, so add new trees at the end.
-- Everything is hers at the last stroke (`give()`); the pieces that drop and hop into the satchel are only the picture.
+- Everything is hers at the last stroke (`give()`); the pieces that drop and hop into the satchel are only the picture. Each piece plays its own
+  collection sound as it goes in (KT, 28 December 2026).
 - `CHOP.hits` drives her swing, the tree's shiver, the chips, the notch and the sound. Change the timing only there.
 - Both hands stay on the handle (KT: "use two hands, and create a few angle swings"). Each stroke in `STROKES` is a
   drawn-back and a cutting pose of the axe in her root frame. `hatchetPost` pulls the handle within reach of both short

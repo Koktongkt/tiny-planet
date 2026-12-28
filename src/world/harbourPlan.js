@@ -94,8 +94,8 @@ export const marketBench=site(-.858,2.237,.64,.274,.096)
 export const coastBenches=[overlook,marketBench]
 export const coastTrees=[
  [-.71,.902,.82,1],[-.771,.95,.62,2],[-.674,1.147,.61,4],
- [-.681,2.086,.73,1],[-.704,2.262,.88,3],[-.803,2.297,.61,5]
-].map(([lat,lon,s,spin])=>({id:spin===1||spin===5?'treeFir':'treePuffy',n:dir(lat,lon),s,spin}))
+ [-.681,2.086,.73,1] // bent pines stand at the forest end (coastFinds.js)
+].map(([lat,lon,s,spin])=>({id:spin===1?'treeFir':'treePuffy',n:dir(lat,lon),s,spin}))
 const ornament=(id,lat,lon,s,yaw,r)=>({id,...site(lat,lon,yaw),s,r:r*s/R})
 export const coastGarden=[
  {id:'harbour-drying-rack',...site(-.648,.983,.82-Math.PI,.56,.22),s:1},

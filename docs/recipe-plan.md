@@ -4,7 +4,7 @@ Approved design scope, 23 December 2026. Runtime recipes stay in src/game/recipe
 
 Terrace revision requested by KT. Peas grow on dry banks. Threshed rice leaves straw for weaving. Retain bamboo_shoot, gold_shoot and bamboo as compatibility keys for spring field peas, golden field peas and rice straw. Keep stock, journal history and spot identities. The current lantern uses the existing light source until wax and observation unlocks are integrated. The basket uses straw. Future rigid parts use wood or driftwood.
 
-121 finds cover 103 materials, 17 discoveries and one museum piece, the blue eggshell. There are 101 open, 19 gift, 8 quest and 17 discovery designs.
+124 finds cover 106 materials, 17 discoveries and one museum piece, the blue eggshell. There are 107 open, 19 gift, 8 quest and 17 discovery designs.
 
 Number 66, the landing net, was retired on 26 December 2026, because a caught fish now [hangs from the line](fishing.md). A save that made one keeps it.
 
@@ -224,6 +224,20 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Heather, lucky white heathe
 | 146 | Heather wool blanket | Wool yarn ×2 + Heather ×2 | Fold the hillside's colours over a chair | Open |
 | 147 | Framed lucky heather | Lucky white heather + Sea glass + Wooden plank | Hang a lucky find where everyone can see it | Open |
 
+## Sandy coast
+
+Added on 28 December 2026 (KT, "Medium: 6 recipes"). Sea holly, beach grass and sand dollars come only from the
+[sandy coast](sandy-coast.md).
+
+| # | Result | Per batch | Purpose | Unlock |
+|---|---|---|---|---|
+| 148 | Clam chowder | Littleneck clam ×2 + Spring onions + Spring water | Warm cold toes after a day on the sand | Open |
+| 149 | Salted pine nuts | Layered pinecone ×2 + Sea salt | Fill a paper cone for the walk along the shore | Open |
+| 150 | Woven beach mat | Beach grass ×3 + Wool yarn | Bring a sunny patch of beach indoors | Open |
+| 151 | Sand dollar mobile | Sand dollar + Driftwood + Reeds | Let the day's best find turn in the breeze | Open |
+| 152 | Sea holly wreath | Sea holly ×2 + Beach grass | Hang the blue of the dunes on a door | Open |
+| 153 | Sea glass lantern | Sea glass ×2 + Beeswax + Beach grass | Light a corner in the colours of the sea | Open |
+
 ## Find index
 
 | Find | Habitat | Recipe numbers |
@@ -233,7 +247,8 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Heather, lucky white heathe
 | Apple | Apple orchard | 130, 131, 132, 133 |
 | Apricot | Bee farm | 37, 48 |
 | Ayu | Lake and river | 26 |
-| Beeswax cakes | Bee farm | 60, 80 |
+| Beach grass | Sandy coast | 150, 152, 153 |
+| Beeswax cakes | Bee farm | 60, 80, 153 |
 | Birch bark | Birch grove | 124 |
 | Birch catkins | Birch grove | 128 |
 | Birch log | Birch grove | 123, 129 |
@@ -246,7 +261,7 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Heather, lucky white heathe
 | Capped honeycomb | Bee farm | 6, 9, 14, 15, 35, 38, 47, 131, 132, 142, 145 |
 | Carrot | Cottage garden | 8, 22 |
 | Catfish | Lake and river | 25 |
-| Cattail reeds | Lake and river | 58, 65, 68, 70, 72, 80, 96, 141 |
+| Cattail reeds | Lake and river | 58, 65, 68, 70, 72, 80, 96, 141, 151 |
 | Chestnut | Autumn | 19 |
 | Cicada shell | Summer | 108 |
 | Cloud fleece | Golden Meadow | 83 |
@@ -280,10 +295,10 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Heather, lucky white heathe
 | Inscribed tablet | Keeper ruins | 122 |
 | Koi | Lake and river | 106 |
 | Lavender | Golden Meadow | 57, 103 |
-| Layered pinecone | Camphor Forest | 32, 114 |
+| Layered pinecone | Camphor Forest | 32, 114, 149 |
 | Lilac bonnet | Toadstool glade | 138, 139, 140 |
 | Little bronze bell | Keeper ruins | 89 |
-| Littleneck clam | Harbour and lighthouse | 46 |
+| Littleneck clam | Harbour and lighthouse | 46, 148 |
 | Loach | Lake and river | 28 |
 | Lord of the Lake | Lake and river | 94 |
 | Lotus flower | Lake and river | 80 |
@@ -315,8 +330,10 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Heather, lucky white heathe
 | River clay | Lake and river | 56, 59, 71, 73, 86, 87, 88, 90, 91, 112, 113, 116, 139 |
 | Sailor’s compass | Harbour and lighthouse | 120 |
 | Sakura petals | Spring | 15 |
-| Sea glass | Harbour and lighthouse | 56, 67, 78, 79, 120, 141, 147 |
-| Sea salt | Harbour and lighthouse | 23, 26, 27, 29, 49 |
+| Sand dollar | Sandy coast | 151 |
+| Sea glass | Harbour and lighthouse | 56, 67, 78, 79, 120, 141, 147, 153 |
+| Sea holly | Sandy coast | 152 |
+| Sea salt | Harbour and lighthouse | 23, 26, 27, 29, 49, 149 |
 | Seed packet | Cottage garden | 115 |
 | Shed feather | Golden Meadow | 65 |
 | Sheep fleece | Golden Meadow | 50, 84, 95 |
@@ -328,8 +345,8 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Heather, lucky white heathe
 | Snowdrop | Winter | 116 |
 | Spiral shell | Harbour and lighthouse | 100 |
 | Spring field peas | Rice terraces | 17 |
-| Spring onions | Rice terraces | 16, 21 |
-| Spring water | Keeper’s Peak | 2, 8, 9, 11, 13, 20, 24, 28, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 45, 46, 47, 128, 130, 143 |
+| Spring onions | Rice terraces | 16, 21, 148 |
+| Spring water | Keeper’s Peak | 2, 8, 9, 11, 13, 20, 24, 28, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 45, 46, 47, 128, 130, 143, 148 |
 | Striped river stone | Lake and river | 85 |
 | Summer firefly | Golden Meadow | 60 |
 | Sunblush apricot | Bee farm | 12 |
@@ -339,7 +356,7 @@ Added on 27 December 2026 (KT, "Medium: 6 recipes"). Heather, lucky white heathe
 | Tea bowl | Keeper ruins | 90 |
 | Tea tips | Rice terraces | 31, 34, 40, 41 |
 | Tide pearl | Harbour and lighthouse | 99 |
-| Tide-worn driftwood | Harbour and lighthouse | 72, 99 |
+| Tide-worn driftwood | Harbour and lighthouse | 72, 99, 151 |
 | Turnip | Cottage garden | 8, 25 |
 | Violet moon shell | Harbour and lighthouse | 92 |
 | Water chestnut | Lake and river | 21 |

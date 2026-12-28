@@ -26,16 +26,18 @@ const material={
   gather:'grass',cut:'grass',fill:'pour',skim:'water',hive:'bowl',fleece:'wool',cup:'wool',pull:'soil'
 }
 export function pickupSound(kind,item){
-  if(item==='hay'||item==='heather'||item==='white_heather')return 'grass'
+  if(['hay','heather','white_heather','sea_holly','beach_grass'].includes(item))return 'grass'
   if(item==='bonnet')return 'soil'
   if(item==='shelf_mushroom')return 'twig'
-  if(item==='ring_dust')return 'sand'
+  if(item==='ring_dust'||item==='sand_dollar')return 'sand'
   if(item==='cloudberry')return 'leaf'
   if(item==='apple'||item==='gold_apple')return 'wool'
   if(item==='firefly')return null
   if(item==='message'||item==='seedpack')return 'paper'
   if(item==='birch_sap')return 'pour'
-  if(item==='birch_log'||item==='birch_bark'||item==='chestnut')return 'twig'
+  if(item==='birch_log')return 'mallet'
+  if(item==='birch_bark'||item==='chestnut')return 'twig'
+  if(item==='eggshell')return 'bowl'
   if(item==='keepsake')return 'display'
   if(item==='clay')return 'soil'
   if(item==='river_stone')return 'gravel'

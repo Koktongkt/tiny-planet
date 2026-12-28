@@ -9,6 +9,7 @@ import { OLD_WORLD } from './flag.js'
 import { visualGround, shoreAt, SHORE_RUNS, SHORE_POINTS, WATER_DROP } from './shore.js'
 import { mulberry32 } from './scatter.js'
 import { keeperRockiness } from './keeperLayout.js'
+import { sandAt, sandColour, sandy, wideSand } from './sandyCoast.js'
 
 const ss = (a, b, t) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t) }
 const SUN = new THREE.Color('#b8dc62'), GRASS = new THREE.Color('#82c34a'), SHADE = new THREE.Color('#5aa26a')
@@ -25,6 +26,8 @@ export function grassColour(v, out, h = visualGround(v)) {
 const WATERSIDE = new THREE.Color('#6aa95a'), _turf = new THREE.Color()
 const TRAIL = new THREE.Color('#dfc58f')
 const SOIL = new THREE.Color('#d08f55'), SOIL_LO = new THREE.Color('#a8673a')
+// the same bank under the sandy edge of the open coast (sandyCoast.js)
+const SAND_BANK = new THREE.Color('#dfb980'), SAND_LO = new THREE.Color('#bd9058'), _sand = new THREE.Color()
 // under Keeper's Peak the river cuts through rock, so its bank wall is wet stone rather than orange soil
 const STONE = new THREE.Color('#77736a'), STONE_LO = new THREE.Color('#4e4b46'), _stone = new THREE.Color(), _soil = new THREE.Color()
 // The sea's bank (and the rock under Keeper's Peak), as an offset from the drawn ground at signed shore distance w (world
@@ -117,7 +120,7 @@ function refine([g, sd, near]) {
     const onFarm = !OLD_WORLD && a.dot(terraceCentre) > terraceLimit
     if (!trailAt[i]) {
       const meadowPath = !OLD_WORLD && a.dot(meadowCentre) > .71 && distToCurve(a, pathDir, 420) * R < .40
-      trailAt[i] = meadowPath || wearDistance(a) < .56 ? 2 : 1
+      trailAt[i] = meadowPath || wearDistance(a) < .56 || !OLD_WORLD && wideSand(a) ? 2 : 1
     }
     const trail = trailAt[i] === 2
     if ((trail || onFarm || Math.min(Math.abs(sd[i]), Math.abs(sd[j])) < 0.9) && a.distanceToSquared(b) > minEdgeSquared) {
@@ -169,6 +172,8 @@ export function buildGround({ fine = false, paint, isRock, rockPaint } = {}) {
       let bare = bankIsSoil(w) ? 1 : 0; if (even) bare += (ss(.056, .018, edge) - bare) * even
       if (bare < 1 && edge > 0.03 && edge < 0.1) coast.lerp(SUN, 0.25 * (1 - Math.abs(edge - 0.06) / 0.04)) // the lip catches the light
       if (bare) { _soil.copy(SOIL_LO).lerp(SOIL, t); if (rock > 0) _soil.lerp(_stone.copy(STONE_LO).lerp(STONE, t), rock); coast.lerp(_soil, bare) }
+      // the open coast's bank is sand all the way down and on under the water
+      if (sea === 1 && w < .04) coast.lerp(_sand.copy(SAND_LO).lerp(SAND_BANK, t), sandy(Math.atan2(n.x, n.z)) * ss(.04, .015, w))
     }
     if (byWater && rock < .1 && sea < 1) {
       // the meadow's colour runs on under the water; the ground's shader draws the bank over it, fading into the coast
@@ -176,6 +181,7 @@ export function buildGround({ fine = false, paint, isRock, rockPaint } = {}) {
       if (w < .06 && w > -.2) c.lerp(grassColour(n, _turf, vg).lerp(WATERSIDE, .28), ss(.06, .02, w))
       if (sea > 0) c.lerp(coast, sea)
     } else if (byWater) c.copy(coast)
+    if (!OLD_WORLD && w > .015) { const sand = sandAt(n); if (sand) c.lerp(sandColour(n, _sand), sand * ss(.015, .04, w)) }
     if (w > .04) {
       const d = wearDistance(n)
       if (d < .26) {

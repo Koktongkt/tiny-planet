@@ -10,6 +10,7 @@ import { RAMP } from '../props/kit.js'
 import { LEAF } from '../art/trees/climbers.js'
 import { fieldAsset } from '../collections/fieldSet.js'
 import { ACT, startAct } from '../act.js'
+import { activity, pickupSound } from '../collections/activity.js'
 import { HOME } from '../home/state.js'
 import { NEAR } from '../game/near.js'
 import { ITEMS } from '../game/items.js'
@@ -140,6 +141,7 @@ export function BirchChop({ trees: root }) {
     if (e > .1 && !s.models) s.models = GIFTS.map(([id]) => { const m = fieldAsset(id); m.userData.size = m.scale.x * SIZE; m.visible = false; pile.current.add(m); return m })
     if (now.gifts) s.models.forEach((m, i) => {
       const [along, toward, turn] = SPOTS[i], drop = Math.min(1, (e - LAST - i * .05) / .5), up = Math.min(1, Math.max(0, (e - CHOP.dur + .1 - i * .16) / .42)); if (drop <= 0) return
+      if (up > 0 && !now.gifts[i].heard) { now.gifts[i].heard = true; activity(pickupSound(null, now.gifts[i].id), .7) } // the sound she would make picking it up
       m.visible = up < 1; const b = drop * (2 - drop)
       m.position.copy(t.ground).addScaledVector(out, birchBark(t) + toward * b).addScaledVector(side, -along * b).addScaledVector(t.n, (CUT * (1 - drop) + .3 * drop * (1 - drop)) + .004)
       m.quaternion.setFromUnitVectors(Y, t.n); m.rotateY(turn * 2 + (1 - drop) * 4)

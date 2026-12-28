@@ -20,7 +20,7 @@ import { northWood, northTrees, northLogBlocks, inNorthGround, nearNorthWalk, ne
 import {harbourPose} from './animation/harbourWork.js'
 import {coastTrees,coastGarden,skerries,east as marketDeck} from './world/harbourPlan.js'
 import {coastRocks} from './world/coastRocks.js'
-import {coastFinds} from './world/coastFinds.js'
+import {coastFinds,pineCoast} from './world/coastFinds.js'
 import {shoreRoute,harbourPath,deckLevel,harbourLift,coastPosts,cottages as coastHouses,beacon as coastLight,stalls as coastStalls} from './world/harbourPlan.js'
 import {guestBank,restingAtLake} from './world/lakeBank.js'
 import {lakeGuest,fieldTrip,approachRange,sisterSpot,stops as lakeStops} from './npc/lakeVisits.js'
@@ -334,7 +334,7 @@ function LegacyGround() {
 
 // ship trim: Path / Stream ribbons (+ their shaders) live in the riverProps lazy chunk now (startup index -~2 KB gz)
 const PathLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Path }))), StreamLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.Stream })))
-const BankRocksLazy = lazy(() => import('./world/BankRocks.jsx')), CoastLifeLazy = lazy(() => import('./world/CoastLife.jsx')), BirchGroveLazy = lazy(() => import('./world/BirchGrove.jsx')), AppleOrchardLazy = lazy(() => import('./world/AppleOrchard.jsx')), ToadstoolGladeLazy = lazy(() => import('./world/ToadstoolGlade.jsx')), HeatherRocksLazy = lazy(() => import('./world/HeatherRocks.jsx'))
+const BankRocksLazy = lazy(() => import('./world/BankRocks.jsx')), CoastLifeLazy = lazy(() => import('./world/CoastLife.jsx')), BirchGroveLazy = lazy(() => import('./world/BirchGrove.jsx')), AppleOrchardLazy = lazy(() => import('./world/AppleOrchard.jsx')), ToadstoolGladeLazy = lazy(() => import('./world/ToadstoolGlade.jsx')), HeatherRocksLazy = lazy(() => import('./world/HeatherRocks.jsx')), DuneCoastLazy = lazy(() => import('./world/DuneCoast.jsx'))
 const RiverStonesLazy = lazy(() => import('./riverProps.jsx').then(m => ({ default: m.RiverStones })))
 
 // Keeper's Peak: the rock she stands on and the faces she cannot climb (world/keeperFloor.js, fetched near the peak)
@@ -519,7 +519,7 @@ const WILD = TREES_OLD ? null : (() => {
       if (outsideMarket(moved) && !busy(moved) && !underWater(moved) && !onBridge(moved) && (!coast || distToCurve(moved,pathDir,1440)*R>.46)) { tree.n.copy(moved); break }
     }
   }
-  for (let i = farmTrees.length - 1; i >= 0; i--) if (inMeadowHeart(farmTrees[i].n)) farmTrees.splice(i, 1) // after placement: nothing else moves
+  for (let i = farmTrees.length - 1; i >= 0; i--) if (inMeadowHeart(farmTrees[i].n) || !OLD_WORLD && pineCoast(farmTrees[i].n)) farmTrees.splice(i, 1) // after placement: nothing else moves
   // Keep seed placements for gathering and world generation. Only replace
   // the rendered woodland after those passes, alongside its live blockers.
   const grove = woodland ? groveTrees(spots,HOUSES) : []
@@ -2327,7 +2327,7 @@ function Planet() {
     {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><FootprintsLazy P={P} st={PST} home={HOME} /></Suspense>}
     <Traveller /><HomeLayer />{k >= 4 && <Details />}
     {k >= 4 && <Fireflies />}{k >= 4 && <Suspense fallback={null}><RiverStonesLazy colliders={COLLIDERS} houses={HOUSES} touch={TOUCH} /></Suspense>}
-    {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><OutdoorScenery><BankRocksLazy /><CoastLifeLazy /><BirchGroveLazy /><AppleOrchardLazy /><ToadstoolGladeLazy /><HeatherRocksLazy /></OutdoorScenery></Suspense>}
+    {k >= 4 && !OLD_WORLD && <Suspense fallback={null}><OutdoorScenery><BankRocksLazy /><CoastLifeLazy /><BirchGroveLazy /><AppleOrchardLazy /><ToadstoolGladeLazy /><HeatherRocksLazy /><DuneCoastLazy /></OutdoorScenery></Suspense>}
     {k >= 4 && GAMEON && <GameSlot />}
   </group></group>
 }
@@ -2407,7 +2407,10 @@ function HorizonCull() {
     const orbit = VIEW.mode === 'orbit'
     const switched = last.current.orbit !== orbit
     if (switched && !orbit) detail.restore()
-    const pl = planetRef.current; if (!pl || (n.current++ % 4 && !refresh && !switched && !fieldSnap)) return
+    // Plants that have just loaded are sorted before their first frame, or the whole planet's worth draws until the next pass.
+    const arrived = last.current.sets !== HCL.length
+    const pl = planetRef.current; if (!pl || (n.current++ % 4 && !refresh && !switched && !fieldSnap && !arrived)) return
+    last.current.sets = HCL.length
     // Revisit lazy scenery and new villagers promptly even on slow renderers.
     const stages = Object.keys(BOOT.done).length
     const rebuild = switched || last.current.stages !== stages || n.current % 240 === 1
