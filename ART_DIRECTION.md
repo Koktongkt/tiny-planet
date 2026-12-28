@@ -145,7 +145,7 @@ Villagers differ by body (tall / short / round / slim, toddler → hunched elder
 - Body meshes are cached per body-parameter set; materials are cached per outfit.
 - Static rigid pieces under each bone (hat, glasses, buttons, props, scarf ring, straps) are **merged** into one cel mesh + one basic mesh + one outline mesh at mount time.
 - Villagers fade through three LOD levels by camera distance (props and sleeves drop first, face detail next). Whole walkers are culled past the planet horizon and, in close views, past ~12 units.
-- A planet-wide **horizon cull** also hides world meshes on the far side (houses, trees, flowers) so the orbit overview stays under ~1,000 draw calls.
+- A planet-wide **horizon cull** also hides world meshes on the far side (houses, trees, flowers) so the orbit overview stays under ~1,000 draw calls. It runs every fourth frame, and at once when a new plant set arrives, so a set never draws the whole planet's worth while the world loads.
 
 ## Her home, outside
 A chibi round cottage in its own fenced yard, matching the interior (same door, the stove's chimney back-left, windows near where they are inside).

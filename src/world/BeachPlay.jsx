@@ -18,6 +18,7 @@ import { handsFree } from './shakeTrees.jsx'
 import { BEACH_PICKS, castles } from './coastFinds.js'
 import { CASTLE, buildCastle, castleGrown, castleStands, pick as takeOne, ready } from './beachWork.js'
 
+const NEARBY = 10 // world units from the camera: beyond this the beach is behind the planet's curve
 // ---------- picking ----------
 const matrix = (sink) => ({ n, spin, s }) => { const at = place(n, -sink, spin); return new THREE.Matrix4().compose(at.pos, at.q, new THREE.Vector3().setScalar(s)) }
 const growing = {
@@ -29,6 +30,12 @@ for (const [item, g] of Object.entries(growing)) {
   g.list = BEACH_PICKS[item]; g.at = g.list.map(matrix(g.sink)); g.finds = findsAt(item, g.at, g); g.pos = g.at.map((m, i) => new THREE.Vector3().setFromMatrixPosition(m).addScaledVector(g.list[i].n, g.high))
   g.there = (i) => ready(G.s.taken, item, i, G.s.day, g.list.length)
 }
+// they are spread round the whole coast, so each stretch of beach draws only its own
+const stretches = []
+for (const [item, g] of Object.entries(growing)) g.list.forEach((s, i) => {
+  let b = stretches.find(b => b.n.angleTo(s.n) * R < 4); if (!b) stretches.push(b = { n: s.n, sets: {} })
+  const set = b.sets[item] ||= { at: [], finds: [], of: [] }; set.at.push(g.at[i]); set.finds.push(g.finds[i]); set.of.push(i); set.there = (k) => g.there(set.of[k])
+})
 export function pick(P, item, i) {
   const g = growing[item]; if (handsFree(P) && g.there(i)) gather(item, g.list[i].n, () => takeOne(G.s.taken, item, i, G.s.day, g.list.length), i)
 }
@@ -71,15 +78,15 @@ function Castle({ c }) {
     if (e >= CASTLE.flag && !now.told) { now.told = true; activity('twig', .5, 'Flag goes in'); toast('A fine castle! The tide will take it tonight.', 'shell') }
     if (e >= CASTLE.dur) now.site = now.P = null
   })
-  return <Cull n={c.n} d={13}><group position={at.pos} quaternion={at.q} scale={c.s}>
+  return <Cull n={c.n} d={NEARBY}><group position={at.pos} quaternion={at.q} scale={c.s}>
     <primitive object={parts[0]} /><group ref={sand}><primitive object={parts[1]} /></group><group ref={flag}><primitive object={parts[2]} /></group>
   </group></Cull>
 }
 export function BeachPlay() {
   useEffect(() => { NEAR.add(offer); return () => { NEAR.delete(offer); now.site = now.P = null } }, [])
   return <>
-    {Object.entries(growing).map(([item, g]) => <Growing key={item} item={item} prop={g.prop} at={g.at} finds={g.finds} there={g.there} whole={g.whole} />)}
+    {stretches.map((b, j) => <Cull key={j} n={b.n} d={NEARBY}>{Object.entries(b.sets).map(([item, s]) => <Growing key={item} item={item} prop={growing[item].prop} at={s.at} finds={s.finds} there={s.there} whole={growing[item].whole} />)}</Cull>)}
     {sites.map(c => <Castle key={c.i} c={c} />)}
   </>
 }
-if (typeof window !== 'undefined') window.__beach = { pick, build, growing, castles: sites }
+if (typeof window !== 'undefined') window.__beach = { pick, build, growing, castles: sites, stretches }

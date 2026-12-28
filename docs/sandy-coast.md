@@ -57,3 +57,4 @@ mobile, sea holly wreath and sea glass lantern. All use things she already has t
 The sand is painted on the ground, so it costs no draw call. Beach grass and sea holly are plant sets with three detail tiers and their own
 cheap leaves: the shared kit leaf made one sea holly cost 22,000 triangles. Beach grass has no ink, because an outline round blades this
 thin turns the tuft dark. The clumps she picks carry a `rim` for the outline that shows while she could pick them.
+They lie all round the planet, so each stretch of beach is one group that draws only while she is near it.

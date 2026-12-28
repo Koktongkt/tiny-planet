@@ -2407,7 +2407,10 @@ function HorizonCull() {
     const orbit = VIEW.mode === 'orbit'
     const switched = last.current.orbit !== orbit
     if (switched && !orbit) detail.restore()
-    const pl = planetRef.current; if (!pl || (n.current++ % 4 && !refresh && !switched && !fieldSnap)) return
+    // Plants that have just loaded are sorted before their first frame, or the whole planet's worth draws until the next pass.
+    const arrived = last.current.sets !== HCL.length
+    const pl = planetRef.current; if (!pl || (n.current++ % 4 && !refresh && !switched && !fieldSnap && !arrived)) return
+    last.current.sets = HCL.length
     // Revisit lazy scenery and new villagers promptly even on slow renderers.
     const stages = Object.keys(BOOT.done).length
     const rebuild = switched || last.current.stages !== stages || n.current % 240 === 1
