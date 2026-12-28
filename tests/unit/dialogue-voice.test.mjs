@@ -1,0 +1,115 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {PROFILES} from '../../src/talk/profiles.js'
+import {emotions} from '../../src/audio/villagerVoices.js'
+import {dialogueVoice, expression} from '../../src/audio/dialogueVoice.js'
+
+function deferred() {
+  let resolve
+  const promise = new Promise(done=>{resolve=done})
+  return {promise,resolve}
+}
+
+function session(loading,recorded=true) {
+  const plays = [], warm = []
+  const node = {connect(){}, disconnect(){}}
+  const ctx = {
+    currentTime:0, state:'running',
+    createBuffer:(_,n)=>({getChannelData:()=>new Float32Array(n)}),
+    createGain:()=>({...node,gain:{setTargetAtTime(){}}}),
+    createBufferSource:()=>({...node,start(){plays.push(this.buffer)},stop(){}})
+  }
+  const L = {n:{x:0,y:1,z:0}}
+  const who = {key:'angler',obj:{visible:true},ready:true,n:L.n}
+  const T = {open:who,lines:{pages:['Hello','Really?','Wow!']},page:0}
+  const voice = dialogueVoice(ctx,{},10.4,()=>!L.muted,{
+    dispose(){},
+    warm(key){warm.push(key); return loading},
+    clip(key,emotion){if(recorded)return {buffer:key+'/'+emotion,offset:.1,duration:.28}}
+  })
+  const tick = t => {ctx.currentTime=t;voice.tick(T,L)}
+  return {T,L,who,ctx,voice,plays,warm,tick}
+}
+
+test('per-page tags work for all villagers without depending on the dialogue language',()=>{
+  for (const key of Object.keys(PROFILES)) {
+    const {T,who,plays,tick} = session()
+    who.key = key
+    T.lines = {pages:emotions.map(()=>'…'),emotions}
+    for (const [i] of emotions.entries()) {
+      T.page = i
+      tick(i); tick(i+.1)
+    }
+    assert.deepEqual(plays,emotions.map(mood=>key+'/'+mood))
+  }
+  assert.equal(expression({pages:['…'],emotions:['laugh']},0),'laugh')
+  assert.equal(expression({gift:'dislike',emotions:['happy']},0),'sad')
+  assert.equal(expression({pages:['','Oh!'],emotions:[null,'unknown']},1),'surprise')
+  assert.equal(expression({pages:['','Really?!']},1),'surprise')
+})
+
+test('a brief visibility or readiness gap does not consume Jiro’s greeting',()=>{
+  const {who,plays,tick} = session()
+  who.obj.visible=false
+  tick(0)
+  who.ready=false; who.obj.visible=true
+  tick(.1)
+  assert.deepEqual(plays,[])
+  who.ready=true
+  tick(.2);tick(.3)
+  who.obj.visible=false;tick(.4);who.obj.visible=true;tick(.5)
+  assert.deepEqual(plays,['angler/hello'])
+})
+
+test('muting, leaving, or remaining unavailable discards the page',()=>{
+  for(const block of [s=>{s.L.muted=true},s=>{s.L.inside=true},s=>{s.L.mode='orbit'},
+    s=>{s.who.n={x:1,y:0,z:0}},s=>{s.who.ready=false}]){
+    const s = session()
+    block(s);s.tick(0);s.tick(.4)
+    s.L.muted=false;s.L.inside=false;s.L.mode='follow';s.who.n=s.L.n;s.who.ready=true
+    s.tick(.5)
+    assert.deepEqual(s.plays,[])
+  }
+})
+
+test('only the current page can speak after a tap during the first load',async()=>{
+  const {promise,resolve} = deferred()
+  const {T,plays,tick} = session(promise)
+  tick(0)
+  T.page++
+  tick(.1)
+  resolve();await promise
+  assert.deepEqual(plays,[])
+  tick(.2); await promise
+  assert.deepEqual(plays,['angler/curious'])
+})
+
+test('a decode that completes between polls respects dismissal, page changes, interruptions and disposal',async()=>{
+  for (const interrupt of [s=>{s.T.open=null},s=>{s.T.page++},s=>{s.ctx.state='suspended'},s=>s.voice.dispose()]) {
+    const {promise,resolve} = deferred()
+    const s = session(promise)
+    s.tick(0);interrupt(s);resolve();await promise
+    assert.deepEqual(s.plays,[])
+  }
+})
+
+test('Jiro keeps the foreground bank until his farewell finishes loading',async()=>{
+  const {promise,resolve} = deferred()
+  const {T,plays,warm,tick} = session(promise)
+  tick(0);T.open=null;T.lines=null;T.farewell='angler';T.near={key:'baker'}
+  tick(.6);tick(.7)
+  assert.deepEqual(warm,['angler','angler','angler'])
+  resolve();await promise
+  assert.deepEqual(plays,['angler/bye'])
+})
+
+test('a slow first load plays one fallback and never doubles it on decode',async()=>{
+  const {promise,resolve} = deferred()
+  const {plays,tick} = session(promise,false)
+  tick(0)
+  await new Promise(done=>setTimeout(done,375))
+  assert.equal(plays.length,1)
+  resolve();await promise
+  tick(.5)
+  assert.equal(plays.length,1)
+})

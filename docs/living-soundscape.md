@@ -113,13 +113,19 @@ The browser shares the two existing noise buffers and schedules short bursts ahe
 
 ## Milestone G • Villager voices
 
-26. Use one dialogue voice at a time on the Villagers control. Keep the wordless clips independent of music. Preload only the nearby speaker. Retain at most two decoded mono banks. Use the local vowel fallback if the bank is unavailable after 220 ms. Cache at most 16 fallback clips.
+26. Use one dialogue voice at a time on the Villagers control. Keep the wordless clips independent of music. Preload only the nearby speaker. Retain at most two decoded mono banks. Use the local vowel fallback if the bank is unavailable after 350 ms. Cache at most 16 fallback clips.
 27. Key profiles by the stable dialogue ID. Check both the movement cast and dialogue profiles on every release, including the store keeper, farm family and harbour merchants. Keep each resident's register, resonance, timing and greeting consistent between scenes.
 28. Trigger one greeting when opening a conversation and a brief reaction on page changes. Play a farewell on completion. Dismissal, scene changes and gifting cancel the conversation without a farewell.
 29. Prefer explicit gift outcomes for delight or disappointment. The current English dialogue uses punctuation and text cues for questions, surprise, laughter and other responses. Localized scripts should provide equivalent expression tags.
 30. Project the speaker onto camera right, taper to silence at 2.8 world units and cancel when the actor becomes unavailable. Suppress rapid repeats within 390 ms. Never replay queued pages on resume. Keep nearby work and incidental social interactions independent of dialogue.
 
-The review build includes 26 voice banks with eight clips each. Grandma Fuku has a revised older voice. Ume, Momo and Suzu use the existing procedural voices pending replacements. Each platform should map the same IDs and offsets in reactionIndex.js to greeting, reply, curiosity, delight, laughter, surprise, disappointment and farewell. Cancel pending audio on interruption and discard stale loads.
+### Conversation voice review
+
+Use the existing dialogue keys, including `angler` for Jiro. The dialogue writer can add an optional `emotions` array aligned with `pages`. For example, `{pages: ['…','…','…'], emotions: ['hello','curious','laugh']}` works regardless of language. Use `hello`, `chat`, `curious`, `happy`, `laugh`, `surprise`, `sad` or `bye`. Gift outcomes take precedence. Missing or unrecognized hints leave the existing greeting and text inference in place. Normal completion already plays a farewell.
+
+The review covers 29 speakers. In [reactionIndex.js](../src/audio/reactionIndex.js), each of the 27 revised mono banks has eight primary reactions and second takes for greetings, replies, questions and laughter. Koharu keeps her eight previous clips. Momo retains her procedural profile. Read each offset and duration in seconds. Alternate takes independently for each speaker and emotion. Keep only take flags across bank eviction. The two decoded banks remain owned by the session and are released on disposal.
+
+If a nearby actor is still becoming visible, give the current cue the same 350 ms window as the first decode. A new page, dismissal, mute or interruption invalidates pending playback. Never replay missed pages. Validate a cold greeting and two neutral replies at the lake, rapid taps, switching villagers and a muted return. Confirm audible consonants on a small speaker with background layers enabled. Run `node --test tests/unit/{dialogue-voice,recorded-reactions,villager-voices}.test.mjs` before review.
 
 ## Milestone F • Animal events
 

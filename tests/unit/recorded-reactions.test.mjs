@@ -7,13 +7,15 @@ import {dialogueVoice} from '../../src/audio/dialogueVoice.js'
 
 test('wordless reactions map to the correct resident and stay separated',()=>{
   assert.deepEqual(order,['hello','chat','curious','happy','laugh','surprise','sad','bye'])
-  assert.deepEqual(Object.keys(PROFILES).filter(k=>!banks[k]).map(k=>PROFILES[k].name).sort(),['Granny Ume','Momo','Suzu'])
-  for (const [key,{name,spans}] of Object.entries(banks)) {
+  assert.deepEqual(Object.keys(PROFILES).filter(k=>!banks[k]).map(k=>PROFILES[k].name).sort(),['Momo'])
+  for (const [key,{name,spans,alternates}] of Object.entries(banks)) {
     assert.equal(PROFILES[key].name.split(' ').at(-1),name)
     assert.ok(statSync(new URL('../../src/audio/reactions/'+name+'.mp3',import.meta.url)).size>0)
     assert.equal(spans.length,order.length)
+    if (name!=='Koharu') assert.deepEqual(Object.keys(alternates).sort(),['chat','curious','hello','laugh'])
+    const takes=[...spans,...Object.values(alternates||{})]
     let end=0
-    for (const [offset,duration] of spans) {
+    for (const [offset,duration] of takes) {
       assert.ok(offset>end && duration>0)
       end=offset+duration
     }
