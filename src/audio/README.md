@@ -8,11 +8,11 @@ The UI arms audio lazily. Area recordings load on demand.
 |---|---|---|
 | `arm.js` and `music/slots.js` | part of UI | first eligible pointer, touch or key event |
 | `ambient` (runtime, engine, zones, sfx, hooks, dsp) | ~12.4 KB | on the first gesture |
-| `player` (score, instruments, player) | ~7.4 KB | 3 s later (only if Music > 0) |
+| `player` (director, streams, player) | ~2.7 KB | 3 s later (only if Music > 0) |
 | `bees` (in `ambient`) | ~0.6 KB | the bee farm's hum: six soft wing tones, live only within earshot (`zones.js` `bees`, `beefarm/rhythm.js`) |
 | `chip` | ~1.5 KB | only with `chip: true` (the SettingsPanel replaces it in the game) |
 
-The [adaptive score](../../docs/living-soundscape.md) streams 20 instrumental tracks on demand. The director selects music from player location, activity, weather and world time. A finished stream releases its media element during musical rests. The procedural score provides fallback music. Ambience and effects have separate controls.
+The [adaptive score](../../docs/living-soundscape.md) streams 20 instrumental tracks on demand. The director selects music from player location, activity, weather and world time. A finished stream releases its media element during musical rests. Nothing else stands in for a recording. Ambience and effects have separate controls.
 
 The [district resolver](music/districts.js) covers the expanded world. The [ruin bank](ruins.js) plays on the effects bus and never calls the director. [Close ambience](localAmbience.js) owns one active recording for the stove, lakeshore or sea. [Kinako](kinako.js) uses Mochi’s decoded slices on her own animal voice. See the [selection and trigger checks](../../docs/living-soundscape.md).
 
@@ -33,33 +33,11 @@ Gains: `master` (Volume, mute) → `amb` / `music` (Music × 1.4) / `sfx` (Sound
 
 Browser playback streams long recordings through the music bus. See [B5–B7](../../docs/living-soundscape.md#b5b7-runtime-behaviour) for ownership, source positions, cache limits, priorities and fallback behaviour.
 
-## The score (`music/`)
-- `score.js`: four original pieces as chord symbols + melody text, and `arrange(id, scene, cycle, section)`, which picks the parts per 8-bar section.
-  - **outdoor**: 'Little Planet Waltz', 3/4 at 138 bpm in F, 32 bars (~42 s). The lead rotates each pass: piano, then flute (ocarina in summer, clarinet in autumn, celesta in winter) with celesta answers, then accordion doubled by piano. Under it: an oom-pah-pah of pizzicato bass with accordion / pizz / piano stabs, a pad, shaker (sleigh bells in winter), guitar arpeggios and celesta sparkles in the second half. Uses a borrowed iv (Bbm) and a D-minor middle.
-    - Season shifts the key and tempo (summer G, autumn D, winter Eb).
-    - Evening is slower, with guitar stabs and a triangle. Night is a music box with harp-like guitar.
-    - Rain switches to soft solo piano with strings; the music bus also darkens (lowpass) and ducks about 3 dB.
-  - **house**: 'Lamplight', 4/4 at 72 bpm in C. Music box (or piano on alternate passes), nylon guitar arpeggios, warm strings, lydian #11 and a borrowed Fm6.
-  - **museum**: 'Professor Hoshino's Cabinet', 4/4 at 96 bpm in A minor. Celesta or clarinet lead, harpsichord Alberti, walking pizzicato, woodblock ticks, a Neapolitan Bb and Fmaj7#11 for the wonder.
-  - **train**: 'Rails Through the Meadow', 4/4 at 132 bpm in G. Ocarina or flute, offbeat guitar strums, a shaker chug, an accordion pad. It plays on top of the train bus.
-- Feel: swing on the eighths, a Viennese lilt on waltz beat 2, ritardando at the 4- and 8-bar phrase ends, ±6 ms humanising, accents on downbeats and long notes.
-- `inst.js`: sampled voices (piano, celesta, pizz, harpsichord, guitar, plus percussion) are rendered once in JS at 24 kHz, one root every 6 semitones, and re-pitched with `playbackRate`. Live voices (flute, ocarina, clarinet, accordion, strings) are PeriodicWave oscillators with vibrato, breath chiff and a detuned twin.
-- `player.js`: one **deck** per piece. A change of place fades out over 1.4 s and in over 1.6 s; two decks play only during the fade. Each 10 Hz tick schedules whole bars ahead on the audio clock. One shared convolver room: 2.4 s, or 1.5 s on touch.
-
-### Where she is (`zones.js defaultListener` → `ambient.js sceneFor`)
-`loc` comes from state the game already has:
-- `'house'` when `window.__home.inside` is true (Room.jsx `HOME.inside`).
-- `'museum'` when `window.__museum.inside` is true (systems/museumC.js `MU.inside`).
-- `'train'` when `window.__scRide.riding` is true (liveC `RIDE`).
-- `'outdoor'` otherwise.
-
-The other scene fields:
-- The house removes outdoor rain hiss and keeps live roof patter at 32% of the museum input. The museum retains muffled rain and roof patter. Weather still drives the score and window visuals.
-- `period` comes from `T.night`: day below 0.15, evening up to 0.6, night above.
-- `season` comes from `T.season`; `rain` from the zones (`T.rain` / `T.kind`).
+## Music (`music/`)
+Recordings only. `player.js` asks the director for a song, crossfades between two decks and rests between songs. When a song cannot start, the place stays quiet and is asked again later. The first score, made in code, was removed on 29 December 2026: it played whenever a recording failed to start.
 
 ## SFX (`sfx.js` + `hooks.js`)
-- 56 recipes. Each is rendered into a cached mono AudioBuffer (24 kHz, ≤ 3 s) when it's first used, and all of them are pre-warmed in ≤ 4 ms idle slices after start.
+- 52 recipes. Each is rendered into a cached mono AudioBuffer (24 kHz, ≤ 3 s) when it's first used, and all of them are pre-warmed in ≤ 4 ms idle slices after start.
 - Playback is one buffer source plus one gain, with at most 12 at once (the oldest lowest-priority eligible effect is replaced first).
 - Recorded footsteps rotate takes. Procedural fallback steps and talk chirps use seeded variants.
 
@@ -73,7 +51,7 @@ Trigger locations include the audio hooks and the activity components.
 | Pip's panting | the recorded loop (`pip.js`), level = `DOG.breath` × `pipNear` | 10 Hz, `hooks.js tick` |
 | Mochi's meows | recorded `meow` / `mew` (`mochi.js`), called by `Cat.jsx` as `__tpAudio.mochi(kind)` with her mouth opening in time: a mew when petted or coming to say hello, a meow when her bowl is filled, a chattering mew at a bird on the sill, now and then a squeak in a yawn; level from her distance to her in the room (`mochiNear`) | direct call |
 | Mochi's purr | the recorded loop (`mochi.js`), level = `CAT.purr` (petted, weaving round her ankles, kneading) × `mochiNear` | 10 Hz, `hooks.js tick` |
-| fishing | Handline transitions and reel motion use activity sounds. Quiet mode retains captions, reduces gain and skips reel clicks. | Handline.jsx and fishingCue.js, with legacy bobber feedback in hooks.js |
+| fishing | `fishing.js`: splashes over recorded water, the reel's ratchet and hum, line running out and rushing. Quiet mode retains captions, reduces gain and skips reel clicks. | waterView.js calls `hit` as it draws each splash, Handline.jsx calls `drive` every frame; the cast, strike and landing are activity sounds in fishingCue.js |
 | dialogue | Wordless character profiles and reactions on the Villagers bus. See [Milestone G](../../docs/living-soundscape.md#milestone-g--villager-voices). | open, page, gift, completion |
 | panel open / close | `page` (journal), `ui_open`, `ui_close` | diffs `G.ui.panel` |
 | item into the bag / coins | `bag` (throttled), `coin` / `coin_spend` | diffs `G.s.inv` |
@@ -87,18 +65,13 @@ Trigger locations include the audio hooks and the activity components.
 
 ## Cost
 - Main thread:
-  - Instrument samples take ~100 ms in total, rendered in ≤ 6 ms slices with the current place's instruments first. The first piece waits for its own samples.
-  - Tick: ~0.1 ms typical, ≤ 2.5 ms worst.
   - SFX warm-up runs in ≤ 4 ms slices.
-- Memory: ~8.6 MB of sample buffers.
 - Audio thread, measured offline on the box:
   - Ambience alone: ~7% of real time.
-  - With the score: ~13%, of which ~4% is the convolver.
-  - On touch devices the shorter room and the lower note cap (48, where the tune and bass are never skipped) reduce this.
-- The context suspends when muted or hidden; the score rejoins in time and doesn't catch up.
+- The context suspends when muted or hidden; a song carries on from where it paused.
 
 ## Previews / tests
-- `node --test tests/unit/audio-d.test.mjs`: the score parses, the accompaniment is chord-true, the voice load, crossfades, SFX renders and the hooks.
+- `node --test tests/unit/audio-d.test.mjs`: SFX renders and the hooks. `music-crossfade.test.mjs` covers the player, `fishing-sound.test.mjs` the fishing sounds.
 - Offline renders through the real graph: `/workspace/tiny-planet-perf/audio-d/render.mjs` (dev server).
 - Live probe: `/workspace/tiny-planet-perf/audio-d/probe.mjs`.
 

@@ -5,7 +5,16 @@ import Handline from './Handline.jsx'
 import {handSession,hookFish} from '../../systems/handline.js'
 import {makeWaterView} from '../../art/fish/waterView.js'
 import {makeFishingCamera} from '../../world/fishingCamera.js'
+import pictures from '../bag/catches.webp'
 import {forgetScenery} from '../../world/fishingScenery.js'
+
+// The catch card's pictures, fetched and decoded when a cast starts, so the card never opens on an empty space.
+let ready
+function warmPictures(){
+  if(ready)return
+  ready=new Image();ready.src=pictures
+  ready.decode?.().catch(()=>{ready=null}) // offline: the next cast asks again
+}
 
 export default function FishingSession({cast,live,finish,cancel}){
   // `got` is the fish on the line. With shadows in the water (world/Shoal.jsx) that is whichever one takes the bait;
@@ -15,14 +24,14 @@ export default function FishingSession({cast,live,finish,cancel}){
     session.quiet=!!G.s.settings.quietFishing
     session.gentle=!!G.s.settings.gentleTiming
     session.auto=!!G.s.settings.autoFish
-    session.activityAudio=true
     session.lure=G.shoal?.lure??null
     return {got:{roll},session}
   })
   useLayoutEffect(()=>{
+    warmPictures()
     let view=null,shown=null
     // Built while the fish is still swimming over, so the bite itself never stalls a frame.
-    cast.prepare=roll=>{if(shown===roll)return;view?.dispose();view=makeWaterView(roll.fishId,roll.size);shown=roll}
+    cast.prepare=roll=>{if(shown===roll)return;view?.dispose();view=makeWaterView(roll.fishId,roll.size,(name,size,side)=>{try{window.__tpAudio?.fishing?.hit(name,size,session.quiet?.32:1,side)}catch{/* Optional audio. */}});shown=roll}
     cast.hook=roll=>{cast.prepare(roll);got.roll=roll;hookFish(session,roll.fishId,roll.size);cast.waterView=view}
     cast.companion?.join()
     if(!session.lure)cast.hook(got.roll)

@@ -2,7 +2,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {handStep,handDt,autoHands,thumb,HANDS} from '../../systems/handline.js'
 import {activity,stopActivity,captionActivity} from '../../collections/activity.js'
-import {fishingCue} from './fishingCue.js'
+import {fishingCue,fishingFlow} from './fishingCue.js'
 import {aimCast} from '../../game/castSites.js'
 import {TOUCH} from '../../touch.jsx'
 import {planetRef} from '../../common.jsx'
@@ -49,8 +49,11 @@ export default function Handline({cast,session:s,finish,cancel}){
     let raf,last,ended=false,key='',tapped=false,letGo=false,wind=0,clicks=0,hadRun=false,heard=false,airborne=false
     const cue=event=>{
       const {sound,level,caption}=fishingCue(event,s)
-      activity(sound,level,caption,'fishing')
+      if(sound)activity(sound,level,caption,'fishing')
+      else captionActivity(caption)
     }
+    const audio=f=>{try{const a=window.__tpAudio?.fishing;if(a)f(a)}catch{/* Optional audio. */}}
+    const flow=a=>a.drive(...fishingFlow(s)),click=a=>a.hit('click',.5,.75+.25*s.tension)
     const buzz=ms=>{try{navigator.vibrate?.(ms)}catch{/* iPhone browsers have none. */}}
     const winding=()=>keys.has('KeyE')||keys.has('Space')||keys.has('Enter')
     function stop(){if(!ended&&!['caught','slipped'].includes(s.state)){ended=true;calls.current.cancel()}}
@@ -99,7 +102,7 @@ export default function Handline({cast,session:s,finish,cancel}){
         if(Math.floor(s.clicks)>clicks){
           clicks=Math.floor(s.clicks)
           if(!s.quiet){
-            try{window.__tpAudio?.fx?.('reel',{rate:.86+s.tension*.5,vol:.72})}catch{/* Optional audio. */}
+            if(!s.run?.free)audio(click)
             buzz(4)
           }
           if(!heard){heard=true;captionActivity('Reel clicks')}
@@ -113,6 +116,7 @@ export default function Handline({cast,session:s,finish,cancel}){
           if(s.state==='caught')buzz(18)
         }
       }
+      audio(flow)
       const now=s.state+(s.run?.way||'')+(s.sham?'sham':'')+(s.state==='wait'&&(s.lure?s.lure.mood:s.spook>0))
       if(now!==key){key=now;draw(now)}
       follow(hint.current,s,g,winding())
@@ -143,6 +147,7 @@ export default function Handline({cast,session:s,finish,cancel}){
     raf=requestAnimationFrame(step)
     return ()=>{
       stopActivity('fishing')
+      audio(a=>a.stop())
       ended=true;cancelAnimationFrame(raf)
       document.documentElement.classList.remove('tp-handline')
       for(const [n,f] of Object.entries(on))window.removeEventListener(n,f,{capture:true})

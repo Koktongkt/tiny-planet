@@ -123,7 +123,7 @@ Over about 95 seconds of play, contacts fell from 19 to 1 and path walkers' top 
 
 ### Lake crossings and cart traffic
 
-Keep the pier, Jiro's route, mooring and fishing spots aligned with `LAKE_DOCK_B`. Check both bridge rails with diagonal input. Boarding uses the shared action bubble on the deck while facing the boat. Alighting requires returning to the berth with a free landing spot.
+Keep the pier, Jiro’s route and mooring aligned with `LAKE_DOCK_B`. Check both bridge rails with diagonal input. Boarding uses the shared action bubble on the deck while facing the boat. Alighting requires returning to the berth with a free landing spot.
 
 Hoshino uses `src/npc/fieldRoute.js` for the bank and village bridge. The plan audit checks each directed pair of field stops, including skipped shifts, against water and scenery. A circular lake's bounding square can contain both endpoints, so ordinary obstacle routing alone can miss the crossing.
 

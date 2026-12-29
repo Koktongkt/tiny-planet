@@ -154,7 +154,8 @@ only when there is a keyboard.
   the top, over an undimmed view. Name, size and stars, then the same four buttons for every fish:
   Keep with Release under it, and round **Give** and **Photo** to either side. Give hands it to the museum, and is dimmed
   as "Given" once the museum has that kind. Photo saves the picture to the journal and the card stays, so she can still
-  choose what to do with the fish. The description and where it was caught show only the first time she catches that kind; after that
+  choose what to do with the fish. The fish holds still, and its picture is fetched when a cast starts (`warmPictures` in FishingSession.jsx), so it is there when the
+  card opens. The description and where it was caught show only the first time she catches that kind; after that
   the description is in the Guide. Tapping outside keeps the fish. Left out: A, a low strip, and C, only a name tag.
 
 ### Nearby actions

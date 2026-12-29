@@ -1,3 +1,4 @@
+import { fishingSounds } from './fishing.js'
 import { crowdBalance, getLayers } from './layers.js'
 import { localAmbience } from './localAmbience.js'
 import { ruinBank, seals } from './ruins.js'
@@ -84,6 +85,7 @@ export function startAudio(opts = {}) {
     return S.mochi.play(kind, { ...o, vol }) || S.play('meow', { ...o, vol: vol * (kind === 'mew' ? 0.6 : 1), rate: kind === 'mew' ? 1.25 : 1 }) }
   const bank=activityBank(ctx,E.sfx,()=>!SET.muted&&SET.volume>0&&SET.sfx>0&&!document.hidden,undefined,
     name=>contacts.take(name)||S.foley?.sample(name))
+  S.fishing=fishingSounds(ctx,E.sfx,()=>!SET.muted&&SET.volume>0&&SET.sfx>0&&!document.hidden,name=>contacts.take(name)||S.foley?.sample(name))
   function fx(name, o) {
     if (!o?.source) return S.play(name, o)
     const L = getL()
@@ -94,7 +96,7 @@ export function startAudio(opts = {}) {
     }
     return gain > 0 && S.play(name, { ...o, pan, vol: gain * (o.vol ?? 1) })
   }
-  window.__tpAudio = { boat:boats.play, position, activity:bank.play, stopActivity:bank.stop, applyLayers: E.applyLayers, wildlife: E.wildlife, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx, pip, mochi, roofChirp: E.roofChirp }
+  window.__tpAudio = { boat:boats.play, position, activity:bank.play, fishing:S.fishing, stopActivity:bank.stop, applyLayers: E.applyLayers, wildlife: E.wildlife, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx, pip, mochi, roofChirp: E.roofChirp }
   window.__tpAudio.kinako = kind => S.kinako.say(kind, getL(), window.__calico)
   S.warm()
   S.foley=foley(ctx,E.buses,R,()=>!SET.muted&&SET.volume>0&&SET.sfx>0&&!document.hidden&&ctx.state==='running')
@@ -108,7 +110,7 @@ export function startAudio(opts = {}) {
     M?.pause(!on || !SET.music)
     if (!on) S.local.stop()
     if (!on || !SET.sfx) { S.kinako.silence(); ruins.release() }
-    if(!on||!SET.sfx) { boats.silence(); bank.silence(); S.steps.silence(); S.dialogue.stop(); S.foley.silence(); S.life.reset() }
+    if(!on||!SET.sfx) { boats.silence(); bank.silence(); S.fishing.stop(); S.steps.silence(); S.dialogue.stop(); S.foley.silence(); S.life.reset() }
     E.sfx.gain.setTargetAtTime((SET.sfx ?? 0.8) * SFX_LEVEL, ctx.currentTime, 0.1)
     // 'interrupted' (iOS: call, Siri, lock screen) needs a resume too; arm.js retries on the next tap if this one is refused
     if (on) { if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {}) } else { clearTimeout(sus); sus = setTimeout(() => { if (SET.muted || document.hidden || !SET.volume) ctx.suspend().catch(() => {}) }, 800) }
@@ -172,7 +174,7 @@ export function startAudio(opts = {}) {
     mute(b = true) { SET.muted = !!b; persist(); applyMaster() },
     sfx: fx,
     get settings() { return { ...SET } },
-    dispose() { S.local.dispose(); ruins.dispose(); boats.dispose(); S.steps.dispose(); contacts.dispose(); S.foley.dispose(); S.dialogue.dispose(); S.pip.dispose(); cats.dispose(); S.dispose(); bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); opts.slots?.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
+    dispose() { S.local.dispose(); ruins.dispose(); boats.dispose(); S.steps.dispose(); contacts.dispose(); S.foley.dispose(); S.dialogue.dispose(); S.pip.dispose(); cats.dispose(); S.dispose(); S.fishing.dispose(); bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); opts.slots?.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
   }
   let chip = null
   if (opts.chip !== false) import('./chip.js').then(m => { if (API) chip = m.mountChip(API, getAudioSettings, onAudioSettings) })

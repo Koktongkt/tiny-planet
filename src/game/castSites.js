@@ -58,7 +58,6 @@ export const NEAR=.55,FAR=1.7,SWING=.85
 /** Where the float lands: `power` 0..1 is how far, `side` -1..1 is how far to her right. Falls back along the throw to open water. */
 export function aimCast(p,spot,power,side,world){
   if(!spot?.stand)return spot
-  // A marked fishing spot only says where the fish are; she casts from wherever she stopped beside it.
   const from=spot.surface?spot.stand:p.n,who={...p,n:from},ahead=aimed.copy(spot.n).sub(from)
   const far=p.rowing?1.5:FAR,want=NEAR+(far-NEAR)*power
   for(let i=0;i<=10;i++)for(const dist of i?[want-i*.1,want+i*.1]:[want]){

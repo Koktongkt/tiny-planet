@@ -14,7 +14,8 @@ const FLEX_HEAD='uniform float uPhase,uAmp,uBend,uWide;'
 
 const WIDE=1.55 // the painted flank, laid flat, reads as a back from above
 
-export function makeWaterView(id,size){
+// `hear(sound, size 0..1, side -1..1)` is told of each splash in the frame it is drawn, so the sound can never drift from it.
+export function makeWaterView(id,size,hear=()=>{}){
   const root=new T.Group(),owned=[],own=x=>{owned.push(x);return x},geo=buildFishGeometry(id,'fine')
   const length=T.MathUtils.clamp(.065+size*.0014,.075,.218),u={uPhase:{value:0},uAmp:{value:.5},uBend:{value:0},uWide:{value:1}}
   // The same painted fish as everywhere else, with its own tail beat in place of the shared idle wiggle.
@@ -44,29 +45,31 @@ export function makeWaterView(id,size){
   hang.add(body,trace);root.add(hang)
   hang.traverse(o=>{o.raycast=()=>{};o.frustumCulled=false})
 
-  const splash=makeSplash(),v=newSwim(),at=new T.Vector3(),inverse=new T.Quaternion(),tail=new T.Vector3()
-  let beat=0,was='',mark='',last=-9,trail=0,drip=0,clock=0,thrash=.3,way=0,lineDrop=0,flew=false
+  const splash=makeSplash(()=>{if(clock-tick>.09){tick=clock;loud('drip')}}),v=newSwim(),at=new T.Vector3(),inverse=new T.Quaternion(),tail=new T.Vector3()
+  let beat=0,was='',mark='',last=-9,trail=0,drip=0,clock=0,thrash=.3,way=0,lineDrop=0,flew=false,tick=0,side=0
+  // How much water: the fish's own size, times how hard this one hits.
+  const heavy=T.MathUtils.clamp(.2+size/110,.2,1),loud=(name,k=1)=>hear(name,Math.min(1,heavy*k),side)
   function water(bob,s,dt,L){
-    clock+=dt
+    clock+=dt;side=T.MathUtils.clamp(((s.fx??.5)-.5)*1.3,-.7,.7)
     at.copy(bob.position).sub(splash.root.position).applyQuaternion(inverse)
     const x=at.x+v.x,z=at.z+v.z,nx=Math.sin(v.a),nz=-Math.cos(v.a),tx=x-nx*L*.5,tz=z-nz*L*.5,big=.6+Math.min(1,L/.24)*.6
     const now=s.state+(s.run?s.run.way+s.run.n:'')
     if(s.state!=='caught')splash.level=at.y+(s.dip||0)
     if(now!==mark){
-      if(s.state==='bite')splash.burst(at.x,at.z,.05*big)
-      if(s.state==='reel'&&was==='bite')splash.burst(x,z,.085*big)
-      if(s.run)splash.burst(x,z,(s.run.way==='dive'?.075:.09)*big,nx,nz,s.run.way==='dive'?0:.6)
-      if(s.state==='slipped')splash.burst(tx,tz,.08*big,-nx,-nz,.7)
-      if(s.state==='caught')splash.burst(at.x,at.z,.11*big)
+      if(s.state==='bite'){splash.burst(at.x,at.z,.05*big);loud('slap',.6)}
+      if(s.state==='reel'&&was==='bite'){splash.burst(x,z,.085*big);loud('slap',1.2)}
+      if(s.run){splash.burst(x,z,(s.run.way==='dive'?.075:.09)*big,nx,nz,s.run.way==='dive'?0:.6);loud(s.run.way==='dive'||s.run.way==='bolt'?'plunge':'slap',s.run.way==='bolt'?.95:.8)}
+      if(s.state==='slipped'){splash.burst(tx,tz,.08*big,-nx,-nz,.7);loud('plunge',.7)}
+      if(s.state==='caught'){splash.burst(at.x,at.z,.11*big);loud('breach',1.1)}
       mark=now;was=s.state
     }
-    if(s.state==='wait'&&s.spook>.95&&clock-last>.5){splash.burst(tx,tz,.06*big,-nx,-nz,.7);last=clock}
-    if(s.state==='wait'&&s.nibble>.85&&clock-last>.4){splash.swirl(at.x,at.z,.05);last=clock}
+    if(s.state==='wait'&&s.spook>.95&&clock-last>.5){splash.burst(tx,tz,.06*big,-nx,-nz,.7);loud('slap',.7);last=clock}
+    if(s.state==='wait'&&s.nibble>.85&&clock-last>.4){splash.swirl(at.x,at.z,.05);loud('drip');last=clock}
     const up=s.air>.04
     if(up!==flew){
       // Out in a tall crown of water, and back in with a bigger one.
-      flew=up;const side=s.way==='left'?-1:1
-      splash.burst(at.x,at.z,(up?.1:.15)*big,0,0,0);splash.spray(at.x,at.z,(up?.12:.16)*big,up?14:24,side,0,.35);splash.swirl(at.x,at.z,.16*big);last=clock
+      flew=up;const toward=s.way==='left'?-1:1
+      splash.burst(at.x,at.z,(up?.1:.15)*big,0,0,0);splash.spray(at.x,at.z,(up?.12:.16)*big,up?14:24,toward,0,.35);splash.swirl(at.x,at.z,.16*big);loud(up?'breach':'plunge',up?1:1.25);last=clock
     }
     if(up)return
     const step=Math.floor(v.phase/Math.PI),slap=step!==beat;beat=step
@@ -74,21 +77,21 @@ export function makeWaterView(id,size){
     const hard=s.run&&s.run.way!=='dive'?.6+.4*left:s.state==='lift'?1:s.state==='reel'&&!s.sham?.3+.35*load:0
     if(slap&&hard&&clock-last>(s.run||s.state==='lift'?.13:.34)){
       // Each beat of the tail throws water back and to that side, higher the harder she holds it.
-      const side=step%2?1:-1
-      splash.burst(tx,tz,(.04+.042*g)*hard*big2,-nx*.6+nz*side*.8,-nz*.6-nx*side*.8,.8);last=clock
+      const flick=step%2?1:-1
+      splash.burst(tx,tz,(.04+.042*g)*hard*big2,-nx*.6+nz*flick*.8,-nz*.6-nx*flick*.8,.8);loud('slap',(.45+.55*g)*hard);last=clock
     }
     // Held hard, it breaks the surface and thrashes: the head comes up, then the whole body slaps down.
     thrash-=dt
     if(s.state==='reel'&&s.run&&s.run.way!=='dive'&&g>.35||s.state==='lift'){
       if(thrash<=0){
-        const side=Math.random()<.5?1:-1
-        splash.burst(x+nx*L*.3,z+nz*L*.3,(.07+.04*left)*big2,nz*side,-nx*side,.45)
+        const flop=Math.random()<.5?1:-1
+        splash.burst(x+nx*L*.3,z+nz*L*.3,(.07+.04*left)*big2,nz*flop,-nx*flop,.45);loud('slap',1.1+.3*left)
         thrash=s.state==='lift'?.42:.5+.45*Math.random()
       }
     }else thrash=Math.max(thrash,.18)
     // A turn throws a fan of drops off the outside of the bend.
     const turn=Math.sign(s.vx||0)
-    if(s.state==='reel'&&turn&&way&&turn!==way&&Math.abs(s.vx)>.12){splash.spray(x,z,.06*big2,9,nz*turn,-nx*turn,.7);splash.trail(x,z,.05*big);way=turn}
+    if(s.state==='reel'&&turn&&way&&turn!==way&&Math.abs(s.vx)>.12){splash.spray(x,z,.06*big2,9,nz*turn,-nx*turn,.7);splash.trail(x,z,.05*big);loud('drops');way=turn}
     else if(turn&&Math.abs(s.vx||0)>.12)way=turn
     // The tight line cuts the water and throws a little spray where it goes in.
     lineDrop-=dt

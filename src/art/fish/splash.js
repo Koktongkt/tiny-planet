@@ -14,7 +14,8 @@ function sheetGeometry(){
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(index)
   return g
 }
-export function makeSplash(){
+// `landed`: a drop big enough to ring the surface has come down.
+export function makeSplash(landed){
   const root=new T.Group(),night={value:0},owned=[]
   const own=x=>{owned.push(x);return x}
   // aLife: age 0..1, size, seed. aWay: which way the water is thrown, and how one-sided it is.
@@ -95,7 +96,7 @@ export function makeSplash(){
       pool.forEach((d,i)=>{
         if(!d.on){drops.setMatrixAt(i,none);return}
         d.v.y-=G*dt;d.p.addScaledVector(d.v,dt);any=true
-        if(d.p.y<d.floor&&d.v.y<0){d.on=false;if(d.r>.0055)put(foam,d.p.x,d.p.z,d.r*4.5,.5);drops.setMatrixAt(i,none);return}
+        if(d.p.y<d.floor&&d.v.y<0){d.on=false;if(d.r>.0055){put(foam,d.p.x,d.p.z,d.r*4.5,.5);landed?.()}drops.setMatrixAt(i,none);return}
         // Long while fast, round at the top of the arc.
         const speed=d.v.length();o.position.copy(d.p);o.quaternion.setFromUnitVectors(up,dir.copy(d.v).divideScalar(speed||1))
         o.scale.set(d.r,d.r*(1+Math.min(1.5,speed*1.5)),d.r);o.updateMatrix();drops.setMatrixAt(i,o.matrix)

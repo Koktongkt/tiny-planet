@@ -643,7 +643,7 @@ export function teleport(P, where) {
   if (where === 'forest') { const s = spot(s => s.id === 'mushroom-show-0'); n = toward(s.n, Zc.forest, -0.05).applyAxisAngle(s.n, 0.35).normalize(); look = s.n }
   else if (where === 'home') { n = toward(L.yard, L.homeN, -0.06); look = L.yard }
   else if (where === 'decor') { n = toward(L.homeN, L.yard, 0.12); look = L.homeN }
-  else if (where === 'lake' || where === 'harbour') { const s = spot(s => s.item === 'fish' && s.zone === where); n = toward(s.stand, s.n, -0.01); look = s.n }
+  else if (where === 'lake' || where === 'harbour') { const b = L.spots.banks[where], s = b ? { stand: b.stand, n: b.pn } : spot(s => s.item === 'fish' && s.zone === where); n = toward(s.stand, s.n, -0.01); look = s.n }
   else if (where === 'cliff') { const s = spot(s => s.item === 'water'); n = toward(s.n, Zc.cliff, -0.05); look = s.n }
   else if (Zc[where]) { const s = spot(s => s.zone === where); n = toward(s.n, Zc[where], -0.04); look = s.n }
   if (!n) return

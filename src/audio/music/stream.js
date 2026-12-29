@@ -25,6 +25,7 @@ export function openStream(ctx, url, onFailure, make = () => new Audio(), loop =
   function fail() {
     if (dead || !desired) return
     close()
+    if (slot) slot.armed = false // the next tap asks the browser for this player again
     onFailure()
   }
   // Twelve seconds to start or recover, counted one at a time. A page that freezes (a slow phone going

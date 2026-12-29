@@ -17,12 +17,7 @@ function bank(P,npc){
   if(!P||P.rowing||P.sailing||!G.s.tools.rod||!['angler','fisherman'].includes(npc))return
   for(const i of [0,1,-1,2,-2,3,-3,4]){
     const sp=castSite({...P,fwd:P.fwd.clone().applyAxisAngle(P.n,i*Math.PI/4)},planetRef.current)
-    if(sp&&sp.zone==='lake'&&npc==='angler')return sp
-  }
-  // The harbour uses marked pier casts rather than free casting.
-  if(npc==='fisherman'){
-    const sp=window.__layout?.spots.find(x=>x.water&&x.zone==='harbour'&&x.stand.angleTo(P.n)*R<.78)
-    if(sp)return {...sp,id:'fish-harbour-companion',freeCast:true}
+    if(sp&&(npc==='angler'?sp.zone==='lake':['harbour','coast','rocks'].includes(sp.zone)))return sp
   }
 }
 const picnicAt=P=>!!(G.s.inv.blanket&&P&&(P.n.angleTo(lake)<ZONES.lake.r+.105||P.n.angleTo(lookoutSeatN)*R<1.25))

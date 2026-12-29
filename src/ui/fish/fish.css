@@ -3,7 +3,7 @@
 .pk.tpf.r-legend{--pk-page:#fff1c4}
 .tpf .tpf-card{position:relative;display:grid;justify-items:center;width:min(312px,100%);padding:44px 18px 16px;border-radius:42px;text-align:center;zoom:var(--tpts,1);background:var(--pk-page);box-shadow:0 8px 24px #4a3a3533;animation:pk-pop .3s cubic-bezier(.3,1.5,.5,1)}
 .tpf .tpf-art{position:absolute;top:-74px}
-.tpf .tpf-art>*{display:block;width:140px!important;height:140px!important;animation:tpf-flop 2.4s ease-in-out infinite;transform-origin:50% 60%;filter:drop-shadow(0 4px 0 #4a3a351f)}
+.tpf .tpf-art>*{display:block;width:140px!important;height:140px!important}
 .pk .tpf-name{margin:0;font-size:23px;line-height:1.1;font-weight:600;text-wrap:balance}
 .tpf .tpf-meta{display:flex;align-items:center;justify-content:center;gap:8px;margin:3px 0 0;font-size:16px;color:#75604f}
 .tpf .tpf-stars{display:inline-flex}.tpf .tpf-stars svg{width:17px;height:17px;fill:#e9a53f}
@@ -19,6 +19,5 @@
 .pk.tpf .tpf-more{display:grid;justify-items:center;gap:4px;min-width:60px;font-size:14px;line-height:1.1;color:#75604f}
 .tpf .tpf-more i{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#fff}
 @media(max-height:480px){.pk.tpf{padding-bottom:8px}.tpf .tpf-card{padding:34px 18px 10px}.tpf .tpf-do{margin-top:8px}}
-@keyframes tpf-flop{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(3deg) translateY(-4px)}}
 @keyframes tpf-tag{from{opacity:0;transform:scale(1.8)}}
 @media(prefers-reduced-motion:reduce){.tpf *{animation:none!important}}

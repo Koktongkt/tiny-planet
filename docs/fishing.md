@@ -50,12 +50,20 @@ A new fish needs a line in `FIGHTS`, or it fights steadily. A new way needs its 
 - **She mirrors the player.** Her hands, the rod and the fish all read the same numbers. A new move needs a pose in the same change.
 - **Difficulty.** Rarer and longer fish take more turns and run more often. A steady fish picks the way of each run at random, never the same twice running. In a simulation of an average player every fish lands 98 to 100% of the time. Check a change to `HANDS`, `turns` or `runs` with KT.
 - **Slow frames.** `handDt` caps each step so a stalled frame never skips a bite. A flick that starts and ends inside one frame still counts.
-- **Open water.** She never casts into a rock, under a bridge or into the moored rowboat (`openWater`). Marked spots sit in [spotLayout.js](../src/game/spotLayout.js); keep their ids and random sequence, and move one the way `fish-harbour-0` is moved.
+- **Open water.** She never casts into a rock, under a bridge or into the moored rowboat (`openWater`). There are no fixed fishing spots: any shore, pier or boat beside open water offers the cast (`castSite` in [castSites.js](../src/game/castSites.js)). KT had the six old ones removed on 29 December 2026. [spotLayout.js](../src/game/spotLayout.js) still rolls their random numbers so that nothing else on the planet moves.
 - **Camera.** The fish matters most, then the water, then her. The camera stays behind her, because the player pulls left and right as seen on screen. It looks again once scenery near the new view has been drawn, and after her throw moves the float.
 - **No net.** A caught fish hangs from the line.
 - **Few words.** KT found the hint too wordy (29 December 2026). The moving bead shows the move, with one to three words under it (`say` in [Handline.jsx](../src/ui/fish/Handline.jsx)) and the key as a small tag on a keyboard. No second line.
 - **Her whole body fights.** `body` in [chibi/fishing.js](../src/art/chibi/fishing.js) runs her lean, roll, turn, knees and hop on springs, on top of the arm pose: she bends to look when a fish comes, winds with her shoulders and knees, is towed toward the water on small steps when the player does not pull, digs in when they do, hops with the catch and staggers when it gets away. The rod's grip moves with her (`b.at`). The rig does not reset her roll, so `roll` adds only the change.
 - **Splashes follow the fight.** Each tail beat throws water, more against a pull and more for a heavy fish. Held hard, or at the lift, it thrashes at the surface; turning throws a fan of drops; a tight line drips where it meets the water. All in `water` in [waterView.js](../src/art/fish/waterView.js), from fixed pools in [splash.js](../src/art/fish/splash.js), in the same three draws.
+
+## Sound
+
+KT asked for real splashes in time with the water, and for the reel and line (29 December 2026). [fishing.js](../src/audio/fishing.js) makes them and keeps no time of its own:
+
+- `waterView.js` calls `hear(name, size, side)` in the frame it draws each splash, including every group of drops landing. A new splash must call it too. Size sets loudness and pitch, side sets left and right.
+- `fishingFlow` in [fishingCue.js](../src/ui/fish/fishingCue.js) gives the reel's speed, the line running out and its rush through the water each frame. The ratchet clicks on `session.clicks`, the same count that turns the drawn handle.
+- Quiet fishing plays the water at 32% and skips the clicks. The loops stop when the cast ends, on mute, and with the sound graph.
 
 ## Settings
 

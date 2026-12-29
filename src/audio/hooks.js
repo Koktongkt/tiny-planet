@@ -3,17 +3,16 @@
 //  1. act.js blip(kind) asks window.__tpAudio.play(kind) first (every startAct: pick, cast, reel, door, craft, pet, home acts…)
 //  2. wraps on the lazy systems' public objects (window.__sc.shutter / digAt, window.__sb.giveGift / deliverErrand),
 //     installed once they exist (liveC loads ~4 s after the first frame)
-//  3. a 10 Hz diff of state the game already exposes (fishing reel state, dialogue page, open panel, bag + coins,
+//  3. a 10 Hz diff of state the game already exposes (dialogue page, open panel, bag + coins,
 //     tutorial ticks, train ride, photo mode) plus footsteps predicted from her stride phase
 import { HER_LAND } from '../world/footfall.js'
 import { ACT_SFX } from './sfx.js'
 import { pipNear } from './pip.js'
 import { mochiNear } from './mochi.js'
-const RARE = { koi: 'catch_rare', sea_bream: 'catch_rare', lake_lord: 'catch_legend' }
 const HMM = ['hmm', 'hmm2', 'hmm3']
 const hash = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h }
 export function hookGame(S, w = window) {
-  const st = { fish: null, fs: null, talk: null, page: -1, panel: undefined, inv: -1, coin: -1, tut: -1, done: -1, ride: false, photo: false, k: -1, ph: 0, pt: 0, lastBag: -Infinity, reelT: 0, wrapped: {} }
+  const st = { talk: null, page: -1, panel: undefined, inv: -1, coin: -1, tut: -1, done: -1, ride: false, photo: false, k: -1, ph: 0, pt: 0, lastBag: -Infinity, wrapped: {} }
   const play = (n, o) => S.play(n, o)
   let book, turn=0, nextEmber=0
   function cottage(L, now) {
@@ -56,17 +55,6 @@ export function hookGame(S, w = window) {
     install()
     cottage(L,now)
     const G = w.__game && w.__game.G
-    // fishing: the reel state machine (UI.jsx keeps it on window.__fishSt)
-    const f = w.__fishSt
-    if (f && f !== st.fish) { st.fish = f; st.fs = f.state; if(!f.activityAudio)play('plop') }
-    else if (f && f.state !== st.fs) { st.fs = f.state
-      if(!f.activityAudio){
-        if(f.state==='bite')play('bite')
-        else if(f.state==='caught')play(RARE[f.fishId]||'catch',{delay:.35})
-        else if(f.state==='slipped')play('slip')
-      }
-    }
-    if (f && !f.activityAudio && f.state === 'reel' && f.bv > 0.04 && (!G || G.ui.fish)) { const gap = 0.16 / Math.min(1.6, 0.4 + f.bv * 2); let t = Math.max(st.reelT, now); while (t < now + look) { play('reel', { at: t, rate: 0.9 + Math.random() * 0.2 }); t += gap } st.reelT = t }
     // The lightweight SFX-only adapter retains the old fallback.
     const T = w.__talk, who = T && T.open
     if (S.dialogue) S.dialogue.tick(T,L,S.life?.tick(L,w))
