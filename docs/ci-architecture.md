@@ -1,5 +1,36 @@
 # CI architecture
 
+## CI and deployment checklist
+
+Follow phases A–F from any coding tool. The [project instructions](../AGENTS.md) are shared by Codex, Claude Code, Gemini, Cursor, GitHub Copilot and other compatible tools. The [CI workflow](../.github/workflows/ci.yml) and [Pages workflow](../.github/workflows/pages.yml) run on GitHub regardless of which editor made the change.
+
+| Phase | What to verify |
+| --- | --- |
+| A | **Checkout recovery.** Both workflows limit checkout to four minutes. If a transfer stalls below 1 KiB/s for 45 seconds, Git aborts it so checkout can retry. For a persistent failure, inspect the last step before rerunning the affected job. A checkout failure leaves the test unverified. |
+| B | **Desktop gameplay.** Four independent shards share the desktop `@quick` tests. Check each shard and its trace on failure. |
+| C | **Mobile gameplay.** Two independent shards cover mobile `@quick` tests. Both platforms use one worker per runner. Verify the three critical rendering views and mobile startup memory as well. |
+| D | **Build and merge verification.** PR browsers test one shared build. On main, [reuse](#reusing-verified-browser-results-on-main) requires the same tree, ordered parents, built files and a successful PR attempt. Pages builds separately on main or manual dispatch. |
+| E | **Change detection.** Review the [entire diff](#which-changes-need-a-browser). Eligible guides and standalone unit specs can skip browsers. Lint, unit tests, production build and both startup size checks still run. |
+| F | **Full regression.** Nightly and manual runs cover all gameplay tests, every render view and four memory suites. A same-repository [full regression PR](#full-release-checks-on-a-pull-request) also checks the installed app. |
+
+### Before opening a PR
+
+Compare with the latest target and run the [required checks](../AGENTS.md#checks-before-you-finish). State the scope, test evidence and any device checks still needed. For a full PR run, put `[full regression]` in the PR body before opening or pushing the next commit. Editing the description alone does not trigger CI.
+
+### Before merging
+
+1. Verify the current base, PR head and mergeability. If the target moved, integrate or retest against the latest target. Verify the resulting revision again.
+2. Check the exact head's CI run. A routine browser run needs eleven passing jobs, including `check`, all six smoke shards, three render checks and startup memory. For a Phase E exception, confirm the reason in the job summary. Include any requested extended checks. Investigate failures and cancellations before merging.
+3. Merge the verified revision using the expected head SHA where supported. Keep the performance limits and test coverage intact.
+
+### After merging
+
+Confirm the merge landed on the target. For main, inspect both CI and Pages for the merged SHA. Distinguish fresh browser passes, Phase D reuse with a linked PR run, and Phase E skips. Report deployment separately, including any pending, failed or superseded runs. A green PR alone does not establish that Pages deployed.
+
+### When changing this framework
+
+Update this checklist, the [index](README.md), affected workflows, [result selector](../tools/ci-browser-results.mjs) and tests together as applicable. Keep editor files pointing at the shared rules. Run `node --test tests/unit/agent-docs.test.mjs tests/unit/ci-framework.test.mjs tests/unit/ci-browser-results.test.mjs`. When changing shards, compare the combined test lists with the unsharded suite. Review any intentional job name changes against required checks in repository settings.
+
 ## What takes time?
 
 On PR #287 the five desktop gameplay tests took 20.3 minutes on one software-rendering runner. The whole check took about 23 minutes. The same tests now run on four independent desktop runners. The three mobile tests run on two. GitHub queue times and the slowest browser job determine elapsed time. More runners can increase total billed minutes.

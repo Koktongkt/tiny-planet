@@ -96,8 +96,11 @@ unit test. Old saves must still load.
 
 ## Checks before you finish
 
-Follow [CI Phase E](docs/ci-architecture.md#which-changes-need-a-browser) in every coding tool.
-Check the entire diff against the target branch, including both paths of a rename.
+Use the [CI/CD A–F checklist](docs/ci-architecture.md#ci-and-deployment-checklist) in every coding tool.
+Before opening a PR, check the entire diff, including both paths of a rename, against [CI Phase E](docs/ci-architecture.md#which-changes-need-a-browser).
+Before merging, verify the latest target and passing checks for the exact PR head. Recheck after any update.
+After merging, verify the merged commit's CI and Pages runs separately. Report what ran, what was skipped or
+reused, and any outstanding failures. When changing CI/CD, update the shared guide and its tests in the same PR.
 
 - Always run `npm run lint`, `npm run test:unit`, `npm run build` and `npm run perf:budget -- --startup-only`.
 - When Phase E confirms that every change is an eligible Markdown guide or standalone unit spec, those four

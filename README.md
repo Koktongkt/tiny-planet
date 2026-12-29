@@ -168,6 +168,9 @@ New systems should be lazy-loaded (`React.lazy` / dynamic `import()`) so the sta
 
 ## CI and deploy
 
+Start with the [CI/CD A–F checklist](docs/ci-architecture.md#ci-and-deployment-checklist) before opening or merging a PR.
+Every coding tool uses the same [project instructions](AGENTS.md). If your tool does not load them automatically, open them alongside the [framework index](docs/README.md).
+
 - Every PR and push to `main` runs lint, all unit tests, the Vite build and the startup gzip check. Browser checks use one shared production build. The eight quick gameplay tests run across four desktop and two mobile runners, alongside three rendering checks and mobile startup memory.
 - [CI Phase E](docs/ci-architecture.md#which-changes-need-a-browser) lets eligible guide and unit-test edits finish after the build checks. Separately, merges to `main` can [reuse verified browser results](docs/ci-architecture.md#reusing-verified-browser-results-on-main) when the Git tree, both parents and production bytes match.
 - Full regression runs nightly at 03:17 Singapore time and on request in **Actions → CI → Run workflow**. This covers every smoke test, all rendering views and all four memory suites. Use the full run before major releases.
