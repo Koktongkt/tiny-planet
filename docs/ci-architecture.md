@@ -1,33 +1,50 @@
 # CI architecture
 
-## Why split CI?
+## What takes time?
 
-The old `check` job ran lint, unit tests, build, nine software-WebGL scene measurements and all 34 Playwright smoke tests sequentially. Browser work frequently took 90–140 minutes on GitHub's CPU-only runners; it blocked useful feedback even after lint and unit tests completed.
+On PR #287 the five desktop gameplay tests took 20.3 minutes on one software-rendering runner. The whole check took about 23 minutes. The same tests now run on four independent desktop runners. The three mobile tests run on two. GitHub queue times and the slowest browser job determine elapsed time. More runners can increase total billed minutes.
+
+Measured from the first CI job start to the last finish, excluding queue time before the first runner and the separate Pages workflow. [PR #287](https://github.com/Koktongkt/tiny-planet/actions/runs/52337171875) took 22m 59s across seven jobs. The [first split run](https://github.com/Koktongkt/tiny-planet/actions/runs/52417248700) took 10m 51s across eleven jobs. Total CI job time went from about 53 to 56 minutes. Both runs passed all eight quick cases. The commits and runner speeds differ, so use this comparison as a guide.
 
 ## Checks and triggers
 
 | Job | PR / push to main | Nightly / manual |
 |---|---|---|
 | `check`: lint, all unit tests, build, startup gzip budget | Yes | Yes |
-| Essential smoke (one runner per device) | Seven `@quick` tests | Covered by full smoke |
+| Essential smoke (4 desktop and 2 mobile shards) | Eight `@quick` tests | Covered by full smoke |
 | Critical rendering (one runner per view) | Desktop Home, desktop Village, mobile Home | Covered by full rendering |
 | Mobile memory (one runner per suite) | Startup | Startup, journey, regions and lifecycle |
 | Full smoke (8 desktop shards, 2 mobile shards) | No | Every smoke test |
 | Full rendering (one runner per device) | No | All nine budget views |
 
-The fast check should typically finish in 1–3 minutes. The PR browser checks target 5–15 minutes of elapsed time, depending on runner speed, availability and retries. Full regression targets roughly 20–60 minutes with enough parallel runners, rather than serially waiting for the entire suite. These are estimates, not measured post-change durations or guaranteed limits. Parallel jobs may use more total runner minutes, and GitHub scheduling delays may extend wall-clock time.
+### Which changes need a browser?
 
-Nightly CI is scheduled at 03:17 Singapore time (19:17 UTC); actual start may be delayed. To test a branch comprehensively, use Actions → CI → Run workflow and select that branch. For major rendering, character, save or gameplay changes, run full regression before merging rather than relying exclusively on the routine PR subset. The schedule and manual workflow will be available once the workflow is on `main`.
+Every PR and push to main runs lint, all unit tests, the production build and the startup size check. On same-repository PRs into main and on main pushes, `check` compares the checked-out commit to the event base. If the base is its first parent and every changed path is a Markdown guide in the repository root or under `docs/`, or a standalone `tests/unit/*.test.mjs` spec, the build checks suffice. A PR with `[full regression]` still runs everything. Check both paths of a rename. Shared fixtures, helpers, browser tests, workflows, game assets and mixed changes take the usual route. Empty, forced or uncertain comparisons never qualify.
+
+The rules below apply to all other changes.
+
+### Reusing verified browser results on main
+
+[The reuse check](../tools/ci-browser-results.mjs) skips repeat browser work only for a normal two-parent merge of a verified same-repository PR into main.
+
+1. Read the Git tree and both ordered parents directly from the shallow checkout. Fingerprint them together with the paths and bytes under `dist/`. Store this proof and run attempt in the startup report artifact name for seven days.
+2. On main, require the previous main tip as first parent. Look up the most recent CI pull request run on the second parent. Require the same repository, a successful run, the matching unexpired proof and all eleven successful jobs from that attempt. Only metadata is read. The job summary links to the reused run.
+3. Direct pushes, squash merges, a changed base or build, missing jobs, API errors and uncertain evidence run browser checks again. Manual and scheduled checks always exercise the full suite. Keep `required` and the workflow matrix in sync when changing job names or counts.
+
+A PR builds once in CI. Pages runs on main and manual requests, with a fresh build and its own deployment permissions. No PR artifact is deployed.
+
+Nightly CI is scheduled at 03:17 Singapore time (19:17 UTC); actual start may be delayed. To test a branch comprehensively, use Actions → CI → Run workflow and select that branch. For major rendering, character, save or gameplay changes, run full regression before merging rather than relying exclusively on the routine PR subset.
 
 ## Implementation details
 
-- The `check` job retains its name, builds once and uploads `ci-build`. Browser jobs download that same artifact rather than rebuilding or using a live deployment.
+- The `check` job retains its name, builds once and uploads `ci-build` when browser jobs are needed. Browser jobs download that same artifact rather than rebuilding or using a live deployment.
+- Checkout has a four-minute limit. Git aborts an HTTPS transfer that stays below 1 KiB/s for 45 seconds so checkout can retry. A persistent checkout failure fails the job.
 - Each browser job gets a separate GitHub runner and its own preview server. Chromium is cached by OS, architecture and npm lockfile; system libraries are installed on each fresh runner.
 - Smoke shards use Playwright's `--fully-parallel` test-level distribution with **one worker per machine**, preserving existing assertions and retry/timeouts. `fail-fast: false` keeps independent jobs running after another fails.
-- `@quick` tags live on representative tests: startup readiness, villager paths, desktop walking and gathering, indoor and outdoor touch movement and mobile dialogue. All tests remain in `tests/smoke` and run in full regression. Add a tag only if a new test is an essential, reasonably short end-to-end check.
+- `@quick` tags live on representative tests: startup readiness, villager paths, desktop walking and gathering, train travel, indoor and outdoor touch movement and mobile dialogue. All tests remain in `tests/smoke` and run in full regression. Add a tag only if a new test is an essential, reasonably short end-to-end check.
 - `--startup-only` enforces the existing gzip budget without launching Chromium; `--only DEVICE --view NAME` selects a specific rendering scenario. Invalid device/view combinations fail instead of silently measuring nothing. Default `npm run perf:budget` still runs all views. All cap values, tolerances, scene readiness logic and render settings are unchanged. Draw calls, triangles and JS time are the median of 5 rendered frames, with a 90s safety timeout so a hung page still fails.
-- Every render job publishes a table to its summary. Report artifacts, failed Playwright traces and preview logs are named per job and kept for seven days. The deploy workflow is unchanged.
-- If branch protection is later configured, include `check`, both Essential smoke checks, all three Critical performance checks and `Mobile memory (startup)`. The extended suites only run overnight or on request. The CI workflow leaves branch protection and deployment settings unchanged.
+- Every render job publishes a table to its summary. Report artifacts, failed Playwright traces and preview logs are named per job and kept for seven days.
+- If branch protection is later configured, include `check`, all six Essential smoke checks, all three Critical performance checks and `Mobile memory (startup)`. The extended suites only run overnight or on request. The CI workflow leaves branch protection and deployment settings unchanged.
 
 ## Mobile memory checks
 
@@ -54,7 +71,7 @@ npm run build
 npm run perf:budget -- --startup-only
 npx playwright install chromium
 npm run test:smoke -- --grep @quick
-npm run test:smoke -- --project=desktop --fully-parallel --shard=1/4
+npm run test:smoke -- --project=desktop --grep @quick --fully-parallel --workers=1 --shard=1/4
 # Serve dist separately for render benchmarks:
 npx vite preview --port 4173 --strictPort
 npm run perf:budget -- http://localhost:4173/ --only mobile --view home
@@ -67,7 +84,7 @@ npm run perf:memory -- http://localhost:4173/ --suite lifecycle --out memory-res
 npm run perf:memory -- http://localhost:4173/ --suite startup --out memory-results/startup --baseline previous/memory-results/startup/summary.json
 ```
 
-The split does not optimize game rendering or remove the existing triangle-budget failures. Those require separate fixes. Further work can improve deterministic scene readiness and move more pure gameplay assertions into fast unit tests without weakening production-render coverage.
+To verify distribution, list the quick tests with `--list`, then repeat that command for every shard. Compare the combined test names with the unsharded list. Every test must appear exactly once.
 
 ## Keeping overnight checks current
 
