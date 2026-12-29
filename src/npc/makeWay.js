@@ -1,5 +1,6 @@
 import {Vector3} from 'three'
 import {R} from '../world.js'
+import {entersWater} from '../world/playerWater.js'
 // Walkers look a few seconds ahead and drift over before anyone has to be
 // pushed. The shared body check (physics/actorSpace.js) stays the last word.
 const side=new Vector3(),away=new Vector3(),probe=new Vector3()
@@ -72,6 +73,20 @@ export function occupied(owner,p,others){
   return false
 }
 
+// Plan the way again round whoever stands on this leg. path[0] is the next point; `nav` is the router, given the boxes.
+// True when there is no dry way round, as on a bridge: wait for them, or keep to the leg.
+export function goRound(owner,n,path,others,nav){
+  const skip=()=>{while(path.length>1&&occupied(owner,path[0],others)&&!entersWater(n,path[1]))path.shift()}
+  skip()
+  const extra=standing(owner,n,path[0],others)
+  if(!extra.length)return false
+  const way=nav(n,path[0],extra)
+  if(way.some((p,i)=>entersWater(way[i-1]??n,p)))return true
+  path.splice(0,1,...way)
+  skip()
+  return false
+}
+
 // For a walker that owns its path (Masaru, the bee family): shift this step
 // sideways, and route round anyone standing on the leg. path[0] is the next point.
 const ahead=new Vector3(),shifted=new Vector3()
@@ -86,10 +101,7 @@ export function steer(self,next,path,speed,others,valid,dt,reroute){
   const blocking=self.wayTo
   if(reroute&&blocking&&!way.rest&&!(blocking.velocity?.lengthSq()>.0009)){
     way.rest=1.2
-    while(path.length>1&&occupied(self,path[0],others))path.shift()
-    const extra=standing(self,n,path[0],others)
-    if(extra.length)path.splice(0,1,...reroute(n,path[0],extra))
-    while(path.length>1&&occupied(self,path[0],others))path.shift()
+    goRound(self,n,path,others,reroute)
   }
   if(self.wayBrake<1)next.lerpVectors(n,next,self.wayBrake).normalize()
   if(Math.abs(way.lat)<.002)return

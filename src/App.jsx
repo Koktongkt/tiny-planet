@@ -138,7 +138,7 @@ import { brakeSpeed } from './animation/playerPlay.js'
 import { footVelocity, JOG, speedEase } from './animation/playerGait.js'
 import { bumped } from './animation/bump.js'
 import { COMPANY, gather, HER, hurry, personAt, SIGHTS } from './npc/neighbours.js'
-import { catchUp, makeWay, occupied, standing } from './npc/makeWay.js'
+import { catchUp, goRound, makeWay } from './npc/makeWay.js'
 import { aligned, arrival, easePace, headingGap, makePivot, turnToward } from './animation/pivot.js'
 import { advanceMotion, easeMovement, routeSpeed, timedStop, blendAction, paceTurn, releasesOnWalk, personalGreeting } from './animation/controller.js'
 import { settleHeight } from './physics/ground.js'
@@ -1213,7 +1213,7 @@ function Walker({ w, i }) {
     const rubbing = actors.touched(npc)
     L.rub = rubbing?.st && rubbing.st.move > .2 && st.move > .2 ? (L.rub || 0) + dt : 0
     if (L.rub > .7 && rubbing.i > i) { L.yield = 2; L.rub = 0 }
-    L.yield = Math.max(0, (L.yield || 0) - dt)
+    if (!(L.yield = Math.max(0, (L.yield || 0) - dt))) npc.waiting = null
     if (L.yield && npc.n && !trip && L.cur && !timed) { n.copy(npc.n); L.cur.copy(n); L.lat = 0; mv = 0 }
     else if (frozen) L.lat = 0
     else if (ready && npc.n && !trip && !L.rejoin && st.cart !== 'push' && !L.wade) {
@@ -1223,11 +1223,9 @@ function Walker({ w, i }) {
       L.detour = Math.max(0, (L.detour || 0) - dt)
       if (!timed && npc.wayTo && !L.detour && L.route?.length && !(npc.wayTo.velocity?.lengthSq() > .0009)) {
         L.detour = 1.2
-        const skipTaken = () => { while (L.route.length > 1 && occupied(npc, L.route[0], COMPANY) && !(w.daybook && entersWater(npc.n, L.route[1]))) L.route.shift() }
-        skipTaken()
-        const extra = standing(npc, npc.n, L.route[0], COMPANY)
-        if (extra.length) L.route.splice(0, 1, ...navRoute(npc.n, L.route[0], { who: 'villager', skip: L.skip, extra }))
-        skipTaken()
+        let o = goRound(npc, npc.n, L.route, COMPANY, (a, b, extra) => navRoute(a, b, { who: 'villager', skip: L.skip, extra })) && npc.wayTo
+        // No way round them (a bridge): stand and wait close by, unless they are waiting for this one.
+        if (o && o.n.distanceTo(npc.n) * R < .45) { while (o && o !== npc) o = o.waiting; if (!o) { npc.waiting = npc.wayTo; L.yield = 1.2; L.detour = 0 } }
       }
       if (moving && npc.wayBrake < 1) {
         n.lerpVectors(npc.n, n, npc.wayBrake).normalize()

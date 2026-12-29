@@ -112,7 +112,7 @@ Run `node --test tests/unit/actor-space.test.mjs` for contact, passing, occupied
 
 - `makeWay` finds the first person a walker would come within 0.29 units of in the next 3.5 seconds, her included, and returns a sideways speed. Head on, both keep right. The side is chosen once per meeting and tested against blockers and water. A slightly faster follower drops back.
 - `standing` gives `navRoute` a box for each person standing on the current leg. `occupied` skips a waypoint someone is standing on. Without it a walker shuffles in place forever.
-- Walks to and from the meadow (`goRound` in `src/meadow/meadowCompany.js`) use the same two once they get no nearer for 1.2 seconds.
+- `goRound` puts the two together for every walker, and for walks to and from the meadow once they get no nearer for 1.2 seconds. The way round has to stay on dry ground. On a bridge there may be none: they stop within 0.45 units and wait until the person moves on. Without the water test they step off the boards and get pushed back again and again.
 - A place beside somebody who is walking (Yui with Sachi, `src/npc/yuiFamily.js`) has to be open ground. Try the other side, then behind. A place inside a stall keeps both of them there: one walks into it and the other waits.
 - Path and pace walkers keep a sideways offset (`L.aside`) from their clock. `catchUp` limits their return to 1.6 times their walk and holds the clock when they fall 0.5 units behind. Never let the clock run ahead of a blocked walker, or they sprint.
 - Two movers stuck together for 0.7 seconds: the earlier one in the cast waits and the other walks round.
