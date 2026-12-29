@@ -1,7 +1,7 @@
 # The village diary: design
 
 Status: approved by KT on 28 Dec 2026, with the lively mix. The illustrated version KT approved is
-[in Claude Docs](https://claude.ai/artifact/CSEyw7AaHFngAd7MquQD5H). Steps 1 and 2 are
+[in Claude Docs](https://claude.ai/artifact/CSEyw7AaHFngAd7MquQD5H). Steps 1 to 3 are
 built; see the guides for [the village record](../../characters/village-record.md) and
 [the village diary](../../characters/village-diary.md).
 

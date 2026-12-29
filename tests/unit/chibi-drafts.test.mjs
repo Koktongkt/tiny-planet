@@ -91,7 +91,7 @@ test('every villager size comes from castScale.js (KT heights against hers)', as
   const app = src('App.jsx')
   assert.match(app, /<ChibiHana st=\{st\} scale=\{CAST_SCALE\.hana\}/)
   assert.match(app, /<ChibiDaikichi st=\{st\} scale=\{DAIKICHI_SCALE\}/)
-  assert.match(src('npc/routines.js'), /export const DAIKICHI_SCALE = CAST_SCALE\.daikichi/)
+  assert.match(src('npc/spots.js'), /export const DAIKICHI_SCALE = CAST_SCALE\.daikichi/)
   assert.match(app, /chibiBaker\(w\) \? <ChibiKikoLazy st=\{st\} scale=\{0\.8\}/) // Kiko's size is BAKER_SIZE (bakeryTables.js): her tables are built for it
   assert.match(src('debug/Studio.jsx'), /cast=all/)
 })

@@ -18,7 +18,7 @@ Start with the [six-phase guide](six-phase-guide.md) for every player or village
 | 3. Clothes and props | Waist, hems, shoes and hand contact during work | [Wardrobe](../../src/art/chibi/wardrobe.js) · [Grip example](../../src/art/chibi/cartGrip.js) |
 | 4. Finish and outlines | Complexion, highlights, blush and line weight at multiple distances | [Surface finish](../../src/art/chibi/surface.js) · [Adaptive outlines](../../src/art/chibi/outlineStudy.js) |
 | 5. Animation | Stride, expression, idle, work overrides and occupied hands | [Animation guide](chibi-animation-guide.md) · [Gait profiles](../../src/animation/villagerWalk.js) · [Actions](../../src/characters/player/acts.js) |
-| 6. Integration | Follow camera, routes, collision and desktop and touch performance | [Game registration](../../src/App.jsx) · [Routines](../../src/npc/routines.js) · [Blocking](../blocking-framework.md) · [CI](../ci-architecture.md) |
+| 6. Integration | Follow camera, routes, collision and desktop and touch performance | [Game registration](../../src/App.jsx) · [Routines](village-diary.md#each-villagers-own-file) · [Blocking](../blocking-framework.md) · [CI](../ci-architecture.md) |
 
 Follow the [A–D memory checklist](../memory-framework.md#memory-checklist) for every new rig, outfit or animal. Use the
 [costume builders](../../src/characters/rig/costume.js) and [wildlife templates](../../src/memory/wildlife.js)

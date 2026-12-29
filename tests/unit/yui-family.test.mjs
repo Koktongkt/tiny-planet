@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import {familyAction,familyStop,yuiPlan} from '../../src/npc/yuiFamily.js'
 import {hutPoint,hutSeats,hutNormal,hutSide,hutForward,crossesHut} from '../../src/world/farmHut.js'
 import {farmRoute} from '../../src/npc/farmRoute.js'
-import {navRoute} from '../../src/world/blockers.js'
+import {addBlockers,clearBlockers,insideBlocker,legBlocked,navRoute} from '../../src/world/blockers.js'
+import {SLOTS,crossesMarketFence,inSquare,slotColliders} from '../../src/world/square.js'
+import {R} from '../../src/world.js'
 import {yardSpots} from '../../src/world/farmYard.js'
 const actor=(key,x)=>({key,n:hutPoint(x,.4),st:{},w:{},ready:true})
 test('family handoffs wait for both walkers and complete once at the same stop',()=>{
@@ -54,4 +56,29 @@ test('Sachi and Yui can reach both nursery spots from the bank without entering 
       assert.ok(path.slice(1).every((p,i)=>!crossesHut(path[i],p,0)))
     }
   }
+})
+test('beside her mother is always somewhere Yui can stand, however tight the market is',()=>{
+  addBlockers('marketStall',slotColliders())
+  try{
+    const stands=Object.values(SLOTS).map(s=>s.n), mom={key:'farm wife',w:{},st:{},trip:true,farmStop:{act:'browse'}}
+    let asked=0,moved=0
+    for(const at of stands)for(let ring=.3;ring<1.3;ring+=.24)for(let k=0;k<12;k++){
+      const out=at.clone().cross(hutNormal).normalize().applyAxisAngle(at,k*Math.PI/6)
+      mom.n=at.clone().addScaledVector(out,ring/R).normalize()
+      if(!inSquare(mom.n)||insideBlocker(mom.n,{who:'villager',grow:.05}))continue
+      for(let h=0;h<8;h++){
+        mom.farmHeading=out.clone().applyAxisAngle(mom.n,h*Math.PI/4).projectOnPlane(mom.n).normalize()
+        // She came from behind, so the way she walked is open.
+        const came=mom.n.clone().addScaledVector(mom.farmHeading,-.36/R).normalize()
+        if(insideBlocker(came,{who:'villager',grow:.05})||legBlocked(came,mom.n,{who:'villager'})||crossesMarketFence(came,mom.n))continue
+        const stop=familyStop({},[mom],'day',1,0);asked++
+        assert.equal(stop.parent,mom)
+        assert.ok(!insideBlocker(stop.n,{who:'villager',grow:.05}),'inside '+insideBlocker(stop.n,{who:'villager',grow:.05})?.what)
+        assert.ok(!legBlocked(mom.n,stop.n,{who:'villager'})&&!crossesMarketFence(mom.n,stop.n),'on the other side of something')
+        assert.ok(mom.n.distanceTo(stop.n)*R<.45,'near enough that her mother walks on')
+        if(Math.abs(mom.n.distanceTo(stop.n)*R-Math.hypot(.25,.065))>.01)moved++ // behind her
+      }
+    }
+    assert.ok(asked>400&&moved>5,`${asked} asked, ${moved} behind her`)
+  }finally{clearBlockers('marketStall')}
 })

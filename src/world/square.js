@@ -5,7 +5,7 @@ import studio from './studioLayout.json' with { type: 'json' }
 // main path (north-east, through the lantern gate) and the coast railway (south), so its houses stand round it. Pure data (unit vectors on the planet); the layout plan is docs/superpowers/specs/2026-12-03-market-square-layout-design.md.
 //
 // Every slot is (d, b): d world units from the centre, b a bearing relative to the square's rotation, so
-// spot(d, b) === sqSpot(d, b) in npc/routines.js. Things with a door or a counter face the well. Slots whose asset
+// spot(d, b) === sqSpot(d, b) in npc/spots.js. Things with a door or a counter face the well. Slots whose asset
 // does not exist yet (stalls, the well, the tea house, the A-frame houses, the lantern gate...) are kept as data only:
 // nothing draws or collides there yet, but scatter, trees and forage keep off them, and ?dev=square shows their footprints.
 // Checked against the river, path, bridges and slope in tests/unit/market-square.test.mjs.

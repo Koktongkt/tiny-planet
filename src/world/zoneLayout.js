@@ -28,7 +28,7 @@ const ABOVE = [0.75, 0.35, 0.6, 0.2, 0.8, 0.45, 0.3], TILT = [0, 0.1, 0, 0.25, 0
 export const RUIN_COLS = ABOVE.map((above, k) => { const n = around(RC, 0.55 / R, k * 0.9 + 0.3), base = height(n); return { n, base, above, h: LAKE_W - base + above, tilt: TILT[k] } })
 export const RUIN_ARCH = (() => { const n = around(RC, 0.15 / R, 2.4), base = height(n); return { n, fwd: toward(n, RC), base, depth: LAKE_W - base } })()
 export const RUIN_SLABS = (() => { const a = []; for (let i = 0; i < 60 && a.length < 18; i++) { const n = around(RC, Math.sqrt(rnd()) * 0.8 / R, rnd() * 6.283); if (height(n) > LAKE_W - 0.08 || RUIN_COLS.some(c => c.n.angleTo(n) * R < 0.2)) continue; a.push({ n, top: LAKE_W + 0.01 + rnd() * 0.025, spin: rnd() * 6, s: 0.8 + rnd() * 0.6 }) } return a })()
-// the ruins visitor (npc/routines.js; new world): the ruins are drowned, so they watch them from the dry west shore,
+// the ruins visitor (npc/villagers/hoshino.js; new world): the ruins are drowned, so they watch them from the dry west shore,
 // beside the lake ruins dig site (world/regions.js DIG_SITES[2])
 export const RUIN_WATCH = !OLD_WORLD ? {stand:around(zv(ZONES.lake),ZONES.lake.r+.043,3.28),day:around(zv(ZONES.lake),ZONES.lake.r+.046,3.59)} : { stand: around(RC, 0.13, 3.6), day: around(RC, 0.142, 3.72) }
 
@@ -38,7 +38,7 @@ export const LIGHTHOUSE = beacon.n
 export const PIERS = [east,west]
 export const BOATS = boats
 
-// harbour folk (npc/routines.js): the angler at the long pier's root looking out over the bay (pierEnd -> sea), a seat
+// harbour folk (npc/villagers/gontaOharu.js): the angler at the long pier's root looking out over the bay (pierEnd -> sea), a seat
 // a step inland, pacers on the east quay by the cargo, along the west shore (west of its houses, clear of the lighthouse
 // dig site) and by the fishers' houses. pace: n +- range
 // (world units) along tan.
@@ -49,7 +49,7 @@ export const HARBOUR_FOLK = (() => {
     quay:pace(-.755,1.915,Math.PI/2,.18),west:{n:west.at(.32,-.34),tan:west.side,range:.415},east:{n:east.at(.135,1.29),tan:east.side,range:.56}}
 })()
 
-// ---- terraces folk (npc/routines.js): the row worker and the planter pace along the paddies, on dry ground clear of
+// ---- terraces folk (npc/villagers/oldWorld.js): the row worker and the planter pace along the paddies, on dry ground clear of
 // the river that now runs through the terraces ----
 export const TERRACE_FOLK = (() => { const T = zv(ZONES.terraces), pace = (d, b, tb, range) => ({ n: around(T, d, b), tan: tanAt(T, tb), range })
   return { row: pace(0.07, 0.5, 0.5, 0.8), planter: pace(0.11, 2.05, 2.0, 0.6) } })() // the planter works inland of the full-width mill reach

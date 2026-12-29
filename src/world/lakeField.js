@@ -3,8 +3,10 @@ import {museumPoint,fossilBed} from './museumSite.js'
 import {RUIN_WATCH} from './zoneLayout.js'
 
 const desk=MUSEUM_DOOR&&{n:museumPoint(0,.23),at:MUSEUM_DOOR,stage:'museumDesk',act:'look'}
+/** a morning at the museum desk instead of the dig */
+export const deskDay=day=>day%2===0
 export function scholarStop(plan,day,busy){
-  return desk && plan.stage==='excavation' && day%2===0 && !busy ? desk : plan
+  return desk && plan.stage==='excavation' && deskDay(day) && !busy ? desk : plan
 }
 
 const lake=zv(ZONES.lake)

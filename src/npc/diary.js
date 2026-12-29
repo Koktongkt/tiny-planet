@@ -1,9 +1,11 @@
 // The village diary: what each person already has on, and the visits booked into the time that is left. Loaded with the
 // meadow, so none of it is in the first download. Guide: docs/characters/village-diary.md
 import { periodAt } from '../talk/state.js'
-import { forestStop, marketDay, repairDay, deliveryEvening } from './dayChoice.js'
+import { forestStop, marketDay, repairDay, deliveryEvening, coastDay } from './dayChoice.js'
+import { harbourStop } from './harbourLife.js'
 import { lakeGuest } from './lakeVisits.js'
-import { lookoutVisitor, ishiCourtStage } from '../world/lookoutEvents.js'
+import { lookoutGuest } from '../world/lookoutEvents.js'
+import { deskDay } from '../world/lakeField.js'
 import { guestSlot } from '../beefarm/company.js'
 import { dayFromPhase } from '../save/schema.js'
 
@@ -11,6 +13,8 @@ import { dayFromPhase } from '../save/schema.js'
 export const phaseAt = (day, m) => day * 2 * Math.PI - Math.PI / 2 + m / 720 * Math.PI
 export const minuteAt = a => (a + Math.PI / 2 - dayFromPhase(a) * 2 * Math.PI) / Math.PI * 720
 const kid = 'toddler', sis = 'big sister', sachi = 'farm wife'
+// These three have walkers of their own (npc/masaruDay.js, beefarm/daily.js) and are never booked away from their work.
+const ownWalkers = { masaru: 'shop', mitsuki: 'bee farm', koharu: 'bee farm' }
 
 export const STAY = 48 // minutes on the spot
 export const SLACK = 8 // spare minutes for a chat on the way
@@ -38,24 +42,29 @@ function willing(day, id, keen) {
 export function diary(walkers, groups = parties) {
   const by = new Map(walkers.map(w => [w.key, w])), days = new Map()
 
-  /** what this person has on at a minute of a dry day, or null when they are only following their usual habits */
-  function engagement(key, day, minute) {
-    const w = by.get(key), a = phaseAt(day, minute), per = periodAt(a)
-    if (per === 'night') return 'home'
-    const forest = forestStop(w, key, day, per, a, false)
-    if (forest) return 'forest'
+  /** a trip away from their usual day, or null */
+  function trip(w, key, day, minute, per, a) {
+    if (forestStop(w, key, day, per, a, false)) return 'forest'
     if (marketDay(w, day, per)) return 'market'
     if (repairDay(w, day, per)) return 'repair'
     if (deliveryEvening(w, day, per)) return 'delivery'
     if (lakeGuest(day, per, false) === key) return 'lake'
-    if (lookoutVisitor(day, per, 0) === key || key === 'grandpa' && ishiCourtStage(day, per, 0, 0) || key === 'scholar' && per === 'morning' && day % 7 === 2) return 'lookout'
-    if (key === 'scholar' && per === 'morning' && day % 2 === 0) return 'museum'
+    if (lookoutGuest(key, day, per)) return 'lookout'
+    if (w.fieldWork && per === 'morning' && deskDay(day)) return 'museum'
     if (per === 'day' && guestSlot(day)?.[0] === key) return 'bee garden'
-    // Sachi's paddy comes first: the morning's cut, the planting until 14:00 and the evening's bales.
-    if (key === sachi && (per !== 'day' || minute < 480)) return 'paddy'
-    if (key === sis) return engagement(kid, day, minute) // she goes where Momo goes
-    if (key === 'yui') return engagement(sachi, day, minute) || engagement('farmer', day, minute)
-    return null
+    return harbourStop(key, per, coastDay(per, a, day), a, 0) ? 'harbour' : null
+  }
+  /** what this person has on at a minute of a dry day, or null when they are only following their usual habits */
+  function engagement(key, day, minute) {
+    const a = phaseAt(day, minute), per = periodAt(a), w = by.get(key)
+    if (per === 'night') return 'home'
+    if (!w) return ownWalkers[key]
+    const away = trip(w, key, day, minute, per, a)
+    if (away) return away
+    if (w.keeps && !w.freeAt?.(per, minute)) return w.keeps
+    if (w.follow) return engagement(w.follow, day, minute) // Natsu goes where Momo goes
+    if (w.familyChild) return engagement(sachi, day, minute) || trip(by.get('farmer'), 'farmer', day, minute, per, a)
+    return w.mode === 'path' && !w.loadDay ? 'round' : null
   }
 
   const free = (who, day, from, back) => {

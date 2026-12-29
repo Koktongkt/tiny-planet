@@ -1,4 +1,5 @@
 import {SLOTS} from '../world/square.js'
+import {insideBlocker,legBlocked} from '../world/blockers.js'
 import {R,height} from '../world.js'
 import {WATER_LIFT} from '../world/paddyInspections.js'
 import {hutNormal,hutPoint,hutSeats} from '../world/farmHut.js'
@@ -15,6 +16,8 @@ export const yuiPlan={morning:home,day:banks[0],evening:banks[1],night:rest}
 const children=new Set(['toddler','big sister','basket girl'])
 const near=(a,b,d)=>a && b && a.distanceToSquared(b)<(d/R)**2
 
+// Beside her mother as she walks: on one side of her or the other, or behind her where the stalls leave no room.
+const besides=[[.25,-.065],[-.25,-.065],[0,-.3]], who='villager'
 export function familyStop(state,people,period,day,time){
   const mom=people.find(p=>p.key==='farm wife'), dad=people.find(p=>p.key==='farmer')
   const lesson=mom?.farmStop?.act==='pullSeedlings', repair=dad?.farmStop?.act==='repairScarecrow'
@@ -47,7 +50,11 @@ export function familyStop(state,people,period,day,time){
         const host=mom.visitHost && people.find(p=>p.key===mom.visitHost && p.ready)
         // Through the gate she falls in behind the cart, clear of the fence posts.
         const gate=near(mom.n,SLOTS.gate.n,.68)
-        const n=mom.n.clone().addScaledVector(side,(gate?.04:.25)/R).addScaledVector(face,(gate?-.21:-.065)/R).normalize()
+        let n
+        for(const [x,z] of gate?[[.04,-.21]]:besides){
+          n=mom.n.clone().addScaledVector(side,x/R).addScaledVector(face,z/R).normalize()
+          if(!insideBlocker(n,{who,grow:.05}) && !legBlocked(mom.n,n,{who}))break
+        }
         state.escort={n,at:host?.n??mom.n,act:host?'wave':'look',parent:mom,escort:true}
       }
     }

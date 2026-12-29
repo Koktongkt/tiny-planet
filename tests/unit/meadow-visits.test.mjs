@@ -7,7 +7,8 @@ import { Vector3 } from 'three'
 register('./_jsx-loader.mjs', import.meta.url)
 globalThis.location ??= { search: '?nosave' }; globalThis.window ??= globalThis
 const { millYard } = await import('../../src/world/meadowLayout.js')
-const { actors } = await import('../../src/world/blockers.js')
+const { actors, bodyRadius } = await import('../../src/world/blockers.js')
+const { COMPANY } = await import('../../src/npc/neighbours.js')
 const { makeFlock } = await import('../../src/meadow/cloudFlock.js')
 const { gap, reservations } = await import('../../src/meadow/animalVisits.js')
 const { company, outings, lastStart } = await import('../../src/meadow/meadowCompany.js')
@@ -15,7 +16,7 @@ const { company, outings, lastStart } = await import('../../src/meadow/meadowCom
 const KIDS = ['toddler', 'big sister'], PACE = 2.5 // seconds in a game minute
 const booking = (name, who, walk = 32) => ({ name, who, walk, day: 4, from: 100, back: 100 + 2 * walk + 32 })
 /** the meadow, some people a walk away from it, and a clock that runs */
-function meadow(visits, { at = 99, far = 12 } = {}) {
+function meadow(visits, { at = 99, far = 12, solid = false } = {}) {
   actors.clear()
   const flock = Array.from({ length: 4 }, (_, i) => ({ n: new Vector3(), f: new Vector3(), id: 'wool-sheep-' + i, pos: new Vector3() })), drive = makeFlock(flock)
   const cast = company({ player: null, flock, drive, slots: reservations(flock, drive) }, false)
@@ -28,7 +29,7 @@ function meadow(visits, { at = 99, far = 12 } = {}) {
     now.minute += dt / PACE
     drive(dt, 6 + now.minute / 60, false, false, millYard(0, 0).n)
     cast.tick(dt, 6 + now.minute / 60, false, near, now)
-    for (const p of people) { const go = cast.move(p, dt, (a, b) => [b], p.hold); p.away = !!go; if (go) p.n.copy(go.n) }
+    for (const p of people) { const go = cast.move(p, dt, (a, b) => [b], p.hold); p.away = !!go; if (go) { if (solid) actors.place(p, go.n, bodyRadius.villager); p.n.copy(go.n) } }
   }
   const until = (minute, near, look) => { while (now.minute < minute) { step(.05, near); look?.() } }
   return { cast, flock, now, by, step, until, home: key => gap(by(key).n, by(key).home) < .05 }
@@ -73,6 +74,17 @@ test('someone who is sitting stands up before they walk', () => {
   const b = booking('ridge', ['grandpa']), m = meadow([b]), ishi = m.by('grandpa'); Object.assign(ishi.st, { act: 'sit', actW: 1 })
   m.until(b.from + 2); assert.ok(gap(ishi.n, ishi.home) < 1e-6)
   ishi.st.actW = .02; m.until(b.from + 3); assert.ok(gap(ishi.n, ishi.home) > .1)
+})
+test('people standing about on the way are walked round, there and back', () => {
+  const b = booking('ridge', ['grandpa']), m = meadow([b], { solid: true }), ishi = m.by('grandpa'), to = Object.values(outings.ridge())[0].n
+  const on = (side, ahead) => { const n = ishi.home.clone().lerp(to, .5).normalize(), way = to.clone().sub(ishi.home).projectOnPlane(n).normalize(); return n.clone().addScaledVector(way.clone().cross(n), side / 10.4).addScaledVector(way, ahead / 10.4).normalize() }
+  // friends in a half circle in the middle of the way, open towards him, too close together to slip between
+  const chat = [[0, .3], [-.24, .2], [.24, .2], [-.34, -.02], [.34, -.02]].map(([x, z], i) => ({ key: 'friend' + i, st: { move: 0 }, w: {}, ready: true, n: on(x, z), velocity: new Vector3() }))
+  try {
+    COMPANY.push(...chat); for (const p of chat) actors.place(p, p.n.clone(), bodyRadius.villager)
+    m.until(b.from + b.walk); assert.ok(gap(ishi.n, to) < .05, `${gap(ishi.n, to).toFixed(2)} from the ridge`)
+    m.until(b.back); assert.ok(m.home('grandpa'), 'home again')
+  } finally { COMPANY.length = 0; actors.clear() }
 })
 test('nobody leaves while they are needed where they are', () => {
   const b = booking('herbs', ['old lady']), m = meadow([b]); let waiting = true; m.now.busy = key => waiting && key === 'old lady'

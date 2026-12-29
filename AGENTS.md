@@ -57,8 +57,9 @@ Full rules: `docs/blocking-framework.md`.
   blockers. Only blockers marked `usable` (and listed in `ALLOWED_USES`, `tests/smoke/footprints.spec.js`) may hold
   a spot.
 - A change to one villager must not change anyone else's days. Run `npm run village:record` after any routine, event or
-  villager change and accept only the people it is meant for (`docs/characters/village-record.md`). New villagers go at
-  the end of the walker list. Shared trips and visits are booked, never started over somebody's plans
+  villager change and accept only the people it is meant for (`docs/characters/village-record.md`). Each day is
+  written in the villager's own file (`src/npc/villagers/`), never by name in the walker. New villagers go at the end of
+  the walker list. Shared trips and visits are booked, never started over somebody's plans
   (`docs/characters/village-diary.md`).
 - After routine or layout changes, run `npm run audit:footprints` (with `npm run dev` running) and report the result.
 

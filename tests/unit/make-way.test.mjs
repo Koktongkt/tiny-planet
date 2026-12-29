@@ -1,9 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Bone,Vector3} from 'three'
-import {catchUp,makeWay,occupied,standing} from '../../src/npc/makeWay.js'
+import {catchUp,goRound,makeWay,occupied,standing} from '../../src/npc/makeWay.js'
 import {makeActorSpace} from '../../src/physics/actorSpace.js'
 import {navRoute} from '../../src/world/blockers.js'
+import {crossing} from '../../src/world/harbourPlan.js'
+import {pathDir} from '../../src/world.js'
+import {entersWater} from '../../src/world/playerWater.js'
 import {bumped,makeBump} from '../../src/animation/bump.js'
 
 const R=10.4,at=(x,z)=>new Vector3(x/R,1,z/R).normalize(),ok=()=>true
@@ -70,6 +73,18 @@ test('someone standing on the leg becomes a box to route round, unless it is the
     const out=navRoute(from,to,{list:[],extra:standing({},from,to,[{n:at(0,.6),velocity:null}])})
     assert.ok(out.length>1,String(k))
   }
+})
+test('the way round somebody never leaves dry ground, so on a bridge they wait',()=>{
+  const nav=(a,b,extra)=>navRoute(a,b,{list:[],extra})
+  const [a,b]=[crossing[1].n,crossing.at(-2).n],middle=a.clone().lerp(b,.5).normalize(),path=[b.clone()]
+  assert.ok(!entersWater(a,b)&&a.distanceTo(b)*R>1)
+  assert.equal(goRound({n:a},a,path,[{n:middle,velocity:null}],nav),true)
+  assert.equal(path.length,1,'still along the boards')
+  assert.equal(goRound({n:a},a,path,[],nav),false)
+  // On the open road the same person is walked round.
+  const from=pathDir(.6).normalize(),to=pathDir(.75).normalize(),road=[to.clone()]
+  assert.equal(goRound({n:from},from,road,[{n:from.clone().lerp(to,.5).normalize(),velocity:null}],nav),false)
+  assert.ok(road.length>1&&road.at(-1).distanceTo(to)<1e-9)
 })
 test('people already clear, behind, or beyond the mark are ignored',()=>{
   const me={},h=new Vector3(0,0,1)

@@ -124,6 +124,10 @@ Pip uses the same deck level as the player. The sea boundary follows the terrain
 
 At the lake, `walkDeck.js` measures the pier in its local frame. Keep the planks, outboard posts, bench, tackle and mooring aligned when changing its width. The boardwalk extends through the lake blocker only inside the playable strip. Test both sides of Jiro's approach, a sideways step off the pier and a boat return.
 
+### Talking across the counters
+
+The counters keep the player 0.77 units from Mio and 0.94 from Nagi, and a chat needs 0.62. While either is at work, [`talkReach`](../src/talk/reach.js) also measures from the front of their counter. A customer standing beside the player still comes first. If a counter moves or changes size, run `node --test tests/unit/harbour-sellers.test.mjs` and try the bubble on a phone-sized screen.
+
 ### Seller animation review, phases 1–3
 
 Mio and Nagi use [merchant entries](../src/npc/harbourLife.js) with their own [cast profiles](../src/characters/villagers/cast.js), shared travel and secondary motion. The [seller layer](../src/animation/sellerMotion.js) times gaze and arm contact together. The original fallback uses an eight-second sweep for Mio and a 9.6-second two-handed cycle for Nagi. During live shop work the phase 4–6 action sampler below supplies the pose. Greetings, conversations and Mio’s gull response interrupt contact.
