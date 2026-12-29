@@ -17,12 +17,12 @@ ring are cream as well, by day and at night. Only the old world's ride card is s
 | [pocket.css](../src/ui/pocket/pocket.css) (`pk-`): panel, close, tabs, pills, loose items | Every menu |
 | [Pocket.jsx](../src/ui/pocket/Pocket.jsx), [pages.css](../src/ui/pocket/pages.css) (`pp-`) | Satchel, guide, recipes, journal |
 | [Frame.jsx](../src/making/Frame.jsx), [workshop.css](../src/making/workshop.css) (`mk-`) | Workbench and cookbook |
-| [Card.jsx](../src/ui/pocket/Card.jsx), [card.css](../src/ui/pocket/card.css) (`pc-`) | Settings, gifts, catch card, visiting a neighbour, cottage furniture, train timetable |
+| [Card.jsx](../src/ui/pocket/Card.jsx), [card.css](../src/ui/pocket/card.css) (`pc-`) | Settings, gifts, visiting a neighbour, cottage furniture, train timetable |
 | [travel.css](../src/art/train/travel.css) (`rail-`) | The strip shown while riding the train. It floats above the hotbar and leaves the view free |
 | [museum.css](../src/ui/museum/museum.css) (`mu`) | Museum |
 | [glass.css](../src/ui/glass/glass.css) (`g-`) | Everything on the screen while she plays: clock, buttons, item bar, map ring, action prompts, small messages, placing. The `g-glass` class keeps its old name |
 | [Face.jsx](../src/ui/pocket/Face.jsx) | A neighbour's portrait: journal, errands, Grandma's note |
-| [cook.css](../src/game/cook/cook.css), [handline.css](../src/ui/fish/handline.css), [photo.css](../src/ui/photo/photo.css), [tutorial.css](../src/ui/tutorial/tutorial.css) | Stirring, fishing, photo mode, Grandma's note |
+| [cook.css](../src/game/cook/cook.css), [handline.css](../src/ui/fish/handline.css), [fish.css](../src/ui/fish/fish.css), [photo.css](../src/ui/photo/photo.css), [tutorial.css](../src/ui/tutorial/tutorial.css) | Stirring, fishing, catch card, photo mode, Grandma's note |
 
 Rules for a new menu:
 
@@ -36,10 +36,10 @@ Rules for a new menu:
 
 | Colour | Panel | Chosen |
 | --- | --- | --- |
-| Satchel, settings, cottage, train, everything on the screen while she plays | `#fffaf0` | `#ffe38f` |
+| Satchel, settings, cottage, train, catch card, everything on the screen while she plays | `#fffaf0` | `#ffe38f` |
 | Guide | `#eef7dc` | `#cfe8a6` |
 | Recipes, workbench, cookbook, stirring | `#ffeee0` | `#ffc7a3` |
-| Journal, visiting, catch card, errands board | `#e4f3fb` | `#bfe2f3` |
+| Journal, visiting, errands board | `#e4f3fb` | `#bfe2f3` |
 | Gifts | `#ffe9ec` | `#ffc4cd` |
 
 ## Satchel, guide, recipes and journal
@@ -149,6 +149,12 @@ only when there is a keyboard.
   what is done. It lists the same things as the journal's Quests page, so it is blue too.
 - **Grandma's note** never blocks the game. It fits a phone screen, and its steps scroll only on a phone held sideways.
 - **Placing** and **fishing** are one row above the hotbar. On a phone, Turn and Cancel are icons, so she stays in view.
+
+- **Catch card**: KT disliked the big card and picked **B, a small pocket** (29 December 2026) with the fish leaning out of
+  the top, over an undimmed view. Name, size and stars, then Keep with Release under
+  it, and Give and Photo as round buttons to either side. The description and where it was caught show only the
+  first time she catches that kind; after that they are in the Guide. Tapping outside keeps the fish. Left out: A, a low strip, and C,
+  only a name tag.
 
 ### Nearby actions
 

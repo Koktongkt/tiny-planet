@@ -19,7 +19,7 @@ Fishing by hand: the player's thumb is her hands. KT chose this direction ("Your
 
 - [handline.js](../src/systems/handline.js) holds every rule, with no three.js or DOM: `handSession` starts a cast, `handStep` advances it, `thumb` turns touches into moves, `autoHands` plays Auto-fish, `fishSwim` places the fish. All tuning is in `HANDS` and `handSession`.
 - [fish.js](../src/systems/fish.js) picks which fish bites and keeps the catch log. [castSites.js](../src/game/castSites.js) decides where she can cast, on foot, by rowboat and by skiff.
-- [FishingSession.jsx](../src/ui/fish/FishingSession.jsx) owns one cast: the roll, the water view and the camera. [Handline.jsx](../src/ui/fish/Handline.jsx) reads the player and draws the hint, in the Cloud pocket look.
+- [FishingSession.jsx](../src/ui/fish/FishingSession.jsx) owns one cast: the roll, the water view and the camera. [Handline.jsx](../src/ui/fish/Handline.jsx) reads the player and draws the hint, in the Cloud pocket look. [CatchCard.jsx](../src/ui/fish/CatchCard.jsx) shows the catch.
 - [chibi/fishing.js](../src/art/chibi/fishing.js) poses her, the rod, the line and the float from the same session.
 - [waterView.js](../src/art/fish/waterView.js) and [splash.js](../src/art/fish/splash.js) draw the fish, its wake and the splashes.
 - [fishingCamera.js](../src/world/fishingCamera.js) picks the view. [fishingScenery.js](../src/world/fishingScenery.js) finds the solid scenery nearby.
@@ -34,6 +34,9 @@ Fishing by hand: the player's thumb is her hands. KT chose this direction ("Your
 - **Open water.** She never casts into a rock, under a bridge or into the moored rowboat (`openWater`). Marked spots sit in [spotLayout.js](../src/game/spotLayout.js); keep their ids and random sequence, and move one the way `fish-harbour-0` is moved.
 - **Camera.** The fish matters most, then the water, then her. The camera stays behind her, because the player pulls left and right as seen on screen. It looks again once scenery near the new view has been drawn, and after her throw moves the float.
 - **No net.** A caught fish hangs from the line.
+- **Few words.** KT found the hint too wordy (29 December 2026). The moving bead shows the move, with one to three words under it (`say` in [Handline.jsx](../src/ui/fish/Handline.jsx)) and the key as a small tag on a keyboard. No second line.
+- **Her whole body fights.** `body` in [chibi/fishing.js](../src/art/chibi/fishing.js) runs her lean, roll, turn, knees and hop on springs, on top of the arm pose: she bends to look when a fish comes, winds with her shoulders and knees, is towed toward the water on small steps when the player does not pull, digs in when they do, hops with the catch and staggers when it gets away. The rod's grip moves with her (`b.at`). The rig does not reset her roll, so `roll` adds only the change.
+- **Splashes follow the fight.** Each tail beat throws water, more against a pull and more for a heavy fish. Held hard, or at the lift, it thrashes at the surface; turning throws a fan of drops; a tight line drips where it meets the water. All in `water` in [waterView.js](../src/art/fish/waterView.js), from fixed pools in [splash.js](../src/art/fish/splash.js), in the same three draws.
 
 ## Settings
 

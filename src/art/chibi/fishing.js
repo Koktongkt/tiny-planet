@@ -4,6 +4,7 @@
 // Phase source: `G.ui.fish.reel`, the session in systems/handline.js. Studio: window.__herFish = { phase, k }.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {SPR,integrate} from '../../physics/springs.js'
 import {swell,waveHeight} from '../../world/harbourSwell.js'
 import { planetRef } from '../../common.jsx'
 import { R, LAKE_W, HARB_W, height } from '../../world.js'
@@ -16,6 +17,52 @@ const lerp = (a, b, k) => a + (b - a) * k
 export const ROD_L = 0.345 // rod length in her body units (she is ~0.37 tall)
 
 const WAVY=new Set(['sea','rocks','coast']) // water that rises and falls with the swell
+// Her whole body follows the fight on springs, so every tug has a start, a push and a settle.
+const newBody=()=>({lean:SPR(),side:SPR(),squat:SPR(),turn:SPR(),hop:SPR(),at:new THREE.Vector3()})
+// The rig resets her height and lean each frame but not her roll, so only the change is added.
+function roll(B,L,to){B.root.rotation.z+=to-(L.fishRoll||0);L.fishRoll=to}
+function body(F,H,L,B,dt,t,w,standing){
+  const b=L.body??=newBody(),P=F.phase,s=F.t||0,mood=H.lure?.mood
+  let lean=0,side=0,squat=0,turn=0,hop=0,step=0,nod=0
+  if(P==='wait'){
+    // Shifts her weight while nothing stirs, bends down to look when one comes, and holds her breath when it noses the float.
+    const keen=mood==='come'?.5:mood==='look'?.8:mood==='still'?1:0,idle=1-keen
+    side=.05*Math.sin(t*.8)*idle;turn=.06*Math.sin(t*.53)*idle;lean=.02*Math.sin(t*1.6)*idle+.13*keen;squat=.12*Math.max(0,Math.sin(t*.8))*idle+.55*keen;nod=.07*keen
+    if(mood==='scared'){lean=-.12;squat=.1}
+    lean-=.05*(F.nibble||0)
+  }else if(P==='bite'){lean=.2;squat=.75;turn=.05*Math.sin(t*26)}
+  else if(P==='reel'){
+    const wind=Math.min(1,H.rate),heavy=.7+.3*Math.min(2.5,H.heft||1),load=Math.max(0,H.flex?.x||0)
+    lean=-.24*H.yank-.07*load;squat=.35+.5*H.yank+.3*load
+    // Winding is done with the shoulders and knees as well as the hand.
+    lean+=.075*Math.sin(H.crank)*wind;turn+=.15*Math.cos(H.crank)*wind;side+=.045*Math.sin(H.crank+.8)*wind;squat+=.3*(.5+.5*Math.cos(H.crank*2))*wind;nod=.05*Math.sin(H.crank)*wind
+    if(H.run){
+      const g=H.run.against||0,left=1-g,st=H.run.stamina??1
+      // Not pulling: it tows her toward the water on quick little steps. Pulling: heels in, hips low, all her weight against it.
+      lean+=(.17*left-.1*g)*heavy;squat+=.75*g;step=left*(.5+.5*st)
+      side+=.12*H.lean*heavy;turn+=-.05*H.lean
+      lean+=.035*Math.sin(t*19)*st;turn+=.05*Math.sin(t*23)*st
+    }else{side+=.06*H.lean;turn+=-.08*H.lean}
+  }else if(P==='lift'){squat=.95+.25*Math.sin(s*9);lean=.05+.05*Math.sin(s*9)}
+  else if(P==='caught'){
+    // Heaves it out, hops twice, then rocks with its kicks.
+    const kick=struggle(s)*Math.sin(s*10.5)
+    lean=-.26*Math.exp(-s*3)-.06;hop=s<1.25?Math.max(0,Math.sin(s*5.2)):0;squat=s<1.25?.45*Math.max(0,-Math.sin(s*5.2)):.18;side=.075*kick;turn=.09*kick
+  }else if(P==='slipped'){lean=-.34*Math.exp(-s*2.6)+.1*Math.min(1,s*1.4);squat=.5*Math.exp(-s*3);step=Math.max(0,1-s*2.4)} // the line goes light and she staggers back
+  const go=(x,to,rate,loose)=>integrate(x,to,rate,loose,Math.min(dt,.1))
+  const l=go(b.lean,lean,11,.5)*w,z=go(b.side,side,10,.55)*w,q=Math.max(-.2,go(b.squat,squat,12,.5))*w,y=go(b.turn,turn,12,.55)*w,h=Math.max(0,go(b.hop,hop,24,.6))*w
+  B.chest.rotation.x+=l*.7;B.chest.rotation.y+=y;B.chest.rotation.z+=z*.8;B.head.rotation.x+=(nod-l*.45)*w;B.head.rotation.z-=z*.5
+  roll(B,L,standing?z*.55:0)
+  // How far all this carries her hands, so the rod goes with them.
+  b.at.set(-.14*z,standing?.034*h-.02*q:0,(standing?.155:.04)*l)
+  if(!standing)return
+  B.root.rotation.x+=l*.6
+  B.root.position.y+=.034*h-.02*q
+  // Knees fold as she sinks. When she is towed her feet patter.
+  const pat=Math.sin(t*17)*step*w
+  B.thL.rotation.x-=.62*q+.34*pat;B.shLn.rotation.x+=.95*q+.4*Math.max(0,pat);B.ftL.rotation.x-=.3*q
+  B.thR.rotation.x-=.42*q-.34*pat;B.shRn.rotation.x+=.8*q+.4*Math.max(0,-pat);B.ftR.rotation.x-=.36*q
+}
 const HELD={pull:0,power:0,lean:0,yank:0,lift:0,crank:0,rate:0}
 // ---- which phase she is in ----
 export function fishPhase() {
@@ -32,7 +79,7 @@ export function fishPhase() {
 export function fishPose(F, B, st, dt, t, L) {
   const P = F ? F.phase : null, k = F?.k ?? 0
   L.fw = (L.fw ?? 0) + ((P ? 1 : 0) - (L.fw ?? 0)) * Math.min(1, dt * (P ? 7 : 4)); const w = L.fw
-  st.fishing = w > 0.02; if (!st.fishing) { L.rodP = 0.35; return }
+  st.fishing = w > 0.02; if (!st.fishing) { L.rodP = 0.35; if (L.body) { roll(B, L, 0); L.body = null } return }
   const m = (o, a, v) => { o.rotation[a] += (v - o.rotation[a]) * w }
   // rod pitch (rad above horizontal, in her root frame), set per phase; the rod is posed from it in fishPost
   let rp = 0.45, ry = 0, lean = 0.02, twist = 0, upR = -0.95, foR = -0.55, zR = 0.12, upL = -0.38, foL = -0.65, zL = -0.15, head = 0.06, mood = null
@@ -53,7 +100,7 @@ export function fishPose(F, B, st, dt, t, L) {
     const lean2=H.lean,beat=Math.sin(H.crank)*Math.min(1,H.rate),back=Math.max(0,H.drag||0),high=Math.max(0,-(H.drag||0)),pulled=(H.out||0)*(1-back),work=Math.min(1,Math.abs(lean2)+H.yank+back+high)
     const shake=H.run?(H.run.stamina??1)*.035*Math.sin(t*23):0 // the fish's own beats come up the rod
     rp=.72+.5*H.yank+.16*Math.abs(lean2)-.26*(F.tension||0)+.78*Math.max(0,Math.min(1.1,H.flex?.x||0))+.035*beat+shake+.3*back+.52*high-.3*pulled-.2*(H.deep||0)*(1-high); ry=-.72*lean2+((F.fx??.5)-.5)*.28
-    lean=-.05-.17*work-.12*back+.13*pulled+.02*beat; twist=-.42*lean2+.12; head=.05-.05*H.yank
+    lean=-.05-.1*work-.07*back+.13*pulled+.02*beat; twist=-.2*lean2+.12; head=.05-.05*H.yank
     upR=-.95-.4*H.yank-.12*work-.35*high; foR=-.8; zR=-.05; upL=-.95; foL=-1; zL=.4
     mood=H.run||(F.tension||0)>.6?'strain':H.yank>.3?'wow':null; st.brace=.55+.45*work }
   else if (P === 'caught') { // she holds it up on the line, both hands on the rod, and it fights all the way
@@ -71,6 +118,8 @@ export function fishPose(F, B, st, dt, t, L) {
     B.root.position.y -= 0.012 * b; B.thL.rotation.x -= 0.45 * b; B.thR.rotation.x -= 0.15 * b; B.shLn.rotation.x += 0.55 * b; B.shRn.rotation.x += 0.35 * b
     B.thL.rotation.z -= 0.12 * b; B.thR.rotation.z += 0.12 * b; B.ftL.rotation.x -= 0.1 * b } st.brace = 0
   if (st.hop) { B.root.position.y += 0.008 * st.hop * w } st.hop = 0
+  if (F) body(F, H, L, B, dt, t, w, st.act!=='sit')
+  else if (L.body) roll(B, L, L.fishRoll * (1 - Math.min(1, dt * 8)))
 }
 
 // ---- rod geometry: cork grip, a little reel, a tapered blank with two guides and a red tip (one mesh) ----
@@ -175,6 +224,8 @@ function twoHands(FS,F,H,B,L,dt,root){
   _grip.copy(GRIP)
   const drag=F.phase==='caught'?-.5:H.drag||0
   _grip.y+=.018*H.yank+.03*Math.max(0,-drag);_grip.z-=.012*(F.tension||0)+.02*Math.max(0,drag);_grip.x-=.012*H.lean
+  if(L.body)_grip.add(L.body.at)
+  _grip.z+=.035*Math.max(0,H.out||0)*(1-Math.max(0,drag)) // towed: her arms are drawn out straight
   root.localToWorld(_grip);_grip.lerpVectors(_hand,_grip,k)
   const angle=FS.crank.rotation.x,size=root.getWorldScale(_rest).x
   _knob.set(.026,-CRANK_R*Math.sin(angle),CRANK_R*Math.cos(angle)).add(FS.crank.position).multiplyScalar(size).applyQuaternion(_turn.copy(_q)).add(_grip)

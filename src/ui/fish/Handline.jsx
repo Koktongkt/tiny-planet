@@ -8,29 +8,18 @@ import {TOUCH} from '../../touch.jsx'
 import {planetRef} from '../../common.jsx'
 import './handline.css'
 
-// With a keyboard: hold E to wind, press E to strike, and the arrow or WASD keys to pull.
-const or=text=>TOUCH?'':text,PULL={right:'Pull left'+or(', or hold A'),left:'Pull right'+or(', or hold D'),out:'Pull back'+or(', or hold S'),dive:'Lift up'+or(', or hold W')}
-// What the shadow by the float is doing, and what to do about it.
-const TEMPT={
-  none:['Tap to twitch the float','It calls the fish over'],come:['One’s coming…','Leave the float still'],
-  look:['It’s having a look','Tap once to tempt it'],still:['Keep still…','Wait till the float goes under'],
-  scared:['You startled it!','Let it settle'],bite:['','']
-}
+// One or two words, because the bead already shows the move. With a keyboard the key follows as a small tag.
+const PULL={right:['Pull left','A'],left:['Pull right','D'],out:['Pull back','S'],dive:['Lift up','W']}
+const TEMPT={none:['Tap','S'],look:['Tap','S'],still:['Wait…'],scared:['Shh…']}
 function say(s){
-  const auto=s.auto
-  switch(s.state){
-    case 'ready':return auto?['Casting','']:['Drag back, then flick',TOUCH?'Lean to aim beside a shadow':'Or hold E, and aim with A and D']
-    case 'cast':return ['','']
-    case 'wait':if(s.lure){const [a,b]=TEMPT[s.lure.mood];return [a,auto?'':s.lure.mood==='none'||s.lure.mood==='look'?b+or(', or press S'):b]}
-      return s.spook>0?['Too soon!','It will come back, keep still']:['Watch the float',auto?'':'Keep still while it nibbles']
-    case 'bite':return ['A bite!',auto?'':'Flick up to strike'+or(', or press E')]
-    case 'reel':
-      if(s.run)return [s.run.way==='dive'?'It’s diving!':s.run.way==='out'?'It’s swimming off!':'It’s running!',auto?'':PULL[s.run.way]]
-      return [auto?'Winding in':'Draw circles to wind in',auto?'':or('Or hold E')]
-    case 'lift':return ['Here it comes!',auto?'':'Flick up to lift it out'+or(', or press E')]
-    case 'caught':return ['Got one!','']
-    default:return ['It slipped away','']
-  }
+  if(s.state==='caught')return ['Got it!']
+  if(s.state==='slipped')return ['It got away']
+  if(s.auto)return []
+  if(s.state==='ready')return ['Cast','E']
+  if(s.state==='wait')return s.lure?TEMPT[s.lure.mood]||[]:s.spook>0?['Shh…']:['Wait…']
+  if(s.state==='bite')return ['Flick up!','E']
+  if(s.state==='reel')return s.run?PULL[s.run.way]:['Wind','E']
+  return s.state==='lift'?['Flick up!','E']:[]
 }
 const PULLS=['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown']
 const CIRCLE=2*Math.PI*36
@@ -157,7 +146,7 @@ export default function Handline({cast,session:s,finish,cancel}){
       for(const [n,f] of Object.entries(on))window.removeEventListener(n,f,{capture:true})
     }
   },[s,cast])
-  const [head,sub]=say(s),done=['caught','slipped'].includes(s.state)
+  const [head,press]=say(s),done=['caught','slipped'].includes(s.state)
   const tempting=s.state==='wait'&&s.lure&&['none','look'].includes(s.lure.mood)
   const kind=s.auto?null:tempting?'tap':s.state==='ready'?'back':s.state==='bite'||s.state==='lift'?'up':s.state==='reel'?(s.run?{right:'left',left:'right',out:'down',dive:'lift'}[s.run.way]:'circle'):null
   return <section className={'handline is-'+s.state+(s.run?' is-run':'')} aria-label="Fishing">
@@ -167,7 +156,7 @@ export default function Handline({cast,session:s,finish,cancel}){
         :<g transform={{down:'rotate(180)',left:'rotate(-90)',right:'rotate(90)'}[kind]||''}><path className="track" d="M0-34V34"/><path className="groove" d="M0-34V34"/>
           <g className="hl-mark"><path className="mark" d="M-8-31 0-39 8-31"/></g><g className="bead"><circle r="12"/></g></g>}
     </svg>}</div>
-    {head&&<div className="hl-say"><strong role="status">{head}</strong>{sub&&<small>{sub}</small>}</div>}
+    {head&&<div className="hl-say"><strong role="status">{head}</strong>{press&&!TOUCH&&<kbd>{press}</kbd>}</div>}
     <div className="hl-options">
       <button type="button" aria-label="Stop fishing" disabled={done} onClick={()=>cancel()}>×</button>
     </div>

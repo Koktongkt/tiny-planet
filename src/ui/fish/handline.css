@@ -1,16 +1,16 @@
 /* Fishing (docs/fishing.md), in the Cloud pocket look (docs/cloud-pocket.md): solid cream, round, one soft shadow. */
 .tp-handline .tp-pad{visibility:hidden}
 .handline{position:absolute;inset:0;z-index:20;pointer-events:none;font:500 17px/1.2 Fredoka,system-ui,sans-serif;color:#4a3a35;user-select:none;-webkit-user-select:none;touch-action:none}
-.hl-say{position:absolute;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;min-width:216px;max-width:calc(100vw - 20px);padding:11px 24px 12px;border-radius:30px;background:#fffaf0;box-shadow:0 8px 24px #4a3a3533;text-align:center;white-space:nowrap;transition:background .2s}
-.hl-say strong{display:block;font-weight:600}
-.hl-say small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:#75604f}
+.hl-say{position:absolute;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 18px;border-radius:21px;background:#fffaf0;box-shadow:0 5px 14px #4a3a3533;white-space:nowrap;transition:background .2s}
+.hl-say strong{font-weight:600}
+.hl-say kbd{min-width:22px;padding:2px 5px;border-radius:8px;background:#ffe38f;font:600 14px/18px Fredoka,system-ui,sans-serif;text-align:center}
 .is-bite .hl-say,.is-lift .hl-say,.is-run .hl-say{background:#ffe38f}
-.is-bite .hl-say small,.is-lift .hl-say small,.is-run .hl-say small{color:#4a3a35}
+.is-bite kbd,.is-lift kbd,.is-run kbd{background:#fffaf0}
 .is-bite .hl-say{animation:hl-bite .42s ease-in-out infinite alternate}
 @keyframes hl-bite{to{transform:translateX(-50%) scale(1.06)}}
 
 /* The move, on a cream track. The yellow bead shows how, then follows the thumb. */
-.hl-hint{position:absolute;left:50%;bottom:calc(max(28px,env(safe-area-inset-bottom)) + 78px);width:124px;height:124px;transform:translateX(-50%);filter:drop-shadow(0 5px 9px #4a3a3540)}
+.hl-hint{position:absolute;left:50%;bottom:calc(max(28px,env(safe-area-inset-bottom)) + 58px);width:124px;height:124px;transform:translateX(-50%);filter:drop-shadow(0 5px 9px #4a3a3540)}
 .hl-hint svg{display:block;width:100%;height:100%;overflow:visible;animation:hl-in .28s cubic-bezier(.3,1.5,.5,1)}
 .hl-hint path,.hl-hint circle{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .hl-hint .track{stroke:#fffaf0;stroke-width:30}
@@ -41,7 +41,7 @@
 .hl-options button:disabled{opacity:.5}
 .hl-options button:focus-visible{outline:3px solid #a8641f;outline-offset:2px}
 html:not(.tp-touch) .hl-say{bottom:112px}
-html:not(.tp-touch) .hl-hint{bottom:190px}
+html:not(.tp-touch) .hl-hint{bottom:166px}
 /* a phone held sideways: the move sits beside the words, clear of the water */
 @media(max-height:480px){.hl-hint,html:not(.tp-touch) .hl-hint{left:auto;right:max(24px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));transform:none}.hl-say,html:not(.tp-touch) .hl-say{bottom:max(16px,env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.hl-hint svg,.hl-hint .bead,.hl-mark,.is-bite .hl-say{animation:none!important}}
