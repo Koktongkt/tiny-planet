@@ -27,6 +27,7 @@ idle moves are timed from a villager's place in it, so someone new in the middle
   what the meadow scenes look like and what sellers can be called to at any moment.
 - `booked`: the meadow visits someone has booked on dry days ([the village diary](village-diary.md)): how many in 840
   days, the first 40 in words and a fingerprint of all of them.
+- `chance`: the [small things](village-moments.md) somebody may do and a fingerprint of when they come up in 840 days.
 - `_shared.json`: the list order and the turns that everybody shares.
 
 | Weather | Meaning |

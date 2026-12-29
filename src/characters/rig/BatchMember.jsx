@@ -2,6 +2,7 @@ import {liveMotion} from '../../animation/live.js'
 import {installFamily} from '../../animation/familyContact.js'
 import { installIdle } from '../../animation/idle.js'
 import { installWork } from '../../animation/work.js'
+import { installMoments } from './moment.js'
 import { portraitScale, portraitFits, thirdCuts, thirdBody, thirdHands } from '../../art/chibi/third.js'
 import { batchFittings } from '../../art/chibi/firstFittings.js'
 import React, { useLayoutEffect, useMemo, useRef } from 'react'
@@ -48,6 +49,7 @@ export default function BatchMember({ member, st, touch, children, bare=false, p
   useLayoutEffect(()=>installIdle(st,name,window.matchMedia('(prefers-reduced-motion: reduce)').matches),[st,name])
   useLayoutEffect(()=>installWork(st,name,window.matchMedia('(prefers-reduced-motion: reduce)').matches),[st,name])
   useLayoutEffect(()=>installFamily(st,name,window.matchMedia("(prefers-reduced-motion: reduce)").matches),[st,name])
+  useLayoutEffect(()=>installMoments(st,name,window.matchMedia('(prefers-reduced-motion: reduce)').matches),[st,name])
   useLayoutEffect(() => {
     const group = root.current
     let model

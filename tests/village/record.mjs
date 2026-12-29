@@ -232,10 +232,21 @@ export function villageRecord(game, count = DAYS) {
     if (key === 'masaru') about.spots = Object.fromEntries(Object.entries(game.masaruSpots.stops).map(([k, s]) => [k, describe({ ...s, stage: k })]))
     if (invites[key]) about.invitations = invites[key]
     const visits = booked(game, key, count); if (visits) about.booked = visits
+    const luck = chances(game.moments, key, count); if (luck) about.chance = luck
     out.set(fileOf(name), { ...pack(about, pages), routines: b.routines })
   }
   out.set('_shared', { listOrder: walkers.map(w => w.key), meadowTurns: game.meadow.turns, harbourEvents: game.harbourEvents.eventOrder })
   return out
+}
+// What chance may give this person at each stage (npc/moments.js), their rare days, and a fingerprint of every pick.
+function chances({ SLOT, carrying, momentAt, moments, rareOf }, key, count) {
+  const m = moments[key]; if (!m) return null
+  const rows = [...(m.usual || []), ...(m.slip || []), ...(m.rare ? [m.rare] : [])], stages = [...new Set(rows.flatMap(r => r[2]))].sort(), picks = [], rare = []
+  for (let day = 0; day < count; day++) {
+    for (let minute = SLOT / 2; minute < 1440; minute += SLOT) picks.push(stages.map(s => momentAt(key, day, minute, s)?.pose || '-').join() + (carrying(key, day, minute) || ''))
+    if (rareOf(day)?.key === key) rare.push(day)
+  }
+  return { mayDo: [...rows.map(([pose, secs, at, rule]) => `${pose} ${secs}s at ${at.join(' or ')}${rule ? ' ' + JSON.stringify(rule) : ''}`), ...(m.carry || []).map(([pose, share, rule]) => `carries ${pose} ${share} ${JSON.stringify(rule)}`)], rareDays: rare.join(' ') || undefined, all: hash(picks.join('\n')) }
 }
 // The visits this person has booked on dry days (npc/diary.js), and a fingerprint of all of them.
 let village = null

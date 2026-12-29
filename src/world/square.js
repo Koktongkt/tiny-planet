@@ -1,4 +1,6 @@
 import {STORE_SCALE} from './storeFit.js'
+import {STALL_STOOLS, STALL_STOOL_TOP} from './stallStools.js'
+import {HOME_S} from '../home/yard.js'
 import {blocks} from '../home/fence.js'
 import studio from './studioLayout.json' with { type: 'json' }
 // The village market square: a tiled plaza in the open meadow west of her cottage, well back from the river, between the
@@ -139,6 +141,7 @@ export function slotColliders() {
     const r = Math.min(z1 - z0, x1 - x0) / 2, k = Math.max(1, Math.round((x1 - x0) / (r * 1.6))), rows = z1 - z0 - 2 * r > 0.15 ? [z0 + r, z1 - r] : [z0 + r]
     for (const z of rows) for (let i = 0; i < k; i++) out.push({ n: slotPoint(s, k === 1 ? (x0 + x1) / 2 : x0 + r + (x1 - x0 - 2 * r) * i / (k - 1), z), r: r * 0.95 / R })
   }
+  for (const id in STALL_STOOLS) out.push({ n: stallStool(id), r: .055 / R, what: 'stallStool', usable: true }) // its keeper sits on it
   return out
 }
 // planet point -> the square's local plane (world units from the well; the inverse of spot())
@@ -154,6 +157,9 @@ function slotForward(s) {
 export function slotPoint(s, x, z) { const f = slotForward(s), ax = [-f[1], f[0]], px = s.d * Math.cos(s.b) + ax[0] * x + f[0] * z, py = s.d * Math.sin(s.b) + ax[1] * x + f[1] * z
   return spot(Math.hypot(px, py), Math.atan2(py, px)) }
 
+// the stool that belongs to a stall: where to sit, and how high its top is above the ground
+export const stallStool = id => { const s = SLOTS[id], k = HOME_S * s.scale, [x, z] = STALL_STOOLS[id]
+  return Object.assign(slotPoint(s, x * k, z * k), { top: .012 + STALL_STOOL_TOP * k }) }
 
 // Station and scenery footprints used by the market's anchor walkers.
 export function marketObstacles() {

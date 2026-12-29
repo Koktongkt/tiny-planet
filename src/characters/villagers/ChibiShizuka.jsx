@@ -182,7 +182,7 @@ function Fan({st}) {
   const ref=useRef(),chest=useRef()
   useFrame(()=>{
     if(!ref.current)return
-    ref.current.visible=st.act!=='teaPour'
+    ref.current.visible=st.act!=='teaPour' && !st.hobby
     const peek=st.act==='teaLaugh' ? pulse(teaPoseTime(st),0,.6,1.95,2.60) : 0
     ref.current.rotation.set(1.2,-.20,.13)
     if(peek>0){

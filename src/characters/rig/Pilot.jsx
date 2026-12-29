@@ -1,5 +1,6 @@
 import {liveMotion} from '../../animation/live.js'
 import { installIdle } from '../../animation/idle.js'
+import { installMoments } from './moment.js'
 import { installWork } from '../../animation/work.js'
 import { approvedInk, lineSteps } from '../../art/chibi/outlineStudy.js'
 import { Sphere, Vector3 } from 'three'
@@ -62,6 +63,7 @@ export function PilotModel({ name, walker, options, update, controls, surface=1,
           if (walker && st.act && st.actW > .01 && name === 'Shizuka') {
             if(st.act==='teaIdle')st.idleLayer?.(B,st)
             selected.ext.life?.(B, st, ...args)
+            st.momentPose?.(B, S)
             return
           }
           if (walker && name === 'Jiro') {
@@ -75,6 +77,7 @@ export function PilotModel({ name, walker, options, update, controls, surface=1,
           st.idleLayer?.(B,st)
           st.motionDriver?.pose(B,S,st)
           st.actionPose?.(B, S)
+          st.momentPose?.(B, S)
           if (activity) return activity.pose(B, st)
           const pose = grips[st.grip]?.pose ?? selected.ext.life
           pose?.(B, st, ...args)
@@ -108,6 +111,7 @@ export function PilotModel({ name, walker, options, update, controls, surface=1,
   }
   useLayoutEffect(()=>installIdle(st,name,window.matchMedia('(prefers-reduced-motion: reduce)').matches),[st,name])
   useLayoutEffect(()=>installWork(st,name,window.matchMedia('(prefers-reduced-motion: reduce)').matches),[st,name])
+  useLayoutEffect(()=>installMoments(st,name,window.matchMedia('(prefers-reduced-motion: reduce)').matches),[st,name])
   useLayoutEffect(() => {
     if (walker) walker.pilot = cfg.walks[approvedWalk[name]]
     const g = ref.current

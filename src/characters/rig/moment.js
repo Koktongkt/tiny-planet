@@ -1,0 +1,96 @@
+// Plays the villagers' moments (npc/moments.js) on their own rig: a pose, what they hold, a face and a sound, in the place
+// where their day already has them. Their stop, their way and their clock stay as they are, except that a stop lasts as
+// long as the moment played there. Installed by the lazy character loaders, like the idle and work layers.
+import { Vector3 } from 'three'
+import { felt, heard } from '../../animation/moments.js'
+import { smooth } from '../../animation/hobby.js'
+import { dayFromPhase } from '../../save/schema.js'
+import { minuteAt } from '../../npc/diary.js'
+import { carrying, momentAt } from '../../npc/moments.js'
+import { VIEW } from '../../common.jsx'
+import { memory } from '../../memory/index.js'
+import { R } from '../../world.js'
+import { WEATHER } from '../../talk/state.js'
+import { poseLayer } from './poseLayer.js'
+import { villageItems, villagePoses } from './villagePoses.js'
+
+const lively = new Set(['bowls', 'bear', 'burnt', 'chase', 'puff', 'fan']) // left out when motion is reduced
+const alone = new Set(['doze', 'burnt', 'sock', 'squint', 'chase']) // over as soon as somebody talks to them
+const carried = new Set(['laundry', 'groceries', 'parcel', 'read'])
+const seen = 9 // units: further off is over the horizon, where nobody would see it
+const settle = 1.1 // seconds in place before anything starts
+const _s = new Vector3()
+const stageOf = (npc, st) => {
+  if (st.move > .12) return 'walk'
+  if (npc.w.mode !== 'path') return st.act ? npc.stage : 'walk' // the stage is where they are bound for until they get there
+  return npc.visitHost ? 'visit' : st.act === 'sit' ? 'bench' : 'pause'
+}
+
+export function installMoments(st, name, reduced = false) {
+  if (!st.contextual || !villagePoses[name]) return
+  const poses = villagePoses[name], under = st.stepIdle, hobby = { pose: 'free', t: 0, u: 0, turn: 0, talking: false, heard, felt }
+  let npc = null, now = null, layer = null, last = null, still = 0, hands = null, basket = null, unregister = null, size = 0
+  const end = () => {
+    now = null; delete st.hobby; st.dally = false; still = 0
+    const L = st.life
+    if (L) { L.arc = L.blush = L.squint = 0; L.mood = 'happy'; if (basket != null) L.basket = basket }
+    basket = null
+  }
+  const start = (pose, secs, stage, key) => {
+    now = { secs, stage, key }; hobby.pose = pose; hobby.t = 0; st.hobby = hobby
+    st.dally = stage === 'pause' && !carried.has(pose) // the round waits, as any other stop does
+    if (name === 'Hana' && st.life) { basket = !!st.life.basket; st.life.basket = false }
+  }
+  st.stepIdle = (dt, busy, near, stage, daylight) => {
+    npc ??= window.__npcs?.find(o => o.st === st)
+    const a = window.__rot?.a
+    if (!npc || a == null) return under?.(dt, busy, near, stage, daylight)
+    const talking = !!npc.w.talking, here = stageOf(npc, st), pinned = window.__moment?.[name], wet = /rain|drizzle|storm/.test(WEATHER.kind)
+    const her = window.__player?.n, unseen = VIEW.mode === 'orbit' || her && npc.n && npc.n.distanceTo(her) * R > seen + (now ? 3 : 0)
+    const taken = unseen || !npc.ready || st.forestHidden || st.quayHidden || st.meadowMoment || st.teaGuest || st.act === 'teaPour' || npc.trip || npc.w.event
+    if (now) {
+      if (!talking || hobby.t < 3) hobby.t += dt * (reduced ? .5 : 1)
+      hobby.u = Math.min(1, hobby.t / now.secs); hobby.talking = talking
+      const load = carried.has(hobby.pose), moved = load ? here === 'visit' || hobby.pose === 'read' && here !== 'walk' : here !== now.stage
+      if (taken || moved || talking && alone.has(hobby.pose) || !talking && hobby.t > now.secs || pinned && pinned !== hobby.pose) end()
+      else if (load && !now.pinned && !talking && here === 'pause' && hobby.pose !== 'parcel') { // puts it down where she stops
+        const next = carrying(npc.key, dayFromPhase(a), minuteAt(a), wet)
+        if (next !== hobby.pose) end()
+      }
+    } else if (!taken && !talking) {
+      still = here === now?.stage || here === last?.here ? still + dt : 0; (last ??= {}).here = here
+      const day = dayFromPhase(a), minute = minuteAt(a)
+      if (pinned) { if (poses[pinned]?.pose) start(pinned, 1e4, here, 'pinned') }
+      else if (still > (here === 'pause' || here === 'walk' ? .3 : settle) && !(busy && here !== 'walk')) {
+        const m = momentAt(npc.key, day, minute, here, wet), key = m && m.kind + day + ':' + m.slot
+        const load = !m && (here === 'pause' || here === 'walk' && !near) && carrying(npc.key, day, minute, wet)
+        if (m && last.key !== key && !(reduced && lively.has(m.pose))) { last.key = key; start(m.pose, m.secs, here, key) }
+        else if (load) start(load, 1e4, here, 'carry')
+      }
+    }
+    if (now) { if (st.act !== 'sit') st.actW *= 1 - smooth(hobby.t / .35); if (name === 'Ishi') st.courtRest = true } // his cane and pipe wait
+    under?.(dt, busy || !!now && !carried.has(hobby.pose), near, stage, daylight)
+  }
+  const pose = st.momentPose = (B, S) => {
+    const L = st.life
+    if (now && L && !(carried.has(hobby.pose) && hobby.talking)) { L.fid = null; L.idle = 0 }
+    if (!now && (!layer || layer.idle)) return
+    if (!layer) {
+      layer = poseLayer(S, poses, villageItems)
+      unregister = memory.onTrim(layer, phase => phase === 'expired' ? layer.trim() : 0)
+      layer.group.userData.surfaceRole = layer.floor.userData.surfaceRole = 'prop'
+      B.root.add(layer.group); B.root.parent.add(layer.floor)
+      if (st.batch) { hands = st.batch.hands; st.batch.hands = () => now ? '' : hands?.() ?? st.batch.occupied }
+    }
+    // on a bench or a stool the seat decides how low they are, in the rig's own measure
+    hobby.seat = st.act === 'sit' && st.seatSurface != null ? st.seatSurface / (size ||= layer.floor.getWorldScale(_s).x) : null
+    layer.pose(B, st)
+    if (name === 'Aiko') { const gear = pose.gear ??= B.root.getObjectByName('lakeside-gear'); if (gear) gear.visible = !now }
+    if (name === 'Daikichi' && now && L) { if (L.props?.spatula) L.props.spatula.visible = false; if (L.wok) L.wok.show = 0 }
+    if (!now || !L || hobby.talking) return
+    const f = poses[hobby.pose].face, look = typeof f === 'function' ? f(hobby) : f
+    L.mood = look?.mood ?? 'happy'; L.gx = look?.gx ?? 0; L.gy = look?.gy ?? 0; L.squint = look?.squint ?? 0; L.blush = look?.blush ?? 0; L.arc = look?.shut || look?.mood === 'laugh' ? 1 : 0
+    st.actMood = null
+  }
+  return () => { unregister?.(); layer?.dispose(); if (hands && st.batch) st.batch.hands = hands; delete st.hobby; delete st.momentPose; if (under) st.stepIdle = under }
+}

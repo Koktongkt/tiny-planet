@@ -48,7 +48,7 @@ const replying = () => !TYPING.finish && !!TALK.lines?.replies && TALK.page === 
 function open(npc) {
   const rot = window.__rot || { a: 0.4 }
   const sb = window.__sb, friendship = sb?.Fr.heartLine(G.s.friends.list[npc.key])
-  const day = G.s.day || 0, ctx = { period: periodAt(rot.a), weather: weatherFor(day), recent: recentActivity(), stage: npc.stage, friendship }
+  const day = G.s.day || 0, ctx = { period: periodAt(rot.a), weather: weatherFor(day), recent: recentActivity(), stage: npc.stage, doing: npc.st?.hobby?.pose, friendship }
   const L = conversation(npc.key, ctx, day, sb) || buildLines(npc.key, ctx)
   TALK.farewell = null; TALK.open = npc; TALK.lines = L; TALK.page = 0; TALK.choice = 0; npc.w.talking = true; setHideStick(true); TALK.onOpen && TALK.onOpen(); sb && sb.meet && sb.meet(npc.key); bump()
 }

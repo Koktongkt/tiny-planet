@@ -51,6 +51,14 @@
    "day 72 16:50 to 19:10 meadow notes"
   ]
  },
+ "chance": {
+  "mayDo": [
+   "read 40s at walk {\"dry\":true,\"to\":780}",
+   "magnify 24s at excavation or ammonite or ring or inscription {\"to\":780}",
+   "chase 9s at excavation or ammonite or ring or inscription or walk {\"dry\":true,\"to\":780}"
+  ],
+  "all": "0ee654a"
+ },
  "days": {
   "dry": {
    "repeats": 84,

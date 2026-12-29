@@ -926,7 +926,7 @@ export function Character({ cfg = TRAVELLER, st, res = 72, scale = 1 }) {
     st.workPose?.(B,st);if(st.meadowMoment)window.meadowLife?.gesture(B,st,S) // after the body action, before hand targets and prop alignment
     if (cfg.ext?.life) cfg.ext.life(B, st, dt, t, R_, prev.current, state, S) // chibi her: procedural life layer (lazy chunk)
     if(st.batch)st.motionDriver?.pose(B,S,st)
-    if(st.batch)st.actionPose?.(B,S)
+    if(st.batch){st.actionPose?.(B,S);st.momentPose?.(B,S)}
     st.quayPose?.(B,st,S)
     if (st.seatSurface != null && ['sit', 'read', 'tableSit', 'perch', 'ride_sit'].includes(st.act)) {
       const contactY = S.hipY - S.lr[0]

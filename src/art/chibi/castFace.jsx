@@ -502,7 +502,7 @@ export function makeFace({ kind, glasses: glassC, wire = null, defaultSquint = 0
       if (seen?.wince) squint += seen.wince // rain or a headwind in the face
       if (L && L.fsq) squint = Math.max(squint, 0.4 * L.fsq)
       open = Math.min(open, 1) * o.mo
-      let lashT = mood === 'sleepy' ? 1 : 0, bigT = (mood === 'excited' ? 1.05 : 1) + (seen ? .06 * seen.wide * seen.w + .07 * (seen.oh || 0) : 0), arc = L ? L.arc || 0 : 0
+      let lashT = mood === 'sleepy' ? 1 : 0, bigT = (mood === 'excited' ? 1.05 : 1) + (seen ? .06 * seen.wide * seen.w + .07 * (seen.oh || 0) : 0), arc = L ? L.arc || 0 : busy && !st.talking && (busy.shut || mood === 'laugh') ? 1 : 0
       if(kind==='suzu'||kind==='genji'){
         const t=st.millTime||0,child=kind==='suzu'
         const smile=(start,len)=>Math.sin(Math.PI*Math.max(0,Math.min(1,(t-start)/len)))**2

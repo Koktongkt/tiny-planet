@@ -893,12 +893,12 @@ function Walker({ w, i }) {
       if (B_.ph !== 'stop' && (talking || greetHold) && !coast) mv = 0 // stopped on the way (a chat, a bow): wait where he is
       else if (B_.ph !== 'stop' && d > 0.012) { const dv = _tw.copy(goal).addScaledVector(L.cur, -L.cur.dot(goal)).normalize(); L.cur.addScaledVector(dv, Math.min(d, routeSpeed(st, .3) * coast * dt) / R).normalize(); L.curF.lerp(dv, Math.min(1, dt * 6)); mv = d > 0.12 ? 1 : 0.5 }
       else if (B_.ph === 'go') { B_.ph = 'stop'; L.cur.copy(B_.seat); L.route = null }
-      else if (B_.ph === 'stop') { mv = 0; act = B_.visit ? 'look' : 'sit'; bench = B_.visit ? null : SLOTS.bench2.n; npc.visitHost=B_.visit?.host; if (!talking) B_.left -= dt; L.face.copy(B_.visit?.at ?? BENCH2_FRONT).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)); if (B_.left <= 0) { B_.ph = 'back'; L.route = null } }
+      else if (B_.ph === 'stop') { mv = 0; act = B_.visit ? 'look' : 'sit'; bench = B_.visit ? null : SLOTS.bench2.n; npc.visitHost=B_.visit?.host; if (!talking && !st.hobby) B_.left -= dt; L.face.copy(B_.visit?.at ?? BENCH2_FRONT).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)); if (B_.left <= 0) { B_.ph = 'back'; L.route = null } }
       else L.brk = null // back on his round: the path step takes over next frame
       if (talking) mv = 0
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.rate = 1
     } else if (w.mode === 'path') {
-      const pz = w.pause, inPause = pz && SIGHTS.rain < .25 && ((t + i * 7.1) % pz.every) < pz.len
+      const pz = w.pause, inPause = pz && SIGHTS.rain < .25 && ((t + i * 7.1) % pz.every) < pz.len || st.dally
       const spd = clockPace(L, npc, talking || inPause || greetHold ? 0 : (w.speeds?.[per] ?? 1), dt); L.clk += dt * spd * (L.pilotRate ?? 1); if (st.pathPause) act=st.pathPause(inPause,pz?.act); else if (inPause) act = pz.act; if (spd > 0) act = null
       const a = w.t0 + L.clk * w.sp; n = pathDir(a).normalize(); const n2 = pathDir(a + 0.01 * Math.sign(w.sp)).normalize()
       // Match the chosen speed to the current path tangent, including bends.
@@ -1039,7 +1039,7 @@ function Walker({ w, i }) {
       } else if(L.book && !forest){ // the daybook already chose
       } else if (Array.isArray(pe) && (st.pilot || (startup.mobile && (member || pilot)))) {
         const previous = L.itinerary === pe && pe[L.slot]
-        const arrived = previous && !talking && !greetHold && !L.lakeStay &&
+        const arrived = previous && !talking && !st.hobby && !greetHold && !L.lakeStay &&
           L.cur && L.cur.angleTo(previous.n)*R < (previous.drift || .02)
         pl = timedStop(L, pe, t + i * 5.3, arrived, dt)
       } else if (Array.isArray(pe)) { const tot = pe.reduce((s, x) => s + (x.dur || 20), 0); let u = (t + i * 5.3) % tot; for (const x of pe) { u -= (x.dur || 20); if (u < 0) { pl = x; break } } }
@@ -1439,7 +1439,7 @@ function Walker({ w, i }) {
       if(customer && act==='teaPour' && host.elapsed>=3)customer.st.teaServed=true
       const forPlayer=seated && TEA.order?.stage==='pouring' && (host.pours||0)>TEA.order.after // a pour begun after the ask, not one already under way
       if(forPlayer && act==='teaPour' && host.elapsed>=3.4){TEA.order=null;TEA.sip={t:0}}
-      const target=act==='teaPour' ? (forPlayer ? _pourAt.copy(teaTable).lerp(teaSeats[TEA.player].n,.45) : teaTable) : near ? P.n : customer?.n
+      const target=act==='teaPour' ? (forPlayer ? _pourAt.copy(teaTable).lerp(teaSeats[TEA.player].n,.45) : teaTable) : st.hobby?.pose==='vase' ? teaTable : near ? P.n : customer?.n
       if(target)fwd.copy(L.curF.lerp(L.face.copy(target).projectOnPlane(n).normalize(),Math.min(1,dt*6)))
     }
     fwd.addScaledVector(n, -fwd.dot(n)).normalize()
@@ -1539,7 +1539,7 @@ function Walker({ w, i }) {
     if(bench && bench===peak.site?.guestSeat)g.position.lerp(_tw.copy(bench).multiplyScalar(R+height(bench)+.005),st.actW)
     st.meadowPose = bench===guestBank.n ? guestBank.pose : null
     st.seatSurface = bench && act === 'sit'
-      ? (R + height(bench) + (bench===guestBank.n ? .008 : st.courtRest ? peak.site.courtSeat.top : bench===hutNormal ? hutSeatTop : st.teaGuest ? teaGuestSeat.top : MARKET_SEAT_TOP)) / n.dot(bench) - g.position.length()
+      ? (R + height(bench) + (bench===guestBank.n ? .008 : st.courtRest ? peak.site.courtSeat.top : bench===hutNormal ? hutSeatTop : st.teaGuest ? teaGuestSeat.top : bench.top ?? MARKET_SEAT_TOP)) / n.dot(bench) - g.position.length()
       : st.batch && st.act === 'sit' ? st.seatSurface : null
     if (planetRef.current) { // cull by distance (close views) and by horizon (anything on the planet's far side)
       _f.copy(g.position).applyMatrix4(planetRef.current.matrixWorld); _c0.setFromMatrixPosition(planetRef.current.matrixWorld)
@@ -1575,7 +1575,7 @@ const BAKERY = BAKERY_TABLES.map((t, i) => ({ ...t, geo: [kneadTableGeo, breadTa
 function BakeryTables() {
   const mat = useMemo(() => paint(toon('#ffffff', { vertexColors: true }), 0.15, false, 9), [])
   const geos = useMemo(() => BAKERY.map(b => b.geo(!OLD_WORLD)), [])
-  return BAKERY.map((b, i) => <Basis key={i} n={b.n} fwd={b.fwd}><mesh geometry={geos[i]} material={mat}><Outlines thickness={0.006} color={INK} /></mesh>{!OLD_WORLD && i===1 && <Suspense fallback={null}><CoolingRack material={mat}/></Suspense>}</Basis>)
+  return BAKERY.map((b, i) => <Basis key={i} n={b.n} fwd={b.fwd}><mesh geometry={geos[i]} material={mat}><Outlines thickness={0.006} color={INK} /></mesh>{i===1 && <Suspense fallback={null}><CoolingRack material={mat}/></Suspense>}</Basis>)
 }
 // ?view=lineup: every villager in a row (dev view), lazy chunk
 const LineupLazy = lazy(() => import('./debug/Lineup.jsx'))

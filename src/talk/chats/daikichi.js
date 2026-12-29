@@ -61,4 +61,14 @@ export default [
   { id: 'steam-map', say: ['Watch the steam. When it leans to the bakery, we’ll have a dry day.', 'When it leans to the harbour, get the washing in.', 'And when it goes straight up and curls, somebody’s falling in love. That’s not weather. That’s just been my experience.'] },
   { id: 'star-band', say: ['curious: You’re looking at the stars on my headband. Everybody does, in the end.', 'Two stars. I gave them to myself. Nobody came round to check, so I checked.', 'happy: Lovely service, the soup was hot, would come again. Two stars.'] },
   { id: 'kenta-bowl', hearts: 1, say: ['Kenta carried a full bowl to the pier for me, all the way, at a run.', 'Didn’t spill a drop. I was so proud I nearly cried.', 'laugh: Then he told me he’d drunk half of it first. For balance.'] },
+  // while a moment plays (docs/characters/village-moments.md)
+  { id: 'taste', doing: 'taste', say: ['Shh. I’m tasting.', 'happy: …Oh, that’s good. Who made that? I made that!'], replies: [
+    { you: 'You surprise yourself?', back: ['Every time! I turn my back for a minute and it goes and gets better.'] },
+    { you: 'So it’s finished?', back: ['surprise: Finished? Soup’s never finished. You only stop it for a while, with a bowl.'] }] },
+  { id: 'slurp', doing: 'slurp', say: ['Mmf. One moment. It’s rude to talk before the noodle’s all the way in.', 'There. A cook who won’t eat his own noodles, you turn round and walk out.', 'laugh: I’m my own best customer. I tip terribly.'] },
+  { id: 'bowls', doing: 'bowls', say: ['happy: Two bowls, no hands to spare, and I feel like dancing! Stand back, or don’t!'], replies: [
+    { you: 'What’s the occasion?', back: ['The broth came out right. It does that about once a month, and I never know why.'], replies: [
+      { you: 'Write down what you did', back: ['laugh: I did, last time! It says “like yesterday, but happier”.'] },
+      { you: 'Then we should celebrate', back: ['happy: This is me celebrating! This is as celebrating as I get with soup in my hands!'] }] },
+    { act: 'Dance along', back: ['laugh: Left! No, my left! Mind the broth!'] }] },
 ]

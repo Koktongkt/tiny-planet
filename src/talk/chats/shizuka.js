@@ -54,4 +54,15 @@ export default [
   { id: 'blossom', say: ['A petal fell in a guest’s cup this week, just as I set it down. She cried a little. The good kind.', 'soft: You can arrange a room for an hour, and then a tree does it better by accident.'] },
   { id: 'sota-tea', say: ['Sota came for tea like a gentleman. Hat off, both hands on the cup.', 'He asked if it had any bugs in it. I said no. He was very brave about it.', 'laugh: He left me a beetle, as a tip.'] },
   { id: 'sleeve', hearts: 1, say: ['These sleeves weigh more than you’d think. I keep things in them.', 'A cloth, a thimble, a boiled sweet for Momo, two apologies I haven’t used yet.', 'One gets caught out less, with good sleeves.'] },
+  // while a moment plays (docs/characters/village-moments.md)
+  { id: 'vase', doing: 'vase', say: ['curious: One sprig. A little to the left, or a little to the right?'], replies: [
+    { you: 'Left', back: ['happy: Left. Now it looks as if it has just heard its name.'] },
+    { you: 'Right', back: ['Right. Yes. Now it’s pretending not to listen to us.'] },
+    { you: 'They look the same', back: ['laugh: They do. I’ve been at this since the kettle boiled, and you’ve set me free.'] }] },
+  { id: 'lantern-paper', doing: 'lantern', say: ['A lantern’s only paper with good intentions. It creases if you hurry it.', 'I like to have them right before anyone looks up. Nobody ever says, “What a straight lantern.”', 'soft: They just sit down, and stay a little longer.'] },
+  { id: 'fan-caught', doing: 'fan', say: ['surprise: Oh! I thought the house was empty.'], replies: [
+    { you: 'Were you dancing?', back: ['I was moving the air about. In time. To nothing at all.'], replies: [
+      { you: 'It was beautiful', back: ['soft: …Then I’m glad it was you, and not Mr. Tanabe. He’d have clapped.'] },
+      { you: 'I didn’t see a thing', back: ['laugh: What excellent manners you have. Neither did I.'] }] },
+    { act: 'Bow to her', back: ['happy: Goodness. And now I’ll have to bow back, and it will be a whole performance.'] }] },
 ]

@@ -57,4 +57,15 @@ export default [
   { id: 'bee-queue', say: ['I saw three bees waiting for the same flower. They made a queue!', 'The last one was the fattest, and it kept looking round the others to see how long.', 'laugh: Like Mr. Tanabe at the bakery.'] },
   { id: 'pressed', say: ['I put a flower in a big book to make it flat. Grandma Fuku showed me how.', 'You have to wait and wait, and you mustn’t look.', 'I looked. Nine times. It’s flat, but it’s got my thumb on it.'] },
   { id: 'daikichi-soup', hearts: 1, say: ['I gave Daikichi a flower for his soup. He said, “To look at, or to eat?”', 'I said, “It’s up to the flower.”', 'happy: So he asked it! He really asked it! And he put it in a cup by the stove, so it could watch.'] },
+  // while a moment plays (docs/characters/village-moments.md)
+  { id: 'chain', doing: 'chain', say: ['You make a little hole with your thumbnail, and then the next one holds its hand.', 'I’m not stopping till it’s as long as me. But I keep getting longer, so.', 'happy: Fourteen! That’s fourteen friends, all holding on!'] },
+  { id: 'puff', doing: 'puff', say: ['surprise: Shh! I’m about to blow. You have to wish something.'], replies: [
+    { you: 'I wished', back: ['happy: Don’t tell me! It goes stale if you say it.'] },
+    { you: 'You do it for me', back: ['Okay. I wished you’d get a frog.'] },
+    { act: 'Take a big breath too', back: ['laugh: Two winds! They’ll go all the way round the planet!'] }] },
+  { id: 'bouquet', doing: 'bouquet', say: ['happy: LOOK! Look how many! I can’t even see my shoes!'], replies: [
+    { you: 'Who are they for?', back: ['I don’t know yet! I have to walk about until somebody looks like they need it.'], replies: [
+      { you: 'Daikichi works hard', back: ['surprise: He does! And he never sneezes. Not once. That’s important.'] },
+      { you: 'Maybe they’re for you', back: ['soft: …You’re allowed to do that? Give them to yourself?'] }] },
+    { act: 'Look for her behind the flowers', back: ['laugh: I’m here! I’m the one with the feet!'] }] },
 ]

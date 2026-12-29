@@ -9,6 +9,7 @@ import { boot } from './helpers.js'
 const ALLOWED_USES = {
   mitsuki:["farmBench"], koharu:["farmBench"], // one occupant at a time on the bee yard bench
   'miller girl':['millBench'],genji:['millBench'],
+  cook: ['stallStool'], grandma: ['stallStool'], // each on the stool of their own stall
   angler: ['lake'], // his dock reaches out over the lake
   farmer: ['farmHut'], // the hut deck's seats
   'farm wife': ['farmHut'],

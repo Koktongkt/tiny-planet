@@ -54,4 +54,15 @@ export default [
   { id: 'button-jar', say: ['I found a button in my pocket that isn’t from anything we own.', 'I’ve been carrying it about for a week, looking at people’s coats.', 'I’ve met more neighbours over this button than in the whole of last year.'] },
   { id: 'three-goodnights', say: ['Bedtime takes an hour and a half. It’s one story, two waters, and somebody has to check the cupboard for moths.', 'Not to get rid of them. To count them.', 'soft: Last night there were four. He was ever so pleased.'] },
   { id: 'natsu-help', hearts: 1, say: ['Natsu minded all of mine for an hour yesterday, on top of Momo. An hour!', 'I came back, and they were sitting in a row, eating plums. Clean.', 'I said, “How?” She said, “I told them you’d be a while.” I’m still thinking about that.'] },
+  // while a moment plays (docs/characters/village-moments.md)
+  { id: 'laundry', doing: 'laundry', say: ['Nine socks. I own no family with an odd number of feet.', 'It’s lovely and warm from the sun, though. I’m not carrying it so much as cuddling it.', 'soft: Don’t tell anyone. As far as they know, this is work.'] },
+  { id: 'groceries', doing: 'groceries', say: ['Walk with me, or the leeks will start talking and I’ll answer them.'], replies: [
+    { you: 'What do leeks say?', back: ['laugh: “You forgot the eggs.” It’s always the leeks who tell you.'] },
+    { you: 'Is that all for supper?', back: ['This? This is a snack, with Sota in the house. Supper’s in the other arm.'] },
+    { act: 'Steady the bag', back: ['happy: Ooh. A third hand. Do you come with a warranty?'] }] },
+  { id: 'sock', doing: 'sock', say: ['surprise: It was up my sleeve! I’ve looked for this since Sunday!'], replies: [
+    { you: 'Where’s the other one?', back: ['Oh, the other one’s been in the drawer, being smug.'], replies: [
+      { you: 'They can finally meet', back: ['soft: Five days. They’ll have so much to say.'] },
+      { you: 'Check your other sleeve', back: ['laugh: Don’t! I’m frightened of what I’d find!'] }] },
+    { you: 'Whose is it?', back: ['laugh: Mine! That’s the worst of it. I’d blamed three children and a goat.'] }] },
 ]

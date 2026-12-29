@@ -55,4 +55,15 @@ export default [
   { id: 'hoshino-spoon', say: ['Hoshino dug up a spoon last week and showed it to the whole square. Eight hundred years old, says the professor.', 'I didn’t have the heart. I lost that spoon at a picnic.', 'soft: Still. It’s nice to be thought of as history.'] },
   { id: 'two-crows', say: ['Two crows sat on that roof all morning, not talking to each other.', 'Then one of them gave the other a bit of string. And that was that. All forgiven.', 'I’ve started carrying string.'] },
   { id: 'longest', period: 'day', say: ['The longest story I know takes three days, and you have to walk while I tell it.', 'I’ve told it once. We ran out of road before we ran out of story.', 'happy: So we turned round, and I told it backwards. It’s better backwards.'] },
+  // while a moment plays (docs/characters/village-moments.md)
+  { id: 'whittle', doing: 'whittle', say: ['curious: It’s going to be a bird, this. Or a spoon. The wood hasn’t made up its mind.'], replies: [
+    { you: 'It looks like a duck', back: ['happy: A duck! That’s a bird and a spoon. You’ve solved it.'] },
+    { you: 'How do you know when to stop?', back: ['When it looks back at you. Or when you run out of wood. I’ve mostly run out of wood.'], replies: [
+      { you: 'And if you cut too much?', back: ['laugh: Then it was always going to be a toothpick.'] },
+      { act: 'Look it in the eye', back: ['soft: Hm. Not yet. But it’s stirring.'] }] }] },
+  { id: 'crumbs', doing: 'crumbs', say: ['soft: Slowly, now. They don’t mind you, they mind your feet.', 'That one with the white on him, he’s been coming since the spring. Never says thank you. I admire that.', 'laugh: I told them the bear story. They left at the same place everybody does.'] },
+  { id: 'bear-act', doing: 'bear', say: ['happy: Arms up, like so! And the teeth! …And that’s when my knee went.'], replies: [
+    { you: 'Were you the bear?', back: ['For a moment there I was. It’s roomier than you’d think.'] },
+    { you: 'Do it again!', back: ['laugh: Once a day, the knee says. The knee’s got no sense of theatre.'] },
+    { act: 'Roar back', back: ['surprise: Good heavens! Better than mine! Have you met one?'] }] },
 ]

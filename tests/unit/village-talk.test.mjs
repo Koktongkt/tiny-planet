@@ -5,6 +5,7 @@ import { answer, asks, fits, line, openChat, pickChat, PER_DAY, remember } from 
 import { files } from '../../src/talk/chats/index.js'
 import { schedule, shown } from '../../src/talk/typing.js'
 import { PROFILES } from '../../src/talk/profiles.js'
+import { moments } from '../../src/npc/moments.js'
 import { emotions } from '../../src/audio/villagerVoices.js'
 import { delivery } from '../../src/audio/conversation.js'
 
@@ -95,6 +96,20 @@ test('a line types itself out quickly, with a breath at the stops', () => {
   assert.ok(schedule('Did I ever tell you about me and the bear?').at(-1) < 1)
 })
 
+test('what is in their hands comes first, and talk of their usual work waits', () => {
+  const chats = [{ id: 'a' }, { id: 'work', stage: 'sell' }, { id: 'pan', doing: 'tray' }], busy = { ...now, doing: 'tray' }
+  assert.equal(pickChat('x', chats, busy, {}).id, 'pan')
+  assert.ok(!fits(chats[1], busy, {}))
+  assert.ok(!fits(chats[2], now, {}), 'not once it is over')
+})
+
+test('there is something to say about every moment', () => {
+  for (const [key, chats] of all) {
+    const m = moments[key], poses = [...m.usual || [], ...m.slip || [], ...m.carry || [], ...m.rare ? [m.rare] : []].map(r => r[0])
+    assert.deepEqual(chats.flatMap(c => c.doing || []).sort(), poses.sort(), key)
+  }
+})
+
 test('every file is listed and belongs to a villager', () => {
   const found = readdirSync(new URL('../../src/talk/chats/', import.meta.url)).filter(f => !['index.js', 'pick.js'].includes(f))
   assert.equal(found.length, all.length)
@@ -116,7 +131,7 @@ for (const [key, chats] of all) test(`${PROFILES[key].name}: every chat is whole
   }
   assert.equal(new Set(lines).size, lines.length, 'no line is said in two chats')
   // enough that fit any time, so a player who always comes at the same hour still hears something new
-  assert.ok(chats.filter(c => !c.after && !c.hearts && !c.stage && !c.weather && !c.recent).length >= 4)
+  assert.ok(chats.filter(c => !c.after && !c.hearts && !c.stage && !c.doing && !c.weather && !c.recent).length >= 4)
   assert.ok(chats.length >= 12)
   // a balance: some talks only want listening to, some ask once, some go back and forth
   const share = n => chats.filter(c => Math.min(asks(c), 2) === n).length / chats.length
