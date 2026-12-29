@@ -31,7 +31,8 @@ test('villager dialogue stays compact and tappable in portrait and landscape', {
       expect(b.height).toBeGreaterThanOrEqual(44)
     }
   }
-  await dialog.getByRole('button', { name: 'Continue' }).tap({ timeout: 60_000 })
+  // whoever is near either goes on talking or waits for her answer
+  await dialog.locator('.tk-reply, .tk-more').first().tap({ timeout: 60_000 })
   await expect(dialog.locator('.tk-progress')).toHaveAttribute('aria-label', /^Page 2 of /)
   await dialog.getByRole('button', { name: 'Close' }).tap({ timeout: 60_000 })
   await expect(dialog).toBeHidden()

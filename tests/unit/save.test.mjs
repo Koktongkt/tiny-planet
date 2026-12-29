@@ -75,3 +75,11 @@ test('legacy placements on current saves regain stable keys and transforms exact
   assert.deepEqual(s.placed[0].n,v1.placed[0].n)
   assert.deepEqual(migrate(s).placed,s.placed)
 })
+
+test('v11 -> v12: old friends load with nothing remembered, and what they do remember is kept', () => {
+  const friend = { npcId: 'baker', hearts: 2.5, giftedToday: true, lastGiftReaction: 'love', hit: {}, metDay: 1 }
+  const old = migrate({ v: 11, day: 6, friends: { day: 6, list: { baker: friend } } })
+  assert.equal(old.v, SAVE_VERSION); assert.deepEqual(old.friends.list.baker, friend)
+  const chats = { salt: [4, 0], berry: [5, 2] }
+  assert.deepEqual(migrate(JSON.parse(JSON.stringify({ ...old, friends: { day: 6, list: { baker: { ...friend, chats } } } }))).friends.list.baker.chats, chats)
+})

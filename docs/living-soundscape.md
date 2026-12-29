@@ -142,7 +142,7 @@ Share one [decoded recording](../src/audio/mochi.js) with independent mouths, re
 
 ### Conversation voice review
 
-Use the existing dialogue keys, including `angler` for Jiro. The dialogue writer can add an optional `emotions` array aligned with `pages`. For example, `{pages: ['…','…','…'], emotions: ['hello','curious','laugh']}` works regardless of language. Use `hello`, `chat`, `curious`, `happy`, `laugh`, `surprise`, `sad` or `bye`. Gift outcomes take precedence. Missing or unrecognized hints leave the existing greeting and text inference in place. Normal completion already plays a farewell.
+Use the existing dialogue keys, including `angler` for Jiro. The dialogue writer can add an optional `emotions` array aligned with `pages`. For example, `{pages: ['…','…','…'], emotions: ['hello','curious','laugh']}` works regardless of language. The [village conversations](characters/village-talk.md) write the tag in front of the line. Use `soft` for an ordinary take said quietly, or `hello`, `chat`, `curious`, `happy`, `laugh`, `surprise`, `sad` or `bye`. Gift outcomes take precedence. Missing or unrecognized hints leave the existing greeting and text inference in place. Normal completion already plays a farewell.
 
 All 29 residents, including Momo and Koharu, have an approved mono bank in [reactionIndex.js](../src/audio/reactionIndex.js). Each has eight primary reactions and alternate greetings, replies, questions and laughs. Read offsets and durations in seconds. Rotate takes independently per speaker and emotion at the recorded speed and pitch. Keep only take flags across bank eviction. The session owns and releases the two decoded banks. Keep the nearby speaker warm while choosing a gift.
 
