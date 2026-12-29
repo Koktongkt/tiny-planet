@@ -152,7 +152,7 @@ only when there is a keyboard.
 
 - **Catch card**: KT disliked the big card and picked **B, a small pocket** (29 December 2026) with the fish leaning out of
   the top, over an undimmed view. Name, size and stars, then Keep with Release under
-  it, and Give and Photo as round buttons to either side. The description and where it was caught show only the
+  it, and Give as a round button beside them. A koi also gets **Photo & release**: a photo for the journal, then it swims off. The description and where it was caught show only the
   first time she catches that kind; after that they are in the Guide. Tapping outside keeps the fish. Left out: A, a low strip, and C,
   only a name tag.
 

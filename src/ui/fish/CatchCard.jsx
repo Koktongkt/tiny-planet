@@ -30,7 +30,7 @@ export function CatchCard({ fish, size, isNew = false, isRecord = false, where, 
         <div className="tpf-main"><button className="pk-pill" onClick={onClose}>Keep</button>
           {onRelease && <button className="pk-pill soft" onClick={onRelease}>{f.id === 'pufferfish' ? 'Sketch & release' : 'Release'}</button>}</div>
         {onDonate && side('Give', 'gift', onDonate)}
-        {onPhoto && side('Photo', 'camera', onPhoto)}
+        {onPhoto && side('Photo & release', 'camera', onPhoto)}
       </div>
     </section>
   </div>
