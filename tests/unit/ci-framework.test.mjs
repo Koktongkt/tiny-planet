@@ -11,7 +11,7 @@ const ci = load(read('.github/workflows/ci.yml'))
 const pages = load(read('.github/workflows/pages.yml'))
 const { jobs } = ci
 
-test('all editor entry points reach the A–I checklist through the shared project instructions', () => {
+test('all editor entry points reach the A–K checklist through the shared project instructions', () => {
   // agent-docs also checks the individual editor imports and Cursor activation.
   for (const file of ['AGENTS.md', 'README.md', 'docs/README.md']) {
     const prefix = file.startsWith('docs/') ? '' : 'docs/'
@@ -19,7 +19,7 @@ test('all editor entry points reach the A–I checklist through the shared proje
   }
   const guide = read('docs/ci-architecture.md')
   const section = guide.split(/^## CI and deployment checklist$/m)[1]?.split(/^## /m)[0] ?? ''
-  assert.deepEqual([...section.matchAll(/^\| ([A-I]) \| .+/gm)].map(m => m[1]), [...'ABCDEFGHI'])
+  assert.deepEqual([...section.matchAll(/^\| ([A-K]) \| .+/gm)].map(m => m[1]), [...'ABCDEFGHIJK'])
   for (const title of ['Before opening a PR', 'Before merging', 'After merging', 'When changing this framework']) {
     assert.ok(section.includes('### ' + title), title)
   }
@@ -98,4 +98,22 @@ test('G and H use the verified list for each full runner, including new and rena
     assert.throws(() => verify(names, bad), /Missing, extra or duplicate/)
   }
   assert.throws(() => verify(['same', 'same'], ['same', 'same']), /ambiguous/)
+})
+
+test('J keeps the installed app on exactly the full regression triggers', () => {
+  const app = jobs['installed-app']
+  assert.equal(app.if, jobs['full-smoke'].if)
+  assert.equal(app.if, jobs['full-render'].if)
+  assert.match(app.if, /head.repo.full_name == github.repository/)
+  assert.ok(app.steps.some(s => s.run === 'xvfb-run -a node tests/perf/installed-app.mjs'))
+})
+
+test('K reports after full checks without deciding their outcome', () => {
+  const job = jobs.trends
+  assert.deepEqual(job.needs, ['check', 'full-smoke', 'full-render', 'mobile-memory', 'installed-app'])
+  assert.match(job.if, /needs.full-smoke.result != 'skipped'/)
+  assert.equal(job['continue-on-error'], true)
+  assert.deepEqual(job.permissions, { contents: 'read', actions: 'read' })
+  assert.ok(job.steps.some(s => s.run === 'node tools/ci-trends.mjs'))
+  assert.equal(job.steps.at(-1).with.path, 'ci-trends.json')
 })

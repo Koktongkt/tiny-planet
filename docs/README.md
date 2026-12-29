@@ -35,7 +35,7 @@ Start with the [project instructions](../AGENTS.md). Find the task below, then o
 | Work on the harbour | [Harbour and lighthouse](harbour.md) | [Layout](../src/world/harbourPlan.js) · [Scene](../src/world/HarbourScene.jsx) |
 | Match colours, outlines, sky and shadows | [Art direction](../ART_DIRECTION.md) · [Outdoor lighting](outdoor-lighting.md) | [Materials](../src/props/kit.js) · [Sky](../src/world/sky.jsx) |
 | Decide whether a change needs browser tests | [CI Phase E](ci-architecture.md#which-changes-need-a-browser) | [Path rules](../tools/ci-browser-results.mjs) · [Tests](../tests/unit/ci-browser-results.test.mjs) |
-| Open a PR, merge or verify deployment | [CI/CD A–I checklist](ci-architecture.md#ci-and-deployment-checklist) | [CI](../.github/workflows/ci.yml) · [Pages](../.github/workflows/pages.yml) · [Checks](../tests/unit/ci-framework.test.mjs) · [Performance limits](../tests/perf/budget.json) |
+| Open a PR, merge or verify deployment | [CI/CD A–K checklist](ci-architecture.md#ci-and-deployment-checklist) | [CI](../.github/workflows/ci.yml) · [Pages](../.github/workflows/pages.yml) · [Checks](../tests/unit/ci-framework.test.mjs) · [Performance limits](../tests/perf/budget.json) |
 
 ## Changes that cross systems
 
