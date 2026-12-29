@@ -170,7 +170,7 @@ function Kite({ P }) {
     const t = clock.elapsedTime
     // her hand: the spool in her fist (world space from her rig), back into planet space
     const pg = planetRef.current
-    const child=!KITE.on&&window.meadowLife?.company.current?.kite
+    const child=!KITE.on&&window.meadowLife?.company.guest('kite')?.kite
     if(child){KITE.hand.copy(child).multiplyScalar(R+height(child)+.22);KITE.az=.24*Math.sin(t*2)}
     else if (window.__herKiteOn && pg) KITE.hand.copy(window.__herKiteHand).applyMatrix4(_m.copy(pg.matrixWorld).invert())
     else herLocal(P, KITE.hand).addScaledVector(_n.copy(P.n).normalize(), 0.24)

@@ -24,7 +24,9 @@ idle moves are timed from a villager's place in it, so someone new in the middle
 - `routines`: the stops in each plan, with place, direction and seconds. The short code after a plan's name changes when
   any of its stops does.
 - `placeInList`, `round`, `offers`, `spots` and `invitations`: timing, a walked round, what the daybook can deal, and
-  what someone can be called to at any moment (meadow outings, sellers' breaks, the bee garden).
+  what the meadow scenes look like and what sellers can be called to at any moment.
+- `booked`: the meadow visits someone has booked on dry days ([the village diary](village-diary.md)): how many in 840
+  days, the first 40 in words and a fingerprint of all of them.
 - `_shared.json`: the list order and the turns that everybody shares.
 
 | Weather | Meaning |
@@ -41,7 +43,7 @@ spent walking, so in the game they fit in a little less. Poses, lines and sounds
 
 ## One place for the choices
 [`src/npc/dayChoice.js`](../../src/npc/dayChoice.js) decides what comes first: harbour, delivery, repair, market, forest,
-then the ordinary plan. The shared walker follows it and the record reads it, so they can't disagree. Put a new
+then the ordinary plan. Shared trips are tables, and new ones are added as [the village diary](village-diary.md) says. The shared walker follows it and the record reads it, so they can't disagree. Put a new
 calendar rule there or in the module that owns the event, never inside the walker.
 
 The record loads the real modules in Node through Vite ([`tests/village/world.mjs`](../../tests/village/world.mjs)).

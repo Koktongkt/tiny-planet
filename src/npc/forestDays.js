@@ -1,5 +1,6 @@
 import { R,zv,ZONES } from '../world.js'
 import { onHouse } from '../world/village.js'
+import { due,daily,quietEvening } from './trips.js'
 import { woodland,woodAt,basin,planting,timber } from '../world/forestLayout.js'
 
 // Shared clock windows let walkers approach independently. Gestures wait for
@@ -82,31 +83,32 @@ export function installForestDays(walkers){
 }
 // A four-day insect visit and a six-day field visit. Day two avoids the
 // scholar's every-third-day tea visit. The siblings keep market and lake days.
+// Ume and Momo share a viewing spot by the log. Keep her at the workshop
+// during his visit, including the approach along the trail.
+const ume='old lady',momo='toddler',natsu='big sister'
+export const forestTrips=[
+  ['night air','night',d=>d%5===3,0,2.13,{[ume]:bow}],
+  ['flowers','morning',daily,0,5.05,{[natsu]:flowers}],
+  ['lesson','morning',daily,5.05,5.36,{[ume]:teach,[momo]:lesson}],
+  ['quiet','evening',quietEvening,0,2,{grandpa:still}],
+  ['snack','evening',d=>d%3===1,0,1.67,{[ume]:serve,[momo]:teaGuest,[natsu]:family}],
+  ['gift','evening',daily,1.67,2,{[ume]:accept,[momo]:gift}],
+  ['garden','day',d=>d%4===1,.12,.87,{'basket girl':admire}],
+  ['carving','day',d=>d%6===2,.75,1.22,{[ume]:guide,scholar:sketch}],
+  ['remedy','day',d=>d%6===5,.38,1.03,{[ume]:dispense,scholar:collect}],
+  ['field notes','day',d=>d%6===2,.46,.75,{[ume]:consult,scholar:notes}],
+  ['tale','day',d=>d%2===0&&d%6!==4,-1,.37,{[ume]:tale,[momo]:story,[natsu]:carving}],
+  ['insects','day',d=>d%4===0&&d%6!==4,.85,1.21,{[ume]:mix,[momo]:bug,'cap boy':insectStop,[natsu]:dust}],
+]
+const wetStops={[momo]:shelter,[natsu]:coveredPorch}
 export function forestSlot(key,day,per,angle,wet,delivery=false){
-  const sister=key==='big sister'
-  if(!sister && !forestRounds[key])return null
+  const elder=key===ume
+  if(key!==natsu && !forestRounds[key])return null
+  if(wet&&per!=='night')return elder ? (delivery?mix:rain) : wetStops[key]||null
+  if(per==='night'&&wet)return null
   const a=((angle%(2*Math.PI))+2*Math.PI)%(2*Math.PI)
-  const elder=key==='old lady', kid=key==='toddler'
-  if(per==='night')return elder && !wet && day%5===3 && a<2.13 ? bow : null
   // Honour scheduled guests before starting a workbench delivery.
-  if(wet)return elder ? (delivery?mix:rain) : kid ? shelter : sister ? coveredPorch : null
-  if(sister && per==='morning' && a<5.05)return flowers
-  if(per==='morning' && a>5.05 && a<5.36)return elder?teach:kid?lesson:null
-  if(per==='evening' && key==='grandpa' && day%5===2)return still
-  if(per==='evening' && day%3===1 && a<=1.67)
-    return elder?serve:kid?teaGuest:sister?family:null
-  if(per==='evening' && a>1.67)return elder?accept:kid?gift:null
-  if(per!=='day')return elder && delivery?mix:null
-  if(key==='basket girl' && day%4===1 && a>.12 && a<.87)return admire
-  if((elder||key==='scholar') && day%6===2 && a>.75 && a<1.22)return elder?guide:sketch
-  if(day%6===5 && a>.38 && a<1.03)return elder?dispense:key==='scholar'?collect:null
-  if(day%6===2 && a>.46 && a<.75)return elder?consult:key==='scholar'?notes:null
-  if(day%2===0 && day%6!==4 && a<.37)return elder?tale:kid?story:sister?carving:null
-  // Ume and Momo share a viewing spot by the log. Keep her at the
-  // workshop during his visit, including the approach along the trail.
-  if(day%4===0 && day%6!==4 && a>.85 && a<1.21)
-    return elder?mix:kid?bug:key==='cap boy'?insectStop:sister?dust:null
-  return elder && delivery?mix:null
+  return due(forestTrips,key,day,per,a) || (elder && delivery && per!=='night' ? mix : null)
 }
 export function forestAction(npc,actors,stage){
   const partner={showInsect:'toddler',dust:'toddler',family:'old lady',dispense:'scholar',remedy:'old lady',serve:'toddler',snack:'old lady',pat:'toddler',teach:'toddler',story:'toddler',gift:'old lady',copy:'old lady',apprentice:'old lady',compare:'scholar'}[stage]

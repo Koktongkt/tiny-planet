@@ -1,7 +1,6 @@
 import {R,around,zv,ZONES} from '../world.js'
 import {fossilBed,museumPoint} from '../world/museumSite.js'
 import {shoreFragments} from '../world/lakeField.js'
-import {teaVisitDays} from './teaHost.js'
 
 const lake=zv(ZONES.lake)
 const stop=(n,at,stage,dur,act='look')=>({n,at,stage,dur,act})
@@ -12,16 +11,16 @@ export const stops={
   toddler:stop(museumPoint(2.52,-.138),fossilBed,'fossilVisit',30,'play'),
 }
 export const sisterSpot=museumPoint(2.86,-.37)
-const onTrip=(key,d)=>d%teaVisitDays[key].visitEvery===teaVisitDays[key].visitOn
-// One slot per eligible day. The clock uses the same day / period as the main walker.
+// One guest group a day at most, clear of Ishi's and Hoshino's market and tea days (teaHost.js).
+export const lakeTrips=[
+  ['old stones','day',d=>d%6===1,0,2,{grandpa:stops.grandpa}],
+  ['fossils','day',d=>d%6===4,0,2,{toddler:stops.toddler}],
+  ['lake sketch','evening',d=>d%4===0&&d%6!==4,0,2,{'tall teen':stops['tall teen']}],
+  ['lake insects','morning',d=>d%6===5,0,2,{'cap boy':stops['cap boy']}],
+]
+/** whose day it is at the lake. The clock uses the same day / period as the main walker. */
 export function lakeGuest(day,period,wet){
-  if(wet)return null
-  if(period==='day'){
-    if(day%6===1 && !onTrip('grandpa',day) && !onTrip('scholar',day))return 'grandpa'
-    if(day%6===4 && day%2===0)return 'toddler'
-  }
-  if(period==='evening' && day%4===0 && day%6!==4)return 'tall teen'
-  if(period==='morning' && day%6===5)return 'cap boy'
+  if(!wet)for(const t of lakeTrips)if(t[1]===period&&t[2](day))return Object.keys(t[5])[0]
   return null
 }
 

@@ -20,13 +20,17 @@ test('visitors have separate, repeatable windows and avoid rain',()=>{
  assert.equal(breezePhase(0,4),breezePhase(0,87));assert.ok(breezePhase(0,10)>1)
 })
 
-test('Ishi and Hoshino alternate dry evenings without displacing market or tea time',()=>{
- for(let day=0;day<28;day++){
-   const guest=[null,'scholar',null,'grandpa'][day%4]
+test('Ishi and Hoshino take turns on dry evenings, and Ishi keeps the quiet ones by the great tree',()=>{
+ let ishi=0
+ for(let day=0;day<80;day++){
+   // Every twentieth day the two fall together, and Ishi comes up on the evening after.
+   const guest=day%20===7?null:day%20===8?'grandpa':[null,'scholar',null,'grandpa'][day%4]
+   if(guest==='grandpa'){ishi++;assert.notEqual(day%5,2)}
    assert.equal(lookoutVisitor(day,'evening',0),guest)
    assert.equal(lookoutVisitor(day,'evening',.2),null)
    for(const period of ['morning','day','night'])assert.equal(lookoutVisitor(day,period,0),null)
  }
+ assert.equal(ishi,20)
 })
 
 test('Ishi pays respects once on a dry morning, separate from Hoshino',()=>{

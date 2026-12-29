@@ -16,10 +16,10 @@ function pretendPage() {
 }
 
 const MODULES = {
-  world: 'world', routines: 'npc/routines', choice: 'npc/dayChoice', forest: 'npc/forestDays', lake: 'npc/lakeVisits', rail: 'npc/railVisits', harbour: 'npc/harbourLife',
+  world: 'world', routines: 'npc/routines', choice: 'npc/dayChoice', forest: 'npc/forestDays', north: 'npc/northDays', lake: 'npc/lakeVisits', rail: 'npc/railVisits', harbour: 'npc/harbourLife',
   harbourEvents: 'npc/harbourEvents', field: 'world/lakeField', rice: 'world/riceCycle', mill: 'npc/millFamily', yui: 'npc/yuiFamily', daybook: 'npc/daybook',
   masaru: 'npc/masaruDay', masaruSpots: 'npc/masaruRoute', bees: 'beefarm/daily', beeVisits: 'beefarm/visits', beeSquare: 'beefarm/squareVisits', beeFamily: 'beefarm/together',
-  beeGuests: 'beefarm/company', meadow: 'meadow/meadowCompany', clock: 'talk/state', profiles: 'talk/profiles',
+  beeGuests: 'beefarm/company', diary: 'npc/diary', meadow: 'meadow/meadowCompany', clock: 'talk/state', profiles: 'talk/profiles',
 }
 export async function loadVillage() {
   pretendPage()

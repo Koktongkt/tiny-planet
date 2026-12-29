@@ -231,12 +231,21 @@ export function villageRecord(game, count = DAYS) {
     if (w?.daybook) about.offers = Object.fromEntries(Object.entries(w.plan).map(([per, list]) => [per, [...new Set(list.map(describe))]]))
     if (key === 'masaru') about.spots = Object.fromEntries(Object.entries(game.masaruSpots.stops).map(([k, s]) => [k, describe({ ...s, stage: k })]))
     if (invites[key]) about.invitations = invites[key]
+    const visits = booked(game, key, count); if (visits) about.booked = visits
     out.set(fileOf(name), { ...pack(about, pages), routines: b.routines })
   }
   out.set('_shared', { listOrder: walkers.map(w => w.key), meadowTurns: game.meadow.turns, harbourEvents: game.harbourEvents.eventOrder })
   return out
 }
-// Things that are called at any moment and have no day of their own: the meadow's outings and the sellers' breaks.
+// The visits this person has booked on dry days (npc/diary.js), and a fingerprint of all of them.
+let village = null
+function booked(game, key, count) {
+  if (village?.game !== game) village = { game, book: game.diary.diary(game.walkers) }
+  const lines = []
+  for (let day = 0; day < count; day++) for (const b of village.book.visitsOn(day)) if (b.who.includes(key)) lines.push(`day ${day} ${clockTime(b.from)} to ${clockTime(b.back)} meadow ${b.name}`)
+  return lines.length ? { visits: lines.length, all: hash(lines.join('\n')), first: lines.slice(0, 40) } : null
+}
+// What the meadow's outings look like when they are on, and the sellers' breaks, which are called at any moment.
 function invitations(game) {
   const out = {}, add = (key, what, stop) => { (out[key] ??= {})[what] = describe(stop) }
   const sheep = game.meadow.outings.flowers()['miller girl'].at // a fixed spot stands in for whichever sheep is free

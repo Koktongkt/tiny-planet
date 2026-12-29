@@ -461,6 +461,11 @@ function routeVillager(from, to, skip = usedBy(to, { who: 'villager' }), returni
   if(walk)return walk
   return peak.site && (nearKeeper(from) || nearKeeper(to)) ? peak.site.descentRoute(from, to, route) : route(from, to)
 }
+// Far from the farm and back: out of the paddy by its lane (`wade`, the chore they are at), then the farm road and the square's gate.
+function farmTrip(from, to, wade) {
+  const lane = n => wade && n.angleTo(wade.n) * R < .05 ? [wade.entry] : [], out = lane(from), into = lane(to)
+  return [...out, ...farmRoute(out[0] ?? from, into[0] ?? to, routeVillager), ...(into[0] ? [to] : [])]
+}
 const OLD_COLLIDERS = [...SCATTER_HOUSES.map((n, i) => ({ n, r: i === 0 ? YARD.houseR / HOME_RS : CATALOG_HOUSES[i] ? 0.52 / R : 0.085 * K })), ...scatterYard().slice(1).map(([x, z, r]) => ({ n: onHouse(0, x, z), r: r / HOME_RS })), ...MILLS.map(n => ({ n, r: 0.065 * K })), ...[...TREES, ...FIRS].map(t => ({ n: t.n, r: (0.03 + 0.02 * t.s) * K })), ...ZONE_COLLIDERS, ...MARKET_SCENERY_COLLIDERS, ...(OLD_WORLD ? [] : slotColliders())]
 const spotBlocked = (n) => OLD_COLLIDERS.some(c => n.angleTo(c.n) < c.r + 0.012) || streamDist(n) < 0.07 * K || distToCurve(n, pathDir, 140) < 0.035 * K || SCATTER_HOUSES.some(h => h.angleTo(n) < 0.14 * K)
 // The meadow (world/meadowLayout.js): no trees stand in the heart of the tall-grass field (the groves further out stay,
@@ -789,7 +794,7 @@ function footPush(npc, b, d, act, per) {
   if (!r) PUSHES.set(id, { villager: npc.key, blocker: b.id, what: b.what, depth: +d.toFixed(3), steps: 1, act, stage: npc.stage, mode: npc.w.mode, per, at: npc.n?.toArray().map(v => +v.toFixed(4)) })
   else { r.steps++; if (d > r.depth) Object.assign(r, { depth: +d.toFixed(3), act, stage: npc.stage, per }) }
 }
-if (FOOT) Promise.all([import('./debug/footprints.js'),NEW_WALKERS.find(w=>w.loadMill)?.loadMill(),...NEW_WALKERS.map(w=>w.loadDay?.())]).then(([m]) => m.installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, routeVillager, teaSeats })) // __footprintAudit, __planAudit, __footprints
+if (FOOT) Promise.all([import('./debug/footprints.js'),NEW_WALKERS.find(w=>w.loadMill)?.loadMill(),...NEW_WALKERS.map(w=>w.loadDay?.())]).then(([m]) => m.installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, routeVillager, farmTrip, teaSeats })) // __footprintAudit, __planAudit, __footprints
 const NPC_SPEED = Math.max(1, +q.get('npcSpeed') || 1) // debug: villagers live this many times faster (to watch a long round)
 const _c0 = new THREE.Vector3(), _tw = new THREE.Vector3()
 const _wqYui=new THREE.Quaternion()
@@ -875,10 +880,11 @@ function Walker({ w, i }) {
     let forestStage=null
     st.forestHidden=false
     st.lakeActivity=null
-    const trip=window.meadowLife?.company.move(npc,dt,routeVillager,talking||greetHold)
+    const trip=window.meadowLife?.company.move(npc,dt,w.farm||w.familyChild?L.farmTrip??=(a,b)=>farmTrip(a,b,L.wade):routeVillager,talking||greetHold)
     if(trip){
       L.pace=0
       n=_wn.copy(trip.n);fwd=_wf.copy(trip.fwd);act=trip.act;mv=trip.moving?1:0
+      L.cur?.copy(n) // their own day picks up from here, also after a wave on the way
     }else if (w.mode === 'path' && L.brk) { // Mr. Tanabe's break: off his round to the square's second bench, sit a while, then back to where he left it
       const B_ = L.brk; let goal = B_.seat; goalN = B_.ph === 'back' ? null : B_.seat
       if (B_.ph !== 'stop') { if (!L.route) L.route = routeVillager(L.cur, B_.ph === 'back' ? B_.from : B_.seat); while (L.route.length > 1 && L.cur.angleTo(L.route[0]) * R < 0.02) L.route.shift(); goal = L.route[0] }

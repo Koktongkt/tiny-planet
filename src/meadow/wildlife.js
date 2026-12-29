@@ -160,7 +160,7 @@ export function wildlife(v,review,models){
    if(name==='momo')focus=shift(focus,.26,0)
    cam(focus,name==='moon'?3.2:name==='zoom'?2.28:name==='kite'?2.67:c?1.38:name==='passenger'?.87:name==='rabbits'?.91:1.12,name==='kite'?.58:c?.name==='grain'?.165:c?.time!==undefined?.195:.136)
  }
- function effects(c,name,u){
+ function effects(c,b,name,u){
    let count=0
    const moon=name==='moon',gust=name==='gust',feed=c?.name==='grain'&&c.time>0
    if(moon||gust||feed){
@@ -180,20 +180,20 @@ export function wildlife(v,review,models){
    bits.count=count;bits.instanceMatrix.needsUpdate=true
    if(count)bits.instanceColor.needsUpdate=true
    for(let i=0;i<2;i++){
-     const o=wings[i];o.visible=c?.name==='butterfly'&&c.time>2
+     const o=wings[i];o.visible=b?.time>2
      if(o.visible){
-       const n=c.stops['basket girl'].at
+       const n=b.stops['basket girl'].at
        o.position.copy(n).multiplyScalar(R+height(n)+.31+.09*sin(t*3)).addScaledVector(WIND_SIDE,.13*sin(t*2)+(i?1:-1)*BUTTERFLY_SPAN*.25)
        o.scale.set(BUTTERFLY_SPAN*.25,BUTTERFLY_SPAN*.27,.003);o.rotation.set(t*.63,(i?1:-1)*sin(22*t),t)
      }
    }
  }
- function update(dt,hour,rain){
+ function update(dt,hour,rain,now){
    if(!v.player)return
    t+=dt
    const active=!rain && (review||inField(v.player.n,.24))
    group.visible=active
-   cast.tick(dt,hour,rain||!active)
+   cast.tick(dt,hour,rain,active,now)
    if(!active){api.gust=0;if(event)end();if(api.lastActive)for(const a of animals){actors.remove(a);a.slot=undefined}api.lastActive=false;return}
    api.lastActive=true
    const night=hour<6||hour>=19
@@ -203,9 +203,9 @@ export function wildlife(v,review,models){
      if(night)start('moon');else for(let k=0;k<3&&!event;k++)start(['passenger','zoom','gust'][sequence++%3])
    }
    if(event&&((event.time+=dt)>event.dur||rain&&!review))end()
-   const name=event?.name,u=event?.time||0,c=cast.current
+   const name=event?.name,u=event?.time||0,c=cast.turn
    api.gust=name==='gust'?ramp(u,1)*ramp(8-u,2):0
-   effects(c,name,u)
+   effects(c,cast.guest('butterfly'),name,u)
    // the five grounded animals nearest to her part the grass (MeadowField.jsx keeps five places for them)
    reachable.length=0
    for(const a of animals){a.slot=undefined;a.range=gap(a.n,v.player.n);if(a.range<5.5&&a.air<.01&&!a.perched)reachable.push(a)}
@@ -245,7 +245,7 @@ export function wildlife(v,review,models){
        if(rabbit){
          a.air=0
          // the siblings watch whichever rabbit lives by their spot: it stays at home for them
-         if(a===bold&&c?.name==='discover'){a.route.length=0;a.mood='graze';a.left=2;if(gap(n,a.home)>.05)walking=walk(a,a.home,dt,.45)}
+         if(a===bold&&cast.guest('discover')){a.route.length=0;a.mood='graze';a.left=2;if(gap(n,a.home)>.05)walking=walk(a,a.home,dt,.45)}
          else walking=rabbitHabit(a,player,animals,dt)
          food=!walking&&a.mood==='graze'&&d>=.85
          if(!walking&&(a.mood==='watch'||d<.85&&a.mood==='graze')){if(d<1.6)turn(n,f,player,dt);tilt=.69*sin(t*2+i)}
