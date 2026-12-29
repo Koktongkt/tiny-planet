@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { watchErrors, boot } from './helpers.js'
+import { watchErrors, boot, waitFrames } from './helpers.js'
 import chats from '../../src/talk/chats/daikichi.js'
 import { asks } from '../../src/talk/chats/pick.js'
 
@@ -22,7 +22,7 @@ test('a villager talks, waits for her answer, carries on and remembers it', asyn
   const box = page.getByRole('dialog', { name: 'Talking with Daikichi' }), replies = box.locator('.tk-reply')
   await expect(box).toBeVisible()
   for (let i = 0; i < 8 && !(await replies.count()); i++) await page.keyboard.press('e') // shows the line, or turns the page
-  await page.waitForFunction(() => !document.querySelector('.tk-wait'), null, { timeout: 30_000 })
+  await waitFrames(page, () => !document.querySelector('.tk-wait'), 30) // the line types itself out frame by frame
   await expect(replies.first()).toBeVisible()
   await expect(box.locator('.tk-more')).toHaveCount(0)
   const said = await replies.nth(1).textContent({ timeout: 60_000 }), pages = await page.evaluate(() => window.__talk.lines.pages.length)
