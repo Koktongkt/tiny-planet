@@ -179,7 +179,7 @@ jobs:
 
   full-smoke:
     name: Full smoke (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.total }})
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '[full regression]'))
+    if: &fullRegression github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '[full regression]'))
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -221,7 +221,7 @@ jobs:
 
   full-render:
     name: Full performance (${{ matrix.device }})
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '[full regression]'))
+    if: *fullRegression
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -246,7 +246,7 @@ jobs:
 
   installed-app:
     name: Installed collections and stations
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '[full regression]')
+    if: *fullRegression
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -254,3 +254,38 @@ jobs:
       - *checkout
       - uses: ./.github/actions/browser-check
       - run: xvfb-run -a node tests/perf/installed-app.mjs
+
+  trends:
+    name: Full regression trends
+    needs: [check, full-smoke, full-render, mobile-memory, installed-app]
+    if: always() && !cancelled() && needs.full-smoke.result != 'skipped' && needs.check.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        timeout-minutes: 4
+        env: *transfer
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/ci-trends.mjs
+            tests/perf/budget.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '{memory-*,full-render-*}'
+          path: reports
+      - name: Summarize full regression
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULTS: ${{ toJSON(needs) }}
+        run: node tools/ci-trends.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-trends-${{ github.run_attempt }}
+          path: ci-trends.json
+          retention-days: 30

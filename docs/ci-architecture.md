@@ -2,7 +2,7 @@
 
 ## CI and deployment checklist
 
-Follow phases A–I from any coding tool. The [project instructions](../AGENTS.md) are shared by Codex, Claude Code, Gemini, Cursor, GitHub Copilot and other compatible tools. The [CI workflow](../.github/workflows/ci.yml) and [Pages workflow](../.github/workflows/pages.yml) run on GitHub regardless of which editor made the change.
+Follow phases A–K from any coding tool. The [project instructions](../AGENTS.md) are shared by Codex, Claude Code, Gemini, Cursor, GitHub Copilot and other compatible tools. The [CI workflow](../.github/workflows/ci.yml) and [Pages workflow](../.github/workflows/pages.yml) run on GitHub regardless of which editor made the change.
 
 | Phase | What to verify |
 | --- | --- |
@@ -11,10 +11,12 @@ Follow phases A–I from any coding tool. The [project instructions](../AGENTS.m
 | C | **Mobile gameplay.** Two independent shards cover mobile `@quick` tests. Both platforms use one worker per runner. Verify the three critical rendering views and mobile startup memory as well. |
 | D | **Build and merge verification.** PR browsers test one shared build. On main, [reuse](#reusing-verified-browser-results-on-main) requires the same tree, ordered parents, built files and a successful PR attempt. Pages builds separately on main or manual dispatch. |
 | E | **Change detection.** Review the [entire diff](#which-changes-need-a-browser). Eligible guides and standalone unit specs can skip browsers. Lint, unit tests, production build and both startup size checks still run. |
-| F | **Full regression.** Nightly and manual runs cover all gameplay tests, every render view and four memory suites. A same-repository [full regression PR](#full-release-checks-on-a-pull-request) also checks the installed app. |
+| F | **Full regression.** Nightly and manual runs cover all gameplay tests, every render view and four memory suites. |
 | G | **Balance full runs.** Playwright discovers tests automatically. Duration estimates distribute the work across the existing eight desktop and two mobile runners. Keep everyday commands unchanged. |
 | H | **Verify coverage.** Each runner checks its plan against discovery and asks Playwright to list its actual selection before running. Investigate any missing, extra, duplicate or empty selection. |
 | I | **Check render stability.** Review any unsettled view in the job summary and inspect its readiness and samples in the report. Keep all performance limits in force. |
+| J | **Installed app.** Nightly, manual and same-repository [full regression PRs](#full-release-checks-on-a-pull-request) run the same installed Chromium test. Check standalone mode, field registrations, workshop and cookbook. |
+| K | **Review trends.** Open Full regression trends in the Actions summary. Compare like runs and inspect the affected test reports before changing any limit. Missing history never changes a test result. |
 
 ### Before opening a PR
 
@@ -32,7 +34,7 @@ Confirm the merge landed on the target. For main, inspect both CI and Pages for 
 
 ### When changing this framework
 
-Update this checklist, the [index](README.md), affected workflows, [result selector](../tools/ci-browser-results.mjs) and tests together as applicable. Keep editor files pointing at the shared rules. Run `node --test tests/unit/agent-docs.test.mjs tests/unit/ci-framework.test.mjs tests/unit/ci-browser-results.test.mjs tests/unit/perf-frame-sample.test.mjs`. When changing shards, compare the combined test lists with the unsharded suite. Review any intentional job name changes against required checks in repository settings.
+Update this checklist, the [index](README.md), affected workflows, [result selector](../tools/ci-browser-results.mjs) and tests together as applicable. Keep editor files pointing at the shared rules. Run `node --test tests/unit/agent-docs.test.mjs tests/unit/ci-framework.test.mjs tests/unit/ci-trends.test.mjs tests/unit/ci-browser-results.test.mjs tests/unit/perf-frame-sample.test.mjs`. When changing shards, compare the combined test lists with the unsharded suite. Review any intentional job name changes against required checks in repository settings.
 
 ## Full regression maintenance
 
@@ -41,6 +43,12 @@ No extra setup is needed for a new test. The [full smoke planner](../tools/full-
 For a coverage mismatch, compare the reported names with `npx playwright test --list --project=desktop` or its mobile equivalent. Check title collisions and filters before rerunning. The matrix test checks every runner number. The planner checks selection, while the browser jobs establish whether those tests passed.
 
 For an unsettled view, inspect `stability` in `perf-report.json`. Only positive readings after both ground and shore are ready count toward six consecutive polls within 2% for both counters. Few ready polls suggest late loading. A changing range with many ready polls indicates scene variation. Check the villager completion flag and bake count before blaming geometry. A 180-second timeout retains a visible warning and still measures five rendered frames. Other polling errors fail the view. Reproduce using the affected device and view from the commands below.
+
+### Reading the trend table
+
+The [reporter](../tools/ci-trends.mjs) runs once after the full suites, without starting a browser or rebuilding. It shows the current run and up to six earlier scheduled runs, newest first. Only scheduled runs contribute history. The first run starts the table. Each `ci-trends-<attempt>` JSON artifact lasts 30 days. History is optional and read-only. Ordinary PRs and main pushes have no reporting job to run.
+
+Minutes span the first job start through the last completed test job, including waits between jobs. Compare nightly runs with one another. A full PR also runs the quick jobs. Peak heap is the highest reading across all four suites. Settled heap is the startup reading after collection. Calls and triangles are separate maxima per device. Check the original view reports for unsettled samples. A dash means missing data, including missing reports on partial reruns. The table is informational. Use the individual job results for merge decisions.
 
 ## What takes time?
 
@@ -58,6 +66,8 @@ Measured from the first CI job start to the last finish, excluding queue time be
 | Mobile memory (one runner per suite) | Startup | Startup, journey, regions and lifecycle |
 | Full smoke (8 desktop shards, 2 mobile shards) | No | Every smoke test |
 | Full rendering (one runner per device) | No | All nine budget views |
+| Installed collections and stations | Extended PR only | Yes |
+| Full regression trends | Extended PR only | Yes |
 
 ### Which changes need a browser?
 
