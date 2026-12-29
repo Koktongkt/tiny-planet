@@ -42,7 +42,9 @@ No extra setup is needed for a new test. The [full smoke planner](../tools/full-
 
 For a coverage mismatch, compare the reported names with `npx playwright test --list --project=desktop` or its mobile equivalent. Check title collisions and filters before rerunning. The matrix test checks every runner number. The planner checks selection, while the browser jobs establish whether those tests passed.
 
-For an unsettled view, inspect `stability` in `perf-report.json`. Only positive readings after both ground and shore are ready count toward six consecutive polls within 2% for both counters. Few ready polls suggest late loading. A changing range with many ready polls indicates scene variation. Check the villager completion flag and bake count before blaming geometry. A 180-second timeout retains a visible warning and still measures five rendered frames. Other polling errors fail the view. Reproduce using the affected device and view from the commands below.
+For an unsettled view, inspect `stability` in `perf-report.json`. Desktop outdoor checks wait for ground, shore and the villager queue before starting the stability window. A stalled load fails after 20 minutes. The sun refreshes cached shadows every fifth frame, so these views compare six consecutive rolling five-frame medians within 2% for both counters. The last raw cycle remains in the report. Indoor and mobile checks use six loaded polls. A 180-second stability timeout retains a warning. All views still measure a fresh five rendered frames against the same budgets.
+
+For the mobile garden test, wait for the garden hook and world commit before positioning the player. Verify both plot zero's Plant action and the visible Seed Packet button. Keep frame-based waits bounded and inspect the trace before changing a timeout.
 
 ### Reading the trend table
 
@@ -65,7 +67,7 @@ Measured from the first CI job start to the last finish, excluding queue time be
 | Critical rendering (one runner per view) | Desktop Home, desktop Village, mobile Home | Covered by full rendering |
 | Mobile memory (one runner per suite) | Startup | Startup, journey, regions and lifecycle |
 | Full smoke (8 desktop shards, 2 mobile shards) | No | Every smoke test |
-| Full rendering (one runner per device) | No | All nine budget views |
+| Full rendering (five desktop runners and one mobile runner) | No | All nine budget views |
 | Installed collections and stations | Extended PR only | Yes |
 | Full regression trends | Extended PR only | Yes |
 

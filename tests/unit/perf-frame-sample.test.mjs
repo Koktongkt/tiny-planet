@@ -76,20 +76,20 @@ test('the budget harness waits for the frame probe instead of a 4s window', () =
 
 test('I needs six loaded polls within 2% on both counters and records unstable samples', () => {
   const page = { __calls: 100, __tris: 1000, __groundReady: true }
-  for (let i = 0; i < 6; i++) assert.equal(sceneSettled(page), false)
+  for (let i = 0; i < 6; i++) assert.equal(sceneSettled(false, page), false)
   page.__shoreReady = true
-  for (let i = 0; i < 5; i++) assert.equal(sceneSettled(page), false)
-  assert.equal(sceneSettled(page), true)
+  for (let i = 0; i < 5; i++) assert.equal(sceneSettled(false, page), false)
+  assert.equal(sceneSettled(false, page), true)
   for (const key of ['__calls', '__tris']) {
     page[key] *= 1.1
-    assert.equal(sceneSettled(page), false)
-    for (let i = 0; i < 4; i++) assert.equal(sceneSettled(page), false)
-    assert.equal(sceneSettled(page), true)
+    assert.equal(sceneSettled(false, page), false)
+    for (let i = 0; i < 4; i++) assert.equal(sceneSettled(false, page), false)
+    assert.equal(sceneSettled(false, page), true)
   }
   assert.equal(page.__settle.recent.length, 6)
   assert.equal(page.__settle.readyPolls, 18)
   page.__groundReady = false
-  assert.equal(sceneSettled(page), false)
+  assert.equal(sceneSettled(false, page), false)
   assert.equal(page.__settle.recent.length, 0)
 })
 
@@ -102,4 +102,24 @@ test('mobile Village warns above 1.5M and fails only above the final 1.6M limit'
   assert.ok(1_575_768 > cap.tris && 1_575_768 <= limit)
   assert.ok(1_600_000 <= limit && 1_600_001 > limit)
   assert.equal(triangleLimit(overrides['desktop.orbit'], tolerance.tris), 2_520_000)
+})
+
+test('desktop outdoor stability waits for loaded frames, includes shadow refreshes and rejects drift', () => {
+  const page = { __groundReady: true, __shoreReady: true, __loadMarks: {}, __samples: [] }
+  const render = (i, drift = 0) => {
+    const shadow = i % 5 === 0
+    page.__samples.push({ calls: (shadow ? 580 : 440) + drift, tris: shadow ? 4400000 : 2500000 })
+    return sceneSettled(true, page)
+  }
+  for (let i = 0; i < 12; i++) assert.equal(render(i), false)
+  page.__loadMarks.villagers = 1
+  for (let i = 0; i < 9; i++) assert.equal(render(i), false)
+  for (let i = 0; i < 6; i++) assert.equal(sceneSettled(true, page), false)
+  assert.equal(render(9), true)
+  assert.equal(page.__settle.cycle.length, 5)
+  for (let i = 10; i < 25; i++) {
+    const stable = render(i, (i - 9) * 30)
+    if (i >= 13) assert.equal(stable, false)
+  }
+  assert.equal(page.__settle.recent.length, 6)
 })

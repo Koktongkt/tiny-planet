@@ -7,6 +7,15 @@ const read = file => existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) :
 const { views } = read(new URL('../tests/perf/budget.json', import.meta.url))
 const suites = ['startup', 'journey', 'regions', 'lifecycle']
 
+export function renderReports(load) {
+  const desktop = {}
+  for (const view of Object.keys(views.desktop)) {
+    const key = 'desktop.' + view
+    desktop[key] = load(`reports/full-render-${key}/perf-report.json`).report?.[key]
+  }
+  return { desktop: { report: desktop }, mobile: load('reports/full-render-mobile/perf-report.json') }
+}
+
 export function summarize(memory, renders, jobs) {
   const finished = jobs.filter(j => j.started_at && j.completed_at && j.conclusion !== 'skipped')
   const seconds = finished.length ? (Math.max(...finished.map(j => Date.parse(j.completed_at))) -
@@ -55,7 +64,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     GITHUB_SHA: sha, GITHUB_STEP_SUMMARY: summary, RESULTS } = process.env
   const memory = Object.fromEntries(suites.map(s => [s,
     read(`reports/memory-${s}-${number}.${attempt}-${sha}/memory-results/${s}/summary.json`)]))
-  const renders = Object.fromEntries(Object.keys(views).map(d => [d, read(`reports/full-render-${d}/perf-report.json`)]))
+  const renders = renderReports(read)
   let jobs = []
   try { jobs = JSON.parse(gh('api', `repos/${repo}/actions/runs/${id}/jobs?per_page=100`)).jobs }
   catch { console.log('::warning::Job timings unavailable') }

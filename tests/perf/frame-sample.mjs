@@ -64,22 +64,39 @@ export function installFrameProbe(frameCount, target = globalThis) {
   })
 }
 
-// Runs in the page once per second. Keep a bounded trace so a timeout explains
-// whether assets were pending or the loaded scene was still changing.
-export function sceneSettled(page = globalThis) {
+// Desktop outdoors passes a real frame. Indoor and touch runs use the existing poll.
+export function sceneSettled(outdoor = false, page = globalThis) {
   const state = page.__settle ??= { polls: 0, readyPolls: 0, recent: [] }
   state.polls++
   state.ground = !!page.__groundReady
   state.shore = !!page.__shoreReady
   state.villagers = !!page.__loadMarks?.villagers
   state.bakes = page.__bake?.count
-  if (!state.ground || !state.shore || !(page.__calls > 0 && page.__tris > 0)) {
+  if (!state.ground || !state.shore || (outdoor && !state.villagers)) {
     state.recent.length = 0
+    if (outdoor) { page.__samples.length = 0; state.cycle = [] }
     return false
   }
   state.readyPolls++
-  state.recent.push([page.__calls, page.__tris])
-  if (state.recent.length > 6) state.recent.shift()
+  const frames = outdoor ? page.__samples.splice(0) : [{ calls: page.__calls, tris: page.__tris }]
+  for (const { calls, tris } of frames) {
+    if (!(calls > 0 && tris > 0)) {
+      state.recent.length = 0
+      state.cycle = []
+      continue
+    }
+    if (outdoor) {
+      // sky.jsx refreshes shadows every fifth frame. Compare the same
+      // five-frame median used by the gate, with no dropped frames.
+      const cycle = state.cycle ??= []
+      cycle.push([calls, tris])
+      if (cycle.length < 5) continue
+      if (cycle.length > 5) cycle.shift()
+      const middle = i => cycle.map(pair => pair[i]).sort((a, b) => a - b)[2]
+      state.recent.push([middle(0), middle(1)])
+    } else state.recent.push([calls, tris])
+    if (state.recent.length > 6) state.recent.shift()
+  }
   const flat = i => {
     const values = state.recent.map(pair => pair[i])
     const max = Math.max(...values)

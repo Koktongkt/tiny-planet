@@ -110,7 +110,7 @@ jobs:
     if: (github.event_name == 'pull_request' || github.event_name == 'push') && needs.check.outputs.skip_browser != 'true'
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: ${{ matrix.device == 'desktop' && 35 || 25 }}
     strategy:
       fail-fast: false
       matrix:
@@ -220,7 +220,7 @@ jobs:
           retention-days: 7
 
   full-render:
-    name: Full performance (${{ matrix.device }})
+    name: Full performance (${{ matrix.label }})
     if: *fullRegression
     needs: check
     runs-on: ubuntu-latest
@@ -228,16 +228,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [desktop, mobile]
+        include:
+          - { label: mobile, device: mobile }
+          - { label: desktop.house, device: desktop, view: house }
+          - { label: desktop.home, device: desktop, view: home }
+          - { label: desktop.forest, device: desktop, view: forest }
+          - { label: desktop.village, device: desktop, view: village }
+          - { label: desktop.orbit, device: desktop, view: orbit }
     steps:
       - *checkout
       - uses: ./.github/actions/browser-check
-      - name: All scene draw call and triangle budgets
-        run: npm run perf:budget -- http://localhost:4173/ --only ${{ matrix.device }}
+      - name: Scene draw call and triangle budgets
+        run: npm run perf:budget -- http://localhost:4173/ --only ${{ matrix.device }} ${{ matrix.view && format('--view {0}', matrix.view) || '' }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: full-render-${{ matrix.device }}
+          name: full-render-${{ matrix.label }}
           path: |
             perf-report.*
             preview.log
