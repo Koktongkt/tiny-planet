@@ -31,12 +31,12 @@ let LC = null, hooked = false
 function Capture() {
   const gl = useThree(s => s.gl)
   useEffect(() => () => cancelCapture(PH), [])
-  useFrame(()=>{
+  useFrame(({camera})=>{
     readCapture(PH,gl.domElement)
     const cast=G.ui.fish,s=cast?.reel
-    if(s?.fishId==='koi'&&s.state==='caught'&&s.t>=.65&&!cast.photoTried){
+    if(s?.state==='caught'&&s.t>=.65&&!cast.photoTried){
       cast.photoTried=true
-      SC.previewKoi(cast,gl.domElement)
+      SC.previewCatch(cast,gl.domElement,camera)
     }
   },2) // after EffectComposer (priority 1) in the same task, so the drawing buffer still holds the frame
   return null

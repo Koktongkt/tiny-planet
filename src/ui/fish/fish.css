@@ -11,14 +11,13 @@
 .tpf .tpf-tag.best{background:#c98a24}
 .tpf .tpf-desc,.tpf .tpf-where{margin:9px 0 0;font-size:16px;line-height:1.3;text-wrap:balance}
 .tpf .tpf-where{margin-top:5px;font-size:14px;color:#75604f}
-/* Keep with Release under it. A koi has Photo beside them */
-.tpf .tpf-do{display:grid;grid-template-columns:56px 132px 56px;justify-content:center;gap:0 12px;margin-top:14px}
-.tpf .tpf-main{grid-area:1/2;display:grid;gap:8px}
+/* Keep with Release under it, Give and Photo to either side: the same four for every fish */
+.tpf .tpf-do{display:grid;grid-template-columns:60px 132px 60px;align-items:center;justify-content:center;gap:0 10px;margin-top:14px}
+.tpf .tpf-main{display:grid;gap:8px}
 .pk.tpf .tpf-main .pk-pill{min-width:0;min-height:44px;margin:0;padding-inline:8px;font-size:17px;white-space:nowrap}
-.pk.tpf .tpf-more{grid-row:1;grid-column:3;align-self:start}
-.pk.tpf .tpf-more:disabled{opacity:1;color:var(--pk-leaf)}
-.pk.tpf .tpf-more{display:grid;justify-items:center;gap:1px;min-width:52px;font-size:13px;line-height:1.1;color:#75604f}
-.tpf .tpf-more i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff}
+.pk.tpf .tpf-more.done{opacity:1;color:var(--pk-leaf)}
+.pk.tpf .tpf-more{display:grid;justify-items:center;gap:4px;min-width:60px;font-size:14px;line-height:1.1;color:#75604f}
+.tpf .tpf-more i{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#fff}
 @media(max-height:480px){.pk.tpf{padding-bottom:8px}.tpf .tpf-card{padding:34px 18px 10px}.tpf .tpf-do{margin-top:8px}}
 @keyframes tpf-flop{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(3deg) translateY(-4px)}}
 @keyframes tpf-tag{from{opacity:0;transform:scale(1.8)}}

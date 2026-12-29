@@ -84,7 +84,7 @@ export function alight(at = RIDE.to) {
 
 // ---------- fishing ----------
 import {activity,donationSound} from '../collections/activity.js'
-import {acceptOriginal,offers} from './museumDesk.js'
+import {acceptOriginal,offers,eligible} from './museumDesk.js'
 import {SUMMER_ONLY} from './seasonMode.js'
 export const ctxNow = () => ({ summerArchive:SUMMER_ONLY, afterRain:W.afterRain(rotA()), season: T.season || W.seasonOf(S().day), period: periodAt(rotA()), kind: T.kind || 'clear', lucky: SB.Bf.has(S().buffs, 'lucky', SB.now()) })
 // spot ids are `${item}-${zone}-${k}`
@@ -96,17 +96,17 @@ export function onCatch(r) {
   const tag = res.isNew ? ' — new in your guide!' : res.isRecord ? ' — a new record!' : ''
   if (window.__scCatch) {
     const choose=F.landingChoice(s,r.fishId)
-    window.__scCatch({...r,...res,
+    window.__scCatch({...r,...res,donatable:eligible(s,r.fishId),given:s.museum.donated[r.fishId]!=null,
       // The photo leaves the choice open: she can still keep it or let it go.
       photo(){
         if(S()!==s||!r.snapshot)return false
-        if(!keepKoiPhoto(r.snapshot)){toast('No room for the photo in your album.','koi');return false}
-        G.fieldBook?.study('koi')
+        if(!keepCatchPhoto(r.snapshot)){toast('No room for the photo in your album.',r.fishId);return false}
+        if(r.fishId==='koi')G.fieldBook?.study('koi')
         emit()
         return true
       },
       settle(action){
-        if(S()!==s||!choose(action))return false
+        if(S()!==s||!choose(action,donate))return false
         if(action==='release'){
           activity('water',s.settings?.quietFishing ? .25 : .8,'Fish splashes away')
           if(['lake_lord','pufferfish'].includes(r.fishId))G.fieldBook?.study(r.fishId)
@@ -210,15 +210,21 @@ const saveAlbum = () => { try { localStorage.setItem(Ph.KEY, JSON.stringify(ALBU
 export function removePhoto(id) { photoStore(); if (Ph.removePhoto(S().photos.list, ALBUM, id)) { saveAlbum(); emit() } }
 // Keep a thumbnail only while the catch card is open. Nothing enters the
 // album unless the player explicitly presses Photo.
-function previewKoi(cast,source){
+function previewCatch(cast,source,camera){
+  const P=window.__player,W=source.width,H=source.height
+  // A square round her and the fish on the line, so the catch fills the picture whatever the view.
+  const px=p=>[(p.project(camera).x+1)/2*W,(1-p.y)/2*H]
+  const feet=px(_u.copy(P.wPos)),head=px(_u.copy(P.wPos).addScaledVector(P.wUp,.42)),hook=cast.floatAt?px(_u.copy(cast.floatAt)):head
+  const tall=Math.hypot(head[0]-feet[0],head[1]-feet[1]),side=Math.min(W,H,Math.max(1.75*tall,Math.abs(hook[0]-head[0])+1.3*tall))
+  const at=(a,b,max)=>Math.max(0,Math.min(max-side,(a+b-side)/2)),x=at(hook[0],head[0],W),y=at(Math.min(hook[1],head[1]),feet[1],H)
   const cv=document.createElement('canvas')
   try{
-    ;[cv.width,cv.height]=Ph.thumbSize(source.width,source.height)
-    cv.getContext('2d').drawImage(source,0,0,cv.width,cv.height)
+    ;[cv.width,cv.height]=Ph.thumbSize(side,side)
+    cv.getContext('2d').drawImage(source,x,y,side,side,0,0,cv.width,cv.height)
     cast.snapshot={url:cv.toDataURL('image/jpeg',Ph.THUMB_Q),w:cv.width,h:cv.height}
   }catch{cast.snapshot=null}finally{releaseCanvas(cv)}
 }
-function keepKoiPhoto(snapshot){
+function keepCatchPhoto(snapshot){
   const list=S().photos.list,store=photoStore()
   const meta={id:'ph'+Date.now().toString(36),day:S().day,filter:'none',w:snapshot.w,h:snapshot.h}
   if(!Ph.addPhoto(list,store,meta,snapshot.url))return false
@@ -277,7 +283,7 @@ DAY_HOOKS.push(() => tut('sleep'))
 
 // ---------- boot ----------
 setInterval(tickWeather, 100); setInterval(tickTutorial, 500)
-export const SC = { previewKoi,service, stations:liveRail?stations:TRAIN_STOPS, itemName: nm, toff: 0, t: () => wind.time.value, W, F, Tr, C, Tu, Ph, SCH, TS, RIDE, PH, TUT, ctxNow, rollFor, onCatch, journal, removePhoto, donatable, donate, digAt, stationPrompt, board, alight, platformN, photo, setPhoto, capture, shutter, tutorial, tutorialFold, tutorialSteps, tutorialVisible, height }
+export const SC = { previewCatch,service, stations:liveRail?stations:TRAIN_STOPS, itemName: nm, toff: 0, t: () => wind.time.value, W, F, Tr, C, Tu, Ph, SCH, TS, RIDE, PH, TUT, ctxNow, rollFor, onCatch, journal, removePhoto, donatable, donate, digAt, stationPrompt, board, alight, platformN, photo, setPhoto, capture, shutter, tutorial, tutorialFold, tutorialSteps, tutorialVisible, height }
 window.__sc = SC
 emit()
 // a save that already holds one of the new relics gets their icons straight away
