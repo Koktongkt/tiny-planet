@@ -54,19 +54,15 @@ export function recordCatch(log, fishId, size, day) {
 }
 
 // A landed fish is kept by default, including on page exit. Only the current
-// card may return its own portion or move it to a museum case, exactly once.
+// card may return its own portion to the water, exactly once.
 export function landingChoice(s,fishId){
   const stock=s.inv[fishId],serial=s.fish[fishId]?.count
   let done=false
-  return (action,donate,beforeRelease)=>{
+  return action=>{
     if(done||!serial||!stock||s.fish[fishId]?.count!==serial||s.inv[fishId]!==stock)return false
+    if(action!=='keep'&&action!=='release')return false
     done=true
-    if(action==='donate'){
-      if(!donate?.(fishId)){done=false;return false}
-    }else if(action==='release'){
-      if(beforeRelease&&!beforeRelease()){done=false;return false}
-      if(!--s.inv[fishId])delete s.inv[fishId]
-    }else if(action!=='keep'){done=false;return false}
+    if(action==='release'&&!--s.inv[fishId])delete s.inv[fishId]
     return true
   }
 }

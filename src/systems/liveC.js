@@ -84,7 +84,7 @@ export function alight(at = RIDE.to) {
 
 // ---------- fishing ----------
 import {activity,donationSound} from '../collections/activity.js'
-import {acceptOriginal,offers,eligible} from './museumDesk.js'
+import {acceptOriginal,offers} from './museumDesk.js'
 import {SUMMER_ONLY} from './seasonMode.js'
 export const ctxNow = () => ({ summerArchive:SUMMER_ONLY, afterRain:W.afterRain(rotA()), season: T.season || W.seasonOf(S().day), period: periodAt(rotA()), kind: T.kind || 'clear', lucky: SB.Bf.has(S().buffs, 'lucky', SB.now()) })
 // spot ids are `${item}-${zone}-${k}`
@@ -96,17 +96,17 @@ export function onCatch(r) {
   const tag = res.isNew ? ' — new in your guide!' : res.isRecord ? ' — a new record!' : ''
   if (window.__scCatch) {
     const choose=F.landingChoice(s,r.fishId)
-    window.__scCatch({...r,...res,donatable:eligible(s,r.fishId),
+    window.__scCatch({...r,...res,
+      // The photo leaves the choice open: she can still keep it or let it go.
+      photo(){
+        if(S()!==s||!r.snapshot)return false
+        if(!keepKoiPhoto(r.snapshot)){toast('No room for the photo in your album.','koi');return false}
+        G.fieldBook?.study('koi')
+        emit()
+        return true
+      },
       settle(action){
-        if(S()!==s)return false
-        if(action==='photo'){
-          if(!r.snapshot||!choose('release',donate,()=>keepKoiPhoto(r.snapshot))){
-            toast('No room for the photo. Keep or release your koi instead.','koi')
-            return false
-          }
-          G.fieldBook?.study('koi')
-          action='release'
-        }else if(!choose(action,donate))return false
+        if(S()!==s||!choose(action))return false
         if(action==='release'){
           activity('water',s.settings?.quietFishing ? .25 : .8,'Fish splashes away')
           if(['lake_lord','pufferfish'].includes(r.fishId))G.fieldBook?.study(r.fishId)
@@ -209,7 +209,7 @@ const saveAlbum = () => { try { localStorage.setItem(Ph.KEY, JSON.stringify(ALBU
 // Journal (Memories): take a photo out of the album; pick the one shown first
 export function removePhoto(id) { photoStore(); if (Ph.removePhoto(S().photos.list, ALBUM, id)) { saveAlbum(); emit() } }
 // Keep a thumbnail only while the catch card is open. Nothing enters the
-// album unless the player explicitly chooses Photo & release.
+// album unless the player explicitly presses Photo.
 function previewKoi(cast,source){
   const cv=document.createElement('canvas')
   try{

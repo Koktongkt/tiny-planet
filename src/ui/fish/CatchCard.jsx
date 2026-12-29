@@ -1,7 +1,7 @@
-// <CatchCard fish size isNew isRecord where period weather vessel onClose onRelease? onDonate? onPhoto? /> (Stage C, art-c) — presentational.
+// <CatchCard fish size isNew isRecord where period weather vessel onClose onRelease? onPhoto? /> (Stage C, art-c) — presentational.
 // fish: species id or a FishSpecies object ({ id, rarity, ... } from game/fishTable.js). size in cm. where: 'lake'|'river'|'harbour'…
 // period: 'morning'|'day'|'evening'|'night'; weather: 'clear'|'rain'. Text from game/itemsC.js (FISH_TEXT).
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Icon, IconDefs } from '../../game/icons.jsx'
 import { FISH_BY_ID } from '../../game/fishTable.js'
 import { FISH_TEXT, RARITY_LABEL } from '../../game/itemsC.js'
@@ -11,12 +11,12 @@ const WHERE = { lake: 'at the lake', river: 'in the river', harbour: 'off the ha
 const WHEN = { morning: 'one early morning', day: 'in the bright of day', evening: 'as the sun went down', night: 'under the stars' }
 const STARS = { common: 1, uncommon: 2, rare: 3, legend: 4 }
 // A small Cloud pocket: the fish, its name and size, and what to do with it. Its story shows the first time only; after that it is in the Guide. Tapping the water keeps it.
-export function CatchCard({ fish, size, isNew = false, isRecord = false, where, period, weather, vessel, onClose, onRelease, onDonate, onPhoto }) {
+export function CatchCard({ fish, size, isNew = false, isRecord = false, where, period, weather, vessel, onClose, onRelease, onPhoto }) {
   const f = typeof fish === 'string' ? FISH_BY_ID[fish] || { id: fish, rarity: 'common' } : fish, t = FISH_TEXT[f.id] || { name: f.id, desc: '' }
   useEffect(() => { const k = (e) => { if (!e.repeat && (e.code==='Escape'||!e.target?.closest?.('button')) && ['Escape', 'Enter', 'KeyE', 'Space'].includes(e.code)) { e.preventDefault(); onClose && onClose() } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [onClose])
   const n = STARS[f.rarity] || 1
   const line = [vessel === 'rowboat' ? 'from the lake rowboat' : vessel === 'skiff' ? 'from the sea skiff' : WHERE[where], WHEN[period]].filter(Boolean).join(', ') + (weather === 'rain' ? ', in the rain' : '')
-  const side = (word, icon, act) => <button className="tpf-more" onClick={act}><i><Icon id={icon} size={30} wash={false} /></i>{word}</button>
+  const [shot, setShot] = useState(false)
   return <div className={`pk tpf r-${f.rarity}`} onPointerDown={e => { if (e.target === e.currentTarget) onClose?.() }}>
     <IconDefs />
     <section className="tpf-card" role="dialog" aria-label={'You caught a ' + t.name}>
@@ -29,8 +29,7 @@ export function CatchCard({ fish, size, isNew = false, isRecord = false, where, 
       <div className="tpf-do">
         <div className="tpf-main"><button className="pk-pill" onClick={onClose}>Keep</button>
           {onRelease && <button className="pk-pill soft" onClick={onRelease}>{f.id === 'pufferfish' ? 'Sketch & release' : 'Release'}</button>}</div>
-        {onDonate && side('Give', 'gift', onDonate)}
-        {onPhoto && side('Photo & release', 'camera', onPhoto)}
+        {onPhoto && <button className="tpf-more" disabled={shot} onClick={() => { if (onPhoto()) setShot(true) }}><i><Icon id="camera" size={30} wash={false} /></i><span role="status">{shot ? 'Saved' : 'Photo'}</span></button>}
       </div>
     </section>
   </div>

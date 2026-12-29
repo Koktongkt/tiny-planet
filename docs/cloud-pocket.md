@@ -151,10 +151,10 @@ only when there is a keyboard.
 - **Placing** and **fishing** are one row above the hotbar. On a phone, Turn and Cancel are icons, so she stays in view.
 
 - **Catch card**: KT disliked the big card and picked **B, a small pocket** (29 December 2026) with the fish leaning out of
-  the top, over an undimmed view. Name, size and stars, then Keep with Release under
-  it, and Give as a round button beside them. A koi also gets **Photo & release**: a photo for the journal, then it swims off. The description and where it was caught show only the
-  first time she catches that kind; after that they are in the Guide. Tapping outside keeps the fish. Left out: A, a low strip, and C,
-  only a name tag.
+  the top, over an undimmed view. Name, size and stars, then Keep with Release under it. A koi also has a round **Photo**
+  button: it saves the picture to the journal and the card stays, so she can still keep it or let it go. No Give here; that
+  is done at the museum. The description and where it was caught show only the first time she catches that kind; after that
+  the description is in the Guide. Tapping outside keeps the fish. Left out: A, a low strip, and C, only a name tag.
 
 ### Nearby actions
 
@@ -174,7 +174,7 @@ behind a "…" button.
 
 ## Words
 
-The museum and the catch card say **Give**, never Donate. Finds are kept in the **Guide**; the journal keeps quests,
+The museum says **Give**, never Donate. Finds are kept in the **Guide**; the journal keeps quests,
 neighbours, photos and the diary, so only photo messages mention it. The place for plans is **Recipes**. On a touch screen
 the first-day steps use the touch wording everywhere ([tutorial.js](../src/systems/tutorial.js)).
 

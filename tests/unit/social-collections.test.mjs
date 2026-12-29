@@ -81,18 +81,17 @@ test('a companion needs to be present, free and near, one reward per day',()=>{
  assert.equal(s.friends.list.angler.hearts,.5)
  assert.deepEqual(s.inv,{})
 })
-test('keep, release and donate are mutually exclusive, album failure preserves the choice',()=>{
- for(const action of ['keep','release','donate']){
+test('keep and release are mutually exclusive, and any other action leaves the choice open',()=>{
+ for(const action of ['keep','release']){
    const s=fresh()
    s.inv.koi=2
    keepCatch(s,{fishId:'koi',size:54},id=>s.inv[id]++)
    const choice=landingChoice(s,'koi')
-   assert.equal(choice('release',null,()=>false),false)
+   assert.equal(choice('photo'),false)
    assert.equal(s.inv.koi,3)
-   assert.ok(choice(action,id=>donate(s.museum,id,s.inv,s.day)))
+   assert.ok(choice(action))
    assert.equal(choice('release'),false)
    assert.equal(s.inv.koi,action==='keep'?3:2)
-   assert.equal(s.museum.donated.koi,action==='donate'?0:undefined)
    assert.equal(restore(s).fish.koi.best,54)
  }
 })
