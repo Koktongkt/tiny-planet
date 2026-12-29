@@ -68,10 +68,22 @@ for (const dev of ['desktop', 'mobile']) {
       await p.goto(base + qs + (shore ? `&shore=${shore}` : ''))
       // House views pass ?fastboot, so the title lifts before the serial villager bakes. Allow the same 300 s for software GL startup as the smoke suite.
       await p.waitForFunction(() => window.__loadMarks?.frame && !document.getElementById('ld') && window.__calls > 0, null, { timeout: 300_000, polling: 500 })
-      // The look-A ground, shore kit and villager bakes arrive in idle slots after the first frame, for a minute or
-      // more on SwiftShader. Measure the loaded scene, not whatever a slow or fast runner has reached by a fixed time:
-      // wait for ground + shore, then for calls/tris to hold within 2% over 6 s (villagers and pets still move).
-      const settled = await p.waitForFunction(sceneSettled, undefined, { timeout: 180_000, polling: 1000 })
+      const outdoor = dev === 'desktop' && v !== 'house'
+      if (outdoor) {
+        // Give the idle queue its own deadline. Never certify a partial scene.
+        await p.waitForFunction(() => window.__groundReady && window.__shoreReady && window.__loadMarks?.villagers,
+          null, { timeout: 35 * 60_000, polling: 500 }).catch(async e => {
+            const progress = await p.evaluate(() => [!!window.__groundReady, !!window.__shoreReady, window.__bake?.count])
+            throw Error(`outdoor loading (ground, shore, bakes) ${progress}: ${e.message}`)
+          })
+        await p.evaluate(installFrameProbe, Infinity)
+        // The final bake can block the renderer. Keep these first five
+        // frames in the stability sample, including any shadow refresh.
+        await p.waitForFunction(n => window.__samples.length >= n, FRAME_COUNT,
+          { timeout: 6 * 60_000, polling: 500 })
+      }
+      const settled = await p.waitForFunction(sceneSettled, outdoor,
+        { timeout: 180_000, polling: 1000 })
         .then(() => true, e => { if (e.name !== 'TimeoutError') throw e; return false })
       stability = { settled, ...await p.evaluate(() => window.__settle) }
       if (!settled) {
