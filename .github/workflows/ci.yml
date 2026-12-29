@@ -14,10 +14,23 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 jobs:
   check:
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      reuse: ${{ steps.previous.outputs.reuse }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      # Let Git abort a stalled transfer so checkout can retry inside the step budget.
+      - &checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 4
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: '1024'
+          GIT_HTTP_LOW_SPEED_TIME: '45'
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -31,7 +44,14 @@ jobs:
         run: npm run build
       - name: Startup gzip budget (no browser)
         run: npm run perf:budget -- --startup-only
+      - name: Identify the tested merge and check for matching browser results
+        id: previous
+        if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          GH_TOKEN: ${{ github.event_name == 'push' && github.token || '' }}
+        run: node tools/ci-browser-results.mjs
       - uses: actions/upload-artifact@v4
+        if: steps.previous.outputs.reuse != 'true'
         with:
           name: ci-build
           path: dist/
@@ -40,32 +60,38 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: startup-budget
+          name: startup-budget-${{ github.run_attempt }}-${{ steps.previous.outputs.proof || github.sha }}
           path: perf-report.*
           if-no-files-found: ignore
           retention-days: 7
 
   essential-smoke:
-    name: Essential smoke (${{ matrix.project }})
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    name: Essential smoke (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.total }})
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && needs.check.outputs.reuse != 'true')
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        project: [desktop, mobile]
+        include:
+          - { project: desktop, shard: 1, total: 4 }
+          - { project: desktop, shard: 2, total: 4 }
+          - { project: desktop, shard: 3, total: 4 }
+          - { project: desktop, shard: 4, total: 4 }
+          - { project: mobile, shard: 1, total: 2 }
+          - { project: mobile, shard: 2, total: 2 }
     steps:
-      - uses: actions/checkout@v4
+      - *checkout
       - uses: ./.github/actions/browser-check
       - name: Essential gameplay smoke tests
-        run: npm run test:smoke -- --project=${{ matrix.project }} --grep @quick
+        run: npm run test:smoke -- --project=${{ matrix.project }} --grep @quick --fully-parallel --workers=1 --shard=${{ matrix.shard }}/${{ matrix.total }}
         env:
           BASE_URL: http://localhost:4173/
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: essential-smoke-${{ matrix.project }}
+          name: essential-smoke-${{ matrix.project }}-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
@@ -75,7 +101,7 @@ jobs:
 
   critical-render:
     name: Critical performance (${{ matrix.device }}.${{ matrix.view }})
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && needs.check.outputs.reuse != 'true')
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -90,7 +116,7 @@ jobs:
           - device: mobile
             view: home
     steps:
-      - uses: actions/checkout@v4
+      - *checkout
       - uses: ./.github/actions/browser-check
       - name: Draw call and triangle budget
         run: npm run perf:budget -- http://localhost:4173/ --only ${{ matrix.device }} --view ${{ matrix.view }}
@@ -105,6 +131,7 @@ jobs:
           retention-days: 7
 
   mobile-memory:
+    if: github.event_name != 'push' || needs.check.outputs.reuse != 'true'
     name: Mobile memory (${{ matrix.suite }})
     needs: check
     runs-on: ubuntu-latest
@@ -118,7 +145,7 @@ jobs:
     env:
       RESULTS: memory-results/${{ matrix.suite }}
     steps:
-      - uses: actions/checkout@v4
+      - *checkout
       - uses: ./.github/actions/browser-check
       - name: Measure mobile memory and check gameplay
         # Leave time to publish partial evidence if the browser hangs.
@@ -167,7 +194,7 @@ jobs:
           - { project: mobile, shard: 1, total: 2 }
           - { project: mobile, shard: 2, total: 2 }
     steps:
-      - uses: actions/checkout@v4
+      - *checkout
       - uses: ./.github/actions/browser-check
       # Distribute individual tests rather than whole files; retain one worker per runner for software GL.
       - name: Full gameplay smoke shard
@@ -196,7 +223,7 @@ jobs:
       matrix:
         device: [desktop, mobile]
     steps:
-      - uses: actions/checkout@v4
+      - *checkout
       - uses: ./.github/actions/browser-check
       - name: All scene draw call and triangle budgets
         run: npm run perf:budget -- http://localhost:4173/ --only ${{ matrix.device }}
@@ -217,6 +244,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - *checkout
       - uses: ./.github/actions/browser-check
       - run: xvfb-run -a node tests/perf/installed-app.mjs
