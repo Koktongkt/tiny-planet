@@ -27,6 +27,16 @@ test('a float dropped on its head scares a fish; one beside it draws it in',()=>
   const q=pond('crucian');run(q,4);const g=q.fish[0]
   const beside=g.n.clone().addScaledVector(g.dir,.4/10.4).normalize();q.land(beside);assert.ok(g.interest>.3);assert.notEqual(g.state,'flee')
 })
+test('a float left alone still gets a bite, slower than one that is worked',()=>{
+  for(const id of ['minnow','loach','trout','common_carp']){
+    let still=0,worked=0
+    for(let seed=1;seed<13;seed++){
+      const a=pond(id,seed*131);run(a,4);a.land(float);const t=run(a,60,()=>a.lure.bite);assert.ok(t!=null,id+' '+seed);still+=t
+      const b=pond(id,seed*131);run(b,4);b.land(float);worked+=tempt(b)
+    }
+    if(id!=='minnow')assert.ok(still>worked,id)
+  }
+})
 test('twitching without a pause frightens them off',()=>{
   const s=pond('trout');run(s,4);s.land(float)
   let fled=0;run(s,8,t=>{if(Math.floor(t*4)!==Math.floor((t-1/60)*4))s.twitch();fled+=s.events.filter(e=>e.type==='flee').length})
@@ -43,7 +53,7 @@ test('running along the bank scatters the fish near her, walking does not',()=>{
 test('a sly fish bluffs first, and striking at a bluff frightens it',()=>{
   const s=pond('common_carp',21);run(s,4);s.land(float)
   let bluffs=0;run(s,60,()=>{bluffs+=s.events.filter(e=>e.type==='bluff').length;if(bluffs)return true;if((s.lure.mood==='look'||s.lure.mood==='none')&&s.lure.twitched>1.1)s.twitch()})
-  assert.equal(bluffs,1);assert.equal(s.lure.bite,null);assert.equal(s.strike(),true);s.update(1/60,her);assert.equal(s.lure.mood,s.lure.near?'scared':'scared')
+  assert.equal(bluffs,1);assert.equal(s.lure.bite,null);assert.equal(s.strike(),true);s.update(1/60,her);assert.equal(s.lure.mood,'scared')
 })
 test('fish stay in the water and the shoal stays small',()=>{
   const s=pond('dace',5);let out=0

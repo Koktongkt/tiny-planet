@@ -16,7 +16,7 @@ const BOLD=['minnow','sardine','mackerel','goby','dace','bonito','rockfish','fly
 export const temperOf=id=>BOLD.includes(id)?'bold':SLY.includes(id)?'sly':RARE[FISH[id].rarity]>=2||['trout','char','mountain_trout','ayu'].includes(id)?'shy':'curious'
 export const shadowLength=size=>Math.min(.52,Math.max(.21,.19+size*.0032))
 export const MOST=4
-const RULE={from:.75,to:2.15,lose:3.1,fast:.45,call:1.35}
+const RULE={from:.75,to:2.15,lose:3.1,fast:.45,call:1.35,patience:3}
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 const axis=new Vector3(),to=new Vector3(),ahead=new Vector3(),t1=new Vector3()
 export function step(n,dir,dist){n.addScaledVector(dir,dist/R).normalize();dir.addScaledVector(n,-dir.dot(n)).normalize()}
@@ -101,6 +101,12 @@ export function makeShoal({water,roll,rnd=Math.random}){
       else add(her)
       next=clock+(fish.length<3?.12:3+rnd()*4)
     }
+    // A float left alone still draws the nearest one in, slower than a good twitch would.
+    if(lure.on&&!lure.near&&!lure.scared&&lure.landed>RULE.patience&&lure.twitched>RULE.patience){
+      let best=null,d=RULE.lose
+      for(const f of fish)if(f.state==='roam'){const g=gap(f.n,lure.n);if(g<d){d=g;best=f}}
+      if(best){best.interest=Math.min(1,best.interest+dt*.45);if(best.interest>.7){go(best,'come');lure.near=best}}
+    }
     turn=(turn+1)%Math.max(1,fish.length)
     for(let i=fish.length-1;i>=0;i--){
       const f=fish[i],t=TEMPERS[f.kind],far=gap(f.n,her);f.t+=dt
@@ -128,7 +134,7 @@ export function makeShoal({water,roll,rnd=Math.random}){
         if(f.interest<.12)leave(f)
       }else if(f.state==='look'){
         goal=to;most=2.5;want=.012*Math.sin(clock*2.3)
-        if(f.t>4.2){if(rnd()<.45){f.looks--;go(f,'come')}else leave(f)}
+        if(f.t>4.2){if(rnd()<.65){f.looks--;go(f,'come')}else leave(f)}
       }else if(f.state==='nose'){
         goal=to;most=4;want=clamp((dist-nose)*4,-.12,.2)
         if(f.t>f.until){
