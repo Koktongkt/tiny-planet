@@ -8,7 +8,8 @@ import React, { useMemo } from 'react'
 import { fur, CEL_U } from '../GhibliPerson.jsx'
 import { animateFace, earMotion, movingSurface } from './pipExpression.js'
 import { OUT, GEO } from '../home/kit.jsx'
-import { ell, smin, sstep, gradOf, hitOf, starMesh, faceDecal, paintEye } from './sdfKit.js'
+import { sstep, hitOf, starMesh, faceDecal, paintEye } from './sdfKit.js'
+import { headField } from './shapeSampling.js'
 
 // ---------- shape ----------
 export const HEAD = { skull: [[0, 0.1, -0.06], [0.94, 0.72, 0.8]], jowl: [[0, -0.34, 0.08], [1.05, 0.56, 0.76]], cheek: [[0.62, -0.2, 0.08], [0.38, 0.3, 0.42]], muzzle: [[0, -0.16, 0.72], [0.33, 0.22, 0.36]], chin: [[0, -0.42, 0.5], [0.34, 0.26, 0.36]],
@@ -16,18 +17,9 @@ export const HEAD = { skull: [[0, 0.1, -0.06], [0.94, 0.72, 0.8]], jowl: [[0, -0
   // ears: a rounded cone (base radius r1, tip radius r2, height h) flattened front-to-back, tilted out and a little back
   ear: { base: [0.56, 0.5, -0.14], tilt: 0.3, back: 0.12, r1: 0.44, r2: 0.12, h: 0.64, flat: 0.38 } }
 const E = HEAD.ear, EARM = [-1, 1].map(s => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-E.back, 0, -s * E.tilt)).setPosition(s * E.base[0], E.base[1], E.base[2]))
-const EARI = EARM.map(m => m.clone().invert()), _e = new THREE.Vector3()
-function roundCone(x, y, z) { // iq's round cone along +y, base at the origin
-  const b = (E.r1 - E.r2) / E.h, a = Math.sqrt(1 - b * b), qx = Math.hypot(x, z), k = -b * qx + a * y
-  if (k < 0) return Math.hypot(qx, y) - E.r1
-  if (k > a * E.h) return Math.hypot(qx, y - E.h) - E.r2
-  return a * qx + b * y - E.r1 }
-const ear = (x, y, z, i) => { _e.set(x, y, z).applyMatrix4(EARI[i]); return roundCone(_e.x, _e.y, _e.z / E.flat) * E.flat }
-const sdf = (x, y, z) => { let d = smin(ell(x, y, z, ...HEAD.skull), ell(x, y, z, ...HEAD.jowl), HEAD.kJ)
-  const [c, r] = HEAD.cheek; d = smin(d, Math.min(ell(x, y, z, [-c[0], c[1], c[2]], r), ell(x, y, z, c, r)), HEAD.kC)
-  d = smin(d, ell(x, y, z, ...HEAD.muzzle), HEAD.kM); d = smin(d, ell(x, y, z, ...HEAD.chin), HEAD.kCh)
-  return smin(d, Math.min(ear(x, y, z, 0), ear(x, y, z, 1)), HEAD.kE) }
-const grad = gradOf(sdf), hit = hitOf(sdf)
+const EARI = EARM.map(m => m.clone().invert())
+const sdf = headField(HEAD, EARI)
+const hit = hitOf(sdf)
 // rays heading for an ear start from inside that ear (blended in smoothly), so the ear tips get sampled head-on
 const headGeo = (() => { const C = [0, -0.1, 0.12], V = (a) => new THREE.Vector3(...a)
   const EM = EARM.map(m => new THREE.Vector3(0, E.h * 0.3, 0).applyMatrix4(m)), EU = EARM.map(m => new THREE.Vector3(0, E.h, 0).applyMatrix4(m).sub(V(C)).normalize())

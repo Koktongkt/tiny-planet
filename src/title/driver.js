@@ -2,7 +2,7 @@ function paperTexture() {
   let seed = 13;
   const paper = document.createElement('canvas');
   paper.width = paper.height = 240;
-  const ctx = paper.getContext('2d'),
+  const ctx = paper.getContext('2d', { willReadFrequently: true }),
     im = ctx.createImageData(240, 240);
   for (let i = 0; i < im.data.length; i += 4) {
     im.data[i] = im.data[i + 1] = im.data[i + 2] = (seed = seed * 16807 % 2147483647) / 2147483647 * 255;
@@ -11,7 +11,6 @@ function paperTexture() {
   ctx.putImageData(im, 0, 0);
   parent.document.querySelector('#ld #paper').style.backgroundImage = 'url(' + paper.toDataURL() + ')';
 }
-paperTexture()
 
 // Input belongs to the iframe. Only serializable event fields cross the worker boundary.
 const host = parent.__loader
@@ -19,10 +18,9 @@ const main = document.querySelector('main')
 const size = () => ({ width: innerWidth, height: innerHeight })
 const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
 const touch = matchMedia('(pointer:coarse)').matches
-let worker, timer
+let worker, live = false
 const handlers = new AbortController()
 function stop() {
-  clearTimeout(timer)
   handlers.abort()
   worker?.terminate()
   worker = null
@@ -30,6 +28,8 @@ function stop() {
 async function fallback(error) {
   if (handlers.signal.aborted) return
   stop()
+  if (live) return host.fallback()
+  host.watchGarden('importing')
   host.float(false)
   if (error) console.warn('Using local garden renderer', error)
   main.replaceChildren()
@@ -38,6 +38,9 @@ async function fallback(error) {
   canvas.dataset.renderer = 'local'
   try {
     const { mount } = await import('./scene.jsx')
+    if (!canvas.isConnected || !window.frameElement) return
+    host.watchGarden('building')
+    host.stage('garden', 2 / 3)
     await mount(canvas, host)
   } catch (err) {
     console.warn('Garden unavailable', err)
@@ -46,6 +49,7 @@ async function fallback(error) {
 }
 
 function launch() {
+  host.watchGarden('worker')
   host.stage("garden", 1 / 3)
   const canvas = document.createElement('canvas')
   if (!canvas.transferControlToOffscreen || !window.Worker) return fallback()
@@ -62,12 +66,16 @@ function launch() {
   worker.onmessage = ({ data }) => {
     if (!worker) return
     switch (data.type) {
+      case 'importing':
+        host.watchGarden('importing')
+        break
       case 'building':
+        host.watchGarden('building')
         host.stage('garden', 2 / 3)
         host.preloadWorld()
         break
       case 'live':
-        clearTimeout(timer)
+        live = true
         host.connect({
           start() { if (!host.loading) send('ready') },
           ready() { send('ready') },
@@ -97,7 +105,10 @@ function launch() {
   const fx = overlay.transferControlToOffscreen()
   worker.postMessage({ type: 'init', surface, fx, touch, reduced, theme: host.theme,
     skies: host.skies, time: host.skyTime(), ...size() }, [surface, fx])
-  timer = setTimeout(() => fallback('Worker startup timeout'), 25000)
 }
 addEventListener('pagehide', stop, { once: true })
 try { launch() } catch (error) { fallback(error) }
+// Never put a canvas readback or PNG encoding ahead of the scene request.
+requestAnimationFrame(() => {
+  if (window.frameElement) paperTexture()
+})

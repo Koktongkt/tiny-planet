@@ -48,7 +48,7 @@ test('the garden distinguishes the traveller and Pip across phone rotation', asy
   await tap(614, 199, 'dream')
 })
 
-test('rainy mobile startup stays black until the interactive garden is ready', async ({ page }) => {
+test('mobile shows the rainy title and meter while the garden request is stalled', async ({ page }) => {
   const { rainDayOfBlock, rainWindow } = await import('../../src/systems/weather.js')
   const day = rainDayOfBlock(0)
   const [start, end] = rainWindow(day)
@@ -63,20 +63,38 @@ test('rainy mobile startup stays black until the interactive garden is ready', a
   await page.route('**/garden.html*', async r => { await waiting; await r.continue() })
   await page.goto('?nosave&phase=' + phase, { waitUntil: 'domcontentloaded' })
   try {
+    await expect(page.locator('#garden')).toHaveAttribute('src', './garden.html?nosave')
+    await expect(page.locator('#ld')).toHaveAttribute('data-light', 'Light rain')
+    await expect(page.locator('#go')).toBeDisabled()
+    await expect(page.locator('#percent')).toHaveText('0%')
+    expect(await page.evaluate(() => performance.getEntriesByName('tp:title-visible'))).toHaveLength(1)
     for (const height of [844, 730]) {
       await page.setViewportSize({ width: 390, height })
       await expect(page.locator('#poster, #early')).toHaveCount(0)
+      await expect(page.locator('#tt h1')).toBeInViewport()
+      await expect(page.getByRole('progressbar')).toBeInViewport()
       const cover = await page.locator('#ld').evaluate(el => {
         const style = getComputedStyle(el, '::before')
-        return [style.backgroundColor, style.width, style.height]
+        const sky = getComputedStyle(el).backgroundImage
+        return {
+          painted: sky.startsWith('linear-gradient(') && style.backgroundImage === sky,
+          size: [style.width, style.height],
+          layers: [style.zIndex, ...['#sky', '#tx'].map(id => getComputedStyle(el.querySelector(id)).zIndex)],
+          hitsGarden: document.elementFromPoint(innerWidth / 2, innerHeight * .36) === el.querySelector('iframe')
+        }
       })
-      expect(cover).toEqual(['rgb(0, 0, 0)', '390px', height + 'px'])
+      expect(cover).toEqual({
+        painted: true, size: ['390px', height + 'px'], layers: ['1', '2', '3'], hitsGarden: false
+      })
     }
+    expect(await page.evaluate(() => performance.getEntriesByName('tp:world-start'))).toHaveLength(0)
   } finally { release() }
   await expect(page.locator('#ld.live')).toBeVisible()
   expect(await page.evaluate(() => window.__loader.interactive)).toBe(true)
   await expect(page.locator('#garden')).toHaveCSS('opacity', '1')
   await expect(page.locator('#garden')).toHaveCSS('transition-duration', '0s')
+  await expect(page.locator('#title-rain canvas')).toHaveCSS('animation-name', 'none')
+  await expect(page.locator('#go')).toBeDisabled()
   expect(posters).toEqual([])
 })
 

@@ -1,5 +1,5 @@
 // Perf budget gate. node tests/perf/budget.mjs [baseURL] [--only desktop|mobile] [--view NAME] [--startup-only]
-// 1) startup chunk (dist/assets/index-*.js, gzip): warn above targetKB, fail above failKB.
+// 1) world startup chunk and separate garden worker path (gzip): warn above targetKB, fail above failKB.
 // 2) draw calls / triangles per key view with the follow camera snapped (window.__snap), median of 5 rendered
 //    frames (90s safety timeout), against tests/perf/budget.json caps (+ tolerance for SwiftShader run-to-run drift).
 //    FPS / JS ms are reported only.
@@ -21,21 +21,34 @@ if ((args.includes('--only') && !Object.hasOwn(B.views, only)) ||
 // --shore coarse: measure with the drawn-on banks (?shore=coarse) instead of the carved ones
 const shore = args.includes('--shore') ? args[args.indexOf('--shore') + 1] : null
 const rows = [], fails = [], warns = []
-// 1. startup chunk
+// 1. independent startup budgets
+function checkSize(label, kb, { targetKB, failKB }) {
+  const result = kb > failKB ? 'FAIL' : kb > targetKB ? 'warn' : 'ok'
+  rows.push(`| ${label} | ${kb.toFixed(2)} KiB gz | target ≤ ${targetKB}, fail > ${failKB} | ${result} |`)
+  if (result === 'FAIL') fails.push(`${label} ${kb.toFixed(2)} KiB gz > ${failKB}`)
+  if (result === 'warn') warns.push(`${label} ${kb.toFixed(2)} KiB gz > target ${targetKB}`)
+}
+let garden
 const dist = path.resolve('dist/assets')
 if (fs.existsSync(dist)) {
   // the entry chunk is the module script index.html loads (a lazy chunk could also be called index-*.js)
   const html = fs.existsSync(path.join(dist, '../index.html')) ? fs.readFileSync(path.join(dist, '../index.html'), 'utf8') : ''
   const f = (/assets\/(index-[\w-]+\.js)/.exec(html) || [])[1] || fs.readdirSync(dist).find(n => /^index-.*\.js$/.test(n))
   const kb = zlib.gzipSync(fs.readFileSync(path.join(dist, f)), { level: 9 }).length / 1024
-  rows.push(`| startup chunk ${f} | ${kb.toFixed(2)} KB gz | target ≤ ${B.startup.targetKB}, fail > ${B.startup.failKB} | ${kb > B.startup.failKB ? 'FAIL' : kb > B.startup.targetKB ? 'warn' : 'ok'} |`)
-  if (kb > B.startup.failKB) fails.push(`startup chunk ${kb.toFixed(2)} KB gz > ${B.startup.failKB}`); else if (kb > B.startup.targetKB) warns.push(`startup chunk ${kb.toFixed(2)} KB gz > target ${B.startup.targetKB}`)
+  checkSize('startup chunk ' + f, kb, B.startup)
+  try {
+    const { gardenBudget } = await import('./garden-budget.mjs')
+    garden = gardenBudget(path.dirname(dist))
+    checkSize(`garden worker path (${Object.keys(garden.files).length} modules)`, garden.kb, B.garden)
+  } catch (err) {
+    fails.push('Cannot measure garden worker path: ' + err.message)
+  }
 } else if (startupOnly) fails.push('no dist/assets: build the game before checking the startup budget')
 else warns.push('no dist/assets: startup chunk not checked')
 const report = {}
 function finish() {
   const md = ['| check | measured | budget | result |', '|---|---|---|---|', ...rows, '', ...warns.map(w => '- warn: ' + w), ...fails.map(f => '- **FAIL**: ' + f)].join('\n')
-  fs.writeFileSync('perf-report.json', JSON.stringify({ report, warns, fails }, null, 1)); fs.writeFileSync('perf-report.md', md + '\n')
+  fs.writeFileSync('perf-report.json', JSON.stringify({ report, garden, warns, fails }, null, 1)); fs.writeFileSync('perf-report.md', md + '\n')
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## Perf budget (' + (startupOnly ? 'startup only' : 'SwiftShader, camera snapped') + ')\n\n' + md + '\n')
   console.log(md)
   process.exit(fails.length ? 1 : 0)

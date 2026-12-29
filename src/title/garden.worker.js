@@ -19,7 +19,10 @@ async function init(data) {
   self.matchMedia = query => ({ matches: query.includes('reduced-motion') ? data.reduced : data.touch })
   self.document = Object.assign(new EventTarget(), {
     hidden: false,
-    documentElement: { classList: { contains: () => data.touch } },
+    documentElement: {
+      classList: { contains: () => data.touch },
+      hasAttribute: name => name === 'data-title-garden'
+    },
     createElement(name) {
       if (name === 'canvas') return new OffscreenCanvas(1, 1)
       return { style: {} }
@@ -51,6 +54,7 @@ async function init(data) {
     },
     fallback: () => fail('WebGL context lost')
   }
+  send('importing')
   const { mount } = await import('./scene.jsx')
   send('building')
   await mount(surface, host)

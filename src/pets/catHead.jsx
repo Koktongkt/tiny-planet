@@ -7,33 +7,27 @@
 import * as THREE from 'three'
 import React, { useMemo } from 'react'
 import { OUT, GEO } from '../home/kit.jsx'
-import { ell, smin, sstep, hitOf, starMesh, faceDecal, paintEye, patchFur } from './sdfKit.js'
+import { sstep, hitOf, starMesh, faceDecal, paintEye, patchFur } from './sdfKit.js'
+import { headField, catTemplate } from './shapeSampling.js'
 
 // ---------- shape ----------
 export const CHEAD = { skull: [[0, 0.06, -0.06], [0.98, 0.7, 0.82]], jowl: [[0, -0.24, 0.04], [1.04, 0.5, 0.74]], tuft: [[0.98, -0.3, 0.02], [0.2, 0.11, 0.22]],
   muzzle: [[0, -0.19, 0.64], [0.27, 0.17, 0.3]], chin: [[0, -0.38, 0.48], [0.28, 0.2, 0.3]], kJ: 0.28, kT: 0.1, kM: 0.12, kCh: 0.16, kE: 0.1,
   ear: { base: [0.52, 0.4, -0.12], tilt: 0.2, back: 0.1, turn: 0.35, r1: 0.56, r2: 0.09, h: 1.12, flat: 0.4 } }
 const E = CHEAD.ear, EARM = [-1, 1].map(s => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-E.back, s * E.turn, -s * E.tilt)).setPosition(s * E.base[0], E.base[1], E.base[2]))
-const EARI = EARM.map(m => m.clone().invert()), _e = new THREE.Vector3()
-function roundCone(x, y, z) { const b = (E.r1 - E.r2) / E.h, a = Math.sqrt(1 - b * b), qx = Math.hypot(x, z), k = -b * qx + a * y
-  if (k < 0) return Math.hypot(qx, y) - E.r1
-  if (k > a * E.h) return Math.hypot(qx, y - E.h) - E.r2
-  return a * qx + b * y - E.r1 }
-const ear = (x, y, z, i) => { _e.set(x, y, z).applyMatrix4(EARI[i]); return roundCone(_e.x, _e.y, _e.z / E.flat) * E.flat }
-const sdf = (x, y, z) => { const H = CHEAD; let d = smin(ell(x, y, z, ...H.skull), ell(x, y, z, ...H.jowl), H.kJ)
-  const [c, r] = H.tuft; d = smin(d, Math.min(ell(x, y, z, c, r), ell(x, y, z, [-c[0], c[1], c[2]], r)), H.kT) // little fur points at the cheeks
-  d = smin(d, ell(x, y, z, ...H.muzzle), H.kM); d = smin(d, ell(x, y, z, ...H.chin), H.kCh)
-  return smin(d, Math.min(ear(x, y, z, 0), ear(x, y, z, 1)), H.kE) }
+const EARI = EARM.map(m => m.clone().invert())
+const sdf = headField(CHEAD, EARI)
 const hit = hitOf(sdf)
-const headGeo = (() => { const C = [0, -0.08, 0.1], V = (a) => new THREE.Vector3(...a)
+function makeHead() {
+  const C = [0, -0.08, 0.1], V = (a) => new THREE.Vector3(...a)
   const EM = EARM.map(m => new THREE.Vector3(0, E.h * 0.3, 0).applyMatrix4(m)), EU = EARM.map(m => new THREE.Vector3(0, E.h, 0).applyMatrix4(m).sub(V(C)).normalize())
   // blend both ears' pulls continuously (a hard switch between them left a crack down the middle of the head)
   // (Mochi's ears are big and close together, so each ear's pull is kept narrow and the two never add up past one;
   // overlapping pulls folded the surface between the ears)
   const origin = (d) => { const ws = EU.map(u => sstep(0.9, 0.985, d[0] * u.x + d[1] * u.y + d[2] * u.z)), k = Math.min(1, 1 / Math.max(1e-6, ws[0] + ws[1])), o = [...C]
     for (let e = 0; e < 2; e++) { const w = ws[e] * k; o[0] += (EM[e].x - C[0]) * w; o[1] += (EM[e].y - C[1]) * w; o[2] += (EM[e].z - C[2]) * w } return o }
-  return starMesh(sdf, { C, w: 96, h: 72, step: 0.01, far: 2.6, relax: 8, origin }) })()
-const NOSE = (() => { const y = -0.11, t = hit([0, y, 2], [0, 0, -1], 0, 2.5); return [0, y, 2 - t] })()
+  return starMesh(sdf, { C, w: 96, h: 72, step: 0.01, far: 2.6, relax: 8, origin })
+}
 
 // ---------- coat: cream with Siamese points ----------
 const HEAD_GLSL = `vec3 p = vO; float ax = abs(p.x), w;
@@ -94,11 +88,17 @@ function paint(x, eyesOpen, mouthOpen) {
   for (const s of [-1, 1]) { x.moveTo(0, -0.2); x.quadraticCurveTo(s * 0.02, -0.255, s * 0.08, -0.25); x.quadraticCurveTo(s * 0.14, -0.245, s * 0.16, -0.2) }
   x.lineWidth = 0.028; x.strokeStyle = INK; x.lineCap = 'round'; x.lineJoin = 'round'; x.stroke()
 }
-const FACE = faceDecal(sdf, { X0, X1, Y0, Y1, paint })
-// whiskers: two thin strokes a side, continuing the cheek stripes past the outline
-const WHISK = [-1, 1].flatMap(s => [0, 1].map(k => { const x = s * 0.98, y = -0.21 - 0.13 * k - 0.14 * 0.45, t = hit([x * 1.2, y, 0.3], [-s, 0, 0], 0, 1.5); return { s, k, p: [x * 1.2 - s * (t ?? 0.2), y, 0.3] } }))
+export const prepareCatHead = catTemplate(() => {
+  const headGeo = makeHead()
+  const NOSE = [0, -0.11, 2 - hit([0, -0.11, 2], [0, 0, -1], 0, 2.5)]
+  const FACE = faceDecal(sdf, { X0, X1, Y0, Y1, paint })
+  // whiskers: two thin strokes a side, continuing the cheek stripes past the outline
+  const WHISK = [-1, 1].flatMap(s => [0, 1].map(k => { const x = s * 0.98, y = -0.21 - 0.13 * k - 0.14 * 0.45, t = hit([x * 1.2, y, 0.3], [-s, 0, 0], 0, 1.5); return { s, k, p: [x * 1.2 - s * (t ?? 0.2), y, 0.3] } }))
+  return { headGeo, NOSE, FACE, WHISK }
+})
 
 export function CatHead({ c, M, set }) {
+  const { headGeo, NOSE, FACE, WHISK } = prepareCatHead()
   const hr = c.head, fm = useMemo(FACE.mat, []), hm = headMat(c)
   React.useLayoutEffect(() => () => fm.dispose(), [fm])
   return <group scale={hr}>

@@ -1,6 +1,6 @@
 
-@font-face{font-family:tp;src:url(/fonts/fredoka-600.woff2);font-weight:600}
-@font-face{font-family:tp;src:url(/fonts/fredoka-400.woff2);font-weight:400}
+@font-face{font-family:tp;font-display:swap;src:url(/fonts/fredoka-600.woff2);font-weight:600}
+@font-face{font-family:tp;font-display:swap;src:url(/fonts/fredoka-400.woff2);font-weight:400}
 #ld{margin:0;overflow:hidden;font:600 16px tp,system-ui}
 #paper{position:absolute;inset:0;opacity:.038;pointer-events:none;mix-blend-mode:multiply}
 #tt h1{position:relative;margin:0;font-weight:600;font-size:clamp(54px,min(7.4vw,13vh),128px);line-height:.92;letter-spacing:-.01em;text-shadow:0 2px 0 #d9e6f8,0 6px 26px #4d77b455}
@@ -95,6 +95,12 @@ html,body{margin:0;overflow:hidden;overscroll-behavior:none;background:#000}
 #ld #sky,#ld #fx,#ld iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #ld #fx,#ld #paper{pointer-events:none}
 #ld:not(.live) iframe{background:#000}
+/* The document starts black. Keep the unpainted iframe behind an opaque
+   copy of the chosen sky, with one title and meter throughout startup. */
+#ld.preview:not(.live):not(.fallback)::before{background:inherit;z-index:1}
+#ld.preview :is(#sky,#title-rain,#paper){z-index:2}
+#ld.preview iframe{pointer-events:none}
+#ld.preview *{animation-play-state:paused!important;transition:none!important}
 #ld.fallback iframe,#ld.fallback #fx{visibility:hidden}
 #ld #tx{z-index:3}
 #ld.out{pointer-events:none;transition:opacity .62s ease 2.74s;opacity:0}

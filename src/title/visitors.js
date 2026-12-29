@@ -13,14 +13,7 @@ const clamp = x => min(1, max(0, x)),
   smooth = x => clamp(x) ** 2 * (3 - 2 * clamp(x));
 const V = (...a) => new T.Vector3(...a);
 export function visitors(world, visitor, cat) {
-  const {
-    root,
-    flight,
-    perch,
-    wings
-  } = makeBirdRig();
-  world.add(root);
-  root.scale.setScalar(1.67);
+  let bird
   const [x, z] = yardGate({
     cx: 0,
     cz: .25,
@@ -55,8 +48,17 @@ export function visitors(world, visitor, cat) {
     cat.phase = (age < 6 ? f : 2 - f) * length / 1.45 / .203 * 2 * PI;
   }
   function hop(age) {
-    root.visible = age >= 0 && age < 7.8;
-    if (!root.visible) return;
+    if (age < 0 || age >= 7.8) {
+      if (bird) bird.root.visible = false
+      return
+    }
+    if (!bird) {
+      bird = makeBirdRig()
+      world.add(bird.root)
+      bird.root.scale.setScalar(1.67)
+    }
+    const { root, flight, perch, wings } = bird
+    root.visible = true
     const a = clamp(age / 1.85),
       b = clamp((age - 5.85) / 1.95);
     const flying = a < 1 || b > 0;
