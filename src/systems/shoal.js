@@ -34,15 +34,24 @@ function steer(n,dir,goal,most){
 }
 
 // The big one that comes for a fish on the line. It circles the float, closer the longer she waits, and swims off if she winds on.
+// In a river or a small pool it draws its circle in to stay off the banks, and turns back where there is no room at all.
+const FITS=[1,.8,.62,.46,.32,.2]
 const e1=new Vector3(),e2=new Vector3()
-export const newStalker=()=>({n:new Vector3(),dir:new Vector3(1,0,0),L:.5,angle:0,reach:1.5,show:0,phase:0})
+const circle=(b,centre,fit,angle)=>b.n.copy(centre).addScaledVector(e1,Math.cos(angle)*b.reach*fit/R).addScaledVector(e2,Math.sin(angle)*b.reach*fit/R).normalize()
+export const newStalker=()=>({n:new Vector3(),dir:new Vector3(1,0,0),L:.5,angle:0,reach:1.5,show:0,phase:0,fit:1,spin:1,turned:9})
 export function stalk(b,centre,close,here,dt,water=()=>true){
   if(here&&b.show<.02&&b.reach>1.45)b.angle=Math.random()*6.283
   b.reach+=((here?.95-.5*close:1.9)-b.reach)*Math.min(1,dt*(here?1.5:.9))
-  const speed=.5+.45*close;b.angle+=dt*speed/Math.max(.3,b.reach)
+  const speed=.5+.45*close;b.turned+=dt
   e1.set(-centre.y,centre.x,0);if(e1.lengthSq()<.01)e1.set(0,-centre.z,centre.y);e1.normalize();e2.crossVectors(centre,e1).normalize()
-  b.n.copy(centre).addScaledVector(e1,Math.cos(b.angle)*b.reach/R).addScaledVector(e2,Math.sin(b.angle)*b.reach/R).normalize()
-  b.dir.copy(e1).multiplyScalar(-Math.sin(b.angle)).addScaledVector(e2,Math.cos(b.angle));b.dir.addScaledVector(b.n,-b.dir.dot(b.n)).normalize()
+  b.angle+=b.spin*dt*speed/Math.max(.3,b.reach*b.fit)
+  let room=0
+  const dry=!water(circle(b,centre,b.fit,b.angle))
+  for(const fit of FITS)if(water(circle(b,centre,fit,b.angle+b.spin*.3))){room=fit;break}
+  if(room)b.fit+=((dry?room*.8:room)-b.fit)*Math.min(1,dt*(room<b.fit?dry?6:4.5:1.2))
+  else if(b.turned>.5){b.spin=-b.spin;b.turned=0}
+  circle(b,centre,b.fit,b.angle)
+  to.copy(e1).multiplyScalar(-Math.sin(b.angle)).addScaledVector(e2,Math.cos(b.angle)).multiplyScalar(b.spin);b.dir.lerp(to,Math.min(1,dt*9));b.dir.addScaledVector(b.n,-b.dir.dot(b.n)).normalize()
   b.show+=((here&&water(b.n)?1:0)-b.show)*Math.min(1,dt*(here?3.2:2.2));b.phase+=dt*(7+7*close)
   return b
 }

@@ -3,6 +3,7 @@ import {Vector3} from 'three'
 import {R,ZONES,zv,height,LAKE_W} from '../world.js'
 import {landing,forward,pierLift,pierLevel} from './walkDeck.js'
 import {WATER_DROP} from './shoreSetting.js'
+import {turnBack} from './boatTurn.js'
 
 export const lake=zv(ZONES.lake), ruins=zv(ZONES.ruins)
 export {landing,forward}
@@ -91,6 +92,7 @@ export function board(p,animate=false){
         p.h=waterRadius-R-height(p.n)+.09
         return
       }
+      if(turnBack(p,this,dt))input=p.target=null
       if(input)p.target=null
       const target=p.target
       const gap=target?p.n.angleTo(target)*waterRadius:Infinity

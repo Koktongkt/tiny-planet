@@ -6,6 +6,7 @@ import {handSession,hookFish} from '../../systems/handline.js'
 import {makeWaterView} from '../../art/fish/waterView.js'
 import {makeFishingCamera} from '../../world/fishingCamera.js'
 import pictures from '../bag/catches.webp'
+import {turnAside,faceBow} from '../../world/boatTurn.js'
 import {forgetScenery} from '../../world/fishingScenery.js'
 
 // The catch card's pictures, fetched and decoded when a cast starts, so the card never opens on an empty space.
@@ -40,14 +41,16 @@ export default function FishingSession({cast,live,finish,cancel}){
     cast.snatch=roll=>{cast.lurk(roll);view.dispose();view=next;next=null;shown=got.roll=roll;cast.waterView=view}
     cast.companion?.join()
     if(!session.lure)cast.hook(got.roll)
+    turnAside(window.__player)
     cast.view=makeFishingCamera({P:window.__player,world:planetRef.current,walls:OCC})
     cast.reel=session
     window.__fishSt=session
     return ()=>{
       view?.dispose();next?.dispose()
       forgetScenery()
+      faceBow(window.__player)
       cast.companion?.leave()
-      for(const key of ['waterView','view','reel','prepare','hook','lurk','snatch'])delete cast[key]
+      for(const key of ['waterView','view','reel','prepare','hook','lurk','snatch','facing'])delete cast[key]
       if(window.__fishSt===session)delete window.__fishSt
     }
   },[cast,session,got])

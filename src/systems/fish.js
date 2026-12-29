@@ -38,11 +38,11 @@ export function rollFish(habitat, ctx, rng = Math.random) {
   const [a, b] = FISH[id].size, t = (rng() + rng()) / 2
   return { fishId: id, size: Math.round((a + (b - a) * t) * 10) / 10 }
 }
-// A bigger fish that comes for a small one on the line, or null. Common at sea, a surprise elsewhere. Never a legend:
-// those keep their own odds. rng as above.
-export const CHASERS={sea:.55,harbour:.35,rocks:.3,lake:.15,river:.12}
+// A bigger fish that comes for a small one on the line, or null. Common at sea, a surprise elsewhere. Never a legend,
+// and never for one: a legend on the line is hers to land. rng as above.
+export const CHASERS={sea:.55,harbour:.35,rocks:.3,falls:.2,lake:.15,river:.12}
 export function rollChaser(habitat,small,ctx,rng=Math.random,always=false){
-  if(!always&&rng()>=(CHASERS[habitat]||0))return null
+  if(FISH[small.fishId]?.rarity==='legend'||!always&&rng()>=(CHASERS[habitat]||0))return null
   const least=Math.max(24,small.size*1.5),c=candidates(habitat,ctx).filter(([id])=>RARE[FISH[id].rarity]<3&&FISH[id].size[1]>=least)
   if(!c.length)return null
   let r=rng()*c.reduce((n,[,w])=>n+w,0),id=c.at(-1)[0];for(const [k,w] of c)if((r-=w)<0){id=k;break}
