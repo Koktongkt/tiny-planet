@@ -187,8 +187,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 8 desktop shards. With 4, shard 2/4 ran ~73 min on 3 Dec (job limit is 90).
-          # Playwright weights 28 desktop tests into shards of 4 or 3, all non-empty.
+          # Full runs balance the current tests by recorded duration.
           - { project: desktop, shard: 1, total: 8 }
           - { project: desktop, shard: 2, total: 8 }
           - { project: desktop, shard: 3, total: 8 }
@@ -204,7 +203,9 @@ jobs:
       - uses: ./.github/actions/browser-check
       # Distribute individual tests rather than whole files; retain one worker per runner for software GL.
       - name: Full gameplay smoke shard
-        run: npm run test:smoke -- --project=${{ matrix.project }} --fully-parallel --shard=${{ matrix.shard }}/${{ matrix.total }}
+        run: |
+          node tools/full-smoke.mjs ${{ matrix.project }} ${{ matrix.shard }} ${{ matrix.total }} "$RUNNER_TEMP/selected.txt"
+          npm run test:smoke -- --project=${{ matrix.project }} --fully-parallel --workers=1 --forbid-only --test-list "$RUNNER_TEMP/selected.txt"
         env:
           BASE_URL: http://localhost:4173/
       - if: always()

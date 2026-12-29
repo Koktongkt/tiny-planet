@@ -2,7 +2,7 @@
 
 ## CI and deployment checklist
 
-Follow phases A–F from any coding tool. The [project instructions](../AGENTS.md) are shared by Codex, Claude Code, Gemini, Cursor, GitHub Copilot and other compatible tools. The [CI workflow](../.github/workflows/ci.yml) and [Pages workflow](../.github/workflows/pages.yml) run on GitHub regardless of which editor made the change.
+Follow phases A–I from any coding tool. The [project instructions](../AGENTS.md) are shared by Codex, Claude Code, Gemini, Cursor, GitHub Copilot and other compatible tools. The [CI workflow](../.github/workflows/ci.yml) and [Pages workflow](../.github/workflows/pages.yml) run on GitHub regardless of which editor made the change.
 
 | Phase | What to verify |
 | --- | --- |
@@ -12,6 +12,9 @@ Follow phases A–F from any coding tool. The [project instructions](../AGENTS.m
 | D | **Build and merge verification.** PR browsers test one shared build. On main, [reuse](#reusing-verified-browser-results-on-main) requires the same tree, ordered parents, built files and a successful PR attempt. Pages builds separately on main or manual dispatch. |
 | E | **Change detection.** Review the [entire diff](#which-changes-need-a-browser). Eligible guides and standalone unit specs can skip browsers. Lint, unit tests, production build and both startup size checks still run. |
 | F | **Full regression.** Nightly and manual runs cover all gameplay tests, every render view and four memory suites. A same-repository [full regression PR](#full-release-checks-on-a-pull-request) also checks the installed app. |
+| G | **Balance full runs.** Playwright discovers tests automatically. Duration estimates distribute the work across the existing eight desktop and two mobile runners. Keep everyday commands unchanged. |
+| H | **Verify coverage.** Each runner checks its plan against discovery and asks Playwright to list its actual selection before running. Investigate any missing, extra, duplicate or empty selection. |
+| I | **Check render stability.** Review any unsettled view in the job summary and inspect its readiness and samples in the report. Keep all performance limits in force. |
 
 ### Before opening a PR
 
@@ -29,7 +32,15 @@ Confirm the merge landed on the target. For main, inspect both CI and Pages for 
 
 ### When changing this framework
 
-Update this checklist, the [index](README.md), affected workflows, [result selector](../tools/ci-browser-results.mjs) and tests together as applicable. Keep editor files pointing at the shared rules. Run `node --test tests/unit/agent-docs.test.mjs tests/unit/ci-framework.test.mjs tests/unit/ci-browser-results.test.mjs`. When changing shards, compare the combined test lists with the unsharded suite. Review any intentional job name changes against required checks in repository settings.
+Update this checklist, the [index](README.md), affected workflows, [result selector](../tools/ci-browser-results.mjs) and tests together as applicable. Keep editor files pointing at the shared rules. Run `node --test tests/unit/agent-docs.test.mjs tests/unit/ci-framework.test.mjs tests/unit/ci-browser-results.test.mjs tests/unit/perf-frame-sample.test.mjs`. When changing shards, compare the combined test lists with the unsharded suite. Review any intentional job name changes against required checks in repository settings.
+
+## Full regression maintenance
+
+No extra setup is needed for a new test. The [full smoke planner](../tools/full-smoke.mjs) assigns the longest estimated tests first to the runner with the least work. The [seconds per test](../tools/smoke-seconds.json) come from [run 659](https://github.com/Koktongkt/tiny-planet/actions/runs/52432746080). New or renamed tests default to 180 seconds. Refresh estimates from successful full logs only when the split drifts. Stale entries cannot select tests. No network lookup or extra CI job is needed.
+
+For a coverage mismatch, compare the reported names with `npx playwright test --list --project=desktop` or its mobile equivalent. Check title collisions and filters before rerunning. The matrix test checks every runner number. The planner checks selection, while the browser jobs establish whether those tests passed.
+
+For an unsettled view, inspect `stability` in `perf-report.json`. Only positive readings after both ground and shore are ready count toward six consecutive polls within 2% for both counters. Few ready polls suggest late loading. A changing range with many ready polls indicates scene variation. Check the villager completion flag and bake count before blaming geometry. A 180-second timeout retains a visible warning and still measures five rendered frames. Other polling errors fail the view. Reproduce using the affected device and view from the commands below.
 
 ## What takes time?
 
@@ -81,7 +92,7 @@ Nightly CI is scheduled at 03:17 Singapore time (19:17 UTC); actual start may be
 - Each browser job gets a separate GitHub runner and its own preview server. Chromium is cached by OS, architecture and npm lockfile; system libraries are installed on each fresh runner.
 - Smoke shards use Playwright's `--fully-parallel` test-level distribution with **one worker per machine**, preserving existing assertions and retry/timeouts. `fail-fast: false` keeps independent jobs running after another fails.
 - `@quick` tags live on representative tests: startup readiness, villager paths, desktop walking and gathering, train travel, indoor and outdoor touch movement and mobile dialogue. All tests remain in `tests/smoke` and run in full regression. Add a tag only if a new test is an essential, reasonably short end-to-end check.
-- `--startup-only` independently checks the world entry (180 KiB target, fails above 200 KiB) and the [garden worker path](../tests/perf/garden-budget.mjs) (350 KiB target, fails above 365 KiB). It follows the shipped driver, worker, scene and static imports, counting each file once. A missing or ambiguous dependency fails the check. Per-file compressed sizes appear in `perf-report.json`. This runs without launching Chromium; `--only DEVICE --view NAME` selects a specific rendering scenario. Invalid device/view combinations fail instead of silently measuring nothing. Default `npm run perf:budget` still runs all views. All cap values, tolerances, scene readiness logic and render settings are unchanged. Draw calls, triangles and JS time are the median of 5 rendered frames, with a 90s safety timeout so a hung page still fails.
+- `--startup-only` independently checks the world entry (180 KiB target, fails above 200 KiB) and the [garden worker path](../tests/perf/garden-budget.mjs) (350 KiB target, fails above 365 KiB). It follows the shipped driver, worker, scene and static imports, counting each file once. A missing or ambiguous dependency fails the check. Per-file compressed sizes appear in `perf-report.json`. This runs without launching Chromium; `--only DEVICE --view NAME` selects a specific rendering scenario. Invalid device/view combinations fail instead of silently measuring nothing. Default `npm run perf:budget` still runs all views. Mobile Village warns above 1,500,000 triangles and fails above 1,600,000. The explicit `failTris` ceiling includes all headroom. Other views retain the standard tolerance. Draw calls, triangles and JS time are the median of 5 rendered frames, with a 90s safety timeout so a hung page still fails.
 - Every render job publishes a table to its summary. Report artifacts, failed Playwright traces and preview logs are named per job and kept for seven days.
 - If branch protection is later configured, include `check`, all six Essential smoke checks, all three Critical performance checks and `Mobile memory (startup)`. The extended suites only run overnight or on request. The CI workflow leaves branch protection and deployment settings unchanged.
 

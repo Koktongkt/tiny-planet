@@ -63,3 +63,32 @@ export function installFrameProbe(frameCount, target = globalThis) {
     },
   })
 }
+
+// Runs in the page once per second. Keep a bounded trace so a timeout explains
+// whether assets were pending or the loaded scene was still changing.
+export function sceneSettled(page = globalThis) {
+  const state = page.__settle ??= { polls: 0, readyPolls: 0, recent: [] }
+  state.polls++
+  state.ground = !!page.__groundReady
+  state.shore = !!page.__shoreReady
+  state.villagers = !!page.__loadMarks?.villagers
+  state.bakes = page.__bake?.count
+  if (!state.ground || !state.shore || !(page.__calls > 0 && page.__tris > 0)) {
+    state.recent.length = 0
+    return false
+  }
+  state.readyPolls++
+  state.recent.push([page.__calls, page.__tris])
+  if (state.recent.length > 6) state.recent.shift()
+  const flat = i => {
+    const values = state.recent.map(pair => pair[i])
+    const max = Math.max(...values)
+    return max - Math.min(...values) <= max * 0.02
+  }
+  return state.recent.length === 6 && flat(0) && flat(1)
+}
+
+// An explicit per-view ceiling already includes all allowed headroom.
+export function triangleLimit(cap, tolerance) {
+  return cap.failTris ?? Math.floor(cap.tris * (1 + tolerance))
+}

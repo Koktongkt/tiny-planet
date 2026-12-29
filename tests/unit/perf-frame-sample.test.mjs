@@ -4,7 +4,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { FRAME_COUNT, FRAME_TIMEOUT_MS, installFrameProbe, median, summarizeFrames } from '../perf/frame-sample.mjs'
+import { FRAME_COUNT, FRAME_TIMEOUT_MS, installFrameProbe, sceneSettled, median, summarizeFrames, triangleLimit } from '../perf/frame-sample.mjs'
 
 test('median is the middle value after sorting', () => {
   assert.equal(median([651, 500, 498, 505, 502]), 502)
@@ -72,4 +72,34 @@ test('the budget harness waits for the frame probe instead of a 4s window', () =
   assert.match(src, /installFrameProbe/)
   assert.match(src, /summarizeFrames/)
   assert.doesNotMatch(src, /waitForTimeout\(4000\)/)
+})
+
+test('I needs six loaded polls within 2% on both counters and records unstable samples', () => {
+  const page = { __calls: 100, __tris: 1000, __groundReady: true }
+  for (let i = 0; i < 6; i++) assert.equal(sceneSettled(page), false)
+  page.__shoreReady = true
+  for (let i = 0; i < 5; i++) assert.equal(sceneSettled(page), false)
+  assert.equal(sceneSettled(page), true)
+  for (const key of ['__calls', '__tris']) {
+    page[key] *= 1.1
+    assert.equal(sceneSettled(page), false)
+    for (let i = 0; i < 4; i++) assert.equal(sceneSettled(page), false)
+    assert.equal(sceneSettled(page), true)
+  }
+  assert.equal(page.__settle.recent.length, 6)
+  assert.equal(page.__settle.readyPolls, 18)
+  page.__groundReady = false
+  assert.equal(sceneSettled(page), false)
+  assert.equal(page.__settle.recent.length, 0)
+})
+
+test('mobile Village warns above 1.5M and fails only above the final 1.6M limit', () => {
+  const { overrides, tolerance } = JSON.parse(fs.readFileSync(new URL('../perf/budget.json', import.meta.url)))
+  const cap = overrides['mobile.village']
+  assert.equal(cap.tris, 1_500_000)
+  const limit = triangleLimit(cap, tolerance.tris)
+  assert.equal(limit, 1_600_000)
+  assert.ok(1_575_768 > cap.tris && 1_575_768 <= limit)
+  assert.ok(1_600_000 <= limit && 1_600_001 > limit)
+  assert.equal(triangleLimit(overrides['desktop.orbit'], tolerance.tris), 2_520_000)
 })
