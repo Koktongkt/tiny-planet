@@ -26,6 +26,9 @@
 .hl-hint:not(.live) .hl-up .bead{animation:hl-flick 1s cubic-bezier(.2,.7,.2,1) infinite}
 .hl-hint:not(.live) :is(.hl-left,.hl-right,.hl-down,.hl-lift) .bead{animation:hl-pull 1.2s cubic-bezier(.3,.7,.3,1) infinite}
 .hl-mark{animation:hl-nudge .6s ease-in-out infinite alternate}
+/* a quick dab, then a pause */
+.hl-hint .hl-tap .bead{animation:hl-tap 1.5s ease-out infinite}
+@keyframes hl-tap{0%,34%,100%{transform:scale(1)}14%{transform:scale(.62)}}
 @keyframes hl-turn{to{transform:rotate(360deg)}}
 /* slow drag down, a held breath, then the flick */
 @keyframes hl-back{0%{transform:translateY(-34px)}55%,68%{transform:translateY(34px)}82%,100%{transform:translateY(-34px)}}

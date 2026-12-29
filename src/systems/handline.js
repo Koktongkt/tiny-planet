@@ -7,13 +7,16 @@ export const WAYS={right:[1,0],left:[-1,0],out:[0,-1],dive:[0,1]}
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 // Every fish runs at least once. Rarer and longer ones take more turns, run more often and change way more.
 export function handSession(fishId,seed=1,size=FISH[fishId].size[0]){
-  const rank=RARE[FISH[fishId].rarity]??0,runs=1+rank+(size>=40&&rank<2?1:0)
-  return {state:'ready',t:0,fishId,size,wait:1.65+(seed%1000)*.0024,side:seed%2?1:-1,fx:.5,holding:false,
+  return hookFish({state:'ready',t:0,wait:1.65+(seed%1000)*.0024,turnSide:seed%2?1:-1,fx:.5,holding:false,
     tension:0,prog:0,idle:0,nibble:0,quiet:false,gentle:false,auto:false,
-    pull:0,peak:0,power:0,crank:0,rate:0,lean:0,yank:0,lift:0,
-    turns:4.2+rank*1.5+Math.min(2.8,size/40),clicks:0,spook:0,spooks:0,rank,
-    drag:0,out:0,deep:0,bag:[],way:null,dice:(seed*48271*7919+12820163)%2147483647,
-    runs:Array.from({length:runs},(_,i)=>(i+.75)/(runs+.7)),run:null}
+    pull:0,peak:0,power:0,side:0,twitch:0,lure:null,crank:0,rate:0,lean:0,yank:0,lift:0,
+    clicks:0,spook:0,spooks:0,
+    drag:0,out:0,deep:0,bag:[],way:null,dice:(seed*48271*7919+12820163)%2147483647,run:null},fishId,size)
+}
+// The fish that took the bait decides how hard the fight is. With shadows in the water that is only known at the bite.
+export function hookFish(s,fishId,size){
+  const rank=RARE[FISH[fishId].rarity]??0,runs=1+rank+(size>=40&&rank<2?1:0)
+  return Object.assign(s,{fishId,size,rank,turns:4.2+rank*1.5+Math.min(2.8,size/40),runs:Array.from({length:runs},(_,i)=>(i+.75)/(runs+.7))})
 }
 // A slow phone may spend a second in one frame. Waiting keeps real time; anything she must answer does not jump ahead.
 export const handDt=(state,elapsed)=>clamp(elapsed,0,state==='cast'||state==='wait'?2:state==='bite'?.1:.05)
@@ -35,12 +38,28 @@ export function handStep(s,dt,i){
   s.t+=dt
   s.yank=Math.max(0,s.yank-dt*1.9)
   s.spook=Math.max(0,s.spook-dt*.8)
+  s.twitch=Math.max(0,s.twitch-dt*3.2)
   if(s.state==='ready'){
+    s.side+=((i.aim||0)-s.side)*Math.min(1,dt*10)
     s.pull+=(i.pull-s.pull)*Math.min(1,dt*16)
     if(i.cast){s.power=clamp(i.power??s.pull,.15,1);enter(s,'cast')}
     return s
   }
   if(s.state==='cast')return s.t>=HANDS.castS?enter(s,'wait'):s
+  if(s.state==='wait'&&s.lure){
+    // Live fish decide when they bite (systems/shoal.js). She twitches the float, strikes, or lifts it out to throw again.
+    const l=s.lure
+    s.nibble=l.nibble
+    s.lift+=((i.pull<0?-i.pull:0)-s.lift)*Math.min(1,dt*10)
+    if(i.twitch&&s.t>.3){s.twitch=1;l.twitch=true}
+    if(l.bite)return enter(s,'bite')
+    if(i.strike&&s.t>.35){
+      s.yank=.5
+      if(!l.near){s.pull=0;return enter(s,'ready')}
+      l.strike=true;s.spook=1;s.spooks++
+    }
+    return s
+  }
   if(s.state==='wait'){
     // Striking at a nibble frightens it off. It comes back, but only so often.
     if(i.strike&&s.t>.35&&s.spook<.4){
@@ -98,7 +117,7 @@ export function handStep(s,dt,i){
     if(r.stamina<=0){s.run=null;s.rested=s.t}
   }else{
     // Between runs it follows the rod: lean left and it is led left.
-    s.fx+=(.5-s.lean*.3+.13*Math.sin(s.t*1.7+s.side)*(1-s.prog*.7)-s.fx)*Math.min(1,dt*2.4)
+    s.fx+=(.5-s.lean*.3+.13*Math.sin(s.t*1.7+s.turnSide)*(1-s.prog*.7)-s.fx)*Math.min(1,dt*2.4)
     s.prog=Math.min(1,s.prog+turned/s.turns)
     if(s.idle>.7)s.prog=Math.max(0,s.prog-dt*.035) // a slack line lets it drift back out
   }
@@ -114,7 +133,8 @@ export function handStep(s,dt,i){
 // Auto-fish: the same moves a calm player would make, so she fishes on her own and nothing needs touching.
 export function autoHands(s,dt){
   const i={turn:0,lean:0,drag:0,pull:0,strike:false,cast:false}
-  if(s.state==='ready'){i.pull=Math.min(.75,s.t*.7);if(s.t>1.35){i.cast=true;i.power=.7}}
+  if(s.state==='ready'){const far=s.goal?.power??.7;i.aim=s.goal?.side??0;i.pull=Math.min(far,s.t*.7);if(s.t>1.35){i.cast=true;i.power=far}}
+  else if(s.state==='wait')i.twitch=!!s.lure?.wants
   else if(s.state==='bite')i.strike=s.t>.45
   else if(s.state==='lift')i.strike=s.t>.7
   else if(s.state==='reel'){
@@ -135,18 +155,18 @@ export function fishSwim(v,s,dt,L){
   let a=0,beat=6,amp=.5,show=.9,x,z,snap=9,bend=0
   if(s.state==='wait'){
     // Circles in, noses the float on each nibble and bolts if she strikes too soon.
-    const far=clamp((s.wait-s.t-.7)/2,0,1),phi=1.15*Math.sin(s.t*.85+s.side)
+    const far=clamp((s.wait-s.t-.7)/2,0,1),phi=1.15*Math.sin(s.t*.85+s.turnSide)
     const gap=.5*L+.02+.24*far+.045*(1-s.nibble)+.2*s.spook
     x=gap*Math.sin(phi);z=gap*Math.cos(phi)
-    a=-phi+.7*far*Math.cos(s.t*.85+s.side)+(s.spook>.25?Math.PI:0)
+    a=-phi+.7*far*Math.cos(s.t*.85+s.turnSide)+(s.spook>.25?Math.PI:0)
     beat=5+5*s.nibble+16*s.spook;amp=.45+.4*s.nibble+.8*s.spook;show=.45+.45*(1-far);snap=4+6*s.nibble
   }else{
-    if(s.state==='bite'){a=s.side*2.5;beat=15;amp=1}
+    if(s.state==='bite'){a=s.turnSide*2.5;beat=15;amp=1}
     else if(s.state==='lift'){a=.55*Math.sin(s.t*13);beat=24;amp=1.4;show=1}
     else if(s.state==='slipped'){a=Math.PI*.95;beat=20;amp=1.2;show=.9*Math.max(0,1-s.t*1.1)}
     else if(s.run){
       // It heads its own way. Pulling against it bends its nose back toward her and wears it down.
-      const r=s.run,g=r.against||0,side=r.dx||-s.side
+      const r=s.run,g=r.against||0,side=r.dx||-s.turnSide
       a=r.dx?-side*(2.05-.95*g):r.way==='out'?-side*(3-1.1*g):-side*(1.5+.9*Math.sin(s.t*4.5)-.5*g)
       a+=.16*Math.sin(s.t*19)*r.stamina
       beat=11+13*r.stamina;amp=.75+.65*r.stamina;bend=side*.5*g
@@ -154,12 +174,12 @@ export function fishSwim(v,s,dt,L){
     }else{
       // Wound in, it is led by the nose. With no pull on the line it turns away and holds its ground.
       const pull=Math.min(1,s.rate*.8)
-      a=-s.lean*.65+(1-pull)*s.side*(1.15+.25*Math.sin(s.t*1.6))+pull*.2*Math.sin(s.crank)
+      a=-s.lean*.65+(1-pull)*s.turnSide*(1.15+.25*Math.sin(s.t*1.6))+pull*.2*Math.sin(s.crank)
       beat=6+7*pull;amp=.45+.4*pull+.3*s.yank
     }
     // The line holds it by the mouth, so the body trails behind the float.
     x=-Math.sin(v.a)*.47*L;z=Math.cos(v.a)*.47*L
-    if(s.state==='slipped')z+=s.t*.5,x+=s.side*s.t*.16
+    if(s.state==='slipped')z+=s.t*.5,x+=s.turnSide*s.t*.16
     snap=30
   }
   const turn=Math.atan2(Math.sin(a-v.a),Math.cos(a-v.a)),step=turn*ease(s.state==='wait'?4:6.5)
@@ -175,13 +195,13 @@ export function fishSwim(v,s,dt,L){
 // any size, either way round. Scrubbing back and forth does not count as winding.
 export function thumb(size=390,tall=844){
   const throwPx=clamp(size*.36,110,170)
-  let down=null,last=null,heading=null,spin=0,turn=0,trail=[],peak=0,struck=false,left=null,anchor=0,anchorY=0
+  let tapped=false,downAt=0,far=0,down=null,last=null,heading=null,spin=0,turn=0,trail=[],peak=0,struck=false,left=null,anchor=0,anchorY=0
   const g={
     held:false,x:0,y:0,phase:null,
-    down(x,y,t){down={x,y};last={x,y};g.x=x;g.y=y;g.held=true;heading=null;spin=0;trail=[{x,y,t}];peak=0;struck=false;anchor=x;anchorY=y;g.phase=null},
+    down(x,y,t){downAt=t;far=0;down={x,y};last={x,y};g.x=x;g.y=y;g.held=true;heading=null;spin=0;trail=[{x,y,t}];peak=0;struck=false;anchor=x;anchorY=y;g.phase=null},
     move(x,y,t){
       if(!down)return
-      g.x=x;g.y=y
+      g.x=x;g.y=y;far=Math.max(far,Math.hypot(x-down.x,y-down.y))
       trail.push({x,y,t});while(trail.length>2&&t-trail[0].t>130)trail.shift()
       const dx=x-last.x,dy=y-last.y
       if(Math.hypot(dx,dy)<5)return
@@ -199,11 +219,15 @@ export function thumb(size=390,tall=844){
       peak=Math.max(peak,g.pull())
     },
     // A quick flick can start and end inside one slow frame: keep it for the next look.
-    up(){
+    up(t=downAt+999){
+      if(down&&far<14&&t-downAt<320)tapped=true
       const a=trail[0],b=trail.at(-1)
       left=down&&!struck&&a?{px:a.y-b.y,speed:g.speedUp()}:null
       down=null;g.held=false
     },
+    tap(){const v=tapped;tapped=false;return v},
+    // Where she aims: how far to the side of where the thumb went down.
+    side:()=>down?clamp((g.x-down.x)/(throwPx*.85),-1,1):0,
     pull:()=>down?clamp((g.y-down.y)/throwPx,-1,1):0,
     peak:()=>peak,
     speedUp(){const a=trail[0],b=trail.at(-1);return a&&b&&b.t>a.t?(a.y-b.y)/(b.t-a.t):0},
@@ -215,7 +239,7 @@ export function thumb(size=390,tall=844){
       return struck=true
     },
     // A new stage starts from a still thumb, so the flick that cast the line can't also strike.
-    rest(){trail=trail.slice(-1);struck=false;left=null},
+    rest(){tapped=false;trail=trail.slice(-1);struck=false;left=null},
     anchor(){anchor=g.x;anchorY=g.y},
     lean:()=>down?clamp((g.x-anchor)/64,-1,1):0,
     // Down there may be little glass left under the thumb, so a full pull is as much as there is room for.

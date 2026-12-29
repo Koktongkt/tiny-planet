@@ -15,6 +15,7 @@ const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
 const lerp = (a, b, k) => a + (b - a) * k
 export const ROD_L = 0.345 // rod length in her body units (she is ~0.37 tall)
 
+const WAVY=new Set(['sea','rocks','coast']) // water that rises and falls with the swell
 const HELD={pull:0,power:0,lean:0,yank:0,lift:0,crank:0,rate:0}
 // ---- which phase she is in ----
 export function fishPhase() {
@@ -23,7 +24,7 @@ export function fishPhase() {
   const cast=w.__game?.G?.ui?.fish,s=cast?.reel
   if(!cast)return null
   if(!s)return {phase:'ready',k:0,hands:HELD}
-  return {phase:s.state,k:s.state==='cast'?.435+.565*Math.min(1,s.t/HANDS.castS):Math.min(1,s.t/HANDS.missS),t:s.t,
+  return {phase:s.state,k:s.state==='ready'?0:s.state==='cast'?.435+.565*Math.min(1,s.t/HANDS.castS):Math.min(1,s.t/HANDS.missS),t:s.t,
     prog:s.prog,fx:s.fx,hold:s.holding,tension:s.tension,nibble:s.nibble,hands:s}
 }
 
@@ -60,7 +61,8 @@ export function fishPose(F, B, st, dt, t, L) {
     rp=lerp(.8,1.02,up)+.05*kick;ry=.05*Math.sin((F.t||0)*13)*struggle(F.t||0);lean=-.1-.03*kick;twist=.12;head=-.1
     upR=-1.15;foR=-.8;upL=-1.1;foL=-1;zL=.4;mood='wow';st.brace=.5;st.hop=st.act==='sit'?0:Math.sin(Math.min(1,k*1.6)*Math.PI)*.7 }
   else if (P === 'slipped') { const sl = sst(0, 0.3, k); rp = lerp(0.85, 0.25, sl); lean = 0.08 * sl; head = 0.2 * sl; upR = -0.85; foR = -0.45 }
-  if(P==='wait')rp+=.35*H.lift
+  if(P==='wait'){const tw=Math.sin((H.twitch||0)*Math.PI);rp+=.35*H.lift+.26*tw;upR-=.16*tw;head-=.03*tw}
+  if(P==='ready'||P==='cast'){const turn=-.55*(H.side||0);ry+=turn*(P==='ready'?1:1-sst(.5,.9,k));twist+=turn*.4}
   L.rodP = rp; L.rodY = ry; st.actMood = mood
   m(B.upR, 'x', upR); m(B.foR, 'x', foR); m(B.upR, 'z', zR); m(B.upL, 'x', upL); m(B.foL, 'x', foL); m(B.upL, 'z', zL)
   m(B.chest, 'y', twist); m(B.root, 'x', lean); m(B.chest, 'x', lean * 0.6); B.head.rotation.x += (head - 0.04) * w
@@ -186,7 +188,7 @@ function twoHands(FS,F,H,B,L,dt,root){
 function keepAfloat(p,sp){
   const world=planetRef.current.matrixWorld,length=planetRef.current.worldToLocal(p).length()
   p.divideScalar(length)
-  const level=sp.zone==='river'?Math.min(sp.surface+.08,R+height(p)-.012-WATER_DROP+.005):sp.zone==='sea'||sp.zone==='rocks'?Math.max(sp.surface,sp.surface+waveHeight(p,swell)):sp.surface
+  const level=sp.zone==='river'?Math.min(sp.surface+.08,R+height(p)-.012-WATER_DROP+.005):WAVY.has(sp.zone)?Math.max(sp.surface,sp.surface+waveHeight(p,swell)):sp.surface
   p.multiplyScalar(level).applyMatrix4(world)
 }
 
@@ -213,7 +215,7 @@ export function fishPost(FS, B, F, L, t, dt, root) {
   root.getWorldPosition(_b); _up.set(0, 1, 0).applyQuaternion(root.getWorldQuaternion(_q)); _f.set(0, 0, 1).applyQuaternion(_q)
   const sp = typeof window !== 'undefined' && window.__game?.G?.ui?.fish && (window.__game.G.ui.fish.target || window.__layout?.spots?.find(s => s.id === window.__game.G.ui.fish.spot))
   if (sp && sp.n && planetRef.current) { const wl = sp.zone === 'harbour' ? HARB_W : sp.zone === 'lake' ? LAKE_W : null // float on the water surface (the spot itself sits under it)
-    const lift=sp.zone==='sea'||sp.zone==='rocks'?waveHeight(sp.n,swell):0
+    const lift=WAVY.has(sp.zone)?waveHeight(sp.n,swell):0
     FS.tgt.copy(sp.n).multiplyScalar(lift+(sp.surface ?? (wl != null ? R + wl - WATER_DROP + 0.004 : sp.pos.length()))).applyMatrix4(planetRef.current.matrixWorld) }
   else if (!FS.has || !sp) FS.tgt.copy(_b).addScaledVector(_f, 0.62)
   FS.has = true
@@ -246,7 +248,7 @@ export function fishPost(FS, B, F, L, t, dt, root) {
     if(P==='reel'||P==='lift'){dip=.008+.006*Math.sin(t*9)+.03*(H.deep||0);sag=.026-.024*(F.tension||0)}
     else if(P==='bite'){dip=.03+.004*Math.sin(t*11);sag=.009}
     else if(P==='slipped'){dip=-.003*Math.sin(k*9);sag=.092}
-    else dip=.012*(F?.nibble||0)-.003*Math.sin(t*2.4)
+    else{const n=F?.nibble||0;dip=.012*n-.003*Math.sin(t*2.4)-.026*Math.sin((H.twitch||0)*Math.PI);if(session?.lure&&n)FS.tgt.addScaledVector(_f,.007*Math.sin(t*43)*n)}
     bp.copy(FS.tgt).addScaledVector(_up,-dip)
   }
   if(P==='cast'&&k<=.92)FS.land=0

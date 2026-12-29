@@ -2,34 +2,40 @@ import React,{useLayoutEffect,useState} from 'react'
 import {G} from '../../game/store.js'
 import {OCC,planetRef} from '../../common.jsx'
 import Handline from './Handline.jsx'
-import {handSession} from '../../systems/handline.js'
+import {handSession,hookFish} from '../../systems/handline.js'
 import {makeWaterView} from '../../art/fish/waterView.js'
 import {makeFishingCamera} from '../../world/fishingCamera.js'
+import {forgetScenery} from '../../world/fishingScenery.js'
 
 export default function FishingSession({cast,live,finish,cancel}){
-  const [{roll,session}]=useState(()=>{
+  // `got` is the fish on the line. With shadows in the water (world/Shoal.jsx) that is whichever one takes the bait;
+  // without them it is rolled here, before the cast.
+  const [{got,session}]=useState(()=>{
     const roll=live.rollFor(cast.spot),session=handSession(roll.fishId,Math.floor(Math.random()*1e6),roll.size)
     session.quiet=!!G.s.settings.quietFishing
     session.gentle=!!G.s.settings.gentleTiming
     session.auto=!!G.s.settings.autoFish
     session.activityAudio=true
-    return {roll,session}
+    session.lure=G.shoal?.lure??null
+    return {got:{roll},session}
   })
   useLayoutEffect(()=>{
-    const view=makeWaterView(roll.fishId,roll.size)
+    let view=null,shown=null
+    // Built while the fish is still swimming over, so the bite itself never stalls a frame.
+    cast.prepare=roll=>{if(shown===roll)return;view?.dispose();view=makeWaterView(roll.fishId,roll.size);shown=roll}
+    cast.hook=roll=>{cast.prepare(roll);got.roll=roll;hookFish(session,roll.fishId,roll.size);cast.waterView=view}
     cast.companion?.join()
-    cast.waterView=view
+    if(!session.lure)cast.hook(got.roll)
     cast.view=makeFishingCamera({P:window.__player,world:planetRef.current,walls:OCC})
     cast.reel=session
     window.__fishSt=session
     return ()=>{
-      view.dispose()
+      view?.dispose()
+      forgetScenery()
       cast.companion?.leave()
-      delete cast.waterView
-      delete cast.view
-      delete cast.reel
+      for(const key of ['waterView','view','reel','prepare','hook'])delete cast[key]
       if(window.__fishSt===session)delete window.__fishSt
     }
-  },[cast,session,roll])
-  return <Handline cast={cast} session={session} cancel={cancel} finish={ok=>finish(ok,roll)}/>
+  },[cast,session,got])
+  return <Handline cast={cast} session={session} cancel={cancel} finish={ok=>finish(ok,got.roll)}/>
 }

@@ -53,8 +53,14 @@ function PhotoCapture() {
 const SeasonLayer = lazy(() => import('../art/season/SeasonLayer.jsx'))
 // Wild grass, shrubs and tree crowns keep their painted colours like the cottage's yard.
 const SEASON_SURFACES = ['ground', 'flower', 'stem', 'roof', 'cap']
+const Shoal = lazy(() => import('../world/Shoal.jsx')) // fish shadows near her, once she owns a rod
 const TrainC = lazy(() => import('./TrainC.jsx')) // Studio stations + carriages + ride pose
 const MuseumHall = lazy(() => import('./MuseumHall.jsx')) // Studio's museum interior (own layer), after the first visit
+function FishShadows() {
+  const [rod, setRod] = useState(!!G.s.tools.rod)
+  useEffect(() => subscribe(() => setRod(!!G.s.tools.rod)), [])
+  return rod ? <Suspense fallback={null}><Shoal /></Suspense> : null
+}
 const MUM = { m: null, visited: false }
 function RidePin() { useFrame(() => { if (RIDE.pin && HOME.playerObj) RIDE.pin(HOME.playerObj) }); return null }
 export function StageCWorld({ GAME }) {
@@ -75,6 +81,6 @@ export function StageCWorld({ GAME }) {
       if (LC.museum) { const d = pp.distanceTo(LC.museum.pos); if (d < 0.5) consider({ kind: 'ext', id: 'museum', at: atPlanet(LC.museum.pos, 0.9), icon: 'door', verb: 'Visit', name: 'the ruins museum', act: visit }, d, 0.5) }
     })
   }, [])
-  return <><PhotoCapture /><RidePin />{terrainReady && <Suspense fallback={null}><SeasonLayer wet={false} only={SEASON_SURFACES} onReady={() => bootStage('season', 1)} /></Suspense>}<Suspense fallback={null}>{!SC.service && <TrainC riding={RIDE.riding} />}<BootMark name="train" /></Suspense>{MUM.visited && <Suspense fallback={null}><MuseumHall /></Suspense>}</>
+  return <><PhotoCapture /><RidePin />{terrainReady && <Suspense fallback={null}><SeasonLayer wet={false} only={SEASON_SURFACES} onReady={() => bootStage('season', 1)} /></Suspense>}<Suspense fallback={null}>{!SC.service && <TrainC riding={RIDE.riding} />}<BootMark name="train" /></Suspense>{!OLD_WORLD && <FishShadows />}{MUM.visited && <Suspense fallback={null}><MuseumHall /></Suspense>}</>
 }
 export default StageCWorld

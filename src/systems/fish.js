@@ -18,7 +18,7 @@ export const FISH_IDS = Object.keys(FISH)
 export const RARE_ITEMS = RARE_FISH_ITEMS
 export const RARE = { common: 0, uncommon: 1, rare: 2, legend: 3 }
 export const habitats = [...new Set(DRAFT.flatMap(f=>f.spots))]
-export const habitatOf = zone => habitats.includes(zone) ? zone : 'lake'
+export const habitatOf = zone => habitats.includes(zone) ? zone : zone === 'coast' ? 'harbour' : 'lake'
 const fits = (v, x) => v === 'any' || v.includes(x)
 // ctx: { season, period, kind: 'clear'|'rain', lucky? }. Returns the weighted candidate list (for tests / journal hints)
 export function candidates(habitat, ctx) {
